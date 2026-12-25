@@ -127,6 +127,13 @@ static la_job_t s_job;
 
 /**
  * @brief la_transport_t's read: read_regs() of the control task's link.
+ * @param ctx unused
+ * @param page the page
+ * @param off its first register
+ * @param count registers to read
+ * @param regs receives them; untouched unless the return is LA_LINK_OK
+ * @return LA_LINK_OK, LA_LINK_LOST for no answer, LA_LINK_REFUSED for a
+ *         refusal or another count
  */
 static la_link_t t_read(void *ctx, uint8_t page, uint8_t off, uint8_t count,
                         uint16_t *regs)
@@ -145,6 +152,13 @@ static la_link_t t_read(void *ctx, uint8_t page, uint8_t off, uint8_t count,
 
 /**
  * @brief la_transport_t's write: write_regs() of the control task's link.
+ * @param ctx unused
+ * @param page the page
+ * @param off its first register
+ * @param count registers to write
+ * @param regs their values
+ * @return LA_LINK_OK when acknowledged, LA_LINK_LOST for no answer,
+ *         LA_LINK_REFUSED for a refusal
  */
 static la_link_t t_write(void *ctx, uint8_t page, uint8_t off, uint8_t count,
                          const uint16_t *regs)
@@ -249,6 +263,12 @@ static int tz_begin(void *ctx)
 
 /**
  * @brief la_sr_comp_t's run: @p n bytes into the stream.
+ * @param ctx the tz_t
+ * @param in the bytes; NULL when @p n is 0
+ * @param n how many
+ * @param last true to finish the stream after them
+ * @param put takes the compressed bytes
+ * @param put_ctx passed to @p put
  * @return 0, or -1 when tdefl or the sink failed.
  */
 static int tz_run(void *ctx, const uint8_t *in, size_t n, bool last,
@@ -465,7 +485,12 @@ static uint8_t why_of(fm_err_t e)
     }
 }
 
-/** @brief A slice of the fetch, or the save task's end. */
+/**
+ * @brief One pass of the save, on the control task: up to LA_SLICE_MS (15ms)
+ *        of the fetch, plus the exchange under way when the time passes, or
+ *        the save task's end taken.
+ * @param link_up true while the IOmcu answers
+ */
 static void save_step(bool link_up)
 {
     if (s_save == IOMCU_SAVE_WRITE) {

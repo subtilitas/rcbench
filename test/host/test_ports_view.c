@@ -9,6 +9,7 @@
  * - a_gpio_lights_its_connector_position
  * - a_connector_runs_positions_4_to_1_left_to_right
  * - the_card_and_the_band_stay_inside_their_canvas
+ * - v1_has_gnd_on_top_and_v2_the_signal
  * - the_band_scales_with_its_px_per_mm
  * - a_rail_frames_its_two_j2_positions
  * - a_jst_row_frames_its_pin_and_refuses_a_narrow_box
@@ -151,6 +152,42 @@ TEST_CASE(the_card_and_the_band_stay_inside_their_canvas)
     CHECK_EQ(drawn(), 0u);
 }
 
+/* The colour of row @p row, 0 on top, of J1's position 4 in the pair's
+ * drawing: the first pin of the second connector. */
+static gfx_color_t row_at(int row)
+{
+    /* ports_view_card(): 6px in, the tags' 22px, J2's 4 x 58px, 12px, half a
+     * position; 8px down, the heading's 32px, 9px and 30px a row. */
+    return gfx_pixel_get(&s_c, 6 + 22 + 4 * 58 + 12 + 29,
+                         8 + 32 + 9 + 30 * row + 7);
+}
+
+TEST_CASE(v1_has_gnd_on_top_and_v2_the_signal)
+{
+    board((uint16_t)OUTBIND_BOARD_RBMOD);
+    canvas();
+    ports_view_card(&s_c, gfx_rect_make(0, 0, 512, PORTS_CARD_H), 0u);
+    CHECK_EQ(row_at(0), UI_TEXT);
+    CHECK_EQ(row_at(1), UI_DANGER);
+    CHECK_EQ(row_at(2), UI_TEXT_FAINT);
+    CHECK_EQ(ports_view_lit_gpios(1ull << 15), PORTS_J1(4));
+    outbind_rbmod_rev_set(OUTBIND_RBMOD_V1);
+    canvas();
+    ports_view_card(&s_c, gfx_rect_make(0, 0, 512, PORTS_CARD_H), 0u);
+    CHECK_EQ(row_at(0), UI_TEXT_FAINT);
+    CHECK_EQ(row_at(1), UI_DANGER);
+    CHECK_EQ(row_at(2), UI_TEXT);
+    /* Lit, the signal is the bottom one, on GPIO 15's position 1. */
+    CHECK_EQ(ports_view_lit_gpios(1ull << 15), PORTS_J1(1));
+    CHECK_EQ(ports_view_lit_gpios(1ull << 14), PORTS_J1(4));
+    canvas();
+    ports_view_card(&s_c, gfx_rect_make(0, 0, 512, PORTS_CARD_H),
+                    PORTS_J1(4));
+    CHECK_EQ(row_at(0), UI_TEXT_FAINT);
+    CHECK_EQ(row_at(2), UI_ACCENT);
+    outbind_rbmod_rev_set(OUTBIND_RBMOD_V2);
+}
+
 TEST_CASE(the_band_scales_with_its_px_per_mm)
 {
     int w = 0, h = 0;
@@ -274,6 +311,7 @@ int main(void)
     RUN(a_gpio_lights_its_connector_position);
     RUN(a_connector_runs_positions_4_to_1_left_to_right);
     RUN(the_card_and_the_band_stay_inside_their_canvas);
+    RUN(v1_has_gnd_on_top_and_v2_the_signal);
     RUN(the_band_scales_with_its_px_per_mm);
     RUN(a_rail_frames_its_two_j2_positions);
     RUN(a_jst_row_frames_its_pin_and_refuses_a_narrow_box);

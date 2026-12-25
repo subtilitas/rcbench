@@ -881,6 +881,9 @@ static void tick(float dt_s)
         act_hold(sn.press, sn.press_k);
         ui_hold_reached(&sn.hold);
         srvn_screen_invalidate();
+    } else if (!sn.hold.down) {
+        drop_press();       /* ended by an OFF pressed on the node */
+        srvn_screen_invalidate();
     }
 }
 
@@ -1045,7 +1048,16 @@ void srvn_screen_set_view(const srv_view_t *v, uint32_t now_ms)
     if (v != NULL) {
         memcpy(&next, v, sizeof(next));
         if (off_press_node(next.node_offs)) {   /* before a run steps on it */
+            sn.off_any = true;
+            sn.off_ms = now_ms;
             prog_node_off_pressed();
+        }
+        /* The holds that run, and any begun in the 500ms after: the node
+         * takes no ON of a hold that begins sooner (node_srv_grant.h,
+         * NSG_OFF_MS), and its refusal would end the start as an error. */
+        if (sn.off_any) {
+            ui_hold_node_off();
+            sn.off_any = (uint32_t)(now_ms - sn.off_ms) < SRVN_OFF_HOLD_MS;
         }
     } else {
         memset(&next, 0, sizeof(next));

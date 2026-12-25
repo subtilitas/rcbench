@@ -31,82 +31,132 @@ extern "C" {
 
 /** @brief The screens the router knows. */
 typedef enum {
-    SCREEN_SPLASH = 0,
-    SCREEN_OVERVIEW,
-    SCREEN_MOTOR,
-    SCREEN_SERVO,
-    SCREEN_ANALYSER,
-    SCREEN_LOGS,
-    SCREEN_SETUP,
-    SCREEN_BATTERY,
-    SCREEN_BALANCE,
-    SCREEN_OUTPUTS,
-    SCREEN_SUPPLY,
-    /* Start-up only, and not reachable from the menu: the bus self-test
-     * failed and the panel says so before anything else. */
+    SCREEN_SPLASH = 0,   /**< the start-up report, the first screen
+                              (splash_screen.h) */
+    SCREEN_OVERVIEW,     /**< the menu's tiles; the parent of every screen
+                              no other one opens */
+    SCREEN_MOTOR,        /**< MOTOR & ESC: throttle, readings and ESC
+                              programmers */
+    SCREEN_SERVO,        /**< the SERVO hub: a tile for each servo function */
+    SCREEN_ANALYSER,     /**< RECEIVER: the channels a receiver sends */
+    SCREEN_LOGS,         /**< LOGS: the card's log files, as a list and as
+                              plots */
+    SCREEN_SETUP,        /**< SETUP: the settings, behind a hub of tiles */
+    SCREEN_BALANCE,      /**< BALANCE: the correction for an unbalanced
+                              rotor */
+    SCREEN_OUTPUTS,      /**< OUTPUTS: which pin carries which protocol;
+                              from SETUP, MOTOR & ESC, RECEIVER and SERVO's
+                              functions */
+    SCREEN_SUPPLY,       /**< SUPPLY: the supply's set points and its output
+                              switch */
+    /**
+     * @brief The link's fault screen, opened by the panel and not reachable
+     *        from the menu: the start-up echo test failed, or a link that was
+     *        up has been down for 4000ms on a bench that is SAFE with the
+     *        supply off (busfault_screen.h).  It carries no band.
+     */
     SCREEN_BUSFAULT,
-    /* WI-FI, from SETUP's tile and the buttons of LOGS and UPDATES: the
-     * panel's Wi-Fi for card downloads and firmware uploads. */
+    /**
+     * @brief WI-FI, from SETUP's tile and the buttons of LOGS and UPDATES: the
+     *        panel's Wi-Fi for card downloads and firmware uploads.
+     */
     SCREEN_WIFI,
-    /* While the panel writes its own firmware, and not reachable from the
-     * menu: nothing on the bench runs, so it carries no band either. */
+    /**
+     * @brief PANEL UPDATE, not reachable from the menu: the download of the
+     *        panel's image and the write of its own flash.  Nothing on the
+     *        bench runs meanwhile, so it carries no band.
+     */
     SCREEN_UPDATE,
-    /* Not reachable from the menu either: the panel opens it to offer the
-     * IOmcu an update, and shows the update's progress on it. */
+    /**
+     * @brief The progress of an IOmcu update, not reachable from the menu: a
+     *        completed hold on UPDATES or IOMCU opens it, and its end leads to
+     *        UPDATES.  It carries no band: the IOmcu refuses ARM until the
+     *        update ends.
+     */
     SCREEN_COPROC_UPDATE,
-    /* UPDATES, from SETUP: the check for a newer release on GitHub, the
-     * reminder's switch, and the download. */
+    /**
+     * @brief UPDATES, from SETUP: the check for a newer release on GitHub, the
+     *        reminder's switch, the download, and the updates of the IOmcu and
+     *        the wireless devices.
+     */
     SCREEN_UPDATES,
-    /* Not reachable from the menu: the panel opens it on OVERVIEW when the
-     * start-up check found a newer release. */
+    /**
+     * @brief The reminder, not reachable from the menu: the panel opens it on
+     *        OVERVIEW when the start-up check found a newer release.
+     */
     SCREEN_UPD_REMIND,
-    /* FILES, a tab of the LOGS tile's strip (logs_strip.h): the card's
-     * folders and files in two panes. */
+    /**
+     * @brief FILES, a tab of the LOGS tile's strip (logs_strip.h): the card's
+     *        folders and files in two panes.
+     */
     SCREEN_FILES,
-    /* LAYOUT, from SETUP on a board with soldered pins: its
-     * connectors and the role of each position. */
+    /**
+     * @brief LAYOUT, from SETUP on a board with soldered pins: its connectors
+     *        and the role of each position.
+     */
     SCREEN_LAYOUT,
     /* SERVO's function screens, each from a tile of the SERVO hub
      * (SCREEN_SERVO, servo_screen.h); their home tag returns to the hub. */
-    SCREEN_SERVO_LIVE,
-    SCREEN_SERVO_SWEEP,
-    SCREEN_SERVO_TEST,
-    SCREEN_SERVO_LIMRUN,
-    SCREEN_SERVO_RUDDER,
-    SCREEN_SERVO_RAUTO,
-    SCREEN_SERVO_KST,
-    SCREEN_SERVO_HITEC,
-    /* SEARCH, from SETUP > WIRELESS' scan and bound rows of the IMU, the
-     * Dial and the nodes: the found devices and the bind (wl_search.h);
-     * its home tag returns to WIRELESS on the device's entry. */
+    SCREEN_SERVO_LIVE,   /**< LIVE: the dial, CENTER and RELEASE */
+    SCREEN_SERVO_SWEEP,  /**< SWEEP: a curve that moves the servo until
+                              PAUSE */
+    SCREEN_SERVO_TEST,   /**< TEST: the automatic test */
+    SCREEN_SERVO_LIMRUN, /**< LIMIT RUN: the search for the pulse at which
+                              the servo binds, each side */
+    SCREEN_SERVO_RUDDER, /**< RUDDER: a control surface's deflection */
+    SCREEN_SERVO_RAUTO,  /**< RUDDER AUTO: end points set to a deflection */
+    SCREEN_SERVO_KST,    /**< KST: the programmer for KST and Chaservo
+                              servos */
+    SCREEN_SERVO_HITEC,  /**< HITEC: the programmer for Hitec servos */
+    /**
+     * @brief SEARCH, from SETUP > WIRELESS' scan and bound rows of the IMU,
+     *        the Dial and the nodes: the found devices and the bind
+     *        (wl_search.h); its home tag returns to WIRELESS on the device's
+     *        entry.
+     */
     SCREEN_WL_SEARCH,
-    /* BACKUP, from SETUP > SD CARD's row LOAD SETTINGS and, as the
-     * restore offer, over OVERVIEW at start (sbk_screen.h): the card's
-     * settings files and the hold that loads one. */
+    /**
+     * @brief BACKUP, from SETUP > SD CARD's row LOAD SETTINGS and, as the
+     *        restore offer, over OVERVIEW at start (sbk_screen.h): the card's
+     *        settings files and the hold that loads one.
+     */
     SCREEN_SET_LOAD,
-    /* SETUP CODE, from SETUP > SENSORS > SCANNER's Show setup code and
-     * Factory reset (scanner_code.h): the scanner's setup code and the
-     * factory reset's hold. */
+    /**
+     * @brief SETUP CODE, from SETUP > SENSORS > SCANNER's Show setup code and
+     *        Factory reset (scanner_code.h): the scanner's setup code and the
+     *        factory reset's hold.
+     */
     SCREEN_SCAN_CODE,
-    /* ABOUT, from SETUP > PANEL's row About rcbench (about_screen.h): the
-     * versions, the designer, the licences, the trademark notice and the
-     * third-party components with their notice texts. */
+    /**
+     * @brief ABOUT, from SETUP > PANEL's row About rcbench (about_screen.h):
+     *        the versions, the designer, the licences, the trademark notice
+     *        and the third-party components with their notice texts.
+     */
     SCREEN_ABOUT,
-    /* IOMCU, from SETUP's tile of that name (iomcu_screen.h): the IOmcu's
-     * image, the switch to the logic analyser image and back, and the
-     * logic analyser's capture while that image runs. */
+    /**
+     * @brief IOMCU, from SETUP's tile of that name (iomcu_screen.h): the
+     *        IOmcu's image, the switch to the logic analyser image and back,
+     *        and the logic analyser's capture while that image runs.
+     */
     SCREEN_IOMCU,
-    /* SERVO NODE, from the last tile of the SERVO hub (srvn_screen.h): the
-     * servo node's 9 channels, its rail and its ports; its home tag returns
-     * to the hub. */
+    /**
+     * @brief SERVO NODE, from the last tile of the SERVO hub (srvn_screen.h):
+     *        the servo node's 9 channels, its rail and its ports; its home tag
+     *        returns to the hub.
+     */
     SCREEN_SERVO_NODE,
-    /* PLANE, from the wide tile of the SERVO hub (plane_screen.h): the
-     * planes on the card and each servo's id, port and angles; its home tag
-     * climbs its pages, then returns to the hub. */
+    /**
+     * @brief PLANE, from the wide tile of the SERVO hub (plane_screen.h): the
+     *        planes on the card and each servo's id, port and angles; its home
+     *        tag climbs its pages, then returns to the hub.
+     */
     SCREEN_PLANE,
-    /* Not reachable from the menu: the panel opens it on OVERVIEW at the
-     * first link to a board-1 IOmcu, and ASK AGAIN on IOMCU (board_ask.h):
-     * whether the module sits on the rbmod carrier. */
+    /**
+     * @brief The question whether the module sits on the rbmod carrier
+     *        (board_ask.h), not reachable from the menu: the panel opens it on
+     *        OVERVIEW at the first link to a board-1 IOmcu, and ASK AGAIN on
+     *        IOMCU does.
+     */
     SCREEN_BOARD_ASK,
     SCREEN_COUNT
 } ui_screen_id_t;
@@ -123,54 +173,61 @@ typedef struct {
      */
     const char *(*title_now)(void);
     /**
-     * Return the screen to its initial state.  ui_router_init() calls this on
-     * every screen, because selection and scroll position are static state.
+     * @brief Return the screen to its initial state.  ui_router_init() calls
+     *        this on every screen, because selection and scroll position are
+     *        static state.
      */
     void (*reset)(void);
     void (*enter)(void);  /**< called when the screen comes on top */
     void (*leave)(void); /**< a bench screen disarms here                  */
     void (*tick)(float dt_s);  /**< called every frame while the screen is on top */
-    /** Coordinates are relative to the screen's own area, not the panel. */
+    /**
+     * @brief A touch event of a contact the screen owns, its coordinates
+     *        relative to the screen's own area, not the panel.
+     */
     void (*event)(const touch_event_t *evt);
     /**
-     * The touch stream broke: at least one event between the last frame and
-     * this one never reached this screen.  Drop any gesture in progress.
+     * @brief The touch stream broke: at least one event between the last frame
+     *        and this one never reached this screen.  Drop any gesture in
+     *        progress.
      *
      * A screen whose controls all act on a release can leave this NULL --
      * losing an event there costs a highlight.  A screen with a gesture that
-     * completes on a timer cannot: a press whose release went missing goes
-     * on being held, and the timer finishes it with nothing on the glass.
+     * completes on a timer cannot: a press whose release went missing goes on
+     * being held, and the timer finishes it with nothing on the glass.
      */
     void (*cancel)(void);
     /** @brief draws the screen into the frame buffer @p buffer_index */
     void (*render)(gfx_canvas_t *c, int buffer_index);
     /**
-     * The home tag was tapped.  Return true when the screen went up a level
-     * of its own, such as SETUP from a settings list to its tiles, or closed
-     * a question or a pop-up that covers it; the router has released every
-     * contact the screen owned, as at a change of screen.  False, or NULL,
-     * leaves the screen for ui_router_parent().  A level is what an
-     * in-screen BACK climbs out of, and the home tag climbs one.
+     * @brief The home tag was tapped.  Return true when the screen went up a
+     *        level of its own, such as SETUP from a settings list to its
+     *        tiles, or closed a question or a pop-up that covers it; the
+     *        router has released every contact the screen owned, as at a
+     *        change of screen.  False, or NULL, leaves the screen for
+     *        ui_router_parent().  A level is what an in-screen BACK climbs out
+     *        of, and the home tag climbs one.
      */
     bool (*back)(void);
     /**
-     * The home tag leaves the screen, for @p to: back() returned false or
-     * is NULL.  Return true to hold the navigation; the screen stays on top
-     * and later resumes it with ui_router_goto(@p to) or drops it.  False,
-     * or NULL, leaves at once.  Only the home tag asks: ui_router_goto()
-     * never does, so STOP, a safety route and every route the application
-     * takes leave at once.  SETUP holds it while settings are unsaved.
+     * @brief The home tag leaves the screen, for @p to: back() returned false
+     *        or is NULL.  Return true to hold the navigation; the screen stays
+     *        on top and later resumes it with ui_router_goto(@p to) or drops
+     *        it.  False, or NULL, leaves at once.  Only the home tag asks:
+     *        ui_router_goto() never does, so STOP, a safety route and every
+     *        route the application takes leave at once.  SETUP holds it while
+     *        settings are unsaved.
      */
     bool (*hold)(ui_screen_id_t to);
     /**
-     * Whether a press coming down at (@p x, @p y), in the screen's own
-     * coordinates, lands on a control that stops what the bench drives and
-     * acts on it now: DISARM on an armed bench, a run's ABORT or STOP.  The
-     * answer follows what the control shows, so ARM on a disarmed bench is
-     * none.  The router hands such a press to the screen even where the
-     * alert band or the band's help bubble covers it, and closes what
-     * covered it; every other press there stays the router's.  NULL: the
-     * screen has no such control.
+     * @brief Whether a press coming down at (@p x, @p y), in the screen's own
+     *        coordinates, lands on a control that stops what the bench drives
+     *        and acts on it now: DISARM on an armed bench, a run's ABORT or
+     *        STOP.  The answer follows what the control shows, so ARM on a
+     *        disarmed bench is none.  The router hands such a press to the
+     *        screen even where the alert band or the band's help bubble covers
+     *        it, and closes what covered it; every other press there stays the
+     *        router's.  NULL: the screen has no such control.
      */
     bool (*safe_at)(int x, int y);
     /**
@@ -383,11 +440,11 @@ void ui_router_tick(float dt_s);
 void ui_router_event(const touch_event_t *evt);
 
 /**
- * Tell every screen that touch events were lost, so a gesture that
- * completes on a timer cannot finish on a contact that is no longer there.
- * Called once per frame in which the panel could not deliver every event.
- * The contacts on the glass are no screen's until they lift and come down
- * again.
+ * @brief Tell every screen that touch events were lost, so a gesture that
+ *        completes on a timer cannot finish on a contact that is no longer
+ *        there.  Called once per frame in which the panel could not deliver
+ *        every event.  The contacts on the glass are no screen's until they
+ *        lift and come down again.
  */
 void ui_router_cancel_gestures(void);
 /**
@@ -398,7 +455,10 @@ void ui_router_cancel_gestures(void);
  */
 void ui_router_render(gfx_canvas_t *c, int buffer_index);
 
-/** Repaint every screen's cached chrome into every framebuffer. */
+/**
+ * @brief Repaint every screen's cached chrome into every framebuffer, the band
+ *        and the guide with it.
+ */
 void ui_router_invalidate(void);
 
 /**
@@ -438,10 +498,12 @@ void ui_router_shot_set_idle(bool idle);
 
 /* ------------------------------------------------------------ bench state */
 
-/** What an arm covers, for the band's chip: the motor's outputs, the
- *  servos' and the programming ports'. */
+/**
+ * @brief A bit of ui_bench_status_t.armed_roles: the throttle's outputs are
+ *        ARMED.
+ */
 #define UI_ARMED_MOTOR 0x01u
-#define UI_ARMED_SERVO 0x02u  /**< servos' outputs are armed */
+#define UI_ARMED_SERVO 0x02u  /**< the same for the servos' outputs */
 /** @brief ui_bench_status_t's node: what the arm chip adds for the servo
  *         node; the values are pair_chip_t's (bench_pair.h). @{ */
 #define UI_NODE_NONE    0u  /**< nothing */
@@ -467,8 +529,9 @@ typedef struct {
      */
     bool     stop_latched;
     /**
-     * UI_ARMED_* bits while armed.  One of them names the role on the chip,
-     * ARMED MOTOR or ARMED SERVO; both, or none, read ARMED: every output.
+     * @brief UI_ARMED_* bits while the bench is ARMED, 0 otherwise.  One of
+     *        them names the role on the chip, ARMED MOTOR or ARMED SERVO;
+     *        both, or none, read ARMED: every output.
      */
     uint8_t  armed_roles;
     uint16_t faults;        /**< a link_fault_t bitmap; 0 is quiet          */
@@ -485,14 +548,14 @@ typedef struct {
     uint32_t run_seconds;  /**< how long the run has lasted, s */
     const char *mode;       /**< ui_band_mode(): BENCH or SIM, or NULL      */
     /**
-     * The numbers are modelled, not measured.
+     * @brief The numbers are modelled, not measured.
      *
      * Set when the bench numbers come from the panel's own simulator, which
-     * runs only while no IOmcu answers.  An IOmcu that answers
-     * reports what it can see and nothing else, so the flag it sends
-     * (LINK_BN_SIMULATED) is never set by this firmware; the field it has no
-     * source for is empty instead.  The router draws SIMULATION across the
-     * whole screen while this is set, and no screen can opt out.
+     * runs only while no IOmcu answers.  An IOmcu that answers reports what it
+     * can see and nothing else, so the flag it sends (LINK_BN_SIMULATED) is
+     * never set by this firmware; the field it has no source for is empty
+     * instead.  The router draws SIMULATION across the whole screen while this
+     * is set, and no screen can opt out.
      */
     bool simulated;
 
@@ -503,23 +566,26 @@ typedef struct {
     uint16_t capabilities;
 
     /**
-     * Link errors since boot: the IOmcu's CRC (cyclic redundancy
-     * check) failures and resyncs added together.  Zero is a clean bus.
+     * @brief The receive and the transmit error counter of the IOmcu's CAN
+     *        controller added together, 0 to 510, from the last status read.
+     *
+     * A level, not a count since start: each counter rises with bad frames and
+     * falls with good ones.  0 is a clean bus, or no status read yet.
      */
     uint32_t link_errors;
 
     /**
-     * CAN frames the IOmcu refused to decode since its power-up,
-     * modulo 2^32: STATUS registers 8 and 9, protocol 4.21.  0 for an
-     * IOmcu older than 4.21, which does not count them, and until the
-     * first status read after a link-up.
+     * @brief CAN frames the IOmcu refused to decode since its power-up, modulo
+     *        2^32: STATUS registers 8 and 9, protocol 4.21.  0 for an IOmcu
+     *        older than 4.21, which does not count them, and until the first
+     *        status read after a link-up.
      */
     uint32_t link_refused;
 
     /**
-     * The panel's own die temperature in degrees Celsius, or NAN when it is
-     * not read.  The panel's, not the IOmcu's: the two boards run at
-     * different temperatures and this one is the display's.
+     * @brief The panel's own die temperature in degrees Celsius, or NAN when
+     *        it is not read.  The panel's, not the IOmcu's: the two boards run
+     *        at different temperatures and this one is the display's.
      */
     float mcu_temp_c;
 
@@ -556,11 +622,12 @@ typedef struct {
 void ui_router_set_status(const ui_bench_status_t *status);
 
 /**
- * The band's chips, each of which opens a help bubble when tapped.  NONE is
- * no chip.
+ * @brief The band's chips, each of which opens a help bubble when tapped.
+ *        NONE is no chip.
  */
 typedef enum {
-    UI_BAND_CHIP_NONE = 0,
+    UI_BAND_CHIP_NONE = 0, /**< no chip: no bubble is open, or the point is
+                                on none */
     UI_BAND_CHIP_LINK,    /**< LINK or NO LINK                             */
     UI_BAND_CHIP_MODE,    /**< BENCH or SIM, ui_band_mode()                */
     UI_BAND_CHIP_FAULT,   /**< FAULT and the link_fault_t bitmap           */
@@ -684,10 +751,10 @@ bool ui_router_take_stop(void);
 
 /* ------------------------------------------------------------------ alert */
 
-/** Longest alert the router will show, including the terminator. */
+/** @brief Longest alert the router will show, including the terminator. */
 #define UI_ALERT_MAX 128
 
-/** How long an alert shows before it clears itself, in seconds. */
+/** @brief How long an alert shows before it clears itself, in seconds. */
 #define UI_ALERT_SHOW_S 30.0f
 
 /** @brief How long a notice shows before it clears itself, in seconds. */

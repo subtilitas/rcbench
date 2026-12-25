@@ -19,7 +19,7 @@
 #include "greatest.h"
 
 #include "fw_fixture.h"
-#include "fw_sha256.h"
+#include "base_sha256.h"
 #include "tick_wrap.h"
 #include "wa_fetch.h"
 
@@ -377,13 +377,13 @@ static void make_release(const char *version, bool right_hash)
     fw_fix_t f = fw_fix_default();
     f.version = version;
     g_img_n = fw_fix_make(&f, g_img);
-    uint8_t h[FW_SHA256_BYTES];
-    fw_sha256(g_img, g_img_n, h);
+    uint8_t h[BASE_SHA256_BYTES];
+    base_sha256(g_img, g_img_n, h);
     if (!right_hash) {
         h[5] ^= 0x01u;
     }
-    char hex[2u * FW_SHA256_BYTES + 1u];
-    for (unsigned i = 0; i < FW_SHA256_BYTES; ++i) {
+    char hex[2u * BASE_SHA256_BYTES + 1u];
+    for (unsigned i = 0; i < BASE_SHA256_BYTES; ++i) {
         snprintf(hex + 2u * i, 3u, "%02x", h[i]);
     }
     snprintf(g_sums_text, sizeof(g_sums_text),
@@ -518,10 +518,10 @@ TEST_CASE(an_image_the_checks_refuse_stages_nothing)
     f.version = "0.20.0";
     f.chip = 2u;                    /* another chip */
     g_img_n = fw_fix_make(&f, g_img);
-    uint8_t h[FW_SHA256_BYTES];
-    fw_sha256(g_img, g_img_n, h);
-    char hex[2u * FW_SHA256_BYTES + 1u];
-    for (unsigned i = 0; i < FW_SHA256_BYTES; ++i) {
+    uint8_t h[BASE_SHA256_BYTES];
+    base_sha256(g_img, g_img_n, h);
+    char hex[2u * BASE_SHA256_BYTES + 1u];
+    for (unsigned i = 0; i < BASE_SHA256_BYTES; ++i) {
         snprintf(hex + 2u * i, 3u, "%02x", h[i]);
     }
     snprintf(g_sums_text, sizeof(g_sums_text),

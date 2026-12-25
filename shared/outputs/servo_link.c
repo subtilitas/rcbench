@@ -195,6 +195,8 @@ typedef struct {
     uint16_t    hz_refused;    /**< the last rate it refused, Hz; 0 none   */
     /** @brief For servo_link_rate_shown(): (servo_rate_state_t << 16) | Hz. */
     atomic_uint rate_shown;
+    /** @brief When the far end took a position last, ms. */
+    atomic_uint position_ms;
 } servo_link_state_t;
 
 /**
@@ -1122,6 +1124,7 @@ static bool write_servo(const servo_cmd_t sv)
                 return false;
             }
         }
+        atomic_store(&s_link.position_ms, sl_now_ms());
         return true;
     }
 }
@@ -1770,16 +1773,23 @@ void servo_link_prog_service(void)
          * port first: from 4.16 a range longer than the frame refuses it,
          * and the port may still hold another profile's. */
         const uint8_t on = prog_link_pulse_on(s_link.ctx->prog, &w);
-        bool ack = true;
+        /* final: the IOmcu refused it, and not as busy. */
+        bool ack = true, final = false;
         if (on != 0u && servo_named(&s_link.range)) {
             uint16_t cfg[LINK_CC_COUNT];
             servo_cfg(&s_link.range, cfg);
             ack = servo_cfg_write(on, 0u, 1u, cfg, &reply);
         }
-        ack = ack
-              && write_regs(LINK_PAGE_PROG, w.off, 1u, &w.value, &reply)
-              && reply.op == LINK_OP_ACK;
+        if (ack) {
+            const bool said = write_regs(LINK_PAGE_PROG, w.off, 1u, &w.value,
+                                         &reply);
+            ack   = said && reply.op == LINK_OP_ACK;
+            final = said && !ack && reply.regs[0] != (uint16_t)LINK_NACK_BUSY;
+        }
         prog_link_written(s_link.ctx->prog, &w, ack);
+        if (!ack && !final) {
+            prog_link_not_final(s_link.ctx->prog, &w);
+        }
     }
     /* From 4.19 a TARGET change returns the SERVO rate to 0: the next
      * position that wants a faster one leads with it again, and one whose
@@ -1830,6 +1840,11 @@ void servo_link_ask_hold(void)
 unsigned servo_link_rate_shown(void)
 {
     return atomic_load(&s_link.rate_shown);
+}
+
+uint32_t servo_link_position_ms(void)
+{
+    return atomic_load(&s_link.position_ms);
 }
 
 bool servo_link_sweep_able(void)

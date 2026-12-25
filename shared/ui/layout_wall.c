@@ -8,8 +8,8 @@
  * number in 10 x 20, its role in 12 x 24, the GPIO in 8 x 16 and what it
  * carries now in 8 x 16, or 6 x 12 where that is too wide.  Under each run
  * of positions on one + net a bracket names the net.  Under them the other
- * connectors in two rows of three, one line that a rev 1 board needs work
- * by hand (the help page lists it), and the bottom wall to scale at
+ * connectors in two rows of three, the carrier's version, V1 or V2
+ * (carrier_rev.h), and the bottom wall to scale at
  * 5.6px/mm (ports_view.h).
  *
  * SPDX-License-Identifier: MIT
@@ -20,6 +20,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "carrier_rev.h"
 #include "layout_screen.h"
 #include "outputs_screen.h"
 #include "ports_view.h"
@@ -34,7 +35,6 @@
 #define LY_FONT_POS   (&gfx_font_12x24)  /**< a position's role: 12 x 24 */
 #define LY_FONT_LABEL (&gfx_font_10x20)  /**< headings, states: 10 x 20 */
 #define LY_FONT_FINE  (&gfx_font_8x16)   /**< GPIO and net: 8 x 16 */
-#define LY_FONT_BODY  (&gfx_font_12x24)  /**< the note: 12 x 24 */
 
 #define MARGIN  16    /**< the left and right edges, px */
 #define CARD_W  115   /**< a position's card */
@@ -49,9 +49,9 @@
 #define OTHER_H 48    /**< its height */
 #define OTHER_Y 236   /**< the other connectors' first row */
 #define OTHER_P 56    /**< their row pitch */
-#define NOTE_Y  (OTHER_Y + OTHER_P + OTHER_H + 16) /**< the rev 1 line */
+#define REV_Y   (OTHER_Y + OTHER_P + OTHER_H + 12) /**< the version's row */
 #define BAND_S  560   /**< the wall's scale: 5.6px/mm */
-#define BAND_Y  (NOTE_Y + 36) /**< the wall's top */
+#define BAND_Y  (REV_Y + CARRIER_REV_H + 12) /**< the wall's top */
 
 /**
  * @brief A card's state line at @p x: 8 x 16, or 6 x 12 where 8 x 16 is
@@ -206,8 +206,7 @@ void layout_wall_draw(gfx_canvas_t *c, const outbind_roles_t *r)
                    MARGIN + (i % 3) * (OTHER_W + 8),
                    OTHER_Y + (i / 3) * OTHER_P);
     }
-    (void)gfx_text(c, MARGIN, NOTE_Y, TR(LAYOUT_REWORK), LY_FONT_BODY,
-                   UI_TEXT_FAINT, 1);
+    carrier_rev_draw(c, MARGIN, REV_Y);
     int bw = 0;
     ports_view_band_size(BAND_S, &bw, NULL);
     ports_view_band(c, (SCREEN_W - bw) / 2, BAND_Y, BAND_S, true, 0u);

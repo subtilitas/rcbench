@@ -13,6 +13,7 @@
  * SPDX-License-Identifier: MIT
  */
 #include "branch_rig.h"
+#include "kst_cut_record.h"
 #include "servo_run_prep_rig.h"
 
 #include "../../shared/ui/servo_run_int.h"
@@ -45,6 +46,61 @@ static void held(void)
     }
     hl_lift();
     CHECK_EQ(hl_got, SERVO_RUN_GO);
+}
+
+/* A write cut on S3: CENTER does not start there, and does on S4 and with a
+ * record of the bench's PROG PORT 1, whose number S3's port has on the
+ * node. */
+TEST_CASE(a_write_cut_on_its_port_keeps_center_from_starting)
+{
+    static const struct { uint8_t node; unsigned k; bool no; } k[] = {
+        { 3u, 3u, true }, { 3u, 4u, false }, { 0u, 3u, false },
+        /* Version 2 names S3 by its GPIO alone. */
+        { KST_PROG_NODE_OPEN, 3u, true }, { KST_PROG_NODE_OPEN, 4u, false },
+    };
+    for (unsigned i = 0u; i < sizeof(k) / sizeof(k[0]); ++i) {
+        np_up(k[i].k, RCNODE_SSRC_BENCH);
+        run_for(1000u);
+        cut_record(0u, k[i].node,
+                   k[i].node == 0u ? 13u : port_ref_node_gpio(4u, 3u),
+                   KST_F_NEUTRAL);
+        in_force(SERVO_RUN_CENTER, k[i].k);
+        run_for(1000u);
+        if (hl_lists(cut_why(k[i].k == 3u ? "S3" : "S4")) != k[i].no) {
+            T_FAIL("record %u: node %u gpio %u", i, kst_panel_model()->journal_node,
+                   kst_panel_model()->journal_pin);
+        }
+        CHECK_EQ(hl_refusals(false) == 0, !k[i].no);
+        given_back();
+    }
+}
+
+/* A write cut on S3 of one node says nothing of S3 of another: not refused
+ * there, and still refused on its own.  A record without the address counts
+ * for every node, and so does each while no node is chosen. */
+TEST_CASE(a_write_cut_on_another_node_does_not_keep_this_ones_port)
+{
+    static const char k_a[] = "A0:B1:C2:7F:3A:10 P";
+    static const char k_b[] = "A0:B1:C2:7F:3A:11 P";
+    static const struct { const char *rec, *at; bool no; } k[] = {
+        { k_a, k_b, false }, { k_a, k_a, true }, { "", k_b, true },
+        { k_a, "", true },
+    };
+    for (unsigned i = 0u; i < sizeof(k) / sizeof(k[0]); ++i) {
+        np_up(3u, RCNODE_SSRC_BENCH);
+        settings_set_text(SET_TEXT_SNODE_ADDR, k[i].at);
+        run_for(1000u);
+        cut_addr = k[i].rec;
+        cut_record(0u, 3u, port_ref_node_gpio(4u, 3u), KST_F_NEUTRAL);
+        cut_addr = "";
+        in_force(SERVO_RUN_CENTER, 3u);
+        run_for(1000u);
+        if (hl_lists(cut_why("S3")) != k[i].no) {
+            T_FAIL("record %u: of %s at %s", i, k[i].rec, k[i].at);
+        }
+        given_back();
+        settings_set_text(SET_TEXT_SNODE_ADDR, "");
+    }
 }
 
 /** @brief S3 centered on the hold, S4 in force and its start under way. */
@@ -527,6 +583,8 @@ TEST_CASE(a_halt_on_the_node_between_two_ports_closes_the_row)
 
 int main(void)
 {
+    RUN(a_write_cut_on_its_port_keeps_center_from_starting);
+    RUN(a_write_cut_on_another_node_does_not_keep_this_ones_port);
     RUN(a_halt_on_the_node_between_two_ports_closes_the_row);
     RUN(what_the_node_read_before_the_hold_ends_no_start);
     RUN(what_fails_while_the_next_port_starts_ends_it_and_the_row);

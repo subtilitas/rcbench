@@ -928,6 +928,7 @@ TEST_CASE(a_release_candidate_shows_its_rc_and_a_device_reads_current)
     all_current(&f);
     f.cu.carried = (cu_version_t){ 0u, 23u, 15u, 1u };
     f.d[UPD_DEV_DIAL].carried = (fw_version_t){ 0u, 23u, 15u, 1u };
+    f.d[UPD_DEV_DIAL].no_rc = true;
     upd_wiz_t w = eval(&f);
     CHECK_STR_EQ(w.step[UPD_WIZ_IOMCU].next, "0.23.15-rc1");
     CHECK_STR_EQ(w.step[UPD_WIZ_DIAL].next, "0.23.15-rc1");
@@ -935,10 +936,64 @@ TEST_CASE(a_release_candidate_shows_its_rc_and_a_device_reads_current)
     CHECK_STR_EQ(w.step[UPD_WIZ_DIAL].ver, "0.23.15");
     CHECK_STEP(w, UPD_WIZ_DIAL, UPD_WIZ_DONE, UPD_WIZ_TAG_CURRENT);
     CHECK(!w.step[UPD_WIZ_DIAL].older);
+    /* So it does while the bench is ARMED or another update runs, with an
+     * rc image whose nodes name their rc. */
+    static const devupd_row_t k_gate[] = { DEVUPD_ROW_ARMED, DEVUPD_ROW_BUSY };
+    f.d[UPD_DEV_DIAL].running = (fw_version_t){ 0u, 24u, 1u, 0u };
+    f.d[UPD_DEV_DIAL].carried = (fw_version_t){ 0u, 24u, 1u, 9u };
+    for (unsigned i = 0u; i < sizeof(k_gate) / sizeof(k_gate[0]); ++i) {
+        f.d[UPD_DEV_DIAL].row = k_gate[i];
+        w = eval(&f);
+        CHECK_STEP(w, UPD_WIZ_DIAL, UPD_WIZ_DONE, UPD_WIZ_TAG_CURRENT);
+    }
     /* The widest rc text fits the step's text. */
     f.cu.carried = (cu_version_t){ 65535u, 65535u, 65535u, 255u };
     w = eval(&f);
     CHECK_STR_EQ(w.step[UPD_WIZ_IOMCU].next, "65535.65535.65535-rc255");
+}
+
+/* The node steps against an rc release: a node on an earlier rc is open
+ * with both rcs named, one on the release's rc is done, one that names no
+ * rc is open without the older mark; a gate does not make a node on
+ * another rc current. */
+TEST_CASE(a_node_on_another_rc_is_an_open_step)
+{
+    static const struct {
+        uint16_t        run;    /**< the node's rc */
+        upd_wiz_state_t state;  /**< its step */
+        const char     *ver;    /**< the version it shows */
+        bool            older;  /**< the image is marked older */
+    } k[] = {
+        { 8u, UPD_WIZ_OPEN, "0.24.1-rc8", false },
+        { 9u, UPD_WIZ_DONE, "0.24.1-rc9", false },
+        { 10u, UPD_WIZ_OPEN, "0.24.1-rc10", true },
+        { 0u, UPD_WIZ_OPEN, "0.24.1", false },
+    };
+    const fw_version_t rel = { 0u, 24u, 1u, 9u };
+    for (unsigned d = UPD_DEV_PNODE; d <= UPD_DEV_BAL; ++d) {
+        for (unsigned i = 0u; i < sizeof(k) / sizeof(k[0]); ++i) {
+            const fw_version_t run = { 0u, 24u, 1u, k[i].run };
+            const devupd_row_in_t in = {
+                .have_image = true, .image_ok = true, .linked = true,
+                .known = true, .running = run, .carried = rel,
+            };
+            fx_t f;
+            all_current(&f);
+            f.d[d] = dev_of(devupd_row(&in), true, true, run);
+            f.d[d].carried = rel;
+            const unsigned s = UPD_WIZ_DIAL + d;
+            upd_wiz_t w = eval(&f);
+            CHECK_EQ(w.step[s].state, k[i].state);
+            CHECK_EQ(w.current == s, k[i].state == UPD_WIZ_OPEN);
+            CHECK_STR_EQ(w.step[s].ver, k[i].ver);
+            CHECK_STR_EQ(w.step[s].next, "0.24.1-rc9");
+            CHECK_EQ(w.step[s].older, k[i].older);
+            f.d[d].row = DEVUPD_ROW_ARMED;
+            w = eval(&f);
+            CHECK_EQ(w.step[s].state, k[i].state == UPD_WIZ_OPEN
+                                          ? UPD_WIZ_HELD : UPD_WIZ_DONE);
+        }
+    }
 }
 
 /* The tester's C6: 2.13.0 from an earlier release, or esp_hosted's own
@@ -993,6 +1048,7 @@ int main(void)
     RUN(the_carried_version_without_this_build_is_an_open_c6_step);
     RUN(a_c6_link_without_internal_ram_is_its_own_tag);
     RUN(a_release_candidate_shows_its_rc_and_a_device_reads_current);
+    RUN(a_node_on_another_rc_is_an_open_step);
     RUN(a_newer_release_makes_the_panel_current_and_every_linked_step_later);
     RUN(a_newer_release_found_at_step_4_moves_back_to_step_1);
     RUN(the_current_step_is_the_lowest_that_blocks);

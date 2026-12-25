@@ -14,15 +14,25 @@
 
 #include "ui_help.h"
 
-/** @brief A control of the screen as an item. */
+/**
+ * @brief A control of the screen as an item.
+ * @param p the page being filled
+ * @param label what the item is called
+ * @param text what it says
+ * @param id the control it marks
+ * @param arg the control's argument
+ */
 static void item(ui_help_page_t *p, const char *label, ui_text_id_t text,
                  plane_ctl_id_t id, int arg)
 {
     (void)ui_help_add(p, label, text, plane_screen_part(id, arg));
 }
 
-/** @brief LIST's page: the dock over the rows' names, NEW PLANE and the
- *         rows' right ends in view. */
+/**
+ * @brief LIST's page: the dock over the rows' names, NEW PLANE and the
+ *         rows' right ends in view.
+ * @param p the page being filled
+ */
 static void page_list(ui_help_page_t *p)
 {
     p->title = TX_HG_PL_T_LIST;
@@ -35,7 +45,10 @@ static void page_list(ui_help_page_t *p)
     item(p, TR(PL_NEW), TX_HG_PL_WAY, PLANE_C_NEW, 0);
 }
 
-/** @brief TYPE's page. */
+/**
+ * @brief TYPE's page.
+ * @param p the page being filled
+ */
 static void page_type(ui_help_page_t *p)
 {
     p->title = TX_PL_CHOOSE_TYPE;
@@ -44,7 +57,10 @@ static void page_type(ui_help_page_t *p)
          (int)PLANE_MOTOR);
 }
 
-/** @brief SETUP's page: the dock over the drawing. */
+/**
+ * @brief SETUP's page: the dock over the drawing.
+ * @param p the page being filled
+ */
 static void page_setup(ui_help_page_t *p)
 {
     p->title = TX_HG_PL_T_SETUP;
@@ -63,8 +79,11 @@ static void page_setup(ui_help_page_t *p)
     item(p, TR(PL_TARGET), TX_HG_PL_TARGET, PLANE_C_TARGET, 0);
 }
 
-/** @brief SETUP's second page: CREATE of a new plane, DELETE of a saved one;
- *         the dock over the rows. */
+/**
+ * @brief SETUP's second page: CREATE of a new plane, DELETE of a saved one;
+ *         the dock over the rows.
+ * @param p the page being filled
+ */
 static void page_create(ui_help_page_t *p)
 {
     p->title = TX_HG_PL_T_SETUP;
@@ -76,7 +95,10 @@ static void page_create(ui_help_page_t *p)
     }
 }
 
-/** @brief PLANE's first page: the chosen servo's card. */
+/**
+ * @brief PLANE's first page: the chosen servo's card.
+ * @param p the page being filled
+ */
 static void page_servo(ui_help_page_t *p)
 {
     p->title = TX_HG_PL_T_SERVO;
@@ -88,7 +110,10 @@ static void page_servo(ui_help_page_t *p)
     item(p, TR(SET_SAVE), TX_HG_PL_SAVE, PLANE_C_SAVE, 0);
 }
 
-/** @brief PLANE's second page: the drawing, its left half. */
+/**
+ * @brief PLANE's second page: the drawing, its left half.
+ * @param p the page being filled
+ */
 static void page_art(ui_help_page_t *p)
 {
     p->title = TX_HG_PL_T_ART;
@@ -102,7 +127,10 @@ static void page_art(ui_help_page_t *p)
     item(p, TR(PB_BATCH), TX_HG_PB_BATCH, PLANE_C_BATCH, 0);
 }
 
-/** @brief RUNS' page: the dock over the drawing. */
+/**
+ * @brief RUNS' page: the dock over the drawing.
+ * @param p the page being filled
+ */
 static void page_runs(ui_help_page_t *p)
 {
     p->title = TX_HG_PB_T_RUNS;
@@ -146,8 +174,11 @@ static void page_summary(ui_help_page_t *p)
     item(p, TR(PL_DONE), TX_HG_PS_DONE, PLANE_C_DONE, 0);
 }
 
-/** @brief A page of BATCH, by its step: the hold, or what a person does by
- *         hand; the dock over the drawing, whose dots are the second page. */
+/**
+ * @brief A page of BATCH, by its step: the hold, or what a person does by
+ *         hand; the dock over the drawing, whose dots are the second page.
+ * @param p the page being filled
+ */
 static void page_step(ui_help_page_t *p)
 {
     const plane_step_t s = (plane_step_t)pb.b.step;
@@ -158,6 +189,9 @@ static void page_step(ui_help_page_t *p)
         item(p, TR(PB_ACC_AGAIN), TX_HG_PB_ACCEPT, PLANE_C_ACCEPT, 0);
         item(p, TR(PL_PORT), TX_HG_PB_ROW, PLANE_C_CHECK, 0);
         item(p, TR(PB_ONLY), TX_HG_PB_ONLY, PLANE_C_ONLY, 0);
+        break;
+    case PLANE_STEP_FINE:
+        item(p, TR(PF_STRAIGHT), TX_HG_PF_OK, PLANE_C_FINE_OK, 0);
         break;
     case PLANE_STEP_READY:
         item(p, TR(PB_ACC_AGAIN), TX_HG_PB_ACCEPT, PLANE_C_ACCEPT, 0);
@@ -200,7 +234,10 @@ static void page_step(ui_help_page_t *p)
     item(p, TR(HG_PB_ON_NAME), TX_HG_PB_ON, PLANE_C_GO_ON, 0);
 }
 
-/** @brief BATCH's second page: the hold and the dots. */
+/**
+ * @brief BATCH's second page: the hold and the dots.
+ * @param p the page being filled
+ */
 static void page_batch_art(ui_help_page_t *p)
 {
     p->title = TX_HG_PB_T_STEP;
@@ -217,7 +254,10 @@ static void page_batch_art(ui_help_page_t *p)
     }
 }
 
-/** @brief ANGLES' page. */
+/**
+ * @brief ANGLES' page.
+ * @param p the page being filled; empty for a plane without a group
+ */
 static void page_angles(ui_help_page_t *p)
 {
     p->title = TX_HG_PL_T_ANGLES;

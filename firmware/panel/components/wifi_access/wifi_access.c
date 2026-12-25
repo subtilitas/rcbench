@@ -232,7 +232,10 @@ typedef struct {
 
 static bufs_t *b;  /**< The server's buffers, taken once. */
 
-/** @brief Milliseconds since boot, truncated to 32 bits. */
+/**
+ * @brief Milliseconds since boot, truncated to 32 bits.
+ * @return the time in ms; wraps after 49.7 days
+ */
 static uint32_t ms(void) { return (uint32_t)(esp_timer_get_time() / 1000); }
 
 /** @brief Take the lock. */
@@ -248,7 +251,11 @@ static void poke(void)
     }
 }
 
-/** @brief The random source for wa_start(): the hardware generator. */
+/**
+ * @brief The random source for wa_start(): the hardware generator.
+ * @param ctx unused
+ * @return 32 random bits
+ */
 static uint32_t rand32(void *ctx)
 {
     (void)ctx;
@@ -257,7 +264,14 @@ static uint32_t rand32(void *ctx)
 
 /* ------------------------------------------------------------ the store */
 
-/** @brief wa_store_t's load hook: read the kept settings from NVS. */
+/**
+ * @brief wa_store_t's load hook: read the kept settings from NVS.
+ * @param ctx unused
+ * @param out receives the settings; a key that is not kept leaves its default:
+ *        the access code on, no home network, both passwords RANDOM
+ * @return true when the namespace opened; false when nothing is kept, with @p
+ *         out untouched
+ */
 static bool nvs_conf_load(void *ctx, wa_conf_t *out)
 {
     (void)ctx;
@@ -305,7 +319,14 @@ static bool nvs_kept_save(nvs_handle_t h, const char *key, const char *value)
     return e == ESP_OK || e == ESP_ERR_NVS_NOT_FOUND;
 }
 
-/** @brief wa_store_t's save hook: write the kept settings to NVS. */
+/**
+ * @brief wa_store_t's save hook: write the kept settings to NVS and commit
+ *        them.  Without a home network its two keys are erased.
+ * @param ctx unused
+ * @param c the settings
+ * @return true when every key was written and committed; after a failure the
+ *         store can hold a part of them
+ */
 static bool nvs_conf_save(void *ctx, const wa_conf_t *c)
 {
     (void)ctx;
@@ -330,7 +351,11 @@ static bool nvs_conf_save(void *ctx, const wa_conf_t *c)
     return ok;
 }
 
-/** @brief wa_store_t's erase hook: erase the NVS namespace. */
+/**
+ * @brief wa_store_t's erase hook: erase the NVS namespace and commit.
+ * @param ctx unused
+ * @return true when it was erased and committed
+ */
 static bool nvs_conf_erase(void *ctx)
 {
     (void)ctx;
@@ -351,8 +376,12 @@ static const wa_store_t k_store = {
 /* ------------------------------------------------------------- the card */
 
 /**
- * @brief Write the full path of @p rel under the mount point into @p out;
- *        returns its length, 0 when it does not fit @p cap.
+ * @brief Write the full path of @p rel under the mount point into @p out.
+ * @param out receives the terminated path
+ * @param cap its size in bytes
+ * @param rel the path from the card's root, without a leading "/"; "" is the
+ *        root
+ * @return the path's length; 0 when it does not fit @p cap
  */
 static size_t card_path(char *out, size_t cap, const char *rel)
 {
@@ -372,7 +401,13 @@ static bool card_stopped(void *ctx)
     return atomic_load(&s.abort);
 }
 
-/** @brief wa_fs_t's opendir hook: open a folder of the card, under a hold. */
+/**
+ * @brief wa_fs_t's opendir hook: open a folder of the card, under a hold.
+ * @param ctx unused
+ * @param path the folder, a path from the card's root
+ * @return the folder, for card_readdir() and card_closedir(); NULL when it
+ *         does not open, the path is too long or the walk is stopped
+ */
 static void *card_opendir(void *ctx, const char *path)
 {
     if (card_stopped(ctx)) {
@@ -383,7 +418,14 @@ static void *card_opendir(void *ctx, const char *path)
            ? storage_dir_open(full) : NULL;
 }
 
-/** @brief wa_fs_t's readdir hook: the next entry of a folder. */
+/**
+ * @brief wa_fs_t's readdir hook: the next entry of a folder.
+ * @param ctx unused
+ * @param dir the folder card_opendir() returned
+ * @param out receives the entry's name, kind, size in bytes and time; zeroed
+ *        when there is none
+ * @return 1 with an entry, 0 at the end, -1 on an error
+ */
 static int card_readdir(void *ctx, void *dir, wa_dirent_t *out)
 {
     (void)ctx;
@@ -400,6 +442,8 @@ static int card_readdir(void *ctx, void *dir, wa_dirent_t *out)
 
 /**
  * @brief wa_fs_t's closedir hook: close the folder and give its hold back.
+ * @param ctx unused
+ * @param dir the folder card_opendir() returned
  */
 static void card_closedir(void *ctx, void *dir)
 {
@@ -450,7 +494,11 @@ static int32_t card_read(void *ctx, void *file, uint8_t *dst, uint32_t len)
     return (n < 0) ? -1 : (int32_t)n;
 }
 
-/** @brief wa_fs_t's close hook: close the file and give its hold back. */
+/**
+ * @brief wa_fs_t's close hook: close the file and give its hold back.
+ * @param ctx unused
+ * @param file the handle card_open() returned, the file descriptor + 1
+ */
 static void card_close(void *ctx, void *file)
 {
     (void)ctx;
@@ -466,7 +514,11 @@ static const wa_fs_t k_card = {
 
 /* ------------------------------------------------------------- the page */
 
-/** @brief A request under way: counted, so the idle time-out waits for it. */
+/**
+ * @brief Count a request as under way, so the idle time-out waits for it.
+ * @return true when it was counted, matched by one req_end(); false while the
+ *         page is not served, with nothing counted
+ */
 static bool req_begin(void)
 {
     lock();
@@ -528,6 +580,7 @@ static wa_code_t req_code(httpd_req_t *r, bool force)
 /**
  * @brief Fill @p pi with the page's name, version, slot size, language and
  *        highlighting.
+ * @param pi receives them; the texts are borrowed from the state
  */
 static void page_info(wa_page_info_t *pi)
 {
@@ -606,8 +659,12 @@ void wifi_page_traffic(void)
 }
 
 /**
- * @brief wa_out_t's sink: send one chunk of the page; false once the radio
- *        goes off or the send fails.
+ * @brief wa_out_t's sink: send one chunk of the page.
+ * @param ctx the request
+ * @param data the bytes
+ * @param n how many
+ * @return true when it was sent; false once the radio goes off or the send
+ *         fails
  */
 static bool sink_chunk(void *ctx, const void *data, size_t n)
 {
@@ -620,6 +677,12 @@ static bool sink_chunk(void *ctx, const void *data, size_t n)
 /**
  * @brief Send the page: the access code form when @p code_form, with a
  *        wrong-code notice when @p wrong.
+ * @param r the request
+ * @param code_form true for the access code form, false for the page with the
+ *        card's files
+ * @param wrong true for the wrong-code notice; read with @p code_form only
+ * @return ESP_OK when the page went out, else the error that closes the
+ *         connection
  */
 static esp_err_t send_page(httpd_req_t *r, bool code_form, bool wrong)
 {
@@ -639,7 +702,13 @@ static esp_err_t send_page(httpd_req_t *r, bool code_form, bool wrong)
     return httpd_resp_send_chunk(r, NULL, 0);
 }
 
-/** @brief GET /: the page. */
+/**
+ * @brief GET /: the page, or the access code form when the request carries no
+ *        valid code.
+ * @param r the request
+ * @return ESP_OK when the answer went out, else the error that closes the
+ *         connection
+ */
 static esp_err_t h_root(httpd_req_t *r)
 {
     esp_err_t g = ESP_OK;
@@ -660,7 +729,14 @@ static esp_err_t h_root(httpd_req_t *r)
     return e;
 }
 
-/** @brief POST of the access code: check it and set the session cookie. */
+/**
+ * @brief POST of the access code: check it.  The right code answers 303 to /
+ *        with the session cookie, a wrong one the form with its notice.
+ * @param r the request; at most WA_CODE_BODY_MAX (200) bytes of its body are
+ *        read
+ * @return ESP_OK when the answer went out; ESP_FAIL when the body did not
+ *         arrive
+ */
 static esp_err_t h_code(httpd_req_t *r)
 {
     esp_err_t g = ESP_OK;
@@ -714,7 +790,14 @@ static esp_err_t h_code(httpd_req_t *r)
     return e;
 }
 
-/** @brief wa_out_t's sink: collect the upload answer's text in b->text. */
+/**
+ * @brief wa_out_t's sink: collect the upload answer's text in b->text.
+ * @param ctx b->text, terminated
+ * @param data the text to append
+ * @param n its length in bytes
+ * @return true when it was appended; false when it does not fit, with nothing
+ *         appended
+ */
 static bool upload_text(void *ctx, const void *data, size_t n)
 {
     char *t = ctx;
@@ -730,6 +813,13 @@ static bool upload_text(void *ctx, const void *data, size_t n)
 /**
  * @brief Answer an upload with its result as text; @p cut closes the
  *        connection with the answer.
+ * @param r the request
+ * @param e the upload's result
+ * @param info the image's version and the signature's verdict
+ * @param same true when the image is the build that runs
+ * @param cut true for a body that was not read: the connection closes
+ * @return ESP_FAIL with @p cut, which closes the connection; else what the
+ *         send returned
  */
 static esp_err_t answer_upload(httpd_req_t *r, fw_err_t e,
                                const fw_image_info_t *info, bool same,
@@ -753,6 +843,10 @@ static esp_err_t answer_upload(httpd_req_t *r, fw_err_t e,
  * @brief The upload: the body as sent, Content-Length bytes.  A size the
  *        receiver refuses is answered before a byte is read, and the
  *        connection closes with the answer.
+ * @param r the request
+ * @return ESP_OK when the answer went out; ESP_FAIL when the sender is gone or
+ *         the connection closes with the answer, or without one for an upload
+ *         the panel dropped while it arrived
  */
 static esp_err_t h_update(httpd_req_t *r)
 {
@@ -865,7 +959,11 @@ static esp_err_t h_update(httpd_req_t *r)
     unlock();
     req_end();
     if (!whole) {
-        return ESP_FAIL;              /* the sender is gone or cut off */
+        /* The sender is gone, or the panel dropped the upload.  Every drop
+         * goes with the radio (wifi_access_discard()): an answer would
+         * reach a sender that still sends only after its rest is read
+         * (wifi_req_close()), up to 10s for which the radio would stay. */
+        return ESP_FAIL;
     }
     return answer_upload(r, e, &info, same, false);
 }
@@ -895,7 +993,13 @@ wa_send_res_t wifi_page_raw_head(httpd_req_t *r, uint64_t length,
            ? wifi_page_raw_send(r, b->head, (size_t)n) : WA_SEND_GONE;
 }
 
-/** @brief GET of a file of the card, sent as an attachment. */
+/**
+ * @brief GET of a file of the card, sent as an attachment.  400 for a path
+ *        that does not decode, 404 for no card and for a name that is no file.
+ * @param r the request
+ * @return ESP_OK when every byte went out; else the connection is dropped, so
+ *         the browser sees fewer bytes than announced
+ */
 static esp_err_t h_file(httpd_req_t *r)
 {
     esp_err_t g = ESP_OK;
@@ -959,7 +1063,10 @@ static esp_err_t h_file(httpd_req_t *r)
                                  : wifi_sock_drop(httpd_req_to_sockfd(r));
 }
 
-/** @brief Start the page server and register its handlers. */
+/**
+ * @brief Start the page server and register its handlers.
+ * @return ESP_OK, or httpd_start()'s error, with no server running
+ */
 static esp_err_t httpd_up(void)
 {
     httpd_config_t cfg = HTTPD_DEFAULT_CONFIG();
@@ -996,6 +1103,7 @@ static esp_err_t httpd_up(void)
 /**
  * @brief The mDNS responder: answer queries for the access point's name until
  *        asked to end.
+ * @param arg unused
  */
 static void mdns_task(void *arg)
 {
@@ -1068,14 +1176,23 @@ static void mdns_task(void *arg)
 /* ----------------------------------------------------------- GitHub */
 
 
-/** @brief wa_run_t's clock hook. */
+/**
+ * @brief wa_run_t's clock hook.
+ * @param ctx unused
+ * @return ms since boot; wraps after 49.7 days
+ */
 static uint32_t f_now(void *ctx)
 {
     (void)ctx;
     return ms();
 }
 
-/** @brief Asked to end, or the job ended under the task. */
+/**
+ * @brief wa_run_t's stopped hook: the task was asked to end, or the job ended
+ *        under it.
+ * @param ctx unused
+ * @return true when the runner is to end
+ */
 static bool f_stopped(void *ctx)
 {
     (void)ctx;
@@ -1090,6 +1207,10 @@ static bool f_stopped(void *ctx)
 
 /**
  * @brief wa_run_t's report hook: record the job's phase and the bytes done.
+ * @param ctx unused
+ * @param ph the phase begun
+ * @param done bytes received; used in WA_PH_IMAGE only
+ * @param total the image's bytes, 0 when not known; used in WA_PH_IMAGE only
  */
 static void f_report(void *ctx, wa_phase_t ph, uint32_t done, uint32_t total)
 {
@@ -1102,7 +1223,12 @@ static void f_report(void *ctx, wa_phase_t ph, uint32_t done, uint32_t total)
     unlock();
 }
 
-/** @brief wa_run_t's allocator: PSRAM for the staged image. */
+/**
+ * @brief wa_run_t's allocator: PSRAM for the staged image.
+ * @param ctx unused
+ * @param bytes the size
+ * @return the buffer, or NULL with too little PSRAM free
+ */
 static uint8_t *f_alloc(void *ctx, uint32_t bytes)
 {
     (void)ctx;
@@ -1113,6 +1239,7 @@ static uint8_t *f_alloc(void *ctx, uint32_t bytes)
  * @brief One job's requests, from the join on.  A staged image moves to where
  *        an upload leaves one, for wifi_access_take(), if the job is still
  *        the one running; anything else is freed here.
+ * @param arg unused; the job is in s.job
  */
 static void fetch_task(void *arg)
 {
@@ -1163,23 +1290,20 @@ static void fetch_task(void *arg)
 
     bool moved = false;
     lock();
-    const bool current = res.got == WA_GOT_STAGED && s.f.gen == gen
-                         && wa_fetch_busy(&s.f)
-                         && !atomic_load(&s.fetch_stop);
-    if (job == WA_JOB_DEVICE) {
-        /* The file waits for wifi_access_dev_take(); one untaken goes. */
-        uint8_t *const old = s.dev_buf;
-        if (current) {
+    /* One reading of the stop flag decides the image's place and what is
+     * said of it, under this one lock: radio_down() sets the flag without
+     * the lock, and a stop after the reading finds the image in place. */
+    if (wa_fetch_keeps_image(&s.f, gen, atomic_load(&s.fetch_stop),
+                             job != WA_JOB_DEVICE && s.taken, &res)) {
+        if (job == WA_JOB_DEVICE) {
+            /* The file waits for wifi_access_dev_take(); one untaken
+             * goes. */
+            uint8_t *const old = s.dev_buf;
             s.dev_buf = res.buf;
             s.dev_bytes = res.bytes;
             s.dev_sig = res.sig;
             s.dev_gen = gen;
             res.buf = old;
-        }
-    } else if (current) {
-        if (s.taken) {
-            res.got = WA_GOT_ABORTED;
-            res.why = WA_WHY_INSTALL;
         } else {
             heap_caps_free(s.up.buf);
             s.up = s.fup;
@@ -1221,6 +1345,9 @@ static void fetch_task(void *arg)
  *        out of time, and its supplicant sends 15 itself after a 4th message
  *        1 of the handshake: one of them alone does not tell the two apart
  *        (WA_AUTH_TRIES).
+ * @param reason the event's reason, a wifi_err_reason_t
+ * @return true for reasons 14 (MIC failure), 15, 23 (802.1X), 202 (AUTH_FAIL)
+ *         and 204
  */
 static bool auth_refused(uint8_t reason)
 {
@@ -1350,6 +1477,10 @@ static void on_scan_done(const wifi_event_sta_scan_done_t *d)
 /**
  * @brief The event handler of the Wi-Fi and IP events and of the drain
  *        marker.
+ * @param arg unused
+ * @param base WIFI_EVENT or IP_EVENT
+ * @param id the event
+ * @param data the event's own data, borrowed for the call
  */
 static void on_event(void *arg, esp_event_base_t base, int32_t id, void *data)
 {
@@ -1426,6 +1557,8 @@ static void on_event(void *arg, esp_event_base_t base, int32_t id, void *data)
  *        internal RAM held at that moment.  A start that finds too little
  *        internal RAM fails at the allocation that runs short; how much the
  *        radio's driver through the ESP32-C6 takes is not measured.
+ * @param step the step's name
+ * @param e its error
  */
 static void start_failed(const char *step, esp_err_t e)
 {
@@ -1475,6 +1608,7 @@ static void drain(void)
 /**
  * @brief The network interface layer, the default event loop and the
  *        handlers, once.  A step that fails is tried again at the next start.
+ * @return true when all of it stands; false for a failed step, which is logged
  */
 static bool net_once(void)
 {
@@ -1526,7 +1660,12 @@ static bool net_once(void)
     return true;
 }
 
-/** @brief Up to @p wait_ms for the fetch task to end; whether it has. */
+/**
+ * @brief Wait until the fetch task has ended, @p wait_ms at most.
+ * @param wait_ms the longest wait in ms; looked at every 50ms and at each wake
+ *        of the calling task
+ * @return true when the task has ended
+ */
 static bool fetch_wait(uint32_t wait_ms)
 {
     const uint32_t t0 = ms();
@@ -1979,9 +2118,10 @@ void wifi_access_discard(void)
         s.up.buf = NULL;
         s.up.cap = 0u;
     } else if (!s.taken) {
-        /* Under way or in its check: refused now, and the sender's next
-         * piece or the check's answer finds it so; the buffer is freed by
-         * h_update(). */
+        /* Under way or in its check: refused now.  The sender's next piece
+         * finds it so and the connection closes with no answer; after the
+         * check the answer is FW_ERR_DROPPED.  h_update() frees the
+         * buffer. */
         fw_upload_discard(&s.up);
     }
     unlock();

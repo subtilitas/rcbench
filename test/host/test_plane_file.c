@@ -14,7 +14,7 @@
 
 #include "greatest.h"
 
-#include "fm_crc.h"
+#include "base_crc32.h"
 #include "plane_file.h"
 
 #define ADDR "A0:B1:C2:7F:3A:10 P"
@@ -386,7 +386,7 @@ TEST_CASE(the_text_is_format_1)
     CHECK(memcmp(g_text, k_sample, sizeof(k_sample) - 1u) == 0);
     char sum[SUM_LINE + 1u];
     (void)snprintf(sum, sizeof(sum), "checksum,%08lX\n",
-                   (unsigned long)fm_crc32(0u, k_sample,
+                   (unsigned long)base_crc32_fast(0u, k_sample,
                                            sizeof(k_sample) - 1u));
     CHECK_STR_EQ(g_text + sizeof(k_sample) - 1u, sum);
 }

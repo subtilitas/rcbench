@@ -102,8 +102,9 @@ static const uint8_t k_old_port_now[4] = { 2u, 3u, 4u, 1u };
 static bool port_order(uint16_t board, ui_board_changed_fn changed)
 {
     if (board == (uint16_t)OUTBIND_BOARD_UNKNOWN
-        || settings_get_int(SET_RBMOD_PORTS) != 0) {
-        return false;
+        || settings_get_int(SET_RBMOD_PORTS) != 0
+        || settings_held(SET_SERVO_TARGET)) {
+        return false;               /* held or lent: the next frame asks */
     }
     if (board == (uint16_t)OUTBIND_BOARD_RBMOD) {
         if (!prog_choice_offered()) {
@@ -134,11 +135,65 @@ static bool port_order(uint16_t board, ui_board_changed_fn changed)
     return true;
 }
 
+/**
+ * @brief Set @p id to @p v and tell it.
+ * @param id       The setting.
+ * @param v        Its value.
+ * @param changed  Called when the value moved, or NULL.
+ */
+static void put(setting_id_t id, int v, ui_board_changed_fn changed)
+{
+    if (settings_get_int(id) == v) {
+        return;
+    }
+    settings_set(id, (float)v);
+    if (changed != NULL) {
+        changed(id);
+    }
+}
+
+bool ui_board_rev_step(uint8_t rev, ui_board_changed_fn changed)
+{
+    const uint16_t board = ui_board();
+    const bool ordered = port_order(board, changed);
+    const uint8_t was = outbind_rbmod_rev();
+    const uint8_t kept = (uint8_t)settings_get_int(SET_RBMOD_REV);
+    if (rev == 0u || rev == kept || board != (uint16_t)OUTBIND_BOARD_RBMOD
+        || settings_get_int(SET_RBMOD_PORTS) == 0
+        || settings_held(SET_SERVO_TARGET)) {
+        outbind_rbmod_rev_set(kept);
+        return ordered || was != kept;
+    }
+    const int t = settings_get_int(SET_SERVO_TARGET);
+    if (t >= 1 && t <= (int)OUTBIND_FIXED_PROGS) {
+        put(SET_SERVO_TARGET,
+            1 + (int)rbmod_order_port((unsigned)t - 1u, kept, rev), changed);
+    }
+    for (int c = 0; c < SET_INA_CHANNELS; ++c) {
+        const int o = settings_get_int(SET_INA_W(c)) - SENS_W_PORT_1;
+        if (o >= 0 && o < (int)OUTBIND_FIXED_PROGS) {
+            put(SET_INA_W(c),
+                SENS_W_PORT_1 + (int)rbmod_order_port((unsigned)o, kept, rev),
+                changed);
+        }
+    }
+    if (!ordered) {
+        put(SET_RX_PORT,
+            (int)rbmod_order_port((unsigned)settings_get_int(SET_RX_PORT),
+                                  kept, rev), changed);
+    }
+    settings_set(SET_RBMOD_REV, (float)rev);
+    settings_request_save();
+    outbind_rbmod_rev_set(rev);
+    return true;
+}
+
 bool ui_board_order_outputs(const outbind_t *b, bool ports_48,
                             ui_board_changed_fn changed)
 {
     uint8_t map[LINK_OUT_CHANNELS];
-    if (!ports_48 || settings_get_int(SET_RBMOD_PORTS) != 1
+    if (!ports_48 || settings_held(SET_RBMOD_PORTS)
+        || settings_get_int(SET_RBMOD_PORTS) != 1
         || !rbmod_order_channels(b, map)) {
         return false;
     }

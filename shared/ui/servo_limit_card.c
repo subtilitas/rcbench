@@ -38,6 +38,7 @@
 /* Last: its layout macros have short names (W, H, PAD), which no header
  * included after it may meet. */
 #include "servo_screen_int.h"
+#include "servo_run_int.h"
 
 /** @brief The card's column, px. */
 #define LC_X       (PAD + 10)
@@ -63,7 +64,12 @@ _Static_assert(LC_PLOT_Y + 48 <= CARD_FLOOR - 4,
 
 /* --------------------------------------------------------------- texts */
 
-/** @brief The limit run's report, as the card names it. */
+/**
+ * @brief The limit run's report, as the card names it: the file's name, USER
+ *        LOGS off, not recorded, or being written.
+ * @param b receives the text
+ * @param n its size, bytes
+ */
 static void lim_file_name(char *b, size_t n)
 {
     if (s.lim_off) {
@@ -76,9 +82,12 @@ static void lim_file_name(char *b, size_t n)
     }
 }
 
-/** @brief Whether the run under way, or one the hold fires now, programs
+/**
+ * @brief Whether the run under way, or one the hold fires now, programs
  *         the servo: as it started, else as chosen on a PROG PORT where
- *         the run can write once the hold's steps are done. */
+ *         the run can write once the hold's steps are done.
+ * @return true when it writes limits into the servo
+ */
 static bool prog_now(void)
 {
     return servo_limrun_running(&s.lim)
@@ -86,9 +95,12 @@ static bool prog_now(void)
                : (lim_reads() && s.lim_prog && lim_write_why_held() == NULL);
 }
 
-/** @brief Whether it sets SERVO PULSES: as it started, else as chosen for
+/**
+ * @brief Whether it sets SERVO PULSES: as it started, else as chosen for
  *         a KST or Chaservo servo on a PROG PORT where the run can
- *         write. */
+ *         write.
+ * @return true when it writes SERVO PULSES into the servo
+ */
 static bool pulses_now(void)
 {
     return servo_limrun_running(&s.lim)
@@ -356,6 +368,16 @@ static void result_lines(lc_lines_t *L, bool chosen)
            : (v == SERVO_LIMRUN_ABORTED)                      ? UI_C_WARN
                                                               : UI_C_ACCENT,
         b);
+    if (v != SERVO_LIMRUN_FAIL && v != SERVO_LIMRUN_ABORTED) {
+        ui_color_id_t col = UI_C_TEXT;
+        const char *p = svs_run_power(r->end_ms, &col);
+        add(L, col, p);
+    }
+    if (r->unread && r->why != SERVO_LIMRUN_WHY_NOT_SEEN) {
+        snprintf(b, sizeof(b), TR(SV_LIM_UNREAD), (unsigned)r->cfg.min_us,
+                 (unsigned)r->cfg.max_us);
+        add(L, UI_C_TEXT, b);
+    }
     uint16_t lo = 0u, hi = 0u;
     const bool near = r->why == SERVO_LIMRUN_WHY_NEAR;
     const bool held = held_lines(L);

@@ -70,11 +70,13 @@ enum {
     LK_CENTER,      /**< PULSE CENTER not between PULSE MIN and MAX    */
     LK_HITEC,       /**< a Hitec model's travel past PULSE MIN or MAX  */
     LK_PROG,        /**< the programmer, and the supply it switches    */
+    LK_JOURNAL,     /**< CENTER, FINE CENTER: a write of the servo here cut
+                         and not looked at since (servo_run_fine.c)     */
     LK_PD_5V,       /**< the PD mini's caps leave out the run's 5.0V
                          (servo_run_supply.c)                           */
-    LK_WRITE,       /**< a configuration (servo_run.h) that programs, and
-                         no supply the bench switches for it; the screen
-                         searches only and says so                      */
+    LK_WRITE,       /**< a configuration (servo_run.h) that programs, or
+                         FINE CENTER, and no supply the bench switches
+                         for it; the screen searches only and says so   */
     LK_HINGE,       /**< the angle node's hinge too steep              */
     LK_FIRST,       /**< a configuration's first move, and no angle    */
     LK_COUNT        /**< the count                                     */
@@ -192,10 +194,15 @@ const char *lim_check(int k)
     case LK_PROG:
         /* On the programming port every run reads the servo first: the
          * programmer must be free to. */
-        return lim_reads() ? lim_prog_why() : NULL;
+        return lim_reads() || lim_fine() ? lim_prog_why() : NULL;
+    case LK_JOURNAL:
+        return lim_journal_why();
     case LK_PD_5V:
         return rsup_why();
     case LK_WRITE:
+        if (lim_fine()) {
+            return lim_fine_supply_why();
+        }
         return (servo_run_own() && (s.lim_prog || s.lim_pulses))
                    ? lim_write_why() : NULL;
     case LK_HINGE:
@@ -237,6 +244,9 @@ limrun_row_t lim_row_of(const char *why)
     if (prog5v_box_input_is(why)) {
         return LRR_SUPPLY;
     }
+    if (why == lim_journal_why()) {
+        return LRR_PROG;
+    }
     /* A node port's texts, by their rows. */
     switch (nr_row(why)) {
     case NR_ROW_PORT:  return LRR_PORT;
@@ -250,7 +260,7 @@ limrun_row_t lim_row_of(const char *why)
     const char *const port[] = { TR(SV_TARGET_NONE), TR(SV_TARGET_UNREAD),
                                  TR(SV_LIM_PROG_PORT) };
     const char *const meter[] = { TR(SV_LIM_INA_SETUP), TR(SV_LIM_INA_OFFLINE),
-                                  TR(SV_LIM_INA_NO_WIN) };
+                                  TR(SV_LIM_INA_NO_WIN), TR(SV_LIM_INA_SETTLES) };
     const char *const rail[] = { TR(SV_LIM_RAIL_LOW), TR(SV_LIM_PROG_RAIL) };
     const char *const range[] = { TR(SV_LIM_REFUSED), s_hitec.why };
     const char *const prog[] = { TR(OUT_PORT_HELD), TR(SV_LIM_PROG_BUSY) };
@@ -475,7 +485,7 @@ bool lim_ready_row(int i, rdy_row_t *r)
                             i == LRR_SUPPLY);
     } else if (mine != NULL) {
         /* The whole text for the band, its tag on the row. */
-        r->st = (uint8_t)RDY_BAD;
+        r->st = (uint8_t)(g.waits ? RDY_WARN : RDY_BAD);
         ready_set_why(r, mine);
     } else {
         r->st = (uint8_t)RDY_OK;

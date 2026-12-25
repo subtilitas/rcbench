@@ -3,7 +3,7 @@
  * @brief The release signature check: the pinned public key is parsed and
  *        the ECDSA signature verified by Mbed TLS 4.  See fw_sign.h.
  *
- * The SHA-256 is the project's own (fw_sha256.c), so the image is hashed by
+ * The SHA-256 is the project's own (base_sha256.c), so the image is hashed by
  * the same code that checks its appended hash.
  *
  * SPDX-License-Identifier: MIT
@@ -15,7 +15,7 @@
 #include "mbedtls/pk.h"
 #include "psa/crypto.h"
 
-#include "fw_sha256.h"
+#include "base_sha256.h"
 
 /** @brief DER tag of a SEQUENCE. */
 #define DER_SEQ 0x30u
@@ -128,7 +128,7 @@ fw_sig_t fw_sig_verify_hash(const fw_pubkey_t *key, const uint8_t hash[32],
     fw_sig_t r = FW_SIG_KEY;
     if (key_load(&pk, key)) {
         const int e = mbedtls_pk_verify(&pk, MBEDTLS_MD_SHA256, hash,
-                                        FW_SHA256_BYTES, sig, sig_n);
+                                        BASE_SHA256_BYTES, sig, sig_n);
         if (e == 0) {
             r = FW_SIG_OK;
         } else if (e == PSA_ERROR_INVALID_SIGNATURE) {
@@ -147,7 +147,7 @@ fw_sig_t fw_sig_verify(const fw_pubkey_t *key, const uint8_t *img,
     if (sig == NULL || sig_n == 0u) {
         return FW_SIG_NONE;
     }
-    uint8_t h[FW_SHA256_BYTES];
-    fw_sha256(img, bytes, h);
+    uint8_t h[BASE_SHA256_BYTES];
+    base_sha256(img, bytes, h);
     return fw_sig_verify_hash(key, h, sig, sig_n);
 }

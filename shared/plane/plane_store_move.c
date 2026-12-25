@@ -11,8 +11,8 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "base_crc32.h"
 #include "card_tree.h"
-#include "fm_crc.h"
 #include "fm_rules.h"
 
 /**
@@ -31,7 +31,7 @@ static plane_st_t the_one(const plane_io_t *io, const plane_req_t *req,
     if (st != PLANE_ST_OK || req->force) {
         return st;
     }
-    return (fm_crc32(0u, buf, len) == req->crc) ? PLANE_ST_OK
+    return (base_crc32_fast(0u, buf, len) == req->crc) ? PLANE_ST_OK
                                                 : PLANE_ST_CHANGED;
 }
 

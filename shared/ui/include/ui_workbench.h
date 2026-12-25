@@ -36,17 +36,23 @@
 extern "C" {
 #endif
 
-/** A workbench's tasks, in the order the strip draws them. */
+/** @brief A workbench's tasks, in the order the strip draws them. */
 typedef enum {
-    UI_WB_LIVE = 0,
-    UI_WB_TEST,
-    UI_WB_PROGRAM,
+    UI_WB_LIVE = 0, /**< LIVE: the output's controls and readings; every
+                         strip has it and a tile opens it */
+    UI_WB_TEST,     /**< TEST: the automatic tests, SERVO's */
+    UI_WB_PROGRAM,  /**< PROGRAM: the device's programmers (prog_registry.h) */
     UI_WB_RUDDER,   /**< a control surface's deflection: SERVO's */
-    UI_WB_SETTINGS,
-    UI_WB_TASKS
+    UI_WB_SETTINGS, /**< SETTINGS: the device's settings; SUPPLY reports it
+                         while the list its footer opens is shown */
+    UI_WB_TASKS     /**< the number of tasks */
 } ui_wb_task_t;
 
-/** The task's bit in the mask ui_wb_strip_init() takes. */
+/**
+ * @brief The task's bit in the mask ui_wb_strip_init() takes.
+ * @param task a ui_wb_task_t
+ * @return the bit
+ */
 #define UI_WB_HAS(task) (1u << (unsigned)(task))
 
 /*
@@ -66,7 +72,7 @@ typedef enum {
 /** @brief The task strip of a workbench screen. */
 typedef struct {
     ui_tabs_t tabs;  /**< the tabs */
-    /** The task each tab shows, tab by tab. */
+    /** @brief The ui_wb_task_t each tab shows, by tab index from the left. */
     uint8_t   task[UI_WB_TASKS];
 } ui_wb_strip_t;
 

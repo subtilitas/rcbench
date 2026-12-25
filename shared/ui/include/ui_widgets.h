@@ -538,14 +538,14 @@ gfx_color_t ui_hold_fill(gfx_color_t base, gfx_color_t target, float held_s);
 gfx_color_t ui_hold_flash(gfx_color_t settled, int ms_left);
 
 /**
- * A hold in progress: how long, whether it has already fired, and the flash
- * that follows it.
+ * @brief A hold in progress: how long, whether it has already fired, and the
+ *        flash that follows it.
  *
  * The screen owns the touch routing -- which of its buttons a press is on --
- * and hands this the four things that happen to the gesture: it began, it
- * left the control, it ended, and time passed. What the hold asked for
- * arriving or going away again is the fifth, and it comes from the bench
- * rather than from the finger.
+ * and hands this the four things that happen to the gesture: it began, it left
+ * the control, it ended, and time passed.  What the hold asked for arriving or
+ * going away again is the fifth, and it comes from the bench rather than from
+ * the finger.
  */
 typedef struct {
     float held_s;      /**< how long the press has been held           */
@@ -565,7 +565,18 @@ typedef struct {
                             before UI_HOLD_S                              */
     uint32_t nav;      /**< ui_router_navigations() at the press: a change
                             of screen ends a running hold                 */
+    uint32_t node_offs; /**< ui_hold_node_off()'s count at the press: an OFF
+                            pressed there ends a running hold             */
 } ui_hold_t;
+
+/**
+ * @brief An OFF was pressed on the servo node: every hold that runs now ends
+ *        without firing, whichever screen has it, and the band says so.  A
+ *        hold of 2s begun before the press would else switch the output on
+ *        again up to 2s after it.  A hold that fired and one begun after
+ *        this are not touched.  UI task only.
+ */
+void ui_hold_node_off(void);
 
 /**
  * @brief Nothing held, nothing fired, nothing flashing.

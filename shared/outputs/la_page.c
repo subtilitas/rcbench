@@ -207,7 +207,7 @@ static link_la_ref_t do_arm(la_page_t *p, uint16_t crc, const la_gate_t *g)
     if (running(&s)) {
         return LINK_LA_REF_RUNNING;
     }
-    if (crc != link_kst_crc(p->staged, LINK_LC_W_STAGED)) {
+    if (crc != link_regs_crc(p->staged, LINK_LC_W_STAGED)) {
         return LINK_LA_REF_STAGED;
     }
     la_req_t req;

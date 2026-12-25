@@ -14,6 +14,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "base_crc32.h"
 #include "wa_zip.h"
 
 /** @brief Bytes of the fill buffer that nibbles and edge runs expand into. */
@@ -110,7 +111,7 @@ static la_sr_err_t entry_whole(la_sr_t *w, const char *name, const char *data,
     }
     const uint64_t data_at = w->at;
     la_sr_entry_t *e = &w->entry[w->entries - 1u];
-    e->crc = wa_crc32(0u, data, n);
+    e->crc = base_crc32_fast(0u, data, n);
     e->usize = (uint32_t)n;
     if (out(w, data, n) != 0) {
         return LA_SR_WRITE;
@@ -239,7 +240,7 @@ static la_sr_err_t feed(la_sr_t *w, const uint8_t *s, size_t n)
         la_sr_entry_t *e = &w->entry[w->entries - 1u];
         const size_t room = (size_t)(LA_SR_CHUNK_BYTES - e->usize);
         const size_t m = (n < room) ? n : room;
-        e->crc = wa_crc32(e->crc, s, m);
+        e->crc = base_crc32_fast(e->crc, s, m);
         e->usize += (uint32_t)m;
         w->samples += m;
         if (keep(w, chunk_run(w, s, m, false)) != LA_SR_OK) {

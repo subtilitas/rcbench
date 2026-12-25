@@ -50,6 +50,7 @@
 #include <stdint.h>
 
 #include "bleuart.h"
+#include "fw_version.h"
 #include "imu_ble.h"
 #include "node_cfg_link.h"
 #include "rcnode.h"
@@ -183,6 +184,7 @@ typedef struct {
     uint16_t    bat_mv;       /**< its cell, mV */
     uint16_t    bat_flags;    /**< its RCNODE_ST_* flags */
     uint8_t     fw[3];        /**< its firmware, MAJOR, MINOR, PATCH */
+    uint8_t     fw_rc;        /**< its rc (rcnode_status_t.fw_rc) */
     bool        unbind_due;   /**< the node asked to be forgotten: a STATUS
                                    with RCNODE_ST_UNBIND, taken at the next
                                    step as bal_ctl_unbind() */
@@ -233,13 +235,14 @@ void bal_ctl_hold(bal_ctl_t *c, bool on, uint32_t now_ms);
  * @param addr    Receives the bound node's address.
  * @param linked  Receives whether the node is connected, its INFO taken
  *                and a STATUS packet on this link named its version.
- * @param version Receives that version, MAJOR, MINOR, PATCH.
+ * @param version Receives that version, its rc as STATUS names it (0
+ *                from a node built before rcnode_status_t.fw_rc).
  * @param down    Receives whether no link to the node stands or is under
  *                way.
  * @return false when no node is bound, or an argument is NULL.
  */
 bool bal_ctl_target(const bal_ctl_t *c, bleu_addr_t *addr, bool *linked,
-                    uint8_t version[3], bool *down);
+                    fw_version_t *version, bool *down);
 
 /**
  * @brief SCAN FOR NODE: the list cleared and a scan of BLEU_SCAN_MS.

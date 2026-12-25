@@ -24,7 +24,8 @@ receiver pages.
 ## Connect a receiver
 
 The receiver is wired to one position of J1 on the rbmod carrier. Positions 1
-to 4 are the programming ports PROGP01 to PROGP04 (GPIO 0, 13, 14 and 15).
+to 4 are the programming ports PROGP01 to PROGP04 (GPIO 0, 13, 14 and 15 on V2,
+GPIO 15, 0, 13 and 14 on V1, [Carrier: V1 or V2](Carrier.md#v1-or-v2)).
 
 | Receiver | J1, position n |
 | --- | --- |
@@ -458,6 +459,10 @@ outputs run from the PD mini, switched in the servo supply box under the lanes, 
 - While the output is on, the line shows the volts, amps and watts the PD mini reads,
   and the button reads `6.00V OFF`: it acts on the press, for any finger,
   whoever switched the output on.
+- DISARM on RECEIVER switches the PD mini's output and PROG 5V off on the press,
+  whichever screen switched them on, as on LIVE. On PROG 5V, and on board 1, the
+  receiver loses its supply too. A BEC keeps feeding its servos. Before the
+  next ARM switch the supplies on again, each with its 2s hold.
 - Leaving RECEIVER switches off an output RECEIVER switched on, an ON still on its
   way included. An output another screen switched on stays; one no screen
   switched on goes off too, unless PASS-THROUGH is on.

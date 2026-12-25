@@ -6,6 +6,7 @@
  * SPDX-License-Identifier: MIT
  */
 #include "rxbus_ppm.h"
+#include "base_bytes.h"
 
 #include <string.h>
 
@@ -33,17 +34,6 @@ static const rxbus_ppm_t *self_c(const rxbus_t *b)
 }
 
 /**
- * @brief Writes a 16-bit value, low byte first.
- * @param at Where.
- * @param v  The value.
- */
-static void put16(uint8_t *at, uint16_t v)
-{
-    at[0] = (uint8_t)(v & 0xFFu);
-    at[1] = (uint8_t)(v >> 8);
-}
-
-/**
  * @brief Keeps a decoded frame as the interface's frame and as widths.
  * @param p   The bus.
  * @param f   The frame.
@@ -56,14 +46,14 @@ static void take_frame(rxbus_ppm_t *p, const ppmin_frame_t *f,
     uint8_t *at = p->raw;
 
     for (unsigned i = 0u; i < f->n; ++i) {
-        put16(at, f->slot_us[i]);
+        base_put_le16(at, f->slot_us[i]);
         at += 2;
         sum += f->slot_us[i];
     }
     /* frame_us is the slots plus the sync slot, which is two intervals of at
      * most 32767us: the difference fits 16 bits. */
-    put16(at, (uint16_t)(f->frame_us - sum));
-    put16(at + 2, f->mark_us);
+    base_put_le16(at, (uint16_t)(f->frame_us - sum));
+    base_put_le16(at + 2, f->mark_us);
     at[4] = f->negative ? 1u : 0u;
     p->raw_len = 5u + 2u * f->n;
     if (out != NULL) {

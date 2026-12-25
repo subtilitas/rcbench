@@ -12,7 +12,7 @@
 
 #include "greatest.h"
 
-#include "fm_crc.h"
+#include "base_crc32.h"
 #include "sbk_card_rig.h"
 #include "settings_backup.h"
 
@@ -214,10 +214,10 @@ TEST_CASE(the_list_sums_each_file_up_to_sf_file_max_bytes)
     CHECK_EQ(sb_list(&k_io, g_list, sizeof(g_list), e, &n), SB_OK);
     CHECK_EQ(n, 2);
     CHECK(e[0].summed);
-    CHECK_EQ(e[0].crc, fm_crc32(0u, g_t, strlen(g_t)));
+    CHECK_EQ(e[0].crc, base_crc32_fast(0u, g_t, strlen(g_t)));
     CHECK(e[1].summed);
     CHECK_EQ(e[1].size, (int32_t)SF_FILE_MAX);
-    CHECK_EQ(e[1].crc, fm_crc32(0u, big, SF_FILE_MAX));
+    CHECK_EQ(e[1].crc, base_crc32_fast(0u, big, SF_FILE_MAX));
     CHECK_STR_EQ(e[1].head.written, "2026-11-21 12:00:00 UTC");
     /* The last byte changed, size and first lines kept: another sum. */
     const uint32_t before = e[1].crc;

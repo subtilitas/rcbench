@@ -35,7 +35,7 @@
 #include <string.h>
 
 #include "files_screen.h"
-#include "fm_crc.h"
+#include "base_crc32.h"
 #include "fm_ops.h"
 #include "text_view.h"
 #include "ui_screen.h"
@@ -98,10 +98,10 @@ static bool save_send(void)
         (void)text_view_saved(err, false, false);
         return false;
     }
-    (void)fm_job_match(&s.req.job, FM_MATCH_SUM, fm_crc32,
+    (void)fm_job_match(&s.req.job, FM_MATCH_SUM, base_crc32_fast,
                        s.tv_over ? s.tv_found : s.tv_sum);
     s.tv_over = false;
-    (void)fm_job_sum(&s.req.job, fm_crc32);
+    (void)fm_job_sum(&s.req.job, base_crc32_fast);
     s.req.kind = FM_REQ_JOB;
     s.req_pane = -1;
     if (!fs_submit()) {
@@ -134,7 +134,7 @@ bool fs_text_send(void)
         text_view_loaded(err, 0u);
         return false;
     }
-    (void)fm_job_sum(&s.req.job, fm_crc32);
+    (void)fm_job_sum(&s.req.job, base_crc32_fast);
     s.req.kind = FM_REQ_JOB;
     s.req_pane = -1;
     if (!fs_submit()) {

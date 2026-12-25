@@ -18,6 +18,7 @@
 
 #include "greatest.h"
 
+#include "base_crc32.h"
 #include "la_page.h"
 #include "la_xfer.h"
 #include "link_can.h"
@@ -107,7 +108,7 @@ static void hold(uint16_t gen, uint8_t seed)
     g_src.st.end = LINK_LA_END_FULL;
     g_src.st.count = BYTES / 5u;
     g_src.st.bytes = BYTES;
-    g_src.st.crc = link_crc32(0u, g_src.data, BYTES)
+    g_src.st.crc = base_crc32_small(0u, g_src.data, BYTES)
                    ^ (g_src.bad_crc ? 1u : 0u);
     g_src.st.gen = gen;
 }

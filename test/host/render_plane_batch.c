@@ -846,7 +846,7 @@ static void pose_one(const char *what, plane_key_t key, plane_state_t others)
  *         alone, "fifth-" the last one after the others passed.
  *  @param what The view behind "batch-" or "limit-"
  *  @return false for another view */
-static bool pose_single(const char *what)
+bool rplane_pose_single(const char *what)
 {
     const bool limit = plane_ctl_plane()->run == (uint8_t)PLANE_RUN_LIMIT_RUN;
     plane_key_t keys[PLANE_SHOWN_MAX];
@@ -976,7 +976,8 @@ static void node_view(bool accepted, bool no_hold)
  *  @param what The view behind "node-".  @param name The plane. */
 static void pose_node(const char *what, const char *name)
 {
-    node_view(strcmp(what, "accept") != 0, strcmp(what, "center") == 0);
+    node_view(strcmp(what, "accept") != 0, strcmp(what, "center") == 0
+                                                 || strncmp(what, "fine-", 5) == 0);
     if (strcmp(what, "runs-other") == 0) {
         settings_set_text(SET_TEXT_SNODE_ADDR, "A0:B1:C2:7F:3A:11 P");
         settings_set_text(SET_TEXT_SNODE_NAME, "RSN9 ASW");
@@ -988,6 +989,10 @@ static void pose_node(const char *what, const char *name)
     }
     rplane_tap(PLANE_C_START, 0);
     rplane_frames(6);
+    if (strncmp(what, "fine-", 5) == 0) {
+        rplane_pose_fine(what + 5);
+        return;
+    }
     plane_batch_t *b = &pb.b;
     pb.on = strcmp(what, "accept") == 0;
     if (strcmp(what, "center") == 0) {
@@ -999,9 +1004,7 @@ static void pose_node(const char *what, const char *name)
     } else if (strcmp(what, "note") == 0 || strcmp(what, "owed") == 0) {
         /* What a port had is not known, or waits at another node. */
         uint8_t note[SNP_NOTE_MAX] = { 1u };
-        snp_note_t o;
-        memset(&o, 0, sizeof(o));
-        o.k = 4u;
+        snp_note_t o = { .k = 4u };
         (void)snprintf(o.addr, sizeof(o.addr), "A0:B1:C2:7F:3A:22 P");
         servo_run_node_store(NULL, NULL, note,
                              what[0] == 'n' ? 1u : snp_note_put(&o, note));
@@ -1094,6 +1097,10 @@ void rplane_pose_batch(const char *what, const char *name)
     if (pose_sits(what)) {
         return;
     }
+    if (strncmp(what, "fine-", 5) == 0) {
+        rplane_pose_fine(what + 5);
+        return;
+    }
     if (strcmp(what, "wire-one") == 0) {
         pose_step("wire");
         result_at(rplane_at(PLANE_K_AILERON_L1), PLANE_OPEN, 0, 0, 0u);
@@ -1103,10 +1110,10 @@ void rplane_pose_batch(const char *what, const char *name)
     }
     if (strncmp(what, "limit-", 6) == 0) {
         set_limit();
-        if (!pose_single(what + 6)) {
+        if (!rplane_pose_single(what + 6)) {
             pose_limit(what + 6);
         }
-    } else if (pose_single(what)) {
+    } else if (rplane_pose_single(what)) {
         return;
     } else if (strcmp(what, "end-pass") == 0) {
         pose_all(PLANE_PASSED);

@@ -162,7 +162,8 @@ protocol 4.48 or later, the programmer chooses the port as well. Before
 **CONNECT**, a tap on the SERVO tab's head, left of **CONNECT**, opens
 **PROGRAMMING PORT** with
 `PROGP01  GPIO 0`, `PROGP02  GPIO 13`, `PROGP03  GPIO 14` and
-`PROGP04  GPIO 15`, J1 positions 1 to 4, and draws J1 and J2 right of the
+`PROGP04  GPIO 15`, J1 positions 1 to 4 on V2 (on V1 GPIO 15, 0, 13 and 14,
+[Carrier: V1 or V2](Carrier.md#v1-or-v2)), and draws J1 and J2 right of the
 entries as the case's bottom wall shows them, the chosen port's position
 lit ([Screens: The ports beside a pin](Screens.md#the-ports-beside-a-pin)).
 The entry chosen sets SERVO TESTER, the same setting
@@ -184,7 +185,8 @@ as the PROG PORT entries of **OUTPUTS**, and persists across restarts.
   sweep or a limit run, or while a programmer holds a port. The state line
   then says why: `LOCKED WHILE ARMED OR A TEST OR SWEEP RUNS`.
 - While PWM04 carries a PWM output, the PROGP01 entry reads
-  `PROGP01 SHARES PWM SLICE 0 WITH PWM04 (GPIO 1)` and is not taken.
+  `PROGP01 SHARES PWM SLICE 0 WITH PWM04 (GPIO 1)` and is not taken;
+  on V1 GPIO 0 is PROGP02, and the line names it.
 - The ports run from M7's fixed 5V on GPIO 21. The tester's pulse goes out
   only while PROG 5V reads ON; a limit run and a servo test say
   `PROG 5V OFF: START SWITCHES IT ON` while it is off. A servo
@@ -877,7 +879,13 @@ the card's folder `BENCH/KST/CONF` with the line `RCBENCH KST 2`, the lines
 hexadecimal digits: `0D` for GPIO 13, `FF` when the panel knew no pin for the
 port. A record of version 1 (`RCBENCH KST 1`, no `pin=` line) is read and
 names the port only. A pin above GPIO 47 reads the same way: the record
-stands and its lines name the port. A file whose check fails is not
+stands and its lines name the port. A write on a servo node's port makes a
+record of version 3, `RCBENCH KST 3`, with the line `node=` behind `pin=`: 1
+to 9 for S1 to S9, and the line `addr=` with the node's Bluetooth address. `port=` and `pin=` are
+the node's then. The record counts for that node alone; one without `addr=` for that port of every
+servo node. A record of version 2 or 1 does not say whose
+port it is: it counts for the bench's port of that number, and for the servo node's port
+that drives the GPIO in `pin=`. A file whose check fails is not
 used: `Cannot read KST.TXT on the card. The file will not be used.` The name `KST`
 is the record's: no servo file takes it, and the list of files leaves it
 out.
@@ -1148,7 +1156,7 @@ its page names each value the tabs hide that the restore changes.
 | `Backup of the first settings read in this session.` | every register that differs, by the IOmcu from the image it holds itself; without the limit checks, and the page says so. A register that differs and that no write of the session changed ends the restore before its first write | nothing |
 | `Settings before the interrupted write.` | the editable fields, as a write with every limit check | the locked fields, register 00 and the pairing value |
 | `Settings before the limit run.` | with a [label](Servo.md#labelled-servos-filing) only: LEFT ANGLE, RIGHT ANGLE, PULSE LOWER and PULSE UPPER as this servo had them before its first failed [limit run](#the-limit-run), as a write with every limit check | every other field |
-| `Values before a failed run (4).` | the same four fields of the record picked from the list ([Servo: The values before a failed run](Servo.md#the-values-before-a-failed-run)) | every other field |
+| `Values before a failed run (4).` | the same four fields, and NEUTRAL where FINE CENTER wrote it, of the record picked from the list ([Servo: The values before a failed run](Servo.md#the-values-before-a-failed-run)) | every other field |
 
 A restore from the panel's image is an ordinary write: the IOmcu
 accepts an unchecked restore only of the backup it holds itself, and that
@@ -1215,7 +1223,8 @@ The SERVO screen's limit run drives the programmer itself whenever SERVO
 TESTER is a port
 ([Servo procedures](Servo.md#programming-the-servos-travel-limits)). Its
 first session reads the servo, with SEARCH ONLY as well: CONNECT with its
-read, LEAVE. With SERVO PULSES at 1000-2000 that session also writes PULSE
+read, LEAVE. With SEARCH ONLY a servo that does not answer is searched
+without its values ([The read first](Servo.md#the-read-first)). With SERVO PULSES at 1000-2000 that session also writes PULSE
 LOWER 1000.0µs and PULSE UPPER 2000.0µs. With SEARCH + PROGRAM each later
 write is a session: CONNECT with its read, the write gate open, LEFT
 ANGLE and RIGHT ANGLE written and read back, the gate shut, LEAVE. Whatever the overlay has open closes at each step. A
@@ -1236,7 +1245,8 @@ PORT button and the run's box name it: `PROG PORT 1 GPIO 13`.
 Every session of the run asks 5000mV, with or without a PD mini, whatever
 PROGRAMMING VOLTAGE holds or this page loaded when it opened
 ([Servo: The run's 5.0V](Servo.md#the-runs-50v)). With a PD mini feeding
-the servo, START sets it to 5.0V, and it stays at 5.0V after the run. The
+the servo, START sets it to 5.0V, and it stays set to 5.0V after the run,
+its output off. The
 run's end gives the programmer back the voltage and current it held
 before the run's first CONNECT, which this page's own sessions use.
 
@@ -1316,8 +1326,8 @@ the write, `Discard the record of the interrupted write.` in the restore
 list ends the question. If it is not, **LEAVE** keeps the record for the
 servo of the write.
 
-The record belongs to one servo. A servo read on another port is not that
-servo, and neither is one with a register that holds neither the value of
+The record belongs to one servo. A servo read on another port, also on the
+port of the same number of a servo node or of the bench, is not that servo, and neither is one with a register that holds neither the value of
 the image before the write nor the value the write was to leave: `The interrupted write affected a different servo.` `It was connected to GPIO 13. Discard the record under RESTORE.` For a record that holds no pin the line names the
 port: `It was connected to port 1. Discard the record under RESTORE.` Nothing is restored, edited or written while that
 stands, and **RESTORE** holds the discard entry only. **LEAVE** and a

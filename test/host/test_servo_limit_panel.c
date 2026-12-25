@@ -164,6 +164,13 @@ TEST_CASE(a_limit_run_starts_only_on_the_ina3221)
         settings_set(SET_INA_FIT(0), 1.0f);
         meter(SERVO_SOURCE_PDMINI);
         lim_page();
+        /* Its channel is being set for the first 3s. */
+        CHECK(lim_line_reads(1, TR(SV_LIM_INA_SETTLES), UI_C_WARN));
+        close_settings();
+        lim_hold(2.3f);
+        CHECK(!servo_screen_limit_running());
+        bench_frames(3000u);
+        lim_page();
         CHECK(lim_line_reads(1, TR(SV_LIM_INA_NO_WIN), UI_C_WARN));
         close_settings();
         lim_hold(2.3f);
@@ -459,7 +466,7 @@ TEST_CASE(a_search_only_limit_run_finds_both_ends_and_reports_them)
     CHECK(lim_card_reads(TR(SV_LIM_TITLE), UI_C_ACCENT));
     lim_run_out();
     CHECK(bench.released);
-    CHECK(bench.out);                       /* a search leaves it on */
+    CHECK(!bench.out);                      /* off, for the linkage */
     CHECK_EQ(bench.disarms, 1u);            /* and the bench SAFE */
     /* LIMITnnn.CSV first, a row a judged position, then the report. */
     CHECK_EQ(bench.opens, 1u);
@@ -520,7 +527,6 @@ TEST_CASE(a_search_only_limit_run_finds_both_ends_and_reports_them)
     bench_frames(100u);
     CHECK(lim_card_reads("SERVO PWM GPIO 2", UI_C_TEXT_DIM));
     servo_screen_set_pins(PIN(2), true);
-    servo_screen_set_armed(true);
     bench_frames(100u);
     /* The card names no reason first: it says how the run ended and
      * where the report is. */
@@ -528,6 +534,7 @@ TEST_CASE(a_search_only_limit_run_finds_both_ends_and_reports_them)
     snprintf(want, sizeof(want), TR(SV_LIM_VERDICT),
              ui_servo_str(SERVO_STR_L_FOUND));
     CHECK(lim_line_reads(1, want, UI_C_ACCENT));
+    CHECK(lim_line_reads(2, TR(SRP_IS_OFF), UI_C_TEXT));
     CHECK(lim_card_reads("LIMIT012.TXT", UI_C_TEXT_DIM));
 }
 

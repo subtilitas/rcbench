@@ -24,7 +24,11 @@ _Static_assert(ANS_ROW_X + 2 * ANS_BOX_W + ANS_GAP
                "two boxes fit the left card");
 
 /** @brief What a press holds. */
-enum { ON_NONE = 0, ON_P5, ON_SERVO };
+enum {
+    ON_NONE = 0,  /**< nothing */
+    ON_P5,        /**< PROG 5V's button */
+    ON_SERVO      /**< the servo supply's ON, held for its 2s */
+};
 
 /** @brief The servo supply box as last drawn, to see a change. */
 typedef struct {
@@ -48,10 +52,16 @@ static struct {
     bool         unserved; /**< the IOmcu has no receiver pages             */
 } s; /**< The row's state. */
 
-/** @brief Whether the output is on or an ON is on its way: OFF shows. */
+/**
+ * @brief Whether the output is on or an ON is on its way: OFF shows.
+ * @return true when it is
+ */
 static bool live(void) { return supply_screen_output_live(); }
 
-/** @brief Whether a PD mini answers: not the panel's model. */
+/**
+ * @brief Whether a PD mini answers: not the panel's model.
+ * @return true when one does
+ */
 static bool answers(void)
 {
     return !supply_screen_model() && supply_screen_reading()->online;
@@ -60,6 +70,7 @@ static bool answers(void)
 /**
  * @brief Whether the pass-through is on with an output mapped and the bench
  *        feeds the servo outputs nothing.
+ * @return true when both hold: the outputs then run from a supply of their own
  */
 static bool own_supply(void)
 {
@@ -116,6 +127,7 @@ static void reading_text(char *buf, size_t n)
  * @brief Whether the PD mini feeds the servo outputs alone, J2 of the rbmod
  *        carrier.  Without a supply of their own the programming ports run
  *        from it as well.
+ * @return true when it does
  */
 static bool j2_alone(void)
 {
@@ -151,7 +163,10 @@ const char *analyser_supply_text(int line, char *buf, size_t n)
     return buf;
 }
 
-/** @brief The box as it reads now. */
+/**
+ * @brief The box as it reads now.
+ * @return the look, its padding cleared, so two compare with memcmp()
+ */
 static look_t look_now(void)
 {
     look_t k;
@@ -320,6 +335,23 @@ bool analyser_supply_stop_press(const touch_event_t *evt,
         return false;
     }
     return true;
+}
+
+void analyser_supply_all_off(void)
+{
+    const bool p5 = prog5v_box_stops();
+
+    /* A hold on either ON would complete after the OFF and ask ON again. */
+    hold_drop();
+    prog5v_box_cancel(&s.p5);
+    s.press = ON_NONE;
+    if (p5) {
+        prog5v_box_ask_off(PROG5V_BY_RECEIVER);
+        ++s.p5.rev;
+    }
+    if (live()) {
+        supply_screen_ask_off();
+    }
 }
 
 bool analyser_supply_press(int x, int y)

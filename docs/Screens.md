@@ -779,8 +779,8 @@ changes. An arriving alert replaces a visible hint.
 | HOLD 2s TO REINSTALL THE C6 RADIO on SINGLE UPDATES | `Hold 2s to reinstall the C6 firmware of this panel's release. Wi-Fi is off while it is sent.` |
 | HOLD 2s TO UPDATE THE DIAL on SINGLE UPDATES | `Hold 2s to update the Dial. Its knob stops until it connects again.` |
 | HOLD 2s TO REINSTALL THE DIAL FIRMWARE on SINGLE UPDATES | `Hold 2s to reinstall the Dial firmware of this panel's release.` |
-| HOLD 2s TO UPDATE THE POWER NODE on SINGLE UPDATES | `Hold 2s to update the power node. Its readings stop until it connects again.` |
-| HOLD 2s TO REINSTALL THE POWER NODE on SINGLE UPDATES | `Hold 2s to reinstall the power node firmware of this panel's release.` |
+| HOLD 2s TO UPDATE THE POWER NODE on SINGLE UPDATES | `Hold 2s to update the node. Its readings stop until it connects again.` |
+| HOLD 2s TO REINSTALL THE POWER NODE on SINGLE UPDATES | `Hold 2s to reinstall the node firmware of this panel's release.` |
 | HOLD 2s TO UPDATE THE BALANCE NODE on SINGLE UPDATES | `Hold 2s to update the balance node. Its reports stop until it connects again.` |
 | HOLD 2s TO REINSTALL THE BALANCE NODE on SINGLE UPDATES | `Hold 2s to reinstall the balance node firmware of this panel's release.` |
 | HOLD 2s TO CLEAR ALL PIN ASSIGNMENTS on OUTPUTS | `Hold 2s to clear all pin assignments.` |
@@ -838,10 +838,11 @@ UP` on LIMIT RUN; the card's state line says the same.
 
 ![The feature menu](img/overview.png)
 
-The menu has 4 columns and 2 rows of 243 x 255px tiles, with 10px margins.
+The menu has 7 tiles in 2 rows, 255px tall and 243px wide, with 10px margins;
+RECEIVER takes two columns, 496px.
 Each tile has a 40px icon, a name in the 20 x 36px font and a description
 in the 10 x 20px font. The first row contains the workbenches MOTOR & ESC,
-SERVO and SUPPLY; the second contains the instruments RECEIVER, BATTERY
+SERVO and SUPPLY; the second contains the instruments RECEIVER
 and BALANCE. The last column has LOGS above SETUP.
 
 The 4-column layout rejects a fourth workbench or instrument at build time
@@ -858,7 +859,6 @@ with 8px clearance at each side:
 | SUPPLY | set and log V/A |
 | LOGS | runs, files |
 | RECEIVER | S.BUS, PPM, frames |
-| BATTERY | cells, iR, mAh |
 | BALANCE | vibration, phase |
 | SETUP | panel, pins, card, Wi-Fi |
 
@@ -869,8 +869,7 @@ sensor as well (SETUP > WIRELESS, [Nodes](Nodes.md#the-panel)). For
 BALANCE the balance node counts as the vibration sensor. The screen still
 opens and uses its model.
 
-The mark describes the screen as a whole, not each displayed value.
-BATTERY carries the mark and shows no values. SERVO can appear
+The mark describes the screen as a whole, not each displayed value. SERVO can appear
 without the mark while using the panel's supply model as its rail meter,
 if neither a PD mini nor an INA3221 is enabled. Each screen identifies the
 source of its readings.
@@ -882,7 +881,6 @@ source of its readings.
 | SUPPLY | the PD mini is enabled in SUPPLY's PD mini settings whatever the IOmcu reports; otherwise the panel runs its own model of a supply |
 | BALANCE | the IOmcu reports vibration sensing, or Balance node is ON and a node is bound (SETUP > WIRELESS, [Balance](Balance.md)), whether its link is up or dropped: the tile carries the mark exactly when the BALANCE screen shows SIMULATED |
 | RECEIVER | the IOmcu serves the receiver pages: boards 1 and 2 from link protocol 4.51 |
-| BATTERY | never in this release: no IOmcu reports this capability |
 
 The capability bits come from the IOmcu at bring-up. With no IOmcu
 answering, MOTOR & ESC, SERVO and RECEIVER carry the mark too.
@@ -994,7 +992,7 @@ y 436.
 | UPDATES | HOLD 2s TO DOWNLOAD & INSTALL, with a newer release found | the list of the reminder, the releases and Single updates |
 | LOGS, on the file list | empty | SETUP's SD CARD list |
 | FILES, on the panes | empty | SETUP's SD CARD list |
-| RECEIVER, BATTERY, BALANCE | empty | nothing: the slot is empty |
+| RECEIVER, BALANCE | empty | nothing: the slot is empty |
 
 A list opened from SETUP's SENSORS or SD CARD is SETUP's own; its home
 tag returns to the screen that opened it. WI-FI and OUTPUTS have no
@@ -1245,7 +1243,9 @@ FOLLOW. SET THE THROTTLE TO 0 FIRST`. ESC STICK's stick position at the
 run's start counts without the slider and without the page: it follows the
 node's 0, and the run's supply is still off. After a gap of 150ms its band
 reads `ESC STICK: THE STICK STAYS AT 0, THE SERVO NODE DID NOT FOLLOW: START
-THE RUN AGAIN`.
+THE RUN AGAIN`. An OFF pressed on the node that covers the motor's output takes
+the throttle to 0 until the next ARM
+([An OFF pressed on the node](Nodes-servo.md#an-off-pressed-on-the-node)).
 
 These end the run as an error, STOP latched and every output off, before
 ARMED as well:
@@ -1650,7 +1650,7 @@ these:
 | `ERROR <site>` | the run's last | an error switched the outputs off; the site names it |
 | `SAFE` | the run's last | a MOTOR or SERVO run ended by a switch to SAFE |
 | `OFF` | the run's last | a supply run ended by its output switched off |
-| `END` | the run's last | the run ended with its outputs on: Auto logs switched off, or a switch to ARMED took the supply run's log |
+| `END` | the run's last | the run ended with its outputs on: Auto logs switched off, a switch to ARMED took the supply run's log, or a run of SERVO or PLANE started |
 | `CARD` | the first row after a gap | the logger's queue refused one or more rows before this row |
 
 The sites:
@@ -2421,7 +2421,8 @@ middle slot is the session's WRITE n VALUES; neither screen has ARM
 
 PROG 5V, switched by ARM on LIVE, SWEEP or RUDDER or by ARM + START on
 LIMIT RUN and RUDDER AUTO, stays on from one SERVO screen to another, the
-hub's included, and goes off when SERVO is left for any other screen.
+hub's included, and goes off when SERVO is left for any other screen. The
+end of a LIMIT RUN or RUDDER AUTO run switches it off.
 
 A keypad, keyboard, list, warning, confirmation dialog or programmer
 covers the left card down to the card floor. The right card, the PORT
@@ -2902,7 +2903,7 @@ as `4.8V, 6.0V, BROWN-OUT, 60s EACH` or `..., 20 MOVEMENTS EACH`; the
 state line; the last result and files, such as
 `LAST: PASS ATEST004.CSV + .TXT`; and the Stall threshold note. An aborted
 result shows its reason in the warning colour, for example
-`LAST: ABORTED - link lost`.
+`LAST: ABORTED - ERROR LINK`.
 
 The READY card names what the hold needs, one row each:
 
@@ -3104,7 +3105,8 @@ On an rbmod carrier with IOmcu protocol 4.48 or later, tap the head of
 KST's SERVO tab (HITEC's PORT label) before CONNECT to choose a
 programming port. The fixed pins
 are PROGP01 GPIO 0, PROGP02 GPIO 13, PROGP03 GPIO 14 and PROGP04 GPIO 15,
-J1 positions 1 to 4. The list draws J1 and J2 right of its entries
+J1 positions 1 to 4 on V2; on V1 GPIO 15, 0, 13 and 14
+([Carrier: V1 or V2](Carrier.md#v1-or-v2)). The list draws J1 and J2 right of its entries
 ([The ports beside a pin](#the-ports-beside-a-pin)). The
 choice sets SERVO TESTER and requests SERVO PWM for that port and NONE
 for the other three. The tester waits for readback confirmation.
@@ -3783,7 +3785,8 @@ Leaving SUPPLY does not change an output switched on by another screen. An
 output that is on without a screen that switched it on, as after a restart
 of the panel alone, goes off as SUPPLY, SERVO, MOTOR & ESC (ESC STICK) or RECEIVER is
 left, and the band says so; it stays while a programming port holds it, a
-run is under way or PASS-THROUGH is on.
+run is under way or PASS-THROUGH is on. PROG 5V on a board that switches it
+does the same as SUPPLY, SERVO or RECEIVER is left.
 Keypads, confirmation dialogs and the settings list do not count as
 leaving. LINK LOST, which has no STOP, cannot open while
 the output is on.
@@ -4130,7 +4133,7 @@ name RECEIVER in the left slot (the state word and the reason, 31 characters
 at most), and the right slot, 328 x 48px, holds ARM: a 2s hold in the colours
 of every ARM (green fading to red), `ARMING` in amber while the bench has not
 answered (3s at most; then a DISARM is sent and the band says `No answer to ARM in 3s: DISARM sent.`; an ARM that lands later is taken back with another), and `DISARM` in red once the bench is ARMED, which
-acts on the press. ARM arms the surface role through the panel's arming
+acts on the press and switches PROG 5V and the PD mini's output off with it. ARM arms the surface role through the panel's arming
 service, with the SERVO profile's pulse range as the endpoints the receiver
 is scaled over, so ARMED, the band, STOP and every stop path behave as for any
 ARM. It takes a press only while the bench is SAFE and no SERVO run holds the
@@ -4233,7 +4236,8 @@ OFF acts on the press of any finger, also beside an open list. The servo
 supply's OFF stands whole over the S.BUS list; its ON is not drawn while that list reaches it. The servo
 supply box shows `SET 6.00V  LIMIT 2.00A` and `6.00V ON` with the PD mini's
 output off, the measured `6.01V  0.420A  2.52W` and `6.00V OFF` with it on,
-and no button with no PD mini. Leaving RECEIVER switches off what it switched on
+and no button with no PD mini. DISARM switches both supplies off, whichever
+screen switched them on; leaving RECEIVER switches off what it switched on
 ([The servo supply](Receivers.md#the-servo-supply)). The screen asks the IOmcu for the line
 when it comes on top and gives it back when it goes ([Receiver buses](Receivers.md)).
 
@@ -4302,26 +4306,6 @@ line of explanation:
 In FAILSAFE the receiver is sending well-formed values it has generated itself;
 every trace is drawn red. Treat FAILSAFE as a stop, not as sixteen valid
 channels. [Receiver buses](Receivers.md) describes the states.
-
-## Battery
-
-![Cell divergence](img/battery.png)
-
-BATTERY plots each cell's deviation from the pack mean. Its verdict uses
-the largest difference between two cells: HEALTHY below 30mV, WATCH from
-30mV and REPLACE from 60mV. The scale adapts to the pack with a minimum
-of 12mV and is printed beside the plot.
-
-The plot card is 640px wide, the right card 360px. A bar is at most 48px
-wide and reaches 148px either side of the mean. Under each bar the cell's
-number and its voltage are in 12 x 24 up to 11 cells and in 10 x 20 from 12 to
-14. The verdict is in 20 x 36, its line in up to two lines of 12 x 24, the six
-rows 28px each, the note in 10 x 20. The cards end at body y 436 on the footer, which names the screen and holds no hold and no OPTIONS ([The footer and the settings list](#the-footer-and-the-settings-list)).
-
-Measure under load. At rest a weak cell reads like the others.
-
-No firmware feeds this screen: no cell monitor is read, so a bench shows
-NO PACK. The picture above is rendered from a model.
 
 ## Logs
 
@@ -4834,7 +4818,7 @@ folder and User log folder under [Setup](#setup) > SD CARD:
 
 | Folder | Name | Run |
 | --- | --- | --- |
-| `BENCH/LOGS` | `SERVOnnn.CSV` | one switch to ARMED from SERVO |
+| `BENCH/LOGS` | `SERVOnnn.CSV` | one switch to ARMED from SERVO's LIVE, SWEEP or RUDDER; a run of SERVO or PLANE starts none ([Servo](Servo.md#labelled-servos-filing)) |
 | `BENCH/LOGS` | `MOTORnnn.CSV` | one switch to ARMED from MOTOR & ESC's ARM or a stick run on its PROGRAM |
 | `BENCH/LOGS` | `SUPPLnnn.CSV` | one switch-on of the SUPPLY output while the bench is SAFE |
 | `BENCH/LOGS` | `RSRVnnn.CSV` | one ARMED time of the servo node, a row a window packet, 57 columns ([format](Servo.md#log)) |
@@ -4867,6 +4851,17 @@ dut=MG90S&note=greased&date=2026-11-24T10:31&fw=0.24.1-rc7
 | `angle` | the angle source, `AS5600`, or the IMU or the angle node with its axis (`IMU X+`, `NODE Y-`) | `ATEST`, `LIMIT`, `RUDDR`, with an angle source |
 | `id` | the labelled servo's id, up to 23 characters ([Servo](Servo.md#labelled-servos-filing)) | the files of a labelled servo's folder |
 | `line` | the angle is about the hinge line this many degrees from the axis `angle` names, `-12.3` ([Planes](Planes.md#where-the-node-sits)) | `RUDDR` of a plane's batch |
+
+On the last row of a run cut short, `info` holds the key `end`: the
+report's reason in English, `end=STOP` for a pressed STOP and
+`end=ERROR LIMIT` for an error with its site ([Events](#events-in-a-run-file)).
+`ATEST`, `LIMIT` and `RUDDR` have it. Where the row is the first one too, it
+follows the description, and is left out where the cell would pass 207
+characters. LOGS, the comparison and the log viewer show the cell in the
+table and read no figure from it, those of firmware 0.24.0 and older
+included. A file without the key is of a run that reached its end or ended
+as FAIL, or whose cell had no room, or of such a firmware; the report names
+the end of each.
 
 A key with an empty value is left out. Inside a value each `&`, `=`, `;`,
 `"` and control character is written `_`: `MG90S "2"` reads back as
@@ -4917,7 +4912,9 @@ run takes the highest existing number plus one, so `SUPPL041.CSV` and
 The panel scans the folder on its first write after startup, then caches
 the next number. Before using it, it checks all 12 possible names
 (6 prefixes with CSV and TXT), skipping files created in the meantime.
-It never overwrites one or fills a lower gap left by deletion.
+It never overwrites one or fills a lower gap left by deletion. A number
+with a name the card does not look up, asked twice 100ms apart, is stepped
+over; the third such number ends the attempt with `Cannot read the card. Run not recorded.`
 
 A folder containing number 999 accepts no further run, even with lower
 gaps. The band reports `Card full or not writable. Run not recorded.`
@@ -5123,7 +5120,7 @@ Nine messages say what a card did to a run. Each appears on the band:
 |---|---|
 | `No card. This run is not being recorded.` | nothing is mounted, so the run was never opened |
 | `Card is neither FAT32 nor exFAT. Run not recorded.` | the card in the slot holds no FAT volume, so nothing is mounted ([The SD card's format](#the-sd-cards-format)) |
-| `Cannot read the card. Run not recorded.` | the card would not list, so a run number could not be chosen, or the card in the slot does not mount |
+| `Cannot read the card. Run not recorded.` | the card would not list or look up a name, so a run number could not be chosen, or the card in the slot does not mount |
 | `Card full or not writable. Run not recorded.` | no run number could be created |
 | `Card too slow. Run not recorded.` | every row was dropped, so there is no file for this run at all |
 | `The card was too slow. Some data is missing from the recording.` | some rows were dropped; the file's time column shows where |
@@ -6228,7 +6225,9 @@ the whole image before it asks anything: the ESP image header for the
 ESP32-P4 (chip ID 0x0012), the application's project name `rcbench-panel`, a version of the
 form MAJOR.MINOR.PATCH or MAJOR.MINOR.PATCH-rcN and the appended SHA-256 (secure hash algorithm, 256
 bits). A second upload is refused while an image is waiting. CANCEL on the panel
-discards that image.
+discards that image. STOP, an ARM and leaving WI-FI drop an upload and switch
+Wi-Fi off. One still arriving gets no answer: the page says `The upload was
+interrupted.` One in its check gets `The upload was dropped on the panel.`
 A second file picker takes the image's release signature,
 `rcbench-panel-p4-vX.Y.Z.bin.sig`, 8 to 72 bytes; the page refuses another
 size before a byte is sent (`The signature file is not 8 to 72 bytes
@@ -7024,8 +7023,7 @@ bench is idle.
   it.
 - A line on its way to the card's fault log does not count. The popup
   waits for it, so the screenshot and the line do not share the card. The
-  link report writes one every 60s while the link to the IOmcu is up and
-  every 5s while it is down.
+  link report writes one every 5s while the link to the IOmcu is down.
 - Any touch event sets 100% and starts the minutes again.
 - The press that comes down on a dim screen only wakes it. Its DOWN, MOVEs
   and UP reach no screen, so it opens, steps or switches nothing. A second
@@ -8214,7 +8212,7 @@ it meets a lost link:
   run shows.
 - Auto logs is read on every pass of the control task: switched OFF during
   a run it ends that run's file, switched ON during an ARMED or supply run
-  it starts one.
+  it starts one, but none while a run of SERVO or PLANE holds the bench.
 - User logs is read when TEST's or LIMIT RUN's HOLD 2s: ARM + START starts
   the run: a test keeps the state it started with. With it OFF, TEST's run
   card and run box and LIMIT RUN's state lines read `USER LOGS OFF` where
@@ -8783,7 +8781,7 @@ side, SAVE TO CARD, and `HOLD 2s: BACK TO NORMAL IMAGE` at the bottom.
 - ARM is a tap. STOP acts on the press, as every stop does.
 - SAVE TO CARD is refused while a save runs.
 - While the logic analyser image answers, MOTOR & ESC, SERVO and its
-  function screens, OUTPUTS, SUPPLY, ANALYSER, BATTERY and BALANCE stay
+  function screens, OUTPUTS, SUPPLY, ANALYSER and BALANCE stay
   shut: a tap on their tile shows
   `IOmcu runs the logic analyser image. IOMCU on SETUP switches it back.`
   in the alert band. One of them that is open when the image comes up goes to
@@ -9046,6 +9044,9 @@ card says `The installation failed. The panel firmware is unchanged.` and
 steps' controls are live. A step whose update ran and failed since the
 panel's start stays current: its row reads `FAILED`, the card shows the
 alert's line in the warning colour, and the hold is the retry.
+
+A step's row names the version its target runs. A version too wide for the
+room left of its tag is drawn in the 8 x 16 or the 6 x 12 face.
 
 ![Step 2: the IOmcu](img/updates-step-iomcu.png)
 
@@ -9687,7 +9688,10 @@ The DIAL FIRMWARE row shows the M5Stack Dial's firmware:
 `Dial: 0.21.0. Release: 0.22.0.`, the version the linked Dial's INFO
 named, or `not connected`, and the version of the release the panel
 runs. Beside it `HOLD 2s TO UPDATE THE DIAL`, or `HOLD 2s TO
-REINSTALL THE DIAL FIRMWARE` while the Dial reports that version.
+REINSTALL THE DIAL FIRMWARE` while the Dial reports that version. The
+Dial's INFO names no release candidate: a Dial on one reads as the final
+release, and every rc of its MAJOR.MINOR.PATCH counts as the version it
+runs.
 The Dial and its update are in [The M5Stack Dial: Update over Bluetooth
 LE](Dial.md#update-over-bluetooth-le).
 
@@ -9763,7 +9767,23 @@ gap is no loss error. The transfer time is not measured.
 The POWER NODE FIRMWARE and BALANCE NODE FIRMWARE rows show a node's
 firmware: `Node: 0.23.18. Release: 0.24.1-rc7.`, the version the node's
 STATUS packet named on the current link, or `not connected`, and the
-version of the release the panel runs. The two roles'
+version of the release the panel runs. A line wider than its 496px is
+drawn in the 8 x 16 face.
+
+A node names its release candidate from 0.24.1-rc8 on, as `-rcN` after its
+version. An earlier node on a release candidate names MAJOR.MINOR.PATCH
+alone, as a final release does. Another MAJOR.MINOR.PATCH than the
+release's always updates. With the same one the rc decides, for the hold,
+for `Another version` and for the step on UPDATES:
+
+| The node names | The release is | The hold |
+| --- | --- | --- |
+| an rc | the same rc | reinstalls |
+| an rc | another rc or the final release | updates |
+| no rc | an rc | updates: the node runs the final release or an rc it does not name |
+| no rc | the final release | reinstalls: a node on an rc it does not name reads the same as one on the final release |
+
+The two roles'
 images differ: the power node's row sends the power image, the balance
 node's the balance image, and a node refuses an image of another update
 kind. A C6 node switched to the other role keeps its image: when its
@@ -9781,15 +9801,17 @@ ESP32-S3-Touch-LCD-1.85 (board 3) and `rcbench-node-ws169-<version>.bin`
 for the Waveshare ESP32-S3-Touch-LCD-1.69 (board 5). The row names the
 board of the image it sends:
 
-| Image | Heading | Line | Step | Band |
-| --- | --- | --- | --- | --- |
-| `rcbench-node-pwr-<version>.bin` | `POWER NODE FIRMWARE` | `Node: 0.23.18. Release: 0.24.1-rc7.` | `POWER NODE` | `Power node` |
-| `rcbench-node-display-<version>.bin` | `DISPLAY NODE FIRMWARE` | `Display node: 0.23.18. Release: 0.24.1-rc7.` | `DISPLAY NODE` | `Display node` |
-| `rcbench-node-ws185-<version>.bin` | `1.85 NODE FIRMWARE` | `1.85 node: 0.23.18. Release: 0.24.1-rc7.` | `1.85 NODE` | `1.85 node` |
-| `rcbench-node-ws169-<version>.bin` | `1.69 NODE FIRMWARE` | `1.69 node: 0.23.18. Release: 0.24.1-rc7.` | `1.69 NODE` | `1.69 node` |
+| Image | Heading | Step and hold | Band |
+| --- | --- | --- | --- |
+| `rcbench-node-pwr-<version>.bin` | `POWER NODE FIRMWARE` | `POWER NODE` | `Power node` |
+| `rcbench-node-display-<version>.bin` | `DISPLAY NODE FIRMWARE` | `DISPLAY NODE` | `Display node` |
+| `rcbench-node-ws185-<version>.bin` | `1.85 NODE FIRMWARE` | `1.85 NODE` | `1.85 node` |
+| `rcbench-node-ws169-<version>.bin` | `1.69 NODE FIRMWARE` | `1.69 NODE` | `1.69 node` |
 
-The panel's console names the same boards. The hold, its labels and the
-BOOT ask (IO0 on the display node) are the power node's. Before the first byte the panel holds the image to
+The panel's console names the same boards. The hold and its progress name
+the board as the heading does: `HOLD 2s TO UPDATE THE DISPLAY NODE`,
+`HOLD 2s TO REINSTALL THE 1.85 NODE`, `DISPLAY NODE UPDATE 37%`. The BOOT
+ask is the power node's (IO0 on the display node). Before the first byte the panel holds the image to
 that board's chip and update kind; a mismatch ends the update with
 `Display node update stopped: image for another board. Previous firmware
 is running.` A board no image is for, the
@@ -10313,7 +10335,7 @@ at start).
   arm, a test, a sweep or a limit run, a programmer holding a port. The
   line under the rows says why: `LOCKED WHILE ARMED OR A TEST OR SWEEP RUNS`
   or `LOCKED: SERVO PROGRAMMING USES THE PORT`.
-- PROGP01 (GPIO 0) shares PWM slice 0 with PWM04 (GPIO 1). While PWM04
+- PROGP01 (GPIO 0; on V1 that is PROGP02) shares PWM slice 0 with PWM04 (GPIO 1). While PWM04
   carries a PWM output, PROGP01 is not offered, and the line reads
   `PROGP01 SHARES PWM SLICE 0 WITH PWM04 (GPIO 1)`. The binding of PWM01
   to PWM04 is never changed for a programming port: a PWM protocol given
@@ -10907,7 +10929,7 @@ confirmed](#a-binding-that-is-not-confirmed).
 LAYOUT has its own SETUP tile when the IOmcu reports a board with soldered
 pins, the [rbmod carrier](Carrier.md). The tile reads
 `CONNECTORS AND PINS` there. The home tag leads back to SETUP. The screen
-drives nothing and takes no tap.
+drives nothing; its one control is the choice CARRIER, V1 or V2.
 
 ![LAYOUT on the carrier](img/layout-rbmod.png)
 
@@ -10922,27 +10944,53 @@ the display towards you: J2, then J1, each position a card of
 | `OTHER CONNECTORS` | J3 HEARTBEAT, J5 SENSOR I2C, J4 I2C 2 (`NOT DRIVEN`), J6 PD MINI, J9 TAP, PROG 5V EN on no connector, in two rows of three | the name, what it carries, its GPIO |
 | The bottom wall | the case's bottom wall from 4mm to 23mm behind the glass at 5.6px/mm: XT60, `USB-C IN`, J2 and J1 with their position numbers and the pins' rows S, + and -; at the left of its middle `BOTTOM WALL, SEEN FROM THE FRONT` and `UPPER EDGE = DISPLAY SIDE` | |
 
-The line under the other connectors reads
-`A REV 1 BOARD NEEDS THREE MANUAL CHANGES. THE HELP PAGE LISTS THEM.`
-([Carrier: Rev 1 rework](Carrier.md#rev-1-rework)).
+Under the other connectors stands CARRIER with the segment V1 | V2, the
+version of the board (V1 is rev 1, V2 is rev 2), 48px tall, and two lines
+right of it.
+
+| State | First line | Second line |
+| --- | --- | --- |
+| V2 in force | `J1, J2: S ON TOP (DISPLAY SIDE), + MIDDLE, GND BOTTOM` | empty |
+| V1 in force | `J1, J2: GND ON TOP (DISPLAY SIDE), + MIDDLE, S BOTTOM` | `V1 NEEDS THREE MANUAL CHANGES. THE HELP PAGE LISTS THEM.` ([Carrier: Rev 1 rework](Carrier.md#rev-1-rework)) |
+| the other one tapped, not read back yet | the version in force | `WRITING TO THE IOMCU` |
+| refused with BUSY | the version in force | `NOT CHANGED: ARMED, SUPPLY ON, PORT IN USE OR UPDATE RUNNING`, amber |
+| refused for another reason, or no answer | the version in force | `NOT CHANGED: THE IOMCU REFUSED IT` or `NOT CHANGED: THE IOMCU DID NOT ANSWER`, amber; the last one stands until the next tap or until the version asked for is read |
+| no version read: no link, or the logic analyser image | the version the panel kept, dimmed | `NOT READ FROM THE IOMCU. SHOWN IS THE VERSION THE PANEL KEPT`, amber |
+| an IOmcu before protocol 4.61 | V2, dimmed | `NOT READ: THE IOMCU IS OLDER THAN PROTOCOL 4.61`, amber |
+
+The segment, the cards and the wall show the version read back from the IOmcu.
+On V1 J1's cards read GPIO 14, 13, 0 and 15 at positions 4 to 1. The segment is
+grey, and a tap on the other version says why in the band:
+
+| Condition | Text |
+| --- | --- |
+| ARMED or a supply on, or either on its way | `The carrier's version changes only at SAFE with every supply off.` |
+| an IOmcu before link 4.61 | `The carrier's version needs an IOmcu of protocol 4.61 or later. Update it in UPDATES.` |
+| no link, or the logic analyser image | `The carrier's version is in the IOmcu, and it does not answer.` |
+
+What a change does to the kept port numbers:
+[Carrier: V1 or V2](Carrier.md#v1-or-v2).
+
+![LAYOUT on a V1 carrier](img/layout-rbmod-v1.png)
 
 #### The ports beside a pin
 
 On the carrier the screens that set or pick a soldered pin draw the
-case's ports beside it, in the same view: signal on top (the display
-side), + in the middle, GND at the bottom, positions 4 to 1 left to right.
+case's ports beside it, in the same view: on V2 signal on top (the display
+side), + in the middle, GND at the bottom, on V1 GND on top and signal at the
+bottom, positions 4 to 1 left to right.
 
 | Screen | Drawn | Lit |
 | --- | --- | --- |
-| OUTPUTS, grid view | J2 and J1 with each position's number, name and GPIO, the + nets, the bottom wall at 2.75px/mm and three lines: `S ON TOP (DISPLAY SIDE), + MIDDLE, GND BOTTOM`, `J1, J2: BOTTOM WALL, RIGHT`, `RAILS A AND B: PD MINI ON J8`; right of the grid, 380px tall | the outputs of the selected protocol, or the shown PROG PORT's J1 position |
+| OUTPUTS, grid view | J2 and J1 with each position's number, name and GPIO, the + nets, the bottom wall at 2.75px/mm and three lines: `V2: S ON TOP (DISPLAY SIDE), + MIDDLE, GND BOTTOM` or `V1: GND ON TOP (DISPLAY SIDE), + MIDDLE, S BOTTOM`, `J1, J2: BOTTOM WALL, RIGHT`, `RAILS A AND B: PD MINI ON J8`; right of the grid, 380px tall | the outputs of the selected protocol, or the shown PROG PORT's J1 position |
 | SERVO's PORT list | J1, then J2, compact, right of the entries | the target's J1 position, or all of J2 for OUTPUTS |
 | KST's and HITEC's PORT list | the same | the port chosen |
 | SUPPLY, PD mini TX and RX | J6 with pins 1 to 4, +15V, TX, RX, GND | TX or RX |
 | SENSORS, Sensor SDA and SCL | J5 with pins 1 to 4, 3V3, SCL, SDA, GND | SDA or SCL |
 | SENSORS, 0x40 CH1 and CH2 watches | J2's positions 4 to 1, the rail's two framed and underlined | the rail the channel watches |
 
-A protocol bound or let go on OUTPUTS, and a change of board, repaint the
-screen. On a board whose pins are chosen it reads
+A protocol bound or let go on OUTPUTS, and a change of board or version,
+repaint the screen. On a board whose pins are chosen it reads
 `THIS BOARD HAS NO SOLDERED PINS.` and
 `ITS PINS ARE CHOSEN ON OUTPUTS.`.
 

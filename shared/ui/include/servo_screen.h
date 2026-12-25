@@ -24,6 +24,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "log_event.h"
 #include "sense_link.h"
 #include "servo_cmd.h"
 #include "servo_source.h"
@@ -582,6 +583,32 @@ void servo_screen_source(servo_source_id_t id, uint32_t changes);
  * @param told the callback; NULL for none
  */
 void servo_screen_on_testing(void (*told)(bool running));
+
+/**
+ * @brief @p told is called with true when a run, CENTER among them, takes the
+ * bench and with false when it gives it back: from the first of its start's
+ * steps, before they switch a supply on or arm, to its end, the
+ * programmer's LEAVE after it included.  The steps of ARM on LIVE, SWEEP and
+ * RUDDER are a person's and tell nothing, nor does a run on a servo node's
+ * port, which leaves the bench's outputs alone.  Called as
+ * servo_screen_on_testing()'s is.  The panel's automatic log stays away
+ * between the two (log_cadence_held()).
+ *
+ * @param told the callback; NULL for none
+ */
+void servo_screen_on_held(void (*told)(bool held));
+
+/**
+ * @brief @p from gives the first STOP or error since @p began was called last
+ * (log_event_first()): at a run's first step, on the bench or a servo node's
+ * port.  Asked where a run has ended, on the task
+ * that runs the screen: the run's report, its CSV's last row and its card then
+ * read `ERROR LIMIT` for an error, and `STOP` for a pressed one.
+ *
+ * @param from the source; NULL for none, and every stop reads `STOP`
+ * @param began notes the first one from here on; NULL for none
+ */
+void servo_screen_error_from(log_event_t (*from)(void), void (*began)(void));
 
 /**
  * @brief Why the INA3221 is not the servo rail's meter now (servo_source_why()),
@@ -1153,6 +1180,13 @@ void servo_screen_set_link(bool up);
  * @param faults the times a fault bit came
  */
 void servo_screen_set_lost(uint32_t links, uint32_t faults);
+/**
+ * @brief When the IOmcu took a position last (servo_link_position_ms()):
+ *        FINE CENTER ends once that is SERVO_FINE_ACK_MS old.
+ *
+ * @param ms the time, on the screens' clock, ms
+ */
+void servo_screen_set_position_ms(uint32_t ms);
 
 /**
  * @brief Whether a run is under way, for the application and tests.

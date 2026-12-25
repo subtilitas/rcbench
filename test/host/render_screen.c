@@ -25,6 +25,7 @@
 #include <time.h>
 
 #include "card_tree.h"
+#include "carrier_rev.h"
 #include "scan_flow.h"
 #include "servo_active.h"
 #include "servo_end_ask.h"
@@ -76,7 +77,6 @@
 #include "balance_screen.h"
 #include "motor_balance.h"
 #include "node_balance.h"
-#include "battery_screen.h"
 #include "analyser_screen.h"
 #include "rx_link.h"
 #include "instruments_spots.h"
@@ -2803,7 +2803,6 @@ static ui_screen_id_t id_of(const char *name)
         { "logs",       SCREEN_LOGS },
         { "files",      SCREEN_FILES },
         { "setup",      SCREEN_SETUP },
-        { "battery",    SCREEN_BATTERY },
         { "balance",    SCREEN_BALANCE },
         { "outputs",    SCREEN_OUTPUTS },
         { "busfault",   SCREEN_BUSFAULT },
@@ -4489,42 +4488,12 @@ static void pose_motor_tools(ui_screen_id_t id, const char *view)
 }
 
 /**
- * @brief BATTERY, SETUP's leave and dirty views and BUSFAULT.
+ * @brief SETUP's leave and dirty views and BUSFAULT.
  * @param id   The screen of the shot.
  * @param view The golden's name.
  */
 static void pose_bench_views(ui_screen_id_t id, const char *view)
 {
-    /* battery-none: no cell monitor, as on a bench, where no firmware feeds
-     * the screen. */
-    if (id == SCREEN_BATTERY && strcmp(view, "battery-none") != 0) {
-        /*
-         * A 6S pack with one cell 40mV down under load, the case the screen
-         * exists to show.  At rest the six voltages agree to two decimals.
-         */
-        battery_state_t b;
-        memset(&b, 0, sizeof(b));
-        b.cells = 6;
-        static const float v[6]  = { 3.812f, 3.806f, 3.771f, 3.818f,
-                                     3.809f, 3.815f };
-        static const float ir[6] = { 2.1f, 2.2f, 4.8f, 2.0f, 2.2f, 2.1f };
-        for (int i = 0; i < 6; ++i) {
-            b.volts[i] = v[i];
-            b.milliohms[i] = ir[i];
-        }
-        /* The fit check's: the two other verdicts, the weak cell 15mV
-         * and 75mV under the next lowest. */
-        if (strcmp(view, "battery-healthy") == 0) {
-            b.volts[2] = 3.795f;
-        } else if (strcmp(view, "battery-replace") == 0) {
-            b.volts[2] = 3.731f;
-        }
-        b.capacity_mah = 5000.0f;
-        b.drawn_mah    = 1840.0f;
-        b.valid        = true;
-        battery_screen_set(&b);
-    }
-
     /*
      * SAVE is amber and pressable only while something is unwritten, and
      * grey and inert otherwise, so the shot that shows it needs a value
@@ -5166,7 +5135,8 @@ static void pose_analyser_views(ui_screen_id_t id, const char *view)
  *        GPIO 0, the tester's port, PORT PWM waiting for the PROG 5V.  setup-rbmod: the hub with LAYOUT as its last tile.
  *        supply-pdmini-rbmod: the SETTINGS list at the PD mini, its pins
  *        soldered.
- *        layout-rbmod: LAYOUT with the same binding.  supply-rbmod:
+ *        layout-rbmod: LAYOUT with the same binding, the carrier V2;
+ *        -v1 the same view of a V1.  supply-rbmod:
  *        SUPPLY with the PROG PORTS 5V line and the PROG 5V box.
  *        servo-rbmod: LIVE on PROG PORT 1, PROG 5V off.  servo-kst-rbmod:
  *        the KST programmer, the box held by PROG PORT 1.  A KST view
@@ -5190,6 +5160,20 @@ static bool pose_carrier_views(ui_screen_id_t id, const char *view)
     /* An IOmcu of 4.48: the stored port numbers are in position order. */
     prog_choice_set_far_minor(LINK_MINOR_RBMOD_PORTS);
     (void)ui_board_apply_pins(NULL);
+    /* -v1: the carrier's version read back as V1, else V2.  LAYOUT's choice
+     * of it at rest; -busy after a refusal, -live beside a supply on, -old with
+     * an IOmcu before 4.61, -link with none answering. */
+    const uint8_t rev = (strstr(view, "-v1") != NULL) ? OUTBIND_RBMOD_V1
+                                                      : OUTBIND_RBMOD_V2;
+    settings_set(SET_RBMOD_REV, (float)rev);
+    outbind_rbmod_rev_set(rev);
+    carrier_rev_feed((board_rev_view_t){
+                         strstr(view, "-busy") != NULL   ? BOARD_REV_BUSY
+                         : strstr(view, "-old") != NULL  ? BOARD_REV_OLD
+                         : strstr(view, "-link") != NULL ? BOARD_REV_NONE
+                                                         : BOARD_REV_READY,
+                         rev },
+                     strstr(view, "-live") != NULL);
     outbind_t b;
     outbind_init(&b);
     outbind_set_board(&b, brd);
@@ -5229,7 +5213,7 @@ static bool pose_carrier_views(ui_screen_id_t id, const char *view)
     v.count    = 4u;
     v.has_func = true;
     v.has_dshot = true;
-    static const uint8_t pins[LINK_PG_PORTS_MAX] = { 0u, 13u, 14u, 15u };
+    const uint8_t *pins = ui_board_roles()->prog;
     for (unsigned n = 0; n < LINK_PG_PORTS_MAX; ++n) {
         v.pin[n]  = pins[n];
         v.func[n] = (uint8_t)LINK_PG_FN_NONE;
@@ -5237,7 +5221,8 @@ static bool pose_carrier_views(ui_screen_id_t id, const char *view)
     port_view_set(&v);
     outputs_screen_set_prog_ports(4u, pins);
     outputs_screen_set_result(OUTPUTS_OK);
-    if (strcmp(view, "outputs-rbmod-port") == 0) {
+    if (strcmp(view, "outputs-rbmod-port") == 0
+        || strcmp(view, "outputs-rbmod-port-v1") == 0) {
         /* An IOmcu of 4.48: the tester on PROGP01, SERVO PWM there, PORT
          * PWM ON waiting for the PROG 5V. */
         prog_choice_set_far_minor(LINK_MINOR_RBMOD_PORTS);
@@ -5866,6 +5851,34 @@ static void pose_servo_views(ui_screen_id_t id, const char *view)
             servo_run_view(true, false);
         }
     }
+}
+
+/**
+ * @brief LAYOUT with a tap on CARRIER's other version while it is locked:
+ *        why, in the alert band.  The control takes its place when it is
+ *        drawn, so a frame goes first.
+ * @param c    The canvas.
+ * @param view The view's name.
+ */
+static void pose_layout_locked(gfx_canvas_t *c, const char *view)
+{
+    if (strcmp(view, "layout-rbmod-v1-followed") == 0) {
+        /* A link-up read V1 where V2's numbers were kept. */
+        settings_set(SET_RBMOD_REV, (float)OUTBIND_RBMOD_V2);
+        (void)carrier_rev_follow(NULL);
+        return;
+    }
+    if (strncmp(view, "layout-rbmod-", 13) != 0
+        || (strstr(view, "-live") == NULL && strstr(view, "-old") == NULL
+            && strstr(view, "-link") == NULL)) {
+        return;
+    }
+    ui_router_render(c, 0);
+    const gfx_rect_t r = carrier_rev_rect(
+        outbind_rbmod_rev() == OUTBIND_RBMOD_V1 ? OUTBIND_RBMOD_V2
+                                                : OUTBIND_RBMOD_V1);
+    tap(r.x + r.w / 2, UI_BAND_H + r.y + r.h / 2);
+    ui_router_invalidate();
 }
 
 /**
@@ -6662,6 +6675,7 @@ int main(int argc, char **argv)
         render_shot_pose(&c, view);
     }
     video_gestures(&c, id, st.armed);
+    pose_layout_locked(&c, view);
 #ifdef GFX_TEXT_TRACE
     /* The frame starts here: what was drawn before it is gone. */
     if (s_trace != NULL) {

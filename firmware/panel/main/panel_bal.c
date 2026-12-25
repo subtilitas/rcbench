@@ -206,7 +206,7 @@ void panel_bal_blec_hold(bool on, uint32_t now)
 }
 
 bool panel_bal_blec_target(bleu_addr_t *addr, bool *linked,
-                          uint8_t version[3], bool *down)
+                          fw_version_t *version, bool *down)
 {
     return s_q != NULL && bal_ctl_target(&s_ctl, addr, linked, version, down);
 }

@@ -112,7 +112,8 @@ const char *servo_arm_refusal(void)
     if (svs_run_giving()) {
         return ui_servo_str(SERVO_STR_START_BUSY);
     }
-    const char *node = servo_node_target_arm_refusal();
+    const char *why = servo_node_target_arm_refusal();
 
-    return node != NULL ? node : rxp_servo_refusal();
+    why = why != NULL ? why : rxp_servo_refusal();
+    return why != NULL ? why : svs_port_refusal();
 }

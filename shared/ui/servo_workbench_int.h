@@ -2,13 +2,28 @@
  * @file
  * @brief The SERVO workbench's internals, which servo_screen_int.h takes in at its
  * end: which task and which panel hold the left column, servo_workbench.c's
- * side (the tasks, TEST's and LIMIT RUN's page), and the page area and the
- * run cards' geometry.  It reads the screen's one state `s` and the layout
- * of servo_screen_int.h and is not to be included alone.
+ * side (the tasks, TEST's and LIMIT RUN's page), the page area and the run
+ * cards' geometry, and servo_hub.c's side.  It reads the screen's one state
+ * `s` and the layout of servo_screen_int.h and is not to be included alone.
  *
  * SPDX-License-Identifier: MIT
  */
 #pragma once
+
+/* --- servo_hub.c: the hub's tiles ---------------------------------------- */
+
+struct ui_help_page;
+
+/** @brief The hub drawn: its tiles and footer, the list, or a panel over
+ *         the list. @param c the canvas @param buf the buffer */
+void hub_render(gfx_canvas_t *c, int buf);
+/** @brief An event on the hub. @param evt the event */
+void hub_event(const touch_event_t *evt);
+/** @brief The guide's pages on the hub. @return the count */
+int hub_help_count(void);
+/** @brief Page @p i of the hub's guide. @param i the page
+ *  @param out the page @return false past the last */
+bool hub_help_page(int i, struct ui_help_page *out);
 
 /* --- which task and which panel hold the left column --------------------- */
 

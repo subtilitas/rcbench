@@ -134,6 +134,8 @@ typedef struct {
     uint16_t    mv;          /**< the keys' set point, mV; 0 unread */
     bool        mv_raise;    /**< mv waits for the raise's hold */
     bool        mv_pend;     /**< mv is written and not yet read back */
+    bool        off_any;     /**< an OFF was pressed on the node, within SRVN_OFF_HOLD_MS */
+    uint32_t    off_ms;      /**< when its count came (view_ms) */
     uint32_t    mv_pend_ms;  /**< the write's view time (view_ms) */
     srvn_req_t  q[SN_QUEUE]; /**< the requests but the OFFs, oldest first */
     int         qn;          /**< their count */

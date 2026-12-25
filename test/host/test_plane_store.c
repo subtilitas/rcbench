@@ -12,7 +12,7 @@
 #include "plane_card_rig.h"
 #include "plane_rig.h"
 
-#include "fm_crc.h"
+#include "base_crc32.h"
 
 static char g_text[PLANE_STORE_BUF];
 static plane_done_t g_done;
@@ -242,7 +242,7 @@ TEST_CASE(a_new_plane_makes_its_folder_and_takes_no_name_in_use)
     plane_req_t q = save_of(PLANE_DELTA, "Wing");
     q.fresh = true;
     CHECK_EQ(run(&q), PLANE_ST_OK);
-    CHECK_EQ(g_done.crc, fm_crc32(0u, g_text, q.len));
+    CHECK_EQ(g_done.crc, base_crc32_fast(0u, g_text, q.len));
     CHECK(pcard_find("Planes/Wing/plane.csv") != NULL);
     CHECK(pcard_find("Planes/Wing/plane.new") == NULL);
     q = save_of(PLANE_GLIDER, "WING");

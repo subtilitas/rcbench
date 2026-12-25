@@ -1234,20 +1234,20 @@ TEST_CASE(the_kst_staged_check_tells_a_change_a_swap_and_a_length)
     for (unsigned i = 0; i < LINK_KS_W_STAGED; i++) {
         v[i] = (uint16_t)(0x1100u + i);
     }
-    const uint16_t whole = link_kst_crc(v, LINK_KS_W_STAGED);
-    CHECK_EQ(link_kst_crc(v, LINK_KS_W_STAGED), whole);
-    CHECK(link_kst_crc(v, LINK_KS_W_STAGED - 1u) != whole);
+    const uint16_t whole = link_regs_crc(v, LINK_KS_W_STAGED);
+    CHECK_EQ(link_regs_crc(v, LINK_KS_W_STAGED), whole);
+    CHECK(link_regs_crc(v, LINK_KS_W_STAGED - 1u) != whole);
     for (unsigned i = 0; i < LINK_KS_W_STAGED; i++) {
         for (unsigned bit = 0; bit < 16u; bit++) {
             v[i] ^= (uint16_t)(1u << bit);
-            CHECK(link_kst_crc(v, LINK_KS_W_STAGED) != whole);
+            CHECK(link_regs_crc(v, LINK_KS_W_STAGED) != whole);
             v[i] ^= (uint16_t)(1u << bit);
         }
     }
     const uint16_t t = v[3];
     v[3] = v[4];
     v[4] = t;
-    CHECK(link_kst_crc(v, LINK_KS_W_STAGED) != whole);
+    CHECK(link_regs_crc(v, LINK_KS_W_STAGED) != whole);
 }
 
 /*
@@ -1763,7 +1763,11 @@ TEST_CASE(the_status_page_counts_refused_frames_after_its_old_registers)
  */
 TEST_CASE(the_frozen_registers_keep_their_numbers)
 {
-    CHECK_EQ(LINK_PROTOCOL_MINOR, 60u);
+    CHECK_EQ(LINK_PROTOCOL_MINOR, 61u);
+    CHECK_EQ(LINK_MINOR_BOARD_REV, 61u);
+    CHECK_EQ(LINK_PAGE_BOARD, 0x50u);
+    CHECK_EQ(LINK_BR_V1, 1u);
+    CHECK_EQ(LINK_BR_V2, 2u);
     CHECK_EQ(LINK_MINOR_RX_PASS_CRSF, 60u);
     CHECK_EQ(LINK_MINOR_RX_PASS_PPM, 58u);
     CHECK_EQ(LINK_MINOR_RX_PPM, 57u);
@@ -1928,6 +1932,7 @@ TEST_CASE(every_page_ends_within_32_registers)
         { "RX_DATA", LINK_RD_COUNT }, { "SBUS_CTL", LINK_SB_COUNT },
         { "RX_PASS", LINK_RP_COUNT },
         { "RX_FRAME", LINK_RF_COUNT }, { "RX_FRAW", LINK_RFW_COUNT },
+        { "BOARD", LINK_BR_COUNT },
         { "UPDATE_CTL", LINK_UPD_COUNT },
         { "UPDATE_DATA", LINK_UPD_DATA_COUNT },
     };

@@ -6,9 +6,11 @@
 set(SRCS rxbus.c rxbus_sbus.c rxbus_sumd.c rxbus_crsf.c rxbus_exbus.c rxbus_ppm.c rxbus_set.c)
 
 if(ESP_PLATFORM)
-    idf_component_register(SRCS ${SRCS} INCLUDE_DIRS include REQUIRES sbus sumd crsf exbus ppmin)
+    idf_component_register(SRCS ${SRCS} INCLUDE_DIRS include REQUIRES sbus sumd crsf exbus ppmin
+                           PRIV_REQUIRES base)
 else()
     add_library(rcbench_rxbus STATIC ${SRCS})
     target_include_directories(rcbench_rxbus PUBLIC include)
-    target_link_libraries(rcbench_rxbus PUBLIC rcbench_sbus rcbench_sumd rcbench_crsf rcbench_exbus rcbench_ppmin)
+    target_link_libraries(rcbench_rxbus PUBLIC rcbench_sbus rcbench_sumd rcbench_crsf rcbench_exbus rcbench_ppmin
+                          PRIVATE rcbench_base)
 endif()

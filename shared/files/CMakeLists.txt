@@ -22,16 +22,16 @@ set(SRCS
     fm_ops.c
     fm_logname.c
     fm_req.c
-    fm_crc.c
     png_enc.c
     shot_file.c
 )
 
 if(ESP_PLATFORM)
     idf_component_register(SRCS ${SRCS} INCLUDE_DIRS include
-                           REQUIRES logfile)
+                           REQUIRES logfile PRIV_REQUIRES base)
 else()
     add_library(rcbench_files STATIC ${SRCS})
     target_include_directories(rcbench_files PUBLIC include)
-    target_link_libraries(rcbench_files PUBLIC rcbench_logfile)
+    target_link_libraries(rcbench_files PUBLIC rcbench_logfile
+                          PRIVATE rcbench_base)
 endif()

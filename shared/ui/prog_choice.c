@@ -9,6 +9,7 @@
 #include <stdio.h>
 
 #include "link_pages.h"
+#include "mstime.h"
 #include "out_bind.h"
 #include "out_pwm_map.h"
 #include "outputs_screen.h"
@@ -20,6 +21,10 @@
 #include "ui_board.h"
 #include "ui_text.h"
 
+/** @brief The pause before a FUNC is asked again that had no answer, or that
+ *         the IOmcu refused as busy, ms. */
+#define PROG_CHOICE_AGAIN_MS 2000u
+
 /** @brief The state behind the choice. */
 static struct {
     uint16_t minor;        /**< the far end's minor, 0 with no link      */
@@ -29,6 +34,8 @@ static struct {
     uint8_t  refused_fn;   /**< and its FUNC                              */
     uint8_t  refused_for;  /**< the choice it was refused under           */
     uint32_t refused_rev;  /**< the view's revision it was refused at     */
+    bool     again;        /**< the last ask had no answer, or a busy one  */
+    uint32_t again_ms;     /**< and since when                            */
 } s; /**< the choice's state, the UI task's alone */
 
 void prog_choice_set_far_minor(uint16_t minor)
@@ -45,6 +52,8 @@ void prog_choice_reset(void)
     s.refused_fn = 0u;
     s.refused_for = 0u;
     s.refused_rev = 0u;
+    s.again = false;
+    s.again_ms = 0u;
 }
 
 bool prog_choice_carrier(void)
@@ -144,20 +153,31 @@ bool prog_choice_pick(uint8_t port)
     return settings_get_int(SET_SERVO_TARGET) == (int)port;
 }
 
-void prog_choice_entry(uint8_t port, char *buf, size_t cap)
+bool prog_choice_name(uint8_t port, char *buf, size_t cap)
 {
     const outbind_roles_t *r = ui_board_roles();
     if (buf == NULL || cap == 0u) {
-        return;
+        return false;
     }
+    buf[0] = '\0';
     if (r == NULL || port < 1u || port > LINK_PG_PORTS_MAX) {
-        buf[0] = '\0';
+        return false;
+    }
+    (void)outputs_role_name(ui_board(), r->prog[port - 1u], buf, cap);
+    return true;
+}
+
+void prog_choice_entry(uint8_t port, char *buf, size_t cap)
+{
+    char name[12];
+    if (buf == NULL || cap == 0u) {
         return;
     }
-    char name[12];
-    (void)outputs_role_name(ui_board(), r->prog[port - 1u], name,
-                            sizeof(name));
-    snprintf(buf, cap, TR(PC_ENTRY), name, (unsigned)r->prog[port - 1u]);
+    buf[0] = '\0';
+    if (prog_choice_name(port, name, sizeof(name))) {
+        snprintf(buf, cap, TR(PC_ENTRY), name,
+                 (unsigned)ui_board_roles()->prog[port - 1u]);
+    }
 }
 
 uint8_t prog_choice_want_target(void)
@@ -184,6 +204,40 @@ bool prog_choice_want_pwm(void)
            && !prog_choice_refusal(prog_choice_port(), NULL, 0u);
 }
 
+bool prog_choice_no_drive(uint8_t port, char *buf, size_t cap)
+{
+    const port_view_t *v = port_view_get();
+    if (buf != NULL && cap > 0u) {
+        buf[0] = '\0';
+    }
+    if (port < 1u || port > LINK_PG_PORTS_MAX
+        || v->count == PORT_VIEW_UNKNOWN || v->count == 0u
+        || port_view_ask_state(NULL, NULL) == PROG_LINK_ASK_WAITING) {
+        return false;
+    }
+    const uint8_t i = (uint8_t)(port - 1u);
+    char text[64];
+    if (prog_choice_carrier()) {
+        if (s.refused_port != port
+            || s.refused_fn != (uint8_t)LINK_PG_FN_SERVO_PWM
+            || s.refused_rev != port_view_revision() || port_view_pwm(i)) {
+            return false;
+        }
+        snprintf(text, sizeof(text), TR(PC_REFUSED), (unsigned)port);
+    } else if (port > v->count || v->pin[i] == PORT_VIEW_NO_PIN
+               || (v->refused >> i & 1u) != 0u) {
+        snprintf(text, sizeof(text), TR(PC_NO_PIN), (unsigned)port);
+    } else if (v->has_func && !port_view_pwm(i)) {
+        snprintf(text, sizeof(text), TR(PC_NOT_PWM), (unsigned)port);
+    } else {
+        return false;
+    }
+    if (buf != NULL && cap > 0u) {
+        snprintf(buf, cap, "%s", text);
+    }
+    return true;
+}
+
 /**
  * @brief The FUNC the choice wants on port @p i, from 0.
  * @param i the port
@@ -197,7 +251,7 @@ static uint8_t func_wanted(uint8_t i)
                : (uint8_t)LINK_PG_FN_NONE;
 }
 
-void prog_choice_tick(void)
+void prog_choice_tick(uint32_t now_ms)
 {
     if (!prog_choice_offered()) {
         return;
@@ -219,6 +273,16 @@ void prog_choice_tick(void)
         s.refused_rev = port_view_revision();
         s.asked_port = 0u;
     }
+    if (st == PROG_LINK_ASK_AGAIN && ask_kind == (uint8_t)PROG_LINK_ASK_FUNC
+        && s.asked_port == ask_port + 1u) {
+        s.asked_port = 0u;
+        s.again = true;
+        s.again_ms = now_ms;
+    }
+    if (s.again && !mstime_elapsed(now_ms, s.again_ms, PROG_CHOICE_AGAIN_MS)) {
+        return;
+    }
+    s.again = false;
     /* NONE first, so no two ports hold one slice on the way. */
     for (unsigned pass = 0; pass < 2u; ++pass) {
         for (uint8_t i = 0; i < v->count && i < LINK_PG_PORTS_MAX; ++i) {

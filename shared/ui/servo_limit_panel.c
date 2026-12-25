@@ -32,6 +32,7 @@
 #include "log_name.h"
 #include "rcbench_version.h"
 #include "run_info.h"
+#include "sense_map_link.h"
 #include "sensors_rows.h"
 #include "servo_end_ask.h"
 #include "servo_limrun.h"
@@ -68,7 +69,7 @@ int servo_screen_limit_phase(void)
  * @brief A PD mini answers on the servo rail: the programmer's CONNECT asks it
  * for its set point as it stands.
  */
-static bool lim_pd_answers(void)
+bool lim_pd_answers(void)
 {
     return s.have_sup && s.sup.online && !supply_screen_model();
 }
@@ -91,6 +92,44 @@ bool lim_pd_feeds(void)
     return lim_pd_answers() && !lim_fixed_supply() && !nr_on();
 }
 
+/** @brief From a change of the meter's channel to a fault for certain, ms: the
+ *         map rests before it is written, and a part that is not online so
+ *         long after its set-up was taken is said not to answer. */
+#define SERVO_METER_SET_MS (SENSE_MAP_LINK_SETTLE_MS + SENSE_LINK_GRACE_MS)
+
+void lim_meter_note(void)
+{
+    const uint8_t fast = settings_sensors_fast();
+    if (s.fast_known && fast != s.fast) {
+        s.fast_new = true;
+        s.fast_ms  = test_now();
+    }
+    s.fast_known = true;
+    s.fast       = fast;
+}
+
+/** @brief The channel changed a moment ago, and what is missing of the meter
+ *         is what a channel being set has not given yet.  @return true then */
+static bool meter_being_set(void)
+{
+    lim_meter_note();
+    if (s.fast_new && test_now() - s.fast_ms >= SERVO_METER_SET_MS) {
+        s.fast_new = false;
+    }
+    return s.fast_new && s.link_up
+           && (s.src_why == SERVO_SOURCE_WHY_NONE
+               || s.src_why == SERVO_SOURCE_WHY_OFF     /* before it: none */
+               || s.src_why == SERVO_SOURCE_WHY_NOT_HELD
+               || s.src_why == SERVO_SOURCE_WHY_SILENT
+               || s.src_why == SERVO_SOURCE_WHY_NO_WINDOW
+               || s.src_why == SERVO_SOURCE_WHY_SETTLING);
+}
+
+bool lim_meter_settles(const char *why)
+{
+    return why != NULL && why == TR(SV_LIM_INA_SETTLES);
+}
+
 /* Why the INA3221 is not the meter a run may start on, or NULL.  The limit
  * run reads the INA3221 and nothing else: the PD mini's readings and the
  * model are refused.  No channel of a fitted part watching the tester's
@@ -102,6 +141,12 @@ const char *lim_meter_why(void)
 {
     if (nr_on()) {
         return nr_meter_why();      /* the node's channel stream */
+    }
+    const bool wait = meter_being_set()
+                      && settings_sensors_fast() != LINK_SM_FAST_NONE;
+    if (wait && (s.source != SERVO_SOURCE_INA3221 || !s.have_win
+                 || s.src_why != SERVO_SOURCE_WHY_NONE)) {
+        return TR(SV_LIM_INA_SETTLES);
     }
     if (settings_sensors_fast() == LINK_SM_FAST_NONE
         || s.src_why == SERVO_SOURCE_WHY_OFF
@@ -233,20 +278,22 @@ static void lim_cfg(servo_limrun_cfg_t *c)
     c->center_us = s.center_us;
     c->min_us    = s.min_us;
     c->max_us    = s.max_us;
-    c->center_only = lim_center_only();
+    c->fine        = lim_fine();
+    c->fine_sign   = c->fine ? svs_run_cfg()->fine_sign : 0u;
+    c->center_only = lim_center_only() && !c->fine;
     c->read       = lim_reads();
     c->program    = c->read && s.lim_prog;
     c->set_pulses = c->read && s.lim_pulses
                     && lim_family() == SERVO_LIMRUN_FAM_KST;
     c->family     = c->read ? lim_family() : (uint8_t)SERVO_LIMRUN_FAM_KST;
-    svs_run_asks(c->center_only ? NULL : svs_run_cfg(), &c->ask);
+    svs_run_asks(lim_center_only() ? NULL : svs_run_cfg(), &c->ask);
     snprintf(c->dut, sizeof(c->dut), "%s", settings_text(SET_TEXT_DUT_NAME));
     svs_servo_id(c->servo_id, sizeof(c->servo_id));
     snprintf(c->type, sizeof(c->type), "%s", type()->name);
     c->frame_hz = nr_rate_hz(s.frame_hz);
     nr_run_lines(c->output, sizeof(c->output), c->meter, sizeof(c->meter),
                  &c->shunt_dmohm);
-    c->enc_on = enc_on_now() && !c->center_only;
+    c->enc_on = enc_on_now() && !lim_center_only();
     (void)enc_name(c->source, sizeof(c->source));
     c->enc_imu = enc_wireless();
     c->enc_node = (enc_src() == SERVO_ANGLE_NODE);
@@ -316,6 +363,8 @@ static bool lim_apply(const servo_limrun_do_t *d)
         taken = lim_seam_write(fam, d->angle);
     } else if (d->pulses) {
         taken = lim_seam_pulses(fam, d->pulse_dus);
+    } else if (d->center) {
+        taken = lim_fine_write(d->center_dus);
     } else if (d->leave) {
         taken = lim_seam_leave(fam);
         s.lim_leaving = taken && !servo_limrun_running(&s.lim);
@@ -343,6 +392,7 @@ static void lim_step(void)
             .enc_deg   = enc_deg_now(),
             .still_ms  = s.ra.still_ms,
             .grav      = svs_grav_now(),
+            .ack_age_ms = lim_fine_ack_age(),
         };
         servo_limrun_do_t d;
         servo_limrun_step(&s.lim, test_now(), &in, &d);
@@ -371,6 +421,11 @@ static void lim_poll(void)
         return;
     }
     if (!lim_seam_poll(fam, &ok)) {
+        return;
+    }
+    if (s.lim.cfg.fine) {
+        lim_fine_poll(ok);
+        ++s.ctrl_rev;
         return;
     }
     servo_limrun_servo_t sv;
@@ -422,8 +477,8 @@ static void lim_poll(void)
 /**
  * @brief The programmer's run is over: its own supply values come back.  A
  *        run that ended as FAIL switches the supplies off, after its LEAVE
- *        gave the port back: an error leaves no output on (an ABORTED run
- *        asked its OFF at its end; PASS and FREE keep the supply as it is).
+ *        gave the port back: an error leaves no output on.  Every other run
+ *        asked its OFF at its end.
  */
 static void lim_seam_ended(void)
 {
@@ -453,9 +508,10 @@ static void lim_ended(void)
      * (svs_run_off()); asked here again they change nothing. */
     nr_done(s.lim.verdict == SERVO_LIMRUN_FAIL
             || s.lim.verdict == SERVO_LIMRUN_ABORTED || s.lim.return_cut
-            || s.lim.cfg.center_only,
+            || s.lim.cfg.center_only || s.lim.cfg.fine,
             servo_limrun_why_error(s.lim.why, s.lim.test_why),
             servo_limrun_why_str(&s.lim));
+    svs_error_limit();
     /* A run ended with a write on its way: no answer handed the file over,
      * and the session's own backup, saved before that write, holds the
      * servo as the run found it. */
@@ -470,6 +526,7 @@ static void lim_ended(void)
         lim_seam_result(r->verdict == SERVO_LIMRUN_PASS,
                         servo_limrun_restore(r), side, r->cur);
     }
+    lim_fine_ended();
     /* A LEAVE on its way is the run's to the end: the programmer's run, and
      * the supply values it keeps, end when the port is back. */
     if (s.lim_leaving) {
@@ -534,6 +591,16 @@ bool lim_answer_end(uint8_t side, bool write_held)
     return true;
 }
 
+bool lim_fine_do(servo_fine_ask_t ask)
+{
+    if (!servo_limrun_fine_do(&s.lim, ask, test_now())) {
+        return false;
+    }
+    lim_step();
+    lim_ended();
+    return true;
+}
+
 bool lim_go_on(void)
 {
     if (!servo_limrun_go(&s.lim, test_now())) {
@@ -547,7 +614,8 @@ bool lim_go_on(void)
 bool lim_center_only(void)
 {
     const servo_run_cfg_t *c = svs_run_cfg();
-    return c != NULL && c->kind == SERVO_RUN_CENTER;
+    return c != NULL && (c->kind == SERVO_RUN_CENTER
+                         || c->kind == SERVO_RUN_FINE);
 }
 
 /* The meter changed under the run: it reads the INA3221 decided at its
@@ -628,7 +696,7 @@ static bool lim_start(void)
         /* A node port without its stream: ended before anything moves. */
         servo_limrun_abort(&s.lim, SERVO_TEST_AB_SNODE_LOST, test_now());
     }
-    if (c.read) {
+    if (c.read || c.fine) {
         s.lim_fam = c.family;
         lim_seam_begin(c.family);
     }
@@ -734,6 +802,8 @@ uint32_t lim_signature(void)
             | ((uint32_t)lim_family() << 2),
         svs_gk_sig(GRAPH_KEY_LIMIT), ea_signature(),
         lim_node_asks() ? 1u : 0u,
+        r->state == SERVO_LIMRUN_DONE
+            ? (uint32_t)(uintptr_t)svs_run_power(r->end_ms, NULL) : 0u,
     };
     uint32_t h = 2166136261u;
     for (size_t k = 0; k < sizeof(f) / sizeof(f[0]); ++k) {

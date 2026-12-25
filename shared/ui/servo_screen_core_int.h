@@ -85,8 +85,13 @@ _Static_assert(PAD + 10 + BOX_W <= SHAFT_X - 36,
  */
 #define PHI(a) (a)
 
-/* The power plot's series: the servo rail's voltage, current and power. */
-enum { PS_V = 0, PS_A, PS_W, PS_COUNT };
+/** @brief The power plot's series: the servo rail's. */
+enum {
+    PS_V = 0, /**< its voltage, V */
+    PS_A,     /**< its current, A */
+    PS_W,     /**< its power, W */
+    PS_COUNT  /**< how many */
+};
 
 /*
  * SPEED as the bench's slew, in channel-span units a second.

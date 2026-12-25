@@ -12,15 +12,15 @@ set(SRCS servo_limit.c servo_sync.c servo_sim.c servo_sweep.c servo_move.c
          servo_test.c servo_brownout.c servo_rudder.c servo_str.c servo_report.c servo_limrun.c servo_limrun_prog.c servo_limrun_report.c
          servo_gap.c servo_angle.c servo_rudder_auto.c servo_rudder_auto_prog.c servo_rudder_auto_report.c
          servo_rudder_auto_verify.c servo_rudder_auto_search.c servo_rudder_auto_range.c
-         servo_settle.c servo_ramp.c servo_ask.c servo_rail.c
-         servo_limrun_family.c servo_limrun_rows.c servo_limrun_near.c servo_orig.c servo_start_seq.c)
+         servo_fine.c servo_settle.c servo_ramp.c servo_ask.c servo_rail.c
+         servo_limrun_family.c servo_limrun_rows.c servo_limrun_near.c servo_limrun_fine.c servo_orig.c servo_start_seq.c)
 
 if(ESP_PLATFORM)
     idf_component_register(SRCS ${SRCS} INCLUDE_DIRS include
-                           PRIV_REQUIRES text mstime)
+                           PRIV_REQUIRES text base mstime)
 else()
     add_library(rcbench_servo STATIC ${SRCS})
     target_include_directories(rcbench_servo PUBLIC include)
     # servo_move.c's noise figure takes a square root.
-    target_link_libraries(rcbench_servo PUBLIC m PRIVATE rcbench_text rcbench_mstime)
+    target_link_libraries(rcbench_servo PUBLIC m PRIVATE rcbench_text rcbench_base rcbench_mstime)
 endif()

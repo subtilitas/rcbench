@@ -27,7 +27,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#include "link_sha256.h"
+#include "base_sha256.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -58,7 +58,7 @@ int32_t link_update_tbyb_byte(const uint8_t *img, uint32_t len);
  * it is).
  */
 typedef struct {
-    link_sha256_t sha;  /**< the SHA-256 state */
+    base_sha256_t sha;  /**< the SHA-256 state */
     uint32_t      pos;  /**< bytes fed so far */
     uint32_t      len;  /**< bytes to feed in all */
     int32_t       flag_at;  /**< the byte holding the TBYB flag, -1 for none */
@@ -110,7 +110,7 @@ bool link_image_hash_step(link_image_hash_t *h, const uint8_t *src,
  * @param out Receives the 32-byte digest.
  */
 void link_image_hash_end(link_image_hash_t *h,
-                         uint8_t out[LINK_SHA256_BYTES]);
+                         uint8_t out[BASE_SHA256_BYTES]);
 
 /**
  * @brief The SHA-256 that names the build in @p img: every byte, the TBYB flag
@@ -123,7 +123,7 @@ void link_image_hash_end(link_image_hash_t *h,
  * @param out Receives the 32-byte digest.
  */
 void link_update_build_hash(const uint8_t *img, uint32_t len,
-                            uint8_t out[LINK_SHA256_BYTES]);
+                            uint8_t out[BASE_SHA256_BYTES]);
 
 #ifdef __cplusplus
 }

@@ -199,6 +199,12 @@ das Verlassen sendet DISARM und AUS im selben Bild
 ([Die Servoversorgung](Receivers-de.md#die-servoversorgung);
 `test_analyser_supply`).
 
+DISARM auf LIVE, SWEEP, RUDDER und RECEIVER schaltet beim Drücken jeden Ausgang
+aus: den Prüfstand auf SAFE, PROG 5V und den Ausgang des PD mini aus, egal
+welche Seite sie eingeschaltet hat, ein EIN unterwegs eingeschlossen
+(`svs_all_off()`, `analyser_supply_all_off()`). Auf RECEIVER verliert der
+Empfänger an PROG 5V seine Versorgung mit den Servos.
+
 ## Fehler
 
 Ein Fehler schaltet jeden Ausgang aus und den Prüfstand auf SAFE. Als
@@ -449,6 +455,20 @@ Modul ohne diese Bits kennt den Zähler nicht: dort hält ein OFF am
 Modul ein VERBINDEN vom Panel nicht auf, ein STOP am Modul schon
 (`node_srv_pol_power_on()`, geprüft in `test_node_srv_power`).
 
+Das Modul lehnt selbst ab, was beim Druck schon unterwegs war: ein ON einer
+Zentrale für diesen Ausgang, einen Befehl eines Programmierers, der die
+Versorgung einschaltet, und den nächsten Port einer Reihe, bis 2500ms nach dem
+Druck, so lange wie ein neues Halten von 2s dauert und 500ms, und unter der
+Freigabe eines Laufs bis zur nächsten. Das Panel beendet jedes Halten, das
+läuft, wenn das Modul den Druck zählt. Ein Gas dieses Ausgangs geht auf 0 und
+bleibt dort bis zu einem neuen ARM
+([Ein AUS am Modul](Nodes-servo-de.md#ein-aus-am-modul)). Die Suite
+`test_plane_batch_node_off` drückt es alle 20ms eines Einrichtens über eine
+Verbindung von 0 bis 100ms je Richtung, mit einem bis zu 200ms später erneut
+gesendeten ON: kein ON dieses Ausgangs folgt.
+Sie drückt es auch alle 100ms im 2s-Halten, in den letzten 500ms alle 20ms:
+nichts aus diesem Halten startet.
+
 Ein Lauf endet mit einem OFF, das jemand seit seinem Start gedrückt hat
 (`off_press.h`): `PROG 5V AUS`, `AUSGANG AUS`, eine rote Versorgungszeile
 unter BEREIT, `SCHIENE AUS`, `PORT AUS` und `ALLES AUS` am Panel und die am
@@ -460,13 +480,16 @@ schaltet nichts wieder ein; der Prüfstand geht auf SAFE.
 einem Raster über einen ganzen Lauf.
 
 Ein Versorgungsausgang, der an ist, den kein Programmierport hält und den kein
-Bildschirm eingeschaltet hat, geht aus, wenn SUPPLY, SERVO,
-MOTOR & ESC (ESC STICK) oder RECEIVER verlassen wird (`supply_own_left_nobodys()`): nach einem Neustart nur
-des Panels kann der Ausgang an sein, ohne dass ihn ein Bildschirm
-eingeschaltet hat. Das Band zeigt dann `Netzteilausgang aus: Er war an, aber
-kein Bildschirm hatte ihn eingeschaltet.` Er bleibt an, solange ein Lauf
-arbeitet oder DURCHLEITUNG an ist; das nächste Verlassen danach schaltet ihn
-aus. Die Regel gilt für den Ausgang des PD mini, nicht für PROG 5V.
+Bildschirm eingeschaltet hat, geht aus, wenn einer seiner Bildschirme verlassen
+wird (`supply_own_nobodys()`): nach einem Neustart nur des Panels kann der
+Ausgang an sein, ohne dass ihn ein Bildschirm eingeschaltet hat. Die Regel gilt
+für den Ausgang des PD mini beim Verlassen von SUPPLY, SERVO, MOTOR & ESC
+(ESC STICK) oder RECEIVER und für PROG 5V auf einem Board, das es schaltet, beim
+Verlassen von SUPPLY, SERVO oder RECEIVER. Das Band zeigt dann `Netzteilausgang
+aus: Er war an, aber kein Bildschirm hatte ihn eingeschaltet.`, dasselbe mit
+`PROG 5V aus`, oder nennt beide in einer Zeile. Jeder von beiden bleibt an,
+solange ein Lauf arbeitet (ein Test, CENTER, ein Batch, ein Stick-Lauf) oder
+DURCHLEITUNG an ist; das nächste Verlassen danach schaltet ihn aus.
 
 Die längsten berechneten Schreibfolgen enden innerhalb von 10000ms.
 Diese Zeiten sind berechnet, nicht gemessen: ein KST-Schreiben mit 33 Schritten

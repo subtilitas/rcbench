@@ -201,6 +201,23 @@ TEST_CASE(a_tap_on_the_grey_hold_says_why)
     CHECK(upd_prn_live());   /* a failed fetch is tried again */
 }
 
+TEST_CASE(a_completed_hold_that_cannot_start_names_the_first_reason)
+{
+    upd_prn_ask_t a = { .running = false, .wifi = true, .other = false,
+                        .card = true, .name = true };
+    CHECK(upd_prn_refusal(&a) == NULL);
+    a.name = false;
+    CHECK(upd_prn_refusal(&a) == TR(UPD_PRN_NO_NAME));
+    a.card = false;
+    CHECK(upd_prn_refusal(&a) == TR(UPD_PRN_NO_CARD));
+    a.other = true;
+    CHECK(upd_prn_refusal(&a) == TR(UPD_PRN_WHY_BUSY));
+    a.wifi = false;
+    CHECK(upd_prn_refusal(&a) == TR(UPD_PRN_WHY_NO_WIFI));
+    a.running = true;
+    CHECK(upd_prn_refusal(&a) == TR(UPD_PRN_WHY_RUNNING));
+}
+
 TEST_CASE(a_state_change_under_the_finger_ends_the_hold_unfired)
 {
     on_page();
@@ -330,6 +347,7 @@ int main(void)
     RUN(the_hold_fires_at_2s_and_not_at_1999ms_once);
     RUN(a_short_press_shows_the_hint);
     RUN(a_tap_on_the_grey_hold_says_why);
+    RUN(a_completed_hold_that_cannot_start_names_the_first_reason);
     RUN(a_state_change_under_the_finger_ends_the_hold_unfired);
     RUN(one_press_at_a_time_with_the_device_rows);
     RUN(the_line_and_the_label_name_each_phase);

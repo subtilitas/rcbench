@@ -228,6 +228,13 @@ uint8_t motor_dshot_ports(void)
 /**
  * @brief Append @p item to @p out (length @p *n) after a space, when it fits in
  * @p cells with @p reserve cells kept free after it.
+ * @param out the text so far, terminated
+ * @param size the size of @p out, bytes
+ * @param n its length; grows with the item
+ * @param item what to append
+ * @param cells the most cells of the whole text
+ * @param reserve the cells kept free
+ * @return true when it was appended
  */
 static bool put_item(char *out, size_t size, size_t *n, const char *item,
                      unsigned cells, size_t reserve)
@@ -248,6 +255,11 @@ static bool put_item(char *out, size_t size, size_t *n, const char *item,
 /**
  * @brief Item @p i of the list the TARGET text names, into @p buf: the slot
  * pins in order, then the ports as PORT n.
+ * @param i the item, from 0
+ * @param pins the slot pins, bit n GPIO n
+ * @param ports the ports, bit n PORT n + 1
+ * @param buf takes the text, "" past the last item
+ * @param cap the size of @p buf, bytes
  */
 static void item_text(unsigned i, uint64_t pins, uint8_t ports, char *buf,
                       size_t cap)
@@ -267,7 +279,11 @@ static void item_text(unsigned i, uint64_t pins, uint8_t ports, char *buf,
     buf[0] = '\0';
 }
 
-/** @brief Counts the bits set in @p m. */
+/**
+ * @brief Counts the bits set in @p m.
+ * @param m the mask
+ * @return how many
+ */
 static unsigned bits(uint64_t m)
 {
     unsigned n = 0u;
@@ -282,6 +298,12 @@ static unsigned bits(uint64_t m)
  * in @p cells: the pins first, then each port as PORT n, and what does not
  * fit as "+N".  A single port with no pin beside it is named in full,
  * PROG PORT n GPIO x, where that fits, else PORT n GPIO x.
+ * @param out takes the text
+ * @param size the size of @p out, bytes
+ * @param name the protocol's name; NULL for none
+ * @param pins the slot pins, bit n GPIO n
+ * @param ports the ports, bit n PORT n + 1
+ * @param cells the most cells of the text
  */
 static void target_with_ports(char *out, size_t size, const char *name,
                               uint64_t pins, uint8_t ports, unsigned cells)

@@ -13,7 +13,8 @@
 # it back, both through log_name.c.  log_take.c takes a run's number in its
 # folder, card_tree.h names the folders, card_tree.c makes them and checks a
 # log folder set on SETUP, and fault_log.c keeps the fault log under its
-# 1MiB cap.  log_info.c writes and reads the `info` cell, a run's own
+# 1MiB cap.  log_open.c opens a file that is made by the call and empties
+# none.  log_info.c writes and reads the `info` cell, a run's own
 # description on the first data row of its file; its date follows the wall
 # clock's rules (shared/clock).  log_event.c writes and reads the `event`
 # cell, what ended a run or left a gap in it, and keeps a run's events for
@@ -44,6 +45,7 @@ set(SRCS
     log_span.c
     log_sweep.c
     log_name.c
+    log_open.c
     log_info.c
     log_event.c
     log_take.c

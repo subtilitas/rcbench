@@ -99,6 +99,7 @@ SOURCES = [
     # PLANE: its card in memory, every pose taps.
     "test/host/render_plane.c",
     "test/host/render_plane_batch.c",
+    "test/host/render_plane_fine.c",
     "test/host/servo_limit_state.c",
     "test/host/render_plane_sum.c",
     # UPDATES' steps: the views handed in, SKIP tapped.
@@ -882,6 +883,8 @@ SCREENS = {
     # The rbmod carrier: the LAYOUT tile, and soldered pin rows.
     "setup-rbmod": ("setup-rbmod.png", "setup", "dark"),
     "layout-rbmod": ("layout-rbmod.png", "layout", "dark"),
+    # The same on a V1 carrier: J1's order, GND on top, the manual changes.
+    "layout-rbmod-v1": ("layout-rbmod-v1.png", "layout", "dark"),
     "supply-rbmod": ("supply-rbmod.png", "supply", "dark"),
     # The carrier's input supply read at 5.1V by the PD mini: SUPPLY's head
     # line and the PROG 5V box in red; KST's CONNECT refused, its PROG 5V
@@ -1104,9 +1107,6 @@ SCREENS = {
     "coproc-update-progress": ("coproc-update-progress.png",
                                "coproc-update", "dark"),
     "setup-light":("setup-light.png","setup",      "light"),
-    "battery":    ("battery.png",    "battery",    "dark"),
-    # No cell monitor: what a bench shows, where no firmware feeds it.
-    "battery-none": ("battery-none.png", "battery", "dark"),
     "balance":    ("balance.png",    "balance",    "dark"),
     "balance-rig": ("balance-rig.png", "balance", "dark"),
     "balance-aircraft": ("balance-aircraft.png", "balance", "dark"),
@@ -1409,6 +1409,7 @@ FIT_ONLY = {
     "help-plane-runs": (None, "plane", "dark"),
     "help-plane-center": (None, "plane", "dark"),
     "help-plane-center-2": (None, "plane", "dark"),
+    "help-plane-fine": (None, "plane", "dark"),
     "help-plane-ready": (None, "plane", "dark"),
     "help-plane-ready-2": (None, "plane", "dark"),
     "help-plane-plug": (None, "plane", "dark"),
@@ -1440,6 +1441,7 @@ FIT_ONLY = {
     "plane-sum-limit-free": (None, "plane", "dark"),
     "plane-sum-limit-binds": (None, "plane", "dark"),
     "plane-sum-limit-skipped": (None, "plane", "dark"),
+    "plane-sum-limit-unread": (None, "plane", "dark"),
     "plane-sum-test-rail": (None, "plane", "dark"),
     "plane-sum-test-fail-volt": (None, "plane", "dark"),
     "plane-sum-rauto-since": (None, "plane", "dark"),
@@ -1492,6 +1494,26 @@ FIT_ONLY = {
     "plane-batch-again-bad": (None, "plane", "dark"),
     "plane-batch-left-out": (None, "plane", "dark"),
     "plane-batch-only": (None, "plane", "dark"),
+    "plane-batch-fine-on": (None, "plane", "dark"),
+    "plane-batch-fine-no-touch": (None, "plane", "dark"),
+    "plane-batch-fine-pushed": (None, "plane", "dark"),
+    "plane-batch-fine-linkage": (None, "plane", "dark"),
+    "plane-batch-fine-up": (None, "plane", "dark"),
+    "plane-batch-fine-limit": (None, "plane", "dark"),
+    "plane-batch-fine-last": (None, "plane", "dark"),
+    "plane-batch-fine-write": (None, "plane", "dark"),
+    "plane-batch-fine-check": (None, "plane", "dark"),
+    "plane-batch-fine-back": (None, "plane", "dark"),
+    "plane-batch-fine-over": (None, "plane", "dark"),
+    "plane-batch-fine-goes-off": (None, "plane", "dark"),
+    "plane-batch-fine-stays-on": (None, "plane", "dark"),
+    "plane-batch-fine-held-old": (None, "plane", "dark"),
+    "plane-batch-fine-held-new": (None, "plane", "dark"),
+    "plane-batch-fine-unknown": (None, "plane", "dark"),
+    "plane-batch-fine-rudder": (None, "plane", "dark"),
+    "plane-batch-node-fine-on": (None, "plane", "dark"),
+    "plane-batch-node-fine-stays-on": (None, "plane", "dark"),
+    "plane-batch-node-fine-unread": (None, "plane", "dark"),
     "plane-batch-node-runs": (None, "plane", "dark"),
     "plane-batch-node-runs-other": (None, "plane", "dark"),
     "plane-batch-node-ready": (None, "plane", "dark"),
@@ -1814,6 +1836,17 @@ FIT_ONLY = {
     "updates-cu-noboard":  (None, "updates", "dark"),
     "updates-cu-rbmod":    (None, "updates", "dark"),
     "layout-module":       (None, "layout", "dark"),
+    # The carrier's version refused by a busy IOmcu, and a tap on it while
+    # locked: a supply on, an IOmcu before 4.61, none answering; the port
+    # drawing and PORT's list on a V1.
+    "layout-rbmod-busy":   (None, "layout", "dark"),
+    "layout-rbmod-v1-live": (None, "layout", "dark"),
+    "layout-rbmod-old":    (None, "layout", "dark"),
+    "layout-rbmod-link":   (None, "layout", "dark"),
+    # The notice at a link-up that read another version than the one kept.
+    "layout-rbmod-v1-followed": (None, "layout", "dark"),
+    "outputs-rbmod-port-v1": (None, "outputs", "dark"),
+    "servo-port-rbmod-v1": (None, "servo", "dark"),
     "updates-cu-unsafe":   (None, "updates", "dark"),
     "updates-cu-radio":    (None, "updates", "dark"),
     "updates-cu-install":  (None, "updates", "dark"),
@@ -1887,9 +1920,6 @@ FIT_ONLY = {
     "busfault-lost-unknown": (None, "busfault", "dark"),
     # RECONNECT offered over the start-up test's verdict.
     "busfault-back-test": (None, "busfault", "dark"),
-    # BATTERY's two other verdicts, whose reasons wrap in the right card.
-    "battery-healthy":  (None, "battery", "dark"),
-    "battery-replace":  (None, "battery", "dark"),
     # SUPPLY's MODE card after either trip, its line under the label.
     "supply-trip-i":    (None, "supply", "dark"),
     "supply-trip-v":    (None, "supply", "dark"),
@@ -2058,6 +2088,8 @@ OVERLAY_VIEWS = {"plane-batch-near", "plane-batch-near-going",
                  "outputs-take-last", "outputs-grid-take",
                  "outputs-rbmod-take", "outputs-rbmod-rx", "outputs-copy",
                  "outputs-grid-copy",
+                 "layout-rbmod-v1-live", "layout-rbmod-old",
+                 "layout-rbmod-link", "layout-rbmod-v1-followed",
                  "overview-alert", "hold-hint-arm", "hold-hint-output",
                  "setup-dim-stored",
                  "setup-folder", "servo-name", "files-new",

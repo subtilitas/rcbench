@@ -12,7 +12,7 @@ RECEIVER zeigt die Daten eines S.BUS-, SUMD-, CRSF- oder JETI-EX-Bus-Empfängers
 
 ![Die Seite RECEIVER am rbmod-Träger](view:analyser-rbmod)
 
-Schließe einen S.BUS-, SUMD-, CRSF- oder EX-Bus-Empfänger an eine Position von J1 an: Signal an den Signalpin, Masse an Masse, seine Versorgung an den Versorgungspin der Position. Wähle die Position im Port-Feld, `PROGP01  GPIO 0` bis `PROGP04  GPIO 15`, und schalte die Versorgung des Empfängers mit PROG 5V EIN ein, einem 2s-Halten im linken Feld unter den Spuren. Auf einem Board ohne PROG 5V speist das Feld der Servoversorgung auch den Empfänger ([Servoversorgung](#servoversorgung)). Die Seite fordert die Leitung beim IOmcu an, solange sie oben ist. Die Bench darf dabei auf ARMED schalten und ihre anderen Ausgänge treiben; nur die PWM des gehaltenen Ports ist blockiert.
+Schließe einen S.BUS-, SUMD-, CRSF- oder EX-Bus-Empfänger an eine Position von J1 an: Signal an den Signalpin, Masse an Masse, seine Versorgung an den Versorgungspin der Position. Wähle die Position im Port-Feld, `PROGP01  GPIO 0` bis `PROGP04  GPIO 15` (beim Carrier V1 GPIO 15 bis GPIO 14), und schalte die Versorgung des Empfängers mit PROG 5V EIN ein, einem 2s-Halten im linken Feld unter den Spuren. Auf einem Board ohne PROG 5V speist das Feld der Servoversorgung auch den Empfänger ([Servoversorgung](#servoversorgung)). Die Seite fordert die Leitung beim IOmcu an, solange sie oben ist. Die Bench darf dabei auf ARMED schalten und ihre anderen Ausgänge treiben; nur die PWM des gehaltenen Ports ist blockiert.
 
 ![Die Portliste](view:analyser-rbmod-ports)
 
@@ -61,7 +61,7 @@ DURCHLEITUNG nimmt S.BUS, SUMD, CRSF und PPM. Bei AUTO nimmt sie den Bus, den AU
 
 ![Die Servoversorgung an, der Prüfstand ARMED von RECEIVER aus](view:analyser-sup-on-armed-raw-rbmod)
 
-DURCHLEITUNG und ARM schalten keine Versorgung. Die Servos an den zugeordneten Ausgängen laufen am PD mini oder an einem eigenen BEC (battery eliminator circuit). Das Feld rechts von PROG 5V schaltet den PD mini für die Servoausgänge an J2 ein: Halte `6.00V EIN` für 2s. Der Knopf nennt die Spannung, die Zeile daneben beide Sollwerte, `SOLL 6.00V  GRENZE 2.00A`; geändert werden sie auf [SUPPLY](supply.md). Bei eingeschaltetem Ausgang zeigt die Zeile die gemessenen Volt, Ampere und Watt, und `6.00V AUS` wirkt beim Drücken. Beim Verlassen von RECEIVER geht aus, was du hier eingeschaltet hast.
+DURCHLEITUNG und ARM schalten keine Versorgung. Die Servos an den zugeordneten Ausgängen laufen am PD mini oder an einem eigenen BEC (battery eliminator circuit). Das Feld rechts von PROG 5V schaltet den PD mini für die Servoausgänge an J2 ein: Halte `6.00V EIN` für 2s. Der Knopf nennt die Spannung, die Zeile daneben beide Sollwerte, `SOLL 6.00V  GRENZE 2.00A`; geändert werden sie auf [SUPPLY](supply.md). Bei eingeschaltetem Ausgang zeigt die Zeile die gemessenen Volt, Ampere und Watt, und `6.00V AUS` wirkt beim Drücken. DISARM schaltet den PD mini und PROG 5V aus, egal welche Seite sie eingeschaltet hat: Die Servos an J2 und ein Empfänger an PROG 5V verlieren ihre Versorgung. Halte vor dem nächsten ARM jedes EIN wieder für 2s. Servos an einem eigenen BEC behalten ihre Versorgung. Beim Verlassen von RECEIVER geht aus, was du hier eingeschaltet hast.
 
 | Zeile | Bedeutung |
 |---|---|

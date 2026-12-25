@@ -28,7 +28,9 @@
  * @brief The grid: four columns by two rows of 243 x 255px tiles (36.5 x
  *        38.3mm at 0.150mm a pixel) with 10px margins under the 60px
  *        band.  COLS and ROWS are the grid, M its margin, TW and TH a
- *        tile's size.
+ *        tile's size.  With fewer than COLS - 1 workbenches or instruments
+ *        the first of the row takes the free columns too: with two
+ *        instruments RECEIVER is 496px wide.
  */
 #define COLS 4 /**< the grid's columns */
 #define ROWS 2 /**< the grid's rows */
@@ -88,7 +90,7 @@ typedef struct {
     ui_icon_fn     icon;    /**< the icon over the name                 */
     ui_text_id_t   help;    /**< what the screen does, for the guide    */
     uint16_t       needs;   /**< the hardware it needs, as link_cap_t     */
-    /** Modelled on the panel whatever the IOmcu reports: no link
+    /** @brief Modelled on the panel whatever the IOmcu reports: no link
      *  capability names the hardware.  SUPPLY's holds only until SETUP
      *  enables the PD mini; see overview_screen_set_supply_real(). */
     bool           model_only;
@@ -123,9 +125,6 @@ static const tile_t k_instruments[] = {
     { SCREEN_ANALYSER,   "RECEIVER",    TX_OV_RECEIVER,      ui_icon_chart,
       TX_HG_OV_RECEIVER,
       LINK_CAP_RECEIVER, false },
-    { SCREEN_BATTERY,    "BATTERY",     TX_OV_BATTERY,       ui_icon_battery,
-      TX_HG_OV_BATTERY,
-      LINK_CAP_CELLS, false },
     { SCREEN_BALANCE,    "BALANCE",     TX_OV_BALANCE,       ui_icon_balance,
       TX_HG_OV_BALANCE,
       /* VIBRATION: the balance node counts as the sensor
@@ -155,8 +154,20 @@ _Static_assert(N_OF(k_last_column) == ROWS,
 #define SLOTS (COLS * ROWS)  /**< the number of tile slots */
 
 /**
+ * @brief The columns a row's kind leaves free, which its first tile takes.
+ * @param row 0 the workbenches, 1 the instruments.
+ * @return 0 with COLS - 1 tiles in the row.
+ */
+static int free_columns(int row)
+{
+    return COLS - 1 - ((row == 0) ? N_OF(k_workbenches) : N_OF(k_instruments));
+}
+
+/**
  * @brief The tile in slot @p i (row by row from the top left), or NULL for a slot
- * its kind leaves empty.
+ * the row's first tile covers (tile_rect()).
+ * @param i the slot, from 0
+ * @return the tile
  */
 static const tile_t *tile_in(int i)
 {
@@ -168,10 +179,12 @@ static const tile_t *tile_in(int i)
     if (col == COLS - 1) {
         return &k_last_column[row];
     }
-    if (row == 0) {
-        return (col < N_OF(k_workbenches)) ? &k_workbenches[col] : NULL;
+    /* The first tile stands left, the others end at the last column. */
+    const int k = (col == 0) ? 0 : col - free_columns(row);
+    if (col > 0 && k < 1) {
+        return NULL;
     }
-    return (col < N_OF(k_instruments)) ? &k_instruments[col] : NULL;
+    return (row == 0) ? &k_workbenches[k] : &k_instruments[k];
 }
 
 ui_screen_id_t overview_screen_tile(int slot)
@@ -247,17 +260,25 @@ static void reset(void)
     s.supply_real = supply_real;
 }
 
-/** @brief Gives the rectangle of the tile in slot @p i. */
+/**
+ * @brief The rectangle of the tile in slot @p i.
+ *
+ * TW wide in its slot's column; the first tile of a row reaches over the
+ * columns its kind leaves free, so the row has no hole.
+ * @param i The slot.
+ * @return The rectangle; empty for a slot without a tile.
+ */
 static gfx_rect_t tile_rect(int i)
 {
+    if (tile_in(i) == NULL) {
+        return gfx_rect_make(0, 0, 0, 0);
+    }
     const int col = i % COLS;
     const int row = i / COLS;
-    const gfx_rect_t r = {
-        (int16_t)(M + col * (TW + M)),
-        (int16_t)(M + row * (TH + M)),
-        (int16_t)TW, (int16_t)TH,
-    };
-    return r;
+    const int more = (col == 0) ? free_columns(row) : 0;
+
+    return gfx_rect_make(M + col * (TW + M), M + row * (TH + M),
+                         TW + more * (TW + M), TH);
 }
 
 gfx_rect_t overview_screen_tile_rect(int slot) { return tile_rect(slot); }
@@ -308,7 +329,12 @@ static bool mark_rect(int i, gfx_rect_t *out)
 
 bool overview_screen_tile_marked(int slot) { return mark_rect(slot, NULL); }
 
-/** @brief Finds the tile at a point. */
+/**
+ * @brief Finds the tile at a point.
+ * @param x the column, body pixels
+ * @param y the line, body pixels
+ * @return the slot, from 0; -1 for none
+ */
 static int tile_at(int x, int y)
 {
     for (int i = 0; i < SLOTS; ++i) {
@@ -319,7 +345,10 @@ static int tile_at(int x, int y)
     return -1;
 }
 
-/** @brief Takes a touch event of the screen. */
+/**
+ * @brief Takes a touch event of the screen.
+ * @param evt the event; NULL is ignored
+ */
 static void event(const touch_event_t *evt)
 {
     if (evt == NULL) {
@@ -350,7 +379,11 @@ static void event(const touch_event_t *evt)
     }
 }
 
-/** @brief Draws the screen. */
+/**
+ * @brief Draws the screen.
+ * @param c the canvas
+ * @param buffer_index the framebuffer drawn into, 0 or 1
+ */
 static void render(gfx_canvas_t *c, int buffer_index)
 {
     const unsigned bit = 1u << (buffer_index & 1);

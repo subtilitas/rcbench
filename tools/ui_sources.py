@@ -89,6 +89,7 @@ SOURCES = [
     "shared/gfx/gfx_font6x12.c",
     "shared/gfx/gfx_font20x36.c",
     "shared/gfx/gfx_font_num32x44.c",
+    *_module("shared/base"),
     *_module("shared/theme"),
     *_module("shared/ui"),
     "shared/bench/kst_prog.c",
@@ -159,8 +160,10 @@ SOURCES = [
     "shared/bench/acc_cal.c",
     "protocols/witmotion/witmotion.c",
     "protocols/bleuart/bleuart.c",
-    # The roles a node image runs, which NODE ROLE lists.
+    # The roles a node image runs, which NODE ROLE lists, and the version a
+    # device reports against the release's, for UPDATES' steps.
     "shared/devupd/devimg_roles.c",
+    "shared/devupd/devupd_ver.c",
     "protocols/dialknob/dialknob.c",
     "protocols/dialknob/dk_track.c",
     "protocols/bleuart/bleuart_adv.c",
@@ -240,6 +243,7 @@ SOURCES = [
     "shared/outputs/out_board_rsn9.c",
     "shared/outputs/board_fix.c",
     "shared/outputs/rbmod_order.c",
+    "shared/outputs/board_rev_link.c",
     "shared/outputs/servo_cmd.c",
     # OUTPUTS' node view reads the node's pages as the bench's are read
     # (bind_link_classify()); rio_bind.c writes them.
@@ -273,6 +277,7 @@ INCLUDES = [
     "shared/files/include",
     "shared/clock/include",
     "shared/mstime/include",
+    "shared/base/include",
     "shared/safety/include",
     "shared/settings/include",
     "shared/servo/include",

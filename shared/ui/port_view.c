@@ -189,6 +189,7 @@ bool port_view_ask_line(uint8_t port, char *buf, size_t cap)
     const char *line = NULL;
     switch ((prog_link_ask_state_t)pv.ask_state) {
     case PROG_LINK_ASK_WAITING: line = wait_line();              break;
+    case PROG_LINK_ASK_AGAIN:
     case PROG_LINK_ASK_REFUSED: line = TR(OUT_PORT_ASK_REFUSED); break;
     case PROG_LINK_ASK_LOST:    line = TR(OUT_PORT_ASK_LOST);    break;
     case PROG_LINK_ASK_IDLE:

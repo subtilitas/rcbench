@@ -16,9 +16,17 @@ void gt911_emu_init(gt911_emu_t *e, uint16_t res_x, uint16_t res_y)
     e->res_y = res_y;
 }
 
-/** @brief The low byte of @p v. */
+/**
+ * @brief The low byte of @p v.
+ * @param v the value
+ * @return its bits 0 to 7
+ */
 static uint8_t lo(uint16_t v) { return (uint8_t)(v & 0xFFu); }
-/** @brief The high byte of @p v. */
+/**
+ * @brief The high byte of @p v.
+ * @param v the value
+ * @return its bits 8 to 15
+ */
 static uint8_t hi(uint16_t v) { return (uint8_t)(v >> 8); }
 
 uint8_t gt911_emu_peek(const gt911_emu_t *e, uint16_t reg)

@@ -134,7 +134,9 @@ way it went. Answer as seen from behind.
 
 ![A pass, and where the node goes](img/plane-batch-pass.png)
 
-The result says PASS, or what happened and what to check. Then the card names the
+The result says PASS, or what happened and what to check. Where an error of the
+bench is behind it, a line between them names its site, `ERROR LINK`; the
+batch's file keeps the number of the reason alone. Then the card names the
 surface the node goes to next. STOP switches every output off at once, whenever it is
 pressed. A run that fails after it wrote leaves other values in the servo: the card says
 so. RESTORE on SERVO > KST, or SERVO > HITEC for a Hitec servo, gives the old ones back.
@@ -272,6 +274,12 @@ bound one, or a port the bench does not have.
 An id and a port stand at one position at a time. One that is taken is refused,
 and the band names the position that has it.
 
+A port of the bench that cannot give the pulse has the reason in amber under it, and can be
+chosen all the same: the plane is stored, and a batch refuses to run on that port. On the
+rbmod carrier P1 reads `PWM SLICE IN USE` while PWM04 carries a PWM output, and every
+port `IOMCU TOO OLD` with an IOmcu older than protocol 4.48. On a board wired by hand a
+port reads `PORT WITHOUT A PIN` or `NOT ON SERVO PWM`.
+
 ## Angles per group
 
 A group is all ailerons, all flaps, all airbrakes, all elevons, the V tail, the
@@ -300,7 +308,7 @@ One kind of run is chosen for the whole batch:
 | Run | What it does | Who takes part |
 | --- | --- | --- |
 | RUDDER AUTO | sets the end points so that each surface reaches its angles ([AUTO end points](Servo.md#auto-end-points)); measures with the [angle node](Nodes-angle.md) | the surfaces; a servo without one is skipped by name |
-| LIMIT RUN | finds where each servo binds ([LIMIT RUN](Servo.md#installed-mechanical-limit)); SEARCH ONLY writes nothing, SEARCH+PROG writes the end points | every servo |
+| LIMIT RUN | finds where each servo binds ([LIMIT RUN](Servo.md#installed-mechanical-limit)); SEARCH ONLY writes nothing, SEARCH+PROG writes the end points | SEARCH ONLY: every servo; one that answers no programmer is searched from PULSE MIN to PULSE MAX. SEARCH+PROG: KST, Chaservo and Hitec |
 | AUTOMATIC TEST | speed, current and voltage steps | every servo; not on a carrier whose ports have 5V fixed; on a servo node with STANDARD pulses |
 
 One choice of pulses holds for every servo of the batch, whatever SERVO is set
@@ -333,8 +341,16 @@ switches no supply. A tap on a dot leaves that servo out before it gets a pulse,
 second tap takes it in again; a servo without a port can be left out here as well. ONLY
 ONE SERVO and then a tap on a dot runs that servo alone and leaves the others out.
 
+PORT is red, and the hold grey, while one of its ports gives no pulse: PWM04 of the
+carrier shares PWM slice 0 with PROGP01, the IOmcu is older than protocol 4.48, or on a
+board wired by hand the port has no pin or is not on SERVO PWM. After
+a change of the port the meter's row reads `BEING SET` in amber for 3s at most, while
+the INA3221's channel is set for it; the hold is grey until it is over.
+
 A servo that draws less than 20mA all the way, or more than 150mA at rest, is
-named: REPEAT, SKIP, or go on after a look at it. The servos behind it wait for
+named: REPEAT, SKIP, or go on after a look at it. On the carrier the 5V reaches every
+slot of J1 and the pulse one of them, so the card asks for the slot first:
+`Is the servo in the right slot of J1, PROGP01, and the right way round?` The servos behind it wait for
 a new hold.
 
 When the last batch had a servo plugged in at another port than the plane says,
@@ -358,6 +374,54 @@ ends the start as well. The link is polled every 50ms and the faults are read
 every 500ms, every 50ms while the band shows HWSTOP: a fault that stands for
 500ms is seen, one that comes and goes between two reads is not. START on SERVO NODE > TEST's own tab is watched the same way until
 its rail and ports are on.
+
+### The center set by hand
+
+FINE CENTER is not in the panel's images: which way a KST or Chaservo servo turns when its
+NEUTRAL changes is not measured. `SERVO_FINE_KST_SIGN` in `servo_fine.h` closes it, and no batch
+shows the step. With the direction known it works as follows.
+
+After CENTER's row each surface has the step right before its own RUDDER AUTO: FINE CENTER with the
+angle node off, then the node on and the run, then the node off and the next surface. A rudder's
+comes with the plane on its side. It is for each KST or Chaservo servo at a programming port of the
+bench or at a port of the plane's servo node. It needs STANDARD pulses, and on the bench a supply that
+the bench switches. A servo plugged in later has it in place of CENTER.
+
+1. Everything is off. STANDS STRAIGHT leaves the servo as it is. The 2s hold switches the supply on
+   for every servo plugged in, on a node with port switches for this one alone, and brings this one to
+   PULSE CENTER at full speed.
+2. The servo holds. Set the linkage by hand, and the rest with `-` and `+`: 2us a tap, 8 steps a second
+   while held, 40us at most each way.
+3. The 2s hold writes the pulse as the servo's new center and reads it back. Hands off: the servo's
+   power goes off and on twice.
+4. The servo holds PULSE CENTER with its new center. STANDS STRAIGHT goes on, ADJUST goes back to `-`
+   and `+`, and a 2s hold brings the old center back: the one this run read first, not the one it wrote
+   last. In a run started anew that is the center the run before left.
+
+All outputs go off at each end, also after STANDS STRAIGHT. The page then reads SWITCHING OFF, and
+EVERYTHING IS OFF once that is read. On a servo node that is: SAFE, the rail off and under 3.0V, no
+port on. What still reads on after 2s is named, POWER IS ON, with what to do; after a lost link the
+page reads POWER NOT READ, and the node switches off by itself.
+
+These end the step by themselves: 10min without a touch, with the last 60s counted down; more than
+1.0A for 1500ms; 3.0A in one sample; a pulse that the IOmcu does not take for 300ms, on a servo node
+400ms; and what ends every run.
+
+On a servo node paired with the panel the hold on the panel is the only one. The start stands as long as
+the run goes: the panel confirms it every 5s, and without that the node switches off after 30s. The node's
+own stall stop is set to 3.0A for 400ms for this run, in place of 1.0A for 400ms, since a person pushes at
+the linkage; the 1.0A for 1500ms are judged on the panel.
+
+A write cut between the two registers of the center leaves a value that is not known. FINE CENTER and
+CENTER of a batch then do not start on that port, whatever servo is on it. On SERVO, tab KST: READ ALL,
+then RESTORE, or discard the record ([An interrupted write](ServoProgrammer.md#an-interrupted-write)).
+
+A run that is stopped behind its write leaves the new center in the servo. RESTORE on SERVO, tab KST,
+brings the old one back, and the batch then counts the servo as unchanged. A new center opens a PASS of that surface again.
+
+RUDDER AUTO changes the travel, and with it the place of a servo whose center is off PULSE CENTER. In
+the simulation its last check fails with reason 316 from about 16us on, at goals of 20° and 18° and a tolerance of
+0.5°; on a servo this is not measured. REPEAT then opens this step again.
 
 ### Servo by servo
 
@@ -423,6 +487,11 @@ passes afterwards ends that.
 | ENDED BY AN ERROR, red | the bench ended the run; the position comes again at the end |
 | STOPPED, NOTHING WRITTEN, amber | no result; the position comes again at the end |
 
+After SEARCH ONLY the card says `The servo's values were not read: it does not answer.`
+for a servo without programming, and SUMMARY has the line SERVO VALUES with `NOT READ`.
+In `batch_NNN.csv` its cells `family` and `model` are empty. The ends found hold all the
+same.
+
 AT REST is the current of every servo plugged in with the supply on and no
 pulse, measured before each run. Above 200mA it is shown in amber. The 200mA are
 chosen, not measured.
@@ -442,7 +511,7 @@ angle by gravity:
 | --- | --- | --- |
 | `The surface is too steep` (907) | the node's face is more than 60° off level: the row ANGLE shows TOO STEEP in red. After the first move: the hinge line is more than 60° from level, or the run's way would turn the node to within 4° of upright. Once the servo is read: the pulse range the run gives it would turn it to within 3.4°. The run ends before a write | lay the plane so that this surface is level |
 | `The angle node sits askew` (908) | the hinge line is 27° or more off every edge of the node, measured by the first move for any stand of the plane | turn the node until one edge is parallel to the hinge |
-| `The angle node barely moved` (901) | the surface turned under 1.0°, or too little to know the hinge line well enough for a throw to 1% | is the node firm on this surface, and does the servo move it |
+| `The angle node barely moved` (901) | the surface turned under 1.0°, or too little to know the hinge line well enough for a throw to 1% | is the node firm on this surface, and does the servo move it; on the carrier first: is the servo in the slot of J1 that the card names |
 
 A run reads the true angle of the surface about its hinge. Its first move shows the
 hinge line by gravity before and after, and from there on the search, the targets, the
@@ -692,7 +761,8 @@ number and each position's result, `batch_NNN.csv` beside it a line per servo
 with the goals, the throws, the ends, the currents, the servo as the run left it
 and the name of the run's own file. At most 6,144 bytes, with a checksum. The
 next GO waits until the last result is on the card. A power loss costs at most
-the run under way.
+the run under way. The bench writes no automatic log beside the runs of a batch, CENTER
+included ([Servo](Servo.md#labelled-servos-filing)).
 
 `batch_NNN.csv` is format 3; the panel reads formats 1 and 2 as well. A row of format 2 ends
 after `restore_2`; one of format 1 has no
@@ -710,6 +780,8 @@ the type, the wiring and the counts of the plane,
 | `supply_v` | the supply voltage of the run |
 | `restore_1`, `restore_2` | the two values before a failed run that wrote; empty with nothing to restore |
 | `left_1000us_pct`, `left_2000us_pct` | LIMIT RUN: the share of the travel, %, of an end that a person chose not to write; empty for none |
+| `center` | the center set by hand: `straight` as it was, `set` with a new one written; empty while nobody has said that the surface stands straight |
+| `neutral_was_dus` | the servo's NEUTRAL before the first new center, 0.1us; empty for none |
 
 The line `pulses` of `batch_NNN.csv` is `standard`, `narrow_760` or `wide`;
 `narrow_760` with `rudder_auto` is refused. The line `check` names the ports to

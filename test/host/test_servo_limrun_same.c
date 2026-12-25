@@ -7,7 +7,8 @@
  *        whose digests are recorded here.
  *
  * The digests are those of the engine without an ask in it.  A change of
- * the run's own behaviour prints the new ones.
+ * the run's own behaviour prints the new ones.  The OFF of a run that ended
+ * well is counted apart (offs_then()).
  *
  * SPDX-License-Identifier: MIT
  */
@@ -65,6 +66,18 @@ static void disturb(uint32_t kind)
     }
 }
 
+/** @brief The supply's OFFs as the digests have them: from before a run that
+ *         ended well asked one at its end.  @return how many */
+static unsigned offs_then(void)
+{
+    const bool well = g.run.state == SERVO_LIMRUN_DONE && !g.run.return_cut
+                      && (g.run.verdict == SERVO_LIMRUN_PASS
+                          || g.run.verdict == SERVO_LIMRUN_FREE
+                          || g.run.verdict == SERVO_LIMRUN_FOUND);
+    CHECK(!well || g.offs == 1u);
+    return g.offs - (well ? 1u : 0u);
+}
+
 /** @brief Run @p i to its end.  @return its digest */
 static uint32_t one(uint32_t i)
 {
@@ -80,7 +93,7 @@ static uint32_t one(uint32_t i)
         }
         tick();
         h = digest_add(h, g.cmd);
-        h = digest_add(h, g.offs | (g.releases << 8) | (g.disarms << 16)
+        h = digest_add(h, offs_then() | (g.releases << 8) | (g.disarms << 16)
                               | (g.arms << 24));
         h = digest_add(h, (uint32_t)g.op | ((uint32_t)g.run.phase << 8)
                               | ((uint32_t)g.want[0] << 16));
@@ -93,7 +106,7 @@ static uint32_t one(uint32_t i)
                           | ((uint32_t)g.run.test_why << 16));
     h = digest_add(h, (uint32_t)reg_get(KST_F_LEFT_ANGLE)
                           | ((uint32_t)reg_get(KST_F_RIGHT_ANGLE) << 16));
-    h = digest_text(h, g.csv);
+    h = digest_csv(h, g.csv);
     return digest_text(h, g.report);
 }
 

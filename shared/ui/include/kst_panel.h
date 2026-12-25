@@ -377,6 +377,21 @@ kst_prog_msg_id_t kst_panel_run_write(uint16_t left, uint16_t right);
  */
 kst_prog_msg_id_t kst_panel_run_pulses(uint16_t lower_dus, uint16_t upper_dus);
 /**
+ * @brief Write NEUTRAL and nothing else; as kst_panel_run_write() otherwise.
+ *        NEUTRAL lies in two registers: cut between their writes, the servo
+ *        holds a third value, and the journal of the write stands.
+ * @param neutral_dus NEUTRAL, 0.1us
+ * @return as kst_panel_run_write()
+ */
+kst_prog_msg_id_t kst_panel_run_neutral(uint16_t neutral_dus);
+/**
+ * @brief NEUTRAL as the servo holds it, by a read that stands.
+ * @param raw receives the register
+ * @return false without a servo read, during a write, and while the servo may
+ *         hold part of a write (kst_prog_in_doubt())
+ */
+bool kst_panel_run_neutral_now(uint16_t *raw);
+/**
  * @brief LEAVE.
  *
  * @return KST_PROG_MSG_NONE when taken, else the refusal

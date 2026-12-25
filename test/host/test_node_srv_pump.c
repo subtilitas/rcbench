@@ -224,7 +224,10 @@ static void take_event(uint8_t *sev, const srv_ev_t *ev)
         break;
     case EV_PW_ON:
     case EV_PW_ON_BLE: {
-        const node_srv_pw_why_t why = node_srv_pol_power_on(&s_pol, s_ms);
+        node_srv_pw_why_t why = node_srv_pol_power_on(&s_pol, s_ms);
+        if (ev->kind == EV_PW_ON_BLE && nsg_off_keeps(&s_grant, ev->value)) {
+            why = NODE_SRV_PW_OFF_OWED;
+        }
         const bool busy = nsp_busy(&s_pw);
         nsp_post_on(&s_pw, ev->value, why);
         if (!busy && nsp_busy(&s_pw)) {
@@ -241,6 +244,16 @@ static void take_event(uint8_t *sev, const srv_ev_t *ev)
     }
 }
 
+static void take_off(void)
+{
+    uint32_t at = 0u;
+    const uint16_t what = node_srv_evq_off_here_take(&at);
+    CHECK(what != 0u);
+    static const node_srv_view_t view;
+    const nce_t c = { &s_grant, &s_ask, &s_pol, &view, &s_pw };
+    nce_off_here(&c, what, at);
+}
+
 static void count_drop(const srv_ev_t *ev, nspm_late_t why)
 {
     CHECK(ev->kind != EV_KA);
@@ -252,7 +265,7 @@ static void count_drop(const srv_ev_t *ev, nspm_late_t why)
 static bool pump(void)
 {
     nsp_post_off(&s_pw, (uint16_t)node_srv_evq_off_take());
-    static const nspm_ops_t k_ops = { take_stop, take_safe, take_event, count_drop,
+    static const nspm_ops_t k_ops = { take_stop, take_safe, take_off, take_event, count_drop,
                                       &s_grant, &s_pol, &s_pw };
     const bool stop = nspm_run(&s_seen, &k_ops, &s_sev);
     node_srv_pol_ble(&s_pol, s_ms, true);
@@ -278,6 +291,10 @@ static bool pw_write(void *ctx, uint8_t page, uint8_t off, uint8_t n,
         return false;
     }
     CHECK_EQ(page, LINK_PAGE_POWER);
+    if (off == LINK_PW_RAIL) {              /* its OFF; no suite switches it on */
+        CHECK_EQ(regs[0], 0u);
+        return true;
+    }
     if (off == LINK_PW_PORT_CLR) {
         s_ports &= (uint16_t)~regs[0];
         return true;
@@ -951,8 +968,51 @@ TEST_CASE(a_refusal_for_a_grant_ends_with_its_link)
     s_pw.end = was;
 }
 
+static void press_rail_off(void)
+{
+    node_srv_post_off_here(NODE_SRV_PW_RAIL);
+}
+
+/* RAIL OFF as the pump takes the ON that waited before it, or after a port's
+ * ON was taken and before it went out: neither goes out, and a central's next
+ * one only 2500ms after the press. */
+TEST_CASE(an_on_in_the_queue_does_not_pass_an_off_pressed_here)
+{
+    linked();
+    post_arm();
+    run(200u);
+    CHECK_EQ(s_pol.arm, NODE_SRV_ARMED);
+    for (unsigned i = 0u; i < 2u; ++i) {
+        post_on(2u);
+        if (i == 0u) {
+            s_at_take = press_rail_off;
+        } else {
+            CHECK(!pump());
+            CHECK(nsp_busy(&s_pw));
+            press_rail_off();
+        }
+        CHECK(!pump());
+        CHECK(!nsp_busy(&s_pw));
+        CHECK_EQ(s_pw.end.what, 1u << 2);
+        CHECK_EQ(s_pw.end.why, NODE_SRV_PW_OFF_OWED);
+        run(2400u);
+        CHECK_EQ(s_pol.arm, NODE_SRV_ARMED);    /* no STOP, no SAFE */
+        post_on(2u);
+        run(40u);
+        CHECK_EQ(s_ports, 0u);
+        run(100u);
+        post_on(2u);
+        run(40u);
+        CHECK_EQ(s_ports, 4u);
+        node_srv_post_power_ble(false, 1u << 2);
+        run(40u);
+        CHECK_EQ(s_ports, 0u);
+    }
+}
+
 int main(void)
 {
+    RUN(an_on_in_the_queue_does_not_pass_an_off_pressed_here);
     RUN(a_refusal_for_a_grant_ends_with_its_link);
     RUN(a_stop_pressed_here_is_the_nodes_own);
     RUN(an_arm_before_a_stop_is_dropped_on_a_stopped_node);

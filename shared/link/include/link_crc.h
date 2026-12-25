@@ -71,24 +71,24 @@ uint16_t link_crc(uint16_t crc, const void *data, size_t len);
 uint32_t link_fnv1a32(uint32_t hash, const void *data, size_t len);
 
 /**
- * @brief The published check value: link_crc32(0, "123456789", 9).
+ * @brief link_crc() of @p n page registers, low byte first, from
+ *        LINK_CRC_INIT: the check of what is staged on a programming page,
+ *        an ESC page or the logic analyser's page.
+ * @param regs the page registers
+ * @param n the number of registers
+ * @return the CRC
  */
-#define LINK_CRC32_CHECK 0xCBF43926uL
+static inline uint16_t link_regs_crc(const uint16_t *regs, unsigned n)
+{
+    uint16_t crc = LINK_CRC_INIT;
 
-/**
- * @brief CRC-32 as ZIP and IEEE 802.3 take it: polynomial 0x04C11DB7
- * reflected (0xEDB88320), seed and final XOR 0xFFFFFFFF.
- *
- * The check of a logic analyser capture (LINK_LC_CRC_LO/HI), on the IOmcu
- * and on the panel, and the CRC a ZIP entry of the same bytes carries.
- * Continued from @p crc: 0 to start, or the value a previous call returned.
- *
- * @param crc The CRC so far, 0 to start.
- * @param data The bytes to fold in.
- * @param len Number of bytes in data.
- * @return The CRC after the bytes.
- */
-uint32_t link_crc32(uint32_t crc, const void *data, size_t len);
+    for (unsigned i = 0; i < n; ++i) {
+        const uint8_t b[2] = { (uint8_t)(regs[i] & 0xFFu),
+                               (uint8_t)(regs[i] >> 8) };
+        crc = link_crc(crc, b, sizeof(b));
+    }
+    return crc;
+}
 
 #ifdef __cplusplus
 }

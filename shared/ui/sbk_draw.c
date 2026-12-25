@@ -35,7 +35,16 @@ static const ui_text_id_t k_reason[] = {
     [SF_LINE_HELD]      = TX_SBK_LINE_HELD,
 };
 
-/** @brief One line of text, left aligned, cut to @p w. */
+/**
+ * @brief One line of text, left aligned, cut to @p w.
+ * @param c the canvas
+ * @param x its left edge, body pixels
+ * @param y its top line, body pixels
+ * @param w the width it is cut to, px
+ * @param s the text
+ * @param f the font
+ * @param ink the text's colour
+ */
 static void line(gfx_canvas_t *c, int x, int y, int w, const char *s,
                  const gfx_font_t *f, gfx_color_t ink)
 {
@@ -43,8 +52,13 @@ static void line(gfx_canvas_t *c, int x, int y, int w, const char *s,
                 1, GFX_ALIGN_LEFT);
 }
 
-/** @brief A file's second line: its date and version, or why it is no
- *         settings file. */
+/**
+ * @brief A file's second line: its date and version, or why it is no
+ *         settings file.
+ * @param e the file
+ * @param out receives the line
+ * @param n its size, bytes
+ */
 static void file_detail(const sb_entry_t *e, char *out, size_t n)
 {
     if (e->err != SF_OK) {
@@ -58,8 +72,13 @@ static void file_detail(const sb_entry_t *e, char *out, size_t n)
                                                 : TR(SBK_VERSION_UNKNOWN));
 }
 
-/** @brief The head line over the files: what the list is, or why there is
- *         none. */
+/**
+ * @brief The head line over the files: what the list is, or why there is
+ *         none.
+ * @param out receives the line
+ * @param n its size, bytes
+ * @param count the settings files the card holds
+ */
 static void head_text(char *out, size_t n, uint8_t count)
 {
     if (sbk_list_state() != SBK_LIST_READY) {
@@ -77,7 +96,10 @@ static void head_text(char *out, size_t n, uint8_t count)
     }
 }
 
-/** @brief The files, each a card: its name, its date and version. */
+/**
+ * @brief The files, each a card: its name, its date and version.
+ * @param c the canvas
+ */
 static void draw_files(gfx_canvas_t *c)
 {
     uint8_t n = 0u;
@@ -110,7 +132,12 @@ static void draw_files(gfx_canvas_t *c)
                        SBK_NOTE_P, TR(SBK_NOTE_WIFI), F_LABEL, UI_TEXT_DIM);
 }
 
-/** @brief A refused line as the answer lists it. */
+/**
+ * @brief A refused line as the answer lists it.
+ * @param r the refusal; line 0 is a setting without a line in the file
+ * @param out receives the text: line, key, code and reason
+ * @param n its size, bytes
+ */
 static void refusal_text(const sf_refusal_t *r, char *out, size_t n)
 {
     const size_t kinds = sizeof(k_reason) / sizeof(k_reason[0]);
@@ -125,7 +152,10 @@ static void refusal_text(const sf_refusal_t *r, char *out, size_t n)
     }
 }
 
-/** @brief A load's answer in the list's place. */
+/**
+ * @brief A load's answer in the list's place.
+ * @param c the canvas
+ */
 static void draw_answer(gfx_canvas_t *c)
 {
     char buf[112];
@@ -190,7 +220,10 @@ static void draw_answer(gfx_canvas_t *c)
     }
 }
 
-/** @brief The right column: the chosen file, the hold and BACK. */
+/**
+ * @brief The right column: the chosen file, the hold and BACK.
+ * @param c the canvas
+ */
 static void draw_side(gfx_canvas_t *c)
 {
     uint8_t n = 0u;

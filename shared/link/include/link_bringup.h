@@ -267,6 +267,33 @@ typedef struct {
 size_t link_report_line(const link_report_in_t *r, unsigned i, char *out,
                         size_t size, bool *warn);
 
+/** @brief What the card's line says beside the console report's numbers. */
+typedef struct {
+    bool     link_up;       /**< the IOmcu answers: no line                */
+    uint32_t up_s;          /**< since the panel's start, s                */
+    uint32_t down_s;        /**< since the link went, s; 0 when it has not
+                                 answered since the start                  */
+    uint32_t rejoins;       /**< bus recoveries of this outage             */
+    uint32_t rejoins_total; /**< bus recoveries since the start            */
+} link_card_in_t;
+
+/**
+ * @brief The report @p r as the one line of BENCH/RCBENCH.LOG: every field in
+ *        the same order each time, "?" for one the CAN controller does not
+ *        give.
+ *
+ * A line exists while the link is down only: with the link up there is none.
+ *
+ * @param r    The report; its total and bus are read.
+ * @param c    The link's state and times.
+ * @param out  Receives the line without a line feed, cut to @p size - 1
+ *             characters; "" for no line.
+ * @param size Bytes of @p out, 1 or more.
+ * @return The line's length as snprintf() counts it; 0 for no line.
+ */
+size_t link_card_line(const link_report_in_t *r, const link_card_in_t *c,
+                      char *out, size_t size);
+
 #ifdef __cplusplus
 }
 #endif

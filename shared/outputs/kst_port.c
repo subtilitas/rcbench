@@ -640,7 +640,7 @@ static link_kst_refusal_t start_plan(kst_port_t *p, link_kst_op_t op,
 
         /* The panel planned from the image this session holds. */
         image_to_regs(&s->image, regs);
-        if (link_kst_crc(regs, LINK_KS_IMAGE_REGS)
+        if (link_regs_crc(regs, LINK_KS_IMAGE_REGS)
             != p->staged[LINK_KS_W_START_CRC - LINK_KS_W_IMAGE]) {
             return LINK_KST_REF_START;
         }
@@ -798,7 +798,7 @@ static link_kst_refusal_t dispatch(kst_port_t *p, link_kst_op_t op,
         session_started(p, kst_session_read_all(&p->session));
         return LINK_KST_REF_NONE;
     }
-    if (link_kst_crc(p->staged, LINK_KS_W_STAGED) != in[LINK_KS_W_CRC]) {
+    if (link_regs_crc(p->staged, LINK_KS_W_STAGED) != in[LINK_KS_W_CRC]) {
         return LINK_KST_REF_STAGED;
     }
     if (op == LINK_KST_OP_VERIFY) {

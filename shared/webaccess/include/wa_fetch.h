@@ -459,6 +459,28 @@ void wa_fetch_on_bytes(wa_fetch_t *f, uint32_t gen, uint32_t done,
  */
 void wa_fetch_on_end(wa_fetch_t *f, uint32_t gen, const wa_fetch_res_t *r);
 
+/**
+ * @brief Whether the runner's image goes to where it waits: @p r is STAGED,
+ *        its job is the one that runs, and nothing asked it to end since the
+ *        runner's last look.
+ *
+ * A STAGED result whose image does not go there becomes ABORTED in @p r, so
+ * wa_fetch_on_end() never reports an image that was freed.  The caller asks
+ * this, moves the image and calls wa_fetch_on_end() under one lock, with one
+ * reading of its stop flag: a stop after that reading finds the image in its
+ * place and STAGED said of it.
+ *
+ * @param f       The job state.
+ * @param gen     The job the result is for.
+ * @param stopped The caller's stop flag, as read once under the lock.
+ * @param taken   The place is an installer's: nothing goes there, and
+ *                @p r says WA_WHY_INSTALL.
+ * @param r       What the runner ended with; changed as above.
+ * @return true when the caller keeps the image.
+ */
+bool wa_fetch_keeps_image(const wa_fetch_t *f, uint32_t gen, bool stopped,
+                          bool taken, wa_fetch_res_t *r);
+
 /* ---------------------------------------------------------- the runner */
 
 /**

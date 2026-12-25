@@ -90,8 +90,8 @@ int fw_version_cmp(fw_version_t a, fw_version_t b);
 
 /**
  * @brief Compares MAJOR, MINOR and PATCH alone: for a version read from a
- *        device whose message carries no rc (the IOmcu's IDENTITY page, the
- *        nodes' and the Dial's Bluetooth LE status, BLE OTA).
+ *        device whose message carries no rc (the Dial's Bluetooth LE
+ *        status, the C6's version, BLE OTA).
  * @param a the first version
  * @param b the second version
  * @return negative, zero or positive as @p a is older, the same or newer

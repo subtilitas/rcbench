@@ -73,7 +73,7 @@ if(ESP_PLATFORM)
                                 far_stop.c hinge.c acc_cal.c
                            INCLUDE_DIRS include
                            REQUIRES link kst hitec escwire openyge dshot rxbus logfile witmotion
-                           PRIV_REQUIRES sbus)
+                           PRIV_REQUIRES sbus base)
 else()
     # hinge.c and acc_cal.c are the ANGLE node's angle maths and
     # 6-position calibration; the host suite and the panel, which reads a
@@ -84,7 +84,7 @@ else()
     target_link_libraries(rcbench_bench PUBLIC rcbench_link rcbench_kst
                           rcbench_hitec rcbench_escwire rcbench_openyge
                           rcbench_dshot rcbench_rxbus m
-                          PRIVATE rcbench_sbus)
+                          PRIVATE rcbench_sbus rcbench_base)
     if(TARGET rcbench_logfile)
         target_sources(rcbench_bench PRIVATE kst_card.c hitec_card_run.c esc_card.c yge_card.c
                        imu.c far_stop.c)

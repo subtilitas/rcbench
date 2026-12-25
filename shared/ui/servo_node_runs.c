@@ -70,7 +70,14 @@ static struct nr_state {
     servo_str_t engine_why; /**< the engine's reason of the last ENGINE end */
 } nr; /**< The one guard of the SERVO screen. */
 
-/** @brief The guard's requests into SERVO NODE's queue. */
+/**
+ * @brief The guard's requests into SERVO NODE's queue.
+ * @param ctx not used
+ * @param kind the request
+ * @param on its on
+ * @param a its a
+ * @param b its b
+ */
 static void io_ask(void *ctx, srvn_req_kind_t kind, uint8_t on, uint16_t a,
                    uint16_t b)
 {
@@ -215,6 +222,19 @@ static snr_in_t in_now(void)
     return in;
 }
 
+/** @brief FINE CENTER's stall rule at the node: SERVO_LIMRUN_HARD_MA for
+ *         SERVO_LIMRUN_STALL_MS.  A person pushes at the linkage there: the
+ *         panel ends the run at SERVO_FINE_PUSH_MA for SERVO_FINE_PUSH_MS,
+ *         longer than the 20 windows a rule of the node takes, and at one
+ *         sample of SERVO_LIMRUN_HARD_MA.  So the node's rule never comes
+ *         before the panel's; it is there for a panel whose run hangs.
+ *  @return The threshold of the run under way, mA. */
+static uint16_t stall_ma(void)
+{
+    return (uint16_t)(lim_fine() ? SERVO_LIMRUN_HARD_MA
+                                 : SERVO_LIMRUN_STALL_MA);
+}
+
 bool nr_begin(void)
 {
     const unsigned k = servo_node_target();
@@ -224,7 +244,7 @@ bool nr_begin(void)
     const snr_in_t in = in_now();
     snd_chan_t c;
     if (servo_node_runs_chan(k, &c) != SND_OK
-        || !snr_start(guard(), k, (uint16_t)SERVO_LIMRUN_STALL_MA,
+        || !snr_start(guard(), k, stall_ma(),
                       SERVO_LIMRUN_STALL_MS, &in, test_now())) {
         return false;
     }

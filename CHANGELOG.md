@@ -6,6 +6,82 @@ history is in git.
 
 ## Unreleased
 
+- READY of RUDDER AUTO in a PLANE batch takes the zero of its ANGLE row from the angle node alone. With the
+  AS5600 or the IMU as ANGLE SOURCE, or NODE on its other AXIS, the row took it from that angle and read, for
+  example, -178.6° on a surface at rest. The run was not affected: it takes its own zero.
+- The menu has no BATTERY tile any more. No board measures cells, so its page only ever read NO PACK. The page
+  and its web help are gone until a cell monitor feeds them; the RECEIVER tile takes
+  its place too and is two columns wide ([Menu](docs/Screens.md#menu-marks)).
+- Safety: DISARM on RECEIVER switches every output off, as DISARM on LIVE, SWEEP and RUDDER does: the
+  PD mini's output and PROG 5V too, whichever screen switched them on. They stayed on, and a servo lead on
+  J2 stayed live behind a SAFE bench. The receiver on PROG 5V goes dark with it; before the next ARM hold
+  each ON for 2s again ([The servo supply](docs/Receivers.md#the-servo-supply)).
+- LIMIT RUN with SEARCH ONLY on a PROG PORT, on SERVO, in a PLANE batch and on a servo node, searches a
+  servo that no programmer reads, an analog one for one: from PULSE CENTER out to PULSE MIN and PULSE
+  MAX, as on a SERVO PWM pin. It ended with `no KST or Chaservo servo read`. The card, the report, the
+  CSV and a batch's SUMMARY say that the servo's values were not read. A port that answers nothing and
+  draws under 20mA ends as FAIL. SEARCH + PROGRAM, SERVO PULSES at 1000-2000 and RUDDER AUTO still need
+  the answer ([The read first](docs/Servo.md#the-read-first)).
+- Safety: a programming port that cannot give the pulse never reads back as pulsing. SERVO, its runs and
+  a PLANE batch do not arm on it. The start switched PROG 5V on and armed with no pulse on any pin.
+- PROGP01 of the rbmod carrier while PWM04 carries a PWM output: PORT is red on the READY cards of SERVO
+  and of a PLANE batch before the hold, ARM is refused, and the port list of a plane has the reason under
+  the port. The cards name `PROGP01 SHARES PWM SLICE 0 WITH PWM04 (GPIO 1)`. The same holds for a port of a
+  board wired by hand that has no pin or is not on SERVO PWM: it was refused after the hold.
+  On the rbmod carrier a port's switch to SERVO PWM that gets no answer, or that the IOmcu refuses as busy,
+  is asked again after 2s; it was given up until the port or the choice changed
+  ([Servos and ports](docs/Planes.md#servos-and-ports)).
+- A target on another INA3221 channel: the meter's row is amber for 3s at most with
+  `THE INA3221 IS BEING SET FOR THIS PORT, 3s AT MOST`, and the hold stays grey. It was red with
+  `SERVO CURRENT METER (INA3221) NOT SET UP`, then `NO INA3221 MEASUREMENT WINDOWS YET`, on a bench with
+  nothing wrong. After the 3s these read red as before.
+- PLANE on the carrier: a servo that is not seen, does not answer or barely moves the angle node is asked
+  for by its slot first, `Is the servo in the right slot of J1, PROGP01`: every slot has the 5V, one the
+  pulse.
+- LIMIT RUN, RUDDER AUTO, the AUTOMATIC TEST and every run of a PLANE batch on the bench start no automatic
+  log. With Auto logs ON each ARM inside one wrote a `servo run_NNN.csv` or `SERVOnnn.CSV` with no row of the
+  run, beside the file of the run itself. ARM on LIVE, SWEEP and RUDDER writes one as before
+  ([Labelled servos: filing](docs/Servo.md#labelled-servos-filing)).
+- The report, the card and the CSV of LIMIT RUN, RUDDER AUTO and the AUTOMATIC TEST name the error that ended
+  a run with its site, `ERROR LIMIT` or `ERROR DIAL`; `STOP` is a pressed one. Each error read `STOP`. The line
+  of a start that failed and PLANE's result name it too. The last
+  row of the CSV holds it as `end=` in `info`, which an older image and the log viewer show in the table and
+  skip ([Logs](docs/Screens.md#logs)).
+- SETUP > LAYOUT: CARRIER, V1 or V2, says which rbmod carrier the module is on. PROG PORT n is J1 position n
+  on either, for the servo's pulse, the KST, Hitec and ESC programmers, RECEIVER and the watches. On a V1 the
+  ports are GPIO 15, 0, 13 and 14; a servo in position 1 with PROG PORT 1 chosen got the 5V and no pulse.
+  The drawings of J1 and J2 have GND on top on a V1. A change keeps every kept port number on its GPIO, so
+  choose the port of the servo's position again. The record of an interrupted KST or Hitec write follows the
+  GPIO too. A notice says when the numbers follow a version nobody tapped. The IOmcu keeps the version; link protocol 4.61, page BOARD
+  ([V1 or V2](docs/Carrier.md#v1-or-v2)).
+- `docs/Carrier.md`: the rework of a V1 for GPIO 26 is at J1 position 1, through R1, not at position 4.
+- Safety: a write of a KST or Chaservo servo's NEUTRAL that was cut keeps CENTER of a PLANE batch from
+  starting on that port, of the bench or of a servo node, until its record is gone: on SERVO, tab KST,
+  READ ALL, then RESTORE, or discard the record. The servo went to a center made of an old and a new half
+  ([An interrupted write](docs/ServoProgrammer.md#an-interrupted-write)).
+- The record of an interrupted KST write on a servo node's port names that port. A servo on PROG PORT 1 of
+  the bench counted as the one of the record, and so did a servo on the same port of another servo node.
+  `KST.TXT` then has the lines `node=` and `addr=`, the node's Bluetooth address, and is version 3, which an
+  older image does not read; a record of a bench port stays version 2.
+- The panel's record of a servo's values before a run holds its NEUTRAL too, once a run writes it. A record
+  of an older image is read; an older image does not read a record of this one.
+- `batch_NNN.csv`, format 3, has the columns `center` and `neutral_was_dus`. They are empty: FINE CENTER, the
+  step that fills them, is closed until the direction of a KST servo's center is measured
+  ([The center set by hand](docs/Planes.md#the-center-set-by-hand)).
+- UPDATES names the release candidate a sensor node runs, as `-rcN` after its version, and
+  offers and counts the update to another one. A node on an earlier release candidate of the panel's
+  number read as up to date. A node names its rc from this release on; an older one reads without it and
+  is offered the update until it has it. On a final release a node on an earlier rc of its number still
+  reads as the same version ([The sensor nodes](docs/Screens.md#the-sensor-nodes)).
+- UPDATES > WIRELESS DEVICES: the hold on a display, 1.85 or 1.69 node names that node, as the heading
+  does, `HOLD 2s TO UPDATE THE DISPLAY NODE`. It said POWER NODE. The versions' line reads `Node:` for
+  every board and is no longer cut at the hold while the node is not connected.
+- UPDATES' step list shows a version's `-rcN` whole. It was cut after 8 characters.
+- Safety: LIMIT RUN switches the servo's supply off after FOUND, FREE and PASS too, as RUDDER AUTO and
+  PLANE do: PROG 5V, the PD mini's output, or a servo node's port and rail. The supply stayed on, while a
+  person reaches for the linkage next. The result page of LIMIT RUN and RUDDER AUTO says whether the
+  servo has power, and warns where a supply feeds it that the bench does not switch
+  ([The servo's power after a run](docs/Servo.md#the-servos-power-after-a-run)).
 - LIMIT RUN with SEARCH+PROG asks about an end below 40% of its side's travel before it writes it, once
   both sides are searched, with the pulse and the supply off. It ended as FAIL below 25%, and wrote from
   there on. The page names the end, the value and the share; HOLD 2s: WRITE IT writes it, DO NOT WRITE
@@ -22,7 +98,8 @@ history is in git.
   TEST, READ ALL 9 and a batch's ports.
 - Safety: a supply output that is on though no screen switched it on, as after a restart of the panel
   alone, goes off as SUPPLY, SERVO, MOTOR & ESC (ESC STICK) or RECEIVER is left, and the band says so. It stays
-  while a programming port holds it, a run is under way or PASS-THROUGH is on.
+  while a programming port holds it, a run is under way or PASS-THROUGH is on. PROG 5V of a carrier that
+  switches it does the same as SUPPLY, SERVO or RECEIVER is left.
 - `The supply was switched off after CONNECT and stays off` shows for the CONNECT and its first read. A
   later read, or a supply that fails in the session, says its own reason.
 - SERVO > PLANE > BATCH on an RSN9: the 2s hold on the panel starts a servo's run alone, with the
@@ -49,12 +126,33 @@ history is in git.
 - The guide and the web help say how CENTER and CENTER ALL move a servo: at its own full speed, as
   the bench cannot know where it stands. They said "slowly". Keep hands and tools clear of the
   surfaces.
+- Developers: `shared/base` holds the helpers several modules need: SHA-256, the CRC-32 of ZIP with
+  and without a table, and little- and big-endian bytes, under the host suites `test_base_sha256` and
+  `test_base_helpers`. `mstime_since()` is the time since a start that another task may have stamped.
+  `link_regs_crc()` is the check of the registers staged on a programming page.
+- Safety: after `RAIL OFF`, `PORT OFF` or `ALL OFF` pressed on the servo node, a command of the panel that
+  was already on its way, or a 2s hold that was running on the panel, no longer switches that output on. The node
+  refuses such a command for 2.5s, and the panel ends the hold and says so. A motor on that output goes to 0 and stays
+  there until a new ARM.
 - SERVO > PLANE > EDIT PLANE: RENAME gives a plane on the card another name, its batches stay with it.
   DELETE PLANE takes the plane and its batches off the card after a card that asks and a 2s hold; the
   servos' runs stay. Both are refused while an output is on. A power loss in the middle leaves the
   plane as it was or the new state.
 - SERVO > PLANE > BATCH: the card of CENTER says `HANDS OFF: each servo moves at its own full speed`
   beside the hold, and the page says it while a servo goes to the center, on the bench and on an RSN9.
+- `BENCH/RCBENCH.LOG` gets the link report's line only while the link to the IOmcu is down. On a healthy
+  link it got `link=down for 0s` every 60s.
+- A run or a servo test never empties a log file that is on the card already. A number with a name the
+  card does not look up, asked twice 100ms apart, is stepped over; the third such number ends the attempt with
+  `Cannot read the card.`, and the next run tries again. A failed look-up read as a free number.
+  A test's report whose name is taken is not written, and the band says the test's files are incomplete.
+- UPDATES: a download that a stop ends at its last step reads as ended. It could read as staged with no
+  image behind it.
+- A file from GitHub keeps to its time limit and ends within 1s of a stop while it arrives a few bytes
+  at a time. The head of an answer is not held to it: it is read with up to 10s a read.
+- WI-FI: an upload dropped by STOP or an ARM once it has arrived is answered with
+  `The upload was dropped on the panel.` It read that another upload was active.
+- UPDATES > PRINTER FILES says so when the firmware's version gives no file name to fetch.
 
 ## 0.24.1-rc7 - 2026-12-25
 

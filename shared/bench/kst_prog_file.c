@@ -15,6 +15,7 @@
 
 /** @brief The text written, and the version before it, which has no pin line. */
 static const char k_head[] = "RCBENCH KST 2\n";
+static const char k_head_3[] = "RCBENCH KST 3\n";  /**< with the node line */
 static const char k_head_1[] = "RCBENCH KST 1\n";  /**< the version before it */
 
 /* ----------------------------------------------------- the journal's file */
@@ -82,6 +83,13 @@ static char *put_image(char *at, const char *key, const kst_image_t *img)
     return at;
 }
 
+/** @brief Whether the record names a servo node's port.
+ *  @param p The programmer state.  @return true then */
+static bool has_node(const kst_prog_t *p)
+{
+    return p->journal_node != 0u && p->journal_node != KST_PROG_NODE_OPEN;
+}
+
 size_t kst_prog_file_text(const kst_prog_t *p, char *out, size_t n)
 {
     char *at = out;
@@ -89,7 +97,7 @@ size_t kst_prog_file_text(const kst_prog_t *p, char *out, size_t n)
     if (n < KST_PROG_FILE_MAX) {
         return 0;
     }
-    at = put(at, k_head);
+    at = put(at, p->journal && has_node(p) ? k_head_3 : k_head);
     if (p->journal) {
         at = put_image(at, "journal=", &p->journal_img);
         at = put_image(at, "target=", &p->journal_target);
@@ -99,6 +107,16 @@ size_t kst_prog_file_text(const kst_prog_t *p, char *out, size_t n)
         at = put(at, "pin=");
         at = put_hex(at, p->journal_pin, 2);
         *at++ = '\n';
+        if (has_node(p)) {
+            at = put(at, "node=");
+            at = put_hex(at, p->journal_node, 1);
+            *at++ = '\n';
+            if (p->journal_addr[0] != '\0') {
+                at = put(at, "addr=");
+                at = put(at, p->journal_addr);
+                *at++ = '\n';
+            }
+        }
     }
     {
         const uint16_t crc = crc16(out, (size_t)(at - out));
@@ -233,12 +251,41 @@ static bool take_image(const char *s, size_t left, const char *key,
 }
 
 /**
+ * @brief The last line of a node's record, its address.
+ *
+ * @param s    The text behind the node line.
+ * @param left The bytes left at s, not 0.
+ * @param addr Receives it.
+ * @return true when the line is read and nothing follows it.
+ */
+static bool take_addr(const char *s, size_t left,
+                      char addr[KST_PROG_ADDR_MAX])
+{
+    const size_t k = 5u;
+
+    if (left < k + 2u || left > k + KST_PROG_ADDR_MAX
+        || memcmp(s, "addr=", k) != 0 || s[left - 1u] != '\n') {
+        return false;
+    }
+    for (size_t i = k; i < left - 1u; ++i) {
+        if (s[i] < ' ' || s[i] > '~') {
+            return false;
+        }
+        addr[i - k] = s[i];
+    }
+    addr[left - 1u - k] = '\0';
+    return true;
+}
+
+/**
  * @brief A parsed file: its journal record and its target image.
  */
 typedef struct {
     bool journal;  /**< a journal record was read */
     uint8_t journal_port;  /**< the programming port of the journal's image */
     uint8_t journal_pin;  /**< the GPIO of that port, KST_PROG_NO_PIN when not known */
+    uint8_t journal_node;  /**< the servo node's port, KST_PROG_NODE_OPEN not said */
+    char journal_addr[KST_PROG_ADDR_MAX];  /**< that node's address, "" not said */
     kst_image_t journal_img;  /**< the servo before the write */
     kst_image_t journal_target;  /**< what the write was to leave */
 } loaded_t;
@@ -255,14 +302,15 @@ static bool parse(loaded_t *into, const char *text, size_t len)
 {
     const size_t head = sizeof(k_head) - 1u;
     size_t at = head;
-    bool v1;
+    bool v1, v3;
     long v;
 
     if (len < head + 11u || len >= KST_PROG_FILE_MAX) {
         return false;
     }
     v1 = memcmp(text, k_head_1, head) == 0;
-    if (!v1 && memcmp(text, k_head, head) != 0) {
+    v3 = memcmp(text, k_head_3, head) == 0;
+    if (!v1 && !v3 && memcmp(text, k_head, head) != 0) {
         return false;
     }
     /* The last line is the check of all before it. */
@@ -286,7 +334,7 @@ static bool parse(loaded_t *into, const char *text, size_t len)
             return false;
         }
         at += 7u + 65u;
-        if (len - at != (v1 ? 7u : 14u)
+        if ((v3 ? len - at < 21u : len - at != (v1 ? 7u : 14u))
             || memcmp(text + at, "port=", 5) != 0
             || text[at + 6u] != '\n') {
             return false;
@@ -298,6 +346,7 @@ static bool parse(loaded_t *into, const char *text, size_t len)
         }
         into->journal_port = (uint8_t)v;
         into->journal_pin = KST_PROG_NO_PIN;
+        into->journal_node = KST_PROG_NODE_OPEN;
         at += 7u;
         if (!v1) {
             if (memcmp(text + at, "pin=", 4) != 0 || text[at + 6u] != '\n') {
@@ -310,6 +359,20 @@ static bool parse(loaded_t *into, const char *text, size_t len)
             /* A pin of no IOmcu: the record stands, by its port. */
             if (v <= (long)KST_PROG_PIN_LAST) {
                 into->journal_pin = (uint8_t)v;
+            }
+            at += 7u;
+        }
+        if (v3) {
+            v = memcmp(text + at, "node=", 5) == 0 && text[at + 6u] == '\n'
+                    ? take_hex(text + at + 5u, 1) : -1;
+            if (v < 1 || v > (long)KST_PROG_NODE_PORTS) {
+                return false;
+            }
+            into->journal_node = (uint8_t)v;
+            at += 7u;
+            if (at != len
+                && !take_addr(text + at, len - at, into->journal_addr)) {
+                return false;
             }
         }
         into->journal = true;
@@ -339,6 +402,8 @@ bool kst_prog_file_load(kst_prog_t *p, const char *text, size_t len)
     p->journal_open = got.journal;
     p->journal_port = got.journal_port;
     p->journal_pin = got.journal ? got.journal_pin : KST_PROG_NO_PIN;
+    p->journal_node = got.journal_node;
+    memcpy(p->journal_addr, got.journal_addr, sizeof(p->journal_addr));
     p->journal_img = got.journal_img;
     p->journal_target = got.journal_target;
     /* With a servo read, a card mounted under a session: the record is

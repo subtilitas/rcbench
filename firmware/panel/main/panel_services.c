@@ -272,6 +272,9 @@ static uint32_t s_sense_setup_ev;  /**< The event of that alert. */
  *        back.  A refused value stepped back on SETUP is over once the IOmcu
  *        takes the frame; unset pins and one address are over with the edit;
  *        an encoder not answering is over with the read that finds it online.
+ * @param setup_gen the alert's number, set to 0
+ * @param alert_gen the number of the alert that waits for a frame; set to 0
+ *        when it is the same one
  */
 static void alert_drop(uint32_t *setup_gen, uint32_t *alert_gen)
 {
@@ -935,15 +938,13 @@ static rio_prog_pub_t s_node_pub;
 static uint32_t       s_node_kst_seen;
 
 /**
- * @brief The feed of a session on a servo node port: the node's KST page,
- *        the panel's bench, and no supply reading (the node's rail is the
+ * @brief The feed of a session on a servo node port, behind
+ *        rio_prog_kst_begin(): the panel's bench, and no supply reading (the node's rail is the
  *        SERVO NODE screen's).
  * @param f the feed
  */
 static __attribute__((noinline)) void kst_publish_node(kst_prog_feed_t *f)
 {
-    memset(f, 0, sizeof(*f));
-    rio_prog_kst_feed(&s_node_pub, f);
     f->outcomes   = s_kst_outcomes;
     f->outcome    = s_kst_outcome;
     f->now_ms     = now_ms();
@@ -980,6 +981,7 @@ __attribute__((noinline)) void kst_publish(kst_prog_feed_t *f)
             ++s_kst_outcomes;
         }
     }
+    rio_prog_kst_begin(node ? &s_node_pub : NULL, f);
     if (node) {
         kst_publish_node(f);
         return;

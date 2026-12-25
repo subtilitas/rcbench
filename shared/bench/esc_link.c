@@ -485,7 +485,8 @@ static void command_frame(esc_link_t *l, uint8_t op, esc_link_xfer_t *x)
     x->regs[LINK_EW_W_SEQ] = (uint16_t)(l->status[LINK_EW_SEQ] + 1u);
     x->regs[LINK_EW_W_KEY] = op_keyed(op) ? LINK_ESC_WRITE_KEY : 0u;
     x->regs[LINK_EW_W_CRC] = op_staged(op)
-                                 ? link_kst_crc(l->staged, LINK_EW_W_STAGED) : 0u;
+                                 ? link_regs_crc(l->staged, LINK_EW_W_STAGED)
+                                 : 0u;
     l->last_seq = x->regs[LINK_EW_W_SEQ];
 }
 

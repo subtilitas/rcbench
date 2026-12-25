@@ -128,6 +128,7 @@ add_subdirectory("${SHARED}/webaccess" webaccess)
 add_subdirectory("${SHARED}/la_sr"    la_sr)
 add_subdirectory("${SHARED}/clock"    clock)
 add_subdirectory("${SHARED}/mstime"   mstime)
+add_subdirectory("${SHARED}/base"     base)
 add_subdirectory("${SHARED}/vibe"     vibe)
 add_subdirectory("${SHARED}/ledstrip" ledstrip)
 add_subdirectory("${SHARED}/scanner"  scanner)
@@ -156,6 +157,7 @@ add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/../../testbench/touch-injector/cor
 target_compile_definitions(rcbench_gfx PUBLIC GFX_WORK_COUNT)
 
 set(UNDER_TEST
+    rcbench_base
     rcbench_gfx
     rcbench_theme
     rcbench_touch
@@ -285,7 +287,8 @@ foreach(suite
     band_hwstop
     band_rxpwm
     band_supply
-    battery
+    base_helpers
+    base_sha256
     bench
     bench_loss
     bind_link
@@ -311,6 +314,8 @@ foreach(suite
     can_txq
     can_watch
     card_tree
+    carrier_rev
+    carrier_rev_pins
     chip_gate
     cmd_judge
     cmd_queue
@@ -601,7 +606,6 @@ foreach(suite
     link_read_split
     link_reply_order
     link_retry
-    link_sha256
     link_uart
     link_uart_loopback
     link_uart_retry
@@ -616,6 +620,7 @@ foreach(suite
     log_marks
     log_name
     log_numbers
+    log_open
     log_preset
     log_reader
     log_span
@@ -928,6 +933,7 @@ foreach(suite
     servo_error_safe
     servo_family_pick
     servo_fed_gate
+    servo_fine
     servo_gap
     servo_hub
     servo_id
@@ -940,6 +946,7 @@ foreach(suite
     servo_limit_panel
     servo_limrun
     servo_limrun_abort
+    servo_limrun_any
     servo_limrun_ask
     servo_limrun_error
     servo_limrun_gaps
@@ -998,6 +1005,7 @@ foreach(suite
     servo_rudder_zero
     servo_run
     servo_run_gaps
+    servo_run_power
     servo_runlog
     servo_runlog_cols
     servo_sbus
@@ -1145,6 +1153,7 @@ foreach(suite
     wa_mdns
     wa_page
     wa_page_de
+    wa_read
     wa_scan
     wa_send
     wa_session
@@ -1203,6 +1212,7 @@ rcbench_suite(plane_sum)
 # Whole batches on a simulated plane, by the PLANE screen's controls.
 rcbench_suite(plane_batch_run)
 rcbench_suite(plane_batch_end)
+rcbench_suite(plane_batch_fine)
 rcbench_suite(plane_batch_ways)
 rcbench_suite(plane_batch_axis)
 rcbench_suite(plane_batch_sum)
@@ -1212,10 +1222,11 @@ rcbench_suite(servo_run_row)
 rcbench_suite(servo_node_line)
 rcbench_suite(plane_batch_hitec)
 rcbench_suite(plane_batch_guard)
+rcbench_suite(plane_bench_pulse)
 rcbench_suite(plane_stop_fingers)
 rcbench_suite(plane_batch_fault_rauto)
 rcbench_suite(plane_batch_fault_limit)
-foreach(t servo_run_row servo_node_line plane_batch_hitec plane_batch_guard plane_stop_fingers plane_batch_run plane_batch_end plane_batch_ways plane_batch_axis plane_batch_sum plane_sum_page plane_batch_fault_rauto
+foreach(t servo_run_row servo_node_line plane_batch_hitec plane_batch_guard plane_bench_pulse plane_stop_fingers plane_batch_run plane_batch_end plane_batch_fine plane_batch_ways plane_batch_axis plane_batch_sum plane_sum_page plane_batch_fault_rauto
           plane_batch_fault_limit)
     target_include_directories(test_${t} PRIVATE
         "${CMAKE_CURRENT_SOURCE_DIR}/../../shared/ui")
@@ -1631,6 +1642,14 @@ target_sources(test_node_srv_grant PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_policy.c")
 target_include_directories(test_node_srv_grant PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main")
+# An OFF pressed on the node against what a central sends after it.
+rcbench_suite(node_srv_grant_off)
+target_sources(test_node_srv_grant_off PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_grant.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_ask.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_policy.c")
+target_include_directories(test_node_srv_grant_off PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main")
 # The order in which the servo node's pump takes the panel's operations: a
 # STOP or a SAFE before everything posted before it (node_srv_pump.c), over
 # the real queue (node_srv_evq.c on the FreeRTOS calls of node_stub/), with
@@ -1643,6 +1662,7 @@ target_sources(test_node_srv_pump PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_card_ev.c"
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_win.c"
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_bind.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_thr.c"
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_poll.c"
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_grant.c"
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_ask.c"
@@ -1891,15 +1911,16 @@ foreach(suite servo_rudder_panel servo_rudder_steps servo_rudder_zero rudder_lay
         rudder_flap_view servo_ready servo_rauto_seq servo_limrun_ready
         servo_limrun_seq servo_dial_runs menu_openers servo_test_ready servo_drive_ready
         servo_ready_tags servo_fed_gate servo_limit_hitec servo_drive_supply servo_power_view
-        servo_limit_hitec_stop servo_limit_panel servo_end_ask
+        servo_limit_hitec_stop servo_limit_panel servo_end_ask servo_run_power
         servo_family_pick hitec_series_row
-        kst_panel_frame hitec_panel_frame prog5v_servo servo_supply prog5v_input prog5v_leave prog5v_leave_hitec servo_hub
+        kst_panel_frame kst_panel_limrun hitec_panel_frame prog5v_servo servo_supply prog5v_input prog5v_leave prog5v_leave_hitec servo_hub
         servo_angle_pick servo_settings_rows servo_profile_live servo_lists_rows
         servo_live_zero graph_key servo_node_source servo_angle_pick_node
         prog_node)
     target_include_directories(test_${suite} PRIVATE
         "${CMAKE_CURRENT_SOURCE_DIR}/../../shared/ui")
 endforeach()
+target_sources(test_kst_panel_limrun PRIVATE servo_limit_state.c)
 target_sources(test_servo_limit_panel PRIVATE servo_limit_state.c)
 target_sources(test_servo_end_ask PRIVATE servo_limit_state.c)
 target_sources(test_plane_batch_end PRIVATE servo_limit_state.c)
@@ -1941,6 +1962,7 @@ target_include_directories(test_analyser_raw PRIVATE
 # RECEIVER's supplies: the servo supply box's rectangles and lines
 # (analyser_supply_int.h).
 rcbench_suite(analyser_supply)
+rcbench_suite(analyser_supply_disarm)
 # RECEIVER's MAPPING tab: its faces (analyser_map_int.h).
 rcbench_suite(analyser_map)
 target_include_directories(test_analyser_map PRIVATE
@@ -1949,8 +1971,10 @@ target_include_directories(test_analyser_map PRIVATE
 rcbench_suite(prog_hold)
 target_include_directories(test_on_clear PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/../../shared/ui")
-target_include_directories(test_analyser_supply PRIVATE
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../shared/ui")
+foreach(suite analyser_supply analyser_supply_disarm)
+    target_include_directories(test_${suite} PRIVATE
+        "${CMAKE_CURRENT_SOURCE_DIR}/../../shared/ui")
+endforeach()
 # The session's suites read its state through its private seam, esc_wire_int.h.
 foreach(suite esc_wire_panel esc_wire_rows esc_wire_write esc_wire_stages esc_wire_screens
         esc_wire_walk esc_wire_press esc_wire_node)
@@ -1984,7 +2008,8 @@ target_include_directories(test_esc_stick_layout PRIVATE
 # so test_outputs_hw holds the telemetry ages across the millisecond wrap.
 set(IOMCU_SRC "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/iomcu/src")
 # test_outputs_hw_ports holds the programming ports there the same way.
-foreach(suite outputs_hw outputs_hw_ports rsn_throttle)
+# test_carrier_rev_pins runs the rbmod carrier's version on it.
+foreach(suite outputs_hw outputs_hw_ports rsn_throttle carrier_rev_pins)
     target_sources(test_${suite} PRIVATE "${IOMCU_SRC}/outputs_hw.c"
                    "${CMAKE_CURRENT_SOURCE_DIR}/out_sbus_fake.c")
     target_include_directories(test_${suite} PRIVATE
@@ -2018,6 +2043,31 @@ target_include_directories(test_sense_i2c_share PRIVATE
     "${IOMCU_SRC}"
     "${PROTOCOLS}/i2c_txq/rp2350")
 target_compile_definitions(test_sense_i2c_share PRIVATE SENSE_I2C_SHARED=1)
+# The IOmcu's page files with iomcu.h and the output layer, over the fake
+# pins, store and UART of iomcu_rig.c: one suite a board or page.
+rcbench_suite(iomcu_pages)
+rcbench_suite(iomcu_pages_rbmod)
+rcbench_suite(iomcu_supply)
+foreach(suite iomcu_pages iomcu_pages_rbmod iomcu_supply)
+    target_sources(test_${suite} PRIVATE iomcu_rig.c out_sbus_fake.c
+                   "${IOMCU_SRC}/iomcu_pages.c" "${IOMCU_SRC}/iomcu_bind.c"
+                   "${IOMCU_SRC}/iomcu_ports.c" "${IOMCU_SRC}/iomcu_sense.c"
+                   "${IOMCU_SRC}/outputs_hw.c"
+                   "${IOMCU_SRC}/board_drawing_rp2350_can.c")
+    target_include_directories(test_${suite} PRIVATE
+        "${CMAKE_CURRENT_SOURCE_DIR}/pico_stub"
+        "${IOMCU_SRC}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/iomcu/include"
+        "${PROTOCOLS}/dshot/rp2350" "${PROTOCOLS}/ppm/rp2350"
+        "${PROTOCOLS}/sbus/rp2350" "${PROTOCOLS}/kst/rp2350"
+        "${PROTOCOLS}/hitec/rp2350" "${PROTOCOLS}/escwire/rp2350"
+        "${PROTOCOLS}/openyge/rp2350" "${PROTOCOLS}/pdmini/rp2350")
+    # As the IOmcu build sets them.
+    target_compile_definitions(test_${suite} PRIVATE OUT_DSHOT_MAX_PINS=20u
+                                                     OUT_PPM_MAX_PINS=16u
+                                                     SENSE_TRACE=0)
+endforeach()
+target_compile_definitions(test_iomcu_pages_rbmod PRIVATE IOMCU_BOARD_RBMOD=1)
 # The I2C pin pair rule: the link's, the queue driver's and the TPS55285
 # target driver's against the RP2350's GPIO function table, and every
 # board's pairs.
@@ -2559,6 +2609,10 @@ rcbench_suite(servo_run_center)
 target_sources(test_servo_run_center PRIVATE servo_run_probe.c)
 target_include_directories(test_servo_run_center PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/../../shared/ui")
+rcbench_suite(servo_run_fine)
+target_sources(test_servo_run_fine PRIVATE servo_run_probe.c)
+target_include_directories(test_servo_run_fine PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../shared/ui")
 rcbench_suite(servo_run_code)
 target_sources(test_servo_run_code PRIVATE servo_run_probe.c)
 target_include_directories(test_servo_run_code PRIVATE
@@ -2574,7 +2628,9 @@ target_include_directories(test_servo_run_search PRIVATE
 rcbench_suite(servo_run_carrier)
 rcbench_suite(servo_run_carrier_end)
 rcbench_suite(servo_run_carrier_stop)
-foreach(suite servo_run_carrier servo_run_carrier_end servo_run_carrier_stop)
+rcbench_suite(servo_run_log)
+foreach(suite servo_run_carrier servo_run_carrier_end servo_run_carrier_stop
+        servo_run_log)
     target_sources(test_${suite} PRIVATE servo_run_probe.c)
     target_include_directories(test_${suite} PRIVATE
         "${CMAKE_CURRENT_SOURCE_DIR}/../../shared/ui")
@@ -2598,14 +2654,19 @@ foreach(suite servo_run_node servo_run_node_end servo_run_node_stop
         "${CMAKE_CURRENT_SOURCE_DIR}/../../shared/ui"
         "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main")
 endforeach()
-# A STOP at every 10ms of a batch on a node that takes the panel's hold, the
-# node's own modules behind the panel's controller (node_core_far.c).  Four
-# tests of one suite take every fourth moment each.  plane_batch_node_ask: the
-# question on an end near the center on the same node.
+# A STOP anywhere in a batch on a node that takes the panel's hold, the
+# node's own modules behind the panel's controller (node_core_far.c).  Eight
+# tests of one suite take every eighth moment each.  plane_batch_node_off: an
+# OFF pressed on that node, four tests of a fourth each.  plane_batch_node_ask: the
+# question on an end near the center on the same node.  plane_batch_node_fine:
+# FINE CENTER there.
 set(NODE_MAIN "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main")
 rcbench_suite(plane_batch_node_halt)
+rcbench_suite(plane_batch_node_off)
 rcbench_suite(plane_batch_node_ask)
-foreach(suite plane_batch_node_halt plane_batch_node_ask)
+rcbench_suite(plane_batch_node_fine)
+foreach(suite plane_batch_node_halt plane_batch_node_off plane_batch_node_ask
+        plane_batch_node_fine)
     target_sources(test_${suite} PRIVATE
         servo_run_probe.c
         node_ble_far.c
@@ -2617,6 +2678,7 @@ foreach(suite plane_batch_node_halt plane_batch_node_ask)
         "${NODE_MAIN}/node_srv_card_ev.c"
         "${NODE_MAIN}/node_srv_win.c"
         "${NODE_MAIN}/node_srv_bind.c"
+        "${NODE_MAIN}/node_srv_thr.c"
         "${NODE_MAIN}/node_srv_poll.c"
         "${NODE_MAIN}/node_srv_grant.c"
         "${NODE_MAIN}/node_srv_ask.c"
@@ -2630,10 +2692,12 @@ foreach(suite plane_batch_node_halt plane_batch_node_ask)
         "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/nodecore/include")
 endforeach()
 target_sources(test_plane_batch_node_ask PRIVATE servo_limit_state.c)
-foreach(part 1 2 3)
-    add_test(NAME plane_batch_node_halt_${part}
-             COMMAND test_plane_batch_node_halt ${part})
-    set_tests_properties(plane_batch_node_halt_${part} PROPERTIES
+foreach(share halt_1 halt_2 halt_3 halt_4 halt_5 halt_6 halt_7
+        off_1 off_2 off_3)
+    string(REGEX MATCH "^([a-z]+)_([0-9])$" part ${share})
+    add_test(NAME plane_batch_node_${share}
+             COMMAND test_plane_batch_node_${CMAKE_MATCH_1} ${CMAKE_MATCH_2})
+    set_tests_properties(plane_batch_node_${share} PROPERTIES
         WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}")
 endforeach()
 rcbench_suite(servo_run_test)
@@ -2646,3 +2710,12 @@ target_include_directories(test_servo_run_node_test PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/../../shared/ui")
 # settings_lend(): a run's values in front of the person's.
 rcbench_suite(settings_lend)
+# The settings in NVS, on the keys of nvs_stub/.
+rcbench_suite(settings_nvs)
+target_sources(test_settings_nvs PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/panel/components/settings_nvs/settings_nvs.c")
+target_include_directories(test_settings_nvs PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/nvs_stub")
+
+# test_log_open makes fdopen() fail once.
+target_link_options(test_log_open PRIVATE -Wl,--wrap=fdopen)

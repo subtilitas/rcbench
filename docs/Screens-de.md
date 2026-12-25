@@ -840,8 +840,8 @@ eintreffender Alarm ersetzt einen sichtbaren Hinweis.
 | 2s HALTEN: C6-FUNK NEU INSTALLIEREN auf EINZELNE UPDATES | `Halte 2s, um die C6-Firmware dieses Release neu zu installieren. WLAN bleibt beim Senden aus.` |
 | 2s HALTEN ZUM DIAL-UPDATE auf EINZELNE UPDATES | `Halte 2s, um das Dial zu aktualisieren. Der Drehknopf ruht bis zur neuen Verbindung.` |
 | 2s HALTEN: DIAL-FIRMWARE NEU INSTALLIEREN auf EINZELNE UPDATES | `Halte 2s, um die Dial-Firmware dieses Release neu zu installieren.` |
-| 2s HALTEN ZUM LEISTUNGSMODUL-UPDATE auf EINZELNE UPDATES | `Halte 2s, um das Leistungsmodul zu aktualisieren. Messwerte ruhen bis zur neuen Verbindung.` |
-| 2s HALTEN: LEISTUNGSMODUL NEU INSTALLIEREN auf EINZELNE UPDATES | `Halte 2s, um die Leistungsmodul-Firmware dieses Release neu zu installieren.` |
+| 2s HALTEN ZUM LEISTUNGSMODUL-UPDATE auf EINZELNE UPDATES | `Halte 2s, um das Modul zu aktualisieren. Messwerte ruhen bis zur neuen Verbindung.` |
+| 2s HALTEN: LEISTUNGSMODUL NEU INSTALLIEREN auf EINZELNE UPDATES | `Halte 2s, um die Modul-Firmware dieses Release neu zu installieren.` |
 | 2s HALTEN ZUM AUSWUCHTMODUL-UPDATE auf EINZELNE UPDATES | `Halte 2s, um das Auswuchtmodul zu aktualisieren. Messungen ruhen bis zur neuen Verbindung.` |
 | 2s HALTEN: AUSWUCHTMODUL NEU INSTALLIEREN auf EINZELNE UPDATES | `Halte 2s, um die Auswuchtmodul-Firmware dieses Release neu zu installieren.` |
 | 2s HALTEN ZUM LÖSCHEN ALLER PIN-ZUORDNUNGEN auf OUTPUTS | `Halte 2s, um alle Pin-Zuordnungen zu löschen.` |
@@ -904,11 +904,11 @@ Zustandszeile der Karte sagt dasselbe.
 
 ![Das Funktionsmenü](img/de/overview.png)
 
-Das Menü hat 4 Spalten und 2 Reihen mit 243 x 255px großen Kacheln und
-10px Rand. Jede Kachel zeigt ein 40px-Symbol, ihren Namen in der Schrift
+Das Menü hat 7 Kacheln in 2 Reihen, 255px hoch und 243px breit, mit 10px
+Rand; RECEIVER nimmt zwei Spalten ein, 496px. Jede Kachel zeigt ein 40px-Symbol, ihren Namen in der Schrift
 20 x 36px und eine Beschreibung in 10 x 20px. In der ersten Reihe stehen
 die Prüfstandsseiten MOTOR & ESC, SERVO und SUPPLY, in der zweiten die
-Instrumente RECEIVER, BATTERY und BALANCE. Die letzte Spalte enthält LOGS
+Instrumente RECEIVER und BALANCE. Die letzte Spalte enthält LOGS
 über SETUP.
 
 Eine vierte Prüfstandsseite oder ein viertes Instrument lässt den Build
@@ -926,7 +926,6 @@ je 22 Zeichen und 8px Abstand zu den Seitenrändern:
 | SUPPLY | V/A einstellen, aufzeichnen |
 | LOGS | Läufe, Dateien |
 | RECEIVER | S.BUS, PPM, Frames |
-| BATTERY | Zellen, iR, mAh |
 | BALANCE | Vibration, Phase |
 | SETUP | Panel, Pins, Karte, WLAN |
 
@@ -939,7 +938,7 @@ als Vibrationssensor. Die Seite öffnet sich trotzdem und verwendet ihr
 Modell.
 
 Die Markierung beschreibt die Seite insgesamt, nicht jeden einzelnen
-Messwert. BATTERY trägt sie und zeigt keine Werte. SERVO
+Messwert. SERVO
 kann ohne Markierung erscheinen und dennoch die berechneten Werte des
 Versorgungsmodells anzeigen, wenn weder ein PD mini noch ein INA3221
 aktiviert ist. Jede Seite nennt die Quelle ihrer Messwerte.
@@ -951,7 +950,6 @@ aktiviert ist. Jede Seite nennt die Quelle ihrer Messwerte.
 | SUPPLY | der PD mini im Abschnitt PD MINI der SUPPLY-Optionen eingeschaltet ist, unabhängig davon, was der IOmcu meldet; sonst rechnet das Panel mit seinem eigenen Netzteilmodell |
 | BALANCE | der IOmcu Vibrationsmessung meldet, oder Auswuchtmodul EIN ist und ein Modul gebunden ([Balance](Balance-de.md)), ob seine Verbindung steht oder abgerissen ist: die Kachel trägt die Marke genau dann, wenn die Seite BALANCE SIMULIERT zeigt |
 | RECEIVER | der IOmcu die Empfänger-Pages bedient: Boards 1 und 2 ab Link-Protokoll 4.51 |
-| BATTERY | in diesem Release nie: kein IOmcu meldet diese Fähigkeit |
 
 Der IOmcu meldet seine Capability-Bits beim Start. Antwortet kein IOmcu,
 tragen MOTOR & ESC, SERVO und RECEIVER ebenfalls die Markierung.
@@ -1073,7 +1071,7 @@ Bedienelemente über y 436 des Inhalts.
 | UPDATES | 2s HALTEN: LADEN & INSTALLIEREN, wenn eine neuere Version gefunden ist | die Liste mit Erinnerung, Versionen und Einzelne Updates |
 | LOGS, auf der Dateiliste | leer | die Liste SD CARD von SETUP |
 | FILES, auf den Bereichen | leer | die Liste SD CARD von SETUP |
-| RECEIVER, BATTERY, BALANCE | leer | nichts: das Feld bleibt leer |
+| RECEIVER, BALANCE | leer | nichts: das Feld bleibt leer |
 
 Eine Liste aus SENSORS oder SD CARD von SETUP ist die von SETUP; ihr
 Home-Feld führt zur Seite zurück, die sie geöffnet hat. WI-FI und
@@ -1343,7 +1341,9 @@ BLEIBT BEI 0: DAS SERVOMODUL FOLGTE NICHT. ERST DAS GAS AUF 0 STELLEN`. Die
 Knüppelstellung von ESC STICK am Beginn des Laufs zählt ohne den Regler und
 ohne die Page: sie folgt der 0 des Moduls, und die Versorgung des Laufs ist
 noch aus. Nach einer Lücke von 150ms zeigt sein Band `ESC STICK: DER KNÜPPEL
-BLEIBT BEI 0, DAS SERVOMODUL FOLGTE NICHT: LAUF NEU STARTEN`.
+BLEIBT BEI 0, DAS SERVOMODUL FOLGTE NICHT: LAUF NEU STARTEN`. Ein
+am Modul gedrücktes AUS, das den Ausgang des Motors betrifft, stellt das Gas bis
+zum nächsten ARM auf 0 ([Ein AUS am Modul](Nodes-servo-de.md#ein-aus-am-modul)).
 
 Diese Fälle beenden den Lauf als Fehler, STOP gesetzt und alle Ausgänge
 aus, auch vor ARMED:
@@ -1787,7 +1787,7 @@ Zeile leer außer in diesen:
 | `ERROR <Stelle>` | die letzte des Laufs | ein Fehler schaltete die Ausgänge ab; die Stelle nennt ihn |
 | `SAFE` | die letzte des Laufs | ein MOTOR- oder SERVO-Lauf endete mit dem Wechsel auf SAFE |
 | `OFF` | die letzte des Laufs | ein Netzteillauf endete mit dem abgeschalteten Ausgang |
-| `END` | die letzte des Laufs | der Lauf endete bei eingeschalteten Ausgängen: Auto logs ausgeschaltet, oder ein Wechsel auf ARMED übernahm die Aufzeichnung des Netzteillaufs |
+| `END` | die letzte des Laufs | der Lauf endete bei eingeschalteten Ausgängen: Auto logs ausgeschaltet, ein Wechsel auf ARMED übernahm die Aufzeichnung des Netzteillaufs, oder ein Lauf von SERVO oder MODELL begann |
 | `CARD` | die erste Zeile nach einer Lücke | die Warteschlange des Loggers wies vor dieser Zeile eine oder mehr Zeilen ab |
 
 Die Stellen:
@@ -2619,7 +2619,7 @@ WERTE SCHREIBEN der Sitzung; keiner der beiden Bildschirme hat ARM
 PROG 5V, eingeschaltet von ARM auf LIVE, SWEEP oder RUDER oder von ARM +
 START auf LIMIT RUN und RUDER AUTO, bleibt von einem SERVO-Bildschirm
 zum nächsten an, auch auf dem Hub, und schaltet aus, sobald SERVO zu einem anderen Bildschirm
-verlassen wird.
+verlassen wird. Das Ende eines Laufs von LIMIT RUN oder RUDER AUTO schaltet es aus.
 
 Tastenfeld, Tastatur, Liste, Warnung, Bestätigungsdialog oder
 Servoprogrammierung verdecken das linke Feld bis zum Feldboden. Das
@@ -3139,7 +3139,7 @@ Zusammenfassung wie `4.8V, 6.0V, BROWN-OUT, JE 60s` oder
 `..., JE 20 BEWEGUNGEN`, Zustandszeile, letztes Ergebnis mit Dateien und
 den Hinweis zur Blockierschwelle. Ein Ergebnis lautet etwa
 `ZULETZT: BESTANDEN ATEST004.CSV + .TXT`; ein Abbruch zeigt den Grund in
-Warnfarbe, etwa `ZULETZT: ABGEBROCHEN - Verbindung verloren`.
+Warnfarbe, etwa `ZULETZT: ABGEBROCHEN - ERROR LINK`.
 
 Die Karte BEREIT nennt, was das Halten braucht, eine Zeile je Teil:
 
@@ -3355,7 +3355,8 @@ Am rbmod-Carrier mit IOmcu-Protokoll ab 4.48 kannst du vor VERBINDEN auf
 den Kopf des Reiters SERVO von KST (die Beschriftung PORT bei HITEC)
 tippen und einen Programmierport wählen. Die Pins
 sind fest: PROGP01 GPIO 0, PROGP02 GPIO 13, PROGP03 GPIO 14, PROGP04
-GPIO 15, J1 Positionen 1 bis 4. Die Liste zeichnet J1 und J2 rechts ihrer
+GPIO 15, J1 Positionen 1 bis 4 bei V2; bei V1 GPIO 15, 0, 13 und 14
+([Carrier: V1 oder V2](Carrier-de.md#v1-oder-v2)). Die Liste zeichnet J1 und J2 rechts ihrer
 Einträge ([Die Ports neben einem Pin](#die-ports-neben-einem-pin)).
 Die Wahl setzt SERVO-TESTER und fordert für diesen Port SERVO PWM, für
 die anderen drei KEINE an. Der Tester wartet auf die Auslesebestätigung.
@@ -4087,7 +4088,8 @@ Verlassen von SUPPLY unverändert. Ein Ausgang, der an ist, ohne dass ihn
 eine Seite eingeschaltet hat, etwa nach einem Neustart nur des Panels, geht
 beim Verlassen von SUPPLY, SERVO, MOTOR & ESC (ESC STICK) oder RECEIVER aus, und das Band
 sagt es; er bleibt an, solange ein Programmierport ihn hält, ein Lauf
-arbeitet oder die DURCHLEITUNG an ist. Tastenfelder, Rückfragen und die
+arbeitet oder die DURCHLEITUNG an ist. PROG 5V auf einem Board, das es
+schaltet, tut dasselbe beim Verlassen von SUPPLY, SERVO oder RECEIVER. Tastenfelder, Rückfragen und die
 Optionsliste zählen nicht als Verlassen. VERBINDUNG VERLOREN,
 das kein STOP hat, öffnet sich bei eingeschaltetem Ausgang nicht.
 
@@ -4462,7 +4464,7 @@ unter den Namen RECEIVER im linken Platz um (das Zustandswort und der Grund,
 höchstens 31 Zeichen), und der rechte Platz, 328 x 48px, trägt ARM: ein
 Halten von 2s in den Farben jedes ARM (grün, das zu rot übergeht), `ARMING`
 in Bernstein, solange der Prüfstand nicht geantwortet hat (höchstens 3s; danach geht ein DISARM, und das Band sagt `Keine Antwort auf ARM in 3s: DISARM gesendet.`; ein später eintreffendes ARM wird mit einem weiteren zurückgenommen), und
-`DISARM` in Rot, sobald der Prüfstand ARMED ist; es wirkt beim Drücken. ARM
+`DISARM` in Rot, sobald der Prüfstand ARMED ist; es wirkt beim Drücken und schaltet PROG 5V und den Ausgang des PD mini mit aus. ARM
 setzt die Oberflächen-Rolle über den Arming-Dienst des Panels, mit dem
 Pulsbereich des SERVO-Profils als den Grenzen, über die der Empfänger
 skaliert wird, so dass ARMED, das Band, STOP und jeder Stopp-Weg wie bei jedem
@@ -4577,7 +4579,8 @@ Servoversorgung steht ganz über der S.BUS-Liste; ihr EIN wird nicht gezeichnet,
 solange diese Liste bis dorthin reicht. Das Feld der
 Servoversorgung zeigt bei ausgeschaltetem Ausgang des PD mini `SOLL 6.00V
 GRENZE 2.00A` und `6.00V EIN`, bei eingeschaltetem die gemessenen `6.01V  0.420A
-2.52W` und `6.00V AUS`, und ohne PD mini keinen Knopf. Beim Verlassen von RECEIVER
+2.52W` und `6.00V AUS`, und ohne PD mini keinen Knopf. DISARM schaltet beide Versorgungen aus, egal welche
+Seite sie eingeschaltet hat; beim Verlassen von RECEIVER
 geht aus, was RECEIVER eingeschaltet hat
 ([Die Servoversorgung](Receivers-de.md#die-servoversorgung)). Die
 Seite fordert die Leitung beim IOmcu an, wenn sie nach oben kommt, und gibt sie
@@ -4652,28 +4655,6 @@ In FAILSAFE sendet der Empfänger formal gültige, selbst erzeugte Werte;
 alle Spuren erscheinen rot. Behandle FAILSAFE als Stopp. Die sechzehn
 Kanäle sind dann keine gültigen Steuereingaben.
 [Empfängerbusse](Receivers-de.md) beschreibt die Zustände.
-
-## Akku
-
-![Zellenabweichung](img/de/battery.png)
-
-BATTERY zeigt die Abweichung jeder Zellspannung vom Akkumittelwert.
-Das Urteil richtet sich nach dem größten Unterschied zwischen zwei
-Zellen: GUT unter 30mV, BEOBACHTEN ab 30mV, ERSETZEN ab 60mV. Die Skala
-passt sich an, mit mindestens 12mV, und steht neben der Grafik.
-
-Das Grafikfeld ist 640px breit, das rechte Feld 360px. Ein Balken ist
-höchstens 48px breit und reicht 148px zu jeder Seite des Mittelwerts. Unter
-jedem Balken stehen Nummer und Spannung der Zelle in 12 x 24 bis 11 Zellen und
-in 10 x 20 von 12 bis 14. Das Urteil steht in 20 x 36, seine Zeile in bis zu
-zwei Zeilen 12 x 24, die sechs Zeilen sind je 28px hoch, der Hinweis in
-10 x 20. Die Felder enden bei Körper-y 436 auf der Fußleiste; sie nennt den Bildschirm und hat weder Halte-Taste noch OPTIONEN ([Die Fußleiste und die Optionsliste](#die-fußleiste-und-die-optionsliste)).
-
-Miss unter Last. Im Ruhezustand kann eine schwache Zelle dieselbe
-Spannung wie die übrigen zeigen.
-
-Keine Firmware liefert Daten an diese Seite. Ohne ausgelesenen
-Zellenmonitor zeigt der Prüfstand KEIN AKKU. Das Bild oben stammt aus einem Modell.
 
 ## Logs
 
@@ -5243,7 +5224,7 @@ Ordner Auto-Aufzeichnungen und Ordner Testaufzeichnungen:
 
 | Ordner | Name | Lauf |
 | --- | --- | --- |
-| `BENCH/LOGS` | `SERVOnnn.CSV` | ein Schalten auf ARMED von SERVO |
+| `BENCH/LOGS` | `SERVOnnn.CSV` | ein Schalten auf ARMED von LIVE, SWEEP oder RUDER auf SERVO; ein Lauf von SERVO oder MODELL beginnt keine ([Servo](Servo-de.md#gelabelte-servos-ablage)) |
 | `BENCH/LOGS` | `MOTORnnn.CSV` | ein Schalten auf ARMED von ARM auf MOTOR & ESC oder einem Stick-Lauf auf dessen PROGRAMMIEREN |
 | `BENCH/LOGS` | `SUPPLnnn.CSV` | ein Einschalten des SUPPLY-Ausgangs, solange der Prüfstand SAFE ist |
 | `BENCH/LOGS` | `RSRVnnn.CSV` | eine ARMED-Zeit des Servomoduls, eine Zeile je Fensterpaket, 57 Spalten ([Format](Servo-de.md#log)) |
@@ -5277,6 +5258,18 @@ dut=MG90S&note=greased&date=2026-11-24T10:31&fw=0.24.1-rc7
 | `angle` | die Winkelquelle, `AS5600`, oder die IMU oder das Winkelmodul mit seiner Achse (`IMU X+`, `NODE Y-`) | `ATEST`, `LIMIT`, `RUDDR`, mit einer Winkelquelle |
 | `id` | die ID des gelabelten Servos, bis 23 Zeichen ([Servo](Servo-de.md#gelabelte-servos-ablage)) | die Dateien im Ordner eines gelabelten Servos |
 | `line` | der Winkel gilt um die Scharnierlinie, so viele Grad neben der Achse in `angle`, `-12.3` ([Modelle](Planes-de.md#wie-das-modul-sitzt)) | `RUDDR` aus der Serie eines Modells |
+
+In der letzten Zeile eines abgebrochenen Laufs hält `info` den Schlüssel
+`end`: den Grund aus dem Bericht auf Englisch, `end=STOP` für einen
+gedrückten STOP und `end=ERROR LIMIT` für einen Fehler mit seinem Ort
+([Ereignisse](#ereignisse-in-einer-laufdatei)). `ATEST`, `LIMIT` und `RUDDR`
+haben ihn. Ist die Zeile auch die erste, steht er hinter der Beschreibung und
+entfällt, wenn die Zelle über 207 Zeichen käme. LOGS, der Vergleich und der
+Log-Viewer zeigen die Zelle in der Tabelle und lesen keinen Wert daraus, auch
+die von Firmware 0.24.0 und älter. Ohne den Schlüssel ist die Datei eines
+Laufs, der sein Ende erreichte oder als NICHT BESTANDEN endete, dessen Zelle
+keinen Platz hatte, oder die einer solchen Firmware; den Ausgang nennt der
+Bericht.
 
 Ein Schlüssel mit leerem Wert fehlt. In einem Wert wird jedes `&`, `=`, `;`,
 `"` und Steuerzeichen als `_` geschrieben: `MG90S "2"` liest sich zurück als
@@ -5332,7 +5325,9 @@ Das Panel durchsucht den Ordner beim ersten Schreiben nach dem Start und
 merkt sich dann die nächste Nummer. Vor deren Nutzung prüft es alle
 12 möglichen Namen (6 Präfixe mit CSV und TXT) und überspringt inzwischen
 angelegte Dateien. Es überschreibt keine und füllt keine niedrigeren
-Lücken nach Löschungen.
+Lücken nach Löschungen. Eine Nummer mit einem Namen, den die Karte
+auch 100ms später nicht nachschlägt, wird übersprungen. Die dritte solche Nummer beendet den Versuch
+mit `Karte nicht lesbar. Lauf nicht aufgezeichnet.`
 
 Ein Ordner mit Nummer 999 nimmt keinen weiteren Lauf an, auch bei freien
 niedrigeren Nummern. Das Band meldet
@@ -5564,7 +5559,7 @@ Neun Meldungen im Alarmband beschreiben Fehler bei der Aufzeichnung:
 |---|---|
 | `Keine Karte. Dieser Lauf wird nicht aufgezeichnet.` | keine Karte ist eingebunden, der Lauf wurde nie geöffnet |
 | `Karte ist weder FAT32 noch exFAT. Lauf nicht aufgezeichnet.` | die Karte im Steckplatz trägt kein FAT-Volume, keine Karte ist eingebunden ([Das Format der SD-Karte](#das-format-der-sd-karte)) |
-| `Karte nicht lesbar. Lauf nicht aufgezeichnet.` | die Karte ließ sich nicht auflisten, es war keine Laufnummer wählbar, oder die Karte im Steckplatz lässt sich nicht einbinden |
+| `Karte nicht lesbar. Lauf nicht aufgezeichnet.` | die Karte ließ sich nicht auflisten oder schlug einen Namen nicht nach, es war keine Laufnummer wählbar, oder die Karte im Steckplatz lässt sich nicht einbinden |
 | `Karte voll oder nicht beschreibbar. Lauf nicht aufgezeichnet.` | es ließ sich keine Laufnummer anlegen |
 | `Karte zu langsam. Lauf nicht aufgezeichnet.` | jede Zeile wurde verworfen, es gibt für diesen Lauf gar keine Datei |
 | `Die Karte war zu langsam. In der Aufzeichnung fehlen Daten.` | einzelne Zeilen wurden verworfen; die Zeitspalte der Datei zeigt, wo |
@@ -6770,7 +6765,11 @@ den ESP-Image-Header für den ESP32-P4 (Chip-ID 0x0012), den Projektnamen `rcben
 der Anwendung, eine Version der Form MAJOR.MINOR.PATCH oder MAJOR.MINOR.PATCH-rcN und den angehängten
 SHA-256 (Secure Hash Algorithm, 256 Bit). Solange ein Image wartet,
 wird ein weiterer Upload abgewiesen. Verwirf das wartende Image mit ABBRECHEN
-am Panel, bevor du ein anderes hochlädst. Eine zweite Dateiauswahl nimmt die
+am Panel, bevor du ein anderes hochlädst. STOP,
+ein ARM und das Verlassen von WI-FI verwerfen einen Upload und schalten das
+WLAN aus. Einer, der noch ankommt, bekommt keine Antwort: Die Seite zeigt
+`Der Upload wurde unterbrochen.` Einer in der Prüfung bekommt
+`Der Upload wurde am Panel verworfen.` Eine zweite Dateiauswahl nimmt die
 Release-Signatur des Images, `rcbench-panel-p4-vX.Y.Z.bin.sig`, 8 bis 72 Bytes;
 eine andere Größe weist die Seite ab, bevor ein Byte gesendet ist (`Die
 Signaturdatei ist nicht 8 bis 72 Bytes lang.`). Die Signatur ist optional.
@@ -7638,8 +7637,8 @@ Panel berührt und der Prüfstand ruht.
   weiter darauf.
 - Eine Zeile auf dem Weg ins Fehlerprotokoll der Karte zählt nicht. Das
   Popup wartet auf sie, damit Screenshot und Zeile die Karte nicht
-  gleichzeitig nutzen. Der Link-Bericht schreibt eine alle 60s, solange
-  die Verbindung zum IOmcu steht, und alle 5s, solange sie fehlt.
+  gleichzeitig nutzen. Der Link-Bericht schreibt eine alle 5s, solange
+  die Verbindung zum IOmcu fehlt.
 - Jedes Touch-Ereignis setzt 100% und startet die Minuten neu.
 - Der Druck, der auf einem gedimmten Bild aufsetzt, weckt es nur. Sein
   DOWN, seine MOVEs und sein UP erreichen keine Seite, er öffnet, stellt
@@ -8903,7 +8902,8 @@ wie eine verlorene Verbindung:
 - Die Einstellung Auto-Aufzeichnungen wird bei jedem Durchlauf der Control-Task gelesen.
   Schaltest du während eines Laufs auf AUS, wird seine Datei geschlossen.
   Schaltest du während eines ARMED- oder Netzteil-Laufs auf EIN, beginnt
-  eine neue Datei.
+  eine neue Datei, aber keine, solange ein Lauf von SERVO oder MODELL den
+  Prüfstand hält.
 - Testaufzeichnungen wird gelesen, wenn 2s HALTEN: ARM + START auf TEST
   oder LIMIT RUN den Lauf startet.
   Der Test behält den Zustand vom Start. Bei AUS
@@ -9523,7 +9523,7 @@ nebeneinander, AUF KARTE SPEICHERN und unten
 - ARM ist ein Tippen. STOP wirkt beim Drücken, wie jeder Stopp.
 - AUF KARTE SPEICHERN ist abgelehnt, solange ein Speichern läuft.
 - Solange das Logic-Analyser-Image antwortet, bleiben MOTOR & ESC, SERVO
-  und seine Funktionsseiten, OUTPUTS, SUPPLY, ANALYSER, BATTERY und
+  und seine Funktionsseiten, OUTPUTS, SUPPLY, ANALYSER und
   BALANCE zu: Ein Tippen auf ihre Kachel zeigt
   `IOmcu läuft mit dem Logic-Analyser-Image. IOMCU unter SETUP schaltet zurück.`
   im Alarmband. Eine davon, die offen ist, wenn das Image
@@ -9804,6 +9804,10 @@ Bedienelemente der späteren Schritte sind aktiv. Ein Schritt, dessen
 Update seit dem Start des Panels lief und fehlschlug, bleibt aktuell:
 Seine Zeile zeigt `FEHLGESCHLAGEN`, die Karte die Zeile der Meldung in der
 Warnfarbe, und das Halten ist der neue Versuch.
+
+Die Zeile eines Schritts nennt die Version, die sein Ziel ausführt. Eine
+Version, die für den Platz links von ihrem Etikett zu breit ist, steht in
+der Schrift 8 x 16 oder 6 x 12.
 
 ![Schritt 2: der IOmcu](img/de/updates-step-iomcu.png)
 
@@ -10479,7 +10483,9 @@ Die Zeile DIAL-FIRMWARE zeigt die Firmware des M5Stack Dial:
 Dial genannt hat, oder `nicht verbunden`, und die Version des Release, das
 das Panel ausführt. Daneben `2s HALTEN ZUM
 DIAL-UPDATE`, oder `2s HALTEN: DIAL-FIRMWARE NEU INSTALLIEREN`, solange
-das Dial diese Version meldet. Das Dial und sein Update stehen
+das Dial diese Version meldet. Das INFO des Dial nennt keinen Release
+Candidate: Ein Dial auf einem liest sich wie das finale Release, und jeder
+rc seines MAJOR.MINOR.PATCH zählt als die Version, die es ausführt. Das Dial und sein Update stehen
 in [Das M5Stack Dial: Update über Bluetooth
 LE](Dial-de.md#update-über-bluetooth-le).
 
@@ -10558,7 +10564,23 @@ Die Zeilen LEISTUNGSMODUL-FIRMWARE und AUSWUCHTMODUL-FIRMWARE zeigen die
 Firmware eines Moduls: `Modul: 0.23.18. Release: 0.24.1-rc7.`, die
 Version, die das STATUS-Paket des Moduls auf der laufenden Verbindung
 genannt hat, oder `nicht verbunden`, und die Version des Release, das
-das Panel ausführt. Die Images der beiden Rollen
+das Panel ausführt. Eine Zeile, die breiter als ihre 496px ist, steht in
+der Schrift 8 x 16.
+
+Ein Modul nennt seinen Release Candidate ab 0.24.1-rc8, als `-rcN` hinter
+seiner Version. Ein älteres Modul auf einem Release Candidate nennt nur
+MAJOR.MINOR.PATCH, wie ein finales Release. Ein anderes MAJOR.MINOR.PATCH
+als das des Release aktualisiert immer. Bei demselben entscheidet der rc,
+für das Halten, für `Andere Version` und für den Schritt auf UPDATES:
+
+| Das Modul nennt | Das Release ist | Das Halten |
+| --- | --- | --- |
+| einen rc | derselbe rc | installiert neu |
+| einen rc | ein anderer rc oder das finale Release | aktualisiert |
+| keinen rc | ein rc | aktualisiert: Das Modul führt das finale Release aus oder einen rc, den es nicht nennt |
+| keinen rc | das finale Release | installiert neu: Ein Modul auf einem rc, den es nicht nennt, liest sich wie eines auf dem finalen Release |
+
+Die Images der beiden Rollen
 unterscheiden sich: Die Zeile des Leistungsmoduls sendet das
 Leistungs-Image, die des Auswuchtmoduls das Auswucht-Image, und ein
 Modul lehnt ein Image einer anderen Update-Art ab. Ein C6-Modul, das in
@@ -10579,16 +10601,18 @@ das Waveshare ESP32-S3-Touch-LCD-1.85 (Board 3) und
 `rcbench-node-ws169-<Version>.bin` für das Waveshare
 ESP32-S3-Touch-LCD-1.69 (Board 5). Die Zeile nennt das Board des Image, das sie sendet:
 
-| Image | Überschrift | Zeile | Schritt | Band |
-| --- | --- | --- | --- | --- |
-| `rcbench-node-pwr-<Version>.bin` | `LEISTUNGSMODUL-FIRMWARE` | `Modul: 0.23.18. Release: 0.24.1-rc7.` | `LEISTUNGSMODUL` | `Leistungsmodul` |
-| `rcbench-node-display-<Version>.bin` | `ANZEIGEMODUL-FIRMWARE` | `Anzeigemodul: 0.23.18. Release: 0.24.1-rc7.` | `ANZEIGEMODUL` | `Anzeigemodul` |
-| `rcbench-node-ws185-<Version>.bin` | `1.85-MODUL-FIRMWARE` | `1.85-Modul: 0.23.18. Release: 0.24.1-rc7.` | `1.85-MODUL` | `1.85-Modul` |
-| `rcbench-node-ws169-<Version>.bin` | `1.69-MODUL-FIRMWARE` | `1.69-Modul: 0.23.18. Release: 0.24.1-rc7.` | `1.69-MODUL` | `1.69-Modul` |
+| Image | Überschrift | Schritt und Halten | Band |
+| --- | --- | --- | --- |
+| `rcbench-node-pwr-<Version>.bin` | `LEISTUNGSMODUL-FIRMWARE` | `LEISTUNGSMODUL` | `Leistungsmodul` |
+| `rcbench-node-display-<Version>.bin` | `ANZEIGEMODUL-FIRMWARE` | `ANZEIGEMODUL` | `Anzeigemodul` |
+| `rcbench-node-ws185-<Version>.bin` | `1.85-MODUL-FIRMWARE` | `1.85-MODUL` | `1.85-Modul` |
+| `rcbench-node-ws169-<Version>.bin` | `1.69-MODUL-FIRMWARE` | `1.69-MODUL` | `1.69-Modul` |
 
 Die Konsole des Panels nennt dieselben Boards auf Englisch. Das
-Halten, seine Beschriftungen und die BOOT-Frage (IO0 am Anzeigemodul)
-sind die des Leistungsmoduls. Vor dem ersten Byte hält das Panel das
+Halten und sein Fortschritt nennen das Board wie die Überschrift:
+`2s HALTEN ZUM ANZEIGEMODUL-UPDATE`, `2s HALTEN: 1.85-MODUL NEU
+INSTALLIEREN`, `ANZEIGEMODUL-UPDATE 37%`. Die BOOT-Frage ist die des
+Leistungsmoduls (IO0 am Anzeigemodul). Vor dem ersten Byte hält das Panel das
 Image gegen Chip und Update-Art dieses Boards; passt es nicht, endet das
 Update mit `Anzeigemodul-Update abgebrochen: Image für eine andere
 Platine. Vorherige Firmware läuft.` Ein Board, für das es kein Image
@@ -11142,7 +11166,7 @@ einem Neustart (jede Änderung fordert ein Speichern der Einstellungen an, und j
   nennt den Grund:
   `GESPERRT, SOLANGE ARMED ODER EIN TEST ODER SWEEP LÄUFT` oder
   `GESPERRT: SERVOPROGRAMMIERUNG BELEGT DEN PORT`.
-- PROGP01 (GPIO 0) teilt PWM-Slice 0 mit PWM04 (GPIO 1). Solange PWM04
+- PROGP01 (GPIO 0; bei V1 ist das PROGP02) teilt PWM-Slice 0 mit PWM04 (GPIO 1). Solange PWM04
   einen PWM-Ausgang trägt, wird PROGP01 nicht angeboten, und die Zeile
   lautet `PROGP01 TEILT PWM-SLICE 0 MIT PWM04 (GPIO 1)`. Die Bindungen von PWM01 bis PWM04 werden für einen Programmierport nicht
   geändert. Ein PWM-Protokoll auf PWM04 setzt PROGP01 auf FUNC NONE zurück.
@@ -11779,7 +11803,7 @@ Die eigene Kachel LAYOUT erscheint auf SETUP, wenn der IOmcu eine Platine
 mit fest verlöteten Pins meldet, den
 [rbmod-Carrier](Carrier-de.md). Die Kachel zeigt dort
 `STECKER UND PINS`. Das Home-Feld führt zurück zu SETUP. Der Bildschirm
-treibt nichts und nimmt keinen Tipp.
+treibt nichts; sein einziges Bedienelement ist die Wahl CARRIER, V1 oder V2.
 
 ![LAYOUT auf dem Carrier](img/de/layout-rbmod.png)
 
@@ -11794,20 +11818,46 @@ Positionen 4 bis 1 von links nach rechts.
 | `WEITERE STECKER` | J3 HEARTBEAT, J5 SENSOR I2C, J4 I2C 2 (`NICHT ANGESTEUERT`), J6 PD MINI, J9 TAP, PROG 5V EN an keinem Stecker, in zwei Reihen zu drei | der Name, was er trägt, sein GPIO |
 | Die untere Wand | die untere Wand des Gehäuses von 4mm bis 23mm hinter dem Glas mit 5,6px/mm: XT60, `USB-C EINGANG`, J2 und J1 mit ihren Positionsnummern und den Reihen S, + und - der Pins; links ihrer Mitte `UNTERE WAND, VON VORN GESEHEN` und `OBERER RAND = DISPLAYSEITE` | |
 
-Die Zeile unter den weiteren Steckern lautet
-`PLATINE REV 1: DREI ÄNDERUNGEN VON HAND. DIE HILFE NENNT SIE.`
-([Carrier: Nacharbeit Rev 1](Carrier-de.md#nacharbeit-rev-1)).
+Unter den weiteren Steckern steht CARRIER mit dem Segment V1 | V2, der Version
+der Platine (V1 ist Rev 1, V2 ist Rev 2), 48px hoch, und rechts davon zwei
+Zeilen.
+
+| Zustand | Erste Zeile | Zweite Zeile |
+| --- | --- | --- |
+| V2 gilt | `J1, J2: S OBEN (DISPLAYSEITE), + MITTE, GND UNTEN` | leer |
+| V1 gilt | `J1, J2: GND OBEN (DISPLAYSEITE), + MITTE, S UNTEN` | `V1 BRAUCHT DREI ÄNDERUNGEN VON HAND. DIE HILFE NENNT SIE.` ([Carrier: Nacharbeit Rev 1](Carrier-de.md#nacharbeit-rev-1)) |
+| die andere angetippt, noch nicht ausgelesen | die geltende Version | `WIRD IN DEN IOMCU GESCHRIEBEN` |
+| mit BUSY abgelehnt | die geltende Version | `NICHT GEÄNDERT: ARMED, VERSORGUNG EIN, PORT BELEGT ODER UPDATE`, gelb |
+| aus einem anderen Grund abgelehnt oder keine Antwort | die geltende Version | `NICHT GEÄNDERT: VOM IOMCU ABGELEHNT` oder `NICHT GEÄNDERT: DER IOMCU HAT NICHT GEANTWORTET`, gelb; die letzte bleibt bis zum nächsten Tipp oder bis die verlangte Version ausgelesen ist |
+| keine Version ausgelesen: keine Verbindung oder das Logic-Analyser-Image | die vom Panel gemerkte Version, gedimmt | `NICHT AUS DEM IOMCU AUSGELESEN. GEZEIGT: DIE GEMERKTE VERSION`, gelb |
+| ein IOmcu vor Protokoll 4.61 | V2, gedimmt | `NICHT AUSGELESEN: DER IOMCU IST ÄLTER ALS PROTOKOLL 4.61`, gelb |
+
+Das Segment, die Karten und die Wand zeigen die Version, die aus dem IOmcu
+ausgelesen ist. Bei V1 nennen die Karten von J1 an den Positionen 4 bis 1 GPIO
+14, 13, 0 und 15. Das Segment ist grau, und ein Tipp auf die andere Version
+nennt den Grund im Band:
+
+| Bedingung | Text |
+| --- | --- |
+| ARMED oder eine Versorgung an, oder eines davon unterwegs | `Die Carrier-Version wechselt nur bei SAFE und mit allen Versorgungen aus.` |
+| ein IOmcu vor Protokoll 4.61 | `Die Carrier-Version braucht einen IOmcu ab Protokoll 4.61. Aktualisiere ihn in UPDATES.` |
+| keine Verbindung oder das Logic-Analyser-Image | `Die Carrier-Version steht im IOmcu, und er antwortet nicht.` |
+
+Was ein Wechsel mit den gespeicherten Portnummern macht:
+[Carrier: V1 oder V2](Carrier-de.md#v1-oder-v2).
+
+![LAYOUT auf einem V1-Carrier](img/de/layout-rbmod-v1.png)
 
 #### Die Ports neben einem Pin
 
 Auf dem Carrier zeichnen die Bildschirme, die einen verlöteten Pin
 einstellen oder wählen, die Ports des Gehäuses daneben, in derselben
-Ansicht: Signal oben (Displayseite), + in der Mitte, GND unten,
-Positionen 4 bis 1 von links nach rechts.
+Ansicht: bei V2 Signal oben (Displayseite), + in der Mitte, GND unten,
+bei V1 GND oben und Signal unten, Positionen 4 bis 1 von links nach rechts.
 
 | Bildschirm | Gezeichnet | Hervorgehoben |
 | --- | --- | --- |
-| OUTPUTS, Rasteransicht | J2 und J1 mit Nummer, Name und GPIO jeder Position, den Netzen am +, der unteren Wand mit 2,75px/mm und drei Zeilen: `S OBEN (DISPLAYSEITE), + MITTE, GND UNTEN`, `J1, J2: UNTERE WAND, RECHTS`, `SCHIENEN A UND B: PD MINI AN J8`; rechts vom Raster, 380px hoch | die Ausgänge des gewählten Protokolls oder die J1-Position des gezeigten PROG PORT |
+| OUTPUTS, Rasteransicht | J2 und J1 mit Nummer, Name und GPIO jeder Position, den Netzen am +, der unteren Wand mit 2,75px/mm und drei Zeilen: `V2: S OBEN (DISPLAYSEITE), + MITTE, GND UNTEN` oder `V1: GND OBEN (DISPLAYSEITE), + MITTE, S UNTEN`, `J1, J2: UNTERE WAND, RECHTS`, `SCHIENEN A UND B: PD MINI AN J8`; rechts vom Raster, 380px hoch | die Ausgänge des gewählten Protokolls oder die J1-Position des gezeigten PROG PORT |
 | Die Liste PORT von SERVO | J1, dann J2, kompakt, rechts der Einträge | die J1-Position des Ziels, oder ganz J2 für OUTPUTS |
 | Die Listen PORT von KST und HITEC | dasselbe | der gewählte Port |
 | SUPPLY, PD mini TX und RX | J6 mit den Pins 1 bis 4, +15V, TX, RX, GND | TX oder RX |
@@ -11815,7 +11865,7 @@ Positionen 4 bis 1 von links nach rechts.
 | SENSORS, 0x40 CH1 und CH2 misst | J2s Positionen 4 bis 1, die zwei der Schiene umrahmt und unterstrichen | die Schiene, die der Kanal misst |
 
 Nach dem Binden oder Lösen eines Protokolls unter OUTPUTS sowie nach einem
-Platinenwechsel wird der Bildschirm neu gezeichnet. Auf einem Board mit
+Wechsel der Platine oder ihrer Version wird der Bildschirm neu gezeichnet. Auf einem Board mit
 gewählten Pins zeigt er `DIESE PLATINE HAT KEINE VERLÖTETEN PINS.` und
 `IHRE PINS WERDEN UNTER OUTPUTS GEWÄHLT.`.
 

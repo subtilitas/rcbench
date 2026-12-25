@@ -138,7 +138,7 @@ A software restart preserves the clock. FAT stores timestamps in local time at t
 
 After the set minutes without a touch, the backlight's PWM (pulse-width modulation) duty drops from 100% to 20%. 0, the default, never dims. How much light 20% duty gives is not measured.
 
-- The screen dims only while the bench is idle, by the same rules as the screenshot's popup: SAFE, nothing on, no session, run, test, update or FAULT. ARMED, an output that comes on or a FAULT sets 100% at once. A line written to the card's fault log, every 60s while the IOmcu is linked, does not count.
+- The screen dims only while the bench is idle, by the same rules as the screenshot's popup: SAFE, nothing on, no session, run, test, update or FAULT. ARMED, an output that comes on or a FAULT sets 100% at once. A line written to the card's fault log, every 5s on the simulated bench while no IOmcu answers, does not count.
 - FAULT 01 alone does not keep the screen lit. The IOmcu reports it after a restart of the panel until the next ARM, a supply's ON held 2s or STOP's reset. Any other FAULT bit does, and the FAULT chip shows every bit.
 - A touch sets 100% and starts the minutes again.
 - The first press on a dim screen only wakes it: it opens, steps or switches nothing. Press again to act. While the bench is not idle, every press acts.
@@ -183,7 +183,7 @@ The same table is on the [Licences page](https://github.com/subtilitas/rcbench/b
 | User log folder | a folder | `USER/LOGS` | where User logs writes |
 
 - OFF writes no file and takes no number. No card alert of that kind of run shows.
-- Auto logs switched off during a run ends that run's file there; switched on during an ARMED or supply run, a file starts there.
+- Auto logs switched off during a run ends that run's file there; switched on during an ARMED or supply run, a file starts there. A run of SERVO or a plane's batch starts none: it writes its own file under User logs.
 - User logs counts when TEST's or LIMIT RUN's `HOLD 2s: ARM + START` starts the run: a run keeps what it started with. With it off, the SERVO screen names `USER LOGS OFF` where the file would be.
 - REPORT under DUT on the SERVO hub's OPTIONS list decides, with User logs ON, whether `ATESTnnn.TXT` is written.
 - The fault log, `BENCH/RCBENCH.LOG`, is written whatever Auto logs says.

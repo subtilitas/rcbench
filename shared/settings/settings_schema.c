@@ -730,6 +730,18 @@ const setting_def_t settings_schema[SETTING_COUNT] = {
         "rbmod_ports", "",
         SET_CAT_COUNT, SET_TYPE_INT, 0, 2, 1, 0, NULL, 0 },
     /*
+     * The version of the rbmod carrier whose J1 order SET_SERVO_TARGET, the
+     * SENSORS WATCHES rows at PORT n and SET_RX_PORT are in: 1 V1, 2 V2,
+     * the default and what a store or a file without the key gives.  The
+     * IOmcu keeps the version itself (link_pages_board.h);
+     * ui_board_rev_step() moves the numbers when it reads another one there
+     * and then sets this.  In no category, and settings_reset_all() leaves
+     * it: a default names no wire, and the board is the same.
+     */
+    [SET_RBMOD_REV] = {
+        "rbmod_rev", "",
+        SET_CAT_COUNT, SET_TYPE_INT, 1, 2, 1, 2, NULL, 0 },
+    /*
      * The answer to IS THE MODULE ON THE RBMOD CARRIER? (board_ask.h), a
      * board_ask_said_t: 0 none, 1 NO, 2 YES.  Either ends the question for
      * every IOmcu that reports board 1; YES has the carrier's image offered

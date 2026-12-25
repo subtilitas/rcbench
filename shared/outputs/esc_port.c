@@ -361,7 +361,7 @@ static link_esc_ref_t cmd_open(esc_port_t *p, const uint16_t *in)
     if (!p->safe) {
         return LINK_ESC_REF_UNSAFE;
     }
-    if (link_kst_crc(p->staged, LINK_EW_W_STAGED) != in[LINK_EW_W_CRC]) {
+    if (link_regs_crc(p->staged, LINK_EW_W_STAGED) != in[LINK_EW_W_CRC]) {
         return LINK_ESC_REF_STAGED;
     }
     if ((t & ~(uint16_t)(LINK_EW_TARGET_PORT | 0xFFu)) != 0u
@@ -445,7 +445,7 @@ static link_esc_ref_t cmd_enter(esc_port_t *p, const uint16_t *in)
     if (!p->safe) {
         return LINK_ESC_REF_UNSAFE;
     }
-    if (link_kst_crc(p->staged, LINK_EW_W_STAGED) != in[LINK_EW_W_CRC]) {
+    if (link_regs_crc(p->staged, LINK_EW_W_STAGED) != in[LINK_EW_W_CRC]) {
         return LINK_ESC_REF_STAGED;
     }
     (void)supply_view(p, &v);
@@ -484,7 +484,7 @@ static link_esc_ref_t cmd_enter(esc_port_t *p, const uint16_t *in)
  */
 static link_esc_ref_t draft_ok(const esc_port_t *p, const uint16_t *in, bool fresh)
 {
-    if (link_kst_crc(p->staged, LINK_EW_W_STAGED) != in[LINK_EW_W_CRC]) {
+    if (link_regs_crc(p->staged, LINK_EW_W_STAGED) != in[LINK_EW_W_CRC]) {
         return LINK_ESC_REF_STAGED;
     }
     if (fresh && (ST(p, LINK_EW_W_READS) != p->reads

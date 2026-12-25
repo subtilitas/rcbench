@@ -7,7 +7,7 @@
 
 #include "wa_session.h"
 
-#include "fw_sha256.h"
+#include "base_sha256.h"
 
 #include <string.h>
 
@@ -757,12 +757,12 @@ static void count_wrong(wa_t *w)
  */
 static bool stale_seen(wa_t *w, const char *given)
 {
-    fw_sha256_t h;
-    uint8_t digest[FW_SHA256_BYTES];
-    fw_sha256_init(&h);
-    fw_sha256_add(&h, w->stale_key, sizeof(w->stale_key));
-    fw_sha256_add(&h, given, strlen(given));
-    fw_sha256_done(&h, digest);
+    base_sha256_t h;
+    uint8_t digest[BASE_SHA256_BYTES];
+    base_sha256_init(&h);
+    base_sha256_update(&h, w->stale_key, sizeof(w->stale_key));
+    base_sha256_update(&h, given, strlen(given));
+    base_sha256_final(&h, digest);
     for (size_t i = 0u; i < w->stale_n; ++i) {
         if (memcmp(w->stale[i], digest, WA_STALE_HASH) == 0) {
             return true;

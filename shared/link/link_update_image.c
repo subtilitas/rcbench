@@ -13,6 +13,7 @@
  */
 
 #include "link_update_image.h"
+#include "base_bytes.h"
 
 #include <stddef.h>
 #include <string.h>
@@ -25,19 +26,6 @@
 #define ITEM_SIZE_2BYTES 0x80u  /**< a type byte with this bit has a 2-byte size */
 /** @brief The largest block the boot ROM reads (PICOBIN_MAX_BLOCK_SIZE). */
 #define MAX_BLOCK_BYTES  0x280u
-
-/**
- * @brief Read a 32-bit little-endian word.
- *
- * @param p The image bytes.
- * @param at Offset of the word.
- * @return The word.
- */
-static uint32_t word_at(const uint8_t *p, uint32_t at)
-{
-    return (uint32_t)p[at] | ((uint32_t)p[at + 1u] << 8)
-           | ((uint32_t)p[at + 2u] << 16) | ((uint32_t)p[at + 3u] << 24);
-}
 
 /**
  * @brief The block at @p at: true when it is whole inside @p len, with the
@@ -55,7 +43,7 @@ static bool parse_block(const uint8_t *img, uint32_t len, uint32_t at,
                         int64_t *next, int32_t *image_type)
 {
     if (at % 4u != 0u || (uint64_t)at + 16u > len
-        || word_at(img, at) != MARKER_START) {
+        || base_le32(img + at) != MARKER_START) {
         return false;
     }
     *image_type = -1;
@@ -72,10 +60,10 @@ static bool parse_block(const uint8_t *img, uint32_t len, uint32_t at,
         if (type == ITEM_LAST) {
             /* The LAST item counts the words of the items before it. */
             if (size != words || (uint64_t)item + 12u > len
-                || word_at(img, item + 8u) != MARKER_END) {
+                || base_le32(img + item + 8u) != MARKER_END) {
                 return false;
             }
-            const int32_t link = (int32_t)word_at(img, item + 4u);
+            const int32_t link = (int32_t)base_le32(img + item + 4u);
             *next = (int64_t)at + (int64_t)link;
             return true;
         }
@@ -98,7 +86,7 @@ int32_t link_update_tbyb_byte(const uint8_t *img, uint32_t len)
     const uint32_t scan = (len < LINK_IMAGE_SCAN_BYTES) ? len
                                                         : LINK_IMAGE_SCAN_BYTES;
     for (uint32_t first = 0u; first + 16u <= scan; first += 4u) {
-        if (word_at(img, first) != MARKER_START) {
+        if (base_le32(img + first) != MARKER_START) {
             continue;
         }
         /* Follow the loop from here; the last IMAGE_DEF on it is the one
@@ -137,7 +125,7 @@ void link_image_hash_begin(link_image_hash_t *h, uint32_t len,
     if (h == NULL) {
         return;
     }
-    link_sha256_init(&h->sha);
+    base_sha256_init(&h->sha);
     h->pos = 0u;
     h->len = len;
     h->flag_at = flag_at;
@@ -183,27 +171,27 @@ bool link_image_hash_step(link_image_hash_t *h, const uint8_t *src,
              * of it. */
             const uint32_t k = (uint32_t)rel;
             const uint8_t flag = flagged(src[k], h->flag_set);
-            link_sha256_update(&h->sha, src, k);
-            link_sha256_update(&h->sha, &flag, 1u);
-            link_sha256_update(&h->sha, src + k + 1u, n - k - 1u);
+            base_sha256_update(&h->sha, src, k);
+            base_sha256_update(&h->sha, &flag, 1u);
+            base_sha256_update(&h->sha, src + k + 1u, n - k - 1u);
         } else {
-            link_sha256_update(&h->sha, src, n);
+            base_sha256_update(&h->sha, src, n);
         }
         h->pos += n;
     }
     return h->pos >= h->len;
 }
 
-void link_image_hash_end(link_image_hash_t *h, uint8_t out[LINK_SHA256_BYTES])
+void link_image_hash_end(link_image_hash_t *h, uint8_t out[BASE_SHA256_BYTES])
 {
     if (h == NULL || out == NULL) {
         return;
     }
-    link_sha256_final(&h->sha, out);
+    base_sha256_final(&h->sha, out);
 }
 
 void link_update_build_hash(const uint8_t *img, uint32_t len,
-                            uint8_t out[LINK_SHA256_BYTES])
+                            uint8_t out[BASE_SHA256_BYTES])
 {
     link_image_hash_t h;
     link_image_hash_begin(&h, len, link_update_tbyb_byte(img, len), false);

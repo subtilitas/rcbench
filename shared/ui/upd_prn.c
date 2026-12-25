@@ -88,6 +88,23 @@ const char *upd_prn_reason(void)
     return NULL;
 }
 
+const char *upd_prn_refusal(const upd_prn_ask_t *a)
+{
+    if (a->running) {
+        return TR(UPD_PRN_WHY_RUNNING);
+    }
+    if (!a->wifi) {
+        return TR(UPD_PRN_WHY_NO_WIFI);
+    }
+    if (a->other) {
+        return TR(UPD_PRN_WHY_BUSY);
+    }
+    if (!a->card) {
+        return TR(UPD_PRN_NO_CARD);
+    }
+    return a->name ? NULL : TR(UPD_PRN_NO_NAME);
+}
+
 bool upd_prn_line(char *out, size_t n)
 {
     char rel[FW_VERSION_TEXT_MAX];

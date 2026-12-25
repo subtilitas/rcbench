@@ -42,6 +42,7 @@ rcbench/
     clock/                wall clock rules: real date or not · file stamps · time zones · the NTP request
     text/                 the interface's words, every language in one table (header only)
     mstime/               wrap-safe comparisons of a 32-bit millisecond counter (header only)
+    base/                 SHA-256, the CRC-32 of ZIP, little- and big-endian bytes; for several modules
     vibe/                 balance measurement: index comparator · 1x, 2x and blade-pass demodulator · two-run and four-run solvers
     ledstrip/             LED strip light: colour ramp · brightness · POWER and TEMPERATURE modes · 0.80A current cap
     dial/                 the M5Stack Dial's faces: lists, values, readings and rings, link and bind; the Guition JC3636K518C's boot face; host-rendered
@@ -138,8 +139,8 @@ This table is written from the list with `tools/check_layers.py --update`:
 | code 5 | Services on the bench's model | `shared/devupd` · `shared/prnfiles` · `shared/rsn9` · `shared/settings` · `shared/webaccess` |
 | code 4 | Outputs, updates, a plane's set-up; the rules every node shares | `shared/fwupdate` · `shared/ncore` · `shared/outputs` · `shared/plane` |
 | code 3 | The bench's model, sensors, safety and card files; the small screens | `shared/artwork` · `shared/bench` · `shared/can` · `shared/dial` · `shared/files` · `shared/safety` · `shared/sense` |
-| code 2 | The link, logs, receiver buses and servo procedures; the look | `shared/link` · `shared/logfile` · `shared/rxbus` · `shared/servo` · `shared/theme` |
-| code 1 | Modules that use no other | `shared/clock` · `shared/esc` · `shared/gfx` · `shared/ledstrip` · `shared/mstime` · `shared/scanner` · `shared/text` · `shared/touch` · `shared/vibe` |
+| code 2 | The link, logs, receiver buses and servo procedures; the look | `shared/esc` · `shared/link` · `shared/logfile` · `shared/rxbus` · `shared/servo` · `shared/theme` |
+| code 1 | Modules that use no other | `shared/base` · `shared/clock` · `shared/gfx` · `shared/ledstrip` · `shared/mstime` · `shared/scanner` · `shared/text` · `shared/touch` · `shared/vibe` |
 | code 0 | One wire format or library each | `protocols/*` · `third_party/*` |
 | web 4 | Build and size tools | `configurator/tools` · `flasher/tools` · `inlay/tools` · `viewer/tools` |
 | web 3 | The pages | `configurator/src` · `flasher/src` · `inlay/src` · `viewer/src` |
@@ -184,7 +185,7 @@ in a pico-sdk build only. Includes are flat: `#include "gfx.h"`.
 | Module | panel | iomcu | host |
 | --- | :-: | :-: | :-: |
 | `gfx` · `theme` · `touch` · `ui` · `settings` · `logfile` · `files` | yes | | yes |
-| `link` · `bench` · `outputs` · `servo` · `safety` · `can` · `text` · `mstime` · `fwupdate` · `rxbus` · `sumd` · `crsf` · `exbus` | yes | yes | yes |
+| `link` · `bench` · `outputs` · `servo` · `safety` · `can` · `text` · `mstime` · `base` · `fwupdate` · `rxbus` · `sumd` · `crsf` · `exbus` | yes | yes | yes |
 | `artwork` · `esc` · `webaccess` · `clock` | yes | | yes |
 | `ppm` · `i2c_txq` | | yes | yes |
 | `sense` · `pdmini` · `phase_tap` · `kst` · `hitec` · `dshot` · `passthru` | yes | yes | yes |
@@ -723,7 +724,7 @@ from the SD card's `BENCH/UPDATES`, and checks it again before it sends it
 | `tools/gen_board_drawing.py`, `tools/gen_esc_profiles.py` | generate the checked-in board drawings and ESC profile tables from their JSON sources (the board drawing from the configurator's `configurator/drawings/panel.json`); `--check` fails if the committed tables differ |
 | `tools/check_prose.py` | holds the Markdown pages to the writing rules, each a rule name in the output (`dash`, `marketing`, `narrator-en`, `history-en`, `exclamation`, `emoji`, `stale-esp32s3`, `stale-simulation`, `stale-coprocessor`, `stale-usable` and the German `narrator-de`, `history-de`); reads the READMEs, `STATUS.md`, `SECURITY.md`, `CONTRIBUTING.md` and the pages under `docs/`, `help/content/`, `testbench/` and `hardware/`; each exception is an entry of `tools/check_prose_allow.txt` with its reason; `--check` fails on a hit and on an entry that matches nothing; `--long` also lists sentences of more than 40 words |
 | `tools/check_sdkconfig.py` | compares an ESP-IDF `sdkconfig` with the `sdkconfig.defaults` it is built from, by default `firmware/panel/sdkconfig`, or with the list a build names in `SDKCONFIG_DEFAULTS` (`--defaults`, once for each file; `node.yml` checks the five node builds this way), and fails on a setting of the defaults that it holds at another value or not at all; a local `sdkconfig` takes precedence over the defaults in a build, so a local build that keeps an old one is not CI's build |
-| `tools/check_wifi_secrets.py` | fails on a use of the HOTSPOT PASSWORD or WEB CODE names in a source of `firmware/panel/` or `shared/` that is not on the tool's list, and on a log or console call whose arguments name one |
+| `tools/check_wifi_secrets.py` | fails on a use of the HOTSPOT PASSWORD or ACCESS CODE names in a source of `firmware/panel/` or `shared/` that is not on the tool's list, and on a log or console call whose arguments name one |
 | `tools/gen_cats.py` | generates the cat drawings of the panel's screens as run-length encoded tables; `--check` fails if the committed files differ, `--preview DIR` writes each pose as a PNG; needs Pillow 12.3.0, the version CI pins |
 | `tools/gen_scanner_codes.py` | writes `shared/scanner/scanner_codes.c`, the QR scanner's "Serial Output" setup code as a 21 x 21 module matrix, and checks it as a QR code: finder and timing patterns, the dark module, the format bits, the Reed-Solomon check; `--check` fails if the committed file differs or a check fails, `--from-png IMAGE` prints an image's matrix (needs Pillow) |
 | `tools/gen_log_presets.py` | generates `viewer/src/gen/tables.ts`, the browser log viewer's presets, word lists, ceilings, kind texts, marker words and comparison colours, from the C tables of `shared/logfile`, `ui_text.def` and `shared/theme/ui_theme.c`; `--check` fails if the committed file differs. The host test `log_figures` holds `viewer/test/reader-figures.json`, the C reader's figures of `test/host/fixtures` and `viewer/test/cases`, to the C reader; the viewer's unit tests hold its reader to that file ([viewer/README.md](../viewer/README.md)) |
@@ -949,9 +950,9 @@ version text and in their file names (`rcbench-panel-p4-v0.24.0-rc1.bin`,
 `rcbench-dial-0.24.0-rc1.bin`). The IOmcu's IDENTITY page carries N in
 register 9 from protocol 4.50, so an IOmcu on a release candidate reports
 its `-rcN` and its image differs from the image of every other rc. The
-nodes' and the Dial's Bluetooth LE status and BLE OTA (over-the-air
-update) carry MAJOR.MINOR.PATCH alone: a device on 0.24.0-rc1 reports
-0.24.0.
+nodes' STATUS packet carries N from 0.24.1-rc8. The Dial's Bluetooth LE
+status and BLE OTA (over-the-air update) carry MAJOR.MINOR.PATCH alone: a
+Dial on 0.24.0-rc1 reports 0.24.0.
 
 `release.yml` reads the kind with `tools/release_kind.py` before it waits
 for CI (continuous integration). A tag in the wrong format fails the job, and

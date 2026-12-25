@@ -6,9 +6,11 @@
  *
  * SPDX-License-Identifier: MIT
  */
+#include <stdio.h>
 #include <string.h>
 
 #include "greatest.h"
+#include "log_event.h"
 #include "servo_run_int.h"
 
 /** @brief The codes of one engine's reasons 1 to @p n - 1, and how many
@@ -32,7 +34,17 @@ TEST_CASE(every_reason_has_a_code)
     for (int i = 0; i < (int)SERVO_TEST_AB_COUNT; ++i) {
         c[i] = svs_code_abort((servo_test_abort_t)i, true);
     }
-    CHECK_EQ(repeats(c, (int)SERVO_TEST_AB_COUNT), 1);  /* STOP, OPERATOR */
+    /* STOP, OPERATOR; an error's sites share one, the text has the site. */
+    CHECK_EQ(repeats(c, (int)SERVO_TEST_AB_E_LIMIT), 1);
+    for (int i = (int)SERVO_TEST_AB_ERROR; i < (int)SERVO_TEST_AB_COUNT; ++i) {
+        CHECK_EQ(c[i], SERVO_RUN_C_BENCH_STOP);
+        char cell[LOG_EVENT_MAX];
+        const log_event_t e = {
+            (uint8_t)LOG_EVT_ERROR, (uint8_t)(i - (int)SERVO_TEST_AB_ERROR),
+        };
+        (void)log_event_format(&e, cell, sizeof(cell));
+        CHECK_STR_EQ(servo_test_abort_name((servo_test_abort_t)i), cell);
+    }
     /* In both, one entry is the reason of a servo_test_abort_t: a STOP. */
     for (int i = 0; i < (int)SERVO_LIMRUN_WHY_COUNT; ++i) {
         c[i] = svs_code_limit((servo_limrun_why_t)i, SERVO_TEST_AB_STOP, true);
@@ -100,8 +112,29 @@ TEST_CASE(a_start_that_failed_names_its_step)
     }
 }
 
+TEST_CASE(the_end_word_is_left_out_of_a_cell_it_does_not_fit)
+{
+    char cell[SERVO_RUN_INFO_MAX] = "";
+    servo_run_end_word(cell, sizeof(cell), "STOP");
+    CHECK_STR_EQ(cell, "end=STOP");
+    snprintf(cell, sizeof(cell), "dut=MG90S");
+    servo_run_end_word(cell, sizeof(cell), "ERROR LIMIT");
+    CHECK_STR_EQ(cell, "dut=MG90S&end=ERROR LIMIT");
+    /* The last byte that fits, and one more. */
+    const size_t add = strlen("&end=STOP");
+    memset(cell, 'x', sizeof(cell));
+    cell[sizeof(cell) - 1u - add] = '\0';
+    servo_run_end_word(cell, sizeof(cell), "STOP");
+    CHECK_EQ(strlen(cell), sizeof(cell) - 1u);
+    memset(cell, 'x', sizeof(cell));
+    cell[sizeof(cell) - add] = '\0';
+    servo_run_end_word(cell, sizeof(cell), "STOP");
+    CHECK_EQ(strlen(cell), sizeof(cell) - add);
+}
+
 int main(void)
 {
+    RUN(the_end_word_is_left_out_of_a_cell_it_does_not_fit);
     RUN(every_reason_has_a_code);
     RUN(only_a_persons_end_is_under_the_faults);
     RUN(a_start_that_failed_names_its_step);

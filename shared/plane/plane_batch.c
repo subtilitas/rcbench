@@ -18,7 +18,13 @@ bool plane_batch_takes(const plane_t *p, plane_key_t key, plane_run_t run)
            && (run != PLANE_RUN_RUDDER_AUTO || i.hinge);
 }
 
-/** @brief Whether a run at a position needs the plane on its side. */
+/**
+ * @brief Whether a run at a position needs the plane on its side.
+ * @param p the plane
+ * @param key the position
+ * @param run the run
+ * @return true for RUDDER AUTO on a surface that stands upright
+ */
 static bool on_side(const plane_t *p, plane_key_t key, plane_run_t run)
 {
     plane_pos_info_t i;
@@ -26,7 +32,13 @@ static bool on_side(const plane_t *p, plane_key_t key, plane_run_t run)
            && i.vertical;
 }
 
-/** @brief Whether a position has a port of those there are. */
+/**
+ * @brief Whether a position has a port of those there are.
+ * @param p the plane
+ * @param key the position
+ * @param ports how many ports the target has
+ * @return false without a port, or with one past @p ports
+ */
 static bool has_port(const plane_t *p, plane_key_t key, unsigned ports)
 {
     const unsigned port = p->pos[key].port;
@@ -55,27 +67,47 @@ size_t plane_batch_order(const plane_t *p, plane_run_t run, unsigned ports,
     return k;
 }
 
-/** @brief The batch's order. */
+/**
+ * @brief The batch's order.
+ * @param b the steps; the run and the ports are theirs
+ * @param keys receives the positions
+ * @return how many
+ */
 static size_t order(const plane_batch_t *b, plane_key_t keys[PLANE_SHOWN_MAX])
 {
     return plane_batch_order(b->p, (plane_run_t)b->p->run, b->ports, keys);
 }
 
-/** @brief Whether a position waits for its result. */
+/**
+ * @brief Whether a position waits for its result.
+ * @param b the steps
+ * @param key the position
+ * @return true for an open one that takes part in the run
+ */
 static bool open_at(const plane_batch_t *b, plane_key_t key)
 {
     return b->p->pos[key].state == (uint8_t)PLANE_OPEN
            && plane_batch_takes(b->p, key, (plane_run_t)b->p->run);
 }
 
-/** @brief Whether something is driven. */
+/**
+ * @brief Whether something is driven.
+ * @param b the steps
+ * @return true in CENTERING, FINING and RUNNING
+ */
 static bool driven(const plane_batch_t *b)
 {
     return b->step == (uint8_t)PLANE_STEP_CENTERING
+           || b->step == (uint8_t)PLANE_STEP_FINING
            || b->step == (uint8_t)PLANE_STEP_RUNNING;
 }
 
-/** @brief The port a position's servo is plugged in at. */
+/**
+ * @brief The port a position's servo is plugged in at.
+ * @param b the steps
+ * @param key the position
+ * @return the port, from 1; PLANE_PORT_NONE when it is in none
+ */
 static unsigned port_of(const plane_batch_t *b, plane_key_t key)
 {
     for (unsigned i = 0u; i < b->ports && key < PLANE_KEYS; ++i) {
@@ -117,7 +149,11 @@ static uint16_t bit_of(const plane_batch_t *b, plane_key_t key)
     return (uint16_t)(port != PLANE_PORT_NONE ? 1u << (port - 1u) : 0u);
 }
 
-/** @brief The step a position needs first; the batch is there. */
+/**
+ * @brief The step a position needs first; the batch is there.
+ * @param b the steps
+ * @param key the position they go to
+ */
 static void settle(plane_batch_t *b, plane_key_t key)
 {
     b->key = key;
@@ -129,6 +165,8 @@ static void settle(plane_batch_t *b, plane_key_t key)
         b->step = (uint8_t)PLANE_STEP_SIDE;
     } else if (port_of(b, key) == PLANE_PORT_NONE) {
         b->step = (uint8_t)PLANE_STEP_PLUG;
+    } else if (b->fine[key]) {
+        b->step = (uint8_t)PLANE_STEP_FINE;
     } else if (!b->centered[key]) {
         memset(b->waits, 0, sizeof(b->waits));
         b->waits[key] = true;
@@ -140,7 +178,11 @@ static void settle(plane_batch_t *b, plane_key_t key)
     }
 }
 
-/** @brief To another position: how the last run ended is no longer said. */
+/**
+ * @brief To another position: how the last run ended is no longer said.
+ * @param b the steps
+ * @param key the position
+ */
 static void go_to(plane_batch_t *b, plane_key_t key)
 {
     if (key != b->key) {
@@ -150,8 +192,14 @@ static void go_to(plane_batch_t *b, plane_key_t key)
     settle(b, key);
 }
 
-/** @brief The next open position behind @p from, this one last; NONE without
- *         one. */
+/**
+ * @brief The next open position behind @p from, this one last; NONE without
+ *         one.
+ * @param b the steps
+ * @param from the position behind which it looks; PLANE_K_NONE starts at the
+ *             first
+ * @return the position, in the batch's order and round at its end
+ */
 static plane_key_t open_after(const plane_batch_t *b, plane_key_t from)
 {
     plane_key_t keys[PLANE_SHOWN_MAX];
@@ -169,7 +217,12 @@ static plane_key_t open_after(const plane_batch_t *b, plane_key_t from)
     return PLANE_K_NONE;
 }
 
-/** @brief To the next open position; END without one. */
+/**
+ * @brief To the next open position; END without one.
+ * @param b the steps
+ * @param from the position behind which it looks; PLANE_K_NONE starts at the
+ *             first
+ */
 static void find_next(plane_batch_t *b, plane_key_t from)
 {
     const plane_key_t key = open_after(b, from);
@@ -183,7 +236,11 @@ static void find_next(plane_batch_t *b, plane_key_t from)
     b->step = (uint8_t)PLANE_STEP_END;
 }
 
-/** @brief The first servo in CENTER's row; NONE for an empty one. */
+/**
+ * @brief The first servo in CENTER's row; NONE for an empty one.
+ * @param b the steps
+ * @return the position; PLANE_K_NONE for an empty row
+ */
 static plane_key_t first_waiting(const plane_batch_t *b)
 {
     plane_key_t keys[PLANE_SHOWN_MAX];
@@ -196,8 +253,11 @@ static plane_key_t first_waiting(const plane_batch_t *b)
     return PLANE_K_NONE;
 }
 
-/** @brief CENTER's row went on: the next servo waits for its hold, or the
- *         batch goes on to a position. */
+/**
+ * @brief CENTER's row went on: the next servo waits for its hold, or the
+ *         batch goes on to a position.
+ * @param b the steps; its row has lost the servo that was centered
+ */
 static void row_on(plane_batch_t *b)
 {
     const plane_key_t key = first_waiting(b);
@@ -220,8 +280,14 @@ static void row_on(plane_batch_t *b)
     }
 }
 
-/** @brief The wiring as the plane has it, every servo to be centered, and
- *         the step before the first one. */
+/**
+ * @brief The wiring as the plane has it, every servo to be centered, and
+ *         the step before the first one.
+ * @param b the steps, cleared first
+ * @param p the plane; its run is chosen
+ * @param ports the ports there are; the target's own number holds it down
+ * @return PLANE_OK, or PLANE_ERR_NO_SERVO when no position takes part
+ */
 static plane_err_t begin(plane_batch_t *b, plane_t *p, unsigned ports)
 {
     memset(b, 0, sizeof(*b));
@@ -351,7 +417,7 @@ plane_key_t plane_batch_after(const plane_batch_t *b)
 bool plane_batch_moves_on(const plane_batch_t *b)
 {
     const plane_key_t key = plane_batch_after(b);
-    return key != PLANE_K_NONE && b->centered[key]
+    return key != PLANE_K_NONE && b->centered[key] && !b->fine[key]
            && port_of(b, key) != PLANE_PORT_NONE;
 }
 
@@ -465,6 +531,60 @@ bool plane_batch_centered(plane_batch_t *b, plane_ended_t ended)
         return false;
     }
     b->step = (uint8_t)PLANE_STEP_CENTERING;
+    return true;
+}
+
+/* ------------------------------------------------------- the fine center */
+
+void plane_batch_fine(plane_batch_t *b, const bool want[PLANE_KEYS])
+{
+    if (b != NULL && b->p != NULL) {
+        memcpy(b->fine, want, sizeof(b->fine));
+    }
+}
+
+bool plane_batch_fining(plane_batch_t *b)
+{
+    if (b == NULL || b->step != (uint8_t)PLANE_STEP_FINE) {
+        return false;
+    }
+    b->said = false;
+    b->step = (uint8_t)PLANE_STEP_FINING;
+    return true;
+}
+
+/** @brief The surface stands straight: on to what it needs now.
+ *  @param b The steps. */
+static void fine_done(plane_batch_t *b)
+{
+    b->said = false;
+    b->fine[b->key] = false;
+    settle(b, b->key);
+}
+
+bool plane_batch_fined(plane_batch_t *b, plane_ended_t ended)
+{
+    if (b == NULL || b->step != (uint8_t)PLANE_STEP_FINING) {
+        return false;
+    }
+    /* Ended otherwise it stands up to 40us off its center. */
+    b->centered[b->key] = ended == PLANE_ENDED_PASS;
+    if (ended == PLANE_ENDED_PASS) {
+        fine_done(b);
+        return true;
+    }
+    b->ended = (uint8_t)ended;
+    b->said = true;
+    b->step = (uint8_t)PLANE_STEP_FINE;
+    return true;
+}
+
+bool plane_batch_straight(plane_batch_t *b)
+{
+    if (b == NULL || b->step != (uint8_t)PLANE_STEP_FINE) {
+        return false;
+    }
+    fine_done(b);
     return true;
 }
 

@@ -391,7 +391,7 @@ static link_hitec_refusal_t open_port(hitec_port_t *p, uint8_t port,
     if (pin > OUT_MAX_PIN) {
         return LINK_HITEC_REF_NO_PIN;
     }
-    if (link_kst_crc(p->staged, LINK_HT_W_STAGED) != in[LINK_HT_W_CRC]) {
+    if (link_regs_crc(p->staged, LINK_HT_W_STAGED) != in[LINK_HT_W_CRC]) {
         return LINK_HITEC_REF_STAGED;
     }
     if ((line & 0xFFEEu) != 0u
@@ -588,7 +588,7 @@ static link_hitec_refusal_t transaction(hitec_port_t *p, link_hitec_op_t op,
     if (p->safe == 0u) {
         return LINK_HITEC_REF_UNSAFE;
     }
-    if (link_kst_crc(p->staged, LINK_HT_W_STAGED) != in[LINK_HT_W_CRC]) {
+    if (link_regs_crc(p->staged, LINK_HT_W_STAGED) != in[LINK_HT_W_CRC]) {
         return LINK_HITEC_REF_STAGED;
     }
     if (!staged_xfer(p, op, &x)) {

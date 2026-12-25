@@ -52,7 +52,7 @@
 #define UPD_WIZ_NAME_X    72   /**< the name's left edge                   */
 #define UPD_WIZ_NAME_W    150  /**< its width: 15 cells of the 10 x 20 face */
 #define UPD_WIZ_VER_X     230  /**< the version's left edge                */
-#define UPD_WIZ_VER_W     80   /**< its width: 8 cells                     */
+#define UPD_WIZ_VER_W     80   /**< its least width, beside the widest tag */
 #define UPD_WIZ_TAG_W     150  /**< the tag's width, right-aligned 8px in */
 /** @} */
 
@@ -68,6 +68,23 @@
 #define UPD_WIZ_SKIP_Y  364  /**< SKIP THIS STEP's top                     */
 #define UPD_WIZ_SKIP_H  56   /**< its height                               */
 /** @} */
+
+/**
+ * @brief The width of a step's version: from UPD_WIZ_VER_X to 8px left of
+ *        the step's tag, in the language shown.
+ * @param st the step
+ * @return the width, UPD_WIZ_VER_W px or more
+ */
+int upd_wiz_ver_width(const upd_wiz_step_t *st);
+
+/**
+ * @brief The face of a step's version: 10 x 20, or 8 x 16 or 6 x 12 where
+ *        the version is wider than upd_wiz_ver_width(), so that the rc at
+ *        its end is not cut.
+ * @param st the step
+ * @return the face
+ */
+const gfx_font_t *upd_wiz_ver_face(const upd_wiz_step_t *st);
 
 /** @brief The steps now, from the views UPDATES holds.
  *  @param out the answer */

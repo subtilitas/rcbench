@@ -12,7 +12,7 @@
 #include <string.h>
 
 #include "card_tree.h"
-#include "fm_crc.h"
+#include "base_crc32.h"
 #include "fm_rules.h"
 
 /** @brief Room to parse a file of the list: too large for a stack. */
@@ -20,7 +20,11 @@ static plane_t s_plane;
 /** @brief plane_file_parse()'s own room. */
 static plane_t s_work;
 
-/** @brief Whether @p io has every function. */
+/**
+ * @brief Whether @p io has every function.
+ * @param io the card's functions; NULL gives false
+ * @return true when none is NULL
+ */
 static bool io_whole(const plane_io_t *io)
 {
     return io != NULL && io->mounted != NULL && io->walk != NULL
@@ -92,7 +96,12 @@ typedef struct {
     uint16_t odd;              /**< folders no plane can be                */
 } look_t;
 
-/** @brief The walk's visit: the names nearest to the start put in order. */
+/**
+ * @brief The walk's visit: the names nearest to the start put in order.
+ * @param ctx the look_t being filled
+ * @param name the entry's name
+ * @param is_dir whether it is a folder; a file is passed over
+ */
 static void take_plane(void *ctx, const char *name, bool is_dir)
 {
     look_t *l = (look_t *)ctx;
@@ -174,9 +183,17 @@ static bool list_one(const plane_io_t *io, plane_entry_t *e, char *buf)
     return true;
 }
 
-/** @brief PLANE_REQ_LIST: the planes among the next PLANE_LIST_LOOK folders.
+/**
+ * @brief PLANE_REQ_LIST: the planes among the next PLANE_LIST_LOOK folders.
  *         A folder without a plane's file is looked into and left out, so
- *         an answer can be empty before the end. */
+ *         an answer can be empty before the end.
+ * @param io the card
+ * @param req the request: where to start and which way
+ * @param buf room for a plane's file
+ * @param d receives the planes, the last name looked at and whether it is the
+ *          end
+ * @return PLANE_ST_OK, or PLANE_ST_READ
+ */
 static plane_st_t run_list(const plane_io_t *io, const plane_req_t *req,
                            char *buf, plane_done_t *d)
 {
@@ -206,7 +223,12 @@ static plane_st_t run_list(const plane_io_t *io, const plane_req_t *req,
     return PLANE_ST_OK;
 }
 
-/** @brief pst_seek()'s walk. */
+/**
+ * @brief pst_seek()'s walk.
+ * @param ctx the pst_seek_t being filled
+ * @param name the entry's name
+ * @param is_dir not used
+ */
 static void seek_plane(void *ctx, const char *name, bool is_dir)
 {
     (void)is_dir;               /* a file of that name is in the way too */
@@ -273,11 +295,17 @@ static plane_st_t may_save(const plane_io_t *io, const plane_req_t *req)
     if (st != PLANE_ST_OK) {
         return st;
     }
-    return (fm_crc32(0u, on_card, len) == req->crc) ? PLANE_ST_OK
+    return (base_crc32_fast(0u, on_card, len) == req->crc) ? PLANE_ST_OK
                                                     : PLANE_ST_CHANGED;
 }
 
-/** @brief PLANE_REQ_SAVE. */
+/**
+ * @brief PLANE_REQ_SAVE: the new file beside the old one, then its name.
+ * @param io the card
+ * @param req the request: the name, the length, what may be written over
+ * @param text the file's text
+ * @return PLANE_ST_OK, or why nothing was replaced
+ */
 static plane_st_t run_save(const plane_io_t *io, const plane_req_t *req,
                            const char *text)
 {
@@ -341,8 +369,15 @@ static bool batch_paths(const plane_req_t *req, char *file, char *tmp)
                     file) == (int)n;
 }
 
-/** @brief PLANE_REQ_BATCH_READ; where a cut save left the new file alone,
- *         that. */
+/**
+ * @brief PLANE_REQ_BATCH_READ; where a cut save left the new file alone,
+ *         that.
+ * @param io the card
+ * @param req the request: the plane and the batch's number
+ * @param buf receives the file, PLANE_STORE_BUF bytes
+ * @param len receives its length, bytes; only with PLANE_ST_OK
+ * @return PLANE_ST_OK, PLANE_ST_ARG, PLANE_ST_MISSING or PLANE_ST_READ
+ */
 static plane_st_t read_batch(const plane_io_t *io, const plane_req_t *req,
                              char *buf, size_t *len)
 {
@@ -387,11 +422,17 @@ static plane_st_t may_save_rows(const plane_io_t *io, const plane_req_t *req,
     if (st != PLANE_ST_OK) {
         return st;
     }
-    return (fm_crc32(0u, on_card, len) == req->crc) ? PLANE_ST_OK
+    return (base_crc32_fast(0u, on_card, len) == req->crc) ? PLANE_ST_OK
                                                     : PLANE_ST_CHANGED;
 }
 
-/** @brief PLANE_REQ_BATCH_SAVE. */
+/**
+ * @brief PLANE_REQ_BATCH_SAVE: as PLANE_REQ_SAVE, for a batch's file.
+ * @param io the card
+ * @param req the request: the plane, the batch's number, the length
+ * @param text the file's text
+ * @return PLANE_ST_OK, or why nothing was replaced
+ */
 static plane_st_t save_batch(const plane_io_t *io, const plane_req_t *req,
                              const char *text)
 {
@@ -443,7 +484,12 @@ static plane_st_t save_batch(const plane_io_t *io, const plane_req_t *req,
     return pst_from_io(io->rename(io->ctx, tmp, file));
 }
 
-/** @brief The walk of `Servos`: the ids by serial, highest first. */
+/**
+ * @brief The walk of `Servos`: the ids by serial, highest first.
+ * @param ctx the plane_done_t being filled
+ * @param name the folder's name; one that is no id is passed over
+ * @param is_dir whether it is a folder
+ */
 static void take_servo(void *ctx, const char *name, bool is_dir)
 {
     plane_done_t *d = (plane_done_t *)ctx;
@@ -499,11 +545,12 @@ void plane_store_run(const plane_io_t *io, const plane_req_t *req, char *text,
         break;
     case PLANE_REQ_READ:
         st = pst_read_file(io, req->name, text, &done->len);
-        done->crc = fm_crc32(0u, text, done->len);
+        done->crc = base_crc32_fast(0u, text, done->len);
         break;
     case PLANE_REQ_SAVE:
         st = run_save(io, req, text);
-        done->crc = fm_crc32(0u, text, (st == PLANE_ST_OK) ? req->len : 0u);
+        done->crc = base_crc32_fast(0u, text,
+                                    (st == PLANE_ST_OK) ? req->len : 0u);
         break;
     case PLANE_REQ_BATCH_READ:
         st = read_batch(io, req, text, &done->len);

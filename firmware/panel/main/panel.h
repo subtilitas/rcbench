@@ -234,7 +234,7 @@ typedef struct {
     uint32_t      supply_gen;  /**< which ON, for the render side's ack */
     bool          link_up;  /**< Whether the IOmcu answers. */
     bool          armed;  /**< Whether the bench is armed. */
-    /** The roles the bank is armed for, OUT_ROLE_BIT()s; 0 disarmed. */
+    /** @brief The roles the bank is armed for, OUT_ROLE_BIT()s; 0 disarmed. */
     uint8_t       armed_roles;
     bool          arm_wanted;  /**< armed, or an arm waiting: arming_link_needed() */
     uint32_t      arm_gen;     /**< which arm, for the render side's ack */
@@ -855,9 +855,9 @@ bool kst_card_busy(void);
  *        FOLDER.
  */
 typedef enum {
-    LOG_FOLDER_AUTO = 0,
-    LOG_FOLDER_USER,
-    LOG_FOLDERS
+    LOG_FOLDER_AUTO = 0,  /**< AUTO LOG FOLDER: the runs            */
+    LOG_FOLDER_USER,      /**< USER LOG FOLDER: the tests' CSVs     */
+    LOG_FOLDERS           /**< how many folders there are           */
 } log_folder_t;
 
 /**
@@ -1146,6 +1146,11 @@ void log_node_run_start(log_run_kind_t kind);
  *        by the SERVO screen.
  */
 extern atomic_bool    s_servo_testing;
+/**
+ * @brief A servo run holds the bench, its start's steps and its LEAVE
+ *        included, none on a servo node's port; stored by the SERVO screen.
+ */
+extern atomic_bool    s_servo_bench;
 /**
  * @brief Queue one row for the logger without waiting; a full queue drops it.
  * @param row the row; its run is set here
@@ -1761,6 +1766,25 @@ void rx_ui_service(void);
 /** @brief Clears the S.BUS flag settings CH17 and CH18 and starts the S.BUS
  *         page's module; once, after the settings are read. */
 void sbus_boot(void);
+/** @brief An IOmcu answered: the rbmod carrier's version read (BOARD,
+ *         board_rev_link.h).  Control task, before any port is read.
+ *  @param board its board
+ *  @param minor its protocol minor
+ *  @param la    it runs the logic analyser image */
+void board_rev_came_up(uint16_t board, uint16_t minor, bool la);
+/** @brief The link is lost: the version is not known.  Control task. */
+void board_rev_lost(void);
+/** @brief The one exchange the BOARD page owes, if any.  Control task, every
+ *         poll of a linked bench.
+ *  @return true when the version in force changed: the ports and the watches
+ *          are read again */
+bool board_rev_service(void);
+/** @brief The version in force to the UI: LAYOUT's choice, the roles and the
+ *         port numbers kept (ui_board_rev_step()).  Render task, once a frame
+ *         before a port number is read.
+ *  @param live ARMED or a supply on, or either on its way
+ *  @return true when a kept number or the version moved */
+bool board_rev_frame(bool live);
 /** @brief One pass of the S.BUS page's module: the flags and the counts;
  *         control task, every pass.
  *  @param link_up whether the IOmcu answers */
@@ -1904,10 +1928,15 @@ static inline uint16_t panel_throttle_ramp(void)
  * (servo_screen_take_clear()) or a supply's own ON (on_clear_take()): CLEAR
  * on the control page while SAFE; see apply_clear_cmd().
  */
-typedef enum { PANEL_CMD_MOTOR = 0, PANEL_CMD_SERVO,
-               PANEL_CMD_STOP, PANEL_CMD_OUTPUTS,
-               PANEL_CMD_SUPPLY, PANEL_CMD_PROG5V,
-               PANEL_CMD_CLEAR } panel_cmd_kind_t;
+typedef enum {
+    PANEL_CMD_MOTOR = 0,  /**< MOTOR & ESC: an arm, a disarm, a throttle */
+    PANEL_CMD_SERVO,      /**< SERVO: an arm, a disarm, a position       */
+    PANEL_CMD_STOP,       /**< STOP, told to the IOmcu as well           */
+    PANEL_CMD_OUTPUTS,    /**< OUTPUTS: the protocols and their pins     */
+    PANEL_CMD_SUPPLY,     /**< the supply's set points and its switch    */
+    PANEL_CMD_PROG5V,     /**< the programming ports' 5V switch          */
+    PANEL_CMD_CLEAR       /**< CLEAR on the control page                 */
+} panel_cmd_kind_t;
 
 /** @brief A screen's command, app_main to the control task over s_cmd_q. */
 typedef struct {
@@ -1924,7 +1953,7 @@ typedef struct {
     uint32_t         drive_no;
     prog5v_cmd_t     prog5v; /**< PANEL_CMD_PROG5V: the ports' 5V switch    */
     /**
-     * How many stops the sender had seen when it queued this.
+     * @brief How many stops the sender had seen when it queued this.
      *
      * The queue and the stop latch cross between the two tasks
      * independently, so an arm can be queued from a gesture the sender
@@ -1934,22 +1963,22 @@ typedef struct {
      * dropped.
      */
     uint32_t         stops;
-    /** And how many times it had been told to let go; see s_lets_go. */
+    /** @brief And how many times it had been told to let go; see s_lets_go. */
     uint32_t         lets_go;
     /** @brief And how many STOP latches their reset had released
      *  (s_stop_resets): an arm or an ON of the supply or the ports' 5V
      *  queued while a STOP stood is not applied after the release. */
     uint32_t         resets;
-    /** And how many times the supply's output had been asked off; see
+    /** @brief And how many times the supply's output had been asked off; see
      *  s_supply_offs. */
     uint32_t         supply_offs;
     /** @brief And how many times the ports' 5V had been asked off
      *  (s_prog5v_offs): an ON queued before an OFF is not applied after
      *  it. */
     uint32_t         prog5v_offs;
-    /** And how many edits the PD mini's wiring had had (s_pdmini_edits):
-     *  an ON queued before an edit on SETUP is not applied after it, even
-     *  one undone since. */
+    /** @brief And how many edits the PD mini's wiring had had
+     *  (s_pdmini_edits): an ON queued before an edit on SETUP is not applied
+     *  after it, even one undone since. */
     uint32_t         pdmini_edits;
     /** @brief And how many errors had been found (s_errors_found), for an ON
      *  of a supply, an ARM and what drives.  This count and pdmini_edits are
@@ -1963,10 +1992,12 @@ typedef struct {
     /** @brief PANEL_CMD_CLEAR: start_clear_withdrawn() as it was queued. */
     uint32_t         clear_withdrawn;
     /**
-     * And what the render side knew of the touch stream when it queued
-     * this: how many times it had dropped the screens' gestures for a loss
-     * (s_loss_gen), and the number of the last event it had taken off
-     * s_touch_q.  An arm completes a hold, and a hold that completed on a
+     * @brief And what the render side knew of the touch stream when it queued
+     *        this: how many times it had dropped the screens' gestures for a
+     *        loss (s_loss_gen); consumed_seq is the number of the last event
+     *        it had taken off s_touch_q.
+     *
+     * An arm completes a hold, and a hold that completed on a
      * contact whose events went missing is an arm the operator may not
      * have made.  The render side cancels what it still holds when it
      * finds a loss, but an arm already handed over is past its reach, so

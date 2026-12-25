@@ -71,6 +71,11 @@ typedef enum {
     OUTBIND_BOARD_RSN9 = 4,
 } outbind_board_id_t;
 
+/** @brief The rbmod carrier's versions: V1 is rev 1, V2 is rev 2.  They
+ *         differ in J1's pin order and in the rows of J1 and J2. */
+#define OUTBIND_RBMOD_V1 1u
+#define OUTBIND_RBMOD_V2 2u   /**< rev 2, the one assumed until told      */
+
 /** @brief The most pins any board in this build brings out: the remote
  *         servo node's 27. */
 #define OUTBIND_PINS  27u
@@ -269,6 +274,9 @@ typedef struct {
      *         write that enables it is refused. */
     bool     no_encoder;
     outbind_ina_t ina;    /**< the INA3221s it solders, if any              */
+    /** @brief J1 and J2 have GND on top and the signal at the bottom, seen
+     *         as the bench case shows them; false: the signal on top. */
+    bool     gnd_top;
     const outbind_conn_t  *conns;      /**< the signal connectors          */
     uint8_t                conn_count; /**< entries in `conns`             */
     const outbind_other_t *others;     /**< the other connectors and nets  */
@@ -328,12 +336,37 @@ const outbind_board_t *outbind_board(uint16_t id);
  *        are chosen and for one this build does not describe.
  *
  * A learned board is never one with roles: the catalogue page carries no
- * roles.
+ * roles.  The rbmod carrier's are those of the version set
+ * (outbind_rbmod_rev_set()).
  *
  * @param id  Identity the IOmcu reports, as for outbind_board().
  * @return    The board's roles, or NULL.
  */
 const outbind_roles_t *outbind_roles(uint16_t id);
+
+/**
+ * @brief Say which version of the rbmod carrier this is.  outbind_roles()
+ *        answers with that version's J1 order and rows from then on.
+ *
+ * @param rev  OUTBIND_RBMOD_V1 or OUTBIND_RBMOD_V2; anything else changes
+ *             nothing.
+ */
+void outbind_rbmod_rev_set(uint8_t rev);
+
+/**
+ * @brief The version of the rbmod carrier in force.
+ *
+ * @return OUTBIND_RBMOD_V1 or OUTBIND_RBMOD_V2; V2 before any was set.
+ */
+uint8_t outbind_rbmod_rev(void);
+
+/**
+ * @brief The rbmod carrier's roles on version @p rev.
+ *
+ * @param rev  OUTBIND_RBMOD_V1; anything else is V2.
+ * @return     The roles.
+ */
+const outbind_roles_t *outbind_rbmod_roles_of(uint8_t rev);
 
 /**
  * @brief The servo outputs a board with soldered pins has: the entries of

@@ -73,7 +73,12 @@ gfx_rect_t outputs_node_cell_rect(unsigned k)
                          N_CELL_W, N_CELL_H);
 }
 
-/** @brief Whether (@p x, @p y) lies in @p r.  @return true when it does */
+/**
+ * @brief Whether (@p x, @p y) lies in @p r.  @return true when it does
+ * @param r the rectangle; its right and bottom edges are outside
+ * @param x the column
+ * @param y the line
+ */
 static bool inside(gfx_rect_t r, int x, int y)
 {
     return x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h;

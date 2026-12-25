@@ -64,6 +64,7 @@ side first, then the high side. Where depends on the target:
 | --- | --- | --- |
 | a SERVO PWM pin on OUTPUTS | nothing | PULSE CENTER out to PULSE MIN and PULSE MAX |
 | PROG PORT, KST/CHASERVO | a read session of the [programmer](ServoProgrammer.md) | the servo's NEUTRAL out to its own PULSE LOWER and PULSE UPPER, never past them |
+| PROG PORT, SEARCH ONLY, a servo that does not answer | the same session, in vain | PULSE CENTER out to PULSE MIN and PULSE MAX |
 
 While the receiver pass-through ([Receivers](Receivers.md#receiver-to-pwm-outputs))
 feeds an output, every SERVO mode refuses ARM, for any target, with
@@ -215,10 +216,10 @@ screen. The screen is `shared/ui/servo_limit_panel.c`, its left card
   red under the finger drops the hold.
 - The run starts on the settings as they read when the hold fired.
 - After the run's last command the bench switches to SAFE: the footer
-  holds no DISARM. After FOUND, FREE or PASS the PROG 5V stays on for the
-  next SERVO screen until SERVO is left, and a PD mini's output stays as
-  the run left it, at 5.0V. A FAIL switches both off once the programmer's LEAVE
-  gave the port back ([What ends a limit run](#what-ends-a-limit-run)).
+  holds no DISARM. What fed the servo goes off
+  with the run, however it ended ([What ends a limit run](#what-ends-a-limit-run)),
+  and after FOUND, FREE or PASS the card says whether the servo has power
+  ([The servo's power after a run](#the-servos-power-after-a-run)).
 - While the run runs, the ARM row reads the bench as it is: ARMED with the
   red dot, or SAFE in green while a session of the programmer holds the
   bench SAFE, as the band does.
@@ -240,9 +241,12 @@ cells; the alert band and a tap on the row name the whole line
 | ARM | `ARM FIRST` | the line | the bench is SAFE. Amber: `START ARMS` |
 | ARM | `REPORT STILL BEING WRITTEN` | `WRITING REPORT` | an automatic test or a limit run is under way, or its report is still going to the card |
 | PORT | `NO SERVO PWM PIN`, `PINS NOT READ` | the line | PORT on the bench's outputs with no output bound as SERVO PWM, or the binding not read yet: the PORT button's own words. Named before the meter: on the rbmod carrier a channel watches a rail, and the outputs are on a rail only once one is bound ([Carrier: The current monitor](Carrier.md#the-current-monitor)) |
+| PORT | `PROGP01 SHARES PWM SLICE 0 WITH PWM04 (GPIO 1)` | `PWM SLICE IN USE` | PORT on PROGP01 of the rbmod carrier while PWM04 carries a PWM output: the IOmcu takes no SERVO PWM on that port. ARM on LIVE is refused with the same line |
+| PORT | `PROG PORT 1 HAS NO PIN: SET ONE ON OUTPUTS`, `PROG PORT 1 IS NOT SET TO SERVO PWM: SEE OUTPUTS`, `PROG PORT 1: THE IOMCU REFUSES SERVO PWM ON IT` | `PORT WITHOUT A PIN`, `NOT ON SERVO PWM`, `REFUSED BY IOMCU` | the port as the IOmcu's PROG page reads: no pin or another function on a board wired by hand; on the carrier a SERVO PWM the IOmcu did not take. Not while a change of the port waits for its answer |
 | METER | `SERVO CURRENT METER (INA3221) NOT SET UP` | `NOT SET UP` | no channel of a fitted INA3221 watches the tester's target in SETUP > SENSORS, CH2 or CH3 watches it on an IOmcu older than 4.25, an IOmcu older than protocol 4.11, or a SENSE page that does not hold the set-up |
 | METER | `INA3221 OFFLINE` | the line | no link, the part not answering, or its reset count moved |
 | METER | `NO INA3221 MEASUREMENT WINDOWS YET` | `NO WINDOWS YET` | the INA3221 is not the servo rail's meter yet: its set-up held for less than 1000ms, or no window with current in the last 200ms |
+| METER | `THE INA3221 IS BEING SET FOR THIS PORT, 3s AT MOST` | `BEING SET` | the target changed to another INA3221 channel less than 3s ago (500ms rest before the set-up is written, 2500ms for the part to answer), and the set-up is not held, the part does not answer or no window is there yet. Amber, and the hold stays grey. After the 3s the row is red with one of the lines above |
 | RAIL | `SERVO SUPPLY BELOW 3.0V OR NOT READ` | `BELOW 3.0V` | the last INA3221 window holds no rail voltage, or its mean is under 3.0V (`SERVO_LIMRUN_RAIL_MIN_MV`). An output that is off reads 0V, and a search there would find two free ends on a servo that never moved. 3.0V lies under the 4.8V servos are commonly specified from, so a single lithium cell's rail still starts; the voltage a given servo stops moving at is not measured. Amber while SAFE where the hold's supply feeds the rail: the PROG 5V on the carrier's port, a PD mini whose output is off. Amber in READ-BACK too, while the supply the steps switched on raises the rail |
 | PROGRAMMER | `LOCKED: SERVO PROGRAMMING USES THE PORT` | `SERVO PROGRAMMING` | PORT on PROG PORT and a programmer session holds the port. Named before PORT PWM: the session is why no pulse runs, whatever PORT PWM says |
 | PORT PWM | `PORT PWM OFF: DISARM, SWITCH IT ON IN OUTPUTS` | `PORT PWM OFF: DISARM` | PORT on PROG PORT with PORT PWM off, the bench ARMED |
@@ -304,9 +308,8 @@ LIMIT RUN and RUDDER AUTO program at 5.0V (`SERVO_LIMRUN_SUPPLY_MV`,
   servo ([The run's current limit](#the-runs-current-limit)).
 - With a PD mini feeding the servo, START sets SUPPLY's set point to 5.0V
   before the steps begin, SET A kept. An output already on is lowered or
-  raised to 5.0V while on. The PD mini stays at 5.0V after the run, after
-  an end, an abort or an error alike; an error switches every output off
-  as every error does.
+  raised to 5.0V while on. The PD mini's set point stays at 5.0V after the
+  run, after an end, an abort or an error alike; its output is off.
 - The read-back step waits for the PD mini's reading to hold 5.0V with its
   output on. A PD mini that does not answer with 5.0V fails it at 1000ms:
   `PD MINI FAILED: NO READ-BACK IN 1000ms`, the run does not start, and
@@ -370,14 +373,28 @@ The servo is held at PULSE CENTER, the run switches the bench to SAFE,
 CONNECT reads every register, LEAVE gives the port back, and the run
 switches the bench to ARMED. Nothing is driven before that.
 
-- A read that fails ends the run before any search: FAIL, `no KST or
-  Chaservo servo read`, where the first CONNECT finds no servo that answers
-  (a servo that is no KST or Chaservo does not) or the servo read holds
-  values the hard rules do not take; ABORTED, `programming port session
-  failed`, where the first CONNECT fails for another reason or its read
-  does not complete. A servo that is no KST or Chaservo is searched with
-  PORT on a SERVO PWM pin. Any later CONNECT, a LEAVE or a step that
-  does not complete ends the run as ABORTED with the same reason.
+- SEARCH ONLY with SERVO PULSES at KEEP needs no answer. Where no servo
+  answers the first CONNECT, an analog servo for one, LEAVE gives the port
+  back, the bench is ARMED again, and the search goes from PULSE CENTER out
+  to PULSE MIN and PULSE MAX, as on a SERVO PWM pin. The card says `SERVO
+  VALUES NOT READ: SEARCHED 1000 TO 2000us`, the report `Servo values not
+  read: no servo answered.`, and the `info` cell on the first row of the CSV
+  `values=not read`. Both ends free with every 50ms mean of the current under 20mA ends
+  the run as FAIL, `no servo's current seen`: the port may be empty. On the
+  carrier the meter reads every servo on J1, so another one plugged in can
+  hide an empty port.
+- A read that fails otherwise ends the run before any search: FAIL, `no KST
+  or Chaservo servo read`, where SEARCH + PROGRAM or SERVO PULSES at
+  1000-2000 finds no servo that answers, or the servo read holds values the
+  hard rules do not take; ABORTED, `programming port session failed`, where
+  the first CONNECT fails for another reason or its read does not complete.
+  Any later CONNECT, a LEAVE or a step that does not complete ends the run
+  as ABORTED with the same reason.
+- The session switches the servo's supply off and on where the bench can,
+  and sends the programmer's frames on the signal wire: on KST and Chaservo
+  highs of 25us and 51us, 32 read requests at most 23ms apart. What a servo
+  without programming makes of them is not measured; it can twitch. The
+  current protections run through the session.
 - NEUTRAL not between PULSE LOWER and PULSE UPPER ends it as FAIL,
   `NEUTRAL outside LOWER/UPPER`.
 - PULSE LOWER to PULSE UPPER not inside the bench's PULSE MIN to PULSE MAX
@@ -632,8 +649,10 @@ What differs:
   the run's writes show no page, and each opens the write gate for itself
   and shuts it at its end. A value outside the range is refused, not
   clamped.
-- A first CONNECT with no servo answering, or a servo whose end points do
-  not edit, ends the run as FAIL with `no Hitec servo read`.
+- A first CONNECT with no servo answering ends SEARCH + PROGRAM as FAIL with
+  `no Hitec servo read`; SEARCH ONLY goes on without the servo's values
+  ([The read first](#the-read-first)). A servo whose end points do not edit
+  ends every run as that.
 - The backup file HITEC001 to HITEC999 is saved before the run's first
   write. After a FAIL that wrote, RESTORE on the HITEC page brings both end points
   back. The left card names the record, `BEFORE: HITEC001`, or without a file its two
@@ -703,8 +722,37 @@ A run that ends as FAIL switches the bench to SAFE and the supply that
 feeds the servo off: the PD mini's output, and the PROG 5V on the rbmod
 carrier's port. A FAIL in a session of the programmer asks LEAVE first,
 and the supply goes off once the port is back. An end as FOUND, FREE or
-PASS returns the servo to PULSE CENTER by the ramp, switches the bench to
-SAFE and leaves the supply on.
+PASS returns the servo to PULSE CENTER by the ramp, then switches the bench
+to SAFE and the supply off.
+
+#### The servo's power after a run
+
+LIMIT RUN after FOUND, FREE or PASS and RUDDER AUTO after PASS switch the
+servo's supply off as PLANE does after every run: the PROG 5V on the rbmod
+carrier's port, the PD mini's output, or a servo node's port and its rail. The PROG 5V
+feeds all four programming ports of the carrier, a node's rail the servos on its other
+ports, and a PD mini may feed PASS-THROUGH's servos: they lose their power
+with it. The result stays on the page, and one line of it says whether the
+servo has power, from the readings (`shared/ui/servo_run_power.c`):
+
+| Line | When |
+| --- | --- |
+| `SERVO POWER IS OFF` | what feeds the servo reads off |
+| `SWITCHING SERVO POWER OFF` | a supply the bench switches still reads on, in the first 2000ms after the end |
+| `SERVO HAS POWER: SWITCH ITS SUPPLY OFF`, in the warning colour | it reads on after that, or at once where the bench does not switch it: a supply from elsewhere, or an output switched on again |
+| `SERVO POWER NOT READ: IT MAY BE ON`, in the warning colour | a reading is missing: no INA3221 window of the servo rail in the last 1000ms, a PROG 5V not read, or a node that sends no frame |
+
+A PD mini and the PROG 5V are off where their output reads off and the
+INA3221 reads the rail under 3.0V. At 3.0V or more another supply feeds the
+servo, and the line says that it has power. A supply from elsewhere goes by
+the INA3221 alone. A servo node goes by its frame: the rail is on by its
+switch or at 3.0V or more, and reaches the servo unless the port's own switch
+is off.
+
+What needs power next switches it on by its own 2s hold: ARM + START of the
+next run, ARM on LIVE, SWEEP and RUDDER, CONNECT on KST and HITEC. On a servo
+node LIMIT RUN and RUDDER AUTO do not switch the rail or the port on: switch both on
+at SERVO NODE > POWER first.
 
 The values last written stay in the servo. A run that wrote and did not
 pass says `BEFORE: KST001` and `RESTORE IN KST` on the left card, on a Hitec servo
@@ -883,7 +931,8 @@ first write on. The `Backup:` line names the file this run's first write
 saved, also when that write was sent and lost, never an earlier run's file.
 The `Searched:` line
 names the search's center and ends; a run that ended before its first
-search has none. A run on a SERVO PWM pin has no `Servo pulses:` line.
+search has none. A run on a SERVO PWM pin, or on a servo that
+did not answer, has no `Servo pulses:` line.
 
 `LIMITnnn.CSV` holds one row a position a search judged, in the order
 judged: each search from its center outward, the low side first. Cells are
@@ -907,7 +956,7 @@ judged no position has no `Positions:` line.
 | `free (A)` | the search's free current after the position: the mean of its `BASE` rows; on a `BOUND` row among the first 3 the current on the other side of the center |
 | `threshold (A)` | the larger of 1.8 x free and free + 0.15A, + 0.35A on a `BOUND` row among the first 3; empty on a `BASE` row |
 | `end point (us)` | on a `BOUND` row the endpoint the search reports, 25µs inside the last free position; else empty |
-| `info` | on row 1 the run's description: DUT name, Run note, date, firmware, servo type, meter and angle source ([Logs](Screens.md#logs)); else empty |
+| `info` | on row 1 the run's description: DUT name, Run note, date, firmware, servo type, meter and angle source ([Logs](Screens.md#logs)); on the last row of a run cut short the key `end`; else empty |
 
 The programmed run above, its first rows and its first search's bound row:
 
@@ -1589,7 +1638,20 @@ ABORTED with the reason. If the bench remains ARMED, control of the servo
 is released and its commanded position returns to rest. The reason is also
 the second line of the result box on LIVE and the last line of the AUTOMATIC
 TEST card (`LAST: ABORTED - STOP`), which then names the reason in place of
-the files. An error switches the
+the files.
+
+`STOP` is a pressed STOP. Where an error of the bench ended the run, the
+report, the card and the CSV name it with its site, `ERROR LIMIT` or
+`ERROR DIAL`, in the words of the automatic logs' `event` column
+([Events](Screens.md#events-in-a-run-file)); `ERROR` alone is an error with
+no site named. This holds for LIMIT RUN and RUDDER AUTO as well. The first
+STOP or error since the run's start counts. A failed session of the
+programmer after an error names that error. A cause the run found itself, a
+tripped supply or a silent meter, keeps its own words. The number of the
+reason ([Reason codes](#reason-codes)) stays that of what the run saw, 102
+for a lost link. Firmware 0.24.0 and older name no site.
+
+An error switches the
 bench to SAFE in place of the release: the supply not answering or tripped,
 no new reading, an output that did not come on, a set point not read back, a
 step above the cap, Stall threshold, constant current, every INA3221 reason and
@@ -1735,7 +1797,11 @@ writes:
 | `voltage min (V)` | V | on the INA3221: the lowest bus voltage sample in the window |
 | `clipped` | | on the INA3221: samples in the window at an end of the range, held at 255 |
 | `angle source` | | with an angle source in use: its name, `AS5600`, `IMU X+` or `NODE X+`, on every row |
-| `info` | | on the first row the run's description: DUT name, Run note, date, firmware, servo type, meter and angle source ([Logs](Screens.md#logs)); empty on every other row |
+| `info` | | on the first row the run's description: DUT name, Run note, date, firmware, servo type, meter and angle source ([Logs](Screens.md#logs)); on an aborted run's last row the key `end`; empty on every other row |
+
+An aborted run's CSV ends with a row of its own: `time (s)` is the time of
+the end, `info` the reason, `end=STOP` or `end=ERROR LIMIT`, and every other
+cell is empty.
 
 The six meter columns occupy positions 14 to 19 without angle data,
 or 17 to 22 with angle data. When an angle source is in use, its name
@@ -2224,7 +2290,7 @@ the angle node).
   (`shared/servo/servo_start_seq.c`, shared with the limit run and the
   automatic test). The hold fades from green to amber and flashes 300ms
   as it fires.
-- The five lines: the sequence's step, as `START, STEP 3 OF 5:
+- The six lines: the sequence's step, as `START, STEP 3 OF 5:
   READ-BACK`, or the limit search's pulse and its step of both sides', as
   `SEARCH 1230us: STEP 28 OF 100`, or the run's step, as `SETTLE 2000us:
   WRITE 1/8, SESSIONS 2`, or the failure of the last sequence, or the first red row's reason,
@@ -2242,7 +2308,8 @@ the angle node).
   once its first measure is in, `VERIFY +0.03°, -0.02°, CENTER +0.05°`:
   1000us, 2000us and the center, each end from its target, the center
   from the zero, `-` for one not measured yet. It turns red at the first one outside the
-  tolerance and green once all three are within.
+  tolerance and green once all three are within; after a PASS, whether the
+  servo has power ([The servo's power after a run](#the-servos-power-after-a-run)).
 - The servo is the SERVO row: RUDDER AUTO's own saved setting
   (`rauto_family`), KST/CHASERVO, HITEC D SERIES or HITEC CLASSIC, apart
   from LIMIT RUN's. The card's SERVO choice and the OPTIONS list's SERVO
@@ -2270,7 +2337,8 @@ NOT ARMED IN 500ms`, `FAILSAFE CLEAR FAILED: STILL LATCHED AFTER 500ms`,
 hold it 2s.` at once where a FAULT 01 read after the supply's ON refuses
 PROG 5V or the PD mini, `Supply refused to switch on: no heartbeat (FAULT
 10). Check stop button and heartbeat wire.` at once where FAULT 10 does, `<step> FAILED: <reason>` for a row that turns red on
-the way, `<step> FAILED: STOP` for a tap on the hold, a STOP or a touch
+the way, `<step> FAILED: ERROR LIMIT` for an error of the bench by its site,
+`<step> FAILED: STOP` for a tap on the hold, a STOP or a touch
 loss. The failure's band goes when the screen is left. A red row names
 the step of its own part: a supply row names PROG 5V or PD MINI, `PROG 5V FAILED: PROGRAMMING: SERVO RAIL BELOW 4.8V` for a
 rail that stays low for the read-back's 1000ms after the 5V reads back ON; PORT PWM's row names PORT
@@ -2611,7 +2679,8 @@ convention: `kind` (`STEP`, `VERIFY` or `SEARCH`), `pulse (us)` (the pulse
 the row was measured at) and `current (A)` (a `SEARCH` row's mean current,
 to 1mA; empty on the other rows). The first 9 columns are those of firmware
 0.23.17 and older, unchanged. The last column, `info`, holds the run's
-description on the first row ([Logs](Screens.md#logs)). LOGS reads files
+description on the first row, and on the last row of a run cut short the key
+`end` ([Logs](Screens.md#logs)). LOGS reads files
 with 9 columns and with 13 alike:
 
 ```text
@@ -2903,6 +2972,16 @@ LIMIT RUN's and RUDDER AUTO's) ends with the SERVO LABEL block:
   recorded.` The other 3 kinds of that servo keep counting.
 - USER LOGS and AUTO LOGS still decide whether a test or a SERVO run
   writes a file.
+- LIMIT RUN, RUDDER AUTO, the AUTOMATIC TEST and a plane's CENTER switch to
+  ARMED and the supply on by themselves, and start no automatic log:
+  no `servo run_NNN.csv`, `SERVOnnn.CSV` or `SUPPLnnn.CSV` from the first step
+  of the hold to SAFE and the supply off after the end, 2000ms at most for the
+  supply. One that is open ends there. With USER LOGS OFF these runs
+  leave no file; CENTER never writes one. The same holds for
+  a run that PLANE starts. On a servo node's port the
+  bench is not the run's: its automatic logs, `SUPPLnnn.CSV` for one, go on.
+  A LIMIT RUN or RUDDER AUTO there leaves the node's own log, `RSRVnnn.CSV` in the Auto log folder with
+  Auto logs ON, too: one row a window of the node ([format](#log)).
 - Without an active servo every run goes to its log folder,
   `ATESTnnn.CSV` and the like.
 - A scan of a servo with runs on the card sets DUT NAME from its
@@ -3767,7 +3846,8 @@ and the report's `ABORTED` line naming the reason:
 | End | Report reason | Error |
 | --- | --- | --- |
 | STOP RUN, on the press | `stopped by the operator` | no |
-| the panel's STOP, any error, a Dial loss | `STOP` | no: the STOP stands already |
+| the panel's STOP | `STOP` | no: the STOP stands already |
+| an error of the bench, a Dial loss | `ERROR` with its site, `ERROR DIAL` | no: the STOP stands already |
 | the node's link without a frame for 500ms | `Servo node lost` | yes |
 | no window for 300ms | `Servo node lost` | yes |
 | a window late twice within 10s: 2 stream periods plus 50ms or more (150ms at 20 packets a second, 250ms at 10); one late gap rides | `Node windows late 2x in 10s` | yes |
@@ -3864,7 +3944,7 @@ verdict is ABORTED, FAIL or NOT STARTED. The names are those of
 | 3 | `SERVO_RUN_C_SETTINGS` | a setting of the run changed |
 | 4 | `SERVO_RUN_C_DECLINED` | a question of the run answered with its end |
 | 5 | `SERVO_RUN_C_NO_ANSWER` | no answer in time: 30s, 300s for an end near the center |
-| 100 | `SERVO_RUN_C_BENCH_STOP` | a stop no person pressed: the far end, a dead touch, an error |
+| 100 | `SERVO_RUN_C_BENCH_STOP` | a stop no person pressed: the far end, a dead touch, an error. The text of this and any other reason names the site of an error behind it, `ERROR TOUCH` |
 | 101 | `SERVO_RUN_C_DISARMED` | the bench went SAFE under the run, by DISARM or by an error |
 | 102 | `SERVO_RUN_C_LINK` | the link to the IOmcu lost |
 | 103 | `SERVO_RUN_C_TOUCH` | touch events lost |
@@ -3934,11 +4014,12 @@ verdict is ABORTED, FAIL or NOT STARTED. The names are those of
 | 316 | `SERVO_RUN_C_VERIFY` | a last measure off its goal |
 | 317 | `SERVO_RUN_C_STOP_SHORT` | a mechanical stop short of the throw |
 | 318 | `SERVO_RUN_C_LIMITS` | TEST: a limit of its report exceeded |
-| 319 | `SERVO_RUN_C_NOT_SEEN` | CENTER: under 20mA all the way and at rest |
+| 319 | `SERVO_RUN_C_NOT_SEEN` | CENTER: under 20mA all the way and at rest; LIMIT RUN without an answer: both ends free, under 20mA all the way |
 | 320 | `SERVO_RUN_C_LOADED` | CENTER: over 150mA at rest |
 | 321 | `SERVO_RUN_C_AT_CENTER` | an end within 30us of the center: the current rises beside it |
 | 322 | `SERVO_RUN_C_END_NEAR` | an end under 40% of its side's travel, left as it was by the person |
 | 323 | `SERVO_RUN_C_ROOM` | RUDDER AUTO in a plane's batch: the servo as read turns the surface too near upright for the angle node; nothing written |
+| 325 | `SERVO_RUN_C_NEW_CENTER` | FINE CENTER: the new NEUTRAL is outside 1360 to 1640us; nothing written |
 | 400 | `SERVO_RUN_C_REFUSED` | the start refused: servo_run_blocked() lists why |
 | 401 | `SERVO_RUN_C_START_PWM` | the start: no pulse on the port |
 | 402 | `SERVO_RUN_C_START_5V` | the start: PROG 5V did not come on |

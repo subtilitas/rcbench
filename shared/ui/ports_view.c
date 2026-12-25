@@ -61,23 +61,36 @@
 #define PITCH    254 /**< the header pitch, 2.54mm */
 #define PIN_W    100     /**< a pin's square                          */
 
-/** @brief The rows of a position from the glass back: S, +, GND. */
+/** @brief The three rows of a position from the glass back. */
 static const int k_row_z[3] = { 1448, 1702, 1956 };
-/** @brief Their tags. */
+/** @brief The tag of each kind of pin: S, +, GND in this order. */
 static const char *const k_row_tag[3] = { "S", "+", "-" };
 
 /**
+ * @brief What pin stands in a row: S, + and GND from the top on V2, GND, +
+ *        and S on V1.
+ * @param row the row, 0 on top
+ * @return 0 for S, 1 for +, 2 for GND
+ */
+static int row_kind(int row)
+{
+    const outbind_roles_t *r = ui_board_roles();
+    return (r != NULL && r->gnd_top) ? 2 - row : row;
+}
+
+/**
  * @brief A row's colour.
- * @param row 0 for S, 1 for +, 2 for GND
+ * @param row the row, 0 on top
  * @param on lit
  * @return the colour
  */
 static gfx_color_t row_color(int row, bool on)
 {
-    if (row == 0) {
+    const int kind = row_kind(row);
+    if (kind == 0) {
         return on ? UI_ACCENT : UI_TEXT;
     }
-    return (row == 1) ? UI_DANGER : UI_TEXT_FAINT;
+    return (kind == 1) ? UI_DANGER : UI_TEXT_FAINT;
 }
 
 /* --------------------------------------------------------- the carrier */
@@ -251,7 +264,7 @@ void ports_view_card(gfx_canvas_t *c, gfx_rect_t r, uint8_t lit)
     const int y = r.y + 8;
     const int top = y + PAIR_HEAD;
     for (int row = 0; row < 3; ++row) {
-        (void)gfx_text(c, x + 4, top + 4 + row * PAIR_ROWP, k_row_tag[row],
+        (void)gfx_text(c, x + 4, top + 4 + row * PAIR_ROWP, k_row_tag[row_kind(row)],
                        &gfx_font_12x24, row_color(row, false), 1);
     }
     pair_conn(c, x + PAIR_TAGS, y, false, lit);
@@ -261,7 +274,9 @@ void ports_view_card(gfx_canvas_t *c, gfx_rect_t r, uint8_t lit)
     const int band_y = top + PAIR_WIN + 108;
     ports_view_band(c, r.x + (r.w - bw) / 2, band_y, 275, false, lit);
     const int ly = band_y + bh + 12;
-    (void)gfx_text(c, x + 4, ly, TR(PV_ORIENT), &gfx_font_8x16, UI_TEXT_DIM, 1);
+    const char *orient = ui_board_roles()->gnd_top ? TR(PV_ORIENT_V1)
+                                                   : TR(PV_ORIENT);
+    (void)gfx_text(c, x + 4, ly, orient, &gfx_font_8x16, UI_TEXT_DIM, 1);
     (void)gfx_text(c, x + 4, ly + 20, TR(PV_WHERE), &gfx_font_8x16,
                    UI_TEXT_DIM, 1);
     (void)gfx_text(c, x + 4, ly + 40, TR(PV_RAILS), &gfx_font_8x16,
@@ -285,7 +300,7 @@ int ports_view_conn(gfx_canvas_t *c, int x, int y, bool j1, int pitch,
     const int wh = 3 * 18 + 6;
     const bool any = (lit & (j1 ? PORTS_J1_ALL : PORTS_J2_ALL)) != 0u;
     for (int row = 0; row < 3; ++row) {
-        (void)gfx_text(c, x + 2, top + 2 + row * 18, k_row_tag[row],
+        (void)gfx_text(c, x + 2, top + 2 + row * 18, k_row_tag[row_kind(row)],
                        &gfx_font_8x16, row_color(row, false), 1);
     }
     gfx_fill_round_rect(c, cx0, top - 2, 4 * pitch, wh, 3, UI_PANEL_SUNK);
@@ -463,7 +478,7 @@ void ports_view_band(gfx_canvas_t *c, int x, int y, int px100, bool notes,
                    y + h - 14, usb, f, UI_TEXT, 1);
     const int tx = bx(&b, J1_U1) + 8;
     for (int row = 0; row < 3; ++row) {
-        (void)gfx_text(c, tx, by(&b, k_row_z[row]) - 6, k_row_tag[row], f,
+        (void)gfx_text(c, tx, by(&b, k_row_z[row]) - 6, k_row_tag[row_kind(row)], f,
                        row_color(row, false), 1);
     }
     const int nx = bx(&b, 8100);

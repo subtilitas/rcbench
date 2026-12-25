@@ -18,7 +18,11 @@
 #include "log_table_int.h"
 #include "log_compare_int.h"
 
-/** @brief Each footer button's rect, in PV_B_ order. */
+/**
+ * @brief Each footer button's rect, in PV_B_ order.
+ * @param i the button, PV_B_*
+ * @return its box; A|B's for any other value
+ */
 static gfx_rect_t button_rect(int i)
 {
     switch (i) {

@@ -471,6 +471,15 @@ void prog_link_written(prog_link_t *p, const prog_link_write_t *w, bool ack)
     }
 }
 
+void prog_link_not_final(prog_link_t *p, const prog_link_write_t *w)
+{
+    if (p != NULL && w != NULL
+        && p->ask_state == (uint8_t)PROG_LINK_ASK_REFUSED
+        && w->off == ask_reg(p) && w->value == p->ask_value) {
+        p->ask_state = (uint8_t)PROG_LINK_ASK_AGAIN;
+    }
+}
+
 uint8_t prog_link_count(const prog_link_t *p)
 {
     if (p == NULL || !p->up) {
@@ -531,9 +540,9 @@ prog_link_drive_t prog_link_drive(const prog_link_t *p)
         d.target = prog_link_target(p);
         if (d.target == 0u && prog_link_no_drive(p)) {
             /* The port the screen wants, which cannot be driven: named,
-             * with no pin, and nothing goes to the standard outputs. */
+             * with no pin and no pulse, and nothing goes to the standard
+             * outputs. */
             d.target = p->want_target;
-            d.pwm    = p->want_pwm;
         } else if (d.target != 0u) {
             d.pin = prog_link_pin(p, (uint8_t)(d.target - 1u));
             d.pwm = prog_link_pwm(p);

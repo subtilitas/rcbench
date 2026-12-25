@@ -566,6 +566,9 @@ typedef struct {
                                            no error; verdict is PASS */
     servo_rauto_why_t   why;          /**< once DONE */
     servo_test_abort_t  test_why;     /**< for SERVO_RAUTO_WHY_TEST */
+    servo_test_abort_t  error;        /**< the error behind @c why, by its
+                                           site, which the caller names;
+                                           else NONE */
     uint32_t start_ms,                /**< the start, ms */
              end_ms,                  /**< the end, ms */
              phase_ms;                /**< the phase's start, ms */

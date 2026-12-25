@@ -15,7 +15,13 @@
 #include "ui_theme.h"
 #include "ui_widgets.h"
 
-/** @brief Returns whether (@p x, @p y) is inside @p r. */
+/**
+ * @brief Returns whether (@p x, @p y) is inside @p r.
+ * @param r the box
+ * @param x the column, in the box's coordinates
+ * @param y the line, in the box's coordinates
+ * @return true when it is
+ */
 static bool in(gfx_rect_t r, int x, int y) { return gfx_rect_contains(r, x, y); }
 
 /**
@@ -149,14 +155,17 @@ const char *update_fail_text(fw_err_t e)
         [FW_ERR_QUIET]     = TX_UP_WHY_QUIET,
         [FW_ERR_RADIO]     = TX_UP_WHY_RADIO,
         [FW_ERR_GATE]      = TX_UP_WHY_GATE,
+        [FW_ERR_DROPPED]   = TX_UP_WHY_DROPPED,
     };
     const unsigned i = (unsigned)e;
     return ui_tr(i < (unsigned)FW_ERR_COUNT ? k_why[i] : TX_UP_WHY_OTHER);
 }
 
 /**
- * @brief The button at the bottom left: CLOSE after a failure, CANCEL while
- *        downloading and on an UNSIGNED image, which also has the hold.
+ * @brief Whether the button at the bottom left is there: CLOSE after a
+ *        failure, CANCEL while downloading and on an UNSIGNED image, which
+ *        also has the hold.
+ * @return true in these states
  */
 static bool u_has_button(void)
 {
@@ -192,6 +201,7 @@ static void u_tick(float dt_s)
 /**
  * @brief Takes a touch event on INSTALL ANYWAY's hold: it acts when it
  *        completes; sliding off or lifting before that ends it.
+ * @param evt the event of the press that began on the hold
  */
 static void u_hold_event(const touch_event_t *evt)
 {
@@ -215,6 +225,7 @@ static void u_hold_event(const touch_event_t *evt)
 /**
  * @brief Takes a touch event: a press on the button at the bottom left, its
  *        release and its cancel, and on an UNSIGNED image the hold.
+ * @param evt the event; NULL is ignored
  */
 static void u_event(const touch_event_t *evt)
 {

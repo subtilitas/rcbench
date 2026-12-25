@@ -77,19 +77,16 @@ analyser                         0       0 KiB
 logs                             0       0 KiB
 settings                         0       0 KiB
 settings-list                    0       0 KiB
-battery                          0       0 KiB
 balance                          0       0 KiB
 motor-stick                  1,592     199 KiB
 motor-wire                       0       0 KiB
 motor-wire-hold                251      31 KiB
 balance-sim                  3,272     409 KiB
 settings-sim                 3,374     422 KiB
-battery-sim                  3,300     412 KiB
 analyser-chrome             55,204    6900 KiB
 logs-chrome                 28,260    3532 KiB
 settings-chrome             35,958    4495 KiB
 settings-list-chrome        37,319    4665 KiB
-battery-chrome              54,643    6830 KiB
 balance-chrome              57,992    7249 KiB
 motor-stick-chrome          42,805    5351 KiB
 motor-wire-chrome           40,331    5041 KiB
@@ -130,7 +127,7 @@ est. ms and est. fps: not measured
 | `servo-hitec` | the same on the Hitec session |
 | `supply` | the supply screen with its output on, a sample landing every frame: the plot, the readings and the totals repainted; the PLOT and TABLE tabs and the heading row only when the supply starts or stops answering |
 | `motor-wire-hold` | the ESC signal wire session on LEAVE's page, a finger on its 2s hold |
-| `analyser`, `logs`, `settings`, `battery`, `balance`, `motor-stick`, `motor-wire`, `picker`, `wifi` | one steady frame of that screen, chrome cached; `settings` is SETUP's tiles, `motor-stick` ESC STICK open on MOTOR & ESC > PROGRAM |
+| `analyser`, `logs`, `settings`, `balance`, `motor-stick`, `motor-wire`, `picker`, `wifi` | one steady frame of that screen, chrome cached; `settings` is SETUP's tiles, `motor-stick` ESC STICK open on MOTOR & ESC > PROGRAM |
 | `settings-list` | SETUP with PANEL's list open, chrome cached |
 | `wifi-keys` | WI-FI with the Wi-Fi keyboard open, a key typed every frame |
 | `wifi-idle` | WI-FI with the access point up, the idle time 1s shorter in every frame: the page shows it in whole minutes, so nothing is repainted |
@@ -155,7 +152,7 @@ versions measures other figures. A change anywhere in the measured sources
 moves the addresses of code and data, and with them the count of modes it does
 not touch: one change of texts and Hitec code moved 24 of the 37 modes then
 in the table by up to 22 fills. Fills depend on code layout: 18 builds of one tree, with other paddings and link
-orders, gave battery-sim 3167 to 3353 fills, frame 9466 to 9810, servo 2236 to 2693
+orders, gave frame 9466 to 9810 fills, servo 2236 to 2693
 and settings-list-chrome 36320 to 37282. `frame_cost.py --check-doc` therefore checks
 the table to a tolerance of 3%, and never less than 500 fills. No two of the 18 builds
 differ by more than that. This check does not tightly constrain rows under about 700 fills. It fails, too, when the line
@@ -250,7 +247,7 @@ increased drawing work in the model; it does not detect a missed display deadlin
 
 | Modes | Ceiling (fills) | Catches |
 | --- | ---: | --- |
-| `overview`, `analyser`, `logs`, `settings`, `settings-list`, `battery`, `balance`, `motor-wire`, `motor-wire-hold`, `picker`, `wifi` | 1,000 | a screen with cached chrome that has started repainting |
+| `overview`, `analyser`, `logs`, `settings`, `settings-list`, `balance`, `motor-wire`, `motor-wire-hold`, `picker`, `wifi` | 1,000 | a screen with cached chrome that has started repainting |
 | `overview-guide` | 1,000 | guide marks that draw more than their badges and brackets |
 | `overview-focus` | 1,300 | a focus move that repaints a tile or the screen |
 | `servo` | 3,000 | a growing arm and grip drawing |
@@ -260,8 +257,8 @@ increased drawing work in the model; it does not detect a missed display deadlin
 | `servo-test` | 1,000 | a moving arm or a new reading that repaints the TEST page |
 | `servo-kst`, `servo-hitec`, `wifi-idle`, `imu`, `imu-hold`, `balance-node` | 1,000 | a PD mini reading the state line does not show that repaints the session, an idle second inside the minute shown that repaints WI-FI, a reading or the hold's fill that repaints SETUP > WIRELESS > IMU whole, or a balance node's report that repaints BALANCE whole |
 | `motor-stick` | 2,000 | a growing steady frame of ESC STICK, 1,713 fills in the table above |
-| the three `-sim` modes | 3,600 | a watermark that has grown past the full canvas |
-| the eleven `-chrome` modes | 72,000 | a growing full repaint |
+| the two `-sim` modes | 3,600 | a watermark that has grown past the full canvas |
+| the ten `-chrome` modes | 72,000 | a growing full repaint |
 | `wifi-keys` | 42,000 | a key of the Wi-Fi keyboard that repaints more than the screen |
 
 `tools/check_docs.py` holds this table to `CEILINGS` in
@@ -363,7 +360,6 @@ fill and a write-back for every line. The time of one clear, set as
 | `logs` | LOGS, the file list | not measured | not measured | not measured | not measured | not measured |
 | `settings` | SETUP's tiles | not measured | not measured | not measured | not measured | not measured |
 | `settings-list` | SETUP > PANEL's list | not measured | not measured | not measured | not measured | not measured |
-| `battery` | BATTERY | not measured | not measured | not measured | not measured | not measured |
 | `balance` | BALANCE | not measured | not measured | not measured | not measured | not measured |
 | `motor-stick` | ESC STICK open on MOTOR & ESC > PROGRAM | not measured | not measured | not measured | not measured | not measured |
 | `motor-wire` | the ESC signal wire session at rest on a read ESC, MOTOR & ESC > PROGRAM | not measured | not measured | not measured | not measured | not measured |
@@ -413,7 +409,7 @@ its stack less 1024 bytes.
 
 | Task | Entry | Stack (bytes) | Deepest chain (bytes) | Spare below the margin (bytes) |
 | --- | --- | ---: | ---: | ---: |
-| `main` | `main_task`, which calls `app_main` and runs the UI | 8,192 | 6,416 | 736 |
+| `main` | `main_task`, which calls `app_main` and runs the UI | 8,192 | 6,592 | 560 |
 | `control` | `control_task` | 6,144 | 4,240 | 864 |
 | `runlog` | `log_task` | 6,656 | 4,336 | 1,280 |
 | `knob` | `knob_task`, the rotary knob's reader | 3,072 | 1,168 | 864 |
@@ -516,7 +512,7 @@ the tool cannot see, and each depth above is a lower bound for that reason:
   `CU_CALLS`,
   `PROG_CALLS`, `UI_HOOK_CALLS`, `TAKE_CALLS`, `CARD_CALLS`, `FAULT_CALLS`,
   `SERVO_STORE_CALLS`):
-  504 such
+  514 such
   calls are reachable from `main_task`, most of them in ESP-IDF's storage
   and display drivers;
 - jumps through a register: a switch table, which stays inside its

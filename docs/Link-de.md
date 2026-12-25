@@ -174,7 +174,7 @@ gestartet — das ist eine andere Diagnose als ein Bus ohne Fehler.
 
 Das Protokoll verwendet Pages mit bis zu 32 Registern zu je sechzehn Bit.
 Gelesen und geschrieben wird in Registerfenstern. Der IOmcu sendet nur als Antwort auf eine Anfrage.
-Protokollversion 4.60. Die Major-Version ist Register 0 der Page 0. Die Major
+Protokollversion 4.61. Die Major-Version ist Register 0 der Page 0. Die Major
 ändert sich, wenn ein Register seine Bedeutung wechselt oder eine Page
 umnummeriert wird; die Minor, wenn eine Page oder ein Register am Ende
 hinzukommt, was ein älteres Panel ignorieren kann.
@@ -336,7 +336,7 @@ an einem Port eines Servomoduls
 ([Der classic-Einstieg in einer Transaktion](LinkHitec-de.md#der-classic-einstieg-in-einer-transaktion)).
 Ab 4.48 nummeriert der rbmod-Carrier seine Programmierports und seine
 Ausgänge in der Positionsfolge ihrer Stecker: PROG-Port 0 ist J1 Position 1
-(GPIO 0), Ausgangskanal 0 der niedrigste gebundene von J2 Positionen 1 bis
+(GPIO 0; ab 4.61 bei V1 GPIO 15), Ausgangskanal 0 der niedrigste gebundene von J2 Positionen 1 bis
 4 (GPIO 5, 4, 2, 1); beim Start bringt er eine Zuordnung,
 Kanaleinstellungen und Messzuordnungen, die ein älteres Image gespeichert
 hat, in diese Reihenfolge. Ein Carrier mit 4.36 bis 4.47 nummeriert seine Ports
@@ -392,6 +392,10 @@ Ab 4.60 decodiert RX_PASS CRSF, Bus 3, und treibt die zugeordneten PWM-Ausgänge
 seinen Kanälen ([CRSF auf den PWM-Ausgängen](LinkRx-de.md#crsf-auf-den-pwm-ausgängen-ab-460)).
 Ein IOmcu vor 4.60 lehnt `ENABLE` 1 darauf mit BAD_VALUE ab, und das Panel fragt ihn
 nicht.
+Ab 4.61 bedient der IOmcu des rbmod-Carriers (Board 2) [BOARD](#board) (0x50), die
+Version des Carriers, die den GPIO jedes Programmierports bestimmt. Ein IOmcu
+vor 4.61 und jedes andere Board lehnen die Page mit BAD_PAGE ab; das Panel
+fragt sie nicht und nimmt einen Carrier von 4.48 bis 4.60 als V2.
 Der IOmcu liest die Minor des Panels nicht. Ein älteres Panel schreibt
 keine Page, die es nicht kennt.
 
@@ -1604,6 +1608,7 @@ den eine Page als anderweitig gehalten ablehnt, eines je Angebot alle 5s.
 | 0x4B | `RX_PASS` | lesen, schreiben | die Kanäle eines Bus-Empfängers auf den PWM-Ausgängen, auf dem IOmcu decodiert (seit 4.55; Boards 1 und 2): Zustand, Flags, Bus, Zähler, `ENABLE` (Bit 0 EIN, Bit 1 bis 2 die S.BUS-Skala seit 4.56), und die `MAP` der Bank-Kanäle 1 bis 16 ([Bus-Empfänger auf den PWM-Ausgängen](LinkRx-de.md#bus-empfänger-auf-den-pwm-ausgängen-rx_pass)) |
 | 0x4E | `RX_FRAME` | lesen | der neueste Frame einer SUMD- oder CRSF-Leitung, auf dem IOmcu decodiert (seit 4.59; Boards 1 und 2): 32 Register, Frame-Zähler, Flags, Bus und Kanalzahl, Länge, Alter, Fehlerzähler, der Funkbericht, die Kanäle 1 bis 16 in us und die Bytes 64 bis 71; ein Lesen ab Register 0 hält den Frame für beide Pages fest ([Decodierte Frames](LinkRx-de.md#decodierte-frames-rx_frame-und-rx_fraw-ab-459)) |
 | 0x4F | `RX_FRAW` | lesen | die Bytes 0 bis 63 des Frames, den `RX_FRAME` festhält, Low-Byte zuerst: 32 Register (seit 4.59) |
+| 0x50 | BOARD | lesen, schreiben | nur Board 2 (seit 4.61): Register 0 `REV`, die Version des rbmod-Carriers, 1 V1 oder 2 V2. Im Flash gespeichert; 2 ohne gespeicherten Wert ([BOARD](#board)) |
 | 0xE0 | `CONSOLE` | lesen, schreiben | nur in Debug-Konsolen-Builds (`IOMCU_CONSOLE`); kein veröffentlichtes Image hat sie: [Die Prüfstandskonsole](BenchConsole-de.md#über-den-link-ohne-usb-am-iomcu) |
 | 0xF0 | UPDATE_CTL | lesen, schreiben | das Firmware-Update des IOmcu selbst (seit 4.22; über Majors eingefroren): 32 Register. Version, Zustand, Fehler, Slot, Sektoren je Slot, nächster Block, Größe des Images, dann das Kommando in Register 8 mit bis zu 3 Argumenten und ein SHA-256-Digest in Register 16 bis 31. Ein Schreiben, das kein Kommando ist, wird mit READ_ONLY abgelehnt. [Firmware-Update über den Link](#firmware-update-über-den-link) hat die Regeln. Nichts wird behalten |
 | 0xF1 | UPDATE_DATA | lesen, schreiben | die 64 Byte des aktuellen Blocks, in jedem Register das niederwertige Byte zuerst (seit 4.22; über Majors eingefroren): 32 Register. FINISH nimmt den erwarteten SHA-256 aus Register 0 bis 15. Nichts wird behalten |
@@ -2045,7 +2050,7 @@ Wort zuerst.
 | 11, 12 | `COUNT` | gehaltene Ereignisse oder Samples |
 | 13, 14 | `TRIG` | das Ereignis oder Sample des Triggers; 0xFFFFFFFF keines |
 | 15, 16 | `BYTES` | die Länge des Captures, Byte |
-| 17, 18 | `CRC` | CRC-32 über die Bytes, wie ZIP sie nimmt (`link_crc32()`) |
+| 17, 18 | `CRC` | CRC-32 über die Bytes, wie ZIP sie nimmt (`la_crc32()` auf dem IOmcu, `base_crc32_small()` auf dem Panel) |
 | 19 | `BLOCKS` | Blöcke zu 62 Byte |
 | 20 | `GEN` | die Nummer des Captures: 1 mehr für jeden gestarteten Capture, modulo 65536 |
 | 21 | `FLAGS` | Bit 0 eine Capture-Quelle, Bit 1 der Capture hat einen Zustand verloren, Bit 2 ein gewählter Pin ist einer, den der Prüfstand hält |
@@ -2056,7 +2061,7 @@ gehalten ist. Die Layouts sind die von `protocols/la/include/la_fmt.h`,
 mit Ereignis oder Sample 0 bei Byte 0 und einer Kapazität von `COUNT`.
 
 LA_CTL, schreiben. Die Register 0 bis 3 sind ein Frame, ein Befehl: die
-Operation (1 ARM, 2 STOP, 3 CLEAR), ihre SEQ, für ARM `link_kst_crc()` der
+Operation (1 ARM, 2 STOP, 3 CLEAR), ihre SEQ, für ARM `link_regs_crc()` der
 Register 4 bis 19, und 0. Ein Fenster, das im Frame beginnt oder einen Teil
 davon hält, wird mit BAD_RANGE abgelehnt. Die Register 4 bis 19 legen die
 Anfrage eines ARM bereit:
@@ -2155,13 +2160,14 @@ Auf Board 2 hält der IOmcu jede Rolle auf ihrem Pin:
   anderen Pin wird mit BAD_VALUE abgelehnt. Ein Slot mit Treiber NONE wird
   nicht geprüft.
 - PROG: der PIN jedes Ports ist sein eigener Pin (Port 0 GPIO 0, Port 1
-  GPIO 13, Port 2 GPIO 14, Port 3 GPIO 15; J1 Positionen 1 bis 4). FUNC ist ab jedem Start NONE; ab
+  GPIO 13, Port 2 GPIO 14, Port 3 GPIO 15; J1 Positionen 1 bis 4). Steht
+  [BOARD](#board) auf V1, sind es GPIO 15, 0, 13 und 14. FUNC ist ab jedem Start NONE; ab
   4.36 nimmt sie NONE oder SERVO PWM, den Puls des Servotesters
   ([Carrier: Der Programmierport](Carrier-de.md#der-programmierport)). Ein
   PIN-Schreiben eines anderen Pins, auch `LINK_PG_PIN_NONE`, und ein
   FUNC-Schreiben einer DShot-Rate werden mit BAD_VALUE abgelehnt; ein
-  Carrier mit 4.35 oder älter lehnt auch SERVO PWM ab. SERVO PWM auf Port 0
-  (GPIO 0) wird abgelehnt, solange PWM04 (GPIO 1, Slice 0) einen PWM-Slot
+  Carrier mit 4.35 oder älter lehnt auch SERVO PWM ab. SERVO PWM auf dem
+  Port an GPIO 0 wird abgelehnt, solange PWM04 (GPIO 1, Slice 0) einen PWM-Slot
   trägt, wie auf jedem Board, und ein auf diesem Slice gebundener PWM-Slot
   lässt den Port zuerst los. Ein OUTPUTS-Schreiben oder ein BIND-Commit,
   das einen PWM-Slot auf den Slice eines SERVO-PWM-Ports legt, wird
@@ -2204,6 +2210,30 @@ Rollen, die Pins jeder Page am Pin der Rolle und an den Pins daneben, einen
 Datensatz des Moduls auf den Pins des Carriers, die Map des INA3221 geprüft
 und gespeichert und das je Board gewählte
 Image.
+
+#### BOARD
+
+Ab 4.61 hält Page 0x50 die Version des rbmod-Carriers. Das normale Image von
+Board 2 bedient sie; sein Logic-Analyser-Image und jedes andere Board lehnen
+sie mit BAD_PAGE ab.
+
+| Register | Name | Zugriff | Hält |
+| --- | --- | --- | --- |
+| 0 | `REV` | lesen, schreiben | 1 V1 (Rev 1), 2 V2 (Rev 2). Ausgelesen: die geltende Version |
+
+Ein Schreiben gilt als Ganzes, und die Werte unten gelten vor seiner Antwort:
+
+| Geschrieben | Antwort |
+| --- | --- |
+| die geltende Version | angenommen, nichts ändert sich; der Datensatz im Flash wird erneut geschrieben, wenn sein letztes Speichern fehlgeschlagen ist |
+| die andere Version | angenommen: PROG-Port n ist J1 Position n dieser Version, Slew und Endpunkte der Ports und die Messzuordnungen 0x10 bis 0x13 gehen auf den Port am selben GPIO, FUNC jedes Ports ist NONE, und der Datensatz im Flash wird mit `order` 1 (V2) oder 2 (V1) geschrieben |
+| die andere Version bei ARMED oder angefordertem ARMED, mit einer Programmiersitzung oder einer Empfängerleitung auf einem Port, mit angefordertem Ausgang des PD mini oder PROG 5V oder während eines Firmware-Updates | BUSY, nichts ändert sich |
+| jeder andere Wert | BAD_VALUE, nichts ändert sich |
+| die andere Version, und der Chip gibt den Ports ihre Pins nicht | BAD_VALUE. Version, Pins und Messzuordnungen bleiben; PWM und TARGET von PROG sind 0 |
+
+Das Panel liest die Page bei jedem Verbindungsaufbau, bevor es PROG und
+SENSE_MAP liest, und liest diese zwei nach einem Wechsel erneut
+([Carrier: V1 oder V2](Carrier-de.md#v1-oder-v2)).
 
 ### Das entfernte Servomodul
 
@@ -3406,7 +3436,7 @@ läuft, eine Sitzung, mit der nur das gewöhnliche Polling spricht, eine
 Prüfung, die den fälligen Neustart findet oder einen Neustart, der nie kommt,
 ein ABORT bei der Prüfung, das verloren geht, abgelehnt wird oder nicht
 greift, und ein Löschen nach BUY, das scheitert oder auf die Sperre wartet, auch über einen
-Neustart hinweg. `test_link_sha256` prüft den Hash an den Vektoren aus FIPS 180-4.
+Neustart hinweg. `test_base_sha256` prüft den Hash an den Vektoren aus FIPS 180-4.
 `test_link_pages` prüft die eingefrorenen Registernummern.
 
 ### Bit Timing

@@ -94,7 +94,10 @@ static prnb_claim_t   s_folder;
 /** @brief The DEVICE job's number while it downloads. */
 static uint32_t       s_gen;
 
-/** @brief The release the panel runs: the tag the bundle is fetched of. */
+/**
+ * @brief The release the panel runs: the tag the bundle is fetched of.
+ * @return the version this firmware was built as
+ */
 static fw_version_t release(void)
 {
     return (fw_version_t){ RCBENCH_VERSION_MAJOR, RCBENCH_VERSION_MINOR,
@@ -122,7 +125,15 @@ static void path_of(const char *name, char *out, size_t n)
 #define PATH_MAX_B (sizeof(STORAGE_MOUNT_POINT) + sizeof(CARD_PRINTER_CONF) \
                     + PRNB_FILE_NAME_MAX + 2u)
 
-/** @brief prnb_io_t.card: what the card holds as @p name. */
+/**
+ * @brief prnb_io_t.card: what the card holds as @p name.
+ * @param ctx the work_t, whose buffer takes the file's text
+ * @param name "<id>.prn"
+ * @param version receives the file's version for PRNB_CARD_VERSION
+ * @return PRNB_CARD_NONE for no such file, PRNB_CARD_REFUSED for an empty
+ *         file, one past PRN_FILE_MAX (8192 bytes) or one the reader refuses,
+ *         PRNB_CARD_ERROR for a folder and a card that does not read
+ */
 static prnb_card_t io_card(void *ctx, const char *name, uint16_t *version)
 {
     work_t *w = ctx;
@@ -151,7 +162,14 @@ static prnb_card_t io_card(void *ctx, const char *name, uint16_t *version)
     return prnb_card_version(w->card, got, name, &w->spec, version);
 }
 
-/** @brief prnb_io_t.write: @p n bytes as @p name, synced to the card. */
+/**
+ * @brief prnb_io_t.write: @p n bytes as @p name, synced to the card.
+ * @param ctx unused
+ * @param name the file's name
+ * @param d the bytes
+ * @param n how many
+ * @return true when every byte is on the card
+ */
 static bool io_write(void *ctx, const char *name, const uint8_t *d, size_t n)
 {
     (void)ctx;
@@ -168,8 +186,14 @@ static bool io_write(void *ctx, const char *name, const uint8_t *d, size_t n)
     return ok;
 }
 
-/** @brief prnb_io_t.rename: FatFs's, which renames over no file; the
- *         bundle's writer moves the old file aside first (write_one()). */
+/**
+ * @brief prnb_io_t.rename: FatFs's, which renames over no file; the bundle's
+ *        writer moves the old file aside first (write_one()).
+ * @param ctx unused
+ * @param from the file's name
+ * @param to its new name
+ * @return true when it was renamed; false also while a file named @p to exists
+ */
 static bool io_rename(void *ctx, const char *from, const char *to)
 {
     (void)ctx;
@@ -179,7 +203,11 @@ static bool io_rename(void *ctx, const char *from, const char *to)
     return rename(a, b) == 0;
 }
 
-/** @brief prnb_io_t.remove. */
+/**
+ * @brief prnb_io_t.remove: delete the file; none there is not an error.
+ * @param ctx unused
+ * @param name the file's name
+ */
 static void io_remove(void *ctx, const char *name)
 {
     (void)ctx;
@@ -344,28 +372,25 @@ static void fail_download(const wa_fetch_t *f)
     fail(code, why);
 }
 
-/** @brief The hold: start the DEVICE job, or say why not on the band. */
+/**
+ * @brief The hold is complete: start the DEVICE job, or say why not on the
+ *        band.
+ * @param armed true while the bench is armed, which refuses the job
+ */
 static void request(bool armed)
 {
-    if (atomic_load(&s_busy)) {
-        ui_router_set_notice(TR(UPD_PRN_WHY_RUNNING));
-        return;
-    }
-    if (!s_wifi_ok) {
-        /* wifi_access_init() failed: none of its calls may run. */
-        ui_router_set_notice(TR(UPD_PRN_WHY_NO_WIFI));
-        return;
-    }
-    if (panel_devimg_busy() || panel_devupd_busy()) {
-        ui_router_set_notice(TR(UPD_PRN_WHY_BUSY));
-        return;
-    }
-    if (!storage_mounted()) {
-        ui_router_set_notice(TR(UPD_PRN_NO_CARD));
-        return;
-    }
     char name[PRNB_NAME_MAX];
-    if (!prnb_asset_name(release(), name, sizeof(name))) {
+    const upd_prn_ask_t ask = {
+        .running = atomic_load(&s_busy),
+        /* false: wifi_access_init() failed, and none of its calls may run */
+        .wifi    = s_wifi_ok,
+        .other   = panel_devimg_busy() || panel_devupd_busy(),
+        .card    = storage_mounted(),
+        .name    = prnb_asset_name(release(), name, sizeof(name)),
+    };
+    const char *no = upd_prn_refusal(&ask);
+    if (no != NULL) {
+        ui_router_set_notice(no);
         return;
     }
     const wa_got_t got = wifi_access_fetch_dev(PRNFETCH_ASSET, release(),

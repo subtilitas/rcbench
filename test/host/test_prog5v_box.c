@@ -583,7 +583,8 @@ static bool one_off(void)
 }
 
 /* The owner stands over a power cycle: the OFF read under a port's hold
- * lets nobody go.  An OFF read with no port does. */
+ * lets nobody go.  An OFF read with no port does: the 5V on after it is
+ * nobody's, and the band says so as it goes. */
 TEST_CASE(the_owner_stands_over_a_power_cycle)
 {
     for (int cycled = 0; cycled < 2; ++cycled) {
@@ -596,7 +597,11 @@ TEST_CASE(the_owner_stands_over_a_power_cycle)
         frame(ST_OFF, cycled != 0);
         frame(ST_ON, false);
         prog5v_box_left(PROG5V_BY_SERVO);
-        CHECK_EQ(one_off(), cycled != 0);
+        CHECK(one_off());               /* its own, or nobody's */
+        ui_router_set_notice(NULL);
+        ui_router_set_alert(NULL);
+        frame(ST_OFF, false);
+        CHECK_EQ(ui_router_alert() == NULL, cycled != 0);
     }
     /* An ON asked again before the first OFF has been read stays owned. */
     fresh(ST_ON);

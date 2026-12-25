@@ -164,6 +164,29 @@ bool lim_seam_pulses(uint8_t fam, const uint16_t p[2])
     return s_wrote;
 }
 
+bool lim_seam_center(uint16_t dus)
+{
+    s_ident.range = false;
+    if (!servo_orig_keep_center(dus)) {
+        return false;
+    }
+    s_wrote = kst_panel_run_neutral(dus) == KST_PROG_MSG_NONE;
+    return s_wrote;
+}
+
+bool lim_seam_center_now(uint16_t dus[3])
+{
+    servo_limrun_servo_t sv;
+    uint16_t raw = 0u;
+    memset(&sv, 0, sizeof(sv));
+    if (!kst_panel_run_neutral_now(&raw)
+        || !lim_seam_servo(SERVO_LIMRUN_FAM_KST, &sv)) {
+        return false;
+    }
+    memcpy(dus, sv.pulse_dus, 3u * sizeof(dus[0]));
+    return true;
+}
+
 bool lim_seam_leave(uint8_t fam)
 {
     return hitec(fam) ? hitec_panel_run_leave() == HITEC_PROG_MSG_NONE

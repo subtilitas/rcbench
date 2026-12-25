@@ -12,6 +12,7 @@
 #include <string.h>
 
 #include "analyser_pass.h"
+#include "base_bytes.h"
 #include "rx_pass_map.h"
 #include "ui_text.h"
 #include "ui_theme.h"
@@ -79,17 +80,6 @@ static int ppm_rows(unsigned raw_len)
 
     return RAW_PPM_HEAD_ROWS
            + (int)(n < RAW_PPM_COL_ROWS ? n : (unsigned)RAW_PPM_COL_ROWS);
-}
-
-/**
- * @brief A 16-bit value of the raw bytes, low byte first.
- * @param raw The bytes.
- * @param at  Where it starts.
- * @return The value.
- */
-static unsigned get16(const uint8_t *raw, unsigned at)
-{
-    return (unsigned)raw[at] | ((unsigned)raw[at + 1u] << 8);
 }
 
 /**
@@ -275,18 +265,20 @@ static void draw_widths(gfx_canvas_t *c, const analyser_raw_layout_t *l,
     const unsigned n = ppm_slots(v->raw_len);
     const int pitch = raw_pitch(ppm_rows(v->raw_len));
     const unsigned fixed = 2u * n;
-    unsigned frame_us = get16(v->raw, fixed);
+    unsigned frame_us = base_le16(v->raw + fixed);
     char text[96];
 
-    snprintf(text, sizeof(text), TR(AN_PPM_SYNC), get16(v->raw, fixed));
+    snprintf(text, sizeof(text), TR(AN_PPM_SYNC),
+             (unsigned)base_le16(v->raw + fixed));
     gfx_text(c, l->grid.x, l->grid.y, text, AN_FONT_FINE,
              ui_theme_color(UI_C_ACCENT), 1);
-    snprintf(text, sizeof(text), TR(AN_PPM_MARK), get16(v->raw, fixed + 2u),
+    snprintf(text, sizeof(text), TR(AN_PPM_MARK),
+             (unsigned)base_le16(v->raw + fixed + 2u),
              v->raw[fixed + 4u] != 0u ? TR(AN_PPM_NEG) : TR(AN_PPM_POS));
     gfx_text(c, l->grid.x, l->grid.y + pitch, text, AN_FONT_FINE,
              ui_theme_color(UI_C_ACCENT), 1);
     for (unsigned i = 0; i < n; ++i) {
-        const unsigned us = get16(v->raw, 2u * i);
+        const unsigned us = base_le16(&v->raw[2u * (size_t)i]);
         const int col = (int)(i / RAW_PPM_COL_ROWS);
         const int row = RAW_PPM_HEAD_ROWS + (int)(i % RAW_PPM_COL_ROWS);
 

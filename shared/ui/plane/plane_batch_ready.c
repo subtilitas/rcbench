@@ -137,6 +137,10 @@ static bool make_cfg(servo_run_cfg_t *c, bool center)
     memcpy(c->servo_id, p->pos[key].servo, sizeof(c->servo_id));
     /* The batch's own pulses, never the ones SERVO was left on. */
     c->profile = pb_profile(plane_ctl_batch()->pulses);
+    if (pb_fine_step()) {
+        pb_fine_cfg(c);
+        return true;
+    }
     if (center) {
         c->kind = SERVO_RUN_CENTER;
         return true;
@@ -155,7 +159,8 @@ static bool make_cfg(servo_run_cfg_t *c, bool center)
         }
         return true;
     }
-    /* A search reads no servo: no programmer is asked for. */
+    /* A search goes on without an answer: KST's programmer alone is asked,
+     * and no other maker's after it. */
     c->family = plane_ctl_batch()->writes ? family_of(r) : 0u;
     c->compare = plane_ctl_batch()->writes;
     if (c->compare && r->ident.known) {
@@ -186,7 +191,7 @@ bool pb_wants(bool *center)
 {
     const plane_step_t s = pb_step();
     *center = s == PLANE_STEP_CENTER || s == PLANE_STEP_CENTERING;
-    return *center || s == PLANE_STEP_READY || s == PLANE_STEP_RUNNING;
+    return *center || pb_fine_step() || s == PLANE_STEP_READY || s == PLANE_STEP_RUNNING;
 }
 
 /** @brief The step's configuration in force; another one's goes first. */
@@ -196,6 +201,8 @@ void pb_cfg_tick(void)
     const bool want = pb_wants(&center) && pb.on
                       && (pb_node_why() == NULL || pb_driven());
     if (pb.set && (!want || pb.set_key != pb.b.key || !servo_run_own()
+                   || (pb.set_kind == (uint8_t)SERVO_RUN_FINE)
+                          != pb_fine_step()
                    || (pb.set_kind == (uint8_t)SERVO_RUN_CENTER) != center)) {
         pb_drop_cfg();
     }
@@ -291,9 +298,13 @@ static void run_rows(void)
             || (w[i].why == TR(RA_NO_ZERO) && servo_run_zero())) {
             continue;           /* the run takes its own at PULSE CENTER */
         }
+        if (strcmp(w[i].why, pb.row[0].why) == 0) {
+            continue;           /* PORT says it already */
+        }
         pb_check_t *r = pb_check(w[i].part[0] != '\0' ? w[i].part : "RUN",
                               w[i].why, !w[i].warn);
         r->warn = w[i].warn;
+        r->waits = w[i].waits;
         if (w[i].why == TR(RA_NODE_STEEP)) {
             /* SERVO's longer tag cuts the labels of this card. */
             steep_row(r);
@@ -333,19 +344,29 @@ static void ports_text(uint16_t ports, char *b, size_t n)
 }
 
 /** @brief The ports the hold drives: the position's, or every one of the
- *         row before the first servo. */
+ *         row before the first servo.  Red with the reason where one of them
+ *         gives no pulse. */
 static void port_row(void)
 {
     uint16_t ports = 0u;
     for (unsigned i = 0u; i < pb.b.ports; ++i) {
         const plane_key_t key = pb.b.at[i];
         if (key < PLANE_KEYS
-            && (pb.b.all ? pb.b.waits[key] : key == pb.b.key)) {
+            && (pb.b.all && !pb_fine_step() ? pb.b.waits[key]
+                                            : key == pb.b.key)) {
             ports |= (uint16_t)(1u << i);
         }
     }
-    pb_check_t *r = pb_check(TR(PL_PORT), NULL, false);
-    ports_text(ports, r->value, sizeof(r->value));
+    const char *why = NULL;
+    for (unsigned i = 0u; !pb_on_node() && i < pb.b.ports && why == NULL; ++i) {
+        why = (ports & (1u << i)) != 0u ? servo_run_port_refusal(i + 1u) : NULL;
+    }
+    pb_check_t *r = pb_check(TR(PL_PORT), why, why != NULL);
+    if (why != NULL) {
+        (void)ready_tag(why, r->value, sizeof(r->value));
+    } else {
+        ports_text(ports, r->value, sizeof(r->value));
+    }
 }
 
 /** @brief The pulses every servo of the batch gets; amber when they are not
@@ -526,12 +547,57 @@ static void rows_fit(void)
     }
 }
 
+/** @brief Why the step's configuration was refused. */
+static void refused_row(void)
+{
+    const bool busy = pb.set_err == (uint8_t)SERVO_RUN_CFG_ARMED
+                      || pb.set_err == (uint8_t)SERVO_RUN_CFG_BUSY;
+    pb_check_t *r = pb_check("RUN", busy ? TR(PB_BUSY) : TR(PB_HELD), true);
+    (void)snprintf(r->value, sizeof(r->value), TR(PB_T_REFUSED),
+                   (unsigned)pb.set_err);
+}
+
+/** @brief FINE CENTER's rows, 3 at most: the port, the pulses, the supply or
+ *         a node's RAIL ON, and what keeps the hold back before them where
+ *         there is no room for all. */
+static void fine_rows(void)
+{
+    port_row();
+    card_row();
+    if (!pb.row[pb.rows - 1u].bad) {
+        --pb.rows;
+    }
+    pulse_row();
+    supply_row();
+    if (!pb_node_rows(false)) {
+        /* Without its node there is nothing more to say. */
+    } else if (pb.set) {
+        run_rows();
+    } else if (pb.set_err != (uint8_t)SERVO_RUN_CFG_OK) {
+        refused_row();
+    }
+    while (pb.rows > 3u) {
+        unsigned out = pb.rows - 1u;
+        while (out > 0u && (pb.row[out].bad || pb.row[out].keep)) {
+            --out;
+        }
+        out = pb.row[out].bad ? pb.rows - 1u : out;
+        --pb.rows;
+        memmove(&pb.row[out], &pb.row[out + 1u],
+                (pb.rows - out) * sizeof(pb.row[0]));
+    }
+}
+
 /** @brief READY's rows for the step now. */
 void pb_rows_tick(void)
 {
     bool center = false;
     pb.rows = 0u;
     if (!pb_wants(&center) || pb_driven()) {
+        return;
+    }
+    if (pb_fine_step()) {
+        fine_rows();
         return;
     }
     port_row();
@@ -566,11 +632,7 @@ void pb_rows_tick(void)
                            (double)pb.st.angle_deg);
         }
     } else if (pb.set_err != (uint8_t)SERVO_RUN_CFG_OK) {
-        pb_check_t *r = pb_check("RUN", (pb.set_err == (uint8_t)SERVO_RUN_CFG_ARMED
-                          || pb.set_err == (uint8_t)SERVO_RUN_CFG_BUSY)
-                             ? TR(PB_BUSY) : TR(PB_HELD), true);
-        (void)snprintf(r->value, sizeof(r->value), TR(PB_T_REFUSED),
-                       (unsigned)pb.set_err);
+        refused_row();
     }
     rows_fit();
 }

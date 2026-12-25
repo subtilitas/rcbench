@@ -6,11 +6,11 @@ The rbmod carrier is the printed circuit board (PCB) under the bench's
 IOmcu (input/output microcontroller). It joins the Waveshare RP2350-CAN
 module, a USB-C PD (Power Delivery) trigger, two buck converters and an
 INA3221 current monitor, and brings out 4 programming ports (J1) and 4
-servo outputs (J2). This page covers rev 2, from the bare board to the
+servo outputs (J2). This page covers rev 2 (V2), from the bare board to the
 first link with the panel. The pins, supplies and limits are in
 [The rbmod carrier](Carrier.md). The schematic, board and production files
 are in [hardware/carrier](../hardware/carrier/README.md), with the steps to
-order the board. A rev 1 board also needs the
+order the board. A rev 1 (V1) board also needs the
 [rev 1 rework](Carrier.md#rev-1-rework).
 
 ![The assembled carrier from the top](../hardware/carrier/images/board-top.png)

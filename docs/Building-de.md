@@ -42,6 +42,7 @@ rcbench/
     clock/                Regeln der Uhr: echtes Datum oder nicht · Zeitstempel · Zeitzonen · die NTP-Anfrage
     text/                 die Wörter der Oberfläche, alle Sprachen in einer Tabelle (nur Header)
     mstime/               überlaufsichere Vergleiche eines 32-Bit-Millisekundenzählers (nur Header)
+    base/                 SHA-256, CRC-32 von ZIP, Bytefolge little und big endian; für mehrere Module
     vibe/                 Messung der Unwucht: Index-Komparator · Demodulator für 1x, 2x und Blattfrequenz · Löser für zwei und vier Läufe
     ledstrip/             LED-Streifen: Farbverlauf · Helligkeit · Modi POWER und TEMPERATURE · Strombegrenzung 0,80A
     dial/                 die Faces des M5Stack Dial: Listen, Werte, Messwerte und Ringe, Link und Binden; das Start-Face des Guition JC3636K518C; auf dem Host gerendert
@@ -137,8 +138,8 @@ Diese Tabelle schreibt `tools/check_layers.py --update` aus der Liste:
 | code 5 | Dienste auf dem Modell des Prüfstands | `shared/devupd` · `shared/prnfiles` · `shared/rsn9` · `shared/settings` · `shared/webaccess` |
 | code 4 | Ausgänge, Updates, die Einrichtung eines Flugzeugs; die Regeln, die alle Funkmodule teilen | `shared/fwupdate` · `shared/ncore` · `shared/outputs` · `shared/plane` |
 | code 3 | Das Modell des Prüfstands, Sensoren, Sicherheit und Kartendateien; die kleinen Bildschirme | `shared/artwork` · `shared/bench` · `shared/can` · `shared/dial` · `shared/files` · `shared/safety` · `shared/sense` |
-| code 2 | Verbindung zum IOmcu, Logs, Empfängerbusse und Servoabläufe; das Aussehen | `shared/link` · `shared/logfile` · `shared/rxbus` · `shared/servo` · `shared/theme` |
-| code 1 | Module, die kein anderes benutzen | `shared/clock` · `shared/esc` · `shared/gfx` · `shared/ledstrip` · `shared/mstime` · `shared/scanner` · `shared/text` · `shared/touch` · `shared/vibe` |
+| code 2 | Verbindung zum IOmcu, Logs, Empfängerbusse und Servoabläufe; das Aussehen | `shared/esc` · `shared/link` · `shared/logfile` · `shared/rxbus` · `shared/servo` · `shared/theme` |
+| code 1 | Module, die kein anderes benutzen | `shared/base` · `shared/clock` · `shared/gfx` · `shared/ledstrip` · `shared/mstime` · `shared/scanner` · `shared/text` · `shared/touch` · `shared/vibe` |
 | code 0 | Je ein Leitungsformat oder eine Bibliothek | `protocols/*` · `third_party/*` |
 | web 4 | Werkzeuge für Build und Größe | `configurator/tools` · `flasher/tools` · `inlay/tools` · `viewer/tools` |
 | web 3 | Die Seiten | `configurator/src` · `flasher/src` · `inlay/src` · `viewer/src` |
@@ -184,7 +185,7 @@ als INTERFACE-Bibliothek `rcbench_<modul>_rp2350`. Includes sind flach:
 | Modul | panel | iomcu | host |
 | --- | :-: | :-: | :-: |
 | `gfx` · `theme` · `touch` · `ui` · `settings` · `logfile` · `files` | ja | | ja |
-| `link` · `bench` · `outputs` · `servo` · `safety` · `can` · `text` · `mstime` · `fwupdate` · `rxbus` · `sumd` · `crsf` · `exbus` | ja | ja | ja |
+| `link` · `bench` · `outputs` · `servo` · `safety` · `can` · `text` · `mstime` · `base` · `fwupdate` · `rxbus` · `sumd` · `crsf` · `exbus` | ja | ja | ja |
 | `artwork` · `esc` · `webaccess` · `clock` | ja | | ja |
 | `ppm` · `i2c_txq` | | ja | ja |
 | `sense` · `pdmini` · `phase_tap` · `kst` · `hitec` · `dshot` · `passthru` | ja | ja | ja |
@@ -991,10 +992,10 @@ die Images tragen `MAJOR.MINOR.PATCH-rcN` als Versionstext und im
 Dateinamen (`rcbench-panel-p4-v0.24.0-rc1.bin`,
 `rcbench-dial-0.24.0-rc1.bin`). Die IDENTITY-Page des IOmcu trägt N ab
 Protokoll 4.50 in Register 9: ein IOmcu auf einem Release Candidate meldet
-sein `-rcN`, und sein Image unterscheidet sich vom Image jedes anderen rc. Der
-Bluetooth-LE-Status der Module und des Dial und BLE OTA
-(Over-the-Air-Update) tragen nur MAJOR.MINOR.PATCH: ein Gerät auf
-0.24.0-rc1 meldet 0.24.0.
+sein `-rcN`, und sein Image unterscheidet sich vom Image jedes anderen rc. Das
+STATUS-Paket der Module trägt N ab 0.24.1-rc8. Der Bluetooth-LE-Status des
+Dial und BLE OTA (Over-the-Air-Update) tragen nur MAJOR.MINOR.PATCH: ein
+Dial auf 0.24.0-rc1 meldet 0.24.0.
 
 `release.yml` liest die Art mit `tools/release_kind.py`, bevor es auf CI
 (Continuous Integration) wartet. Ein Tag im falschen Format lässt den Job

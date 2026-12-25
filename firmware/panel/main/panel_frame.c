@@ -404,7 +404,13 @@ void panel_frame_loop(void)
              * SERVO PWM, and its pulse only with the PROG 5V on
              * (prog_choice.h); the settings as they are elsewhere. */
             prog_choice_set_far_minor(far_minor());
-            prog_choice_tick();
+            /* The carrier's version first: it renumbers the ports. */
+            if (board_rev_frame(armed_now || arm_live_or_coming() || supply_now
+                                || supplies_live_or_coming())) {
+                settings_screen_invalidate();
+                outputs_screen_invalidate();
+            }
+            prog_choice_tick(now_ms());
             prog_node_frame();
             atomic_store(&s_prog_want_target,
                          (unsigned)prog_choice_want_target());
@@ -437,6 +443,7 @@ void panel_frame_loop(void)
             sensors_rows_set_status((uint16_t)atomic_load(&s_sense_parts));
             sensors_rows_set_i228((sens_part_t)atomic_load(&s_sense_i228));
             sensors_rows_set_limits((uint16_t)atomic_load(&s_sense_limits));
+            servo_screen_set_position_ms(servo_link_position_ms());
             if (servo_link_take_sweep_refused()) {
                 servo_screen_sweep_refused();
             }

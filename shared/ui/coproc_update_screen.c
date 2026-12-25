@@ -70,8 +70,12 @@ static struct {
 
 void coproc_update_screen_invalidate(void) { s.drawn_mask = 0; }
 
-/** @brief The order of an rc: rc 1 to 255 by number, the final release (0)
- *         above them all. */
+/**
+ * @brief The order of an rc: rc 1 to 255 by number, the final release (0)
+ *        above them all.
+ * @param rc the rc, 0 for the final release
+ * @return the rank, 1 to 256
+ */
 static unsigned rc_rank(uint16_t rc)
 {
     return rc == 0u ? (unsigned)FW_VERSION_RC_MAX + 1u : (unsigned)rc;
@@ -169,7 +173,11 @@ static void enter(void)
 
 /* ---------------------------------------------------------------- drawing */
 
-/** @brief Gives the progress view's text for a step. */
+/**
+ * @brief Gives the progress view's text for a step.
+ * @param step the step
+ * @return the text, in the language showing; PREPARE's for an unknown step
+ */
 static const char *step_text(cu_step_t step)
 {
     switch (step) {
@@ -239,7 +247,12 @@ static void render_progress(gfx_canvas_t *c, unsigned bit)
     }
 }
 
-/** @brief Draws the screen. */
+/**
+ * @brief Draws the screen.
+ * @param c the canvas
+ * @param buffer_index the framebuffer drawn into; the mask has a bit for 0 to
+ *                     7
+ */
 static void render(gfx_canvas_t *c, int buffer_index)
 {
     /* A framebuffer index the mask has no bit for is redrawn whole. */

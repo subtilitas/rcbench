@@ -154,6 +154,7 @@ kst_panel_state_t kst_panel_k;
 /**
  * @brief What the panel's slot holds, as the feed last said: no card, a card not
  * formatted as FAT32 or exFAT, or one that cannot be read.
+ * @return the state; CARD_STATE_NONE before the first feed
  */
 static card_state_t card_state(void)
 {
@@ -395,7 +396,11 @@ int kst_panel_text_rows(const char *s)
 
 /* ----------------------------------------------------------------- geometry */
 
-/** @brief Row @p r's index, the frame's row. */
+/**
+ * @brief Row @p r's index, the frame's row.
+ * @param r a row of kpn_rows
+ * @return its index, from 0
+ */
 static int row_no(const row_t *r)
 {
     return (int)(r - kpn_rows);
@@ -626,6 +631,8 @@ void kst_panel_gate(kst_prog_gate_t *g)
  * @brief The settings that reach the port: what the tester drives and whether the
  *        port renders its pulse.  Held while nothing but the programmer reaches
  *        the port.
+ * @param id the setting
+ * @return true while it is held
  */
 static bool holds_setting(setting_id_t id)
 {
@@ -792,6 +799,7 @@ static void model_moved(void)
 
 void kst_panel_feed(const kst_prog_feed_t *f)
 {
+    kst_prog_set_node(&k.prog, settings_text(SET_TEXT_SNODE_ADDR));
     kst_prog_feed(&k.prog, f);
     model_moved();
 }

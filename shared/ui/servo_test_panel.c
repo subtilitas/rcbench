@@ -152,6 +152,7 @@ bool test_on_ina_now(void)
 
 /**
  * @brief Why the INA3221 is not the meter, as a run's report states it.
+ * @return the reason; SERVO_TEST_INA_NONE when there is none to state
  */
 static servo_test_ina_t test_ina_why(void)
 {
@@ -253,6 +254,7 @@ void test_cfg_bench(servo_test_cfg_t *c)
 
 /**
  * @brief What the run asked for, done the way a finger does it here.
+ * @param d what this step asks for; fields left false change nothing
  */
 static void test_apply(const servo_test_do_t *d)
 {
@@ -599,7 +601,10 @@ void servo_screen_test_logger_busy(bool busy)
 /* ----------------------------------------------------------------- drawing */
 
 /**
- * @brief A file's name for the run's number: ATESTnnn.CSV.
+ * @brief The run's report, as the card names it: ATESTnnn.CSV, USER LOGS off,
+ *        not recorded, or being written.
+ * @param b receives the text
+ * @param n its size, bytes
  */
 static void test_file_name(char *b, size_t n)
 {
@@ -662,7 +667,7 @@ void draw_test_box(gfx_canvas_t *c)
         float hold = 0.0f;
         if (v == SERVO_TEST_ABORTED) {
             snprintf(l2, sizeof(l2), "%s",
-                     ui_servo_str(servo_test_abort_str(t->why)));
+                     ui_servo_str(servo_test_why_str(t)));
         } else if (servo_test_max_travel(t, &ms) && servo_test_max_hold(t, &hold)) {
             snprintf(l2, sizeof(l2), TR(SV_TRAVEL_HOLD),
                      (unsigned long)ms, (double)hold);
@@ -853,7 +858,7 @@ void draw_test_lines(gfx_canvas_t *c)
              * the band may show something else by then. */
             snprintf(line, sizeof(line), TR(SV_CARD_LAST_WHY),
                      ui_servo_str(servo_test_verdict_str(v)),
-                     ui_servo_str(servo_test_abort_str(s.test.why)));
+                     ui_servo_str(servo_test_why_str(&s.test)));
             last = ui_theme_color(UI_C_WARN);
         } else {
             char f[SERVO_NAME_SIZE + 4];

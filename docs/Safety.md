@@ -183,6 +183,12 @@ outputs the receiver drives: leaving it sends the DISARM and the OFF in the
 same frame ([The servo supply](Receivers.md#the-servo-supply);
 `test_analyser_supply`).
 
+DISARM on LIVE, SWEEP, RUDDER and RECEIVER switches every output off on the
+press: the bench to SAFE, PROG 5V and the PD mini's output off, whichever
+screen switched them on, an ON on its way included (`svs_all_off()`,
+`analyser_supply_all_off()`). On RECEIVER the receiver on PROG 5V loses its
+supply with the servos.
+
 ## Errors
 
 The rule: an error switches every output off and the bench to SAFE. An
@@ -403,6 +409,18 @@ A panel or a node without these bits does not know the count: there an
 OFF on the node does not last through a CONNECT from the panel, and a STOP
 on the node does (`node_srv_pol_power_on()`, under `test_node_srv_power`).
 
+The node itself refuses what was on its way as the OFF was pressed: a
+central's ON of that output, a programmer's command that switches the supply
+on, and the next port of a row, until 2500ms after the press, the time a new
+2s hold takes and 500ms, and under a run's grant until the next one. The
+panel ends every hold that runs as the node counts the press. A throttle of the
+output goes to 0 and stays there until a new ARM
+([An OFF pressed on the node](Nodes-servo.md#an-off-pressed-on-the-node)). The
+suite `test_plane_batch_node_off` presses it every 20ms of a set-up over a
+link of 0 to 100ms each way, with an ON sent again up to 200ms late: no ON of
+that output follows. It presses it every 100ms inside the 2s hold too, every
+20ms in the last 500ms: nothing of that hold starts.
+
 A run ends by an OFF a person pressed since its start (`off_press.h`):
 `PROG 5V OFF`, `OUTPUT OFF`, a red supply row on READY, `RAIL OFF`,
 `PORT OFF` and `ALL OFF` at the panel, and those on the servo node. That is
@@ -413,12 +431,15 @@ goes SAFE. `test_servo_run_carrier_stop` and `test_servo_run_node_stop` press
 one on a grid over a whole run.
 
 A supply output that is on, held by no programming port and owned by no
-screen goes off as SUPPLY, SERVO, MOTOR & ESC (ESC STICK) or RECEIVER is left
-(`supply_own_left_nobodys()`): after a restart of the panel alone the output
-can be on without a screen that switched it on. The band then reads `Supply
-output off: it was on, but no screen had switched it on.` It stays on while
-a run is under way or PASS-THROUGH is on; the next leave after them switches
-it off. The rule is for the PD mini's output, not for PROG 5V.
+screen goes off as a screen of it is left (`supply_own_nobodys()`): after a
+restart of the panel alone the output can be on without a screen that
+switched it on. The rule holds for the PD mini's output as SUPPLY, SERVO,
+MOTOR & ESC (ESC STICK) or RECEIVER is left, and for PROG 5V on a board that
+switches it as SUPPLY, SERVO or RECEIVER is left. The band then reads `Supply
+output off: it was on, but no screen had switched it on.`, the same with
+`PROG 5V off`, or names both in one line. Either stays on while a run is under
+way (a test, CENTER, a batch, a stick run) or PASS-THROUGH is on; the next
+leave after them switches it off.
 
 The longest calculated write sequences finish within 10000ms. These times
 are computed, not measured: a KST write of 33 steps is 1.93s on the wire after its planning;

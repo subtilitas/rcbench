@@ -337,6 +337,7 @@ TEST_CASE(the_servo_screen_names_the_pins_the_tester_drives)
             fresh();
             ui_text_set_language(lang == 0 ? UI_LANG_EN : UI_LANG_DE);
             settings_set(SET_SERVO_TARGET, (float)st->target);
+            settings_set(SET_SERVO_PORT_PWM, st->pwm ? 1.0f : 0.0f);
             servo_screen_set_pins(st->pins, st->known);
             servo_screen_set_drive(st->drive, st->prog_pin, st->pwm);
             scr->render(&cv, 0);
@@ -549,8 +550,13 @@ TEST_CASE(the_target_line_lists_the_pins_that_fit_and_counts_the_rest)
     check_line(1u, 13u, false, PIN(2), true, "PORT 1 GPIO 13 PWM OFF", true);
     check_line(1u, 63u, false, PIN(2), true, "PORT 1 GPIO 63 PWM OFF", true);
     check_line(4u, 63u, false, PIN(2), true, "PORT 4 GPIO 63 PWM OFF", true);
+    /* Without a pin the setting says whether PORT PWM is OFF. */
+    settings_set(SET_SERVO_PORT_PWM, 0.0f);
     check_line(1u, SERVO_SCREEN_NO_PIN, false, PIN(2), true,
                "PROG PORT 1 PWM OFF", true);
+    settings_set(SET_SERVO_PORT_PWM, 1.0f);
+    check_line(1u, SERVO_SCREEN_NO_PIN, false, PIN(2), true, "PROG PORT 1",
+               true);
     /* Not known and no link name no pin and no port, pins bound or not;
      * a pin and a pulse passed with them are ignored. */
     check_line(SERVO_SCREEN_TARGET_UNKNOWN, 13u, true, PIN(2), true,
@@ -573,6 +579,7 @@ TEST_CASE(the_target_line_lists_the_pins_that_fit_and_counts_the_rest)
     check_line(1u, SERVO_SCREEN_NO_PIN, true, PIN(2), true, "PROG-PORT 1",
                true);
     check_line(1u, 63u, false, PIN(2), true, "PORT 1 GPIO 63 PWM AUS", true);
+    settings_set(SET_SERVO_PORT_PWM, 0.0f);
     check_line(3u, SERVO_SCREEN_NO_PIN, false, PIN(2), true,
                "PROG-PORT 3 PWM AUS", true);
     check_line(SERVO_SCREEN_TARGET_UNKNOWN, SERVO_SCREEN_NO_PIN, false,

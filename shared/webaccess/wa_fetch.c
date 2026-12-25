@@ -11,7 +11,7 @@
 #include <stdio.h>
 #include <string.h>
 
-#include "fw_sha256.h"
+#include "base_sha256.h"
 
 /* ------------------------------------------------------------- the job */
 
@@ -317,6 +317,24 @@ void wa_fetch_on_end(wa_fetch_t *f, uint32_t gen, const wa_fetch_res_t *r)
         f->found = r->found;
     }
     end(f, r->got, r->why);
+}
+
+bool wa_fetch_keeps_image(const wa_fetch_t *f, uint32_t gen, bool stopped,
+                          bool taken, wa_fetch_res_t *r)
+{
+    if (r->got != WA_GOT_STAGED) {
+        return false;
+    }
+    if (stopped || !mine(f, gen)) {
+        r->got = WA_GOT_ABORTED;
+        return false;
+    }
+    if (taken) {
+        r->got = WA_GOT_ABORTED;
+        r->why = WA_WHY_INSTALL;
+        return false;
+    }
+    return true;
 }
 
 /* ---------------------------------------------------------- the runner */
@@ -947,7 +965,7 @@ void wa_run_download(const wa_run_t *r, fw_version_t v, wa_fetch_res_t *out)
     if (!fetch(r, &ks, out)) {
         return;
     }
-    uint8_t want[FW_SHA256_BYTES];
+    uint8_t want[BASE_SHA256_BYTES];
     const fw_rel_err_t se = fw_release_parse_sums(r->sums, sums.n, name,
                                                   want);
     if (se != FW_REL_OK) {
@@ -970,8 +988,8 @@ void wa_run_download(const wa_run_t *r, fw_version_t v, wa_fetch_res_t *out)
     }
 
     report(r, WA_PH_CHECKING, r->up->done, r->up->bytes);
-    uint8_t got[FW_SHA256_BYTES];
-    fw_sha256(r->up->buf, r->up->done, got);
+    uint8_t got[BASE_SHA256_BYTES];
+    base_sha256(r->up->buf, r->up->done, got);
     if (memcmp(got, want, sizeof(got)) != 0) {
         (void)fw_upload_end(r->up, false);
         res(out, WA_GOT_HASH, FW_REL_OK);
@@ -1064,7 +1082,7 @@ void wa_run_device(const wa_run_t *r, fw_version_t v, wa_fetch_res_t *out)
     if (!fetch(r, &ks, out)) {
         return;
     }
-    uint8_t want[FW_SHA256_BYTES];
+    uint8_t want[BASE_SHA256_BYTES];
     const fw_rel_err_t se = fw_release_parse_sums(r->sums, sums.n, r->name,
                                                   want);
     if (se != FW_REL_OK) {
@@ -1086,8 +1104,8 @@ void wa_run_device(const wa_run_t *r, fw_version_t v, wa_fetch_res_t *out)
         return;
     }
     report(r, WA_PH_CHECKING, dev.bytes, dev.bytes);
-    uint8_t got[FW_SHA256_BYTES];
-    fw_sha256(dev.buf, dev.bytes, got);
+    uint8_t got[BASE_SHA256_BYTES];
+    base_sha256(dev.buf, dev.bytes, got);
     if (memcmp(got, want, sizeof(got)) != 0) {
         res(out, WA_GOT_HASH, FW_REL_OK);
         return;
