@@ -389,11 +389,14 @@ static ble_core_frame_t s_frame;    /**< the last frame built */
 static uint32_t         s_frame_at; /**< when it arrives */
 
 static bool s_mute; /**< the GRANT writes get lost */
+static bool s_no_end; /**< a run's end gets lost */
 static bool s_deaf; /**< the panel reads no count of the OFFs */
 
 static void core_write(const rcnode_ctl_t *w)
 {
-    if (s_mute && w->op == RCNODE_OP_SRV_GRANT) {
+    if ((s_mute && w->op == RCNODE_OP_SRV_GRANT)
+        || (s_no_end && w->op == RCNODE_OP_SRV_RUN
+            && w->run_on == RCNODE_RUN_END)) {
         return;
     }
     if (s_ways >= sizeof s_way / sizeof s_way[0]) {
@@ -481,6 +484,7 @@ void core_up(uint16_t mv)
     s_bonded = true;
     s_mum = false;
     s_mute = false;
+    s_no_end = false;
     s_deaf = false;
     s_stop_at = 0u;
     s_off_here = 0u;
@@ -557,6 +561,8 @@ void core_unbond(void) { s_bonded = false; }
 void core_iomcu_mum(void) { s_mum = true; }
 
 void core_mute(bool on) { s_mute = on; }
+
+void core_lose_end(bool on) { s_no_end = on; }
 
 void core_deaf(bool on) { s_deaf = on; }
 

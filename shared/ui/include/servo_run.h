@@ -65,8 +65,8 @@
  *
  * What a run does is unchanged by the way it is started: the ARM + START
  * sequence (servo_start_seq.h), every guard, every error's "all outputs
- * off", and on a servo node port the 2s hold on the node's own card.  TEST
- * on a servo node port is SERVO NODE > TEST's run (srvn_test.h).
+ * off", and on a servo node port without the panel's grant the 2s hold on
+ * the node's own card (servo_run_node_go()).  TEST on a servo node port is SERVO NODE > TEST's run (srvn_test.h).
  *
  * State: the one configuration and the one hold noted, the frame task's.
  * No heap.

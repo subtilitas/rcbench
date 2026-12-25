@@ -21,9 +21,10 @@
  *   port must be on before START, both from SERVO NODE's POWER tab: the
  *   programmer's sessions run at 5.00V, and the run switches neither;
  * - each switch of the bench to ARMED, the run's first and the one after
- *   each programmer session, opens the node's card: the node takes it
- *   after a 2s hold on its own screen (decision 1), so each switch waits
- *   up to SNR_BENCH_MS (12000ms);
+ *   each programmer session, goes under the panel's grant
+ *   (srn_go_begin()).  Without it the first opens the node's card, which
+ *   waits for a 2s hold on its own screen, so each switch waits up to
+ *   SNR_BENCH_MS (12000ms);
  * - the meter's silence is the node stream's 300ms (SNR_STALE_MS).
  *
  * The OFF a run asks at its end switches the port and the rail off, with

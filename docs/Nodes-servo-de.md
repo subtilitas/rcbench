@@ -1059,10 +1059,11 @@ unbekanntes Central in Reichweite kann und was nicht.
 
 ### Die Laufreigabe
 
-Ein LIMIT RUN oder RUDER AUTO an einem Modulport (Bildschirm SERVO)
-geht für jede Sitzung des Servoprogrammierers nach SAFE und danach wieder
-nach ARMED. Das Panel sendet jedes dieser ARMs als SRV_RUN-Beginn
-(`node_srv_grant.c`). Das erste öffnet die RUN-Karte: die ARM-Karte mit
+Ein LIMIT RUN oder RUDER AUTO an einem Modulport geht für jede Sitzung des
+Servoprogrammierers nach SAFE und danach wieder nach ARMED. Das Panel sendet
+jedes dieser ARMs als SRV_RUN-Beginn (`node_srv_grant.c`). Unter der
+[Freigabe des Panels](#die-freigabe-des-panels) öffnet sich keine Karte. Ohne sie
+öffnet das erste die RUN-Karte: die ARM-Karte mit
 dem Titel `ARM FÜR EINEN LAUF`. Ihr 2s-Halten schaltet auf ARMED wie das der
 ARM-Karte und gibt den Lauf für dieses Central und diese Rollen frei. Die
 späteren ARMs des Laufs brauchen keine Karte.
@@ -1093,7 +1094,7 @@ es mit ATT-Fehler 0x13, und das Warten des Panels auf ARMED endet nach
 ### Die Freigabe des Panels
 
 Eine Serie eines Flugzeugs an einem RSN9 startet allein mit dem 2s-Halten am
-Panel. Das Panel sendet SRV_GRANT, sobald sein Halten vollständig ist, vor der
+Panel, ebenso ein LIMIT RUN oder RUDER AUTO vom Bildschirm SERVO. Das Panel sendet SRV_GRANT, sobald sein Halten vollständig ist, vor der
 Spannung, der Schiene, dem Port und dem ARM dieses Laufs. Das Modul nimmt es nur
 als Ganzes an:
 
@@ -1155,11 +1156,18 @@ trägt 3, solange die Reihe steht, und 0 an ihrem Ende.
 | Modul | Panel | Halten |
 | --- | --- | --- |
 | nimmt SRV_GRANT an | sendet es | nur am Panel |
+| nimmt SRV_GRANT an, aber nicht in dem Zustand, in dem das Halten auf SERVO es findet (unten) | sendet keines | am Panel, dann `ARM FÜR EINEN LAUF` am Modul; das Panel sagt es vor dem Halten |
 | nimmt SRV_GRANT an | älter | am Panel, dann `ARM FÜR EINEN LAUF` am Modul |
 | älter, oder Platine 3 | sendet es | am Panel, dann `ARM FÜR EINEN LAUF` am Modul; das Panel sagt es vor dem Halten |
 
-Ein LIMIT RUN oder RUDER AUTO vom Bildschirm SERVO sendet keine Freigabe und
-fragt mit der RUN-Karte. Das Modul kann ein gekoppeltes Telefon nicht von einem
+Eine Serie richtet das Modul unter ihrer Freigabe ein. SERVO nimmt Schiene und
+Ports, wie eine Person sie gelassen hat. Es sendet deshalb nur dann eine Freigabe,
+wenn das Modul SAFE ist, kein anderer Port ein ist und der Sollwert gelesen ist und
+bei 4.90 bis 5.10V liegt. Die Freigabe nennt 5.00V und diesen Sollwert. Sonst würde
+das Modul das ARM des Laufs ablehnen, und die RUN-Karte fragt. Die Zeile ARM der
+READY-Karte zeigt dann `2s HIER, 2s AM MODUL` statt `START SCHALTET ARMED`. TEST an
+einem Modulport sendet keine Freigabe: Sein ARM ist SRV_ARM, das ein gebundenes
+Panel bei APP MODE ein ohne Karte bekommt. Das Modul kann ein gekoppeltes Telefon nicht von einem
 gekoppelten Panel unterscheiden: beide haben einen Bond. Die Handy-App sendet
 kein SRV_GRANT.
 
@@ -1202,7 +1210,7 @@ vorher sendet das Panel keinen Write und nimmt keinen Frame.
 | kein SRV_KA | der Control-Task lief 100ms nicht, das Panel startet neu, Servomodul AUS, die Verbindung getrennt | das Modul hält PANEL LOST 300ms nach dem letzten KEEPALIVE |
 | SRV_STOP | jeder neue Stopp des Panels (`arming_stop_count()`) und jeder Fehler, auf den es reagiert | der erste Write; er wartet nur auf einen laufenden Write und geht erneut, wenn dieser scheitert |
 | SRV_ARM, Wert `LINK_ARM_ALL` (0x0001) für ARM MODUL, sonst die Rollen eines Laufs; an seiner Stelle SRV_RUN-Beginn (0x24) vom ARM + START eines LIMIT RUN oder RUDER AUTO an einem Modulport bis zum Ende des Laufs (`srv_node_run_scope()`), mit der Nummer seiner Freigabe, wo eine steht | der eine Zustand des Prüfstands nahm das ARM an ([Sicherheit, Zwei IOmcus](Safety-de.md#zwei-iomcus-prüfstand-und-servomodul)): 2s Halten von ARM MODUL, mit einem Frame der letzten 500ms, laufendem Control-Task und keinem gesetzten oder offenen STOP; öffnet die ARM-Karte des Moduls (auf einer gebundenen Verbindung bei APP MODE ein schaltet es sofort auf ARMED) oder die RUN-Karte ([Die Laufreigabe](#die-laufreigabe)) | nach STOP, SAFE und dem fälligen KEEPALIVE |
-| SRV_GRANT (0x26) | das 2s-Halten einer Serie an einem Modulport ist vollständig, an einem Modul, das es annimmt (`srv_node_run_go()`); erneut alle 5000ms, solange der Lauf Schritte macht | nach STOP, SAFE, den AUS, dem fälligen KEEPALIVE und SRV_RUN-Ende; vor THROTTLE, ARM, EIN und SETMV |
+| SRV_GRANT (0x26) | das 2s-Halten einer Serie oder von LIMIT RUN oder RUDER AUTO auf SERVO ist an einem Modulport vollständig, an einem Modul, das es annimmt (`srv_node_run_go()`); erneut alle 5000ms, solange der Lauf Schritte macht | nach STOP, SAFE, den AUS, dem fälligen KEEPALIVE und SRV_RUN-Ende; vor THROTTLE, ARM, EIN und SETMV |
 | SRV_WHO (0x27), `rcbench-` und die letzten zwei Bytes der Adresse des Panels in Hex | einmal je Verbindung, auf einer gebundenen Verbindung zu einem Modul, das SRV_GRANT annimmt | zuletzt, solange nichts anderes offen ist |
 | SRV_RUN-Ende | der Rahmen eines solchen Laufs endet, solange die Verbindung steht (das Ende des Laufs, die Seite verlassen); mit 3 zwischen zwei Ports der Reihe von CENTER | nach SAFE, einmal |
 | SRV_ACCEPT (0x23, 1 Byte) | der eine Zustand des Prüfstands fordert die Annahme-Karte des Moduls an; ein Stopp und SAFE verwerfen es | wie SRV_ARM |

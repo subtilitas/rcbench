@@ -357,11 +357,66 @@ servo_run_code_t srn_halt(void)
                ? SERVO_RUN_C_NODE_ERROR : SERVO_RUN_C_NONE;
 }
 
-void srn_go_begin(const servo_run_cfg_t *c)
+/** @brief The grant's number and port: a new one stands.  @param port 1 to 9. */
+static void go_new(uint8_t port)
 {
-    memset(&sn.go, 0, sizeof(sn.go));
+    sn.go_last = (uint16_t)(sn.go_last == UINT16_MAX ? 1u : sn.go_last + 1u);
+    sn.go.run = sn.go_last;
+    sn.go.port = port;
+    sn.go.roles = LINK_ARM_SURFACE;
+}
+
+/** @brief A set point SERVO's runs start on, as nr_rail_5v_why() reads the
+ *         rail.  @param mv It, 0 while the node's is not read. @return true
+ *         then. */
+static bool is_5v(uint16_t mv)
+{
+    return mv >= SNR_RAIL_MV - SNR_RAIL_TOL_MV
+           && mv <= SNR_RAIL_MV + SNR_RAIL_TOL_MV;
+}
+
+bool srn_card_here(void)
+{
+    const unsigned k = servo_node_target();
+    const servo_run_kind_t kind = servo_run_kind();
+    if (servo_run_own() || k == 0u
+        || (kind != SERVO_RUN_LIMIT && kind != SERVO_RUN_RAUTO)) {
+        return false;
+    }
+    /* SERVO takes the node as a person left it, where a configuration sets it
+     * up: what the node would refuse the grant or its ARM for goes by the
+     * card. */
     const srv_view_t *v = srvn_screen_view();
-    if (!v->fresh || (v->f.flags & RCNODE_SF_RUN_FREE) == 0u || c->port == 0u) {
+    const uint16_t others = (uint16_t)(RCNODE_SPT_PORTS & ~(1u << (k - 1u)));
+    return !v->fresh || (v->f.flags & RCNODE_SF_RUN_FREE) == 0u
+           || v->f.arm != RCNODE_SRV_SAFE || (v->f.port_on & others) != 0u
+           || !is_5v(srvn_set_mv(v));
+}
+
+/** @brief srn_go_begin() for LIMIT RUN and RUDDER AUTO of a SERVO screen. */
+static void go_here(void)
+{
+    if (servo_node_target() == 0u || servo_run_kind() == SERVO_RUN_TEST
+        || srn_card_here()) {
+        return;                         /* no card for TEST; else the node's */
+    }
+    /* The programmer's sessions name 5.0V; the rail stands at its own. */
+    go_mv(&sn.go, SNR_RAIL_MV);
+    go_mv(&sn.go, srvn_set_mv(srvn_screen_view()));
+    go_new((uint8_t)servo_node_target());
+}
+
+void srn_go_begin(void)
+{
+    const servo_run_cfg_t *c = svs_run_cfg();
+    memset(&sn.go, 0, sizeof(sn.go));
+    if (c == NULL) {
+        go_here();
+        return;
+    }
+    const srv_view_t *v = srvn_screen_view();
+    if (!v->fresh || (v->f.flags & RCNODE_SF_RUN_FREE) == 0u || !c->node
+        || c->port == 0u) {
         return;                         /* the node's own card, as before */
     }
     uint16_t mv = 0u;
@@ -374,10 +429,7 @@ void srn_go_begin(const servo_run_cfg_t *c)
             go_mv(&sn.go, steps[i]);
         }
     }
-    sn.go_last = (uint16_t)(sn.go_last == UINT16_MAX ? 1u : sn.go_last + 1u);
-    sn.go.run = sn.go_last;
-    sn.go.port = c->port;
-    sn.go.roles = LINK_ARM_SURFACE;
+    go_new(c->port);
 }
 
 void srn_go_follow(bool on)
