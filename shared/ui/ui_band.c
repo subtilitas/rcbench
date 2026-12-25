@@ -628,6 +628,26 @@ bool ui_band_supply_button(band_supply_id_t o)
 }
 
 /**
+ * @brief The line of an output that is on, into s_bubble.para.
+ * @param o   The output.
+ * @param v   Its voltage.
+ * @param off What switches it off.
+ */
+static void supply_line(band_supply_id_t o, const char *v, const char *off)
+{
+    char *p = s_bubble.para;
+    const size_t n = sizeof(s_bubble.para);
+
+    if (o == BAND_SUPPLY_MAIN) {
+        snprintf(p, n, TR(BH_SUPPLY_MAIN), v, off);
+    } else if (o == BAND_SUPPLY_PROG5V) {
+        snprintf(p, n, TR(BH_SUPPLY_PROG5V), v, off);
+    } else {
+        snprintf(p, n, TR(BH_SUPPLY_NODE), v, off);
+    }
+}
+
+/**
  * @brief Line @p i of the supply chip's bubble into s_bubble.para: one for
  *        each output that is on or not known, with its voltage and what
  *        switches it off now, then one while an output is not known.
@@ -645,16 +665,12 @@ bool ui_band_supply_button(band_supply_id_t o)
 static bool supply_para(const band_supply_t *s, int i)
 {
     static const struct {
-        ui_text_id_t line;  /**< the output's line */
         ui_text_id_t off;   /**< the button that switches it off */
         ui_screen_id_t on;  /**< the screen the button is on */
     } k_out[BAND_SUPPLY_COUNT] = {
-        [BAND_SUPPLY_MAIN]   = { TX_BH_SUPPLY_MAIN, TX_SUP_OUTPUT_OFF,
-                                 SCREEN_SUPPLY },
-        [BAND_SUPPLY_PROG5V] = { TX_BH_SUPPLY_PROG5V, TX_P5_OFF,
-                                 SCREEN_SUPPLY },
-        [BAND_SUPPLY_NODE]   = { TX_BH_SUPPLY_NODE, TX_SVN_RAIL_OFF,
-                                 SCREEN_SERVO_NODE },
+        [BAND_SUPPLY_MAIN]   = { TX_SUP_OUTPUT_OFF, SCREEN_SUPPLY },
+        [BAND_SUPPLY_PROG5V] = { TX_P5_OFF, SCREEN_SUPPLY },
+        [BAND_SUPPLY_NODE]   = { TX_SVN_RAIL_OFF, SCREEN_SERVO_NODE },
     };
     int n = 0;
     for (int o = 0; o < (int)BAND_SUPPLY_COUNT; ++o) {
@@ -672,8 +688,7 @@ static bool supply_para(const band_supply_t *s, int i)
                 snprintf(off, sizeof(off), TR(BH_SUPPLY_AT),
                          ui_tr(k_out[o].off), ui_router_title(k_out[o].on));
             }
-            snprintf(s_bubble.para, sizeof(s_bubble.para),
-                     ui_tr(k_out[o].line), v, off);
+            supply_line((band_supply_id_t)o, v, off);
             return true;
         }
     }
