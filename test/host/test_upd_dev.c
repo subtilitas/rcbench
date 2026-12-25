@@ -506,6 +506,55 @@ static void lines_fit(upd_dev_id_t id, upd_dev_view_t v, fw_version_t rel,
     }
 }
 
+/** @brief The widest string drawn on the power node row's line. */
+static int s_line_w;
+
+/** @brief gfx_text_watch()'s function: the power node row's line. */
+static void watch_line(const gfx_canvas_t *c, gfx_rect_t ink)
+{
+    (void)c;
+    const int y = UPD_DEVP_Y0 + UPD_DEVP_PITCH + UPD_DEVP_LINE_DY;
+    if (ink.x < UPD_DEVP_HOLD_X && ink.y >= y - 4 && ink.y < y + 20) {
+        s_line_w = ink.w > s_line_w ? ink.w : s_line_w;
+    }
+}
+
+/* The page draws the line whole: in the rows' face while it fits, in the
+ * narrow one past it.  The watch tells the shown part alone, so a cut line
+ * is shorter than its text. */
+TEST_CASE(the_page_draws_the_widest_line_whole)
+{
+    static gfx_color_t px[UI_PANEL_W * UI_BODY_H];
+    gfx_canvas_t c;
+    gfx_canvas_init(&c, px, UI_PANEL_W, UI_BODY_H, 0);
+    static const struct {
+        fw_version_t v;            /**< running, and the release's */
+        const gfx_font_t *face;    /**< the line's face */
+    } k[] = {
+        { { 0u, 24u, 1u, 10u }, &gfx_font_10x20 },
+        { { 255u, 255u, 255u, 255u }, &gfx_font_8x16 },
+    };
+    for (int lang = 0; lang < 2; ++lang) {
+        for (size_t i = 0; i < sizeof(k) / sizeof(k[0]); ++i) {
+            on_page();
+            ui_text_set_language(lang ? UI_LANG_DE : UI_LANG_EN);
+            upd_dev_view_t v = view_of(DEVUPD_ROW_REINSTALL);
+            v.running = k[i].v;
+            v.carried = k[i].v;
+            v.board = UPD_DEV_BOARD_DISPLAY;
+            upd_dev_set(UPD_DEV_PNODE, &v);
+            char line[96];
+            upd_dev_line(UPD_DEV_PNODE, &v, line, sizeof(line));
+            s_line_w = 0;
+            gfx_text_watch(watch_line);
+            upd_dev_render_page(&c);
+            gfx_text_watch(NULL);
+            CHECK_EQ(s_line_w, gfx_text_width(k[i].face, line, 1));
+        }
+    }
+    ui_text_set_language(UI_LANG_EN);
+}
+
 TEST_CASE(the_lines_and_the_labels_fit_in_both_languages)
 {
     for (int lang = 0; lang < 2; ++lang) {
@@ -840,6 +889,7 @@ int main(void)
     RUN(the_label_follows_the_update_phase);
     RUN(the_entry_counts_the_devices_and_shows_a_running_update);
     RUN(a_nodes_line_names_its_rc_and_the_entry_counts_it);
+    RUN(the_page_draws_the_widest_line_whole);
     RUN(the_lines_and_the_labels_fit_in_both_languages);
     RUN(cancel_is_a_tap_before_end_and_grey_through_the_install);
     RUN(an_unsigned_image_in_memory_warns_on_the_card_and_the_band);
