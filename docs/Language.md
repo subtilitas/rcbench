@@ -57,9 +57,9 @@ manual beside the bench.
   PAUSE, the control, stays English.
 - The screen titles: MOTOR & ESC, SERVO, SUPPLY, RECEIVER, LOGS, SETUP,
   BALANCE, OUTPUTS, SENSORS, SD CARD, WI-FI, FILES, UPDATES, UPDATE,
-  PANEL UPDATE, SERVO NODE, ABOUT, BACKUP, LAYOUT, SEARCH, SETUP CODE,
+  PANEL UPDATE, ABOUT, BACKUP, LAYOUT, SEARCH, SETUP CODE,
   IOMCU, PLANE, KST, HITEC, and SERVO's LIVE, SWEEP, TEST, LIMIT RUN, RUDDER and
-  RUDDER AUTO. The run itself
+  RUDDER AUTO. SERVO NODE is SERVO MODUL. The run itself
   is the Endlagenlauf in German prose. The titles of the bus fault screen are translated:
   CAN BUS FAULT is CAN-BUS-FEHLER and LINK LOST is VERBINDUNG VERLOREN. A tile, a tab of LOGS' strip and the
   band of the screen it opens carry the same word. A note that names a screen names it by its
@@ -131,8 +131,9 @@ the counts.
 | rail | Schiene | the switched servo voltage of the IOmcu board or of a node | Rail, Rails, Rail-…, …-Rail |
 | port | Port | one connector of a servo or an ESC | |
 | PROG PORT, programming port | PROG-PORT, Programmierport | one of the 2 programming connectors: capitals on a screen, the word in prose | programmer port, Programmieranschluss, Programmieranschlüsse |
-| node | Modul (das) | a device of the bench with a radio link: Leistungsmodul (power), Auswuchtmodul (balance), Winkelmodul (angle), Servomodul (servo), Anzeigemodul (display) | Node, Nodes, Node-…, …-Node, …-Nodes |
-| servo node | Servomodul | the node that drives servos and ports | remote servo, remote servo node, Servo-Modul…, Servo-Fernmodul…, Servo-Node… |
+| node | Modul (das) | a device of the bench with a radio link: Leistungsmodul (power), Auswuchtmodul (balance), Winkelmodul (angle), Servo Modul (servo), Anzeigemodul (display) | Node, Nodes, Node-…, …-Node, …-Nodes |
+| servo node | Servo Modul | the node that drives servos and ports, whichever board it has; genitive "des Servo Moduls" | remote servo…, servo module, Servomodul…, Servo-Modul…, Servo-Fernmodul…, Remote-Servo…, Servo-Node… |
+| servo node(9x) | Servo Modul(9x) | the servo node with board 4, 9 servo ports and a rail of its own; no space before the bracket, the name is not inflected; rsn9 only as code: a file, a command, a build target | rsn9… |
 | round node | rundes Modul | the Waveshare 1.85 board as a node | Rundmodul… |
 | node scan | Modulsuche | | |
 | Dial | Dial (das) | the wireless knob, as its maker names it | |
