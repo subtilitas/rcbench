@@ -235,6 +235,7 @@ typedef enum {
 typedef struct {
     uint32_t errors;     /**< the feed's, at the last tap or hold       */
     uint32_t offs;       /**< the feed's, at the last CONNECT           */
+    bool     was_read;   /**< that CONNECT's first read has ended well  */
     yge_prog_feed_t f;       /**< the last feed                               */
     yge_prog_gate_t *gate;   /**< yge_prog_gate_set()                         */
     uint32_t next_id;        /**< the next command's id                       */
