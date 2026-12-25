@@ -13,6 +13,7 @@
 
 #include "mstime.h"
 #include "plane_batch_int.h"
+#include "plane_sum_int.h"
 #include "plane_int.h"
 #include "port_view.h"
 #include "scanner_pane.h"
@@ -131,12 +132,46 @@ void pl_leave_plane(void)
     pl_go(PLANE_PAGE_LIST);
 }
 
+void pl_go_on_list(void)
+{
+    plane_ctl_drop();
+    pl_go(PLANE_PAGE_LIST);
+    if (v.want[0] != '\0') {
+        plane_ctl_ask_open(v.want);
+    }
+}
+
+void plane_screen_show(const char *name, int batch)
+{
+    if (name == NULL || name[0] == '\0') {
+        return;
+    }
+    v.want_batch = (int16_t)batch;
+    if (!plane_ctl_fresh() && strcmp(plane_ctl_name(), name) == 0) {
+        v.want[0] = '\0';
+        if (batch >= 0) {
+            ps_open((unsigned)batch);
+        } else {
+            pl_go(PLANE_PAGE_PLANE);
+        }
+        return;
+    }
+    (void)snprintf(v.want, sizeof(v.want), "%s", name);
+    if (plane_ctl_dirty() && !plane_ctl_fresh()) {
+        pl_go(PLANE_PAGE_PLANE);
+        pl_pop_open(PLANE_POP_LEAVE);
+        return;
+    }
+    pl_go_on_list();
+}
+
 /** @brief The home tag: one level up, or what covers the page closes. */
 static bool back(void)
 {
     if (v.pop != (uint8_t)PLANE_POP_NONE) {
         v.leave_after = false;
         v.creating = false;
+        v.want[0] = '\0';
         pb.leave_after = false;
         pl_pop_close();
         return true;
@@ -160,11 +195,20 @@ static bool back(void)
         if (pb_stop()) {
             return true;        /* what ran ends; the step says how */
         }
+        if (ps_back()) {
+            return true;
+        }
         pb_leave();
         return true;
     case PLANE_PAGE_RUNS:
         if (pb.starting) {
             ui_action_refused(TR(PB_WRITING));
+            return true;
+        }
+        pl_go(PLANE_PAGE_PLANE);
+        return true;
+    case PLANE_PAGE_SUMMARY:
+        if (ps_back()) {
             return true;
         }
         pl_go(PLANE_PAGE_PLANE);
@@ -205,6 +249,7 @@ void plane_screen_listed(void)
 /** @brief A read failed: LIST reads its rows anew, any other page stays. */
 static void relist(void)
 {
+    v.want[0] = '\0';
     if (v.page == (uint8_t)PLANE_PAGE_LIST) {
         plane_ctl_ask_list();
     }
@@ -231,6 +276,10 @@ static void opened(plane_st_t st, const plane_file_res_t *file)
     }
     v.chosen = PLANE_K_NONE;
     pl_go(PLANE_PAGE_PLANE);
+    if (v.want[0] != '\0' && v.want_batch >= 0) {
+        ps_open((unsigned)v.want_batch);
+    }
+    v.want[0] = '\0';
 }
 
 /** @brief A save ended: said in the band; CREATE goes on to the drawing, a
@@ -240,6 +289,9 @@ static void saved(plane_st_t st)
     const bool leave = v.leave_after, created = v.creating;
     v.leave_after = false;
     v.creating = false;
+    if (st != PLANE_ST_OK) {
+        v.want[0] = '\0';
+    }
     if (st == PLANE_ST_CHANGED) {
         pl_pop_open(PLANE_POP_CHANGED);
         return;
@@ -256,8 +308,7 @@ static void saved(plane_st_t st)
     (void)snprintf(buf, sizeof(buf), TR(PL_SAVED), plane_ctl_name());
     ui_router_set_success(buf);
     if (leave && !plane_ctl_dirty()) {
-        plane_ctl_drop();
-        pl_go(PLANE_PAGE_LIST);
+        pl_go_on_list();
     } else if (created && v.page == (uint8_t)PLANE_PAGE_SETUP) {
         v.chosen = PLANE_K_NONE;
         pl_go(PLANE_PAGE_PLANE);
@@ -326,6 +377,7 @@ static void reset(void)
 {
     memset(&v, 0, sizeof(v));
     memset(&pb, 0, sizeof(pb));
+    memset(&ps, 0, sizeof(ps));
     v.chosen = PLANE_K_NONE;
     plane_ctl_init();
 }

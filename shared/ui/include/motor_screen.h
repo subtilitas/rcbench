@@ -53,6 +53,14 @@ typedef struct {
      *        motor_screen_arm_refused() when the bench refuses it; 0 on
      *        every other command. */
     uint32_t         ask;
+    /** @brief MOTOR_CMD_ARM: where the TARGET row had the motors as ARM was
+     *        pressed, nmot_target_t; the ARM goes there or nowhere
+     *        (nmot_route()). */
+    uint8_t          target;
+    uint16_t         node_mask;  /**< and the servo node's outputs then */
+    /** @brief MOTOR_CMD_ARM: the run's first throttle is a wanted one, ESC
+     *        STICK's entry position (srv_thr_entry()). */
+    bool             entry;
 } motor_cmd_t;
 
 /**
@@ -215,6 +223,12 @@ uint8_t motor_dshot_ports(void);
  * @return Bit k for S<k+1>; 0 none or not known.
  */
 uint16_t motor_node_mask(void);
+
+/**
+ * @brief Where the TARGET row has the run's motors.
+ * @return nmot_target_t.
+ */
+uint8_t motor_node_target(void);
 
 /**
  * @brief The servo node's throttle outputs, every frame (node_motor.h):

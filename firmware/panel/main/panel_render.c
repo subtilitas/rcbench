@@ -80,6 +80,7 @@ void kst_ui_service(void)
     feed = s_snap.kst;
     snap_unlock();
     feed.errors = s_prog_asked.asked;
+    feed.offs = prog_offs_asked();
     kst_panel_feed(&feed);
 
     /* The card in the slot now, on the task RESCAN looks on: once for an
@@ -167,6 +168,7 @@ void hitec_ui_service(void)
     feed = s_snap.hitec;
     snap_unlock();
     feed.errors = s_prog_asked.asked;
+    feed.offs = prog_offs_asked();
     hitec_panel_feed(&feed);
 
     while (uxQueueSpacesAvailable(s_hitec_q) > 0u && hitec_panel_take(&cmd)) {
@@ -1035,6 +1037,7 @@ void esc_ui_service(void)
     feed = s_snap.esc;
     snap_unlock();
     feed.errors = s_prog_asked.asked;
+    feed.offs = prog_offs_asked();
     esc_wire_panel_feed(&feed);
     while (uxQueueSpacesAvailable(s_esc_q) > 0u
            && esc_wire_panel_next_cmd(&cmd)) {
@@ -1070,6 +1073,7 @@ void yge_ui_service(void)
     feed = s_snap.yge;
     snap_unlock();
     feed.errors = s_prog_asked.asked;
+    feed.offs = prog_offs_asked();
     yge_panel_feed(&feed);
     while (uxQueueSpacesAvailable(s_yge_q) > 0u && yge_panel_next_cmd(&cmd)) {
         if (xQueueSend(s_yge_q, &cmd, 0) != pdTRUE) {

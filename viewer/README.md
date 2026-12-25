@@ -1,7 +1,8 @@
 # rcbench log viewer
 
 This static page plots a run file of the bench on a computer, or compares
-up to 4 run files of one kind. It is served at `/rcbench/logs/` on the
+up to 4 run files of one kind, and shows a [plane's batch](#a-planes-batch)
+left against right. It is served at `/rcbench/logs/` on the
 repository's GitHub Pages site, beside the configurator at `/rcbench/` and
 the web flasher at `/rcbench/flash/`. The user picks `.CSV` files or drops
 them on the page; the browser reads them and the page uploads nothing. The
@@ -173,11 +174,60 @@ compares every figure to 5 significant digits and fails when the host
 suite's own copy of the JSON differs from the viewer's. The table's code
 is loaded when TABLE is first shown.
 
+## A plane's batch
+
+`plane.csv` and `batch_NNN.csv` ([Planes](../docs/Planes.md#the-files)) open
+from a folder or as files:
+
+| Control | Takes | Finds a run |
+| --- | --- | --- |
+| OPEN FOLDER, or a folder dropped | the SD card, its folder `Planes`, or one plane's folder | in `Servos/<id>/` or `USER/LOGS` of the folder |
+| OPEN FILE, or files dropped | `plane.csv`, `batch_NNN.csv` and run files, picked together | by its name, when its `info` cell names the same servo |
+
+A phone's browser takes no folder: OPEN FOLDER is not there, and a line names
+the files to pick. Of a folder only the names are taken; the page reads
+`plane.csv` and the batch chosen, and a run once it is opened.
+
+- **What it shows.** The headline with its counts, a row a pair with left,
+  right and difference, a card a servo with every figure, the reason of a
+  run without a pass, what the angle is about, and a button for the run.
+  BACK TO THE BATCH leads back from the run.
+- **Rules.** `src/plane/` is `shared/plane/plane_sum.c` and the two readers
+  written again. The host program `test/host/plane_web.c` writes 51 batches
+  with the panel's summary and 54 files with one change each, with the reason
+  and the line of the refusal, to `test/plane-sums.json`;
+  `test/plane.test.ts` compares every figure.
+- **Words.** `tools/gen_plane_tables.py` takes the words of SUMMARY, the
+  positions and the reasons from the C sources of the tree. A batch's file
+  exists once a panel with PLANE has written it, so the page shows no word
+  of the panel ahead of its release.
+- **Values to restore** are named with the servo's id. In the plane's last
+  batch, with that servo still on the surface, the note says how the panel puts
+  them back: RESTORE on SERVO > KST or SERVO > HITEC, and where the panel offers
+  none the values set by hand, for a Hitec servo the run's backup file under FILES;
+  an older batch says what was. The page writes nothing.
+- **Two planes.** Of files picked together, two `plane.csv` or two batches of
+  one number are refused. Several planes open from a folder.
+- **Size.** `plane.csv` over 4,096 bytes and `batch_NNN.csv` over 6,144 bytes are
+  refused by their size, before they are read.
+- **Formats.** `plane.csv` format 1, `batch_NNN.csv` formats 1 and 2. A
+  newer one is named with its number and not shown. A batch of format 1
+  does not say what the plane was: it needs `plane.csv` beside it.
+- **Not checked.** The node's address, the supply and the learned axis in
+  `plane.csv`, a model or a serial number with other than ASCII characters in
+  `batch_NNN.csv`, and whether a run's name belongs to the batch's kind of run.
+  The panel refuses a file for those; the page shows it.
+
+```bash
+python3 tools/gen_plane_tables.py --check
+test/host/build/plane_web --write viewer/test/plane-sums.json
+```
+
 ## The page
 
 | Part | Shows |
 | --- | --- |
-| Open | OPEN FILE and ADD FILE, buttons the keyboard reaches (Enter or Space), and the drop area; files dropped anywhere on the page open too, or join the comparison while a file is open; of two opens in quick succession the later one is shown, whichever read ends first |
+| Open | OPEN FILE, OPEN FOLDER and ADD FILE, buttons the keyboard reaches (Enter or Space), and the drop area; files dropped anywhere on the page open too, or join the comparison while a file is open; of two opens in quick succession the later one is shown, whichever read ends first |
 | Summary | file, rows, duration, rate (median interval) and the kind: `MOTOR042_kv1200.CSV   40 ROWS   4.07s   18.9Hz   MOTOR RUN`; with more files `LIMIT003.CSV   3 FILES   LIMIT RUN` |
 | Notes | the files not added and why; for file 1 the rows past the cap, a cut last row, rows with another cell count, rows over 1,024 bytes, cells that are no number, both decimal forms in one file, a time column that runs backwards |
 | Legend | a chip a file |
@@ -235,15 +285,15 @@ python3 ../tools/gen_log_presets.py --check
 npm run typecheck   # tsc --noEmit
 npm test            # unit tests, the reader against the C reader's figures
 npm run build       # writes dist/
-npm run size        # initial load at most 80kB with the static imports, dist/ at most 100kB
+npm run size        # initial load at most 82kB with the static imports, dist/ at most 155kB
 npx playwright install chromium
 npm run e2e         # browser tests at 1280px in English, 360px in German
 npm run dev         # http://localhost:5173/rcbench/logs/
 ```
 
-The page has no runtime dependency. The build measures 74.5kB at the
+The page has no runtime dependency. The build measures 80.2kB at the
 first load, the static imports of index.html's script included, and
-94.9kB in all; TABLE and the figures (19.2kB) load when TABLE is first
+152.2kB in all; TABLE and the figures (19.2kB) load when TABLE is first
 shown or a LIMIT RUN or SERVO file is drawn over its pulse, SAVE PNG's
 code (1.2kB) on its first press.
 

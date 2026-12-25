@@ -24,6 +24,7 @@
 #include "freertos/semphr.h"
 
 #include "arming.h"
+#include "bench_loss.h"
 #include "fw_c6.h"
 #include "stop_latch.h"
 #include "bench_state.h"
@@ -249,6 +250,7 @@ typedef struct {
     uint32_t      stops;  /**< STOPs counted since boot. */
     uint32_t      pressed;     /**< of the stops, those pressed */
     uint16_t      faults;      /**< STATUS faults as the band shows them */
+    bench_loss_t  lost;        /**< the link's losses and the new faults */
     uint32_t      link_errors; /**< the IOmcu's CRC errors and resyncs */
     uint32_t      link_refused; /**< ui_bench_status_t's link_refused */
     uint32_t      run_seconds; /**< arming_run_seconds() */
@@ -2163,6 +2165,25 @@ extern atomic_uint s_supply_ons_refused;
  *         every output off.  The servo node takes each new one as a STOP,
  *         and an ON, an ARM or a drive asked before one is not applied. */
 extern atomic_uint s_errors_found;
+/**
+ * @brief The OFFs asked at the panel of every supply a programmer's session
+ *        can switch on: the PD mini's output, PROG 5V, a servo node's port
+ *        and rail.  A session started before one is not carried on.
+ * @return Their count, modulo 2^32; it moves before the OFF goes out.
+ */
+uint32_t prog_offs_asked(void);
+/** @brief The counts that end a programmer's start, as last seen by one
+ *         link's pass; control task only. */
+typedef struct {
+    uint32_t errors; /**< s_errors_found      */
+    uint32_t offs;   /**< prog_offs_asked()   */
+} prog_cuts_t;
+/**
+ * @brief Whether an error or an OFF came since the last call.
+ * @param c The counts last seen; they are the ones now afterwards.
+ * @return true then: a start the IOmcu has not taken is dropped.
+ */
+bool prog_cuts_moved(prog_cuts_t *c);
 /** @brief Edits of the PD mini's wiring, counted. */
 extern atomic_uint s_pdmini_edits;
 /** @brief How many times SAVE, or a write of the settings, asked the IOmcu for
@@ -2291,6 +2312,13 @@ void supply_log_tail(void);
  */
 void supply_switch(bool on);
 /**
+ * @brief The OFF a screen asked: the output switched off here, and an OFF
+ *        written to the SUPPLY page whatever its last read says
+ *        (supply_link_ask_off()): in a programming port's power cycle the
+ *        output is on again before the panel reads so.
+ */
+void supply_ask_off(void);
+/**
  * @brief Apply the screen's set points, limits and trips to the supply; every
  *        pass.
  */
@@ -2327,7 +2355,7 @@ void prog5v_off_service(void);
 static inline void supply_service(void)
 {
     if (atomic_exchange(&s_supply_off_request, false)) {
-        supply_switch(false);
+        supply_ask_off();
     }
     prog5v_off_service();
     supply_follow_set();

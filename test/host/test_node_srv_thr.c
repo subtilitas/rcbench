@@ -52,8 +52,8 @@ static void linked_at(node_srv_pol_t *p, uint32_t t0)
     (void)node_srv_pol_events(p);
 }
 
-/** @brief ARMED for @p roles; returns when. */
-static uint32_t armed_at(node_srv_pol_t *p, uint32_t t0, uint16_t roles)
+/** @brief ARMED for @p roles, no THROTTLE taken yet; returns when. */
+static uint32_t bare_armed_at(node_srv_pol_t *p, uint32_t t0, uint16_t roles)
 {
     node_srv_out_t o;
     linked_at(p, t0);
@@ -69,6 +69,15 @@ static uint32_t armed_at(node_srv_pol_t *p, uint32_t t0, uint16_t roles)
     node_srv_pol_step(p, t, &o);
     CHECK_EQ(p->arm, NODE_SRV_ARMED);
     (void)node_srv_pol_events(p);
+    return t;
+}
+
+/** @brief ARMED for @p roles with the run's first THROTTLE, 0, taken;
+ *         returns when. */
+static uint32_t armed_at(node_srv_pol_t *p, uint32_t t0, uint16_t roles)
+{
+    const uint32_t t = bare_armed_at(p, t0, roles);
+    node_srv_pol_throttle(p, t, 0u);
     return t;
 }
 
@@ -385,6 +394,37 @@ TEST_CASE(a_throttle_while_safe_or_armed_for_surfaces_only_is_refused)
     CHECK(r.take);
     CHECK(!r.report);                          /* OK after a new link: nothing new */
     CHECK_EQ(step(&p, a).throttle, 3000u);
+}
+
+/*
+ * The slider moved while the central's zeros never arrived: the first
+ * THROTTLE after an ARM is written only when it is 0.  A central that
+ * begins at 0, an older panel among them, sees no change; ESC STICK's
+ * entry value comes after a 0.
+ */
+TEST_CASE(the_first_throttle_after_an_arm_is_taken_only_when_it_is_0)
+{
+    node_srv_pol_t p;
+    node_srv_view_t v;
+    nthr_t t;
+    view_s3(&v);
+    nthr_init(&t);
+    uint32_t a = bare_armed_at(&p, 0u, LINK_ARM_THROTTLE);
+    nthr_verdict_t r = feed(&t, &p, &v, a, 1u, 6000u, S3);
+    CHECK(!r.take);
+    CHECK(r.report);
+    CHECK_EQ(r.why, RCNODE_SOY_THR_FIRST);
+    /* The policy alone holds as well. */
+    node_srv_pol_throttle(&p, a, 6000u);
+    CHECK_EQ(step(&p, a).throttle, 0u);
+    CHECK(!feed(&t, &p, &v, a + 50u, 2u, 1u, S3).take);
+    CHECK(!p.thr_aged);
+    CHECK(feed(&t, &p, &v, a + 60u, 3u, 0u, S3).take);
+    CHECK(feed(&t, &p, &v, a + 70u, 4u, 6000u, S3).take);
+    CHECK_EQ(step(&p, a + 70u).throttle, 6000u);
+    /* The next ARM starts at 0 again. */
+    a = bare_armed_at(&p, 5000u, LINK_ARM_THROTTLE);
+    CHECK_EQ(feed(&t, &p, &v, a, 5u, 6000u, S3).why, RCNODE_SOY_THR_FIRST);
 }
 
 TEST_CASE(a_throttle_for_channels_that_are_not_exactly_the_throttles_is_refused)
@@ -725,6 +765,7 @@ int main(void)
     RUN(a_value_arriving_at_149ms_is_taken_and_at_150ms_meets_the_latch);
     RUN(a_dshot_programming_port_is_a_throttle_output);
     RUN(a_throttle_while_safe_or_armed_for_surfaces_only_is_refused);
+    RUN(the_first_throttle_after_an_arm_is_taken_only_when_it_is_0);
     RUN(a_throttle_for_channels_that_are_not_exactly_the_throttles_is_refused);
     RUN(an_arm_kept_across_a_disconnect_is_not_the_next_centrals);
     RUN(a_tunnel_write_to_a_binding_page_refuses_throttle_until_read_again);

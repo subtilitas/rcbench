@@ -7,6 +7,7 @@
  */
 
 #include "plane_batch_int.h"
+#include "plane_sum_int.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -226,7 +227,10 @@ void pb_draw_runs(gfx_canvas_t *c)
     ui_card(c, card, UI_PANEL_SUNK);
     pb_line(c, card.x + 14, card.y + 10, card.w - 28, plane_ctl_name(),
             UI_FONT_BODY, UI_ACCENT);
-    draw_last(c, card.x + 14, card.y + 38, card.w - 28);
+    draw_last(c, card.x + 14, card.y + 38,
+              card.w - (gfx_rect_empty(pl_rect(PLANE_C_SUMMARY, 0)) ? 28
+                                                                    : 184));
+    button(c, PLANE_C_SUMMARY, 0, true, false);
     plane_art_draw(c, plane_ctl_plane(),
                    gfx_rect_make(card.x + 8, card.y + 96, card.w - 16,
                                  card.h - (node != NULL ? 212 : 104)),
@@ -877,7 +881,7 @@ static void draw_end(gfx_canvas_t *c)
     const unsigned open = pb_still_open();
     (void)snprintf(head, sizeof(head), TR(PB_STILL_OPEN), (unsigned)p->batch,
                    open);
-    pb_line(c, PL_X + 4, PL_Y + 6, 320, open > 0u ? head : TR(PB_DONE),
+    pb_line(c, PL_X + 4, PL_Y - 4, 700, open > 0u ? head : TR(PB_DONE),
             UI_FONT_BODY, open > 0u ? UI_WARN : UI_ACCENT);
     if (p->run == (uint8_t)PLANE_RUN_LIMIT_RUN
         && !plane_ctl_batch()->writes) {
@@ -890,8 +894,7 @@ static void draw_end(gfx_canvas_t *c)
                        count[PLANE_PASSED], count[PLANE_FAILED],
                        count[PLANE_SKIPPED], count[PLANE_OPEN]);
     }
-    gfx_text_in(c, gfx_rect_make(340, PL_Y + 8, UI_PANEL_W - 354, 20), head,
-                UI_FONT_BAND, UI_TEXT, 1, GFX_ALIGN_RIGHT);
+    pb_line(c, PL_X + 4, PL_Y + 18, 700, head, UI_FONT_BAND, UI_TEXT);
 }
 
 /** @brief The footer's name: the plane, the batch and its run. */
@@ -911,7 +914,15 @@ void pb_draw_batch(gfx_canvas_t *c)
 {
     draw_foot(c);
     if (pb.b.step == (uint8_t)PLANE_STEP_END) {
-        draw_end(c);
+        if (ps_shows()) {
+            ps_draw(c);
+        } else {
+            draw_end(c);
+            ps_draw_views(c);
+        }
+        if (!gfx_rect_empty(pl_rect(PLANE_C_SUM_BACK, 0))) {
+            return;
+        }
         button(c, PLANE_C_SAVE_AGAIN, 0, true, false);
         const bool on = !gfx_rect_empty(pl_rect(PLANE_C_GO_ON, 0));
         button(c, PLANE_C_GO_ON, 0, true, true);

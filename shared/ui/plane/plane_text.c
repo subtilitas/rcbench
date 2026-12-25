@@ -215,6 +215,23 @@ const char *pl_group_name(plane_group_t g, char *buf, size_t n)
     }
 }
 
+const char *pl_pair_name(const plane_t *p, plane_key_t key, char *buf,
+                         size_t n)
+{
+    plane_pos_info_t i;
+    char group[24];
+    buf[0] = '\0';
+    if (!plane_pos_info(p, key, &i)) {
+        return buf;
+    }
+    const int out = outer_of(i.name);
+    (void)snprintf(buf, n, "%s%s%s",
+                   pl_group_name(plane_group(key), group, sizeof(group)),
+                   out != 0 ? " " : "",
+                   (out > 0) ? TR(PL_OUTER) : (out < 0) ? TR(PL_INNER) : "");
+    return buf;
+}
+
 const char *pl_port_text(const plane_t *p, unsigned port, char *buf,
                          size_t n)
 {

@@ -323,9 +323,11 @@ off ends **CONNECT** there: no entry follows, and the output stays off.
 on the carrier's ports `The supply cycle was stopped. PROG 5V stays off.`, on
 a servo node's port `The supply cycle was stopped. The servo node's rail
 stays off.`;
-**STOP** says its own line. A link lost in the 1000ms off sends nothing
-after it, and the output stays off. **ABORT** or **STOP** in the cycle of
-**LEAVE** ends the session with the output off.
+**STOP** says its own line. **OUTPUT OFF**, **PROG 5V OFF** or a servo node's
+**OFF** at any time of **CONNECT** ends it the same way: `The supply was
+switched off after CONNECT and stays off. Connect again.` A link lost in the
+1000ms off sends nothing after it, and the output stays off. **ABORT** or
+**STOP** in the cycle of **LEAVE** ends the session with the output off.
 
 ![A cycle stopped by ABORT](img/servo-kst-cycle-cut.png)
 
@@ -1145,7 +1147,8 @@ its page names each value the tabs hide that the restore changes.
 | --- | --- | --- |
 | `Backup of the first settings read in this session.` | every register that differs, by the IOmcu from the image it holds itself; without the limit checks, and the page says so. A register that differs and that no write of the session changed ends the restore before its first write | nothing |
 | `Settings before the interrupted write.` | the editable fields, as a write with every limit check | the locked fields, register 00 and the pairing value |
-| `Settings before the limit run.` | LEFT ANGLE, RIGHT ANGLE, PULSE LOWER and PULSE UPPER as the [limit run](#the-limit-run)'s first session read them, as a write with every limit check. Offered while the servo read differs from them in those four fields and in no other | every other field: it is the same as the run found it |
+| `Settings before the limit run.` | with a [label](Servo.md#labelled-servos-filing) only: LEFT ANGLE, RIGHT ANGLE, PULSE LOWER and PULSE UPPER as this servo had them before its first failed [limit run](#the-limit-run), as a write with every limit check | every other field |
+| `Values before a failed run (4).` | the same four fields of the record picked from the list ([Servo: The values before a failed run](Servo.md#the-values-before-a-failed-run)) | every other field |
 
 A restore from the panel's image is an ordinary write: the IOmcu
 accepts an unchecked restore only of the backup it holds itself, and that
@@ -1226,9 +1229,8 @@ later session of the run whose servo differs from the run's first read in
 LEFT ANGLE, RIGHT ANGLE, PULSE LOWER and PULSE UPPER at most saves no file: the first file holds the
 servo as the run found it. A session after the run has ended is the
 operator's: its first write saves its own backup file, as every session's
-first write does. The panel keeps the run's initial read in memory
-until the next run's first write or a panel restart, and RESTORE offers it as
-`Settings before the limit run.`. While the run holds the port, the screen's
+first write does. After a run that failed, RESTORE brings the values before it back
+([Servo: The values before a failed run](Servo.md#the-values-before-a-failed-run)). While the run holds the port, the screen's
 PORT button and the run's box name it: `PROG PORT 1 GPIO 13`.
 
 Every session of the run asks 5000mV, with or without a PD mini, whatever

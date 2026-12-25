@@ -105,6 +105,8 @@ typedef struct {
     bool     writing;     /**< the port writes to the servo's memory   */
     bool     off_held;    /**< the panel's OFF waits for the write     */
     bool     sticky;      /**< the panel's OFF stands: no port ON      */
+    bool     fault;       /**< something was at fault under this hold:
+                               supply_port_view_t.fault                */
     bool     wire_frozen; /**< supply_page_wire_freeze()               */
     uint32_t held_t0;     /**< when the held OFF was written           */
     uint16_t max_mv;      /**< the board's ceiling for SET_MV, mV; 0 for
@@ -125,6 +127,14 @@ typedef struct {
     uint16_t set_ma;                    /**< the current limit asked for, mA */
     uint16_t vin_mv;    /**< the PD mini's input, 0 while not read */
     bool     latched;   /**< the panel's OFF stands until the hold ends */
+    bool     fault;     /**< something has been at fault since the hold
+                             began: the heartbeat lost, the module gone,
+                             tripped, sagged or stuck, and on a servo rail
+                             what prog_rail_t.fault names */
+    bool     off_asked; /**< the panel's OFF stands and nothing has been at
+                             fault: the OFF alone refuses the port's ON.
+                             An OFF beside a fault, in either order, and a
+                             refusal of any other cause read false */
     uint16_t max_mv;    /**< the highest SET_MV the page takes, mV; 0 for
                              PDMINI_V_MAX_MV */
 } supply_port_view_t;
@@ -185,7 +195,8 @@ uint32_t supply_page_uart_baud(const supply_page_t *p);
  * an ON without the supply enabled or without its set points in the same frame,
  * a set point above the module's range, an ON while a wiring change waits, a
  * wiring change that waits in the same frame as OUTPUT to SET_MA (BAD_VALUE);
- * an ON without a live heartbeat (NOT_ARMED).
+ * an ON without a live heartbeat (NOT_ARMED); a RESET while a programming port
+ * holds the page (BUSY).
  *
  * A wiring change that passes, while the driver's module has answered
  * (supply_page_follow()), is acknowledged and not yet taken: it waits
@@ -201,7 +212,8 @@ uint32_t supply_page_uart_baud(const supply_page_t *p);
  * @param beat_alive Whether the panel's heartbeat is live.
  * @return 0 when taken, or when the write waits for a state read. The NACK
  *         reason otherwise: LINK_NACK_BAD_RANGE, LINK_NACK_READ_ONLY,
- *         LINK_NACK_BAD_VALUE or LINK_NACK_NOT_ARMED, as listed above.
+ *         LINK_NACK_BAD_VALUE, LINK_NACK_NOT_ARMED or LINK_NACK_BUSY, as
+ *         listed above.
  */
 uint8_t supply_page_write(supply_page_t *p, uint8_t off, uint8_t n,
                           const uint16_t *in, const outputs_t *o,

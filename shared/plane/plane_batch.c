@@ -404,7 +404,8 @@ bool plane_batch_center(plane_batch_t *b)
 bool plane_batch_leave_out(plane_batch_t *b, plane_key_t key)
 {
     if (b == NULL || b->step != (uint8_t)PLANE_STEP_CENTER || !b->all
-        || !plane_batch_takes(b->p, key, (plane_run_t)b->p->run)) {
+        || !plane_batch_takes(b->p, key, (plane_run_t)b->p->run)
+        || b->p->pos[key].servo[0] == '\0') {
         return false;
     }
     const bool port = port_of(b, key) != PLANE_PORT_NONE;

@@ -572,6 +572,13 @@ const plane_pos_t *plane_pos(const plane_t *p, plane_key_t key);
 const char *plane_key_text(plane_key_t key);
 
 /**
+ * @brief A type's word in the files, "glider".
+ * @param type The type.
+ * @return It; "" out of range.
+ */
+const char *plane_type_text(plane_type_t type);
+
+/**
  * @brief Take the bench as target.  From a node every port is taken off,
  *        those of hidden positions too: S1 is not PROG PORT 1.  Results
  *        stay: they are the servo's, wherever it is plugged.

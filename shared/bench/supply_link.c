@@ -125,6 +125,14 @@ void supply_link_cut(supply_link_t *s)
     }
 }
 
+void supply_link_ask_off(supply_link_t *s, uint16_t far_minor)
+{
+    if (s != NULL
+        && (!s->port_held || far_minor >= LINK_MINOR_PORT_CUT)) {
+        supply_link_cut(s);
+    }
+}
+
 bool supply_link_keep(supply_link_t *s)
 {
     if (s == NULL || !s->port_held || !s->read_any || !s->commanded
@@ -237,7 +245,10 @@ supply_link_write_t supply_link_next(supply_link_t *s, uint8_t *off,
     }
 
     /* A restart, alone, once the page's output is off and the wiring is
-     * the page's: the far end refuses it otherwise. */
+     * the page's: the far end refuses it otherwise.  A port that took the
+     * page meanwhile ends it: its power cycle reads off too, and no restart
+     * comes as a surprise after its session. */
+    s->reset_owed = s->reset_owed && !s->port_held;
     if (s->reset_owed && !s->page_on && s->wired && s->page.en) {
         *off = (uint8_t)LINK_SP_RESET;
         *n   = 1u;

@@ -27,6 +27,7 @@
 #include "gfx.h"
 #include "kst_panel.h"
 #include "kst_prog.h"
+#include "servo_orig_keep.h"
 #include "sprog.h"
 #include "touch_types.h"
 #include "ui_card_text.h"
@@ -81,7 +82,8 @@ extern const int16_t kpn_rule[KST_RULE_COUNT];
 
 /* -------------------------------------------------------------------- state */
 
-enum { C_STRETCH = 0, C_RESTORE, C_MORE, C_FILES, C_TYPE, C_PORT };
+enum { C_STRETCH = 0, C_RESTORE, C_MORE, C_FILES, C_TYPE, C_PORT,
+       C_RECORDS /**< the records of failed runs */ };
 #define FILES_SAVE (-1)                 /**< list entry value: the entry that saves a new file */
 /**
  * @brief List entry value: the entry that pages on to the files behind these
@@ -91,6 +93,8 @@ enum { MORE_VERIFY = 0, MORE_DISCARD, MORE_RELEASE, MORE_VOLTAGE,
        MORE_CURRENT, MORE_WAIT, MORE_FIXED };
 /** @brief List value of a restore's source list that forgets the restore. */
 #define RESTORE_FORGET ((int)KST_PROG_FROM_COUNT)
+/** @brief And the one that opens the list of failed runs' records. */
+#define RESTORE_RECORDS (RESTORE_FORGET + 1)
 
 enum { W_SOFT = 0, W_RESTORE, W_RELEASE, W_LEAVE, W_CHECK, W_HV, W_NODE };
 
@@ -515,6 +519,9 @@ void kpn_gate_follow(void);
  * @param value the entry's value
  */
 void kpn_choice_done(int kind, int value);
+/** @brief DISMISS of a record: it goes, and the list opens again with the
+ *         rest.  @param value the entry's value */
+void kpn_record_drop(int value);
 /**
  * @brief Whether row @p r's control takes a tap now.
  * @param r the row
@@ -539,7 +546,7 @@ void kpn_port_list(void);
 
 /** @brief The supply's own controls follow the port: while one is out of
  *         PWM they offer an OFF and nothing else.  A LEAVE ended since the
- *         last call is told first (supply_screen_kst_leave_done()). */
+ *         last call is told first (supply_screen_leave_done()). */
 void kpn_supply_sync(void);
 
 /* kst_panel_draw.c */

@@ -369,7 +369,7 @@ void srn_go_begin(const servo_run_cfg_t *c)
     go_mv(&sn.go, mv);
     if (c->kind == SERVO_RUN_TEST) {
         uint16_t steps[RCNODE_GRANT_MVS - 1u];
-        const size_t n = srvn_screen_test_mvs(steps, RCNODE_GRANT_MVS - 1u);
+        const size_t n = srvn_screen_test_mvs(c->hv, steps, RCNODE_GRANT_MVS - 1u);
         for (size_t i = 0u; i < n; ++i) {
             go_mv(&sn.go, steps[i]);
         }

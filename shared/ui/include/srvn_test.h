@@ -354,15 +354,6 @@ void snt_init(snt_t *t, const snt_io_t *io);
 uint16_t snt_default_chans(const srv_view_t *v, uint16_t drivable);
 
 /**
- * @brief The characterisation steps a configuration runs, the one place that
- *        knows: those up to SNT_HV_MV, the rest with HV SERVO.
- * @param cfg The configuration.
- * @param mv  Receives their set points, mV.
- * @return How many.
- */
-uint8_t snt_steps_mv(const snt_cfg_t *cfg, uint16_t mv[SNT_STEPS_MAX]);
-
-/**
  * @brief Why a START would be refused now.
  * @param t        The run.
  * @param cfg      The run's settings.
@@ -500,6 +491,18 @@ const char *snt_phase_name(const snt_t *t);
  * @param t The run.  @return It.
  */
 uint16_t snt_step_mv(const snt_t *t);
+
+/**
+ * @brief The voltages a configuration runs at: the one source of the run
+ *        and of what is said before it.
+ * @param cfg The configuration.
+ * @param mv  Receives the steps, those over SNT_HV_MV with HV SERVO alone;
+ *            SNT_STEPS_MAX at most.
+ * @param bo  Receives the brown-out walk's start and floor, mV; 0 and 0
+ *            without one.
+ * @return How many steps.
+ */
+uint8_t snt_plan(const snt_cfg_t *cfg, uint16_t *mv, uint16_t bo[2]);
 
 /**
  * @brief The commands a state holds the run's channels at.

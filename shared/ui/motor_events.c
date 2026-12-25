@@ -321,6 +321,8 @@ void mo_event(const touch_event_t *evt)
                 return;
             }
             s.have_press = true; s.press_id = evt->point.id; s.pressed = 1;
+            s.arm_target = motor_node_target();
+            s.arm_node_mask = motor_node_mask();
             ui_hold_begin(&s.arm, TX_HOLD_HINT_ARM);
             ++s.arm_rev;
             ++s.ctrl_rev;

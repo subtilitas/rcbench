@@ -11,10 +11,26 @@
  */
 #include "hitec_prog_int.h"
 
-bool hitec_prog_cmd_late(const hitec_prog_cmd_t *c, uint32_t errors)
+bool hitec_prog_cmd_late(const hitec_prog_cmd_t *c, uint32_t errors, uint32_t offs)
 {
     return c->kind == (uint8_t)HITEC_PROG_CMD_OPEN
-           && c->errors != errors;
+           && (c->errors != errors || c->offs != offs);
+}
+
+hitec_prog_msg_id_t hpe_cut_by(const hitec_prog_t *p, hitec_prog_msg_id_t m)
+{
+    return p->f.offs != p->offs && p->f.errors == p->errors
+               ? HITEC_PROG_MSG_OFF_ASKED : m;
+}
+
+bool hpe_off_ends(hitec_prog_t *p)
+{
+    if (p->f.offs == p->offs) {
+        return false;
+    }
+    (void)hpg_say2(p, hpe_cut_by(p, HITEC_PROG_MSG_ERROR), 0u, 0u);
+    p->st = ST_IDLE;
+    return true;
 }
 
 bool hitec_prog_connecting(const hitec_prog_t *p)

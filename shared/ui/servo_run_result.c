@@ -274,6 +274,10 @@ static void test_draw(servo_run_values_t *v)
         }
         v->peak_ma = more(v->peak_ma, ma_of(p->peak_a));
     }
+    uint32_t ms = 0u;
+    if (servo_test_max_travel(&s.test, &ms)) {
+        v->travel_ms = (uint16_t)(ms < UINT16_MAX ? ms : UINT16_MAX);
+    }
 }
 
 /**
@@ -314,6 +318,7 @@ static void limit_values(servo_run_values_t *v)
     for (unsigned k = 0; v->ends && k < 2u; ++k) {
         v->end_us[k]  = f[k].limit_us;
         v->bound[k]   = f[k].bound;
+        v->at_center[k] = f[k].bound && f[k].limit_us == r->ctr_us;
         v->bind_us[k] = f[k].bind_us;
         v->free_ma[k] = ma_of(f[k].baseline_a);
         v->bind_ma[k] = f[k].bound ? ma_of(f[k].knee_a) : 0u;
@@ -485,6 +490,7 @@ void svs_result_fill(servo_run_kind_t kind, bool node_test, bool by_person,
         if (kind == SERVO_RUN_RAUTO || kind == SERVO_RUN_LIMIT) {
             lim_seam_ident(&o->ident);
             lim_seam_held(&o->held);
+            o->read = lim_seam_found(o->found);
             const servo_rauto_t *a = &s.ra.run;
             const servo_limrun_t *l = &s.lim;
             if (o->held.on && kind == SERVO_RUN_RAUTO) {

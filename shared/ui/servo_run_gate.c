@@ -22,6 +22,18 @@
 _Static_assert((int)RAR_PORT == 0 && (int)LRR_PORT == 0 && (int)TRR_PORT == 0,
                "PORT is the first row of every run's card");
 
+bool servo_run_profile(uint8_t type, servo_run_profile_t *out)
+{
+    if (out == NULL || type >= TYPE_COUNT
+        || dangerous(type, k_types[type].default_hz)) {
+        return false;
+    }
+    const servo_type_t *t = &k_types[type];
+    *out = (servo_run_profile_t){ true, type, t->min_us, t->center_us,
+                                  t->max_us, t->default_hz };
+    return true;
+}
+
 /* -------------------------------------------------- each run's own part */
 
 /**

@@ -142,7 +142,7 @@ static unsigned lowest(uint16_t m)
     return k;
 }
 
-uint8_t snt_steps_mv(const snt_cfg_t *cfg, uint16_t mv[SNT_STEPS_MAX])
+uint8_t snt_plan(const snt_cfg_t *cfg, uint16_t *mv, uint16_t bo[2])
 {
     uint8_t n = 0u;
     for (unsigned i = 0; i < cfg->n_steps && i < SNT_STEPS_MAX; ++i) {
@@ -150,15 +150,12 @@ uint8_t snt_steps_mv(const snt_cfg_t *cfg, uint16_t mv[SNT_STEPS_MAX])
             mv[n++] = cfg->steps_mv[i];
         }
     }
+    const bool walks = cfg->brownout && cfg->bo_step_mv > 0u;
+    bo[0] = walks ? (uint16_t)SNT_BO_START_MV : 0u;
+    bo[1] = !walks                              ? 0u
+            : cfg->bo_floor_mv < RCNODE_SMV_MIN ? (uint16_t)RCNODE_SMV_MIN
+                                                : cfg->bo_floor_mv;
     return n;
-}
-
-/** @brief Whether a configuration runs a step at all.
- *  @param cfg The configuration.  @return true then. */
-static bool any_step(const snt_cfg_t *cfg)
-{
-    uint16_t mv[SNT_STEPS_MAX];
-    return snt_steps_mv(cfg, mv) != 0u;
 }
 
 snt_why_t snt_why(const snt_t *t, const snt_cfg_t *cfg, const srv_view_t *v,
@@ -187,7 +184,8 @@ snt_why_t snt_why(const snt_t *t, const snt_cfg_t *cfg, const srv_view_t *v,
     } else if (v->pw_fresh && (cfg->chans & v->pw.bec) != 0u) {
         why = SNT_WHY_BEC;
         k = lowest((uint16_t)(cfg->chans & v->pw.bec));
-    } else if (!any_step(cfg)) {
+    } else if (snt_plan(cfg, (uint16_t[SNT_STEPS_MAX]){ 0u },
+                        (uint16_t[2]){ 0u }) == 0u) {
         why = SNT_WHY_NO_STEPS;
     } else if (srvn_set_mv(v) == 0u) {
         why = SNT_WHY_NO_SET;
@@ -245,26 +243,25 @@ snt_why_t snt_start(snt_t *t, const snt_cfg_t *cfg, const srv_view_t *v,
     t->cfg = *cfg;
     clear_figures(t);
     /* The steps that run, rising. */
-    uint16_t runs[SNT_STEPS_MAX];
-    t->n_steps = snt_steps_mv(cfg, runs);
+    uint16_t steps[SNT_STEPS_MAX], bo[2];
+    t->n_steps = snt_plan(cfg, steps, bo);
     for (unsigned i = 0; i < t->n_steps; ++i) {
-        t->steps[i].mv = runs[i];
+        t->steps[i].mv = steps[i];
     }
     t->n_bo = 0u;
-    if (cfg->brownout && cfg->bo_step_mv > 0u) {
-        const uint16_t floor = cfg->bo_floor_mv < RCNODE_SMV_MIN ? (uint16_t)RCNODE_SMV_MIN
-                                                                 : cfg->bo_floor_mv;
+    if (bo[0] != 0u) {
+        const uint16_t floor = bo[1];
         t->cfg.bo_floor_mv = floor;
-        uint32_t bo = SNT_BO_START_MV;
+        uint32_t mv = SNT_BO_START_MV;
         while (t->n_bo < SNT_BO_MAX) {
             ++t->n_bo;
-            if (bo <= floor || bo - floor <= cfg->bo_step_mv) {
-                if (bo > floor && t->n_bo < SNT_BO_MAX) {
+            if (mv <= floor || mv - floor <= cfg->bo_step_mv) {
+                if (mv > floor && t->n_bo < SNT_BO_MAX) {
                     ++t->n_bo;   /* the floor itself, a shorter step */
                 }
                 break;
             }
-            bo -= cfg->bo_step_mv;
+            mv -= cfg->bo_step_mv;
         }
     }
     const uint32_t half = RCNODE_CMD_MAX / 2u;

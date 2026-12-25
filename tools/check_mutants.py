@@ -1,33 +1,31 @@
 #!/usr/bin/env python3
-"""Hold the weekly mutation run's figures in the docs to the tree.
+"""Hold what the docs say of the weekly mutation run to the tree.
 
 `mutation.yml` runs the mutants of every line of `shared/safety` and
 `shared/outputs` in shards.  Its comment, STATUS.md, docs/Building.md,
-docs/Building-de.md and CONTRIBUTING.md state how many mutants that is,
-in how many files, how many of them are in each folder, and what share of
-them one week's budget reaches.  Each file added under the two folders
-changes the counts.  This tool counts the mutants the way
-`tools/mutate.py --list` does for the weekly run's file list and compares
-every stated figure with the count.
+docs/Building-de.md and CONTRIBUTING.md state the shards, the budget and
+what a run reaches.  The mutants grow with every change of the two folders,
+so the pages give a floor of them and this tool prints the counts, the way
+`tools/mutate.py --list` finds them for the weekly run's file list.
 
-The figures:
+Held to the tree and to the workflow:
 
-- the files the run names (every `.c` and `.h` under the two folders, as
-  the workflow's `find` lists them) and the mutants in them;
-- the mutants of `shared/safety` and of `shared/outputs`;
+- the floor: the run has more mutants than the pages say;
 - the shards and the budget, read from the workflow's tool call;
 - the mutants one shard reaches: the budget divided by 42s a mutant,
   rounded down; the run reaches that many times the shards;
-- the mutants of `shared/safety` a shard holds: their count divided by
-  the shards, rounded up;
-- the mutants of `shared/outputs` a run reaches: the run's reach less the
-  mutants of `shared/safety`, which lead every shard.
+- the sentence that every mutant of `shared/safety`, which leads every
+  shard, runs every week: the run reaches at least as many;
+- the sentence that a part of those of `shared/outputs` runs: the run
+  reaches fewer than all.
 
 A figure keeps the thousands separator it is written with: `6,743`,
 `6.743` or `6743`.
 
+    python3 tools/check_mutants.py             # print the counts
     python3 tools/check_mutants.py --check     # exit 1 on a stale figure
-    python3 tools/check_mutants.py --update    # write the counted figures
+    python3 tools/check_mutants.py --update    # write the shards, the
+                                               # budget and the reach
 
 SPDX-License-Identifier: MIT
 """
@@ -35,7 +33,6 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 import argparse
-import math
 import pathlib
 import re
 import sys
@@ -56,38 +53,34 @@ NUMBER = r"\d{1,3}(?:[,.]\d{3})+|\d+"
 # any run of white space and `#`, so a sentence may wrap across comment
 # lines.  Each phrase occurs exactly once in its file.
 EN_TABLE = [
-    "({mutants} mutants in {files} files) in {shards} parallel shards",
+    "(more than {floor} mutants) in {shards} parallel shards",
     "no mutant is started after {budget}s in a shard, about {per_shard} "
-    f"mutants at {MUTANT_S}s each, so the {{safety}} mutants of "
-    "`shared/safety` run every week and about {outputs_run} of the "
-    "{outputs} of `shared/outputs`",
+    f"mutants at {MUTANT_S}s each, so every mutant of `shared/safety` runs "
+    "every week and a part of those of `shared/outputs`",
 ]
 PLACES: dict[str, list[str]] = {
     "STATUS.md": EN_TABLE,
     "docs/Building.md": EN_TABLE,
     "docs/Building-de.md": [
-        "({mutants} Mutanten in {files} Dateien) in {shards} parallelen "
-        "Shards",
+        "(mehr als {floor} Mutanten) in {shards} parallelen Shards",
         "nach {budget}s startet in einem Shard keine mehr, das sind etwa "
-        f"{{per_shard}} Mutanten zu je {MUTANT_S}s, also laufen die "
-        "{safety} Mutanten von `shared/safety` jede Woche und etwa "
-        "{outputs_run} der {outputs} von `shared/outputs`",
+        f"{{per_shard}} Mutanten zu je {MUTANT_S}s, also läuft jede Mutante "
+        "von `shared/safety` jede Woche und ein Teil derer von "
+        "`shared/outputs`",
     ],
     "CONTRIBUTING.md": [
-        "`shared/outputs` ({mutants} mutants in {files} files)",
+        "`shared/outputs` (more than {floor} mutants)",
         "runs in {shards} shards.",
         "A shard starts no mutant after {budget}s,",
         f"At {MUTANT_S}s a mutant on a hosted runner a shard runs about "
-        "{per_shard} mutants: the {safety} mutants of `shared/safety` run "
-        "every week, and about {outputs_run} of the {outputs} of "
-        "`shared/outputs`.",
+        "{per_shard} mutants: every mutant of `shared/safety` runs every "
+        "week, and a part of those of `shared/outputs`.",
     ],
     WORKFLOW: [
         "A shard starts no mutant after {budget}s:",
         f"at {MUTANT_S}s a mutant on the runner that is about {{per_shard}} "
-        "mutants a shard, {run} of the {mutants} in all.",
-        "Every mutant of shared/safety ({safety}, about {safety_per_shard} "
-        "a shard) runs every week",
+        "mutants a shard, {run} of the more than {floor} in all.",
+        "Every mutant of shared/safety runs every week",
     ],
 }
 
@@ -128,7 +121,7 @@ def weekly_files(root: pathlib.Path = REPO) -> list[str]:
 
 def figures(files: int, safety: int, outputs: int, shards: int,
             budget: int) -> dict[str, int]:
-    """Every figure the docs state, from the counts.
+    """Every figure the docs state or rest on, from the counts.
 
     Args:
         files: The files the run names.
@@ -143,9 +136,7 @@ def figures(files: int, safety: int, outputs: int, shards: int,
     per_shard = budget // MUTANT_S
     return {"files": files, "mutants": safety + outputs, "safety": safety,
             "outputs": outputs, "shards": shards, "budget": budget,
-            "per_shard": per_shard, "run": per_shard * shards,
-            "safety_per_shard": math.ceil(safety / shards),
-            "outputs_run": per_shard * shards - safety}
+            "per_shard": per_shard, "run": per_shard * shards}
 
 
 def count(root: pathlib.Path = REPO) -> dict[str, int]:
@@ -211,6 +202,11 @@ def compare(name: str, text: str, want: dict[str, int]
         # Replace from the end so earlier spans stay where they are.
         for key in sorted(m.groupdict(), key=m.start, reverse=True):
             have = m.group(key)
+            if key == "floor":
+                if number(have) >= want["mutants"]:
+                    problems.append(f"{name}: says more than {have} mutants, "
+                                    f"the tree gives {want['mutants']}")
+                continue
             if number(have) != want[key]:
                 problems.append(f"{name}: {key} reads {have}, the tree "
                                 f"gives {want[key]}")
@@ -219,14 +215,26 @@ def compare(name: str, text: str, want: dict[str, int]
     return text, problems
 
 
+def reach(want: dict[str, int]) -> list[str]:
+    """What the pages say of a week's reach and the counts do not bear out."""
+    out = []
+    if want["run"] < want["safety"]:
+        out.append(f"a run reaches {want['run']} mutants, not every one of "
+                   f"the {want['safety']} of {FOLDERS[0]}")
+    if want["run"] >= want["mutants"]:
+        out.append(f"a run reaches all {want['mutants']} mutants, not a part "
+                   f"of those of {FOLDERS[1]}")
+    return out
+
+
 def main(argv: list[str] | None = None, root: pathlib.Path = REPO) -> int:
     """Check or write the figures; 0 when they agree or were written."""
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    mode = ap.add_mutually_exclusive_group(required=True)
+    mode = ap.add_mutually_exclusive_group()
     mode.add_argument("--check", action="store_true",
                       help="exit 1 when a stated figure differs")
     mode.add_argument("--update", action="store_true",
-                      help="write the counted figures into the files")
+                      help="write the shards, the budget and the reach")
     args = ap.parse_args(argv)
     try:
         want = count(root)
@@ -236,14 +244,21 @@ def main(argv: list[str] | None = None, root: pathlib.Path = REPO) -> int:
     print(f"check_mutants: {want['mutants']} mutants in {want['files']} "
           f"files, {want['safety']} in {FOLDERS[0]}, {want['outputs']} in "
           f"{FOLDERS[1]}; {want['shards']} shards reach {want['run']}")
-    failed = False
+    if not (args.check or args.update):
+        return 0
+    wrong = reach(want)
+    for line in wrong:
+        print(f"check_mutants: {line}", file=sys.stderr)
+    failed = bool(wrong)
     for name in PLACES:
         path = root / name
         text = path.read_text(encoding="utf-8")
         new, problems = compare(name, text, want)
         for p in problems:
             print(p, file=sys.stderr)
-        unplaced = any("matches of" in p for p in problems)
+        # A floor over the count and a lost sentence are a person's to fix.
+        unplaced = any("matches of" in p or "says more" in p
+                       for p in problems)
         if args.update and new != text:
             path.write_text(new, encoding="utf-8")
             print(f"check_mutants: wrote {name}")

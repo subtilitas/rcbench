@@ -36,9 +36,9 @@
 #define LV_HEAD_CY    76            /**< The header row's middle. */
 /** @brief The middle of the header row's tab at position @p i: 0 ROOT,
  *  1 USER, 2 BENCH. */
-#define LV_TAB_CX(i)  (11 + (i) * 114 + 55)
+#define LV_TAB_CX(i)  (11 + (i) * 85 + 40)
 #define LV_TAB_X0     11            /**< The first tab's left edge. */
-#define LV_TAB_PITCH  114           /**< One tab to the next. */
+#define LV_TAB_PITCH  85            /**< One tab to the next. */
 #define LV_PREV_CX    798           /**< PREV. */
 #define LV_NEXT_CX    946           /**< NEXT. */
 #define LV_HEAD_TOP   52            /**< The header row's top. */

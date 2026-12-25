@@ -363,12 +363,39 @@ decides whether a write to the servo's memory runs, from its own state
 - The heartbeat lost or the link silent is not held: off at once, after a
   frame on the wire, 12ms at most.
 
+The OFF a screen asks goes the same way to an IOmcu of link 4.31 or later
+(`supply_link_ask_off()`): in a session's power cycle the panel reads the
+output off up to 100ms after the port switched it on again. SERVO left while
+a session holds the port owes its OFF. It goes once in the off time of the
+session's cycle and once more as the port lets go (`supply_own.h`), so the
+output goes off, or stays off, once the session has ended.
+
 From the panel's OFF until the port lets go of the supply, the IOmcu
 refuses the port's own ON: a KST power cycle in its off time ends in PWM
-with result 32 (`SUPPLY`) and the supply off; a Hitec POWER switches it
+with result 19 and the supply off, or with 32 (`SUPPLY`), an error, when
+anything else was at fault under the hold; a Hitec POWER switches it
 off and its ON is refused (`RESULT` 3), and the port stays held without
 supply until CLOSE. A KST port that finds the output off after a write
 keeps it off 1000ms and returns to PWM.
+
+After an OFF no programmer switches a supply on without a new CONNECT. The
+panel counts every OFF asked there, of the PD mini's output, of PROG 5V and
+of a servo node's port or rail (`prog_offs_asked()`), and a CONNECT carries
+the count of its tap. The next command of a CONNECT is not sent once the
+count has moved: the KST ENTER after its power cycle, the Hitec entry, the
+ESC wire and YGE ENTER after their OPEN. A start still on its way is dropped
+as at an error (above), and the page reads `The supply was switched off after
+CONNECT and stays off. Connect again.` The suites `test_supply_cycle_kst`,
+`_hitec`, `_esc` and `_yge` press OUTPUT OFF at every phase of a CONNECT, the
+first two at every phase of a LEAVE as well.
+
+The rule ends at the panel: an OFF pressed on the servo node itself, its
+`PORT OFF` or `RAIL OFF`, is not in the count. Pressed in the off time of a
+KST CONNECT from the panel, or before the node's IOmcu has the start, it does
+not last: the CONNECT goes on and switches the port on again. A STOP on the
+node does last: it latches, and the node lets no command of a CONNECT through
+to its IOmcu until a 2s hold on its card or an ARM from a bonded panel in APP
+MODE (`node_srv_pol_power_on()`, under `test_node_srv_power`).
 
 The longest calculated write sequences finish within 10000ms. These times
 are computed, not measured: a KST write of 33 steps is 1.93s on the wire after its planning;

@@ -150,6 +150,9 @@ static void empty_lines(char *why, size_t n, const char **hint)
         *hint = settings_get_bool(SET_LOG_AUTO) ? TR(LOG_RUNS_HERE)
                                                 : TR(LOG_AUTO_OFF);
         break;
+    case LOG_TAB_PLANES:
+        *hint = TR(LOG_PLANES_HERE);
+        break;
     case LOG_TAB_ROOT:
     default:
         *hint = TR(LOG_ROOT_HERE);
@@ -169,9 +172,14 @@ static void render_browse(gfx_canvas_t *c)
     const char *dir = log_viewer_tab_dir(s.tab);
     const char *name = (vol[0] != '\0') ? vol : TR(LOG_SD_CARD);
     const int end = lv_paged() ? BR_HEAD_END : BR_HEAD_FAR;
+    const bool up = s.tab == LOG_TAB_PLANES && s.plane[0] != '\0';
+    const int dir_x = up ? BR_UP.x + BR_UP.w + 12 : BR_HEAD_X;
+    char cut[CARD_PLANE_DIR_MAX];
+    ui_name_cut(dir, (end - dir_x) / 10 - 13, cut, sizeof(cut));
+    dir = up ? cut : dir;       /* 11 cells of the card's name stay */
     const int dir_w = gfx_text_width(LV_FONT_LABEL, dir, 1);
-    gfx_text(c, BR_HEAD_X, BR_HEAD_TY, dir, LV_FONT_LABEL, UI_TEXT_DIM, 1);
-    const int name_x = BR_HEAD_X + dir_w + 16;
+    gfx_text(c, dir_x, BR_HEAD_TY, dir, LV_FONT_LABEL, UI_TEXT_DIM, 1);
+    const int name_x = dir_x + dir_w + 16;
     gfx_text_in(c, gfx_rect_make(name_x, BR_PG_Y, end - name_x, BR_PG_H), name,
                 LV_FONT_LABEL, UI_TEXT_DIM, 1, GFX_ALIGN_RIGHT);
 
@@ -187,6 +195,10 @@ static void render_browse(gfx_canvas_t *c)
     /* Not under the question: its only answers are CANCEL and DELETE. */
     logs_strip_render(c, SCREEN_LOGS);
     ui_tabs_render(&s.tabs, c);
+    if (up) {
+        ui_button_font(c, BR_UP, TR(LOG_UP), UI_PANEL_HI,
+                       s.press_btn == LV_BTN_UP, true, LV_FONT_LABEL);
+    }
 
     if (s.listed != 1 || s.n_files == 0) {
         const gfx_rect_t box = BR_EMPTY;

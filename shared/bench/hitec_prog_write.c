@@ -405,6 +405,7 @@ void hpw_unconfirm(hitec_prog_t *p)
 {
     p->soft_has = 0u;
     p->pend = false;
+    p->kept_on = false;
 }
 
 void hitec_prog_discard(hitec_prog_t *p)

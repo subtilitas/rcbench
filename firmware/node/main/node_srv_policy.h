@@ -281,9 +281,9 @@ void node_srv_pol_ble(node_srv_pol_t *p, uint32_t now_ms, bool up);
 void node_srv_pol_thr_age(node_srv_pol_t *p, uint32_t now_ms);
 
 /**
- * @brief A THROTTLE from the panel, taken only while ARMED.  After an
- *        age-out (thr_aged) only a THROTTLE of 0 is taken, and it ends the
- *        latch.
+ * @brief A THROTTLE from the panel, taken only while ARMED.  The first
+ *        after an ARM is taken only when it is 0; so is the first after an
+ *        age-out (thr_aged), and it ends the latch.
  * @param p      The state.
  * @param now_ms The clock.
  * @param value  0 to 10000; above is taken as 10000.

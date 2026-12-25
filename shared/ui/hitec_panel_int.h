@@ -28,6 +28,7 @@
 #include "gfx.h"
 #include "hitec_panel.h"
 #include "hitec_prog.h"
+#include "servo_orig_keep.h"
 #include "sprog.h"
 #include "touch_types.h"
 #include "ui_keypad.h"
@@ -104,20 +105,24 @@ extern const hpn_row_t hpn_rows[HP_ROW_COUNT];
 #define HP_RX_LINE (-1)
 
 /** @brief What a list was opened for. */
-enum { C_SERIES = 0, C_MORE, C_RESTORE, C_VALUE, C_FILES, C_RX, C_PORT };
+enum { C_SERIES = 0, C_MORE, C_RESTORE, C_VALUE, C_FILES, C_RX, C_PORT,
+       C_RECORDS /**< the records of failed runs */ };
 /** @brief The entries of MORE: the supply's in PWM, the session's while
  *         held. */
 enum { MORE_VOLTAGE = 0, MORE_CURRENT, MORE_DISCARD, MORE_REPAIR,
        MORE_FACTORY, MORE_FIXED, MORE_RX };
 /** @brief The entries of RESTORE. */
-enum { RS_RESTORE = 0, RS_FORGET, RS_BACKUP };
+enum { RS_RESTORE = 0, RS_FORGET, RS_BACKUP,
+       RS_RUN,     /**< the values before the servo's own failed run */
+       RS_RECORDS  /**< the list of the records of failed runs */ };
 /** @brief FILES' entries besides the files, numbered from 0. */
 enum { FL_SAVE = -2, FL_NEXT = -3 };
 /** @brief A D series FAILSAFE list's POSITION: its keypad follows. */
 #define HP_FS_POSITION (-1)
 /** @brief The hold pages. */
 enum { W_LEAVE = 0, W_RELEASE, W_SOFT, W_REPAIR, W_RESTORE, W_LOAD,
-       W_FACTORY, W_BACKUP, W_LOAD_MORE, W_MOVE, W_NODE };
+       W_FACTORY, W_BACKUP, W_LOAD_MORE, W_MOVE, W_NODE,
+       W_RECORD /**< RESTORE of a failed run's record */ };
 /** @brief What the keypad edits. */
 enum { KP_NONE = 0, KP_VOLTAGE, KP_CURRENT, KP_VALUE };
 
@@ -356,6 +361,9 @@ void hpn_act(const hpn_row_t *r);
  * @param value the entry's value
  */
 void hpn_choice_done(int value);
+/** @brief DISMISS of a record: it goes, and the list opens again with the
+ *         rest.  @param value the entry's value */
+void hpn_record_drop(int value);
 /**
  * @brief The keypad's value @p v.
  * @param v the value
@@ -395,6 +403,10 @@ void hpn_gate_follow(void);
 void hpn_page_soft(void);
 /** @brief The page of REPAIR CHECKSUM. */
 void hpn_page_repair(void);
+/** @brief The page of RESTORE from the failed run's record picked
+ *         (servo_orig_keep_pick()): its two ends go into the draft, and the
+ *         hold writes them. */
+void hpn_page_record(void);
 /** @brief The page of RESTORE from the record. */
 void hpn_page_restore(void);
 /**
@@ -602,5 +614,5 @@ void hpn_find_act(bool right);
 /** @brief The supply's own controls follow the port: held, SUPPLY and the
  *         SERVO screen's SET row take an OFF and nothing else.  A LEAVE
  *         ended since the last call is told first
- *         (supply_screen_hitec_leave_done()). */
+ *         (supply_screen_leave_done()). */
 void hpn_supply_sync(void);

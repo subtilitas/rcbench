@@ -126,8 +126,6 @@ bool pb_node_rows(bool center)
         return false;
     }
     /* What the hold switches on, all of it, before the finger is down. */
-    const unsigned dv = (!center && pb.run == (uint8_t)PLANE_RUN_TEST)
-                            ? plane_ctl_plane()->pos[pb.b.key].supply_dv : 50u;
     const bool card = servo_run_node_card();
     const char *say = card ? TR(PB_NODE_CARD) : NULL;
     pb_check_t *r = pb_check(TR(PB_L_GOES_ON), say, false);
@@ -138,8 +136,14 @@ bool pb_node_rows(bool center)
         (void)pl_port_text(plane_ctl_plane(), plane_batch_port(&pb.b), port,
                            sizeof(port));
     }
-    (void)snprintf(r->value, sizeof(r->value), TR(PB_T_GOES_ON), dv / 10u,
-                   dv % 10u * 10u, port[0] != '\0' ? ", " : "", port);
+    if (!center && pb.run == (uint8_t)PLANE_RUN_TEST) {
+        /* SUPPLY names the voltages of a TEST. */
+        (void)snprintf(r->value, sizeof(r->value), "%s, ARM", port);
+        return true;
+    }
+    (void)snprintf(r->value, sizeof(r->value), TR(PB_T_GOES_ON),
+                   PB_RUN_DV / 10u, PB_RUN_DV % 10u * 10u,
+                   port[0] != '\0' ? ", " : "", port);
     return true;
 }
 

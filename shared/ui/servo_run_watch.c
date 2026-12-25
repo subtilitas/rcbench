@@ -21,31 +21,92 @@
  *         ms.  It sends one every SENSE_LINK_WINDOW_MS. */
 #define ROW_WIN_MS 120u
 
-/** @brief The bench as it stood at the hold, less what went since. */
-static struct {
+/** @brief The bench as it stood at a hold, less what went since. */
+typedef struct {
     bool     up;     /**< the link to the IOmcu */
     uint16_t faults; /**< link_fault_t bits */
-} at; /**< the one instance */
+    uint32_t links;  /**< the link's losses counted */
+    uint32_t rises;  /**< the new faults counted */
+} stood_t;
 
-void svs_watch_hold(void)
+/** @brief The counts of the last frame (servo_screen_set_lost()). */
+static struct {
+    uint32_t links; /**< the link's losses */
+    uint32_t rises; /**< the new faults */
+} counts;           /**< the one instance */
+
+void servo_screen_set_lost(uint32_t links, uint32_t faults)
 {
-    at.up = s.link_up;
-    at.faults = ui_router_status()->faults;
-    srn_halt_hold();
+    counts.links = links;
+    counts.rises = faults;
 }
 
-servo_run_code_t svs_watch_code(bool node)
+/** @brief At the hold of servo_run.c's run. */
+static stood_t at;
+/** @brief The hold on SERVO NODE > TEST's own START. */
+static struct {
+    stood_t at; /**< the bench then */
+    bool    on; /**< its start is under way */
+} tab; /**< the one instance */
+
+/** @brief The bench as it stands now.
+ *  @return it */
+static stood_t stands(void)
 {
-    const uint16_t faults = ui_router_status()->faults;
-    const bool link = at.up && !s.link_up;
-    const bool fault = (faults & (uint16_t)~at.faults) != 0u;
-    at.up = s.link_up;
-    at.faults &= faults;
+    return (stood_t){ .up = s.link_up,
+                      .faults = ui_router_status()->faults,
+                      .links = counts.links, .rises = counts.rises };
+}
+
+/** @brief What went since a hold; each loss counts once.
+ *  @param was the bench then; receives what is left of it
+ *  @param node the servo node, its stream and its IOmcu count too
+ *  @return SERVO_RUN_C_LINK, _NODE_STOP, _NODE_ERROR, _NODE_LOST or _FAULT;
+ *          SERVO_RUN_C_NONE */
+static servo_run_code_t went(stood_t *was, bool node)
+{
+    const stood_t now = stands();
+    /* The states as well: the band's faults are a frame's own. */
+    const bool link = (was->up && !now.up) || now.links != was->links;
+    const bool fault = (now.faults & (uint16_t)~was->faults) != 0u
+                       || now.rises != was->rises;
+    const uint16_t stood = was->faults & now.faults;
+    *was = now;
+    was->faults = stood;
     const servo_run_code_t halt = node ? srn_halt() : SERVO_RUN_C_NONE;
     return link                      ? SERVO_RUN_C_LINK
            : halt != SERVO_RUN_C_NONE ? halt
            : node && !srn_streams() ? SERVO_RUN_C_NODE_LOST
            : fault                   ? SERVO_RUN_C_FAULT : SERVO_RUN_C_NONE;
+}
+
+void svs_watch_hold(void)
+{
+    at = stands();
+    srn_halt_hold();
+}
+
+servo_run_code_t svs_watch_code(bool node)
+{
+    return went(&at, node);
+}
+
+void svs_watch_tab_hold(void)
+{
+    tab.at = stands();
+    tab.on = true;
+}
+
+void svs_watch_tab(void)
+{
+    tab.on = tab.on && svs_watch_test_starts();
+    /* The node itself is the run's own watch. */
+    const servo_run_code_t lost =
+        tab.on ? went(&tab.at, false) : SERVO_RUN_C_NONE;
+    if (lost != SERVO_RUN_C_NONE) {
+        tab.on = false;
+        srvn_screen_test_end(svs_watch_test_end(lost));
+    }
 }
 
 bool svs_watch_silent(void)

@@ -245,6 +245,10 @@ static inline void bp_touch(plane_ctl_id_t id, int arg, touch_event_type_t t)
 /** @brief A tap on a control. */
 static inline void bp_tap(plane_ctl_id_t id, int arg)
 {
+    if (id == PLANE_C_AGAIN && !bp_shows(id, arg)
+        && bp_shows(PLANE_C_VIEW, 1)) {
+        bp_tap(PLANE_C_VIEW, 1);    /* the END opens on SUMMARY */
+    }
     bp_touch(id, arg, TOUCH_EVENT_DOWN);
     bp_touch(id, arg, TOUCH_EVENT_UP);
     bp_ms(100u);

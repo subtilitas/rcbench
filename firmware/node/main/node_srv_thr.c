@@ -97,6 +97,9 @@ nthr_verdict_t nthr_judge(nthr_t *t, const node_srv_pol_t *p,
         r.why = RCNODE_SOY_NOT_THROTTLE;
     } else if (p->thr_aged && c->thr != 0u) {
         r.why = RCNODE_SOY_THR_AGED;
+    } else if (!p->thr_seen && c->thr != 0u) {
+        /* The slider of a central that delivered none of its zeros. */
+        r.why = RCNODE_SOY_THR_FIRST;
     }
     r.take = r.why == RCNODE_SOY_OK;
     r.report = r.why != t->last_why;

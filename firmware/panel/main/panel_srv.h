@@ -144,6 +144,13 @@ void panel_srv_panel(bool live, bool stopped, uint32_t stop_seq);
 uint32_t panel_srv_errors(void);
 
 /**
+ * @brief The OFFs of a servo node's port or rail asked at the panel, counted
+ *        as each leaves the screen, before it goes to the node.  Any task.
+ * @return The count, modulo 2^32.
+ */
+uint32_t panel_srv_offs(void);
+
+/**
  * @brief Any task: whether an OFF of the node is late
  *        (srv_node_off_late()): an output of it can be on, and nothing is
  *        armed until the node takes the OFF or its link ends.
