@@ -532,10 +532,19 @@ const char *hpn_connect_why(void)
     if (hpn_node_why() != NULL) {
         return hpn_node_why();
     }
+    if (!hitec_prog_on_port(p) && prog_node_k() == 0u) {
+        return prog_choice_no_session();
+    }
     hpn_supply_caps();
     const hitec_prog_msg_t msg = { .id = (uint8_t)hitec_prog_connect_gate(p) };
 
     return hitec_panel_message_lines(&msg, line) > 0 ? line[0] : NULL;
+}
+
+bool hpn_connect_waits(void)
+{
+    return hitec_prog_state(&hp.prog) == HITEC_PROG_PWM
+           && !hitec_prog_on_port(&hp.prog) && hpn_connect_why() == NULL;
 }
 
 /**
@@ -548,6 +557,8 @@ static void port_act(hitec_prog_t *p)
 
     if (st == HITEC_PROG_PWM && hpn_connect_why() != NULL) {
         ui_action_refused(hpn_connect_why());
+    } else if (hpn_connect_waits()) {
+        ui_action_refused(TR(OUT_PORT_NOT_READ));
     } else if (st == HITEC_PROG_PWM) {
         hpn_supply_caps();
         if (!hpn_page_node()) {

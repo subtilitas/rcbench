@@ -570,6 +570,8 @@ void kst_panel_session(prog_session_t *out)
     if (kst_prog_connect_gate(p, kpn_port_no())
         == (kst_prog_msg_id_t)(KST_PROG_MSG_REF + LINK_KST_REF_NO_PIN)) {
         out->port_why = TR(KP_R_NO_PIN);
+    } else if (st == KST_PROG_PWM && !kpn_on_port() && prog_node_k() == 0u) {
+        out->port_why = prog_choice_no_session();
     }
     out->held = kst_panel_holds_port();
     out->busy = st == KST_PROG_ENTERING || st == KST_PROG_WORKING

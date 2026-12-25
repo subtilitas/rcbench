@@ -456,6 +456,15 @@ void kpn_supply_limits(kst_prog_t *p);
  *         while the port is not in PWM
  */
 const char *kpn_connect_why(void);
+
+/**
+ * @brief Whether CONNECT waits with no reason to name: a port is chosen, the
+ *        IOmcu's TARGET reads 0 and nothing is known against the port, as
+ *        after a failed read of its page.  The button is grey; a hold that
+ *        runs goes on, and its end looks again.
+ * @return true while it waits
+ */
+bool kpn_connect_waits(void);
 /** @brief A file's name typed: the save, or the keyboard again for a name
  *         the card's side does not take.
  * @param name the name typed

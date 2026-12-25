@@ -907,10 +907,14 @@ Ein Tippen zeigt den Grund als dieselbe Mitteilung im Alarmband:
 | Taste | Grau, solange |
 | --- | --- |
 | AUSGANG EIN auf SUPPLY | die Kopfzeile `ANTWORTET NICHT` zeigt oder ein Programmierport die Versorgung hält |
-| VERBINDEN auf KST und HITEC | STOP gesetzt ist, der Prüfstand ARMED ist, der Port keinen Pin hat, PROGRAMMIERSPANNUNG oder STROMBEGRENZUNG über den SUPPLY-Grenzen liegt, der Eingang des Carriers zu niedrig ist oder der Port eines Servomoduls keine Sitzung annimmt. KST auch bei eingeschaltetem Ausgang unter 4.8V; HITEC auch mit OUTPUTS als Ziel, mit einem KLASSISCH-Servo ohne eine Versorgung, die der Prüfstand schaltet, und mit einem Empfangsmodus der D-Serie, den der IOmcu nicht übernommen hat |
+| VERBINDEN auf KST und HITEC | OUTPUTS das Ziel ist, STOP gesetzt ist, der Prüfstand ARMED ist, der Port keinen Pin oder eine andere Funktion als SERVO PWM hat oder auf eine wartet, PROGRAMMIERSPANNUNG oder STROMBEGRENZUNG über den SUPPLY-Grenzen liegt, der Eingang des Carriers zu niedrig ist oder der Port eines Servomoduls keine Sitzung annimmt. KST auch bei eingeschaltetem Ausgang unter 4.8V; HITEC auch mit einem KLASSISCH-Servo ohne eine Versorgung, die der Prüfstand schaltet, und mit einem Empfangsmodus der D-Serie, den der IOmcu nicht übernommen hat |
 
 AUSGANG AUS, VERLASSEN und ABBRECHEN sind deswegen nie grau. Ein Grund, der
-während des Haltens auftritt, beendet es, und das Band nennt ihn.
+während des Haltens auftritt, beendet es, und das Band nennt ihn. Solange das
+Panel die Ports des IOmcu nicht gelesen hat, auch nach einem Lesen ohne
+Antwort, ist VERBINDEN grau, und ein Tippen nennt nichts. Ein laufendes
+Halten geht dann weiter; an seinem Ende werden die Ports erneut geprüft, und
+sind sie noch ungelesen, sagt das Band `PORTS NOCH NICHT AUSGELESEN`.
 
 ## Marken im Menü
 
@@ -3339,7 +3343,7 @@ Der Rahmen von KST und HITEC um die Sitzung:
 | Teil | Zeigt |
 | --- | --- |
 | Taste PORT | was der Tester ansteuert; ein Tippen öffnet die Liste PORT, gesperrt, solange die Sitzung den Port hält |
-| BEREIT, PORT | die Portzeile; rot mit `KEIN PROG-PORT` bei OUTPUTS und mit `KEIN PIN` bei einem Port ohne Pin, ein Tippen öffnet die Liste PORT; ein roter Punkt, solange die Sitzung den Port hält |
+| BEREIT, PORT | die Portzeile; rot mit `KEIN PROG-PORT` bei OUTPUTS und mit `PORT OHNE PIN` bei einem Port ohne Pin, ein Tippen öffnet die Liste PORT; ein roter Punkt, solange die Sitzung den Port hält |
 | BEREIT, Versorgung | PROG 5V am rbmod-Carrier, PD MINI, wo einer antwortet, sonst VERSORGUNG. Gelb `EIN BEI VERBINDEN`, solange aus; ein roter Punkt und `EIN`, solange an, dann schaltet ein Druck sie aus wie AUSGANG AUS (PROG 5V nicht, solange ein Port sie hält). KST ohne Versorgung, die der Prüfstand schaltet: gelb `AUS, EIN VON HAND`. Hitec D-Serie ohne: `UNVERÄNDERT`. KLASSISCH ohne: rot `BRAUCHT EIN PD MINI` |
 | BEREIT, SERVO | grau `NICHT VERBUNDEN` vor VERBINDEN, gelb `LÄUFT`, solange ein Schritt läuft, gelb `NICHT AUSGELESEN` bei gehaltenem Port ohne gelesenes Servo, nach dem Lesen das Modell (Hitec) oder der Typ (KST, `V6?` für die Vermutung aus 20k_sel) |
 | Schienenzeile | Volt und Ampere des Messgeräts, unter den Zeilen |

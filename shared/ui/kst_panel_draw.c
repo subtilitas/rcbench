@@ -165,6 +165,9 @@ static void state_line(char *out, size_t n)
     case KST_PROG_PWM:
         if (prog_choice_offered() && prog_choice_lock_line(out, n)) {
             /* The carrier's PORT row is locked: why. */
+        } else if (!kpn_on_port() && prog_choice_wanted()) {
+            const char *why = prog_choice_no_session();
+            snprintf(out, n, "%s", why != NULL ? why : TR(OUT_PORT_NOT_READ));
         } else if (!kpn_on_port()) {
             snprintf(out, n, "%s", TR(KP_NEED_TARGET));
         } else if (prog_node_fixed_5v() >= 0) {
@@ -253,6 +256,9 @@ static const char *state_second(second_t *level)
     *level = SECOND_FAINT;
     if (st == KST_PROG_NO_PAGE) {
         return TR(KP_NO_PAGE_2);
+    }
+    if (st == KST_PROG_PWM && !kpn_on_port() && prog_choice_wanted()) {
+        return NULL;            /* the first line has the reason */
     }
     if (st == KST_PROG_PWM && !kpn_on_port()) {
         return ui_tr((ui_text_id_t)prog_choice_text(TX_KP_NEED_TARGET_2));
@@ -534,6 +540,9 @@ static void act_press(const row_t *r, sprog_cell_t *cl)
             /* A 2s hold that switches the supply on. */
             cl->press = SPROG_P_HOLD;
             cl->hint = TX_HOLD_HINT_CONNECT;
+        }
+        if (kpn_connect_waits() && !sprog_holding(&k.f)) {
+            cl->press = SPROG_P_OFF;
         }
     } else if (r->what == A_WRITE) {
         /* Green fading to the amber of the write's steps. */

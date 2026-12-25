@@ -260,7 +260,8 @@ every other SERVO screen opens KST again until **LEAVE**.
 
 | **CONNECT** ends with | Meaning |
 | --- | --- |
-| `No pin assigned to the programming port. Nothing sent.` | a slot of OUTPUTS holds the port's pin; **CONNECT** is grey and the READY card's PORT row red with `NO PIN` |
+| `No pin assigned to the programming port. Nothing sent.` | the IOmcu has no pin for the port at the start of the session |
+| `PROG PORT 1 HAS NO PIN: SET ONE ON OUTPUTS`, on the press | the port has no pin, or a slot of OUTPUTS holds it; **CONNECT** is grey and the READY card's PORT row red with `PORT WITHOUT A PIN` |
 | `This programming port does not exist on the IOmcu.` | the IOmcu has fewer ports than the one asked for |
 | `Programming voltage or current exceeds the SUPPLY limits.` and `Lower the value under MORE, or raise the limit. Nothing was applied.` | PROGRAMMING VOLTAGE is above the SUPPLY screen's voltage limit, or CURRENT LIMIT above its current limit; nothing is sent |
 | `Tap DISARM first. The port cannot be taken over while ARMED.` | the bench is ARMED or asked to arm; the IOmcu refuses the same on its own with `Port busy. Try again.` |

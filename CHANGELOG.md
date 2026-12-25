@@ -10,7 +10,7 @@ history is in git.
   mini does not answer, and CONNECT on KST and HITEC while the port has no pin, a classic servo has no PD
   mini, the bench is ARMED, STOP is latched or the supply's limits stand against it. They were green, and
   the 2s hold ended in a refusal, or in nothing on SUPPLY. The READY card's row is red with the same
-  reason: PORT `NO PIN`, PD MINI `NEEDS A PD MINI`. OUTPUT OFF, LEAVE and ABORT stay as they were
+  reason: PORT `PORT WITHOUT A PIN`, PD MINI `NEEDS A PD MINI`. OUTPUT OFF, LEAVE and ABORT stay as they were
   ([Button colours](docs/Screens.md#button-colours)).
 - READY of RUDDER AUTO in a PLANE batch takes the zero of its ANGLE row from the angle node alone. With the
   AS5600 or the IMU as ANGLE SOURCE, or NODE on its other AXIS, the row took it from that angle and read, for

@@ -488,6 +488,10 @@ sprog_result_t sprog_tick(sprog_t *f, float dt_s);
  * @param id the touch id
  * @return true when it does */
 bool sprog_has_press(const sprog_t *f, uint8_t id);
+/** @brief Whether a finger holds a row's 2s hold.
+ * @param f the frame
+ * @return true while it does */
+bool sprog_holding(const sprog_t *f);
 /** @brief Whether a SPROG_P_STOP control is at (@p x, @p y): the router
  *         lets a press there through while another contact holds.
  * @param f the frame

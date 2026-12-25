@@ -841,10 +841,13 @@ alert band as the same notice:
 | Button | Grey while |
 | --- | --- |
 | OUTPUT ON on SUPPLY | the header reads `NOT ANSWERING`, or a programming port holds the supply |
-| CONNECT on KST and HITEC | STOP is latched, the bench is ARMED, the port has no pin, PROGRAMMING VOLTAGE or CURRENT LIMIT is above the SUPPLY limits, the carrier's input is low, or a servo node's port takes no session. KST also while the output is on under 4.8V; HITEC also with OUTPUTS as the target, with a CLASSIC servo and no supply the bench switches, and with a D series receive mode not taken by the IOmcu |
+| CONNECT on KST and HITEC | OUTPUTS is the target, STOP is latched, the bench is ARMED, the port has no pin or another function than SERVO PWM, or waits for one, PROGRAMMING VOLTAGE or CURRENT LIMIT is above the SUPPLY limits, the carrier's input is low, or a servo node's port takes no session. KST also while the output is on under 4.8V; HITEC also with a CLASSIC servo and no supply the bench switches, and with a D series receive mode not taken by the IOmcu |
 
 OUTPUT OFF, LEAVE and ABORT are never grey for these. A reason that comes
-up during the hold ends it, and the band names it.
+up during the hold ends it, and the band names it. While the panel has not
+read the IOmcu's ports, as after one read without an answer, CONNECT is grey
+and a tap names nothing. A hold that runs then goes on; at its end the ports
+are looked at again, and still unread the band says `PORTS NOT READ YET`.
 
 ## Menu marks
 
@@ -3089,7 +3092,7 @@ KST's and HITEC's frame around the session:
 | Part | Holds |
 | --- | --- |
 | PORT button | what the tester drives; a tap opens the PORT list, locked while the session holds the port |
-| READY card, PORT | the port line; red with `NO PROG PORT` on OUTPUTS and with `NO PIN` for a port without a pin, a tap opens the PORT list; a red dot while the session holds the port |
+| READY card, PORT | the port line; red with `NO PROG PORT` on OUTPUTS and with `PORT WITHOUT A PIN` for a port without a pin, a tap opens the PORT list; a red dot while the session holds the port |
 | READY card, supply | PROG 5V on the rbmod carrier, PD MINI where one answers, SUPPLY otherwise. Amber `ON AT CONNECT` while off; a red dot and `ON` while on, and then a press switches it off as OUTPUT OFF does (PROG 5V not while a port holds it). KST with no supply the bench switches: amber `OFF, ON BY HAND`. Hitec D series with none: `UNCHANGED`. CLASSIC with none: red `NEEDS A PD MINI` |
 | READY card, SERVO | grey `NOT CONNECTED` before CONNECT, amber `IN PROGRESS` while a step runs, amber `NOT READ` with the port held and no servo read, the servo's model (Hitec) or type (KST, `V6?` for 20k_sel's guess) once read |
 | rail line | the meter's volts and amps, under the rows |

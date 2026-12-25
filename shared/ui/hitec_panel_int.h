@@ -194,6 +194,15 @@ const char *hpn_node_why(void);
  */
 const char *hpn_connect_why(void);
 
+/**
+ * @brief Whether CONNECT waits with no reason to name: a port is chosen, the
+ *        IOmcu's TARGET reads 0 and nothing is known against the port, as
+ *        after a failed read of its page.  The button is grey; a hold that
+ *        runs goes on, and its end looks again.
+ * @return true while it waits
+ */
+bool hpn_connect_waits(void);
+
 /** @brief The state, in hitec_panel.c; the files read it as hp. */
 extern hpn_state_t hitec_panel_h;
 /** @brief Short name for hitec_panel_h inside the overlay's files. */

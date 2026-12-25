@@ -68,6 +68,9 @@ const char *kpn_connect_why(void)
     if (prog_node_why() != NULL) {
         return prog_node_why();
     }
+    if (!kpn_on_port() && prog_node_k() == 0u) {
+        return prog_choice_no_session();
+    }
     kpn_supply_limits(p);
     const kst_prog_msg_id_t m = kst_prog_connect_gate(p, kpn_port_no());
 
@@ -78,6 +81,12 @@ const char *kpn_connect_why(void)
     const kst_prog_msg_t msg = { .id = (uint8_t)m, .reg = 0xFFu };
 
     return kst_panel_message_lines(&msg, line) > 0 ? line[0] : NULL;
+}
+
+bool kpn_connect_waits(void)
+{
+    return kst_prog_state(&k.prog) == KST_PROG_PWM && !kpn_on_port()
+           && kpn_connect_why() == NULL;
 }
 
 void kpn_close_editors(void)
@@ -448,6 +457,8 @@ void kpn_act(const row_t *r)
     case A_PORT:
         if (st == KST_PROG_PWM && kpn_connect_why() != NULL) {
             ui_action_refused(kpn_connect_why());
+        } else if (kpn_connect_waits()) {
+            ui_action_refused(TR(OUT_PORT_NOT_READ));
         } else if (st == KST_PROG_PWM) {
             kpn_supply_limits(p);
             if (!kpn_warn_node()) {
@@ -798,8 +809,8 @@ bool kpn_row_live(const row_t *r)
     }
     switch (r->what) {
     case A_PORT:
-        return (st == KST_PROG_PWM && kpn_on_port())
-            || st == KST_PROG_PROGRAMMING
+        /* In PWM always: a press on the grey CONNECT names why. */
+        return st == KST_PROG_PWM || st == KST_PROG_PROGRAMMING
             || st == KST_PROG_ENTERING || st == KST_PROG_WORKING
             || kpn_leave_waits(p);
     case A_READ:

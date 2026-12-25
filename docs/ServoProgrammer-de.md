@@ -291,7 +291,8 @@ wieder KST.
 
 | **VERBINDEN** endet mit | Bedeutung |
 | --- | --- |
-| `Dem Programmierport ist kein Pin zugeordnet. Nichts gesendet.` | ein Slot von OUTPUTS hält den Pin des Ports; **VERBINDEN** ist grau und die Zeile PORT der Karte BEREIT rot mit `KEIN PIN` |
+| `Dem Programmierport ist kein Pin zugeordnet. Nichts gesendet.` | der IOmcu hat beim Start der Sitzung keinen Pin für den Port |
+| `PROG-PORT 1 HAT KEINEN PIN: AUF OUTPUTS EINEN SETZEN`, beim Drücken | der Port hat keinen Pin, oder ein Slot von OUTPUTS hält ihn; **VERBINDEN** ist grau und die Zeile PORT der Karte BEREIT rot mit `PORT OHNE PIN` |
 | `Diesen Programmierport gibt es auf dem IOmcu nicht.` | der IOmcu hat weniger Ports als den angefragten |
 | `Programmierspannung oder -strom überschreitet die SUPPLY-Grenzen.` und `Senke den Wert unter WEITERES oder erhöhe die Grenze. Es wurde nichts übernommen.` | PROGRAMMIERSPANNUNG liegt über der Spannungsgrenze des SUPPLY-Bildschirms oder STROMBEGRENZUNG über seiner Stromgrenze; nichts wird gesendet |
 | `Tippe zuerst auf DISARM. Bei ARMED kann der Port nicht übernommen werden.` | ARMED gilt oder ist angefragt; der IOmcu lehnt dasselbe von sich aus mit `Port belegt. Versuche es erneut.` ab |

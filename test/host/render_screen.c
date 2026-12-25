@@ -1591,6 +1591,19 @@ static void kst_view_steps(const char *view)
         prog_choice_set_far_minor(LINK_MINOR_RBMOD_PORTS);
         settings_set(SET_SERVO_TARGET, 1.0f);   /* PROGP01, as the drive */
     }
+    if (g_rig.no_pin) {
+        /* The port chosen has no pin: the IOmcu's TARGET reads 0. */
+        port_view_t pv;
+
+        port_view_unknown(&pv);
+        pv.count = LINK_PG_PORTS_MAX;
+        pv.has_func = true;
+        pv.func[0] = (uint8_t)LINK_PG_FN_SERVO_PWM;
+        port_view_set(&pv);
+        settings_set(SET_SERVO_TARGET, 1.0f);
+        g_rig.target = 0u;
+        rig_frames(5);
+    }
     ui_router_goto(SCREEN_SERVO_KST);
     /* The PD mini's readings before CONNECT: 10s of them, 50ms apart. */
     kreadings(200);
@@ -1598,11 +1611,11 @@ static void kst_view_steps(const char *view)
      * when SERVO's target is the programmer's port, as kst_view_steps() sets
      * it; no pin when the generator has none for the port.  With the target
      * elsewhere (-target) the screen keeps SERVO PWM on its own pin. */
-    if (g_rig.target != 0u) {
+    if (g_rig.no_pin) {
+        servo_screen_set_drive(1u, SERVO_SCREEN_NO_PIN, false);
+    } else if (g_rig.target != 0u) {
         servo_screen_set_drive(g_rig.target,
-                               g_rig.no_pin ? SERVO_SCREEN_NO_PIN
-                               : g_rig.pin_gp0 ? 0u : RIG_PIN,
-                               true);
+                               g_rig.pin_gp0 ? 0u : RIG_PIN, true);
     }
     ui_router_tick(0.02f);
     if (portlist) {

@@ -868,6 +868,11 @@ sprog_result_t sprog_tick(sprog_t *f, float dt_s)
     return r;
 }
 
+bool sprog_holding(const sprog_t *f)
+{
+    return f->have && f->on == SPROG_ON_HOLD;
+}
+
 bool sprog_has_press(const sprog_t *f, uint8_t id)
 {
     return f->have && f->id == id;
