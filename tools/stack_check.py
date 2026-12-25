@@ -443,6 +443,7 @@ PLANE_CALLS = {
 # The same table's calls of a rename and a deletion
 # (shared/plane/plane_store_move.c).
 PLANE_MOVE_CALLS = {
+    "own_folder": ("panel_plane.c:io_walk",),
     "there": ("panel_plane.c:io_read",),
     "read_note": ("panel_plane.c:io_read",),
     "pst_sweep": ("panel_plane.c:io_walk", "panel_plane.c:io_remove",

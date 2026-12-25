@@ -409,8 +409,39 @@ TEST_CASE(a_card_pulled_out_leaves_the_plane_held)
     CHECK(pcard_find("Planes/Discus/plane.csv") != NULL);
     g_card.deny = true;
     rename_to("New");
-    CHECK_STR_EQ(band_text(), pl_store_text(PLANE_ST_DENIED));
+    CHECK_STR_EQ(band_text(), TR(PL_E_KEPT_LOCKED));
     CHECK_STR_EQ(plane_ctl_name(), "Discus");
+}
+
+/* Why the plane stays, in words that fit a RENAME and a DELETE. */
+TEST_CASE(a_refusal_says_what_became_of_the_plane)
+{
+    on_edit();
+    pcard_find("Planes/Discus/plane.csv")->locked = true;
+    tap(PLANE_C_DELETE, 0);
+    hold_delete(2.2f);
+    frames(3);
+    CHECK_STR_EQ(band_text(), "THE CARD OR A FILE IS WRITE-PROTECTED: THE "
+                         "PLANE IS AS IT WAS");
+    pcard_find("Planes/Discus/plane.csv")->locked = false;
+    CHECK_EQ(plane_screen_page(), PLANE_PAGE_SETUP);
+    const size_t room = g_card.room;
+    g_card.room = pcard_used();
+    rename_to("New");
+    CHECK_STR_EQ(band_text(), "THE CARD IS FULL: THE PLANE IS AS IT WAS");
+    g_card.room = room;
+    g_card.fail_read = true;
+    rename_to("New");
+    CHECK_STR_EQ(band_text(), "A FOLDER IN PLANES DOES NOT READ: CHECK THE "
+                         "CARD ON A COMPUTER");
+    g_card.fail_read = false;
+    pcard_dir("Planes/New");
+    pcard_dir("Planes/New/Planes");     /* the card's root under that name */
+    rename_to("New");
+    CHECK_STR_EQ(band_text(), "THE CARD'S FOLDER OF THIS NAME IS DAMAGED: "
+                         "CHECK THE CARD ON A COMPUTER");
+    CHECK_STR_EQ(plane_ctl_name(), "Discus");
+    CHECK(pcard_find("Planes/Discus/plane.csv") != NULL);
 }
 
 /* The answer held back: nothing on the page acts, and the page stays. */
@@ -478,6 +509,7 @@ int main(void)
     RUN(a_name_with_remains_is_taken_in_steps);
     RUN(another_cards_plane_of_the_name_is_kept);
     RUN(a_card_pulled_out_leaves_the_plane_held);
+    RUN(a_refusal_says_what_became_of_the_plane);
     RUN(the_page_stands_still_until_the_answer);
     RUN(the_dial_and_the_guide_name_both);
     return test_summary("plane_edit_page");

@@ -35,6 +35,40 @@ static plane_st_t the_one(const plane_io_t *io, const plane_req_t *req,
                                                 : PLANE_ST_CHANGED;
 }
 
+/** @brief The walk of a plane's folder for `Planes`, which the card's root
+ *         has.  @param ctx The bool that receives it. @param name An entry.
+ *  @param is_dir It is a folder. */
+static void take_root(void *ctx, const char *name, bool is_dir)
+{
+    if (is_dir && fm_same_path(name, CARD_PLANES)) {
+        *(bool *)ctx = true;
+    }
+}
+
+/**
+ * @brief Whether a plane's folder is one of its own.
+ *
+ * A repair of the card can leave a folder's name without a place on it, first
+ * cluster 0.  FatFs opens the root of the card under that name, so what is
+ * written and removed there would be the root's.
+ *
+ * @param io   The card.
+ * @param name The plane.
+ * @return OK, for a folder that is not there too, else DAMAGED, READ or ARG.
+ */
+static plane_st_t own_folder(const plane_io_t *io, const char *name)
+{
+    static char dir[PLANE_DIR_SIZE];
+    bool root = false;
+    if (plane_dir(dir, sizeof(dir), name) != FM_NAME_OK) {
+        return PLANE_ST_ARG;
+    }
+    if (!io->walk(io->ctx, dir, take_root, &root)) {
+        return PLANE_ST_READ;
+    }
+    return root ? PLANE_ST_DAMAGED : PLANE_ST_OK;
+}
+
 /* ---------------------------------------------------------------- DELETE */
 
 /**
@@ -59,7 +93,8 @@ static bool batch_piece(const char *name)
     while (k_head[at] != '\0' && name[at] == k_head[at]) {
         ++at;
     }
-    if (at == 0u || name[at] != '~') {
+    /* gen_numname() of FatFs writes four digits at most. */
+    if (at < 8u - sizeof("~E77D") + 1u || name[at] != '~') {
         return false;
     }
     for (++at; at < 8u; ++at) {
@@ -101,6 +136,7 @@ typedef struct {
     char    name[PLANE_SWEEP_FILES][sizeof("batch_007.csv")]; /**< them */
     uint8_t n;       /**< how many          */
     bool    more;    /**< the folder has more */
+    bool    root;    /**< it is the card's root, own_folder() */
 } own_t;
 
 /** @brief The walk of a plane's folder for own_t.  @param ctx It.
@@ -108,6 +144,7 @@ typedef struct {
 static void take_own(void *ctx, const char *name, bool is_dir)
 {
     own_t *o = (own_t *)ctx;
+    take_root(&o->root, name, is_dir);
     if (is_dir || !own_file(name)) {
         return;
     }
@@ -179,11 +216,15 @@ plane_st_t pst_sweep(const plane_io_t *io, const char *name)
     uint8_t gone = 0u;
     o.n = 0u;
     o.more = false;
+    o.root = false;
     if (plane_dir(dir, sizeof(dir), name) != FM_NAME_OK) {
         return PLANE_ST_ARG;
     }
     if (!io->walk(io->ctx, dir, take_own, &o)) {
         return PLANE_ST_READ;
+    }
+    if (o.root) {
+        return PLANE_ST_DAMAGED;
     }
     for (uint8_t i = 0u; i < o.n; ++i) {
         (void)snprintf(path, sizeof(path), "%s/%s", dir, o.name[i]);
@@ -206,7 +247,11 @@ plane_st_t pst_sweep(const plane_io_t *io, const char *name)
 
 plane_st_t pst_clear(const plane_io_t *io, const char *name)
 {
-    const plane_st_t st = pst_remains(io, name);
+    plane_st_t st = own_folder(io, name);
+    if (st != PLANE_ST_OK) {
+        return st;
+    }
+    st = pst_remains(io, name);
     return (st == PLANE_ST_OK)        ? pst_sweep(io, name)
            : (st == PLANE_ST_MISSING) ? PLANE_ST_OK : st;
 }
@@ -258,6 +303,14 @@ static plane_st_t read_note(const plane_io_t *io, const char *name, note_t *out)
         memset(out, 0, sizeof(*out));
     }
     return PLANE_ST_OK;
+}
+
+/** @brief Whether two notes are of one rename.
+ *  @param a One, with a new name. @param b The other. @return true then. */
+static bool same_note(const note_t *a, const note_t *b)
+{
+    return a->to[0] != '\0' && strcmp(a->from, b->from) == 0
+           && strcmp(a->to, b->to) == 0;
 }
 
 /** @brief Folders of `Planes` that may be another name of one: the nth. */
@@ -319,9 +372,7 @@ static plane_st_t both_names(const plane_io_t *io, const char *name,
         if (st == PLANE_ST_READ) {
             return st;
         }
-        if (st == PLANE_ST_OK && note->to[0] != '\0'
-            && strcmp(twin.from, note->from) == 0
-            && strcmp(twin.to, note->to) == 0) {
+        if (st == PLANE_ST_OK && same_note(note, &twin)) {
             return PLANE_ST_TWICE;
         }
     }
@@ -330,11 +381,16 @@ static plane_st_t both_names(const plane_io_t *io, const char *name,
 bool pst_listed(const plane_io_t *io, const char *name)
 {
     static note_t note;
-    if (there(io, name, PLANE_FILE_DEL) == PLANE_ST_OK) {
+    const bool mark = there(io, name, PLANE_FILE_DEL) == PLANE_ST_OK;
+    const bool noted = read_note(io, name, &note) == PLANE_ST_OK;
+    if ((!mark && !noted) || own_folder(io, name) != PLANE_ST_OK) {
+        return true;
+    }
+    if (mark) {
         /* A deletion that did not get to plane.csv, or a plane put back. */
         (void)drop_in(io, name, PLANE_FILE_DEL);
     }
-    if (read_note(io, name, &note) != PLANE_ST_OK) {
+    if (!noted) {
         return true;
     }
     const plane_st_t st = both_names(io, name, &note);
@@ -350,7 +406,7 @@ bool pst_listed(const plane_io_t *io, const char *name)
 
 unsigned pst_short_names(const plane_io_t *io)
 {
-    static note_t note;
+    static note_t note, twin;
     static other_t o;
     char path[sizeof(CARD_PLANES) + FM_NAME_BUF], dir[PLANE_DIR_SIZE];
     unsigned known = 0u;
@@ -366,7 +422,13 @@ unsigned pst_short_names(const plane_io_t *io)
             continue;           /* a name a plane can have: in the list */
         }
         if (read_note(io, o.name, &note) == PLANE_ST_OK) {
-            ++known;
+            /* In the list under its new name, while that leads here too:
+             * after a repair this folder alone can have the files. */
+            if (plane_dir(dir, sizeof(dir), note.to) == FM_NAME_OK
+                && read_note(io, note.to, &twin) == PLANE_ST_OK
+                && same_note(&note, &twin)) {
+                ++known;
+            }
             continue;
         }
         if (strpbrk(o.name, "abcdefghijklmnopqrstuvwxyz") == NULL) {
@@ -385,7 +447,7 @@ unsigned pst_short_names(const plane_io_t *io)
  *         DELETE of one that stands there twice would take the files of the
  *         other name.
  *  @param io The card. @param name The plane.
- *  @return OK, TWICE, MISSING or READ. */
+ *  @return OK, TWICE, MISSING, READ or DAMAGED, own_folder(). */
 static plane_st_t stands_once(const plane_io_t *io, const char *name)
 {
     pst_seek_t s = { .name = name };
@@ -396,7 +458,11 @@ static plane_st_t stands_once(const plane_io_t *io, const char *name)
     if (s.n != 1u) {
         return (s.n == 0u) ? PLANE_ST_MISSING : PLANE_ST_TWICE;
     }
-    const plane_st_t st = read_note(io, name, &note);
+    plane_st_t st = own_folder(io, name);
+    if (st != PLANE_ST_OK) {
+        return st;
+    }
+    st = read_note(io, name, &note);
     return (st == PLANE_ST_OK)        ? both_names(io, name, &note)
            : (st == PLANE_ST_MISSING) ? PLANE_ST_OK : st;
 }
@@ -459,8 +525,8 @@ plane_st_t pst_delete(const plane_io_t *io, const plane_req_t *req, char *buf)
 /** @brief The new name made free: no folder has it, or one without a plane,
  *         which goes.
  *  @param io The card. @param name The name. @param buf Room for a file.
- *  @return OK, EXISTS, READ, or MORE and LEFT for the remains of a deleted
- *          plane. */
+ *  @return OK, EXISTS, READ, DAMAGED, or MORE and LEFT for the remains of a
+ *          deleted plane. */
 static plane_st_t make_free(const plane_io_t *io, const char *name, char *buf)
 {
     static char dir[PLANE_DIR_SIZE], tmp[PLANE_PATH_SIZE];

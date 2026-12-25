@@ -326,6 +326,21 @@ static void saved(plane_st_t st)
     }
 }
 
+/** @brief Why a RENAME or a DELETE did not go through.  pl_store_text() says
+ *         "not saved", which fits neither. @param st How it ended.
+ *  @return The words. */
+static const char *kept_text(plane_st_t st)
+{
+    switch (st) {
+    case PLANE_ST_ARG:
+    case PLANE_ST_WRITE:  return TR(PL_E_KEPT);
+    case PLANE_ST_FULL:   return TR(PL_E_KEPT_FULL);
+    case PLANE_ST_DENIED: return TR(PL_E_KEPT_LOCKED);
+    case PLANE_ST_READ:   return TR(PL_E_KEPT_READ);
+    default:              return pl_store_text(st);
+    }
+}
+
 /** @brief A rename or a deletion ended: said in the band.  A deleted plane is
  *         held no longer, nor one whose name on the card is not known.
  *  @param op The request, a sweep too. @param st How it ended. */
@@ -346,8 +361,7 @@ static void moved(plane_req_op_t op, plane_st_t st)
     if (st == PLANE_ST_OK) {
         ui_router_set_success(buf);
     } else {
-        ui_router_set_alert((st == PLANE_ST_WRITE || st == PLANE_ST_ARG)
-                                ? TR(PL_E_KEPT) : pl_store_text(st));
+        ui_router_set_alert(kept_text(st));
     }
 }
 

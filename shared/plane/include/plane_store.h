@@ -53,6 +53,10 @@
  * - A save or a rename to a name whose folder holds such remains takes
  *   PLANE_SWEEP_FILES of them and answers PLANE_ST_MORE: the same request
  *   goes on.
+ * - A repair of the card on a computer can leave a folder's name without a
+ *   place on the card, and FatFs opens the card's root under it.  A save, a
+ *   RENAME, a DELETE and a sweep answer PLANE_ST_DAMAGED there; a list takes
+ *   nothing out.
  * - PLANE_REQ_SERVOS: the ids of `Servos`, highest serial first,
  *   PLANE_SERVOS_MAX at most.
  *
@@ -120,6 +124,8 @@ typedef enum {
                                plane is deleted                            */
     PLANE_ST_UNSURE = 13, /**< RENAME, DELETE: the card failed in the step
                                that counts and does not say what it holds  */
+    PLANE_ST_DAMAGED = 14, /**< the name leads to the card's root, not to a
+                               folder of its own: nothing was written      */
 } plane_st_t;
 
 /** @brief A request. */

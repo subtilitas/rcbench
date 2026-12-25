@@ -216,6 +216,21 @@ static unsigned fat_next(unsigned table, unsigned c)
     return ((c & 1u) != 0u) ? two >> 4 : two & 0xFFFu;
 }
 
+/* What a computer's repair makes of the second of two names for one folder:
+ * the entry with the short name @p name, 11 bytes, leads to no cluster.
+ * false for a disk without it.  The card has to be put in anew. */
+static bool fat_empty(const char *name)
+{
+    const unsigned data = (fat_u16(14u) + fat_u16(22u)) * FAT_SECTOR;
+    for (unsigned e = data; e < sizeof(g_disk); e += 32u) {
+        if (memcmp(&g_disk[e], name, 11u) == 0 && g_disk[e + 11u] == 0x10u) {
+            g_disk[e + 26u] = g_disk[e + 27u] = 0u;
+            return true;
+        }
+    }
+    return false;
+}
+
 /* The entries in @p n sectors from byte @p at, and of a folder's chain. */
 static void fat_entries(fat_check_t *k, unsigned at, unsigned n, unsigned c)
 {

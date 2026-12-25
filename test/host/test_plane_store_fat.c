@@ -168,6 +168,63 @@ TEST_CASE(a_rename_cut_at_any_sector_keeps_one_whole_plane)
     rename_cuts("Discus 2000 with a name", "DISCUS 2000 With A Name");
 }
 
+/* The new name of a cut rename after a repair of the card: it leads to the
+ * card's root, and the old one, whole or DISCUS~1, has the plane. */
+TEST_CASE(a_repaired_name_that_leads_to_the_root_is_left_alone)
+{
+    static const char k_from[] = "Discus 2000 with a name";
+    static const char k_to[] = "Another name of it";
+    static const char *const k_root[] = {
+        "plane.csv", "plane.del", "plane.ren", "batch_001.csv",
+    };
+    unsigned whole = 0u, brief = 0u;
+    for (unsigned before = 0u; before < PLACES; ++before) {
+        for (int n = 0; n < 60; ++n) {
+            card(k_from, before, 2u);
+            g_cut = n;
+            (void)ask(PLANE_REQ_RENAME, k_from, k_to);
+            if (g_power) {
+                break;
+            }
+            fat_mount();
+            if (fat_check().shared == 0u) {
+                continue;
+            }
+            CHECK(fat_empty("ANOTHE~1   "));
+            fat_mount();
+            CHECK_EQ(ask(PLANE_REQ_LIST, "", ""), PLANE_ST_OK);
+            if (g_done.count == 1u) {
+                ++whole;
+                CHECK_EQ(g_done.total, 0);
+                CHECK_STR_EQ(g_done.plane[0].name, k_from);
+            } else {
+                ++brief;            /* DISCUS~1: a person has to rename it */
+                CHECK_EQ(g_done.count, 0);
+                CHECK_EQ(g_done.total, 1);
+                CHECK_EQ(f_rename("Planes/DISCUS~1", "Planes/Discus"), FR_OK);
+                CHECK_EQ(ask(PLANE_REQ_LIST, "", ""), PLANE_ST_OK);
+                CHECK_EQ(g_done.total, 0);
+                CHECK_STR_EQ(g_done.plane[0].name, "Discus");
+            }
+            for (size_t i = 0u; i < 4u; ++i) {
+                CHECK_EQ(fat_write(NULL, k_root[i], g_text, 9u), PLANE_IO_OK);
+            }
+            CHECK_EQ(ask(PLANE_REQ_SWEEP, k_to, ""), PLANE_ST_DAMAGED);
+            CHECK_EQ(ask(PLANE_REQ_DELETE, k_to, ""), PLANE_ST_DAMAGED);
+            CHECK_EQ(ask(PLANE_REQ_RENAME, k_to, "Next"), PLANE_ST_DAMAGED);
+            CHECK_EQ(ask(PLANE_REQ_LIST, "", ""), PLANE_ST_OK);
+            CHECK_EQ(f_unlink(k_root[0]), FR_OK);
+            CHECK_EQ(ask(PLANE_REQ_LIST, "", ""), PLANE_ST_OK);
+            for (size_t i = 1u; i < 4u; ++i) {
+                CHECK_EQ(f_stat(k_root[i], NULL), FR_OK);
+            }
+            CHECK_EQ(fat_check().broken, 0);
+        }
+    }
+    CHECK(whole > 0u);
+    CHECK(brief > 0u);
+}
+
 /* A deletion and its sweeps cut after each sector write: the plane with every
  * batch, or none; the lists after it take the rest, and a plane put back into
  * what is left stays whole. */
@@ -184,13 +241,19 @@ TEST_CASE(a_deletion_cut_at_any_sector_leaves_the_plane_or_none)
             over = g_power;
             fat_mount();
             CHECK_EQ(fat_check().broken, 0);
-            const bool there = listed(20u)[0] != '\0';
+            char byte;
+            char path[PLANE_PATH_SIZE];
+            (void)plane_path(path, sizeof(path), k_name);
+            const bool there = fat_read(NULL, path, &byte, 1u) == 1;
+            const bool back = !there && (n & 1) != 0;
+            if (!back) {            /* else before any list has swept */
+                CHECK_STR_EQ(listed(20u), there ? k_name : "");
+            }
             olds += there ? 1u : 0u;
             news += there ? 0u : 1u;
             CHECK(!there || !over);
             CHECK_EQ(fat_check().shared, 0);
-            if (!there && (n & 1) != 0) {
-                char path[PLANE_PATH_SIZE];
+            if (back) {
                 const plane_t p = fresh(PLANE_DELTA);
                 const size_t len = plane_file_format(&p, g_text,
                                                      sizeof(g_text));
@@ -200,6 +263,10 @@ TEST_CASE(a_deletion_cut_at_any_sector_leaves_the_plane_or_none)
                 CHECK_EQ(fat_write(NULL, path, g_text, len), PLANE_IO_OK);
                 CHECK_EQ(fat_write(NULL, batch_of(k_name, 1u), "rows", 4u),
                          PLANE_IO_OK);
+                if ((n & 2) != 0) {
+                    CHECK_EQ(ask(PLANE_REQ_SWEEP, k_name, ""), PLANE_ST_OK);
+                }
+                CHECK_STR_EQ(listed(1u), k_name);
                 CHECK_STR_EQ(listed(1u), k_name);
             } else {
                 const plane_st_t st = delete_all(k_name);
@@ -220,6 +287,7 @@ TEST_CASE(a_deletion_cut_at_any_sector_leaves_the_plane_or_none)
 int main(void)
 {
     RUN(a_rename_cut_at_any_sector_keeps_one_whole_plane);
+    RUN(a_repaired_name_that_leads_to_the_root_is_left_alone);
     RUN(a_deletion_cut_at_any_sector_leaves_the_plane_or_none);
     return test_summary("plane_store_fat");
 }

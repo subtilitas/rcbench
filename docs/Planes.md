@@ -655,7 +655,8 @@ as it was, or the new state:
   power loss in between, the next list takes the rest. An empty folder can stay: the
   list does not show it, and a new plane or RENAME can take its name.
 - A plane that you copy back into its folder from a backup is safe: with `plane.csv`
-  there, `plane.del` means nothing.
+  there, `plane.del` means nothing. Copy `plane.csv` first: beside a `plane.del`
+  without it, batches are what is left of a deleted plane, and a list removes them.
 - RENAME gives the folder its new name. `plane.ren` with both names is in it
   meanwhile. A power loss at that moment can leave one folder under both names, the
   old one perhaps short, such as `DISCUS~1`. Both lead to the same files.
@@ -663,8 +664,17 @@ as it was, or the new state:
 
 To get out of two names for one folder, do not remove one of them: the files of
 both go with it, in FILES too, where a file deleted under one name is gone under the
-other. Copy the folder to a computer. Delete both names on the card there, and have
-the computer check the card for errors. Then copy the folder back under one name.
+other. Copy the folder to a computer first, before you accept any repair of the card
+that the computer offers: a repair can empty one of the two names. Then delete both
+names on the card there. If the second one does not go, have the card checked first,
+then delete it. Have the computer check the card for errors, and copy the folder back
+under one name.
+
+A repair without that copy can leave the plane under the short name alone. The list
+counts that folder with those no plane can be: give it a name in FILES, and the plane
+is back in the list. The other name can then lead to no folder of its own. RENAME, a
+new plane and DELETE PLANE are refused for it: "THE CARD'S FOLDER OF THIS NAME IS
+DAMAGED". Remove that name on a computer.
 
 A file of a deleted plane that does not go, one marked read-only for example, is
 said in the band. The plane is deleted all the same, and FILES shows the file in the

@@ -76,14 +76,15 @@ plane_st_t pst_remains(const plane_io_t *io, const char *name);
  * @param io   The card.
  * @param name The plane, pst_remains().
  * @return PLANE_ST_OK when nothing is left to do, PLANE_ST_MORE when files
- *         are left to take, PLANE_ST_LEFT when one does not go, or READ.
+ *         are left to take, PLANE_ST_LEFT when one does not go, READ, or
+ *         DAMAGED for a folder that is the card's root: nothing goes.
  */
 plane_st_t pst_sweep(const plane_io_t *io, const char *name);
 
 /**
  * @brief Before a file is written into a plane's folder: the remains of a
  *        deleted plane of that name go, or its batches would be the new
- *        plane's.
+ *        plane's.  A folder that is the card's root takes no file.
  * @param io   The card.
  * @param name The plane.
  * @return OK when none is left, else as pst_sweep().
@@ -106,7 +107,7 @@ bool pst_listed(const plane_io_t *io, const char *name);
 /**
  * @brief The folders no plane can be that a cut left under a short name, as
  *        DISCUS~1: an empty one goes; one with a plane's files under its new
- *        name too has the note of the rename.
+ *        name too has the note of the rename, and that name has the same.
  * @param io The card.
  * @return How many of them need nothing of a person.
  */

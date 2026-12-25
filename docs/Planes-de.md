@@ -693,7 +693,9 @@ lässt das Modell, wie es war, oder den neuen Zustand:
   weg. Ein leerer Ordner kann bleiben: Die Liste zeigt ihn nicht, und ein neues Modell
   oder UMBENENNEN kann seinen Namen nehmen.
 - Ein Modell, das du aus einer Sicherung in seinen Ordner zurückkopierst, ist sicher:
-  Mit `plane.csv` daneben bedeutet `plane.del` nichts.
+  Mit `plane.csv` daneben bedeutet `plane.del` nichts. Kopiere `plane.csv` zuerst:
+  Neben einer `plane.del` ohne sie sind Serien der Rest eines gelöschten Modells, und
+  eine Liste entfernt sie.
 - UMBENENNEN gibt dem Ordner seinen neuen Namen. Solange liegt `plane.ren` mit beiden
   Namen darin. Ein Stromausfall in diesem Moment kann einen Ordner unter beiden Namen
   hinterlassen, der alte vielleicht kurz, etwa `DISCUS~1`. Beide führen zu denselben
@@ -702,9 +704,18 @@ lässt das Modell, wie es war, oder den neuen Zustand:
 
 Bei zwei Namen für einen Ordner entferne nicht einen davon: Damit sind die Dateien
 von beiden weg, auch in FILES, wo eine unter dem einen Namen gelöschte Datei auch
-unter dem anderen fehlt. Kopiere den Ordner auf einen Computer. Lösche dort beide
-Namen auf der Karte und lass den Computer die Karte auf Fehler prüfen. Kopiere den
-Ordner dann unter einem Namen zurück.
+unter dem anderen fehlt. Kopiere den Ordner zuerst auf einen Computer, bevor du eine
+Reparatur der Karte annimmst, die der Computer anbietet: Sie kann einen der beiden
+Namen leeren. Lösche dann dort beide Namen auf der Karte. Geht der zweite nicht weg,
+lass zuerst die Karte prüfen und lösche ihn danach. Lass den Computer die Karte auf
+Fehler prüfen und kopiere den Ordner unter einem Namen zurück.
+
+Eine Reparatur ohne diese Kopie kann das Modell unter dem kurzen Namen allein lassen.
+Die Liste zählt diesen Ordner zu denen, die kein Modell sein können: Gib ihm in FILES
+einen Namen, und das Modell steht wieder in der Liste. Der andere Name führt dann
+vielleicht zu keinem eigenen Ordner. UMBENENNEN, ein neues Modell und MODELL LÖSCHEN
+werden für ihn abgelehnt: „DER ORDNER DIESES NAMENS IST BESCHÄDIGT“. Entferne diesen
+Namen an einem Computer.
 
 Eine Datei eines gelöschten Modells, die nicht weggeht, etwa weil sie
 schreibgeschützt ist, meldet das Band. Das Modell ist trotzdem gelöscht, und FILES

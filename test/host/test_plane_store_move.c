@@ -411,6 +411,100 @@ TEST_CASE(an_empty_folder_under_a_short_name_goes)
     CHECK(pcard_find("Planes/mine~2") != NULL);
 }
 
+/* DISCUS~1 with a plane's files and the note of a rename needs nothing of a
+ * person while the new name leads to the same files.  After a repair of the
+ * card it can be the only one, and then it is counted. */
+TEST_CASE(a_short_name_with_the_only_files_is_counted)
+{
+    static const char *const k_new[] = {
+        "Wing\nTail\n", NULL, "Wing\nNext\n", "Sail\nTail\n", "",
+    };
+    for (size_t i = 0u; i < sizeof(k_new) / sizeof(k_new[0]); ++i) {
+        const plane_t p = fresh(PLANE_DELTA);
+        const size_t n = plane_file_format(&p, g_text, sizeof(g_text));
+        card(0u);
+        pcard_dir("Planes/WING~1");
+        pcard_put("Planes/WING~1/plane.csv", g_text, n);
+        pcard_put("Planes/WING~1/plane.ren", "Wing\nTail\n", 10u);
+        pcard_dir("Planes/Tail");
+        if (k_new[i] != NULL) {
+            pcard_put("Planes/Tail/plane.ren", k_new[i], strlen(k_new[i]));
+        }
+        CHECK_EQ(ask(PLANE_REQ_LIST, ""), PLANE_ST_OK);
+        CHECK_EQ(g_done.total, (i == 0u) ? 0 : 1);
+        CHECK(pcard_find("Planes/WING~1/plane.csv") != NULL);
+        CHECK(pcard_find("Planes/WING~1/plane.ren") != NULL);
+    }
+    /* A note that names its own folder, or none, is no other place. */
+    card(0u);
+    pcard_dir("Planes/WING~1");
+    pcard_put("Planes/WING~1/plane.ren", "Wing\nWING~1\n", 12u);
+    pcard_dir("Planes/SAIL~1");
+    pcard_put("Planes/SAIL~1/plane.ren", "", 0u);
+    list_has("Wing");
+    CHECK_EQ(g_done.total, 2);
+}
+
+/* A folder's name that leads to the card's root: "Planes" is in it. */
+TEST_CASE(nothing_is_done_in_the_cards_root)
+{
+    static const char *const k_file[] = {
+        "plane.csv", "plane.del", "plane.ren", "batch_001.csv",
+    };
+    for (unsigned with = 0u; with < 2u; ++with) {
+        card(1u);
+        pcard_dir("Planes/Wing/Planes");
+        pcard_put("Planes/Wing/plane.ren", "A\nB\n", 4u);
+        pcard_put("Planes/Wing/plane.del", "", 0u);
+        if (with == 0u) {
+            pcard_find("Planes/Wing/plane.csv")->used = false;
+        }
+        const unsigned before = under("Planes/Wing");
+        list_has((with == 0u) ? NULL : "Wing");
+        const plane_st_t want = (with == 0u) ? PLANE_ST_MISSING
+                                             : PLANE_ST_DAMAGED;
+        CHECK_EQ(ask(PLANE_REQ_SWEEP, "Wing"), PLANE_ST_DAMAGED);
+        CHECK_EQ(ask(PLANE_REQ_DELETE, "Wing"), PLANE_ST_DAMAGED);
+        CHECK_EQ(rename_to("Wing", "Tail"), want);
+        CHECK_EQ(rename_to("Other", "Wing"), PLANE_ST_DAMAGED);
+        for (int batch = 0; batch < 2; ++batch) {
+            const plane_t p = fresh(PLANE_DELTA);
+            plane_req_t q = request(batch == 0 ? PLANE_REQ_SAVE
+                                               : PLANE_REQ_BATCH_SAVE, "Wing");
+            q.force = true;
+            q.batch = 1u;
+            q.len = plane_file_format(&p, g_text, sizeof(g_text));
+            CHECK_EQ(run(&q), PLANE_ST_DAMAGED);
+        }
+        CHECK_EQ(under("Planes/Wing"), before);
+        for (size_t i = with == 0u ? 1u : 0u; i < 4u; ++i) {
+            char path[40];
+            (void)snprintf(path, sizeof(path), "Planes/Wing/%s", k_file[i]);
+            CHECK(pcard_find(path) != NULL);
+        }
+    }
+}
+
+/* A piece of plane.new beside plane.csv, what a cut save leaves: the piece
+ * goes first, so a cut never leaves it as the plane. */
+TEST_CASE(a_cut_deletion_leaves_no_piece_as_the_plane)
+{
+    unsigned olds = 0u, news = 0u;
+    for (int n = 1; n < 40; ++n) {
+        card(1u);
+        pcard_put("Planes/Wing/plane.new", "rcbench pl", 10u);
+        fault(n, true);
+        (void)ask(PLANE_REQ_DELETE, "Wing");
+        fault_over();
+        const bool there = pcard_find("Planes/Wing/plane.csv") != NULL;
+        olds += there ? 1u : 0u;
+        news += there ? 0u : 1u;
+        list_has(there ? "Wing" : NULL);
+    }
+    CHECK(olds > 2u);
+    CHECK(news > 2u);
+}
+
 /* plane.del beside plane.csv or plane.new: a deletion that did not get there,
  * or a plane put back from a backup.  It is whole, and nothing of it goes. */
 TEST_CASE(a_plane_put_back_is_safe_from_an_old_mark)
@@ -490,6 +584,7 @@ TEST_CASE(a_piece_of_a_batch_goes_along)
         { "BATCH_~1.TXT", false }, { "MATCH_~1.CSV", false },
         { "batch_~1.csv", false }, { "BATCH_00.CSV", false },
         { "BATCHES1.CSV", false }, { "~E77D123.CSV", false },
+        { "BAT~12F4.CSV", true },  { "BA~12F45.CSV", false },
     };
     for (size_t i = 0u; i < sizeof(k) / sizeof(k[0]); ++i) {
         char path[48];
@@ -572,6 +667,9 @@ int main(void)
     RUN(a_deletion_cut_at_any_call_leaves_the_plane_or_none);
     RUN(a_folder_under_two_names_is_one_plane);
     RUN(an_empty_folder_under_a_short_name_goes);
+    RUN(a_short_name_with_the_only_files_is_counted);
+    RUN(nothing_is_done_in_the_cards_root);
+    RUN(a_cut_deletion_leaves_no_piece_as_the_plane);
     RUN(a_plane_put_back_is_safe_from_an_old_mark);
     RUN(a_file_that_does_not_go_is_said);
     RUN(a_piece_of_a_batch_goes_along);
