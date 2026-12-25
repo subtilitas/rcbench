@@ -198,6 +198,7 @@ set(SRCS
     ui_setlist_save.c
     ui_footer.c
     prog5v_box.c
+    nobodys_off.c
     on_clear.c
     run_span.c
     off_press.c

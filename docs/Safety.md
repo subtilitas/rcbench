@@ -425,12 +425,15 @@ goes SAFE. `test_servo_run_carrier_stop` and `test_servo_run_node_stop` press
 one on a grid over a whole run.
 
 A supply output that is on, held by no programming port and owned by no
-screen goes off as SUPPLY, SERVO, MOTOR & ESC (ESC STICK) or RECEIVER is left
-(`supply_own_left_nobodys()`): after a restart of the panel alone the output
-can be on without a screen that switched it on. The band then reads `Supply
-output off: it was on, but no screen had switched it on.` It stays on while
-a run is under way or PASS-THROUGH is on; the next leave after them switches
-it off. The rule is for the PD mini's output, not for PROG 5V.
+screen goes off as a screen of it is left (`supply_own_nobodys()`): after a
+restart of the panel alone the output can be on without a screen that
+switched it on. The rule holds for the PD mini's output as SUPPLY, SERVO,
+MOTOR & ESC (ESC STICK) or RECEIVER is left, and for PROG 5V on a board that
+switches it as SUPPLY, SERVO or RECEIVER is left. The band then reads `Supply
+output off: it was on, but no screen had switched it on.`, the same with
+`PROG 5V off`, or names both in one line. Either stays on while a run is under
+way (a test, CENTER, a batch, a stick run) or PASS-THROUGH is on; the next
+leave after them switches it off.
 
 The longest calculated write sequences finish within 10000ms. These times
 are computed, not measured: a KST write of 33 steps is 1.93s on the wire after its planning;

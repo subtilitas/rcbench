@@ -4089,7 +4089,8 @@ Verlassen von SUPPLY unverändert. Ein Ausgang, der an ist, ohne dass ihn
 eine Seite eingeschaltet hat, etwa nach einem Neustart nur des Panels, geht
 beim Verlassen von SUPPLY, SERVO, MOTOR & ESC (ESC STICK) oder RECEIVER aus, und das Band
 sagt es; er bleibt an, solange ein Programmierport ihn hält, ein Lauf
-arbeitet oder die DURCHLEITUNG an ist. Tastenfelder, Rückfragen und die
+arbeitet oder die DURCHLEITUNG an ist. PROG 5V auf einem Board, das es
+schaltet, tut dasselbe beim Verlassen von SUPPLY, SERVO oder RECEIVER. Tastenfelder, Rückfragen und die
 Optionsliste zählen nicht als Verlassen. VERBINDUNG VERLOREN,
 das kein STOP hat, öffnet sich bei eingeschaltetem Ausgang nicht.
 
