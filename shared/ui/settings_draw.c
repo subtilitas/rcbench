@@ -35,7 +35,10 @@ static const ui_tile_look_t k_hub_look = {
     .name_f = STG_F_BODY, .line_f = STG_F_LABEL,
 };
 
-/** @brief Draws the hub: the tiles in a grid, a tile lit while pressed. */
+/**
+ * @brief Draws the hub: the tiles in a grid, a tile lit while pressed.
+ * @param c the canvas
+ */
 static void draw_hub(gfx_canvas_t *c)
 {
     for (int i = 0; i < stg_tile_count(); ++i) {

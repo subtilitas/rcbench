@@ -20,7 +20,10 @@
 /** @brief The band's whole line for the rows' reason; the rows keep it. */
 static char s_why[128];
 
-/** @brief Whether the bench is SAFE with nothing arming it. */
+/**
+ * @brief Whether the bench is SAFE with nothing arming it.
+ * @return false while the bench is ARMED or an ARM is asked for
+ */
 static bool node_safe(void)
 {
     return !s.gate.armed && !s.gate.arm_asked;

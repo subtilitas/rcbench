@@ -30,7 +30,11 @@
 
 /* ------------------------------------------------------------------ keypad */
 
-/** @brief Opens the keypad for a set point. */
+/**
+ * @brief Opens the keypad for a set point.
+ * @param target KP_SET_V for the voltage; anything else opens it for the
+ *               current limit
+ */
 static void open_keypad(int target)
 {
     if (target == KP_SET_V) {
@@ -45,7 +49,12 @@ static void open_keypad(int target)
     supply_invalidate();
 }
 
-/** @brief Takes the keypad's result: applies the value or closes it. */
+/**
+ * @brief Takes the keypad's result: applies the value OK handed back, and
+ *        forgets the target once the keypad has shut.
+ * @param r how it ended; UI_KEYPAD_NONE while it is open changes nothing
+ * @param v the value typed, volts or amps; read on UI_KEYPAD_OK only
+ */
 static void keypad_done(ui_keypad_result_t r, float v)
 {
     if (r == UI_KEYPAD_NONE) {
@@ -73,6 +82,8 @@ static void keypad_done(ui_keypad_result_t r, float v)
 
 /**
  * @brief A set point moved by @p dv volts and @p di amps, snapped to the caps.
+ * @param dv the voltage's change, V; 0 leaves it
+ * @param di the current limit's change, A; 0 leaves it
  */
 static void nudge(float dv, float di)
 {
@@ -277,7 +288,12 @@ static void down(const touch_event_t *evt)
     }
 }
 
-/** @brief The release of the press, over the control it began on. */
+/**
+ * @brief The release of the press, over the control it began on.
+ * @param was the control the press began on, P_*
+ * @param x the release's column, body pixels
+ * @param y its line, body pixels
+ */
 static void released(int was, int x, int y)
 {
     switch (was) {

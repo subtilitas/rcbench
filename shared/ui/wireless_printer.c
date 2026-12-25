@@ -107,7 +107,10 @@ static void bound_addr(char *out, size_t n)
     }
 }
 
-/** @brief Whether the bench is ARMED or a SERVO run holds it. */
+/**
+ * @brief Whether the bench is ARMED or a SERVO run holds it.
+ * @return true in either case
+ */
 static bool unsafe(void)
 {
     return ui_router_status()->armed || servo_screen_run_active();
