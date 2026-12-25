@@ -11,10 +11,14 @@
 #include "hitec_limit_panel_rig.h"
 #include "hitec_prog_run.h"
 #include "servo_active.h"
+#include "servo_end_ask.h"
 
 #include "servo_ready_int.h"
 #include "ui_text.h"
 
+/** @brief The screen's left column, where LIMIT RUN asks. */
+static const gfx_rect_t k_left = { UI_MARGIN, UI_MARGIN, 620,
+                                   436 - UI_MARGIN };
 /* Of servo_screen_int.h, whose layout macros are the rig's too. */
 void servo_orig_keep_begin(void);
 bool servo_orig_keep_first(uint8_t fam, servo_limrun_servo_t *sv);
@@ -314,10 +318,27 @@ static void stop_comes_near(void)
     }
 }
 
-/* A D series run that ends under 25% after a write, and START again with the
- * backup not loaded, an end at 150us of horn: over 25% of what the first run
- * left, under 25% of the 723us before it.  Nothing written; the report and
- * the card name the file. */
+/** @brief The run to its question on the high end alone, and DO NOT WRITE. */
+static void leave_the_high_end(void)
+{
+    for (int i = 0; i < 6000 && servo_screen_limit_running() && !ea_shown();
+         ++i) {
+        hl_ms(100u);
+    }
+    CHECK(ea_shown());
+    CHECK(ea_rect(k_left, EA_LEAVE, SERVO_LIMRUN_LO).w == 0);
+    const gfx_rect_t r = ea_rect(k_left, EA_LEAVE, SERVO_LIMRUN_HI);
+    ev(r.x + r.w / 2, r.y + r.h / 2, TOUCH_EVENT_DOWN, 1);
+    hl_ms(40u);
+    ev(r.x + r.w / 2, r.y + r.h / 2, TOUCH_EVENT_UP, 1);
+    hl_ms(2000u);
+    CHECK(!servo_screen_limit_running());
+}
+
+/* A D series run whose end is under 40% after a write and is left, and START
+ * again with the backup not loaded, an end at 270us of horn: over 40% of what
+ * the first run left, under 40% of the 723us before it.  Asked again, nothing
+ * written; the report and the card name the file. */
 TEST_CASE(a_new_hitec_run_counts_on_the_values_of_the_backup)
 {
     hl_fresh(false);
@@ -326,8 +347,8 @@ TEST_CASE(a_new_hitec_run_counts_on_the_values_of_the_backup)
     hlp.each_ms = stop_comes_near;
     hl_hold_start();
     CHECK(servo_screen_limit_running());
-    hl_run_out();
-    CHECK(strstr(hlp.report, "FAIL - an end too near the center\n") != NULL);
+    leave_the_high_end();
+    CHECK(strstr(hlp.report, "FAIL - end left as it was, as chosen\n") != NULL);
     const uint32_t b2 = g_drv.dreg[0xB2], b0 = g_drv.dreg[0xB0];
     CHECK(b2 > 3351u && b0 < 13003u);
     char want[96];
@@ -336,7 +357,7 @@ TEST_CASE(a_new_hitec_run_counts_on_the_values_of_the_backup)
              (unsigned)(b0 - 8192u));
     CHECK(strstr(hlp.report, want) != NULL);
     hlp.each_ms = NULL;
-    hlp.sv.cfg.stop_hi_us = 1650u;
+    hlp.sv.cfg.stop_hi_us = 1770u;
     memset(hlp.report, 0, sizeof(hlp.report));
     hlp.len = 0u;
     const unsigned saves = g_drv.d_saves;
@@ -345,8 +366,8 @@ TEST_CASE(a_new_hitec_run_counts_on_the_values_of_the_backup)
     hl_ms(200u);
     hl_hold_start();
     CHECK(servo_screen_limit_running());
-    hl_run_out();
-    CHECK(strstr(hlp.report, "FAIL - an end too near the center\n") != NULL);
+    leave_the_high_end();
+    CHECK(strstr(hlp.report, "FAIL - end left as it was, as chosen\n") != NULL);
     CHECK(strstr(hlp.report, want) != NULL);
     CHECK_EQ(g_drv.d_saves, saves);
     CHECK_EQ(g_drv.dreg[0xB2], b2);
@@ -373,6 +394,15 @@ static void stopped_at_a_save(void)
     CHECK(servo_screen_limit_running());
     for (int i = 0; i < 400000 && servo_screen_limit_running()
                     && g_drv.d_saves == saves; ++i) {
+        gfx_rect_t r = ea_rect(k_left, EA_WRITE, SERVO_LIMRUN_LO);
+        if (r.w == 0) {
+            r = ea_rect(k_left, EA_WRITE, SERVO_LIMRUN_HI);
+        }
+        if (r.w > 0) {                      /* an end near: written */
+            ev(r.x + r.w / 2, r.y + r.h / 2, TOUCH_EVENT_DOWN, 1);
+            hl_ms(2100u);
+            ev(r.x + r.w / 2, r.y + r.h / 2, TOUCH_EVENT_UP, 1);
+        }
         hl_ms(1u);
     }
     CHECK(servo_screen_limit_running());
@@ -538,6 +568,74 @@ TEST_CASE(the_hitec_page_restores_a_failed_run)
     }
 }
 
+/* RESTORE on the HITEC page is cut between the two ends: the record it came
+ * from has what it sends since the hold, in the memory that a restart
+ * leaves, so the servo with one end back still fits it and is offered it
+ * directly.  Before the hold, and after a CANCEL, the record is as it was. */
+TEST_CASE(a_hitec_restore_notes_what_it_sends)
+{
+    static uint8_t mem[2][SERVO_ORIG_BYTES];
+    static servo_orig_list_t l;
+    /* The ends 3351 and 13003 as travels from NEUTRAL, 8192. */
+    static const uint16_t k_was[2] = { 8192u - 3351u, 13003u - 8192u };
+    hl_fresh(false);
+    hl_settings(SERVO_LIMRUN_FAM_HITEC_D, true);
+    memset(mem, 0, sizeof(mem));
+    servo_orig_keep_start(mem, NULL, 0u);
+    CHECK(servo_active_set("HIT_D-00001", SERVO_ACTIVE_SCAN, false));
+    stopped_at_a_save();
+    const uint32_t b2 = g_drv.dreg[0xB2], b0 = g_drv.dreg[0xB0];
+    CHECK(b2 != 3351u && b0 == 13003u);
+    g_drv.dreg[0xB0] = 12000u;          /* the other end written as well */
+    hitec_panel_open();
+    CHECK_EQ(hitec_panel_run_connect((uint8_t)HITEC_D, true, 5000u, 1000u),
+             HITEC_PROG_MSG_NONE);
+    hl_ms(8000u);
+    hitec_panel_run_end();
+    char t[64];
+    for (int k = 0; k < 2; ++k) {
+        restore_open();
+        snprintf(t, sizeof(t), TR(SOR_LIST), 1u);
+        page_press(hitec_panel_choice_rect(entry(t)), 0u);
+        page_press(hitec_panel_choice_rect(0), 0u);
+        CHECK_EQ(hitec_panel_editor(), 3);
+        memset(&l, 0, sizeof(l));
+        (void)servo_orig_get(&l, mem[0], SERVO_ORIG_BYTES);
+        (void)servo_orig_get(&l, mem[1], SERVO_ORIG_BYTES);
+        CHECK_EQ(l.n, 1u);
+        CHECK(l.rec[0].sent[0] != k_was[0]);
+        if (k == 0) {
+            page_press(hitec_panel_cancel_rect(), 0u);
+        }
+    }
+    page_press(hitec_panel_apply_rect(), 2300u);
+    CHECK(g_drv.dreg[0xB2] == b2 || g_drv.dreg[0xB0] == 12000u);
+    memset(&l, 0, sizeof(l));
+    (void)servo_orig_get(&l, mem[0], SERVO_ORIG_BYTES);
+    (void)servo_orig_get(&l, mem[1], SERVO_ORIG_BYTES);
+    CHECK_EQ(l.n, 1u);
+    CHECK_EQ(l.rec[0].left[0], 8192u - b2);
+    CHECK_EQ(l.rec[0].left[1], 12000u - 8192u);
+    CHECK_EQ(l.rec[0].sent[0], k_was[0]);
+    CHECK_EQ(l.rec[0].sent[1], k_was[1]);
+    servo_orig_read_t r;
+    memset(&r, 0, sizeof(r));
+    r.who = l.rec[0].who;
+    r.now[2] = l.rec[0].sent[2];
+    r.now[3] = l.rec[0].sent[3];
+    for (int mix = 0; mix < 4; ++mix) {
+        r.now[0] = (uint16_t)((mix & 1) != 0 ? k_was[0] : 8192u - b2);
+        r.now[1] = (uint16_t)((mix & 2) != 0 ? k_was[1] : 12000u - 8192u);
+        CHECK(servo_orig_of(&l, &r) == &l.rec[0]);
+    }
+    hl_ms(12000u);
+    CHECK_EQ(servo_orig_keep_count(false), 0u);
+    (void)hitec_prog_leave(hitec_panel_model());
+    hl_ms(8000u);
+    hitec_panel_close();
+    (void)servo_active_clear(false);
+}
+
 /* DISMISS on the HITEC page takes 2s and writes nothing.  A record whose
  * values the servo holds already opens no page, and stays. */
 TEST_CASE(the_hitec_page_dismisses_a_record)
@@ -584,6 +682,42 @@ TEST_CASE(the_hitec_page_dismisses_a_record)
     (void)hitec_prog_leave(hitec_panel_model());
     hl_ms(8000u);
     hitec_panel_close();
+}
+
+/* An end near the center on a D series servo, whose session switches no
+ * supply on: a PD mini stays on through the question, as a supply from
+ * elsewhere does, and the bench is SAFE without a pulse.  2s write. */
+TEST_CASE(a_hitec_end_near_the_center_is_asked_about)
+{
+    for (int pd = 0; pd < 2; ++pd) {
+        hl_fresh(pd != 0);
+        hl_settings(SERVO_LIMRUN_FAM_HITEC_D, true);
+        hlp.sv.cfg.stop_lo_us = 1380u;
+        hl_hold_start();
+        for (int i = 0; i < 4000 && servo_screen_limit_running()
+                        && !ea_shown(); ++i) {
+            hl_ms(100u);
+        }
+        CHECK(ea_shown());
+        hl_ms(4000u);
+        CHECK(!hlp.armed);
+        CHECK_EQ(hlp.offs, 0u);
+        CHECK_EQ(hlp.pd_out, pd != 0);
+        CHECK_STR_EQ(ea_supply_text(), TR(EA_SUP_STAYS));
+        CHECK_EQ(g_drv.d_saves, 0u);
+        const gfx_rect_t r = ea_rect(k_left, EA_WRITE, SERVO_LIMRUN_LO);
+        CHECK(r.w > 0);
+        ev(r.x + r.w / 2, r.y + r.h / 2, TOUCH_EVENT_DOWN, 1);
+        hl_ms(1800u);
+        CHECK(ea_shown());
+        hl_ms(300u);
+        ev(r.x + r.w / 2, r.y + r.h / 2, TOUCH_EVENT_UP, 1);
+        CHECK(!ea_shown());
+        hl_run_out();
+        CHECK(strstr(hlp.report, "asked: written") != NULL);
+        CHECK(strstr(hlp.report, "Result:         PASS\n") != NULL);
+        CHECK(g_drv.d_saves > 0u);
+    }
 }
 
 /* RESTORE opened and cancelled, by its button or by the home tag, or opened
@@ -745,7 +879,9 @@ int main(void)
     RUN(a_new_hitec_run_counts_on_the_values_of_the_backup);
     RUN(a_second_failed_hitec_run_names_the_first_file);
     RUN(the_hitec_page_restores_a_failed_run);
+    RUN(a_hitec_restore_notes_what_it_sends);
     RUN(the_hitec_page_dismisses_a_record);
+    RUN(a_hitec_end_near_the_center_is_asked_about);
     RUN(a_restore_cancelled_keeps_the_edits);
     RUN(another_neutral_takes_nothing_from_the_record);
     RUN(a_hitec_limit_run_programs_at_5v_whatever_prog_v_holds);

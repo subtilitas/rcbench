@@ -194,9 +194,9 @@ static bool end_lines(const servo_limrun_t *r, cur_t *c,
 }
 
 /**
- * @brief An end refused for its place with values changed in the servo, by
- *        this run or by a failed one before it: what it holds against before,
- *        and RESTORE before a new run.
+ * @brief After a run that programs and ended early: what LEFT and RIGHT hold
+ *        against before; the pulses changed; and RESTORE before a new run
+ *        where there is something to restore.
  *
  * @param r Run state.
  * @param c Cursor.
@@ -204,22 +204,21 @@ static bool end_lines(const servo_limrun_t *r, cur_t *c,
  */
 static bool held_lines(const servo_limrun_t *r, cur_t *c)
 {
-    uint16_t was[2];
-    if ((r->why != SERVO_LIMRUN_WHY_NEAR && r->why != SERVO_LIMRUN_WHY_CENTER)
-        || !servo_limrun_held(r, was)) {
+    uint16_t was[2], now[2];
+    if (!servo_limrun_last(r, was, now)) {
         return false;
     }
     const uint8_t ccw = r->cfg.family != SERVO_LIMRUN_FAM_KST
                                 && r->servo.reversion
                             ? SERVO_LIMRUN_REG_CCW : 0u;
-    if ((was[0] != r->cur[0] || was[1] != r->cur[1]) && here(c)) {
+    if (here(c)) {
         snprintf(c->buf, c->n, LS(L_R_HELD),
                  servo_limrun_reg_name(r->cfg.family,
                                        (uint8_t)(SERVO_LIMRUN_LEFT | ccw)),
-                 (unsigned)was[0], (unsigned)r->cur[0],
+                 (unsigned)was[0], (unsigned)now[0],
                  servo_limrun_reg_name(r->cfg.family,
                                        (uint8_t)(SERVO_LIMRUN_RIGHT | ccw)),
-                 (unsigned)was[1], (unsigned)r->cur[1]);
+                 (unsigned)was[1], (unsigned)now[1]);
         return true;
     }
     if (r->pulses_landed && here(c)) {
@@ -231,12 +230,14 @@ static bool held_lines(const servo_limrun_t *r, cur_t *c)
                  (unsigned)(p[SERVO_LIMRUN_P_UPPER] / 10u));
         return true;
     }
-    return text_line(c, SERVO_STR_L_R_HELD_RESTORE);
+    return servo_limrun_held(r, was)
+           && text_line(c, SERVO_STR_L_R_HELD_RESTORE);
 }
 
 /**
- * @brief The ends too near the center to be written: a line each, then what
- *        to check.
+ * @brief Each end judged for its place: its pulse, its share of the travel,
+ *        whether it was asked about and what became of it; then what to check
+ *        where one was asked about.
  *
  * @param r Run state.
  * @param c Cursor.
@@ -244,20 +245,20 @@ static bool held_lines(const servo_limrun_t *r, cur_t *c)
  */
 static bool near_lines(const servo_limrun_t *r, cur_t *c)
 {
+    bool asked = false;
     for (uint8_t s = 0; s < 2u; ++s) {
-        if (r->near[s] && here(c)) {
-            uint16_t was[2];
-            snprintf(c->buf, c->n,
-                     servo_limrun_held(r, was) ? LS(L_R_NEAR_HELD)
-                                               : LS(L_R_NEAR),
+        const servo_limrun_end_t *e = &r->end[s];
+        asked = asked || e->asked != (uint8_t)SERVO_LIMRUN_END_NOT_ASKED;
+        if (e->judged && here(c)) {
+            snprintf(c->buf, c->n, LS(L_R_NEAR),
                      s == SERVO_LIMRUN_LO ? LS(L_R_LOW) : LS(L_R_HIGH),
-                     (unsigned)r->end_pct[s],
-                     (unsigned)SERVO_LIMRUN_END_MIN_PCT);
+                     (unsigned)e->us, (unsigned)e->pct, (unsigned)e->value,
+                     (unsigned)e->of,
+                     servo_str_in(c->text, servo_limrun_end_str(r, s)));
             return true;
         }
     }
-    return r->why == SERVO_LIMRUN_WHY_NEAR
-           && text_line(c, SERVO_STR_L_R_NEAR_CHECK);
+    return asked && text_line(c, SERVO_STR_L_R_NEAR_CHECK);
 }
 
 /**
@@ -764,7 +765,8 @@ servo_str_t servo_limrun_phase_str(servo_limrun_phase_t ph)
     case SERVO_LIMRUN_PH_RETURN:  return SERVO_STR_L_PH_RETURN;
     case SERVO_LIMRUN_PH_FIRST:   return SERVO_STR_PH_FIRST;
     case SERVO_LIMRUN_PH_ASK_MOVE:
-    case SERVO_LIMRUN_PH_ASK_SERVO: return SERVO_STR_PH_ASK;
+    case SERVO_LIMRUN_PH_ASK_SERVO:
+    case SERVO_LIMRUN_PH_ASK_END: return SERVO_STR_PH_ASK;
     case SERVO_LIMRUN_PH_CENTER:  return SERVO_STR_PH_CENTER;
     default:                      return SERVO_STR_PHASE_NONE;
     }

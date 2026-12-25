@@ -401,6 +401,13 @@ eingeschaltet sind.
   danach: KST / CHASERVO, HITEC D-SERIE, ANDERES HITEC oder KEINS DAVON. Das
   letzte überspringt das Servo, weil der Prüfstand es nicht programmieren kann.
   Die nächsten Serien behalten die Antwort.
+- LIMIT RUN mit SEARCH+PROG fragt, bevor es ein Ende unter 40% des Weges seiner Seite schreibt
+  ([Verfahren](Servo-de.md#verfahren)), über der Zeichnung des Modells. Ein gelassenes Ende macht die
+  Zeile NICHT BESTANDEN, `UNTERES ENDE NICHT GESCHRIEBEN, 21%`; das andere Ende wird nur geschrieben, wenn ein früherer
+  fehlgeschlagener Lauf gefunden hat, welcher Wert welche Seite begrenzt.
+  Ohne Antwort endet der Lauf nach 300s, und die Zeile bleibt offen.
+
+![Ein Ende nahe der Mitte](img/de/plane-batch-near.png)
 
 LAUF STOPPEN und STOP wirken beim Drücken. Ein STOP, NICHT BESTANDEN und
 ein Fehler am Prüfstand schalten jeden Ausgang aus, und die Serie wartet. Das
@@ -671,10 +678,11 @@ der Lauf es hinterließ, und dem Namen der Datei des Laufs. Höchstens 6.144
 Bytes, mit einer Prüfsumme. Der nächste GO wartet, bis das letzte Ergebnis auf
 der Karte ist. Ein Stromausfall kostet höchstens den laufenden Lauf.
 
-`batch_NNN.csv` hat Format 2; das Panel liest auch Format 1, dessen Zeilen keine
-Stellzeit, keinen Haltestrom und keinen Strom neben den Enden haben. Die Zeile `plane` hält
+`batch_NNN.csv` hat Format 3; das Panel liest auch Format 1 und 2. Eine Zeile von Format 2 endet
+nach `restore_2`; eine von Format 1 hat keine
+Stellzeit, keinen Haltestrom und keinen Strom neben den Enden. Die Zeile `plane` hält
 Art, Verdrahtung und Anzahlen des Modells, `plane,glider bench 2 2 1 0 1 1 0 0 0 0 4`.
-Nach `run` hat eine Zeile von Format 2:
+Nach `run` hat eine Zeile von Format 3:
 
 | Spalte | Wert |
 | --- | --- |
@@ -685,6 +693,7 @@ Nach `run` hat eine Zeile von Format 2:
 | `current_of` | `rail` für alle Servos, `port` für den Port eines Servomoduls |
 | `supply_v` | die Versorgungsspannung des Laufs |
 | `restore_1`, `restore_2` | die beiden Werte vor einem Lauf, der schrieb und nicht bestand; leer, wenn nichts zurückzuspielen ist |
+| `left_1000us_pct`, `left_2000us_pct` | LIMIT RUN: der Anteil am Weg, %, eines Endes, das ein Mensch nicht schreiben ließ; leer für keines |
 
 Die Zeile `pulses` von `batch_NNN.csv` ist `standard`, `narrow_760` oder `wide`;
 `narrow_760` mit `rudder_auto` wird abgelehnt. Die Zeile `check` nennt die Ports,

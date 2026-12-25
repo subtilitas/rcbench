@@ -355,7 +355,9 @@ void hpn_page_apply(int kind, bool drop)
         (void)hpn_write_go((uint8_t)HITEC_PROG_WR_BACKUP);
         break;
     case W_RECORD:
-        if (!hpn_write_go((uint8_t)HITEC_PROG_WR_EDITS)) {
+        if (hpn_write_go((uint8_t)HITEC_PROG_WR_EDITS)) {
+            servo_orig_keep_restoring();
+        } else {
             hitec_prog_draft_back(p);
             servo_orig_keep_unpick();
         }

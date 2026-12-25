@@ -17,60 +17,9 @@
  * SPDX-License-Identifier: MIT
  */
 #include "branch_rig.h"
-#include "plane_batch_node_rig.h"
-
-#include "node_core_far.h"
+#include "plane_batch_core_rig.h"
 
 #include "../../shared/ui/servo_run_int.h"
-
-/** @brief bn_see() with the node's side as its frames say it. */
-static void halt_see(void)
-{
-    if (core_latched() && !run.stopped) {   /* the control task's latch */
-        run.stopped = true;
-        ++run.stops;
-        servo_screen_cancel_arm();
-    }
-    bn_see();
-    srv_view_t c;
-    ble_view(&c);
-    np.accepted = (c.f.flags & RCNODE_SF_ACCEPTED) != 0u;
-    v.f.panel = c.f.panel;
-    v.f.arm = c.f.arm;
-    v.f.flags = (uint16_t)((v.f.flags & RCNODE_SF_RAIL)
-                           | (c.f.flags & ~RCNODE_SF_RAIL));
-    v.node_errs = c.node_errs;
-    v.stopped = run.stopped;
-    v.node_offs = c.node_offs;
-}
-
-/** @brief The plane of @p n servos on that node, its page open. */
-static void up(unsigned n)
-{
-    bn_up(n, 30u, RCNODE_SSRC_BENCH);
-    for (unsigned k = 0u; k < 10u; ++k) {   /* free over TEST's range */
-        bn.port[k].sv.cfg.limit_lo_us = 1150u;
-        bn.port[k].sv.cfg.limit_hi_us = 1850u;
-    }
-    run.sv = bn.port[1].sv;
-    core_up(7400u);
-    run_see = halt_see;
-    bn_ms(1000u);
-    bn_open();
-}
-
-static void down(void)
-{
-    bn_down();
-    core_down();
-}
-
-/** @brief A person's 2s hold resets the panel's STOP. */
-static void reset(void)
-{
-    core_release();
-    run_stop(false);
-}
 
 /** @brief This process's quarter of the moments, 0 to 3. */
 static unsigned s_part;

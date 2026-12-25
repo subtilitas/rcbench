@@ -23,6 +23,14 @@ static uint32_t s_quiet;     /**< the longest time without one, ms */
 static unsigned s_words;     /**< its words after the first */
 static unsigned s_past;      /**< writes a real node would refuse for it */
 static unsigned s_cmds, s_cards;
+static uint32_t s_safe_at;   /**< since when it is SAFE                    */
+static bool     s_was_safe;  /**< and that it is                           */
+
+/* node_srv_grant.h and node_srv_ask.h of the node's firmware. */
+#define FAR_SAFE_MS 30000u   /**< NSG_SAFE_MS: SAFE this long ends a grant */
+#define FAR_OPEN_MS 10000u   /**< NSA_OPEN_MS: how long a card is open     */
+
+void ble_card(uint32_t card_ms) { s_card_ms = card_ms; }
 static uint16_t s_flags;     /**< RCNODE_SF_RAIL while the rail is on */
 static void   (*s_on_write)(const rcnode_ctl_t *w); /**< the suite's node */
 
@@ -77,6 +85,7 @@ void ble_fresh(uint32_t t0, uint32_t card_ms)
     s_card_ms = card_ms;
     s_cut = false;
     s_run = false;
+    s_was_safe = false;
     s_cmds = 0u;
     s_cards = 0u;
     s_goes = 0u;
@@ -181,7 +190,18 @@ static void node(void)
     }
     if (s_arm == RCNODE_SRV_ARM_ASK && g.now - s_ask_at >= s_card_ms) {
         s_arm = RCNODE_SRV_ARMED;
+    } else if (s_arm == RCNODE_SRV_ARM_ASK
+               && g.now - s_ask_at >= FAR_OPEN_MS) {
+        s_arm = RCNODE_SRV_SAFE;        /* nobody held it */
+        s_run = false;
     }
+    const bool safe = s_arm == RCNODE_SRV_SAFE;
+    if (safe && !s_was_safe) {
+        s_safe_at = g.now;
+    } else if (safe && g.now - s_safe_at >= FAR_SAFE_MS) {
+        s_run = false;
+    }
+    s_was_safe = safe;
 }
 
 void ble_ms(uint32_t seq, uint8_t st, rio_pulse_ask_t *ask)

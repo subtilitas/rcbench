@@ -6,6 +6,13 @@ history is in git.
 
 ## Unreleased
 
+- LIMIT RUN with SEARCH+PROG asks about an end below 40% of its side's travel before it writes it, once
+  both sides are searched, with the pulse and the supply off. It ended as FAIL below 25%, and wrote from
+  there on. The page names the end, the value and the share; HOLD 2s: WRITE IT writes it, DO NOT WRITE
+  leaves it, and the other end too unless a failed run before has found which value limits which side.
+  The report, the CSV and the row of a PLANE batch say what was measured and answered; `batch_NNN.csv` is
+  format 3 for it, formats 1 and 2 are read as before, and an older panel does not read format 3
+  ([Method](docs/Servo.md#method)).
 - Safety: `PORT OFF`, `RAIL OFF` and `ALL OFF` pressed on the servo node itself end a CONNECT, a LEAVE
   and a run of the panel on it, as an OFF at the panel does. The panel and the servo node both need
   this release: with one of them older an OFF on the node still does not last through a CONNECT from
