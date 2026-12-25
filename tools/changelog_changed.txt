@@ -38,3 +38,4 @@
 0.11.0 | 6cdbb07614d9716f | reworded after the release
 0.10.1 | 30511a033a5156a5 | reworded after the release
 0.10.0 | 10b23199b996d55e | reworded after the release
+0.24.1-rc7 | 3886624275a123dd | corrected after the release: the clips of the 1.69 node's case are not printed; the entry said they are printed and fit

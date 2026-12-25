@@ -547,8 +547,9 @@ the web flasher over USB.
   `lcd169_case_back_closed`, its calibration plate `lcd169_cal_plate`,
   142.7 x 152.0 x 20.0mm (`casing/`), and the cell Eastcell 502030 (`parts/`). The rim runs on
   from the glass's curved edge and ends in a dust lip that touches the glass; the bottom's edge
-  is rounded 5.0mm. The front, the back with the slot and the clips are printed and fit;
-  the back without the slot and the plate are not printed in this shape. No force is measured.
+  is rounded 5.0mm. The front and the back with the slot are printed and fit;
+  the back without the slot and the plate are not printed in this shape. The clips are not
+  printed. No force is measured.
   The inlay creator does not list the board. The README of the models states the charger of its
   schematic V2.1, 2A, and that a cell of 380mAh is not charged on the board.
 - Angle node 1.85, clips: `lcd185_clip` has one flat jaw and one round nose with a felt pad,
