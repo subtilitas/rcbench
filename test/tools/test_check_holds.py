@@ -91,6 +91,19 @@ def test_a_hold_begun_through_servo_run_press_is_checked(tmp_path):
     assert ch.check(ui) == []
 
 
+def test_an_element_of_an_array_counts_by_its_array(tmp_path):
+    """Holds in an array, each lacking its draw or its step when none is."""
+    begin = BEGIN.replace("s.arm", "s.hold[h]")
+    draw = DRAW.replace("s.arm", "s.hold[2]")
+    step = STEP.replace("s.arm", "s.hold[i]")
+    assert ch.check(tree(tmp_path, {"servo_a.c": begin + draw + step})) == []
+    for text in (begin + draw, begin + step):
+        assert len(ch.check(tree(tmp_path, {"servo_a.c": text}))) == 1
+    other = STEP.replace("s.arm", "s.other[i]")
+    assert len(ch.check(tree(tmp_path,
+                             {"servo_a.c": begin + draw + other}))) == 1
+
+
 def test_a_hold_drawn_without_the_helpers_fails(tmp_path):
     """A fill of its own shows no flash: named."""
     ui = tree(tmp_path, {"kst_a.c": BEGIN + STEP + (
