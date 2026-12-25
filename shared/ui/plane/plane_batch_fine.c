@@ -195,7 +195,7 @@ void pb_fine_tick(float dt_s)
     if (h->down && !h->fired && !may_hold()) {
         (void)ui_hold_left(h);
     }
-    ui_hold_flash_step(h, dt_s);
+    ui_hold_flash_step(&pb.fine.hold, dt_s);
     if (ui_hold_tick(h, dt_s)) {
         (void)servo_run_fine_do(pb.fine.page == (uint8_t)PLANE_FINE_LINKAGE
                                     ? SERVO_FINE_ASK_WRITE

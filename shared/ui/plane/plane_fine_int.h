@@ -80,5 +80,5 @@ const char *pf_label(plane_ctl_id_t id);
 uint32_t pf_signature(const plane_fine_view_t *f);
 /** @brief The page, in the batch's card and footer.
  *  @param c The canvas of the body.
- *  @param f What shows; its hold keeps where it was drawn. */
-void pf_draw(gfx_canvas_t *c, plane_fine_view_t *f);
+ *  @param f What shows: the one of pb, whose hold is drawn. */
+void pf_draw(gfx_canvas_t *c, const plane_fine_view_t *f);

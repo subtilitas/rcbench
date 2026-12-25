@@ -133,8 +133,8 @@ static void tap_button(gfx_canvas_t *c, plane_ctl_id_t id, bool on, bool go)
  *  @param f What shows.  @param y Its top. */
 static void draw_left(gfx_canvas_t *c, const plane_fine_view_t *f, int y)
 {
-    char buf[48];
     if (f->left_s != 0u) {
+        char buf[48];
         (void)snprintf(buf, sizeof(buf), TR(PF_LEFT), (unsigned)f->left_s);
         pb_line(c, CX, y, CW, buf, UI_FONT_BAND, UI_WARN);
     }
@@ -198,7 +198,7 @@ static void draw_on(gfx_canvas_t *c, const plane_fine_view_t *f)
 }
 
 /** @brief LINKAGE.  @param c The canvas.  @param f What shows. */
-static void draw_linkage(gfx_canvas_t *c, plane_fine_view_t *f)
+static void draw_linkage(gfx_canvas_t *c, const plane_fine_view_t *f)
 {
     static const plane_ctl_id_t k_key[2] = { PLANE_C_FINE_DOWN,
                                              PLANE_C_FINE_UP };
@@ -228,18 +228,18 @@ static void draw_linkage(gfx_canvas_t *c, plane_fine_view_t *f)
     draw_left(c, f, KEY_Y + KEY_H + 50);
     tap_button(c, PLANE_C_FINE_ZERO, f->us != 0, false);
     tap_button(c, PLANE_C_FINE_OK, f->us == 0, false);
-    hold_button(c, &f->hold, PLANE_C_FINE_WRITE, f->us != 0);
+    hold_button(c, &pb.fine.hold, PLANE_C_FINE_WRITE, f->us != 0);
 }
 
 /** @brief WRITE.  @param c The canvas.  @param f What shows. */
 static void draw_write(gfx_canvas_t *c, const plane_fine_view_t *f)
 {
-    char buf[48];
     pb_draw_head(c, TR(PF_WRITES), UI_DANGER);
     draw_who(c);
     (void)pb_para(c, CX, PL_Y + 126, CW, 2, f->phase != NULL ? f->phase : "",
                   UI_TEXT);
     if (f->of != 0u) {
+        char buf[48];
         (void)snprintf(buf, sizeof(buf), TR(PB_STEP_OF), (unsigned)f->at,
                        (unsigned)f->of);
         pb_line(c, CX, PL_Y + 172, CW, buf, UI_FONT_BAND, UI_TEXT_DIM);
@@ -248,7 +248,7 @@ static void draw_write(gfx_canvas_t *c, const plane_fine_view_t *f)
 }
 
 /** @brief CHECK.  @param c The canvas.  @param f What shows. */
-static void draw_check(gfx_canvas_t *c, plane_fine_view_t *f)
+static void draw_check(gfx_canvas_t *c, const plane_fine_view_t *f)
 {
     char buf[64];
     pb_draw_head(c, TR(PF_STANDS), UI_WARN);
@@ -267,11 +267,11 @@ static void draw_check(gfx_canvas_t *c, plane_fine_view_t *f)
     pb_line(c, CX, PL_Y + 236, CW, TR(PF_QUESTION), UI_FONT_BODY, UI_ACCENT);
     draw_left(c, f, PL_Y + 276);
     tap_button(c, PLANE_C_FINE_ADJUST, true, false);
-    hold_button(c, &f->hold, PLANE_C_FINE_BACK, f->us != 0);
+    hold_button(c, &pb.fine.hold, PLANE_C_FINE_BACK, f->us != 0);
     tap_button(c, PLANE_C_FINE_OK, true, true);
 }
 
-void pf_draw(gfx_canvas_t *c, plane_fine_view_t *f)
+void pf_draw(gfx_canvas_t *c, const plane_fine_view_t *f)
 {
     switch ((plane_fine_page_t)f->page) {
     case PLANE_FINE_ON:
@@ -279,7 +279,10 @@ void pf_draw(gfx_canvas_t *c, plane_fine_view_t *f)
         hold_button(c, &pb.hold, PLANE_C_HOLD, pb_ready());
         return;
     case PLANE_FINE_LINKAGE: draw_linkage(c, f); break;
-    case PLANE_FINE_WRITE:   draw_write(c, f);   break;
+    case PLANE_FINE_WRITE:
+        draw_write(c, f);
+        ui_hold_ghost(c, &pb.fine.hold);    /* the hold that began it */
+        break;
     default:                 draw_check(c, f);   break;
     }
     char buf[48];
