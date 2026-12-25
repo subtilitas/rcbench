@@ -110,8 +110,10 @@ ihre Servos ([Läufe und Pulse](#eine-serie)). Tippe dann auf NEUE SERIE STARTEN
 ![Alle Servos zur Mitte](img/de/plane-batch-center.png)
 
 Lass das Winkelmodul noch weg und sieh nach, ob sich jedes Ruder bewegen kann. Halte
-die Taste 2s. Die Servos fahren langsam zur Mitte, eins nach dem anderen. Prüfe danach
-die Anlenkungen: Der Ausschlag zählt von dort, wo das Ruder hier steht.
+die Taste 2s. Die Servos fahren eins nach dem anderen zur Mitte, jedes mit seiner vollen
+Geschwindigkeit: Der Prüfstand kann nicht wissen, wo ein Servo steht, und deshalb nicht
+langsam anfangen. Halte Hände und Werkzeug von allen Rudern weg. Prüfe danach die
+Anlenkungen: Der Ausschlag zählt von dort, wo das Ruder hier steht.
 
 Nimm eine Anlenkung vorher vom Servoarm ab, wenn das Ruder in der Mitte des Servos gegen
 einen Anschlag drücken würde. Häng sie wieder ein, wenn das Servo dort steht.
@@ -313,8 +315,10 @@ FORTSETZEN macht mit der letzten dort weiter, wo sie stand.
 
 ### Vor dem ersten Servo
 
-Einmal 2s Halten bringt die Servos über die langsame Rampe auf PULSE CENTER, einen Port
-nach dem anderen, immer nur einen Puls; danach ist jeder Ausgang aus. PORT nennt die
+Einmal 2s Halten bringt die Servos auf PULSE CENTER, einen Port nach dem anderen, immer
+nur einen Puls; danach ist jeder Ausgang aus. Der erste Puls ist schon PULSE CENTER, weil
+der Prüfstand nicht erfährt, wo das Servo steht: Das Servo fährt mit seiner eigenen
+Geschwindigkeit dorthin. Die Rampe der Läufe beginnt erst dort. PORT nennt die
 Ports, für die das Halten gilt, und SPANNUNG, was es einschaltet: 5.0V, oder die
 Schiene, wie sie gemessen ist, wo der Prüfstand keine Versorgung schaltet. Tippen auf
 einen Punkt lässt dieses Servo aus, bevor es einen Puls bekommt; nochmal tippen nimmt es

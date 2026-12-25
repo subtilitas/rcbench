@@ -58,7 +58,7 @@ RUDDER AUTO and SEARCH+PROG write the end points into the servo. Leave the pulse
 
 ![All servos to the center](view:plane-batch-center)
 
-Keep the angle node off. One hold of 2s brings the servos to the center, slowly, one after the other. Look at the linkages: the angles count from here. Take a linkage off first when it would press against a stop with the servo at its center. SUPPLY names the voltage the hold switches on. A tap on a dot leaves that servo out.
+Keep the angle node off. One hold of 2s brings the servos to the center one after the other, each at its own full speed: the bench cannot know where a servo stands. Keep hands and tools clear. Look at the linkages: the angles count from here. Take a linkage off first when it would press against a stop with the servo at its center. SUPPLY names the voltage the hold switches on. A tap on a dot leaves that servo out.
 
 ## 6. Servo by servo
 
