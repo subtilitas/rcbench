@@ -422,8 +422,8 @@ static void lim_poll(void)
 /**
  * @brief The programmer's run is over: its own supply values come back.  A
  *        run that ended as FAIL switches the supplies off, after its LEAVE
- *        gave the port back: an error leaves no output on (an ABORTED run
- *        asked its OFF at its end; PASS and FREE keep the supply as it is).
+ *        gave the port back: an error leaves no output on.  Every other run
+ *        asked its OFF at its end.
  */
 static void lim_seam_ended(void)
 {
@@ -734,6 +734,8 @@ uint32_t lim_signature(void)
             | ((uint32_t)lim_family() << 2),
         svs_gk_sig(GRAPH_KEY_LIMIT), ea_signature(),
         lim_node_asks() ? 1u : 0u,
+        r->state == SERVO_LIMRUN_DONE
+            ? (uint32_t)(uintptr_t)svs_run_power(r->end_ms, NULL) : 0u,
     };
     uint32_t h = 2166136261u;
     for (size_t k = 0; k < sizeof(f) / sizeof(f[0]); ++k) {

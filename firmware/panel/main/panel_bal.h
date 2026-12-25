@@ -18,6 +18,7 @@
 #include <stdint.h>
 
 #include "bleuart.h"
+#include "fw_version.h"
 #include "settings.h"
 
 /** @brief The CSV file of the solutions, under CARD_BALANCE. */
@@ -80,7 +81,7 @@ void panel_bal_blec_hold(bool on, uint32_t now);
  * @return false when no node is bound.
  */
 bool panel_bal_blec_target(bleu_addr_t *addr, bool *linked,
-                          uint8_t version[3], bool *down);
+                          fw_version_t *version, bool *down);
 
 /**
  * @brief Whether BALANCE NODE is OFF on WIRELESS: an update's hold on the

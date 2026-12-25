@@ -600,16 +600,17 @@ TEST_CASE(the_update_hold_hands_the_link_over_and_takes_it_back)
     brig_report(&r, &p);
     bleu_addr_t a;
     bool linked = true, down = true;
-    uint8_t ver[3] = { 9u, 9u, 9u };
-    CHECK(bal_ctl_target(&r.c, &a, &linked, ver, &down));
+    fw_version_t ver = { 9u, 9u, 9u, 9u };
+    CHECK(bal_ctl_target(&r.c, &a, &linked, &ver, &down));
     CHECK(!linked);                       /* no STATUS yet: no version */
     CHECK(!down);
     brig_status(&r, 1u);
-    CHECK(bal_ctl_target(&r.c, &a, &linked, ver, &down));
+    CHECK(bal_ctl_target(&r.c, &a, &linked, &ver, &down));
     CHECK(linked);
     CHECK(!down);
-    CHECK_EQ(ver[1], 23u);
-    CHECK_EQ(ver[2], 11u);
+    CHECK_EQ(ver.minor, 23u);
+    CHECK_EQ(ver.patch, 11u);
+    CHECK_EQ(ver.rc, 0u);                 /* a node before fw_rc, or a final */
     bleu_addr_t want;
     CHECK(bleu_addr_parse(BRIG_ADDR, &want));
     CHECK(bleu_addr_eq(&a, &want));
@@ -627,7 +628,7 @@ TEST_CASE(the_update_hold_hands_the_link_over_and_takes_it_back)
     rcnode_bal_report_t got;
     uint32_t age;
     CHECK(!bal_ctl_report(&r.c, r.now, &got, &age));
-    CHECK(bal_ctl_target(&r.c, &a, &linked, ver, &down));
+    CHECK(bal_ctl_target(&r.c, &a, &linked, &ver, &down));
     CHECK(!linked);
     CHECK(down);
     /* SETUP's values while held keep the link ended; no scan. */
@@ -647,6 +648,7 @@ TEST_CASE(the_update_hold_hands_the_link_over_and_takes_it_back)
      * INFO clock finds the restart: one boot, the old report gone, so
      * the balance runs clear their captures. */
     r.fw[2] = 12u;
+    r.fw_rc = 7u;
     r.boot_ms = r.now - 3000u;
     bal_ctl_hold(&r.c, false, r.now);
     brig_run(&r, 100u);
@@ -657,13 +659,14 @@ TEST_CASE(the_update_hold_hands_the_link_over_and_takes_it_back)
     bal_ctl_view(&r.c, r.now, &v);
     CHECK(!v.held);
     CHECK_EQ(v.boots, 1u);
-    CHECK(bal_ctl_target(&r.c, &a, &linked, ver, &down));
+    CHECK(bal_ctl_target(&r.c, &a, &linked, &ver, &down));
     CHECK(!linked);                       /* the old link's STATUS is gone */
     CHECK(!bal_ctl_report(&r.c, r.now, &got, &age)); /* and its report */
     brig_status(&r, 2u);
-    CHECK(bal_ctl_target(&r.c, &a, &linked, ver, &down));
+    CHECK(bal_ctl_target(&r.c, &a, &linked, &ver, &down));
     CHECK(linked);
-    CHECK_EQ(ver[2], 12u);
+    CHECK_EQ(ver.patch, 12u);
+    CHECK_EQ(ver.rc, 7u);                 /* 0.23.12-rc7 */
     CHECK_EQ(r.nw > nw, true);            /* BLADES 4 written on the link */
 
     /* An update that ended without an install restarts nothing: no boot,
@@ -681,14 +684,14 @@ TEST_CASE(the_update_hold_hands_the_link_over_and_takes_it_back)
     CHECK(bal_ctl_report(&r.c, r.now, &got, &age));
 
     /* No node bound, or a missing argument: no target. */
-    CHECK(!bal_ctl_target(&r.c, NULL, &linked, ver, &down));
-    CHECK(!bal_ctl_target(NULL, &a, &linked, ver, &down));
+    CHECK(!bal_ctl_target(&r.c, NULL, &linked, &ver, &down));
+    CHECK(!bal_ctl_target(NULL, &a, &linked, &ver, &down));
     brig_t n;
     brig_init(&n);
     bal_cfg_t none = n.c.cfg;
     none.addr[0] = '\0';
     bal_ctl_config(&n.c, &none, n.now);
-    CHECK(!bal_ctl_target(&n.c, &a, &linked, ver, &down));
+    CHECK(!bal_ctl_target(&n.c, &a, &linked, &ver, &down));
     bal_ctl_hold(NULL, true, 0u);
 }
 

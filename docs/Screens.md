@@ -779,8 +779,8 @@ changes. An arriving alert replaces a visible hint.
 | HOLD 2s TO REINSTALL THE C6 RADIO on SINGLE UPDATES | `Hold 2s to reinstall the C6 firmware of this panel's release. Wi-Fi is off while it is sent.` |
 | HOLD 2s TO UPDATE THE DIAL on SINGLE UPDATES | `Hold 2s to update the Dial. Its knob stops until it connects again.` |
 | HOLD 2s TO REINSTALL THE DIAL FIRMWARE on SINGLE UPDATES | `Hold 2s to reinstall the Dial firmware of this panel's release.` |
-| HOLD 2s TO UPDATE THE POWER NODE on SINGLE UPDATES | `Hold 2s to update the power node. Its readings stop until it connects again.` |
-| HOLD 2s TO REINSTALL THE POWER NODE on SINGLE UPDATES | `Hold 2s to reinstall the power node firmware of this panel's release.` |
+| HOLD 2s TO UPDATE THE POWER NODE on SINGLE UPDATES | `Hold 2s to update the node. Its readings stop until it connects again.` |
+| HOLD 2s TO REINSTALL THE POWER NODE on SINGLE UPDATES | `Hold 2s to reinstall the node firmware of this panel's release.` |
 | HOLD 2s TO UPDATE THE BALANCE NODE on SINGLE UPDATES | `Hold 2s to update the balance node. Its reports stop until it connects again.` |
 | HOLD 2s TO REINSTALL THE BALANCE NODE on SINGLE UPDATES | `Hold 2s to reinstall the balance node firmware of this panel's release.` |
 | HOLD 2s TO CLEAR ALL PIN ASSIGNMENTS on OUTPUTS | `Hold 2s to clear all pin assignments.` |
@@ -2421,7 +2421,8 @@ middle slot is the session's WRITE n VALUES; neither screen has ARM
 
 PROG 5V, switched by ARM on LIVE, SWEEP or RUDDER or by ARM + START on
 LIMIT RUN and RUDDER AUTO, stays on from one SERVO screen to another, the
-hub's included, and goes off when SERVO is left for any other screen.
+hub's included, and goes off when SERVO is left for any other screen. The
+end of a LIMIT RUN or RUDDER AUTO run switches it off.
 
 A keypad, keyboard, list, warning, confirmation dialog or programmer
 covers the left card down to the card floor. The right card, the PORT
@@ -9048,6 +9049,9 @@ steps' controls are live. A step whose update ran and failed since the
 panel's start stays current: its row reads `FAILED`, the card shows the
 alert's line in the warning colour, and the hold is the retry.
 
+A step's row names the version its target runs. A version too wide for the
+room left of its tag is drawn in the 8 x 16 or the 6 x 12 face.
+
 ![Step 2: the IOmcu](img/updates-step-iomcu.png)
 
 | Tag | Meaning |
@@ -9688,7 +9692,10 @@ The DIAL FIRMWARE row shows the M5Stack Dial's firmware:
 `Dial: 0.21.0. Release: 0.22.0.`, the version the linked Dial's INFO
 named, or `not connected`, and the version of the release the panel
 runs. Beside it `HOLD 2s TO UPDATE THE DIAL`, or `HOLD 2s TO
-REINSTALL THE DIAL FIRMWARE` while the Dial reports that version.
+REINSTALL THE DIAL FIRMWARE` while the Dial reports that version. The
+Dial's INFO names no release candidate: a Dial on one reads as the final
+release, and every rc of its MAJOR.MINOR.PATCH counts as the version it
+runs.
 The Dial and its update are in [The M5Stack Dial: Update over Bluetooth
 LE](Dial.md#update-over-bluetooth-le).
 
@@ -9764,7 +9771,23 @@ gap is no loss error. The transfer time is not measured.
 The POWER NODE FIRMWARE and BALANCE NODE FIRMWARE rows show a node's
 firmware: `Node: 0.23.18. Release: 0.24.1-rc7.`, the version the node's
 STATUS packet named on the current link, or `not connected`, and the
-version of the release the panel runs. The two roles'
+version of the release the panel runs. A line wider than its 496px is
+drawn in the 8 x 16 face.
+
+A node names its release candidate from 0.24.1-rc8 on, as `-rcN` after its
+version. An earlier node on a release candidate names MAJOR.MINOR.PATCH
+alone, as a final release does. Another MAJOR.MINOR.PATCH than the
+release's always updates. With the same one the rc decides, for the hold,
+for `Another version` and for the step on UPDATES:
+
+| The node names | The release is | The hold |
+| --- | --- | --- |
+| an rc | the same rc | reinstalls |
+| an rc | another rc or the final release | updates |
+| no rc | an rc | updates: the node runs the final release or an rc it does not name |
+| no rc | the final release | reinstalls: a node on an rc it does not name reads the same as one on the final release |
+
+The two roles'
 images differ: the power node's row sends the power image, the balance
 node's the balance image, and a node refuses an image of another update
 kind. A C6 node switched to the other role keeps its image: when its
@@ -9782,15 +9805,17 @@ ESP32-S3-Touch-LCD-1.85 (board 3) and `rcbench-node-ws169-<version>.bin`
 for the Waveshare ESP32-S3-Touch-LCD-1.69 (board 5). The row names the
 board of the image it sends:
 
-| Image | Heading | Line | Step | Band |
-| --- | --- | --- | --- | --- |
-| `rcbench-node-pwr-<version>.bin` | `POWER NODE FIRMWARE` | `Node: 0.23.18. Release: 0.24.1-rc7.` | `POWER NODE` | `Power node` |
-| `rcbench-node-display-<version>.bin` | `DISPLAY NODE FIRMWARE` | `Display node: 0.23.18. Release: 0.24.1-rc7.` | `DISPLAY NODE` | `Display node` |
-| `rcbench-node-ws185-<version>.bin` | `1.85 NODE FIRMWARE` | `1.85 node: 0.23.18. Release: 0.24.1-rc7.` | `1.85 NODE` | `1.85 node` |
-| `rcbench-node-ws169-<version>.bin` | `1.69 NODE FIRMWARE` | `1.69 node: 0.23.18. Release: 0.24.1-rc7.` | `1.69 NODE` | `1.69 node` |
+| Image | Heading | Step and hold | Band |
+| --- | --- | --- | --- |
+| `rcbench-node-pwr-<version>.bin` | `POWER NODE FIRMWARE` | `POWER NODE` | `Power node` |
+| `rcbench-node-display-<version>.bin` | `DISPLAY NODE FIRMWARE` | `DISPLAY NODE` | `Display node` |
+| `rcbench-node-ws185-<version>.bin` | `1.85 NODE FIRMWARE` | `1.85 NODE` | `1.85 node` |
+| `rcbench-node-ws169-<version>.bin` | `1.69 NODE FIRMWARE` | `1.69 NODE` | `1.69 node` |
 
-The panel's console names the same boards. The hold, its labels and the
-BOOT ask (IO0 on the display node) are the power node's. Before the first byte the panel holds the image to
+The panel's console names the same boards. The hold and its progress name
+the board as the heading does: `HOLD 2s TO UPDATE THE DISPLAY NODE`,
+`HOLD 2s TO REINSTALL THE 1.85 NODE`, `DISPLAY NODE UPDATE 37%`. The BOOT
+ask is the power node's (IO0 on the display node). Before the first byte the panel holds the image to
 that board's chip and update kind; a mismatch ends the update with
 `Display node update stopped: image for another board. Previous firmware
 is running.` A board no image is for, the

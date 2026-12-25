@@ -24,6 +24,7 @@
 #include "bleuart.h"
 #include "dial_ctl.h"
 #include "dial_panel.h"
+#include "fw_version.h"
 #include "settings.h"
 
 /**
@@ -79,13 +80,14 @@ void panel_dial_blec_hold(bool on, uint32_t now);
  *                bound.
  * @param linked  Receives whether the Dial is connected and its INFO read
  *                and taken.
- * @param version Receives the version its INFO named, with @p linked.
+ * @param version Receives the version its INFO named, with @p linked;
+ *                INFO has no room for an rc, so rc is 0.
  * @param down    Receives whether no link to the Dial stands or is under
  *                way.
  * @return false when no Dial is bound.
  */
 bool panel_dial_blec_target(bleu_addr_t *addr, bool *linked,
-                            uint8_t version[3], bool *down);
+                            fw_version_t *version, bool *down);
 
 /**
  * @brief Whether Dial is OFF on WIRELESS, as SETUP's values say: an

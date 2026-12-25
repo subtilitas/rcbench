@@ -949,9 +949,9 @@ version text and in their file names (`rcbench-panel-p4-v0.24.0-rc1.bin`,
 `rcbench-dial-0.24.0-rc1.bin`). The IOmcu's IDENTITY page carries N in
 register 9 from protocol 4.50, so an IOmcu on a release candidate reports
 its `-rcN` and its image differs from the image of every other rc. The
-nodes' and the Dial's Bluetooth LE status and BLE OTA (over-the-air
-update) carry MAJOR.MINOR.PATCH alone: a device on 0.24.0-rc1 reports
-0.24.0.
+nodes' STATUS packet carries N from 0.24.1-rc8. The Dial's Bluetooth LE
+status and BLE OTA (over-the-air update) carry MAJOR.MINOR.PATCH alone: a
+Dial on 0.24.0-rc1 reports 0.24.0.
 
 `release.yml` reads the kind with `tools/release_kind.py` before it waits
 for CI (continuous integration). A tag in the wrong format fails the job, and

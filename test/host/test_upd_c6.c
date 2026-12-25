@@ -237,7 +237,7 @@ TEST_CASE(a_refusal_names_the_update_that_runs)
                        "running.");
     CHECK(upd_refusal_line(line, sizeof(line), FW_UPD_PNODE,
                            FW_C6_ASK_SESSION));
-    CHECK_STR_EQ(line, "Programmer not started: the power node update is "
+    CHECK_STR_EQ(line, "Programmer not started: the node update is "
                        "running.");
     CHECK(upd_refusal_line(line, sizeof(line), FW_UPD_BAL,
                            FW_C6_ASK_SESSION));
@@ -251,7 +251,7 @@ TEST_CASE(a_refusal_names_the_update_that_runs)
     CHECK(upd_refusal_line(line, sizeof(line), FW_UPD_PNODE,
                            FW_C6_ASK_SUPPLY_ON));
     CHECK_STR_EQ(line, "Netzteilausgang nicht eingeschaltet: Das "
-                       "Leistungsmodul-Update läuft.");
+                       "Modul-Update läuft.");
     ui_text_set_language(UI_LANG_EN);
     /* Every update, every ask it refuses: a line that names the update. */
     static const struct {

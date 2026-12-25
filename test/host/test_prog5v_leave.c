@@ -10,6 +10,8 @@
  */
 #include "prog5v_page_rig.h"
 
+#include "../../shared/ui/servo_run_int.h"
+
 /* The hold in the footer's middle slot: ARM + START. */
 static void hold_start(void)
 {
@@ -31,9 +33,10 @@ static bool until_port(link_kst_state_t st)
 
 /* The reported case: LIMIT RUN's ARM + START switches PROG 5V on, the run
  * reads the servo in a session whose LEAVE cycles the 5V, ends, and the 5V
- * stays on for the next SERVO screen.  Leaving SERVO switches it off. */
-TEST_CASE(a_limit_run_with_a_read_session_leaves_no_5v_behind_servo)
+ * goes off with it: none on SERVO's other screens, none behind SERVO. */
+TEST_CASE(a_limit_run_with_a_read_session_leaves_no_5v_on)
 {
+    char line[96];
     p5_bench(SCREEN_SERVO_LIMRUN);
     hold_start();
     CHECK(servo_screen_limit_running());
@@ -43,13 +46,48 @@ TEST_CASE(a_limit_run_with_a_read_session_leaves_no_5v_behind_servo)
     p5_ms(2000u);
     CHECK(!servo_screen_limit_running());
     CHECK(g_p5_rises >= 2u);                    /* the session's cycle */
-    CHECK(g_p5_page.drive);
+    CHECK(!g_p5_page.drive);
+    CHECK_STR_EQ(servo_screen_limit_line(1, line, sizeof(line)),
+                 TR(SRP_IS_OFF));
+    const unsigned rises = g_p5_rises;
     p5_goto(SCREEN_SERVO);
     p5_ms(500u);
-    CHECK(g_p5_page.drive);                     /* for SERVO's screens */
+    CHECK(!g_p5_page.drive);
     p5_goto(SCREEN_OVERVIEW);
     p5_ms(500u);
     CHECK(!g_p5_page.drive);
+    CHECK_EQ(g_p5_rises, rises);
+    p5_done();
+}
+
+/* After the run the PROG 5V reads off and the INA3221 on its rail 5000mV: a
+ * supply from elsewhere feeds the ports, and the card says so.  A 5V that is
+ * not read is not off either. */
+TEST_CASE(a_live_rail_behind_a_5v_that_is_off_has_power)
+{
+    char line[96];
+    ui_color_id_t col = UI_C_TEXT;
+    p5_bench(SCREEN_SERVO_LIMRUN);
+    hold_start();
+    for (int i = 0; i < 1200 && servo_screen_limit_running(); ++i) {
+        p5_ms(500u);
+    }
+    p5_ms(2500u);
+    prog5v_box_publish(1u, 21u, PROG5V_HELD_NONE);      /* not read */
+    CHECK_STR_EQ(svs_run_power(0u, NULL), TR(SRP_IS_UNREAD));
+    ra.rail_fed = true;
+    ra.rail_mv = 5000u;
+    p5_ms(3000u);
+    CHECK(!g_p5_page.drive);
+    CHECK(!prog5v_box_on());
+    unsigned power_lines = 0u;
+    for (int i = 0; i < 8; ++i) {
+        const char *t = servo_screen_limit_line(i, line, sizeof(line));
+        power_lines += strcmp(t, TR(SRP_IS_ON)) == 0 ? 1u : 0u;
+    }
+    CHECK_EQ(power_lines, 1u);
+    (void)svs_run_power(g_rig.ms - 3000u, &col);
+    CHECK_EQ(col, UI_C_WARN);
     p5_done();
 }
 
@@ -223,7 +261,8 @@ TEST_CASE(a_stop_at_each_step_of_a_cycle_ends_with_the_5v_off)
     }
 }
 
-/* Two tools one after the other on one 5V: LIMIT RUN, then KST's session,
+/* Two tools one after the other on one 5V: LIMIT RUN, whose end switches it
+ * off, then KST's session, whose CONNECT switches it on by its own hold, and
  * its LEAVE; SERVO left switches it off once. */
 TEST_CASE(two_tools_in_sequence_keep_the_5v_servos)
 {
@@ -234,7 +273,7 @@ TEST_CASE(two_tools_in_sequence_keep_the_5v_servos)
         p5_ms(500u);
     }
     p5_ms(2000u);
-    CHECK(g_p5_page.drive);
+    CHECK(!g_p5_page.drive);
     p5_goto(SCREEN_SERVO_KST);
     p5_ms(200u);
     connect();
@@ -409,7 +448,8 @@ TEST_CASE(servo_left_at_each_step_ends_with_the_pd_mini_off)
 
 int main(void)
 {
-    RUN(a_limit_run_with_a_read_session_leaves_no_5v_behind_servo);
+    RUN(a_limit_run_with_a_read_session_leaves_no_5v_on);
+    RUN(a_live_rail_behind_a_5v_that_is_off_has_power);
     RUN(a_kst_session_leaves_no_5v_behind_servo);
     RUN(servo_left_at_each_step_of_a_cycle_ends_with_the_5v_off);
     RUN(servo_left_at_any_time_of_a_connect_lets_the_port_go);
