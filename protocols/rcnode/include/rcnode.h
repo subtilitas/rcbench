@@ -855,6 +855,17 @@ typedef struct {
 #define RCNODE_SF_RUN_FREE   0x2000u  /**< the next RCNODE_OP_SRV_RUN begin on this link takes no card; clear: it opens the node's card */
 /** @} */
 
+/** @brief RCNODE_T_SRV flags bits 14 and 15: the OFFs of the rail and of a
+ *         port pressed on the node's own screen, counted modulo 4.  An OFF
+ *         a central asked and one the node makes by itself are not in it.
+ *         The reader takes the first frame of a link as its start and adds
+ *         the difference of two frames, modulo 4; the count never means
+ *         ON.  An older node sends 0.  Four presses between two frames that
+ *         arrive read as none. @{ */
+#define RCNODE_SF_OFFS_MASK  0xC000u
+#define RCNODE_SF_OFFS_SHIFT 14u
+/** @} */
+
 /** @brief RCNODE_T_SRV events, each collected until the frame that carries
  *         it. @{ */
 #define RCNODE_SEV_STOP       0x01u  /**< a STOP taken */

@@ -222,6 +222,7 @@ void node_srv_frame_fill(const node_srv_view_t *v, uint8_t events,
     const node_srv_hb_t hb = node_srv_hb_seen(v);
     f |= hb != NODE_SRV_HB_UNKNOWN ? RCNODE_SF_HB_KNOWN : 0u;
     f |= hb == NODE_SRV_HB_SEEN ? RCNODE_SF_HB_SEEN : 0u;
+    f |= (uint16_t)((v->offs_here << RCNODE_SF_OFFS_SHIFT) & RCNODE_SF_OFFS_MASK);
     out->flags = f;
     out->board = (uint8_t)reg_if(id, v->board);
     out->minor = (uint8_t)reg_if(id, v->identity[LINK_ID_PROTOCOL_MINOR]);

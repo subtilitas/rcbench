@@ -244,7 +244,7 @@ static bool bond_act(nss_act_t a, uint32_t now)
         return true;
     case NSS_ACT_ALL_OFF:
         ESP_LOGI(TAG, "press: ALL OFF on the BOND screen");
-        node_srv_post_power(false, (uint16_t)(NODE_SRV_PW_RAIL | LINK_PW_PORT_ALL));
+        node_srv_post_off_here((uint16_t)(NODE_SRV_PW_RAIL | LINK_PW_PORT_ALL));
         return true;
     default:
         return false;
@@ -299,7 +299,7 @@ static bool act(nss_ev_t ev, uint32_t now)
         return true;
     case NSS_ACT_RAIL_OFF:
         ESP_LOGI(TAG, "press: RAIL OFF");
-        node_srv_post_power(false, NODE_SRV_PW_RAIL);
+        node_srv_post_off_here(NODE_SRV_PW_RAIL);
         return true;
     case NSS_ACT_RAIL_ON:
         ESP_LOGI(TAG, "hold: RAIL ON");
@@ -307,7 +307,7 @@ static bool act(nss_ev_t ev, uint32_t now)
         return true;
     case NSS_ACT_PORT_OFF:
         ESP_LOGI(TAG, "press: PORT S%d OFF", k + 1);
-        node_srv_post_power(false, (uint16_t)(1u << (unsigned)k));
+        node_srv_post_off_here((uint16_t)(1u << (unsigned)k));
         return true;
     case NSS_ACT_PORT_ON:
         ESP_LOGI(TAG, "hold: PORT S%d ON", k + 1);

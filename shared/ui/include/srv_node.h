@@ -330,6 +330,7 @@ typedef struct {
     bool     lim_fresh;    /**< an RCNODE_T_SRV_LIM within SRV_LIM_STALE_MS */
     rcnode_srv_lim_t lim;  /**< the last one, while fresh; zeros else */
     uint32_t trips;        /**< rail trips seen on the frames, counted */
+    uint32_t node_offs;    /**< srv_node_offs() */
     uint32_t node_errs;    /**< frames with a STOP, a lost KEEPALIVE, a lost
                                 IOmcu or a stall stop, counted */
     uint32_t safe_asks;    /**< SAFE asked of the node, counted */
@@ -480,6 +481,7 @@ typedef struct {
     rcnode_srv_lim_t lim;    /**< the last RCNODE_T_SRV_LIM */
     uint32_t     lim_ms;     /**< its arrival */
     uint32_t     trips;      /**< rail trips seen on the frames, counted */
+    uint32_t     node_offs;  /**< srv_node_offs() */
     uint32_t     node_errs;  /**< srv_view_t's */
     bool         stall_due;  /**< RCNODE_OP_SRV_STALL owed */
     uint16_t     stall_mask; /**< its channels; 0 ends the rule */
@@ -840,6 +842,16 @@ uint16_t srv_node_off_late(const srv_node_t *c);
  * @return The count.
  */
 uint32_t srv_node_errors(const srv_node_t *c);
+
+/**
+ * @brief The OFFs of the rail or a port pressed on the node's own screen
+ *        (RCNODE_SF_OFFS_MASK), counted from the first frame of each link:
+ *        a frame lost, a node restarted and an older node add none, and no
+ *        count switches anything on.
+ * @param c The controller; NULL reads 0.
+ * @return The count, modulo 2^32.
+ */
+uint32_t srv_node_offs(const srv_node_t *c);
 
 /**
  * @brief Whether the last frame showed an output live: ARMED or a switch

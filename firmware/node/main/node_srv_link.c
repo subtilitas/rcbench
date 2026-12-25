@@ -495,6 +495,7 @@ static void pump(void)
     s_view.linked = s_pol.identity_ok;
     s_view.run_pulses += pulses;
     s_view.beats += beats;
+    s_view.offs_here = node_srv_evq_offs_here();
     s_view.refused = s_refused;
     taskEXIT_CRITICAL(&s_view_mux);
     frame_step(now);

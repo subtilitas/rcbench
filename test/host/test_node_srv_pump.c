@@ -718,6 +718,29 @@ TEST_CASE(random_posts_and_pumps_leave_nothing_older_than_a_stop_or_safe)
     CHECK(s_drops > 1000u);
 }
 
+TEST_CASE(only_an_off_pressed_on_this_screen_is_counted)
+{
+    const uint8_t was = node_srv_evq_offs_here();
+    (void)node_srv_evq_off_take();
+    /* A central's OFF, and the node's own. */
+    node_srv_post_power_ble(false, NODE_SRV_PW_RAIL);
+    node_srv_post_power(false, 0x0001u);
+    CHECK_EQ(node_srv_evq_off_take(), NODE_SRV_PW_RAIL | 0x0001u);
+    /* An ON of this screen, and an OFF of nothing. */
+    node_srv_post_power(true, 0x0001u);
+    node_srv_post_off_here(0u);
+    CHECK_EQ(node_srv_evq_off_take(), 0u);
+    CHECK_EQ(node_srv_evq_offs_here(), was);
+    /* PORT OFF, RAIL OFF and ALL OFF: one each, and the OFF is owed. */
+    node_srv_post_off_here(0x0004u);
+    CHECK_EQ(node_srv_evq_off_take(), 0x0004u);
+    node_srv_post_off_here(NODE_SRV_PW_RAIL);
+    CHECK_EQ(node_srv_evq_off_take(), NODE_SRV_PW_RAIL);
+    node_srv_post_off_here((uint16_t)(NODE_SRV_PW_RAIL | LINK_PW_PORT_ALL));
+    CHECK_EQ(node_srv_evq_off_take(), NODE_SRV_PW_RAIL | LINK_PW_PORT_ALL);
+    CHECK_EQ(node_srv_evq_offs_here(), (uint8_t)(was + 3u));
+}
+
 int main(void)
 {
     RUN(an_arm_before_a_stop_is_dropped_on_a_stopped_node);
@@ -734,5 +757,6 @@ int main(void)
     RUN(what_arms_nothing_is_taken_past_a_stop);
     RUN(a_dropped_arm_ends_the_grant_and_a_dropped_run_does_not);
     RUN(random_posts_and_pumps_leave_nothing_older_than_a_stop_or_safe);
+    RUN(only_an_off_pressed_on_this_screen_is_counted);
     return test_summary("node_srv_pump");
 }

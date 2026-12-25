@@ -544,6 +544,78 @@ TEST_CASE(a_stop_flag_change_goes_before_an_arm_or_lang_owed)
     CHECK(g.w[0].op != RCNODE_OP_LANG);
 }
 
+/** @brief The frame's flags for @p n OFFs pressed on the node since its
+ *         start. */
+static uint16_t offs(unsigned n)
+{
+    return (uint16_t)((n << RCNODE_SF_OFFS_SHIFT) & RCNODE_SF_OFFS_MASK);
+}
+
+/** @brief The count in the view. */
+static uint32_t seen(rig_t *g)
+{
+    srv_view_t v;
+    srv_node_view(&g->c, g->now, &v);
+    CHECK_EQ(v.node_offs, srv_node_offs(&g->c));
+    return v.node_offs;
+}
+
+/** @brief The link ends and comes back, as after a restart of the node. */
+static void link_again(rig_t *g)
+{
+    bleu_evt_t e = ev(BLEU_EV_DISCONNECT, g->tok_conn);
+    e.status = 0x208u;
+    feed(g, &e);
+    run(g, 5000u);
+    CHECK(g->c.linked && g->c.info_ok);
+}
+
+TEST_CASE(an_off_pressed_on_the_node_is_counted_from_the_links_first_frame)
+{
+    static rig_t g;
+    CHECK_EQ(srv_node_offs(NULL), 0u);
+    rig_up(&g);
+    /* The start of the link is whatever the node has counted. */
+    frame(&g, RCNODE_SRV_SAFE, offs(3u), 0x001u);
+    CHECK_EQ(seen(&g), 0u);
+    frame(&g, RCNODE_SRV_SAFE, offs(3u), 0x001u);
+    CHECK_EQ(seen(&g), 0u);
+    frame(&g, RCNODE_SRV_SAFE, offs(4u), 0u);   /* 3 to 0 */
+    CHECK_EQ(seen(&g), 1u);
+    /* Two in one frame, and one past frames that were lost. */
+    frame(&g, RCNODE_SRV_SAFE, offs(6u), 0u);
+    CHECK_EQ(seen(&g), 3u);
+    g.seq = (uint8_t)(g.seq + 5u);
+    frame(&g, RCNODE_SRV_SAFE, offs(7u), 0u);
+    CHECK_EQ(seen(&g), 4u);
+}
+
+TEST_CASE(a_node_restarted_or_older_counts_no_off_and_nothing_goes_on)
+{
+    static rig_t g;
+    rig_up(&g);
+    frame(&g, RCNODE_SRV_SAFE, offs(2u), 0u);
+    /* Restarted: its count begins anew, and so does the panel's. */
+    link_again(&g);
+    clear_writes(&g);
+    frame(&g, RCNODE_SRV_SAFE, offs(0u), 0u);
+    CHECK_EQ(seen(&g), 0u);
+    /* An older node sends 0 with every other flag. */
+    for (unsigned i = 0u; i < 20u; ++i) {
+        frame(&g, RCNODE_SRV_SAFE, (uint16_t)(0x3FFFu & (i * 0x0777u)), 0u);
+        run(&g, 100u);
+    }
+    CHECK_EQ(seen(&g), 0u);
+    /* Whatever the bits do, no write but the KEEPALIVE and LANG follows. */
+    for (unsigned i = 0u; i < 40u; ++i) {
+        frame(&g, RCNODE_SRV_SAFE, offs(i * i + (i >> 2)), 0u);
+        run(&g, 100u);
+    }
+    CHECK_EQ(writes_of(&g, RCNODE_OP_SRV_POWER, 0u), 0u);
+    CHECK_EQ(writes_of(&g, RCNODE_OP_SRV_ARM, 0u), 0u);
+    CHECK_EQ(srv_node_errors(&g.c), 0u);
+}
+
 int main(void)
 {
     RUN(null_arguments_do_nothing);
@@ -568,5 +640,7 @@ int main(void)
     RUN(lang_goes_once_a_link_and_on_a_change);
     RUN(a_scan_lists_servo_nodes_and_is_refused_while_armed);
     RUN(no_write_while_off_or_unbound);
+    RUN(an_off_pressed_on_the_node_is_counted_from_the_links_first_frame);
+    RUN(a_node_restarted_or_older_counts_no_off_and_nothing_goes_on);
     return test_summary("srv_node");
 }

@@ -194,6 +194,32 @@ TEST_CASE(the_frame_carries_the_policys_arm_why)
     CHECK_EQ(f.arm_why, 0u);
 }
 
+TEST_CASE(the_offs_pressed_here_ride_in_bits_14_and_15)
+{
+    node_srv_view_t v;
+    rcnode_srv_t f;
+    uint8_t b[RCNODE_SRV_LEN];
+    rcnode_pkt_t p;
+    view(&v, 4u);
+    memset(&f, 0, sizeof f);
+    node_srv_frame_fill(&v, 0u, &f);
+    const uint16_t rest = f.flags;
+    CHECK_EQ(rest & RCNODE_SF_OFFS_MASK, 0u);
+    for (unsigned n = 0u; n <= 0xFFu; ++n) {
+        v.offs_here = (uint8_t)n;
+        node_srv_frame_fill(&v, 0u, &f);
+        CHECK_EQ(f.flags, rest | ((n & 3u) << 14));
+        node_srv_frame_bond(&f, true, true);    /* leaves the count */
+        CHECK_EQ(rcnode_enc_srv(&f, b, sizeof b), RCNODE_SRV_LEN);
+        CHECK_EQ(rcnode_decode(b, sizeof b, &p), RCNODE_OK);
+        CHECK_EQ(p.u.srv.flags >> 14, n & 3u);
+    }
+    /* The count says nothing of the IOmcu: it goes without its IDENTITY. */
+    v.linked = false;
+    node_srv_frame_fill(&v, 0u, &f);
+    CHECK_EQ(f.flags & RCNODE_SF_OFFS_MASK, RCNODE_SF_OFFS_MASK);
+}
+
 TEST_CASE(nothing_of_the_iomcu_before_its_identity)
 {
     node_srv_view_t v;
@@ -722,6 +748,7 @@ int main(void)
     RUN(arm_and_accept_carry_the_centrals_address_and_nothing_else_does);
     RUN(board_4_reads_its_rail_from_power_and_board_3_from_supply);
     RUN(the_frame_carries_the_policys_arm_why);
+    RUN(the_offs_pressed_here_ride_in_bits_14_and_15);
     RUN(nothing_of_the_iomcu_before_its_identity);
     RUN(every_policy_state_encodes);
     RUN(the_frame_names_the_links_bond_and_app_mode);
