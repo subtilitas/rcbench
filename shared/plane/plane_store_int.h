@@ -59,38 +59,58 @@ bool pst_seek(const plane_io_t *io, pst_seek_t *s);
  */
 bool pst_free_folder(const plane_io_t *io, const char *name, char *buf);
 
-/** @brief Whether a plane was deleted and its remains are still there.
- *  @param io The card. @param name The plane. @return true then. */
-bool pst_gone(const plane_io_t *io, const char *name);
+/**
+ * @brief Whether a folder holds what is left of a deleted plane: plane.del
+ *        and neither plane.csv nor plane.new.  With one of those the plane
+ *        is whole and plane.del means nothing: the deletion did not get to
+ *        them, or a person put the plane back.
+ * @param io   The card.
+ * @param name The folder.
+ * @return OK for remains, MISSING for none, READ or ARG.
+ */
+plane_st_t pst_remains(const plane_io_t *io, const char *name);
 
 /**
  * @brief Take the remains of a deleted plane off the card, up to
  *        PLANE_SWEEP_FILES files of them.
  * @param io   The card.
- * @param name The plane, pst_gone().
+ * @param name The plane, pst_remains().
  * @return PLANE_ST_OK when nothing is left to do, PLANE_ST_MORE when files
- *         are left, else why a file does not go.
+ *         are left to take, PLANE_ST_LEFT when one does not go, or READ.
  */
 plane_st_t pst_sweep(const plane_io_t *io, const char *name);
 
 /**
  * @brief Before a file is written into a plane's folder: the remains of a
- *        deleted plane of that name go, all of them, or the new file would
- *        be one of them.
+ *        deleted plane of that name go, or its batches would be the new
+ *        plane's.
  * @param io   The card.
  * @param name The plane.
- * @return OK, or why they do not go.
+ * @return OK when none is left, else as pst_sweep().
  */
 plane_st_t pst_clear(const plane_io_t *io, const char *name);
 
 /**
- * @brief A folder of the list held against the note of a rename in it.  A
- *        rename that is over loses its note.
+ * @brief A plane of the list held against the note of a rename in it.  A
+ *        rename that is over loses its note, a deletion that did not get to
+ *        plane.csv its mark.
  * @param io   The card.
  * @param name The folder.
  * @return false for the old name of a folder the card has under both.
  */
 bool pst_listed(const plane_io_t *io, const char *name);
+
+/** @brief Folders with a short name pst_short_names() looks into. */
+#define PLANE_SHORT_LOOK 8u
+
+/**
+ * @brief The folders no plane can be that a cut left under a short name, as
+ *        DISCUS~1: an empty one goes; one with a plane's files under its new
+ *        name too has the note of the rename.
+ * @param io The card.
+ * @return How many of them need nothing of a person.
+ */
+unsigned pst_short_names(const plane_io_t *io);
 
 /** @brief PLANE_REQ_RENAME. @param io The card. @param req It.
  *  @param buf Room for a file. @return How it ended. */

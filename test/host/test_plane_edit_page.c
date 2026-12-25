@@ -9,6 +9,7 @@
  */
 #include "plane_screen_rig.h"
 
+#include "../../shared/ui/plane/plane_batch_int.h"
 #include "../../shared/ui/plane/plane_int.h"
 
 #include "help_check.h"
@@ -52,14 +53,39 @@ static void rename_to(const char *name)
     key(UI_TK_OK);
 }
 
-/* The bench's words with @p armed, or the PROG 5V on. */
-static void bench(bool armed, bool prog5v)
+/* The next request out and its answer held back, as a slow card does it. */
+static plane_done_t g_late;
+static void ask_only(plane_req_op_t op)
+{
+    const plane_feed_t feed = { g_card.mounted, g_card.mount };
+    plane_req_t req;
+    CHECK(plane_ctl_tick(&feed, &req));
+    CHECK_EQ(req.op, op);
+    plane_store_run(&k_card_io, &req, plane_ctl_buffer(),
+                    plane_ctl_buffer_size(), &g_late);
+}
+
+/* A press and a release without a frame between or after. */
+static void tap_now(plane_ctl_id_t id)
+{
+    const gfx_rect_t r = plane_screen_part(id, 0);
+    CHECK(!gfx_rect_empty(r));
+    touch_at(r.x + 9, r.y + 9, TOUCH_EVENT_DOWN);
+    touch_at(r.x + 9, r.y + 9, TOUCH_EVENT_UP);
+}
+
+/* The bench's words with @p armed, or the PROG 5V on or not known. */
+static void bench_is(bool armed, band_supply_state_t prog5v)
 {
     ui_bench_status_t st = *ui_router_status();
     st.armed = armed;
-    st.supply[BAND_SUPPLY_PROG5V].state =
-        (uint8_t)(prog5v ? BAND_SUPPLY_ON : BAND_SUPPLY_OFF);
+    st.supply[BAND_SUPPLY_PROG5V].state = (uint8_t)prog5v;
     ui_router_set_status(&st);
+}
+
+static void bench(bool armed, bool prog5v)
+{
+    bench_is(armed, prog5v ? BAND_SUPPLY_ON : BAND_SUPPLY_OFF);
 }
 
 TEST_CASE(rename_takes_the_plane_and_its_batch_along)
@@ -206,6 +232,9 @@ TEST_CASE(neither_goes_with_an_output_on_or_a_change_unsaved)
             CHECK_STR_EQ(band_text(), "SWITCH EVERY OUTPUT OFF FIRST");
             CHECK_EQ(plane_screen_pop(), PLANE_POP_NONE);
         }
+        bench_is(false, BAND_SUPPLY_UNKNOWN);   /* not known is not off */
+        tap(k_both[i], 0);
+        CHECK_STR_EQ(band_text(), "SWITCH EVERY OUTPUT OFF FIRST");
         bench(false, false);
     }
     /* It comes on while the keyboard or the question is open. */
@@ -228,6 +257,112 @@ TEST_CASE(neither_goes_with_an_output_on_or_a_change_unsaved)
     CHECK_EQ(plane_screen_pop(), PLANE_POP_NONE);
     tap(PLANE_C_DELETE, 0);                 /* the changes go with it */
     CHECK_EQ(plane_screen_pop(), PLANE_POP_DELETE);
+}
+
+/* A save under way would make the plane again behind its deletion; a batch
+ * that runs or has a result not on the card would write into the folder. */
+TEST_CASE(neither_goes_while_the_plane_is_in_use)
+{
+    static const plane_ctl_id_t k_both[] = { PLANE_C_RENAME, PLANE_C_DELETE };
+    for (size_t i = 0u; i < 2u; ++i) {
+        on_edit();
+        plane_ctl_edited();
+        plane_ctl_ask_save(false);
+        ask_only(PLANE_REQ_SAVE);
+        tap_now(k_both[i]);
+        CHECK_STR_EQ(band_text(), "SAVING");
+        CHECK_EQ(plane_screen_pop(), PLANE_POP_NONE);
+        plane_ctl_done(&g_late);
+        (void)band_text();
+        CHECK(!plane_ctl_dirty());
+        pb.b.step = (uint8_t)PLANE_STEP_RUNNING;
+        CHECK(pb_driven());
+        tap_now(k_both[i]);
+        CHECK_STR_EQ(band_text(), "SWITCH EVERY OUTPUT OFF FIRST");
+        CHECK_EQ(plane_screen_pop(), PLANE_POP_NONE);
+        memset(&pb, 0, sizeof(pb));
+        pb.owed_for = plane_ctl_held();
+        pb.failed = (uint8_t)PLANE_ST_FULL;
+        CHECK(pb_unsaved());
+        tap_now(k_both[i]);
+        CHECK_STR_EQ(band_text(), "SAVE THE PLANE FIRST");
+        CHECK_EQ(plane_screen_pop(), PLANE_POP_NONE);
+        memset(&pb, 0, sizeof(pb));
+    }
+}
+
+/* The card fails in the step that counts and is gone: the plane is held no
+ * longer, so no SAVE goes to a name the card may not have. */
+TEST_CASE(a_rename_the_card_does_not_confirm_goes_back_to_the_list)
+{
+    on_edit();
+    g_card.cut_rename = "Planes/DISCUS~1";
+    rename_to("New");
+    CHECK_STR_EQ(band_text(), "THE CARD FAILED IN THE MIDDLE: THE LIST SHOWS WHAT "
+                         "IT HOLDS");
+    CHECK_EQ(plane_screen_page(), PLANE_PAGE_LIST);
+    CHECK_STR_EQ(plane_ctl_name(), "");
+    g_card.cut_rename = NULL;
+    g_card.mounted = true;
+    ++g_card.mount;
+    frames(4);
+    uint8_t n = 0u;
+    CHECK_STR_EQ(plane_ctl_planes(&n)[0].name, "New");
+    CHECK_EQ(n, 2);
+    CHECK_EQ(plane_ctl_list_odd(), 0);
+}
+
+/* A file that does not go: the plane is deleted, and the band says so. */
+TEST_CASE(a_file_left_is_said)
+{
+    for (int late = 0; late < 2; ++late) {
+        on_edit();
+        for (unsigned i = 2u; late != 0 && i < 40u; ++i) {
+            char path[PLANE_BATCH_PATH_SIZE];
+            (void)plane_batch_path(path, sizeof(path), "Discus", i);
+            pcard_put(path, "rows", 4u);
+        }
+        pcard_find("Planes/Discus/batch_001.csv")->locked = true;
+        tap(PLANE_C_DELETE, 0);
+        hold_delete(2.2f);
+        frames(8);
+        CHECK_STR_EQ(band_text(), "THE PLANE IS DELETED, BUT A FILE OF IT DOES NOT "
+                             "GO: SEE ITS FOLDER IN FILES");
+        CHECK_EQ(plane_screen_page(), PLANE_PAGE_LIST);
+        CHECK(!shows(PLANE_C_ROW, 1));
+    }
+}
+
+/* A new plane and a new name where a deleted plane's files still are: the
+ * request goes out until they are gone. */
+TEST_CASE(a_name_with_remains_is_taken_in_steps)
+{
+    for (int kind = 0; kind < 2; ++kind) {
+        on_edit();
+        pcard_dir("Planes/New");
+        pcard_put("Planes/New/plane.del", "", 0u);
+        for (unsigned i = 1u; i < 60u; ++i) {
+            char path[PLANE_BATCH_PATH_SIZE];
+            (void)plane_batch_path(path, sizeof(path), "New", i);
+            pcard_put(path, "rows", 4u);
+        }
+        if (kind == 0) {
+            rename_to("New");
+            frames(6);
+            CHECK_STR_EQ(band_text(), "THE PLANE'S NAME IS New NOW");
+            CHECK(pcard_find("Planes/New/batch_001.csv") != NULL);
+        } else {
+            plane_ctl_new(PLANE_DELTA);
+            plane_ctl_set_name("New");
+            plane_ctl_ask_save(false);
+            frames(6);
+            CHECK(!plane_ctl_dirty());
+            CHECK(pcard_find("Planes/New/batch_001.csv") == NULL);
+        }
+        CHECK(pcard_find("Planes/New/plane.csv") != NULL);
+        CHECK(pcard_find("Planes/New/batch_002.csv") == NULL);
+        CHECK(!pl_locked());
+    }
 }
 
 TEST_CASE(another_cards_plane_of_the_name_is_kept)
@@ -282,29 +417,21 @@ TEST_CASE(a_card_pulled_out_leaves_the_plane_held)
 TEST_CASE(the_page_stands_still_until_the_answer)
 {
     on_edit();
-    static plane_done_t late;
     plane_ctl_ask_rename("New");
-    const plane_feed_t feed = { true, g_card.mount };
-    plane_req_t req;
-    CHECK(plane_ctl_tick(&feed, &req));
-    CHECK_EQ(req.op, PLANE_REQ_RENAME);
-    plane_store_run(&k_card_io, &req, plane_ctl_buffer(),
-                    plane_ctl_buffer_size(), &late);
+    ask_only(PLANE_REQ_RENAME);
     draw();
     static const plane_ctl_id_t k_still[] = {
         PLANE_C_RENAME, PLANE_C_DELETE, PLANE_C_TARGET, PLANE_C_CREATE,
     };
     for (size_t i = 0u; i < sizeof(k_still) / sizeof(k_still[0]); ++i) {
-        const gfx_rect_t r = plane_screen_part(k_still[i], 0);
-        touch_at(r.x + 9, r.y + 9, TOUCH_EVENT_DOWN);
-        touch_at(r.x + 9, r.y + 9, TOUCH_EVENT_UP);
+        tap_now(k_still[i]);
         CHECK_STR_EQ(band_text(), "SAVING");
         CHECK_EQ(plane_screen_pop(), PLANE_POP_NONE);
         CHECK_EQ(plane_screen_page(), PLANE_PAGE_SETUP);
     }
     CHECK(ui_router_home());
     CHECK_EQ(plane_screen_page(), PLANE_PAGE_SETUP);
-    plane_ctl_done(&late);
+    plane_ctl_done(&g_late);
     CHECK_STR_EQ(plane_ctl_name(), "New");
     CHECK(!pl_locked());
 }
@@ -345,6 +472,10 @@ int main(void)
     RUN(delete_asks_once_and_wants_the_hold);
     RUN(a_long_deletion_goes_on_behind_the_list);
     RUN(neither_goes_with_an_output_on_or_a_change_unsaved);
+    RUN(neither_goes_while_the_plane_is_in_use);
+    RUN(a_rename_the_card_does_not_confirm_goes_back_to_the_list);
+    RUN(a_file_left_is_said);
+    RUN(a_name_with_remains_is_taken_in_steps);
     RUN(another_cards_plane_of_the_name_is_kept);
     RUN(a_card_pulled_out_leaves_the_plane_held);
     RUN(the_page_stands_still_until_the_answer);

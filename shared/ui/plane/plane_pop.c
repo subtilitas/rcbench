@@ -214,6 +214,14 @@ static void draw_question(gfx_canvas_t *c)
     }
 }
 
+void pl_draw_delete(gfx_canvas_t *c)
+{
+    ui_button_ink(c, pl_rect(PLANE_C_DELETE, 0),
+                  pl_locked() ? TR(PL_CREATING) : TR(PL_DELETE), UI_PANEL_HI,
+                  UI_DANGER, pl_pressed(PLANE_C_DELETE, 0), !pl_locked(),
+                  UI_FONT_BODY);
+}
+
 void pl_draw_pop(gfx_canvas_t *c)
 {
     switch ((plane_pop_t)pl_v.pop) {

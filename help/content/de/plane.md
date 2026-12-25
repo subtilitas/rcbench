@@ -20,7 +20,7 @@ NEUES MODELL fragt, was es ist, dann nach Namen und Rudern. Für Servos auf dem 
 
 SERVOS STECKEN AN ist der Prüfstand oder ein [Servomodul](servo.md#servo-node). ANLEGEN schreibt das Modell auf die Karte.
 
-BEARBEITEN auf der Zeichnung öffnet diese Fragen noch einmal. UMBENENNEN gibt dem Modell dort einen anderen Namen; seine Serien bleiben bei ihm. MODELL LÖSCHEN nimmt das Modell und seine Serien nach 2s Halten von der Karte; die Läufe der Servos bleiben. Beides geht nur, wenn alle Ausgänge aus sind.
+BEARBEITEN auf der Zeichnung öffnet diese Fragen noch einmal. UMBENENNEN gibt dem Modell dort einen anderen Namen; seine Serien bleiben bei ihm. MODELL LÖSCHEN nimmt das Modell und seine Serien nach 2s Halten von der Karte; die Läufe der Servos bleiben. Beides geht nur, wenn alle Ausgänge aus sind. Meldet das Panel, dass sich zwei Ordner die Dateien teilen, hat ein Stromausfall ein UMBENENNEN unterbrochen: Kopiere den Ordner auf einen Computer, lösche beide Namen auf der Karte, prüfe die Karte auf Fehler und kopiere den Ordner unter einem Namen zurück.
 
 ## 2. Jedem Ruder sein Servo geben
 

@@ -342,6 +342,20 @@ static void take_save(const plane_done_t *d)
     answer(PLANE_REQ_SAVE, (plane_st_t)d->result, NULL);
 }
 
+/** @brief Files of a deleted plane were in the way and more are left: the same
+ *         request goes out again.  @param d The answer.
+ *  @return true for one that does. */
+static bool again(const plane_done_t *d)
+{
+    if (d->result != (uint8_t)PLANE_ST_MORE || k.asked != k.held) {
+        return false;
+    }
+    k.owe_save = k.owe_save || d->op == (uint8_t)PLANE_REQ_SAVE;
+    k.owe_rows = k.owe_rows || d->op == (uint8_t)PLANE_REQ_BATCH_SAVE;
+    k.owe_rename = k.owe_rename || d->op == (uint8_t)PLANE_REQ_RENAME;
+    return true;
+}
+
 /** @brief A rename's or a deletion's answer for the plane held.
  *  @param d The store's answer. */
 static void take_move(const plane_done_t *d)
@@ -465,6 +479,9 @@ void plane_ctl_done(const plane_done_t *d)
     if (d == NULL) {
         return;
     }
+    if (again(d)) {
+        return;
+    }
     ++k.rev;
     switch ((plane_req_op_t)d->op) {
     case PLANE_REQ_LIST:
@@ -502,7 +519,11 @@ void plane_ctl_done(const plane_done_t *d)
         if (d->op != (uint8_t)PLANE_REQ_RENAME) {
             sweep_on(d);
         }
-        if (d->op != (uint8_t)PLANE_REQ_SWEEP && k.asked == k.held) {
+        if (d->op == (uint8_t)PLANE_REQ_SWEEP) {
+            if (d->result == (uint8_t)PLANE_ST_LEFT) {
+                answer(PLANE_REQ_SWEEP, PLANE_ST_LEFT, NULL);
+            }
+        } else if (k.asked == k.held) {
             take_move(d);
         }
         break;

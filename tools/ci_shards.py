@@ -64,13 +64,15 @@ PIN_DRIVER = "/rp2350/"
 # Built by tools/render_ui.py, tools/render_dial.py, tools/render_node.py,
 # tools/render_rnode.py and tools/frame_cost.py, not by CMake, so they have
 # no compile command for clang-tidy.  The four render tools build all but
-# bench_frame.c with -Werror; cppcheck reads all.
+# bench_frame.c with -Werror; cppcheck reads all.  test_plane_store_fat.c is
+# built with ESP-IDF's FatFs, which the job does not have.
 NO_COMPILE_COMMAND = frozenset(f"test/host/{name}.c" for name in (
     "render_screen", "render_files", "render_hitec", "render_esc_wire",
     "render_yge", "render_help", "render_shot", "render_rudder",
     "render_imu", "render_scanner", "render_about", "render_printer",
     "render_dial", "render_node", "render_bnode", "render_upd_wiz",
-    "render_outputs", "render_servo_label", "render_iomcu", "bench_frame"))
+    "render_outputs", "render_servo_label", "render_iomcu", "bench_frame",
+    "test_plane_store_fat"))
 
 ANALYSERS = ("clang-tidy", "cppcheck")
 # The job of ci.yml that runs the shards of each.

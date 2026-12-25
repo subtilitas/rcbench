@@ -247,16 +247,12 @@ void pl_keys_open(plane_keys_t what)
     pl_v.tk.max_len = (int)PLANE_POS_NAME_SIZE - 1;
 }
 
-/** @brief Whether an output is on, or the bench ARMED.
+/** @brief Whether an output is on or not known, or the bench ARMED.
  *  @return true then. */
 static bool output_on(void)
 {
     const ui_bench_status_t *st = ui_router_status();
-    bool on = st->armed;
-    for (int i = 0; i < (int)BAND_SUPPLY_COUNT; ++i) {
-        on = on || st->supply[i].state == (uint8_t)BAND_SUPPLY_ON;
-    }
-    return on;
+    return st->armed || band_supply_shown(st->supply);
 }
 
 /** @brief Whether the plane's folder may be renamed or deleted now; the band

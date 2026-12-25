@@ -34,19 +34,25 @@
  *   stay in it as they are, and none holds the plane's name.  The new name
  *   has to be free as for a fresh save; the plane's own in another case is.
  *   The step that counts is the rename of the folder.  FatFs writes the new
- *   entry before it takes the old one out, and a power loss between the two
- *   sectors leaves one folder under both names.  So `plane.ren` with both
- *   names stands in the folder from before the rename until after it: the
- *   list shows the new name alone then, and RENAME and DELETE answer
+ *   entries before it takes the old ones out, the long name first and the
+ *   short one last.  A power loss in between leaves one folder under both
+ *   names, the old one whole or as its short name, DISCUS~1.  So `plane.ren`
+ *   with both names stands in the folder from before the rename until after
+ *   it: the list shows the new name alone then, and RENAME and DELETE answer
  *   PLANE_ST_TWICE.  A list takes the note out where only one name is left.
- * - PLANE_REQ_DELETE: the plane's own files go: plane.csv, plane.new and
- *   every batch, then the folder, when nothing else is in it.  The step that
- *   counts is an empty `plane.del` made in the folder: before it the plane
- *   is whole, and from it on the list, a read and a save know no plane
- *   there.  At most PLANE_SWEEP_FILES files go with one request; done.end
- *   says that none is left.
+ * - PLANE_REQ_DELETE: an empty `plane.del` is made in the folder and says
+ *   that a deletion began.  Then plane.new goes and plane.csv.  That one is
+ *   the step that counts, one entry in one sector: with plane.csv or
+ *   plane.new in the folder the plane is whole, whatever else is there, so
+ *   one that a person puts back is safe.  The batches go next, plane.del and
+ *   the folder last, when nothing else is in it.  At most PLANE_SWEEP_FILES
+ *   files go with one request; done.end says that none is left to take,
+ *   PLANE_ST_LEFT that one does not go.
  * - PLANE_REQ_SWEEP: the next files of a deleted plane.  A list does the
- *   same for the remains it meets, so a cut leaves none for good.
+ *   same for the remains it meets.
+ * - A save or a rename to a name whose folder holds such remains takes
+ *   PLANE_SWEEP_FILES of them and answers PLANE_ST_MORE: the same request
+ *   goes on.
  * - PLANE_REQ_SERVOS: the ids of `Servos`, highest serial first,
  *   PLANE_SERVOS_MAX at most.
  *
@@ -79,7 +85,8 @@ extern "C" {
 #define PLANE_SERVOS_MAX 96u
 /** @brief The name a save writes first. */
 #define PLANE_FILE_NEW "plane.new"
-/** @brief In a folder: the plane in it is deleted, its files are to go. */
+/** @brief In a folder: a deletion began.  Without plane.csv and plane.new
+ *         beside it, what is there is the rest of a deleted plane. */
 #define PLANE_FILE_DEL "plane.del"
 /** @brief In a folder while it is renamed: the old name and the new one, a
  *         line each. */
@@ -106,7 +113,13 @@ typedef enum {
     PLANE_ST_CHANGED = 9, /**< the file is not the one read                */
     PLANE_ST_TWICE = 10,  /**< the plane's folder has two names on the
                                card                                        */
-    PLANE_ST_MORE = 11,   /**< files are left; no answer has it            */
+    PLANE_ST_MORE = 11,   /**< SAVE, BATCH_SAVE, RENAME: files of a deleted
+                               plane had to go first and more are left: the
+                               same request once more                      */
+    PLANE_ST_LEFT = 12,   /**< a file of a deleted plane does not go; the
+                               plane is deleted                            */
+    PLANE_ST_UNSURE = 13, /**< RENAME, DELETE: the card failed in the step
+                               that counts and does not say what it holds  */
 } plane_st_t;
 
 /** @brief A request. */

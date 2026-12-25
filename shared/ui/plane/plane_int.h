@@ -292,6 +292,10 @@ bool pl_pressed(plane_ctl_id_t id, int arg);
  *         ports, or what is wrong with the card.
  *  @param c The canvas of the body. */
 void pl_footer_name(gfx_canvas_t *c);
+/** @brief DELETE PLANE in the footer: as LOGS' DELETE, its words in the danger
+ *         colour.  A filled red button there is STOP RUN's look.
+ *  @param c The canvas of the body. */
+void pl_draw_delete(gfx_canvas_t *c);
 /** @brief SAVE in the footer: green with changes, grey SAVED without.
  *  @param c The canvas of the body. */
 void pl_draw_save(gfx_canvas_t *c);

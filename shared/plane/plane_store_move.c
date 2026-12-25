@@ -37,18 +37,50 @@ static plane_st_t the_one(const plane_io_t *io, const plane_req_t *req,
 
 /* ---------------------------------------------------------------- DELETE */
 
-/** @brief Whether a file of a plane's folder is the panel's own: plane.csv,
- *         plane.new, the note of a rename, batch_NNN.csv and .new.
+/**
+ * @brief Whether a name is what a cut removal leaves of a batch's file.
+ *
+ * "batch_007.csv" has a long name on the card and a short one, which FatFs
+ * makes of the first letters, "~" and a hexadecimal number: BATCH_~1.CSV,
+ * BAT~E77D.CSV.  The long one goes first, so a cut can leave the short one,
+ * and the card lists that.
+ *
+ * @param name The file's name.
+ * @return true for one of that form, in capitals as the card spells it.
+ */
+static bool batch_piece(const char *name)
+{
+    static const char k_head[] = "BATCH_";
+    if (strlen(name) != sizeof("BATCH_~1.CSV") - 1u
+        || (strcmp(&name[8], ".CSV") != 0 && strcmp(&name[8], ".NEW") != 0)) {
+        return false;
+    }
+    size_t at = 0u;
+    while (k_head[at] != '\0' && name[at] == k_head[at]) {
+        ++at;
+    }
+    if (at == 0u || name[at] != '~') {
+        return false;
+    }
+    for (++at; at < 8u; ++at) {
+        if (strchr("0123456789ABCDEF", name[at]) == NULL) {
+            return false;
+        }
+    }
+    return true;
+}
+
+/** @brief Whether a file of a deleted plane's folder is the panel's own:
+ *         the note of a rename, batch_NNN.csv and .new, and what a cut
+ *         removal left of one.
  *  @param name The file's name. @return true then. */
 static bool own_file(const char *name)
 {
-    if (fm_same_path(name, PLANE_FILE_NAME)
-        || fm_same_path(name, PLANE_FILE_NEW)
-        || fm_same_path(name, PLANE_FILE_REN)) {
-        return true;
-    }
     static const char k_head[] = "batch_";
     const size_t head = sizeof(k_head) - 1u;
+    if (fm_same_path(name, PLANE_FILE_REN) || batch_piece(name)) {
+        return true;
+    }
     if (strlen(name) != sizeof("batch_NNN.csv") - 1u) {
         return false;
     }
@@ -94,6 +126,15 @@ static plane_st_t drop(const plane_io_t *io, const char *path)
     return (r == PLANE_IO_MISSING) ? PLANE_ST_OK : pst_from_io(r);
 }
 
+/** @brief A file of a plane's folder goes. @param io The card. @param name
+ *         The plane. @param file The file. @return As drop(), or ARG. */
+static plane_st_t drop_in(const plane_io_t *io, const char *name,
+                          const char *file)
+{
+    char path[PLANE_PATH_SIZE];
+    return pst_path(path, name, file) ? drop(io, path) : PLANE_ST_ARG;
+}
+
 /** @brief Whether a file is in a plane's folder.
  *  @param io The card. @param name The plane. @param file The file.
  *  @return OK for one that is, else MISSING, READ or ARG. */
@@ -109,21 +150,36 @@ static plane_st_t there(const plane_io_t *io, const char *name,
                     : (n == -1) ? PLANE_ST_MISSING : PLANE_ST_READ;
 }
 
-bool pst_gone(const plane_io_t *io, const char *name)
+/** @brief Whether a folder holds a plane: plane.csv or plane.new stands.
+ *  @param io The card. @param name The folder.
+ *  @return OK, MISSING, READ or ARG. */
+static plane_st_t whole(const plane_io_t *io, const char *name)
 {
-    return there(io, name, PLANE_FILE_DEL) == PLANE_ST_OK;
+    const plane_st_t st = there(io, name, PLANE_FILE_NAME);
+    return (st == PLANE_ST_MISSING) ? there(io, name, PLANE_FILE_NEW) : st;
+}
+
+plane_st_t pst_remains(const plane_io_t *io, const char *name)
+{
+    const plane_st_t mark = there(io, name, PLANE_FILE_DEL);
+    if (mark != PLANE_ST_OK) {
+        return mark;
+    }
+    const plane_st_t st = whole(io, name);
+    return (st == PLANE_ST_OK)        ? PLANE_ST_MISSING
+           : (st == PLANE_ST_MISSING) ? PLANE_ST_OK : st;
 }
 
 plane_st_t pst_sweep(const plane_io_t *io, const char *name)
 {
     /* One caller at a time (plane_store.h): off the task's stack. */
-    static char dir[PLANE_DIR_SIZE], mark[PLANE_PATH_SIZE];
+    static char dir[PLANE_DIR_SIZE];
     static char path[PLANE_DIR_SIZE + sizeof("batch_007.csv")];
     static own_t o;
+    uint8_t gone = 0u;
     o.n = 0u;
     o.more = false;
-    if (plane_dir(dir, sizeof(dir), name) != FM_NAME_OK
-        || !pst_path(mark, name, PLANE_FILE_DEL)) {
+    if (plane_dir(dir, sizeof(dir), name) != FM_NAME_OK) {
         return PLANE_ST_ARG;
     }
     if (!io->walk(io->ctx, dir, take_own, &o)) {
@@ -131,34 +187,28 @@ plane_st_t pst_sweep(const plane_io_t *io, const char *name)
     }
     for (uint8_t i = 0u; i < o.n; ++i) {
         (void)snprintf(path, sizeof(path), "%s/%s", dir, o.name[i]);
-        const plane_st_t st = drop(io, path);
-        if (st != PLANE_ST_OK) {
-            return st;
+        /* One that stays holds the others back no longer. */
+        if (drop(io, path) == PLANE_ST_OK) {
+            ++gone;
         }
     }
-    if (o.more) {
+    if (o.more && gone > 0u) {
         return PLANE_ST_MORE;
     }
-    /* The mark last: while a file of the plane is there, it is deleted. */
-    const plane_st_t st = drop(io, mark);
-    if (st == PLANE_ST_OK) {
-        /* A person's own files keep the folder. */
-        (void)io->remove_dir(io->ctx, dir);
+    /* The mark last: it says that what is left is of a deleted plane. */
+    if (gone < o.n || drop_in(io, name, PLANE_FILE_DEL) != PLANE_ST_OK) {
+        return PLANE_ST_LEFT;
     }
-    return st;
+    /* A person's own files keep the folder. */
+    (void)io->remove_dir(io->ctx, dir);
+    return PLANE_ST_OK;
 }
 
 plane_st_t pst_clear(const plane_io_t *io, const char *name)
 {
-    plane_st_t st = there(io, name, PLANE_FILE_DEL);
-    if (st != PLANE_ST_OK) {
-        return (st == PLANE_ST_MISSING) ? PLANE_ST_OK : st;
-    }
-    st = PLANE_ST_MORE;
-    while (st == PLANE_ST_MORE) {
-        st = pst_sweep(io, name);
-    }
-    return st;
+    const plane_st_t st = pst_remains(io, name);
+    return (st == PLANE_ST_OK)        ? pst_sweep(io, name)
+           : (st == PLANE_ST_MISSING) ? PLANE_ST_OK : st;
 }
 
 /* ---------------------------------------------------------------- RENAME */
@@ -186,15 +236,17 @@ static bool note_line(const char **at, const char *end, char *out)
     return true;
 }
 
-/** @brief The note in a plane's folder. @param io The card. @param name The
- *         folder. @param out Receives it, "" for a piece of one.
+/** @brief The note in a folder of `Planes`, whatever the folder's name.
+ *  @param io The card. @param name The folder. @param out Receives it, ""
+ *         for a piece of one.
  *  @return OK for a folder with one, else MISSING, READ or ARG. */
 static plane_st_t read_note(const plane_io_t *io, const char *name, note_t *out)
 {
-    char path[PLANE_PATH_SIZE];
-    static char buf[NOTE_MAX];
+    static char path[PLANE_PATH_SIZE], buf[NOTE_MAX];
     memset(out, 0, sizeof(*out));
-    if (!pst_path(path, name, PLANE_FILE_REN)) {
+    const int len = snprintf(path, sizeof(path), CARD_PLANES "/%s/"
+                             PLANE_FILE_REN, name);
+    if (len < 0 || (size_t)len >= sizeof(path)) {
         return PLANE_ST_ARG;
     }
     const int32_t n = io->read(io->ctx, path, buf, sizeof(buf));
@@ -208,46 +260,125 @@ static plane_st_t read_note(const plane_io_t *io, const char *name, note_t *out)
     return PLANE_ST_OK;
 }
 
-/** @brief Whether the folder of a note is on the card under its other name
- *         too: a cut in the rename left both.
+/** @brief Folders of `Planes` that may be another name of one: the nth. */
+typedef struct {
+    const char   *not;       /**< the folder itself                        */
+    const note_t *note;      /**< its note; NULL for short names alone     */
+    unsigned      nth;       /**< which, from 0                            */
+    unsigned      seen;      /**< how many the walk met                    */
+    char          name[FM_NAME_BUF]; /**< it; "" for none                  */
+} other_t;
+
+/** @brief The walk of `Planes` for other_t: the names of the note, and every
+ *         one with a "~", the short name a cut removal leaves of a long one.
+ *  @param ctx It. @param name An entry. @param is_dir It is a folder. */
+static void take_other(void *ctx, const char *name, bool is_dir)
+{
+    other_t *o = (other_t *)ctx;
+    if (!is_dir || strlen(name) > FM_NAME_MAX
+        || (o->not != NULL && fm_same_path(name, o->not))) {
+        return;
+    }
+    const bool named = o->note != NULL && (fm_same_path(name, o->note->from)
+                                           || fm_same_path(name, o->note->to));
+    if ((named || strchr(name, '~') != NULL) && o->seen++ == o->nth) {
+        (void)snprintf(o->name, sizeof(o->name), "%s", name);
+    }
+}
+
+/** @brief Whether the folder of a note is on the card under another name
+ *         too: a cut in the rename left both, the old one whole or as its
+ *         short name (dir_remove() of FatFs takes the long one first).
  *  @param io The card. @param name The folder. @param note Its note.
  *  @return TWICE then, OK for one name, READ. */
 static plane_st_t both_names(const plane_io_t *io, const char *name,
-                       const note_t *note)
+                             const note_t *note)
 {
-    const char *other = fm_same_path(name, note->to) ? note->from : note->to;
     static note_t twin;
-    if (other[0] == '\0' || fm_same_path(name, other)) {
-        return PLANE_ST_OK;
+    static other_t o;
+    static pst_seek_t s;
+    s.name = name;
+    if (!pst_seek(io, &s)) {
+        return PLANE_ST_READ;
     }
-    const plane_st_t st = read_note(io, other, &twin);
-    if (st != PLANE_ST_OK) {
-        return (st == PLANE_ST_READ) ? st : PLANE_ST_OK;
+    if (s.n > 1u) {             /* one name in two cases */
+        return PLANE_ST_TWICE;
     }
-    return (strcmp(twin.from, note->from) == 0
-            && strcmp(twin.to, note->to) == 0) ? PLANE_ST_TWICE : PLANE_ST_OK;
-}
-
-/** @brief The note goes. @param io The card. @param name The folder. */
-static void drop_note(const plane_io_t *io, const char *name)
-{
-    char path[PLANE_PATH_SIZE];
-    if (pst_path(path, name, PLANE_FILE_REN)) {
-        (void)io->remove(io->ctx, path);    /* the next list tries again */
+    for (unsigned i = 0u;; ++i) {
+        memset(&o, 0, sizeof(o));
+        o.not = name;
+        o.note = note;
+        o.nth = i;
+        if (!io->walk(io->ctx, CARD_PLANES, take_other, &o)) {
+            return PLANE_ST_READ;
+        }
+        if (o.name[0] == '\0') {
+            return PLANE_ST_OK;
+        }
+        const plane_st_t st = read_note(io, o.name, &twin);
+        if (st == PLANE_ST_READ) {
+            return st;
+        }
+        if (st == PLANE_ST_OK && note->to[0] != '\0'
+            && strcmp(twin.from, note->from) == 0
+            && strcmp(twin.to, note->to) == 0) {
+            return PLANE_ST_TWICE;
+        }
     }
 }
 
 bool pst_listed(const plane_io_t *io, const char *name)
 {
     static note_t note;
+    if (there(io, name, PLANE_FILE_DEL) == PLANE_ST_OK) {
+        /* A deletion that did not get to plane.csv, or a plane put back. */
+        (void)drop_in(io, name, PLANE_FILE_DEL);
+    }
     if (read_note(io, name, &note) != PLANE_ST_OK) {
         return true;
     }
     const plane_st_t st = both_names(io, name, &note);
     if (st == PLANE_ST_OK) {
-        drop_note(io, name);
+        (void)drop_in(io, name, PLANE_FILE_REN);
     }
-    return st != PLANE_ST_TWICE || fm_same_path(name, note.to);
+    if (st != PLANE_ST_TWICE) {
+        return true;
+    }
+    return fm_same_path(note.from, note.to) ? strcmp(name, note.to) == 0
+                                            : fm_same_path(name, note.to);
+}
+
+unsigned pst_short_names(const plane_io_t *io)
+{
+    static note_t note;
+    static other_t o;
+    char path[sizeof(CARD_PLANES) + FM_NAME_BUF], dir[PLANE_DIR_SIZE];
+    unsigned known = 0u;
+    for (unsigned i = 0u, at = 0u; i < PLANE_SHORT_LOOK; ++i) {
+        memset(&o, 0, sizeof(o));
+        o.nth = at;
+        if (!io->walk(io->ctx, CARD_PLANES, take_other, &o)
+            || o.name[0] == '\0') {
+            break;
+        }
+        ++at;
+        if (plane_dir(dir, sizeof(dir), o.name) == FM_NAME_OK) {
+            continue;           /* a name a plane can have: in the list */
+        }
+        if (read_note(io, o.name, &note) == PLANE_ST_OK) {
+            ++known;
+            continue;
+        }
+        if (strpbrk(o.name, "abcdefghijklmnopqrstuvwxyz") == NULL) {
+            /* What a cut left of a deleted plane's folder is empty. */
+            (void)snprintf(path, sizeof(path), CARD_PLANES "/%s", o.name);
+            if (io->remove_dir(io->ctx, path) == PLANE_IO_OK) {
+                ++known;
+                --at;
+            }
+        }
+    }
+    return known;
 }
 
 /** @brief Whether a plane's folder stands in `Planes` once: a rename or a
@@ -270,39 +401,66 @@ static plane_st_t stands_once(const plane_io_t *io, const char *name)
            : (st == PLANE_ST_MISSING) ? PLANE_ST_OK : st;
 }
 
+/** @brief The step of a deletion that counts: plane.csv goes, plane.new
+ *         before it.  Both have a short name alone, one entry of the folder
+ *         in one sector, so neither stays in part.
+ *  @param io The card. @param name The plane.
+ *  @return OK for a deleted plane, UNSURE when the card does not say, else
+ *          why it is whole. */
+static plane_st_t end_plane(const plane_io_t *io, const char *name)
+{
+    plane_st_t st = drop_in(io, name, PLANE_FILE_NEW);
+    if (st == PLANE_ST_OK) {
+        st = drop_in(io, name, PLANE_FILE_NAME);
+    }
+    if (st == PLANE_ST_OK) {
+        return st;
+    }
+    const plane_st_t now = whole(io, name);
+    if (now != PLANE_ST_OK) {
+        return (now == PLANE_ST_MISSING) ? PLANE_ST_OK : PLANE_ST_UNSURE;
+    }
+    (void)drop_in(io, name, PLANE_FILE_DEL);
+    return st;
+}
+
 plane_st_t pst_delete(const plane_io_t *io, const plane_req_t *req, char *buf)
 {
-    char mark[PLANE_PATH_SIZE];
+    static char mark[PLANE_PATH_SIZE];
     if (!pst_path(mark, req->name, PLANE_FILE_DEL)) {
         return PLANE_ST_ARG;
     }
-    if (!pst_gone(io, req->name)) {
-        plane_st_t st = stands_once(io, req->name);
-        if (st == PLANE_ST_OK) {
-            st = the_one(io, req, buf);
-        }
-        if (st != PLANE_ST_OK) {
-            return st;
-        }
-        /* The step that counts.  An empty file takes a line of the folder
-         * and no room of its own, so a full card takes it too. */
-        const plane_io_res_t r = io->write(io->ctx, mark, "", 0u);
-        if (r != PLANE_IO_OK) {
-            (void)io->remove(io->ctx, mark);
-            if (!pst_gone(io, req->name)) {
-                return pst_from_io(r);
-            }
-        }
+    plane_st_t st = the_one(io, req, buf);
+    if (st == PLANE_ST_MISSING && pst_remains(io, req->name) == PLANE_ST_OK) {
+        return pst_sweep(io, req->name);
+    }
+    if (st == PLANE_ST_OK) {
+        st = stands_once(io, req->name);
+    }
+    if (st != PLANE_ST_OK) {
+        return st;
+    }
+    /* An empty file takes a line of the folder and no room of its own, so a
+     * full card takes it too. */
+    const plane_io_res_t r = io->write(io->ctx, mark, "", 0u);
+    if (r != PLANE_IO_OK) {
+        (void)io->remove(io->ctx, mark);
+        return pst_from_io(r);
+    }
+    st = end_plane(io, req->name);
+    if (st != PLANE_ST_OK) {
+        return st;
     }
     /* Deleted from here on.  What does not go now goes with a later list. */
-    return (pst_sweep(io, req->name) == PLANE_ST_MORE) ? PLANE_ST_MORE
-                                                       : PLANE_ST_OK;
+    st = pst_sweep(io, req->name);
+    return (st == PLANE_ST_OK || st == PLANE_ST_MORE) ? st : PLANE_ST_LEFT;
 }
 
 /** @brief The new name made free: no folder has it, or one without a plane,
  *         which goes.
  *  @param io The card. @param name The name. @param buf Room for a file.
- *  @return OK, EXISTS, READ, or why the remains of a deleted plane stay. */
+ *  @return OK, EXISTS, READ, or MORE and LEFT for the remains of a deleted
+ *          plane. */
 static plane_st_t make_free(const plane_io_t *io, const char *name, char *buf)
 {
     static char dir[PLANE_DIR_SIZE], tmp[PLANE_PATH_SIZE];
@@ -355,19 +513,29 @@ plane_st_t pst_rename(const plane_io_t *io, const plane_req_t *req, char *buf)
     }
     const int n = snprintf(text, sizeof(text), "%s\n%s\n", req->name, req->to);
     plane_io_res_t r = io->write(io->ctx, path, text, (size_t)n);
-    if (r == PLANE_IO_OK) {
-        r = io->rename(io->ctx, from, to);
-    }
-    if (r != PLANE_IO_OK && (fm_same_path(from, to)
-                             || read_note(io, req->to, &note) != PLANE_ST_OK)) {
-        drop_note(io, req->name);
+    if (r != PLANE_IO_OK) {
+        (void)drop_in(io, req->name, PLANE_FILE_REN);
         return pst_from_io(r);
     }
-    /* The folder has its new name.  A card that failed between the two may
-     * hold the old one too: the note then stays and says which counts. */
-    if (r == PLANE_IO_OK
-        || read_note(io, req->name, &note) == PLANE_ST_MISSING) {
-        drop_note(io, req->to);
+    r = io->rename(io->ctx, from, to);
+    if (r != PLANE_IO_OK) {
+        /* The card says no; what it holds counts. */
+        pst_seek_t s = { .name = req->to };
+        if (!pst_seek(io, &s)) {
+            return PLANE_ST_UNSURE;
+        }
+        if (s.n == 0u || (s.n == 1u && fm_same_path(from, to)
+                          && strcmp(s.as, req->to) != 0)) {
+            (void)drop_in(io, req->name, PLANE_FILE_REN);
+            return pst_from_io(r);
+        }
+        /* It has the new name.  With the old one beside it the note stays
+         * and says which counts. */
+        if (read_note(io, req->to, &note) != PLANE_ST_OK
+            || both_names(io, req->to, &note) != PLANE_ST_OK) {
+            return PLANE_ST_OK;
+        }
     }
+    (void)drop_in(io, req->to, PLANE_FILE_REN);
     return PLANE_ST_OK;
 }

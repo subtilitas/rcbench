@@ -649,14 +649,26 @@ file. A card that loses power between the last two steps holds the plane in
 A power loss or a card pulled out during RENAME or DELETE PLANE leaves the plane
 as it was, or the new state:
 
-- DELETE PLANE first writes an empty `plane.del` into the folder. From then on the
-  panel shows no plane there. It removes the files 16 at a time and `plane.del`
-  last. What a power loss leaves goes when the list is read again.
-- RENAME gives the folder its new name in one step. `plane.ren` with both names
-  stands in it meanwhile. A power loss inside this step can leave one folder under
-  both names. The list then shows the new name alone, and RENAME and DELETE PLANE are
-  refused, since the files belong to both. Copy the folder to a computer, check
-  the card there and remove the old name.
+- DELETE PLANE first writes an empty `plane.del` into the folder, then it removes
+  `plane.csv`. Until that file is gone the plane is whole, and after it no plane is
+  there. The batches go next, 16 at a time, `plane.del` and the folder last. After a
+  power loss in between, the next list takes the rest. An empty folder can stay: the
+  list does not show it, and a new plane or RENAME can take its name.
+- A plane that you copy back into its folder from a backup is safe: with `plane.csv`
+  there, `plane.del` means nothing.
+- RENAME gives the folder its new name. `plane.ren` with both names is in it
+  meanwhile. A power loss at that moment can leave one folder under both names, the
+  old one perhaps short, such as `DISCUS~1`. Both lead to the same files.
+  The list then shows the new name alone, and RENAME and DELETE PLANE are refused.
+
+To get out of two names for one folder, do not remove one of them: the files of
+both go with it, in FILES too, where a file deleted under one name is gone under the
+other. Copy the folder to a computer. Delete both names on the card there, and have
+the computer check the card for errors. Then copy the folder back under one name.
+
+A file of a deleted plane that does not go, one marked read-only for example, is
+said in the band. The plane is deleted all the same, and FILES shows the file in the
+folder.
 
 The results are on the card after every servo: `plane.csv` holds the batch's
 number and each position's result, `batch_NNN.csv` beside it a line per servo

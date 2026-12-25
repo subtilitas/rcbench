@@ -66,9 +66,6 @@ plane_st_t pst_read_file(const plane_io_t *io, const char *name, char *buf,
     if (n < 0) {
         return (n == -1) ? PLANE_ST_MISSING : PLANE_ST_READ;
     }
-    if (pst_gone(io, name)) {
-        return PLANE_ST_MISSING;
-    }
     *len = (size_t)n;
     return PLANE_ST_OK;
 }
@@ -144,7 +141,7 @@ static bool list_one(const plane_io_t *io, plane_entry_t *e, char *buf)
     size_t len = 0u;
     const plane_st_t st = pst_read_file(io, e->name, buf, &len);
     if (st == PLANE_ST_MISSING) {
-        if (pst_gone(io, e->name)) {
+        if (pst_remains(io, e->name) == PLANE_ST_OK) {
             (void)pst_sweep(io, e->name);   /* the rest with a later list */
         }
         return false;
@@ -201,6 +198,10 @@ static plane_st_t run_list(const plane_io_t *io, const plane_req_t *req,
         memcpy(d->name, l.name[l.n - 1u], sizeof(d->name));
     }
     d->end = l.past <= PLANE_LIST_LOOK;
+    if (l.odd > 0u) {
+        const unsigned known = pst_short_names(io);
+        l.odd = (uint16_t)((known < l.odd) ? l.odd - known : 0u);
+    }
     d->total = l.odd;
     return PLANE_ST_OK;
 }
@@ -356,7 +357,7 @@ static plane_st_t read_batch(const plane_io_t *io, const plane_req_t *req,
     if (n < 0) {
         return (n == -1) ? PLANE_ST_MISSING : PLANE_ST_READ;
     }
-    if (pst_gone(io, req->name)) {
+    if (pst_remains(io, req->name) == PLANE_ST_OK) {
         return PLANE_ST_MISSING;
     }
     *len = (size_t)n;
@@ -520,7 +521,7 @@ void plane_store_run(const plane_io_t *io, const plane_req_t *req, char *text,
         st = pst_delete(io, req, text);
         break;
     case PLANE_REQ_SWEEP:
-        st = pst_gone(io, req->name) ? pst_sweep(io, req->name) : PLANE_ST_OK;
+        st = pst_clear(io, req->name);
         break;
     case PLANE_REQ_SERVOS:
         st = io->walk(io->ctx, CARD_SERVOS, take_servo, done)
@@ -537,7 +538,10 @@ void plane_store_run(const plane_io_t *io, const plane_req_t *req, char *text,
     }
     /* A card pulled out under the request: what failed was the card. */
     if (st != PLANE_ST_OK && !io->mounted(io->ctx)) {
-        st = PLANE_ST_NO_CARD;
+        /* A deleted plane is one also when its files are still there. */
+        st = (st == PLANE_ST_LEFT && req->op == (uint8_t)PLANE_REQ_DELETE)
+                 ? PLANE_ST_OK
+                 : (st == PLANE_ST_UNSURE) ? st : PLANE_ST_NO_CARD;
     }
     done->result = (uint8_t)st;
 }

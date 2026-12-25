@@ -28,6 +28,7 @@
 
 typedef struct {
     bool used;
+    bool locked;             /* read-only: it does not go */
     char path[PLANE_PATH_SIZE + 4u];
     char data[PCARD_BYTES];
     int  len;                /* PCARD_DIR for a folder */
@@ -43,8 +44,8 @@ typedef struct {
     bool         fail_walk;
     int          fail_rename; /* the nth rename from now fails; 0 none   */
     int          fail_after;  /* the nth call from now fails; 0 none     */
-    bool         cut_rename;  /* a folder's rename is cut half way: its
-                                 old name stays beside the new one       */
+    const char  *cut_rename;  /* a folder's rename is cut half way: this
+                                 name stays beside the new one; NULL none */
     char         twin[2][PLANE_PATH_SIZE + 4u]; /* a folder under two names: the
                                  one it is kept as here, and the other   */
     bool         crossed;     /* the one folder of two names was removed */
@@ -127,6 +128,7 @@ static inline pcard_file_t *pcard_make(const char *path)
         if (!g_card.f[i].used) {
             f = &g_card.f[i];
             f->used = true;
+            f->locked = false;
             char buf[3u * PLANE_PATH_SIZE];
             (void)snprintf(f->path, sizeof(f->path), "%.*s",
                            (int)sizeof(f->path) - 1,
@@ -271,9 +273,10 @@ static inline plane_io_res_t pc_rename(void *ctx, const char *from,
                 (void)snprintf(in->path, sizeof(in->path), "%s%s", to, rest);
             }
         }
-        if (g_card.cut_rename) {
+        if (g_card.cut_rename != NULL) {
             (void)snprintf(g_card.twin[0], sizeof(g_card.twin[0]), "%s", to);
-            (void)snprintf(g_card.twin[1], sizeof(g_card.twin[1]), "%s", old);
+            (void)snprintf(g_card.twin[1], sizeof(g_card.twin[1]), "%s",
+                           g_card.cut_rename);
             g_card.mounted = false;
         }
     }
@@ -291,7 +294,7 @@ static inline plane_io_res_t pc_remove(void *ctx, const char *path)
     if (f == NULL) {
         return PLANE_IO_MISSING;
     }
-    if (g_card.deny) {
+    if (g_card.deny || f->locked) {
         return PLANE_IO_DENIED;
     }
     f->used = false;

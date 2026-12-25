@@ -686,16 +686,29 @@ das Modell in `plane.new`, und das Panel liest es von dort.
 Ein Stromausfall oder eine gezogene Karte während UMBENENNEN oder MODELL LÖSCHEN
 lässt das Modell, wie es war, oder den neuen Zustand:
 
-- MODELL LÖSCHEN schreibt zuerst eine leere `plane.del` in den Ordner. Ab da zeigt
-  das Panel dort kein Modell mehr. Es entfernt je 16 Dateien auf einmal und
-  `plane.del` zuletzt. Was ein Stromausfall übrig lässt, verschwindet beim nächsten
-  Lesen der Liste.
-- UMBENENNEN gibt dem Ordner den neuen Namen in einem Schritt. Solange liegt
-  `plane.ren` mit beiden Namen darin. Ein Stromausfall mitten in diesem Schritt kann
-  einen Ordner unter beiden Namen hinterlassen. Die Liste zeigt dann nur den neuen
-  Namen, und UMBENENNEN und MODELL LÖSCHEN werden abgelehnt, weil die Dateien zu
-  beiden gehören. Kopiere den Ordner auf einen Computer, prüfe die Karte dort und
-  entferne den alten Namen.
+- MODELL LÖSCHEN schreibt zuerst eine leere `plane.del` in den Ordner, dann entfernt
+  es `plane.csv`. Bis diese Datei weg ist, ist das Modell ganz, danach gibt es dort
+  keins mehr. Als Nächstes gehen die Serien, je 16 auf einmal, zuletzt `plane.del` und
+  der Ordner. Nach einem Stromausfall dazwischen nimmt die nächste Liste den Rest
+  weg. Ein leerer Ordner kann bleiben: Die Liste zeigt ihn nicht, und ein neues Modell
+  oder UMBENENNEN kann seinen Namen nehmen.
+- Ein Modell, das du aus einer Sicherung in seinen Ordner zurückkopierst, ist sicher:
+  Mit `plane.csv` daneben bedeutet `plane.del` nichts.
+- UMBENENNEN gibt dem Ordner seinen neuen Namen. Solange liegt `plane.ren` mit beiden
+  Namen darin. Ein Stromausfall in diesem Moment kann einen Ordner unter beiden Namen
+  hinterlassen, der alte vielleicht kurz, etwa `DISCUS~1`. Beide führen zu denselben
+  Dateien. Die Liste zeigt dann nur den neuen Namen, und UMBENENNEN und MODELL
+  LÖSCHEN werden abgelehnt.
+
+Bei zwei Namen für einen Ordner entferne nicht einen davon: Damit sind die Dateien
+von beiden weg, auch in FILES, wo eine unter dem einen Namen gelöschte Datei auch
+unter dem anderen fehlt. Kopiere den Ordner auf einen Computer. Lösche dort beide
+Namen auf der Karte und lass den Computer die Karte auf Fehler prüfen. Kopiere den
+Ordner dann unter einem Namen zurück.
+
+Eine Datei eines gelöschten Modells, die nicht weggeht, etwa weil sie
+schreibgeschützt ist, meldet das Band. Das Modell ist trotzdem gelöscht, und FILES
+zeigt die Datei in seinem Ordner.
 
 Nach jedem Servo sind die Ergebnisse auf der Karte: `plane.csv` hält die Nummer
 der Serie und das Ergebnis jeder Position, `batch_NNN.csv` daneben eine Zeile je

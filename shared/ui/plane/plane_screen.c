@@ -327,24 +327,28 @@ static void saved(plane_st_t st)
 }
 
 /** @brief A rename or a deletion ended: said in the band.  A deleted plane is
- *         held no longer. @param op The request. @param st How it ended. */
+ *         held no longer, nor one whose name on the card is not known.
+ *  @param op The request, a sweep too. @param st How it ended. */
 static void moved(plane_req_op_t op, plane_st_t st)
 {
-    if (st != PLANE_ST_OK) {
-        ui_router_set_alert((st == PLANE_ST_WRITE || st == PLANE_ST_ARG)
-                                ? TR(PL_E_KEPT) : pl_store_text(st));
-        return;
-    }
+    const bool gone = op == PLANE_REQ_DELETE
+                      && (st == PLANE_ST_OK || st == PLANE_ST_LEFT);
     char buf[UI_ALERT_MAX];
-    (void)snprintf(buf, sizeof(buf), (op == PLANE_REQ_DELETE)
-                                         ? TR(PL_DELETED) : TR(PL_RENAMED),
+    (void)snprintf(buf, sizeof(buf), gone ? TR(PL_DELETED) : TR(PL_RENAMED),
                    plane_ctl_name());
-    log_viewer_plane_moved();
-    if (op == PLANE_REQ_DELETE) {
+    if (gone || st == PLANE_ST_UNSURE) {
         plane_ctl_drop();
         pl_go(PLANE_PAGE_LIST);
     }
-    ui_router_set_success(buf);
+    if (gone || st == PLANE_ST_UNSURE || st == PLANE_ST_OK) {
+        log_viewer_plane_moved();
+    }
+    if (st == PLANE_ST_OK) {
+        ui_router_set_success(buf);
+    } else {
+        ui_router_set_alert((st == PLANE_ST_WRITE || st == PLANE_ST_ARG)
+                                ? TR(PL_E_KEPT) : pl_store_text(st));
+    }
 }
 
 void plane_screen_answer(plane_req_op_t op, plane_st_t st,
@@ -356,7 +360,8 @@ void plane_screen_answer(plane_req_op_t op, plane_st_t st,
     }
     if (op == PLANE_REQ_READ) {
         opened(st, file);
-    } else if (op == PLANE_REQ_RENAME || op == PLANE_REQ_DELETE) {
+    } else if (op == PLANE_REQ_RENAME || op == PLANE_REQ_DELETE
+               || op == PLANE_REQ_SWEEP) {
         moved(op, st);
     } else {
         saved(st);

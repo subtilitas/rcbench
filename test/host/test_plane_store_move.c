@@ -48,6 +48,22 @@ static plane_st_t rename_to(const char *name, const char *to)
     return run(&q);
 }
 
+/* A request as the panel's driver asks it: again while files of a deleted
+ * plane are in the way. */
+static plane_st_t run_on(const plane_req_t *q, size_t len)
+{
+    static char text[PLANE_STORE_BUF];
+    memcpy(text, g_text, len);
+    for (int i = 0; i < 100; ++i) {
+        memcpy(g_text, text, len);
+        const plane_st_t st = run(q);
+        if (st != PLANE_ST_MORE) {
+            return st;
+        }
+    }
+    return PLANE_ST_MORE;
+}
+
 /* DELETE and the sweeps the panel asks for after it. */
 static plane_st_t delete_all(const char *name)
 {
@@ -187,6 +203,7 @@ TEST_CASE(a_deleted_plane_takes_its_batches_and_nothing_else)
     CHECK_EQ(ask(PLANE_REQ_DELETE, "Wing"), PLANE_ST_MISSING);
     CHECK_EQ(ask(PLANE_REQ_SWEEP, "Other"), PLANE_ST_OK);
     list_has(NULL);                     /* a sweep takes no plane that is one */
+    CHECK(pcard_find("Planes/Other/plane.csv") != NULL);
     /* A person's own files stay, and their folder with them. */
     card(2u);
     pcard_put("Planes/Wing/photo.jpg", "x", 1u);
@@ -264,7 +281,9 @@ TEST_CASE(a_rename_cut_at_any_call_leaves_one_whole_plane)
             CHECK_EQ(g_done.count, 2);
             const bool done = strcmp(g_done.plane[1].name, "Tail") == 0;
             const char *now = done ? "Tail" : "Wing";
-            CHECK(st != PLANE_ST_OK || done);
+            if (st != PLANE_ST_UNSURE) {
+                CHECK_EQ(done, st == PLANE_ST_OK);
+            }
             olds += done ? 0u : 1u;
             news += done ? 1u : 0u;
             list_has(now);
@@ -293,7 +312,9 @@ TEST_CASE(a_deletion_cut_at_any_call_leaves_the_plane_or_none)
             fault_over();
             CHECK_EQ(ask(PLANE_REQ_LIST, ""), PLANE_ST_OK);
             const bool there = g_done.count == 2u;
-            CHECK(there == (st != PLANE_ST_OK));
+            if (st != PLANE_ST_UNSURE) {
+                CHECK(there == (st != PLANE_ST_OK && st != PLANE_ST_LEFT));
+            }
             olds += there ? 1u : 0u;
             news += there ? 0u : 1u;
             if (there) {
@@ -315,23 +336,29 @@ TEST_CASE(a_deletion_cut_at_any_call_leaves_the_plane_or_none)
 
 /* FatFs writes the new entry of a renamed folder before it takes the old one
  * out: a power loss between the two leaves one folder under both names. */
-TEST_CASE(a_folder_under_two_names_is_one_plane)
+static void twice(const char *left)
 {
     card(2u);
-    g_card.cut_rename = true;
-    CHECK_EQ(rename_to("Wing", "Tail"), PLANE_ST_NO_CARD);
-    g_card.cut_rename = false;
+    g_card.cut_rename = left;
+    CHECK_EQ(rename_to("Wing", "Tail"), PLANE_ST_UNSURE);
+    g_card.cut_rename = NULL;
     g_card.mounted = true;
-    CHECK(pcard_find("Planes/Wing/plane.csv") != NULL);
+    const bool whole_name = strcmp(left, "Planes/Wing") == 0;
+    char file[48];
+    (void)snprintf(file, sizeof(file), "%s/plane.csv", left);
+    CHECK(pcard_find(file) != NULL);
     for (int i = 0; i < 2; ++i) {
         list_has("Tail");
+        CHECK_EQ(g_done.total, 0);      /* no folder to rename in FILES */
     }
     batches_read("Tail", 2u);
     CHECK_EQ(ask(PLANE_REQ_DELETE, "Tail"), PLANE_ST_TWICE);
-    CHECK_EQ(ask(PLANE_REQ_DELETE, "Wing"), PLANE_ST_TWICE);
     CHECK_EQ(rename_to("Tail", "Next"), PLANE_ST_TWICE);
-    CHECK_EQ(rename_to("Wing", "Next"), PLANE_ST_TWICE);
-    CHECK_EQ(rename_to("Other", "Wing"), PLANE_ST_EXISTS);
+    if (whole_name) {
+        CHECK_EQ(ask(PLANE_REQ_DELETE, "Wing"), PLANE_ST_TWICE);
+        CHECK_EQ(rename_to("Wing", "Next"), PLANE_ST_TWICE);
+        CHECK_EQ(rename_to("Other", "Wing"), PLANE_ST_EXISTS);
+    }
     const plane_t p = fresh(PLANE_DELTA);
     plane_req_t q = request(PLANE_REQ_SAVE, "Tail");
     q.force = true;
@@ -356,6 +383,122 @@ TEST_CASE(a_folder_under_two_names_is_one_plane)
     CHECK_EQ(delete_all("Tail"), PLANE_ST_OK);
     CHECK_EQ(under("Planes/Tail"), 0);
     CHECK(!g_card.crossed);
+}
+
+/* The old name whole, and as the two forms of its short one. */
+TEST_CASE(a_folder_under_two_names_is_one_plane)
+{
+    twice("Planes/Wing");
+    twice("Planes/WING~1");
+    twice("Planes/WI~E77D");
+}
+
+/* The piece of a deleted plane's folder is empty and goes with a list; one a
+ * person has something in stays and is counted. */
+TEST_CASE(an_empty_folder_under_a_short_name_goes)
+{
+    card(1u);
+    pcard_dir("Planes/DISCUS~1");
+    pcard_dir("Planes/GONE~1");
+    pcard_dir("Planes/MINE~1");
+    pcard_put("Planes/MINE~1/photo.jpg", "x", 1u);
+    pcard_dir("Planes/mine~2");
+    list_has("Wing");
+    CHECK_EQ(g_done.total, 2);
+    CHECK(pcard_find("Planes/DISCUS~1") == NULL);
+    CHECK(pcard_find("Planes/GONE~1") == NULL);
+    CHECK(pcard_find("Planes/MINE~1") != NULL);
+    CHECK(pcard_find("Planes/mine~2") != NULL);
+}
+
+/* plane.del beside plane.csv or plane.new: a deletion that did not get there,
+ * or a plane put back from a backup.  It is whole, and nothing of it goes. */
+TEST_CASE(a_plane_put_back_is_safe_from_an_old_mark)
+{
+    for (int kind = 0; kind < 6; ++kind) {
+        card(BATCHES);
+        CHECK_EQ(ask(PLANE_REQ_DELETE, "Wing"), PLANE_ST_OK);
+        CHECK(!g_done.end);
+        CHECK(pcard_find("Planes/Wing/plane.del") != NULL);
+        const plane_t p = fresh(PLANE_DELTA);
+        const size_t n = plane_file_format(&p, g_text, sizeof(g_text));
+        pcard_put((kind & 1) != 0 ? "Planes/Wing/plane.new"
+                                  : "Planes/Wing/plane.csv", g_text, n);
+        for (unsigned i = 1u; i <= BATCHES; ++i) {
+            char text[24];
+            (void)snprintf(text, sizeof(text), "batch %u", i);
+            pcard_put(batch_of("Wing", i), text, strlen(text));
+        }
+        plane_req_t q = request(PLANE_REQ_SAVE, "Wing");
+        q.force = true;
+        q.len = n;
+        switch (kind / 2) {
+        case 0:
+            list_has("Wing");
+            CHECK(pcard_find("Planes/Wing/plane.del") == NULL);
+            break;
+        case 1:
+            CHECK_EQ(run(&q), PLANE_ST_OK);
+            break;
+        default:
+            CHECK_EQ(ask(PLANE_REQ_SWEEP, "Wing"), PLANE_ST_OK);
+            CHECK_EQ(rename_to("Other", "Wing"), PLANE_ST_EXISTS);
+            break;
+        }
+        list_has("Wing");
+        batches_read("Wing", BATCHES);
+    }
+}
+
+/* A file that is read-only: the others go, the plane is deleted, and the
+ * answer says that something is left. */
+TEST_CASE(a_file_that_does_not_go_is_said)
+{
+    card(BATCHES);
+    pcard_find(batch_of("Wing", 3u))->locked = true;
+    CHECK_EQ(ask(PLANE_REQ_DELETE, "Wing"), PLANE_ST_OK);
+    plane_st_t st = PLANE_ST_OK;
+    for (int i = 0; i < 20 && !g_done.end; ++i) {
+        st = ask(PLANE_REQ_SWEEP, "Wing");
+    }
+    CHECK_EQ(st, PLANE_ST_LEFT);
+    CHECK(g_done.end);
+    CHECK_EQ(under("Planes/Wing/"), 2);         /* it and the mark */
+    list_has(NULL);
+    CHECK_EQ(rename_to("Other", "Wing"), PLANE_ST_LEFT);
+    pcard_find(batch_of("Wing", 3u))->locked = false;
+    list_has(NULL);
+    CHECK_EQ(under("Planes/Wing"), 0);
+    /* plane.csv itself read-only: the plane is as it was. */
+    card(2u);
+    pcard_find("Planes/Wing/plane.csv")->locked = true;
+    CHECK_EQ(ask(PLANE_REQ_DELETE, "Wing"), PLANE_ST_DENIED);
+    CHECK(pcard_find("Planes/Wing/plane.del") == NULL);
+    list_has("Wing");
+    batches_read("Wing", 2u);
+}
+
+/* What a cut leaves of a batch's file is listed by its short name. */
+TEST_CASE(a_piece_of_a_batch_goes_along)
+{
+    static const struct {
+        const char *name;
+        bool        ours;
+    } k[] = {
+        { "BATCH_~1.CSV", true },  { "BAT~E77D.CSV", true },
+        { "BATC~12B.NEW", true },  { "BATCH_~G.CSV", false },
+        { "BATCH_~1.TXT", false }, { "MATCH_~1.CSV", false },
+        { "batch_~1.csv", false }, { "BATCH_00.CSV", false },
+        { "BATCHES1.CSV", false }, { "~E77D123.CSV", false },
+    };
+    for (size_t i = 0u; i < sizeof(k) / sizeof(k[0]); ++i) {
+        char path[48];
+        card(1u);
+        (void)snprintf(path, sizeof(path), "Planes/Wing/%s", k[i].name);
+        pcard_put(path, "x", 1u);
+        CHECK_EQ(delete_all("Wing"), PLANE_ST_OK);
+        CHECK_EQ(pcard_find(path) == NULL, k[i].ours);
+    }
 }
 
 /* A piece of a note, and one of other names, are no rename. */
@@ -395,7 +538,11 @@ TEST_CASE(a_save_into_a_deleted_planes_folder_stays)
             q.fresh = true;
         }
         q.len = plane_file_format(&p, g_text, sizeof(g_text));
-        CHECK_EQ(run(&q), PLANE_ST_OK);
+        CHECK_EQ(run(&q), PLANE_ST_MORE);       /* 16 files a request */
+        CHECK_EQ(under("Planes/Wing/"),
+                 BATCHES + 1u - 2u * PLANE_SWEEP_FILES);
+        q.len = plane_file_format(&p, g_text, sizeof(g_text));
+        CHECK_EQ(run_on(&q, q.len), PLANE_ST_OK);
         CHECK_EQ(under("Planes/Wing/"), 1);
         list_has((kind == 2) ? NULL : "Wing");
         CHECK_EQ(under("Planes/Wing/"), 1);
@@ -410,8 +557,8 @@ TEST_CASE(a_save_into_a_deleted_planes_folder_stays)
     q.fresh = true;
     q.len = plane_file_format(&p, g_text, sizeof(g_text));
     g_card.deny = true;
-    CHECK_EQ(run(&q), PLANE_ST_DENIED);
-    CHECK_EQ(rename_to("Other", "Wing"), PLANE_ST_DENIED);
+    CHECK_EQ(run(&q), PLANE_ST_LEFT);
+    CHECK_EQ(rename_to("Other", "Wing"), PLANE_ST_LEFT);
 }
 
 int main(void)
@@ -424,6 +571,10 @@ int main(void)
     RUN(a_rename_cut_at_any_call_leaves_one_whole_plane);
     RUN(a_deletion_cut_at_any_call_leaves_the_plane_or_none);
     RUN(a_folder_under_two_names_is_one_plane);
+    RUN(an_empty_folder_under_a_short_name_goes);
+    RUN(a_plane_put_back_is_safe_from_an_old_mark);
+    RUN(a_file_that_does_not_go_is_said);
+    RUN(a_piece_of_a_batch_goes_along);
     RUN(a_note_that_fits_no_rename_goes);
     RUN(a_save_into_a_deleted_planes_folder_stays);
     return test_summary("plane_store_move");
