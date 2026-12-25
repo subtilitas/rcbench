@@ -370,6 +370,7 @@ TEST_CASE(a_hold_on_supplys_output_on_holds_the_restore_back)
     }
     supply_screen_set_output(bench.out);
     const ui_screen_t *sup = supply_screen();
+    supply_screen_push(&(supply_state_t){ .online = true });
     const touch_event_t down = { .type = TOUCH_EVENT_DOWN,
                                  .point = { .id = 1, .x = SU_OUT_X,
                                             .y = SU_OUT_Y, .strength = 40 } };

@@ -56,7 +56,7 @@ Fehlt eine Voraussetzung, sind alle Bedienelemente gesperrt. Der Reiter nennt de
 
 Der Port arbeitet entweder mit PWM (Pulsweitenmodulation) oder im Programmiermodus. VERBINDEN beendet PWM, stellt bei antwortendem PD mini die Versorgung ein, führt die Einstiegsfolge aus und liest alle 32 Register aus. Danach heißt die Taste VERLASSEN, während eines Vorgangs ABBRECHEN.
 
-Wo die Sitzung die Servoversorgung schaltet, PROG 5V am Carrier oder einen antwortenden PD mini, schaltet VERBINDEN sie ein und ist eine Halte-Taste von 2s. Die Sitzung beginnt, wenn das Halten vollständig ist. Loslassen vor 2s sendet nichts und zeigt `Halte 2s, um zu verbinden und die Versorgung des Ports einzuschalten.` Für ein Servo, das du von Hand einschaltest, nimmt VERBINDEN ein Tippen. VERLASSEN nimmt ein Tippen; ABBRECHEN wirkt beim Aufsetzen.
+Wo die Sitzung die Servoversorgung schaltet, PROG 5V am Carrier oder einen antwortenden PD mini, schaltet VERBINDEN sie ein und ist eine Halte-Taste von 2s. Die Sitzung beginnt, wenn das Halten vollständig ist. Loslassen vor 2s sendet nichts und zeigt `Halte 2s, um zu verbinden und die Versorgung des Ports einzuschalten.` Für ein Servo, das du von Hand einschaltest, nimmt VERBINDEN ein Tippen. VERBINDEN ist grau, solange etwas dagegen spricht, zum Beispiel ein Port ohne Pin, ein Prüfstand auf ARMED oder ein klassisches Hitec-Servo ohne PD mini; ein Tippen nennt den Grund. VERLASSEN nimmt ein Tippen; ABBRECHEN wirkt beim Aufsetzen.
 
 ![Was VERBINDEN stellt](view:servo-kst-options)
 
@@ -101,7 +101,7 @@ KST- und Chaservo-Servos öffnen den Programmiermodus nach dem Einschalten. Gesc
 | VERLASSEN nach einem Schreibvorgang | Ausgang 1s aus, dann ein; Leitung 1s Low, danach PWM. | PWM; die geschriebenen Werte gelten nach Aus- und Einschalten der Servoversorgung. |
 | VERLASSEN ohne Schreibvorgang | PWM nach WARTEZEIT VOR PWM; Versorgung unverändert. | ebenso |
 
-Bei ausgeschaltetem Ausgang schaltet VERBINDEN ihn ein und öffnet den Programmiermodus. ABBRECHEN oder STOP während der 1s langen Aus-Phase lässt ihn ausgeschaltet: `Der Versorgungszyklus wurde abgebrochen. Der Ausgang des PD mini bleibt aus.` Die Zeile nennt PROG 5V oder die Schiene des Servomoduls, wo der Port daran hängt.
+Bei ausgeschaltetem Ausgang schaltet VERBINDEN ihn ein und öffnet den Programmiermodus. ABBRECHEN oder STOP während der 1s langen Aus-Phase lässt ihn ausgeschaltet: `Der Versorgungszyklus wurde abgebrochen. Der Ausgang des PD mini bleibt aus.` Die Zeile nennt PROG 5V oder die Schiene des Servo Moduls, wo der Port daran hängt.
 
 ![VERBINDEN mit eingeschaltetem Ausgang](view:servo-kst-supply-on)
 ![Die 1s aus](view:servo-kst-cycling)

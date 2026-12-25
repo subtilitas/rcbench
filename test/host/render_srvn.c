@@ -23,7 +23,9 @@
  * - snode-log: LOG, an auto log RSRV007.CSV running in BENCH/LOGS.
  * - snode-log-ended: LOG, SAFE, a manual log RSRV008.CSV closed in
  *   USER/LOGS.
- * - servo-hub-node: the SERVO hub with the node bound and linked.
+ * - servo-hub-node: the SERVO hub with the node bound and linked;
+ *   -connecting and -taken: with the longest name beside CONNECTING, and
+ *   the state too long to stand beside it.
  * - snode-test*: TEST, posed by render_srvn_test.c.
  * - snode-bus*: BUS, posed by render_srvn_bus.c.
  *
@@ -46,7 +48,7 @@
 bool render_srvn_view(const char *view)
 {
     return strcmp(view, "snode") == 0 || strncmp(view, "snode-", 6) == 0
-           || strcmp(view, "servo-hub-node") == 0;
+           || strncmp(view, "servo-hub-node", 14) == 0;
 }
 
 /**
@@ -250,6 +252,12 @@ void render_srvn_pose(const char *view)
             snprintf(s_word.name, sizeof(s_word.name), "RSRV007.CSV");
             snprintf(s_word.dir, sizeof(s_word.dir), "BENCH/LOGS");
         }
+        srvn_screen_set_view(&v, NOW);
+    }
+    if (strncmp(view, "servo-hub-node-", 15) == 0) {
+        v.link = (uint8_t)(strcmp(view + 15, "taken") == 0
+                               ? SRV_LINK_TAKEN : SRV_LINK_CONNECTING);
+        v.fresh = false;
         srvn_screen_set_view(&v, NOW);
     }
     if (strcmp(view, "snode-fault") == 0) {

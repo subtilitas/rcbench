@@ -167,9 +167,9 @@
 
 /**
  * @dir shared/rsn9
- * @brief The rsn9 carrier's rail controller, POWER page and programming sessions wired together.
+ * @brief The servo node(9x)'s rail controller, POWER page and programming sessions wired together.
  *
- * Board 4 of the remote servo node is an RP2354B on the carrier. The module
+ * Board 4 of the servo node is an RP2354B on the carrier. The module
  * holds every decision of its IOmcu image that needs no hardware.
  */
 

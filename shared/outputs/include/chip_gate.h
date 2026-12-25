@@ -1,6 +1,6 @@
 /**
  * @file
- * @brief The remote servo node's chip check (board 3): the RP2350 A4
+ * @brief The servo node's chip check (board 3): the RP2350 A4
  *        stepping at boot, and what a chip before it refuses.
  *
  * The node's outputs carry no external pull-down and a bidirectional DShot

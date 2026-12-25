@@ -1,6 +1,6 @@
 /**
  * @file
- * @brief The remote servo node's Core2350B (board 3): the pins of its own
+ * @brief The servo node's Core2350B (board 3): the pins of its own
  *        signals, which no page names.
  *
  * The catalogue and the role pins are in shared/outputs/out_board_rsn.c;

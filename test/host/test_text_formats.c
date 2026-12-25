@@ -54,7 +54,7 @@ typedef struct {
 static const format_args_t k_args[] = {
     { TX_BH_SUPPLY_MAIN,       { "20.0V", "AUSGANG AUS auf SUPPLY" } },
     { TX_BH_SUPPLY_PROG5V,     { "5V", "PROG 5V AUS auf SUPPLY" } },
-    { TX_BH_SUPPLY_NODE,       { "20.0V", "SCHIENE AUS auf SERVO NODE" } },
+    { TX_BH_SUPPLY_NODE,       { "20.0V", "SCHIENE AUS auf SERVO MODUL" } },
     /* The angle node's warm-up rate (wireless_ang.c): -12.7 to +12.7,
      * 0.1°C/min steps. */
     { TX_ANODE_WARM_RATE,     { "-12.7" } },
@@ -63,11 +63,11 @@ static const format_args_t k_args[] = {
     { TX_NODE_ROLE_TAKEN,     { "WWWWWWWWWWWWWWWW" } },
     { TX_NODE_ROLE_SENT,      { "WWWWWWWWWWWWWWWW" } },
     { TX_NODE_ROLE_MOVED,     { "WWWWWWWWWWWWWWWW" } },
-    /* SERVO NODE (wireless_srv.c): board 3 or 4, CORE2350B or RSN9, a
-     * protocol minor of 2 digits; the node's panel word, PANEL LOST the
+    /* SERVO NODE (wireless_srv.c): board 3 or 4, CORE2350B or
+     * SERVO MODUL(9x), a protocol minor of 2 digits; the node's panel word, PANEL LOST the
      * widest, and HB ON or HB OFF; a rail voltage of 5 cells, 8.40V;
      * TRIPPED's register in 4 hex digits. */
-    { TX_SNODE_IOMCU_FMT,     { "3", "CORE2350B", "99" } },
+    { TX_SNODE_IOMCU_FMT,     { "4", "SERVO MODUL(9x)", "99" } },
     { TX_SNODE_LINK_FMT,      { "PANEL LOST", "HB OFF" } },
     { TX_SNODE_RAIL_ON,       { "88.40V" } },
     { TX_SNODE_RAIL_TRIPPED,  { "FFFF" } },

@@ -1,6 +1,6 @@
 /**
  * @file
- * @brief The POWER page of the remote servo node's IOmcu.
+ * @brief The POWER page of the servo node's IOmcu.
  *
  * See power_page.h.
  *

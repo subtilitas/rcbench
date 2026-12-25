@@ -1,5 +1,5 @@
 ;
-; The remote servo node's pass-through, two state machines in PIO0 with the
+; The servo node's pass-through, two state machines in PIO0 with the
 ; block's GPIO base at 16 (pass_cap.h).
 ;
 ; pass_mirror copies each receiver input to its servo output.  IN base is

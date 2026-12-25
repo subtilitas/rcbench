@@ -1,6 +1,6 @@
 /**
  * @file
- * @brief The remote servo node's PIO block placement (board 3): which of the
+ * @brief The servo node's PIO block placement (board 3): which of the
  *        RP2350's 3 PIO blocks a throttle output, a programming session's
  *        line and the fixed load may take.
  *

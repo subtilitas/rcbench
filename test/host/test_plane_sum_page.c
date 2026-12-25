@@ -32,7 +32,7 @@ static void glider(bool node)
                  PLANE_OK);
     }
     if (node) {
-        CHECK_EQ(plane_set_node(p, "A0:B1:C2:7F:3A:10 P", "RSN9"), PLANE_OK);
+        CHECK_EQ(plane_set_node(p, "A0:B1:C2:7F:3A:10 P", "rcbench-srv-3A10"), PLANE_OK);
     }
     plane_key_t keys[PLANE_SHOWN_MAX];
     const size_t n = plane_list(p, keys);

@@ -1,4 +1,4 @@
-# The remote servo node's pass-through: pass_decode.c turns the states the
+# The servo node's pass-through: pass_decode.c turns the states the
 # capture pushes into pulse widths, frame periods, missed frames, glitches
 # and lost signals; pass_ring.c reads the capture's DMA (direct memory
 # access) ring into it and finds a lap.  Pure C with no include outside this

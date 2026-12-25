@@ -398,8 +398,7 @@ static void supply_text(char *out, size_t n)
     if (prog_node_fixed_5v() >= 0) {
         /* The carrier's buck: 5V whatever is set. */
         snprintf(out, n, "%s", TR(HP_SUPPLY_5V_FIXED));
-    } else if (hitec_prog_series(p) == (uint8_t)HITEC_D
-               && !hitec_prog_rail(p)) {
+    } else if (!hitec_prog_rail(p)) {
         /* After the receive mode: 19 cells, as the head's line holds. */
         snprintf(out, n, "%s", TR(HP_SUPPLY_KEPT));
     } else {
@@ -430,7 +429,13 @@ bool hpn_port_line(int i, char *out, size_t n)
         return true;
     }
     if (st != HITEC_PROG_OTHER && !p->owned && !hitec_prog_on_port(p)) {
-        snprintf(out, n, "%s", i == 0 ? TR(HP_PORT_NONE) : "");
+        if (i == 0 && prog_choice_wanted()) {
+            snprintf(at, sizeof(at), TR(SV_TARGET_PN),
+                     (unsigned)prog_choice_port());
+            snprintf(out, n, "%s  %s", at, series_name(hitec_prog_series(p)));
+        } else {
+            snprintf(out, n, "%s", i == 0 ? TR(HP_PORT_NONE) : "");
+        }
         return true;
     }
     if (pin == HITEC_PROG_NO_PIN) {
@@ -478,13 +483,15 @@ static void pwm_line(char *out, size_t n)
 
     if (prog_choice_offered() && prog_choice_lock_line(out, n)) {
         /* The carrier's PORT row is locked: why. */
+    } else if (!hitec_prog_on_port(p) && prog_choice_wanted()) {
+        const char *why = prog_choice_no_session();
+        snprintf(out, n, "%s", why != NULL ? why : TR(OUT_PORT_NOT_READ));
     } else if (!hitec_prog_on_port(p)) {
         snprintf(out, n, "%s", TR(KP_NEED_TARGET));
     } else if (prog_node_fixed_5v() >= 0) {
         snprintf(out, n, TR(KP_STATE_PWM_5V), port,
                  (unsigned)prog_node_fixed_5v());
-    } else if (hitec_prog_series(p) == (uint8_t)HITEC_CLASSIC
-               || hitec_prog_rail(p)) {
+    } else if (hitec_prog_rail(p)) {
         snprintf(out, n, TR(KP_STATE_PWM), port, mv / 1000u,
                  mv % 1000u / 100u, (unsigned)hitec_prog_ma(p));
     } else {
@@ -986,6 +993,19 @@ void hitec_panel_session(prog_session_t *out)
         out->supply = (uint8_t)PROG_SES_PD_MINI;
         out->mv = hitec_prog_mv(p);
         out->ma = hitec_prog_ma(p);
+    }
+    switch (hitec_prog_connect_gate(p)) {
+    case HITEC_PROG_MSG_NO_PIN:
+        out->port_why = TR(KP_R_NO_PIN);
+        break;
+    case HITEC_PROG_MSG_NEED_PD_C:
+        out->supply_why = TR(HP_NEED_PD_C);
+        break;
+    case HITEC_PROG_MSG_NEED_TARGET:
+        out->port_why = prog_node_k() == 0u ? prog_choice_no_session() : NULL;
+        break;
+    default:
+        break;
     }
     out->held = hitec_panel_holds_port();
     out->busy = st == HITEC_PROG_OPENING || st == HITEC_PROG_ENTERING

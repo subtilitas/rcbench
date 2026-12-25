@@ -43,7 +43,7 @@
  * supply that refuses the ON gives LINK_HITEC_RESULT_SUPPLY; a listen the
  * driver refuses gives LINK_HITEC_RESULT_START with the supply on.  On a
  * supply whose view reads on with the servo's power (hitec_port_hw_t.
- * on_read, the remote servo node's port switch), the listen starts in the
+ * on_read, the servo node's port switch), the listen starts in the
  * pass the supply first reads on instead; a supply asked off before that,
  * or not read on within HITEC_PORT_SUPPLY_MS of the ON, is asked off and
  * gives LINK_HITEC_RESULT_SUPPLY.

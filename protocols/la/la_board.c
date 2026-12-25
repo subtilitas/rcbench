@@ -5,7 +5,7 @@
  * Each table holds one la_pin_class_t per GPIO.  The sources are the
  * boards' pin maps: firmware/iomcu/include/iomcu_pins.h (CAN controller and
  * heartbeat), shared/outputs/out_board_rbmod.c (the carrier's connectors)
- * and shared/outputs/out_board_rsn.c with rsn_pins.h (the remote servo
+ * and shared/outputs/out_board_rsn.c with rsn_pins.h (the servo
  * node).  The heartbeat on GPIO 3 is an input the bench holds; the LA may
  * watch it, on the module's header and on the carrier's J3.  The carrier's
  * table is held to the connectors of outbind_rbmod_roles in test_la_cfg.
@@ -26,7 +26,7 @@
 
 /** @brief The capture buffer of boards 1 and 2: the LA image's. */
 #define BUF_MODULE LA_BUF_MODULE
-/** @brief The remote servo node's copy of the pass-through ring: 32KiB. */
+/** @brief The servo node's copy of the pass-through ring: 32KiB. */
 #define BUF_RSN 32768u
 /** @brief The RP2350's system clock. */
 #define SYS_HZ 150000000u
@@ -59,7 +59,7 @@ static const uint8_t k_rbmod[30] = {
 };
 
 /**
- * @brief The remote servo node, an RP2350B: the pass-through capture holds
+ * @brief The servo node, an RP2350B: the pass-through capture holds
  *        GPIO 16 to 33 (S1 to S9 out on the even pins, IN1 to IN9 on the
  *        odd); 4 and 5 the sensor bus; 40 to 47 ADC.
  */
@@ -97,7 +97,7 @@ const la_board_t la_board_rbmod = {
 };
 
 const la_board_t la_board_rsn = {
-    .name        = "remote servo node",
+    .name        = "servo node",
     .cls         = k_rsn,
     .gpio_count  = (uint8_t)sizeof(k_rsn),
     .ring_base   = 16u,

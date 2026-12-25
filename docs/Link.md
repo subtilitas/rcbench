@@ -1424,7 +1424,7 @@ per 5s offer.
 
 | Page | Name | Access | Registers |
 | ---: | --- | --- | --- |
-| 0x00 | IDENTITY | read | protocol major, protocol minor, firmware major, minor, patch, board (1 the RP2350-CAN wired by hand, 2 the rbmod carrier, 3 the remote servo node, 4 the rsn9 carrier; [Boards with soldered pins](#boards-with-soldered-pins)), capabilities bitmap (bit 10, `LINK_CAP_LA_IMAGE`, alone: the logic analyser image, [The LA image](LogicAnalyser.md#the-la-image)). Since 4.41 the page has 9 registers: register 7 the chip's revision (SYSINFO CHIP_ID bits 31 to 28: 2 on an RP2350 A2, 3 on A3 and A4) and register 8 its boot ROM's version (2 on A2, 3 on A3, 4 on A4), both 0 on boards 1 and 2. Since 4.50 it has 10: register 9 `FIRMWARE_RC`, N of `MAJOR.MINOR.PATCH-rcN`, 1 to 255, 0 for a final release; a read of it before 4.50 is refused with BAD_RANGE. The panel reads registers 0 to 6 from every IOmcu, register 9 from an IOmcu of its major at 4.50 or later |
+| 0x00 | IDENTITY | read | protocol major, protocol minor, firmware major, minor, patch, board (1 the RP2350-CAN wired by hand, 2 the rbmod carrier, 3 the servo node's Core2350B, 4 the servo node(9x); [Boards with soldered pins](#boards-with-soldered-pins)), capabilities bitmap (bit 10, `LINK_CAP_LA_IMAGE`, alone: the logic analyser image, [The LA image](LogicAnalyser.md#the-la-image)). Since 4.41 the page has 9 registers: register 7 the chip's revision (SYSINFO CHIP_ID bits 31 to 28: 2 on an RP2350 A2, 3 on A3 and A4) and register 8 its boot ROM's version (2 on A2, 3 on A3, 4 on A4), both 0 on boards 1 and 2. Since 4.50 it has 10: register 9 `FIRMWARE_RC`, N of `MAJOR.MINOR.PATCH-rcN`, 1 to 255, 0 for a final release; a read of it before 4.50 is refused with BAD_RANGE. The panel reads registers 0 to 6 from every IOmcu, register 9 from an IOmcu of its major at 4.50 or later |
 | 0x01 | STATUS | read | 10 registers (since 4.21; 8 before it): state (0 idle, 1 armed, 2 failsafe), faults bitmap, uptime in ms (two registers), requests accepted (two registers), XL2515 receive error counter, XL2515 transmit error counter, CAN frames refused since power-up (two registers, low half first; [Refused frames](#refused-frames)) |
 | 0x10 | CONTROL | read, write | ARM (0 switches to SAFE; 1 switches every output to ARMED; from 4.18 0x0002 switches the throttle channels to ARMED, 0x0004 the surfaces and the SERVO PWM programming ports, 0x0006 both; a DShot programming port is a throttle (since 4.28); any other value is refused with BAD_VALUE, [An arm for one role](#an-arm-for-one-role)), THROTTLE (0..10000, hundredths of a percent, and it commands every channel CHAN_CFG marks a throttle and every DShot programming port, since 4.28), MOTOR_POLES, CLEAR (write 0x5AFE to leave failsafe). Registers 0 to 2 are the frame that switches to ARMED |
 | 0x11 | LIMITS | | declared, not served |
@@ -1463,9 +1463,9 @@ per 5s offer.
 | 0x3E | OUTPUTS_HI | read, write | slots 9 to 16, as OUTPUTS (since 4.41): four registers a slot. The two pages are judged as one bank: a pin or a channel two slots name is refused whichever page holds them |
 | 0x3F | BIND_CFG_HI | read, write | a CHAN_CFG_HI page prepared and not in force (since 4.41), as BIND_CFG |
 | 0x40 | BIND_OUT_HI | read, write | an OUTPUTS_HI page prepared and not in force (since 4.41), as BIND_OUT |
-| 0x41 | PASS | read, write | the remote servo node's pass-through and its pulse capture (board 3 since 4.41, board 4 since 4.46; boards 1 and 2, board 4 before 4.46 and the rsn9 console image refuse it with BAD_PAGE): registers 0 to 8 `SOURCE` of channel k (0 OFF, 1 PASS-THROUGH, 2 BENCH), 9 to 17 `IN_US`, input k's last pulse in µs, 18 to 26 `OUT_US`, output k's last pulse as captured, 27 `LOST` (bit k: input k lost), 28 `WINDOW`, 29 `FLAGS`, 30 `GLITCH` (bit k: a glitch on input k). Registers 0 to 8 take writes; the rest refuse them with READ_ONLY. [The PASS and PASS_STAT pages](#the-pass-and-pass_stat-pages) has the rules |
+| 0x41 | PASS | read, write | the servo node's pass-through and its pulse capture (board 3 since 4.41, board 4 since 4.46; boards 1 and 2, board 4 before 4.46 and the servo node(9x) console image refuse it with BAD_PAGE): registers 0 to 8 `SOURCE` of channel k (0 OFF, 1 PASS-THROUGH, 2 BENCH), 9 to 17 `IN_US`, input k's last pulse in µs, 18 to 26 `OUT_US`, output k's last pulse as captured, 27 `LOST` (bit k: input k lost), 28 `WINDOW`, 29 `FLAGS`, 30 `GLITCH` (bit k: a glitch on input k). Registers 0 to 8 take writes; the rest refuse them with READ_ONLY. [The PASS and PASS_STAT pages](#the-pass-and-pass_stat-pages) has the rules |
 | 0x42 | PASS_STAT | read, write | the capture's counts (board 3 since 4.41, board 4 since 4.46): registers 0 to 8 `PERIOD`, input k's frame period in µs, 9 to 17 `MISSED`, 18 to 26 `FRAMES`, 27 `RESET`, 28 `GLITCHES`. Register 27 takes writes; the rest refuse them with READ_ONLY |
-| 0x43 | POWER | read, write | the servo rail's master switch and the 9 port switches of the remote servo node (since 4.41, boards 3 and 4; boards 1 and 2 refuse it with BAD_PAGE): register 0 `RAIL` (0 or 1), 1 `FITTED` (bit k a switch on port k; 0 without the switches), 2 `PORT_ON` (bit k port k on as driven), 3 `PORT_WANT` (bit k the panel asks for port k), 4 `TRIPPED` (bits 0 to 8 channel k's critical alert flag, bit 9 CRIT_N low, bit 10 a switch in thermal shutdown, bit 11 a SENSE_LIMIT trip), 5 `BEC` (bit k port k read 500mV or more at the last BEC check). Registers 0 and 3 take writes; the rest refuse them with READ_ONLY. Board 4 from 4.44: 6 `RAIL_MV`, 7 `STATE`, 8 `REASON`, 9 `VIN_MV`, 10 `RAIL_V_MV`, 11 `HB_PAUSE`, 12 `CHECK`; register 6 takes writes ([POWER on board 4](#power-on-board-4)). Boards 3 and 4 from 4.45: 13 `PORT_SET` and 14 `PORT_CLR`, write only, read 0; board 3 reads 0 at 6 to 12 and refuses writes there with BAD_RANGE. Board 4 from 4.49: 15 `RAIL_MA`, read only, and 16 to 24 `CRIT_MA` of ports 0 to 8, read and write. [The POWER page](#the-power-page) has the rules |
+| 0x43 | POWER | read, write | the servo rail's master switch and the 9 port switches of the servo node (since 4.41, boards 3 and 4; boards 1 and 2 refuse it with BAD_PAGE): register 0 `RAIL` (0 or 1), 1 `FITTED` (bit k a switch on port k; 0 without the switches), 2 `PORT_ON` (bit k port k on as driven), 3 `PORT_WANT` (bit k the panel asks for port k), 4 `TRIPPED` (bits 0 to 8 channel k's critical alert flag, bit 9 CRIT_N low, bit 10 a switch in thermal shutdown, bit 11 a SENSE_LIMIT trip), 5 `BEC` (bit k port k read 500mV or more at the last BEC check). Registers 0 and 3 take writes; the rest refuse them with READ_ONLY. Board 4 from 4.44: 6 `RAIL_MV`, 7 `STATE`, 8 `REASON`, 9 `VIN_MV`, 10 `RAIL_V_MV`, 11 `HB_PAUSE`, 12 `CHECK`; register 6 takes writes ([POWER on board 4](#power-on-board-4)). Boards 3 and 4 from 4.45: 13 `PORT_SET` and 14 `PORT_CLR`, write only, read 0; board 3 reads 0 at 6 to 12 and refuses writes there with BAD_RANGE. Board 4 from 4.49: 15 `RAIL_MA`, read only, and 16 to 24 `CRIT_MA` of ports 0 to 8, read and write. [The POWER page](#the-power-page) has the rules |
 | 0x44 | `YGE_PROG` | read, write | programming for YGE ESCs over the ESC's telemetry wire on a programming port (since 4.42): state, line, result, the read copy's identity, operations ([Programming for YGE ESCs](LinkYge.md)) |
 | 0x45 | `YGE_DATA` | read, write | 32 values of the read copy, the draft or the last table received, the block `YGE_PROG` names (since 4.42) |
 | 0x46 | `LA_CTL` | read, write | the bench logic analyser (since 4.43): 22 registers of state, the last command's SEQ and refusal, the capture's format, span, mask, rate, count, trigger, length, CRC-32, blocks, number and flags; a command in registers 0 to 3 and a request staged in 4 to 19 ([The logic analyser pages](#the-logic-analyser-pages)) |
@@ -1972,8 +1972,8 @@ image.
 |---|---|---|---|
 | 1 | RP2350-CAN module wired by hand | `rcbench-iomcu.*` | chosen on the panel |
 | 2 | rbmod carrier: the same module on a carrier board | `rcbench-iomcu-rbmod.*` | soldered; each role on one pin |
-| 3 | remote servo node: a Waveshare Core2350B (RP2350B) on its carrier | `rcbench-iomcu-rsn.*` | soldered; each role on one pin ([The remote servo node](#the-remote-servo-node)) |
-| 4 | rsn9 carrier: an RP2354B soldered on the remote servo node's carrier | `rcbench-iomcu-rsn9.*` | soldered; each role on one pin ([The rsn9 carrier](#the-rsn9-carrier)) |
+| 3 | servo node with a Waveshare Core2350B (RP2350B) on its carrier | `rcbench-iomcu-rsn.*` | soldered; each role on one pin ([The servo node's Core2350B](#the-servo-nodes-core2350b)) |
+| 4 | servo node(9x): an RP2354B soldered on its carrier | `rcbench-iomcu-rsn9.*` | soldered; each role on one pin ([The servo node(9x)](#the-servo-node9x)) |
 
 The rbmod carrier's pins and connectors are in [The rbmod carrier](Carrier.md)
 (`shared/outputs/out_board_rbmod.c`).
@@ -2057,9 +2057,11 @@ The panel reads the page at each link-up before it reads PROG and SENSE_MAP,
 and reads those two again after a change
 ([Carrier: V1 or V2](Carrier.md#v1-or-v2)).
 
-### The remote servo node
+<a id="the-remote-servo-node"></a>
 
-Board 3 is the Waveshare Core2350B (RP2350B, 16MB flash) of the remote
+### The servo node's Core2350B
+
+Board 3 is the Waveshare Core2350B (RP2350B, 16MB flash) of the
 servo node, image `rcbench-iomcu-rsn.*` (CMake `IOMCU_BOARD=rsn`, on the
 default `PICO_BOARD` `pimoroni_pico_plus2_rp2350`: an RP2350B with 16MB
 flash and the PSRAM (pseudo-static RAM) chip select on GPIO 47). One image
@@ -2208,7 +2210,7 @@ holds its critical alert.
 
 #### POWER on board 4
 
-On board 4, the rsn9 carrier, the page drives a rail controller in place
+On board 4, the servo node(9x), the page drives a rail controller in place
 of the pins (`firmware/iomcu/src/iomcu_rsn9.c`,
 `shared/rsn9/rsn9_rail.h`): `RAIL` asks it for the rail at `RAIL_MV`,
 each `PORT_ON` bit for that port. The rules of registers 0 to 5 above
@@ -2647,7 +2649,7 @@ board puts every channel on one pair, in its own order:
 | Board | S1 to S9, output GPIO | IN1 to IN9, input GPIO |
 | --- | --- | --- |
 | 3, the Core2350B | 16, 18, 20, 22, 24, 26, 28, 30, 32 | 17, 19, 21, 23, 25, 27, 29, 31, 33 |
-| 4, the rsn9 carrier | 20, 16, 18, 24, 22, 26, 28, 30, 32 | 21, 17, 19, 25, 23, 27, 29, 31, 33 |
+| 4, the servo node(9x) | 20, 16, 18, 24, 22, 26, 28, 30, 32 | 21, 17, 19, 25, 23, 27, 29, 31, 33 |
 
 On board 4 the receiver inputs reach the RP2354B through the carrier's
 buffers. The order is the board's OUTBIND table (`out[]` of
@@ -2671,7 +2673,7 @@ CAPTURE pushes the state of all 18 pins on every change; two chained DMA
 | 2 BENCH | the output slot bound on the pin, if any | the bank's output, as on the bench |
 | 0 OFF | driven low | nothing |
 
-- Board 3 starts with BENCH on every channel. Board 4 (rsn9, from 4.49)
+- Board 3 starts with BENCH on every channel. Board 4 (the servo node(9x), from 4.49)
   starts with PASS-THROUGH on every channel whose output pin no kept
   OUTPUTS slot and no programming port holds, once those are restored
   (`thru_default()`); a held channel starts with BENCH. Without the
@@ -2745,15 +2747,17 @@ and pads, `test/host/test_pass_decode.c` the decoder, `test/host/test_pass_ring.
 the ring and its lap, and `test/host/test_pass_pio.c` both PIO programs in
 a model of the state machine, end to end into the decoder.
 
-### The rsn9 carrier
+<a id="the-rsn9-carrier"></a>
 
-Board 4 is the rsn9 carrier: an RP2354B (the RP2350B die with a 2MB
-W25Q16JV flash in the QFN-80 package, no PSRAM) soldered on the remote
-servo node's carrier, image `rcbench-iomcu-rsn9.*` (CMake
+### The servo node(9x)
+
+Board 4 is the servo node(9x): an RP2354B (the RP2350B die with a 2MB
+W25Q16JV flash in the QFN-80 package, no PSRAM) soldered on its
+carrier, image `rcbench-iomcu-rsn9.*` (CMake
 `IOMCU_BOARD=rsn9`, board header `firmware/iomcu/boards/rcbench_rsn9.h`,
 partition table `firmware/iomcu/partitions-rsn9.json`). The pins are in
 `shared/outputs/include/rsn9_pins.h` and the catalogue in
-`shared/outputs/out_board_rsn9.c`; the source is the rsn9 integration
+`shared/outputs/out_board_rsn9.c`; the source is the servo node(9x) integration
 notes, section 10.1, rules F1 to F13.
 
 | Signal | GPIO | In the catalogue |
@@ -2808,7 +2812,7 @@ notes, section 10.1, rules F1 to F13.
   rings in SRAM. The image runs from SRAM: its DMA rings sit at the top of
   the 512KiB, from 0x2006C000, and from the end of its `.bss` to them
   15,840 bytes stay free (board 3: 38,940;
-  [Performance: IOmcu SRAM](Performance.md#iomcu-sram)). The rsn9 console
+  [Performance: IOmcu SRAM](Performance.md#iomcu-sram)). The servo node(9x) console
   image leaves the pass-through out: with the console's code the rings
   overflow SRAM by 8,396 bytes, and that image refuses PASS and PASS_STAT
   with BAD_PAGE.
@@ -2852,7 +2856,7 @@ Current limitations:
   ADC_AVDD at its ends the 8.0V cutoff falls between 7.64V and 8.27V of
   VIN; the divider's 1% resistors add ±1.5%. Not measured on hardware. The
   bench console's `rsn9 adc avdd` sets the measured ADC_AVDD until the
-  next restart ([The rsn9 carrier's bring-up](BenchConsole.md#the-rsn9-carriers-bring-up)).
+  next restart ([Bring-up of the servo node(9x)](BenchConsole.md#bring-up-of-the-servo-node9x)).
 
 `test/host/test_board_fix_rsn9.c` holds the board's entry, the catalogue,
 the slices, the port enable table, the pages' pins, the counts of the
@@ -2860,7 +2864,7 @@ cutoffs and the heartbeat pull-down's rule.
 
 #### The USB status line
 
-The rsn9 image prints one status line of key=value pairs on its USB port
+The servo node(9x) image prints one status line of key=value pairs on its USB port
 (`shared/rsn9/rsn9_kv.h`, `firmware/iomcu/src/iomcu_report.c`), for a
 program such as the Android app to read:
 
@@ -2872,7 +2876,7 @@ program such as the Android app to read:
 - output only: the image reads nothing from USB.
 
 The console image prints the same line on `rsn9 status kv`
-([The rsn9 carrier's bring-up](BenchConsole.md#the-rsn9-carriers-bring-up)).
+([Bring-up of the servo node(9x)](BenchConsole.md#bring-up-of-the-servo-node9x)).
 
 ```text
 rsn9 kv v=1 state=RUN reason=0 kept=0 latch=0 ask=1 set_mv=5000 vin_mv=12000 rail_mv=4990 en=1 cut=0 on=1 want=1 fit=1FF bec=0 trip=0 hb=1 crit=1 tint=1 swf=1 chk=1 rst=0
@@ -3175,7 +3179,7 @@ the 75% sample point and a jump width of at least 2, not the values of the row.
 
 ### The UART transport
 
-Board 3, the remote servo node's Core2350B, carries the link on a UART
+Board 3, the servo node's Core2350B, carries the link on a UART
 (universal asynchronous receiver-transmitter) to the node's ES3C28P in
 place of CAN. The frames, the pages, the exchange numbers, the 50ms repeat,
 the 1000ms timeout and the 200ms silence failsafe are the ones above; only
@@ -3224,7 +3228,7 @@ stall with and without a 0x00 at its end, and the 32-bit ms wrap.
 
 ### The servo node's page tunnel
 
-The panel reaches the remote servo node's IOmcu without a wire of its
+The panel reaches the servo node's IOmcu without a wire of its
 own: the node runs the panel's link frames on its UART and answers them
 over Bluetooth LE ([The page tunnel](Nodes-servo.md#the-page-tunnel),
 [The panel's page tunnel](Nodes-servo.md#the-panels-page-tunnel)). The

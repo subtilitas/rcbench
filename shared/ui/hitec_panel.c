@@ -496,6 +496,10 @@ static uint32_t signature(void)
     for (const char *t = text; *t != '\0'; ++t) {
         line = (line ^ (uint8_t)*t) * 16777619u;
     }
+    /* CONNECT's grey and its reason. */
+    for (const char *t = hpn_connect_why(); t != NULL && *t != '\0'; ++t) {
+        line = (line ^ (uint8_t)*t) * 16777619u;
+    }
     const uint32_t part[] = {
         (uint32_t)hitec_prog_state(p), p->msg.seq, p->f.rd.flags,
         p->f.rd.port_no, p->f.rd.held, p->f.rd.ours, p->f.rd.have_line,

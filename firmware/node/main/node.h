@@ -38,7 +38,6 @@
 
 #if NODE_BOARD_DISPLAY
 #include "driver/i2c_types.h"
-#include "ledstrip.h"
 #endif
 
 #ifdef __cplusplus
@@ -62,10 +61,62 @@ static inline void node_board_i2c_give(void)
 
 /* ------------------------------------------------------------- the role */
 
-/** @brief What a role does; node_pwr.c or node_bal.c defines node_role. */
+/** @brief A role's answer to a CONTROL write, from the GATT callback. */
+typedef enum {
+    NODE_CTL_PASS = 0,  /**< not the role's: node_ble.c goes on with it */
+    NODE_CTL_TAKEN,     /**< taken; the write succeeds */
+    NODE_CTL_LEN,       /**< refused: a wrong length */
+    NODE_CTL_VALUE,     /**< refused: a value not allowed */
+    NODE_CTL_BOND,      /**< refused: a bonded link's only (RCNODE_ATT_BOND) */
+} node_ctl_ans_t;
+
+/** @brief NimBLE's GAP (generic access profile) event; host/ble_gap.h is
+ *         not included here. */
+struct ble_gap_event;
+
+/**
+ * @brief A role's part of node_ble.c: its own CONTROL writes and its
+ *        security manager.  All but start() run in NimBLE's host task.
+ */
+typedef struct {
+    /**
+     * @brief A CONTROL write before it is decoded, for a layout of the
+     *        role's own.
+     * @param conn The connection.
+     * @param b    The bytes.
+     * @param n    Their count.
+     * @return NODE_CTL_PASS hands it to rcnode_dec_ctl().
+     */
+    node_ctl_ans_t (*write)(uint16_t conn, const uint8_t *b, size_t n);
+    /**
+     * @brief A decoded CONTROL write of an op the role has
+     *        (rcnode_ctl_for_role()).
+     * @param conn The connection.
+     * @param c    The write.
+     * @return NODE_CTL_PASS hands it to the node task
+     *         (node_control_post()).
+     */
+    node_ctl_ans_t (*control)(uint16_t conn, const rcnode_ctl_t *c);
+    /** @brief Set the security manager up: after nc_ble_start(), before
+     *         nc_ble_run(). */
+    void (*start)(void);
+    /** @brief A central connected.  @param conn The connection. */
+    void (*connected)(uint16_t conn);
+    /** @brief The link ended. */
+    void (*link_end)(void);
+    /** @brief The security manager's GAP events (nc_ble_proto_t's
+     *         security).  @param ev The event.
+     *  @return The value the GAP callback returns for it. */
+    int (*security)(struct ble_gap_event *ev);
+    /** @brief A second central is told that the node is taken
+     *         (nc_ble_proto_t's tell_second). */
+    bool tell_second;
+} node_role_ble_t;
+
+/** @brief What a role does; node_role.c picks one of the image's. */
 typedef struct {
     uint8_t     role;  /**< RCNODE_ROLE_* */
-    const char *word;  /**< "pwr" or "bal", for the console */
+    const char *word;  /**< "pwr", "bal", "srv" or "ang", for the console */
     /** @brief Start the role's sensor and tasks. */
     void (*start)(void);
     /**
@@ -109,6 +160,18 @@ typedef struct {
     /** @brief The role's own cell reading; NULL: the node core's.
      *  @return The cell, mV, or NODE_BAT_ERR. */
     uint16_t (*bat_read)(void);
+    /** @brief The link ended, in the `node` task behind the link's last
+     *  write (node_link_end_post()); NULL: the role keeps nothing of a
+     *  link. */
+    void (*link_end)(void);
+    /** @brief The role's part of node_ble.c; NULL: no writes and no
+     *  security manager of its own.  The servo role needs it, with every
+     *  call in it: node_role_start() refuses the role without. */
+    const node_role_ble_t *ble;
+    /** @brief node_role_start() refused the role: its pins to their safe
+     *  level, and the screen says it.  NULL: a role that is never
+     *  refused. */
+    void (*refused)(void);
 } node_role_t;
 
 /** @brief The roles this image can carry (node_role.c picks one). @{ */
@@ -118,6 +181,10 @@ extern const node_role_t node_role_srv;  /**< node_srv.c, the servo image */
 /** @brief node_ang.c, the touch-face boards' images. */
 extern const node_role_t node_role_ang;
 /** @} */
+
+/** @brief The servo role's part of node_ble.c: its writes by the link's
+ *         bond, and its security manager (node_srv_ble.c). */
+extern const node_role_ble_t node_srv_ble;
 
 #if NODE_BOARD_TFACE
 /* ------------------------------------------ the touch-face boards */
@@ -242,9 +309,6 @@ bool node_ang_cal_solve(uint16_t g_mg[NAF_CAL_STEPS], bool *saved);
  *         console's gathering is left alone. */
 void node_ang_cal_end(void);
 
-/** @brief The link ended: the panel's LENGTH goes (node_ble.c). */
-void node_ang_link_end(void);
-
 /** @brief Register the console's `ang` (node_ang.c). */
 void node_ang_console_register(void);
 
@@ -315,10 +379,21 @@ extern const node_role_t *node_role;
  */
 bool node_role_wake(void);
 
+/**
+ * @brief Whether a role has every hook it cannot run without: the servo
+ *        role its part of node_ble.c, whole.
+ * @param r the role
+ * @return true when it may start
+ */
+bool node_role_whole(const node_role_t *r);
+
 /** @brief At a full start, after NVS: the stored role when the image offers
  *         it, else the image's default; kept in RTC memory for timer
- *         wakes. */
-void node_role_start(void);
+ *         wakes.  The servo role without its write gate (node_role_t's ble)
+ *         is refused: a STOP would find nobody.  Its refused() runs, and
+ *         the log says it.
+ *  @return true when the role may start; false: start nothing */
+bool node_role_start(void);
 
 /**
  * @brief A change of role from CONTROL (RCNODE_OP_ROLE) or the console:
@@ -572,41 +647,6 @@ i2c_master_bus_handle_t node_pwr_bus(void);
 /** @brief Start `disp`: the display, the touch and the frames
  *         (node_disp.c; the 1.85's faces node_rdisp.c). */
 void node_disp_start(void);
-
-/**
- * @brief Take a closed window for the screen's values; from `pwr`.
- * @param w The window.
- */
-void node_disp_window(const rcnode_pwr_win_t *w);
-
-/**
- * @brief Take an accumulator packet for the graph screen's Wh and Ah; from
- *        `pwr`, every 500ms.
- * @param a   The packet.
- * @param cal The INA228's calibration that converts its counts.
- */
-void node_disp_acc(const rcnode_pwr_acc_t *a, const ina228_cal_t *cal);
-
-/**
- * @brief Take a tile's temperature for the graph screen; from `pwr`.
- * @param tile 0 to 7 (node_temp.h).
- * @param ok   A reading holds.
- * @param mdeg The reading, m°C.
- */
-void node_disp_temp(int tile, bool ok, int32_t mdeg);
-
-/**
- * @brief LANG from the panel: the screen's language while linked.
- * @param lang RCNODE_LANG_*; another value is English.
- */
-void node_disp_lang(uint8_t lang);
-
-/**
- * @brief The LED strip's inputs from the graph model and the tiles, under
- *        the display's lock (nl_input()); from `strip`.
- * @param in Receives them.
- */
-void node_disp_light(ls_input_t *in);
 
 /** @brief Start `strip`: an all-off frame, then 25 updates a second
  *         (node_strip_rmt.c). */

@@ -587,7 +587,7 @@ E (…) dial: Dial lost while ARMED: an error, the bench to SAFE (1)
 ```
 
 Die Link-Zeile nennt die Zustände als Zahl: 0 AUS, 1 STARTET, 2 KEIN
-BLUETOOTH, 3 C6 AUSGEFALLEN, 4 KEIN DIAL GEBUNDEN, 5 SUCHE, 6 VERBINDE,
+BLUETOOTH, 3 C6 AUSGEFALLEN, 4 KEIN DIAL GEBUNDEN, 5 SUCHE, 6 WIRD VERBUNDEN,
 7 KEIN DIAL, 8 WARTET, 9 ANDERES PROTOKOLL, 10 VERBUNDEN, 11 GESTÖRT,
 12 VERLOREN. Die Zählerzeile kommt einmal pro Sekunde, solange der Link
 steht: EVENTs und Rastungen der Sekunde, die Umlaufzeit von einem STATE

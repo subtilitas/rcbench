@@ -196,7 +196,7 @@ typedef struct {
     uint32_t      last_step_ms;   /**< time of the last outputs_step() */
     uint64_t      reserved;     /**< pins this build will not drive        */
     uint16_t      passing;      /**< bit k: output k carries a receiver's
-                                     channel k (the remote servo node's
+                                     channel k (the servo node's
                                      PASS-THROUGH), channel k's role naming
                                      what it drives                         */
     uint16_t      fed;          /**< bit k: channel k takes its command from a
@@ -273,7 +273,7 @@ bool outputs_configure(outputs_t *o, uint8_t slot, const out_slot_t *cfg);
 void outputs_reserve_pins(outputs_t *o, uint64_t mask);
 
 /**
- * @brief The outputs a receiver drives through (the remote servo node's
+ * @brief The outputs a receiver drives through (the servo node's
  *        PASS-THROUGH): bit k, output k carries channel k, and channel k's
  *        role says whether it is a throttle (power_throttle()).
  *

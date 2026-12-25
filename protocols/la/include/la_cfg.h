@@ -16,7 +16,7 @@
  *   Network) controller's SPI (Serial Peripheral Interface) at 10MHz, the
  *   sensor bus, and any bus the caller names busy at arming;
  * - pins whose input is off (a plain DShot or PPM pad reads 0);
- * - on a board without a PIO program for the LA (the remote servo node),
+ * - on a board without a PIO program for the LA (the servo node),
  *   pins outside its pass-through capture.
  *
  * The span rule.  On a board with a PIO (programmable input/output)
@@ -97,7 +97,7 @@ typedef struct {
 extern const la_board_t la_board_module;
 /** @brief The rbmod carrier (rcbench-iomcu-rbmod). */
 extern const la_board_t la_board_rbmod;
-/** @brief The remote servo node (rcbench-iomcu-rsn). */
+/** @brief The servo node (rcbench-iomcu-rsn). */
 extern const la_board_t la_board_rsn;
 
 /** @brief The triggers. */

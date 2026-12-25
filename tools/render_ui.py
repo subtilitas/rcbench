@@ -101,6 +101,7 @@ SOURCES = [
     "test/host/render_plane_batch.c",
     "test/host/render_plane_fine.c",
     "test/host/servo_limit_state.c",
+    "test/host/render_plane_file.c",
     "test/host/render_plane_sum.c",
     # UPDATES' steps: the views handed in, SKIP tapped.
     "test/host/render_upd_wiz.c",
@@ -1517,6 +1518,9 @@ FIT_ONLY = {
     "plane-batch-node-runs": (None, "plane", "dark"),
     "plane-batch-node-runs-other": (None, "plane", "dark"),
     "plane-batch-node-ready": (None, "plane", "dark"),
+    "plane-batch-node-away": (None, "plane", "dark"),
+    "servo-hub-node-connecting": (None, "servo", "dark"),
+    "servo-hub-node-taken": (None, "servo", "dark"),
     "plane-batch-node-wire": (None, "plane", "dark"),
     "plane-batch-node-note": (None, "plane", "dark"),
     "plane-batch-node-owed": (None, "plane", "dark"),

@@ -100,7 +100,7 @@ DATA_ONLY = {
     "shared/esc/esc_profiles_gen.c",
     # The built-in printer files written by tools/gen_printer_builtin.py.
     "protocols/prnengine/prn_builtin_gen.c",
-    # The remote servo node's pin catalogue and role table.
+    # The servo node's pin catalogue and role table.
     "shared/outputs/out_board_rsn.c",
     # The rsn9 carrier's pin catalogue and role table.
     "shared/outputs/out_board_rsn9.c",

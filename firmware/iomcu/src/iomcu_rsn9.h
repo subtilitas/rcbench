@@ -1,6 +1,6 @@
 /**
  * @file
- * @brief The rsn9 carrier's POWER page and rail controller
+ * @brief The servo node(9x)'s POWER page and rail controller
  *        (IOMCU_BOARD=rsn9): what iomcu_rsn9.c offers beside the rsn_*
  *        functions of iomcu.h, which it implements for board 4.
  *

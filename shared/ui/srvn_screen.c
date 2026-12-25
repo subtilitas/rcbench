@@ -1232,9 +1232,12 @@ static void render(gfx_canvas_t *c, int buffer_index)
     }
 }
 
+const char *srvn_screen_name(void) { return TR(SVN_TITLE); }
+
 /** @brief The screen, for the router. */
 static const ui_screen_t k_screen = {
     .title   = "SERVO NODE",
+    .title_now = srvn_screen_name,
     .reset   = reset,
     .enter   = enter,
     .leave   = leave,

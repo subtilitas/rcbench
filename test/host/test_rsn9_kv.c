@@ -1,6 +1,6 @@
 /**
  * @file
- * @brief The rsn9 carrier's status line (shared/rsn9/rsn9_kv.c): the
+ * @brief The servo node(9x)'s status line (shared/rsn9/rsn9_kv.c): the
  *        line a program reads from the release image every 500ms and from
  *        the console's `rsn9 status kv`.
  *

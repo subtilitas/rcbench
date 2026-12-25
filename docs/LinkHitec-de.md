@@ -342,7 +342,7 @@ zweiten.
 
 Das zweite `+` braucht kein Kommando des Panels. Sein Zeitpunkt hängt
 deshalb nicht von der Umlaufzeit des Links ab, und der Einstieg läuft auf
-einem Port eines Servomoduls durch den Page-Tunnel. Ein IOmcu unter 4.47
+einem Port eines Servo Moduls durch den Page-Tunnel. Ein IOmcu unter 4.47
 weist Bit 2 von `DECODE` mit `RANGE` ab. Das Panel sendet Dekoder 4 nur
 an 4.47 oder neuer und fährt den Einstieg bei einem älteren IOmcu als
 POWER für das erste `+` und eigenes LISTEN für das zweite.

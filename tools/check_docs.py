@@ -136,6 +136,9 @@ def walked_pages() -> list[pathlib.Path]:
 
 
 HEADING_RE = re.compile(r"^#{1,6}\s+(.*?)\s*$", re.M)
+# An anchor of its own, for a heading whose old name a released section of
+# the changelog or a page outside the repository links.
+ANCHOR_ID_RE = re.compile(r'^<a id="([^"]+)"></a>\s*$', re.M)
 
 
 def anchors(text: str) -> set[str]:
@@ -143,9 +146,10 @@ def anchors(text: str) -> set[str]:
 
     Lowercase, punctuation dropped, each space to a hyphen, so
     "Files & update" is "files--update".  Close enough to GitHub's rule for
-    the links this project actually writes.
+    the links this project actually writes.  A line `<a id="name"></a>` is
+    an anchor as well.
     """
-    out = set()
+    out = set(ANCHOR_ID_RE.findall(text))
     for heading in HEADING_RE.findall(text):
         slug = re.sub(r"[^\w\s-]", "", heading.lower()).strip()
         out.add(re.sub(r"\s", "-", slug))

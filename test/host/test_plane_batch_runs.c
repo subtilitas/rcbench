@@ -224,7 +224,7 @@ TEST_CASE(runs_names_what_is_wrong_with_the_node)
             bind_node();
             pg_node(true, i == 1, true);
             CHECK_EQ(plane_set_node(plane_ctl_edit(), ADDR,
-                                    i == 3 ? "" : "RSN9"), PLANE_OK);
+                                    i == 3 ? "" : "rcbench-srv-3A10"), PLANE_OK);
             if (i == 0) {
                 settings_set(SET_SNODE_EN, 0.0f);
                 why = TR(PB_NODE_OFF);
@@ -234,7 +234,7 @@ TEST_CASE(runs_names_what_is_wrong_with_the_node)
                 settings_set_text(SET_TEXT_SNODE_ADDR, "A0:B1:C2:7F:3A:77 P");
                 settings_set_text(SET_TEXT_SNODE_NAME, "OTHER");
                 (void)snprintf(want, sizeof(want), TR(PB_NODE_OTHER),
-                               i == 3 ? ADDR : "RSN9", "OTHER");
+                               i == 3 ? ADDR : "rcbench-srv-3A10", "OTHER");
                 why = want;
             }
             pg_pose(PLANE_STEP_NONE, PLANE_RUN_LIMIT_RUN, AIL);

@@ -1,6 +1,6 @@
 /**
  * @file rcbench_rsn9.h
- * @brief pico-sdk board header of the rsn9 carrier (IOMCU_BOARD=rsn9).
+ * @brief pico-sdk board header of the servo node(9x) (IOMCU_BOARD=rsn9).
  *
  * An RP2354B: the RP2350B die with a 2MB Winbond W25Q16JV flash in the
  * QFN-80 package, no PSRAM.  12.000MHz crystal (Y201).  Status LED on

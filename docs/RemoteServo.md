@@ -2,8 +2,8 @@
 
 <sub>**English** · [Deutsch](RemoteServo-de.md)</sub>
 
-The remote servo node adds 9 servo ports, S1 to S9, to the bench. It is an
-ES3C28P display board beside a second IOmcu: board 4, the rsn9 carrier's
+The servo node adds 9 servo ports, S1 to S9, to the bench. It is an
+ES3C28P display board beside a second IOmcu: board 4, the servo node(9x)'s
 RP2354B, or board 3, the Core2350B. The panel reaches the node over
 Bluetooth LE (low energy); the node polls its IOmcu over a UART (universal
 asynchronous receiver-transmitter) at 1,000,000 baud. The panel then
@@ -61,7 +61,7 @@ The page tunnel reads and writes the node IOmcu's pages. It answers
 reads on an accepted link, until the link ends. Its writes and every ON
 need the node's latch clear as well.
 
-An RSN9 accepts a paired panel by itself while APP MODE is on, on a new link and
+A servo node(9x) accepts a paired panel by itself while APP MODE is on, on a new link and
 after a STOP, once the panel's STOP is reset. With APP MODE off, and on an older
 node, a 2s hold on the node's ACCEPT card accepts the link and ends the latch.
 Accepting switches nothing on.

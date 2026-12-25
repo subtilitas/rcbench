@@ -34,6 +34,7 @@
 
 #include "esc_wire_panel.h"
 #include "kst_panel_screen_rig.h"
+#include "band_rig.h"
 #include "prog_choice.h"
 #include "ui_board.h"
 #include "ui_help.h"
@@ -571,13 +572,14 @@ TEST_CASE(the_supplys_controls_are_held_for_as_long_as_the_port)
     CHECK_NEAR(supply_screen_set_v(), 5.0f, 1e-4f);
 
     /* A refused CONNECT holds nothing. */
+    band_live();
     fresh_screen();
     link_up();
     program_open();
     servo_screen_set_armed(true);
     press_port();
+    CHECK_STR_EQ(band(), TR(KP_M_NEED_DISARM));
     settle();
-    CHECK_EQ(msg(), KST_PROG_MSG_NEED_DISARM);
     CHECK(!supply_screen_port_held());
     servo_screen_set_armed(false);
 }
@@ -590,6 +592,7 @@ TEST_CASE(connect_is_refused_over_the_supplys_limits)
     for (int lang = 0; lang < (int)UI_LANG_COUNT; ++lang) {
         for (int which = 0; which < 2; ++which) {
             /* 4.9V or 0.8A allowed; the programmer asks 5.0V 1.0A. */
+            band_live();
             fresh_screen();
             ui_text_set_language((ui_lang_t)lang);
             settings_set(SET_SUPPLY_V_MAX, which == 0 ? 4.9f : 21.0f);
@@ -600,9 +603,8 @@ TEST_CASE(connect_is_refused_over_the_supplys_limits)
             program_open();
             const unsigned starts = g_rig.starts;
             press_port();
+            CHECK_STR_EQ(band(), TR(KP_M_SUPPLY_CAPS));
             settle();
-            CHECK_EQ(msg(), KST_PROG_MSG_SUPPLY_CAPS);
-            CHECK_STR_EQ(said(), TR(KP_M_SUPPLY_CAPS));
             CHECK_EQ(kst_prog_state(M), KST_PROG_PWM);
             CHECK(!kst_panel_holds_port());
             CHECK(!supply_screen_port_held());
@@ -692,6 +694,7 @@ TEST_CASE(an_armed_bench_is_not_connected_and_kst_offers_no_arm)
     bool armed = false;
 
     for (int lang = 0; lang < (int)UI_LANG_COUNT; ++lang) {
+        band_live();
         fresh_screen();
         ui_text_set_language((ui_lang_t)lang);
         link_up();
@@ -699,9 +702,8 @@ TEST_CASE(an_armed_bench_is_not_connected_and_kst_offers_no_arm)
         /* Armed: CONNECT is refused by name and nothing is sent. */
         servo_screen_set_armed(true);
         press_port();
+        CHECK_STR_EQ(band(), TR(KP_M_NEED_DISARM));
         settle();
-        CHECK_EQ(msg(), KST_PROG_MSG_NEED_DISARM);
-        CHECK_STR_EQ(said(), TR(KP_M_NEED_DISARM));
         CHECK_EQ(g_rig.starts, 0);
         CHECK(!kst_panel_holds_port());
         servo_screen_set_armed(false);

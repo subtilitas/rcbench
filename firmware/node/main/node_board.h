@@ -29,6 +29,7 @@
 #include "bleota.h"
 #include "nc_board.h"
 #include "rcnode.h"
+#include "rcnode_tun.h"
 
 /** @brief The board's INFO word. */
 #define NODE_BOARD_ID NC_BOARD_RCNODE
@@ -64,6 +65,17 @@
 #define NODE_HAS_ANG    NODE_BOARD_TFACE
 /** @} */
 
+/** @brief The longest packets of the image's roles, for node_ble.c's
+ *         buffers. @{ */
+#if CONFIG_RCNODE_ROLE_SERVO
+#define NODE_PKT_MAX RCNODE_PKT_LONG  /**< STREAM: RCNODE_T_SRV_TANS */
+#define NODE_CTL_MAX RCNODE_TUN_MAX   /**< CONTROL: RCNODE_OP_SRV_TUN */
+#else
+#define NODE_PKT_MAX RCNODE_PKT_MAX   /**< STREAM */
+#define NODE_CTL_MAX RCNODE_CTL_MAX   /**< CONTROL */
+#endif
+/** @} */
+
 /** @brief Pins every board has. @{ */
 #define NODE_PIN_BOOT NC_PIN_BOOT  /**< the BOOT key */
 #define NODE_PIN_SDA  NC_PIN_SDA   /**< the I2C bus's data */
@@ -89,15 +101,6 @@
 #define NODE_PIN_LCD_MISO NC_PIN_LCD_MISO  /**< data in, not read */
 #define NODE_PIN_LCD_BL   NC_PIN_LCD_BL    /**< backlight */
 /** @} */
-/** @brief 1 turns the screen and the touch by 180°. */
-#define NODE_LCD_TURN NC_LCD_TURN
-
-/** @brief The touch controller (nc_board_es3c28p.h). @{ */
-#define NODE_PIN_TP_RST NC_PIN_TP_RST  /**< reset */
-#define NODE_PIN_TP_INT NC_PIN_TP_INT  /**< interrupt, not used */
-#define NODE_TP_ADDR    NC_TP_ADDR     /**< I2C address */
-/** @} */
-
 #if !CONFIG_RCNODE_ROLE_SERVO
 /** @brief The display node's LED strip. */
 #define NODE_PIN_STRIP NC_PIN_STRIP

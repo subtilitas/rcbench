@@ -709,6 +709,28 @@ TEST_CASE(node_info_names_the_panel_on_the_link)
     }
 }
 
+/* The overview's title: the servo node by either board, SERVO NODE(9x) once
+ * IDENTITY reads board 4; the longest one fits beside a panel's name of 16
+ * characters in the large face. */
+TEST_CASE(the_title_names_the_servo_node_9x_on_board_4)
+{
+    nss_model_t m;
+    memset(&m, 0, sizeof m);
+    m.lang = RCNODE_LANG_EN;
+    CHECK_STR_EQ(nsm_title(&m), "SERVO NODE");
+    m.board = 3u;
+    CHECK_STR_EQ(nsm_title(&m), "SERVO NODE");
+    m.board = 4u;
+    CHECK_STR_EQ(nsm_title(&m), "SERVO NODE(9x)");
+    m.lang = RCNODE_LANG_DE;
+    CHECK_STR_EQ(nsm_title(&m), "SERVO MODUL(9x)");
+    const int who_x = NSS_PILL_X - 5 - 16 * 6;
+    const int room = who_x - (NSS_LINK_X - NSS_DOT_X) - 6 - NSS_TITLE_X;
+    CHECK(gfx_text_width(&gfx_font_8x16, nsm_title(&m), 1) <= room);
+    m.ui.page = NSS_PG_MENU;
+    CHECK_STR_EQ(nsm_title(&m), "MENÜ");
+}
+
 int main(void)
 {
     RUN(node_info_names_the_panel_on_the_link);
@@ -726,5 +748,6 @@ int main(void)
     RUN(the_pages_draw_and_redraw_only_on_a_change);
     RUN(the_iomcus_rc_reaches_the_model_and_its_text);
     RUN(node_info_shows_whether_the_iomcu_sees_the_heartbeat);
+    RUN(the_title_names_the_servo_node_9x_on_board_4);
     return test_summary("node_srv_menu");
 }

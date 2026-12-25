@@ -55,6 +55,14 @@ bool node_srv_bsec_allows(uint16_t conn, uint8_t op, uint8_t arg);
 bool node_srv_bsec_bonded(uint16_t conn);
 
 /**
+ * @brief The identity address of the central on @p conn.
+ * @param conn The connection.
+ * @param addr Receives it, as NimBLE has it; left alone without the link.
+ * @return true when the link stands.
+ */
+bool node_srv_bsec_peer(uint16_t conn, uint8_t addr[6]);
+
+/**
  * @brief A central connected (nc_ble_proto_t's connected): with keys
  *        stored for its identity address (the controller resolves a
  *        private address with the stored IRK) the node sends a Security

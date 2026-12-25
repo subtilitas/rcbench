@@ -2,7 +2,7 @@
 
 This module passes up to 9 receiver signals through to 9 servo outputs on
 an RP2350B and measures every pulse on both sides: width, frame period,
-missed frames, glitches and lost signals. It is the remote servo node's
+missed frames, glitches and lost signals. It is the servo node's
 pass-through (boards 3 and 4 of rcbench).
 
 The module has two parts.

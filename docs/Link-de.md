@@ -319,20 +319,20 @@ tragen seinen Capture. Die normalen Images und ein älterer IOmcu lehnen
 beide mit BAD_PAGE ab
 ([Die Pages des Logic Analysers](#die-pages-des-logic-analysers)). Ab 4.44
 liefert Board 4 POWER (0x43) mit den Registern 6 bis 12, Sollwert und
-Bericht seines Schienen-Controllers; das Servomodul liest sie von einem
+Bericht seines Schienen-Controllers; das Servo Modul liest sie von einem
 Board 4 ab 4.44 ([POWER auf Board 4](#power-auf-board-4)). Ab 4.45
 nehmen Board 3 und 4 die nur schreibbaren Register `PORT_SET` (13) und
 `PORT_CLR` (14) von POWER, die Bits von PORT_WANT in einem Schritt setzen
-und löschen; das Servomodul nutzt sie bei einem IOmcu ab 4.45
+und löschen; das Servo Modul nutzt sie bei einem IOmcu ab 4.45
 ([Die Page POWER](#die-page-power)). Ab 4.46 liefert Board 4 PASS (0x41)
-und PASS_STAT (0x42) wie Board 3; das Servomodul liest sie von einem
+und PASS_STAT (0x42) wie Board 3; das Servo Modul liest sie von einem
 Board 4 ab 4.46 ([Die Pages PASS und PASS_STAT](#die-pages-pass-und-pass_stat)).
 Ab 4.47 nimmt HITEC Dekoder 4 in `DECODE`: ein classic POWER oder LISTEN
 für 2 Bytes, das das erste beantwortet, nimmt beide `+` des
 classic-Einstiegs in einer Transaktion, und die Page prüft ihren Abstand.
 Ein älterer IOmcu weist den Dekoder mit RANGE ab; das Panel sendet ihn nur
 an einen IOmcu ab 4.47 und programmiert ein classic-Hitec-Servo nur dann
-an einem Port eines Servomoduls
+an einem Port eines Servo Moduls
 ([Der classic-Einstieg in einer Transaktion](LinkHitec-de.md#der-classic-einstieg-in-einer-transaktion)).
 Ab 4.48 nummeriert der rbmod-Carrier seine Programmierports und seine
 Ausgänge in der Positionsfolge ihrer Stecker: PROG-Port 0 ist J1 Position 1
@@ -344,7 +344,7 @@ GPIO 13, 14, 15, 0, und das Panel bietet ihm keine Wahl des Ports an
 ([Carrier: Gespeicherte Portnummern](Carrier-de.md#gespeicherte-portnummern)).
 Ab 4.49 bedient Board 4 das nur lesbare `RAIL_MA` (15) von POWER, die
 Strombegrenzung des Wandlers, und `CRIT_MA` (16 bis 24), die kritische
-Grenze des INA3221 jedes Ports; das Servomodul liest die ersten 16
+Grenze des INA3221 jedes Ports; das Servo Modul liest die ersten 16
 Register von POWER alle 10ms und `CRIT_MA` für ein Central, das danach
 fragt, von einem Board 4 ab 4.49 ([POWER auf Board 4](#power-auf-board-4)).
 Dasselbe Image startet die freien Kanäle von Board 4 in PASS-THROUGH
@@ -1556,7 +1556,7 @@ den eine Page als anderweitig gehalten ablehnt, eines je Angebot alle 5s.
 
 | Page | Name | Zugriff | Register |
 | ---: | --- | --- | --- |
-| 0x00 | IDENTITY | lesen | Protokoll major, Protokoll minor, Firmware major, minor, patch, Board (1 das von Hand verdrahtete RP2350-CAN, 2 der rbmod-Carrier, 3 das entfernte Servomodul, 4 der rsn9-Carrier; [Boards mit verlöteten Pins](#boards-mit-verlöteten-pins)), Capabilities-Bitmap (Bit 10, `LINK_CAP_LA_IMAGE`, allein: das Logic-Analyser-Image, [Das LA-Image](LogicAnalyser-de.md#das-la-image)). Seit 4.41 hat die Page 9 Register: Register 7 die Revision des Chips (SYSINFO CHIP_ID Bits 31 bis 28: 2 bei einem RP2350 A2, 3 bei A3 und A4) und Register 8 die Version seines Boot-ROMs (2 bei A2, 3 bei A3, 4 bei A4), beide 0 auf Board 1 und 2. Seit 4.50 hat sie 10: Register 9 `FIRMWARE_RC`, N von `MAJOR.MINOR.PATCH-rcN`, 1 bis 255, 0 bei einem endgültigen Release; ein Lesen davon vor 4.50 wird mit BAD_RANGE abgelehnt. Das Panel liest Register 0 bis 6 von jedem IOmcu, Register 9 von einem IOmcu seiner Major ab 4.50 |
+| 0x00 | IDENTITY | lesen | Protokoll major, Protokoll minor, Firmware major, minor, patch, Board (1 das von Hand verdrahtete RP2350-CAN, 2 der rbmod-Carrier, 3 der Core2350B des Servo Moduls, 4 das Servo Modul(9x); [Boards mit verlöteten Pins](#boards-mit-verlöteten-pins)), Capabilities-Bitmap (Bit 10, `LINK_CAP_LA_IMAGE`, allein: das Logic-Analyser-Image, [Das LA-Image](LogicAnalyser-de.md#das-la-image)). Seit 4.41 hat die Page 9 Register: Register 7 die Revision des Chips (SYSINFO CHIP_ID Bits 31 bis 28: 2 bei einem RP2350 A2, 3 bei A3 und A4) und Register 8 die Version seines Boot-ROMs (2 bei A2, 3 bei A3, 4 bei A4), beide 0 auf Board 1 und 2. Seit 4.50 hat sie 10: Register 9 `FIRMWARE_RC`, N von `MAJOR.MINOR.PATCH-rcN`, 1 bis 255, 0 bei einem endgültigen Release; ein Lesen davon vor 4.50 wird mit BAD_RANGE abgelehnt. Das Panel liest Register 0 bis 6 von jedem IOmcu, Register 9 von einem IOmcu seiner Major ab 4.50 |
 | 0x01 | STATUS | lesen | 10 Register (seit 4.21; davor 8): Zustand (0 idle, 1 armed, 2 failsafe), Fault-Bitmap, Uptime in ms (zwei Register), angenommene Anfragen (zwei Register), Empfangsfehlerzähler des XL2515, Sendefehlerzähler des XL2515, seit dem Einschalten abgelehnte CAN-Frames (zwei Register, niederwertige Hälfte zuerst; [Abgelehnte Frames](#abgelehnte-frames)) |
 | 0x10 | CONTROL | lesen, schreiben | ARM (0 schaltet auf SAFE; 1 schaltet jeden Ausgang auf ARMED; ab 4.18 schaltet 0x0002 die Throttle-Kanäle, 0x0004 die Surfaces und die SERVO-PWM-Programmierports, 0x0006 beide auf ARMED; ein DShot-Programmierport ist ein Throttle (seit 4.28); jeder andere Wert wird mit BAD_VALUE abgewiesen, [Ein Arm für eine Rolle](#ein-arm-für-eine-rolle)), THROTTLE (0..10000, Hundertstel Prozent, und kommandiert jeden Kanal, den CHAN_CFG als Throttle führt, und seit 4.28 jeden DShot-Programmierport), MOTOR_POLES, CLEAR (0x5AFE schreiben, um das Failsafe zu verlassen). Register 0 bis 2 sind der Frame, der auf ARMED schaltet |
 | 0x11 | LIMITS | | deklariert, nicht bedient |
@@ -1595,9 +1595,9 @@ den eine Page als anderweitig gehalten ablehnt, eines je Angebot alle 5s.
 | 0x3E | OUTPUTS_HI | lesen, schreiben | die Slots 9 bis 16, wie OUTPUTS (seit 4.41): vier Register je Slot. Beide Pages werden als eine Bank beurteilt: ein Pin oder ein Kanal, den zwei Slots nennen, wird abgelehnt, gleich auf welcher Page sie stehen |
 | 0x3F | BIND_CFG_HI | lesen, schreiben | eine CHAN_CFG_HI-Page, vorbereitet und nicht in Kraft (seit 4.41), wie BIND_CFG |
 | 0x40 | BIND_OUT_HI | lesen, schreiben | eine OUTPUTS_HI-Page, vorbereitet und nicht in Kraft (seit 4.41), wie BIND_OUT |
-| 0x41 | PASS | lesen, schreiben | die Durchleitung des entfernten Servomoduls und ihre Pulsmessung (Board 3 seit 4.41, Board 4 seit 4.46; Board 1 und 2, Board 4 vor 4.46 und das rsn9-Konsolen-Image lehnen sie mit BAD_PAGE ab): Register 0 bis 8 `SOURCE` von Kanal k (0 OFF, 1 PASS-THROUGH, 2 BENCH), 9 bis 17 `IN_US`, der letzte Puls an Eingang k in µs, 18 bis 26 `OUT_US`, der letzte Puls an Ausgang k wie gemessen, 27 `LOST` (Bit k: Eingang k verloren), 28 `WINDOW`, 29 `FLAGS`, 30 `GLITCH` (Bit k: ein Glitch an Eingang k). Register 0 bis 8 nehmen Schreiben; die übrigen lehnen es mit READ_ONLY ab. [Die Pages PASS und PASS_STAT](#die-pages-pass-und-pass_stat) nennt die Regeln |
+| 0x41 | PASS | lesen, schreiben | die Durchleitung des Servo Moduls und ihre Pulsmessung (Board 3 seit 4.41, Board 4 seit 4.46; Board 1 und 2, Board 4 vor 4.46 und das Konsolen-Image des Servo Modul(9x) lehnen sie mit BAD_PAGE ab): Register 0 bis 8 `SOURCE` von Kanal k (0 OFF, 1 PASS-THROUGH, 2 BENCH), 9 bis 17 `IN_US`, der letzte Puls an Eingang k in µs, 18 bis 26 `OUT_US`, der letzte Puls an Ausgang k wie gemessen, 27 `LOST` (Bit k: Eingang k verloren), 28 `WINDOW`, 29 `FLAGS`, 30 `GLITCH` (Bit k: ein Glitch an Eingang k). Register 0 bis 8 nehmen Schreiben; die übrigen lehnen es mit READ_ONLY ab. [Die Pages PASS und PASS_STAT](#die-pages-pass-und-pass_stat) nennt die Regeln |
 | 0x42 | PASS_STAT | lesen, schreiben | die Zähler der Messung (Board 3 seit 4.41, Board 4 seit 4.46): Register 0 bis 8 `PERIOD`, die Rahmenperiode von Eingang k in µs, 9 bis 17 `MISSED`, 18 bis 26 `FRAMES`, 27 RESET, 28 `GLITCHES`. Register 27 nimmt Schreiben; die übrigen lehnen es mit READ_ONLY ab |
-| 0x43 | POWER | lesen, schreiben | der Hauptschalter der Servoschiene und die 9 Portschalter des entfernten Servomoduls (seit 4.41, Board 3 und 4; Board 1 und 2 lehnen sie mit BAD_PAGE ab): Register 0 RAIL (0 oder 1), 1 FITTED (Bit k ein Schalter an Port k; 0 ohne die Schalter), 2 PORT_ON (Bit k Port k an, wie getrieben), 3 PORT_WANT (Bit k das Panel verlangt Port k), 4 TRIPPED (Bits 0 bis 8 das Critical-Alert-Flag von Kanal k, Bit 9 CRIT_N low, Bit 10 ein Schalter in thermischer Abschaltung, Bit 11 ein Auslösen von SENSE_LIMIT), 5 BEC (Bit k Port k las bei der letzten BEC-Prüfung 500mV oder mehr). Register 0 und 3 nehmen Schreiben; die übrigen lehnen es mit READ_ONLY ab. Board 4 ab 4.44: 6 `RAIL_MV`, 7 `STATE`, 8 `REASON`, 9 `VIN_MV`, 10 `RAIL_V_MV`, 11 `HB_PAUSE`, 12 CHECK; Register 6 nimmt Schreiben ([POWER auf Board 4](#power-auf-board-4)). Board 3 und 4 ab 4.45: 13 `PORT_SET` und 14 `PORT_CLR`, nur schreiben, lesen sich 0; Board 3 liest 0 bei 6 bis 12 und lehnt Schreiben dort mit BAD_RANGE ab. Board 4 ab 4.49: 15 `RAIL_MA`, nur lesen, und 16 bis 24 `CRIT_MA` der Ports 0 bis 8, lesen und schreiben. [Die Page POWER](#die-page-power) nennt die Regeln |
+| 0x43 | POWER | lesen, schreiben | der Hauptschalter der Servoschiene und die 9 Portschalter des Servo Moduls (seit 4.41, Board 3 und 4; Board 1 und 2 lehnen sie mit BAD_PAGE ab): Register 0 RAIL (0 oder 1), 1 FITTED (Bit k ein Schalter an Port k; 0 ohne die Schalter), 2 PORT_ON (Bit k Port k an, wie getrieben), 3 PORT_WANT (Bit k das Panel verlangt Port k), 4 TRIPPED (Bits 0 bis 8 das Critical-Alert-Flag von Kanal k, Bit 9 CRIT_N low, Bit 10 ein Schalter in thermischer Abschaltung, Bit 11 ein Auslösen von SENSE_LIMIT), 5 BEC (Bit k Port k las bei der letzten BEC-Prüfung 500mV oder mehr). Register 0 und 3 nehmen Schreiben; die übrigen lehnen es mit READ_ONLY ab. Board 4 ab 4.44: 6 `RAIL_MV`, 7 `STATE`, 8 `REASON`, 9 `VIN_MV`, 10 `RAIL_V_MV`, 11 `HB_PAUSE`, 12 CHECK; Register 6 nimmt Schreiben ([POWER auf Board 4](#power-auf-board-4)). Board 3 und 4 ab 4.45: 13 `PORT_SET` und 14 `PORT_CLR`, nur schreiben, lesen sich 0; Board 3 liest 0 bei 6 bis 12 und lehnt Schreiben dort mit BAD_RANGE ab. Board 4 ab 4.49: 15 `RAIL_MA`, nur lesen, und 16 bis 24 `CRIT_MA` der Ports 0 bis 8, lesen und schreiben. [Die Page POWER](#die-page-power) nennt die Regeln |
 | 0x44 | `YGE_PROG` | lesen, schreiben | Programmierung für YGE-ESCs über das Telemetriekabel des ESC an einem Programmierport (seit 4.42): Zustand, Leitung, Ergebnis, die Identität der gelesenen Kopie, Operationen ([Programmierung für YGE-ESCs](LinkYge-de.md)) |
 | 0x45 | `YGE_DATA` | lesen, schreiben | 32 Werte der gelesenen Kopie, des Entwurfs oder der zuletzt empfangenen Tabelle, der Block, den `YGE_PROG` nennt (seit 4.42) |
 | 0x46 | `LA_CTL` | lesen, schreiben | der Logic Analyser des Prüfstands (seit 4.43): 22 Register mit Zustand, SEQ und Ablehnung des letzten Befehls, Format, Span, Maske, Rate, Anzahl, Trigger, Länge, CRC-32, Blöcke, Nummer und Flags des Captures; ein Befehl in den Registern 0 bis 3 und eine Anfrage, bereitgelegt in 4 bis 19 ([Die Pages des Logic Analysers](#die-pages-des-logic-analysers)) |
@@ -2145,8 +2145,8 @@ fest im Image.
 |---|---|---|---|
 | 1 | RP2350-CAN-Modul, von Hand verdrahtet | `rcbench-iomcu.*` | am Panel gewählt |
 | 2 | rbmod-Carrier: dasselbe Modul auf einer Trägerplatine | `rcbench-iomcu-rbmod.*` | verlötet; jede Rolle auf einem Pin |
-| 3 | entferntes Servomodul: ein Waveshare Core2350B (RP2350B) auf seiner Trägerplatine | `rcbench-iomcu-rsn.*` | verlötet; jede Rolle auf einem Pin ([Das entfernte Servomodul](#das-entfernte-servomodul)) |
-| 4 | rsn9-Carrier: ein RP2354B, verlötet auf der Trägerplatine des entfernten Servomoduls | `rcbench-iomcu-rsn9.*` | verlötet; jede Rolle auf einem Pin ([Der rsn9-Carrier](#der-rsn9-carrier)) |
+| 3 | Servo Modul mit einem Waveshare Core2350B (RP2350B) auf seiner Trägerplatine | `rcbench-iomcu-rsn.*` | verlötet; jede Rolle auf einem Pin ([Der Core2350B des Servo Moduls](#der-core2350b-des-servo-moduls)) |
+| 4 | Servo Modul(9x): ein RP2354B, verlötet auf seiner Trägerplatine | `rcbench-iomcu-rsn9.*` | verlötet; jede Rolle auf einem Pin ([Das Servo Modul(9x)](#das-servo-modul9x)) |
 
 Die Pins und Stecker des rbmod-Carriers stehen in [Der rbmod-Carrier](Carrier-de.md)
 (`shared/outputs/out_board_rbmod.c`).
@@ -2235,10 +2235,10 @@ Das Panel liest die Page bei jedem Verbindungsaufbau, bevor es PROG und
 SENSE_MAP liest, und liest diese zwei nach einem Wechsel erneut
 ([Carrier: V1 oder V2](Carrier-de.md#v1-oder-v2)).
 
-### Das entfernte Servomodul
+### Der Core2350B des Servo Moduls
 
-Board 3 ist der Waveshare Core2350B (RP2350B, 16MB Flash) des entfernten
-Servomoduls, Image `rcbench-iomcu-rsn.*` (CMake `IOMCU_BOARD=rsn`, auf dem
+Board 3 ist der Waveshare Core2350B (RP2350B, 16MB Flash) des
+Servo Moduls, Image `rcbench-iomcu-rsn.*` (CMake `IOMCU_BOARD=rsn`, auf dem
 voreingestellten `PICO_BOARD` `pimoroni_pico_plus2_rp2350`: ein RP2350B mit
 16MB Flash und dem Chip Select des PSRAM (pseudostatisches RAM) auf
 GPIO 47). Ein Image dient Trägerplatinen mit und ohne die Portschalter. Das
@@ -2399,7 +2399,7 @@ Alert hält.
 
 #### POWER auf Board 4
 
-Auf Board 4, dem rsn9-Carrier, treibt die Page einen Schienen-Controller
+Auf Board 4, dem Servo Modul(9x), treibt die Page einen Schienen-Controller
 statt der Pins (`firmware/iomcu/src/iomcu_rsn9.c`,
 `shared/rsn9/rsn9_rail.h`): RAIL verlangt von ihm die Schiene bei
 `RAIL_MV`, jedes Bit von `PORT_ON` diesen Port. Die Regeln der Register 0
@@ -2543,7 +2543,7 @@ bei EN high (noch fallend) aus, sonst `PORT SHORT`. Nur die gefundenen
 Ports werden eingeschaltet, was SW_FITTED auch sagt.
 
 F8 braucht das Display: der Controller verlangt über `HB_PAUSE` eine
-Pause von 300ms, und das Servomodul liest POWER von einem Board 4 alle
+Pause von 300ms, und das Servo Modul liest POWER von einem Board 4 alle
 10ms, hält HEARTBEAT für die Pause low, höchstens 500ms, einmal je neuem Zählerstand, und treibt
 ihn danach wieder. Die Schiene muss in 251ms nach der Anfrage unter 1,0V
 sein: die 211ms des Monoflops, 20ms Abfall und 20ms für den Link. Solange
@@ -2559,7 +2559,7 @@ als seine eigene Sperre. Ein Fenster bei laufender Schiene nimmt RAIL_EN
 auf low (oben); der Controller schaltet alle Ports aus, hält (`STATE` 9)
 und startet alle 100ms neu, mit F7 Schritt 1 vor jedem Port.
 
-| Servomodul | IOmcu | POWER |
+| Servo Modul | IOmcu | POWER |
 | --- | --- | --- |
 | 4.44 | Board 4, 4.44 | 13 Register alle 10ms; F8 läuft |
 | 4.44 | Board 4, 4.43 oder älter | 6 Register; das Image des IOmcu hält RAIL_EN low |
@@ -2572,7 +2572,7 @@ einem Modell des Boards an diese Regeln, `test/host/test_rsn9_rail_test.c`
 die Testläufe der Konsole, `test/host/test_rsn9_power.c` die
 Register, das Auslösen und die Abweisungen, und
 `test/host/test_node_srv_poll.c` die Pause und die Abfrage des
-Servomoduls.
+Servo Moduls.
 
 #### Throttle-Ausgänge auf Board 3
 
@@ -2888,7 +2888,7 @@ eigenen Reihenfolge:
 | Board | S1 bis S9, Ausgangs-GPIO | IN1 bis IN9, Eingangs-GPIO |
 | --- | --- | --- |
 | 3, der Core2350B | 16, 18, 20, 22, 24, 26, 28, 30, 32 | 17, 19, 21, 23, 25, 27, 29, 31, 33 |
-| 4, der rsn9-Carrier | 20, 16, 18, 24, 22, 26, 28, 30, 32 | 21, 17, 19, 25, 23, 27, 29, 31, 33 |
+| 4, das Servo Modul(9x) | 20, 16, 18, 24, 22, 26, 28, 30, 32 | 21, 17, 19, 25, 23, 27, 29, 31, 33 |
 
 Auf Board 4 erreichen die Empfängereingänge den RP2354B über die Puffer
 des Carriers. Die Reihenfolge ist die OUTBIND-Tabelle des Boards (`out[]`
@@ -2914,7 +2914,7 @@ Durchlauf leert.
 | 2 BENCH | der auf dem Pin gebundene Ausgangsslot, falls einer | der Ausgang der Bank, wie am Prüfstand |
 | 0 OFF | low getrieben | nichts |
 
-- Board 3 startet mit BENCH auf jedem Kanal. Board 4 (rsn9, ab 4.49)
+- Board 3 startet mit BENCH auf jedem Kanal. Board 4 (das Servo Modul(9x), ab 4.49)
   startet mit PASS-THROUGH auf jedem Kanal, dessen Ausgangspin kein
   gespeicherter OUTPUTS-Slot und kein Programmierport hält, sobald diese
   wiederhergestellt sind (`thru_default()`); ein gehaltener Kanal startet
@@ -2996,17 +2996,17 @@ Messwerte und Pads, `test/host/test_pass_decode.c` den Decoder, `test/host/test_
 `test/host/test_pass_pio.c` beide PIO-Programme in einem Modell der State
 Machine, durchgehend bis in den Decoder.
 
-### Der rsn9-Carrier
+### Das Servo Modul(9x)
 
-Board 4 ist der rsn9-Carrier: ein RP2354B (der RP2350B-Die mit 2MB
-W25Q16JV-Flash im QFN-80-Gehäuse, kein PSRAM), verlötet auf der
-Trägerplatine des entfernten Servomoduls, Image `rcbench-iomcu-rsn9.*`
+Board 4 ist das Servo Modul(9x): ein RP2354B (der RP2350B-Die mit 2MB
+W25Q16JV-Flash im QFN-80-Gehäuse, kein PSRAM), verlötet auf seiner
+Trägerplatine, Image `rcbench-iomcu-rsn9.*`
 (CMake `IOMCU_BOARD=rsn9`, Board-Header
 `firmware/iomcu/boards/rcbench_rsn9.h`, Partitionstabelle
 `firmware/iomcu/partitions-rsn9.json`). Die Pins stehen in
 `shared/outputs/include/rsn9_pins.h`, der Katalog in
 `shared/outputs/out_board_rsn9.c`; die Quelle sind die
-rsn9-Integrationsnotizen, Abschnitt 10.1, Regeln F1 bis F13.
+Integrationsnotizen des Servo Modul(9x), Abschnitt 10.1, Regeln F1 bis F13.
 
 | Signal | GPIO | Im Katalog |
 |---|---|---|
@@ -3064,7 +3064,7 @@ rsn9-Integrationsnotizen, Abschnitt 10.1, Regeln F1 bis F13.
   liegen am oberen Ende der 512KiB, ab 0x2006C000, und vom Ende seines
   `.bss` bis zu ihnen bleiben 15.840 Byte frei (Board 3: 38.940;
   [Performance: IOmcu-SRAM](Performance-de.md#iomcu-sram)). Das
-  rsn9-Konsolen-Image lässt die Durchleitung weg: mit dem Code der Konsole
+  Konsolen-Image des Servo Modul(9x) lässt die Durchleitung weg: mit dem Code der Konsole
   überlaufen die Ringe den SRAM um 8.396 Byte, und dieses Image lehnt PASS
   und PASS_STAT mit BAD_PAGE ab.
 - Der Link läuft auf UART0 mit 1Mbaud, TX GPIO 2 und RX GPIO 3, über die
@@ -3109,7 +3109,7 @@ Aktuelle Einschränkungen:
   7,64V und 8,27V VIN; die 1%-Widerstände des Teilers kommen mit ±1,5%
   dazu. Nicht an der Hardware gemessen. `rsn9 adc avdd` der
   Prüfstandskonsole setzt das gemessene ADC_AVDD bis zum nächsten Neustart
-  ([Die Inbetriebnahme des rsn9-Carriers](BenchConsole-de.md#die-inbetriebnahme-des-rsn9-carriers)).
+  ([Die Inbetriebnahme des Servo Modul(9x)](BenchConsole-de.md#die-inbetriebnahme-des-servo-modul9x)).
 
 `test/host/test_board_fix_rsn9.c` hält den Eintrag des Boards, den
 Katalog, die Slices, die Tabelle der Port-Freigaben, die Pins der Pages,
@@ -3117,8 +3117,8 @@ die Werte der Schwellen und die Regel des Heartbeat-Pull-downs.
 
 #### Die USB-Statuszeile
 
-Das rsn9-Image schreibt eine Statuszeile aus key=value-Paaren auf seinen
-USB-Port (`shared/rsn9/rsn9_kv.h`, `firmware/iomcu/src/iomcu_report.c`),
+Das Image des Servo Modul(9x) schreibt eine Statuszeile aus
+key=value-Paaren auf seinen USB-Port (`shared/rsn9/rsn9_kv.h`, `firmware/iomcu/src/iomcu_report.c`),
 für ein Programm wie die Android-App:
 
 - alle 500ms, solange ein USB-Host den Port offen hat
@@ -3129,7 +3129,7 @@ für ein Programm wie die Android-App:
 - nur Ausgabe: das Image liest nichts von USB.
 
 Das Konsolen-Image schreibt dieselbe Zeile auf `rsn9 status kv`
-([Die Inbetriebnahme des rsn9-Carriers](BenchConsole-de.md#die-inbetriebnahme-des-rsn9-carriers)).
+([Die Inbetriebnahme des Servo Modul(9x)](BenchConsole-de.md#die-inbetriebnahme-des-servo-modul9x)).
 
 ```text
 rsn9 kv v=1 state=RUN reason=0 kept=0 latch=0 ask=1 set_mv=5000 vin_mv=12000 rail_mv=4990 en=1 cut=0 on=1 want=1 fit=1FF bec=0 trip=0 hb=1 crit=1 tint=1 swf=1 chk=1 rst=0
@@ -3458,7 +3458,7 @@ Sprungbreite von mindestens 2, nicht die Werte der Zeile.
 
 ### Der UART-Transport
 
-Board 3, der Core2350B des Remote-Servo-Moduls, führt den Link statt über
+Board 3, der Core2350B des Servo Moduls, führt den Link statt über
 CAN über einen UART (Universal Asynchronous Receiver-Transmitter) zum
 ES3C28P des Moduls. Die Frames, die Pages, die Austauschnummern, die
 Wiederholung nach 50ms, der Timeout nach 1000ms und der Failsafe nach 200ms
@@ -3511,9 +3511,9 @@ je Richtung, eine Antwort nach 48ms und nach 50ms, verlorene Antworten,
 Rauschen, das den Ring während des Stillstands überrundet, mit und ohne
 0x00 am Ende, und den Überlauf der 32-Bit-Millisekunden.
 
-### Der Seitentunnel des Servomoduls
+### Der Seitentunnel des Servo Moduls
 
-Das Panel erreicht den IOmcu des Remote-Servomoduls ohne eigene Leitung:
+Das Panel erreicht den IOmcu des Servo Moduls ohne eigene Leitung:
 das Modul führt die Link-Frames des Panels auf seinem UART aus und
 beantwortet sie über Bluetooth LE ([Der Seitentunnel](Nodes-servo-de.md#der-seitentunnel),
 [Der Seitentunnel des Panels](Nodes-servo-de.md#der-seitentunnel-des-panels)).

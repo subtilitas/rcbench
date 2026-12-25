@@ -156,7 +156,7 @@ TEST_CASE(a_board_3_node_offers_no_port)
     CHECK(!servo_node_target_pick(9u, false));
     char why[96];
     CHECK(servo_node_target_refusal(1u, why, sizeof(why)));
-    CHECK(strstr(why, "BOARD 4") != NULL);
+    CHECK(strstr(why, "SERVO NODE(9x)") != NULL);
 }
 
 /* A linked board 4 node: a pick of S3 is SET_SERVO_TARGET 7, saved; the

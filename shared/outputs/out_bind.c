@@ -130,8 +130,8 @@ static const outbind_board_t k_boards[] = {
     { OUTBIND_BOARD_RSN, "RSN", outbind_rsn_pins, OUTBIND_RSN_PIN_COUNT, true,
       NULL, NULL, 0u, &outbind_rsn_roles },
     /* An RP2354B on the carrier: no header shape either (out_board_rsn9.c). */
-    { OUTBIND_BOARD_RSN9, "RSN9", outbind_rsn9_pins, OUTBIND_RSN9_PIN_COUNT,
-      true, NULL, NULL, 0u, &outbind_rsn9_roles },
+    { OUTBIND_BOARD_RSN9, "SERVO NODE(9x)", outbind_rsn9_pins,
+      OUTBIND_RSN9_PIN_COUNT, true, NULL, NULL, 0u, &outbind_rsn9_roles },
 };
 
 _Static_assert(OUTBIND_RBMOD_PIN_COUNT <= OUTBIND_PINS,

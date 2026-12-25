@@ -6,7 +6,7 @@ name: IOmcu images
 # - module: the RP2350-CAN module's image and its logic analyser image; in
 #   CI (continuous integration) also the trace build and the console build;
 # - carriers: the rbmod carrier's image and its logic analyser image; in CI
-#   also the remote servo node's (rsn);
+#   also the servo node's (rsn);
 # - rsn9: the rsn9 carrier's image and its console image.
 #
 # Called by ci.yml, which builds everything, and by release.yml, which
@@ -182,10 +182,10 @@ jobs:
           python3 tools/stack_check.py --iomcu firmware/iomcu/build-rbmod
           python3 tools/stack_check.py --iomcu firmware/iomcu/build-rbmod/rcbench-iomcu-rbmod-la.elf
 
-      # The remote servo node's image (IOMCU_BOARD=rsn): the Core2350B's
+      # The servo node's image (IOMCU_BOARD=rsn): the Core2350B's
       # board identity, the stepping check and the POWER page.  No CAN
       # controller on that board; its stacks are checked as the others are.
-      - name: The remote servo node's image
+      - name: The servo node's image
         if: matrix.boards == 'carriers' && !inputs.release
         env:
           PICO_SDK_PATH: ${{ github.workspace }}/pico-sdk
@@ -205,7 +205,7 @@ jobs:
       # watchdog running (F10), at a request of the POWER page.  Its stacks
       # are checked as the others are, and the sampler's handler, the USB
       # status line (rsn9_kv.h) and the pass-through's capture are in it.
-      - name: The rsn9 carrier's image
+      - name: The servo node(9x)'s image
         if: matrix.boards == 'rsn9'
         env:
           PICO_SDK_PATH: ${{ github.workspace }}/pico-sdk
@@ -231,7 +231,7 @@ jobs:
       # loop watchdog (rule F10: RAIL_EN goes high only with it running) is
       # a _Static_assert in main.c, so the build above fails without it.
       # Its stacks are checked as the others are.
-      - name: The rsn9 console image
+      - name: The servo node(9x)'s console image
         if: matrix.boards == 'rsn9'
         env:
           PICO_SDK_PATH: ${{ github.workspace }}/pico-sdk

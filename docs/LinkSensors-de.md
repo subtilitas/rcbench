@@ -101,7 +101,7 @@ Schreiben an SENSE oder SENSE_MAP.
 
 ## Bauteile, die ein anderer Master einrichtet
 
-Auf Board 4, dem rsn9-Träger, ist der Sensorbus I2C0: SDA auf GPIO 4 und SCL
+Auf Board 4, dem Servo Modul(9x), ist der Sensorbus I2C0: SDA auf GPIO 4 und SCL
 auf GPIO 1, ein Paar eines I2C-Blocks (die Regel steht in
 [Der Link](Link-de.md), Seite 0x2B). Die drei INA3221 an 0x40 bis 0x42
 messen die Ports 1 bis 9 an 20-mΩ-Shunts. Der Rail-Controller auf Kern 0
@@ -161,7 +161,8 @@ Rail-Controllers darauf gehen durch diese Warteschlange vor denen von SENSE
 Keine Sicherheitsregel hängt an I2C0. F1 (VIN unter 8,0V) und die
 Abschaltung von F13 bei RAIL über 9,0V ziehen RAIL_EN aus dem
 ADC-Interrupt auf Kern 0 auf Low. Das REF-Zurücklesen des Wandlers nach F13
-läuft auf I2C1. Quelle: rsn9 integration notes 10.1 F1 und F13.
+läuft auf I2C1. Quelle: Integrationsnotizen des Servo Modul(9x), 10.1, F1
+und F13.
 
 Die Leitungsprüfung der Warteschlange schaltet die eigenen Pull-ups der
 Pads von GPIO 4 und 1 für bis zu 50µs ein, wenn eine Leitung vor einem

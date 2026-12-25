@@ -250,7 +250,7 @@ TEST_CASE(raw_capacity_is_nibbles_up_to_4_pins_and_bytes_above)
     CHECK_EQ(run(&la_board_module), LA_OK);
     CHECK_EQ(p.sample_bits, 8u);
     CHECK_EQ(p.capacity, 417792u);
-    /* The remote servo node has no raw program. */
+    /* The servo node has no raw program. */
     on(1, 16, 0, 0, 0);
     r.mode = LA_MODE_RAW;
     CHECK_EQ(run(&la_board_rsn), LA_E_RAW_RING);
@@ -290,7 +290,7 @@ TEST_CASE(a_cpu_trigger_runs_a_ring_with_its_share_before)
     b.buf_bytes = 4u;
     CHECK_EQ(run(&b), LA_E_BUF);
     CHECK_STR_EQ(line, "the buffer holds no capture");
-    /* The remote servo node: 4,096 events of 8 bytes, any trigger a ring;
+    /* The servo node: 4,096 events of 8 bytes, any trigger a ring;
      * a start at once keeps nothing before it. */
     on(2, 16, 33, 0, 0);
     CHECK_EQ(run(&la_board_rsn), LA_OK);

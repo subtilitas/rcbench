@@ -165,7 +165,7 @@ the screen. SETUP > PANEL > About rcbench shows the versions.
 | --- | --- | --- |
 | RP2350-CAN module wired by hand | `rcbench-iomcu-install.uf2` | `rcbench-iomcu-vX.Y.Z.zip` |
 | the same module on the rbmod carrier | `rcbench-iomcu-rbmod-install.uf2` | `rcbench-iomcu-rbmod-vX.Y.Z.zip` |
-| rsn9 carrier | `rcbench-iomcu-rsn9-install.uf2` | `rcbench-iomcu-rsn9-vX.Y.Z.zip` |
+| Servo node(9x) | `rcbench-iomcu-rsn9-install.uf2` | `rcbench-iomcu-rsn9-vX.Y.Z.zip` |
 | panel | `rcbench-panel-merged.bin` | `rcbench-panel-p4-vX.Y.Z.zip` |
 
 - **More:** [First run: From the release

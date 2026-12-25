@@ -90,6 +90,41 @@ def test_what_is_no_use_passes(tree, name, old, new):
     assert ct.main(["--check"], tree) == 0
 
 
+@pytest.mark.parametrize("name, old, new, term", [
+    (db.TABLE_PATH, '"NODE"', '"THE BATCH NEEDS AN RSN9"', "node9.en"),
+    (db.TABLE_PATH, '"MODUL"', '"NUR AM RSN9"', "node9.de"),
+    ("docs/A.md", "The node", "The RSN9", "node9.en"),
+    ("docs/A.md", "The node", "The rsn9 carrier", "node9.en"),
+    ("docs/A-de.md", "Das Modul", "Der rsn9-Carrier", "node9.de"),
+    ("help/content/de/a.md", "Modul", "RSN9", "node9.de"),
+])
+def test_a_word_with_an_exclamation_mark_fails_in_capitals_too(
+        tree, capsys, name, old, new, term):
+    """A name no page shows, in capitals or not; as code it passes."""
+    path = tree / db.GLOSSARY_PATH
+    path.write_text(path.read_text(encoding="utf-8")
+                    + "node9\tnode(9x)\tModul(9x)\t\t\t!rsn9*\t!rsn9*\n",
+                    encoding="utf-8", newline="\n")
+    assert ct.main(["--check"], tree) == 0
+    swap(tree, name, old, new)
+    assert ct.main(["--check"], tree) == 1
+    assert f"{name}: {term}: " in capsys.readouterr().err
+
+
+def test_the_servo_node_has_one_name():
+    """The repository's glossary forbids RSN9 and the older names."""
+    terms = tuple(db.glossary())
+    for lang, page, bad in (("en", True, "RSN9"), ("en", False, "RSN9 4.47"),
+                            ("en", True, "the remote servo node"),
+                            ("de", True, "der rsn9-Carrier"),
+                            ("de", True, "das Servomodul"),
+                            ("de", False, "SERVO-MODUL")):
+        assert ct.hits(bad, terms, lang, page), bad
+    for lang, good in (("en", "the servo node(9x), SERVO NODE(9x)"),
+                       ("de", "das Servo Modul(9x), des Servo Moduls")):
+        assert ct.hits(good, terms, lang) == [], good
+
+
 def test_a_removed_use_passes_and_update_lowers_the_count(tree, capsys):
     """--update takes the count off, and the old use fails from then on."""
     swap(tree, "docs/A-de.md", "sein Node", "sein Teil")

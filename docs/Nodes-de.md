@@ -51,13 +51,14 @@ enthält den Hinweis des Projekts.
 | die Wörter auf den eigenen Bildschirmen der Module, in der Host-Suite getestet | `shared/text/include/node_text.def`, `firmware/node/main/node_text.c` |
 | die eigenen Einstellungen des Moduls (NAME, INA228-ADRESSE, SHUNT) und RCNODE_T_CONFIG, die Regeln in der Host-Suite getestet | `firmware/node/main/node_store.c`, `firmware/node/main/node_set.c` |
 | die Seite des Panels für die eigenen Einstellungen des Moduls, in der Host-Suite getestet | `shared/ui/node_cfg_link.c` |
-| Display und Touch des Anzeigemoduls | `firmware/nodecore/lcd/nc_lcd.c` und `ili9341.c` (über `firmware/node/main/node_lcd.c`), `firmware/node/main/node_disp.c` |
+| Display und Touch des Anzeigemoduls | `firmware/nodecore/lcd/nc_lcd.c` und `ili9341.c` (über `firmware/node/main/node_lcd.c`), `firmware/nodecore/touch/nc_touch.c`, `firmware/node/main/node_disp.c` |
+| die Werte auf seinen Bildschirmen | `firmware/node/main/node_vals.c` |
 | der Code, den die Module und das Dial teilen: Boards, Display, Touch, Zelle und Latch, Speicher, BLE-Basis, Rollenregeln | [Der Node-Kern](Nodes-core-de.md): `firmware/nodecore`, `shared/ncore` |
 | Gesichter, SETUP und Winkelrolle des runden Moduls und des 1.69-Moduls | [Die Bildschirme des runden Moduls](Nodes-round-de.md), [Das 1.69-Modul](Nodes-ws169-de.md) |
 | die Konsole | `firmware/node/main/node_console.c` |
 | die Servo-Rolle: die UART-Verbindung zum Core2350B, die Pumpe, `srv` auf der Konsole, die Frames zum Panel | `firmware/node/main/node_srv_link.c`, `firmware/node/main/node_srv_stream.c`, `firmware/node/main/node_srv.c` |
-| die Sicherheitsentscheidungen und die Abfrage des Servomoduls, unter der Host-Testsuite | `firmware/node/main/node_srv_policy.c`, `firmware/node/main/node_srv_poll.c` |
-| die Heartbeat- und RUN-Pins des Servomoduls | `firmware/node/main/node_srv_hb.c` |
+| die Sicherheitsentscheidungen und die Abfrage des Servo Moduls, unter der Host-Testsuite | `firmware/node/main/node_srv_policy.c`, `firmware/node/main/node_srv_poll.c` |
+| die Heartbeat- und RUN-Pins des Servo Moduls | `firmware/node/main/node_srv_hb.c` |
 | die Central des Panels für das Leistungsmodul: Suche, Bindung, Prüfung von INFO, der RUN-Marker, der SHUNT-Write, in der Host-Suite getestet | `shared/ui/pnode_ctl.c` |
 | Messwerte, Summen, Spitzen und Aussetzerregel des Panels, in der Host-Suite getestet | `shared/ui/pnode_meter.c` |
 | der Eintrag LEISTUNGSMODUL unter SETUP > WIRELESS | `shared/ui/wireless_pnode.c` |
@@ -589,9 +590,9 @@ Werte und Prüfungen am Board; noch kein rpn ist gemessen.
 | B5 Orte der TMP1075 | jede Adresse 0x48 bis 0x4F gegen ihren Ort auf dem Board (Entscheidung D9); der INA228 mit den TMP1075 am Bus gefunden; Lesungen durch den ISO1640 | nicht gemessen; die Reihenfolge der Kacheln folgt dem Mock-up |
 | B6 Versorgung | IO44 beim Einschalten und Reset; die isolierten 5V mit Anzeige, Hintergrundlicht und Bluetooth LE an, die eigene Aufnahme der Anzeige gegen 200mA (Entscheidung D11) | nicht gemessen |
 
-## Das Servomodul
+## Das Servo Modul
 
-Das Servomodul ist der ES3C28P des Remote-Servomoduls: das Board neben
+Die Anzeigeplatine des Servo Moduls ist ein ES3C28P neben
 einem Waveshare Core2350B, auf dem die IOmcu-Firmware als Board 3 läuft
 (`IOMCU_BOARD=rsn`). Die Servo-Rolle fragt den Core2350B über einen UART
 (Universal Asynchronous Receiver-Transmitter) ab und trägt die
@@ -599,7 +600,7 @@ Lebendigkeit des Panels über eine Heartbeat-Leitung zu ihm. Sie meldet
 sich als `rcbench-srv-XXXX` mit dem Rollen-Byte 3. Das Board ist immer an:
 kein Schlaf, kein Weckzeitgeber.
 
-### Pins des Servomoduls
+### Pins des Servo Moduls
 
 | Signal | ES3C28P-Pin | Core2350B |
 | --- | --- | --- |
@@ -611,7 +612,7 @@ kein Schlaf, kein Weckzeitgeber.
 Die Pin-Reihenfolgen stammen aus dem Schaltplan des ES3C28P; an einem
 gelieferten Board sind sie nicht bekannt. IO21 und IO14 liegen ab dem
 Start der Rolle auf low. Die Servo-Rolle zeigt ihren eigenen Bildschirm
-([Der Bildschirm des Servomoduls](#der-bildschirm-des-servomoduls)),
+([Der Bildschirm des Servo Moduls](#der-bildschirm-des-servo-moduls)),
 nicht den des Leistungsmoduls.
 
 ### Die Verbindung zum Core2350B
@@ -643,14 +644,14 @@ abgelehnter Frame an ihrem 0x00.
 | PROG lesen, 28 Register | 1000ms |
 | POWER schreiben: RAIL oder PORT_WANT, auf Board 3 auch SUPPLY OUTPUT, vom Bildschirm | ein EIN nach 2s Halten, einmal gesendet; ein AUS beim Druck, vor jedem Lesen und wiederholt bis zur Antwort; danach POWER und SUPPLY neu gelesen |
 
-### Der Bildschirm des Servomoduls
+### Der Bildschirm des Servo Moduls
 
-Der Bildschirm des ES3C28P ([Der Bildschirm des Servomoduls](Nodes-servo-de.md))
+Der Bildschirm des ES3C28P ([Der Bildschirm des Servo Moduls](Nodes-servo-de.md))
 zeigt die Ausgänge des IOmcu und schaltet die Schiene und die Ports über
 POWER: ein EIN nach 2s Halten unter den Bedingungen, die ein ARM braucht,
 ein AUS beim Druck.
 
-### Sicherheit am Servomodul
+### Sicherheit am Servo Modul
 
 Die Aus-Schreibvorgänge sind ARM 0 und THROTTLE 0 auf CONTROL, RAIL 0 und
 PORT_WANT 0 auf POWER und OUTPUT 0 auf SUPPLY. Sie sind ab dem Start
@@ -666,7 +667,7 @@ gesendeten. Ein Lesen, das auf seine Antwort wartet, wird dann aufgegeben,
 so gehen ARM 0 nach einem SAFE und THROTTLE 0 nach den 150ms mit der
 nächsten Pumpe hinaus.
 
-| Ereignis | Das Servomodul |
+| Ereignis | Das Servo Modul |
 | --- | --- |
 | kein KEEPALIVE seit dem Start (STANDALONE) | keine Heartbeat-Flanke; ARM 0; jedes ARM abgelehnt |
 | ein KEEPALIVE ohne STOP-Flag auf einer angenommenen Verbindung, der Core2350B antwortet als Board 3 | alle 20ms eine Flanke auf IO21 |
@@ -693,7 +694,7 @@ vertraut wird, beendet das Schalten: SAFE.
 Die Writes des Panels und den Zustands-Frame des Moduls beschreibt
 [Die Verbindung zum Panel](Nodes-servo-de.md#die-verbindung-zum-panel), den
 Client des Panels
-[Das Panel und das Servomodul](Nodes-servo-de.md#das-panel-und-das-servomodul).
+[Das Panel und das Servo Modul](Nodes-servo-de.md#das-panel-und-das-servo-modul).
 
 
 Das Modul sendet sein Advertising als `rcbench-pwr-XXXX` oder `rcbench-bal-XXXX`, die letzten zwei
@@ -707,7 +708,7 @@ von 247 an und keine eigenen Verbindungsparameter.
 | --- | --- | --- |
 | STREAM | NOTIFY | Leistung: Fenster alle 20ms, Akkumulatoren und Extremwerte alle 500ms; Auswuchten: ein Bericht alle 250ms; Winkel: ein Frame alle 20ms; Servo: sein Zustand alle 100ms, nach SRV_PWREP das Schienenpaket daneben; jede Rolle: das STATUS-Paket alle 1000ms |
 | STATUS | READ, NOTIFY | Akku, Flags, Firmwareversion mit ihrem rc, Zähler, alle 1000ms |
-| CONTROL | WRITE, WRITE WITHOUT RESPONSE | RUN mit einem Tag von 1 bis 255, SLEEP, OFF; LANG (0 Englisch, 1 Deutsch) und SHUNT (50 bis 10.000µΩ) am Leistungsmodul; BLADES (1 bis 12) und RPM am Auswuchtmodul; SRV_KA, SRV_STOP, SRV_ARM, SRV_SAFE, SRV_PWREP, SRV_POWER und LANG am Servomodul |
+| CONTROL | WRITE, WRITE WITHOUT RESPONSE | RUN mit einem Tag von 1 bis 255, SLEEP, OFF; LANG (0 Englisch, 1 Deutsch) und SHUNT (50 bis 10.000µΩ) am Leistungsmodul; BLADES (1 bis 12) und RPM am Auswuchtmodul; SRV_KA, SRV_STOP, SRV_ARM, SRV_SAFE, SRV_PWREP, SRV_POWER und LANG am Servo Modul |
 | INFO | READ | Protokoll, Rolle, Board, Adresse; die gefundene Adresse des INA228 (0 keine), ADCRANGE und Shunt (0 am Auswuchtmodul) |
 
 Ein Write, den die Rolle nicht annimmt oder der eine andere Länge hat,
@@ -879,8 +880,8 @@ Panels. Das Auswuchtmodul ist der vierte Client, Owner 3
   dessen erstes RUN-Paket ein anderes Tag trägt, ein neu gestartetes
   Modul, bekommt den Write noch einmal.
 
-INA228-QUELLE (WIRED, NODE, SERVOMODUL; Vorgabe WIRED) legt fest, wessen
-INA228 MOTOR & ESC speist; SERVOMODUL ist der des Servomoduls (Screens-de.md). Sie ändert sich nur bei SAFE: bei ARMED hat ihre Zeile keine
+INA228-QUELLE (WIRED, NODE, SERVO MODUL; Vorgabe WIRED) legt fest, wessen
+INA228 MOTOR & ESC speist; SERVO MODUL ist der des Servo Moduls (Screens-de.md). Sie ändert sich nur bei SAFE: bei ARMED hat ihre Zeile keine
 Tasten, ein Druck darauf zeigt `Nur bei SAFE einstellbar` auf dem Band, und
 `settings_set()` und Zurücksetzen lassen sie stehen
 (`settings_safe_only()`), ebenso MODUL-SHUNT. Mit NODE nach jedem Lesen
@@ -1069,7 +1070,7 @@ Bytes, 41,1% eines Slots; das des Auswuchtmoduls 680.512 Bytes, 43,3%, mit dem P
 
 ## Bauen und Flashen
 
-Der Build wählt das Image (`main/Kconfig.projbuild`): seine Update-Art und die Rolle, in der es ohne gespeicherte Rolle startet (`main/node_role.c`, `main/node_roles.c`, im Node-Kern `shared/ncore/ncore_role.c`). `rcbench-node-pwr` (Art 2, Standard Power) und `rcbench-node-bal` (Art 3, Standard Balance) auf dem C6-Zero bieten beide Rollen an, `rcbench-node-display` (Art 4) nur Power, `rcbench-node-ws185` (Art 6, Standard Power) und `rcbench-node-ws169` (Art 8, Standard Angle) Power und Angle, das Servomodul (Art 0, nur USB) nur Servo: Es treibt die Pins RUN und Heartbeat des Core2350B, für die nur sein Board verdrahtet ist. Jedes Image trägt den Rolleneintrag (`DEVOTA_ROLE`, Magic 0x52626372, Art, Protokoll 1) bei Byte 288 des Anwendungsimages, das des Servomoduls mit Art 0; Leser wie der Web-Flasher und die Android-App unterscheiden das Image des Servomoduls daran von dem des Anzeigemoduls (Art 4). Ein Servomodul-Image von v0.24.0-rc5 oder früher hat keinen Eintrag und gilt als Image des Anzeigemoduls.
+Der Build wählt das Image (`main/Kconfig.projbuild`): seine Update-Art und die Rolle, in der es ohne gespeicherte Rolle startet (`main/node_role.c`, `main/node_roles.c`, im Node-Kern `shared/ncore/ncore_role.c`). `rcbench-node-pwr` (Art 2, Standard Power) und `rcbench-node-bal` (Art 3, Standard Balance) auf dem C6-Zero bieten beide Rollen an, `rcbench-node-display` (Art 4) nur Power, `rcbench-node-ws185` (Art 6, Standard Power) und `rcbench-node-ws169` (Art 8, Standard Angle) Power und Angle, das Servo Modul (Art 0, nur USB) nur Servo: Es treibt die Pins RUN und Heartbeat des Core2350B, für die nur sein Board verdrahtet ist. Jedes Image trägt den Rolleneintrag (`DEVOTA_ROLE`, Magic 0x52626372, Art, Protokoll 1) bei Byte 288 des Anwendungsimages, das des Servo Moduls mit Art 0; Leser wie der Web-Flasher und die Android-App unterscheiden das Image des Servo Moduls daran von dem des Anzeigemoduls (Art 4). Ein Image des Servo Moduls von v0.24.0-rc5 oder früher hat keinen Eintrag und gilt als Image des Anzeigemoduls.
 Die Rolle liegt im NVS (Namensraum "node", Schlüssel "role"); `role pwr` oder `role bal` an der Konsole oder das CONTROL-Schreiben ROLE des Panels (0x0C, [protocols/rcnode](https://github.com/subtilitas/rcbench/blob/main/protocols/rcnode/README.md)) aus MODULROLLE in SETUP > WIRELESS ([Die Rolle](Nodes-setup-de.md#die-rolle)) setzt sie, und das Modul startet 200ms später in ihr neu. Abgelehnt wird eine Rolle, die das Image nicht anbietet, und ein Wechsel, solange die laufende Rolle das Modul belegt (ein Akku am XT60 des Power-Moduls) oder ein Firmware-Update läuft. Ohne gespeicherte Rolle startet die Standardrolle. [Der Node-Kern](Nodes-core-de.md#rollen) hält die Tabelle der Images und die Regeln. Ein C6-Modul nimmt weiter das Image seiner Update-Art, welche Rolle es auch fährt; CONFIG nennt die Art (Bits 4-7), und UPDATES am Panel sendet aus beiden Modulzeilen das Image dieser Art (`devimg_node_image()` in `shared/devupd/devimg.c`).
 
 ```sh
@@ -1119,7 +1120,7 @@ Ein Release enthält dafür `rcbench-node-display-merged-<version>.bin` für
 USB und `rcbench-node-display-<version>.bin` für das Update über
 Bluetooth LE.
 
-Das Servomodul ([Das Servomodul](#das-servomodul)) auf demselben Board:
+Das Servo Modul ([Das Servo Modul](#das-servo-modul)) auf demselben Board:
 
 ```sh
 idf.py -B build-srv -D SDKCONFIG=build-srv/sdkconfig \
@@ -1130,7 +1131,7 @@ esptool.py --chip esp32s3 write_flash 0x0 \
   build-srv/rcbench-node-srv-merged.bin
 ```
 
-Der CI-Job "Node image" baut sein Image als `rcbench-node-srv-merged-<version>.bin`. Ein Release enthält es mit `.sig`-Datei, der [Web-Flasher](../flasher/README.md) führt es als Servomodul. Das Servomodul nimmt kein Update über Bluetooth LE.
+Der CI-Job "Node image" baut sein Image als `rcbench-node-srv-merged-<version>.bin`. Ein Release enthält es mit `.sig`-Datei, der [Web-Flasher](../flasher/README.md) führt es als Servo Modul. Das Servo Modul nimmt kein Update über Bluetooth LE.
 
 Das runde Modul (ESP32-S3-Touch-LCD-1.85, [Das runde Modul](#das-runde-modul)):
 
@@ -1209,7 +1210,7 @@ des Gleichanteils:
 Der Start schreibt `rcbench node <version>, role pwr, <n> timer wakes before
 this start`.
 
-Die Zeile des Servomoduls:
+Die Zeile des Servo Moduls:
 
 ```text
 I (5123) node: srv iomcu up, panel LINKED, SAFE, beat on, faults 0x0000, answered 1520, unanswered 0, refused 0; link up -58dBm, sub 0, bat 0.00V, errors 0, resets 0, dropped 0
@@ -1236,7 +1237,7 @@ I (5123) node: srv iomcu up, panel LINKED, SAFE, beat on, faults 0x0000, answere
   Anzeigemoduls geänderten Shunt bei seiner nächsten Verbindung
   ([Nodes-setup](Nodes-setup-de.md#aktuelle-einschränkungen)).
 
-- Das Servomodul nimmt kein Firmware-Update über Bluetooth LE an und
+- Das Servo Modul nimmt kein Firmware-Update über Bluetooth LE an und
   aktualisiert den Core2350B nicht: Der Tunnel sperrt die Update-Pages für
   Schreibzugriffe. Ein THROTTLE nimmt es als SRV_THR von jedem Central an,
   dessen Verbindung eine Haltung auf der ARM- oder ACCEPT-Karte des Moduls

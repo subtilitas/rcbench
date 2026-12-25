@@ -1,6 +1,6 @@
 /**
  * @file
- * @brief The remote servo node's PIO placement on the SDK (boards 3 and
+ * @brief The servo node's PIO placement on the SDK (boards 3 and
  *        4); see iomcu_rsn_pio.h.  The rules are shared/outputs/rsn_pio.c's,
  *        host-tested in test_rsn_pio.
  *

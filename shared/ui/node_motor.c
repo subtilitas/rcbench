@@ -17,7 +17,7 @@
 /** @brief The node's outputs S1 to S9. */
 #define NODE_OUTS 9u
 
-/** @brief Board 4, the rsn9 carrier: the board a run on the node needs. */
+/** @brief Board 4, the servo node(9x): the board a run on the node needs. */
 #define NODE_BOARD_RSN9 4u
 
 /**

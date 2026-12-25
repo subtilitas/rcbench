@@ -470,6 +470,7 @@ foreach(suite
     hinge
     hitec_card
     hitec_card_run
+    hitec_connect_grey
     hitec_find
     hitec_line
     hitec_link
@@ -549,6 +550,7 @@ foreach(suite
     keypad_sign
     knob
     kst_card
+    kst_connect_grey
     kst_cycle_wait
     kst_file
     kst_link
@@ -1079,6 +1081,7 @@ foreach(suite
     supply_layout
     supply_link
     supply_link_again
+    supply_on_grey
     supply_own
     supply_page
     supply_pdmini
@@ -1437,6 +1440,31 @@ target_include_directories(test_nc_glue PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/nodecore/include"
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/nodecore/power"
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/nodecore/touch")
+# The start and the points of each display node's touch controller: the same
+# source with the board's header.
+rcbench_suite(nc_touch_es3c28p)
+rcbench_suite(nc_touch_ws169)
+rcbench_suite(nc_touch_ws185)
+foreach(board es3c28p ws169 ws185)
+    target_sources(test_nc_touch_${board} PRIVATE
+        "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/nodecore/touch/nc_touch.c")
+    target_include_directories(test_nc_touch_${board} PRIVATE
+        "${CMAKE_CURRENT_SOURCE_DIR}/stub/${board}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/nc_stub"
+        "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/nodecore/include"
+        "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/nodecore/touch")
+endforeach()
+# What the screens of the power and the angle role show, behind its lock.
+rcbench_suite(node_vals)
+target_sources(test_node_vals PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_vals.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_vmodel.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_graph.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_light.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_text.c")
+target_include_directories(test_node_vals PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/nc_stub"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main")
 rcbench_suite(node_vmodel)
 target_sources(test_node_vmodel PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_vmodel.c")
@@ -1561,7 +1589,8 @@ target_include_directories(render_sbk_views PRIVATE
 target_compile_options(render_sbk_views PRIVATE ${STRICT})
 # PLANE's views (render_plane.c), compiled here for the same reason.
 add_library(render_plane_views OBJECT render_plane.c
-            render_plane_batch.c render_plane_sum.c servo_limit_state.c)
+            render_plane_batch.c render_plane_file.c render_plane_sum.c
+            servo_limit_state.c)
 target_link_libraries(render_plane_views PRIVATE ${UNDER_TEST} rcbench_mstime)
 target_include_directories(render_plane_views PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}" "${CMAKE_CURRENT_SOURCE_DIR}/../../shared/ui")
@@ -1631,6 +1660,46 @@ target_sources(test_node_srv_bond PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_bond.c")
 target_include_directories(test_node_srv_bond PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main")
+# The servo role's part of the node's Bluetooth LE: the gate of its CONTROL
+# writes by the link's bond, and what each carries on (node_srv_ble.c).
+rcbench_suite(node_srv_ble)
+target_sources(test_node_srv_ble PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_ble.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_bond.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_frame.c")
+target_include_directories(test_node_srv_ble PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/stub/es3c28p_srv"
+    "${CMAKE_CURRENT_SOURCE_DIR}/nc_stub"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/nodecore/include"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main")
+# The servo role from its table entry to the pump's posts: the node's GATT
+# callback on a stand-in of NimBLE (node_ble.c), the role's choice
+# (node_role.c) and the servo's hooks and sink as the image links them.  A
+# STOP must reach node_srv_post_stop(), and an image without the hooks must
+# not start (test_node_role_refused, with a table of its own).
+rcbench_suite(node_srv_role)
+target_sources(test_node_srv_role PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_ble.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_role.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_roles.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_ble.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_bond.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_frame.c")
+rcbench_suite(node_role_refused)
+target_sources(test_node_role_refused PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_role.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_roles.c")
+foreach(suite node_srv_role node_role_refused)
+    target_include_directories(test_${suite} PRIVATE
+        "${CMAKE_CURRENT_SOURCE_DIR}/stub/es3c28p_srv"
+        "${CMAKE_CURRENT_SOURCE_DIR}/nc_stub"
+        "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/nodecore/include"
+        "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/nodecore/ble"
+        "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/nodecore/store"
+        "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/devota/include"
+        "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main")
+endforeach()
 # The servo node's run grant: one 2s hold on the RUN card arms a node run
 # for its whole run, and a bonded central's ARM in APP MODE takes no card
 # (node_srv_grant.c, with the card, the policy and the bond).
@@ -1913,7 +1982,7 @@ foreach(suite servo_rudder_panel servo_rudder_steps servo_rudder_zero rudder_lay
         servo_ready_tags servo_fed_gate servo_limit_hitec servo_drive_supply servo_power_view
         servo_limit_hitec_stop servo_limit_panel servo_end_ask servo_run_power
         servo_family_pick hitec_series_row
-        kst_panel_frame kst_panel_limrun hitec_panel_frame prog5v_servo servo_supply prog5v_input prog5v_leave prog5v_leave_hitec servo_hub
+        kst_connect_grey kst_panel_frame kst_panel_limrun hitec_panel_frame prog5v_servo servo_supply prog5v_input prog5v_leave prog5v_leave_hitec servo_hub
         servo_angle_pick servo_settings_rows servo_profile_live servo_lists_rows
         servo_live_zero graph_key servo_node_source servo_angle_pick_node
         prog_node)

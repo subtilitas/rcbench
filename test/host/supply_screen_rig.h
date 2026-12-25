@@ -50,7 +50,21 @@ static inline void drain(void)
     while (supply_screen_poll_cmd(&junk)) { }
 }
 
-/** @brief Clears both canvases and resets the settings and the supply screen. */
+/** @brief A sample of a supply that answers, 0V and 0A: OUTPUT ON takes a
+ *         hold from it on. */
+static inline void answers(void)
+{
+    const supply_state_t st = {
+        .ok = SUPPLY_OK_VOLTAGE | SUPPLY_OK_CURRENT,
+        .mode = SUPPLY_MODE_CV,
+        .online = true,
+    };
+
+    supply_screen_push(&st);
+}
+
+/** @brief Clears both canvases and resets the settings and the supply screen,
+ *         the supply answering. */
 static inline void fresh(void)
 {
     if (fb == NULL) {
@@ -69,6 +83,7 @@ static inline void fresh(void)
     scr = supply_screen();
     scr->reset();
     supply_screen_settings_loaded();
+    answers();
     drain();
 }
 

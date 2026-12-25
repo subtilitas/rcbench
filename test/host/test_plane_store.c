@@ -117,7 +117,7 @@ TEST_CASE(the_list_is_by_name_and_names_a_damaged_file)
     pcard_fresh();
     plane_t p = fresh(PLANE_GLIDER);
     CHECK_EQ(plane_set_servo(&p, PLANE_K_RUDDER_1, id_of(1u), NULL), PLANE_OK);
-    CHECK_EQ(plane_set_node(&p, ADDR, "RSN9"), PLANE_OK);
+    CHECK_EQ(plane_set_node(&p, ADDR, "rcbench-srv-3A10"), PLANE_OK);
     pcard_plane("zephyr", &p);
     p = fresh(PLANE_DELTA);
     pcard_plane("Bee", &p);
@@ -141,7 +141,7 @@ TEST_CASE(the_list_is_by_name_and_names_a_damaged_file)
     CHECK_EQ(g_done.plane[3].positions, 6);
     CHECK_EQ(g_done.plane[3].servos, 1);
     CHECK(g_done.plane[3].on_node);
-    CHECK_STR_EQ(g_done.plane[3].node, "RSN9");
+    CHECK_STR_EQ(g_done.plane[3].node, "rcbench-srv-3A10");
     g_card.fail_read = true;
     CHECK_EQ(run(&q), PLANE_ST_OK);
     CHECK_EQ(g_done.plane[0].err, PLANE_FILE_ERR_ARG);

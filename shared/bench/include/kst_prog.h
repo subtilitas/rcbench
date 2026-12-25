@@ -1254,6 +1254,18 @@ void kst_prog_discard(kst_prog_t *p);
  */
 kst_prog_msg_id_t kst_prog_connect(kst_prog_t *p, uint8_t port);
 /**
+ * @brief What keeps a port in PWM from a CONNECT now, before anything is
+ *        sent: STOP latched, the bench ARMED, another target, no pin, the
+ *        supply's limits.  Says nothing and changes nothing; the button is
+ *        grey for any other answer than none.
+ *
+ * @param p    The programmer state.
+ * @param port The programming port, from 0.
+ * @return KST_PROG_MSG_NONE with nothing against it, and in every state
+ *         other than PWM.
+ */
+kst_prog_msg_id_t kst_prog_connect_gate(const kst_prog_t *p, uint8_t port);
+/**
  * @brief The next kst_prog_connect() asks whether a KST servo is there: a
  *        servo silent at the ENTER is the answer, said as ever and no fault
  *        (kst_link_outcome_fault()).  For one CONNECT; every other end of

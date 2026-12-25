@@ -1,5 +1,5 @@
 /*
- * The remote servo node, board 3 (shared/outputs/out_board_rsn.c,
+ * The servo node, board 3 (shared/outputs/out_board_rsn.c,
  * rsn_pins.h, board_fix.c): its entry, its catalogue and its roles.
  *
  * Under test: the board's entry and identity; the 27 catalogue entries

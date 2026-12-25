@@ -4,9 +4,9 @@
 
 Die Prüfstandskonsole liest und schreibt die Link-Pages des IOmcu über
 Kommandozeilen. Sie ist nur in Debug-Builds verfügbar, nicht in
-veröffentlichten Images, außer dem Konsolen-Image des rsn9-Carriers, das
+veröffentlichten Images, außer dem Konsolen-Image des Servo Modul(9x), das
 ein Release als eigenes Asset trägt
-([unten](#die-inbetriebnahme-des-rsn9-carriers)). Baue den IOmcu mit der Option `IOMCU_CONSOLE`,
+([unten](#die-inbetriebnahme-des-servo-modul9x)). Baue den IOmcu mit der Option `IOMCU_CONSOLE`,
 um seine serielle USB-Schnittstelle (Universal Serial Bus) dafür zu
 nutzen. Eine daran angeschlossene Station kann auf KST, SUPPLY, PROG,
 HITEC und die übrigen Pages aus [Der Link](Link-de.md) zugreifen, auch
@@ -453,13 +453,14 @@ Session und `guard` die letzte Ablehnung des Guards; `entries`, `reads`,
 `yge enter hand` an einer leeren Leitung, dann `yge stop`, dann eine
 Linkunterbrechung aus.
 
-## Die Inbetriebnahme des rsn9-Carriers
+## Die Inbetriebnahme des Servo Modul(9x)
 
 Das Konsolen-Image von Board 4 trägt die Befehle `rsn9 ...` für das erste
-Einschalten eines rsn9-Carriers (`firmware/iomcu/src/rsn9_console.c`).
+Einschalten eines Servo Modul(9x) (`firmware/iomcu/src/rsn9_console.c`).
 Anders als die übrigen Konsolen-Images aktiviert es den Watchdog des
 IOmcu: die Freigabe der Schiene nimmt RAIL_EN nur mit laufendem Watchdog
-auf high (Regel F10 der rsn9-Integrationsnotizen, Abschnitt 10.1).
+auf high (Regel F10 der Integrationsnotizen des Servo Modul(9x),
+Abschnitt 10.1).
 
 ```bash
 cmake -S firmware/iomcu -B firmware/iomcu/build-rsn9-console \
@@ -475,10 +476,10 @@ die anderen Images; der Web-Flasher bietet das Installations-Image nur im
 Advanced-Modus an. Es ist das einzige veröffentlichte Konsolen-Image: Jeder
 Host am USB-Port des Carriers schreibt darüber jede Link-Page, CONTROL und
 ARM eingeschlossen, ohne Bestätigung auf dem Carrier
-([Sicherheit: Das rsn9-Konsolen-Image](Safety-de.md#das-rsn9-konsolen-image)).
+([Sicherheit: Das Konsolen-Image des Servo Modul(9x)](Safety-de.md#das-konsolen-image-des-servo-modul9x)).
 CI prüft, dass das Konsolen-Image seine Befehle enthält und das
-rsn9-Release-Image kein Konsolenwort; ein `_Static_assert` in `main.c` lässt
-einen rsn9-Build scheitern, der den Schleifen-Watchdog aus ließe, und die
+Release-Image des Servo Modul(9x) kein Konsolenwort; ein `_Static_assert` in `main.c` lässt
+einen Build mit `IOMCU_BOARD=rsn9` scheitern, der den Schleifen-Watchdog aus ließe, und die
 Freigabe der Schiene liest WATCHDOG_CTRL_ENABLE, bevor sie RAIL_EN auf high
 nimmt.
 
@@ -497,7 +498,7 @@ nimmt.
 
 `rail` und `port` schreiben die Page POWER mit ihren eigenen Regeln
 ([Link: POWER auf Board 4](Link-de.md#power-auf-board-4)): ein lebender
-Heartbeat, also das Display mit der Servomodul-Firmware, ein Chip der
+Heartbeat, also das Display mit der Firmware des Servo Moduls, ein Chip der
 Stepping A4, die Portschalter und kein Gas-Ausgang auf dem Port. Ein
 abgewiesenes Schreiben gibt `nack POWER` mit dem Grund aus. `test` nimmt
 dieselben Regeln und dazu die Bank SAFE und RAIL 0; eine Abweisung gibt
@@ -523,7 +524,7 @@ einem Labornetzteil an VIN (J302) mit 12,0V und 1A Strombegrenzung:
    0x40, 0x41, 0x42 (INA3221), mit gestecktem J826-Modul auch auf 0x45
    oder 0x44. Die Leitungen von I2C1 bewegen sich nicht, oder 0x75 schweigt:
    seine Pull-ups hängen an der Versorgung des Wandlers, und die ist aus.
-5. Das Display mit der Servomodul-Firmware stecken. `rsn9 status` liest
+5. Das Display mit der Firmware des Servo Moduls stecken. `rsn9 status` liest
    heartbeat running.
 6. `rsn9 test f7`: pass, ack 10ms oder weniger, Abfall auf 1,0V in 20ms
    (10,5ms erwartet).
@@ -543,13 +544,13 @@ einem Labornetzteil an VIN (J302) mit 12,0V und 1A Strombegrenzung:
 12. `rsn9 port 1 on`, ein Servo an Port 1, `rsn9 port 1 off`, und so fort
     für jeden Port, dann `rsn9 rail off`.
 13. Das Display schaltet die Schiene ebenso, mit dem Panel mit dem
-    Servomodul verbunden: 2s Halten auf `2s: SCHIENE EIN` schreibt das
+    Servo Modul verbunden: 2s Halten auf `2s: SCHIENE EIN` schreibt das
     Register RAIL auf 1 beim geltenden RAIL_MV (5000 nach einem Neustart),
     und die Schienenleiste zeigt `SCHIENE EIN 5.00V`; ein Druck auf
     `SCHIENE AUS` schreibt RAIL auf 0. Die Kanalansicht jedes Ports schaltet sein
     `PORT_WANT`-Bit auf dieselbe Weise. Eine Ablehnung steht 3s lang im
     Band des Displays
-    ([Der Bildschirm des Servomoduls](Nodes-servo-de.md#die-schiene)).
+    ([Der Bildschirm des Servo Moduls](Nodes-servo-de.md#die-schiene)).
 
 Danach die Prüfungen aus der Liste der unbekannten Werte der
 Integrationsnotizen, mit Oszilloskop und Messgerät:
@@ -566,7 +567,7 @@ Integrationsnotizen, mit Oszilloskop und Messgerät:
 
 Diese Funktion ist nur in Debug-Builds enthalten. Kein veröffentlichtes
 Panel-Image enthält die Weiterleitung. Von den IOmcu-Images wird nur das
-rsn9-Konsolen-Image veröffentlicht; seine CONSOLE-Page (0xE0) antwortet auf
+Konsolen-Image des Servo Modul(9x) veröffentlicht; seine CONSOLE-Page (0xE0) antwortet auf
 seinem Link zum Display wie in jedem Konsolen-Image.
 
 Ein mit `RCBENCH_PANEL_CONSOLE` gebautes Panel leitet seine seriellen

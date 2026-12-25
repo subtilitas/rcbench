@@ -5,8 +5,8 @@ nodes: the power node, an ESP32-C6 that reads an INA228 on the ESC's
 (electronic speed controller's) XT60 power path, and the balance node, an
 ESP32-C6 with a vibration sensor and an index sensor, and the angle node, a
 Waveshare ESP32-S3-Touch-LCD-1.69 or -1.85 that reads a control surface's deflection
-from its accelerometer, and the servo node, the remote servo node's ES3C28P
-beside its IOmcu. A node sends finished readings. The node firmware
+from its accelerometer, and the servo node, an ES3C28P
+beside its own IOmcu. A node sends finished readings. The node firmware
 (`firmware/node`) encodes the packets, the panel decodes them, and the host
 suite holds both to one layout.
 
@@ -615,7 +615,7 @@ The node's side is
   by it, never by a name.
 - `rcnode_name_role()` takes a name a scan kept and gives the role its
   prefix names, 0 for another name.
-- Role 3 (`RCNODE_ROLE_SERVO`), the remote servo node's ES3C28P, has its
+- Role 3 (`RCNODE_ROLE_SERVO`), the servo node's ES3C28P, has its
   name and its advertising. `rcnode_adv_match()`, `rcnode_adv_maker_role()`
   and `rcnode_name_role()` give role 3 for it, so the panel's scan for
   servo nodes lists it by its manufacturer data and the scans for the

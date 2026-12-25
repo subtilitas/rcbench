@@ -54,7 +54,7 @@ bilden sie auf die Namen des Projekts ab.
 | Board | Header | INFO-Byte oder Hardware-Wert | Chip | Display | Touch | Zellenmessung | Strom-Latch | Images (Update-Art) |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Waveshare ESP32-C6-Zero | `nc_board_c6zero.h` | Board 1 | ESP32-C6 | keins | keiner | GPIO3, ADC1 (Analog-Digital-Wandler, Einheit 1) Kanal 3, Teiler 2 (200kΩ über 200kΩ) | keiner: das Modul schläft im Leerlauf | `rcbench-node-pwr` (2), `rcbench-node-bal` (3) |
-| LCDWIKI ES3C28P | `nc_board_es3c28p.h` | Board 2 | ESP32-S3 | ILI9341V, 320 × 240, SPI (Serial Peripheral Interface) | FT6336G an 0x38 | IO9, Teiler 2 | keiner: immer an | `rcbench-node-display` (4); das Servomodul (0, nur USB) |
+| LCDWIKI ES3C28P | `nc_board_es3c28p.h` | Board 2 | ESP32-S3 | ILI9341V, 320 × 240, SPI (Serial Peripheral Interface) | FT6336G an 0x38 | IO9, Teiler 2 | keiner: immer an | `rcbench-node-display` (4); das Servo Modul (0, nur USB) |
 | Waveshare ESP32-S3-Touch-LCD-1.85 | `nc_board_ws185.h` | Board 3 | ESP32-S3, 16MB Flash | ST77916, 360 × 360, QSPI (Quad SPI) | CST816 an 0x15 | IO8, ADC1 Kanal 7, Teiler 3 | IO7 | `rcbench-node-ws185` (6) |
 | Waveshare ESP32-S3-Touch-LCD-1.69 | `nc_board_ws169.h` | Board 5 | ESP32-S3, 16MB Flash | ST7789V2, 280 × 240, SPI | CST816 an 0x15 | IO1, ADC1 Kanal 0, Teiler 3, 6dB | IO41 | `rcbench-node-ws169` (8) |
 | M5Stack Dial v1.1 | `nc_board_m5dial.h` | Hardware 1 | ESP32-S3 | GC9A01, 240 × 240, SPI | FT3267 an 0x38 | keine | GPIO46 | `rcbench-dial` (1) |
@@ -76,7 +76,7 @@ reserviert.
 | Untersystem | Hardware-Hälfte (`firmware/nodecore`) | Hälfte in reinem C | Host-Test |
 | --- | --- | --- | --- |
 | Display | `lcd/nc_lcd.c`, `ili9341.c`, `gc9a01.c`, `st77916.c`, `st7789.c` | keine; die Gesichter zeichnen `shared/gfx` und `shared/dial` | die Suiten der Gesichter |
-| Touch | `touch/nc_touch.c` | `shared/touch/ft5x06.c`, `cst816.c`, `touch_hold.c` | `test_ft5x06`, `test_cst816`, `test_touch_hold` |
+| Touch | `touch/nc_touch.c` | `shared/touch/ft5x06.c`, `cst816.c`, `touch_hold.c`, `touch_map.c` | `test_ft5x06`, `test_cst816`, `test_touch_hold`, `test_touch_merge`; `test_nc_touch_es3c28p`, `test_nc_touch_ws185` und `test_nc_touch_ws169` bauen `nc_touch.c` gegen Ersatz für ESP-IDF |
 | Strom | `power/nc_power.c` | `shared/ncore/ncore_policy.c`, `ncore_latch.c` | `test_ncore_policy`, `test_ncore_latch`, `test_node_policy` |
 | Speicher und Konsole | `store/nc_nvs.c`, `store/nc_console.c` | `shared/ncore/ncore_store.c` | `test_ncore_store`, `test_node_store` |
 | Bluetooth LE | `ble/nc_ble.c` | keine | `test_rcnode_golden`, `test_dialknob_golden` halten die Bytes fest, die er als Advertising sendet |
@@ -105,19 +105,36 @@ Boards.
 
 ### Touch
 
-`nc_touch_add()` fügt den Controller des Boards einem I2C-Bus (Inter-Integrated
-Circuit) hinzu, den der Aufrufer besitzt, und prüft ihn; `nc_touch_read()`
-liest den ersten Punkt. Der Aufrufer setzt den Baustein zurück und bildet
-seine Koordinaten auf den Bildschirm ab. Die Registerdecoder sind reines C:
-`ft5x06.c` liest den FT6336G und den FT3267 (dieselben Register),
-`cst816.c` den CST816S und den CST816T.
+Die Anzeigemodule starten den Controller in bis zu drei Aufrufen. Was
+zwischen den Boards verschieden ist, steht in `nc_board_*.h` als die
+Konstanten `NC_TP_*`:
 
-`nc_touch_poll()` unterscheidet eine fehlgeschlagene Lesung von keinem
-Finger. Der 1.85 und der 1.69 nutzen es mit `touch_hold.c`: Eine
-fehlgeschlagene Lesung behält den letzten Zustand des Fingers für bis zu 3
-Lesungen (60ms), die nächste beendet den Finger ohne Antippen. Für
-`nc_touch_read()`, das der ES3C28P und die Dials nutzen, ist eine
-fehlgeschlagene Lesung kein Finger.
+- `nc_touch_reset()` hält `NC_PIN_TP_RST` für `NC_TP_RST_LOW_MS` auf Low und
+  wartet dann `NC_TP_RST_WAIT_MS`: 10ms und 300ms beim ES3C28P, 10ms und
+  50ms beim 1.69. Der 1.85 hat beide nicht: Sein Reset liegt am
+  I/O-Expander, und `node_ws185.c` steuert ihn.
+- `nc_touch_bus()` öffnet den I2C-Bus (Inter-Integrated Circuit) beim 1.85
+  und beim ES3C28P in der Servorolle, mit den Pull-ups des Chips, wo
+  `NC_TP_PULLUP` 1 ist. Beim ES3C28P in der Anzeigerolle liegt der Touch am
+  Bus des INA228, den `pwr` öffnet, beim 1.69 an dem Bus, den
+  `node_ws169.c` öffnet.
+- `nc_touch_start()` fügt den Controller dem Bus mit 400kHz (`NC_TOUCH_HZ`)
+  hinzu und prüft ihn. Mit `NC_TP_NO_SLEEP`, beim 1.85 und beim 1.69,
+  schaltet es vorher den automatischen Schlaf des Controllers ab.
+
+`nc_touch_point()` liest den ersten Punkt und bildet ihn auf das Bild ab:
+von `NC_TP_W` × `NC_TP_H` des Glases, gedreht um `NC_TP_ROTATION`, auf
+`NC_LCD_W` × `NC_LCD_H`, über `touch_map.c`. Es unterscheidet eine
+fehlgeschlagene Lesung von keinem Finger. Der 1.85 und der 1.69 nutzen es
+mit `touch_hold.c`: Eine fehlgeschlagene Lesung behält den letzten Zustand
+des Fingers für bis zu 3 Lesungen (60ms), die nächste beendet den Finger
+ohne Antippen. Beim ES3C28P ist eine fehlgeschlagene Lesung kein Finger.
+
+Die Dials nutzen `nc_touch_add()` und `nc_touch_read()`: Der Aufrufer
+besitzt den Bus, setzt den Baustein zurück und bildet seine Koordinaten auf
+den Bildschirm ab, und eine fehlgeschlagene Lesung ist kein Finger. Die
+Registerdecoder sind reines C: `ft5x06.c` liest den FT6336G und den FT3267
+(dieselben Register), `cst816.c` den CST816S und den CST816T.
 
 ### Strom
 
@@ -180,13 +197,23 @@ ihm einen `nc_ble_proto_t`: seine GATT-Tabelle (Generic Attribute Profile)
 und die Rückrufe `sync`, `adv`, `connected`, `disconnected` und `subscribe`.
 `adv()` füllt die Advertising-Daten und die Scan-Antwort (höchstens je 31 Bytes,
 `NC_BLE_AD_MAX`), das Intervall in ms und eine optionale Accept-Liste. Es
-gibt höchstens eine Zentrale zugleich, kein Pairing und kein Bonding. Das
+gibt höchstens eine Zentrale zugleich. Pairing und Bonding sind Sache des
+Protokolls: Der optionale Rückruf `security` nimmt die Ereignisse des Security
+Manager, ohne ihn gibt es beides nicht. Das
 Advertising läuft, solange keine Verbindung steht und `adv()` Daten gibt: nach
 dem Sync des Hosts, nach einem fehlgeschlagenen Verbinden, nach einem
 Trennen und wenn sie endet. Die Geräteseite des Updates (`firmware/devota`)
 hängt sich an dieselben GAP-Ereignisse. GATT-Tabelle, Nutzdaten und Rückrufe
 von rcnode sind `firmware/node/main/node_ble.c`; die des Dial sind
 `firmware/dial/main/dial_ble.c`.
+
+Eine Rolle eines Moduls fügt ihren eigenen Teil über das Feld `ble` ihres
+`node_role_t` (`firmware/node/main/node.h`) hinzu: CONTROL-Writes in eigenem
+Aufbau, die Prüfung der dekodierten und einen Security Manager. Die
+Servorolle hat einen (`firmware/node/main/node_srv_ble.c`) und damit das
+Bonding mit dem Panel; bei den anderen Rollen ist das Feld NULL.
+`NODE_PKT_MAX` und `NODE_CTL_MAX` (`node_board.h`) bemessen die Puffer nach
+den längsten Paketen der Rollen des Images.
 
 ## Rollen
 
@@ -200,12 +227,12 @@ sind `firmware/node/main/node_role.c`.
 | `rcbench-node-pwr` | C6-Zero (1) | 2 | POWER | POWER, BALANCE |
 | `rcbench-node-bal` | C6-Zero (1) | 3 | BALANCE | POWER, BALANCE |
 | `rcbench-node-display` | ES3C28P (2) | 4 | POWER | POWER |
-| Servomodul | ES3C28P (2) | 0 | SERVO | SERVO |
+| Servo Modul | ES3C28P (2) | 0 | SERVO | SERVO |
 | `rcbench-node-ws185` | 1.85 (3) | 6 | POWER | POWER, ANGLE |
 | `rcbench-node-ws169` | 1.69 (5) | 8 | ANGLE | ANGLE, POWER |
 
 Die Rollennummern sind die von rcnode: POWER 1, BALANCE 2, SERVO 3, ANGLE 4
-(`RCNODE_ROLE_*`); der Kern nimmt 1 bis 7. Das Servomodul ist ein eigenes
+(`RCNODE_ROLE_*`); der Kern nimmt 1 bis 7. Das Servo Modul ist ein eigenes
 Image: Seine Firmware treibt die Pins RUN und Heartbeat des Core2350B, für
 die nur die Servo-Verdrahtung des ES3C28P ausgelegt ist.
 
@@ -259,7 +286,11 @@ gewollten Änderung der Fakten eines Images neu ([Bauen](Building-de.md#werkzeug
 ## Ein Board hinzufügen
 
 1. `firmware/nodecore/include/nc_board_<name>.h` mit den Konstanten des
-   Boards anlegen und sein `#elif` in `nc_board.h` ergänzen.
+   Boards anlegen und sein `#elif` in `nc_board.h` ergänzen. Ein
+   Anzeigemodul mit Touch nennt `NC_TP_ADDR`, `NC_TP_W`, `NC_TP_H` und
+   `NC_TP_ROTATION`; `NC_TP_RST_LOW_MS` und `NC_TP_RST_WAIT_MS`, wo ein Pin
+   den Controller zurücksetzt; `NC_TP_PULLUP`, wo `nc_touch_bus()` den Bus
+   öffnet; `NC_TP_NO_SLEEP`, wo der Controller von selbst einschläft.
 2. Die Kconfig-Wahl des Boards (`firmware/node/main/Kconfig.projbuild` oder
    die des Dial) und eine Datei `sdkconfig.<name>` ergänzen.
 3. Für ein Modul: das `RCNODE_BOARD_*` des Boards und seine Update-Art in

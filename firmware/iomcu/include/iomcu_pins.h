@@ -35,7 +35,7 @@
  * chooses it: rp2350_can (the default) builds the module wired by hand,
  * rbmod the carrier, whose role pins are in shared/outputs/out_board_rbmod.c
  * (IOMCU_BOARD_RBMOD=1).  Both boards hold the same module, so the CAN and
- * heartbeat pins below are the same on both.  rsn builds the remote servo
+ * heartbeat pins below are the same on both.  rsn builds the servo
  * node's Core2350B (IOMCU_BOARD_RSN=1, shared/outputs/out_board_rsn.c and
  * rsn_pins.h): its heartbeat is GPIO 3 as well, and it has no CAN
  * controller.  rsn9 builds the rsn9 carrier's RP2354B (IOMCU_BOARD_RSN9=1,
@@ -55,7 +55,7 @@
 
 /**
  * @brief Whether the board carries the XL2515 CAN controller: 1 on the
- *        RP2350-CAN module and the rbmod carrier, 0 on the remote servo
+ *        RP2350-CAN module and the rbmod carrier, 0 on the servo
  *        node and the rsn9 carrier, whose GPIO 8 to 12 are port switch
  *        enables.
  *
@@ -72,7 +72,7 @@
 /**
  * @brief Whether the image serves an S.BUS output (protocols/sbus, the
  *        SBUS_CTL page, LINK_CAP_SBUS_OUT): 1 on the RP2350-CAN module and
- *        the rbmod carrier, 0 on the remote servo node and the rsn9
+ *        the rbmod carrier, 0 on the servo node and the rsn9
  *        carrier, whose outputs are the servo rail's and take no S.BUS
  *        line.
  */
@@ -161,7 +161,7 @@
  * GPIO 4 and GPIO 1 (RSN9_RESERVED_MASK, rsn9_pins.h). */
 #define IOMCU_RESERVED_PINS RSN9_RESERVED_MASK
 #else
-/* The remote servo node: the heartbeat, the UART to the ES3C28P, the rail
+/* The servo node: the heartbeat, the UART to the ES3C28P, the rail
  * and port switch enables, the strap, the critical alert, the LED and the
  * PSRAM's chip select (rsn_pins.h). */
 #define IOMCU_RESERVED_PINS                                         \
