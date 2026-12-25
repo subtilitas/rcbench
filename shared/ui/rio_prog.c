@@ -584,6 +584,7 @@ void rio_prog_kst_feed(const rio_prog_pub_t *pub, kst_prog_feed_t *f)
     f->outcomes = pub->kst_outcomes;
     f->outcome = pub->kst_outcome;
     feed_ports(pub, &f->target, f->port_pin, &f->port_pin_known);
+    f->node = pub->k;
     f->supply_read = false;
     f->fixed_on = pub->port_on;
 }

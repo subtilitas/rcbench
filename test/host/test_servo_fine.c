@@ -356,7 +356,12 @@ TEST_CASE(a_lost_bench_ends_each_state_that_needs_it)
         CHECK_EQ(g.f.end, SERVO_FINE_END_NONE);
         rig_at(&g, (servo_fine_state_t)s);
         in.ack_age_ms = SERVO_FINE_ACK_MS + 1u;
-        servo_fine_tick(&g.f, &in, g.now);  /* the pulse is not taken */
+        /* The pulse is not taken: counted from the ARM, not from what was
+         * sent before it. */
+        const uint32_t from = g.f.drive_ms;
+        servo_fine_tick(&g.f, &in, from + SERVO_FINE_ACK_MS);
+        CHECK_EQ(g.f.end, SERVO_FINE_END_NONE);
+        servo_fine_tick(&g.f, &in, from + SERVO_FINE_ACK_MS + 1u);
         CHECK_EQ(g.f.end, drives ? SERVO_FINE_END_PULSE : SERVO_FINE_END_NONE);
 
         rig_at(&g, (servo_fine_state_t)s);

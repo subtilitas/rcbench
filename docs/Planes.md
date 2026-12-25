@@ -376,15 +376,19 @@ servo plugged in later has it in place of CENTER.
 3. The 2s hold writes the pulse as the servo's new center and reads it back. Hands off: the servo's
    power goes off and on twice.
 4. The servo holds PULSE CENTER with its new center. STANDS STRAIGHT goes on, ADJUST goes back to `-`
-   and `+`, and a 2s hold brings the old center back.
+   and `+`, and a 2s hold brings the old center back: the one this run read first, not the one it wrote
+   last. In a run started anew that is the center the run before left.
 
 All outputs go off at each end, also after STANDS STRAIGHT. These end it by themselves: 10min without a
 touch, with the last 60s counted down; more than 1.0A for 1500ms; 3.0A in one sample; a pulse that the
 IOmcu does not take for 300ms; and what ends every run.
 
 A write cut between the two registers of the center leaves a value that is not known. FINE CENTER and
-CENTER then do not start on that port until SERVO, tab KST, has read the servo
-([An interrupted write](ServoProgrammer.md#an-interrupted-write)). A new center opens a PASS of that surface again.
+CENTER of a batch then do not start on that port, whatever servo is on it. On SERVO, tab KST: READ ALL,
+then RESTORE, or discard the record ([An interrupted write](ServoProgrammer.md#an-interrupted-write)).
+
+A run that is stopped behind its write leaves the new center in the servo. RESTORE on SERVO, tab KST,
+brings the old one back, and the batch then counts the servo as unchanged. A new center opens a PASS of that surface again.
 
 RUDDER AUTO changes the travel, and with it the place of a servo whose center is off PULSE CENTER. In
 the simulation its last check fails with reason 316 from about 16us on, at goals of 20° and 18° and a tolerance of

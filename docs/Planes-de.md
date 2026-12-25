@@ -394,15 +394,20 @@ Prüfstand schaltet. Ein später eingestecktes Servo hat ihn anstelle des Zentri
 3. 2s Halten schreibt den Puls als neue Mitte in das Servo und liest sie zurück. Hände weg: Der Strom
    des Servos geht zweimal aus und wieder an.
 4. Das Servo hält PULSE CENTER mit der neuen Mitte. STEHT GERADE geht weiter, NACHSTELLEN führt zurück
-   zu `-` und `+`, und 2s Halten holt die alte Mitte zurück.
+   zu `-` und `+`, und 2s Halten holt die alte Mitte zurück: die zuerst in diesem Lauf gelesene, nicht
+   die zuletzt geschriebene. In einem neu gestarteten Lauf ist das die Mitte, die der Lauf davor hinterließ.
 
 Bei jedem Ende gehen alle Ausgänge aus, auch nach STEHT GERADE. Von selbst endet der Schritt: nach 10min ohne
 Berührung, die letzten 60s werden gezählt; bei mehr als 1.0A für 1500ms; bei 3.0A in einem Messwert; bei
 einem Puls, den der IOmcu 300ms lang nicht annimmt; und bei allem, was jeden Lauf beendet.
 
 Ein Schreiben, das zwischen den zwei Registern der Mitte abbricht, hinterlässt einen unbekannten Wert.
-FINE CENTER und das Zentrieren starten an diesem Port dann nicht, bis SERVO, Reiter KST, das Servo gelesen hat
-([Ein unterbrochenes Schreiben](ServoProgrammer-de.md#ein-unterbrochenes-schreiben)). Eine neue Mitte öffnet ein BESTANDEN dieses Ruders wieder.
+FINE CENTER und das Zentrieren einer Serie starten an diesem Port dann nicht, gleich welches Servo daran steckt.
+Auf SERVO, Reiter KST: ALLES AUSLESEN, dann ZURÜCKSPIELEN oder den Vermerk verwerfen
+([Ein unterbrochenes Schreiben](ServoProgrammer-de.md#ein-unterbrochenes-schreiben)).
+
+Ein Lauf, der nach seinem Schreiben gestoppt wird, lässt die neue Mitte im Servo. ZURÜCKSPIELEN auf SERVO, Reiter
+KST, holt die alte zurück, und die Serie zählt das Servo dann als unverändert. Eine neue Mitte öffnet ein BESTANDEN dieses Ruders wieder.
 
 RUDER AUTO ändert den Stellweg und damit die Stellung eines Servos, dessen Mitte neben PULSE CENTER
 liegt. In der Simulation scheitert seine letzte Prüfung ab etwa 16us, mit Grund 316, bei Zielen von 20°

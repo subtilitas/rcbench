@@ -79,6 +79,8 @@ typedef struct {
     uint32_t answer_id;
     kst_link_start_t answer;
     bool stopped;              /* STOP is latched */
+    bool armed;                /* the panel's outputs, for the suites that
+                                  follow their own ARM */
     bool deaf;                 /* no command is taken */
     kst_prog_gate_t gate;      /* what the two tasks share */
     bool cut;                  /* no exchange is made: the link is silent */
@@ -269,6 +271,7 @@ static inline void rig_feed_now(kst_prog_feed_t *f)
     f->outcome = g_rig.outcome;
     f->stopped = g_rig.stopped;
     f->offs = g_rig.offs;
+    f->armed = g_rig.armed;
     f->card = g_rig.card;
     f->card_state = g_rig.card ? (uint8_t)CARD_STATE_MOUNTED : g_rig.card_state;
     f->target = g_rig.target;

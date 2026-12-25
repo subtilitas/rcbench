@@ -366,8 +366,9 @@ void svs_run_watch(void);
  *  @return true then */
 bool lim_fine(void);
 /** @brief CENTER and FINE CENTER: a write of the servo on this port was
- *         interrupted and not looked at since.
- *  @return the KST page's words; NULL for none */
+ *         interrupted, and its record is neither restored nor discarded.  The
+ *         port is the run's own, the bench's or a servo node's.
+ *  @return why it does not start; NULL for none */
 const char *lim_journal_why(void);
 /** @brief FINE CENTER on a supply that the bench does not switch.
  *  @return why it cannot start; NULL */

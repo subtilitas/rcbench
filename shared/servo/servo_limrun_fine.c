@@ -30,6 +30,7 @@ static void follow(servo_limrun_t *r, uint32_t now_ms)
         [SERVO_FINE_CHECK]   = SERVO_LIMRUN_PH_HOLD,
     };
     const servo_limrun_phase_t ph = (servo_limrun_phase_t)k_phase[r->fine.state];
+    bool armed = false;
     if (ph != r->phase) {
         r->phase      = ph;
         r->phase_ms   = now_ms;
@@ -37,11 +38,14 @@ static void follow(servo_limrun_t *r, uint32_t now_ms)
         if (ph == SERVO_LIMRUN_PH_CENTER) {
             /* An ARM puts the pulse at PULSE CENTER. */
             servo_ramp_at(&r->ramp, r->cfg.center_us, now_ms);
+            armed = true;
         }
     }
     const uint16_t us = servo_fine_pulse(&r->fine);
     if (servo_fine_driven(&r->fine) && ph != SERVO_LIMRUN_PH_ARM
-        && us != r->cmd_us) {
+        && (armed || us != r->cmd_us)) {
+        /* After an ARM the position goes out whatever was sent before it:
+         * the ARM ended the one the panel's link says again. */
         limrun_go(r, us, now_ms);
     }
 }

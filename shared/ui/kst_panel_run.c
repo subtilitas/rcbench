@@ -96,6 +96,9 @@ static kst_prog_msg_id_t run_write2(kst_field_id_t a, uint16_t va,
     if (k.run.writes == 0u && !kst_prog_run_hold(p)) {
         return KST_PROG_MSG_NEED_READ;
     }
+    if (a == KST_F_NEUTRAL) {
+        kst_prog_run_neutral(p);
+    }
     m = kst_prog_enable(p, true);
     if (m != KST_PROG_MSG_NONE) {
         return m;

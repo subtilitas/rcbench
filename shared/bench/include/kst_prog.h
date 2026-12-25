@@ -59,11 +59,14 @@
  *   port=<1 hexadecimal digit>
  *   pin=<2 hexadecimal digits>          the GPIO the port drove, FF not
  *                                       known
+ *   node=<1 hexadecimal digit>          version 3: the servo node's port, 1
+ *                                       to 9 for S1 to S9
  *   check=<4 hexadecimal digits>        CRC-16/CCITT of the bytes before
  *
  * A text of version 1 ("RCBENCH KST 1", no pin line) is read as one whose
  * pin is not known.  A pin above KST_PROG_PIN_LAST reads as not known: the
- * record stands and names its port.  The text written is version 2.
+ * record stands and names its port.  The text written is version 2, and
+ * version 3 for a write on a servo node's port.
  *
  * Pure C.  The caller hands in kst_prog_feed_t every frame and carries out
  * the commands kst_prog_take() gives.  One task only.
@@ -96,6 +99,8 @@ extern "C" {
 #define KST_PROG_WAIT_MS     100u
 #define KST_PROG_WAIT_MAX_MS 10000u  /**< the highest wait, ms */
 /** @brief The file text's size, with its terminator. */
+/** @brief The ports of a servo node a session can work on: S1 to S9. */
+#define KST_PROG_NODE_PORTS 9u
 #define KST_PROG_FILE_MAX 400u
 /**
  * @brief The highest GPIO of the IOmcu (GP0 to GP47), and the pin that is  not
@@ -568,6 +573,9 @@ typedef struct {
                                               drives, when bit n of
                                               port_pin_known is set */
     uint8_t port_pin_known;             /**< bit n set: port_pin[n] holds a GPIO */
+    uint8_t node;        /**< the port is a servo node's: 1 to 9 for S1 to
+                              S9, target then its programming port there;
+                              0: the bench's                              */
     uint32_t errors;     /**< the panel's errors, counted, that a tap or a
                               hold now comes after; while a run works off a
                               hold, those before that hold                 */
@@ -599,6 +607,8 @@ typedef struct {
     uint8_t journal_port;
     uint8_t journal_pin;      /**< the GPIO of journal_port at the write,
                                    KST_PROG_NO_PIN not known       */
+    uint8_t journal_node;     /**< the servo node's port, 1 to 9; 0 the
+                                   bench's journal_port            */
     kst_image_t journal_img;     /**< the servo before the write   */
     kst_image_t journal_target;  /**< and what the write was to leave */
 
@@ -608,6 +618,8 @@ typedef struct {
     bool no_file;             /**< a write went with no card for one */
     bool held_no_file;        /**< and the held write is such a one  */
     uint8_t port;                       /**< the programming port the session works on */
+    uint8_t node;             /**< and the servo node's port it is, 1 to 9;
+                                   0 the bench's                   */
     bool probe_next;          /**< kst_prog_probe()                  */
     bool probe;               /**< the CONNECT under way is a probe  */
     uint16_t supply_mv;       /**< what an ENTER asks of the PD mini */
@@ -743,6 +755,8 @@ typedef struct {
     bool run_own;             /**< the run is under way: its sessions
                                    take the file of its first write  */
     bool run_written;         /**< the run's first write was sent */
+    bool run_neutral;         /**< its values have a NEUTRAL: a run that
+                                   writes one, or a record of one  */
     kst_image_t run_img;  /**< the servo as the run's first session read it */
     char run_backup[KST_PROG_NAME_MAX];  /**< the file of run_img; "" none */
 
@@ -966,6 +980,15 @@ bool kst_prog_backup_other(const kst_prog_t *p);
  * @return The port of the interrupted write, from 0.
  */
 uint8_t kst_prog_journal_port(const kst_prog_t *p);
+/**
+ * @brief The servo node's port the journal's write went through: that
+ *        node's programming port is kst_prog_journal_port().
+ *
+ * @param p The programmer state.
+ * @return 1 to 9 for S1 to S9; 0 for a port of the bench, and for a record of
+ *         version 2 or 1.
+ */
+uint8_t kst_prog_journal_node(const kst_prog_t *p);
 /**
  * @brief The GPIO that port drove at the write, or KST_PROG_NO_PIN: not known,
  *        or a record of version 1.
@@ -1484,6 +1507,13 @@ void kst_prog_forget(kst_prog_t *p);
  */
 bool kst_prog_run_hold(kst_prog_t *p);
 /**
+ * @brief The run held writes NEUTRAL: a servo with another one is still the
+ *        run's, and RESTORE puts the held one back.
+ *
+ * @param p The programmer state.
+ */
+void kst_prog_run_neutral(kst_prog_t *p);
+/**
  * @brief The run's first write was sent, whether it ended well or not: the file
  *        it saved, if any, holds the servo as held.
  *
@@ -1499,13 +1529,13 @@ void kst_prog_run_written(kst_prog_t *p);
 void kst_prog_run_close(kst_prog_t *p);
 /**
  * @brief What RESTORE gives back as the servo before the run: the servo read
- *        with other values in the runs' five fields, those it held before a
+ *        with other values in the fields runs write, those it held before a
  *        failed run (servo_orig.h).
  *
  * @param p     The programmer state.
  * @param value LEFT ANGLE, RIGHT ANGLE, PULSE LOWER, PULSE UPPER and NEUTRAL
- *              as the registers hold them, NEUTRAL 0 for not known: it stays
- *              as read; NULL: RESTORE offers no such values.
+ *              as the registers hold them, NEUTRAL 0 where no run wrote it: it
+ *              stays as read; NULL: RESTORE offers no such values.
  */
 void kst_prog_run_original(kst_prog_t *p, const uint16_t value[5]);
 /**

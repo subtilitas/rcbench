@@ -652,6 +652,7 @@ TEST_CASE(only_whole_and_newer_bytes_are_taken)
     for (unsigned k = 0u; k < SERVO_ORIG_DONE; ++k) {
         (void)snprintf(l.done[k].id, sizeof(l.done[k].id), "D%u", k);
         l.done[k].value[1] = (uint16_t)k;
+        l.done[k].neutral = (uint16_t)(3400u + k);
     }
     l.done_n = SERVO_ORIG_DONE;
     const size_t n = servo_orig_put(&l, buf);
@@ -727,7 +728,8 @@ TEST_CASE(a_new_center_has_a_record_until_it_is_accepted)
     CHECK_EQ(l.n, 1u);
     CHECK_EQ(l.rec[0].value[SERVO_ORIG_F_NEUTRAL], 3455u);
     servo_orig_end_center(&l, true, true);
-    CHECK_EQ(l.n, 1u);      /* one that a run before opened stays */
+    CHECK_EQ(l.n, 0u);      /* the one before was a center's alone */
+    CHECK_EQ(l.done_n, 0u);
 
     memset(&l, 0, sizeof(l));
     center_to(&r, 3440u);
@@ -739,8 +741,9 @@ TEST_CASE(a_new_center_has_a_record_until_it_is_accepted)
     CHECK_EQ(l.n, 0u);
 }
 
-/* A failed run's record is carried through a new center, and a center that was
- * never sent leaves it as it was. */
+/* A failed run's record is carried through a new center: an accepted one is
+ * the servo's, so putting the ends back leaves it; one that was not accepted
+ * goes back with them; one that was never sent leaves the record as it was. */
 TEST_CASE(an_open_record_goes_with_the_new_center)
 {
     memset(&l, 0, sizeof(l));
@@ -753,12 +756,19 @@ TEST_CASE(an_open_record_goes_with_the_new_center)
     center_to(&same, 3400u);
     servo_orig_end_center(&l, false, false);
     CHECK_EQ(memcmp(&l.rec[0], &was, sizeof(was)), 0);
+    center_to(&r, 3410u);
+    servo_orig_end_center(&l, false, true);
+    CHECK_EQ(l.rec[0].value[SERVO_ORIG_F_NEUTRAL], 3455u);
     center_to(&r, 3400u);
     servo_orig_end_center(&l, true, true);
     CHECK_EQ(l.n, 1u);
     CHECK_EQ(l.rec[0].value[0], 150u);
-    CHECK_EQ(l.rec[0].value[SERVO_ORIG_F_NEUTRAL], 3455u);
     CHECK(servo_orig_of(&l, &r) == &l.rec[0]);
+    servo_orig_restoring(&l, l.rec[0].no, r.now);
+    CHECK_EQ(l.rec[0].sent[0], 150u);
+    CHECK_EQ(l.rec[0].sent[SERVO_ORIG_F_NEUTRAL], 3400u);
+    servo_orig_restored(&l, l.rec[0].no);
+    CHECK_EQ(servo_orig_closed_center(&l, "A"), 0u);
     /* The full list: the oldest is back where the center is accepted. */
     memset(&l, 0, sizeof(l));
     for (unsigned k = 0u; k < SERVO_ORIG_MAX; ++k) {
@@ -774,6 +784,69 @@ TEST_CASE(an_open_record_goes_with_the_new_center)
     servo_orig_end_center(&l, true, true);
     CHECK_EQ(l.n, SERVO_ORIG_MAX);
     CHECK_STR_EQ(l.rec[0].who.id, "S0");
+}
+
+/* A run that writes the ends alone says nothing of NEUTRAL: set by hand since,
+ * it is the person's, the record fits, and RESTORE leaves it. */
+TEST_CASE(a_center_set_by_hand_after_a_limit_run_is_the_persons)
+{
+    memset(&l, 0, sizeof(l));
+    servo_orig_read_t r = kst_mid("A", 3455u);
+    run_to(&r, 90u, 80u, false, "KST001.TXT");
+    servo_orig_end(&l, false, true, k_none);
+    CHECK_EQ(l.rec[0].value[SERVO_ORIG_F_NEUTRAL], 0u);
+    r.now[SERVO_ORIG_F_NEUTRAL] = 3470u;
+    CHECK(servo_orig_of(&l, &r) == &l.rec[0]);
+    run_to(&r, 100u, 80u, false, "");       /* and the next run joins it */
+    servo_orig_end(&l, false, true, k_none);
+    CHECK_EQ(l.n, 1u);
+    CHECK_EQ(l.rec[0].value[SERVO_ORIG_F_NEUTRAL], 0u);
+    servo_orig_restoring(&l, l.rec[0].no, r.now);
+    CHECK_EQ(l.rec[0].sent[SERVO_ORIG_F_NEUTRAL], 3470u);
+    /* A center written then goes back to the person's, not the first. */
+    memcpy(l.rec[0].sent, r.now, sizeof(r.now));
+    center_to(&r, 3400u);
+    CHECK_EQ(l.rec[0].value[SERVO_ORIG_F_NEUTRAL], 3470u);
+    r.now[SERVO_ORIG_F_NEUTRAL] = 3480u;    /* by hand after a run's */
+    CHECK(servo_orig_of(&l, &r) == NULL);
+}
+
+/* The center that RESTORE brought back is told until the next write of one;
+ * a PASS and an accepted center bring none back. */
+TEST_CASE(a_center_put_back_is_told)
+{
+    memset(&l, 0, sizeof(l));
+    servo_orig_read_t r = kst_mid("A", 3455u);
+    center_to(&r, 3400u);
+    servo_orig_end_center(&l, false, true);
+    CHECK_EQ(servo_orig_closed_center(&l, "A"), 0u);
+    servo_orig_restored(&l, l.rec[0].no);
+    CHECK_EQ(servo_orig_closed_center(&l, "A"), 3455u);
+    CHECK_EQ(servo_orig_closed_center(&l, "B"), 0u);
+    CHECK_EQ(servo_orig_closed_center(&l, ""), 0u);
+    uint8_t buf[SERVO_ORIG_BYTES];
+    servo_orig_list_t to;
+    memset(&to, 0, sizeof(to));
+    CHECK(servo_orig_get(&to, buf, servo_orig_put(&l, buf)));
+    CHECK_EQ(servo_orig_closed_center(&to, "A"), 3455u);
+    r = kst_mid("A", 3455u);
+    center_to(&r, 3400u);
+    CHECK_EQ(servo_orig_closed_center(&l, "A"), 0u);
+    servo_orig_end_center(&l, false, true);
+    run_to(&r, 90u, 80u, true, "");         /* a PASS with the new center */
+    CHECK_EQ(l.n, 0u);
+    CHECK_EQ(servo_orig_closed_center(&l, "A"), 0u);
+    CHECK(l.done_n == 1u);
+    /* An older record of the servo that takes a new center. */
+    memset(&l, 0, sizeof(l));
+    r = kst_mid("A", 3455u);
+    run_to(&r, 90u, 80u, false, "");
+    servo_orig_end(&l, false, true, k_none);
+    (void)snprintf(l.done[0].id, sizeof(l.done[0].id), "A");
+    l.done[0].neutral = 3455u;
+    l.done_n = 1u;
+    center_to(&r, 3400u);
+    CHECK_EQ(servo_orig_closed_center(&l, "A"), 0u);
 }
 
 /* A write cut between NEUTRAL's two registers fits, a value of neither does
@@ -884,6 +957,8 @@ int main(void)
     RUN(only_whole_and_newer_bytes_are_taken);
     RUN(a_new_center_has_a_record_until_it_is_accepted);
     RUN(an_open_record_goes_with_the_new_center);
+    RUN(a_center_set_by_hand_after_a_limit_run_is_the_persons);
+    RUN(a_center_put_back_is_told);
     RUN(a_cut_center_fits_by_its_registers);
     RUN(records_without_neutral_are_still_read);
     return test_summary("servo_orig");

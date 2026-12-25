@@ -740,6 +740,14 @@ bool servo_run_result(servo_run_result_t *out);
  */
 bool servo_run_put_back(const char *id, const uint16_t value[2]);
 
+/**
+ * @brief The center a servo got back by RESTORE on the KST page, after a
+ *        FINE CENTER that wrote another.
+ * @param id The id the servo had in that run.
+ * @return NEUTRAL, 0.1us; 0 for none.
+ */
+uint16_t servo_run_center_back(const char *id);
+
 /** @brief The lines of servo_run_held_text(). */
 typedef enum {
     SERVO_RUN_HELD_VALUES = 0, /**< "LEFT 120>96  RIGHT 120>104"            */

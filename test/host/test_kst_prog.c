@@ -3191,6 +3191,61 @@ TEST_CASE(the_record_names_a_pin_of_the_coprocessor_only)
     }
 }
 
+/* A write on a servo node's port names that port: the node's programming port
+ * is the bench's PROG PORT 1 by its number alone, and the servo read there is
+ * another one. */
+TEST_CASE(a_record_of_a_nodes_port_is_not_the_benchs)
+{
+    char text[KST_PROG_FILE_MAX];
+    kst_prog_t p, w;
+
+    fresh_at(0u);
+    g_node = 3u;
+    link_up();
+    CHECK_EQ(kst_prog_connect(&g_p, CH), KST_PROG_MSG_NONE);
+    settle();
+    CHECK_EQ(kst_prog_type_set(&g_p, kst_prog_type_guess(&g_p)),
+             KST_PROG_MSG_NONE);
+    CHECK_EQ(kst_prog_enable(&g_p, true), KST_PROG_MSG_NONE);
+    edit(KST_F_DUTY, 200);
+    CHECK_EQ(kst_prog_write(&g_p), KST_PROG_MSG_NONE);
+    frames(2);
+    CHECK(kst_prog_journal(&g_p));
+    CHECK_EQ(kst_prog_journal_node(&g_p), 3u);
+    CHECK_EQ(kst_prog_journal_port(&g_p), CH);
+    const size_t len = kst_prog_file_text(&g_p, text, sizeof(text));
+    CHECK(strncmp(text, "RCBENCH KST 3\n", 14u) == 0);
+    CHECK(strstr(text, "\nnode=3\ncheck=") != NULL);
+    kst_prog_init(&p);
+    CHECK(kst_prog_file_whole(text, len));
+    CHECK(kst_prog_file_load(&p, text, len));
+    CHECK_EQ(kst_prog_journal_node(&p), 3u);
+    CHECK_EQ(kst_prog_journal_port(&p), CH);
+    CHECK_EQ(kst_prog_journal_pin(&p), PIN);
+    /* The same image on the same port number: of the node, or of the bench. */
+    for (unsigned node = 0u; node < 4u; ++node) {
+        p.have_servo = true;
+        p.servo = p.journal_img;
+        p.port = CH;
+        p.node = (uint8_t)node;
+        CHECK(kst_prog_file_load(&p, text, len));
+        CHECK_EQ(kst_prog_journal_other(&p), node != 3u);
+    }
+    /* A node has S1 to S9. */
+    for (unsigned node = 1u; node < 16u; ++node) {
+        w = g_p;
+        w.journal_node = (uint8_t)node;
+        const size_t n = kst_prog_file_text(&w, text, sizeof(text));
+        CHECK_EQ(kst_prog_file_whole(text, n), node <= KST_PROG_NODE_PORTS);
+    }
+    /* The bench's own write after it: version 2. */
+    w = g_p;
+    w.journal_node = 0u;
+    CHECK(kst_prog_file_text(&w, text, sizeof(text)) != 0u);
+    CHECK(strncmp(text, "RCBENCH KST 2\n", 14u) == 0);
+    CHECK(strstr(text, "node=") == NULL);
+}
+
 /* The pin is the one of the port the write went through, as the feed has
  * it at the write; a port the binding gives no pin records none. */
 TEST_CASE(the_journal_records_the_pin_of_its_port_at_the_write)
@@ -5616,6 +5671,7 @@ int main(void)
     RUN(a_file_that_is_not_whole_changes_nothing);
     RUN(a_record_of_version_1_stands_and_names_its_port);
     RUN(the_record_names_a_pin_of_the_coprocessor_only);
+    RUN(a_record_of_a_nodes_port_is_not_the_benchs);
     RUN(the_journal_records_the_pin_of_its_port_at_the_write);
     RUN(the_journal_records_a_pin_up_to_gp47_only);
     RUN(the_file_is_written_once_per_change_and_only_to_a_card);

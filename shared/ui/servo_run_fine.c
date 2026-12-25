@@ -49,19 +49,23 @@ bool lim_fine(void)
 
 const char *lim_journal_why(void)
 {
-    static char why[128];
+    const servo_run_cfg_t *c = svs_run_cfg();
     const kst_prog_t *p = kst_panel_model();
-    if (!lim_center_only() || nr_on() || servo_limrun_running(&s.lim)
-        || !kst_prog_journal_held(p) || s.drive_target == 0u
-        || kst_prog_journal_port(p) + 1u != s.drive_target) {
+    if (c == NULL || !lim_center_only() || servo_limrun_running(&s.lim)
+        || !kst_prog_journal_held(p)) {
+        return NULL;
+    }
+    /* The port of the caller's run, not the one the bench drives now: that
+     * one is not known while its page is read, and on a node is none. */
+    const unsigned node = kst_prog_journal_node(p);
+    if (c->node ? node != c->port
+                : node != 0u || kst_prog_journal_port(p) + 1u != c->port) {
         return NULL;
     }
     if (!lim_fine() && !kst_prog_journal_in(p, KST_F_NEUTRAL)) {
         return NULL;    /* its center is whole: CENTER goes there */
     }
-    (void)snprintf(why, sizeof(why), TR(KP_M_JOURNAL_2),
-                   (unsigned)s.drive_target);
-    return why;
+    return TR(SV_CUT_WRITE);
 }
 
 const char *lim_fine_supply_why(void)

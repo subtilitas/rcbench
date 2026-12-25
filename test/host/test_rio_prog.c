@@ -534,6 +534,7 @@ TEST_CASE(the_feed_names_the_node_port)
     CHECK_EQ(f.port_pin[0], port_ref_node_gpio(4u, 3u));
     CHECK_EQ(f.port_pin[2], port_ref_node_gpio(4u, 9u));
     CHECK_EQ(f.port_pin_known, 0x05u);
+    CHECK_EQ(f.node, 3u);
     CHECK(f.have_image);
     CHECK_EQ(f.rd.port, LINK_KST_PROGRAMMING);
     CHECK_EQ(f.answer_id, 2u);

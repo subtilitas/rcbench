@@ -13,6 +13,7 @@
 #include "servo_run_bench_rig.h"
 
 #include "off_press.h"
+#include "kst_cut_record.h"
 #include "servo_orig_keep.h"
 
 /** @brief The records' two copies. */
@@ -303,12 +304,67 @@ TEST_CASE(a_pulse_not_taken_ends_it)
     to_hold();
     nudge(40);
     ra.no_ack = true;
-    ra_ms(SERVO_FINE_ACK_MS - 40u);
+    /* The last one landed up to 100ms ago, the refresh's own time. */
+    ra_ms(SERVO_FINE_ACK_MS - 120u);
     CHECK_EQ(servo_run_fine()->state, SERVO_FINE_HOLD);
-    ra_ms(100u);
+    ra_ms(180u);
     stays_off();
     to_done();
     CHECK_EQ(result().code, SERVO_RUN_C_LINK);
+    done();
+}
+
+/* A position is taken for the first time after the ARM: its age counts from
+ * there, at the start and after a write, and none taken ends the run. */
+TEST_CASE(no_position_taken_after_an_arm_ends_it)
+{
+    for (int again = 0; again < 2; ++again) {
+        bench(15200);
+        const servo_run_cfg_t c = fine_cfg();
+        CHECK_EQ(servo_run_configure(&c), SERVO_RUN_CFG_OK);
+        ra_ms(200u);
+        ra.no_ack = again == 0;
+        CHECK_EQ(hold_start(), SERVO_RUN_GO);
+        CHECK(until(SERVO_FINE_CENTER));
+        if (again == 1) {
+            CHECK(until(SERVO_FINE_HOLD));
+            nudge(20);
+            CHECK(servo_run_fine_do(SERVO_FINE_ASK_WRITE));
+            CHECK(until(SERVO_FINE_ARM));
+            ra.no_ack = true;
+        }
+        const uint32_t from = g_rig.ms;
+        for (int i = 0; i < 5000 && servo_screen_limit_running(); ++i) {
+            ra_ms(1u);
+        }
+        CHECK(g_rig.ms - from <= SERVO_FINE_ACK_MS + 500u);
+        stays_off();
+        to_done();
+        CHECK_EQ(result().code, SERVO_RUN_C_LINK);
+        done();
+    }
+}
+
+/* ARM ends the position the panel's link says again: the center's is sent
+ * after each, though the pulse is the one of before. */
+TEST_CASE(the_position_is_sent_after_every_arm)
+{
+    bench(15200);
+    to_hold();
+    CHECK(ra.pos_held);
+    nudge(20);
+    CHECK(servo_run_fine_do(SERVO_FINE_ASK_WRITE));
+    CHECK(until(SERVO_FINE_CHECK));
+    CHECK(ra.pos_held);
+    CHECK(servo_run_fine_do(SERVO_FINE_ASK_BACK));
+    CHECK(until(SERVO_FINE_ARM));
+    CHECK(!ra.pos_held);
+    CHECK(until(SERVO_FINE_CHECK));
+    CHECK(ra.pos_held);
+    CHECK_EQ(ra.cmd, 1500u);
+    CHECK(servo_run_stop());
+    stays_off();
+    to_done();
     done();
 }
 
@@ -391,10 +447,7 @@ TEST_CASE(a_write_cut_in_the_middle_keeps_the_servo_out_of_use)
                 c.fine_sign = k == 0u ? c.fine_sign : 0u;
                 CHECK_EQ(servo_run_configure(&c), SERVO_RUN_CFG_OK);
                 ra_ms(200u);
-                char why[128];
-                (void)snprintf(why, sizeof(why), TR(KP_M_JOURNAL_2),
-                               1u + RIG_PORT);
-                CHECK(hl_lists(why));
+                CHECK(hl_lists(TR(SV_CUT_WRITE)));
                 const unsigned arms = ra.arms;
                 CHECK(hold_start() != SERVO_RUN_GO);
                 ra_ms(1000u);
@@ -402,6 +455,38 @@ TEST_CASE(a_write_cut_in_the_middle_keeps_the_servo_out_of_use)
                 CHECK(!g_rig.sup_on);
                 done();
             }
+        }
+    }
+}
+
+/* The record counts on its own port and on no other, and CENTER asks for a
+ * write of NEUTRAL alone. */
+TEST_CASE(a_cut_write_is_of_its_port_and_of_its_field)
+{
+    static const struct { uint8_t port, node; kst_field_id_t f;
+                          bool center, fine; } k[] = {
+        { RIG_PORT, 0u, KST_F_NEUTRAL, true, true },
+        { RIG_PORT, 0u, KST_F_DUTY, false, true },
+        { RIG_PORT + 1u, 0u, KST_F_NEUTRAL, false, false },
+        /* Port 1 of a servo node, S1 there and S3. */
+        { RIG_PORT, 1u, KST_F_NEUTRAL, false, false },
+        { RIG_PORT, 3u, KST_F_NEUTRAL, false, false },
+    };
+    for (unsigned i = 0u; i < sizeof(k) / sizeof(k[0]); ++i) {
+        for (int fine = 0; fine < 2; ++fine) {
+            bench(15002);
+            cut_record(k[i].port, k[i].node, k[i].f);
+            servo_run_cfg_t c = fine_cfg();
+            c.kind = fine != 0 ? SERVO_RUN_FINE : SERVO_RUN_CENTER;
+            c.fine_sign = fine != 0 ? c.fine_sign : 0u;
+            CHECK_EQ(servo_run_configure(&c), SERVO_RUN_CFG_OK);
+            ra_ms(200u);
+            const bool no = fine != 0 ? k[i].fine : k[i].center;
+            if (hl_lists(TR(SV_CUT_WRITE)) != no) {
+                T_FAIL("record %u, fine %d", i, fine);
+            }
+            CHECK_EQ(hl_refusals(false) == 0, !no);
+            given_back_from(true);  /* nothing ran */
         }
     }
 }
@@ -491,8 +576,11 @@ int main(void)
     RUN(every_end_in_every_state_leaves_all_off);
     RUN(an_off_in_the_hold_starts_nothing);
     RUN(a_pulse_not_taken_ends_it);
+    RUN(no_position_taken_after_an_arm_ends_it);
+    RUN(the_position_is_sent_after_every_arm);
     RUN(ten_minutes_without_a_touch_and_a_servo_that_pushes);
     RUN(a_write_cut_in_the_middle_keeps_the_servo_out_of_use);
+    RUN(a_cut_write_is_of_its_port_and_of_its_field);
     RUN(a_write_that_does_not_land_says_what_is_held);
     RUN(what_fine_center_does_not_take);
     RUN(no_center_goes_by_itself_around_it);

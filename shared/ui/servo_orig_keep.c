@@ -203,7 +203,8 @@ static unsigned shown(const servo_orig_t *o, uint8_t g)
  *  @param o the record  @return true then */
 static bool center_only(const servo_orig_t *o)
 {
-    return o->value[SERVO_ORIG_F_NEUTRAL] != o->sent[SERVO_ORIG_F_NEUTRAL]
+    return o->value[SERVO_ORIG_F_NEUTRAL] != 0u
+           && o->value[SERVO_ORIG_F_NEUTRAL] != o->sent[SERVO_ORIG_F_NEUTRAL]
            && memcmp(o->value, o->sent,
                      SERVO_ORIG_F_NEUTRAL * sizeof(o->value[0])) == 0;
 }
@@ -378,6 +379,14 @@ bool servo_run_put_back(const char *id, const uint16_t value[2])
     return servo_orig_closed(&keep.list, id, value);
 }
 
+uint16_t servo_run_center_back(const char *id)
+{
+    int32_t dus = 0;
+    const uint16_t raw = servo_orig_closed_center(&keep.list, id);
+    return raw != 0u && kst_field_display(KST_F_NEUTRAL, raw, &dus)
+               ? (uint16_t)dus : 0u;
+}
+
 void servo_orig_keep_end(bool passed, bool open, const int8_t side[2])
 {
     servo_orig_end(&keep.list, passed, open, side);
@@ -406,7 +415,7 @@ static bool holds(const servo_orig_t *o)
 {
     const servo_orig_read_t *r = &keep.last;
     if (o->who.family == SERVO_LIMRUN_FAM_KST) {
-        /* A NEUTRAL not known is not put back. */
+        /* A NEUTRAL that no run wrote is not put back. */
         return memcmp(r->now, o->value,
                       SERVO_ORIG_F_NEUTRAL * sizeof(r->now[0])) == 0
                && (o->value[SERVO_ORIG_F_NEUTRAL] == 0u

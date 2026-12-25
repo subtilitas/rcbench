@@ -4,7 +4,9 @@
  *
  * LIMIT RUN with SEARCH+PROG and RUDDER AUTO write the two end registers of
  * a servo, LIMIT RUN also KST's PULSE LOWER and PULSE UPPER, FINE CENTER its
- * NEUTRAL.  A run that ends as FAIL or ABORTED after a write leaves its
+ * NEUTRAL.  NEUTRAL counts in a record from the first run of it that wrote
+ * NEUTRAL: before that a person can set it, and RESTORE leaves it alone.  A
+ * run that ends as FAIL or ABORTED after a write leaves its
  * values in the servo.  A record is one such run: what it read before its first write, what it sent
  * and what was last seen, the label's id, the file and the time.
  *
@@ -27,7 +29,7 @@
  * servo_orig_put() gives the list as bytes with a check sum and a count that
  * rises with each change, so of several copies the newest that reads is
  * taken, whole.  The layout has its own number.  Layout 3, without NEUTRAL,
- * reads with NEUTRAL not known (0); bytes of any other read as none.
+ * reads with NEUTRAL 0; bytes of any other read as none.
  *
  * Pure: servo_orig_keep.c feeds it and stores it.
  *
@@ -51,8 +53,8 @@ extern "C" {
 #define SERVO_ORIG_FILE   16u /**< bytes of a backup file's name            */
 #define SERVO_ORIG_ID     24u /**< bytes of a labelled servo's id           */
 #define SERVO_ORIG_DONE   8u  /**< closed records remembered                */
-/** @brief Bytes of the list at most: 16, 120 a record and 28 a closed one. */
-#define SERVO_ORIG_BYTES  (16u + 120u * SERVO_ORIG_MAX + 28u * SERVO_ORIG_DONE)
+/** @brief Bytes of the list at most: 16, 120 a record and 30 a closed one. */
+#define SERVO_ORIG_BYTES  (16u + 120u * SERVO_ORIG_MAX + 30u * SERVO_ORIG_DONE)
 
 /** @brief The fields a run writes. */
 enum {
@@ -60,8 +62,9 @@ enum {
     SERVO_ORIG_F_RIGHT,    /**< RIGHT ANGLE, RIGHT END                     */
     SERVO_ORIG_F_LOWER,    /**< KST: PULSE LOWER as the register; else 0   */
     SERVO_ORIG_F_UPPER,    /**< KST: PULSE UPPER as the register; else 0   */
-    SERVO_ORIG_F_NEUTRAL   /**< KST: NEUTRAL as the register; 0 not known:
-                                a record of layout 3, and Hitec            */
+    SERVO_ORIG_F_NEUTRAL   /**< KST: NEUTRAL as the register; Hitec 0.  In
+                                `value` 0 while no run of the record wrote
+                                it                                         */
 };
 
 /** @brief What tells a servo, and what its values count from. */
@@ -107,6 +110,8 @@ typedef struct {
 typedef struct {
     char     id[SERVO_ORIG_ID];       /**< whose                           */
     uint16_t value[2];                /**< its ends before the run         */
+    uint16_t neutral;                 /**< KST: its NEUTRAL before the run, as
+                                           the register; 0 no run wrote it */
 } servo_orig_done_t;
 
 /** @brief The records.  Zeroed: none. */
@@ -148,7 +153,8 @@ const servo_orig_t *servo_orig_by_no(const servo_orig_list_t *l, uint32_t no);
  * A write whose end was not seen can have been cut.  PULSE LOWER and UPPER
  * lie in three registers, the third with the upper four bits of both: each
  * can hold the old or the new.  NEUTRAL lies in two, its upper five bits in
- * the second; one not known on either side fits.  A Hitec end reads one
+ * the second; one that no run of the record wrote is not compared.  A
+ * Hitec end reads one
  * beside the value sent at times.
  *
  * @param o The record.
@@ -243,8 +249,9 @@ void servo_orig_end(servo_orig_list_t *l, bool passed, bool open,
 /** @brief FINE CENTER is over; servo_orig_end() is not called then.
  *
  *  Its record goes when a person accepted the new center or nothing was sent.
- *  A record that a run before opened stays: its other values are still to be
- *  put back, and it holds the NEUTRAL from before.
+ *  A record whose ends the servo does not hold stays: they are still to be
+ *  put back.  It holds the NEUTRAL from before while no person accepted the
+ *  new one, and none after that.
  *  @param l        The records.
  *  @param accepted A person said that the surface stands straight.
  *  @param open     A write of it may be in the servo. */
@@ -278,6 +285,14 @@ void servo_orig_drop(servo_orig_list_t *l, uint32_t no);
  */
 bool servo_orig_closed(const servo_orig_list_t *l, const char *id,
                        const uint16_t value[2]);
+
+/**
+ * @brief The NEUTRAL that a labelled servo got back as its record closed.
+ * @param l  The records.
+ * @param id The id; "" is none's.
+ * @return It, as the register; 0 for none, and where no run wrote it.
+ */
+uint16_t servo_orig_closed_center(const servo_orig_list_t *l, const char *id);
 
 /**
  * @brief The list as bytes.

@@ -165,6 +165,7 @@ static void state_tick(servo_fine_t *f, const servo_fine_in_t *in,
     switch ((servo_fine_state_t)f->state) {
     case SERVO_FINE_ARM:
         if (in->armed) {
+            f->drive_ms = now_ms;
             go(f, SERVO_FINE_CENTER, now_ms);
         } else if (due(now_ms, f->since_ms, SERVO_FINE_BENCH_MS)) {
             finish(f, SERVO_FINE_END_BENCH);
@@ -212,7 +213,8 @@ void servo_fine_tick(servo_fine_t *f, const servo_fine_in_t *in,
                         && f->state != (uint8_t)SERVO_FINE_ARM;
     if (drives && !in->armed) {
         finish(f, SERVO_FINE_END_BENCH);
-    } else if (drives && in->ack_age_ms > SERVO_FINE_ACK_MS) {
+    } else if (drives && in->ack_age_ms > SERVO_FINE_ACK_MS
+               && due(now_ms, f->drive_ms, SERVO_FINE_ACK_MS + 1u)) {
         finish(f, SERVO_FINE_END_PULSE);
     } else {
         state_tick(f, in, now_ms);

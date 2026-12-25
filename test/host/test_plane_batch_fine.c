@@ -12,6 +12,8 @@
  */
 #include "plane_batch_run_rig.h"
 
+#include "servo_orig_keep.h"
+
 static plane_t g_p;
 static plane_batch_data_t g_d;
 
@@ -299,6 +301,9 @@ TEST_CASE(a_cut_write_keeps_the_servo_out_of_the_batch)
     CHECK(pb_stop());
     bp_all_off("cut");
     CHECK_EQ(pb.fine.held, PLANE_FINE_HELD_UNKNOWN);
+    /* RUDDER AUTO compares its servo with no center that is not known. */
+    CHECK(plane_ctl_batch()->row[PLANE_K_AILERON_L1].ident.known);
+    CHECK(!plane_ctl_batch()->row[PLANE_K_AILERON_L1].ident.range);
     bp_ms(1000u);
     CHECK(!pb_ready());
     scr->render(&cv, 0);
@@ -316,6 +321,48 @@ TEST_CASE(a_cut_write_keeps_the_servo_out_of_the_batch)
     CHECK_EQ(pb.b.step, PLANE_STEP_CENTER);
     CHECK_EQ(ra.arms, arms);
     down();
+}
+
+/* A run stopped behind a write leaves its center: STANDS STRAIGHT on the ON
+ * page is a new center then, and none once RESTORE brought the old one back. */
+TEST_CASE(straight_after_a_stop_says_which_center_it_is)
+{
+    static uint8_t mem[2][SERVO_ORIG_BYTES];
+    for (int back = 0; back < 2; ++back) {
+        up();
+        neutral_set(PLANE_K_AILERON_L1, 15060);
+        bp_center();
+        to_linkage();
+        bp_tap(PLANE_C_FINE_UP, 0);
+        hold_on(PLANE_C_FINE_WRITE);
+        CHECK(until(PLANE_FINE_CHECK));
+        CHECK(pb_stop());
+        bp_all_off("stopped");
+        plane_row_t *r = &plane_ctl_batch()->row[PLANE_K_AILERON_L1];
+        const uint16_t was = r->center_was_dus;
+        CHECK_NEAR((float)was, 15060.0f, 3.0f);
+        if (back != 0) {
+            servo_orig_list_t l;
+            memset(&l, 0, sizeof(l));
+            memset(mem, 0, sizeof(mem));
+            (void)snprintf(l.done[0].id, sizeof(l.done[0].id), "%s", r->servo);
+            CHECK(kst_field_raw_from_display(KST_F_NEUTRAL, was,
+                                             &l.done[0].neutral));
+            l.done_n = 1u;
+            l.seq = 1u;
+            (void)servo_orig_put(&l, mem[0]);
+            servo_orig_keep_start(mem, NULL, 0u);
+            neutral_set(PLANE_K_AILERON_L1, was);
+        }
+        bp_ms(200u);
+        CHECK_EQ(r->center_was_dus, back != 0 ? 0u : was);
+        CHECK_EQ(pb.b.step, PLANE_STEP_FINE);
+        bp_tap(PLANE_C_FINE_OK, 0);
+        CHECK_EQ(r->center, back != 0 ? PLANE_CENTER_STRAIGHT
+                                      : PLANE_CENTER_SET);
+        down();
+        servo_orig_keep_start(NULL, NULL, 0u);
+    }
 }
 
 /* The batch goes on behind the surfaces that stand straight. */
@@ -489,6 +536,7 @@ int main(void)
     RUN(a_held_key_repeats_to_the_limit);
     RUN(every_page_ends_with_all_off);
     RUN(a_cut_write_keeps_the_servo_out_of_the_batch);
+    RUN(straight_after_a_stop_says_which_center_it_is);
     RUN(a_batch_continued_asks_for_the_rest);
     RUN(a_servo_plugged_in_later_and_one_without_a_name);
     RUN(a_new_center_opens_a_pass_again);

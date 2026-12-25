@@ -7,11 +7,13 @@
  */
 
 #include "servo_end_ask.h"
+#include "servo_limrun.h"
 #include "plane_batch_int.h"
 #include "plane_sum_int.h"
 
 #include <math.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "hinge.h"
@@ -114,6 +116,15 @@ bool pb_put_back(void)
         if ((r->restore[0] != 0u || r->restore[1] != 0u)
             && servo_run_put_back(r->servo, r->restore)) {
             memset(r->restore, 0, sizeof(r->restore));
+            any = true;
+        }
+        const uint16_t was = r->center_was_dus;
+        if (was != 0u && abs((int)servo_run_center_back(r->servo) - (int)was)
+                             <= SERVO_FINE_SAME_DUS) {
+            /* RESTORE brought back the center from before FINE CENTER. */
+            r->center_was_dus = 0u;
+            r->center = (uint8_t)PLANE_CENTER_NONE;
+            r->ident.pulse_dus[SERVO_LIMRUN_P_NEUTRAL] = was;
             any = true;
         }
     }

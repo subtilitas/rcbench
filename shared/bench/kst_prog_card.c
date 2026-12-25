@@ -538,18 +538,20 @@ bool kst_prog_gate_revoke(kst_prog_gate_t *g, uint32_t id)
 
 /* --------------------------------------------------------- the limit run */
 
-/** @brief The fields a run writes: the two angles, PULSE LOWER and PULSE
- *         UPPER where SERVO PULSES sets them, and FINE CENTER's NEUTRAL. */
+/** @brief The fields a run writes: the two angles, and PULSE LOWER and PULSE
+ *         UPPER where SERVO PULSES sets them. */
 #define RUN_FIELDS (KST_FIELD_BIT(KST_F_LEFT_ANGLE) \
                     | KST_FIELD_BIT(KST_F_RIGHT_ANGLE) \
                     | KST_FIELD_BIT(KST_F_PULSE_LOWER) \
-                    | KST_FIELD_BIT(KST_F_PULSE_UPPER) \
-                    | KST_FIELD_BIT(KST_F_NEUTRAL))
+                    | KST_FIELD_BIT(KST_F_PULSE_UPPER))
 
 bool kst_prog_run_matches(const kst_prog_t *p)
 {
+    /* NEUTRAL only where a run wrote it: set by hand, it is the person's. */
+    const kst_field_set_t may = RUN_FIELDS
+                         | (p->run_neutral ? KST_FIELD_BIT(KST_F_NEUTRAL) : 0u);
     return p->run_hold && p->have_servo
-        && (kst_prog_differ(&p->run_img, &p->servo) & ~RUN_FIELDS) == 0u;
+        && (kst_prog_differ(&p->run_img, &p->servo) & ~may) == 0u;
 }
 
 bool kst_prog_run_hold(kst_prog_t *p)
@@ -560,9 +562,15 @@ bool kst_prog_run_hold(kst_prog_t *p)
     p->run_hold = true;
     p->run_own = true;
     p->run_written = false;
+    p->run_neutral = false;
     p->run_img = p->servo;
     p->run_backup[0] = '\0';
     return true;
+}
+
+void kst_prog_run_neutral(kst_prog_t *p)
+{
+    p->run_neutral = p->run_hold;
 }
 
 void kst_prog_run_original(kst_prog_t *p, const uint16_t value[5])
@@ -579,6 +587,7 @@ void kst_prog_run_original(kst_prog_t *p, const uint16_t value[5])
         return;
     }
     p->run_hold = true;
+    p->run_neutral = value[4] != 0u;
     p->run_img = p->servo;
     for (unsigned i = 0; i < 5u; ++i) {
         if (value[i] != 0u || k_field[i] != KST_F_NEUTRAL) {

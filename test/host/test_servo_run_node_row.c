@@ -13,6 +13,7 @@
  * SPDX-License-Identifier: MIT
  */
 #include "branch_rig.h"
+#include "kst_cut_record.h"
 #include "servo_run_prep_rig.h"
 
 #include "../../shared/ui/servo_run_int.h"
@@ -45,6 +46,26 @@ static void held(void)
     }
     hl_lift();
     CHECK_EQ(hl_got, SERVO_RUN_GO);
+}
+
+/* A write cut on S3: CENTER does not start there, and does on S4 and with a
+ * record of the bench's PROG PORT 1, whose number S3's port has on the
+ * node. */
+TEST_CASE(a_write_cut_on_its_port_keeps_center_from_starting)
+{
+    static const struct { uint8_t node; unsigned k; bool no; } k[] = {
+        { 3u, 3u, true }, { 3u, 4u, false }, { 0u, 3u, false },
+    };
+    for (unsigned i = 0u; i < sizeof(k) / sizeof(k[0]); ++i) {
+        np_up(k[i].k, RCNODE_SSRC_BENCH);
+        run_for(1000u);
+        cut_record(0u, k[i].node, KST_F_NEUTRAL);
+        in_force(SERVO_RUN_CENTER, k[i].k);
+        run_for(1000u);
+        CHECK_EQ(hl_lists(TR(SV_CUT_WRITE)), k[i].no);
+        CHECK_EQ(hl_refusals(false) == 0, !k[i].no);
+        given_back();
+    }
 }
 
 /** @brief S3 centered on the hold, S4 in force and its start under way. */
@@ -527,6 +548,7 @@ TEST_CASE(a_halt_on_the_node_between_two_ports_closes_the_row)
 
 int main(void)
 {
+    RUN(a_write_cut_on_its_port_keeps_center_from_starting);
     RUN(a_halt_on_the_node_between_two_ports_closes_the_row);
     RUN(what_the_node_read_before_the_hold_ends_no_start);
     RUN(what_fails_while_the_next_port_starts_ends_it_and_the_row);

@@ -183,7 +183,8 @@ typedef struct {
 /** @brief What the caller sees of the bench in a frame. */
 typedef struct {
     bool     armed;      /**< the bench reads ARMED                      */
-    uint32_t ack_age_ms; /**< since the IOmcu took a position last, ms   */
+    uint32_t ack_age_ms; /**< since the IOmcu took a position last, ms;
+                              counted from the ARM's end at the earliest */
 } servo_fine_in_t;
 
 /** @brief A run.  Zeroed: none. */
@@ -204,6 +205,7 @@ typedef struct {
     uint16_t was_dus;    /**< the center it came with, 0.1us             */
     uint16_t now_dus;    /**< the center as last read, 0.1us             */
     uint32_t since_ms;   /**< in this state since, ms                    */
+    uint32_t drive_ms;   /**< the ARM the pulse stands by read, ms       */
     uint32_t touch_ms;   /**< the last touch, ms                         */
     uint32_t walk_ms;    /**< the last step back, ms                     */
     uint32_t push_ms;    /**< over SERVO_FINE_PUSH_MA since, ms          */
