@@ -49,8 +49,14 @@ uint8_t board_rev_write(void *ctx, uint8_t off, uint8_t n, const uint16_t *in)
 {
     const uint8_t from = outbind_rbmod_rev();
     const uint8_t nack = board_rev_judge(off, n, in, from, busy());
-    if (nack != 0u || n == 0u || in[0] == from) {
+    if (nack != 0u || n == 0u) {
         return nack;
+    }
+    if (in[0] == from) {
+        if (out_store_failed()) {
+            save_outputs(&s_state);     /* written again: saved again */
+        }
+        return 0u;
     }
     const uint8_t to = (uint8_t)in[0];
     static const uint16_t k_off[2] = { 0u, 0u };   /* PWM and TARGET */

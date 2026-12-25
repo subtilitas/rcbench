@@ -148,6 +148,7 @@ static hitec_port_t  s_hitec;
 static bool          g_update;
 static out_store_t   g_kept;     /* the record last saved */
 static unsigned      g_saves;
+static bool          g_save_failed;  /* the last save did not land */
 
 static bool bank_armed(const iomcu_state_t *s)
 {
@@ -168,6 +169,7 @@ static uint8_t ports_wire(void)
     return wire_pins(f);
 }
 static bool update_hw_holds_arm(void) { return g_update; }
+static bool out_store_failed(void) { return g_save_failed; }
 
 /* ports_bind() and prog_port_bound() of iomcu_pages.c. */
 static void ports_apply(void)
@@ -709,6 +711,13 @@ TEST_CASE(a_change_is_refused_with_busy_unless_the_bench_is_at_rest)
     CHECK_EQ(set_rev(LINK_BR_V1), LINK_NACK_BAD_VALUE);
     g_prog_refuses = false;
     CHECK_EQ(g_saves, 0u);
+    /* The version in force again saves only where the last save failed. */
+    CHECK_EQ(set_rev(LINK_BR_V2), 0u);
+    CHECK_EQ(g_saves, 0u);
+    g_save_failed = true;
+    CHECK_EQ(set_rev(LINK_BR_V2), 0u);
+    CHECK_EQ(g_saves, 1u);
+    g_save_failed = false;
     CHECK_EQ(get_rev(), LINK_BR_V2);
     CHECK_EQ(prog_port_pin(&s_prog, 0u), 0u);
     j1_parked();

@@ -19,7 +19,10 @@
  * with LINK_NACK_BUSY while the bank is ARMED or asked to arm, while a
  * programmer or the receiver line holds a port, while the PD mini's output or
  * the ports' own supply is asked on, and while a firmware update runs; with
- * LINK_NACK_BAD_VALUE for any other number.  A refused write changes nothing.
+ * LINK_NACK_BAD_VALUE for any other number.  Refused for one of these it
+ * changes nothing.  LINK_NACK_BAD_VALUE also answers a version whose pins the
+ * silicon does not give: the version, the pins and the watches stay, and
+ * PROG's PWM and TARGET are at 0.
  *
  * SPDX-License-Identifier: MIT
  */
