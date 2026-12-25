@@ -27,7 +27,7 @@ static struct {
     bool           (*ask)(uint8_t rev); /**< who takes the choice         */
     ui_tabs_t        tabs;     /**< V1 and V2 as last drawn               */
     bool             placed;   /**< tabs holds rectangles                 */
-} s = { .live = true };
+} s = { .live = true };     /**< the one row, on LAYOUT             */
 
 void carrier_rev_feed(board_rev_view_t v, bool live)
 {
