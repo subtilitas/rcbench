@@ -35,9 +35,9 @@ static inline unsigned ready_reds(void)
 }
 
 /**
- * @brief The card against its START: a refusal has a red row or, of no row,
- *        the first line's own cross; no refusal has neither; READY stands
- *        over no refusal, and the first line counts the reasons.
+ * @brief The card against its START: a refusal has a red row or, for RUDDER
+ *        AUTO's targets, the first line's own cross; no refusal has neither;
+ *        READY stands over no refusal, and the first line counts the reasons.
  */
 static inline void ready_judge(void)
 {
@@ -52,9 +52,14 @@ static inline void ready_judge(void)
     }
     const bool takes = ready_start_why() == NULL;
     const unsigned reds = ready_reds();
+    /* RUDDER AUTO's targets inside the tolerance are the one reason of no
+     * row. */
+    const bool loose = servo_screen_fn() == SERVO_FN_RAUTO
+                       && h.missing == reds + 1u
+                       && (reds != 0u || ready_start_why() == TR(RA_GOALS_TOL));
     (void)ready_head_text(&h, line, sizeof(line));
     if (takes != (h.say != (uint8_t)READY_SAY_MISSING)
-        || (takes && reds != 0u) || h.missing < reds || h.missing > reds + 1u
+        || (takes && reds != 0u) || (h.missing != reds && !loose)
         || (!takes && strcmp(line, TR(RDY_TITLE)) == 0)) {
         T_FAIL("fn %d: START %s, %u red, the line \"%s\"",
                (int)servo_screen_fn(), takes ? "takes" : ready_start_why(),

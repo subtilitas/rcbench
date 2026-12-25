@@ -9,6 +9,7 @@
  * - only_a_row_that_refuses_has_a_cross
  * - each_sign_is_told_from_the_others_without_its_colour
  * - a_sign_stays_inside_its_square_in_its_own_colour
+ * - the_cross_has_two_strokes_and_the_triangle_its_mark
  * - a_state_past_the_last_is_to_be_looked_at
  *
  * SPDX-License-Identifier: MIT
@@ -115,6 +116,22 @@ TEST_CASE(a_sign_stays_inside_its_square_in_its_own_colour)
     }
 }
 
+/* Both strokes of the cross reach its four corners, and the triangle has its
+ * stroke and its dot. */
+TEST_CASE(the_cross_has_two_strokes_and_the_triangle_its_mark)
+{
+    const int mid = (SIDE / 2) * SIDE + SIDE / 2;
+    draw(READY_SIGN_CROSS);
+    for (int k = 0; k < 4; ++k) {
+        const int dx = (k & 1) != 0 ? 3 : -3, dy = (k & 2) != 0 ? 3 : -3;
+        CHECK_EQ(s_px[READY_SIGN_CROSS][mid + dy * SIDE + dx], GFX_WHITE);
+    }
+    draw(READY_SIGN_LOOK);
+    CHECK_EQ(s_px[READY_SIGN_LOOK][mid], ui_theme_color(UI_C_BG));
+    CHECK_EQ(s_px[READY_SIGN_LOOK][mid + 3 * SIDE], ui_theme_color(UI_C_WARN));
+    CHECK_EQ(s_px[READY_SIGN_LOOK][mid + 4 * SIDE], ui_theme_color(UI_C_BG));
+}
+
 TEST_CASE(a_state_past_the_last_is_to_be_looked_at)
 {
     CHECK(ready_look((uint8_t)RDY_STATES) == ready_look(RDY_WARN));
@@ -127,6 +144,7 @@ int main(void)
     RUN(only_a_row_that_refuses_has_a_cross);
     RUN(each_sign_is_told_from_the_others_without_its_colour);
     RUN(a_sign_stays_inside_its_square_in_its_own_colour);
+    RUN(the_cross_has_two_strokes_and_the_triangle_its_mark);
     RUN(a_state_past_the_last_is_to_be_looked_at);
     return test_summary("ready_sign");
 }

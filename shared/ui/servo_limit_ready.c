@@ -463,13 +463,6 @@ bool lim_ready_row(int i, rdy_row_t *r)
             /* The angle node's state: its hinge too steep red (LK_HINGE),
              * the rest amber. */
             angle_node_row(r, false);
-            /* A configuration's first move without an angle (LK_FIRST). */
-            svs_gate_row_t g;
-            svs_gate_row(SERVO_RUN_LIMIT, i, &g);
-            if (g.why != NULL && r->st != (uint8_t)RDY_BAD) {
-                r->st = (uint8_t)RDY_BAD;
-                ready_set_why(r, g.why);
-            }
             r->fix = r->st != (uint8_t)RDY_BAD || angle_fixable(r->why);
         }
         return true;
