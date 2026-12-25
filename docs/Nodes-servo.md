@@ -68,7 +68,7 @@ success.
 
 | Part | Box | Content |
 | --- | --- | --- |
-| band | y 0 to 22 | `SERVO NODE` from x 8; no button; the link dot and `LINKED`, `STANDALONE`, `PANEL LOST`, `STOP` or `IOMCU LOST` from x 180; the state pill at x 256, 60x14: `SAFE`, `ARMED` in red, `FAILSAFE` in amber. A paired panel that sent its name (SRV_WHO) shows by it, such as `rcbench-1A2B`, left of the pill in place of the link word, and from x 8 under STOP or PANEL LOST |
+| band | y 0 to 22 | `SERVO NODE` from x 8, `SERVO NODE(9x)` once IDENTITY reads board 4; no button; the link dot and `LINKED`, `STANDALONE`, `PANEL LOST`, `STOP` or `IOMCU LOST` from x 180; the state pill at x 256, 60x14: `SAFE`, `ARMED` in red, `FAILSAFE` in amber. A paired panel that sent its name (SRV_WHO) shows by it, such as `rcbench-1A2B`, left of the pill in place of the link word, and from x 8 under STOP or PANEL LOST |
 | graph | x 4, 312 wide, from y 26 to 4px above the tiles | each active output's current over 10s, one colour per output, below y 34; the scale's top 1A, 2A, 3A, 5A, 10A, 20A or 30A, the first at or above the largest sample |
 | rail strip | the graph's top, y 28 to 52 | the RAIL button at x 6, 104x24; from x 116 the rail's state and its voltage, below it the reason or VIN; right the active outputs' current together ([The rail](#the-rail)) |
 | tiles, 1 to 3 active | one row 62px high, 312px, 154px and 155px, or 102px wide | `S<k> PT` (PASS-THROUGH) or `S<k> BN` (BENCH) and `>`, the voltage, pulse out, the current, `PK` and the peak |
