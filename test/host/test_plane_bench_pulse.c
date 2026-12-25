@@ -357,6 +357,26 @@ TEST_CASE(a_search_needs_no_answer_of_the_servo)
     bp_down();
 }
 
+/* The servo's plug out after CENTER: no answer and no current.  The row has the
+ * reason, no ends, and no word of a servo that does not answer. */
+TEST_CASE(a_search_of_an_empty_port_has_no_ends)
+{
+    up(false, false);
+    mute_first();
+    bp_start(PLANE_RUN_LIMIT_RUN, false);
+    bp_center();
+    bp.servo[PLANE_K_AILERON_L1].dead = true;
+    bp_swap(bp_port);
+    bp_go();
+    CHECK(bp_run_out());
+    const plane_row_t *r = pb_row_now();
+    CHECK_EQ(pb.b.ended, PLANE_ENDED_FAIL);
+    CHECK_EQ(r->code, SERVO_RUN_C_NOT_SEEN);
+    CHECK(!r->ends && !pb.res.values.ends && !pb_unread(r, pb.run));
+    bp_all_off("an empty port");
+    bp_down();
+}
+
 /* With SEARCH+PROG the same servo ends the run, before anything is driven to
  * an end, and the reason asks for the slot first. */
 TEST_CASE(a_run_that_writes_needs_the_answer)
@@ -584,6 +604,7 @@ int main(void)
     RUN(a_port_on_a_taken_slice_is_red_before_the_hold);
     RUN(a_port_the_iomcu_refuses_never_arms);
     RUN(a_search_needs_no_answer_of_the_servo);
+    RUN(a_search_of_an_empty_port_has_no_ends);
     RUN(a_run_that_writes_needs_the_answer);
     RUN(a_function_write_without_an_answer_is_no_refusal);
     RUN(the_port_list_names_a_taken_slice);

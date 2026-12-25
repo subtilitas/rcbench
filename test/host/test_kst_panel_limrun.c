@@ -199,6 +199,14 @@ TEST_CASE(a_limit_run_searches_a_servo_that_does_not_answer)
                                         say) == 0;
             }
             CHECK(shown);
+            /* Where no servo was seen, none is said not to answer. */
+            limit_state()->why = SERVO_LIMRUN_WHY_NOT_SEEN;
+            limit_state()->verdict = SERVO_LIMRUN_FAIL;
+            for (int i = 0; i < 8; ++i) {
+                char b[96];
+                CHECK(strcmp(servo_screen_limit_line(i, b, sizeof(b)), say)
+                      != 0);
+            }
             CHECK_EQ(kst_link_faults(&g_rig.link), 0u);
             CHECK(!kst_panel_holds_port());
             CHECK_EQ(kst_prog_state(M), KST_PROG_PWM);

@@ -378,8 +378,8 @@ switches the bench to ARMED. Nothing is driven before that.
   back, the bench is ARMED again, and the search goes from PULSE CENTER out
   to PULSE MIN and PULSE MAX, as on a SERVO PWM pin. The card says `SERVO
   VALUES NOT READ: SEARCHED 1000 TO 2000us`, the report `Servo values not
-  read: no servo answered.`, and the first row of the CSV `servo values not
-  read`. Both ends free with every 50ms mean of the current under 20mA ends
+  read: no servo answered.`, and the `info` cell on the first row of the CSV
+  `values=not read`. Both ends free with every 50ms mean of the current under 20mA ends
   the run as FAIL, `no servo's current seen`: the port may be empty. On the
   carrier the meter reads every servo on J1, so another one plugged in can
   hide an empty port.
@@ -3984,7 +3984,7 @@ verdict is ABORTED, FAIL or NOT STARTED. The names are those of
 | 316 | `SERVO_RUN_C_VERIFY` | a last measure off its goal |
 | 317 | `SERVO_RUN_C_STOP_SHORT` | a mechanical stop short of the throw |
 | 318 | `SERVO_RUN_C_LIMITS` | TEST: a limit of its report exceeded |
-| 319 | `SERVO_RUN_C_NOT_SEEN` | CENTER: under 20mA all the way and at rest |
+| 319 | `SERVO_RUN_C_NOT_SEEN` | CENTER: under 20mA all the way and at rest; LIMIT RUN without an answer: both ends free, under 20mA all the way |
 | 320 | `SERVO_RUN_C_LOADED` | CENTER: over 150mA at rest |
 | 321 | `SERVO_RUN_C_AT_CENTER` | an end within 30us of the center: the current rises beside it |
 | 322 | `SERVO_RUN_C_END_NEAR` | an end under 40% of its side's travel, left as it was by the person |

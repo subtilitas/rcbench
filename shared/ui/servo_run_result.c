@@ -315,7 +315,8 @@ static void limit_values(servo_run_values_t *v)
     const servo_limrun_t *r = &s.lim;
     const servo_limrun_side_t *f = (r->after[0].done && r->after[1].done)
                                        ? r->after : r->first;
-    v->ends = f[0].done && f[1].done;
+    /* No servo seen: two ends that nothing pushed against are none found. */
+    v->ends = f[0].done && f[1].done && r->why != SERVO_LIMRUN_WHY_NOT_SEEN;
     for (unsigned k = 0; v->ends && k < 2u; ++k) {
         v->end_us[k]  = f[k].limit_us;
         v->bound[k]   = f[k].bound;

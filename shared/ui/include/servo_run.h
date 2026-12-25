@@ -403,7 +403,9 @@ typedef enum {
     SERVO_RUN_C_LIMITS = 318,     /**< TEST: a limit of the report failed */
     SERVO_RUN_C_NOT_SEEN = 319,   /**< CENTER: never SERVO_CENTER_SEEN_MA,
                                        20mA: no servo, or one that stood at
-                                       PULSE CENTER and holds with less   */
+                                       PULSE CENTER and holds with less;
+                                       a LIMIT RUN without an answer that
+                                       never saw it either                */
     SERVO_RUN_C_LOADED = 320,     /**< CENTER: at rest with more than
                                        SERVO_CENTER_LOADED_MA, 150mA,
                                        chosen, not measured: blocked, or

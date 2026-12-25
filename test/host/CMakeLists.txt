@@ -941,6 +941,7 @@ foreach(suite
     servo_limit_panel
     servo_limrun
     servo_limrun_abort
+    servo_limrun_any
     servo_limrun_ask
     servo_limrun_error
     servo_limrun_gaps
@@ -948,7 +949,6 @@ foreach(suite
     servo_limrun_near
     servo_limrun_ramp
     servo_limrun_ready
-    servo_limrun_any
     servo_limrun_report
     servo_limrun_rows
     servo_limrun_same

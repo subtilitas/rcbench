@@ -418,7 +418,7 @@ schaltet den Prüfstand auf ARMED. Vorher wird nichts angesteuert.
   MITTE bis PULS MIN und PULS MAX, wie an einem SERVO-PWM-Pin. Die Karte sagt
   `SERVOWERTE NICHT AUSGELESEN: GESUCHT VON 1000 BIS 2000us`, der Bericht
   `Werte des Servos nicht ausgelesen: kein Servo hat geantwortet.`, und die
-  erste Zeile der CSV `servo values not read`. Sind beide Enden frei und
+  Zelle `info` der ersten Zeile der CSV `values=not read`. Sind beide Enden frei und
   jedes 50ms-Mittel des Stroms unter 20mA, endet der Lauf als NICHT
   BESTANDEN, `kein Strom eines Servos`: Der Port kann leer sein. Auf dem
   Carrier misst der INA3221 jedes Servo an J1; ein anderes gestecktes kann
@@ -4241,7 +4241,7 @@ Namen sind die von `servo_run_code_t`.
 | 316 | `SERVO_RUN_C_VERIFY` | eine letzte Messung neben dem Ziel |
 | 317 | `SERVO_RUN_C_STOP_SHORT` | ein mechanischer Anschlag vor dem Ausschlag |
 | 318 | `SERVO_RUN_C_LIMITS` | TEST: eine Grenze seines Berichts überschritten |
-| 319 | `SERVO_RUN_C_NOT_SEEN` | CENTER: unter 20mA auf dem ganzen Weg und in Ruhe |
+| 319 | `SERVO_RUN_C_NOT_SEEN` | CENTER: unter 20mA auf dem ganzen Weg und in Ruhe; LIMIT RUN ohne Antwort: beide Enden frei, unter 20mA auf dem ganzen Weg |
 | 320 | `SERVO_RUN_C_LOADED` | CENTER: über 150mA in Ruhe |
 | 321 | `SERVO_RUN_C_AT_CENTER` | ein Ende höchstens 30us neben der Mitte: der Strom steigt daneben |
 | 322 | `SERVO_RUN_C_END_NEAR` | ein Ende unter 40% des Weges seiner Seite, vom Menschen gelassen |

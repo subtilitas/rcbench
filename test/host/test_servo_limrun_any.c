@@ -12,6 +12,8 @@
  */
 #include "servo_limrun_rig.h"
 
+#include "log_info.h"
+
 /** @brief The bench at rest on a PROG PORT.  @param program SEARCH + PROGRAM */
 static void posed(bool program)
 {
@@ -56,7 +58,7 @@ TEST_CASE(a_servo_that_does_not_answer_is_searched)
     CHECK(strstr(g.report, "Servo pulses:") == NULL);
     char line[SERVO_TEST_LINE_MAX];
     CHECK(servo_limrun_csv_line(&g.run, 1u, line, sizeof(line)));
-    CHECK(strstr(line, "type=STANDARD servo values not read") != NULL);
+    CHECK(strstr(line, ";type=STANDARD&values=not read") != NULL);
     CHECK(servo_limrun_csv_line(&g.run, 2u, line, sizeof(line)));
     CHECK(strstr(line, "not read") == NULL);
 }
@@ -140,6 +142,44 @@ TEST_CASE(a_broken_session_or_a_wrong_read_ends_the_run)
     CHECK(!g.driven);
 }
 
+/** @brief Row 1's `info` cell of a run on a servo that does not answer.
+ *  @param info the run's description  @param line room for the row
+ *  @param n its size  @return the cell, in @p line */
+static const char *cell_of(const char *info, char *line, size_t n)
+{
+    silent(false);
+    snprintf(g.cfg.info, sizeof(g.cfg.info), "%s", info);
+    CHECK(start());
+    run_for(RUN_MS);
+    CHECK(servo_limrun_csv_line(&g.run, 1u, line, n));
+    return strrchr(line, ';') + 1;
+}
+
+/* The word is a pair of its own: a reader has every value of the description
+ * as it was, the id among them, by which the log viewer finds the run. */
+TEST_CASE(the_words_of_the_values_change_no_value_of_the_description)
+{
+    char line[SERVO_TEST_LINE_MAX];
+    log_info_t in;
+    const char *c = cell_of("type=STANDARD&id=ACME-00001", line, sizeof(line));
+    CHECK_STR_EQ(c, "type=STANDARD&id=ACME-00001&values=not read");
+    CHECK(log_info_parse(c, &in));
+    CHECK_STR_EQ(in.id, "ACME-00001");
+    c = cell_of("type=STANDARD&angle=AS5600", line, sizeof(line));
+    CHECK(log_info_parse(c, &in));
+    CHECK_STR_EQ(in.angle, "AS5600");
+    CHECK_STR_EQ(in.id, "");
+    CHECK_STR_EQ(cell_of("", line, sizeof(line)), "values=not read");
+    /* 191 characters and the 16 of the pair are the 207 a cell holds. */
+    for (int over = 0; over < 2; ++over) {
+        char info[SERVO_RUN_INFO_MAX];
+        memset(info, 'x', sizeof(info));
+        info[191 + over] = '\0';
+        c = cell_of(info, line, sizeof(line));
+        CHECK_EQ(strlen(c), over == 0 ? 207u : 192u);
+    }
+}
+
 /* Nothing on the port: no answer and no current, so both ends "free" are no
  * finding.  At 20mA, the least CENTER takes for a servo, they are. */
 TEST_CASE(an_empty_port_is_no_free_servo)
@@ -182,6 +222,7 @@ int main(void)
     RUN(the_silence_is_an_error_of_a_run_that_writes_alone);
     RUN(every_maker_is_asked_before);
     RUN(a_broken_session_or_a_wrong_read_ends_the_run);
+    RUN(the_words_of_the_values_change_no_value_of_the_description);
     RUN(an_empty_port_is_no_free_servo);
     RUN(a_stop_in_the_connect_ends_it);
     return test_summary("servo_limrun_any");
