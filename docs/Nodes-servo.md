@@ -993,6 +993,7 @@ it on this link. No card opens for this grant. While it stands:
 | SRV_GRANT again with the same bytes | the run's word: its 30000ms start again |
 | SRV_GRANT that differs under the same number, or any other while ARMED | refused; the grant ends |
 | no word of the run for 30000ms, SAFE or ARMED | the grant ends |
+| `RAIL OFF`, `PORT OFF` or `ALL OFF` pressed on the node's screen | the output goes off at once; the panel ends the run, the set-up or the row with the node's next frame (every 100ms), and the grant with it. No STOP is latched, and the next port needs a new hold. An ON already on its way from the panel is still taken and goes off as the run ends |
 | APP MODE off, or the bond gone | the grant ends |
 | the run's end, SRV_ARM, SRV_ACCEPT, STOP on either side, PANEL LOST, the link's end, the IOmcu silent 1000ms | the grant ends |
 

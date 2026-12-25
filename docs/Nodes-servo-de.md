@@ -1063,6 +1063,7 @@ Solange sie steht:
 | SRV_GRANT erneut mit denselben Bytes | das Wort des Laufs: seine 30000ms beginnen neu |
 | SRV_GRANT, das unter derselben Nummer abweicht, oder jedes andere bei ARMED | abgelehnt; die Freigabe endet |
 | 30000ms kein Wort des Laufs, SAFE oder ARMED | die Freigabe endet |
+| `SCHIENE AUS`, `PORT AUS` oder `ALLES AUS` auf dem Schirm des Moduls gedrückt | der Ausgang geht sofort aus; das Panel beendet den Lauf, das Einrichten oder die Reihe mit dem nächsten Frame des Moduls (alle 100ms) und damit die Freigabe. Kein STOP rastet ein, und der nächste Port braucht ein neues Halten. Ein EIN, das vom Panel schon unterwegs ist, wird noch angenommen und geht mit dem Ende des Laufs aus |
 | APP MODE aus oder der Bond weg | die Freigabe endet |
 | das Ende des Laufs, SRV_ARM, SRV_ACCEPT, STOP auf einer der beiden Seiten, PANEL LOST, Ende der Verbindung, der IOmcu 1000ms still | die Freigabe endet |
 
