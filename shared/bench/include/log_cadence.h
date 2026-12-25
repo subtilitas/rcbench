@@ -30,6 +30,10 @@
  *   (log_cadence_bench_run()).  The test writes its own file, one row per
  *   reading of its meter, and the bench log's time column steps over the
  *   test.
+ * - No run while a servo run holds the bench (log_cadence_held()): LIMIT
+ *   RUN, RUDDER AUTO and the AUTOMATIC TEST switch to ARMED and the supply
+ *   on by themselves and write their own file.  CENTER and FINE CENTER write
+ *   none.
  * - No run at all while AUTO LOGS is off on SETUP > SD CARD
  *   (log_cadence_wanted()): no row is posted, no number taken, and no
  *   card alert of a run can follow.
@@ -95,6 +99,40 @@ static inline bool log_run_armed(log_run_kind_t kind)
     return kind == LOG_RUN_SERVO || kind == LOG_RUN_MOTOR;
 }
 
+/** @brief The longest a supply that a servo run left on is still the run's,
+ *         ms: the OFF its end asks and the reading of it. */
+#define LOG_CADENCE_TAIL_MS 2000u
+
+/** @brief Whose the bench is, as log_cadence_held() last judged it. */
+typedef struct {
+    uint8_t  st;       /**< 0 a person's; 1 a servo run's; 2 SAFE after it,
+                            its supply still on                           */
+    uint32_t safe_ms;  /**< the bench SAFE after the run, st 2            */
+} log_cadence_held_t;
+
+/**
+ * @brief Whether a servo run holds the bench, so that no automatic log runs:
+ *        its switches to ARMED and its supply are in the run's own file.
+ *
+ * From the start's steps, before the run's first ARM, to the bench SAFE and
+ * the supply off after its end.  A bench still ARMED at the run's end is the
+ * run's until SAFE.  A supply still on then is the run's for
+ * LOG_CADENCE_TAIL_MS, a person's after it.  An ARM after that SAFE is a
+ * person's at once.  USER LOGS does not count: with it OFF a run leaves no
+ * file, as SERVO NODE's TEST does.
+ *
+ * @param h         The state, zeroed before the first call.
+ * @param run       true while a run or its start's steps are under way, its
+ *                  LEAVE included (servo_screen_on_held()); none on a
+ *                  servo node's port.
+ * @param armed     true while the bench is armed.
+ * @param supply_on true while the supply output is on.
+ * @param now_ms    The time, in ms.
+ * @return true while the run holds the bench.
+ */
+bool log_cadence_held(log_cadence_held_t *h, bool run, bool armed,
+                      bool supply_on, uint32_t now_ms);
+
 /**
  * @brief The run the log records now, from the run it records (@p now) and the
  *        bench: LOG_RUN_NONE while @p auto_logs is off, so a run that is under
@@ -106,7 +144,8 @@ static inline bool log_run_armed(log_run_kind_t kind)
  * LOG_RUN_SERVO by @p motor (log_name_armed_prefix() is LOG_PREFIX_MOTOR).
  * Else LOG_RUN_SUPPLY while @p supply_on.
  *
- * @param auto_logs true while automatic logging is on.
+ * @param auto_logs true while automatic logging is on and no servo run holds
+ *                  the bench (log_cadence_held()).
  * @param armed     true while the bench is armed.
  * @param motor     true for the motor run rather than the servo run.
  * @param supply_on true while the supply output is on.

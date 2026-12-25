@@ -506,6 +506,29 @@ TEST_CASE(atest_figures_match_the_hand_computed_answers)
     CHECK(isnan(fig_step(0, LOG_FIG_GAIN, S, 4.80f)));
 }
 
+/* An aborted run's last row, its time and `end=` alone: the file reads, every
+ * figure and the description stay as they are. */
+TEST_CASE(an_aborted_runs_last_row_changes_no_figure)
+{
+    REQUIRE(load_file(0, "atest-two-steps.csv", LOG_PRESET_ATEST) == LOG_OK);
+    static char with[16384];
+    snprintf(with, sizeof(with), "%s1.8;;;;;;;;;;;;;;end=ERROR LIMIT\n",
+             g_f[0].text);
+    REQUIRE(load_text(1, with, LOG_PRESET_ATEST) == LOG_OK);
+    CHECK_STR_EQ(g_f[1].run.info.dut, "MG90S");
+    CHECK_STR_EQ(g_f[1].run.info.meter, "INA3221");
+    CHECK_STR_EQ(g_f[1].run.info.angle, "AS5600");
+    CHECK(g_f[1].run.has_time);
+    for (int id = 0; id < (int)LOG_FIG_COUNT; ++id) {
+        for (int set = 0; set < 2; ++set) {
+            const float v = set == 0 ? 4.80f : 6.00f;
+            const float a = fig_step(0, (log_fig_id_t)id, LOG_FIG_TEST_STEP, v);
+            const float b = fig_step(1, (log_fig_id_t)id, LOG_FIG_TEST_STEP, v);
+            CHECK((isnan(a) && isnan(b)) || a == b);
+        }
+    }
+}
+
 /* A recorded MG90S run (0.14.0) has no `travel (ms)` value: the travel
  * lines are missing from its table, and every move counts as untimed. */
 TEST_CASE(no_travel_value_leaves_the_travel_lines_out)
@@ -828,6 +851,7 @@ int main(void)
     RUN(an_empty_time_inside_the_reversal_window_is_skipped);
     RUN(large_absolute_times_keep_their_intervals);
     RUN(atest_figures_match_the_hand_computed_answers);
+    RUN(an_aborted_runs_last_row_changes_no_figure);
     RUN(no_travel_value_leaves_the_travel_lines_out);
     RUN(an_empty_matched_range_leaves_only_the_figures_without_one);
     RUN(the_matched_range_is_the_part_every_run_covers);

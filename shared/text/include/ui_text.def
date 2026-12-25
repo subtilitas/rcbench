@@ -1242,6 +1242,15 @@ UI_TEXT(PC_ENTRY, 44,
 UI_TEXT(PC_ROW, 30,
     "%s GPIO %u  5V FIXED",
     "%s GPIO %u  5V FEST")
+UI_TEXT(PC_NO_PIN, 60,
+    "PROG PORT %u HAS NO PIN: SET ONE ON OUTPUTS",
+    "PROG-PORT %u HAT KEINEN PIN: AUF OUTPUTS EINEN SETZEN")
+UI_TEXT(PC_NOT_PWM, 60,
+    "PROG PORT %u IS NOT SET TO SERVO PWM: SEE OUTPUTS",
+    "PROG-PORT %u STEHT NICHT AUF SERVO PWM: SIEHE OUTPUTS")
+UI_TEXT(PC_REFUSED, 60,
+    "PROG PORT %u: THE IOMCU REFUSES SERVO PWM ON IT",
+    "PROG-PORT %u: DER IOMCU LEHNT SERVO PWM DARAUF AB")
 UI_TEXT(PC_SLICE, 60,
     "%s SHARES PWM SLICE %u WITH %s (GPIO %u)",
     "%s TEILT PWM-SLICE %u MIT %s (GPIO %u)")
@@ -2419,9 +2428,58 @@ UI_TEXT(LAYOUT_OTHER, 0,
 UI_TEXT(LAYOUT_NOT_DRIVEN, 0,
     "NOT DRIVEN",
     "NICHT ANGESTEUERT")
-UI_TEXT(LAYOUT_REWORK, 0,
-    "A REV 1 BOARD NEEDS THREE MANUAL CHANGES. THE HELP PAGE LISTS THEM.",
-    "PLATINE REV 1: DREI ÄNDERUNGEN VON HAND. DIE HILFE NENNT SIE.")
+/* The carrier's version (carrier_rev.h): V1 and V2 as on the board.  The
+ * two lines right of the segment, then what stands instead of the second. */
+UI_TEXT(CREV_LABEL, 0,
+    "CARRIER",
+    "CARRIER")
+UI_TEXT(CREV_V1, 0,
+    "V1",
+    "V1")
+UI_TEXT(CREV_V2, 0,
+    "V2",
+    "V2")
+UI_TEXT(CREV_ROWS_V1, 66,
+    "J1, J2: GND ON TOP (DISPLAY SIDE), + MIDDLE, S BOTTOM",
+    "J1, J2: GND OBEN (DISPLAYSEITE), + MITTE, S UNTEN")
+UI_TEXT(CREV_ROWS_V2, 66,
+    "J1, J2: S ON TOP (DISPLAY SIDE), + MIDDLE, GND BOTTOM",
+    "J1, J2: S OBEN (DISPLAYSEITE), + MITTE, GND UNTEN")
+UI_TEXT(CREV_REWORK, 66,
+    "V1 NEEDS THREE MANUAL CHANGES. THE HELP PAGE LISTS THEM.",
+    "V1 BRAUCHT DREI ÄNDERUNGEN VON HAND. DIE HILFE NENNT SIE.")
+UI_TEXT(CREV_WAITING, 66,
+    "WRITING TO THE IOMCU",
+    "WIRD IN DEN IOMCU GESCHRIEBEN")
+UI_TEXT(CREV_BUSY, 66,
+    "NOT CHANGED: ARMED, SUPPLY ON, PORT IN USE OR UPDATE RUNNING",
+    "NICHT GEÄNDERT: ARMED, VERSORGUNG EIN, PORT BELEGT ODER UPDATE")
+UI_TEXT(CREV_REFUSED, 66,
+    "NOT CHANGED: THE IOMCU REFUSED IT",
+    "NICHT GEÄNDERT: VOM IOMCU ABGELEHNT")
+UI_TEXT(CREV_SILENT, 66,
+    "NOT CHANGED: THE IOMCU DID NOT ANSWER",
+    "NICHT GEÄNDERT: DER IOMCU HAT NICHT GEANTWORTET")
+UI_TEXT(CREV_UNREAD, 66,
+    "NOT READ FROM THE IOMCU. SHOWN IS THE VERSION THE PANEL KEPT",
+    "NICHT AUS DEM IOMCU AUSGELESEN. GEZEIGT: DIE GEMERKTE VERSION")
+UI_TEXT(CREV_UNREAD_OLD, 66,
+    "NOT READ: THE IOMCU IS OLDER THAN PROTOCOL 4.61",
+    "NICHT AUSGELESEN: DER IOMCU IST ÄLTER ALS PROTOKOLL 4.61")
+/* A notice in the band: the version read is another than the panel's port
+ * numbers were of, at a link-up or after a settings file was loaded. */
+UI_TEXT(CREV_FOLLOWED, 0,
+    "The port numbers now follow carrier V%u, each on its GPIO.",
+    "Die Portnummern folgen jetzt Carrier V%u, jede auf ihrem GPIO.")
+UI_TEXT(CREV_WHY_LOCKED, 0,
+    "The carrier's version changes only at SAFE with every supply off.",
+    "Die Carrier-Version wechselt nur bei SAFE und mit allen Versorgungen aus.")
+UI_TEXT(CREV_WHY_OLD, 0,
+    "The carrier's version needs an IOmcu of protocol 4.61 or later. Update it in UPDATES.",
+    "Die Carrier-Version braucht einen IOmcu ab Protokoll 4.61. Aktualisiere ihn in UPDATES.")
+UI_TEXT(CREV_WHY_LINK, 0,
+    "The carrier's version is in the IOmcu, and it does not answer.",
+    "Die Carrier-Version steht im IOmcu, und er antwortet nicht.")
 UI_TEXT(LAYOUT_NONE, 0,
     "THIS BOARD HAS NO SOLDERED PINS.",
     "DIESE PLATINE HAT KEINE VERLÖTETEN PINS.")
@@ -2432,8 +2490,11 @@ UI_TEXT(LAYOUT_NONE_WHERE, 0,
  * grid, under LAYOUT's connectors, in the port lists and in the rows of
  * SUPPLY and SENSORS that name a soldered pin. */
 UI_TEXT(PV_ORIENT, 0,
-    "S ON TOP (DISPLAY SIDE), + MIDDLE, GND BOTTOM",
-    "S OBEN (DISPLAYSEITE), + MITTE, GND UNTEN")
+    "V2: S ON TOP (DISPLAY SIDE), + MIDDLE, GND BOTTOM",
+    "V2: S OBEN (DISPLAYSEITE), + MITTE, GND UNTEN")
+UI_TEXT(PV_ORIENT_V1, 0,
+    "V1: GND ON TOP (DISPLAY SIDE), + MIDDLE, S BOTTOM",
+    "V1: GND OBEN (DISPLAYSEITE), + MITTE, S UNTEN")
 UI_TEXT(PV_PROG_5V, 0,
     "+ = PROG 5V, GPIO %u",
     "+ = PROG 5V, GPIO %u")
@@ -5556,12 +5617,27 @@ UI_TEXT(PB_LEAVE_OUT, 0,
 UI_TEXT(PF_OFF, 0,
     "EVERYTHING IS OFF",
     "ALLES IST AUS")
+UI_TEXT(PF_GOES_OFF, 0,
+    "SWITCHING OFF",
+    "SCHALTET AUS")
+UI_TEXT(PF_IS_ON, 0,
+    "POWER IS ON",
+    "STROM IST AN")
+UI_TEXT(PF_NOT_READ, 0,
+    "POWER NOT READ",
+    "STROM NICHT AUSGELESEN")
+UI_TEXT(PF_NODE_STAYS, 0,
+    "The servo node did not switch off. Pull its supply.",
+    "Das Servomodul hat nicht abgeschaltet. Trenne seine Versorgung.")
 UI_TEXT(PF_ON_HOW, 0,
     "The hold brings the servo to its center, at full speed. There it holds.",
     "Das Halten fährt das Servo mit vollem Tempo zur Mitte. Dort hält es.")
 UI_TEXT(PF_ON_BEFORE, 0,
     "Angle node off, hands away. All servos plugged in get power.",
     "Winkelmodul ab, Hände weg. Alle eingesteckten Servos bekommen Strom.")
+UI_TEXT(PF_ON_BEFORE_N, 0,
+    "Angle node off, hands away. Only %s gets power.",
+    "Winkelmodul ab, Hände weg. Nur %s bekommt Strom.")
 UI_TEXT(PF_HOLD_ON, 0,
     "HOLD 2s: SWITCH ON",
     "2s HALTEN: EINSCHALTEN")
@@ -5767,6 +5843,9 @@ UI_TEXT(PB_BINDS, 0,
 UI_TEXT(PB_FREE_WHY, 0,
     "No end binds.",
     "Kein Ende blockiert.")
+UI_TEXT(PB_UNREAD, 84,
+    "The servo's values were not read: it does not answer.",
+    "Werte des Servos nicht ausgelesen: Es antwortet nicht.")
 UI_TEXT(PB_BINDS_AT, 0,
     "BINDS AT %s",
     "BLOCKIERT BEI %s")
@@ -6044,6 +6123,12 @@ UI_TEXT(PS_D_SUPPLY, 0,
 UI_TEXT(PS_D_RUN, 0,
     "RUN",
     "LAUF")
+UI_TEXT(PS_D_VALUES, 0,
+    "SERVO VALUES",
+    "SERVOWERTE")
+UI_TEXT(PS_D_UNREAD, 0,
+    "NOT READ",
+    "NICHT AUSGELESEN")
 UI_TEXT(PS_D_BEFORE, 0,
     "VALUES BEFORE",
     "WERTE VORHER")
@@ -6445,6 +6530,16 @@ UI_TEXT(PBC_REPORT, 84,
 UI_TEXT(PBC_PLUGIN, 84,
     "Check that the servo is plugged in here, the right way round.",
     "Steckt das Servo hier, und richtig herum? Prüfe es.")
+/* The three on the carrier's J1, with the port's name: PROGP01. */
+UI_TEXT(PBC_J1_PLUGIN, 84,
+    "Is the servo in the right slot of J1, %s, and the right way round?",
+    "Steckt das Servo am richtigen Platz von J1, %s, und richtig herum?")
+UI_TEXT(PBC_J1_PLUG, 84,
+    "Is the servo in the right slot of J1, %s? Then check plug and maker.",
+    "Steckt das Servo am richtigen Platz von J1, %s? Dann Stecker und Hersteller.")
+UI_TEXT(PBC_J1_NODEON, 84,
+    "Is the servo in the right slot of J1, %s? Is the node firm on this surface?",
+    "Steckt das Servo am richtigen Platz von J1, %s? Sitzt das Modul fest?")
 UI_TEXT(PBC_TURNED, 84,
     "Clip it on as last time, on this surface. Then repeat.",
     "Klemme es wie beim letzten Mal auf dieses Ruder. Dann wiederhole.")
@@ -9186,6 +9281,10 @@ UI_TEXT(SV_LIM_INA_OFFLINE, 58,
 UI_TEXT(SV_LIM_INA_NO_WIN, 58,
     "NO INA3221 MEASUREMENT WINDOWS YET",
     "NOCH KEINE INA3221-MESSFENSTER")
+/* After the target changed: 3s at most, then one of the three above. */
+UI_TEXT(SV_LIM_INA_SETTLES, 58,
+    "THE INA3221 IS BEING SET FOR THIS PORT, 3s AT MOST",
+    "DER INA3221 WIRD FÜR DIESEN PORT EINGESTELLT, HÖCHSTENS 3s")
 /* PORT PWM off: TARGET opens the port's entry on OUTPUTS, where it is
  * switched on; while ARMED TARGET takes no tap, so DISARM comes first. */
 UI_TEXT(SV_LIM_PWM_OFF, 58,
@@ -9206,6 +9305,10 @@ UI_TEXT(SV_LIM_REFUSED, 58,
 UI_TEXT(SV_LIM_SEARCH_NOTE, 58,
     "SEARCH ONLY: NO VALUES ARE WRITTEN TO THE SERVO",
     "NUR SUCHE: KEINE WERTE WERDEN INS SERVO GESCHRIEBEN")
+/* The result of a search on a PROG PORT where no servo answered. */
+UI_TEXT(SV_LIM_UNREAD, 58,
+    "SERVO VALUES NOT READ: SEARCHED %u TO %uus",
+    "SERVOWERTE NICHT AUSGELESEN: GESUCHT VON %u BIS %uus")
 UI_TEXT(SV_LIM_PULSES_NOTE, 58,
     "SEARCH ONLY: SETS PULSE LOWER/UPPER ONLY",
     "NUR SUCHE: SETZT NUR PULSE LOWER/UPPER")
@@ -13100,6 +13203,9 @@ UI_TEXT(UP_WHY_RADIO, 81,
 UI_TEXT(UP_WHY_GATE, 81,
     "The bench did not allow a flash write: ARMED, an output on, a run or an update.",
     "Prüfstand nicht bereit zum Flashen: ARMED, Ausgang an, Lauf oder Update.")
+UI_TEXT(UP_WHY_DROPPED, 81,
+    "The upload was dropped on the panel.",
+    "Der Upload wurde am Panel verworfen.")
 UI_TEXT(UP_WHY_GONE, 81,
     "No staged image to install.",
     "Kein bereitgestelltes Image zum Installieren.")
@@ -13423,6 +13529,9 @@ UI_TEXT(UPD_PRN_WHY_NO_WIFI, 94,
 UI_TEXT(UPD_PRN_NO_CARD, 94,
     "No SD card: the printer files are written to the card.",
     "Keine SD-Karte: die Druckerdateien kommen auf die Karte.")
+UI_TEXT(UPD_PRN_NO_NAME, 94,
+    "This firmware version gives no file name: no download of the printer files.",
+    "Diese Firmwareversion ergibt keinen Dateinamen: kein Download der Druckerdateien.")
 /* The band once a fetch ended. */
 UI_TEXT(UPD_PRN_BAND_DONE, 94,
     "Printer files of %s: %u written, %u kept, %u failed.",
@@ -15710,6 +15819,50 @@ UI_SERVO_TEXT(SERVO_STR_AB_FAULT,
 UI_SERVO_TEXT(SERVO_STR_AB_SNODE_STOP,
     "STOP pressed at the servo node",
     "STOP am Servomodul gedrückt")
+/* An error of the bench by its site: log_event.h's words, in the automatic
+ * logs' `event` column too, the same in both languages. */
+UI_SERVO_TEXT(SERVO_STR_AB_ERROR,
+    "ERROR",
+    "ERROR")
+UI_SERVO_TEXT(SERVO_STR_AB_E_LIMIT,
+    "ERROR LIMIT",
+    NULL)
+UI_SERVO_TEXT(SERVO_STR_AB_E_PROG5V,
+    "ERROR PROG5V",
+    NULL)
+UI_SERVO_TEXT(SERVO_STR_AB_E_WATCHDOG,
+    "ERROR WATCHDOG",
+    NULL)
+UI_SERVO_TEXT(SERVO_STR_AB_E_TOUCH,
+    "ERROR TOUCH",
+    NULL)
+UI_SERVO_TEXT(SERVO_STR_AB_E_SUPPLY,
+    "ERROR SUPPLY",
+    NULL)
+UI_SERVO_TEXT(SERVO_STR_AB_E_TRIP,
+    "ERROR TRIP",
+    NULL)
+UI_SERVO_TEXT(SERVO_STR_AB_E_READING,
+    "ERROR READING",
+    NULL)
+UI_SERVO_TEXT(SERVO_STR_AB_E_CARD,
+    "ERROR CARD",
+    NULL)
+UI_SERVO_TEXT(SERVO_STR_AB_E_PROG,
+    "ERROR PROG",
+    NULL)
+UI_SERVO_TEXT(SERVO_STR_AB_E_DIAL,
+    "ERROR DIAL",
+    NULL)
+UI_SERVO_TEXT(SERVO_STR_AB_E_NODE,
+    "ERROR NODE",
+    NULL)
+UI_SERVO_TEXT(SERVO_STR_AB_E_LINK,
+    "ERROR LINK",
+    NULL)
+UI_SERVO_TEXT(SERVO_STR_AB_E_RENDER,
+    "ERROR RENDER",
+    NULL)
 UI_SERVO_TEXT(SERVO_STR_START_OK,
     "",
     NULL)
@@ -16520,6 +16673,11 @@ UI_SERVO_TEXT(SERVO_STR_L_R_PROG_FREE,
 UI_SERVO_TEXT(SERVO_STR_L_R_PROG_NO_SERVO,
     "No servo read: nothing written.",
     "Kein Servo ausgelesen: nichts geschrieben.")
+UI_SERVO_TEXT(SERVO_STR_L_R_NOT_READ,
+    "Servo values not read: no servo answered. "
+    "Searched from PULSE MIN to PULSE MAX.",
+    "Werte des Servos nicht ausgelesen: kein Servo "
+    "hat geantwortet. Gesucht von PULSE MIN bis PULSE MAX.")
 UI_SERVO_TEXT(SERVO_STR_L_R_SERVO,
     "Servo:          20k_sel %u, REVERSION %s",
     "Servo:           20k_sel %u, REVERSION %s")
@@ -16846,6 +17004,9 @@ UI_WEB_TEXT(P_UP_BUSY,
 UI_WEB_TEXT(P_UP_MEMORY,
     "The panel has insufficient memory for the image.",
     "Das Panel hat nicht genug Speicher für das Image.")
+UI_WEB_TEXT(P_UP_DROPPED,
+    "The upload was dropped on the panel.",
+    "Der Upload wurde am Panel verworfen.")
 UI_WEB_TEXT(P_UP_OTHER,
     "The panel refused the image.",
     "Das Panel hat das Image abgelehnt.")
@@ -17639,6 +17800,24 @@ UI_TEXT(RDY_TAG_BELOW_4V8, 20,
 UI_TEXT(RDY_TAG_PD_5V, 20,
     "5.0V OUTSIDE LIMITS",
     "5.0V NICHT ERLAUBT")
+UI_TEXT(RDY_TAG_INA_SETTLES, 20,
+    "BEING SET",
+    "WIRD EINGESTELLT")
+UI_TEXT(RDY_TAG_NO_PIN, 20,
+    "PORT WITHOUT A PIN",
+    "PORT OHNE PIN")
+UI_TEXT(RDY_TAG_FN_PWM, 20,
+    "NOT ON SERVO PWM",
+    "NICHT SERVO PWM")
+UI_TEXT(RDY_TAG_REFUSED, 20,
+    "REFUSED BY IOMCU",
+    "VOM IOMCU ABGELEHNT")
+UI_TEXT(RDY_TAG_SLICE, 20,
+    "PWM SLICE IN USE",
+    "PWM-SLICE BELEGT")
+UI_TEXT(RDY_TAG_OLD_IOMCU, 20,
+    "IOMCU TOO OLD",
+    "IOMCU ZU ALT")
 UI_TEXT(RDY_TAG_CUT_WRITE, 20,
     "HALF WRITTEN",
     "HALB GESCHRIEBEN")
@@ -18934,6 +19113,12 @@ UI_SETTING_LABEL(SET_RBMOD_PORTS,
 UI_SETTING_HELP(SET_RBMOD_PORTS,
     "1: port numbers in J1 order, 2: output channels too",
     "1: Portnummern in J1-Reihenfolge, 2: auch Ausgangskanäle")
+UI_SETTING_LABEL(SET_RBMOD_REV,
+    "rbmod version",
+    "rbmod-Version")
+UI_SETTING_HELP(SET_RBMOD_REV,
+    "The carrier's version the port numbers are of: 1 V1, 2 V2",
+    "Carrier-Version, zu der die Portnummern gehören: 1 V1, 2 V2")
 UI_SETTING_LABEL(SET_RBMOD_SAID,
     "On the rbmod carrier",
     "Auf dem rbmod-Carrier")

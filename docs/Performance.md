@@ -409,7 +409,7 @@ its stack less 1024 bytes.
 
 | Task | Entry | Stack (bytes) | Deepest chain (bytes) | Spare below the margin (bytes) |
 | --- | --- | ---: | ---: | ---: |
-| `main` | `main_task`, which calls `app_main` and runs the UI | 8,192 | 6,416 | 736 |
+| `main` | `main_task`, which calls `app_main` and runs the UI | 8,192 | 6,592 | 560 |
 | `control` | `control_task` | 6,144 | 4,240 | 864 |
 | `runlog` | `log_task` | 6,656 | 4,336 | 1,280 |
 | `knob` | `knob_task`, the rotary knob's reader | 3,072 | 1,168 | 864 |
@@ -512,7 +512,7 @@ the tool cannot see, and each depth above is a lower bound for that reason:
   `CU_CALLS`,
   `PROG_CALLS`, `UI_HOOK_CALLS`, `TAKE_CALLS`, `CARD_CALLS`, `FAULT_CALLS`,
   `SERVO_STORE_CALLS`):
-  504 such
+  514 such
   calls are reachable from `main_task`, most of them in ESP-IDF's storage
   and display drivers;
 - jumps through a register: a switch table, which stays inside its

@@ -15,6 +15,9 @@
 #include "kst_sim.h"
 #include "ui_text.h"
 
+/** @brief The servo node's address the next records name, "" none. */
+static const char *cut_addr = "";
+
 /** @brief The record of a write that was cut, as the card has it.
  *  @param port the programming port, from 0  @param node the servo node's
  *  port, 0 the bench's, KST_PROG_NODE_OPEN as version 2 has it
@@ -29,6 +32,7 @@ static inline void cut_record(uint8_t port, uint8_t node, uint8_t pin,
     w.journal_port = port;
     w.journal_pin = pin;
     w.journal_node = node;
+    (void)snprintf(w.journal_addr, sizeof(w.journal_addr), "%s", cut_addr);
     w.journal_img = sim_bench_image();
     w.journal_target = w.journal_img;
     CHECK(kst_field_set(&w.journal_target, f,

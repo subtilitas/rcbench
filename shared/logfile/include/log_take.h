@@ -8,7 +8,8 @@
  * prefix, read by one directory walk the first time the folder is written
  * and remembered after that.  Before a number is taken its 14 names
  * (LOG_NAME_FORMS) are probed, so a file written since the walk is stepped
- * over and not overwritten.
+ * over and not overwritten.  A number with a name the card does not look
+ * up, asked twice (log_take_look()), counts as taken; after LOG_TAKE_UNREAD_TRIES of them the take ends.
  *
  * The folder is made on the way, one level at a time: "BENCH", then
  * "BENCH/LOGS".  A level that is there already is not an error; a level
@@ -29,6 +30,7 @@
 
 #include <stdbool.h>
 #include <stddef.h>
+#include <stdint.h>
 
 #include "card_tree.h"
 #include "log_name.h"
@@ -47,6 +49,37 @@ extern "C" {
 #define LOG_TAKE_TRIES 3u
 
 /**
+ * @brief How many numbers whose names the card does not look up a take steps
+ *        over before it ends as LOG_TAKE_UNREADABLE.
+ *
+ * One read error costs a number and not the run; a card that reads nothing
+ * ends the take after this many look-ups rather than 999 numbers of them.
+ */
+#define LOG_TAKE_UNREAD_TRIES 3u
+
+/**
+ * @brief The wait before a name the card did not look up is looked up once
+ *        more, ms.  Errors of one cause can fall within a few milliseconds.
+ */
+#define LOG_TAKE_LOOK_WAIT_MS 100u
+
+/** @brief What the card says of a name. */
+typedef enum {
+    LOG_NAME_FREE = 0,  /**< nothing has the name                       */
+    LOG_NAME_THERE,     /**< a file or a folder has it                  */
+    LOG_NAME_UNREAD,    /**< the card does not say: never written over  */
+} log_name_there_t;
+
+/**
+ * @brief A stat() as the card's word on the name.
+ * @param rc   What stat() returned.
+ * @param err  errno after it, read for a @p rc other than 0.
+ * @return LOG_NAME_THERE for 0, LOG_NAME_FREE for ENOENT, LOG_NAME_UNREAD for
+ *         every other error.
+ */
+log_name_there_t log_name_there_of(int rc, int err);
+
+/**
  * @brief Receives one directory entry's name; it does not outlive the call.
  */
 typedef void (*log_take_visit_fn)(const char *name, void *visit_ctx);
@@ -54,7 +87,7 @@ typedef void (*log_take_visit_fn)(const char *name, void *visit_ctx);
 /**
  * @brief The card.  @p dir is a path from the root, CARD_ROOT the root itself.
  *
- * All 5 functions are set.
+ * All 6 functions are set.
  */
 typedef struct {
     void *ctx;                  /**< passed to every function               */
@@ -80,15 +113,31 @@ typedef struct {
     /**
      * @brief Whether @p dir holds an entry named @p name, in any case.
      */
-    bool (*exists)(void *ctx, const char *dir, const char *name);
+    log_name_there_t (*exists)(void *ctx, const char *dir, const char *name);
+    /**
+     * @brief Let @p ms pass (LOG_TAKE_LOOK_WAIT_MS).
+     */
+    void (*pause)(void *ctx, uint32_t ms);
     /**
      * @brief Create @p name in @p dir as the file of run @p number and keep it
      *        open for the caller.
      *
-     * True when it is open.
+     * True when it is open.  A file of that name fails the call and keeps
+     * its contents.
      */
     bool (*create)(void *ctx, const char *dir, const char *name, int number);
 } log_take_io_t;
+
+/**
+ * @brief Whether @p dir holds @p name; one the card does not look up is asked
+ *        once more after LOG_TAKE_LOOK_WAIT_MS.
+ * @param io   The card functions.
+ * @param dir  The folder path.
+ * @param name The entry's name.
+ * @return The card's word; LOG_NAME_UNREAD when neither look-up says.
+ */
+log_name_there_t log_take_look(const log_take_io_t *io, const char *dir,
+                               const char *name);
 
 /**
  * @brief One folder's numbering.
@@ -176,7 +225,9 @@ typedef enum {
     LOG_TAKE_ARG,          /**< a NULL, a prefix not written, a long dir */
     LOG_TAKE_NO_CARD,      /**< no card is mounted                       */
     LOG_TAKE_NO_FOLDER,    /**< a level of the folder cannot be made     */
-    LOG_TAKE_UNREADABLE,   /**< the folder does not read to its end      */
+    LOG_TAKE_UNREADABLE,   /**< the folder does not read to its end, or
+                                LOG_TAKE_UNREAD_TRIES numbers' names are
+                                not looked up                            */
     LOG_TAKE_FULL,         /**< no free number, or LOG_TAKE_TRIES creates
                                 refused                                  */
 } log_take_t;

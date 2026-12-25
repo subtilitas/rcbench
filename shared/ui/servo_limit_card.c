@@ -373,6 +373,11 @@ static void result_lines(lc_lines_t *L, bool chosen)
         const char *p = svs_run_power(r->end_ms, &col);
         add(L, col, p);
     }
+    if (r->unread && r->why != SERVO_LIMRUN_WHY_NOT_SEEN) {
+        snprintf(b, sizeof(b), TR(SV_LIM_UNREAD), (unsigned)r->cfg.min_us,
+                 (unsigned)r->cfg.max_us);
+        add(L, UI_C_TEXT, b);
+    }
     uint16_t lo = 0u, hi = 0u;
     const bool near = r->why == SERVO_LIMRUN_WHY_NEAR;
     const bool held = held_lines(L);

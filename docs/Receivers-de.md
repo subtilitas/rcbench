@@ -24,8 +24,8 @@ und 4 bedienen die Empfänger-Pages nicht.
 ## Einen Empfänger anschließen
 
 Der Empfänger hängt an einer Position von J1 auf dem rbmod-Träger. Die
-Positionen 1 bis 4 sind die Programmierports PROGP01 bis PROGP04 (GPIO 0, 13, 14
-und 15).
+Positionen 1 bis 4 sind die Programmierports PROGP01 bis PROGP04 (bei V2 GPIO 0,
+13, 14 und 15, bei V1 GPIO 15, 0, 13 und 14, [Carrier: V1 oder V2](Carrier-de.md#v1-oder-v2)).
 
 | Empfänger | J1, Position n |
 | --- | --- |

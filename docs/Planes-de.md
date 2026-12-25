@@ -140,7 +140,9 @@ gegangen ist. Antworte so, wie du es von hinten siehst.
 
 ![Bestanden, und wohin das Modul kommt](img/de/plane-batch-pass.png)
 
-Das Ergebnis heißt BESTANDEN, oder es sagt, was war und was zu prüfen ist. Dann nennt
+Das Ergebnis heißt BESTANDEN, oder es sagt, was war und was zu prüfen ist. Steht
+ein Fehler des Prüfstands dahinter, nennt eine Zeile dazwischen seinen Ort,
+`ERROR LINK`; die Datei der Serie behält nur die Kennzahl des Grundes. Dann nennt
 die Karte das Ruder, auf das das Modul als Nächstes kommt. STOP schaltet jeden Ausgang
 sofort aus, egal wann du es drückst. Ein Lauf, der schreibt und dann nicht besteht,
 lässt andere Werte im Servo: Die Karte sagt es. ZURÜCKSPIELEN unter SERVO > KST, bei einem
@@ -282,6 +284,13 @@ gebundene ist, oder ein Port, den der Prüfstand nicht hat.
 Eine ID und ein Port gehören immer nur zu einer Position. Ist sie oder er
 vergeben, wird die Eingabe abgelehnt, und das Meldeband nennt die Position.
 
+Gibt ein Port des Prüfstands gerade keinen Puls, steht der Grund in Gelb darunter. Er
+lässt sich trotzdem wählen: Das Modell wird gespeichert, und eine Serie läuft auf diesem
+Port nicht. Auf dem rbmod-Carrier steht an P1 `PWM-SLICE BELEGT`, solange PWM04 einen
+PWM-Ausgang trägt, und mit einem IOmcu älter als Protokoll 4.48 an jedem Port
+`IOMCU ZU ALT`. Auf einem von Hand verdrahteten Board steht an einem Port `PORT OHNE PIN`
+oder `NICHT SERVO PWM`.
+
 ## Ausschläge je Gruppe
 
 Eine Gruppe sind alle Querruder, alle Klappen, alle Störklappen, alle Elevons,
@@ -311,7 +320,7 @@ Eine Art Lauf gilt für die ganze Serie:
 | Lauf | Was er tut | Wer mitmacht |
 | --- | --- | --- |
 | RUDER AUTO | stellt die Endpunkte, bis jedes Ruder seinen Ausschlag hat ([AUTO-Endpoints](Servo-de.md#auto-endpoints)); misst mit dem [Winkelmodul](Nodes-angle-de.md) | die Ruder; ein Servo ohne Ruder entfällt mit Namen |
-| LIMIT RUN | sucht, wo jedes Servo blockiert ([LIMIT RUN](Servo-de.md#eingebaute-mechanische-endlage)); NUR SUCHEN schreibt nichts, SEARCH+PROG schreibt die Endpunkte | jedes Servo |
+| LIMIT RUN | sucht, wo jedes Servo blockiert ([LIMIT RUN](Servo-de.md#eingebaute-mechanische-endlage)); NUR SUCHEN schreibt nichts, SEARCH+PROG schreibt die Endpunkte | NUR SUCHEN: jedes Servo; eines, das auf keine Programmierung antwortet, wird von PULS MIN bis PULS MAX gesucht. SEARCH+PROG: KST, Chaservo und Hitec |
 | AUTOMATISCHER TEST | Stellzeit, Strom und Spannungsstufen | jedes Servo; nicht auf einem Carrier, dessen Ports fest 5V haben; am Servomodul mit den Pulsen STANDARD |
 
 Eine Wahl der Pulse gilt für jedes Servo der Serie, egal was unter SERVO
@@ -346,9 +355,18 @@ einen Punkt lässt dieses Servo aus, bevor es einen Puls bekommt; nochmal tippen
 wieder dazu. Das geht hier auch bei einem Servo ohne Port. NUR EIN SERVO und dann ein
 Tipp auf einen Punkt lässt dieses Servo allein laufen, die anderen entfallen.
 
+PORT ist rot und das Halten grau, solange einer seiner Ports keinen Puls gibt: PWM04 des
+Carriers teilt sich PWM-Slice 0 mit PROGP01, der IOmcu ist älter als Protokoll 4.48, oder
+auf einem von Hand verdrahteten Board hat der Port keinen Pin oder steht nicht auf SERVO PWM.
+Nach einem Wechsel des Ports steht in der Zeile des Messgeräts höchstens 3s lang
+`WIRD EINGESTELLT` in Gelb, solange der Kanal des INA3221 dafür eingestellt wird; bis
+dahin ist das Halten grau.
+
 Ein Servo, das auf dem ganzen Weg weniger als 20mA oder in Ruhe mehr als 150mA
 zieht, wird genannt: WIEDERHOLEN, ÜBERSPRINGEN oder nach dem Prüfen weiter. Die
-Servos danach warten auf ein neues Halten.
+Servos danach warten auf ein neues Halten. Auf dem Carrier liegen die 5V an jedem
+Steckplatz von J1 und der Puls an einem, deshalb fragt die Karte zuerst nach dem Platz:
+`Steckt das Servo am richtigen Platz von J1, PROGP01, und richtig herum?`
 
 Steckte in der letzten Serie ein Servo an einem anderen Port, als das Modell
 sagt, verlangt das Panel zuerst, es wie gezeichnet einzustecken. Es nennt die
@@ -383,12 +401,15 @@ FINE CENTER ist in den Images des Panels nicht enthalten: In welche Richtung ein
 Chaservo dreht, wenn sich sein NEUTRAL ändert, ist nicht gemessen. `SERVO_FINE_KST_SIGN` in
 `servo_fine.h` sperrt es, und keine Serie zeigt den Schritt. Mit bekannter Richtung arbeitet es so:
 
-Der Schritt folgt auf das Zentrieren und kommt vor dem ersten RUDER AUTO, für jedes Servo von KST oder
-Chaservo an einem Programmierport des Prüfstands. Er braucht Pulse nach STANDARD und eine Versorgung, die der
-Prüfstand schaltet. Ein später eingestecktes Servo hat ihn anstelle des Zentrierens.
+Nach dem Zentrieren aller Servos hat jedes Ruder den Schritt direkt vor seinem eigenen RUDER AUTO: FINE
+CENTER ohne Winkelmodul, dann das Modul an das Ruder und der Lauf, dann das Modul ab und das nächste
+Ruder. Beim Seitenruder liegt das Modell dabei auf der Seite. Den Schritt gibt es für jedes Servo von KST
+oder Chaservo an einem Programmierport des Prüfstands oder an einem Port des Servomoduls des Modells. Er
+braucht Pulse nach STANDARD und am Prüfstand eine Versorgung, die der Prüfstand schaltet. Ein später eingestecktes Servo hat ihn anstelle des Zentrierens.
 
 1. Alles ist aus. STEHT GERADE lässt das Servo, wie es ist. 2s Halten schaltet die Versorgung für
-   jedes eingesteckte Servo ein und fährt dieses mit vollem Tempo auf PULSE CENTER.
+   jedes eingesteckte Servo ein, an einem Modul mit Portschaltern nur für dieses, und fährt dieses mit
+   vollem Tempo auf PULSE CENTER.
 2. Das Servo hält. Stelle die Anlenkung von Hand ein und den Rest mit `-` und `+`: 2us je Tippen, 8
    Schritte je Sekunde beim Halten, höchstens 40us in jede Richtung.
 3. 2s Halten schreibt den Puls als neue Mitte in das Servo und liest sie zurück. Hände weg: Der Strom
@@ -397,9 +418,19 @@ Prüfstand schaltet. Ein später eingestecktes Servo hat ihn anstelle des Zentri
    zu `-` und `+`, und 2s Halten holt die alte Mitte zurück: die zuerst in diesem Lauf gelesene, nicht
    die zuletzt geschriebene. In einem neu gestarteten Lauf ist das die Mitte, die der Lauf davor hinterließ.
 
-Bei jedem Ende gehen alle Ausgänge aus, auch nach STEHT GERADE. Von selbst endet der Schritt: nach 10min ohne
-Berührung, die letzten 60s werden gezählt; bei mehr als 1.0A für 1500ms; bei 3.0A in einem Messwert; bei
-einem Puls, den der IOmcu 300ms lang nicht annimmt; und bei allem, was jeden Lauf beendet.
+Bei jedem Ende gehen alle Ausgänge aus, auch nach STEHT GERADE. Die Seite sagt dann SCHALTET AUS,
+und ALLES IST AUS, sobald das gelesen ist. An einem Servomodul heißt das: SAFE, die Schiene aus und
+unter 3.0V, kein Port an. Was nach 2s noch an ist, steht mit STROM IST AN da, und was zu tun ist;
+nach einem Abriss der Verbindung steht STROM NICHT AUSGELESEN da, und das Modul schaltet selbst ab.
+
+Von selbst endet der Schritt: nach 10min ohne Berührung, die letzten 60s werden gezählt; bei mehr
+als 1.0A für 1500ms; bei 3.0A in einem Messwert; bei einem Puls, den der IOmcu 300ms lang nicht
+annimmt, an einem Servomodul 400ms; und bei allem, was jeden Lauf beendet.
+
+An einem Servomodul, das mit dem Panel gekoppelt ist, ist das Halten am Panel das einzige. Der Start gilt,
+solange der Lauf geht: Das Panel bestätigt ihn alle 5s, ohne das schaltet das Modul nach 30s ab. Der
+Blockierschutz des Moduls steht für diesen Lauf auf 3.0A für 400ms statt 1.0A für 400ms, denn hier drückt
+eine Person an der Anlenkung; die 1.0A für 1500ms prüft das Panel.
 
 Ein Schreiben, das zwischen den zwei Registern der Mitte abbricht, hinterlässt einen unbekannten Wert.
 FINE CENTER und das Zentrieren einer Serie starten an diesem Port dann nicht, gleich welches Servo daran steckt.
@@ -482,6 +513,11 @@ und wie sie zurückkommen: `VOR EINEM NEUEN LAUF IN KST ZURÜCKSPIELEN`. Ein sp�
 | DURCH FEHLER BEENDET, rot | der Prüfstand hat den Lauf beendet; die Position kommt am Ende nochmal |
 | GESTOPPT, NICHTS GESCHRIEBEN, gelb | kein Ergebnis; die Position kommt am Ende nochmal |
 
+Nach NUR SUCHEN sagt die Karte bei einem Servo ohne Programmierung `Werte des Servos nicht
+ausgelesen: Es antwortet nicht.`, und in der ÜBERSICHT steht SERVOWERTE mit
+`NICHT AUSGELESEN`. In `batch_NNN.csv` sind seine Zellen `family` und `model` leer. Die
+gefundenen Enden gelten trotzdem.
+
 IN RUHE ist der Strom aller gesteckten Servos bei eingeschalteter Versorgung
 ohne Puls, gemessen vor jedem Lauf. Über 200mA steht er in Gelb. Die 200mA sind
 gewählt, nicht gemessen.
@@ -501,7 +537,7 @@ den Winkel über die Schwerkraft:
 | --- | --- | --- |
 | `Das Ruder steht zu steil` (907) | die Fläche des Moduls steht mehr als 60° schräg: Die Zeile WINKEL zeigt ZU STEIL in Rot. Nach der ersten Bewegung: Die Scharnierlinie steht mehr als 60° schräg, oder der Weg des Laufs würde das Modul bis auf 4° an die Senkrechte drehen. Nach dem Auslesen des Servos: Der Pulsbereich, den der Lauf ihm gibt, würde es bis auf 3.4° heran drehen. Der Lauf endet, bevor etwas geschrieben ist | das Modell so legen, dass dieses Ruder waagerecht liegt |
 | `Das Winkelmodul sitzt schief` (908) | die Scharnierlinie liegt 27° oder mehr neben jeder Kante des Moduls, gemessen an der ersten Bewegung, egal wie das Modell steht | das Modul drehen, bis eine Kante parallel zum Scharnier liegt |
-| `Zu wenig Bewegung am Modul` (901) | das Ruder drehte sich unter 1.0° oder zu wenig, um die Scharnierlinie für einen Ausschlag auf 1% zu kennen | sitzt das Modul fest auf diesem Ruder, und bewegt das Servo es |
+| `Zu wenig Bewegung am Modul` (901) | das Ruder drehte sich unter 1.0° oder zu wenig, um die Scharnierlinie für einen Ausschlag auf 1% zu kennen | sitzt das Modul fest auf diesem Ruder, und bewegt das Servo es; auf dem Carrier zuerst: steckt das Servo an dem Platz von J1, den die Karte nennt |
 
 Ein Lauf liest den wahren Winkel des Ruders um sein Scharnier. Die erste Bewegung zeigt
 die Scharnierlinie über die Schwerkraft davor und danach. Ab dann gelten die Suche, die
@@ -769,7 +805,9 @@ der Serie und das Ergebnis jeder Position, `batch_NNN.csv` daneben eine Zeile je
 Servo mit den Zielen, den Ausschlägen, den Enden, den Strömen, dem Servo, wie
 der Lauf es hinterließ, und dem Namen der Datei des Laufs. Höchstens 6.144
 Bytes, mit einer Prüfsumme. Der nächste GO wartet, bis das letzte Ergebnis auf
-der Karte ist. Ein Stromausfall kostet höchstens den laufenden Lauf.
+der Karte ist. Ein Stromausfall kostet höchstens den laufenden Lauf. Neben den
+Läufen einer Serie, ZUR MITTE eingeschlossen, schreibt der Prüfstand keine
+Auto-Aufzeichnung ([Servo](Servo-de.md#gelabelte-servos-ablage)).
 
 `batch_NNN.csv` hat Format 3; das Panel liest auch Format 1 und 2. Eine Zeile von Format 2 endet
 nach `restore_2`; eine von Format 1 hat keine

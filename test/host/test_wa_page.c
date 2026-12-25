@@ -472,7 +472,7 @@ TEST_CASE(every_upload_answer_has_its_own_text_in_both_languages)
                               FW_ERR_NOT_IMAGE, FW_ERR_CHIP, FW_ERR_PROJECT,
                               FW_ERR_VERSION, FW_ERR_NO_HASH, FW_ERR_LENGTH,
                               FW_ERR_HASH, FW_ERR_READ, FW_ERR_BUSY,
-                              FW_ERR_MEMORY };
+                              FW_ERR_MEMORY, FW_ERR_DROPPED };
     static char seen[2][16][200];
     for (int de = 0; de < 2; ++de) {
         for (unsigned i = 0; i < sizeof(errs) / sizeof(errs[0]); ++i) {
@@ -487,6 +487,10 @@ TEST_CASE(every_upload_answer_has_its_own_text_in_both_languages)
             }
         }
     }
+    begin(-1);
+    wa_page_upload_result(&g_o, false, FW_ERR_DROPPED, NULL, false);
+    CHECK(wa_out_flush(&g_o));
+    CHECK_STR_EQ(g_p.buf, "The upload was dropped on the panel.");
     const fw_image_info_t info = fw_fix_running("0.20.1", 1u);
     begin(-1);
     wa_page_upload_result(&g_o, false, FW_OK, &info, false);

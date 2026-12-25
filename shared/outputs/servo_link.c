@@ -1773,16 +1773,23 @@ void servo_link_prog_service(void)
          * port first: from 4.16 a range longer than the frame refuses it,
          * and the port may still hold another profile's. */
         const uint8_t on = prog_link_pulse_on(s_link.ctx->prog, &w);
-        bool ack = true;
+        /* final: the IOmcu refused it, and not as busy. */
+        bool ack = true, final = false;
         if (on != 0u && servo_named(&s_link.range)) {
             uint16_t cfg[LINK_CC_COUNT];
             servo_cfg(&s_link.range, cfg);
             ack = servo_cfg_write(on, 0u, 1u, cfg, &reply);
         }
-        ack = ack
-              && write_regs(LINK_PAGE_PROG, w.off, 1u, &w.value, &reply)
-              && reply.op == LINK_OP_ACK;
+        if (ack) {
+            const bool said = write_regs(LINK_PAGE_PROG, w.off, 1u, &w.value,
+                                         &reply);
+            ack   = said && reply.op == LINK_OP_ACK;
+            final = said && !ack && reply.regs[0] != (uint16_t)LINK_NACK_BUSY;
+        }
         prog_link_written(s_link.ctx->prog, &w, ack);
+        if (!ack && !final) {
+            prog_link_not_final(s_link.ctx->prog, &w);
+        }
     }
     /* From 4.19 a TARGET change returns the SERVO rate to 0: the next
      * position that wants a faster one leads with it again, and one whose

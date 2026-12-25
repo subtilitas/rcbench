@@ -116,6 +116,8 @@ add_executable(rcbench-iomcu
     src/iomcu_yge.c
     src/iomcu_rx.c
     src/iomcu_sbus.c
+    # The rbmod carrier's version; empty on the other boards.
+    src/iomcu_board.c
     src/iomcu_sense.c
     src/iomcu_psup.c
     src/iomcu_tone.c

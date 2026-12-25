@@ -27,6 +27,7 @@ static struct {
     bool         seen;   /**< @c last is of the step's run             */
     float        key_s;  /**< the finger on `-` or `+` for so long, s  */
     bool         off;    /**< it left the key: no more repeats         */
+    float        over_s; /**< the run is over for so long, s           */
 } s = { .sign = (uint8_t)SERVO_FINE_KST_SIGN }; /**< It. */
 
 void pb_fine_sign(uint8_t sign)
@@ -58,12 +59,12 @@ void pb_fine_want(void)
     bool want[PLANE_KEYS] = { false };
     const plane_batch_data_t *d = plane_ctl_batch();
     /* The new center is worked out for PULSE CENTER 1500us alone, and its
-     * write needs a supply the bench switches. */
+     * write needs a supply the bench switches; a node switches its port. */
     const bool can = plane_ctl_plane()->run == (uint8_t)PLANE_RUN_RUDDER_AUTO
-                     && d->writes && !pb_on_node()
+                     && d->writes
                      && d->pulses == (uint8_t)PLANE_PULSES_STANDARD
                      && s.sign != (uint8_t)SERVO_FINE_SIGN_NONE
-                     && servo_run_fine_here();
+                     && (pb_on_node() || servo_run_fine_here());
     for (unsigned k = 0u; can && k < PLANE_KEYS; ++k) {
         const plane_row_t *r = &d->row[k];
         want[k] = r->servo[0] != '\0'
@@ -85,17 +86,66 @@ void pb_fine_cfg(servo_run_cfg_t *c)
 
 /* ------------------------------------------------------------------ the page */
 
+/** @brief A supply asked off reads off this long after it at the latest, s. */
+#define GOING_S 2.0f
+
 void pb_fine_began(void)
 {
     s.seen = false;
+    s.over_s = GOING_S;         /* no run of this step went off just now */
+    pb.fine.power = (uint8_t)SERVO_RUN_PW_OFF;
     s.key_s = 0.0f;
     pb.fine.why = (uint8_t)PLANE_FINE_WHY_NONE;
     pb.fine.held = (uint8_t)PLANE_FINE_HELD_SAME;
     ui_hold_reset(&pb.fine.hold);
 }
 
-/** @brief The page of the run's state; the one that shows once it is over,
- *         until its result is taken.
+/** @brief Whether the run is over and its result not taken: the outputs go
+ *         off and a node's port goes back.  @return true then */
+static bool is_over(void)
+{
+    return s.seen ? !servo_fine_running(&s.last)
+                  : pb.st.state == SERVO_RUN_ST_ENDING
+                        || pb.st.state == SERVO_RUN_ST_DONE;
+}
+
+/** @brief Why it is over, as far as the pages say it.
+ *  @param end a servo_fine_end_t  @return a plane_fine_why_t */
+static uint8_t why_of(uint8_t end)
+{
+    return (uint8_t)(end == (uint8_t)SERVO_FINE_END_IDLE
+                         ? PLANE_FINE_WHY_NO_TOUCH
+                     : end == (uint8_t)SERVO_FINE_END_PUSH
+                         ? PLANE_FINE_WHY_PUSHED : PLANE_FINE_WHY_ENDED);
+}
+
+/** @brief ON and OVER: the outputs as they read; on the bench as long as the
+ *         step's configuration names what feeds the servo.
+ *  @param v The page.  @param dt_s The frame's time, s. */
+static void power_tick(plane_fine_view_t *v, float dt_s)
+{
+    s.over_s += dt_s;
+    if (!pb_on_node() && !pb.set) {
+        return;
+    }
+    v->power = (uint8_t)servo_run_power(pb_on_node());
+    if (v->power == (uint8_t)SERVO_RUN_PW_ON && s.over_s < GOING_S) {
+        v->power = (uint8_t)SERVO_RUN_PW_GOING;
+    }
+}
+
+/** @brief OVER: how far the outputs are, and why where a person did not say
+ *         so.  @param v The page.  @param dt_s The frame's time, s. */
+static void over_tick(plane_fine_view_t *v, float dt_s)
+{
+    v->page = (uint8_t)PLANE_FINE_OVER;
+    power_tick(v, dt_s);
+    const uint8_t why = why_of(s.seen ? s.last.end : 0u);
+    v->why = why != (uint8_t)PLANE_FINE_WHY_ENDED
+                 ? why : (uint8_t)PLANE_FINE_WHY_NONE;
+}
+
+/** @brief The page of the run's state, which is under way.
  *  @param f The run.  @return a plane_fine_page_t */
 static plane_fine_page_t page_of(const servo_fine_t *f)
 {
@@ -108,9 +158,6 @@ static plane_fine_page_t page_of(const servo_fine_t *f)
     case SERVO_FINE_CENTER:
         /* Once a center was read it goes there after a write. */
         return f->read ? PLANE_FINE_WRITE : PLANE_FINE_NONE;
-    case SERVO_FINE_DONE:
-    case SERVO_FINE_IDLE:
-        return (plane_fine_page_t)pb.fine.page;
     default:
         return PLANE_FINE_WRITE;
     }
@@ -127,8 +174,8 @@ static void look(void)
     }
 }
 
-/** @brief The page and what it shows. */
-static void page_tick(void)
+/** @brief The page and what it shows.  @param dt_s The frame's time, s. */
+static void page_tick(float dt_s)
 {
     plane_fine_view_t *v = &pb.fine;
     const uint8_t was = v->page;
@@ -138,6 +185,9 @@ static void page_tick(void)
     v->left_s = 0u;
     if (pb_step() == PLANE_STEP_FINE) {
         v->page = (uint8_t)PLANE_FINE_ON;
+        power_tick(v, dt_s);
+    } else if (pb_step() == PLANE_STEP_FINING && is_over()) {
+        over_tick(v, dt_s);
     } else if (pb_step() != PLANE_STEP_FINING || !s.seen) {
         v->page = (uint8_t)PLANE_FINE_NONE;
     } else {
@@ -146,12 +196,20 @@ static void page_tick(void)
                                                        : s.last.us;
         v->left_s = (uint8_t)servo_run_fine_left_s();
         v->phase = pb.st.phase;
-        /* SAFE to LEAVE, then ARM and CENTER as one. */
-        v->of = 5u;
-        v->at = (uint8_t)(s.last.state >= (uint8_t)SERVO_FINE_SAFE
-                                  && s.last.state <= (uint8_t)SERVO_FINE_LEAVE
-                              ? 1u + s.last.state - (uint8_t)SERVO_FINE_SAFE
-                              : 5u);
+        /* CONNECT, WRITE and LEAVE, then ARM and CENTER as one.  SAFE is
+         * over within a frame or two: it counts as the first. */
+        v->of = 4u;
+        v->at = s.last.state == (uint8_t)SERVO_FINE_SAFE ? 1u : 4u;
+        if (s.last.state >= (uint8_t)SERVO_FINE_CONNECT
+            && s.last.state <= (uint8_t)SERVO_FINE_LEAVE) {
+            v->at = (uint8_t)(1u + s.last.state
+                              - (uint8_t)SERVO_FINE_CONNECT);
+        }
+    }
+    if (pb_step() == PLANE_STEP_FINING
+        && v->page != (uint8_t)PLANE_FINE_OVER) {
+        v->power = (uint8_t)SERVO_RUN_PW_GOING;     /* what an end begins with */
+        s.over_s = 0.0f;
     }
     if (v->page != was) {
         (void)ui_hold_left(&v->hold);
@@ -189,7 +247,7 @@ void pb_fine_tick(float dt_s)
     if (pb_step() == PLANE_STEP_FINING) {
         look();
     }
-    page_tick();
+    page_tick(dt_s);
     key_tick(dt_s);
     ui_hold_t *h = &pb.fine.hold;
     if (h->down && !h->fired && !may_hold()) {
@@ -347,14 +405,14 @@ void pb_fine_over(plane_ended_t ended)
         pb_owe_save();
     }
     (void)plane_batch_fined(&pb.b, ended);
+    const uint8_t power = pb.fine.power;
+    const float over = s.over_s;
     pb_fine_began();
+    pb.fine.power = power;      /* until the next reading */
+    s.over_s = over;
     if (!pass) {
         pb.fine.held = held;
-        pb.fine.why = (uint8_t)(end == (uint8_t)SERVO_FINE_END_IDLE
-                                    ? PLANE_FINE_WHY_NO_TOUCH
-                                : end == (uint8_t)SERVO_FINE_END_PUSH
-                                    ? PLANE_FINE_WHY_PUSHED
-                                    : PLANE_FINE_WHY_ENDED);
+        pb.fine.why = why_of(end);
     } else {
         pb.have = false;
     }

@@ -105,6 +105,7 @@
 /* Last: its layout macros have short names (W, H, PAD), which no header
  * included after it may meet. */
 #include "servo_screen_core_int.h"
+#include "servo_run_int.h"
 
 /* ------------------------------------------------------------ the layout */
 
@@ -343,6 +344,12 @@ static void port_row(rdy_row_t *r)
     /* The line's whole text where it warns: its tag shows (PINS NOT READ),
      * the band names the whole. */
     const char *whole = ready_port_line(r->value, sizeof(r->value));
+    const char *none = svs_port_refusal();
+    if (none != NULL) {
+        r->st = (uint8_t)RDY_BAD;   /* it gives no pulse, whatever ARM does */
+        ready_set_why(r, none);
+        return;
+    }
     const int target = settings_get_int(SET_SERVO_TARGET);
     const bool port = target >= 1 && target <= (int)LINK_PG_PORTS_MAX;
     if (port && s.drive_target != SERVO_SCREEN_TARGET_NO_LINK
@@ -384,6 +391,9 @@ static void supply_row(rdy_row_t *r)
         } else if (!prog5v_box_live()) {
             r->st  = (uint8_t)RDY_BAD;
             r->why = TR(P5_LOCKED);
+        } else if (svs_port_refusal() != NULL) {
+            r->st = (uint8_t)RDY_IDLE;  /* no ARM comes: it waits on PORT */
+            snprintf(r->value, sizeof(r->value), "--");
         } else if (safe_now()) {
             r->st  = (uint8_t)RDY_SEQ;
             r->why = TR(RDY_ARM_ON_WHY);
@@ -619,8 +629,10 @@ const char *drive_hold_blocked(int *row)
     const char *node = servo_arm_refusal();
     if (node != NULL) {
         if (row != NULL) {
-            /* The ARM row's place on this screen: the last of its rows. */
-            *row = n - 1;
+            /* PORT, the first row, for a port without its pulse; else the
+             * ARM row's place on this screen: the last of its rows. */
+            const char *none = svs_port_refusal();
+            *row = none != NULL && strcmp(node, none) == 0 ? 0 : n - 1;
         }
         return node;
     }

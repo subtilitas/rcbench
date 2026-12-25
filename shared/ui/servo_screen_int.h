@@ -500,6 +500,11 @@ typedef struct {
     uint32_t          changes;  /**< the change count the meter in force was decided at */
     sense_link_win_t  win;  /**< the INA3221's last CH1 window */
     bool              have_win;  /**< win holds a window */
+    /* The INA3221 channel that watches the target (lim_meter_note()). */
+    bool              fast_known; /**< fast is the channel of the last look */
+    bool              fast_new;   /**< it changed, at fast_ms */
+    uint8_t           fast;       /**< settings_sensors_fast() then */
+    uint32_t          fast_ms;    /**< the time of its last change, ms */
     /* Why the INA3221 is not the meter now, and why and at which change
      * count it last stopped being it (servo_screen_source_why(),
      * servo_screen_source_dropped()). */
@@ -981,7 +986,8 @@ sweep_cfg_t sweep_cfg_now(void);
 
 /* Whether a run is under way, told to the panel where it changes, and a
  * supply sample as a run reads it: both runs' (servo_screen_on_testing()). */
-/** @brief Tells the panel whether a run is under way, where that changes. */
+/** @brief Tells the panel whether a run is under way and whether one holds the
+ *         bench, where that changes. */
 void test_tell(void);
 servo_test_reading_t test_reading_of(const supply_state_t *st);
 
@@ -1275,6 +1281,9 @@ uint32_t test_signature(void);
 void test_tick(void);
 void draw_test_box(gfx_canvas_t *c);
 
+/** @brief An ended TEST's, as svs_error_limit() (servo_run_int.h). */
+void svs_error_test(void);
+
 /**
  * @brief A run that was running is over, however it ended: its OFF is posted
  * (test_apply()), and the restore of the set points starts waiting.
@@ -1285,6 +1294,7 @@ static inline void test_ended(void)
         return;
     }
     s.test_seen     = false;
+    svs_error_test();
     s.test_restore  = true;
     s.restore_stage = RS_OFF_POSTED;
     s.test_v1       = supply_screen_set_v();
@@ -2556,21 +2566,6 @@ void port_list_pick(int value);
  *         alert band, a node port's reason for a node port.
  *  @param value the entry's value @param label its label */
 void port_list_refused(int value, const char *label);
-
-/* --- servo_hub.c: the hub's tiles ---------------------------------------- */
-
-struct ui_help_page;
-
-/** @brief The hub drawn: its tiles and footer, the list, or a panel over
- *         the list. @param c the canvas @param buf the buffer */
-void hub_render(gfx_canvas_t *c, int buf);
-/** @brief An event on the hub. @param evt the event */
-void hub_event(const touch_event_t *evt);
-/** @brief The guide's pages on the hub. @return the count */
-int hub_help_count(void);
-/** @brief Page @p i of the hub's guide. @param i the page
- *  @param out the page @return false past the last */
-bool hub_help_page(int i, struct ui_help_page *out);
 
 /* The workbench's own: the strip, the TARGET row, TEST's run cards. */
 #include "servo_workbench_int.h"

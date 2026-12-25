@@ -291,6 +291,8 @@ typedef enum {
     /* --- kept, on no screen (ui_board.h) ------------------------------- */
     SET_RBMOD_PORTS,          /**< port numbers in J1 order: 1; channels
                                    too: 2 */
+    SET_RBMOD_REV,            /**< the carrier's version the port numbers
+                                   are of: 1 V1, 2 V2 */
     /* --- the question about the rbmod carrier (board_ask.h) ------------ */
     SET_RBMOD_SAID,           /**< the answer: 0 none, 1 NO, 2 YES */
     /* --- the RECEIVER screen's bus and port (analyser_screen.h) -------- */
@@ -441,6 +443,12 @@ typedef struct {
 void settings_init(void);
 
 /**
+ * @brief From a store's load(): the medium holds the remains of a save that
+ *        was cut, so settings_init() asks for a save of what it loaded.
+ */
+void settings_ask_rewrite(void);
+
+/**
  * @brief Set the medium.
  * @param store  The store; NULL for none.
  */
@@ -518,6 +526,8 @@ void settings_lend_end(void);
  * The servo tester's target and the port's pulse while the servo
  * programmer holds the port (kst_panel.h); a SAFE-only setting while the
  * bench is ARMED (settings_safe_only()); a lent one (settings_lend()).
+ * SET_RBMOD_REV and SET_RBMOD_PORTS, which say what a port's number means,
+ * are held with SET_SERVO_TARGET.
  *
  * @param id The setting.
  * @return True while held; false for an id out of range.

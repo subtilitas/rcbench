@@ -46,6 +46,7 @@ set(SRCS
     servo_run_node.c
     servo_node_runs.c
     ui_board.c
+    carrier_rev.c
     ui_router.c
     ui_router_alert.c
     ui_router_self.c
@@ -100,6 +101,7 @@ set(SRCS
     servo_run.c
     servo_run_gate.c
     servo_run_ask.c
+    servo_run_error.c
     servo_run_power.c
     servo_run_held.c
     servo_run_result.c

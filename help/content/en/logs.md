@@ -77,7 +77,7 @@ One file is one run, in the folder of its kind. Its name says what started it:
 
 | Folder | Name | Run |
 |---|---|---|
-| `BENCH/LOGS` | `SERVOnnn.CSV` | one switch to ARMED from SERVO |
+| `BENCH/LOGS` | `SERVOnnn.CSV` | one switch to ARMED from SERVO's LIVE, SWEEP or RUDDER; LIMIT RUN, RUDDER AUTO, the AUTOMATIC TEST and a plane's batch start none |
 | `BENCH/LOGS` | `MOTORnnn.CSV` | one switch to ARMED from MOTOR & ESC's ARM or a stick run on its PROGRAM |
 | `BENCH/LOGS` | `SUPPLnnn.CSV` | one switch-on of the SUPPLY output while the bench is SAFE |
 | `BENCH/LOGS` | `RSRVnnn.CSV` | one ARMED time of the servo node, a row a window packet ([SERVO NODE](servo.md#servo-node)) |

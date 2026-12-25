@@ -12,6 +12,8 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "servo_ready_int.h"
+#include "servo_run.h"
 #include "ui_theme.h"
 #include "ui_wrap.h"
 
@@ -27,6 +29,12 @@ static const char *title(char *buf, size_t n)
                                ? TR(PL_PORTS_TITLE) : TR(PL_SERVOS_TITLE),
                    name);
     return buf;
+}
+
+const char *pl_port_refusal(unsigned port)
+{
+    return plane_ctl_plane()->target == (uint8_t)PLANE_ON_NODE
+               ? NULL : servo_run_port_refusal(port);
 }
 
 const char *pl_row_text(int i, char *buf, size_t n, bool *chosen, bool *taken)
@@ -104,10 +112,22 @@ static void draw_list(gfx_canvas_t *c)
         const char *t = pl_row_text(at, buf, sizeof(buf), &chosen, &taken);
         const gfx_rect_t r = pl_rect(PLANE_C_POP_ROW, i);
         ui_choice_row(c, r, "", chosen, pl_pressed(PLANE_C_POP_ROW, i));
-        gfx_text_in(c, gfx_rect_make(r.x + 12, r.y, r.w - 18, r.h), t,
+        /* A port that gives no pulse now, under whose it is: the plane is
+         * stored for a bench that does, so the row takes a tap. */
+        const char *why = pl_v.pop == (uint8_t)PLANE_POP_PORTS
+                              ? pl_port_refusal((unsigned)at) : NULL;
+        const int h = why != NULL ? r.h / 2 : r.h;
+        gfx_text_in(c, gfx_rect_make(r.x + 12, r.y, r.w - 18, h), t,
                     UI_FONT_BAND, chosen  ? UI_TEXT_ON_LIGHT
                                   : taken ? UI_TEXT_FAINT
                                           : UI_TEXT, 1, GFX_ALIGN_LEFT);
+        if (why != NULL) {
+            char tag[32];
+            gfx_text_in(c, gfx_rect_make(r.x + 12, r.y + h, r.w - 18, h),
+                        ready_tag(why, tag, sizeof(tag)), UI_FONT_BAND,
+                        chosen ? UI_TEXT_ON_LIGHT : UI_WARN, 1,
+                        GFX_ALIGN_LEFT);
+        }
     }
     pl_button(c, PLANE_C_POP_PREV, 0, TR(LOG_PREV), true, false);
     pl_button(c, PLANE_C_POP_NEXT, 0, TR(LOG_NEXT), true, false);

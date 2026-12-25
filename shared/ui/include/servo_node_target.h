@@ -83,7 +83,8 @@ const char *servo_node_target_arm_refusal(void);
  *        (servo_node_target_arm_refusal()), then an output the
  *        receiver pass-through feeds (rxp_servo_refusal()): the receiver is
  *        the only writer of such an output, so no run may arm the surface
- *        role under it.  post() of SERVO_CMD_ARM, svs_arm_locked() and the
+ *        role under it.  Last a programming port that cannot give the pulse
+ *        (svs_port_refusal()).  post() of SERVO_CMD_ARM, svs_arm_locked() and the
  *        four *_hold_blocked() of the screens read it, and nothing else
  *        decides this.
  * @return The text naming why, in a static buffer; NULL when ARM may go on.

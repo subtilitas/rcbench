@@ -162,7 +162,8 @@ protocol 4.48 or later, the programmer chooses the port as well. Before
 **CONNECT**, a tap on the SERVO tab's head, left of **CONNECT**, opens
 **PROGRAMMING PORT** with
 `PROGP01  GPIO 0`, `PROGP02  GPIO 13`, `PROGP03  GPIO 14` and
-`PROGP04  GPIO 15`, J1 positions 1 to 4, and draws J1 and J2 right of the
+`PROGP04  GPIO 15`, J1 positions 1 to 4 on V2 (on V1 GPIO 15, 0, 13 and 14,
+[Carrier: V1 or V2](Carrier.md#v1-or-v2)), and draws J1 and J2 right of the
 entries as the case's bottom wall shows them, the chosen port's position
 lit ([Screens: The ports beside a pin](Screens.md#the-ports-beside-a-pin)).
 The entry chosen sets SERVO TESTER, the same setting
@@ -184,7 +185,8 @@ as the PROG PORT entries of **OUTPUTS**, and persists across restarts.
   sweep or a limit run, or while a programmer holds a port. The state line
   then says why: `LOCKED WHILE ARMED OR A TEST OR SWEEP RUNS`.
 - While PWM04 carries a PWM output, the PROGP01 entry reads
-  `PROGP01 SHARES PWM SLICE 0 WITH PWM04 (GPIO 1)` and is not taken.
+  `PROGP01 SHARES PWM SLICE 0 WITH PWM04 (GPIO 1)` and is not taken;
+  on V1 GPIO 0 is PROGP02, and the line names it.
 - The ports run from M7's fixed 5V on GPIO 21. The tester's pulse goes out
   only while PROG 5V reads ON; a limit run and a servo test say
   `PROG 5V OFF: START SWITCHES IT ON` while it is off. A servo
@@ -879,7 +881,9 @@ port. A record of version 1 (`RCBENCH KST 1`, no `pin=` line) is read and
 names the port only. A pin above GPIO 47 reads the same way: the record
 stands and its lines name the port. A write on a servo node's port makes a
 record of version 3, `RCBENCH KST 3`, with the line `node=` behind `pin=`: 1
-to 9 for S1 to S9. `port=` and `pin=` are the node's then. A record of version 2 or 1 does not say whose
+to 9 for S1 to S9, and the line `addr=` with the node's Bluetooth address. `port=` and `pin=` are
+the node's then. The record counts for that node alone; one without `addr=` for that port of every
+servo node. A record of version 2 or 1 does not say whose
 port it is: it counts for the bench's port of that number, and for the servo node's port
 that drives the GPIO in `pin=`. A file whose check fails is not
 used: `Cannot read KST.TXT on the card. The file will not be used.` The name `KST`
@@ -1219,7 +1223,8 @@ The SERVO screen's limit run drives the programmer itself whenever SERVO
 TESTER is a port
 ([Servo procedures](Servo.md#programming-the-servos-travel-limits)). Its
 first session reads the servo, with SEARCH ONLY as well: CONNECT with its
-read, LEAVE. With SERVO PULSES at 1000-2000 that session also writes PULSE
+read, LEAVE. With SEARCH ONLY a servo that does not answer is searched
+without its values ([The read first](Servo.md#the-read-first)). With SERVO PULSES at 1000-2000 that session also writes PULSE
 LOWER 1000.0µs and PULSE UPPER 2000.0µs. With SEARCH + PROGRAM each later
 write is a session: CONNECT with its read, the write gate open, LEFT
 ANGLE and RIGHT ANGLE written and read back, the gate shut, LEAVE. Whatever the overlay has open closes at each step. A

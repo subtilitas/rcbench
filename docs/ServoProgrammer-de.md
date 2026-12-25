@@ -180,7 +180,8 @@ ab Protokoll 4.48 kannst du den Port auch direkt in der Servoprogrammierung
 wählen. Vor **VERBINDEN** öffnet ein Tipp auf den Kopf des Reiters SERVO,
 links von **VERBINDEN**, **PROGRAMMIERPORT** mit
 `PROGP01  GPIO 0`, `PROGP02  GPIO 13`, `PROGP03  GPIO 14` und
-`PROGP04  GPIO 15`, J1 Positionen 1 bis 4, und zeichnet J1 und J2 rechts
+`PROGP04  GPIO 15`, J1 Positionen 1 bis 4 bei V2 (bei V1 GPIO 15, 0, 13 und 14,
+[Carrier: V1 oder V2](Carrier-de.md#v1-oder-v2)), und zeichnet J1 und J2 rechts
 der Einträge, wie die untere Wand des Gehäuses sie zeigt, die Position des
 gewählten Ports hervorgehoben
 ([Bildschirme: Die Ports neben einem Pin](Screens-de.md#die-ports-neben-einem-pin)).
@@ -207,7 +208,8 @@ einen Neustart erhalten.
   eine Servoprogrammierung einen Port hält. Die Zustandszeile sagt dann warum:
   `GESPERRT, SOLANGE ARMED ODER EIN TEST ODER SWEEP LÄUFT`.
 - Solange PWM04 einen PWM-Ausgang trägt, lautet der Eintrag PROGP01
-  `PROGP01 TEILT PWM-SLICE 0 MIT PWM04 (GPIO 1)` und lässt sich nicht auswählen.
+  `PROGP01 TEILT PWM-SLICE 0 MIT PWM04 (GPIO 1)` und lässt sich nicht auswählen;
+  bei V1 ist GPIO 0 PROGP02, und die Zeile nennt ihn.
 - Die Ports laufen an den festen 5V von M7 auf GPIO 21. Der Puls des
   Testers geht nur hinaus, solange PROG 5V EIN zeigt; ein
   Endlagenlauf und ein Servotest sagen
@@ -963,7 +965,9 @@ Pin kannte. Ein Vermerk der Version 1 (`RCBENCH KST 1`, keine Zeile
 `pin=`) wird gelesen und nennt nur den Port. Ein Pin über GPIO 47 wird ebenso
 gelesen: der Vermerk bleibt, und seine Zeilen nennen den Port. Ein Schreiben am Port eines
 Servomoduls ergibt einen Vermerk der Version 3, `RCBENCH KST 3`, mit der Zeile `node=` nach
-`pin=`: 1 bis 9 für S1 bis S9. `port=` und `pin=` sind dann die des Moduls. Ein Vermerk der
+`pin=`: 1 bis 9 für S1 bis S9, und der Zeile `addr=` mit der Bluetooth-Adresse des Moduls. `port=`
+und `pin=` sind dann die des Moduls. Der Vermerk gilt nur für dieses Modul, einer ohne `addr=` für
+diesen Port jedes Servomoduls. Ein Vermerk der
 Version 2 oder 1 sagt nicht, wessen Port er meint: Er gilt für den Port des Prüfstands mit dieser
 Nummer und für den Port des Servomoduls, der den GPIO in `pin=` treibt. Eine Datei, deren Prüfsumme
 nicht stimmt, wird nicht benutzt:
@@ -1349,7 +1353,8 @@ Der Endlagenlauf auf SERVO steuert die Servoprogrammierung automatisch,
 wenn SERVO-TESTER einen Programmierport auswählt
 ([Servoverfahren](Servo-de.md#die-weggrenzen-des-servos-programmieren)).
 Die erste Sitzung liest das Servo auch bei NUR SUCHE aus: VERBINDEN
-mit anschließendem Auslesen, dann VERLASSEN. Mit SERVOPULSE auf 1000-2000 schreibt diese
+mit anschließendem Auslesen, dann VERLASSEN. Bei NUR SUCHE wird ein Servo,
+das nicht antwortet, ohne seine Werte gesucht ([Zuerst lesen](Servo-de.md#zuerst-lesen)). Mit SERVOPULSE auf 1000-2000 schreibt diese
 Sitzung zudem PULSE LOWER 1000,0µs und PULSE UPPER 2000,0µs. Mit
 SUCHEN + PROGRAMMIEREN ist jedes weitere Schreiben eine Sitzung: VERBINDEN mit seinem
 Lesen, die Schreibfreigabe offen, LEFT ANGLE und RIGHT ANGLE

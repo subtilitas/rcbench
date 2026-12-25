@@ -69,6 +69,7 @@ die untere Seite, dann die obere. Wo, hängt vom Ziel ab:
 | --- | --- | --- |
 | ein SERVO-PWM-Pin auf OUTPUTS | nichts | PULS MITTE bis PULS MIN und PULS MAX |
 | PROG-PORT, KST/CHASERVO | eine Lesesitzung der [Servoprogrammierung](ServoProgrammer-de.md) | NEUTRAL des Servos bis zu seinem eigenen PULSE LOWER und PULSE UPPER, nie darüber hinaus |
+| PROG-PORT, NUR SUCHE, ein Servo, das nicht antwortet | dieselbe Sitzung, vergeblich | PULS MITTE bis PULS MIN und PULS MAX |
 
 Speist die [Durchleitung des Empfängers](Receivers-de.md#empfänger-auf-pwm-ausgängen)
 einen Ausgang, lehnt jede SERVO-Funktion ARM für jedes Ziel ab mit
@@ -265,9 +266,12 @@ Tippen auf die Zeile nennen den ganzen Text
 | ARM | `ZUERST ARM` | der Text | der Prüfstand ist SAFE. Gelb: `START SCHALTET ARMED` |
 | ARM | `BERICHT WIRD NOCH GESCHRIEBEN` | `SCHREIBT BERICHT` | ein automatischer Test oder ein Endlagenlauf läuft, oder sein Bericht geht noch auf die Karte |
 | PORT | `KEIN SERVO-PWM-PIN`, `PINS NICHT AUSGELESEN` | der Text, `NICHT AUSGELESEN` | PORT auf den Ausgängen des Prüfstands, ohne einen SERVO PWM zugeordneten Ausgang oder mit noch nicht ausgelesener Zuordnung: die Worte der Taste PORT. Vor dem Messgerät genannt: auf dem rbmod-Carrier überwacht ein Kanal eine Schiene, und die Ausgänge liegen erst auf einer Schiene, wenn einer zugeordnet ist ([Carrier: Der Strommonitor](Carrier-de.md#der-strommonitor)) |
+| PORT | `PROGP01 TEILT PWM-SLICE 0 MIT PWM04 (GPIO 1)` | `PWM-SLICE BELEGT` | PORT auf PROGP01 des rbmod-Carriers, solange PWM04 einen PWM-Ausgang trägt: der IOmcu nimmt an diesem Port kein SERVO PWM an. ARM auf LIVE wird mit demselben Text abgelehnt |
+| PORT | `PROG-PORT 1 HAT KEINEN PIN: AUF OUTPUTS EINEN SETZEN`, `PROG-PORT 1 STEHT NICHT AUF SERVO PWM: SIEHE OUTPUTS`, `PROG-PORT 1: DER IOMCU LEHNT SERVO PWM DARAUF AB` | `PORT OHNE PIN`, `NICHT SERVO PWM`, `VOM IOMCU ABGELEHNT` | der Port, wie ihn die PROG-Page des IOmcu zeigt: kein Pin oder eine andere Funktion auf einem von Hand verdrahteten Board; auf dem Carrier ein SERVO PWM, das der IOmcu nicht annahm. Nicht, solange eine Änderung des Ports auf ihre Antwort wartet |
 | MESSGERÄT | `SERVOSTROMMESSER (INA3221) NICHT EINGERICHTET` | `NICHT EINGERICHTET` | kein Kanal eines bestückten INA3221 überwacht in SETUP > SENSORS das Ziel des Testers, an einem IOmcu älter als 4.25 überwacht CH2 oder CH3 es, ein IOmcu älter als Protokoll 4.11, oder eine SENSE-Page, die die Einrichtung nicht hält |
 | MESSGERÄT | `INA3221 NICHT ERREICHBAR` | `NICHT ERREICHBAR` | kein Link, das Bauteil antwortet nicht, oder sein Reset-Zähler hat sich geändert |
 | MESSGERÄT | `NOCH KEINE INA3221-MESSFENSTER` | `NOCH KEINE FENSTER` | der INA3221 ist noch nicht das Messgerät der Servoschiene: seine Einrichtung ist seit weniger als 1000ms bestätigt, oder kein Fenster mit Strom in den letzten 200ms |
+| MESSGERÄT | `DER INA3221 WIRD FÜR DIESEN PORT EINGESTELLT, HÖCHSTENS 3s` | `WIRD EINGESTELLT` | das Ziel wechselte vor weniger als 3s auf einen anderen Kanal des INA3221 (500ms Ruhe, bevor die Einrichtung geschrieben wird, 2500ms, bis der Baustein antwortet), und die Einrichtung ist nicht bestätigt, der Baustein antwortet nicht oder es gibt noch kein Fenster. Gelb, und das Halten bleibt grau. Nach den 3s ist die Zeile rot mit einem der Texte darüber |
 | SCHIENE | `SERVOVERSORGUNG UNTER 3.0V ODER OHNE MESSWERT` | `UNTER 3.0V` | das letzte INA3221-Fenster enthält keine Schienenspannung, oder ihr Mittel liegt unter 3,0V (`SERVO_LIMRUN_RAIL_MIN_MV`). An einem ausgeschalteten Ausgang werden 0V gemessen, und eine Suche dort fände zwei freie Enden an einem Servo, das sich nie bewegt hat. 3,0V liegen unter den 4,8V, für die Servos üblicherweise angegeben sind, so dass die Schiene einer einzelnen Lithiumzelle noch startet; die Spannung, bei der ein bestimmtes Servo stehen bleibt, ist nicht gemessen. Gelb bei SAFE, wo die Versorgung des Haltens die Schiene speist: PROG 5V am Port des Carriers, ein PD mini mit ausgeschaltetem Ausgang. Gelb auch in RÜCKMELDUNG, solange die Versorgung, die die Schritte eingeschaltet haben, die Schiene hochfährt |
 | PROGRAMMER | `GESPERRT: SERVOPROGRAMMIERUNG BELEGT DEN PORT` | `SERVOPROGRAMMIERUNG` | PORT auf PROG-PORT, und eine Sitzung eines Programmers hält den Port. Vor PORT-PWM genannt: die Sitzung ist der Grund, dass kein Puls läuft, gleich was PORT-PWM sagt |
 | PORT-PWM | `PORT-PWM AUS: DISARM, SCHALTE ES IN OUTPUTS EIN` | `PORT-PWM AUS: DISARM` | PORT auf PROG-PORT mit PORT-PWM aus, der Prüfstand ARMED |
@@ -408,16 +412,31 @@ Das Servo steht auf PULS MITTE, der Lauf schaltet den Prüfstand auf SAFE,
 VERBINDEN liest alle Register, VERLASSEN gibt den Port zurück, und der Lauf
 schaltet den Prüfstand auf ARMED. Vorher wird nichts angesteuert.
 
-- Ein Lesen, das scheitert, beendet den Lauf vor jeder Suche: NICHT
-  BESTANDEN, `kein KST/Chaservo ausgelesen`, wenn das erste VERBINDEN kein
-  Servo findet, das antwortet (ein Servo, das kein KST oder Chaservo ist,
-  antwortet nicht), oder das gelesene Servo Werte hält, die die harten
-  Regeln nicht annehmen; ABGEBROCHEN, `PROG-PORT-Sitzung gescheitert`, wenn
-  das erste VERBINDEN aus einem anderen Grund scheitert oder sein Lesen
-  nicht abschließt. Ein Servo, das kein KST oder Chaservo ist, wird mit
-  PORT auf einem SERVO-PWM-Pin gesucht. Jedes spätere VERBINDEN, ein
+- NUR SUCHE mit SERVOPULSE auf BEHALTEN braucht keine Antwort. Antwortet beim
+  ersten VERBINDEN kein Servo, zum Beispiel ein analoges, gibt VERLASSEN den
+  Port zurück, der Prüfstand ist wieder ARMED, und die Suche geht von PULS
+  MITTE bis PULS MIN und PULS MAX, wie an einem SERVO-PWM-Pin. Die Karte sagt
+  `SERVOWERTE NICHT AUSGELESEN: GESUCHT VON 1000 BIS 2000us`, der Bericht
+  `Werte des Servos nicht ausgelesen: kein Servo hat geantwortet.`, und die
+  Zelle `info` der ersten Zeile der CSV `values=not read`. Sind beide Enden frei und
+  jedes 50ms-Mittel des Stroms unter 20mA, endet der Lauf als NICHT
+  BESTANDEN, `kein Strom eines Servos`: Der Port kann leer sein. Auf dem
+  Carrier misst der INA3221 jedes Servo an J1; ein anderes gestecktes kann
+  einen leeren Port verdecken.
+- Ein Lesen, das anders scheitert, beendet den Lauf vor jeder Suche: NICHT
+  BESTANDEN, `kein KST/Chaservo ausgelesen`, wenn SUCHEN + PROGRAMMIEREN oder
+  SERVOPULSE auf 1000-2000 kein Servo findet, das antwortet, oder das
+  gelesene Servo Werte hält, die die harten Regeln nicht annehmen;
+  ABGEBROCHEN, `PROG-PORT-Sitzung gescheitert`, wenn das erste VERBINDEN aus
+  einem anderen Grund scheitert oder sein Lesen nicht abschließt. Jedes
+  spätere VERBINDEN, ein
   VERLASSEN oder ein Schritt, der nicht abschließt, beendet den Lauf als
   ABGEBROCHEN mit demselben Grund.
+- Die Sitzung schaltet die Versorgung des Servos aus und ein, wo der Prüfstand
+  das kann, und sendet die Frames der Programmierung auf der Signalleitung:
+  bei KST und Chaservo High-Pegel von 25us und 51us, 32 Leseanfragen höchstens
+  23ms auseinander. Was ein Servo ohne Programmierung daraus macht, ist nicht
+  gemessen; es kann zucken. Der Stromschutz läuft durch die Sitzung weiter.
 - NEUTRAL nicht zwischen PULSE LOWER und PULSE UPPER beendet ihn als NICHT
   BESTANDEN, `NEUTRAL außerhalb LOWER/UPPER`.
 - PULSE LOWER bis PULSE UPPER nicht innerhalb von PULS MIN bis PULS MAX
@@ -690,9 +709,10 @@ Was anders ist:
   jeder öffnet die Schreibfreigabe für sich und schließt sie an seinem
   Ende. Ein Wert außerhalb des Bereichs wird abgelehnt, nicht
   begrenzt.
-- Ein erstes VERBINDEN, auf das kein Servo antwortet, oder ein Servo, dessen
-  Endpoints sich nicht ändern lassen, beendet den Lauf als NICHT BESTANDEN
-  mit `kein Hitec-Servo ausgelesen`.
+- Ein erstes VERBINDEN, auf das kein Servo antwortet, beendet SUCHEN +
+  PROGRAMMIEREN als NICHT BESTANDEN mit `kein Hitec-Servo ausgelesen`; NUR
+  SUCHE geht ohne die Werte des Servos weiter ([Zuerst lesen](#zuerst-lesen)).
+  Ein Servo, dessen Endpoints sich nicht ändern lassen, beendet jeden Lauf so.
 - Die Backup-Datei HITEC001 bis HITEC999 wird vor dem ersten Schreiben
   des Laufs gespeichert. Nach einem NICHT BESTANDEN, das geschrieben hat, bringt ZURÜCKSPIELEN
   auf der Seite HITEC beide Endpunkte zurück. Die linke Karte nennt den Eintrag,
@@ -992,7 +1012,7 @@ Die Zeile `Backup:` nennt die Datei, die das erste Schreiben dieses
 Laufs sicherte, auch wenn dieses Schreiben gesendet wurde und verloren ging,
 nie die Datei eines früheren Laufs. Die Zeile `Gesucht:` nennt Mitte und Enden der Suche; ein
 Lauf, der vor seiner ersten Suche endete, hat keine. Ein Lauf an einem
-SERVO-PWM-Pin hat keine Zeile `Servopulse:`.
+SERVO-PWM-Pin oder mit einem Servo, das nicht antwortete, hat keine Zeile `Servopulse:`.
 
 `LIMITnnn.CSV` enthält eine Zeile je Stellung, die eine Suche bewertet hat,
 in der Reihenfolge der Bewertung: jede Suche von ihrer Mitte nach außen, die
@@ -1017,7 +1037,7 @@ Lauf, der keine Stellung bewertet hat, hat keine Zeile `Stellungen:`.
 | `free (A)` | der freie Strom der Suche nach der Stellung: das Mittel ihrer `BASE`-Zeilen; in einer `BOUND`-Zeile unter den ersten 3 der Strom auf der anderen Seite der Mitte |
 | `threshold (A)` | der größere Wert aus 1.8 x frei und frei + 0.15A, + 0.35A in einer `BOUND`-Zeile unter den ersten 3; leer in einer `BASE`-Zeile |
 | `end point (us)` | in einer `BOUND`-Zeile der Endpunkt, den die Suche meldet, 25µs innerhalb der letzten freien Stellung; sonst leer |
-| `info` | in Zeile 1 die Beschreibung des Laufs: Name des Prüflings, Notiz zum Lauf, Datum, Firmware, Servotyp, Messgerät und Winkelquelle ([Logs](Screens-de.md#logs)); sonst leer |
+| `info` | in Zeile 1 die Beschreibung des Laufs: Name des Prüflings, Notiz zum Lauf, Datum, Firmware, Servotyp, Messgerät und Winkelquelle ([Logs](Screens-de.md#logs)); in der letzten Zeile eines abgebrochenen Laufs der Schlüssel `end`; sonst leer |
 
 Der programmierte Lauf oben, seine ersten Zeilen und die blockierte Zeile
 seiner ersten Suche:
@@ -1760,7 +1780,21 @@ wird die Steuerung des Servos freigegeben und die Sollposition kehrt
 zur Ruhelage zurück. Der
 Grund steht auch in der zweiten Zeile des Ergebniskastens auf LIVE und in
 der letzten Zeile der Karte AUTOMATISCHER TEST (`ZULETZT: ABGEBROCHEN -
-STOP`), die dann den Grund statt der Dateien nennt. Ein
+STOP`), die dann den Grund statt der Dateien nennt.
+
+`STOP` ist ein gedrückter STOP. Hat ein Fehler des Prüfstands den Lauf
+beendet, nennen Bericht, Karte und CSV ihn mit seinem Ort, `ERROR LIMIT` oder
+`ERROR DIAL`, in den Wörtern der Spalte `event` der Auto-Aufzeichnungen
+([Ereignisse](Screens-de.md#ereignisse-in-einer-laufdatei)); `ERROR` allein
+ist ein Fehler ohne genannten Ort. Das gilt ebenso für LIMIT RUN und
+RUDER AUTO. Es zählt der erste STOP oder Fehler seit dem Start des Laufs. Eine
+nach einem Fehler gescheiterte Session des Programmers nennt diesen Fehler. Eine
+Ursache, die der Lauf selbst fand, ein abgeschaltetes Netzteil oder ein
+stummes Messgerät, behält ihre eigenen Wörter. Die Kennzahl des Grundes
+([Kennzahlen](#kennzahlen-der-gründe)) bleibt die dessen, was der Lauf sah,
+102 bei verlorenem Link. Firmware 0.24.0 und älter nennt keinen Ort.
+
+Ein
 Fehler schaltet den Prüfstand statt der Freigabe auf SAFE: ein Netzteil, das
 nicht antwortet oder abgeschaltet hat, kein neuer Messwert, ein Ausgang, der
 nicht anging, ein nicht bestätigter Sollwert, eine Stufe über der Grenze,
@@ -1787,7 +1821,7 @@ wird. Sollwerte, die du nach dem Lauf geändert hast, bleiben erhalten.
 | --- | --- |
 | `STOP` | STOP in der Leiste |
 | `Prüfstand SAFE` | DISARM oder alles andere, was den Prüfstand auf SAFE geschaltet hat |
-| `Verbindung verloren` | der Link zum IOmcu ging während des Laufs verloren |
+| `Verbindung verloren` | die Verbindung zum IOmcu ging während des Laufs verloren |
 | `Seite SERVO verlassen` | eine andere Seite wurde geöffnet |
 | `vom Bediener gestoppt` | TEST BEENDEN, ein Finger auf der Skala, ZENTRIEREN, SWEEP, FREIGEBEN, ein Tippen auf einen Sollwert, ein Programmierer, geöffnet aus dem Hub |
 | `Servo-Optionen geändert` | Typ, Pulsrate, Pulse, Trimmung, Weg, Umkehrung oder TEMPO geändert |
@@ -1914,7 +1948,11 @@ wie jede Aufzeichnung des Prüfstands:
 | `voltage min (V)` | V | am INA3221: der tiefste Messwert der Busspannung im Fenster |
 | `clipped` | | am INA3221: Messwerte des Fensters an einem Bereichsende, bei 255 gehalten |
 | `angle source` | | bei verwendeter Winkelquelle: ihr Name, `AS5600`, `IMU X+` oder `NODE X+`, in jeder Zeile |
-| `info` | | in der ersten Zeile die Beschreibung des Laufs: Name des Prüflings, Notiz zum Lauf, Datum, Firmware, Servotyp, Messgerät und Winkelquelle ([Logs](Screens-de.md#logs)); in jeder weiteren Zeile leer |
+| `info` | | in der ersten Zeile die Beschreibung des Laufs: Name des Prüflings, Notiz zum Lauf, Datum, Firmware, Servotyp, Messgerät und Winkelquelle ([Logs](Screens-de.md#logs)); in der letzten Zeile eines abgebrochenen Laufs der Schlüssel `end`; in jeder weiteren Zeile leer |
+
+Die CSV eines abgebrochenen Laufs endet mit einer eigenen Zeile: `time (s)`
+ist die Zeit des Endes, `info` der Grund, `end=STOP` oder `end=ERROR LIMIT`,
+und jede andere Zelle ist leer.
 
 Die sechs Messgerätespalten stehen ohne Winkeldaten an Position 14 bis
 19, mit Winkeldaten an Position 17 bis 22. Bei verwendeter Winkelquelle
@@ -2436,7 +2474,8 @@ dann halte STOP 2s.` sofort, wenn ein nach dem ON der Versorgung gelesenes
 FEHLER 01 PROG 5V oder den PD mini abweist, `Netzteil bleibt aus: kein
 Heartbeat (FEHLER 10). Prüfe STOP-Taster und Heartbeat-Leitung.` sofort,
 wenn FEHLER 10 das tut, `<Schritt> FEHLGESCHLAGEN: <Grund>` für eine Zeile, die
-unterwegs rot wird, `<Schritt> FEHLGESCHLAGEN: STOP` für ein Tippen auf das
+unterwegs rot wird, `<Schritt> FEHLGESCHLAGEN: ERROR LIMIT` für einen Fehler
+des Prüfstands mit seinem Ort, `<Schritt> FEHLGESCHLAGEN: STOP` für ein Tippen auf das
 Halten, ein STOP oder einen Touch-Verlust. Das Band des Fehlers geht,
 wenn der Bildschirm verlassen wird. Eine rote Zeile nennt den Schritt
 ihres Teils: eine Versorgungszeile nennt PROG 5V oder PD MINI, `PROG 5V
@@ -2814,7 +2853,8 @@ Spalten nach `within` benennen jede Zeile ohne diese Regel: `kind`
 gemessen wurde) und `current (A)` (der mittlere Strom einer `SEARCH`-Zeile,
 auf 1mA; in den anderen Zeilen leer). Die ersten 9 Spalten sind die von
 Firmware 0.23.17 und älter, unverändert. Die letzte Spalte, `info`, hält
-die Beschreibung des Laufs in der ersten Zeile ([Logs](Screens-de.md#logs)).
+die Beschreibung des Laufs in der ersten Zeile und in der letzten eines
+abgebrochenen Laufs den Schlüssel `end` ([Logs](Screens-de.md#logs)).
 LOGS liest Dateien mit 9 und mit 13 Spalten gleich:
 
 ```text
@@ -3116,6 +3156,19 @@ und RUDER AUTO) endet mit dem Block SERVO-ETIKETT:
   zählen weiter.
 - USER LOGS und AUTO LOGS entscheiden weiter, ob ein Test oder ein
   SERVO-Lauf eine Datei schreibt.
+- LIMIT RUN, RUDER AUTO, der AUTOMATISCHE TEST und ZUR MITTE eines Modells schalten
+  selbst auf ARMED und die Versorgung ein und beginnen keine
+  Auto-Aufzeichnung: keine `servo run_NNN.csv`, `SERVOnnn.CSV` oder
+  `SUPPLnnn.CSV` vom ersten Schritt des Haltens bis zu SAFE und zur
+  abgeschalteten Versorgung nach dem Ende, für die Versorgung höchstens
+  2000ms. Eine offene endet dort. Mit USER LOGS AUS hinterlassen diese Läufe
+  keine Datei; ZUR MITTE schreibt nie eine. Das gilt auch für einen
+  Lauf, den MODELL startet. Am Anschluss eines Servomoduls gehört
+  der Prüfstand nicht dem Lauf: seine Auto-Aufzeichnungen, etwa
+  `SUPPLnnn.CSV`, laufen weiter. Ein LIMIT RUN oder RUDER AUTO dort schreibt
+  bei Auto-Aufzeichnungen EIN auch das Log des Moduls,
+  `RSRVnnn.CSV` im Ordner Auto-Aufzeichnungen: eine Zeile je Fenster des
+  Moduls ([Format](#log)).
 - Ohne aktives Servo geht jeder Lauf in seinen Log-Ordner,
   `ATESTnnn.CSV` und so weiter.
 - Ein Scan eines Servos mit Läufen auf der Karte setzt DUT NAME aus seinen
@@ -4045,7 +4098,8 @@ Grund:
 | Ende | Grund im Bericht | Fehler |
 | --- | --- | --- |
 | STOP RUN, beim Drücken | `vom Bediener gestoppt` | nein |
-| STOP des Panels, jeder Fehler, Verlust des Dial | `STOP` | nein: der STOP ist schon gesetzt |
+| STOP des Panels | `STOP` | nein: der STOP ist schon gesetzt |
+| ein Fehler des Prüfstands, Verlust des Dial | `ERROR` mit seinem Ort, `ERROR DIAL` | nein: der STOP ist schon gesetzt |
 | Verbindung des Moduls ohne Frame für 500ms | `Servomodul weg` | ja |
 | kein Fenster für 300ms | `Servomodul weg` | ja |
 | ein Fenster zweimal in 10s verspätet: 2 Perioden plus 50ms oder mehr (150ms bei 20 Paketen je Sekunde, 250ms bei 10); eine Verspätung wird überbrückt | `Modulfenster 2x spät in 10s` | ja |
@@ -4151,7 +4205,7 @@ Namen sind die von `servo_run_code_t`.
 | 3 | `SERVO_RUN_C_SETTINGS` | eine Einstellung des Laufs geändert |
 | 4 | `SERVO_RUN_C_DECLINED` | eine Frage des Laufs mit seinem Ende beantwortet |
 | 5 | `SERVO_RUN_C_NO_ANSWER` | keine rechtzeitige Antwort: 30s, 300s für ein Ende nahe der Mitte |
-| 100 | `SERVO_RUN_C_BENCH_STOP` | ein Stopp, den niemand gedrückt hat: die Gegenstelle, ein toter Touch, ein Fehler |
+| 100 | `SERVO_RUN_C_BENCH_STOP` | ein Stopp, den niemand gedrückt hat: die Gegenstelle, ein toter Touch, ein Fehler. Der Text dieses und jedes anderen Grundes nennt den Ort eines Fehlers dahinter, `ERROR TOUCH` |
 | 101 | `SERVO_RUN_C_DISARMED` | der Prüfstand ging im Lauf auf SAFE, durch DISARM oder durch einen Fehler |
 | 102 | `SERVO_RUN_C_LINK` | die Verbindung zur IOmcu verloren |
 | 103 | `SERVO_RUN_C_TOUCH` | Touch-Ereignisse verloren |
@@ -4221,7 +4275,7 @@ Namen sind die von `servo_run_code_t`.
 | 316 | `SERVO_RUN_C_VERIFY` | eine letzte Messung neben dem Ziel |
 | 317 | `SERVO_RUN_C_STOP_SHORT` | ein mechanischer Anschlag vor dem Ausschlag |
 | 318 | `SERVO_RUN_C_LIMITS` | TEST: eine Grenze seines Berichts überschritten |
-| 319 | `SERVO_RUN_C_NOT_SEEN` | CENTER: unter 20mA auf dem ganzen Weg und in Ruhe |
+| 319 | `SERVO_RUN_C_NOT_SEEN` | CENTER: unter 20mA auf dem ganzen Weg und in Ruhe; LIMIT RUN ohne Antwort: beide Enden frei, unter 20mA auf dem ganzen Weg |
 | 320 | `SERVO_RUN_C_LOADED` | CENTER: über 150mA in Ruhe |
 | 321 | `SERVO_RUN_C_AT_CENTER` | ein Ende höchstens 30us neben der Mitte: der Strom steigt daneben |
 | 322 | `SERVO_RUN_C_END_NEAR` | ein Ende unter 40% des Weges seiner Seite, vom Menschen gelassen |

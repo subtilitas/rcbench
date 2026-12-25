@@ -195,7 +195,7 @@ static bool header_lines(const servo_test_t *t, cursor_t *c)
         }
         if (v == SERVO_TEST_ABORTED) {
             snprintf(b, n, S(R_RESULT_WHY), verdict,
-                     servo_str_in(c->text, servo_test_abort_str(t->why)));
+                     servo_str_in(c->text, servo_test_why_str(t)));
         } else if (v == SERVO_TEST_NOT_MEASURABLE && unseen > 0u) {
             snprintf(b, n, S(R_RESULT_UNSEEN), verdict, unseen, counted);
         } else if (v == SERVO_TEST_NOT_MEASURABLE) {

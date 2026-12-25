@@ -122,6 +122,13 @@ test('ATEST steps match by test and voltage, not by number', () => {
   assert.deepEqual(travel.map((l) => l.v), [[210, 210], [150, 150]]);
 });
 
+test('an aborted run\'s last row, its time and end= alone, changes no figure', () => {
+  const text = byteString(readFileSync(`${HERE}atest-two-steps.csv`));
+  const a = figTable([loadText(text, 'ATEST')])!;
+  const b = figTable([loadText(`${text}1.8;;;;;;;;;;;;;;end=ERROR LIMIT\n`, 'ATEST')])!;
+  assert.deepEqual(b, a);
+});
+
 test('a file with no angle leaves the angle figures out; one row gives what one row can', () => {
   const noAngle = byteString(readFileSync(`${HERE}limit-two-sides.csv`)).replace('angle (deg)', 'other (x)');
   const r = loadText(noAngle, 'LIMIT');

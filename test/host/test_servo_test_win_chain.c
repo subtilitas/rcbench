@@ -317,7 +317,11 @@ static void b_check_ended(servo_test_abort_t why)
     CHECK_EQ(bench.releases, 1u);
     /* The run never read the other meter. */
     CHECK_EQ(rows_with(bench.out.csv, COL_METER, "PDMINI"), 0u);
-    CHECK_EQ(rows_with(bench.out.csv, COL_METER, "INA3221"), rows - 1u);
+    /* Less the header and the last row, which says what ended the run. */
+    CHECK_EQ(rows_with(bench.out.csv, COL_METER, "INA3221"), rows - 2u);
+    snprintf(mark, sizeof(mark), ";" SERVO_RUN_END_KEY "%s\n",
+             servo_test_abort_name(why));
+    CHECK(strstr(bench.out.csv, mark) != NULL);
 }
 
 /* A full run through the chain: the modelled servo's current at the

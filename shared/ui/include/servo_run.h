@@ -235,8 +235,7 @@ typedef enum {
                                     or one there is not                  */
     SERVO_RUN_CFG_PREP = 21,   /**< node_prep without a node             */
     SERVO_RUN_CFG_FINE = 22    /**< fine_sign with another run, or FINE
-                                    without one, on a node's port or on
-                                    OUTPUTS                              */
+                                    without one or on OUTPUTS            */
 } servo_run_cfg_err_t;
 
 /** @brief One reason that keeps a start back, or a warning before it. */
@@ -248,6 +247,8 @@ typedef struct {
     bool        by_start; /**< the start's own steps do it: no refusal   */
     bool        warn;     /**< a warning the caller shows before START: no
                                refusal                                   */
+    bool        waits;    /**< a refusal that ends by itself: the meter's
+                               channel is being set for the target       */
 } servo_run_why_t;
 
 /** @brief What servo_run_start() did. */
@@ -401,7 +402,9 @@ typedef enum {
     SERVO_RUN_C_LIMITS = 318,     /**< TEST: a limit of the report failed */
     SERVO_RUN_C_NOT_SEEN = 319,   /**< CENTER: never SERVO_CENTER_SEEN_MA,
                                        20mA: no servo, or one that stood at
-                                       PULSE CENTER and holds with less   */
+                                       PULSE CENTER and holds with less;
+                                       a LIMIT RUN without an answer that
+                                       never saw it either                */
     SERVO_RUN_C_LOADED = 320,     /**< CENTER: at rest with more than
                                        SERVO_CENTER_LOADED_MA, 150mA,
                                        chosen, not measured: blocked, or
@@ -509,6 +512,9 @@ typedef struct {
                                       for a TEST that failed, whose report
                                       names the limits                   */
     servo_run_code_t code;       /**< the reason as a number that stays  */
+    bool     site;               /**< @c why names the error behind the reason
+                                      by its site, `ERROR LINK`; @c code is
+                                      what the run saw of it             */
     bool     return_cut;         /**< cut on its way back to PULSE CENTER: the
                                       verdict stands, and the servo is not
                                       brought to its center              */
@@ -599,6 +605,17 @@ servo_run_kind_t servo_run_kind(void);
  * @return How many there are.
  */
 size_t servo_run_blocked(servo_run_why_t *list, size_t max);
+
+/**
+ * @brief Why PROG PORT @p port of the bench gives no servo pulse, for a caller
+ *        that shows it before the port is configured: its PWM slice carries an
+ *        output of the binding, the IOmcu cannot drive it
+ *        (prog_choice_no_drive()), or the carrier's IOmcu is too old for the
+ *        port's number.
+ * @param port 1 to 4
+ * @return The text, valid until the next call; NULL for none.
+ */
+const char *servo_run_port_refusal(unsigned port);
 
 /**
  * @brief A profile of SERVO's TYPE list as it stands there, with the rate it
@@ -777,10 +794,24 @@ const servo_fine_t *servo_run_fine(void);
 /** @brief FINE CENTER: what is left without a touch, servo_fine_left_s().
  *  @return It, s; 0 while nothing counts down. */
 unsigned servo_run_fine_left_s(void);
-/** @brief Whether this bench has a FINE CENTER: it switches the servo's
- *         supply itself, by the carrier or a PD mini that answers.
+/** @brief Whether a port of this bench has a FINE CENTER: it switches the
+ *         servo's supply itself, by the carrier or a PD mini that answers.  A
+ *         servo node's port has one always, by its rail and its switch.
  *  @return It. */
 bool servo_run_fine_here(void);
+/** @brief What the readings say of a run's outputs. */
+typedef enum {
+    SERVO_RUN_PW_OFF = 0, /**< SAFE, and what feeds the servo off      */
+    SERVO_RUN_PW_GOING,   /**< asked off, and soon enough after it to be
+                               on its way; the caller's to say          */
+    SERVO_RUN_PW_ON,      /**< something of it is on                    */
+    SERVO_RUN_PW_UNREAD   /**< no reading                               */
+} servo_run_power_t;
+/** @brief The run's outputs as they read now.
+ *  @param node A servo node's, the rail and every port with a switch; else
+ *              what feeds the servo of the target in force.
+ *  @return OFF, ON or UNREAD */
+servo_run_power_t servo_run_power(bool node);
 /** @brief A person's ask of FINE.  The holds of WRITE and OLD CENTER BACK are
  *         the caller's to complete first, 2s (UI_HOLD_S).
  *  @param ask It.  @return whether it was taken. */

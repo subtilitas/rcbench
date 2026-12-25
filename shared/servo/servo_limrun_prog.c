@@ -338,9 +338,22 @@ void servo_limrun_refused(servo_limrun_t *r, uint32_t now_ms)
     }
 }
 
+/**
+ * @brief The run writes nothing, so it searches a servo that no programmer
+ *        reads.
+ *
+ * @param r Run state.
+ * @return true then.
+ */
+static bool any_servo(const servo_limrun_t *r)
+{
+    return !r->cfg.program && !r->cfg.set_pulses && !r->cfg.fine;
+}
+
 bool servo_limrun_probes(const servo_limrun_t *r)
 {
-    return !r->read_once && servo_ask_more(&r->cfg.ask, &r->ask);
+    return !r->read_once
+           && (servo_ask_more(&r->cfg.ask, &r->ask) || any_servo(r));
 }
 
 void servo_limrun_no_servo(servo_limrun_t *r, uint32_t now_ms)
@@ -349,7 +362,10 @@ void servo_limrun_no_servo(servo_limrun_t *r, uint32_t now_ms)
         return;
     }
     if (servo_limrun_probes(r)) {
-        r->ask.again = true;
+        /* The next family; after the last one the search without the
+         * servo's values: its span is the bench's (limrun_search_span()). */
+        r->ask.again = servo_ask_more(&r->cfg.ask, &r->ask);
+        r->unread    = !r->ask.again;
         ask_leave(r, now_ms);
     } else if (!r->read_once) {
         limrun_fail(r, limrun_not_servo(r->cfg.family), now_ms);

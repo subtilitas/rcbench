@@ -148,6 +148,16 @@ void storage_release(void);
 FILE *storage_fopen(const char *path, const char *mode);
 
 /**
+ * @brief storage_fopen() of a file that is made here: a name that is taken
+ *        fails with EEXIST and its file keeps its contents.
+ * (log_open_new()).
+ * @param path the full path, under STORAGE_MOUNT_POINT
+ * @return the file, open for writing, for storage_fclose(); or NULL, with no
+ *         hold kept and errno set
+ */
+FILE *storage_fopen_new(const char *path);
+
+/**
  * @brief fclose() of a storage_fopen() file, and its hold given back.  The
  *        close is made also on a card found gone: FatFs refuses it without
  *        card traffic, and the handle and its descriptor are freed.

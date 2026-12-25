@@ -740,9 +740,17 @@ static bool csv_line(const servo_rauto_t *r, unsigned idx, char *buf,
         return false;
     }
     if (idx > 0u) {
-        /* The run's description on the first row, empty on the others. */
+        /* The run's description on the first row; on the last row of
+         * a run cut short what ended it. */
         const size_t used = strlen(buf);
-        snprintf(buf + used, n - used, ";%s", idx == 1u ? r->cfg.info : "");
+        char info[SERVO_RUN_INFO_MAX];
+        snprintf(info, sizeof(info), "%s", idx == 1u ? r->cfg.info : "");
+        if (idx == (unsigned)(r->step_n + r->vn + r->srow_n)
+            && (r->verdict == SERVO_RAUTO_ABORTED || r->return_cut)) {
+            servo_run_end_word(info, sizeof(info),
+                               servo_str(servo_rauto_why_str(r)));
+        }
+        snprintf(buf + used, n - used, ";%s", info);
     }
     return true;
 }
@@ -768,6 +776,9 @@ servo_str_t servo_rauto_why_str(const servo_rauto_t *r)
 {
     if (r == NULL) {
         return SERVO_STR_AB_NONE;
+    }
+    if (r->error != SERVO_TEST_AB_NONE) {
+        return servo_test_abort_str(r->error);
     }
     switch (r->why) {
     case SERVO_RAUTO_WHY_TEST:      return servo_test_abort_str(r->test_why);

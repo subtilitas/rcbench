@@ -23,8 +23,8 @@
  *  - SIDE: the plane is laid on its side, once; back upright where a person
  *    goes back to a surface that is no rudder.
  *  - FINE: a servo of plane_batch_fine() holds its center while a person sets
- *    its linkage (servo_fine.h).  One round of them follows CENTER's row, the
- *    angle node still off; a servo plugged in later has it in place of
+ *    its linkage (servo_fine.h), the angle node off.  It comes right before
+ *    the position's own READY; a servo plugged in later has it in place of
  *    CENTER, since its hold brings the servo there.  FINING is its run.
  *  - WIRE: a servo was plugged in elsewhere than the plane says
  *    (plane_batch_rewire()): a person plugs in as drawn what stands at the
@@ -202,7 +202,8 @@ plane_key_t plane_batch_after(const plane_batch_t *b);
 
 /**
  * @brief Whether the angle node goes straight from this surface to the next:
- *        the next servo is plugged in and centered.
+ *        the next servo is plugged in and centered, and has no FINE CENTER to
+ *        come, which is done without it.
  * @param b The batch.
  * @return false too where no next one is.
  */

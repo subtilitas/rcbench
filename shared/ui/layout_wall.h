@@ -14,7 +14,7 @@
 
 /**
  * @brief Draws the carrier's LAYOUT: J2 then J1, positions 4 to 1, the +
- *        nets, the other connectors, the rev 1 line and the bottom wall.
+ *        nets, the other connectors, the carrier's version and the bottom wall.
  * @param c the canvas, the body under the band, cleared
  * @param r the carrier's roles; nothing for NULL
  */

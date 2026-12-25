@@ -517,9 +517,10 @@ TEST_CASE(a_port_that_cannot_be_set_up_refuses_the_arm)
     }
 }
 
-/* A servo that answers no programmer: the run ends after its CONNECT, no
- * end searched, the pin quiet. */
-TEST_CASE(a_servo_without_a_programmer_ends_the_run_quiet)
+/* A servo that answers no programmer: SEARCH ONLY searches it from PULSE
+ * CENTER, the values not read; RUDDER AUTO, which writes, ends after its
+ * CONNECT with no end searched.  The pin is quiet after both. */
+TEST_CASE(a_servo_without_a_programmer_is_searched_and_not_written)
 {
     static const servo_fn_t k_fn[2] = { SERVO_FN_LIMRUN, SERVO_FN_RAUTO };
     for (int i = 0; i < 2; ++i) {
@@ -529,9 +530,10 @@ TEST_CASE(a_servo_without_a_programmer_ends_the_run_quiet)
         run.plain = true;
         CHECK(begin(k_fn[i]));
         to_end(k_fn[i]);
-        CHECK(has(report, "Result:         FAIL"));
-        CHECK_EQ(run.lo, 1500u);
-        CHECK_EQ(run.hi, 1500u);
+        CHECK_EQ(has(report, "Result:         FAIL"), i == 1);
+        CHECK_EQ(has(report, "not read"), i == 0);
+        CHECK_EQ(run.lo < 1500u, i == 0);
+        CHECK_EQ(run.hi > 1500u, i == 0);
         run_stop(false);
         run_for(2000u);
         quiet(6u);
@@ -675,7 +677,7 @@ int main(void)
     RUN(a_bond_lost_mid_run_is_an_error_and_leaves_the_pin_quiet);
     RUN(a_command_not_taken_mid_run_is_an_error);
     RUN(a_port_that_cannot_be_set_up_refuses_the_arm);
-    RUN(a_servo_without_a_programmer_ends_the_run_quiet);
+    RUN(a_servo_without_a_programmer_is_searched_and_not_written);
     RUN(a_slow_tunnel_carries_a_run);
     RUN(a_board_3_node_is_refused_as_a_target);
     RUN(limit_runs_card_names_the_node_port_it_ran_on);

@@ -319,6 +319,24 @@ void wa_fetch_on_end(wa_fetch_t *f, uint32_t gen, const wa_fetch_res_t *r)
     end(f, r->got, r->why);
 }
 
+bool wa_fetch_keeps_image(const wa_fetch_t *f, uint32_t gen, bool stopped,
+                          bool taken, wa_fetch_res_t *r)
+{
+    if (r->got != WA_GOT_STAGED) {
+        return false;
+    }
+    if (stopped || !mine(f, gen)) {
+        r->got = WA_GOT_ABORTED;
+        return false;
+    }
+    if (taken) {
+        r->got = WA_GOT_ABORTED;
+        r->why = WA_WHY_INSTALL;
+        return false;
+    }
+    return true;
+}
+
 /* ---------------------------------------------------------- the runner */
 
 /**

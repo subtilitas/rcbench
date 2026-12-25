@@ -138,7 +138,7 @@ Ein Software-Neustart erhält die Uhrzeit. FAT speichert Zeitstempel als Ortszei
 
 Nach den eingestellten Minuten ohne Touch sinkt das Tastverhältnis der PWM (Pulsweitenmodulation) der Hintergrundbeleuchtung von 100% auf 20%. 0, die Vorgabe, dimmt nie. Wie viel Licht 20% Tastverhältnis geben, ist nicht gemessen.
 
-- Gedimmt wird nur, solange der Prüfstand ruht, nach denselben Regeln wie beim Popup des Screenshots: SAFE, nichts eingeschaltet, keine Sitzung, kein Lauf, kein Test, kein Update und kein FAULT. ARMED, ein Ausgang, der einschaltet, oder ein FAULT setzt sofort 100%. Eine Zeile ins Fehlerprotokoll der Karte, alle 60s bei verbundenem IOmcu, zählt nicht.
+- Gedimmt wird nur, solange der Prüfstand ruht, nach denselben Regeln wie beim Popup des Screenshots: SAFE, nichts eingeschaltet, keine Sitzung, kein Lauf, kein Test, kein Update und kein FAULT. ARMED, ein Ausgang, der einschaltet, oder ein FAULT setzt sofort 100%. Eine Zeile ins Fehlerprotokoll der Karte, alle 5s am simulierten Prüfstand, solange kein IOmcu antwortet, zählt nicht.
 - FAULT 01 allein hält das Bild nicht hell. Der IOmcu meldet es nach einem Neustart des Panels bis zum nächsten ARM, zum 2s-Halten von EIN einer Versorgung oder zum Lösen von STOP. Jedes andere FAULT-Bit hält es hell, und der Chip FAULT zeigt jedes Bit.
 - Ein Touch setzt 100% und startet die Minuten neu.
 - Der erste Druck auf ein gedimmtes Bild weckt es nur: Er öffnet, stellt und schaltet nichts. Ein zweiter Druck wirkt. Solange der Prüfstand nicht ruht, wirkt jeder Druck.
@@ -183,7 +183,7 @@ Dieselbe Tabelle steht auf der [Seite Lizenzen](https://github.com/subtilitas/rc
 | Ordner Testaufzeichnungen | ein Ordner | `USER/LOGS` | wohin Testaufzeichnungen schreibt |
 
 - AUS erzeugt keine Datei, vergibt keine Nummer und unterdrückt Kartenmeldungen für diese Aufzeichnungsart.
-- Wird Auto-Aufzeichnungen während eines Laufs ausgeschaltet, endet dessen Datei an dieser Stelle. Einschalten während ARMED oder eines Netzteillaufs beginnt dort eine Datei.
+- Wird Auto-Aufzeichnungen während eines Laufs ausgeschaltet, endet dessen Datei an dieser Stelle. Einschalten während ARMED oder eines Netzteillaufs beginnt dort eine Datei. Ein Lauf von SERVO oder die Serie eines Modells beginnt keine: er schreibt seine eigene Datei unter Testaufzeichnungen.
 - Testaufzeichnungen wird ausgewertet, wenn `2s HALTEN: ARM + START` auf TEST oder LIMIT RUN den Lauf startet. Diese Wahl gilt bis zum Laufende. Bei AUS zeigt SERVO statt des Dateinamens `TESTAUFZEICHNUNGEN AUS`.
 - Bei Testaufzeichnungen EIN entscheidet BERICHT unter PRÜFLING in den OPTIONEN des SERVO-Hubs, ob `ATESTnnn.TXT` geschrieben wird.
 - Das Fehlerprotokoll `BENCH/RCBENCH.LOG` wird unabhängig von Auto-Aufzeichnungen geschrieben.
