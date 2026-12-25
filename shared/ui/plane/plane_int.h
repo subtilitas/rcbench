@@ -276,8 +276,7 @@ const char *pl_port_refusal(unsigned port);
  *  @param buf Room for the text.
  *  @param n The size of @p buf.
  *  @param chosen Receives whether it is the choice in force.
- *  @param taken Receives whether another position has it, or a port gives no
- *               pulse: the row is grey.
+ *  @param taken Receives whether another position has it.
  *  @return The text. */
 const char *pl_row_text(int i, char *buf, size_t n, bool *chosen, bool *taken);
 /** @brief A button of the screen: @p id's, grey when @p on is false, the

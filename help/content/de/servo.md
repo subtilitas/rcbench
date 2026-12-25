@@ -212,6 +212,7 @@ Der Lauf verwendet ausschließlich den INA3221-Kanal für das Testerziel. Solang
 | ARM | `ZUERST ARM` | der Prüfstand ist SAFE. Gelb: das Halten schaltet ARM |
 | PORT | `KEIN SERVO-PWM-PIN`, `PINS NICHT AUSGELESEN` | PORT sind die Ausgänge des Prüfstands, und kein Ausgang ist als SERVO PWM zugeordnet, oder die Zuordnung ist noch nicht ausgelesen |
 | PORT | `PROGP01 TEILT PWM-SLICE 0 MIT PWM04 (GPIO 1)` | PORT ist PROGP01 des rbmod-Carriers, und PWM04 trägt einen PWM-Ausgang. Wähle einen anderen Port, oder löse PWM04 auf OUTPUTS |
+| PORT | `PROG-PORT 1 HAT KEINEN PIN: AUF OUTPUTS EINEN SETZEN`, `PROG-PORT 1 STEHT NICHT AUF SERVO PWM: SIEHE OUTPUTS` | von Hand verdrahtetes Board: der Port hat keinen Pin oder eine andere Funktion. Stelle es auf OUTPUTS ein |
 | MESSGERÄT | `SERVOSTROMMESSER (INA3221) NICHT EINGERICHTET` | kein Kanal eines bestückten INA3221 überwacht in SETUP > SENSORS das Ziel des Testers |
 | MESSGERÄT | `INA3221 NICHT ERREICHBAR` | keine Verbindung, oder der INA3221 antwortet nicht |
 | MESSGERÄT | `NOCH KEINE INA3221-MESSFENSTER` | der INA3221 ist noch nicht das Messgerät |

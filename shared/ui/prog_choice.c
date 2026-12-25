@@ -195,6 +195,40 @@ bool prog_choice_want_pwm(void)
            && !prog_choice_refusal(prog_choice_port(), NULL, 0u);
 }
 
+bool prog_choice_no_drive(uint8_t port, char *buf, size_t cap)
+{
+    const port_view_t *v = port_view_get();
+    if (buf != NULL && cap > 0u) {
+        buf[0] = '\0';
+    }
+    if (port < 1u || port > LINK_PG_PORTS_MAX
+        || v->count == PORT_VIEW_UNKNOWN || v->count == 0u
+        || port_view_ask_state(NULL, NULL) == PROG_LINK_ASK_WAITING) {
+        return false;
+    }
+    const uint8_t i = (uint8_t)(port - 1u);
+    char text[64];
+    if (prog_choice_carrier()) {
+        if (s.refused_port != port
+            || s.refused_fn != (uint8_t)LINK_PG_FN_SERVO_PWM
+            || s.refused_rev != port_view_revision()) {
+            return false;
+        }
+        snprintf(text, sizeof(text), TR(PC_REFUSED), (unsigned)port);
+    } else if (port > v->count || v->pin[i] == PORT_VIEW_NO_PIN
+               || (v->refused >> i & 1u) != 0u) {
+        snprintf(text, sizeof(text), TR(PC_NO_PIN), (unsigned)port);
+    } else if (v->has_func && !port_view_pwm(i)) {
+        snprintf(text, sizeof(text), TR(PC_NOT_PWM), (unsigned)port);
+    } else {
+        return false;
+    }
+    if (buf != NULL && cap > 0u) {
+        snprintf(buf, cap, "%s", text);
+    }
+    return true;
+}
+
 /**
  * @brief The FUNC the choice wants on port @p i, from 0.
  * @param i the port

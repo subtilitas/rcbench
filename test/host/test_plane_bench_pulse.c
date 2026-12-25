@@ -177,6 +177,27 @@ TEST_CASE(a_port_on_a_taken_slice_is_red_before_the_hold)
     CHECK_EQ(ra.arms, 0u);
     CHECK(!g_p5_page.drive);
     CHECK_EQ(pb.b.step, PLANE_STEP_CENTER);
+    scr->leave();
+    bp_ms(500u);
+    /* LIVE, SWEEP and RUDDER: PORT red with the reason, PROG 5V waits on it,
+     * and the hold names PORT. */
+    static const servo_fn_t k_fn[3] = { SERVO_FN_LIVE, SERVO_FN_SWEEP,
+                                        SERVO_FN_RUDDER };
+    for (unsigned i = 0u; i < 3u; ++i) {
+        const ui_screen_t *fn = servo_fn_screen(k_fn[i]);
+        fn->enter();
+        int at = -1;
+        CHECK(drive_ready_row(0, &row));
+        CHECK_EQ(row.st, RDY_BAD);
+        CHECK_STR_EQ(row.value, TR(RDY_TAG_SLICE));
+        CHECK(row.why != NULL && strcmp(row.why, say) == 0);
+        CHECK(drive_ready_row(drive_ready_count() - 2, &row));
+        CHECK_STR_EQ(row.label, "PROG 5V");
+        CHECK_EQ(row.st, RDY_IDLE);
+        CHECK(drive_hold_blocked(&at) != NULL);
+        CHECK_EQ(at, 0);
+        fn->leave();
+    }
     bp_down();
 }
 
@@ -199,29 +220,27 @@ TEST_CASE(a_port_the_iomcu_refuses_never_arms)
     bp_down();
 }
 
-/* The set-up's port list: P1 grey with the reason's tag, and a tap on it
- * leaves the position where it is; P4 is free and taken. */
-TEST_CASE(the_port_list_is_grey_on_a_taken_slice)
+/* The set-up's port list: P1 has the reason's tag beside whose it is, and is
+ * chosen all the same, as the plane is stored data; the batch refuses it. */
+TEST_CASE(the_port_list_names_a_taken_slice)
 {
-    char buf[80], want[80];
+    char buf[80], tag[32], name[48];
     bool chosen, taken;
     up(true, true);
-    pl_v.chosen = PLANE_K_ELEVATOR_1;
-    pl_v.pop = (uint8_t)PLANE_POP_PORTS;
-    (void)snprintf(want, sizeof(want), "P1  %s", TR(RDY_TAG_SLICE));
-    CHECK_STR_EQ(pl_row_text(1, buf, sizeof(buf), &chosen, &taken), want);
-    CHECK(taken);
-    (void)pl_row_text(4, buf, sizeof(buf), &chosen, &taken);
-    CHECK(!taken);
-    /* P1 is nobody's now, and refused all the same. */
     pl_v.chosen = PLANE_K_AILERON_L1;
+    pl_v.pop = (uint8_t)PLANE_POP_PORTS;
+    CHECK_STR_EQ(ready_tag(pl_port_refusal(1u), tag, sizeof(tag)),
+                 TR(RDY_TAG_SLICE));
+    CHECK(pl_port_refusal(4u) == NULL && pl_port_refusal(0u) == NULL);
+    const char *t = pl_row_text(1, buf, sizeof(buf), &chosen, &taken);
+    (void)pl_pos_name(plane_ctl_plane(), PLANE_K_AILERON_L1, name,
+                      sizeof(name));
+    CHECK(strncmp(t, "P1  ", 4u) == 0 && strncmp(t + 4, name, 6u) == 0);
+    CHECK(chosen && !taken);
     pl_set_port(0u);
     pl_v.chosen = PLANE_K_ELEVATOR_1;
     pl_set_port(1u);
-    CHECK_EQ(plane_pos(plane_ctl_plane(), PLANE_K_ELEVATOR_1)->port,
-             PLANE_PORT_NONE);
-    pl_set_port(4u);
-    CHECK_EQ(plane_pos(plane_ctl_plane(), PLANE_K_ELEVATOR_1)->port, 4u);
+    CHECK_EQ(plane_pos(plane_ctl_plane(), PLANE_K_ELEVATOR_1)->port, 1u);
     pl_pop_close();
     bp_down();
 }
@@ -257,13 +276,17 @@ static void meter(servo_source_why_t why, uint32_t at)
                                                      : SERVO_SOURCE_MODEL, at);
 }
 
-/** @brief SERVO on the outputs, a batch opened on P1, the map not held. */
+/** @brief SERVO on the outputs without one bound: no channel, so the meter
+ *         is OFF.  A batch is opened on P1, whose channel is set from there;
+ *         what the panel last said of the meter stands until its next poll.
+ */
 static void meter_changes(void)
 {
     up(false, false);
     settings_set(SET_SERVO_TARGET, 0.0f);
     bp_ms(200u);
-    meter(SERVO_SOURCE_WHY_NOT_HELD, 3u);
+    CHECK_EQ(settings_sensors_fast(), LINK_SM_FAST_NONE);
+    meter(SERVO_SOURCE_WHY_OFF, 3u);
     ra.win_at = 2u;             /* what the queue still holds is older */
     bp_tap(PLANE_C_RUN, (int)PLANE_RUN_LIMIT_RUN);
     bp_tap(PLANE_C_START, 0);
@@ -282,14 +305,19 @@ static void amber(void)
     CHECK(!pb_ready());
 }
 
-/* The two states of a channel being set, the map not held and no window yet,
- * are one amber row; then the row is met and the hold is offered. */
+/* The states of a channel being set, OFF from before it, the map not held and
+ * no window yet, are one amber row; then the row is met and the hold is
+ * offered. */
 TEST_CASE(the_meter_being_set_is_amber_and_ends)
 {
     meter_changes();
-    for (unsigned i = 0u; i < 8u; ++i) {
-        amber();
+    amber();                    /* in the first frame */
+    bp_ms(100u);
+    amber();
+    servo_screen_source_why(SERVO_SOURCE_WHY_NOT_HELD);
+    for (unsigned i = 0u; i < 7u; ++i) {
         bp_ms(100u);
+        amber();
     }
     servo_screen_source_why(SERVO_SOURCE_WHY_NO_WINDOW);
     bp_ms(100u);
@@ -305,8 +333,60 @@ TEST_CASE(the_meter_being_set_is_amber_and_ends)
     bp_down();
 }
 
-/* Not set up after the time is a fault, and one that says so at once is red
- * at once. */
+/** @brief The meter's reason of the configuration in force: 0 none, 1 it ends
+ *         by itself, 2 a fault. */
+static int meter_said(void)
+{
+    servo_run_why_t w[SERVO_RUN_WHY_MAX];
+    const size_t n = servo_run_blocked(w, SERVO_RUN_WHY_MAX);
+    for (size_t i = 0u; i < n; ++i) {
+        if (w[i].why == TR(SV_LIM_INA_SETTLES)) {
+            return w[i].waits && !w[i].by_start && !w[i].warn ? 1 : 2;
+        }
+        if (w[i].why == TR(SV_LIM_INA_SETUP)) {
+            return 2;
+        }
+    }
+    return 0;
+}
+
+/* A configuration that went back to a target without a channel, and the next
+ * one after a while: the channel is set anew, and says so from its first
+ * frame. */
+TEST_CASE(the_meter_is_set_anew_for_the_next_configuration)
+{
+    servo_run_cfg_t c = { .kind = SERVO_RUN_LIMIT, .port = 1u };
+    up(false, false);
+    scr->leave();
+    settings_set(SET_SERVO_TARGET, 0.0f);
+    bp_ms(500u);
+    for (unsigned gap = 0u; gap < 2u; ++gap) {
+        CHECK_EQ(settings_sensors_fast(), LINK_SM_FAST_NONE);
+        meter(SERVO_SOURCE_WHY_OFF, 3u);
+        CHECK_EQ(servo_run_configure(&c), SERVO_RUN_CFG_OK);
+        CHECK_EQ(meter_said(), 1);
+        meter(SERVO_SOURCE_WHY_NONE, 4u);
+        ra.win_at = 4u;
+        for (unsigned t = 0u; t < 4000u; t += 20u) {
+            servo_run_tick(0.02f);
+            bp_ms(20u);
+        }
+        CHECK_EQ(meter_said(), 0);
+        servo_run_release();
+        for (unsigned t = 0u; t < 5000u * gap + 200u; t += 20u) {
+            bp_ms(20u);
+        }
+        CHECK(!servo_run_own());
+        ra.win_at = 2u;
+        servo_screen_source(SERVO_SOURCE_MODEL, 4u);
+    }
+    ra.win_at = 0u;
+    scr->enter();
+    bp_down();
+}
+
+/* Not set up after the time is a fault, OFF too; an IOmcu too old for it is
+ * red at once. */
 TEST_CASE(the_meter_is_red_after_the_time)
 {
     const uint32_t all = SENSE_MAP_LINK_SETTLE_MS + SENSE_LINK_GRACE_MS;
@@ -327,8 +407,12 @@ TEST_CASE(the_meter_is_red_after_the_time)
 
     meter_changes();
     amber();
-    servo_screen_source_why(SERVO_SOURCE_WHY_OFF);
+    servo_screen_source_why(SERVO_SOURCE_WHY_OLD);
     bp_ms(100u);
+    r = row_of_why(TR(SV_LIM_INA_SETUP));
+    CHECK(r != NULL && r->bad && !r->waits);
+    servo_screen_source_why(SERVO_SOURCE_WHY_OFF);
+    bp_ms(all);
     r = row_of_why(TR(SV_LIM_INA_SETUP));
     CHECK(r != NULL && r->bad && !r->waits);
     ra.win_at = 0u;
@@ -386,9 +470,10 @@ int main(void)
     RUN(a_batch_drives_the_pin_of_its_port);
     RUN(a_port_on_a_taken_slice_is_red_before_the_hold);
     RUN(a_port_the_iomcu_refuses_never_arms);
-    RUN(the_port_list_is_grey_on_a_taken_slice);
+    RUN(the_port_list_names_a_taken_slice);
     RUN(an_older_iomcu_drives_no_port_of_a_batch);
     RUN(the_meter_being_set_is_amber_and_ends);
+    RUN(the_meter_is_set_anew_for_the_next_configuration);
     RUN(the_meter_is_red_after_the_time);
     RUN(a_port_without_a_channel_is_red_at_once);
     RUN(a_servo_in_the_wrong_slot_is_a_cause);

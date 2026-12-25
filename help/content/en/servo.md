@@ -212,6 +212,7 @@ The run reads only the INA3221 channel that watches the tester's target. While o
 | ARM | `ARM FIRST` | the bench is SAFE. Amber: the hold arms |
 | PORT | `NO SERVO PWM PIN`, `PINS NOT READ` | PORT is the bench's outputs, and no output is bound as SERVO PWM, or the binding is not read yet |
 | PORT | `PROGP01 SHARES PWM SLICE 0 WITH PWM04 (GPIO 1)` | PORT is PROGP01 of the rbmod carrier, and PWM04 carries a PWM output. Choose another port, or unbind PWM04 on OUTPUTS |
+| PORT | `PROG PORT 1 HAS NO PIN: SET ONE ON OUTPUTS`, `PROG PORT 1 IS NOT SET TO SERVO PWM: SEE OUTPUTS` | a board wired by hand: the port has no pin, or another function. Set it on OUTPUTS |
 | METER | `SERVO CURRENT METER (INA3221) NOT SET UP` | no channel of a fitted INA3221 watches the tester's target in SETUP > SENSORS |
 | METER | `INA3221 OFFLINE` | no link, or the INA3221 does not answer |
 | METER | `NO INA3221 MEASUREMENT WINDOWS YET` | the INA3221 is not the meter yet |

@@ -118,6 +118,7 @@ static bool meter_being_set(void)
     }
     return s.fast_new && s.link_up
            && (s.src_why == SERVO_SOURCE_WHY_NONE
+               || s.src_why == SERVO_SOURCE_WHY_OFF     /* before it: none */
                || s.src_why == SERVO_SOURCE_WHY_NOT_HELD
                || s.src_why == SERVO_SOURCE_WHY_SILENT
                || s.src_why == SERVO_SOURCE_WHY_NO_WINDOW

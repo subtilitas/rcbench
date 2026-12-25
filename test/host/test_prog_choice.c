@@ -347,6 +347,63 @@ TEST_CASE(the_funcs_follow_the_choice_one_ask_at_a_time)
     done();
 }
 
+/* A port is refused as the PROG page reads it, and not while a change of it
+ * is on its way. */
+TEST_CASE(a_port_the_iomcu_cannot_drive_is_refused_once_settled)
+{
+    static const uint8_t pwm1[4] = { LINK_PG_FN_SERVO_PWM, LINK_PG_FN_NONE,
+                                     LINK_PG_FN_NONE, LINK_PG_FN_NONE };
+    char b[64];
+    /* The carrier: its FUNC is on its way until the IOmcu refuses it. */
+    carrier(LINK_MINOR_RBMOD_PORTS);
+    CHECK(!prog_choice_no_drive(1u, b, sizeof(b)));
+    settings_set(SET_SERVO_TARGET, 1.0f);
+    prog_choice_tick();
+    CHECK_EQ(port_view_ask_state(NULL, NULL), PROG_LINK_ASK_WAITING);
+    CHECK(!prog_choice_no_drive(1u, b, sizeof(b)));
+    port_view_set_ask_state(port_view_ask_seq(), PROG_LINK_ASK_REFUSED);
+    prog_choice_tick();
+    CHECK(prog_choice_no_drive(1u, b, sizeof(b)));
+    CHECK_STR_EQ(b, "PROG PORT 1: THE IOMCU REFUSES SERVO PWM ON IT");
+    CHECK(!prog_choice_no_drive(2u, b, sizeof(b)));
+    CHECK_STR_EQ(b, "");
+    view(pwm1);
+    CHECK(!prog_choice_no_drive(1u, NULL, 0u));
+    done();
+
+    /* A board wired by hand: the pin and the FUNC as the page reads. */
+    fresh();
+    port_view_set_ask(take_ask);
+    port_view_t v;
+    port_view_unknown(&v);
+    port_view_set(&v);
+    CHECK(!prog_choice_no_drive(1u, b, sizeof(b)));     /* not read */
+    v.count = 2u;
+    v.has_func = true;
+    v.pin[0] = PORT_VIEW_NO_PIN;
+    v.pin[1] = 13u;
+    v.func[0] = v.func[1] = LINK_PG_FN_SERVO_PWM;
+    port_view_set(&v);
+    CHECK(prog_choice_no_drive(1u, b, sizeof(b)));
+    CHECK_STR_EQ(b, "PROG PORT 1 HAS NO PIN: SET ONE ON OUTPUTS");
+    CHECK(!prog_choice_no_drive(2u, b, sizeof(b)));
+    CHECK(prog_choice_no_drive(3u, b, sizeof(b)));      /* it has two */
+    v.refused = 2u;
+    port_view_set(&v);
+    CHECK(prog_choice_no_drive(2u, NULL, 0u));
+    v.refused = 0u;
+    v.func[1] = LINK_PG_FN_NONE;
+    port_view_set(&v);
+    CHECK(prog_choice_no_drive(2u, b, sizeof(b)));
+    CHECK_STR_EQ(b, "PROG PORT 2 IS NOT SET TO SERVO PWM: SEE OUTPUTS");
+    /* Asked on OUTPUTS and not answered: not settled. */
+    CHECK(port_view_ask(1u, PROG_LINK_ASK_FUNC, LINK_PG_FN_SERVO_PWM));
+    CHECK(!prog_choice_no_drive(2u, b, sizeof(b)));
+    port_view_set_ask_state(port_view_ask_seq(), PROG_LINK_ASK_DONE);
+    CHECK(prog_choice_no_drive(2u, b, sizeof(b)));
+    done();
+}
+
 TEST_CASE(progp01_beside_a_bound_pwm04_is_refused_by_name)
 {
     static const uint8_t on1[4] = { LINK_PG_FN_SERVO_PWM, LINK_PG_FN_NONE,
@@ -787,6 +844,7 @@ int main(void)
     RUN(the_choice_is_locked_while_armed_or_a_programmer_holds_a_port);
     RUN(an_older_iomcu_and_a_board_whose_pins_are_chosen_are_unchanged);
     RUN(the_funcs_follow_the_choice_one_ask_at_a_time);
+    RUN(a_port_the_iomcu_cannot_drive_is_refused_once_settled);
     RUN(progp01_beside_a_bound_pwm04_is_refused_by_name);
     RUN(a_store_in_the_old_port_order_lands_on_the_same_pin);
     RUN(a_board_whose_ports_did_not_move_keeps_the_numbers);

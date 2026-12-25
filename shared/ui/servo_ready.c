@@ -188,6 +188,9 @@ static const rdy_tag_t k_tags[] = {
     TAG_LINE(SV_CUT_WRITE, RDY_TAG_CUT_WRITE),
     /* A programming port without its pulse (servo_run_port_refusal()). */
     TAG_LINE(PC_SLICE, RDY_TAG_SLICE),
+    TAG_LINE(PC_NO_PIN, RDY_TAG_NO_PIN),
+    TAG_LINE(PC_NOT_PWM, RDY_TAG_FN_PWM),
+    TAG_LINE(PC_REFUSED, RDY_TAG_REFUSED),
     TAG_UI(PC_OLD_IOMCU, RDY_TAG_OLD_IOMCU),
     TAG_UI(PC_OLD_IOMCU_RBMOD, RDY_TAG_OLD_IOMCU),
     TAG_LINE(PNP_WHY_TUNNEL, RDY_TAG_TUNNEL),
@@ -244,9 +247,7 @@ static const rdy_tag_t k_tags[] = {
 
 const rdy_tag_t *ready_tags(size_t *n)
 {
-    if (n != NULL) {
-        *n = sizeof(k_tags) / sizeof(k_tags[0]);
-    }
+    *n = sizeof(k_tags) / sizeof(k_tags[0]);
     return k_tags;
 }
 

@@ -364,6 +364,9 @@ static inline void bp_fit(plane_t *p, plane_key_t key, const char *id,
 /** @brief A bench without the ports' own 5V: a PD mini feeds the servo. */
 static inline void bp_pd_bench(void)
 {
+    port_view_t v;                  /* no carrier's page from before */
+    port_view_unknown(&v);
+    port_view_set(&v);
     ra_setup_on(true, false, false);
     ra.armed = false;
     servo_screen_set_armed(false);
