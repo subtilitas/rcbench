@@ -70,11 +70,13 @@ enum {
     LK_CENTER,      /**< PULSE CENTER not between PULSE MIN and MAX    */
     LK_HITEC,       /**< a Hitec model's travel past PULSE MIN or MAX  */
     LK_PROG,        /**< the programmer, and the supply it switches    */
+    LK_JOURNAL,     /**< CENTER, FINE CENTER: a write of the servo here cut
+                         and not looked at since (servo_run_fine.c)     */
     LK_PD_5V,       /**< the PD mini's caps leave out the run's 5.0V
                          (servo_run_supply.c)                           */
-    LK_WRITE,       /**< a configuration (servo_run.h) that programs, and
-                         no supply the bench switches for it; the screen
-                         searches only and says so                      */
+    LK_WRITE,       /**< a configuration (servo_run.h) that programs, or
+                         FINE CENTER, and no supply the bench switches
+                         for it; the screen searches only and says so   */
     LK_HINGE,       /**< the angle node's hinge too steep              */
     LK_FIRST,       /**< a configuration's first move, and no angle    */
     LK_COUNT        /**< the count                                     */
@@ -192,10 +194,15 @@ const char *lim_check(int k)
     case LK_PROG:
         /* On the programming port every run reads the servo first: the
          * programmer must be free to. */
-        return lim_reads() ? lim_prog_why() : NULL;
+        return lim_reads() || lim_fine() ? lim_prog_why() : NULL;
+    case LK_JOURNAL:
+        return lim_journal_why();
     case LK_PD_5V:
         return rsup_why();
     case LK_WRITE:
+        if (lim_fine()) {
+            return lim_fine_supply_why();
+        }
         return (servo_run_own() && (s.lim_prog || s.lim_pulses))
                    ? lim_write_why() : NULL;
     case LK_HINGE:
@@ -236,6 +243,9 @@ limrun_row_t lim_row_of(const char *why)
     }
     if (prog5v_box_input_is(why)) {
         return LRR_SUPPLY;
+    }
+    if (why == lim_journal_why()) {
+        return LRR_PROG;
     }
     /* A node port's texts, by their rows. */
     switch (nr_row(why)) {

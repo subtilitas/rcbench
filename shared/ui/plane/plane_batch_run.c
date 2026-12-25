@@ -7,11 +7,13 @@
  */
 
 #include "servo_end_ask.h"
+#include "servo_limrun.h"
 #include "plane_batch_int.h"
 #include "plane_sum_int.h"
 
 #include <math.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "hinge.h"
@@ -30,6 +32,7 @@ plane_row_t *pb_row_now(void)
 bool pb_driven(void)
 {
     return pb_step() == PLANE_STEP_CENTERING
+           || pb_step() == PLANE_STEP_FINING
            || pb_step() == PLANE_STEP_RUNNING;
 }
 
@@ -45,6 +48,8 @@ void pb_run_lost(void)
     pb.way_new = false;         /* no PASS: the answer goes with the run */
     if (pb_step() == PLANE_STEP_CENTERING) {
         (void)plane_batch_centered(&pb.b, PLANE_ENDED_ERROR);
+    } else if (pb_step() == PLANE_STEP_FINING) {
+        pb_fine_over(PLANE_ENDED_ERROR);
     } else {
         pb_row_now()->code = (uint16_t)SERVO_RUN_C_LEFT;
         (void)plane_batch_done(&pb.b, PLANE_ENDED_ERROR, "");
@@ -113,6 +118,15 @@ bool pb_put_back(void)
             memset(r->restore, 0, sizeof(r->restore));
             any = true;
         }
+        const uint16_t was = r->center_was_dus;
+        if (was != 0u && abs((int)servo_run_center_back(r->servo) - (int)was)
+                             <= SERVO_FINE_SAME_DUS) {
+            /* RESTORE brought back the center from before FINE CENTER. */
+            r->center_was_dus = 0u;
+            r->center = (uint8_t)PLANE_CENTER_NONE;
+            r->ident.pulse_dus[SERVO_LIMRUN_P_NEUTRAL] = was;
+            any = true;
+        }
     }
     return any;
 }
@@ -126,7 +140,15 @@ static void fill_row(void)
     const uint8_t maker = row->maker;
     const servo_ident_t ident = r->ident.known ? r->ident : row->ident;
     const uint16_t restore[2] = { row->restore[0], row->restore[1] };
+    const uint8_t center = row->center;
+    const uint16_t was = row->center_was_dus;
     memset(row, 0, sizeof(*row));
+    /* RUDDER AUTO's new travel turned a servo whose NEUTRAL is off PULSE
+     * CENTER away from straight: REPEAT opens FINE CENTER again. */
+    row->center = r->code == SERVO_RUN_C_VERIFY
+                          && center == (uint8_t)PLANE_CENTER_SET
+                      ? (uint8_t)PLANE_CENTER_NONE : center;
+    row->center_was_dus = was;
     memcpy(row->restore, restore, sizeof(row->restore));
     left_behind(row, r);
     memcpy(row->servo, p->pos[pb.b.key].servo, sizeof(row->servo));
@@ -182,7 +204,8 @@ static plane_ended_t ended_as(const servo_run_result_t *r)
     case SERVO_RUN_V_FREE:
     case SERVO_RUN_V_FOUND:
         /* CENTER and SEARCH+PROG pass; a search alone has a finding. */
-        if (pb_step() == PLANE_STEP_CENTERING || plane_ctl_batch()->writes) {
+        if (pb_step() == PLANE_STEP_CENTERING
+            || pb_step() == PLANE_STEP_FINING || plane_ctl_batch()->writes) {
             return PLANE_ENDED_PASS;
         }
         return (r->verdict == SERVO_RUN_V_FREE) ? PLANE_ENDED_FREE
@@ -231,6 +254,11 @@ static void take_result(void)
     if (pb_step() == PLANE_STEP_CENTERING) {
         pb.chain = plane_batch_centered(&pb.b, e);
         pb.chain_s = 0.0f;
+        pb_drop_cfg();
+        return;
+    }
+    if (pb_step() == PLANE_STEP_FINING) {
+        pb_fine_over(e);
         pb_drop_cfg();
         return;
     }
@@ -462,6 +490,11 @@ static void fire(void)
         (void)plane_batch_center(&pb.b);
         return;
     }
+    if (pb_step() == PLANE_STEP_FINE) {
+        pb_fine_began();
+        (void)plane_batch_fining(&pb.b);
+        return;
+    }
     const uint8_t was = plane_ctl_plane()->pos[pb.b.key].state;
     (void)plane_batch_go(&pb.b);
     if (was != (uint8_t)PLANE_OPEN) {
@@ -504,7 +537,7 @@ uint32_t pb_signature(void)
     }
     /* The hold's fade and its flash move with every frame. */
     h = mix(h, pb.hold.down ? 1u + (uint32_t)(pb.hold.held_s * 1000.0f) : 0u);
-    return mix(h, (uint32_t)pb.hold.flash_ms);
+    return mix(mix(h, (uint32_t)pb.hold.flash_ms), pf_signature(&pb.fine));
 }
 
 void pb_tick(float dt_s)
@@ -546,6 +579,7 @@ void pb_tick(float dt_s)
             take_result();
         }
     }
+    pb_fine_tick(dt_s);
     /* A hold is for the voltages that stood there as it began. */
     if (pb.hold.down && (!pb_ready() || strcmp(pb.feed, pb.held) != 0)) {
         (void)ui_hold_left(&pb.hold);
@@ -578,7 +612,9 @@ bool pb_press(void)
      * voltage drops the configuration and with it the hold; that the press
      * stood on the warning is servo_run.h's own lock beside that. */
     memcpy(pb.held, pb.feed, sizeof(pb.held));
-    servo_run_press(&pb.hold, center ? TX_PB_HINT_CENTER : TX_PB_HINT_GO,
+    servo_run_press(&pb.hold,
+                    pb_step() == PLANE_STEP_FINE ? TX_PF_HINT_ON
+                    : center ? TX_PB_HINT_CENTER : TX_PB_HINT_GO,
                     plane_ctl_plane()->pos[pb.b.key].supply_dv > PB_STD_DV);
     return true;
 }
@@ -600,6 +636,7 @@ bool pb_stop(void)
 void pb_cancel(void)
 {
     (void)ui_hold_left(&pb.hold);
+    (void)ui_hold_left(&pb.fine.hold);
     ea_cancel();
     if (pb.on) {
         servo_run_cancel();
@@ -615,10 +652,14 @@ void pb_close(void)
     if (pb.ran && pb_step() == PLANE_STEP_RUNNING) {
         take_result();              /* on its way back it has a verdict */
     }
+    if (pb_step() == PLANE_STEP_FINING) {
+        pb_fine_over(PLANE_ENDED_STOP);
+    }
     pb_drop_cfg();
     pb.on = false;
     pb.ask = false;
     pb.way_new = false;
+    pb.fine.page = (uint8_t)PLANE_FINE_NONE;
     plane_batch_close(&pb.b);
     pb_save_tick();
 }
@@ -638,6 +679,7 @@ static void moved_on(void)
     pb.have = false;
     pb.move = (uint8_t)PLANE_MOVE_OK;
     ui_hold_reset(&pb.hold);
+    pb_fine_began();
     pb.plug = 0u;
     pb.only = false;
 }
@@ -731,6 +773,11 @@ void pb_maker(uint8_t maker)
     if (maker == (uint8_t)PLANE_MAKER_OTHER) {
         pb_row_now()->code = (uint16_t)PLANE_WHY_NO_PROG;
         pb_skip();
+        return;
+    }
+    pb_fine_want();             /* its FINE CENTER, now that it has one */
+    if (pb.b.fine[pb.b.key] && plane_batch_to(&pb.b, pb.b.key)) {
+        moved_on();
     }
 }
 

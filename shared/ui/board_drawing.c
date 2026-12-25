@@ -12,7 +12,12 @@
 
 #include <stddef.h>
 
-/** @brief Stores the reason a drawing is refused and says so. */
+/**
+ * @brief Stores the reason a drawing is refused and says so.
+ * @param why takes the reason; NULL when the caller asks for none
+ * @param reason the reason, a string that stays
+ * @return false, for the caller to return
+ */
 static bool say(const char **why, const char *reason)
 {
     if (why != NULL) {

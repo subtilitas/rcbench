@@ -254,7 +254,11 @@ const char *kst_panel_rule_text(unsigned rule)
                ? ui_tr((ui_text_id_t)kpn_rule[rule]) : TR(KP_M_OUTSIDE);
 }
 
-/** @brief A session result that leaves a servo nobody should use. */
+/**
+ * @brief A session result that leaves a servo nobody should use.
+ * @param id a KST_PROG_MSG_* id
+ * @return true for a torn, an unintended or an unverified write
+ */
 static bool do_not_use(unsigned id)
 {
     return id == KST_PROG_MSG_SES + (unsigned)KST_SES_ERR_TORN
@@ -332,6 +336,8 @@ void kpn_kind_line(char *out, int text)
 /**
  * @brief Writes the line that says how many values stay as they are after a
  *        file load.
+ * @param out takes the line, KST_PANEL_LINE bytes
+ * @param n how many values
  */
 static void file_stay_line(char *out, unsigned n)
 {

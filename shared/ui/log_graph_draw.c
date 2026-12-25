@@ -114,8 +114,11 @@ static void tag(gfx_canvas_t *c, int x, int y, log_mark_kind_t kind)
                 GFX_ALIGN_CENTER);
 }
 
-/** @brief The series' chips: name, scale, the value at the cursor; the
- *         focused chip framed in its colour, a hidden one faint. */
+/**
+ * @brief The series' chips: name, scale, the value at the cursor; the
+ *        focused chip framed in its colour, a hidden one faint.
+ * @param c the canvas
+ */
 static void draw_chips(gfx_canvas_t *c)
 {
     const int ci = (s.cursor >= 0 && s.cursor < s.data.count) ? s.cursor : 0;
@@ -185,20 +188,38 @@ static void legend_entry(gfx_canvas_t *c, gfx_rect_t box, int *x, int *y,
     *x += w + 12;
 }
 
-/** @brief A legend mark: a marker's tag. */
+/**
+ * @brief A legend mark: a marker's tag.
+ * @param c the canvas
+ * @param x the mark's left edge
+ * @param y the mark's top
+ * @param kind the marker, a log_mark_kind_t
+ */
 static void mark_tag(gfx_canvas_t *c, int x, int y, int kind)
 {
     tag(c, x, y, (log_mark_kind_t)kind);
 }
 
-/** @brief A legend mark: a point outside the tolerance. */
+/**
+ * @brief A legend mark: a point outside the tolerance.
+ * @param c the canvas
+ * @param x the mark's left edge
+ * @param y the mark's top
+ * @param kind not used
+ */
 static void mark_warn(gfx_canvas_t *c, int x, int y, int kind)
 {
     (void)kind;
     gfx_fill_rect(c, x + 3, y + 5, LG_DOT + 2, LG_DOT + 2, UI_WARN);
 }
 
-/** @brief A legend mark: a write's tick. */
+/**
+ * @brief A legend mark: a write's tick.
+ * @param c the canvas
+ * @param x the mark's left edge
+ * @param y the mark's top
+ * @param kind not used
+ */
 static void mark_tick(gfx_canvas_t *c, int x, int y, int kind)
 {
     (void)kind;
@@ -215,22 +236,37 @@ static gfx_color_t fall_col(gfx_color_t col)
     return gfx_lerp(col, UI_PANEL_SUNK, 128);
 }
 
-/** @brief A legend mark: the rising direction's line, 2px. */
+/**
+ * @brief A legend mark: the rising direction's line, 2px.
+ * @param c the canvas
+ * @param x the mark's left edge
+ * @param y the mark's top
+ * @param kind not used
+ */
 static void mark_rise(gfx_canvas_t *c, int x, int y, int kind)
 {
     (void)kind;
     gfx_fill_rect(c, x, y + LG_TAG_H / 2 - 1, LG_TAG_W, 2, UI_TEXT);
 }
 
-/** @brief A legend mark: the falling direction's line, 1px and dim. */
+/**
+ * @brief A legend mark: the falling direction's line, 1px and dim.
+ * @param c the canvas
+ * @param x the mark's left edge
+ * @param y the mark's top
+ * @param kind not used
+ */
 static void mark_fall(gfx_canvas_t *c, int x, int y, int kind)
 {
     (void)kind;
     gfx_fill_rect(c, x, y + LG_TAG_H / 2, LG_TAG_W, 1, fall_col(UI_TEXT));
 }
 
-/** @brief The markers' legend in the chip slots the series leave free, up
- *         to the tabs. */
+/**
+ * @brief The markers' legend in the chip slots the series leave free, up
+ *        to the tabs.
+ * @param c the canvas
+ */
 static void draw_legend(gfx_canvas_t *c)
 {
     const int first = s.data.n_fields - 1;
@@ -464,7 +500,10 @@ static void draw_series(gfx_canvas_t *c, int k)
     }
 }
 
-/** @brief The writes' ticks at the plot's foot. */
+/**
+ * @brief The writes' ticks at the plot's foot.
+ * @param c the canvas
+ */
 static void draw_ticks(gfx_canvas_t *c)
 {
     for (int i = 0; i < lg.mk.rows; ++i) {
@@ -475,8 +514,11 @@ static void draw_ticks(gfx_canvas_t *c)
     }
 }
 
-/** @brief The cursor: a line at its row's column and a point on each
- *         series shown. */
+/**
+ * @brief The cursor: a line at its row's column and a point on each
+ *        series shown.
+ * @param c the canvas
+ */
 static void draw_cursor(gfx_canvas_t *c)
 {
     if (!lg_drawn(s.cursor)) {
@@ -516,8 +558,11 @@ static void edge_label(gfx_canvas_t *c, int y, const char *txt,
     gfx_text(c, PV_X + 3, y, txt, LV_FONT_FINE, col, 1);
 }
 
-/** @brief The focused series' scale: its top and its foot at the plot's
- *         left edge, in its colour. */
+/**
+ * @brief The focused series' scale: its top and its foot at the plot's
+ *        left edge, in its colour.
+ * @param c the canvas
+ */
 static void draw_focus_scale(gfx_canvas_t *c)
 {
     const int k = lg.focus;
@@ -531,8 +576,11 @@ static void draw_focus_scale(gfx_canvas_t *c)
     edge_label(c, PV_Y + lg.plot_h - LG_TICK_H - 20, txt, series_col(k));
 }
 
-/** @brief The x labels under the plot, in the x column's unit, in the
- *         decimals the step between two labels needs. */
+/**
+ * @brief The x labels under the plot, in the x column's unit, in the
+ *        decimals the step between two labels needs.
+ * @param c the canvas
+ */
 static void draw_x_labels(gfx_canvas_t *c)
 {
     char t[16 + LOG_UNIT_MAX];
@@ -783,8 +831,11 @@ static void strip_label(int k, char *out, size_t n)
                  ? st->value[code - 1u] : "");
 }
 
-/** @brief The strips under the traces: each a run of equal codes a fill,
- *         its label at its left end on the plot's background. */
+/**
+ * @brief The strips under the traces: each a run of equal codes a fill,
+ *        its label at its left end on the plot's background.
+ * @param c the canvas
+ */
 static void draw_strips(gfx_canvas_t *c)
 {
     char label[32];
@@ -810,7 +861,10 @@ static void draw_strips(gfx_canvas_t *c)
     }
 }
 
-/** @brief ROWS MISSING in the widest gap of the window, where it fits. */
+/**
+ * @brief ROWS MISSING in the widest gap of the window, where it fits.
+ * @param c the canvas
+ */
 static void draw_gap_words(gfx_canvas_t *c)
 {
     int best = -1;
@@ -840,8 +894,11 @@ static void draw_gap_words(gfx_canvas_t *c)
     gfx_text(c, tx, ty, txt, LV_FONT_FINE, UI_TEXT_DIM, 1);
 }
 
-/** @brief The cursor: a line at its row's column down the traces and a
- *         point on each series shown. */
+/**
+ * @brief The cursor: a line at its row's column down the traces and a
+ *        point on each series shown.
+ * @param c the canvas
+ */
 static void draw_time_cursor(gfx_canvas_t *c)
 {
     const int col = lg_time_col(s.cursor);
@@ -858,10 +915,13 @@ static void draw_time_cursor(gfx_canvas_t *c)
     }
 }
 
-/** @brief The time labels under the plot in seconds, with no decimal for
- *         a step between two labels of 10s and more, 1 from 1s, 2 from
- *         0.1s, else 3; the row numbers of a file without a time column;
- *         the bar of a zoomed window. */
+/**
+ * @brief The time labels under the plot in seconds, with no decimal for
+ *        a step between two labels of 10s and more, 1 from 1s, 2 from
+ *        0.1s, else 3; the row numbers of a file without a time column;
+ *        the bar of a zoomed window.
+ * @param c the canvas
+ */
 static void draw_time_labels(gfx_canvas_t *c)
 {
     if (s.win_n > 0 && s.win_n < s.data.count) {

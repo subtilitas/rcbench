@@ -6,6 +6,18 @@ history is in git.
 
 ## Unreleased
 
+- Safety: a write of a KST or Chaservo servo's NEUTRAL that was cut keeps CENTER of a PLANE batch from
+  starting on that port, of the bench or of a servo node, until its record is gone: on SERVO, tab KST,
+  READ ALL, then RESTORE, or discard the record. The servo went to a center made of an old and a new half
+  ([An interrupted write](docs/ServoProgrammer.md#an-interrupted-write)).
+- The record of an interrupted KST write on a servo node's port names that port. A servo on PROG PORT 1 of
+  the bench counted as the one of the record. `KST.TXT` then has the line `node=` and is version 3, which
+  an older image does not read; a record of a bench port stays version 2.
+- The panel's record of a servo's values before a run holds its NEUTRAL too, once a run writes it. A record
+  of an older image is read; an older image does not read a record of this one.
+- `batch_NNN.csv`, format 3, has the columns `center` and `neutral_was_dus`. They are empty: FINE CENTER, the
+  step that fills them, is closed until the direction of a KST servo's center is measured
+  ([The center set by hand](docs/Planes.md#the-center-set-by-hand)).
 - UPDATES names the release candidate a sensor node runs, as `-rcN` after its version, and
   offers and counts the update to another one. A node on an earlier release candidate of the panel's
   number read as up to date. A node names its rc from this release on; an older one reads without it and

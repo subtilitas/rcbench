@@ -49,7 +49,7 @@ typedef enum {
     UI_FOOTER_NAME = 0, /**< the name and the line of the port it drives */
     UI_FOOTER_HOLD,     /**< the primary hold                            */
     UI_FOOTER_SETTINGS, /**< SETTINGS, or nothing                        */
-    UI_FOOTER_SLOTS
+    UI_FOOTER_SLOTS     /**< the number of slots */
 } ui_footer_slot_t;
 
 /**

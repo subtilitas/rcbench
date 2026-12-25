@@ -195,6 +195,8 @@ typedef struct {
     uint16_t    hz_refused;    /**< the last rate it refused, Hz; 0 none   */
     /** @brief For servo_link_rate_shown(): (servo_rate_state_t << 16) | Hz. */
     atomic_uint rate_shown;
+    /** @brief When the far end took a position last, ms. */
+    atomic_uint position_ms;
 } servo_link_state_t;
 
 /**
@@ -1122,6 +1124,7 @@ static bool write_servo(const servo_cmd_t sv)
                 return false;
             }
         }
+        atomic_store(&s_link.position_ms, sl_now_ms());
         return true;
     }
 }
@@ -1830,6 +1833,11 @@ void servo_link_ask_hold(void)
 unsigned servo_link_rate_shown(void)
 {
     return atomic_load(&s_link.rate_shown);
+}
+
+uint32_t servo_link_position_ms(void)
+{
+    return atomic_load(&s_link.position_ms);
 }
 
 bool servo_link_sweep_able(void)

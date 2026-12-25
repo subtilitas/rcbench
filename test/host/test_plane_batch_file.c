@@ -75,6 +75,8 @@ static void full(bool node)
         r->restore[0] = r->restore[1] = 65535u;
         r->left_pct[0] = 100u;
         r->left_pct[1] = 1u;
+        r->center = PLANE_CENTER_STRAIGHT;
+        r->center_was_dus = 65535u;
     }
 }
 
@@ -170,6 +172,8 @@ TEST_CASE(every_cell_comes_back)
         CHECK_EQ(w->restore[1], 65535u);
         CHECK_EQ(w->left_pct[0], 100u);
         CHECK_EQ(w->left_pct[1], 1u);
+        CHECK_EQ(w->center, PLANE_CENTER_STRAIGHT);
+        CHECK_EQ(w->center_was_dus, 65535u);
         CHECK(g_e.shape.known);
         CHECK_EQ(g_e.shape.target, node != 0 ? PLANE_ON_NODE : PLANE_ON_BENCH);
         CHECK_EQ(g_e.shape.count[PLANE_ASK_OTHERS], 4u);
@@ -247,7 +251,10 @@ TEST_CASE(format_2_is_still_read)
         CHECK(g_e.shape.known);
         for (unsigned k = 0u; k < PLANE_KEYS; ++k) {
             CHECK_EQ(g_e.row[k].left_pct[0] + g_e.row[k].left_pct[1], 0u);
+            CHECK_EQ(g_e.row[k].center + g_e.row[k].center_was_dus, 0u);
             g_d.row[k].left_pct[0] = g_d.row[k].left_pct[1] = 0u;
+            g_d.row[k].center = 0u;
+            g_d.row[k].center_was_dus = 0u;
         }
         CHECK(same(&g_d, &g_e));
         /* A cell more than format 2 has. */
@@ -279,7 +286,7 @@ TEST_CASE(what_formats_2_and_3_add_is_checked)
     full(false);
     (void)plane_batch_format(&g_p, &g_d, g_text, PLANE_BATCH_MAX + 1u);
     const char *more = ",-29.9,65535,12345,12345,12345,down,rail,8.4,"
-                       "65535,65535,99,0\n";
+                       "65535,65535,99,0,straight,65535\n";
     CHECK(strstr(g_text, more) != NULL);
     const char *shape = "plane,glider bench 2 2 1 0 1 1 0 0 0 0 4\n";
     if (strstr(g_text, shape) == NULL) {
@@ -295,10 +302,14 @@ TEST_CASE(what_formats_2_and_3_add_is_checked)
         { ",-29.9,65535,", ",x,65535,", PLANE_FILE_ERR_VALUE },
         { ",8.4,", ",-8.4,", PLANE_FILE_ERR_VALUE },
         { ",8.4,", ",25.6,", PLANE_FILE_ERR_VALUE },
-        { ",65535,65535,99,0\n", ",65535,65536,99,0\n", PLANE_FILE_ERR_VALUE },
-        { ",99,0\n", ",,\n", PLANE_FILE_OK },
-        { ",99,0\n", ",100,0\n", PLANE_FILE_ERR_VALUE },
-        { ",99,0\n", ",99,-1\n", PLANE_FILE_ERR_VALUE },
+        { ",65535,65535,99,0,", ",65535,65536,99,0,", PLANE_FILE_ERR_VALUE },
+        { ",99,0,", ",,,", PLANE_FILE_OK },
+        { ",99,0,", ",100,0,", PLANE_FILE_ERR_VALUE },
+        { ",99,0,", ",99,-1,", PLANE_FILE_ERR_VALUE },
+        { ",straight,65535\n", ",set,15002\n", PLANE_FILE_OK },
+        { ",straight,65535\n", ",,\n", PLANE_FILE_OK },
+        { ",straight,65535\n", ",bent,\n", PLANE_FILE_ERR_VALUE },
+        { ",straight,65535\n", ",set,65536\n", PLANE_FILE_ERR_VALUE },
         { "plane,glider bench 2", "plane,glider bench 3",
           PLANE_FILE_ERR_VALUE },
         { "plane,glider bench 2", "plane,kite bench 2",
@@ -308,7 +319,7 @@ TEST_CASE(what_formats_2_and_3_add_is_checked)
         { " 0 4\n", " 0 4 1\n", PLANE_FILE_ERR_VALUE },
         { " 0 4\n", " 0\n", PLANE_FILE_ERR_VALUE },
         { "plane,", "plain,", PLANE_FILE_ERR_MISSING },
-        { ",left_2000us_pct\n", "\n", PLANE_FILE_ERR_MISSING },
+        { ",neutral_was_dus\n", "\n", PLANE_FILE_ERR_MISSING },
         { "aileron_l1,", "nose_l1,", PLANE_FILE_ERR_KEY },
         { "rudder_1,", "aileron_l1,", PLANE_FILE_ERR_TWICE },
         { ",P1,", ",S9,", PLANE_FILE_OK },

@@ -26,9 +26,9 @@ extern "C" {
 #endif
 
 /**
- * Push the display-related settings -- language, theme, brightness and
- * contrast -- into the interface and repaint every screen.
- * Call at startup, and whenever an application setting changes.
+ * @brief Push the display-related settings -- language, theme, brightness and
+ *        contrast -- into the interface and repaint every screen.  Call at
+ *        startup, and whenever an application setting changes.
  */
 void settings_apply_ui(void);
 
@@ -232,7 +232,7 @@ int settings_screen_keypad_setting(void);
  */
 int settings_screen_category(void);
 
-/** The hub's slots: a grid of three by three tiles, one page. */
+/** @brief The hub's slots: a grid of three by three tiles, one page. */
 #define SETTINGS_HUB_SLOTS 9
 
 /**
@@ -307,7 +307,10 @@ bool settings_screen_opens(ui_screen_id_t id);
  */
 bool settings_screen_warning(void);
 
-/** The warning's change lines: SETTINGS_WARN_LINES fit. */
+/**
+ * @brief The most lines the warning about unsaved settings lists; with more
+ *        changes the last line counts the rest.
+ */
 #define SETTINGS_WARN_LINES 10
 
 /**

@@ -103,6 +103,9 @@ static void warn_horn(bool moves)
  * @brief One value a write changes: the servo's, the new one, the unit once.  In
  *        the warning colour where the field is at fault for a soft limit, and
  *        where KST EXPERT MODE OFF hides it, marked so (KP_HIDDEN_VALUE).
+ * @param id the field
+ * @param to the registers the write leaves
+ * @param soft the fields past a soft limit
  */
 static void value_line(kst_field_id_t id, const kst_image_t *to,
                        kst_field_set_t soft)
@@ -127,6 +130,13 @@ static void value_line(kst_field_id_t id, const kst_image_t *to,
  * @brief Line @p i of @p n, of @p rows rows, is shown with @p used rows taken by
  *        the lines before it, on at most @p room lines and @p room_rows rows: a
  *        line that is not the last leaves a row for the count of the rest.
+ * @param i the line, from 0
+ * @param n how many lines there are
+ * @param rows the rows line @p i takes
+ * @param used the rows taken so far
+ * @param room the most lines
+ * @param room_rows the most rows
+ * @return true when it is
  */
 static bool warn_room(int i, int n, int rows, int used, int room,
                       int room_rows)
@@ -144,6 +154,9 @@ static bool warn_room(int i, int n, int rows, int used, int room,
  *        count is of values a tab shows.  A draft and a file differ from the
  *        servo in the editable fields only, of which 3 are hidden, and the
  *        least room, a file's FILE_VALUES, holds them and the count.
+ * @param to the registers the write leaves
+ * @param room the most lines
+ * @param room_rows the most rows
  */
 static void warn_values(const kst_image_t *to, int room, int room_rows)
 {
@@ -177,6 +190,9 @@ static void warn_values(const kst_image_t *to, int room, int room_rows)
 /**
  * @brief The warnings of @p rules, one line each, on at most @p room lines and
  *        @p room_rows rows.  More than fit leave the last line to their count.
+ * @param rules the rules broken, a bit each
+ * @param room the most lines
+ * @param room_rows the most rows
  */
 static void warn_rules(kst_rules_t rules, int room, int room_rows)
 {
@@ -228,8 +244,9 @@ void kpn_warn_soft(const row_t *r)
 }
 
 /**
- * @brief A write that saves the servo to a file first, and no card to take one:
- *        it goes without, and its page says so.
+ * @brief Whether a write that saves the servo to a file first has no card to
+ *        take one: it goes without, and its page says so.
+ * @return true when it has none
  */
 static bool no_card(void)
 {
@@ -238,6 +255,7 @@ static bool no_card(void)
 
 /**
  * @brief What a write with no card leaves out, on the page whose hold sends it.
+ * @return true when the page got the lines
  */
 static bool warn_no_file(void)
 {
@@ -272,6 +290,8 @@ static void warn_card(void)
 /**
  * @brief The fields in which @p a differs from the servo, register 01's copy of
  *        Max. Duty left out.
+ * @param a the registers to compare
+ * @return how many fields
  */
 static unsigned differing(const kst_image_t *a)
 {
@@ -288,7 +308,11 @@ static unsigned differing(const kst_image_t *a)
     return n;
 }
 
-/** @brief Returns the text id of a file's kind, -1 for any other. */
+/**
+ * @brief Returns the text id of a file's kind, -1 for any other.
+ * @param kind the file's kind
+ * @return a ui_text_id_t
+ */
 static int kind_text(kst_prog_file_kind_t kind)
 {
     return kind == KST_PROG_FILE_EDITED    ? TX_KP_FILE_EDITED

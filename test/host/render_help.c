@@ -113,6 +113,7 @@ static const struct {
     { "help-plane-runs", "plane-batch-again" },
     { "help-plane-accept", "plane-batch-node-accept" },
     { "help-plane-center", "plane-batch-center" },
+    { "help-plane-fine", "plane-batch-fine-on" },
     { "help-plane-ready", "plane-batch-ready" },
     { "help-plane-plug", "plane-batch-plug" },
     { "help-plane-result", "plane-batch-pass" },

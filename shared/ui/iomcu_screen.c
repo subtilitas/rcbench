@@ -147,7 +147,10 @@ gfx_rect_t iomcu_screen_part(iomcu_part_t part)
     }
 }
 
-/** @brief The index of the pin PIN shows in the view, or -1. */
+/**
+ * @brief The index of the pin PIN shows in the view, or -1.
+ * @return the index, from 0
+ */
 static int pin_index(void)
 {
     for (int i = 0; i < (int)v.view.pin_count; ++i) {
@@ -165,20 +168,29 @@ uint8_t iomcu_screen_pin(void)
 
 bool iomcu_screen_raw(void) { return v.mode.selected == 1; }
 
-/** @brief The bench is SAFE and no arm is on its way. */
+/**
+ * @brief The bench reports SAFE.  An ARM on its way does not show here.
+ * @return true when it does
+ */
 static bool bench_safe(void)
 {
     return !ui_router_status()->armed;
 }
 
-/** @brief A capture waits or records. */
+/**
+ * @brief A capture waits or records.
+ * @return true when one does
+ */
 static bool capturing(void)
 {
     return v.view.state == (uint8_t)LINK_LA_WAIT
            || v.view.state == (uint8_t)LINK_LA_RUN;
 }
 
-/** @brief A save fetches or writes. */
+/**
+ * @brief A save fetches or writes.
+ * @return true when one does
+ */
 static bool saving(void)
 {
     return v.view.save == (uint8_t)IOMCU_SAVE_FETCH
@@ -218,7 +230,12 @@ bool iomcu_screen_ready(iomcu_part_t part)
     }
 }
 
-/** @brief The parts the view shows, in hit order. */
+/**
+ * @brief Whether the view shows a part: the install and the carrier's row with
+ *        the normal image, every other part with the logic analyser image.
+ * @param part the part
+ * @return true when it does
+ */
 static bool shown(iomcu_part_t part)
 {
     if (part == IOMCU_PART_INSTALL) {
@@ -231,7 +248,12 @@ static bool shown(iomcu_part_t part)
     return v.view.la_image;
 }
 
-/** @brief The part at a point of the body that takes a press, or -1. */
+/**
+ * @brief The part at a point of the body that takes a press, or -1.
+ * @param x the column, body pixels
+ * @param y the line, body pixels
+ * @return an iomcu_part_t
+ */
 static int hit_at(int x, int y)
 {
     for (int p = (int)IOMCU_PART_INSTALL; p <= (int)IOMCU_PART_NORMAL; ++p) {
@@ -243,7 +265,10 @@ static int hit_at(int x, int y)
     return -1;
 }
 
-/** @brief A command for the panel; a newer one replaces one not taken. */
+/**
+ * @brief A command for the panel; a newer one replaces one not taken.
+ * @param op the command; PIN and RAW go with it as they stand
+ */
 static void ask(iomcu_cmd_op_t op)
 {
     v.cmd.op = op;
@@ -270,7 +295,11 @@ static void drop_press(void)
     v.have_press = false;
 }
 
-/** @brief PIN takes the view's pin @p i. */
+/**
+ * @brief PIN goes to a neighbour in the view's list of pins; at either end it
+ *        stays.
+ * @param d -1 for the pin before, 1 for the one after
+ */
 static void pin_step(int d)
 {
     const int i = pin_index() + d;
@@ -279,7 +308,11 @@ static void pin_step(int d)
     }
 }
 
-/** @brief The hold of the part the press began on. */
+/**
+ * @brief Whether a press is on one of the two holds, INSTALL and NORMAL.
+ * @param hit an iomcu_part_t, -1 for no press
+ * @return true when it is
+ */
 static bool is_hold(int hit)
 {
     return hit == (int)IOMCU_PART_INSTALL || hit == (int)IOMCU_PART_NORMAL;
@@ -287,7 +320,10 @@ static bool is_hold(int hit)
 
 bool iomcu_screen_held(void) { return v.held; }
 
-/** @brief Takes a touch event. */
+/**
+ * @brief Takes a touch event.
+ * @param evt the event; NULL is ignored
+ */
 static void event(const touch_event_t *evt)
 {
     if (evt == NULL) {
@@ -360,7 +396,10 @@ static void event(const touch_event_t *evt)
     }
 }
 
-/** @brief A frame: the hold. */
+/**
+ * @brief A frame: the hold.
+ * @param dt_s the frame's time, s
+ */
 static void tick(float dt_s)
 {
     if (v.hold.down || v.hold.flash_ms > 0) {
@@ -483,7 +522,14 @@ void iomcu_screen_set_view(const iomcu_view_t *nv)
 
 const iomcu_view_t *iomcu_screen_view(void) { return &v.view; }
 
-/** @brief One line of the left column. */
+/**
+ * @brief One line of the left column.
+ * @param c the canvas
+ * @param y the line's top
+ * @param t the text
+ * @param f its face
+ * @param ink its colour
+ */
 static void line(gfx_canvas_t *c, int y, const char *t, const gfx_font_t *f,
                  gfx_color_t ink)
 {
@@ -491,7 +537,10 @@ static void line(gfx_canvas_t *c, int y, const char *t, const gfx_font_t *f,
                 f, ink, 1, GFX_ALIGN_LEFT);
 }
 
-/** @brief LA_CTL STATE in words. */
+/**
+ * @brief LA_CTL STATE in words.
+ * @return the text, in the language showing
+ */
 static const char *state_text(void)
 {
     switch (v.view.state) {
@@ -502,7 +551,10 @@ static const char *state_text(void)
     }
 }
 
-/** @brief LA_CTL END in words. */
+/**
+ * @brief LA_CTL END in words.
+ * @return the text, "-" when no capture has ended
+ */
 static const char *end_text(void)
 {
     switch (v.view.end) {
@@ -515,7 +567,10 @@ static const char *end_text(void)
     }
 }
 
-/** @brief Why a save failed, in words. */
+/**
+ * @brief Why a save failed, in words.
+ * @return the text, "-" for no reason
+ */
 static const char *why_text(void)
 {
     switch (v.view.why) {
@@ -531,7 +586,10 @@ static const char *why_text(void)
     }
 }
 
-/** @brief The capture's lines and the save's. */
+/**
+ * @brief The capture's lines and the save's.
+ * @param c the canvas
+ */
 static void draw_capture(gfx_canvas_t *c)
 {
     char buf[64];
@@ -583,7 +641,10 @@ static void draw_capture(gfx_canvas_t *c)
     line(c, IM_SAVE_Y, buf, UI_FONT_LABEL, ink);
 }
 
-/** @brief The left column. */
+/**
+ * @brief The left column.
+ * @param c the canvas
+ */
 static void draw_left(gfx_canvas_t *c)
 {
     line(c, IM_HEAD_Y, TR(IOM_HEAD), UI_FONT_HEAD, UI_ACCENT);
@@ -600,7 +661,10 @@ static void draw_left(gfx_canvas_t *c)
     }
 }
 
-/** @brief Why the install takes no press. */
+/**
+ * @brief Why the install takes no press.
+ * @return the text, "" when it takes one
+ */
 static const char *install_why(void)
 {
     if (v.view.switching) {
@@ -618,7 +682,10 @@ static const char *install_why(void)
     return "";
 }
 
-/** @brief The right column under the normal image. */
+/**
+ * @brief The right column under the normal image.
+ * @param c the canvas
+ */
 static void draw_install(gfx_canvas_t *c)
 {
     const bool ready = iomcu_screen_ready(IOMCU_PART_INSTALL);
@@ -635,7 +702,13 @@ static void draw_install(gfx_canvas_t *c)
     }
 }
 
-/** @brief A plain button. */
+/**
+ * @brief A plain button.
+ * @param c the canvas
+ * @param p the part it stands for
+ * @param label its label
+ * @param fill its colour when free
+ */
 static void button(gfx_canvas_t *c, iomcu_part_t p, const char *label,
                    gfx_color_t fill)
 {
@@ -644,9 +717,12 @@ static void button(gfx_canvas_t *c, iomcu_part_t p, const char *label,
                    UI_FONT_LABEL);
 }
 
-/** @brief RBMOD CARRIER in the left column: the answer to the question of
- *         board_ask.h and ASK AGAIN; nothing for an IOmcu the question is
- *         not put about. */
+/**
+ * @brief RBMOD CARRIER in the left column: the answer to the question of
+ *        board_ask.h and ASK AGAIN; nothing for an IOmcu the question is
+ *        not put about.
+ * @param c the canvas
+ */
 static void draw_carrier(gfx_canvas_t *c)
 {
     if (!shown(IOMCU_PART_CARRIER)) {
@@ -666,7 +742,10 @@ static void draw_carrier(gfx_canvas_t *c)
     }
 }
 
-/** @brief The right column under the LA image. */
+/**
+ * @brief The right column under the LA image.
+ * @param c the canvas
+ */
 static void draw_controls(gfx_canvas_t *c)
 {
     button(c, IOMCU_PART_PIN_DOWN, "-", UI_PANEL_HI);
@@ -694,7 +773,11 @@ static void draw_controls(gfx_canvas_t *c)
                    iomcu_screen_ready(IOMCU_PART_NORMAL), UI_FONT_LABEL);
 }
 
-/** @brief Drawn whole once per framebuffer and through a hold. */
+/**
+ * @brief Drawn whole once per framebuffer and through a hold.
+ * @param c the canvas
+ * @param buffer_index the framebuffer drawn into, 0 or 1
+ */
 static void render(gfx_canvas_t *c, int buffer_index)
 {
     const unsigned bit = 1u << (buffer_index & 1);

@@ -124,7 +124,11 @@ void outputs_screen_set_port_watch(uint8_t port, const char *label)
     }
 }
 
-/** @brief Gives a segment row's rectangle. */
+/**
+ * @brief Gives a segment row's rectangle.
+ * @param label_y the top of the label over the row
+ * @return the box, body pixels
+ */
 static gfx_rect_t seg_row(int label_y)
 {
     return p.board ? gfx_rect_make(OB_COL_X, label_y + SEG_DY, OB_COL_W, SEG_H)
@@ -132,7 +136,10 @@ static gfx_rect_t seg_row(int label_y)
                                    SEG_H);
 }
 
-/** @brief Gives the PIN button's rectangle. */
+/**
+ * @brief Gives the PIN button's rectangle.
+ * @return the box, body pixels
+ */
 static gfx_rect_t pin_rect(void)
 {
     return gfx_rect_make(COL_X, PIN_Y, COL_W, PIN_H);
@@ -151,6 +158,7 @@ static gfx_rect_t fn_face(void)
 /**
  * @brief The functions the list offers: SERVO PWM and NONE, and the DShot rates
  * from an IOmcu of 4.28.
+ * @return how many
  */
 static int fn_rows(void)
 {
@@ -158,7 +166,10 @@ static int fn_rows(void)
                                       : (int)LINK_PG_FN_COUNT_V426;
 }
 
-/** @brief Gives the open FUNCTION list's rectangle. */
+/**
+ * @brief Gives the open FUNCTION list's rectangle.
+ * @return the box, body pixels
+ */
 static gfx_rect_t fn_list(void)
 {
     const gfx_rect_t f = fn_face();
@@ -166,7 +177,11 @@ static gfx_rect_t fn_list(void)
                          p.board ? OB_LIST_W : COL_W, fn_rows() * FN_ROW_H + 8);
 }
 
-/** @brief Gives the rectangle of row @p i of the FUNCTION list. */
+/**
+ * @brief Gives the rectangle of row @p i of the FUNCTION list.
+ * @param i the row, from 0
+ * @return the box, body pixels
+ */
 static gfx_rect_t fn_row(int i)
 {
     const gfx_rect_t l = fn_list();
@@ -261,7 +276,10 @@ void outputs_port_name(uint8_t port, char *buf, size_t cap)
 
 /* ------------------------------------------------------------- the rules */
 
-/** @brief Gives the SERVO TARGET setting. */
+/**
+ * @brief Gives the SERVO TARGET setting.
+ * @return 0 for OUTPUTS, else the port's number from 1
+ */
 static int target(void) { return settings_get_int(SET_SERVO_TARGET); }
 
 /**
@@ -280,10 +298,16 @@ static bool soldered(void) { return ui_board_roles() != NULL; }
  */
 static bool carrier_tester(void) { return soldered() && prog_choice_offered(); }
 
-/** @brief Whether the entry's port is known. */
+/**
+ * @brief Whether the entry's port is known.
+ * @return true once the IOmcu has reported it
+ */
 static bool known(void) { return port_view_has((uint8_t)p.port); }
 
-/** @brief Whether a programmer holds the target or the port PWM setting. */
+/**
+ * @brief Whether a programmer holds the target or the port PWM setting.
+ * @return true while one does
+ */
 static bool held(void)
 {
     return settings_held(SET_SERVO_TARGET)
@@ -295,6 +319,7 @@ static bool held(void)
  * older than 4.26 runs every port's pin as SERVO PWM, and the tester's
  * rows take their settings before the ports are read, as they did before
  * there was a function.
+ * @return true for either
  */
 static bool fn_pwm(void)
 {
@@ -302,9 +327,11 @@ static bool fn_pwm(void)
 }
 
 /**
- * @brief FUNCTION: not before the ports are read, not on an IOmcu without FUNC,
- * not while the programmer holds a port or the bench is ARMED or a test
- * or sweep runs, nor while the tester drives this port.
+ * @brief Whether FUNCTION takes no press: before the ports are read, on an
+ *        IOmcu without FUNC, while the programmer holds a port, the bench is
+ *        ARMED or a test or sweep runs, and while the tester drives this port.
+ *        A board with soldered pins never offers it.
+ * @return true while it is locked
  */
 static bool fn_locked(void)
 {
@@ -314,8 +341,9 @@ static bool fn_locked(void)
 }
 
 /**
- * @brief SERVO TESTER: under the SERVO screen's rules, and PORT n only on a
- * SERVO PWM port.
+ * @brief Whether SERVO TESTER takes no press: the SERVO screen's rules, and
+ *        PORT n only on a SERVO PWM port.
+ * @return true while it is locked
  */
 static bool tester_locked(void)
 {
@@ -328,7 +356,9 @@ static bool tester_locked(void)
 }
 
 /**
- * @brief PORT PWM: the target port's, so only on that port's entry.
+ * @brief Whether PORT PWM takes no press: it is the target port's, so only
+ *        that port's entry has it.
+ * @return true while it is locked
  */
 static bool pwm_locked(void)
 {
@@ -425,6 +455,7 @@ bool outputs_screen_port_reason(char *buf, size_t cap)
 /**
  * @brief What the column shows that the settings, the view or the SERVO screen
  * can change from outside: a change repaints it.
+ * @return the parts as bits; 0 with no entry shown
  */
 static uint32_t signature(void)
 {
@@ -460,10 +491,14 @@ void outputs_port_tick(void)
 /* ----------------------------------------------------------------- input */
 
 /**
- * @brief A press on a segment: taken whether or not the row is locked, so nothing
- * under it sees it, and acted on only while it is not.  A row that locks
- * under a press under way drops it.  The index tapped, or -1 for none;
- * @p took says whether the event was the row's.
+ * @brief A press on a segment: taken whether or not the row is locked, so
+ *        nothing under it sees it, and acted on only while it is not.  A row
+ *        that locks under a press under way drops it.
+ * @param t the row
+ * @param evt the event
+ * @param locked true while the row takes no tap
+ * @param took set when the event was the row's, else cleared
+ * @return the segment tapped, from 0; -1 for none
  */
 static int seg_event(ui_tabs_t *t, const touch_event_t *evt, bool locked,
                      bool *took)
@@ -507,6 +542,8 @@ static int seg_event(ui_tabs_t *t, const touch_event_t *evt, bool locked,
  * @brief FUNCTION: a tap on the face opens the list, a tap on an entry asks for
  * that function and shuts it, and a press anywhere else while it is open
  * shuts it and is taken, so nothing under the list sees it.
+ * @param evt the event
+ * @return true when it was FUNCTION's
  */
 static bool fn_event(const touch_event_t *evt)
 {
@@ -647,6 +684,8 @@ bool outputs_port_event(const touch_event_t *evt)
 /**
  * @brief The PIN button's label: the pin, the pin refused, none, or not
  *   known.
+ * @param buf takes the text
+ * @param cap the size of @p buf, bytes
  */
 static void pin_label(char *buf, size_t cap)
 {

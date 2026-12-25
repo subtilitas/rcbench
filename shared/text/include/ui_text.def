@@ -5620,6 +5620,91 @@ UI_TEXT(PB_NOT_KEPT, 94,
 UI_TEXT(PB_LEAVE_OUT, 0,
     "Tap a servo to leave it out.",
     "Tippe ein Servo an, um es auszulassen.")
+/* FINE CENTER: the linkage by hand, the rest programmed (plane_fine_draw.c). */
+UI_TEXT(PF_OFF, 0,
+    "EVERYTHING IS OFF",
+    "ALLES IST AUS")
+UI_TEXT(PF_ON_HOW, 0,
+    "The hold brings the servo to its center, at full speed. There it holds.",
+    "Das Halten fährt das Servo mit vollem Tempo zur Mitte. Dort hält es.")
+UI_TEXT(PF_ON_BEFORE, 0,
+    "Angle node off, hands away. All servos plugged in get power.",
+    "Winkelmodul ab, Hände weg. Alle eingesteckten Servos bekommen Strom.")
+UI_TEXT(PF_HOLD_ON, 0,
+    "HOLD 2s: SWITCH ON",
+    "2s HALTEN: EINSCHALTEN")
+UI_TEXT(PF_STRAIGHT, 0,
+    "STANDS STRAIGHT",
+    "STEHT GERADE")
+UI_TEXT(PF_NO_TOUCH, 0,
+    "10min without a touch: everything is off.",
+    "10min ohne Berührung: Alles ist aus.")
+UI_TEXT(PF_PUSHED, 0,
+    "The servo pushed too hard: everything is off.",
+    "Das Servo drückte zu stark: Alles ist aus.")
+UI_TEXT(PF_HOLDS, 0,
+    "IT HOLDS: SET THE LINKAGE",
+    "ES HÄLT: ANLENKUNG EINSTELLEN")
+UI_TEXT(PF_HOW, 0,
+    "Set it roughly by hand, the rest with - and +.",
+    "Stelle sie grob von Hand ein, den Rest mit - und +.")
+UI_TEXT(PF_STEP, 0,
+    "%uus a tap, %uus at most.",
+    "%uus je Tippen, höchstens %uus.")
+UI_TEXT(PF_LIMIT, 0,
+    "%uus is the most. Set the linkage closer by hand.",
+    "Höchstens %uus. Stelle die Anlenkung von Hand näher ein.")
+UI_TEXT(PF_ZERO, 0,
+    "TO 0",
+    "AUF 0")
+UI_TEXT(PF_LEFT, 0,
+    "Off in %us without a touch.",
+    "Aus in %us ohne Berührung.")
+UI_TEXT(PF_HOLD_WRITE, 0,
+    "HOLD 2s: WRITE",
+    "2s HALTEN: SCHREIBEN")
+UI_TEXT(PF_WRITES, 0,
+    "IT WRITES: HANDS OFF",
+    "ES SCHREIBT: HÄNDE WEG")
+UI_TEXT(PF_STANDS, 0,
+    "IT HOLDS ITS CENTER",
+    "ES HÄLT DIE MITTE")
+UI_TEXT(PF_WRITTEN, 0,
+    "NEW CENTER WRITTEN",
+    "NEUE MITTE GESCHRIEBEN")
+UI_TEXT(PF_READ_BACK, 0,
+    "%+dus, read back from the servo.",
+    "%+dus, vom Servo zurückgelesen.")
+UI_TEXT(PF_BACK_IN, 0,
+    "OLD CENTER IS BACK",
+    "ALTE MITTE IST ZURÜCK")
+UI_TEXT(PF_READ_OLD, 0,
+    "Read back from the servo.",
+    "Vom Servo zurückgelesen.")
+UI_TEXT(PF_HELD_OLD, 0,
+    "The servo has its old center.",
+    "Das Servo hat seine alte Mitte.")
+UI_TEXT(PF_HELD_NEW, 0,
+    "The servo has the new center.",
+    "Das Servo hat die neue Mitte.")
+UI_TEXT(PF_HELD_UNKNOWN, 0,
+    "Its center is not known.",
+    "Seine Mitte ist nicht bekannt.")
+UI_TEXT(PF_HINT_ON, 94,
+    "Hold 2s to switch on: the servo goes to its center.",
+    "Halte 2s zum Einschalten: Das Servo fährt zur Mitte.")
+UI_TEXT(HG_PF_OK, 0,
+    "The surface stands straight at the center: on to the next step.",
+    "Das Ruder steht in der Mitte gerade: weiter zum nächsten Schritt.")
+UI_TEXT(PF_QUESTION, 0,
+    "DOES IT STAND STRAIGHT?",
+    "STEHT ES GERADE?")
+UI_TEXT(PF_ADJUST, 0,
+    "ADJUST",
+    "NACHSTELLEN")
+UI_TEXT(PF_BACK, 0,
+    "HOLD 2s: OLD CENTER BACK",
+    "2s HALTEN: ALTE MITTE")
 /* A batch on the plane's servo node (plane_batch_node.c). */
 UI_TEXT(PB_NODE_OFF, 94,
     "THE PLANE'S SERVO NODE IS OFF OR NOT BOUND: LOOK AT WIRELESS",
@@ -6266,6 +6351,9 @@ UI_TEXT(PBW_BEFORE_NEUTRAL, 32,
 UI_TEXT(PBW_NEUTRAL, 32,
     "The servo's center is off",
     "Servo-Mitte liegt falsch")
+UI_TEXT(PBW_NEW_CENTER, 32,
+    "Center is out of its range",
+    "Mitte außerhalb des Bereichs")
 UI_TEXT(PBW_RANGE, 32,
     "The servo needs wider pulses",
     "Servo braucht weitere Pulse")
@@ -6398,6 +6486,12 @@ UI_TEXT(PBC_PULSE, 84,
 UI_TEXT(PBC_NEUTRAL, 84,
     "Check the servo's NEUTRAL in its programmer.",
     "Prüfe NEUTRAL des Servos im Programmer.")
+UI_TEXT(PBC_NEW_CENTER, 84,
+    "Set the linkage closer by hand, then the center again.",
+    "Stelle die Anlenkung von Hand näher ein, dann die Mitte noch einmal.")
+UI_TEXT(PBC_CENTER_SET, 84,
+    "REPEAT, take part of the step back with - or +, then set the linkage by hand.",
+    "WIEDERHOLEN, einen Teil mit - oder + zurücknehmen, dann die Anlenkung von Hand.")
 UI_TEXT(PBC_BLOCK, 84,
     "Turn the surface by hand, all off: it has to move freely.",
     "Bewege das Ruder von Hand, alles aus: Es muss leicht gehen.")
@@ -11497,6 +11591,9 @@ UI_TEXT(KP_M_JOURNAL_2, 116,
 UI_TEXT(KP_M_JOURNAL_2_PIN, 116,
     "Do not use the servo. Connect it to GPIO %u and tap READ ALL.",
     "Benutze das Servo nicht. Schließe es an GPIO %u an und tippe auf ALLES AUSLESEN.")
+UI_TEXT(SV_CUT_WRITE, 116,
+    "Writing on %s was interrupted. KST page: READ ALL, then RESTORE or discard the record.",
+    "Schreiben an %s unterbrochen. KST-Seite: ALLES AUSLESEN, dann ZURÜCKSPIELEN oder den Vermerk verwerfen.")
 UI_TEXT(KP_M_JOURNAL_OTHER, 116,
     "The interrupted write affected a different servo.",
     "Der unterbrochene Schreibvorgang betraf ein anderes Servo.")
@@ -17619,6 +17716,9 @@ UI_TEXT(RDY_TAG_BELOW_4V8, 20,
 UI_TEXT(RDY_TAG_PD_5V, 20,
     "5.0V OUTSIDE LIMITS",
     "5.0V NICHT ERLAUBT")
+UI_TEXT(RDY_TAG_CUT_WRITE, 20,
+    "HALF WRITTEN",
+    "HALB GESCHRIEBEN")
 UI_TEXT(RDY_TAG_NO_PD, 20,
     "NO PD MINI",
     "KEIN PD MINI")
