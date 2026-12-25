@@ -161,7 +161,11 @@ _Static_assert(BTN_Y + BTN_H + 4 == UI_ALERT_Y - UI_BAND_H,
 
 /** @brief Where the session is: closed (PROGRAM's list shows), on the profile
  * list (the makers, or one maker's models), or on a profile's page. */
-typedef enum { STAGE_CLOSED = 0, STAGE_LIST, STAGE_PAGE } prog_stage_t;
+typedef enum {
+    STAGE_CLOSED = 0, /**< no session: PROGRAM's list shows */
+    STAGE_LIST,       /**< the makers, or one maker's models */
+    STAGE_PAGE        /**< a profile's page */
+} prog_stage_t;
 
 /*
  * A control on this screen is a tap: its press arms it and its release
@@ -187,7 +191,12 @@ typedef enum { STAGE_CLOSED = 0, STAGE_LIST, STAGE_PAGE } prog_stage_t;
 
 /** @brief A helper of this header: static, and not warned of where unused. */
 #define SP_SHARED static __attribute__((unused))
-enum { PASS_PRESS = 0, PASS_TAP };
+/** @brief Why press_at() looks for what is under a point. */
+enum {
+    PASS_PRESS = 0, /**< a DOWN: a control that acts on the press takes it, a
+                         tap is armed */
+    PASS_TAP        /**< a tap's release, looked up at the place of its press */
+};
 
 /** @brief The state both files read and write.  The panel moves between the
  * stages and bumps the revision a render follows; it draws and takes the

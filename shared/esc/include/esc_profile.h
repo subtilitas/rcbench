@@ -72,7 +72,8 @@ typedef enum {
     ESC_SCHEME_MELODY_GROUPS,   /**< a melody per group, repeated           */
     ESC_SCHEME_YES_NO,          /**< each value asked, full = yes, low = no */
     ESC_SCHEME_STICK_POSITION,  /**< the stick's position is the value      */
-    ESC_SCHEME_OTHER,
+    ESC_SCHEME_OTHER,           /**< a menu of its own kind; the bench does not
+                                     drive it */
 } esc_scheme_t;
 
 /**
@@ -80,9 +81,11 @@ typedef enum {
  */
 typedef enum {
     ESC_ENC_COUNT = 0,
-    ESC_ENC_SHORT_LONG,
-    ESC_ENC_MELODY,
-    ESC_ENC_YES_NO,
+    ESC_ENC_SHORT_LONG, /**< a long beep stands for long_equals_short short
+                             ones */
+    ESC_ENC_MELODY,     /**< a melody of its own; the bench does not count it */
+    ESC_ENC_YES_NO,     /**< beeps that differ by pitch; the bench does not
+                             count them */
 } esc_encoding_t;
 
 /**
@@ -97,9 +100,9 @@ typedef enum {
 
 /** @brief Throttle stick position that a step uses. */
 typedef enum {
-    ESC_THR_MIN = 0,
-    ESC_THR_MID,
-    ESC_THR_MAX,
+    ESC_THR_MIN = 0,            /**< at the low end: ESC_STICK_PCT_MIN */
+    ESC_THR_MID,                /**< in the middle: ESC_STICK_PCT_MID */
+    ESC_THR_MAX,                /**< at the high end: ESC_STICK_PCT_MAX */
     ESC_THR_NONE,               /**< no throttle move does this             */
 } esc_throttle_t;
 
@@ -107,9 +110,11 @@ typedef enum {
  * @brief What the ESC announces before a selection.
  */
 typedef enum {
-    ESC_ANNOUNCE_ITEM = 0,
-    ESC_ANNOUNCE_VALUE,
-    ESC_ANNOUNCE_ITEM_THEN_VALUE,
+    ESC_ANNOUNCE_ITEM = 0,        /**< the item's number */
+    ESC_ANNOUNCE_VALUE,           /**< the value's number, one count over all
+                                       items */
+    ESC_ANNOUNCE_ITEM_THEN_VALUE, /**< the item's number, and after its
+                                       selection the value's */
 } esc_announce_t;
 
 /** @brief One model the profile lists, with its battery and input limits. */

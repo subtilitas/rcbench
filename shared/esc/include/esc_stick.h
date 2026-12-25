@@ -472,7 +472,7 @@ bool esc_stick_profile_timing(const esc_profile_t *p, esc_stick_timing_t *t);
  * @brief Event the beep detector reports for one reading.
  */
 typedef enum {
-    ESC_DET_NONE = 0,
+    ESC_DET_NONE = 0,  /**< nothing ended with this reading */
     ESC_DET_PULSE,     /**< a pulse ended                                */
     ESC_DET_GROUP,     /**< a group ended: count and valid say what      */
     ESC_DET_STUCK,     /**< the current has stayed high past a beep      */
@@ -611,7 +611,7 @@ esc_det_event_t esc_det_quiet(esc_det_t *d, uint32_t t_ms);
  * @brief Phase of a stick programming run.
  */
 typedef enum {
-    ESC_STICK_IDLE = 0,
+    ESC_STICK_IDLE = 0,   /**< no run yet */
     ESC_STICK_ARMING,     /**< waiting for the bench to arm             */
     ESC_STICK_SIGNAL,     /**< throttle at entry, supply still off      */
     ESC_STICK_POWER,      /**< supply asked on, waiting for the output  */
@@ -628,13 +628,13 @@ typedef enum {
                                waiting for a before_power_off step's
                                DONE before the supply goes off          */
     ESC_STICK_OFF,        /**< supply off, the stick where it stored    */
-    ESC_STICK_DONE,
-    ESC_STICK_ABORTED,
+    ESC_STICK_DONE,       /**< ended as asked */
+    ESC_STICK_ABORTED,    /**< ended early: the reason says why */
 } esc_stick_phase_t;
 
 /** @brief Reason a run ended. */
 typedef enum {
-    ESC_STICK_R_NONE = 0,
+    ESC_STICK_R_NONE = 0,     /**< no run has ended early */
     ESC_STICK_R_STOP,         /**< STOP pressed                          */
     ESC_STICK_R_BENCH_STOP,   /**< a stop the bench raised itself: touch
                                    that stopped answering or was lost, the

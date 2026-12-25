@@ -13,7 +13,11 @@
 #include <string.h>
 
 
-/** @brief A plane of the list. */
+/**
+ * @brief A plane of the list.
+ * @param row the row, from 0
+ * @return its name; "" past the last
+ */
 static const char *row_label(int row)
 {
     uint8_t n = 0u;
@@ -21,7 +25,13 @@ static const char *row_label(int row)
     return (row < (int)n) ? e[row].name : "";
 }
 
-/** @brief A row of the list that covers the page. */
+/**
+ * @brief A row of the list that covers the page.
+ * @param row the row on the page shown, from 0
+ * @param buf room for a formatted text
+ * @param n its size, bytes
+ * @return its text; "" past the last
+ */
 static const char *pop_label(int row, char *buf, size_t n)
 {
     const int i = pl_v.pop_page * PL_POP_ROWS + row;
@@ -39,7 +49,11 @@ static const char *pop_label(int row, char *buf, size_t n)
     }
 }
 
-/** @brief The words that need no argument, by plane_ctl_id_t. */
+/**
+ * @brief The words that need no argument, by plane_ctl_id_t.
+ * @param id the control
+ * @return its words in the language in force
+ */
 static const char *plain_label(plane_ctl_id_t id)
 {
     static const struct {
@@ -66,7 +80,13 @@ static const char *plain_label(plane_ctl_id_t id)
     return "";
 }
 
-/** @brief A control's words. */
+/**
+ * @brief A control's words.
+ * @param p the control
+ * @param buf room for a formatted text
+ * @param n its size, bytes
+ * @return its words in the language in force
+ */
 static const char *label_of(const plane_part_t *p, char *buf, size_t n)
 {
     const bool changed = pl_v.pop == (uint8_t)PLANE_POP_CHANGED;
