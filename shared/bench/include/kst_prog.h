@@ -987,15 +987,17 @@ uint8_t kst_prog_journal_port(const kst_prog_t *p);
 /**
  * @brief Whether the journal's write went through a port.
  *
- * A record that does not say whose port it is, KST_PROG_NODE_OPEN, counts for
- * the bench's port of its number, and for a servo node's port that drives the
- * GPIO it names.
+ * A port of the bench is told by its GPIO, which stays when the rbmod
+ * carrier's version renumbers the ports, and by its number while either GPIO
+ * is not known.  A record that does not say whose port it is,
+ * KST_PROG_NODE_OPEN, counts for that port of the bench, and for a servo
+ * node's port that drives the GPIO it names.
  *
  * @param p    The programmer state.
  * @param node The servo node's port, 1 to 9; 0 a port of the bench.
  * @param port The bench's programming port, 0 for port 1; without a meaning
  *             with @p node.
- * @param gpio The GPIO of the node's port; without a meaning for the bench.
+ * @param gpio The GPIO of that port, KST_PROG_NO_PIN when not known.
  * @return true when it did.
  */
 bool kst_prog_journal_at(const kst_prog_t *p, uint8_t node, uint8_t port,

@@ -1776,6 +1776,37 @@ TEST_CASE(a_journal_of_another_port_is_not_this_servos)
     CHECK(!kst_prog_journal_other(&g_p));
 }
 
+/* The rbmod carrier's version changed since the write: the port on the same
+ * GPIO has another number.  The record follows the GPIO. */
+TEST_CASE(a_journal_follows_its_gpio_and_not_the_port_number)
+{
+    static const struct { uint8_t port, pin; bool here; } k[] = {
+        { CH + 1u, PIN, true },
+        { CH, PIN + 1u, false },
+        { CH, KST_PROG_NO_PIN, true },          /* a record of version 1 */
+        { CH + 1u, KST_PROG_NO_PIN, false },
+    };
+    const kst_image_t sv = sim_bench_image();
+    for (unsigned i = 0; i < sizeof(k) / sizeof(k[0]); ++i) {
+        kst_prog_restore_t plan;
+        up();
+        frame();
+        g_p.journal = true;
+        g_p.journal_open = true;
+        g_p.journal_port = k[i].port;
+        g_p.journal_pin = k[i].pin;
+        g_p.journal_node = 0u;
+        g_p.journal_img = sv;
+        g_p.journal_target = sv;
+        g_p.journal_target.r[0x03] ^= 0x01u;
+        CHECK_EQ(kst_prog_read(&g_p), KST_PROG_MSG_NONE);
+        settle();
+        CHECK_EQ(kst_prog_journal_other(&g_p), !k[i].here);
+        CHECK_EQ(kst_prog_restore_plan(&g_p, KST_PROG_FROM_JOURNAL, &plan)
+                     == KST_PROG_MSG_JOURNAL_OTHER, !k[i].here);
+    }
+}
+
 TEST_CASE(a_restore_names_the_soft_limits_its_values_pass)
 {
     const kst_image_t sv = sim_bench_image();
@@ -3308,7 +3339,9 @@ TEST_CASE(an_older_record_of_a_nodes_port_is_restored_there)
         char again[KST_PROG_FILE_MAX];
         CHECK_EQ(kst_prog_file_text(&g_p, again, sizeof(again)), len);
         CHECK_STR_EQ(again, text);
-        CHECK(kst_prog_journal_at(&g_p, 0u, CH, PIN));
+        /* The bench's port on that GPIO is as good as the node's. */
+        CHECK_EQ(kst_prog_journal_at(&g_p, 0u, CH, PIN), its != 0);
+        CHECK(kst_prog_journal_at(&g_p, 0u, CH, KST_PROG_NO_PIN));
         link_up();
         CHECK_EQ(kst_prog_connect(&g_p, CH), KST_PROG_MSG_NONE);
         settle();
@@ -5737,6 +5770,7 @@ int main(void)
     RUN(a_journal_whose_servo_is_unchanged_or_complete_asks);
     RUN(a_servo_that_is_not_the_journals_takes_no_restore_and_no_write);
     RUN(a_journal_of_another_port_is_not_this_servos);
+    RUN(a_journal_follows_its_gpio_and_not_the_port_number);
     RUN(a_restore_names_the_soft_limits_its_values_pass);
     RUN(a_coprocessor_that_starts_again_in_a_write_leaves_the_journal);
     RUN(a_write_the_servo_does_not_take_names_the_register);

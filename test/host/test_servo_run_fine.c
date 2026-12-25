@@ -474,20 +474,30 @@ TEST_CASE(a_write_cut_in_the_middle_keeps_the_servo_out_of_use)
  * write of NEUTRAL alone. */
 TEST_CASE(a_cut_write_is_of_its_port_and_of_its_field)
 {
+    enum { NO = KST_PROG_NO_PIN };
     static const struct { uint8_t port, node; kst_field_id_t f;
-                          bool center, fine; } k[] = {
-        { RIG_PORT, 0u, KST_F_NEUTRAL, true, true },
-        { RIG_PORT, 0u, KST_F_DUTY, false, true },
-        { RIG_PORT, KST_PROG_NODE_OPEN, KST_F_NEUTRAL, true, true },
-        { RIG_PORT + 1u, 0u, KST_F_NEUTRAL, false, false },
+                          bool center, fine; uint8_t pin; } k[] = {
+        { RIG_PORT, 0u, KST_F_NEUTRAL, true, true, NO },
+        { RIG_PORT, 0u, KST_F_DUTY, false, true, NO },
+        { RIG_PORT, KST_PROG_NODE_OPEN, KST_F_NEUTRAL, true, true, NO },
+        { RIG_PORT + 1u, 0u, KST_F_NEUTRAL, false, false, NO },
         /* Port 1 of a servo node, S1 there and S3. */
-        { RIG_PORT, 1u, KST_F_NEUTRAL, false, false },
-        { RIG_PORT, 3u, KST_F_NEUTRAL, false, false },
+        { RIG_PORT, 1u, KST_F_NEUTRAL, false, false, NO },
+        { RIG_PORT, 3u, KST_F_NEUTRAL, false, false, NO },
+        /* The ports renumbered since, V1 chosen on a carrier counted as V2:
+         * the record is where its GPIO is, whatever the number. */
+        { RIG_PORT + 1u, 0u, KST_F_NEUTRAL, true, true, RIG_PIN },
+        { RIG_PORT, 0u, KST_F_NEUTRAL, false, false, RIG_PIN + 1u },
     };
     for (unsigned i = 0u; i < sizeof(k) / sizeof(k[0]); ++i) {
         for (int fine = 0; fine < 2; ++fine) {
             bench(15002);
-            cut_record(k[i].port, k[i].node, KST_PROG_NO_PIN, k[i].f);
+            cut_record(k[i].port, k[i].node, k[i].pin, k[i].f);
+            port_view_t v;
+            port_view_unknown(&v);
+            v.count = 4u;
+            v.pin[RIG_PORT] = RIG_PIN;
+            port_view_set(&v);
             servo_run_cfg_t c = fine_cfg();
             c.kind = fine != 0 ? SERVO_RUN_FINE : SERVO_RUN_CENTER;
             c.fine_sign = fine != 0 ? c.fine_sign : 0u;
