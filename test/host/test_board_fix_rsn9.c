@@ -49,7 +49,7 @@ TEST_CASE(board_4_is_the_rsn9_carrier_with_its_outputs)
     const outbind_roles_t *r = roles();
     if (bd == NULL || r == NULL) { T_FAIL("no board 4"); return; }
     CHECK_EQ(OUTBIND_BOARD_RSN9, 4);
-    CHECK(strcmp(bd->name, "RSN9") == 0);
+    CHECK(strcmp(bd->name, "SERVO NODE(9x)") == 0);
     CHECK(bd->fixed);
     CHECK(bd->roles == r);
     CHECK_EQ(bd->count, 20u);

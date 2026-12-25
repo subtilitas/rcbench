@@ -13,7 +13,7 @@
  *
  * | Part | Box | Content |
  * | --- | --- | --- |
- * | band | 0, 0, 320, 22 | `REMOTE SERVO` from x 8; the link dot at x 180 and its word from x 187; the state pill at x 256, 60 x 14; no button |
+ * | band | 0, 0, 320, 22 | `SERVO NODE` from x 8; the link dot at x 180 and its word from x 187; the state pill at x 256, 60 x 14; no button |
  * | graph | 4, 26, 312, to 4px above the tiles | the rail strip on top (RAIL button, the rail's state, why, VIN, the total current), under it each active channel's current over 10s |
  * | tiles, 1 to 3 active | one row, 62px high, (312 - 3(n - 1)) / n wide: 312, 154 or 155, 102 | label, voltage, pulse out, current, PK |
  * | tiles, 4 to 9 active | 3 a row, 40px high, 102px wide, 3px gaps | label, voltage, pulse out, current |

@@ -91,7 +91,7 @@ TEST_CASE(the_live_rows_read_the_frame)
     value(&wireless_srv_link_row, buf, sizeof buf);
     CHECK_STR_EQ(buf, "LINKED, HB ON");
     value(&wireless_srv_iomcu_row, buf, sizeof buf);
-    CHECK_STR_EQ(buf, "4 RSN9 4.47");
+    CHECK_STR_EQ(buf, "4 SERVO NODE(9x) 4.47");
     value(&wireless_srv_state_row, buf, sizeof buf);
     CHECK_STR_EQ(buf, "SAFE");
     value(&wireless_srv_rail_row, buf, sizeof buf);

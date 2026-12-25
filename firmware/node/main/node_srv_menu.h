@@ -133,7 +133,7 @@ void nsm_draw_back(gfx_canvas_t *c, const nss_model_t *m);
 /**
  * @brief The band's title for the page shown.
  * @param m The model.
- * @return REMOTE SERVO, MENU, BOND, NODE INFO, LANGUAGE or BRIGHTNESS.
+ * @return SERVO NODE, MENU, BOND, NODE INFO, LANGUAGE or BRIGHTNESS.
  */
 const char *nsm_title(const nss_model_t *m);
 

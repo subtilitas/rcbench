@@ -227,7 +227,7 @@ UI_TEXT(BH_SAFE_MOVE, 0,
     "SERVO BEWEGEN auf der HITEC-Seite steuert das Servo am belegten Programmier-Port, während der Prüfstand SAFE ist. Ein Druck auf EIN, ein Tab-Wechsel oder das Home-Feld beendet es. STOP schaltet seine Versorgung ab.")
 UI_TEXT(BH_SAFE_PROG, 0,
     "A programmer, KST, HITEC, ESC or YGE, holds a pin: the programming port on the chip, or without a number an output or a servo node port. It stays held after its screen is left, and ARM is refused while it is. LEAVE or PIN BACK on its page frees it.",
-    "Eine Programmierung, KST, HITEC, ESC oder YGE, belegt einen Pin: den Programmier-Port auf dem Chip, ohne Nummer einen Ausgang oder einen Servo-Node-Port. Er bleibt belegt, wenn ihr Bildschirm verlassen wird, und ARM ist so lange gesperrt. VERLASSEN oder PIN ZURÜCK auf ihrer Seite gibt ihn frei.")
+    "Eine Programmierung, KST, HITEC, ESC oder YGE, belegt einen Pin: den Programmier-Port auf dem Chip, ohne Nummer einen Ausgang oder einen Port des Servo Moduls. Er bleibt belegt, wenn ihr Bildschirm verlassen wird, und ARM ist so lange gesperrt. VERLASSEN oder PIN ZURÜCK auf ihrer Seite gibt ihn frei.")
 UI_TEXT(BH_STOP, 0,
     "STOP is latched. Motor and servo outputs, the PD mini output and the programming ports' 5V are off. The panel withholds the heartbeat to the IOmcu. ARM and every ON are refused.",
     "STOP ist gesetzt. Motor- und Servoausgänge, der PD-mini-Ausgang und die 5V der Programmierports sind aus. Das Panel hält den Heartbeat zum IOmcu an. ARM und jedes Einschalten sind gesperrt.")
@@ -369,34 +369,34 @@ UI_TEXT(BAND_NODE_PORT, 0,
     "MODUL PORT EIN")
 UI_TEXT(BH_NODE_POWER, 0,
     "The bench is SAFE, and the servo node's rail or a port of it is on. The SERVO NODE screen's POWER tab switches it off.",
-    "Der Prüfstand ist SAFE, und die Schiene oder ein Port des Servomoduls ist eingeschaltet. Der Tab VERSORGUNG der Seite SERVOMODUL schaltet aus.")
+    "Der Prüfstand ist SAFE, und die Schiene oder ein Port des Servo Moduls ist eingeschaltet. Der Tab VERSORGUNG der Seite SERVO MODUL schaltet aus.")
 UI_TEXT(BH_NODE_ARMED, 0,
     "The servo node is ARMED: its pass-through and its bound outputs send pulses. Its own screen shows which.",
-    "Das Servomodul ist ARMED: sein Pass-Through und seine zugeordneten Ausgänge geben Pulse aus. Sein Bildschirm zeigt welche.")
+    "Das Servo Modul ist ARMED: sein Pass-Through und seine zugeordneten Ausgänge geben Pulse aus. Sein Bildschirm zeigt welche.")
 UI_TEXT(BH_NODE_SAFE, 0,
     "DISARM, STOP or any error switches the bench and the servo node to SAFE together.",
-    "DISARM, STOP oder jeder Fehler schaltet Prüfstand und Servomodul gemeinsam auf SAFE.")
+    "DISARM, STOP oder jeder Fehler schaltet Prüfstand und Servo Modul gemeinsam auf SAFE.")
 UI_TEXT(BH_NODE_CONFIRM, 0,
     "The servo node waits for a 2s hold on its own screen within 10s. DISARM or STOP closes its card.",
-    "Das Servomodul wartet binnen 10s auf 2s Halten an seinem eigenen Bildschirm. DISARM oder STOP schließt seine Karte.")
+    "Das Servo Modul wartet binnen 10s auf 2s Halten an seinem eigenen Bildschirm. DISARM oder STOP schließt seine Karte.")
 UI_TEXT(BH_NODE_LOST, 0,
     "The servo node was lost with an output on, or reported a stop or a fault. The bench and the node are SAFE, every output off.",
-    "Das Servomodul ging mit eingeschaltetem Ausgang verloren oder meldete einen Stopp oder Fehler. Prüfstand und Modul sind SAFE, alle Ausgänge aus.")
+    "Das Servo Modul ging mit eingeschaltetem Ausgang verloren oder meldete einen Stopp oder Fehler. Prüfstand und Modul sind SAFE, alle Ausgänge aus.")
 UI_TEXT(PAIR_BUSY, 94,
     "A CONFIRM ON THE SERVO NODE IS OPEN: FINISH IT OR DISARM",
-    "EINE BESTÄTIGUNG AM SERVOMODUL IST OFFEN: ABSCHLIESSEN ODER DISARM")
+    "EINE BESTÄTIGUNG AM SERVO MODUL IST OFFEN: ABSCHLIESSEN ODER DISARM")
 UI_TEXT(PAIR_NO_STREAM, 94,
     "NO SERVO NODE ARM: NO CHANNEL STREAM FROM THE NODE",
-    "KEIN ARM DES SERVOMODULS: KEIN KANALSTROM VOM MODUL")
+    "KEIN ARM DES SERVO MODULS: KEIN KANALSTROM VOM MODUL")
 UI_TEXT(PAIR_NO_IOMCU, 94,
     "NO SERVO NODE ARM: THE NODE'S IOMCU DOES NOT ANSWER",
-    "KEIN ARM DES SERVOMODULS: SEIN IOMCU ANTWORTET NICHT")
+    "KEIN ARM DES SERVO MODULS: SEIN IOMCU ANTWORTET NICHT")
 UI_TEXT(PAIR_BOARD, 94,
     "NO SERVO NODE ARM: ITS BOARD DOES NOT TAKE THIS RUN",
-    "KEIN ARM DES SERVOMODULS: SEINE PLATINE NIMMT DIESEN LAUF NICHT")
+    "KEIN ARM DES SERVO MODULS: SEINE PLATINE NIMMT DIESEN LAUF NICHT")
 UI_TEXT(PAIR_LOCAL_FIRST, 94,
     "DISARM FIRST: THE SERVO NODE ARMS BEFORE THE BENCH",
-    "ERST DISARM: DAS SERVOMODUL WIRD VOR DEM PRÜFSTAND ARMED")
+    "ERST DISARM: DAS SERVO MODUL WIRD VOR DEM PRÜFSTAND ARMED")
 UI_TEXT(PAIR_RAIL_MV, 94,
     "NO ARM: THE NODE RAIL'S SET POINT IS OVER 6.00V, SWITCH IT ON IN POWER",
     "KEIN ARM: SOLLWERT DER MODULSCHIENE ÜBER 6.00V, IN VERSORGUNG EINSCHALTEN")
@@ -405,61 +405,61 @@ UI_TEXT(PAIR_NONE, 94,
     "KEIN ARM: DER LAUF NENNT KEINEN AUSGANG")
 UI_TEXT(PAIR_CARD_LOST, 94,
     "SERVO NODE LOST DURING ITS CONFIRM: IT STAYS SAFE",
-    "SERVOMODUL WÄHREND SEINER BESTÄTIGUNG VERLOREN: ES BLEIBT SAFE")
+    "SERVO MODUL WÄHREND SEINER BESTÄTIGUNG VERLOREN: ES BLEIBT SAFE")
 UI_TEXT(PAIR_LOCAL_REFUSED, 94,
     "THE BENCH REFUSED ITS ARM: THE SERVO NODE SWITCHED TO SAFE",
-    "DER PRÜFSTAND LEHNTE SEIN ARM AB: DAS SERVOMODUL IST AUF SAFE")
+    "DER PRÜFSTAND LEHNTE SEIN ARM AB: DAS SERVO MODUL IST AUF SAFE")
 UI_TEXT(PAIR_ERR_STOP, 94,
     "STOP ON THE SERVO NODE: SWITCHED TO SAFE, ALL OUTPUTS OFF",
-    "STOPP AM SERVOMODUL: AUF SAFE GESCHALTET, ALLE AUSGÄNGE AUS")
+    "STOPP AM SERVO MODUL: AUF SAFE GESCHALTET, ALLE AUSGÄNGE AUS")
 UI_TEXT(PAIR_ERR_LOST, 94,
     "THE SERVO NODE LOST THE PANEL: SWITCHED TO SAFE, ALL OUTPUTS OFF",
-    "DAS SERVOMODUL VERLOR DAS PANEL: AUF SAFE GESCHALTET, ALLE AUSGÄNGE AUS")
+    "DAS SERVO MODUL VERLOR DAS PANEL: AUF SAFE GESCHALTET, ALLE AUSGÄNGE AUS")
 UI_TEXT(PAIR_ERR_IOMCU, 94,
     "THE SERVO NODE'S IOMCU STOPPED ANSWERING: SWITCHED TO SAFE, ALL OUTPUTS OFF",
-    "DER IOMCU DES SERVOMODULS ANTWORTET NICHT: AUF SAFE GESCHALTET, ALLE AUSGÄNGE AUS")
+    "DER IOMCU DES SERVO MODULS ANTWORTET NICHT: AUF SAFE GESCHALTET, ALLE AUSGÄNGE AUS")
 UI_TEXT(PAIR_ERR_ARM_FAILED, 94,
     "THE SERVO NODE'S ARM FAILED: SWITCHED TO SAFE, ALL OUTPUTS OFF",
-    "ARM DES SERVOMODULS FEHLGESCHLAGEN: AUF SAFE GESCHALTET, ALLE AUSGÄNGE AUS")
+    "ARM DES SERVO MODULS FEHLGESCHLAGEN: AUF SAFE GESCHALTET, ALLE AUSGÄNGE AUS")
 UI_TEXT(PAIR_ERR_ARM_NO_PANEL, 94,
     "SERVO NODE ARM FAILED, NO PANEL LINK OR KEEPALIVE: SAFE, ALL OUTPUTS OFF",
-    "ARM DES SERVOMODULS FEHLGESCHLAGEN, KEIN PANEL ODER KEEPALIVE: SAFE, ALLE AUSGÄNGE AUS")
+    "ARM DES SERVO MODULS FEHLGESCHLAGEN, KEIN PANEL ODER KEEPALIVE: SAFE, ALLE AUSGÄNGE AUS")
 UI_TEXT(PAIR_ERR_ARM_STOP, 94,
     "SERVO NODE ARM FAILED, A STOP IS LATCHED: SAFE, ALL OUTPUTS OFF",
-    "ARM DES SERVOMODULS FEHLGESCHLAGEN, STOP GESETZT: SAFE, ALLE AUSGÄNGE AUS")
+    "ARM DES SERVO MODULS FEHLGESCHLAGEN, STOP GESETZT: SAFE, ALLE AUSGÄNGE AUS")
 UI_TEXT(PAIR_ERR_ARM_NO_IOMCU, 94,
     "SERVO NODE ARM FAILED, ITS IOMCU DOES NOT ANSWER: SAFE, ALL OUTPUTS OFF",
-    "ARM DES SERVOMODULS FEHLGESCHLAGEN, IOMCU ANTWORTET NICHT: SAFE, ALLE AUSGÄNGE AUS")
+    "ARM DES SERVO MODULS FEHLGESCHLAGEN, IOMCU ANTWORTET NICHT: SAFE, ALLE AUSGÄNGE AUS")
 UI_TEXT(PAIR_ERR_ARM_ROLES, 94,
     "SERVO NODE ARM FAILED, THESE ROLES ARE NOT ALLOWED: SAFE, ALL OUTPUTS OFF",
-    "ARM DES SERVOMODULS FEHLGESCHLAGEN, ROLLEN NICHT ERLAUBT: SAFE, ALLE AUSGÄNGE AUS")
+    "ARM DES SERVO MODULS FEHLGESCHLAGEN, ROLLEN NICHT ERLAUBT: SAFE, ALLE AUSGÄNGE AUS")
 UI_TEXT(PAIR_ERR_ARM_OFF_OWED, 94,
     "SERVO NODE ARM FAILED, ALL-OFF STILL OWED: SAFE, ALL OUTPUTS OFF",
-    "ARM DES SERVOMODULS FEHLGESCHLAGEN, ALLES-AUS NOCH OFFEN: SAFE, ALLE AUSGÄNGE AUS")
+    "ARM DES SERVO MODULS FEHLGESCHLAGEN, ALLES-AUS NOCH OFFEN: SAFE, ALLE AUSGÄNGE AUS")
 UI_TEXT(PAIR_ERR_ARM_BUSY, 94,
     "SERVO NODE ARM FAILED, ANOTHER ARM WAITS OR RUNS: SAFE, ALL OUTPUTS OFF",
-    "ARM DES SERVOMODULS FEHLGESCHLAGEN, ANDERER ARM LÄUFT: SAFE, ALLE AUSGÄNGE AUS")
+    "ARM DES SERVO MODULS FEHLGESCHLAGEN, ANDERER ARM LÄUFT: SAFE, ALLE AUSGÄNGE AUS")
 UI_TEXT(PAIR_ERR_ARM_WAIT, 94,
     "SERVO NODE ARM FAILED, LINE NOT TRUSTED WITHIN 300ms: SAFE, ALL OUTPUTS OFF",
-    "ARM DES SERVOMODULS FEHLGESCHLAGEN, LEITUNG IN 300ms NICHT VERTRAUT: SAFE, ALLE AUSGÄNGE AUS")
+    "ARM DES SERVO MODULS FEHLGESCHLAGEN, LEITUNG IN 300ms NICHT VERTRAUT: SAFE, ALLE AUSGÄNGE AUS")
 UI_TEXT(PAIR_ERR_ARM_NACK, 94,
     "SERVO NODE ARM FAILED, ITS IOMCU REFUSED THE ARM: SAFE, ALL OUTPUTS OFF",
-    "ARM DES SERVOMODULS FEHLGESCHLAGEN, IOMCU LEHNTE DEN ARM AB: SAFE, ALLE AUSGÄNGE AUS")
+    "ARM DES SERVO MODULS FEHLGESCHLAGEN, IOMCU LEHNTE DEN ARM AB: SAFE, ALLE AUSGÄNGE AUS")
 UI_TEXT(PAIR_ERR_ARM_GRANT, 94,
     "THE SERVO NODE NO LONGER HOLDS THIS RUN'S START: SAFE, ALL OUTPUTS OFF. HOLD START AGAIN",
-    "DAS SERVOMODUL HÄLT DEN START DIESES LAUFS NICHT MEHR: SAFE, ALLES AUS. START NEU HALTEN")
+    "DAS SERVO MODUL HÄLT DEN START DIESES LAUFS NICHT MEHR: SAFE, ALLES AUS. START NEU HALTEN")
 UI_TEXT(PAIR_ERR_LEFT, 94,
     "THE SERVO NODE LEFT ARMED ON ITS OWN: SWITCHED TO SAFE, ALL OUTPUTS OFF",
-    "DAS SERVOMODUL VERLIESS ARMED VON SELBST: AUF SAFE GESCHALTET, ALLE AUSGÄNGE AUS")
+    "DAS SERVO MODUL VERLIESS ARMED VON SELBST: AUF SAFE GESCHALTET, ALLE AUSGÄNGE AUS")
 UI_TEXT(PAIR_ERR_UNASKED, 94,
     "THE SERVO NODE ARMED WITHOUT THE BENCH'S ARM: SWITCHED TO SAFE, ALL OUTPUTS OFF",
-    "SERVOMODUL OHNE ARM DES PRÜFSTANDS ARMED: AUF SAFE GESCHALTET, ALLE AUSGÄNGE AUS")
+    "SERVO MODUL OHNE ARM DES PRÜFSTANDS ARMED: AUF SAFE GESCHALTET, ALLE AUSGÄNGE AUS")
 UI_TEXT(PAIR_ERR_TRIP, 94,
     "THE SERVO NODE'S RAIL TRIPPED: SWITCHED TO SAFE, ALL OUTPUTS OFF",
-    "DIE SCHIENE DES SERVOMODULS HAT AUSGELÖST: AUF SAFE GESCHALTET, ALLE AUSGÄNGE AUS")
+    "DIE SCHIENE DES SERVO MODULS HAT AUSGELÖST: AUF SAFE GESCHALTET, ALLE AUSGÄNGE AUS")
 UI_TEXT(PAIR_ERR_FAULT, 94,
     "THE SERVO NODE'S IOMCU REPORTS A FAULT: SWITCHED TO SAFE, ALL OUTPUTS OFF",
-    "DER IOMCU DES SERVOMODULS MELDET EINEN FEHLER: AUF SAFE GESCHALTET, ALLE AUSGÄNGE AUS")
+    "DER IOMCU DES SERVO MODULS MELDET EINEN FEHLER: AUF SAFE GESCHALTET, ALLE AUSGÄNGE AUS")
 UI_TEXT(PAIR_ERR_POWER_OFF, 94,
     "THE RUN'S NODE RAIL OR PORT WENT OFF: SWITCHED TO SAFE, ALL OUTPUTS OFF",
     "MODULSCHIENE ODER -PORT DES LAUFS GING AUS: AUF SAFE GESCHALTET, ALLE AUSGÄNGE AUS")
@@ -484,43 +484,43 @@ UI_TEXT(NMOT_MOVED, 94,
     "KEIN ARM: MOTORAUSGÄNGE SEIT DEM DRUCK GEÄNDERT, SIEHE ZIEL: ARM NEU HALTEN")
 UI_TEXT(NMOT_POLES, 94,
     "NO ARM: THE SERVO NODE HAS NOT TAKEN THE MOTOR'S POLE COUNT YET",
-    "KEIN ARM: DAS SERVOMODUL HAT DIE POLZAHL DES MOTORS NOCH NICHT ÜBERNOMMEN")
+    "KEIN ARM: DAS SERVO MODUL HAT DIE POLZAHL DES MOTORS NOCH NICHT ÜBERNOMMEN")
 UI_TEXT(NMOT_ENDPOINTS, 94,
     "NO ARM: THE SERVO NODE'S THROTTLE DOES NOT HOLD IDLE AND FULL PULSE YET",
-    "KEIN ARM: DAS GAS DES SERVOMODULS HÄLT LEERLAUF- UND VOLLPULS NOCH NICHT")
+    "KEIN ARM: DAS GAS DES SERVO MODULS HÄLT LEERLAUF- UND VOLLPULS NOCH NICHT")
 UI_TEXT(NMOT_NO_RAIL, 94,
     "NO ARM: NO RAIL STATE FROM THE SERVO NODE, ITS BEC CHECK CANNOT RUN",
-    "KEIN ARM: KEIN SCHIENENZUSTAND VOM SERVOMODUL, BEC-PRÜFUNG NICHT MÖGLICH")
+    "KEIN ARM: KEIN SCHIENENZUSTAND VOM SERVO MODUL, BEC-PRÜFUNG NICHT MÖGLICH")
 UI_TEXT(NMOT_BEC, 94,
     "NO ARM: A BEC FEEDS A MOTOR OUTPUT OF THE SERVO NODE",
-    "KEIN ARM: EIN BEC SPEIST EINEN MOTORAUSGANG DES SERVOMODULS")
+    "KEIN ARM: EIN BEC SPEIST EINEN MOTORAUSGANG DES SERVO MODULS")
 UI_TEXT(NMOT_NO_READING, 94,
     "NO ARM: NO INA228 READING FROM THE SERVO NODE WITHIN 100ms",
-    "KEIN ARM: KEINE INA228-MESSUNG VOM SERVOMODUL BINNEN 100ms")
+    "KEIN ARM: KEINE INA228-MESSUNG VOM SERVO MODUL BINNEN 100ms")
 UI_TEXT(NMOT_UNBONDED, 94,
     "NO ARM: THE LINK TO THE SERVO NODE IS NOT BONDED: PAIR THE SERVO NODE FIRST",
-    "KEIN ARM: DER LINK ZUM SERVOMODUL HAT KEINEN BOND: ERST DAS SERVOMODUL KOPPELN")
+    "KEIN ARM: DER LINK ZUM SERVO MODUL HAT KEINEN BOND: ERST DAS SERVO MODUL KOPPELN")
 UI_TEXT(NMOT_ERR_BOND, 94,
     "THE SERVO NODE'S BOND ENDED IN THE MOTOR RUN: SWITCHED TO SAFE, ALL OUTPUTS OFF",
-    "BOND ZUM SERVOMODUL IM MOTORLAUF VERLOREN: AUF SAFE GESCHALTET, ALLE AUSGÄNGE AUS")
+    "BOND ZUM SERVO MODUL IM MOTORLAUF VERLOREN: AUF SAFE GESCHALTET, ALLE AUSGÄNGE AUS")
 UI_TEXT(NMOT_ERR_STALE, 94,
     "THE SERVO NODE'S MOTOR READINGS STOPPED: SWITCHED TO SAFE, ALL OUTPUTS OFF",
-    "MOTORMESSWERTE DES SERVOMODULS BLIEBEN AUS: AUF SAFE GESCHALTET, ALLE AUSGÄNGE AUS")
+    "MOTORMESSWERTE DES SERVO MODULS BLIEBEN AUS: AUF SAFE GESCHALTET, ALLE AUSGÄNGE AUS")
 UI_TEXT(NMOT_ERR_GONE, 94,
     "THE SERVO NODE'S MOTOR OUTPUTS WENT DURING ARM: SWITCHED TO SAFE, ALL OUTPUTS OFF",
-    "MOTORAUSGÄNGE DES SERVOMODULS BEI ARM WEG: AUF SAFE GESCHALTET, ALLE AUSGÄNGE AUS")
+    "MOTORAUSGÄNGE DES SERVO MODULS BEI ARM WEG: AUF SAFE GESCHALTET, ALLE AUSGÄNGE AUS")
 UI_TEXT(NMOT_ERR_REFUSED, 94,
     "THE SERVO NODE REFUSED THE THROTTLE: SWITCHED TO SAFE, ALL OUTPUTS OFF",
-    "DAS SERVOMODUL LEHNTE DAS GAS AB: AUF SAFE GESCHALTET, ALLE AUSGÄNGE AUS")
+    "DAS SERVO MODUL LEHNTE DAS GAS AB: AUF SAFE GESCHALTET, ALLE AUSGÄNGE AUS")
 UI_TEXT(NMOT_TO_ZERO, 94,
     "THE MOTOR STAYS AT 0: THE SERVO NODE DID NOT FOLLOW. SET THE THROTTLE TO 0 FIRST",
-    "DER MOTOR BLEIBT BEI 0: DAS SERVOMODUL FOLGTE NICHT. ERST DAS GAS AUF 0 STELLEN")
+    "DER MOTOR BLEIBT BEI 0: DAS SERVO MODUL FOLGTE NICHT. ERST DAS GAS AUF 0 STELLEN")
 UI_TEXT(NMOT_OFF, 94,
     "THE MOTOR STAYS AT 0: AN OFF WAS PRESSED ON THE SERVO NODE. GO SAFE, THEN ARM AGAIN",
-    "DER MOTOR BLEIBT BEI 0: AM SERVOMODUL WURDE AUS GEDRÜCKT. AUF SAFE, DANN NEU ARM")
+    "DER MOTOR BLEIBT BEI 0: AM SERVO MODUL WURDE AUS GEDRÜCKT. AUF SAFE, DANN NEU ARM")
 UI_TEXT(NMOT_STICK_0, 94,
     "ESC STICK: THE STICK STAYS AT 0, THE SERVO NODE DID NOT FOLLOW: START THE RUN AGAIN",
-    "ESC STICK: DER KNÜPPEL BLEIBT BEI 0, DAS SERVOMODUL FOLGTE NICHT: LAUF NEU STARTEN")
+    "ESC STICK: DER KNÜPPEL BLEIBT BEI 0, DAS SERVO MODUL FOLGTE NICHT: LAUF NEU STARTEN")
 
 /* ------------------------------------------------------- keypads */
 UI_TEXT(KEYPAD_RANGE, 0,
@@ -1410,22 +1410,22 @@ UI_TEXT(OUT_SW_BENCH, 14,
     "BENCH-IOMCU")
 UI_TEXT(OUT_SW_NODE, 14,
     "SERVO NODE",
-    "SERVOMODUL")
+    "SERVO MODUL")
 UI_TEXT(OUT_SW_COUNT, 14,
     "%u OF %u PINS",
     "%u VON %u PINS")
 UI_TEXT(OUT_NODE_BOARD, 60,
-    "BOARD 4 NODES ONLY: THIS NODE IS BOARD %u",
-    "NUR MODULE MIT PLATINE 4: DIESES HAT PLATINE %u")
+    "ONLY ON A SERVO NODE(9x): THIS NODE IS BOARD %u",
+    "NUR AM SERVO MODUL(9x): DIESES MODUL HAT PLATINE %u")
 UI_TEXT(OUT_NODE_ARMED, 60,
     "SERVO NODE ARMED: SWITCH IT TO SAFE TO BIND",
-    "SERVOMODUL ARMED: ERST SAFE, DANN ZUORDNEN")
+    "SERVO MODUL ARMED: ERST SAFE, DANN ZUORDNEN")
 UI_TEXT(OUT_NODE_RUN, 60,
     "A SERVO RUN HOLDS THE NODE PORT'S CHANNEL",
     "EIN SERVO-LAUF BELEGT DEN KANAL DES MODULPORTS")
 UI_TEXT(OUT_NODE_SESSION, 60,
     "A PROGRAMMER SESSION HOLDS THE SERVO NODE",
-    "EINE PROGRAMMIER-SITZUNG BELEGT DAS SERVOMODUL")
+    "EINE PROGRAMMIER-SITZUNG BELEGT DAS SERVO MODUL")
 UI_TEXT(OUT_NODE_WAIT, 60,
     "WAIT: THE LAST WRITE IS ON ITS WAY",
     "WARTE: DER LETZTE SCHREIBVORGANG LÄUFT")
@@ -1434,7 +1434,7 @@ UI_TEXT(OUT_NODE_HELD, 60,
     "S%u: %s. WÄHLE %s ZUM ABWÄHLEN")
 UI_TEXT(OUT_NODE_SOURCE, 60,
     "S%u'S SOURCE IS NOT BENCH: SET IT ON SERVO NODE'S CHANNELS",
-    "S%u: QUELLE NICHT BENCH, IM SERVOMODUL BEI KANÄLE SETZEN")
+    "S%u: QUELLE NICHT BENCH, IM SERVO MODUL BEI KANÄLE SETZEN")
 UI_TEXT(OUT_NODE_PORTS, 60,
     "ALL %u PROG PORTS HAVE A PIN: UNTICK ONE",
     "ALLE %u PROG-PORTS HABEN EINEN PIN: EINEN ABWÄHLEN")
@@ -3014,8 +3014,8 @@ UI_TEXT(HG_SET_ENTRY_ANG, 0,
     "The angle node, a control surface's angle from its accelerometer over Bluetooth LE. A tap shows its rows on the right.",
     "Das Winkelmodul, Ruderwinkel aus seinem Beschleunigungssensor über Bluetooth LE. Tippen zeigt rechts seine Zeilen.")
 UI_TEXT(HG_SET_ENTRY_SRV, 0,
-    "The servo node, the remote servo node's display board beside its IOmcu, over Bluetooth LE. A tap shows its rows on the right.",
-    "Das Servomodul, die Anzeigeplatine des abgesetzten Servomoduls neben seinem IOmcu, über Bluetooth LE. Tippen zeigt rechts seine Zeilen.")
+    "The servo node, a display board beside its own IOmcu, over Bluetooth LE. A tap shows its rows on the right.",
+    "Das Servo Modul, eine Anzeigeplatine neben ihrem eigenen IOmcu, über Bluetooth LE. Tippen zeigt rechts seine Zeilen.")
 UI_TEXT(HG_SET_ENTRY_PRINTER, 0,
     "The label printer, a Supvan T50M Pro over Bluetooth LE. A tap shows its rows on the right.",
     "Der Etikettendrucker, ein Supvan T50M Pro über Bluetooth LE. Tippen zeigt rechts seine Zeilen.")
@@ -4074,7 +4074,7 @@ UI_TEXT(LOG_KIND_SUPPL, 0,
     "NETZTEIL-LAUF")
 UI_TEXT(LOG_KIND_RSRV, 24,
     "SERVO NODE LOG",
-    "SERVOMODUL-LOG")
+    "LOG DES SERVO MODULS")
 /* The graph of a time file (log_graph_draw.c): the summary with the run's
  * duration and rate, the strips' labels, the hatch's words and the tags of
  * a cell above its range and of a clipped meter window. */
@@ -4944,7 +4944,7 @@ UI_TEXT(PL_BENCH, 0,
     "AM PRÜFSTAND")
 UI_TEXT(PL_NODE, 0,
     "SERVO NODE",
-    "SERVOMODUL")
+    "SERVO MODUL")
 UI_TEXT(PL_BENCH_ROW, 0,
     "BENCH, PROG PORT 1 TO 4",
     "PRÜFSTAND, PROG-PORT 1 BIS 4")
@@ -5271,7 +5271,7 @@ UI_TEXT(PL_LONG_LABEL, 94,
     "DAS ETIKETT IST ZU LANG FÜR EINE SERVO-ID")
 UI_TEXT(PL_BIND_ROW, 40,
     "BIND A SERVO NODE",
-    "SERVOMODUL BINDEN")
+    "SERVO MODUL BINDEN")
 UI_TEXT(PL_BIND_ARMED, 94,
     "SWITCH TO SAFE FIRST: BINDING OPENS SETUP ONLY ON A SAFE BENCH",
     "ERST AUF SAFE SCHALTEN: BINDEN ÖFFNET SETUP NUR BEI SAFE")
@@ -5633,7 +5633,7 @@ UI_TEXT(PF_NOT_READ, 0,
     "STROM NICHT AUSGELESEN")
 UI_TEXT(PF_NODE_STAYS, 0,
     "The servo node did not switch off. Pull its supply.",
-    "Das Servomodul hat nicht abgeschaltet. Trenne seine Versorgung.")
+    "Das Servo Modul hat nicht abgeschaltet. Trenne seine Versorgung.")
 UI_TEXT(PF_ON_HOW, 0,
     "The hold brings the servo to its center, at full speed. There it holds.",
     "Das Halten fährt das Servo mit vollem Tempo zur Mitte. Dort hält es.")
@@ -5721,22 +5721,22 @@ UI_TEXT(PF_BACK, 0,
 /* A batch on the plane's servo node (plane_batch_node.c). */
 UI_TEXT(PB_NODE_OFF, 94,
     "THE PLANE'S SERVO NODE IS OFF OR NOT BOUND: LOOK AT WIRELESS",
-    "SERVOMODUL DES MODELLS AUS ODER NICHT GEBUNDEN: SIEH BEI FUNK NACH")
+    "SERVO MODUL DES MODELLS AUS ODER NICHT GEBUNDEN: SIEH BEI FUNK NACH")
 UI_TEXT(PB_NODE_OTHER, 94,
     "THIS PLANE BELONGS TO %s, BOUND IS %s",
     "DIESES MODELL GEHÖRT ZU %s, GEBUNDEN IST %s")
 UI_TEXT(PB_NODE_OLD, 94,
     "THE SERVO NODE'S FIRMWARE IS TOO OLD: UPDATE IT",
-    "DIE FIRMWARE DES SERVOMODULS IST ZU ALT: UPDATE NÖTIG")
+    "DIE FIRMWARE DES SERVO MODULS IST ZU ALT: UPDATE NÖTIG")
 UI_TEXT(PB_NODE_AWAY, 94,
     "THE SERVO NODE IS NOT LINKED: SWITCH IT ON",
-    "SERVOMODUL NICHT VERBUNDEN: EINSCHALTEN")
+    "SERVO MODUL NICHT VERBUNDEN: EINSCHALTEN")
 UI_TEXT(PB_NODE_TAKEN, 94,
     "ANOTHER PANEL OR PHONE HAS THE SERVO NODE: END ITS LINK FIRST",
-    "EIN ANDERES PANEL ODER TELEFON HAT DAS SERVOMODUL: ERST DORT TRENNEN")
+    "EIN ANDERES PANEL ODER TELEFON HAT DAS SERVO MODUL: ERST DORT TRENNEN")
 UI_TEXT(PB_NODE_BOND, 94,
     "PAIR THE SERVO NODE FIRST: LOOK AT WIRELESS",
-    "SERVOMODUL ZUERST KOPPELN: SIEH BEI FUNK NACH")
+    "SERVO MODUL ZUERST KOPPELN: SIEH BEI FUNK NACH")
 UI_TEXT(PB_NODE_CARD, 0,
     "HOLD ON THE NODE TOO: first here, then 2s there.",
     "AUCH AM MODUL HALTEN: erst hier, dann dort 2s.")
@@ -5766,7 +5766,7 @@ UI_TEXT(PB_T_GOES_ON, 20,
     "%u.%02uV%s%s, ARM")
 UI_TEXT(PB_PULSE_TEST_N, 94,
     "THE TEST ON A SERVO NODE RUNS 1000 TO 2000us",
-    "DER TEST AM SERVOMODUL LÄUFT MIT 1000-2000us")
+    "DER TEST AM SERVO MODUL LÄUFT MIT 1000-2000us")
 UI_TEXT(PB_ACC_HEAD, 0,
     "ON THE NODE FIRST",
     "ZUERST AM MODUL")
@@ -6273,49 +6273,49 @@ UI_TEXT(PBW_ANGLE_LOST, 32,
     "Der Winkel ging verloren")
 UI_TEXT(PBW_NODE_LOST, 32,
     "The servo node was gone",
-    "Das Servomodul war weg")
+    "Das Servo Modul war weg")
 UI_TEXT(PBW_NODE_LATE, 32,
     "The servo node reports too late",
-    "Das Servomodul meldet zu spät")
+    "Das Servo Modul meldet zu spät")
 UI_TEXT(PBW_NODE_LEFT, 32,
     "The servo node went SAFE",
-    "Das Servomodul ging auf SAFE")
+    "Das Servo Modul ging auf SAFE")
 UI_TEXT(PBW_NODE_STALL, 32,
     "The servo node saw a stall",
-    "Servomodul: Servo blockiert")
+    "Servo Modul: Servo blockiert")
 UI_TEXT(PBW_NODE_SESSION, 32,
     "The servo node cut the reading",
-    "Servomodul brach Lesen ab")
+    "Servo Modul brach Lesen ab")
 UI_TEXT(PBW_NODE_RANGE, 32,
     "The node's port allows less",
     "Port am Modul erlaubt weniger")
 UI_TEXT(PBW_NODE_TRIP, 32,
     "The servo node cut the voltage",
-    "Servomodul schaltete Strom ab")
+    "Servo Modul schaltete Strom ab")
 UI_TEXT(PBW_NODE_RAIL, 32,
     "The node gave no voltage",
     "Modul gab keine Spannung")
 UI_TEXT(PBW_NODE_PREP, 32,
     "The servo node took no settings",
-    "Servomodul nahm Werte nicht an")
+    "Servo Modul nahm Werte nicht an")
 UI_TEXT(PBW_NODE_CARD, 32,
     "The hold at the node was missing",
     "Am Modul wurde nicht gehalten")
 UI_TEXT(PBW_NODE_CMD, 32,
     "The servo node took no command",
-    "Servomodul nahm keinen Befehl an")
+    "Servo Modul nahm Befehl nicht an")
 UI_TEXT(PBW_NODE_SAFE, 32,
     "SAFE was pressed at the node",
-    "SAFE am Servomodul gedrückt")
+    "SAFE am Servo Modul gedrückt")
 UI_TEXT(PBW_NODE_ERROR, 32,
     "The servo node had an error",
-    "Fehler am Servomodul")
+    "Fehler am Servo Modul")
 UI_TEXT(PBW_NODE_STOP, 32,
     "STOP was pressed at the node",
-    "STOP am Servomodul gedrückt")
+    "STOP am Servo Modul gedrückt")
 UI_TEXT(PBW_NODE_ARM, 32,
     "The servo node did not arm",
-    "Servomodul ging nicht auf ARMED")
+    "Servo Modul ging nicht auf ARMED")
 UI_TEXT(PBW_PROG, 32,
     "The servo stopped answering",
     "Das Servo antwortet nicht mehr")
@@ -6483,10 +6483,10 @@ UI_TEXT(PBC_SENSOR, 84,
     "Prüfe den Sensor und seinen Stecker, dann wiederhole.")
 UI_TEXT(PBC_SNODE, 84,
     "Check that the servo node is on, charged and near.",
-    "Prüfe, ob das Servomodul an, geladen und in der Nähe ist.")
+    "Prüfe, ob das Servo Modul an, geladen und in der Nähe ist.")
 UI_TEXT(PBC_SNODE2, 84,
     "Look at the servo node's own display, then repeat.",
-    "Sieh auf das Display des Servomoduls, dann wiederhole.")
+    "Sieh auf das Display des Servo Moduls, dann wiederhole.")
 UI_TEXT(PBC_PLUG, 84,
     "Check plug, port and maker of the servo.",
     "Prüfe Stecker, Port und Hersteller des Servos.")
@@ -6721,7 +6721,7 @@ UI_TEXT(HG_PL_COUNT, 0,
     "Ein entferntes Ruder behält sein Servo bis zum Speichern. Vorher wird gefragt.")
 UI_TEXT(HG_PL_TARGET, 0,
     "The bench's PROG PORTs or a servo node. A change between the two clears the ports.",
-    "Die PROG-PORTs des Prüfstands oder ein Servomodul. Ein Wechsel dazwischen leert die Ports.")
+    "Die PROG-PORTs des Prüfstands oder ein Servo Modul. Ein Wechsel dazwischen leert die Ports.")
 UI_TEXT(HG_PL_CREATE, 0,
     "Writes plane.csv into the plane's folder and opens the drawing.",
     "Schreibt plane.csv in den Ordner des Modells und öffnet die Zeichnung.")
@@ -8380,7 +8380,7 @@ UI_TEXT(SP_WHY_RATE, 96,
     "3 Messwerte in Folge kamen zu spät für PIEPTON MIN oder PAUSE MIN.")
 UI_TEXT(SP_WHY_NOT_ARMED, 96,
     "The bench did not reach ARMED within 3000ms, or the servo node's card was not held.",
-    "ARMED nicht binnen 3000ms erreicht, oder die Karte des Servomoduls nicht gehalten.")
+    "ARMED nicht binnen 3000ms erreicht, oder die Karte des Servo Moduls nicht gehalten.")
 UI_TEXT(SP_WHY_NO_POWER, 96,
     "The supply did not confirm output ON within 3000ms.",
     "Das Netzteil hat den Ausgang nicht innerhalb von 3000ms als EIN bestätigt.")
@@ -9439,7 +9439,7 @@ UI_TEXT(EA_SUP_NODE, 0,
     "Das Modul ist SAFE, die Schiene bleibt an. Später fragt es eventuell: dort binnen 10s 2s halten.")
 UI_TEXT(EA_SUP_GO, 0,
     "The pulse is off, the servo node is SAFE. Its rail stays on.",
-    "Der Puls ist aus, das Servomodul ist SAFE. Seine Schiene bleibt an.")
+    "Der Puls ist aus, das Servo Modul ist SAFE. Seine Schiene bleibt an.")
 UI_TEXT(EA_TRIAL, 0,
     "A trial value is in the servo.",
     "Ein Probewert steht im Servo.")
@@ -10698,7 +10698,7 @@ UI_TEXT(C6_FAIL_ACTIVATE, 36,
  * action, ui_hold_begin() names it.  Nothing is sent by the short release. */
 UI_TEXT(HOLD_NODE_OFF, 94,
     "The hold ended: an OFF was pressed on the servo node. Hold again.",
-    "Halten beendet: Am Servomodul wurde AUS gedrückt. Neu halten.")
+    "Halten beendet: Am Servo Modul wurde AUS gedrückt. Neu halten.")
 UI_TEXT(HOLD_HINT_ARM, 94,
     "Hold 2s to switch to ARMED.",
     "Halte 2s, um auf ARMED zu schalten.")
@@ -11681,7 +11681,7 @@ UI_TEXT(KP_M_CYCLE_CUT_5V, 116,
     "Der Versorgungszyklus wurde abgebrochen. PROG 5V bleibt aus.")
 UI_TEXT(KP_M_CYCLE_CUT_NODE, 116,
     "The supply cycle was stopped. The servo node's rail stays off.",
-    "Der Versorgungszyklus wurde abgebrochen. Die Schiene des Servomoduls bleibt aus.")
+    "Der Versorgungszyklus wurde abgebrochen. Die Schiene des Servo Moduls bleibt aus.")
 UI_TEXT(KP_M_LEFT_CYCLED, 116,
     "Supply switched off for 1s, then on. The written values take effect.",
     "Versorgung 1s aus- und eingeschaltet. Die geschriebenen Werte sind wirksam.")
@@ -12008,7 +12008,7 @@ UI_TEXT(KP_R_UNSAFE, 116,
     "Vom IOmcu abgelehnt: Sein Failsafe ist ausgelöst. Drücke STOP, dann halte STOP 2s, um ihn aufzuheben.")
 UI_TEXT(KP_R_UNSAFE_NODE, 116,
     "The servo node's IOmcu refused: its failsafe is latched. Hold ARM on LIVE, then DISARM, to clear it.",
-    "Vom IOmcu des Servomoduls abgelehnt: Failsafe ausgelöst. Halte ARM auf LIVE, dann tippe auf DISARM.")
+    "Vom IOmcu des Servo Moduls abgelehnt: Failsafe ausgelöst. Halte ARM auf LIVE, dann tippe auf DISARM.")
 UI_TEXT(KP_R_NO_BEAT, 116,
     "The IOmcu refused: no heartbeat (FAULT 10). Check the stop button and the heartbeat wire.",
     "Vom IOmcu abgelehnt: kein Heartbeat (FEHLER 10). Prüfe den STOP-Taster und die Heartbeat-Leitung.")
@@ -15133,19 +15133,19 @@ UI_TEXT(PREF_NODE, 9,
     "MODUL S%u")
 UI_TEXT(PREF_NODE_FULL, 22,
     "SERVO NODE S%u GPIO %u",
-    "SERVOMODUL S%u GPIO %u")
+    "SERVO MODUL S%u GPIO %u")
 UI_TEXT(PREF_NODE_FULL_NOPIN, 22,
     "SERVO NODE S%u",
-    "SERVOMODUL S%u")
+    "SERVO MODUL S%u")
 UI_TEXT(PREF_NO_NODE, 94,
     "%s: NO SERVO NODE LINKED",
-    "%s: KEIN SERVOMODUL VERBUNDEN")
+    "%s: KEIN SERVO MODUL VERBUNDEN")
 UI_TEXT(PREF_NOT_BOARD, 94,
-    "%s: ONLY ON A SERVO NODE WITH BOARD 4, THIS ONE IS BOARD %u",
-    "%s: NUR AM SERVOMODUL MIT PLATINE 4, DIESES HAT PLATINE %u")
+    "%s: ONLY ON A SERVO NODE(9x), THIS NODE IS BOARD %u",
+    "%s: NUR AM SERVO MODUL(9x), DIESES MODUL HAT PLATINE %u")
 UI_TEXT(PREF_NOT_HERE, 94,
     "%s: THIS SCREEN DRIVES LOCAL PORTS ONLY, USE SERVO NODE",
-    "%s: DIESER BILDSCHIRM TREIBT NUR LOKALE PORTS, NIMM SERVOMODUL")
+    "%s: DIESER BILDSCHIRM TREIBT NUR LOKALE PORTS, NIMM SERVO MODUL")
 
 /* LIVE, SWEEP and RUDDER on a servo node port (servo_node_drive.h,
  * servo_node_ready.c): what keeps ARM from the port, in the alert band
@@ -15153,7 +15153,7 @@ UI_TEXT(PREF_NOT_HERE, 94,
  * (20 cells) and the node rail row's label (10 cells). */
 UI_TEXT(SND_NO_STREAM, 94,
     "%s: NO CHANNEL STREAM FROM THE SERVO NODE",
-    "%s: KEIN KANALSTROM VOM SERVOMODUL")
+    "%s: KEIN KANALSTROM VOM SERVO MODUL")
 UI_TEXT(SND_NOT_READ, 94,
     "%s: THE NODE'S OUTPUTS ARE NOT READ YET",
     "%s: AUSGÄNGE DES MODULS NOCH NICHT GELESEN")
@@ -15168,10 +15168,10 @@ UI_TEXT(SND_SOURCE, 94,
     "%s: QUELLE IST NICHT BENCH, TIPPE DIE PORT-ZEILE FÜR BENCH")
 UI_TEXT(SND_RAIL_OFF, 94,
     "%s: NODE RAIL OFF, SERVO NODE'S POWER TAB SWITCHES IT ON",
-    "%s: MODULSCHIENE AUS, TAB VERSORGUNG VON SERVOMODUL SCHALTET SIE EIN")
+    "%s: MODULSCHIENE AUS, TAB VERSORGUNG VON SERVO MODUL SCHALTET SIE EIN")
 UI_TEXT(SND_PORT_OFF, 94,
     "%s: PORT OFF, SERVO NODE'S POWER TAB SWITCHES IT ON",
-    "%s: PORT AUS, TAB VERSORGUNG VON SERVOMODUL SCHALTET IHN EIN")
+    "%s: PORT AUS, TAB VERSORGUNG VON SERVO MODUL SCHALTET IHN EIN")
 UI_TEXT(SND_PROG, 94,
     "%s: PROG PORT HOLDS ITS PIN, BIND SERVO PWM ON OUTPUTS",
     "%s: PROG-PORT BELEGT DEN PIN, AUF OUTPUTS SERVO PWM ZUWEISEN")
@@ -15235,15 +15235,15 @@ UI_TEXT(SNR_CHAN_SLEW, 94,
     "%s: KANAL-SLEW %u.%u%%/s, DER LAUF BRAUCHT 0: CHAN_CFG IN OUTPUTS")
 UI_TEXT(SNR_RAIL_5V, 94,
     "%s: SET THE NODE RAIL TO 5.00V ON SERVO NODE'S POWER TAB",
-    "%s: MODULSCHIENE AUF 5.00V STELLEN, TAB VERSORGUNG VON SERVOMODUL")
+    "%s: MODULSCHIENE AUF 5.00V STELLEN, TAB VERSORGUNG VON SERVO MODUL")
 /* A servo node's port set up for one run and given back (servo_node_prep.h):
  * why it cannot be, what was told once, and the start's steps. */
 UI_TEXT(SNP_W_NOT_READ, 94,
     "THE NODE'S OUTPUTS ARE NOT READ YET",
     "AUSGÄNGE DES MODULS NOCH NICHT AUSGELESEN")
 UI_TEXT(SNP_W_BOARD, 94,
-    "THE BATCH NEEDS AN RSN9: THIS NODE HAS ANOTHER BOARD",
-    "DIE SERIE BRAUCHT EIN RSN9: DIESES MODUL HAT EIN ANDERES BOARD")
+    "THE BATCH NEEDS A SERVO NODE(9x): THIS NODE HAS ANOTHER BOARD",
+    "DIE SERIE BRAUCHT EIN SERVO MODUL(9x): DIESES HAT EINE ANDERE PLATINE")
 UI_TEXT(SNP_W_THROTTLE, 94,
     "S%u DRIVES A THROTTLE (%s): FREE IT ON OUTPUTS OR TAKE ANOTHER PORT",
     "S%u STEUERT EINEN REGLER (%s): BEI AUSGÄNGE FREIGEBEN ODER ANDEREN PORT")
@@ -15285,7 +15285,7 @@ UI_TEXT(SNP_W_OWED_N, 94,
     "S%u VON MODUL %s IST NICHT WIE VORHER")
 UI_TEXT(SNP_S_BACK, 94,
     "SERVO NODE: THE PORT IS BACK AS IT WAS BEFORE THE BATCH",
-    "SERVOMODUL: DER PORT IST WIEDER WIE VOR DER SERIE")
+    "SERVO MODUL: DER PORT IST WIEDER WIE VOR DER SERIE")
 UI_TEXT(SNP_S_MV_LEFT, 94,
     "S%u IS BACK AS IT WAS. THE SET POINT STAYS %u.%02uV, IT WAS %u.%02uV",
     "S%u IST WIEDER WIE VORHER. SOLLWERT BLEIBT %u.%02uV, ER WAR %u.%02uV")
@@ -15300,10 +15300,10 @@ UI_TEXT(SNP_W_BUSY, 94,
     "BESCHÄFTIGT: S%u GEHT ZURÜCK AUF DEN STAND VOR DER SERIE")
 UI_TEXT(SNP_S_CHANGED, 94,
     "SERVO NODE: THE PORT WAS CHANGED SINCE, IT STAYS AS IT IS",
-    "SERVOMODUL: DER PORT WURDE GEÄNDERT, ER BLEIBT SO")
+    "SERVO MODUL: DER PORT WURDE GEÄNDERT, ER BLEIBT SO")
 UI_TEXT(SNP_S_STUCK, 94,
     "SERVO NODE DID NOT TAKE THE PORT BACK: LOOK AT OUTPUTS",
-    "SERVOMODUL NAHM DEN PORT NICHT ZURÜCK: SIEH BEI AUSGÄNGE NACH")
+    "SERVO MODUL NAHM DEN PORT NICHT ZURÜCK: SIEH BEI AUSGÄNGE NACH")
 UI_TEXT(SNP_P_SET, 47,
     "SETTING S%u UP",
     "S%u WIRD EINGERICHTET")
@@ -15312,13 +15312,13 @@ UI_TEXT(SNP_P_POWER, 47,
     "SCHIENE UND S%u GEHEN AN")
 UI_TEXT(SNR_ALERT, 94,
     "SERVO NODE RUN ENDED: %s. SAFE, ALL OUTPUTS OFF",
-    "SERVOMODUL-LAUF BEENDET: %s. SAFE, ALLE AUSGÄNGE AUS")
+    "LAUF AM SERVO MODUL BEENDET: %s. SAFE, ALLE AUSGÄNGE AUS")
 /* The servo programmers on a servo node port (prog_node.c): why CONNECT
  * is refused, each with the port's compact name, and the ask before a
  * session at another voltage switches the node's other ports off. */
 UI_TEXT(PNP_WHY_TUNNEL, 94,
     "%s: NO PAGE TUNNEL TO THE SERVO NODE",
-    "%s: KEIN SEITENTUNNEL ZUM SERVOMODUL")
+    "%s: KEIN SEITENTUNNEL ZUM SERVO MODUL")
 UI_TEXT(PNP_WHY_SNAP, 94,
     "%s: THE NODE'S IOMCU IS NOT READ YET",
     "%s: DER IOMCU DES MODULS IST NOCH NICHT GELESEN")
@@ -15333,7 +15333,7 @@ UI_TEXT(PNP_WHY_ARMED, 94,
     "%s: DER PRÜFSTAND IST ARMED, ERST DISARM")
 UI_TEXT(PNP_WHY_NODE_ARMED, 94,
     "%s: THE SERVO NODE IS NOT SAFE",
-    "%s: DAS SERVOMODUL IST NICHT SAFE")
+    "%s: DAS SERVO MODUL IST NICHT SAFE")
 UI_TEXT(PNP_WHY_BEC, 94,
     "%s: A BEC FEEDS THIS PORT",
     "%s: EIN BEC SPEIST DIESEN PORT")
@@ -15790,16 +15790,16 @@ UI_SERVO_TEXT(SERVO_STR_AB_NODE_GAPS,
     "NODE 2x in 10s ausgefallen")
 UI_SERVO_TEXT(SERVO_STR_AB_SNODE_LOST,
     "Servo node lost",
-    "Servomodul weg")
+    "Servo Modul weg")
 UI_SERVO_TEXT(SERVO_STR_AB_SNODE_LATE,
     "Node windows late 2x in 10s",
     "Modulfenster 2x spät in 10s")
 UI_SERVO_TEXT(SERVO_STR_AB_SNODE_LEFT,
     "Servo node left ARMED",
-    "Servomodul nicht mehr ARMED")
+    "Servo Modul nicht mehr ARMED")
 UI_SERVO_TEXT(SERVO_STR_AB_SNODE_STALL,
     "Stall stop on the servo node",
-    "Blockierstopp am Servomodul")
+    "Blockierstopp am Servo Modul")
 UI_SERVO_TEXT(SERVO_STR_AB_SNODE_SESSION,
     "Node session cut: 1000ms",
     "Modulsitzung weg: 1000ms")
@@ -15814,16 +15814,16 @@ UI_SERVO_TEXT(SERVO_STR_AB_NO_ANSWER,
     "keine rechtzeitige Antwort")
 UI_SERVO_TEXT(SERVO_STR_AB_SNODE_SAFE,
     "SAFE at the servo node",
-    "SAFE am Servomodul")
+    "SAFE am Servo Modul")
 UI_SERVO_TEXT(SERVO_STR_AB_SNODE_ERROR,
     "Error at the servo node",
-    "Fehler am Servomodul")
+    "Fehler am Servo Modul")
 UI_SERVO_TEXT(SERVO_STR_AB_FAULT,
     "FAULT of the IOmcu",
     "FEHLER des IOmcu")
 UI_SERVO_TEXT(SERVO_STR_AB_SNODE_STOP,
     "STOP pressed at the servo node",
-    "STOP am Servomodul gedrückt")
+    "STOP am Servo Modul gedrückt")
 /* An error of the bench by its site: log_event.h's words, in the automatic
  * logs' `event` column too, the same in both languages. */
 UI_SERVO_TEXT(SERVO_STR_AB_ERROR,
@@ -17894,8 +17894,8 @@ UI_TEXT(RDY_TAG_D_SERIES, 20,
     "D SERIES ONLY",
     "NUR D-SERIE")
 UI_TEXT(RDY_TAG_BOARD_4, 20,
-    "NEEDS BOARD 4",
-    "BRAUCHT PLATINE 4")
+    "NEEDS SERVO NODE(9x)",
+    "NUR SERVO MODUL(9x)")
 UI_TEXT(RDY_TAG_LOCAL, 20,
     "LOCAL PORTS ONLY",
     "NUR LOKALE PORTS")
@@ -18535,7 +18535,7 @@ UI_SETTING_HELP(SET_I228_SRC,
 UI_OPTIONS(i228_src)
 UI_OPTION("WIRED", NULL)
 UI_OPTION("NODE", NULL)
-UI_OPTION("SERVO NODE", "SERVOMODUL")
+UI_OPTION("SERVO NODE", "SERVO MODUL")
 UI_OPTIONS_END(i228_src)
 UI_SETTING_LABEL(SET_PNODE_UOHM,
     "Node shunt",
@@ -18715,21 +18715,21 @@ UI_TEXT(PNODE_LOST_SAFE, 94,
     "LEISTUNGSMODUL VERLOREN")
 UI_TEXT(ALERT_SRV_LOST, 94,
     "SERVO NODE LOST WITH AN OUTPUT ON: SWITCHED TO SAFE, ALL OUTPUTS OFF",
-    "SERVOMODUL MIT EINGESCHALTETEM AUSGANG VERLOREN: AUF SAFE, ALLE AUSGÄNGE AUS")
+    "SERVO MODUL MIT EINGESCHALTETEM AUSGANG VERLOREN: AUF SAFE, ALLE AUSGÄNGE AUS")
 UI_TEXT(ALERT_SRV_CMD_GAP, 94,
     "SERVO NODE TOOK NO COMMANDS: SWITCHED TO SAFE, ALL OUTPUTS OFF",
-    "SERVOMODUL NAHM KEINE BEFEHLE AN: AUF SAFE GESCHALTET, ALLE AUSGÄNGE AUS")
+    "SERVO MODUL NAHM KEINE BEFEHLE AN: AUF SAFE GESCHALTET, ALLE AUSGÄNGE AUS")
 UI_TEXT(ALERT_SRV_OFF_NO, 94,
     "SERVO NODE REFUSED AN OFF: SWITCHED TO SAFE, ALL OUTPUTS OFF",
-    "SERVOMODUL LEHNTE EIN AUS AB: AUF SAFE GESCHALTET, ALLE AUSGÄNGE AUS")
+    "SERVO MODUL LEHNTE EIN AUS AB: AUF SAFE GESCHALTET, ALLE AUSGÄNGE AUS")
 /* An OFF the servo node has not taken 1000ms after it was asked (srv_pair.c).
  * %s is the ports, S1 to S9, at most 17 cells ("S1 S2 S4 S5 S7-S9"). */
 UI_TEXT(ALERT_SRV_OFF_LATE, 94,
     "SERVO NODE: %s MAY STILL BE ON. PULL THE NODE'S SUPPLY. BENCH OUTPUTS OFF",
-    "SERVOMODUL: %s EVTL. NOCH EIN. MODUL STROMLOS MACHEN. PRÜFSTAND-AUSGÄNGE AUS")
+    "SERVO MODUL: %s EVTL. NOCH EIN. MODUL STROMLOS MACHEN. PRÜFSTAND-AUSGÄNGE AUS")
 UI_TEXT(ALERT_SRV_OFF_LATE_RAIL, 94,
     "SERVO NODE: ITS RAIL MAY STILL BE ON. PULL THE NODE'S SUPPLY. BENCH OUTPUTS OFF",
-    "SERVOMODUL: SCHIENE EVTL. NOCH EIN. MODUL STROMLOS MACHEN. PRÜFSTAND-AUSGÄNGE AUS")
+    "SERVO MODUL: SCHIENE EVTL. NOCH EIN. MODUL STROMLOS MACHEN. PRÜFSTAND-AUSGÄNGE AUS")
 UI_TEXT(ALERT_PNODE_LOST, 94,
     "POWER NODE READINGS LOST WHILE ARMED: SWITCHED TO SAFE, ALL OUTPUTS OFF",
     "MESSWERTE DES LEISTUNGSMODULS BEI ARMED VERLOREN: AUF SAFE GESCHALTET, ALLE AUSGÄNGE AUS")
@@ -18737,7 +18737,7 @@ UI_TEXT(ALERT_PNODE_LOST, 94,
  * exchange with the node's IOmcu unanswered for 1000ms ------------------- */
 UI_TEXT(ALERT_SRV_TUN_CUT, 94,
     "SERVO NODE SESSION CUT: NO ANSWER IN 1000ms. SWITCHED TO SAFE, ALL OUTPUTS OFF",
-    "SERVOMODUL-SITZUNG ABGEBROCHEN: KEINE ANTWORT IN 1000ms. AUF SAFE, ALLE AUSGÄNGE AUS")
+    "SITZUNG AM SERVO MODUL ABGEBROCHEN: KEINE ANTWORT IN 1000ms. AUF SAFE, ALLE AUSGÄNGE AUS")
 /* --- the balance node (bal_ctl.c, wireless_bal.c, node_balance.c,
  * motor_balance.c, balance_screen.c, panel_bal.c) ------------------------ */
 /* SETUP > WIRELESS: the BALANCE NODE entry's settings, its state words (25
@@ -19108,10 +19108,10 @@ UI_TEXT(ANODE_LOCK_NO_ANGLE, 43,
  * LOST, STOP, SAFE, ARMED) stay English, as on its screen. */
 UI_SETTING_LABEL(SET_SNODE_EN,
     "Servo node",
-    "Servomodul")
+    "Servo Modul")
 UI_SETTING_HELP(SET_SNODE_EN,
-    "Remote servo node: heartbeat, rail, ports",
-    "Abgesetztes Servomodul: Heartbeat, Schiene")
+    "Servo node: heartbeat, rail, ports",
+    "Servo Modul: Heartbeat, Schiene, Ports")
 UI_SETTING_LABEL(SET_RBMOD_PORTS,
     "rbmod port order",
     "rbmod-Portreihenfolge")
@@ -19246,7 +19246,7 @@ UI_SETTING_HELP(SET_RXP_MAP15,
     "Bankkanal 16 der Empfängerdurchleitung")
 UI_TEXT(SNODE_ENTRY, 16,
     "SERVO NODE",
-    "SERVOMODUL")
+    "SERVO MODUL")
 UI_TEXT(SNODE_ST_BOARD, 25,
     "BOARD %u: NO SERVO NODE",
     "PLATINE %u: KEIN SERVO")
@@ -19264,7 +19264,7 @@ UI_TEXT(SNODE_ST_PORTS_ON, 25,
     "PORTS EIN")
 UI_TEXT(SNODE_ROW_SCAN_HELP, 43,
     "Opens SEARCH, scans 10s for servo nodes",
-    "Öffnet SEARCH, sucht 10s nach Servomodulen")
+    "Öffnet SEARCH, sucht 10s nach Servo Modulen")
 UI_TEXT(SNODE_ROW_LINK, 31,
     "Node link",
     "Modulverbindung")
@@ -19301,9 +19301,13 @@ UI_TEXT(SNODE_ROW_IOMCU, 31,
     "IOmcu board",
     "IOmcu-Board")
 UI_TEXT(SNODE_ROW_IOMCU_HELP, 43,
-    "Board 3 Core2350B or board 4 rsn9, protocol",
-    "Board 3 Core2350B, Board 4 rsn9, Protokoll")
-UI_TEXT(SNODE_IOMCU_FMT, 18,
+    "3 Core2350B or 4 servo node(9x), protocol",
+    "3 Core2350B, 4 Servo Modul(9x), Protokoll")
+/* Board 4 in the row; board 3 stands as CORE2350B */
+UI_TEXT(SNODE_BOARD_9X, 15,
+    "SERVO NODE(9x)",
+    "SERVO MODUL(9x)")
+UI_TEXT(SNODE_IOMCU_FMT, 22,
     "%u %s 4.%u",
     "%u %s 4.%u")
 UI_TEXT(SNODE_IOMCU_LOST, 18,
@@ -19380,7 +19384,7 @@ UI_TEXT(SNODE_LOCK_OFF_LATE, 43,
     "AUS NICHT ANGENOMMEN: MODUL STROMLOS MACHEN")
 UI_TEXT(SNODE_ASK, 25,
     "CONFIRM ON THE SERVO NODE",
-    "AM SERVOMODUL BESTÄTIGEN")
+    "AM SERVO MODUL BESTÄTIGEN")
 UI_TEXT(SNODE_ASK_ROW, 18,
     "CONFIRM ON NODE",
     "AM MODUL HALTEN")
@@ -19389,22 +19393,22 @@ UI_TEXT(SNODE_LINK_FIRST, 18,
     "VERBUNDEN OHNE ARM")
 UI_TEXT(SNODE_ASK_ALERT, 94,
     "CONFIRM ON THE SERVO NODE: HOLD 2s ON ITS SCREEN WITHIN 10s",
-    "AM SERVOMODUL BESTÄTIGEN: 2s AUF SEINEM BILDSCHIRM HALTEN, BINNEN 10s")
+    "AM SERVO MODUL BESTÄTIGEN: 2s AUF SEINEM BILDSCHIRM HALTEN, BINNEN 10s")
 UI_TEXT(SNODE_ASK_ENDED, 94,
     "ARM NOT CONFIRMED ON THE SERVO NODE: IT STAYS SAFE",
-    "ARM AM SERVOMODUL NICHT BESTÄTIGT: ES BLEIBT SAFE")
+    "ARM AM SERVO MODUL NICHT BESTÄTIGT: ES BLEIBT SAFE")
 UI_TEXT(SNODE_ARM_STOPPED, 94,
     "NO SERVO NODE ARM WHILE A STOP IS LATCHED: RESET THE STOP FIRST",
-    "KEIN ARM DES SERVOMODULS BEI GESETZTEM STOP: ERST STOP LÖSEN")
+    "KEIN ARM DES SERVO MODULS BEI GESETZTEM STOP: ERST STOP LÖSEN")
 UI_TEXT(SNODE_ARM_NO_NODE, 94,
     "NO SERVO NODE ARM: NO CURRENT STATE OR CHANNEL STREAM FROM THE NODE",
-    "KEIN ARM DES SERVOMODULS: KEIN AKTUELLER ZUSTAND ODER KANALSTROM VOM MODUL")
+    "KEIN ARM DES SERVO MODULS: KEIN AKTUELLER ZUSTAND ODER KANALSTROM VOM MODUL")
 UI_TEXT(SNODE_ARM_UNBONDED, 94,
     "NO SERVO NODE ARM WITHOUT A BOND: PAIR THE SERVO NODE FIRST",
-    "KEIN ARM DES SERVOMODULS OHNE BOND: ERST DAS SERVOMODUL KOPPELN")
+    "KEIN ARM DES SERVO MODULS OHNE BOND: ERST DAS SERVO MODUL KOPPELN")
 UI_TEXT(SNODE_ARM_OFF_LATE, 94,
     "NO ARM: THE SERVO NODE HAS NOT TAKEN AN OFF. PULL THE NODE'S SUPPLY",
-    "KEIN ARM: DAS SERVOMODUL HAT EIN AUS NICHT ANGENOMMEN. VERSORGUNG DES MODULS TRENNEN")
+    "KEIN ARM: DAS SERVO MODUL HAT EIN AUS NICHT ANGENOMMEN. VERSORGUNG DES MODULS TRENNEN")
 UI_TEXT(SNODE_ROW_BOND, 31,
     "Bond",
     "Bond")
@@ -19482,17 +19486,20 @@ UI_TEXT(SNODE_KEYS_LIVE, 94,
     "KEIN KOPPELN, LÖSCHEN, LÖSEN BEI ARMED, NETZTEIL AN ODER PROGRAMMER AM PORT")
 UI_TEXT(SNODE_BOND_ALERT_CMP, 94,
     "COMPARE THE NUMBER WITH THE SERVO NODE'S, THEN HOLD SAME NUMBER ON BOTH",
-    "ZAHL MIT DER DES SERVOMODULS VERGLEICHEN, DANN AUF BEIDEN GLEICHE ZAHL HALTEN")
+    "ZAHL MIT DER DES SERVO MODULS VERGLEICHEN, DANN AUF BEIDEN GLEICHE ZAHL HALTEN")
 UI_TEXT(SNODE_BOND_ALERT_OK, 94,
     "SERVO NODE BONDED",
-    "SERVOMODUL BONDED")
+    "SERVO MODUL BONDED")
 UI_TEXT(SNODE_BOND_ALERT_FAIL, 94,
     "PAIRING WITH THE SERVO NODE FAILED",
-    "KOPPELN MIT DEM SERVOMODUL FEHLGESCHLAGEN")
+    "KOPPELN MIT DEM SERVO MODUL FEHLGESCHLAGEN")
 UI_TEXT(SNODE_BOND_ALERT_LOST, 94,
     "THE SERVO NODE REFUSED THE PANEL'S KEY: PAIR AGAIN",
-    "DAS SERVOMODUL LEHNT DEN SCHLÜSSEL DES PANELS AB: NEU KOPPELN")
+    "DAS SERVO MODUL LEHNT DEN SCHLÜSSEL DES PANELS AB: NEU KOPPELN")
 /* --- SERVO NODE, the servo node's screen (srvn_*.c) and its hub tile --- */
+UI_TEXT(SVN_TITLE, 11,
+    "SERVO NODE",
+    "SERVO MODUL")
 UI_TEXT(SVN_TAB_CHANNELS, 14,
     "CHANNELS",
     "KANÄLE")
@@ -19726,10 +19733,10 @@ UI_TEXT(SVN_RESET_PEAKS, 21,
     "SPITZEN NULLEN")
 UI_TEXT(SVN_NO_NODE, 94,
     "NO SERVO NODE BOUND: SCAN AND BIND ONE UNDER WIRELESS IN SETUP",
-    "KEIN SERVOMODUL GEBUNDEN: IN SETUP UNTER WIRELESS SUCHEN UND BINDEN")
+    "KEIN SERVO MODUL GEBUNDEN: IN SETUP UNTER WIRELESS SUCHEN UND BINDEN")
 UI_TEXT(SVN_NO_STREAM, 94,
     "THE SERVO NODE SENDS NO CHANNELS: UPDATE ITS FIRMWARE",
-    "DAS SERVOMODUL SENDET KEINE KANÄLE: FIRMWARE AKTUALISIEREN")
+    "DAS SERVO MODUL SENDET KEINE KANÄLE: FIRMWARE AKTUALISIEREN")
 UI_TEXT(SVN_ARM_FIRST, 94,
     "ARM THE NODE FIRST: HOLD 2s ON ARM NODE, THEN 2s ON THE NODE",
     "ERST DAS MODUL AUF ARMED: 2s AUF ARM MODUL, DANN 2s AM MODUL")
@@ -19753,7 +19760,7 @@ UI_TEXT(SVN_NONE_ACTIVE, 94,
     "KEIN AKTIVER PORT MIT SCHALTER UND OHNE BEC IST AUS")
 UI_TEXT(SVN_REFUSED, 94,
     "SERVO NODE REFUSED %s: %s",
-    "SERVOMODUL LEHNT %s AB: %s")
+    "SERVO MODUL LEHNT %s AB: %s")
 UI_TEXT(SVN_OP_SETMV, 20,
     "SET POINT",
     "SOLLWERT")
@@ -19837,19 +19844,19 @@ UI_TEXT(SVN_R_SUPPLY_OFF, 40,
     "VERSORGUNG AUSGEFALLEN")
 UI_TEXT(SVN_OFF_PORTS, 94,
     "SERVO NODE: %s OFF REFUSED, ALL PORTS SWITCHED OFF",
-    "SERVOMODUL: %s AUS ABGELEHNT, ALLE PORTS AUSGESCHALTET")
+    "SERVO MODUL: %s AUS ABGELEHNT, ALLE PORTS AUSGESCHALTET")
 UI_TEXT(SVN_OFF_ALL, 94,
     "SERVO NODE: %s OFF REFUSED, ALL OUTPUTS SWITCHED OFF",
-    "SERVOMODUL: %s AUS ABGELEHNT, ALLE AUSGÄNGE AUSGESCHALTET")
+    "SERVO MODUL: %s AUS ABGELEHNT, ALLE AUSGÄNGE AUSGESCHALTET")
 UI_TEXT(SVN_TRIP, 94,
     "SERVO NODE RAIL TRIPPED: %s. RAIL OFF, ALL PORTS OFF, SAFE",
-    "SCHIENE DES SERVOMODULS AUSGELÖST: %s. SCHIENE AUS, ALLE PORTS AUS, SAFE")
+    "SCHIENE DES SERVO MODULS AUSGELÖST: %s. SCHIENE AUS, ALLE PORTS AUS, SAFE")
 UI_TEXT(SVN_TRIP_NO_REASON, 47,
     "TRIPPED",
     "GRUND UNBEKANNT")
 UI_TEXT(SVN_HINT_RAIL, 94,
     "Hold 2s to switch the servo node's rail on.",
-    "Halte 2s, um die Schiene des Servomoduls einzuschalten.")
+    "Halte 2s, um die Schiene des Servo Moduls einzuschalten.")
 UI_TEXT(SVN_HINT_PORT, 94,
     "Hold 2s to switch the port on.",
     "Halte 2s, um den Port einzuschalten.")
@@ -19861,7 +19868,7 @@ UI_TEXT(SVN_HINT_MV, 94,
     "Halte 2s, um den Sollwert bei eingeschalteter Schiene zu erhöhen.")
 UI_TEXT(SVN_TILE_NONE, 31,
     "NO SERVO NODE BOUND",
-    "KEIN SERVOMODUL GEBUNDEN")
+    "KEIN SERVO MODUL GEBUNDEN")
 /* SERVO NODE's GRAPH and LOG tabs (srvn_graph_tab.c, srvn_log_tab.c). */
 UI_TEXT(SVN_TAB_GRAPH, 14,
     "GRAPH",
@@ -20042,7 +20049,7 @@ UI_TEXT(SNT_WHY_RUNNING, 94,
     "EIN TEST ODER SEINE DATEIEN LAUFEN NOCH")
 UI_TEXT(SNT_WHY_NO_NODE, 94,
     "NO SERVO NODE LINKED",
-    "KEIN SERVOMODUL VERBUNDEN")
+    "KEIN SERVO MODUL VERBUNDEN")
 UI_TEXT(SNT_WHY_NO_STREAM, 94,
     "NO CHANNEL STREAM FROM THE NODE",
     "KEIN KANALSTROM VOM MODUL")
@@ -20087,7 +20094,7 @@ UI_TEXT(SNT_END_NERR, 58,
     "FEHLER AM MODUL")
 UI_TEXT(SNT_END_LINK, 58,
     "SERVO NODE LOST",
-    "SERVOMODUL VERLOREN")
+    "SERVO MODUL VERLOREN")
 UI_TEXT(SNT_END_STREAM, 58,
     "NO WINDOW FROM THE NODE FOR 300ms",
     "300ms KEIN FENSTER VOM MODUL")
@@ -20111,7 +20118,7 @@ UI_TEXT(SNT_END_LEFT, 58,
     "DAS MODUL HAT ARMED VERLASSEN")
 UI_TEXT(SNT_END_SCREEN, 58,
     "SERVO NODE SCREEN LEFT",
-    "SERVOMODUL-ANZEIGE VERLASSEN")
+    "ANZEIGE DES SERVO MODULS VERLASSEN")
 UI_TEXT(SNT_END_TRIP, 58,
     "THE RAIL TRIPPED",
     "DIE SCHIENE HAT AUSGELÖST")
@@ -20135,7 +20142,7 @@ UI_TEXT(SNT_END_TOUCH, 58,
     "BERÜHRUNG SEIT START VERLOREN: KEIN ARM")
 UI_TEXT(ALERT_SNT, 94,
     "SERVO NODE TEST: %s. SWITCHED TO SAFE, ALL OUTPUTS OFF",
-    "SERVOMODUL-TEST: %s. AUF SAFE, ALLE AUSGÄNGE AUS")
+    "TEST AM SERVO MODUL: %s. AUF SAFE, ALLE AUSGÄNGE AUS")
 UI_TEXT(SNT_RULE_TAKEN, 120,
     "taken",
     "angenommen")
@@ -20147,7 +20154,7 @@ UI_TEXT(SNT_RULE_UNKNOWN, 120,
     "nicht bestätigt: die kritische Grenze von 4.00A war womöglich der einzige schnelle Stopp")
 UI_TEXT(SNT_REP_TITLE, 120,
     "SERVO NODE TEST",
-    "SERVOMODUL-TEST")
+    "TEST AM SERVO MODUL")
 UI_TEXT(SNT_REP_DUT, 120,
     "Device: %s",
     "Prüfling: %s")
@@ -20339,7 +20346,7 @@ UI_TEXT(SVN_LOG_USER_OFF, 94,
     "TESTAUFZEICHNUNGEN AUS unter SD CARD: LOG STARTEN schreibt nichts.")
 UI_TEXT(SVN_LOG_NONE_YET, 94,
     "No servo node log written since the start.",
-    "Seit dem Start kein Servomodul-Log geschrieben.")
+    "Seit dem Start kein Log des Servo Moduls geschrieben.")
 UI_TEXT(ANODE_LOCK_WARMING, 43,
     "NODE WARMING UP",
     "MODUL WÄRMT AUF")

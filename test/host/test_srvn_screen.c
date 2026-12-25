@@ -123,6 +123,9 @@ TEST_CASE(the_ninth_tile_opens_servo_node_and_home_returns)
     CHECK(srvn_screen_open());
     CHECK_EQ(srvn_screen_tab(), SRVN_TAB_CHANNELS);
     CHECK_STR_EQ(ui_router_title(SCREEN_SERVO_NODE), "SERVO NODE");
+    ui_text_set_language(UI_LANG_DE);
+    CHECK_STR_EQ(ui_router_title(SCREEN_SERVO_NODE), "SERVO MODUL");
+    ui_text_set_language(UI_LANG_EN);
     CHECK_EQ(ui_router_parent(SCREEN_SERVO_NODE), SCREEN_SERVO);
     char line[64];
     bool grey = true;

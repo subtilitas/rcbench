@@ -269,8 +269,8 @@ UI_NODE_TEXT(NS_TX_BOOT_POWER,
 /* ------------------------------------------------------- the servo node */
 
 UI_NODE_SRV_TEXT(NSS_T_TITLE,
-    "REMOTE SERVO",
-    "REMOTE SERVO")
+    "SERVO NODE",
+    "SERVO MODUL")
 UI_NODE_SRV_TEXT(NSS_T_LINKED,
     "LINKED",
     "VERBUNDEN")
@@ -635,7 +635,7 @@ UI_NODE_SRV_TEXT(NSS_T_OUT_OFF,
 /* The splash's role line */
 UI_NODE_SRV_TEXT(NSS_T_ROLE,
     "SERVO NODE",
-    "SERVOMODUL")
+    "SERVO MODUL")
 /* The screen of an image whose servo role lacks its write gate */
 UI_NODE_SRV_TEXT(NSS_T_BAD_FW,
     "FIRMWARE NOT COMPLETE",

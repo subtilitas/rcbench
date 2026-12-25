@@ -79,7 +79,7 @@ export const WORDS = {
   helicopter: ['HELICOPTER', 'HELIKOPTER'],
   servos: ['SERVOS, NO PLANE', 'SERVOS OHNE MODELL'],
   bench: ['ON THE BENCH', 'AM PRÜFSTAND'],
-  node: ['SERVO NODE', 'SERVOMODUL'],
+  node: ['SERVO NODE', 'SERVO MODUL'],
   servo: ['SERVO', 'SERVO'],
   port: ['PORT', 'PORT'],
   kst: ['KST', 'KST'],

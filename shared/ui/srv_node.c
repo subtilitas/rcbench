@@ -1076,7 +1076,7 @@ bool srv_node_step(srv_node_t *c, uint32_t now_ms, bool armed,
         && (uint32_t)(now_ms - c->frame_ms) >= SRV_STALE_MS) {
         lose(c);
     }
-    /* REMOTE SERVO NODE LOST WHILE ARMED: the stream stalled for T_ka. */
+    /* SERVO NODE LOST WHILE ARMED: the stream stalled for T_ka. */
     const bool armed_frame = c->have_frame && c->frame.arm != RCNODE_SRV_SAFE
                              && c->frame.arm != RCNODE_SRV_ARM_ASK;
     if (c->win_st == SRV_WINS_ON && armed_frame && !c->win_lost

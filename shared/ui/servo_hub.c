@@ -279,7 +279,7 @@ const char *servo_hub_node_line(char *buf, size_t n, bool *grey,
 static void draw_node_tile(gfx_canvas_t *c)
 {
     char line[64];
-    tile_face_t t = { .icon = ui_icon_chart, .name = "SERVO NODE",
+    tile_face_t t = { .icon = ui_icon_chart, .name = srvn_screen_name(),
                       .grey = true };
     t.line = servo_hub_node_line(line, sizeof(line), &t.grey, &t.line_ink);
     draw_face(c, SERVO_HUB_NODE_TILE, &t);
@@ -487,7 +487,7 @@ bool servo_hub_focus(ui_focus_list_t *out)
                            svs_fn_name((servo_fn_t)(i + 1)));
     }
     (void)ui_focus_add(out, servo_hub_tile_rect(SERVO_HUB_NODE_TILE),
-                       "SERVO NODE");
+                       srvn_screen_name());
     (void)ui_focus_add(out, ui_footer_rect(UI_FOOTER_SETTINGS),
                        TR(FOOT_SETTINGS));
     return true;

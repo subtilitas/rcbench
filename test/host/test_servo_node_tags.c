@@ -231,7 +231,7 @@ TEST_CASE(each_reason_shows_its_own_tag)
           "PRÜFSTAND ARMED" },
         { UI_LANG_EN, "NODE S1: THE SERVO NODE IS NOT SAFE",
           "NODE NOT SAFE" },
-        { UI_LANG_DE, "MODUL S1: DAS SERVOMODUL IST NICHT SAFE",
+        { UI_LANG_DE, "MODUL S1: DAS SERVO MODUL IST NICHT SAFE",
           "MODUL NICHT SAFE" },
         { UI_LANG_EN, "NODE S1: A BEC FEEDS THIS PORT", "FED BY A BEC" },
         { UI_LANG_DE, "MODUL S1: EIN BEC SPEIST DIESEN PORT",
@@ -239,19 +239,19 @@ TEST_CASE(each_reason_shows_its_own_tag)
         { UI_LANG_EN, "NODE S9: NODE RAIL OFF, SERVO NODE'S POWER TAB "
           "SWITCHES IT ON", "NODE RAIL OFF" },
         { UI_LANG_DE, "MODUL S9: MODULSCHIENE AUS, TAB VERSORGUNG VON "
-          "SERVOMODUL SCHALTET SIE EIN", "MODULSCHIENE AUS" },
+          "SERVO MODUL SCHALTET SIE EIN", "MODULSCHIENE AUS" },
         { UI_LANG_EN, "NODE S9: PORT OFF, SERVO NODE'S POWER TAB SWITCHES "
           "IT ON", "NODE PORT OFF" },
-        { UI_LANG_DE, "MODUL S9: PORT AUS, TAB VERSORGUNG VON SERVOMODUL "
+        { UI_LANG_DE, "MODUL S9: PORT AUS, TAB VERSORGUNG VON SERVO MODUL "
           "SCHALTET IHN EIN", "MODULPORT AUS" },
         { UI_LANG_EN, "NODE S9: SET THE NODE RAIL TO 5.00V ON SERVO NODE'S "
           "POWER TAB", "NEEDS 5.00V" },
         { UI_LANG_DE, "MODUL S9: MODULSCHIENE AUF 5.00V STELLEN, TAB "
-          "VERSORGUNG VON SERVOMODUL", "BRAUCHT 5.00V" },
-        { UI_LANG_EN, "NODE S2: ONLY ON A SERVO NODE WITH BOARD 4, THIS ONE "
-          "IS BOARD 3", "NEEDS BOARD 4" },
-        { UI_LANG_DE, "MODUL S2: NUR AM SERVOMODUL MIT PLATINE 4, DIESES HAT "
-          "PLATINE 3", "BRAUCHT PLATINE 4" },
+          "VERSORGUNG VON SERVO MODUL", "BRAUCHT 5.00V" },
+        { UI_LANG_EN, "NODE S2: ONLY ON A SERVO NODE(9x), THIS NODE "
+          "IS BOARD 3", "NEEDS SERVO NODE(9x)" },
+        { UI_LANG_DE, "MODUL S2: NUR AM SERVO MODUL(9x), DIESES MODUL HAT "
+          "PLATINE 3", "NUR SERVO MODUL(9x)" },
     };
     char tag[128], more[160];
     for (size_t i = 0; i < sizeof(k) / sizeof(k[0]); ++i) {
@@ -261,8 +261,8 @@ TEST_CASE(each_reason_shows_its_own_tag)
         CHECK_STR_EQ(ready_tag(more, tag, sizeof(tag)), more);
     }
     ui_text_set_language(UI_LANG_EN);
-    static const char k_none[] = "NODE S2: ONLY ON A SERVO NODE WITH BOARD 4, "
-                                 "THIS ONE IS BOARD ";
+    static const char k_none[] = "NODE S2: ONLY ON A SERVO NODE(9x), "
+                                 "THIS NODE IS BOARD ";
     CHECK_STR_EQ(ready_tag(k_none, tag, sizeof(tag)), k_none);
 }
 
