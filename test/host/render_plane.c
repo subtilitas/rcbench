@@ -360,6 +360,13 @@ void render_plane_pose(const char *view)
         rplane_tap(PLANE_C_SURFACES, 0);
         rplane_tap(PLANE_C_TARGET, 0);
         rplane_tap(PLANE_C_POP_ROW, 0);
+    } else if (strncmp(what, "edit-page", 9) == 0) {
+        rplane_tap(PLANE_C_SURFACES, 0);
+        if (strcmp(what, "edit-page-name") == 0) {
+            rplane_tap(PLANE_C_RENAME, 0);
+        } else if (strcmp(what, "edit-page-delete") == 0) {
+            rplane_tap(PLANE_C_DELETE, 0);
+        }
     } else if (strcmp(what, "edit-hub") == 0) {
         rplane_tap(PLANE_C_PORT, 0);
         rplane_tap(PLANE_C_POP_ROW, 5);

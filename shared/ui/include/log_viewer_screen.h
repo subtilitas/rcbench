@@ -259,6 +259,10 @@ log_viewer_tab_t log_viewer_tab(void);
  */
 void log_viewer_set_tab(log_viewer_tab_t tab);
 
+/** @brief A plane's folder was renamed or deleted: PLANES shows the planes
+ *         again and no folder that is gone. */
+void log_viewer_plane_moved(void);
+
 /** @brief What log_viewer_show() found. */
 typedef enum {
     LOG_SHOW_OPEN = 0,     /**< the list holds the file: it is open in

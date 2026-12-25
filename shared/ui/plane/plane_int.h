@@ -87,6 +87,7 @@ typedef enum {
     PL_KEYS_PLANE = 0,  /**< the new plane's name    */
     PL_KEYS_ID,         /**< the chosen servo's id   */
     PL_KEYS_POS,        /**< the position's own name */
+    PL_KEYS_RENAME,     /**< a saved plane's name    */
 } plane_keys_t;
 
 /** @brief The screen's state. */
@@ -112,7 +113,7 @@ typedef struct {
     bool         press;      /**< a contact is on a control               */
     uint8_t      press_id;   /**< the contact                             */
     plane_part_t down;       /**< the control                             */
-    ui_hold_t    hold;       /**< OVERWRITE                               */
+    ui_hold_t    hold;       /**< OVERWRITE, DELETE                       */
     ui_textkey_t tk;         /**< the keyboard                            */
     ui_keypad_t  kp;         /**< the keypad                              */
     char         prefix[SERVO_ID_PREFIX_MAX + 2u]; /**< the prefix typed
@@ -218,8 +219,17 @@ void pl_save(bool leave);
 /** @brief Whether a question of two or three buttons covers the page.
  *  @return true while one does. */
 bool pl_question(void);
-/** @brief Whether CREATE's save is under way: the plane's name, counts and
- *         target stand still until its answer. @return true while it is. */
+/** @brief Whether the question that shows is answered by a hold: OVERWRITE,
+ *         DELETE. @return true for one. */
+bool pl_asks_hold(void);
+/** @brief RENAME or DELETE of a saved plane: the keyboard or the question; the
+ *         band says why not. @param what PLANE_C_RENAME or _DELETE. */
+void pl_move_tapped(plane_ctl_id_t what);
+/** @brief DELETE's hold is over. */
+void pl_delete(void);
+/** @brief Whether CREATE's save, a rename or a deletion is under way: the
+ *         plane's name, counts and target stand still until its answer.
+ *  @return true while it is. */
 bool pl_locked(void);
 /** @brief SCAN on or off. @param on On. */
 void pl_scan(bool on);
@@ -282,6 +292,10 @@ bool pl_pressed(plane_ctl_id_t id, int arg);
  *         ports, or what is wrong with the card.
  *  @param c The canvas of the body. */
 void pl_footer_name(gfx_canvas_t *c);
+/** @brief DELETE PLANE in the footer: as LOGS' DELETE, its words in the danger
+ *         colour.  A filled red button there is STOP RUN's look.
+ *  @param c The canvas of the body. */
+void pl_draw_delete(gfx_canvas_t *c);
 /** @brief SAVE in the footer: green with changes, grey SAVED without.
  *  @param c The canvas of the body. */
 void pl_draw_save(gfx_canvas_t *c);

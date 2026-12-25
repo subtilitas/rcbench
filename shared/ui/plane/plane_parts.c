@@ -67,16 +67,16 @@ static void type_parts(parts_t *p)
     add(p, PLANE_C_CANCEL, 0, ui_footer_rect(UI_FOOTER_SETTINGS));
 }
 
-/** @brief SETUP: the name of a new plane, a row per count, the target. */
+/** @brief SETUP: the name, a row per count, the target; of a saved plane
+ *         RENAME in the name's row and DELETE in the footer. */
 static void setup_parts(parts_t *p)
 {
     const plane_t *q = plane_ctl_plane();
     const int x = PL_X + PL_LABEL_W, w = PL_SET_W - PL_LABEL_W;
     int row = 0;
-    if (plane_ctl_fresh()) {
-        const gfx_rect_t r = pl_setup_row(row++);
-        add(p, PLANE_C_NAME, 0, gfx_rect_make(x, r.y, w, r.h));
-    }
+    const gfx_rect_t name = pl_setup_row(row++);
+    add(p, plane_ctl_fresh() ? PLANE_C_NAME : PLANE_C_RENAME, 0,
+        gfx_rect_make(x, name.y, w, name.h));
     for (int a = 0; a < (int)PLANE_ASK_COUNT; ++a) {
         plane_range_t o;
         if (!plane_asks(q, (plane_ask_t)a)
@@ -94,9 +94,8 @@ static void setup_parts(parts_t *p)
     }
     const gfx_rect_t r = pl_setup_row(row);
     add(p, PLANE_C_TARGET, 0, gfx_rect_make(x, r.y, w, r.h));
-    if (plane_ctl_fresh()) {
-        add(p, PLANE_C_CANCEL, 0, ui_footer_rect(UI_FOOTER_HOLD));
-    }
+    add(p, plane_ctl_fresh() ? PLANE_C_CANCEL : PLANE_C_DELETE, 0,
+        ui_footer_rect(UI_FOOTER_HOLD));
     add(p, PLANE_C_CREATE, 0, ui_footer_rect(UI_FOOTER_SETTINGS));
 }
 
@@ -277,6 +276,7 @@ int pl_parts(plane_part_t out[PL_PARTS_MAX])
         question_parts(&p, true);
         return p.n;
     case PLANE_POP_LOSE:
+    case PLANE_POP_DELETE:
     case PLANE_POP_UNPLUG:
         question_parts(&p, false);
         return p.n;

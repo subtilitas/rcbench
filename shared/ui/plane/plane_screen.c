@@ -11,6 +11,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "log_viewer_screen.h"
 #include "mstime.h"
 #include "plane_batch_int.h"
 #include "plane_sum_int.h"
@@ -94,13 +95,23 @@ void pl_pop_open(plane_pop_t pop)
     v.pop = (uint8_t)pop;
 }
 
-bool pl_locked(void) { return plane_ctl_fresh() && plane_ctl_saving(); }
+bool pl_locked(void)
+{
+    return (plane_ctl_fresh() && plane_ctl_saving()) || plane_ctl_moving();
+}
+
+bool pl_asks_hold(void)
+{
+    return v.pop == (uint8_t)PLANE_POP_CHANGED
+           || v.pop == (uint8_t)PLANE_POP_DELETE;
+}
 
 bool pl_question(void)
 {
     return v.pop == (uint8_t)PLANE_POP_LEAVE
            || v.pop == (uint8_t)PLANE_POP_CHANGED
            || v.pop == (uint8_t)PLANE_POP_LOSE
+           || v.pop == (uint8_t)PLANE_POP_DELETE
            || v.pop == (uint8_t)PLANE_POP_UNSAVED
            || v.pop == (uint8_t)PLANE_POP_UNPLUG;
 }
@@ -315,6 +326,45 @@ static void saved(plane_st_t st)
     }
 }
 
+/** @brief Why a RENAME or a DELETE did not go through.  pl_store_text() says
+ *         "not saved", which fits neither. @param st How it ended.
+ *  @return The words. */
+static const char *kept_text(plane_st_t st)
+{
+    switch (st) {
+    case PLANE_ST_ARG:
+    case PLANE_ST_WRITE:  return TR(PL_E_KEPT);
+    case PLANE_ST_FULL:   return TR(PL_E_KEPT_FULL);
+    case PLANE_ST_DENIED: return TR(PL_E_KEPT_LOCKED);
+    case PLANE_ST_READ:   return TR(PL_E_KEPT_READ);
+    default:              return pl_store_text(st);
+    }
+}
+
+/** @brief A rename or a deletion ended: said in the band.  A deleted plane is
+ *         held no longer, nor one whose name on the card is not known.
+ *  @param op The request, a sweep too. @param st How it ended. */
+static void moved(plane_req_op_t op, plane_st_t st)
+{
+    const bool gone = op == PLANE_REQ_DELETE
+                      && (st == PLANE_ST_OK || st == PLANE_ST_LEFT);
+    char buf[UI_ALERT_MAX];
+    (void)snprintf(buf, sizeof(buf), gone ? TR(PL_DELETED) : TR(PL_RENAMED),
+                   plane_ctl_name());
+    if (gone || st == PLANE_ST_UNSURE) {
+        plane_ctl_drop();
+        pl_go(PLANE_PAGE_LIST);
+    }
+    if (gone || st == PLANE_ST_UNSURE || st == PLANE_ST_OK) {
+        log_viewer_plane_moved();
+    }
+    if (st == PLANE_ST_OK) {
+        ui_router_set_success(buf);
+    } else {
+        ui_router_set_alert(kept_text(st));
+    }
+}
+
 void plane_screen_answer(plane_req_op_t op, plane_st_t st,
                          const plane_file_res_t *file)
 {
@@ -324,6 +374,9 @@ void plane_screen_answer(plane_req_op_t op, plane_st_t st,
     }
     if (op == PLANE_REQ_READ) {
         opened(st, file);
+    } else if (op == PLANE_REQ_RENAME || op == PLANE_REQ_DELETE
+               || op == PLANE_REQ_SWEEP) {
+        moved(op, st);
     } else {
         saved(st);
     }
@@ -411,7 +464,8 @@ bool pl_stops_at(int x, int y)
            && gfx_rect_contains(plane_screen_part(PLANE_C_HOLD, 0), x, y);
 }
 
-/** @brief A frame: the batch, the hold on OVERWRITE and its flash. */
+/** @brief A frame: the batch, the hold on OVERWRITE or DELETE and its
+ *         flash. */
 static void tick(float dt_s)
 {
     pb_tick(dt_s);
@@ -419,9 +473,14 @@ static void tick(float dt_s)
         ++v.rev;
     }
     ui_hold_flash_step(&v.hold, dt_s);
-    if (v.pop == (uint8_t)PLANE_POP_CHANGED && ui_hold_tick(&v.hold, dt_s)) {
+    if (pl_asks_hold() && ui_hold_tick(&v.hold, dt_s)) {
+        const bool gone = v.pop == (uint8_t)PLANE_POP_DELETE;
         pl_pop_close();
-        pl_ask_save(true);
+        if (gone) {
+            pl_delete();
+        } else {
+            pl_ask_save(true);
+        }
     }
 }
 

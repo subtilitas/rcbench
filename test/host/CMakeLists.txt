@@ -1194,6 +1194,7 @@ rcbench_suite(touch_hold)
 # A plane's set-up: the model and the file plane.csv.
 rcbench_suite(plane)
 rcbench_suite(plane_run)
+rcbench_suite(plane_edit_page)
 rcbench_suite(plane_file)
 # A plane's batch: its steps, its file and the file's place on the card.
 rcbench_suite(plane_batch)
@@ -1222,6 +1223,26 @@ foreach(t servo_run_row servo_node_line plane_batch_hitec plane_batch_guard plan
 endforeach()
 # The planes on the card, their drawing and PLANE's screens.
 rcbench_suite(plane_store)
+rcbench_suite(plane_store_move)
+# The same on FatFs as ESP-IDF has it, cut at every sector write
+# (plane_fat_rig.h).  Its source is ESP-IDF's: without v6.1, FatFs R0.16, in
+# IDF_PATH no suite.
+set(FATFS_SRC "$ENV{IDF_PATH}/components/fatfs/src")
+set(FATFS_R016 "")
+if(DEFINED ENV{IDF_PATH} AND EXISTS "${FATFS_SRC}/ff.h")
+    file(STRINGS "${FATFS_SRC}/ff.h" FATFS_R016 REGEX "FF_DEFINED[ \t]+80386")
+endif()
+if(FATFS_R016)
+    add_library(fatfs_host STATIC "${FATFS_SRC}/ff.c"
+                "${FATFS_SRC}/ffunicode.c")
+    target_include_directories(fatfs_host SYSTEM PUBLIC "${FATFS_SRC}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/fatfs")
+    target_compile_options(fatfs_host PRIVATE -w)
+    rcbench_suite(plane_store_fat)
+    target_link_libraries(test_plane_store_fat PRIVATE fatfs_host)
+else()
+    message(STATUS "No ESP-IDF v6.1 in IDF_PATH: plane_store_fat is not built")
+endif()
 rcbench_suite(plane_art)
 rcbench_suite(plane_parts)
 rcbench_suite(plane_batch_pages)
