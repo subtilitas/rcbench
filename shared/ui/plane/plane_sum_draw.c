@@ -570,8 +570,8 @@ static void draw_card(gfx_canvas_t *c, const plane_sum_t *s, int i)
     pb_line(c, k.r.x + 10, k.r.y + 58, w, buf, UI_FONT_BAND, UI_TEXT_DIM);
     k.y = k.r.y + 80;
     if (r->code != 0u) {
-        k.y = pb_para(c, k.r.x + 10, k.y, w, 1, pb_why_what(r->code),
-                      UI_TEXT);
+        k.y = pb_para(c, k.r.x + 10, k.y, w, 1,
+                      pb_why_row(r, buf, sizeof(buf)), UI_TEXT);
         k.y = pb_para(c, k.r.x + 10, k.y, w, 2, pb_why_check(r->code),
                       UI_TEXT_DIM) + 2;
     }

@@ -141,6 +141,24 @@ jobs:
             -D RCBENCH_IOMCU_LA_BIN=iomcu-console/rcbench-iomcu-la.bin
             build
 
+      # The suite reads FatFs's source from the container's ESP-IDF, which
+      # the host suite's job does not have; the container's own compiler
+      # builds it.  The host suite's CMakeLists.txt asks for zlib, which the
+      # container lacks.
+      - name: PLANE's RENAME and DELETE on FatFs, cut at every sector
+        if: matrix.variant == 'default'
+        uses: espressif/esp-idf-ci-action@v1
+        with:
+          esp_idf_version: v6.1
+          target: esp32p4
+          path: 'test/host'
+          command: >-
+            apt-get update -qq && apt-get install -y -qq zlib1g-dev
+            && cmake -S . -B /tmp/plane-fat -G Ninja
+            && cmake --build /tmp/plane-fat --target test_plane_store_fat
+            && ctest --test-dir /tmp/plane-fat -R '^plane_store_fat$'
+            --output-on-failure
+
       # The sdkconfig the build generated holds every setting of
       # sdkconfig.defaults: a misspelled option, or one whose dependencies
       # are off, fails here rather than doing nothing.

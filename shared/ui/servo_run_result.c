@@ -322,6 +322,8 @@ static void limit_values(servo_run_values_t *v)
         v->bind_us[k] = f[k].bind_us;
         v->free_ma[k] = ma_of(f[k].baseline_a);
         v->bind_ma[k] = f[k].bound ? ma_of(f[k].knee_a) : 0u;
+        v->left_pct[k] = r->end[k].asked == (uint8_t)SERVO_LIMRUN_END_REFUSED
+                             ? (uint8_t)(1u + r->end[k].pct) : 0u;
     }
 }
 

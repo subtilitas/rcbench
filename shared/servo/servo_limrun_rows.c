@@ -109,13 +109,26 @@ bool servo_limrun_csv_line(const servo_limrun_t *r, unsigned idx, char *buf,
     if (w->state == SERVO_LIMRUN_ROW_BOUND) {
         snprintf(end, sizeof(end), "%u", (unsigned)w->end_us);
     }
-    /* The run's description, info, on the first row and empty after. */
+    /* The run's description, info, on the first row; on the row that found
+     * an end judged for its place, that end's share and what became of
+     * it. */
+    char info[SERVO_TEST_LINE_MAX];
+    snprintf(info, sizeof(info), "%s", idx == 1u ? r->cfg.info : "");
+    for (uint8_t s = 0; s < 2u; ++s) {
+        const servo_limrun_end_t *e = &r->end[s];
+        if (e->judged && e->row == idx) {
+            const size_t u = strlen(info);
+            snprintf(&info[u], sizeof(info) - u, "%s%u%% of the travel, %s",
+                     u != 0u ? " " : "", (unsigned)e->pct,
+                     servo_str_in(NULL, servo_limrun_end_str(r, s)));
+        }
+    }
     snprintf(buf, n, "%u;%u;%s;%u;%.3f;%.2f;%s;%s;%.3f;%s;%s;%s", idx,
              (unsigned)w->search, w->side == SERVO_LIMRUN_HI ? "HIGH" : "LOW",
              (unsigned)w->pulse_us, (double)w->ma / 1000.0,
              (double)w->mv / 1000.0, deg,
              k_state[w->state <= SERVO_LIMRUN_ROW_BOUND ? w->state : 0u],
              (double)w->free_ma / 1000.0, thr, end,
-             idx == 1u ? r->cfg.info : "");
+             info);
     return true;
 }

@@ -23,7 +23,7 @@ export class Refused extends Error {
 
 const BOM = 'ï»¿';
 
-/** CRC-32 of a byte string going on from another (fm_crc32()). */
+/** CRC-32 of a byte string going on from another (base_crc32_fast()). */
 export function crc32(crc: number, s: string): number {
   let c = ~crc;
   for (let i = 0; i < s.length; i++) {

@@ -82,6 +82,10 @@ void servo_orig_keep_list(sprog_t *f, int16_t what, bool kst, bool more);
  *  @param no its number; 0 for the servo's own
  *  @return false for none */
 bool servo_orig_keep_pick(uint32_t no);
+/** @brief The write of the record picked has started: the record has what it
+ *         sends, in the memory that a restart leaves.  Without one picked,
+ *         nothing. */
+void servo_orig_keep_restoring(void);
 /** @brief The pick is taken back. */
 void servo_orig_keep_unpick(void);
 /** @brief DISMISS: a record goes, its file stays on the card.

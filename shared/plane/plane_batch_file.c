@@ -24,10 +24,12 @@
     "end_1000us_us,end_2000us_us,binds,bind_1000us_us,bind_2000us_us," \
     "idle_ma,peak_ma,maker,family,model,serial,value_1,value_2,neutral_dus,lower_dus,upper_dus,reversed," \
     "drive,run"
-/** @brief And since format 2. */
-#define COLUMNS COLUMNS_1 \
+/** @brief And in format 2. */
+#define COLUMNS_2 COLUMNS_1 \
     ",line_deg,travel_ms,hold_ma,free_1000us_ma,free_2000us_ma,way_1000us," \
     "current_of,supply_v,restore_1,restore_2"
+/** @brief And since format 3. */
+#define COLUMNS COLUMNS_2 ",left_1000us_pct,left_2000us_pct"
 /** @brief The checksum's line without its digits. */
 #define SUM "checksum,"
 /** @brief The UTF-8 byte order mark. */
@@ -51,7 +53,10 @@ enum {
     C_SUPPLY,           /**< supply_v                                  */
     C_RESTORE_1,        /**< restore_1                                 */
     C_RESTORE_2,        /**< restore_2                                 */
-    CELLS               /**< the cells of format 2                     */
+    CELLS_2,            /**< the cells of format 2                     */
+    C_LEFT_1 = CELLS_2, /**< left_1000us_pct                           */
+    C_LEFT_2,           /**< left_2000us_pct                           */
+    CELLS               /**< the cells of format 3                     */
 };
 
 /** @brief The results' words, by plane_state_t. */
@@ -230,8 +235,10 @@ static void put_more(writer_t *w, const plane_row_t *r)
     put(w, "%s,%s,", k_way[r->way], k_of[r->own ? 1 : 0]);
     put_deg(w, r->supply_dv != 0u, r->supply_dv);
     put_num(w, r->restore[0] != 0u, r->restore[0]);
-    if (r->restore[1] != 0u) {
-        put(w, "%u", (unsigned)r->restore[1]);
+    put_num(w, r->restore[1] != 0u, r->restore[1]);
+    put_num(w, r->left_pct[0] != 0u, r->left_pct[0] - 1u);
+    if (r->left_pct[1] != 0u) {
+        put(w, "%u", (unsigned)r->left_pct[1] - 1u);
     }
     put(w, "\n");
 }
@@ -623,7 +630,21 @@ static bool read_shape(span_t c, plane_shape_t *s)
     return s->known;
 }
 
-/** @brief The cells since format 2.  @param c The row's cells.
+/** @brief An end's share, 0 to 99, as put_more() writes it.  @param c The
+ *         cell.  @param pct Receives 1 + it; 0 for an empty one.
+ *  @return false for anything else. */
+static bool read_left(span_t c, uint8_t *pct)
+{
+    uint16_t v = 0u;
+    if (c.n > 0u && (!num(c, &v) || v > 99u)) {
+        return false;
+    }
+    *pct = (uint8_t)(c.n > 0u ? v + 1u : 0u);
+    return true;
+}
+
+/** @brief The cells since format 2, and format 3's.  @param c The row's
+ *         cells, empty for those its format has not.
  *  @param w Receives them.  @return false for one out of its range. */
 static bool read_more(const span_t *c, plane_row_t *w)
 {
@@ -641,12 +662,28 @@ static bool read_more(const span_t *c, plane_row_t *w)
         || !word(c[C_OF], k_of, WORDS(k_of), &of)
         || (c[C_SUPPLY].n > 0u && !deg(c[C_SUPPLY], &v)) || v < 0
         || v > UINT8_MAX || !num_or_none(c[C_RESTORE_1], &w->restore[0], &have)
-        || !num_or_none(c[C_RESTORE_2], &w->restore[1], &have)) {
+        || !num_or_none(c[C_RESTORE_2], &w->restore[1], &have)
+        || !read_left(c[C_LEFT_1], &w->left_pct[0])
+        || !read_left(c[C_LEFT_2], &w->left_pct[1])) {
         return false;
     }
     w->own = of != 0u;
     w->supply_dv = (uint8_t)v;
     return true;
+}
+
+/** @brief The cells of a row.  @param r The reader.
+ *  @return How many the file's format has. */
+static size_t cells_in(const reader_t *r)
+{
+    return r->format >= 3u ? CELLS : r->format == 2u ? CELLS_2 : CELLS_1;
+}
+
+/** @brief The rows' head.  @param r The reader.
+ *  @return The one of the file's format. */
+static const char *head_of(const reader_t *r)
+{
+    return r->format >= 3u ? COLUMNS : r->format == 2u ? COLUMNS_2 : COLUMNS_1;
 }
 
 /** @brief A line's cells.  @param line The line.  @param c Receives them.
@@ -691,7 +728,7 @@ static bool read_row(reader_t *r, span_t line)
 {
     span_t c[CELLS] = { { NULL, 0u } };
     const bool more = r->format >= 2u;
-    if (!need(r, cells_of(line, c, more ? CELLS : CELLS_1),
+    if (!need(r, cells_of(line, c, cells_in(r)),
               PLANE_FILE_ERR_MALFORMED)) {
         return false;
     }
@@ -735,8 +772,7 @@ static bool read_item(reader_t *r, span_t line)
     uint8_t w = 0u;
     if (r->items == items_of(r)) {
         ++r->items;
-        return need(r, is(bare(line), r->format >= 2u ? COLUMNS : COLUMNS_1),
-                    PLANE_FILE_ERR_MISSING);
+        return need(r, is(bare(line), head_of(r)), PLANE_FILE_ERR_MISSING);
     }
     line = bare(line);
     if (!need(r, skip(&line, k_item[r->items]), PLANE_FILE_ERR_MISSING)) {

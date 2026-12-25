@@ -838,6 +838,15 @@ TEST_CASE(planes_open_and_up_goes_back)
     CHECK_STR_EQ(g_fc.dir, CARD_USER_LOGS);
     tap(TAB_X(LOG_TAB_PLANES), TAB_Y);
     CHECK_STR_EQ(g_fc.dir, CARD_PLANES);
+    /* A plane renamed or deleted: no row of its folder is left to open. */
+    open_row(0);
+    CHECK_STR_EQ(g_fc.dir, "Planes/Bixler");
+    log_viewer_plane_moved();
+    CHECK_STR_EQ(log_viewer_tab_dir(LOG_TAB_PLANES), CARD_PLANES);
+    CHECK_EQ(s.n_files, 0);
+    CHECK_EQ(s.sel, -1);
+    screen()->enter();
+    CHECK_STR_EQ(g_fc.dir, CARD_PLANES);
     /* UP is nothing where no plane is listed. */
     tap(BR_UP.x + 20, BR_UP.y + 20);
     CHECK_STR_EQ(g_fc.dir, CARD_PLANES);

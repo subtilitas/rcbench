@@ -644,6 +644,21 @@ void log_viewer_set_tab(log_viewer_tab_t tab)
     lv_read_page(LOG_PAGE_FROM, "");
 }
 
+void log_viewer_plane_moved(void)
+{
+    if (s.tab != LOG_TAB_PLANES) {
+        return;
+    }
+    /* No row of a folder that is gone; the way in reads the card anew. */
+    s.plane[0] = '\0';
+    s.n_files = 0;
+    s.n_card = 0;
+    s.first = 0;
+    s.sel = -1;
+    s.scroll = 0;
+    log_viewer_invalidate();
+}
+
 log_viewer_show_t log_viewer_show(log_viewer_tab_t tab, const char *name,
                                   unsigned mount)
 {

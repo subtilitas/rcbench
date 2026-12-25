@@ -136,7 +136,7 @@ bool servo_limrun_answer(servo_limrun_t *r, servo_ask_kind_t kind, bool go_on,
                          uint32_t now_ms)
 {
     if (!servo_limrun_running(r) || kind == SERVO_ASK_NONE
-        || r->ask.kind != (uint8_t)kind) {
+        || kind == SERVO_ASK_END || r->ask.kind != (uint8_t)kind) {
         return false;
     }
     r->ask.kind = (uint8_t)SERVO_ASK_NONE;
@@ -158,6 +158,7 @@ void servo_limrun_connected(servo_limrun_t *r, const servo_limrun_servo_t *sv,
         return;
     }
     ++r->sessions;
+    r->own_off = false;             /* the session's supply from here */
     if (!r->read_once) {
         first_read(r, sv, now_ms);
         return;
@@ -166,7 +167,9 @@ void servo_limrun_connected(servo_limrun_t *r, const servo_limrun_servo_t *sv,
         limrun_abort_why(r, SERVO_LIMRUN_WHY_PROG, now_ms);
         return;
     }
-    if (sv->angle[0] != r->cur[0] || sv->angle[1] != r->cur[1]
+    const char *was = r->servo.ident.unit, *is = sv->ident.unit;
+    if ((was[0] != '\0' && is[0] != '\0' && strcmp(was, is) != 0)
+        || sv->angle[0] != r->cur[0] || sv->angle[1] != r->cur[1]
         || sv->type != r->servo.type || sv->reversion != r->servo.reversion
         || sv->lo_raw != r->servo.lo_raw || sv->hi_raw != r->servo.hi_raw
         || memcmp(sv->pulse_dus, r->pulse_now, sizeof(r->pulse_now)) != 0) {
@@ -222,6 +225,7 @@ static void mark_programmed(servo_limrun_t *r)
 static void sent_failed(servo_limrun_t *r, uint32_t now_ms)
 {
     r->in_flight = false;
+    r->sent_last = !r->pulse_op;
     r->write_ops += 1u;
     r->programmed = true;
     limrun_abort_why(r, SERVO_LIMRUN_WHY_WRITE, now_ms);

@@ -111,6 +111,7 @@ HEADS = (
     ("GROUP_COLUMNS", FILE_C, "GROUPS"),
     ("PLANE_COLUMNS", FILE_C, "COLUMNS"),
     ("BATCH_COLUMNS_1", BATCH_C, "COLUMNS_1"),
+    ("BATCH_COLUMNS_2", BATCH_C, "COLUMNS_2"),
     ("BATCH_COLUMNS", BATCH_C, "COLUMNS"),
 )
 # The words a file spells a number with.

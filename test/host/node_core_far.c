@@ -344,8 +344,13 @@ static void service(srv_node_t *c, uint32_t now)
 
 /* --------------------------------------------------- behind node_ble_far.c */
 
+static bool s_mute; /**< the GRANT writes get lost */
+
 static void core_write(const rcnode_ctl_t *w)
 {
+    if (s_mute && w->op == RCNODE_OP_SRV_GRANT) {
+        return;
+    }
     (void)node_srv_frame_control(w, k_panel, &k_sink);
 }
 
@@ -353,9 +358,7 @@ static void core_ms(srv_node_t *c, uint32_t now, ble_core_frame_t *f)
 {
     s_ms = now;
     turn();
-    if (now % 5u == 0u) {
-        service(c, now);
-    }
+    service(c, now);    /* before the controller's poll, as panel_srv_blec_poll() */
     s_view.pol = s_pol;
     s_view.ask = s_ask;
     s_view.offs_here = node_srv_evq_offs_here();
@@ -378,6 +381,7 @@ void core_up(uint16_t mv)
     s_ms = ble_now();
     s_sev = 0u;
     s_app = true;
+    s_mute = false;
     s_stop_at = 0u;
     s_off_here = 0u;
     s_latched = false;
@@ -424,6 +428,8 @@ void core_release(void)
 }
 
 void core_app_mode(bool on) { s_app = on; }
+
+void core_mute(bool on) { s_mute = on; }
 
 bool core_thr_ok(void) { return nsg_thr_ok(&s_grant); }
 

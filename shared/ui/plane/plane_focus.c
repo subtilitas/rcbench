@@ -49,6 +49,7 @@ static const char *plain_label(plane_ctl_id_t id)
         { PLANE_C_NEW, TX_PL_NEW },          { PLANE_C_PREV, TX_LOG_PREV },
         { PLANE_C_NEXT, TX_LOG_NEXT },       { PLANE_C_CANCEL, TX_EW_CANCEL },
         { PLANE_C_NAME, TX_PL_NAME },        { PLANE_C_TARGET, TX_PL_TARGET },
+        { PLANE_C_RENAME, TX_PL_RENAME },    { PLANE_C_DELETE, TX_PL_DELETE },
         { PLANE_C_SURFACES, TX_PL_SURFACES }, { PLANE_C_SCAN, TX_PL_SCAN },
         { PLANE_C_SELECT, TX_PL_SELECT },    { PLANE_C_TYPE_ID, TX_PL_TYPE_ID },
         { PLANE_C_PORT, TX_PL_PORT },        { PLANE_C_ANGLES, TX_PL_ANGLES_ONE },
@@ -98,12 +99,14 @@ static const char *label_of(const plane_part_t *p, char *buf, size_t n)
                                                           : TR(SET_DISCARD);
     case PLANE_C_KEEP:
         return changed ? TR(ED_OVERWRITE)
+               : (pl_v.pop == (uint8_t)PLANE_POP_DELETE) ? TR(PL_DELETE)
                : (pl_v.pop == (uint8_t)PLANE_POP_LOSE)   ? TR(PL_LOSE_KEEP)
                : (pl_v.pop == (uint8_t)PLANE_POP_UNPLUG) ? TR(PL_UNPLUG_KEEP)
                : (pl_v.pop == (uint8_t)PLANE_POP_UNSAVED) ? TR(PB_SAVE_AGAIN)
                                                          : TR(SET_SAVE);
     case PLANE_C_STAY:
         return (pl_v.pop == (uint8_t)PLANE_POP_LOSE
+                || pl_v.pop == (uint8_t)PLANE_POP_DELETE
                 || pl_v.pop == (uint8_t)PLANE_POP_UNPLUG
                 || pl_v.pop == (uint8_t)PLANE_POP_UNSAVED)
                    ? TR(PL_BACK) : TR(SET_STAY);

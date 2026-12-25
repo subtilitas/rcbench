@@ -531,6 +531,10 @@ Die Befehle darunter sind die einzelnen Schritte:
 cmake -S test/host -B test/host/build -DCMAKE_BUILD_TYPE=Debug
 cmake --build test/host/build
 ctest --test-dir test/host/build --output-on-failure
+# Mit ESP-IDF v6.1 in IDF_PATH kommt eine Suite dazu, plane_store_fat: UMBENENNEN und
+# LÖSCHEN von MODELL auf dem FatFs-Quelltext von ESP-IDF, der Strom nach jedem
+# geschriebenen Sektor weg. CMake sagt, wenn sie fehlt. Der CI-Job der Host-Suite hat
+# kein ESP-IDF; panel.yml führt diese eine Suite neben dem Standard-Image des Panels aus.
 
 # Browser-Test des Dateimanagers der Wi-Fi-Seite (Der Browser-Test des
 # Dateimanagers)

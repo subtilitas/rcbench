@@ -6,6 +6,13 @@ history is in git.
 
 ## Unreleased
 
+- LIMIT RUN with SEARCH+PROG asks about an end below 40% of its side's travel before it writes it, once
+  both sides are searched, with the pulse and the supply off. It ended as FAIL below 25%, and wrote from
+  there on. The page names the end, the value and the share; HOLD 2s: WRITE IT writes it, DO NOT WRITE
+  leaves it, and the other end too unless a failed run before has found which value limits which side.
+  The report, the CSV and the row of a PLANE batch say what was measured and answered; `batch_NNN.csv` is
+  format 3 for it, formats 1 and 2 are read as before, and an older panel does not read format 3
+  ([Method](docs/Servo.md#method)).
 - Safety: `PORT OFF`, `RAIL OFF` and `ALL OFF` pressed on the servo node itself end a CONNECT, a LEAVE
   and a run of the panel on it, as an OFF at the panel does. The panel and the servo node both need
   this release: with one of them older an OFF on the node still does not last through a CONNECT from
@@ -46,6 +53,12 @@ history is in git.
   and without a table, and little- and big-endian bytes, under the host suites `test_base_sha256` and
   `test_base_helpers`. `mstime_since()` is the time since a start that another task may have stamped.
   `link_regs_crc()` is the check of the registers staged on a programming page.
+- SERVO > PLANE > EDIT PLANE: RENAME gives a plane on the card another name, its batches stay with it.
+  DELETE PLANE takes the plane and its batches off the card after a card that asks and a 2s hold; the
+  servos' runs stay. Both are refused while an output is on. A power loss in the middle leaves the
+  plane as it was or the new state.
+- SERVO > PLANE > BATCH: the card of CENTER says `HANDS OFF: each servo moves at its own full speed`
+  beside the hold, and the page says it while a servo goes to the center, on the bench and on an RSN9.
 
 ## 0.24.1-rc7 - 2026-12-25
 
