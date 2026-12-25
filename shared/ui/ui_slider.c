@@ -12,7 +12,13 @@
 #include "ui_theme.h"
 #include "ui_widgets.h"
 
-/** @brief Holds a value to a range. */
+/**
+ * @brief Holds a value to a range.
+ * @param v the value
+ * @param lo the least
+ * @param hi the greatest
+ * @return the value, or the end it is past
+ */
 static float clampf(float v, float lo, float hi)
 {
     if (v < lo) { return lo; }
@@ -125,7 +131,13 @@ void ui_slider_release_contact(ui_slider_t *s, uint8_t id)
  * next 1ms pass renders it.  A press moves nothing; only a drag does, and
  * it moves by the distance dragged.
  */
-/** @brief The value the drag started from, moved by as far as the finger has moved. */
+/**
+ * @brief The value the drag started from, moved by as far as the finger has
+ *        moved.
+ * @param s the slider
+ * @param x the finger's column, in the track's coordinates
+ * @return true when the value changed
+ */
 static bool by_delta(ui_slider_t *s, int x)
 {
     if (s->track.w <= 1) {

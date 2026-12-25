@@ -24,7 +24,11 @@
 static void reply(injector_t *in, const char *fmt, ...)
     __attribute__((format(printf, 2, 3)));
 
-/** @brief Queue one reply line; a full queue drops its oldest. */
+/**
+ * @brief Queue one reply line; a full queue drops its oldest.
+ * @param in the injector
+ * @param fmt as printf's; the line is cut to INJ_REPLY_LEN - 1 characters
+ */
 static void reply(injector_t *in, const char *fmt, ...)
 {
     if (in->r_count == INJ_REPLIES) {
@@ -73,19 +77,31 @@ void injector_init(injector_t *in)
     gt911_emu_init(&in->emu, (uint16_t)INJ_RES_X, (uint16_t)INJ_RES_Y);
 }
 
-/** @brief A tap, hold or swipe under way, not yet released. */
+/**
+ * @brief A tap, hold or swipe under way, not yet released.
+ * @param c the contact
+ * @return false for a free id and for a lift not yet read
+ */
 static bool live(const inj_contact_t *c)
 {
     return c->kind != INJ_G_NONE && c->kind != INJ_G_RELEASE;
 }
 
-/** @brief A gesture under way whose contact the panel has down. */
+/**
+ * @brief A gesture under way whose contact the panel has down.
+ * @param c the contact
+ * @return true from its first frame to the frame that lifts it
+ */
 static bool pressing(const inj_contact_t *c)
 {
     return live(c) && c->down_published && !c->lifting;
 }
 
-/** @brief Contact ids in use: gestures under way and lifts not yet read. */
+/**
+ * @brief Contact ids in use: gestures under way and lifts not yet read.
+ * @param in the injector
+ * @return how many, 0 to N_IDS
+ */
 static unsigned in_use(const injector_t *in)
 {
     unsigned n = 0;
@@ -97,7 +113,10 @@ static unsigned in_use(const injector_t *in)
     return n;
 }
 
-/** @brief The id is free again; the last point stays for `status`. */
+/**
+ * @brief The id is free again; the last point stays for `status`.
+ * @param c the contact
+ */
 static void contact_end(inj_contact_t *c)
 {
     const uint16_t px = c->px, py = c->py;
@@ -128,7 +147,11 @@ static void release_contact(inj_contact_t *c)
     contact_end(c);
 }
 
-/** @brief Every contact ends: each gesture under way gets fail @p why. */
+/**
+ * @brief Every contact ends: each gesture under way gets fail @p why.
+ * @param in the injector; a frame not yet read is forgotten
+ * @param why the reason, as the reply says it
+ */
 static void fail_all(injector_t *in, const char *why)
 {
     for (unsigned id = 0; id < N_IDS; ++id) {
@@ -194,7 +217,15 @@ static const field_t k_x  = { "x",  (long)INJ_RES_X - 1 }; /**< @brief x */
 static const field_t k_y  = { "y",  (long)INJ_RES_Y - 1 }; /**< @brief y */
 static const field_t k_ms = { "ms", (long)INJ_MS_MAX };     /**< @brief ms */
 
-/** @brief Parse @p tok against @p f; on failure the error is replied. */
+/**
+ * @brief Parse @p tok against @p f; on failure the error is replied.
+ * @param in the injector, for the error reply
+ * @param cmd the command, for `err syntax`
+ * @param tok the token
+ * @param f the field: its name and its maximum
+ * @param out receives the value; not written on false
+ * @return false after an error
+ */
 static bool field(injector_t *in, const char *cmd, const char *tok,
                   const field_t *f, long *out)
 {
@@ -243,7 +274,13 @@ static int take_id(injector_t *in, const char *cmd, char **tok, int *ntok)
     return (int)v;
 }
 
-/** @brief tap, hold and swipe: the checks they share, then the start. */
+/**
+ * @brief tap, hold and swipe: the checks they share, then the start.
+ * @param in the injector
+ * @param kind INJ_G_TAP, INJ_G_HOLD or INJ_G_SWIPE
+ * @param tok the tokens, the command first
+ * @param ntok their count
+ */
 static void cmd_gesture(injector_t *in, inj_gesture_t kind, char **tok,
                         int ntok)
 {
@@ -307,7 +344,11 @@ static void cmd_gesture(injector_t *in, inj_gesture_t kind, char **tok,
     reply(in, "ok %s%s", cmd, c->tag);
 }
 
-/** @brief `status`: the state, the bus counts and contact 0. */
+/**
+ * @brief `status`: the state, the bus counts and contact 0.
+ * @param in the injector
+ * @param now_ms the clock, for the age of the last read
+ */
 static void cmd_status(injector_t *in, uint32_t now_ms)
 {
     const inj_contact_t *c = &in->c[0];
@@ -325,7 +366,11 @@ static void cmd_status(injector_t *in, uint32_t now_ms)
           age, pressing(c) ? 1 : 0, (unsigned)c->px, (unsigned)c->py);
 }
 
-/** @brief `contacts`: every id in use, its gesture, down and point. */
+/**
+ * @brief `contacts`: every id in use, its gesture, down and point.
+ * @param in the injector
+ * @param ntok the line's tokens; the command takes no argument
+ */
 static void cmd_contacts(injector_t *in, int ntok)
 {
     if (ntok != 1) {
@@ -347,7 +392,11 @@ static void cmd_contacts(injector_t *in, int ntok)
     reply(in, "%s", line);
 }
 
-/** @brief `wiring`: ask the glue to listen, in LISTEN only. */
+/**
+ * @brief `wiring`: ask the glue to listen, in LISTEN only.
+ * @param in the injector
+ * @param ntok the line's tokens; the command takes no argument
+ */
 static void cmd_wiring(injector_t *in, int ntok)
 {
     if (ntok != 1) {
@@ -363,7 +412,12 @@ static void cmd_wiring(injector_t *in, int ntok)
     }
 }
 
-/** @brief `confirm scl=GP5`: go ACTIVE after an `ok` verdict. */
+/**
+ * @brief `confirm scl=GP5`: go ACTIVE after an `ok` verdict.
+ * @param in the injector
+ * @param tok the tokens, the command first
+ * @param ntok their count
+ */
 static void cmd_confirm(injector_t *in, char **tok, int ntok)
 {
     if (ntok != 2 || strcmp(tok[1], "scl=GP5") != 0) {
@@ -387,7 +441,12 @@ static void cmd_confirm(injector_t *in, char **tok, int ntok)
     }
 }
 
-/** @brief `release [id=N]`: one contact, or every one without id=. */
+/**
+ * @brief `release [id=N]`: one contact, or every one without id=.
+ * @param in the injector
+ * @param tok the tokens, the command first
+ * @param ntok their count
+ */
 static void cmd_release(injector_t *in, char **tok, int ntok)
 {
     const int id = take_id(in, "release", tok, &ntok);
@@ -415,7 +474,12 @@ static void cmd_release(injector_t *in, char **tok, int ntok)
     }
 }
 
-/** @brief Split one line into tokens and run its command. */
+/**
+ * @brief Split one line into tokens and run its command.
+ * @param in the injector
+ * @param line the line; it is cut into its tokens
+ * @param now_ms the clock
+ */
 static void run_line(injector_t *in, char *line, uint32_t now_ms)
 {
     char *tok[MAX_TOKENS];
@@ -558,14 +622,25 @@ void injector_host_closed(injector_t *in)
 
 /* ------------------------------------------------------------ frames */
 
-/** @brief The point @p num / @p den of the way from @p a to @p b. */
+/**
+ * @brief The point @p num / @p den of the way from @p a to @p b.
+ * @param a the point at 0
+ * @param b the point at @p den
+ * @param num the part gone
+ * @param den the whole; not 0
+ * @return the point
+ */
 static uint16_t lerp(uint16_t a, uint16_t b, uint32_t num, uint32_t den)
 {
     const long d = (long)b - (long)a;
     return (uint16_t)((long)a + d * (long)num / (long)den);
 }
 
-/** @brief The magnitude of @p v. */
+/**
+ * @brief The magnitude of @p v.
+ * @param v the value
+ * @return it without its sign
+ */
 static long labs_(long v) { return v < 0 ? -v : v; }
 
 /**
@@ -605,7 +680,12 @@ static bool swipe_point(const inj_contact_t *c, uint32_t now_ms, uint16_t *x,
     return slowed;
 }
 
-/** @brief The lift of contact @p c was read: done, unless it was released. */
+/**
+ * @brief The lift of contact @p c was read: done, unless it was released.
+ * @param in the injector
+ * @param c the contact; its id is free afterwards
+ * @param now_ms the clock, for the reply's `ms`
+ */
 static void finish(injector_t *in, inj_contact_t *c, uint32_t now_ms)
 {
     if (c->kind != INJ_G_RELEASE) {
@@ -623,7 +703,11 @@ static void finish(injector_t *in, inj_contact_t *c, uint32_t now_ms)
     contact_end(c);
 }
 
-/** @brief The panel acknowledged the frame out at @p now_ms. */
+/**
+ * @brief The panel acknowledged the frame out at @p now_ms.
+ * @param in the injector
+ * @param now_ms the clock; a gesture's time runs from the first frame read
+ */
 static void frame_read(injector_t *in, uint32_t now_ms)
 {
     for (unsigned id = 0; id < N_IDS; ++id) {
@@ -656,7 +740,12 @@ typedef struct {
     uint16_t y;       /**< its row when not lifted         */
 } plan_t;
 
-/** @brief Plan contact @p c's part in a frame published at @p now_ms. */
+/**
+ * @brief Plan contact @p c's part in a frame published at @p now_ms.
+ * @param c the contact; its id is in use
+ * @param now_ms the clock
+ * @return whether it needs the frame, and where it is in it
+ */
 static plan_t plan(const inj_contact_t *c, uint32_t now_ms)
 {
     plan_t p = { .x = c->px, .y = c->py };
@@ -691,7 +780,11 @@ static plan_t plan(const inj_contact_t *c, uint32_t now_ms)
     return p;
 }
 
-/** @brief Publish the next frame when a contact needs one. */
+/**
+ * @brief Publish the next frame when a contact needs one.
+ * @param in the injector
+ * @param now_ms the clock
+ */
 static void publish_next(injector_t *in, uint32_t now_ms)
 {
     plan_t p[N_IDS];
@@ -736,7 +829,11 @@ static void publish_next(injector_t *in, uint32_t now_ms)
     }
 }
 
-/** @brief A gesture under way has a contact the panel was given. */
+/**
+ * @brief A gesture under way has a contact the panel was given.
+ * @param in the injector
+ * @return true while there is one
+ */
 static bool any_down(const injector_t *in)
 {
     for (unsigned id = 0; id < N_IDS; ++id) {

@@ -32,6 +32,7 @@
 
 /**
  * @brief The board itself: the IOmcu's drawing, or its outline and pads.
+ * @param c the canvas
  */
 static void draw_board(gfx_canvas_t *c)
 {
@@ -67,7 +68,15 @@ static void draw_board(gfx_canvas_t *c)
 
 /* --------------------------------------------------------------- drawing */
 
-/** @brief A cross with a dark halo, on a pad that has no button. */
+/**
+ * @brief A cross with a dark halo, on a pad that has no button.
+ * @param c the canvas
+ * @param x the center's column, body pixels
+ * @param y the center's line, body pixels
+ * @param col the cross's colour
+ * @param r half its width and height, px
+ * @param w its strokes' width, px; the halo adds 1px on each side
+ */
 static void cross(gfx_canvas_t *c, int x, int y, gfx_color_t col, int r,
                   int w)
 {
@@ -84,6 +93,11 @@ static void cross(gfx_canvas_t *c, int x, int y, gfx_color_t col, int r,
 /**
  * @brief Draws a vertical trace from @p y0 to @p y1 at column @p x with a dark
  *        halo.
+ * @param c the canvas
+ * @param x its middle column, body pixels
+ * @param y0 its first line, body pixels
+ * @param y1 its last line; may be above @p y0
+ * @param col the colour of its middle 3px; the halo is 7px wide
  */
 static void trace(gfx_canvas_t *c, int x, int y0, int y1, gfx_color_t col)
 {
@@ -94,6 +108,11 @@ static void trace(gfx_canvas_t *c, int x, int y0, int y1, gfx_color_t col)
 /**
  * @brief A disc with a dark ring, as a rounded square so the fit check sees the
  *        shape the label sits on.
+ * @param c the canvas
+ * @param x the center's column, body pixels
+ * @param y the center's line, body pixels
+ * @param r the radius without the ring, px
+ * @param col the colour inside the ring
  */
 static void disc(gfx_canvas_t *c, int x, int y, int r, gfx_color_t col)
 {
@@ -110,6 +129,7 @@ static void disc(gfx_canvas_t *c, int x, int y, int r, gfx_color_t col)
  * are the other two, and they go inside the outline because that is the only
  * room left: the space beside the board is the buttons', and a mark on the
  * pad itself would be under 40 pixels like the pad is.
+ * @param c the canvas
  */
 static void draw_pads_that_are_not_pins(gfx_canvas_t *c)
 {
@@ -251,7 +271,10 @@ static void draw_key(gfx_canvas_t *c, int i, bool asked)
              PK_FONT_HEAD, ink, 1);
 }
 
-/** @brief Draws the pin buttons of both tiers, the picked ones lit. */
+/**
+ * @brief Draws the pin buttons of both tiers, the picked ones lit.
+ * @param c the canvas
+ */
 static void draw_buttons(gfx_canvas_t *c)
 {
     const uint8_t n = outbind_pin_count(s.bind.board);
@@ -262,6 +285,7 @@ static void draw_buttons(gfx_canvas_t *c)
 
 /**
  * @brief Above the PINS table: the protocol list's face, the count, the reason.
+ * @param c the canvas
  */
 static void draw_head(gfx_canvas_t *c)
 {
@@ -289,6 +313,7 @@ static void draw_head(gfx_canvas_t *c)
  * @brief The PROG PORT entry's rows in the left column, with why a key or a
  *        row takes no press: why a pin tapped was refused or how the ask
  *        stands, else what the entry's rows say.
+ * @param c the canvas
  */
 static void draw_entry(gfx_canvas_t *c)
 {
@@ -302,6 +327,7 @@ static void draw_entry(gfx_canvas_t *c)
 /**
  * @brief LAST WRITE: what became of the last write of the binding, the label
  *        over the result, both ending at the box's foot.
+ * @param c the canvas
  */
 static void draw_last_write(gfx_canvas_t *c)
 {
@@ -330,6 +356,7 @@ static void draw_last_write(gfx_canvas_t *c)
 /**
  * @brief The left column: what this protocol holds, in channel order, with the
  *        pad number printed on the board beside each.
+ * @param c the canvas
  */
 static void draw_mine(gfx_canvas_t *c)
 {
@@ -372,7 +399,16 @@ static void draw_mine(gfx_canvas_t *c)
     }
 }
 
-/** @brief A line of the IN USE table, its box not yet placed. */
+/**
+ * @brief A line of the IN USE table, its box not yet placed.
+ * @param t the table, PICKER_USE_MAX lines
+ * @param n the lines it holds
+ * @param kind what the line is
+ * @param proto its group: a protocol, PICKER_USE_PROG or PICKER_USE_IFACE()
+ * @param gpio the pin's GPIO; not shown on a protocol's name
+ * @param channel the pin's channel, -1 for none
+ * @return the lines it holds now; @p n when it is full
+ */
 static uint8_t use_add(picker_use_t *t, uint8_t n, picker_use_kind_t kind,
                        uint8_t proto, uint8_t gpio, int8_t channel)
 {
@@ -387,12 +423,14 @@ static uint8_t use_add(picker_use_t *t, uint8_t n, picker_use_kind_t kind,
 }
 
 /**
- * @brief The IN USE table: the programming port's pin first, because a pin the port
- *        drives is the one a lead must not go on without knowing; then what SETUP
- *        > SENSORS or SUPPLY's PD MINI holds, for the same reason; then the pins other protocols
- *        hold, groups in the order their first pin falls, so the channels count
- *        down the page rather than jumping about with the protocol numbering.
- *        Returns the number of lines.
+ * @brief The IN USE table: the programming port's pin first, because a pin the
+ *        port drives is the one a lead must not go on without knowing; then
+ *        what SETUP > SENSORS or SUPPLY's PD MINI holds, for the same reason;
+ *        then the pins other protocols hold, groups in the order their first
+ *        pin falls, so the channels count down the page rather than jumping
+ *        about with the protocol numbering.
+ * @param t receives the lines with their boxes, body pixels
+ * @return the number of lines, the "+N" line included
  */
 static uint8_t in_use(picker_use_t t[PICKER_USE_MAX])
 {
@@ -501,6 +539,7 @@ bool picker_screen_in_use(uint8_t k, picker_use_t *out)
 /**
  * @brief The right column: the programming port's pin, then pins another protocol
  *        holds, and which one.
+ * @param c the canvas
  */
 static void draw_theirs(gfx_canvas_t *c)
 {
@@ -563,7 +602,10 @@ static void draw_theirs(gfx_canvas_t *c)
     }
 }
 
-/** @brief Draws the open protocol list with its PROG PORT entries. */
+/**
+ * @brief Draws the open protocol list with its PROG PORT entries.
+ * @param c the canvas
+ */
 static void draw_list(gfx_canvas_t *c)
 {
     ui_choice_list(c, pk_pop_rect());

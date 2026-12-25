@@ -18,7 +18,13 @@ typedef struct {
     int           n;    /**< entries in it       */
 } parts_t;
 
-/** @brief One control more. */
+/**
+ * @brief One control more.
+ * @param p the list; a full one takes none
+ * @param id the control
+ * @param arg its argument, 0 without
+ * @param r its rectangle, body pixels
+ */
 static void add(parts_t *p, plane_ctl_id_t id, int arg, gfx_rect_t r)
 {
     if (p->n < PL_PARTS_MAX) {
@@ -39,7 +45,11 @@ gfx_rect_t pl_setup_row(int i)
 
 /* ------------------------------------------------------------- the pages */
 
-/** @brief LIST. */
+/**
+ * @brief LIST: a row a plane, NEW PLANE, and the page keys while there is
+ *        another page.
+ * @param p the list being filled
+ */
 static void list_parts(parts_t *p)
 {
     uint8_t count = 0u;
@@ -56,7 +66,10 @@ static void list_parts(parts_t *p)
     }
 }
 
-/** @brief TYPE: 3 tiles a row. */
+/**
+ * @brief TYPE: 3 tiles a row.
+ * @param p the list being filled
+ */
 static void type_parts(parts_t *p)
 {
     for (int i = 0; i < (int)PLANE_TYPE_COUNT; ++i) {
@@ -67,8 +80,11 @@ static void type_parts(parts_t *p)
     add(p, PLANE_C_CANCEL, 0, ui_footer_rect(UI_FOOTER_SETTINGS));
 }
 
-/** @brief SETUP: the name, a row per count, the target; of a saved plane
- *         RENAME in the name's row and DELETE in the footer. */
+/**
+ * @brief SETUP: the name, a row per count, the target; of a saved plane
+ *         RENAME in the name's row and DELETE in the footer.
+ * @param p the list being filled
+ */
 static void setup_parts(parts_t *p)
 {
     const plane_t *q = plane_ctl_plane();
@@ -99,7 +115,10 @@ static void setup_parts(parts_t *p)
     add(p, PLANE_C_CREATE, 0, ui_footer_rect(UI_FOOTER_SETTINGS));
 }
 
-/** @brief The dots of the drawing. */
+/**
+ * @brief The dots of the drawing.
+ * @param p the list being filled
+ */
 static void dot_parts(parts_t *p)
 {
     const plane_t *q = plane_ctl_plane();
@@ -117,7 +136,10 @@ static void dot_parts(parts_t *p)
     }
 }
 
-/** @brief PLANE: the dots and the chosen servo's card. */
+/**
+ * @brief PLANE: the dots and the chosen servo's card.
+ * @param p the list being filled
+ */
 static void plane_parts(parts_t *p)
 {
     const plane_t *q = plane_ctl_plane();
@@ -146,7 +168,10 @@ static void plane_parts(parts_t *p)
     add(p, PLANE_C_SAVE, 0, ui_footer_rect(UI_FOOTER_SETTINGS));
 }
 
-/** @brief ANGLES: 5 cells a group. */
+/**
+ * @brief ANGLES: 5 cells a group.
+ * @param p the list being filled
+ */
 static void angle_parts(parts_t *p)
 {
     plane_group_t g[PLANE_GROUPS_MAX];
@@ -184,7 +209,10 @@ int pl_pop_count(void)
     }
 }
 
-/** @brief The columns of the list that covers the page. */
+/**
+ * @brief The columns of the list that covers the page.
+ * @return 1 for the targets, else 2
+ */
 static int pop_cols(void)
 {
     return (pl_v.pop == (uint8_t)PLANE_POP_TARGET) ? 1 : 2;
@@ -205,7 +233,10 @@ gfx_rect_t pl_pop_box(void)
     return gfx_rect_make(PL_X + 10, PL_Y + (PL_CH - h) / 2, w, h);
 }
 
-/** @brief A list: its rows and the strip under them. */
+/**
+ * @brief A list: its rows and the strip under them.
+ * @param p the list being filled
+ */
 static void pop_parts(parts_t *p)
 {
     const gfx_rect_t b = pl_pop_box();
@@ -238,7 +269,10 @@ static void question_parts(parts_t *p, bool three)
     add(p, PLANE_C_KEEP, 0, ui_footer_rect(UI_FOOTER_SETTINGS));
 }
 
-/** @brief The controls of the page, whatever covers it. */
+/**
+ * @brief The controls of the page, whatever covers it.
+ * @param p the list being filled
+ */
 static void page_parts(parts_t *p)
 {
     switch ((plane_page_t)pl_v.page) {
@@ -291,7 +325,14 @@ int pl_parts(plane_part_t out[PL_PARTS_MAX])
     return p.n;
 }
 
-/** @brief A control's rectangle in a list; empty for one not in it. */
+/**
+ * @brief A control's rectangle in a list; empty for one not in it.
+ * @param all the list
+ * @param n how many it holds
+ * @param id the control
+ * @param arg its argument
+ * @return the rectangle, body pixels
+ */
 static gfx_rect_t find(const plane_part_t *all, int n, plane_ctl_id_t id,
                        int arg)
 {
