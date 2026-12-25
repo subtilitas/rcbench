@@ -32,15 +32,23 @@ bool srvn_req_void(const srvn_req_t *r, uint32_t stamp, uint32_t safes)
            && (r->kind == SRVN_REQ_ARM || r->kind == SRVN_REQ_ARM_RUN);
 }
 
-/** @brief An ON asked: the hold for it, where one completed.
- *  @param c The controller.  @param r The request.  @param port 1 to 9.
- *  @param ok The controller took the ON.  @param now_ms The clock.
- *  @return @p ok. */
-static bool by_hold(srv_node_t *c, const srvn_req_t *r, unsigned port, bool ok,
-                    uint32_t now_ms)
+void srvn_req_stops(srvn_req_t *r, uint32_t stamp, uint32_t stops)
 {
-    if (ok && r->on != 0u) {
-        srv_node_held(c, r->b, (uint8_t)port, now_ms);
+    if (stamp != stops && r->kind != SRVN_REQ_STALL) {
+        r->b = 0u;
+    }
+}
+
+/** @brief An ON or a set point asked: the hold for it, where one completed.
+ *  @param c The controller.  @param r The request, its b the hold's number.
+ *  @param port 1 to 9.  @param what As srv_node_held()'s.
+ *  @param ok The controller took it.  @param now_ms The clock.
+ *  @return @p ok. */
+static bool by_hold(srv_node_t *c, const srvn_req_t *r, unsigned port,
+                    uint16_t what, bool ok, uint32_t now_ms)
+{
+    if (ok) {
+        srv_node_held(c, r->b, (uint8_t)port, what, now_ms);
     }
     return ok;
 }
@@ -79,11 +87,14 @@ bool srvn_req_apply(srv_node_t *c, const srvn_req_t *r, uint32_t now_ms)
     }
     switch (r->kind) {
     case SRVN_REQ_RAIL:
-        return by_hold(c, r, 1u, srv_node_rail(c, r->on != 0u), now_ms);
-    case SRVN_REQ_PORT:
-        return by_hold(c, r, first_port(r->a), ports(c, r->a, r->on != 0u),
+        return by_hold(c, r, 1u, RCNODE_SPT_RAIL, srv_node_rail(c, r->on != 0u),
                        now_ms);
-    case SRVN_REQ_SETMV:  return srv_node_setmv(c, r->a, r->on != 0u);
+    case SRVN_REQ_PORT:
+        return by_hold(c, r, first_port(r->a), r->a,
+                       ports(c, r->a, r->on != 0u), now_ms);
+    case SRVN_REQ_SETMV:
+        return by_hold(c, r, 1u, SRV_HELD_MV,
+                       srv_node_setmv(c, r->a, r->on != 0u), now_ms);
     case SRVN_REQ_SOURCE: return srv_node_source(c, r->a, r->on);
     case SRVN_REQ_PEAKS:  return srv_node_peaks(c, r->on);
     case SRVN_REQ_ARM:    return srv_node_arm(c, now_ms) == SRV_ARM_OK;

@@ -398,17 +398,13 @@ static void drop_kind(srvn_req_kind_t kind)
     sn.qn = n;
 }
 
-/**
- * @brief Queue a request for the panel.  An OFF is kept apart as a flag or
- *        a mask, so it always fits and goes before every other request,
- *        and it drops the queued ONs it undoes; a set point replaces a queued one; a port ON of several ports
- *        keeps the ports the OFF leaves.  Another request that finds the
- *        queue full is dropped.
- * @param kind srvn_req_kind_t.  @param on Its on.  @param a Its a.
- */
-static void ask(srvn_req_kind_t kind, uint8_t on, uint16_t a)
+/* An OFF is kept apart as a flag or a mask, so it always fits and goes before
+ * every other request, and it drops the queued ONs it undoes; a set point
+ * replaces a queued one; a port ON of several ports keeps the ports the OFF
+ * leaves.  Another request that finds the queue full is dropped. */
+void sn_ask(srvn_req_kind_t kind, uint8_t on, uint16_t a, uint16_t b)
 {
-    const srvn_req_t r = { (uint8_t)kind, on, a, 0u };
+    const srvn_req_t r = { (uint8_t)kind, on, a, b };
     if (!srvn_req_is_off(&r)) {
         if (kind == SRVN_REQ_ARM || kind == SRVN_REQ_ARM_RUN) {
             sn.arm_asked = true;
@@ -450,13 +446,11 @@ static void ask(srvn_req_kind_t kind, uint8_t on, uint16_t a)
     }
 }
 
-void sn_ask(srvn_req_kind_t kind, uint8_t on, uint16_t a, uint16_t b)
+/** @brief sn_ask() by no hold.  @param kind srvn_req_kind_t.
+ *  @param on Its on.  @param a Its a. */
+static void ask(srvn_req_kind_t kind, uint8_t on, uint16_t a)
 {
-    if (kind != SRVN_REQ_STALL && b == 0u) {
-        ask(kind, on, a);
-    } else if (sn.qn < SN_QUEUE) {
-        sn.q[sn.qn++] = (srvn_req_t){ (uint8_t)kind, on, a, b };
-    }
+    sn_ask(kind, on, a, 0u);
 }
 
 void srvn_screen_port_off(unsigned k)
@@ -586,8 +580,8 @@ static void act_off(srvn_part_t p, int k)
     }
 }
 
-/** @brief An ON by its completed 2s hold, with the hold's number.
- *  @param kind RAIL or PORT.  @param a The ports. */
+/** @brief An ON or a set point by its completed 2s hold, with the hold's
+ *         number.  @param kind RAIL, PORT or SETMV.  @param a Its a. */
 static void ask_held(srvn_req_kind_t kind, uint16_t a)
 {
     sn_ask(kind, 1u, a, servo_run_node_number());
@@ -614,7 +608,7 @@ static void act_hold(srvn_part_t p, int k)
         ask_held(SRVN_REQ_PORT, srvn_active_off(&sn.view));
         break;
     case SRVN_P_MV_SET:
-        ask(SRVN_REQ_SETMV, 1u, sn.mv);
+        ask_held(SRVN_REQ_SETMV, sn.mv);
         sn.mv_raise = false;
         sn.mv_pend = true;
         sn.mv_pend_ms = sn.view_ms;

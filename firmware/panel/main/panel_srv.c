@@ -502,10 +502,7 @@ void panel_srv_blec_poll(uint32_t now)
             if (srvn_req_is_off(&m.req)) {
                 run_arm_drop("an OFF or a SAFE came after it", false);
             }
-            if (m.req.kind != (uint8_t)SRVN_REQ_STALL
-                && m.seq != (uint32_t)atomic_load(&s_stop_seq)) {
-                m.req.b = 0u;   /* a hold from before a stop is none now */
-            }
+            srvn_req_stops(&m.req, m.seq, (uint32_t)atomic_load(&s_stop_seq));
             if (!srvn_req_apply(&s_ctl, &m.req, now)) {
                 ESP_LOGW(TAG, "SERVO NODE request %u not taken",
                          (unsigned)m.req.kind);

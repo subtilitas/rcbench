@@ -1143,14 +1143,24 @@ das, SRV_ACCEPT nicht. Ein AUS und ein niedrigerer Sollwert werden immer angenom
 Die Ablehnung hindert ein EIN von vor dem STOP, oder eines, das ein Lauf wiederholt,
 wieder einzuschalten. Das eigene Halten einer Person ist an einer Nummer zu erkennen:
 Auf einer Verbindung, die eine Freigabe hatte, sendet das vollständige 2s-Halten von
-`SCHIENE EIN`, vom EIN eines Ports oder vom EIN der aktiven Ports auf SERVOMODUL
+`SCHIENE EIN`, vom EIN eines Ports, vom EIN der aktiven Ports, von einem höheren
+Sollwert bei Schiene ein oder von START auf SERVO MODUL > TEST für dessen ersten Sollwert
 SRV_GRANT mit der nächsten Nummer und dem geltenden Sollwert, dann SRV_RUN 0, dann das
-EIN (`srv_node_held()`). Das Modul prüft dieses SRV_GRANT wie das eines Laufs. Es beendet
+EIN oder den Sollwert (`srv_node_held()`). Das Modul prüft dieses SRV_GRANT wie das eines Laufs. Es beendet
 die Ablehnung also nur auf einer gebundenen Verbindung bei APP MODE ein, angenommen,
 ohne gesetzten STOP oder PANEL LOST und bei SAFE. Es schaltet nichts auf ARMED, und keine
-Freigabe bleibt danach stehen. Bei einem STOP verwirft das Panel es mit dem EIN. Nach
+Freigabe bleibt danach stehen. Bei einem STOP, SAFE, dem AUS oder
+einer Abschaltung der Schiene verwirft das Panel es mit dem EIN. Nach
 einem Lauf, der mit STOP endete, ist der Weg zurück also `SCHIENE EIN`, das EIN des
-Ports, dann START. Ein EIN ohne solche Nummer wird wie zuvor abgelehnt.
+Ports, dann START. Die Ablehnung ist dann für jedes EIN, jeden Sollwert und
+jedes THROTTLE vorbei. Ein EIN ohne solche Nummer wird wie zuvor abgelehnt.
+
+Bei Schiene aus ist `+0.1` ein Tippen und trägt keine Nummer. Nach einem STOP lehnt das
+Modul diesen höheren Sollwert ab, Grund 16, bis `SCHIENE EIN` gehalten wurde: Die Schiene
+kommt mit dem Sollwert von vor dem STOP, und der höhere folgt mit seinem eigenen Halten.
+
+Ein SRV_RUN 0, dessen Zeit abläuft oder das scheitert, geht erneut, nach 20ms wenn es
+scheiterte, vor jeder späteren Freigabe, jedem ARM, EIN oder Sollwert.
 
 Ein ARM des Laufs ohne seine Freigabe wird mit arm_why 9 abgelehnt; das
 Panel beendet den Lauf und zeigt `DAS SERVOMODUL HÄLT DEN START DIESES LAUFS

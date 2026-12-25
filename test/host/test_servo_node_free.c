@@ -484,6 +484,25 @@ static void after_a_stop(void)
     CHECK(np_off() && np.accepted);
 }
 
+/* After a STOP a higher set point needs its hold's number as an ON does: the
+ * rail then comes on at the new voltage, not at the old one first. */
+TEST_CASE(after_a_stop_a_held_set_point_is_taken)
+{
+    after_a_stop();
+    srvn_screen_ask(SRVN_REQ_SETMV, 0u, 6000u, 0u);
+    run_for(1000u);
+    CHECK_EQ(np.mv, 5000u);                     /* no hold's */
+    srvn_screen_ask(SRVN_REQ_SETMV, 1u, 6000u, servo_run_node_number());
+    run_for(1000u);
+    CHECK_EQ(np.mv, 6000u);
+    CHECK(np_off() && !core_granted());
+    rail_held();
+    run_for(1000u);
+    CHECK(np.rail);
+    CHECK_EQ(np.mv, 6000u);
+    down();
+}
+
 /* The grant of a hold for an ON lasts a few writes.  The node's RUN page does
  * not come for it, so an OFF pressed on the node at any ms of it acts. */
 TEST_CASE(an_off_pressed_during_a_holds_grant_acts)
@@ -540,6 +559,7 @@ int main(void)
     RUN(servo_and_plane_take_over_no_grant);
     RUN(after_a_stop_the_rails_own_hold_is_enough);
     RUN(the_rails_hold_gives_no_other_central_anything);
+    RUN(after_a_stop_a_held_set_point_is_taken);
     RUN(an_off_pressed_during_a_holds_grant_acts);
     return test_summary("servo_node_free");
 }

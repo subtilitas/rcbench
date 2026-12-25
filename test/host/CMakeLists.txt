@@ -1296,6 +1296,9 @@ rcbench_suite(rcnode_sub)
 rcbench_suite(ang_node)
 # The servo node on the panel: its controller on the rcnode central.
 rcbench_suite(srv_node)
+# A completed 2s hold's number for an ON or a set point, and a run's end that
+# got lost (srv_node_go.c).
+rcbench_suite(srv_node_held)
 rcbench_suite(srv_win)
 # The servo node's columns in SERVO and MOTOR files.
 rcbench_suite(log_node_cols)

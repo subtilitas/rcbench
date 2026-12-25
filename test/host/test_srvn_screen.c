@@ -283,6 +283,7 @@ TEST_CASE(a_lower_set_point_goes_at_once_a_raise_while_on_after_its_hold)
     CHECK_EQ(r.kind, SRVN_REQ_SETMV);
     CHECK_EQ(r.a, 5100u);
     CHECK_EQ(r.on, 1u);
+    CHECK(r.b != 0u);           /* its hold's number */
 }
 
 TEST_CASE(set_point_steps_stand_until_the_node_reads_them_back)
@@ -426,6 +427,7 @@ TEST_CASE(a_raise_with_the_rail_off_goes_at_once)
     const srvn_req_t r = next();
     CHECK_EQ(r.kind, SRVN_REQ_SETMV);
     CHECK_EQ(r.a, 5100u);
+    CHECK_EQ(r.b, 0u);          /* a tap has no hold's number */
 }
 
 TEST_CASE(the_source_list_opens_while_safe_and_its_rows_are_taps)
@@ -677,6 +679,12 @@ TEST_CASE(a_rail_trip_ends_the_running_hold_and_drops_the_queued_ons)
     CHECK_EQ(r.kind, SRVN_REQ_PORT);
     CHECK_EQ(r.on, 1u);
     CHECK_EQ(r.a, 0x0002u);
+    CHECK(r.b != 0u);                       /* its hold's number */
+    hold(SRVN_P_ACTIVE_ON, 0, UI_HOLD_S + 0.1f, 1, true);
+    const srvn_req_t all = next();
+    CHECK_EQ(all.kind, SRVN_REQ_PORT);
+    CHECK_EQ(all.on, 1u);
+    CHECK_EQ(all.b, r.b + 1u);
 }
 
 TEST_CASE(a_stop_latched_during_a_hold_ends_it)
