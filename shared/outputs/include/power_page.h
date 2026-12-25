@@ -1,6 +1,6 @@
 /**
  * @file
- * @brief The POWER page (0x43, protocol 4.41) of the remote servo node's
+ * @brief The POWER page (0x43, protocol 4.41) of the servo node's
  *        IOmcu (board 3): the master rail switch, the 9 port switches, what
  *        cut them, and the BEC check.
  *

@@ -63,11 +63,11 @@ typedef enum {
     OUTBIND_BOARD_UNKNOWN = 0,  /**< nothing answered, or unknown identity */
     OUTBIND_BOARD_PICO_HEADER = 1,  /**< Pico form factor, wired by hand    */
     OUTBIND_BOARD_RBMOD = 2,        /**< the rbmod carrier: soldered pins   */
-    /** @brief The remote servo node: a Waveshare Core2350B (RP2350B) on its
+    /** @brief The servo node with a Waveshare Core2350B (RP2350B) on its
      *         carrier, soldered pins (out_board_rsn.c). */
     OUTBIND_BOARD_RSN = 3,
-    /** @brief The rsn9 carrier: an RP2354B soldered on the remote servo
-     *         node's carrier, soldered pins (out_board_rsn9.c). */
+    /** @brief The servo node(9x): an RP2354B soldered on its
+     *         carrier, soldered pins (out_board_rsn9.c). */
     OUTBIND_BOARD_RSN9 = 4,
 } outbind_board_id_t;
 
@@ -76,7 +76,7 @@ typedef enum {
 #define OUTBIND_RBMOD_V1 1u
 #define OUTBIND_RBMOD_V2 2u   /**< rev 2, the one assumed until told      */
 
-/** @brief The most pins any board in this build brings out: the remote
+/** @brief The most pins any board in this build brings out: the
  *         servo node's 27. */
 #define OUTBIND_PINS  27u
 
@@ -153,7 +153,7 @@ typedef struct {
 
 /**
  * @brief The servo outputs a board with soldered pins has at most: 9 on the
- *        remote servo node (S1 to S9), 4 on the rbmod carrier (PWM01 to
+ *        servo node (S1 to S9), 4 on the rbmod carrier (PWM01 to
  *        PWM04).
  *
  * A board with fewer fills the rest of outbind_roles_t.out with

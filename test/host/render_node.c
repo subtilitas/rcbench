@@ -364,7 +364,7 @@ static void srv_traces(nss_trace_t *t, const node_srv_view_t *v)
 }
 
 /**
- * @brief Turn a board 3 view into board 4's: the rsn9 carrier at protocol
+ * @brief Turn a board 3 view into board 4's: the servo node(9x) at protocol
  *        4.44, its rail controller running at 5.02V from VIN 15.02V,
  *        every port switch found, the active outputs PWM slots.
  * @param v The view.

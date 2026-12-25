@@ -1,6 +1,6 @@
 /**
  * @file node_srv.h
- * @brief The servo role (CONFIG_RCNODE_ROLE_SERVO): the remote servo
+ * @brief The servo role (CONFIG_RCNODE_ROLE_SERVO): the servo
  *        node's ES3C28P.  How its parts meet.
  *
  * Task `srv` (node_srv_link.c) owns the UART link to the Core2350B, the

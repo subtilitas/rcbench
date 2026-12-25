@@ -1,6 +1,6 @@
 /**
  * @file link_pages_pass.h
- * @brief The PASS and PASS_STAT pages (0x41, 0x42): the remote servo
+ * @brief The PASS and PASS_STAT pages (0x41, 0x42): the servo
  *        node's pass-through and its pulse capture, board 3 from protocol
  *        4.41 and board 4 from 4.46 (LINK_MINOR_RSN9_PASS).
  *

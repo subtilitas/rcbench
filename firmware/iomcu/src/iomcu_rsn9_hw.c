@@ -1,6 +1,6 @@
 /**
  * @file
- * @brief The rsn9 carrier's hardware layer (IOMCU_BOARD=rsn9); see
+ * @brief The servo node(9x)'s hardware layer (IOMCU_BOARD=rsn9); see
  *        iomcu_rsn9_hw.h.
  *
  * The sampler (F1).  The ADC converts VIN_SENSE (input 2) and RAIL_SENSE

@@ -15,7 +15,7 @@ menu "rcbench node"
         config RCNODE_ROLE_BALANCE
             bool "Balance: an accelerometer axis and an index sensor"
         config RCNODE_ROLE_SERVO
-            bool "Servo: the remote servo node's ES3C28P, the link to its Core2350B"
+            bool "Servo: the servo node's ES3C28P, the link to its Core2350B"
             depends on IDF_TARGET_ESP32S3
     endchoice
 

@@ -1,5 +1,5 @@
 /*
- * A KST session on the remote servo node's common rail: the port of
+ * A KST session on the servo node's common rail: the port of
  * shared/outputs/kst_port.c against the simulated servo of kst_sim.h,
  * whose supply is the PD mini through the session's port switch
  * (prog_rail.h), with the port switches (FITTED 0x1FF) and without them

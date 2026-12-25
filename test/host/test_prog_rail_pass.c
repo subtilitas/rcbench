@@ -1,5 +1,5 @@
 /*
- * The pass-through beside a programming session on the remote servo node's
+ * The pass-through beside a programming session on the servo node's
  * common rail: the PASS page (shared/outputs/pass_page.c) and the rail
  * (prog_rail.c) wired as firmware/iomcu/src/iomcu_rsn.c and iomcu_pass.c
  * wire them.  The rail's active channels are the slots' and programming

@@ -285,7 +285,7 @@ TEST_CASE(edge_change_on_the_first_stamp_is_the_start)
 
 TEST_CASE(wide_layout_reads_bits_past_the_first_byte)
 {
-    /* The remote servo node's layout: bit k is GPIO 16 + k. */
+    /* The servo node's layout: bit k is GPIO 16 + k. */
     e_start(true);
     uint32_t t = 0u;
     uint32_t st = 0u;

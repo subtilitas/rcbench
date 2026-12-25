@@ -1,6 +1,6 @@
 /**
  * @file
- * @brief Programming on the remote servo node's common rail.
+ * @brief Programming on the servo node's common rail.
  *
  * See prog_rail.h.
  *

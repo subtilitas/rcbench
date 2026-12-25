@@ -1,6 +1,6 @@
 /**
  * @file
- * @brief The rsn9 carrier's bring-up words; see rsn9_console.h.
+ * @brief The servo node(9x)'s bring-up words; see rsn9_console.h.
  *
  * SPDX-License-Identifier: MIT
  */

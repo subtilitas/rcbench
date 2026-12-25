@@ -77,10 +77,10 @@ extern "C" {
 #define NODE_SRV_AHEAD_MS    100u  /**< a stamp up to this far after the clock it is compared with is age 0 */
 /** @} */
 
-/** @brief The IOmcu board the node takes: 3, the remote servo node's
+/** @brief The IOmcu board the node takes: 3, the servo node's
  *         Core2350B (OUTBIND_BOARD_RSN in shared/outputs/out_bind.h). */
 #define NODE_SRV_IOMCU_BOARD 3u
-/** @brief The other IOmcu board the node takes: 4, the rsn9 carrier's
+/** @brief The other IOmcu board the node takes: 4, the servo node(9x)'s
  *         RP2354B (OUTBIND_BOARD_RSN9). */
 #define NODE_SRV_IOMCU_BOARD_RSN9 4u
 /** @brief The lowest protocol the node takes: 4.41, the first with board

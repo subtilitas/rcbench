@@ -1,6 +1,6 @@
 /**
  * @file
- * @brief Binding writes on the remote servo node's common rail.
+ * @brief Binding writes on the servo node's common rail.
  *
  * See rail_bind.h.
  *

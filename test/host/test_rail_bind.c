@@ -1,5 +1,5 @@
 /*
- * Binding writes beside a programming session on the remote servo node's
+ * Binding writes beside a programming session on the servo node's
  * common rail (shared/outputs/rail_bind.c, pass_page.c), wired as
  * firmware/iomcu/src/iomcu_pages.c and iomcu_pass.c wire them: the lock is
  * rail_bind_lock() of the POWER page, whether a session is open and the

@@ -1,6 +1,6 @@
 /**
  * @file
- * @brief The remote servo node's PIO block placement; see rsn_pio.h.
+ * @brief The servo node's PIO block placement; see rsn_pio.h.
  *
  * SPDX-License-Identifier: MIT
  */

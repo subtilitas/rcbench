@@ -14,7 +14,7 @@
  * touch display. The IOmcu (input/output microcontroller) is an RP2350 that
  * measures, drives the outputs and runs every protocol with a deadline.
  * CAN (Controller Area Network) at 1Mbit/s connects the two. Sensor nodes,
- * the Dial knob and the remote servo node join over Bluetooth LE (Low
+ * the Dial knob and the servo node join over Bluetooth LE (Low
  * Energy).
  *
  * This reference covers the C code of the repository. The user and build

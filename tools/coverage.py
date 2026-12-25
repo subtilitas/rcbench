@@ -102,7 +102,7 @@ DATA_ONLY = {
     "protocols/prnengine/prn_builtin_gen.c",
     # The rbmod carrier's pin catalogue and role table.
     "shared/outputs/out_board_rbmod.c",
-    # The remote servo node's pin catalogue and role table.
+    # The servo node's pin catalogue and role table.
     "shared/outputs/out_board_rsn.c",
     # The rsn9 carrier's pin catalogue and role table.
     "shared/outputs/out_board_rsn9.c",

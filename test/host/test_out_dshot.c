@@ -29,7 +29,7 @@
 
 #define PIN   6u
 #define OTHER 7u
-/* The remote servo node's S9 (board 3): GPIO 32, every block at base 16. */
+/* The servo node's S9 (board 3): GPIO 32, every block at base 16. */
 #define NODE_S9 32u
 
 /* The one pad the fake follows: PIN, or the case's own. */
