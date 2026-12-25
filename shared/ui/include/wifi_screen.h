@@ -13,9 +13,9 @@
  * needs -- network, password, address, name, access code -- and why the
  * radio went off when it did.
  *
- * HOTSPOT PASSWORD and WEB CODE, two buttons of the radio-off view, each open
- * a view of their own: the value kept and shown as it is, or RANDOM, TYPE A
- * VALUE on the Wi-Fi keyboard (8 to 63 printable characters) and BACK TO
+ * HOTSPOT PASSWORD and ACCESS CODE, two buttons of the radio-off view, each
+ * open a view of their own: the value kept and shown as it is, or RANDOM, TYPE
+ * A VALUE on the Wi-Fi keyboard (8 to 63 printable characters) and BACK TO
  * RANDOM.  The buttons stand only with the radio off, so a change takes effect
  * at the next start of the radio, which the view says.
  *
@@ -140,7 +140,7 @@ typedef enum {
 /** @brief The two values the operator can keep (wa_kept_t). */
 typedef enum {
     WIFI_KEPT_PASS = 0,     /**< HOTSPOT PASSWORD                        */
-    WIFI_KEPT_CODE,         /**< WEB CODE                                */
+    WIFI_KEPT_CODE,         /**< ACCESS CODE                             */
 } wifi_kept_t;
 
 /**
@@ -157,7 +157,7 @@ typedef struct {
     bool         code_on;  /**< the page's access code is on */
     char         kept_pass[WIFI_PASS_MAX + 1]; /**< HOTSPOT PASSWORD; ""
                                                     is RANDOM              */
-    char         kept_code[WIFI_PASS_MAX + 1]; /**< WEB CODE; "" is RANDOM */
+    char         kept_code[WIFI_PASS_MAX + 1]; /**< ACCESS CODE; "" RANDOM */
     bool         save_failed;  /**< the last write of the above failed    */
 
     /* The radio. */
@@ -209,7 +209,7 @@ typedef struct {
 #define WIFI_REQ_WRITES_ON 0x400u   /**< the 2s hold allowed browser writes */
 #define WIFI_REQ_WRITES_OFF 0x800u  /**< BROWSER WRITES OFF was tapped    */
 #define WIFI_REQ_KEPT_PASS 0x1000u  /**< wifi_screen_kept() is HOTSPOT PASSWORD */
-#define WIFI_REQ_KEPT_CODE 0x2000u  /**< wifi_screen_kept() is WEB CODE   */
+#define WIFI_REQ_KEPT_CODE 0x2000u  /**< wifi_screen_kept() is ACCESS CODE */
 
 /**
  * @brief Hand the screen what to show.

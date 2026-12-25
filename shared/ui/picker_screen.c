@@ -540,7 +540,10 @@ static void pick_port(uint8_t port)
 
 int picker_screen_port_shown(void) { return s.port; }
 
-/** @brief Where a COPY S.BUS pin's channel list may stand: above the foot. */
+/**
+ * @brief Where a COPY S.BUS pin's channel list may stand: above the foot.
+ * @return the body's full width, down to the foot
+ */
 static gfx_rect_t copy_bounds(void)
 {
     return gfx_rect_make(0, 0, SCREEN_W, FOOT);

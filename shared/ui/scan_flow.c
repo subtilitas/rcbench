@@ -20,10 +20,10 @@
 
 /** @brief Where the mailbox is: empty, being written, full, being read. */
 enum {
-    MAIL_EMPTY = 0,
-    MAIL_WRITING,
-    MAIL_FULL,
-    MAIL_READING,
+    MAIL_EMPTY = 0, /**< a post or a pull may take it */
+    MAIL_WRITING,   /**< the poster fills the line; a second one is refused */
+    MAIL_FULL,      /**< a line waits for the next frame */
+    MAIL_READING,   /**< the frame task copies the line out */
 };
 
 /** @brief The mailbox of one line, and the frame task's state. */
@@ -109,9 +109,13 @@ void scan_flow_tick(uint32_t now_ms, const ui_bench_status_t *st)
                     SERVO_ACTIVE_SCAN);
 }
 
-/** @brief Whether a run is active, the arm read from @p st: the SERVO
+/**
+ * @brief Whether a run is active, the arm read from @p st: the SERVO
  *         screens' own check (start sequences included) or the bench
- *         ARMED on SERVO. */
+ *         ARMED on SERVO.
+ * @param st the bench status of this frame; NULL counts as not armed
+ * @return true while one is
+ */
 static bool run_active_with(const ui_bench_status_t *st)
 {
     const bool servo_armed = st != NULL && st->armed
@@ -124,7 +128,10 @@ bool scan_flow_run_active(void)
     return run_active_with(ui_router_status());
 }
 
-/** @brief Whether the screen on top takes a scanned line. */
+/**
+ * @brief Whether the screen on top takes a scanned line.
+ * @return false on the splash and on the two update screens
+ */
 static bool screen_takes(void)
 {
     switch (ui_router_current()) {

@@ -28,10 +28,11 @@ _Static_assert(BH >= UI_TAP_MIN, "UPDATES' buttons are a finger tall");
 _Static_assert(RY + RH <= UI_FOOTER_FLOOR, "the card ends over the footer");
 _Static_assert(RX + RW <= UI_PANEL_W - UI_MARGIN, "the card keeps the margin");
 
+/** @brief What a press on UPDATES' own controls began on. */
 enum {
-    HIT_NONE = 0,
-    HIT_CHECK,          /* CHECK FOR UPDATES, or CANCEL while one runs */
-    HIT_SETTINGS,       /* the footer's OPTIONS */
+    HIT_NONE = 0, /**< no control */
+    HIT_CHECK,    /**< CHECK FOR UPDATES, or CANCEL while one runs */
+    HIT_SETTINGS, /**< the footer's OPTIONS */
 };
 
 /** @brief UPDATES' press on CHECK or OPTIONS, and its drawn buffers.  The
@@ -74,6 +75,7 @@ bool upd_busy(const upd_view_t *v)
 
 /**
  * @brief The last check found a newer release, and nothing runs.
+ * @return true then; false while Wi-Fi could not be set up at start
  */
 static bool have_newer(void)
 {
@@ -88,7 +90,11 @@ bool upd_download_allowed(void)
 
 void upd_screen_ask(unsigned req) { u.req |= req; }
 
-/** @brief Whether a check may start now. */
+/**
+ * @brief Whether a check may start now.
+ * @return false with no network, with something in the way (its block) or
+ *         while a job runs
+ */
 static bool check_allowed(void)
 {
     return !u.v.unavailable && u.v.have_net && u.v.block == UPD_WHY_NONE
@@ -96,7 +102,8 @@ static bool check_allowed(void)
 }
 
 /**
- * @brief A busy CHECK is cancelled from the same button.
+ * @brief Whether CHECK's button cancels: it does while a check runs.
+ * @return true then
  */
 static bool cancel_allowed(void)
 {
@@ -140,7 +147,11 @@ bool upd_screen_take_left_cu(void)
 
 /* ------------------------------------------------------------ the texts */
 
-/** @brief Gives the text of the release problem a job found. */
+/**
+ * @brief Gives the text of the release problem a job found.
+ * @param v the job's view; its rel names the problem
+ * @return the text in the language in force
+ */
 static const char *rel_text(const upd_view_t *v)
 {
     switch (v->rel) {
@@ -173,7 +184,11 @@ static const char *rel_text(const upd_view_t *v)
     }
 }
 
-/** @brief Gives the text of the join problem a job found. */
+/**
+ * @brief Gives the text of the join problem a job found.
+ * @param v the job's view; its join names the problem
+ * @return the text in the language in force
+ */
 static const char *join_text(const upd_view_t *v)
 {
     switch (v->join) {
@@ -224,6 +239,8 @@ void upd_blocked_text(upd_why_t why, char *out, size_t n, char *second,
 
 /**
  * @brief Why a job was ended from outside (ABORTED).
+ * @param why what ended it
+ * @return the text in the language in force
  */
 static const char *aborted_text(upd_why_t why)
 {
@@ -243,7 +260,11 @@ static const char *aborted_text(upd_why_t why)
     }
 }
 
-/** @brief Gives the text of a job phase. */
+/**
+ * @brief Gives the text of a job phase.
+ * @param ph the phase
+ * @return the text in the language in force; "" while joining, idle or ended
+ */
 static const char *phase_text(upd_phase_t ph)
 {
     switch (ph) {
@@ -419,7 +440,12 @@ bool upd_settings_free(void)
     return !upd_busy(&u.v) && !upd_wiz_holding() && !upd_wiz_running();
 }
 
-/** @brief Finds UPDATES' own control at a point: CHECK or OPTIONS. */
+/**
+ * @brief Finds UPDATES' own control at a point: CHECK or OPTIONS.
+ * @param x the column, body pixels
+ * @param y the line, body pixels
+ * @return an HIT_* value; HIT_CHECK only while the button does something
+ */
 static int hit_at(int x, int y)
 {
     if (gfx_rect_contains(check_rect(), x, y)
@@ -432,7 +458,10 @@ static int hit_at(int x, int y)
     return HIT_NONE;
 }
 
-/** @brief Acts on a control that was tapped. */
+/**
+ * @brief Acts on a control that was tapped.
+ * @param hit the control, HIT_*
+ */
 static void act(int hit)
 {
     switch (hit) {
@@ -465,7 +494,10 @@ static void reset(void)
     upd_list_reset();
 }
 
-/** @brief Takes a touch event of the UPDATES screen. */
+/**
+ * @brief Takes a touch event of the UPDATES screen.
+ * @param evt the event, body pixels; NULL is ignored
+ */
 static void event(const touch_event_t *evt)
 {
     if (evt == NULL) {
@@ -513,7 +545,10 @@ static void event(const touch_event_t *evt)
     }
 }
 
-/** @brief Runs the UPDATES screen for one frame: its holds. */
+/**
+ * @brief Runs the UPDATES screen for one frame: its holds.
+ * @param dt_s the frame's time, s
+ */
 static void tick(float dt_s)
 {
     upd_remind_drop_if_gone();

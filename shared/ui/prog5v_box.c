@@ -21,7 +21,12 @@
 #include "ui_theme.h"
 
 /** @brief The published state's values (prog_supply_state_t). */
-enum { ST_NONE = 0, ST_UNKNOWN = 1, ST_OFF = 2, ST_ON = 3 };
+enum {
+    ST_NONE = 0,    /**< the board switches no 5V: no box is shown */
+    ST_UNKNOWN = 1, /**< it does, and the state is not read */
+    ST_OFF = 2,     /**< the IOmcu reports it off */
+    ST_ON = 3       /**< the IOmcu reports it on */
+};
 
 /** @brief The box's state, one instance per image. */
 typedef struct {
@@ -127,11 +132,20 @@ bool prog5v_box_last(uint16_t *mv, int16_t *ma, uint16_t *window)
     return ok;
 }
 
-/** @brief The published state, ST_*. */
+/**
+ * @brief The published state, ST_*.
+ * @return an ST_* value; ST_NONE on a board that switches no 5V
+ */
 static unsigned st(void) { return (atomic_load(&p5.state) >> 16) & 0xFFu; }
-/** @brief The published pin. */
+/**
+ * @brief The published pin.
+ * @return the GPIO that switches the 5V
+ */
 static unsigned pin(void) { return (atomic_load(&p5.state) >> 8) & 0xFFu; }
-/** @brief The published holding port, or PROG5V_HELD_NONE. */
+/**
+ * @brief The published holding port, or PROG5V_HELD_NONE.
+ * @return the programming port, or PROG5V_HELD_NONE
+ */
 static unsigned held(void) { return atomic_load(&p5.state) & 0xFFu; }
 
 bool prog5v_box_shown(void) { return st() != ST_NONE; }
@@ -280,7 +294,10 @@ static void post(bool on, prog5v_by_t by, uint32_t cuts)
     p5.on_coming = false;
 }
 
-/** @brief Whether a session of SERVO's programmers has a port. */
+/**
+ * @brief Whether a session of SERVO's programmers has a port.
+ * @return true while KST's or HITEC's session has one
+ */
 static bool in_session(void)
 {
     return p5.ses[PROG5V_SES_KST] || p5.ses[PROG5V_SES_HITEC];
