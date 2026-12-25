@@ -86,8 +86,12 @@
  * An OFF pressed on the node (RAIL OFF, PORT OFF, ALL OFF; nsg_off_here())
  * keeps its output off against every central until a person held anew.  The
  * node tells a new hold from a command on its way by the hold's own time: a
- * hold of 2s that began after the press reaches the node NSG_OFF_MS (2000ms)
- * after it at the soonest, over any link and from a panel of any release.
+ * hold of 2s that began after the press reaches the node 2000ms after it at
+ * the soonest, over any link and from a panel of any release.  NSG_OFF_MS
+ * (2500ms) is 500ms longer: a hold that ran at the press reaches the node
+ * up to that much later over a slow link and by a command sent again.  A
+ * panel that ends such a hold itself (ui_hold_node_off()) needs none of it.
+ * A hold begun in the 500ms after the press is refused once.
  *
  * | What comes after the press | Result |
  * | --- | --- |
@@ -96,7 +100,7 @@
  * | a new GRANT for that port within NSG_OFF_MS | refused: the row's next port, or a hold from before |
  * | a tunnel command that switches a session's supply on (ntun_powers()) | as the ON |
  * | a raise of the set point while such a grant stands, after RAIL OFF or ALL OFF | refused; a lower one is taken |
- * | a THROTTLE above the one in force | the one in force is kept until an ARM or a grant by a new hold; a lower one and 0 are taken |
+ * | the THROTTLE | 0 at once, and each one after it is taken as 0 until an ARM or a grant by a new hold |
  * | an ON held on the node's own screen, an OFF, an ARM | taken as before |
  *
  * RAIL OFF and ALL OFF count for the rail, every port and the throttle, PORT
@@ -138,8 +142,9 @@ extern "C" {
 #define NSG_ACCEPT_MS 2000u
 
 /** @brief An OFF pressed on the node keeps a central's ON off this long, ms:
- *         the hold that enables a voltage, on every screen. */
-#define NSG_OFF_MS 2000u
+ *         the 2000ms hold that enables a voltage, on every screen, and
+ *         500ms for the way of one that ran at the press. */
+#define NSG_OFF_MS 2500u
 
 /** @brief How a grant ended. */
 typedef enum {
@@ -342,7 +347,7 @@ bool nsg_on_ok(const nsg_t *g, uint16_t what, uint16_t set_mv);
 /**
  * @brief An OFF pressed on the node.
  * @param g     The grant.
- * @param p     The policy, whose THROTTLE is held at the one in force.
+ * @param p     The policy, whose THROTTLE goes to 0 and stays there.
  * @param what  RCNODE_SPT_RAIL, which stands for every port too, and port bits.
  * @param thr   The ports a throttle drives (nthr_bound()).
  * @param at_ms When it was pressed.

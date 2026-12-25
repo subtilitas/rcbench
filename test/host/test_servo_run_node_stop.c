@@ -124,6 +124,46 @@ TEST_CASE(the_nodes_own_off_anywhere_in_a_run_ends_it_and_lasts)
     }
 }
 
+/* An OFF on the node anywhere inside the hold that would start a run: the
+ * hold ends and starts nothing, and a new one does. */
+TEST_CASE(the_nodes_own_off_inside_a_hold_starts_nothing)
+{
+    for (int kind = 0; kind < 2; ++kind) {
+        CHECK(started((servo_run_kind_t)kind, 6u));
+        (void)servo_run_stop();
+        run_for(10000u);
+        given_back();
+        caller_up(6u, true);
+        const servo_run_cfg_t c = cfg_of((servo_run_kind_t)kind, 6u);
+        CHECK_EQ(servo_run_configure(&c), SERVO_RUN_CFG_OK);
+        run_for(300u);
+        if (kind == (int)SERVO_RUN_RAUTO) {
+            CHECK(servo_run_zero());
+        }
+        hl_got = SERVO_RUN_NO_HOLD;
+        hl_press(false);
+        for (uint32_t at = 0u; at < 1900u; at += 100u) {
+            if (branch()) {
+                ++v.node_offs;      /* of an output that was off already */
+                run_for(2300u);
+                if (hl_got == SERVO_RUN_GO
+                    || hl_state() == SERVO_RUN_ST_STEPS
+                    || hl_state() == SERVO_RUN_ST_RUNNING) {
+                    T_FAIL("kind %d OFF at %ums of the hold: got %d, state %d",
+                           kind, (unsigned)at, (int)hl_got, (int)hl_state());
+                }
+                hl_lift();
+                CHECK(started((servo_run_kind_t)kind, 6u));
+                branch_end();
+            }
+            run_for(100u);
+        }
+        hl_lift();
+        (void)servo_run_stop();
+        run_for(10000u);
+    }
+}
+
 /** @brief PORT OFFs of the run's port the panel asked. */
 static unsigned g_port_offs;
 
@@ -225,6 +265,7 @@ int main(void)
 {
     RUN(a_connect_the_node_refuses_after_an_off_is_no_error);
     RUN(an_off_ends_a_run_once);
+    RUN(the_nodes_own_off_inside_a_hold_starts_nothing);
     RUN(an_off_on_the_node_in_a_connect_is_asked_again_by_the_panel);
     RUN(the_nodes_own_off_anywhere_in_a_run_ends_it_and_lasts);
     RUN(the_panels_stop_anywhere_in_a_run_gives_the_node_port_back);

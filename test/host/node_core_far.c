@@ -369,6 +369,7 @@ static ble_core_frame_t s_frame;    /**< the last frame built */
 static uint32_t         s_frame_at; /**< when it arrives */
 
 static bool s_mute; /**< the GRANT writes get lost */
+static bool s_deaf; /**< the panel reads no count of the OFFs */
 
 static void core_write(const rcnode_ctl_t *w)
 {
@@ -415,7 +416,9 @@ static void core_ms(srv_node_t *c, uint32_t now, ble_core_frame_t *f)
     node_srv_frame_fill(&s_view, s_sev, &o);
     node_srv_frame_bond(&o, true, s_app, nsw_can_go(&s_view));
     const ble_core_frame_t is = { .panel = o.panel, .arm = o.arm,
-                                  .flags = o.flags, .events = o.events };
+                                  .flags = s_deaf ? o.flags & (uint16_t)~RCNODE_SF_OFFS_MASK
+                                                  : o.flags,
+                                  .events = o.events };
     if (s_link_ms == 0u) {
         *f = is;
         return;
@@ -445,6 +448,7 @@ void core_up(uint16_t mv)
     s_sev = 0u;
     s_app = true;
     s_mute = false;
+    s_deaf = false;
     s_stop_at = 0u;
     s_off_here = 0u;
     s_link_ms = 0u;
@@ -510,6 +514,8 @@ void core_release(void)
 void core_app_mode(bool on) { s_app = on; }
 
 void core_mute(bool on) { s_mute = on; }
+
+void core_deaf(bool on) { s_deaf = on; }
 
 bool core_thr_ok(void) { return nsg_thr_ok(&s_grant); }
 

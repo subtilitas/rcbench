@@ -109,7 +109,7 @@ void nsg_off_here(nsg_t *g, node_srv_pol_t *p, uint16_t what, uint16_t thr,
         g->off_run |= what;
     }
     if ((what & thr) != 0u) {
-        node_srv_pol_thr_keep(p, true);
+        node_srv_pol_thr_shut(p, true);
     }
 }
 
@@ -405,7 +405,7 @@ nsg_arm_t nsg_arm(nsg_t *g, nsa_t *a, node_srv_pol_t *p, uint16_t roles,
     (void)nsa_close(a, NSA_END_APP);
     off_age(g, now_ms);
     if (g->off_new == 0u) {
-        node_srv_pol_thr_keep(p, false);
+        node_srv_pol_thr_shut(p, false);
     }
     g->shut = false;
     g->acc_free = !held;        /* no hold on the node on this link yet */
@@ -424,7 +424,7 @@ node_srv_arm_why_t nsg_hold(nsg_t *g, nsa_t *a, node_srv_pol_t *p,
     if (why == NODE_SRV_ARM_OK) {
         g->acc_free = false;
         g->shut = false;
-        node_srv_pol_thr_keep(p, false);
+        node_srv_pol_thr_shut(p, false);
     }
     if (run && why == NODE_SRV_ARM_OK) {
         grant(g, roles, who);

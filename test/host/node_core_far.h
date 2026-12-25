@@ -71,6 +71,10 @@ void core_app_mode(bool on);
  *  @param on They do. */
 void core_mute(bool on);
 
+/** @brief Whether the panel does not get the count of the OFFs pressed on the
+ *         node, as one that reads none.  @param on It does not. */
+void core_deaf(bool on);
+
 /** @brief The node's THROTTLE rule now (nsg_thr_ok()). */
 bool core_thr_ok(void);
 

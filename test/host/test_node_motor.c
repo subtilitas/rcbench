@@ -989,6 +989,83 @@ TEST_CASE(a_throttle_that_waits_for_0_is_told_once)
     CHECK_EQ(nmot_zero_text(NULL), TX_NMOT_TO_ZERO);
 }
 
+/* An OFF pressed on the node counts for the motor when the rail reads off or
+ * its own output goes off, up to 500ms before or after the count. */
+TEST_CASE(an_off_there_counts_when_it_covers_the_motor)
+{
+    for (unsigned k = 0u; k < 7u; ++k) {
+        nmot_off_t o;
+        memset(&o, 0, sizeof(o));
+        const uint32_t t = 0xFFFFFF00u;         /* across the clock's wrap */
+        const uint16_t on = k == 5u ? S1 : S3 | S1;
+        CHECK(!nmot_off_step(&o, 7u, true, on, S3, t));
+        const bool rail = k != 0u;
+        uint16_t after = k == 1u || k == 6u ? (uint16_t)S1 : on;
+        if (k == 2u) {                          /* another port's OFF */
+            after = S3;
+        }
+        if (k == 6u) {                          /* the state 600ms before */
+            (void)nmot_off_step(&o, 7u, true, after, S3, t + 100u);
+        }
+        bool hit = nmot_off_step(&o, k == 4u ? 7u : 8u, rail, after, S3,
+                                 t + 700u);
+        if (k == 3u) {                          /* the state 100ms later */
+            CHECK(!hit);
+            hit = nmot_off_step(&o, 8u, true, S1, S3, t + 800u);
+        }
+        const bool want = k == 0u || k == 1u || k == 3u;
+        CHECK_EQ(hit, want);
+        CHECK_EQ(o.hits, want ? 1u : 0u);
+        if (want) {
+            const uint32_t at = t + (k == 3u ? 800u : 700u);
+            CHECK(nmot_off_step(&o, 8u, true, S3, S3, at + 2499u));
+            CHECK(!nmot_off_step(&o, 8u, true, S3, S3, at + 2500u));
+            CHECK_EQ(o.hits, 1u);
+        }
+    }
+}
+
+/* 0 from an OFF there to the next ARM, and the band says why: at the OFF
+ * under a throttle and each time it is asked again. */
+TEST_CASE(an_off_there_keeps_the_throttle_at_0_until_the_next_arm)
+{
+    nmot_run_t r;
+    nmot_run_init(&r);
+    nmot_run_take(&r, S3, false);
+    nmot_run_in_t in = good(PAIR_ARMED);
+    in.offs = 5u;                               /* long before the run */
+    (void)pass(&r, &in, 0u);
+    in.thr = 4000u;
+    CHECK_EQ(pass(&r, &in, 1u).thr, 4000u);
+    in.offs = 6u;
+    in.off_new = true;
+    nmot_run_out_t o = pass(&r, &in, 2u);
+    CHECK_EQ(o.thr, 0u);
+    CHECK(o.to_zero && o.drives);
+    CHECK_EQ(o.err, NMOT_ERR_NONE);
+    CHECK_EQ(nmot_zero_text(&r), TX_NMOT_OFF);
+    in.off_new = false;
+    CHECK(!pass(&r, &in, 3u).to_zero);
+    in.thr = 0u;
+    CHECK(!pass(&r, &in, 4u).to_zero);
+    in.thr = 100u;
+    o = pass(&r, &in, 5u);
+    CHECK(o.to_zero);
+    CHECK_EQ(o.thr, 0u);
+    /* A new ARM frees it, but one within 2500ms: the node keeps 0. */
+    for (unsigned soon = 0u; soon < 2u; ++soon) {
+        nmot_run_init(&r);
+        nmot_run_take(&r, S3, false);
+        in = good(PAIR_ARMED);
+        in.offs = 6u;
+        in.off_new = soon != 0u;
+        (void)pass(&r, &in, 10u);
+        in.off_new = false;
+        in.thr = 4000u;
+        CHECK_EQ(pass(&r, &in, 11u).thr, soon != 0u ? 0u : 4000u);
+    }
+}
+
 /*
  * The slider at 100% before the run's first page: the motor stays at 0,
  * and the page alone does not start it; 0 asked after it does.
@@ -1032,6 +1109,8 @@ TEST_CASE(every_limit_holds_its_figure_in_ms)
     CHECK_EQ(NMOT_TELEM_STALE_MS, 2000u);
     CHECK_EQ(NMOT_FIRST_MS, 1000u);
     CHECK_EQ(NMOT_MISS_MS, 1500u);
+    CHECK_EQ(NMOT_OFF_SEEN_MS, 500u);
+    CHECK_EQ(NMOT_OFF_MS, 2500u);
     CHECK_EQ(NMOT_GAP_MS, 300u);
     CHECK_EQ(NMOT_LATE_WINDOW_MS, 10000u);
     CHECK_EQ(NMOT_POLES_RETRY_MS, 1000u);
@@ -1065,6 +1144,8 @@ int main(void)
     RUN(the_throttle_goes_as_0_from_the_node_s_armed_and_counts_from_both);
     RUN(the_bond_and_a_refused_throttle_end_the_run_from_the_arm_on);
     RUN(a_throttle_that_waits_for_0_is_told_once);
+    RUN(an_off_there_counts_when_it_covers_the_motor);
+    RUN(an_off_there_keeps_the_throttle_at_0_until_the_next_arm);
     RUN(no_throttle_goes_before_the_first_page_and_a_0_after_it);
     return test_summary("node_motor");
 }

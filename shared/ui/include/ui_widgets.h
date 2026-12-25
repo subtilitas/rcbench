@@ -565,7 +565,18 @@ typedef struct {
                             before UI_HOLD_S                              */
     uint32_t nav;      /**< ui_router_navigations() at the press: a change
                             of screen ends a running hold                 */
+    uint32_t node_offs; /**< ui_hold_node_off()'s count at the press: an OFF
+                            pressed there ends a running hold             */
 } ui_hold_t;
+
+/**
+ * @brief An OFF was pressed on the servo node: every hold that runs now ends
+ *        without firing, whichever screen has it, and the band says so.  A
+ *        hold of 2s begun before the press would else switch the output on
+ *        again up to 2s after it.  A hold that fired and one begun after
+ *        this are not touched.  UI task only.
+ */
+void ui_hold_node_off(void);
 
 /**
  * @brief Nothing held, nothing fired, nothing flashing.

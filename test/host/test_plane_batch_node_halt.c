@@ -328,6 +328,96 @@ TEST_CASE(an_on_on_its_way_never_follows_an_off)
     CHECK(ways >= 2u);                  /* the ONs lie within */
 }
 
+/* An OFF at every 20ms inside the 2s hold, over links of 0 to 100ms each way,
+ * with the GRANT getting through at once or lost: nothing of that hold
+ * switches the output on.  The panel ends the hold and latches no STOP; one
+ * that does not read the count (the last three) is refused by the node. */
+TEST_CASE(a_hold_that_runs_at_an_off_starts_nothing)
+{
+    unsigned n = 0u;
+    for (unsigned i = 0u; i < 9u; ++i) {
+        if (i % 4u != s_part) {
+            continue;
+        }
+        const uint32_t link = (i % 3u) * 50u;
+        const bool again = (i / 3u) % 2u != 0u;
+        const bool deaf = i >= 6u;
+        up(3u);
+        core_link(link);
+        core_deaf(deaf);
+        bn_ms(500u);
+        bn_start(PLANE_RUN_LIMIT_RUN, false);
+        CHECK(bn_ready());
+        bn_touch(PLANE_C_HOLD, 0, TOUCH_EVENT_DOWN);
+        for (uint32_t at = 0u; pb.hold.down && !pb.hold.fired; at += 20u) {
+            if (branch()) {
+                const uint16_t what = at % 40u == 0u ? RCNODE_SPT_RAIL : 1u;
+                const uint16_t kept = what == 1u ? what : (uint16_t)0xFFFFu;
+                core_mute(again);
+                core_off(what);
+                uint32_t ms = 0u;
+                while (pb.hold.down && !pb.hold.fired) {
+                    bn_ms(20u);
+                    ms += 20u;
+                }
+                const bool fired = pb.hold.fired;
+                bn_ms(300u);
+                core_mute(false);
+                bn_touch(PLANE_C_HOLD, 0, TOUCH_EVENT_UP);
+                bn_ms(5000u);
+                if ((core_did()->on & kept) != 0u || !np_off()
+                    || (!deaf && (run.stopped || core_latched()
+                                  || (fired && ms > 300u)))) {
+                    T_FAIL("link %u, again %d, deaf %d, OFF %x at %u: %x on, "
+                           "off %d, STOP %d, fired %d after %ums",
+                           (unsigned)link, again, deaf, what, (unsigned)at,
+                           core_did()->on, np_off(), run.stopped, fired,
+                           (unsigned)ms);
+                }
+                if (!deaf && at == 1000u) { /* a hold begun after it */
+                    CHECK(bn_ready());
+                    bn_hold();
+                    CHECK(bn_run_out());
+                    CHECK(core_did()->ons >= 2u);
+                }
+                branch_end();
+            }
+            ++n;
+            bn_ms(20u);
+        }
+        down();
+    }
+    CHECK(n >= 80u);
+}
+
+/* A hold begun soon after an OFF is ended by the panel or taken by the node:
+ * never refused there, which would latch a STOP. */
+TEST_CASE(a_hold_begun_after_an_off_latches_no_stop)
+{
+    for (uint32_t link = 0u; link <= 100u; link += 50u) {
+        up(3u);
+        core_link(link);
+        bn_ms(500u);
+        bn_start(PLANE_RUN_LIMIT_RUN, false);
+        core_off(RCNODE_SPT_RAIL);
+        for (uint32_t at = 0u; at <= 1000u; at += 20u) {
+            if (branch()) {
+                bn_hold();
+                bn_ms(5000u);
+                if (run.stopped || core_latched()
+                    || (at >= 900u && core_did()->ons < 2u)) {
+                    T_FAIL("link %u, hold at %u: STOP %d, %u ONs, driven %d",
+                           (unsigned)link, (unsigned)at, run.stopped,
+                           core_did()->ons, pb_driven());
+                }
+                branch_end();
+            }
+            bn_ms(20u);
+        }
+        down();
+    }
+}
+
 int main(int argc, char **argv)
 {
     s_part = argc > 1 ? (unsigned)strtoul(argv[1], NULL, 10) % 4u : 0u;
@@ -335,6 +425,8 @@ int main(int argc, char **argv)
     RUN(the_nodes_page_stays_between_the_ports_of_a_row);
     RUN(an_off_there_under_a_grant_ends_it_and_latches_nothing);
     RUN(an_on_on_its_way_never_follows_an_off);
+    RUN(a_hold_that_runs_at_an_off_starts_nothing);
+    RUN(a_hold_begun_after_an_off_latches_no_stop);
     RUN(a_stop_at_every_10ms_of_a_limit_run_of_two_servos);
     RUN(a_stop_at_every_10ms_of_a_test_of_two_servos);
     return test_summary("plane_batch_node_halt");

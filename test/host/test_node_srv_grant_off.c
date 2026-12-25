@@ -19,10 +19,11 @@ static bool s3_kept(uint32_t t)
 }
 
 /* RAIL OFF stands for every port, PORT OFF for its own.  Without a grant the
- * ON of a hold from before is refused until 2000ms after the press, each
+ * ON of a hold from before is refused until 2500ms after the press, each
  * output by its own press, across the clock's wrap. */
 TEST_CASE(an_off_here_holds_for_the_time_of_a_new_hold)
 {
+    CHECK_EQ(NSG_OFF_MS, 2500u);            /* a hold, and 500ms of its way */
     const uint32_t t0 = 0xFFFFFC00u;
     linked_at(t0);
     nsg_off_here(&g, &p, 1u << 2, 0u, t0);
@@ -78,7 +79,7 @@ TEST_CASE(an_off_here_holds_until_the_next_grant)
 }
 
 /* The row's next GRANT, by the hold of before: refused on the way to the port
- * pressed OFF, taken for another port and 2000ms after the press. */
+ * pressed OFF, taken for another port and 2500ms after the press. */
 TEST_CASE(a_grant_on_its_way_is_refused_after_an_off_here)
 {
     for (unsigned i = 0u; i < 4u; ++i) {
@@ -86,8 +87,8 @@ TEST_CASE(a_grant_on_its_way_is_refused_after_an_off_here)
         CHECK(nsg_run_end(&g, true, 2000u));
         nsg_off_here(&g, &p, i == 0u   ? RCNODE_SPT_RAIL
                              : i == 1u ? 1u << 0 : 1u << 2, 0u, 2000u);
-        const uint32_t t = 2000u + (i == 3u ? NSG_OFF_MS : 1999u);
-        (void)run(2000u, 3950u);
+        const uint32_t t = 2000u + (i == 3u ? NSG_OFF_MS : NSG_OFF_MS - 1u);
+        (void)run(2000u, 4450u);
         p.ka_ms = t;
         p.answer_ms = t;
         const nsg_go_t o = go_of(8u);
@@ -97,9 +98,9 @@ TEST_CASE(a_grant_on_its_way_is_refused_after_an_off_here)
     }
 }
 
-/* No THROTTLE above the one in force after an OFF here, over an ARM from
- * before too; a lower one counts, and an ARM by a new hold frees it. */
-TEST_CASE(an_off_here_holds_the_throttle_down)
+/* The THROTTLE goes to 0 with an OFF that covers it and stays there, over an
+ * ARM of a hold that ran at the press too; a new hold's ARM frees it. */
+TEST_CASE(an_off_here_takes_the_throttle_to_0)
 {
     linked_at(0u);
     node_srv_arm_why_t why = NODE_SRV_ARM_OK;
@@ -112,13 +113,14 @@ TEST_CASE(an_off_here_holds_the_throttle_down)
     node_srv_pol_throttle(&p, 30u, 4000u);
     CHECK_EQ(p.thr, 4000u);
     nsg_off_here(&g, &p, 1u << 5, 1u << 5, 40u);
-    node_srv_pol_throttle(&p, 50u, 6000u);
-    CHECK_EQ(p.thr, 4000u);
+    CHECK_EQ(p.thr, 0u);                            /* at the press */
+    node_srv_out_t out;
+    node_srv_pol_step(&p, 45u, &out);
+    CHECK_EQ(out.throttle, 0u);
+    node_srv_pol_throttle(&p, 50u, 4000u);
+    CHECK_EQ(p.thr, 0u);
     CHECK_EQ(p.thr_ms, 50u);                        /* and does not age */
-    node_srv_pol_throttle(&p, 60u, 1000u);
-    node_srv_pol_throttle(&p, 70u, 4000u);
-    CHECK_EQ(p.thr, 1000u);
-    for (uint32_t t = 100u; t <= 2100u; t += 1000u) {
+    for (uint32_t t = 140u; t <= 2540u; t += 1200u) {
         node_srv_pol_safe(&p);
         (void)run(t, t);
         CHECK_EQ(nsg_arm(&g, &a, &p, LINK_ARM_ALL, k_addr, true, true, t, &why),
@@ -126,7 +128,7 @@ TEST_CASE(an_off_here_holds_the_throttle_down)
         p.arm = NODE_SRV_ARMED;
         node_srv_pol_throttle(&p, t, 0u);
         node_srv_pol_throttle(&p, t, 2000u);
-        CHECK_EQ(p.thr, t < 2100u ? 0u : 2000u);
+        CHECK_EQ(p.thr, t < 2540u ? 0u : 2000u);
     }
 }
 
@@ -135,6 +137,6 @@ int main(void)
     RUN(an_off_here_holds_for_the_time_of_a_new_hold);
     RUN(an_off_here_holds_until_the_next_grant);
     RUN(a_grant_on_its_way_is_refused_after_an_off_here);
-    RUN(an_off_here_holds_the_throttle_down);
+    RUN(an_off_here_takes_the_throttle_to_0);
     return test_summary("node_srv_grant_off");
 }

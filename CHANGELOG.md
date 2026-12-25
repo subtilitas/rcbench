@@ -50,8 +50,9 @@ history is in git.
   the bench cannot know where it stands. They said "slowly". Keep hands and tools clear of the
   surfaces.
 - Safety: after `RAIL OFF`, `PORT OFF` or `ALL OFF` pressed on the servo node, a command of the panel that
-  was already on its way no longer switches that output on for up to 0.2s. The node refuses it until a new hold of
-  2s, and keeps the throttle at or below the one in force until a new ARM.
+  was already on its way, or a 2s hold that was running on the panel, no longer switches that output on. The node
+  refuses such a command for 2.5s, and the panel ends the hold and says so. A motor on that output goes to 0 and stays
+  there until a new ARM.
 - SERVO > PLANE > EDIT PLANE: RENAME gives a plane on the card another name, its batches stay with it.
   DELETE PLANE takes the plane and its batches off the card after a card that asks and a 2s hold; the
   servos' runs stay. Both are refused while an output is on. A power loss in the middle leaves the

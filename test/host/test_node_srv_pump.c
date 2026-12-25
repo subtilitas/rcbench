@@ -975,7 +975,7 @@ static void press_rail_off(void)
 
 /* RAIL OFF as the pump takes the ON that waited before it, or after a port's
  * ON was taken and before it went out: neither goes out, and a central's next
- * one only 2000ms after the press. */
+ * one only 2500ms after the press. */
 TEST_CASE(an_on_in_the_queue_does_not_pass_an_off_pressed_here)
 {
     linked();
@@ -995,7 +995,7 @@ TEST_CASE(an_on_in_the_queue_does_not_pass_an_off_pressed_here)
         CHECK(!nsp_busy(&s_pw));
         CHECK_EQ(s_pw.end.what, 1u << 2);
         CHECK_EQ(s_pw.end.why, NODE_SRV_PW_OFF_OWED);
-        run(1900u);
+        run(2400u);
         CHECK_EQ(s_pol.arm, NODE_SRV_ARMED);    /* no STOP, no SAFE */
         post_on(2u);
         run(40u);

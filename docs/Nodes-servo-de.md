@@ -556,22 +556,31 @@ Einen Ausgang, den `SCHIENE AUS`, `PORT AUS` oder `ALLES AUS` auf dem
 Bildschirm des Moduls ausschaltet, schaltet kein Central wieder ein, bis ein
 Mensch neu gehalten hat. Das Modul erkennt ein neues Halten an der Zeit: ein
 Halten von 2s, das nach dem Druck beginnt, erreicht das Modul frühestens
-2000ms danach (`NSG_OFF_MS`), über jede Verbindung und von einem Panel jeder
-Version. Was vorher ankommt, war schon unterwegs.
+2000ms danach, über jede Verbindung und von einem Panel jeder Version. Das
+Modul wartet 2500ms (`NSG_OFF_MS`): ein Halten, das beim Druck schon lief,
+kommt um den Weg über die Verbindung später als 2000ms an. Was vor den 2500ms
+ankommt, wird abgelehnt.
+
+Das Panel beendet sein eigenes Halten: Mit dem nächsten Frame des Moduls, der
+den Druck zählt (alle 100ms), endet jedes laufende 2s-Halten am Panel ohne
+Befehl, ebenso eines, das in den 500ms danach beginnt. Das Band zeigt `Halten
+beendet: Am Servomodul wurde AUS gedrückt. Neu halten.`
 
 | Was nach dem Druck ankommt | Ergebnis |
 | --- | --- |
-| SRV_POWER EIN für den Ausgang innerhalb von 2000ms | abgelehnt, Grund 4 (OFF OWED) |
+| SRV_POWER EIN für den Ausgang innerhalb von 2500ms | abgelehnt, Grund 4 (OFF OWED) |
 | dasselbe, solange die Freigabe eines Laufs steht, die des Panels oder die der RUN-Karte | abgelehnt bis zur nächsten Freigabe, gleich wie lange der Lauf weitergeht |
-| SRV_GRANT für den Port innerhalb von 2000ms: der nächste Port einer Reihe | abgelehnt |
+| SRV_GRANT für den Port innerhalb von 2500ms: der nächste Port einer Reihe oder ein Halten, das beim Druck lief | abgelehnt |
 | ein WRITE im Tunnel von KST ENTER oder REBOOT, Hitec POWER, ESC wire ENTER oder YGE ENTER, solange der Ausgang eines Programmierports ausgehalten wird | CLOSED 5; CLOSE, LEAVE und ABORT gehen durch |
 | SRV_SETMV über dem geltenden Sollwert, solange die Freigabe eines Laufs steht, nach `SCHIENE AUS` oder `ALLES AUS` | abgelehnt, Grund 16 |
-| SRV_THR über dem geltenden THROTTLE | das geltende THROTTLE bleibt; ein kleineres und 0 werden angenommen |
+| das THROTTLE | geht mit dem Druck auf 0; jedes SRV_THR danach wird als 0 angenommen |
 
 `SCHIENE AUS` und `ALLES AUS` gelten für die Schiene, alle 9 Ports und das
 THROTTLE, `PORT AUS` für seinen Port und für ein THROTTLE auf diesem Port. Das
 THROTTLE ist wieder frei mit einer am Modul gehaltenen ARM- oder RUN-Karte oder
-mit dem SRV_ARM eines gebundenen Centrals ab 2000ms nach dem Druck. Die
+mit dem SRV_ARM eines gebundenen Centrals ab 2500ms nach dem Druck. Auch das Panel
+sendet in einem Motorlauf ab dann 0, und das Band zeigt `DER MOTOR BLEIBT BEI 0:
+AM SERVOMODUL WURDE AUS GEDRÜCKT. AUF SAFE, DANN NEU ARM`. Die
 Freigabe steht weiter und das Modul bleibt ARMED, es entsteht also kein
 `STOP GESETZT`. Ein EIN, das auf dem Bildschirm des Moduls gehalten wird, gilt
 sofort.
@@ -579,11 +588,18 @@ sofort.
 Aktuelle Einschränkungen:
 
 - Ohne die Freigabe eines Laufs kann ein Panel, das die Bits 14 und 15 des Frames nicht liest, mit einem
-  VERBINDEN oder einem Einrichten weitermachen und mehr als 2000ms nach dem
+  VERBINDEN oder einem Einrichten weitermachen und mehr als 2500ms nach dem
   Druck ein EIN verlangen: dieses EIN wird angenommen.
+- Ein solches Panel beendet auch sein Halten nicht. Das Modul lehnt das
+  SRV_GRANT dieses Haltens innerhalb von 2500ms ab, und am Panel ist
+  `STOP GESETZT`; ein SRV_GRANT, das 1000ms ohne Antwort blieb, wird erneut
+  gesendet und kann später ankommen: es wird angenommen.
 - Ohne die Freigabe eines Laufs gelten für SRV_SETMV die Regeln wie sonst: ein
   höherer Sollwert schaltet nichts ein.
-- Das Panel zeigt nicht an, dass das Modul das THROTTLE unten hält.
+- Ein ARM oder EIN, das an einem anderen Central in den 500ms nach dem Druck
+  gehalten wird, wird einmal abgelehnt oder lässt das THROTTLE bei 0: neu halten.
+- Der Frame nennt den Ausgang des Drucks nicht. Das Panel rechnet ihn dem Motor
+  zu, wenn die Schiene aus ist oder ein Port des Motors binnen 500ms ausgeht.
 
 ### Der Kanalstrom
 

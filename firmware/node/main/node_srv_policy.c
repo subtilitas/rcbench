@@ -165,9 +165,12 @@ void node_srv_pol_thr_age(node_srv_pol_t *p, uint32_t now_ms)
     }
 }
 
-void node_srv_pol_thr_keep(node_srv_pol_t *p, bool keep)
+void node_srv_pol_thr_shut(node_srv_pol_t *p, bool shut)
 {
-    p->thr_keep = keep;
+    p->thr_shut = shut;
+    if (shut) {
+        p->thr = 0u;
+    }
 }
 
 void node_srv_pol_throttle(node_srv_pol_t *p, uint32_t now_ms, uint16_t value)
@@ -177,8 +180,8 @@ void node_srv_pol_throttle(node_srv_pol_t *p, uint32_t now_ms, uint16_t value)
         return;
     }
     p->thr_aged = false;
-    if (p->thr_keep && value > p->thr) {
-        value = p->thr;
+    if (p->thr_shut) {
+        value = 0u;
     }
     p->thr = value > LINK_THROTTLE_MAX ? (uint16_t)LINK_THROTTLE_MAX : value;
     p->thr_ms = now_ms;
