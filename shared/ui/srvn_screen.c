@@ -1077,10 +1077,8 @@ void srvn_screen_set_view(const srv_view_t *v, uint32_t now_ms)
     srv_log_tell(&sn.log, &sn.log_io);
     mv_settle(&next, now_ms);
     news(&next);
-    sn_ext_view(&next, now_ms);
-    if (!sn.mv_raise && !sn.mv_pend) {
-        sn.mv = srvn_set_mv(&next);
-    }
+    /* Before the runs' steps: what stops one is read from the view, and a STOP
+     * that comes with an OFF is seen with it (svs_run_watch()). */
     sn.view_ms = now_ms;
     /* next is copied whole from the view, padding included: a padding
      * byte costs a repaint at most. */
@@ -1088,6 +1086,10 @@ void srvn_screen_set_view(const srv_view_t *v, uint32_t now_ms)
     if (memcmp(&next, &sn.view, sizeof(next)) != 0) {
         sn.view = next;
         srvn_screen_invalidate();
+    }
+    sn_ext_view(&next, now_ms);
+    if (!sn.mv_raise && !sn.mv_pend) {
+        sn.mv = srvn_set_mv(&next);
     }
 }
 
