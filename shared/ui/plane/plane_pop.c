@@ -145,6 +145,11 @@ static ask_t question(char *why, size_t n)
         return (ask_t){ TX_PL_CHANGED_TITLE, TX_SET_STAY, TX_ED_READ_AGAIN,
                         TX_PL_HOLD_OVERWRITE };
     }
+    if (pl_v.pop == (uint8_t)PLANE_POP_DELETE) {
+        (void)snprintf(why, n, TR(PL_DELETE_WHY), name);
+        return (ask_t){ TX_PL_DELETE_TITLE, TX_PL_BACK, TX_COUNT,
+                        TX_PL_HOLD_DELETE };
+    }
     if (pl_v.pop == (uint8_t)PLANE_POP_UNSAVED) {
         (void)snprintf(why, n, "%s", TR(PB_UNSAVED_WHY));
         return (ask_t){ TX_PB_UNSAVED_TITLE, TX_PL_BACK, TX_PB_LEAVE_IT,
@@ -195,15 +200,26 @@ static void draw_question(gfx_canvas_t *c)
     if (q.discard != TX_COUNT) {
         pl_button(c, PLANE_C_DISCARD, 0, ui_tr(q.discard), true, false);
     }
-    if (pl_v.pop == (uint8_t)PLANE_POP_CHANGED) {
+    if (pl_asks_hold()) {
+        /* DELETE is in the danger colour from the start and brightens. */
+        const bool gone = pl_v.pop == (uint8_t)PLANE_POP_DELETE;
         ui_hold_button(c, pl_rect(PLANE_C_KEEP, 0), ui_tr(q.keep),
-                       UI_PANEL_HI, UI_DANGER, &pl_v.hold, pl_v.hold.down,
-                       true, UI_FONT_BAND);
+                       gone ? UI_DANGER : UI_PANEL_HI,
+                       gone ? gfx_lerp(UI_DANGER, GFX_WHITE, 120) : UI_DANGER,
+                       &pl_v.hold, pl_v.hold.down, true, UI_FONT_BAND);
     } else {
         pl_button(c, PLANE_C_KEEP, 0, ui_tr(q.keep), true,
                   pl_v.pop == (uint8_t)PLANE_POP_LEAVE
                       || pl_v.pop == (uint8_t)PLANE_POP_UNSAVED);
     }
+}
+
+void pl_draw_delete(gfx_canvas_t *c)
+{
+    ui_button_ink(c, pl_rect(PLANE_C_DELETE, 0),
+                  pl_locked() ? TR(PL_CREATING) : TR(PL_DELETE), UI_PANEL_HI,
+                  UI_DANGER, pl_pressed(PLANE_C_DELETE, 0), !pl_locked(),
+                  UI_FONT_BODY);
 }
 
 void pl_draw_pop(gfx_canvas_t *c)
@@ -217,6 +233,7 @@ void pl_draw_pop(gfx_canvas_t *c)
     case PLANE_POP_LEAVE:
     case PLANE_POP_CHANGED:
     case PLANE_POP_LOSE:
+    case PLANE_POP_DELETE:
     case PLANE_POP_UNPLUG:
     case PLANE_POP_UNSAVED:
         draw_question(c);

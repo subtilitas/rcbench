@@ -2,7 +2,7 @@
  * @file render_plane_fine.c
  * @brief FINE CENTER's pages for tools/render_ui.py (render_plane_int.h).
  *
- * The view struct is posed; no firmware path fills it.
+ * The view struct is posed; plane_batch_fine.c fills it from a run.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -48,6 +48,13 @@ void rplane_pose_fine(const char *what)
         { "last", { .page = PLANE_FINE_LINKAGE, .us = 40, .left_s = 42u } },
         { "write", { .page = PLANE_FINE_WRITE, .at = 3u, .of = 5u } },
         { "check", { .page = PLANE_FINE_CHECK, .us = 6, .left_s = 42u } },
+        { "back", { .page = PLANE_FINE_CHECK } },
+        { "held-old", { .page = PLANE_FINE_ON, .why = PLANE_FINE_WHY_ENDED,
+                        .held = PLANE_FINE_HELD_OLD } },
+        { "held-new", { .page = PLANE_FINE_ON, .why = PLANE_FINE_WHY_ENDED,
+                        .held = PLANE_FINE_HELD_NEW } },
+        { "unknown", { .page = PLANE_FINE_ON, .why = PLANE_FINE_WHY_ENDED,
+                       .held = PLANE_FINE_HELD_UNKNOWN } },
         { "rudder", { .page = PLANE_FINE_ON } },
     };
     for (size_t i = 0u; i < sizeof(k_view) / sizeof(k_view[0]); ++i) {
@@ -58,6 +65,8 @@ void rplane_pose_fine(const char *what)
         (void)rplane_pose_single(strcmp(what, "rudder") == 0
                                      ? "fifth-center" : "first-center");
         pb.b.node_off = false;
+        pb.b.step = (uint8_t)(off ? PLANE_STEP_FINE : PLANE_STEP_FINING);
+        pb.res.code = SERVO_RUN_C_STOP;
         pb.fine = k_view[i].v;
         pb.fine.step_us = 2u;
         pb.fine.most_us = 40u;

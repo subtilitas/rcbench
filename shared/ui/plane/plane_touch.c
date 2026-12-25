@@ -86,7 +86,7 @@ static void select_open(void)
 /** @brief SAVE. */
 static void save_tapped(void)
 {
-    if (!plane_ctl_dirty() || plane_ctl_saving()) {
+    if (!plane_ctl_dirty() || plane_ctl_saving() || plane_ctl_moving()) {
         return;
     }
     pl_save(false);
@@ -95,7 +95,9 @@ static void save_tapped(void)
 /** @brief BATCH: the choice of the run, for a saved plane. */
 static void batch_tapped(void)
 {
-    if (plane_ctl_dirty() || plane_ctl_saving()) {
+    if (plane_ctl_moving()) {
+        ui_action_refused(TR(PL_CREATING));
+    } else if (plane_ctl_dirty() || plane_ctl_saving()) {
         ui_action_refused(TR(PB_SAVE_FIRST));
     } else if (plane_batch_order(plane_ctl_plane(), PLANE_RUN_LIMIT_RUN,
                                  pl_ports(), NULL) == 0u) {
@@ -216,11 +218,14 @@ static bool act_pop(const plane_part_t *p)
     }
 }
 
-/** @brief Whether a control changes the new plane or drops it. */
+/** @brief Whether a control changes the plane of SETUP, drops it or leaves
+ *         it while the card has it in hand. */
 static bool changes_new(uint8_t id)
 {
     return id == (uint8_t)PLANE_C_NAME || id == (uint8_t)PLANE_C_COUNT
-           || id == (uint8_t)PLANE_C_TARGET || id == (uint8_t)PLANE_C_CANCEL;
+           || id == (uint8_t)PLANE_C_TARGET || id == (uint8_t)PLANE_C_CANCEL
+           || id == (uint8_t)PLANE_C_RENAME || id == (uint8_t)PLANE_C_DELETE
+           || (id == (uint8_t)PLANE_C_CREATE && plane_ctl_moving());
 }
 
 /** @brief A control of LIST, TYPE and SETUP. @return false for another's. */
@@ -263,6 +268,10 @@ static bool act_new(const plane_part_t *p)
         return true;
     case PLANE_C_TARGET:
         pl_pop_open(PLANE_POP_TARGET);
+        return true;
+    case PLANE_C_RENAME:
+    case PLANE_C_DELETE:
+        pl_move_tapped((plane_ctl_id_t)p->id);
         return true;
     case PLANE_C_CREATE:
         pl_create();
@@ -386,9 +395,10 @@ void pl_event(const touch_event_t *evt)
             (void)pb_press();
         }
         pb_fine_press(v.down.id);
-        if (v.down.id == (uint8_t)PLANE_C_KEEP
-            && v.pop == (uint8_t)PLANE_POP_CHANGED) {
-            ui_hold_begin(&v.hold, TX_PL_HINT_OVERWRITE);
+        if (v.down.id == (uint8_t)PLANE_C_KEEP && pl_asks_hold()) {
+            ui_hold_begin(&v.hold, v.pop == (uint8_t)PLANE_POP_DELETE
+                                       ? TX_PL_HINT_DELETE
+                                       : TX_PL_HINT_OVERWRITE);
         }
         ++v.rev;
         return;
@@ -409,8 +419,7 @@ void pl_event(const touch_event_t *evt)
         return;
     }
     const plane_part_t p = v.down;
-    const bool held = p.id == (uint8_t)PLANE_C_KEEP
-                      && v.pop == (uint8_t)PLANE_POP_CHANGED;
+    const bool held = p.id == (uint8_t)PLANE_C_KEEP && pl_asks_hold();
     v.press = false;
     v.down.id = (uint8_t)PLANE_C_NONE;
     ++v.rev;

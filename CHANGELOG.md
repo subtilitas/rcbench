@@ -58,6 +58,12 @@ history is in git.
 - The guide and the web help say how CENTER and CENTER ALL move a servo: at its own full speed, as
   the bench cannot know where it stands. They said "slowly". Keep hands and tools clear of the
   surfaces.
+- SERVO > PLANE > EDIT PLANE: RENAME gives a plane on the card another name, its batches stay with it.
+  DELETE PLANE takes the plane and its batches off the card after a card that asks and a 2s hold; the
+  servos' runs stay. Both are refused while an output is on. A power loss in the middle leaves the
+  plane as it was or the new state.
+- SERVO > PLANE > BATCH: the card of CENTER says `HANDS OFF: each servo moves at its own full speed`
+  beside the hold, and the page says it while a servo goes to the center, on the bench and on an RSN9.
 
 ## 0.24.1-rc7 - 2026-12-25
 

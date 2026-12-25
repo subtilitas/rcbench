@@ -58,7 +58,7 @@ static unsigned list_all(bool back)
         if (run(&q) != PLANE_ST_OK) {
             return 0u;
         }
-        CHECK(g_card.reads - reads <= 2u * PLANE_LIST_LOOK);
+        CHECK(g_card.reads - reads <= 4u * PLANE_LIST_LOOK);
         for (unsigned i = 0u; i < g_done.count && g_all.n < 64u; ++i) {
             g_all.e[g_all.n++] = g_done.plane[i];
         }

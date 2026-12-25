@@ -396,6 +396,10 @@ static void draw_center(gfx_canvas_t *c)
     button(c, PLANE_C_LEAVE_PORT, 0, true, false);
     button(c, PLANE_C_SKIP, 0, true, false);
     button(c, PLANE_C_SAVE_AGAIN, 0, true, false);
+    /* Beside the hold, whatever the card above says. */
+    const gfx_rect_t warn = ui_footer_rect(UI_FOOTER_SETTINGS);
+    (void)pb_para(c, warn.x + 10, warn.y + 2, warn.w - 10, 2, TR(PB_FULL_SPEED),
+                  UI_WARN);
     draw_hold(c);
 }
 
@@ -504,7 +508,7 @@ static void draw_running(gfx_canvas_t *c)
      * with the pulse on. */
     const bool other = pb.ask && pb.asked.kind == SERVO_ASK_SERVO;
     const bool end = pb.ask && pb.asked.kind == SERVO_ASK_END;
-    pb_draw_head(c, center    ? TR(PB_CENTERING)
+    pb_draw_head(c, center    ? TR(PB_RUNS)
                  : other || end ? TR(PB_WAITS)
                  : pb.ask  ? TR(PB_HOLDS)
                            : TR(PB_RUNS), other || end ? UI_WARN : UI_DANGER);
@@ -529,9 +533,8 @@ static void draw_running(gfx_canvas_t *c)
         draw_hold(c);
         return;
     }
-    if (!center) {
-        (void)pb_para(c, CX, PL_Y + 126, CW, 2, pb.st.phase, UI_TEXT);
-    }
+    (void)pb_para(c, CX, PL_Y + 126, CW, 2,
+                  center ? TR(PB_CENTERING) : pb.st.phase, UI_TEXT);
     if (!center && pb.st.steps != 0u) {
         (void)snprintf(buf, sizeof(buf), TR(PB_STEP_OF),
                        (unsigned)pb.st.step, (unsigned)pb.st.steps);

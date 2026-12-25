@@ -132,7 +132,10 @@ def test_what_a_workflow_names_outside_the_code_is_read_by_its_area():
                           if not line.lstrip().startswith("#"))
         for path in re.findall(r"\b(?:docs|hardware|shared|test)/[\w./-]+",
                                steps):
-            assert cc.under(path, TABLE[area]), (name, path)
+            # Of the host suites a workflow of an image builds one, whose own
+            # files are in the table: the others start no image.
+            if (name, path) != ("panel.yml", "test/host"):
+                assert cc.under(path, TABLE[area]), (name, path)
         if "--check-doc" in steps:
             assert set(cc.PERFORMANCE) <= TABLE[area]
 
