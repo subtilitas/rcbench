@@ -179,14 +179,14 @@ void bal_ctl_hold(bal_ctl_t *c, bool on, uint32_t now_ms)
 }
 
 bool bal_ctl_target(const bal_ctl_t *c, bleu_addr_t *addr, bool *linked,
-                    uint8_t version[3], bool *down)
+                    fw_version_t *version, bool *down)
 {
     if (c == NULL || linked == NULL || version == NULL
         || !rnode_target(&c->core, c->cfg.addr, addr, down)) {
         return false;
     }
     *linked = c->linked && c->info_ok && c->bat_known;
-    memcpy(version, c->fw, 3u);
+    *version = (fw_version_t){ c->fw[0], c->fw[1], c->fw[2], c->fw_rc };
     return true;
 }
 
@@ -267,6 +267,7 @@ static void take_stream(bal_ctl_t *c, const uint8_t *data, size_t len,
         c->bat_mv = p.u.status.vbat;
         c->bat_flags = p.u.status.flags;
         memcpy(c->fw, p.u.status.fw, sizeof(c->fw));
+        c->fw_rc = p.u.status.fw_rc;
         return;
     }
     if (p.hdr.type != RCNODE_T_BAL_REPORT) {

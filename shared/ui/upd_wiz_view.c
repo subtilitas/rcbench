@@ -595,6 +595,25 @@ bool upd_wiz_tick(float dt_s)
 
 /* ------------------------------------------------------------- drawing */
 
+int upd_wiz_ver_width(const upd_wiz_step_t *st)
+{
+    const int tag = gfx_text_width(WIZ_FONT, tag_text(st->tag), 1);
+    const int w = UPD_WIZ_ROW_X + UPD_WIZ_ROW_W - 8 - tag - 8 - UPD_WIZ_VER_X;
+    return w > UPD_WIZ_VER_W ? w : UPD_WIZ_VER_W;
+}
+
+const gfx_font_t *upd_wiz_ver_face(const upd_wiz_step_t *st)
+{
+    static const gfx_font_t *const k_face[] = { WIZ_FONT, &gfx_font_8x16 };
+    const int w = upd_wiz_ver_width(st);
+    for (unsigned i = 0u; i < sizeof(k_face) / sizeof(k_face[0]); ++i) {
+        if (ui_text_fits(k_face[i], st->ver, w, UPD_WIZ_ROW_H, 0)) {
+            return k_face[i];
+        }
+    }
+    return &gfx_font_6x12;
+}
+
 /**
  * @brief One step's row: the number box, the name, the version, the tag.
  * @param c canvas, the body
@@ -629,8 +648,8 @@ static void row_render(gfx_canvas_t *c, const upd_wiz_t *w, unsigned i)
     gfx_text_in(c, gfx_rect_make(UPD_WIZ_NAME_X, ty, UPD_WIZ_NAME_W, h),
                 upd_wiz_name(i), WIZ_FONT, lit ? UI_TEXT : UI_TEXT_DIM, 1,
                 GFX_ALIGN_LEFT);
-    gfx_text_in(c, gfx_rect_make(UPD_WIZ_VER_X, ty, UPD_WIZ_VER_W, h),
-                st->ver, WIZ_FONT, st->older ? UI_WARN : UI_TEXT_DIM, 1,
+    gfx_text_in(c, gfx_rect_make(UPD_WIZ_VER_X, ty, upd_wiz_ver_width(st), h),
+                st->ver, upd_wiz_ver_face(st), st->older ? UI_WARN : UI_TEXT_DIM, 1,
                 GFX_ALIGN_LEFT);
     gfx_text_in(c, gfx_rect_make(r.x + r.w - 8 - UPD_WIZ_TAG_W, ty,
                                  UPD_WIZ_TAG_W, h),

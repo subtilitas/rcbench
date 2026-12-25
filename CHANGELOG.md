@@ -6,6 +6,15 @@ history is in git.
 
 ## Unreleased
 
+- UPDATES names the release candidate a sensor node runs, `Node: 0.24.1-rc8. Release: 0.24.1-rc9.`, and
+  offers and counts the update to another one. A node on an earlier release candidate of the panel's
+  number read as up to date. A node names its rc from this release on; an older one reads without it and
+  is offered the update until it has it. On a final release a node on an earlier rc of its number still
+  reads as the same version ([The sensor nodes](docs/Screens.md#the-sensor-nodes)).
+- UPDATES > WIRELESS DEVICES: the hold on a display, 1.85 or 1.69 node names that node, as the heading
+  does, `HOLD 2s TO UPDATE THE DISPLAY NODE`. It said POWER NODE. The versions' line reads `Node:` for
+  every board and is no longer cut at the hold while the node is not connected.
+- UPDATES' step list shows a version's `-rcN` whole. It was cut after 8 characters.
 - LIMIT RUN with SEARCH+PROG asks about an end below 40% of its side's travel before it writes it, once
   both sides are searched, with the pulse and the supply off. It ended as FAIL below 25%, and wrote from
   there on. The page names the end, the value and the share; HOLD 2s: WRITE IT writes it, DO NOT WRITE

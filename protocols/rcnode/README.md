@@ -30,7 +30,7 @@ server on its own Bluetooth stack. The caller moves the bytes.
   `seq` values: 0 to 255.
 - A packet's length is fixed by its type. The decoder refuses another
   length, an unknown type and a field outside its range. It keeps flag bits
-  that are not defined.
+  that are not defined; STATUS has none, its byte 7 is the firmware's rc.
 - All packets are 20 bytes or fewer, which fits the default ATT (attribute
   protocol) MTU (maximum transmission unit) of 23, except the balance
   report: 24 bytes, which needs an MTU of 27 or more, the servo frame: 26
@@ -134,13 +134,19 @@ types only.
   modulo 3600 and refuses a quality over 100; the decoder refuses a phase
   of 3600 or more and a quality over 100. The balance node
   (`firmware/node/main/node_bal.c`) sends it.
-- **Status.** Flags (battery low under 3.5V, no battery, battery read
-  failed, sensor online, pack present, held awake by the console, STREAM
-  subscribed, unbind), the cell
-  voltage in mV, the firmware version as 3 bytes, the sensor's state
+- **Status.** Flags in byte 6 (battery low under 3.5V, no battery, battery
+  read failed, sensor online, pack present, held awake by the console, STREAM
+  subscribed, unbind), the rc of the firmware version in byte 7, the cell
+  voltage in mV, MAJOR, MINOR and PATCH of the firmware version in bytes 10
+  to 12, the sensor's state
   (`rcnode_sensor_t`), and three 16-bit counters that wrap: failed bus
   transactions, sensor set-ups after a reset or a loss, and STREAM packets
   not sent.
+  The rc (`fw_rc`) is N of `MAJOR.MINOR.PATCH-rcN`, 1 to 255. 0 is a final
+  release, or a node built before the field, which sends 0 there. A central
+  built before the field reads bytes 6 and 7 as one 16-bit flags field and
+  tests single bits of 0 to 7, so the rc changes nothing for it. Bits 8 to
+  15 of that field are taken: a new flag needs another place.
 - **Info.** The protocol version (1), the role (1 power, 2 balance, 3
   servo, 4 angle), the board (1 = Waveshare ESP32-C6-Zero, 2 = the LCDWIKI
   ES3C28P 2.8" ESP32-S3 display board, 3 = the Waveshare

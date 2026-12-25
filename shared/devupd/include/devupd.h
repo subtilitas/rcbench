@@ -263,6 +263,41 @@ bool devupd_busy(const devupd_t *e);
  */
 unsigned devupd_percent(const devupd_t *e);
 
+/* ---------------------------------------------------------- the versions */
+
+/** @brief The first release whose node images name their rc in STATUS
+ *         (rcnode_status_t.fw_rc). */
+#define DEVUPD_RC_SINCE ((fw_version_t){ 0u, 24u, 1u, 8u })
+
+/**
+ * @brief Whether a device runs the image's version, as far as its message
+ *        tells: MAJOR.MINOR.PATCH, then the rc.
+ *
+ * A device whose message has no room for an rc (@p no_rc, the Dial) runs
+ * every rc of its number.  A node that names rc 0 runs a final release or
+ * one built before its STATUS had the rc.  Against an rc image of its
+ * number it reads as another version, as that image would name its rc;
+ * against an rc image before DEVUPD_RC_SINCE, which names none either, as
+ * the same, or its update would be offered again after every install.
+ *
+ * @param running the version the device reported
+ * @param image   the image's version
+ * @param no_rc   the device's message has no room for an rc
+ * @return true for the same version
+ */
+bool devupd_same(fw_version_t running, fw_version_t image, bool no_rc);
+
+/**
+ * @brief Whether the image is older than what a device runs, as far as its
+ *        message tells.  A device on the image's MAJOR.MINOR.PATCH that
+ *        names no rc says no order: false.
+ * @param running the version the device reported
+ * @param image   the image's version
+ * @param no_rc   the device's message has no room for an rc
+ * @return true for an older image
+ */
+bool devupd_image_older(fw_version_t running, fw_version_t image, bool no_rc);
+
 /* --------------------------------------------------------------- the row */
 
 /** @brief What a device's row on UPDATES offers. */
@@ -286,6 +321,7 @@ typedef struct {
     bool         linked;     /**< the device is connected */
     bool         known;      /**< it reported its version */
     fw_version_t running;    /**< that version */
+    bool         no_rc;      /**< its message has no room for an rc */
     fw_version_t carried;    /**< the carried image's version */
     bool         armed;      /**< the bench is ARMED or an arm waits */
     bool         other;      /**< another update runs or waits */
@@ -296,8 +332,7 @@ typedef struct {
  * @brief What the row offers, the first of: updating, no image, an image
  *        not checked yet, a failed image, ARMED, another update, not
  *        connected or no version, then REINSTALL for the carried version
- *        and READY for another.  MAJOR.MINOR.PATCH decide: the device
- *        reports no rc (fw_version_cmp_base()).
+ *        and READY for another (devupd_same()).
  * @param in what the row is decided from
  * @return the row
  */
@@ -319,21 +354,22 @@ typedef enum {
 
 /**
  * @brief Settle a DEVUPD_E_UNSURE end by the version the device reports
- *        once it is back: its MAJOR.MINOR.PATCH against the image's, as the
- *        device reports no rc.
+ *        once it is back, against the image's (devupd_same()).
  * @param known   the device is connected and reported its version
  * @param running that version
+ * @param no_rc   its message has no room for an rc
  * @param want    the image's version
  * @param age     ms since the transfer ended
  * @return the outcome
  */
-devupd_settle_t devupd_settle(bool known, fw_version_t running,
+devupd_settle_t devupd_settle(bool known, fw_version_t running, bool no_rc,
                               fw_version_t want, uint32_t age);
 
 /** @brief What the caller sees of one device's link. */
 typedef struct {
     bool         known;   /**< connected, its version reported */
     fw_version_t running; /**< that version */
+    bool         no_rc;   /**< its message has no room for an rc */
 } devupd_seen_t;
 
 /** @brief The settle of one unknown install, tied to its device: another
