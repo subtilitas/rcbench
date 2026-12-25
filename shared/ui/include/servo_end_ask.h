@@ -35,6 +35,11 @@ typedef enum {
 /** @brief Whether the question waits.  @return true then */
 bool ea_shown(void);
 
+/** @brief The supply while the question waits: off where the bench switched
+ *         it off and reads it so; a servo node's rail stays on.
+ *  @return its sentence */
+const char *ea_supply_text(void);
+
 /** @brief A button's place.
  *  @param area The column.  @param part Which.
  *  @param side SERVO_LIMRUN_LO or SERVO_LIMRUN_HI; no matter for EA_GO.

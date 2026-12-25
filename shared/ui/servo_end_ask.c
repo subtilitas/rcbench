@@ -105,13 +105,11 @@ gfx_rect_t ea_rect(gfx_rect_t a, ea_part_t part, unsigned side)
                          EA_BTN_H);
 }
 
-/** @brief The supply while the question waits: off where the bench switched
- *         it off and reads it so.
- *  @return its sentence */
-static const char *supply_text(void)
+const char *ea_supply_text(void)
 {
     if (nr_on()) {
-        return TR(EA_SUP_NODE);
+        /* Under the panel's grant the node asks nobody again. */
+        return servo_run_node_go(NULL) ? TR(EA_SUP_GO) : TR(EA_SUP_NODE);
     }
     if (s.lim.cfg.family == (uint8_t)SERVO_LIMRUN_FAM_HITEC_D) {
         return TR(EA_SUP_STAYS);
@@ -201,7 +199,7 @@ void ea_render(gfx_canvas_t *c, gfx_rect_t a)
              s.lim.trial || asked(0u) != asked(1u) ? TR(EA_TITLE)
                                                    : TR(EA_TITLE_TWO),
              &gfx_font_20x36, ui_theme_color(UI_C_WARN), 1);
-    int y = para(c, a, a.y + EA_TEXT_Y, supply_text(), UI_C_TEXT);
+    int y = para(c, a, a.y + EA_TEXT_Y, ea_supply_text(), UI_C_TEXT);
     y = para(c, a, y, TR(EA_CHECK), UI_C_WARN);
     if (s.lim.trial) {
         y = para(c, a, y, TR(EA_TRIAL), UI_C_TEXT);

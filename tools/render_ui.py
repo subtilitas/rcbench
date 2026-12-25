@@ -1457,6 +1457,7 @@ FIT_ONLY = {
     "plane-batch-near-going": (None, "plane", "dark"),
     "plane-batch-near-stays": (None, "plane", "dark"),
     "plane-batch-near-node": (None, "plane", "dark"),
+    "plane-batch-near-grant": (None, "plane", "dark"),
     "plane-batch-fail": (None, "plane", "dark"),
     "plane-batch-stop": (None, "plane", "dark"),
     "plane-batch-kept": (None, "plane", "dark"),
@@ -2045,6 +2046,7 @@ FIT_ONLY.update({f"outputs-cat-{i}": (None, "outputs", "dark")
 # by design, so a fill drawn over a string is not a finding there.
 OVERLAY_VIEWS = {"plane-batch-near", "plane-batch-near-going",
                  "plane-batch-near-stays", "plane-batch-near-node",
+                 "plane-batch-near-grant",
                  "snode-source", "snode-test-list",
                  "outputs-protocol", "outputs-port-dshot", "outputs-take",
                  "outputs-take-last", "outputs-grid-take",

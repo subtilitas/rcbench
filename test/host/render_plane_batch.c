@@ -35,6 +35,7 @@
 
 /* Last: PLANE's own state, posed for the steps of a batch. */
 #include "../../shared/ui/plane/plane_batch_int.h"
+#include "../../shared/ui/servo_run_int.h"
 #include "outputs.h"
 #include "prog_choice.h"
 #include "servo_rudder_auto.h"
@@ -329,12 +330,13 @@ static void node_rows(void)
     (void)pb_node_rows(pb.b.all);
 }
 
-static void node_view(bool accepted);
+static void node_view(bool accepted, bool no_hold);
 
 /** @brief LIMIT RUN at its question on the low end, 21% of the travel, the
  *         supply off.
  *  @param what near; near-going before its reading says so, near-stays on a
- *         supply no session switches, near-node on a servo node */
+ *         supply no session switches, near-node on a servo node by its own
+ *         card, near-grant by the panel's hold */
 static void end_asked(const char *what)
 {
     servo_limrun_t *r = limit_state();
@@ -356,11 +358,18 @@ static void end_asked(const char *what)
     const char *sup = what + 4;
     r->off_seen = strcmp(sup, "-going") != 0;
     r->own_off = strcmp(sup, "-stays") != 0;
-    if (strcmp(sup, "-node") == 0) {
-        node_view(true);
+    const bool grant = strcmp(sup, "-grant") == 0;
+    if (grant || strcmp(sup, "-node") == 0) {
+        node_view(true, grant);
         settings_lend_end();
         (void)settings_lend(SET_SERVO_TARGET,
                             (float)PORT_REF_TARGET_NODE_FIRST);
+    }
+    if (grant) {
+        static const servo_run_cfg_t k_cfg = {
+            .kind = SERVO_RUN_LIMIT, .node = true, .port = 1u,
+        };
+        srn_go_begin(&k_cfg);
     }
     r->end[SERVO_LIMRUN_LO] = (servo_limrun_end_t){
         .asked = SERVO_LIMRUN_END_WAITS, .judged = true, .pct = 21u,

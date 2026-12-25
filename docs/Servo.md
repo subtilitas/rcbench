@@ -488,6 +488,12 @@ node has been SAFE for 30s. When the question lasts longer, the node opens its c
 before the next pulse, after the value is written: `CONFIRM ON THE NODE: HOLD 2s ON ITS SCREEN`.
 Not held within 10s, the run ends with every output off, the value written, and RESTORE is offered.
 
+In a PLANE batch on a node that takes the panel's 2s hold the node opens no second card. The
+hold counts as long as the question stands, up to 300s and 60s for GO ON. The node ends it at a
+STOP, with APP MODE switched off, or 30s after the last message of the run. It then switches its
+rail and ports off, and the run ends without the value asked about: `supply output went off`, or `STOP`
+after a STOP.
+
 The 40% are relative to the travel stored in the servo, LEFT ANGLE and RIGHT ANGLE
 as they are read, not to the travel of the servo type. After a run that failed with
 a value written they are relative to the values before that run, until a run passes

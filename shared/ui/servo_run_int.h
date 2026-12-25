@@ -186,8 +186,8 @@ bool lim_seam_holds(uint8_t fam);
  *         the servo may be of the first.  servo_run_ask.c.
  *  @return the text, valid until the next call; NULL for none */
 const char *svs_run_warn_family(void);
-/** @brief Whether the comparison's ask of LIMIT RUN or RUDDER AUTO waits,
- *         servo_run_ask.c.  @return true while it does */
+/** @brief Whether the comparison's ask of LIMIT RUN or RUDDER AUTO waits, or
+ *         LIMIT RUN's on an end near the center, servo_run_ask.c.  @return true while it does */
 bool svs_asks_servo(void);
 /** @brief A run starts: no servo is read yet, whether or not it reads
  *         one. */

@@ -144,6 +144,8 @@ TEST_CASE(an_end_near_the_center_is_asked_about_on_a_node)
         CHECK(ea_shown());
         bn_ms(4000u);
         CHECK(ea_shown());
+        CHECK(!servo_run_node_go(NULL));    /* the node's own card */
+        CHECK_STR_EQ(ea_supply_text(), TR(EA_SUP_NODE));
         CHECK(np.rail && !outputs_driving(&nio.bank));
         const unsigned ons = np.ons;
         gfx_rect_t r = ea_rect(pb_ask_area(),

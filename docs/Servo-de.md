@@ -539,6 +539,12 @@ nächsten Puls noch einmal, nachdem der Wert geschrieben ist: `AM MODUL BESTÄTI
 ANZEIGE HALTEN`. Wird sie nicht binnen 10s gehalten, endet der Lauf mit allen Ausgängen aus, der
 Wert steht im Servo, und ZURÜCKSPIELEN wird angeboten.
 
+In einer PLANE-Serie an einem Modul, dem das 2s-Halten am Panel genügt, öffnet das Modul keine
+zweite Karte. Das Halten gilt, solange die Frage steht, bis zu 300s und 60s für WEITER. Das Modul
+beendet es bei einem STOP, beim Ausschalten von APP MODE oder 30s nach der letzten Nachricht des
+Laufs. Es schaltet dann seine Schiene und seine Ports ab, und der Lauf endet, ohne den
+gefragten Wert zu schreiben: `Netzteilausgang abgeschaltet`, nach einem STOP `STOP`.
+
 Die 40% beziehen sich auf den Weg, der im Servo gespeichert ist, LEFT ANGLE und RIGHT
 ANGLE wie gelesen, nicht auf den Weg des Servotyps. Nach einem Lauf, der mit einem
 geschriebenen Wert gescheitert ist, beziehen sie sich auf die Werte vor diesem Lauf,

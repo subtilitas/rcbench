@@ -9215,6 +9215,9 @@ UI_TEXT(EA_SUP_STAYS, 0,
 UI_TEXT(EA_SUP_NODE, 0,
     "The node is SAFE, its rail stays on. Later it may ask again: hold 2s on its screen within 10s.",
     "Das Modul ist SAFE, die Schiene bleibt an. Später fragt es eventuell: dort binnen 10s 2s halten.")
+UI_TEXT(EA_SUP_GO, 0,
+    "The pulse is off, the servo node is SAFE. Its rail stays on.",
+    "Der Puls ist aus, das Servomodul ist SAFE. Seine Schiene bleibt an.")
 UI_TEXT(EA_TRIAL, 0,
     "A trial value is in the servo.",
     "Ein Probewert steht im Servo.")

@@ -2579,31 +2579,35 @@ foreach(suite servo_run_node servo_run_node_end servo_run_node_stop
 endforeach()
 # A STOP at every 10ms of a batch on a node that takes the panel's hold, the
 # node's own modules behind the panel's controller (node_core_far.c).  Four
-# tests of one suite take every fourth moment each.
-rcbench_suite(plane_batch_node_halt)
+# tests of one suite take every fourth moment each.  plane_batch_node_ask: the
+# question on an end near the center on the same node.
 set(NODE_MAIN "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main")
-target_sources(test_plane_batch_node_halt PRIVATE
-    servo_run_probe.c
-    node_ble_far.c
-    node_core_far.c
-    "${NODE_MAIN}/node_srv_tun.c"
-    "${NODE_MAIN}/node_srv_frame.c"
-    "${NODE_MAIN}/node_srv_pump.c"
-    "${NODE_MAIN}/node_srv_evq.c"
-    "${NODE_MAIN}/node_srv_card_ev.c"
-    "${NODE_MAIN}/node_srv_win.c"
-    "${NODE_MAIN}/node_srv_bind.c"
-    "${NODE_MAIN}/node_srv_poll.c"
-    "${NODE_MAIN}/node_srv_grant.c"
-    "${NODE_MAIN}/node_srv_ask.c"
-    "${NODE_MAIN}/node_srv_pw.c"
-    "${NODE_MAIN}/node_srv_policy.c")
-target_include_directories(test_plane_batch_node_halt PRIVATE
-    "${CMAKE_CURRENT_SOURCE_DIR}/node_stub"
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../shared/ui"
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../shared/outputs/include"
-    "${NODE_MAIN}"
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/nodecore/include")
+rcbench_suite(plane_batch_node_halt)
+rcbench_suite(plane_batch_node_ask)
+foreach(suite plane_batch_node_halt plane_batch_node_ask)
+    target_sources(test_${suite} PRIVATE
+        servo_run_probe.c
+        node_ble_far.c
+        node_core_far.c
+        "${NODE_MAIN}/node_srv_tun.c"
+        "${NODE_MAIN}/node_srv_frame.c"
+        "${NODE_MAIN}/node_srv_pump.c"
+        "${NODE_MAIN}/node_srv_evq.c"
+        "${NODE_MAIN}/node_srv_card_ev.c"
+        "${NODE_MAIN}/node_srv_win.c"
+        "${NODE_MAIN}/node_srv_bind.c"
+        "${NODE_MAIN}/node_srv_poll.c"
+        "${NODE_MAIN}/node_srv_grant.c"
+        "${NODE_MAIN}/node_srv_ask.c"
+        "${NODE_MAIN}/node_srv_pw.c"
+        "${NODE_MAIN}/node_srv_policy.c")
+    target_include_directories(test_${suite} PRIVATE
+        "${CMAKE_CURRENT_SOURCE_DIR}/node_stub"
+        "${CMAKE_CURRENT_SOURCE_DIR}/../../shared/ui"
+        "${CMAKE_CURRENT_SOURCE_DIR}/../../shared/outputs/include"
+        "${NODE_MAIN}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/nodecore/include")
+endforeach()
 foreach(part 1 2 3)
     add_test(NAME plane_batch_node_halt_${part}
              COMMAND test_plane_batch_node_halt ${part})

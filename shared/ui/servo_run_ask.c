@@ -120,7 +120,8 @@ static const servo_ask_t *waiting(servo_run_kind_t kind)
 bool svs_asks_servo(void)
 {
     return (servo_limrun_running(&s.lim)
-            && s.lim.phase == SERVO_LIMRUN_PH_ASK_SERVO)
+            && (s.lim.phase == SERVO_LIMRUN_PH_ASK_SERVO
+                || s.lim.phase == SERVO_LIMRUN_PH_ASK_END))
            || (servo_rauto_running(&s.ra.run)
                && s.ra.run.phase == SERVO_RAUTO_PH_ASK_SERVO);
 }

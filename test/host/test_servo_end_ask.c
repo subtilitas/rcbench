@@ -379,7 +379,8 @@ static int lines_of(int l, ui_text_id_t id)
 TEST_CASE(the_text_ends_above_the_first_side)
 {
     static const ui_text_id_t k_sup[] = {
-        TX_EA_SUP_NODE, TX_EA_SUP_STAYS, TX_EA_SUP_GOING, TX_EA_SUP_OFF,
+        TX_EA_SUP_NODE, TX_EA_SUP_GO, TX_EA_SUP_STAYS, TX_EA_SUP_GOING,
+        TX_EA_SUP_OFF,
     };
     for (int l = 0; l < (int)UI_LANG_COUNT; ++l) {
         for (unsigned i = 0u; i < sizeof(k_sup) / sizeof(k_sup[0]); ++i) {
