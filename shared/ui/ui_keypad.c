@@ -214,7 +214,11 @@ static void toggle_sign(ui_keypad_t *k)
     }
 }
 
-/** @brief Counts the digits typed after the point. */
+/**
+ * @brief Counts the digits typed after the point.
+ * @param k the keypad
+ * @return how many; -1 while no point is typed
+ */
 static int digits_after_point(const ui_keypad_t *k)
 {
     const char *dot = strchr(k->entry, '.');

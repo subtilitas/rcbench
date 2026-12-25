@@ -184,7 +184,7 @@ _Static_assert(3 * (TV_FOOT_W + 6) + 4 + 32 * 8
 
 /** @brief What a press came down on. */
 typedef enum {
-    TV_HIT_NONE = -1,
+    TV_HIT_NONE = -1,   /**< nothing */
     TV_HIT_SMALL = 0,   /**< SMALL or NORMAL; SAVE in the editor     */
     TV_HIT_EDIT,        /**< EDIT; REVERT in the editor              */
     TV_HIT_KEYS,        /**< KEYBOARD, the editor's                  */

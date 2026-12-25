@@ -243,7 +243,13 @@ _Static_assert(OB_FN_Y >= HEAD_Y + FACE_H, "FUNCTION's face is under the list's"
 #define INK   GFX_RGB(10, 10, 14)       /**< text colour on a marker */
 #define HALO  GFX_RGB(6, 6, 8)          /**< halo colour around a marker's text */
 
-enum { HIT_NONE = 0, HIT_FACE, HIT_ROW, HIT_BUTTON };
+/** @brief What a press is on; s.hit holds which row or pin. */
+enum {
+    HIT_NONE = 0, /**< nothing */
+    HIT_FACE,     /**< the protocol list's face */
+    HIT_ROW,      /**< a row of the open list */
+    HIT_BUTTON    /**< a pin's button */
+};
 
 /**
  * @brief The board view's state: the binding shown, the callbacks that apply

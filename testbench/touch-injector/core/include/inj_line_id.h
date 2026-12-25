@@ -43,7 +43,7 @@ extern "C" {
 #define INJ_LINE_GP4 0x1u   /**< GP4 */
 #define INJ_LINE_GP5 0x2u   /**< GP5 */
 
-/** One level change: from @c at on, the lines read @c state. */
+/** @brief One level change: from @c at on, the lines read @c state. */
 typedef struct {
     uint32_t at;     /**< sample index */
     uint8_t  state;  /**< the lines from then on: bit 0 GP4, bit 1 GP5 */
@@ -51,12 +51,12 @@ typedef struct {
 
 /** @brief What the wiring check found. */
 typedef enum {
-    INJ_WIRING_NONE = 0,  /* no check run since reset                 */
-    INJ_WIRING_OK,        /* GP4 is SDA, GP5 is SCL                   */
-    INJ_WIRING_SWAPPED,   /* GP5 is SDA, GP4 is SCL                   */
-    INJ_WIRING_IDLE,      /* both lines high, no traffic              */
-    INJ_WIRING_LOW,       /* a line low for the whole window          */
-    INJ_WIRING_NOISE,     /* edges, but no verdict                    */
+    INJ_WIRING_NONE = 0, /**< no check run since reset */
+    INJ_WIRING_OK,       /**< GP4 is SDA, GP5 is SCL */
+    INJ_WIRING_SWAPPED,  /**< GP5 is SDA, GP4 is SCL */
+    INJ_WIRING_IDLE,     /**< both lines high, no traffic */
+    INJ_WIRING_LOW,      /**< a line low for the whole window */
+    INJ_WIRING_NOISE,    /**< edges, but no verdict */
 } inj_wiring_t;
 
 /** @brief The result of a wiring check. */

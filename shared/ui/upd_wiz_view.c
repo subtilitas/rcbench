@@ -59,13 +59,13 @@ _Static_assert(UPD_WIZ_SKIP_Y + UPD_WIZ_SKIP_H + UPD_WIZ_PAD
 
 /** @brief What a press began on. */
 enum {
-    WP_NONE = 0,
-    WP_ACT,     /* the current step's live hold */
-    WP_WHY,     /* its grey hold: why, on the band */
-    WP_SKIP,    /* SKIP THIS STEP */
-    WP_SHOW,    /* SHOW SKIPPED STEPS */
-    WP_NET,     /* the last card's button that opens WI-FI */
-    WP_CANCEL,  /* CANCEL UPDATE in the footer */
+    WP_NONE = 0, /**< no control of the steps */
+    WP_ACT,      /**< the current step's live hold */
+    WP_WHY,      /**< its grey hold: why, on the band */
+    WP_SKIP,     /**< SKIP THIS STEP */
+    WP_SHOW,     /**< SHOW SKIPPED STEPS */
+    WP_NET,      /**< the last card's button that opens WI-FI */
+    WP_CANCEL,   /**< CANCEL UPDATE in the footer */
 };
 
 /** @brief The steps' state, one instance per image. */

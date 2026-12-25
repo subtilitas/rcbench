@@ -16,7 +16,13 @@
 /** @brief One control tick, s: 1496 / 150MHz. */
 #define TICK_S (1496.0f / 150.0e6f)
 
-/** @brief Clamp @p x to lo .. hi. */
+/**
+ * @brief Clamp @p x to lo .. hi.
+ * @param x the value
+ * @param lo the least
+ * @param hi the greatest; not below @p lo
+ * @return the value, or the end it is past
+ */
 static float clampf(float x, float lo, float hi)
 {
     if (x < lo) {

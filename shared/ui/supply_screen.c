@@ -192,7 +192,10 @@ static void apply_caps(void)
     s.i_slider.dim = supply_screen_port_held();
 }
 
-/** @brief Reads the operator's limits from the settings. */
+/**
+ * @brief Reads the operator's limits from the settings.
+ * @return the limits: V, A, and the trip's delay in s
+ */
 static supply_limits_t limits_from_settings(void)
 {
     const supply_limits_t l = {
@@ -1080,6 +1083,7 @@ static void cancel(void)
  * on LIVE the question first, answered CANCEL, then a keypad, closed with
  * nothing typed kept; with neither open the screen is left.  Nothing here
  * touches the output.
+ * @return false when the screen is to be left
  */
 static bool back(void)
 {

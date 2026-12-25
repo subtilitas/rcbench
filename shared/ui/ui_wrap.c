@@ -31,7 +31,11 @@ size_t ui_wrap_len(const char *at, int cells)
     return (cut > 0u) ? cut : len;
 }
 
-/** @brief Whether @p c is a decimal digit. */
+/**
+ * @brief Whether @p c is a decimal digit.
+ * @param c the character
+ * @return true for 0 to 9
+ */
 static bool digit(char c) { return c >= '0' && c <= '9'; }
 
 /**

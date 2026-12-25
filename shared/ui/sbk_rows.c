@@ -18,7 +18,10 @@
 #include "settings.h"
 #include "ui_text.h"
 
-/** @brief Why SAVE SETTINGS takes no tap now; NULL while it takes one. */
+/**
+ * @brief Why SAVE SETTINGS takes no tap now; NULL while it takes one.
+ * @return the reason: no card, or settings not saved yet
+ */
 static const char *save_locked(void)
 {
     if (!sbk_mounted()) {
@@ -27,7 +30,11 @@ static const char *save_locked(void)
     return settings_dirty() ? TR(SBK_LOCK_UNSAVED) : NULL;
 }
 
-/** @brief SAVE SETTINGS' value: the last write's outcome. */
+/**
+ * @brief SAVE SETTINGS' value: the last write's outcome.
+ * @param out receives the text
+ * @param n its size, bytes
+ */
 static void save_value(char *out, size_t n)
 {
     switch (sbk_save_state()) {
@@ -60,8 +67,11 @@ static void save_tap(void)
     }
 }
 
-/** @brief Why LOAD SETTINGS takes no tap now; NULL while it takes one.
- *         Without a card it opens, and its screen says there is none. */
+/**
+ * @brief Why LOAD SETTINGS takes no tap now; NULL while it takes one.
+ *         Without a card it opens, and its screen says there is none.
+ * @return the reason: the bench is ARMED
+ */
 static const char *load_locked(void)
 {
     return sbk_armed() ? TR(SBK_LOCK_ARMED) : NULL;

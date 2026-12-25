@@ -184,7 +184,10 @@ static gfx_color_t fill_color(unsigned fill)
 
 /* -------------------------------------------------------------- geometry */
 
-/** @brief An empty rectangle. */
+/**
+ * @brief An empty rectangle.
+ * @return 0, 0, 0, 0: nothing to draw and nothing to touch
+ */
 static gfx_rect_t none(void)
 {
     return gfx_rect_make(0, 0, 0, 0);
