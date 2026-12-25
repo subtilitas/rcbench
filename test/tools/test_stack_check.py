@@ -602,6 +602,14 @@ def test_plane_calls_name_every_card_function_of_the_planes():
     assert rest == set()
 
 
+def test_plane_move_calls_name_every_card_function_of_a_rename():
+    """Plane move calls name those of a plane's rename and deletion."""
+    rest = io_table_holds(sc.PLANE_MOVE_CALLS, "plane_store.h", "plane_io_t",
+                          "plane_store_move.c", "panel_plane.c",
+                          home=sc.ROOT / "shared" / "plane")
+    assert rest == set()
+
+
 def test_rio_calls_name_every_service_of_the_rio_task():
     """Rio calls name every service handed to panel_rio_add_service()."""
     main = sc.ROOT / "firmware" / "panel" / "main"

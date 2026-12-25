@@ -23,6 +23,12 @@ typedef struct {
     bool     owe_save;       /**< a save is owed                          */
     bool     owe_batch;      /**< a batch's read is owed                  */
     bool     owe_rows;       /**< a batch's save is owed                  */
+    bool     owe_rename;     /**< the plane held gets another name         */
+    bool     owe_delete;     /**< the plane held goes from the card        */
+    bool     owe_sweep;      /**< files of a deleted plane are left        */
+    bool     moving;         /**< a rename or a deletion is not answered   */
+    char     to[FM_NAME_BUF];    /**< the new name                         */
+    char     swept[FM_NAME_BUF]; /**< the plane deleted last               */
     bool     owe_look;       /**< a batch is to be looked at               */
     bool     looking;        /**< the read under way is that               */
     uint16_t look;           /**< its number                               */
@@ -103,6 +109,8 @@ static void answer(plane_req_op_t op, plane_st_t st,
 {
     k.opening = (op == PLANE_REQ_READ) ? false : k.opening;
     k.saving = (op == PLANE_REQ_SAVE) ? false : k.saving;
+    k.moving = (op == PLANE_REQ_RENAME || op == PLANE_REQ_DELETE)
+                   ? false : k.moving;
     ++k.rev;
     plane_screen_answer(op, st, file);
 }
@@ -137,6 +145,14 @@ static void without_card(void)
         k.owe_rows = false;
         answer(PLANE_REQ_BATCH_SAVE, PLANE_ST_NO_CARD, NULL);
     }
+    if (k.owe_rename || k.owe_delete) {
+        const plane_req_op_t op = k.owe_delete ? PLANE_REQ_DELETE
+                                               : PLANE_REQ_RENAME;
+        k.owe_rename = false;
+        k.owe_delete = false;
+        answer(op, PLANE_ST_NO_CARD, NULL);
+    }
+    k.owe_sweep = false;        /* the next list of that card goes on */
     if (k.owe_look) {
         k.owe_look = false;
         ++k.rev;
@@ -171,6 +187,31 @@ static bool next_batch(plane_req_t *req)
     return true;
 }
 
+/** @brief A rename, a deletion or the rest of one.
+ *  @param req Takes it. @return Whether there is one. */
+static bool next_move(plane_req_t *req)
+{
+    if (!k.owe_rename && !k.owe_delete && !k.owe_sweep) {
+        return false;
+    }
+    const bool sweep = !k.owe_rename && !k.owe_delete;
+    req->crc = k.crc;
+    (void)snprintf(req->name, sizeof(req->name), "%s",
+                   sweep ? k.swept : k.name);
+    if (sweep) {
+        k.owe_sweep = false;
+        req->op = (uint8_t)PLANE_REQ_SWEEP;
+    } else if (k.owe_delete) {
+        k.owe_delete = false;
+        req->op = (uint8_t)PLANE_REQ_DELETE;
+    } else {
+        k.owe_rename = false;
+        req->op = (uint8_t)PLANE_REQ_RENAME;
+        (void)snprintf(req->to, sizeof(req->to), "%s", k.to);
+    }
+    return true;
+}
+
 /** @brief The next request into @p req; whether there is one. */
 static bool next(plane_req_t *req)
 {
@@ -179,7 +220,7 @@ static bool next(plane_req_t *req)
     k.looking = false;
     /* The batch's rows before the plane: a cut between the two leaves the
      * rows ahead, and plane_batch_catch_up() brings the plane after. */
-    if (next_batch(req)) {
+    if (next_batch(req) || next_move(req)) {
         return true;
     }
     if (k.owe_save) {
@@ -301,6 +342,41 @@ static void take_save(const plane_done_t *d)
     answer(PLANE_REQ_SAVE, (plane_st_t)d->result, NULL);
 }
 
+/** @brief Files of a deleted plane were in the way and more are left: the same
+ *         request goes out again.  @param d The answer.
+ *  @return true for one that does. */
+static bool again(const plane_done_t *d)
+{
+    if (d->result != (uint8_t)PLANE_ST_MORE || k.asked != k.held) {
+        return false;
+    }
+    k.owe_save = k.owe_save || d->op == (uint8_t)PLANE_REQ_SAVE;
+    k.owe_rows = k.owe_rows || d->op == (uint8_t)PLANE_REQ_BATCH_SAVE;
+    k.owe_rename = k.owe_rename || d->op == (uint8_t)PLANE_REQ_RENAME;
+    return true;
+}
+
+/** @brief A rename's or a deletion's answer for the plane held.
+ *  @param d The store's answer. */
+static void take_move(const plane_done_t *d)
+{
+    if (d->op == (uint8_t)PLANE_REQ_RENAME
+        && d->result == (uint8_t)PLANE_ST_OK) {
+        (void)snprintf(k.name, sizeof(k.name), "%s", d->name);
+    }
+    answer((plane_req_op_t)d->op, (plane_st_t)d->result, NULL);
+}
+
+/** @brief Files of a deleted plane may be left: the next of them.
+ *  @param d The answer to the last ones. */
+static void sweep_on(const plane_done_t *d)
+{
+    if (d->result == (uint8_t)PLANE_ST_OK && !d->end) {
+        (void)snprintf(k.swept, sizeof(k.swept), "%s", d->name);
+        k.owe_sweep = true;
+    }
+}
+
 /** @brief A batch's file: its rows, or none and why. */
 static void take_batch(const plane_done_t *d)
 {
@@ -403,6 +479,9 @@ void plane_ctl_done(const plane_done_t *d)
     if (d == NULL) {
         return;
     }
+    if (again(d)) {
+        return;
+    }
     ++k.rev;
     switch ((plane_req_op_t)d->op) {
     case PLANE_REQ_LIST:
@@ -432,6 +511,20 @@ void plane_ctl_done(const plane_done_t *d)
     case PLANE_REQ_BATCH_READ:
         if (k.asked == k.held) {
             (k.looking ? take_look : take_batch)(d);
+        }
+        break;
+    case PLANE_REQ_RENAME:
+    case PLANE_REQ_DELETE:
+    case PLANE_REQ_SWEEP:
+        if (d->op != (uint8_t)PLANE_REQ_RENAME) {
+            sweep_on(d);
+        }
+        if (d->op == (uint8_t)PLANE_REQ_SWEEP) {
+            if (d->result == (uint8_t)PLANE_ST_LEFT) {
+                answer(PLANE_REQ_SWEEP, PLANE_ST_LEFT, NULL);
+            }
+        } else if (k.asked == k.held) {
+            take_move(d);
         }
         break;
     case PLANE_REQ_BATCH_SAVE:
@@ -538,6 +631,9 @@ static void other_plane(void)
     k.owe_batch = false;
     k.owe_rows = false;
     k.owe_look = false;
+    k.owe_rename = false;
+    k.owe_delete = false;
+    k.moving = false;
     ++k.rev;
 }
 
@@ -581,6 +677,23 @@ void plane_ctl_ask_save(bool force)
     k.force = force;
     ++k.rev;
 }
+
+void plane_ctl_ask_rename(const char *to)
+{
+    (void)snprintf(k.to, sizeof(k.to), "%s", (to != NULL) ? to : "");
+    k.owe_rename = true;
+    k.moving = true;
+    ++k.rev;
+}
+
+void plane_ctl_ask_delete(void)
+{
+    k.owe_delete = true;
+    k.moving = true;
+    ++k.rev;
+}
+
+bool plane_ctl_moving(void) { return k.moving; }
 
 plane_batch_data_t *plane_ctl_batch(void) { return &s_rows; }
 

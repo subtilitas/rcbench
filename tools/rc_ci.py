@@ -340,6 +340,8 @@ def idf_images(workflow: dict) -> list[Image]:
             given = step.get("with") or {}
             if "esp-idf-ci-action" not in (step.get("uses") or ""):
                 continue
+            if "idf.py" not in given["command"]:
+                continue        # a host suite in ESP-IDF's container
             m = re.search(r"matrix\.variant == '(\w+)'",
                           step.get("if") or "")
             variant = m[1] if m else ""

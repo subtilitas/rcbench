@@ -71,6 +71,7 @@ typedef enum {
     PLANE_POP_CHANGED,   /**< the question on a file changed on the card */
     PLANE_POP_LOSE,      /**< the question on what a save leaves out     */
     PLANE_POP_UNPLUG,    /**< the question on the ports of another target */
+    PLANE_POP_DELETE,    /**< the question on DELETE                     */
     PLANE_POP_UNSAVED,   /**< BATCH is left with a result not on the card */
     PLANE_POP_KEYS,      /**< the keyboard                               */
     PLANE_POP_PAD,       /**< the keypad                                 */
@@ -88,6 +89,8 @@ typedef enum {
     PLANE_C_NAME,       /**< SETUP: the new plane's name                  */
     PLANE_C_COUNT,      /**< SETUP: a count's value, plane_count_arg()    */
     PLANE_C_TARGET,     /**< SETUP: the target                            */
+    PLANE_C_RENAME,     /**< SETUP: a saved plane's new name              */
+    PLANE_C_DELETE,     /**< SETUP: a saved plane off the card            */
     PLANE_C_CREATE,     /**< SETUP: CREATE, or DONE on a saved plane      */
     PLANE_C_DOT,        /**< PLANE: a position, by plane_key_t            */
     PLANE_C_SURFACES,   /**< PLANE: back to SETUP                         */
@@ -108,8 +111,8 @@ typedef enum {
     PLANE_C_POP_CLOSE,  /**< a list: CANCEL                               */
     PLANE_C_STAY,       /**< a question: STAY, or BACK                    */
     PLANE_C_DISCARD,    /**< a question: DISCARD, or READ AGAIN           */
-    PLANE_C_KEEP,       /**< a question: SAVE, OVERWRITE behind a hold, SAVE
-                             WITHOUT THEM, or CLEAR THE PORTS             */
+    PLANE_C_KEEP,       /**< a question: SAVE, OVERWRITE and DELETE behind
+                             a hold, SAVE WITHOUT THEM, or CLEAR THE PORTS */
     PLANE_C_BATCH,      /**< PLANE: BATCH                                 */
     PLANE_C_RUN,        /**< RUNS: a kind of run, by plane_run_t          */
     PLANE_C_WRITES,     /**< RUNS: LIMIT RUN's mode, 0 SEARCH, 1 SEARCH+PROG */
@@ -222,8 +225,9 @@ gfx_rect_t plane_screen_part(plane_ctl_id_t id, int arg);
 bool plane_screen_scan(const char *line, bool too_long, uint32_t now_ms);
 
 /**
- * @brief The driver's answer to a read or a save (plane_ctl.h).
- * @param op   PLANE_REQ_READ or PLANE_REQ_SAVE.
+ * @brief The driver's answer to a read, a save, a rename or a deletion
+ *        (plane_ctl.h).
+ * @param op   PLANE_REQ_READ, _SAVE, _RENAME or _DELETE.
  * @param st   How the card answered.
  * @param file How the file read; NULL without one.
  */
