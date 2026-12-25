@@ -473,6 +473,78 @@ TEST_CASE(a_question_without_an_answer_writes_nothing)
     }
 }
 
+/* The OFF of a question that does nothing ends the run after 3000ms; a
+ * reading from before the question is none. */
+TEST_CASE(a_supply_that_stays_on_under_the_question_ends_the_run)
+{
+    (void)rig_share(SERVO_LIMRUN_LO, 6040);
+    g.says[0] = g.says[1] = -1;
+    CHECK(start());
+    CHECK(run_to(SERVO_LIMRUN_PH_ASK_END, RUN_MS));
+    servo_test_reading_t old = g.sup;
+    old.taken_ms = g.run.phase_ms - 1u;
+    old.online = false;
+    servo_limrun_supply(&g.run, &old, g.now);
+    CHECK(servo_limrun_running(&g.run));
+    g.sup.output = true;
+    idle_for(SERVO_LIMRUN_BENCH_MS - 200u);
+    CHECK(servo_limrun_running(&g.run));
+    idle_for(400u);
+    CHECK_EQ(g.run.verdict, SERVO_LIMRUN_ABORTED);
+    CHECK_EQ(g.run.why, SERVO_LIMRUN_WHY_SUPPLY_CHANGED);
+    CHECK_EQ(g.write_ops + g.ons, 0u);
+}
+
+/* The end to be written has the smallest value already and the other one was
+ * refused: FAIL as that, nothing written and no session. */
+TEST_CASE(a_smallest_value_beside_a_refused_end_fails)
+{
+    for (unsigned side = 0u; side < 2u; ++side) {
+        rig_ends(3u, 1u << side, true);
+        g.lo_raw = 150u;
+        CHECK(start());
+        CHECK(run_to(SERVO_LIMRUN_PH_ASK_END, RUN_MS));
+        const unsigned connects = g.connects;
+        run_for(RUN_MS);
+        CHECK_EQ(g.run.verdict, SERVO_LIMRUN_FAIL);
+        CHECK_EQ(g.run.why, SERVO_LIMRUN_WHY_SMALLEST);
+        CHECK_EQ(g.write_ops + g.ons, 0u);
+        CHECK_EQ(g.connects, connects);
+        CHECK(!g.sup.output && !g.live);
+    }
+}
+
+/* What a run says of its question where none stands, and what is measured at
+ * one: nothing. */
+TEST_CASE(a_run_without_a_question_says_so)
+{
+    uint16_t was[2], now[2];
+    CHECK(!servo_limrun_last(NULL, was, now));
+    rig_ends(3u, 0u, false);
+    g.says[0] = g.says[1] = -1;
+    CHECK(start());
+    CHECK_EQ(servo_limrun_ask_left(&g.run, g.now), 0u);
+    CHECK(!servo_limrun_all_or_none(&g.run));
+    CHECK(!servo_limrun_last(&g.run, was, now));
+    CHECK(run_to(SERVO_LIMRUN_PH_ASK_END, RUN_MS));
+    CHECK(servo_limrun_all_or_none(&g.run));
+    /* One side told is both told. */
+    g.run.servo.base[0] = g.run.servo.base[1] = 150u;
+    g.run.servo.base_side[0] = -1;
+    g.run.servo.base_side[1] = -1;
+    CHECK(servo_limrun_all_or_none(&g.run));
+    g.run.servo.base_side[1] = (int8_t)SERVO_LIMRUN_HI;
+    CHECK(!servo_limrun_all_or_none(&g.run));
+    const servo_test_enc_t e = { .valid = true };
+    servo_limrun_encoder(&g.run, &e);
+    CHECK(servo_limrun_running(&g.run));
+    servo_limrun_abort(&g.run, SERVO_TEST_AB_STOP, g.now);
+    CHECK(!servo_limrun_all_or_none(&g.run));
+    CHECK(!servo_limrun_go(&g.run, g.now));
+    CHECK(servo_limrun_last(&g.run, NULL, now));
+    CHECK_EQ(now[0], 150u);
+}
+
 /* A Hitec D series session switches no supply on: the supply stays on
  * through the question, and one that trips, goes off or no longer answers
  * then ends the run as anywhere else. */
@@ -771,6 +843,9 @@ int main(void)
     RUN(the_hold_that_goes_on_has_a_minute);
     RUN(another_serial_number_after_the_hold_ends_the_run);
     RUN(a_question_without_an_answer_writes_nothing);
+    RUN(a_supply_that_stays_on_under_the_question_ends_the_run);
+    RUN(a_smallest_value_beside_a_refused_end_fails);
+    RUN(a_run_without_a_question_says_so);
     RUN(a_d_series_supply_stays_on_and_is_watched);
     RUN(an_answer_goes_to_a_side_that_waits);
     RUN(a_check_takes_under_three_seconds);

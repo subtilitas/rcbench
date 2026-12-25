@@ -329,8 +329,10 @@ TEST_CASE(the_carriers_prog_5v_goes_off_for_the_question)
         CHECK(p5.off && !p5.on);
         CHECK(!supply_screen_off_pending());
         g_rig.sup_on = false;
+        CHECK_STR_EQ(ea_supply_text(), TR(EA_SUP_GOING));
         prog5v_box_publish(2u, 21u, PROG5V_HELD_NONE);
         lr_ms(3000u);
+        CHECK_STR_EQ(ea_supply_text(), TR(EA_SUP_OFF));
         CHECK(ea_shown());
         CHECK(!prog5v_box_poll_cmd(&p5) || !p5.on);
         CHECK(!g_rig.sup_on);
@@ -356,6 +358,196 @@ TEST_CASE(the_carriers_prog_5v_goes_off_for_the_question)
         prog_choice_reset();
         ui_board_set(OUTBIND_BOARD_PICO_HEADER);
     }
+}
+
+/* --- the page as it is drawn --- */
+
+/** @brief The page as it should be. */
+static struct {
+    gfx_color_t *px; /**< its pixels */
+    gfx_canvas_t c;  /**< over them  */
+} page;
+
+/** @brief Whether the drawn page and @c page agree there.
+ *  @param r The rectangle.  @return true then */
+static bool agree(gfx_rect_t r)
+{
+    for (int y = r.y; y < r.y + r.h; ++y) {
+        if (memcmp(&fb[y * W + r.x], &page.px[y * W + r.x],
+                   (size_t)r.w * sizeof(gfx_color_t)) != 0) {
+            return false;
+        }
+    }
+    return true;
+}
+
+/** @brief The page drawn, and @c page with the page's own fill. */
+static void draw(void)
+{
+    if (page.px == NULL) {
+        page.px = calloc((size_t)W * H, sizeof(gfx_color_t));
+        REQUIRE_ALLOC(page.px);
+        gfx_canvas_init(&page.c, page.px, W, H, W);
+    }
+    if (ea_shown()) {
+        ea_render(&cv, AREA);
+    }
+    gfx_fill_rect(&page.c, AREA.x, AREA.y, AREA.w, AREA.h,
+                  ui_theme_color(UI_C_PANEL));
+}
+
+/** @brief Whether the page's title and paragraphs are these, the time left
+ *         last.  @param title Its text.  @param t The paragraphs over
+ *         EA_CHECK and under it, NULL for none.  @return true then */
+static bool says(const char *title, const char *const t[2])
+{
+    char left[96];
+    draw();
+    gfx_text(&page.c, AREA.x + 10, AREA.y + 8, title, &gfx_font_20x36,
+             ui_theme_color(UI_C_WARN), 1);
+    (void)snprintf(left, sizeof(left), TR(PB_ENDS_IN),
+                   (unsigned)(servo_limrun_ask_left(limit_state(), g_rig.ms)
+                              + 999u) / 1000u);
+    const char *const all[4] = { t[0], TR(EA_CHECK), t[1], left };
+    static const ui_color_id_t k_col[4] = { UI_C_TEXT, UI_C_WARN, UI_C_TEXT,
+                                            UI_C_TEXT_DIM };
+    int y = AREA.y + 50;
+    for (int i = 0; i < 4; ++i) {
+        if (all[i] != NULL) {
+            y += 22 * ui_text_wrap(&page.c,
+                                   gfx_rect_make(AREA.x + 10, y,
+                                                 AREA.w - 20, 22),
+                                   22, all[i], &gfx_font_10x20,
+                                   ui_theme_color(k_col[i]));
+        }
+    }
+    return agree(gfx_rect_make(AREA.x + 10, AREA.y + 8, AREA.w - 20, 170));
+}
+
+/** @brief Whether a line of the page reads so.  @param y Its top.
+ *  @param text The text.  @param col Its colour.  @return true then */
+static bool reads(int y, const char *text, ui_color_id_t col)
+{
+    draw();
+    gfx_text(&page.c, AREA.x + 10, y, text, &gfx_font_10x20,
+             ui_theme_color(col), 1);
+    return agree(gfx_rect_make(AREA.x + 10, y, AREA.w - 20, 20));
+}
+
+/** @brief Whether a side's line names it so.  @param y Its top.
+ *  @param k The side.  @param name The name.  @return true then */
+static bool names(int y, unsigned k, const char *name)
+{
+    const servo_limrun_end_t *e = &limit_state()->end[k];
+    char b[96];
+    (void)snprintf(b, sizeof(b), TR(EA_END), name, (unsigned)e->us,
+                   (unsigned)e->value, (unsigned)e->of, (unsigned)e->pct);
+    return reads(y, b, UI_C_TEXT);
+}
+
+/** @brief A sum of a button's pixels as drawn.  @param r The button.
+ *  @return it */
+static uint32_t look(gfx_rect_t r)
+{
+    uint32_t h = 2166136261u;
+    draw();
+    for (int y = r.y; y < r.y + r.h; ++y) {
+        for (int x = r.x; x < r.x + r.w; ++x) {
+            h = (h ^ (uint32_t)fb[y * W + x]) * 16777619u;
+        }
+    }
+    return h;
+}
+
+/* The page in both languages: what it says while no run has told the sides,
+ * with them known, and at the question after a trial write; each side's name,
+ * and the answer in the place of its buttons. */
+TEST_CASE(the_page_says_what_it_asks)
+{
+    for (int l = 0; l < (int)UI_LANG_COUNT; ++l) {
+        asked(100u, 110u);
+        servo_limrun_t *r = limit_state();
+        ui_text_set_language((ui_lang_t)l);
+        CHECK(says(TR(EA_TITLE_TWO), (const char *const[2]){
+                       TR(EA_SUP_OFF), TR(EA_ALL_OR_NONE) }));
+        r->off_seen = false;
+        CHECK_STR_EQ(ea_supply_text(), TR(EA_SUP_GOING));
+        r->own_off = false;
+        CHECK_STR_EQ(ea_supply_text(), TR(EA_SUP_STAYS));
+        r->off_seen = r->own_off = true;
+        const int y = AREA.y + 184;
+        CHECK(names(y + 44, LO, TR(LR_LOW_END)));
+        CHECK(names(y + 44 + 94, HI, TR(LR_HIGH_END)));
+        know_sides();
+        CHECK(says(TR(EA_TITLE_TWO),
+                   (const char *const[2]){ TR(EA_SUP_OFF), NULL }));
+        r->end[LO].known = r->end[HI].known = true;
+        r->end[LO].reg = (uint8_t)SERVO_LIMRUN_LEFT;
+        r->end[HI].reg = (uint8_t)SERVO_LIMRUN_RIGHT;
+        CHECK(names(y, LO, TR(EA_LEFT)));
+        CHECK(names(y + 94, HI, TR(EA_RIGHT)));
+        r->trial = true;                /* LOW END's went before */
+        r->side = HI;
+        r->end[LO].asked = SERVO_LIMRUN_END_WRITE;
+        CHECK(says(TR(EA_TITLE),
+                   (const char *const[2]){ TR(EA_SUP_OFF), TR(EA_TRIAL) }));
+        CHECK(names(y, HI, TR(EA_RIGHT)));
+        CHECK(at(EA_WRITE, LO).w == 0);
+        r->trial = false;
+        r->end[LO].asked = SERVO_LIMRUN_END_WAITS;
+        press(EA_WRITE, HI, 2100u, 1u);
+        CHECK(reads(y + 94 + 26 + 18, TR(EA_IS_WRITE), UI_C_ACCENT));
+        press(EA_LEAVE, LO, 60u, 1u);
+        CHECK(reads(y + 26 + 18, TR(EA_IS_LEFT), UI_C_ACCENT));
+        CHECK(at(EA_GO, 0u).w > 0);
+        ui_text_set_language(UI_LANG_EN);
+        servo_screen_cancel_arm();
+        run_ms(3000u);
+    }
+    /* No question, no page: the screen draws its card. */
+    asked(100u, 110u);
+    scr->render(&cv, 0);
+    CHECK(names(AREA.y + 184 + 44, LO, TR(LR_LOW_END)));
+    servo_screen_cancel_arm();
+    run_ms(3000u);
+    scr->render(&cv, 0);
+    CHECK(!names(AREA.y + 184 + 44, LO, TR(LR_LOW_END)));
+    memcpy(page.px, fb, (size_t)W * H * sizeof(gfx_color_t));
+    ea_render(&cv, AREA);
+    CHECK(agree(AREA));
+}
+
+/* A finger on a button shows on it, and on none of the others. */
+TEST_CASE(a_press_shows_on_its_button)
+{
+    asked(100u, 110u);
+    know_sides();
+    static const ea_part_t k_part[2] = { EA_WRITE, EA_LEAVE };
+    for (unsigned i = 0u; i < 4u; ++i) {
+        const gfx_rect_t r = at(k_part[i % 2u], i / 2u);
+        const gfx_rect_t o = at(k_part[i % 2u], 1u - i / 2u);
+        const uint32_t was = look(r), other = look(o), sig = ea_signature();
+        ev(cx(r), cy(r), TOUCH_EVENT_DOWN, 1u);
+        run_ms(1000u);
+        CHECK(look(r) != was);
+        CHECK_EQ(look(o), other);
+        CHECK(ea_signature() != sig);
+        ev(cx(r), r.y - 12, TOUCH_EVENT_MOVE, 1u);
+        ev(cx(r), r.y - 12, TOUCH_EVENT_UP, 1u);
+        run_ms(20u);
+        CHECK_EQ(look(r), was);
+    }
+    press(EA_WRITE, LO, 2100u, 1u);
+    press(EA_LEAVE, HI, 60u, 1u);
+    run_ms(1000u);                      /* the flash is over */
+    const gfx_rect_t on = at(EA_GO, 0u);
+    const uint32_t was = look(on);
+    ev(cx(on), cy(on), TOUCH_EVENT_DOWN, 1u);
+    run_ms(1000u);
+    CHECK(look(on) != was);
+    CHECK(ea_shown());
+    servo_screen_cancel_arm();
+    run_ms(3000u);
 }
 
 /** @brief The lines a text takes on the page.  @param l the language
@@ -399,6 +591,8 @@ TEST_CASE(the_text_ends_above_the_first_side)
 int main(void)
 {
     RUN(the_text_ends_above_the_first_side);
+    RUN(the_page_says_what_it_asks);
+    RUN(a_press_shows_on_its_button);
     RUN(two_seconds_write_an_end_and_nothing_shorter);
     RUN(a_tap_leaves_an_end_as_it_is);
     RUN(one_end_left_leaves_both_while_the_sides_are_not_known);

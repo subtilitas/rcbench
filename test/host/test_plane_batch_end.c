@@ -140,6 +140,23 @@ TEST_CASE(an_end_written_passes)
     bp_down();
 }
 
+/* The high end alone, and a row whose shares its file does not have: the
+ * reason's own words. */
+TEST_CASE(a_row_names_the_high_end_or_its_reason)
+{
+    plane_row_t r = { .code = SERVO_RUN_C_END_NEAR, .left_pct = { 0u, 22u } };
+    char want[96], buf[96];
+    snprintf(want, sizeof(want), TR(PBW_ONE_LEFT), TR(LR_HIGH_END), 21u);
+    CHECK_STR_EQ(pb_why_row(&r, buf, sizeof(buf)), want);
+    r.left_pct[1] = 0u;
+    CHECK_STR_EQ(pb_why_row(&r, buf, sizeof(buf)),
+                 pb_why_what(SERVO_RUN_C_END_NEAR));
+    r.left_pct[1] = 22u;
+    r.code = SERVO_RUN_C_STOP;
+    CHECK_STR_EQ(pb_why_row(&r, buf, sizeof(buf)),
+                 pb_why_what(SERVO_RUN_C_STOP));
+}
+
 /* Nobody answers, or STOP RUN is pressed: the row is open, not failed. */
 TEST_CASE(no_answer_leaves_the_row_open)
 {
@@ -176,6 +193,7 @@ int main(void)
     RUN(a_row_says_which_end_was_not_written);
     RUN(both_ends_left_write_nothing);
     RUN(an_end_written_passes);
+    RUN(a_row_names_the_high_end_or_its_reason);
     RUN(no_answer_leaves_the_row_open);
     return test_summary("plane_batch_end");
 }

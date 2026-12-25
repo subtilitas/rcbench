@@ -703,6 +703,7 @@ TEST_CASE(a_hitec_end_near_the_center_is_asked_about)
         CHECK(!hl.armed);
         CHECK_EQ(hl.offs, 0u);
         CHECK_EQ(hl.pd_out, pd != 0);
+        CHECK_STR_EQ(ea_supply_text(), TR(EA_SUP_STAYS));
         CHECK_EQ(g_drv.d_saves, 0u);
         const gfx_rect_t r = ea_rect(k_left, EA_WRITE, SERVO_LIMRUN_LO);
         CHECK(r.w > 0);
