@@ -83,6 +83,31 @@
  * IOmcu or while the all-off writes are owed; a KEEPALIVE never ends a
  * latch.
  *
+ * An OFF pressed on the node (RAIL OFF, PORT OFF, ALL OFF; nsg_off_here())
+ * keeps its output off against every central until a person held anew.  The
+ * node tells a new hold from a command on its way by the hold's own time: a
+ * hold of 2s that began after the press reaches the node NSG_OFF_MS (2000ms)
+ * after it at the soonest, over any link and from a panel of any release.
+ *
+ * | What comes after the press | Result |
+ * | --- | --- |
+ * | a central's ON of that output within NSG_OFF_MS | refused; later it is taken |
+ * | the same while a grant stands that stood at the press, of either kind | refused until the next grant, however long the run goes on |
+ * | a new GRANT for that port within NSG_OFF_MS | refused: the row's next port, or a hold from before |
+ * | a tunnel command that switches a session's supply on (ntun_powers()) | as the ON |
+ * | a raise of the set point while such a grant stands, after RAIL OFF or ALL OFF | refused; a lower one is taken |
+ * | a THROTTLE above the one in force | the one in force is kept until an ARM or a grant by a new hold; a lower one and 0 are taken |
+ * | an ON held on the node's own screen, an OFF, an ARM | taken as before |
+ *
+ * RAIL OFF and ALL OFF count for the rail, every port and the throttle, PORT
+ * OFF for its port and a throttle on it.  The grant itself stands, and the
+ * node stays ARMED: the panel ends its run by the count of the presses
+ * (RCNODE_SF_OFFS_MASK), without a STOP.
+ *
+ * Without a standing grant a raise is taken, also right after the press: it
+ * switches nothing on, and the panel puts a set point back that way as it
+ * gives a port back.
+ *
  * SPDX-License-Identifier: MIT
  */
 #pragma once
@@ -111,6 +136,10 @@ extern "C" {
 
 /** @brief An ACCEPT waits this long for the IOmcu or the all-off writes, ms. */
 #define NSG_ACCEPT_MS 2000u
+
+/** @brief An OFF pressed on the node keeps a central's ON off this long, ms:
+ *         the hold that enables a voltage, on every screen. */
+#define NSG_OFF_MS 2000u
 
 /** @brief How a grant ended. */
 typedef enum {
@@ -159,6 +188,10 @@ typedef struct {
     bool     row;      /**< its run ended and a port of the same row follows */
     uint8_t  row_port; /**< the port that ended */
     uint32_t row_ms;   /**< when */
+    uint16_t off_new;  /**< RCNODE_SPT_RAIL and ports pressed OFF on the node
+                            within NSG_OFF_MS */
+    uint16_t off_run;  /**< the same, pressed since the standing grant was given */
+    uint32_t off_ms[RCNODE_SRV_CH + 1u]; /**< each one's press: the ports, then the rail */
 } nsg_t;
 
 /**
@@ -307,7 +340,28 @@ node_srv_arm_why_t nsg_run_go(nsg_t *g, node_srv_pol_t *p, uint16_t run,
 bool nsg_on_ok(const nsg_t *g, uint16_t what, uint16_t set_mv);
 
 /**
- * @brief Whether a raise to @p mv fits the grant.
+ * @brief An OFF pressed on the node.
+ * @param g     The grant.
+ * @param p     The policy, whose THROTTLE is held at the one in force.
+ * @param what  RCNODE_SPT_RAIL, which stands for every port too, and port bits.
+ * @param thr   The ports a throttle drives (nthr_bound()).
+ * @param at_ms When it was pressed.
+ */
+void nsg_off_here(nsg_t *g, node_srv_pol_t *p, uint16_t what, uint16_t thr,
+                  uint32_t at_ms);
+
+/**
+ * @brief Whether an OFF pressed on the node keeps an output off against a
+ *        central.
+ * @param g    The grant.
+ * @param what RCNODE_SPT_RAIL and port bits.
+ * @return true for one of them.
+ */
+bool nsg_off_keeps(const nsg_t *g, uint16_t what);
+
+/**
+ * @brief Whether a raise to @p mv fits the grant, and no RAIL OFF pressed on
+ *        the node since a grant was given that still stands.
  * @param g  The grant.
  * @param mv The set point, mV.
  * @return true when the grant names it, or while no panel's grant stands.

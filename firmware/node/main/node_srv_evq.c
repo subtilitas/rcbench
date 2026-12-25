@@ -24,6 +24,8 @@ static atomic_uint   s_here;       /**< of them, pressed on the node */
 static atomic_uint   s_safes;      /**< SAFEs posted */
 static atomic_uint   s_pw_off_req; /**< the screen's OFFs posted: NODE_SRV_PW_RAIL, port bits */
 static atomic_uint   s_offs_here;  /**< OFFs pressed on this screen, counted */
+static atomic_uint   s_off_what;   /**< what they named since node_srv_evq_off_here_take() */
+static atomic_uint   s_off_ms;     /**< when the last one was pressed */
 static atomic_bool   s_pw_rep;     /**< RCNODE_OP_SRV_PWREP on this link: RCNODE_T_SRV_PW goes too */
 static portMUX_TYPE s_who_mux = portMUX_INITIALIZER_UNLOCKED; /**< s_who */
 static char s_who[RCNODE_UNAME_MAX + 1u]; /**< the linked panel's name */
@@ -49,13 +51,21 @@ node_srv_mark_t node_srv_evq_marks(void)
 {
     /* First: a STOP of the node's counts as one before it counts as its own. */
     const uint32_t here = atomic_load(&s_here);
-    const node_srv_mark_t m = { atomic_load(&s_stops), atomic_load(&s_safes), here };
+    const node_srv_mark_t m = { atomic_load(&s_stops), atomic_load(&s_safes), here,
+                                atomic_load(&s_offs_here) };
     return m;
 }
 
 unsigned node_srv_evq_off_take(void)
 {
     return atomic_exchange(&s_pw_off_req, 0u);
+}
+
+uint16_t node_srv_evq_off_here_take(uint32_t *at_ms)
+{
+    const uint16_t what = (uint16_t)atomic_exchange(&s_off_what, 0u);
+    *at_ms = (uint32_t)atomic_load(&s_off_ms);
+    return what;
 }
 
 uint8_t node_srv_evq_offs_here(void)
@@ -270,6 +280,9 @@ void node_srv_post_off_here(uint16_t what)
     if ((what & (NODE_SRV_PW_RAIL | LINK_PW_PORT_ALL)) == 0u) {
         return;
     }
-    (void)atomic_fetch_add(&s_offs_here, 1u);
+    /* The count last: whoever sees it move finds what was pressed and when. */
     node_srv_post_power(false, what);
+    atomic_store(&s_off_ms, now_ms());
+    (void)atomic_fetch_or(&s_off_what, (unsigned)what);
+    (void)atomic_fetch_add(&s_offs_here, 1u);
 }

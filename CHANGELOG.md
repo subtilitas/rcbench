@@ -42,6 +42,9 @@ history is in git.
 - The guide and the web help say how CENTER and CENTER ALL move a servo: at its own full speed, as
   the bench cannot know where it stands. They said "slowly". Keep hands and tools clear of the
   surfaces.
+- Safety: after `RAIL OFF`, `PORT OFF` or `ALL OFF` pressed on the servo node, a command of the panel that
+  was already on its way no longer switches that output on for up to 0.2s. The node refuses it until a new hold of
+  2s, and keeps the throttle at or below the one in force until a new ARM.
 
 ## 0.24.1-rc7 - 2026-12-25
 

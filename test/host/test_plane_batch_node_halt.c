@@ -257,22 +257,22 @@ TEST_CASE(a_stop_at_every_10ms_of_a_test_of_two_servos)
     batch(PLANE_RUN_TEST);
 }
 
-/** @brief An OFF pressed there now, and what follows it.  One ON may be on its
- *         way: it goes off again as the count arrives.
+/** @brief An OFF pressed there now, and what follows it.  An ON may be on its
+ *         way: the node refuses it (nsg_off_keeps()).
  *  @param what RCNODE_SPT_RAIL and port bits.  @param at When, for the report. */
 static void switched_off(uint16_t what, uint32_t at)
 {
     core_off(what);
-    uint32_t last = 0u;                 /* the last look with an output on */
+    uint32_t last = 0u;                 /* the last look with the rail on */
     for (uint32_t t = 20u; t <= 700u; t += 20u) {
         bn_ms(20u);
-        last = np_off() ? last : t;
+        last = np.rail ? t : last;
     }
     const unsigned ons = core_did()->ons;
     const bool granted = core_granted();
     bn_ms(9000u);                       /* past where the next port starts */
     if (pb_driven() || run.stopped || core_latched() || !np_off() || granted
-        || core_granted() || ons > 1u || last > 200u
+        || core_granted() || ons != 0u || last != 0u
         || core_did()->ons != ons) {
         T_FAIL("OFF %x at %ums: driven %d, STOP %d %d, off %d after %ums, "
                "grant %d %d, %u then %u ONs", what, (unsigned)at, pb_driven(),
@@ -328,12 +328,64 @@ TEST_CASE(an_off_there_under_a_grant_ends_it_and_latches_nothing)
     down();
 }
 
+/* An OFF at every 5ms of a run's set-up, over links of 0 to 100ms each way,
+ * and with each ON lost once and sent again: never an ON after the press,
+ * whatever is on its way. */
+TEST_CASE(an_on_on_its_way_never_follows_an_off)
+{
+    static const uint16_t k_what[] = {
+        RCNODE_SPT_RAIL, (uint16_t)(RCNODE_SPT_RAIL | LINK_PW_PORT_ALL), 1u };
+    unsigned n = 0u;
+    unsigned ways = 0u;
+    for (uint32_t link = 0u; link <= 100u; link += 25u) {
+        for (uint32_t late = 0u; late <= 200u; late += 100u) {
+            if (((link / 25u) + (late / 100u)) % 4u != s_part) {
+                continue;
+            }
+            up(3u);
+            core_link(link);
+            bn_ms(500u);
+            bn_start(PLANE_RUN_LIMIT_RUN, false);
+            CHECK(bn_ready());
+            bn_hold();
+            core_late(late);
+            for (uint32_t at = 0u; at < 2400u; at += 20u) {
+                for (uint32_t in = 0u; in < 20u; in += 5u) {
+                    if (branch()) {
+                        const uint16_t what = k_what[(at / 20u + in / 5u) % 3u];
+                        const uint16_t kept =
+                            what == 1u ? what : (uint16_t)0xFFFFu;
+                        core_off_in(what, in);
+                        bn_ms(1000u);
+                        const core_did_t d = *core_did();
+                        if ((d.on & kept) != 0u || !np_off() || run.stopped
+                            || core_latched()) {
+                            T_FAIL("link %u, late %u, OFF %x at %u: %x on, "
+                                   "off %d, STOP %d", (unsigned)link,
+                                   (unsigned)late, what, (unsigned)(at + in),
+                                   d.on, np_off(), run.stopped);
+                        }
+                        branch_end();
+                    }
+                    ++n;
+                }
+                bn_ms(20u);
+            }
+            ways += core_did()->ons;
+            down();
+        }
+    }
+    CHECK(n > 400u);
+    CHECK(ways >= 2u);                  /* the ONs lie within */
+}
+
 int main(int argc, char **argv)
 {
     s_part = argc > 1 ? (unsigned)strtoul(argv[1], NULL, 10) % 4u : 0u;
     RUN(a_stop_at_every_10ms_of_a_row_of_three_ports);
     RUN(the_nodes_page_stays_between_the_ports_of_a_row);
     RUN(an_off_there_under_a_grant_ends_it_and_latches_nothing);
+    RUN(an_on_on_its_way_never_follows_an_off);
     RUN(a_stop_at_every_10ms_of_a_limit_run_of_two_servos);
     RUN(a_stop_at_every_10ms_of_a_test_of_two_servos);
     return test_summary("plane_batch_node_halt");

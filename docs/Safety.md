@@ -403,6 +403,15 @@ A panel or a node without these bits does not know the count: there an
 OFF on the node does not last through a CONNECT from the panel, and a STOP
 on the node does (`node_srv_pol_power_on()`, under `test_node_srv_power`).
 
+The node itself refuses what was on its way as the OFF was pressed: a
+central's ON of that output, a programmer's command that switches the supply
+on, and the next port of a row, until 2000ms after the press, the time a new
+2s hold takes, and under a run's grant until the next one
+([An OFF pressed on the node](Nodes-servo.md#an-off-pressed-on-the-node)). The
+suite `test_plane_batch_node_halt` presses it every 5ms of a set-up over a
+link of 0 to 100ms each way, with an ON sent again up to 200ms late: no ON of
+that output follows.
+
 A run ends by an OFF a person pressed since its start (`off_press.h`):
 `PROG 5V OFF`, `OUTPUT OFF`, a red supply row on READY, `RAIL OFF`,
 `PORT OFF` and `ALL OFF` at the panel, and those on the servo node. That is

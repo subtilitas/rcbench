@@ -1608,6 +1608,14 @@ target_sources(test_node_srv_grant PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_policy.c")
 target_include_directories(test_node_srv_grant PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main")
+# An OFF pressed on the node against what a central sends after it.
+rcbench_suite(node_srv_grant_off)
+target_sources(test_node_srv_grant_off PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_grant.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_ask.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_policy.c")
+target_include_directories(test_node_srv_grant_off PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main")
 # The order in which the servo node's pump takes the panel's operations: a
 # STOP or a SAFE before everything posted before it (node_srv_pump.c), over
 # the real queue (node_srv_evq.c on the FreeRTOS calls of node_stub/), with
@@ -1620,6 +1628,7 @@ target_sources(test_node_srv_pump PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_card_ev.c"
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_win.c"
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_bind.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_thr.c"
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_poll.c"
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_grant.c"
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_ask.c"
@@ -2589,6 +2598,7 @@ target_sources(test_plane_batch_node_halt PRIVATE
     "${NODE_MAIN}/node_srv_card_ev.c"
     "${NODE_MAIN}/node_srv_win.c"
     "${NODE_MAIN}/node_srv_bind.c"
+    "${NODE_MAIN}/node_srv_thr.c"
     "${NODE_MAIN}/node_srv_poll.c"
     "${NODE_MAIN}/node_srv_grant.c"
     "${NODE_MAIN}/node_srv_ask.c"

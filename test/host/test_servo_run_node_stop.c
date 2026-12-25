@@ -188,8 +188,42 @@ TEST_CASE(an_off_ends_a_run_once)
     CHECK_EQ(svs_watch_off(true), SERVO_RUN_C_NONE);
 }
 
+/* The node refuses a CONNECT's command on its way after an OFF pressed there
+ * (ntun_powers()) before its frame tells the panel: no error of the bench, no
+ * STOP, and the CONNECT is over. */
+TEST_CASE(a_connect_the_node_refuses_after_an_off_is_no_error)
+{
+    run_fresh(6u);
+    CHECK_EQ(run_bind_port(6u), OUTPUTS_OK);
+    run_up(SERVO_FN_KST);
+    v.f.flags |= RCNODE_SF_RAIL;
+    v.f.port_on |= K_BIT;
+    run_for(2000u);
+    const unsigned stops = run.stops;
+    const unsigned errors = run.offs;
+    CHECK_EQ(kst_prog_connect(kst_panel_model(), run.pub.pport),
+             KST_PROG_MSG_NONE);
+    for (uint32_t at = 0u; at < 1500u; at += 20u) {
+        if (branch()) {
+            nio_end = RCNODE_TUN_CLOSED;
+            run_for(100u);
+            CHECK_EQ(nio_end, -1);          /* a job of the session met it */
+            ++v.node_offs;                  /* the node's next frame */
+            run_for(4000u);
+            if (run.stops != stops || run.offs != errors || run.stopped) {
+                T_FAIL("refused at %u: %u STOPs, %u errors", (unsigned)at,
+                       run.stops - stops, run.offs - errors);
+            }
+            CHECK(!kst_prog_connecting(kst_panel_model()));
+            branch_end();
+        }
+        run_for(20u);
+    }
+}
+
 int main(void)
 {
+    RUN(a_connect_the_node_refuses_after_an_off_is_no_error);
     RUN(an_off_ends_a_run_once);
     RUN(an_off_on_the_node_in_a_connect_is_asked_again_by_the_panel);
     RUN(the_nodes_own_off_anywhere_in_a_run_ends_it_and_lasts);

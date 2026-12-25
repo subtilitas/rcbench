@@ -43,6 +43,7 @@ static bool follow(node_srv_mark_t *seen, const nspm_ops_t *ops, uint8_t *sev)
     const bool stop = now.stop != seen->stop;
     const bool safe = now.safe != seen->safe;
     const bool here = now.here != seen->here;
+    const bool off = now.off != seen->off;
     *seen = now;
     if (stop) {
         ops->stop(sev);
@@ -52,6 +53,9 @@ static bool follow(node_srv_mark_t *seen, const nspm_ops_t *ops, uint8_t *sev)
     }
     if (safe) {
         ops->safe(sev);
+    }
+    if (off) {      /* before an ON that waited in the queue */
+        ops->off();
     }
     return stop;
 }

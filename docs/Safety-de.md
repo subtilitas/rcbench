@@ -449,6 +449,16 @@ Modul ohne diese Bits kennt den Zähler nicht: dort hält ein OFF am
 Modul ein VERBINDEN vom Panel nicht auf, ein STOP am Modul schon
 (`node_srv_pol_power_on()`, geprüft in `test_node_srv_power`).
 
+Das Modul lehnt selbst ab, was beim Druck schon unterwegs war: ein ON einer
+Zentrale für diesen Ausgang, einen Befehl eines Programmierers, der die
+Versorgung einschaltet, und den nächsten Port einer Reihe, bis 2000ms nach dem
+Druck, so lange wie ein neues Halten von 2s dauert, und unter der Freigabe
+eines Laufs bis zur nächsten
+([Ein AUS am Modul](Nodes-servo-de.md#ein-aus-am-modul)). Die Suite
+`test_plane_batch_node_halt` drückt es alle 5ms eines Einrichtens über eine
+Verbindung von 0 bis 100ms je Richtung, mit einem bis zu 200ms später erneut
+gesendeten ON: kein ON dieses Ausgangs folgt.
+
 Ein Lauf endet mit einem OFF, das jemand seit seinem Start gedrückt hat
 (`off_press.h`): `PROG 5V AUS`, `AUSGANG AUS`, eine rote Versorgungszeile
 unter BEREIT, `SCHIENE AUS`, `PORT AUS` und `ALLES AUS` am Panel und die am

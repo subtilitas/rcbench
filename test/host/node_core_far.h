@@ -20,6 +20,7 @@
 /** @brief What the node let the panel do. */
 typedef struct {
     unsigned ons;     /**< the rail or a port switched on */
+    uint16_t on;      /**< what they named: RCNODE_SPT_RAIL, port bits */
     unsigned raises;  /**< a higher set point taken */
     unsigned arms;    /**< switches to ARMED begun */
     unsigned accepts; /**< the link accepted anew */
@@ -41,6 +42,17 @@ void core_stop(uint32_t in_ms);
  *         its next turn; core_did() counts anew from there.
  *  @param what RCNODE_SPT_RAIL and port bits. */
 void core_off(uint16_t what);
+
+/** @brief core_off() later.  @param what RCNODE_SPT_RAIL and port bits.
+ *  @param in_ms This many ms from now. */
+void core_off_in(uint16_t what, uint32_t in_ms);
+
+/** @brief The radio's way, each direction.
+ *  @param ms 0 to 100; a frame is read at the next 100ms after it. */
+void core_link(uint32_t ms);
+
+/** @brief The next ON is lost and sent again.  @param ms Later by this. */
+void core_late(uint32_t ms);
 
 /** @brief Whether a grant stands at the node. */
 bool core_granted(void);
