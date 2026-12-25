@@ -18,6 +18,9 @@ history is in git.
 - An RSN9 names the paired panel that holds its link on its screen. While a panel's hold runs a port,
   the screen shows which port, which panel, whether the output is on, and a STOP that acts on the
   press; it stays between the ports of a row. A second panel is turned away and reads `TAKEN BY ANOTHER DEVICE`; the first keeps the link.
+- Developers: CI runs the host suite under the sanitizers in three jobs, each over a third of the
+  tests. `tools/suite_shards.py` reads the tests and their programs from CTest and builds only
+  those of its part.
 
 ## 0.24.1-rc7 - 2026-12-25
 

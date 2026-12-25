@@ -84,6 +84,8 @@ for (const setup of SETUPS) {
 
   if (asking !== undefined) {
     test(`${name}: the question before a removal fits the page and closes without a change`, async ({ page }, info) => {
+      // The largest setup takes 17s to 32s on a CI runner.
+      test.slow(name === 'largest');
       const { lang } = cellOf(info);
       const effect = effectOf(selection, asking);
       const seen = watchPage(page);

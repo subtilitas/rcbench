@@ -49,6 +49,34 @@ function reports(findings: Finding[], id: string, pattern: RegExp): void {
  * Every other path is a file of 3000 lines. Each line an anchor names holds
  * the text of that anchor.
  */
+/** The line at the release tag that the data gives for a pin's default. */
+function pinLine(signal: string): number {
+  const src = CATALOGUE.pinDefaults.find((d) => d.signal === signal)?.src;
+  assert.ok(src?.kind === 'repo', `${signal} has a repository source`);
+  return src.line;
+}
+
+const SDA_LINE = pinLine('sda');
+const SCL_LINE = pinLine('scl');
+const TONE_LINE = pinLine('tap');
+const HEARTBEAT_LINE = pinLine('heartbeat');
+/** The PD mini's pins are proposals without a line in the data: any free one. */
+const PD_LINE = TONE_LINE + 35;
+
+/** The line of the SDA row in docs/FirstRun.md; SCL and the pull-ups follow. */
+const SDA_ROW = ((): number => {
+  const src = CATALOGUE.wires.find((w) => w.n === 26)?.src;
+  assert.ok(src?.kind === 'repo', 'wire 26 has a repository source');
+  return src.line;
+})();
+
+/** The place of a pad's row in the lines of out_bind.c, counted from 0. */
+function padRow(n: number): number {
+  const src = CATALOGUE.pads.find((p) => p.n === n)?.src;
+  assert.ok(src?.kind === 'repo', `pad ${n} has a repository source`);
+  return src.line - 1;
+}
+
 function fakeTree(c: Catalogue, edit: (files: Map<string, string[]>) => void = () => {}): Tree {
   const filler = (): string[] => Array.from({ length: 3000 }, () => '/* text */');
   const heartbeat = c.pinDefaults.find((d) => d.signal === 'heartbeat')?.gpio;
@@ -72,14 +100,14 @@ function fakeTree(c: Catalogue, edit: (files: Map<string, string[]>) => void = (
     settings[line] = `        "key", "GPIO",`;
     settings[line + 1] = `        SET_CAT_SENSORS, SET_TYPE_INT, -1, 47, 1, ${def}, NULL, 0 },`;
   };
-  entry(144, 'SET_SENSE_SDA', 16);
-  entry(147, 'SET_SENSE_SCL', 17);
-  entry(174, 'SET_TONE_PIN', 22);
-  entry(209, 'SET_PDMINI_TX', -1);
-  entry(212, 'SET_PDMINI_RX', -1);
+  entry(SDA_LINE, 'SET_SENSE_SDA', 16);
+  entry(SCL_LINE, 'SET_SENSE_SCL', 17);
+  entry(TONE_LINE, 'SET_TONE_PIN', 22);
+  entry(PD_LINE, 'SET_PDMINI_TX', -1);
+  entry(PD_LINE + 3, 'SET_PDMINI_RX', -1);
 
   const iomcu = filler();
-  iomcu[81] = '#define IOMCU_HEARTBEAT_PIN  3';
+  iomcu[HEARTBEAT_LINE - 1] = '#define IOMCU_HEARTBEAT_PIN  3';
 
   const files = new Map<string, string[]>([[OUT_BIND, outBind], [SCHEMA, settings], [IOMCU_PINS, iomcu]]);
   const squash = (s: string): string => s.replace(/\s+/g, ' ').trim();
@@ -880,9 +908,9 @@ test('src: a repository anchor names a text, and the line at the tag holds it', 
     doc.splice(532, 0, '| INA3221 power | 3V3 (pad 36), GND | INA3221 VS, GND |');
   });
   const found = checkSrc(CATALOGUE, shifted).findings;
-  reports(found, 'wire.26', /FirstRun\.md:603 does not hold "\| SDA \| GPIO 16 \(pad 21\) \|"/);
-  reports(found, 'wire.27', /FirstRun\.md:604 does not hold/);
-  reports(found, 'check.ina3221-pullups', /FirstRun\.md:605 does not hold/);
+  reports(found, 'wire.26', new RegExp(`FirstRun\\.md:${SDA_ROW} does not hold "\\| SDA \\| GPIO 16 \\(pad 21\\) \\|"`));
+  reports(found, 'wire.27', new RegExp(`FirstRun\\.md:${SDA_ROW + 1} does not hold`));
+  reports(found, 'check.ina3221-pullups', new RegExp(`FirstRun\\.md:${SDA_ROW + 2} does not hold`));
 });
 
 test('src: every repository anchor of the data names a text of its own', () => {
@@ -893,14 +921,14 @@ test('src: every repository anchor of the data names a text of its own', () => {
     assert.ok(text.has.trim().length >= ANCHOR_TEXT_MIN, `${text.path}:${text.line}`);
     assert.ok(Object.isFrozen(text));
   }
-  // The sensor bus rows of docs/FirstRun.md at the tag: 603 SDA, 604 SCL,
-  // 605 the pull-ups.
+  // The sensor bus rows of docs/FirstRun.md at the tag: SDA, SCL and the
+  // pull-ups, one below the other.
   const sda = CATALOGUE.wires.find((w) => w.n === 26)?.src;
   const scl = CATALOGUE.wires.find((w) => w.n === 27)?.src;
-  assert.deepEqual(sda, { kind: 'repo', path: 'docs/FirstRun.md', line: 603, tag: TAG });
-  assert.deepEqual(scl, { kind: 'repo', path: 'docs/FirstRun.md', line: 604, tag: TAG });
+  assert.deepEqual(sda, { kind: 'repo', path: 'docs/FirstRun.md', line: SDA_ROW, tag: TAG });
+  assert.deepEqual(scl, { kind: 'repo', path: 'docs/FirstRun.md', line: SDA_ROW + 1, tag: TAG });
   const pullups = CATALOGUE.checks.find((k) => k.id === 'ina3221-pullups')?.src;
-  assert.deepEqual(pullups, { kind: 'repo', path: 'docs/FirstRun.md', line: 605, tag: TAG });
+  assert.deepEqual(pullups, { kind: 'repo', path: 'docs/FirstRun.md', line: SDA_ROW + 2, tag: TAG });
   // The AS5600 board's OUT and GPO have no repository source at the tag:
   // docs/Building.md describes the panel's knob, an MT6701, since 0.21.0.
   const as5600 = CATALOGUE.parts.find((p) => p.id === 'as5600');
@@ -1010,41 +1038,41 @@ test('tree: a data file that is stale against the firmware tables is reported', 
 
   // The firmware reserves GPIO 5, the ESC signal pin of the data.
   const reservedNow = fakeTree(CATALOGUE, (files) => {
-    lines(files, OUT_BIND)[49] = '    { 5, 7, true, "tacho" },';
+    lines(files, OUT_BIND)[padRow(7)] = '    { 5, 7, true, "tacho" },';
   });
   reports(checkTree(CATALOGUE, reservedNow), 'pad.7', /reserves GPIO 5/);
 
   // The firmware frees a pad the data marks reserved.
   const freed = fakeTree(CATALOGUE, (files) => {
-    lines(files, OUT_BIND)[52] = '    { 8, 11, false, NULL },';
+    lines(files, OUT_BIND)[padRow(11)] = '    { 8, 11, false, NULL },';
   });
   reports(checkTree(CATALOGUE, freed), 'pad.11', /does not reserve GPIO 8/);
 
   // A pad carries another GPIO.
   const moved = fakeTree(CATALOGUE, (files) => {
-    lines(files, OUT_BIND)[44] = '    { 23, 1, false, NULL },';
+    lines(files, OUT_BIND)[padRow(1)] = '    { 23, 1, false, NULL },';
   });
   reports(checkTree(CATALOGUE, moved), 'pad.1', /GPIO 0 in the data and GPIO 23/);
 
   // A row moves by one line: the anchor of the data is stale.
   const shifted = fakeTree(CATALOGUE, (files) => {
     const text = lines(files, OUT_BIND);
-    text[70] = text[44]!;
-    text[44] = '/* text */';
+    text[padRow(34) + 1] = text[padRow(1)]!;
+    text[padRow(1)] = '/* text */';
   });
   reports(checkTree(CATALOGUE, shifted), 'pad.1', /not the row of this pad/);
 
   // A row is gone.
   const gone = fakeTree(CATALOGUE, (files) => {
-    lines(files, OUT_BIND)[69] = '/* text */';
+    lines(files, OUT_BIND)[padRow(34)] = '/* text */';
   });
   reports(checkTree(CATALOGUE, gone), 'pad.34', /no GPIO on this pad/);
   reports(checkTree(CATALOGUE, gone), 'pads', /lists 39 pads/);
 
   // A ground pad is a power pad, and a named pad has another name.
   const power = fakeTree(CATALOGUE, (files) => {
-    lines(files, OUT_BIND)[94] = '    { 3, LINK_PAD_POWER, 50 },';
-    lines(files, OUT_BIND)[107] = '    { 40, LINK_PAD_POWER, 50 },   /* VUSB */';
+    lines(files, OUT_BIND)[padRow(3)] = '    { 3, LINK_PAD_POWER, 50 },';
+    lines(files, OUT_BIND)[padRow(40)] = '    { 40, LINK_PAD_POWER, 50 },   /* VUSB */';
   });
   reports(checkTree(CATALOGUE, power), 'pad.3', /ground/);
   reports(checkTree(CATALOGUE, power), 'pad.40', /VBUS in the data and VUSB/);
@@ -1069,7 +1097,7 @@ test('tree: the pin defaults are read from settings_schema.c where the tree has 
   });
   assert.deepEqual(errors(checkTree(CATALOGUE, split)), []);
   const stale = fakeTree(CATALOGUE, (files) => {
-    lines(files, SCHEMA)[145] = '        SET_CAT_SENSORS, SET_TYPE_INT, -1, 47, 1, 18, NULL, 0 },';
+    lines(files, SCHEMA)[SDA_LINE + 1] = '        SET_CAT_SENSORS, SET_TYPE_INT, -1, 47, 1, 18, NULL, 0 },';
   });
   reports(checkTree(CATALOGUE, stale), 'pin.sda', /GPIO 16 in the data and 18 in shared\/settings\/settings_schema\.c/);
 
@@ -1083,39 +1111,39 @@ test('tree: the pin defaults are read from settings_schema.c where the tree has 
   };
   assert.deepEqual(errors(checkTree(CATALOGUE, without(() => {}))), []);
   const old = without((files) => {
-    lines(files, SETTINGS)[145] = '        SET_CAT_SENSORS, SET_TYPE_INT, -1, 47, 1, 18, NULL, 0 },';
+    lines(files, SETTINGS)[SDA_LINE + 1] = '        SET_CAT_SENSORS, SET_TYPE_INT, -1, 47, 1, 18, NULL, 0 },';
   });
   reports(checkTree(CATALOGUE, old), 'pin.sda', /GPIO 16 in the data and 18 in shared\/settings\/settings\.c/);
 });
 
 test('tree: stale pin defaults are reported', () => {
   const sda = fakeTree(CATALOGUE, (files) => {
-    lines(files, SCHEMA)[145] = '        SET_CAT_SENSORS, SET_TYPE_INT, -1, 47, 1, 18, NULL, 0 },';
+    lines(files, SCHEMA)[SDA_LINE + 1] = '        SET_CAT_SENSORS, SET_TYPE_INT, -1, 47, 1, 18, NULL, 0 },';
   });
   reports(checkTree(CATALOGUE, sda), 'pin.sda', /GPIO 16 in the data and 18/);
 
   // The firmware has a default for a pin the data calls a proposal.
   const pd = fakeTree(CATALOGUE, (files) => {
-    lines(files, SCHEMA)[210] = '        SET_CAT_SENSORS, SET_TYPE_INT, -1, 47, 1, 14, NULL, 0 },';
+    lines(files, SCHEMA)[PD_LINE + 1] = '        SET_CAT_SENSORS, SET_TYPE_INT, -1, 47, 1, 14, NULL, 0 },';
   });
   reports(checkTree(CATALOGUE, pd), 'pin.pd_tx', /proposal in the data/);
 
   const renamed = fakeTree(CATALOGUE, (files) => {
-    lines(files, SCHEMA)[173] = '    [SET_TAP_PIN] = {';
+    lines(files, SCHEMA)[TONE_LINE - 1] = '    [SET_TAP_PIN] = {';
   });
   reports(checkTree(CATALOGUE, renamed), 'pin.tap', /no SET_TONE_PIN/);
 
   const anchor = copy();
-  anchor.pinDefaults[1]!.src = { kind: 'repo', path: SCHEMA, line: 161, tag: TAG };
+  anchor.pinDefaults[1]!.src = { kind: 'repo', path: SCHEMA, line: SCL_LINE + 5, tag: TAG };
   reports(checkTree(anchor, fakeTree(CATALOGUE)), 'pin.sda', /not inside SET_SENSE_SDA/);
 
   const heartbeat = fakeTree(CATALOGUE, (files) => {
-    lines(files, IOMCU_PINS)[81] = '#define IOMCU_HEARTBEAT_PIN  4';
+    lines(files, IOMCU_PINS)[HEARTBEAT_LINE - 1] = '#define IOMCU_HEARTBEAT_PIN  4';
   });
   reports(checkTree(CATALOGUE, heartbeat), 'pin.heartbeat', /GPIO 3 in the data and GPIO 4/);
 
   const undefinedPin = fakeTree(CATALOGUE, (files) => {
-    lines(files, IOMCU_PINS)[81] = '/* text */';
+    lines(files, IOMCU_PINS)[HEARTBEAT_LINE - 1] = '/* text */';
   });
   reports(checkTree(CATALOGUE, undefinedPin), 'pin.heartbeat', /no IOMCU_HEARTBEAT_PIN/);
 });
