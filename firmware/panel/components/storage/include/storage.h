@@ -52,7 +52,7 @@ typedef struct {
     uint32_t stamp;
 } storage_entry_t;
 
-/** What storage_stat() reads of one name. */
+/** @brief What storage_stat() reads of one name. */
 typedef struct {
     uint64_t size;      /**< bytes; 0 for a folder */
     bool is_dir;  /**< Whether the name is a folder. */
@@ -78,9 +78,10 @@ typedef struct {
 esp_err_t storage_init(void);
 
 /**
- * What the slot holds now, at an event that reads the card: LOGS opening,
- * RESCAN, a page of LOGS, a file opened in LOGS, a run's or a servo test's
- * start, the servo programmer looking for its card.  Not once a frame.
+ * @brief What the slot holds now, at an event that reads the card: LOGS
+ *        opening, RESCAN, a page of LOGS, a file opened in LOGS, a run's or a
+ *        servo test's start, the servo programmer looking for its card.  Not
+ *        once a frame.
  *
  * A mounted volume is asked whether its card still answers: one SEND_STATUS
  * (CMD13) command through FatFs.  A card that does not is taken out or
@@ -112,10 +113,10 @@ card_state_t storage_check(void);
 card_state_t storage_confirm(void);
 
 /**
- * Keep the mounted volume from being let go: around every path call
- * (fopen(), stat(), mkdir(), unlink(), rename(), opendir()) and for as long
- * as a file or folder stays open.  Counted; every true is matched by one
- * storage_release().
+ * @brief Keep the mounted volume from being let go: around every path call
+ *        (fopen(), stat(), mkdir(), unlink(), rename(), opendir()) and for as
+ *        long as a file or folder stays open.  Counted; every true is matched
+ *        by one storage_release().
  *
  * @return false with nothing mounted, or with a card found gone: the
  *         caller makes no card call.
@@ -131,8 +132,10 @@ bool storage_hold(void);
  */
 bool storage_hold_mount(unsigned mount);
 
-/** The end of a storage_hold() that answered true.  The last release of a
- *  volume whose card was found gone lets the volume go. */
+/**
+ * @brief The end of a storage_hold() that answered true.  The last release of a
+ *        volume whose card was found gone lets the volume go.
+ */
 void storage_release(void);
 
 /**
@@ -213,7 +216,11 @@ const char *storage_status(void);
  */
 card_state_t storage_card_state(void);
 
-/** Called once per matching entry, in the order the volume holds them. */
+/**
+ * @brief Called once per matching entry, in the order the volume holds them.
+ * @param entry the entry, borrowed for the call
+ * @param ctx   the walk's own context
+ */
 typedef void (*storage_visit_fn)(const storage_entry_t *entry, void *ctx);
 
 /**
@@ -221,11 +228,13 @@ typedef void (*storage_visit_fn)(const storage_entry_t *entry, void *ctx);
  */
 typedef void (*storage_tick_fn)(void);
 
-/** storage_walk()'s answer for a folder that is not there. */
+/** @brief storage_walk()'s answer for a folder that is not there. */
 #define STORAGE_WALK_NO_DIR (-2)
-/** storage_walk()'s answer when the walk found the card gone and the slot
- *  was mounted again: what was visited is the old card's, and a walk of
- *  the card in the slot now starts over. */
+/**
+ * @brief storage_walk()'s answer when the walk found the card gone and the slot
+ *        was mounted again: what was visited is the old card's, and a walk of
+ *        the card in the slot now starts over.
+ */
 #define STORAGE_WALK_REMOUNTED (-3)
 
 /**

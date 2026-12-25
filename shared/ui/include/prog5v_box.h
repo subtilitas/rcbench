@@ -42,7 +42,8 @@
  * control task judges an ON as it judges the PD mini's OUTPUT ON.  The box
  * remembers which screen switched the supply on: leaving that screen
  * switches it off (prog5v_box_left()), as leaving SUPPLY does for the PD
- * mini's output, unless a port holds it.
+ * mini's output, unless a port holds it.  One that reads ON and that no
+ * screen switched on goes off as any of them is left.
  *
  * The state, the pin, the holding port and the reading are written by the
  * control task's publisher and read by app_main: atomic words.  The boxes
@@ -406,7 +407,10 @@ void prog5v_box_entered(prog5v_by_t by);
  *        yet or still on its way.  While a port holds the supply the OFF is
  *        owed: it goes when the port lets go, or as soon as the supply
  *        reads OFF under the hold, in a power cycle, so that the cycle's ON
- *        is refused; prog5v_box_entered() takes it back.
+ *        is refused; prog5v_box_entered() takes it back.  A supply that
+ *        reads ON and is nobody's, as after a restart of the panel alone,
+ *        goes off too by the rule of the PD mini's output
+ *        (supply_own_nobodys()), and the band says so (nobodys_off.h).
  * @param by the screen
  */
 void prog5v_box_left(prog5v_by_t by);

@@ -280,6 +280,9 @@ void log_filed(log_filed_t *out)
 /**
  * @brief Run @p number of kind @p kind of servo @p id is closed: counted
  *        for the frame task (log_filed()).  The logger task's.
+ * @param id the servo's id, terminated
+ * @param kind the run's kind
+ * @param number its number, 0 to 999
  */
 static void filed(const char *id, servo_kind_t kind, int number)
 {
@@ -305,7 +308,10 @@ void log_set_run_text(setting_text_id_t id, const char *text)
     taskEXIT_CRITICAL(&s_dir_mux);
 }
 
-/** @brief log_info_set_clock()'s clock: time(), s since 1970 in UTC. */
+/**
+ * @brief log_info_set_clock()'s clock: time(), s since 1970 in UTC.
+ * @return the time in s; from 1970 on while the clock is not set
+ */
 static int64_t clock_now(void)
 {
     return (int64_t)time(NULL);
@@ -319,6 +325,8 @@ void log_clock_start(void)
 /**
  * @brief The folder of @p kind's next file, into @p dir (CARD_DIR_MAX),
  *        marked as the folder its file is opened in.  The logger task's.
+ * @param kind LOG_FOLDER_AUTO or LOG_FOLDER_USER
+ * @param dir receives the folder, a path from the card's root
  */
 static void folder_take(log_folder_t kind, char *dir)
 {
@@ -334,6 +342,8 @@ static void folder_take(log_folder_t kind, char *dir)
 /**
  * @brief Servo folder @p dir (CARD_RUN_DIR_MAX) marked as the folder of
  *        @p kind's next file.  The logger task's.
+ * @param kind LOG_FOLDER_AUTO or LOG_FOLDER_USER
+ * @param dir the folder, a path from the card's root
  */
 static void folder_mark(log_folder_t kind, const char *dir)
 {
@@ -395,13 +405,21 @@ _Static_assert(sizeof(STORAGE_MOUNT_POINT) + (CARD_RUN_DIR_MAX - 1u) + 1u
 
 /**
  * @brief log_take()'s mounted hook: whether the volume is held for the take.
+ * @param ctx the take_ctx_t
+ * @return true while it is held
  */
 static bool take_mounted(void *ctx)
 {
     return ((const take_ctx_t *)ctx)->held;
 }
 
-/** @brief "/sdcard/<dir>", or "/sdcard/<dir>/<name>" with a name. */
+/**
+ * @brief Write "/sdcard/<dir>", or "/sdcard/<dir>/<name>" with a name.
+ * @param dir the folder, a path from the card's root
+ * @param name the file's name; NULL for the folder itself
+ * @param path receives the terminated path
+ * @param n its size in bytes
+ */
 static void take_path(const char *dir, const char *name, char *path, size_t n)
 {
     if (name == NULL) {
@@ -436,7 +454,12 @@ card_dir_t panel_card_make_dir(void *ctx, const char *level)
                                                            : CARD_DIR_FAILED;
 }
 
-/** @brief log_take()'s make_dir hook: make one folder level. */
+/**
+ * @brief log_take()'s make_dir hook: make one folder level.
+ * @param ctx unused
+ * @param dir the level, a path from the card's root, whose parent is there
+ * @return true when it is a folder now, made or there before
+ */
 static bool take_make_dir(void *ctx, const char *dir)
 {
     return panel_card_make_dir(ctx, dir) == CARD_DIR_OK;
@@ -448,7 +471,11 @@ typedef struct {
     void *ctx;  /**< The visitor's context. */
 } take_walk_t;
 
-/** @brief storage_walk()'s callback: hand one entry to the visitor. */
+/**
+ * @brief storage_walk()'s callback: hand one entry to the visitor.
+ * @param entry the entry, borrowed for the call
+ * @param ctx the take_walk_t with the visitor
+ */
 static void take_walk_entry(const storage_entry_t *entry, void *ctx)
 {
     const take_walk_t *w = (const take_walk_t *)ctx;
@@ -456,13 +483,20 @@ static void take_walk_entry(const storage_entry_t *entry, void *ctx)
 }
 
 /**
- * @brief The folder's runs and the reports beside them, and its folders,
- *        which take a number as a file does.  This runs on the runlog task,
- *        so the directory read costs the card's own latency and nothing else:
- *        the control task beats the safety line and hit-tests STOP on its own
- *        schedule while this runs.  What it costs is the first row of a run,
- *        which waits in the queue until the scan finishes; a folder holding
- *        400 runs is one directory read, not 400 opens.
+ * @brief log_take()'s walk hook: hand over the names of the folder's runs, of
+ *        the reports beside them and of its folders, which take a number as a
+ *        file does.
+ *
+ * This runs on the runlog task, so the directory read costs the card's own
+ * latency and nothing else: the control task beats the safety line and
+ * hit-tests STOP on its own schedule while this runs.  What it costs is the
+ * first row of a run, which waits in the queue until the scan finishes; a
+ * folder holding 400 runs is one directory read, not 400 opens.
+ * @param ctx unused
+ * @param dir the folder, a path from the card's root
+ * @param visit called with each name
+ * @param visit_ctx passed to @p visit
+ * @return true when the folder was read to its end
  */
 static bool take_walk(void *ctx, const char *dir, log_take_visit_fn visit,
                       void *visit_ctx)
@@ -473,7 +507,13 @@ static bool take_walk(void *ctx, const char *dir, log_take_visit_fn visit,
 }
 
 /**
- * @brief One card transaction: FAT looks the name up from the folder's start.
+ * @brief log_take()'s exists hook: whether @p dir holds an entry named @p
+ *        name.  One card transaction: FAT looks the name up from the folder's
+ *        start.
+ * @param ctx unused
+ * @param dir the folder, a path from the card's root
+ * @param name the entry's name
+ * @return true when it is there; false also when the card does not read
  */
 static bool take_exists(void *ctx, const char *dir, const char *name)
 {
@@ -487,6 +527,11 @@ static bool take_exists(void *ctx, const char *dir, const char *name)
 /**
  * @brief log_take()'s create hook: claim run @p number's marker, then open
  *        the file.
+ * @param ctx the take_ctx_t, which receives the file and the marker
+ * @param dir the folder, a path from the card's root
+ * @param name the file's name; a file of that name is emptied
+ * @param number the run's number, 0 to 999
+ * @return true when the file is open
  */
 static bool take_create(void *ctx, const char *dir, const char *name,
                         int number)
@@ -521,6 +566,15 @@ static bool take_create(void *ctx, const char *dir, const char *name,
  * @brief Run @p number's file opened into @p fp with @p mark set: in log
  *        folder @p dir under @p prefix (log_take()), or with servo @p id in
  *        its folder under the kind of @p prefix (servo_take()).
+ * @param dir the folder, a path from the card's root
+ * @param id the servo's id; NULL or "" for a log folder
+ * @param prefix the kind of file
+ * @param report true for the number to be free for a report too
+ * @param fp receives the open file
+ * @param mark the open-file marker the take sets
+ * @param tab the LOGS tab of the file, a log_viewer_tab_t
+ * @param number receives the run's number
+ * @return LOG_TAKE_OK with a file open, else why there is none
  */
 static log_take_t take(const char *dir, const char *id, log_prefix_t prefix,
                        bool report, FILE **fp, atomic_uint *mark, int tab,
@@ -569,6 +623,7 @@ static log_take_t take(const char *dir, const char *id, log_prefix_t prefix,
 /**
  * @brief The band's line for a servo folder whose kind @p k holds 999:
  *        "Servo folder full: LIMIT RUN 999. ...".
+ * @param k the kind; one without a word of its own reads as a SERVO run
  * @return the line, in a static buffer of the logger task
  */
 static const char *servo_full_text(servo_kind_t k)
@@ -582,7 +637,12 @@ static const char *servo_full_text(servo_kind_t k)
     return line;
 }
 
-/** @brief The band's word for a take that wrote no file. */
+/**
+ * @brief The band's word for a take that wrote no file.
+ * @param r the take's answer
+ * @param dir the folder, named in the alert for LOG_TAKE_NO_FOLDER
+ * @param other the text for every other answer
+ */
 static void take_alert(log_take_t r, const char *dir, const char *other)
 {
     if (r == LOG_TAKE_NO_FOLDER) {
@@ -639,7 +699,13 @@ static int  s_log_num;   /**< see s_log_id */
  */
 static uint32_t     s_log_last_row_ms;
 
-/** @brief log_writer's write hook: write @p len bytes to the open file. */
+/**
+ * @brief log_writer's write hook: write @p len bytes to the open file.
+ * @param ctx the open FILE
+ * @param data the bytes
+ * @param len how many
+ * @return the bytes written; fewer than @p len is a failure
+ */
 static int file_write(void *ctx, const void *data, size_t len)
 {
     FILE *f = (FILE *)ctx;
@@ -658,6 +724,8 @@ static int file_write(void *ctx, const void *data, size_t len)
  * log_writer_row() calls this every LOG_WRITER_FLUSH_ROWS (20) rows or
  * LOG_WRITER_FLUSH_S (1.0s) of run, whichever comes first, which at
  * PANEL_SAMPLE_HZ is the same instant.
+ * @param ctx the open FILE
+ * @return true when the rows are on the card
  */
 static bool file_flush(void *ctx)
 {
@@ -665,7 +733,11 @@ static bool file_flush(void *ctx)
     return fflush(f) == 0 && fsync(fileno(f)) == 0;
 }
 
-/** @brief A run kind's name: MOTORnnn, SERVOnnn or SUPPLnnn (log_name.h). */
+/**
+ * @brief A run kind's name: MOTORnnn, SERVOnnn or SUPPLnnn (log_name.h).
+ * @param kind the run's kind
+ * @return its prefix; LOG_PREFIX_SERVO for any kind but MOTOR and SUPPLY
+ */
 static log_prefix_t run_prefix(log_run_kind_t kind)
 {
     switch (kind) {
@@ -920,8 +992,11 @@ void log_test_files(log_test_files_t *out)
     taskEXIT_CRITICAL(&s_dir_mux);
 }
 
-/** @brief The open-file mark of the run's number: the number in a log
- *         folder, servo_run_mark() in a servo's. */
+/**
+ * @brief The open-file mark of the run's number: the number in a log folder,
+ *        servo_run_mark() in a servo's.
+ * @return 1 to 999 in a log folder, 1000 to 4999 in a servo's
+ */
 static unsigned test_mark(void)
 {
     return (s_test_id[0] == '\0')
@@ -1187,7 +1262,11 @@ void log_fault_unlock(void)
     }
 }
 
-/** @brief fault_log.h's mounted hook: whether log_note() holds the volume. */
+/**
+ * @brief fault_log.h's mounted hook: whether log_note() holds the volume.
+ * @param ctx unused
+ * @return true while it is held
+ */
 static bool note_mounted(void *ctx)
 {
     (void)ctx;
@@ -1197,7 +1276,13 @@ static bool note_mounted(void *ctx)
 /** @brief "/sdcard/BENCH/RCBENCH.LOG" and the like: a path from the root. */
 #define NOTE_PATH_MAX (sizeof(STORAGE_MOUNT_POINT) + CARD_DIR_MAX)
 
-/** @brief fault_log.h's size hook: the size of @p path in bytes. */
+/**
+ * @brief fault_log.h's size hook: the size of @p path in bytes.
+ * @param ctx unused
+ * @param path the file, a path from the card's root
+ * @return the size, INT32_MAX for a larger file; FAULT_SIZE_NONE for no such
+ *         file; FAULT_SIZE_UNREAD for a folder and a size that does not read
+ */
 static int32_t note_size(void *ctx, const char *path)
 {
     (void)ctx;
@@ -1221,6 +1306,9 @@ static int32_t note_size(void *ctx, const char *path)
 /**
  * @brief fault_log.h's remove hook: remove @p path; a missing file counts as
  *        removed.
+ * @param ctx unused
+ * @param path the file, a path from the card's root
+ * @return true when no file has the name afterwards
  */
 static bool note_remove(void *ctx, const char *path)
 {
@@ -1230,7 +1318,13 @@ static bool note_remove(void *ctx, const char *path)
     return unlink(full) == 0 || errno == ENOENT;
 }
 
-/** @brief fault_log.h's rename hook: rename @p from to @p to. */
+/**
+ * @brief fault_log.h's rename hook: rename @p from to @p to.
+ * @param ctx unused
+ * @param from the file, a path from the card's root
+ * @param to its new path, which no file has
+ * @return true when it was renamed
+ */
 static bool note_rename(void *ctx, const char *from, const char *to)
 {
     (void)ctx;
@@ -1242,8 +1336,14 @@ static bool note_rename(void *ctx, const char *from, const char *to)
 }
 
 /**
- * @brief Opened and closed around the line, so that each line is on the card
- *        before the next fault can happen.
+ * @brief fault_log.h's append hook: append @p line and a line feed.
+ *
+ * The file is opened and closed around the line, so that each line is on the
+ * card before the next fault can happen.
+ * @param ctx unused
+ * @param path the file, a path from the card's root; created when missing
+ * @param line the line, without its line feed
+ * @return true when all of it was written and the file closed without an error
  */
 static bool note_append(void *ctx, const char *path, const char *line)
 {

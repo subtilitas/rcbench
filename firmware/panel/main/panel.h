@@ -234,7 +234,7 @@ typedef struct {
     uint32_t      supply_gen;  /**< which ON, for the render side's ack */
     bool          link_up;  /**< Whether the IOmcu answers. */
     bool          armed;  /**< Whether the bench is armed. */
-    /** The roles the bank is armed for, OUT_ROLE_BIT()s; 0 disarmed. */
+    /** @brief The roles the bank is armed for, OUT_ROLE_BIT()s; 0 disarmed. */
     uint8_t       armed_roles;
     bool          arm_wanted;  /**< armed, or an arm waiting: arming_link_needed() */
     uint32_t      arm_gen;     /**< which arm, for the render side's ack */
@@ -855,9 +855,9 @@ bool kst_card_busy(void);
  *        FOLDER.
  */
 typedef enum {
-    LOG_FOLDER_AUTO = 0,
-    LOG_FOLDER_USER,
-    LOG_FOLDERS
+    LOG_FOLDER_AUTO = 0,  /**< AUTO LOG FOLDER: the runs            */
+    LOG_FOLDER_USER,      /**< USER LOG FOLDER: the tests' CSVs     */
+    LOG_FOLDERS           /**< how many folders there are           */
 } log_folder_t;
 
 /**
@@ -1904,10 +1904,15 @@ static inline uint16_t panel_throttle_ramp(void)
  * (servo_screen_take_clear()) or a supply's own ON (on_clear_take()): CLEAR
  * on the control page while SAFE; see apply_clear_cmd().
  */
-typedef enum { PANEL_CMD_MOTOR = 0, PANEL_CMD_SERVO,
-               PANEL_CMD_STOP, PANEL_CMD_OUTPUTS,
-               PANEL_CMD_SUPPLY, PANEL_CMD_PROG5V,
-               PANEL_CMD_CLEAR } panel_cmd_kind_t;
+typedef enum {
+    PANEL_CMD_MOTOR = 0,  /**< MOTOR & ESC: an arm, a disarm, a throttle */
+    PANEL_CMD_SERVO,      /**< SERVO: an arm, a disarm, a position       */
+    PANEL_CMD_STOP,       /**< STOP, told to the IOmcu as well           */
+    PANEL_CMD_OUTPUTS,    /**< OUTPUTS: the protocols and their pins     */
+    PANEL_CMD_SUPPLY,     /**< the supply's set points and its switch    */
+    PANEL_CMD_PROG5V,     /**< the programming ports' 5V switch          */
+    PANEL_CMD_CLEAR       /**< CLEAR on the control page                 */
+} panel_cmd_kind_t;
 
 /** @brief A screen's command, app_main to the control task over s_cmd_q. */
 typedef struct {
@@ -1924,7 +1929,7 @@ typedef struct {
     uint32_t         drive_no;
     prog5v_cmd_t     prog5v; /**< PANEL_CMD_PROG5V: the ports' 5V switch    */
     /**
-     * How many stops the sender had seen when it queued this.
+     * @brief How many stops the sender had seen when it queued this.
      *
      * The queue and the stop latch cross between the two tasks
      * independently, so an arm can be queued from a gesture the sender
@@ -1934,22 +1939,22 @@ typedef struct {
      * dropped.
      */
     uint32_t         stops;
-    /** And how many times it had been told to let go; see s_lets_go. */
+    /** @brief And how many times it had been told to let go; see s_lets_go. */
     uint32_t         lets_go;
     /** @brief And how many STOP latches their reset had released
      *  (s_stop_resets): an arm or an ON of the supply or the ports' 5V
      *  queued while a STOP stood is not applied after the release. */
     uint32_t         resets;
-    /** And how many times the supply's output had been asked off; see
+    /** @brief And how many times the supply's output had been asked off; see
      *  s_supply_offs. */
     uint32_t         supply_offs;
     /** @brief And how many times the ports' 5V had been asked off
      *  (s_prog5v_offs): an ON queued before an OFF is not applied after
      *  it. */
     uint32_t         prog5v_offs;
-    /** And how many edits the PD mini's wiring had had (s_pdmini_edits):
-     *  an ON queued before an edit on SETUP is not applied after it, even
-     *  one undone since. */
+    /** @brief And how many edits the PD mini's wiring had had
+     *  (s_pdmini_edits): an ON queued before an edit on SETUP is not applied
+     *  after it, even one undone since. */
     uint32_t         pdmini_edits;
     /** @brief And how many errors had been found (s_errors_found), for an ON
      *  of a supply, an ARM and what drives.  This count and pdmini_edits are
@@ -1963,10 +1968,12 @@ typedef struct {
     /** @brief PANEL_CMD_CLEAR: start_clear_withdrawn() as it was queued. */
     uint32_t         clear_withdrawn;
     /**
-     * And what the render side knew of the touch stream when it queued
-     * this: how many times it had dropped the screens' gestures for a loss
-     * (s_loss_gen), and the number of the last event it had taken off
-     * s_touch_q.  An arm completes a hold, and a hold that completed on a
+     * @brief And what the render side knew of the touch stream when it queued
+     *        this: how many times it had dropped the screens' gestures for a
+     *        loss (s_loss_gen); consumed_seq is the number of the last event
+     *        it had taken off s_touch_q.
+     *
+     * An arm completes a hold, and a hold that completed on a
      * contact whose events went missing is an arm the operator may not
      * have made.  The render side cancels what it still holds when it
      * finds a loss, but an arm already handed over is past its reach, so

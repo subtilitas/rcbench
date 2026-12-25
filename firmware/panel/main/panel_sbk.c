@@ -54,7 +54,12 @@ static bool        s_req_out;
 /** @brief Whether the logger holds the request's volume; set per request. */
 static bool s_held;
 
-/** @brief The full path of @p name in CARD_SETUP. */
+/**
+ * @brief Write the full path of @p name in CARD_SETUP.
+ * @param name the file's name
+ * @param out receives the terminated path
+ * @param n its size in bytes
+ */
 static void path_of(const char *name, char *out, size_t n)
 {
     (void)snprintf(out, n, "%s/%s/%s", STORAGE_MOUNT_POINT, CARD_SETUP, name);
@@ -64,14 +69,24 @@ static void path_of(const char *name, char *out, size_t n)
 #define SBK_PATH (sizeof(STORAGE_MOUNT_POINT) + sizeof(CARD_SETUP) \
                   + SB_NAME_MAX + 2u)
 
-/** @brief sb_io_t.mounted: the request's volume is held. */
+/**
+ * @brief sb_io_t.mounted: the request's volume is held.
+ * @param ctx unused
+ * @return true while it is held
+ */
 static bool io_mounted(void *ctx)
 {
     (void)ctx;
     return s_held;
 }
 
-/** @brief sb_io_t.size: the file's bytes, -1 for no file. */
+/**
+ * @brief sb_io_t.size: the file's size.
+ * @param ctx unused
+ * @param name the file's name in CARD_SETUP
+ * @return the size in bytes; -1 for no such file, for a folder and for a file
+ *         past INT32_MAX bytes
+ */
 static int32_t io_size(void *ctx, const char *name)
 {
     (void)ctx;
@@ -85,7 +100,14 @@ static int32_t io_size(void *ctx, const char *name)
     return (int32_t)st.size;
 }
 
-/** @brief sb_io_t.read: up to @p cap bytes from the file's start. */
+/**
+ * @brief sb_io_t.read: up to @p cap bytes from the file's start.
+ * @param ctx unused
+ * @param name the file's name in CARD_SETUP
+ * @param buf receives the bytes, not terminated
+ * @param cap its size in bytes
+ * @return the bytes read; -1 for a file that does not open or does not read
+ */
 static int32_t io_read(void *ctx, const char *name, char *buf, size_t cap)
 {
     (void)ctx;
@@ -101,7 +123,11 @@ static int32_t io_read(void *ctx, const char *name, char *buf, size_t cap)
     return failed ? -1 : (int32_t)n;
 }
 
-/** @brief An errno of a write as sb_io_result_t. */
+/**
+ * @brief An errno of a write as sb_io_result_t.
+ * @param err the failed call's errno
+ * @return SB_IO_FULL, SB_IO_DENIED or SB_IO_ERROR
+ */
 static sb_io_result_t write_err(int err)
 {
     if (err == ENOSPC) {
@@ -115,6 +141,12 @@ static sb_io_result_t write_err(int err)
  * @brief sb_io_t.write: the folder made where it is missing, the file
  *        created or emptied, written, committed to the card and closed; on
  *        a failure the file goes.
+ * @param ctx unused
+ * @param name the file's name in CARD_SETUP
+ * @param data the bytes
+ * @param len how many
+ * @return SB_IO_OK when every byte is on the card; SB_IO_DENIED also when a
+ *         file has a folder's name
  */
 static sb_io_result_t io_write(void *ctx, const char *name, const char *data,
                                size_t len)
@@ -155,7 +187,13 @@ static sb_io_result_t io_write(void *ctx, const char *name, const char *data,
     return r;
 }
 
-/** @brief sb_io_t.rename: @p from takes the name @p to. */
+/**
+ * @brief sb_io_t.rename: @p from takes the name @p to.
+ * @param ctx unused
+ * @param from the file's name in CARD_SETUP
+ * @param to its new name
+ * @return SB_IO_OK, SB_IO_MISSING for no such file, or why it keeps its name
+ */
 static sb_io_result_t io_rename(void *ctx, const char *from, const char *to)
 {
     (void)ctx;
@@ -169,7 +207,12 @@ static sb_io_result_t io_rename(void *ctx, const char *from, const char *to)
     return (errno == ENOENT) ? SB_IO_MISSING : write_err(errno);
 }
 
-/** @brief sb_io_t.remove: the file goes; SB_IO_MISSING for none. */
+/**
+ * @brief sb_io_t.remove: the file goes; SB_IO_MISSING for none.
+ * @param ctx unused
+ * @param name the file's name in CARD_SETUP
+ * @return SB_IO_OK, SB_IO_MISSING for no such file, or why it stays
+ */
 static sb_io_result_t io_remove(void *ctx, const char *name)
 {
     (void)ctx;
@@ -191,6 +234,10 @@ static sb_io_result_t io_remove(void *ctx, const char *name)
  * the logger's next pass.  With no lock made at start-up (no RAM for it)
  * FILES does not start and the page writes nothing, and a request waits
  * for good.
+ * @param ctx unused
+ * @return true with the job lock taken, also when the volume could not be
+ *         held, which io_mounted() then says; false while another writer has
+ *         it
  */
 static bool io_lock(void *ctx)
 {
@@ -203,7 +250,10 @@ static bool io_lock(void *ctx)
     return true;
 }
 
-/** @brief sb_io_t.unlock: the volume and the card's job lock given back. */
+/**
+ * @brief sb_io_t.unlock: the volume and the card's job lock given back.
+ * @param ctx unused
+ */
 static void io_unlock(void *ctx)
 {
     (void)ctx;

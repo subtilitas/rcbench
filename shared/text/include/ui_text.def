@@ -3186,6 +3186,12 @@ UI_TEXT(SUP_BACK_VI, 94,
 UI_TEXT(SUP_NOBODYS_OFF, 94,
     "Supply output off: it was on, but no screen had switched it on.",
     "Netzteilausgang aus: Er war an, aber kein Bildschirm hatte ihn eingeschaltet.")
+UI_TEXT(P5_NOBODYS_OFF, 94,
+    "PROG 5V off: it was on, but no screen had switched it on.",
+    "PROG 5V aus: Es war an, aber kein Bildschirm hatte es eingeschaltet.")
+UI_TEXT(SUP_P5_NOBODYS_OFF, 94,
+    "Supply output and PROG 5V off: they were on, but no screen had switched them on.",
+    "Netzteilausgang und PROG 5V aus: Sie waren an, kein Bildschirm hatte sie eingeschaltet.")
 UI_TEXT(SUP_LINE_PORT, 0,
     "Servo programmer.",
     "Servoprogrammierung.")

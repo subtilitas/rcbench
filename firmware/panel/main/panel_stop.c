@@ -78,14 +78,26 @@ static void read_inputs(stop_latch_in_t *in)
     in->prog_page   = s_psup_link.page;
 }
 
-/** @brief stop_latch_io_t.refresh. */
+/**
+ * @brief stop_latch_io_t.refresh: read the latch's inputs again after an
+ *        exchange.
+ * @param ctx unused
+ * @param in receives them; hold_done and hold_ms stay as they are
+ */
 static void io_refresh(void *ctx, stop_latch_in_t *in)
 {
     (void)ctx;
     read_inputs(in);
 }
 
-/** @brief stop_latch_io_t.read: one register of the IOmcu. */
+/**
+ * @brief stop_latch_io_t.read: one register of the IOmcu.
+ * @param ctx unused
+ * @param page the page
+ * @param reg the register
+ * @param out receives the value
+ * @return true when the IOmcu answered with data
+ */
 static bool io_read(void *ctx, uint8_t page, uint8_t reg, uint16_t *out)
 {
     (void)ctx;
@@ -97,9 +109,12 @@ static bool io_read(void *ctx, uint8_t page, uint8_t reg, uint16_t *out)
     return true;
 }
 
-/** @brief stop_latch_io_t.resume: the heartbeat edges again from the next
- *         beat.  Nothing is armed and nothing is switched on: each output
- *         needs its own hold. */
+/**
+ * @brief stop_latch_io_t.resume: the heartbeat edges again from the next beat.
+ *        Nothing is armed and nothing is switched on: each output needs its
+ *        own hold.
+ * @param ctx unused
+ */
 static void io_resume(void *ctx)
 {
     (void)ctx;
@@ -109,9 +124,11 @@ static void io_resume(void *ctx)
     arming_stop_release(&s_arm);
 }
 
-/** @brief stop_latch_io_t.clear: CLEAR, written once.  One that does not
- *         come back leaves the IOmcu's latch to the next arm, which writes
- *         its own. */
+/**
+ * @brief stop_latch_io_t.clear: CLEAR, written once.  One that does not come
+ *        back leaves the IOmcu's latch to the next arm, which writes its own.
+ * @param ctx unused
+ */
 static void io_clear(void *ctx)
 {
     (void)ctx;

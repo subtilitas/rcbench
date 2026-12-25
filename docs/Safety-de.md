@@ -480,13 +480,16 @@ schaltet nichts wieder ein; der Prüfstand geht auf SAFE.
 einem Raster über einen ganzen Lauf.
 
 Ein Versorgungsausgang, der an ist, den kein Programmierport hält und den kein
-Bildschirm eingeschaltet hat, geht aus, wenn SUPPLY, SERVO,
-MOTOR & ESC (ESC STICK) oder RECEIVER verlassen wird (`supply_own_left_nobodys()`): nach einem Neustart nur
-des Panels kann der Ausgang an sein, ohne dass ihn ein Bildschirm
-eingeschaltet hat. Das Band zeigt dann `Netzteilausgang aus: Er war an, aber
-kein Bildschirm hatte ihn eingeschaltet.` Er bleibt an, solange ein Lauf
-arbeitet oder DURCHLEITUNG an ist; das nächste Verlassen danach schaltet ihn
-aus. Die Regel gilt für den Ausgang des PD mini, nicht für PROG 5V.
+Bildschirm eingeschaltet hat, geht aus, wenn einer seiner Bildschirme verlassen
+wird (`supply_own_nobodys()`): nach einem Neustart nur des Panels kann der
+Ausgang an sein, ohne dass ihn ein Bildschirm eingeschaltet hat. Die Regel gilt
+für den Ausgang des PD mini beim Verlassen von SUPPLY, SERVO, MOTOR & ESC
+(ESC STICK) oder RECEIVER und für PROG 5V auf einem Board, das es schaltet, beim
+Verlassen von SUPPLY, SERVO oder RECEIVER. Das Band zeigt dann `Netzteilausgang
+aus: Er war an, aber kein Bildschirm hatte ihn eingeschaltet.`, dasselbe mit
+`PROG 5V aus`, oder nennt beide in einer Zeile. Jeder von beiden bleibt an,
+solange ein Lauf arbeitet (ein Test, CENTER, ein Batch, ein Stick-Lauf) oder
+DURCHLEITUNG an ist; das nächste Verlassen danach schaltet ihn aus.
 
 Die längsten berechneten Schreibfolgen enden innerhalb von 10000ms.
 Diese Zeiten sind berechnet, nicht gemessen: ein KST-Schreiben mit 33 Schritten

@@ -272,6 +272,9 @@ static uint32_t s_sense_setup_ev;  /**< The event of that alert. */
  *        back.  A refused value stepped back on SETUP is over once the IOmcu
  *        takes the frame; unset pins and one address are over with the edit;
  *        an encoder not answering is over with the read that finds it online.
+ * @param setup_gen the alert's number, set to 0
+ * @param alert_gen the number of the alert that waits for a frame; set to 0
+ *        when it is the same one
  */
 static void alert_drop(uint32_t *setup_gen, uint32_t *alert_gen)
 {

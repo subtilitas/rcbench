@@ -334,6 +334,8 @@ static void cmd_dropped(const panel_cmd_t *pc)
  *        discarded disarm or a throttle that never arrives.  What stops
  *        something acts through its flag before the queue
  *        (cmdq_offer_acts()): applying it twice costs nothing.
+ * @param in the command, copied.  A full queue is waited for 5ms, then loses
+ *        its oldest entry (cmd_dropped())
  */
 static void send_cmd(const panel_cmd_t *in)
 {

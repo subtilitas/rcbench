@@ -225,10 +225,16 @@ void supply_own_left(supply_own_t *o, supply_by_t by)
     }
 }
 
+bool supply_own_nobodys(const supply_left_t *l)
+{
+    return l->on && !l->owned && !l->held && !l->busy && !l->told;
+}
+
 bool supply_own_left_nobodys(supply_own_t *o, bool busy)
 {
-    if (!o->on || o->owner != SUPPLY_BY_NONE || busy
-        || o->off_told || supply_own_port_held(o)) {
+    const supply_left_t l = { o->on, o->owner != SUPPLY_BY_NONE,
+                              supply_own_port_held(o), busy, o->off_told };
+    if (!supply_own_nobodys(&l)) {
         return false;
     }
     supply_own_ask_off(o);
