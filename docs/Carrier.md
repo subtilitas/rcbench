@@ -11,11 +11,17 @@ How to solder, measure and power it: [Build the carrier](BuildCarrier.md).
 Schematic, board and production files:
 [hardware/carrier](../hardware/carrier/README.md).
 
+The board exists as rev 1 (V1) and rev 2 (V2). They differ in the order of
+J1's pins and in the rows of J1 and J2
+([Connectors J1 and J2](#connectors-j1-and-j2)). One image serves both: the
+version is chosen on the panel ([V1 or V2](#v1-or-v2)).
+
 ## Pins
 
 | Signal | GPIO | Connector |
 | --- | --- | --- |
-| PROGP01, PROGP02, PROGP03, PROGP04 | 0, 13, 14, 15 | J1 |
+| PROGP01, PROGP02, PROGP03, PROGP04, V2 | 0, 13, 14, 15 | J1 |
+| PROGP01, PROGP02, PROGP03, PROGP04, V1 | 15, 0, 13, 14 | J1 |
 | PWM01, PWM02, PWM03, PWM04 | 5, 4, 2, 1 | J2 |
 | SDA01 / SCL01, the sensor bus (I2C0) | 16 / 17 | J5 |
 | SDA02 / SCL02 (I2C1) | 18 / 19 | J4 |
@@ -40,16 +46,25 @@ release.
 
 ## Connectors J1 and J2
 
-Each position is signal, + and GND. On the rbmod V2 the signal pin is on
-top, + in the middle and GND at the bottom: plug a servo with its signal
-wire up. Every signal has a 120Ω series resistor.
+Each position is signal, + and GND. Every signal has a 120Ω series
+resistor. The rows, seen from the front with the display towards you:
 
-| J1 position | Signal | GPIO | + rail |
-| --- | --- | --- | --- |
-| 1 | PROGP01 | 0 | VCC_PROGPORT |
-| 2 | PROGP02 | 13 | VCC_PROGPORT |
-| 3 | PROGP03 | 14 | VCC_PROGPORT |
-| 4 | PROGP04 | 15 | VCC_PROGPORT |
+| Row | V1 | V2 |
+| --- | --- | --- |
+| top | GND | signal |
+| middle | + | + |
+| bottom | signal | GND |
+
+On V2 plug a servo with its signal wire up, on V1 with its signal wire down.
+
+| J1 position | Signal | GPIO on V2 | GPIO on V1 | + rail |
+| --- | --- | --- | --- | --- |
+| 1 | PROGP01 | 0 | 15, after the [Rev 1 rework](#rev-1-rework) | VCC_PROGPORT |
+| 2 | PROGP02 | 13 | 0 | VCC_PROGPORT |
+| 3 | PROGP03 | 14 | 13 | VCC_PROGPORT |
+| 4 | PROGP04 | 15 | 14 | VCC_PROGPORT |
+
+J2 is the same on both.
 
 | J2 position | Signal | GPIO | + rail |
 | --- | --- | --- | --- |
@@ -60,7 +75,7 @@ wire up. Every signal has a 120Ω series resistor.
 
 Release 0.24.0 and every tag before `v0.24.1-rc1` (link protocol 4.47 or
 earlier) give the same positions other names. A user of one of those
-releases plugs into the position in the first column:
+releases plugs into the position in the first column. The table is V2's:
 
 | Position | GPIO | J1 in 0.24.0 | J1 from 4.48 | J2 in 0.24.0 | J2 from 4.48 |
 | --- | --- | --- | --- | --- | --- |
@@ -84,19 +99,60 @@ Seen from the front, with the display towards you, J1 and J2 are on the
 bottom wall of the bench case, on the right. Left to right: XT60, USB-C
 in, J2 positions 4, 3, 2, 1, then J1 positions 4, 3, 2, 1.
 
+### V1 or V2
+
+SETUP > LAYOUT holds the choice CARRIER, V1 or V2. The IOmcu keeps it in its
+flash, so it stays with the board; V2 stands until V1 is chosen. PROG PORT n
+is J1 position n on either: the pulse, the KST, Hitec and ESC (electronic
+speed controller) programmers, the receiver line and the watches at PORT n
+all take that position's GPIO.
+
+| Rule | Value |
+| --- | --- |
+| Taken | at SAFE with the PD mini's output and PROG 5V off, no programmer and no receiver line on a port, no IOmcu update running |
+| Otherwise | the choice is grey and a tap names the reason; the IOmcu refuses a write with BUSY |
+| Shown | the version the IOmcu reads back, not the one tapped |
+| IOmcu | link protocol 4.61 or later ([Link: BOARD](Link.md#board)). An older one numbers its ports as V2 does, and the choice is grey |
+| The LA (logic analyser) image | does not serve the version; the panel names the pins by the last one read |
+| After a change | every port's FUNC is NONE until the panel asks for the chosen port again |
+
+The wires do not move with the choice, so every kept value stays on its GPIO:
+
+| What is kept | V2 to V1 | V1 to V2 |
+| --- | --- | --- |
+| The ports' slew and endpoints and the watches at PORT n, in the IOmcu; SERVO TESTER PORT n (`srv_target`), the SENSORS WATCHES rows at PORT n and RECEIVER's port (`rx_port`), in the panel | PORT 1, 2, 3, 4 become PORT 2, 3, 4, 1 | PORT 1, 2, 3, 4 become PORT 4, 1, 2, 3 |
+| The binding, channel settings and rails of J2 | unchanged | unchanged |
+| The ports P1 to P4 of a plane on the card (SERVO > PLANE) | unchanged: P n is J1 position n | unchanged |
+
+A servo in position 1 of a V1 with PROG PORT 1 chosen under V2 gets the 5V and
+no pulse. After the change to V1 the panel shows PROG PORT 2, the same GPIO as
+before; choose PROG PORT 1 for that servo.
+
+The panel's key `rbmod_rev` says which version its numbers are of, 2 without
+the key. Its numbers move once, when the IOmcu reads back another version: at
+the choice, at a link-up, or after Load settings of a file from the other
+version. A reset of the settings leaves the version. On a panel with no
+settings kept, RECEIVER starts on the port its default names on that version,
+PORT 1. An IOmcu taken back to an image before 4.61 is V2 again, and its
+watches at PORT n are one port off until they are set again.
+
+### PWM slices
+
 PWM01 (GPIO 5) and PWM02 (GPIO 4) are one PWM (pulse-width modulation)
 slice and run at one frame rate. PWM04 (GPIO 1) shares slice 0 with
-PROGP01 (GPIO 0), and PROGP03 (GPIO 14) shares slice 7 with PROGP04
-(GPIO 15). From protocol 4.48 the servo tester drives the chosen
+GPIO 0, which is PROGP01 on V2 and PROGP02 on V1. GPIO 14 and GPIO 15 share
+slice 7: PROGP03 and PROGP04 on V2, PROGP04 and PROGP01 on V1. From protocol 4.48 the servo tester drives the chosen
 programming port's pulse ([The programming port](#the-programming-port)).
 The binding of PWM01 to PWM04 comes first: a PWM output bound on PWM04
-sets PROGP01 back to FUNC NONE, and while PWM04 carries a PWM output,
-PROGP01 takes no pulse. Only the chosen port runs as SERVO PWM, so
-PROGP03 and PROGP04 never pulse together.
+sets the port on GPIO 0 back to FUNC NONE, and while PWM04 carries a PWM
+output, that port takes no pulse. Only the chosen port runs as SERVO PWM, so
+the two ports of slice 7 never pulse together.
 
 ### Stored port numbers
 
-The names follow the positions from link protocol 4.48. A carrier that
+This is the move from an image before link protocol 4.48; the one between V1
+and V2 is under [V1 or V2](#v1-or-v2). The names follow the positions from
+4.48, V2's until V1 is chosen. A carrier that
 ran an older image keeps its binding, its channel settings, its watches
 and its port settings on the same GPIO after the update:
 
@@ -104,7 +160,7 @@ and its port settings on the same GPIO after the update:
 | --- | --- | --- |
 | The output binding (OUTPUTS) | slots in the IOmcu's flash, in the order GPIO 2, 4, 5, 1 before 4.48 | At its start the IOmcu sorts the slots into the order PWM01 to PWM04 (GPIO 5, 4, 2, 1) and numbers the channels from 0 in that order. Each protocol stays on its pin, and the panel reads the binding with no error. The record is saved again. |
 | Each channel's role, slew and endpoints (CHAN_CFG) | by channel in the IOmcu's flash | moved with its slot's channel, so they stay with the pin |
-| An IOmcu WATCHES value at OUT n or PORT n | by channel and port number in the IOmcu's flash | OUT n moves with its channel. PORT n moves to the number that keeps its GPIO, once: a record of 4.48 or later carries `order` 1 and is not moved again. |
+| An IOmcu WATCHES value at OUT n or PORT n | by channel and port number in the IOmcu's flash | OUT n moves with its channel. PORT n moves to the number that keeps its GPIO, once: a record of 4.48 or later carries `order` 1, on V1 `order` 2, and is not moved again. |
 | The ports' kept slew and endpoints | by port number in the IOmcu's flash | moved once with the port numbers |
 | SERVO TESTER PORT n (`srv_target`) | a port number in the panel's settings | A store or a loaded file without the key `rbmod_ports` holds the numbers where PORT 1 is GPIO 13. On the carrier the panel moves PORT 1, 2, 3, 4 to PORT 2, 3, 4, 1, the same GPIO, sets `rbmod_ports` to 1 and saves: at the first link to an IOmcu of 4.48 or later, and in the frame after Load settings or a restore of such a file. Beside an IOmcu of 4.36 to 4.47, which numbers its ports in the old order, the numbers stay as they are, so the TARGET and the watches the panel sends name the same GPIO. On another board the numbers stay and the key goes to 2. |
 | A SENSORS WATCHES row at PORT 1 to PORT 4 | a port number in the panel's settings | moved with SERVO TESTER, to the same GPIO |
@@ -138,7 +194,7 @@ outputs. Choose the port in either of these places:
 | FUNC taken by the IOmcu | NONE or SERVO PWM; DShot is refused with BAD_VALUE |
 | FUNC at an IOmcu start | NONE on every port; the panel asks for SERVO PWM again |
 | Locked | ARMED or asked to arm, a test, a sweep or a limit run, a programmer holding a port |
-| PROGP01 | not offered while PWM04 carries a PWM output: `PROGP01 SHARES PWM SLICE 0 WITH PWM04 (GPIO 1)` |
+| PROGP01 on V2, PROGP02 on V1 | not offered while PWM04 carries a PWM output: `PROGP01 SHARES PWM SLICE 0 WITH PWM04 (GPIO 1)`, on V1 with PROGP02 |
 | Pulse | only while PROG 5V reads ON. PORT PWM ON is taken with PROG 5V off, and OUTPUTS reads `PORT PWM ON: ARM ON SERVO SWITCHES PROG 5V AND PULSES ON`; OUTPUT in SERVO's settings reads `PROG 5V OFF: ARM SWITCHES IT ON`, and the READY card of a servo test, RUDDER AUTO and a limit run reads `PROG 5V OFF: START SWITCHES IT ON` |
 | Supply | M7's fixed 5V on GPIO 21; a servo test's voltage steps reach the servo rails, not the port, so a test there is refused with `PROG PORTS RUN AT 5V FIXED: NO STEPS` |
 | Current | INA3221 0x40 CH3 reads all four ports together |
@@ -270,7 +326,7 @@ The volts are in tenths, rounded down: 13.49V reads `13.4V`. Without a
 PD mini reading there is no warning from the input: the PD mini disabled,
 not fitted, not answering, or its reading older than 1500ms. The check
 after PROG 5V ON ([PROG 5V missing or lost](#prog-5v-missing-or-lost))
-covers that case. Rev 1 has no other reading of the input
+covers that case. V1 has no other reading of the input
 ([Rev 1 rework](#rev-1-rework)).
 
 ![SUPPLY with the input at 5.1V](img/supply-rbmod-input.png)
@@ -622,7 +678,8 @@ fixed:
   keys and no keypad.
 - A LAYOUT tile opens LAYOUT: J2, then J1, positions 4 to 1 left to
   right as the bottom wall shows them, with each position's role, GPIO,
-  net on its + and the protocol bound on it, the other connectors and
+  net on its + and the protocol bound on it, the other connectors, the
+  choice CARRIER, V1 or V2, and
   the bottom wall drawn to scale at 5.6px/mm
   ([Screens: Layout](Screens.md#layout)).
 - The screens that set or pick a soldered pin draw the case's ports
@@ -635,30 +692,32 @@ fixed:
 
 ![SETUP on the carrier, LAYOUT the last tile](img/setup-rbmod.png)
 
-![LAYOUT](img/layout-rbmod.png)
+![LAYOUT on V2](img/layout-rbmod.png)
+
+![LAYOUT on V1](img/layout-rbmod-v1.png)
 
 ## Rev 1 rework
 
-Every rev 1 board requires three manual changes. The carrier image
+Every V1 board requires three manual changes. The carrier image
 assumes that items 1 and 2 are complete; it does not rely on item 3.
-Rev 2 implements items 1 and 2 in the board layout and item 3 as D2, a
+V2 implements items 1 and 2 in the board layout and item 3 as D2, a
 5.6V zener in SMB package from VCC_PROGPORT_DCDC (M7's output) to GND. D2's
 power rating is not stated here.
 
-Rev 2 also adds, as planned, a divider from the +15V net to GPIO 26
+V2 also adds, as planned, a divider from the +15V net to GPIO 26
 (ADC0, unused on the carrier since item 1): 100kΩ top, 10kΩ bottom and
 100nF at the pin. It reads 1.36V at 15V, 1.82V at 20V (M6's highest DIP
 setting) and 0.45V at 5V, all under the pin's 3.3V. With it the panel can
 warn about a low input supply from power-on, also without a PD mini
-fitted. Rev 1 has no such divider, and the firmware does not read GPIO 26:
-on rev 1 the warning comes from the PD mini's input reading
+fitted. V1 has no such divider, and the firmware does not read GPIO 26:
+on V1 the warning comes from the PD mini's input reading
 ([The input supply](#the-input-supply)).
 
 | # | Change | Reason | The firmware relies on it |
 | --- | --- | --- | --- |
-| 1 | PROGP04 (J1 position 4, through R4) moves from GPIO 26 to GPIO 15: the trace is cut under the series resistor R4, and a bodge wire runs from R4 to GPIO 15. | GPIO 26 is an ADC pin and not 5V tolerant. A Hitec or KST pull-up puts the servo supply on the programming line. | PROG PORT 4 is GPIO 15 on every carrier. GPIO 26 stays unused. |
+| 1 | J1 position 1, through R1, moves from GPIO 26 to GPIO 15: the trace is cut under the series resistor R1, and a bodge wire runs from R1 to GPIO 15. Until then nothing that puts 5V on its signal goes into position 1. | GPIO 26 is an ADC pin and not 5V tolerant. A Hitec or KST pull-up puts the servo supply on the programming line. | PROG PORT 1 is GPIO 15 on V1. GPIO 26 stays unused. |
 | 2 | A pull-down of 2kΩ to 5kΩ from M7's EN (the GPIO 21 net) to GND. | The buck module's EN reads open as on. Without the pull-down the programming ports' 5V is on while the IOmcu is in reset, in BOOTSEL or unpowered. | The programming ports' supply is off whenever GPIO 21 is not driven high. |
-| 3 | A 5.6V zener of 2W or 5W from M7's output (VCC_PROGPORT_DCDC) to GND, cathode at the rail, for example SMBJ5339B-TP (5.6V 5W, SMB package). | A braking servo feeds energy back into PROG 5V. M7 cannot sink current and latches off when its output passes about 6.0V for 20us. The zener absorbs the feedback. Rev 2 carries it as D2. | No. The PROG 5V lost error ([PROG 5V missing or lost](#prog-5v-missing-or-lost)) reports a latched M7 with or without the zener. |
+| 3 | A 5.6V zener of 2W or 5W from M7's output (VCC_PROGPORT_DCDC) to GND, cathode at the rail, for example SMBJ5339B-TP (5.6V 5W, SMB package). | A braking servo feeds energy back into PROG 5V. M7 cannot sink current and latches off when its output passes about 6.0V for 20us. The zener absorbs the feedback. V2 carries it as D2. | No. The PROG 5V lost error ([PROG 5V missing or lost](#prog-5v-missing-or-lost)) reports a latched M7 with or without the zener. |
 
 Item 3's limits:
 

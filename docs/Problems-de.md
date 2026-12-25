@@ -443,7 +443,9 @@ dem Bildschirm. SETUP > PANEL > Über rcbench zeigt die Versionen.
 
 - **Was du siehst:** Das Servo steckt an Position 1, und das Panel steuert eine
   andere Position an.
-- **Warum:** Die Nummern haben sich mit `v0.24.1-rc1` geändert:
+- **Warum:** Der Carrier ist ein V1, und das Panel führt ihn als V2
+  ([V1 oder V2](Carrier-de.md#v1-oder-v2)), oder die Nummern sind die eines
+  älteren Release. Sie haben sich mit `v0.24.1-rc1` geändert; bei einem V2:
 
 | Position an J1 | GPIO | Ab `v0.24.1-rc1` | 0.24.0 und älter |
 | --- | --- | --- | --- |
@@ -461,8 +463,20 @@ dem Bildschirm. SETUP > PANEL > Über rcbench zeigt die Versionen.
 - **Was du siehst:** drei Pins übereinander, ohne Führung für den Stecker.
 - **Warum:** Die Anschlüsse sind offene Stiftleisten.
 - **Was du tust:** Stecke das Servo beim rbmod V2 mit der Signalleitung nach
-  oben. Signal liegt oben, + in der Mitte, GND unten.
+  oben. Signal liegt oben, + in der Mitte, GND unten. Beim V1 steckst du es mit
+  der Signalleitung nach unten: GND liegt oben, Signal unten.
 - **Mehr:** [Die Stecker J1 und J2](Carrier-de.md#die-stecker-j1-und-j2)
+
+### Ein Servo an J1 hat Spannung und bewegt sich nicht
+
+- **Was du siehst:** PROG 5V zeigt EIN, der gewählte PROG-PORT ist die Position
+  des Servos, und das Servo bekommt keinen Puls.
+- **Warum:** Der Carrier ist ein V1, und das Panel führt ihn als V2. Die zwei
+  verbinden die Positionen von J1 in anderer Reihenfolge mit den GPIOs.
+- **Was du tust:** Öffne bei SAFE und mit allen Versorgungen aus SETUP > LAYOUT
+  und tippe bei CARRIER auf V1. Wähle danach den PROG-PORT der Position des
+  Servos erneut.
+- **Mehr:** [V1 oder V2](Carrier-de.md#v1-oder-v2)
 
 ### Ein Servo an J1 hat keine Spannung
 

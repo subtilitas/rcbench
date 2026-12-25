@@ -157,7 +157,7 @@ started, which is a different diagnosis from a bus with no errors.
 ## Protocol
 
 The protocol uses pages of up to 32 sixteen-bit registers, read and written in windows. The
-IOmcu transmits only in answer to a request. Protocol version 4.60. The
+IOmcu transmits only in answer to a request. Protocol version 4.61. The
 major version is register 0 of page 0. The major version changes when a register
 changes meaning or a page is renumbered. The minor version changes when a page or
 register is added at the end, where an older panel can ignore it.
@@ -306,7 +306,7 @@ the decoder with RANGE; the panel sends it to a 4.47 or later IOmcu only,
 and programs a classic Hitec servo on a servo node's port only then
 ([The classic entry in one transaction](LinkHitec.md#the-classic-entry-in-one-transaction)).
 From 4.48 the rbmod carrier numbers its programming ports and its outputs
-in their connector position order: PROG port 0 is J1 position 1 (GPIO 0)
+in their connector position order: PROG port 0 is J1 position 1 (GPIO 0; from 4.61 on V1 GPIO 15)
 and output channel 0 the lowest bound of J2 positions 1 to 4 (GPIO 5, 4,
 2, 1); at its start it puts a binding, channel settings and watches kept
 by an older image into that order. A carrier of 4.36 to 4.47 numbers its
@@ -362,6 +362,10 @@ From 4.60 RX_PASS decodes CRSF, bus 3, and drives the mapped PWM outputs from it
 channels ([CRSF on the PWM outputs](LinkRx.md#crsf-on-the-pwm-outputs-from-460)).
 An IOmcu before 4.60 refuses `ENABLE` 1 on it with BAD_VALUE, and the panel does
 not ask it.
+From 4.61 the rbmod carrier's IOmcu (board 2) serves [BOARD](#board) (0x50), the
+carrier's version, which decides the GPIO of each programming port. An IOmcu
+before 4.61 and every other board refuse the page with BAD_PAGE; the panel does
+not ask them and takes a carrier of 4.48 to 4.60 as V2.
 The IOmcu never reads the panel's minor; a page
 an older panel does not know is a page it never writes.
 
@@ -1472,6 +1476,7 @@ per 5s offer.
 | 0x4B | `RX_PASS` | read, write | a bus receiver's channels on the PWM outputs, decoded on the IOmcu (since 4.55; boards 1 and 2): state, flags, bus, counts, `ENABLE` (bit 0 ON, bits 1 to 2 the S.BUS scale since 4.56), and the `MAP` of bank channels 1 to 16 ([Bus receiver on the PWM outputs](LinkRx.md#bus-receiver-on-the-pwm-outputs-rx_pass)) |
 | 0x4E | `RX_FRAME` | read | the newest frame of a SUMD or CRSF line decoded on the IOmcu (since 4.59; boards 1 and 2): 32 registers, the frame count, flags, bus and channel count, length, age, error counts, the link report, channels 1 to 16 in us and bytes 64 to 71; a read from register 0 latches the frame for both pages ([Decoded frames](LinkRx.md#decoded-frames-rx_frame-and-rx_fraw-from-459)) |
 | 0x4F | `RX_FRAW` | read | bytes 0 to 63 of the frame `RX_FRAME` latched, low byte first: 32 registers (since 4.59) |
+| 0x50 | BOARD | read, write | board 2 only (since 4.61): register 0 `REV`, the rbmod carrier's version, 1 V1 or 2 V2. Kept in flash; 2 with nothing kept ([BOARD](#board)) |
 | 0xE0 | `CONSOLE` | read, write | exists only in debug console builds (`IOMCU_CONSOLE`); no released image has it: [The bench console](BenchConsole.md#over-the-link-with-no-usb-on-the-iomcu) |
 | 0xF0 | UPDATE_CTL | read, write | the IOmcu's own firmware update (since 4.22; frozen across majors): 32 registers. Version, state, error, slot, slot sectors, next block, image size, then the command in register 8 with up to 3 arguments, and a SHA-256 digest in registers 16 to 31. A write that is not a command is refused with READ_ONLY. [Firmware update over the link](#firmware-update-over-the-link) has the rules. Nothing is kept |
 | 0xF1 | UPDATE_DATA | read, write | the 64 bytes of the block in hand, low byte first in each register (since 4.22; frozen across majors): 32 registers. FINISH takes the expected SHA-256 from registers 0 to 15. Nothing is kept |
@@ -1981,12 +1986,13 @@ On board 2 the IOmcu holds every role to its pin:
   (GPIO 5, 4, 2 or 1). A page with a driven slot on any other pin is refused
   with BAD_VALUE. A slot with driver NONE is not judged.
 - PROG: each port's PIN is its own pin (port 0 GPIO 0, port 1 GPIO 13,
-  port 2 GPIO 14, port 3 GPIO 15; J1 positions 1 to 4). FUNC is NONE from every start; from 4.36
+  port 2 GPIO 14, port 3 GPIO 15; J1 positions 1 to 4). With [BOARD](#board)
+  at V1 they are GPIO 15, 0, 13 and 14. FUNC is NONE from every start; from 4.36
   it takes NONE or SERVO PWM, the servo tester's pulse
   ([Carrier: The programming port](Carrier.md#the-programming-port)). A
   PIN write of another pin, `LINK_PG_PIN_NONE` included, and a FUNC write
   of a DShot rate are refused with BAD_VALUE; a 4.35 or older carrier
-  refuses SERVO PWM as well. SERVO PWM on port 0 (GPIO 0) is refused while
+  refuses SERVO PWM as well. SERVO PWM on the port on GPIO 0 is refused while
   PWM04 (GPIO 1, slice 0) carries a PWM slot, as on any board, and a PWM
   slot bound on that slice lets the port go first. An OUTPUTS write or a
   BIND commit that puts a PWM slot on a SERVO PWM port's slice is taken:
@@ -2025,6 +2031,30 @@ and UPDATES reads `No IOmcu image for this board in this panel build.`.
 roles, each page's pins at the role pin and the pins either side of it, a
 module's record put on the carrier's pins, the INA3221's map judged and
 kept, and the image chosen per board.
+
+#### BOARD
+
+From 4.61 page 0x50 holds the version of the rbmod carrier. Board 2's normal
+image serves it; its logic analyser image and every other board refuse it with
+BAD_PAGE.
+
+| Register | Name | Access | Holds |
+| --- | --- | --- | --- |
+| 0 | `REV` | read, write | 1 V1 (rev 1), 2 V2 (rev 2). Read back: the version in force |
+
+A write is taken as a whole, and the values below are in force before its
+answer:
+
+| Written | Answer |
+| --- | --- |
+| the version in force | taken, nothing changes |
+| the other version | taken: PROG port n is J1 position n of that version, the ports' slew and endpoints and the watches 0x10 to 0x13 move to the port on the same GPIO, every port's FUNC is NONE, and the flash record is written with `order` 1 (V2) or 2 (V1) |
+| the other version while ARMED or asked to arm, with a programming session or a receiver line on a port, with the PD mini's output or PROG 5V asked on, or during a firmware update | BUSY, nothing changes |
+| any other value | BAD_VALUE |
+
+The panel reads the page at each link-up before it reads PROG and SENSE_MAP,
+and reads those two again after a change
+([Carrier: V1 or V2](Carrier.md#v1-or-v2)).
 
 ### The remote servo node
 

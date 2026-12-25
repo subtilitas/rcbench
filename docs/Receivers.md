@@ -24,7 +24,8 @@ receiver pages.
 ## Connect a receiver
 
 The receiver is wired to one position of J1 on the rbmod carrier. Positions 1
-to 4 are the programming ports PROGP01 to PROGP04 (GPIO 0, 13, 14 and 15).
+to 4 are the programming ports PROGP01 to PROGP04 (GPIO 0, 13, 14 and 15 on V2,
+GPIO 15, 0, 13 and 14 on V1, [Carrier: V1 or V2](Carrier.md#v1-or-v2)).
 
 | Receiver | J1, position n |
 | --- | --- |

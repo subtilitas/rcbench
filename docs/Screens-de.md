@@ -3357,7 +3357,8 @@ Am rbmod-Carrier mit IOmcu-Protokoll ab 4.48 kannst du vor VERBINDEN auf
 den Kopf des Reiters SERVO von KST (die Beschriftung PORT bei HITEC)
 tippen und einen Programmierport wählen. Die Pins
 sind fest: PROGP01 GPIO 0, PROGP02 GPIO 13, PROGP03 GPIO 14, PROGP04
-GPIO 15, J1 Positionen 1 bis 4. Die Liste zeichnet J1 und J2 rechts ihrer
+GPIO 15, J1 Positionen 1 bis 4 bei V2; bei V1 GPIO 15, 0, 13 und 14
+([Carrier: V1 oder V2](Carrier-de.md#v1-oder-v2)). Die Liste zeichnet J1 und J2 rechts ihrer
 Einträge ([Die Ports neben einem Pin](#die-ports-neben-einem-pin)).
 Die Wahl setzt SERVO-TESTER und fordert für diesen Port SERVO PWM, für
 die anderen drei KEINE an. Der Tester wartet auf die Auslesebestätigung.
@@ -11169,7 +11170,7 @@ einem Neustart (jede Änderung fordert ein Speichern der Einstellungen an, und j
   nennt den Grund:
   `GESPERRT, SOLANGE ARMED ODER EIN TEST ODER SWEEP LÄUFT` oder
   `GESPERRT: SERVOPROGRAMMIERUNG BELEGT DEN PORT`.
-- PROGP01 (GPIO 0) teilt PWM-Slice 0 mit PWM04 (GPIO 1). Solange PWM04
+- PROGP01 (GPIO 0; bei V1 ist das PROGP02) teilt PWM-Slice 0 mit PWM04 (GPIO 1). Solange PWM04
   einen PWM-Ausgang trägt, wird PROGP01 nicht angeboten, und die Zeile
   lautet `PROGP01 TEILT PWM-SLICE 0 MIT PWM04 (GPIO 1)`. Die Bindungen von PWM01 bis PWM04 werden für einen Programmierport nicht
   geändert. Ein PWM-Protokoll auf PWM04 setzt PROGP01 auf FUNC NONE zurück.
@@ -11806,7 +11807,7 @@ Die eigene Kachel LAYOUT erscheint auf SETUP, wenn der IOmcu eine Platine
 mit fest verlöteten Pins meldet, den
 [rbmod-Carrier](Carrier-de.md). Die Kachel zeigt dort
 `STECKER UND PINS`. Das Home-Feld führt zurück zu SETUP. Der Bildschirm
-treibt nichts und nimmt keinen Tipp.
+treibt nichts; sein einziges Bedienelement ist die Wahl CARRIER, V1 oder V2.
 
 ![LAYOUT auf dem Carrier](img/de/layout-rbmod.png)
 
@@ -11821,20 +11822,44 @@ Positionen 4 bis 1 von links nach rechts.
 | `WEITERE STECKER` | J3 HEARTBEAT, J5 SENSOR I2C, J4 I2C 2 (`NICHT ANGESTEUERT`), J6 PD MINI, J9 TAP, PROG 5V EN an keinem Stecker, in zwei Reihen zu drei | der Name, was er trägt, sein GPIO |
 | Die untere Wand | die untere Wand des Gehäuses von 4mm bis 23mm hinter dem Glas mit 5,6px/mm: XT60, `USB-C EINGANG`, J2 und J1 mit ihren Positionsnummern und den Reihen S, + und - der Pins; links ihrer Mitte `UNTERE WAND, VON VORN GESEHEN` und `OBERER RAND = DISPLAYSEITE` | |
 
-Die Zeile unter den weiteren Steckern lautet
-`PLATINE REV 1: DREI ÄNDERUNGEN VON HAND. DIE HILFE NENNT SIE.`
-([Carrier: Nacharbeit Rev 1](Carrier-de.md#nacharbeit-rev-1)).
+Unter den weiteren Steckern steht CARRIER mit dem Segment V1 | V2, der Version
+der Platine (V1 ist Rev 1, V2 ist Rev 2), 48px hoch, und rechts davon zwei
+Zeilen.
+
+| Zustand | Erste Zeile | Zweite Zeile |
+| --- | --- | --- |
+| V2 gilt | `J1, J2: S OBEN (DISPLAYSEITE), + MITTE, GND UNTEN` | leer |
+| V1 gilt | `J1, J2: GND OBEN (DISPLAYSEITE), + MITTE, S UNTEN` | `V1 BRAUCHT DREI ÄNDERUNGEN VON HAND. DIE HILFE NENNT SIE.` ([Carrier: Nacharbeit Rev 1](Carrier-de.md#nacharbeit-rev-1)) |
+| die andere angetippt, noch nicht ausgelesen | die geltende Version | `WIRD IN DEN IOMCU GESCHRIEBEN` |
+| mit BUSY abgelehnt | die geltende Version | `NICHT GEÄNDERT: ARMED, VERSORGUNG EIN ODER PORT IN GEBRAUCH`, gelb |
+| aus einem anderen Grund abgelehnt oder keine Antwort | die geltende Version | `NICHT GEÄNDERT: VOM IOMCU ABGELEHNT` oder `NICHT GEÄNDERT: DER IOMCU HAT NICHT GEANTWORTET`, gelb |
+
+Das Segment, die Karten und die Wand zeigen die Version, die aus dem IOmcu
+ausgelesen ist. Bei V1 nennen die Karten von J1 an den Positionen 4 bis 1 GPIO
+14, 13, 0 und 15. Das Segment ist grau, und ein Tipp auf die andere Version
+nennt den Grund im Band:
+
+| Bedingung | Text |
+| --- | --- |
+| ARMED oder eine Versorgung an, oder eines davon unterwegs | `Die Carrier-Version wechselt nur bei SAFE und mit allen Versorgungen aus.` |
+| ein IOmcu vor Protokoll 4.61 | `Die Carrier-Version braucht einen IOmcu ab Protokoll 4.61. Aktualisiere ihn in UPDATES.` |
+| keine Verbindung oder das Logic-Analyser-Image | `Die Carrier-Version steht im IOmcu, und er antwortet nicht.` |
+
+Was ein Wechsel mit den gespeicherten Portnummern macht:
+[Carrier: V1 oder V2](Carrier-de.md#v1-oder-v2).
+
+![LAYOUT auf einem V1-Carrier](img/de/layout-rbmod-v1.png)
 
 #### Die Ports neben einem Pin
 
 Auf dem Carrier zeichnen die Bildschirme, die einen verlöteten Pin
 einstellen oder wählen, die Ports des Gehäuses daneben, in derselben
-Ansicht: Signal oben (Displayseite), + in der Mitte, GND unten,
-Positionen 4 bis 1 von links nach rechts.
+Ansicht: bei V2 Signal oben (Displayseite), + in der Mitte, GND unten,
+bei V1 GND oben und Signal unten, Positionen 4 bis 1 von links nach rechts.
 
 | Bildschirm | Gezeichnet | Hervorgehoben |
 | --- | --- | --- |
-| OUTPUTS, Rasteransicht | J2 und J1 mit Nummer, Name und GPIO jeder Position, den Netzen am +, der unteren Wand mit 2,75px/mm und drei Zeilen: `S OBEN (DISPLAYSEITE), + MITTE, GND UNTEN`, `J1, J2: UNTERE WAND, RECHTS`, `SCHIENEN A UND B: PD MINI AN J8`; rechts vom Raster, 380px hoch | die Ausgänge des gewählten Protokolls oder die J1-Position des gezeigten PROG PORT |
+| OUTPUTS, Rasteransicht | J2 und J1 mit Nummer, Name und GPIO jeder Position, den Netzen am +, der unteren Wand mit 2,75px/mm und drei Zeilen: `V2: S OBEN (DISPLAYSEITE), + MITTE, GND UNTEN` oder `V1: GND OBEN (DISPLAYSEITE), + MITTE, S UNTEN`, `J1, J2: UNTERE WAND, RECHTS`, `SCHIENEN A UND B: PD MINI AN J8`; rechts vom Raster, 380px hoch | die Ausgänge des gewählten Protokolls oder die J1-Position des gezeigten PROG PORT |
 | Die Liste PORT von SERVO | J1, dann J2, kompakt, rechts der Einträge | die J1-Position des Ziels, oder ganz J2 für OUTPUTS |
 | Die Listen PORT von KST und HITEC | dasselbe | der gewählte Port |
 | SUPPLY, PD mini TX und RX | J6 mit den Pins 1 bis 4, +15V, TX, RX, GND | TX oder RX |
@@ -11842,7 +11867,7 @@ Positionen 4 bis 1 von links nach rechts.
 | SENSORS, 0x40 CH1 und CH2 misst | J2s Positionen 4 bis 1, die zwei der Schiene umrahmt und unterstrichen | die Schiene, die der Kanal misst |
 
 Nach dem Binden oder Lösen eines Protokolls unter OUTPUTS sowie nach einem
-Platinenwechsel wird der Bildschirm neu gezeichnet. Auf einem Board mit
+Wechsel der Platine oder ihrer Version wird der Bildschirm neu gezeichnet. Auf einem Board mit
 gewählten Pins zeigt er `DIESE PLATINE HAT KEINE VERLÖTETEN PINS.` und
 `IHRE PINS WERDEN UNTER OUTPUTS GEWÄHLT.`.
 
