@@ -2423,7 +2423,8 @@ middle slot is the session's WRITE n VALUES; neither screen has ARM
 
 PROG 5V, switched by ARM on LIVE, SWEEP or RUDDER or by ARM + START on
 LIMIT RUN and RUDDER AUTO, stays on from one SERVO screen to another, the
-hub's included, and goes off when SERVO is left for any other screen.
+hub's included, and goes off when SERVO is left for any other screen. The
+end of a LIMIT RUN or RUDDER AUTO run switches it off.
 
 A keypad, keyboard, list, warning, confirmation dialog or programmer
 covers the left card down to the card floor. The right card, the PORT

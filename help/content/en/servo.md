@@ -198,7 +198,7 @@ The limit run searches for mechanical binding at each end of an installed servo'
 3. Tap the home tag to go back to LIMIT RUN.
 4. With an angle node: hold ARM on LIVE first, the control surface still free. The servo moves to PULSE CENTER at its own speed. Clip the node on once the servo stands there, then open LIMIT RUN; the servo stays where it is. After a STOP, a FAIL or an error take the node off before the next ARM and do this again.
 5. Hold HOLD 2s: ARM + START in the footer. It sets a PD mini to 5.0V. From SAFE it switches PORT PWM on, then PROG 5V or the PD mini's output, waits up to 1000ms for them to read back ON, the PD mini at 5.0V, arms, waits up to 500ms for ARMED, and starts the run. A tap or a shorter hold starts nothing and shows `Hold 2s to switch the port and its supply on, ARM and start the limit run.` in the alert band.
-6. While the run runs, the hold reads STOP RUN. The state lines show the phase, the side and the pulse. After the run's last command the bench is SAFE again; PROG 5V stays on, and a PD mini stays at 5.0V.
+6. While the run runs, the hold reads STOP RUN. The state lines show the phase, the side and the pulse. After the run's last command the bench is SAFE again; PROG 5V or the PD mini's output is off, on a servo node its port and rail. The card says whether the servo has power: `SERVO POWER IS OFF`, or `SERVO HAS POWER: SWITCH ITS SUPPLY OFF` where a supply feeds it that the bench does not switch. Read that line before you reach for the linkage. The next run switches the supply on again with its own hold; on a servo node switch rail and port on at SERVO NODE > POWER first.
 
 The left card shows the mode, then the output and the meter: `OUTPUT PROG PORT 1 GPIO 13, CURRENT INA3221 0x41 CH2` or `OUTPUT SERVO PWM GPIO 2, CURRENT INA3221 0x40 CH1`. LOW END and HIGH END hold the ends the last run found, in us, or `FREE`. The state lines under them name the step under way, why the hold is refused, and the last result with its file.
 
@@ -225,7 +225,7 @@ The run reads only the INA3221 channel that watches the tester's target. While o
 
 ### The supply: 5.0V
 
-LIMIT RUN and RUDDER AUTO program at 5.0V. Every programmer session of a run asks 5.0V, KST/Chaservo and Hitec alike, with or without a PD mini. The KST and HITEC pages' Programming voltage does not apply to a run; the pages keep using it. With a PD mini feeding the servo, the hold sets it to 5.0V before anything switches on, and it stays at 5.0V after the run, however the run ended. A PD mini that does not answer with 5.0V fails the start: `PD MINI FAILED: NO READ-BACK IN 1000ms`, and every output goes off.
+LIMIT RUN and RUDDER AUTO program at 5.0V. Every programmer session of a run asks 5.0V, KST/Chaservo and Hitec alike, with or without a PD mini. The KST and HITEC pages' Programming voltage does not apply to a run; the pages keep using it. With a PD mini feeding the servo, the hold sets it to 5.0V before anything switches on, and it stays set to 5.0V after the run, its output off, however the run ended. A PD mini that does not answer with 5.0V fails the start: `PD MINI FAILED: NO READ-BACK IN 1000ms`, and every output goes off.
 
 ### The search
 
