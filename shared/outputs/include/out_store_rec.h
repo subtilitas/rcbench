@@ -86,6 +86,10 @@ extern "C" {
 /** @brief out_store_t::order of a record whose port numbers follow the
  *         rbmod carrier's J1 positions. */
 #define OUT_STORE_ORDER_POSITIONS 1u
+/** @brief out_store_t::order of a record of a V1 carrier: J1's positions as
+ *         V1 wires them (link 4.61).  An image before 4.61 takes it for a
+ *         record of the order before 4.48. */
+#define OUT_STORE_ORDER_V1 2u
 
 /**
  * @brief What is kept: the two pages that describe the outputs; the PD mini's
@@ -115,7 +119,7 @@ typedef struct {
     uint16_t sense_limit[LINK_SM_CHANNELS]; /**< mA, 0 = none (4.27)      */
     /** @brief OUT_STORE_ORDER_POSITIONS when the record numbers the rbmod
      *         carrier's programming ports in J1's position order (link
-     *         4.48, rbmod_order.h); 0 in a record of an older image.  Makes
+     *         4.48, rbmod_order.h) on V2, OUT_STORE_ORDER_V1 on V1; 0 in a record of an older image.  Makes
      *         the set a whole number of 32-bit words again. */
     uint16_t order;
     uint16_t slots_hi[LINK_OS_COUNT];    /**< OUTPUTS_HI (version 9)       */

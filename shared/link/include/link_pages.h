@@ -89,6 +89,7 @@ typedef enum {
     LINK_PAGE_RX_PASS     = 0x4B, /**< a bus receiver's channels on the PWM outputs (4.55) */
     LINK_PAGE_RX_FRAME    = 0x4E, /**< the newest frame decoded on the IOmcu (4.59) */
     LINK_PAGE_RX_FRAW     = 0x4F, /**< that frame's bytes (4.59)            */
+    LINK_PAGE_BOARD       = 0x50, /**< which version of its board it is on, board 2; kept (4.61) */
     /* Frozen: the same numbers, layout and meaning under every major. */
     LINK_PAGE_UPDATE_CTL  = 0xF0, /**< the IOmcu's own firmware update */
     LINK_PAGE_UPDATE_DATA = 0xF1, /**< and the 64 bytes of the block in hand */
@@ -234,6 +235,10 @@ typedef enum {
  * From 4.60 RX_PASS decodes CRSF, bus 3 (LINK_MINOR_RX_PASS_CRSF); an older
  * IOmcu refuses ENABLE 1 on it with LINK_NACK_BAD_VALUE, and the panel does
  * not ask it.
+ * From 4.61 the rbmod carrier's IOmcu (board 2) serves BOARD (0x50,
+ * link_pages_board.h): the carrier's version, which decides the GPIO of each
+ * programming port.  An older IOmcu refuses it with LINK_NACK_BAD_PAGE and
+ * numbers its ports as V2 does; the panel does not ask it.
  * An IOmcu never asks the panel's minor; a page an older panel does not
  * know is a page it never writes.
  *
@@ -246,14 +251,15 @@ typedef enum {
  * major change; it is a new page.
  */
 #define LINK_PROTOCOL_MAJOR 4u
-/** @brief The minor this build speaks: 60, with CRSF in RX_PASS
- *         (LINK_MINOR_RX_PASS_CRSF) after the frames decoded on the IOmcu
+/** @brief The minor this build speaks: 61, with the carrier's version
+ *         (LINK_MINOR_BOARD_REV) after CRSF in RX_PASS
+ *         (LINK_MINOR_RX_PASS_CRSF, 60), the frames decoded on the IOmcu
  *         (LINK_MINOR_RX_FRAMES, 59), the PPM bus in RX_PASS
  *         (LINK_MINOR_RX_PASS_PPM, 58), the PPM bus of RX_CTL
  *         (LINK_MINOR_RX_PPM, 57), the S.BUS scale (LINK_MINOR_SBUS_SCALE,
  *         56), RX_PASS (LINK_MINOR_RX_PASS, 55) and the RX_CTL operation
  *         REFORMAT (LINK_MINOR_RX_REFORMAT, 54). */
-#define LINK_PROTOCOL_MINOR 60u
+#define LINK_PROTOCOL_MINOR 61u
 
 /**
  * @brief The first minor whose IDENTITY page has register 9,
@@ -454,7 +460,8 @@ typedef enum {
 /**
  * @brief The first minor whose rbmod carrier numbers its ports in their
  *        position order: programming port n is J1 position n (GPIO 0, 13,
- *        14, 15) and servo output n is J2 position n (GPIO 5, 4, 2, 1).
+ *        14, 15 on V2, GPIO 15, 0, 13, 14 on V1) and servo output n is J2
+ *        position n (GPIO 5, 4, 2, 1).
  *
  * An older carrier numbers its programming ports GPIO 13, 14, 15, 0, so a
  * port number means another pin there.  The panel offers the choice of a
@@ -886,6 +893,7 @@ enum {
 #include "link_pages_la.h"
 #include "link_pages_rx.h"
 #include "link_pages_sbus.h"
+#include "link_pages_board.h"
 
 /* --- the TONE page (protocol 4.8): the beeps of an ESC (electronic speed
  *     controller), heard on one motor phase.  One GPIO reads the phase
