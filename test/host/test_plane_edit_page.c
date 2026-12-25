@@ -435,6 +435,17 @@ TEST_CASE(a_refusal_says_what_became_of_the_plane)
     CHECK_STR_EQ(band_text(), "A FOLDER IN PLANES DOES NOT READ: CHECK THE "
                          "CARD ON A COMPUTER");
     g_card.fail_read = false;
+    g_card.fail_rename = 1;
+    rename_to("New");
+    CHECK_STR_EQ(band_text(), "THE CARD DOES NOT WRITE: THE PLANE IS AS IT "
+                         "WAS");
+    (void)snprintf(g_card.twin[0], sizeof(g_card.twin[0]), "Planes/Discus");
+    (void)snprintf(g_card.twin[1], sizeof(g_card.twin[1]), "Planes/DISCUS~1");
+    pcard_put("Planes/Discus/plane.ren", "Old\nDiscus\n", 11u);
+    rename_to("New");
+    CHECK_STR_EQ(band_text(), "TWO FOLDERS SHARE THIS PLANE'S FILES: SAVE "
+                         "THEM ON A COMPUTER, SEE THE GUIDE");
+    g_card.twin[1][0] = '\0';
     pcard_dir("Planes/New");
     pcard_dir("Planes/New/Planes");     /* the card's root under that name */
     rename_to("New");

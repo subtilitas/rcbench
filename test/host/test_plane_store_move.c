@@ -209,9 +209,14 @@ TEST_CASE(a_deleted_plane_takes_its_batches_and_nothing_else)
     pcard_put("Planes/Wing/photo.jpg", "x", 1u);
     pcard_put("Planes/Wing/batch_0x1.csv", "x", 1u);
     pcard_dir("Planes/Wing/batch_003.csv");
+    pcard_put("Planes/Wing/batch_ 01.csv", "x", 1u);
+    pcard_put("Planes/Wing/batch_001.txt", "x", 1u);
+    pcard_put("Planes/Wing/match_001.csv", "x", 1u);
     CHECK_EQ(delete_all("Wing"), PLANE_ST_OK);
-    CHECK_EQ(under("Planes/Wing"), 4);
+    CHECK_EQ(under("Planes/Wing"), 7);
     list_has(NULL);
+    CHECK_EQ(ask(PLANE_REQ_DELETE, "a/b"), PLANE_ST_ARG);
+    CHECK_EQ(ask(PLANE_REQ_SWEEP, "a/b"), PLANE_ST_ARG);
 }
 
 /* Another card's plane of the same name, or a file changed since. */
@@ -391,6 +396,64 @@ TEST_CASE(a_folder_under_two_names_is_one_plane)
     twice("Planes/Wing");
     twice("Planes/WING~1");
     twice("Planes/WI~E77D");
+}
+
+/* A rename to other letters of the same name, cut: both spellings stand on
+ * the card, and the note says which counts. */
+TEST_CASE(one_name_in_two_cases_is_one_plane)
+{
+    card(2u);
+    g_card.cut_rename = "Planes/Wing";
+    CHECK_EQ(rename_to("Wing", "WING"), PLANE_ST_UNSURE);
+    g_card.cut_rename = NULL;
+    g_card.mounted = true;
+    list_has("WING");
+    CHECK_EQ(ask(PLANE_REQ_DELETE, "WING"), PLANE_ST_TWICE);
+    CHECK_EQ(rename_to("WING", "Tail"), PLANE_ST_TWICE);
+    batches_read("WING", 2u);
+    CHECK(!g_card.crossed);
+}
+
+/* The card did the rename and answers an error: what it holds counts. */
+TEST_CASE(a_rename_done_with_an_error_is_done)
+{
+    static const char *const k_to[] = { "Tail", "WING" };
+    for (size_t i = 0u; i < 2u; ++i) {
+        card(2u);
+        g_card.late_rename = true;
+        CHECK_EQ(rename_to("Wing", k_to[i]), PLANE_ST_OK);
+        g_card.late_rename = false;
+        list_has(k_to[i]);
+        batches_read(k_to[i], 2u);
+        CHECK_EQ(under("Planes/Wing") + under("Planes/Tail")
+                 + under("Planes/WING"), 4);      /* no note is left */
+    }
+    card(2u);
+    g_card.fail_rename = 1;
+    CHECK_EQ(rename_to("Wing", "WING"), PLANE_ST_WRITE);
+    list_has("Wing");
+    CHECK_EQ(under("Planes/Wing"), 4);
+}
+
+/* The new name has a folder with a piece of a first save in it, and each call
+ * on the card fails once. */
+TEST_CASE(a_rename_into_a_free_folder_fails_whole)
+{
+    unsigned olds = 0u, news = 0u;
+    for (int n = 1; n < 40; ++n) {
+        card(2u);
+        pcard_dir("Planes/Tail");
+        pcard_put("Planes/Tail/plane.new", "rcbench pl", 10u);
+        fault(n, false);
+        const bool done = rename_to("Wing", "Tail") == PLANE_ST_OK;
+        fault_over();
+        olds += done ? 0u : 1u;
+        news += done ? 1u : 0u;
+        CHECK_EQ(ask(PLANE_REQ_READ, done ? "Tail" : "Wing"), PLANE_ST_OK);
+        batches_read(done ? "Tail" : "Wing", 2u);
+    }
+    CHECK(olds > 3u);
+    CHECK(news > 3u);
 }
 
 /* The piece of a deleted plane's folder is empty and goes with a list; one a
@@ -666,6 +729,9 @@ int main(void)
     RUN(a_rename_cut_at_any_call_leaves_one_whole_plane);
     RUN(a_deletion_cut_at_any_call_leaves_the_plane_or_none);
     RUN(a_folder_under_two_names_is_one_plane);
+    RUN(one_name_in_two_cases_is_one_plane);
+    RUN(a_rename_done_with_an_error_is_done);
+    RUN(a_rename_into_a_free_folder_fails_whole);
     RUN(an_empty_folder_under_a_short_name_goes);
     RUN(a_short_name_with_the_only_files_is_counted);
     RUN(nothing_is_done_in_the_cards_root);

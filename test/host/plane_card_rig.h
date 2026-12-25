@@ -43,6 +43,8 @@ typedef struct {
     bool         fail_read;
     bool         fail_walk;
     int          fail_rename; /* the nth rename from now fails; 0 none   */
+    bool         late_rename; /* a folder's rename is done and answers an
+                                 error all the same                      */
     int          fail_after;  /* the nth call from now fails; 0 none     */
     const char  *cut_rename;  /* a folder's rename is cut half way: this
                                  name stays beside the new one; NULL none */
@@ -281,7 +283,8 @@ static inline plane_io_res_t pc_rename(void *ctx, const char *from,
         }
     }
     (void)snprintf(f->path, sizeof(f->path), "%s", to);
-    return g_card.mounted ? PLANE_IO_OK : PLANE_IO_ERROR;
+    return (g_card.mounted && !g_card.late_rename) ? PLANE_IO_OK
+                                                   : PLANE_IO_ERROR;
 }
 
 static inline plane_io_res_t pc_remove(void *ctx, const char *path)
