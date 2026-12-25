@@ -124,6 +124,11 @@ TEST_CASE(auto_programs_both_end_points_to_the_goal_and_ends_safe)
      * first file opens. */
     CHECK(ra.open_seen);
     CHECK(ra.off_at_open);
+    /* The page follows the PD mini's reading, not the OFF. */
+    CHECK_STR_EQ(rauto_line(5, b, sizeof(b)), TR(SRP_IS_ON));
+    ra_pd_reading(false);
+    ra_ms(100u);
+    CHECK_STR_EQ(rauto_line(5, b, sizeof(b)), TR(SRP_IS_OFF));
     /* The read, two writes, and the LEAVE after each write: five
      * power-ups at least. */
     CHECK(g_rig.sim.power_ups >= 5u);
@@ -158,8 +163,11 @@ TEST_CASE(auto_programs_both_end_points_to_the_goal_and_ends_safe)
              (unsigned)servo(KST_F_RIGHT_ANGLE),
              ui_servo_str(SERVO_STR_RA_R_RAW));
     CHECK_STR_EQ(rauto_line(1, b, sizeof(b)), want);
-    /* The programmer's run is over: a second START is free once ARMED. */
+    /* The programmer's run is over: a second START is free, from SAFE by
+     * its hold, which switches the output on, and once ARMED with it on. */
     CHECK(kst_panel_run_ready());
+    CHECK(rauto_hold_blocked(NULL) == NULL);
+    ra_pd_reading(true);
     ra.armed = true;
     servo_screen_set_armed(true);
     ra_ms(100u);

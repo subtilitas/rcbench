@@ -33,7 +33,7 @@
 #define RA_ROW1_Y (CARD_Y + 112)         /**< TARGET 1000us and 2000us. */
 #define RA_ROW2_Y (CARD_Y + 172)         /**< MARGIN and TOLERANCE. */
 #define RA_LINE_Y (CARD_Y + 292)         /**< The first line. */
-#define RA_LINE_GAP 4                    /**< Between two lines, px. */
+#define RA_LINE_GAP 3                    /**< Between two lines, px. */
 /** @brief The room the lines take, down to the card's floor: 136px. */
 #define RA_LINES_H (CARD_FLOOR - RA_LINE_Y)
 /** @brief The plot of what feeds the servo: on ZERO's row, right of ZERO
@@ -45,7 +45,7 @@
 
 _Static_assert(2 * RA_HALF_W + RA_GAP == RA_W, "two halves fill the column");
 _Static_assert(RA_LINES_H >= RA_LINES * 20 + (RA_LINES - 1) * RA_LINE_GAP,
-               "five lines of one row each fit above the footer");
+               "six lines of one row each fit above the footer");
 _Static_assert(RA_PLOT_Y + UI_TAP_MIN <= RA_LINE_Y - 4,
                "the plot ends above the side view and the lines");
 
@@ -499,6 +499,11 @@ const char *rauto_line(int i, char *buf, size_t n)
     case 4:
         verify_line(buf, n, r);
         break;
+    case 5:
+        if (r->state == SERVO_RAUTO_DONE && r->verdict == SERVO_RAUTO_PASS) {
+            snprintf(buf, n, "%s", svs_run_power(r->end_ms, NULL));
+        }
+        break;
     default:
         break;
     }
@@ -590,6 +595,11 @@ void rauto_render(gfx_canvas_t *c)
                 col = out ? ui_theme_color(UI_C_DANGER)
                       : r->vn == SERVO_RAUTO_VERIFY_N ? ui_theme_color(UI_C_OK)
                                                       : col;
+            }
+            if (i == 5) {
+                ui_color_id_t id = UI_C_TEXT;
+                (void)svs_run_power(r->end_ms, &id);
+                col = ui_theme_color(id);
             }
             if (i == 1) {
                 col = r->verdict == SERVO_RAUTO_PASS ? ui_theme_color(UI_C_OK)
@@ -702,6 +712,8 @@ uint32_t rauto_sig(void)
         (uint32_t)s.min_us, (uint32_t)s.max_us,
         (uint32_t)lroundf(settings_get(SET_RUDDER_TOL) * 10.0f),
         svs_gk_sig(GRAPH_KEY_RAUTO),
+        r->state == SERVO_RAUTO_DONE
+            ? (uint32_t)(uintptr_t)svs_run_power(r->end_ms, NULL) : 0u,
     };
     uint32_t h = 2166136261u;
     for (size_t k = 0; k < sizeof(v) / sizeof(v[0]); ++k) {

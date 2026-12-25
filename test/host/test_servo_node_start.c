@@ -17,6 +17,9 @@
 #include "servo_end_ask.h"
 #include "servo_rudder_auto.h"
 #include "ui_setlist.h"
+#include "ui_text.h"
+
+#include "../../shared/ui/servo_run_int.h"
 
 /* Of servo_screen_int.h, whose layout macros are the rig's too. */
 bool lim_node_asks(void);
@@ -105,6 +108,32 @@ static void quiet(unsigned k)
     CHECK_EQ(run.other, 0u);
 }
 
+/** @brief After a run that ended well on the node's own card: its rail and
+ *         the port off, and the line of the page follows its frame. */
+static void no_power(void)
+{
+    ui_color_id_t col = UI_C_WARN;
+    CHECK_EQ(v.f.flags & RCNODE_SF_RAIL, 0u);
+    CHECK_EQ(v.f.port_on, 0u);
+    CHECK_STR_EQ(svs_run_power(0u, &col), TR(SRP_IS_OFF));
+    CHECK_EQ(col, UI_C_TEXT);
+    v.f.flags |= RCNODE_SF_RAIL;        /* its port off still */
+    push();
+    CHECK_EQ(svs_run_power(0u, NULL) == TR(SRP_IS_OFF),
+             (v.f.fitted & K_BIT) != 0u);
+    v.f.port_on = K_BIT;
+    push();
+    CHECK_STR_EQ(svs_run_power(0u, &col), TR(SRP_IS_ON));
+    CHECK_EQ(col, UI_C_WARN);
+    v.fresh = false;
+    push();
+    CHECK_STR_EQ(svs_run_power(0u, NULL), TR(SRP_IS_UNREAD));
+    v.fresh = true;
+    v.f.port_on = 0u;
+    v.f.flags &= (uint16_t)~RCNODE_SF_RAIL;
+    push();
+}
+
 /* The set-up an operator makes on OUTPUTS, on every port: PROG PORT ticked
  * opens both runs; SERVO PWM ticked in its place refuses them naming the
  * change; the second owner of a pin is refused in either order and the
@@ -158,6 +187,7 @@ TEST_CASE(limit_run_runs_to_its_end_on_every_node_port)
         }
         to_end(SERVO_FN_LIMRUN);
         quiet(k);
+        no_power();
         CHECK(has(report, "Result:         FOUND"));
         CHECK(run.lo >= 1190u && run.lo <= 1210u);
         CHECK(run.hi >= 1810u && run.hi <= 1830u);
@@ -205,6 +235,7 @@ TEST_CASE(rudder_auto_runs_to_its_end_on_every_node_port)
         }
         to_end(SERVO_FN_RAUTO);
         quiet(k);
+        no_power();
         CHECK(has(report, "Result:         PASS"));
         CHECK_EQ(run.offs, 0u);
         CHECK(run.jump <= JUMP_MAX_US);

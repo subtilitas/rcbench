@@ -73,7 +73,8 @@ TEST_CASE(a_limit_run_programs_the_servo_on_the_programming_port)
         CHECK(g_rig.sim.power_ups >= 3u);
         CHECK(memcmp(g_rig.sim.acting, g_rig.sim.reg,
                      sizeof(g_rig.sim.reg)) == 0);
-        CHECK(g_rig.sup_on);
+        supply_cmd_t c;                 /* the servo's power off */
+        CHECK(supply_screen_poll_cmd(&c) && c.off && !c.on);
         /* SAFE, PROGRAM, CONNECT: the run passed, so RESTORE has no values
          * of before it.  Its file holds them. */
         lr.armed = false;
@@ -91,8 +92,8 @@ TEST_CASE(a_limit_run_programs_the_servo_on_the_programming_port)
 
 /* The read session's LEAVE inside a run leaves the output on at the
  * port's 5.0V 1.0A, the operator's 6.0V standing before the START set
- * the run's 5.0V: SERVO asks nothing, during the run or after it.  A
- * LEAVE after the run, from PROGRAM, asks. */
+ * the run's 5.0V: SERVO asks nothing, during the run or after it, whose end
+ * switches the output off.  A LEAVE after the run, from PROGRAM, asks. */
 TEST_CASE(a_limit_runs_read_session_asks_no_restore)
 {
     lr_fresh(false);
@@ -104,7 +105,9 @@ TEST_CASE(a_limit_runs_read_session_asks_no_restore)
     lr_run_out();
     CHECK(!servo_screen_limit_running());
     CHECK(strstr(lr.report, "PASS") != NULL);
-    CHECK(g_rig.sup_on);
+    supply_cmd_t c;
+    CHECK(supply_screen_poll_cmd(&c) && c.off && !c.on);
+    g_rig.sup_on = false;
     CHECK(!lr.asked);
     lr_ms(1000u);
     CHECK(!lr.asked);

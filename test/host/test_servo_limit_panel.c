@@ -459,7 +459,7 @@ TEST_CASE(a_search_only_limit_run_finds_both_ends_and_reports_them)
     CHECK(lim_card_reads(TR(SV_LIM_TITLE), UI_C_ACCENT));
     lim_run_out();
     CHECK(bench.released);
-    CHECK(bench.out);                       /* a search leaves it on */
+    CHECK(!bench.out);                      /* off, for the linkage */
     CHECK_EQ(bench.disarms, 1u);            /* and the bench SAFE */
     /* LIMITnnn.CSV first, a row a judged position, then the report. */
     CHECK_EQ(bench.opens, 1u);
@@ -520,7 +520,6 @@ TEST_CASE(a_search_only_limit_run_finds_both_ends_and_reports_them)
     bench_frames(100u);
     CHECK(lim_card_reads("SERVO PWM GPIO 2", UI_C_TEXT_DIM));
     servo_screen_set_pins(PIN(2), true);
-    servo_screen_set_armed(true);
     bench_frames(100u);
     /* The card names no reason first: it says how the run ended and
      * where the report is. */
@@ -528,6 +527,7 @@ TEST_CASE(a_search_only_limit_run_finds_both_ends_and_reports_them)
     snprintf(want, sizeof(want), TR(SV_LIM_VERDICT),
              ui_servo_str(SERVO_STR_L_FOUND));
     CHECK(lim_line_reads(1, want, UI_C_ACCENT));
+    CHECK(lim_line_reads(2, TR(SRP_IS_OFF), UI_C_TEXT));
     CHECK(lim_card_reads("LIMIT012.TXT", UI_C_TEXT_DIM));
 }
 

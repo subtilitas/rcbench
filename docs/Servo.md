@@ -215,10 +215,10 @@ screen. The screen is `shared/ui/servo_limit_panel.c`, its left card
   red under the finger drops the hold.
 - The run starts on the settings as they read when the hold fired.
 - After the run's last command the bench switches to SAFE: the footer
-  holds no DISARM. After FOUND, FREE or PASS the PROG 5V stays on for the
-  next SERVO screen until SERVO is left, and a PD mini's output stays as
-  the run left it, at 5.0V. A FAIL switches both off once the programmer's LEAVE
-  gave the port back ([What ends a limit run](#what-ends-a-limit-run)).
+  holds no DISARM. What fed the servo goes off
+  with the run, however it ended ([What ends a limit run](#what-ends-a-limit-run)),
+  and after FOUND, FREE or PASS the card says whether the servo has power
+  ([The servo's power after a run](#the-servos-power-after-a-run)).
 - While the run runs, the ARM row reads the bench as it is: ARMED with the
   red dot, or SAFE in green while a session of the programmer holds the
   bench SAFE, as the band does.
@@ -304,9 +304,8 @@ LIMIT RUN and RUDDER AUTO program at 5.0V (`SERVO_LIMRUN_SUPPLY_MV`,
   servo ([The run's current limit](#the-runs-current-limit)).
 - With a PD mini feeding the servo, START sets SUPPLY's set point to 5.0V
   before the steps begin, SET A kept. An output already on is lowered or
-  raised to 5.0V while on. The PD mini stays at 5.0V after the run, after
-  an end, an abort or an error alike; an error switches every output off
-  as every error does.
+  raised to 5.0V while on. The PD mini's set point stays at 5.0V after the
+  run, after an end, an abort or an error alike; its output is off.
 - The read-back step waits for the PD mini's reading to hold 5.0V with its
   output on. A PD mini that does not answer with 5.0V fails it at 1000ms:
   `PD MINI FAILED: NO READ-BACK IN 1000ms`, the run does not start, and
@@ -703,8 +702,34 @@ A run that ends as FAIL switches the bench to SAFE and the supply that
 feeds the servo off: the PD mini's output, and the PROG 5V on the rbmod
 carrier's port. A FAIL in a session of the programmer asks LEAVE first,
 and the supply goes off once the port is back. An end as FOUND, FREE or
-PASS returns the servo to PULSE CENTER by the ramp, switches the bench to
-SAFE and leaves the supply on.
+PASS returns the servo to PULSE CENTER by the ramp, then switches the bench
+to SAFE and the supply off.
+
+#### The servo's power after a run
+
+LIMIT RUN after FOUND, FREE or PASS and RUDDER AUTO after PASS switch the
+servo's supply off as PLANE does after every run: the PROG 5V on the rbmod
+carrier's port, the PD mini's output, or a servo node's port and its rail. A
+node's rail feeds the servos on its other ports too: they lose their power
+with it. The result stays on the page, and one line of it says whether the
+servo has power, from the readings (`shared/ui/servo_run_power.c`):
+
+| Line | When |
+| --- | --- |
+| `SERVO POWER IS OFF` | what feeds the servo reads off |
+| `SWITCHING SERVO POWER OFF` | it still reads on, in the first 2000ms after the end |
+| `SERVO HAS POWER: SWITCH ITS SUPPLY OFF`, in the warning colour | it reads on after that: a supply the bench does not switch, or an output switched on again |
+| `SERVO POWER NOT READ: IT MAY BE ON`, in the warning colour | nothing reads it: no INA3221 window of the servo rail in the last 1000ms, or a node that sends no frame |
+
+A PD mini reads off by its output, a servo node by its frame, the PROG 5V by
+its box, a supply from elsewhere by the INA3221: under 3.0V is off. With a PD
+mini off and the rail at 3.0V or more, another supply feeds the servo, and
+the line says that it has power.
+
+What needs power next switches it on by its own 2s hold: ARM + START of the
+next run, ARM on LIVE, SWEEP and RUDDER, CONNECT on KST and HITEC. On a servo
+node LIMIT RUN and RUDDER AUTO do not switch the rail or the port on: switch both on
+at SERVO NODE > POWER first.
 
 The values last written stay in the servo. A run that wrote and did not
 pass says `BEFORE: KST001` and `RESTORE IN KST` on the left card, on a Hitec servo
@@ -2224,7 +2249,7 @@ the angle node).
   (`shared/servo/servo_start_seq.c`, shared with the limit run and the
   automatic test). The hold fades from green to amber and flashes 300ms
   as it fires.
-- The five lines: the sequence's step, as `START, STEP 3 OF 5:
+- The six lines: the sequence's step, as `START, STEP 3 OF 5:
   READ-BACK`, or the limit search's pulse and its step of both sides', as
   `SEARCH 1230us: STEP 28 OF 100`, or the run's step, as `SETTLE 2000us:
   WRITE 1/8, SESSIONS 2`, or the failure of the last sequence, or the first red row's reason,
@@ -2242,7 +2267,8 @@ the angle node).
   once its first measure is in, `VERIFY +0.03°, -0.02°, CENTER +0.05°`:
   1000us, 2000us and the center, each end from its target, the center
   from the zero, `-` for one not measured yet. It turns red at the first one outside the
-  tolerance and green once all three are within.
+  tolerance and green once all three are within; after a PASS, whether the
+  servo has power ([The servo's power after a run](#the-servos-power-after-a-run)).
 - The servo is the SERVO row: RUDDER AUTO's own saved setting
   (`rauto_family`), KST/CHASERVO, HITEC D SERIES or HITEC CLASSIC, apart
   from LIMIT RUN's. The card's SERVO choice and the OPTIONS list's SERVO
