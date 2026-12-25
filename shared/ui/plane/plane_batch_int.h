@@ -68,7 +68,8 @@ typedef struct {
     char        value[32]; /**< the tag's text                          */
     char        why[128];  /**< the whole reason, "" for a row met      */
     bool        bad;       /**< it keeps the hold back                  */
-    bool        warn;      /**< to be looked at                         */
+    bool        warn;      /**< to be looked at: amber                  */
+    bool        waits;     /**< with bad: it ends by itself, so amber   */
     bool        keep;      /**< it stays when the card is short of room */
 } pb_check_t;
 
@@ -318,6 +319,16 @@ const char *pb_why_row(const plane_row_t *r, char *buf, size_t n);
 /** @brief What to check then, 84 cells.
  *  @param code See pb_why_what().  @return The text; "" for 0. */
 const char *pb_why_check(uint16_t code);
+/** @brief pb_why_check() for a servo on a port: on the carrier's J1 a servo
+ *         that was not seen, that does not answer or that moved nothing is
+ *         asked for by the port's slot first.
+ *  @param code See pb_why_what().
+ *  @param port The port, from 1; 0 not known.
+ *  @param node It is a servo node's.
+ *  @param buf  Room for the words.  @param n Its size, 128 at least.
+ *  @return The text, not always in @p buf; "" for 0. */
+const char *pb_why_check_at(uint16_t code, unsigned port, bool node, char *buf,
+                            size_t n);
 
 /* -------------------------------------------------- plane_batch_parts.c */
 

@@ -114,6 +114,27 @@ bool prog_choice_lock_line(char *buf, size_t cap);
 bool prog_choice_pick(uint8_t port);
 
 /**
+ * @brief Why the IOmcu gives no servo pulse on port @p port, as its PROG page
+ *        says: the port has no pin or its FUNC is not SERVO PWM; on the
+ *        carrier, whose FUNC the panel asks by itself, that the IOmcu refused
+ *        it.  Nothing while the page is not read or an ask waits.
+ * @param port 1 to 4
+ * @param buf  takes the text, NULL for none
+ * @param cap  its size
+ * @return true when it gives none
+ */
+bool prog_choice_no_drive(uint8_t port, char *buf, size_t cap);
+
+/**
+ * @brief The name of port @p port on the carrier: `PROGP02`.
+ * @param port 1 to 4
+ * @param buf  takes it, "" for none
+ * @param cap  its size
+ * @return true on the carrier with such a port
+ */
+bool prog_choice_name(uint8_t port, char *buf, size_t cap);
+
+/**
  * @brief The entry of port @p port in the PORT list: `PROGP02  GPIO 13`.
  * @param port 1 to 4
  * @param buf  takes it
@@ -156,9 +177,11 @@ bool prog_choice_needs_5v(void);
  *        first port whose FUNC is not what the choice wants.  Nothing while
  *        an ask waits, on a board whose pins are chosen, or before the
  *        ports are read.  An ask refused is not repeated until the choice
- *        or the ports change.
+ *        or the ports change; one without an answer, or refused as busy, is
+ *        repeated after 2s while the port still reads another FUNC.
+ * @param now_ms the clock, ms
  */
-void prog_choice_tick(void);
+void prog_choice_tick(uint32_t now_ms);
 
 /**
  * @brief A programmer's text as the board needs it: on the carrier

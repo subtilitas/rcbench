@@ -13,6 +13,22 @@ history is in git.
   PD mini's output and PROG 5V too, whichever screen switched them on. They stayed on, and a servo lead on
   J2 stayed live behind a SAFE bench. The receiver on PROG 5V goes dark with it; before the next ARM hold
   each ON for 2s again ([The servo supply](docs/Receivers.md#the-servo-supply)).
+- Safety: a programming port that cannot give the pulse never reads back as pulsing. SERVO, its runs and
+  a PLANE batch do not arm on it. The start switched PROG 5V on and armed with no pulse on any pin.
+- PROGP01 of the rbmod carrier while PWM04 carries a PWM output: PORT is red on the READY cards of SERVO
+  and of a PLANE batch before the hold, ARM is refused, and the port list of a plane has the reason under
+  the port. The cards name `PROGP01 SHARES PWM SLICE 0 WITH PWM04 (GPIO 1)`. The same holds for a port of a
+  board wired by hand that has no pin or is not on SERVO PWM: it was refused after the hold.
+  On the rbmod carrier a port's switch to SERVO PWM that gets no answer, or that the IOmcu refuses as busy,
+  is asked again after 2s; it was given up until the port or the choice changed
+  ([Servos and ports](docs/Planes.md#servos-and-ports)).
+- A target on another INA3221 channel: the meter's row is amber for 3s at most with
+  `THE INA3221 IS BEING SET FOR THIS PORT, 3s AT MOST`, and the hold stays grey. It was red with
+  `SERVO CURRENT METER (INA3221) NOT SET UP`, then `NO INA3221 MEASUREMENT WINDOWS YET`, on a bench with
+  nothing wrong. After the 3s these read red as before.
+- PLANE on the carrier: a servo that is not seen, does not answer or barely moves the angle node is asked
+  for by its slot first, `Is the servo in the right slot of J1, PROGP01`: every slot has the 5V, one the
+  pulse.
 - Safety: a write of a KST or Chaservo servo's NEUTRAL that was cut keeps CENTER of a PLANE batch from
   starting on that port, of the bench or of a servo node, until its record is gone: on SERVO, tab KST,
   READ ALL, then RESTORE, or discard the record. The servo went to a center made of an old and a new half

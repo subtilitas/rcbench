@@ -264,7 +264,7 @@ rauto_row_t rauto_row_of(const char *why)
      * table's own string, so the pointers compare. */
     const char *const port[] = { TR(RA_PROG_PORT), TR(SV_LIM_PROG_PORT) };
     const char *const meter[] = { TR(SV_LIM_INA_SETUP), TR(SV_LIM_INA_OFFLINE),
-                                  TR(SV_LIM_INA_NO_WIN) };
+                                  TR(SV_LIM_INA_NO_WIN), TR(SV_LIM_INA_SETTLES) };
     const char *const prog[] = { TR(OUT_PORT_HELD), TR(SV_LIM_PROG_BUSY) };
     const char *const supply[] = {
         ui_servo_str(SERVO_STR_START_PROG_5V), TR(HP_NEED_PD_C),
@@ -477,7 +477,7 @@ bool rauto_ready_row(int i, rdy_row_t *r)
                             i == RAR_SUPPLY);
     } else if (mine != NULL) {
         /* The whole text for the band, its tag on the row. */
-        r->st = (uint8_t)RDY_BAD;
+        r->st = (uint8_t)(g.waits ? RDY_WARN : RDY_BAD);
         ready_set_why(r, mine);
     } else if (i == RAR_PWM && !s.drive_pwm && svs_bench_safe()
                && !nr_on()) {

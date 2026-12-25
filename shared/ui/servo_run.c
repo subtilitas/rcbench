@@ -716,6 +716,7 @@ servo_run_cfg_err_t servo_run_configure(const servo_run_cfg_t *c)
         }
     }
     keep();
+    lim_meter_note();
     for (unsigned i = 0; i < l.n; ++i) {
         if (!settings_lend(l.id[i], l.v[i])) {
             settings_lend_end();

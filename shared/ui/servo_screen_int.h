@@ -500,6 +500,11 @@ typedef struct {
     uint32_t          changes;  /**< the change count the meter in force was decided at */
     sense_link_win_t  win;  /**< the INA3221's last CH1 window */
     bool              have_win;  /**< win holds a window */
+    /* The INA3221 channel that watches the target (lim_meter_note()). */
+    bool              fast_known; /**< fast is the channel of the last look */
+    bool              fast_new;   /**< it changed, at fast_ms */
+    uint8_t           fast;       /**< settings_sensors_fast() then */
+    uint32_t          fast_ms;    /**< the time of its last change, ms */
     /* Why the INA3221 is not the meter now, and why and at which change
      * count it last stopped being it (servo_screen_source_why(),
      * servo_screen_source_dropped()). */

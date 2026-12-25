@@ -151,6 +151,7 @@ static const rdy_tag_t k_tags[] = {
     TAG_UI(SV_LIM_INA_SETUP, RDY_TAG_INA_SETUP),
     TAG_UI(SV_LIM_INA_OFFLINE, RDY_TAG_INA_OFFLINE),
     TAG_UI(SV_LIM_INA_NO_WIN, RDY_TAG_INA_NO_WIN),
+    TAG_UI(SV_LIM_INA_SETTLES, RDY_TAG_INA_SETTLES),
     TAG_UI(OUT_PORT_HELD, RDY_TAG_SERVO_PROG),
     TAG_UI(SUP_HELD_REFUSED, RDY_TAG_SERVO_PROG),
     TAG_UI(ALERT_ARM_PROG, RDY_TAG_SERVO_PROG),
@@ -185,6 +186,13 @@ static const rdy_tag_t k_tags[] = {
      * (servo_node_runs.c) and SERVO NODE's TEST (srvn_test_report.c); the
      * receiver's pass-through (rx_pass_map.c). */
     TAG_LINE(SV_CUT_WRITE, RDY_TAG_CUT_WRITE),
+    /* A programming port without its pulse (servo_run_port_refusal()). */
+    TAG_LINE(PC_SLICE, RDY_TAG_SLICE),
+    TAG_LINE(PC_NO_PIN, RDY_TAG_NO_PIN),
+    TAG_LINE(PC_NOT_PWM, RDY_TAG_FN_PWM),
+    TAG_LINE(PC_REFUSED, RDY_TAG_REFUSED),
+    TAG_UI(PC_OLD_IOMCU, RDY_TAG_OLD_IOMCU),
+    TAG_UI(PC_OLD_IOMCU_RBMOD, RDY_TAG_OLD_IOMCU),
     TAG_LINE(PNP_WHY_TUNNEL, RDY_TAG_TUNNEL),
     TAG_LINE(PNP_WHY_SNAP, SND_ROW_NOT_READ),
     TAG_LINE(PNP_WHY_NO_PORT, SND_ROW_NO_PROG),
@@ -239,9 +247,7 @@ static const rdy_tag_t k_tags[] = {
 
 const rdy_tag_t *ready_tags(size_t *n)
 {
-    if (n != NULL) {
-        *n = sizeof(k_tags) / sizeof(k_tags[0]);
-    }
+    *n = sizeof(k_tags) / sizeof(k_tags[0]);
     return k_tags;
 }
 
@@ -277,10 +283,7 @@ const char *ready_tag(const char *why, char *buf, size_t n)
     if (buf == NULL || n == 0u) {
         return "";
     }
-    buf[0] = '\0';
-    if (why == NULL) {
-        return buf;
-    }
+    why = (why != NULL) ? why : "";     /* no tag has an empty text */
     for (size_t i = 0; i < sizeof(k_tags) / sizeof(k_tags[0]); ++i) {
         const rdy_tag_t *t = &k_tags[i];
         if (t->src == (uint8_t)RDY_TXT_FMT) {

@@ -282,6 +282,13 @@ gebundene ist, oder ein Port, den der Prüfstand nicht hat.
 Eine ID und ein Port gehören immer nur zu einer Position. Ist sie oder er
 vergeben, wird die Eingabe abgelehnt, und das Meldeband nennt die Position.
 
+Gibt ein Port des Prüfstands gerade keinen Puls, steht der Grund in Gelb darunter. Er
+lässt sich trotzdem wählen: Das Modell wird gespeichert, und eine Serie läuft auf diesem
+Port nicht. Auf dem rbmod-Carrier steht an P1 `PWM-SLICE BELEGT`, solange PWM04 einen
+PWM-Ausgang trägt, und mit einem IOmcu älter als Protokoll 4.48 an jedem Port
+`IOMCU ZU ALT`. Auf einem von Hand verdrahteten Board steht an einem Port `PORT OHNE PIN`
+oder `NICHT SERVO PWM`.
+
 ## Ausschläge je Gruppe
 
 Eine Gruppe sind alle Querruder, alle Klappen, alle Störklappen, alle Elevons,
@@ -346,9 +353,18 @@ einen Punkt lässt dieses Servo aus, bevor es einen Puls bekommt; nochmal tippen
 wieder dazu. Das geht hier auch bei einem Servo ohne Port. NUR EIN SERVO und dann ein
 Tipp auf einen Punkt lässt dieses Servo allein laufen, die anderen entfallen.
 
+PORT ist rot und das Halten grau, solange einer seiner Ports keinen Puls gibt: PWM04 des
+Carriers teilt sich PWM-Slice 0 mit PROGP01, der IOmcu ist älter als Protokoll 4.48, oder
+auf einem von Hand verdrahteten Board hat der Port keinen Pin oder steht nicht auf SERVO PWM.
+Nach einem Wechsel des Ports steht in der Zeile des Messgeräts höchstens 3s lang
+`WIRD EINGESTELLT` in Gelb, solange der Kanal des INA3221 dafür eingestellt wird; bis
+dahin ist das Halten grau.
+
 Ein Servo, das auf dem ganzen Weg weniger als 20mA oder in Ruhe mehr als 150mA
 zieht, wird genannt: WIEDERHOLEN, ÜBERSPRINGEN oder nach dem Prüfen weiter. Die
-Servos danach warten auf ein neues Halten.
+Servos danach warten auf ein neues Halten. Auf dem Carrier liegen die 5V an jedem
+Steckplatz von J1 und der Puls an einem, deshalb fragt die Karte zuerst nach dem Platz:
+`Steckt das Servo am richtigen Platz von J1, PROGP01, und richtig herum?`
 
 Steckte in der letzten Serie ein Servo an einem anderen Port, als das Modell
 sagt, verlangt das Panel zuerst, es wie gezeichnet einzustecken. Es nennt die
@@ -501,7 +517,7 @@ den Winkel über die Schwerkraft:
 | --- | --- | --- |
 | `Das Ruder steht zu steil` (907) | die Fläche des Moduls steht mehr als 60° schräg: Die Zeile WINKEL zeigt ZU STEIL in Rot. Nach der ersten Bewegung: Die Scharnierlinie steht mehr als 60° schräg, oder der Weg des Laufs würde das Modul bis auf 4° an die Senkrechte drehen. Nach dem Auslesen des Servos: Der Pulsbereich, den der Lauf ihm gibt, würde es bis auf 3.4° heran drehen. Der Lauf endet, bevor etwas geschrieben ist | das Modell so legen, dass dieses Ruder waagerecht liegt |
 | `Das Winkelmodul sitzt schief` (908) | die Scharnierlinie liegt 27° oder mehr neben jeder Kante des Moduls, gemessen an der ersten Bewegung, egal wie das Modell steht | das Modul drehen, bis eine Kante parallel zum Scharnier liegt |
-| `Zu wenig Bewegung am Modul` (901) | das Ruder drehte sich unter 1.0° oder zu wenig, um die Scharnierlinie für einen Ausschlag auf 1% zu kennen | sitzt das Modul fest auf diesem Ruder, und bewegt das Servo es |
+| `Zu wenig Bewegung am Modul` (901) | das Ruder drehte sich unter 1.0° oder zu wenig, um die Scharnierlinie für einen Ausschlag auf 1% zu kennen | sitzt das Modul fest auf diesem Ruder, und bewegt das Servo es; auf dem Carrier zuerst: steckt das Servo an dem Platz von J1, den die Karte nennt |
 
 Ein Lauf liest den wahren Winkel des Ruders um sein Scharnier. Die erste Bewegung zeigt
 die Scharnierlinie über die Schwerkraft davor und danach. Ab dann gelten die Suche, die

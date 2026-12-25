@@ -248,6 +248,8 @@ typedef struct {
     bool        by_start; /**< the start's own steps do it: no refusal   */
     bool        warn;     /**< a warning the caller shows before START: no
                                refusal                                   */
+    bool        waits;    /**< a refusal that ends by itself: the meter's
+                               channel is being set for the target       */
 } servo_run_why_t;
 
 /** @brief What servo_run_start() did. */
@@ -599,6 +601,17 @@ servo_run_kind_t servo_run_kind(void);
  * @return How many there are.
  */
 size_t servo_run_blocked(servo_run_why_t *list, size_t max);
+
+/**
+ * @brief Why PROG PORT @p port of the bench gives no servo pulse, for a caller
+ *        that shows it before the port is configured: its PWM slice carries an
+ *        output of the binding, the IOmcu cannot drive it
+ *        (prog_choice_no_drive()), or the carrier's IOmcu is too old for the
+ *        port's number.
+ * @param port 1 to 4
+ * @return The text, valid until the next call; NULL for none.
+ */
+const char *servo_run_port_refusal(unsigned port);
 
 /**
  * @brief A profile of SERVO's TYPE list as it stands there, with the rate it

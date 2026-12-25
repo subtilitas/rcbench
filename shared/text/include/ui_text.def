@@ -1242,6 +1242,15 @@ UI_TEXT(PC_ENTRY, 44,
 UI_TEXT(PC_ROW, 30,
     "%s GPIO %u  5V FIXED",
     "%s GPIO %u  5V FEST")
+UI_TEXT(PC_NO_PIN, 60,
+    "PROG PORT %u HAS NO PIN: SET ONE ON OUTPUTS",
+    "PROG-PORT %u HAT KEINEN PIN: AUF OUTPUTS EINEN SETZEN")
+UI_TEXT(PC_NOT_PWM, 60,
+    "PROG PORT %u IS NOT SET TO SERVO PWM: SEE OUTPUTS",
+    "PROG-PORT %u STEHT NICHT AUF SERVO PWM: SIEHE OUTPUTS")
+UI_TEXT(PC_REFUSED, 60,
+    "PROG PORT %u: THE IOMCU REFUSES SERVO PWM ON IT",
+    "PROG-PORT %u: DER IOMCU LEHNT SERVO PWM DARAUF AB")
 UI_TEXT(PC_SLICE, 60,
     "%s SHARES PWM SLICE %u WITH %s (GPIO %u)",
     "%s TEILT PWM-SLICE %u MIT %s (GPIO %u)")
@@ -6445,6 +6454,16 @@ UI_TEXT(PBC_REPORT, 84,
 UI_TEXT(PBC_PLUGIN, 84,
     "Check that the servo is plugged in here, the right way round.",
     "Steckt das Servo hier, und richtig herum? Prüfe es.")
+/* The three on the carrier's J1, with the port's name: PROGP01. */
+UI_TEXT(PBC_J1_PLUGIN, 84,
+    "Is the servo in the right slot of J1, %s, and the right way round?",
+    "Steckt das Servo am richtigen Platz von J1, %s, und richtig herum?")
+UI_TEXT(PBC_J1_PLUG, 84,
+    "Is the servo in the right slot of J1, %s? Then check plug and maker.",
+    "Steckt das Servo am richtigen Platz von J1, %s? Dann Stecker und Hersteller.")
+UI_TEXT(PBC_J1_NODEON, 84,
+    "Is the servo in the right slot of J1, %s? Is the node firm on this surface?",
+    "Steckt das Servo am richtigen Platz von J1, %s? Sitzt das Modul fest?")
 UI_TEXT(PBC_TURNED, 84,
     "Clip it on as last time, on this surface. Then repeat.",
     "Klemme es wie beim letzten Mal auf dieses Ruder. Dann wiederhole.")
@@ -9186,6 +9205,10 @@ UI_TEXT(SV_LIM_INA_OFFLINE, 58,
 UI_TEXT(SV_LIM_INA_NO_WIN, 58,
     "NO INA3221 MEASUREMENT WINDOWS YET",
     "NOCH KEINE INA3221-MESSFENSTER")
+/* After the target changed: 3s at most, then one of the three above. */
+UI_TEXT(SV_LIM_INA_SETTLES, 58,
+    "THE INA3221 IS BEING SET FOR THIS PORT, 3s AT MOST",
+    "DER INA3221 WIRD FÜR DIESEN PORT EINGESTELLT, HÖCHSTENS 3s")
 /* PORT PWM off: TARGET opens the port's entry on OUTPUTS, where it is
  * switched on; while ARMED TARGET takes no tap, so DISARM comes first. */
 UI_TEXT(SV_LIM_PWM_OFF, 58,
@@ -17648,6 +17671,24 @@ UI_TEXT(RDY_TAG_BELOW_4V8, 20,
 UI_TEXT(RDY_TAG_PD_5V, 20,
     "5.0V OUTSIDE LIMITS",
     "5.0V NICHT ERLAUBT")
+UI_TEXT(RDY_TAG_INA_SETTLES, 20,
+    "BEING SET",
+    "WIRD EINGESTELLT")
+UI_TEXT(RDY_TAG_NO_PIN, 20,
+    "PORT WITHOUT A PIN",
+    "PORT OHNE PIN")
+UI_TEXT(RDY_TAG_FN_PWM, 20,
+    "NOT ON SERVO PWM",
+    "NICHT SERVO PWM")
+UI_TEXT(RDY_TAG_REFUSED, 20,
+    "REFUSED BY IOMCU",
+    "VOM IOMCU ABGELEHNT")
+UI_TEXT(RDY_TAG_SLICE, 20,
+    "PWM SLICE IN USE",
+    "PWM-SLICE BELEGT")
+UI_TEXT(RDY_TAG_OLD_IOMCU, 20,
+    "IOMCU TOO OLD",
+    "IOMCU ZU ALT")
 UI_TEXT(RDY_TAG_CUT_WRITE, 20,
     "HALF WRITTEN",
     "HALB GESCHRIEBEN")

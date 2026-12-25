@@ -272,6 +272,12 @@ bound one, or a port the bench does not have.
 An id and a port stand at one position at a time. One that is taken is refused,
 and the band names the position that has it.
 
+A port of the bench that cannot give the pulse has the reason in amber under it, and can be
+chosen all the same: the plane is stored, and a batch refuses to run on that port. On the
+rbmod carrier P1 reads `PWM SLICE IN USE` while PWM04 carries a PWM output, and every
+port `IOMCU TOO OLD` with an IOmcu older than protocol 4.48. On a board wired by hand a
+port reads `PORT WITHOUT A PIN` or `NOT ON SERVO PWM`.
+
 ## Angles per group
 
 A group is all ailerons, all flaps, all airbrakes, all elevons, the V tail, the
@@ -333,8 +339,16 @@ switches no supply. A tap on a dot leaves that servo out before it gets a pulse,
 second tap takes it in again; a servo without a port can be left out here as well. ONLY
 ONE SERVO and then a tap on a dot runs that servo alone and leaves the others out.
 
+PORT is red, and the hold grey, while one of its ports gives no pulse: PWM04 of the
+carrier shares PWM slice 0 with PROGP01, the IOmcu is older than protocol 4.48, or on a
+board wired by hand the port has no pin or is not on SERVO PWM. After
+a change of the port the meter's row reads `BEING SET` in amber for 3s at most, while
+the INA3221's channel is set for it; the hold is grey until it is over.
+
 A servo that draws less than 20mA all the way, or more than 150mA at rest, is
-named: REPEAT, SKIP, or go on after a look at it. The servos behind it wait for
+named: REPEAT, SKIP, or go on after a look at it. On the carrier the 5V reaches every
+slot of J1 and the pulse one of them, so the card asks for the slot first:
+`Is the servo in the right slot of J1, PROGP01, and the right way round?` The servos behind it wait for
 a new hold.
 
 When the last batch had a servo plugged in at another port than the plane says,
@@ -477,7 +491,7 @@ angle by gravity:
 | --- | --- | --- |
 | `The surface is too steep` (907) | the node's face is more than 60° off level: the row ANGLE shows TOO STEEP in red. After the first move: the hinge line is more than 60° from level, or the run's way would turn the node to within 4° of upright. Once the servo is read: the pulse range the run gives it would turn it to within 3.4°. The run ends before a write | lay the plane so that this surface is level |
 | `The angle node sits askew` (908) | the hinge line is 27° or more off every edge of the node, measured by the first move for any stand of the plane | turn the node until one edge is parallel to the hinge |
-| `The angle node barely moved` (901) | the surface turned under 1.0°, or too little to know the hinge line well enough for a throw to 1% | is the node firm on this surface, and does the servo move it |
+| `The angle node barely moved` (901) | the surface turned under 1.0°, or too little to know the hinge line well enough for a throw to 1% | is the node firm on this surface, and does the servo move it; on the carrier first: is the servo in the slot of J1 that the card names |
 
 A run reads the true angle of the surface about its hinge. Its first move shows the
 hinge line by gravity before and after, and from there on the search, the targets, the
