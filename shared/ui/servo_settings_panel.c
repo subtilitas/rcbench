@@ -140,6 +140,8 @@ int decimals_of(setting_id_t id)
 
 /**
  * @brief The longest pulse the frame rate in force leaves room for.
+ * @return the pulse, us, at most OUT_CEILING_US; 0 when the period is no
+ *         longer than the pause
  */
 static uint16_t max_pulse_for_rate(void)
 {
@@ -379,7 +381,16 @@ void choice_add(const char *label, int value)
     }
 }
 
-/** @brief Opens the number keypad over the left column. */
+/**
+ * @brief Opens the number keypad over the left column.
+ * @param target what the value sets, KT_*
+ * @param title the keypad's heading
+ * @param unit the unit beside the entry
+ * @param value the value in force
+ * @param lo the least value OK takes
+ * @param hi the greatest
+ * @param decimals the digits after the point; 0 takes no point
+ */
 static void open_keypad(int target, const char *title, const char *unit,
                         float value, float lo, float hi, int decimals)
 {
@@ -660,7 +671,10 @@ void svs_profile_value(int kind, char *buf, size_t n)
     }
 }
 
-/** @brief Applies choice @p k of the open list and closes the list. */
+/**
+ * @brief Applies choice @p k of the open list and closes the list.
+ * @param k its place in the list
+ */
 static void choose(int k)
 {
     const int v = s.ch.values[k];

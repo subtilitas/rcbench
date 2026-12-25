@@ -64,8 +64,9 @@ static void at(float deg, int r, int *x, int *y)
 }
 
 /**
- * @brief The case, its tabs and its boss.  Drawn per framebuffer, not per frame:
- *        thing on this card that moves is the horn.
+ * @brief The case, its tabs and its boss. Drawn per framebuffer, not per
+ *        frame: the one thing on this card that moves is the horn.
+ * @param c the canvas
  */
 static void draw_body(gfx_canvas_t *c)
 {
@@ -144,6 +145,10 @@ static void draw_body(gfx_canvas_t *c)
  * so it subtends less angle further out, and two rings sharing one angular
  * gap leave the outer one further clear of the arm than the inner.  The
  * outer ring is therefore the longer of the two.
+ * @param r the ring's radius, px
+ * @param half_w half the arm's width at the ring, px
+ * @param dark_px the dark band's width along the ring, px
+ * @return the angle from the arm's middle to the ring's end, degrees
  */
 static float ring_gap_deg(float r, float half_w, float dark_px)
 {
@@ -229,7 +234,10 @@ static void draw_horn(gfx_canvas_t *c, float deg, gfx_color_t col)
     gfx_fill_circle_aa(c, SHAFT_X, SHAFT_Y, 6, col);
 }
 
-/** @brief Draws the dial: the ring, the scale, the labels and the horn. */
+/**
+ * @brief Draws the dial: the ring, the scale, the labels and the horn.
+ * @param c the canvas
+ */
 static void draw_dial(gfx_canvas_t *c)
 {
     const gfx_color_t dim = ui_theme_color(UI_C_TEXT_FAINT);
@@ -487,6 +495,7 @@ static void cur_value(gfx_canvas_t *c)
 /**
  * @brief The same over its own background: the row's repaint between two repaints
  *        of the card.
+ * @param c the canvas
  */
 static void draw_cur_value(gfx_canvas_t *c)
 {
@@ -563,8 +572,13 @@ void svs_draw_tag(gfx_canvas_t *c, gfx_rect_t r)
                 GFX_ALIGN_CENTER);
 }
 
-/** @brief Draw @p fn clipped to @p box inside the clip in force: the
- *         screen guide's live half keeps a repaint off its dock. */
+/**
+ * @brief Draw @p fn clipped to @p box inside the clip in force: the
+ *         screen guide's live half keeps a repaint off its dock.
+ * @param c the canvas; its clip is put back afterwards
+ * @param box the box, body pixels
+ * @param fn what draws; not called when the box is outside the clip
+ */
 static void clipped(gfx_canvas_t *c, gfx_rect_t box, void (*fn)(gfx_canvas_t *))
 {
     gfx_rect_t old_clip = c->clip;
@@ -577,6 +591,9 @@ static void clipped(gfx_canvas_t *c, gfx_rect_t box, void (*fn)(gfx_canvas_t *))
 /**
  * @brief The same for a session, drawn through its own function
  *        (PROG_CALLS).
+ * @param c the canvas; its clip is put back afterwards
+ * @param box the box, body pixels
+ * @param ps the open session's page set
  */
 static void clipped_session(gfx_canvas_t *c, gfx_rect_t box,
                             const prog_page_set_t *ps)
