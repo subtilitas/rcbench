@@ -15,7 +15,7 @@
  * graph-peak, graph-temps, graph-light, graph-light-temp (node_gview.c,
  * the F5B replay of f5b_replay.c on a 125µΩ shunt; the LIGHT chip from
  * node_light.c, LIGHT OFF but in the graph-light scenes); srv-1, srv-3,
- * srv-6, srv-9, srv-none, srv-chan, srv-hold, srv-splash, srv-menu,
+ * srv-6, srv-9, srv-none, srv-chan, srv-hold, srv-splash, srv-bad-fw, srv-menu,
  * srv-menu-busy, srv-info, srv-lang, srv-bright, srv-rail-on, srv-rail-fault,
  * srv-refused, srv-port, srv-ask, srv-run, srv-run-all, srv-run-next, srv-free, srv-bond, srv-bond-open, srv-bond-cmp (the
  * servo node's screen, node_srv_draw.c and node_srv_bscr.c, over
@@ -398,7 +398,7 @@ static void srv_board4(node_srv_view_t *v, unsigned n)
 /**
  * @brief Draw a servo node scene into the frame.
  * @param scene srv-1, srv-3, srv-6, srv-9, srv-none, srv-chan, srv-hold,
- *              srv-splash, srv-menu, srv-menu-busy, srv-info, srv-lang,
+ *              srv-splash, srv-bad-fw, srv-menu, srv-menu-busy, srv-info, srv-lang,
  *              srv-bright, srv-rail-on, srv-rail-fault, srv-refused, srv-port, srv-ask,
  *              srv-bond, srv-bond-open, srv-bond-cmp.
  * @param lang  RCNODE_LANG_*.
@@ -416,6 +416,7 @@ static int srv_scene(const char *scene, uint8_t lang)
         n = 1u;
     } else if (strcmp(scene, "srv-3") == 0 || strcmp(scene, "srv-hold") == 0
                || strcmp(scene, "srv-splash") == 0 || strcmp(scene, "srv-menu") == 0
+               || strcmp(scene, "srv-bad-fw") == 0
                || strcmp(scene, "srv-info") == 0 || strcmp(scene, "srv-lang") == 0
                || strcmp(scene, "srv-bright") == 0) {
         n = 3u;
@@ -469,6 +470,11 @@ static int srv_scene(const char *scene, uint8_t lang)
         m.ui.page = NSS_PG_MENU;
         m.hold_on = NSS_HOLD_PEAKS;
         m.hold_pm = 600u;
+    } else if (strcmp(scene, "srv-bad-fw") == 0) {
+        gfx_canvas_t bad;
+        gfx_canvas_init(&bad, s_fb, NSS_W, NSS_H, 0);
+        nsp_draw_refused(&bad, lang);
+        return 0;
     } else if (strcmp(scene, "srv-splash") == 0) {
         /* 3.8s into the splash: the bar at 62%, MENU 200 x 52px. */
         nsp_start(&m, 0u);

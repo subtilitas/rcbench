@@ -1667,6 +1667,34 @@ target_include_directories(test_node_srv_ble PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/nc_stub"
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/nodecore/include"
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main")
+# The servo role from its table entry to the pump's posts: the node's GATT
+# callback on a stand-in of NimBLE (node_ble.c), the role's choice
+# (node_role.c) and the servo's hooks and sink as the image links them.  A
+# STOP must reach node_srv_post_stop(), and an image without the hooks must
+# not start (test_node_role_refused, with a table of its own).
+rcbench_suite(node_srv_role)
+target_sources(test_node_srv_role PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_ble.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_role.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_roles.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_ble.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_bond.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_frame.c")
+rcbench_suite(node_role_refused)
+target_sources(test_node_role_refused PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_role.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_roles.c")
+foreach(suite node_srv_role node_role_refused)
+    target_include_directories(test_${suite} PRIVATE
+        "${CMAKE_CURRENT_SOURCE_DIR}/stub/es3c28p_srv"
+        "${CMAKE_CURRENT_SOURCE_DIR}/nc_stub"
+        "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/nodecore/include"
+        "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/nodecore/ble"
+        "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/nodecore/store"
+        "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/devota/include"
+        "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main")
+endforeach()
 # The servo node's run grant: one 2s hold on the RUN card arms a node run
 # for its whole run, and a bonded central's ARM in APP MODE takes no card
 # (node_srv_grant.c, with the card, the policy and the bond).
