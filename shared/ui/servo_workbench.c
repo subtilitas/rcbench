@@ -54,7 +54,9 @@
 
 /**
  * @brief The registry's SERVO sessions, each distinct page set once, whichever
- * rows open it (prog_reg_sets()).  Their count.
+ *        rows open it (prog_reg_sets()).
+ * @param out receives the page sets, in the registry's order
+ * @return how many
  */
 static int servo_sets(const prog_page_set_t *out[PROG_LIST_MAX])
 {

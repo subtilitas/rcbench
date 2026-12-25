@@ -440,8 +440,12 @@ static void met_value(int i, char *b, size_t n, uint8_t *st)
     }
 }
 
-/** @brief Whether row @p i waits on the PORT row: without a PROG PORT the
- *         port's pulse, its programmer and its supply mean nothing. */
+/**
+ * @brief Whether row @p i waits on the PORT row: without a PROG PORT the
+ *         port's pulse, its programmer and its supply mean nothing.
+ * @param i the row, RAR_*
+ * @return true for RAR_PROG, RAR_SUPPLY, RAR_PWM and RAR_RANGE
+ */
 static bool waits_on_port(int i)
 {
     return i == RAR_PROG || i == RAR_SUPPLY || i == RAR_PWM

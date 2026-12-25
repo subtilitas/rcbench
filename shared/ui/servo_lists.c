@@ -213,7 +213,11 @@ _Static_assert(sizeof(k_hub_rows) / sizeof(k_hub_rows[0]) == SVS_PROF_ROWS,
 
 /* ------------------------------------------- the functions' own rows */
 
-/** @brief ENC CENTER's value: the count the AS5600 reads at neutral. */
+/**
+ * @brief ENC CENTER's value: the count the AS5600 reads at neutral.
+ * @param out receives the text
+ * @param n its size, bytes
+ */
 static void enc_value(char *out, size_t n)
 {
     snprintf(out, n, "%d", settings_get_int(SET_ENC_CENTER));
@@ -237,7 +241,11 @@ static const char *enc_locked(void)
                ? NULL : TR(SVL_ENC_NO_READING);
 }
 
-/** @brief ANGLE SOURCE's value: the source in force, read-only. */
+/**
+ * @brief ANGLE SOURCE's value: the source in force, read-only.
+ * @param out receives the text
+ * @param n its size, bytes
+ */
 static void src_value(char *out, size_t n)
 {
     char name[40];
@@ -252,14 +260,21 @@ static void src_tap(void)
     angle_pick_open();
 }
 
-/** @brief SERVO PULSES' value, as LIMIT RUN's row. */
+/**
+ * @brief SERVO PULSES' value, as LIMIT RUN's row.
+ * @param out receives the text
+ * @param n its size, bytes
+ */
 static void pulses_value(char *out, size_t n)
 {
     snprintf(out, n, "%s",
              s.lim_pulses ? TR(SV_LIM_PULSES_STD) : TR(SV_LIM_PULSES_KEEP));
 }
 
-/** @brief SERVO PULSES stepped, for a run started after it. */
+/**
+ * @brief SERVO PULSES stepped, for a run started after it.
+ * @param dir -1 or +1; both switch between the two values
+ */
 static void pulses_step(int dir)
 {
     (void)dir;
@@ -283,7 +298,11 @@ static const char *pulses_locked(void)
     return lim_write_why_held();
 }
 
-/** @brief RUDDER AUTO's MARGIN on a Hitec servo: 0%, the run's. */
+/**
+ * @brief RUDDER AUTO's MARGIN on a Hitec servo: 0%, the run's.
+ * @param out receives the text
+ * @param n its size, bytes
+ */
 static void margin_value(char *out, size_t n)
 {
     snprintf(out, n, "%u%%", (unsigned)rauto_margin_now());
@@ -296,7 +315,11 @@ static const char *margin_locked(void)
     return TR(SVL_KST_ONLY);
 }
 
-/** @brief LIMIT RUN's MODE: SEARCH ONLY or SEARCH + PROGRAM, as chosen. */
+/**
+ * @brief LIMIT RUN's MODE: SEARCH ONLY or SEARCH + PROGRAM, as chosen.
+ * @param out receives the text
+ * @param n its size, bytes
+ */
 static void mode_value(char *out, size_t n)
 {
     snprintf(out, n, "%s",
@@ -597,14 +620,23 @@ static ui_setlist_row_t list_row(int i)
     return ui_setlist_table_row(rows_now()->rows, rows_now()->n, i);
 }
 
-/** @brief The strip's name: the function's; SERVO's over the profile,
- *         wherever it opened. */
+/**
+ * @brief The strip's name: the function's; SERVO's over the profile,
+ *         wherever it opened.
+ * @return the name in the language in force
+ */
 static const char *list_name(void)
 {
     return svs_fn_name(profile_shown() ? SERVO_FN_HUB : (servo_fn_t)s.fn);
 }
 
-/** @brief The line under the name: the port the screen drives. */
+/**
+ * @brief The line under the name: the port the screen drives.
+ * @param out receives the line
+ * @param n its size, bytes
+ * @param warn receives true for the warning colour: a port, no pin, no link
+ * @return true: the strip always has the line
+ */
 static bool list_line(char *out, size_t n, bool *warn)
 {
     *warn = svs_port_line(out, n);

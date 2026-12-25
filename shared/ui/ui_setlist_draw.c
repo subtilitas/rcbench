@@ -70,6 +70,11 @@ void ui_setlist_draw_save(ui_setlist_t *sl, gfx_canvas_t *c)
  *        edge takes the accent while it is pressed.  The text is in the body
  *        face, or in the label face where it is wider than the gap left of
  *        it.
+ * @param sl the list
+ * @param c the canvas
+ * @param index the row
+ * @param r its box, body pixels
+ * @param id the string
  */
 static void draw_text_row(const ui_setlist_t *sl, gfx_canvas_t *c, int index,
                           gfx_rect_t r, setting_text_id_t id)
