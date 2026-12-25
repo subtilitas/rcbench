@@ -1,7 +1,7 @@
 /**
  * @file
- * @brief The planes on the card: the list of `Planes`, one plane read, one
- *        plane written, and the servo ids of `Servos` to pick from.
+ * @brief The planes on the card: the list of `Planes`, one plane read,
+ *        written, renamed or deleted, and the servo ids of `Servos` to pick from.
  *
  * A request (plane_req_t) is carried out by plane_store_run() on the task
  * that has the card, against the functions of plane_io_t, so the same code
@@ -28,6 +28,25 @@
  * - PLANE_REQ_BATCH_SAVE: a batch's text, as `batch_NNN.new` first, then it
  *   takes its name.  With @c fresh the number has to be free, else
  *   PLANE_ST_EXISTS.
+ * - RENAME and DELETE want the plane the panel read, by the same CRC-32, else
+ *   PLANE_ST_CHANGED: another card may have one of its name.
+ * - PLANE_REQ_RENAME: the plane's folder takes the name @c to.  Its files
+ *   stay in it as they are, and none holds the plane's name.  The new name
+ *   has to be free as for a fresh save; the plane's own in another case is.
+ *   The step that counts is the rename of the folder.  FatFs writes the new
+ *   entry before it takes the old one out, and a power loss between the two
+ *   sectors leaves one folder under both names.  So `plane.ren` with both
+ *   names stands in the folder from before the rename until after it: the
+ *   list shows the new name alone then, and RENAME and DELETE answer
+ *   PLANE_ST_TWICE.  A list takes the note out where only one name is left.
+ * - PLANE_REQ_DELETE: the plane's own files go: plane.csv, plane.new and
+ *   every batch, then the folder, when nothing else is in it.  The step that
+ *   counts is an empty `plane.del` made in the folder: before it the plane
+ *   is whole, and from it on the list, a read and a save know no plane
+ *   there.  At most PLANE_SWEEP_FILES files go with one request; done.end
+ *   says that none is left.
+ * - PLANE_REQ_SWEEP: the next files of a deleted plane.  A list does the
+ *   same for the remains it meets, so a cut leaves none for good.
  * - PLANE_REQ_SERVOS: the ids of `Servos`, highest serial first,
  *   PLANE_SERVOS_MAX at most.
  *
@@ -60,6 +79,13 @@ extern "C" {
 #define PLANE_SERVOS_MAX 96u
 /** @brief The name a save writes first. */
 #define PLANE_FILE_NEW "plane.new"
+/** @brief In a folder: the plane in it is deleted, its files are to go. */
+#define PLANE_FILE_DEL "plane.del"
+/** @brief In a folder while it is renamed: the old name and the new one, a
+ *         line each. */
+#define PLANE_FILE_REN "plane.ren"
+/** @brief Files of a deleted plane one request takes off the card. */
+#define PLANE_SWEEP_FILES 16u
 
 /** @brief Bytes of a request's text at least: the largest file and one more,
  *         so a larger one is seen to be larger. */
@@ -78,6 +104,9 @@ typedef enum {
     PLANE_ST_WRITE = 7,   /**< another failure of a write                  */
     PLANE_ST_EXISTS = 8,  /**< a fresh plane's name is taken               */
     PLANE_ST_CHANGED = 9, /**< the file is not the one read                */
+    PLANE_ST_TWICE = 10,  /**< the plane's folder has two names on the
+                               card                                        */
+    PLANE_ST_MORE = 11,   /**< files are left; no answer has it            */
 } plane_st_t;
 
 /** @brief A request. */
@@ -89,6 +118,9 @@ typedef enum {
     PLANE_REQ_SERVOS,     /**< the servo ids             */
     PLANE_REQ_BATCH_READ, /**< one batch's file          */
     PLANE_REQ_BATCH_SAVE, /**< one batch's file written  */
+    PLANE_REQ_RENAME,     /**< one plane, another name   */
+    PLANE_REQ_DELETE,     /**< one plane off the card    */
+    PLANE_REQ_SWEEP,      /**< a deleted plane's files   */
 } plane_req_op_t;
 
 /** @brief What is asked. */
@@ -99,14 +131,15 @@ typedef struct {
     bool     incl;                /**< LIST: @c name itself too            */
     bool     fresh;               /**< SAVE: a new plane, its name free;
                                        BATCH_SAVE: a new number            */
-    bool     force;               /**< SAVE, BATCH_SAVE: over a plane that
-                                       is not the one read too             */
-    uint32_t crc;                 /**< SAVE, BATCH_SAVE: the CRC-32 of the
-                                       plane's file as read                */
+    bool     force;               /**< SAVE, BATCH_SAVE, RENAME, DELETE: a
+                                       plane that is not the one read too  */
+    uint32_t crc;                 /**< with those: the CRC-32 of the plane's
+                                       file as read                        */
     size_t   len;                 /**< SAVE, BATCH_SAVE: bytes of the text */
     uint16_t batch;               /**< BATCH_READ, BATCH_SAVE: its number  */
     char     name[FM_NAME_BUF];   /**< the plane; LIST: where to start, ""
                                        for the end                         */
+    char     to[FM_NAME_BUF];     /**< RENAME: the new name                */
 } plane_req_t;
 
 /** @brief A plane of the list. */
@@ -131,8 +164,10 @@ typedef struct {
                                        buffer                              */
     uint16_t batch;               /**< the request's                       */
     char     name[FM_NAME_BUF];   /**< READ, SAVE: the plane; LIST: the last
-                                       folder looked into                  */
-    bool     end;                 /**< LIST: no folder is past @c name     */
+                                       folder looked into; RENAME: the name
+                                       the plane has now                   */
+    bool     end;                 /**< LIST: no folder is past @c name;
+                                       DELETE, SWEEP: no file is left      */
     uint16_t total;               /**< SERVOS: how many the card has; LIST:
                                        folders with a name no plane can
                                        have, which are left out            */
@@ -172,10 +207,14 @@ typedef struct {
     /** @brief @p path made or emptied, written and on the card. */
     plane_io_res_t (*write)(void *ctx, const char *path, const char *data,
                             size_t len);
-    /** @brief @p from takes the name @p to, which is free. */
+    /** @brief The file or the folder @p from takes the name @p to, which is
+     *         free or its own in another case. */
     plane_io_res_t (*rename)(void *ctx, const char *from, const char *to);
-    /** @brief @p path goes. */
+    /** @brief The file @p path goes. */
     plane_io_res_t (*remove)(void *ctx, const char *path);
+    /** @brief The folder @p dir goes when it is empty; one with an entry in
+     *         it and a file of that name stay and are an error. */
+    plane_io_res_t (*remove_dir)(void *ctx, const char *dir);
     /** @brief The folder @p dir made, its parent there; OK when it was. */
     plane_io_res_t (*make_dir)(void *ctx, const char *dir);
 } plane_io_t;

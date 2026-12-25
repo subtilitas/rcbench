@@ -1219,6 +1219,7 @@ foreach(t servo_run_row servo_node_line plane_batch_hitec plane_batch_guard plan
 endforeach()
 # The planes on the card, their drawing and PLANE's screens.
 rcbench_suite(plane_store)
+rcbench_suite(plane_store_move)
 rcbench_suite(plane_art)
 rcbench_suite(plane_parts)
 rcbench_suite(plane_batch_pages)
