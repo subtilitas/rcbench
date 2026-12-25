@@ -124,7 +124,12 @@ static void bar_to(int y)
     }
 }
 
-/** @brief The control at a point of the body. */
+/**
+ * @brief The control at a point of the body.
+ * @param x the column, body pixels
+ * @param y the line, body pixels
+ * @return an AB_HIT_* value, AB_HIT_NONE for no control
+ */
 static int hit_at(int x, int y)
 {
     static const struct {
@@ -159,7 +164,11 @@ static void go_back(void)
     ui_router_goto(ui_router_parent(SCREEN_ABOUT));
 }
 
-/** @brief Whether @p e is further than AB_SLOP from the DOWN. */
+/**
+ * @brief Whether @p e is further than AB_SLOP from the DOWN.
+ * @param e the event of the held contact
+ * @return true when it is, in x or in y
+ */
 static bool far_from_press(const touch_event_t *e)
 {
     const int dx = e->point.x - v.x0;
@@ -167,7 +176,10 @@ static bool far_from_press(const touch_event_t *e)
     return dx > AB_SLOP || dx < -AB_SLOP || dy > AB_SLOP || dy < -AB_SLOP;
 }
 
-/** @brief A DOWN: the press, unless another contact holds it. */
+/**
+ * @brief A DOWN: the press, unless another contact holds it.
+ * @param e the DOWN
+ */
 static void press_down(const touch_event_t *e)
 {
     if (v.have_press) {
@@ -197,7 +209,10 @@ static void press_down(const touch_event_t *e)
     about_screen_invalidate();
 }
 
-/** @brief A MOVE of the held contact: a drag on the rows or on the bar. */
+/**
+ * @brief A MOVE of the held contact: a drag on the rows or on the bar.
+ * @param e the MOVE
+ */
 static void press_move(const touch_event_t *e)
 {
     if (far_from_press(e)) {
@@ -215,7 +230,10 @@ static void press_move(const touch_event_t *e)
     }
 }
 
-/** @brief The UP of the held contact: a button tapped acts. */
+/**
+ * @brief The UP of the held contact: a button tapped acts.
+ * @param e the UP; one flagged TOUCH_FLAG_NO_TAP does nothing
+ */
 static void press_up(const touch_event_t *e)
 {
     const int hit = v.hit;
@@ -242,7 +260,10 @@ static void press_up(const touch_event_t *e)
     }
 }
 
-/** @brief Takes a touch event. */
+/**
+ * @brief Takes a touch event.
+ * @param e the event; NULL is ignored
+ */
 static void event(const touch_event_t *e)
 {
     if (e == NULL) {
@@ -262,8 +283,11 @@ static void event(const touch_event_t *e)
     }
 }
 
-/** @brief A frame: the IOmcu's version followed, the top held when the
- *         rows change with the language. */
+/**
+ * @brief A frame: the IOmcu's version followed, the top held when the
+ *        rows change with the language.
+ * @param dt_s the frame's time, s; not used
+ */
 static void tick(float dt_s)
 {
     (void)dt_s;

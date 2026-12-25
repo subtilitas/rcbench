@@ -29,6 +29,14 @@
  *        same colour greyed and dark.  Both darken toward the edges, and a darker
  *        line every 6px is a rib of the lens.  Drawn row by row in runs of one
  *        colour, since the panel's frame buffer is cached by rows.
+ * @param c the canvas
+ * @param x the left edge
+ * @param y the top
+ * @param w the width, px; 64 at most
+ * @param h the height, px
+ * @param base the colour
+ * @param lit true for the near-white band
+ * @param ribs true for a rib every 6px
  */
 static void sp_cylinder(gfx_canvas_t *c, int x, int y, int w, int h,
                         gfx_color_t base, bool lit, bool ribs)
@@ -65,7 +73,14 @@ static void sp_cylinder(gfx_canvas_t *c, int x, int y, int w, int h,
     }
 }
 
-/** @brief A lens, lit or dark, with a glow around it when lit. */
+/**
+ * @brief A lens, lit or dark, with a glow around it when lit.
+ * @param c the canvas
+ * @param x the left edge
+ * @param y the top
+ * @param colour the lens' colour when lit
+ * @param lit true when it is
+ */
 static void sp_lens(gfx_canvas_t *c, int x, int y, gfx_color_t colour,
                     bool lit)
 {
@@ -88,6 +103,9 @@ static void sp_lens(gfx_canvas_t *c, int x, int y, gfx_color_t colour,
  * @brief The stack light: red over green on a light grey base, as a signal tower
  *        on a machine.  Green: the detector holds a beep.  Red: the run ended for
  *        a reason esc_stick_reason_is_fault() names.
+ * @param c the canvas
+ * @param red true to light the red lens
+ * @param green true to light the green lens
  */
 static void sp_draw_tower(gfx_canvas_t *c, bool red, bool green)
 {
@@ -112,14 +130,23 @@ static void sp_draw_tower(gfx_canvas_t *c, bool red, bool green)
                 false);
 }
 
-/** @brief "MIN", "MID" or "MAX" for a percentage the run commands. */
+/**
+ * @brief "MIN", "MID" or "MAX" for a percentage the run commands.
+ * @param pct the throttle, %
+ * @return the word, the same in every language
+ */
 static const char *sp_pos(float pct)
 {
     return (pct >= ESC_STICK_PCT_MAX) ? "MAX"
          : (pct >= ESC_STICK_PCT_MID) ? "MID" : "MIN";
 }
 
-/** @brief Returns the help line for a run's end, in the language showing. */
+/**
+ * @brief Returns the help line for a run's end, in the language showing.
+ * @param r why the run ended
+ * @return the line; ESC_STICK_R_HAND's stands in a buffer the next call writes
+ *         over
+ */
 static const char *sp_reason_help(esc_stick_reason_t r)
 {
     switch (r) {
@@ -156,6 +183,8 @@ static const char *sp_reason_help(esc_stick_reason_t r)
 /**
  * @brief The run's phase and its end in the language showing; the engine's
  *        esc_stick_phase_text() and esc_stick_reason_text() are the English.
+ * @param ph the phase
+ * @return the text, "?" for an unknown one
  */
 static const char *sp_phase_text(esc_stick_phase_t ph)
 {
@@ -179,7 +208,11 @@ static const char *sp_phase_text(esc_stick_phase_t ph)
     return "?";
 }
 
-/** @brief Returns the name of a run's end, in the language showing. */
+/**
+ * @brief Returns the name of a run's end, in the language showing.
+ * @param r why the run ended
+ * @return the text, "" for ESC_STICK_R_NONE, "?" for an unknown one
+ */
 static const char *sp_reason_text(esc_stick_reason_t r)
 {
     switch (r) {
@@ -209,7 +242,12 @@ static const char *sp_reason_text(esc_stick_reason_t r)
     return "?";
 }
 
-/** @brief "3 Cutoff mode -> 2 hard cutoff" for a change. */
+/**
+ * @brief "3 Cutoff mode -> 2 hard cutoff" for a change.
+ * @param ch the change, of the open profile
+ * @param out takes the text
+ * @param n the size of @p out, bytes
+ */
 static void sp_change_text(const esc_stick_change_t *ch, char *out, size_t n)
 {
     const esc_item_t *it = &s.st.p->items[ch->item];
@@ -222,6 +260,12 @@ static void sp_change_text(const esc_stick_change_t *ch, char *out, size_t n)
  * @brief "POWER-UP AT MID" for the positions the power-ups of @p n changes take,
  *        in the order first met: "MAX, MID" where a one-stage run takes both.
  *        False, and nothing written, when every one is MIN.
+ * @param p the profile
+ * @param ch the changes
+ * @param n how many
+ * @param out takes the text
+ * @param size the size of @p out, bytes
+ * @return true when @p out was written
  */
 static bool sp_power_up_text(const esc_profile_t *p,
                              const esc_stick_change_t *ch, size_t n,
@@ -250,6 +294,8 @@ static bool sp_power_up_text(const esc_profile_t *p,
 
 /**
  * @brief The longest hold of the profile's at_power_up steps, ms; 0 for none.
+ * @param p the profile
+ * @return the hold, ms
  */
 static uint32_t sp_hold_ms(const esc_profile_t *p)
 {
@@ -270,7 +316,11 @@ void sp_meter_name(char *buf, size_t n)
              (unsigned)(s.m_ch % 3u) + 1u);
 }
 
-/** @brief The phase tap's state as its readout is worded. */
+/**
+ * @brief The phase tap's state as its readout is worded.
+ * @param r the readout
+ * @return the text, in the language showing
+ */
 static const char *sp_tone_state(const tone_readout_t *r)
 {
     switch (r->state) {
@@ -292,6 +342,9 @@ static const char *sp_tone_state(const tone_readout_t *r)
 /**
  * @brief One beep of the readout: its number, length in ms and pitch in Hz, to
  *        the tenth, as the page reports them.
+ * @param b the beep
+ * @param buf takes the text
+ * @param n the size of @p buf, bytes
  */
 static void sp_tone_beep(const tone_beep_t *b, char *buf, size_t n)
 {
@@ -306,6 +359,9 @@ static void sp_tone_beep(const tone_beep_t *b, char *buf, size_t n)
 /**
  * @brief The phase tap, read only, on the run's page while the tap is enabled
  *        on SETUP: a head line, then the last four beeps two to a line.
+ * @param c the canvas
+ * @param y the head line's top
+ * @param pitch the distance of two lines, px
  */
 static DRAWER void sp_draw_tone(gfx_canvas_t *c, int y, int pitch)
 {
@@ -700,9 +756,12 @@ DRAWER void sp_draw_result(gfx_canvas_t *c)
  * to a motor on it.
  */
 /**
- * @brief A panel over the session's pages, edged and titled in the danger colour:
- *        the warning's, the manual steps' and the prompt's.  The output strip
- *        above it stays in sight.  Its area.
+ * @brief A panel over the session's pages, edged and titled in the danger
+ *        colour: the warning's, the manual steps' and the prompt's.  The
+ *        output strip above it stays in sight.
+ * @param c the canvas
+ * @param title the title
+ * @return the panel's box
  */
 static gfx_rect_t sp_panel(gfx_canvas_t *c, const char *title)
 {
@@ -726,6 +785,10 @@ static gfx_rect_t sp_panel(gfx_canvas_t *c, const char *title)
  * @brief The before-power-up steps of the profile, under the warning's lines: the
  *        hold that starts the run is the operator's word that they are done.
  *        Then, where the run asks for more on its way, a line that it will.
+ * @param c the canvas
+ * @param p the profile
+ * @param a the warning panel's box
+ * @param y the first line's top
  */
 static DRAWER void sp_draw_warning_hand(gfx_canvas_t *c,
                                         const esc_profile_t *p,
