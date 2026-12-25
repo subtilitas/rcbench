@@ -58,12 +58,12 @@ void pb_fine_want(void)
     bool want[PLANE_KEYS] = { false };
     const plane_batch_data_t *d = plane_ctl_batch();
     /* The new center is worked out for PULSE CENTER 1500us alone, and its
-     * write needs a supply the bench switches. */
+     * write needs a supply the bench switches; a node switches its port. */
     const bool can = plane_ctl_plane()->run == (uint8_t)PLANE_RUN_RUDDER_AUTO
-                     && d->writes && !pb_on_node()
+                     && d->writes
                      && d->pulses == (uint8_t)PLANE_PULSES_STANDARD
                      && s.sign != (uint8_t)SERVO_FINE_SIGN_NONE
-                     && servo_run_fine_here();
+                     && (pb_on_node() || servo_run_fine_here());
     for (unsigned k = 0u; can && k < PLANE_KEYS; ++k) {
         const plane_row_t *r = &d->row[k];
         want[k] = r->servo[0] != '\0'

@@ -2618,12 +2618,15 @@ endforeach()
 # node's own modules behind the panel's controller (node_core_far.c).  Eight
 # tests of one suite take every eighth moment each.  plane_batch_node_off: an
 # OFF pressed on that node, four tests of a fourth each.  plane_batch_node_ask: the
-# question on an end near the center on the same node.
+# question on an end near the center on the same node.  plane_batch_node_fine:
+# FINE CENTER there.
 set(NODE_MAIN "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main")
 rcbench_suite(plane_batch_node_halt)
 rcbench_suite(plane_batch_node_off)
 rcbench_suite(plane_batch_node_ask)
-foreach(suite plane_batch_node_halt plane_batch_node_off plane_batch_node_ask)
+rcbench_suite(plane_batch_node_fine)
+foreach(suite plane_batch_node_halt plane_batch_node_off plane_batch_node_ask
+        plane_batch_node_fine)
     target_sources(test_${suite} PRIVATE
         servo_run_probe.c
         node_ble_far.c

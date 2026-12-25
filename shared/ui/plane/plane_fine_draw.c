@@ -11,6 +11,7 @@
 #include <stdio.h>
 
 #include "servo_ready_int.h"
+#include "srvn_screen.h"
 #include "ui_theme.h"
 
 /** @brief The card's inside: its left edge and its width. */
@@ -49,6 +50,8 @@ int pf_parts(const plane_fine_view_t *f, plane_part_t *out, int n, int max)
         k = add(all, k, PLANE_C_FINE_OK, pb_low(0, 0));
         if (pb.failed != (uint8_t)PLANE_ST_OK) {
             k = add(all, k, PLANE_C_SAVE_AGAIN, pb_low(1, 0));
+        } else if (pb_node_owes()) {
+            k = add(all, k, PLANE_C_LEAVE_PORT, pb_low(1, 0));
         }
         break;
     case PLANE_FINE_LINKAGE:
@@ -175,10 +178,32 @@ static const char *held_text(const plane_fine_view_t *f)
     }
 }
 
+/** @brief ON: what to do before the hold, and who gets power by it.  A node
+ *         with a switch for each port (srv_node.h's fitted) feeds the run's
+ *         alone; one that asks on its own screen too says that, and its RAIL
+ *         ON names the port.
+ *  @param buf Receives the line.  @param n Its size.  @return The text. */
+static const char *before_text(char *buf, size_t n)
+{
+    const unsigned k = plane_batch_port(&pb.b);
+    const uint16_t fitted = srvn_screen_view()->f.fitted;
+    if (!pb_on_node() || k == 0u || (fitted & (1u << (k - 1u))) == 0u) {
+        return TR(PF_ON_BEFORE);
+    }
+    if (servo_run_node_card()) {
+        return TR(PB_NODE_CARD);
+    }
+    char port[8];
+    (void)snprintf(buf, n, TR(PF_ON_BEFORE_N),
+                   pl_port_text(plane_ctl_plane(), k, port, sizeof(port)));
+    return buf;
+}
+
 /** @brief ON.  @param c The canvas.  @param f What shows. */
 static void draw_on(gfx_canvas_t *c, const plane_fine_view_t *f)
 {
     const pb_check_t *bad = NULL;
+    char who[96];
     for (uint8_t i = 0u; i < pb.rows && bad == NULL; ++i) {
         bad = pb.row[i].bad ? &pb.row[i] : NULL;
     }
@@ -191,9 +216,10 @@ static void draw_on(gfx_canvas_t *c, const plane_fine_view_t *f)
     pb_draw_checks(c, y);
     y += (int)pb.rows * READY_ROW_H + 10;
     (void)pb_para(c, CX, y, CW, (pb_low(1, 0).y - y) / 22 + 2,
-                  bad != NULL ? bad->why : TR(PF_ON_BEFORE),
+                  bad != NULL ? bad->why : before_text(who, sizeof(who)),
                   bad != NULL ? UI_DANGER : UI_WARN);
     pl_button(c, PLANE_C_SAVE_AGAIN, 0, TR(PB_SAVE_AGAIN), true, false);
+    pl_button(c, PLANE_C_LEAVE_PORT, 0, TR(PB_NODE_LEAVE), true, false);
     tap_button(c, PLANE_C_FINE_OK, true, false);
 }
 

@@ -86,6 +86,10 @@ BaseType_t xQueueReceive(QueueHandle_t q, void *item, TickType_t wait)
     return pdTRUE;
 }
 
+static bool s_alone;  /**< the radio is gone */
+static bool s_bonded; /**< the link is a bond */
+static bool s_mum;    /**< the IOmcu answers nothing */
+
 /** @brief What the IOmcu does, to the suite's.  @param c It. */
 static void does(const rcnode_ctl_t *c) { ble_does(c); }
 
@@ -173,7 +177,8 @@ static void on_event(uint8_t *sev, const srv_ev_t *ev)
     } else if (ev->kind == EV_PW_ON || ev->kind == EV_PW_ON_BLE) {
         nce_power_on(&k_core, ev, s_ms);
     } else {
-        const nce_in_t in = { .now = s_ms, .bonded = true, .app_mode = s_app,
+        const nce_in_t in = { .now = s_ms, .bonded = s_bonded,
+                              .app_mode = s_app,
                               .gate = node_srv_ble_on_why(
                                   node_srv_pol_power_on(&s_pol, s_ms),
                                   s_pol.card) };
@@ -207,8 +212,9 @@ static void pump(void)
     const bool open = s_ask.open;
     nsp_post_off(&s_pw, (uint16_t)node_srv_evq_off_take());
     (void)nspm_run(&s_seen, &k_ops, &s_sev);
-    node_srv_pol_ble(&s_pol, s_ms, true);
-    const nce_in_t in = { .now = s_ms, .bonded = true, .app_mode = s_app };
+    node_srv_pol_ble(&s_pol, s_ms, !s_alone);
+    const nce_in_t in = { .now = s_ms, .bonded = s_bonded && !s_alone,
+                          .app_mode = s_app };
     s_sev |= nce_link(&k_core, &in);
     s_sev |= nce_step(&k_core, s_ms, &s_out);
     s_sev |= node_srv_pol_events(&s_pol);
@@ -279,7 +285,9 @@ static void turn(void)
         memset(&s_did, 0, sizeof s_did);
     }
     pump();
-    node_srv_pol_answer(&s_pol, s_ms);
+    if (!s_mum) {
+        node_srv_pol_answer(&s_pol, s_ms);
+    }
     if (s_out.off) {
         if (s_view.power[LINK_PW_RAIL] != 0u) {
             switched(false, RCNODE_SPT_RAIL);
@@ -414,7 +422,7 @@ static void core_ms(srv_node_t *c, uint32_t now, ble_core_frame_t *f)
     rcnode_srv_t o;
     memset(&o, 0, sizeof o);
     node_srv_frame_fill(&s_view, s_sev, &o);
-    node_srv_frame_bond(&o, true, s_app, nsw_can_go(&s_view));
+    node_srv_frame_bond(&o, s_bonded, s_app, nsw_can_go(&s_view));
     const ble_core_frame_t is = { .panel = o.panel, .arm = o.arm,
                                   .flags = s_deaf ? o.flags & (uint16_t)~RCNODE_SF_OFFS_MASK
                                                   : o.flags,
@@ -438,7 +446,17 @@ static void core_ms(srv_node_t *c, uint32_t now, ble_core_frame_t *f)
 
 static void core_sent(void) { s_sev = s_link_ms == 0u ? 0u : s_sev; }
 
-static const ble_core_t k_ble = { core_write, core_ms, core_sent };
+/** @brief A ms without the radio: what is on its way gets lost. */
+static uint8_t core_alone(uint32_t now)
+{
+    s_ms = now;
+    s_alone = true;
+    s_ways = 0u;
+    turn();
+    return (uint8_t)s_pol.arm;
+}
+
+static const ble_core_t k_ble = { core_write, core_ms, core_sent, core_alone };
 
 void core_up(uint16_t mv)
 {
@@ -447,6 +465,9 @@ void core_up(uint16_t mv)
     s_ms = ble_now();
     s_sev = 0u;
     s_app = true;
+    s_alone = false;
+    s_bonded = true;
+    s_mum = false;
     s_mute = false;
     s_deaf = false;
     s_stop_at = 0u;
@@ -512,6 +533,10 @@ void core_release(void)
 }
 
 void core_app_mode(bool on) { s_app = on; }
+
+void core_unbond(void) { s_bonded = false; }
+
+void core_iomcu_mum(void) { s_mum = true; }
 
 void core_mute(bool on) { s_mute = on; }
 

@@ -380,7 +380,8 @@ const char *lim_journal_why(void);
 /** @brief FINE CENTER on a supply that the bench does not switch.
  *  @return why it cannot start; NULL */
 const char *lim_fine_supply_why(void);
-/** @brief FINE CENTER: how old the last pulse is that the IOmcu took.
+/** @brief FINE CENTER: how old the last pulse is that the IOmcu took; 0 on a
+ *         servo node's port, whose pulse rio_pulse.h watches.
  *  @return it, ms */
 uint32_t lim_fine_ack_age(void);
 /** @brief FINE CENTER: the programmer's step ended.  @param ok well */

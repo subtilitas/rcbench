@@ -208,7 +208,9 @@ void ble_ms(uint32_t seq, uint8_t st, rio_pulse_ask_t *ask)
 {
     if (s_cut) {
         ++g.now;
-        if (g.now - s_cut_at >= 300u) {
+        if (s_core != NULL) {
+            s_arm = s_core->alone(g.now);
+        } else if (g.now - s_cut_at >= 300u) {
             s_arm = RCNODE_SRV_SAFE;
         }
     } else if (s_core != NULL) {

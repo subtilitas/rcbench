@@ -5630,6 +5630,9 @@ UI_TEXT(PF_ON_HOW, 0,
 UI_TEXT(PF_ON_BEFORE, 0,
     "Angle node off, hands away. All servos plugged in get power.",
     "Winkelmodul ab, Hände weg. Alle eingesteckten Servos bekommen Strom.")
+UI_TEXT(PF_ON_BEFORE_N, 0,
+    "Angle node off, hands away. Only %s gets power.",
+    "Winkelmodul ab, Hände weg. Nur %s bekommt Strom.")
 UI_TEXT(PF_HOLD_ON, 0,
     "HOLD 2s: SWITCH ON",
     "2s HALTEN: EINSCHALTEN")

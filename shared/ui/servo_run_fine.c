@@ -37,6 +37,11 @@ void servo_screen_set_position_ms(uint32_t ms)
 
 uint32_t lim_fine_ack_age(void)
 {
+    if (nr_on()) {
+        /* Not the bench's IOmcu but the node's: rio_pulse.c ends the drive as
+         * an error once no command was taken for RIO_PULSE_STALE_MS. */
+        return 0u;
+    }
     /* One that landed after this frame's clock was read is none old. */
     const int32_t age = (int32_t)(test_now() - s_ack_ms);
     return age > 0 ? (uint32_t)age : 0u;
@@ -77,7 +82,7 @@ const char *lim_journal_why(void)
 const char *lim_fine_supply_why(void)
 {
     /* Its write needs a power cycle, and its end an OFF that is one. */
-    return !lim_fine() || lim_fixed_supply() || lim_pd_feeds()
+    return !lim_fine() || nr_on() || lim_fixed_supply() || lim_pd_feeds()
                ? NULL : TR(SV_LIM_PROG_NO_PD);
 }
 
