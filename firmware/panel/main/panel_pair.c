@@ -24,6 +24,7 @@
 #include "link_pages.h"
 #include "outputs.h"
 #include "panel.h"
+#include "panel_band.h"
 #include "panel_rio_prog.h"
 #include "panel_srv.h"
 #include "srv_accept.h"
@@ -93,6 +94,7 @@ void panel_pair_blec(srv_node_t *c, uint32_t now)
     memset(&s_todo, 0, sizeof(s_todo));
     taskEXIT_CRITICAL(&s_mux);
     srv_pair_own(c, &s_seen, &act, asks.safe, now);
+    panel_band_node(c, now);
     pair_node_t n;
     srv_pair_node(c, now, &n);
     taskENTER_CRITICAL(&s_mux);

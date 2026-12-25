@@ -9,6 +9,10 @@ history is in git.
 - Developers: CI runs the host suite under the sanitizers in three jobs, each over a third of the
   tests. `tools/suite_shards.py` reads the tests and their programs from CTest and builds only
   those of its part.
+- The status band shows on every screen that a supply output is on, with its voltage: `7.4V ON`. It
+  covers SUPPLY's output, the programming ports' 5V and the servo node's rail, as their IOmcus report
+  them. An output that does not answer reads `--V ?`. A tap names what switches it off.
+  Where the band is full, the run clock gives way first.
 
 ## 0.24.1-rc7 - 2026-12-25
 
