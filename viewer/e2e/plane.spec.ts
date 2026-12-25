@@ -4,6 +4,7 @@
 import { expect, test } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { BATCH_FORMAT } from '../src/gen/plane_tables.ts';
 
 const CARD = fileURLToPath(new URL('../test/card', import.meta.url));
 const DISCUS = `${CARD}/Planes/Discus`;
@@ -64,8 +65,9 @@ test('a newer format and a changed file say so and show no table', async ({ page
   const de = info.project.name === 'phone';
   const text = readFileSync(`${DISCUS}/batch_007.csv`, 'latin1');
   const pick = (to: string): Promise<void> => page.locator('#file').setInputFiles({ name: 'batch_007.csv', mimeType: 'text/csv', buffer: Buffer.from(to, 'latin1') });
-  await pick(text.replace('format 2', 'format 3'));
-  await expect(page.locator('#plane .note.bad')).toContainText(de ? 'Format 3' : 'format 3');
+  const newer = BATCH_FORMAT + 1;
+  await pick(text.replace(/format \d+/, `format ${newer}`));
+  await expect(page.locator('#plane .note.bad')).toContainText(`${de ? 'Format' : 'format'} ${newer}`);
   await pick(text.replace('20.2', '20.1'));
   await expect(page.locator('#plane .note.bad')).toContainText(de ? 'Prüfsumme' : 'checksum');
   await expect(page.locator('#plane .sum')).toHaveCount(0);

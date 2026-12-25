@@ -178,6 +178,26 @@ TEST_CASE(no_servo_read_ends_not_hitec)
     CHECK_EQ(h.run.why, SERVO_LIMRUN_WHY_NOT_KST);
 }
 
+/* The rig's horn: at a D series servo's full-travel pulse it is 650us from
+ * the center on both sides.  KST has no such pulses: the horn is at the
+ * command, whatever its family's pulses are left at. */
+TEST_CASE(the_rigs_horn_follows_the_command_without_a_familys_pulses)
+{
+    static const uint16_t k_cmd[] = { 850u, 1200u, H_CENTER, 1900u, 2150u };
+    h_init_d(0u, true);
+    h.cmd = 850u;
+    CHECK_EQ(h_horn(), 850u);
+    h.cmd = 2150u;
+    CHECK_EQ(h_horn(), 2150u);
+    h.hs.value[0] = 2235u;              /* half the travel of LEFT END */
+    h.hs.value[1] = 2235u;
+    h.cfg.family = SERVO_LIMRUN_FAM_KST;
+    for (size_t i = 0; i < sizeof(k_cmd) / sizeof(k_cmd[0]); ++i) {
+        h.cmd = k_cmd[i];
+        CHECK_EQ(h_horn(), k_cmd[i]);
+    }
+}
+
 TEST_CASE(the_report_names_left_end_0xb2_and_cell_0x14_by_family)
 {
     CHECK_STR_EQ(servo_limrun_reg_name(SERVO_LIMRUN_FAM_KST, SERVO_LIMRUN_LEFT),
@@ -367,6 +387,7 @@ int main(void)
     RUN(a_classic_run_writes_the_cell_of_the_bound_side);
     RUN(set_pulses_is_refused_with_a_hitec_family);
     RUN(no_servo_read_ends_not_hitec);
+    RUN(the_rigs_horn_follows_the_command_without_a_familys_pulses);
     RUN(the_report_names_left_end_0xb2_and_cell_0x14_by_family);
     RUN(the_mapping_search_finds_the_register_on_a_ccw_classic_servo);
     RUN(restore_is_offered_after_a_fail_with_the_values_before_the_run);
