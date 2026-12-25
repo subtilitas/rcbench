@@ -403,6 +403,71 @@ TEST_CASE(straight_after_a_stop_says_which_center_it_is)
     }
 }
 
+/* What the pages say, posed: each is drawn in both languages, none like
+ * another, and a change of any of them repaints. */
+TEST_CASE(every_page_and_every_end_reads_differently)
+{
+    static const plane_fine_view_t k[] = {
+        { .page = PLANE_FINE_ON },
+        { .page = PLANE_FINE_ON, .why = PLANE_FINE_WHY_NO_TOUCH },
+        { .page = PLANE_FINE_ON, .why = PLANE_FINE_WHY_PUSHED },
+        { .page = PLANE_FINE_ON, .why = PLANE_FINE_WHY_PUSHED,
+          .held = PLANE_FINE_HELD_OLD },
+        { .page = PLANE_FINE_ON, .why = PLANE_FINE_WHY_PUSHED,
+          .held = PLANE_FINE_HELD_NEW },
+        { .page = PLANE_FINE_ON, .why = PLANE_FINE_WHY_PUSHED,
+          .held = PLANE_FINE_HELD_UNKNOWN },
+        { .page = PLANE_FINE_LINKAGE },
+        { .page = PLANE_FINE_LINKAGE, .us = 40 },
+        { .page = PLANE_FINE_LINKAGE, .us = -40 },
+        { .page = PLANE_FINE_LINKAGE, .us = 40, .left_s = 42u },
+        { .page = PLANE_FINE_WRITE },
+        { .page = PLANE_FINE_WRITE, .at = 3u, .of = 5u },
+        { .page = PLANE_FINE_WRITE, .at = 3u, .of = 5u, .phase = "X" },
+        { .page = PLANE_FINE_CHECK, .us = 6 },
+        { .page = PLANE_FINE_CHECK, .us = 6, .left_s = 42u },
+        { .page = PLANE_FINE_CHECK },
+    };
+    enum { N = sizeof(k) / sizeof(k[0]) };
+    uint32_t seen[2 * N], sig[N];
+    unsigned n = 0u;
+    up();
+    bp_center();
+    CHECK(until(PLANE_FINE_ON));
+    const plane_fine_view_t was = pb.fine;
+    for (int l = 0; l < 2; ++l) {
+        ui_text_set_language(l != 0 ? UI_LANG_DE : UI_LANG_EN);
+        for (unsigned i = 0u; i < N; ++i) {
+            pb.fine = k[i];
+            pb.fine.step_us = 2u;
+            pb.fine.most_us = 40u;
+            sig[i] = pf_signature(&pb.fine);
+            memset(fb, 0, (size_t)W * H * sizeof(gfx_color_t));
+            pf_draw(&cv, &pb.fine);
+            uint32_t h = 2166136261u;
+            for (size_t p = 0u; p < (size_t)W * H; ++p) {
+                h = (h ^ fb[p]) * 16777619u;
+            }
+            for (unsigned o = 0u; o < n; ++o) {
+                if (seen[o] == h) {
+                    T_FAIL("view %u, language %d is view %u again", i, l, o);
+                }
+            }
+            seen[n++] = h;
+            for (unsigned o = 0u; l == 0 && o < i; ++o) {
+                /* The phase's words are the batch's own part. */
+                if (sig[o] == sig[i] && k[i].phase == NULL) {
+                    T_FAIL("view %u repaints no view %u", i, o);
+                }
+            }
+        }
+    }
+    ui_text_set_language(UI_LANG_EN);
+    pb.fine = was;
+    CHECK_STR_EQ(pf_label(PLANE_C_HOLD), "");
+    down();
+}
+
 /* The batch goes on behind the surfaces that stand straight. */
 TEST_CASE(a_batch_continued_asks_for_the_rest)
 {
@@ -576,6 +641,7 @@ int main(void)
     RUN(a_cut_write_keeps_the_servo_out_of_the_batch);
     RUN(a_run_lost_under_its_write_forgets_the_center);
     RUN(straight_after_a_stop_says_which_center_it_is);
+    RUN(every_page_and_every_end_reads_differently);
     RUN(a_batch_continued_asks_for_the_rest);
     RUN(a_servo_plugged_in_later_and_one_without_a_name);
     RUN(a_new_center_opens_a_pass_again);

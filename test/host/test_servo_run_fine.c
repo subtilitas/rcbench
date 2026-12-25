@@ -16,6 +16,12 @@
 #include "kst_cut_record.h"
 #include "servo_orig_keep.h"
 
+/* servo_screen_int.h's and servo_run_int.h's, whose layout macros this suite
+ * does not take. */
+bool lim_seam_center_now(uint16_t dus[3]);
+bool servo_orig_keep_center(uint16_t dus);
+bool lim_fine_write(uint16_t dus);
+
 /** @brief The records' two copies. */
 static uint8_t g_mem[2][SERVO_ORIG_BYTES];
 
@@ -529,6 +535,84 @@ TEST_CASE(a_write_that_does_not_land_says_what_is_held)
     }
 }
 
+/** @brief What keeps a step from its end. */
+enum { NO_REST, NO_ARM_AGAIN, OTHER_SERVO, NO_SERVO, FAR_CENTER, SILENT, STEPS };
+
+/* Each step that does not come to its end ends the run with its own reason,
+ * everything off. */
+TEST_CASE(each_step_that_fails_has_its_reason)
+{
+    static const struct { int what; servo_run_code_t code; } k[] = {
+        { NO_REST, SERVO_RUN_C_NOT_AT_REST },
+        { NO_ARM_AGAIN, SERVO_RUN_C_NO_SWITCH },
+        { OTHER_SERVO, SERVO_RUN_C_NO_SERVO },
+        { NO_SERVO, SERVO_RUN_C_NO_SERVO },
+        { FAR_CENTER, SERVO_RUN_C_NEW_CENTER },
+        { SILENT, SERVO_RUN_C_PROG },
+    };
+    for (unsigned i = 0u; i < sizeof(k) / sizeof(k[0]); ++i) {
+        bench(k[i].what == FAR_CENTER ? 13650 : 15200);
+        if (k[i].what == NO_REST) {
+            const servo_run_cfg_t c = fine_cfg();
+            CHECK_EQ(servo_run_configure(&c), SERVO_RUN_CFG_OK);
+            ra_ms(200u);
+            CHECK_EQ(hold_start(), SERVO_RUN_GO);
+            CHECK(until(SERVO_FINE_CENTER));
+            ra.fixed = true;
+        } else {
+            to_hold();
+            nudge(40);
+            if (k[i].what == NO_SERVO) {
+                g_rig.sim.fault[0] = (sim_fault_t){ .kind = SIM_ANY,
+                    .reg = -1, .count = 100000u, .action = SIM_F_DEAF };
+                g_rig.sim.n_faults = 1u;
+            }
+            CHECK(servo_run_fine_do(SERVO_FINE_ASK_WRITE));
+        }
+        if (k[i].what == OTHER_SERVO) {
+            CHECK(until(SERVO_FINE_CHECK));
+            neutral_set(15600);         /* another one is on the port */
+            CHECK(servo_run_fine_do(SERVO_FINE_ASK_BACK));
+        } else if (k[i].what == NO_ARM_AGAIN) {
+            CHECK(until(SERVO_FINE_LEAVE));
+            ra.no_arm = true;
+        } else if (k[i].what == SILENT) {
+            CHECK(until(SERVO_FINE_LEAVE));
+            g_rig.cut = true;
+        }
+        for (int n = 0; n < 60000 && servo_screen_limit_running(); ++n) {
+            /* A servo that swings: 0.2A and 0.8A in turn. */
+            ra.fixed_a = (g_rig.ms / 100u) % 2u != 0u ? 0.8f : 0.2f;
+            ra_ms(1u);
+        }
+        CHECK(!servo_screen_limit_running());
+        g_rig.cut = false;
+        stays_off();
+        to_done();
+        if (result().code != k[i].code) {
+            T_FAIL("%d: code %d, end %u", k[i].what, (int)result().code,
+                   servo_run_fine()->end);
+        }
+        done();
+    }
+}
+
+/* A center asked with no session open writes nothing and opens no record; one
+ * no servo takes neither. */
+TEST_CASE(a_center_without_a_session_is_refused)
+{
+    bench(15200);
+    CHECK(!lim_fine_write(15000u));
+    CHECK(!servo_orig_keep_center(15000u));
+    CHECK_EQ(kst_panel_run_neutral(60000u), KST_PROG_MSG_EDIT_LOCKED);
+    uint16_t raw = 0u, dus[3];
+    CHECK(!kst_panel_run_neutral_now(&raw));
+    CHECK(!lim_seam_center_now(dus));
+    CHECK_EQ(kept().n, 0u);
+    CHECK_EQ(g_rig.sim.n_writes, 0u);
+    given_back_from(true);
+}
+
 TEST_CASE(what_fine_center_does_not_take)
 {
     bench(15002);
@@ -588,6 +672,8 @@ int main(void)
     RUN(a_write_cut_in_the_middle_keeps_the_servo_out_of_use);
     RUN(a_cut_write_is_of_its_port_and_of_its_field);
     RUN(a_write_that_does_not_land_says_what_is_held);
+    RUN(each_step_that_fails_has_its_reason);
+    RUN(a_center_without_a_session_is_refused);
     RUN(what_fine_center_does_not_take);
     RUN(no_center_goes_by_itself_around_it);
     return test_summary("servo_run_fine");
