@@ -111,6 +111,12 @@ bool svs_safe_at(int x, int y)
 
 /**
  * @brief Whether a touch is close enough to the horn's sweep to mean the horn.
+ * @param px the column, body pixels
+ * @param py the line, body pixels
+ * @param deg receives the angle from the horn's center, degrees, up positive;
+ *            not written on false
+ * @return true from 30px off the shaft to 34px past the arc, within 104
+ *         degrees of the center and not over the case
  */
 static bool on_the_dial(int px, int py, float *deg)
 {

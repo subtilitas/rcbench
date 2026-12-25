@@ -97,6 +97,8 @@ servo_screen_state_t s;
  * @brief Each side of center runs to its own end: MIN, CENTER and MAX are set one
  * by one, so -90deg is MIN and +90deg is MAX however far each lies from
  * the center.
+ * @param below true for the side from MIN to CENTER, false for CENTER to MAX
+ * @return the pulse's change over that side's 90 degrees, us
  */
 static float half_travel_us(bool below)
 {

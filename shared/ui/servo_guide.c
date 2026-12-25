@@ -60,7 +60,12 @@
 
 /** @brief A session's page: CONNECT and the read, the files and WRITE, or a
  *         tab's values. */
-enum { PRG_PG_CONNECT = 0, PRG_PG_WRITE, PRG_PG_VALUES, PRG_PG_COUNT };
+enum {
+    PRG_PG_CONNECT = 0, /**< the port, CONNECT and the read */
+    PRG_PG_WRITE,       /**< the files and WRITE */
+    PRG_PG_VALUES,      /**< a tab's values */
+    PRG_PG_COUNT        /**< how many */
+};
 
 /** @brief The bytes a session's label is kept in: 40, a German row label
  *         of 29 characters and its umlauts. */

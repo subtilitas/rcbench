@@ -31,8 +31,11 @@
                      + SCANNER_ROWS_MAX + 1)
 
 /**
- * @brief The list of @p cat in row order, its strings after its settings; the
- * number of rows, counted past @p max.
+ * @brief The list of @p cat in row order, its strings after its settings.
+ * @param cat the category
+ * @param out receives the rows; NULL to count only
+ * @param max the rows @p out has room for
+ * @return the number of rows, counted past @p max
  */
 static int entries(setting_cat_t cat, settings_row_t *out, int max)
 {
