@@ -15,7 +15,8 @@ ROOT = Path(__file__).resolve().parents[2]
 RCNODE = "protocols/rcnode/include/rcnode.h"
 
 # File, the group's prefix, how many codes it has at least, whether they are
-# bits of one word.  A name that marks a range (_MAX) repeats a code; OFFS_SHIFT is a place, not a bit.
+# bits of one word.  A name that marks a range (_MAX) repeats a code, and
+# _OFFS_SHIFT is a bit's place, not a bit.
 GROUPS = [
     (RCNODE, "RCNODE_SOY_", 17, False),
     (RCNODE, "RCNODE_SOR_", 4, False),
