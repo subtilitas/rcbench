@@ -386,11 +386,12 @@ Chaservo dreht, wenn sich sein NEUTRAL ändert, ist nicht gemessen. `SERVO_FINE_
 Nach dem Zentrieren aller Servos hat jedes Ruder den Schritt direkt vor seinem eigenen RUDER AUTO: FINE
 CENTER ohne Winkelmodul, dann das Modul an das Ruder und der Lauf, dann das Modul ab und das nächste
 Ruder. Beim Seitenruder liegt das Modell dabei auf der Seite. Den Schritt gibt es für jedes Servo von KST
-oder Chaservo an einem Programmierport des Prüfstands. Er braucht Pulse nach STANDARD und eine Versorgung, die der
-Prüfstand schaltet. Ein später eingestecktes Servo hat ihn anstelle des Zentrierens.
+oder Chaservo an einem Programmierport des Prüfstands oder an einem Port des Servomoduls des Modells. Er
+braucht Pulse nach STANDARD und am Prüfstand eine Versorgung, die der Prüfstand schaltet. Ein später eingestecktes Servo hat ihn anstelle des Zentrierens.
 
 1. Alles ist aus. STEHT GERADE lässt das Servo, wie es ist. 2s Halten schaltet die Versorgung für
-   jedes eingesteckte Servo ein und fährt dieses mit vollem Tempo auf PULSE CENTER.
+   jedes eingesteckte Servo ein, an einem Modul mit Portschaltern nur für dieses, und fährt dieses mit
+   vollem Tempo auf PULSE CENTER.
 2. Das Servo hält. Stelle die Anlenkung von Hand ein und den Rest mit `-` und `+`: 2us je Tippen, 8
    Schritte je Sekunde beim Halten, höchstens 40us in jede Richtung.
 3. 2s Halten schreibt den Puls als neue Mitte in das Servo und liest sie zurück. Hände weg: Der Strom
@@ -401,7 +402,13 @@ Prüfstand schaltet. Ein später eingestecktes Servo hat ihn anstelle des Zentri
 
 Bei jedem Ende gehen alle Ausgänge aus, auch nach STEHT GERADE. Von selbst endet der Schritt: nach 10min ohne
 Berührung, die letzten 60s werden gezählt; bei mehr als 1.0A für 1500ms; bei 3.0A in einem Messwert; bei
-einem Puls, den der IOmcu 300ms lang nicht annimmt; und bei allem, was jeden Lauf beendet.
+einem Puls, den der IOmcu 300ms lang nicht annimmt, an einem Servomodul 400ms; und bei allem, was jeden
+Lauf beendet.
+
+An einem Servomodul, das mit dem Panel gekoppelt ist, ist das Halten am Panel das einzige. Der Start gilt,
+solange der Lauf geht: Das Panel bestätigt ihn alle 5s, ohne das schaltet das Modul nach 30s ab. Der
+Blockierschutz des Moduls steht für diesen Lauf auf 3.0A für 400ms statt 1.0A für 400ms, denn hier drückt
+eine Person an der Anlenkung; die 1.0A für 1500ms prüft das Panel.
 
 Ein Schreiben, das zwischen den zwei Registern der Mitte abbricht, hinterlässt einen unbekannten Wert.
 FINE CENTER und das Zentrieren einer Serie starten an diesem Port dann nicht, gleich welches Servo daran steckt.

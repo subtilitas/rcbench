@@ -368,11 +368,12 @@ shows the step. With the direction known it works as follows.
 After CENTER's row each surface has the step right before its own RUDDER AUTO: FINE CENTER with the
 angle node off, then the node on and the run, then the node off and the next surface. A rudder's
 comes with the plane on its side. It is for each KST or Chaservo servo at a programming port of the
-bench. It needs STANDARD pulses and a supply that the bench switches. A
-servo plugged in later has it in place of CENTER.
+bench or at a port of the plane's servo node. It needs STANDARD pulses, and on the bench a supply that
+the bench switches. A servo plugged in later has it in place of CENTER.
 
 1. Everything is off. STANDS STRAIGHT leaves the servo as it is. The 2s hold switches the supply on
-   for every servo plugged in and brings this one to PULSE CENTER at full speed.
+   for every servo plugged in, on a node with port switches for this one alone, and brings this one to
+   PULSE CENTER at full speed.
 2. The servo holds. Set the linkage by hand, and the rest with `-` and `+`: 2us a tap, 8 steps a second
    while held, 40us at most each way.
 3. The 2s hold writes the pulse as the servo's new center and reads it back. Hands off: the servo's
@@ -383,7 +384,12 @@ servo plugged in later has it in place of CENTER.
 
 All outputs go off at each end, also after STANDS STRAIGHT. These end it by themselves: 10min without a
 touch, with the last 60s counted down; more than 1.0A for 1500ms; 3.0A in one sample; a pulse that the
-IOmcu does not take for 300ms; and what ends every run.
+IOmcu does not take for 300ms, on a servo node 400ms; and what ends every run.
+
+On a servo node paired with the panel the hold on the panel is the only one. The start stands as long as
+the run goes: the panel confirms it every 5s, and without that the node switches off after 30s. The node's
+own stall stop is set to 3.0A for 400ms for this run, in place of 1.0A for 400ms, since a person pushes at
+the linkage; the 1.0A for 1500ms are judged on the panel.
 
 A write cut between the two registers of the center leaves a value that is not known. FINE CENTER and
 CENTER of a batch then do not start on that port, whatever servo is on it. On SERVO, tab KST: READ ALL,
