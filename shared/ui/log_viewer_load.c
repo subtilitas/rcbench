@@ -127,6 +127,8 @@ const char *lv_delim_text(char delimiter)
 /**
  * @brief The open file again: from the mount its page was read from, or not at
  *        all, so a list read since from another card lends it no file.
+ * @param src takes the source
+ * @return true when it opened
  */
 static bool open_name(log_source_t *src)
 {

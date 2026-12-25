@@ -184,8 +184,16 @@ static struct {
 } s; /**< The screen's state. */
 
 /** @brief What a press is on. */
-enum { PR_NONE = 0, PR_TABS, PR_BUS, PR_PORT, PR_LIST, PR_STATE, PR_SUPPLY,
-       PR_MAP };
+enum {
+    PR_NONE = 0,  /**< no press is held, or it acts on nothing */
+    PR_TABS,      /**< the left card's tabs */
+    PR_BUS,       /**< the bus face, which opens the bus list */
+    PR_PORT,      /**< the port face, which opens the port list */
+    PR_LIST,      /**< a row of the open list, s.press_row */
+    PR_STATE,     /**< the state word, which asks the line again */
+    PR_SUPPLY,    /**< a button of the supply boxes (analyser_supply.c) */
+    PR_MAP        /**< the outputs of the pass-through (analyser_map.c) */
+};
 
 void analyser_invalidate(void)
 {
@@ -269,7 +277,10 @@ static void ingest(const rxbus_frame_t *frame, const rxbus_stats_t *stats,
     ++s.rev;
 }
 
-/** @brief The bus the setting opens. */
+/**
+ * @brief The bus the setting opens.
+ * @return the bus; S.BUS while the setting asks for the search
+ */
 static rxbus_id_t bus_id(void)
 {
     return rxbus_resolve((unsigned)settings_get_int(SET_RX_BUS));
@@ -286,7 +297,10 @@ static rxbus_id_t shown_bus(void)
                                                    : bus_id();
 }
 
-/** @brief Whether the setting asks the control task to search for the bus. */
+/**
+ * @brief Whether the setting asks the control task to search for the bus.
+ * @return true for AUTO
+ */
 static bool auto_chosen(void)
 {
     return settings_get_int(SET_RX_BUS) == (int)RXBUS_CHOICE_AUTO;
@@ -306,7 +320,10 @@ static uint8_t pass_bus(void)
                ? (uint8_t)shown_bus() : (uint8_t)RXBUS_AUTO_ASK;
 }
 
-/** @brief The S.BUS scale chosen, an sbus_scale_t. */
+/**
+ * @brief The S.BUS scale chosen, an sbus_scale_t.
+ * @return the scale; SBUS_SCALE_DEFAULT for a setting out of range
+ */
 static sbus_scale_t scale_id(void)
 {
     const int v = settings_get_int(SET_SBUS_IN_SCALE);
@@ -325,16 +342,25 @@ static bool ppm_offered(void)
     return !s.fed || s.status == (uint8_t)RX_LINK_S_DOWN || s.ppm;
 }
 
-/** @brief Whether the bus list offers the scale: the bus shown is S.BUS. */
+/**
+ * @brief Whether the bus list offers the scale: the bus shown is S.BUS.
+ * @return true when it does
+ */
 static bool scale_rows(void);
 
-/** @brief What the screen asks: a bus, or RXBUS_AUTO_ASK for the search. */
+/**
+ * @brief What the screen asks: a bus, or RXBUS_AUTO_ASK for the search.
+ * @return the rxbus_id_t, or RXBUS_AUTO_ASK
+ */
 static uint8_t ask_bus(void)
 {
     return auto_chosen() ? (uint8_t)RXBUS_AUTO_ASK : (uint8_t)bus_id();
 }
 
-/** @brief The programming port chosen, 0 to LINK_PG_PORTS_MAX - 1. */
+/**
+ * @brief The programming port chosen, 0 to LINK_PG_PORTS_MAX - 1.
+ * @return the port; 0 for a setting out of range
+ */
 static uint8_t port_id(void)
 {
     const int v = settings_get_int(SET_RX_PORT);
@@ -380,7 +406,10 @@ static void bus_label(char *buf, size_t n)
     }
 }
 
-/** @brief Tells the control task what the screen asks. */
+/**
+ * @brief Tells the control task what the screen asks.
+ * @param open true while the screen wants the receiver's line read
+ */
 static void want_post(bool open)
 {
     rx_want_post(open, port_id(), ask_bus());
@@ -401,25 +430,37 @@ static void port_text(uint8_t port, char *buf, size_t n)
     }
 }
 
-/** @brief The bus face. */
+/**
+ * @brief The bus face.
+ * @return its box, body pixels
+ */
 static gfx_rect_t bus_face(void)
 {
     return (gfx_rect_t){ BUS_X, FACE_Y, BUS_W, FACE_H };
 }
 
-/** @brief The port face. */
+/**
+ * @brief The port face.
+ * @return its box, body pixels
+ */
 static gfx_rect_t port_face(void)
 {
     return (gfx_rect_t){ PORT_X, FACE_Y, PORT_W, FACE_H };
 }
 
-/** @brief The state word's box, the control that asks the line again. */
+/**
+ * @brief The state word's box, the control that asks the line again.
+ * @return the box, body pixels
+ */
 static gfx_rect_t state_box(void)
 {
     return (gfx_rect_t){ RCARD_X + 12, BADGE_Y, RCARD_W - 24, BADGE_H };
 }
 
-/** @brief Entries of the open list. */
+/**
+ * @brief Entries of the open list.
+ * @return how many: AUTO, the buses and S.BUS' scales, or the ports
+ */
 static int list_count(void)
 {
     rxbus_id_t ids[RXBUS_COUNT];
@@ -430,8 +471,11 @@ static int list_count(void)
     return bus_entries(ids) + 1 + (scale_rows() ? (int)SBUS_SCALE_COUNT : 0);
 }
 
-/** @brief The first row of the scale choice in the bus list; the list's
- *         count when it has none. */
+/**
+ * @brief The first row of the scale choice in the bus list; the list's
+ *        count when it has none.
+ * @return the row, from 0
+ */
 static int scale_first(void)
 {
     rxbus_id_t ids[RXBUS_COUNT];
@@ -439,9 +483,12 @@ static int scale_first(void)
     return bus_entries(ids) + 1;
 }
 
-/** @brief The open list's box, under its face.  The bus list of S.BUS has
- *         a second column right of the buses, the scale's rows; the
- *         buses, six rows, are the taller column. */
+/**
+ * @brief The open list's box, under its face.  The bus list of S.BUS has a
+ *        second column right of the buses, the scale's rows; AUTO and the
+ *        buses are the taller column.
+ * @return the box, body pixels
+ */
 static gfx_rect_t list_box(void)
 {
     const gfx_rect_t f = s.list_port ? port_face() : bus_face();
@@ -453,7 +500,11 @@ static gfx_rect_t list_box(void)
                          (int16_t)(rows * LIST_ROW_H + 8) };
 }
 
-/** @brief Row @p i of the open list. */
+/**
+ * @brief Row @p i of the open list.
+ * @param i the row, from 0
+ * @return its box, body pixels
+ */
 static gfx_rect_t list_row(int i)
 {
     const gfx_rect_t b = list_box();
@@ -469,7 +520,13 @@ static gfx_rect_t list_row(int i)
                          (int16_t)(face_w - 8), LIST_ROW_H };
 }
 
-/** @brief The text of entry @p i of the open list. */
+/**
+ * @brief The text of entry @p i of the open list.
+ * @param i the entry, from 0
+ * @param buf room for a port's name
+ * @param n the size of @p buf, bytes
+ * @return the text: @p buf for a port, else a string that stays
+ */
 static const char *list_text(int i, char *buf, size_t n)
 {
     rxbus_id_t ids[RXBUS_COUNT];
@@ -488,7 +545,11 @@ static const char *list_text(int i, char *buf, size_t n)
     return rxbus_name(ids[i - 1]);
 }
 
-/** @brief Whether entry @p i of the open bus list is PPM. */
+/**
+ * @brief Whether entry @p i of the open bus list is PPM.
+ * @param i the entry, from 0
+ * @return true when it is
+ */
 static bool list_is_ppm(int i)
 {
     rxbus_id_t ids[RXBUS_COUNT];
@@ -496,7 +557,11 @@ static bool list_is_ppm(int i)
     return i > 0 && i <= bus_entries(ids) && ids[i - 1] == RXBUS_PPM;
 }
 
-/** @brief Whether entry @p i of the open list is the choice in force. */
+/**
+ * @brief Whether entry @p i of the open list is the choice in force.
+ * @param i the entry, from 0
+ * @return true when it is
+ */
 static bool list_chosen(int i)
 {
     rxbus_id_t ids[RXBUS_COUNT];
@@ -514,7 +579,11 @@ static bool list_chosen(int i)
     return !auto_chosen() && ids[i - 1] == bus_id();
 }
 
-/** @brief Opens or closes a list, and repaints what it covers. */
+/**
+ * @brief Opens or closes a list, and repaints what it covers.
+ * @param open true to open it
+ * @param port true for the port list, false for the bus list
+ */
 static void list_set(bool open, bool port)
 {
     s.list_open = open;
@@ -527,7 +596,10 @@ static void list_set(bool open, bool port)
     ++s.rev;
 }
 
-/** @brief Takes entry @p i of the open list. */
+/**
+ * @brief Takes entry @p i of the open list.
+ * @param i the entry, from 0
+ */
 static void list_pick(int i)
 {
     rxbus_id_t ids[RXBUS_COUNT];
@@ -737,7 +809,12 @@ static void let_go(void)
     ++s.rev;
 }
 
-/** @brief The list row under a point, or -1. */
+/**
+ * @brief The list row under a point, or -1.
+ * @param x the column, body pixels
+ * @param y the line, body pixels
+ * @return the row, from 0
+ */
 static int list_hit(int x, int y)
 {
     for (int i = 0; i < list_count(); ++i) {

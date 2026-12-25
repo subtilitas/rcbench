@@ -70,7 +70,7 @@ bool outputs_view_is_board(void);
  */
 const ui_screen_t *outputs_screen(void);
 
-/** Repaint the cached chrome in every framebuffer. */
+/** @brief Repaint the cached chrome in every framebuffer. */
 void outputs_screen_invalidate(void);
 
 /**
@@ -138,7 +138,10 @@ typedef void (*outputs_apply_fn)(const outbind_t *b);
  */
 void outputs_screen_set_apply(outputs_apply_fn fn);
 
-/** What became of the last write: the text is shown under the protocol. */
+/**
+ * @brief What became of the last write of the binding: the text under LAST
+ *        WRITE in both views of OUTPUTS.
+ */
 typedef enum {
     OUTPUTS_IDLE = 0,   /**< nothing written yet, or a write not sent     */
     OUTPUTS_OK,         /**< the IOmcu took it                      */
@@ -164,7 +167,7 @@ void outputs_screen_set_result(outputs_result_t r);
  */
 void outputs_screen_set_why(uint8_t why);
 
-/** What a pin's cell shows. */
+/** @brief What a pin's cell shows. */
 typedef enum {
     OUTPUTS_CELL_NONE = 0,  /**< no such pin on this board                  */
     OUTPUTS_CELL_FREE,      /**< bound to nothing: "PAD n"                  */
@@ -186,7 +189,10 @@ typedef enum {
  */
 outputs_cell_t outputs_screen_cell(uint8_t index, char *label, size_t cap);
 
-/** No pin, for outputs_screen_set_prog_pin(). */
+/**
+ * @brief No pin: the argument of outputs_screen_set_prog_pin() and the entry
+ *        of outputs_screen_set_prog_ports() for a port without one.
+ */
 #define OUTPUTS_NO_PIN 0xFFu
 
 /**
@@ -200,8 +206,10 @@ outputs_cell_t outputs_screen_cell(uint8_t index, char *label, size_t cap);
  */
 void outputs_screen_set_prog_pin(uint8_t gpio);
 
-/** outputs_screen_set_prog_ports()'s count while the ports are not known
- *  (PROG_LINK_COUNT_UNKNOWN). */
+/**
+ * @brief outputs_screen_set_prog_ports()'s count while the ports are not known
+ *        (PROG_LINK_COUNT_UNKNOWN).
+ */
 #define OUTPUTS_PORTS_UNKNOWN 0xFFu
 
 /**
@@ -406,7 +414,7 @@ bool outputs_clash_reason(const outbind_t *b, int index,
  * it already keeps it, as against a port.
  */
 typedef enum {
-    OUTPUTS_IFACE_NONE = 0,
+    OUTPUTS_IFACE_NONE = 0, /**< no function holds the pin */
     OUTPUTS_IFACE_SENSE,    /**< Sensor SDA and SCL: SENSOR BUS          */
     OUTPUTS_IFACE_PDMINI,   /**< PD mini TX and RX: PD MINI              */
     OUTPUTS_IFACE_TAP,      /**< Tap pin: PHASE TAP                      */
