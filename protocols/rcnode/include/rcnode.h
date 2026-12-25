@@ -1019,7 +1019,7 @@ typedef struct {
  * RCNODE_SPS_NONE, until the IOmcu's IDENTITY is taken.  ka_gap_ms is the
  * longest time between two KEEPALIVEs the node took in the last full
  * second, 0 without two, 65535 at most.  The decoder refuses a result,
- * a why or a state past its last value (a why past 7).
+ * a why or a state past its last value (a why past 8).
  */
 typedef struct {
     rcnode_hdr_t hdr;       /**< seq: the STREAM's */
@@ -1072,9 +1072,9 @@ typedef struct {
 #define RCNODE_SOY_NOT_ARMED 11u  /**< THR: the node is not ARMED with the throttle among its roles */
 #define RCNODE_SOY_NOT_THROTTLE 12u /**< THR: its channels are not exactly the outputs the node's IOmcu drives as throttles, or the bindings are not read yet */
 #define RCNODE_SOY_THR_AGED  13u  /**< THR: not 0 after an age-out (RCNODE_SF_THR_AGED): not written */
-#define RCNODE_SOY_THR_FIRST 15u  /**< THR: the first after an ARM is not 0: not written until one of 0 came */
 #define RCNODE_SOY_NO_CRIT   14u  /**< TRIP: no CRIT_MA to write: not board 4 at protocol 4.49 or later, or POWER not read yet */
-#define RCNODE_SOY_GRANT     15u  /**< SETMV: a raise to a set point the standing RCNODE_OP_SRV_GRANT does not name; SETMV and THR: its grant ended before its run did, and no other, no ARM and no card came since */
+#define RCNODE_SOY_THR_FIRST 15u  /**< THR: the first after an ARM is not 0: not written until one of 0 came */
+#define RCNODE_SOY_GRANT     16u  /**< SETMV: a raise to a set point the standing RCNODE_OP_SRV_GRANT does not name; SETMV and THR: its grant ended before its run did, and no other, no ARM and no card came since */
 /** @} */
 
 /** @brief A CMD older than this when the node's turn comes is not written, ms. */

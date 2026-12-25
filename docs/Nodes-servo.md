@@ -989,7 +989,7 @@ it on this link. No card opens for this grant. While it stands:
 | --- | --- |
 | SRV_RUN 2 with the run's number | the ARM goes to the policy, with every check of an ARM. Refused with another port on, or with a set point in force above the grant's highest; a refusal ends the grant |
 | SRV_POWER ON for another port, or for the rail over a higher set point | refused, why 8 |
-| SRV_SETMV above the set point in force | taken only for a set point the grant names, else refused, why 15. A lower one is always taken, and so is every OFF |
+| SRV_SETMV above the set point in force | taken only for a set point the grant names, else refused, why 16. A lower one is always taken, and so is every OFF |
 | SRV_GRANT again with the same bytes | the run's word: its 30000ms start again |
 | SRV_GRANT that differs under the same number, or any other while ARMED | refused; the grant ends |
 | no word of the run for 30000ms, SAFE or ARMED | the grant ends |
@@ -1004,7 +1004,7 @@ switches every output off, and so does one whose word is missing in SAFE.
 
 After a grant that ended before its run's end, or a SRV_GRANT refused, the node
 takes no ON, no higher set point and no THROTTLE from the panel on this link:
-why 8 for an ON, why 15 for the other two. A STOP, a stall stop or PANEL LOST does
+why 8 for an ON, why 16 for the other two. A STOP, a stall stop or PANEL LOST does
 the same on a link that has had a grant. The next grant, a SRV_ARM taken or a hold on one of the node's
 cards ends it; SRV_ACCEPT does not. So `RAIL ON` on SERVO NODE after such a STOP
 needs ARM NODE first. An OFF and a lower set point are always taken.

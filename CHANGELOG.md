@@ -21,6 +21,8 @@ history is in git.
 - Developers: CI runs the host suite under the sanitizers in three jobs, each over a third of the
   tests. `tools/suite_shards.py` reads the tests and their programs from CTest and builds only
   those of its part.
+- SERVO NODE: a throttle the node refuses is named with its reason, `MOVE THE THROTTLE TO 0 FIRST` for one
+  that did not start at 0. The notice read `SERVO NODE REFUSED ?: ?`.
 
 ## 0.24.1-rc7 - 2026-12-25
 

@@ -556,7 +556,8 @@ younger than 150ms (`RCNODE_THR_AGE_MS`) and 0 from that age on; the
 zero is latched, with `RCNODE_SF_THR_AGED` (0x0100) set in the servo
 frame, until a THROTTLE of 0 is taken, the next ARM is taken or the link
 ends. The first THROTTLE after an ARM is taken only when it is 0
-(`RCNODE_SOY_THR_FIRST`, 15).
+(`RCNODE_SOY_THR_FIRST`, 15). After a SRV_GRANT that ended before its run did, a
+THROTTLE and a higher set point are refused with `RCNODE_SOY_GRANT`, 16.
 
 SRV_SUB asks the node to read a range of an IOmcu page once a period and
 push it as `RCNODE_T_SRV_PAGE` on STREAM:

@@ -1059,7 +1059,7 @@ Solange sie steht:
 | --- | --- |
 | SRV_RUN 2 mit der Nummer des Laufs | das ARM geht an die Regeln, mit jeder Prüfung eines ARM. Abgelehnt, wenn ein anderer Port ein ist oder der geltende Sollwert über dem höchsten der Freigabe liegt; eine Ablehnung beendet die Freigabe |
 | SRV_POWER EIN für einen anderen Port oder für die Schiene bei höherem Sollwert | abgelehnt, Grund 8 |
-| SRV_SETMV über dem geltenden Sollwert | nur für einen Sollwert der Freigabe angenommen, sonst abgelehnt, Grund 15. Ein niedrigerer wird immer angenommen, ebenso jedes AUS |
+| SRV_SETMV über dem geltenden Sollwert | nur für einen Sollwert der Freigabe angenommen, sonst abgelehnt, Grund 16. Ein niedrigerer wird immer angenommen, ebenso jedes AUS |
 | SRV_GRANT erneut mit denselben Bytes | das Wort des Laufs: seine 30000ms beginnen neu |
 | SRV_GRANT, das unter derselben Nummer abweicht, oder jedes andere bei ARMED | abgelehnt; die Freigabe endet |
 | 30000ms kein Wort des Laufs, SAFE oder ARMED | die Freigabe endet |
@@ -1075,7 +1075,7 @@ aus, ebenso eine, deren Wort in SAFE fehlt.
 
 Nach einer Freigabe, die vor dem Ende ihres Laufs endete, oder einem abgelehnten
 SRV_GRANT nimmt das Modul auf dieser Verbindung vom Panel kein EIN, keinen höheren
-Sollwert und kein THROTTLE an: Grund 8 bei einem EIN, Grund 15 bei den beiden anderen.
+Sollwert und kein THROTTLE an: Grund 8 bei einem EIN, Grund 16 bei den beiden anderen.
 Ein STOP, ein Blockierstopp oder PANEL LOST bewirkt dasselbe auf einer Verbindung, die
 eine Freigabe hatte. Die nächste
 Freigabe, ein angenommenes SRV_ARM oder ein Halten auf einer Karte des Moduls beendet

@@ -908,8 +908,29 @@ TEST_CASE(a_stop_pressed_here_is_the_nodes_own)
     CHECK(s_pol.stop_here);
 }
 
+/* An ON refused for want of a grant: the reason goes with the link, since the
+ * next panel may be one that refuses a power packet with it. */
+TEST_CASE(a_refusal_for_a_grant_ends_with_its_link)
+{
+    static node_srv_view_t view;
+    const nce_t core = { &s_grant, &s_ask, &s_pol, &view, &s_pw };
+    linked();
+    const nsp_end_t was = s_pw.end;
+    s_pw.end = (nsp_end_t){ 7u, NODE_SRV_PWR_REFUSED, NODE_SRV_PW_GRANT, 0u,
+                            NODE_SRV_PW_RAIL };
+    for (unsigned up = 2u; up-- > 0u;) {
+        node_srv_pol_ble(&s_pol, s_ms, up != 0u);
+        (void)nce_step(&core, s_ms, &s_out);
+        CHECK_EQ(s_pw.end.why, up != 0u ? NODE_SRV_PW_GRANT
+                                        : NODE_SRV_PW_NO_PANEL);
+        CHECK_EQ(s_pw.end.seq, 7u);             /* no new end */
+    }
+    s_pw.end = was;
+}
+
 int main(void)
 {
+    RUN(a_refusal_for_a_grant_ends_with_its_link);
     RUN(a_stop_pressed_here_is_the_nodes_own);
     RUN(an_arm_before_a_stop_is_dropped_on_a_stopped_node);
     RUN(an_arm_before_a_keepalive_with_the_stop_flag_is_dropped);

@@ -301,6 +301,10 @@ static const char *soy_text(uint8_t why)
     case RCNODE_SOY_NO_PASS:  return TR(SVN_R_NO_PASS);
     case RCNODE_SOY_NO_BENCH: return TR(SVN_R_NO_BENCH);
     case RCNODE_SOY_STALE:    return TR(SVN_R_STALE);
+    case RCNODE_SOY_NOT_ARMED: return TR(SVN_R_NOT_ARMED);
+    case RCNODE_SOY_NOT_THROTTLE: return TR(SVN_R_NOT_THR);
+    case RCNODE_SOY_THR_AGED:
+    case RCNODE_SOY_THR_FIRST: return TR(SVN_R_THR_0);
     case RCNODE_SOY_GRANT:    return TR(SVN_R_GRANT);
     default:                  return "?";
     }
@@ -316,6 +320,7 @@ static const char *op_name(uint8_t op)
     case RCNODE_OP_SRV_SOURCE: return TR(SVN_OP_SOURCE);
     case RCNODE_OP_SRV_PEAKS:  return TR(SVN_OP_PEAKS);
     case RCNODE_OP_SRV_CMD:    return TR(SVN_OP_CMD);
+    case RCNODE_OP_SRV_THR:    return TR(SVN_OP_THR);
     default:                   return "?";
     }
 }

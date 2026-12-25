@@ -200,6 +200,11 @@ uint8_t nce_link(const nce_t *c, const nce_in_t *in)
 uint8_t nce_step(const nce_t *c, uint32_t now, node_srv_out_t *out)
 {
     node_srv_pol_step(c->pol, now, out);
+    if (!c->pol->ble && c->pw->end.why == (uint8_t)NODE_SRV_PW_GRANT) {
+        /* The grant went with its link.  A panel before SRV_GRANT refuses a
+         * power packet with this reason: the next one is not to get it. */
+        c->pw->end.why = (uint8_t)NODE_SRV_PW_NO_PANEL;
+    }
     const nsa_end_t e = nsa_step(c->ask, c->pol, now);
     const uint8_t sev = nce_ask_closed(c->ask, e != NSA_END_NONE,
                                        e == NSA_END_TIMEOUT ? "10s" :
