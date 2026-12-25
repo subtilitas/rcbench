@@ -24,6 +24,7 @@
 #include "link_pages.h"
 #include "outputs.h"
 #include "panel_ang.h"
+#include "panel_band.h"
 #include "panel_ble_sec.h"
 #include "panel_pair.h"
 #include "panel_srv.h"
@@ -991,6 +992,7 @@ void supply_pump(void)
         log_follow_runs();
     }
     supply_step(step_s);
+    panel_band_supply_step();
 
     /* Not after a trip or a lost supply in this step: the switch-off wrote
      * the run's last row already, and the run ends at the next edge.  No

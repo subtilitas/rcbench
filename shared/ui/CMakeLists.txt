@@ -7,6 +7,8 @@ set(SRCS
     ui_widgets.c
     ui_icons.c
     ui_band.c
+    band_supply.c
+    band_supply_src.c
     ui_wrap.c
     scan_flow.c
     scanner_pane.c

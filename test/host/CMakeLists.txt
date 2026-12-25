@@ -284,6 +284,7 @@ foreach(suite
     balance
     band_hwstop
     band_rxpwm
+    band_supply
     battery
     bench
     bench_loss

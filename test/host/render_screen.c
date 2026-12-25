@@ -101,6 +101,7 @@
 #include "esc_sim.h"
 #include "supply.h"
 #include "prog_supply_link.h"
+#include "srvn_screen.h"
 #include "supply_screen.h"
 #include "supply_link.h"
 #include "kst_rig.h"
@@ -903,6 +904,45 @@ static const ui_bench_status_t k_status = {
     /* Not read in this harness; the strip prints "--". */
     .mcu_temp_c = NAN,
 };
+
+/**
+ * @brief The supply outputs the view's screens show as on, into the band's
+ *        status, as the panel has them there; a view that posed the band's
+ *        own outputs keeps them.  The model's output shows in SIM alone, a
+ *        bench without a PD mini has none, and a view that poses no reading
+ *        shows the set voltage as one.
+ * @param view the view
+ */
+static void band_supplies(const char *view)
+{
+    ui_bench_status_t st = *ui_router_status();
+    if (band_supply_shown(st.supply)) {
+        return;
+    }
+    const supply_state_t *sup = supply_screen_reading();
+    if (supply_screen_output_on() && !(sup->modelled && st.link_up)
+        && strcmp(view, "servo-limrun-nopd") != 0) {
+        const float v = (sup->ok & SUPPLY_OK_VOLTAGE) != 0u
+                            ? sup->v : supply_screen_set_v();
+        st.supply[BAND_SUPPLY_MAIN] = (band_supply_t){
+            .state = (uint8_t)BAND_SUPPLY_ON,
+            .mv = (uint16_t)(lroundf(v * 10.0f) * 100), .has_mv = true };
+    }
+    if (prog5v_box_on()) {
+        st.supply[BAND_SUPPLY_PROG5V] = (band_supply_t){
+            .state = (uint8_t)BAND_SUPPLY_ON, .nominal = true,
+            .mv = 5000u, .has_mv = true };
+    }
+    const srv_view_t *node = srvn_screen_view();
+    if (node->link == SRV_LINK_UP
+        && (node->f.flags & RCNODE_SF_RAIL) != 0u) {
+        st.supply[BAND_SUPPLY_NODE] = (band_supply_t){
+            .state = (uint8_t)BAND_SUPPLY_ON,
+            .mv = (uint16_t)((node->f.rail_mv + 50u) / 100u * 100u),
+            .has_mv = node->f.rail_mv != 0u };
+    }
+    ui_router_set_status(&st);
+}
 
 static void write_ppm(const char *path, const gfx_color_t *pixels)
 {
@@ -3520,6 +3560,32 @@ static void band_view(const char *view, ui_bench_status_t *st)
         p.state = (uint8_t)LINK_RXP_LIVE;
         rxp_ui_feed(&p);
         chip = UI_BAND_CHIP_RXPWM;
+    } else if (strncmp(view, "band-supply", 11) == 0) {
+        /* The supply's output on at 7.4V; -two with the programming ports'
+         * 5V, -held both in a session's power cycle, -lost with its reads
+         * stopped. */
+        st->supply[BAND_SUPPLY_MAIN] = (band_supply_t){
+            .state = (uint8_t)BAND_SUPPLY_ON, .mv = 7400u, .has_mv = true };
+        const bool held = strcmp(view, "band-supply-held") == 0;
+        supply_screen_set_output(!held
+                                 && strcmp(view, "band-supply-lost") != 0);
+        prog5v_box_publish((uint8_t)PROG_SUPPLY_ON, 21u,
+                           held ? 1u : (uint8_t)PROG5V_HELD_NONE);
+        if (strcmp(view, "band-supply-lost") == 0) {
+            st->supply[BAND_SUPPLY_MAIN] = (band_supply_t){
+                .state = (uint8_t)BAND_SUPPLY_UNKNOWN };
+        } else if (held || strcmp(view, "band-supply-two") == 0) {
+            st->supply[BAND_SUPPLY_PROG5V] = (band_supply_t){
+                .state = (uint8_t)BAND_SUPPLY_ON, .nominal = true,
+                .mv = 5000u, .has_mv = true };
+        }
+        if (strcmp(view, "band-supply-node") == 0) {
+            /* A servo node out of reach with its rail on before. */
+            st->supply[BAND_SUPPLY_MAIN] = (band_supply_t){ 0 };
+            st->supply[BAND_SUPPLY_NODE] = (band_supply_t){
+                .state = (uint8_t)BAND_SUPPLY_UNKNOWN };
+        }
+        chip = UI_BAND_CHIP_SUPPLY;
     } else if (strncmp(view, "band-servo", 10) == 0) {
         /* The active servo's chip and box: a label scanned through the
          * host's way in (scan_flow_line()), set by NEW ID (-new), picked
@@ -6538,6 +6604,7 @@ int main(int argc, char **argv)
         fprintf(s_trace, "F\n");
     }
 #endif
+    band_supplies(view);
     ui_router_render(&c, 0);
 #ifdef GFX_TEXT_TRACE
     /* The first frame draws everything; the ones after it draw what moved. */
