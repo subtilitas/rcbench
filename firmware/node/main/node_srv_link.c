@@ -243,6 +243,16 @@ static void pump_safe(uint8_t *ask_end)
     *ask_end |= nce_safe(&s_core);
 }
 
+/** @brief The OFFs pressed on the node (nspm_ops_t). */
+static void pump_off(void)
+{
+    uint32_t at = 0u;
+    const uint16_t what = node_srv_evq_off_here_take(&at);
+    if (what != 0u) {
+        nce_off_here(&s_core, what, at);
+    }
+}
+
 /** @brief Log an operation nspm_run() dropped.  @param ev It.
  *  @param why What came after it. */
 static void pump_dropped(const srv_ev_t *ev, nspm_late_t why)
@@ -311,7 +321,7 @@ static void pump(void)
     uint8_t ask_end = 0u;
     /* An OFF on the press: owed at once, every read gives way. */
     nsp_post_off(&s_pw, (uint16_t)node_srv_evq_off_take());
-    static const nspm_ops_t k_ops = { pump_stop, pump_safe, pump_event, pump_dropped,
+    static const nspm_ops_t k_ops = { pump_stop, pump_safe, pump_off, pump_event, pump_dropped,
                                       &s_grant, &s_pol, &s_pw };
     const bool stop = nspm_run(&s_mark, &k_ops, &ask_end);
     const uint32_t now = now_ms();
@@ -1043,6 +1053,11 @@ node_srv_pw_why_t node_srv_link_gate(uint32_t now)
     /* A central's ON rule: the card of its own link, never the console's
      * source. */
     return node_srv_ble_on_why(node_srv_pol_power_on(&s_pol, now), s_pol.card);
+}
+
+bool node_srv_link_off_keeps(uint16_t what)
+{
+    return nsg_off_keeps(&s_grant, what);
 }
 
 bool node_srv_link_mv_ok(uint16_t mv)

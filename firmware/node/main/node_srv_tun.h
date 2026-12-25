@@ -14,6 +14,7 @@
  * | not a one-frame READ or WRITE (READ_HELD, an answer op, 0 or more than 4 registers, a bad identifier) | REFUSED |
  * | a WRITE that reaches a register outside ntun_allowed()'s list | REFUSED |
  * | a WRITE while the gate is shut (may_write: SRV_POWER's ON rule) | CLOSED |
+ * | a command that switches a session's supply on (ntun_powers()) after an OFF pressed on the node (may_power) | CLOSED |
  * | a READ on a link not accepted (may_read) | CLOSED |
  *
  * A frame that passes runs as the node's own exchange (ops' xchg, the
@@ -62,6 +63,8 @@ typedef struct {
     uint32_t (*now_ms)(void *ctx);   /**< the ms clock */
     bool     (*may_write)(void *ctx); /**< the gate for a WRITE */
     bool     (*may_read)(void *ctx);  /**< an accepted link, for a READ */
+    bool     (*may_power)(void *ctx); /**< no OFF pressed on the node keeps a
+                                           session's output off (node_srv_grant.h) */
     void      *ctx;                   /**< passed to each */
 } ntun_ops_t;
 
@@ -129,6 +132,15 @@ bool ntun_drop(ntun_t *t, rcnode_tans_t *end);
  */
 unsigned ntun_pump(ntun_t *t, bool live, bool stop, const rcnode_tun_t *in,
                    rcnode_tans_t end[2]);
+
+/**
+ * @brief Whether a request is a programming page's command that switches the
+ *        session's supply on: KST's ENTER and REBOOT, HITEC's POWER, ENTER of
+ *        the ESC wire and of OpenYGE.
+ * @param req The request.
+ * @return true for one of them.
+ */
+bool ntun_powers(const link_msg_t *req);
 
 /**
  * @brief Whether the batch an exchange belongs to still stands: the

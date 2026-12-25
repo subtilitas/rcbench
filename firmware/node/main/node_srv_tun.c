@@ -59,6 +59,27 @@ bool ntun_allowed(uint8_t page, uint8_t off, uint8_t count)
     return false;
 }
 
+bool ntun_powers(const link_msg_t *req)
+{
+    if (req->op != LINK_OP_WRITE || req->offset != 0u || req->count == 0u) {
+        return false;           /* the command is register 0 of its page */
+    }
+    const uint16_t cmd = req->regs[0];
+    switch (req->page) {
+    case LINK_PAGE_KST:
+        return (cmd & 0xFu) == (unsigned)LINK_KST_OP_ENTER
+               || (cmd & 0xFu) == (unsigned)LINK_KST_OP_REBOOT;
+    case LINK_PAGE_HITEC:
+        return (cmd & 0xFu) == (unsigned)LINK_HITEC_OP_POWER;
+    case LINK_PAGE_ESC_WIRE:
+        return cmd == (unsigned)LINK_ESC_OP_ENTER;
+    case LINK_PAGE_YGE_PROG:
+        return cmd == (unsigned)LINK_YGE_OP_ENTER;
+    default:
+        return false;
+    }
+}
+
 void ntun_init(ntun_t *t)
 {
     memset(t, 0, sizeof *t);
@@ -180,7 +201,9 @@ static uint8_t judge(const rcnode_tun_frame_t *f, const ntun_ops_t *ops,
         if (!ntun_allowed(req->page, req->offset, req->count)) {
             return RCNODE_TUN_REFUSED;
         }
-        return ops->may_write(ops->ctx) ? RCNODE_TUN_DONE : RCNODE_TUN_CLOSED;
+        return ops->may_write(ops->ctx)
+                       && (!ntun_powers(req) || ops->may_power(ops->ctx))
+                   ? RCNODE_TUN_DONE : RCNODE_TUN_CLOSED;
     }
     if (req->op == LINK_OP_READ) {
         return ops->may_read(ops->ctx) ? RCNODE_TUN_DONE : RCNODE_TUN_CLOSED;

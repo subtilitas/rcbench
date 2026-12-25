@@ -531,7 +531,41 @@ static bool away(nmot_run_t *r, const nmot_run_in_t *in, bool live,
 
 ui_text_id_t nmot_zero_text(const nmot_run_t *r)
 {
+    if (r != NULL && r->shut) {
+        return TX_NMOT_OFF;
+    }
     return r != NULL && r->entry ? TX_NMOT_STICK_0 : TX_NMOT_TO_ZERO;
+}
+
+bool nmot_off_step(nmot_off_t *o, const nmot_off_in_t *in, uint32_t now_ms)
+{
+    const uint16_t mask = in->mask;
+    if (!o->any) {
+        o->any = true;
+        o->offs = in->offs;
+    }
+    if (in->offs != o->offs) {
+        o->offs = in->offs;
+        o->press = true;
+        o->off_ms = now_ms;
+    }
+    if ((o->on & mask & ~(unsigned)in->port_on) != 0u) {
+        o->fell = true;
+        o->fell_ms = now_ms;
+    }
+    o->on = (uint16_t)(in->port_on & mask);
+    o->press = o->press && now_ms - o->off_ms <= NMOT_OFF_SEEN_MS;
+    o->fell = o->fell && now_ms - o->fell_ms <= NMOT_OFF_SEEN_MS;
+    const bool unplaced =
+        !in->known || (in->up && (mask & ~(unsigned)in->port_on) != 0u);
+    if (o->press && (mask != 0u || !in->known)
+        && (!in->rail || o->fell || unplaced)) {
+        o->press = false;
+        o->fell = false;
+        ++o->hits;
+        o->hit_ms = now_ms;
+    }
+    return o->hits != 0u && now_ms - o->hit_ms < NMOT_OFF_MS;
 }
 
 void nmot_run_step(nmot_run_t *r, const nmot_run_in_t *in, uint32_t now_ms,
@@ -567,6 +601,11 @@ void nmot_run_step(nmot_run_t *r, const nmot_run_in_t *in, uint32_t now_ms,
         r->failed = true;
         out->err = err;
     }
+    /* An OFF pressed on the node: 0 until the next ARM, there and here. */
+    const bool was_shut = r->shut;
+    r->shut = r->shut || (r->off_any ? in->offs != r->offs : in->off_new);
+    r->off_any = true;
+    r->offs = in->offs;
     /* The slider counts after a reading came and it stood at 0 since. */
     if (live && r->gap.first && in->thr == 0u) {
         r->zeroed = true;
@@ -574,8 +613,8 @@ void nmot_run_step(nmot_run_t *r, const nmot_run_in_t *in, uint32_t now_ms,
     const bool asks = out->drives && in->st == PAIR_ARMED && in->armed
                       && in->thr != 0u;
     const bool early = asks && !r->entry && !r->zeroed;
-    out->thr = (asks && !early) ? in->thr : 0u;
-    const bool waits = asks && (early || in->waits);
-    out->to_zero = waits && !r->waits;
+    out->thr = (asks && !early && !r->shut) ? in->thr : 0u;
+    const bool waits = asks && (early || in->waits || r->shut);
+    out->to_zero = waits && (!r->waits || r->shut != was_shut);
     r->waits = waits;
 }

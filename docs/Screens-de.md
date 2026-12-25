@@ -1343,7 +1343,9 @@ BLEIBT BEI 0: DAS SERVOMODUL FOLGTE NICHT. ERST DAS GAS AUF 0 STELLEN`. Die
 Knüppelstellung von ESC STICK am Beginn des Laufs zählt ohne den Regler und
 ohne die Page: sie folgt der 0 des Moduls, und die Versorgung des Laufs ist
 noch aus. Nach einer Lücke von 150ms zeigt sein Band `ESC STICK: DER KNÜPPEL
-BLEIBT BEI 0, DAS SERVOMODUL FOLGTE NICHT: LAUF NEU STARTEN`.
+BLEIBT BEI 0, DAS SERVOMODUL FOLGTE NICHT: LAUF NEU STARTEN`. Ein
+am Modul gedrücktes AUS, das den Ausgang des Motors betrifft, stellt das Gas bis
+zum nächsten ARM auf 0 ([Ein AUS am Modul](Nodes-servo-de.md#ein-aus-am-modul)).
 
 Diese Fälle beenden den Lauf als Fehler, STOP gesetzt und alle Ausgänge
 aus, auch vor ARMED:
