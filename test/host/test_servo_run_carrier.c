@@ -91,9 +91,9 @@ TEST_CASE(a_servo_screen_entered_in_a_run_leaves_the_5v_off)
     }
 }
 
-/* After a run that ended by itself, whose supply stays on for the next one:
- * the release switches the 5V off, by a SERVO screen entered too. */
-TEST_CASE(a_release_after_a_finished_run_switches_the_5v_off)
+/* A run that ended by itself switches the 5V off with its end, before the
+ * release, which a SERVO screen entered is too. */
+TEST_CASE(a_finished_run_switches_the_5v_off_itself)
 {
     for (int i = 0; i < 2; ++i) {
         CHECK(started(SERVO_RUN_LIMIT));
@@ -103,7 +103,7 @@ TEST_CASE(a_release_after_a_finished_run_switches_the_5v_off)
         servo_run_result_t r;
         CHECK(servo_run_result(&r));
         CHECK(r.verdict == SERVO_RUN_V_FOUND || r.verdict == SERVO_RUN_V_FREE);
-        CHECK(g_p5_page.drive);
+        CHECK(!g_p5_page.drive);
         if (i == 0) {
             servo_run_release();
         } else {
@@ -153,7 +153,7 @@ int main(void)
 {
     RUN(a_servo_screen_entered_after_stop_run_keeps_the_5v_off);
     RUN(a_servo_screen_entered_in_a_run_leaves_the_5v_off);
-    RUN(a_release_after_a_finished_run_switches_the_5v_off);
+    RUN(a_finished_run_switches_the_5v_off_itself);
     RUN(a_stop_in_the_steps_ends_them_on_the_press);
     return test_summary("servo_run_carrier");
 }

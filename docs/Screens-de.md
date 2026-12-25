@@ -2619,7 +2619,7 @@ WERTE SCHREIBEN der Sitzung; keiner der beiden Bildschirme hat ARM
 PROG 5V, eingeschaltet von ARM auf LIVE, SWEEP oder RUDER oder von ARM +
 START auf LIMIT RUN und RUDER AUTO, bleibt von einem SERVO-Bildschirm
 zum nächsten an, auch auf dem Hub, und schaltet aus, sobald SERVO zu einem anderen Bildschirm
-verlassen wird.
+verlassen wird. Das Ende eines Laufs von LIMIT RUN oder RUDER AUTO schaltet es aus.
 
 Tastenfeld, Tastatur, Liste, Warnung, Bestätigungsdialog oder
 Servoprogrammierung verdecken das linke Feld bis zum Feldboden. Das

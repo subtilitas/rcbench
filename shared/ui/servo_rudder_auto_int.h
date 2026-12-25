@@ -60,7 +60,7 @@ typedef enum {
 /** @brief The lines the box draws: the step or the pulse range, the result,
  *         the servo or the report, the limit search's two ends, and the
  *         verify pass after programming. */
-#define RA_LINES 5
+#define RA_LINES 6
 
 /** @brief The box's state, the member `ra` of the screen's state. */
 typedef struct {
