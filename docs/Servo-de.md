@@ -788,7 +788,7 @@ Seite, und eine ihrer Zeilen sagt nach den Messwerten, ob das Servo Strom hat
 | `SERVO OHNE VERSORGUNG` | was das Servo speist, liest AUS |
 | `SERVOVERSORGUNG WIRD ABGESCHALTET` | eine Versorgung, die der Prüfstand schaltet, liest noch EIN, in den ersten 2000ms nach dem Ende |
 | `SERVO HAT NOCH STROM: SEINE VERSORGUNG AUSSCHALTEN`, in der Warnfarbe | es liest danach noch EIN, oder sofort, wo der Prüfstand nicht schaltet: eine fremde Versorgung, oder ein wieder eingeschalteter Ausgang |
-| `SERVOVERSORGUNG NICHT GELESEN: EVENTUELL AN`, in der Warnfarbe | ein Messwert fehlt: kein INA3221-Fenster der Servoschiene in den letzten 1000ms, PROG 5V nicht gelesen, oder ein Servomodul, das keine Daten sendet |
+| `SERVOVERSORGUNG UNBEKANNT: EVENTUELL AN`, in der Warnfarbe | ein Messwert fehlt: kein INA3221-Fenster der Servoschiene in den letzten 1000ms, PROG 5V nicht gelesen, oder ein Servomodul, das keine Daten sendet |
 
 Ein PD mini und PROG 5V sind aus, wo ihr Ausgang AUS liest und der INA3221
 die Schiene unter 3,0V. Bei 3,0V oder mehr speist eine andere Versorgung das
