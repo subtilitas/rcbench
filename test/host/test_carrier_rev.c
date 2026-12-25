@@ -5,10 +5,15 @@
  *        the choice V1 | V2 on LAYOUT (carrier_rev.h).
  *
  * Cases:
+ * - a_touch_before_the_row_is_drawn_is_not_its_own
  * - v1_and_v2_differ_in_j1_and_in_the_rows_alone
  * - the_view_says_what_the_iomcu_read_back
  * - an_ask_ends_with_its_reason
  * - an_older_iomcu_is_v2_and_takes_no_ask
+ * - a_version_nobody_knows_is_no_version
+ * - a_link_lost_after_the_ack_leaves_the_ask_open
+ * - the_page_judges_what_is_written_to_it
+ * - only_a_watch_of_a_port_moves
  * - the_kept_numbers_stay_on_their_gpio_once
  * - a_file_or_an_old_store_moves_to_the_carriers_version
  * - a_file_loaded_beside_a_held_target_moves_nothing_twice
@@ -16,6 +21,8 @@
  * - without_a_version_read_the_kept_one_stands
  * - a_tap_asks_and_the_segment_waits_for_the_read_back
  * - a_locked_choice_says_why_on_a_tap
+ * - a_second_finger_neither_ends_nor_makes_a_choice
+ * - a_refused_tap_does_not_hide_the_next_notice
  * - a_version_not_read_is_told_and_drawn_dim
  * - numbers_that_follow_without_a_tap_say_so_once
  *
@@ -23,6 +30,7 @@
  */
 #include "outputs_screen_rig.h"
 
+#include "board_rev.h"
 #include "board_rev_link.h"
 #include "carrier_rev.h"
 #include "guard_canvas.h"
@@ -98,16 +106,12 @@ TEST_CASE(v1_and_v2_differ_in_j1_and_in_the_rows_alone)
     CHECK_EQ(memcmp(b->conns[0].gpio, k_v2, 4u), 0);
     CHECK_EQ(memcmp(&a->conns[1], &b->conns[1], sizeof(a->conns[1])), 0);
     /* Everything else as on V2. */
-    outbind_roles_t c = *a;
-    memcpy(c.prog, b->prog, sizeof(c.prog));
-    c.gnd_top = b->gnd_top;
-    c.conns = b->conns;
-    CHECK_EQ(memcmp(c.out, b->out, sizeof(c.out)), 0);
-    CHECK_EQ(memcmp(&c.ina, &b->ina, sizeof(c.ina)), 0);
-    CHECK(c.sda == b->sda && c.scl == b->scl && c.tap == b->tap
-          && c.pd_tx == b->pd_tx && c.pd_rx == b->pd_rx
-          && c.prog_5v_en == b->prog_5v_en && c.heartbeat == b->heartbeat
-          && c.others == b->others && c.other_count == b->other_count);
+    CHECK_EQ(memcmp(a->out, b->out, sizeof(a->out)), 0);
+    CHECK_EQ(memcmp(&a->ina, &b->ina, sizeof(a->ina)), 0);
+    CHECK(a->sda == b->sda && a->scl == b->scl && a->tap == b->tap
+          && a->pd_tx == b->pd_tx && a->pd_rx == b->pd_rx
+          && a->prog_5v_en == b->prog_5v_en && a->heartbeat == b->heartbeat
+          && a->others == b->others && a->other_count == b->other_count);
     /* Other boards know no version. */
     CHECK(outbind_roles(OUTBIND_BOARD_RSN) != NULL);
     CHECK(outbind_roles(OUTBIND_BOARD_PICO_HEADER) == NULL);
@@ -235,6 +239,99 @@ TEST_CASE(an_older_iomcu_is_v2_and_takes_no_ask)
     CHECK(!board_rev_link_next(&g_l, &w, &v));
 }
 
+/* What a later IOmcu or a damaged register may answer: the panel keeps what
+ * it had and reads again. */
+TEST_CASE(a_version_nobody_knows_is_no_version)
+{
+    static const uint16_t k_none[4] = { 0u, 3u, 0x0102u, 0xFFFFu };
+    bool w;
+    uint16_t v;
+    for (unsigned i = 0; i < 4u; ++i) {
+        board_rev_link_init(&g_l);
+        board_rev_link_came_up(&g_l, RBMOD, LINK_PROTOCOL_MINOR, false);
+        CHECK(board_rev_link_next(&g_l, &w, &v));
+        CHECK(!board_rev_link_read(&g_l, true, k_none[i]));
+        shows(BOARD_REV_NONE, 0u);
+        CHECK(!board_rev_link_ask(&g_l, V1));
+        w = true;
+        CHECK(board_rev_link_next(&g_l, &w, &v));
+        CHECK(!w);
+        CHECK(board_rev_link_read(&g_l, true, V2));
+        /* The same behind a write: the ask stays open. */
+        CHECK(board_rev_link_ask(&g_l, V1));
+        write_owed(V1);
+        board_rev_link_written(&g_l, true, 0u);
+        CHECK(!board_rev_link_read(&g_l, true, k_none[i]));
+        shows(BOARD_REV_WAITING, V2);
+        CHECK(board_rev_link_read(&g_l, true, V1));
+        shows(BOARD_REV_READY, V1);
+    }
+}
+
+/* Written and acknowledged, and the link goes before the read: whether the
+ * IOmcu kept it is known at the next link alone. */
+TEST_CASE(a_link_lost_after_the_ack_leaves_the_ask_open)
+{
+    for (uint8_t in_force = V1; in_force <= V2; ++in_force) {
+        board_rev_link_init(&g_l);
+        linked(V2);
+        CHECK(board_rev_link_ask(&g_l, V1));
+        write_owed(V1);
+        board_rev_link_written(&g_l, true, 0u);
+        board_rev_link_lost(&g_l);
+        shows(BOARD_REV_SILENT, 0u);
+        board_rev_link_came_up(&g_l, RBMOD, LINK_PROTOCOL_MINOR, false);
+        CHECK(board_rev_link_read(&g_l, true, in_force));
+        shows(in_force == V1 ? BOARD_REV_READY : BOARD_REV_SILENT, in_force);
+    }
+}
+
+TEST_CASE(the_page_judges_what_is_written_to_it)
+{
+    static const struct { uint8_t off, n; uint16_t v; bool busy; uint8_t nack; }
+    k[] = {
+        { 0u, 1u, V1, false, 0u },
+        { 0u, 1u, V2, true, 0u },                   /* in force: no change */
+        { 0u, 1u, V1, true, LINK_NACK_BUSY },
+        { 0u, 1u, 0u, true, LINK_NACK_BAD_VALUE },  /* never taken later   */
+        { 0u, 1u, 0x0101u, false, LINK_NACK_BAD_VALUE },
+        { 0u, 2u, V1, false, LINK_NACK_BAD_RANGE },
+        { 255u, 1u, V1, false, LINK_NACK_BAD_RANGE },
+        { 1u, 0u, V1, false, 0u },
+    };
+    for (unsigned i = 0; i < sizeof(k) / sizeof(k[0]); ++i) {
+        const uint16_t in[2] = { k[i].v, k[i].v };
+        CHECK_EQ(board_rev_judge(k[i].off, k[i].n, in, V2, k[i].busy),
+                 k[i].nack);
+    }
+    CHECK_EQ(board_rev_judge(0u, 1u, NULL, V2, false), LINK_NACK_BAD_RANGE);
+}
+
+TEST_CASE(only_a_watch_of_a_port_moves)
+{
+    static const uint16_t k[6][2] = {
+        { LINK_SM_WATCH_NONE, LINK_SM_WATCH_NONE },
+        { LINK_SM_WATCH_OUT(7u), LINK_SM_WATCH_OUT(7u) },
+        { LINK_SM_WATCH_SUPPLY, LINK_SM_WATCH_SUPPLY },
+        { LINK_SM_WATCH_PROG_5V, LINK_SM_WATCH_PROG_5V },
+        { LINK_SM_WATCH_PORT(0u), LINK_SM_WATCH_PORT(1u) },
+        { LINK_SM_WATCH_PORT(3u), LINK_SM_WATCH_PORT(0u) },
+    };
+    uint16_t map[LINK_SM_KEPT];
+    memset(map, 0, sizeof(map));
+    for (unsigned c = 0; c < 4u; ++c) {
+        map[LINK_SM_WATCH(c)] = k[c][0];
+    }
+    CHECK(!board_rev_watches(map, V2, V1));         /* none is a port's */
+    for (unsigned c = 4u; c < 6u; ++c) {
+        map[LINK_SM_WATCH(c)] = k[c][0];
+    }
+    CHECK(board_rev_watches(map, V2, V1));
+    for (unsigned c = 0; c < 6u; ++c) {
+        CHECK_EQ(map[LINK_SM_WATCH(c)], k[c][1]);
+    }
+}
+
 /* ------------------------------------------------------ the kept numbers */
 
 static unsigned g_moved;
@@ -306,6 +403,12 @@ TEST_CASE(the_kept_numbers_stay_on_their_gpio_once)
         CHECK(ui_board_rev_step(V2, moved));
         numbers(t, 4, 1, V2);
     }
+    /* A watch of the supply is no port's. */
+    panel(1);
+    settings_set(SET_INA_W(5), (float)SENS_W_SUPPLY);
+    CHECK(ui_board_rev_step(V1, moved));
+    CHECK_EQ(settings_get_int(SET_INA_W(5)), SENS_W_SUPPLY);
+    numbers(2, 1, 2, V1);
     /* The servo outputs and a servo node's port have no J1 number. */
     static const int k_other[2] = { 0, 5 };
     for (unsigned k = 0; k < 2u; ++k) {
@@ -579,6 +682,52 @@ TEST_CASE(a_locked_choice_says_why_on_a_tap)
     panel_done();
 }
 
+TEST_CASE(a_second_finger_neither_ends_nor_makes_a_choice)
+{
+    layout(BOARD_REV_READY, V2, false);
+    const gfx_rect_t r = carrier_rev_rect(V1);
+    const int16_t x = (int16_t)(r.x + 9), y = (int16_t)(r.y + 9);
+    const touch_event_t d = { TOUCH_EVENT_DOWN, { 0, x, y, 40 }, 0u };
+    const touch_event_t u = { TOUCH_EVENT_UP, { 0, x, y, 40 }, 0u };
+    const touch_event_t other = { TOUCH_EVENT_UP, { 1, x, y, 40 }, 0u };
+    g_asked = 0u;
+    CHECK(carrier_rev_event(&d));
+    (void)carrier_rev_event(&other);
+    CHECK_EQ(g_asked, 0u);
+    CHECK(carrier_rev_event(&u));
+    CHECK_EQ(g_asked, V1);
+    /* Nobody takes the choice: the tap is told so. */
+    router_on();
+    layout(BOARD_REV_READY, V2, false);
+    carrier_rev_set_ask(NULL);
+    tap_rev(V1);
+    CHECK_EQ(g_asked, 0u);
+    CHECK_STR_EQ(ui_router_alert(), TR(CREV_WHY_LINK));
+    ui_router_set_alert(NULL);
+    panel_done();
+}
+
+/* The tap asked for V1 and the IOmcu refused.  V1 read later, on another
+ * bench, is not that tap's doing. */
+TEST_CASE(a_refused_tap_does_not_hide_the_next_notice)
+{
+    char want[128];
+    router_on();
+    layout(BOARD_REV_READY, V2, false);
+    tap_rev(V1);
+    CHECK_EQ(g_asked, V1);
+    carrier_rev_feed((board_rev_view_t){ BOARD_REV_REFUSED, V2 }, false);
+    CHECK(!carrier_rev_follow(NULL));
+    carrier_rev_feed((board_rev_view_t){ BOARD_REV_READY, V1 }, false);
+    CHECK(carrier_rev_follow(NULL));
+    (void)snprintf(want, sizeof(want), TR(CREV_FOLLOWED), 1u);
+    const char *said = ui_router_alert();
+    CHECK(said != NULL && strcmp(said, want) == 0);
+    ui_router_set_alert(NULL);
+    carrier_rev_set_ask(NULL);
+    panel_done();
+}
+
 /* Whether a pixel of @p color is in line @p n of the row's two. */
 static bool line_has(int n, gfx_color_t color)
 {
@@ -667,13 +816,37 @@ TEST_CASE(numbers_that_follow_without_a_tap_say_so_once)
     panel_done();
 }
 
+/* Runs first: no case has drawn LAYOUT yet. */
+TEST_CASE(a_touch_before_the_row_is_drawn_is_not_its_own)
+{
+    const touch_event_t d = { TOUCH_EVENT_DOWN, { 0, 0, 0, 40 }, 0u };
+    const touch_event_t u = { TOUCH_EVENT_UP, { 0, 0, 0, 40 }, 0u };
+    g_asked = 0u;
+    carrier_rev_set_ask(on_ask);
+    CHECK(!carrier_rev_event(&d));
+    CHECK(!carrier_rev_event(&u));
+    carrier_rev_cancel();
+    CHECK_EQ(g_asked, 0u);
+    /* And the first tap on the row drawn counts. */
+    layout(BOARD_REV_READY, V2, false);
+    tap_rev(V1);
+    CHECK_EQ(g_asked, V1);
+    carrier_rev_set_ask(NULL);
+    panel_done();
+}
+
 int main(void)
 {
     ui_text_set_language(UI_LANG_EN);
+    RUN(a_touch_before_the_row_is_drawn_is_not_its_own);
     RUN(v1_and_v2_differ_in_j1_and_in_the_rows_alone);
     RUN(the_view_says_what_the_iomcu_read_back);
     RUN(an_ask_ends_with_its_reason);
     RUN(an_older_iomcu_is_v2_and_takes_no_ask);
+    RUN(a_version_nobody_knows_is_no_version);
+    RUN(a_link_lost_after_the_ack_leaves_the_ask_open);
+    RUN(the_page_judges_what_is_written_to_it);
+    RUN(only_a_watch_of_a_port_moves);
     RUN(the_kept_numbers_stay_on_their_gpio_once);
     RUN(a_file_or_an_old_store_moves_to_the_carriers_version);
     RUN(a_file_loaded_beside_a_held_target_moves_nothing_twice);
@@ -681,6 +854,8 @@ int main(void)
     RUN(without_a_version_read_the_kept_one_stands);
     RUN(a_tap_asks_and_the_segment_waits_for_the_read_back);
     RUN(a_locked_choice_says_why_on_a_tap);
+    RUN(a_second_finger_neither_ends_nor_makes_a_choice);
+    RUN(a_refused_tap_does_not_hide_the_next_notice);
     RUN(a_version_not_read_is_told_and_drawn_dim);
     RUN(numbers_that_follow_without_a_tap_say_so_once);
     return test_summary("carrier_rev");

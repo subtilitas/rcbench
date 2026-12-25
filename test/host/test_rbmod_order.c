@@ -289,6 +289,12 @@ TEST_CASE(the_iomcus_watches_and_port_settings_follow_their_pins)
              LINK_SM_WATCH_PORT(2u));
 }
 
+static bool g_hold;
+static bool hold_target(setting_id_t id)
+{
+    return g_hold && id == SET_SERVO_TARGET;
+}
+
 TEST_CASE(the_panels_out_rows_follow_their_leads_once)
 {
     /* SERVO PWM on GPIO 2 and 4, DSHOT300 on GPIO 1.  Before 4.48: GPIO 2
@@ -314,6 +320,13 @@ TEST_CASE(the_panels_out_rows_follow_their_leads_once)
     /* Not from an IOmcu before 4.48, whose binding has not moved. */
     CHECK(!ui_board_order_outputs(&b, false, NULL));
     CHECK_EQ(settings_get_int(SET_INA_W(3)), SENS_W_OUT_1);
+    /* Nor while a session holds the target: the key that ends the move
+     * could not be set, and the rows would move at every frame. */
+    settings_set_hold(hold_target);
+    g_hold = true;
+    CHECK(!ui_board_order_outputs(&b, true, NULL));
+    CHECK_EQ(settings_get_int(SET_INA_W(3)), SENS_W_OUT_1);
+    g_hold = false;
     CHECK(ui_board_order_outputs(&b, true, NULL));
     CHECK_EQ(settings_get_int(SET_INA_W(3)), SENS_W_OUT_1 + 1);
     CHECK_EQ(settings_get_int(SET_INA_W(4)), SENS_W_OUT_1);

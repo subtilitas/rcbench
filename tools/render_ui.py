@@ -1441,6 +1441,7 @@ FIT_ONLY = {
     "plane-sum-limit-free": (None, "plane", "dark"),
     "plane-sum-limit-binds": (None, "plane", "dark"),
     "plane-sum-limit-skipped": (None, "plane", "dark"),
+    "plane-sum-limit-unread": (None, "plane", "dark"),
     "plane-sum-test-rail": (None, "plane", "dark"),
     "plane-sum-test-fail-volt": (None, "plane", "dark"),
     "plane-sum-rauto-since": (None, "plane", "dark"),

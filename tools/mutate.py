@@ -95,7 +95,9 @@ REPO = pathlib.Path(__file__).resolve().parent.parent
 # the log_figures test holds the CSV reader to, and the vendored libraries
 # the host build compiles.
 COPIED = ("shared", "protocols", "test/host", "firmware/iomcu",
-          "firmware/panel/components/storage", "firmware/panel/main/keys",
+          "firmware/panel/components/storage",
+          "firmware/panel/components/settings_nvs",
+          "firmware/panel/main/keys",
           "firmware/node/main", "firmware/nodecore",
           "firmware/rpbb/core", "firmware/rpbb/include",
           "testbench/touch-injector/core", "tools/gen_esc_profiles.py",
