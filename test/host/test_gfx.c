@@ -593,22 +593,6 @@ TEST_CASE(trapezoid_fills_the_rows_between_its_edges)
     CHECK(count_of(GFX_WHITE) <= W * H);
 }
 
-TEST_CASE(gradient_runs_from_a_to_b)
-{
-    fresh();
-    gfx_fill_rect_gradient(&s_c, 0, 0, 4, 8, GFX_BLACK, GFX_WHITE);
-    CHECK_EQ(gfx_pixel_get(&s_c, 0, 0), GFX_BLACK);
-    CHECK_EQ(gfx_pixel_get(&s_c, 3, 7), GFX_WHITE);
-    CHECK(gfx_pixel_get(&s_c, 0, 4) != GFX_BLACK);
-
-    /* A single-row gradient is colour a only. */
-    fresh();
-    gfx_fill_rect_gradient(&s_c, 0, 0, 4, 1, GFX_RED, GFX_WHITE);
-    CHECK_EQ(gfx_pixel_get(&s_c, 0, 0), GFX_RED);
-
-    gfx_fill_rect_gradient(&s_c, 0, 0, 0, 0, GFX_RED, GFX_WHITE);
-}
-
 /* ----------------------------------------------------------------- blits */
 
 TEST_CASE(blit_copies_and_clips)
@@ -638,41 +622,6 @@ TEST_CASE(blit_copies_and_clips)
     for (int i = 0; i < W * H; ++i) {
         CHECK_EQ(s_pixels[i], 0);
     }
-}
-
-TEST_CASE(blit_key_skips_transparent_pixels)
-{
-    static gfx_color_t src[2 * 2] = { GFX_RED, GFX_MAGENTA, GFX_MAGENTA, GFX_BLUE };
-
-    fresh();
-    gfx_clear(&s_c, GFX_WHITE);
-    gfx_blit_key(&s_c, 0, 0, src, 2, 2, 0, GFX_MAGENTA);
-    CHECK_EQ(gfx_pixel_get(&s_c, 0, 0), GFX_RED);
-    CHECK_EQ(gfx_pixel_get(&s_c, 1, 0), GFX_WHITE);
-    CHECK_EQ(gfx_pixel_get(&s_c, 0, 1), GFX_WHITE);
-    CHECK_EQ(gfx_pixel_get(&s_c, 1, 1), GFX_BLUE);
-
-    gfx_blit_key(&s_c, 100, 100, src, 2, 2, 0, GFX_MAGENTA);
-    gfx_blit_key(&s_c, 0, 0, NULL, 2, 2, 0, GFX_MAGENTA);
-}
-
-TEST_CASE(blit_1bpp_expands_a_mask)
-{
-    /* 9 pixels wide -> two bytes per row, second byte mostly padding. */
-    static const uint8_t bits[] = {
-        0xFF, 0x80,
-        0x00, 0x80,
-    };
-    fresh();
-    gfx_blit_1bpp(&s_c, 1, 1, bits, 9, 2, GFX_RED);
-    CHECK_EQ(count_of(GFX_RED), 10);
-    CHECK_EQ(gfx_pixel_get(&s_c, 1, 1), GFX_RED);
-    CHECK_EQ(gfx_pixel_get(&s_c, 9, 1), GFX_RED);
-    CHECK_EQ(gfx_pixel_get(&s_c, 1, 2), GFX_BLACK);
-    CHECK_EQ(gfx_pixel_get(&s_c, 9, 2), GFX_RED);
-
-    gfx_blit_1bpp(&s_c, 0, 0, NULL, 4, 4, GFX_RED);
-    gfx_blit_1bpp(&s_c, 0, 0, bits, 0, 0, GFX_RED);
 }
 
 /* ------------------------------------------------------------------ text */
@@ -715,14 +664,14 @@ TEST_CASE(text_draws_and_scales)
 
     /* Code points outside the font fall back to '?'. */
     fresh();
-    gfx_char(&s_c, 0, 0, (char)0x01, &gfx_font_8x16, GFX_RED, 1);
+    gfx_text(&s_c, 0, 0, "\x01", &gfx_font_8x16, GFX_RED, 1);
     int fallback = count_of(GFX_RED);
     fresh();
-    gfx_char(&s_c, 0, 0, '?', &gfx_font_8x16, GFX_RED, 1);
+    gfx_text(&s_c, 0, 0, "?", &gfx_font_8x16, GFX_RED, 1);
     CHECK_EQ(fallback, count_of(GFX_RED));
 
     CHECK_EQ(gfx_text(&s_c, 0, 0, NULL, &gfx_font_8x16, GFX_RED, 1), 0);
-    CHECK_EQ(gfx_char(&s_c, 0, 0, 'A', NULL, GFX_RED, 1), 0);
+    CHECK_EQ(gfx_text(&s_c, 0, 0, "A", NULL, GFX_RED, 1), 0);
 }
 
 /* Text is UTF-8: a German letter is two bytes and one cell. */
@@ -820,42 +769,17 @@ TEST_CASE(german_letters_have_glyphs)
             }
         }
     }
-    /* A byte of a sequence handed to gfx_char() alone is not a letter. */
+    /* A lead byte of a sequence that stops there is not a letter. */
     fresh();
-    gfx_char(&s_c, 0, 0, (char)0xC4, &gfx_font_8x16, GFX_RED, 1);
+    gfx_text(&s_c, 0, 0, "\xC4", &gfx_font_8x16, GFX_RED, 1);
     const int half = count_of(GFX_RED);
     fresh();
-    gfx_char(&s_c, 0, 0, '?', &gfx_font_8x16, GFX_RED, 1);
+    gfx_text(&s_c, 0, 0, "?", &gfx_font_8x16, GFX_RED, 1);
     CHECK_EQ(half, count_of(GFX_RED));
     /* A code point no face holds is a '?' in a text face. */
     fresh();
     gfx_text(&s_c, 0, 0, "\xe2\x82\xac", &gfx_font_8x16, GFX_RED, 1);
     CHECK_EQ(half, count_of(GFX_RED));
-}
-
-TEST_CASE(text_bg_paints_the_cell)
-{
-    fresh();
-    gfx_text_bg(&s_c, 0, 0, "AB", &gfx_font_8x16, GFX_RED, GFX_BLUE, 1);
-    /*
-     * Every pixel of both cells is painted; none is left as the canvas was.
-     * With an antialiased face the glyph edges land between ink and
-     * background, so the check is "painted", not "ink or background".
-     */
-    int painted = 0;
-    for (int y = 0; y < 16; ++y) {
-        for (int x = 0; x < 16; ++x) {
-            if (s_pixels[y * W + x] != 0) {
-                ++painted;
-            }
-        }
-    }
-    CHECK_EQ(painted, 16 * 16);
-    CHECK(count_of(GFX_RED) > 0);
-    CHECK(count_of(GFX_BLUE) > 0);
-    /* And the edges really are intermediate, not one or the other. */
-    CHECK(count_of(GFX_RED) + count_of(GFX_BLUE) < 16 * 16);
-    CHECK_EQ(gfx_text_bg(&s_c, 0, 0, NULL, &gfx_font_8x16, GFX_RED, GFX_BLUE, 1), 0);
 }
 
 TEST_CASE(text_in_aligns_and_clips)
@@ -926,10 +850,7 @@ TEST_CASE(null_canvas_is_survivable)
     gfx_pixel(&empty, 0, 0, GFX_RED);
     gfx_fill_rect(&empty, 0, 0, 4, 4, GFX_RED);
     gfx_clear(&empty, GFX_RED);
-    gfx_fill_rect_gradient(&empty, 0, 0, 4, 4, GFX_RED, GFX_BLUE);
     gfx_blit(&empty, 0, 0, s_pixels, 2, 2, 0);
-    gfx_blit_key(&empty, 0, 0, s_pixels, 2, 2, 0, GFX_RED);
-    gfx_blit_1bpp(&empty, 0, 0, (const uint8_t *)"\x80", 1, 1, GFX_RED);
 }
 
 /*
@@ -959,7 +880,6 @@ TEST_CASE(out_of_range_geometry_saturates_instead_of_wrapping)
     static gfx_color_t src[4] = { GFX_BLUE, GFX_BLUE, GFX_BLUE, GFX_BLUE };
     fresh();
     gfx_blit(&s_c, 65536, 0, src, 2, 2, 2);
-    gfx_blit_key(&s_c, 65536, 0, src, 2, 2, 2, GFX_BLACK);
     CHECK_EQ(count_of(GFX_BLUE), 0);
 
     /* -INT_MIN is undefined; the backwards-run rule stops short of it. */
@@ -992,7 +912,7 @@ TEST_CASE(degenerate_canvas_geometry_is_clamped)
 TEST_CASE(a_missing_glyph_is_visible)
 {
     fresh();
-    int adv = gfx_char(&s_c, 0, 0, 'Z', &gfx_font_num_24x30, GFX_RED, 1);
+    int adv = gfx_text(&s_c, 0, 0, "Z", &gfx_font_num_24x30, GFX_RED, 1);
     CHECK_EQ(adv, gfx_font_num_24x30.width);
     CHECK(count_of(GFX_RED) > 0);
 }
@@ -1052,17 +972,13 @@ int main(void)
     RUN(circles_are_symmetric);
     RUN(round_rect_rounds_the_corners);
     RUN(trapezoid_fills_the_rows_between_its_edges);
-    RUN(gradient_runs_from_a_to_b);
     RUN(blit_copies_and_clips);
-    RUN(blit_key_skips_transparent_pixels);
-    RUN(blit_1bpp_expands_a_mask);
     RUN(font_metrics);
     RUN(text_draws_and_scales);
     RUN(utf8_decodes_one_code_point_a_cell);
     RUN(utf8_malformed_is_one_cell_each);
     RUN(utf8_prefix_cuts_between_characters);
     RUN(german_letters_have_glyphs);
-    RUN(text_bg_paints_the_cell);
     RUN(text_in_aligns_and_clips);
     RUN(null_canvas_is_survivable);
     RUN(out_of_range_geometry_saturates_instead_of_wrapping);

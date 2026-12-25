@@ -3,10 +3,9 @@
  * @brief Damage: the part of one frame buffer the rasteriser wrote since
  *        the last reset, kept as 16-row bands with one x-span each.
  *
- * The four places that write pixels (gfx_fill_rect(), gfx_pixel() and the
- * glyph loop through gfx_pixel_inl(), gfx_blit() and gfx_blit_key()) report
- * the clipped rectangle they wrote to the attached record
- * (gfx_damage_attach()).  A write through a canvas whose pixels lie outside
+ * The three places that write pixels (gfx_fill_rect(), gfx_pixel() and the
+ * glyph loop through gfx_pixel_inl(), and gfx_blit()) report the clipped
+ * rectangle they wrote to the attached record (gfx_damage_attach()).  A write through a canvas whose pixels lie outside
  * the record's buffer, an off-screen band for instance, is not counted.
  * With no record attached a write costs one load and one branch.
  *
@@ -73,12 +72,6 @@ void gfx_damage_init(gfx_damage_t *d, const gfx_canvas_t *root);
  * @param d the record
  */
 void gfx_damage_reset(gfx_damage_t *d);
-
-/**
- * @brief Count the whole buffer as written.
- * @param d the record
- */
-void gfx_damage_all(gfx_damage_t *d);
 
 /**
  * @brief Count a rectangle written through @p c as written.
