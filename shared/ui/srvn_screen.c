@@ -18,6 +18,7 @@
 
 #include "log_viewer_screen.h"
 #include "off_press.h"
+#include "prog_node.h"
 #include "settings.h"
 #include "ui_footer.h"
 /* ui_text.h before ui_theme.h: ui_text.def ends by undefining UI_TEXT. */
@@ -1043,7 +1044,9 @@ void srvn_screen_set_view(const srv_view_t *v, uint32_t now_ms)
     static srv_view_t next;
     if (v != NULL) {
         memcpy(&next, v, sizeof(next));
-        off_press_node(next.node_offs);     /* before a run steps on the view */
+        if (off_press_node(next.node_offs)) {   /* before a run steps on it */
+            prog_node_off_pressed();
+        }
     } else {
         memset(&next, 0, sizeof(next));
     }

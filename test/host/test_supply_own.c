@@ -493,7 +493,7 @@ TEST_CASE(after_a_panel_restart_an_output_on_goes_off_as_a_screen_is_left)
 }
 
 /** @brief An output on that nobody owns: a panel just started. */
-static void nobodys(void)
+static void on_of_nobody(void)
 {
     fresh();
     (void)supply_own_reported(&o, true);
@@ -502,7 +502,7 @@ static void nobodys(void)
 TEST_CASE(an_output_of_nobodys_stays_while_something_holds_it)
 {
     /* A run or PASS-THROUGH; as it ends the next leave switches off. */
-    nobodys();
+    on_of_nobody();
     CHECK(!supply_own_left_nobodys(&o, true));
     CHECK(!taken().off);
     CHECK(supply_own_left_nobodys(&o, false));
@@ -511,7 +511,7 @@ TEST_CASE(an_output_of_nobodys_stays_while_something_holds_it)
     static const supply_hold_t k_who[] = { SUPPLY_HOLD_KST, SUPPLY_HOLD_HITEC,
                                            SUPPLY_HOLD_PAGE };
     for (size_t i = 0; i < sizeof(k_who) / sizeof(k_who[0]); ++i) {
-        nobodys();
+        on_of_nobody();
         (void)supply_own_hold(&o, k_who[i], true);
         CHECK(!supply_own_left_nobodys(&o, false));
         CHECK(!taken().off);
@@ -553,7 +553,7 @@ TEST_CASE(an_off_on_its_way_is_not_asked_again)
     CHECK(taken().off);
     /* One asked under a port's hold may not have gone: the leave after the
      * hold asks it. */
-    nobodys();
+    on_of_nobody();
     (void)supply_own_hold(&o, SUPPLY_HOLD_PAGE, true);
     supply_own_ask_off(&o);
     CHECK(taken().off);

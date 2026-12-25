@@ -334,6 +334,13 @@ void esc_prog_abort(esc_prog_t *p);
 esc_prog_msg_t esc_prog_message(const esc_prog_t *p, uint16_t *detail);
 
 /**
+ * @brief Whether a CONNECT is under way, up to the end of its first read.
+ * @param p the model
+ * @return true while one is
+ */
+bool esc_prog_connecting(const esc_prog_t *p);
+
+/**
  * @brief Whether the page holds a pin, or is asked to: any writer's.  ARM, the
  *        motor's TARGET row, a run that arms the bench wait for it.
  * @param p The model.

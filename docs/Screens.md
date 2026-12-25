@@ -2738,8 +2738,9 @@ screens use the same values; changing either screen updates the other.
   Left in the off time of the session's power cycle, the output does not
   come on again. A CONNECT on its way is aborted and its output turned off.
   An ON requested by SERVO and still pending when the port takes the supply
-  also counts as switched on by SERVO. An output switched on elsewhere is
-  left unchanged. The programmer, keypads and dialogs belong to SERVO;
+  also counts as switched on by SERVO. An output another screen
+  switched on is left unchanged; one no screen switched on goes off
+  (see SUPPLY). The programmer, keypads and dialogs belong to SERVO;
   opening them is not leaving it. An OUTPUT OFF press made while leaving
   is still sent.
 
@@ -3735,7 +3736,11 @@ the port is released (see SERVO). Power a servo from SERVO and an ESC from
 ESC STICK. MOTOR & ESC does not switch a supply; its ESC runs use a
 separate power source.
 
-Leaving SUPPLY does not change an output switched on by another screen.
+Leaving SUPPLY does not change an output switched on by another screen. An
+output that is on without a screen that switched it on, as after a restart
+of the panel alone, goes off as SUPPLY, SERVO, ESC STICK or RECEIVER is
+left, and the band says so; it stays while a programming port holds it, a
+run is under way or PASS-THROUGH is on.
 Keypads, confirmation dialogs and the settings list do not count as
 leaving. LINK LOST, which has no STOP, cannot open while
 the output is on.

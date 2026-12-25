@@ -118,6 +118,15 @@ void srv_node_off_watch(srv_node_t *c, uint32_t now_ms);
 void srv_node_off_judge(srv_node_t *c);
 
 /**
+ * @brief A frame takes the last one's place, the OFFs pressed on the node
+ *        between the two counted (srv_node_offs()).
+ * @param c      The controller, its frame the last one.
+ * @param f      The new one.
+ * @param now_ms The arrival.
+ */
+void srv_node_frame_in(srv_node_t *c, const rcnode_srv_t *f, uint32_t now_ms);
+
+/**
  * @brief The CMD owed went to the central.
  * @param c The controller.  @param now_ms The clock.
  */

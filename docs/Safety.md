@@ -177,7 +177,7 @@ acts on the press. Leaving the screen that switched the PD mini's output on
 switches it off: SUPPLY, SERVO, ESC STICK and RECEIVER (`supply_by_t`), and the
 same holds for the carrier's programming-port 5V. The leave counts for an ON
 that is asked, on its way or without an answer yet. An output another screen
-switched on stays as it is. While a programming port holds the supply the OFF
+switched on stays as it is, one no screen switched on goes off (below). While a programming port holds the supply the OFF
 is owed and goes when the port lets go. RECEIVER's servo supply feeds the
 outputs the receiver drives: leaving it sends the DISARM and the OFF in the
 same frame ([The servo supply](Receivers.md#the-servo-supply);
@@ -389,13 +389,36 @@ CONNECT and stays off. Connect again.` The suites `test_supply_cycle_kst`,
 `_hitec`, `_esc` and `_yge` press OUTPUT OFF at every phase of a CONNECT, the
 first two at every phase of a LEAVE as well.
 
-The rule ends at the panel: an OFF pressed on the servo node itself, its
-`PORT OFF` or `RAIL OFF`, is not in the count. Pressed in the off time of a
-KST CONNECT from the panel, or before the node's IOmcu has the start, it does
-not last: the CONNECT goes on and switches the port on again. A STOP on the
-node does last: it latches, and the node lets no command of a CONNECT through
-to its IOmcu until a 2s hold on its card or an ARM from a bonded panel in APP
-MODE (`node_srv_pol_power_on()`, under `test_node_srv_power`).
+An OFF pressed on the servo node itself, `PORT OFF`, `RAIL OFF` or `ALL OFF`
+on its BOND screen, is in the count too. The node counts them modulo 4 in
+bits 14 and 15 of its frame (`RCNODE_SF_OFFS_MASK`), and the panel adds the
+difference of two frames of a link (`srv_node_offs()`): the first frame of a
+link is the start, so a lost frame or a node that started again adds no OFF
+of its own. The frame comes every 100ms. A start the node's IOmcu took before
+it could switch the port on after the OFF, so the panel asks the port's OFF
+too while a CONNECT is under way (`prog_node_off_pressed()`), and the IOmcu
+holds it against the session's own ON. Four presses between two frames that arrive read as
+none. An OFF a central asks and one the node makes by itself are not in it.
+A panel or a node without these bits does not know the count: there an
+OFF on the node does not last through a CONNECT from the panel, and a STOP
+on the node does (`node_srv_pol_power_on()`, under `test_node_srv_power`).
+
+A run ends by an OFF a person pressed since its start (`off_press.h`):
+`PROG 5V OFF`, `OUTPUT OFF`, a red supply row on READY, `RAIL OFF`,
+`PORT OFF` and `ALL OFF` at the panel, and those on the servo node. That is
+AUTOMATIC TEST, LIMIT RUN, RUDDER AUTO, CENTER, SERVO NODE > TEST, READ
+ALL 9 and the ports of a batch, the time between two runs of one hold
+included. The run asks its own OFFs and does not switch on again; the bench
+goes SAFE. `test_servo_run_carrier_stop` and `test_servo_run_node_stop` press
+one on a grid over a whole run.
+
+A supply output that is on, held by no programming port and owned by no
+screen goes off as SUPPLY, SERVO, ESC STICK or RECEIVER is left
+(`supply_own_left_nobodys()`): after a restart of the panel alone the output
+can be on without a screen that switched it on. The band then reads `Supply
+output off: it was on, but no screen had switched it on.` It stays on while
+a run is under way or PASS-THROUGH is on; the next leave after them switches
+it off. The rule is for the PD mini's output, not for PROG 5V.
 
 The longest calculated write sequences finish within 10000ms. These times
 are computed, not measured: a KST write of 33 steps is 1.93s on the wire after its planning;

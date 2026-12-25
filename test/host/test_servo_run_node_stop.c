@@ -121,8 +121,60 @@ TEST_CASE(the_nodes_own_off_anywhere_in_a_run_ends_it_and_lasts)
     }
 }
 
+/** @brief PORT OFFs of the run's port the panel asked. */
+static unsigned g_port_offs;
+
+/** @brief Counts them (run_req).  @param q the request  @return true */
+static bool off_seen(const srvn_req_t *q)
+{
+    if (q->kind == SRVN_REQ_PORT) {
+        g_port_offs += q->on == 0u && (q->a & K_BIT) != 0u ? 1u : 0u;
+        v.f.port_on = q->on != 0u ? (uint16_t)(v.f.port_on | q->a)
+                                  : (uint16_t)(v.f.port_on & ~q->a);
+    }
+    return true;
+}
+
+/* An OFF on the node 100ms before its frame names it, at any time of a KST
+ * CONNECT on its port: the node's IOmcu may have taken the start in between,
+ * so the panel asks the port's OFF too, which the IOmcu holds against the
+ * session's ON.  A session that has read, and none, get no OFF. */
+TEST_CASE(an_off_on_the_node_in_a_connect_is_asked_again_by_the_panel)
+{
+    run_fresh(6u);
+    CHECK_EQ(run_bind_port(6u), OUTPUTS_OK);
+    run_up(SERVO_FN_KST);
+    v.f.flags |= RCNODE_SF_RAIL;
+    v.f.port_on |= K_BIT;
+    run_for(2000u);
+    run_req = off_seen;
+    ++v.node_offs;
+    run_for(200u);
+    CHECK_EQ(g_port_offs, 0u);              /* no session */
+    CHECK_EQ(kst_prog_connect(kst_panel_model(), run.pub.pport),
+             KST_PROG_MSG_NONE);
+    unsigned during = 0u;
+    for (uint32_t at = 0u; at < 6000u; at += 100u) {
+        if (branch()) {
+            run_for(100u);                  /* the node's frame */
+            const bool connecting = kst_prog_connecting(kst_panel_model());
+            g_port_offs = 0u;
+            ++v.node_offs;
+            run_for(60u);
+            CHECK_EQ(g_port_offs, connecting ? 1u : 0u);
+            branch_end();
+        }
+        during += kst_prog_connecting(kst_panel_model()) ? 1u : 0u;
+        run_for(100u);
+    }
+    CHECK(during >= 5u);
+    CHECK_EQ(kst_prog_state(kst_panel_model()), KST_PROG_PROGRAMMING);
+    run_req = NULL;
+}
+
 int main(void)
 {
+    RUN(an_off_on_the_node_in_a_connect_is_asked_again_by_the_panel);
     RUN(the_nodes_own_off_anywhere_in_a_run_ends_it_and_lasts);
     RUN(the_panels_stop_anywhere_in_a_run_gives_the_node_port_back);
     return test_summary("servo_run_node_stop");

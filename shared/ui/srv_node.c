@@ -343,19 +343,6 @@ static void trip(srv_node_t *c, const rcnode_srv_t *f)
 }
 
 /**
- * @brief The OFFs pressed on the node's own screen between two frames.
- * @param was The frame before.  @param is The frame.
- * @return 0 to 3.
- */
-static uint32_t offs_since(const rcnode_srv_t *was, const rcnode_srv_t *is)
-{
-    /* The two bits alone: the flags below them lend nothing. */
-    const uint32_t a = (was->flags & RCNODE_SF_OFFS_MASK) >> RCNODE_SF_OFFS_SHIFT;
-    const uint32_t b = (is->flags & RCNODE_SF_OFFS_MASK) >> RCNODE_SF_OFFS_SHIFT;
-    return (b - a) & (RCNODE_SF_OFFS_MASK >> RCNODE_SF_OFFS_SHIFT);
-}
-
-/**
  * @brief One STREAM notification: a frame or a STATUS taken once INFO was
  *        accepted.  Every STREAM packet but STATUS counts in lost by its
  *        seq, which the node numbers across SRV, SRV_PW, SRV_WIN and
@@ -441,12 +428,7 @@ static void take_stream(srv_node_t *c, const uint8_t *data, size_t len,
     if (c->have_frame && c->frame.tripped == 0u && p.u.srv.tripped != 0u) {
         trip(c, &p.u.srv);
     }
-    if (c->have_frame) {
-        c->node_offs += offs_since(&c->frame, &p.u.srv);
-    }
-    c->frame = p.u.srv;
-    c->frame_ms = now_ms;
-    c->have_frame = true;
+    srv_node_frame_in(c, &p.u.srv, now_ms);
     srv_node_off_judge(c);
     c->events |= p.u.srv.events;
     c->ev_new |= p.u.srv.events;
@@ -1226,11 +1208,6 @@ void srv_node_bonded(srv_node_t *c, bool on)
 uint32_t srv_node_errors(const srv_node_t *c)
 {
     return c != NULL ? c->errors : 0u;
-}
-
-uint32_t srv_node_offs(const srv_node_t *c)
-{
-    return c != NULL ? c->node_offs : 0u;
 }
 
 srv_link_t srv_node_link(const srv_node_t *c, uint32_t now_ms)

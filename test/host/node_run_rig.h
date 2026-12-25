@@ -276,6 +276,7 @@ static inline void run_kst(void)
     f.card = true;
     f.card_state = (uint8_t)CARD_STATE_MOUNTED;
     f.stopped = run.stopped;
+    f.offs = v.node_offs;
     f.armed = ble_session()->st == (uint8_t)SNL_ARMED;
     rio_prog_kst_feed(&run.pub, &f);
     kst_panel_feed(&f);

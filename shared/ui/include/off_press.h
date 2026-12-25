@@ -14,6 +14,7 @@
  */
 #pragma once
 
+#include <stdbool.h>
 #include <stdint.h>
 
 #ifdef __cplusplus
@@ -26,8 +27,9 @@ void off_press_note(void);
 /**
  * @brief The servo node's count, from each view before a run steps on it.
  * @param offs srv_view_t's node_offs
+ * @return whether it moved: an OFF was pressed there
  */
-void off_press_node(uint32_t offs);
+bool off_press_node(uint32_t offs);
 
 /**
  * @brief The OFFs pressed at the panel and on the servo node.

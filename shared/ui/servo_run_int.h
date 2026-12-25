@@ -311,12 +311,17 @@ void svs_watch_tab_hold(void);
 /** @brief Each frame, and before each of that run's steps: a link lost or a
  *         fault since its hold ends it until its rail and ports are on. */
 void svs_watch_tab(void);
-/** @brief Whether a person pressed an OFF (off_press.h) since a run, or a
- *         batch of them, was not under way: once for each time.
- *  @param runs a run is under way  @param batch a batch over several ports is,
- *         between two runs too: an OFF there ends the next one
- *  @return true for a run that is to end by it */
-bool svs_watch_off(bool runs, bool batch);
+/** @brief A person's hold for a run is complete: the OFFs pressed before it
+ *         end nothing of it. */
+void svs_watch_off_hold(void);
+/** @brief Whether a person pressed an OFF (off_press.h) since the run under
+ *         way started, or, in a batch, since the run before it: its next
+ *         CONNECT or ON would switch the output on again.  SERVO NODE >
+ *         TEST's run is ended here, as by its STOP TEST.
+ *  @param waits a node port is being set up for a run
+ *  @return SERVO_RUN_C_SUPPLY_OFF, once for each, for a run that is to end by
+ *          it; SERVO_RUN_C_NONE */
+servo_run_code_t svs_watch_off(bool waits);
 /** @brief Whether the INA3221 is the meter and its last window is older than
  *         120ms.  @return true then */
 bool svs_watch_silent(void);

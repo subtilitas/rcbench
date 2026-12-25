@@ -146,7 +146,7 @@ Bildschirm öffnet oder verlässt sich durch Wischen oder Ziehen.
 | Startbildschirm: ein Tipp auf `MENÜ` (200x52px) | öffnet [MENÜ](#menü) |
 | ein Tipp auf `ZURÜCK`, die erste Taste der Fußzeile (96x48px) der Kanalansicht und jeder MENÜ-Seite | Kanalansicht und MENÜ: zur Übersicht; BOND, MODUL-INFO, SPRACHE und HELLIGKEIT: zu MENÜ |
 | ein Tipp auf eine Kachel (ihre Beschriftung endet mit `>`) | öffnet ihre Kanalansicht |
-| ein Druck auf `SCHIENE AUS` oder `PORT AUS` | schaltet die Schiene oder den Port beim Druck aus |
+| ein Druck auf `SCHIENE AUS` oder `PORT AUS` | schaltet die Schiene oder den Port beim Druck aus und beendet ein VERBINDEN, ein VERLASSEN und einen Lauf des Panels an diesem Modul ([Safety](Safety-de.md)) |
 | 2s Halten auf `2s: SCHIENE EIN` oder `2s: PORT EIN` | schaltet sie ein, wenn das Halten auslöst; der Balken der Taste wächst ab 300ms |
 
 `ZURÜCK` zeigt sich blau vom Druck auf die Taste bis zum Loslassen und

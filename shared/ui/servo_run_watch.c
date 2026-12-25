@@ -10,6 +10,7 @@
  * SPDX-License-Identifier: MIT
  */
 #include "off_press.h"
+#include "plane_screen.h"
 #include "srvn_screen.h"
 #include "srvn_test.h"
 
@@ -106,19 +107,31 @@ void svs_watch_tab(void)
     }
 }
 
-bool svs_watch_off(bool runs, bool batch)
+/** @brief The OFFs pressed (off_press.h) with no run under way. */
+static uint32_t offs;
+
+void svs_watch_off_hold(void)
 {
-    static uint32_t was;    /* the count with no run under way */
-    const uint32_t is = off_press_count();
-    if (!runs && !batch) {
-        was = is;
-        return false;
+    offs = off_press_count();
+}
+
+servo_run_code_t svs_watch_off(bool waits)
+{
+    const bool test = snt_running(srvn_screen_test_run());
+    const bool runs = waits || test || servo_screen_start_under_way();
+    if (!runs && !plane_screen_batch_driven()) {
+        svs_watch_off_hold();
+        return SERVO_RUN_C_NONE;
     }
-    if (!runs || is == was) {
-        return false;
+    /* Between two runs of a batch the count stands: the next one ends. */
+    if (!runs || off_press_count() == offs) {
+        return SERVO_RUN_C_NONE;
     }
-    was = is;
-    return true;
+    svs_watch_off_hold();
+    if (test) {
+        srvn_screen_test_end(SNT_END_USER);
+    }
+    return SERVO_RUN_C_SUPPLY_OFF;
 }
 
 bool svs_watch_silent(void)

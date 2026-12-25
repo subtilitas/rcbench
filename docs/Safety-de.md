@@ -191,7 +191,8 @@ Ausgang des PD mini eingeschaltet hat, schaltet ihn aus: SUPPLY, SERVO, ESC
 STICK und RECEIVER (`supply_by_t`); für die 5V der Programmierports auf dem
 Carrier gilt dasselbe. Das Verlassen zählt auch für ein EIN, das angefordert,
 unterwegs oder noch ohne Antwort ist. Ein Ausgang, den eine andere Seite
-eingeschaltet hat, bleibt, wie er ist. Solange ein Programmierport die
+eingeschaltet hat, bleibt, wie er ist; einer, den keine eingeschaltet hat, geht
+aus (unten). Solange ein Programmierport die
 Versorgung hält, steht das AUS aus und geht, sobald der Port loslässt. Die
 Servoversorgung von RECEIVER speist die Ausgänge, die der Empfänger steuert:
 das Verlassen sendet DISARM und AUS im selben Bild
@@ -431,14 +432,41 @@ einmal verbinden.` Die Suiten `test_supply_cycle_kst`, `_hitec`, `_esc` und
 `_yge` drücken OUTPUT OFF in jeder Phase eines VERBINDEN, die ersten zwei auch
 in jeder Phase eines VERLASSEN.
 
-Die Regel endet am Panel: ein OFF, das am Servomodul selbst gedrückt wird,
-sein `PORT AUS` oder `SCHIENE AUS`, steht nicht im Zähler. In der Aus-Zeit
-eines VERBINDEN von KST am Panel gedrückt, oder bevor der IOmcu des Moduls den
-Start hat, hält es nicht: das VERBINDEN läuft weiter und schaltet den Port
-wieder ein. Ein STOP am Modul hält: er rastet ein, und das Modul lässt keinen
-Befehl eines VERBINDEN zu seinem IOmcu durch, bis 2s auf seiner Karte gehalten
-wird oder ein gekoppeltes Panel im APP MODE ein ARM schickt
-(`node_srv_pol_power_on()`, getestet in `test_node_srv_power`).
+Ein OFF, das am Servomodul selbst gedrückt wird, `PORT AUS`, `SCHIENE AUS`
+oder `ALLES AUS` auf seinem Bildschirm KOPPELN, steht auch im Zähler. Das
+Modul zählt sie modulo 4 in den Bits 14 und 15 seines Frames
+(`RCNODE_SF_OFFS_MASK`), und das Panel zählt die Differenz zweier Frames einer
+Verbindung dazu (`srv_node_offs()`): der erste Frame einer Verbindung ist der
+Anfang, ein verlorener Frame oder ein neu gestartetes Modul zählt also kein
+eigenes OFF. Der Frame kommt alle 100ms. Ein Start, den der IOmcu des Moduls
+davor annahm, könnte den Port nach dem OFF einschalten; das Panel verlangt
+deshalb während eines VERBINDEN auch selbst das OFF des Ports
+(`prog_node_off_pressed()`), und der IOmcu hält es gegen das eigene ON der
+Sitzung. Vier Drücke zwischen zwei
+angekommenen Frames zählen als keiner. Ein OFF, das eine Zentrale verlangt,
+und eines, das das Modul selbst auslöst, stehen nicht darin. Ein Panel oder
+Modul ohne diese Bits kennt den Zähler nicht: dort hält ein OFF am
+Modul ein VERBINDEN vom Panel nicht auf, ein STOP am Modul schon
+(`node_srv_pol_power_on()`, geprüft in `test_node_srv_power`).
+
+Ein Lauf endet mit einem OFF, das jemand seit seinem Start gedrückt hat
+(`off_press.h`): `PROG 5V AUS`, `AUSGANG AUS`, eine rote Versorgungszeile
+unter BEREIT, `SCHIENE AUS`, `PORT AUS` und `ALLES AUS` am Panel und die am
+Servomodul. Das gilt für AUTOMATIKTEST, LIMIT RUN, RUDDER AUTO, CENTER,
+SERVOMODUL > TEST, ALLE 9 LESEN und die Ports eines Stapels, auch in der Zeit
+zwischen zwei Läufen eines Haltens. Der Lauf verlangt seine eigenen OFF und
+schaltet nichts wieder ein; der Prüfstand geht auf SAFE.
+`test_servo_run_carrier_stop` und `test_servo_run_node_stop` drücken eines in
+einem Raster über einen ganzen Lauf.
+
+Ein Versorgungsausgang, der an ist, den kein Programmierport hält und den kein
+Bildschirm eingeschaltet hat, geht aus, wenn SUPPLY, SERVO, ESC STICK oder
+RECEIVER verlassen wird (`supply_own_left_nobodys()`): nach einem Neustart nur
+des Panels kann der Ausgang an sein, ohne dass ihn ein Bildschirm
+eingeschaltet hat. Das Band zeigt dann `Netzteilausgang aus: Er war an, aber
+kein Bildschirm hatte ihn eingeschaltet.` Er bleibt an, solange ein Lauf
+arbeitet oder DURCHLEITUNG an ist; das nächste Verlassen danach schaltet ihn
+aus. Die Regel gilt für den Ausgang des PD mini, nicht für PROG 5V.
 
 Die längsten berechneten Schreibfolgen enden innerhalb von 10000ms.
 Diese Zeiten sind berechnet, nicht gemessen: ein KST-Schreiben mit 33 Schritten

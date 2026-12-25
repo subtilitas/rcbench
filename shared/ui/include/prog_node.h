@@ -131,6 +131,16 @@ const char *prog_node_input_why(void);
  */
 bool prog_node_port_on(void);
 
+/**
+ * @brief An OFF was pressed on the node's own screen: under a CONNECT of any
+ *        programmer on a node port the panel asks that port's OFF as well.
+ *        The node names its OFF up to 100ms later, and a start its IOmcu
+ *        took in between switches the port on after it; the IOmcu holds an
+ *        OFF that comes in the session and refuses the port's own ON.
+ *        Before a start is taken the count drops it (panel_srv_offs()).
+ */
+void prog_node_off_pressed(void);
+
 #ifdef __cplusplus
 }
 #endif

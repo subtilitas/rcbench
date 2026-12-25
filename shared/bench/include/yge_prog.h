@@ -417,6 +417,13 @@ uint32_t yge_prog_says(const yge_prog_t *p);
 uint16_t yge_prog_bad(const yge_prog_t *p);
 
 /**
+ * @brief Whether a CONNECT is under way, up to the end of its first read.
+ * @param p the model
+ * @return true while one is
+ */
+bool yge_prog_connecting(const yge_prog_t *p);
+
+/**
  * @brief Whether the page holds a pin, or is asked to: any writer's.  ARM, the
  *        runs that arm the bench and the band's SAFE chip wait for it.
  * @param p The model.

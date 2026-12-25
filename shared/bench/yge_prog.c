@@ -753,6 +753,11 @@ int yge_prog_taken_port(const yge_link_readout_t *rd)
     return yge_prog_port_taken(rd) && rd->port < 4u ? (int)rd->port : -1;
 }
 
+bool yge_prog_connecting(const yge_prog_t *p)
+{
+    return p != NULL && p->flow == YGE_PROG_FLOW_CONNECT;
+}
+
 bool yge_prog_holds_port(const yge_prog_t *p)
 {
     return p != NULL

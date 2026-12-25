@@ -459,7 +459,8 @@ outputs run from the PD mini, switched in the servo supply box under the lanes, 
   and the button reads `6.00V OFF`: it acts on the press, for any finger,
   whoever switched the output on.
 - Leaving RECEIVER switches off an output RECEIVER switched on, an ON still on its
-  way included. An output another screen switched on stays.
+  way included. An output another screen switched on stays; one no screen
+  switched on goes off too, unless PASS-THROUGH is on.
 - Every error, a STOP, a lost heartbeat and a silent link switch it off
   ([Safety](Safety.md#errors)).
 - With no PD mini there is no button: the line reads `NO PD MINI SET UP`

@@ -699,6 +699,11 @@ int esc_prog_taken_port(const esc_link_readout_t *rd)
     return port < 4u ? (int)port : -1;
 }
 
+bool esc_prog_connecting(const esc_prog_t *p)
+{
+    return p != NULL && p->flow == ESC_PROG_FLOW_CONNECT;
+}
+
 bool esc_prog_holds_port(const esc_prog_t *p)
 {
     return p != NULL

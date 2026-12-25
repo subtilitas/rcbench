@@ -301,6 +301,13 @@ def test_a_programmers_start_goes_back_to_its_tap():
     node = _function("panel_srv_frame", "panel_srv.c")
     assert node.index("atomic_fetch_add(&s_offs, 1u);") \
         < node.index("(void)xQueueSend(s_q, &m, 0);")
+    # And the OFFs pressed on the node, as each of its frames is taken.
+    event = _function("panel_srv_blec_event", "panel_srv.c")
+    assert event.index("srv_node_event(&s_ctl, e, now);") \
+        < event.index("atomic_store(&s_node_offs, srv_node_offs(&s_ctl));")
+    offs = _function("panel_srv_offs", "panel_srv.c")
+    for part in ("atomic_load(&s_offs)", "atomic_load(&s_node_offs)"):
+        assert part in offs
 
 
 def test_a_stick_run_hears_of_a_refused_ask():

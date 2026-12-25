@@ -862,8 +862,8 @@ typedef struct {
  *         the difference of two frames, modulo 4; the count never means
  *         ON.  An older node sends 0.  Four presses between two frames that
  *         arrive read as none. @{ */
-#define RCNODE_SF_OFFS_MASK  0xC000u
-#define RCNODE_SF_OFFS_SHIFT 14u
+#define RCNODE_SF_OFFS_MASK  0xC000u /**< the two bits */
+#define RCNODE_SF_OFFS_SHIFT 14u     /**< the lower one's place */
 /** @} */
 
 /** @brief RCNODE_T_SRV events, each collected until the frame that carries

@@ -24,7 +24,6 @@
 #include <string.h>
 
 #include "outputs.h"
-#include "plane_screen.h"
 #include "port_ref.h"
 #include "servo_active.h"
 #include "servo_limrun.h"
@@ -265,27 +264,6 @@ static void watch_cut(servo_run_code_t code)
     taken.watch = false;
 }
 
-/** @brief An OFF a person pressed ends whatever run is under way: its next
- *         CONNECT or ON would switch the output on again.
- *  @return whether one ended */
-static bool off_cut(void)
-{
-    const bool tab = snt_running(srvn_screen_test_run());
-    if (!svs_watch_off(taken.wait || tab || servo_screen_start_under_way(),
-                       plane_screen_batch_driven())) {
-        return false;
-    }
-    if (row.open) {
-        row.cut = (uint16_t)SERVO_RUN_C_SUPPLY_OFF;
-        row.open = false;
-    }
-    if (tab) {
-        srvn_screen_test_end(SNT_END_USER);     /* as its STOP TEST */
-    }
-    watch_cut(SERVO_RUN_C_SUPPLY_OFF);
-    return true;
-}
-
 /** @brief From the hold to the end of the row a link lost, a fault, a meter
  *         that went silent cuts it in the frame it shows, however short it
  *         is, and the start under way with it: a row of CENTER, and any
@@ -293,16 +271,13 @@ static bool off_cut(void)
  *         hold is none, up to the end of the first port. */
 void svs_run_watch(void)
 {
-    if (off_cut()) {
-        return;
-    }
     const bool starts = taken.wait || svs_seq_busy()
                         || (taken.watch && svs_watch_test_starts());
     const bool runs = row.open && !row.rested && taken.own
                       && going(taken.cfg.kind);
     taken.watch = taken.watch && (starts || runs);
-    const servo_run_code_t lost =
-        taken.watch ? svs_watch_code(starts && on_node()) : SERVO_RUN_C_NONE;
+    const servo_run_code_t off = svs_watch_off(taken.wait);
+    const servo_run_code_t lost = off || !taken.watch ? off : svs_watch_code(starts && on_node());
     if (lost != SERVO_RUN_C_NONE) {
         row.cut = row.open ? (uint16_t)lost : row.cut;
         row.open = false;
@@ -1123,7 +1098,7 @@ servo_run_start_t servo_run_start(ui_hold_t *h)
         srvn_screen_test_keep();    /* the bench's test_hold_fired() does it */
     }
     /* The hold is newer than every OFF before it, in a batch too. */
-    (void)svs_watch_off(false, false);
+    svs_watch_off_hold();
     const servo_run_start_t r = begin(kind);
     row_went(true);
     row.open = row.open && r == SERVO_RUN_GO;

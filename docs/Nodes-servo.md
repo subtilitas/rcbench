@@ -137,7 +137,7 @@ hold acts off a button. No screen opens or leaves by a swipe or a drag.
 | the splash: a tap on `MENU` (200x52px) | opens [MENU](#menu) |
 | a tap on `BACK`, the foot row's first button (96x48px) of the channel view and of every page of MENU | the channel view and MENU: the overview; BOND, NODE INFO, LANGUAGE and BRIGHTNESS: MENU |
 | a tap on a tile (its label ends in `>`) | opens its channel view |
-| a press on `RAIL OFF` or `PORT OFF` | switches the rail or the port off on the press |
+| a press on `RAIL OFF` or `PORT OFF` | switches the rail or the port off on the press, and ends a CONNECT, a LEAVE and a run of the panel on this node ([Safety](Safety.md)) |
 | a hold of 2s on `HOLD 2s: RAIL ON` or `HOLD 2s: PORT ON` | switches it on when the hold fires; the button's bar fills from 300ms |
 
 `BACK` shows a blue face from the press on it to the release, and acts on

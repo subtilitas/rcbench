@@ -16,9 +16,11 @@ void off_press_note(void)
     ++s_pressed;
 }
 
-void off_press_node(uint32_t offs)
+bool off_press_node(uint32_t offs)
 {
+    const bool moved = offs != s_node;
     s_node = offs;
+    return moved;
 }
 
 uint32_t off_press_count(void)

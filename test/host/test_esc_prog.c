@@ -723,6 +723,7 @@ static unsigned cut_after_the_hold(int by)
         up_am_rig();
         model_up();
         CHECK_EQ(esc_prog_connect(&g_m, &k_conn), ESC_PROG_MSG_NONE);
+        CHECK(esc_prog_connecting(&g_m));
         model_run(at);
         if (reg(LINK_EW_OP) == LINK_ESC_OP_ENTER) {
             break;
@@ -765,6 +766,7 @@ TEST_CASE(an_off_after_the_first_read_is_not_the_connects)
     up_am_rig();
     model_up();
     connected();
+    CHECK(!esc_prog_connecting(&g_m) && !esc_prog_connecting(NULL));
     ++g_offs;
     g.v.asked_on = false;
     g.v.on = false;
