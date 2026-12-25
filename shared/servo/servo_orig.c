@@ -8,6 +8,9 @@
 
 #include <string.h>
 
+#include "base_bytes.h"
+#include "base_crc32.h"
+
 #include "servo_limrun.h"
 
 /** @brief The layout's number, in the fifth byte. */
@@ -469,42 +472,6 @@ void servo_orig_end(servo_orig_list_t *l, bool passed, bool open,
 
 /* --------------------------------------------------------------- the bytes */
 
-/** @brief A CRC-32 (reflected, 0xEDB88320) of bytes.
- *  @param p the bytes  @param n how many  @return it */
-static uint32_t crc_of(const uint8_t *p, size_t n)
-{
-    uint32_t c = 0xFFFFFFFFu;
-    for (size_t i = 0u; i < n; ++i) {
-        c ^= p[i];
-        for (unsigned b = 0u; b < 8u; ++b) {
-            c = (c >> 1u) ^ ((c & 1u) != 0u ? 0xEDB88320u : 0u);
-        }
-    }
-    return ~c;
-}
-
-/** @brief A number, the low byte first.
- *  @param p receives them  @param v the number  @param n its bytes
- *  @return past them */
-static uint8_t *put(uint8_t *p, uint32_t v, unsigned n)
-{
-    for (unsigned i = 0u; i < n; ++i) {
-        *p++ = (uint8_t)(v >> (8u * i));
-    }
-    return p;
-}
-
-/** @brief The number back.
- *  @param p its first byte  @param n its bytes  @return it */
-static uint32_t get(const uint8_t *p, unsigned n)
-{
-    uint32_t v = 0u;
-    for (unsigned i = 0u; i < n; ++i) {
-        v |= (uint32_t)p[i] << (8u * i);
-    }
-    return v;
-}
-
 /** @brief Bytes as they are.
  *  @param p receives them  @param from the bytes  @param n how many
  *  @return past them */
@@ -537,24 +504,24 @@ _Static_assert(SERVO_ORIG_BYTES == HEAD_BYTES + REC_BYTES * SERVO_ORIG_MAX
 static void put_one(uint8_t *p, const servo_orig_t *o)
 {
     memset(p, 0, REC_BYTES);
-    p = put(p, o->who.family, 1u);
-    p = put(p, o->who.cw ? 1u : 0u, 1u);
+    *p++ = o->who.family;
+    *p++ = o->who.cw ? 1u : 0u;
     p = put_text(p, o->who.unit, sizeof(o->who.unit));
     p = put_text(p, o->who.id, sizeof(o->who.id));
     p = put_text(p, o->who.model, sizeof(o->who.model));
-    p = put(p, o->who.mid, 2u);
-    p = put(p, o->no, 4u);
-    p = put(p, o->last, 4u);
-    p = put(p, o->when, 4u);
+    p = base_put_le16(p, o->who.mid);
+    p = base_put_le32(p, o->no);
+    p = base_put_le32(p, o->last);
+    p = base_put_le32(p, o->when);
     for (unsigned f = 0u; f < SERVO_ORIG_FIELDS; ++f) {
-        p = put(p, o->value[f], 2u);
-        p = put(p, o->left[f], 2u);
-        p = put(p, o->sent[f], 2u);
+        p = base_put_le16(p, o->value[f]);
+        p = base_put_le16(p, o->left[f]);
+        p = base_put_le16(p, o->sent[f]);
     }
-    p = put(p, o->wide[0], 2u);
-    p = put(p, o->wide[1], 2u);
-    p = put(p, (uint8_t)o->side[0], 1u);
-    p = put(p, (uint8_t)o->side[1], 1u);
+    p = base_put_le16(p, o->wide[0]);
+    p = base_put_le16(p, o->wide[1]);
+    *p++ = (uint8_t)o->side[0];
+    *p++ = (uint8_t)o->side[1];
     (void)put_text(p, o->file, sizeof(o->file));
 }
 
@@ -567,18 +534,18 @@ static void get_one(servo_orig_t *o, const uint8_t *p)
     p = get_text(o->who.unit, p + 2u, sizeof(o->who.unit));
     p = get_text(o->who.id, p, sizeof(o->who.id));
     p = get_text(o->who.model, p, sizeof(o->who.model));
-    o->who.mid = (uint16_t)get(p, 2u);
-    o->no      = get(p + 2u, 4u);
-    o->last    = get(p + 6u, 4u);
-    o->when    = get(p + 10u, 4u);
+    o->who.mid = base_le16(p);
+    o->no      = base_le32(p + 2u);
+    o->last    = base_le32(p + 6u);
+    o->when    = base_le32(p + 10u);
     p += 14u;
     for (unsigned f = 0u; f < SERVO_ORIG_FIELDS; ++f, p += 6u) {
-        o->value[f] = (uint16_t)get(p, 2u);
-        o->left[f]  = (uint16_t)get(p + 2u, 2u);
-        o->sent[f]  = (uint16_t)get(p + 4u, 2u);
+        o->value[f] = base_le16(p);
+        o->left[f]  = base_le16(p + 2u);
+        o->sent[f]  = base_le16(p + 4u);
     }
-    o->wide[0] = (uint16_t)get(p, 2u);
-    o->wide[1] = (uint16_t)get(p + 2u, 2u);
+    o->wide[0] = base_le16(p);
+    o->wide[1] = base_le16(p + 2u);
     o->side[0] = (int8_t)p[4];
     o->side[1] = (int8_t)p[5];
     (void)get_text(o->file, p + 6u, sizeof(o->file));
@@ -589,20 +556,21 @@ size_t servo_orig_put(const servo_orig_list_t *l,
 {
     uint8_t *p = buf;
     memcpy(p, k_magic, sizeof(k_magic));
-    p = put(p + sizeof(k_magic), LAYOUT, 1u);
-    p = put(p, l->n, 1u);
-    p = put(p, l->done_n, 1u);
-    p = put(p, 0u, 1u);
-    p = put(p, l->seq, 4u);
+    p += sizeof(k_magic);
+    *p++ = LAYOUT;
+    *p++ = l->n;
+    *p++ = l->done_n;
+    *p++ = 0u;
+    p = base_put_le32(p, l->seq);
     for (unsigned i = 0u; i < l->n; ++i, p += REC_BYTES) {
         put_one(p, &l->rec[i]);
     }
     for (unsigned i = 0u; i < l->done_n; ++i) {
         p = put_text(p, l->done[i].id, sizeof(l->done[i].id));
-        p = put(p, l->done[i].value[0], 2u);
-        p = put(p, l->done[i].value[1], 2u);
+        p = base_put_le16(p, l->done[i].value[0]);
+        p = base_put_le16(p, l->done[i].value[1]);
     }
-    p = put(p, crc_of(buf, (size_t)(p - buf)), 4u);
+    p = base_put_le32(p, base_crc32_fast(0u, buf, (size_t)(p - buf)));
     return (size_t)(p - buf);
 }
 
@@ -625,10 +593,11 @@ bool servo_orig_get(servo_orig_list_t *l, const uint8_t *buf, size_t n)
     }
     const size_t body = HEAD_BYTES + REC_BYTES * (size_t)buf[5]
                         + DONE_BYTES * (size_t)buf[6];
-    if (n < body + 4u || crc_of(buf, body) != get(&buf[body], 4u)) {
+    if (n < body + 4u
+        || base_crc32_fast(0u, buf, body) != base_le32(&buf[body])) {
         return false;
     }
-    const uint32_t seq = get(&buf[8], 4u);
+    const uint32_t seq = base_le32(&buf[8]);
     if (seq <= l->seq) {
         return false;
     }
@@ -642,8 +611,8 @@ bool servo_orig_get(servo_orig_list_t *l, const uint8_t *buf, size_t n)
     }
     for (unsigned i = 0u; i < l->done_n; ++i, p += 4u) {
         p = get_text(l->done[i].id, p, sizeof(l->done[i].id));
-        l->done[i].value[0] = (uint16_t)get(p, 2u);
-        l->done[i].value[1] = (uint16_t)get(p + 2u, 2u);
+        l->done[i].value[0] = base_le16(p);
+        l->done[i].value[1] = base_le16(p + 2u);
     }
     return true;
 }

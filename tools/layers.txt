@@ -119,7 +119,7 @@ shared/link: shared/base shared/mstime
 shared/logfile: shared/clock
 shared/rxbus: protocols/crsf protocols/exbus protocols/ppmin protocols/sbus
     protocols/sumd shared/base
-shared/servo: shared/mstime shared/text
+shared/servo: shared/base shared/mstime shared/text
 shared/theme: shared/gfx
 
 [code 1 | Modules that use no other | Module, die kein anderes benutzen]
