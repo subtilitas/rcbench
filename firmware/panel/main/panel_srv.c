@@ -129,6 +129,7 @@ static srv_errs_t    s_errs_seen; /**< the counts panel_srv_errors() gave
 static atomic_bool   s_off_late; /**< an OFF of the node is late now */
 static atomic_uint   s_offs;     /**< OFFs of a port or the rail asked at the
                                       panel, counted */
+static atomic_uint   s_node_offs; /**< srv_node_offs(), `blec`'s */
 static atomic_bool   s_open;     /**< SERVO NODE is on top */
 static srv_go_t      s_go;        /**< the run by the hold here, under s_mux */
 static atomic_bool   s_run_scope; /**< a run on a node port stands, frame task's */
@@ -552,6 +553,9 @@ void panel_srv_blec_event(const bleu_evt_t *e, uint32_t now)
 {
     if (s_q != NULL) {
         srv_node_event(&s_ctl, e, now);
+        /* Before anything else of the frame is told: a session or a run
+         * that sees the port off finds the OFF counted. */
+        atomic_store(&s_node_offs, srv_node_offs(&s_ctl));
     }
 }
 
@@ -885,7 +889,7 @@ uint32_t panel_srv_errors(void)
 
 uint32_t panel_srv_offs(void)
 {
-    return (uint32_t)atomic_load(&s_offs);
+    return (uint32_t)atomic_load(&s_offs) + (uint32_t)atomic_load(&s_node_offs);
 }
 
 bool panel_srv_off_late(void)

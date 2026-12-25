@@ -295,6 +295,7 @@ static unsigned cut_after_the_hold(int by)
         rig_up();
         model_up();
         CHECK_EQ(yge_prog_connect(&g_m, &k_conn), YGE_PROG_MSG_NONE);
+        CHECK(yge_prog_connecting(&g_m));
         model_run(at);
         if (commands_of(LINK_YGE_OP_ENTER) > 0) {
             break;

@@ -3248,6 +3248,9 @@ UI_TEXT(SUP_BACK_I, 94,
 UI_TEXT(SUP_BACK_VI, 94,
     "Set points stay at %.2fV and %.2fA until the output is off.",
     "Sollwerte bleiben bei %.2fV und %.2fA, bis der Ausgang aus ist.")
+UI_TEXT(SUP_NOBODYS_OFF, 94,
+    "Supply output off: it was on, but no screen had switched it on.",
+    "Netzteilausgang aus: Er war an, aber kein Bildschirm hatte ihn eingeschaltet.")
 UI_TEXT(SUP_LINE_PORT, 0,
     "Servo programmer.",
     "Servoprogrammierung.")

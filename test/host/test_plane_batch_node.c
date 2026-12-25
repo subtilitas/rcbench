@@ -6,6 +6,7 @@
  * SPDX-License-Identifier: MIT
  */
 #include "branch_rig.h"
+#include "supply_screen.h"
 #include "plane_batch_node_rig.h"
 #include "servo_end_ask.h"
 
@@ -173,6 +174,32 @@ TEST_CASE(an_end_near_the_center_is_asked_about_on_a_node)
     }
 }
 
+/* An output of the PD mini that no screen owns stays while a batch is driven,
+ * between its ports too, and goes off with the next leave after it. */
+TEST_CASE(an_output_of_nobodys_stays_while_a_batch_is_driven)
+{
+    supply_cmd_t c;
+    bn_up(3u, 30u, RCNODE_SSRC_BENCH);
+    bn_open();
+    bn_start(PLANE_RUN_LIMIT_RUN, false);
+    CHECK(bn_ready());
+    while (supply_screen_poll_cmd(&c)) { }
+    bn_hold();
+    supply_screen_set_output(true);
+    CHECK_EQ(supply_screen_owner(), SUPPLY_BY_NONE);
+    unsigned n = 0u;
+    for (; n < 5000u && pb_driven(); ++n) {
+        supply_screen_left(SUPPLY_BY_SUPPLY);
+        CHECK(!supply_screen_off_pending());
+        bn_ms(20u);
+    }
+    CHECK(n > 100u);
+    supply_screen_left(SUPPLY_BY_SUPPLY);
+    CHECK(supply_screen_off_pending());
+    supply_screen_set_output(false);
+    bn_down();
+}
+
 /** @brief The set points a grant has to name for @p kind. */
 static bool names(const rcnode_ctl_t *g, uint16_t mv)
 {
@@ -252,6 +279,7 @@ TEST_CASE(the_hold_here_alone_runs_every_kind)
 
 int main(void)
 {
+    RUN(an_output_of_nobodys_stays_while_a_batch_is_driven);
     RUN(the_hold_here_alone_runs_every_kind);
     RUN(the_axis_is_found_on_a_node_port);
     RUN(a_test_makes_its_slot_and_takes_it_back);

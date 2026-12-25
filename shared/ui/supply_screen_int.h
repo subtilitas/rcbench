@@ -285,6 +285,8 @@ typedef struct {
      */
     float cv,                               /**< voltage set point given to the supply, V */
           ci;                               /**< current limit given to the supply, A */
+    bool            tell_off;    /**< an output nobody owned is switched off
+                                      for a leave: told once it reads off  */
     /** @brief Who switched the output on, what is asked of the supply and
      *         which programming port holds it */
     supply_own_t    own;

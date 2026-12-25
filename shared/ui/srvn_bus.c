@@ -298,6 +298,7 @@ void snb_step(snb_t *s, const snb_in_t *in, uint32_t now)
     if (!snb_running(s)) {
         if (s != NULL && v != NULL) {
             s->stops = v->stops;
+            s->offs = v->node_offs;
         }
         return;
     }
@@ -308,6 +309,10 @@ void snb_step(snb_t *s, const snb_in_t *in, uint32_t now)
     /* An error of the bench stops the node without the STOP latch. */
     if (v->stopped || v->stops != s->stops) {
         finish(s, (uint8_t)SNB_END_STOP);
+        return;
+    }
+    if (v->node_offs != s->offs) {
+        finish(s, (uint8_t)SNB_END_LEFT);   /* as an OFF on SERVO NODE */
         return;
     }
     const uint32_t age = (uint32_t)(now - s->t0);

@@ -1308,8 +1308,10 @@ static bool cycle_end(kst_prog_t *p, const kst_link_outcome_t *o)
 static void outcome(kst_prog_t *p, const kst_link_outcome_t *o)
 {
     const unsigned op = o->op;
-    /* What an OFF since the CONNECT cut of it: no fault of the servo's. */
-    const bool off = (op == LINK_KST_OP_ENTER || op == LINK_KST_OP_READ_ALL)
+    /* What an OFF since the CONNECT cut of it, up to its first read: no
+     * fault of the servo's.  A later read of the session is none of it. */
+    const bool off = (op == LINK_KST_OP_ENTER
+                      || (op == LINK_KST_OP_READ_ALL && p->connect_read))
                      && off_asked(p);
     bool said = false;
 

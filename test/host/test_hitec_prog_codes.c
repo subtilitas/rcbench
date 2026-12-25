@@ -784,8 +784,23 @@ TEST_CASE(a_port_closed_or_taken_under_the_model_ends_its_session)
     CHECK_EQ(msg(), HITEC_PROG_MSG_HELD_OTHER);
 }
 
+/* An OFF in a session that has read names no CONNECT: a later read that
+ * fails names its address. */
+TEST_CASE(an_off_after_the_first_read_is_not_the_connects)
+{
+    rig();
+    servo_d485();
+    connected();
+    ++g_offs;
+    g_drv.d_bad_sum_plus1 = 0x32u + 1u;
+    CHECK_EQ(hitec_prog_read(model()), HITEC_PROG_MSG_NONE);
+    until(HITEC_PROG_HELD);
+    CHECK_EQ(msg(), HITEC_PROG_MSG_READ_FAIL);
+}
+
 int main(void)
 {
+    RUN(an_off_after_the_first_read_is_not_the_connects);
     RUN(every_refusal_of_the_page_has_its_message);
     RUN(every_outcome_kind_and_result_has_its_message);
     RUN(an_open_cut_by_a_stop_holds_the_port_stopped);

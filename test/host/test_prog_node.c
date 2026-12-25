@@ -10,6 +10,8 @@
  */
 #include "servo_screen_rig.h"
 
+#include "esc_wire_node.h"
+#include "esc_wire_panel.h"
 #include "hitec_panel.h"
 #include "kst_panel.h"
 #include "port_ref.h"
@@ -18,6 +20,7 @@
 #include "servo_ready_int.h"
 #include "splash_screen.h"
 #include "srvn_screen.h"
+#include "yge_panel.h"
 
 /** @brief The node's view as the frame task hands it on: copied by
  *         srvn_screen_set_view(), so each change is handed on again. */
@@ -231,8 +234,88 @@ TEST_CASE(the_hitec_card_on_a_node_port)
     scr->render(&cv, 0);
 }
 
+/** @brief The ports whose OFF the panel asks since the last call. */
+static uint16_t offs_asked(void)
+{
+    uint16_t ports = 0u;
+    srvn_req_t q;
+    while (srvn_screen_take(&q)) {
+        ports |= q.kind == SRVN_REQ_PORT && q.on == 0u ? q.a : 0u;
+    }
+    return ports;
+}
+
+/** @brief One more OFF pressed on the node, as its next view names it.
+ *  @return the ports whose OFF the panel asks for it */
+static uint16_t off_on_node(void)
+{
+    (void)offs_asked();
+    ++g_v.node_offs;
+    srvn_screen_set_view(&g_v, 0u);
+    return offs_asked();
+}
+
+/* An OFF on the node under a CONNECT: the panel asks the OFF of that
+ * programmer's own port, S2 for ESC WIRE and S7 for YGE, and none without a
+ * CONNECT. */
+TEST_CASE(an_off_on_the_node_asks_the_off_of_the_connects_port)
+{
+    fresh();
+    node(3u, 0u, 0u);
+    esc_wire_node_pick(false, 2u);
+    esc_wire_node_pick(true, 7u);
+    CHECK_EQ(off_on_node(), 0u);
+
+    hitec_prog_t *h = hitec_panel_model();
+    hitec_prog_feed_t f;
+    memset(&f, 0, sizeof(f));
+    f.now_ms = 1000u;
+    f.rd.phase = HITEC_LINK_READY;
+    f.rd.known = true;
+    f.rd.flags = LINK_HT_F_RAIL;
+    f.target = 1u;
+    f.port_pin[0] = 13u;
+    f.port_pin_known = 1u;
+    f.rx_mark = (uint8_t)HITEC_RX_LINK_HELD;
+    hitec_prog_init(h);
+    hitec_prog_feed(h, &f);
+    CHECK_EQ(hitec_prog_connect(h), HITEC_PROG_MSG_NONE);
+    CHECK(hitec_prog_connecting(h));
+    CHECK_EQ(off_on_node(), 1u << 2);
+    hitec_prog_init(h);
+
+    esc_prog_t *e = esc_wire_panel_model();
+    static esc_prog_feed_t ef;
+    static const esc_prog_connect_t k_esc = {
+        2u, { LINK_ESC_SWITCHED, 7400u, 1000u, 3000u, 1000u } };
+    ef.rd.phase = ESC_LINK_READY;
+    ef.rd.known = true;
+    esc_prog_init(e);
+    esc_prog_feed(e, &ef);
+    CHECK_EQ(off_on_node(), 0u);
+    CHECK_EQ(esc_prog_connect(e, &k_esc), ESC_PROG_MSG_NONE);
+    CHECK_EQ(off_on_node(), 1u << 1);
+    esc_prog_init(e);
+
+    yge_prog_t *y = yge_panel_model();
+    static yge_prog_feed_t yf;
+    static const yge_prog_connect_t k_yge = {
+        0u, { LINK_YGE_SWITCHED, 7400u, 1000u, 3000u } };
+    yf.rd.phase = YGE_LINK_READY;
+    yf.rd.known = true;
+    yge_prog_init(y);
+    yge_prog_feed(y, &yf);
+    CHECK_EQ(off_on_node(), 0u);
+    CHECK_EQ(yge_prog_connect(y, &k_yge), YGE_PROG_MSG_NONE);
+    CHECK_EQ(off_on_node(), 1u << 6);
+    yge_prog_init(y);
+    esc_wire_node_pick(false, 0u);
+    esc_wire_node_pick(true, 0u);
+}
+
 int main(void)
 {
+    RUN(an_off_on_the_node_asks_the_off_of_the_connects_port);
     RUN(the_node_port_is_named_in_both_languages);
     RUN(every_reason_names_the_port);
     RUN(the_ask_lists_the_other_ports_that_go_off);

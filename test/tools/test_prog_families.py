@@ -55,6 +55,7 @@ HOOKS = {
 BY_HAND = {
     "iomcu/src/main.c main": "each port's own hardware hooks at the start",
     "panel_rio_prog.c command": "a message's kind picks its own union member",
+    "prog_node.c prog_node_off_pressed": "each session has its own port",
     "link_gate.c link_gate_drive": "the drive pages by their numbers",
     "srv_accept.c srv_accept_need": "screens, each with its own condition",
     "srvn_bus_draw.c wire_tag": "a bus's name",

@@ -27,16 +27,16 @@ TEST_CASE(a_stop_in_a_hitec_session_gives_the_port_back)
         CHECK(servo_screen_limit_running());
         press_stop();
         servo_screen_cancel_arm();
-        hl.armed = false;
+        hlp.armed = false;
         servo_screen_set_armed(false);
         hl_ms(3000u);
         CHECK(!servo_screen_limit_running());
         g_stopped = false;          /* STOP held 2s: the latch reset */
         g_safe = true;
         hl_ms(10000u);
-        if (hitec_prog_state(model()) != HITEC_PROG_PWM || hl.pd_out) {
+        if (hitec_prog_state(model()) != HITEC_PROG_PWM || hlp.pd_out) {
             T_FAIL("stopped at %ums: programmer %d, supply %d", (unsigned)at,
-                   (int)hitec_prog_state(model()), hl.pd_out);
+                   (int)hitec_prog_state(model()), hlp.pd_out);
         }
         hl_fresh(false);                /* and the next one starts */
         hl_settings(SERVO_LIMRUN_FAM_HITEC_D, true);

@@ -146,7 +146,7 @@ Bildschirm öffnet oder verlässt sich durch Wischen oder Ziehen.
 | Startbildschirm: ein Tipp auf `MENÜ` (200x52px) | öffnet [MENÜ](#menü) |
 | ein Tipp auf `ZURÜCK`, die erste Taste der Fußzeile (96x48px) der Kanalansicht und jeder MENÜ-Seite | Kanalansicht und MENÜ: zur Übersicht; BOND, MODUL-INFO, SPRACHE und HELLIGKEIT: zu MENÜ |
 | ein Tipp auf eine Kachel (ihre Beschriftung endet mit `>`) | öffnet ihre Kanalansicht |
-| ein Druck auf `SCHIENE AUS` oder `PORT AUS` | schaltet die Schiene oder den Port beim Druck aus |
+| ein Druck auf `SCHIENE AUS` oder `PORT AUS` | schaltet die Schiene oder den Port beim Druck aus und beendet ein VERBINDEN, ein VERLASSEN und einen Lauf des Panels an diesem Modul ([Safety](Safety-de.md)) |
 | 2s Halten auf `2s: SCHIENE EIN` oder `2s: PORT EIN` | schaltet sie ein, wenn das Halten auslöst; der Balken der Taste wächst ab 300ms |
 
 `ZURÜCK` zeigt sich blau vom Druck auf die Taste bis zum Loslassen und
@@ -1063,6 +1063,7 @@ Solange sie steht:
 | SRV_GRANT erneut mit denselben Bytes | das Wort des Laufs: seine 30000ms beginnen neu |
 | SRV_GRANT, das unter derselben Nummer abweicht, oder jedes andere bei ARMED | abgelehnt; die Freigabe endet |
 | 30000ms kein Wort des Laufs, SAFE oder ARMED | die Freigabe endet |
+| `SCHIENE AUS`, `PORT AUS` oder `ALLES AUS` auf dem Schirm des Moduls gedrückt | der Ausgang geht sofort aus; das Panel beendet den Lauf, das Einrichten oder die Reihe mit dem nächsten Frame des Moduls (alle 100ms) und damit die Freigabe. Kein `STOP GESETZT` entsteht dabei, und der nächste Port braucht ein neues Halten. Ein EIN, das vom Panel schon unterwegs ist, wird noch angenommen und geht mit dem Ende des Laufs aus |
 | APP MODE aus oder der Bond weg | die Freigabe endet |
 | das Ende des Laufs, SRV_ARM, SRV_ACCEPT, STOP auf einer der beiden Seiten, PANEL LOST, Ende der Verbindung, der IOmcu 1000ms still | die Freigabe endet |
 

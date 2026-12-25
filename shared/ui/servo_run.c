@@ -276,8 +276,14 @@ void svs_run_watch(void)
     const bool runs = row.open && !row.rested && taken.own
                       && going(taken.cfg.kind);
     taken.watch = taken.watch && (starts || runs);
-    const servo_run_code_t lost =
-        taken.watch ? svs_watch_code(starts && on_node()) : SERVO_RUN_C_NONE;
+    servo_run_code_t lost = svs_watch_off(taken.wait);
+    if (lost == SERVO_RUN_C_NONE && taken.watch) {
+        lost = svs_watch_code(starts && on_node());
+    } else if (lost != SERVO_RUN_C_NONE && on_node()) {
+        /* A STOP or an error there says more than an OFF pressed with it. */
+        const servo_run_code_t halt = srn_halt();
+        lost = halt != SERVO_RUN_C_NONE ? halt : lost;
+    }
     if (lost != SERVO_RUN_C_NONE) {
         row.cut = row.open ? (uint16_t)lost : row.cut;
         row.open = false;

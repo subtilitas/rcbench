@@ -145,7 +145,9 @@ uint32_t panel_srv_errors(void);
 
 /**
  * @brief The OFFs of a servo node's port or rail asked at the panel, counted
- *        as each leaves the screen, before it goes to the node.  Any task.
+ *        as each leaves the screen, before it goes to the node, and those
+ *        pressed on the node's own screen, counted as its frame names them
+ *        (srv_node_offs()).  Any task.
  * @return The count, modulo 2^32.
  */
 uint32_t panel_srv_offs(void);

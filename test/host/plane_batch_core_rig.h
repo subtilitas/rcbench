@@ -30,6 +30,7 @@ static inline void halt_see(void)
                            | (c.f.flags & ~RCNODE_SF_RAIL));
     v.node_errs = c.node_errs;
     v.stopped = run.stopped;
+    v.node_offs = c.node_offs;
 }
 
 /** @brief The plane of @p n servos on that node, its page open.

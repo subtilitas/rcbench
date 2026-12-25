@@ -343,16 +343,24 @@ TEST_CASE(an_on_asked_and_not_collected_goes_with_the_leave)
 
 TEST_CASE(leaving_leaves_an_output_receiver_did_not_switch_on)
 {
-    static const supply_by_t by[] = { SUPPLY_BY_NONE, SUPPLY_BY_SUPPLY,
-                                      SUPPLY_BY_SERVO, SUPPLY_BY_STICK };
+    static const supply_by_t by[] = { SUPPLY_BY_SUPPLY, SUPPLY_BY_SERVO,
+                                      SUPPLY_BY_STICK };
 
+    /* One nobody switched on here goes off, and the band says so. */
+    start(true);
+    pd.on = true;
+    frames(4u);
+    CHECK_EQ(supply_screen_owner(), SUPPLY_BY_NONE);
+    ui_router_goto(SCREEN_OVERVIEW);
+    frames(4u);
+    CHECK(!pd.on);
+    CHECK(ui_router_alert() != NULL);
+    if (ui_router_alert() != NULL) {
+        CHECK_STR_EQ(ui_router_alert(), TR(SUP_NOBODYS_OFF));
+    }
     for (size_t k = 0u; k < sizeof(by) / sizeof(by[0]); ++k) {
         start(true);
-        if (by[k] == SUPPLY_BY_NONE) {
-            pd.on = true;
-        } else {
-            supply_screen_ask_on(by[k]);
-        }
+        supply_screen_ask_on(by[k]);
         frames(4u);
         CHECK(pd.on);
         CHECK_EQ(supply_screen_owner(), by[k]);

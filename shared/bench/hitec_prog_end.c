@@ -19,7 +19,9 @@ bool hitec_prog_cmd_late(const hitec_prog_cmd_t *c, uint32_t errors, uint32_t of
 
 hitec_prog_msg_id_t hpe_cut_by(const hitec_prog_t *p, hitec_prog_msg_id_t m)
 {
-    return p->f.offs != p->offs && p->f.errors == p->errors
+    /* Up to the CONNECT's first read (have_servo): a later operation of the
+     * session has its own reason. */
+    return !p->have_servo && p->f.offs != p->offs && p->f.errors == p->errors
                ? HITEC_PROG_MSG_OFF_ASKED : m;
 }
 
