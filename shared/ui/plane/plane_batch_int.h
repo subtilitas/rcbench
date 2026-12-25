@@ -2,7 +2,8 @@
  * @file
  * @brief The batch of the PLANE screen: its driver, plane_batch_run.c, which
  *        ties the steps (plane_batch.h) to the runs (servo_run.h);
- *        what a run needs, plane_batch_ready.c; the card (plane_ctl.h),
+ *        what a run needs, plane_batch_ready.c; FINE CENTER,
+ *        plane_batch_fine.c; the card (plane_ctl.h),
  *        plane_batch_card.c; the reasons in words, plane_batch_why.c;
  *        its controls, plane_batch_parts.c; the drawing,
  *        plane_batch_draw.c.  Private to shared/ui/plane.
@@ -196,6 +197,41 @@ void pb_forget(void);
 /** @brief The direction of the position now: what a person said in the run,
  *         else the plane's.  @return It; not known for none. */
 const plane_learned_t *pb_way_now(void);
+/* --------------------------------------------------- plane_batch_fine.c */
+
+/** @brief Which way a KST servo's center turns it; SERVO_FINE_KST_SIGN until
+ *         this is called.  With SERVO_FINE_SIGN_NONE no batch has a FINE
+ *         CENTER.  @param sign A servo_fine_sign_t. */
+void pb_fine_sign(uint8_t sign);
+/** @brief The positions that have a FINE CENTER still to come, to the
+ *         steps. */
+void pb_fine_want(void);
+/** @brief Whether the step is FINE CENTER's.  @return true then */
+bool pb_fine_step(void);
+/** @brief FINE CENTER's part of a configuration.  @param c Receives it. */
+void pb_fine_cfg(servo_run_cfg_t *c);
+/** @brief Its hold has started it, or another step came: what the last run
+ *         showed goes. */
+void pb_fine_began(void);
+/** @brief The frame: its page, a held key and the page's hold.
+ *  @param dt_s The frame's time, s. */
+void pb_fine_tick(float dt_s);
+/** @brief A finger on the panel, anywhere: the time without one starts
+ *         anew. */
+void pb_fine_touch(void);
+/** @brief A press on a control.  @param id The control. */
+void pb_fine_press(uint8_t id);
+/** @brief The finger slid off its control. */
+void pb_fine_leave(void);
+/** @brief A finger lifted.  @param p The control it was on.
+ *  @param evt The event.  @return whether the control was one of the holds */
+bool pb_fine_up(const plane_part_t *p, const touch_event_t *evt);
+/** @brief A tap.  @param id The control.  @return false for another's */
+bool pb_fine_act(uint8_t id);
+/** @brief The run is over: its end to the steps, the row and the card.
+ *  @param ended How. */
+void pb_fine_over(plane_ended_t ended);
+
 /* --------------------------------------------------- plane_batch_card.c */
 
 /** @brief RUNS opens: the plane's last batch is read. */

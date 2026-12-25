@@ -20,7 +20,7 @@ export const GROUP_COLUMNS = 'group,up_left_deg,down_right_deg,reserve_pct,toler
 export const PLANE_COLUMNS = 'position,name,servo,port,supply_v,axis,sign,at_1000us,state,run';
 export const BATCH_COLUMNS_1 = 'position,servo,port,state,reason,up_left_deg,down_right_deg,reserve_pct,tolerance_deg,throw_1000us_deg,throw_2000us_deg,end_1000us_us,end_2000us_us,binds,bind_1000us_us,bind_2000us_us,idle_ma,peak_ma,maker,family,model,serial,value_1,value_2,neutral_dus,lower_dus,upper_dus,reversed,drive,run';
 export const BATCH_COLUMNS_2 = 'position,servo,port,state,reason,up_left_deg,down_right_deg,reserve_pct,tolerance_deg,throw_1000us_deg,throw_2000us_deg,end_1000us_us,end_2000us_us,binds,bind_1000us_us,bind_2000us_us,idle_ma,peak_ma,maker,family,model,serial,value_1,value_2,neutral_dus,lower_dus,upper_dus,reversed,drive,run,line_deg,travel_ms,hold_ma,free_1000us_ma,free_2000us_ma,way_1000us,current_of,supply_v,restore_1,restore_2';
-export const BATCH_COLUMNS = 'position,servo,port,state,reason,up_left_deg,down_right_deg,reserve_pct,tolerance_deg,throw_1000us_deg,throw_2000us_deg,end_1000us_us,end_2000us_us,binds,bind_1000us_us,bind_2000us_us,idle_ma,peak_ma,maker,family,model,serial,value_1,value_2,neutral_dus,lower_dus,upper_dus,reversed,drive,run,line_deg,travel_ms,hold_ma,free_1000us_ma,free_2000us_ma,way_1000us,current_of,supply_v,restore_1,restore_2,left_1000us_pct,left_2000us_pct';
+export const BATCH_COLUMNS = 'position,servo,port,state,reason,up_left_deg,down_right_deg,reserve_pct,tolerance_deg,throw_1000us_deg,throw_2000us_deg,end_1000us_us,end_2000us_us,binds,bind_1000us_us,bind_2000us_us,idle_ma,peak_ma,maker,family,model,serial,value_1,value_2,neutral_dus,lower_dus,upper_dus,reversed,drive,run,line_deg,travel_ms,hold_ma,free_1000us_ma,free_2000us_ma,way_1000us,current_of,supply_v,restore_1,restore_2,left_1000us_pct,left_2000us_pct,center,neutral_was_dus';
 
 /** The words of the files, each at its number. */
 export const TYPES = ['glider', 'aerobatics', 'motor', 'delta', 'helicopter', 'servos'] as const;
@@ -32,6 +32,7 @@ export const STATES = ['open', 'passed', 'failed', 'skipped', 'free', 'binds'] a
 export const PULSES = ['standard', 'narrow_760', 'wide'] as const;
 export const BOUND = ['', 'none', '1000us', '2000us', 'both'] as const;
 export const MAKERS = ['', 'kst', 'hitec_d', 'hitec_c', 'other'] as const;
+export const CENTERS = ['', 'straight', 'set'] as const;
 
 /** The least and the most of each count, by type and by ASKS; null for one the type does not have. */
 export const ASK_RANGE: readonly (readonly (readonly [number, number] | null)[])[] = [
@@ -170,6 +171,7 @@ export const CHECKS: readonly Words[] = [
   ['Check the linkage: does something touch or jam?', 'Prüfe die Anlenkung: Stößt oder klemmt etwas?'],
   ['Is the node firm on this surface, and does the servo move it? Then repeat.', 'Sitzt das Modul fest auf diesem Ruder, und bewegt das Servo es? Dann wiederhole.'],
   ['Check the servo\'s NEUTRAL in its programmer.', 'Prüfe NEUTRAL des Servos im Programmer.'],
+  ['Set the linkage closer by hand, then the center again.', 'Stelle die Anlenkung von Hand näher ein, dann die Mitte noch einmal.'],
   ['Set PULSE MIN and MAX wider in SERVO, then repeat.', 'Stelle in SERVO PULSE MIN und MAX weiter, dann wiederhole.'],
   ['Move the linkage at the servo horn, or ask for smaller angles.', 'Hänge die Anlenkung am Servohebel um oder wähle kleinere Ausschläge.'],
   ['Its report in FILES names the limit.', 'Der Bericht in DATEIEN nennt ihn.'],
@@ -255,31 +257,32 @@ export const WHY: Readonly<Record<number, readonly [Words, number]>> = {
   309: [['No end found after the write', 'Kein Ende nach dem Schreiben'], 14],
   310: [['It jams before the center', 'Es klemmt schon vor der Mitte'], 14],
   311: [['The servo\'s center is off', 'Servo-Mitte liegt falsch'], 16],
-  312: [['The servo needs wider pulses', 'Servo braucht weitere Pulse'], 17],
-  313: [['The servo cannot turn that far', 'So weit dreht das Servo nicht'], 18],
+  325: [['Center is out of its range', 'Mitte außerhalb des Bereichs'], 17],
+  312: [['The servo needs wider pulses', 'Servo braucht weitere Pulse'], 18],
+  313: [['The servo cannot turn that far', 'So weit dreht das Servo nicht'], 19],
   314: [['New end points change nothing', 'Neue Endpunkte ändern nichts'], 15],
   315: [['A value was far from the rest', 'Ein Wert lag weit daneben'], 15],
   316: [['The angle missed at the end', 'Ausschlag passte am Ende nicht'], 15],
   317: [['The surface stops too early', 'Das Ruder stößt zu früh an'], 14],
-  318: [['A limit of the test was passed', 'Ein Grenzwert ist überschritten'], 19],
-  319: [['No servo seen at this port', 'Kein Servo an diesem Port'], 20],
+  318: [['A limit of the test was passed', 'Ein Grenzwert ist überschritten'], 20],
+  319: [['No servo seen at this port', 'Kein Servo an diesem Port'], 21],
   320: [['The servo pushes at the center', 'Servo drückt in der Mitte'], 11],
   321: [['Current rises beside the center', 'Strom steigt neben der Mitte'], 14],
-  322: [['An end not written: your choice', 'Ein Ende nicht geschrieben'], 21],
-  323: [['The surface is too steep', 'Das Ruder steht zu steil'], 22],
-  400: [['It could not start', 'Start nicht möglich'], 23],
-  401: [['No pulse at the port', 'Kein Puls am Port'], 24],
+  322: [['An end not written: your choice', 'Ein Ende nicht geschrieben'], 22],
+  323: [['The surface is too steep', 'Das Ruder steht zu steil'], 23],
+  400: [['It could not start', 'Start nicht möglich'], 24],
+  401: [['No pulse at the port', 'Kein Puls am Port'], 25],
   402: [['The 5V did not come on', 'Die 5V gingen nicht an'], 3],
   403: [['The supply did not come on', 'Die Versorgung ging nicht an'], 3],
   404: [['The bench did not arm', 'Prüfstand ging nicht auf ARMED'], 2],
   405: [['The run did not start', 'Der Lauf startete nicht'], 0],
-  406: [['The bench is in failsafe', 'Der Prüfstand ist im Failsafe'], 25],
+  406: [['The bench is in failsafe', 'Der Prüfstand ist im Failsafe'], 26],
   901: [['The angle node barely moved', 'Zu wenig Bewegung am Modul'], 15],
-  902: [['The node turned the wrong way', 'Modul drehte um andere Achse'], 26],
-  903: [['The surface went the other way', 'Das Ruder ging andersherum'], 27],
+  902: [['The node turned the wrong way', 'Modul drehte um andere Achse'], 27],
+  903: [['The surface went the other way', 'Das Ruder ging andersherum'], 28],
   904: [['The hinge line was not taken', 'Scharnierlinie nicht übernommen'], 0],
-  905: [['No movement seen in the current', 'Keine Bewegung im Strom'], 20],
-  906: [['Not a servo the bench programs', 'Servo nicht programmierbar'], 28],
-  907: [['The surface is too steep', 'Das Ruder steht zu steil'], 22],
-  908: [['The angle node sits askew', 'Das Winkelmodul sitzt schief'], 29],
+  905: [['No movement seen in the current', 'Keine Bewegung im Strom'], 21],
+  906: [['Not a servo the bench programs', 'Servo nicht programmierbar'], 29],
+  907: [['The surface is too steep', 'Das Ruder steht zu steil'], 23],
+  908: [['The angle node sits askew', 'Das Winkelmodul sitzt schief'], 30],
 };

@@ -29,7 +29,8 @@
     ",line_deg,travel_ms,hold_ma,free_1000us_ma,free_2000us_ma,way_1000us," \
     "current_of,supply_v,restore_1,restore_2"
 /** @brief And since format 3. */
-#define COLUMNS COLUMNS_2 ",left_1000us_pct,left_2000us_pct"
+#define COLUMNS COLUMNS_2 \
+    ",left_1000us_pct,left_2000us_pct,center,neutral_was_dus"
 /** @brief The checksum's line without its digits. */
 #define SUM "checksum,"
 /** @brief The UTF-8 byte order mark. */
@@ -56,6 +57,8 @@ enum {
     CELLS_2,            /**< the cells of format 2                     */
     C_LEFT_1 = CELLS_2, /**< left_1000us_pct                           */
     C_LEFT_2,           /**< left_2000us_pct                           */
+    C_CENTER,           /**< center                                    */
+    C_CENTER_WAS,       /**< neutral_was_dus                           */
     CELLS               /**< the cells of format 3                     */
 };
 
@@ -82,6 +85,8 @@ _Static_assert(sizeof(k_pulses) / sizeof(k_pulses[0])
 #define LINE_UNKNOWN "unknown"
 /** @brief What 1000us gives, by plane_row_t's way. */
 static const char *const k_way[] = { "", "up", "down" };
+/** @brief FINE CENTER's end, by plane_center_t. */
+static const char *const k_center[] = { "", "straight", "set" };
 /** @brief Whose the currents are, by plane_row_t's own. */
 static const char *const k_of[] = { "rail", "port" };
 /** @brief The targets' words, by plane_target_t. */
@@ -237,8 +242,10 @@ static void put_more(writer_t *w, const plane_row_t *r)
     put_num(w, r->restore[0] != 0u, r->restore[0]);
     put_num(w, r->restore[1] != 0u, r->restore[1]);
     put_num(w, r->left_pct[0] != 0u, r->left_pct[0] - 1u);
-    if (r->left_pct[1] != 0u) {
-        put(w, "%u", (unsigned)r->left_pct[1] - 1u);
+    put_num(w, r->left_pct[1] != 0u, r->left_pct[1] - 1u);
+    put(w, "%s,", k_center[r->center]);
+    if (r->center_was_dus != 0u) {
+        put(w, "%u", (unsigned)r->center_was_dus);
     }
     put(w, "\n");
 }
@@ -664,7 +671,9 @@ static bool read_more(const span_t *c, plane_row_t *w)
         || v > UINT8_MAX || !num_or_none(c[C_RESTORE_1], &w->restore[0], &have)
         || !num_or_none(c[C_RESTORE_2], &w->restore[1], &have)
         || !read_left(c[C_LEFT_1], &w->left_pct[0])
-        || !read_left(c[C_LEFT_2], &w->left_pct[1])) {
+        || !read_left(c[C_LEFT_2], &w->left_pct[1])
+        || !word(c[C_CENTER], k_center, WORDS(k_center), &w->center)
+        || !num_or_none(c[C_CENTER_WAS], &w->center_was_dus, &have)) {
         return false;
     }
     w->own = of != 0u;

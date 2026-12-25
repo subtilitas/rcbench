@@ -5,8 +5,7 @@
  *
  * The pages stand in the batch's card in place of the step's own while
  * plane_fine_view_t's page is not PLANE_FINE_NONE.  They show the struct and
- * nothing else; no firmware path sets the page, so none of their controls
- * can be reached.
+ * nothing else; plane_batch_fine.c fills it from the run.
  *
  *  - ON: every output is off; what the hold switches on.
  *  - LINKAGE: the servo holds its pulse.  A person sets the linkage by hand
@@ -39,14 +38,26 @@ typedef enum {
     PLANE_FINE_WHY_NONE = 0, /**< it shows the first time         */
     PLANE_FINE_WHY_NO_TOUCH, /**< the time without a touch ran out */
     PLANE_FINE_WHY_PUSHED,   /**< the current switched it off     */
+    PLANE_FINE_WHY_ENDED,    /**< another end: the batch's result has its
+                                  reason                          */
 } plane_fine_why_t;
+
+/** @brief ON after a session of the programmer: the center in the servo. */
+typedef enum {
+    PLANE_FINE_HELD_SAME = 0, /**< there was none                  */
+    PLANE_FINE_HELD_OLD,      /**< the one before the run          */
+    PLANE_FINE_HELD_NEW,      /**< the new one                     */
+    PLANE_FINE_HELD_UNKNOWN,  /**< not known                       */
+} plane_fine_held_t;
 
 /** @brief What the pages show. */
 typedef struct {
     uint8_t     page;     /**< a plane_fine_page_t                       */
     uint8_t     why;      /**< ON: a plane_fine_why_t                    */
+    uint8_t     held;     /**< ON: a plane_fine_held_t                   */
     int8_t      us;       /**< the pulse less PULSE CENTER; CHECK: what
-                               was written, us                           */
+                               was written, us; 0 after the old center
+                               went back                                 */
     uint8_t     step_us;  /**< what a tap adds, us                       */
     uint8_t     most_us;  /**< @c us at most, either way, us             */
     uint8_t     left_s;   /**< the last minute without a touch: what is

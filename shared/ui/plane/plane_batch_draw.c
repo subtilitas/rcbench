@@ -499,7 +499,7 @@ static void draw_other(gfx_canvas_t *c)
 static void draw_running(gfx_canvas_t *c)
 {
     char buf[80], port[8];
-    const bool center = pb.b.step == (uint8_t)PLANE_STEP_CENTERING;
+    const bool center = pb.b.step != (uint8_t)PLANE_STEP_RUNNING;
     /* The comparison waits with every output off; the first move's question
      * with the pulse on. */
     const bool other = pb.ask && pb.asked.kind == SERVO_ASK_SERVO;
@@ -956,7 +956,9 @@ void pb_draw_batch(gfx_canvas_t *c)
     case PLANE_STEP_WIRE:      draw_wire(c);    break;
     case PLANE_STEP_CENTER:    draw_center(c);  break;
     case PLANE_STEP_CENTERING:
+    case PLANE_STEP_FINING:
     case PLANE_STEP_RUNNING:   draw_running(c); break;
+    case PLANE_STEP_FINE:      break;   /* its page comes with the frame */
     case PLANE_STEP_READY:     draw_ready(c);   break;
     case PLANE_STEP_RESULT:    draw_result(c);  break;
     default:                   draw_by_hand(c); break;

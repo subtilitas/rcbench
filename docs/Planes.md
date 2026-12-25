@@ -340,6 +340,37 @@ every 500ms, every 50ms while the band shows HWSTOP: a fault that stands for
 500ms is seen, one that comes and goes between two reads is not. START on SERVO NODE > TEST's own tab is watched the same way until
 its rail and ports are on.
 
+### The center set by hand
+
+FINE CENTER is not in the panel's images: which way a KST or Chaservo servo turns when its
+NEUTRAL changes is not measured. `SERVO_FINE_KST_SIGN` in `servo_fine.h` closes it, and no batch
+shows the step. With the direction known it works as follows.
+
+The step follows CENTER's row and comes before the first RUDDER AUTO, for each KST or Chaservo servo
+at a programming port of the bench. It needs STANDARD pulses and a supply that the bench switches. A
+servo plugged in later has it in place of CENTER.
+
+1. Everything is off. STANDS STRAIGHT leaves the servo as it is. The 2s hold switches the supply on
+   for every servo plugged in and brings this one to PULSE CENTER at full speed.
+2. The servo holds. Set the linkage by hand, and the rest with `-` and `+`: 2us a tap, 8 steps a second
+   while held, 40us at most each way.
+3. The 2s hold writes the pulse as the servo's new center and reads it back. Hands off: the servo's
+   power goes off and on twice.
+4. The servo holds PULSE CENTER with its new center. STANDS STRAIGHT goes on, ADJUST goes back to `-`
+   and `+`, and a 2s hold brings the old center back.
+
+All outputs go off at each end, also after STANDS STRAIGHT. These end it by themselves: 10min without a
+touch, with the last 60s counted down; more than 1.0A for 1500ms; 3.0A in one sample; a pulse that the
+IOmcu does not take for 300ms; and what ends every run.
+
+A write cut between the two registers of the center leaves a value that is not known. FINE CENTER and
+CENTER then do not start on that port until SERVO, tab KST, has read the servo
+([An interrupted write](ServoProgrammer.md#an-interrupted-write)). A new center opens a PASS of that surface again.
+
+RUDDER AUTO changes the travel, and with it the place of a servo whose center is off PULSE CENTER. In
+the simulation its last check fails with reason 316 from about 16us on, at goals of 20° and 18° and a tolerance of
+0.5°; on a servo this is not measured. REPEAT then opens this step again.
+
 ### Servo by servo
 
 - SUPPLY names what the hold switches on, for every servo plugged in, since they share
@@ -657,6 +688,8 @@ the type, the wiring and the counts of the plane,
 | `supply_v` | the supply voltage of the run |
 | `restore_1`, `restore_2` | the two values before a failed run that wrote; empty with nothing to restore |
 | `left_1000us_pct`, `left_2000us_pct` | LIMIT RUN: the share of the travel, %, of an end that a person chose not to write; empty for none |
+| `center` | the center set by hand: `straight` as it was, `set` with a new one written; empty while nobody has said that the surface stands straight |
+| `neutral_was_dus` | the servo's NEUTRAL before the first new center, 0.1us; empty for none |
 
 The line `pulses` of `batch_NNN.csv` is `standard`, `narrow_760` or `wide`;
 `narrow_760` with `rudder_auto` is refused. The line `check` names the ports to

@@ -3,7 +3,8 @@
  * @brief The limit run's servo families: the register names the report gives,
  *        the Hitec pulse model, the reason a read with no servo of the family
  *        ends on, and the configurations a family takes.  See servo_limrun.h,
- *        "Servo families".
+ *        "Servo families"; the arithmetic between a register's value and the
+ *        pulse it is reached at.
  *
  * Hitec, KST and Chaservo are names or trademarks of their owners; they are
  * used here only to say which servos the run works with.
@@ -70,4 +71,57 @@ bool limrun_family_ok(const servo_limrun_cfg_t *cfg)
      * or Chaservo servo has. */
     return cfg->family < (uint8_t)SERVO_LIMRUN_FAM_COUNT
            && (!cfg->set_pulses || cfg->family == SERVO_LIMRUN_FAM_KST);
+}
+
+/* --------------------------------------------- the values and the pulses */
+
+int32_t servo_limrun_dist(const servo_limrun_servo_t *sv, uint8_t side,
+                          uint16_t p_us)
+{
+    const int32_t p = (int32_t)p_us * 10;
+    const int32_t n = (int32_t)sv->pulse_dus[SERVO_LIMRUN_P_NEUTRAL];
+    return side == SERVO_LIMRUN_HI ? p - n : n - p;
+}
+
+int32_t servo_limrun_span(const servo_limrun_servo_t *sv, uint8_t side)
+{
+    return limrun_span(sv, side);
+}
+
+/**
+ * @brief Clamp a register value to the range lo to hi.
+ *
+ * @param v  Value to clamp, 64 bit.
+ * @param lo Lowest value allowed.
+ * @param hi Highest value allowed.
+ * @return the clamped value, as uint16_t.
+ */
+static uint16_t clamp_raw(uint64_t v, uint16_t lo, uint16_t hi)
+{
+    if (v < lo) {
+        return lo;
+    }
+    return v > hi ? hi : (uint16_t)v;
+}
+
+uint16_t servo_limrun_overset(uint16_t v0, int32_t d, int32_t span,
+                              uint16_t lo_raw)
+{
+    if (d <= 0 || span <= 0) {
+        return lo_raw > v0 ? v0 : lo_raw;
+    }
+    const uint64_t num = (uint64_t)v0 * (uint64_t)d
+                         * (100u + SERVO_LIMRUN_OVERSET_PCT);
+    const uint64_t den = (uint64_t)span * 100u;
+    return clamp_raw((num + den - 1u) / den, lo_raw > v0 ? v0 : lo_raw, v0);
+}
+
+uint16_t servo_limrun_scaled(uint16_t v, int32_t d, int32_t span,
+                             uint16_t lo_raw)
+{
+    if (d <= 0 || span <= 0) {
+        return lo_raw > v ? v : lo_raw;
+    }
+    return clamp_raw((uint64_t)v * (uint64_t)d / (uint64_t)span,
+                     lo_raw > v ? v : lo_raw, v);
 }

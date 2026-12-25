@@ -72,6 +72,7 @@ static bool open_at(const plane_batch_t *b, plane_key_t key)
 static bool driven(const plane_batch_t *b)
 {
     return b->step == (uint8_t)PLANE_STEP_CENTERING
+           || b->step == (uint8_t)PLANE_STEP_FINING
            || b->step == (uint8_t)PLANE_STEP_RUNNING;
 }
 
@@ -129,6 +130,8 @@ static void settle(plane_batch_t *b, plane_key_t key)
         b->step = (uint8_t)PLANE_STEP_SIDE;
     } else if (port_of(b, key) == PLANE_PORT_NONE) {
         b->step = (uint8_t)PLANE_STEP_PLUG;
+    } else if (b->fine[key]) {
+        b->step = (uint8_t)PLANE_STEP_FINE;
     } else if (!b->centered[key]) {
         memset(b->waits, 0, sizeof(b->waits));
         b->waits[key] = true;
@@ -196,8 +199,24 @@ static plane_key_t first_waiting(const plane_batch_t *b)
     return PLANE_K_NONE;
 }
 
-/** @brief CENTER's row went on: the next servo waits for its hold, or the
- *         batch goes on to a position. */
+/** @brief The first position of FINE CENTER's round: open, plugged in and
+ *         centered; NONE when it is over. */
+static plane_key_t first_fine(const plane_batch_t *b)
+{
+    plane_key_t keys[PLANE_SHOWN_MAX];
+    const size_t n = order(b, keys);
+    for (size_t i = 0u; i < n; ++i) {
+        const plane_key_t key = keys[i];
+        if (b->fine[key] && b->centered[key] && open_at(b, key)
+            && port_of(b, key) != PLANE_PORT_NONE) {
+            return key;
+        }
+    }
+    return PLANE_K_NONE;
+}
+
+/** @brief CENTER's row went on: the next servo waits for its hold, FINE
+ *         CENTER's round, or the batch goes on to a position. */
 static void row_on(plane_batch_t *b)
 {
     const plane_key_t key = first_waiting(b);
@@ -212,6 +231,9 @@ static void row_on(plane_batch_t *b)
     if (key != PLANE_K_NONE) {
         b->key = key;
         b->step = (uint8_t)PLANE_STEP_CENTER;
+    } else if (b->all && first_fine(b) != PLANE_K_NONE) {
+        b->key = first_fine(b);
+        b->step = (uint8_t)PLANE_STEP_FINE;
     } else if (b->all) {
         b->all = false;
         find_next(b, PLANE_K_NONE);
@@ -468,6 +490,64 @@ bool plane_batch_centered(plane_batch_t *b, plane_ended_t ended)
     return true;
 }
 
+/* ------------------------------------------------------- the fine center */
+
+void plane_batch_fine(plane_batch_t *b, const bool want[PLANE_KEYS])
+{
+    if (b != NULL && b->p != NULL) {
+        memcpy(b->fine, want, sizeof(b->fine));
+    }
+}
+
+bool plane_batch_fining(plane_batch_t *b)
+{
+    if (b == NULL || b->step != (uint8_t)PLANE_STEP_FINE) {
+        return false;
+    }
+    b->said = false;
+    b->step = (uint8_t)PLANE_STEP_FINING;
+    return true;
+}
+
+/** @brief The surface stands straight: on to the round's next, or to what
+ *         this position needs now. */
+static void fine_done(plane_batch_t *b)
+{
+    b->said = false;
+    b->fine[b->key] = false;
+    if (b->all) {
+        row_on(b);
+    } else {
+        settle(b, b->key);
+    }
+}
+
+bool plane_batch_fined(plane_batch_t *b, plane_ended_t ended)
+{
+    if (b == NULL || b->step != (uint8_t)PLANE_STEP_FINING) {
+        return false;
+    }
+    /* Ended otherwise it stands up to 40us off its center. */
+    b->centered[b->key] = ended == PLANE_ENDED_PASS;
+    if (ended == PLANE_ENDED_PASS) {
+        fine_done(b);
+        return true;
+    }
+    b->ended = (uint8_t)ended;
+    b->said = true;
+    b->step = (uint8_t)PLANE_STEP_FINE;
+    return true;
+}
+
+bool plane_batch_straight(plane_batch_t *b)
+{
+    if (b == NULL || b->step != (uint8_t)PLANE_STEP_FINE) {
+        return false;
+    }
+    fine_done(b);
+    return true;
+}
+
 bool plane_batch_look_again(plane_batch_t *b)
 {
     if (b == NULL || b->step != (uint8_t)PLANE_STEP_LOOK) {
@@ -567,7 +647,8 @@ bool plane_batch_next(plane_batch_t *b)
         || b->step == (uint8_t)PLANE_STEP_WIRE) {
         return false;
     }
-    if (b->all && plane_batch_waiting(b) > 0u) {
+    if (b->all && (plane_batch_waiting(b) > 0u
+                   || b->step == (uint8_t)PLANE_STEP_FINE)) {
         return false;               /* the row before the first servo */
     }
     find_next(b, b->key);

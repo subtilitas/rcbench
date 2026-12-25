@@ -5636,6 +5636,27 @@ UI_TEXT(PF_WRITTEN, 0,
 UI_TEXT(PF_READ_BACK, 0,
     "%+dus, read back from the servo.",
     "%+dus, vom Servo zurückgelesen.")
+UI_TEXT(PF_BACK_IN, 0,
+    "OLD CENTER IS BACK",
+    "ALTE MITTE IST ZURÜCK")
+UI_TEXT(PF_READ_OLD, 0,
+    "Read back from the servo.",
+    "Vom Servo zurückgelesen.")
+UI_TEXT(PF_HELD_OLD, 0,
+    "The servo has its old center.",
+    "Das Servo hat seine alte Mitte.")
+UI_TEXT(PF_HELD_NEW, 0,
+    "The servo has the new center.",
+    "Das Servo hat die neue Mitte.")
+UI_TEXT(PF_HELD_UNKNOWN, 0,
+    "Its center is not known.",
+    "Seine Mitte ist nicht bekannt.")
+UI_TEXT(PF_HINT_ON, 94,
+    "Hold 2s to switch on: the servo goes to its center.",
+    "Halte 2s zum Einschalten: Das Servo fährt zur Mitte.")
+UI_TEXT(HG_PF_OK, 0,
+    "The surface stands straight at the center: on to the next step.",
+    "Das Ruder steht in der Mitte gerade: weiter zum nächsten Schritt.")
 UI_TEXT(PF_QUESTION, 0,
     "DOES IT STAND STRAIGHT?",
     "STEHT ES GERADE?")
@@ -6429,6 +6450,9 @@ UI_TEXT(PBC_NEUTRAL, 84,
 UI_TEXT(PBC_NEW_CENTER, 84,
     "Set the linkage closer by hand, then the center again.",
     "Stelle die Anlenkung von Hand näher ein, dann die Mitte noch einmal.")
+UI_TEXT(PBC_CENTER_SET, 84,
+    "REPEAT, take part of the step back with - or +, then set the linkage by hand.",
+    "WIEDERHOLEN, einen Teil mit - oder + zurücknehmen, dann die Anlenkung von Hand.")
 UI_TEXT(PBC_BLOCK, 84,
     "Turn the surface by hand, all off: it has to move freely.",
     "Bewege das Ruder von Hand, alles aus: Es muss leicht gehen.")

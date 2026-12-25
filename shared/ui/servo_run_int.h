@@ -360,6 +360,37 @@ snt_end_t svs_watch_test_end(servo_run_code_t code);
  *         and in each frame: a link lost or a fault since the hold ends them,
  *         every output off. */
 void svs_run_watch(void);
+/* --- FINE CENTER in LIMIT RUN's shell (servo_run_fine.c) ------------------ */
+
+/** @brief It is FINE CENTER, one of the two lim_center_only() is.
+ *  @return true then */
+bool lim_fine(void);
+/** @brief CENTER and FINE CENTER: a write of the servo on this port was
+ *         interrupted and not looked at since.
+ *  @return the KST page's words; NULL for none */
+const char *lim_journal_why(void);
+/** @brief FINE CENTER on a supply that the bench does not switch.
+ *  @return why it cannot start; NULL */
+const char *lim_fine_supply_why(void);
+/** @brief FINE CENTER: how old the last pulse is that the IOmcu took.
+ *  @return it, ms */
+uint32_t lim_fine_ack_age(void);
+/** @brief FINE CENTER: the programmer's step ended.  @param ok well */
+void lim_fine_poll(bool ok);
+/** @brief FINE CENTER's write.  @param dus NEUTRAL, 0.1us
+ *  @return false for one refused before it went out */
+bool lim_fine_write(uint16_t dus);
+/** @brief The run is over: FINE CENTER's record of the old center. */
+void lim_fine_ended(void);
+/** @brief A person's ask of FINE CENTER, and what it asks done.
+ *  @param ask it  @return whether it was taken */
+bool lim_fine_do(servo_fine_ask_t ask);
+
+/* --- the frames ------------------------------------------------------------ */
+
+/** @brief A configuration's supply and HV SERVO.  @param c the configuration
+ *  @return SERVO_RUN_CFG_OK or the reason */
+servo_run_cfg_err_t svs_cfg_supply_why(const servo_run_cfg_t *c);
 /** @brief Every frame, whichever screen is up: a configuration nobody steps
  *         is released, and a released one gives its values back once
  *         nothing of the run is left. */

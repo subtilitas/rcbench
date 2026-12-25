@@ -464,8 +464,80 @@ TEST_CASE(a_plane_without_a_part_starts_no_batch)
     CHECK_EQ(plane_batch_count(&g_b, NULL, NULL), 0u);
 }
 
-/* A random person: whatever is tapped, a servo is driven in CENTERING and
- * RUNNING alone, they are entered by center() and go() alone, and a GO is
+/* FINE CENTER of the ailerons and the elevator after CENTER's row, before the
+ * first run; one ended early is centered anew by its own hold. */
+TEST_CASE(fine_center_comes_between_the_row_and_the_first_run)
+{
+    bool want[PLANE_KEYS] = { false };
+    want[PLANE_K_AILERON_L1] = want[PLANE_K_AILERON_R1] = true;
+    want[PLANE_K_ELEVATOR_1] = true;
+    start(PLANE_RUN_RUDDER_AUTO);
+    plane_batch_fine(&g_b, want);
+    CHECK(!plane_batch_fining(&g_b));
+    CHECK(!plane_batch_straight(&g_b));
+    center_all();
+    CHECK_EQ(g_b.step, PLANE_STEP_FINE);
+    CHECK_EQ(g_b.key, PLANE_K_AILERON_L1);
+    CHECK(!plane_batch_next(&g_b));
+    CHECK(!plane_batch_go(&g_b));
+    CHECK(!plane_batch_fined(&g_b, PLANE_ENDED_PASS));
+    CHECK(plane_batch_fining(&g_b));
+    CHECK_EQ(g_b.step, PLANE_STEP_FINING);
+    CHECK(!plane_batch_next(&g_b));
+    CHECK(!plane_batch_skip(&g_b));
+    CHECK(!plane_batch_to(&g_b, PLANE_K_AILERON_R1));
+    /* Stopped: the same page, said why; its next hold centers it. */
+    CHECK(plane_batch_fined(&g_b, PLANE_ENDED_STOP));
+    CHECK_EQ(g_b.step, PLANE_STEP_FINE);
+    CHECK(g_b.said && !g_b.centered[PLANE_K_AILERON_L1]);
+    CHECK(plane_batch_fining(&g_b));
+    CHECK(!g_b.said);
+    CHECK(plane_batch_fined(&g_b, PLANE_ENDED_PASS));
+    CHECK_EQ(g_b.key, PLANE_K_AILERON_R1);
+    CHECK_EQ(g_b.step, PLANE_STEP_FINE);
+    CHECK(plane_batch_straight(&g_b));      /* no hold where it is straight */
+    CHECK_EQ(g_b.step, PLANE_STEP_READY);
+    CHECK_EQ(g_b.key, PLANE_K_AILERON_L1);
+    passes("");
+    CHECK(plane_batch_next(&g_b));
+    passes("");
+    /* One plugged in later: its hold is the one that centers. */
+    CHECK(plane_batch_next(&g_b));
+    CHECK(plane_batch_plugged(&g_b, 1u));
+    CHECK_EQ(g_b.step, PLANE_STEP_FINE);
+    CHECK(!g_b.centered[PLANE_K_ELEVATOR_1]);
+    CHECK(plane_batch_fining(&g_b));
+    CHECK(plane_batch_fined(&g_b, PLANE_ENDED_PASS));
+    CHECK_EQ(g_b.step, PLANE_STEP_READY);
+    /* Called straight with everything off, it is not centered yet. */
+    want[PLANE_K_AILERON_L1] = want[PLANE_K_AILERON_R1] = false;
+    plane_batch_fine(&g_b, want);
+    CHECK(plane_batch_to(&g_b, PLANE_K_ELEVATOR_1));
+    CHECK(plane_batch_fining(&g_b));
+    CHECK(plane_batch_fined(&g_b, PLANE_ENDED_ERROR));
+    CHECK(plane_batch_straight(&g_b));
+    CHECK_EQ(g_b.step, PLANE_STEP_CENTER);
+    CHECK_EQ(plane_batch_waiting(&g_b), 1u);
+}
+
+/* A servo left out of CENTER's row has no round of its own. */
+TEST_CASE(fine_center_leaves_out_what_is_skipped)
+{
+    bool want[PLANE_KEYS] = { false };
+    want[PLANE_K_AILERON_L1] = want[PLANE_K_AILERON_R1] = true;
+    start(PLANE_RUN_RUDDER_AUTO);
+    plane_batch_fine(&g_b, want);
+    CHECK(plane_batch_leave_out(&g_b, PLANE_K_AILERON_L1));
+    center_all();
+    CHECK_EQ(g_b.step, PLANE_STEP_FINE);
+    CHECK_EQ(g_b.key, PLANE_K_AILERON_R1);
+    CHECK(plane_batch_skip(&g_b));
+    CHECK(g_b.step != (uint8_t)PLANE_STEP_FINE);
+    CHECK(!g_b.all);
+}
+
+/* A random person: whatever is tapped, a servo is driven in CENTERING, FINING
+ * and RUNNING alone, they are entered by center(), fining() and go() alone, and a GO is
  * offered only where the servo is centered, plugged in and the plane lies
  * right. */
 TEST_CASE(random_walks_never_drive_a_servo_by_themselves)
@@ -475,9 +547,14 @@ TEST_CASE(random_walks_never_drive_a_servo_by_themselves)
     for (int walk = 0; walk < 400; ++walk) {
         start(walk % 2 ? PLANE_RUN_RUDDER_AUTO : PLANE_RUN_LIMIT_RUN);
         memset(dirty, 1, sizeof(dirty));
+        bool want[PLANE_KEYS];
+        for (unsigned k = 0u; k < PLANE_KEYS; ++k) {
+            want[k] = walk % 4 == 1 && k % 3u != 0u;
+        }
+        plane_batch_fine(&g_b, want);
         for (int i = 0; i < 120; ++i) {
             r = r * 1103515245u + 12345u;
-            const unsigned what = (r >> 16) % 11u, arg = (r >> 20) % 5u;
+            const unsigned what = (r >> 16) % 14u, arg = (r >> 20) % 5u;
             const uint8_t was = g_b.step;
             const plane_key_t key = g_b.key;
             bool may = false;
@@ -514,12 +591,20 @@ TEST_CASE(random_walks_never_drive_a_servo_by_themselves)
                 break;
             case 8: (void)plane_batch_next(&g_b); break;
             case 9: (void)plane_batch_skip(&g_b); break;
+            case 10: may = plane_batch_fining(&g_b); break;
+            case 11:
+                if (plane_batch_fined(&g_b, (plane_ended_t)(arg % 4u))) {
+                    dirty[key] = arg % 4u != 0u;
+                }
+                break;
+            case 12: (void)plane_batch_straight(&g_b); break;
             default:
                 (void)plane_batch_to(&g_b, (plane_key_t)((r >> 18)
                                                         % PLANE_KEYS));
                 break;
             }
             const bool on = g_b.step == PLANE_STEP_CENTERING
+                            || g_b.step == PLANE_STEP_FINING
                             || g_b.step == PLANE_STEP_RUNNING;
             CHECK(!on || may || (g_b.step == was && g_b.key == key));
             if (g_b.step == PLANE_STEP_READY) {
@@ -552,6 +637,8 @@ int main(void)
     RUN(the_next_surface_is_known_before_it_comes);
     RUN(free_and_binds_are_results);
     RUN(a_plane_without_a_part_starts_no_batch);
+    RUN(fine_center_comes_between_the_row_and_the_first_run);
+    RUN(fine_center_leaves_out_what_is_skipped);
     RUN(random_walks_never_drive_a_servo_by_themselves);
     return test_summary("plane_batch");
 }

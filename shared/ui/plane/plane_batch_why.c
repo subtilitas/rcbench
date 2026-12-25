@@ -158,5 +158,9 @@ const char *pb_why_row(const plane_row_t *r, char *buf, size_t n)
 const char *pb_why_check(uint16_t code)
 {
     const why_t *w = find(code);
+    if (code == (uint16_t)SERVO_RUN_C_VERIFY && pb.b.key < PLANE_KEYS
+        && pb_row_now()->center_was_dus != 0u) {
+        return TR(PBC_CENTER_SET);  /* FINE CENTER's: see fill_row() */
+    }
     return (w != NULL) ? ui_tr((ui_text_id_t)w->check) : "";
 }

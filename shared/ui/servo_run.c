@@ -42,10 +42,6 @@
  *         the lowest frame rate, Hz: SERVO's keypads and its RATE list. */
 #define PULSE_APART_US 50u
 #define RATE_MIN_HZ    50u       /**< STANDARD PWM's lowest rate */
-/** @brief The supply of RUDDER AUTO and LIMIT RUN, mV. */
-#define RUN_MV ((uint16_t)SERVO_LIMRUN_SUPPLY_MV)
-/** @brief A standard servo's highest supply, mV: a step past it is HV. */
-#define STD_MV 6000u
 
 /** @brief One of TEST's steps. */
 typedef struct {
@@ -441,29 +437,6 @@ static servo_run_cfg_err_t ask_why(const servo_run_cfg_t *c)
 }
 
 /**
- * @brief The supply and HV SERVO.
- * @param c the configuration
- * @return SERVO_RUN_CFG_OK or the reason
- */
-static servo_run_cfg_err_t supply_why(const servo_run_cfg_t *c)
-{
-    if (c->kind != SERVO_RUN_TEST) {
-        return (c->supply_mv != 0u && c->supply_mv != RUN_MV)
-                   ? SERVO_RUN_CFG_SUPPLY
-               : c->hv ? SERVO_RUN_CFG_HV
-                       : SERVO_RUN_CFG_OK;
-    }
-    if (c->supply_mv == 0u) {
-        return SERVO_RUN_CFG_OK;
-    }
-    if (!servo_range_step_ok(c->supply_mv)) {
-        return SERVO_RUN_CFG_SUPPLY;
-    }
-    return c->hv != (c->supply_mv > STD_MV) ? SERVO_RUN_CFG_HV
-                                            : SERVO_RUN_CFG_OK;
-}
-
-/**
  * @brief The angle source.
  * @param c the configuration
  * @return SERVO_RUN_CFG_OK or the reason
@@ -545,7 +518,7 @@ static servo_run_cfg_err_t cfg_why(const servo_run_cfg_t *c)
             ? SERVO_RUN_CFG_PREP : e;
     e = (e != SERVO_RUN_CFG_OK) ? e : mode_why(c);
     e = (e != SERVO_RUN_CFG_OK) ? e : goals_why(c);
-    e = (e != SERVO_RUN_CFG_OK) ? e : supply_why(c);
+    e = (e != SERVO_RUN_CFG_OK) ? e : svs_cfg_supply_why(c);
     e = (e != SERVO_RUN_CFG_OK) ? e : angle_why(c);
     e = (e != SERVO_RUN_CFG_OK) ? e : ask_why(c);
     return (e != SERVO_RUN_CFG_OK) ? e : profile_why(c);

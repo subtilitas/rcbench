@@ -766,6 +766,13 @@ bool servo_run_held_text(const servo_run_held_t *h, servo_run_held_line_t line,
  *         what the servo holds, why it ended.
  *  @return valid until the configuration is released; NULL for another run */
 const servo_fine_t *servo_run_fine(void);
+/** @brief FINE CENTER: what is left without a touch, servo_fine_left_s().
+ *  @return It, s; 0 while nothing counts down. */
+unsigned servo_run_fine_left_s(void);
+/** @brief Whether this bench has a FINE CENTER: it switches the servo's
+ *         supply itself, by the carrier or a PD mini that answers.
+ *  @return It. */
+bool servo_run_fine_here(void);
 /** @brief A person's ask of FINE.  The holds of WRITE and OLD CENTER BACK are
  *         the caller's to complete first, 2s (UI_HOLD_S).
  *  @param ask It.  @return whether it was taken. */

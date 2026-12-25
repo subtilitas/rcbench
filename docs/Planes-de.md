@@ -358,6 +358,37 @@ Lesungen kommt und geht, nicht. START auf dem eigenen
 Tab SERVO NODE > TEST wird ebenso überwacht, bis Schiene und Ports
 eingeschaltet sind.
 
+### Die Mitte von Hand einstellen
+
+FINE CENTER ist in den Images des Panels nicht enthalten: In welche Richtung ein Servo von KST oder
+Chaservo dreht, wenn sich sein NEUTRAL ändert, ist nicht gemessen. `SERVO_FINE_KST_SIGN` in
+`servo_fine.h` sperrt es, und keine Serie zeigt den Schritt. Mit bekannter Richtung arbeitet es so:
+
+Der Schritt folgt auf das Zentrieren und kommt vor dem ersten RUDER AUTO, für jedes Servo von KST oder
+Chaservo an einem Programmierport des Prüfstands. Er braucht Pulse nach STANDARD und eine Versorgung, die der
+Prüfstand schaltet. Ein später eingestecktes Servo hat ihn anstelle des Zentrierens.
+
+1. Alles ist aus. STEHT GERADE lässt das Servo, wie es ist. 2s Halten schaltet die Versorgung für
+   jedes eingesteckte Servo ein und fährt dieses mit vollem Tempo auf PULSE CENTER.
+2. Das Servo hält. Stelle die Anlenkung von Hand ein und den Rest mit `-` und `+`: 2us je Tippen, 8
+   Schritte je Sekunde beim Halten, höchstens 40us in jede Richtung.
+3. 2s Halten schreibt den Puls als neue Mitte in das Servo und liest sie zurück. Hände weg: Der Strom
+   des Servos geht zweimal aus und wieder an.
+4. Das Servo hält PULSE CENTER mit der neuen Mitte. STEHT GERADE geht weiter, NACHSTELLEN führt zurück
+   zu `-` und `+`, und 2s Halten holt die alte Mitte zurück.
+
+Bei jedem Ende gehen alle Ausgänge aus, auch nach STEHT GERADE. Von selbst endet der Schritt: nach 10min ohne
+Berührung, die letzten 60s werden gezählt; bei mehr als 1.0A für 1500ms; bei 3.0A in einem Messwert; bei
+einem Puls, den der IOmcu 300ms lang nicht annimmt; und bei allem, was jeden Lauf beendet.
+
+Ein Schreiben, das zwischen den zwei Registern der Mitte abbricht, hinterlässt einen unbekannten Wert.
+FINE CENTER und das Zentrieren starten an diesem Port dann nicht, bis SERVO, Reiter KST, das Servo gelesen hat
+([Ein unterbrochenes Schreiben](ServoProgrammer-de.md#ein-unterbrochenes-schreiben)). Eine neue Mitte öffnet ein BESTANDEN dieses Ruders wieder.
+
+RUDER AUTO ändert den Stellweg und damit die Stellung eines Servos, dessen Mitte neben PULSE CENTER
+liegt. In der Simulation besteht seine letzte Prüfung ab etwa 16us nicht mehr, mit Grund 316, bei Zielen von 20°
+und 18° und einer Toleranz von 0.5°; an einem Servo ist das nicht gemessen. WIEDERHOLEN öffnet diesen Schritt dann wieder.
+
 ### Servo für Servo
 
 - SPANNUNG nennt, was das Halten einschaltet, und zwar für jedes eingesteckte Servo,
@@ -694,6 +725,8 @@ Nach `run` hat eine Zeile von Format 3:
 | `supply_v` | die Versorgungsspannung des Laufs |
 | `restore_1`, `restore_2` | die beiden Werte vor einem Lauf, der schrieb und nicht bestand; leer, wenn nichts zurückzuspielen ist |
 | `left_1000us_pct`, `left_2000us_pct` | LIMIT RUN: der Anteil am Weg, %, eines Endes, das ein Mensch nicht schreiben ließ; leer für keines |
+| `center` | die von Hand eingestellte Mitte: `straight` wie sie war, `set` mit einer neu geschriebenen; leer, solange niemand gesagt hat, dass das Ruder gerade steht |
+| `neutral_was_dus` | NEUTRAL des Servos vor der ersten neuen Mitte, 0.1us; leer für keine |
 
 Die Zeile `pulses` von `batch_NNN.csv` ist `standard`, `narrow_760` oder `wide`;
 `narrow_760` mit `rudder_auto` wird abgelehnt. Die Zeile `check` nennt die Ports,

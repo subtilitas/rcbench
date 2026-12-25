@@ -68,7 +68,7 @@ int servo_screen_limit_phase(void)
  * @brief A PD mini answers on the servo rail: the programmer's CONNECT asks it
  * for its set point as it stands.
  */
-static bool lim_pd_answers(void)
+bool lim_pd_answers(void)
 {
     return s.have_sup && s.sup.online && !supply_screen_model();
 }

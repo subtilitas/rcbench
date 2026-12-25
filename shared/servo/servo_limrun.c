@@ -116,19 +116,6 @@ bool servo_limrun_last(const servo_limrun_t *r, uint16_t was[2],
     return true;
 }
 
-int32_t servo_limrun_dist(const servo_limrun_servo_t *sv, uint8_t side,
-                          uint16_t p_us)
-{
-    const int32_t p = (int32_t)p_us * 10;
-    const int32_t n = (int32_t)sv->pulse_dus[SERVO_LIMRUN_P_NEUTRAL];
-    return side == SERVO_LIMRUN_HI ? p - n : n - p;
-}
-
-int32_t servo_limrun_span(const servo_limrun_servo_t *sv, uint8_t side)
-{
-    return limrun_span(sv, side);
-}
-
 /**
  * @brief The share's terms from the pulses in force: after SERVO PULSES at
  *        1000-2000 those written, not those read.
@@ -144,44 +131,6 @@ static int32_t dist_now(const servo_limrun_t *r, uint8_t side, uint16_t p_us)
     memset(&sv, 0, sizeof(sv));
     memcpy(sv.pulse_dus, r->pulse_now, sizeof(sv.pulse_dus));
     return servo_limrun_dist(&sv, side, p_us);
-}
-
-/**
- * @brief Clamp a register value to the range lo to hi.
- *
- * @param v  Value to clamp, 64 bit.
- * @param lo Lowest value allowed.
- * @param hi Highest value allowed.
- * @return the clamped value, as uint16_t.
- */
-static uint16_t clamp_raw(uint64_t v, uint16_t lo, uint16_t hi)
-{
-    if (v < lo) {
-        return lo;
-    }
-    return v > hi ? hi : (uint16_t)v;
-}
-
-uint16_t servo_limrun_overset(uint16_t v0, int32_t d, int32_t span,
-                              uint16_t lo_raw)
-{
-    if (d <= 0 || span <= 0) {
-        return lo_raw > v0 ? v0 : lo_raw;
-    }
-    const uint64_t num = (uint64_t)v0 * (uint64_t)d
-                         * (100u + SERVO_LIMRUN_OVERSET_PCT);
-    const uint64_t den = (uint64_t)span * 100u;
-    return clamp_raw((num + den - 1u) / den, lo_raw > v0 ? v0 : lo_raw, v0);
-}
-
-uint16_t servo_limrun_scaled(uint16_t v, int32_t d, int32_t span,
-                             uint16_t lo_raw)
-{
-    if (d <= 0 || span <= 0) {
-        return lo_raw > v ? v : lo_raw;
-    }
-    return clamp_raw((uint64_t)v * (uint64_t)d / (uint64_t)span,
-                     lo_raw > v ? v : lo_raw, v);
 }
 
 /**

@@ -14,6 +14,7 @@
 
 #include "kst_panel.h"
 #include "kst_prog.h"
+#include "prog_choice.h"
 #include "servo_fine.h"
 #include "servo_limrun.h"
 #include "servo_run.h"
@@ -115,6 +116,17 @@ const servo_fine_t *servo_run_fine(void)
 {
     return servo_run_kind() == SERVO_RUN_FINE ? servo_limrun_fine(&s.lim)
                                               : NULL;
+}
+
+unsigned servo_run_fine_left_s(void)
+{
+    const servo_fine_t *f = servo_run_fine();
+    return f != NULL ? servo_fine_left_s(f, test_now()) : 0u;
+}
+
+bool servo_run_fine_here(void)
+{
+    return prog_choice_carrier() || lim_pd_answers();
 }
 
 bool servo_run_fine_do(servo_fine_ask_t ask)

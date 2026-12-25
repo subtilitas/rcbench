@@ -269,6 +269,7 @@ static void batch_parts(list_t *l)
         ready_parts(l);
         break;
     case PLANE_STEP_CENTERING:
+    case PLANE_STEP_FINING:
     case PLANE_STEP_RUNNING:
         running_parts(l);
         break;
@@ -500,6 +501,9 @@ bool pb_act(const plane_part_t *p)
     }
     if (pl_v.page != (uint8_t)PLANE_PAGE_BATCH) {
         return false;
+    }
+    if (pb_fine_act(p->id)) {
+        return true;
     }
     switch ((plane_ctl_id_t)p->id) {
     case PLANE_C_DOT:
