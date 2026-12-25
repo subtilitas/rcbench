@@ -6,6 +6,10 @@ history is in git.
 
 ## Unreleased
 
+- Developers: CI runs the host suite under the sanitizers in three jobs, each over a third of the
+  tests. `tools/suite_shards.py` reads the tests and their programs from CTest and builds only
+  those of its part.
+
 ## 0.24.1-rc7 - 2026-12-25
 
 0.24.1-rc7 is a release candidate of 0.24.1, a testing release: GitHub

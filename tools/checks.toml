@@ -64,7 +64,7 @@ minutes = 8
 [ci.host-sanitizers]
 run = "changed"
 paths = ["code"]
-minutes = 19
+minutes = 28
 
 [ci.host-sanitizers.steps."Sanitizers reach the code under test"]
 run = "always"

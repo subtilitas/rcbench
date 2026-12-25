@@ -20,6 +20,8 @@ const other = (lang: Lang): Lang => (lang === 'en' ? 'de' : 'en');
 for (const setup of SETUPS) {
   const { name, selection } = setup;
   test(`${name}: the PDF export gives a file and leaves the page as it is`, async ({ page }, info) => {
+    // The largest setup takes 17s to 32s on a CI runner.
+    test.slow(name === 'largest');
     const { lang } = cellOf(info);
     const seen = watchPage(page);
     await openCase(page, setup);
