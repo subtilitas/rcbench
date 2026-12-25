@@ -106,16 +106,12 @@ TEST_CASE(v1_and_v2_differ_in_j1_and_in_the_rows_alone)
     CHECK_EQ(memcmp(b->conns[0].gpio, k_v2, 4u), 0);
     CHECK_EQ(memcmp(&a->conns[1], &b->conns[1], sizeof(a->conns[1])), 0);
     /* Everything else as on V2. */
-    outbind_roles_t c = *a;
-    memcpy(c.prog, b->prog, sizeof(c.prog));
-    c.gnd_top = b->gnd_top;
-    c.conns = b->conns;
-    CHECK_EQ(memcmp(c.out, b->out, sizeof(c.out)), 0);
-    CHECK_EQ(memcmp(&c.ina, &b->ina, sizeof(c.ina)), 0);
-    CHECK(c.sda == b->sda && c.scl == b->scl && c.tap == b->tap
-          && c.pd_tx == b->pd_tx && c.pd_rx == b->pd_rx
-          && c.prog_5v_en == b->prog_5v_en && c.heartbeat == b->heartbeat
-          && c.others == b->others && c.other_count == b->other_count);
+    CHECK_EQ(memcmp(a->out, b->out, sizeof(a->out)), 0);
+    CHECK_EQ(memcmp(&a->ina, &b->ina, sizeof(a->ina)), 0);
+    CHECK(a->sda == b->sda && a->scl == b->scl && a->tap == b->tap
+          && a->pd_tx == b->pd_tx && a->pd_rx == b->pd_rx
+          && a->prog_5v_en == b->prog_5v_en && a->heartbeat == b->heartbeat
+          && a->others == b->others && a->other_count == b->other_count);
     /* Other boards know no version. */
     CHECK(outbind_roles(OUTBIND_BOARD_RSN) != NULL);
     CHECK(outbind_roles(OUTBIND_BOARD_PICO_HEADER) == NULL);
