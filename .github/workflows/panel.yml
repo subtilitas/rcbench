@@ -143,7 +143,8 @@ jobs:
 
       # The suite reads FatFs's source from the container's ESP-IDF, which
       # the host suite's job does not have; the container's own compiler
-      # builds it.
+      # builds it.  The host suite's CMakeLists.txt asks for zlib, which the
+      # container lacks.
       - name: PLANE's RENAME and DELETE on FatFs, cut at every sector
         if: matrix.variant == 'default'
         uses: espressif/esp-idf-ci-action@v1
@@ -152,7 +153,8 @@ jobs:
           target: esp32p4
           path: 'test/host'
           command: >-
-            cmake -S . -B /tmp/plane-fat -G Ninja
+            apt-get update -qq && apt-get install -y -qq zlib1g-dev
+            && cmake -S . -B /tmp/plane-fat -G Ninja
             && cmake --build /tmp/plane-fat --target test_plane_store_fat
             && ctest --test-dir /tmp/plane-fat -R '^plane_store_fat$'
             --output-on-failure
