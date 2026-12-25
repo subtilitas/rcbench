@@ -253,26 +253,9 @@ static plane_key_t first_waiting(const plane_batch_t *b)
     return PLANE_K_NONE;
 }
 
-/** @brief The first position of FINE CENTER's round: open, plugged in and
- *         centered.  @param b The steps.  @return It; NONE when the round
- *         is over. */
-static plane_key_t first_fine(const plane_batch_t *b)
-{
-    plane_key_t keys[PLANE_SHOWN_MAX];
-    const size_t n = order(b, keys);
-    for (size_t i = 0u; i < n; ++i) {
-        const plane_key_t key = keys[i];
-        if (b->fine[key] && b->centered[key] && open_at(b, key)
-            && port_of(b, key) != PLANE_PORT_NONE) {
-            return key;
-        }
-    }
-    return PLANE_K_NONE;
-}
-
 /**
- * @brief CENTER's row went on: the next servo waits for its hold, FINE
- *         CENTER's round, or the batch goes on to a position.
+ * @brief CENTER's row went on: the next servo waits for its hold, or the
+ *         batch goes on to a position.
  * @param b the steps; its row has lost the servo that was centered
  */
 static void row_on(plane_batch_t *b)
@@ -289,9 +272,6 @@ static void row_on(plane_batch_t *b)
     if (key != PLANE_K_NONE) {
         b->key = key;
         b->step = (uint8_t)PLANE_STEP_CENTER;
-    } else if (b->all && first_fine(b) != PLANE_K_NONE) {
-        b->key = first_fine(b);
-        b->step = (uint8_t)PLANE_STEP_FINE;
     } else if (b->all) {
         b->all = false;
         find_next(b, PLANE_K_NONE);
@@ -437,7 +417,7 @@ plane_key_t plane_batch_after(const plane_batch_t *b)
 bool plane_batch_moves_on(const plane_batch_t *b)
 {
     const plane_key_t key = plane_batch_after(b);
-    return key != PLANE_K_NONE && b->centered[key]
+    return key != PLANE_K_NONE && b->centered[key] && !b->fine[key]
            && port_of(b, key) != PLANE_PORT_NONE;
 }
 
@@ -573,17 +553,13 @@ bool plane_batch_fining(plane_batch_t *b)
     return true;
 }
 
-/** @brief The surface stands straight: on to the round's next, or to what
- *         this position needs now.  @param b The steps. */
+/** @brief The surface stands straight: on to what it needs now.
+ *  @param b The steps. */
 static void fine_done(plane_batch_t *b)
 {
     b->said = false;
     b->fine[b->key] = false;
-    if (b->all) {
-        row_on(b);
-    } else {
-        settle(b, b->key);
-    }
+    settle(b, b->key);
 }
 
 bool plane_batch_fined(plane_batch_t *b, plane_ended_t ended)
@@ -711,8 +687,7 @@ bool plane_batch_next(plane_batch_t *b)
         || b->step == (uint8_t)PLANE_STEP_WIRE) {
         return false;
     }
-    if (b->all && (plane_batch_waiting(b) > 0u
-                   || b->step == (uint8_t)PLANE_STEP_FINE)) {
+    if (b->all && plane_batch_waiting(b) > 0u) {
         return false;               /* the row before the first servo */
     }
     find_next(b, b->key);

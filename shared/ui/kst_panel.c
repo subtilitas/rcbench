@@ -799,6 +799,7 @@ static void model_moved(void)
 
 void kst_panel_feed(const kst_prog_feed_t *f)
 {
+    kst_prog_set_node(&k.prog, settings_text(SET_TEXT_SNODE_ADDR));
     kst_prog_feed(&k.prog, f);
     model_moved();
 }

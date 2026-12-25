@@ -75,6 +75,34 @@ TEST_CASE(a_write_cut_on_its_port_keeps_center_from_starting)
     }
 }
 
+/* A write cut on S3 of one node says nothing of S3 of another: not refused
+ * there, and still refused on its own.  A record without the address counts
+ * for every node, and so does each while no node is chosen. */
+TEST_CASE(a_write_cut_on_another_node_does_not_keep_this_ones_port)
+{
+    static const char k_a[] = "A0:B1:C2:7F:3A:10 P";
+    static const char k_b[] = "A0:B1:C2:7F:3A:11 P";
+    static const struct { const char *rec, *at; bool no; } k[] = {
+        { k_a, k_b, false }, { k_a, k_a, true }, { "", k_b, true },
+        { k_a, "", true },
+    };
+    for (unsigned i = 0u; i < sizeof(k) / sizeof(k[0]); ++i) {
+        np_up(3u, RCNODE_SSRC_BENCH);
+        settings_set_text(SET_TEXT_SNODE_ADDR, k[i].at);
+        run_for(1000u);
+        cut_addr = k[i].rec;
+        cut_record(0u, 3u, port_ref_node_gpio(4u, 3u), KST_F_NEUTRAL);
+        cut_addr = "";
+        in_force(SERVO_RUN_CENTER, 3u);
+        run_for(1000u);
+        if (hl_lists(cut_why("S3")) != k[i].no) {
+            T_FAIL("record %u: of %s at %s", i, k[i].rec, k[i].at);
+        }
+        given_back();
+        settings_set_text(SET_TEXT_SNODE_ADDR, "");
+    }
+}
+
 /** @brief S3 centered on the hold, S4 in force and its start under way. */
 static void second_starts(void)
 {
@@ -556,6 +584,7 @@ TEST_CASE(a_halt_on_the_node_between_two_ports_closes_the_row)
 int main(void)
 {
     RUN(a_write_cut_on_its_port_keeps_center_from_starting);
+    RUN(a_write_cut_on_another_node_does_not_keep_this_ones_port);
     RUN(a_halt_on_the_node_between_two_ports_closes_the_row);
     RUN(what_the_node_read_before_the_hold_ends_no_start);
     RUN(what_fails_while_the_next_port_starts_ends_it_and_the_row);

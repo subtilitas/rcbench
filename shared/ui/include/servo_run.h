@@ -235,8 +235,7 @@ typedef enum {
                                     or one there is not                  */
     SERVO_RUN_CFG_PREP = 21,   /**< node_prep without a node             */
     SERVO_RUN_CFG_FINE = 22    /**< fine_sign with another run, or FINE
-                                    without one, on a node's port or on
-                                    OUTPUTS                              */
+                                    without one or on OUTPUTS            */
 } servo_run_cfg_err_t;
 
 /** @brief One reason that keeps a start back, or a warning before it. */
@@ -795,10 +794,24 @@ const servo_fine_t *servo_run_fine(void);
 /** @brief FINE CENTER: what is left without a touch, servo_fine_left_s().
  *  @return It, s; 0 while nothing counts down. */
 unsigned servo_run_fine_left_s(void);
-/** @brief Whether this bench has a FINE CENTER: it switches the servo's
- *         supply itself, by the carrier or a PD mini that answers.
+/** @brief Whether a port of this bench has a FINE CENTER: it switches the
+ *         servo's supply itself, by the carrier or a PD mini that answers.  A
+ *         servo node's port has one always, by its rail and its switch.
  *  @return It. */
 bool servo_run_fine_here(void);
+/** @brief What the readings say of a run's outputs. */
+typedef enum {
+    SERVO_RUN_PW_OFF = 0, /**< SAFE, and what feeds the servo off      */
+    SERVO_RUN_PW_GOING,   /**< asked off, and soon enough after it to be
+                               on its way; the caller's to say          */
+    SERVO_RUN_PW_ON,      /**< something of it is on                    */
+    SERVO_RUN_PW_UNREAD   /**< no reading                               */
+} servo_run_power_t;
+/** @brief The run's outputs as they read now.
+ *  @param node A servo node's, the rail and every port with a switch; else
+ *              what feeds the servo of the target in force.
+ *  @return OFF, ON or UNREAD */
+servo_run_power_t servo_run_power(bool node);
 /** @brief A person's ask of FINE.  The holds of WRITE and OLD CENTER BACK are
  *         the caller's to complete first, 2s (UI_HOLD_S).
  *  @param ask It.  @return whether it was taken. */

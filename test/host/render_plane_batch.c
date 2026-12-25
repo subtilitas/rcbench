@@ -976,7 +976,8 @@ static void node_view(bool accepted, bool no_hold)
  *  @param what The view behind "node-".  @param name The plane. */
 static void pose_node(const char *what, const char *name)
 {
-    node_view(strcmp(what, "accept") != 0, strcmp(what, "center") == 0);
+    node_view(strcmp(what, "accept") != 0, strcmp(what, "center") == 0
+                                                 || strncmp(what, "fine-", 5) == 0);
     if (strcmp(what, "runs-other") == 0) {
         settings_set_text(SET_TEXT_SNODE_ADDR, "A0:B1:C2:7F:3A:11 P");
         settings_set_text(SET_TEXT_SNODE_NAME, "RSN9 ASW");
@@ -988,6 +989,10 @@ static void pose_node(const char *what, const char *name)
     }
     rplane_tap(PLANE_C_START, 0);
     rplane_frames(6);
+    if (strncmp(what, "fine-", 5) == 0) {
+        rplane_pose_fine(what + 5);
+        return;
+    }
     plane_batch_t *b = &pb.b;
     pb.on = strcmp(what, "accept") == 0;
     if (strcmp(what, "center") == 0) {

@@ -12,6 +12,8 @@
  *    and the rest with `-` and `+`.
  *  - WRITE: the new center goes into the servo and is read back.
  *  - CHECK: the servo holds PULSE CENTER with its new center.
+ *  - OVER: the run is over, its outputs go off or are, and the port goes
+ *    back.  No control: nothing holds any more.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -31,6 +33,7 @@ typedef enum {
     PLANE_FINE_LINKAGE,  /**< it holds, `-` and `+` move it  */
     PLANE_FINE_WRITE,    /**< it writes                      */
     PLANE_FINE_CHECK,    /**< it holds with its new center   */
+    PLANE_FINE_OVER,     /**< it is over, nothing holds      */
 } plane_fine_page_t;
 
 /** @brief Why ON shows again. */
@@ -53,7 +56,7 @@ typedef enum {
 /** @brief What the pages show. */
 typedef struct {
     uint8_t     page;     /**< a plane_fine_page_t                       */
-    uint8_t     why;      /**< ON: a plane_fine_why_t                    */
+    uint8_t     why;      /**< ON and OVER: a plane_fine_why_t           */
     uint8_t     held;     /**< ON: a plane_fine_held_t                   */
     int8_t      us;       /**< the pulse less PULSE CENTER; CHECK: what
                                was written, us; 0 after the old center
@@ -62,6 +65,7 @@ typedef struct {
     uint8_t     most_us;  /**< @c us at most, either way, us             */
     uint8_t     left_s;   /**< the last minute without a touch: what is
                                left of it, s; 0 before it                */
+    uint8_t     power;    /**< ON and OVER: a servo_run_power_t          */
     const char *phase;    /**< WRITE: what it does; NULL for none        */
     uint8_t     at;       /**< WRITE: its step, from 1                   */
     uint8_t     of;       /**< WRITE: of how many                        */

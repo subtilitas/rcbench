@@ -36,6 +36,8 @@ typedef struct {
     /** @brief One ms of the node and of the panel's glue. */
     void (*ms)(srv_node_t *c, uint32_t now, ble_core_frame_t *f);
     void (*sent)(void);                   /**< a frame carried the events */
+    /** @brief One ms of the node with the radio gone.  @return its arm. */
+    uint8_t (*alone)(uint32_t now);
 } ble_core_t;
 
 /** @brief That node from now on.  @param core It; NULL the scripted one. */

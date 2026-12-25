@@ -636,9 +636,6 @@ TEST_CASE(what_fine_center_does_not_take)
     c.port = 0u;
     CHECK_EQ(servo_run_configure(&c), SERVO_RUN_CFG_FINE);
     c = fine_cfg();
-    c.node = true;
-    CHECK_EQ(servo_run_configure(&c), SERVO_RUN_CFG_FINE);
-    c = fine_cfg();
     c.kind = SERVO_RUN_CENTER;
     CHECK_EQ(servo_run_configure(&c), SERVO_RUN_CFG_FINE);
     CHECK(servo_run_fine() == NULL);

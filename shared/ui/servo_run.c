@@ -510,7 +510,7 @@ static servo_run_cfg_err_t cfg_why(const servo_run_cfg_t *c)
     const bool fine = c->kind == SERVO_RUN_FINE;
     if (fine != (c->fine_sign != (uint8_t)SERVO_FINE_SIGN_NONE)
         || c->fine_sign > (uint8_t)SERVO_FINE_SIGN_CENTER
-        || (fine && (c->node || c->port == 0u))) {
+        || (fine && c->port == 0u)) {
         return SERVO_RUN_CFG_FINE;
     }
     servo_run_cfg_err_t e = target_why(c);

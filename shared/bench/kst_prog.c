@@ -574,6 +574,21 @@ void kst_prog_card_ask(kst_prog_t *p, kst_prog_card_op_t op, const char *name)
     }
 }
 
+/**
+ * @brief The record's port: the session's, with its GPIO and its servo node.
+ * @param p The programmer state.
+ */
+static void journal_place(kst_prog_t *p)
+{
+    p->journal_port = p->port;
+    p->journal_pin = pin_of(p, p->port);
+    p->journal_node = p->node;
+    memset(p->journal_addr, 0, sizeof(p->journal_addr));
+    if (p->node != 0u) {
+        memcpy(p->journal_addr, p->node_addr, sizeof(p->journal_addr));
+    }
+}
+
 /* The write that is held: the journal, its file when a card takes one, and
  * then the request. */
 void kst_prog_write_go(kst_prog_t *p)
@@ -598,9 +613,7 @@ void kst_prog_write_go(kst_prog_t *p)
         }
         p->journal = true;
         p->journal_open = true;
-        p->journal_port = p->port;
-        p->journal_pin = pin_of(p, p->port);
-        p->journal_node = p->node;
+        journal_place(p);
         p->journal_target = p->held_target;
         p->held_journal = true;
     }
@@ -613,9 +626,7 @@ void kst_prog_write_go(kst_prog_t *p)
         p->journal_target = p->held_target;
         p->journal = true;
         p->journal_open = true;
-        p->journal_port = p->port;
-        p->journal_pin = pin_of(p, p->port);
-        p->journal_node = p->node;
+        journal_place(p);
         p->held_over = false;
         p->held_journal = true;
     }
@@ -1959,9 +1970,21 @@ bool kst_prog_journal_at(const kst_prog_t *p, uint8_t node, uint8_t port,
                                               : port == p->journal_port;
     }
     if (p->journal_node != KST_PROG_NODE_OPEN) {
-        return node == p->journal_node;
+        return node == p->journal_node
+               && (p->journal_addr[0] == '\0' || p->node_addr[0] == '\0'
+                   || strcmp(p->journal_addr, p->node_addr) == 0);
     }
     return p->journal_pin != KST_PROG_NO_PIN && gpio == p->journal_pin;
+}
+
+void kst_prog_set_node(kst_prog_t *p, const char *addr)
+{
+    const size_t n = strlen(addr);
+
+    memset(p->node_addr, 0, sizeof(p->node_addr));
+    if (n < sizeof(p->node_addr)) {
+        memcpy(p->node_addr, addr, n);
+    }
 }
 
 uint8_t kst_prog_journal_pin(const kst_prog_t *p)

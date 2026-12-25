@@ -288,7 +288,7 @@ static void batch_parts(list_t *l)
         end_parts(l);
         return;
     }
-    if (pb.fine.page != (uint8_t)PLANE_FINE_NONE) {
+    if (pb.fine.page != (uint8_t)PLANE_FINE_NONE && !pb_node_accept()) {
         l->n = pf_parts(&pb.fine, l->out, l->n, l->max);
         return;
     }
@@ -296,6 +296,11 @@ static void batch_parts(list_t *l)
     case PLANE_STEP_CENTER:
     case PLANE_STEP_READY:
         ready_parts(l);
+        break;
+    case PLANE_STEP_FINE:               /* its page's, but for the node's ask */
+        if (pb_node_accept()) {
+            ready_parts(l);
+        }
         break;
     case PLANE_STEP_CENTERING:
     case PLANE_STEP_FINING:

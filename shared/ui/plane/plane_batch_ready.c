@@ -557,8 +557,9 @@ static void refused_row(void)
                    (unsigned)pb.set_err);
 }
 
-/** @brief FINE CENTER's rows, 3 at most: the port, the pulses, the supply, and what keeps
- *         the hold back before them where there is no room for all. */
+/** @brief FINE CENTER's rows, 3 at most: the port, the pulses, the supply or
+ *         a node's RAIL ON, and what keeps the hold back before them where
+ *         there is no room for all. */
 static void fine_rows(void)
 {
     port_row();
@@ -568,7 +569,9 @@ static void fine_rows(void)
     }
     pulse_row();
     supply_row();
-    if (pb.set) {
+    if (!pb_node_rows(false)) {
+        /* Without its node there is nothing more to say. */
+    } else if (pb.set) {
         run_rows();
     } else if (pb.set_err != (uint8_t)SERVO_RUN_CFG_OK) {
         refused_row();
