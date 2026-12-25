@@ -225,8 +225,17 @@ static void rows_ok(bool ready)
     pb.set = true;
     row_ok(TR(PL_PORT), "");
     ports_row();
-    row_ok(TR(PB_L_CARD), TR(SET_SAVED));
+    const uint8_t run = plane_ctl_plane()->run;
+    /* SUPPLY has the green row's place at the bench's CENTER and before
+     * RUDDER AUTO. */
+    if (pb_on_node() || (ready && run != (uint8_t)PLANE_RUN_RUDDER_AUTO)) {
+        row_ok(TR(PB_L_CARD), TR(SET_SAVED));
+    }
     row_ok(TR(PB_L_PULSE), "1000/1500/2000us");
+    if (!pb_on_node() || (ready && run == (uint8_t)PLANE_RUN_TEST)) {
+        row_ok(TR(PB_L_SUPPLY), ready && run == (uint8_t)PLANE_RUN_TEST
+                                    ? "4.8/6.0/5.0-3.0V" : "5.0V");
+    }
     if (ready && plane_ctl_plane()->run == (uint8_t)PLANE_RUN_RUDDER_AUTO) {
         const plane_learned_t *l = pb_way_now();
         char way[32], buf[16], goals[32];
@@ -237,6 +246,16 @@ static void rows_ok(bool ready)
         row_ok(TR(PB_L_WAY), l->known ? way : TR(PB_WAY_ASKS));
         row_ok(TR(RDY_ANGLE), "0.3°");
     }
+}
+
+/** @brief The card's row back in, red. */
+static void card_bad(void)
+{
+    memmove(&pb.row[2], &pb.row[1],
+            (size_t)(pb.rows - 1u) * sizeof(pb.row[0]));
+    ++pb.rows;
+    pb.row[1].label = TR(PB_L_CARD);
+    pb.row[1].bad = true;
 }
 
 /** @brief Results of positions behind the one shown. */
@@ -280,11 +299,15 @@ static void way_known(plane_key_t key, uint8_t at_1000us)
 /** @brief The batch has NARROW 760: its row, amber. */
 static void narrow_row(void)
 {
+    pb_check_t *r = &pb.row[0];
+    while (r->label != TR(PB_L_PULSE)) {
+        ++r;
+    }
     plane_ctl_batch()->pulses = (uint8_t)PLANE_PULSES_NARROW;
-    pb.row[2].warn = true;
-    (void)pb_pulse_text((uint8_t)PLANE_PULSES_NARROW, pb.row[2].value,
-                        sizeof(pb.row[2].value));
-    (void)snprintf(pb.row[2].why, sizeof(pb.row[2].why), TR(PB_PULSE_WHY),
+    r->warn = true;
+    (void)pb_pulse_text((uint8_t)PLANE_PULSES_NARROW, r->value,
+                        sizeof(r->value));
+    (void)snprintf(r->why, sizeof(r->why), TR(PB_PULSE_WHY),
                    TR(PB_PU_NARROW));
 }
 
@@ -365,7 +388,7 @@ static void pose_step(const char *what)
         b->waits[b->key] = true;
         rows_ok(false);
         if (b->all) {
-            pb.row[1].bad = true;
+            card_bad();
             (void)snprintf(pb.row[1].value, sizeof(pb.row[1].value), "%s",
                            TR(PB_T_WRITING));
             (void)snprintf(pb.row[1].why, sizeof(pb.row[1].why), "%s",
@@ -402,6 +425,33 @@ static void pose_step(const char *what)
         if (strcmp(what, "ready-narrow") == 0) {
             narrow_row();
         }
+    } else if (strncmp(what, "ready-test", 10u) == 0) {
+        /* A TEST: its steps, 7.4V for every servo, and one set to 6.0V. */
+        plane_ctl_edit()->run = (uint8_t)PLANE_RUN_TEST;
+        b->step = (uint8_t)PLANE_STEP_READY;
+        rows_ok(true);
+        if (what[10] != '\0') {
+            pb_check_t *r = &pb.row[3];
+            r->bad = strcmp(what, "ready-test-low") == 0;
+            r->warn = !r->bad;
+            if (strcmp(what, "ready-test-on") == 0) {
+                (void)snprintf(r->value, sizeof(r->value), TR(PB_T_ON_AT),
+                               "5.0V", 7u, 4u);
+                (void)snprintf(r->why, sizeof(r->why), TR(PB_ON_WHY), 7u, 4u,
+                               5u, 0u);
+                return;
+            }
+            if (strcmp(what, "ready-test-hv") == 0) {
+                (void)snprintf(r->value, sizeof(r->value), "7.4V");
+            }
+            if (r->bad) {
+                (void)snprintf(r->why, sizeof(r->why), TR(PB_HV_LOW_STEP),
+                               "P4", 4u, 8u, 6u, 0u);
+            } else {
+                (void)snprintf(r->why, sizeof(r->why), TR(PB_HV_WHY), 7u, 4u,
+                               "P1 P2 P3 P4");
+            }
+        }
     } else if (strcmp(what, "ready-free") == 0) {
         plane_ctl_edit()->run = (uint8_t)PLANE_RUN_LIMIT_RUN;
         b->step = (uint8_t)PLANE_STEP_READY;
@@ -423,7 +473,8 @@ static void pose_step(const char *what)
     } else if (strcmp(what, "refused") == 0) {
         b->step = (uint8_t)PLANE_STEP_READY;
         rows_ok(true);
-        pb.row[1].bad = true;
+        card_bad();
+        pb.rows = 6u;           /* the last one makes room for the reason */
         (void)snprintf(pb.row[1].value, sizeof(pb.row[1].value), "%s",
                        TR(PB_T_NO_CARD));
         (void)snprintf(pb.row[1].why, sizeof(pb.row[1].why), "%s",
@@ -437,12 +488,7 @@ static void pose_step(const char *what)
         b->step = (uint8_t)PLANE_STEP_READY;
         rows_ok(true);
         (void)snprintf(pb.row[0].value, sizeof(pb.row[0].value), "P3");
-        (void)snprintf(pb.row[3].value, sizeof(pb.row[3].value),
-                       "18.0° / 18.0°");
         /* As the screen leaves out what its buttons have no room for. */
-        pb.row[1] = pb.row[2];
-        pb.row[2] = pb.row[3];
-        pb.row[3] = pb.row[0];
         pb.rows = 4u;
         pb.row[3].bad = true;
         pb.row[3].label = TR(PB_L_MAKER);
@@ -839,8 +885,10 @@ const char *rplane_node_plane(void)
     return "ASW 28";
 }
 
-/** @brief The node as its frames show it: linked, bonded, everything off. */
-static void node_view(bool accepted)
+/** @brief The node as its frames show it: linked, bonded, everything off.
+ *  @param accepted The link is.  @param no_hold The node takes a run by the
+ *         panel's hold alone; else its own is asked too. */
+static void node_view(bool accepted, bool no_hold)
 {
     srv_view_t v;
     memset(&v, 0, sizeof(v));
@@ -850,7 +898,8 @@ static void node_view(bool accepted)
     v.f.board = OUTBIND_BOARD_RSN9;
     v.f.panel = RCNODE_SRV_LINKED;
     v.f.flags = (uint16_t)(RCNODE_SF_IOMCU
-                           | (accepted ? RCNODE_SF_ACCEPTED : 0u));
+                           | (accepted ? RCNODE_SF_ACCEPTED : 0u)
+                           | (no_hold ? RCNODE_SF_RUN_FREE : 0u));
     v.f.fitted = 0x01FFu;
     v.win_st = SRV_WINS_ON;
     srvn_screen_set_view(&v, 1000u);
@@ -860,7 +909,7 @@ static void node_view(bool accepted)
  *  @param what The view behind "node-".  @param name The plane. */
 static void pose_node(const char *what, const char *name)
 {
-    node_view(strcmp(what, "accept") != 0);
+    node_view(strcmp(what, "accept") != 0, strcmp(what, "center") == 0);
     if (strcmp(what, "runs-other") == 0) {
         settings_set_text(SET_TEXT_SNODE_ADDR, "A0:B1:C2:7F:3A:11 P");
         settings_set_text(SET_TEXT_SNODE_NAME, "RSN9 ASW");
@@ -937,7 +986,7 @@ void rplane_pose_batch(const char *what, const char *name)
     }
     rplane_open(name);
     if (plane_ctl_plane()->target == (uint8_t)PLANE_ON_NODE) {
-        node_view(true);
+        node_view(true, true);
     }
     if (strcmp(what, "plane") == 0) {
         return;

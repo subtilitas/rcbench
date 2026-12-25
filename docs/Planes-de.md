@@ -116,9 +116,11 @@ die Anlenkungen: Der Ausschlag zählt von dort, wo das Ruder hier steht.
 Nimm eine Anlenkung vorher vom Servoarm ab, wenn das Ruder in der Mitte des Servos gegen
 einen Anschlag drücken würde. Häng sie wieder ein, wenn das Servo dort steht.
 
-SPANNUNG nennt, was das Halten einschaltet, hier 5.0V. Ein RSN9 fragt zweimal auf seinem
-eigenen Bildschirm, jedes Mal für 2s: einmal PANEL ANNEHMEN, und ARM FÜR EINEN LAUF nach
-jedem Halten am Panel, hier und in den Schritten 7 und 8. Vorher bewegt sich nichts.
+SPANNUNG nennt, was das Halten einschaltet, hier 5.0V. Bei einem RSN9, das mit dem Panel
+gekoppelt ist und APP MODE ein hat, ist das das einzige Halten, hier und in den Schritten 7
+und 8. Die Servos bewegen sich dann, auch wenn niemand daneben steht: Sieh vor jedem Halten
+nach dem Modell. Mit APP MODE aus oder älterer Firmware fragt das Modul auch auf seinem
+eigenen Bildschirm ([Ein Modell am Servomodul](#ein-modell-am-servomodul)).
 
 ### 7. Servo für Servo laufen lassen
 
@@ -463,22 +465,28 @@ Seite: Das Winkelmodul misst über die Schwerkraft.
 
 ### Ein Modell am Servomodul
 
-![Das Modul fragt zuerst](img/de/plane-batch-node-accept.png)
-
-Die Serie läuft an dem RSN9, das beim Modell gespeichert ist. Nach jedem neuen
-Verbinden und nach einem STOP fragt das Modul einmal auf seinem eigenen
-Bildschirm: PANEL ANNEHMEN, dort 2s halten. Die Seite zeigt diese Frage so, wie
-das Modul sie zeichnet; NOCHMAL FRAGEN öffnet sie nach ihren 10s neu. Dabei
-wird nichts ARMED. Vorher kann das Panel die Ports des Moduls nicht lesen.
-
 ![Einmal Halten für die Ports des Moduls](img/de/plane-batch-node-center.png)
 
-SCHIENE nennt alles, was das Halten einschaltet: die Schiene mit ihrer Spannung, den
-Port und ARM. Die Schiene hat 5.00V; die Spannungen eines AUTOMATISCHEN TESTS stehen in
-SPANNUNG. Die 2s am Panel sind das eine Halten für ein Servo. AUCH AM MODUL HALTEN:
-Danach fragt das Modul auf seinem Bildschirm ARM FÜR EINEN LAUF, und vor den 2s dort
-bewegt sich nichts. Bei CENTER gelten ein Halten und eine solche Frage für alle Ports
-der Reihe.
+Die Serie läuft an dem RSN9, das beim Modell gespeichert ist. SCHIENE nennt alles, was das
+Halten einschaltet: die Schiene mit ihrer Spannung, den Port und ARM. Die Schiene hat 5.00V;
+die Spannungen eines AUTOMATISCHEN TESTS stehen in SPANNUNG.
+
+| Das Modul | Halten für 2s |
+| --- | --- |
+| mit dem Panel gekoppelt, APP MODE ein | nur am Panel. Es gilt für einen Lauf an einem Port mit den genannten Spannungen; bei CENTER für alle Ports der Reihe |
+| APP MODE aus, oder ältere Firmware | PANEL ANNEHMEN am Modul nach jedem neuen Verbinden und nach einem STOP, dann das Halten am Panel und ARM FÜR EINEN LAUF am Modul für jeden Lauf, bei CENTER einmal für die Reihe. Die Seite sagt AUCH AM MODUL HALTEN, und vor dem Halten dort bewegt sich nichts |
+
+Solange ein Lauf läuft, zeigt das Modul den Port, den Namen des Panels und STOP. Ein STOP am
+Modul oder eine verlorene Verbindung beendet den Lauf, das Einrichten und die Reihe von CENTER
+sofort. Ein STOP an einem Modul, das wie oben gekoppelt ist, setzt auch den STOP des Panels:
+Halte STOP am Panel 2s, dann halte für den Lauf neu. Von selbst geht nichts weiter. Ein zweites
+Panel kann das Modul nicht übernehmen: `EIN ANDERES PANEL ODER TELEFON HAT DAS SERVOMODUL`.
+
+![Das Modul fragt zuerst](img/de/plane-batch-node-accept.png)
+
+Die Seite zeigt PANEL ANNEHMEN so, wie das Modul es zeichnet; NOCHMAL FRAGEN öffnet es nach
+seinen 10s neu. Dabei wird nichts ARMED. Vorher kann das Panel die Ports des Moduls nicht
+lesen.
 
 Das Panel richtet den Port nach dem Halten selbst ein: QUELLE BENCH, einen
 Programmierport oder einen PWM-Platz auf dem Pin des Ports, die Spannung, die
@@ -488,8 +496,8 @@ aus, liest beide als aus und gibt zurück, was der Port vorher hatte.
 | Ende, während der Port eingerichtet ist | Was das Panel tut |
 | --- | --- |
 | ein Ergebnis, LAUF STOPPEN, der Bildschirm verlassen | sofort aus, dann der Port wie vorher |
-| STOP, ein Fehler am Prüfstand | sofort aus; der Port geht zurück, sobald STOP gelöst und am Modul ANNEHMEN gehalten ist |
-| Verbindung zum Servomodul verloren | das Modul schaltet 300ms nach dem letzten KEEPALIVE selbst ab; der Port geht mit der nächsten Verbindung zurück, sobald am Modul ANNEHMEN gehalten ist |
+| STOP, ein Fehler am Prüfstand | sofort aus; der Port geht zurück, sobald STOP gelöst ist und das Modul das Panel angenommen hat, von selbst oder durch Halten dort |
+| Verbindung zum Servomodul verloren | das Modul schaltet 300ms nach dem letzten KEEPALIVE selbst ab; der Port geht mit der nächsten Verbindung zurück, sobald das Modul das Panel angenommen hat, von selbst oder durch Halten dort |
 | Winkelmodul verloren | ein Lauf, der den Winkel misst, endet, Schiene und Port aus; CENTER und ein LIMIT RUN ohne Winkelmodul laufen weiter |
 | Panel neu gestartet | der Port geht zurück, sobald das Modul verbunden, angenommen, SAFE und aus ist; ein Hinweis sagt es |
 
