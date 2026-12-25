@@ -346,6 +346,14 @@ TEST_CASE(a_search_needs_no_answer_of_the_servo)
     CHECK(bp_run_out());
     CHECK_EQ(pb.b.ended, PLANE_ENDED_FREE);
     CHECK(pb_row_now()->ident.known && !pb_unread(pb_row_now(), pb.run));
+    /* Again without an answer: nothing of the servo read before stays. */
+    bp.servo[pb.b.key].mute = true;
+    bp_swap(bp_port);
+    bp_tap(PLANE_C_REPEAT, 0);
+    bp_go();
+    CHECK(bp_run_out());
+    CHECK_EQ(pb.b.ended, PLANE_ENDED_FREE);
+    CHECK(pb_unread(pb_row_now(), pb.run));
     bp_down();
 }
 
