@@ -320,6 +320,7 @@ TEST_CASE(motor_arm_flashes_as_it_fires)
 TEST_CASE(supply_output_on_flashes_as_it_fires)
 {
     router_on(SCREEN_SUPPLY);
+    supply_screen_push(&(supply_state_t){ .online = true });
     const gfx_rect_t r = { (int16_t)(SU_OUT_X - 60),
                            (int16_t)(UI_BAND_H + SU_OUT_T + 4), 120, 8 };
     CHECK(router_walk(SU_OUT_X, UI_BAND_H + SU_OUT_Y, r, "SUPPLY OUTPUT ON"));

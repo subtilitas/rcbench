@@ -77,7 +77,7 @@ Changing a set point while the output is on opens a confirmation showing the cha
 
 ## OUTPUT ON and OFF
 
-OUTPUT ON is a 2s hold, with the fade ARM uses. A release before 2s switches nothing and shows `Hold 2s to switch the output on.` in the alert band. OUTPUT OFF acts on the press: a finger that slides off the button has switched off. The output switches off, and stays off until the next hold, on:
+OUTPUT ON is a 2s hold, with the fade ARM uses. A release before 2s switches nothing and shows `Hold 2s to switch the output on.` in the alert band. OUTPUT ON is grey and takes no hold while the header reads `NOT ANSWERING`; a tap names the reason. OUTPUT OFF acts on the press: a finger that slides off the button has switched off. The output switches off, and stays off until the next hold, on:
 
 - STOP, on any screen;
 - leaving SUPPLY, for an output SUPPLY switched on;

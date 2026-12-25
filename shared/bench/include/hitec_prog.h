@@ -878,6 +878,17 @@ bool hitec_prog_mv_capped(const hitec_prog_t *p);
  */
 hitec_prog_msg_id_t hitec_prog_connect(hitec_prog_t *p);
 /**
+ * @brief What keeps the port from a CONNECT now, before anything is sent: a
+ *        state other than PWM, STOP latched, the bench ARMED, no target, no
+ *        pin, a receive mode on its way, a classic servo without a PD mini,
+ *        the supply's limits.  Says nothing and changes nothing; the button
+ *        is grey for any other answer than none.
+ *
+ * @param p The programmer.
+ * @return HITEC_PROG_MSG_NONE when hitec_prog_connect() starts.
+ */
+hitec_prog_msg_id_t hitec_prog_connect_gate(const hitec_prog_t *p);
+/**
  * @brief The next hitec_prog_connect() asks whether a servo of the series is
  *        there: a servo silent at the entry is the answer, said as ever and
  *        no fault (hitec_prog_gate_faults()).  For one CONNECT; every other

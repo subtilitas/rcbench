@@ -266,7 +266,9 @@ laufendes Halten, mit der Eingangsspannung im Text
 ([Carrier, Die Eingangsversorgung](Carrier-de.md#die-eingangsversorgung)).
 Für ein Servo, das der Bediener einschaltet, ohne PD mini, schaltet
 **VERBINDEN** nichts ein und nimmt ein Tippen, das den Einstieg sofort
-sendet. **VERLASSEN** nimmt ein Tippen; **ABBRECHEN** wirkt beim Aufsetzen.
+sendet. Die Taste ist grau, und ein Druck nennt den Grund im Alarmband und
+sendet nichts, solange der Port keinen Pin hat oder ein anderer Grund vor
+dem Start feststeht ([Tastenfarben](Screens-de.md#tastenfarben)). **VERLASSEN** nimmt ein Tippen; **ABBRECHEN** wirkt beim Aufsetzen.
 
 ![Ein laufender Vorgang](img/de/servo-kst-working.png)
 
@@ -289,7 +291,8 @@ wieder KST.
 
 | **VERBINDEN** endet mit | Bedeutung |
 | --- | --- |
-| `Dem Programmierport ist kein Pin zugeordnet. Nichts gesendet.` | ein Slot von OUTPUTS hält den Pin des Ports |
+| `Dem Programmierport ist kein Pin zugeordnet. Nichts gesendet.` | der IOmcu hat beim Start der Sitzung keinen Pin für den Port |
+| `PROG-PORT 1 HAT KEINEN PIN: AUF OUTPUTS EINEN SETZEN`, beim Drücken | der Port hat keinen Pin, oder ein Slot von OUTPUTS hält ihn; **VERBINDEN** ist grau und die Zeile PORT der Karte BEREIT rot mit `PORT OHNE PIN` |
 | `Diesen Programmierport gibt es auf dem IOmcu nicht.` | der IOmcu hat weniger Ports als den angefragten |
 | `Programmierspannung oder -strom überschreitet die SUPPLY-Grenzen.` und `Senke den Wert unter WEITERES oder erhöhe die Grenze. Es wurde nichts übernommen.` | PROGRAMMIERSPANNUNG liegt über der Spannungsgrenze des SUPPLY-Bildschirms oder STROMBEGRENZUNG über seiner Stromgrenze; nichts wird gesendet |
 | `Tippe zuerst auf DISARM. Bei ARMED kann der Port nicht übernommen werden.` | ARMED gilt oder ist angefragt; der IOmcu lehnt dasselbe von sich aus mit `Port belegt. Versuche es erneut.` ab |

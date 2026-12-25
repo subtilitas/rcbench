@@ -775,7 +775,9 @@ static void draw_label(const sprog_t *f, gfx_canvas_t *c, gfx_rect_t rr,
 }
 
 /**
- * @brief Draws cell @p i of the tab shown: its label and its control.
+ * @brief Draws cell @p i of the tab shown: its label and its control, grey
+ *        while the cell has a why: no control is drawn ready to press that
+ *        a press refuses.
  * @param f the frame
  * @param c the canvas
  * @param i the cell
@@ -787,7 +789,7 @@ static void draw_cell(sprog_t *f, gfx_canvas_t *c, int i)
     const sprog_cell_t *cl = &f->view.cell[i];
     const gfx_rect_t rr = sprog_row_rect(f, row);
     const gfx_rect_t vr = sprog_value_rect(f, row);
-    const bool live = cl->press != SPROG_P_OFF;
+    const bool live = cl->press != SPROG_P_OFF && cl->why == NULL;
 
     switch (cl->kind) {
     case SPROG_K_GAP:
@@ -817,7 +819,8 @@ static void draw_cell(sprog_t *f, gfx_canvas_t *c, int i)
                 pressed(f, row, 0), live);
         control(c, sprog_pair_rect(f, row, 1),
                 cl->value2 != NULL ? cl->value2 : "", cl->fill2, cl->look,
-                pressed(f, row, 1), cl->press2 != SPROG_P_OFF);
+                pressed(f, row, 1),
+                cl->press2 != SPROG_P_OFF && cl->why == NULL);
         break;
     case SPROG_K_SHOW:
         control(c, vr, cl->value, cl->fill, cl->look, false, false);

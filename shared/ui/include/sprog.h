@@ -222,8 +222,9 @@ typedef struct {
      *         brand keeps it after the hold, for the flash. */
     uint8_t     fill_to;
     uint8_t     look;      /**< SPROG_L_* bits                             */
-    /** @brief Why a press is refused: a press shows it in the alert band,
-     *         takes nothing and returns SPROG_R_REFUSED.  NULL: none. */
+    /** @brief Why a press is refused: the control is grey, a press shows it
+     *         in the alert band, takes nothing and returns SPROG_R_REFUSED.
+     *         NULL: none. */
     const char *why;
     int16_t     hint;      /**< SPROG_P_HOLD: its TX_HOLD_HINT_*           */
 } sprog_cell_t;
@@ -487,6 +488,10 @@ sprog_result_t sprog_tick(sprog_t *f, float dt_s);
  * @param id the touch id
  * @return true when it does */
 bool sprog_has_press(const sprog_t *f, uint8_t id);
+/** @brief Whether a finger holds a row's 2s hold.
+ * @param f the frame
+ * @return true while it does */
+bool sprog_holding(const sprog_t *f);
 /** @brief Whether a SPROG_P_STOP control is at (@p x, @p y): the router
  *         lets a press there through while another contact holds.
  * @param f the frame

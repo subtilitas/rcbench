@@ -24,11 +24,11 @@
  */
 #include "shot_facts_rig.h"
 #include "hitec_panel_rig.h"
+#include "band_rig.h"
 
 #include "prog_choice.h"
 #include "servo_screen.h"
 #include "servo_spots.h"
-#include "splash_screen.h"
 #include "ui_board.h"
 #include "ui_help.h"
 
@@ -484,12 +484,12 @@ TEST_CASE(before_a_read_the_value_tabs_say_so)
 
 TEST_CASE(a_classic_connect_without_a_pd_mini_is_refused_with_its_reason)
 {
+    band_live();
     open_at(SUPPLY_NONE, UI_LANG_EN);
     tap(val(HITEC_PANEL_SERVO, 1, 1));
     tap(hitec_panel_choice_rect(1));
     press_port();
-    CHECK_EQ(msg(), HITEC_PROG_MSG_NEED_PD_C);
-    CHECK_EQ(strcmp(said(), TR(HP_NEED_PD_C)), 0);
+    CHECK_STR_EQ(band(), TR(HP_NEED_PD_C));
     CHECK_EQ(pstate(), HITEC_PROG_PWM);
     prun(100u);
     CHECK_EQ(g_cmds, 0u);
@@ -1040,28 +1040,6 @@ TEST_CASE(the_footers_write_holds_and_writes_on_hitec)
     CHECK(!hitec_prog_write_on(model()));
 }
 
-/* The router on a screen with the band, where a refused press puts its
- * reason (ui_action_refused()). */
-static void band_on(void)
-{
-    ui_router_init();
-    for (int i = 0; i < SPLASH_STEP_COUNT; ++i) {
-        splash_screen_set((splash_step_t)i, SPLASH_OK, "");
-    }
-    ui_router_tick(2.0f);
-    ui_router_goto(SCREEN_OVERVIEW);
-    ui_router_goto(SCREEN_MOTOR);
-    ui_router_set_alert(NULL);
-}
-
-/* The band's text, "" for none. */
-static const char *band(void)
-{
-    const char *a = ui_router_alert();
-
-    return a != NULL ? a : "";
-}
-
 /* WRITE's hold on HITEC, on the footer and on the tab, with a card in the
  * slot at its press and none when it completes: nothing is written, the
  * edit stays and the band says so.  The next hold, its press without a
@@ -1078,7 +1056,7 @@ TEST_CASE(a_card_pulled_under_a_hitec_write_hold_writes_at_the_next_hold)
                             .point = { .id = 3, .x = (int16_t)x,
                                        .y = (int16_t)y, .strength = 40 } };
 
-        band_on();
+        band_live();
         sv->reset();
         open_at(SUPPLY_NONE, UI_LANG_EN);
         servo_d485();

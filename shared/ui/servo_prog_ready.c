@@ -137,6 +137,9 @@ static void supply_row(const prog_session_t *ps, rdy_row_t *r)
         if (pd_on()) {
             r->st = (uint8_t)RDY_LIVE;
             snprintf(r->value, sizeof(r->value), "%s", ui_on_off(1));
+        } else if (ps->supply_why != NULL) {
+            r->st = (uint8_t)RDY_BAD;
+            ready_set_why(r, ps->supply_why);
         } else {
             r->st = (uint8_t)RDY_SEQ;
             snprintf(s_pr.why, sizeof(s_pr.why), TR(PRR_PD_WHY),
@@ -270,6 +273,9 @@ bool prog_ready_row(int i, rdy_row_t *r)
         } else if (s.drive_target == 0u) {
             r->st = (uint8_t)RDY_BAD;
             ready_set_why(r, TR(KP_NEED_TARGET_2));      /* NO PROG PORT */
+        } else if (ps.port_why != NULL) {
+            r->st = (uint8_t)RDY_BAD;
+            ready_set_why(r, ps.port_why);
         } else {
             r->st = (uint8_t)(ps.held ? RDY_LIVE : RDY_OK);
             (void)ready_port_line(r->value, sizeof(r->value));
