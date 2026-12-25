@@ -11,7 +11,8 @@
  * endpoints and each watch on its GPIO, sets every FUNC to NONE and is saved;
  * V1 comes back from the kept record; the page refuses with BUSY while the
  * bank is ARMED or asked to arm, a session or the receiver line holds a port,
- * a supply is asked on or an update runs, and changes nothing then; on V1 a
+ * a supply is asked on or an update runs, and changes nothing then; pins the
+ * silicon refuses leave the version and drive nothing; on V1 a
  * PWM output on PWM04 refuses PROG PORT 2, on V2 PROG PORT 1.
  *
  * SPDX-License-Identifier: MIT
@@ -724,6 +725,55 @@ TEST_CASE(a_change_is_refused_with_busy_unless_the_bench_is_at_rest)
     CHECK_EQ(set_rev(LINK_BR_V1), 0u);
 }
 
+/* The silicon gives the ports no pins of the version asked for: the version,
+ * the pins and the watches stay, PWM and TARGET are at 0, and the panel says
+ * refused and keeps its numbers. */
+TEST_CASE(a_refused_rebind_leaves_the_version_and_drives_nothing)
+{
+    iomcu_new();
+    panel_start(NULL);
+    choose(1u);
+    uint16_t map[LINK_SM_KEPT];
+    sense_map_rd(NULL, 0u, (uint8_t)LINK_SM_KEPT, map);
+    map[LINK_SM_ENABLE] = 3u;
+    map[LINK_SM_SHUNT(3u)] = 1000u;
+    map[LINK_SM_WATCH(3u)] = (uint16_t)LINK_SM_WATCH_PORT(0u);
+    CHECK_EQ(sense_map_wr(NULL, 0u, (uint8_t)LINK_SM_KEPT, map), 0u);
+    const uint16_t on[2] = { 1u, 1u };
+    CHECK_EQ(prog_write(&s_state, (uint8_t)LINK_PG_PWM, 2u, on), 0u);
+    CHECK_EQ(prog_port_target(&s_prog), 1u);
+
+    bool write = false;
+    uint16_t v = 0u;
+    CHECK(board_rev_link_ask(&g_link, OUTBIND_RBMOD_V1));
+    CHECK(board_rev_link_next(&g_link, &write, &v) && write);
+    g_prog_refuses = true;
+    const uint8_t nack = set_rev(v);
+    g_prog_refuses = false;
+    CHECK_EQ(nack, LINK_NACK_BAD_VALUE);
+    /* Before the panel's step, which shares the table's version here. */
+    CHECK_EQ(get_rev(), LINK_BR_V2);
+    board_rev_link_written(&g_link, true, nack);
+    link_serve();
+    CHECK_EQ(board_rev_link_view(&g_link).state, BOARD_REV_REFUSED);
+    CHECK_EQ(board_rev_link_view(&g_link).rev, OUTBIND_RBMOD_V2);
+    CHECK_EQ(get_rev(), LINK_BR_V2);
+    CHECK_EQ(prog_port_pwm(&s_prog), 0u);
+    CHECK_EQ(prog_port_target(&s_prog), 0u);
+    CHECK_EQ(prog_port_pin(&s_prog, 0u), 0u);
+    CHECK_EQ(prog_port_pin(&s_prog, 3u), 15u);
+    CHECK_EQ(watch(3u), LINK_SM_WATCH_PORT(0u));
+    CHECK_EQ(g_saves, 0u);
+    CHECK_EQ(settings_get_int(SET_SERVO_TARGET), 1);
+    CHECK_EQ(settings_get_int(SET_RBMOD_REV), OUTBIND_RBMOD_V2);
+    /* The next ask goes through. */
+    CHECK(board_rev_link_ask(&g_link, OUTBIND_RBMOD_V1));
+    link_serve();
+    CHECK_EQ(board_rev_link_view(&g_link).state, BOARD_REV_READY);
+    CHECK_EQ(watch(3u), LINK_SM_WATCH_PORT(1u));
+    CHECK_EQ(settings_get_int(SET_SERVO_TARGET), 2);
+}
+
 TEST_CASE(pwm04_refuses_the_port_on_gpio_0_whatever_its_number)
 {
     char why[80];
@@ -755,6 +805,7 @@ int main(void)
     RUN(a_hitec_session_on_prog_port_1_takes_gpio_15_on_v1);
     RUN(a_change_and_back_keeps_every_value_on_its_gpio);
     RUN(a_change_is_refused_with_busy_unless_the_bench_is_at_rest);
+    RUN(a_refused_rebind_leaves_the_version_and_drives_nothing);
     RUN(pwm04_refuses_the_port_on_gpio_0_whatever_its_number);
     return test_summary("carrier_rev_pins");
 }
