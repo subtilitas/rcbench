@@ -429,8 +429,8 @@ Volles Weiß ohne Grenze sind 1.738.800µA.
 Sekunde (Entscheidung D3), mit Priorität 3: über `disp` (2), damit ein
 Bild der Anzeige mit bis zu 50,5ms SPI keine Erneuerung aufhält, und unter
 den BLE-Tasks (6) und `pwr`. Sein Stack ist 3.072B groß. Jede Erneuerung
-liest LICHT, holt die Eingänge unter der Sperre der Anzeige, baut und
-sendet ein Bild; `rmt_transmit()` reiht das Bild ein und kehrt zurück. Der
+liest LICHT, holt die Eingänge unter der Sperre der Werte
+(`node_vals_light()`), baut und sendet ein Bild; `rmt_transmit()` reiht das Bild ein und kehrt zurück. Der
 RMT-Kanal läuft mit 20MHz und DMA (Direct Memory Access) in einen Puffer
 von 1.024 Symbolen (4.096B); ohne DMA-Kanal nimmt er einen RMT-Block von
 48 Symbolen.

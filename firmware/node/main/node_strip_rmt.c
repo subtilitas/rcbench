@@ -23,7 +23,7 @@
  * `strip` runs at priority 3: over `disp` (2), so a frame of the display
  * (up to 50.5ms of SPI) does not hold an update back, and under the BLE
  * tasks and `pwr`.  Each tick reads LIGHT (node_set_vals()), takes the
- * inputs under the display's lock (node_disp_light()), builds and sends a
+ * inputs under the values' lock (node_vals_light()), builds and sends a
  * frame; rmt_transmit() queues it and returns, so the tick does not wait
  * out the 1.14ms on the wire.  The task's stack is STRIP_STACK bytes;
  * `strip` on the console prints what is left of it.
@@ -57,6 +57,7 @@
 #include "node_store.h"
 #include "node_strip.h"
 #include "node_strip_hw.h"
+#include "node_vals.h"
 
 /** @brief The channel's clock and the bit times in its ticks. @{ */
 #define RMT_HZ     20000000u
@@ -295,7 +296,7 @@ static void strip_task(void *arg)
         nst_vals_t v;
         node_set_vals(&v);
         ls_input_t in;
-        node_disp_light(&in);
+        node_vals_light(&in);
         (void)xSemaphoreTake(s_lock, portMAX_DELAY);
         node_strip_tick(v.light, &in, (uint32_t)(node_us() / 1000u));
         (void)xSemaphoreGive(s_lock);

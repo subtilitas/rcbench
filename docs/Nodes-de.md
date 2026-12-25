@@ -51,7 +51,8 @@ enthält den Hinweis des Projekts.
 | die Wörter auf den eigenen Bildschirmen der Module, in der Host-Suite getestet | `shared/text/include/node_text.def`, `firmware/node/main/node_text.c` |
 | die eigenen Einstellungen des Moduls (NAME, INA228-ADRESSE, SHUNT) und RCNODE_T_CONFIG, die Regeln in der Host-Suite getestet | `firmware/node/main/node_store.c`, `firmware/node/main/node_set.c` |
 | die Seite des Panels für die eigenen Einstellungen des Moduls, in der Host-Suite getestet | `shared/ui/node_cfg_link.c` |
-| Display und Touch des Anzeigemoduls | `firmware/nodecore/lcd/nc_lcd.c` und `ili9341.c` (über `firmware/node/main/node_lcd.c`), `firmware/node/main/node_disp.c` |
+| Display und Touch des Anzeigemoduls | `firmware/nodecore/lcd/nc_lcd.c` und `ili9341.c` (über `firmware/node/main/node_lcd.c`), `firmware/nodecore/touch/nc_touch.c`, `firmware/node/main/node_disp.c` |
+| die Werte auf seinen Bildschirmen | `firmware/node/main/node_vals.c` |
 | der Code, den die Module und das Dial teilen: Boards, Display, Touch, Zelle und Latch, Speicher, BLE-Basis, Rollenregeln | [Der Node-Kern](Nodes-core-de.md): `firmware/nodecore`, `shared/ncore` |
 | Gesichter, SETUP und Winkelrolle des runden Moduls und des 1.69-Moduls | [Die Bildschirme des runden Moduls](Nodes-round-de.md), [Das 1.69-Modul](Nodes-ws169-de.md) |
 | die Konsole | `firmware/node/main/node_console.c` |

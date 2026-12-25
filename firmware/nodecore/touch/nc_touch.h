@@ -5,9 +5,22 @@
  *        and one read of its first point through the pure decoders of
  *        shared/touch (ft5x06.h, cst816.h).
  *
- * The caller resets the part (a GPIO on the ES3C28P, the display's reset
- * on the M5 Dial) before nc_touch_add() and maps the controller's
- * coordinates to its screen.
+ * The display nodes start it in up to three calls: nc_touch_reset(), the
+ * bus (nc_touch_bus(), or the one the sensors share) and nc_touch_start();
+ * nc_touch_point() then reads in the frame's pixels.  What differs between
+ * the boards stands in nc_board_*.h:
+ *
+ * | | ES3C28P | Waveshare 1.85 | Waveshare 1.69 |
+ * | --- | --- | --- | --- |
+ * | NC_TP_RST_LOW_MS, _WAIT_MS | 10ms, 300ms | none: the reset is on the I/O expander | 10ms, 50ms |
+ * | NC_TP_PULLUP, for nc_touch_bus() | 0 | 1 | none: node_ws169.c opens the shared bus |
+ * | NC_TP_NO_SLEEP | none: no such register | 1 | 1 |
+ * | NC_TP_W, NC_TP_H | 240, 320 | 360, 360 | 240, 280 |
+ * | NC_TP_ROTATION | 270 degrees, 90 with NC_LCD_TURN | 0 | 270 degrees |
+ *
+ * The Dials use nc_touch_add() and nc_touch_read(): their controller's
+ * reset is the display's, a controller that does not answer is no touch
+ * there, and one read may take 10ms.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -19,6 +32,12 @@
 #include "driver/i2c_master.h"
 #include "nc_board.h"
 #include "touch_hold.h"
+
+/** @brief The display nodes' touch: the controller's bus clock and one
+ *         transaction's timeout. @{ */
+#define NC_TOUCH_HZ         400000u
+#define NC_TOUCH_TIMEOUT_MS 5        /**< ms */
+/** @} */
 
 /** @brief What nc_touch_add() found. */
 typedef enum {
@@ -37,6 +56,33 @@ typedef enum {
 nc_touch_add_t nc_touch_add(i2c_master_bus_handle_t bus, uint32_t hz,
                             int timeout_ms);
 
+#ifdef NC_TP_RST_LOW_MS
+/** @brief The controller's reset on NC_PIN_TP_RST: low NC_TP_RST_LOW_MS,
+ *         then NC_TP_RST_WAIT_MS until it may be read.  Blocks for both. */
+void nc_touch_reset(void);
+#endif
+
+#ifdef NC_TP_PULLUP
+/**
+ * @brief Open the I2C bus the controller is on, on NC_PIN_TP_SDA and
+ *        NC_PIN_TP_SCL, where no other task has it open.
+ * @param tag the caller's log tag
+ * @return the bus; NULL when it did not start, which is logged
+ */
+i2c_master_bus_handle_t nc_touch_bus(const char *tag);
+#endif
+
+/**
+ * @brief Add the controller at NC_TOUCH_HZ; on a board with NC_TP_NO_SLEEP
+ *        its auto sleep is switched off first, so a poll finds it awake.
+ * @param bus the bus; NULL fails without a word, as who opened it has said
+ *            why
+ * @param tag the caller's log tag
+ * @return true when it was added, also while it does not answer yet, which
+ *         is logged
+ */
+bool nc_touch_start(i2c_master_bus_handle_t bus, const char *tag);
+
 /**
  * @brief One read of the first point, a failed read told from no finger.
  * @param x receives the controller's x with TOUCH_RD_FINGER
@@ -54,6 +100,18 @@ touch_rd_t nc_touch_poll(uint16_t *x, uint16_t *y);
  *         the controller, or when the read failed
  */
 bool nc_touch_read(uint16_t *x, uint16_t *y);
+
+#ifdef NC_TP_ROTATION
+/**
+ * @brief One read of the first point, turned with the picture
+ *        (NC_TP_ROTATION) into the frame of NC_LCD_W x NC_LCD_H pixels; a
+ *        point outside it is put on its edge.
+ * @param x receives the column with TOUCH_RD_FINGER
+ * @param y receives the row with TOUCH_RD_FINGER
+ * @return as nc_touch_poll()
+ */
+touch_rd_t nc_touch_point(int *x, int *y);
+#endif
 
 /**
  * @brief The controller's I2C address, from its decoder's header.

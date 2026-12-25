@@ -35,7 +35,7 @@ zone. The round glass keeps the panel's tile hub for SETUP.
 | the ANGLE home and CALIBRATE | `firmware/node/main/node_bui_ang.c` |
 | the keypad and the keyboard | `firmware/node/main/node_bui_keys.c` |
 | the angle role: readings, ZERO, LENGTH, the settings, the calibration | `firmware/node/main/node_ang.c` |
-| the display task: the touch, the values, the frame | `firmware/node/main/node_rdisp.c` |
+| the display task: the touch, the values, the frame | `firmware/node/main/node_rdisp.c`, `firmware/nodecore/touch/nc_touch.c`, `firmware/node/main/node_vals.c` |
 | the board's bring-up, the frame, the PWR key | `firmware/node/main/node_ws185.c` |
 | the committed screens | `tools/render_rnode.py`, `docs/img/rnode-*.png` |
 
