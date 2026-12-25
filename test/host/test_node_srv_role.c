@@ -10,13 +10,15 @@
  * answer of a hook and its ATT error; a servo op no hook takes fails with
  * 0x0E instead of succeeding; what node_ble_start() hands the peripheral
  * for the servo role and for a role without hooks; the link's end; STREAM,
- * STATUS, INFO, the name and the advertising.
+ * STATUS, INFO, the name and the advertising; the role's STATUS fields, its
+ * console line, `srv` and the lines of the policy's events.
  *
  * SPDX-License-Identifier: MIT
  */
 #include "greatest.h"
 
 #include <setjmp.h>
+#include <stdarg.h>
 #include <string.h>
 
 #include "devota.h"
@@ -59,9 +61,25 @@ static jmp_buf  g_tx_out;                /**< out of its loop */
 static int      g_adv, g_adv_stops, g_terms;  /**< advertising, its stops, link ends */
 static char     g_own_name[RCNODE_UNAME_MAX + 1u];  /**< the stored name */
 static char     g_gap_name[RCNODE_NAME_MAX];        /**< nc_ble_set_name() */
+static int      g_order;                 /**< pins 1, link 2, screen 3, refusal 4 */
+static bool     g_beat, g_ka;            /**< HEARTBEAT's level; the console's KEEPALIVE */
+static int      g_stops_here;            /**< the node's own STOPs */
+static uint8_t  g_lang;                  /**< the screen's language */
+static node_srv_sum_t g_sum;             /**< the link's state */
+static esp_console_cmd_t g_cmd;          /**< `srv` */
+static char     g_log[512];              /**< the log since it was cleared */
 static const uint8_t k_addr[6] = { 0x11u, 0x22u, 0x33u, 0x44u, 0x55u, 0x66u };
 
 /* ------------------------------------------------- ESP-IDF and NimBLE */
+void test_log(const char *tag, const char *fmt, ...)
+{
+    const size_t n = strlen(g_log);
+    va_list ap;
+    (void)tag;
+    va_start(ap, fmt);
+    (void)vsnprintf(g_log + n, sizeof g_log - n, fmt, ap);
+    va_end(ap);
+}
 void nc_stub_enter(portMUX_TYPE *m) { (void)m; }
 void nc_stub_exit(portMUX_TYPE *m) { (void)m; }
 void vTaskDelay(TickType_t ticks) { (void)ticks; }
@@ -69,7 +87,7 @@ void esp_restart(void) { }
 int gpio_config(const gpio_config_t *c) { (void)c; return 0; }
 int gpio_set_level(int pin, uint32_t level) { (void)pin; (void)level; return 0; }
 int gpio_get_level(int pin) { (void)pin; return 1; }
-int esp_console_cmd_register(const esp_console_cmd_t *cmd) { (void)cmd; return 0; }
+int esp_console_cmd_register(const esp_console_cmd_t *cmd) { g_cmd = *cmd; return 0; }
 int xTaskCreate(void (*task)(void *), const char *name, uint32_t stack,
                 void *arg, unsigned prio, void *handle)
 {
@@ -181,19 +199,19 @@ void node_srv_bsec_start(void) { ++g_sec_starts; }
 void node_srv_bsec_connected(uint16_t conn) { (void)conn; }
 void node_srv_bsec_link_end(void) { ++g_sec_ends; }
 int node_srv_bsec_gap(struct ble_gap_event *ev) { (void)ev; return 0; }
-void node_srv_hb_init(void) { }
-void node_srv_hb_set(bool level) { (void)level; }
-void node_srv_link_start(void) { }
-void node_srv_link_sum(node_srv_sum_t *out) { memset(out, 0, sizeof *out); }
-void node_srv_link_console_ka(bool on) { (void)on; }
-bool node_srv_link_console_ka_on(void) { return false; }
-void node_srv_disp_start(void) { }
-void node_srv_disp_refused(void) { }
-void node_srv_disp_lang(uint8_t lang) { (void)lang; }
-const char *node_srv_arm_why_name(uint8_t why) { (void)why; return ""; }
+void node_srv_hb_init(void) { g_order = g_order * 10 + 1; }
+void node_srv_hb_set(bool level) { g_beat = level; }
+void node_srv_link_start(void) { g_order = g_order * 10 + 2; }
+void node_srv_link_sum(node_srv_sum_t *out) { *out = g_sum; }
+void node_srv_link_console_ka(bool on) { g_ka = on; }
+bool node_srv_link_console_ka_on(void) { return g_ka; }
+void node_srv_disp_start(void) { g_order = g_order * 10 + 3; }
+void node_srv_disp_refused(void) { g_order = g_order * 10 + 4; }
+void node_srv_disp_lang(uint8_t lang) { g_lang = lang; }
+const char *node_srv_arm_why_name(uint8_t why) { return why == 3u ? "why three" : ""; }
 void node_srv_post_keepalive(bool stop) { (void)stop; }
 void node_srv_post_stop(void) { ++g_stops; }
-void node_srv_post_stop_here(void) { }
+void node_srv_post_stop_here(void) { ++g_stops_here; }
 void node_srv_post_safe(void) { }
 void node_srv_post_pwrep(void) { }
 void node_srv_post_arm(uint16_t roles, const uint8_t addr[6])
@@ -513,6 +531,105 @@ TEST_CASE(the_name_and_the_advertising_follow_the_settings)
     CHECK(!g_p->adv(&adv));
 }
 
+TEST_CASE(the_role_starts_the_pins_before_the_link)
+{
+    char line[200];
+    rcnode_status_t s;
+    rcnode_info_t i;
+    int32_t uv = 5;
+
+    boot();
+    g_order = 0;
+    node_role->start();
+    CHECK_EQ(g_order, 123);
+    g_order = 0;
+    node_role->refused();                   /* the pins low, and no link */
+    CHECK_EQ(g_order, 14);
+    memset(&g_sum, 0, sizeof g_sum);
+    memset(&s, 0, sizeof s);
+    node_role->status(&s);
+    CHECK_EQ(s.flags & RCNODE_ST_SENSOR, 0);
+    node_role->line(line, sizeof line);
+    CHECK(strstr(line, "iomcu none, panel STANDALONE, SAFE, beat off") != NULL);
+    g_sum.linked = true;
+    g_sum.panel = NODE_SRV_LINKED;
+    g_sum.arm = NODE_SRV_ARMED;
+    g_sum.beat = true;
+    g_sum.unanswered = 4u;
+    g_sum.run_pulses = 2u;
+    node_role->status(&s);
+    CHECK((s.flags & RCNODE_ST_SENSOR) != 0);
+    CHECK_EQ(s.errors, 4u);
+    CHECK_EQ(s.resets, 2u);
+    node_role->line(line, sizeof line);
+    CHECK(strstr(line, "iomcu up, panel LINKED, ARMED, beat on") != NULL);
+    g_sum.iomcu_lost = true;
+    g_sum.panel = NODE_SRV_PANEL_LOST;
+    g_sum.arm = NODE_SRV_ARM_WAIT;
+    node_role->line(line, sizeof line);
+    CHECK(strstr(line, "iomcu LOST, panel PANEL LOST, ARM WAIT") != NULL);
+    g_sum.panel = NODE_SRV_STOPPED;
+    g_sum.arm = NODE_SRV_ARM_WRITE;
+    node_role->line(line, sizeof line);
+    CHECK(strstr(line, "panel STOP, ARM WRITE") != NULL);
+    memset(&i, 0, sizeof i);
+    node_role->info(&i);
+    CHECK(!node_role->busy());
+    CHECK(!node_role->wake(&uv));
+    CHECK_EQ(uv, 0);
+    g_beat = true;
+    node_role->sleep();
+    CHECK(!g_beat);                         /* the outputs go with it */
+}
+
+TEST_CASE(lang_is_the_one_op_the_role_takes_from_the_node_task)
+{
+    rcnode_ctl_t c;
+    boot();
+    memset(&c, 0, sizeof c);
+    c.op = RCNODE_OP_LANG;
+    c.lang = RCNODE_LANG_DE;
+    node_role->control(&c);
+    CHECK_EQ(g_lang, RCNODE_LANG_DE);
+    c.op = RCNODE_OP_RUN;
+    c.lang = RCNODE_LANG_EN;
+    g_log[0] = '\0';
+    node_role->control(&c);
+    CHECK_EQ(g_lang, RCNODE_LANG_DE);
+    CHECK(strstr(g_log, "is not the servo role's") != NULL);
+}
+
+TEST_CASE(the_console_stops_and_holds_a_keepalive)
+{
+    char srv[] = "srv", ka[] = "ka", on[] = "on", off[] = "off", stop[] = "stop";
+    char *show[] = { srv }, *hold[] = { srv, ka, on }, *end[] = { srv, ka, off };
+    char *halt[] = { srv, stop }, *wrong[] = { srv, on };
+
+    node_srv_console_register();
+    CHECK_STR_EQ(g_cmd.command, "srv");
+    CHECK_EQ(g_cmd.func(1, show), 0);
+    CHECK_EQ(g_cmd.func(3, hold), 0);
+    CHECK(g_ka);
+    CHECK_EQ(g_cmd.func(3, end), 0);
+    CHECK(!g_ka);
+    g_stops_here = 0;
+    CHECK_EQ(g_cmd.func(2, halt), 0);
+    CHECK_EQ(g_stops_here, 1);
+    CHECK_EQ(g_cmd.func(2, wrong), 1);
+    CHECK_EQ(g_stops_here, 1);
+}
+
+TEST_CASE(each_event_of_the_policy_has_its_line)
+{
+    g_log[0] = '\0';
+    node_srv_log_events(0u, 0u);
+    CHECK_STR_EQ(g_log, "");
+    node_srv_log_events(NODE_SRV_EV_STOP | NODE_SRV_EV_ARM_FAILED, 3u);
+    CHECK(strstr(g_log, "STOP taken") != NULL);
+    CHECK(strstr(g_log, "ARM failed: SAFE, 3 why three") != NULL);
+    CHECK(strstr(g_log, "PANEL LOST") == NULL);
+}
+
 int main(void)
 {
     RUN(a_stop_and_an_off_reach_their_posts);
@@ -526,5 +643,9 @@ int main(void)
     RUN(info_and_status_read_what_the_node_has);
     RUN(stream_goes_to_a_subscriber_and_counts_what_it_drops);
     RUN(the_name_and_the_advertising_follow_the_settings);
+    RUN(the_role_starts_the_pins_before_the_link);
+    RUN(lang_is_the_one_op_the_role_takes_from_the_node_task);
+    RUN(the_console_stops_and_holds_a_keepalive);
+    RUN(each_event_of_the_policy_has_its_line);
     return test_summary("node_srv_role");
 }

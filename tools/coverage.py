@@ -4,9 +4,10 @@
 The pure-C core under shared/, the protocol cores under protocols/ and the
 node firmware's files with a host test build and run on the host.  This
 script builds the suite with gcov instrumentation, runs it, and holds the
-result to the floors and to the figure between the ``coverage:start`` and ``coverage:end`` markers in
-README.md and README-de.md.  The README badge comes from Codecov, which
-measures the same build in CI (continuous integration).
+result to the floors and to the figure between the ``coverage:start`` and
+``coverage:end`` markers in README.md and README-de.md.  The README badge
+comes from Codecov, which measures the same build in CI (continuous
+integration).
 
     python3 tools/coverage.py            # measure, write the README figure
     python3 tools/coverage.py --check    # fail on the floors and the figure
@@ -111,8 +112,6 @@ DATA_ONLY = {
     "shared/esc/esc_profiles_gen.c",
     # The built-in printer files written by tools/gen_printer_builtin.py.
     "protocols/prnengine/prn_builtin_gen.c",
-    # The rbmod carrier's pin catalogue and role table.
-    "shared/outputs/out_board_rbmod.c",
     # The remote servo node's pin catalogue and role table.
     "shared/outputs/out_board_rsn.c",
     # The rsn9 carrier's pin catalogue and role table.
@@ -140,7 +139,6 @@ NO_HOST_TEST = {
     "firmware/node/main/node_b345.c",
     "firmware/node/main/node_bal.c",
     "firmware/node/main/node_bat.c",
-    "firmware/node/main/node_ble.c",
     "firmware/node/main/node_console.c",
     "firmware/node/main/node_disp.c",
     "firmware/node/main/node_lcd.c",
@@ -148,9 +146,7 @@ NO_HOST_TEST = {
     "firmware/node/main/node_main.c",
     "firmware/node/main/node_pwr.c",
     "firmware/node/main/node_rdisp.c",
-    "firmware/node/main/node_role.c",
     "firmware/node/main/node_set.c",
-    "firmware/node/main/node_srv.c",
     "firmware/node/main/node_srv_bsec.c",
     "firmware/node/main/node_srv_chan.c",
     "firmware/node/main/node_srv_disp.c",

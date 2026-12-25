@@ -216,6 +216,7 @@ set(UNDER_TEST
     rcbench_plane
     rcbench_rpbb_core
     rcbench_touch_injector
+    rcbench_base
 )
 
 # rcbench_fwsign is held to the same flags; only the suites that verify
@@ -1697,9 +1698,23 @@ rcbench_suite(node_role_refused)
 target_sources(test_node_role_refused PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_role.c"
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_roles.c")
-foreach(suite node_srv_role node_role_refused)
+# test_log_open makes fdopen() fail once.
+target_link_options(test_log_open PRIVATE -Wl,--wrap=fdopen)
+# The role a node starts in and its change, in the C6-Zero's power image.
+rcbench_suite(node_role)
+target_sources(test_node_role PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_role.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_roles.c")
+target_include_directories(test_node_role PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/stub/c6zero")
+target_include_directories(test_node_srv_role PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/stub/es3c28p_srv")
+target_include_directories(test_node_role_refused PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/stub/es3c28p_srv")
+# The servo role's console lines are held too.
+target_compile_definitions(test_node_srv_role PRIVATE NC_STUB_LOG=test_log)
+foreach(suite node_srv_role node_role_refused node_role)
     target_include_directories(test_${suite} PRIVATE
-        "${CMAKE_CURRENT_SOURCE_DIR}/stub/es3c28p_srv"
         "${CMAKE_CURRENT_SOURCE_DIR}/nc_stub"
         "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/nodecore/include"
         "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/nodecore/ble"
