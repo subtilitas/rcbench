@@ -1761,6 +1761,25 @@ void rx_ui_service(void);
 /** @brief Clears the S.BUS flag settings CH17 and CH18 and starts the S.BUS
  *         page's module; once, after the settings are read. */
 void sbus_boot(void);
+/** @brief An IOmcu answered: the rbmod carrier's version read (BOARD,
+ *         board_rev_link.h).  Control task, before any port is read.
+ *  @param board its board
+ *  @param minor its protocol minor
+ *  @param la    it runs the logic analyser image */
+void board_rev_came_up(uint16_t board, uint16_t minor, bool la);
+/** @brief The link is lost: the version is not known.  Control task. */
+void board_rev_lost(void);
+/** @brief The one exchange the BOARD page owes, if any.  Control task, every
+ *         poll of a linked bench.
+ *  @return true when the version in force changed: the ports and the watches
+ *          are read again */
+bool board_rev_service(void);
+/** @brief The version in force to the UI: LAYOUT's choice, the roles and the
+ *         port numbers kept (ui_board_rev_step()).  Render task, once a frame
+ *         before a port number is read.
+ *  @param live ARMED or a supply on, or either on its way
+ *  @return true when a kept number or the version moved */
+bool board_rev_frame(bool live);
 /** @brief One pass of the S.BUS page's module: the flags and the counts;
  *         control task, every pass.
  *  @param link_up whether the IOmcu answers */

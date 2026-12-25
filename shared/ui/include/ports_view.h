@@ -8,7 +8,8 @@
  * The connector wall is the bottom wall; left to right it holds the XT60,
  * the USB-C input, J2 and J1.  Each connector's positions run 4, 3, 2, 1
  * left to right, and a position's three pins stand signal on top (the
- * display side), + in the middle and GND at the bottom.  PWM0n is J2
+ * display side), + in the middle and GND at the bottom on V2, GND on top and
+ * the signal at the bottom on V1 (outbind_roles_t::gnd_top).  PWM0n is J2
  * position n and PROGP0n is J1 position n (out_board_rbmod.c).
  *
  * The wall's openings come from the case model

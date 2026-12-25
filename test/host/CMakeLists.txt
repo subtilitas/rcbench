@@ -311,6 +311,7 @@ foreach(suite
     can_txq
     can_watch
     card_tree
+    carrier_rev
     carrier_rev_pins
     chip_gate
     cmd_judge

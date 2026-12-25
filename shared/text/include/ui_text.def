@@ -2487,9 +2487,47 @@ UI_TEXT(LAYOUT_OTHER, 0,
 UI_TEXT(LAYOUT_NOT_DRIVEN, 0,
     "NOT DRIVEN",
     "NICHT ANGESTEUERT")
-UI_TEXT(LAYOUT_REWORK, 0,
-    "A REV 1 BOARD NEEDS THREE MANUAL CHANGES. THE HELP PAGE LISTS THEM.",
-    "PLATINE REV 1: DREI ÄNDERUNGEN VON HAND. DIE HILFE NENNT SIE.")
+/* The carrier's version (carrier_rev.h): V1 and V2 as on the board.  The
+ * two lines right of the segment, then what stands instead of the second. */
+UI_TEXT(CREV_LABEL, 0,
+    "CARRIER",
+    "CARRIER")
+UI_TEXT(CREV_V1, 0,
+    "V1",
+    "V1")
+UI_TEXT(CREV_V2, 0,
+    "V2",
+    "V2")
+UI_TEXT(CREV_ROWS_V1, 66,
+    "J1, J2: GND ON TOP (DISPLAY SIDE), + MIDDLE, S BOTTOM",
+    "J1, J2: GND OBEN (DISPLAYSEITE), + MITTE, S UNTEN")
+UI_TEXT(CREV_ROWS_V2, 66,
+    "J1, J2: S ON TOP (DISPLAY SIDE), + MIDDLE, GND BOTTOM",
+    "J1, J2: S OBEN (DISPLAYSEITE), + MITTE, GND UNTEN")
+UI_TEXT(CREV_REWORK, 66,
+    "V1 NEEDS THREE MANUAL CHANGES. THE HELP PAGE LISTS THEM.",
+    "V1 BRAUCHT DREI ÄNDERUNGEN VON HAND. DIE HILFE NENNT SIE.")
+UI_TEXT(CREV_WAITING, 66,
+    "WRITING TO THE IOMCU",
+    "WIRD IN DEN IOMCU GESCHRIEBEN")
+UI_TEXT(CREV_BUSY, 66,
+    "NOT CHANGED: ARMED, A SUPPLY IS ON OR A PORT IS IN USE",
+    "NICHT GEÄNDERT: ARMED, VERSORGUNG EIN ODER PORT IN GEBRAUCH")
+UI_TEXT(CREV_REFUSED, 66,
+    "NOT CHANGED: THE IOMCU REFUSED IT",
+    "NICHT GEÄNDERT: VOM IOMCU ABGELEHNT")
+UI_TEXT(CREV_SILENT, 66,
+    "NOT CHANGED: THE IOMCU DID NOT ANSWER",
+    "NICHT GEÄNDERT: DER IOMCU HAT NICHT GEANTWORTET")
+UI_TEXT(CREV_WHY_LOCKED, 0,
+    "The carrier's version changes only at SAFE with every supply off.",
+    "Die Carrier-Version wechselt nur bei SAFE und mit allen Versorgungen aus.")
+UI_TEXT(CREV_WHY_OLD, 0,
+    "The carrier's version needs an IOmcu of protocol 4.61 or later. Update it in UPDATES.",
+    "Die Carrier-Version braucht einen IOmcu ab Protokoll 4.61. Aktualisiere ihn in UPDATES.")
+UI_TEXT(CREV_WHY_LINK, 0,
+    "The carrier's version is in the IOmcu, and it does not answer.",
+    "Die Carrier-Version steht im IOmcu, und er antwortet nicht.")
 UI_TEXT(LAYOUT_NONE, 0,
     "THIS BOARD HAS NO SOLDERED PINS.",
     "DIESE PLATINE HAT KEINE VERLÖTETEN PINS.")
@@ -2500,8 +2538,11 @@ UI_TEXT(LAYOUT_NONE_WHERE, 0,
  * grid, under LAYOUT's connectors, in the port lists and in the rows of
  * SUPPLY and SENSORS that name a soldered pin. */
 UI_TEXT(PV_ORIENT, 0,
-    "S ON TOP (DISPLAY SIDE), + MIDDLE, GND BOTTOM",
-    "S OBEN (DISPLAYSEITE), + MITTE, GND UNTEN")
+    "V2: S ON TOP (DISPLAY SIDE), + MIDDLE, GND BOTTOM",
+    "V2: S OBEN (DISPLAYSEITE), + MITTE, GND UNTEN")
+UI_TEXT(PV_ORIENT_V1, 0,
+    "V1: GND ON TOP (DISPLAY SIDE), + MIDDLE, S BOTTOM",
+    "V1: GND OBEN (DISPLAYSEITE), + MITTE, S UNTEN")
 UI_TEXT(PV_PROG_5V, 0,
     "+ = PROG 5V, GPIO %u",
     "+ = PROG 5V, GPIO %u")

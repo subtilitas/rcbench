@@ -16,10 +16,11 @@
  * takes no command (prog_link_no_drive()).
  *
  * The carrier's limits, by name:
- *   - PROGP01 (GPIO 0) shares PWM slice 0 with PWM04 (GPIO 1).  While PWM04
- *     carries a PWM output, PROGP01 is refused (prog_choice_refusal()): the
- *     binding of PWM01 to PWM04 wins.  PROGP03 and PROGP04 share slice 7
- *     and only one of them carries a pulse.
+ *   - the port on GPIO 0 (PROGP01 on V2, PROGP02 on V1) shares PWM slice 0
+ *     with PWM04 (GPIO 1).  While PWM04 carries a PWM output, that port is
+ *     refused (prog_choice_refusal()): the binding of PWM01 to PWM04 wins.
+ *     The ports on GPIO 14 and 15 share slice 7 and only one of them
+ *     carries a pulse.
  *   - The ports run from M7's fixed 5V on GPIO 21.  The pulse is asked for
  *     only while the PROG 5V box reads ON (prog_choice_want_pwm()).
  *     PORT PWM ON is taken while the box is off, and the pulse waits for
@@ -79,7 +80,7 @@ uint8_t prog_choice_port(void);
 /**
  * @brief Why port @p port cannot be chosen, by name, or false when it can.
  *
- * On the carrier: PROGP01 while PWM04, on its slice, carries a PWM output.
+ * On the carrier: the port on GPIO 0 while PWM04, on its slice, carries a PWM output.
  * Never on a board whose pins are chosen.
  *
  * @param port 1 to 4
