@@ -941,6 +941,21 @@ hitec_prog_rec_t hitec_prog_record_verdict(const hitec_prog_t *p)
 }
 
 /**
+ * @brief Whether the record is of the port the session is on: by the GPIO,
+ *        which stays when the rbmod carrier's version renumbers the ports; by
+ *        the number while either GPIO is not known.
+ * @param p The programmer.
+ * @return true when it is.
+ */
+static bool rec_here(const hitec_prog_t *p)
+{
+    const uint8_t pin = hitec_prog_pin(p);
+
+    return (pin <= HITEC_PROG_PIN_LAST && p->rec_r.pin <= HITEC_PROG_PIN_LAST)
+               ? pin == p->rec_r.pin : p->rec_r.port == p->port;
+}
+
+/**
  * @brief What the servo read holds of the record.
  *
  * Another series, another port or another D series model is another
@@ -959,7 +974,7 @@ static hitec_prog_rec_t verdict(const hitec_prog_t *p)
     unsigned old = 0;
     unsigned now = 0;
 
-    if (r->series != s->series || r->port != p->port
+    if (r->series != s->series || !rec_here(p)
         || (r->series == (uint8_t)HITEC_D
             && at(s, HITEC_D_REG_MODEL) != at(&r->before, HITEC_D_REG_MODEL))) {
         return HITEC_PROG_REC_OTHER;

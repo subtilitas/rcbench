@@ -206,6 +206,9 @@ static const link_page_t k_pages[] = {
     { LINK_PAGE_ESC_DATA,  LINK_ED_COUNT,  esc_data_read,  esc_data_write },
     { LINK_PAGE_YGE_PROG,  LINK_YP_COUNT,  yge_read,       yge_write },
     { LINK_PAGE_YGE_DATA,  LINK_YD_COUNT,  yge_data_read,  yge_data_write },
+#if defined(IOMCU_BOARD_RBMOD) && IOMCU_BOARD_RBMOD
+    { LINK_PAGE_BOARD,     LINK_BR_COUNT,  board_rev_read, board_rev_write },
+#endif
 #if IOMCU_RX
     /* A receiver's bytes on a programming port (iomcu_rx.c); RX_DATA is
      * read only. */
@@ -608,6 +611,10 @@ int main(void)
      * nothing kept, so the PD mini, the sensor bus and the tap start on
      * their pins, disabled.
      */
+    /* The rbmod carrier's version first: it decides the ports' pins. */
+    if (have_saved && IOMCU_BOARD_ID == (uint16_t)OUTBIND_BOARD_RBMOD) {
+        outbind_rbmod_rev_set(rbmod_order_rev(&saved));
+    }
     const outbind_roles_t *roles = outbind_roles(IOMCU_BOARD_ID);
     /*
      * The rbmod carrier's record of an image before link 4.48 rendered its

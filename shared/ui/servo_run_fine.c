@@ -23,6 +23,7 @@
 
 /* Last: its layout macros have short names (W, H, PAD), which no header
  * included after it may meet. */
+#include "port_view.h"
 #include "servo_screen_int.h"
 #include "servo_run_int.h"
 
@@ -58,9 +59,12 @@ const char *lim_journal_why(void)
     }
     /* The port of the caller's run, not the one the bench drives now: that
      * one is not known while its page is read, and on a node is none. */
-    if (!kst_prog_journal_at(p, c->node ? c->port : 0u, (uint8_t)(c->port - 1u),
-                             port_ref_node_gpio((uint8_t)OUTBIND_BOARD_RSN9,
-                                                c->port))) {
+    const uint8_t port = (uint8_t)(c->port - 1u);
+    const uint8_t gpio =
+        c->node ? port_ref_node_gpio((uint8_t)OUTBIND_BOARD_RSN9, c->port)
+        : (port < LINK_PG_PORTS_MAX) ? port_view_get()->pin[port]
+                                     : (uint8_t)KST_PROG_NO_PIN;
+    if (!kst_prog_journal_at(p, c->node ? c->port : 0u, port, gpio)) {
         return NULL;
     }
     if (!lim_fine() && !kst_prog_journal_in(p, KST_F_NEUTRAL)) {

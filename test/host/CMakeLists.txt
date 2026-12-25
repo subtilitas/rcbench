@@ -313,6 +313,8 @@ foreach(suite
     can_txq
     can_watch
     card_tree
+    carrier_rev
+    carrier_rev_pins
     chip_gate
     cmd_judge
     cmd_queue
@@ -2003,7 +2005,8 @@ target_include_directories(test_esc_stick_layout PRIVATE
 # so test_outputs_hw holds the telemetry ages across the millisecond wrap.
 set(IOMCU_SRC "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/iomcu/src")
 # test_outputs_hw_ports holds the programming ports there the same way.
-foreach(suite outputs_hw outputs_hw_ports rsn_throttle)
+# test_carrier_rev_pins runs the rbmod carrier's version on it.
+foreach(suite outputs_hw outputs_hw_ports rsn_throttle carrier_rev_pins)
     target_sources(test_${suite} PRIVATE "${IOMCU_SRC}/outputs_hw.c"
                    "${CMAKE_CURRENT_SOURCE_DIR}/out_sbus_fake.c")
     target_include_directories(test_${suite} PRIVATE
@@ -2701,3 +2704,9 @@ target_include_directories(test_servo_run_node_test PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/../../shared/ui")
 # settings_lend(): a run's values in front of the person's.
 rcbench_suite(settings_lend)
+# The settings in NVS, on the keys of nvs_stub/.
+rcbench_suite(settings_nvs)
+target_sources(test_settings_nvs PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/panel/components/settings_nvs/settings_nvs.c")
+target_include_directories(test_settings_nvs PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/nvs_stub")

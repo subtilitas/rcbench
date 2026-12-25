@@ -38,6 +38,14 @@ history is in git.
   of a start that failed and PLANE's result name it too. The last
   row of the CSV holds it as `end=` in `info`, which an older image and the log viewer show in the table and
   skip ([Logs](docs/Screens.md#logs)).
+- SETUP > LAYOUT: CARRIER, V1 or V2, says which rbmod carrier the module is on. PROG PORT n is J1 position n
+  on either, for the servo's pulse, the KST, Hitec and ESC programmers, RECEIVER and the watches. On a V1 the
+  ports are GPIO 15, 0, 13 and 14; a servo in position 1 with PROG PORT 1 chosen got the 5V and no pulse.
+  The drawings of J1 and J2 have GND on top on a V1. A change keeps every kept port number on its GPIO, so
+  choose the port of the servo's position again. The record of an interrupted KST or Hitec write follows the
+  GPIO too. A notice says when the numbers follow a version nobody tapped. The IOmcu keeps the version; link protocol 4.61, page BOARD
+  ([V1 or V2](docs/Carrier.md#v1-or-v2)).
+- `docs/Carrier.md`: the rework of a V1 for GPIO 26 is at J1 position 1, through R1, not at position 4.
 - Safety: a write of a KST or Chaservo servo's NEUTRAL that was cut keeps CENTER of a PLANE batch from
   starting on that port, of the bench or of a servo node, until its record is gone: on SERVO, tab KST,
   READ ALL, then RESTORE, or discard the record. The servo went to a center made of an old and a new half

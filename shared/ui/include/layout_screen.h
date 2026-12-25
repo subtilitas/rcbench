@@ -7,7 +7,9 @@
  * A SETUP tile of its own on a board whose pins are soldered (the rbmod
  * carrier).
  * It draws what the board table says (outbind_roles_t's connectors) and
- * the binding OUTPUTS holds; it drives nothing and takes no tap.  On a
+ * the binding OUTPUTS holds; it drives nothing.  On the
+ * rbmod carrier it holds the choice of the board's version, V1 or V2
+ * (carrier_rev.h), and takes no other tap.  On a
  * board without soldered pins it says so.
  *
  * SPDX-License-Identifier: MIT

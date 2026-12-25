@@ -19,7 +19,7 @@
 /** @brief The carrier's catalogue, in GPIO order. */
 extern const outbind_pin_t outbind_rbmod_pins[OUTBIND_RBMOD_PIN_COUNT];
 
-/** @brief The pin of each role on the carrier. */
+/** @brief The pin of each role on the carrier, V2. */
 extern const outbind_roles_t outbind_rbmod_roles;
 
 #endif /* RCBENCH_OUT_BOARD_RBMOD_H */

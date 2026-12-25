@@ -6,12 +6,12 @@ Der rbmod-Carrier ist die Leiterplatte unter dem IOmcu
 (Input/Output-Mikrocontroller) des Prüfstands. Er verbindet das
 Waveshare-Modul RP2350-CAN, einen USB-C-PD-Trigger (Power Delivery), zwei
 Buck-Wandler und einen Strommonitor INA3221 und führt 4 Programmierports (J1)
-und 4 Servoausgänge (J2) heraus. Diese Seite gilt für Rev 2 und führt von der
+und 4 Servoausgänge (J2) heraus. Diese Seite gilt für Rev 2 (V2) und führt von der
 leeren Platine bis zum ersten Link mit dem Panel. Pins, Versorgungen und
 Grenzwerte stehen in [Der rbmod-Carrier](Carrier-de.md). Schaltplan, Platine
 und Fertigungsdaten liegen in
 [hardware/carrier](../hardware/carrier/README.md), dort steht auch, wie man
-die Platine bestellt. Eine Platine der Rev 1 braucht zusätzlich die
+die Platine bestellt. Eine Platine der Rev 1 (V1) braucht zusätzlich die
 [Nacharbeit Rev 1](Carrier-de.md#nacharbeit-rev-1).
 
 ![Der bestückte Carrier von oben](../hardware/carrier/images/board-top.png)

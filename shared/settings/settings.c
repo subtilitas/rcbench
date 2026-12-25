@@ -109,6 +109,7 @@ typedef struct {
     settings_observer_fn observer;           /**< told of a value's change */
     settings_text_observer_fn text_observer; /**< told of a string's change */
     settings_hold_fn hold;     /**< says whether a setting is held */
+    bool             rewrite;  /**< settings_ask_rewrite() in this load */
     settings_armed_fn armed;   /**< says whether the bench is ARMED */
     /** @brief The pins a board solders, over the settings that name them:
      *         fix_on[id] says whether fix[id] stands for the value */
@@ -260,6 +261,10 @@ bool settings_held(setting_id_t id)
 {
     if (id < 0 || id >= SETTING_COUNT) {
         return false;
+    }
+    if (id == SET_RBMOD_REV || id == SET_RBMOD_PORTS) {
+        /* What the target's number means: held with it. */
+        return settings_held(SET_SERVO_TARGET);
     }
     if (lent_at(id) >= 0) {
         return true;
@@ -529,8 +534,9 @@ static void defaults(bool held)
 {
     bool moved = false;
     for (int i = 0; i < SETTING_COUNT; ++i) {
-        if (!held && settings_held((setting_id_t)i)) {
-            continue;
+        if (!held && (settings_held((setting_id_t)i)
+                      || i == (int)SET_RBMOD_REV)) {
+            continue;       /* the carrier's version is no preference */
         }
         float before = s.values[i];
         s.values[i] = DEF(i).def;
@@ -572,6 +578,7 @@ static void index_categories(void);
 void settings_init(void)
 {
     s.lent_n = 0u;
+    s.rewrite = false;
     index_categories();
     defaults(true);
     /* A SENSORS key the store does not hold stays NAN through the load and
@@ -607,9 +614,10 @@ void settings_init(void)
         }
     }
     take_stored();
-    s.dirty = false;
+    /* What is loaded is what is kept, unless the store asks to be written. */
+    s.dirty = s.rewrite;
     s.save_failed = false;
-    s.save_asked = false;   /* what is loaded is what is kept */
+    s.save_asked = s.rewrite;
 
     if (s.observer) {
         for (int i = 0; i < SETTING_COUNT; ++i) {
@@ -1099,6 +1107,11 @@ int settings_texts_in_category(setting_cat_t cat, setting_text_id_t *out,
 bool settings_save_failed(void)
 {
     return s.save_failed;
+}
+
+void settings_ask_rewrite(void)
+{
+    s.rewrite = true;
 }
 
 void settings_request_save(void)

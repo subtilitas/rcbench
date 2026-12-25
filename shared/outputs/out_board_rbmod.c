@@ -12,7 +12,8 @@
  * The map.  PROGP0n is J1 position n and PWM0n is J2 position n, so a
  * name is the position the lead plugs into (the carrier's netlist):
  *
- *   PROGP01 to PROGP04   GP0, GP13, GP14, GP15   (J1 positions 1 to 4)
+ *   PROGP01 to PROGP04   GP0, GP13, GP14, GP15   (J1 positions 1 to 4, V2)
+ *                        GP15, GP0, GP13, GP14   (the same, V1)
  *   PWM01 to PWM04       GP5, GP4, GP2, GP1      (J2 positions 1 to 4)
  *   SDA01 / SCL01        GP16 / GP17 (I2C0, the sensor bus)
  *   SDA02 / SCL02        GP18 / GP19 (I2C1, not driven yet)
@@ -30,21 +31,25 @@
  * The schematic's net labels name the pins otherwise: GP0 PROGP04, GP13
  * to GP15 PROGP01 to PROGP03, GP2 PWM01 and GP5 PWM03.
  *
- * PROGP04 is GP15 on every carrier.  The first boards route it to GP26, an
- * ADC (analog-to-digital converter) pin that is not 5V tolerant, and carry a
- * wire from the lead to GP15; GP26 is reserved as unused.
+ * The board exists as V1 (rev 1) and V2 (rev 2).  They differ in J1's order
+ * and in the rows of J1 and J2: V2 has the signal on top and GND at the
+ * bottom, V1 the other way round.  V1 routes J1 position 1 to GP26, an ADC
+ * (analog-to-digital converter) pin that is not 5V tolerant, through R1; its
+ * rework takes the lead to GP15.  GP26 is reserved as unused on both.
+ * outbind_rbmod_rev_set() says which board it is.
  *
  * SPDX-License-Identifier: MIT
  */
 
 #include "out_board_rbmod.h"
 
+#include <stdatomic.h>
 #include <stddef.h>
 
 #include "link_pages.h"
 
 const outbind_pin_t outbind_rbmod_pins[OUTBIND_RBMOD_PIN_COUNT] = {
-    {  0,  1, false, OUTBIND_HOLD_NONE, NULL },  /* PROGP01 */
+    {  0,  1, false, OUTBIND_HOLD_NONE, NULL },  /* PROGP01, V1 02 */
     {  1,  2, false, OUTBIND_HOLD_NONE, NULL },  /* PWM04 */
     {  2,  4, false, OUTBIND_HOLD_NONE, NULL },  /* PWM03 */
     {  3,  5, true,  OUTBIND_HOLD_HEARTBEAT, "heartbeat" },
@@ -57,9 +62,9 @@ const outbind_pin_t outbind_rbmod_pins[OUTBIND_RBMOD_PIN_COUNT] = {
     { 10, 14, true,  OUTBIND_HOLD_CAN, "CAN SCK" },
     { 11, 15, true,  OUTBIND_HOLD_CAN, "CAN MOSI" },
     { 12, 16, true,  OUTBIND_HOLD_CAN, "CAN MISO" },
-    { 13, 17, false, OUTBIND_HOLD_NONE, NULL },  /* PROGP02 */
-    { 14, 19, false, OUTBIND_HOLD_NONE, NULL },  /* PROGP03 */
-    { 15, 20, false, OUTBIND_HOLD_NONE, NULL },  /* PROGP04 */
+    { 13, 17, false, OUTBIND_HOLD_NONE, NULL },  /* PROGP02, V1 03 */
+    { 14, 19, false, OUTBIND_HOLD_NONE, NULL },  /* PROGP03, V1 04 */
+    { 15, 20, false, OUTBIND_HOLD_NONE, NULL },  /* PROGP04, V1 01 */
     { 16, 21, false, OUTBIND_HOLD_NONE, NULL },  /* SDA01 */
     { 17, 22, false, OUTBIND_HOLD_NONE, NULL },  /* SCL01 */
     { 18, 24, true,  OUTBIND_HOLD_NAMED, "I2C 2 SDA" },
@@ -72,17 +77,27 @@ const outbind_pin_t outbind_rbmod_pins[OUTBIND_RBMOD_PIN_COUNT] = {
     { 28, 34, true,  OUTBIND_HOLD_NAMED, "unused" },
 };
 
-/**
- * @brief J1 and J2 in their position order (the carrier's netlist): J1 the
- *        programming ports on the 5V of M7, PROGP01 to PROGP04; J2 the servo
- *        outputs on the PD mini's two rails, PWM01 to PWM04.
- */
+/** @brief J2, the same on V1 and V2: the servo outputs PWM01 to PWM04 on
+ *         the PD mini's two rails. */
+#define RBMOD_J2                                                           \
+    { "J2", (uint8_t)OUTBIND_CONN_OUT, 4u, { 5u, 4u, 2u, 1u },              \
+      { "VCC_SERVOPORT_B", "VCC_SERVOPORT_B", "VCC_SERVOPORT_A",           \
+        "VCC_SERVOPORT_A" } }
+
+/** @brief J1 with position 1 to 4 on the GPIOs given: the programming ports
+ *         PROGP01 to PROGP04 on the 5V of M7. */
+#define RBMOD_J1(...)                                                      \
+    { "J1", (uint8_t)OUTBIND_CONN_PROG, 4u, { __VA_ARGS__ },               \
+      { "VCC_PROGPORT", "VCC_PROGPORT", "VCC_PROGPORT", "VCC_PROGPORT" } }
+
+/** @brief J1 and J2 in their position order (the carrier's netlist), V2. */
 static const outbind_conn_t k_conns[] = {
-    { "J1", (uint8_t)OUTBIND_CONN_PROG, 4u, { 0u, 13u, 14u, 15u },
-      { "VCC_PROGPORT", "VCC_PROGPORT", "VCC_PROGPORT", "VCC_PROGPORT" } },
-    { "J2", (uint8_t)OUTBIND_CONN_OUT, 4u, { 5u, 4u, 2u, 1u },
-      { "VCC_SERVOPORT_B", "VCC_SERVOPORT_B", "VCC_SERVOPORT_A",
-        "VCC_SERVOPORT_A" } },
+    RBMOD_J1(0u, 13u, 14u, 15u), RBMOD_J2,
+};
+
+/** @brief The same on V1, its rework done. */
+static const outbind_conn_t k_conns_v1[] = {
+    RBMOD_J1(15u, 0u, 13u, 14u), RBMOD_J2,
 };
 
 /** @brief The other connectors, and GPIO 21, which is on none. */
@@ -95,30 +110,71 @@ static const outbind_other_t k_others[] = {
     { "",   "PROG 5V EN", { 21u, OUTBIND_NO_GPIO } },
 };
 
+/** @brief The roles V1 and V2 have in common. */
+#define RBMOD_ROLES \
+    .out        = { 5u, 4u, 2u, 1u, OUTBIND_NO_GPIO, OUTBIND_NO_GPIO,          \
+                    OUTBIND_NO_GPIO, OUTBIND_NO_GPIO, OUTBIND_NO_GPIO },       \
+    .sda        = 16u,                                                         \
+    .scl        = 17u,                                                         \
+    .sda2       = 18u,                                                         \
+    .scl2       = 19u,                                                         \
+    .pd_tx      = 7u,                                                          \
+    .pd_rx      = 6u,                                                          \
+    .tap        = 22u,                                                         \
+    .prog_5v_en = 21u,                                                         \
+    .heartbeat  = 3u,                                                          \
+    .ina        = {                                                            \
+        .on    = true,                                                         \
+        .part  = 0u,                                                           \
+        .parts = 1u,                                                           \
+        .watch = { (uint8_t)LINK_SM_WATCH_RAIL_B, (uint8_t)LINK_SM_WATCH_RAIL_A, \
+                   (uint8_t)LINK_SM_WATCH_PROG_5V },                           \
+        .feeds = { (1u << 5) | (1u << 4), (1u << 2) | (1u << 1),               \
+                   (1u << 0) | (1u << 13) | (1u << 14) | (1u << 15) },         \
+    },                                                                         \
+    .conn_count  = (uint8_t)(sizeof(k_conns) / sizeof(k_conns[0])),            \
+    .others      = k_others,                                                   \
+    .other_count = (uint8_t)(sizeof(k_others) / sizeof(k_others[0]))
+
 const outbind_roles_t outbind_rbmod_roles = {
-    .out        = { 5u, 4u, 2u, 1u, OUTBIND_NO_GPIO, OUTBIND_NO_GPIO,
-                    OUTBIND_NO_GPIO, OUTBIND_NO_GPIO, OUTBIND_NO_GPIO },
-    .prog       = { 0u, 13u, 14u, 15u },
-    .sda        = 16u,
-    .scl        = 17u,
-    .sda2       = 18u,
-    .scl2       = 19u,
-    .pd_tx      = 7u,
-    .pd_rx      = 6u,
-    .tap        = 22u,
-    .prog_5v_en = 21u,
-    .heartbeat  = 3u,
-    .ina        = {
-        .on    = true,
-        .part  = 0u,
-        .parts = 1u,
-        .watch = { (uint8_t)LINK_SM_WATCH_RAIL_B, (uint8_t)LINK_SM_WATCH_RAIL_A,
-                   (uint8_t)LINK_SM_WATCH_PROG_5V },
-        .feeds = { (1u << 5) | (1u << 4), (1u << 2) | (1u << 1),
-                   (1u << 0) | (1u << 13) | (1u << 14) | (1u << 15) },
-    },
-    .conns       = k_conns,
-    .conn_count  = (uint8_t)(sizeof(k_conns) / sizeof(k_conns[0])),
-    .others      = k_others,
-    .other_count = (uint8_t)(sizeof(k_others) / sizeof(k_others[0])),
+    RBMOD_ROLES,
+    .prog    = { 0u, 13u, 14u, 15u },
+    .conns   = k_conns,
+    .gnd_top = false,
 };
+
+/** @brief The roles on V1. */
+static const outbind_roles_t k_roles_v1 = {
+    RBMOD_ROLES,
+    .prog    = { 15u, 0u, 13u, 14u },
+    .conns   = k_conns_v1,
+    .gnd_top = true,
+};
+
+_Static_assert(sizeof(k_conns) == sizeof(k_conns_v1),
+               "V1 and V2 have the same connectors");
+
+/**
+ * @brief The board's version in force, OUTBIND_RBMOD_V1 or OUTBIND_RBMOD_V2.
+ *
+ * On the IOmcu core 0 writes and reads it.  On the panel the UI task writes
+ * it and every task may read it.
+ */
+static atomic_uint_least8_t s_rev = OUTBIND_RBMOD_V2;
+
+void outbind_rbmod_rev_set(uint8_t rev)
+{
+    if (rev == OUTBIND_RBMOD_V1 || rev == OUTBIND_RBMOD_V2) {
+        atomic_store(&s_rev, rev);
+    }
+}
+
+uint8_t outbind_rbmod_rev(void)
+{
+    return (uint8_t)atomic_load(&s_rev);
+}
+
+const outbind_roles_t *outbind_rbmod_roles_of(uint8_t rev)
+{
+    return (rev == OUTBIND_RBMOD_V1) ? &k_roles_v1 : &outbind_rbmod_roles;
+}

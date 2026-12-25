@@ -180,7 +180,8 @@ ab Protokoll 4.48 kannst du den Port auch direkt in der Servoprogrammierung
 wählen. Vor **VERBINDEN** öffnet ein Tipp auf den Kopf des Reiters SERVO,
 links von **VERBINDEN**, **PROGRAMMIERPORT** mit
 `PROGP01  GPIO 0`, `PROGP02  GPIO 13`, `PROGP03  GPIO 14` und
-`PROGP04  GPIO 15`, J1 Positionen 1 bis 4, und zeichnet J1 und J2 rechts
+`PROGP04  GPIO 15`, J1 Positionen 1 bis 4 bei V2 (bei V1 GPIO 15, 0, 13 und 14,
+[Carrier: V1 oder V2](Carrier-de.md#v1-oder-v2)), und zeichnet J1 und J2 rechts
 der Einträge, wie die untere Wand des Gehäuses sie zeigt, die Position des
 gewählten Ports hervorgehoben
 ([Bildschirme: Die Ports neben einem Pin](Screens-de.md#die-ports-neben-einem-pin)).
@@ -207,7 +208,8 @@ einen Neustart erhalten.
   eine Servoprogrammierung einen Port hält. Die Zustandszeile sagt dann warum:
   `GESPERRT, SOLANGE ARMED ODER EIN TEST ODER SWEEP LÄUFT`.
 - Solange PWM04 einen PWM-Ausgang trägt, lautet der Eintrag PROGP01
-  `PROGP01 TEILT PWM-SLICE 0 MIT PWM04 (GPIO 1)` und lässt sich nicht auswählen.
+  `PROGP01 TEILT PWM-SLICE 0 MIT PWM04 (GPIO 1)` und lässt sich nicht auswählen;
+  bei V1 ist GPIO 0 PROGP02, und die Zeile nennt ihn.
 - Die Ports laufen an den festen 5V von M7 auf GPIO 21. Der Puls des
   Testers geht nur hinaus, solange PROG 5V EIN zeigt; ein
   Endlagenlauf und ein Servotest sagen

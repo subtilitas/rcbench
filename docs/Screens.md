@@ -3105,7 +3105,8 @@ On an rbmod carrier with IOmcu protocol 4.48 or later, tap the head of
 KST's SERVO tab (HITEC's PORT label) before CONNECT to choose a
 programming port. The fixed pins
 are PROGP01 GPIO 0, PROGP02 GPIO 13, PROGP03 GPIO 14 and PROGP04 GPIO 15,
-J1 positions 1 to 4. The list draws J1 and J2 right of its entries
+J1 positions 1 to 4 on V2; on V1 GPIO 15, 0, 13 and 14
+([Carrier: V1 or V2](Carrier.md#v1-or-v2)). The list draws J1 and J2 right of its entries
 ([The ports beside a pin](#the-ports-beside-a-pin)). The
 choice sets SERVO TESTER and requests SERVO PWM for that port and NONE
 for the other three. The tester waits for readback confirmation.
@@ -10334,7 +10335,7 @@ at start).
   arm, a test, a sweep or a limit run, a programmer holding a port. The
   line under the rows says why: `LOCKED WHILE ARMED OR A TEST OR SWEEP RUNS`
   or `LOCKED: SERVO PROGRAMMING USES THE PORT`.
-- PROGP01 (GPIO 0) shares PWM slice 0 with PWM04 (GPIO 1). While PWM04
+- PROGP01 (GPIO 0; on V1 that is PROGP02) shares PWM slice 0 with PWM04 (GPIO 1). While PWM04
   carries a PWM output, PROGP01 is not offered, and the line reads
   `PROGP01 SHARES PWM SLICE 0 WITH PWM04 (GPIO 1)`. The binding of PWM01
   to PWM04 is never changed for a programming port: a PWM protocol given
@@ -10928,7 +10929,7 @@ confirmed](#a-binding-that-is-not-confirmed).
 LAYOUT has its own SETUP tile when the IOmcu reports a board with soldered
 pins, the [rbmod carrier](Carrier.md). The tile reads
 `CONNECTORS AND PINS` there. The home tag leads back to SETUP. The screen
-drives nothing and takes no tap.
+drives nothing; its one control is the choice CARRIER, V1 or V2.
 
 ![LAYOUT on the carrier](img/layout-rbmod.png)
 
@@ -10943,27 +10944,53 @@ the display towards you: J2, then J1, each position a card of
 | `OTHER CONNECTORS` | J3 HEARTBEAT, J5 SENSOR I2C, J4 I2C 2 (`NOT DRIVEN`), J6 PD MINI, J9 TAP, PROG 5V EN on no connector, in two rows of three | the name, what it carries, its GPIO |
 | The bottom wall | the case's bottom wall from 4mm to 23mm behind the glass at 5.6px/mm: XT60, `USB-C IN`, J2 and J1 with their position numbers and the pins' rows S, + and -; at the left of its middle `BOTTOM WALL, SEEN FROM THE FRONT` and `UPPER EDGE = DISPLAY SIDE` | |
 
-The line under the other connectors reads
-`A REV 1 BOARD NEEDS THREE MANUAL CHANGES. THE HELP PAGE LISTS THEM.`
-([Carrier: Rev 1 rework](Carrier.md#rev-1-rework)).
+Under the other connectors stands CARRIER with the segment V1 | V2, the
+version of the board (V1 is rev 1, V2 is rev 2), 48px tall, and two lines
+right of it.
+
+| State | First line | Second line |
+| --- | --- | --- |
+| V2 in force | `J1, J2: S ON TOP (DISPLAY SIDE), + MIDDLE, GND BOTTOM` | empty |
+| V1 in force | `J1, J2: GND ON TOP (DISPLAY SIDE), + MIDDLE, S BOTTOM` | `V1 NEEDS THREE MANUAL CHANGES. THE HELP PAGE LISTS THEM.` ([Carrier: Rev 1 rework](Carrier.md#rev-1-rework)) |
+| the other one tapped, not read back yet | the version in force | `WRITING TO THE IOMCU` |
+| refused with BUSY | the version in force | `NOT CHANGED: ARMED, SUPPLY ON, PORT IN USE OR UPDATE RUNNING`, amber |
+| refused for another reason, or no answer | the version in force | `NOT CHANGED: THE IOMCU REFUSED IT` or `NOT CHANGED: THE IOMCU DID NOT ANSWER`, amber; the last one stands until the next tap or until the version asked for is read |
+| no version read: no link, or the logic analyser image | the version the panel kept, dimmed | `NOT READ FROM THE IOMCU. SHOWN IS THE VERSION THE PANEL KEPT`, amber |
+| an IOmcu before protocol 4.61 | V2, dimmed | `NOT READ: THE IOMCU IS OLDER THAN PROTOCOL 4.61`, amber |
+
+The segment, the cards and the wall show the version read back from the IOmcu.
+On V1 J1's cards read GPIO 14, 13, 0 and 15 at positions 4 to 1. The segment is
+grey, and a tap on the other version says why in the band:
+
+| Condition | Text |
+| --- | --- |
+| ARMED or a supply on, or either on its way | `The carrier's version changes only at SAFE with every supply off.` |
+| an IOmcu before link 4.61 | `The carrier's version needs an IOmcu of protocol 4.61 or later. Update it in UPDATES.` |
+| no link, or the logic analyser image | `The carrier's version is in the IOmcu, and it does not answer.` |
+
+What a change does to the kept port numbers:
+[Carrier: V1 or V2](Carrier.md#v1-or-v2).
+
+![LAYOUT on a V1 carrier](img/layout-rbmod-v1.png)
 
 #### The ports beside a pin
 
 On the carrier the screens that set or pick a soldered pin draw the
-case's ports beside it, in the same view: signal on top (the display
-side), + in the middle, GND at the bottom, positions 4 to 1 left to right.
+case's ports beside it, in the same view: on V2 signal on top (the display
+side), + in the middle, GND at the bottom, on V1 GND on top and signal at the
+bottom, positions 4 to 1 left to right.
 
 | Screen | Drawn | Lit |
 | --- | --- | --- |
-| OUTPUTS, grid view | J2 and J1 with each position's number, name and GPIO, the + nets, the bottom wall at 2.75px/mm and three lines: `S ON TOP (DISPLAY SIDE), + MIDDLE, GND BOTTOM`, `J1, J2: BOTTOM WALL, RIGHT`, `RAILS A AND B: PD MINI ON J8`; right of the grid, 380px tall | the outputs of the selected protocol, or the shown PROG PORT's J1 position |
+| OUTPUTS, grid view | J2 and J1 with each position's number, name and GPIO, the + nets, the bottom wall at 2.75px/mm and three lines: `V2: S ON TOP (DISPLAY SIDE), + MIDDLE, GND BOTTOM` or `V1: GND ON TOP (DISPLAY SIDE), + MIDDLE, S BOTTOM`, `J1, J2: BOTTOM WALL, RIGHT`, `RAILS A AND B: PD MINI ON J8`; right of the grid, 380px tall | the outputs of the selected protocol, or the shown PROG PORT's J1 position |
 | SERVO's PORT list | J1, then J2, compact, right of the entries | the target's J1 position, or all of J2 for OUTPUTS |
 | KST's and HITEC's PORT list | the same | the port chosen |
 | SUPPLY, PD mini TX and RX | J6 with pins 1 to 4, +15V, TX, RX, GND | TX or RX |
 | SENSORS, Sensor SDA and SCL | J5 with pins 1 to 4, 3V3, SCL, SDA, GND | SDA or SCL |
 | SENSORS, 0x40 CH1 and CH2 watches | J2's positions 4 to 1, the rail's two framed and underlined | the rail the channel watches |
 
-A protocol bound or let go on OUTPUTS, and a change of board, repaint the
-screen. On a board whose pins are chosen it reads
+A protocol bound or let go on OUTPUTS, and a change of board or version,
+repaint the screen. On a board whose pins are chosen it reads
 `THIS BOARD HAS NO SOLDERED PINS.` and
 `ITS PINS ARE CHOSEN ON OUTPUTS.`.
 

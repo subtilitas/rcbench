@@ -1949,8 +1949,14 @@ bool kst_prog_journal_at(const kst_prog_t *p, uint8_t node, uint8_t port,
                          uint8_t gpio)
 {
     if (node == 0u) {
-        return (p->journal_node == 0u || p->journal_node == KST_PROG_NODE_OPEN)
-               && port == p->journal_port;
+        if (p->journal_node != 0u && p->journal_node != KST_PROG_NODE_OPEN) {
+            return false;
+        }
+        /* The wire is the servo's; a port's number follows the carrier's
+         * version. */
+        return (p->journal_pin <= KST_PROG_PIN_LAST
+                && gpio <= KST_PROG_PIN_LAST) ? gpio == p->journal_pin
+                                              : port == p->journal_port;
     }
     if (p->journal_node != KST_PROG_NODE_OPEN) {
         return node == p->journal_node;

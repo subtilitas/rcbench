@@ -492,6 +492,33 @@ TEST_CASE(a_record_of_another_servo_is_not_restored_and_forget_ends_it)
     CHECK_EQ(hitec_prog_forget(model()), HITEC_PROG_MSG_NONE);
 }
 
+/* The rbmod carrier's version changed since the write: the port on the same
+ * GPIO has another number.  The record follows the GPIO. */
+TEST_CASE(a_record_follows_its_gpio_and_not_the_port_number)
+{
+    static const struct { uint8_t port, pin; bool here; } k[] = {
+        { CH + 1u, PIN, true },
+        { CH, PIN + 1u, false },
+        { CH, HITEC_PROG_NO_PIN, true },
+        { CH + 1u, HITEC_PROG_NO_PIN, false },
+    };
+    for (unsigned i = 0; i < sizeof(k) / sizeof(k[0]); ++i) {
+        d_ready();
+        g_drv.d_drop = true;
+        CHECK_EQ(hitec_prog_edit(model(), HITEC_P_D_SPEED, 50),
+                 HITEC_PROG_EDIT_OK);
+        CHECK_EQ(hitec_prog_write(model()), HITEC_PROG_MSG_NONE);
+        written();
+        CHECK_EQ(model()->rec_r.pin, PIN);
+        model()->rec_r.port = k[i].port;
+        model()->rec_r.pin = k[i].pin;
+        CHECK_EQ(hitec_prog_read(model()), HITEC_PROG_MSG_NONE);
+        until(HITEC_PROG_HELD);
+        CHECK_EQ(hitec_prog_record_verdict(model()) != HITEC_PROG_REC_OTHER,
+                 k[i].here);
+    }
+}
+
 TEST_CASE(a_record_on_another_model_is_another_servo)
 {
     d_ready();
@@ -1052,6 +1079,7 @@ int main(void)
     RUN(abort_while_the_write_waits_for_the_card_writes_nothing);
     RUN(without_a_card_the_record_is_kept_in_memory_only);
     RUN(a_record_of_another_servo_is_not_restored_and_forget_ends_it);
+    RUN(a_record_follows_its_gpio_and_not_the_port_number);
     RUN(a_record_on_another_model_is_another_servo);
     RUN(a_record_with_a_mix_of_old_and_new_values);
     RUN(a_write_is_refused_armed_stopped_unread_off_and_unchanged);

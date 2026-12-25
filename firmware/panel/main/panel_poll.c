@@ -175,6 +175,12 @@ static bool poll_bench(bench_state_t *bench)
         kst_link_service();
         /* And the programming ports': the SERVO screen's target and the
          * port's pulse switch. */
+        if (board_rev_service()) {
+            /* The carrier's version changed: every port has another pin and
+             * its watches other numbers.  Read again. */
+            prog_link_came_up(&s_prog_link, far_minor());
+            sense_map_came_up(far_minor());
+        }
         prog_link_service();
         /* And how a Hitec D series line receives. */
         hitec_rx_service();
@@ -480,6 +486,10 @@ static void link_came_up(const link_msg_t *reply)
     /* A binding is prepared and committed whole from 4.10
      * (bind_link_write()), and written page by page before it. */
     atomic_store(&s_far_minor, reply->regs[LINK_ID_PROTOCOL_MINOR]);
+    /* The rbmod carrier's version, before a port is read against its pins. */
+    board_rev_came_up(s_board, reply->regs[LINK_ID_PROTOCOL_MINOR],
+                      (reply->regs[LINK_ID_CAPABILITIES]
+                       & (uint16_t)LINK_CAP_LA_IMAGE) != 0u);
     /* From 4.35 a page wider than 16 registers is read in two exchanges. */
     s_host.held_reads = far_minor() >= LINK_MINOR_READ_HELD;
     /* From 4.37 requests are numbered and a lost answer's request is sent
@@ -804,6 +814,7 @@ bool poll_far_end(bool *link_up, bench_state_t *bench,
              * link comes back, and the ESC's figures go with the readings. */
             sense_link_lost(&s_sense_link);
             sense_map_lost();
+            board_rev_lost();
             sense_limit_lost();
             (void)servo_source_step(&s_servo_source, now_ms(), false, 0u,
                                     NULL);
