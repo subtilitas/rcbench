@@ -936,6 +936,16 @@ TEST_CASE(a_release_candidate_shows_its_rc_and_a_device_reads_current)
     CHECK_STR_EQ(w.step[UPD_WIZ_DIAL].ver, "0.23.15");
     CHECK_STEP(w, UPD_WIZ_DIAL, UPD_WIZ_DONE, UPD_WIZ_TAG_CURRENT);
     CHECK(!w.step[UPD_WIZ_DIAL].older);
+    /* So it does while the bench is ARMED or another update runs, with an
+     * rc image whose nodes name their rc. */
+    static const devupd_row_t k_gate[] = { DEVUPD_ROW_ARMED, DEVUPD_ROW_BUSY };
+    f.d[UPD_DEV_DIAL].running = (fw_version_t){ 0u, 24u, 1u, 0u };
+    f.d[UPD_DEV_DIAL].carried = (fw_version_t){ 0u, 24u, 1u, 9u };
+    for (unsigned i = 0u; i < sizeof(k_gate) / sizeof(k_gate[0]); ++i) {
+        f.d[UPD_DEV_DIAL].row = k_gate[i];
+        w = eval(&f);
+        CHECK_STEP(w, UPD_WIZ_DIAL, UPD_WIZ_DONE, UPD_WIZ_TAG_CURRENT);
+    }
     /* The widest rc text fits the step's text. */
     f.cu.carried = (cu_version_t){ 65535u, 65535u, 65535u, 255u };
     w = eval(&f);

@@ -674,7 +674,7 @@ its own.
 | Characteristic | Properties | Content |
 | --- | --- | --- |
 | STREAM | NOTIFY | power: windows every 20ms, accumulators and run extremes every 500ms; balance: a report every 250ms; angle: a frame every 20ms; servo: its state every 100ms, and the rail packet beside it after SRV_PWREP; every role: the STATUS packet every 1000ms |
-| STATUS | READ, NOTIFY | battery, flags, firmware version with its rc (from 0.24.1-rc8), counters, every 1000ms |
+| STATUS | READ, NOTIFY | battery, flags, firmware version with its rc, counters, every 1000ms |
 | CONTROL | WRITE, WRITE WITHOUT RESPONSE | RUN with a tag of 1 to 255, SLEEP, OFF; LANG (0 English, 1 German) and SHUNT (50 to 10,000µΩ) on the power node; BLADES (1 to 12) and RPM on the balance node; SRV_KA, SRV_STOP, SRV_ARM, SRV_SAFE, SRV_PWREP, SRV_POWER and LANG on the servo node |
 | INFO | READ | protocol, role, board, address; the INA228's address found (0 none), ADCRANGE and shunt (0 on the balance node) |
 
@@ -1181,9 +1181,9 @@ I (5123) node: srv iomcu up, panel LINKED, SAFE, beat on, faults 0x0000, answere
 - The panel connects to the power node and to the balance node (SETUP >
   WIRELESS, [Balancing](Balance.md#measuring-with-the-balance-node)).
 - A node built before 0.24.1-rc8 names no release candidate: on
-  0.24.1-rc5 it reads `0.24.1`. A panel on the final release 0.24.1 offers
-  it `REINSTALL` and counts it as up to date; the 2s hold installs 0.24.1
-  all the same ([Screens](Screens.md#the-sensor-nodes)).
+  one it reads as the final release of its number. A panel on that final
+  release offers it `HOLD 2s TO REINSTALL` and counts it as up to date; the
+  hold installs the final release all the same ([Screens](Screens.md#the-sensor-nodes)).
 - BLE OTA carries MAJOR.MINOR.PATCH alone: an update from one release
   candidate to another of the same number is sent as a reinstall.
 - The panel shows no signal strength of a linked node. STATUS carries

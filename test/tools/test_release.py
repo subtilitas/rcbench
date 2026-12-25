@@ -7,6 +7,7 @@ SPDX-License-Identifier: MIT
 """
 
 import pathlib
+import re
 import subprocess
 
 import pytest
@@ -288,6 +289,52 @@ def test_the_repository_agrees_with_its_header(capsys):
     """Every place of the table is in the tree, at the tree's version."""
     assert rel.main(["--check"]) == 0, capsys.readouterr().out
     assert rel.main(["version"]) == 0
+
+
+def rc_since_fault(changelog, since):
+    """Say why DEVUPD_RC_SINCE is not the first release with a node's rc.
+
+    The entry stands under Unreleased until a release has it: every release
+    out is older than the constant then.  After that its section names it.
+    """
+    before, _, rest = changelog.partition(
+        "- UPDATES names the release candidate a sensor node runs")
+    if not rest:
+        return "CHANGELOG.md has no entry of the change"
+    section = re.findall(r"^## (\S+)", before, re.M)[-1]
+    if section != "Unreleased":
+        return "" if section == since else f"the change came with {section}"
+    newest = re.search(r"^## (\d\S*)", rest, re.M).group(1)
+    return "" if rel.key(newest) < rel.key(since) else \
+        f"{newest} is out without the change"
+
+
+def test_the_nodes_rc_names_its_first_release():
+    """DEVUPD_RC_SINCE, the texts and CHANGELOG.md name one release."""
+    text = rel.read(rel.ROOT, "shared/devupd/include/devupd.h")
+    got = re.search(r"DEVUPD_RC_SINCE \(\(fw_version_t\)\{ (\d+)u, (\d+)u, "
+                    r"(\d+)u, (\d+)u \}\)", text)
+    since = "%s.%s.%s" % got.groups()[:3] \
+        + (f"-rc{got[4]}" if got[4] != "0" else "")
+    assert not rc_since_fault(rel.read(rel.ROOT, "CHANGELOG.md"), since)
+    rows = [r for r in rel.table(rel.ROOT) if "DEVUPD_RC_SINCE" in r.reason]
+    assert rows
+    for row in rows:
+        assert re.findall(rel.VERSION, row.text) == [since], row
+
+
+@pytest.mark.parametrize("released, moved, fault", [
+    ("0.24.1-rc7", False, ""),
+    ("0.24.1-rc8", True, ""),
+    ("0.24.1-rc8", False, "0.24.1-rc8 is out without the change"),
+    ("0.24.1-rc9", True, "the change came with 0.24.1-rc9"),
+])
+def test_a_release_without_the_nodes_rc_is_named(released, moved, fault):
+    """A release tagged without the change, or another first one, fails."""
+    entry = "- UPDATES names the release candidate a sensor node runs, x.\n"
+    head = f"## {released} - 2026-12-26\n"
+    text = "## Unreleased\n" + (head + entry if moved else entry + head)
+    assert rc_since_fault(text, "0.24.1-rc8") == fault
 
 
 IMAGE_BYTES = 5_644_304

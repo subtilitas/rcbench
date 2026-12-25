@@ -266,7 +266,8 @@ unsigned devupd_percent(const devupd_t *e);
 /* ---------------------------------------------------------- the versions */
 
 /** @brief The first release whose node images name their rc in STATUS
- *         (rcnode_status_t.fw_rc). */
+ *         (rcnode_status_t.fw_rc).  test/tools/test_release.py holds it to
+ *         the CHANGELOG.md section that has the change. */
 #define DEVUPD_RC_SINCE ((fw_version_t){ 0u, 24u, 1u, 8u })
 
 /**

@@ -706,7 +706,7 @@ von 247 an und keine eigenen Verbindungsparameter.
 | Characteristic | Eigenschaften | Inhalt |
 | --- | --- | --- |
 | STREAM | NOTIFY | Leistung: Fenster alle 20ms, Akkumulatoren und Extremwerte alle 500ms; Auswuchten: ein Bericht alle 250ms; Winkel: ein Frame alle 20ms; Servo: sein Zustand alle 100ms, nach SRV_PWREP das Schienenpaket daneben; jede Rolle: das STATUS-Paket alle 1000ms |
-| STATUS | READ, NOTIFY | Akku, Flags, Firmwareversion mit ihrem rc (ab 0.24.1-rc8), Zähler, alle 1000ms |
+| STATUS | READ, NOTIFY | Akku, Flags, Firmwareversion mit ihrem rc, Zähler, alle 1000ms |
 | CONTROL | WRITE, WRITE WITHOUT RESPONSE | RUN mit einem Tag von 1 bis 255, SLEEP, OFF; LANG (0 Englisch, 1 Deutsch) und SHUNT (50 bis 10.000µΩ) am Leistungsmodul; BLADES (1 bis 12) und RPM am Auswuchtmodul; SRV_KA, SRV_STOP, SRV_ARM, SRV_SAFE, SRV_PWREP, SRV_POWER und LANG am Servomodul |
 | INFO | READ | Protokoll, Rolle, Board, Adresse; die gefundene Adresse des INA228 (0 keine), ADCRANGE und Shunt (0 am Auswuchtmodul) |
 
@@ -1247,9 +1247,9 @@ I (5123) node: srv iomcu up, panel LINKED, SAFE, beat on, faults 0x0000, answere
   Auswuchtmodul (SETUP > WIRELESS,
   [Auswuchten](Balance-de.md#messen-mit-dem-auswuchtmodul)).
 - Ein Modul aus der Zeit vor 0.24.1-rc8 nennt keinen Release Candidate: auf
-  0.24.1-rc5 zeigt es `0.24.1`. Ein Panel auf dem finalen Release 0.24.1
-  bietet ihm `NEU INSTALLIEREN` an und zählt es als aktuell; das Halten von
-  2s installiert 0.24.1 trotzdem
+  einem liest es sich wie das finale Release seiner Nummer. Ein Panel auf
+  diesem finalen Release bietet ihm `NEU INSTALLIEREN` an und zählt es als
+  aktuell; das Halten von 2s installiert das finale Release trotzdem
   ([Screens](Screens-de.md#die-sensormodule)).
 - BLE OTA trägt nur MAJOR.MINOR.PATCH: Ein Update von einem Release
   Candidate auf einen anderen derselben Nummer wird als Neuinstallation

@@ -6,7 +6,7 @@ history is in git.
 
 ## Unreleased
 
-- UPDATES names the release candidate a sensor node runs, `Node: 0.24.1-rc8. Release: 0.24.1-rc9.`, and
+- UPDATES names the release candidate a sensor node runs, as `-rcN` after its version, and
   offers and counts the update to another one. A node on an earlier release candidate of the panel's
   number read as up to date. A node names its rc from this release on; an older one reads without it and
   is offered the update until it has it. On a final release a node on an earlier rc of its number still

@@ -10484,8 +10484,8 @@ Dial genannt hat, oder `nicht verbunden`, und die Version des Release, das
 das Panel ausführt. Daneben `2s HALTEN ZUM
 DIAL-UPDATE`, oder `2s HALTEN: DIAL-FIRMWARE NEU INSTALLIEREN`, solange
 das Dial diese Version meldet. Das INFO des Dial nennt keinen Release
-Candidate: Ein Dial auf 0.24.1-rc8 zeigt `0.24.1`, und jeder rc von 0.24.1
-zählt als die Version, die es ausführt. Das Dial und sein Update stehen
+Candidate: Ein Dial auf einem liest sich wie das finale Release, und jeder
+rc seines MAJOR.MINOR.PATCH zählt als die Version, die es ausführt. Das Dial und sein Update stehen
 in [Das M5Stack Dial: Update über Bluetooth
 LE](Dial-de.md#update-über-bluetooth-le).
 
@@ -10567,18 +10567,18 @@ genannt hat, oder `nicht verbunden`, und die Version des Release, das
 das Panel ausführt. Eine Zeile, die breiter als ihre 496px ist, steht in
 der Schrift 8 x 16.
 
-Ein Modul nennt seinen Release Candidate ab 0.24.1-rc8: `Modul: 0.24.1-rc8.
-Release: 0.24.1-rc9.` Ein älteres Modul auf einem Release Candidate nennt
-nur MAJOR.MINOR.PATCH, wie ein finales Release. Das Halten folgt den beiden
-Versionen, und mit ihm `Andere Version` und der Schritt auf UPDATES:
+Ein Modul nennt seinen Release Candidate ab 0.24.1-rc8, als `-rcN` hinter
+seiner Version. Ein älteres Modul auf einem Release Candidate nennt nur
+MAJOR.MINOR.PATCH, wie ein finales Release. Ein anderes MAJOR.MINOR.PATCH
+als das des Release aktualisiert immer. Bei demselben entscheidet der rc,
+für das Halten, für `Andere Version` und für den Schritt auf UPDATES:
 
 | Das Modul nennt | Das Release ist | Das Halten |
 | --- | --- | --- |
-| `0.24.1-rc8` | 0.24.1-rc9 oder 0.24.1 | aktualisiert |
-| `0.24.1-rc9` | 0.24.1-rc9 | installiert neu |
-| `0.24.1` | 0.24.1-rc8 oder ein späterer rc | aktualisiert: Das Modul führt 0.24.1 oder einen rc vor 0.24.1-rc8 aus |
-| `0.24.1` | 0.24.1 | installiert neu: Ein Modul auf einem rc vor 0.24.1-rc8 liest sich wie eines auf 0.24.1 |
-| `0.24.1` | 0.24.1-rc7 oder ein früherer rc | installiert neu: Die Images dieser Releases nennen keinen rc |
+| einen rc | derselbe rc | installiert neu |
+| einen rc | ein anderer rc oder das finale Release | aktualisiert |
+| keinen rc | ein rc | aktualisiert: Das Modul führt das finale Release aus oder einen rc, den es nicht nennt |
+| keinen rc | das finale Release | installiert neu: Ein Modul auf einem rc, den es nicht nennt, liest sich wie eines auf dem finalen Release |
 
 Die Images der beiden Rollen
 unterscheiden sich: Die Zeile des Leistungsmoduls sendet das

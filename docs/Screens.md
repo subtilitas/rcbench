@@ -9691,8 +9691,9 @@ The DIAL FIRMWARE row shows the M5Stack Dial's firmware:
 named, or `not connected`, and the version of the release the panel
 runs. Beside it `HOLD 2s TO UPDATE THE DIAL`, or `HOLD 2s TO
 REINSTALL THE DIAL FIRMWARE` while the Dial reports that version. The
-Dial's INFO names no release candidate: a Dial on 0.24.1-rc8 reads
-`0.24.1`, and every rc of 0.24.1 counts as the version it runs.
+Dial's INFO names no release candidate: a Dial on one reads as the final
+release, and every rc of its MAJOR.MINOR.PATCH counts as the version it
+runs.
 The Dial and its update are in [The M5Stack Dial: Update over Bluetooth
 LE](Dial.md#update-over-bluetooth-le).
 
@@ -9771,18 +9772,18 @@ STATUS packet named on the current link, or `not connected`, and the
 version of the release the panel runs. A line wider than its 496px is
 drawn in the 8 x 16 face.
 
-A node names its release candidate from 0.24.1-rc8: `Node: 0.24.1-rc8.
-Release: 0.24.1-rc9.` An earlier node on a release candidate names
-MAJOR.MINOR.PATCH alone, as a final release does. The hold follows the two
-versions, and `Another version` and the step on UPDATES with it:
+A node names its release candidate from 0.24.1-rc8 on, as `-rcN` after its
+version. An earlier node on a release candidate names MAJOR.MINOR.PATCH
+alone, as a final release does. Another MAJOR.MINOR.PATCH than the
+release's always updates. With the same one the rc decides, for the hold,
+for `Another version` and for the step on UPDATES:
 
 | The node names | The release is | The hold |
 | --- | --- | --- |
-| `0.24.1-rc8` | 0.24.1-rc9 or 0.24.1 | updates |
-| `0.24.1-rc9` | 0.24.1-rc9 | reinstalls |
-| `0.24.1` | 0.24.1-rc8 or a later rc | updates: the node runs 0.24.1 or an rc before 0.24.1-rc8 |
-| `0.24.1` | 0.24.1 | reinstalls: a node on an rc before 0.24.1-rc8 reads the same as one on 0.24.1 |
-| `0.24.1` | 0.24.1-rc7 or an earlier rc | reinstalls: the images of these releases name no rc |
+| an rc | the same rc | reinstalls |
+| an rc | another rc or the final release | updates |
+| no rc | an rc | updates: the node runs the final release or an rc it does not name |
+| no rc | the final release | reinstalls: a node on an rc it does not name reads the same as one on the final release |
 
 The two roles'
 images differ: the power node's row sends the power image, the balance
