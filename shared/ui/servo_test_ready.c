@@ -340,7 +340,11 @@ static bool meter_opens(void)
            && !supply_screen_model();
 }
 
-/** @brief Each row's label; PD MINI and ARM are the bench's own words. */
+/**
+ * @brief Each row's label; PD MINI and ARM are the bench's own words.
+ * @param i the row, TRR_*
+ * @return the label; SERVO NODE's rail in PD MINI's place on a node port
+ */
 static const char *row_label(int i)
 {
     switch ((test_row_t)i) {
