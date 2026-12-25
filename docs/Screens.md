@@ -215,7 +215,7 @@ panel asked.
   does not switch the output on again.
 - The voltage changes once the reading is 70mV or more from the one shown.
 - Its box has a line for each output: what is on, its voltage and what
-  switches it off now: OUTPUT OFF or PROG 5V OFF on SUPPLY, RAIL OFF on SERVO
+  switches it off: OUTPUT OFF or PROG 5V OFF on SUPPLY, RAIL OFF on SERVO
   NODE. While that button takes no press the line names STOP. That is so for
   PROG 5V OFF from CONNECT to the end of LEAVE, for OUTPUT OFF while a
   session's power cycle has the output off, and for an output that does not

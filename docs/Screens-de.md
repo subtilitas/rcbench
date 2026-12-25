@@ -237,7 +237,7 @@ der IOmcu meldet, nicht dem, was das Panel verlangt hat.
 - Die Spannung ändert sich, sobald der Messwert 70mV oder mehr von der
   gezeigten abweicht.
 - Die Hilfe hat eine Zeile je Ausgang: was ein ist, seine Spannung und was
-  ihn jetzt ausschaltet: AUSGANG AUS oder PROG 5V AUS auf SUPPLY, SCHIENE AUS
+  ihn ausschaltet: AUSGANG AUS oder PROG 5V AUS auf SUPPLY, SCHIENE AUS
   auf SERVO NODE. Solange diese Taste keinen Druck annimmt, nennt die Zeile
   STOP. Das gilt für PROG 5V AUS von VERBINDEN bis zum Ende von VERLASSEN, für
   AUSGANG AUS, solange eine Sitzung den Ausgang kurz ausgeschaltet hat, und
