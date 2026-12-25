@@ -5304,6 +5304,33 @@ UI_TEXT(PL_UNPLUG_WHY, 0,
 UI_TEXT(PL_UNPLUG_KEEP, 0,
     "CLEAR THE PORTS",
     "PORTS LEEREN")
+UI_TEXT(PL_RENAME, 0,
+    "RENAME",
+    "UMBENENNEN")
+UI_TEXT(PL_DELETE, 0,
+    "DELETE PLANE",
+    "MODELL LÖSCHEN")
+UI_TEXT(PL_DELETE_TITLE, 0,
+    "DELETE THIS PLANE?",
+    "DIESES MODELL LÖSCHEN?")
+UI_TEXT(PL_DELETE_WHY, 0,
+    "%s goes from the card for good, with its angles, its ports and all its batches. The servos' own folders and their runs stay.",
+    "%s verschwindet endgültig von der Karte, mit Ausschlägen, Ports und allen Serien. Die Ordner der Servos und ihre Läufe bleiben.")
+UI_TEXT(PL_HOLD_DELETE, 0,
+    "HOLD 2s: DELETE",
+    "2s HALTEN: LÖSCHEN")
+UI_TEXT(PL_HINT_DELETE, 94,
+    "HOLD DELETE FOR 2s",
+    "LÖSCHEN 2s HALTEN")
+UI_TEXT(PL_MOVE_ON, 94,
+    "SWITCH EVERY OUTPUT OFF FIRST",
+    "ERST ALLE AUSGÄNGE AUSSCHALTEN")
+UI_TEXT(PL_RENAMED, 94,
+    "THE PLANE'S NAME IS %s NOW",
+    "DAS MODELL HEISST JETZT %s")
+UI_TEXT(PL_DELETED, 94,
+    "%s DELETED",
+    "%s GELÖSCHT")
 UI_TEXT(PL_SAVED, 94,
     "%s SAVED",
     "%s GESPEICHERT")
@@ -5468,8 +5495,11 @@ UI_TEXT(PB_LINKAGE, 0,
     "Set the linkage at the center first: the angles count from there.",
     "Stelle erst die Anlenkung in der Mitte ein: Von dort zählt der Ausschlag.")
 UI_TEXT(PB_CENTERING, 0,
-    "TO THE CENTER",
-    "ZUR MITTE")
+    "To the center, at the servo's own full speed.",
+    "Zur Mitte, so schnell das Servo kann.")
+UI_TEXT(PB_FULL_SPEED, 0,
+    "HANDS OFF: each servo moves at its own full speed.",
+    "HÄNDE WEG: Jedes Servo fährt so schnell es kann.")
 UI_TEXT(PB_LOOK, 0,
     "LOOK AT THIS SERVO",
     "SIEH DIR DIESES SERVO AN")
@@ -6036,8 +6066,8 @@ UI_TEXT(PBW_DECLINED, 32,
     "You ended it at the question",
     "Du hast bei der Frage beendet")
 UI_TEXT(PBW_NO_ANSWER, 32,
-    "No answer within 30s",
-    "Keine Antwort in 30s")
+    "No answer in time",
+    "Keine rechtzeitige Antwort")
 UI_TEXT(PBW_BENCH_STOP, 32,
     "The bench stopped it",
     "Der Prüfstand hat gestoppt")
@@ -6258,8 +6288,17 @@ UI_TEXT(PBW_AT_CENTER, 32,
     "Current rises beside the center",
     "Strom steigt neben der Mitte")
 UI_TEXT(PBW_END_NEAR, 32,
-    "An end too near the center",
-    "Ein Ende zu nahe der Mitte")
+    "An end not written: your choice",
+    "Ein Ende nicht geschrieben")
+UI_TEXT(PBW_ONE_LEFT, 60,
+    "%s NOT WRITTEN, %u%%",
+    "%s NICHT GESCHRIEBEN, %u%%")
+UI_TEXT(PBW_BOTH_LEFT, 60,
+    "BOTH ENDS NOT WRITTEN, %u%% / %u%%",
+    "BEIDE ENDEN NICHT GESCHRIEBEN, %u%% / %u%%")
+UI_TEXT(PBC_CHOICE, 0,
+    "You chose this. Check horn and linkage, then REPEAT.",
+    "Das war deine Wahl. Prüfe Horn und Gestänge, dann WIEDERHOLEN.")
 UI_TEXT(PBW_REFUSED, 32,
     "It could not start",
     "Start nicht möglich")
@@ -6410,6 +6449,33 @@ UI_TEXT(PL_E_DENIED, 94,
 UI_TEXT(PL_E_WRITE, 94,
     "THE CARD DOES NOT WRITE: NOT SAVED",
     "DIE KARTE SCHREIBT NICHT: NICHT GESPEICHERT")
+UI_TEXT(PL_E_KEPT, 94,
+    "THE CARD DOES NOT WRITE: THE PLANE IS AS IT WAS",
+    "DIE KARTE SCHREIBT NICHT: DAS MODELL IST WIE ZUVOR")
+UI_TEXT(PL_E_KEPT_FULL, 94,
+    "THE CARD IS FULL: THE PLANE IS AS IT WAS",
+    "DIE KARTE IST VOLL: DAS MODELL IST WIE ZUVOR")
+UI_TEXT(PL_E_KEPT_LOCKED, 94,
+    "THE CARD OR A FILE IS WRITE-PROTECTED: THE PLANE IS AS IT WAS",
+    "KARTE ODER DATEI IST SCHREIBGESCHÜTZT: DAS MODELL IST WIE ZUVOR")
+UI_TEXT(PL_E_KEPT_READ, 94,
+    "A FOLDER IN PLANES DOES NOT READ: CHECK THE CARD ON A COMPUTER",
+    "EIN ORDNER IN PLANES IST NICHT LESBAR: KARTE AM COMPUTER PRÜFEN")
+UI_TEXT(PL_E_DAMAGED, 94,
+    "THE CARD'S FOLDER OF THIS NAME IS DAMAGED: CHECK THE CARD ON A COMPUTER",
+    "DER ORDNER DIESES NAMENS IST BESCHÄDIGT: KARTE AM COMPUTER PRÜFEN")
+UI_TEXT(PL_E_OTHER, 94,
+    "THE CARD'S PLANE OF THIS NAME IS NOT THIS ONE: OPEN IT FROM THE LIST",
+    "DAS MODELL DIESES NAMENS AUF DER KARTE IST EIN ANDERES: NEU ÖFFNEN")
+UI_TEXT(PL_E_TWICE, 94,
+    "TWO FOLDERS SHARE THIS PLANE'S FILES: SAVE THEM ON A COMPUTER, SEE THE GUIDE",
+    "ZWEI ORDNER TEILEN SICH DIE DATEIEN: AM COMPUTER SICHERN, SIEHE ANLEITUNG")
+UI_TEXT(PL_E_LEFT, 94,
+    "THE PLANE IS DELETED, BUT A FILE OF IT DOES NOT GO: SEE ITS FOLDER IN FILES",
+    "MODELL GELÖSCHT, ABER EINE DATEI GEHT NICHT WEG: SIEHE SEINEN ORDNER IN FILES")
+UI_TEXT(PL_E_UNSURE, 94,
+    "THE CARD FAILED IN THE MIDDLE: THE LIST SHOWS WHAT IT HOLDS",
+    "DIE KARTE HAT MITTENDRIN VERSAGT: DIE LISTE ZEIGT, WAS DARAUF IST")
 UI_TEXT(PL_E_EXISTS, 94,
     "A PLANE OF THIS NAME IS ON THE CARD",
     "EIN MODELL MIT DIESEM NAMEN IST AUF DER KARTE")
@@ -6507,8 +6573,14 @@ UI_TEXT(HG_PL_T_SETUP, 0,
     "PLANE: NAME AND SURFACES",
     "MODELL: NAME UND RUDER")
 UI_TEXT(HG_PL_NAME, 0,
-    "The name is the plane's folder on the card. FILES renames it.",
-    "Der Name ist der Ordner auf der Karte. FILES benennt ihn um.")
+    "The name is the plane's folder on the card. EDIT PLANE has RENAME.",
+    "Der Name ist der Ordner auf der Karte. UMBENENNEN steht in BEARBEITEN.")
+UI_TEXT(HG_PL_RENAME, 0,
+    "A new name for the plane's folder. Its batches stay in it.",
+    "Ein neuer Name für den Ordner. Die Serien bleiben darin.")
+UI_TEXT(HG_PL_DELETE, 0,
+    "Takes the plane and its batches off the card, after a card that asks. The servos' runs stay.",
+    "Nimmt das Modell und seine Serien von der Karte, nach einer Rückfrage. Die Läufe der Servos bleiben.")
 UI_TEXT(HG_PL_COUNT, 0,
     "A surface taken away keeps its servo until SAVE, which asks before it goes.",
     "Ein entferntes Ruder behält sein Servo bis zum Speichern. Vorher wird gefragt.")
@@ -9169,18 +9241,79 @@ UI_TEXT(SV_LIM_CENTER, 58,
 UI_TEXT(SV_LIM_CENTER_CHECK, 58,
     "CHECK BY HAND THAT THE LINKAGE MOVES FREELY",
     "VON HAND PRÜFEN, OB DAS GESTÄNGE FREI LÄUFT")
-UI_TEXT(SV_LIM_NEAR, 58,
-    "%s: %u%% OF THE TRAVEL, UNDER %u%%: NOT WRITTEN",
-    "%s: %u%% DES WEGES, UNTER %u%%: NICHT GESCHRIEBEN")
+UI_TEXT(SV_LIM_LEFT_AS, 58,
+    "%s NOT WRITTEN, %u%%: YOUR CHOICE",
+    "%s NICHT GESCHRIEBEN, %u%%: DEINE WAHL")
+UI_TEXT(SV_LIM_NO_SIDE, 58,
+    "%s NOT WRITTEN: ITS VALUE IS NOT KNOWN",
+    "%s NICHT GESCHRIEBEN: WERT UNBEKANNT")
+UI_TEXT(SV_LIM_SAME, 58,
+    "LEFT %u  RIGHT %u, AS BEFORE THE RUN",
+    "LINKS %u  RECHTS %u, WIE VOR DEM LAUF")
+UI_TEXT(SV_LIM_NO_WORD, 58,
+    "%s NOT WRITTEN, %u%%: NO ANSWER",
+    "%s NICHT GESCHRIEBEN, %u%%: KEINE ANTWORT")
 UI_TEXT(SV_LIM_NEAR_CHECK, 58,
-    "CHECK BY HAND THAT THE SURFACE MOVES FREELY",
-    "VON HAND PRÜFEN, OB DIE FLÄCHE FREI LÄUFT")
-UI_TEXT(SV_LIM_NEAR_SET, 58,
-    "IF THE END IS RIGHT, SET ITS VALUE BY HAND ON SERVO",
-    "STIMMT DAS ENDE, DEN WERT VON HAND AUF SERVO SETZEN")
-UI_TEXT(SV_LIM_NEAR_HELD, 58,
-    "%s: %u%% OF THE TRAVEL, UNDER %u%%",
-    "%s: %u%% DES WEGES, UNTER %u%%")
+    "CHECK HORN AND LINKAGE",
+    "HORN UND GESTÄNGE PRÜFEN")
+/* LIMIT RUN's question on an end near the center (servo_end_ask.c). */
+UI_TEXT(EA_TITLE, 29,
+    "WRITE THIS END?",
+    "DIESES ENDE SCHREIBEN?")
+UI_TEXT(EA_TITLE_TWO, 29,
+    "WRITE THESE ENDS?",
+    "DIESE ENDEN SCHREIBEN?")
+UI_TEXT(EA_CHECK, 0,
+    "A jam or a turned horn looks the same. Check horn and linkage. Do not change the servo.",
+    "Ein Klemmen oder ein verdrehtes Horn sieht genauso aus. Prüfe Horn und Gestänge. Tausche das Servo nicht.")
+UI_TEXT(EA_ALL_OR_NONE, 0,
+    "The panel does not know yet which value limits which side. With one end left, nothing is written.",
+    "Das Panel weiß noch nicht, welcher Wert welche Seite begrenzt. Bleibt ein Ende stehen, wird nichts geschrieben.")
+UI_TEXT(EA_SUP_OFF, 0,
+    "The supply is off. Only a 2s hold switches it on again.",
+    "Die Versorgung ist aus. Nur 2s Halten schaltet sie wieder ein.")
+UI_TEXT(EA_SUP_GOING, 0,
+    "The supply is being switched off.",
+    "Die Versorgung wird ausgeschaltet.")
+UI_TEXT(EA_SUP_STAYS, 0,
+    "The pulse is off. The supply stays on.",
+    "Der Puls ist aus. Die Versorgung bleibt an.")
+UI_TEXT(EA_SUP_NODE, 0,
+    "The node is SAFE, its rail stays on. Later it may ask again: hold 2s on its screen within 10s.",
+    "Das Modul ist SAFE, die Schiene bleibt an. Später fragt es eventuell: dort binnen 10s 2s halten.")
+UI_TEXT(EA_SUP_GO, 0,
+    "The pulse is off, the servo node is SAFE. Its rail stays on.",
+    "Der Puls ist aus, das Servomodul ist SAFE. Seine Schiene bleibt an.")
+UI_TEXT(EA_TRIAL, 0,
+    "A trial value is in the servo.",
+    "Ein Probewert steht im Servo.")
+UI_TEXT(EA_END, 58,
+    "%s %uus: %u of %u, %u%%",
+    "%s %uus: %u von %u, %u%%")
+UI_TEXT(EA_LEFT, 27,
+    "LEFT",
+    "LINKS")
+UI_TEXT(EA_RIGHT, 27,
+    "RIGHT",
+    "RECHTS")
+UI_TEXT(EA_WRITE_IT, 28,
+    "HOLD 2s: WRITE IT",
+    "2s HALTEN: SCHREIBEN")
+UI_TEXT(EA_LEAVE_IT, 28,
+    "DO NOT WRITE",
+    "NICHT SCHREIBEN")
+UI_TEXT(EA_GO_ON, 40,
+    "HOLD 2s: GO ON",
+    "2s HALTEN: WEITER")
+UI_TEXT(EA_IS_WRITE, 58,
+    "Your choice: write it.",
+    "Deine Wahl: schreiben.")
+UI_TEXT(EA_IS_LEFT, 58,
+    "Your choice: do not write it.",
+    "Deine Wahl: nicht schreiben.")
+UI_TEXT(HOLD_HINT_END_WRITE, 94,
+    "Hold 2s to go on, with the supply on.",
+    "Halte 2s, um mit eingeschalteter Versorgung weiterzumachen.")
 UI_TEXT(SV_LIM_HELD_PULSES, 58,
     "PULSES %u-%u>%u-%uus",
     "PULSE %u-%u>%u-%uus")
@@ -15528,8 +15661,8 @@ UI_SERVO_TEXT(SERVO_STR_AB_DECLINED,
     "ended by the answer",
     "durch die Antwort beendet")
 UI_SERVO_TEXT(SERVO_STR_AB_NO_ANSWER,
-    "no answer within 30s",
-    "keine Antwort in 30s")
+    "no answer in time",
+    "keine rechtzeitige Antwort")
 UI_SERVO_TEXT(SERVO_STR_AB_SNODE_SAFE,
     "SAFE at the servo node",
     "SAFE am Servomodul")
@@ -16495,23 +16628,36 @@ UI_SERVO_TEXT(SERVO_STR_L_R_CENTER,
     "check by hand that the linkage moves freely",
     "                 Strom steigt neben der Mitte; von "
     "Hand prüfen, ob das Gestänge frei läuft")
-/* An end under SERVO_LIMRUN_END_MIN_PCT, 25%, of the travel: not written. */
+/* An end under SERVO_LIMRUN_ASK_PCT, 40%, of the travel, asked about. */
 UI_SERVO_TEXT(SERVO_STR_L_WHY_NEAR,
-    "an end too near the center",
-    "ein Ende zu nahe der Mitte")
+    "end left as it was, as chosen",
+    "ein Ende gelassen, wie gewählt")
 UI_SERVO_TEXT(SERVO_STR_L_R_NEAR,
-    "%sat %u%% of the travel, under %u%%: not written",
-    "%sbei %u%% des Weges, unter %u%%: nicht geschrieben")
+    "%sat %uus, %u%% of the travel, %u of %u; %s",
+    "%sbei %uus, %u%% des Weges, %u von %u; %s")
 UI_SERVO_TEXT(SERVO_STR_L_R_NEAR_CHECK,
-    "                check by hand that the surface moves freely; "
-    "if the end is right, set its value by hand on SERVO",
-    "                 von Hand prüfen, ob die Fläche frei läuft; "
-    "stimmt das Ende, den Wert von Hand auf SERVO setzen")
-/* The same end with values changed in the servo: what it holds against
- * before, and no word of nothing written. */
-UI_SERVO_TEXT(SERVO_STR_L_R_NEAR_HELD,
-    "%sat %u%% of the travel, under %u%%",
-    "%sbei %u%% des Weges, unter %u%%")
+    "                a jam or a turned horn looks the same: "
+    "check horn and linkage",
+    "                 ein Klemmen oder ein verdrehtes Horn sieht genauso "
+    "aus: Horn und Gestänge prüfen")
+UI_SERVO_TEXT(SERVO_STR_L_END_NOT_ASKED,
+    "not asked",
+    "nicht gefragt")
+UI_SERVO_TEXT(SERVO_STR_L_END_WRITTEN,
+    "asked: written",
+    "gefragt: geschrieben")
+UI_SERVO_TEXT(SERVO_STR_L_END_ALLOWED,
+    "asked: allowed, final value not written",
+    "gefragt: erlaubt, Endwert nicht geschrieben")
+UI_SERVO_TEXT(SERVO_STR_L_END_REFUSED,
+    "asked: not written",
+    "gefragt: nicht geschrieben")
+UI_SERVO_TEXT(SERVO_STR_L_END_NO_ANSWER,
+    "asked: no answer, not written",
+    "gefragt: keine Antwort, nicht geschrieben")
+UI_SERVO_TEXT(SERVO_STR_L_END_NO_SIDE,
+    "not written: which value limits it is not known",
+    "nicht geschrieben: unbekannt, welcher Wert sie begrenzt")
 UI_SERVO_TEXT(SERVO_STR_L_R_HELD,
     "Servo holds:    %s %u -> %u, %s %u -> %u",
     "Im Servo:        %s %u -> %u, %s %u -> %u")

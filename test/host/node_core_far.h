@@ -67,6 +67,10 @@ void core_release(void);
 /** @brief APP MODE of the node.  @param on It is on. */
 void core_app_mode(bool on);
 
+/** @brief Whether the panel's GRANT writes get lost on the way.
+ *  @param on They do. */
+void core_mute(bool on);
+
 /** @brief The node's THROTTLE rule now (nsg_thr_ok()). */
 bool core_thr_ok(void);
 

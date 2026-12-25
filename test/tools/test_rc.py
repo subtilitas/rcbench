@@ -340,7 +340,8 @@ def workflow_targets():
             rows = rows.get("include") if isinstance(rows, dict) else None
             for step in job.get("steps") or []:
                 given = step.get("with") or {}
-                if "esp-idf-ci-action" not in (step.get("uses") or ""):
+                if ("esp-idf-ci-action" not in (step.get("uses") or "")
+                        or "idf.py" not in given["command"]):
                     continue
                 for row in rows if isinstance(rows, list) else [{}]:
                     target = given["target"].replace(

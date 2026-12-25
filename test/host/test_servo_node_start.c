@@ -14,8 +14,12 @@
  */
 #include "node_run_rig.h"
 
+#include "servo_end_ask.h"
 #include "servo_rudder_auto.h"
 #include "ui_setlist.h"
+
+/* Of servo_screen_int.h, whose layout macros are the rig's too. */
+bool lim_node_asks(void);
 
 /** @brief LIMIT RUN's list: the row MODE. */
 #define LR_MODE 0
@@ -295,6 +299,64 @@ TEST_CASE(a_limit_run_programs_the_servo_between_its_pulses)
     CHECK_EQ(ble_cards(), 1u);
 }
 
+/* The question on an end near the center, answered after 31s: the node's
+ * grant ended at 30s in SAFE, so the run's pulse waits for a second hold on
+ * the node and the card says so while it does.  Held, the run goes on to
+ * PASS; not held, the node closes its card and the run ends with everything
+ * off.  Answered after 5s, no second card opens. */
+TEST_CASE(a_late_answer_needs_a_second_hold_on_the_node)
+{
+    static const struct { uint32_t wait_ms, card_ms; unsigned cards; } k[] = {
+        { 5000u, 2100u, 1u }, { 31000u, 2100u, 2u },
+        { 31000u, UINT32_MAX, 2u },
+    };
+    const gfx_rect_t left = { UI_MARGIN, UI_MARGIN, 620, 436 - UI_MARGIN };
+    for (unsigned i = 0u; i < 3u; ++i) {
+        run_fresh(3u);
+        run.sv.cfg.stop_lo_us = 1400u;
+        CHECK_EQ(run_bind_port(3u), OUTPUTS_OK);
+        run_up(SERVO_FN_LIMRUN);
+        settings_request_save();
+        tap(SV_FOOT_SET_X, SV_FOOT_Y);
+        ui_setlist_t *sl = (ui_setlist_t *)servo_screen_list();
+        ui_setlist_scroll_to(sl, LR_MODE);
+        const gfx_rect_t m = ui_setlist_row_part(sl, LR_MODE,
+                                                 UI_SL_PART_VALUE);
+        tap(m.x + m.w / 2, m.y + m.h / 2);
+        CHECK(scr->back());
+        CHECK(begin(SERVO_FN_LIMRUN));
+        for (int n = 0; n < 3000 && !ea_shown() && going(SERVO_FN_LIMRUN);
+             ++n) {
+            run_for(50u);
+        }
+        CHECK(ea_shown());
+        ble_card(k[i].card_ms);
+        run_for(k[i].wait_ms);
+        CHECK_EQ(ble_cards(), 1u);
+        CHECK(!lim_node_asks());
+        const gfx_rect_t r = ea_rect(left, EA_WRITE, SERVO_LIMRUN_LO);
+        CHECK(r.w > 0);
+        ev(r.x + r.w / 2, r.y + r.h / 2, TOUCH_EVENT_DOWN, 1);
+        run_for(2100u);
+        ev(r.x + r.w / 2, r.y + r.h / 2, TOUCH_EVENT_UP, 1);
+        CHECK(!ea_shown());
+        bool said = false;
+        for (int n = 0; n < 30000 && going(SERVO_FN_LIMRUN); ++n) {
+            run_for(20u);
+            if (lim_node_asks()) {
+                CHECK_EQ(nio_pulse_us(3u), 0u);
+                said = true;
+            }
+        }
+        CHECK_EQ(said, k[i].cards == 2u);
+        run_for(3000u);
+        quiet(3u);
+        CHECK_EQ(ble_cards(), k[i].cards);
+        CHECK_EQ(has(report, "Result:         PASS"),
+                 k[i].card_ms != UINT32_MAX);
+    }
+}
+
 /* The radio gone mid-run: the run aborted, the node SAFE by itself 300ms after
  * the last KEEPALIVE, the pin quiet.  The next link finds the port's bit
  * still on and takes it off, before any ARM. */
@@ -554,6 +616,7 @@ int main(void)
     RUN(rudder_auto_runs_to_its_end_on_every_node_port);
     RUN(rudder_auto_reaches_the_margins_ends_on_every_neutral);
     RUN(a_limit_run_programs_the_servo_between_its_pulses);
+    RUN(a_late_answer_needs_a_second_hold_on_the_node);
     RUN(a_stop_mid_run_leaves_the_pin_quiet);
     RUN(a_link_lost_mid_run_leaves_the_pin_quiet);
     RUN(a_bond_lost_mid_run_is_an_error_and_leaves_the_pin_quiet);

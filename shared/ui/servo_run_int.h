@@ -159,6 +159,15 @@ bool rauto_answer(servo_ask_kind_t kind, bool go_on);
 /** @brief LIMIT RUN's, as rauto_answer().  @param kind the ask
  *  @param go_on false ends the run  @return whether it was waiting */
 bool lim_answer(servo_ask_kind_t kind, bool go_on);
+/** @brief A person's answer for an end near the center, with what it asks
+ *         done (servo_limrun_answer_end()).
+ *  @param side SERVO_LIMRUN_LO or SERVO_LIMRUN_HI
+ *  @param write_held true from a completed 2s hold alone
+ *  @return whether that side was waiting */
+bool lim_answer_end(uint8_t side, bool write_held);
+/** @brief The completed 2s hold that goes on after a last answer without one
+ *         (servo_limrun_go()).  @return whether the run waited for it */
+bool lim_go_on(void);
 
 /* --- the servo as the run left it, servo_limit_seam.c ---------------------- */
 
@@ -177,8 +186,8 @@ bool lim_seam_holds(uint8_t fam);
  *         the servo may be of the first.  servo_run_ask.c.
  *  @return the text, valid until the next call; NULL for none */
 const char *svs_run_warn_family(void);
-/** @brief Whether the comparison's ask of LIMIT RUN or RUDDER AUTO waits,
- *         servo_run_ask.c.  @return true while it does */
+/** @brief Whether the comparison's ask of LIMIT RUN or RUDDER AUTO waits, or
+ *         LIMIT RUN's on an end near the center, servo_run_ask.c.  @return true while it does */
 bool svs_asks_servo(void);
 /** @brief A run starts: no servo is read yet, whether or not it reads
  *         one. */

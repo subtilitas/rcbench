@@ -93,7 +93,7 @@ typedef struct {
                                            was read back                   */
     uint16_t wide[2];                 /**< the widest ends of the records the
                                            servo fitted then, and its own:
-                                           for LIMIT RUN's 25% alone       */
+                                           for LIMIT RUN's 40% alone       */
     int8_t   side[2];                 /**< the side each end register
                                            limits, -1 not known            */
     char     file[SERVO_ORIG_FILE];   /**< the file that holds `value`; ""
@@ -192,7 +192,7 @@ unsigned servo_orig_order(const servo_orig_list_t *l,
                           uint8_t at[SERVO_ORIG_MAX]);
 
 /** @brief The widest ends before a failed run, of the records a servo fits
- *         and of its serial number: for LIMIT RUN's 25% (SERVO_LIMRUN_END_MIN_PCT).
+ *         and of its serial number: for LIMIT RUN's 40% (SERVO_LIMRUN_ASK_PCT).
  *  @param l    The records.
  *  @param r    The servo.
  *  @param wide Receives them; 0 for none. */
@@ -237,6 +237,13 @@ void servo_orig_file(servo_orig_list_t *l, const char *name);
 void servo_orig_end(servo_orig_list_t *l, bool passed, bool open,
                     const int8_t side[2]);
 
+/** @brief A record's values are being written back: a write that is cut
+ *         leaves a servo that fits this record, so RESTORE goes on with it
+ *         and a later run joins it.
+ *  @param l The records.  @param no The record's number.
+ *  @param now What the servo holds before the write. */
+void servo_orig_restoring(servo_orig_list_t *l, uint32_t no,
+                          const uint16_t now[SERVO_ORIG_FIELDS]);
 /** @brief A record's values were written back.
  *  @param l The records.  @param no The record's number. */
 void servo_orig_restored(servo_orig_list_t *l, uint32_t no);

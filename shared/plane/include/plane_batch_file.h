@@ -3,9 +3,9 @@
  * @brief A batch's file, `Planes/<plane>/batch_NNN.csv`: a row a position
  *        with its result, its figures and the servo as the run left it.
  *
- * The text plane_batch_format() writes, format 2:
+ * The text plane_batch_format() writes, format 3:
  *
- *     rcbench batch, format 2
+ *     rcbench batch, format 3
  *     # ...                                   3 comment lines
  *     batch,007
  *     run,rudder_auto                         limit_run, test
@@ -47,10 +47,12 @@
  * | current_of              | whose hold_ma, peak_ma and free currents are: rail, every servo plugged in, or port, this servo alone, on a servo node |
  * | supply_v                | the servo's own supply in TEST; empty for the setting's steps |
  * | restore_1, restore_2    | the servo's two values before a run that failed after a write, while they are not back; empty for none |
+ * | left_1000us_pct, left_2000us_pct | LIMIT RUN: the share of the travel, %, of an end a person chose not to write; empty for none |
  *
  * Format 1 has neither the line `plane` nor the cells after run; it is read,
  * and what they say is not known then: neither what its throws were read
- * about, the hinge line or NODE AXIS.
+ * about, the hinge line or NODE AXIS.  Format 2 is read too; it has every
+ * cell but the last two, which are empty then.
  *
  * The file is written whole after every result.  It is read by
  * plane_file.h's rules: comments, line ends, the byte order mark, the
@@ -77,7 +79,7 @@ extern "C" {
 #endif
 
 /** @brief The format written and the newest one read. */
-#define PLANE_BATCH_FORMAT 2u
+#define PLANE_BATCH_FORMAT 3u
 /** @brief Bytes of a file at most. */
 #define PLANE_BATCH_MAX 6144u
 /** @brief Bytes of its path and the terminator, "batch_007.csv". */
@@ -164,6 +166,9 @@ typedef struct {
                                   setting's                               */
     uint16_t restore[2];     /**< its two values before a run that failed
                                   after a write, still to be put back; 0
+                                  none                                    */
+    uint8_t  left_pct[2];    /**< LIMIT RUN: 1 + the share of the travel, %,
+                                  of an end a person left as it is; 0
                                   none                                    */
 } plane_row_t;
 

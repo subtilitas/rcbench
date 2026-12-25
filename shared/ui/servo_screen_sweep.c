@@ -938,7 +938,7 @@ void svs_tick_body(float dt_s)
             (void)servo_run_start(&s.lim_hold);
         }
     }
-    lim_tick();
+    lim_tick(dt_s);
     /* The flashes of the holds that fired: the frames keep coming while
      * one runs. */
     flash_frame(&s.lim_hold, dt_s, &s.arm_rev);

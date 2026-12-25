@@ -34,6 +34,7 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include "servo_end_ask.h"
 #include "servo_screen.h"
 
 #include <string.h>
@@ -753,6 +754,7 @@ void svs_leave(void)
     s.test_down = false;
     ui_hold_reset(&s.lim_hold);
     s.lim_down = false;
+    ea_cancel();
     rauto_cancel();
     post(SERVO_CMD_DISARM, 0);
     /* The button reads ARM when the screen comes back; a DISARM asked of an
@@ -853,6 +855,7 @@ void svs_cancel(void)
     s.test_down = false;
     ui_hold_reset(&s.lim_hold);
     s.lim_down = false;
+    ea_cancel();
     rauto_cancel();
     ++s.test_rev;
     ui_slider_release(&s.speed);

@@ -368,8 +368,13 @@ static unsigned s_ways;
 static ble_core_frame_t s_frame;    /**< the last frame built */
 static uint32_t         s_frame_at; /**< when it arrives */
 
+static bool s_mute; /**< the GRANT writes get lost */
+
 static void core_write(const rcnode_ctl_t *w)
 {
+    if (s_mute && w->op == RCNODE_OP_SRV_GRANT) {
+        return;
+    }
     if (s_ways >= sizeof s_way / sizeof s_way[0]) {
         abort();                /* more on their way than a link holds */
     }
@@ -401,9 +406,7 @@ static void core_ms(srv_node_t *c, uint32_t now, ble_core_frame_t *f)
     s_ms = now;
     arrive();
     turn();
-    if (now % 5u == 0u) {
-        service(c, now);
-    }
+    service(c, now);    /* before the controller's poll, as panel_srv_blec_poll() */
     s_view.pol = s_pol;
     s_view.ask = s_ask;
     s_view.offs_here = node_srv_evq_offs_here();
@@ -441,6 +444,7 @@ void core_up(uint16_t mv)
     s_ms = ble_now();
     s_sev = 0u;
     s_app = true;
+    s_mute = false;
     s_stop_at = 0u;
     s_off_here = 0u;
     s_link_ms = 0u;
@@ -504,6 +508,8 @@ void core_release(void)
 }
 
 void core_app_mode(bool on) { s_app = on; }
+
+void core_mute(bool on) { s_mute = on; }
 
 bool core_thr_ok(void) { return nsg_thr_ok(&s_grant); }
 

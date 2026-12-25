@@ -50,6 +50,7 @@ static void page_setup(ui_help_page_t *p)
     p->title = TX_HG_PL_T_SETUP;
     p->side = UI_HELP_DOCK_RIGHT;
     item(p, TR(PL_NAME), TX_HG_PL_NAME, PLANE_C_NAME, 0);
+    item(p, TR(PL_RENAME), TX_HG_PL_RENAME, PLANE_C_RENAME, 0);
     plane_part_t all[PL_PARTS_MAX];
     const int n = pl_parts(all);
     for (int i = 0; i < n; ++i) {
@@ -62,12 +63,17 @@ static void page_setup(ui_help_page_t *p)
     item(p, TR(PL_TARGET), TX_HG_PL_TARGET, PLANE_C_TARGET, 0);
 }
 
-/** @brief SETUP's second page for a new plane: the dock over the rows. */
+/** @brief SETUP's second page: CREATE of a new plane, DELETE of a saved one;
+ *         the dock over the rows. */
 static void page_create(ui_help_page_t *p)
 {
     p->title = TX_HG_PL_T_SETUP;
     p->side = UI_HELP_DOCK_LEFT;
-    item(p, TR(PL_CREATE), TX_HG_PL_CREATE, PLANE_C_CREATE, 0);
+    if (plane_ctl_fresh()) {
+        item(p, TR(PL_CREATE), TX_HG_PL_CREATE, PLANE_C_CREATE, 0);
+    } else {
+        item(p, TR(PL_DELETE), TX_HG_PL_DELETE, PLANE_C_DELETE, 0);
+    }
 }
 
 /** @brief PLANE's first page: the chosen servo's card. */
@@ -239,9 +245,7 @@ int pl_help_count(void)
         return pb_driven() ? 0
                : (pb.b.step == (uint8_t)PLANE_STEP_END) ? 1 : 2;
     }
-    const bool create = pl_v.page == (uint8_t)PLANE_PAGE_SETUP
-                        && plane_ctl_fresh();
-    return (create || pl_v.page == (uint8_t)PLANE_PAGE_PLANE) ? 2 : 1;
+    return (pl_v.page == (uint8_t)PLANE_PAGE_SETUP || pl_v.page == (uint8_t)PLANE_PAGE_PLANE) ? 2 : 1;
 }
 
 bool pl_help_page(int i, ui_help_page_t *out)
