@@ -12,6 +12,7 @@
 #include <math.h>
 
 #include "graph_key.h"
+#include "off_press.h"
 #include "prog_registry.h"
 #include "settings.h"
 #include "supply_screen.h"
@@ -136,6 +137,7 @@ static void down(const touch_event_t *evt)
              * and not reported counts as on: the press takes it back.
              * The press stays the contact's and its release asks
              * nothing. */
+            off_press_note();
             sup_post_off();
             sup_take(evt, P_OUTPUT);
             s.press_on = true;
@@ -397,6 +399,7 @@ static void stop_down(const touch_event_t *evt)
 
     if (supply_screen_output_live()
         && gfx_rect_contains(s.out_rect, x, y)) {
+        off_press_note();
         sup_post_off();
         if (s.pressed == P_OUTPUT && !s.press_on) {
             /* A hold on OUTPUT ON another contact began ends with the
@@ -422,6 +425,7 @@ static void stop_down(const touch_event_t *evt)
         /* A hold on PROG 5V ON another contact began ends with the stop:
          * it would complete after it and ask ON again. */
         prog5v_box_cancel(&s.p5);
+        off_press_note();
         prog5v_box_ask_off(PROG5V_BY_SUPPLY);
         ++s.p5.rev;
     }

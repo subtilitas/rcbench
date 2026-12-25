@@ -13,6 +13,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "off_press.h"
 #include "on_clear.h"
 #include "ui_text.h"
 #include "ui_theme.h"
@@ -359,6 +360,7 @@ bool prog5v_box_press(prog5v_box_t *b)
          * finger that slides off or a touch that is lost has asked it.
          * An ON asked and not reported counts as on: the press takes it
          * back. */
+        off_press_note();
         post(false, b->by, 0u);
     } else {
         ui_hold_begin(&b->hold, TX_HOLD_HINT_PROG5V);

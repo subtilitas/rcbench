@@ -9,6 +9,7 @@
  *
  * SPDX-License-Identifier: MIT
  */
+#include "off_press.h"
 #include "srvn_screen.h"
 #include "srvn_test.h"
 
@@ -105,6 +106,21 @@ void svs_watch_tab(void)
     }
 }
 
+bool svs_watch_off(bool runs, bool batch)
+{
+    static uint32_t was;    /* the count with no run under way */
+    const uint32_t is = off_press_count();
+    if (!runs && !batch) {
+        was = is;
+        return false;
+    }
+    if (!runs || is == was) {
+        return false;
+    }
+    was = is;
+    return true;
+}
+
 bool svs_watch_silent(void)
 {
     /* A window may be stamped after this frame. */
@@ -124,6 +140,7 @@ servo_test_abort_t svs_watch_abort(servo_run_code_t code)
     return code == SERVO_RUN_C_LINK        ? SERVO_TEST_AB_LINK
            : code == SERVO_RUN_C_NODE_LOST ? SERVO_TEST_AB_SNODE_LOST
            : code == SERVO_RUN_C_FAULT     ? SERVO_TEST_AB_FAULT
+           : code == SERVO_RUN_C_SUPPLY_OFF ? SERVO_TEST_AB_SUPPLY_OFF
                                            : SERVO_TEST_AB_WIN_STALE;
 }
 

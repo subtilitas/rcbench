@@ -311,6 +311,12 @@ void svs_watch_tab_hold(void);
 /** @brief Each frame, and before each of that run's steps: a link lost or a
  *         fault since its hold ends it until its rail and ports are on. */
 void svs_watch_tab(void);
+/** @brief Whether a person pressed an OFF (off_press.h) since a run, or a
+ *         batch of them, was not under way: once for each time.
+ *  @param runs a run is under way  @param batch a batch over several ports is,
+ *         between two runs too: an OFF there ends the next one
+ *  @return true for a run that is to end by it */
+bool svs_watch_off(bool runs, bool batch);
 /** @brief Whether the INA3221 is the meter and its last window is older than
  *         120ms.  @return true then */
 bool svs_watch_silent(void);

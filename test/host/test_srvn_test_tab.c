@@ -505,8 +505,42 @@ TEST_CASE(what_stood_before_the_tabs_hold_ends_nothing)
     }
 }
 
+/* RAIL OFF or a PORT OFF on the node, at every frame of a run: it ends as by
+ * STOP TEST, asks every OFF, and nothing comes on after it. */
+TEST_CASE(an_off_pressed_on_the_node_ends_the_tabs_run)
+{
+    tab_started(true, 0u);
+    int at = 0;
+    for (; at < 400 && srvn_screen_test_busy(); at += 3) {
+        if (branch()) {
+            ++g.v.node_offs;
+            tab_frame();
+            CHECK(!snt_running(tab_run()));
+            CHECK_EQ(tab_run()->end, SNT_END_USER);
+            tab_frame();
+            const int after = g.nreq;
+            for (int i = 0; i < 100; ++i) {
+                tab_frame();
+            }
+            for (int i = after; i < g.nreq; ++i) {
+                CHECK(g.req[i].on == 0u || (g.req[i].kind != SRVN_REQ_RAIL
+                                            && g.req[i].kind != SRVN_REQ_PORT));
+            }
+            CHECK(!g.rail_on && g.v.f.port_on == 0u);
+            branch_end();
+        }
+        for (int i = 0; i < 3; ++i) {
+            tab_frame();
+        }
+    }
+    CHECK(at > 100);
+    ui_router_goto(SCREEN_OVERVIEW);
+    tab_frame();
+}
+
 int main(void)
 {
+    RUN(an_off_pressed_on_the_node_ends_the_tabs_run);
     RUN(the_tab_starts_after_its_hold_and_stop_test_acts_on_the_press);
     RUN(the_tab_refuses_start_with_its_reason_and_keeps_choices_while_running);
     RUN(the_tab_drives_the_run_and_hands_its_commands_files_and_errors);

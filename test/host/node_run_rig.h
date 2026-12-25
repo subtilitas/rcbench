@@ -137,6 +137,7 @@ static inline rio_prog_in_t run_in(bool ext)
     in.port_on = (v.f.port_on & K_BIT) != 0u;
     in.stopped = run.stopped;
     in.stops = run.stops;
+    in.offs = v.node_offs;
     in.ext_held = ext;
     in.now = nio_now;
     return in;

@@ -17,6 +17,7 @@
 #include <string.h>
 
 #include "log_viewer_screen.h"
+#include "off_press.h"
 #include "settings.h"
 #include "ui_footer.h"
 /* ui_text.h before ui_theme.h: ui_text.def ends by undefining UI_TEXT. */
@@ -554,6 +555,10 @@ static void mv_step(bool up)
 static void act_off(srvn_part_t p, int k)
 {
     sn_ext_user_off(p);   /* the operator's OFF ends READ ALL 9 */
+    if (p == SRVN_P_RAIL || p == SRVN_P_ALL_OFF || p == SRVN_P_PORT
+        || p == SRVN_P_CH_PORT) {
+        off_press_note();   /* and a run on the node */
+    }
     switch (p) {
     case SRVN_P_RAIL:
         ask(SRVN_REQ_RAIL, 0u, 0u);
@@ -1038,6 +1043,7 @@ void srvn_screen_set_view(const srv_view_t *v, uint32_t now_ms)
     static srv_view_t next;
     if (v != NULL) {
         memcpy(&next, v, sizeof(next));
+        off_press_node(next.node_offs);     /* before a run steps on the view */
     } else {
         memset(&next, 0, sizeof(next));
     }
