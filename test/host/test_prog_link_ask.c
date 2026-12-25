@@ -231,6 +231,14 @@ TEST_CASE(a_refused_ask_says_so_and_makes_the_page_unknown)
     CHECK_EQ(run(true, log), 1);
     CHECK_EQ(prog_link_ask_state(&g_p, NULL, NULL, NULL),
              PROG_LINK_ASK_REFUSED);
+    /* Busy or unanswered is not for good; another write's end is not its. */
+    prog_link_write_t w = { .off = (uint8_t)LINK_PG_PWM, .value = 4u };
+    prog_link_not_final(&g_p, &w);
+    CHECK_EQ(prog_link_ask_state(&g_p, NULL, NULL, NULL),
+             PROG_LINK_ASK_REFUSED);
+    w.off = (uint8_t)LINK_PG_REG(2u, LINK_PG_PIN);
+    prog_link_not_final(&g_p, &w);
+    CHECK_EQ(prog_link_ask_state(&g_p, NULL, NULL, NULL), PROG_LINK_ASK_AGAIN);
     CHECK_EQ(prog_link_count(&g_p), PROG_LINK_COUNT_UNKNOWN);
     /* Read again: nothing more is written for it. */
     prog_link_read(&g_p, g_page, 1u);

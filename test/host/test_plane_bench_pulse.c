@@ -220,6 +220,33 @@ TEST_CASE(a_port_the_iomcu_refuses_never_arms)
     bp_down();
 }
 
+/* A FUNC write whose reply is lost, one that is lost itself and one refused
+ * as busy are no refusal of the port: its row is never red, and the servo gets
+ * its pulse. */
+TEST_CASE(a_function_write_without_an_answer_is_no_refusal)
+{
+    for (int way = 0; way < 3; ++way) {
+        up(false, false);
+        settings_set(SET_SERVO_TARGET, 0.0f);
+        bp_ms(500u);
+        CHECK_EQ(prog_port_pwm(&glue.page), 0u);
+        glue.lose_reply = way == 0 ? 1u : 0u;
+        glue.lose_write = way == 1 ? 1u : 0u;
+        glue.busy       = way == 2 ? 1u : 0u;
+        bp_start(PLANE_RUN_LIMIT_RUN, false);
+        for (int i = 0; i < 300; ++i) {
+            CHECK(servo_run_port_refusal(1u) == NULL);
+            bp_ms(10u);
+        }
+        CHECK_EQ(glue.lose_reply + glue.lose_write + glue.busy, 0u);
+        CHECK_EQ(glue.prog.regs[LINK_PG_FUNC(0u)], LINK_PG_FN_SERVO_PWM);
+        press_hold();
+        CHECK(pulse_in(500u, 0u));
+        CHECK(ra.arms > 0u);
+        bp_down();
+    }
+}
+
 /* The set-up's port list: P1 has the reason's tag beside whose it is, and is
  * chosen all the same, as the plane is stored data; the batch refuses it. */
 TEST_CASE(the_port_list_names_a_taken_slice)
@@ -329,8 +356,11 @@ TEST_CASE(a_run_that_writes_needs_the_answer)
     char buf[128];
     up(false, false);
     mute_first();
+    CHECK_EQ(plane_set_servo(plane_ctl_edit(), PLANE_K_AILERON_L1,
+                             "ACME-00001", NULL), PLANE_OK);
     bp_start(PLANE_RUN_LIMIT_RUN, true);
     bp_center();
+    bp_tap(PLANE_C_MAKER, PLANE_MAKER_KST);     /* no other one is asked */
     bp_go();
     CHECK(bp_run_out());
     CHECK_EQ(pb.b.ended, PLANE_ENDED_FAIL);
@@ -547,6 +577,7 @@ int main(void)
     RUN(a_port_the_iomcu_refuses_never_arms);
     RUN(a_search_needs_no_answer_of_the_servo);
     RUN(a_run_that_writes_needs_the_answer);
+    RUN(a_function_write_without_an_answer_is_no_refusal);
     RUN(the_port_list_names_a_taken_slice);
     RUN(an_older_iomcu_drives_no_port_of_a_batch);
     RUN(the_meter_being_set_is_amber_and_ends);

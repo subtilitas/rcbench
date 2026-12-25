@@ -477,7 +477,7 @@ static inline void ra_ms(uint32_t ms)
             }
 #ifdef RA_PORT_GLUE
             glue.armed = glue.armed && ra.armed;    /* a STOP of the rig's */
-            prog_choice_tick();
+            prog_choice_tick(g_rig.ms);
             glue_run(g_rig.ms, prog_choice_want_target(),
                      prog_choice_want_pwm(),
                      kst_prog_state(M) != KST_PROG_PWM

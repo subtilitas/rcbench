@@ -270,22 +270,22 @@ TEST_CASE(a_d_series_servo_is_found_after_no_kst_answered)
     }
 }
 
-/* The last maker's silence ends the run and is an error: everything off,
- * and the reason says that no servo answered. */
-TEST_CASE(a_servo_no_maker_answers_for_is_an_error)
+/* The last maker's silence is an answer too where the run writes nothing: the
+ * search goes on without the servo's values, and no error is counted. */
+TEST_CASE(a_servo_no_maker_answers_for_is_searched)
 {
     for (int f = 0; f < (int)FEED_COUNT; ++f) {
         servo_run_result_t r;
         search((feed_t)f, true);
         held_out(&r);
-        if (r.code != SERVO_RUN_C_NO_SERVO) {
+        if (r.code != SERVO_RUN_C_NONE) {
             T_FAIL("feed %d: verdict %d code %d: %s", f, (int)r.verdict,
                    (int)r.code, r.why);
         }
         CHECK(kst_far_starts() > 0u);
-        CHECK_EQ(g_err.errors, 1u);
-        CHECK(!hlp.armed);
-        CHECK(f == FEED_RAIL || !g_hw.v.asked_on);
+        CHECK(!r.read && !r.ident.known && r.values.ends);
+        CHECK_EQ(g_err.errors, 0u);
+        CHECK_EQ(g_err.refused, 0u);
         let_go();
         CHECK(f == FEED_RAIL || !g_hw.v.asked_on);
     }
@@ -352,7 +352,7 @@ TEST_CASE(a_run_that_is_stopped_or_left_is_no_longer_under_way)
 int main(void)
 {
     RUN(a_d_series_servo_is_found_after_no_kst_answered);
-    RUN(a_servo_no_maker_answers_for_is_an_error);
+    RUN(a_servo_no_maker_answers_for_is_searched);
     RUN(rudder_auto_asks_the_makers_as_limit_run_does);
     RUN(a_run_that_is_stopped_or_left_is_no_longer_under_way);
     return test_summary("servo_run_search");

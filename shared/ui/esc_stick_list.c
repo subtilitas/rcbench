@@ -419,6 +419,9 @@ uint32_t sp_list_key(void)
 /**
  * @brief @p a against @p b with the letters A to Z folded, as the search folds
  *        them: the makers' order and their grouping.
+ * @param a a text
+ * @param b another
+ * @return under 0, 0 or over 0, as strcmp()
  */
 static int sp_casecmp(const char *a, const char *b)
 {
@@ -444,6 +447,7 @@ bool sp_model_runs(const esc_profile_t *p, int model)
  *        search finds a model of (esc_model_matches(); every one while it is
  *        empty), with its models, those found and those of them that run.  A
  *        card profile joins its maker as a built-in one does.
+ * @param t the session: its search is read, its makers are written
  */
 static void sp_build_makers(stick_t *t)
 {
@@ -490,6 +494,9 @@ static void sp_build_makers(stick_t *t)
 
 /**
  * @brief One key of the models' order: smaller first, 0 -- not stated -- last.
+ * @param a a model's key, 0 for not stated
+ * @param b another's
+ * @return -1, 0 or 1
  */
 static int sp_key_cmp(uint32_t a, uint32_t b)
 {
@@ -505,6 +512,9 @@ static int sp_key_cmp(uint32_t a, uint32_t b)
 /**
  * @brief Current, then voltage, then name with case folded; a key a model does
  *        not state sorts it last on that key.  Ties keep the registry's order.
+ * @param a an sp_row_t
+ * @param b another
+ * @return under 0, 0 or over 0, as qsort() wants it
  */
 static int sp_by_model(const void *a, const void *b)
 {
@@ -530,6 +540,7 @@ static int sp_by_model(const void *a, const void *b)
  *        model, by current, voltage and name; each row is its family's profile.
  *        The registry holds a maker to ESC_MAKER_MODELS_MAX, SP_MODELS, so every
  *        one of them has a row.
+ * @param t the session: its maker and search are read, its rows are written
  */
 static void sp_build_models(stick_t *t)
 {

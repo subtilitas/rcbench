@@ -64,7 +64,12 @@ _Static_assert(LC_PLOT_Y + 48 <= CARD_FLOOR - 4,
 
 /* --------------------------------------------------------------- texts */
 
-/** @brief The limit run's report, as the card names it. */
+/**
+ * @brief The limit run's report, as the card names it: the file's name, USER
+ *        LOGS off, not recorded, or being written.
+ * @param b receives the text
+ * @param n its size, bytes
+ */
 static void lim_file_name(char *b, size_t n)
 {
     if (s.lim_off) {
@@ -77,9 +82,12 @@ static void lim_file_name(char *b, size_t n)
     }
 }
 
-/** @brief Whether the run under way, or one the hold fires now, programs
+/**
+ * @brief Whether the run under way, or one the hold fires now, programs
  *         the servo: as it started, else as chosen on a PROG PORT where
- *         the run can write once the hold's steps are done. */
+ *         the run can write once the hold's steps are done.
+ * @return true when it writes limits into the servo
+ */
 static bool prog_now(void)
 {
     return servo_limrun_running(&s.lim)
@@ -87,9 +95,12 @@ static bool prog_now(void)
                : (lim_reads() && s.lim_prog && lim_write_why_held() == NULL);
 }
 
-/** @brief Whether it sets SERVO PULSES: as it started, else as chosen for
+/**
+ * @brief Whether it sets SERVO PULSES: as it started, else as chosen for
  *         a KST or Chaservo servo on a PROG PORT where the run can
- *         write. */
+ *         write.
+ * @return true when it writes SERVO PULSES into the servo
+ */
 static bool pulses_now(void)
 {
     return servo_limrun_running(&s.lim)

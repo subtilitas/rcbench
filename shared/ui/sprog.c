@@ -41,7 +41,10 @@ static sprog_result_t result(int kind, int row, int key, int what,
     return r;
 }
 
-/** @brief Nothing happened. */
+/**
+ * @brief Nothing happened.
+ * @return SPROG_R_NONE, with no row
+ */
 static sprog_result_t nothing(void)
 {
     return result(SPROG_R_NONE, -1, 0, 0, 0);

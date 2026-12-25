@@ -471,6 +471,15 @@ void prog_link_written(prog_link_t *p, const prog_link_write_t *w, bool ack)
     }
 }
 
+void prog_link_not_final(prog_link_t *p, const prog_link_write_t *w)
+{
+    if (p != NULL && w != NULL
+        && p->ask_state == (uint8_t)PROG_LINK_ASK_REFUSED
+        && w->off == ask_reg(p) && w->value == p->ask_value) {
+        p->ask_state = (uint8_t)PROG_LINK_ASK_AGAIN;
+    }
+}
+
 uint8_t prog_link_count(const prog_link_t *p)
 {
     if (p == NULL || !p->up) {

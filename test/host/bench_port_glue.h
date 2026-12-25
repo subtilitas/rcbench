@@ -58,6 +58,9 @@ static struct {
     prog_link_t  prog;           /* the panel's view of the page          */
     link_host_t  host;
     port_mail_t  mail;           /* its way to the screens                */
+    unsigned     lose_reply;     /* so many SERVO PWM writes land, unanswered */
+    unsigned     lose_write;     /* so many get lost, unanswered          */
+    unsigned     busy;           /* so many are refused as busy           */
 } glue;
 
 /** @brief The carrier's programming ports, PROGP01 to 04. */
@@ -172,9 +175,19 @@ static bool glue_exchange(void *ctx, link_host_t *h, const link_msg_t *req,
     a.count  = req->count;
     memcpy(a.regs, req->regs, (size_t)req->count * sizeof(req->regs[0]));
     if (req->page == LINK_PAGE_PROG) {
-        const uint8_t nack = prog_port_write(&glue.page, req->offset,
-                                             req->count, req->regs, &glue.bank,
-                                             0u, glue.quiet, glue.ms);
+        const bool pwm = req->offset >= LINK_PG_FUNC(0u)
+                         && req->offset < LINK_PG_FUNC(LINK_PG_PORTS_MAX)
+                         && req->regs[0] == (uint16_t)LINK_PG_FN_SERVO_PWM;
+        if (pwm && glue.lose_write > 0u) {
+            --glue.lose_write;
+            link_host_abandon(h);
+            return false;
+        }
+        const bool busy = pwm && glue.busy > 0u;
+        glue.busy -= busy ? 1u : 0u;
+        const uint8_t nack = busy ? (uint8_t)LINK_NACK_BUSY
+            : prog_port_write(&glue.page, req->offset, req->count, req->regs,
+                              &glue.bank, 0u, glue.quiet, glue.ms);
         if (nack != 0u) {
             a.op      = LINK_OP_NACK;
             a.count   = 1u;
@@ -182,6 +195,11 @@ static bool glue_exchange(void *ctx, link_host_t *h, const link_msg_t *req,
             ++glue.nacks;
         } else {
             glue_bind();
+        }
+        if (pwm && glue.lose_reply > 0u) {
+            --glue.lose_reply;
+            link_host_abandon(h);
+            return false;
         }
     }
     return link_host_accept(h, &a, glue.ms, reply);

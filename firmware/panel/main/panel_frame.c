@@ -404,7 +404,7 @@ void panel_frame_loop(void)
              * SERVO PWM, and its pulse only with the PROG 5V on
              * (prog_choice.h); the settings as they are elsewhere. */
             prog_choice_set_far_minor(far_minor());
-            prog_choice_tick();
+            prog_choice_tick(now_ms());
             prog_node_frame();
             atomic_store(&s_prog_want_target,
                          (unsigned)prog_choice_want_target());

@@ -36,10 +36,10 @@ _Static_assert(RY + RH + 12 <= UPD_C6_LINE_Y,
 
 /** @brief What a press on the page began on. */
 enum {
-    SP_NONE = 0,
-    SP_COPROC,      /* HOLD 2s TO UPDATE THE IOMCU */
-    SP_COPROC_WHY,  /* the grey IOmcu hold: why, on the band */
-    SP_BACK,        /* BACK */
+    SP_NONE = 0,   /**< no control */
+    SP_COPROC,     /**< HOLD 2s TO UPDATE THE IOMCU */
+    SP_COPROC_WHY, /**< the grey IOmcu hold: why, on the band */
+    SP_BACK,       /**< BACK */
 };
 
 /** @brief The page's state, one instance per image. */
@@ -171,7 +171,13 @@ void upd_single_cancel(void)
     upd_screen_invalidate();
 }
 
-/** @brief Finds the page's own control at a point. */
+/**
+ * @brief Finds the page's own control at a point.
+ * @param x the column, body pixels
+ * @param y the line, body pixels
+ * @return an SP_* value; SP_COPROC_WHY in SP_COPROC's place while the hold is
+ *         grey
+ */
 static int hit_at(int x, int y)
 {
     if (gfx_rect_contains(CU_BTN, x, y)) {
@@ -183,7 +189,10 @@ static int hit_at(int x, int y)
     return SP_NONE;
 }
 
-/** @brief Acts on a control of the page that was tapped. */
+/**
+ * @brief Acts on a control of the page that was tapped.
+ * @param hit the control, SP_*; a hold's own is not acted on here
+ */
 static void act(int hit)
 {
     if (hit == SP_BACK) {
@@ -278,8 +287,14 @@ bool upd_single_tick(float dt_s)
 
 /* ---------------------------------------------------------- the drawing */
 
-/** @brief Writes a version as "major.minor.patch", "-rcN" after it for a
- *  release candidate, or says it is not known. */
+/**
+ * @brief Writes a version as "major.minor.patch", "-rcN" after it for a
+ *  release candidate, or says it is not known.
+ * @param out receives the text
+ * @param n its size, bytes
+ * @param known whether @p v was read
+ * @param v the version
+ */
 static void cu_version_text(char *out, size_t n, bool known, cu_version_t v)
 {
     if (known) {

@@ -65,7 +65,7 @@ static bool mem_save(const float *values, int count)
 
 static const settings_store_t k_mem = { mem_load, mem_save, NULL, NULL };
 
-/* The asks prog_choice_tick() makes, as the control task takes them. */
+/* The asks prog_choice_tick(g_ms) makes, as the control task takes them. */
 static int     g_asks;
 static uint8_t g_ask_port;
 static uint16_t g_ask_value;
@@ -103,6 +103,9 @@ static void view(const uint8_t *f)
     }
     port_view_set(&v);
 }
+
+/** @brief The clock of prog_choice_tick(), ms. */
+static uint32_t g_ms;
 
 static void all_none(void)
 {
@@ -249,7 +252,7 @@ TEST_CASE(an_older_iomcu_and_a_board_whose_pins_are_chosen_are_unchanged)
     settings_set(SET_SERVO_TARGET, 2.0f);
     CHECK_EQ(prog_choice_want_target(), 0u);
     CHECK(!prog_choice_want_pwm());
-    prog_choice_tick();
+    prog_choice_tick(g_ms);
     CHECK_EQ(g_asks, 0);
     CHECK_EQ(prog_choice_text(TX_KP_NEED_TARGET_2),
              (int)TX_PC_OLD_IOMCU_RBMOD);
@@ -287,7 +290,7 @@ TEST_CASE(an_older_iomcu_and_a_board_whose_pins_are_chosen_are_unchanged)
     CHECK(!prog_choice_want_pwm());
     CHECK(!prog_choice_needs_5v());
     CHECK(!prog_choice_refusal(4u, NULL, 0u));
-    prog_choice_tick();
+    prog_choice_tick(g_ms);
     CHECK_EQ(g_asks, 0);
     CHECK_EQ(prog_choice_text(TX_KP_NEED_TARGET_2), (int)TX_KP_NEED_TARGET_2);
     done();
@@ -309,41 +312,83 @@ TEST_CASE(the_funcs_follow_the_choice_one_ask_at_a_time)
     CHECK_EQ(prog_choice_want_target(), 3u);
     CHECK(!command_taken(prog_choice_want_target()));
     /* PROGP01 back to NONE first, so no two ports hold a slice. */
-    prog_choice_tick();
+    prog_choice_tick(g_ms);
     CHECK_EQ(g_asks, 1);
     CHECK_EQ(g_ask_port, 0u);
     CHECK_EQ(g_ask_value, LINK_PG_FN_NONE);
-    prog_choice_tick();                       /* it waits: no second ask */
+    prog_choice_tick(g_ms);                       /* it waits: no second ask */
     CHECK_EQ(g_asks, 1);
     port_view_set_ask_state(port_view_ask_seq(), PROG_LINK_ASK_DONE);
     all_none();
-    prog_choice_tick();
+    prog_choice_tick(g_ms);
     CHECK_EQ(g_asks, 2);
     CHECK_EQ(g_ask_port, 2u);
     CHECK_EQ(g_ask_value, LINK_PG_FN_SERVO_PWM);
     port_view_set_ask_state(port_view_ask_seq(), PROG_LINK_ASK_DONE);
     view(on3);
     CHECK_EQ(prog_choice_want_target(), 3u);
-    prog_choice_tick();
+    prog_choice_tick(g_ms);
     CHECK_EQ(g_asks, 2);                      /* all in line: nothing */
 
     /* A refused ask is not made again until the ports change. */
     CHECK(prog_choice_pick(2u));
-    prog_choice_tick();
+    prog_choice_tick(g_ms);
     CHECK_EQ(g_asks, 3);
     CHECK_EQ(g_ask_port, 2u);
     port_view_set_ask_state(port_view_ask_seq(), PROG_LINK_ASK_REFUSED);
-    prog_choice_tick();
-    prog_choice_tick();
+    prog_choice_tick(g_ms);
+    prog_choice_tick(g_ms);
     CHECK_EQ(g_asks, 3);
     view(on3);                                /* the same read */
-    prog_choice_tick();
+    prog_choice_tick(g_ms);
     CHECK_EQ(g_asks, 3);
     all_none();                               /* the ports moved */
-    prog_choice_tick();
+    prog_choice_tick(g_ms);
     CHECK_EQ(g_asks, 4);
     CHECK_EQ(g_ask_port, 1u);
     CHECK_EQ(g_ask_value, LINK_PG_FN_SERVO_PWM);
+    done();
+}
+
+/* An ask without an answer, or refused as busy, is made again after 2s while
+ * the port reads another FUNC, across the clock's wrap too; the port is not
+ * refused meanwhile. */
+TEST_CASE(an_ask_without_an_answer_is_made_again)
+{
+    static const uint8_t pwm1[4] = { LINK_PG_FN_SERVO_PWM, LINK_PG_FN_NONE,
+                                     LINK_PG_FN_NONE, LINK_PG_FN_NONE };
+    carrier(LINK_MINOR_RBMOD_PORTS);
+    g_ms = UINT32_MAX - 500u;
+    settings_set(SET_SERVO_TARGET, 1.0f);
+    prog_choice_tick(g_ms);
+    CHECK_EQ(g_asks, 1);
+    port_view_set_ask_state(port_view_ask_seq(), PROG_LINK_ASK_AGAIN);
+    prog_choice_tick(g_ms);
+    g_ms += 1999u;
+    prog_choice_tick(g_ms);
+    CHECK_EQ(g_asks, 1);
+    CHECK(!prog_choice_no_drive(1u, NULL, 0u));
+    g_ms += 1u;
+    prog_choice_tick(g_ms);
+    CHECK_EQ(g_asks, 2);
+    CHECK_EQ(g_ask_port, 0u);
+    CHECK_EQ(g_ask_value, LINK_PG_FN_SERVO_PWM);
+    /* The next write landed and its reply was lost: nothing to ask. */
+    port_view_set_ask_state(port_view_ask_seq(), PROG_LINK_ASK_AGAIN);
+    prog_choice_tick(g_ms);
+    view(pwm1);
+    g_ms += 2000u;
+    prog_choice_tick(g_ms);
+    CHECK_EQ(g_asks, 2);
+    /* A refusal stands, but not of a port that reads SERVO PWM. */
+    all_none();
+    prog_choice_tick(g_ms);
+    CHECK_EQ(g_asks, 3);
+    view(pwm1);
+    port_view_set_ask_state(port_view_ask_seq(), PROG_LINK_ASK_REFUSED);
+    prog_choice_tick(g_ms);
+    CHECK(!prog_choice_no_drive(1u, NULL, 0u));
+    g_ms = 0u;
     done();
 }
 
@@ -358,11 +403,11 @@ TEST_CASE(a_port_the_iomcu_cannot_drive_is_refused_once_settled)
     carrier(LINK_MINOR_RBMOD_PORTS);
     CHECK(!prog_choice_no_drive(1u, b, sizeof(b)));
     settings_set(SET_SERVO_TARGET, 1.0f);
-    prog_choice_tick();
+    prog_choice_tick(g_ms);
     CHECK_EQ(port_view_ask_state(NULL, NULL), PROG_LINK_ASK_WAITING);
     CHECK(!prog_choice_no_drive(1u, b, sizeof(b)));
     port_view_set_ask_state(port_view_ask_seq(), PROG_LINK_ASK_REFUSED);
-    prog_choice_tick();
+    prog_choice_tick(g_ms);
     CHECK(prog_choice_no_drive(1u, b, sizeof(b)));
     CHECK_STR_EQ(b, "PROG PORT 1: THE IOMCU REFUSES SERVO PWM ON IT");
     CHECK(!prog_choice_no_drive(2u, b, sizeof(b)));
@@ -440,7 +485,7 @@ TEST_CASE(progp01_beside_a_bound_pwm04_is_refused_by_name)
     settings_set(SET_SERVO_PORT_PWM, 1.0f);
     CHECK(!prog_choice_want_pwm());
     CHECK(!command_taken(prog_choice_want_target()));
-    prog_choice_tick();
+    prog_choice_tick(g_ms);
     CHECK_EQ(g_asks, 1);
     CHECK_EQ(g_ask_port, 0u);
     CHECK_EQ(g_ask_value, LINK_PG_FN_NONE);
@@ -567,7 +612,7 @@ TEST_CASE(no_pulse_without_the_prog_5v)
     CHECK(!prog_choice_want_pwm());
     /* The FUNC stays SERVO PWM: nothing is asked of the port. */
     const int asks = g_asks;
-    prog_choice_tick();
+    prog_choice_tick(g_ms);
     CHECK_EQ(g_asks, asks);
     prog5v_box_publish(3u, 21u, PROG5V_HELD_NONE);
     CHECK(prog_choice_want_pwm());
@@ -614,12 +659,12 @@ TEST_CASE(the_edges_take_no_buffer_and_ask_nothing_unread)
     port_view_t v;
     port_view_unknown(&v);
     port_view_set(&v);
-    prog_choice_tick();
+    prog_choice_tick(g_ms);
     CHECK_EQ(g_asks, 0);
     v.count = 4u;
     v.has_func = false;
     port_view_set(&v);
-    prog_choice_tick();
+    prog_choice_tick(g_ms);
     CHECK_EQ(g_asks, 0);
     done();
 }
@@ -844,6 +889,7 @@ int main(void)
     RUN(the_choice_is_locked_while_armed_or_a_programmer_holds_a_port);
     RUN(an_older_iomcu_and_a_board_whose_pins_are_chosen_are_unchanged);
     RUN(the_funcs_follow_the_choice_one_ask_at_a_time);
+    RUN(an_ask_without_an_answer_is_made_again);
     RUN(a_port_the_iomcu_cannot_drive_is_refused_once_settled);
     RUN(progp01_beside_a_bound_pwm04_is_refused_by_name);
     RUN(a_store_in_the_old_port_order_lands_on_the_same_pin);

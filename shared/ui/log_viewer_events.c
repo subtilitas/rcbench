@@ -27,7 +27,14 @@
 
 /* --------------------------------------------------------------- events -- */
 
-/** @brief Returns the index of the first rectangle that holds (@p x, @p y). */
+/**
+ * @brief Returns the index of the first rectangle that holds (@p x, @p y).
+ * @param rects the rectangles
+ * @param n how many
+ * @param x the column, body pixels
+ * @param y the line, body pixels
+ * @return the index, -1 for none
+ */
 static int hit_button(const gfx_rect_t *rects, int n, int x, int y)
 {
     for (int i = 0; i < n; ++i) {
@@ -48,6 +55,8 @@ static int hit_button(const gfx_rect_t *rects, int n, int x, int y)
  * @brief A button or a row is a tap: the press arms it and the release activates
  *        it.  One contact holds the press from its DOWN to its UP; another
  *        presses nothing and ends nothing.
+ * @param e the DOWN
+ * @return true when the press is this contact's
  */
 static bool tap_begin(const touch_event_t *e)
 {
@@ -65,7 +74,11 @@ static bool tap_begin(const touch_event_t *e)
     return true;
 }
 
-/** @brief Returns whether @p e belongs to the contact that holds the press. */
+/**
+ * @brief Returns whether @p e belongs to the contact that holds the press.
+ * @param e the event
+ * @return true when it does
+ */
 static bool tap_mine(const touch_event_t *e)
 {
     return s.tap_have && e->point.id == s.tap_id;
@@ -73,6 +86,8 @@ static bool tap_mine(const touch_event_t *e)
 
 /**
  * @brief Whether @p e is further than the slop from the press, in x or in y.
+ * @param e an event of the contact that holds the press
+ * @return true when it is
  */
 static bool tap_far(const touch_event_t *e)
 {
@@ -86,6 +101,9 @@ static bool tap_far(const touch_event_t *e)
  * @brief Whether the release @p e is a tap on @p r: inside it, the contact never
  *        further than the slop from its press, and the release made by the finger,
  *        not for it (TOUCH_FLAG_NO_TAP).
+ * @param e the UP
+ * @param r the control's box
+ * @return true for a tap
  */
 static bool tap_on(const touch_event_t *e, gfx_rect_t r)
 {
@@ -95,13 +113,22 @@ static bool tap_on(const touch_event_t *e, gfx_rect_t r)
 
 /**
  * @brief Row @p r of the rows showing in a list: under its 30px heading.
+ * @param list the list's box
+ * @param row_h a row's height, px
+ * @param r the row, 0 the first showing
+ * @return the row's box
  */
 static gfx_rect_t list_row_rect(gfx_rect_t list, int row_h, int r)
 {
     return gfx_rect_make(list.x, list.y + 30 + r * row_h, list.w, row_h);
 }
 
-/** @brief Limits @p scroll to 0 through @p total - @p visible rows. */
+/**
+ * @brief Limits @p scroll to 0 through @p total - @p visible rows.
+ * @param scroll the first row shown; written back
+ * @param total the rows there are
+ * @param visible the rows that fit
+ */
 static void clamp_scroll(int *scroll, int total, int visible)
 {
     int max = total - visible;
@@ -191,6 +218,7 @@ static void delete_doomed(void)
 /**
  * @brief Takes a touch event for the DELETE question: CANCEL and DELETE, one
  *        contact at a time.
+ * @param e the event
  */
 static void question_event(const touch_event_t *e)
 {
@@ -242,6 +270,7 @@ static void question_event(const touch_event_t *e)
 /**
  * @brief Takes a touch event for the browse view: the tile's strip, the
  *        folder tabs, the list and its scroll bar, and the footer's buttons.
+ * @param e the event
  */
 static void browse_event(const touch_event_t *e)
 {
@@ -411,6 +440,8 @@ static void browse_event(const touch_event_t *e)
 /**
  * @brief Toggles column @p i of the import as a plotted series; the time
  *        column is not offered.
+ * @param i the column, from 0; one that is not numeric or past LOG_MAX_SERIES
+ *          picks is ignored
  */
 static void toggle_column(int i)
 {
@@ -435,6 +466,7 @@ static void toggle_column(int i)
 /**
  * @brief Takes a touch event for the import view: its footer buttons and the
  *        column list.
+ * @param e the event
  */
 static void import_event(const touch_event_t *e)
 {
@@ -536,6 +568,7 @@ static void import_event(const touch_event_t *e)
 
 /**
  * @brief Puts the cursor on the sample under pixel column @p x of the plot.
+ * @param x the column, body pixels; one beside the plot counts as its edge
  */
 static void set_cursor_from_x(int x)
 {
@@ -557,14 +590,20 @@ static void set_cursor_from_x(int x)
     s.cursor = s.win0 + (int)(((long)rel * (s.win_n - 1)) / (PV_W - 1));
 }
 
-/** @brief Returns the distance between the two pinch fingers, px. */
+/**
+ * @brief Returns the distance between the two pinch fingers, px.
+ * @return the distance
+ */
 static float pinch_dist(void)
 {
     float d = (float)(s.pinch_x[1] - s.pinch_x[0]);
     return d < 0.0f ? -d : d;
 }
 
-/** @brief Returns the midpoint of the two pinch fingers, px. */
+/**
+ * @brief Returns the midpoint of the two pinch fingers, px.
+ * @return the column
+ */
 static float pinch_mid(void)
 {
     return 0.5f * (float)(s.pinch_x[0] + s.pinch_x[1]);
@@ -572,6 +611,10 @@ static float pinch_mid(void)
 
 /**
  * @brief A second finger lands on the plot: the gesture starts from here.
+ * @param id0 the first finger's contact
+ * @param x0 its column
+ * @param id1 the second finger's contact
+ * @param x1 its column
  */
 static void pinch_start(uint8_t id0, int16_t x0, uint8_t id1, int16_t x1)
 {
@@ -652,6 +695,7 @@ static void pinch_apply(void)
 
 /**
  * @brief A drag pans only a view that is zoomed in, and only when the setting asks.
+ * @return true when it does
  */
 static bool pan_enabled(void)
 {
@@ -661,6 +705,7 @@ static bool pan_enabled(void)
 
 /**
  * @brief The finger is at @p x: keep the sample that was under it where it began.
+ * @param x the finger's column
  */
 static void pan_apply(int x)
 {
@@ -748,6 +793,7 @@ static void more_event(const touch_event_t *e)
  * @brief Takes a touch event for the plot: the cursor, the pinch zoom, the pan
  *        and the footer's buttons, BACK, < > - + FIT A|B
  *        (log_graph_events.c), and MORE.
+ * @param e the event
  */
 static void plot_event(const touch_event_t *e)
 {

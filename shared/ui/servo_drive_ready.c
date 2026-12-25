@@ -182,7 +182,10 @@ bool drive_shown(void)
            || s.fn == SERVO_FN_RUDDER;
 }
 
-/** @brief Whether the function shown is LIVE or SWEEP: the dial's. */
+/**
+ * @brief Whether the function shown is LIVE or SWEEP: the dial's.
+ * @return true for either
+ */
 static bool dial_fn(void)
 {
     return s.fn == SERVO_FN_LIVE || s.fn == SERVO_FN_SWEEP;
@@ -281,8 +284,12 @@ static bool rail_fed(void)
            && s.win.mean_mv >= (uint16_t)SERVO_LIMRUN_RAIL_MIN_MV;
 }
 
-/** @brief Whether the bench is SAFE and nothing arms it: what ARM switches
- *         is switched only then. */
+/**
+ * @brief Whether the bench is SAFE and nothing arms it: what ARM switches
+ *         is switched only then.
+ * @return false while the bench is ARMED, an ARM is asked for or under way, or
+ *         a start sequence runs
+ */
 static bool safe_now(void)
 {
     return !s.gate.armed && !s.gate.arm_asked && !bench_arming()

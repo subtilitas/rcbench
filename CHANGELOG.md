@@ -17,7 +17,9 @@ history is in git.
 - PROGP01 of the rbmod carrier while PWM04 carries a PWM output: PORT is red on the READY cards of SERVO
   and of a PLANE batch before the hold, ARM is refused, and the port list of a plane has the reason under
   the port. The cards name `PROGP01 SHARES PWM SLICE 0 WITH PWM04 (GPIO 1)`. The same holds for a port of a
-  board wired by hand that has no pin or is not on SERVO PWM: it was refused after the hold
+  board wired by hand that has no pin or is not on SERVO PWM: it was refused after the hold.
+  On the rbmod carrier a port's switch to SERVO PWM that gets no answer, or that the IOmcu refuses as busy,
+  is asked again after 2s; it was given up until the port or the choice changed
   ([Servos and ports](docs/Planes.md#servos-and-ports)).
 - A target on another INA3221 channel: the meter's row is amber for 3s at most with
   `THE INA3221 IS BEING SET FOR THIS PORT, 3s AT MOST`, and the hold stays grey. It was red with

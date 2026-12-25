@@ -57,6 +57,7 @@ static void draw_out_button(gfx_canvas_t *c)
 /**
  * @brief Returns the mode's name: CV, CC, the tripped or off word, or "--"
  *        when the supply does not answer.
+ * @return the word; TRIP and OFF in the language in force
  */
 static const char *mode_text(void)
 {
@@ -77,6 +78,7 @@ static const char *mode_text(void)
 /**
  * @brief Returns the mode's explanation line: a held port, a trip, CC or CV;
  *        "" when there is none.
+ * @return the line in the language in force
  */
 static const char *mode_line(void)
 {
@@ -261,8 +263,9 @@ static void draw_card(gfx_canvas_t *c, gfx_rect_t r, const char *label,
 }
 
 /**
- * @brief The set points as the supply reports holding them, or as this screen holds
- *        them while it does not answer.
+ * @brief The voltage set point as the supply reports holding it, or as this
+ *        screen holds it while the supply does not answer.
+ * @return volts
  */
 static float shown_set_v(void)
 {
@@ -272,6 +275,7 @@ static float shown_set_v(void)
 /**
  * @brief Returns the current limit as the supply reports it, or as this screen
  *        holds it while the supply does not answer.
+ * @return amps
  */
 static float shown_set_i(void)
 {
@@ -525,7 +529,13 @@ static void draw_confirm(gfx_canvas_t *c)
                        ui_theme_color(UI_C_TEXT_FAINT));
 }
 
-enum { TAG_LIVE = 0, TAG_HELD, TAG_IDLE, TAG_COUNT };
+/** @brief What OUTPUT's heading says, by the plot (output_tag()). */
+enum {
+    TAG_LIVE = 0, /**< the plot runs */
+    TAG_HELD,     /**< PLOT shows a stopped trace */
+    TAG_IDLE,     /**< the plot is stopped, and empty or not the pane shown */
+    TAG_COUNT     /**< how many */
+};
 /** @brief Text of each output tag: LIVE, HELD, IDLE. */
 static const ui_text_id_t k_tag[TAG_COUNT] = {
     TX_SUP_TAG_LIVE, TX_SUP_TAG_HELD, TX_SUP_TAG_IDLE,
@@ -534,6 +544,7 @@ static const ui_text_id_t k_tag[TAG_COUNT] = {
 /**
  * @brief The heading says what the output is doing, on either pane: a held run is
  *        the plot's to show, so TABLE says IDLE where PLOT says HELD.
+ * @return TAG_LIVE while the plot runs, else TAG_HELD or TAG_IDLE
  */
 static uint8_t output_tag(void)
 {

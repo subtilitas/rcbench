@@ -93,6 +93,8 @@ gfx_rect_t board_ask_part(board_ask_part_t part)
 /**
  * @brief Whether @p f's IOmcu is the generic board on its normal image, on
  *        a build that carries the image YES leads to.
+ * @param f the frame's feed
+ * @return true when it is, with the link up
  */
 static bool generic(const board_ask_feed_t *f)
 {
@@ -107,7 +109,10 @@ board_ask_said_t board_ask_said(void)
                ? (board_ask_said_t)v : BOARD_ASK_SAID_NONE;
 }
 
-/** @brief Store @p said, when it is another answer. */
+/**
+ * @brief Store @p said, when it is another answer.
+ * @param said the answer; the same one asks for no save
+ */
 static void say(board_ask_said_t said)
 {
     if (board_ask_said() != said) {
@@ -123,6 +128,8 @@ static void say(board_ask_said_t said)
  *        (CU_CHECK_RBMOD without a YES) needs no question.  ASK AGAIN's
  *        question also stands while the build is checked again after the
  *        YES it took back.
+ * @param f the frame's feed
+ * @return true when it may
  */
 static bool askable(const board_ask_feed_t *f)
 {
@@ -139,7 +146,11 @@ static bool askable(const board_ask_feed_t *f)
     }
 }
 
-/** @brief SETUP > IOMCU's row for @p f. */
+/**
+ * @brief SETUP > IOMCU's row for @p f.
+ * @param f the frame's feed
+ * @return the row's state
+ */
 static board_ask_row_t row_of(const board_ask_feed_t *f)
 {
     if (!askable(f)) {
@@ -153,14 +164,20 @@ static board_ask_row_t row_of(const board_ask_feed_t *f)
     }
 }
 
-/** @brief An alert is on the band: neither a notice nor a success. */
+/**
+ * @brief An alert is on the band: neither a notice nor a success.
+ * @return true when one is
+ */
 static bool alert_up(void)
 {
     return ui_router_alert() != NULL && !ui_router_alert_is_notice()
            && !ui_router_alert_is_success();
 }
 
-/** @brief Leave the question for @p to; not a close. */
+/**
+ * @brief Leave the question for @p to; not a close.
+ * @param to the screen to open
+ */
 static void route(ui_screen_id_t to)
 {
     a.routed = true;
@@ -263,7 +280,12 @@ void board_ask_again(void)
 
 /* =========================================================== the screen */
 
-/** @brief The control at a point of the body, or -1. */
+/**
+ * @brief The control at a point of the body, or -1.
+ * @param x the column, body pixels
+ * @param y the line, body pixels
+ * @return a board_ask_part_t
+ */
 static int hit_at(int x, int y)
 {
     for (int p = 0; p < (int)BOARD_ASK_PARTS; ++p) {
@@ -274,7 +296,10 @@ static int hit_at(int x, int y)
     return -1;
 }
 
-/** @brief An answer, or X. */
+/**
+ * @brief An answer, or X.
+ * @param part the control tapped; BOARD_ASK_CLOSE stores no answer
+ */
 static void answer(board_ask_part_t part)
 {
     switch (part) {
@@ -301,8 +326,11 @@ static void cancel(void)
     board_ask_invalidate();
 }
 
-/** @brief Takes a touch event: a tap on a control answers, while the
- *         question may stand and no other contact is on the glass. */
+/**
+ * @brief Takes a touch event: a tap on a control answers, while the
+ *        question may stand and no other contact is on the glass.
+ * @param evt the event; NULL is ignored
+ */
 static void event(const touch_event_t *evt)
 {
     if (evt == NULL) {
@@ -356,7 +384,11 @@ static void leave(void)
     cancel();
 }
 
-/** @brief Drawn whole once per framebuffer and after every change. */
+/**
+ * @brief Drawn whole once per framebuffer and after every change.
+ * @param c the canvas
+ * @param buffer_index the framebuffer drawn into, 0 or 1
+ */
 static void render(gfx_canvas_t *c, int buffer_index)
 {
     const unsigned bit = 1u << (buffer_index & 1);

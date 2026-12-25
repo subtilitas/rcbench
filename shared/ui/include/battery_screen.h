@@ -25,7 +25,10 @@ typedef struct {
     bool  valid;                          /**< a monitor answered         */
 } battery_state_t;
 
-/** Drop the cached chrome, so the next frame repaints it. */
+/**
+ * @brief Drops the screen's cached chrome in every framebuffer: the next frame
+ *        of each repaints the whole screen.
+ */
 void battery_invalidate(void);
 
 /**

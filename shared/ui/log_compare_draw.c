@@ -138,9 +138,12 @@ static void warn_tag(gfx_canvas_t *c, int x, int y)
                 LV_FONT_FINE, UI_BG, 1, GFX_ALIGN_CENTER);
 }
 
-/** @brief The 4 chips, a file each: its number, a sample of its line, its
- *         name, and the value at the cursor; a file switched off dim, an
- *         empty slot's chip NONE. */
+/**
+ * @brief The chips, a file each, 4 or beside the plot's tabs 3: its number, a
+ *        sample of its line, its name, and the value at the cursor; a file
+ *        switched off dim, an empty slot's chip NONE.
+ * @param c the canvas
+ */
 static void draw_chips(gfx_canvas_t *c)
 {
     char line[64];
@@ -481,8 +484,11 @@ static void edge_label(gfx_canvas_t *c, int y, const char *txt)
     gfx_text(c, PV_X + 3, y, txt, LV_FONT_FINE, UI_TEXT_DIM, 1);
 }
 
-/** @brief The quantity's name and its scale's top at the plot's top left,
- *         its foot at the bottom left. */
+/**
+ * @brief The quantity's name and its scale's top at the plot's top left,
+ *        its foot at the bottom left.
+ * @param c the canvas
+ */
 static void draw_scale(gfx_canvas_t *c)
 {
     char v[24];
@@ -497,8 +503,11 @@ static void draw_scale(gfx_canvas_t *c)
     edge_label(c, PV_Y + PV_H - 18, v);
 }
 
-/** @brief The x labels under the plot: the x column's unit on an XY
- *         file, seconds from the first row on a time file. */
+/**
+ * @brief The x labels under the plot: the x column's unit on an XY
+ *        file, seconds from the first row on a time file.
+ * @param c the canvas
+ */
 static void draw_x_labels(gfx_canvas_t *c)
 {
     char t[16 + LOG_UNIT_MAX];
@@ -523,8 +532,11 @@ static void draw_x_labels(gfx_canvas_t *c)
     }
 }
 
-/** @brief The matched range as a bar under the plot; with no range every
- *         file covers, the words at the plot's foot. */
+/**
+ * @brief The matched range as a bar under the plot; with no range every
+ *        file covers, the words at the plot's foot.
+ * @param c the canvas
+ */
 static void draw_matched(gfx_canvas_t *c)
 {
     if (lc.matched) {
@@ -541,8 +553,11 @@ static void draw_matched(gfx_canvas_t *c)
     gfx_text(c, x, y, txt, LV_FONT_FINE, UI_WARN, 1);
 }
 
-/** @brief The cursor: a line at its x and a point on each file shown at
- *         its row nearest that x. */
+/**
+ * @brief The cursor: a line at its x and a point on each file shown at
+ *        its row nearest that x.
+ * @param c the canvas
+ */
 static void draw_cursor(gfx_canvas_t *c)
 {
     const float cx = lc_cursor_x();
@@ -781,8 +796,11 @@ static void draw_pick_row(gfx_canvas_t *c, int i)
                 t.date, LV_FONT_LABEL, UI_TEXT_DIM, 1, GFX_ALIGN_RIGHT);
 }
 
-/** @brief The choice list over the panel; a line under NONE when the
- *         folder holds no other file of the kind. */
+/**
+ * @brief The choice list over the panel; a line under NONE when the
+ *        folder holds no other file of the kind.
+ * @param c the canvas
+ */
 static void draw_pick(gfx_canvas_t *c)
 {
     const gfx_rect_t list = lc_pick_box();

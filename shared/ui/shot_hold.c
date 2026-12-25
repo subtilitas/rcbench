@@ -73,7 +73,10 @@ static void age_set(uint8_t id, bool down)
     }
 }
 
-/** @brief A frame on: every contact on the glass is @p dt_s older. */
+/**
+ * @brief A frame on: every contact on the glass is @p dt_s older.
+ * @param dt_s the frame's time, s
+ */
 static void age_tick(float dt_s)
 {
     const uint32_t ms = (uint32_t)(dt_s * 1000.0f + 0.5f);

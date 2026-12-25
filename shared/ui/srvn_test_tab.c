@@ -78,7 +78,14 @@ void sn_test_reset(void)
     ts.steps_of = -1;
 }
 
-/** @brief The run's requests into the screen's queue. */
+/**
+ * @brief The run's requests into the screen's queue.
+ * @param ctx not used
+ * @param kind the request
+ * @param on its on
+ * @param a its a
+ * @param b its b
+ */
 static void io_ask(void *ctx, srvn_req_kind_t kind, uint8_t on, uint16_t a,
                    uint16_t b)
 {
@@ -86,7 +93,11 @@ static void io_ask(void *ctx, srvn_req_kind_t kind, uint8_t on, uint16_t a,
     sn_ask(kind, on, a, b);
 }
 
-/** @brief The run's commands into the mailbox. */
+/**
+ * @brief The run's commands into the mailbox.
+ * @param ctx not used
+ * @param cmd the commands, one for each of the RCNODE_SRV_CH channels; copied
+ */
 static void io_cmd(void *ctx, const uint16_t *cmd)
 {
     (void)ctx;

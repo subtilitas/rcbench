@@ -13,9 +13,9 @@
  * needs -- network, password, address, name, access code -- and why the
  * radio went off when it did.
  *
- * HOTSPOT PASSWORD and WEB CODE, two buttons of the radio-off view, each open
- * a view of their own: the value kept and shown as it is, or RANDOM, TYPE A
- * VALUE on the Wi-Fi keyboard (8 to 63 printable characters) and BACK TO
+ * HOTSPOT PASSWORD and ACCESS CODE, two buttons of the radio-off view, each
+ * open a view of their own: the value kept and shown as it is, or RANDOM, TYPE
+ * A VALUE on the Wi-Fi keyboard (8 to 63 printable characters) and BACK TO
  * RANDOM.  The buttons stand only with the radio off, so a change takes effect
  * at the next start of the radio, which the view says.
  *
@@ -64,67 +64,75 @@ extern "C" {
 /** @brief The longest version string an image or a release carries. */
 #define WIFI_VER_MAX    32
 
-/** The radio, as the session has it (wa_state_t). */
+/** @brief The radio, as the session has it (wa_state_t). */
 typedef enum {
-    WIFI_RADIO_OFF = 0,
-    WIFI_RADIO_STARTING,
-    WIFI_RADIO_AP,
-    WIFI_RADIO_SCANNING,
-    WIFI_RADIO_JOINING,
-    WIFI_RADIO_ADDRESS,
-    WIFI_RADIO_JOINED,
+    WIFI_RADIO_OFF = 0,  /**< no session: wifi_view_t.off says why the last
+                              one ended */
+    WIFI_RADIO_STARTING, /**< the access point or the scan is coming up */
+    WIFI_RADIO_AP,       /**< the access point is up */
+    WIFI_RADIO_SCANNING, /**< a scan runs, its list not read yet */
+    WIFI_RADIO_JOINING,  /**< looking for the home network */
+    WIFI_RADIO_ADDRESS,  /**< on the home network, waiting for an address */
+    WIFI_RADIO_JOINED,   /**< on the home network with an address */
 } wifi_radio_t;
 
-/** Why the radio is off, or may not start (wa_off_t). */
+/** @brief Why the radio is off, or may not start (wa_off_t). */
 typedef enum {
-    WIFI_WHY_NONE = 0,
-    WIFI_WHY_ARMED,
-    WIFI_WHY_SUPPLY,
-    WIFI_WHY_RUN,
-    WIFI_WHY_STOP,
-    WIFI_WHY_IDLE,
-    WIFI_WHY_GUESSES,
-    WIFI_WHY_ASKED,
-    WIFI_WHY_INSTALL,
-    WIFI_WHY_FAILED,
-    WIFI_WHY_JOIN,
-    WIFI_WHY_UPDATE,
-    /** The panel's own, with no wa_off_t twin: Wi-Fi could not be set up
-     *  at start, and nothing on the screen can start it. */
+    WIFI_WHY_NONE = 0, /**< off: never started, or a scan finished; block:
+                            it may start */
+    WIFI_WHY_ARMED,    /**< the bench is ARMED, or an arm waits */
+    WIFI_WHY_SUPPLY,   /**< the supply's output is on or an ON is queued */
+    WIFI_WHY_RUN,      /**< a log run is open */
+    WIFI_WHY_STOP,     /**< STOP was pressed */
+    WIFI_WHY_IDLE,     /**< no request came for WA_IDLE_MS */
+    WIFI_WHY_GUESSES,  /**< WA_GUESS_MAX wrong access codes */
+    WIFI_WHY_ASKED,    /**< the operator switched it off */
+    WIFI_WHY_INSTALL,  /**< an install is about to write the flash */
+    WIFI_WHY_FAILED,   /**< the radio did not come up */
+    WIFI_WHY_JOIN,     /**< a join failed: wifi_view_t.join says how */
+    WIFI_WHY_UPDATE,   /**< the update of the IOmcu or of the C6 radio runs */
+    /**
+     * @brief The panel's own, with no wa_off_t twin: Wi-Fi could not be set up
+     *        at start, and nothing on the screen can start it.
+     */
     WIFI_WHY_UNAVAILABLE,
 } wifi_why_t;
 
-/** How a join failed (wa_join_err_t). */
+/** @brief How a join failed (wa_join_err_t). */
 typedef enum {
     WIFI_JOIN_OK = 0,
-    WIFI_JOIN_PASSWORD,
-    WIFI_JOIN_NOT_FOUND,
-    WIFI_JOIN_NO_ADDRESS,
-    WIFI_JOIN_LOST,
+    WIFI_JOIN_PASSWORD,   /**< the network refused the password */
+    WIFI_JOIN_NOT_FOUND,  /**< no such network in reach */
+    WIFI_JOIN_NO_ADDRESS, /**< no address came within WA_ADDRESS_MS */
+    WIFI_JOIN_LOST,       /**< joined, then the network went away */
 } wifi_join_t;
 
 /** @brief The upload, as the receiver has it (fw_up_state_t). */
 typedef enum {
-    WIFI_UP_IDLE = 0,
-    WIFI_UP_RECEIVING,
-    WIFI_UP_STAGED,
-    WIFI_UP_FAILED,
+    WIFI_UP_IDLE = 0,  /**< nothing received and nothing waiting */
+    WIFI_UP_RECEIVING, /**< bytes are arriving: received of total */
+    WIFI_UP_STAGED,    /**< a whole image passed the checks and waits for
+                            the install */
+    WIFI_UP_FAILED,    /**< the last upload was refused */
 } wifi_up_t;
 
-/** What a staged image is to the running one (fw_offer_t). */
+/** @brief What a staged image is to the running one (fw_offer_t). */
 typedef enum {
-    WIFI_OFFER_NEWER = 0,
-    WIFI_OFFER_OLDER,
+    WIFI_OFFER_NEWER = 0,   /**< a higher version */
+    WIFI_OFFER_OLDER,       /**< a lower version: allowed, and the question
+                                 says so */
     WIFI_OFFER_REBUILD,     /**< same version, another build             */
     WIFI_OFFER_INSTALLED,   /**< the build that runs: nothing to install */
 } wifi_offer_t;
 
-/** Whether flash may be written now (fw_gate_t). */
+/** @brief Whether flash may be written now (fw_gate_t). */
 typedef enum {
-    WIFI_GATE_OPEN = 0,
-    WIFI_GATE_ARMED,
-    WIFI_GATE_SUPPLY,
-    WIFI_GATE_RUN,
+    WIFI_GATE_OPEN = 0,     /**< it may */
+    WIFI_GATE_ARMED,        /**< the bench is ARMED, or an arm waits */
+    WIFI_GATE_SUPPLY,       /**< the supply's output is on or an ON is
+                                 queued */
+    WIFI_GATE_RUN,          /**< the log of a run or of a servo test is
+                                 still open */
     WIFI_GATE_DRAWING,      /**< a board drawing is fetched or kept      */
     WIFI_GATE_COPROC,       /**< the IOmcu's update runs           */
 } wifi_gate_t;
@@ -140,7 +148,7 @@ typedef enum {
 /** @brief The two values the operator can keep (wa_kept_t). */
 typedef enum {
     WIFI_KEPT_PASS = 0,     /**< HOTSPOT PASSWORD                        */
-    WIFI_KEPT_CODE,         /**< WEB CODE                                */
+    WIFI_KEPT_CODE,         /**< ACCESS CODE                             */
 } wifi_kept_t;
 
 /**
@@ -157,7 +165,7 @@ typedef struct {
     bool         code_on;  /**< the page's access code is on */
     char         kept_pass[WIFI_PASS_MAX + 1]; /**< HOTSPOT PASSWORD; ""
                                                     is RANDOM              */
-    char         kept_code[WIFI_PASS_MAX + 1]; /**< WEB CODE; "" is RANDOM */
+    char         kept_code[WIFI_PASS_MAX + 1]; /**< ACCESS CODE; "" RANDOM */
     bool         save_failed;  /**< the last write of the above failed    */
 
     /* The radio. */
@@ -195,7 +203,7 @@ typedef struct {
     uint32_t      written;     /**< writes the page made                  */
 } wifi_view_t;
 
-/** What the screen asks for: bits of wifi_screen_take(). */
+/** @brief What the screen asks for: bits of wifi_screen_take(). */
 #define WIFI_REQ_AP        0x001u   /**< start the access point          */
 #define WIFI_REQ_JOIN      0x002u   /**< join the kept home network      */
 #define WIFI_REQ_OFF       0x004u   /**< radio off                        */
@@ -209,7 +217,7 @@ typedef struct {
 #define WIFI_REQ_WRITES_ON 0x400u   /**< the 2s hold allowed browser writes */
 #define WIFI_REQ_WRITES_OFF 0x800u  /**< BROWSER WRITES OFF was tapped    */
 #define WIFI_REQ_KEPT_PASS 0x1000u  /**< wifi_screen_kept() is HOTSPOT PASSWORD */
-#define WIFI_REQ_KEPT_CODE 0x2000u  /**< wifi_screen_kept() is WEB CODE   */
+#define WIFI_REQ_KEPT_CODE 0x2000u  /**< wifi_screen_kept() is ACCESS CODE */
 
 /**
  * @brief Hand the screen what to show.
@@ -219,9 +227,9 @@ typedef struct {
 void wifi_screen_set(const wifi_view_t *v);
 
 /**
- * Wi-Fi could not be set up at start: show WIFI_WHY_UNAVAILABLE with every
- * control off.  Needs no view from the caller, so it holds when the memory
- * for one is what ran out.
+ * @brief Wi-Fi could not be set up at start: show WIFI_WHY_UNAVAILABLE with
+ *        every control off.  Needs no view from the caller, so it holds when
+ *        the memory for one is what ran out.
  */
 void wifi_screen_set_unavailable(void);
 
@@ -254,7 +262,7 @@ void wifi_screen_net(char ssid[WIFI_SSID_MAX + 1], char pass[WIFI_PASS_MAX + 1])
  */
 void wifi_screen_kept(char out[WIFI_PASS_MAX + 1]);
 
-/** Repaint on the next frame. */
+/** @brief Repaint on the next frame. */
 void wifi_screen_invalidate(void);
 
 /**
@@ -301,8 +309,10 @@ typedef enum {
     UPDATE_WRITING = 0,    /**< the image is being written               */
     UPDATE_RESTARTING,     /**< written and checked                       */
     UPDATE_FAILED,         /**< nothing changed: the running image stays  */
-    /** SETUP > UPDATES' download from GitHub, before the write: joining,
-     *  SHA256SUMS, the image, its checks.  CANCEL ends it. */
+    /**
+     * @brief SETUP > UPDATES' download from GitHub, before the write: joining,
+     *        SHA256SUMS, the image, its checks.  CANCEL ends it.
+     */
     UPDATE_FETCHING,
     UPDATE_FETCH_FAILED,   /**< nothing written: the running image stays  */
     /** @brief A build that enforces the release signature

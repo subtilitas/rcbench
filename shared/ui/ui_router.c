@@ -561,11 +561,17 @@ bool ui_router_take_stop(void)
 }
 
 /*
- * Every screen except the splash carries the band, the overview included: the
- * bench can be armed while the menu is showing.  The home tag is on every
- * screen except the splash and the overview.
+ * Every screen except the splash, the bus-fault screen and the two firmware
+ * updates carries the band, the overview included: the bench can be armed
+ * while the menu is showing.  The home tag is on every screen with the band
+ * except the overview.
  */
-/** @brief Whether screen @p id carries the band. */
+/**
+ * @brief Whether screen @p id carries the band.
+ * @param id the screen
+ * @return false for the splash, the bus-fault screen and the two firmware
+ *         updates
+ */
 static bool has_band(ui_screen_id_t id)
 {
     /* The bus-fault screen carries none either. Its whole claim is that the
@@ -673,14 +679,23 @@ static void guide_act(ui_help_hit_t btn)
  */
 bool ui_router_stop_live(void) { return has_band(s.current); }
 
-/** @brief Whether @p evt lies in the alert band. */
+/**
+ * @brief Whether @p evt lies in the alert band.
+ * @param evt the event, panel pixels
+ * @return true when it does
+ */
 static bool in_alert(const touch_event_t *evt)
 {
     return evt->point.y >= PANEL_H - ALERT_H && evt->point.y < PANEL_H
            && evt->point.x >= 0 && evt->point.x < PANEL_W;
 }
 
-/** @brief Whether screen @p id carries the home tag. */
+/**
+ * @brief Whether screen @p id carries the home tag.
+ * @param id the screen
+ * @return false for the splash, OVERVIEW, the bus-fault screen and the panel's
+ *         update
+ */
 static bool has_home(ui_screen_id_t id)
 {
     return id != SCREEN_SPLASH && id != SCREEN_OVERVIEW
@@ -691,6 +706,7 @@ static bool has_home(ui_screen_id_t id)
  * @brief Hand @p evt, in panel coordinates, to the screen on top.  The one call
  * into a screen's event(): not inlined, so tools/stack_check.py finds it by
  * name.
+ * @param evt the event, panel pixels; a copy, moved into the body's
  */
 static __attribute__((noinline)) void router_hand(touch_event_t evt)
 {
@@ -711,6 +727,8 @@ static __attribute__((noinline)) void router_hand(touch_event_t evt)
  * screen on top that stops what the bench drives (ui_screen_t's safe_at).
  * The one call into a screen's safe_at(): not inlined, so
  * tools/stack_check.py finds it by name.
+ * @param evt the event, panel pixels
+ * @return true then; false for anything but a DOWN, and in the band
  */
 static __attribute__((noinline)) bool router_safe_at(const touch_event_t *evt)
 {
@@ -749,6 +767,7 @@ static void release_owned(void)
 /**
  * @brief Open the bubble of @p chip.  While it is open no event reaches the
  * screen, so what the screen owns is released first.
+ * @param chip the chip tapped
  */
 static void help_open(ui_band_chip_t chip)
 {
@@ -786,6 +805,8 @@ static __attribute__((noinline)) void router_back(void)
 /**
  * @brief The slot of contact @p id in the screen's table, or -1 when the screen
  * does not own it.
+ * @param id the contact's touch id
+ * @return 0 to TOUCH_MAX_POINTS - 1, or -1
  */
 static int owned_find(uint8_t id)
 {

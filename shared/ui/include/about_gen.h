@@ -35,7 +35,8 @@ enum {
     ABOUT_GEN_IOMCU,     /**< the IOmcu firmware's components  */
     ABOUT_GEN_REFS,      /**< the design and protocol references */
     ABOUT_GEN_NOTICES,   /**< the notice and licence texts       */
-    ABOUT_GEN_PARTS
+    ABOUT_GEN_PARTS      /**< the number of parts; about_gen_part[] holds
+                              one entry more, the row count */
 };
 
 /** @brief The most cells a row holds: 920px of the 10 x 20 face. */

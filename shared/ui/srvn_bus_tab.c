@@ -61,14 +61,25 @@ static struct {
 
 /* ------------------------------------------------------------- the seams */
 
-/** @brief SERVO's target to `NODE S<k>`. */
+/**
+ * @brief SERVO's target to `NODE S<k>`.
+ * @param ctx not used
+ * @param k the node port, 1 to 9
+ * @return false when it is refused
+ */
 static bool io_pick(void *ctx, unsigned k)
 {
     (void)ctx;
     return servo_node_target_pick(k, prog_choice_locked());
 }
 
-/** @brief The programmer's feed names S<k>'s pin and the model is in PWM. */
+/**
+ * @brief The programmer's feed names S<k>'s pin and the model is in PWM.
+ * @param ctx not used
+ * @param fam the programmer, snb_fam_t
+ * @param k the node port, 1 to 9
+ * @return true once CONNECT would act on that port
+ */
 static bool io_settled(void *ctx, unsigned fam, unsigned k)
 {
     (void)ctx;
@@ -83,15 +94,23 @@ static bool io_settled(void *ctx, unsigned fam, unsigned k)
            && (f->port_pin_known & (1u << (t - 1u))) != 0u && f->port_pin[t - 1u] == gpio;
 }
 
-/** @brief prog_node_why(). */
+/**
+ * @brief Why CONNECT on the node's port is refused now: prog_node_why().
+ * @param ctx not used
+ * @return the reason, a line; NULL when it is taken
+ */
 static const char *io_why(void *ctx)
 {
     (void)ctx;
     return prog_node_why();
 }
 
-/** @brief The refusal may pass: the node half reads no current snapshot,
- *         which the next pass after a session renews. */
+/**
+ * @brief The refusal may pass: the node half reads no current snapshot,
+ *         which the next pass after a session renews.
+ * @param ctx not used
+ * @return true when waiting is enough
+ */
 static bool io_passing(void *ctx)
 {
     (void)ctx;
@@ -104,6 +123,9 @@ static bool io_passing(void *ctx)
  *        CONNECT (kst_panel_run_options()): KST and HITEC D take the same
  *        values, the ones the question named, whether a programmer's page
  *        was ever opened or not.
+ * @param ctx not used
+ * @param fam the programmer, snb_fam_t
+ * @return false when the programmer refused it
  */
 static bool io_connect(void *ctx, unsigned fam)
 {
@@ -127,8 +149,13 @@ static bool io_connect(void *ctx, unsigned fam)
     return taken;
 }
 
-/** @brief The step's end; kst_panel_run_t and hitec_panel_run_t count as
- *         snb_poll_t. */
+/**
+ * @brief The step's end; kst_panel_run_t and hitec_panel_run_t count as
+ *         snb_poll_t.
+ * @param ctx not used
+ * @param fam the programmer, snb_fam_t
+ * @return an snb_poll_t value; an end is told once
+ */
 static uint8_t io_poll(void *ctx, unsigned fam)
 {
     (void)ctx;
@@ -136,14 +163,25 @@ static uint8_t io_poll(void *ctx, unsigned fam)
                                           : (uint8_t)kst_panel_run_poll();
 }
 
-/** @brief No servo answered. */
+/**
+ * @brief Whether the last CONNECT ended because no servo answered.
+ * @param ctx not used
+ * @param fam the programmer, snb_fam_t
+ * @return true then
+ */
 static bool io_no_servo(void *ctx, unsigned fam)
 {
     (void)ctx;
     return fam == (unsigned)SNB_FAM_HITEC ? hitec_panel_run_no_servo() : kst_panel_run_no_servo();
 }
 
-/** @brief The servo read: `KST V8`, `HITEC D485HW`. */
+/**
+ * @brief The servo read: `KST V8`, `HITEC D485HW`.
+ * @param ctx not used
+ * @param fam the programmer, snb_fam_t
+ * @param out receives the name
+ * @param n its size, bytes
+ */
 static void io_ident(void *ctx, unsigned fam, char *out, size_t n)
 {
     (void)ctx;
@@ -156,7 +194,12 @@ static void io_ident(void *ctx, unsigned fam, char *out, size_t n)
     snprintf(out, n, "KST %s", kst_type_name(kst_type(kst_prog_servo(kst_panel_model()))));
 }
 
-/** @brief LEAVE. */
+/**
+ * @brief LEAVE asked of the programmer that holds the servo.
+ * @param ctx not used
+ * @param fam the programmer, snb_fam_t
+ * @return false when it is refused, or HITEC holds no servo
+ */
 static bool io_leave(void *ctx, unsigned fam)
 {
     (void)ctx;
@@ -167,7 +210,11 @@ static bool io_leave(void *ctx, unsigned fam)
     return kst_panel_run_leave() == KST_PROG_MSG_NONE;
 }
 
-/** @brief An operation on its way aborted. */
+/**
+ * @brief An operation on its way aborted.
+ * @param ctx not used
+ * @param fam the programmer, snb_fam_t
+ */
 static void io_abort(void *ctx, unsigned fam)
 {
     (void)ctx;
@@ -178,7 +225,11 @@ static void io_abort(void *ctx, unsigned fam)
     }
 }
 
-/** @brief The run is over for a programmer. */
+/**
+ * @brief The run is over for a programmer.
+ * @param ctx not used
+ * @param fam the programmer, snb_fam_t
+ */
 static void io_end(void *ctx, unsigned fam)
 {
     (void)ctx;
@@ -189,14 +240,22 @@ static void io_end(void *ctx, unsigned fam)
     }
 }
 
-/** @brief The OFF of node ports, as the screen's own. */
+/**
+ * @brief The OFF of node ports, as the screen's own.
+ * @param ctx not used
+ * @param mask the ports, bit 0 for S1
+ */
 static void io_ports_off(void *ctx, uint16_t mask)
 {
     (void)ctx;
     sn_ask(SRVN_REQ_PORT, 0u, mask, 0u);
 }
 
-/** @brief SERVO's target owed back; put back once no session holds it. */
+/**
+ * @brief SERVO's target owed back; put back once no session holds it.
+ * @param ctx not used
+ * @param target what SERVO's target was before the run
+ */
 static void io_target(void *ctx, int target)
 {
     (void)ctx;

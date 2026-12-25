@@ -39,7 +39,6 @@ static struct {
     unsigned        drawn_mask;   /**< per framebuffer, bit per buffer      */
 } s;  /**< the steps and the hold */
 
-/** @brief Draw the whole splash again on both framebuffers. */
 void splash_invalidate(void) { s.drawn_mask = 0; }
 
 /** @brief Every step pending, nothing held. */
@@ -48,12 +47,6 @@ static void reset(void)
     memset(&s, 0, sizeof(s));
 }
 
-/**
- * @brief A step's result and its detail.
- * @param step   The step.
- * @param result Its result.
- * @param detail What it found, or NULL for nothing.
- */
 void splash_screen_set(splash_step_t step, splash_result_t result,
                        const char *detail)
 {
