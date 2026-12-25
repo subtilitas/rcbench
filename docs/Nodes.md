@@ -49,7 +49,8 @@ the project's notice.
 | the words on the nodes' own screens, under the host suite | `shared/text/include/node_text.def`, `firmware/node/main/node_text.c` |
 | the node's own settings (NAME, INA228 ADDRESS, SHUNT) and RCNODE_T_CONFIG, the rules under the host suite | `firmware/node/main/node_store.c`, `firmware/node/main/node_set.c` |
 | the panel's side of the node's own settings, under the host suite | `shared/ui/node_cfg_link.c` |
-| the display node's display and touch | `firmware/nodecore/lcd/nc_lcd.c` and `ili9341.c` (through `firmware/node/main/node_lcd.c`), `firmware/node/main/node_disp.c` |
+| the display node's display and touch | `firmware/nodecore/lcd/nc_lcd.c` and `ili9341.c` (through `firmware/node/main/node_lcd.c`), `firmware/nodecore/touch/nc_touch.c`, `firmware/node/main/node_disp.c` |
+| the values its screens show | `firmware/node/main/node_vals.c` |
 | the code the nodes and the Dial share: boards, display, touch, cell and latch, store, BLE base, role rules | [The node core](Nodes-core.md): `firmware/nodecore`, `shared/ncore` |
 | the round node's and the 1.69 node's faces, SETUP and angle role | [The round node's screens](Nodes-round.md), [The 1.69 node](Nodes-ws169.md) |
 | the console | `firmware/node/main/node_console.c` |

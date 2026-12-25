@@ -69,7 +69,7 @@ kind 7 are reserved for the
 | Subsystem | Hardware half (`firmware/nodecore`) | Pure C half | Host test |
 | --- | --- | --- | --- |
 | display | `lcd/nc_lcd.c`, `ili9341.c`, `gc9a01.c`, `st77916.c`, `st7789.c` | none; the faces are drawn by `shared/gfx` and `shared/dial` | the faces' own suites |
-| touch | `touch/nc_touch.c` | `shared/touch/ft5x06.c`, `cst816.c`, `touch_hold.c` | `test_ft5x06`, `test_cst816`, `test_touch_hold` |
+| touch | `touch/nc_touch.c` | `shared/touch/ft5x06.c`, `cst816.c`, `touch_hold.c`, `touch_map.c` | `test_ft5x06`, `test_cst816`, `test_touch_hold`, `test_touch_merge`; `test_nc_touch_es3c28p`, `test_nc_touch_ws185` and `test_nc_touch_ws169` build `nc_touch.c` against stand-ins of ESP-IDF |
 | power | `power/nc_power.c` | `shared/ncore/ncore_policy.c`, `ncore_latch.c` | `test_ncore_policy`, `test_ncore_latch`, `test_node_policy` |
 | store and console | `store/nc_nvs.c`, `store/nc_console.c` | `shared/ncore/ncore_store.c` | `test_ncore_store`, `test_node_store` |
 | Bluetooth LE | `ble/nc_ble.c` | none | `test_rcnode_golden`, `test_dialknob_golden` hold the bytes it advertises |
@@ -95,17 +95,34 @@ pass their own. The GC9A01 (`esp_lcd_gc9a01` 2.0.4) and the ST77916
 
 ### Touch
 
-`nc_touch_add()` adds the board's controller to an I2C (inter-integrated
-circuit) bus the caller owns and probes it; `nc_touch_read()` reads the
-first point. The caller resets the part and maps its coordinates to the
-screen. The register decoders are pure C: `ft5x06.c` reads the FT6336G and
-the FT3267 (the same registers), `cst816.c` the CST816S and CST816T.
+The display nodes start the controller in up to three calls. What differs
+between the boards stands in `nc_board_*.h` as the `NC_TP_*` constants:
 
-`nc_touch_poll()` tells a failed read from no finger. The 1.85 and the 1.69
-use it with `touch_hold.c`: a failed read keeps the finger's last state for
-up to 3 reads (60ms), and the next one ends the finger without a tap.
-`nc_touch_read()`, which the ES3C28P and the Dials use, reads a failed read
-as no finger.
+- `nc_touch_reset()` holds `NC_PIN_TP_RST` low for `NC_TP_RST_LOW_MS` and
+  then waits `NC_TP_RST_WAIT_MS`: 10ms and 300ms on the ES3C28P, 10ms and
+  50ms on the 1.69. The 1.85 has neither: its reset is on the I/O expander,
+  and `node_ws185.c` drives it.
+- `nc_touch_bus()` opens the I2C (inter-integrated circuit) bus on the 1.85
+  and on the ES3C28P in the servo role, with the chip's pull-ups where
+  `NC_TP_PULLUP` is 1. On the ES3C28P in the display role the touch is on
+  the INA228's bus, which `pwr` opens; on the 1.69 it is on the bus
+  `node_ws169.c` opens.
+- `nc_touch_start()` adds the controller to the bus at 400kHz
+  (`NC_TOUCH_HZ`) and probes it. With `NC_TP_NO_SLEEP`, on the 1.85 and the
+  1.69, it switches the controller's auto sleep off first.
+
+`nc_touch_point()` reads the first point and maps it to the frame: from the
+glass's `NC_TP_W` × `NC_TP_H`, turned by `NC_TP_ROTATION`, to `NC_LCD_W` ×
+`NC_LCD_H`, through `touch_map.c`. It tells a failed read from no finger.
+The 1.85 and the 1.69 use it with `touch_hold.c`: a failed read keeps the
+finger's last state for up to 3 reads (60ms), and the next one ends the
+finger without a tap. The ES3C28P takes a failed read as no finger.
+
+The Dials use `nc_touch_add()` and `nc_touch_read()`: the caller owns the
+bus, resets the part and maps its coordinates to the screen, and a failed
+read is no finger. The register decoders are pure C: `ft5x06.c` reads the
+FT6336G and the FT3267 (the same registers), `cst816.c` the CST816S and
+CST816T.
 
 ### Power
 
@@ -236,7 +253,11 @@ change of an image's facts ([Building](Building.md#tools)).
 ## Adding a board
 
 1. Add `firmware/nodecore/include/nc_board_<name>.h` with the board's
-   constants and add its `#elif` to `nc_board.h`.
+   constants and add its `#elif` to `nc_board.h`. A display node with touch
+   states `NC_TP_ADDR`, `NC_TP_W`, `NC_TP_H` and `NC_TP_ROTATION`;
+   `NC_TP_RST_LOW_MS` and `NC_TP_RST_WAIT_MS` where a pin resets the
+   controller; `NC_TP_PULLUP` where `nc_touch_bus()` opens the bus;
+   `NC_TP_NO_SLEEP` where the controller falls asleep by itself.
 2. Add the board's Kconfig choice (`firmware/node/main/Kconfig.projbuild` or
    the Dial's) and an `sdkconfig.<name>` file.
 3. For a node: add the board's `RCNODE_BOARD_*` and update kind to

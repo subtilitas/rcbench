@@ -1436,6 +1436,31 @@ target_include_directories(test_nc_glue PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/nodecore/include"
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/nodecore/power"
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/nodecore/touch")
+# The start and the points of each display node's touch controller: the same
+# source with the board's header.
+rcbench_suite(nc_touch_es3c28p)
+rcbench_suite(nc_touch_ws169)
+rcbench_suite(nc_touch_ws185)
+foreach(board es3c28p ws169 ws185)
+    target_sources(test_nc_touch_${board} PRIVATE
+        "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/nodecore/touch/nc_touch.c")
+    target_include_directories(test_nc_touch_${board} PRIVATE
+        "${CMAKE_CURRENT_SOURCE_DIR}/stub/${board}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/nc_stub"
+        "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/nodecore/include"
+        "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/nodecore/touch")
+endforeach()
+# What the screens of the power and the angle role show, behind its lock.
+rcbench_suite(node_vals)
+target_sources(test_node_vals PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_vals.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_vmodel.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_graph.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_light.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_text.c")
+target_include_directories(test_node_vals PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/nc_stub"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main")
 rcbench_suite(node_vmodel)
 target_sources(test_node_vmodel PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_vmodel.c")

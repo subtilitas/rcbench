@@ -128,5 +128,15 @@
  *         Waveshare's pictures of the board, not measured. */
 #define NC_LCD_MADCTL 0x60u
 /** @brief The CST816 counts on the portrait glass, 240 x 280: its points
- *         turned with the picture (shared/touch, touch_map.h). */
-#define NC_TP_ROTATION TOUCH_ROTATION_270
+ *         turned with the picture (shared/touch, touch_map.h). @{ */
+#define NC_TP_W 240  /**< the glass's width as it counts */
+#define NC_TP_H 280  /**< its height */
+#define NC_TP_ROTATION TOUCH_ROTATION_270  /**< the turn */
+/** @} */
+/** @brief The CST816's reset (nc_touch_reset()): low this long, then this
+ *         long before the first read, ms. @{ */
+#define NC_TP_RST_LOW_MS  10  /**< low */
+#define NC_TP_RST_WAIT_MS 50  /**< before the first read */
+/** @} */
+/** @brief The CST816's auto sleep is switched off: a poll finds it awake. */
+#define NC_TP_NO_SLEEP 1

@@ -19,6 +19,7 @@
 #include "esp_adc/adc_cali_scheme.h"
 #include "esp_adc/adc_oneshot.h"
 #include "freertos/semphr.h"
+#include "freertos/task.h"
 
 #include "nc_power.h"
 #include "nc_touch.h"
@@ -126,6 +127,26 @@ int i2c_master_bus_add_device(i2c_master_bus_handle_t bus,
     *dev = bus;
     return ESP_OK;
 }
+
+/* The start of a display node's touch (test_nc_touch_*), which no case here
+ * calls. */
+int i2c_master_bus_rm_device(i2c_master_dev_handle_t dev)
+{
+    (void)dev;
+    return ESP_OK;
+}
+
+int i2c_master_transmit(i2c_master_dev_handle_t dev, const uint8_t *w,
+                        size_t wn, int ms)
+{
+    (void)dev;
+    (void)w;
+    (void)wn;
+    (void)ms;
+    return ESP_OK;
+}
+
+void vTaskDelay(TickType_t ticks) { (void)ticks; }
 
 int i2c_master_probe(i2c_master_bus_handle_t bus, uint16_t addr, int ms)
 {
