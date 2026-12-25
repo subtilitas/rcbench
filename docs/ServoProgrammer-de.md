@@ -1368,7 +1368,7 @@ Jede Sitzung des Laufs fordert 5000mV, mit und ohne PD mini, was
 PROGRAMMIERSPANNUNG auch hält oder diese Seite beim Öffnen geladen hat
 ([Servo: Die 5,0V des Laufs](Servo-de.md#die-50v-des-laufs)). Speist ein
 PD mini das Servo, stellt START es auf 5,0V, und es bleibt nach dem Lauf
-auf 5,0V. Das Ende des Laufs gibt der Programmierung Spannung und Strom
+auf 5,0V eingestellt, sein Ausgang aus. Das Ende des Laufs gibt der Programmierung Spannung und Strom
 zurück, die sie vor dem ersten VERBINDEN des Laufs hielt und die die
 eigenen Sitzungen dieser Seite verwenden.
 

@@ -15,6 +15,11 @@ history is in git.
   does, `HOLD 2s TO UPDATE THE DISPLAY NODE`. It said POWER NODE. The versions' line reads `Node:` for
   every board and is no longer cut at the hold while the node is not connected.
 - UPDATES' step list shows a version's `-rcN` whole. It was cut after 8 characters.
+- Safety: LIMIT RUN switches the servo's supply off after FOUND, FREE and PASS too, as RUDDER AUTO and
+  PLANE do: PROG 5V, the PD mini's output, or a servo node's port and rail. The supply stayed on, while a
+  person reaches for the linkage next. The result page of LIMIT RUN and RUDDER AUTO says whether the
+  servo has power, and warns where a supply feeds it that the bench does not switch
+  ([The servo's power after a run](docs/Servo.md#the-servos-power-after-a-run)).
 - LIMIT RUN with SEARCH+PROG asks about an end below 40% of its side's travel before it writes it, once
   both sides are searched, with the pulse and the supply off. It ended as FAIL below 25%, and wrote from
   there on. The page names the end, the value and the share; HOLD 2s: WRITE IT writes it, DO NOT WRITE

@@ -284,6 +284,10 @@ static void finish(servo_limrun_t *r, servo_limrun_verdict_t v,
         r->pend.leave = asked;
     } else if (in_session) {
         r->pend.leave = true;
+    } else if (v != SERVO_LIMRUN_FAIL) {
+        /* A person reaches for the linkage next: the servo's supply off, as
+         * after RUDDER AUTO's PASS.  A FAIL's goes at the panel. */
+        r->pend.off = true;
     }
     if (v == SERVO_LIMRUN_ABORTED || v == SERVO_LIMRUN_FAIL) {
         /* The bench is ARMED, or on its way there.  In a session it is

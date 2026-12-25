@@ -77,7 +77,7 @@ TEST_CASE(no_move_of_a_run_is_a_jump)
     CHECK_EQ(g.run.verdict, SERVO_LIMRUN_FOUND);
     CHECK(g.run.first[0].bound && g.run.first[1].bound);
     CHECK_EQ(g.cmd, CENTER);
-    CHECK_EQ(g.offs, 0u);
+    CHECK_EQ(g.offs, 1u);
 }
 
 TEST_CASE(a_run_that_found_returns_before_it_lets_go)
@@ -466,7 +466,7 @@ TEST_CASE(an_angle_source_lost_on_the_way_back_ends_nothing)
         CHECK_EQ(g.run.why, SERVO_LIMRUN_WHY_NONE);
         CHECK(!g.run.return_cut);
         CHECK_EQ(g.cmd, CENTER);
-        CHECK_EQ(g.offs, 0u);
+        CHECK_EQ(g.offs, 1u);
     }
 }
 

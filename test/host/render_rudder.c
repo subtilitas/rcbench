@@ -169,6 +169,11 @@ static void graph_pose(void)
         r->vwithin[k] = true;
     }
     s.ra.off = false;
+    /* The run switched the PROG 5V off: its channel reads no voltage. */
+    const sense_link_win_t w = { .number = 1u, .current = true,
+                                 .voltage = true, .taken_ms = test_now(),
+                                 .stamped = true };
+    servo_screen_window(&w, SERVO_SOURCE_INA3221, 3u);
     s.files_from = PEEK_RAUTO;
     servo_screen_test_files(4, true);
     ++s.ctrl_rev;
