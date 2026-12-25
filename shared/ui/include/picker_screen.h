@@ -57,9 +57,13 @@
 extern "C" {
 #endif
 
+/**
+ * @brief The board view of OUTPUTS: its hooks for the outputs screen.
+ * @return the screen, never NULL
+ */
 const ui_screen_t *picker_screen(void);
 
-/** Repaint the cached chrome in every framebuffer. */
+/** @brief Repaint the cached chrome in every framebuffer. */
 void picker_screen_invalidate(void);
 
 /**
@@ -94,17 +98,27 @@ void picker_screen_set_binding(const outbind_t *b);
 void picker_screen_follow(uint8_t proto, bool editable);
 
 /**
- * Called with the protocol picked in this screen's list, so the outputs
- * screen selects the same one (outputs_screen_select()).  A pick writes
- * nothing; the apply function is not called for it.  Entering this screen
- * calls it with OFF (0), so every visit opens on the overview: OFF
+ * @brief Called with the protocol picked in this screen's list, so the outputs
+ *        screen selects the same one (outputs_screen_select()).
+ *
+ * A pick writes nothing; the apply function is not called for it.  Entering
+ * this screen calls it with OFF (0), so every visit opens on the overview: OFF
  * selected on both screens, and a tap on a key changes nothing until a
  * protocol is picked.
+ * @param proto the protocol's index; 0 is OFF
  */
 typedef void (*picker_select_fn)(uint8_t proto);
+
+/**
+ * @brief Sets the function a pick in the list calls.
+ * @param fn the function; NULL for none
+ */
 void picker_screen_set_select(picker_select_fn fn);
 
-/** No pin, for picker_screen_set_prog_pin(). */
+/**
+ * @brief No pin: the argument of picker_screen_set_prog_pin() for a port
+ *        without one.
+ */
 #define PICKER_NO_PIN 0xFFu
 
 /**
@@ -156,7 +170,7 @@ int picker_screen_port_shown(void);
  */
 uint8_t picker_screen_prog_listed(void);
 
-/** What a pin's button shows and does. */
+/** @brief What a pin's button shows and does. */
 typedef enum {
     PICKER_PIN_NONE = 0,  /**< no such pin, or a board this view cannot draw   */
     PICKER_PIN_FREE,      /**< ivory or ebony: a tap binds it                 */
@@ -225,7 +239,7 @@ bool picker_screen_button_rect(uint8_t index, gfx_rect_t *out);
  */
 bool picker_screen_marker_rect(uint8_t entry, gfx_rect_t *out);
 
-/** One line of the PINS table: a pin of the protocol selected. */
+/** @brief One line of the PINS table: a pin of the protocol selected. */
 typedef struct {
     uint8_t index;    /**< catalogue entry                                  */
     uint8_t gpio;  /**< the pin's GPIO */
@@ -270,11 +284,20 @@ typedef enum {
     PICKER_USE_MORE,      /**< "+N": gpio holds N, the lines left out       */
 } picker_use_kind_t;
 
-/** The group of the programming port's lines, in picker_use_t.proto. */
+/** @brief The group of the programming port's lines, in picker_use_t.proto. */
 #define PICKER_USE_PROG 0xFFu
-/** The group of an interface's lines, outputs_iface_t @p f. */
+/**
+ * @brief The group of an interface's lines, in picker_use_t.proto.
+ * @param f the interface, an outputs_iface_t
+ * @return the group, 0xF1 up
+ */
 #define PICKER_USE_IFACE(f) (0xF0u + (unsigned)(f))
-/** Whether group @p g is an interface's, and which. */
+/**
+ * @brief Whether a group is an interface's; its low 4 bits are the
+ *        outputs_iface_t.
+ * @param g the group, picker_use_t.proto
+ * @return true for an interface
+ */
 #define PICKER_USE_IS_IFACE(g) ((g) > 0xF0u && (g) < 0xF0u + OUTPUTS_IFACE_COUNT)
 
 /** @brief Pins SENSORS and PD MINI can hold: SDA and SCL, TX and RX, the tap. */
@@ -285,9 +308,11 @@ typedef enum {
  *  S.BUS entries, which take 8 channels on one pin. */
 #define PICKER_USE_NAMES 7u
 
-/** The most lines the table can list: the PROG PORT name and a pin for
- *  each port, a name and the pins for each interface, a name for each
- *  protocol but OFF, and a pin for each slot. */
+/**
+ * @brief The most lines the table can list: the PROG PORT name and a pin for
+ *        each port, a name and the pins for each interface, a name for each
+ *        protocol but OFF, and a pin for each slot.
+ */
 #define PICKER_USE_MAX                                                   \
     (1u + LINK_PG_PORTS_MAX + (OUTPUTS_IFACE_COUNT - 1u)                 \
      + PICKER_USE_IFACE_PINS + PICKER_USE_NAMES + LINK_OUT_SLOTS)
@@ -333,22 +358,37 @@ void picker_screen_count(char *buf, size_t cap);
  */
 bool picker_screen_reason(char *buf, size_t cap);
 
-/** The areas the screen draws text in, for tests and the renderer. */
+/** @brief The areas the screen draws text in, for tests and the renderer. */
 typedef enum {
     PICKER_AREA_HEAD = 0, /**< the protocol list's face, the count, the reason */
     PICKER_AREA_PINS,     /**< the PINS table, left of the board               */
     PICKER_AREA_IN_USE,   /**< the IN USE table, right of the board            */
 } picker_area_t;
+
+/**
+ * @brief Where one of the text areas stands.
+ * @param area the area; an unknown one counts as PICKER_AREA_HEAD
+ * @return its box, in the screen's own coordinates
+ */
 gfx_rect_t picker_screen_area(picker_area_t area);
 
 /**
- * @brief The protocol list: its face, and the row of @p proto when it is
- *   open.
- *
- * @return the rectangle
+ * @brief The face of the protocol list: a tap opens the list.
+ * @return the box
  */
 gfx_rect_t picker_screen_list_face(void);
+/**
+ * @brief Where a row of the open list stands: the protocols in the first
+ *        columns, the PROG PORT entries in the column after them.
+ * @param proto the protocol's index, or OUTBIND_PROTOS + n for PROG PORT entry
+ *              n
+ * @return the row's box; empty for a protocol the board is not offered
+ */
 gfx_rect_t picker_screen_list_row(uint8_t proto);
+/**
+ * @brief Whether the protocol list is open.
+ * @return true while it is
+ */
 bool picker_screen_list_open(void);
 
 /**
@@ -364,8 +404,17 @@ gfx_rect_t picker_screen_last_rect(void);
  */
 bool picker_screen_editable(void);
 
-/** Called after any change the operator makes, as on the outputs screen. */
+/**
+ * @brief Called with the binding to write after a change the operator makes,
+ *        as outputs_apply_fn.
+ * @param b the binding
+ */
 typedef void (*picker_apply_fn)(const outbind_t *b);
+
+/**
+ * @brief Sets the function that writes the binding.
+ * @param fn the function; NULL for none
+ */
 void picker_screen_set_apply(picker_apply_fn fn);
 
 /**
@@ -386,13 +435,21 @@ bool picker_screen_set_drawing(const uint8_t *data, uint32_t bytes,
                                const char **why);
 
 /**
- * @brief Asked on entering OUTPUTS, for the board the binding names.
+ * @brief Asked on entering OUTPUTS, and when a binding read names another
+ *        board, for the board the binding names.
  *
  * The function calls picker_screen_set_drawing(), with NULL when there is
  * no drawing for that board, so a drawing that arrived since the last visit
  * is the one shown and one for a board that has been swapped is not.
+ *
+ * @param board the board, outbind_t.board
  */
 typedef void (*picker_drawing_fn)(uint16_t board);
+
+/**
+ * @brief Sets the function that finds the drawing of a board.
+ * @param fn the function; NULL for none: no drawing is asked for
+ */
 void picker_screen_set_drawing_source(picker_drawing_fn fn);
 
 /**
