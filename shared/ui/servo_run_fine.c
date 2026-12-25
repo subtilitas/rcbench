@@ -65,7 +65,12 @@ const char *lim_journal_why(void)
     if (!lim_fine() && !kst_prog_journal_in(p, KST_F_NEUTRAL)) {
         return NULL;    /* its center is whole: CENTER goes there */
     }
-    return TR(SV_CUT_WRITE);
+    static char why[160];
+    char on[4];
+    (void)snprintf(on, sizeof(on), "%c%u", c->node ? 'S' : 'P',
+                   (unsigned)(c->port % 10u));
+    (void)snprintf(why, sizeof(why), TR(SV_CUT_WRITE), on);
+    return why;
 }
 
 const char *lim_fine_supply_why(void)

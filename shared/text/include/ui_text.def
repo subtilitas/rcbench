@@ -11567,8 +11567,8 @@ UI_TEXT(KP_M_JOURNAL_2_PIN, 116,
     "Do not use the servo. Connect it to GPIO %u and tap READ ALL.",
     "Benutze das Servo nicht. Schließe es an GPIO %u an und tippe auf ALLES AUSLESEN.")
 UI_TEXT(SV_CUT_WRITE, 116,
-    "Writing on this port was interrupted. KST page: READ ALL, then RESTORE or discard the record.",
-    "Schreiben an diesem Port unterbrochen. KST-Seite: ALLES AUSLESEN, dann ZURÜCKSPIELEN oder den Vermerk verwerfen.")
+    "Writing on %s was interrupted. KST page: READ ALL, then RESTORE or discard the record.",
+    "Schreiben an %s unterbrochen. KST-Seite: ALLES AUSLESEN, dann ZURÜCKSPIELEN oder den Vermerk verwerfen.")
 UI_TEXT(KP_M_JOURNAL_OTHER, 116,
     "The interrupted write affected a different servo.",
     "Der unterbrochene Schreibvorgang betraf ein anderes Servo.")
@@ -17701,6 +17701,9 @@ UI_TEXT(RDY_TAG_BELOW_4V8, 20,
 UI_TEXT(RDY_TAG_PD_5V, 20,
     "5.0V OUTSIDE LIMITS",
     "5.0V NICHT ERLAUBT")
+UI_TEXT(RDY_TAG_CUT_WRITE, 20,
+    "HALF WRITTEN",
+    "HALB GESCHRIEBEN")
 UI_TEXT(RDY_TAG_NO_PD, 20,
     "NO PD MINI",
     "KEIN PD MINI")

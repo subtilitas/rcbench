@@ -62,7 +62,7 @@ TEST_CASE(a_write_cut_on_its_port_keeps_center_from_starting)
         cut_record(0u, k[i].node, KST_F_NEUTRAL);
         in_force(SERVO_RUN_CENTER, k[i].k);
         run_for(1000u);
-        CHECK_EQ(hl_lists(TR(SV_CUT_WRITE)), k[i].no);
+        CHECK_EQ(hl_lists(cut_why(k[i].k == 3u ? "S3" : "S4")), k[i].no);
         CHECK_EQ(hl_refusals(false) == 0, !k[i].no);
         given_back();
     }

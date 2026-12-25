@@ -99,9 +99,9 @@ extern "C" {
 #define KST_PROG_WAIT_MS     100u
 #define KST_PROG_WAIT_MAX_MS 10000u  /**< the highest wait, ms */
 /** @brief The file text's size, with its terminator. */
+#define KST_PROG_FILE_MAX 400u
 /** @brief The ports of a servo node a session can work on: S1 to S9. */
 #define KST_PROG_NODE_PORTS 9u
-#define KST_PROG_FILE_MAX 400u
 /**
  * @brief The highest GPIO of the IOmcu (GP0 to GP47), and the pin that is  not
  *        known.

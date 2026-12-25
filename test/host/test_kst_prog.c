@@ -3191,6 +3191,32 @@ TEST_CASE(the_record_names_a_pin_of_the_coprocessor_only)
     }
 }
 
+/* RESTORE of a run's values takes a servo with another NEUTRAL for the run's
+ * only where the run wrote one. */
+TEST_CASE(a_runs_values_name_neutral_only_where_it_wrote_it)
+{
+    static const kst_field_id_t k_f[5] = {
+        KST_F_LEFT_ANGLE, KST_F_RIGHT_ANGLE, KST_F_PULSE_LOWER,
+        KST_F_PULSE_UPPER, KST_F_NEUTRAL,
+    };
+    for (int wrote = 0; wrote < 2; ++wrote) {
+        uint16_t v[5];
+        up_enabled();
+        for (unsigned i = 0u; i < 5u; ++i) {
+            v[i] = kst_field_get(kst_prog_servo(&g_p), k_f[i]);
+        }
+        v[4] = wrote != 0 ? v[4] : 0u;
+        v[0] = (uint16_t)(v[0] - 5u);   /* something to put back */
+        kst_prog_run_original(&g_p, v);
+        CHECK(kst_prog_restore_offered(&g_p, KST_PROG_FROM_RUN));
+        uint16_t other = 0u;
+        CHECK(kst_field_raw_from_display(KST_F_NEUTRAL, 15060, &other));
+        CHECK(kst_field_set(&g_p.servo, KST_F_NEUTRAL, other));
+        CHECK_EQ(kst_prog_restore_offered(&g_p, KST_PROG_FROM_RUN),
+                 wrote != 0);
+    }
+}
+
 /* A write on a servo node's port names that port: the node's programming port
  * is the bench's PROG PORT 1 by its number alone, and the servo read there is
  * another one. */
@@ -5671,6 +5697,7 @@ int main(void)
     RUN(a_file_that_is_not_whole_changes_nothing);
     RUN(a_record_of_version_1_stands_and_names_its_port);
     RUN(the_record_names_a_pin_of_the_coprocessor_only);
+    RUN(a_runs_values_name_neutral_only_where_it_wrote_it);
     RUN(a_record_of_a_nodes_port_is_not_the_benchs);
     RUN(the_journal_records_the_pin_of_its_port_at_the_write);
     RUN(the_journal_records_a_pin_up_to_gp47_only);

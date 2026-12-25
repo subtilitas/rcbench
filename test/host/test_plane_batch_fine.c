@@ -323,6 +323,29 @@ TEST_CASE(a_cut_write_keeps_the_servo_out_of_the_batch)
     down();
 }
 
+/* The configuration goes under a write: no result names the servo, and what a
+ * run before read of its pulses holds no more. */
+TEST_CASE(a_run_lost_under_its_write_forgets_the_center)
+{
+    up();
+    neutral_set(PLANE_K_AILERON_L1, 14800);
+    bp_center();
+    to_linkage();
+    bp_tap(PLANE_C_FINE_UP, 0);
+    hold_on(PLANE_C_FINE_WRITE);
+    for (int i = 0; i < 20000 && !servo_run_fine()->sent; ++i) {
+        bp_ms(1u);
+    }
+    bp_ms(20u);
+    plane_row_t *r = &plane_ctl_batch()->row[PLANE_K_AILERON_L1];
+    r->ident.known = r->ident.range = true;
+    pb_run_lost();
+    CHECK_EQ(pb.fine.held, PLANE_FINE_HELD_UNKNOWN);
+    CHECK(r->ident.known && !r->ident.range);
+    CHECK_EQ(r->center, PLANE_CENTER_NONE);
+    down();
+}
+
 /* A run stopped behind a write leaves its center: STANDS STRAIGHT on the ON
  * page is a new center then, and none once RESTORE brought the old one back. */
 TEST_CASE(straight_after_a_stop_says_which_center_it_is)
@@ -536,6 +559,7 @@ int main(void)
     RUN(a_held_key_repeats_to_the_limit);
     RUN(every_page_ends_with_all_off);
     RUN(a_cut_write_keeps_the_servo_out_of_the_batch);
+    RUN(a_run_lost_under_its_write_forgets_the_center);
     RUN(straight_after_a_stop_says_which_center_it_is);
     RUN(a_batch_continued_asks_for_the_rest);
     RUN(a_servo_plugged_in_later_and_one_without_a_name);

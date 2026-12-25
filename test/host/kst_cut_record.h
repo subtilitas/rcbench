@@ -7,10 +7,13 @@
  */
 #pragma once
 
+#include <stdio.h>
+
 #include "greatest.h"
 #include "kst_panel.h"
 #include "kst_prog.h"
 #include "kst_sim.h"
+#include "ui_text.h"
 
 /** @brief The record of a write that was cut, as the card has it.
  *  @param port the programming port, from 0  @param node the servo node's
@@ -30,4 +33,13 @@ static inline void cut_record(uint8_t port, uint8_t node, kst_field_id_t f)
                         (uint16_t)(kst_field_get(&w.journal_img, f) + 3u)));
     const size_t n = kst_prog_file_text(&w, text, sizeof(text));
     CHECK(kst_panel_file_load(text, n));
+}
+
+/** @brief Why a run on a port with such a record does not start.
+ *  @param on the port as the line names it: P1, S3  @return it */
+static inline const char *cut_why(const char *on)
+{
+    static char b[160];
+    (void)snprintf(b, sizeof(b), TR(SV_CUT_WRITE), on);
+    return b;
 }
