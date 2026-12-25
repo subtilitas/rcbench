@@ -64,7 +64,13 @@ void rpbb_sp_stop(rpbb_sp_t *sp)
     sp->hold_ticks = 0;
 }
 
-/** @brief Clamp @p x to lo .. hi. */
+/**
+ * @brief Clamp @p x to lo .. hi.
+ * @param x the value
+ * @param lo the least
+ * @param hi the greatest; not below @p lo
+ * @return the value, or the end it is past
+ */
 static float clampf(float x, float lo, float hi)
 {
     if (x < lo) {

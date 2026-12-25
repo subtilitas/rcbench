@@ -116,7 +116,14 @@ _Static_assert(ROW_Y + READOUT_H <= CTRL_Y,
  */
 #define ARM_HOLD_S    UI_HOLD_S
 
-enum { S_VOLT = 0, S_CURR, S_POWER, S_RPM, S_COUNT };
+/** @brief The channels, as mo_series and the cards count them. */
+enum {
+    S_VOLT = 0, /**< the voltage, V */
+    S_CURR,     /**< the current, A */
+    S_POWER,    /**< the power, W */
+    S_RPM,      /**< the speed, rpm */
+    S_COUNT     /**< how many */
+};
 
 /*
  * The panel polls at 20Hz, one sample per plot column, so the time base is

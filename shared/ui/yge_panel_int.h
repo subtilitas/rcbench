@@ -70,7 +70,7 @@ typedef struct {
 
 /** @brief A hold page's kinds. */
 enum {
-    YGP_PAGE_NONE = 0,
+    YGP_PAGE_NONE = 0, /**< no hold page */
     YGP_PAGE_LEAVE,   /**< LEAVE over edits not written                       */
     YGP_PAGE_READ,    /**< READ AGAIN over edits not written                  */
     YGP_PAGE_RELEASE, /**< a pin another writer holds                         */
@@ -78,7 +78,7 @@ enum {
 
 /** @brief What the choice list chooses. */
 enum {
-    YGP_CH_NONE = 0,
+    YGP_CH_NONE = 0, /**< no choice list */
     YGP_CH_PORT,   /**< the programming port                                  */
     YGP_CH_POWER,  /**< SWITCHED or BY HAND                                   */
     YGP_CH_FIELD,  /**< a value of a row                                      */
@@ -87,26 +87,26 @@ enum {
 
 /** @brief What the keypad enters. */
 enum {
-    YGP_KP_NONE = 0,
-    YGP_KP_VOLT,
-    YGP_KP_AMP,
-    YGP_KP_BOOT,
-    YGP_KP_ROW,
+    YGP_KP_NONE = 0, /**< no keypad */
+    YGP_KP_VOLT,     /**< the supply voltage, V */
+    YGP_KP_AMP,      /**< the supply limit, A */
+    YGP_KP_BOOT,     /**< the boot wait, s */
+    YGP_KP_ROW,      /**< a value of a row */
 };
 
 /** @brief What a press is on. */
 enum {
-    YGP_P_NONE = 0,
-    YGP_P_TAB,
-    YGP_P_BACK,
-    YGP_P_ROW,
-    YGP_P_CONNECT_ROW,
-    YGP_P_ACT,
-    YGP_P_HOLD,
-    YGP_P_CANCEL,
-    YGP_P_CHOICE,
-    YGP_P_CHOICE_CANCEL,
-    YGP_P_KEYPAD,
+    YGP_P_NONE = 0,      /**< nothing */
+    YGP_P_TAB,           /**< a tab */
+    YGP_P_BACK,          /**< BACK */
+    YGP_P_ROW,           /**< a row's value */
+    YGP_P_CONNECT_ROW,   /**< a connect page's value */
+    YGP_P_ACT,           /**< a key of the action row */
+    YGP_P_HOLD,          /**< the 2s hold */
+    YGP_P_CANCEL,        /**< a hold page's CANCEL */
+    YGP_P_CHOICE,        /**< an entry of the choice list */
+    YGP_P_CHOICE_CANCEL, /**< the choice list's CANCEL */
+    YGP_P_KEYPAD,        /**< the keypad */
 };
 
 /** @brief Entries of a choice list at most: two columns of 7. */
@@ -121,12 +121,12 @@ enum {
 #define YGP_FILES_PAGE (YGE_CARD_FILES - 1u)
 /** @brief The connect page's rows. */
 enum {
-    YGP_C_PORT = 0,
-    YGP_C_POWER,
-    YGP_C_VOLT,
-    YGP_C_AMP,
-    YGP_C_BOOT,
-    YGP_C_ROWS,
+    YGP_C_PORT = 0, /**< the target: a programming port, or a servo node's */
+    YGP_C_POWER,    /**< SWITCHED or BY HAND */
+    YGP_C_VOLT,     /**< the supply voltage; none BY HAND */
+    YGP_C_AMP,      /**< the supply limit; none BY HAND */
+    YGP_C_BOOT,     /**< the wait from the supply's ON to the first listening */
+    YGP_C_ROWS,     /**< how many */
 };
 
 /** @brief The state. */

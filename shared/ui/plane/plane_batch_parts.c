@@ -38,7 +38,13 @@ typedef struct {
     int           max;  /**< its room        */
 } list_t;
 
-/** @brief One control more. */
+/**
+ * @brief One control more.
+ * @param l the list; a full one takes none
+ * @param id the control
+ * @param arg its argument, 0 without
+ * @param r its rectangle, body pixels
+ */
 static void add(list_t *l, plane_ctl_id_t id, int arg, gfx_rect_t r)
 {
     if (l->n < l->max) {
@@ -47,14 +53,21 @@ static void add(list_t *l, plane_ctl_id_t id, int arg, gfx_rect_t r)
     }
 }
 
-/** @brief Whether the plane's own batch has a file to go on from. */
+/**
+ * @brief Whether the plane's own batch has a file to go on from.
+ * @return false while the file is read, when it is refused, and without a
+ *         batch
+ */
 static bool can_continue(void)
 {
     return pb.file == (uint8_t)PB_FILE_READY
            || pb.file == (uint8_t)PB_FILE_MISSING;
 }
 
-/** @brief RUNS. */
+/**
+ * @brief RUNS: the runs, what LIMIT RUN writes, the pulses, and the ways on.
+ * @param l the list being filled
+ */
 static void runs_parts(list_t *l)
 {
     for (int i = 0; i < 3; ++i) {
@@ -123,7 +136,10 @@ gfx_rect_t pb_low(int row, int half)
                                        UI_BTN_H);
 }
 
-/** @brief The rows of READY, and what goes with them. */
+/**
+ * @brief The rows of READY, and what goes with them.
+ * @param l the list being filled
+ */
 static void ready_parts(list_t *l)
 {
     if (pb_node_accept()) {
@@ -163,7 +179,10 @@ static void ready_parts(list_t *l)
     add(l, PLANE_C_HOLD, 0, ui_footer_rect(UI_FOOTER_HOLD));
 }
 
-/** @brief A run's asks and its STOP RUN. */
+/**
+ * @brief A run's asks and its STOP RUN.
+ * @param l the list being filled
+ */
 static void running_parts(list_t *l)
 {
     if (pb.ask && pb.asked.kind == SERVO_ASK_MOVE) {
@@ -179,7 +198,11 @@ static void running_parts(list_t *l)
     add(l, PLANE_C_HOLD, 0, ui_footer_rect(UI_FOOTER_HOLD));
 }
 
-/** @brief RESULT. */
+/**
+ * @brief RESULT: the ways on, SAVE AGAIN while a save failed, and SKIP while
+ *        the position is open.
+ * @param l the list being filled
+ */
 static void result_parts(list_t *l)
 {
     const bool again = pb.failed != (uint8_t)PLANE_ST_OK;
@@ -220,9 +243,12 @@ unsigned pb_still_open(void)
     return open;
 }
 
-/** @brief The END: REPEAT, or RUN where there is no result, on each row that
+/**
+ * @brief The END: REPEAT, or RUN where there is no result, on each row that
  *         takes part.  The row itself takes no tap.  CONTINUE while a
- *         position is open and the results are on the card. */
+ *         position is open and the results are on the card.
+ * @param l the list being filled
+ */
 static void end_parts(list_t *l)
 {
     const plane_t *p = plane_ctl_plane();
@@ -251,7 +277,10 @@ static void end_parts(list_t *l)
     add(l, PLANE_C_DONE, 0, ui_footer_rect(UI_FOOTER_SETTINGS));
 }
 
-/** @brief BATCH: the dots, and what the step offers. */
+/**
+ * @brief BATCH: the dots, and what the step offers.
+ * @param l the list being filled
+ */
 static void batch_parts(list_t *l)
 {
     const plane_step_t step = (plane_step_t)pb.b.step;
@@ -321,7 +350,12 @@ int pb_parts(plane_part_t *out, int n, int max)
 
 /* ------------------------------------------------------------- the words */
 
-/** @brief RESULT's way on by the next surface's name. */
+/**
+ * @brief RESULT's way on by the next surface's name.
+ * @param buf room for the text
+ * @param n its size, bytes
+ * @return the text; the way to the list when no position is open
+ */
 static const char *next_text(char *buf, size_t n)
 {
     const plane_key_t key = plane_batch_after(&pb.b);
@@ -335,7 +369,12 @@ static const char *next_text(char *buf, size_t n)
     return buf;
 }
 
-/** @brief The step's one way on. */
+/**
+ * @brief The step's one way on.
+ * @param buf room for a formatted text
+ * @param n its size, bytes
+ * @return the text in the language in force
+ */
 static const char *go_on_text(char *buf, size_t n)
 {
     switch ((plane_step_t)pb.b.step) {
@@ -348,7 +387,14 @@ static const char *go_on_text(char *buf, size_t n)
     }
 }
 
-/** @brief The words that go with an argument. */
+/**
+ * @brief The words that go with an argument.
+ * @param id the control
+ * @param arg its argument
+ * @param buf room for a formatted text
+ * @param n its size, bytes
+ * @return the words; "" for a control without any
+ */
 static const char *arg_label(plane_ctl_id_t id, int arg, char *buf, size_t n)
 {
     switch (id) {
@@ -386,7 +432,11 @@ static const char *arg_label(plane_ctl_id_t id, int arg, char *buf, size_t n)
     }
 }
 
-/** @brief Whether the batch has run a position. */
+/**
+ * @brief Whether the batch has run a position.
+ * @param key the position; one out of range gives false
+ * @return false for an open one and for one left out
+ */
 static bool has_result(plane_key_t key)
 {
     if (key >= PLANE_KEYS) {
@@ -442,7 +492,11 @@ const char *pb_label(plane_ctl_id_t id, int arg, char *buf, size_t n)
 
 /* --------------------------------------------------------------- the taps */
 
-/** @brief A control of RUNS. */
+/**
+ * @brief A control of RUNS.
+ * @param p the control tapped
+ * @return false for one that is none of RUNS'
+ */
 static bool act_runs(const plane_part_t *p)
 {
     if (pb.starting) {

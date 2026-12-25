@@ -90,7 +90,11 @@ float rpbb_mod_refresh_duty(const rpbb_mod_cfg_t *cfg)
            (float)cfg->refresh_interval;
 }
 
-/** @brief Clamp @p x to 0 .. 1. */
+/**
+ * @brief Clamp @p x to 0 .. 1.
+ * @param x a duty
+ * @return the duty, 0 to 1
+ */
 static float clamp01(float x)
 {
     if (x < 0.0f) {

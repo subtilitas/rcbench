@@ -38,7 +38,10 @@ typedef struct {
     uint32_t edges[2];      /**< level changes on GP4, GP5 */
 } cls_t;
 
-/** @brief Close the open transaction and count the line its START and STOP name. */
+/**
+ * @brief Close the open transaction and count the line its START and STOP name.
+ * @param c the classifier; the last rise is the STOP
+ */
 static void end_tx(cls_t *c)
 {
     const uint8_t stop_line = c->rise_line;
@@ -49,7 +52,13 @@ static void end_tx(cls_t *c)
     }
 }
 
-/** @brief One filtered level change of @p line to @p level at @p t. */
+/**
+ * @brief One filtered level change of @p line to @p level at @p t.
+ * @param c the classifier
+ * @param t when, sample index
+ * @param line INJ_LINE_GP4 or INJ_LINE_GP5
+ * @param level 1 high, 0 low; the level it has already does nothing
+ */
 static void apply(cls_t *c, uint32_t t, uint8_t line, uint8_t level)
 {
     const uint8_t before = c->s;
@@ -91,7 +100,12 @@ static void apply(cls_t *c, uint32_t t, uint8_t line, uint8_t level)
     }
 }
 
-/** @brief Emit the pending changes due by @p t, earliest first. */
+/**
+ * @brief Emit the pending changes due by @p t, earliest first.
+ * @param c the classifier
+ * @param p the waiting change of GP4 and of GP5
+ * @param t the sample reached; a change INJ_LINE_GLITCH samples old is due
+ */
 static void flush(cls_t *c, pend_t p[2], uint32_t t)
 {
     for (;;) {

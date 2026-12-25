@@ -59,7 +59,11 @@ void pb_run_lost(void)
 
 /* ------------------------------------------------------------- the results */
 
-/** @brief Why the run ended, as the number the batch's file keeps. */
+/**
+ * @brief Why the run ended, as the number the batch's file keeps.
+ * @param r the run's result
+ * @return a PLANE_WHY_*, or the run's own code
+ */
 static uint16_t why_of(const servo_run_result_t *r)
 {
     switch (pb.move) {
@@ -195,7 +199,11 @@ static void fill_row(void)
     }
 }
 
-/** @brief How a verdict counts in the batch. */
+/**
+ * @brief How a verdict counts in the batch.
+ * @param r the run's result
+ * @return how the batch counts it
+ */
 static plane_ended_t ended_as(const servo_run_result_t *r)
 {
     switch (r->verdict) {
@@ -231,8 +239,11 @@ const plane_learned_t *pb_way_now(void)
                                    : &none;
 }
 
-/** @brief What a person said of the direction stays only with a PASS: a run
- *         that ended otherwise asks again. */
+/**
+ * @brief What a person said of the direction stays only with a PASS: a run
+ *         that ended otherwise asks again.
+ * @param passed whether the run ended with a PASS
+ */
 static void way_settles(bool passed)
 {
     if (pb.way_new && passed) {
@@ -431,8 +442,11 @@ static void ask_tick(void)
 
 /* --------------------------------------------------------------- the frame */
 
-/** @brief CENTERING's next port: started once it is ready, on the hold of
- *         the first; not in time, it waits for a hold of its own. */
+/**
+ * @brief CENTERING's next port: started once it is ready, on the hold of
+ *         the first; not in time, it waits for a hold of its own.
+ * @param dt_s the frame's time, s
+ */
 static void chain_tick(float dt_s)
 {
     if (!pb.chain) {
@@ -502,13 +516,23 @@ static void fire(void)
     }
 }
 
-/** @brief A number into the hash @p h, FNV-1a a word. */
+/**
+ * @brief A number into the hash @p h, FNV-1a a word.
+ * @param h the hash so far
+ * @param v the number
+ * @return the hash over it too
+ */
 static uint32_t mix(uint32_t h, uint32_t v)
 {
     return (h ^ v) * 16777619u;
 }
 
-/** @brief A text into it. */
+/**
+ * @brief A text into it.
+ * @param h the hash so far
+ * @param t the text
+ * @return the hash over its bytes and a 0 behind them
+ */
 static uint32_t mix_text(uint32_t h, const char *t)
 {
     for (; *t != '\0'; ++t) {

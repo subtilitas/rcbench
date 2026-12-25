@@ -103,7 +103,12 @@ bool plane_ctl_mounted(void) { return k.mounted; }
 
 uint32_t plane_ctl_revision(void) { return k.rev; }
 
-/** @brief A read or a save ended: the state, then the screen. */
+/**
+ * @brief A read or a save ended: the state, then the screen.
+ * @param op what was asked
+ * @param st the card's answer
+ * @param file how a file read parses; NULL without one
+ */
 static void answer(plane_req_op_t op, plane_st_t st,
                    const plane_file_res_t *file)
 {
@@ -160,7 +165,11 @@ static void without_card(void)
     }
 }
 
-/** @brief A batch's request into @p req; whether there is one. */
+/**
+ * @brief A batch's request into @p req; whether there is one.
+ * @param req receives it
+ * @return false when none is owed, or the rows do not format
+ */
 static bool next_batch(plane_req_t *req)
 {
     if (!k.owe_rows && !k.owe_batch) {
@@ -212,7 +221,11 @@ static bool next_move(plane_req_t *req)
     return true;
 }
 
-/** @brief The next request into @p req; whether there is one. */
+/**
+ * @brief The next request into @p req; whether there is one.
+ * @param req receives it; cleared first
+ * @return false when nothing is owed, or the plane does not format
+ */
 static bool next(plane_req_t *req)
 {
     memset(req, 0, sizeof(*req));
@@ -307,7 +320,10 @@ bool plane_ctl_tick(const plane_feed_t *f, plane_req_t *req)
     return k.busy;
 }
 
-/** @brief A read's answer: the plane held is replaced only by a whole one. */
+/**
+ * @brief A read's answer: the plane held is replaced only by a whole one.
+ * @param d the answer; the file is in s_buf
+ */
 static void take_read(const plane_done_t *d)
 {
     if (d->result != (uint8_t)PLANE_ST_OK) {
@@ -326,7 +342,10 @@ static void take_read(const plane_done_t *d)
     answer(PLANE_REQ_READ, PLANE_ST_OK, &r);
 }
 
-/** @brief A save's answer. */
+/**
+ * @brief A save's answer.
+ * @param d the answer: the result, the name and the file's checksum
+ */
 static void take_save(const plane_done_t *d)
 {
     if (d->result == (uint8_t)PLANE_ST_OK) {
@@ -377,7 +396,10 @@ static void sweep_on(const plane_done_t *d)
     }
 }
 
-/** @brief A batch's file: its rows, or none and why. */
+/**
+ * @brief A batch's file: its rows, or none and why.
+ * @param d the answer; the file is in s_buf
+ */
 static void take_batch(const plane_done_t *d)
 {
     if (d->result != (uint8_t)PLANE_ST_OK) {
@@ -405,9 +427,13 @@ static void take_look(const plane_done_t *d)
     plane_screen_looked(PLANE_ST_OK, &r);
 }
 
-/** @brief Ask for a page of the list: from @p from on, that name too with
- *         @p incl, towards the top with @p back.  @p side says whether planes
- *         are on the side it starts from.  The rows of before are gone. */
+/**
+ * @brief Ask for a page of the list. The rows of before are gone.
+ * @param from the name it starts from; "" for the list's end on that side
+ * @param incl that name too
+ * @param back towards the top
+ * @param side planes are on the side it starts from
+ */
 static void begin_page(const char *from, bool incl, bool back, bool side)
 {
     (void)snprintf(k.from, sizeof(k.from), "%s", from);
@@ -444,8 +470,11 @@ static void end_page(void)
     k.list = (uint8_t)PLANE_LIST_READY;
 }
 
-/** @brief A list's answer: the page goes on until it is full and one more
- *         is seen, or the card has no other. */
+/**
+ * @brief A list's answer: the page goes on until it is full and one more
+ *         is seen, or the card has no other.
+ * @param d the answer: some of the planes, and the last name looked at
+ */
 static void take_list(const plane_done_t *d)
 {
     if (k.owe_list) {

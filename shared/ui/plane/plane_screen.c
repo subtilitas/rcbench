@@ -176,7 +176,10 @@ void plane_screen_show(const char *name, int batch)
     pl_go_on_list();
 }
 
-/** @brief The home tag: one level up, or what covers the page closes. */
+/**
+ * @brief The home tag: one level up, or what covers the page closes.
+ * @return false when the screen is to be left
+ */
 static bool back(void)
 {
     if (v.pop != (uint8_t)PLANE_POP_NONE) {
@@ -266,8 +269,12 @@ static void relist(void)
     }
 }
 
-/** @brief A plane read: PLANE opens on it, or the band says why not.  After
- *         READ AGAIN the plane held stays with its changes then. */
+/**
+ * @brief A plane read: PLANE opens on it, or the band says why not.  After
+ *         READ AGAIN the plane held stays with its changes then.
+ * @param st the card's answer
+ * @param file how the file reads; NULL when it was not read
+ */
 static void opened(plane_st_t st, const plane_file_res_t *file)
 {
     if (st != PLANE_ST_OK || file == NULL) {
@@ -293,8 +300,11 @@ static void opened(plane_st_t st, const plane_file_res_t *file)
     v.want[0] = '\0';
 }
 
-/** @brief A save ended: said in the band; CREATE goes on to the drawing, a
- *         save out of the question leaves the plane. */
+/**
+ * @brief A save ended: said in the band; CREATE goes on to the drawing, a
+ *         save out of the question leaves the plane.
+ * @param st the card's answer
+ */
 static void saved(plane_st_t st)
 {
     const bool leave = v.leave_after, created = v.creating;
@@ -464,8 +474,11 @@ bool pl_stops_at(int x, int y)
            && gfx_rect_contains(plane_screen_part(PLANE_C_HOLD, 0), x, y);
 }
 
-/** @brief A frame: the batch, the hold on OVERWRITE or DELETE and its
- *         flash. */
+/**
+ * @brief A frame: the batch, the hold on OVERWRITE or DELETE and its
+ *         flash.
+ * @param dt_s the frame's time, s
+ */
 static void tick(float dt_s)
 {
     pb_tick(dt_s);
@@ -484,10 +497,18 @@ static void tick(float dt_s)
     }
 }
 
-/** @brief Whether something covers the page. */
+/**
+ * @brief Whether something covers the page.
+ * @return true while one does
+ */
 static bool covered(void) { return v.pop != (uint8_t)PLANE_POP_NONE; }
 
-/** @brief FNV-1a over a text. */
+/**
+ * @brief FNV-1a over a text.
+ * @param h the hash so far
+ * @param t the text
+ * @return the hash over it too
+ */
 static uint32_t mix(uint32_t h, const char *t)
 {
     for (; *t != '\0'; ++t) {
@@ -496,7 +517,10 @@ static uint32_t mix(uint32_t h, const char *t)
     return h;
 }
 
-/** @brief What the screen shows, as one number: a change repaints it. */
+/**
+ * @brief What the screen shows, as one number: a change repaints it.
+ * @return the number, never 0: a framebuffer that holds 0 is not drawn yet
+ */
 static uint32_t signature(void)
 {
     uint32_t h = 2166136261u;
@@ -513,14 +537,21 @@ static uint32_t signature(void)
     return (h != 0u) ? h : 1u;
 }
 
-/** @brief Whether a question or the keyboard takes the whole body, so the
- *         page under it need not be drawn. */
+/**
+ * @brief Whether a question or the keyboard takes the whole body, so the
+ *         page under it need not be drawn.
+ * @return true while one does
+ */
 static bool page_hidden(void)
 {
     return pl_question() || v.pop == (uint8_t)PLANE_POP_KEYS;
 }
 
-/** @brief The page, whole, once per framebuffer after each change. */
+/**
+ * @brief The page, whole, once per framebuffer after each change.
+ * @param c the canvas
+ * @param buffer_index the framebuffer drawn into; a negative one counts as 0
+ */
 static void render(gfx_canvas_t *c, int buffer_index)
 {
     const unsigned n = sizeof(v.drawn) / sizeof(v.drawn[0]);
