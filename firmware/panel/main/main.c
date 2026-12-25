@@ -637,7 +637,7 @@ static void servo_testing_told(bool running)
 
 /** @brief A servo run holds the bench, its start's steps and its LEAVE
  *         included; stored by the SERVO screen (servo_screen_on_held()). */
-static atomic_bool s_servo_held;
+atomic_bool s_servo_held;
 /** @brief The control task's judgement of it (log_cadence_held()). */
 static log_cadence_held_t s_log_held;
 
@@ -645,7 +645,7 @@ static log_cadence_held_t s_log_held;
  *         column (log_event.h): the kept event one atomic word that
  *         log_event_here() sets from any task, the gap the control task's. */
 static log_event_run_t s_log_ev;
-/** @brief The first STOP or error since a servo run took the bench, for the
+/** @brief The first STOP or error since a servo run's first step, for the
  *         run's own report and CSV; noted beside s_log_ev, whose run the
  *         automatic log does not start then. */
 static log_event_run_t s_servo_ev;
@@ -657,10 +657,13 @@ static log_event_run_t s_servo_ev;
  */
 static void servo_held_told(bool held)
 {
-    if (held) {
-        log_event_run_start(&s_servo_ev);
-    }
     atomic_store(&s_servo_held, held);
+}
+
+/** @brief A servo run takes its first step: the events before are not its. */
+static void servo_error_began(void)
+{
+    log_event_run_start(&s_servo_ev);
 }
 
 /**
@@ -1090,7 +1093,7 @@ void app_main(void)
     ui_router_init();
     servo_screen_on_testing(servo_testing_told);
     servo_screen_on_held(servo_held_told);
-    servo_screen_error_from(servo_error_from);
+    servo_screen_error_from(servo_error_from, servo_error_began);
     /*
      * The outputs screen hands its choice back through here.  It runs on
      * app_main and the link belongs to the control task, so this queues the

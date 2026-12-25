@@ -125,6 +125,7 @@ typedef struct {
 typedef struct {
     servo_seq_t seq;        /**< ARM + START's steps                     */
     uint8_t stop_why;       /**< servo_test_abort_t that stopped them    */
+    bool    stop_site;      /**< the failure's line names an error's site */
     servo_seq_need_t need;  /**< what the sequence under way needs        */
     int         pressed;    /**< the row a tap is on, -1 for none        */
     uint8_t     press_id;   /**< that contact's track id                 */

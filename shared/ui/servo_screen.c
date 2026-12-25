@@ -684,6 +684,10 @@ typedef struct {
 static testing_tell_t s_tell;
 /** @brief servo_screen_on_held()'s. */
 static testing_tell_t s_held;
+/** @brief A run, its steps or its LEAVE are under way. */
+static bool s_takes;
+/** @brief It is on a servo node's port: the bench stays a person's. */
+static bool s_on_node;
 
 /** @brief @p is told where it differs from the last.  @param t Whom to tell.
  *         @param is What is so now. */
@@ -703,8 +707,14 @@ void test_tell(void)
                          || servo_limrun_running(&s.lim)
                          || servo_rauto_running(&s.ra.run);
     tell(&s_tell, running);
-    tell(&s_held, running || s.lim_leaving || s.ra.leaving
-                      || (svs_seq_busy() && !drive_shown()));
+    const bool takes = running || s.lim_leaving || s.ra.leaving
+                       || (svs_seq_busy() && !drive_shown());
+    if (takes && !s_takes) {
+        s_on_node = nr_on();
+        svs_error_begin();
+    }
+    s_takes = takes;
+    tell(&s_held, takes && !s_on_node);
 }
 
 void servo_screen_on_testing(void (*told)(bool running))
@@ -732,6 +742,7 @@ void servo_screen_service(void)
 {
     lim_leave_follow();
     rauto_leave_follow();
+    test_tell();    /* a LEAVE over; no window need come after it */
     test_ended();
     test_restore_service();
     servo_orig_keep_follow();

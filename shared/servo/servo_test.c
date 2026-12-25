@@ -281,7 +281,7 @@ static void end_line(servo_test_t *t)
     snprintf(&t->scratch[at], cap - at, "%s",
              t->rows == 0u ? t->cfg.info : "");
     servo_run_end_word(&t->scratch[at], cap - at,
-                       servo_test_abort_name(t->why));
+                       servo_str(servo_test_why_str(t)));
 }
 
 servo_test_out_t servo_test_peek(servo_test_t *t, const char **text)
@@ -482,6 +482,7 @@ static void finish(servo_test_t *t, servo_test_abort_t why, uint32_t now_ms)
     enc_close(t);
     t->state  = SERVO_TEST_DONE;
     t->why    = why;
+    t->error  = SERVO_TEST_AB_NONE;
     t->end_ms = now_ms;
     t->phase  = SERVO_TEST_PH_NONE;
     t->pend.off     = true;

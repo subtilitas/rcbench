@@ -221,6 +221,16 @@ servo_run_code_t svs_code_limit(servo_limrun_why_t why,
 void svs_error_limit(void);
 /** @brief RUDDER AUTO's, as svs_error_limit(). */
 void svs_error_rauto(void);
+/** @brief A run takes the bench or a node's port: its first STOP or error is
+ *         noted from here on (servo_screen_error_from()'s @c began). */
+void svs_error_begin(void);
+/** @brief What ended the start's steps, for the failure's line: the error's
+ *         site, what of the bench or the node it was, else STOP.
+ *  @return the text */
+const char *svs_error_cause(void);
+/** @brief Whether the steps' failure on show names an error's site.
+ *  @return true then */
+bool svs_error_start(void);
 
 /** @brief The code of RUDDER AUTO's reason.
  *  @param why it  @param test its servo_test_abort_t

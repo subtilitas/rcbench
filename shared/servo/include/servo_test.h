@@ -692,6 +692,9 @@ typedef struct {
     servo_test_state_t state;  /**< idle, running or done */
     servo_test_phase_t phase;  /**< the phase of the running step */
     servo_test_abort_t why;  /**< why it was aborted */
+    servo_test_abort_t error;  /**< the error behind @c why, by its site
+                                    (SERVO_TEST_AB_ERROR on), which the
+                                    caller names; else NONE */
     uint32_t start_ms,   /**< when the run started, ms */
              end_ms;     /**< when it ended, ms */
     uint32_t phase_ms;      /**< when the phase began                    */
@@ -1241,6 +1244,14 @@ servo_str_t servo_test_verdict_str(servo_test_verdict_t v);
  * @return name of the phase.
  */
 const char *servo_test_phase_name(servo_test_phase_t ph);
+/**
+ * @brief The table entry the screen, the report and the CSV name an aborted
+ *        run's reason by: the error behind it where the caller named one.
+ *
+ * @param t Run state.
+ * @return the entry.
+ */
+servo_str_t servo_test_why_str(const servo_test_t *t);
 /**
  * @brief English name of an abort reason.
  *

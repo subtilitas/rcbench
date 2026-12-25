@@ -1035,19 +1035,9 @@ static void name_failure(const char *refused)
         snprintf(cause, sizeof(cause), "%s",
                  refused != NULL ? refused : TR(RA_REFUSED));
         break;
-    default: {
-        /* What of the bench ended the steps, by name; else a STOP. */
-        const servo_test_abort_t why = (servo_test_abort_t)s.rdy.stop_why;
-        const bool named = why == SERVO_TEST_AB_LINK
-                           || why == SERVO_TEST_AB_FAULT
-                           || why == SERVO_TEST_AB_SNODE_STOP
-                           || why == SERVO_TEST_AB_SNODE_ERROR
-                           || why == SERVO_TEST_AB_SNODE_LOST
-                           || why == SERVO_TEST_AB_WIN_STALE;
-        snprintf(cause, sizeof(cause), "%s",
-                 named ? ui_servo_str(servo_test_abort_str(why)) : "STOP");
+    default:
+        snprintf(cause, sizeof(cause), "%s", svs_error_cause());
         break;
-    }
     }
     snprintf(s.rdy.fail_buf, sizeof(s.rdy.fail_buf), TR(SQ_FAILED),
              part_name(p), cause);

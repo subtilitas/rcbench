@@ -1624,9 +1624,11 @@ report, the card and the CSV name it with its site, `ERROR LIMIT` or
 `ERROR DIAL`, in the words of the automatic logs' `event` column
 ([Events](Screens.md#events-in-a-run-file)); `ERROR` alone is an error with
 no site named. This holds for LIMIT RUN and RUDDER AUTO as well. The first
-STOP or error since the run's start counts. A cause the run found itself, a
-tripped supply or a silent meter, keeps its own words. Firmware 0.24.0 and
-older name no site.
+STOP or error since the run's start counts. A failed session of the
+programmer after an error names that error. A cause the run found itself, a
+tripped supply or a silent meter, keeps its own words. The number of the
+reason ([Reason codes](#reason-codes)) stays that of what the run saw, 102
+for a lost link. Firmware 0.24.0 and older name no site.
 
 An error switches the
 bench to SAFE in place of the release: the supply not answering or tripped,
@@ -2314,7 +2316,8 @@ NOT ARMED IN 500ms`, `FAILSAFE CLEAR FAILED: STILL LATCHED AFTER 500ms`,
 hold it 2s.` at once where a FAULT 01 read after the supply's ON refuses
 PROG 5V or the PD mini, `Supply refused to switch on: no heartbeat (FAULT
 10). Check stop button and heartbeat wire.` at once where FAULT 10 does, `<step> FAILED: <reason>` for a row that turns red on
-the way, `<step> FAILED: STOP` for a tap on the hold, a STOP or a touch
+the way, `<step> FAILED: ERROR LIMIT` for an error of the bench by its site,
+`<step> FAILED: STOP` for a tap on the hold, a STOP or a touch
 loss. The failure's band goes when the screen is left. A red row names
 the step of its own part: a supply row names PROG 5V or PD MINI, `PROG 5V FAILED: PROGRAMMING: SERVO RAIL BELOW 4.8V` for a
 rail that stays low for the read-back's 1000ms after the 5V reads back ON; PORT PWM's row names PORT
@@ -2954,9 +2957,10 @@ LIMIT RUN's and RUDDER AUTO's) ends with the SERVO LABEL block:
   of the hold to SAFE and the supply off after the end, 2000ms at most for the
   supply. One that is open ends there. With USER LOGS OFF these runs
   leave no file; CENTER never writes one. The same holds for
-  a run that PLANE starts. On a servo node's port a LIMIT RUN or RUDDER AUTO
-  does leave the node's own log, `RSRVnnn.CSV` in the Auto log folder with
-  Auto logs ON: one row a window of the node ([format](#log)).
+  a run that PLANE starts. On a servo node's port the
+  bench is not the run's: its automatic logs, `SUPPLnnn.CSV` for one, go on.
+  A LIMIT RUN or RUDDER AUTO there leaves the node's own log, `RSRVnnn.CSV` in the Auto log folder with
+  Auto logs ON, too: one row a window of the node ([format](#log)).
 - Without an active servo every run goes to its log folder,
   `ATESTnnn.CSV` and the like.
 - A scan of a servo with runs on the card sets DUT NAME from its
@@ -3919,7 +3923,7 @@ verdict is ABORTED, FAIL or NOT STARTED. The names are those of
 | 3 | `SERVO_RUN_C_SETTINGS` | a setting of the run changed |
 | 4 | `SERVO_RUN_C_DECLINED` | a question of the run answered with its end |
 | 5 | `SERVO_RUN_C_NO_ANSWER` | no answer in time: 30s, 300s for an end near the center |
-| 100 | `SERVO_RUN_C_BENCH_STOP` | a stop no person pressed: the far end, a dead touch, an error. The reason's text names the error's site, `ERROR TOUCH` |
+| 100 | `SERVO_RUN_C_BENCH_STOP` | a stop no person pressed: the far end, a dead touch, an error. The text of this and any other reason names the site of an error behind it, `ERROR TOUCH` |
 | 101 | `SERVO_RUN_C_DISARMED` | the bench went SAFE under the run, by DISARM or by an error |
 | 102 | `SERVO_RUN_C_LINK` | the link to the IOmcu lost |
 | 103 | `SERVO_RUN_C_TOUCH` | touch events lost |

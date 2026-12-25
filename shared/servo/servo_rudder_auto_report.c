@@ -777,6 +777,9 @@ servo_str_t servo_rauto_why_str(const servo_rauto_t *r)
     if (r == NULL) {
         return SERVO_STR_AB_NONE;
     }
+    if (r->error != SERVO_TEST_AB_NONE) {
+        return servo_test_abort_str(r->error);
+    }
     switch (r->why) {
     case SERVO_RAUTO_WHY_TEST:      return servo_test_abort_str(r->test_why);
     case SERVO_RAUTO_WHY_HARD:      return SERVO_STR_L_WHY_HARD;

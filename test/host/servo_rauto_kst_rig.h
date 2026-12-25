@@ -399,6 +399,8 @@ static inline uint16_t ra_rail_mv(void)
  *         kst_ui_service() does it (panel_render.c); false: every 1ms, for
  *         the cases that look at a command's own ms. */
 static bool ra_framed;
+/** @brief No window, no angle and no supply reading arrives. */
+static bool ra_mute;
 
 static inline void ra_ms(uint32_t ms)
 {
@@ -444,14 +446,18 @@ static inline void ra_ms(uint32_t ms)
             ra.win_end += 50u;
             ra.sum = 0.0f;
             ra.n = 0u;
-            servo_screen_window(&w, SERVO_SOURCE_INA3221, 2u);
+            if (!ra_mute) {
+                servo_screen_window(&w, SERVO_SOURCE_INA3221, 2u);
+            }
         }
-        if (ra.imu) {
+        if (ra_mute) {
+            /* nothing to read */
+        } else if (ra.imu) {
             ra_imu();
         } else if (ra.enc && g_rig.ms % 40u == 0u) {
             ra_encoder();
         }
-        if (ra.pd_poll && g_rig.ms % 100u == 0u) {
+        if (!ra_mute && ra.pd_poll && g_rig.ms % 100u == 0u) {
             g_rig.sup_off_held = g_rig.sup_off_held
                                  && kst_prog_state(M) != KST_PROG_PWM;
             ra_pd_reading(g_rig.sup_on);

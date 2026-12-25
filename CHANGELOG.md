@@ -11,7 +11,8 @@ history is in git.
   run, beside the file of the run itself. ARM on LIVE, SWEEP and RUDDER writes one as before
   ([Labelled servos: filing](docs/Servo.md#labelled-servos-filing)).
 - The report, the card and the CSV of LIMIT RUN, RUDDER AUTO and the AUTOMATIC TEST name the error that ended
-  a run with its site, `ERROR LIMIT` or `ERROR DIAL`; `STOP` is a pressed one. Each error read `STOP`. The last
+  a run with its site, `ERROR LIMIT` or `ERROR DIAL`; `STOP` is a pressed one. Each error read `STOP`. The line
+  of a start that failed and PLANE's result name it too. The last
   row of the CSV holds it as `end=` in `info`, which an older image and the log viewer show in the table and
   skip ([Logs](docs/Screens.md#logs)).
 - Safety: a write of a KST or Chaservo servo's NEUTRAL that was cut keeps CENTER of a PLANE batch from

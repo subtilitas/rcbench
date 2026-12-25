@@ -1094,6 +1094,12 @@ static log_event_t event_from(void)
     return g_event;
 }
 
+/** @brief servo_screen_error_from()'s: the events before are not this run's. */
+static void event_began(void)
+{
+    g_event = (log_event_t){ 0u, 0u };
+}
+
 /* A TEST stopped by an error names its site in ATESTnnn.TXT, in the CSV's last
  * row and on the card; a pressed STOP reads STOP.  The last row is a row of
  * its own with every reading empty and as many cells as the header; a run to
@@ -1102,8 +1108,8 @@ TEST_CASE(a_stopped_test_names_the_error_or_the_stop)
 {
     for (int i = 0; i < 3; ++i) {
         bench_on_ina();
-        g_event = (log_event_t){ 0u, 0u };
-        servo_screen_error_from(event_from);
+        g_event = (log_event_t){ LOG_EVT_ERROR, LOG_SITE_CARD };
+        servo_screen_error_from(event_from, event_began);
         hold_start(2.3f);
         bench_frames(3000u);
         CHECK(servo_screen_testing());
@@ -1140,7 +1146,7 @@ TEST_CASE(a_stopped_test_names_the_error_or_the_stop)
         if (i < 2) {
             CHECK(strstr(bench.csv_last, ";;;;;;;;;;;;") != NULL);
         }
-        servo_screen_error_from(NULL);
+        servo_screen_error_from(NULL, NULL);
     }
 }
 

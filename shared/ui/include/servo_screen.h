@@ -589,7 +589,8 @@ void servo_screen_on_testing(void (*told)(bool running));
  * bench and with false when it gives it back: from the first of its start's
  * steps, before they switch a supply on or arm, to its end, the
  * programmer's LEAVE after it included.  The steps of ARM on LIVE, SWEEP and
- * RUDDER are a person's and tell nothing.  Called as
+ * RUDDER are a person's and tell nothing, nor does a run on a servo node's
+ * port, which leaves the bench's outputs alone.  Called as
  * servo_screen_on_testing()'s is.  The panel's automatic log stays away
  * between the two (log_cadence_held()).
  *
@@ -598,14 +599,16 @@ void servo_screen_on_testing(void (*told)(bool running));
 void servo_screen_on_held(void (*told)(bool held));
 
 /**
- * @brief @p from gives the first STOP or error since servo_screen_on_held()'s
- * last true (log_event_first()).  Asked where a run has ended, on the task
+ * @brief @p from gives the first STOP or error since @p began was called last
+ * (log_event_first()): at a run's first step, on the bench or a servo node's
+ * port.  Asked where a run has ended, on the task
  * that runs the screen: the run's report, its CSV's last row and its card then
  * read `ERROR LIMIT` for an error, and `STOP` for a pressed one.
  *
  * @param from the source; NULL for none, and every stop reads `STOP`
+ * @param began notes the first one from here on; NULL for none
  */
-void servo_screen_error_from(log_event_t (*from)(void));
+void servo_screen_error_from(log_event_t (*from)(void), void (*began)(void));
 
 /**
  * @brief Why the INA3221 is not the servo rail's meter now (servo_source_why()),

@@ -160,6 +160,12 @@ const char *servo_test_phase_name(servo_test_phase_t ph)
     return servo_str(servo_test_phase_str(ph));
 }
 
+servo_str_t servo_test_why_str(const servo_test_t *t)
+{
+    return servo_test_abort_str(t->error != SERVO_TEST_AB_NONE ? t->error
+                                                               : t->why);
+}
+
 const char *servo_test_abort_name(servo_test_abort_t why)
 {
     return servo_str(servo_test_abort_str(why));

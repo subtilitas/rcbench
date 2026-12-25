@@ -134,7 +134,9 @@ way it went. Answer as seen from behind.
 
 ![A pass, and where the node goes](img/plane-batch-pass.png)
 
-The result says PASS, or what happened and what to check. Then the card names the
+The result says PASS, or what happened and what to check. Where an error of the
+bench is behind it, a line between them names its site, `ERROR LINK`; the
+batch's file keeps the number of the reason alone. Then the card names the
 surface the node goes to next. STOP switches every output off at once, whenever it is
 pressed. A run that fails after it wrote leaves other values in the servo: the card says
 so. RESTORE on SERVO > KST, or SERVO > HITEC for a Hitec servo, gives the old ones back.

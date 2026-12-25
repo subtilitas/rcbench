@@ -5288,8 +5288,10 @@ gedrückten STOP und `end=ERROR LIMIT` für einen Fehler mit seinem Ort
 haben ihn. Ist die Zeile auch die erste, steht er hinter der Beschreibung und
 entfällt, wenn die Zelle über 207 Zeichen käme. LOGS, der Vergleich und der
 Log-Viewer zeigen die Zelle in der Tabelle und lesen keinen Wert daraus, auch
-die von Firmware 0.24.0 und älter. Eine Datei ohne den Schlüssel lief bis zu
-ihrem Ende oder stammt von einer solchen Firmware.
+die von Firmware 0.24.0 und älter. Ohne den Schlüssel ist die Datei eines
+Laufs, der sein Ende erreichte oder als NICHT BESTANDEN endete, dessen Zelle
+keinen Platz hatte, oder die einer solchen Firmware; den Ausgang nennt der
+Bericht.
 
 Ein Schlüssel mit leerem Wert fehlt. In einem Wert wird jedes `&`, `=`, `;`,
 `"` und Steuerzeichen als `_` geschrieben: `MG90S "2"` liest sich zurück als

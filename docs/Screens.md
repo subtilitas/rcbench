@@ -4879,7 +4879,9 @@ report's reason in English, `end=STOP` for a pressed STOP and
 follows the description, and is left out where the cell would pass 207
 characters. LOGS, the comparison and the log viewer show the cell in the
 table and read no figure from it, those of firmware 0.24.0 and older
-included. A file without the key ran to its end or is from such a firmware.
+included. A file without the key is of a run that reached its end or ended
+as FAIL, or whose cell had no room, or of such a firmware; the report names
+the end of each.
 
 A key with an empty value is left out. Inside a value each `&`, `=`, `;`,
 `"` and control character is written `_`: `MG90S "2"` reads back as

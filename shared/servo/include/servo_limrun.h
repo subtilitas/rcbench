@@ -700,6 +700,8 @@ typedef struct {
                                  verdict is end_verdict                   */
     servo_limrun_why_t   why;  /**< why it failed or was aborted */
     servo_test_abort_t   test_why;  /**< the servo_test_abort_t when why is SERVO_LIMRUN_WHY_TEST */
+    servo_test_abort_t   error;  /**< the error behind @c why, by its site,
+                                      which the caller names; else NONE */
     uint32_t start_ms,   /**< when the run started, ms */
              end_ms,     /**< when it ended, ms */
              phase_ms;   /**< when the current phase began, ms */

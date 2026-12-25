@@ -1768,9 +1768,11 @@ beendet, nennen Bericht, Karte und CSV ihn mit seinem Ort, `ERROR LIMIT` oder
 ([Ereignisse](Screens-de.md#ereignisse-in-einer-laufdatei)); `ERROR` allein
 ist ein Fehler ohne genannten Ort. Das gilt ebenso für LIMIT RUN und
 RUDER AUTO. Es zählt der erste STOP oder Fehler seit dem Start des Laufs. Eine
+nach einem Fehler gescheiterte Session des Programmers nennt diesen Fehler. Eine
 Ursache, die der Lauf selbst fand, ein abgeschaltetes Netzteil oder ein
-stummes Messgerät, behält ihre eigenen Wörter. Firmware 0.24.0 und älter
-nennt keinen Ort.
+stummes Messgerät, behält ihre eigenen Wörter. Die Kennzahl des Grundes
+([Kennzahlen](#kennzahlen-der-gründe)) bleibt die dessen, was der Lauf sah,
+102 bei verlorenem Link. Firmware 0.24.0 und älter nennt keinen Ort.
 
 Ein
 Fehler schaltet den Prüfstand statt der Freigabe auf SAFE: ein Netzteil, das
@@ -2452,7 +2454,8 @@ dann halte STOP 2s.` sofort, wenn ein nach dem ON der Versorgung gelesenes
 FEHLER 01 PROG 5V oder den PD mini abweist, `Netzteil bleibt aus: kein
 Heartbeat (FEHLER 10). Prüfe STOP-Taster und Heartbeat-Leitung.` sofort,
 wenn FEHLER 10 das tut, `<Schritt> FEHLGESCHLAGEN: <Grund>` für eine Zeile, die
-unterwegs rot wird, `<Schritt> FEHLGESCHLAGEN: STOP` für ein Tippen auf das
+unterwegs rot wird, `<Schritt> FEHLGESCHLAGEN: ERROR LIMIT` für einen Fehler
+des Prüfstands mit seinem Ort, `<Schritt> FEHLGESCHLAGEN: STOP` für ein Tippen auf das
 Halten, ein STOP oder einen Touch-Verlust. Das Band des Fehlers geht,
 wenn der Bildschirm verlassen wird. Eine rote Zeile nennt den Schritt
 ihres Teils: eine Versorgungszeile nennt PROG 5V oder PD MINI, `PROG 5V
@@ -3140,8 +3143,10 @@ und RUDER AUTO) endet mit dem Block SERVO-ETIKETT:
   abgeschalteten Versorgung nach dem Ende, für die Versorgung höchstens
   2000ms. Eine offene endet dort. Mit USER LOGS AUS hinterlassen diese Läufe
   keine Datei; ZUR MITTE schreibt nie eine. Das gilt auch für einen
-  Lauf, den MODELL startet. Am Anschluss eines Servomoduls schreibt ein
-  LIMIT RUN oder RUDER AUTO bei Auto-Aufzeichnungen EIN das Log des Moduls,
+  Lauf, den MODELL startet. Am Anschluss eines Servomoduls gehört
+  der Prüfstand nicht dem Lauf: seine Auto-Aufzeichnungen, etwa
+  `SUPPLnnn.CSV`, laufen weiter. Ein LIMIT RUN oder RUDER AUTO dort schreibt
+  bei Auto-Aufzeichnungen EIN auch das Log des Moduls,
   `RSRVnnn.CSV` im Ordner Auto-Aufzeichnungen: eine Zeile je Fenster des
   Moduls ([Format](#log)).
 - Ohne aktives Servo geht jeder Lauf in seinen Log-Ordner,
@@ -4180,7 +4185,7 @@ Namen sind die von `servo_run_code_t`.
 | 3 | `SERVO_RUN_C_SETTINGS` | eine Einstellung des Laufs geändert |
 | 4 | `SERVO_RUN_C_DECLINED` | eine Frage des Laufs mit seinem Ende beantwortet |
 | 5 | `SERVO_RUN_C_NO_ANSWER` | keine rechtzeitige Antwort: 30s, 300s für ein Ende nahe der Mitte |
-| 100 | `SERVO_RUN_C_BENCH_STOP` | ein Stopp, den niemand gedrückt hat: die Gegenstelle, ein toter Touch, ein Fehler. Der Text des Grundes nennt den Ort des Fehlers, `ERROR TOUCH` |
+| 100 | `SERVO_RUN_C_BENCH_STOP` | ein Stopp, den niemand gedrückt hat: die Gegenstelle, ein toter Touch, ein Fehler. Der Text dieses und jedes anderen Grundes nennt den Ort eines Fehlers dahinter, `ERROR TOUCH` |
 | 101 | `SERVO_RUN_C_DISARMED` | der Prüfstand ging im Lauf auf SAFE, durch DISARM oder durch einen Fehler |
 | 102 | `SERVO_RUN_C_LINK` | die Verbindung zur IOmcu verloren |
 | 103 | `SERVO_RUN_C_TOUCH` | Touch-Ereignisse verloren |

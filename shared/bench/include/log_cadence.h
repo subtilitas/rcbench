@@ -123,7 +123,8 @@ typedef struct {
  *
  * @param h         The state, zeroed before the first call.
  * @param run       true while a run or its start's steps are under way, its
- *                  LEAVE included (servo_screen_on_held()).
+ *                  LEAVE included (servo_screen_on_held()); none on a
+ *                  servo node's port.
  * @param armed     true while the bench is armed.
  * @param supply_on true while the supply output is on.
  * @param now_ms    The time, in ms.
