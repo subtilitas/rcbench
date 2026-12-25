@@ -468,6 +468,7 @@ static bool lim_work(uint32_t now)
  * @brief Board 4's channels back to PASS-THROUGH, one register a write: a
  *        channel whose pin a slot or a port holds is refused alone and
  *        stays BENCH.
+ * @param now the millisecond clock
  * @return true when a write went.
  */
 static bool do_pass_back(uint32_t now)

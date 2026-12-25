@@ -18,7 +18,12 @@
 /** @brief Short name for the state in this file. */
 #define v pl_v
 
-/** @brief The control under a point; id NONE off every one. */
+/**
+ * @brief The control under a point; id NONE off every one.
+ * @param x the column, body pixels
+ * @param y the line, body pixels
+ * @return the first one there
+ */
 static plane_part_t part_at(int x, int y)
 {
     plane_part_t all[PL_PARTS_MAX];
@@ -36,7 +41,10 @@ bool pl_pressed(plane_ctl_id_t id, int arg)
     return v.press && v.down.id == (uint8_t)id && v.down.arg == arg;
 }
 
-/** @brief A plane of the list opens; a damaged one says why it does not. */
+/**
+ * @brief A plane of the list opens; a damaged one says why it does not.
+ * @param row the row on the page, from 0; one past the last does nothing
+ */
 static void row_tapped(int row)
 {
     uint8_t n = 0u;
@@ -52,7 +60,13 @@ static void row_tapped(int row)
     plane_ctl_ask_open(e[i].name);
 }
 
-/** @brief A list's page turned, round at either end. */
+/**
+ * @brief A list's page turned, round at either end.
+ * @param page the page, from 0; it is moved
+ * @param count the list's rows
+ * @param rows the rows a page shows
+ * @param by +1 or -1
+ */
 static void turn(int16_t *page, int count, int rows, int by)
 {
     const int pages = (count + rows - 1) / rows;
@@ -61,7 +75,10 @@ static void turn(int16_t *page, int count, int rows, int by)
     }
 }
 
-/** @brief A count's button. */
+/**
+ * @brief A count's button.
+ * @param arg plane_count_arg()'s: the count and its value
+ */
 static void count_tapped(int arg)
 {
     plane_t *p = plane_ctl_edit();
@@ -121,7 +138,10 @@ static void bind_open(void)
     settings_screen_open_on(SET_CAT_WIRELESS, WL_ENTRY_SRV);
 }
 
-/** @brief A row of the list that covers the page. */
+/**
+ * @brief A row of the list that covers the page.
+ * @param row the row on the page shown, from 0
+ */
 static void pop_row(int row)
 {
     const int i = v.pop_page * PL_POP_ROWS + row;
@@ -185,8 +205,11 @@ static void keep(void)
     }
 }
 
-/** @brief A control of the lists and the questions. @return false for one
- *         of the page's. */
+/**
+ * @brief A control of the lists and the questions.
+ * @param p the control tapped
+ * @return false for one of the page's.
+ */
 static bool act_pop(const plane_part_t *p)
 {
     switch ((plane_ctl_id_t)p->id) {
@@ -218,8 +241,12 @@ static bool act_pop(const plane_part_t *p)
     }
 }
 
-/** @brief Whether a control changes the plane of SETUP, drops it or leaves
- *         it while the card has it in hand. */
+/**
+ * @brief Whether a control changes the plane of SETUP, drops it or leaves
+ *         it while the card has it in hand.
+ * @param id the control, a plane_ctl_id_t
+ * @return true when it is refused then
+ */
 static bool changes_new(uint8_t id)
 {
     return id == (uint8_t)PLANE_C_NAME || id == (uint8_t)PLANE_C_COUNT
@@ -228,7 +255,11 @@ static bool changes_new(uint8_t id)
            || (id == (uint8_t)PLANE_C_CREATE && plane_ctl_moving());
 }
 
-/** @brief A control of LIST, TYPE and SETUP. @return false for another's. */
+/**
+ * @brief A control of LIST, TYPE and SETUP.
+ * @param p the control tapped
+ * @return false for another's.
+ */
 static bool act_new(const plane_part_t *p)
 {
     if (pl_locked() && changes_new(p->id)) {
@@ -281,7 +312,10 @@ static bool act_new(const plane_part_t *p)
     }
 }
 
-/** @brief A control of PLANE and ANGLES. */
+/**
+ * @brief A control of PLANE and ANGLES.
+ * @param p the control tapped; another page's does nothing
+ */
 static void act_plane(const plane_part_t *p)
 {
     switch ((plane_ctl_id_t)p->id) {
@@ -334,8 +368,11 @@ static void act_plane(const plane_part_t *p)
     }
 }
 
-/** @brief An event for the keyboard or the keypad. @return Whether one is
- *         open. */
+/**
+ * @brief An event for the keyboard or the keypad.
+ * @param evt the event, body pixels
+ * @return Whether one is open.
+ */
 static bool keys_event(const touch_event_t *evt)
 {
     if (v.pop == (uint8_t)PLANE_POP_KEYS) {

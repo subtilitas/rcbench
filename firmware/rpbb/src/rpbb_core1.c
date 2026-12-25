@@ -63,7 +63,11 @@ static volatile uint32_t s_ticks;        /**< heartbeat count for core 0 */
 static volatile uint32_t s_view_seq;     /**< odd while s_view is written */
 static rpbb_core1_view_t s_view;         /**< copy for core 0 */
 
-/** @brief Trip lines of converter @p k as a mask of s_trip_pending bits. */
+/**
+ * @brief Trip lines of converter @p k as a mask of s_trip_pending bits.
+ * @param k the converter, from 0
+ * @return its 2 bits: 2k and 2k + 1
+ */
 static uint32_t trip_bits(unsigned k)
 {
     return 3u << (2u * k);

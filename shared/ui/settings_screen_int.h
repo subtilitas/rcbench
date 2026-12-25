@@ -108,8 +108,10 @@ _Static_assert(STRIP_Y == UI_FOOTER_Y && STRIP_H == UI_FOOTER_H,
 #define DRAG_SLOP 8
 
 /** @brief SETUP's own presses, past the list's (ui_setlist.h). */
-enum { HIT_TILE = UI_SL_HIT_HOST, /**< a hub tile                       */
-       HIT_ENTRY };               /**< an entry of a split pane's list  */
+enum {
+    HIT_TILE = UI_SL_HIT_HOST, /**< a hub tile */
+    HIT_ENTRY                  /**< an entry of a split pane's list */
+};
 
 /** @brief The split panes: SENSORS' and WIRELESS'. @{ */
 #define STG_PANES 2
