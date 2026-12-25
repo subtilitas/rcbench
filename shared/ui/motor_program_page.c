@@ -48,13 +48,17 @@ static struct {
 
 /**
  * @brief The IOmcu's capabilities, which the rows' states follow.
+ * @return link_cap_t bits; 0 while no IOmcu answers
  */
 static uint16_t caps_now(void)
 {
     return ui_router_status()->capabilities;
 }
 
-/** @brief Builds the list of the rows MOTOR & ESC's PROGRAM offers. */
+/**
+ * @brief Builds the list of the rows MOTOR & ESC's PROGRAM offers.
+ * @param l takes the list, narrowed by the search
+ */
 static void list_now(prog_list_t *l)
 {
     size_t n = 0;
@@ -64,6 +68,7 @@ static void list_now(prog_list_t *l)
 
 /**
  * @brief The session's area: the body under the output strip.
+ * @return the box, body pixels
  */
 static gfx_rect_t full_area(void)
 {
@@ -140,6 +145,7 @@ const prog_page_set_t *mpp_shown(void)
 
 /**
  * @brief What PROGRAM's rows show, as one number: a change repaints the list.
+ * @return a hash of it
  */
 static uint32_t prog_signature(void)
 {
@@ -196,6 +202,7 @@ bool mpp_back(void)
 /**
  * @brief Row @p i tapped: a live row's session opens, one level down; a dimmed
  * row opens nothing, its reason drawn beside it.
+ * @param i the table's row
  */
 static void row_open(uint8_t i)
 {
@@ -305,9 +312,13 @@ void mpp_render_page(gfx_canvas_t *c)
  * room for two more pins. */
 #define STRIP_TARGET_CELLS 26u
 
-/** @brief Writes the supply's state as the output strip shows it: BY HAND
- *         while programming for YGE ESCs leaves the ESC's power to the
- *         operator. */
+/**
+ * @brief Writes the supply's state as the output strip shows it: BY HAND
+ *        while programming for YGE ESCs leaves the ESC's power to the
+ *        operator.
+ * @param out takes the text
+ * @param size the size of @p out, bytes
+ */
 static void supply_text(char *out, size_t size)
 {
     const supply_state_t *st = supply_screen_reading();

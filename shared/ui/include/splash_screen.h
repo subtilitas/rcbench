@@ -18,11 +18,16 @@ extern "C" {
 
 /** @brief The steps the splash reports, in the order it lists them. */
 typedef enum {
-    SPLASH_STEP_BOARD = 0,
-    SPLASH_STEP_DISPLAY,
-    SPLASH_STEP_TOUCH,
-    SPLASH_STEP_STORAGE,
-    SPLASH_STEP_SETTINGS,
+    SPLASH_STEP_BOARD = 0, /**< the board's name and the panel firmware's
+                                version; always SPLASH_OK */
+    SPLASH_STEP_DISPLAY,  /**< the display's start; a failure ends the
+                               start-up */
+    SPLASH_STEP_TOUCH,    /**< the touch controller's answer; SPLASH_FAIL
+                               without one, as the bench then has no STOP */
+    SPLASH_STEP_STORAGE,  /**< the SD card; SPLASH_WARN with none mounted */
+    SPLASH_STEP_SETTINGS, /**< the settings store in flash (NVS,
+                               non-volatile storage); SPLASH_WARN when it is
+                               missing */
     SPLASH_STEP_LINK,     /**< the CAN (Controller Area Network) bus */
     SPLASH_STEP_IOMCU,    /**< IOmcu identity and protocol version */
     SPLASH_STEP_COUNT
@@ -30,7 +35,7 @@ typedef enum {
 
 /** @brief A step's result. */
 typedef enum {
-    SPLASH_PENDING = 0,
+    SPLASH_PENDING = 0, /**< no result yet: the splash waits for it */
     SPLASH_OK,
     SPLASH_WARN,   /**< usable without it: no card, no sensor              */
     SPLASH_FAIL,   /**< the bench will not arm                             */
@@ -46,6 +51,13 @@ typedef enum {
  */
 #define SPLASH_DETAIL_MAX 64
 
+/**
+ * @brief Reports a step's result and draws the list again.
+ * @param step   the step; one out of range is ignored
+ * @param result its result
+ * @param detail what the step found, cut to SPLASH_DETAIL_MAX - 1 bytes; NULL
+ *               for nothing
+ */
 void splash_screen_set(splash_step_t step, splash_result_t result,
                        const char *detail);
 /**
@@ -54,8 +66,13 @@ void splash_screen_set(splash_step_t step, splash_result_t result,
  *         a tap skipped the hold.
  */
 bool splash_screen_done(void);
+/** @brief Draws the whole splash again in every framebuffer. */
 void splash_invalidate(void);
 
+/**
+ * @brief Gives the screen's table.
+ * @return the table
+ */
 const ui_screen_t *splash_screen(void);
 
 #ifdef __cplusplus

@@ -92,7 +92,7 @@ typedef enum {
     BOARD_ASK_YES = 0, /**< YES                                           */
     BOARD_ASK_NO,      /**< NO                                            */
     BOARD_ASK_CLOSE,   /**< X                                             */
-    BOARD_ASK_PARTS
+    BOARD_ASK_PARTS    /**< the number of controls */
 } board_ask_part_t;
 
 /**

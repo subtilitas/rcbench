@@ -96,7 +96,11 @@ static void choice_add(const char *label, int value)
     (void)sprog_list_add(&k.f, label, NULL, value);
 }
 
-/** @brief Opens the file-name keyboard for the reason @p why. */
+/**
+ * @brief Opens the file-name keyboard for the reason @p why.
+ * @param why the KST_PROG_MSG_* that asks again, any other value the first
+ *            time
+ */
 static void name_open(unsigned why)
 {
     sprog_name(&k.f,
@@ -180,7 +184,10 @@ static void load_typed(const char *name)
     (void)kst_prog_load(&k.prog, name);
 }
 
-/** @brief Ask for the list from file @p first on. */
+/**
+ * @brief Ask for the list from file @p first on.
+ * @param first the file's number, from 0
+ */
 static void files_ask(unsigned first)
 {
     k.files_seq = kst_prog_files_seq(&k.prog);
@@ -217,7 +224,11 @@ void kpn_card_moved(void)
     }
 }
 
-/** @brief What an edit came to: a warning page for a soft limit. */
+/**
+ * @brief What an edit came to: a warning page for a soft limit.
+ * @param r the row edited
+ * @param e what the model made of the value
+ */
 static void edited(const row_t *r, kst_prog_edit_t e)
 {
     if (e == KST_PROG_EDIT_SOFT) {
@@ -270,6 +281,7 @@ void kpn_edit_field(const row_t *r)
 /**
  * @brief The highest programming voltage the keypad takes: a standard servo's
  *        until HV SERVO is on, then the port's.
+ * @return the voltage, mV
  */
 static uint16_t supply_max_mv(void)
 {
@@ -280,6 +292,8 @@ static uint16_t supply_max_mv(void)
 /**
  * @brief A voltage as the settings hold it: a standard servo's at most, and the
  *        port's lowest at least.
+ * @param mv the voltage, mV
+ * @return it, or the limit it passes, mV
  */
 static uint16_t std_mv(long mv)
 {

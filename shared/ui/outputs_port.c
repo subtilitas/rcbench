@@ -36,7 +36,11 @@
 #include "port_view.h"
 
 /** @brief What the next entry opens on: the overview, a protocol, or a port. */
-enum { OPEN_OVERVIEW = 0, OPEN_PROTO, OPEN_PORT };
+enum {
+    OPEN_OVERVIEW = 0,  /**< OFF selected, every pin shown */
+    OPEN_PROTO,         /**< a protocol, its index in open_value */
+    OPEN_PORT           /**< a PROG PORT entry, from 0 in open_value */
+};
 
 /** @brief What the entries and the board view share, one instance per image. */
 typedef struct {
@@ -131,6 +135,8 @@ void outputs_screen_set_prog_ports(uint8_t count, const uint8_t *pins)
 
 /**
  * @brief Pin @p v + 1 in a byte, 0 for none and anything past the mask.
+ * @param v the GPIO, -1 for none
+ * @return 1 to 64, 0 for none
  */
 static int held_byte(int v)
 {
@@ -152,6 +158,8 @@ void outputs_screen_set_iface_held(outputs_iface_t which, bool known,
 /**
  * @brief Whether part @p en of the sensor bus is on and the IOmcu has not
  * refused it.
+ * @param en the part's enable setting
+ * @return true when it is
  */
 static bool sense_part(setting_id_t en)
 {
@@ -162,6 +170,7 @@ static bool sense_part(setting_id_t en)
  * @brief Whether an INA3221 part is fitted on SETUP > SENSORS and its rows are
  * not marked: a part the page refused, dark or on the INA228's address
  * holds no bus (sensors_rows.h).
+ * @return true when one is
  */
 static bool sensors_on(void)
 {
@@ -177,6 +186,8 @@ static bool sensors_on(void)
 
 /**
  * @brief GPIO @p v as a mask bit, or 0 for -1 and anything past the mask.
+ * @param v the GPIO, -1 for none
+ * @return the bit
  */
 static uint64_t pin_bit(int v)
 {

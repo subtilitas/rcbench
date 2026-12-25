@@ -141,7 +141,7 @@ typedef enum {
 
 /** @brief Why a step is HELD or PENDING. */
 typedef enum {
-    UPD_WIZ_WHY_NONE = 0,
+    UPD_WIZ_WHY_NONE = 0, /**< no reason to name */
     UPD_WIZ_WHY_ARMED,   /**< ARMED, or an arm waiting                     */
     UPD_WIZ_WHY_SUPPLY,  /**< the supply's output on or coming             */
     UPD_WIZ_WHY_UNSAFE,  /**< the IOmcu's word for either of the two above */

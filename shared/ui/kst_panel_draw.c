@@ -34,7 +34,9 @@
 
 /**
  * @brief What stands until it is dealt with: up to two lines on the SERVO tab.
- *        Returns the lines used; @p warn is set for amber, cleared for red.
+ * @param out takes the lines; they stay until the next call
+ * @param warn set for amber, cleared for red
+ * @return the lines used, 0 to 2
  */
 static int standing(const char *out[2], bool *warn)
 {
@@ -111,6 +113,8 @@ const char *kst_panel_standing_line(int i)
 /**
  * @brief The lines of the last message the overlay shows.  One that only
  *        repeats what stands on the SERVO tab is left out.
+ * @param text takes the lines
+ * @return how many lines, 0 for no message
  */
 static int message_shown(char text[KST_PANEL_MSG_LINES][KST_PANEL_LINE])
 {
@@ -223,7 +227,12 @@ _Static_assert(KST_PORT_STOP_MS + KST_PORT_LOW_MS + KST_ENTRY_LOW_US / 1000u
 _Static_assert(KST_PORT_RAIL_WAIT_MS == 1000u, "KP_NOPD_ENTRY names 1s");
 
 /** @brief The colour of a line under the state: faint, the accent or amber. */
-typedef enum { SECOND_FAINT = 0, SECOND_TYPE, SECOND_WARN } second_t;
+typedef enum {
+    SECOND_FAINT = 0,  /**< faint: what the state needs or CONNECT does */
+    SECOND_TYPE,       /**< the accent: the servo type the operator set */
+    SECOND_WARN        /**< amber: a type that is a guess, or a power-up by
+                            hand */
+} second_t;
 
 /**
  * @brief The line under the state: what the state needs, what CONNECT does
