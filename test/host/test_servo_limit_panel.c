@@ -164,6 +164,13 @@ TEST_CASE(a_limit_run_starts_only_on_the_ina3221)
         settings_set(SET_INA_FIT(0), 1.0f);
         meter(SERVO_SOURCE_PDMINI);
         lim_page();
+        /* Its channel is being set for the first 3s. */
+        CHECK(lim_line_reads(1, TR(SV_LIM_INA_SETTLES), UI_C_WARN));
+        close_settings();
+        lim_hold(2.3f);
+        CHECK(!servo_screen_limit_running());
+        bench_frames(3000u);
+        lim_page();
         CHECK(lim_line_reads(1, TR(SV_LIM_INA_NO_WIN), UI_C_WARN));
         close_settings();
         lim_hold(2.3f);

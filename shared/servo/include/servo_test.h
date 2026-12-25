@@ -583,6 +583,23 @@ typedef enum {
     SERVO_TEST_AB_SNODE_ERROR,  /**< an error at the servo node          */
     SERVO_TEST_AB_FAULT,        /**< a fault of the IOmcu on the band    */
     SERVO_TEST_AB_SNODE_STOP,   /**< STOP pressed at the servo node      */
+    /* An error of the bench that switched its outputs off, by its site, in
+     * log_site_t's order (log_event.h).  The bench has acted on it already:
+     * no error of the run's own (servo_test_abort_error()). */
+    SERVO_TEST_AB_ERROR,        /**< `ERROR`, the site not known         */
+    SERVO_TEST_AB_E_LIMIT,      /**< `ERROR LIMIT` */
+    SERVO_TEST_AB_E_PROG5V,     /**< `ERROR PROG5V` */
+    SERVO_TEST_AB_E_WATCHDOG,   /**< `ERROR WATCHDOG` */
+    SERVO_TEST_AB_E_TOUCH,      /**< `ERROR TOUCH` */
+    SERVO_TEST_AB_E_SUPPLY,     /**< `ERROR SUPPLY` */
+    SERVO_TEST_AB_E_TRIP,       /**< `ERROR TRIP` */
+    SERVO_TEST_AB_E_READING,    /**< `ERROR READING` */
+    SERVO_TEST_AB_E_CARD,       /**< `ERROR CARD` */
+    SERVO_TEST_AB_E_PROG,       /**< `ERROR PROG` */
+    SERVO_TEST_AB_E_DIAL,       /**< `ERROR DIAL` */
+    SERVO_TEST_AB_E_NODE,       /**< `ERROR NODE` */
+    SERVO_TEST_AB_E_LINK,       /**< `ERROR LINK` */
+    SERVO_TEST_AB_E_RENDER,     /**< `ERROR RENDER` */
     SERVO_TEST_AB_COUNT
 } servo_test_abort_t;
 
@@ -675,6 +692,9 @@ typedef struct {
     servo_test_state_t state;  /**< idle, running or done */
     servo_test_phase_t phase;  /**< the phase of the running step */
     servo_test_abort_t why;  /**< why it was aborted */
+    servo_test_abort_t error;  /**< the error behind @c why, by its site
+                                    (SERVO_TEST_AB_ERROR on), which the
+                                    caller names; else NONE */
     uint32_t start_ms,   /**< when the run started, ms */
              end_ms;     /**< when it ended, ms */
     uint32_t phase_ms;      /**< when the phase began                    */
@@ -769,6 +789,7 @@ typedef struct {
              rows_lost;  /**< log rows dropped because the outbox was full */
     unsigned report_line;  /**< the next line of the report */
     bool     ended;         /**< END handed over                          */
+    bool     end_row;       /**< the aborted run's last row handed over   */
     char     scratch[SERVO_TEST_LINE_MAX];  /**< the line being handed out */
 
     servo_test_do_t pend;  /**< the calls owed to the caller */
@@ -1223,6 +1244,14 @@ servo_str_t servo_test_verdict_str(servo_test_verdict_t v);
  * @return name of the phase.
  */
 const char *servo_test_phase_name(servo_test_phase_t ph);
+/**
+ * @brief The table entry the screen, the report and the CSV name an aborted
+ *        run's reason by: the error behind it where the caller named one.
+ *
+ * @param t Run state.
+ * @return the entry.
+ */
+servo_str_t servo_test_why_str(const servo_test_t *t);
 /**
  * @brief English name of an abort reason.
  *

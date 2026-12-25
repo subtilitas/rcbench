@@ -845,7 +845,8 @@ static esp_err_t answer_upload(httpd_req_t *r, fw_err_t e,
  *        connection closes with the answer.
  * @param r the request
  * @return ESP_OK when the answer went out; ESP_FAIL when the sender is gone or
- *         the connection closes with the answer
+ *         the connection closes with the answer, or without one for an upload
+ *         the panel dropped while it arrived
  */
 static esp_err_t h_update(httpd_req_t *r)
 {
@@ -958,7 +959,11 @@ static esp_err_t h_update(httpd_req_t *r)
     unlock();
     req_end();
     if (!whole) {
-        return ESP_FAIL;              /* the sender is gone or cut off */
+        /* The sender is gone, or the panel dropped the upload.  Every drop
+         * goes with the radio (wifi_access_discard()): an answer would
+         * reach a sender that still sends only after its rest is read
+         * (wifi_req_close()), up to 10s for which the radio would stay. */
+        return ESP_FAIL;
     }
     return answer_upload(r, e, &info, same, false);
 }
@@ -1285,23 +1290,20 @@ static void fetch_task(void *arg)
 
     bool moved = false;
     lock();
-    const bool current = res.got == WA_GOT_STAGED && s.f.gen == gen
-                         && wa_fetch_busy(&s.f)
-                         && !atomic_load(&s.fetch_stop);
-    if (job == WA_JOB_DEVICE) {
-        /* The file waits for wifi_access_dev_take(); one untaken goes. */
-        uint8_t *const old = s.dev_buf;
-        if (current) {
+    /* One reading of the stop flag decides the image's place and what is
+     * said of it, under this one lock: radio_down() sets the flag without
+     * the lock, and a stop after the reading finds the image in place. */
+    if (wa_fetch_keeps_image(&s.f, gen, atomic_load(&s.fetch_stop),
+                             job != WA_JOB_DEVICE && s.taken, &res)) {
+        if (job == WA_JOB_DEVICE) {
+            /* The file waits for wifi_access_dev_take(); one untaken
+             * goes. */
+            uint8_t *const old = s.dev_buf;
             s.dev_buf = res.buf;
             s.dev_bytes = res.bytes;
             s.dev_sig = res.sig;
             s.dev_gen = gen;
             res.buf = old;
-        }
-    } else if (current) {
-        if (s.taken) {
-            res.got = WA_GOT_ABORTED;
-            res.why = WA_WHY_INSTALL;
         } else {
             heap_caps_free(s.up.buf);
             s.up = s.fup;
@@ -2116,9 +2118,10 @@ void wifi_access_discard(void)
         s.up.buf = NULL;
         s.up.cap = 0u;
     } else if (!s.taken) {
-        /* Under way or in its check: refused now, and the sender's next
-         * piece or the check's answer finds it so; the buffer is freed by
-         * h_update(). */
+        /* Under way or in its check: refused now.  The sender's next piece
+         * finds it so and the connection closes with no answer; after the
+         * check the answer is FW_ERR_DROPPED.  h_update() frees the
+         * buffer. */
         fw_upload_discard(&s.up);
     }
     unlock();

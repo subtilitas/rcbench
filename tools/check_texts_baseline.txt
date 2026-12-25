@@ -7,7 +7,7 @@ README-de.md	bench.de	1
 README-de.md	link.de	4
 README-de.md	node.de	1
 STATUS.md	servo-node.en	2
-configurator/core/catalogue.ts	node.de	5
+configurator/core/catalogue.ts	node.de	4
 configurator/core/catalogue.ts	supply.de	1
 configurator/core/catalogue.ts	supply.en	5
 configurator/core/help.ts	node.de	1
@@ -70,7 +70,6 @@ docs/Nodes-de.md	node.de	10
 docs/Nodes-round-de.md	node.de	1
 docs/Nodes-round-de.md	round-node.de	1
 docs/Nodes-servo-de.md	link.de	20
-docs/Nodes-servo-de.md	node.de	1
 docs/Nodes-servo-de.md	not-read.de	6
 docs/Nodes-servo-de.md	servo-node.de	4
 docs/Nodes-ws169-de.md	power.de	1

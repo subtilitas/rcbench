@@ -7,6 +7,7 @@
  * SPDX-License-Identifier: MIT
  */
 #include "kst_limrun_rig.h"
+#include "servo_limit_state.h"
 
 /* SEARCH+PROG with SERVO PULSES at 1000-2000, REVERSION off and on: PULSE
  * LOWER and PULSE UPPER at 1000.0 and 2000.0us, both ends found bound,
@@ -163,13 +164,12 @@ TEST_CASE(a_limit_run_refuses_a_servo_whose_pulses_lie_outside_min_and_max)
     CHECK_EQ(lr.cmd, 1500u);
 }
 
-/* SEARCH ONLY on a servo that nothing answers on the programming port, a
- * Hitec servo for one: the first CONNECT finds no servo, and the run ends
- * as FAIL with the reason of a read that is no KST or Chaservo servo, in
- * both languages, and not with the session's failure.  Nothing is driven
- * or written.  With a PD mini feeding the port the run's LEAVE keeps its
- * output on: no supply is asked off. */
-TEST_CASE(a_limit_run_on_a_servo_that_does_not_answer_names_the_missing_kst_servo)
+/* SEARCH ONLY on a servo that answers no programmer, an analog one: the
+ * first CONNECT finds no servo, the port goes back to PWM, and the run
+ * searches from PULSE CENTER out to PULSE MIN and PULSE MAX.  The card and
+ * the report say that no value was read, in both languages; nothing is
+ * written, and the silence is no error that stops the bench. */
+TEST_CASE(a_limit_run_searches_a_servo_that_does_not_answer)
 {
     for (int pd = 0; pd < 2; ++pd) {
         for (int lang = 0; lang < (int)UI_LANG_COUNT; ++lang) {
@@ -182,13 +182,32 @@ TEST_CASE(a_limit_run_on_a_servo_that_does_not_answer_names_the_missing_kst_serv
             CHECK(servo_screen_limit_running());
             lr_run_out();
             CHECK(!servo_screen_limit_running());
+            CHECK(limit_state()->unread);
+            CHECK_EQ(limit_state()->why, SERVO_LIMRUN_WHY_NONE);
             CHECK(strstr(lr.report, servo_str_in(ui_servo_table(),
-                                                 SERVO_STR_L_WHY_NOT_KST))
+                                                 SERVO_STR_L_R_NOT_READ))
                   != NULL);
             CHECK(strstr(lr.report, servo_str_in(ui_servo_table(),
-                                                 SERVO_STR_L_WHY_PROG))
+                                                 SERVO_STR_L_WHY_NOT_KST))
                   == NULL);
-            CHECK(strstr(lr.report, "Searched:") == NULL);
+            char say[96];
+            bool shown = false;
+            snprintf(say, sizeof(say), TR(SV_LIM_UNREAD), 1000u, 2000u);
+            for (int i = 0; i < 8; ++i) {
+                char b[96];
+                shown = shown || strcmp(servo_screen_limit_line(i, b, sizeof(b)),
+                                        say) == 0;
+            }
+            CHECK(shown);
+            /* Where no servo was seen, none is said not to answer. */
+            limit_state()->why = SERVO_LIMRUN_WHY_NOT_SEEN;
+            limit_state()->verdict = SERVO_LIMRUN_FAIL;
+            for (int i = 0; i < 8; ++i) {
+                char b[96];
+                CHECK(strcmp(servo_screen_limit_line(i, b, sizeof(b)), say)
+                      != 0);
+            }
+            CHECK_EQ(kst_link_faults(&g_rig.link), 0u);
             CHECK(!kst_panel_holds_port());
             CHECK_EQ(kst_prog_state(M), KST_PROG_PWM);
             CHECK_EQ(g_rig.fc.saves, 0u);
@@ -847,7 +866,7 @@ int main(void)
     RUN(a_limit_run_programs_the_servo_on_the_programming_port);
     RUN(a_limit_runs_read_session_asks_no_restore);
     RUN(a_limit_run_refuses_a_servo_whose_pulses_lie_outside_min_and_max);
-    RUN(a_limit_run_on_a_servo_that_does_not_answer_names_the_missing_kst_servo);
+    RUN(a_limit_run_searches_a_servo_that_does_not_answer);
     RUN(a_limit_run_whose_first_connect_fails_otherwise_names_the_session);
     RUN(a_no_servo_message_from_before_is_not_the_connects);
     RUN(a_run_ended_in_a_session_ends_the_programmers_run_after_its_leave);

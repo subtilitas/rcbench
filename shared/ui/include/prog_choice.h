@@ -16,10 +16,11 @@
  * takes no command (prog_link_no_drive()).
  *
  * The carrier's limits, by name:
- *   - PROGP01 (GPIO 0) shares PWM slice 0 with PWM04 (GPIO 1).  While PWM04
- *     carries a PWM output, PROGP01 is refused (prog_choice_refusal()): the
- *     binding of PWM01 to PWM04 wins.  PROGP03 and PROGP04 share slice 7
- *     and only one of them carries a pulse.
+ *   - the port on GPIO 0 (PROGP01 on V2, PROGP02 on V1) shares PWM slice 0
+ *     with PWM04 (GPIO 1).  While PWM04 carries a PWM output, that port is
+ *     refused (prog_choice_refusal()): the binding of PWM01 to PWM04 wins.
+ *     The ports on GPIO 14 and 15 share slice 7 and only one of them
+ *     carries a pulse.
  *   - The ports run from M7's fixed 5V on GPIO 21.  The pulse is asked for
  *     only while the PROG 5V box reads ON (prog_choice_want_pwm()).
  *     PORT PWM ON is taken while the box is off, and the pulse waits for
@@ -79,7 +80,7 @@ uint8_t prog_choice_port(void);
 /**
  * @brief Why port @p port cannot be chosen, by name, or false when it can.
  *
- * On the carrier: PROGP01 while PWM04, on its slice, carries a PWM output.
+ * On the carrier: the port on GPIO 0 while PWM04, on its slice, carries a PWM output.
  * Never on a board whose pins are chosen.
  *
  * @param port 1 to 4
@@ -112,6 +113,27 @@ bool prog_choice_lock_line(char *buf, size_t cap);
  * @return true when taken: offered, not locked, not refused
  */
 bool prog_choice_pick(uint8_t port);
+
+/**
+ * @brief Why the IOmcu gives no servo pulse on port @p port, as its PROG page
+ *        says: the port has no pin or its FUNC is not SERVO PWM; on the
+ *        carrier, whose FUNC the panel asks by itself, that the IOmcu refused
+ *        it.  Nothing while the page is not read or an ask waits.
+ * @param port 1 to 4
+ * @param buf  takes the text, NULL for none
+ * @param cap  its size
+ * @return true when it gives none
+ */
+bool prog_choice_no_drive(uint8_t port, char *buf, size_t cap);
+
+/**
+ * @brief The name of port @p port on the carrier: `PROGP02`.
+ * @param port 1 to 4
+ * @param buf  takes it, "" for none
+ * @param cap  its size
+ * @return true on the carrier with such a port
+ */
+bool prog_choice_name(uint8_t port, char *buf, size_t cap);
 
 /**
  * @brief The entry of port @p port in the PORT list: `PROGP02  GPIO 13`.
@@ -156,9 +178,11 @@ bool prog_choice_needs_5v(void);
  *        first port whose FUNC is not what the choice wants.  Nothing while
  *        an ask waits, on a board whose pins are chosen, or before the
  *        ports are read.  An ask refused is not repeated until the choice
- *        or the ports change.
+ *        or the ports change; one without an answer, or refused as busy, is
+ *        repeated after 2s while the port still reads another FUNC.
+ * @param now_ms the clock, ms
  */
-void prog_choice_tick(void);
+void prog_choice_tick(uint32_t now_ms);
 
 /**
  * @brief A programmer's text as the board needs it: on the carrier

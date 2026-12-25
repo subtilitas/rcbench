@@ -420,7 +420,9 @@ the screen. SETUP > PANEL > About rcbench shows the versions.
 
 - **What you see:** the servo is on position 1, and the panel drives another
   position.
-- **Why:** the numbers changed with `v0.24.1-rc1`:
+- **Why:** the carrier is a V1 and the panel counts it as a V2
+  ([V1 or V2](Carrier.md#v1-or-v2)), or the numbers are those of an older
+  release. They changed with `v0.24.1-rc1`; on a V2:
 
 | J1 position | GPIO | From `v0.24.1-rc1` | 0.24.0 and older |
 | --- | --- | --- | --- |
@@ -439,8 +441,19 @@ the screen. SETUP > PANEL > About rcbench shows the versions.
   plug.
 - **Why:** the connectors are plain pin headers.
 - **What to do:** on the rbmod V2 plug the servo with its signal wire up. Signal
-  is on top, + in the middle, GND at the bottom.
+  is on top, + in the middle, GND at the bottom. On the V1 plug it with its
+  signal wire down: GND is on top, signal at the bottom.
 - **More:** [Connectors J1 and J2](Carrier.md#connectors-j1-and-j2)
+
+### A servo on J1 has power and does not move
+
+- **What you see:** PROG 5V reads ON, the chosen PROG PORT is the servo's
+  position, and the servo gets no pulse.
+- **Why:** the carrier is a V1 and the panel counts it as a V2. The two wire J1's
+  positions to the GPIOs in another order.
+- **What to do:** at SAFE with every supply off, open SETUP > LAYOUT and tap V1
+  at CARRIER. Then choose the PROG PORT of the servo's position again.
+- **More:** [V1 or V2](Carrier.md#v1-or-v2)
 
 ### A servo on J1 has no power
 

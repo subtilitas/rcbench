@@ -62,10 +62,12 @@ TEST_CASE(german_has_every_string)
     for (int i = 0; i < SET_CAT_COUNT; ++i) {
         CHECK(de->category[i] != NULL);
     }
-    /* The servo table: every entry the English has words in. */
+    /* The servo table: every entry the English has words in, but the names of
+     * an error's site, which are the log's words in every language. */
     for (int i = 0; i < SERVO_STR_COUNT; ++i) {
         const char *en = servo_str((servo_str_t)i);
-        if (en[0] != '\0' && de->servo[i] == NULL) {
+        if (en[0] != '\0' && strncmp(en, "ERROR ", 6u) != 0
+            && de->servo[i] == NULL) {
             T_FAIL("no German for servo string %d \"%s\"", i, en);
         }
     }

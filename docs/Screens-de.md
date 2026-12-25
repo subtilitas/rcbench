@@ -1799,7 +1799,7 @@ Zeile leer außer in diesen:
 | `ERROR <Stelle>` | die letzte des Laufs | ein Fehler schaltete die Ausgänge ab; die Stelle nennt ihn |
 | `SAFE` | die letzte des Laufs | ein MOTOR- oder SERVO-Lauf endete mit dem Wechsel auf SAFE |
 | `OFF` | die letzte des Laufs | ein Netzteillauf endete mit dem abgeschalteten Ausgang |
-| `END` | die letzte des Laufs | der Lauf endete bei eingeschalteten Ausgängen: Auto logs ausgeschaltet, oder ein Wechsel auf ARMED übernahm die Aufzeichnung des Netzteillaufs |
+| `END` | die letzte des Laufs | der Lauf endete bei eingeschalteten Ausgängen: Auto logs ausgeschaltet, ein Wechsel auf ARMED übernahm die Aufzeichnung des Netzteillaufs, oder ein Lauf von SERVO oder MODELL begann |
 | `CARD` | die erste Zeile nach einer Lücke | die Warteschlange des Loggers wies vor dieser Zeile eine oder mehr Zeilen ab |
 
 Die Stellen:
@@ -3151,7 +3151,7 @@ Zusammenfassung wie `4.8V, 6.0V, BROWN-OUT, JE 60s` oder
 `..., JE 20 BEWEGUNGEN`, Zustandszeile, letztes Ergebnis mit Dateien und
 den Hinweis zur Blockierschwelle. Ein Ergebnis lautet etwa
 `ZULETZT: BESTANDEN ATEST004.CSV + .TXT`; ein Abbruch zeigt den Grund in
-Warnfarbe, etwa `ZULETZT: ABGEBROCHEN - Verbindung verloren`.
+Warnfarbe, etwa `ZULETZT: ABGEBROCHEN - ERROR LINK`.
 
 Die Karte BEREIT nennt, was das Halten braucht, eine Zeile je Teil:
 
@@ -3367,7 +3367,8 @@ Am rbmod-Carrier mit IOmcu-Protokoll ab 4.48 kannst du vor VERBINDEN auf
 den Kopf des Reiters SERVO von KST (die Beschriftung PORT bei HITEC)
 tippen und einen Programmierport wählen. Die Pins
 sind fest: PROGP01 GPIO 0, PROGP02 GPIO 13, PROGP03 GPIO 14, PROGP04
-GPIO 15, J1 Positionen 1 bis 4. Die Liste zeichnet J1 und J2 rechts ihrer
+GPIO 15, J1 Positionen 1 bis 4 bei V2; bei V1 GPIO 15, 0, 13 und 14
+([Carrier: V1 oder V2](Carrier-de.md#v1-oder-v2)). Die Liste zeichnet J1 und J2 rechts ihrer
 Einträge ([Die Ports neben einem Pin](#die-ports-neben-einem-pin)).
 Die Wahl setzt SERVO-TESTER und fordert für diesen Port SERVO PWM, für
 die anderen drei KEINE an. Der Tester wartet auf die Auslesebestätigung.
@@ -5237,7 +5238,7 @@ Ordner Auto-Aufzeichnungen und Ordner Testaufzeichnungen:
 
 | Ordner | Name | Lauf |
 | --- | --- | --- |
-| `BENCH/LOGS` | `SERVOnnn.CSV` | ein Schalten auf ARMED von SERVO |
+| `BENCH/LOGS` | `SERVOnnn.CSV` | ein Schalten auf ARMED von LIVE, SWEEP oder RUDER auf SERVO; ein Lauf von SERVO oder MODELL beginnt keine ([Servo](Servo-de.md#gelabelte-servos-ablage)) |
 | `BENCH/LOGS` | `MOTORnnn.CSV` | ein Schalten auf ARMED von ARM auf MOTOR & ESC oder einem Stick-Lauf auf dessen PROGRAMMIEREN |
 | `BENCH/LOGS` | `SUPPLnnn.CSV` | ein Einschalten des SUPPLY-Ausgangs, solange der Prüfstand SAFE ist |
 | `BENCH/LOGS` | `RSRVnnn.CSV` | eine ARMED-Zeit des Servomoduls, eine Zeile je Fensterpaket, 57 Spalten ([Format](Servo-de.md#log)) |
@@ -5271,6 +5272,18 @@ dut=MG90S&note=greased&date=2026-11-24T10:31&fw=0.24.1-rc7
 | `angle` | die Winkelquelle, `AS5600`, oder die IMU oder das Winkelmodul mit seiner Achse (`IMU X+`, `NODE Y-`) | `ATEST`, `LIMIT`, `RUDDR`, mit einer Winkelquelle |
 | `id` | die ID des gelabelten Servos, bis 23 Zeichen ([Servo](Servo-de.md#gelabelte-servos-ablage)) | die Dateien im Ordner eines gelabelten Servos |
 | `line` | der Winkel gilt um die Scharnierlinie, so viele Grad neben der Achse in `angle`, `-12.3` ([Modelle](Planes-de.md#wie-das-modul-sitzt)) | `RUDDR` aus der Serie eines Modells |
+
+In der letzten Zeile eines abgebrochenen Laufs hält `info` den Schlüssel
+`end`: den Grund aus dem Bericht auf Englisch, `end=STOP` für einen
+gedrückten STOP und `end=ERROR LIMIT` für einen Fehler mit seinem Ort
+([Ereignisse](#ereignisse-in-einer-laufdatei)). `ATEST`, `LIMIT` und `RUDDR`
+haben ihn. Ist die Zeile auch die erste, steht er hinter der Beschreibung und
+entfällt, wenn die Zelle über 207 Zeichen käme. LOGS, der Vergleich und der
+Log-Viewer zeigen die Zelle in der Tabelle und lesen keinen Wert daraus, auch
+die von Firmware 0.24.0 und älter. Ohne den Schlüssel ist die Datei eines
+Laufs, der sein Ende erreichte oder als NICHT BESTANDEN endete, dessen Zelle
+keinen Platz hatte, oder die einer solchen Firmware; den Ausgang nennt der
+Bericht.
 
 Ein Schlüssel mit leerem Wert fehlt. In einem Wert wird jedes `&`, `=`, `;`,
 `"` und Steuerzeichen als `_` geschrieben: `MG90S "2"` liest sich zurück als
@@ -5326,7 +5339,9 @@ Das Panel durchsucht den Ordner beim ersten Schreiben nach dem Start und
 merkt sich dann die nächste Nummer. Vor deren Nutzung prüft es alle
 12 möglichen Namen (6 Präfixe mit CSV und TXT) und überspringt inzwischen
 angelegte Dateien. Es überschreibt keine und füllt keine niedrigeren
-Lücken nach Löschungen.
+Lücken nach Löschungen. Eine Nummer mit einem Namen, den die Karte
+auch 100ms später nicht nachschlägt, wird übersprungen. Die dritte solche Nummer beendet den Versuch
+mit `Karte nicht lesbar. Lauf nicht aufgezeichnet.`
 
 Ein Ordner mit Nummer 999 nimmt keinen weiteren Lauf an, auch bei freien
 niedrigeren Nummern. Das Band meldet
@@ -5558,7 +5573,7 @@ Neun Meldungen im Alarmband beschreiben Fehler bei der Aufzeichnung:
 |---|---|
 | `Keine Karte. Dieser Lauf wird nicht aufgezeichnet.` | keine Karte ist eingebunden, der Lauf wurde nie geöffnet |
 | `Karte ist weder FAT32 noch exFAT. Lauf nicht aufgezeichnet.` | die Karte im Steckplatz trägt kein FAT-Volume, keine Karte ist eingebunden ([Das Format der SD-Karte](#das-format-der-sd-karte)) |
-| `Karte nicht lesbar. Lauf nicht aufgezeichnet.` | die Karte ließ sich nicht auflisten, es war keine Laufnummer wählbar, oder die Karte im Steckplatz lässt sich nicht einbinden |
+| `Karte nicht lesbar. Lauf nicht aufgezeichnet.` | die Karte ließ sich nicht auflisten oder schlug einen Namen nicht nach, es war keine Laufnummer wählbar, oder die Karte im Steckplatz lässt sich nicht einbinden |
 | `Karte voll oder nicht beschreibbar. Lauf nicht aufgezeichnet.` | es ließ sich keine Laufnummer anlegen |
 | `Karte zu langsam. Lauf nicht aufgezeichnet.` | jede Zeile wurde verworfen, es gibt für diesen Lauf gar keine Datei |
 | `Die Karte war zu langsam. In der Aufzeichnung fehlen Daten.` | einzelne Zeilen wurden verworfen; die Zeitspalte der Datei zeigt, wo |
@@ -6764,7 +6779,11 @@ den ESP-Image-Header für den ESP32-P4 (Chip-ID 0x0012), den Projektnamen `rcben
 der Anwendung, eine Version der Form MAJOR.MINOR.PATCH oder MAJOR.MINOR.PATCH-rcN und den angehängten
 SHA-256 (Secure Hash Algorithm, 256 Bit). Solange ein Image wartet,
 wird ein weiterer Upload abgewiesen. Verwirf das wartende Image mit ABBRECHEN
-am Panel, bevor du ein anderes hochlädst. Eine zweite Dateiauswahl nimmt die
+am Panel, bevor du ein anderes hochlädst. STOP,
+ein ARM und das Verlassen von WI-FI verwerfen einen Upload und schalten das
+WLAN aus. Einer, der noch ankommt, bekommt keine Antwort: Die Seite zeigt
+`Der Upload wurde unterbrochen.` Einer in der Prüfung bekommt
+`Der Upload wurde am Panel verworfen.` Eine zweite Dateiauswahl nimmt die
 Release-Signatur des Images, `rcbench-panel-p4-vX.Y.Z.bin.sig`, 8 bis 72 Bytes;
 eine andere Größe weist die Seite ab, bevor ein Byte gesendet ist (`Die
 Signaturdatei ist nicht 8 bis 72 Bytes lang.`). Die Signatur ist optional.
@@ -7632,8 +7651,8 @@ Panel berührt und der Prüfstand ruht.
   weiter darauf.
 - Eine Zeile auf dem Weg ins Fehlerprotokoll der Karte zählt nicht. Das
   Popup wartet auf sie, damit Screenshot und Zeile die Karte nicht
-  gleichzeitig nutzen. Der Link-Bericht schreibt eine alle 60s, solange
-  die Verbindung zum IOmcu steht, und alle 5s, solange sie fehlt.
+  gleichzeitig nutzen. Der Link-Bericht schreibt eine alle 5s, solange
+  die Verbindung zum IOmcu fehlt.
 - Jedes Touch-Ereignis setzt 100% und startet die Minuten neu.
 - Der Druck, der auf einem gedimmten Bild aufsetzt, weckt es nur. Sein
   DOWN, seine MOVEs und sein UP erreichen keine Seite, er öffnet, stellt
@@ -8897,7 +8916,8 @@ wie eine verlorene Verbindung:
 - Die Einstellung Auto-Aufzeichnungen wird bei jedem Durchlauf der Control-Task gelesen.
   Schaltest du während eines Laufs auf AUS, wird seine Datei geschlossen.
   Schaltest du während eines ARMED- oder Netzteil-Laufs auf EIN, beginnt
-  eine neue Datei.
+  eine neue Datei, aber keine, solange ein Lauf von SERVO oder MODELL den
+  Prüfstand hält.
 - Testaufzeichnungen wird gelesen, wenn 2s HALTEN: ARM + START auf TEST
   oder LIMIT RUN den Lauf startet.
   Der Test behält den Zustand vom Start. Bei AUS
@@ -11160,7 +11180,7 @@ einem Neustart (jede Änderung fordert ein Speichern der Einstellungen an, und j
   nennt den Grund:
   `GESPERRT, SOLANGE ARMED ODER EIN TEST ODER SWEEP LÄUFT` oder
   `GESPERRT: SERVOPROGRAMMIERUNG BELEGT DEN PORT`.
-- PROGP01 (GPIO 0) teilt PWM-Slice 0 mit PWM04 (GPIO 1). Solange PWM04
+- PROGP01 (GPIO 0; bei V1 ist das PROGP02) teilt PWM-Slice 0 mit PWM04 (GPIO 1). Solange PWM04
   einen PWM-Ausgang trägt, wird PROGP01 nicht angeboten, und die Zeile
   lautet `PROGP01 TEILT PWM-SLICE 0 MIT PWM04 (GPIO 1)`. Die Bindungen von PWM01 bis PWM04 werden für einen Programmierport nicht
   geändert. Ein PWM-Protokoll auf PWM04 setzt PROGP01 auf FUNC NONE zurück.
@@ -11797,7 +11817,7 @@ Die eigene Kachel LAYOUT erscheint auf SETUP, wenn der IOmcu eine Platine
 mit fest verlöteten Pins meldet, den
 [rbmod-Carrier](Carrier-de.md). Die Kachel zeigt dort
 `STECKER UND PINS`. Das Home-Feld führt zurück zu SETUP. Der Bildschirm
-treibt nichts und nimmt keinen Tipp.
+treibt nichts; sein einziges Bedienelement ist die Wahl CARRIER, V1 oder V2.
 
 ![LAYOUT auf dem Carrier](img/de/layout-rbmod.png)
 
@@ -11812,20 +11832,46 @@ Positionen 4 bis 1 von links nach rechts.
 | `WEITERE STECKER` | J3 HEARTBEAT, J5 SENSOR I2C, J4 I2C 2 (`NICHT ANGESTEUERT`), J6 PD MINI, J9 TAP, PROG 5V EN an keinem Stecker, in zwei Reihen zu drei | der Name, was er trägt, sein GPIO |
 | Die untere Wand | die untere Wand des Gehäuses von 4mm bis 23mm hinter dem Glas mit 5,6px/mm: XT60, `USB-C EINGANG`, J2 und J1 mit ihren Positionsnummern und den Reihen S, + und - der Pins; links ihrer Mitte `UNTERE WAND, VON VORN GESEHEN` und `OBERER RAND = DISPLAYSEITE` | |
 
-Die Zeile unter den weiteren Steckern lautet
-`PLATINE REV 1: DREI ÄNDERUNGEN VON HAND. DIE HILFE NENNT SIE.`
-([Carrier: Nacharbeit Rev 1](Carrier-de.md#nacharbeit-rev-1)).
+Unter den weiteren Steckern steht CARRIER mit dem Segment V1 | V2, der Version
+der Platine (V1 ist Rev 1, V2 ist Rev 2), 48px hoch, und rechts davon zwei
+Zeilen.
+
+| Zustand | Erste Zeile | Zweite Zeile |
+| --- | --- | --- |
+| V2 gilt | `J1, J2: S OBEN (DISPLAYSEITE), + MITTE, GND UNTEN` | leer |
+| V1 gilt | `J1, J2: GND OBEN (DISPLAYSEITE), + MITTE, S UNTEN` | `V1 BRAUCHT DREI ÄNDERUNGEN VON HAND. DIE HILFE NENNT SIE.` ([Carrier: Nacharbeit Rev 1](Carrier-de.md#nacharbeit-rev-1)) |
+| die andere angetippt, noch nicht ausgelesen | die geltende Version | `WIRD IN DEN IOMCU GESCHRIEBEN` |
+| mit BUSY abgelehnt | die geltende Version | `NICHT GEÄNDERT: ARMED, VERSORGUNG EIN, PORT BELEGT ODER UPDATE`, gelb |
+| aus einem anderen Grund abgelehnt oder keine Antwort | die geltende Version | `NICHT GEÄNDERT: VOM IOMCU ABGELEHNT` oder `NICHT GEÄNDERT: DER IOMCU HAT NICHT GEANTWORTET`, gelb; die letzte bleibt bis zum nächsten Tipp oder bis die verlangte Version ausgelesen ist |
+| keine Version ausgelesen: keine Verbindung oder das Logic-Analyser-Image | die vom Panel gemerkte Version, gedimmt | `NICHT AUS DEM IOMCU AUSGELESEN. GEZEIGT: DIE GEMERKTE VERSION`, gelb |
+| ein IOmcu vor Protokoll 4.61 | V2, gedimmt | `NICHT AUSGELESEN: DER IOMCU IST ÄLTER ALS PROTOKOLL 4.61`, gelb |
+
+Das Segment, die Karten und die Wand zeigen die Version, die aus dem IOmcu
+ausgelesen ist. Bei V1 nennen die Karten von J1 an den Positionen 4 bis 1 GPIO
+14, 13, 0 und 15. Das Segment ist grau, und ein Tipp auf die andere Version
+nennt den Grund im Band:
+
+| Bedingung | Text |
+| --- | --- |
+| ARMED oder eine Versorgung an, oder eines davon unterwegs | `Die Carrier-Version wechselt nur bei SAFE und mit allen Versorgungen aus.` |
+| ein IOmcu vor Protokoll 4.61 | `Die Carrier-Version braucht einen IOmcu ab Protokoll 4.61. Aktualisiere ihn in UPDATES.` |
+| keine Verbindung oder das Logic-Analyser-Image | `Die Carrier-Version steht im IOmcu, und er antwortet nicht.` |
+
+Was ein Wechsel mit den gespeicherten Portnummern macht:
+[Carrier: V1 oder V2](Carrier-de.md#v1-oder-v2).
+
+![LAYOUT auf einem V1-Carrier](img/de/layout-rbmod-v1.png)
 
 #### Die Ports neben einem Pin
 
 Auf dem Carrier zeichnen die Bildschirme, die einen verlöteten Pin
 einstellen oder wählen, die Ports des Gehäuses daneben, in derselben
-Ansicht: Signal oben (Displayseite), + in der Mitte, GND unten,
-Positionen 4 bis 1 von links nach rechts.
+Ansicht: bei V2 Signal oben (Displayseite), + in der Mitte, GND unten,
+bei V1 GND oben und Signal unten, Positionen 4 bis 1 von links nach rechts.
 
 | Bildschirm | Gezeichnet | Hervorgehoben |
 | --- | --- | --- |
-| OUTPUTS, Rasteransicht | J2 und J1 mit Nummer, Name und GPIO jeder Position, den Netzen am +, der unteren Wand mit 2,75px/mm und drei Zeilen: `S OBEN (DISPLAYSEITE), + MITTE, GND UNTEN`, `J1, J2: UNTERE WAND, RECHTS`, `SCHIENEN A UND B: PD MINI AN J8`; rechts vom Raster, 380px hoch | die Ausgänge des gewählten Protokolls oder die J1-Position des gezeigten PROG PORT |
+| OUTPUTS, Rasteransicht | J2 und J1 mit Nummer, Name und GPIO jeder Position, den Netzen am +, der unteren Wand mit 2,75px/mm und drei Zeilen: `V2: S OBEN (DISPLAYSEITE), + MITTE, GND UNTEN` oder `V1: GND OBEN (DISPLAYSEITE), + MITTE, S UNTEN`, `J1, J2: UNTERE WAND, RECHTS`, `SCHIENEN A UND B: PD MINI AN J8`; rechts vom Raster, 380px hoch | die Ausgänge des gewählten Protokolls oder die J1-Position des gezeigten PROG PORT |
 | Die Liste PORT von SERVO | J1, dann J2, kompakt, rechts der Einträge | die J1-Position des Ziels, oder ganz J2 für OUTPUTS |
 | Die Listen PORT von KST und HITEC | dasselbe | der gewählte Port |
 | SUPPLY, PD mini TX und RX | J6 mit den Pins 1 bis 4, +15V, TX, RX, GND | TX oder RX |
@@ -11833,7 +11879,7 @@ Positionen 4 bis 1 von links nach rechts.
 | SENSORS, 0x40 CH1 und CH2 misst | J2s Positionen 4 bis 1, die zwei der Schiene umrahmt und unterstrichen | die Schiene, die der Kanal misst |
 
 Nach dem Binden oder Lösen eines Protokolls unter OUTPUTS sowie nach einem
-Platinenwechsel wird der Bildschirm neu gezeichnet. Auf einem Board mit
+Wechsel der Platine oder ihrer Version wird der Bildschirm neu gezeichnet. Auf einem Board mit
 gewählten Pins zeigt er `DIESE PLATINE HAT KEINE VERLÖTETEN PINS.` und
 `IHRE PINS WERDEN UNTER OUTPUTS GEWÄHLT.`.
 

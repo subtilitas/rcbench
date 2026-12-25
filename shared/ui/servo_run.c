@@ -510,7 +510,7 @@ static servo_run_cfg_err_t cfg_why(const servo_run_cfg_t *c)
     const bool fine = c->kind == SERVO_RUN_FINE;
     if (fine != (c->fine_sign != (uint8_t)SERVO_FINE_SIGN_NONE)
         || c->fine_sign > (uint8_t)SERVO_FINE_SIGN_CENTER
-        || (fine && (c->node || c->port == 0u))) {
+        || (fine && c->port == 0u)) {
         return SERVO_RUN_CFG_FINE;
     }
     servo_run_cfg_err_t e = target_why(c);
@@ -716,6 +716,7 @@ servo_run_cfg_err_t servo_run_configure(const servo_run_cfg_t *c)
         }
     }
     keep();
+    lim_meter_note();
     for (unsigned i = 0; i < l.n; ++i) {
         if (!settings_lend(l.id[i], l.v[i])) {
             settings_lend_end();
@@ -748,6 +749,11 @@ servo_run_cfg_err_t servo_run_configure(const servo_run_cfg_t *c)
         servo_screen_set_imu_axis(c->angle.axis, c->angle.neg);
     } else if (c->angle.own && c->angle.src == (uint8_t)SERVO_ANGLE_NODE) {
         servo_screen_set_node_axis(c->angle.axis, c->angle.neg);
+    }
+    if (c->angle.own) {
+        /* The reading held is of the source and the axis before, however
+         * old: no zero is taken from it, the next reading gives one. */
+        s.enc_valid = false;
     }
     if (c->kind == SERVO_RUN_RAUTO) {
         /* The neutral of another surface is none of this one's. */
@@ -1251,8 +1257,9 @@ bool servo_run_result(servo_run_result_t *out)
                     : taken.unset ? srn_code(taken.by_person)
                     : svs_seq_failure() != NULL
                         ? svs_code_start(&s.rdy.seq, svs_seq_stop_why(),
-                                         taken.by_person)
+                                         taken.by_person && !svs_error_start())
                         : SERVO_RUN_C_REFUSED;
+        out->site = taken.refused[0] == '\0' && svs_error_start();
         if ((unsigned)out->code < (unsigned)SERVO_RUN_C_FAULTS) {
             out->verdict = SERVO_RUN_V_STOPPED;
         }

@@ -144,7 +144,7 @@ TEST_CASE(a_damaged_image_arrives_refused_with_its_reason)
 TEST_CASE(an_end_without_a_begin_changes_nothing)
 {
     fresh();
-    CHECK_EQ(fw_upload_end(&g_up, true), FW_ERR_BUSY);
+    CHECK_EQ(fw_upload_end(&g_up, true), FW_ERR_DROPPED);
     CHECK_EQ(g_up.state, FW_UP_IDLE);
     CHECK_EQ(fw_upload_percent(&g_up), 0u);
 }
@@ -199,6 +199,8 @@ TEST_CASE(a_sealed_upload_keeps_its_buffer_until_the_check_answers)
     CHECK(!fw_upload_busy(&g_up));
     CHECK_EQ(g_up.state, FW_UP_STAGED);
     CHECK_STR_EQ(g_up.info.version_text, "0.19.0");
+    /* A seal of a staged image is another call's, not a drop. */
+    CHECK_EQ(fw_upload_seal(&g_up, true), FW_ERR_BUSY);
     /* A second answer finds nothing sealed. */
     CHECK_EQ(fw_upload_checked(&g_up, FW_OK, &info), FW_ERR_BUSY);
     CHECK_EQ(g_up.state, FW_UP_STAGED);
@@ -219,16 +221,28 @@ TEST_CASE(a_discard_during_the_check_drops_the_answer_not_the_buffer)
     CHECK_EQ(fw_upload_begin(&g_up, g_len), FW_ERR_BUSY);
     fw_image_info_t info;
     const fw_err_t e = fw_image_check(g_buf, g_len, SLOT, &info);
-    CHECK_EQ(fw_upload_checked(&g_up, e, &info), FW_ERR_BUSY);
+    CHECK_EQ(fw_upload_checked(&g_up, e, &info), FW_ERR_DROPPED);
     CHECK_EQ(g_up.state, FW_UP_IDLE);
     CHECK(!fw_upload_busy(&g_up));
+    CHECK_EQ(fw_upload_begin(&g_up, g_len), FW_OK);
+}
+
+TEST_CASE(a_discard_between_the_last_byte_and_the_seal_says_dropped)
+{
+    fresh();
+    CHECK_EQ(fw_upload_begin(&g_up, g_len), FW_OK);
+    CHECK_EQ(send(g_len, 4096u), FW_OK);
+    fw_upload_discard(&g_up);
+    CHECK_EQ(fw_upload_seal(&g_up, true), FW_ERR_DROPPED);
+    CHECK_EQ(g_up.state, FW_UP_IDLE);
+    CHECK(!fw_upload_busy(&g_up));          /* the caller frees the buffer */
     CHECK_EQ(fw_upload_begin(&g_up, g_len), FW_OK);
 }
 
 TEST_CASE(a_seal_refuses_what_the_end_refuses)
 {
     fresh();
-    CHECK_EQ(fw_upload_seal(&g_up, true), FW_ERR_BUSY);      /* no begin */
+    CHECK_EQ(fw_upload_seal(&g_up, true), FW_ERR_DROPPED);   /* no begin */
     CHECK_EQ(fw_upload_begin(&g_up, g_len), FW_OK);
     CHECK_EQ(send(g_len - 1u, 4096u), FW_OK);
     CHECK_EQ(fw_upload_seal(&g_up, true), FW_ERR_READ);      /* short */
@@ -266,6 +280,7 @@ int main(void)
     RUN(an_image_filling_the_p4_slot_is_staged_and_one_block_more_refused);
     RUN(a_sealed_upload_keeps_its_buffer_until_the_check_answers);
     RUN(a_discard_during_the_check_drops_the_answer_not_the_buffer);
+    RUN(a_discard_between_the_last_byte_and_the_seal_says_dropped);
     RUN(a_seal_refuses_what_the_end_refuses);
     free(g_img);
     free(g_buf);

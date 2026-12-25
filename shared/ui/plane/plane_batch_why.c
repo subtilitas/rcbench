@@ -13,7 +13,9 @@
 
 #include <stdio.h>
 
+#include "link_pages.h"
 #include "plane_batch_int.h"
+#include "prog_choice.h"
 
 /** @brief A reason's words. */
 typedef struct {
@@ -163,4 +165,29 @@ const char *pb_why_check(uint16_t code)
         return TR(PBC_CENTER_SET);  /* FINE CENTER's: see fill_row() */
     }
     return (w != NULL) ? ui_tr((ui_text_id_t)w->check) : "";
+}
+
+const char *pb_why_check_at(uint16_t code, unsigned port, bool node, char *buf,
+                            size_t n)
+{
+    /* A servo in another slot of J1 has the 5V of all of them, no pulse. */
+    char name[12];
+    if (node || port > LINK_PG_PORTS_MAX
+        || !prog_choice_name((uint8_t)port, name, sizeof(name))) {
+        return pb_why_check(code);
+    }
+    switch (code) {
+    case SERVO_RUN_C_NOT_SEEN:
+        (void)snprintf(buf, n, TR(PBC_J1_PLUGIN), name);
+        break;
+    case SERVO_RUN_C_NO_SERVO:
+        (void)snprintf(buf, n, TR(PBC_J1_PLUG), name);
+        break;
+    case PLANE_WHY_MOVE_SMALL:
+        (void)snprintf(buf, n, TR(PBC_J1_NODEON), name);
+        break;
+    default:
+        return pb_why_check(code);
+    }
+    return buf;
 }

@@ -49,7 +49,7 @@ panel over Bluetooth LE.
 page, offset and count; a frame carries up to four registers; the transport
 does no reassembly; the IOmcu transmits only when asked. Worst-case
 payload 52kB/s against 12 to 30kB/s of expected traffic. Protocol version
-4.60. A request whose answer is lost is sent once more after 50ms.
+4.61. A request whose answer is lost is sent once more after 50ms.
 [Reference](docs/Link.md).
 
 **Safety.** The panel's control task drives GPIO28 (`PANEL_HEARTBEAT_PIN`, IO28 of header P3) from the core that does
@@ -1094,6 +1094,15 @@ and a START held for the generic offer spent unused once the rbmod offer replace
 unfired and a completed one not yet taken is dropped, on UPDATES and on SINGLE UPDATES.
 `panel_cu_rbmod_offer()` in `firmware/panel/main/panel_cu_images.c`, which gathers the facts from
 the SENSE and SUPPLY pages, is not in the host suite.
+
+The carrier's version, V1 or V2 (`board_rev.h`, page BOARD, protocol 4.61), decides which GPIO each
+programming port is on; the choice CARRIER stands on SETUP > LAYOUT (`carrier_rev.h`).
+`test_carrier_rev_pins` runs a V1 with PROG PORT 1 chosen through the IOmcu's own page handler,
+`outputs_hw.c` and the KST and Hitec ports: pulse and session are on GPIO 15 and on no other pin.
+`test_carrier_rev` holds the page's rules, the exchange over the link, the move of the panel's kept
+port numbers and the control. `board_rev_service()` in `firmware/panel/main/panel_ports.c` is not in
+the host suite.
+[Reference](docs/Carrier.md#v1-or-v2).
 
 The transfer time is not measured; the bus time for the 0.18 image is 7.1 to 8.6s. An IOmcu
 loaded before the table takes one USB load of `rcbench-iomcu-install.uf2`.
@@ -2714,6 +2723,14 @@ and a failure names the start it happened at. `test_outputs_hw` builds the IOmcu
 layer, `firmware/iomcu/src/outputs_hw.c` with `shared/outputs/out_render.c`, over fake pin drivers and the two pico-sdk clocks
 in `test/host/pico_stub/pico/stdlib.h`, and holds the age of an ESC's last reading across
 that wrap.
+
+`test_iomcu_pages`, `test_iomcu_pages_rbmod` and `test_iomcu_supply` build the IOmcu's page
+files as they stand, `iomcu_pages.c`, `iomcu_bind.c`, `iomcu_ports.c`, `iomcu_sense.c` and
+`outputs_hw.c` of `firmware/iomcu/src`, with `iomcu.h`, over the fake pins, flash store and
+UART of `test/host/iomcu_rig.c`. They write link pages as the panel does, several in one pass
+of the main loop: after an ARM no output, role, prepared binding or port pin changes; a
+binding or a supply wiring the silicon refuses leaves the pages, the bank, the pins and the
+store as they were; no ON of the PD mini is taken before the flash holds its wiring.
 
 `test_sense_i2c` builds the IOmcu's sensor bus wire, `firmware/iomcu/src/sense_i2c.c`, over
 its own I2C block driver on the modelled bus of `test/host/i2c_txq_model.c` and the timer in

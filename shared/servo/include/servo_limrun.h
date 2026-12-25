@@ -18,11 +18,18 @@
  *     bench switched to SAFE, CONNECT with its read, LEAVE, the bench
  *     switched to ARMED again -- and the search runs from the servo's
  *     NEUTRAL out to its own PULSE LOWER and PULSE UPPER, never past them.
- *     A read that fails ends the run before any search.  NEUTRAL not
+ *     A read that fails ends the run before any search, but for the last
+ *     case below.  NEUTRAL not
  *     between PULSE LOWER and PULSE UPPER ends it as FAIL
  *     (SERVO_LIMRUN_WHY_NEUTRAL); PULSE LOWER to PULSE UPPER not inside the
  *     bench's PULSE MIN to PULSE MAX ends it as FAIL
  *     (SERVO_LIMRUN_WHY_RANGE), the bench left SAFE and nothing driven.
+ *   - Any other servo there, in a run that writes nothing: where no servo
+ *     answers the first CONNECT (servo_limrun_no_servo()), LEAVE, ARMED,
+ *     and the search of the bench's own PWM output (servo_limrun_t.unread).
+ *     Every other end of that CONNECT ends the run.  Both ends free with no
+ *     window mean of SERVO_CENTER_SEEN_MA ends it as FAIL
+ *     (SERVO_LIMRUN_WHY_NOT_SEEN): the port may be empty.
  *
  * SERVO PULSES (cfg.set_pulses, programming port only).  At 1000-2000 the
  * read session writes PULSE LOWER 1000.0us and PULSE UPPER 2000.0us
@@ -198,8 +205,8 @@
  * 0x14 and 0x13 (swapped on a CCW servo).  The search, the overset, the
  * mapping and the check are the same for every family; servo_limrun_start()
  * refuses set_pulses for a family other than KST, and a CONNECT that reads
- * no servo of the family ends the run as SERVO_LIMRUN_WHY_NOT_KST or
- * SERVO_LIMRUN_WHY_NOT_HITEC.
+ * no servo of the family ends a run that writes as SERVO_LIMRUN_WHY_NOT_KST
+ * or SERVO_LIMRUN_WHY_NOT_HITEC.
  *
  * The asks (cfg.ask, servo_ask.h), off in a zeroed configuration.  The
  * first move comes before the read session, or before the search of a run
@@ -700,6 +707,8 @@ typedef struct {
                                  verdict is end_verdict                   */
     servo_limrun_why_t   why;  /**< why it failed or was aborted */
     servo_test_abort_t   test_why;  /**< the servo_test_abort_t when why is SERVO_LIMRUN_WHY_TEST */
+    servo_test_abort_t   error;  /**< the error behind @c why, by its site,
+                                      which the caller names; else NONE */
     uint32_t start_ms,   /**< when the run started, ms */
              end_ms,     /**< when it ended, ms */
              phase_ms;   /**< when the current phase began, ms */
@@ -725,6 +734,9 @@ typedef struct {
 
     /* The programming. */
     bool     read_once;  /**< the servo was read in the first session */
+    bool     unread;     /**< no servo answered it, and the search goes on
+                              over the bench's range                      */
+    int32_t  seen_ma;    /**< the highest window mean of the searches, mA */
     bool     dry;           /**< the read-only first session is under way */
     servo_limrun_servo_t servo;     /**< as the first session read it  */
     uint16_t cur[2];        /**< what the servo holds, register by register */
@@ -1047,10 +1059,12 @@ void servo_limrun_backup(servo_limrun_t *r, const char *name);
 void servo_limrun_refused(servo_limrun_t *r, uint32_t now_ms);
 
 /**
- * @brief Whether the CONNECT the run asks now is a question with another
- *        maker to try after it: a silent servo is its answer and no error.
+ * @brief Whether the CONNECT the run asks now is a question that a silent
+ *        servo answers, and no error: another maker is left to try, or the
+ *        run writes nothing and searches any servo.
  * @param r Run state.
- * @return true while no servo was read and a family of cfg.ask.more is left.
+ * @return true while no servo was read and a family of cfg.ask.more is left,
+ *         or neither cfg.program nor cfg.set_pulses is on.
  */
 bool servo_limrun_probes(const servo_limrun_t *r);
 
@@ -1058,7 +1072,10 @@ bool servo_limrun_probes(const servo_limrun_t *r);
  * @brief The programmer's CONNECT ended with no servo answering
  *        (KST_SES_ERR_NO_SERVO).
  *
- * The run's first CONNECT ends it as FAIL with SERVO_LIMRUN_WHY_NOT_KST, or
+ * After the last family of cfg.ask.more the run's first CONNECT goes on
+ * without the servo's values where the run writes nothing: LEAVE, ARMED and
+ * the search of PULSE MIN to PULSE MAX.  With cfg.program or cfg.set_pulses
+ * it ends the run as FAIL with SERVO_LIMRUN_WHY_NOT_KST, or
  * SERVO_LIMRUN_WHY_NOT_HITEC for a Hitec family, as a read that is no servo of
  * the family does; a later CONNECT ends it as
  * servo_limrun_refused() does, with SERVO_LIMRUN_WHY_PROG.  Nothing at any

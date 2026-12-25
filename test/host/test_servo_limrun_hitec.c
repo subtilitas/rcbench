@@ -146,7 +146,7 @@ TEST_CASE(set_pulses_is_refused_with_a_hitec_family)
 
 TEST_CASE(no_servo_read_ends_not_hitec)
 {
-    /* No servo answers the first CONNECT. */
+    /* No servo answers the first CONNECT of a run that is to write. */
     h_init_d(0u, true);
     h.no_servo = true;
     CHECK(h_start());

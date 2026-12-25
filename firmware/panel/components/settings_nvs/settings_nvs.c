@@ -16,11 +16,75 @@
 #include "esp_log.h"
 #include "nvs.h"
 #include "nvs_flash.h"
+#include "settings_sensors.h"
 
 /** @brief The log tag. */
 static const char *TAG = "settings";
 /** @brief The NVS namespace of every setting. */
 static const char *NAMESPACE = "bench";
+
+/**
+ * @brief The key of the port numbers under way: every number that names a
+ *        port of the rbmod carrier with the two keys that say in which order,
+ *        as one blob.
+ *
+ * A save writes one key after the other.  When the order moves, a power cut
+ * between them would leave some numbers of the new order beside the old
+ * key, and the next start would move them again.  NVS writes a blob whole or
+ * not at all: it goes first, a load takes it over the single keys, and it is
+ * erased once they are written.  A load that finds it asks for a save, so it
+ * does not stay to go over numbers an older image, which does not read it,
+ * writes later.
+ */
+static const char *const PORTS_KEY = "ports_move";
+
+/** @brief The settings PORTS_KEY holds: the order's two keys, two ports and
+ *         the SENSORS WATCHES rows. */
+#define PORTS_COUNT (4 + SET_INA_CHANNELS)
+
+/**
+ * @brief The setting at place @p i of PORTS_KEY.
+ * @param i 0 to PORTS_COUNT - 1
+ * @return the setting
+ */
+static setting_id_t ports_id(int i)
+{
+    static const setting_id_t k_ids[4] = { SET_RBMOD_REV, SET_RBMOD_PORTS,
+                                           SET_SERVO_TARGET, SET_RX_PORT };
+    return (i < 4) ? k_ids[i] : SET_INA_W(i - 4);
+}
+
+/**
+ * @brief Read PORTS_KEY.
+ * @param h   the open namespace
+ * @param raw takes PORTS_COUNT values, x 1000
+ * @return whether a whole one is there
+ */
+static bool ports_read(nvs_handle_t h, int32_t *raw)
+{
+    size_t len = PORTS_COUNT * sizeof(*raw);
+    return nvs_get_blob(h, PORTS_KEY, raw, &len) == ESP_OK
+           && len == PORTS_COUNT * sizeof(*raw);
+}
+
+/**
+ * @brief Whether the order the port numbers are kept in moves with this save.
+ * @param h      the open namespace
+ * @param values the values to save
+ * @return true when one of the order's two keys differs from the kept one
+ */
+static bool ports_move(nvs_handle_t h, const float *values)
+{
+    for (int i = 0; i < 2; ++i) {
+        const setting_def_t *d = settings_def(ports_id(i));
+        int32_t raw = (int32_t)(d->def * 1000.0f);
+        (void)nvs_get_i32(h, d->key, &raw);
+        if (raw != (int32_t)(values[ports_id(i)] * 1000.0f)) {
+            return true;
+        }
+    }
+    return false;
+}
 
 /**
  * @brief Load the numbers, each stored x 1000 as an i32 under its key.
@@ -49,6 +113,15 @@ static bool nvs_load(float *values, int count)
             ++found;
         }
     }
+    int32_t ports[PORTS_COUNT];
+    if (count == SETTING_COUNT && ports_read(h, ports)) {
+        /* The last save was cut: its port numbers, all of one order. */
+        for (int i = 0; i < PORTS_COUNT; ++i) {
+            values[ports_id(i)] = (float)ports[i] / 1000.0f;
+            ++found;
+        }
+        settings_ask_rewrite();
+    }
     nvs_close(h);
     ESP_LOGI(TAG, "loaded %d/%d settings", found, count);
     return found > 0;
@@ -68,6 +141,22 @@ static bool nvs_save(const float *values, int count)
         ESP_LOGE(TAG, "nvs_open: %s", esp_err_to_name(err));
         return false;
     }
+    int32_t ports[PORTS_COUNT];
+    const bool cut = ports_read(h, ports);
+    const bool move = count == SETTING_COUNT
+                      && (cut || ports_move(h, values));
+    if (move) {
+        for (int i = 0; i < PORTS_COUNT; ++i) {
+            ports[i] = (int32_t)(values[ports_id(i)] * 1000.0f);
+        }
+        err = nvs_set_blob(h, PORTS_KEY, ports, sizeof(ports));
+        if (err != ESP_OK) {
+            /* Nothing is written yet: what the last save kept stands. */
+            ESP_LOGE(TAG, "nvs_set_blob: %s", esp_err_to_name(err));
+            nvs_close(h);
+            return false;
+        }
+    }
     /*
      * Every key is checked.  A refused nvs_set_i32() leaves that key holding
      * what the last successful save wrote, so an unchecked one commits a set
@@ -85,6 +174,13 @@ static bool nvs_save(const float *values, int count)
             ESP_LOGE(TAG, "nvs_set_i32(%s): %s", d->key,
                      esp_err_to_name(set));
             wrote = false;
+        }
+    }
+    if (move && wrote) {
+        const esp_err_t gone = nvs_erase_key(h, PORTS_KEY);
+        if (gone != ESP_OK) {
+            /* It holds the values just written; the next save tries again. */
+            ESP_LOGW(TAG, "nvs_erase_key: %s", esp_err_to_name(gone));
         }
     }
     /*

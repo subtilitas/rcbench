@@ -464,9 +464,9 @@ TEST_CASE(a_plane_without_a_part_starts_no_batch)
     CHECK_EQ(plane_batch_count(&g_b, NULL, NULL), 0u);
 }
 
-/* FINE CENTER of the ailerons and the elevator after CENTER's row, before the
+/* FINE CENTER of each aileron and the elevator after CENTER's row, before its
  * first run; one ended early is centered anew by its own hold. */
-TEST_CASE(fine_center_comes_between_the_row_and_the_first_run)
+TEST_CASE(fine_center_comes_right_before_its_own_run)
 {
     bool want[PLANE_KEYS] = { false };
     want[PLANE_K_AILERON_L1] = want[PLANE_K_AILERON_R1] = true;
@@ -478,7 +478,6 @@ TEST_CASE(fine_center_comes_between_the_row_and_the_first_run)
     center_all();
     CHECK_EQ(g_b.step, PLANE_STEP_FINE);
     CHECK_EQ(g_b.key, PLANE_K_AILERON_L1);
-    CHECK(!plane_batch_next(&g_b));
     CHECK(!plane_batch_go(&g_b));
     CHECK(!plane_batch_fined(&g_b, PLANE_ENDED_PASS));
     CHECK(plane_batch_fining(&g_b));
@@ -493,13 +492,17 @@ TEST_CASE(fine_center_comes_between_the_row_and_the_first_run)
     CHECK(plane_batch_fining(&g_b));
     CHECK(!g_b.said);
     CHECK(plane_batch_fined(&g_b, PLANE_ENDED_PASS));
+    /* Its own run follows, then the next surface: the node off before it. */
+    CHECK_EQ(g_b.step, PLANE_STEP_READY);
+    CHECK_EQ(g_b.key, PLANE_K_AILERON_L1);
+    passes("");
+    CHECK_EQ(plane_batch_after(&g_b), PLANE_K_AILERON_R1);
+    CHECK(!plane_batch_moves_on(&g_b));
+    CHECK(plane_batch_next(&g_b));
     CHECK_EQ(g_b.key, PLANE_K_AILERON_R1);
     CHECK_EQ(g_b.step, PLANE_STEP_FINE);
     CHECK(plane_batch_straight(&g_b));      /* no hold where it is straight */
     CHECK_EQ(g_b.step, PLANE_STEP_READY);
-    CHECK_EQ(g_b.key, PLANE_K_AILERON_L1);
-    passes("");
-    CHECK(plane_batch_next(&g_b));
     passes("");
     /* One plugged in later: its hold is the one that centers. */
     CHECK(plane_batch_next(&g_b));
@@ -520,7 +523,7 @@ TEST_CASE(fine_center_comes_between_the_row_and_the_first_run)
     CHECK_EQ(plane_batch_waiting(&g_b), 1u);
 }
 
-/* A servo left out of CENTER's row has no round of its own. */
+/* A servo left out of CENTER's row has none; SKIP leaves this position. */
 TEST_CASE(fine_center_leaves_out_what_is_skipped)
 {
     bool want[PLANE_KEYS] = { false };
@@ -534,6 +537,55 @@ TEST_CASE(fine_center_leaves_out_what_is_skipped)
     CHECK(plane_batch_skip(&g_b));
     CHECK(g_b.step != (uint8_t)PLANE_STEP_FINE);
     CHECK(!g_b.all);
+}
+
+/* Without a FINE CENTER, as in LIMIT RUN and while the direction of a servo is
+ * not known: 400 random batches of 120 taps, every step, position and place
+ * of the angle node hashed.  The sum is the one of the batch before the step
+ * went from a round after CENTER's row to each surface's own turn. */
+TEST_CASE(a_batch_without_the_step_goes_as_it_did)
+{
+    unsigned r = 20261225u;
+    uint32_t h = 2166136261u;
+    const bool none[PLANE_KEYS] = { false };
+    for (int walk = 0; walk < 400; ++walk) {
+        start(walk % 2 ? PLANE_RUN_RUDDER_AUTO : PLANE_RUN_LIMIT_RUN);
+        plane_batch_fine(&g_b, none);
+        for (int i = 0; i < 120; ++i) {
+            r = r * 1103515245u + 12345u;
+            const unsigned what = (r >> 16) % 14u, arg = (r >> 20) % 5u;
+            const plane_key_t key = (plane_key_t)((r >> 23) % PLANE_KEYS);
+            bool did = false;
+            switch (what) {
+            case 0:
+            case 1:  did = plane_batch_center(&g_b); break;
+            case 2:
+            case 3:  did = plane_batch_centered(
+                         &g_b, (plane_ended_t)(arg == 4u ? 0u : arg)); break;
+            case 4:  did = plane_batch_look_on(&g_b); break;
+            case 5:  did = plane_batch_look_again(&g_b); break;
+            case 6:  did = plane_batch_plugged(&g_b, arg); break;
+            case 7:  did = plane_batch_laid(&g_b); break;
+            case 8:  did = plane_batch_go(&g_b); break;
+            case 9:  did = plane_batch_done(
+                         &g_b, (plane_ended_t)(arg == 4u ? 0u : arg), ""); break;
+            case 10: did = plane_batch_next(&g_b); break;
+            case 11: did = arg == 0u && plane_batch_skip(&g_b); break;
+            case 12: did = plane_batch_to(&g_b, key); break;
+            default: did = arg == 0u ? plane_batch_leave_out(&g_b, key)
+                                     : plane_batch_wired(&g_b); break;
+            }
+            const uint32_t is[] = {
+                did, g_b.step, (uint32_t)g_b.key, g_b.node_off, g_b.all,
+                g_b.said, plane_batch_moves_on(&g_b),
+                (uint32_t)plane_batch_after(&g_b),
+            };
+            for (unsigned n = 0u; n < sizeof(is) / sizeof(is[0]); ++n) {
+                h = (h ^ is[n]) * 16777619u;
+            }
+        }
+    }
+    CHECK_EQ(h, 772090598u);
 }
 
 /* A random person: whatever is tapped, a servo is driven in CENTERING, FINING
@@ -637,8 +689,9 @@ int main(void)
     RUN(the_next_surface_is_known_before_it_comes);
     RUN(free_and_binds_are_results);
     RUN(a_plane_without_a_part_starts_no_batch);
-    RUN(fine_center_comes_between_the_row_and_the_first_run);
+    RUN(fine_center_comes_right_before_its_own_run);
     RUN(fine_center_leaves_out_what_is_skipped);
+    RUN(a_batch_without_the_step_goes_as_it_did);
     RUN(random_walks_never_drive_a_servo_by_themselves);
     return test_summary("plane_batch");
 }

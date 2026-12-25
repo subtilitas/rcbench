@@ -159,7 +159,8 @@ static bool make_cfg(servo_run_cfg_t *c, bool center)
         }
         return true;
     }
-    /* A search reads no servo: no programmer is asked for. */
+    /* A search goes on without an answer: KST's programmer alone is asked,
+     * and no other maker's after it. */
     c->family = plane_ctl_batch()->writes ? family_of(r) : 0u;
     c->compare = plane_ctl_batch()->writes;
     if (c->compare && r->ident.known) {
@@ -297,9 +298,13 @@ static void run_rows(void)
             || (w[i].why == TR(RA_NO_ZERO) && servo_run_zero())) {
             continue;           /* the run takes its own at PULSE CENTER */
         }
+        if (strcmp(w[i].why, pb.row[0].why) == 0) {
+            continue;           /* PORT says it already */
+        }
         pb_check_t *r = pb_check(w[i].part[0] != '\0' ? w[i].part : "RUN",
                               w[i].why, !w[i].warn);
         r->warn = w[i].warn;
+        r->waits = w[i].waits;
         if (w[i].why == TR(RA_NODE_STEEP)) {
             /* SERVO's longer tag cuts the labels of this card. */
             steep_row(r);
@@ -339,7 +344,8 @@ static void ports_text(uint16_t ports, char *b, size_t n)
 }
 
 /** @brief The ports the hold drives: the position's, or every one of the
- *         row before the first servo. */
+ *         row before the first servo.  Red with the reason where one of them
+ *         gives no pulse. */
 static void port_row(void)
 {
     uint16_t ports = 0u;
@@ -351,8 +357,16 @@ static void port_row(void)
             ports |= (uint16_t)(1u << i);
         }
     }
-    pb_check_t *r = pb_check(TR(PL_PORT), NULL, false);
-    ports_text(ports, r->value, sizeof(r->value));
+    const char *why = NULL;
+    for (unsigned i = 0u; !pb_on_node() && i < pb.b.ports && why == NULL; ++i) {
+        why = (ports & (1u << i)) != 0u ? servo_run_port_refusal(i + 1u) : NULL;
+    }
+    pb_check_t *r = pb_check(TR(PL_PORT), why, why != NULL);
+    if (why != NULL) {
+        (void)ready_tag(why, r->value, sizeof(r->value));
+    } else {
+        ports_text(ports, r->value, sizeof(r->value));
+    }
 }
 
 /** @brief The pulses every servo of the batch gets; amber when they are not
@@ -543,8 +557,9 @@ static void refused_row(void)
                    (unsigned)pb.set_err);
 }
 
-/** @brief FINE CENTER's rows, 3 at most: the port, the pulses, the supply, and what keeps
- *         the hold back before them where there is no room for all. */
+/** @brief FINE CENTER's rows, 3 at most: the port, the pulses, the supply or
+ *         a node's RAIL ON, and what keeps the hold back before them where
+ *         there is no room for all. */
 static void fine_rows(void)
 {
     port_row();
@@ -554,7 +569,9 @@ static void fine_rows(void)
     }
     pulse_row();
     supply_row();
-    if (pb.set) {
+    if (!pb_node_rows(false)) {
+        /* Without its node there is nothing more to say. */
+    } else if (pb.set) {
         run_rows();
     } else if (pb.set_err != (uint8_t)SERVO_RUN_CFG_OK) {
         refused_row();

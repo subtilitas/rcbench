@@ -667,7 +667,7 @@ void draw_test_box(gfx_canvas_t *c)
         float hold = 0.0f;
         if (v == SERVO_TEST_ABORTED) {
             snprintf(l2, sizeof(l2), "%s",
-                     ui_servo_str(servo_test_abort_str(t->why)));
+                     ui_servo_str(servo_test_why_str(t)));
         } else if (servo_test_max_travel(t, &ms) && servo_test_max_hold(t, &hold)) {
             snprintf(l2, sizeof(l2), TR(SV_TRAVEL_HOLD),
                      (unsigned long)ms, (double)hold);
@@ -858,7 +858,7 @@ void draw_test_lines(gfx_canvas_t *c)
              * the band may show something else by then. */
             snprintf(line, sizeof(line), TR(SV_CARD_LAST_WHY),
                      ui_servo_str(servo_test_verdict_str(v)),
-                     ui_servo_str(servo_test_abort_str(s.test.why)));
+                     ui_servo_str(servo_test_why_str(&s.test)));
             last = ui_theme_color(UI_C_WARN);
         } else {
             char f[SERVO_NAME_SIZE + 4];

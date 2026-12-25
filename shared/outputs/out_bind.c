@@ -123,6 +123,8 @@ static const outbind_board_t k_boards[] = {
     { OUTBIND_BOARD_RBMOD, "RBMOD", outbind_rbmod_pins,
       OUTBIND_RBMOD_PIN_COUNT, true, &k_pico_shape, k_pico_pads,
       (uint8_t)(sizeof(k_pico_pads) / sizeof(k_pico_pads[0])),
+      /* V2's: this file reads the servo outputs from it, which V1 and V2
+       * have in common.  outbind_roles() answers with the version set. */
       &outbind_rbmod_roles },
     /* Pads on 4 edges: no two-row shape and no pad list (out_board_rsn.c). */
     { OUTBIND_BOARD_RSN, "RSN", outbind_rsn_pins, OUTBIND_RSN_PIN_COUNT, true,
@@ -187,6 +189,9 @@ const outbind_board_t *outbind_board(uint16_t id)
 
 const outbind_roles_t *outbind_roles(uint16_t id)
 {
+    if (id == (uint16_t)OUTBIND_BOARD_RBMOD) {
+        return outbind_rbmod_roles_of(outbind_rbmod_rev());
+    }
     const outbind_board_t *b = outbind_board(id);
     return (b != NULL) ? b->roles : NULL;
 }

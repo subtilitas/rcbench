@@ -7,8 +7,7 @@
  * position is a row of 72px: its number in 20 x 36, its role in 16 x 28,
  * the GPIO and the net on its + in 8 x 16 under the role, and what it
  * carries now on the right in 10 x 20, or 8 x 16 where that is too wide.
- * Under the columns one line says that a rev 1 board needs work by hand;
- * the help page lists it.  The rbmod carrier is drawn as the bench case's
+ * The rbmod carrier is drawn as the bench case's
  * bottom wall shows it instead (layout_wall.h).
  *
  * SPDX-License-Identifier: MIT
@@ -20,6 +19,7 @@
 #include <string.h>
 
 #include "bind_link.h"
+#include "carrier_rev.h"
 #include "gfx.h"
 #include "layout_wall.h"
 #include "out_bind.h"
@@ -50,7 +50,6 @@
 #define OTHER_P 52    /**< its pitch */
 #define ROLE_X  48    /**< a role's left edge in its row */
 #define PAD     12    /**< a row's inner margin */
-#define NOTE_Y  (ROWS_Y + 3 * ROW_P + ROW_H + 24) /**< the rev 1 line */
 
 /** @brief What the picture shows; a frame that finds it moved repaints. */
 typedef struct {
@@ -58,6 +57,8 @@ typedef struct {
     bind_read_t read;                   /**< outputs_screen_read_state()  */
     bool        ok;                     /**< read_ok(): a read binding of
                                              this board                  */
+    unsigned    rev;                    /**< carrier_rev_look(): what the
+                                             version's row shows          */
     uint8_t     group[2][OUTBIND_CONN_POSITIONS]; /**< each position's protocol */
 } layout_seen_t;
 
@@ -165,6 +166,7 @@ static void look(layout_seen_t *seen)
     seen->board = ui_board();
     seen->read = outputs_screen_read_state();
     seen->ok = read_ok(seen->board);
+    seen->rev = carrier_rev_look();
     const outbind_roles_t *r = outbind_roles(seen->board);
     for (int k = 0; r != NULL && k < (int)r->conn_count && k < 2; ++k) {
         for (int p = 0; p < (int)r->conns[k].count; ++p) {
@@ -183,7 +185,7 @@ static void look(layout_seen_t *seen)
 static bool same_look(const layout_seen_t *a, const layout_seen_t *b)
 {
     return a->board == b->board && a->read == b->read && a->ok == b->ok
-           && memcmp(a->group, b->group, sizeof(a->group)) == 0;
+           && a->rev == b->rev && memcmp(a->group, b->group, sizeof(a->group)) == 0;
 }
 
 /**
@@ -341,17 +343,16 @@ static void render(gfx_canvas_t *c, int buffer_index)
         for (int i = 0; i < (int)r->other_count && i < 6; ++i) {
             draw_other(c, r, &r->others[i], x, ROWS_Y + i * OTHER_P);
         }
-        (void)gfx_text(c, COL_GAP + PAD, NOTE_Y, TR(LAYOUT_REWORK),
-                       LY_FONT_BODY, UI_TEXT_FAINT, 1);
     }
     if (buffer_index >= 0 && buffer_index < MAX_FBS) {
         s.valid[buffer_index] = true;
     }
 }
 
-/** @brief A visit opens on a fresh picture. */
+/** @brief A visit opens on a fresh picture and no press. */
 static void enter(void)
 {
+    carrier_rev_cancel();
     layout_screen_invalidate();
 }
 
@@ -361,12 +362,25 @@ static void reset(void)
     memset(&s, 0, sizeof(s));
 }
 
+/**
+ * @brief A touch: the carrier's version is the screen's one control.
+ * @param evt the event
+ */
+static void event(const touch_event_t *evt)
+{
+    if (ui_board() == (uint16_t)OUTBIND_BOARD_RBMOD) {
+        (void)carrier_rev_event(evt);
+    }
+}
+
 /** @brief The screen's table for the router. */
 static const ui_screen_t k_screen = {
     .title  = "LAYOUT",
     .covered = ui_screen_not_covered,
     .reset  = reset,
     .enter  = enter,
+    .event  = event,
+    .cancel = carrier_rev_cancel,
     .render = render,
 };
 

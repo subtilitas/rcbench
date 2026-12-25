@@ -121,6 +121,69 @@ TEST_CASE(the_first_run_finds_the_axis)
     }
 }
 
+/* The row ANGLE of READY; NULL without one. */
+static const pb_check_t *angle_row(void)
+{
+    for (unsigned i = 0u; i < pb.rows; ++i) {
+        if (strcmp(pb.row[i].label, TR(RDY_ANGLE)) == 0) {
+            return &pb.row[i];
+        }
+    }
+    return NULL;
+}
+
+/* READY takes its zero from the angle node alone.  The person's source is the
+ * AS5600, whose last reading is held as the page lends the node, or the node
+ * on its other axis.  Until the node reads, the row says that no angle is
+ * there and the hold is not taken; then the surface at rest reads 0. */
+TEST_CASE(the_zero_of_ready_is_none_of_the_source_before)
+{
+    for (int from = 0; from < 2; ++from) {
+        (void)to_ready(0u, 0.0f, 0.0f, 0.0f);
+        bp_clip(PLANE_K_AILERON_L1);
+        bp.node_ok = false;             /* not a reading of it yet */
+        pb_drop_cfg();
+        for (int i = 0; i < 500 && servo_run_own(); ++i) {
+            bp_ms(1u);
+        }
+        CHECK(!servo_run_own());
+        CHECK_EQ(settings_get_int(SET_ANGLE_SOURCE), SERVO_ANGLE_AS5600);
+        settings_set(SET_ENC_EN, 1.0f);
+        if (from == 1) {
+            settings_set(SET_ANGLE_SOURCE, (float)SERVO_ANGLE_NODE);
+            settings_set(SET_NOD_AXIS, 1.0f);
+            servo_screen_set_node_axis(1u, false);
+        }
+        for (int i = 0; i < 500 && !pb.set; ++i) {
+            const servo_test_enc_t e = {
+                .valid = true, .raw = 2032u, .deg = 178.6f,
+                .exact = from == 1, .taken_ms = g_rig.ms,
+            };
+            servo_screen_encoder(&e);
+            float held = 0.0f;
+            CHECK(servo_screen_log_angle(&held));
+            bp_ms(1u);
+        }
+        CHECK(pb.set);
+        const pb_check_t *r = angle_row();
+        CHECK(r != NULL && r->bad);
+        CHECK(r != NULL && strcmp(r->why, TR(RA_NO_ANGLE)) == 0);
+        CHECK(!pb_ready());
+        CHECK(!run_probe_zeroed());
+        bp.node_ok = true;
+        CHECK(bp_ready());
+        r = angle_row();
+        CHECK(r != NULL && !r->bad);
+        CHECK(pb.st.angle);
+        CHECK_NEAR(pb.st.angle_deg, 0.0, 0.2);
+        bp_down();
+        settings_set(SET_ANGLE_SOURCE, (float)SERVO_ANGLE_AS5600);
+        settings_set(SET_ENC_EN, 0.0f);
+        settings_set(SET_NOD_AXIS, 0.0f);
+        servo_screen_set_node_axis(0u, false);
+    }
+}
+
 /* A heavy surface that comes up to its center in 4s, the node on the axis the
  * run does not read yet: the zero is where it came to rest. */
 TEST_CASE(the_zero_waits_for_the_axis_that_moves)
@@ -884,6 +947,7 @@ TEST_CASE(a_silent_node_is_not_a_steep_hinge)
 int main(void)
 {
     RUN(the_first_run_finds_the_axis);
+    RUN(the_zero_of_ready_is_none_of_the_source_before);
     RUN(the_zero_waits_for_the_axis_that_moves);
     RUN(the_line_is_taken_once_a_run);
     RUN(the_first_move_has_the_sign_of_the_angle);

@@ -32,6 +32,7 @@
 #include "log_name.h"
 #include "rcbench_version.h"
 #include "run_info.h"
+#include "sense_map_link.h"
 #include "sensors_rows.h"
 #include "servo_end_ask.h"
 #include "servo_limrun.h"
@@ -91,6 +92,44 @@ bool lim_pd_feeds(void)
     return lim_pd_answers() && !lim_fixed_supply() && !nr_on();
 }
 
+/** @brief From a change of the meter's channel to a fault for certain, ms: the
+ *         map rests before it is written, and a part that is not online so
+ *         long after its set-up was taken is said not to answer. */
+#define SERVO_METER_SET_MS (SENSE_MAP_LINK_SETTLE_MS + SENSE_LINK_GRACE_MS)
+
+void lim_meter_note(void)
+{
+    const uint8_t fast = settings_sensors_fast();
+    if (s.fast_known && fast != s.fast) {
+        s.fast_new = true;
+        s.fast_ms  = test_now();
+    }
+    s.fast_known = true;
+    s.fast       = fast;
+}
+
+/** @brief The channel changed a moment ago, and what is missing of the meter
+ *         is what a channel being set has not given yet.  @return true then */
+static bool meter_being_set(void)
+{
+    lim_meter_note();
+    if (s.fast_new && test_now() - s.fast_ms >= SERVO_METER_SET_MS) {
+        s.fast_new = false;
+    }
+    return s.fast_new && s.link_up
+           && (s.src_why == SERVO_SOURCE_WHY_NONE
+               || s.src_why == SERVO_SOURCE_WHY_OFF     /* before it: none */
+               || s.src_why == SERVO_SOURCE_WHY_NOT_HELD
+               || s.src_why == SERVO_SOURCE_WHY_SILENT
+               || s.src_why == SERVO_SOURCE_WHY_NO_WINDOW
+               || s.src_why == SERVO_SOURCE_WHY_SETTLING);
+}
+
+bool lim_meter_settles(const char *why)
+{
+    return why != NULL && why == TR(SV_LIM_INA_SETTLES);
+}
+
 /* Why the INA3221 is not the meter a run may start on, or NULL.  The limit
  * run reads the INA3221 and nothing else: the PD mini's readings and the
  * model are refused.  No channel of a fitted part watching the tester's
@@ -102,6 +141,12 @@ const char *lim_meter_why(void)
 {
     if (nr_on()) {
         return nr_meter_why();      /* the node's channel stream */
+    }
+    const bool wait = meter_being_set()
+                      && settings_sensors_fast() != LINK_SM_FAST_NONE;
+    if (wait && (s.source != SERVO_SOURCE_INA3221 || !s.have_win
+                 || s.src_why != SERVO_SOURCE_WHY_NONE)) {
+        return TR(SV_LIM_INA_SETTLES);
     }
     if (settings_sensors_fast() == LINK_SM_FAST_NONE
         || s.src_why == SERVO_SOURCE_WHY_OFF
@@ -466,6 +511,7 @@ static void lim_ended(void)
             || s.lim.cfg.center_only || s.lim.cfg.fine,
             servo_limrun_why_error(s.lim.why, s.lim.test_why),
             servo_limrun_why_str(&s.lim));
+    svs_error_limit();
     /* A run ended with a write on its way: no answer handed the file over,
      * and the session's own backup, saved before that write, holds the
      * servo as the run found it. */

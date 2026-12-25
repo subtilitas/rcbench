@@ -50,7 +50,7 @@ BATCH is one run for every servo.
 | Run | What it does |
 | --- | --- |
 | RUDDER AUTO | sets the end points so that every surface reaches its angles; needs the angle node |
-| LIMIT RUN, SEARCH ONLY | finds whether a linkage presses against a stop, and changes nothing |
+| LIMIT RUN, SEARCH ONLY | finds whether a linkage presses against a stop, and changes nothing; for every servo, with or without programming |
 | LIMIT RUN, SEARCH+PROG | writes end points a little before the stops |
 | AUTOMATIC TEST | measures speed and current |
 
@@ -66,7 +66,7 @@ Keep the angle node off. One hold of 2s brings the servos to the center one afte
 
 ![Ready for GO](view:plane-batch-ready)
 
-The card names the surface. For RUDDER AUTO, clip the angle node flat onto it, one edge parallel to the hinge. A red row says what is missing; tap it for the reason. Hold GO for 2s, then hands off.
+The card names the surface. For RUDDER AUTO, clip the angle node flat onto it, one edge parallel to the hinge. A red row says what is missing; tap it for the reason. An amber `BEING SET` at the meter ends by itself, 3s at most. Hold GO for 2s, then hands off.
 
 ![Which way did it move](view:plane-batch-way)
 

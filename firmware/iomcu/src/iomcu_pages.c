@@ -109,8 +109,10 @@ void save_outputs(const iomcu_state_t *s)
     sense_map_kept(&s_sense, cfg.sense_map, &cfg.sense_map_set);
     /* And the current limits. */
     sense_limit_kept(&s_sense, cfg.sense_limit);
-    /* The ports are numbered in J1's position order (rbmod_order.h). */
-    cfg.order = OUT_STORE_ORDER_POSITIONS;
+    /* The ports are numbered in J1's position order (rbmod_order.h),
+     * V1's or V2's; every other board stays at V2's. */
+    cfg.order = (outbind_rbmod_rev() == OUTBIND_RBMOD_V1)
+                    ? OUT_STORE_ORDER_V1 : OUT_STORE_ORDER_POSITIONS;
     out_store_save(&cfg, s_now_ms);
 }
 

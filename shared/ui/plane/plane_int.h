@@ -265,6 +265,12 @@ void pl_draw_plane(gfx_canvas_t *c);
 /** @brief What covers the page (plane_pop.c).
  *  @param c The canvas of the body. */
 void pl_draw_pop(gfx_canvas_t *c);
+/** @brief Why a servo on a port of the bench gets no pulse
+ *         (servo_run_port_refusal()).
+ *  @param port The port, from 1; 0 none.
+ *  @return The text, valid until the next call; NULL for none, and on a servo
+ *          node. */
+const char *pl_port_refusal(unsigned port);
 /** @brief A row of the open list.
  *  @param i The row, from 0 over all pages.
  *  @param buf Room for the text.

@@ -491,6 +491,9 @@ static void put_ends(card_t *k, plane_key_t key, const plane_row_t *r)
     (void)snprintf(buf, sizeof(buf), "%uus / %uus", (unsigned)r->end_us[0],
                    (unsigned)r->end_us[1]);
     put(k, TR(PS_D_ENDS), buf, UI_TEXT);
+    if (pb_unread(r, ps.then.run)) {
+        put(k, TR(PS_D_VALUES), TR(PS_D_UNREAD), UI_TEXT);
+    }
     if (r->bind_us[0] != 0u || r->bind_us[1] != 0u) {
         char a[12] = "-", b[12] = "-";
         if (r->bind_us[0] != 0u) {
@@ -572,8 +575,10 @@ static void draw_card(gfx_canvas_t *c, const plane_sum_t *s, int i)
     if (r->code != 0u) {
         k.y = pb_para(c, k.r.x + 10, k.y, w, 1,
                       pb_why_row(r, buf, sizeof(buf)), UI_TEXT);
-        k.y = pb_para(c, k.r.x + 10, k.y, w, 2, pb_why_check(r->code),
-                      UI_TEXT_DIM) + 2;
+        char check[128];
+        k.y = pb_para(c, k.r.x + 10, k.y, w, 2,
+                      pb_why_check_at(r->code, r->port, r->own, check,
+                                      sizeof(check)), UI_TEXT_DIM) + 2;
     }
     if (r->restore[0] != 0u || r->restore[1] != 0u) {
         (void)snprintf(buf, sizeof(buf), "%u / %u", (unsigned)r->restore[0],

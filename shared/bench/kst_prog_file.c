@@ -111,6 +111,11 @@ size_t kst_prog_file_text(const kst_prog_t *p, char *out, size_t n)
             at = put(at, "node=");
             at = put_hex(at, p->journal_node, 1);
             *at++ = '\n';
+            if (p->journal_addr[0] != '\0') {
+                at = put(at, "addr=");
+                at = put(at, p->journal_addr);
+                *at++ = '\n';
+            }
         }
     }
     {
@@ -246,6 +251,33 @@ static bool take_image(const char *s, size_t left, const char *key,
 }
 
 /**
+ * @brief The last line of a node's record, its address.
+ *
+ * @param s    The text behind the node line.
+ * @param left The bytes left at s, not 0.
+ * @param addr Receives it.
+ * @return true when the line is read and nothing follows it.
+ */
+static bool take_addr(const char *s, size_t left,
+                      char addr[KST_PROG_ADDR_MAX])
+{
+    const size_t k = 5u;
+
+    if (left < k + 2u || left > k + KST_PROG_ADDR_MAX
+        || memcmp(s, "addr=", k) != 0 || s[left - 1u] != '\n') {
+        return false;
+    }
+    for (size_t i = k; i < left - 1u; ++i) {
+        if (s[i] < ' ' || s[i] > '~') {
+            return false;
+        }
+        addr[i - k] = s[i];
+    }
+    addr[left - 1u - k] = '\0';
+    return true;
+}
+
+/**
  * @brief A parsed file: its journal record and its target image.
  */
 typedef struct {
@@ -253,6 +285,7 @@ typedef struct {
     uint8_t journal_port;  /**< the programming port of the journal's image */
     uint8_t journal_pin;  /**< the GPIO of that port, KST_PROG_NO_PIN when not known */
     uint8_t journal_node;  /**< the servo node's port, KST_PROG_NODE_OPEN not said */
+    char journal_addr[KST_PROG_ADDR_MAX];  /**< that node's address, "" not said */
     kst_image_t journal_img;  /**< the servo before the write */
     kst_image_t journal_target;  /**< what the write was to leave */
 } loaded_t;
@@ -301,7 +334,7 @@ static bool parse(loaded_t *into, const char *text, size_t len)
             return false;
         }
         at += 7u + 65u;
-        if (len - at != (v1 ? 7u : v3 ? 21u : 14u)
+        if ((v3 ? len - at < 21u : len - at != (v1 ? 7u : 14u))
             || memcmp(text + at, "port=", 5) != 0
             || text[at + 6u] != '\n') {
             return false;
@@ -336,6 +369,11 @@ static bool parse(loaded_t *into, const char *text, size_t len)
                 return false;
             }
             into->journal_node = (uint8_t)v;
+            at += 7u;
+            if (at != len
+                && !take_addr(text + at, len - at, into->journal_addr)) {
+                return false;
+            }
         }
         into->journal = true;
     }
@@ -365,6 +403,7 @@ bool kst_prog_file_load(kst_prog_t *p, const char *text, size_t len)
     p->journal_port = got.journal_port;
     p->journal_pin = got.journal ? got.journal_pin : KST_PROG_NO_PIN;
     p->journal_node = got.journal_node;
+    memcpy(p->journal_addr, got.journal_addr, sizeof(p->journal_addr));
     p->journal_img = got.journal_img;
     p->journal_target = got.journal_target;
     /* With a servo read, a card mounted under a session: the record is

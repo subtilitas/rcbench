@@ -13,7 +13,7 @@
  * FAULT chip shows every bit.  One fact of the gate does not count here
  * either: a line on its way to the card's fault log
  * (shot_facts_t::no_card_fault).  The panel's link report writes one every
- * 60s while the link is up and every 5s while it is down, and the gate
+ * 5s while the link is down, and the gate
  * waits for it only so that the screenshot and the line do not share the
  * card (screen_dim_idle()).  0 minutes never dims.  A frame that finds the
  * bench not idle restores SCREEN_FULL_PCT at once and starts the minutes
