@@ -14,6 +14,8 @@
 
 #include "log_select.h"
 #include "log_viewer_screen.h"
+#include "servo_orig_keep.h"
+#include "servo_run.h"
 
 static plane_batch_data_t g_d;
 
@@ -346,10 +348,15 @@ TEST_CASE(a_run_that_does_not_open)
  * SEARCH+PROG sets the ends, and its pass takes them off. */
 TEST_CASE(only_a_run_that_sets_the_servo_ends_a_restore)
 {
-    for (int writes = 0; writes < 2; ++writes) {
+    /* SEARCH ONLY, SEARCH+PROG, and SEARCH+PROG of a servo whose both ends
+     * are free: it passes and writes nothing. */
+    for (int i = 0; i < 3; ++i) {
+        const int writes = i > 0, sets = i == 1;
         bp_up();
-        bp.servo[PLANE_K_AILERON_R1].sv.cfg.stop_lo_us = 1120.0f;
-        bp.servo[PLANE_K_AILERON_R1].sv.cfg.stop_hi_us = 1890.0f;
+        if (i < 2) {
+            bp.servo[PLANE_K_AILERON_R1].sv.cfg.stop_lo_us = 1120.0f;
+            bp.servo[PLANE_K_AILERON_R1].sv.cfg.stop_hi_us = 1890.0f;
+        }
         bp_open();
         bp_start(PLANE_RUN_LIMIT_RUN, writes != 0);
         bp_center();
@@ -363,11 +370,12 @@ TEST_CASE(only_a_run_that_sets_the_servo_ends_a_restore)
         CHECK(bp_run_out());
         CHECK_EQ(pb.b.ended, writes != 0 ? PLANE_ENDED_PASS
                                          : PLANE_ENDED_BINDS);
+        CHECK_EQ(pb.res.verdict == SERVO_RUN_V_FREE, i == 2);
         bp_ms(500u);
         CHECK(bp_batch(1u, &g_d));
         const plane_row_t *r = &g_d.row[PLANE_K_AILERON_R1];
-        CHECK_EQ(r->restore[0], writes != 0 ? 0u : 91u);
-        CHECK_EQ(r->restore[1], writes != 0 ? 0u : 92u);
+        CHECK_EQ(r->restore[0], sets ? 0u : 91u);
+        CHECK_EQ(r->restore[1], sets ? 0u : 92u);
         bp_down();
     }
 }
@@ -440,6 +448,69 @@ TEST_CASE(a_run_opens_in_logs)
     bp_down();
 }
 
+/** @brief The row of the left aileron has these two values to restore. */
+static void owes(uint16_t left, uint16_t right)
+{
+    const plane_row_t *r = &plane_ctl_batch()->row[PLANE_K_AILERON_L1];
+    CHECK_EQ(r->restore[0], left);
+    CHECK_EQ(r->restore[1], right);
+}
+
+/* A servo with a failed run, off the plane for a batch and back: the next batch,
+ * or the one under way, has its values to restore out of the panel's record.
+ * A row that had them back asks for nothing again. */
+TEST_CASE(a_servo_put_back_on_the_plane_still_owes_its_values)
+{
+    static uint8_t mem[2][SERVO_ORIG_BYTES];
+    static servo_orig_list_t l;
+    for (int under_way = 0; under_way < 2; ++under_way) {
+        bp_up();
+        bp_open();
+        char id[SERVO_ID_SIZE];
+        memcpy(id, plane_ctl_plane()->pos[PLANE_K_AILERON_L1].servo, sizeof(id));
+        CHECK(id[0] != '\0');
+        servo_orig_read_t r = { .now = { 120u, 110u, 0x465u, 0xA41u } };
+        (void)snprintf(r.who.id, sizeof(r.who.id), "%s", id);
+        const uint16_t want[SERVO_ORIG_FIELDS] = { 96u, 104u, 0x465u, 0xA41u };
+        const int8_t side[2] = { -1, -1 };
+        memset(&l, 0, sizeof(l));
+        servo_orig_write(&l, &r, want, 0u);
+        servo_orig_landed(&l, want);
+        servo_orig_end(&l, false, true, side);
+        memset(mem, 0, sizeof(mem));
+        CHECK(servo_orig_put(&l, mem[0]) != 0u);
+        servo_orig_keep_start(mem, NULL, 0u);
+        bp_start(PLANE_RUN_LIMIT_RUN, true);
+        owes(120u, 110u);               /* in no batch yet */
+        /* Back in it, as a run of the position reads: 0 stays 0. */
+        memset(plane_ctl_batch()->row[PLANE_K_AILERON_L1].restore, 0,
+               sizeof(plane_ctl_batch()->row[0].restore));
+        pb_owe_save();
+        again();
+        bp_start(PLANE_RUN_LIMIT_RUN, true);
+        owes(0u, 0u);
+        again();
+        CHECK_EQ(plane_set_servo(plane_ctl_edit(), PLANE_K_AILERON_L1, "", NULL),
+                 PLANE_OK);
+        bp_start(PLANE_RUN_LIMIT_RUN, true);
+        owes(0u, 0u);
+        if (under_way == 0) {
+            again();
+        }
+        CHECK_EQ(plane_set_servo(plane_ctl_edit(), PLANE_K_AILERON_L1, id, NULL),
+                 PLANE_OK);
+        if (under_way == 0) {
+            bp_start(PLANE_RUN_LIMIT_RUN, true);
+        } else {
+            pb_owe_save();
+            bp_ms(500u);
+        }
+        owes(120u, 110u);
+        servo_orig_keep_start(NULL, NULL, 0u);
+        bp_down();
+    }
+}
+
 int main(void)
 {
     RUN(the_end_opens_on_the_summary);
@@ -451,5 +522,6 @@ int main(void)
     RUN(a_run_that_does_not_open);
     RUN(only_a_run_that_sets_the_servo_ends_a_restore);
     RUN(a_run_opens_in_logs);
+    RUN(a_servo_put_back_on_the_plane_still_owes_its_values);
     return test_summary("plane_batch_sum");
 }

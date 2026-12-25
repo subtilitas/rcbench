@@ -339,6 +339,11 @@ bool servo_run_put_back(const char *id, const uint16_t value[2])
     return servo_orig_closed(&keep.list, id, value);
 }
 
+bool servo_run_owed(const char *id, uint16_t value[2])
+{
+    return servo_orig_owed(&keep.list, id, value);
+}
+
 void servo_orig_keep_end(bool passed, bool open, const int8_t side[2])
 {
     servo_orig_end(&keep.list, passed, open, side);

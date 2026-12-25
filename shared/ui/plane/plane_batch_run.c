@@ -543,7 +543,8 @@ void pb_tick(float dt_s)
             take_result();
         }
     }
-    if (pb.hold.down && !pb_ready()) {
+    /* A hold is for the voltages that stood there as it began. */
+    if (pb.hold.down && (!pb_ready() || strcmp(pb.feed, pb.held) != 0)) {
         (void)ui_hold_left(&pb.hold);
     }
     ui_hold_flash_step(&pb.hold, dt_s);
@@ -573,6 +574,7 @@ bool pb_press(void)
     /* READY's warning names the voltage of a servo past 6.0V.  Another
      * voltage drops the configuration and with it the hold; that the press
      * stood on the warning is servo_run.h's own lock beside that. */
+    memcpy(pb.held, pb.feed, sizeof(pb.held));
     servo_run_press(&pb.hold, center ? TX_PB_HINT_CENTER : TX_PB_HINT_GO,
                     plane_ctl_plane()->pos[pb.b.key].supply_dv > PB_STD_DV);
     return true;

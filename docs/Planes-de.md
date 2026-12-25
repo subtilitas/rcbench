@@ -2,11 +2,184 @@
 
 <sub>[English](Planes.md) · **Deutsch**</sub>
 
-SERVO > MODELL hält die Einrichtung eines Modells: den Typ, die Zahl der Ruder,
-das Servo an jedem, den Port, an dem das Servo steckt, und die Ausschläge jeder
-Gruppe von Rudern. Eine Einrichtung ist eine Datei auf der SD-Karte und nach
-einem Neustart wieder da. [SERIE](#eine-serie) lässt die Servos eins
-nach dem anderen laufen; keine andere Seite des Bildschirms steuert ein Servo.
+Ein Modell hat bis zu 16 Servos. Jedes muss sein Ruder um den richtigen Winkel
+drehen und darf nicht gegen einen Anschlag drücken. MODELL erledigt das für das
+ganze Modell: Es merkt sich, welches Servo wo sitzt, lässt die Servos eins nach
+dem anderen laufen, schreibt ihnen die Endpunkte und zeigt am Ende die linke gegen
+die rechte Seite.
+
+Du brauchst den Prüfstand mit einer SD-Karte im Panel, das Modell mit eingebauten
+Servos und für die Ausschläge das [Winkelmodul](Nodes-angle-de.md): ein kleines
+Display mit Funk, das auf dem Ruder liegt und misst, wie weit es sich dreht. Die
+Servos stecken am Prüfstand, 4 auf einmal, oder an einem
+[Servomodul](RemoteServo-de.md) vom Typ RSN9, 9 auf einmal. Endpunkte schreibt der
+Prüfstand in Servos von KST, Chaservo und Hitec; die Anschläge findet er bei jedem
+Servo.
+
+Bevor du ein Servo einsteckst:
+
+- Zieh den Akku des Modells ab und nimm die Luftschraube ab, oder trenne den Regler
+  vom Motor.
+- Zieh die Servokabel aus dem Empfänger. Nur der Prüfstand versorgt und bewegt die
+  Servos.
+
+Die nächsten zehn Schritte führen vom Modell zu Servos, die eingestellt sind.
+Dahinter stehen unter [Im Einzelnen](#im-einzelnen) jede Regel, jede Grenze und
+jede Datei.
+
+## Vom Modell zu eingestellten Servos
+
+### 1. Das Modell anlegen
+
+![Die Typen](img/de/plane-type.png)
+
+SERVO > MODELL zeigt die Modelle auf der Karte. Tippe auf NEUES MODELL und wähle,
+was es ist. Für Servos auf dem Tisch gibt es SERVOS OHNE MODELL.
+
+![Die Fragen eines neuen Modells](img/de/plane-new.png)
+
+Tippe auf NAME und gib ihn ein. Sag, wie viele Querruder, Klappen und so weiter es
+hat: Die Zeichnung folgt jedem Tippen. Tippe dann auf SERVOS STECKEN AN und wähle
+den Prüfstand oder das Servomodul. ANLEGEN schreibt das Modell auf die Karte und
+öffnet seine Zeichnung.
+
+### 2. Jedem Ruder sein Servo geben
+
+![Ein Segler mit seinen Servos](img/de/plane-edit.png)
+
+Jedes Servo ist ein Punkt auf der Zeichnung. Tippe auf einen Punkt und nenne das
+Servo, das dort sitzt. Dafür gibt es drei Wege:
+
+- SCANNEN liest den QR-Code auf dem
+  [Etikett](Servo-de.md#gelabelte-servos-ablage) des Servos. Danach ist von selbst
+  der nächste Punkt ohne Servo gewählt, so gehst du Etikett für Etikett durch das
+  Modell.
+- AUSWÄHLEN zeigt die Servos, die die Karte kennt.
+- EINGEBEN öffnet die Tastatur.
+
+![SCANNEN wartet auf ein Etikett](img/de/plane-edit-scan.png)
+
+An der ID findet der Prüfstand die früheren Läufe des Servos wieder. WEITER springt
+zum nächsten Punkt, dem etwas fehlt.
+
+### 3. Sagen, wo jedes Servo steckt
+
+PORT gibt dem gewählten Servo seinen Port: PROG-PORT 1 bis 4 am Prüfstand oder S1
+bis S9 am Servomodul. Der Punkt zeigt ihn dann, `P2` oder `S4`. Gibt es mehr Servos
+als Ports, lass die übrigen ohne: Der Prüfstand fragt später danach, in Schritt 8.
+
+### 4. Die Ausschläge einstellen
+
+![Die Ausschläge jeder Gruppe](img/de/plane-edit-angles.png)
+
+AUSSCHLAG legt fest, wie weit sich die Ruder drehen sollen. Beide Seiten haben
+dieselben Werte, die zwei Querruder also dieselben Winkel. Gib den Winkel nach oben
+und den nach unten ein, beim Seitenruder nach links und nach rechts. TOLERANZ ist,
+wie weit ein Ruder daneben liegen darf und trotzdem besteht. SPEICHERN schreibt das
+Modell auf die Karte.
+
+### 5. Wählen, was geschehen soll
+
+![Die Wahl des Laufs](img/de/plane-batch-runs.png)
+
+Tippe auf SERIE. Eine Serie ist ein Lauf für jedes Servo des Modells.
+
+| Du willst | Wähle |
+| --- | --- |
+| dass jedes Ruder seinen Ausschlag erreicht | RUDER AUTO, mit dem Winkelmodul |
+| wissen, ob eine Anlenkung gegen einen Anschlag drückt, und nichts ändern | LIMIT RUN, NUR SUCHEN |
+| Endpunkte kurz vor den Anschlägen, ohne Winkelmodul | LIMIT RUN, SEARCH+PROG |
+| Stellzeit und Strom jedes Servos | AUTOMATISCHER TEST |
+
+RUDER AUTO und SEARCH+PROG schreiben die Endpunkte in das Servo selbst. Die anderen zwei
+schreiben nichts.
+
+Für die Mitte, RUDER AUTO und LIMIT RUN stellst du keine Spannung ein: Sie versorgen
+jedes Servo mit 5.0V, auch eines für Hochvolt. Der AUTOMATISCHE TEST läuft mit 4.8V und
+6.0V und danach von 5.0V abwärts, am Prüfstand und am Servomodul, und jedes Servo, das
+dort steckt, bekommt das. Verträgt eines davon keine 6.0V, schalte vor dem Start unter
+SERVO > TEST > OPTIONEN `Stufe 6.0V` aus, oder lass das Servo abgezogen und ohne PORT.
+
+Lass die Pulse auf STANDARD, außer bei zwei Arten von Servos. Ein Heckservo mit der
+Mitte bei 760us braucht NARROW 760: STANDARD fährt es in seinen Anschlag. Ein
+Hitec-Servo braucht WIDE für einen Lauf, der schreibt. Eine Serie hat eine Wahl für alle
+ihre Servos ([Läufe und Pulse](#eine-serie)). Tippe dann auf NEUE SERIE STARTEN.
+
+### 6. Jedes Servo zur Mitte bringen
+
+![Alle Servos zur Mitte](img/de/plane-batch-center.png)
+
+Lass das Winkelmodul noch weg und sieh nach, ob sich jedes Ruder bewegen kann. Halte
+die Taste 2s. Die Servos fahren langsam zur Mitte, eins nach dem anderen. Prüfe danach
+die Anlenkungen: Der Ausschlag zählt von dort, wo das Ruder hier steht.
+
+Nimm eine Anlenkung vorher vom Servoarm ab, wenn das Ruder in der Mitte des Servos gegen
+einen Anschlag drücken würde. Häng sie wieder ein, wenn das Servo dort steht.
+
+SPANNUNG nennt, was das Halten einschaltet, hier 5.0V. Ein RSN9 fragt zweimal auf seinem
+eigenen Bildschirm, jedes Mal für 2s: einmal PANEL ANNEHMEN, und ARM FÜR EINEN LAUF nach
+jedem Halten am Panel, hier und in den Schritten 7 und 8. Vorher bewegt sich nichts.
+
+### 7. Servo für Servo laufen lassen
+
+![Bereit für GO](img/de/plane-batch-ready.png)
+
+Die Karte nennt das Ruder, das dran ist. Bei RUDER AUTO klemmst du das Winkelmodul flach
+darauf, eine Kante parallel zum Scharnier. Eine rote Zeile sagt, was fehlt; tippe darauf
+für den Grund. Ist keine rot, halte GO 2s, dann Hände weg. Vor einem AUTOMATISCHEN TEST
+nennt SPANNUNG jede Spannung des Laufs.
+
+![Wohin hat es sich bewegt](img/de/plane-batch-way.png)
+
+Beim ersten RUDER AUTO eines Ruders bewegt der Prüfstand es ein wenig und fragt, wohin es
+gegangen ist. Antworte so, wie du es von hinten siehst.
+
+![Bestanden, und wohin das Modul kommt](img/de/plane-batch-pass.png)
+
+Das Ergebnis heißt BESTANDEN, oder es sagt, was war und was zu prüfen ist. Dann nennt
+die Karte das Ruder, auf das das Modul als Nächstes kommt. STOP schaltet jeden Ausgang
+sofort aus, egal wann du es drückst. Ein Lauf, der schreibt und dann nicht besteht,
+lässt andere Werte im Servo: Die Karte sagt es. ZURÜCKSPIELEN unter SERVO > KST, bei einem
+Hitec-Servo unter SERVO > HITEC, bringt die alten zurück.
+
+### 8. Die nächsten Servos einstecken
+
+![Das nächste Servo einstecken](img/de/plane-batch-plug.png)
+
+Sind noch Servos ohne Port übrig, ist alles aus, und die Karte sagt, welches Servo du
+einstecken sollst. Wähle den Port, zieh das Servo dort ab, stecke das neue ein und tippe
+auf EINGESTECKT. Nimm das Winkelmodul ab: Das neue Servo fährt mit einem eigenen Halten
+von 2s zur Mitte. Danach geht es weiter wie in Schritt 7. Bei RUDER AUTO kommen die
+Seitenruder zuletzt: Lege das Modell dafür auf die Seite, wie es die Karte sagt.
+
+### 9. Die Übersicht lesen
+
+![Die Übersicht einer Serie](img/de/plane-sum.png)
+
+ÜBERSICHT stellt die linke gegen die rechte Seite. Die Überschrift ist grün, wenn jedes
+Servo bestanden hat oder nach NUR SUCHEN frei ist. Ein Winkel in Rot liegt um mehr als
+die TOLERANZ daneben. Ein Servo, in dem noch die Werte eines nicht bestandenen Laufs
+stehen, hat ZURÜCKSPIELEN unter seinem Namen. Die Zeile unten nennt, was als Nächstes zu
+tun ist. Tippe auf eine Zeile für alle ihre Werte; WIEDERHOLEN lässt dort dieses Servo
+nochmal laufen.
+
+Die Übersicht sagt, was die Serie geprüft hat. Sie sagt nicht, dass das Modell fliegen
+darf: Probiere die Ruder vorher mit deinem Sender.
+
+### 10. Später nachsehen
+
+Nach jedem Servo liegt alles auf der Karte. Eine abgebrochene Serie geht mit SERIE
+FORTSETZEN weiter. LOGS am Panel zeigt jede Serie unter MODELLE.
+
+Am Computer öffnest du den [Log-Viewer](https://subtilitas.github.io/rcbench/logs/)
+im Browser, klickst auf ORDNER ÖFFNEN und wählst die SD-Karte. Er zeigt dieselbe
+Übersicht und mit einem Klick den Lauf jedes Servos. Am Handy wählst du mit DATEI
+ÖFFNEN `plane.csv`, `batch_NNN.csv` und die Lauf-Dateien zusammen aus. Die Dateien
+bleiben auf deinem Gerät.
+
+## Im Einzelnen
+
+Die Teile ab hier halten die Regeln hinter den Schritten fest.
 
 ## Die Liste
 
@@ -27,34 +200,23 @@ eingesteckte Karte wird sofort gelesen.
 
 ## Ein neues Modell
 
-![Die Typen](img/de/plane-type.png)
+| Typ | Fragen |
+| --- | --- |
+| SEGLER | Querruder 1 oder 2 je Fläche, Klappen 0 bis 2 je Fläche, Störklappen 0 oder 1 je Fläche, Leitwerk Kreuz, T oder V, Extra-Servos 0 bis 4 |
+| MOTORMODELL | Querruder 1 oder 2 je Fläche, Klappen 0 bis 2 je Fläche, Leitwerk Kreuz, T oder V, Höhenruderservos 1 oder 2, Extra-Servos 0 bis 4 |
+| KUNSTFLUG | Querruder 1 oder 2 je Fläche, Höhenruderservos 1 oder 2, Seitenruderservos 1 oder 2, Extra-Servos 0 bis 4 |
+| DELTA | Elevons 1 oder 2 je Seite, Seitenruderservos 0 bis 2, Extra-Servos 0 bis 4 |
+| HELIKOPTER | Taumelscheibenservos 3 oder 4, Extra-Servos 0 bis 4; der Heckrotor hat ein Servo |
+| SERVOS OHNE MODELL | wie viele, 1 bis 4 |
 
-![Die Fragen eines neuen Modells](img/de/plane-new.png)
-
-1. Wähle den Typ: SEGLER, KUNSTFLUG, MOTORMODELL, DELTA, HELIKOPTER oder SERVOS
-   OHNE MODELL für bis zu 4 Servos auf dem Tisch.
-2. Tippe auf NAME und gib ihn ein. Der Name ist der Ordner des Modells auf der
-   Karte: höchstens 23 Zeichen, ohne die Zeichen, die ein Dateiname auf der
-   Karte nicht annimmt. Ä, Ö, Ü und ß zählen 2.
-3. Wähle die Anzahlen. Die Zeichnung daneben folgt jedem Tippen.
-
-   | Typ | Fragen |
-   | --- | --- |
-   | SEGLER | Querruder 1 oder 2 je Fläche, Klappen 0 bis 2 je Fläche, Störklappen 0 oder 1 je Fläche, Leitwerk Kreuz, T oder V, Extra-Servos 0 bis 4 |
-   | MOTORMODELL | Querruder 1 oder 2 je Fläche, Klappen 0 bis 2 je Fläche, Leitwerk Kreuz, T oder V, Höhenruderservos 1 oder 2, Extra-Servos 0 bis 4 |
-   | KUNSTFLUG | Querruder 1 oder 2 je Fläche, Höhenruderservos 1 oder 2, Seitenruderservos 1 oder 2, Extra-Servos 0 bis 4 |
-   | DELTA | Elevons 1 oder 2 je Seite, Seitenruderservos 0 bis 2, Extra-Servos 0 bis 4 |
-   | HELIKOPTER | Taumelscheibenservos 3 oder 4, Extra-Servos 0 bis 4; der Heckrotor hat ein Servo |
-   | SERVOS OHNE MODELL | wie viele, 1 bis 4 |
-
-4. Tippe auf SERVOS STECKEN AN und wähle den Prüfstand mit PROG-PORT 1 bis 4
-   oder das gebundene [Servomodul](RemoteServo-de.md) mit S1 bis S9. Ohne
-   gebundenes Modul öffnet SERVOMODUL BINDEN dessen Eintrag in WIRELESS; das
-   Home-Feld führt zurück. Ein Modell hat ein Ziel.
-5. ANLEGEN schreibt die Datei und öffnet die Zeichnung. Die Taste ist grau,
-   solange der Name fehlt. Ein Name, den es auf der Karte schon gibt, wird
-   abgelehnt, auch in anderer Groß- und Kleinschreibung. Solange die Datei
-   geschrieben wird, lässt sich die Seite nicht ändern.
+- **Der Name** ist der Ordner des Modells auf der Karte: höchstens 23 Zeichen, ohne
+  die Zeichen, die ein Dateiname auf der Karte nicht annimmt. Ä, Ö, Ü und ß zählen
+  2. Solange er fehlt, ist ANLEGEN grau. Ein Name, den es auf der Karte schon gibt,
+  wird abgelehnt, auch in anderer Groß- und Kleinschreibung.
+- **SERVOS STECKEN AN** gibt dem Modell ein Ziel: den Prüfstand oder das gebundene
+  [Servomodul](RemoteServo-de.md). Ohne gebundenes Modul öffnet SERVOMODUL BINDEN
+  dessen Eintrag in WIRELESS; das Home-Feld führt zurück.
+- Solange die Datei geschrieben wird, lässt sich die Seite nicht ändern.
 
 BEARBEITEN auf der Zeichnung öffnet dieselbe Seite für ein Modell auf der Karte.
 Ein entferntes Ruder behält sein Servo bis zum Speichern und hat es wieder, wenn
@@ -65,10 +227,7 @@ Servomodul leert die Ports; sind Ports gesetzt, fragt das Panel vorher.
 
 ## Servos und Ports
 
-![Ein Segler mit seinen Servos](img/de/plane-edit.png)
-
-Jede Position ist ein Punkt auf der Zeichnung. Tippen wählt sie; ein gelber Ring
-und ihr gelbes Ruder zeigen die Wahl.
+Ein gelber Ring und ein gelbes Ruder zeigen die gewählte Position.
 
 | Punkt | Bedeutung |
 | --- | --- |
@@ -79,23 +238,18 @@ und ihr gelbes Ruder zeigen die Wahl.
 
 Die Karte rechts gehört zur gewählten Position:
 
-- SCANNEN wartet auf den QR-Code auf dem
-  [Etikett](Servo-de.md#gelabelte-servos-ablage) des Servos. Jedes gelesene
-  Etikett geht an die gezeigte Position, danach ist die nächste ohne Servo
-  gewählt, bis SCAN BEENDEN oder zur letzten Position. Dasselbe Etikett zählt
+- SCANNEN läuft bis SCAN BEENDEN oder zur letzten Position. Dasselbe Etikett zählt
   innerhalb von 3s einmal. Solange SCANNEN an ist, ändert ein Etikett das aktive
   Servo nicht. SCANNEN braucht den Scanner, eingeschaltet in SETUP > SENSORS.
 - AUSWÄHLEN listet die Servos, für die die Karte einen Ordner hat,
   `Servos/<id>`, die höchste Seriennummer zuerst, höchstens 96; hat die Karte
   mehr, sagt es die Liste. Die erste Zeile nimmt das Servo weg.
-- EINGEBEN öffnet die Tastatur. Sie beginnt mit dem zuletzt getippten Präfix.
+- EINGEBEN beginnt mit dem zuletzt getippten Präfix.
 - PORT listet die Ports des Ziels mit der Position, die jeden hat.
 - AUSSCHLAG öffnet die Ausschläge der Gruppe. Ein Servo, das kein Ruder bewegt,
   hat dort stattdessen einen Namen von bis zu 23 Zeichen; Ä, Ö, Ü und ß zählen
   2.
-- WEITER springt zur nächsten Position ohne Servo oder ohne Port.
-
-![SCANNEN wartet auf ein Etikett](img/de/plane-edit-scan.png)
+- WEITER hält an einer Position ohne Servo oder ohne Port.
 
 ![Die Ports des Servomoduls](img/de/plane-edit-port.png)
 
@@ -106,8 +260,6 @@ Eine ID und ein Port gehören immer nur zu einer Position. Ist sie oder er
 vergeben, wird die Eingabe abgelehnt, und das Meldeband nennt die Position.
 
 ## Ausschläge je Gruppe
-
-![Die Ausschläge jeder Gruppe](img/de/plane-edit-angles.png)
 
 Eine Gruppe sind alle Querruder, alle Klappen, alle Störklappen, alle Elevons,
 das V-Leitwerk, die Höhenruder oder die Seitenruder; links und rechts haben
@@ -125,8 +277,6 @@ Der erste Ausschlag gilt zuerst für beide Richtungen. TOLERANZ und RESERVE
 beginnen mit den Einstellungen von RUDER AUTO.
 
 ## Eine Serie
-
-![Die Wahl des Laufs](img/de/plane-batch-runs.png)
 
 SERIE in der Fußleiste der Zeichnung lässt jedes Servo eines gespeicherten
 Modells laufen, eins nach dem anderen: an PROG-PORT 1 bis 4 für ein Modell, das
@@ -150,31 +300,26 @@ eingestellt ist:
 | NARROW 760 | 660/760/860us | Heckservos mit der Mitte bei 760us |
 | WIDE | 800/1500/2200us | Servos, deren Bereich über 1000 bis 2000us hinausgeht; ein Hitec-Servo braucht es für einen Lauf, der programmiert |
 
-Die Wahl wird mit der Serie gespeichert. PULS nennt sie vor jedem Halten, in
-Gelb, wenn es nicht STANDARD ist: Pulse für ein anderes Servo fahren dieses in
-seinen Anschlag. RUDER AUTO fährt 1000 bis 2000us und geht nicht mit NARROW 760.
-Hat ein Modell ein einzelnes schmales Heckservo, lass es mit einem Tippen auf
-seinen Punkt aus. Danach läuft es in einer eigenen Serie mit LIMIT RUN oder
-AUTOMATISCHER TEST und NARROW 760, in der die anderen ausgelassen sind. Die zwei Heli-Typen von SERVO
-sind nicht in dieser Wahl.
+Die Wahl wird mit der Serie gespeichert. PULS nennt sie vor jedem Halten, in Gelb, wenn
+es nicht STANDARD ist: Pulse für ein anderes Servo fahren dieses in seinen Anschlag.
+RUDER AUTO fährt 1000 bis 2000us und geht nicht mit NARROW 760. Hat ein Modell ein
+einzelnes schmales Heckservo, lass es mit einem Tippen auf seinen Punkt aus. Danach
+läuft es in einer eigenen Serie mit LIMIT RUN oder AUTOMATISCHER TEST und NARROW 760, in
+der die anderen ausgelassen sind. Die zwei Heli-Typen von SERVO sind nicht in dieser
+Wahl.
 
-NEUE SERIE STARTEN gibt der Serie die nächste Nummer, 001 bis 999. SERIE
+NEUE SERIE STARTEN gibt ihr die nächste Nummer, 001 bis 999. SERIE
 FORTSETZEN macht mit der letzten dort weiter, wo sie stand.
 
 ### Vor dem ersten Servo
 
-![Alle Servos zur Mitte](img/de/plane-batch-center.png)
-
-Kein Winkelmodul ist angeklemmt, und jedes Ruder bewegt sich frei. Einmal 2s
-Halten bringt die Servos über die langsame Rampe auf PULSE CENTER, einen Port
-nach dem anderen, immer nur einen Puls; danach ist jeder Ausgang aus. PORT nennt
-die Ports, für die das Halten gilt. Tippen auf einen Punkt lässt dieses Servo
-aus, bevor es einen Puls bekommt; nochmal tippen nimmt es wieder dazu. Das geht
-hier auch bei einem Servo ohne Port. NUR EIN SERVO und dann ein Tipp auf einen
-Punkt lässt dieses Servo allein laufen, die anderen entfallen.
-
-Der Ausschlag zählt von dort, wo das Ruder bei PULSE CENTER steht. Stelle dort
-zuerst die Anlenkung ein.
+Einmal 2s Halten bringt die Servos über die langsame Rampe auf PULSE CENTER, einen Port
+nach dem anderen, immer nur einen Puls; danach ist jeder Ausgang aus. PORT nennt die
+Ports, für die das Halten gilt, und SPANNUNG, was es einschaltet: 5.0V, oder die
+Schiene, wie sie gemessen ist, wo der Prüfstand keine Versorgung schaltet. Tippen auf
+einen Punkt lässt dieses Servo aus, bevor es einen Puls bekommt; nochmal tippen nimmt es
+wieder dazu. Das geht hier auch bei einem Servo ohne Port. NUR EIN SERVO und dann ein
+Tipp auf einen Punkt lässt dieses Servo allein laufen, die anderen entfallen.
 
 Ein Servo, das auf dem ganzen Weg weniger als 20mA oder in Ruhe mehr als 150mA
 zieht, wird genannt: WIEDERHOLEN, ÜBERSPRINGEN oder nach dem Prüfen weiter. Die
@@ -209,14 +354,22 @@ eingeschaltet sind.
 
 ### Servo für Servo
 
-![Bereit für GO](img/de/plane-batch-ready.png)
-
-Die Karte nennt das Ruder, das Servo und was der Lauf braucht. Klemme das
-Winkelmodul an dieses Ruder, eine Kante parallel zum Scharnier, und halte GO 2s. Eine rote Zeile hält den Start
-zurück; Tippen darauf sagt, warum.
-
-![Wohin hat es sich bewegt](img/de/plane-batch-way.png)
-
+- SPANNUNG nennt, was das Halten einschaltet, und zwar für jedes eingesteckte Servo,
+  denn sie teilen sich die Versorgung. Beim AUTOMATISCHEN TEST stehen dort seine
+  Spannungen in der Folge des Laufs: `4.8/6.0/5.0-3.0V` sind die Stufen 4.8V und 6.0V
+  und dann der Brown-out-Test von 5.0V abwärts. Eine Position mit eigener `supply_v` in
+  `plane.csv` läuft mit dieser einen Spannung. Ändern sich die Spannungen unter dem
+  Finger, endet das Halten.
+- Ist die Versorgung schon mit einer anderen Spannung an, steht das in Gelb da, `5.0V
+  (7.4V AN)`: Das Halten stellt sie auf die erste Spannung des Laufs. Wo der Prüfstand
+  keine Versorgung schaltet, zeigt SPANNUNG die Schiene, wie sie gemessen ist.
+- Hat ein eingestecktes Servo eine eigene `supply_v`, die niedriger ist als die höchste
+  Spannung eines AUTOMATISCHEN TESTS, und liegt diese über 5.0V, ist SPANNUNG rot mit
+  seinem Port, und GO startet nicht. Ein ausgelassenes Servo, das noch steckt, zählt
+  mit. Es gibt drei Auswege: das Servo abziehen, seinen PORT löschen und mit SERIE
+  FORTSETZEN weitermachen; seine `supply_v` ändern; oder `Stufe 6.0V` ausschalten.
+- Über 6.0V ist SPANNUNG gelb und nennt die Ports aller eingesteckten Servos: Das
+  vertragen nur Servos für Hochvolt (HV).
 - Der erste Lauf einer Position bewegt das Servo um höchstens 100us und fragt
   OBEN oder UNTEN, beim Seitenruder LINKS oder RECHTS, von hinten gesehen. Die
   Antwort wird beim Modell gespeichert, sobald der Lauf bestanden hat. Nach einem
@@ -230,9 +383,9 @@ zurück; Tippen darauf sagt, warum.
 - Ein späterer Lauf vergleicht seine erste Bewegung damit. Hat sich das Ruder
   nicht bewegt, um die andere Achse des Moduls gedreht oder in die andere
   Richtung bewegt, endet der Lauf, bevor etwas geschrieben ist.
-- Jeder Lauf findet die Scharnierlinie an der ersten Bewegung und liest ab da den
-  Winkel um sie. Die Achse des Moduls daneben, X oder Y, wird mit der Antwort gespeichert. NODE AXIS und NODE SIGN in
-  SETUP bleiben, wie sie sind.
+- Jeder Lauf findet die Scharnierlinie an der ersten Bewegung und liest ab da den Winkel
+  um sie. Die Achse des Moduls daneben, X oder Y, wird mit der Antwort gespeichert. NODE
+  AXIS und NODE SIGN in SETUP bleiben, wie sie sind.
 - Zeigt die erste Bewegung keine brauchbare Linie, endet der Lauf, bevor etwas
   geschrieben ist, und sagt warum: [wie das Modul sitzt](#wie-das-modul-sitzt).
 - Ist das gelesene Servo nicht das der letzten Serie oder nicht vom Hersteller,
@@ -251,8 +404,6 @@ Mitte. Ohne 2s Halten startet nichts.
 Endet ein Lauf, der schreibt, nach einem Schreiben mit NICHT BESTANDEN oder einem Fehler,
 hält das Servo andere Werte als davor. Die Karte nennt sie, `LINKS 120>96  RECHTS 120>104`,
 und wie sie zurückkommen: `VOR EINEM NEUEN LAUF IN KST ZURÜCKSPIELEN`. Ein späterer Lauf mit BESTANDEN beendet das.
-
-![Bestanden, und wohin das Modul kommt](img/de/plane-batch-pass.png)
 
 | Ergebnis | Bedeutung |
 | --- | --- |
@@ -303,12 +454,9 @@ denselben Winkel.
 
 ### Mehr Servos als Ports
 
-![Das nächste Servo einstecken](img/de/plane-batch-plug.png)
-
-Positionen ohne Port kommen nach denen mit einem. Alles ist aus: Wähle den Port,
-zieh das Servo dort ab und stecke das neue ein. Es fährt mit eigenem Halten zur
-Mitte. Die Punkte zeigen den Port jedes Servos in der Serie; die Ports, die
-beim Modell gespeichert sind, bleiben.
+Positionen ohne Port kommen nach denen mit einem. Ein später eingestecktes Servo fährt
+mit eigenem Halten zur Mitte. Die Punkte zeigen den Port jedes Servos in der Serie; die
+Ports, die beim Modell gespeichert sind, bleiben.
 
 Bei RUDER AUTO kommen die Seitenruder zuletzt, das Modell liegt dann auf der
 Seite: Das Winkelmodul misst über die Schwerkraft.
@@ -325,12 +473,12 @@ wird nichts ARMED. Vorher kann das Panel die Ports des Moduls nicht lesen.
 
 ![Einmal Halten für die Ports des Moduls](img/de/plane-batch-node-center.png)
 
-SCHIENE nennt alles, was das Halten einschaltet: die Schiene mit ihrer Spannung,
-den Port und ARM. Die Schiene hat 5.00V, beim AUTOMATISCHEN TEST die
-Versorgungsspannung der Position. Die 2s am Panel sind das eine Halten für ein
-Servo. AUCH AM MODUL HALTEN: Danach fragt das Modul auf seinem Bildschirm ARM FÜR
-EINEN LAUF, und vor den 2s dort bewegt sich nichts. Bei CENTER gelten ein Halten
-und eine solche Frage für alle Ports der Reihe.
+SCHIENE nennt alles, was das Halten einschaltet: die Schiene mit ihrer Spannung, den
+Port und ARM. Die Schiene hat 5.00V; die Spannungen eines AUTOMATISCHEN TESTS stehen in
+SPANNUNG. Die 2s am Panel sind das eine Halten für ein Servo. AUCH AM MODUL HALTEN:
+Danach fragt das Modul auf seinem Bildschirm ARM FÜR EINEN LAUF, und vor den 2s dort
+bewegt sich nichts. Bei CENTER gelten ein Halten und eine solche Frage für alle Ports
+der Reihe.
 
 Das Panel richtet den Port nach dem Halten selbst ein: QUELLE BENCH, einen
 Programmierport oder einen PWM-Platz auf dem Pin des Ports, die Spannung, die
@@ -386,15 +534,12 @@ Nichts startet, mit dem Grund auf der Seite:
 
 ### Das Ende
 
-![Die Übersicht einer Serie](img/de/plane-sum.png)
-
-ÜBERSICHT zeigt die Serie auf einen Blick: die Paare links gegen rechts, dann die
-einzelnen Servos, zwei je Zeile. Die Überschrift nennt den Lauf und zählt, was bestanden
-und nicht bestanden hat, entfallen und offen ist; Grün heißt, jedes Servo der Serie hat
-sein Ergebnis und das Modell ist noch das der Serie; nach einer Änderung ist sie gelb. Eine
-Position, die seither ein anderes Servo hat, zählt als offen. Sie sagt, was geprüft ist, und nicht, ob das Modell fliegt. Die Zeile unter
-der Tabelle nennt den nächsten Schritt: Werte zurückspielen, ein Servo, das nicht
-bestanden hat, eines, das blockiert, ein offenes oder ein entfallenes.
+Zuerst stehen die Paare, dann die einzelnen Servos, zwei je Zeile. Die Überschrift
+nennt den Lauf und zählt, was bestanden und nicht bestanden hat, entfallen und offen
+ist. Grün heißt auch, dass das Modell noch das der Serie ist; nach einer Änderung ist
+sie gelb. Eine Position, die seither ein anderes Servo hat, zählt als offen. Die Zeile
+unter der Tabelle nennt den dringendsten Schritt: Werte zurückspielen, ein Servo, das
+nicht bestanden hat, eines, das blockiert, ein offenes oder ein entfallenes.
 
 | Lauf | Linke und rechte Seite | Unterschied |
 | --- | --- | --- |
@@ -442,7 +587,9 @@ behält die beiden Werte davor, `WERTE VORHER`, bis eines davon geschieht:
 - ZURÜCKSPIELEN auf der Seite KST oder HITEC bringt sie zurück;
 - ein späterer Lauf der Position liest genau die alten Werte im Servo.
 
-Ein Servo, das an eine andere Position des Modells kommt, nimmt seine Werte mit. Eine
+Ein Servo, das an eine andere Position des Modells kommt, nimmt seine Werte mit. Eines,
+das du vom Modell nimmst und später wieder zuordnest, bekommt sie aus dem Eintrag des
+Panels, einem der letzten 8. Eine
 Zeile mit solchen Werten zeigt unter ihrem Namen in Gelb `ZURÜCKSPIELEN`, ein Paar mit der
 Seite.
 
@@ -464,18 +611,49 @@ Enden oder ihrem Grund. WIEDERHOLEN lässt ein Servo nochmal laufen. Solange
 Positionen offen sind, zählt die Seite sie in Gelb: LAUF ist für eine davon,
 FORTSETZEN für die nächste.
 
+Hat die Karte ein Ergebnis nicht angenommen, fragt das Verlassen der Serie: NEU
+SPEICHERN, TROTZDEM VERLASSEN oder ZURÜCK. Nach TROTZDEM VERLASSEN bleibt das
+Ergebnis mit dem Modell im Panel, und SPEICHERN in der Zeichnung schreibt beide
+Dateien. Ein Neustart verliert es. Liegt auf der Karte ein anderes Modell dieses
+Namens, wird vor 2s HALTEN: ÜBERSCHREIBEN nichts geschrieben.
+
+## Speichern
+
+SPEICHERN in der Fußleiste schreibt die Änderungen; bis dahin sind sie nur im
+Panel, und die Kachel MODELL im Hub zeigt NICHT GESPEICHERT. Das Home-Feld fragt
+bei ungespeicherten Änderungen: BLEIBEN, VERWERFEN oder SPEICHERN. Ein anderer
+Weg vom Bildschirm lässt das Modell und seine Änderungen bis zum nächsten Besuch
+im Panel; ein Neustart verliert sie.
+
+![Die Frage bei ungespeicherten Änderungen](img/de/plane-edit-leave.png)
+
+Steht die Datei auf der Karte, nennt das Meldeband das Modell 4s lang in Grün.
+
+![Ein gespeichertes Modell: das Meldeband in Grün](img/de/plane-edit-saved.png)
+
+- Eine gezogene Karte lässt das Modell im Panel. SPEICHERN schreibt es, sobald
+  eine Karte steckt.
+- Eine volle oder schreibgeschützte Karte nennt das Meldeband. Die Datei auf der
+  Karte bleibt, wie sie war.
+- Eine Datei, die seit dem Lesen auf der Karte geändert wurde, wird nicht sofort
+  überschrieben: BLEIBEN, NEU LESEN oder 2s Halten auf ÜBERSCHREIBEN. Scheitert
+  NEU LESEN, bleiben das Modell und seine Änderungen.
+
+## Die Dateien
+
+Die Einrichtung ist `Planes/<Modell>/plane.csv`, höchstens 4.096 Bytes, mit einer
+Prüfsumme in der letzten Zeile. Das Speichern schreibt die ganze Datei neu:
+Kommentare, die jemand von Hand eingefügt hat, gehen verloren. Das Speichern
+schreibt `plane.new` daneben, entfernt `plane.csv` und benennt die neue Datei
+um. Verliert die Karte zwischen den letzten beiden Schritten den Strom, liegt
+das Modell in `plane.new`, und das Panel liest es von dort.
+
 Nach jedem Servo sind die Ergebnisse auf der Karte: `plane.csv` hält die Nummer
 der Serie und das Ergebnis jeder Position, `batch_NNN.csv` daneben eine Zeile je
 Servo mit den Zielen, den Ausschlägen, den Enden, den Strömen, dem Servo, wie
 der Lauf es hinterließ, und dem Namen der Datei des Laufs. Höchstens 6.144
 Bytes, mit einer Prüfsumme. Der nächste GO wartet, bis das letzte Ergebnis auf
 der Karte ist. Ein Stromausfall kostet höchstens den laufenden Lauf.
-
-Hat die Karte ein Ergebnis nicht angenommen, fragt das Verlassen der Serie: NEU
-SPEICHERN, TROTZDEM VERLASSEN oder ZURÜCK. Nach TROTZDEM VERLASSEN bleibt das
-Ergebnis mit dem Modell im Panel, und SPEICHERN in der Zeichnung schreibt beide
-Dateien. Ein Neustart verliert es. Liegt auf der Karte ein anderes Modell dieses
-Namens, wird vor 2s HALTEN: ÜBERSCHREIBEN nichts geschrieben.
 
 `batch_NNN.csv` hat Format 2; das Panel liest auch Format 1, dessen Zeilen keine
 Stellzeit, keinen Haltestrom und keinen Strom neben den Enden haben. Die Zeile `plane` hält
@@ -510,32 +688,3 @@ Eine Zahl in der Spalte `reason` ist einer der
 | 906 | der Prüfstand kann das Servo nicht programmieren |
 | 907 | das Ruder steht zu steil für das Winkelmodul |
 | 908 | das Winkelmodul sitzt schief auf dem Ruder |
-
-## Speichern
-
-SPEICHERN in der Fußleiste schreibt die Änderungen; bis dahin sind sie nur im
-Panel, und die Kachel MODELL im Hub zeigt NICHT GESPEICHERT. Das Home-Feld fragt
-bei ungespeicherten Änderungen: BLEIBEN, VERWERFEN oder SPEICHERN. Ein anderer
-Weg vom Bildschirm lässt das Modell und seine Änderungen bis zum nächsten Besuch
-im Panel; ein Neustart verliert sie.
-
-![Die Frage bei ungespeicherten Änderungen](img/de/plane-edit-leave.png)
-
-Steht die Datei auf der Karte, nennt das Meldeband das Modell 4s lang in Grün.
-
-![Ein gespeichertes Modell: das Meldeband in Grün](img/de/plane-edit-saved.png)
-
-- Eine gezogene Karte lässt das Modell im Panel. SPEICHERN schreibt es, sobald
-  eine Karte steckt.
-- Eine volle oder schreibgeschützte Karte nennt das Meldeband. Die Datei auf der
-  Karte bleibt, wie sie war.
-- Eine Datei, die seit dem Lesen auf der Karte geändert wurde, wird nicht sofort
-  überschrieben: BLEIBEN, NEU LESEN oder 2s Halten auf ÜBERSCHREIBEN. Scheitert
-  NEU LESEN, bleiben das Modell und seine Änderungen.
-
-Die Datei ist `Planes/<Modell>/plane.csv`, höchstens 4.096 Bytes, mit einer
-Prüfsumme in der letzten Zeile. Das Speichern schreibt die ganze Datei neu:
-Kommentare, die jemand von Hand eingefügt hat, gehen verloren. Das Speichern
-schreibt `plane.new` daneben, entfernt `plane.csv` und benennt die neue Datei
-um. Verliert die Karte zwischen den letzten beiden Schritten den Strom, liegt
-das Modell in `plane.new`, und das Panel liest es von dort.

@@ -5706,7 +5706,9 @@ zeigt die Kennzahlen von LIMIT-RUN-, AUTOMATISCHER-TEST- und SERVO-Dateien,
 nach den Definitionen des Panels berechnet und von den Tests des Viewers an
 die Zahlen der Host-Tests gehalten: der Wert jeder Datei und sein
 Unterschied zu Datei 1. PNG SPEICHERN schreibt die Grafik als PNG-Datei mit
-1280px Breite ([viewer/README.md](../viewer/README.md)).
+1280px Breite ([viewer/README.md](../viewer/README.md)). ORDNER ÖFFNEN zeigt
+die [Serie](Planes-de.md#9-die-übersicht-lesen) eines Modells von der Karte und
+von dort aus ihre Läufe.
 
 ## Files
 

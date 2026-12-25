@@ -533,6 +533,28 @@ bool servo_run_own(void);
  */
 void servo_run_tick(float dt_s);
 
+/** @brief What the configured run feeds the servos with, on the bench or on
+ *         a servo node's port. */
+typedef struct {
+    char     text[24];  /**< each voltage in the run's order, "5.0V" or
+                             "4.8/6.0/5.0-3.0V" with the brown-out walk
+                             last; the rail as measured, "--" unread,
+                             where the bench switches no supply          */
+    bool     switched;  /**< the run sets it; false: as measured         */
+    uint16_t first_mv;  /**< the first voltage, mV                       */
+    uint16_t top_mv;    /**< the highest, mV                             */
+    uint16_t on_mv;     /**< the supply is on at another voltage than
+                             the first, mV; 0 for off or the same        */
+} servo_run_feed_t;
+
+/**
+ * @brief The voltages the hold switches on: the 5.0V of every run but TEST,
+ *        TEST's steps and its brown-out walk by the settings in force.
+ * @param f Receives them.
+ * @return false without a run of a kind.
+ */
+bool servo_run_feeds(servo_run_feed_t *f);
+
 /**
  * @brief RUDDER AUTO's ZERO: the angle on show is the surface's neutral.
  * @return false without a reading of the angle source, under a run and
@@ -694,6 +716,15 @@ bool servo_run_result(servo_run_result_t *out);
  *         which nothing is known.
  */
 bool servo_run_put_back(const char *id, const uint16_t value[2]);
+
+/**
+ * @brief The two values of a servo before a failed run that still has a
+ *        record (servo_orig_owed()): one of the last 8, over a restart.
+ * @param id    The id the servo had in the failed run.
+ * @param value Receives them; as they were without a record.
+ * @return false without one.
+ */
+bool servo_run_owed(const char *id, uint16_t value[2]);
 
 /** @brief The lines of servo_run_held_text(). */
 typedef enum {

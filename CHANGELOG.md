@@ -25,6 +25,23 @@ history is in git.
   the tap could be passed by the start of a KST or HITEC servo. The CONNECT ends, the page says
   why, and the supply comes on only after a new CONNECT. An OFF pressed on the servo node itself
   (`PORT OFF`, `RAIL OFF`) during a CONNECT from the panel does not last yet; a STOP on the node does.
+- PLANE: a batch ends on SUMMARY, left against right with the differences: throws, ends, or travel time
+  and currents. A row opens both servos in full, with REPEAT and the run's file
+  ([The end](docs/Planes.md#the-end)). A throw off by more than the group's TOLERANCE is red.
+- PLANE: SUPPLY names the voltages before each 2s hold, 5.0V or those of an AUTOMATIC TEST in their order,
+  on the bench and on a servo node. It is amber above 6.0V, with the ports of every servo plugged in, and
+  while the supply is on at another voltage. A servo plugged in whose own `supply_v` is lower than a voltage of
+  the test over 5.0V keeps GO back, and the hold ends when the voltages change. RAIL ON on a servo node named
+  0.00V for a test without a `supply_v` ([Servo by servo](docs/Planes.md#servo-by-servo)).
+- Log viewer: OPEN FOLDER, or `plane.csv` and `batch_NNN.csv` picked together, shows a plane's batch as
+  SUMMARY does: left against right with the difference, a throw out of its TOLERANCE in red, what each
+  angle is about, the reason of a run without a pass, the values to restore, and each servo's run by a
+  click. The browser reads the files and uploads nothing ([viewer/README.md](viewer/README.md#a-planes-batch)).
+- [Planes](docs/Planes.md) opens with ten steps from the plane to servos that are set, in English and
+  German; the panel help has the same steps, and `?` on PLANE's list names them.
+- LOGS: the tab PLANES lists the planes and their batches. OPEN shows a batch's summary.
+- `batch_NNN.csv` is format 2, with the plane it ran on, the travel time, the currents and the values to
+  restore after a failed run. The panel reads format 1 as well.
 - LIMIT RUN and RUDDER AUTO: after failed runs in a row RESTORE gives the values from before the first.
   It wrote back what the first one had left. The panel keeps the records of the last 8 failed runs over
   a restart. A servo with a label or a serial number gets its own while it holds what that run left;
@@ -70,12 +87,6 @@ history is in git.
   label names no maker. The KST programmer without an answer counted as an error, which switched the
   supply off or refused the run's ARM. With no servo at any maker the run ends with every output off
   and `SERVO_RUN_C_NO_SERVO`.
-- PLANE: a batch ends on SUMMARY, left against right with the differences: throws, ends, or travel time
-  and currents. A row opens both servos in full, with REPEAT and the run's file
-  ([The end](docs/Planes.md#the-end)). A throw off by more than the group's TOLERANCE is red.
-- LOGS: the tab PLANES lists the planes and their batches. OPEN shows a batch's summary.
-- `batch_NNN.csv` is format 2, with the plane it ran on, the travel time, the currents and the values to
-  restore after a failed run. The panel reads format 1 as well.
 - Configurator and web flasher in German: a step that names a control of the panel uses the word
   the panel shows, `LEISTUNGSMODUL`, `Modul suchen` or `BINDEN`, and no longer its English one. The words
   come from the text table of the release the page describes ([The web pages](docs/Language.md#the-web-pages)).
@@ -107,6 +118,8 @@ history is in git.
 - Developers: `shared/bench/supply_own.c` holds who switched the supply on, the OFF still owed after
   a screen is left, and which programming port holds the supply, under the host suite
   `test_supply_own`. The SUPPLY screen draws it and hands the other screens' words on.
+- Developers: `tools/gen_plane_tables.py` writes what the log viewer knows of a plane from the C sources,
+  and the host program `plane_web` holds its reading of 51 batches to the panel's.
 - IOmcu: a CONNECT of the KST or the HITEC programmer is refused while the IOmcu's firmware is
   updated, as one of ESC WIRE and YGE is. The panel refuses it before; the console's page commands
   reached the IOmcu, and the update then could not finish.

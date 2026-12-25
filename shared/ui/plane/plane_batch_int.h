@@ -34,6 +34,8 @@
 /** @brief A standard servo's highest supply, 0.1V: a TEST past it is named
  *         before the hold. */
 #define PB_STD_DV 60u
+/** @brief What every run but TEST feeds a servo with, 0.1V. */
+#define PB_RUN_DV 50u
 /** @brief How long a row's port waits to be ready before the hold is asked
  *         again, ms. */
 #define PB_NEXT_MS 2500
@@ -92,6 +94,8 @@ typedef struct {
     float         beat_s;   /**< to the next, s                          */
     bool          ran;      /**< the step's run was started              */
     ui_hold_t     hold;     /**< CENTER's and GO's hold                  */
+    char          feed[32]; /**< what SUPPLY says of the voltages now    */
+    char          held[32]; /**< and said as the hold began              */
     servo_run_status_t st;  /**< the run's state                         */
     bool          ask;      /**< @c asked waits for a person             */
     servo_run_ask_t asked;  /**< what it asks                            */

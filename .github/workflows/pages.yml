@@ -44,9 +44,9 @@ name: Configurator
 #   and 360px in German, with fake Web Serial and WebUSB devices: the whole
 #   flow of the panel, the Dial, the power node and the IOmcu to "done".
 # - viewer: the check of the log viewer's tables against the C sources
-#   (tools/gen_log_presets.py --check), type check, unit tests (the reader
+#   (tools/gen_log_presets.py and gen_plane_tables.py --check), type check, unit tests (the reader
 #   against the C reader's figures), the Vite build and the size budget
-#   (80kB initial, 100kB total) of the browser log viewer under viewer/.
+#   (80kB initial, 155kB total) of the browser log viewer under viewer/.
 #   The built page is an artifact of every run.
 # - viewer-e2e: Playwright against the built viewer at 1280px in English
 #   and 360px in German: a file picked and dropped, cursor, zoom, columns.
@@ -136,6 +136,7 @@ on:
       - 'hardware/mechanical/models/**'
       - 'tools/check_privacy_page.py'
       - 'tools/gen_log_presets.py'
+      - 'tools/gen_plane_tables.py'
       - 'tools/gen_panel_words.py'
       - 'tools/panel_words_literal.tsv'
       - 'tools/textdb.py'
@@ -639,7 +640,9 @@ jobs:
       # The presets, word lists and kind texts the viewer reads by are
       # generated from the C sources; Python 3 of the runner image.
       - name: The viewer's tables match the C sources
-        run: python3 ../tools/gen_log_presets.py --check
+        run: |
+          python3 ../tools/gen_log_presets.py --check
+          python3 ../tools/gen_plane_tables.py --check
 
       - run: npm ci
 

@@ -5689,9 +5689,24 @@ UI_TEXT(PB_COUNTS_RUN, 0,
 UI_TEXT(PB_COUNTS_SEARCH, 0,
     "%u FREE, %u BINDS, %u FAILED, %u SKIPPED, %u OPEN",
     "%u FREI, %u BLOCKIERT, %u NICHT BESTANDEN, %u ENTFALLEN, %u OFFEN")
-UI_TEXT(PB_HV_WHY, 94,
-    "%u.%uV: ONLY A SERVO MADE FOR HIGH VOLTAGE (HV) TAKES MORE THAN 6.0V",
-    "%u.%uV: ÜBER 6.0V NUR MIT EINEM SERVO FÜR HOCHVOLT (HV)")
+UI_TEXT(PB_L_SUPPLY, 0,
+    "SUPPLY",
+    "SPANNUNG")
+UI_TEXT(PB_HV_WHY, 100,
+    "%u.%uV FOR ALL PLUGGED IN (%s): ONLY SERVOS FOR HIGH VOLTAGE (HV) TAKE OVER 6.0V",
+    "%u.%uV FÜR ALLE EINGESTECKTEN (%s): ÜBER 6.0V NUR SERVOS FÜR HOCHVOLT (HV)")
+UI_TEXT(PB_HV_LOW, 110,
+    "%s IS SET TO %u.%uV AND WOULD GET %u.%uV: UNPLUG IT AND CLEAR ITS PORT, OR CHANGE supply_v",
+    "%s STEHT AUF %u.%uV UND BEKÄME %u.%uV: ABZIEHEN UND PORT LÖSCHEN, ODER supply_v ÄNDERN")
+UI_TEXT(PB_HV_LOW_STEP, 120,
+    "%s IS SET TO %u.%uV AND WOULD GET %u.%uV: UNPLUG IT AND CLEAR ITS PORT, CHANGE supply_v, OR Step 6.0V OFF",
+    "%s STEHT AUF %u.%uV UND BEKÄME %u.%uV: ABZIEHEN UND PORT LÖSCHEN, supply_v ÄNDERN, ODER Stufe 6.0V AUS")
+UI_TEXT(PB_ON_WHY, 100,
+    "THE SUPPLY IS ON AT %u.%uV. THE HOLD SETS IT TO %u.%uV FIRST.",
+    "DIE VERSORGUNG IST MIT %u.%uV AN. DAS HALTEN STELLT SIE ZUERST AUF %u.%uV.")
+UI_TEXT(PB_T_ON_AT, 24,
+    "%s (%u.%uV ON)",
+    "%s (%u.%uV AN)")
 UI_TEXT(PB_PU_STANDARD, 0,
     "STANDARD",
     "STANDARD")
@@ -6451,6 +6466,9 @@ UI_TEXT(HG_PL_ROW, 0,
 UI_TEXT(HG_PL_NEW, 0,
     "Asks for the type, a name, the number of surfaces and where the servos plug in.",
     "Fragt nach Typ, Name, Zahl der Ruder und wo die Servos stecken.")
+UI_TEXT(HG_PL_WAY, 0,
+    "The way: type and surfaces, a servo and its port for each, the angles, then BATCH runs every servo.",
+    "Der Weg: Typ und Ruder, für jedes ein Servo mit Port, die Ausschläge, dann SERIE für jedes Servo.")
 UI_TEXT(HG_PL_T_SETUP, 0,
     "PLANE: NAME AND SURFACES",
     "MODELL: NAME UND RUDER")
