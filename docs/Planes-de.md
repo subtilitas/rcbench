@@ -588,10 +588,9 @@ behält die beiden Werte davor, `WERTE VORHER`, bis eines davon geschieht:
 - ein späterer Lauf der Position liest genau die alten Werte im Servo.
 
 Ein Servo, das an eine andere Position des Modells kommt, nimmt seine Werte mit. Eines,
-das du vom Modell nimmst und später wieder zuordnest, bekommt sie aus dem Eintrag des
-Panels, einem der letzten 8. Eine
-Zeile mit solchen Werten zeigt unter ihrem Namen in Gelb `ZURÜCKSPIELEN`, ein Paar mit der
-Seite.
+das du für eine Serie vom Modell nimmst und später wieder zuordnest, kommt ohne sie zurück:
+ZURÜCKSPIELEN auf seiner Seite hat sie, für die letzten 8 fehlgeschlagenen Läufe. Eine Zeile
+mit solchen Werten zeigt unter ihrem Namen in Gelb `ZURÜCKSPIELEN`, ein Paar mit der Seite.
 
 Das Panel führt einen [Eintrag für das Servo](Servo-de.md#die-werte-vor-einem-fehlgeschlagenen-lauf)
 mit der Kennung, die das Servo im fehlgeschlagenen Lauf hatte. Wird der Eintrag geschlossen, erfährt

@@ -246,17 +246,6 @@ void servo_orig_restored(servo_orig_list_t *l, uint32_t no);
 void servo_orig_drop(servo_orig_list_t *l, uint32_t no);
 
 /**
- * @brief What a labelled servo held before a failed run whose record still
- *        stands: of several, the one written last.
- * @param l     The records.
- * @param id    The id; "" is none's.
- * @param value Receives its two ends; as they were without a record.
- * @return false without one.
- */
-bool servo_orig_owed(const servo_orig_list_t *l, const char *id,
-                     uint16_t value[2]);
-
-/**
  * @brief Whether the record of a labelled servo closed with its values back
  *        or a PASS, for what else keeps its values: a batch's row.
  *

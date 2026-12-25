@@ -555,9 +555,9 @@ values before them, `VALUES BEFORE`, until one of these happens:
 - a later run of the position reads exactly the old values in the servo.
 
 A servo that goes to another position of the plane takes its values along. One that is
-taken off the plane and put back on later gets them from the panel's record of it, one of the
-last 8. A row that
-holds some says `RESTORE` in amber under its name, a pair with the side.
+taken off the plane for a batch and put back on later comes without them: RESTORE on its page
+has them, for the last 8 failed runs. A row that holds some says `RESTORE` in amber under its
+name, a pair with the side.
 
 The panel keeps a [record of the servo](Servo.md#the-values-before-a-failed-run) with the id
 the servo had in the failed run. When the record closes, the row learns of it, also after a restart

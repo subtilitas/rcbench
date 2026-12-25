@@ -295,23 +295,6 @@ void servo_orig_drop(servo_orig_list_t *l, uint32_t no)
     close_one(l, no, false);
 }
 
-bool servo_orig_owed(const servo_orig_list_t *l, const char *id,
-                     uint16_t value[2])
-{
-    const servo_orig_t *o = NULL;
-    for (unsigned i = 0u; i < l->n; ++i) {
-        const servo_orig_t *r = &l->rec[i];
-        if (both(r->who.id, id) && (o == NULL || r->last > o->last)) {
-            o = r;
-        }
-    }
-    if (o == NULL) {
-        return false;
-    }
-    memcpy(value, o->value, 2u * sizeof(o->value[0]));
-    return true;
-}
-
 bool servo_orig_closed(const servo_orig_list_t *l, const char *id,
                        const uint16_t value[2])
 {

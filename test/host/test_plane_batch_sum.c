@@ -456,10 +456,11 @@ static void owes(uint16_t left, uint16_t right)
     CHECK_EQ(r->restore[1], right);
 }
 
-/* A servo with a failed run, off the plane for a batch and back: the next batch,
- * or the one under way, has its values to restore out of the panel's record.
- * A row that had them back asks for nothing again. */
-TEST_CASE(a_servo_put_back_on_the_plane_still_owes_its_values)
+/* A servo with a failed run, off the plane for a batch and back: no row names
+ * values out of the panel's record, neither in the next batch nor in the one
+ * under way.  They may be older than what the servo holds, which only a read
+ * tells: RESTORE on its page. */
+TEST_CASE(a_servo_put_back_on_the_plane_comes_without_values_to_restore)
 {
     static uint8_t mem[2][SERVO_ORIG_BYTES];
     static servo_orig_list_t l;
@@ -481,14 +482,7 @@ TEST_CASE(a_servo_put_back_on_the_plane_still_owes_its_values)
         CHECK(servo_orig_put(&l, mem[0]) != 0u);
         servo_orig_keep_start(mem, NULL, 0u);
         bp_start(PLANE_RUN_LIMIT_RUN, true);
-        owes(120u, 110u);               /* in no batch yet */
-        /* Back in it, as a run of the position reads: 0 stays 0. */
-        memset(plane_ctl_batch()->row[PLANE_K_AILERON_L1].restore, 0,
-               sizeof(plane_ctl_batch()->row[0].restore));
-        pb_owe_save();
-        again();
-        bp_start(PLANE_RUN_LIMIT_RUN, true);
-        owes(0u, 0u);
+        owes(0u, 0u);                   /* in no batch yet */
         again();
         CHECK_EQ(plane_set_servo(plane_ctl_edit(), PLANE_K_AILERON_L1, "", NULL),
                  PLANE_OK);
@@ -505,7 +499,7 @@ TEST_CASE(a_servo_put_back_on_the_plane_still_owes_its_values)
             pb_owe_save();
             bp_ms(500u);
         }
-        owes(120u, 110u);
+        owes(0u, 0u);
         servo_orig_keep_start(NULL, NULL, 0u);
         bp_down();
     }
@@ -522,6 +516,6 @@ int main(void)
     RUN(a_run_that_does_not_open);
     RUN(only_a_run_that_sets_the_servo_ends_a_restore);
     RUN(a_run_opens_in_logs);
-    RUN(a_servo_put_back_on_the_plane_still_owes_its_values);
+    RUN(a_servo_put_back_on_the_plane_comes_without_values_to_restore);
     return test_summary("plane_batch_sum");
 }
