@@ -285,7 +285,6 @@ foreach(suite
     band_hwstop
     band_rxpwm
     band_supply
-    battery
     bench
     bench_loss
     bind_link

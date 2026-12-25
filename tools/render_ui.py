@@ -1104,9 +1104,6 @@ SCREENS = {
     "coproc-update-progress": ("coproc-update-progress.png",
                                "coproc-update", "dark"),
     "setup-light":("setup-light.png","setup",      "light"),
-    "battery":    ("battery.png",    "battery",    "dark"),
-    # No cell monitor: what a bench shows, where no firmware feeds it.
-    "battery-none": ("battery-none.png", "battery", "dark"),
     "balance":    ("balance.png",    "balance",    "dark"),
     "balance-rig": ("balance-rig.png", "balance", "dark"),
     "balance-aircraft": ("balance-aircraft.png", "balance", "dark"),
@@ -1887,9 +1884,6 @@ FIT_ONLY = {
     "busfault-lost-unknown": (None, "busfault", "dark"),
     # RECONNECT offered over the start-up test's verdict.
     "busfault-back-test": (None, "busfault", "dark"),
-    # BATTERY's two other verdicts, whose reasons wrap in the right card.
-    "battery-healthy":  (None, "battery", "dark"),
-    "battery-replace":  (None, "battery", "dark"),
     # SUPPLY's MODE card after either trip, its line under the label.
     "supply-trip-i":    (None, "supply", "dark"),
     "supply-trip-v":    (None, "supply", "dark"),

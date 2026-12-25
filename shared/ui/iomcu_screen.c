@@ -98,7 +98,6 @@ bool iomcu_screen_shuts(ui_screen_id_t id)
     case SCREEN_MOTOR:
     case SCREEN_SERVO:
     case SCREEN_ANALYSER:
-    case SCREEN_BATTERY:
     case SCREEN_BALANCE:
     case SCREEN_OUTPUTS:
     case SCREEN_SUPPLY:

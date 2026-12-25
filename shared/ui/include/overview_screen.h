@@ -1,12 +1,12 @@
 /**
  * @file
- * @brief The feature menu: eight tiles in 4 x 2, each in a fixed place by kind.
+ * @brief The feature menu: seven tiles in two rows, each in a fixed place by
+ *        kind.
  *
  * Row 1: the workbenches MOTOR & ESC (electronic speed controller), SERVO
  * and SUPPLY, which drive outputs and can ARM.  Row 2: the instruments
- * RECEIVER, BATTERY and BALANCE, which only read.  The last column: LOGS
- * over SETUP.  A tile carries a MODELLED badge when its hardware is not
- * fitted.  MOTOR & ESC's pack sensing is fitted with the IOmcu's INA228
+ * RECEIVER, two columns wide, and BALANCE, which only read.  The last column: LOGS over SETUP.  A tile carries a MODELLED
+ * badge when its hardware is not fitted.  MOTOR & ESC's pack sensing is fitted with the IOmcu's INA228
  * enabled (LINK_CAP_PACK_SENSE) or with the power node as SETUP's pack
  * source: POWER NODE ON, INA228 SOURCE NODE, a node bound.  Programming is a task of a workbench (MOTOR & ESC > PROGRAM,
  * SERVO > PROGRAM), not a tile.
@@ -83,7 +83,7 @@ const char *overview_screen_tile_line(int slot);
  * @brief The slot's rectangle in the screen's own coordinates.
  *
  * @param slot the slot
- * @return the rectangle
+ * @return the rectangle; empty for an empty slot or one past the grid
  */
 gfx_rect_t overview_screen_tile_rect(int slot);
 

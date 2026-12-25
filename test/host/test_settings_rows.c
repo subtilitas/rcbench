@@ -67,7 +67,7 @@ TEST_CASE(the_rig_matches_the_screens_rows)
  * Nothing on SETUP that takes a tap is under UI_TAP_MIN (48px, 7.2mm):
  * a key is 56 x 48 drawn and takes its column over the row's 64px; the
  * strip's three columns are 48px tall; a hub tile 328 x 130; a menu tile
- * 243 x 255.  Two keys of one row are the value's 166px apart.
+ * 243 x 255 or wider.  Two keys of one row are the value's 166px apart.
  */
 TEST_CASE(every_target_of_setup_and_the_menu_is_a_full_tap)
 {
@@ -84,6 +84,9 @@ TEST_CASE(every_target_of_setup_and_the_menu_is_a_full_tap)
         CHECK(UI_BAND_H + r.y + r.h + 8 <= STRIP_Y);
     }
     for (int i = 0; i < 8; ++i) {
+        if (overview_screen_tile(i) == SCREEN_COUNT) {
+            continue;
+        }
         const gfx_rect_t r = overview_screen_tile_rect(i);
         CHECK(r.w >= UI_TAP_MIN && r.h >= UI_TAP_MIN);
         CHECK(r.x >= 8 && r.x + r.w <= W - 8);

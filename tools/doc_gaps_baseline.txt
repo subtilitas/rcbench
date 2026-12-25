@@ -140,7 +140,6 @@ shared/ui/include/about_gen.h	enumerator	1
 shared/ui/include/analyser_screen.h	brief	1
 shared/ui/include/balance_screen.h	brief	1
 shared/ui/include/balance_screen.h	enumerator	5
-shared/ui/include/battery_screen.h	brief	1
 shared/ui/include/board_ask.h	enumerator	1
 shared/ui/include/busfault_screen.h	brief	5
 shared/ui/include/coproc_update_screen.h	brief	6

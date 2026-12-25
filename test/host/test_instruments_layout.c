@@ -1,17 +1,16 @@
 /**
  * @file test_instruments_layout.c
- * @brief RECEIVER, BATTERY and BALANCE at the 1024 x 600 sizes: every tab,
+ * @brief RECEIVER and BALANCE at the 1024 x 600 sizes: every tab,
  *        button and key is a finger tall and acts where it is drawn; none
- *        of the three names a stop control; nothing is drawn under the
+ *        of BALANCE's is a stop control; nothing is drawn under the
  *        alert band in English or German, empty or at the fullest; the
  *        longest texts fit the lines the cards hold.
  *
  * Cases:
  * - the_tabs_are_a_finger_tall_and_act_to_their_edges
  * - balance_controls_are_a_finger_tall_and_act_to_their_edges
- * - battery_and_balance_name_no_stop_control
+ * - balance_names_no_stop_control
  * - receiver_draws_nothing_under_the_alert_band
- * - battery_draws_nothing_under_the_alert_band
  * - balance_draws_nothing_under_the_alert_band
  * - the_longest_lines_fit_their_cards
  * - the_footer_names_each_screen_and_holds_nothing_else
@@ -25,7 +24,6 @@
 
 #include "analyser_screen.h"
 #include "balance_screen.h"
-#include "battery_screen.h"
 #include "instruments_spots.h"
 #include "ui_keypad.h"
 #include "ui_screen.h"
@@ -242,13 +240,12 @@ TEST_CASE(balance_controls_are_a_finger_tall_and_act_to_their_edges)
     CHECK(!k->open);
 }
 
-/* BATTERY and BALANCE drive no output, so neither names a stop control the
+/* BALANCE drives no output, so it names no stop control the
  * router hands through the alert band.  RECEIVER does: OFF and DISARM of
  * the pass-through. */
-TEST_CASE(battery_and_balance_name_no_stop_control)
+TEST_CASE(balance_names_no_stop_control)
 {
     CHECK(analyser_screen()->safe_at != NULL);
-    CHECK(battery_screen()->safe_at == NULL);
     CHECK(balance_screen()->safe_at == NULL);
 }
 
@@ -289,64 +286,6 @@ TEST_CASE(receiver_draws_nothing_under_the_alert_band)
         CHECK_EQ(ink_under_the_band(an, analyser_invalidate, cards), 0);
     }
     ui_text_set_language(UI_LANG_EN);
-}
-
-/** @brief A pack of @p n cells about 3.8V, the last @p dip_mv low.
- *  @param n      Cells.
- *  @param dip_mv The last cell's departure, mV. */
-static void pack(int n, float dip_mv)
-{
-    battery_state_t b;
-    memset(&b, 0, sizeof(b));
-    b.cells = n;
-    for (int i = 0; i < n; ++i) {
-        b.volts[i] = 3.81f + 0.003f * (float)(i % 3);
-        b.milliohms[i] = 99.9f;
-    }
-    b.volts[n - 1] -= dip_mv / 1000.0f;
-    b.capacity_mah = 99999.0f;
-    b.drawn_mah = 99999.0f;
-    b.valid = true;
-    battery_screen_set(&b);
-}
-
-/*
- * BATTERY in both languages: no pack, one cell, 6S at each verdict and
- * 14S, the fullest: nothing under the alert band; at every count each
- * voltage fits its cell's slot in the face the cells row takes, the
- * 12 x 24 face up to 11 cells.
- */
-TEST_CASE(battery_draws_nothing_under_the_alert_band)
-{
-    const ui_screen_t *bt = battery_screen();
-    const int cards[4] = { UI_MARGIN, BT_LCARD_W, BT_RCARD_X,
-                           W - UI_MARGIN - BT_RCARD_X };
-    for (int lang = 0; lang < 2; ++lang) {
-        ui_text_set_language((ui_lang_t)lang);
-        fresh(bt);
-        battery_screen_set(NULL);
-        CHECK_EQ(ink_under_the_band(bt, battery_invalidate, cards), 0);
-        static const float k_dip[3] = { 10.0f, 40.0f, 90.0f };
-        for (int v = 0; v < 3; ++v) {
-            pack(6, k_dip[v]);
-            CHECK_EQ(ink_under_the_band(bt, battery_invalidate, cards), 0);
-        }
-        pack(1, 0.0f);
-        CHECK_EQ(ink_under_the_band(bt, battery_invalidate, cards), 0);
-        pack(BATTERY_CELLS_MAX, 90.0f);
-        CHECK_EQ(ink_under_the_band(bt, battery_invalidate, cards), 0);
-    }
-    ui_text_set_language(UI_LANG_EN);
-
-    for (int n = 1; n <= BATTERY_CELLS_MAX; ++n) {
-        const gfx_font_t *f = battery_screen_cells_font(n);
-        CHECK(gfx_text_width(f, "3.81", 1) <= BT_PLOT_W / n);
-        if (n <= 11) {
-            CHECK(f == UI_FONT_BODY);
-        }
-    }
-    CHECK(battery_screen_cells_font(BATTERY_CELLS_MAX) != UI_FONT_FINE);
-    CHECK(BT_VOLT_Y + 24 <= IN_TEXT_FLOOR);
 }
 
 /*
@@ -394,38 +333,23 @@ TEST_CASE(balance_draws_nothing_under_the_alert_band)
 
 /*
  * The longest texts in both languages fit the lines their cards hold:
- * RECEIVER's state line three lines of the 12 x 24 face, BATTERY's
- * verdict line two, its note four lines of the 10 x 20 face.
+ * RECEIVER's state line three lines of the 12 x 24 face.
  */
 TEST_CASE(the_longest_lines_fit_their_cards)
 {
     static const ui_text_id_t k_an[] = { TX_AN_WHY_SILENT, TX_AN_WHY_FAILSAFE,
                                          TX_AN_WHY_LOST, TX_AN_WHY_LIVE,
                                          TX_AN_WHY_SKIPPED };
-    static const ui_text_id_t k_bt[] = { TX_BAT_NO_PACK_WHY,
-                                         TX_BAT_REPLACE_WHY,
-                                         TX_BAT_WATCH_WHY,
-                                         TX_BAT_HEALTHY_WHY };
     for (int lang = 0; lang < 2; ++lang) {
         ui_text_set_language((ui_lang_t)lang);
         for (size_t i = 0; i < sizeof(k_an) / sizeof(k_an[0]); ++i) {
             const int n = analyser_screen_why_lines(ui_tr(k_an[i]));
             CHECK(n >= 1 && n <= 3);
         }
-        for (size_t i = 0; i < sizeof(k_bt) / sizeof(k_bt[0]); ++i) {
-            const int n = battery_screen_text_lines(ui_tr(k_bt[i]), false);
-            CHECK(n >= 1 && n <= 2);
-        }
-        char rest[160];
-        snprintf(rest, sizeof(rest), "%s %s", TR(BAT_NOTE_2),
-                 TR(BAT_NOTE_3));
-        CHECK(battery_screen_text_lines(TR(BAT_NOTE_1), true)
-              + battery_screen_text_lines(rest, true) <= 4);
     }
     ui_text_set_language(UI_LANG_EN);
     CHECK_EQ(analyser_screen_why_lines(NULL), 0);
     CHECK_EQ(analyser_screen_why_lines(""), 0);
-    CHECK_EQ(battery_screen_text_lines(NULL, true), 0);
 }
 
 /** @brief The pixels in a body rectangle that are not the ground.
@@ -444,10 +368,10 @@ static int ink_in(int x, int y, int w, int h)
 }
 
 /*
- * RECEIVER, BATTERY and BALANCE end their cards on the footer: the rows
+ * RECEIVER and BALANCE end their cards on the footer: the rows
  * between the cards' foot and the footer are the ground and the footer's left
- * slot names the screen.  BATTERY's and BALANCE's middle and right slots are
- * empty, as neither has a hold or a settings list; RECEIVER's hold the
+ * slot names the screen.  BALANCE's middle and right slots are
+ * empty, as it has no hold or a settings list; RECEIVER's hold the
  * pass-through's switch and its state (test_analyser_pass).
  */
 TEST_CASE(the_footer_names_each_screen_and_holds_nothing_else)
@@ -457,7 +381,6 @@ TEST_CASE(the_footer_names_each_screen_and_holds_nothing_else)
         void (*inv)(void);
     } k[] = {
         { analyser_screen, analyser_invalidate },
-        { battery_screen, battery_invalidate },
         { balance_screen, balance_invalidate },
     };
     for (size_t i = 0u; i < sizeof(k) / sizeof(k[0]); ++i) {
@@ -481,9 +404,8 @@ int main(void)
 {
     RUN(the_tabs_are_a_finger_tall_and_act_to_their_edges);
     RUN(balance_controls_are_a_finger_tall_and_act_to_their_edges);
-    RUN(battery_and_balance_name_no_stop_control);
+    RUN(balance_names_no_stop_control);
     RUN(receiver_draws_nothing_under_the_alert_band);
-    RUN(battery_draws_nothing_under_the_alert_band);
     RUN(balance_draws_nothing_under_the_alert_band);
     RUN(the_longest_lines_fit_their_cards);
     RUN(the_footer_names_each_screen_and_holds_nothing_else);
