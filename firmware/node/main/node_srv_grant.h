@@ -100,7 +100,7 @@
  * | a new GRANT for that port within NSG_OFF_MS | refused: the row's next port, or a hold from before |
  * | a tunnel command that switches a session's supply on (ntun_powers()) | as the ON |
  * | a raise of the set point while such a grant stands, after RAIL OFF or ALL OFF | refused; a lower one is taken |
- * | the THROTTLE | 0 at once, and each one after it is taken as 0 until an ARM or a grant by a new hold |
+ * | the THROTTLE | 0 at once, and each one after it is taken as 0 until an ARM or a grant by a new hold, and then a 0 first |
  * | an ON held on the node's own screen, an OFF, an ARM | taken as before |
  *
  * RAIL OFF and ALL OFF count for the rail, every port and the throttle, PORT

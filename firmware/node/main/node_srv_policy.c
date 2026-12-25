@@ -167,10 +167,14 @@ void node_srv_pol_thr_age(node_srv_pol_t *p, uint32_t now_ms)
 
 void node_srv_pol_thr_shut(node_srv_pol_t *p, bool shut)
 {
-    p->thr_shut = shut;
     if (shut) {
         p->thr = 0u;
+    } else if (p->thr_shut) {
+        /* Also over an ARM of the roles that stand, which resets nothing. */
+        p->thr = 0u;
+        p->thr_seen = false;
     }
+    p->thr_shut = shut;
 }
 
 void node_srv_pol_throttle(node_srv_pol_t *p, uint32_t now_ms, uint16_t value)

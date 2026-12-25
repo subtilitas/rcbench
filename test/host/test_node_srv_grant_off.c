@@ -132,11 +132,44 @@ TEST_CASE(an_off_here_takes_the_throttle_to_0)
     }
 }
 
+/* The panel says 4000 all along and ARMs the roles that stand: the node stays
+ * at 0 until it said 0, by an ARM of a bond and by a card's hold. */
+TEST_CASE(a_throttle_freed_by_an_arm_starts_with_a_0)
+{
+    for (unsigned i = 0u; i < 2u; ++i) {
+        linked_at(0u);
+        node_srv_arm_why_t why = NODE_SRV_ARM_OK;
+        CHECK_EQ(nsg_arm(&g, &a, &p, LINK_ARM_ALL, k_addr, true, true, 0u,
+                         &why), NSG_ARM_TAKEN);
+        p.arm = NODE_SRV_ARMED;
+        node_srv_pol_throttle(&p, 0u, 0u);
+        node_srv_pol_throttle(&p, 10u, 4000u);
+        nsg_off_here(&g, &p, 1u << 5, 1u << 5, 20u);
+        const uint32_t t = 3000u;
+        p.ka_ms = t;
+        p.answer_ms = t;
+        node_srv_pol_throttle(&p, t, 4000u);
+        const nsg_arm_t r = nsg_arm(&g, &a, &p, LINK_ARM_ALL, k_addr, true,
+                                    i == 0u, t, &why);
+        CHECK_EQ(r, i == 0u ? NSG_ARM_TAKEN : NSG_ARM_CARD);
+        if (i == 1u) {
+            CHECK_EQ(nsg_hold(&g, &a, &p, a.seq, t), NODE_SRV_ARM_OK);
+        }
+        CHECK_EQ(p.arm, NODE_SRV_ARMED);
+        node_srv_pol_throttle(&p, t, 4000u);
+        CHECK_EQ(p.thr, 0u);
+        node_srv_pol_throttle(&p, t, 0u);
+        node_srv_pol_throttle(&p, t, 4000u);
+        CHECK_EQ(p.thr, 4000u);
+    }
+}
+
 int main(void)
 {
     RUN(an_off_here_holds_for_the_time_of_a_new_hold);
     RUN(an_off_here_holds_until_the_next_grant);
     RUN(a_grant_on_its_way_is_refused_after_an_off_here);
     RUN(an_off_here_takes_the_throttle_to_0);
+    RUN(a_throttle_freed_by_an_arm_starts_with_a_0);
     return test_summary("node_srv_grant_off");
 }

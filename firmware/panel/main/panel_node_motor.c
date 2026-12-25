@@ -337,9 +337,15 @@ void panel_node_motor_frame(const srv_view_t *v)
     const nmot_target_t target = place_now(&shown);
     static nmot_off_t off;      /* the frame task's only */
     if (v != NULL && v->fresh) {
-        const bool recent = nmot_off_step(
-            &off, v->node_offs, (v->f.flags & RCNODE_SF_RAIL) != 0u,
-            v->f.port_on, shown, now);
+        const nmot_off_in_t oi = {
+            .offs = v->node_offs,
+            .rail = (v->f.flags & RCNODE_SF_RAIL) != 0u,
+            .port_on = v->f.port_on,
+            .mask = shown,
+            .known = known,
+            .up = atomic_load(&s_nm_thr) != 0u,
+        };
+        const bool recent = nmot_off_step(&off, &oi, now);
         atomic_store(&s_nm_offs, (off.hits << 1) | (recent ? 1u : 0u));
     }
     atomic_store(&s_nm_pw_fresh, v != NULL && v->pw_fresh);

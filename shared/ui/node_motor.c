@@ -537,26 +537,29 @@ ui_text_id_t nmot_zero_text(const nmot_run_t *r)
     return r != NULL && r->entry ? TX_NMOT_STICK_0 : TX_NMOT_TO_ZERO;
 }
 
-bool nmot_off_step(nmot_off_t *o, uint32_t offs, bool rail, uint16_t port_on,
-                   uint16_t mask, uint32_t now_ms)
+bool nmot_off_step(nmot_off_t *o, const nmot_off_in_t *in, uint32_t now_ms)
 {
+    const uint16_t mask = in->mask;
     if (!o->any) {
         o->any = true;
-        o->offs = offs;
+        o->offs = in->offs;
     }
-    if (offs != o->offs) {
-        o->offs = offs;
+    if (in->offs != o->offs) {
+        o->offs = in->offs;
         o->press = true;
         o->off_ms = now_ms;
     }
-    if ((o->on & mask & ~(unsigned)port_on) != 0u) {
+    if ((o->on & mask & ~(unsigned)in->port_on) != 0u) {
         o->fell = true;
         o->fell_ms = now_ms;
     }
-    o->on = (uint16_t)(port_on & mask);
+    o->on = (uint16_t)(in->port_on & mask);
     o->press = o->press && now_ms - o->off_ms <= NMOT_OFF_SEEN_MS;
     o->fell = o->fell && now_ms - o->fell_ms <= NMOT_OFF_SEEN_MS;
-    if (o->press && mask != 0u && (!rail || o->fell)) {
+    const bool unplaced =
+        !in->known || (in->up && (mask & ~(unsigned)in->port_on) != 0u);
+    if (o->press && (mask != 0u || !in->known)
+        && (!in->rail || o->fell || unplaced)) {
         o->press = false;
         o->fell = false;
         ++o->hits;

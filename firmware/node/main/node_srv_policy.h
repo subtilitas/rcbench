@@ -294,7 +294,9 @@ void node_srv_pol_throttle(node_srv_pol_t *p, uint32_t now_ms, uint16_t value);
 
 /**
  * @brief An OFF pressed on the node takes the THROTTLE to 0 at once and holds
- *        it there: each one is taken and written as 0, over an ARM too.
+ *        it there: each one is taken and written as 0, over an ARM too.  Freed,
+ *        the first one taken is a 0, so a value asked all along starts
+ *        nothing.
  * @param p    The state.
  * @param shut false: a person held anew (node_srv_grant.h).
  */

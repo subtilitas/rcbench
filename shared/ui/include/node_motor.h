@@ -246,6 +246,16 @@ typedef struct {
     uint32_t hit_ms;  /**< the last one */
 } nmot_off_t;
 
+/** @brief What nmot_off_step() reads. */
+typedef struct {
+    uint32_t offs;    /**< srv_view_t's node_offs, of a fresh frame */
+    bool     rail;    /**< the rail reads on */
+    uint16_t port_on; /**< the ports that read on, bit k S<k+1> */
+    uint16_t mask;    /**< the node's throttle outputs, a held run's own */
+    bool     known;   /**< the outputs are read now; else mask may be old */
+    bool     up;      /**< a THROTTLE over 0 goes to the node */
+} nmot_off_in_t;
+
 /** @brief A run on the node, from its ARM to its end.  Members private but
  *         for tests. */
 typedef struct {
@@ -537,18 +547,16 @@ void nmot_run_take(nmot_run_t *r, uint16_t mask, bool entry);
  * @brief The OFFs pressed on the node's screen that cover a motor there: its
  *        rail, or a throttle output that goes off with the press.  The frame
  *        names only that one was pressed, so the count and the state are put
- *        together over NMOT_OFF_SEEN_MS (500ms).
- * @param o       The state.
- * @param offs    srv_view_t's node_offs, of a fresh frame.
- * @param rail    The rail reads on.
- * @param port_on The ports that read on, bit k S<k+1>.
- * @param mask    The node's throttle outputs.
- * @param now_ms  The clock.
+ *        together over NMOT_OFF_SEEN_MS (500ms).  A press it cannot place
+ *        counts as the motor's: the outputs are not read, or an output of
+ *        the motor read off before it with a throttle over 0.
+ * @param o      The state.
+ * @param in     What it reads.
+ * @param now_ms The clock.
  * @return Whether the last one is younger than NMOT_OFF_MS (2500ms); o->hits
  *         counts them.
  */
-bool nmot_off_step(nmot_off_t *o, uint32_t offs, bool rail, uint16_t port_on,
-                   uint16_t mask, uint32_t now_ms);
+bool nmot_off_step(nmot_off_t *o, const nmot_off_in_t *in, uint32_t now_ms);
 
 /**
  * @brief The band's line of a throttle that stays at 0 (to_zero).

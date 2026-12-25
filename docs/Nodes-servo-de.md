@@ -573,7 +573,7 @@ beendet: Am Servomodul wurde AUS gedrückt. Neu halten.`
 | SRV_GRANT für den Port innerhalb von 2500ms: der nächste Port einer Reihe oder ein Halten, das beim Druck lief | abgelehnt |
 | ein WRITE im Tunnel von KST ENTER oder REBOOT, Hitec POWER, ESC wire ENTER oder YGE ENTER, solange der Ausgang eines Programmierports ausgehalten wird | CLOSED 5; CLOSE, LEAVE und ABORT gehen durch |
 | SRV_SETMV über dem geltenden Sollwert, solange die Freigabe eines Laufs steht, nach `SCHIENE AUS` oder `ALLES AUS` | abgelehnt, Grund 16 |
-| das THROTTLE | geht mit dem Druck auf 0; jedes SRV_THR danach wird als 0 angenommen |
+| das THROTTLE | geht mit dem Druck auf 0; jedes SRV_THR danach wird als 0 angenommen. Nach dem ARM, der es freigibt, beginnt es mit einem SRV_THR von 0 |
 
 `SCHIENE AUS` und `ALLES AUS` gelten für die Schiene, alle 9 Ports und das
 THROTTLE, `PORT AUS` für seinen Port und für ein THROTTLE auf diesem Port. Das
@@ -590,7 +590,9 @@ Aktuelle Einschränkungen:
 - Ohne die Freigabe eines Laufs kann ein Panel, das die Bits 14 und 15 des Frames nicht liest, mit einem
   VERBINDEN oder einem Einrichten weitermachen und mehr als 2500ms nach dem
   Druck ein EIN verlangen: dieses EIN wird angenommen.
-- Ein solches Panel beendet auch sein Halten nicht. Das Modul lehnt das
+- Mit einem Panel bis Version 0.24.1-rc7 endet ein Halten, das beim Druck lief,
+  als Fehler mit STOP, und sein Motor bleibt ohne angezeigten Grund bei 0.
+- Ein Panel, das die Bits nicht liest, beendet auch sein Halten nicht. Das Modul lehnt das
   SRV_GRANT dieses Haltens innerhalb von 2500ms ab, und am Panel ist
   `STOP GESETZT`; ein SRV_GRANT, das 1000ms ohne Antwort blieb, wird erneut
   gesendet und kann später ankommen: es wird angenommen.
@@ -599,7 +601,11 @@ Aktuelle Einschränkungen:
 - Ein ARM oder EIN, das an einem anderen Central in den 500ms nach dem Druck
   gehalten wird, wird einmal abgelehnt oder lässt das THROTTLE bei 0: neu halten.
 - Der Frame nennt den Ausgang des Drucks nicht. Das Panel rechnet ihn dem Motor
-  zu, wenn die Schiene aus ist oder ein Port des Motors binnen 500ms ausgeht.
+  zu, wenn die Schiene aus ist, ein Port des Motors binnen 500ms ausgeht oder bei
+  einem Gas über 0 vorher schon aus war, oder die Ausgänge des Moduls nicht
+  gelesen sind: `PORT AUS` eines anderen Ports stellt den Motor dann auch auf 0.
+  Bei Gas 0 und einem Port des Motors, der vor dem Druck aus war, hält das Modul
+  0, und das Panel nennt keinen Grund.
 
 ### Der Kanalstrom
 
