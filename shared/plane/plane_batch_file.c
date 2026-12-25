@@ -695,7 +695,8 @@ static const char *head_of(const reader_t *r)
     return r->format >= 3u ? COLUMNS : r->format == 2u ? COLUMNS_2 : COLUMNS_1;
 }
 
-/** @brief A line's cells.  @param line The line.  @param c Receives them.
+/** @brief A line's cells.  @param line The line.  @param c Receives them,
+ *  empty from the last one of the line on.
  *  @param want How many it has to have.  @return false for more or fewer than @p want. */
 static bool cells_of(span_t line, span_t c[CELLS], size_t want)
 {
@@ -711,6 +712,10 @@ static bool cells_of(span_t line, span_t c[CELLS], size_t want)
         } else if (cell.n > 0u) {
             return false;
         }
+    }
+    for (size_t i = n; i < CELLS; ++i) {
+        /* One the file's format has not reads as an empty one. */
+        c[i] = (span_t){ "", 0u };
     }
     return n == want;
 }
@@ -735,7 +740,7 @@ static plane_key_t any_key(span_t s)
 /** @brief A position's row; one the plane no longer has is left out. */
 static bool read_row(reader_t *r, span_t line)
 {
-    span_t c[CELLS] = { { NULL, 0u } };
+    span_t c[CELLS];
     const bool more = r->format >= 2u;
     if (!need(r, cells_of(line, c, cells_in(r)),
               PLANE_FILE_ERR_MALFORMED)) {
