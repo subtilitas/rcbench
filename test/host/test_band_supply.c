@@ -317,6 +317,22 @@ TEST_CASE(the_ports_5v_bridges_one_lost_read)
     CHECK_EQ(t.out.state, BAND_SUPPLY_OFF);
 }
 
+/** @brief A node bound and linked, its INFO read, a frame at 1000ms.
+ *  @param c Receives it. */
+static void node_linked(srv_node_t *c)
+{
+    memset(c, 0, sizeof(*c));
+    c->core.en = true;
+    c->core.radio = IMU_RADIO_READY;
+    c->core.b.bound = true;
+    c->core.b.st = BLEU_ST_UP;
+    c->core.info_read = true;
+    c->info_proto = RCNODE_PROTO;
+    c->info_role = RCNODE_ROLE_SERVO;
+    c->info_ok = c->linked = c->have_frame = true;
+    c->frame_ms = 1000u;
+}
+
 TEST_CASE(the_nodes_rail_follows_its_frame)
 {
     static srv_node_t c;
@@ -327,16 +343,8 @@ TEST_CASE(the_nodes_rail_follows_its_frame)
     CHECK(!in.fitted);
     band_supply_from_node(NULL, false, 0u, 1000u, &in);
     CHECK(!in.fitted);
-    /* Bound and linked, its INFO read, a frame with the rail at 7.38V. */
-    c.core.en = true;
-    c.core.radio = IMU_RADIO_READY;
-    c.core.b.bound = true;
-    c.core.b.st = BLEU_ST_UP;
-    c.core.info_read = true;
-    c.info_proto = RCNODE_PROTO;
-    c.info_role = RCNODE_ROLE_SERVO;
-    c.info_ok = c.linked = c.have_frame = true;
-    c.frame_ms = 1000u;
+    /* A frame with the rail at 7.38V. */
+    node_linked(&c);
     c.frame.flags = RCNODE_SF_IOMCU | RCNODE_SF_RAIL;
     c.frame.rail_mv = 7380u;
     CHECK_EQ(srv_node_link(&c, 1000u), SRV_LINK_UP);
@@ -385,6 +393,51 @@ TEST_CASE(the_nodes_rail_follows_its_frame)
         band_supply_from_node(&c, false, 7u, 1200u, &in);
         band_supply_step(&was_on, &in, 1200u);
         CHECK_EQ(was_on.out.state, BAND_SUPPLY_OFF);
+    }
+}
+
+/* A batch by the panel's grant, on a node with port switches and on one
+ * without: the band shows the rail while a port of the row runs, off between
+ * two ports in the frame that says it, and off at a STOP on the node, also in
+ * a programmer's session. */
+TEST_CASE(a_batch_by_grant_shows_the_rail_of_each_port)
+{
+    static srv_node_t c;
+    const uint16_t flags = RCNODE_SF_IOMCU | RCNODE_SF_BONDED
+                           | RCNODE_SF_APP_MODE | RCNODE_SF_ACCEPTED
+                           | RCNODE_SF_RUN_FREE;
+    for (unsigned sw = 0u; sw < 2u; ++sw) {
+        band_supply_track_t t = { 0 };
+        band_supply_in_t in;
+        node_linked(&c);
+        c.frame.panel = RCNODE_SRV_LINKED;
+        c.frame.fitted = sw != 0u ? 0x1FFu : 0u;
+        for (unsigned k = 0u; k < 3u; ++k) {
+            for (unsigned on = 0u; on < 2u; ++on) {
+                c.frame_ms += 100u;
+                c.frame.arm = on != 0u ? RCNODE_SRV_ARMED : RCNODE_SRV_SAFE;
+                c.frame.flags = flags | (on != 0u ? RCNODE_SF_RAIL : 0u);
+                c.frame.port_on = on != 0u && sw != 0u ? 1u << k : 0u;
+                c.frame.rail_mv = on != 0u ? 5020u : 0u;
+                band_supply_from_node(&c, false, c.stop_seq, c.frame_ms, &in);
+                band_supply_step(&t, &in, c.frame_ms);
+                CHECK_EQ(t.out.state, on != 0u ? BAND_SUPPLY_ON : BAND_SUPPLY_OFF);
+                CHECK_EQ(t.out.mv, on != 0u ? 5000u : 0u);
+            }
+        }
+        /* The session runs on; the panel's own STOP latches after the node's. */
+        band_supply_from_node(&c, true, c.stop_seq, c.frame_ms, &in);
+        band_supply_step(&t, &in, c.frame_ms);
+        CHECK_EQ(t.out.state, BAND_SUPPLY_ON);
+        c.frame_ms += 100u;
+        c.frame.panel = RCNODE_SRV_STOPPED;
+        c.frame.arm = RCNODE_SRV_SAFE;
+        c.frame.flags = flags;
+        c.frame.port_on = c.frame.rail_mv = 0u;
+        ++c.stop_seq;
+        band_supply_from_node(&c, true, c.stop_seq, c.frame_ms, &in);
+        band_supply_step(&t, &in, c.frame_ms);
+        CHECK_EQ(t.out.state, BAND_SUPPLY_OFF);
     }
 }
 
@@ -812,6 +865,7 @@ int main(void)
     RUN(the_supply_page_reads_as_the_iomcu_reports_it);
     RUN(the_ports_5v_bridges_one_lost_read);
     RUN(the_nodes_rail_follows_its_frame);
+    RUN(a_batch_by_grant_shows_the_rail_of_each_port);
     RUN(a_pd_mini_switched_off_in_setup_keeps_its_live_output);
     RUN(a_packed_output_reads_back);
     RUN(the_text_names_every_voltage_and_the_unknown);
