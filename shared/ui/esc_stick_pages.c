@@ -67,6 +67,7 @@ static void esc_stick_ps_init(gfx_rect_t area)
  * @brief What decides which control lies under a point.  A press and its release
  * with a different answer are not a tap: the control has changed under the
  * finger.
+ * @return a hash of the stage and of what the panel shows
  */
 static uint32_t showing(void)
 {
@@ -77,6 +78,7 @@ static uint32_t showing(void)
 /**
  * @brief The controls under the point of @p evt (see hit()).  BACK climbs one
  * level, as the band's home tag does; the pages take the rest.
+ * @param evt the DOWN
  */
 static void press_at(const touch_event_t *evt)
 {
@@ -88,6 +90,7 @@ static void press_at(const touch_event_t *evt)
 /**
  * @brief The rest of the press that may become a tap: its moves and its
  *   release.
+ * @param evt a MOVE or an UP; one of another contact is ignored
  */
 static void tap_follow(const touch_event_t *evt)
 {
@@ -119,7 +122,10 @@ static void tap_follow(const touch_event_t *evt)
     pg.pass = PASS_PRESS;
 }
 
-/** @brief Takes a touch event of the session. */
+/**
+ * @brief Takes a touch event of the session.
+ * @param evt the event; NULL is ignored
+ */
 static void esc_stick_ps_event(const touch_event_t *evt)
 {
     if (evt == NULL || pg.stage == STAGE_CLOSED) {
@@ -173,7 +179,10 @@ static void esc_stick_ps_open(void)
     esc_stick_panel_open();
 }
 
-/** @brief Whether the session is open. */
+/**
+ * @brief Whether the session is open.
+ * @return true while it is
+ */
 static bool esc_stick_ps_is_open(void)
 {
     return pg.stage != STAGE_CLOSED;
@@ -192,7 +201,9 @@ static void esc_stick_ps_back(void)
 }
 
 /**
- * @brief No programming port: a run holds the bench, and leaving ends it.
+ * @brief Whether the session holds a programming port: never, a run holds the
+ *        bench instead, and leaving ends it.
+ * @return false
  */
 static bool esc_stick_ps_holds(void)
 {
@@ -202,19 +213,27 @@ static bool esc_stick_ps_holds(void)
 /**
  * @brief The bench's arm reaches the panel from the application
  * (esc_stick_panel_bench()).
+ * @param armed the bench's state; not used
  */
 static void esc_stick_ps_armed(bool armed)
 {
     (void)armed;
 }
 
-/** @brief Runs the session for one frame. */
+/**
+ * @brief Runs the session for one frame.
+ * @param dt_s the frame's time, s
+ */
 static void esc_stick_ps_tick(float dt_s)
 {
     esc_stick_panel_tick(dt_s);
 }
 
-/** @brief Whether the session holds the press of contact @p id. */
+/**
+ * @brief Whether the session holds the press of contact @p id.
+ * @param id the contact
+ * @return true when it does
+ */
 static bool esc_stick_ps_has_press(uint8_t id)
 {
     return (pg.tap.live && pg.tap.id == id) || esc_stick_panel_holds_press(id)
@@ -224,6 +243,7 @@ static bool esc_stick_ps_has_press(uint8_t id)
 /**
  * @brief The body under the output strip, cleared, then the page; the SETTINGS
  * list over the whole body.
+ * @param c the canvas, the host screen's
  */
 static void esc_stick_ps_render(gfx_canvas_t *c)
 {
@@ -238,7 +258,10 @@ static void esc_stick_ps_render(gfx_canvas_t *c)
     }
 }
 
-/** @brief The count a render follows. */
+/**
+ * @brief The count a render follows.
+ * @return the count
+ */
 static uint32_t esc_stick_ps_revision(void)
 {
     return pg.rev;
@@ -247,13 +270,17 @@ static uint32_t esc_stick_ps_revision(void)
 /**
  * @brief A hold's fill moves the revision itself: the warning's HOLD TO RUN is
  * the page's.
+ * @return 0, always
  */
 static uint32_t esc_stick_ps_hold_revision(void)
 {
     return 0u;
 }
 
-/** @brief The rectangle of a hold's fill; none, the session has no such hold. */
+/**
+ * @brief The rectangle of a hold's fill; none, the session has no such hold.
+ * @return an empty rectangle
+ */
 static gfx_rect_t esc_stick_ps_hold_rect(void)
 {
     return (gfx_rect_t){ 0, 0, 0, 0 };
@@ -276,14 +303,21 @@ static void esc_stick_ps_cancel(void)
     esc_stick_panel_cancel();
 }
 
-/** @brief The GPIO of the port the session works on; none, it drives no port. */
+/**
+ * @brief The GPIO of the port the session works on; none, it drives no port.
+ * @return PROG_REG_NO_PIN
+ */
 static uint8_t esc_stick_ps_pin(void)
 {
     return PROG_REG_NO_PIN;
 }
 
 /**
- * @brief A run's ABORT, which stops a motor (esc_stick_panel_safe_at()).
+ * @brief Whether a press lands on a run's ABORT, which stops a motor
+ *        (esc_stick_panel_safe_at()).
+ * @param x the column, the host screen's coordinates
+ * @param y the line
+ * @return true when it does
  */
 static bool esc_stick_ps_safe_at(int x, int y)
 {

@@ -538,14 +538,14 @@ gfx_color_t ui_hold_fill(gfx_color_t base, gfx_color_t target, float held_s);
 gfx_color_t ui_hold_flash(gfx_color_t settled, int ms_left);
 
 /**
- * A hold in progress: how long, whether it has already fired, and the flash
- * that follows it.
+ * @brief A hold in progress: how long, whether it has already fired, and the
+ *        flash that follows it.
  *
  * The screen owns the touch routing -- which of its buttons a press is on --
- * and hands this the four things that happen to the gesture: it began, it
- * left the control, it ended, and time passed. What the hold asked for
- * arriving or going away again is the fifth, and it comes from the bench
- * rather than from the finger.
+ * and hands this the four things that happen to the gesture: it began, it left
+ * the control, it ended, and time passed.  What the hold asked for arriving or
+ * going away again is the fifth, and it comes from the bench rather than from
+ * the finger.
  */
 typedef struct {
     float held_s;      /**< how long the press has been held           */

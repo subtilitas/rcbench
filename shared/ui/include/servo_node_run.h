@@ -126,7 +126,7 @@ typedef enum {
     SNR_END_ENGINE,   /**< the run's own engine ended on an error of the
                            bench (servo_limrun_why_error(),
                            servo_rauto_why_error()) */
-    SNR_ENDS
+    SNR_ENDS          /**< the number of ends */
 } snr_end_t;
 
 /** @brief Where the run's requests go: the SERVO NODE screen's queue

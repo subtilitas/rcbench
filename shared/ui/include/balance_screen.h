@@ -14,14 +14,24 @@
 
 /** @brief The panes of the BALANCE screen. */
 typedef enum {
-    BALANCE_PANE_MEASURE = 0,
-    BALANCE_PANE_RIG,
-    BALANCE_PANE_AIRCRAFT,
+    BALANCE_PANE_MEASURE = 0, /**< BALANCE: the correction from the sensor's
+                                   readings, with the rotor and blade count */
+    BALANCE_PANE_RIG,         /**< TEST RIG: where the sensor goes on a test
+                                   rig; a drawing and rules, no reading */
+    BALANCE_PANE_AIRCRAFT,    /**< AIRCRAFT: where the sensor goes on a
+                                   model; a drawing and rules, no reading */
     BALANCE_PANE_COUNT,
 } balance_pane_t;
 
 /** @brief The kinds of rotor the screen balances. */
-typedef enum { ROTOR_PROP = 0, ROTOR_EDF, ROTOR_COUNT } balance_rotor_t;
+typedef enum {
+    ROTOR_PROP = 0, /**< a propeller: the correction names the blades to
+                         tape; the start value */
+    ROTOR_EDF,      /**< an electric ducted fan (EDF): its blade tips are
+                         out of reach, so the correction is an angle on the
+                         hub */
+    ROTOR_COUNT
+} balance_rotor_t;
 
 /** @brief The blade count's range. @{ */
 #define BALANCE_BLADES_MIN 2 /**< the fewest blades */
@@ -29,7 +39,10 @@ typedef enum { ROTOR_PROP = 0, ROTOR_EDF, ROTOR_COUNT } balance_rotor_t;
                                   BLADES takes 1 to 12 (RCNODE_BLADES_MAX) */
 /** @} */
 
-/** Drop the cached chrome, so the next frame repaints it. */
+/**
+ * @brief Drops the screen's cached chrome in every framebuffer: the next frame
+ *        of each repaints the whole screen.
+ */
 void balance_invalidate(void);
 
 /**

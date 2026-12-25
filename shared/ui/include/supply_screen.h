@@ -46,8 +46,8 @@ extern "C" {
 
 /** @brief LIVE's views of the readings: the plot or the table. */
 typedef enum {
-    SUPPLY_PANE_PLOT = 0,
-    SUPPLY_PANE_TABLE,
+    SUPPLY_PANE_PLOT = 0, /**< the curves of voltage, current and power */
+    SUPPLY_PANE_TABLE,    /**< the readings as numbers */
     SUPPLY_PANE_COUNT
 } supply_pane_t;
 
@@ -218,9 +218,10 @@ float supply_screen_set_v(void);
 float supply_screen_set_i(void);
 
 /**
- * The settings have been loaded: take the limits from them and start the
- * set points at the start values.  Called once after settings_init(); the
- * screen reads nothing from the settings before it.
+ * @brief The settings have been loaded: take the limits from them and start
+ *        the set points at the start values.  Called once after
+ *        settings_init(); the screen reads nothing from the settings before
+ *        it.
  */
 void supply_screen_settings_loaded(void);
 
@@ -490,7 +491,10 @@ void supply_screen_entered(supply_by_t by);
  */
 bool supply_screen_off_owed(void);
 
-/** OUTPUT OFF tapped elsewhere: an OFF is posted, and any ON dropped. */
+/**
+ * @brief OUTPUT OFF tapped on another screen: posts an OFF and drops an ON not
+ *        yet taken.
+ */
 void supply_screen_ask_off(void);
 
 /**
@@ -509,7 +513,11 @@ bool supply_screen_output_held(void);
  */
 bool supply_screen_off_pending(void);
 
-/** A hold under way is abandoned and a pending ON dropped: STOP. */
+/**
+ * @brief STOP: ends the hold on OUTPUT ON or PROG 5V ON, drops an ON not yet
+ *        taken and closes the question about a live output.  Counted by
+ *        supply_screen_stops().
+ */
 void supply_screen_cancel_on(void);
 
 /**

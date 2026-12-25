@@ -21,7 +21,10 @@ typedef enum {
     ANALYSER_PANE_COUNT,        /**< how many */
 } analyser_pane_t;
 
-/** Drop the cached chrome, so the next frame repaints it. */
+/**
+ * @brief Drops the screen's cached chrome in every framebuffer: the next frame
+ *        of each repaints the whole screen.
+ */
 void analyser_invalidate(void);
 
 /**

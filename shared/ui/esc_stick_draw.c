@@ -31,6 +31,7 @@
 /**
  * @brief The search field: what is searched for, or SEARCH; X clears it while
  *        the keyboard is closed.
+ * @param c the canvas
  */
 static DRAWER void sp_draw_find(gfx_canvas_t *c)
 {
@@ -58,15 +59,22 @@ static DRAWER void sp_draw_find(gfx_canvas_t *c)
 /** @brief The red MANUAL tag's height, px: drawn, not tapped. */
 #define SP_TAG_H 28
 
-/** @brief The red MANUAL tag's width, px: its word and 5px each side. */
+/**
+ * @brief The red MANUAL tag's width, px: its word and 5px each side.
+ * @return the width, px, in the language showing
+ */
 static int sp_tag_w(void)
 {
     return gfx_text_cells(TR(SP_HAND_TAG)) * SP_CELL + 10;
 }
 
 /**
- * @brief The red MANUAL tag, its right edge at @p right, in the middle of the row
- *        from @p y; its width, px.
+ * @brief The red MANUAL tag, its right edge at @p right, in the middle of the
+ *        row from @p y.
+ * @param c the canvas
+ * @param right the tag's right edge
+ * @param y the row's top
+ * @return the tag's width, px
  */
 static int sp_draw_tag(gfx_canvas_t *c, int right, int y)
 {
@@ -85,8 +93,11 @@ static int sp_draw_tag(gfx_canvas_t *c, int right, int y)
 }
 
 /**
- * @brief "55A" and "25V" or "25.2V" for a model's current and voltage; "-"
- *        where it states none.
+ * @brief Writes a model's current as "55A" into @p out, "-" where it states
+ *        none.
+ * @param out takes the text
+ * @param n the size of @p out, bytes
+ * @param m the model
  */
 static void sp_amps(char *out, size_t n, const esc_model_t *m)
 {
@@ -100,6 +111,9 @@ static void sp_amps(char *out, size_t n, const esc_model_t *m)
 /**
  * @brief Writes a model's voltage as "25V" or "25.2V" into @p out, "-" where
  *        it states none.
+ * @param out takes the text
+ * @param n the size of @p out, bytes
+ * @param m the model
  */
 static void sp_volts(char *out, size_t n, const esc_model_t *m)
 {
@@ -115,6 +129,9 @@ static void sp_volts(char *out, size_t n, const esc_model_t *m)
 
 /**
  * @brief The run mark of a narrowed row: filled in the accent, or a ring.
+ * @param c the canvas
+ * @param r the row's box
+ * @param runs true when a model of the row runs: filled
  */
 static void sp_mark_runs(gfx_canvas_t *c, gfx_rect_t r, bool runs)
 {
@@ -130,6 +147,11 @@ static void sp_mark_runs(gfx_canvas_t *c, gfx_rect_t r, bool runs)
  * @brief A maker's row: its name, the MANUAL tag where a model it lists has
  *        manual steps, and its models: those that run of all, or while a search
  *        is typed those found of all and those of them that run.
+ * @param c the canvas
+ * @param r the row's box
+ * @param m the maker
+ * @param dock true for a narrowed row beside the keyboard
+ * @param searching true while a search is typed
  */
 static DRAWER void sp_draw_maker(gfx_canvas_t *c, gfx_rect_t r,
                                  const sp_maker_t *m, bool dock,
@@ -221,6 +243,10 @@ bool sp_model_cols(const esc_profile_t *p, int model, int row_w,
 /**
  * @brief A model's row: its name, current and voltage, its family, the MANUAL
  *        tag, and what its family's profile is or why it does not run.
+ * @param c the canvas
+ * @param r the row's box
+ * @param row the model and its profile
+ * @param dock true for a narrowed row beside the keyboard
  */
 static DRAWER void sp_draw_model(gfx_canvas_t *c, gfx_rect_t r,
                                  const sp_row_t *row, bool dock)
@@ -279,6 +305,7 @@ static DRAWER void sp_draw_model(gfx_canvas_t *c, gfx_rect_t r,
  *        footer: the count at the right under the rows, or beside the docked
  *        keyboard at the left; the line that no profile is verified while the
  *        keyboard is closed.
+ * @param c the canvas
  */
 static DRAWER void sp_draw_list(gfx_canvas_t *c)
 {
@@ -430,7 +457,10 @@ static void sp_side(gfx_canvas_t *c, const char *title, const char *count,
                    dn, SP_FONT);
 }
 
-/** @brief The parameter card, left of the side column. */
+/**
+ * @brief The parameter card, left of the side column.
+ * @param c the canvas
+ */
 static void sp_parm_card(gfx_canvas_t *c)
 {
     ui_card(c, (gfx_rect_t){ PAD, CARD_Y, PARM_W,
@@ -589,6 +619,7 @@ static DRAWER void sp_draw_values(gfx_canvas_t *c, const esc_item_t *it,
  *        the page keys, MANUAL INTERVENTION REQUIRED, how the menu works, and
  *        the picked item's values and where it applies; the note and RUN at the
  *        foot.
+ * @param c the canvas
  */
 static DRAWER void sp_draw_items(gfx_canvas_t *c)
 {
@@ -708,6 +739,7 @@ static DRAWER void sp_draw_items(gfx_canvas_t *c)
 /**
  * @brief The profile page's crumb: BACK and the profile's name in
  *        SP_FONT_CRUMB, to the row's right margin (esc_stick_panel_crumb()).
+ * @param c the canvas
  */
 static DRAWER void sp_draw_crumb(gfx_canvas_t *c)
 {

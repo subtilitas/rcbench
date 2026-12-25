@@ -88,7 +88,7 @@ typedef struct {
     ui_icon_fn     icon;    /**< the icon over the name                 */
     ui_text_id_t   help;    /**< what the screen does, for the guide    */
     uint16_t       needs;   /**< the hardware it needs, as link_cap_t     */
-    /** Modelled on the panel whatever the IOmcu reports: no link
+    /** @brief Modelled on the panel whatever the IOmcu reports: no link
      *  capability names the hardware.  SUPPLY's holds only until SETUP
      *  enables the PD mini; see overview_screen_set_supply_real(). */
     bool           model_only;
@@ -157,6 +157,8 @@ _Static_assert(N_OF(k_last_column) == ROWS,
 /**
  * @brief The tile in slot @p i (row by row from the top left), or NULL for a slot
  * its kind leaves empty.
+ * @param i the slot, from 0
+ * @return the tile
  */
 static const tile_t *tile_in(int i)
 {
@@ -247,7 +249,11 @@ static void reset(void)
     s.supply_real = supply_real;
 }
 
-/** @brief Gives the rectangle of the tile in slot @p i. */
+/**
+ * @brief Gives the rectangle of the tile in slot @p i.
+ * @param i the slot, from 0
+ * @return its box, body pixels
+ */
 static gfx_rect_t tile_rect(int i)
 {
     const int col = i % COLS;
@@ -308,7 +314,12 @@ static bool mark_rect(int i, gfx_rect_t *out)
 
 bool overview_screen_tile_marked(int slot) { return mark_rect(slot, NULL); }
 
-/** @brief Finds the tile at a point. */
+/**
+ * @brief Finds the tile at a point.
+ * @param x the column, body pixels
+ * @param y the line, body pixels
+ * @return the slot, from 0; -1 for none
+ */
 static int tile_at(int x, int y)
 {
     for (int i = 0; i < SLOTS; ++i) {
@@ -319,7 +330,10 @@ static int tile_at(int x, int y)
     return -1;
 }
 
-/** @brief Takes a touch event of the screen. */
+/**
+ * @brief Takes a touch event of the screen.
+ * @param evt the event; NULL is ignored
+ */
 static void event(const touch_event_t *evt)
 {
     if (evt == NULL) {
@@ -350,7 +364,11 @@ static void event(const touch_event_t *evt)
     }
 }
 
-/** @brief Draws the screen. */
+/**
+ * @brief Draws the screen.
+ * @param c the canvas
+ * @param buffer_index the framebuffer drawn into, 0 or 1
+ */
 static void render(gfx_canvas_t *c, int buffer_index)
 {
     const unsigned bit = 1u << (buffer_index & 1);

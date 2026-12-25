@@ -30,7 +30,14 @@
 extern "C" {
 #endif
 /** @brief How a run's step of the programmer stands. */
-typedef enum { HITEC_PANEL_RUN_NONE = 0, HITEC_PANEL_RUN_BUSY, HITEC_PANEL_RUN_OK, HITEC_PANEL_RUN_FAILED } hitec_panel_run_t;
+typedef enum {
+    HITEC_PANEL_RUN_NONE = 0, /**< no step was asked, or its result has been
+                                   read */
+    HITEC_PANEL_RUN_BUSY,     /**< the step runs */
+    HITEC_PANEL_RUN_OK,       /**< the step reached its end; reported once */
+    HITEC_PANEL_RUN_FAILED    /**< the step ended without its result;
+                                   reported once */
+} hitec_panel_run_t;
 /** @brief The programmer's port is in PWM with no operation under way: a
  *         run's CONNECT can start.
  *  @return true when it can. */

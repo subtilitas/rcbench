@@ -37,7 +37,10 @@ static struct {
     outs_t   outs;  /**< the outputs shown then                          */
 } m = { .press = NO_CH, .open = NO_CH }; /**< The tab's state. */
 
-/** @brief Whether the panel has the outputs' binding from the IOmcu. */
+/**
+ * @brief Whether the panel has the outputs' binding from the IOmcu.
+ * @return true when it has, and it names a board
+ */
 static bool binding_read(void)
 {
     const outbind_t *b = outputs_screen_binding();
@@ -46,13 +49,20 @@ static bool binding_read(void)
            && outputs_screen_read_state() == BIND_READ_OK;
 }
 
-/** @brief Whether the last read gave pages no binding describes. */
+/**
+ * @brief Whether the last read gave pages no binding describes.
+ * @return true when it did
+ */
 static bool binding_odd(void)
 {
     return outputs_screen_read_state() == BIND_READ_ODD;
 }
 
-/** @brief The servo PWM outputs of the binding read. */
+/**
+ * @brief The servo PWM outputs of the binding read.
+ * @return the outputs by rising bank channel; none while the binding is not
+ *         read
+ */
 static outs_t outs(void)
 {
     const outbind_t *b = outputs_screen_binding();
@@ -84,7 +94,12 @@ static outs_t outs(void)
     return o;
 }
 
-/** @brief Whether @p a and @p b show the same outputs of one board. */
+/**
+ * @brief Whether @p a and @p b show the same outputs of one board.
+ * @param a the outputs of one look
+ * @param b those of another
+ * @return true when they do
+ */
 static bool same_outs(const outs_t *a, const outs_t *b)
 {
     return a->board == b->board && a->n == b->n
@@ -92,7 +107,11 @@ static bool same_outs(const outs_t *a, const outs_t *b)
            && memcmp(a->index, b->index, sizeof(a->index)) == 0;
 }
 
-/** @brief Face @p i's place, whether an output stands there or not. */
+/**
+ * @brief Face @p i's place, whether an output stands there or not.
+ * @param i the face, from 0, row by row
+ * @return its box, body pixels
+ */
 static gfx_rect_t face(unsigned i)
 {
     return gfx_rect_make(ANM_X + (int)(i % ANM_COLS) * (ANM_W + ANM_COL_GAP),
@@ -100,7 +119,13 @@ static gfx_rect_t face(unsigned i)
                          ANM_W, ANM_H);
 }
 
-/** @brief The face of @p o under a point, or -1. */
+/**
+ * @brief The face of @p o under a point, or -1.
+ * @param o the outputs shown
+ * @param x the column, body pixels
+ * @param y the line, body pixels
+ * @return the face, from 0
+ */
 static int face_at(const outs_t *o, int x, int y)
 {
     for (unsigned i = 0u; i < o->n; ++i) {
@@ -111,7 +136,12 @@ static int face_at(const outs_t *o, int x, int y)
     return -1;
 }
 
-/** @brief The text of bank channel @p k's face. */
+/**
+ * @brief The text of bank channel @p k's face.
+ * @param k the bank channel, from 0
+ * @param buf takes the text
+ * @param n the size of @p buf, bytes
+ */
 static void text_of(unsigned k, char *buf, size_t n)
 {
     const uint16_t e = rxp_map_get(k);
@@ -281,7 +311,14 @@ static bool under_list(gfx_rect_t r, const gfx_rect_t *covered)
                && gfx_rect_intersect(r, rx_pick_rect(), NULL));
 }
 
-/** @brief A line of text at ANM_X, unless a list reaches it. */
+/**
+ * @brief A line of text at ANM_X, unless a list reaches it.
+ * @param c the canvas
+ * @param y the line's top, body pixels
+ * @param text the text
+ * @param ink its colour
+ * @param covered the open list's box, NULL for none
+ */
 static void line_at(gfx_canvas_t *c, int y, const char *text,
                     ui_color_id_t ink, const gfx_rect_t *covered)
 {

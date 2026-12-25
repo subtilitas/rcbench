@@ -339,7 +339,10 @@ void outputs_unbind_draw(gfx_canvas_t *c)
                        pitch, label, most, font, ink, true);
 }
 
-/** @brief Draws the left column. */
+/**
+ * @brief Draws the left column.
+ * @param c the canvas
+ */
 static void draw_left(gfx_canvas_t *c)
 {
     if (outputs_screen_port_shown() >= 0) {
@@ -393,7 +396,11 @@ static void draw_left(gfx_canvas_t *c)
                        false);
 }
 
-/** @brief Draws one pin's cell. */
+/**
+ * @brief Draws one pin's cell.
+ * @param c the canvas
+ * @param i the pin's catalogue entry, from 0
+ */
 static void draw_cell(gfx_canvas_t *c, int i)
 {
     const outbind_pin_t *pin = &outbind_pins(s.bind.board)[i];
@@ -500,7 +507,10 @@ static void draw_cell(gfx_canvas_t *c, int i)
     }
 }
 
-/** @brief Draws the open protocol list. */
+/**
+ * @brief Draws the open protocol list.
+ * @param c the canvas
+ */
 static void draw_popup(gfx_canvas_t *c)
 {
     ui_choice_list(c, ou_pop_rect());
