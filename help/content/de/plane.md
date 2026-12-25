@@ -58,7 +58,7 @@ RUDER AUTO und SEARCH+PROG schreiben die Endpunkte in das Servo. Lass die Pulse 
 
 ![Alle Servos zur Mitte](view:plane-batch-center)
 
-Lass das Winkelmodul noch weg. Einmal 2s Halten bringt die Servos langsam zur Mitte, eins nach dem anderen. Prüfe die Anlenkungen: Der Ausschlag zählt von hier. Nimm eine Anlenkung vorher ab, wenn sie in der Mitte des Servos gegen einen Anschlag drücken würde. SPANNUNG nennt, was das Halten einschaltet. Ein Tipp auf einen Punkt lässt dieses Servo aus.
+Lass das Winkelmodul noch weg. Einmal 2s Halten bringt die Servos eins nach dem anderen zur Mitte, jedes mit seiner vollen Geschwindigkeit: Der Prüfstand kann nicht wissen, wo ein Servo steht. Halte Hände und Werkzeug weg. Prüfe die Anlenkungen: Der Ausschlag zählt von hier. Nimm eine Anlenkung vorher ab, wenn sie in der Mitte des Servos gegen einen Anschlag drücken würde. SPANNUNG nennt, was das Halten einschaltet. Ein Tipp auf einen Punkt lässt dieses Servo aus.
 
 ## 6. Servo für Servo
 
