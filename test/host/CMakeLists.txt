@@ -2036,6 +2036,31 @@ target_include_directories(test_sense_i2c_share PRIVATE
     "${IOMCU_SRC}"
     "${PROTOCOLS}/i2c_txq/rp2350")
 target_compile_definitions(test_sense_i2c_share PRIVATE SENSE_I2C_SHARED=1)
+# The IOmcu's page files with iomcu.h and the output layer, over the fake
+# pins, store and UART of iomcu_rig.c: one suite a board or page.
+rcbench_suite(iomcu_pages)
+rcbench_suite(iomcu_pages_rbmod)
+rcbench_suite(iomcu_supply)
+foreach(suite iomcu_pages iomcu_pages_rbmod iomcu_supply)
+    target_sources(test_${suite} PRIVATE iomcu_rig.c out_sbus_fake.c
+                   "${IOMCU_SRC}/iomcu_pages.c" "${IOMCU_SRC}/iomcu_bind.c"
+                   "${IOMCU_SRC}/iomcu_ports.c" "${IOMCU_SRC}/iomcu_sense.c"
+                   "${IOMCU_SRC}/outputs_hw.c"
+                   "${IOMCU_SRC}/board_drawing_rp2350_can.c")
+    target_include_directories(test_${suite} PRIVATE
+        "${CMAKE_CURRENT_SOURCE_DIR}/pico_stub"
+        "${IOMCU_SRC}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/iomcu/include"
+        "${PROTOCOLS}/dshot/rp2350" "${PROTOCOLS}/ppm/rp2350"
+        "${PROTOCOLS}/sbus/rp2350" "${PROTOCOLS}/kst/rp2350"
+        "${PROTOCOLS}/hitec/rp2350" "${PROTOCOLS}/escwire/rp2350"
+        "${PROTOCOLS}/openyge/rp2350" "${PROTOCOLS}/pdmini/rp2350")
+    # As the IOmcu build sets them.
+    target_compile_definitions(test_${suite} PRIVATE OUT_DSHOT_MAX_PINS=20u
+                                                     OUT_PPM_MAX_PINS=16u
+                                                     SENSE_TRACE=0)
+endforeach()
+target_compile_definitions(test_iomcu_pages_rbmod PRIVATE IOMCU_BOARD_RBMOD=1)
 # The I2C pin pair rule: the link's, the queue driver's and the TPS55285
 # target driver's against the RP2350's GPIO function table, and every
 # board's pairs.

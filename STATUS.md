@@ -2715,6 +2715,14 @@ layer, `firmware/iomcu/src/outputs_hw.c` with `shared/outputs/out_render.c`, ove
 in `test/host/pico_stub/pico/stdlib.h`, and holds the age of an ESC's last reading across
 that wrap.
 
+`test_iomcu_pages`, `test_iomcu_pages_rbmod` and `test_iomcu_supply` build the IOmcu's page
+files as they stand, `iomcu_pages.c`, `iomcu_bind.c`, `iomcu_ports.c`, `iomcu_sense.c` and
+`outputs_hw.c` of `firmware/iomcu/src`, with `iomcu.h`, over the fake pins, flash store and
+UART of `test/host/iomcu_rig.c`. They write link pages as the panel does, several in one pass
+of the main loop: after an ARM no output, role, prepared binding or port pin changes; a
+binding or a supply wiring the silicon refuses leaves the pages, the bank, the pins and the
+store as they were; no ON of the PD mini is taken before the flash holds its wiring.
+
 `test_sense_i2c` builds the IOmcu's sensor bus wire, `firmware/iomcu/src/sense_i2c.c`, over
 its own I2C block driver on the modelled bus of `test/host/i2c_txq_model.c` and the timer in
 `test/host/sense_i2c_stub/`, and `test_storage` the panel's SD card mount,
