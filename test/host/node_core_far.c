@@ -352,9 +352,7 @@ static void core_ms(srv_node_t *c, uint32_t now, ble_core_frame_t *f)
 {
     s_ms = now;
     turn();
-    if (now % 5u == 0u) {
-        service(c, now);
-    }
+    service(c, now);    /* before the controller's poll, as panel_srv_blec_poll() */
     s_view.pol = s_pol;
     s_view.ask = s_ask;
     rcnode_srv_t o;

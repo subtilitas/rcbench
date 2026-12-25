@@ -2608,6 +2608,7 @@ foreach(suite plane_batch_node_halt plane_batch_node_ask)
         "${NODE_MAIN}"
         "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/nodecore/include")
 endforeach()
+target_sources(test_plane_batch_node_ask PRIVATE servo_limit_state.c)
 foreach(part 1 2 3)
     add_test(NAME plane_batch_node_halt_${part}
              COMMAND test_plane_batch_node_halt ${part})
