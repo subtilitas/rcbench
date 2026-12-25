@@ -17,15 +17,17 @@
 
 /** @brief The record of a write that was cut, as the card has it.
  *  @param port the programming port, from 0  @param node the servo node's
- *  port, 0 the bench's  @param f the field it wrote */
-static inline void cut_record(uint8_t port, uint8_t node, kst_field_id_t f)
+ *  port, 0 the bench's, KST_PROG_NODE_OPEN as version 2 has it
+ *  @param pin the port's GPIO, KST_PROG_NO_PIN not known  @param f the field it wrote */
+static inline void cut_record(uint8_t port, uint8_t node, uint8_t pin,
+                              kst_field_id_t f)
 {
     static kst_prog_t w;
     char text[KST_PROG_FILE_MAX];
     kst_prog_init(&w);
     w.journal = true;
     w.journal_port = port;
-    w.journal_pin = KST_PROG_NO_PIN;
+    w.journal_pin = pin;
     w.journal_node = node;
     w.journal_img = sim_bench_image();
     w.journal_target = w.journal_img;

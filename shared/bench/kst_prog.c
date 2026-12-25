@@ -888,7 +888,7 @@ static bool journal_fits(const kst_prog_t *p)
 {
     const uint32_t free_regs = journal_detours(p);
 
-    if (p->port != p->journal_port || p->node != p->journal_node) {
+    if (!kst_prog_journal_at(p, p->node, p->port, pin_of(p, p->port))) {
         return false;
     }
     for (unsigned reg = 0; reg < KST_REG_COUNT; ++reg) {
@@ -1945,9 +1945,17 @@ uint8_t kst_prog_journal_port(const kst_prog_t *p)
     return p->journal_port;
 }
 
-uint8_t kst_prog_journal_node(const kst_prog_t *p)
+bool kst_prog_journal_at(const kst_prog_t *p, uint8_t node, uint8_t port,
+                         uint8_t gpio)
 {
-    return p->journal_node;
+    if (node == 0u) {
+        return (p->journal_node == 0u || p->journal_node == KST_PROG_NODE_OPEN)
+               && port == p->journal_port;
+    }
+    if (p->journal_node != KST_PROG_NODE_OPEN) {
+        return node == p->journal_node;
+    }
+    return p->journal_pin != KST_PROG_NO_PIN && gpio == p->journal_pin;
 }
 
 uint8_t kst_prog_journal_pin(const kst_prog_t *p)

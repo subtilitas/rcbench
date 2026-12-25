@@ -347,11 +347,12 @@ TEST_CASE(a_run_lost_under_its_write_forgets_the_center)
 }
 
 /* A run stopped behind a write leaves its center: STANDS STRAIGHT on the ON
- * page is a new center then, and none once RESTORE brought the old one back. */
+ * page is a new center then, and none once RESTORE brought the old one back,
+ * before that tap or after it. */
 TEST_CASE(straight_after_a_stop_says_which_center_it_is)
 {
     static uint8_t mem[2][SERVO_ORIG_BYTES];
-    for (int back = 0; back < 2; ++back) {
+    for (int back = 0; back < 3; ++back) {
         up();
         neutral_set(PLANE_K_AILERON_L1, 15060);
         bp_center();
@@ -364,6 +365,11 @@ TEST_CASE(straight_after_a_stop_says_which_center_it_is)
         plane_row_t *r = &plane_ctl_batch()->row[PLANE_K_AILERON_L1];
         const uint16_t was = r->center_was_dus;
         CHECK_NEAR((float)was, 15060.0f, 3.0f);
+        if (back == 2) {
+            bp_ms(200u);
+            bp_tap(PLANE_C_FINE_OK, 0);
+            CHECK_EQ(r->center, PLANE_CENTER_SET);
+        }
         if (back != 0) {
             servo_orig_list_t l;
             memset(&l, 0, sizeof(l));
@@ -379,6 +385,15 @@ TEST_CASE(straight_after_a_stop_says_which_center_it_is)
         }
         bp_ms(200u);
         CHECK_EQ(r->center_was_dus, back != 0 ? 0u : was);
+        if (back != 0) {
+            CHECK_EQ(r->ident.pulse_dus[SERVO_LIMRUN_P_NEUTRAL], was);
+        }
+        if (back == 2) {
+            CHECK_EQ(r->center, PLANE_CENTER_NONE);     /* asked again */
+            down();
+            servo_orig_keep_start(NULL, NULL, 0u);
+            continue;
+        }
         CHECK_EQ(pb.b.step, PLANE_STEP_FINE);
         bp_tap(PLANE_C_FINE_OK, 0);
         CHECK_EQ(r->center, back != 0 ? PLANE_CENTER_STRAIGHT

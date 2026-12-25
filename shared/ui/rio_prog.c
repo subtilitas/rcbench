@@ -589,6 +589,14 @@ void rio_prog_kst_feed(const rio_prog_pub_t *pub, kst_prog_feed_t *f)
     f->fixed_on = pub->port_on;
 }
 
+void rio_prog_kst_begin(const rio_prog_pub_t *pub, kst_prog_feed_t *f)
+{
+    if (f != NULL) {
+        memset(f, 0, sizeof(*f));
+        rio_prog_kst_feed(pub, f);
+    }
+}
+
 void rio_prog_hitec_feed(const rio_prog_pub_t *pub, hitec_prog_feed_t *f)
 {
     if (pub == NULL || f == NULL) {

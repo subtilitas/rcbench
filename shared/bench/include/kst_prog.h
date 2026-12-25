@@ -102,6 +102,9 @@ extern "C" {
 #define KST_PROG_FILE_MAX 400u
 /** @brief The ports of a servo node a session can work on: S1 to S9. */
 #define KST_PROG_NODE_PORTS 9u
+/** @brief The node of a record of version 2 or 1: the text does not say
+ *         whether its port is the bench's or a servo node's. */
+#define KST_PROG_NODE_OPEN 0xFFu
 /**
  * @brief The highest GPIO of the IOmcu (GP0 to GP47), and the pin that is  not
  *        known.
@@ -608,7 +611,8 @@ typedef struct {
     uint8_t journal_pin;      /**< the GPIO of journal_port at the write,
                                    KST_PROG_NO_PIN not known       */
     uint8_t journal_node;     /**< the servo node's port, 1 to 9; 0 the
-                                   bench's journal_port            */
+                                   bench's journal_port;
+                                   KST_PROG_NODE_OPEN not said     */
     kst_image_t journal_img;     /**< the servo before the write   */
     kst_image_t journal_target;  /**< and what the write was to leave */
 
@@ -981,14 +985,21 @@ bool kst_prog_backup_other(const kst_prog_t *p);
  */
 uint8_t kst_prog_journal_port(const kst_prog_t *p);
 /**
- * @brief The servo node's port the journal's write went through: that
- *        node's programming port is kst_prog_journal_port().
+ * @brief Whether the journal's write went through a port.
  *
- * @param p The programmer state.
- * @return 1 to 9 for S1 to S9; 0 for a port of the bench, and for a record of
- *         version 2 or 1.
+ * A record that does not say whose port it is, KST_PROG_NODE_OPEN, counts for
+ * the bench's port of its number, and for a servo node's port that drives the
+ * GPIO it names.
+ *
+ * @param p    The programmer state.
+ * @param node The servo node's port, 1 to 9; 0 a port of the bench.
+ * @param port The bench's programming port, 0 for port 1; without a meaning
+ *             with @p node.
+ * @param gpio The GPIO of the node's port; without a meaning for the bench.
+ * @return true when it did.
  */
-uint8_t kst_prog_journal_node(const kst_prog_t *p);
+bool kst_prog_journal_at(const kst_prog_t *p, uint8_t node, uint8_t port,
+                         uint8_t gpio);
 /**
  * @brief The GPIO that port drove at the write, or KST_PROG_NO_PIN: not known,
  *        or a record of version 1.

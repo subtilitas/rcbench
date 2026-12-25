@@ -765,6 +765,11 @@ TEST_CASE(a_restore_cut_in_the_middle_goes_on)
     kst_prog_run_original(M, NULL);
     page_open();
     CHECK(kst_prog_restore_offered(M, KST_PROG_FROM_RUN));
+    /* The values sent are the first ones now: the list names the ends, not
+     * a NEUTRAL that no run wrote. */
+    list_open(1u);
+    CHECK(strncmp(kst_panel_choice_label(0), "150/150 ", 8) == 0);
+    tap(kst_panel_cancel_rect());
     page_leave();
     CHECK(to_a_write(false));
     stop_run();

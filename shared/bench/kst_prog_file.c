@@ -83,6 +83,13 @@ static char *put_image(char *at, const char *key, const kst_image_t *img)
     return at;
 }
 
+/** @brief Whether the record names a servo node's port.
+ *  @param p The programmer state.  @return true then */
+static bool has_node(const kst_prog_t *p)
+{
+    return p->journal_node != 0u && p->journal_node != KST_PROG_NODE_OPEN;
+}
+
 size_t kst_prog_file_text(const kst_prog_t *p, char *out, size_t n)
 {
     char *at = out;
@@ -90,7 +97,7 @@ size_t kst_prog_file_text(const kst_prog_t *p, char *out, size_t n)
     if (n < KST_PROG_FILE_MAX) {
         return 0;
     }
-    at = put(at, p->journal && p->journal_node != 0u ? k_head_3 : k_head);
+    at = put(at, p->journal && has_node(p) ? k_head_3 : k_head);
     if (p->journal) {
         at = put_image(at, "journal=", &p->journal_img);
         at = put_image(at, "target=", &p->journal_target);
@@ -100,7 +107,7 @@ size_t kst_prog_file_text(const kst_prog_t *p, char *out, size_t n)
         at = put(at, "pin=");
         at = put_hex(at, p->journal_pin, 2);
         *at++ = '\n';
-        if (p->journal_node != 0u) {
+        if (has_node(p)) {
             at = put(at, "node=");
             at = put_hex(at, p->journal_node, 1);
             *at++ = '\n';
@@ -245,7 +252,7 @@ typedef struct {
     bool journal;  /**< a journal record was read */
     uint8_t journal_port;  /**< the programming port of the journal's image */
     uint8_t journal_pin;  /**< the GPIO of that port, KST_PROG_NO_PIN when not known */
-    uint8_t journal_node;  /**< the servo node's port, 0 the bench's */
+    uint8_t journal_node;  /**< the servo node's port, KST_PROG_NODE_OPEN not said */
     kst_image_t journal_img;  /**< the servo before the write */
     kst_image_t journal_target;  /**< what the write was to leave */
 } loaded_t;
@@ -306,6 +313,7 @@ static bool parse(loaded_t *into, const char *text, size_t len)
         }
         into->journal_port = (uint8_t)v;
         into->journal_pin = KST_PROG_NO_PIN;
+        into->journal_node = KST_PROG_NODE_OPEN;
         at += 7u;
         if (!v1) {
             if (memcmp(text + at, "pin=", 4) != 0 || text[at + 6u] != '\n') {

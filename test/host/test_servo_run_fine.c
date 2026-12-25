@@ -238,6 +238,8 @@ TEST_CASE(the_old_center_comes_back)
     stays_off();
     to_done();
     CHECK_EQ(kept().n, 0u);     /* nothing of the run is left in the servo */
+    /* The first session's file has the servo as found: no other is saved. */
+    CHECK_EQ(g_rig.fc.saves, 1u);
     done();
 }
 
@@ -470,6 +472,7 @@ TEST_CASE(a_cut_write_is_of_its_port_and_of_its_field)
                           bool center, fine; } k[] = {
         { RIG_PORT, 0u, KST_F_NEUTRAL, true, true },
         { RIG_PORT, 0u, KST_F_DUTY, false, true },
+        { RIG_PORT, KST_PROG_NODE_OPEN, KST_F_NEUTRAL, true, true },
         { RIG_PORT + 1u, 0u, KST_F_NEUTRAL, false, false },
         /* Port 1 of a servo node, S1 there and S3. */
         { RIG_PORT, 1u, KST_F_NEUTRAL, false, false },
@@ -478,7 +481,7 @@ TEST_CASE(a_cut_write_is_of_its_port_and_of_its_field)
     for (unsigned i = 0u; i < sizeof(k) / sizeof(k[0]); ++i) {
         for (int fine = 0; fine < 2; ++fine) {
             bench(15002);
-            cut_record(k[i].port, k[i].node, k[i].f);
+            cut_record(k[i].port, k[i].node, KST_PROG_NO_PIN, k[i].f);
             servo_run_cfg_t c = fine_cfg();
             c.kind = fine != 0 ? SERVO_RUN_FINE : SERVO_RUN_CENTER;
             c.fine_sign = fine != 0 ? c.fine_sign : 0u;

@@ -879,7 +879,9 @@ port. A record of version 1 (`RCBENCH KST 1`, no `pin=` line) is read and
 names the port only. A pin above GPIO 47 reads the same way: the record
 stands and its lines name the port. A write on a servo node's port makes a
 record of version 3, `RCBENCH KST 3`, with the line `node=` behind `pin=`: 1
-to 9 for S1 to S9. `port=` and `pin=` are the node's then. A file whose check fails is not
+to 9 for S1 to S9. `port=` and `pin=` are the node's then. A record of version 2 or 1 does not say whose
+port it is: it counts for the bench's port of that number, and for the servo node's port
+that drives the GPIO in `pin=`. A file whose check fails is not
 used: `Cannot read KST.TXT on the card. The file will not be used.` The name `KST`
 is the record's: no servo file takes it, and the list of files leaves it
 out.

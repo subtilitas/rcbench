@@ -963,7 +963,9 @@ Pin kannte. Ein Vermerk der Version 1 (`RCBENCH KST 1`, keine Zeile
 `pin=`) wird gelesen und nennt nur den Port. Ein Pin über GPIO 47 wird ebenso
 gelesen: der Vermerk bleibt, und seine Zeilen nennen den Port. Ein Schreiben am Port eines
 Servomoduls ergibt einen Vermerk der Version 3, `RCBENCH KST 3`, mit der Zeile `node=` nach
-`pin=`: 1 bis 9 für S1 bis S9. `port=` und `pin=` sind dann die des Moduls. Eine Datei, deren Prüfsumme
+`pin=`: 1 bis 9 für S1 bis S9. `port=` und `pin=` sind dann die des Moduls. Ein Vermerk der
+Version 2 oder 1 sagt nicht, wessen Port er meint: Er gilt für den Port des Prüfstands mit dieser
+Nummer und für den Port des Servomoduls, der den GPIO in `pin=` treibt. Eine Datei, deren Prüfsumme
 nicht stimmt, wird nicht benutzt:
 `KST.TXT auf der Karte ist nicht lesbar. Die Datei wird nicht verwendet.` Der Name `KST`
 gehört dem Vermerk: keine Servodatei bekommt ihn, und die Liste der Dateien

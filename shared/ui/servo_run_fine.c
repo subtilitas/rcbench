@@ -14,6 +14,7 @@
 
 #include "kst_panel.h"
 #include "kst_prog.h"
+#include "port_ref.h"
 #include "prog_choice.h"
 #include "servo_fine.h"
 #include "servo_limrun.h"
@@ -57,9 +58,9 @@ const char *lim_journal_why(void)
     }
     /* The port of the caller's run, not the one the bench drives now: that
      * one is not known while its page is read, and on a node is none. */
-    const unsigned node = kst_prog_journal_node(p);
-    if (c->node ? node != c->port
-                : node != 0u || kst_prog_journal_port(p) + 1u != c->port) {
+    if (!kst_prog_journal_at(p, c->node ? c->port : 0u, (uint8_t)(c->port - 1u),
+                             port_ref_node_gpio((uint8_t)OUTBIND_BOARD_RSN9,
+                                                c->port))) {
         return NULL;
     }
     if (!lim_fine() && !kst_prog_journal_in(p, KST_F_NEUTRAL)) {

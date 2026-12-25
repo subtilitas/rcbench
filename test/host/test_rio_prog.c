@@ -546,6 +546,25 @@ TEST_CASE(the_feed_names_the_node_port)
     rio_prog_kst_feed(&pub, NULL);
 }
 
+/* The feed lives on in the panel's snapshot.  S3 first and the bench's P1
+ * after: nothing of the node's stays, its number least of all, and a record
+ * of P1's write is the bench's. */
+TEST_CASE(the_benchs_feed_after_a_nodes_has_nothing_of_it)
+{
+    entered();
+    kst_prog_feed_t f, none;
+    memset(&none, 0, sizeof none);
+    memset(&f, 0xA5, sizeof f);
+    rio_prog_kst_begin(&g_pub, &f);
+    CHECK_EQ(f.node, 3u);
+    CHECK_EQ(f.target, 1u);
+    CHECK_EQ(f.errors, 0u);
+    CHECK(!f.supply_read && f.out_mv == 0u);
+    rio_prog_kst_begin(NULL, &f);
+    CHECK_EQ(memcmp(&f, &none, sizeof f), 0);
+    rio_prog_kst_begin(&g_pub, NULL);
+}
+
 /* The ms clock wraps under a session: the snapshot's age and the polls
  * run across it. */
 TEST_CASE(a_session_runs_across_the_clock_wrap)
@@ -851,6 +870,7 @@ int main(void)
     RUN(one_session_on_the_node_at_a_time);
     RUN(abort_and_fetch_are_carried);
     RUN(the_feed_names_the_node_port);
+    RUN(the_benchs_feed_after_a_nodes_has_nothing_of_it);
     RUN(a_session_runs_across_the_clock_wrap);
     RUN(a_kst_fault_counts);
     RUN(the_node_ports_power_reaches_the_models);

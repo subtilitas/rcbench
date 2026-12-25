@@ -72,7 +72,9 @@ extern "C" {
 #define SERVO_FINE_PUSH_MS 1500u
 /** @brief A pulse that the IOmcu did not take for this long ends the run, ms:
  *         after 500ms without one it gives the middle of the range by
- *         itself. */
+ *         itself.  It counts from the last one taken, and the position
+ *         repeats every 100ms: with the target unknown the end can come from
+ *         260ms on. */
 #define SERVO_FINE_ACK_MS 300u
 /** @brief The bench has to read ARMED or SAFE within this of being asked,
  *         ms. */

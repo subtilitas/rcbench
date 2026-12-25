@@ -55,14 +55,21 @@ TEST_CASE(a_write_cut_on_its_port_keeps_center_from_starting)
 {
     static const struct { uint8_t node; unsigned k; bool no; } k[] = {
         { 3u, 3u, true }, { 3u, 4u, false }, { 0u, 3u, false },
+        /* Version 2 names S3 by its GPIO alone. */
+        { KST_PROG_NODE_OPEN, 3u, true }, { KST_PROG_NODE_OPEN, 4u, false },
     };
     for (unsigned i = 0u; i < sizeof(k) / sizeof(k[0]); ++i) {
         np_up(k[i].k, RCNODE_SSRC_BENCH);
         run_for(1000u);
-        cut_record(0u, k[i].node, KST_F_NEUTRAL);
+        cut_record(0u, k[i].node,
+                   k[i].node == 0u ? 13u : port_ref_node_gpio(4u, 3u),
+                   KST_F_NEUTRAL);
         in_force(SERVO_RUN_CENTER, k[i].k);
         run_for(1000u);
-        CHECK_EQ(hl_lists(cut_why(k[i].k == 3u ? "S3" : "S4")), k[i].no);
+        if (hl_lists(cut_why(k[i].k == 3u ? "S3" : "S4")) != k[i].no) {
+            T_FAIL("record %u: node %u gpio %u", i, kst_panel_model()->journal_node,
+                   kst_panel_model()->journal_pin);
+        }
         CHECK_EQ(hl_refusals(false) == 0, !k[i].no);
         given_back();
     }
