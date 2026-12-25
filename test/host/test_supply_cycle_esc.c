@@ -264,7 +264,8 @@ static sup_off_tally_t off_during(supply_by_t by)
             cyc_ms(at);
             read = esc_prog_message(&g_m, NULL) == ESC_PROG_MSG_READ_DONE;
             sup_person_off(&t, cyc_ms);
-            if (!read && esc_prog_message(&g_m, NULL)
+            /* One in the ms the read ended in is the session's. */
+            if (!read && !g_m.was_read && esc_prog_message(&g_m, NULL)
                              != ESC_PROG_MSG_OFF_ASKED) {
                 ++t.unsaid;
             }

@@ -5490,8 +5490,38 @@ TEST_CASE(a_servo_that_breaks_a_hard_limit_is_written_once_the_value_is_mended)
     CHECK_EQ(g_sim.reg[0x03], boost - 1u);
 }
 
+/* An OFF in a session that has read names no CONNECT: a later read refused
+ * or cut has its own reason. */
+TEST_CASE(an_off_after_the_first_read_is_not_the_connects)
+{
+    kst_link_outcome_t o;
+
+    by_hand();
+    ++g_f.offs;
+    CHECK_EQ(kst_prog_read(&g_p), KST_PROG_MSG_NONE);
+    answer(KST_LINK_START_OK);
+    memset(&o, 0, sizeof(o));
+    o.kind = KST_LINK_OUT_REFUSED;
+    o.op = LINK_KST_OP_READ_ALL;
+    o.refusal = LINK_KST_REF_BUSY;
+    end(&o);
+    CHECK_EQ(msg(), KST_PROG_MSG_REF + LINK_KST_REF_BUSY);
+
+    by_hand();
+    ++g_f.offs;
+    CHECK_EQ(kst_prog_read(&g_p), KST_PROG_MSG_NONE);
+    answer(KST_LINK_START_OK);
+    memset(&o, 0, sizeof(o));
+    o.kind = KST_LINK_OUT_DONE;
+    o.op = LINK_KST_OP_READ_ALL;
+    o.result = KST_SES_ERR_ABORTED;
+    end(&o);
+    CHECK_EQ(msg(), KST_PROG_MSG_SES + KST_SES_ERR_ABORTED);
+}
+
 int main(void)
 {
+    RUN(an_off_after_the_first_read_is_not_the_connects);
     RUN(a_connect_enters_and_reads_the_servo);
     RUN(a_coprocessor_without_the_page_is_named);
     RUN(the_port_says_why_a_port_is_not_taken);

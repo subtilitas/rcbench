@@ -513,6 +513,12 @@ bool servo_orig_keep_pick(uint32_t no)
     return keep.pick != 0u;
 }
 
+void servo_orig_keep_restoring(void)
+{
+    servo_orig_restoring(&keep.list, keep.pick, keep.last.now);
+    to_memory();
+}
+
 void servo_orig_keep_unpick(void)
 {
     (void)servo_orig_keep_pick(UINT32_MAX);

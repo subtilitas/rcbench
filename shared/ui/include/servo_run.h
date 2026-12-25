@@ -48,6 +48,8 @@
  * DOWN (plane_learn()) and for the wrong surface (plane_move_check());
  * compare stops before the first write when the servo read is not `want`.  No
  * answer in 30s, or one to end it, ends the run with every output off.
+ * LIMIT RUN asks about an end near the center (servo_end_ask.h) in every
+ * configuration that writes, and waits 300s.
  *
  * What a configuration does not name is the person's, and the run takes it
  * as it stands: SET A; USER LOGS and TEST's REPORT; TEST's limits, stall
@@ -310,7 +312,8 @@ typedef enum {
     SERVO_RUN_C_LEFT = 2,         /**< the screen left, or released       */
     SERVO_RUN_C_SETTINGS = 3,     /**< a setting of the run changed       */
     SERVO_RUN_C_DECLINED = 4,     /**< the answer was to end it           */
-    SERVO_RUN_C_NO_ANSWER = 5,    /**< no answer in 30s                   */
+    SERVO_RUN_C_NO_ANSWER = 5,    /**< no answer in time, 30s; 300s to LIMIT
+                                       RUN's question on an end      */
     SERVO_RUN_C_FAULTS = 100,     /**< the first number that is no person's */
     SERVO_RUN_C_BENCH_STOP = 100, /**< a stop no person pressed           */
     SERVO_RUN_C_DISARMED = 101,   /**< the bench went SAFE                */
@@ -396,8 +399,9 @@ typedef enum {
                                        under a load                       */
     SERVO_RUN_C_AT_CENTER = 321,  /**< an end within 30us of the center: the
                                        current rises beside it            */
-    SERVO_RUN_C_END_NEAR = 322,   /**< an end under SERVO_LIMRUN_END_MIN_PCT,
-                                       25%, of the travel                 */
+    SERVO_RUN_C_END_NEAR = 322,   /**< an end under SERVO_LIMRUN_ASK_PCT, 40%,
+                                       of the travel, which the person
+                                       left as it is                      */
     SERVO_RUN_C_ROOM = 323,       /**< RUDDER AUTO in a batch: the servo as read
                                        turns the surface too near upright for
                                        the angle node; nothing written    */
@@ -443,6 +447,9 @@ typedef struct {
                                  mean of a 50ms window, the ramp included */
     uint16_t travel_ms;     /**< TEST on the bench: the longest travel, ms;
                                  0 for none                              */
+    uint8_t  left_pct[2];   /**< LIMIT RUN: 1 + the share of the travel, %,
+                                 of an end the person left as it is; 0
+                                 none                                    */
 } servo_run_values_t;
 
 /** @brief What a run asks (servo_ask.h). */

@@ -23,6 +23,7 @@ static atomic_uint   s_stops;      /**< STOPs posted */
 static atomic_uint   s_here;       /**< of them, pressed on the node */
 static atomic_uint   s_safes;      /**< SAFEs posted */
 static atomic_uint   s_pw_off_req; /**< the screen's OFFs posted: NODE_SRV_PW_RAIL, port bits */
+static atomic_uint   s_offs_here;  /**< OFFs pressed on this screen, counted */
 static atomic_bool   s_pw_rep;     /**< RCNODE_OP_SRV_PWREP on this link: RCNODE_T_SRV_PW goes too */
 static portMUX_TYPE s_who_mux = portMUX_INITIALIZER_UNLOCKED; /**< s_who */
 static char s_who[RCNODE_UNAME_MAX + 1u]; /**< the linked panel's name */
@@ -55,6 +56,11 @@ node_srv_mark_t node_srv_evq_marks(void)
 unsigned node_srv_evq_off_take(void)
 {
     return atomic_exchange(&s_pw_off_req, 0u);
+}
+
+uint8_t node_srv_evq_offs_here(void)
+{
+    return (uint8_t)atomic_load(&s_offs_here);
 }
 
 bool node_srv_evq_pwrep(void)
@@ -257,4 +263,13 @@ void node_srv_post_power(bool on, uint16_t what)
         /* As the STOP: no queue that could be full in between. */
         (void)atomic_fetch_or(&s_pw_off_req, (unsigned)w);
     }
+}
+
+void node_srv_post_off_here(uint16_t what)
+{
+    if ((what & (NODE_SRV_PW_RAIL | LINK_PW_PORT_ALL)) == 0u) {
+        return;
+    }
+    (void)atomic_fetch_add(&s_offs_here, 1u);
+    node_srv_post_power(false, what);
 }

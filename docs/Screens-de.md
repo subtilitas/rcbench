@@ -3011,8 +3011,9 @@ sofort auf beiden.
   wieder. Ein laufendes VERBINDEN wird abgebrochen, und sein Ausgang geht
   aus. Auch eine
   noch ausstehende Einschaltanforderung von SERVO zählt dazu, wenn der
-  Port das Netzteil übernimmt. Ein anderswo eingeschalteter Ausgang bleibt
-  unverändert. Servoprogrammierung, Tastenfelder und Dialoge gehören zu
+  Port das Netzteil übernimmt. Ein von einer anderen Seite eingeschalteter
+  Ausgang bleibt unverändert; einer, den keine Seite eingeschaltet hat, geht
+  aus (siehe SUPPLY). Servoprogrammierung, Tastenfelder und Dialoge gehören zu
   SERVO; ihr Öffnen ist kein Verlassen. Ein Druck auf AUSGANG AUS während
   des Verlassens wird weiterhin gesendet.
 
@@ -4082,7 +4083,11 @@ ESC über ESC STICK. MOTOR & ESC schaltet keine Versorgung; seine
 ESC-Läufe verwenden eine eigene Stromquelle.
 
 Ein von einer anderen Seite eingeschalteter Ausgang bleibt beim
-Verlassen von SUPPLY unverändert. Tastenfelder, Rückfragen und die
+Verlassen von SUPPLY unverändert. Ein Ausgang, der an ist, ohne dass ihn
+eine Seite eingeschaltet hat, etwa nach einem Neustart nur des Panels, geht
+beim Verlassen von SUPPLY, SERVO, MOTOR & ESC (ESC STICK) oder RECEIVER aus, und das Band
+sagt es; er bleibt an, solange ein Programmierport ihn hält, ein Lauf
+arbeitet oder die DURCHLEITUNG an ist. Tastenfelder, Rückfragen und die
 Optionsliste zählen nicht als Verlassen. VERBINDUNG VERLOREN,
 das kein STOP hat, öffnet sich bei eingeschaltetem Ausgang nicht.
 

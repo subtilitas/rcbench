@@ -6,7 +6,9 @@
  * SPDX-License-Identifier: MIT
  */
 #include "branch_rig.h"
+#include "supply_screen.h"
 #include "plane_batch_node_rig.h"
+#include "servo_end_ask.h"
 
 /* CENTER ALL over S1 to S9 with one hold and one card, then each servo's own
  * GO, at 30 and at 140ms a way. */
@@ -122,6 +124,82 @@ TEST_CASE(a_test_makes_its_slot_and_takes_it_back)
     }
 }
 
+/* LIMIT RUN's question on an end near the center, on a servo node port: the
+ * port drives nothing while it stands, the rail stays on, for no session of
+ * the panel switches it.  2s write the end; left, the run ends with all off. */
+TEST_CASE(an_end_near_the_center_is_asked_about_on_a_node)
+{
+    for (int yes = 0; yes < 2; ++yes) {
+        bn_up(1u, 30u, RCNODE_SSRC_BENCH);
+        bn.port[1].sv.cfg.stop_lo_us = 1400u;
+        run.sv = bn.port[1].sv;
+        bn_open();
+        bn_start(PLANE_RUN_LIMIT_RUN, true);
+        CHECK(bn_go());
+        CHECK_EQ(pb.b.step, PLANE_STEP_READY);
+        CHECK(bn_ready());
+        bn_hold();
+        for (int i = 0; i < 6000 && pb_driven() && !ea_shown(); ++i) {
+            bn_ms(60u);
+        }
+        CHECK(ea_shown());
+        bn_ms(4000u);
+        CHECK(ea_shown());
+        CHECK(!servo_run_node_go(NULL));    /* the node's own card */
+        CHECK_STR_EQ(ea_supply_text(), TR(EA_SUP_NODE));
+        CHECK(np.rail && !outputs_driving(&nio.bank));
+        const unsigned ons = np.ons;
+        gfx_rect_t r = ea_rect(pb_ask_area(),
+                               yes != 0 ? EA_WRITE : EA_LEAVE,
+                               SERVO_LIMRUN_LO);
+        CHECK(r.w > 0);
+        ev(r.x + r.w / 2, r.y + r.h / 2, TOUCH_EVENT_DOWN, 1);
+        bn_ms(yes != 0 ? 2120u : 60u);
+        ev(r.x + r.w / 2, r.y + r.h / 2, TOUCH_EVENT_UP, 1);
+        bn_ms(40u);
+        if (yes == 0) {
+            CHECK_EQ(np.ons, ons);
+            r = ea_rect(pb_ask_area(), EA_GO, 0u);
+            CHECK(r.w == 0 || ea_shown());
+            if (r.w > 0) {              /* the other end binds: stopped */
+                bn_touch(PLANE_C_HOLD, 0, TOUCH_EVENT_DOWN);
+                bn_touch(PLANE_C_HOLD, 0, TOUCH_EVENT_UP);
+            }
+        }
+        CHECK(!ea_shown());
+        CHECK(bn_run_out());
+        CHECK_EQ(pb.b.ended == PLANE_ENDED_PASS, yes != 0);
+        bn_all_off("after the question");
+        bn_down();
+    }
+}
+
+/* An output of the PD mini that no screen owns stays while a batch is driven,
+ * between its ports too, and goes off with the next leave after it. */
+TEST_CASE(an_output_of_nobodys_stays_while_a_batch_is_driven)
+{
+    supply_cmd_t c;
+    bn_up(3u, 30u, RCNODE_SSRC_BENCH);
+    bn_open();
+    bn_start(PLANE_RUN_LIMIT_RUN, false);
+    CHECK(bn_ready());
+    while (supply_screen_poll_cmd(&c)) { }
+    bn_hold();
+    supply_screen_set_output(true);
+    CHECK_EQ(supply_screen_owner(), SUPPLY_BY_NONE);
+    unsigned n = 0u;
+    for (; n < 5000u && pb_driven(); ++n) {
+        supply_screen_left(SUPPLY_BY_SUPPLY);
+        CHECK(!supply_screen_off_pending());
+        bn_ms(20u);
+    }
+    CHECK(n > 100u);
+    supply_screen_left(SUPPLY_BY_SUPPLY);
+    CHECK(supply_screen_off_pending());
+    supply_screen_set_output(false);
+    bn_down();
+}
+
 /** @brief The set points a grant has to name for @p kind. */
 static bool names(const rcnode_ctl_t *g, uint16_t mv)
 {
@@ -201,9 +279,11 @@ TEST_CASE(the_hold_here_alone_runs_every_kind)
 
 int main(void)
 {
+    RUN(an_output_of_nobodys_stays_while_a_batch_is_driven);
     RUN(the_hold_here_alone_runs_every_kind);
     RUN(the_axis_is_found_on_a_node_port);
     RUN(a_test_makes_its_slot_and_takes_it_back);
+    RUN(an_end_near_the_center_is_asked_about_on_a_node);
     RUN(nine_servos_with_one_hold_each);
     return test_summary("plane_batch_node");
 }

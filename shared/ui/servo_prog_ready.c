@@ -45,6 +45,7 @@
 #include "hitec_prog.h"
 #include "hitec_wire.h"
 #include "kst_panel.h"
+#include "off_press.h"
 #include "prog5v_box.h"
 #include "prog_node.h"
 #include "prog_registry.h"
@@ -338,10 +339,13 @@ void prog_ready_tap(int i)
         session_now(&ps);
         if (prog_node_k() != 0u) {
             /* The node's port, as the SERVO NODE screen's OFF. */
+            off_press_note();
             srvn_screen_port_off(prog_node_k());
         } else if (ps.supply != (uint8_t)PROG_SES_5V) {
+            off_press_note();
             supply_screen_ask_off();
         } else if (prog5v_box_live()) {
+            off_press_note();
             prog5v_box_ask_off(PROG5V_BY_SERVO);
         } else {
             ui_router_set_alert(TR(P5_LOCKED));

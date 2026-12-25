@@ -43,7 +43,7 @@ static void on_hitec(void)
     go(SERVO_FN_HITEC);
     hl_ms(100u);
     CHECK(hitec_panel_is_open());
-    CHECK(!hl.armed);
+    CHECK(!hlp.armed);
     ui_router_set_alert(NULL);
 }
 

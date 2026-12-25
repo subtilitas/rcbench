@@ -88,6 +88,12 @@ node_srv_mark_t node_srv_evq_marks(void);
 unsigned node_srv_evq_off_take(void);
 
 /**
+ * @brief The OFFs pressed on this screen (node_srv_post_off_here()).
+ * @return Their count since the start, wrapping.
+ */
+uint8_t node_srv_evq_offs_here(void);
+
+/**
  * @brief Whether RCNODE_OP_SRV_PWREP came on this link.
  * @return true when RCNODE_T_SRV_PW goes with the servo frame.
  */

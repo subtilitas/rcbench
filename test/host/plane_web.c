@@ -220,25 +220,28 @@ static void change_plane(void)
                           NULL);
 }
 
-/** @brief The batch's text as format 1 wrote it: no line `plane`, no cells
- *         after `run`, no checksum. */
-static void as_format_1(void)
+/** @brief The batch's text as an older format wrote it, without a checksum:
+ *         format 2 ends after `restore_2`, format 1 after `run` and has no
+ *         line `plane`.  @param format 1 or 2. */
+static void as_format(unsigned format)
 {
+    const unsigned cells = format == 1u ? 30u : 40u;
     static char out[PLANE_BATCH_MAX + 1u];
     size_t len = 0u;
     char *save = NULL;
     for (const char *line = strtok_r(g_case.batch_text, "\n", &save);
          line != NULL; line = strtok_r(NULL, "\n", &save)) {
-        if (strncmp(line, "plane,", 6u) == 0
+        if ((format == 1u && strncmp(line, "plane,", 6u) == 0)
             || strncmp(line, "checksum,", 9u) == 0) {
             continue;
         }
         if (strncmp(line, "rcbench batch", 13u) == 0) {
-            line = "rcbench batch, format 1";
+            line = format == 1u ? "rcbench batch, format 1"
+                                : "rcbench batch, format 2";
         }
         unsigned commas = 0u;
         size_t k = 0u;
-        while (line[k] != '\0' && (line[k] != ',' || ++commas < 30u
+        while (line[k] != '\0' && (line[k] != ',' || ++commas < cells
                                    || line[0] == '#')) {
             ++k;
         }
@@ -338,7 +341,7 @@ static plane_key_t row_at(unsigned from)
 typedef enum {
     GAP_BENCH_SINCE,   /**< format 1 of S1 to S6, the plane on the bench */
     GAP_CHECK_ONLY,    /**< format 1, a port in the line `check` alone   */
-    GAP_TARGET,        /**< format 2 of a node, the plane on the bench   */
+    GAP_TARGET,        /**< format 3 of a node, the plane on the bench   */
     GAP_COUNTS,        /**< another count since                          */
     GAP_NO_GOALS,      /**< the goals taken away since                   */
     GAP_REST_200,      /**< AT REST exactly at its limit                 */
@@ -386,7 +389,7 @@ static void gap_case(gap_t g)
     (void)plane_batch_format(&g_case.now, d, g_case.batch_text,
                              sizeof(g_case.batch_text));
     if (g == GAP_BENCH_SINCE || g == GAP_CHECK_ONLY) {
-        as_format_1();
+        as_format(1u);
     }
     if (node) {
         (void)plane_set_bench(&g_case.now);
@@ -421,7 +424,9 @@ static bool put_cases(FILE *f)
                                  g_case.batch_text,
                                  sizeof(g_case.batch_text));
         if (i % 7u == 6u) {
-            as_format_1();
+            as_format(1u);
+        } else if (i % 7u == 5u) {
+            as_format(2u);
         } else if (changed) {
             change_plane();
         }
@@ -448,8 +453,11 @@ typedef struct {
 /** @brief The changes, each to the last case's files without their
  *         checksum but for those that name it. */
 static const edit_t k_edits[] = {
-    { true, "format 2", "format 3" },
-    { true, "format 2", "format 0" },
+    { true, "format 3", "format 4" },
+    { true, "format 3", "format 0" },
+    { true, "format 3", "format 2" },
+    { true, "down,rail,,,,,", "down,rail,,,,99,0" },
+    { true, "down,rail,,,,,", "down,rail,,,,100," },
     { true, "rcbench batch", "something else" },
     { true, "\nend\n", "\n" },
     { true, "\nend\n", "\nend\nchecksum,00000000\n" },

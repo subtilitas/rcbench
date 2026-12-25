@@ -21,6 +21,8 @@ module that takes a `ui_hold_t *` and hands it to one of those calls
 counts as that call (upd_screen.c's hold_fill(), servo_screen_sweep.c's
 flash_frame()), and
 so does a function that hands it to such a function.
+An element of an array of holds, `ea.hold[h]`, counts by the array's
+name: one element drawn and stepped passes for all of them.
 ui_widgets.c, which defines the calls, is not checked.  A hold drawn by
 another module is an entry in EXCEPTIONS below, with the reason.
 
@@ -99,9 +101,10 @@ def path_of(arg: str) -> str:
         arg: The hold argument as written.
 
     Returns:
-        The path after the root, or the name itself for a plain variable.
+        The path after the root, or the name itself for a plain variable;
+        without an index at its end.
     """
-    a = arg.strip().lstrip("&").strip()
+    a = re.sub(r"(?:\s*\[[^\]]*\])+\s*$", "", arg).strip().lstrip("&").strip()
     parts = re.split(r"\.|->", a)
     return ".".join(parts[1:]) if len(parts) > 1 else parts[0]
 

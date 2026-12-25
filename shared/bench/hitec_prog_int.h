@@ -118,7 +118,8 @@ void hpe_let_go(hitec_prog_t *p);
  * @param p The programmer.
  * @param m The message without an OFF.
  * @return HITEC_PROG_MSG_OFF_ASKED where a supply was asked off since the
- *         CONNECT and no error came, else @p m.
+ *         CONNECT, before its first read ended, and no error came, else
+ *         @p m.
  */
 hitec_prog_msg_id_t hpe_cut_by(const hitec_prog_t *p, hitec_prog_msg_id_t m);
 

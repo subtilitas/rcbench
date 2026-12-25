@@ -90,6 +90,7 @@ typedef struct {
     uint16_t board;                         /**< IDENTITY's board, 0 before it */
     uint16_t throttle;                      /**< THROTTLE as CONTROL last wrote it */
     uint8_t  pw_seq;                        /**< counts the screen's ONs that ended */
+    uint8_t  offs_here;                     /**< counts the OFFs pressed on this screen, wrapping */
     uint8_t  pw_result;                     /**< node_srv_pwr_t of the last */
     uint8_t  pw_why;                        /**< its node_srv_pw_why_t */
     uint8_t  pw_nack;                       /**< its LINK_NACK_* */
@@ -258,6 +259,16 @@ void node_srv_post_restart(void);
  * @param what NODE_SRV_PW_RAIL, or bit k for port k (0 to 8).
  */
 void node_srv_post_power(bool on, uint16_t what);
+
+/**
+ * @brief An OFF pressed on this screen: node_srv_post_power()'s OFF, counted
+ *        for the frame first (RCNODE_SF_OFFS_MASK), so that a run or a
+ *        session of the panel ends by it.  A central's OFF and the node's
+ *        own are not counted.
+ * @param what NODE_SRV_PW_RAIL and port bits; without either nothing
+ *             happens.
+ */
+void node_srv_post_off_here(uint16_t what);
 
 /**
  * @brief A central's switch (RCNODE_OP_SRV_POWER), sent after the 2s hold

@@ -26,6 +26,8 @@
  * - the_operators_set_points_come_back_when_the_port_is_done
  * - a_held_supply_is_drawn_dimmed_and_says_who_holds_it
  * - the_pd_minis_rate_is_shown_after_online
+ * - an_output_of_nobodys_goes_off_with_the_screen_and_the_band_says_so
+ * - an_output_of_nobodys_stays_under_pass_through
  *
  * SPDX-License-Identifier: MIT
  */
@@ -34,6 +36,7 @@
 
 #include "supply_screen_rig.h"
 
+#include "rx_pass_map.h"
 #include "settings_screen.h"
 
 TEST_CASE(a_drag_moves_the_set_point_by_the_distance_dragged)
@@ -972,8 +975,95 @@ TEST_CASE(a_held_supply_is_drawn_dimmed_and_says_who_holds_it)
     }
 }
 
+/** @brief The output reads on after a panel restart: nobody's. */
+static void nobodys_output(void)
+{
+    fresh();
+    supply_screen_set_output(true);
+    CHECK_EQ(supply_screen_owner(), SUPPLY_BY_NONE);
+    ui_router_set_notice(NULL);
+    ui_router_set_alert(NULL);
+}
+
+/** @brief Whether the band shows the line about it. */
+static bool says_so(void)
+{
+    const char *t = ui_router_alert();
+    return t != NULL && strcmp(t, TR(SUP_NOBODYS_OFF)) == 0;
+}
+
+/** @brief Whether an OFF was asked since the last call. */
+static bool off_asked(void)
+{
+    supply_cmd_t c;
+    memset(&c, 0, sizeof(c));
+    return supply_screen_poll_cmd(&c) && c.off;
+}
+
+TEST_CASE(an_output_of_nobodys_goes_off_with_the_screen_and_the_band_says_so)
+{
+    static const supply_by_t k_by[] = { SUPPLY_BY_SUPPLY, SUPPLY_BY_SERVO,
+                                        SUPPLY_BY_STICK, SUPPLY_BY_RECEIVER };
+    for (size_t i = 0; i < sizeof(k_by) / sizeof(k_by[0]); ++i) {
+        nobodys_output();
+        /* Only as the screen is left: not at its entry, not in it. */
+        supply_screen_entered(k_by[i]);
+        tick_for(100);
+        CHECK(!off_asked());
+        supply_screen_left(k_by[i]);
+        CHECK(off_asked());
+        CHECK(!says_so());              /* it reads on still */
+        supply_screen_set_output(false);
+        CHECK(says_so());
+    }
+    /* The operator's own OFF, and a screen's own output, have no line. */
+    nobodys_output();
+    supply_screen_ask_off();
+    CHECK(off_asked());
+    supply_screen_left(SUPPLY_BY_SUPPLY);
+    supply_screen_set_output(false);
+    CHECK(!says_so());
+    fresh();
+    ui_router_set_notice(NULL);
+    supply_screen_ask_on(SUPPLY_BY_SERVO);
+    drain();
+    supply_screen_set_output(true);
+    supply_screen_left(SUPPLY_BY_SERVO);
+    CHECK(off_asked());
+    supply_screen_set_output(false);
+    CHECK(!says_so());
+    /* A stop in between has its own word. */
+    nobodys_output();
+    supply_screen_left(SUPPLY_BY_SUPPLY);
+    supply_screen_cancel_on();
+    supply_screen_set_output(false);
+    CHECK(!says_so());
+}
+
+TEST_CASE(an_output_of_nobodys_stays_under_pass_through)
+{
+    rx_pass_feed_t f;
+    for (int may = 0; may < 2; ++may) {
+        nobodys_output();
+        memset(&f, 0, sizeof(f));
+        f.enabled = may == 0;           /* on, waiting for its line or LIVE */
+        f.fed_may = may != 0 ? 1u : 0u; /* or not known to have stopped */
+        rxp_ui_feed(&f);
+        supply_screen_left(SUPPLY_BY_RECEIVER);
+        CHECK(!off_asked());
+        memset(&f, 0, sizeof(f));
+        rxp_ui_feed(&f);
+        supply_screen_left(SUPPLY_BY_RECEIVER);
+        CHECK(off_asked());
+        supply_screen_set_output(false);
+        CHECK(says_so());
+    }
+}
+
 int main(void)
 {
+    RUN(an_output_of_nobodys_goes_off_with_the_screen_and_the_band_says_so);
+    RUN(an_output_of_nobodys_stays_under_pass_through);
     RUN(a_drag_moves_the_set_point_by_the_distance_dragged);
     RUN(a_typed_cap_rounds_down_and_a_typed_trip_stays_a_trip);
     RUN(discard_gives_back_the_set_points_a_typed_cap_brought_down);

@@ -453,7 +453,9 @@ void supply_screen_claim(supply_by_t by);
  * programmer's session, so that the cycle's ON is refused, unless
  * supply_screen_entered() came first.  Left by SERVO under such a session,
  * an output nobody owns is SERVO's: a CONNECT's ON may still come.  An output another
- * screen owns, or none, stays as it is.
+ * screen owns stays as it is.  One on that nobody owns is switched off, and
+ * the band says so once it reads off, unless a port holds it, a run is under
+ * way (run_span_on()) or PASS-THROUGH is on.
  *
  * @param by the screen left
  */

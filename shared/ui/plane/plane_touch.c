@@ -6,6 +6,7 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include "servo_end_ask.h"
 #include "plane_int.h"
 
 #include <string.h>
@@ -367,12 +368,18 @@ void pl_event(const touch_event_t *evt)
         return;
     }
     const int x = evt->point.x, y = evt->point.y;
-    if (evt->type == TOUCH_EVENT_DOWN) {
+    if (evt->type == TOUCH_EVENT_DOWN && pl_stops_at(x, y) && pb_stop()) {
         /* A run stops on the press, whatever other fingers hold. */
-        if (pl_stops_at(x, y) && pb_stop()) {
-            ++v.rev;
-            return;
-        }
+        ++v.rev;
+        return;
+    }
+    /* LIMIT RUN's question on an end, over the drawing. */
+    if (pb.ask && pb.asked.kind == SERVO_ASK_END && !v.press
+        && ea_event(evt, pb_ask_area())) {
+        ++v.rev;
+        return;
+    }
+    if (evt->type == TOUCH_EVENT_DOWN) {
         if (v.press && evt->point.id != v.press_id) {
             return;                 /* one contact at a time; a DOWN of its
                                        own means that its UP went missing */

@@ -14,6 +14,7 @@
 #include "kst_limrun_rig.h"
 
 #include "servo_active.h"
+#include "servo_end_ask.h"
 #include "servo_orig_keep.h"
 
 /* Of servo_screen_int.h, whose layout macros are the rig's too. */
@@ -88,6 +89,30 @@ static servo_orig_list_t kept(void)
     return l;
 }
 
+/** @brief The question on an end near the center, each end held 2s: after a
+ *         cut run the smaller value counts until the side is known. */
+static void write_ends(void)
+{
+    for (unsigned k = 0u; k < 2u && ea_shown(); ++k) {
+        const gfx_rect_t r = ea_rect(AREA, EA_WRITE, k);
+        if (r.w > 0) {
+            ev(cx(r), cy(r), TOUCH_EVENT_DOWN, 1u);
+            lr_ms(2100u);
+            ev(cx(r), cy(r), TOUCH_EVENT_UP, 1u);
+        }
+    }
+}
+
+/** @brief lr_run_out() with a person at the panel. */
+static void run_out(void)
+{
+    for (int i = 0; i < 1200 && servo_screen_limit_running(); ++i) {
+        lr_ms(500u);
+        write_ends();
+    }
+    lr_ms(2000u);
+}
+
 /** @brief LIMIT RUN, SEARCH+PROG, up to a write that changed the servo.
  *  @param first the list is still at its defaults  @return false without */
 static bool to_a_write(bool first)
@@ -105,6 +130,7 @@ static bool to_a_write(bool first)
                     && servo(KST_F_LEFT_ANGLE) == a
                     && servo(KST_F_RIGHT_ANGLE) == b; ++i) {
         lr_ms(1u);
+        write_ends();
     }
     return servo_screen_limit_running();
 }
@@ -314,7 +340,7 @@ TEST_CASE(the_flash_is_written_after_the_run)
     servo_screen_set_armed(true);
     lr_hold_start();
     CHECK(servo_screen_limit_running());
-    lr_run_out();
+    run_out();
     CHECK(strstr(lr.report, "Result:         PASS\n") != NULL);
     lr_ms(3000u);
     CHECK(kept().seq > seq);
@@ -459,7 +485,7 @@ TEST_CASE(a_label_set_after_the_first_run)
     lr.armed = true;
     servo_screen_set_armed(true);
     lr_hold_start();
-    lr_run_out();
+    run_out();
     CHECK(strstr(lr.report, "Result:         PASS\n") != NULL);
     lr_ms(3000u);
     CHECK_EQ(kept().n, 1u);
@@ -609,7 +635,7 @@ TEST_CASE(a_twin_closes_nothing)
     lr.armed = true;
     servo_screen_set_armed(true);
     lr_hold_start();
-    lr_run_out();
+    run_out();
     CHECK(strstr(lr.report, "Result:         PASS\n") != NULL);
     lr_ms(3000u);
     CHECK_EQ(kept().n, 1u);
@@ -708,8 +734,8 @@ TEST_CASE(nine_failed_runs_in_the_list)
 }
 
 /* RESTORE is cut between two registers of the pulses and the panel restarts:
- * the servo holds what no run left in it, so the list has the record of the
- * label, the page says that the panel cannot tell, and RESTORE goes on. */
+ * the record it came from has what it sent, so the label tells the servo and
+ * RESTORE goes on; and a run that fails in between joins that record. */
 TEST_CASE(a_restore_cut_in_the_middle_goes_on)
 {
     bench();
@@ -737,21 +763,16 @@ TEST_CASE(a_restore_cut_in_the_middle_goes_on)
     servo_orig_keep_start(g_mem, NULL, 0u);
     kst_prog_run_original(M, NULL);
     page_open();
-    CHECK(!kst_prog_restore_offered(M, KST_PROG_FROM_RUN));
-    char t[128];
-    (void)snprintf(t, sizeof(t), "150/150 900-2100us %s", l.rec[0].file);
-    list_open(1u);
-    CHECK_EQ(choice(t), 0);                     /* no FITS */
-    tap(kst_panel_choice_rect(0));
-    (void)snprintf(t, sizeof(t), TR(SOR_FROM_LABEL), l.rec[0].file,
-                   "KST_X10-0000A");
-    CHECK(page_line(t));
-    CHECK(page_line(TR(SOR_NOT_SURE)));
-    for (int k = 0; k < 4 && kst_panel_editor() == 3; ++k) {
-        hold(2.1f);
-    }
-    settle();
-    lr_ms(60u);
+    CHECK(kst_prog_restore_offered(M, KST_PROG_FROM_RUN));
+    page_leave();
+    CHECK(to_a_write(false));
+    stop_run();
+    l = kept();
+    CHECK_EQ(l.n, 1u);
+    CHECK_EQ(l.rec[0].value[0], 150u);
+    CHECK_EQ(l.rec[0].value[3], 2625u);
+    page_open();
+    restore();
     CHECK_EQ(servo(KST_F_LEFT_ANGLE), 150u);
     CHECK_EQ(servo(KST_F_PULSE_UPPER), 2625u);
     CHECK_EQ(kept().n, 0u);

@@ -56,6 +56,7 @@ bool supply_own_ask_on(supply_own_t *o, supply_by_t by)
     }
     o->pending.on = true;
     o->on_asked   = true;
+    o->off_told   = false;
     o->owner      = by;
     o->off_owed   = false;
     return true;
@@ -66,6 +67,7 @@ void supply_own_ask_off(supply_own_t *o)
     o->pending.off = true;
     o->pending.on  = false;
     ++o->off_asks;
+    o->off_told    = o->on;
     o->on_asked    = false;
     o->off_owed    = false;
     o->for_good    = false;
@@ -139,6 +141,7 @@ bool supply_own_reported(supply_own_t *o, bool on)
         o->unsure   = false;
     } else if (changed) {
         ++o->off_count;
+        o->off_told = false;
     }
     o->on = on;
     supply_own_settle(o);
@@ -222,6 +225,16 @@ void supply_own_left(supply_own_t *o, supply_by_t by)
     }
 }
 
+bool supply_own_left_nobodys(supply_own_t *o, bool busy)
+{
+    if (!o->on || o->owner != SUPPLY_BY_NONE || busy
+        || o->off_told || supply_own_port_held(o)) {
+        return false;
+    }
+    supply_own_ask_off(o);
+    return true;
+}
+
 void supply_own_off_for_good(supply_own_t *o, supply_by_t by)
 {
     supply_own_left(o, by);
@@ -247,7 +260,9 @@ static supply_hold_change_t held_apply(supply_own_t *o, bool was)
     if (held == was) {
         return SUPPLY_HOLD_SAME;
     }
-    o->off_cut = false;
+    o->off_cut  = false;
+    /* An older IOmcu takes no OFF under a hold (supply_link_ask_off()). */
+    o->off_told = false;
     if (held) {
         /* An ON already collected is on the wire: it stays asked, and its
          * owner with it, until it lands or the application drops it. */

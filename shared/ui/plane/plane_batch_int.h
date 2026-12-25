@@ -266,6 +266,17 @@ void pb_rows_tick(void);
  *  @param code servo_run_code_t's or plane_why_t's.
  *  @return The text; "" for 0. */
 const char *pb_why_what(uint16_t code);
+/** @brief Where LIMIT RUN's question on an end shows: over the drawing of
+ *         the plane (servo_end_ask.h).  @return The rectangle. */
+static inline gfx_rect_t pb_ask_area(void)
+{
+    return gfx_rect_make(PL_X, PL_Y, PL_LW, PL_CH);
+}
+/** @brief A row's reason in words; an end a person left as it is by its name
+ *         and its share.
+ *  @param r The row.  @param buf Room for the words.  @param n Its size.
+ *  @return The text, not always in @p buf; "" for no reason. */
+const char *pb_why_row(const plane_row_t *r, char *buf, size_t n);
 /** @brief What to check then, 84 cells.
  *  @param code See pb_why_what().  @return The text; "" for 0. */
 const char *pb_why_check(uint16_t code);

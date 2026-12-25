@@ -21,6 +21,7 @@
 
 #include "kst_far.h"
 #include "settings.h"
+#include "supply_screen.h"
 
 /** @brief LIMIT RUN that programs, on the rig's port, the classic servo on
  *         it. */
@@ -32,6 +33,8 @@ static servo_run_cfg_t family_cfg(void)
     servo_screen_set_armed(false);
     disarm();
     hl_ms(200u);
+    supply_screen_claim(SUPPLY_BY_SUPPLY);  /* an output on that nobody owns
+                                             * would go off with SERVO */
     scr->leave();
     hl_ms(200u);
     run_hl_fresh();
@@ -50,7 +53,7 @@ static servo_run_cfg_t family_cfg(void)
 static void with_kst(void)
 {
     kst_far_fresh();
-    hl.each_ms = kst_far_ms;
+    hlp.each_ms = kst_far_ms;
 }
 
 /** @brief @p c held to its start, then to its next ask or its end. */
@@ -87,7 +90,7 @@ TEST_CASE(a_classic_servo_is_found_after_the_d_series_did_not_answer)
     servo_run_release();
     hl_ms(2000u);
     CHECK(!servo_run_own());
-    CHECK(!hl.armed);
+    CHECK(!hlp.armed);
 }
 
 TEST_CASE(another_model_and_another_unit_are_asked_about)
@@ -111,8 +114,8 @@ TEST_CASE(another_model_and_another_unit_are_asked_about)
     }
     CHECK_EQ(g_drv.eeprom[0x13], was[0]);
     CHECK_EQ(g_drv.eeprom[0x14], was[1]);
-    CHECK(!hl.pd_out);
-    CHECK(!hl.armed);
+    CHECK(!hlp.pd_out);
+    CHECK(!hlp.armed);
     CHECK_EQ(hitec_prog_state(model()), HITEC_PROG_PWM);
     servo_run_result_t r;
     CHECK(servo_run_result(&r));
@@ -252,8 +255,8 @@ TEST_CASE(the_first_programmer_is_ended_however_the_run_goes_on)
         /* Its LEAVE runs.  The PD mini's output goes off here, or not: the
          * next CONNECT is refused with it off. */
         if (off == 1) {
-            hl.pd_out = false;
-            hl.pd_stays_off = true;
+            hlp.pd_out = false;
+            hlp.pd_stays_off = true;
         }
         for (int i = 0; i < 6000 && hl_state() != SERVO_RUN_ST_DONE; ++i) {
             hl_ms(100u);
@@ -264,7 +267,7 @@ TEST_CASE(the_first_programmer_is_ended_however_the_run_goes_on)
                                      : SERVO_RUN_V_PASS);
         CHECK_EQ(kst_far_page_mv(), 6000u);
         CHECK(!kst_far_busy());
-        CHECK(!hl.armed);
+        CHECK(!hlp.armed);
         servo_run_release();
         hl_ms(2000u);
         CHECK(!servo_run_own());
@@ -303,10 +306,10 @@ TEST_CASE(a_servo_refused_after_go_on_gives_the_port_back)
         CHECK_EQ(r.verdict, limits == 1 ? SERVO_RUN_V_FAIL
                                         : SERVO_RUN_V_PASS);
         CHECK_EQ(r.ident.family, SERVO_LIMRUN_FAM_HITEC_C);
-        CHECK(!hl.armed);
+        CHECK(!hlp.armed);
         CHECK(!hitec_panel_holds_port());
         CHECK_EQ(hitec_prog_state(model()), HITEC_PROG_PWM);
-        CHECK(limits == 0 || !hl.pd_out);
+        CHECK(limits == 0 || !hlp.pd_out);
         servo_run_release();
         hl_ms(2000u);
         CHECK(!servo_run_own());
@@ -345,10 +348,10 @@ TEST_CASE(a_callers_stop_at_any_time_gives_the_port_back)
         for (int i = 0; i < 100 && servo_run_own(); ++i) {
             hl_ms(100u);
         }
-        if (servo_run_own() || hl.pd_out || hl.armed
+        if (servo_run_own() || hlp.pd_out || hlp.armed
             || hitec_prog_state(model()) != HITEC_PROG_PWM) {
             T_FAIL("%ums, ran %d: own %d, supply %d, armed %d, programmer %d",
-                   (unsigned)at, ran, servo_run_own(), hl.pd_out, hl.armed,
+                   (unsigned)at, ran, servo_run_own(), hlp.pd_out, hlp.armed,
                    (int)hitec_prog_state(model()));
         }
     }

@@ -27,6 +27,7 @@
 #include "prog_choice.h"
 #include "run_span.h"
 #include "settings.h"
+#include "supply_screen.h"
 #include "ui_board.h"
 
 /** @brief What powers the servo. */
@@ -63,7 +64,7 @@ static void feed_set(bool on)
         (void)hw_supply_set(NULL, on, SERVO_LIMRUN_SUPPLY_MV, MA);
     }
     kst_far_supply(on, SERVO_LIMRUN_SUPPLY_MV);
-    hl.pd_out = on && g_err.feed == FEED_PD;
+    hlp.pd_out = on && g_err.feed == FEED_PD;
 }
 
 /** @brief One supply for the two programmers' models: the one that holds
@@ -154,10 +155,10 @@ static void search_of(feed_t feed, bool none, bool rauto)
         servo_sim_defaults(&sc);
         sc.stop_lo_us = 700u;
         sc.stop_hi_us = 2300u;
-        servo_sim_init(&hl.sv, &sc);
-        hl.sv.position_us = 1500.0f;
-        hl.last_raw = -100;
-        hl.enc = true;
+        servo_sim_init(&hlp.sv, &sc);
+        hlp.sv.position_us = 1500.0f;
+        hlp.last_raw = -100;
+        hlp.enc = true;
         settings_set(SET_ENC_EN, 1.0f);
         settings_set(SET_ENC_CENTER, (float)HL_CENTER_COUNT);
     }
@@ -175,9 +176,11 @@ static void search_of(feed_t feed, bool none, bool rauto)
     if (feed != FEED_RAIL) {
         feed_set(feed == FEED_PD);
     }
-    hl.each_ms = err_ms;
-    hl.arm_ok = err_arm_ok;
+    hlp.each_ms = err_ms;
+    hlp.arm_ok = err_arm_ok;
     hl_ms(400u);
+    supply_screen_claim(SUPPLY_BY_SUPPLY);  /* an output on that nobody owns
+                                             * would go off with SERVO */
     scr->leave();
     hl_ms(200u);
     run_hl_fresh();
@@ -281,7 +284,7 @@ TEST_CASE(a_servo_no_maker_answers_for_is_an_error)
         }
         CHECK(kst_far_starts() > 0u);
         CHECK_EQ(g_err.errors, 1u);
-        CHECK(!hl.armed);
+        CHECK(!hlp.armed);
         CHECK(f == FEED_RAIL || !g_hw.v.asked_on);
         let_go();
         CHECK(f == FEED_RAIL || !g_hw.v.asked_on);
@@ -309,7 +312,7 @@ TEST_CASE(rudder_auto_asks_the_makers_as_limit_run_does)
         held_out(&r);
         CHECK_EQ(r.code, SERVO_RUN_C_NO_SERVO);
         CHECK_EQ(g_err.errors, 1u);
-        CHECK(!hl.armed);
+        CHECK(!hlp.armed);
         CHECK(!g_hw.v.asked_on);
         let_go();
     }

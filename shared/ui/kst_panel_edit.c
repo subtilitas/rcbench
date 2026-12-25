@@ -579,6 +579,9 @@ void kpn_gated(bool release, const kst_prog_restore_t *plan)
         (void)kst_prog_enable(p, false);
         return;
     }
+    if (!release && plan->from == (uint8_t)KST_PROG_FROM_RUN) {
+        servo_orig_keep_restoring();
+    }
     k.wr_on = true;
 }
 

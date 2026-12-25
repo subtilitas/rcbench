@@ -15,6 +15,7 @@
 #include "freertos/queue.h"
 
 #include "arming.h"
+#include "band_supply_src.h"
 #include "cmd_judge.h"
 #include "error_sites.h"
 #include "esc_profile.h"
@@ -1218,9 +1219,10 @@ void supply_link_service(void)
             break;
         }
     }
-    /* Read while the PD mini is in use, or while something written waits on
-     * a read; a disabled one settled costs nothing. */
-    if ((w.en || !supply_link_settled(&s_supply_link))
+    /* Read while the PD mini is in use, while its output was on, may be on or
+     * a module still wired as last read, or while something written waits on a
+     * read; a disabled one read off and settled costs nothing. */
+    if ((band_supply_page_in_use(&s_supply_link, w.en) || !supply_link_settled(&s_supply_link))
         && supply_link_read_due(&s_supply_link, now_ms())) {
         link_msg_t reply = { 0 };
         /* A 4.3 IOmcu's page ends before BAUD_FOUND. */

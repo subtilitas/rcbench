@@ -9,6 +9,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "off_press.h"
 #include "prog5v_box.h"
 #include "rx_pass_map.h"
 #include "supply_screen.h"
@@ -306,11 +307,13 @@ bool analyser_supply_stop_press(const touch_event_t *evt,
         /* A hold another contact began on ON ends with the stop: it would
          * complete after it and ask ON again. */
         prog5v_box_cancel(&s.p5);
+        off_press_note();
         prog5v_box_ask_off(PROG5V_BY_RECEIVER);
         ++s.p5.rev;
         break;
     case ON_SERVO:
         hold_drop();
+        off_press_note();
         supply_screen_ask_off();
         break;
     default:

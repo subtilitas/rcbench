@@ -37,6 +37,14 @@ void core_down(void);
  *  @param in_ms This many ms from now. */
 void core_stop(uint32_t in_ms);
 
+/** @brief RAIL OFF, PORT OFF or ALL OFF pressed on the node's screen, taken at
+ *         its next turn; core_did() counts anew from there.
+ *  @param what RCNODE_SPT_RAIL and port bits. */
+void core_off(uint16_t what);
+
+/** @brief Whether a grant stands at the node. */
+bool core_granted(void);
+
 /** @brief Whether the panel's STOP stands for an error, the node's STOP
  *         among them. */
 bool core_latched(void);
@@ -46,6 +54,10 @@ void core_release(void);
 
 /** @brief APP MODE of the node.  @param on It is on. */
 void core_app_mode(bool on);
+
+/** @brief Whether the panel's GRANT writes get lost on the way.
+ *  @param on They do. */
+void core_mute(bool on);
 
 /** @brief The node's THROTTLE rule now (nsg_thr_ok()). */
 bool core_thr_ok(void);

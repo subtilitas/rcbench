@@ -43,6 +43,7 @@ static node_srv_mark_t s_seen;
 static uint8_t         s_sev;      /**< RCNODE_SEV_* for the next frame */
 static bool            s_app;      /**< APP MODE */
 static uint32_t        s_stop_at;  /**< the STOP on its screen, 0 none */
+static uint16_t        s_off_here; /**< the OFF on its screen, 0 none */
 static core_did_t      s_did;
 static bool            s_anew;     /**< the next STOP starts s_did anew */
 
@@ -257,6 +258,11 @@ static void turn(void)
         s_stop_at = 0u;
         node_srv_post_stop_here();
     }
+    if (s_off_here != 0u) {
+        node_srv_post_off_here(s_off_here);
+        s_off_here = 0u;
+        memset(&s_did, 0, sizeof s_did);
+    }
     pump();
     node_srv_pol_answer(&s_pol, s_ms);
     if (s_out.off) {
@@ -338,8 +344,13 @@ static void service(srv_node_t *c, uint32_t now)
 
 /* --------------------------------------------------- behind node_ble_far.c */
 
+static bool s_mute; /**< the GRANT writes get lost */
+
 static void core_write(const rcnode_ctl_t *w)
 {
+    if (s_mute && w->op == RCNODE_OP_SRV_GRANT) {
+        return;
+    }
     (void)node_srv_frame_control(w, k_panel, &k_sink);
 }
 
@@ -347,11 +358,10 @@ static void core_ms(srv_node_t *c, uint32_t now, ble_core_frame_t *f)
 {
     s_ms = now;
     turn();
-    if (now % 5u == 0u) {
-        service(c, now);
-    }
+    service(c, now);    /* before the controller's poll, as panel_srv_blec_poll() */
     s_view.pol = s_pol;
     s_view.ask = s_ask;
+    s_view.offs_here = node_srv_evq_offs_here();
     rcnode_srv_t o;
     memset(&o, 0, sizeof o);
     node_srv_frame_fill(&s_view, s_sev, &o);
@@ -371,7 +381,9 @@ void core_up(uint16_t mv)
     s_ms = ble_now();
     s_sev = 0u;
     s_app = true;
+    s_mute = false;
     s_stop_at = 0u;
+    s_off_here = 0u;
     s_latched = false;
     s_anew = false;
     s_view.linked = true;
@@ -403,6 +415,10 @@ void core_down(void) { ble_core(NULL); }
 
 void core_stop(uint32_t in_ms) { s_stop_at = s_ms + in_ms + 1u; }
 
+void core_off(uint16_t what) { s_off_here = what; }
+
+bool core_granted(void) { return s_grant.on; }
+
 bool core_latched(void) { return s_latched; }
 
 void core_release(void)
@@ -412,6 +428,8 @@ void core_release(void)
 }
 
 void core_app_mode(bool on) { s_app = on; }
+
+void core_mute(bool on) { s_mute = on; }
 
 bool core_thr_ok(void) { return nsg_thr_ok(&s_grant); }
 

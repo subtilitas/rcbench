@@ -257,7 +257,11 @@ types only.
   STATUS is read and the IOmcu answers, `_HB_SEEN` (0x1000) with it:
   STATUS FAULTS bit 4 is clear, the IOmcu sees the heartbeat alive; KNOWN
   alone reads NOT SEEN, both clear unknown, and an older node sends both
-  clear, `_RUN_FREE` (0x2000) the node takes SRV_GRANT on this link), the IOmcu's board (3 or 4,
+  clear, `_RUN_FREE` (0x2000) the node takes SRV_GRANT on this link; bits 14
+  and 15, `RCNODE_SF_OFFS_MASK` (0xC000), count modulo 4 the OFFs of the rail
+  or a port pressed on the node's own screen: a reader starts with the first
+  frame of a link and adds the difference of two frames, and an older node
+  sends 0), the IOmcu's board (3 or 4,
   0 before IDENTITY) and protocol minor, its STATUS FAULTS, POWER's
   TRIPPED, FITTED and PORT_ON (bit k port k), the rail and the input in mV
   (board 4: POWER RAIL_V_MV and VIN_MV; board 3: SUPPLY V_MV and VIN_MV,

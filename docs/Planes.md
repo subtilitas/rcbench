@@ -397,6 +397,13 @@ its rail and ports are on.
 - When the label names no maker, a run that writes asks for it once: KST /
   CHASERVO, HITEC D-SERIES, OTHER HITEC, or NONE OF THEM. The last one skips the
   servo, since the bench cannot program it. The next batches keep the answer.
+- LIMIT RUN with SEARCH+PROG asks before it writes an end below 40% of its side's travel
+  ([Method](Servo.md#method)), over the drawing of the plane. An end that is left makes the row
+  FAILED, `LOW END NOT WRITTEN, 21%`; the other end is written only where a failed run before has
+  found which value limits which side. Without an answer the
+  run ends after 300s and the row stays open.
+
+![An end near the center](img/plane-batch-near.png)
 
 STOP RUN and STOP act on the press. A STOP, a FAIL and an error switch every
 output off, and the batch waits. The angle node comes off, and the servo goes to
@@ -687,10 +694,11 @@ and the name of the run's own file. At most 6,144 bytes, with a checksum. The
 next GO waits until the last result is on the card. A power loss costs at most
 the run under way.
 
-`batch_NNN.csv` is format 2; the panel reads format 1 as well, whose rows have no
+`batch_NNN.csv` is format 3; the panel reads formats 1 and 2 as well. A row of format 2 ends
+after `restore_2`; one of format 1 has no
 travel time, no holding current and no current beside the ends. The line `plane` holds
 the type, the wiring and the counts of the plane,
-`plane,glider bench 2 2 1 0 1 1 0 0 0 0 4`. After `run`, a row of format 2 has:
+`plane,glider bench 2 2 1 0 1 1 0 0 0 0 4`. After `run`, a row of format 3 has:
 
 | Column | Value |
 | --- | --- |
@@ -701,6 +709,7 @@ the type, the wiring and the counts of the plane,
 | `current_of` | `rail` for all servos, `port` for the port of a servo node |
 | `supply_v` | the supply voltage of the run |
 | `restore_1`, `restore_2` | the two values before a failed run that wrote; empty with nothing to restore |
+| `left_1000us_pct`, `left_2000us_pct` | LIMIT RUN: the share of the travel, %, of an end that a person chose not to write; empty for none |
 
 The line `pulses` of `batch_NNN.csv` is `standard`, `narrow_760` or `wide`;
 `narrow_760` with `rudder_auto` is refused. The line `check` names the ports to

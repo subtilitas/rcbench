@@ -9,6 +9,8 @@
  *
  * SPDX-License-Identifier: MIT
  */
+#include "off_press.h"
+#include "plane_screen.h"
 #include "srvn_screen.h"
 #include "srvn_test.h"
 
@@ -109,6 +111,28 @@ void svs_watch_tab(void)
     }
 }
 
+/** @brief The OFFs pressed (off_press.h) with no run under way. */
+static uint32_t offs;
+
+servo_run_code_t svs_watch_off(bool waits)
+{
+    const bool test = snt_running(srvn_screen_test_run());
+    const bool runs = waits || test || servo_screen_start_under_way();
+    if (!runs && !plane_screen_batch_driven()) {
+        offs = off_press_count();
+        return SERVO_RUN_C_NONE;
+    }
+    /* Between two runs of a batch the count stands: the next one ends. */
+    if (!runs || off_press_count() == offs) {
+        return SERVO_RUN_C_NONE;
+    }
+    offs = off_press_count();
+    if (test) {
+        srvn_screen_test_end(SNT_END_USER);
+    }
+    return SERVO_RUN_C_SUPPLY_OFF;
+}
+
 bool svs_watch_silent(void)
 {
     /* A window may be stamped after this frame. */
@@ -128,6 +152,7 @@ servo_test_abort_t svs_watch_abort(servo_run_code_t code)
     return code == SERVO_RUN_C_LINK        ? SERVO_TEST_AB_LINK
            : code == SERVO_RUN_C_NODE_LOST ? SERVO_TEST_AB_SNODE_LOST
            : code == SERVO_RUN_C_FAULT     ? SERVO_TEST_AB_FAULT
+           : code == SERVO_RUN_C_SUPPLY_OFF ? SERVO_TEST_AB_SUPPLY_OFF
            : code == SERVO_RUN_C_NODE_STOP ? SERVO_TEST_AB_SNODE_STOP
            : code == SERVO_RUN_C_NODE_ERROR ? SERVO_TEST_AB_SNODE_ERROR
                                            : SERVO_TEST_AB_WIN_STALE;

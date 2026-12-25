@@ -89,6 +89,7 @@ set(SRCS
     servo_limit_panel.c
     servo_limit_ready.c
     servo_limit_card.c
+    servo_end_ask.c
     servo_graph_key.c
     servo_limit_seam.c
     servo_workbench.c
@@ -197,6 +198,7 @@ set(SRCS
     prog5v_box.c
     on_clear.c
     run_span.c
+    off_press.c
     supply_refusal.c
     prog_choice.c
     sensors_pane.c

@@ -17,59 +17,9 @@
  * SPDX-License-Identifier: MIT
  */
 #include "branch_rig.h"
-#include "plane_batch_node_rig.h"
-
-#include "node_core_far.h"
+#include "plane_batch_core_rig.h"
 
 #include "../../shared/ui/servo_run_int.h"
-
-/** @brief bn_see() with the node's side as its frames say it. */
-static void halt_see(void)
-{
-    if (core_latched() && !run.stopped) {   /* the control task's latch */
-        run.stopped = true;
-        ++run.stops;
-        servo_screen_cancel_arm();
-    }
-    bn_see();
-    srv_view_t c;
-    ble_view(&c);
-    np.accepted = (c.f.flags & RCNODE_SF_ACCEPTED) != 0u;
-    v.f.panel = c.f.panel;
-    v.f.arm = c.f.arm;
-    v.f.flags = (uint16_t)((v.f.flags & RCNODE_SF_RAIL)
-                           | (c.f.flags & ~RCNODE_SF_RAIL));
-    v.node_errs = c.node_errs;
-    v.stopped = run.stopped;
-}
-
-/** @brief The plane of @p n servos on that node, its page open. */
-static void up(unsigned n)
-{
-    bn_up(n, 30u, RCNODE_SSRC_BENCH);
-    for (unsigned k = 0u; k < 10u; ++k) {   /* free over TEST's range */
-        bn.port[k].sv.cfg.limit_lo_us = 1150u;
-        bn.port[k].sv.cfg.limit_hi_us = 1850u;
-    }
-    run.sv = bn.port[1].sv;
-    core_up(7400u);
-    run_see = halt_see;
-    bn_ms(1000u);
-    bn_open();
-}
-
-static void down(void)
-{
-    bn_down();
-    core_down();
-}
-
-/** @brief A person's 2s hold resets the panel's STOP. */
-static void reset(void)
-{
-    core_release();
-    run_stop(false);
-}
 
 /** @brief This process's quarter of the moments, 0 to 3. */
 static unsigned s_part;
@@ -256,11 +206,83 @@ TEST_CASE(a_stop_at_every_10ms_of_a_test_of_two_servos)
     batch(PLANE_RUN_TEST);
 }
 
+/** @brief An OFF pressed there now, and what follows it.  One ON may be on its
+ *         way: it goes off again as the count arrives.
+ *  @param what RCNODE_SPT_RAIL and port bits.  @param at When, for the report. */
+static void switched_off(uint16_t what, uint32_t at)
+{
+    core_off(what);
+    uint32_t last = 0u;                 /* the last look with an output on */
+    for (uint32_t t = 20u; t <= 700u; t += 20u) {
+        bn_ms(20u);
+        last = np_off() ? last : t;
+    }
+    const unsigned ons = core_did()->ons;
+    const bool granted = core_granted();
+    bn_ms(9000u);                       /* past where the next port starts */
+    if (pb_driven() || run.stopped || core_latched() || !np_off() || granted
+        || core_granted() || ons > 1u || last > 200u
+        || core_did()->ons != ons) {
+        T_FAIL("OFF %x at %ums: driven %d, STOP %d %d, off %d after %ums, "
+               "grant %d %d, %u then %u ONs", what, (unsigned)at, pb_driven(),
+               run.stopped, core_latched(), np_off(), (unsigned)last, granted,
+               core_granted(), ons, core_did()->ons);
+    }
+}
+
+/** @brief What the hold just done drives, to its end, with an OFF there at
+ *         every @p step ms of it, then a new hold.
+ *  @return How many there were. */
+static unsigned offs_every(uint32_t step)
+{
+    unsigned n = 0u;
+    for (uint32_t at = 0u; pb_driven() && at < 900000u; at += step) {
+        if (branch()) {
+            switched_off(n % 2u == 0u ? RCNODE_SPT_RAIL
+                         : (uint16_t)(RCNODE_SPT_RAIL | LINK_PW_PORT_ALL), at);
+            if (n % 8u == 0u) {         /* no STOP to reset first */
+                if (pb.b.step == (uint8_t)PLANE_STEP_RESULT) {
+                    bn_tap(PLANE_C_REPEAT, 0);
+                }
+                CHECK(bn_ready());
+                bn_hold();
+                CHECK(pb_driven());
+                CHECK(bn_run_out());
+                CHECK(core_did()->ons >= 2u);
+                CHECK_EQ(core_did()->cards, 0u);
+            }
+            branch_end();
+        }
+        ++n;
+        bn_ms(step);
+        if (pb.ask && pb.asked.kind == SERVO_ASK_MOVE) {
+            bn_tap(PLANE_C_WAY, (int)PLANE_THROW_UP);
+        }
+    }
+    CHECK(!pb_driven());
+    return n;
+}
+
+/* An OFF pressed on the node under the panel's grant stays an OFF: it ends the
+ * row or the run and with it the grant, latches no STOP, and no port comes on
+ * without a new hold. */
+TEST_CASE(an_off_there_under_a_grant_ends_it_and_latches_nothing)
+{
+    row_held(3u, PLANE_RUN_LIMIT_RUN);
+    CHECK(offs_every(60u) > 100u);
+    CHECK_EQ(pb.b.step, PLANE_STEP_READY);
+    CHECK(bn_ready());
+    bn_hold();
+    CHECK(offs_every(420u) > 50u);
+    down();
+}
+
 int main(int argc, char **argv)
 {
     s_part = argc > 1 ? (unsigned)strtoul(argv[1], NULL, 10) % 4u : 0u;
     RUN(a_stop_at_every_10ms_of_a_row_of_three_ports);
     RUN(the_nodes_page_stays_between_the_ports_of_a_row);
+    RUN(an_off_there_under_a_grant_ends_it_and_latches_nothing);
     RUN(a_stop_at_every_10ms_of_a_limit_run_of_two_servos);
     RUN(a_stop_at_every_10ms_of_a_test_of_two_servos);
     return test_summary("plane_batch_node_halt");
