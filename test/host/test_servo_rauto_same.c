@@ -104,7 +104,7 @@ static uint32_t one(uint32_t i)
     h = digest_add(h, (uint32_t)g.run.verdict | ((uint32_t)g.run.why << 8)
                           | ((uint32_t)g.run.test_why << 16));
     h = digest_add(h, (uint32_t)g.v[0] | ((uint32_t)g.v[1] << 16));
-    h = digest_text(h, g.csv);
+    h = digest_csv(h, g.csv);
     return digest_text(h, g.report);
 }
 

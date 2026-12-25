@@ -115,12 +115,7 @@ void log_event_run_start(log_event_run_t *r)
     }
 }
 
-/**
- * @brief The kept event out of its packed word.
- * @param r The run's events; NULL for none.
- * @return The event; LOG_EVT_NONE for none.
- */
-static log_event_t first_of(const log_event_run_t *r)
+log_event_t log_event_first(const log_event_run_t *r)
 {
     log_event_t e = { (uint8_t)LOG_EVT_NONE, (uint8_t)LOG_SITE_NONE };
     if (r != NULL) {
@@ -168,7 +163,7 @@ log_event_t log_event_run_end(const log_event_run_t *r, bool bench_run,
     if (!outputs_off) {
         return e;
     }
-    const log_event_t f = first_of(r);
+    const log_event_t f = log_event_first(r);
     if (f.kind != (uint8_t)LOG_EVT_NONE) {
         return f;
     }

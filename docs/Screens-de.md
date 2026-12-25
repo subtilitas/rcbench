@@ -3141,7 +3141,7 @@ Zusammenfassung wie `4.8V, 6.0V, BROWN-OUT, JE 60s` oder
 `..., JE 20 BEWEGUNGEN`, Zustandszeile, letztes Ergebnis mit Dateien und
 den Hinweis zur Blockierschwelle. Ein Ergebnis lautet etwa
 `ZULETZT: BESTANDEN ATEST004.CSV + .TXT`; ein Abbruch zeigt den Grund in
-Warnfarbe, etwa `ZULETZT: ABGEBROCHEN - Verbindung verloren`.
+Warnfarbe, etwa `ZULETZT: ABGEBROCHEN - ERROR LINK`.
 
 Die Karte BEREIT nennt, was das Halten braucht, eine Zeile je Teil:
 
@@ -5280,6 +5280,16 @@ dut=MG90S&note=greased&date=2026-11-24T10:31&fw=0.24.1-rc7
 | `angle` | die Winkelquelle, `AS5600`, oder die IMU oder das Winkelmodul mit seiner Achse (`IMU X+`, `NODE Y-`) | `ATEST`, `LIMIT`, `RUDDR`, mit einer Winkelquelle |
 | `id` | die ID des gelabelten Servos, bis 23 Zeichen ([Servo](Servo-de.md#gelabelte-servos-ablage)) | die Dateien im Ordner eines gelabelten Servos |
 | `line` | der Winkel gilt um die Scharnierlinie, so viele Grad neben der Achse in `angle`, `-12.3` ([Modelle](Planes-de.md#wie-das-modul-sitzt)) | `RUDDR` aus der Serie eines Modells |
+
+In der letzten Zeile eines abgebrochenen Laufs hält `info` den Schlüssel
+`end`: den Grund aus dem Bericht auf Englisch, `end=STOP` für einen
+gedrückten STOP und `end=ERROR LIMIT` für einen Fehler mit seinem Ort
+([Ereignisse](#ereignisse-in-einer-laufdatei)). `ATEST`, `LIMIT` und `RUDDR`
+haben ihn. Ist die Zeile auch die erste, steht er hinter der Beschreibung und
+entfällt, wenn die Zelle über 207 Zeichen käme. LOGS, der Vergleich und der
+Log-Viewer zeigen die Zelle in der Tabelle und lesen keinen Wert daraus, auch
+die von Firmware 0.24.0 und älter. Eine Datei ohne den Schlüssel lief bis zu
+ihrem Ende oder stammt von einer solchen Firmware.
 
 Ein Schlüssel mit leerem Wert fehlt. In einem Wert wird jedes `&`, `=`, `;`,
 `"` und Steuerzeichen als `_` geschrieben: `MG90S "2"` liest sich zurück als

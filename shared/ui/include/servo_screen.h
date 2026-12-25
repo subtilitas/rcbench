@@ -24,6 +24,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "log_event.h"
 #include "sense_link.h"
 #include "servo_cmd.h"
 #include "servo_source.h"
@@ -595,6 +596,16 @@ void servo_screen_on_testing(void (*told)(bool running));
  * @param told the callback; NULL for none
  */
 void servo_screen_on_held(void (*told)(bool held));
+
+/**
+ * @brief @p from gives the first STOP or error since servo_screen_on_held()'s
+ * last true (log_event_first()).  Asked where a run has ended, on the task
+ * that runs the screen: the run's report, its CSV's last row and its card then
+ * read `ERROR LIMIT` for an error, and `STOP` for a pressed one.
+ *
+ * @param from the source; NULL for none, and every stop reads `STOP`
+ */
+void servo_screen_error_from(log_event_t (*from)(void));
 
 /**
  * @brief Why the INA3221 is not the servo rail's meter now (servo_source_why()),

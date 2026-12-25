@@ -583,6 +583,23 @@ typedef enum {
     SERVO_TEST_AB_SNODE_ERROR,  /**< an error at the servo node          */
     SERVO_TEST_AB_FAULT,        /**< a fault of the IOmcu on the band    */
     SERVO_TEST_AB_SNODE_STOP,   /**< STOP pressed at the servo node      */
+    /* An error of the bench that switched its outputs off, by its site, in
+     * log_site_t's order (log_event.h).  The bench has acted on it already:
+     * no error of the run's own (servo_test_abort_error()). */
+    SERVO_TEST_AB_ERROR,        /**< `ERROR`, the site not known         */
+    SERVO_TEST_AB_E_LIMIT,      /**< `ERROR LIMIT` */
+    SERVO_TEST_AB_E_PROG5V,     /**< `ERROR PROG5V` */
+    SERVO_TEST_AB_E_WATCHDOG,   /**< `ERROR WATCHDOG` */
+    SERVO_TEST_AB_E_TOUCH,      /**< `ERROR TOUCH` */
+    SERVO_TEST_AB_E_SUPPLY,     /**< `ERROR SUPPLY` */
+    SERVO_TEST_AB_E_TRIP,       /**< `ERROR TRIP` */
+    SERVO_TEST_AB_E_READING,    /**< `ERROR READING` */
+    SERVO_TEST_AB_E_CARD,       /**< `ERROR CARD` */
+    SERVO_TEST_AB_E_PROG,       /**< `ERROR PROG` */
+    SERVO_TEST_AB_E_DIAL,       /**< `ERROR DIAL` */
+    SERVO_TEST_AB_E_NODE,       /**< `ERROR NODE` */
+    SERVO_TEST_AB_E_LINK,       /**< `ERROR LINK` */
+    SERVO_TEST_AB_E_RENDER,     /**< `ERROR RENDER` */
     SERVO_TEST_AB_COUNT
 } servo_test_abort_t;
 
@@ -769,6 +786,7 @@ typedef struct {
              rows_lost;  /**< log rows dropped because the outbox was full */
     unsigned report_line;  /**< the next line of the report */
     bool     ended;         /**< END handed over                          */
+    bool     end_row;       /**< the aborted run's last row handed over   */
     char     scratch[SERVO_TEST_LINE_MAX];  /**< the line being handed out */
 
     servo_test_do_t pend;  /**< the calls owed to the caller */

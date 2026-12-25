@@ -10,6 +10,7 @@
 
 #include <stddef.h>
 #include <stdint.h>
+#include <string.h>
 
 /** @brief The digest's start. */
 #define DIGEST_START 2166136261u
@@ -31,6 +32,23 @@ static inline uint32_t digest_text(uint32_t h, const char *s)
 {
     for (; *s != '\0'; ++s) {
         h = (h ^ (uint8_t)*s) * 16777619u;
+    }
+    return h;
+}
+
+/** @brief A run's CSV more, without what an aborted run's last row says ended
+ *         it: `end=` to the line's end, and the `&` before it.  The digests
+ *         are from before that key.
+ *  @param h the digest  @param s the CSV  @return the digest with it */
+static inline uint32_t digest_csv(uint32_t h, const char *s)
+{
+    while (*s != '\0') {
+        const size_t amp = *s == '&' ? 1u : 0u;
+        if (strncmp(s + amp, "end=", 4u) == 0) {
+            s += strcspn(s, "\n");
+            continue;
+        }
+        h = (h ^ (uint8_t)*s++) * 16777619u;
     }
     return h;
 }

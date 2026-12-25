@@ -179,6 +179,13 @@ log_event_t log_event_row(const log_event_run_t *r);
 void log_event_posted(log_event_run_t *r, bool taken);
 
 /**
+ * @brief The kept event: the first STOP or error since the run's start.
+ * @param r The run's events; NULL for none.
+ * @return The event; LOG_EVT_NONE for none.
+ */
+log_event_t log_event_first(const log_event_run_t *r);
+
+/**
  * @brief The event of the run's last row.
  *
  * With @p outputs_off (a bench run's bank disarmed, a supply run's output

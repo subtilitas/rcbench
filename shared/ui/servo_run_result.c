@@ -76,6 +76,9 @@ servo_run_code_t svs_code_abort(servo_test_abort_t why, bool by_person)
         [SERVO_TEST_AB_FAULT]         = SERVO_RUN_C_FAULT,
         [SERVO_TEST_AB_SNODE_STOP]    = SERVO_RUN_C_NODE_STOP,
     };
+    if (why >= SERVO_TEST_AB_ERROR && why < SERVO_TEST_AB_COUNT) {
+        return SERVO_RUN_C_BENCH_STOP;      /* the text names its site */
+    }
     if (why == SERVO_TEST_AB_STOP) {
         return by_person ? SERVO_RUN_C_STOP : SERVO_RUN_C_BENCH_STOP;
     }

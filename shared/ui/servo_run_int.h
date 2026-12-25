@@ -215,6 +215,13 @@ servo_run_code_t svs_code_abort(servo_test_abort_t why, bool by_person);
  *  @param by_person as svs_code_abort()  @return the code */
 servo_run_code_t svs_code_limit(servo_limrun_why_t why,
                                 servo_test_abort_t test, bool by_person);
+/** @brief An ended LIMIT RUN's reason after the error behind it,
+ *         servo_run_error.c: `ERROR LIMIT` for a STOP that no person
+ *         pressed.  After nr_done(), which judges the engine's own reason. */
+void svs_error_limit(void);
+/** @brief RUDDER AUTO's, as svs_error_limit(). */
+void svs_error_rauto(void);
+
 /** @brief The code of RUDDER AUTO's reason.
  *  @param why it  @param test its servo_test_abort_t
  *  @param by_person as svs_code_abort()  @return the code */

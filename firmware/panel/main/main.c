@@ -641,6 +641,15 @@ static atomic_bool s_servo_held;
 /** @brief The control task's judgement of it (log_cadence_held()). */
 static log_cadence_held_t s_log_held;
 
+/** @brief The run's STOP or error and its refused rows, for the `event`
+ *         column (log_event.h): the kept event one atomic word that
+ *         log_event_here() sets from any task, the gap the control task's. */
+static log_event_run_t s_log_ev;
+/** @brief The first STOP or error since a servo run took the bench, for the
+ *         run's own report and CSV; noted beside s_log_ev, whose run the
+ *         automatic log does not start then. */
+static log_event_run_t s_servo_ev;
+
 /**
  * @brief Store whether a servo run holds the bench; the SERVO screen's
  *        callback (servo_screen_on_held()).
@@ -648,16 +657,25 @@ static log_cadence_held_t s_log_held;
  */
 static void servo_held_told(bool held)
 {
+    if (held) {
+        log_event_run_start(&s_servo_ev);
+    }
     atomic_store(&s_servo_held, held);
 }
 
-/** @brief The run's STOP or error and its refused rows, for the `event`
- *         column (log_event.h): the kept event one atomic word that
- *         log_event_here() sets from any task, the gap the control task's. */
-static log_event_run_t s_log_ev;
+/**
+ * @brief The servo run's first STOP or error, for the SERVO screen
+ *        (servo_screen_error_from()).
+ * @return The event; LOG_EVT_NONE for none
+ */
+static log_event_t servo_error_from(void)
+{
+    return log_event_first(&s_servo_ev);
+}
 
 void log_event_here(log_ev_kind_t kind, log_site_t site)
 {
+    log_event_note(&s_servo_ev, kind, site);
     log_event_note(&s_log_ev, kind, site);
 }
 
@@ -1072,6 +1090,7 @@ void app_main(void)
     ui_router_init();
     servo_screen_on_testing(servo_testing_told);
     servo_screen_on_held(servo_held_told);
+    servo_screen_error_from(servo_error_from);
     /*
      * The outputs screen hands its choice back through here.  It runs on
      * app_main and the link belongs to the control task, so this queues the

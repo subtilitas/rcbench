@@ -10,6 +10,10 @@ history is in git.
   log. With Auto logs ON each ARM inside one wrote a `servo run_NNN.csv` or `SERVOnnn.CSV` with no row of the
   run, beside the file of the run itself. ARM on LIVE, SWEEP and RUDDER writes one as before
   ([Labelled servos: filing](docs/Servo.md#labelled-servos-filing)).
+- The report, the card and the CSV of LIMIT RUN, RUDDER AUTO and the AUTOMATIC TEST name the error that ended
+  a run with its site, `ERROR LIMIT` or `ERROR DIAL`; `STOP` is a pressed one. Each error read `STOP`. The last
+  row of the CSV holds it as `end=` in `info`, which an older image and the log viewer show in the table and
+  skip ([Logs](docs/Screens.md#logs)).
 - Safety: a write of a KST or Chaservo servo's NEUTRAL that was cut keeps CENTER of a PLANE batch from
   starting on that port, of the bench or of a servo node, until its record is gone: on SERVO, tab KST,
   READ ALL, then RESTORE, or discard the record. The servo went to a center made of an old and a new half

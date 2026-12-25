@@ -819,9 +819,13 @@ TEST_CASE(the_meter_changing_ends_a_run_on_the_ina3221)
             snprintf(want, sizeof(want), "Result:         ABORTED - %s\n",
                      k_case[k].text);
             CHECK(strstr(bench.report, want) != NULL);
-            /* No row after the end, and none of the PD mini's. */
-            CHECK(bench.csv <= rows + 1u);
-            CHECK(strstr(bench.csv_last, ";INA3221;") != NULL);
+            /* No reading after the end, the end's own row, and none of
+             * the PD mini's. */
+            CHECK(bench.csv <= rows + 2u);
+            snprintf(want, sizeof(want), ";" SERVO_RUN_END_KEY "%s",
+                     k_case[k].text);
+            CHECK(strstr(bench.csv_last, want) != NULL);
+            CHECK(strstr(bench.csv_last, "PDMINI") == NULL);
             CHECK_EQ(bench.ends, 1u);
         }
     }
@@ -1081,6 +1085,65 @@ TEST_CASE(a_test_holds_the_bench_from_its_steps_to_its_end)
     }
 }
 
+/** @brief The first STOP or error, as the panel has it. */
+static log_event_t g_event;
+
+/** @brief servo_screen_error_from()'s. */
+static log_event_t event_from(void)
+{
+    return g_event;
+}
+
+/* A TEST stopped by an error names its site in ATESTnnn.TXT, in the CSV's last
+ * row and on the card; a pressed STOP reads STOP.  The last row is a row of
+ * its own with every reading empty and as many cells as the header; a run to
+ * its end has none. */
+TEST_CASE(a_stopped_test_names_the_error_or_the_stop)
+{
+    for (int i = 0; i < 3; ++i) {
+        bench_on_ina();
+        g_event = (log_event_t){ 0u, 0u };
+        servo_screen_error_from(event_from);
+        hold_start(2.3f);
+        bench_frames(3000u);
+        CHECK(servo_screen_testing());
+        if (i < 2) {
+            g_event = i == 0
+                ? (log_event_t){ LOG_EVT_ERROR, LOG_SITE_TOUCH }
+                : (log_event_t){ LOG_EVT_STOP, LOG_SITE_NONE };
+            servo_screen_cancel_arm();
+        }
+        for (int k = 0; k < 600 && servo_screen_testing(); ++k) {
+            bench_frames(1000u);
+        }
+        bench_frames(2000u);
+        CHECK(!servo_screen_testing());
+        const char *word = i == 0 ? "ERROR TOUCH" : "STOP";
+        char want[64];
+        snprintf(want, sizeof(want), "Result:         ABORTED - %s\n", word);
+        CHECK_EQ(strstr(bench.report, want) != NULL, i < 2);
+        unsigned cells = 0u, heads = 0u;
+        for (const char *p = bench.csv_last; *p != '\0'; ++p) {
+            cells += *p == ';' ? 1u : 0u;
+        }
+        for (const char *p = bench.csv_head; *p != '\0'; ++p) {
+            heads += *p == ';' ? 1u : 0u;
+        }
+        CHECK_EQ(cells, heads);
+        const char *info = strrchr(bench.csv_last, ';');
+        CHECK(info != NULL);
+        snprintf(want, sizeof(want), ";" SERVO_RUN_END_KEY "%s",
+                 i < 2 ? word : "");
+        if (info != NULL) {
+            CHECK_STR_EQ(info, i < 2 ? want : ";");
+        }
+        if (i < 2) {
+            CHECK(strstr(bench.csv_last, ";;;;;;;;;;;;") != NULL);
+        }
+        servo_screen_error_from(NULL);
+    }
+}
+
 /* A run's start and its end are told inside the call that makes them, not
  * a frame later: the hold that starts it, and each thing that ends it --
  * the meter changing with a window or a supply sample, a supply reading
@@ -1335,6 +1398,7 @@ int main(void)
     RUN(a_stall_at_out_of_reach_is_said_under_start_test);
     RUN(a_runs_start_and_end_are_told_where_they_happen);
     RUN(a_test_holds_the_bench_from_its_steps_to_its_end);
+    RUN(a_stopped_test_names_the_error_or_the_stop);
     RUN(user_logs_off_sends_no_file_and_the_box_says_so);
     return test_summary("servo_test_panel");
 }

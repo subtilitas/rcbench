@@ -60,6 +60,7 @@ static struct {
     bool off_at_open;       /* the supply's OFF asked or taken by then */
     int prefix;
     char report[16384];
+    char csv_last[SERVO_TEST_LINE_MAX]; /**< the CSV's last line */
     size_t len;
     /* The encoder's still time. */
     int last_raw;
@@ -173,6 +174,8 @@ static inline void ra_drain(void)
             ra.opens_txt++;
         } else if (o == SERVO_TEST_OUT_END) {
             ra.ends++;
+        } else if (o == SERVO_TEST_OUT_CSV) {
+            snprintf(ra.csv_last, sizeof(ra.csv_last), "%s", text);
         } else if (o == SERVO_TEST_OUT_TXT) {
             const size_t n = strlen(text);
             if (ra.len + n + 2u < sizeof(ra.report)) {

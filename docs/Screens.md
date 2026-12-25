@@ -2905,7 +2905,7 @@ as `4.8V, 6.0V, BROWN-OUT, 60s EACH` or `..., 20 MOVEMENTS EACH`; the
 state line; the last result and files, such as
 `LAST: PASS ATEST004.CSV + .TXT`; and the Stall threshold note. An aborted
 result shows its reason in the warning colour, for example
-`LAST: ABORTED - link lost`.
+`LAST: ABORTED - ERROR LINK`.
 
 The READY card names what the hold needs, one row each:
 
@@ -4871,6 +4871,15 @@ dut=MG90S&note=greased&date=2026-11-24T10:31&fw=0.24.1-rc7
 | `angle` | the angle source, `AS5600`, or the IMU or the angle node with its axis (`IMU X+`, `NODE Y-`) | `ATEST`, `LIMIT`, `RUDDR`, with an angle source |
 | `id` | the labelled servo's id, up to 23 characters ([Servo](Servo.md#labelled-servos-filing)) | the files of a labelled servo's folder |
 | `line` | the angle is about the hinge line this many degrees from the axis `angle` names, `-12.3` ([Planes](Planes.md#where-the-node-sits)) | `RUDDR` of a plane's batch |
+
+On the last row of a run cut short, `info` holds the key `end`: the
+report's reason in English, `end=STOP` for a pressed STOP and
+`end=ERROR LIMIT` for an error with its site ([Events](#events-in-a-run-file)).
+`ATEST`, `LIMIT` and `RUDDR` have it. Where the row is the first one too, it
+follows the description, and is left out where the cell would pass 207
+characters. LOGS, the comparison and the log viewer show the cell in the
+table and read no figure from it, those of firmware 0.24.0 and older
+included. A file without the key ran to its end or is from such a firmware.
 
 A key with an empty value is left out. Inside a value each `&`, `=`, `;`,
 `"` and control character is written `_`: `MG90S "2"` reads back as

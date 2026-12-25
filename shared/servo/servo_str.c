@@ -18,6 +18,8 @@
 #include "servo_test.h"
 
 #include <stddef.h>
+#include <stdio.h>
+#include <string.h>
 
 /** @brief The servo test's words in English, from ui_text.def. */
 static const char *const k_str[SERVO_STR_COUNT] = {
@@ -161,6 +163,16 @@ const char *servo_test_phase_name(servo_test_phase_t ph)
 const char *servo_test_abort_name(servo_test_abort_t why)
 {
     return servo_str(servo_test_abort_str(why));
+}
+
+void servo_run_end_word(char *cell, size_t n, const char *word)
+{
+    const size_t used = strlen(cell);
+    const size_t need = used + strlen(word) + sizeof("&" SERVO_RUN_END_KEY);
+    if (need <= SERVO_RUN_INFO_MAX && need <= n) {
+        snprintf(&cell[used], n - used, "%s" SERVO_RUN_END_KEY "%s",
+                 used != 0u ? "&" : "", word);
+    }
 }
 
 const char *servo_test_verdict_name(servo_test_verdict_t v)

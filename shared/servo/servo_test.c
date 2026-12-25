@@ -256,6 +256,34 @@ static void put_line(servo_test_t *t, servo_test_out_t kind, const char *text)
     }
 }
 
+/**
+ * @brief An aborted run's last CSV row into the scratch: the time of the end,
+ *        every reading empty, and what ended it as `end` in `info`.  Written
+ *        with the report's reason, which the caller may have named since
+ *        (servo_screen_error_from()); the run's description before it where no
+ *        reading came.
+ * @param t Run state, ended.
+ */
+static void end_line(servo_test_t *t)
+{
+    const char *head = t->cfg.enc_on ? servo_test_csv_header_enc()
+                                     : servo_test_csv_header();
+    const uint32_t ms = t->end_ms - t->start_ms;
+    const size_t cap = sizeof(t->scratch);
+    size_t at = (size_t)snprintf(t->scratch, cap, "%lu.%03lu",
+                                 (unsigned long)(ms / 1000u),
+                                 (unsigned long)(ms % 1000u));
+    for (const char *p = head; *p != '\0' && at + 1u < cap; ++p) {
+        if (*p == ';') {
+            t->scratch[at++] = ';';
+        }
+    }
+    snprintf(&t->scratch[at], cap - at, "%s",
+             t->rows == 0u ? t->cfg.info : "");
+    servo_run_end_word(&t->scratch[at], cap - at,
+                       servo_test_abort_name(t->why));
+}
+
 servo_test_out_t servo_test_peek(servo_test_t *t, const char **text)
 {
     static const char empty[] = "";
@@ -273,6 +301,13 @@ servo_test_out_t servo_test_peek(servo_test_t *t, const char **text)
     }
     if (t->state != SERVO_TEST_DONE || t->ended) {
         return SERVO_TEST_OUT_NONE;
+    }
+    if (!t->end_row) {
+        end_line(t);
+        if (text != NULL) {
+            *text = t->scratch;
+        }
+        return SERVO_TEST_OUT_CSV;
     }
     if (t->cfg.report
         && servo_report_line(t, t->report_line, t->scratch,
@@ -296,6 +331,10 @@ void servo_test_pop(servo_test_t *t)
         return;
     }
     if (t->state != SERVO_TEST_DONE || t->ended) {
+        return;
+    }
+    if (!t->end_row) {
+        t->end_row = true;
         return;
     }
     if (t->cfg.report
@@ -453,6 +492,7 @@ static void finish(servo_test_t *t, servo_test_abort_t why, uint32_t now_ms)
     t->pend.command = false;
     t->report_line  = 0u;
     t->ended        = false;
+    t->end_row      = why == SERVO_TEST_AB_NONE;
 }
 
 void servo_test_abort(servo_test_t *t, servo_test_abort_t why,

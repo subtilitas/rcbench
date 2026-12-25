@@ -1276,6 +1276,9 @@ uint32_t test_signature(void);
 void test_tick(void);
 void draw_test_box(gfx_canvas_t *c);
 
+/** @brief An ended TEST's, as svs_error_limit() (servo_run_int.h). */
+void svs_error_test(void);
+
 /**
  * @brief A run that was running is over, however it ended: its OFF is posted
  * (test_apply()), and the restore of the set points starts waiting.
@@ -1286,6 +1289,7 @@ static inline void test_ended(void)
         return;
     }
     s.test_seen     = false;
+    svs_error_test();
     s.test_restore  = true;
     s.restore_stage = RS_OFF_POSTED;
     s.test_v1       = supply_screen_set_v();

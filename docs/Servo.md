@@ -935,7 +935,7 @@ judged no position has no `Positions:` line.
 | `free (A)` | the search's free current after the position: the mean of its `BASE` rows; on a `BOUND` row among the first 3 the current on the other side of the center |
 | `threshold (A)` | the larger of 1.8 x free and free + 0.15A, + 0.35A on a `BOUND` row among the first 3; empty on a `BASE` row |
 | `end point (us)` | on a `BOUND` row the endpoint the search reports, 25µs inside the last free position; else empty |
-| `info` | on row 1 the run's description: DUT name, Run note, date, firmware, servo type, meter and angle source ([Logs](Screens.md#logs)); else empty |
+| `info` | on row 1 the run's description: DUT name, Run note, date, firmware, servo type, meter and angle source ([Logs](Screens.md#logs)); on the last row of a run cut short the key `end`; else empty |
 
 The programmed run above, its first rows and its first search's bound row:
 
@@ -1617,7 +1617,18 @@ ABORTED with the reason. If the bench remains ARMED, control of the servo
 is released and its commanded position returns to rest. The reason is also
 the second line of the result box on LIVE and the last line of the AUTOMATIC
 TEST card (`LAST: ABORTED - STOP`), which then names the reason in place of
-the files. An error switches the
+the files.
+
+`STOP` is a pressed STOP. Where an error of the bench ended the run, the
+report, the card and the CSV name it with its site, `ERROR LIMIT` or
+`ERROR DIAL`, in the words of the automatic logs' `event` column
+([Events](Screens.md#events-in-a-run-file)); `ERROR` alone is an error with
+no site named. This holds for LIMIT RUN and RUDDER AUTO as well. The first
+STOP or error since the run's start counts. A cause the run found itself, a
+tripped supply or a silent meter, keeps its own words. Firmware 0.24.0 and
+older name no site.
+
+An error switches the
 bench to SAFE in place of the release: the supply not answering or tripped,
 no new reading, an output that did not come on, a set point not read back, a
 step above the cap, Stall threshold, constant current, every INA3221 reason and
@@ -1763,7 +1774,11 @@ writes:
 | `voltage min (V)` | V | on the INA3221: the lowest bus voltage sample in the window |
 | `clipped` | | on the INA3221: samples in the window at an end of the range, held at 255 |
 | `angle source` | | with an angle source in use: its name, `AS5600`, `IMU X+` or `NODE X+`, on every row |
-| `info` | | on the first row the run's description: DUT name, Run note, date, firmware, servo type, meter and angle source ([Logs](Screens.md#logs)); empty on every other row |
+| `info` | | on the first row the run's description: DUT name, Run note, date, firmware, servo type, meter and angle source ([Logs](Screens.md#logs)); on an aborted run's last row the key `end`; empty on every other row |
+
+An aborted run's CSV ends with a row of its own: `time (s)` is the time of
+the end, `info` the reason, `end=STOP` or `end=ERROR LIMIT`, and every other
+cell is empty.
 
 The six meter columns occupy positions 14 to 19 without angle data,
 or 17 to 22 with angle data. When an angle source is in use, its name
@@ -2640,7 +2655,8 @@ convention: `kind` (`STEP`, `VERIFY` or `SEARCH`), `pulse (us)` (the pulse
 the row was measured at) and `current (A)` (a `SEARCH` row's mean current,
 to 1mA; empty on the other rows). The first 9 columns are those of firmware
 0.23.17 and older, unchanged. The last column, `info`, holds the run's
-description on the first row ([Logs](Screens.md#logs)). LOGS reads files
+description on the first row, and on the last row of a run cut short the key
+`end` ([Logs](Screens.md#logs)). LOGS reads files
 with 9 columns and with 13 alike:
 
 ```text
@@ -2938,7 +2954,9 @@ LIMIT RUN's and RUDDER AUTO's) ends with the SERVO LABEL block:
   of the hold to SAFE and the supply off after the end, 2000ms at most for the
   supply. One that is open ends there. With USER LOGS OFF these runs
   leave no file; CENTER never writes one. The same holds for
-  a run that PLANE starts.
+  a run that PLANE starts. On a servo node's port a LIMIT RUN or RUDDER AUTO
+  does leave the node's own log, `RSRVnnn.CSV` in the Auto log folder with
+  Auto logs ON: one row a window of the node ([format](#log)).
 - Without an active servo every run goes to its log folder,
   `ATESTnnn.CSV` and the like.
 - A scan of a servo with runs on the card sets DUT NAME from its
@@ -3803,7 +3821,8 @@ and the report's `ABORTED` line naming the reason:
 | End | Report reason | Error |
 | --- | --- | --- |
 | STOP RUN, on the press | `stopped by the operator` | no |
-| the panel's STOP, any error, a Dial loss | `STOP` | no: the STOP stands already |
+| the panel's STOP | `STOP` | no: the STOP stands already |
+| an error of the bench, a Dial loss | `ERROR` with its site, `ERROR DIAL` | no: the STOP stands already |
 | the node's link without a frame for 500ms | `Servo node lost` | yes |
 | no window for 300ms | `Servo node lost` | yes |
 | a window late twice within 10s: 2 stream periods plus 50ms or more (150ms at 20 packets a second, 250ms at 10); one late gap rides | `Node windows late 2x in 10s` | yes |
@@ -3900,7 +3919,7 @@ verdict is ABORTED, FAIL or NOT STARTED. The names are those of
 | 3 | `SERVO_RUN_C_SETTINGS` | a setting of the run changed |
 | 4 | `SERVO_RUN_C_DECLINED` | a question of the run answered with its end |
 | 5 | `SERVO_RUN_C_NO_ANSWER` | no answer in time: 30s, 300s for an end near the center |
-| 100 | `SERVO_RUN_C_BENCH_STOP` | a stop no person pressed: the far end, a dead touch, an error |
+| 100 | `SERVO_RUN_C_BENCH_STOP` | a stop no person pressed: the far end, a dead touch, an error. The reason's text names the error's site, `ERROR TOUCH` |
 | 101 | `SERVO_RUN_C_DISARMED` | the bench went SAFE under the run, by DISARM or by an error |
 | 102 | `SERVO_RUN_C_LINK` | the link to the IOmcu lost |
 | 103 | `SERVO_RUN_C_TOUCH` | touch events lost |

@@ -14,6 +14,7 @@
 #include "servo_run_carrier_rig.h"
 
 #include "log_cadence.h"
+#include "log_event.h"
 
 /** @brief The control task's side. */
 static struct {
@@ -137,6 +138,82 @@ TEST_CASE(a_stopped_run_starts_none)
     }
 }
 
+/** @brief The first STOP or error since the run began, as the panel has it. */
+static log_event_t g_event;
+
+/** @brief servo_screen_error_from()'s. */
+static log_event_t event_from(void)
+{
+    return g_event;
+}
+
+/** @brief Whether @p s ends in @p tail. */
+static bool ends_in(const char *s, const char *tail)
+{
+    const size_t n = strlen(s), t = strlen(tail);
+    return n >= t && strcmp(s + n - t, tail) == 0;
+}
+
+/* RUDDER AUTO and LIMIT RUN driving the servo, ended by an error of the bench
+ * and by a pressed STOP, as the stop and as the bench gone SAFE: the report
+ * and the CSV's last row name the error by its site, and STOP or SAFE for
+ * the rest.  An error in the run before is not this one's. */
+TEST_CASE(an_errors_site_is_in_the_report_and_in_the_csvs_last_row)
+{
+    static const struct {
+        log_event_t e;
+        bool far;               /* the bench SAFE, not a stop */
+        const char *word;
+    } k[] = {
+        { { LOG_EVT_ERROR, LOG_SITE_LIMIT }, false, "ERROR LIMIT" },
+        { { LOG_EVT_ERROR, LOG_SITE_DIAL }, true, "ERROR DIAL" },
+        { { LOG_EVT_ERROR, LOG_SITE_NONE }, false, "ERROR" },
+        { { LOG_EVT_STOP, LOG_SITE_NONE }, false, "STOP" },
+        { { LOG_EVT_NONE, LOG_SITE_NONE }, false, "STOP" },
+        { { LOG_EVT_NONE, LOG_SITE_NONE }, true, "disarmed" },
+    };
+    for (int kind = 0; kind < 2; ++kind) {
+        for (unsigned i = 0u; i < sizeof(k) / sizeof(k[0]); ++i) {
+            char want[96];
+            g_event = (log_event_t){ 0u, 0u };
+            servo_screen_error_from(event_from);
+            held_start(kind == 0 ? SERVO_RUN_RAUTO : SERVO_RUN_LIMIT);
+            lg_ms(30000u);
+            CHECK_EQ(hl_state(), SERVO_RUN_ST_RUNNING);
+            CHECK(ra.armed);
+            g_event = k[i].e;
+            if (k[i].far) {
+                ra.armed = false;
+            } else {
+                p5_stop(true);
+            }
+            lg_ms(500u);
+            p5_stop(false);
+            lg_ms(12000u);
+            const char *word = strcmp(k[i].word, "disarmed") == 0
+                ? servo_test_abort_name(SERVO_TEST_AB_DISARMED) : k[i].word;
+            snprintf(want, sizeof(want), "Result:         ABORTED - %s\n",
+                     word);
+            if (strstr(ra.report, want) == NULL) {
+                T_FAIL("kind %d case %u: no %s in %.200s", kind, i, want,
+                       ra.report);
+            }
+            snprintf(want, sizeof(want), SERVO_RUN_END_KEY "%s", word);
+            if (!ends_in(ra.csv_last, want)) {
+                T_FAIL("kind %d case %u: %s", kind, i, ra.csv_last);
+            }
+            servo_run_result_t r;
+            CHECK(servo_run_result(&r));
+            CHECK(r.code != SERVO_RUN_C_NONE);
+            servo_run_release();
+            lg_ms(1000u);
+            servo_screen_error_from(NULL);
+            servo_screen_on_held(NULL);
+            p5_done();
+        }
+    }
+}
+
 /* ARM by hand on LIVE after a run: a SERVO log from the arm to SAFE. */
 TEST_CASE(an_arm_by_hand_on_live_starts_it)
 {
@@ -167,6 +244,7 @@ int main(void)
 {
     RUN(no_arm_of_a_run_starts_the_automatic_log);
     RUN(a_stopped_run_starts_none);
+    RUN(an_errors_site_is_in_the_report_and_in_the_csvs_last_row);
     RUN(an_arm_by_hand_on_live_starts_it);
     return test_summary("servo_run_log");
 }
