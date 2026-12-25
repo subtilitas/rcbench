@@ -283,14 +283,14 @@ TEST_CASE(another_node_is_never_driven_silently)
 {
     bn_up(2u, 60u, RCNODE_SSRC_BENCH);
     settings_set_text(SET_TEXT_SNODE_ADDR, "A0:B1:C2:7F:3A:11 P");
-    settings_set_text(SET_TEXT_SNODE_NAME, "RSN9 OTHER");
+    settings_set_text(SET_TEXT_SNODE_NAME, "rcbench-srv-3A11");
     bn_open();
     bn_tap(PLANE_C_RUN, (int)PLANE_RUN_LIMIT_RUN);
     bn_tap(PLANE_C_START, 0);
     bn_ms(500u);
     CHECK_EQ(pl_v.page, PLANE_PAGE_RUNS);
-    CHECK(strstr(ui_router_alert(), "RSN9 OTHER") != NULL);
-    CHECK(strstr(ui_router_alert(), "RSN9 DISCUS") != NULL);
+    CHECK(strstr(ui_router_alert(), "rcbench-srv-3A11") != NULL);
+    CHECK(strstr(ui_router_alert(), "rcbench-srv-3A10") != NULL);
     bn_tap(PLANE_C_USE_NODE, 0);
     CHECK(!bn_shows(PLANE_C_USE_NODE, 0));
     bn_ms(500u);
@@ -329,7 +329,7 @@ TEST_CASE(use_this_node_without_a_batch_saves_the_plane)
 {
     bn_up(2u, 60u, RCNODE_SSRC_BENCH);
     settings_set_text(SET_TEXT_SNODE_ADDR, "A0:B1:C2:7F:3A:11 P");
-    settings_set_text(SET_TEXT_SNODE_NAME, "RSN9 OTHER");
+    settings_set_text(SET_TEXT_SNODE_NAME, "rcbench-srv-3A11");
     bn_open();
     ui_router_set_alert(NULL);
     bn_tap(PLANE_C_USE_NODE, 0);
@@ -356,7 +356,7 @@ TEST_CASE(use_this_node_waits_for_the_batchs_file)
     bn_open();
     bn_start(PLANE_RUN_LIMIT_RUN, false);
     settings_set_text(SET_TEXT_SNODE_ADDR, "A0:B1:C2:7F:3A:11 P");
-    settings_set_text(SET_TEXT_SNODE_NAME, "RSN9 OTHER");
+    settings_set_text(SET_TEXT_SNODE_NAME, "rcbench-srv-3A11");
     bn_ms(500u);
     pb_open_runs();
     CHECK_EQ(pb.file, PB_FILE_READING);

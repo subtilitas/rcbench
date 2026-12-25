@@ -15,6 +15,8 @@
 
 /** @brief The bound node's address. */
 #define NODE_ADDR "A0:B1:C2:7F:3A:10 P"
+/** @brief The name rcnode_name() gives a servo node of this address. */
+#define NODE_NAME "rcbench-srv-3A10"
 
 /** @brief Frames with the card's requests run.  @param n how many */
 void rplane_frames(int n);

@@ -263,7 +263,7 @@ static inline void np_up(unsigned k, uint8_t src)
     caller_up(k, false);
     settings_set(SET_SNODE_EN, 1.0f);
     settings_set_text(SET_TEXT_SNODE_ADDR, "A0:B1:C2:7F:3A:10 P");
-    settings_set_text(SET_TEXT_SNODE_NAME, "RSN9 DISCUS");
+    settings_set_text(SET_TEXT_SNODE_NAME, "rcbench-srv-3A10");
     outputs_node_reset();
     outputs_node_set_apply(np_post);
     outputs_node_set_written(servo_run_node_written);

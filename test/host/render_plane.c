@@ -103,7 +103,7 @@ void rplane_goal(plane_t *p, plane_group_t g, unsigned up, unsigned down,
 static void discus(plane_t *p)
 {
     (void)plane_init(p, PLANE_GLIDER);
-    (void)plane_set_node(p, NODE_ADDR, "DISCUS NODE");
+    (void)plane_set_node(p, NODE_ADDR, NODE_NAME);
     rplane_fit(p, PLANE_K_AILERON_L1, "KST_X10-0000A", 1u);
     rplane_fit(p, PLANE_K_FLAP_L1, "KST_X10-0000B", 2u);
     rplane_fit(p, PLANE_K_FLAP_R1, "KST_X10-0000C", 3u);
@@ -136,7 +136,7 @@ static void fill_card(void)
     (void)plane_set_count(&p, PLANE_ASK_AIRBRAKES, 1u);
     (void)plane_set_count(&p, PLANE_ASK_TAIL, PLANE_TAIL_V);
     (void)plane_set_count(&p, PLANE_ASK_OTHERS, 4u);
-    (void)plane_set_node(&p, NODE_ADDR, "DISCUS NODE");
+    (void)plane_set_node(&p, NODE_ADDR, NODE_NAME);
     (void)plane_set_name(&p, PLANE_K_OTHER_1, "tow hook");
     pcard_plane("Prestige 3PK", &p);
     pcard_dir("Servos");
@@ -153,7 +153,7 @@ static void fill_card(void)
     settings_set(SET_SCANNER_ENABLE, 1.0f);
     settings_set(SET_SNODE_EN, 1.0f);
     settings_set_text(SET_TEXT_SNODE_ADDR, NODE_ADDR);
-    settings_set_text(SET_TEXT_SNODE_NAME, "DISCUS NODE");
+    settings_set_text(SET_TEXT_SNODE_NAME, NODE_NAME);
 }
 
 /** @brief A plane of the list opened by its name. */

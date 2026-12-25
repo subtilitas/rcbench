@@ -30,7 +30,7 @@ static const char *full_plane(bool node)
         (void)plane_set_count(&p, (plane_ask_t)k_most[i][0], k_most[i][1]);
     }
     if (node) {
-        (void)plane_set_node(&p, NODE_ADDR, "DISCUS NODE");
+        (void)plane_set_node(&p, NODE_ADDR, NODE_NAME);
     }
     plane_key_t keys[PLANE_SHOWN_MAX];
     const size_t n = plane_list(&p, keys);

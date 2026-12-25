@@ -3204,7 +3204,8 @@ SERVO MODUL zeigt die 9 Kanäle, die Schiene und die 9 Portschalter des
 Servo Moduls ([Servo Modul](Nodes-servo-de.md)) über Bluetooth LE (Low
 Energy). Der Bildschirm öffnet von der letzten Kachel des SERVO-Hubs. Die
 Zeile der Kachel nennt das gebundene Modul und seine Verbindung
-(`rcbench-srv-5B20 RAIL ON`, das Wort aus SETUP > WIRELESS). Die Kachel ist grau mit
+(`rcbench-srv-5B20 RAIL ON`, das Wort aus SETUP > WIRELESS), oder das Wort
+allein, wenn beide breiter als die Kachel sind. Die Kachel ist grau mit
 `KEIN SERVO MODUL GEBUNDEN`, solange Servo Modul in SETUP > WIRELESS AUS ist
 oder kein Modul gebunden ist; ein Tippen nennt dann den Grund. Das Home-Tag
 führt zurück zum Hub.

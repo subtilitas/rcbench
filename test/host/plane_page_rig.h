@@ -169,7 +169,7 @@ static inline void pg_place(bool node)
     CHECK_EQ(plane_set_count(&p, PLANE_ASK_TAIL, PLANE_TAIL_CROSS), PLANE_OK);
     CHECK_EQ(plane_set_count(&p, PLANE_ASK_OTHERS, 2u), PLANE_OK);
     if (node) {
-        CHECK_EQ(plane_set_node(&p, ADDR, "RSN9"), PLANE_OK);
+        CHECK_EQ(plane_set_node(&p, ADDR, "rcbench-srv-3A10"), PLANE_OK);
     }
     plane_key_t keys[PLANE_SHOWN_MAX];
     const size_t n = plane_list(&p, keys);

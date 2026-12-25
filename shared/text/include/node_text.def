@@ -373,7 +373,7 @@ UI_NODE_SRV_TEXT(NSS_T_SPEED,
 UI_NODE_SRV_TEXT(NSS_T_RAIL_ON,
     "HOLD 2s: RAIL ON",
     "2s: SCHIENE EIN")
-/* The same on the channel view's button, 150px wide */
+/* The same on the channel view's button, whose text takes two lines */
 UI_NODE_SRV_TEXT(NSS_T_CV_RAIL_ON,
     "HOLD 2s: RAIL ON",
     "2s HALTEN: SCHIENE EIN")

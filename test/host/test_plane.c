@@ -343,7 +343,7 @@ static void fill(plane_t *p)
     plane_key_t keys[PLANE_SHOWN_MAX];
     const size_t n = plane_list(p, keys);
 
-    CHECK_EQ(plane_set_node(p, ADDR, "RSN9"), PLANE_OK);
+    CHECK_EQ(plane_set_node(p, ADDR, "rcbench-srv-3A10"), PLANE_OK);
     CHECK_EQ(plane_start_batch(p, PLANE_RUN_RUDDER_AUTO, 3u), PLANE_OK);
     plane_group_t groups[PLANE_GROUPS_MAX];
     const size_t g = plane_groups(p, groups);

@@ -950,7 +950,7 @@ const char *rplane_node_plane(void)
     (void)plane_set_count(&p, PLANE_ASK_AIRBRAKES, 1u);
     (void)plane_set_count(&p, PLANE_ASK_TAIL, PLANE_TAIL_CROSS);
     (void)plane_set_count(&p, PLANE_ASK_OTHERS, 2u);
-    (void)plane_set_node(&p, NODE_ADDR, "DISCUS NODE");
+    (void)plane_set_node(&p, NODE_ADDR, NODE_NAME);
     for (unsigned i = 0u; i < sizeof(k_at) / sizeof(k_at[0]); ++i) {
         char id[24];
         (void)snprintf(id, sizeof(id), "KST_X10-0010%u", i);
@@ -991,7 +991,7 @@ static void pose_node(const char *what, const char *name)
                                                  || strncmp(what, "fine-", 5) == 0);
     if (strcmp(what, "runs-other") == 0) {
         settings_set_text(SET_TEXT_SNODE_ADDR, "A0:B1:C2:7F:3A:11 P");
-        settings_set_text(SET_TEXT_SNODE_NAME, "ASW NODE");
+        settings_set_text(SET_TEXT_SNODE_NAME, "rcbench-srv-3A11");
     }
     rplane_open(name);
     rplane_tap(PLANE_C_BATCH, 0);
