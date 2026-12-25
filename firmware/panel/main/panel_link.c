@@ -183,7 +183,15 @@ bool exchange(link_host_t *host, const link_msg_t *req,
     }
 }
 
-/** @brief exchange() as the link port's exchange hook (shared/link). */
+/**
+ * @brief exchange() as the link port's exchange hook (shared/link).
+ * @param ctx unused
+ * @param host the link host state
+ * @param req the request
+ * @param reply receives the answer
+ * @return true with an answer in @p reply, a refusal included; false when none
+ *         came
+ */
 static bool port_exchange(void *ctx, link_host_t *host, const link_msg_t *req,
                           link_msg_t *reply)
 {
@@ -219,7 +227,16 @@ const link_port_t k_port = {
     port_exchange, port_now, NULL, port_between,
 };
 
-/** @brief Write @p count registers of @p page from register 0. */
+/**
+ * @brief Write @p count registers of @p page from register 0.
+ * @param host the link host state
+ * @param page the page
+ * @param count registers to write
+ * @param regs their values
+ * @param reply receives the answer
+ * @return true with an answer in @p reply, a refusal included; false when none
+ *         came
+ */
 static bool write_page(link_host_t *host, uint8_t page, uint8_t count,
                        const uint16_t *regs, link_msg_t *reply)
 {
@@ -252,6 +269,7 @@ uint16_t s_arm_value;
  *        role (MOTOR & ESC, a stick run included, the throttle; SERVO the
  *        surfaces).  An IOmcu older than LINK_MINOR_ARM_ROLE takes
  *        LINK_ARM_ALL only, and arms its whole bank on it.
+ * @return the value for LINK_CT_ARM, never 0
  */
 static uint16_t arm_value_wanted(void)
 {
@@ -306,14 +324,16 @@ bool control_arm(link_msg_t *reply)
 }
 
 /**
- * @brief The magnet count of the motor under test, read from the setting at
- *        the moment of the write.
+ * @brief Write the magnet count of the motor under test, read from the setting
+ *        at the moment of the write.
  *
  * A bidirectional DShot ESC (electronic speed controller) reports electrical
  * periods and has no idea what it is bolted to, so this is the one number the
  * far end cannot work out and the near end already has, in the Motor poles
- * setting.  Until it arrives the IOmcu reports no speed at all rather
- * than a speed derived from a guess.
+ * setting.  Until it arrives the IOmcu reports no speed at all rather than a
+ * speed derived from a guess.
+ * @param reply receives the answer
+ * @return true when the IOmcu acknowledged the write
  */
 static bool control_write_poles(link_msg_t *reply)
 {
@@ -388,10 +408,13 @@ static uint32_t s_pulse_alert_gen;
  * Read, change, write: the page is read back, the throttle channels take the
  * two values (outputs_chan_cfg_set_throttle_range()) and every other channel
  * keeps what it holds -- a servo's range the SERVO screen named included.
- * Nothing is written when nothing changed, which is the case at every
- * link-up after the first: the far end keeps the page in flash.
+ * Nothing is written when nothing changed, which is the case at every link-up
+ * after the first: the far end keeps the page in flash.
  *
- * Returns how it went; the alerts for a refusal are said here.
+ * The alerts for a refusal are said here.
+ * @param lo the pulse at 0% throttle, us
+ * @param hi the pulse at 100% throttle, us
+ * @return how it went
  */
 static endpoints_outcome_t endpoints_pay(uint16_t lo, uint16_t hi)
 {
@@ -619,6 +642,8 @@ static void exchange_unanswered(void)
  * open, write, close -- each of which can block for as long as the card
  * takes.  A queue that is full drops the line: a report is worth less than
  * the beat, and the next one is 5s away.
+ * @param line the line, terminated, without a line feed; cut at 207
+ *        characters, LOG_NOTE_MAX less the terminator
  */
 static void debug_log(const char *line)
 {
@@ -634,14 +659,23 @@ static void debug_log(const char *line)
     (void)xQueueSend(s_note_q, note, 0);
 }
 
-/** @brief Format @p v as decimal text in @p out; returns @p out. */
+/**
+ * @brief Format @p v as decimal text.
+ * @param out receives the terminated text; 11 bytes hold every value
+ * @param n its size in bytes
+ * @param v the value
+ * @return @p out
+ */
 static const char *u32(char *out, size_t n, uint32_t v)
 {
     snprintf(out, n, "%lu", (unsigned long)v);
     return out;
 }
 
-/** @brief What can_twai_recover() found, in the screen's vocabulary. */
+/**
+ * @brief What can_twai_recover() found, in the screen's vocabulary.
+ * @return the bus's state; BUSFAULT_BUS_UNKNOWN when it does not read
+ */
 static busfault_bus_t bus_state(void)
 {
     switch (can_twai_health()) {

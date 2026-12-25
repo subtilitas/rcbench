@@ -97,7 +97,10 @@ typedef struct {
     uint32_t      seq;  /**< Its number. */
 } queued_t;
 
-/** @brief Milliseconds since boot, truncated to 32 bits. */
+/**
+ * @brief Milliseconds since boot, truncated to 32 bits.
+ * @return the time in ms; wraps after 49.7 days
+ */
 static uint32_t now_ms(void)
 {
     return (uint32_t)(esp_timer_get_time() / 1000);
@@ -105,7 +108,12 @@ static uint32_t now_ms(void)
 
 static touch_state_t s_touch;  /**< The driver's one instance. */
 
-/** @brief Run the tracker over @p pts and queue its events, numbered. */
+/**
+ * @brief Run the tracker over @p pts, keep them as the current contacts and
+ *        queue the tracker's events, numbered.
+ * @param pts the contacts in panel pixels; may hold none
+ * @param count how many, 0 to TOUCH_MAX_POINTS
+ */
 static void publish(const touch_point_t *pts, int count)
 {
     touch_event_t evts[TOUCH_MAX_POINTS * 2];
@@ -160,6 +168,7 @@ static void crop_and_publish(touch_point_t *pts, int count)
 /**
  * @brief Read the controller every poll_interval_ms and publish its contacts
  *        until touch_deinit().
+ * @param arg unused
  */
 static void touch_task(void *arg)
 {

@@ -58,7 +58,10 @@ static atomic_uint s_rx_minor;
 /** @brief Its capability bitmap, with the minor. */
 static atomic_uint s_rx_caps;
 
-/** @brief The panel's count of STOPs, for the pass-through's module. */
+/**
+ * @brief The panel's count of STOPs, for the pass-through's module.
+ * @return arming_stop_count(), which only grows until it wraps at 2^32
+ */
 static uint32_t stops_now(void)
 {
     return arming_stop_count(&s_arm);

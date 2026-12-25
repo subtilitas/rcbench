@@ -102,6 +102,10 @@ static unsigned          s_draw_seen;      /**< the publication the UI task last
 /**
  * @brief Publish @p bytes of @p src for @p board, or nothing for a NULL @p
  *        src.
+ * @param board LINK_ID_HARDWARE of the board the drawing shows
+ * @param src the drawing; NULL takes the published one away
+ * @param bytes its size; 0 or more than LINK_DRAW_MAX_BYTES counts as no
+ *        drawing
  */
 static void draw_publish(uint16_t board, const uint8_t *src, uint32_t bytes)
 {
@@ -225,7 +229,15 @@ void art_stop(const char *why)
  * shared/artwork, where the suite runs it against a device in memory and can
  * stop the link at a chosen transaction; this is the two calls it needs.
  */
-/** @brief The fetch's read of a page over the link. */
+/**
+ * @brief The fetch's read of a page over the link.
+ * @param ctx unused
+ * @param page the page
+ * @param count registers to read, from register 0
+ * @param regs receives them
+ * @return true when the IOmcu answered with data; false for no answer or a
+ *         refusal
+ */
 static bool art_link_read(void *ctx, uint8_t page, uint8_t count,
                           uint16_t *regs)
 {
@@ -240,7 +252,15 @@ static bool art_link_read(void *ctx, uint8_t page, uint8_t count,
     return true;
 }
 
-/** @brief The fetch's write of one register over the link. */
+/**
+ * @brief The fetch's write of one register over the link.
+ * @param ctx unused
+ * @param page the page
+ * @param reg the register
+ * @param value its new value
+ * @return true when the IOmcu acknowledged the write; false for no answer or a
+ *         refusal
+ */
 static bool art_link_write(void *ctx, uint8_t page, uint8_t reg,
                            uint16_t value)
 {

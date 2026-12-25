@@ -17,8 +17,11 @@
 #include "lwip/sockets.h"
 
 /**
- * @brief wa_sink_t's put hook: send @p n bytes without waiting; returns the
- *        bytes sent, 0 when the socket has no room, -1 on an error.
+ * @brief wa_sink_t's put hook: send @p n bytes without waiting.
+ * @param ctx the wifi_sock_t
+ * @param p the bytes
+ * @param n how many
+ * @return the bytes the socket took; 0 when it has no room; -1 on an error
  */
 static int32_t sock_put(void *ctx, const uint8_t *p, uint32_t n)
 {
@@ -32,6 +35,12 @@ static int32_t sock_put(void *ctx, const uint8_t *p, uint32_t n)
 
 /**
  * @brief Up to @p wait_ms for room to write, or for the receiver to close.
+ * @param fd the socket
+ * @param rd receives whether there is something to read and no room to write;
+ *        NULL waits for room alone
+ * @param wait_ms the longest wait, in ms
+ * @return select()'s answer: more than 0 for an event, 0 when the time passed,
+ *         below 0 on an error
  */
 static int wait_for(int fd, fd_set *rd, uint32_t wait_ms)
 {
@@ -54,8 +63,14 @@ static int wait_for(int fd, fd_set *rd, uint32_t wait_ms)
 }
 
 /**
- * @brief wa_sink_t's wait hook: wait up to @p wait_ms for room or for the
- *        receiver to close.
+ * @brief wa_sink_t's wait hook: wait for room or for the receiver to close.
+ *
+ * Bytes the receiver sends in the meantime start one more wait, for room
+ * alone, so a call takes twice @p wait_ms at most.
+ * @param ctx the wifi_sock_t
+ * @param wait_ms the longest single wait, in ms
+ * @return WA_WAIT_READY with room, WA_WAIT_IDLE when the time passed,
+ *         WA_WAIT_GONE for a closed or failed connection
  */
 static wa_wait_t sock_wait(void *ctx, uint32_t wait_ms)
 {
@@ -85,14 +100,22 @@ static wa_wait_t sock_wait(void *ctx, uint32_t wait_ms)
     return WA_WAIT_READY;
 }
 
-/** @brief wa_sink_t's stop hook: whether the radio is going off. */
+/**
+ * @brief wa_sink_t's stop hook: whether the radio is going off.
+ * @param ctx the wifi_sock_t
+ * @return true when the transfer is to end now
+ */
 static bool sock_stop(void *ctx)
 {
     const wifi_sock_t *c = ctx;
     return atomic_load(c->abort);
 }
 
-/** @brief wa_sink_t's clock hook. */
+/**
+ * @brief wa_sink_t's clock hook.
+ * @param ctx unused
+ * @return ms since boot; wraps after 49.7 days
+ */
 static uint32_t sock_now(void *ctx)
 {
     (void)ctx;

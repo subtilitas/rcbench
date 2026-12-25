@@ -100,6 +100,7 @@ static struct {
 /**
  * @brief The lock, made at the first storage_init() or storage_check(): the
  *        splash's, on app_main, before any task that reaches the card exists.
+ * @return true when the lock exists; false when there is no memory for it
  */
 static bool lock_ready(void)
 {
@@ -121,7 +122,11 @@ static void unlock(void)
     (void)xSemaphoreGive(s.lock);
 }
 
-/** @brief Store the card's state for the readers without the lock. */
+/**
+ * @brief Store the card's state for the readers without the lock.
+ * @param state the card's state, returned by storage_card_state() while no
+ *        volume is mounted
+ */
 static void set_state(card_state_t state)
 {
     atomic_store(&s.state_now, (int)state);
@@ -141,7 +146,10 @@ static void publish(void)
  */
 static portMUX_TYPE s_name_mux = portMUX_INITIALIZER_UNLOCKED;
 
-/** @brief Set the volume's name under s_name_mux. */
+/**
+ * @brief Set the volume's name under s_name_mux.
+ * @param name the name; cut at the room of s.name
+ */
 static void name_set(const char *name)
 {
     taskENTER_CRITICAL(&s_name_mux);
@@ -185,6 +193,8 @@ static void read_name(void)
  *        FAT32 or exFAT.  After the mount's fat_usage(), whose f_getfree()
  *        counts a FAT32 volume's free clusters once per mount when the volume
  *        does not say; this call then reads the count FatFs keeps.
+ * @return the format's name, or "format unread" when FatFs gives no volume or
+ *         an unknown type
  */
 static const char *volume_format(void)
 {
@@ -295,7 +305,12 @@ static void mount_failed(esp_err_t err, const sdmmc_host_t *host,
     }
 }
 
-/** @brief Read the volume's total and free bytes from FatFs. */
+/**
+ * @brief Read the volume's total and free bytes from FatFs.
+ * @param total receives the volume's size in bytes
+ * @param freebytes receives the free bytes
+ * @return true when both were read; false leaves the two outputs as they were
+ */
 static bool fat_usage(uint64_t *total, uint64_t *freebytes)
 {
     uint64_t t = 0;
@@ -442,6 +457,8 @@ static void unmount_locked(void)
  *        s.lock.  The state is stored before the flag the readers without the
  *        lock go by.  Unmounted at once when nothing holds it, at the last
  *        release otherwise.
+ * @param state what storage_card_state() returns from now on: CARD_STATE_NONE
+ *        or CARD_STATE_UNREADABLE
  */
 static void drop_locked(card_state_t state)
 {
@@ -455,7 +472,9 @@ static void drop_locked(card_state_t state)
 
 /**
  * @brief The card the volume was mounted from does not answer: taken out or
- *        swapped.  @p fr is what FatFs said; @p how the call that found it.
+ *        swapped.
+ * @param fr FatFs's answer (FRESULT) that showed it, for the log line
+ * @param how the call that found it, for the log line
  */
 static void lose_locked(int fr, const char *how)
 {
@@ -483,6 +502,8 @@ static void lose_locked(int fr, const char *how)
  * traffic.  ESP-IDF says that at E level, "Check status failed (0x107)";
  * a card looked for and gone is not a fault, so those tags are quiet for
  * the call.
+ * @return FatFs's answer (FRESULT): FR_OK for a card that answers, and for a
+ *         volume without a drive number, which is not asked
  */
 static int probe_locked(void)
 {
@@ -507,6 +528,8 @@ static int probe_locked(void)
 /**
  * @brief FatFs's answers that say the card stopped answering rather than that
  *        a name or the volume's contents are wrong.
+ * @param fr FatFs's answer (FRESULT)
+ * @return true for FR_DISK_ERR, FR_NOT_READY and FR_INVALID_OBJECT
  */
 static bool removal_shaped(int fr)
 {
@@ -730,7 +753,8 @@ uint64_t storage_free_bytes(void)
  *        call, so a card that fails every read costs one mount per look and
  *        not a loop.  An answer that says neither, such as FatFs's volume
  *        lock not taken in time, leaves the volume as it is.
- *
+ * @param fr FatFs's answer (FRESULT) to the read
+ * @param how the call that read, for the log line
  * @return whether the volume was let go for a card gone and may be
  *         mounted again now.
  */

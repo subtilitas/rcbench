@@ -113,6 +113,7 @@ static void tsens_read(void)
 /**
  * @brief Steps the heartbeat generator and drives PANEL_HEARTBEAT_PIN with its
  *        level.
+ * @param alive true to go on edging; false takes the line low in this call
  */
 static void beat(bool alive)
 {
@@ -243,6 +244,7 @@ static bool touch_q_put(const touch_event_t *evt, bool lost)
  * its release does nothing.  Losses in s_touch_q itself cannot lose a STOP
  * either: this task evicts from that queue only after the event has been
  * through the STOP branch.
+ * @param n events lost, 1 or more
  */
 static void drv_lost(uint32_t n)
 {

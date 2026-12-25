@@ -45,14 +45,23 @@ static uint32_t       s_last_ms; /**< the last row's write */
 static srv_log_card_t s_mine;    /**< the word as this task keeps it */
 static char           s_line[SRV_LOG_LINE_MAX]; /**< a row as it is built */
 
-/** @brief srv_log_io_t's post: the frame task's row into the queue. */
+/**
+ * @brief srv_log_io_t's post: the frame task's row into the queue.
+ * @param ctx unused
+ * @param r the row, copied
+ * @return true when it was queued; false for a full queue
+ */
 static bool post(void *ctx, const srv_log_req_t *r)
 {
     (void)ctx;
     return s_q != NULL && xQueueSend(s_q, r, 0) == pdTRUE;
 }
 
-/** @brief The screen's read of the logger's word. */
+/**
+ * @brief The screen's read of the logger's word.
+ * @param ctx unused
+ * @param out receives the logger's word on the log and its file
+ */
 static void card(void *ctx, srv_log_card_t *out)
 {
     (void)ctx;
@@ -69,8 +78,12 @@ static void publish(void)
     taskEXIT_CRITICAL(&s_mux);
 }
 
-/** @brief srv_log_io_t's level: stored before the log's first row is
- *         posted, so the logger never closes a file its rows still open. */
+/**
+ * @brief srv_log_io_t's level: stored before the log's first row is posted, so
+ *        the logger never closes a file its rows still open.
+ * @param ctx unused
+ * @param id the log's number (srv_log_level())
+ */
 static void level(void *ctx, uint32_t id)
 {
     (void)ctx;
@@ -90,7 +103,10 @@ void panel_srvlog_start(void)
     srvn_screen_set_log_io(&k_io, card, NULL);
 }
 
-/** @brief Commit the rows written: fsync() writes the FAT length. */
+/**
+ * @brief Commit the rows written: fsync() writes the FAT length.
+ * @return true when the rows are on the card
+ */
 static bool commit(void)
 {
     return fflush(s_fp) == 0 && fsync(fileno(s_fp)) == 0;

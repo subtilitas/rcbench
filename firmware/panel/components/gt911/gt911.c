@@ -28,7 +28,14 @@ struct gt911_dev_t {
     uint16_t addr;  /**< The address the controller answered on. */
 };
 
-/** @brief Read @p len bytes from the 16-bit register @p reg. */
+/**
+ * @brief Read @p len bytes from the 16-bit register @p reg.
+ * @param h the controller
+ * @param reg the first register; sent high byte first
+ * @param buf receives @p len bytes
+ * @param len bytes to read
+ * @return ESP_OK, or the I2C driver's error; ESP_ERR_TIMEOUT after 100ms
+ */
 static esp_err_t reg_read(gt911_handle_t h, uint16_t reg, uint8_t *buf, size_t len)
 {
     uint8_t addr[2] = { (uint8_t)(reg >> 8), (uint8_t)(reg & 0xFF) };
@@ -36,7 +43,13 @@ static esp_err_t reg_read(gt911_handle_t h, uint16_t reg, uint8_t *buf, size_t l
                                        GT911_I2C_TIMEOUT_MS);
 }
 
-/** @brief Write one byte to the 16-bit register @p reg. */
+/**
+ * @brief Write one byte to the 16-bit register @p reg.
+ * @param h the controller
+ * @param reg the register; sent high byte first
+ * @param value the byte
+ * @return ESP_OK, or the I2C driver's error; ESP_ERR_TIMEOUT after 100ms
+ */
 static esp_err_t reg_write8(gt911_handle_t h, uint16_t reg, uint8_t value)
 {
     uint8_t payload[3] = { (uint8_t)(reg >> 8), (uint8_t)(reg & 0xFF), value };
