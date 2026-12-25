@@ -223,10 +223,10 @@ void ea_render(gfx_canvas_t *c, gfx_rect_t a)
 }
 
 /** @brief The hold of a button.  @param part EA_WRITE or EA_GO
- *  @param side the side  @return it */
-static ui_hold_t *hold_of(ea_part_t part, unsigned side)
+ *  @param side the side  @return its place in ea.hold */
+static unsigned hold_of(ea_part_t part, unsigned side)
 {
-    return &ea.hold[part == EA_GO ? 2u : side];
+    return part == EA_GO ? 2u : side;
 }
 
 /** @brief A press on a button.  @param evt the DOWN  @param a the area
@@ -244,7 +244,8 @@ static bool down(const touch_event_t *evt, gfx_rect_t a)
             ea.side   = (uint8_t)side;
             ea.run_ms = s.lim.ask.from_ms;
             if (part != EA_LEAVE) {
-                ui_hold_begin(hold_of(part, side), TX_HOLD_HINT_END_WRITE);
+                ui_hold_begin(&ea.hold[hold_of(part, side)],
+                              TX_HOLD_HINT_END_WRITE);
             }
             ++s.ctrl_rev;
             return true;
@@ -283,7 +284,7 @@ bool ea_event(const touch_event_t *evt, gfx_rect_t a)
     ea.have = false;
     ++s.ctrl_rev;
     if (part != EA_LEAVE) {
-        (void)ui_hold_end(hold_of(part, side), evt, r);
+        (void)ui_hold_end(&ea.hold[hold_of(part, side)], evt, r);
     } else if (on && touch_event_is_tap_up(evt)
                && ea.run_ms == s.lim.ask.from_ms) {
         (void)lim_answer_end((uint8_t)side, false);
@@ -301,7 +302,7 @@ void ea_tick(float dt_s)
         if (h->down || ui_hold_flashing(h)) {
             ++s.ctrl_rev;
         }
-        ui_hold_flash_step(h, dt_s);
+        ui_hold_flash_step(&ea.hold[i], dt_s);
         /* The hold's own 2s and nothing else says yes. */
         if (ui_hold_tick(h, dt_s) && ea.have) {
             ui_hold_spend(h);
