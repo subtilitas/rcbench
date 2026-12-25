@@ -15,7 +15,6 @@
 #include "about_screen.h"
 #include "analyser_screen.h"
 #include "balance_screen.h"
-#include "battery_screen.h"
 #include "board_ask.h"
 #include "busfault_screen.h"
 #include "coproc_update_screen.h"
@@ -117,7 +116,6 @@ const ui_screen_t *ui_router_screen(ui_screen_id_t id)
     case SCREEN_SERVO:    return servo_screen();
     case SCREEN_ANALYSER: return analyser_screen();
     case SCREEN_BALANCE:  return balance_screen();
-    case SCREEN_BATTERY:  return battery_screen();
     case SCREEN_LOGS:     return log_viewer_screen();
     case SCREEN_SETUP:    return settings_screen();
     case SCREEN_OUTPUTS:  return outputs_view_screen();
@@ -166,7 +164,6 @@ void ui_router_screens_invalidate(void)
     about_screen_invalidate();
     analyser_invalidate();
     balance_invalidate();
-    battery_invalidate();
     servo_invalidate();
     outputs_screen_invalidate();
     picker_screen_invalidate();

@@ -473,7 +473,7 @@ Bildschirme:
 
 | Bildschirm | Einträge, in Drehrichtung |
 | --- | --- |
-| das Menü | seine 8 Kacheln, Zeile für Zeile |
+| das Menü | seine 7 Kacheln, Zeile für Zeile |
 | die Kacheln von SETUP | die Kacheln, dann SAVE, solange Speichern angeboten ist |
 | eine Liste von SETUP | ihre Zeilen, dann RESET und SAVE; auf SENSORS und WIRELESS zuerst die Einträge links; keine, solange die Tastatur einer Zeile offen ist |
 | SERVO | die 8 Kacheln, dann SETTINGS; die offene SETTINGS-Liste wie eine Liste von SETUP |

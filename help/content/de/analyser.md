@@ -61,7 +61,7 @@ DURCHLEITUNG nimmt S.BUS, SUMD, CRSF und PPM. Bei AUTO nimmt sie den Bus, den AU
 
 ![Die Servoversorgung an, der Prüfstand ARMED von RECEIVER aus](view:analyser-sup-on-armed-raw-rbmod)
 
-DURCHLEITUNG und ARM schalten keine Versorgung. Die Servos an den zugeordneten Ausgängen laufen am PD mini oder an einem eigenen BEC (battery eliminator circuit). Das Feld rechts von PROG 5V schaltet den PD mini für die Servoausgänge an J2 ein: Halte `6.00V EIN` für 2s. Der Knopf nennt die Spannung, die Zeile daneben beide Sollwerte, `SOLL 6.00V  GRENZE 2.00A`; geändert werden sie auf [SUPPLY](supply.md). Bei eingeschaltetem Ausgang zeigt die Zeile die gemessenen Volt, Ampere und Watt, und `6.00V AUS` wirkt beim Drücken. Beim Verlassen von RECEIVER geht aus, was du hier eingeschaltet hast.
+DURCHLEITUNG und ARM schalten keine Versorgung. Die Servos an den zugeordneten Ausgängen laufen am PD mini oder an einem eigenen BEC (battery eliminator circuit). Das Feld rechts von PROG 5V schaltet den PD mini für die Servoausgänge an J2 ein: Halte `6.00V EIN` für 2s. Der Knopf nennt die Spannung, die Zeile daneben beide Sollwerte, `SOLL 6.00V  GRENZE 2.00A`; geändert werden sie auf [SUPPLY](supply.md). Bei eingeschaltetem Ausgang zeigt die Zeile die gemessenen Volt, Ampere und Watt, und `6.00V AUS` wirkt beim Drücken. DISARM schaltet den PD mini und PROG 5V aus, egal welche Seite sie eingeschaltet hat: Die Servos an J2 und ein Empfänger an PROG 5V verlieren ihre Versorgung. Halte vor dem nächsten ARM jedes EIN wieder für 2s. Servos an einem eigenen BEC behalten ihre Versorgung. Beim Verlassen von RECEIVER geht aus, was du hier eingeschaltet hast.
 
 | Zeile | Bedeutung |
 |---|---|

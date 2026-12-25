@@ -920,7 +920,8 @@ TEST_CASE(every_tile_line_names_content_and_no_count)
             CHECK(strpbrk(t, "0123456789%") == NULL);
         }
         for (int i = 0; i < 8; ++i) {
-            CHECK(strpbrk(overview_screen_tile_line(i), "%") == NULL);
+            const char *line = overview_screen_tile_line(i);
+            CHECK(line == NULL || strpbrk(line, "%") == NULL);
         }
     }
     ui_text_set_language(UI_LANG_EN);

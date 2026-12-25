@@ -42,7 +42,6 @@ typedef enum {
     SCREEN_LOGS,         /**< LOGS: the card's log files, as a list and as
                               plots */
     SCREEN_SETUP,        /**< SETUP: the settings, behind a hub of tiles */
-    SCREEN_BATTERY,      /**< BATTERY: the voltage of each cell of a pack */
     SCREEN_BALANCE,      /**< BALANCE: the correction for an unbalanced
                               rotor */
     SCREEN_OUTPUTS,      /**< OUTPUTS: which pin carries which protocol;

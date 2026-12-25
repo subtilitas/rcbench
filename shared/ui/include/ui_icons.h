@@ -81,15 +81,6 @@ void ui_icon_chip(gfx_canvas_t *c, int x, int y, int size, gfx_color_t color);
  */
 void ui_icon_sliders(gfx_canvas_t *c, int x, int y, int size, gfx_color_t color);
 /**
- * @brief The battery glyph: a cell with its terminal and three bars.
- * @param c      the canvas
- * @param x      the icon's center, x
- * @param y      the icon's center, y
- * @param size   the box's side, px
- * @param color  the colour
- */
-void ui_icon_battery(gfx_canvas_t *c, int x, int y, int size, gfx_color_t color);
-/**
  * @brief The balance glyph: a disc with an off-center mass and two
  *        correction ticks.
  * @param c      the canvas

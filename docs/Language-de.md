@@ -58,7 +58,7 @@ passen.
   der Sweep-Knopf eines angehaltenen Sweeps, ist ein Zustand und nicht die
   Bedienung und heißt PAUSIERT; PAUSE, die Bedienung, bleibt Englisch.
 - Die Seitentitel: MOTOR & ESC, SERVO, SUPPLY, RECEIVER, LOGS, SETUP,
-  BATTERY, BALANCE, OUTPUTS, SENSORS, SD CARD, WI-FI, FILES, UPDATES, UPDATE,
+  BALANCE, OUTPUTS, SENSORS, SD CARD, WI-FI, FILES, UPDATES, UPDATE,
   PANEL UPDATE, SERVO NODE, ABOUT, BACKUP, LAYOUT, SEARCH, SETUP CODE,
   IOMCU, PLANE, KST, HITEC, und LIVE, SWEEP, TEST, LIMIT RUN und RUDDER
   von SERVO; RUDDER AUTO heißt RUDER AUTO. Der Lauf selbst
@@ -145,7 +145,7 @@ entfernt, senkt `tools/check_texts.py --update` die Zahlen.
 | output | Ausgang | | |
 | channel | Kanal | | |
 | input, wiring | Eingang, Anschlüsse | der Eingang eines Netzteils; die Anschlüsse des PD mini | |
-| pack, cell, spread | Akku, Zelle, Unterschied | der Unterschied ist der zwischen den Zellen | |
+| pack, cell | Akku, Zelle | | |
 | device under test | Prüfling | | |
 | model | Modell | ein Flugmodell, ein ESC-Produkt | |
 | terminator, branch | Abschluss, Stichleitung | eines Busses | |

@@ -163,7 +163,6 @@ set(SRCS
     rx_pick.c
     rx_auto.c
     balance_screen.c
-    battery_screen.c
     esc_stick_pages.c
     esc_stick_panel.c
     esc_stick_list.c

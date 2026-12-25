@@ -858,9 +858,8 @@ TEST_CASE(every_tile_icon_is_centered_over_its_name)
         { ui_icon_motor, "MOTOR & ESC" }, { ui_icon_servo, "SERVO" },
         { ui_icon_supply, "SUPPLY" },     { ui_icon_chart, "RECEIVER" },
         { ui_icon_record, "LOGS" },       { ui_icon_sliders, "SETUP" },
-        { ui_icon_battery, "BATTERY" },   { ui_icon_balance, "BALANCE" },
-        { ui_icon_chart, "SD CARD" },     { ui_icon_list, "OUTPUTS" },
-        { ui_icon_wifi, "WI-FI" },
+        { ui_icon_balance, "BALANCE" },   { ui_icon_chart, "SD CARD" },
+        { ui_icon_list, "OUTPUTS" },      { ui_icon_wifi, "WI-FI" },
     };
     /* The menu's tile, 243 x 255px: the 40px icon 30px down, the name
      * in the head face at 84 (overview_screen.c). */

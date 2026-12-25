@@ -12,7 +12,7 @@ Das Menü ist die Startseite des Panels. Es öffnet sich nach dem Splash und ent
 
 ![Das Menü bei bestehender Verbindung](view:overview)
 
-Acht Kacheln zu je 243 x 255px, in 4 Spalten und 2 Reihen: die Werkbänke in der ersten Reihe, die Instrumente in der zweiten, LOGS über SETUP in der letzten Spalte.
+Sieben Kacheln in 2 Reihen: die Werkbänke MOTOR & ESC, SERVO und SUPPLY in der ersten Reihe, die Instrumente RECEIVER und BALANCE in der zweiten, LOGS über SETUP in der letzten Spalte.
 
 | Kachel | Zeile unter dem Namen | Seite |
 |---|---|---|
@@ -21,7 +21,6 @@ Acht Kacheln zu je 243 x 255px, in 4 Spalten und 2 Reihen: die Werkbänke in der
 | SUPPLY | V/A einstellen, aufzeichnen | [Netzteil](supply.md) |
 | LOGS | Läufe, Dateien | [Logs](logs.md) |
 | RECEIVER | S.BUS, PPM, Frames | [Receiver](analyser.md) |
-| BATTERY | Zellen, iR, mAh | [Akku](battery.md) |
 | BALANCE | Vibration, Phase | [Wuchten](balance.md) |
 | SETUP | Panel, Pins, Karte, WLAN | [Setup](setup.md) |
 
@@ -31,7 +30,7 @@ Eine Kachel öffnet sich, wenn du den Finger auf derselben Kachel anhebst, auf d
 
 ## Die Marke SIMULIERT
 
-Die Markierung SIMULIERT bedeutet, dass der IOmcu für diese Seite keine Fähigkeit meldet oder dass ihr Sensor deaktiviert ist. Für MOTOR & ESC zählt auch das Leistungsmodul als Sensor des Akkus ([Wireless](setup-wireless.md#das-leistungsmodul)). Sie beschreibt nicht jeden angezeigten Wert. BATTERY trägt die Markierung und zeigt keine Werte. SERVO kann ohne Markierung erscheinen und dennoch das Netzteilmodell des Panels als Quelle für die Servoschiene verwenden, wenn weder ein PD mini noch ein INA3221 aktiviert ist. Jede Seite nennt die Quelle ihrer Messwerte.
+Die Markierung SIMULIERT bedeutet, dass der IOmcu für diese Seite keine Fähigkeit meldet oder dass ihr Sensor deaktiviert ist. Für MOTOR & ESC zählt auch das Leistungsmodul als Sensor des Akkus ([Wireless](setup-wireless.md#das-leistungsmodul)). Sie beschreibt nicht jeden angezeigten Wert. SERVO kann ohne Markierung erscheinen und dennoch das Netzteilmodell des Panels als Quelle für die Servoschiene verwenden, wenn weder ein PD mini noch ein INA3221 aktiviert ist. Jede Seite nennt die Quelle ihrer Messwerte.
 
 Die Markierung richtet sich nach den Fähigkeits-Bits, die der IOmcu beim Verbindungsaufbau meldet:
 
@@ -42,7 +41,6 @@ Die Markierung richtet sich nach den Fähigkeits-Bits, die der IOmcu beim Verbin
 | SUPPLY | der PD mini im Abschnitt PD MINI der SUPPLY-Optionen eingeschaltet ist |
 | RECEIVER | der IOmcu die Empfänger-Pages bedient: das Modul RP2350-CAN, von Hand verdrahtet oder auf dem rbmod-Carrier, ab Link-Protokoll 4.51 |
 | BALANCE | Auswuchtmodul EIN ist und ein Modul unter SETUP, WIRELESS gebunden |
-| BATTERY | in diesem Release nie: kein IOmcu meldet diese Fähigkeit |
 | LOGS, SETUP | nie markiert: sie enthalten keine Messung |
 
 Ein Sensor des Akkus zählt, wie er eingestellt ist, ob er antwortet oder nicht: Ein eingeschalteter INA228 ohne Antwort oder ein gebundenes Modul ohne Verbindung lässt MOTOR & ESC ohne Marke. Wenn kein IOmcu antwortet, tragen auch MOTOR & ESC, SERVO und RECEIVER die Markierung. Bei SUPPLY hängt sie allein von der Einstellung PD mini ab, unabhängig von der Verbindung.

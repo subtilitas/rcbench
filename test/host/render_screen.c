@@ -76,7 +76,6 @@
 #include "balance_screen.h"
 #include "motor_balance.h"
 #include "node_balance.h"
-#include "battery_screen.h"
 #include "analyser_screen.h"
 #include "rx_link.h"
 #include "instruments_spots.h"
@@ -2803,7 +2802,6 @@ static ui_screen_id_t id_of(const char *name)
         { "logs",       SCREEN_LOGS },
         { "files",      SCREEN_FILES },
         { "setup",      SCREEN_SETUP },
-        { "battery",    SCREEN_BATTERY },
         { "balance",    SCREEN_BALANCE },
         { "outputs",    SCREEN_OUTPUTS },
         { "busfault",   SCREEN_BUSFAULT },
@@ -4489,42 +4487,12 @@ static void pose_motor_tools(ui_screen_id_t id, const char *view)
 }
 
 /**
- * @brief BATTERY, SETUP's leave and dirty views and BUSFAULT.
+ * @brief SETUP's leave and dirty views and BUSFAULT.
  * @param id   The screen of the shot.
  * @param view The golden's name.
  */
 static void pose_bench_views(ui_screen_id_t id, const char *view)
 {
-    /* battery-none: no cell monitor, as on a bench, where no firmware feeds
-     * the screen. */
-    if (id == SCREEN_BATTERY && strcmp(view, "battery-none") != 0) {
-        /*
-         * A 6S pack with one cell 40mV down under load, the case the screen
-         * exists to show.  At rest the six voltages agree to two decimals.
-         */
-        battery_state_t b;
-        memset(&b, 0, sizeof(b));
-        b.cells = 6;
-        static const float v[6]  = { 3.812f, 3.806f, 3.771f, 3.818f,
-                                     3.809f, 3.815f };
-        static const float ir[6] = { 2.1f, 2.2f, 4.8f, 2.0f, 2.2f, 2.1f };
-        for (int i = 0; i < 6; ++i) {
-            b.volts[i] = v[i];
-            b.milliohms[i] = ir[i];
-        }
-        /* The fit check's: the two other verdicts, the weak cell 15mV
-         * and 75mV under the next lowest. */
-        if (strcmp(view, "battery-healthy") == 0) {
-            b.volts[2] = 3.795f;
-        } else if (strcmp(view, "battery-replace") == 0) {
-            b.volts[2] = 3.731f;
-        }
-        b.capacity_mah = 5000.0f;
-        b.drawn_mah    = 1840.0f;
-        b.valid        = true;
-        battery_screen_set(&b);
-    }
-
     /*
      * SAVE is amber and pressable only while something is unwritten, and
      * grey and inert otherwise, so the shot that shows it needs a value
