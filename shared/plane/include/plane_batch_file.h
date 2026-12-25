@@ -3,9 +3,9 @@
  * @brief A batch's file, `Planes/<plane>/batch_NNN.csv`: a row a position
  *        with its result, its figures and the servo as the run left it.
  *
- * The text plane_batch_format() writes, format 2:
+ * The text plane_batch_format() writes, format 3:
  *
- *     rcbench batch, format 2
+ *     rcbench batch, format 3
  *     # ...                                   3 comment lines
  *     batch,007
  *     run,rudder_auto                         limit_run, test
@@ -51,7 +51,8 @@
  *
  * Format 1 has neither the line `plane` nor the cells after run; it is read,
  * and what they say is not known then: neither what its throws were read
- * about, the hinge line or NODE AXIS.
+ * about, the hinge line or NODE AXIS.  Format 2 is read too; it has every
+ * cell but the last two, which are empty then.
  *
  * The file is written whole after every result.  It is read by
  * plane_file.h's rules: comments, line ends, the byte order mark, the
@@ -78,7 +79,7 @@ extern "C" {
 #endif
 
 /** @brief The format written and the newest one read. */
-#define PLANE_BATCH_FORMAT 2u
+#define PLANE_BATCH_FORMAT 3u
 /** @brief Bytes of a file at most. */
 #define PLANE_BATCH_MAX 6144u
 /** @brief Bytes of its path and the terminator, "batch_007.csv". */

@@ -78,10 +78,14 @@ static void full(bool node)
     }
 }
 
-/* The text as format 1 has it: without the line `plane` and the cells after
- * the run.  The checksum goes, as after an edit. */
-static size_t as_format_1(char *t, size_t n)
+/** @brief The text as an older format has it: format 2 without the cells
+ *         after `restore_2`, format 1 without the line `plane` and the cells
+ *         after the run.  The checksum goes, as after an edit.
+ *  @param t The text.  @param n Its length.  @param format 1 or 2.
+ *  @return The new length. */
+static size_t as_format(char *t, size_t n, unsigned format)
 {
+    const unsigned cells = format == 1u ? 30u : 40u;
     static char out[PLANE_STORE_BUF + 8u];
     size_t k = 0u, from = 0u;
     for (size_t i = 0u; i < n; ++i) {
@@ -94,13 +98,13 @@ static size_t as_format_1(char *t, size_t n)
         unsigned commas = 0u;
         for (size_t c = from; c < i && line[0] != '#'; ++c) {
             commas += t[c] == ',' ? 1u : 0u;
-            if (commas == 30u) {
+            if (commas == cells) {
                 end = c;
                 break;
             }
         }
         CHECK(!head || end < i);
-        if (strncmp(line, "plane,", 6u) != 0
+        if ((format != 1u || strncmp(line, "plane,", 6u) != 0)
             && strncmp(line, "checksum,", 9u) != 0) {
             memcpy(out + k, line, end - from);
             k += end - from;
@@ -109,9 +113,9 @@ static size_t as_format_1(char *t, size_t n)
         from = i + 1u;
     }
     out[k] = '\0';
-    char *f = strstr(out, "format 2");
+    char *f = strstr(out, "format 3");
     REQUIRE_ALLOC(f);
-    f[7] = '1';
+    f[7] = (char)('0' + format);
     memcpy(t, out, k + 1u);
     return k;
 }
@@ -198,7 +202,7 @@ TEST_CASE(format_1_is_still_read)
     for (int node = 0; node < 2; ++node) {
         full(node != 0);
         size_t n = plane_batch_format(&g_p, &g_d, g_text, sizeof(g_text));
-        n = as_format_1(g_text, n);
+        n = as_format(g_text, n, 1u);
         CHECK_EQ(plane_batch_parse(g_text, n, &g_p, &g_e).err, PLANE_FILE_OK);
         const plane_row_t *w = &g_e.row[PLANE_K_AILERON_L1];
         CHECK_STR_EQ(w->run, "rudder auto_999.csv");
@@ -208,7 +212,7 @@ TEST_CASE(format_1_is_still_read)
         CHECK_EQ(w->restore[0], 0u);
         CHECK_EQ(w->left_pct[0] + w->left_pct[1], 0u);
         CHECK(!g_e.shape.known);
-        /* What its throws were read about stays unknown in format 2. */
+        /* What its throws were read about stays unknown in format 3. */
         CHECK(w->line_unknown);
         static char t[PLANE_BATCH_MAX + 1u];
         static plane_batch_data_t two;
@@ -221,6 +225,32 @@ TEST_CASE(format_1_is_still_read)
         CHECK_EQ(plane_batch_parse(g_text, n, NULL, &g_e).err, PLANE_FILE_OK);
         CHECK_EQ(g_e.shape.target, node != 0 ? PLANE_ON_NODE : PLANE_ON_BENCH);
         /* A cell more than format 1 has. */
+        char *end = strstr(g_text, "\nend\n");
+        REQUIRE_ALLOC(end);
+        memmove(end + 2, end, strlen(end) + 1u);
+        memcpy(end, ",9", 2u);
+        CHECK_EQ(plane_batch_parse(g_text, n + 2u, &g_p, &g_e).err,
+                 PLANE_FILE_ERR_MALFORMED);
+    }
+}
+
+/* A file of 0.24.1-rc7: every cell but the shares, which are none then, and
+ * written again as format 3. */
+TEST_CASE(format_2_is_still_read)
+{
+    for (int node = 0; node < 2; ++node) {
+        full(node != 0);
+        size_t n = plane_batch_format(&g_p, &g_d, g_text, sizeof(g_text));
+        n = as_format(g_text, n, 2u);
+        CHECK(strstr(g_text, "restore_2\n") != NULL);
+        CHECK_EQ(plane_batch_parse(g_text, n, &g_p, &g_e).err, PLANE_FILE_OK);
+        CHECK(g_e.shape.known);
+        for (unsigned k = 0u; k < PLANE_KEYS; ++k) {
+            CHECK_EQ(g_e.row[k].left_pct[0] + g_e.row[k].left_pct[1], 0u);
+            g_d.row[k].left_pct[0] = g_d.row[k].left_pct[1] = 0u;
+        }
+        CHECK(same(&g_d, &g_e));
+        /* A cell more than format 2 has. */
         char *end = strstr(g_text, "\nend\n");
         REQUIRE_ALLOC(end);
         memmove(end + 2, end, strlen(end) + 1u);
@@ -243,8 +273,8 @@ static plane_file_err_t with(const char *was, const char *is)
     return (plane_file_err_t)plane_batch_parse(t, (size_t)n, NULL, &g_e).err;
 }
 
-/* What format 2 adds is held to its ranges. */
-TEST_CASE(what_format_2_adds_is_checked)
+/* What formats 2 and 3 add is held to its ranges. */
+TEST_CASE(what_formats_2_and_3_add_is_checked)
 {
     full(false);
     (void)plane_batch_format(&g_p, &g_d, g_text, PLANE_BATCH_MAX + 1u);
@@ -323,7 +353,7 @@ TEST_CASE(a_batch_brings_its_own_plane)
     CHECK_EQ(then.type, PLANE_GLIDER);
     CHECK_EQ(plane_list(&then, NULL), 16u);
     /* Format 1 does not say it: the plane of now lends its shape. */
-    n = as_format_1(g_text, n);
+    n = as_format(g_text, n, 1u);
     CHECK_EQ(plane_batch_parse(g_text, n, NULL, &g_e).err, PLANE_FILE_OK);
     plane_batch_then(&g_e, &now, &then);
     CHECK_EQ(then.type, PLANE_HELICOPTER);
@@ -393,7 +423,7 @@ TEST_CASE(a_refusal_names_the_line)
         { "", PLANE_FILE_ERR_NOT_PLANE, 1u },
         { "rcbench plane, format 1\nend\n", PLANE_FILE_ERR_NOT_PLANE, 1u },
         { "rcbench batch, format 0\nend\n", PLANE_FILE_ERR_VERSION, 1u },
-        { "rcbench batch, format 3\nend\n", PLANE_FILE_ERR_NEWER, 1u },
+        { "rcbench batch, format 4\nend\n", PLANE_FILE_ERR_NEWER, 1u },
         { "rcbench batch, format 1\nrun,test\nend\n",
           PLANE_FILE_ERR_MISSING, 2u },
         { "rcbench batch, format 1\nbatch,1000\nend\n",
@@ -739,7 +769,8 @@ int main(void)
 {
     RUN(every_cell_comes_back);
     RUN(format_1_is_still_read);
-    RUN(what_format_2_adds_is_checked);
+    RUN(format_2_is_still_read);
+    RUN(what_formats_2_and_3_add_is_checked);
     RUN(a_batch_brings_its_own_plane);
     RUN(a_damaged_file_is_refused_whole);
     RUN(a_refusal_names_the_line);

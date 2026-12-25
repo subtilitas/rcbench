@@ -10,7 +10,8 @@ history is in git.
   both sides are searched, with the pulse and the supply off. It ended as FAIL below 25%, and wrote from
   there on. The page names the end, the value and the share; HOLD 2s: WRITE IT writes it, DO NOT WRITE
   leaves it, and the other end too unless a failed run before has found which value limits which side.
-  The report, the CSV and the row of a PLANE batch say what was measured and answered
+  The report, the CSV and the row of a PLANE batch say what was measured and answered; `batch_NNN.csv` is
+  format 3 for it, formats 1 and 2 are read as before, and an older panel does not read format 3
   ([Method](docs/Servo.md#method)).
 - SERVO > PLANE > BATCH on an RSN9: the 2s hold on the panel starts a servo's run alone, with the
   panel paired and APP MODE on. The node arms for that run, port and voltage only; without port switches on it

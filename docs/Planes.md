@@ -641,10 +641,11 @@ and the name of the run's own file. At most 6,144 bytes, with a checksum. The
 next GO waits until the last result is on the card. A power loss costs at most
 the run under way.
 
-`batch_NNN.csv` is format 2; the panel reads format 1 as well, whose rows have no
+`batch_NNN.csv` is format 3; the panel reads formats 1 and 2 as well. A row of format 2 ends
+after `restore_2`; one of format 1 has no
 travel time, no holding current and no current beside the ends. The line `plane` holds
 the type, the wiring and the counts of the plane,
-`plane,glider bench 2 2 1 0 1 1 0 0 0 0 4`. After `run`, a row of format 2 has:
+`plane,glider bench 2 2 1 0 1 1 0 0 0 0 4`. After `run`, a row of format 3 has:
 
 | Column | Value |
 | --- | --- |

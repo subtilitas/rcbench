@@ -678,10 +678,11 @@ der Lauf es hinterließ, und dem Namen der Datei des Laufs. Höchstens 6.144
 Bytes, mit einer Prüfsumme. Der nächste GO wartet, bis das letzte Ergebnis auf
 der Karte ist. Ein Stromausfall kostet höchstens den laufenden Lauf.
 
-`batch_NNN.csv` hat Format 2; das Panel liest auch Format 1, dessen Zeilen keine
-Stellzeit, keinen Haltestrom und keinen Strom neben den Enden haben. Die Zeile `plane` hält
+`batch_NNN.csv` hat Format 3; das Panel liest auch Format 1 und 2. Eine Zeile von Format 2 endet
+nach `restore_2`; eine von Format 1 hat keine
+Stellzeit, keinen Haltestrom und keinen Strom neben den Enden. Die Zeile `plane` hält
 Art, Verdrahtung und Anzahlen des Modells, `plane,glider bench 2 2 1 0 1 1 0 0 0 0 4`.
-Nach `run` hat eine Zeile von Format 2:
+Nach `run` hat eine Zeile von Format 3:
 
 | Spalte | Wert |
 | --- | --- |

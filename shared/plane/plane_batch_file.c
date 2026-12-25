@@ -24,10 +24,12 @@
     "end_1000us_us,end_2000us_us,binds,bind_1000us_us,bind_2000us_us," \
     "idle_ma,peak_ma,maker,family,model,serial,value_1,value_2,neutral_dus,lower_dus,upper_dus,reversed," \
     "drive,run"
-/** @brief And since format 2. */
-#define COLUMNS COLUMNS_1 \
+/** @brief And in format 2. */
+#define COLUMNS_2 COLUMNS_1 \
     ",line_deg,travel_ms,hold_ma,free_1000us_ma,free_2000us_ma,way_1000us," \
-    "current_of,supply_v,restore_1,restore_2,left_1000us_pct,left_2000us_pct"
+    "current_of,supply_v,restore_1,restore_2"
+/** @brief And since format 3. */
+#define COLUMNS COLUMNS_2 ",left_1000us_pct,left_2000us_pct"
 /** @brief The checksum's line without its digits. */
 #define SUM "checksum,"
 /** @brief The UTF-8 byte order mark. */
@@ -51,9 +53,10 @@ enum {
     C_SUPPLY,           /**< supply_v                                  */
     C_RESTORE_1,        /**< restore_1                                 */
     C_RESTORE_2,        /**< restore_2                                 */
-    C_LEFT_1,           /**< left_1000us_pct                           */
+    CELLS_2,            /**< the cells of format 2                     */
+    C_LEFT_1 = CELLS_2, /**< left_1000us_pct                           */
     C_LEFT_2,           /**< left_2000us_pct                           */
-    CELLS               /**< the cells of format 2                     */
+    CELLS               /**< the cells of format 3                     */
 };
 
 /** @brief The results' words, by plane_state_t. */
@@ -640,7 +643,8 @@ static bool read_left(span_t c, uint8_t *pct)
     return true;
 }
 
-/** @brief The cells since format 2.  @param c The row's cells.
+/** @brief The cells since format 2, and format 3's.  @param c The row's
+ *         cells, empty for those its format has not.
  *  @param w Receives them.  @return false for one out of its range. */
 static bool read_more(const span_t *c, plane_row_t *w)
 {
@@ -666,6 +670,20 @@ static bool read_more(const span_t *c, plane_row_t *w)
     w->own = of != 0u;
     w->supply_dv = (uint8_t)v;
     return true;
+}
+
+/** @brief The cells of a row.  @param r The reader.
+ *  @return How many the file's format has. */
+static size_t cells_in(const reader_t *r)
+{
+    return r->format >= 3u ? CELLS : r->format == 2u ? CELLS_2 : CELLS_1;
+}
+
+/** @brief The rows' head.  @param r The reader.
+ *  @return The one of the file's format. */
+static const char *head_of(const reader_t *r)
+{
+    return r->format >= 3u ? COLUMNS : r->format == 2u ? COLUMNS_2 : COLUMNS_1;
 }
 
 /** @brief A line's cells.  @param line The line.  @param c Receives them.
@@ -710,7 +728,7 @@ static bool read_row(reader_t *r, span_t line)
 {
     span_t c[CELLS] = { { NULL, 0u } };
     const bool more = r->format >= 2u;
-    if (!need(r, cells_of(line, c, more ? CELLS : CELLS_1),
+    if (!need(r, cells_of(line, c, cells_in(r)),
               PLANE_FILE_ERR_MALFORMED)) {
         return false;
     }
@@ -754,8 +772,7 @@ static bool read_item(reader_t *r, span_t line)
     uint8_t w = 0u;
     if (r->items == items_of(r)) {
         ++r->items;
-        return need(r, is(bare(line), r->format >= 2u ? COLUMNS : COLUMNS_1),
-                    PLANE_FILE_ERR_MISSING);
+        return need(r, is(bare(line), head_of(r)), PLANE_FILE_ERR_MISSING);
     }
     line = bare(line);
     if (!need(r, skip(&line, k_item[r->items]), PLANE_FILE_ERR_MISSING)) {
