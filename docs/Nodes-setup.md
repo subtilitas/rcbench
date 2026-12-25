@@ -405,7 +405,8 @@ Uncapped full white is 1,738,800µA.
 second (decision D3), at priority 3: over `disp` (2), so a display frame
 of up to 50.5ms of SPI does not hold an update back, and under the BLE
 tasks (6) and `pwr`. Its stack is 3,072B. Each update reads LIGHT, takes
-the inputs under the display's lock, builds and sends a frame;
+the inputs under the values' lock (`node_vals_light()`), builds and sends a
+frame;
 `rmt_transmit()` queues the frame and returns. The RMT channel runs at
 20MHz with DMA (direct memory access) into a buffer of 1,024 symbols
 (4,096B); without a DMA channel it takes one RMT block of 48 symbols.

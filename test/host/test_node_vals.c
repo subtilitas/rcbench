@@ -6,8 +6,9 @@
  * totals and the LED strip; RESET starts the highest and lowest and the run
  * again and corrects the frame on screen; SAVE clears the frame too; the
  * hottest tile that answers, a tile out of range dropped; the calibration
- * kept when a packet has none; the language, English for another value; and
- * every call takes the lock once and gives it back.
+ * kept when a packet has none; the run's charge and energy, each in its own
+ * total; the language, English for another value; and every call takes the
+ * lock once and gives it back.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -133,7 +134,12 @@ TEST_CASE(a_reset_starts_the_extremes_and_the_run_again)
     CHECK(!g.run);
     CHECK_EQ(g.count, 20u);                 /* the windows on the graph stay */
     /* SAVE in SETUP: the frame too. */
-    window(20000, 11000u);
+    for (int k = 0; k < 20; ++k) {
+        window(20000, 11000u);
+    }
+    node_vals_graph(&g, t);
+    locked_once();
+    CHECK(g.run);
     node_vals_frame(&f);
     locked_once();
     node_vals_restart(&f);
@@ -143,6 +149,9 @@ TEST_CASE(a_reset_starts_the_extremes_and_the_run_again)
     node_vals_frame(&f);
     locked_once();
     CHECK(!f.ok);
+    node_vals_graph(&g, t);
+    locked_once();
+    CHECK(!g.run);                          /* and the run */
 }
 
 TEST_CASE(the_totals_name_the_hottest_tile_and_keep_the_calibration)
@@ -188,6 +197,41 @@ TEST_CASE(the_totals_name_the_hottest_tile_and_keep_the_calibration)
     CHECK_EQ(t.cal.adcrange, 1u);
 }
 
+TEST_CASE(the_totals_carry_the_runs_charge_and_energy_apart)
+{
+    /* 125uOhm at ADCRANGE 1 with SHUNT_CAL 4096: 625uC and 32mJ a step. */
+    const ina228_cal_t cal = { .shunt_uohm = 125u, .shunt_cal = 4096u,
+                               .adcrange = 1u };
+    rcnode_pwr_acc_t a;
+    node_vals_totals_t t;
+    nv_frame_t f;
+
+    fresh();
+    memset(&f, 0, sizeof f);
+    node_vals_restart(&f);
+    locked_once();
+    for (int k = 0; k < 20; ++k) {
+        window(20000, 11000u);
+    }
+    memset(&a, 0, sizeof a);
+    a.flags = RCNODE_AF_CHARGE_OK | RCNODE_AF_ENERGY_OK;
+    node_vals_acc(&a, &cal);
+    locked_once();
+    node_vals_totals(&t);
+    locked_once();
+    CHECK(t.acc);
+    CHECK_EQ(t.q_uc, 0);
+    CHECK_EQ(t.e_mj, 0);
+    a.charge = 1000u;
+    a.energy = 500u;
+    node_vals_acc(&a, &cal);
+    locked_once();
+    node_vals_totals(&t);
+    locked_once();
+    CHECK_EQ(t.q_uc, 625000);
+    CHECK_EQ(t.e_mj, 16000);
+}
+
 TEST_CASE(another_language_is_english)
 {
     CHECK_EQ(node_vals_lang(), RCNODE_LANG_EN);
@@ -203,6 +247,7 @@ int main(void)
     RUN(the_windows_reach_the_frame_the_graph_and_the_strip);
     RUN(a_reset_starts_the_extremes_and_the_run_again);
     RUN(the_totals_name_the_hottest_tile_and_keep_the_calibration);
+    RUN(the_totals_carry_the_runs_charge_and_energy_apart);
     RUN(another_language_is_english);
     return test_summary("node_vals");
 }

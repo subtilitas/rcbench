@@ -76,7 +76,7 @@ reserviert.
 | Untersystem | Hardware-Hälfte (`firmware/nodecore`) | Hälfte in reinem C | Host-Test |
 | --- | --- | --- | --- |
 | Display | `lcd/nc_lcd.c`, `ili9341.c`, `gc9a01.c`, `st77916.c`, `st7789.c` | keine; die Gesichter zeichnen `shared/gfx` und `shared/dial` | die Suiten der Gesichter |
-| Touch | `touch/nc_touch.c` | `shared/touch/ft5x06.c`, `cst816.c`, `touch_hold.c` | `test_ft5x06`, `test_cst816`, `test_touch_hold` |
+| Touch | `touch/nc_touch.c` | `shared/touch/ft5x06.c`, `cst816.c`, `touch_hold.c`, `touch_map.c` | `test_ft5x06`, `test_cst816`, `test_touch_hold`, `test_touch_merge`; `test_nc_touch_es3c28p`, `test_nc_touch_ws185` und `test_nc_touch_ws169` bauen `nc_touch.c` gegen Ersatz für ESP-IDF |
 | Strom | `power/nc_power.c` | `shared/ncore/ncore_policy.c`, `ncore_latch.c` | `test_ncore_policy`, `test_ncore_latch`, `test_node_policy` |
 | Speicher und Konsole | `store/nc_nvs.c`, `store/nc_console.c` | `shared/ncore/ncore_store.c` | `test_ncore_store`, `test_node_store` |
 | Bluetooth LE | `ble/nc_ble.c` | keine | `test_rcnode_golden`, `test_dialknob_golden` halten die Bytes fest, die er als Advertising sendet |
@@ -105,19 +105,36 @@ Boards.
 
 ### Touch
 
-`nc_touch_add()` fügt den Controller des Boards einem I2C-Bus (Inter-Integrated
-Circuit) hinzu, den der Aufrufer besitzt, und prüft ihn; `nc_touch_read()`
-liest den ersten Punkt. Der Aufrufer setzt den Baustein zurück und bildet
-seine Koordinaten auf den Bildschirm ab. Die Registerdecoder sind reines C:
-`ft5x06.c` liest den FT6336G und den FT3267 (dieselben Register),
-`cst816.c` den CST816S und den CST816T.
+Die Anzeigemodule starten den Controller in bis zu drei Aufrufen. Was
+zwischen den Boards verschieden ist, steht in `nc_board_*.h` als die
+Konstanten `NC_TP_*`:
 
-`nc_touch_poll()` unterscheidet eine fehlgeschlagene Lesung von keinem
-Finger. Der 1.85 und der 1.69 nutzen es mit `touch_hold.c`: Eine
-fehlgeschlagene Lesung behält den letzten Zustand des Fingers für bis zu 3
-Lesungen (60ms), die nächste beendet den Finger ohne Antippen. Für
-`nc_touch_read()`, das der ES3C28P und die Dials nutzen, ist eine
-fehlgeschlagene Lesung kein Finger.
+- `nc_touch_reset()` hält `NC_PIN_TP_RST` für `NC_TP_RST_LOW_MS` auf Low und
+  wartet dann `NC_TP_RST_WAIT_MS`: 10ms und 300ms beim ES3C28P, 10ms und
+  50ms beim 1.69. Der 1.85 hat beide nicht: Sein Reset liegt am
+  I/O-Expander, und `node_ws185.c` steuert ihn.
+- `nc_touch_bus()` öffnet den I2C-Bus (Inter-Integrated Circuit) beim 1.85
+  und beim ES3C28P in der Servorolle, mit den Pull-ups des Chips, wo
+  `NC_TP_PULLUP` 1 ist. Beim ES3C28P in der Anzeigerolle liegt der Touch am
+  Bus des INA228, den `pwr` öffnet, beim 1.69 an dem Bus, den
+  `node_ws169.c` öffnet.
+- `nc_touch_start()` fügt den Controller dem Bus mit 400kHz (`NC_TOUCH_HZ`)
+  hinzu und prüft ihn. Mit `NC_TP_NO_SLEEP`, beim 1.85 und beim 1.69,
+  schaltet es vorher den automatischen Schlaf des Controllers ab.
+
+`nc_touch_point()` liest den ersten Punkt und bildet ihn auf das Bild ab:
+von `NC_TP_W` × `NC_TP_H` des Glases, gedreht um `NC_TP_ROTATION`, auf
+`NC_LCD_W` × `NC_LCD_H`, über `touch_map.c`. Es unterscheidet eine
+fehlgeschlagene Lesung von keinem Finger. Der 1.85 und der 1.69 nutzen es
+mit `touch_hold.c`: Eine fehlgeschlagene Lesung behält den letzten Zustand
+des Fingers für bis zu 3 Lesungen (60ms), die nächste beendet den Finger
+ohne Antippen. Beim ES3C28P ist eine fehlgeschlagene Lesung kein Finger.
+
+Die Dials nutzen `nc_touch_add()` und `nc_touch_read()`: Der Aufrufer
+besitzt den Bus, setzt den Baustein zurück und bildet seine Koordinaten auf
+den Bildschirm ab, und eine fehlgeschlagene Lesung ist kein Finger. Die
+Registerdecoder sind reines C: `ft5x06.c` liest den FT6336G und den FT3267
+(dieselben Register), `cst816.c` den CST816S und den CST816T.
 
 ### Strom
 
@@ -259,7 +276,11 @@ gewollten Änderung der Fakten eines Images neu ([Bauen](Building-de.md#werkzeug
 ## Ein Board hinzufügen
 
 1. `firmware/nodecore/include/nc_board_<name>.h` mit den Konstanten des
-   Boards anlegen und sein `#elif` in `nc_board.h` ergänzen.
+   Boards anlegen und sein `#elif` in `nc_board.h` ergänzen. Ein
+   Anzeigemodul mit Touch nennt `NC_TP_ADDR`, `NC_TP_W`, `NC_TP_H` und
+   `NC_TP_ROTATION`; `NC_TP_RST_LOW_MS` und `NC_TP_RST_WAIT_MS`, wo ein Pin
+   den Controller zurücksetzt; `NC_TP_PULLUP`, wo `nc_touch_bus()` den Bus
+   öffnet; `NC_TP_NO_SLEEP`, wo der Controller von selbst einschläft.
 2. Die Kconfig-Wahl des Boards (`firmware/node/main/Kconfig.projbuild` oder
    die des Dial) und eine Datei `sdkconfig.<name>` ergänzen.
 3. Für ein Modul: das `RCNODE_BOARD_*` des Boards und seine Update-Art in

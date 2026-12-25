@@ -42,8 +42,9 @@ typedef struct {
     ina228_cal_t cal;       /**< the INA228's calibration in force */
 } node_vals_totals_t;
 
-/** @brief Every value as after power-on; before `disp` starts.  `pwr` runs
- *         already: the windows it handed over are dropped. */
+/** @brief Clear the statistics and the graph; before `disp` starts.  `pwr`
+ *         runs already: the windows it handed over are dropped.  The
+ *         temperatures, the calibration and the language stay. */
 void node_vals_init(void);
 
 /**
