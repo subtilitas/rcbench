@@ -365,8 +365,10 @@ FINE CENTER is not in the panel's images: which way a KST or Chaservo servo turn
 NEUTRAL changes is not measured. `SERVO_FINE_KST_SIGN` in `servo_fine.h` closes it, and no batch
 shows the step. With the direction known it works as follows.
 
-The step follows CENTER's row and comes before the first RUDDER AUTO, for each KST or Chaservo servo
-at a programming port of the bench. It needs STANDARD pulses and a supply that the bench switches. A
+After CENTER's row each surface has the step right before its own RUDDER AUTO: FINE CENTER with the
+angle node off, then the node on and the run, then the node off and the next surface. A rudder's
+comes with the plane on its side. It is for each KST or Chaservo servo at a programming port of the
+bench. It needs STANDARD pulses and a supply that the bench switches. A
 servo plugged in later has it in place of CENTER.
 
 1. Everything is off. STANDS STRAIGHT leaves the servo as it is. The 2s hold switches the supply on

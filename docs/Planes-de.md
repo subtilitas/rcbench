@@ -383,8 +383,10 @@ FINE CENTER ist in den Images des Panels nicht enthalten: In welche Richtung ein
 Chaservo dreht, wenn sich sein NEUTRAL ändert, ist nicht gemessen. `SERVO_FINE_KST_SIGN` in
 `servo_fine.h` sperrt es, und keine Serie zeigt den Schritt. Mit bekannter Richtung arbeitet es so:
 
-Der Schritt folgt auf das Zentrieren und kommt vor dem ersten RUDER AUTO, für jedes Servo von KST oder
-Chaservo an einem Programmierport des Prüfstands. Er braucht Pulse nach STANDARD und eine Versorgung, die der
+Nach dem Zentrieren aller Servos hat jedes Ruder den Schritt direkt vor seinem eigenen RUDER AUTO: FINE
+CENTER ohne Winkelmodul, dann das Modul an das Ruder und der Lauf, dann das Modul ab und das nächste
+Ruder. Beim Seitenruder liegt das Modell dabei auf der Seite. Den Schritt gibt es für jedes Servo von KST
+oder Chaservo an einem Programmierport des Prüfstands. Er braucht Pulse nach STANDARD und eine Versorgung, die der
 Prüfstand schaltet. Ein später eingestecktes Servo hat ihn anstelle des Zentrierens.
 
 1. Alles ist aus. STEHT GERADE lässt das Servo, wie es ist. 2s Halten schaltet die Versorgung für

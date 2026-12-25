@@ -97,10 +97,10 @@ static void hold_on(plane_ctl_id_t id)
     bp_ms(40u);
 }
 
-/** @brief Straight as it is, for every servo of the round that is left. */
-static void all_straight(void)
+/** @brief This one is straight as it is: a tap where its page shows. */
+static void straight(void)
 {
-    for (int i = 0; i < 4 && pb.b.step == (uint8_t)PLANE_STEP_FINE; ++i) {
+    if (pb.b.step == (uint8_t)PLANE_STEP_FINE) {
         bp_ms(100u);
         bp_tap(PLANE_C_FINE_OK, 0);
     }
@@ -149,17 +149,14 @@ TEST_CASE(a_new_center_goes_into_the_servo_and_onto_the_card)
     bp_tap(PLANE_C_FINE_OK, 0);
     CHECK(bp_run_out());
     bp_all_off("straight");
-    CHECK_EQ(pb.b.step, PLANE_STEP_FINE);
-    CHECK_EQ(pb.b.key, PLANE_K_AILERON_R1);
-    CHECK_EQ(pb.fine.why, PLANE_FINE_WHY_NONE);
+    /* Its own run is next. */
+    CHECK_EQ(pb.b.step, PLANE_STEP_READY);
+    CHECK_EQ(pb.b.key, PLANE_K_AILERON_L1);
     CHECK(bp_batch(1u, &g_d));
     const plane_row_t *r = &g_d.row[PLANE_K_AILERON_L1];
     CHECK_EQ(r->center, PLANE_CENTER_SET);
     CHECK_NEAR((float)r->center_was_dus, 15060.0f, 3.0f);
     CHECK_EQ(r->ident.pulse_dus[SERVO_LIMRUN_P_NEUTRAL], now);
-    all_straight();
-    CHECK_EQ(pb.b.step, PLANE_STEP_READY);
-    CHECK_EQ(pb.b.key, PLANE_K_AILERON_L1);
     /* The run takes the servo for the one it was, its new center too. */
     bp_go();
     CHECK(bp_run_out());
@@ -170,9 +167,20 @@ TEST_CASE(a_new_center_goes_into_the_servo_and_onto_the_card)
     bp_ms(500u);
     CHECK(bp_batch(1u, &g_d));
     CHECK_EQ(g_d.row[PLANE_K_AILERON_L1].center, PLANE_CENTER_SET);
+    CHECK_NEAR((float)neutral_in(g_rig.sim.reg), (float)now, 1.0f);
+    /* The next one: the angle node off, its page, its own run. */
+    CHECK(!plane_batch_moves_on(&pb.b));
+    bp_tap(PLANE_C_GO_ON, 0);
+    CHECK_EQ(pb.b.step, PLANE_STEP_FINE);
+    CHECK_EQ(pb.b.key, PLANE_K_AILERON_R1);
+    CHECK_EQ(pb.fine.why, PLANE_FINE_WHY_NONE);
+    straight();
+    CHECK_EQ(pb.b.step, PLANE_STEP_READY);
+    CHECK_EQ(pb.b.key, PLANE_K_AILERON_R1);
+    bp_ms(500u);
+    CHECK(bp_batch(1u, &g_d));
     CHECK_EQ(g_d.row[PLANE_K_AILERON_R1].center, PLANE_CENTER_STRAIGHT);
     CHECK_EQ(g_d.row[PLANE_K_AILERON_R1].center_was_dus, 0u);
-    CHECK_NEAR((float)neutral_in(g_rig.sim.reg), (float)now, 1.0f);
     down();
 }
 
@@ -312,7 +320,7 @@ TEST_CASE(a_cut_write_keeps_the_servo_out_of_the_batch)
     CHECK_EQ(pb.b.step, PLANE_STEP_FINE);
     /* STANDS STRAIGHT leads to CENTER, which is refused too. */
     bp_tap(PLANE_C_FINE_OK, 0);
-    all_straight();
+    straight();
     CHECK_EQ(pb.b.step, PLANE_STEP_CENTER);
     CHECK_EQ(pb.b.key, PLANE_K_AILERON_L1);
     bp_ms(1000u);
@@ -468,7 +476,8 @@ TEST_CASE(every_page_and_every_end_reads_differently)
     down();
 }
 
-/* The batch goes on behind the surfaces that stand straight. */
+/* A surface that stands straight has its run open: a batch continued goes to
+ * its READY, and to the page of one that does not. */
 TEST_CASE(a_batch_continued_asks_for_the_rest)
 {
     up();
@@ -476,6 +485,8 @@ TEST_CASE(a_batch_continued_asks_for_the_rest)
     CHECK_EQ(pb.b.key, PLANE_K_AILERON_L1);
     bp_ms(100u);
     bp_tap(PLANE_C_FINE_OK, 0);
+    CHECK_EQ(pb.b.step, PLANE_STEP_READY);
+    bp_tap(PLANE_C_DOT, (int)PLANE_K_AILERON_R1);
     CHECK_EQ(pb.b.key, PLANE_K_AILERON_R1);
     to_linkage();
     scr->leave();                   /* as the power goes: nothing is said */
@@ -485,6 +496,10 @@ TEST_CASE(a_batch_continued_asks_for_the_rest)
     bp_ms(500u);
     CHECK_EQ(pb.b.step, PLANE_STEP_CENTER);
     bp_center();
+    CHECK_EQ(pb.b.step, PLANE_STEP_READY);  /* its center is done */
+    CHECK_EQ(pb.b.key, PLANE_K_AILERON_L1);
+    bp_ms(100u);
+    bp_tap(PLANE_C_SKIP, 0);
     CHECK_EQ(pb.b.step, PLANE_STEP_FINE);
     CHECK_EQ(pb.b.key, PLANE_K_AILERON_R1);
     down();
@@ -496,9 +511,11 @@ TEST_CASE(a_servo_plugged_in_later_and_one_without_a_name)
 {
     up();
     bp_center();
-    all_straight();
+    straight();
     CHECK_EQ(pb.b.step, PLANE_STEP_READY);
     bp_tap(PLANE_C_SKIP, 0);
+    straight();
+    CHECK_EQ(pb.b.key, PLANE_K_AILERON_R1);
     bp_tap(PLANE_C_SKIP, 0);
     CHECK_EQ(pb.b.key, PLANE_K_ELEVATOR_1);
     CHECK_EQ(pb.b.step, PLANE_STEP_PLUG);
@@ -519,8 +536,6 @@ TEST_CASE(a_servo_plugged_in_later_and_one_without_a_name)
                              "ACME-00001", NULL), PLANE_OK);
     bp_start(PLANE_RUN_RUDDER_AUTO, true);
     bp_center();
-    CHECK_EQ(pb.b.key, PLANE_K_AILERON_R1);     /* the named ones first */
-    all_straight();
     CHECK_EQ(pb.b.step, PLANE_STEP_READY);
     CHECK_EQ(pb.b.key, PLANE_K_AILERON_L1);
     bp_tap(PLANE_C_MAKER, (int)PLANE_MAKER_KST);
@@ -536,7 +551,7 @@ TEST_CASE(a_new_center_opens_a_pass_again)
 {
     up();
     bp_center();
-    all_straight();
+    straight();
     bp_go();
     CHECK(bp_run_out());
     CHECK_EQ(pb.b.ended, PLANE_ENDED_PASS);
@@ -575,7 +590,7 @@ TEST_CASE(a_step_too_far_can_be_taken_back)
     CHECK(until(PLANE_FINE_CHECK));
     bp_tap(PLANE_C_FINE_OK, 0);
     CHECK(bp_run_out());
-    all_straight();
+    straight();
     bp_go();
     CHECK(bp_run_out());
     CHECK_EQ(pb.res.code, SERVO_RUN_C_VERIFY);
