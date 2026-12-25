@@ -17750,7 +17750,7 @@ UI_TEXT(RDY_FED, 20,
 UI_TEXT(RDY_FED_WHY, 94,
     "The rail reads 3.0V or more with the PD mini off: ARM leaves it off.",
     "Die Servoschiene hat 3.0V oder mehr bei PD mini aus: ARM lässt ihn aus.")
-/* The READY rows' tags (servo_ready.c, k_tags): the state a row shows for
+/* The READY rows' tags (servo_ready_tag.c, k_tags): the state a row shows for
  * a gate text longer than its 20 cells, the label beside it.  The alert
  * band and a tap on the row keep the whole text. */
 UI_TEXT(RDY_TAG_5V_OFF, 20,

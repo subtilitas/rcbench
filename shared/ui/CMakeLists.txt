@@ -110,6 +110,7 @@ set(SRCS
     servo_orig_keep.c
     servo_ready.c
     servo_ready_line.c
+    servo_ready_tag.c
     ready_sign.c
     servo_power_view.c
     servo_prog_ready.c

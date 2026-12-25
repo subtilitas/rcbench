@@ -77,12 +77,15 @@ TEST_CASE(the_session_has_no_close_and_the_home_tag_closes_it)
     CHECK(!hitec_panel_is_open());
 }
 
-/* A PROG PORT: PORT met, SERVO red while no IOmcu answers.  OUTPUTS: PORT red with no
- * PROG PORT, the supply waiting on it, and a tap opens the PORT list. */
+/* A PROG PORT: PORT met, SERVO red while no IOmcu answers.  OUTPUTS: PORT
+ * red with no PROG PORT, the supply waiting on it, and a tap opens the PORT
+ * list. */
 TEST_CASE(the_card_names_the_port_and_outputs_is_red)
 {
     for (int lang = 0; lang < (int)UI_LANG_COUNT; ++lang) {
         on_hitec();
+        settings_set(SET_SERVO_TARGET, 1.0f);
+        servo_screen_set_drive(1u, 13u, false);
         ui_text_set_language((ui_lang_t)lang);
         CHECK_EQ(ready_count(), 4);     /* PORT, SERIES, supply, SERVO */
         CHECK_EQ(prog_ready_at(PRR_SERIES), 1);

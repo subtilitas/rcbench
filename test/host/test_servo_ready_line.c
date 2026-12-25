@@ -135,17 +135,21 @@ static const char *line_now(void)
     return ready_head_text(&h, b, sizeof(b));
 }
 
-/** @brief Whether a press on the footer's middle slot begins the hold: one
- *         refused says why in the band at once.  @return true then */
+/** @brief Whether START held for 2.2s begins its steps, the run or, on a
+ *         function with ARM, arms; what began is ended.  @return true then */
 static bool press_begins(void)
 {
-    ui_router_set_alert(NULL);
+    ready_head_t h;
     ev(SV_HOLD_X, SV_HOLD_Y, TOUCH_EVENT_DOWN, 1);
-    const char *a = ui_router_alert();
-    const bool began = a == NULL || a[0] == '\0';
-    ev(SV_HOLD_X, 200, TOUCH_EVENT_MOVE, 1);    /* let go of off it */
-    ev(SV_HOLD_X, 200, TOUCH_EVENT_UP, 1);
-    ui_router_set_alert(NULL);
+    ra_ms(2200u);
+    ready_head(&h);
+    const bool began = h.say == (uint8_t)READY_SAY_RUNNING
+                       || (drive_shown() && h.say == (uint8_t)READY_SAY_ARMED);
+    ev(SV_HOLD_X, SV_HOLD_Y, TOUCH_EVENT_UP, 1);
+    if (began) {
+        screen_tap(SV_HOLD_X, SV_HOLD_Y);       /* STOP, or DISARM */
+        ra_ms(200u);
+    }
     return began;
 }
 
@@ -238,7 +242,7 @@ TEST_CASE(a_run_and_an_armed_bench_say_so)
     ui_text_set_language(UI_LANG_DE);
     CHECK_STR_EQ(line_now(), "LÄUFT");
     ui_text_set_language(UI_LANG_EN);
-    tap(SV_HOLD_X, SV_HOLD_Y);
+    screen_tap(SV_HOLD_X, SV_HOLD_Y);
     ra_ms(200u);
     bench(SERVO_FN_LIVE, AGAINST_NONE, true);
     CHECK_STR_EQ(line_now(), "ARMED");
@@ -259,10 +263,10 @@ TEST_CASE(one_reason_is_one_red_row_on_live)
 TEST_CASE(a_meter_being_set_is_red_and_no_tap_mends_it)
 {
     bench(SERVO_FN_LIMRUN, AGAINST_NONE, false);
-    settings_set(SET_INA_W(0), (float)SENS_W_PORT_2);
-    settings_set(SET_INA_W(1), (float)SENS_W_PORT_1);
-    servo_screen_source_why(SERVO_SOURCE_WHY_SETTLING);
+    settings_set(SET_INA_FIT(0), 0.0f);
     lim_meter_note();
+    settings_set(SET_INA_FIT(0), 1.0f);
+    servo_screen_source(SERVO_SOURCE_PDMINI, 3u);
     rdy_row_t r;
     CHECK(lim_ready_row(LRR_METER, &r));
     CHECK(r.why == TR(SV_LIM_INA_SETTLES));
@@ -308,7 +312,7 @@ TEST_CASE(every_line_fits_the_card_in_each_language)
                          ready_row(i, &r) ? r.label : TR(RDY_TOLERANCE));
                 for (h.missing = 1u; h.missing <= 9u; h.missing += 8u) {
                     char b[64];
-                    CHECK(gfx_text_width(SV_FONT_LABEL,
+                    CHECK(gfx_text_width(&gfx_font_10x20,
                                          ready_head_text(&h, b, sizeof(b)), 1)
                           <= SV_RC_W - 18);
                 }

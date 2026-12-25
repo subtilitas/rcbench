@@ -23,6 +23,7 @@
 #include "band_rig.h"
 #include "prog_page_rig.h"
 #include "ready_judge.h"
+#include "servo_screen.h"
 
 /** @brief The fill of CONNECT, 3px in at its left edge.  @return the pixel */
 static gfx_color_t connect_px(void)
@@ -124,6 +125,16 @@ static void bench(why_t w, bool rail)
                                    || w == WHY_NO_PORT ? 0u : 1u);
 }
 
+/** @brief The READY card beside CONNECT: a red row where CONNECT refuses a
+ *         press and none where it takes one.  @param w the reason */
+static void card_judge(why_t w)
+{
+    servo_screen_show_fn(SERVO_FN_KST);
+    CHECK_EQ(ready_start_why() != NULL, w != WHY_NONE);
+    CHECK_EQ(ready_reds(), w == WHY_NONE ? 0u : 1u);
+    ready_judge();
+}
+
 /* Each reason, on a hold and on a tap: green goes with a press that starts,
  * grey with a reason in the band and nothing sent. */
 TEST_CASE(no_green_connect_whose_first_check_fails)
@@ -142,6 +153,7 @@ TEST_CASE(no_green_connect_whose_first_check_fails)
             CHECK_EQ(connect_px(),
                      w == WHY_NONE ? ui_action_fill(UI_ACTION_AVAILABLE)
                                    : ui_button_off_fill());
+            card_judge((why_t)w);
             ev(cx(r), cy(r), TOUCH_EVENT_DOWN, 1);
             CHECK_EQ(kst_panel_pressed(), w == WHY_NONE);
             if (w != WHY_NONE) {

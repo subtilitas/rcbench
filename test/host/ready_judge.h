@@ -8,6 +8,7 @@
  * Used by:
  * - servo_bench_rig.h
  * - servo_rauto_kst_rig.h
+ * - test_hitec_connect_grey.c
  * - test_kst_connect_grey.c
  * - test_servo_ready_line.c
  *

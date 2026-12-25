@@ -2293,7 +2293,7 @@ the alert band on a tap. On LIVE OPTIONS opens the servo profile, the
 hub's list ([Settings](#settings)).
 
 LIVE, SWEEP and RUDDER show READY under the PORT button: rows of 30px from
-y 96, each a dot, a label of 10 cells and a state of 20. LIVE has PORT,
+y 96, each a [sign](#the-signs-of-a-ready-row), a label of 10 cells and a state of 20. LIVE has PORT,
 ZERO, SUPPLY and ARM; SWEEP has PORT, SUPPLY and ARM; RUDDER has PORT,
 ANGLE, ZERO, SUPPLY and ARM. The SET row follows 4px under the last row,
 y 220 to 268 on LIVE, y 190 to 238 on SWEEP and y 250 to 298 on RUDDER:
@@ -2395,7 +2395,7 @@ the PD mini, and the steps arm.
 
 RUDDER AUTO and LIMIT RUN keep the PORT button and show a READY card in
 the output card's place: rows of 30px from y 96, ten on each, the most
-the card holds above the rail line at y 404, each a dot, a label of 10
+the card holds above the rail line at y 404, each a [sign](#the-signs-of-a-ready-row), a label of 10
 cells and a state of 20. Each state sits on a raised tag 24px high, its
 right end cut at 30° from vertical, and the tags of one card share the
 left edge the widest state shown needs: its text, 9px each side and the
@@ -2414,7 +2414,7 @@ METER, ANGLE, PD MINI, STEPS, RANGE, ARM and LOG, and the rail line at y
 404. ANGLE names the angle source, refuses nothing, and a tap on it opens
 the ANGLE SOURCE list ([Servo](Servo.md#angle-source)). A tap on RANGE
 opens TEST's OPTIONS list on its RANGE row. LOG reads USER LOGS: `ON`,
-or `OFF` in amber, where a run writes no file. A tap switches it and saves
+or `OFF` behind a dash, where a run writes no file. A tap switches it and saves
 it; under a run or its start steps the tap is refused with `LOG: The run
 keeps its setting. Switch it after the run.`, and the row reads the state
 the run started with. LOG refuses nothing. Its
@@ -2922,19 +2922,19 @@ result shows its reason in the warning colour, for example
 
 The READY card names what the hold needs, one row each:
 
-| Row | Green | Amber: the hold does it | Red: the hold is refused |
+| Row | Check, or bolt while on | Arrow: the hold does it | Cross: the hold is refused |
 | --- | --- | --- | --- |
 | PORT | the port that drives the servo | PORT PWM off on a SAFE bench | a port held by a programmer; PORT PWM off while ARMED; a programming port of the rbmod carrier, whose 5V is fixed: `PROG PORTS RUN AT 5V FIXED: NO STEPS` |
 | METER | the servo rail's meter | - | - |
 | PD MINI | the output and SUPPLY's SET A, the run's current limit: `ON 2.00A` | `ON AT START 2.00A`: the PD mini off, the run's steps switch it on | no supply answering; the PD mini off with the INA3221 reading 3.0V or more on the rail: `RAIL LIVE WITH THE PD MINI OFF: FED FROM ELSEWHERE` |
-| STEPS | the steps, `4.8-6.0V, BROWN-OUT` | a step above 6.0V: a tap opens HV SERVOS ONLY | no step chosen; a step outside SUPPLY's voltage caps |
+| STEPS | the steps, `4.8-6.0V, BROWN-OUT` | a step above 6.0V, behind a triangle: a tap opens HV SERVOS ONLY | no step chosen; a step outside SUPPLY's voltage caps |
 | RANGE | the two ends in us | - | RANGE and TRAVEL place both ends at PULSE CENTER |
 | ARM | ARMED | SAFE: the hold arms | a limit run or RUDDER AUTO runs; a report still being written |
 
-A row reads red whenever one of its texts refuses the hold, and the hold is
+A row has a cross whenever one of its texts refuses the hold, and the hold is
 then grey. A tap on PORT opens the port list; a tap on STEPS opens the
 automatic test's list, or HV SERVOS ONLY for a step above 6.0V. A tap on
-PD MINI, green or amber, opens SET A's keypad within SUPPLY's caps
+PD MINI without a cross opens SET A's keypad within SUPPLY's caps
 ([Servo: The run's current limit](Servo.md#the-runs-current-limit)). A tap
 on METER while it reads PD MINI opens SETUP > SENSORS on the INA3221 part
 whose channel watches the tester's target, else the first part fitted, and
@@ -3057,6 +3057,37 @@ does not end the run; an abort switches PROG 5V off.
 ![A programmed servo](img/servo-limrun-pass.png)
 ![The servo's pulses outside PULSE MIN and PULSE MAX](img/servo-limrun-range.png)
 
+### The signs of a READY row
+
+Every READY card of SERVO and the card of a [PLANE batch](Planes.md) show a
+row's state as a sign left of its label. Each sign has a shape of its own,
+so a row reads without its color. A card with a red cross takes no START;
+a card without one does.
+
+| Sign | Color | State |
+| --- | --- | --- |
+| check | green | met |
+| cross on a disc | red | missing: it refuses START, ARM or CONNECT |
+| arrow | green | START, ARM or CONNECT does it itself, `START SWITCHES IT ON` |
+| lightning bolt | amber | an output is on through this row: the supply, the pulse, ARMED, a port a session holds |
+| dash | grey | not needed: it waits on PORT, its part is off, or its meter is silent |
+| triangle | amber | have a look: it refuses nothing |
+
+The card's first line says what comes next:
+
+| Line | Meaning |
+| --- | --- |
+| `READY` | START, ARM or CONNECT takes a press |
+| `1 MISSING: TAP METER` | one reason against it, and the row whose tap can mend it; with more, the first such row and the count, `2 MISSING: TAP PORT` |
+| `1 MISSING: ARM` | no tap on the card mends it; a tap on the row names the reason in the alert band |
+| `RUNNING` | the start's steps, the run, or a step of the session is under way |
+| `ARMED` | the bench is ARMED |
+
+RUDDER AUTO's targets have no row. Inside twice the tolerance the line
+reads `1 MISSING: TAP TOLERANCE`, the box on the left card. PLANE's card
+has the signs and no first line. The table of states and signs is
+`shared/ui/ready_sign.c`, the line `shared/ui/servo_ready_line.c`.
+
 ### Programmer
 
 ![KST's and HITEC's tiles live](img/servo-hub.png)
@@ -3092,9 +3123,9 @@ KST's and HITEC's frame around the session:
 | Part | Holds |
 | --- | --- |
 | PORT button | what the tester drives; a tap opens the PORT list, locked while the session holds the port |
-| READY card, PORT | the port line; red with `NO PROG PORT` on OUTPUTS and with `PORT WITHOUT A PIN` for a port without a pin, a tap opens the PORT list; a red dot while the session holds the port |
-| READY card, supply | PROG 5V on the rbmod carrier, PD MINI where one answers, SUPPLY otherwise. Amber `ON AT CONNECT` while off; a red dot and `ON` while on, and then a press switches it off as OUTPUT OFF does (PROG 5V not while a port holds it). KST with no supply the bench switches: amber `OFF, ON BY HAND`. Hitec D series with none: `UNCHANGED`. CLASSIC with none: red `NEEDS A PD MINI` |
-| READY card, SERVO | grey `NOT CONNECTED` before CONNECT, amber `IN PROGRESS` while a step runs, amber `NOT READ` with the port held and no servo read, the servo's model (Hitec) or type (KST, `V6?` for 20k_sel's guess) once read |
+| READY card, PORT | the port line; red with `NO PROG PORT` on OUTPUTS and with `PORT WITHOUT A PIN` for a port without a pin, a tap opens the PORT list; a bolt while the session holds the port |
+| READY card, supply | PROG 5V on the rbmod carrier, PD MINI where one answers, SUPPLY otherwise. `ON AT CONNECT` behind an arrow while off; `ON` behind a bolt while on, and then a press switches it off as OUTPUT OFF does (PROG 5V not while a port holds it). KST with no supply the bench switches: `OFF, ON BY HAND` behind a triangle. Hitec D series with none: `UNCHANGED`. CLASSIC with none: red `NEEDS A PD MINI`. Red too with SUPPLY's limits against the session, `ABOVE SUPPLY LIMITS`, and under 4.8V |
+| READY card, SERVO | grey `NOT CONNECTED` before CONNECT, red with a reason against CONNECT that is neither the port's nor the supply's (`STOP LATCHED`, `BENCH ARMED: DISARM`, `NO IOMCU LINK`), `IN PROGRESS` behind an arrow while a step runs, `NOT READ` behind a triangle with the port held and no servo read, the servo's model (Hitec) or type (KST, `V6?` for 20k_sel's guess) once read |
 | rail line | the meter's volts and amps, under the rows |
 | footer, middle | the session's WRITE n VALUES, from any tab: the same 2s hold as the session's own button, fading from green to amber; a tap shows `Hold 2s to write.` and sends nothing. While a finger is on it the session takes no press: `A finger is still on another control. Lift it first.` Grey, naming why on a tap, before CONNECT and the read, with no value changed, while a step runs, and while a page of the session or of SERVO is open |
 | footer, right | OPTIONS: KST's KST EXPERT MODE page, HITEC's Hitec series and Hitec D receive; grey while the session holds the port |
