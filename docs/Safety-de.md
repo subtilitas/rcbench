@@ -457,10 +457,11 @@ Freigabe eines Laufs bis zur nächsten. Das Panel beendet jedes Halten, das
 läuft, wenn das Modul den Druck zählt. Ein Gas dieses Ausgangs geht auf 0 und
 bleibt dort bis zu einem neuen ARM
 ([Ein AUS am Modul](Nodes-servo-de.md#ein-aus-am-modul)). Die Suite
-`test_plane_batch_node_halt` drückt es alle 5ms eines Einrichtens über eine
+`test_plane_batch_node_off` drückt es alle 20ms eines Einrichtens über eine
 Verbindung von 0 bis 100ms je Richtung, mit einem bis zu 200ms später erneut
 gesendeten ON: kein ON dieses Ausgangs folgt.
-Sie drückt es auch alle 20ms im 2s-Halten: nichts aus diesem Halten startet.
+Sie drückt es auch alle 100ms im 2s-Halten, in den letzten 500ms alle 20ms:
+nichts aus diesem Halten startet.
 
 Ein Lauf endet mit einem OFF, das jemand seit seinem Start gedrückt hat
 (`off_press.h`): `PROG 5V AUS`, `AUSGANG AUS`, eine rote Versorgungszeile

@@ -2607,14 +2607,16 @@ foreach(suite servo_run_node servo_run_node_end servo_run_node_stop
         "${CMAKE_CURRENT_SOURCE_DIR}/../../shared/ui"
         "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main")
 endforeach()
-# A STOP at every 10ms of a batch on a node that takes the panel's hold, the
-# node's own modules behind the panel's controller (node_core_far.c).  Four
-# tests of one suite take every fourth moment each.  plane_batch_node_ask: the
+# A STOP anywhere in a batch on a node that takes the panel's hold, the
+# node's own modules behind the panel's controller (node_core_far.c).  Eight
+# tests of one suite take every eighth moment each.  plane_batch_node_off: an
+# OFF pressed on that node, four tests of a fourth each.  plane_batch_node_ask: the
 # question on an end near the center on the same node.
 set(NODE_MAIN "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main")
 rcbench_suite(plane_batch_node_halt)
+rcbench_suite(plane_batch_node_off)
 rcbench_suite(plane_batch_node_ask)
-foreach(suite plane_batch_node_halt plane_batch_node_ask)
+foreach(suite plane_batch_node_halt plane_batch_node_off plane_batch_node_ask)
     target_sources(test_${suite} PRIVATE
         servo_run_probe.c
         node_ble_far.c
@@ -2640,10 +2642,12 @@ foreach(suite plane_batch_node_halt plane_batch_node_ask)
         "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/nodecore/include")
 endforeach()
 target_sources(test_plane_batch_node_ask PRIVATE servo_limit_state.c)
-foreach(part 1 2 3)
-    add_test(NAME plane_batch_node_halt_${part}
-             COMMAND test_plane_batch_node_halt ${part})
-    set_tests_properties(plane_batch_node_halt_${part} PROPERTIES
+foreach(share halt_1 halt_2 halt_3 halt_4 halt_5 halt_6 halt_7
+        off_1 off_2 off_3)
+    string(REGEX MATCH "^([a-z]+)_([0-9])$" part ${share})
+    add_test(NAME plane_batch_node_${share}
+             COMMAND test_plane_batch_node_${CMAKE_MATCH_1} ${CMAKE_MATCH_2})
+    set_tests_properties(plane_batch_node_${share} PROPERTIES
         WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}")
 endforeach()
 rcbench_suite(servo_run_test)

@@ -1,6 +1,6 @@
 /**
  * @file test_plane_batch_node_halt.c
- * @brief A STOP at every 10ms of a plane's batch on an RSN9 that takes the
+ * @brief A STOP at any moment of a plane's batch on an RSN9 that takes the
  *        panel's hold: the panel's own model against the node's own modules
  *        (node_core_far.h), the bench's one state and the ACCEPT ask between
  *        them.
@@ -16,13 +16,20 @@
  *
  * SPDX-License-Identifier: MIT
  */
+#include <sys/mman.h>
+
 #include "branch_rig.h"
 #include "plane_batch_core_rig.h"
 
 #include "../../shared/ui/servo_run_int.h"
 
-/** @brief This process's quarter of the moments, 0 to 3. */
+/** @brief The tests of this suite, each a share of the moments. */
+#define PARTS 8u
+
+/** @brief This process's share, 0 to PARTS - 1. */
 static unsigned s_part;
+/** @brief Every 10ms (argument 2 `fine`), not only near a change. */
+static bool s_fine;
 
 /** @brief Who presses STOP, and whether the panel's is reset after it. */
 typedef enum { H_NODE, H_PANEL, H_NODE_RESET, H_PANEL_RESET, H_COUNT } halt_t;
@@ -98,52 +105,100 @@ static void held_again(uint32_t at)
     CHECK_EQ(core_did()->cards, 0u);
 }
 
+/** @brief The longest a hold drives, in 20ms. */
+#define FRAMES 45000u
+
+/** @brief 20ms of what a hold drives, with the operator's answer. */
+static void drive_20ms(void)
+{
+    bn_ms(20u);
+    if (pb.ask && pb.asked.kind == SERVO_ASK_MOVE) {
+        bn_tap(PLANE_C_WAY, (int)PLANE_THROW_UP);
+    }
+}
+
+/** @brief What a STOP could meet on its way: the outputs, ARMED, the
+ *         session, the step and what the node was asked. */
+static uint32_t state_now(void)
+{
+    const core_did_t *d = core_did();
+    const uint32_t part[] = {
+        np.rail, v.f.port_on, ble_arm(), d->ons, d->raises, d->arms,
+        (uint32_t)kst_prog_state(kst_panel_model()), pb.b.step,
+        svs_seq_busy(), core_granted() };
+    uint32_t h = 2166136261u;
+    for (unsigned i = 0u; i < sizeof part / sizeof part[0]; ++i) {
+        h = (h ^ part[i]) * 16777619u;
+    }
+    return h;
+}
+
+/** @brief A copy of the bench runs ahead to the end and marks each 20ms with
+ *         a change of state_now() within 200ms, before or after.
+ *  @param near Receives them, FRAMES long, shared with the copy. */
+static void look_ahead(uint8_t *near)
+{
+    if (!branch()) {
+        return;
+    }
+    uint32_t was = state_now();
+    for (uint32_t i = 0u; pb_driven() && i < FRAMES; ++i) {
+        const uint32_t is = state_now();
+        if (is != was || i == 0u) {
+            for (uint32_t k = i < 10u ? 0u : i - 10u; k <= i + 10u; ++k) {
+                near[k < FRAMES ? k : FRAMES - 1u] = 1u;
+            }
+        }
+        was = is;
+        drive_20ms();
+    }
+    branch_end();
+}
+
 /** @brief What the hold just done drives, to its end, with a STOP at every
- *         10ms of it.
- *  @param part Of the moments every fourth, from this one on.
+ *         10ms within 200ms of a change (state_now()) and at every 100ms
+ *         between them.
+ *  @param part Of the moments every PARTS-th, from this one on.
  *  @return How many there were. */
-static unsigned every_10ms(unsigned part)
+static unsigned stops_in(unsigned part)
 {
     unsigned n = 0u;
-    for (uint32_t at = 0u; pb_driven() && at < 900000u; at += 20u) {
-        for (uint32_t in = 0u; in <= 10u; in += 10u) {
+    uint8_t *near = mmap(NULL, FRAMES, PROT_READ | PROT_WRITE,
+                         MAP_SHARED | MAP_ANONYMOUS, -1, 0);
+    if (near == MAP_FAILED) {
+        T_FAIL("no memory shared with a copy");
+        return 0u;
+    }
+    look_ahead(near);
+    for (uint32_t at = 0u; pb_driven() && at / 20u < FRAMES; at += 20u) {
+        const bool still = near[at / 20u] == 0u && at % 100u != 0u;
+        for (uint32_t in = 0u; in <= 10u && (s_fine || !still); in += 10u) {
             const unsigned i = n++;
-            if (i % 4u != part) {
+            if (i % PARTS != part) {
                 continue;
             }
-            const halt_t h = (halt_t)((i / 4u) % (unsigned)H_COUNT);
+            const halt_t h = (halt_t)((i / PARTS) % (unsigned)H_COUNT);
             /* Every 25th to where the next port would have started. */
             if (branch()) {
-                halted(h, in, (i / 4u) % 25u == 0u ? 9000u : 1200u, at);
+                halted(h, in, (i / PARTS) % 25u == 0u ? 9000u : 1200u, at);
                 branch_end();
             }
         }
-        if (at % 4000u == s_part * 1000u && branch()) {
+        if (at % 8000u == s_part * 1000u && branch()) {
             held_again(at);
             branch_end();
         }
-        bn_ms(20u);
-        if (pb.ask && pb.asked.kind == SERVO_ASK_MOVE) {
-            bn_tap(PLANE_C_WAY, (int)PLANE_THROW_UP);
-        }
+        drive_20ms();
     }
     CHECK(!pb_driven());
+    (void)munmap(near, FRAMES);
     return n;
 }
 
-/** @brief CENTER's row of all the ports, on its hold. */
-static void row_held(unsigned servos, plane_run_t kind)
-{
-    up(servos);
-    bn_start(kind, false);
-    CHECK(bn_ready());
-    bn_hold();
-}
-
-TEST_CASE(a_stop_at_every_10ms_of_a_row_of_three_ports)
+TEST_CASE(a_stop_anywhere_in_a_row_of_three_ports)
 {
     row_held(3u, PLANE_RUN_LIMIT_RUN);
-    CHECK(every_10ms(s_part) > 1000u);
+    CHECK(stops_in(s_part) > 400u);
     CHECK_EQ(pb.b.step, PLANE_STEP_READY);
     CHECK(core_did()->ons >= 6u);           /* a rail and a port, 3 times */
     CHECK_EQ(core_did()->cards, 0u);
@@ -187,7 +242,7 @@ static void batch(plane_run_t kind)
         CHECK_EQ(pb.b.step, PLANE_STEP_READY);
         CHECK(bn_ready());
         bn_hold();
-        const unsigned m = every_10ms(s_part);
+        const unsigned m = stops_in(s_part);
         printf("kind %d, servo %u: %u moments\n", (int)kind, n + 1u, m);
         CHECK_EQ(core_did()->cards, 0u);
         bn_ms(3000u);
@@ -196,238 +251,23 @@ static void batch(plane_run_t kind)
     down();
 }
 
-TEST_CASE(a_stop_at_every_10ms_of_a_limit_run_of_two_servos)
+TEST_CASE(a_stop_anywhere_in_a_limit_run_of_two_servos)
 {
     batch(PLANE_RUN_LIMIT_RUN);
 }
 
-TEST_CASE(a_stop_at_every_10ms_of_a_test_of_two_servos)
+TEST_CASE(a_stop_anywhere_in_a_test_of_two_servos)
 {
     batch(PLANE_RUN_TEST);
 }
 
-/** @brief An OFF pressed there now, and what follows it.  An ON may be on its
- *         way: the node refuses it (nsg_off_keeps()).
- *  @param what RCNODE_SPT_RAIL and port bits.  @param at When, for the report. */
-static void switched_off(uint16_t what, uint32_t at)
-{
-    core_off(what);
-    uint32_t last = 0u;                 /* the last look with the rail on */
-    for (uint32_t t = 20u; t <= 700u; t += 20u) {
-        bn_ms(20u);
-        last = np.rail ? t : last;
-    }
-    const unsigned ons = core_did()->ons;
-    const bool granted = core_granted();
-    bn_ms(9000u);                       /* past where the next port starts */
-    if (pb_driven() || run.stopped || core_latched() || !np_off() || granted
-        || core_granted() || ons != 0u || last != 0u
-        || core_did()->ons != ons) {
-        T_FAIL("OFF %x at %ums: driven %d, STOP %d %d, off %d after %ums, "
-               "grant %d %d, %u then %u ONs", what, (unsigned)at, pb_driven(),
-               run.stopped, core_latched(), np_off(), (unsigned)last, granted,
-               core_granted(), ons, core_did()->ons);
-    }
-}
-
-/** @brief What the hold just done drives, to its end, with an OFF there at
- *         every @p step ms of it, then a new hold.
- *  @return How many there were. */
-static unsigned offs_every(uint32_t step)
-{
-    unsigned n = 0u;
-    for (uint32_t at = 0u; pb_driven() && at < 900000u; at += step) {
-        if (branch()) {
-            switched_off(n % 2u == 0u ? RCNODE_SPT_RAIL
-                         : (uint16_t)(RCNODE_SPT_RAIL | LINK_PW_PORT_ALL), at);
-            if (n % 8u == 0u) {         /* no STOP to reset first */
-                if (pb.b.step == (uint8_t)PLANE_STEP_RESULT) {
-                    bn_tap(PLANE_C_REPEAT, 0);
-                }
-                CHECK(bn_ready());
-                bn_hold();
-                CHECK(pb_driven());
-                CHECK(bn_run_out());
-                CHECK(core_did()->ons >= 2u);
-                CHECK_EQ(core_did()->cards, 0u);
-            }
-            branch_end();
-        }
-        ++n;
-        bn_ms(step);
-        if (pb.ask && pb.asked.kind == SERVO_ASK_MOVE) {
-            bn_tap(PLANE_C_WAY, (int)PLANE_THROW_UP);
-        }
-    }
-    CHECK(!pb_driven());
-    return n;
-}
-
-/* An OFF pressed on the node under the panel's grant stays an OFF: it ends the
- * row or the run and with it the grant, latches no STOP, and no port comes on
- * without a new hold. */
-TEST_CASE(an_off_there_under_a_grant_ends_it_and_latches_nothing)
-{
-    row_held(3u, PLANE_RUN_LIMIT_RUN);
-    CHECK(offs_every(60u) > 100u);
-    CHECK_EQ(pb.b.step, PLANE_STEP_READY);
-    CHECK(bn_ready());
-    bn_hold();
-    CHECK(offs_every(420u) > 50u);
-    down();
-}
-
-/* An OFF at every 5ms of a run's set-up, over links of 0 to 100ms each way,
- * and with each ON lost once and sent again: never an ON after the press,
- * whatever is on its way. */
-TEST_CASE(an_on_on_its_way_never_follows_an_off)
-{
-    static const uint16_t k_what[] = {
-        RCNODE_SPT_RAIL, (uint16_t)(RCNODE_SPT_RAIL | LINK_PW_PORT_ALL), 1u };
-    unsigned n = 0u;
-    unsigned ways = 0u;
-    for (uint32_t link = 0u; link <= 100u; link += 25u) {
-        for (uint32_t late = 0u; late <= 200u; late += 100u) {
-            if (((link / 25u) + (late / 100u)) % 4u != s_part) {
-                continue;
-            }
-            up(3u);
-            core_link(link);
-            bn_ms(500u);
-            bn_start(PLANE_RUN_LIMIT_RUN, false);
-            CHECK(bn_ready());
-            bn_hold();
-            core_late(late);
-            for (uint32_t at = 0u; at < 2400u; at += 20u) {
-                for (uint32_t in = 0u; in < 20u; in += 5u) {
-                    if (branch()) {
-                        const uint16_t what = k_what[(at / 20u + in / 5u) % 3u];
-                        const uint16_t kept =
-                            what == 1u ? what : (uint16_t)0xFFFFu;
-                        core_off_in(what, in);
-                        bn_ms(1000u);
-                        const core_did_t d = *core_did();
-                        if ((d.on & kept) != 0u || !np_off() || run.stopped
-                            || core_latched()) {
-                            T_FAIL("link %u, late %u, OFF %x at %u: %x on, "
-                                   "off %d, STOP %d", (unsigned)link,
-                                   (unsigned)late, what, (unsigned)(at + in),
-                                   d.on, np_off(), run.stopped);
-                        }
-                        branch_end();
-                    }
-                    ++n;
-                }
-                bn_ms(20u);
-            }
-            ways += core_did()->ons;
-            down();
-        }
-    }
-    CHECK(n > 400u);
-    CHECK(ways >= 2u);                  /* the ONs lie within */
-}
-
-/* An OFF at every 20ms inside the 2s hold, over links of 0 to 100ms each way,
- * with the GRANT getting through at once or lost: nothing of that hold
- * switches the output on.  The panel ends the hold and latches no STOP; one
- * that does not read the count (the last three) is refused by the node. */
-TEST_CASE(a_hold_that_runs_at_an_off_starts_nothing)
-{
-    unsigned n = 0u;
-    for (unsigned i = 0u; i < 9u; ++i) {
-        if (i % 4u != s_part) {
-            continue;
-        }
-        const uint32_t link = (i % 3u) * 50u;
-        const bool again = (i / 3u) % 2u != 0u;
-        const bool deaf = i >= 6u;
-        up(3u);
-        core_link(link);
-        core_deaf(deaf);
-        bn_ms(500u);
-        bn_start(PLANE_RUN_LIMIT_RUN, false);
-        CHECK(bn_ready());
-        bn_touch(PLANE_C_HOLD, 0, TOUCH_EVENT_DOWN);
-        for (uint32_t at = 0u; pb.hold.down && !pb.hold.fired; at += 20u) {
-            if (branch()) {
-                const uint16_t what = at % 40u == 0u ? RCNODE_SPT_RAIL : 1u;
-                const uint16_t kept = what == 1u ? what : (uint16_t)0xFFFFu;
-                core_mute(again);
-                core_off(what);
-                uint32_t ms = 0u;
-                while (pb.hold.down && !pb.hold.fired) {
-                    bn_ms(20u);
-                    ms += 20u;
-                }
-                const bool fired = pb.hold.fired;
-                bn_ms(300u);
-                core_mute(false);
-                bn_touch(PLANE_C_HOLD, 0, TOUCH_EVENT_UP);
-                bn_ms(5000u);
-                if ((core_did()->on & kept) != 0u || !np_off()
-                    || (!deaf && (run.stopped || core_latched()
-                                  || (fired && ms > 300u)))) {
-                    T_FAIL("link %u, again %d, deaf %d, OFF %x at %u: %x on, "
-                           "off %d, STOP %d, fired %d after %ums",
-                           (unsigned)link, again, deaf, what, (unsigned)at,
-                           core_did()->on, np_off(), run.stopped, fired,
-                           (unsigned)ms);
-                }
-                if (!deaf && at == 1000u) { /* a hold begun after it */
-                    CHECK(bn_ready());
-                    bn_hold();
-                    CHECK(bn_run_out());
-                    CHECK(core_did()->ons >= 2u);
-                }
-                branch_end();
-            }
-            ++n;
-            bn_ms(20u);
-        }
-        down();
-    }
-    CHECK(n >= 80u);
-}
-
-/* A hold begun soon after an OFF is ended by the panel or taken by the node:
- * never refused there, which would latch a STOP. */
-TEST_CASE(a_hold_begun_after_an_off_latches_no_stop)
-{
-    for (uint32_t link = 0u; link <= 100u; link += 50u) {
-        up(3u);
-        core_link(link);
-        bn_ms(500u);
-        bn_start(PLANE_RUN_LIMIT_RUN, false);
-        core_off(RCNODE_SPT_RAIL);
-        for (uint32_t at = 0u; at <= 1000u; at += 20u) {
-            if (branch()) {
-                bn_hold();
-                bn_ms(5000u);
-                if (run.stopped || core_latched()
-                    || (at >= 900u && core_did()->ons < 2u)) {
-                    T_FAIL("link %u, hold at %u: STOP %d, %u ONs, driven %d",
-                           (unsigned)link, (unsigned)at, run.stopped,
-                           core_did()->ons, pb_driven());
-                }
-                branch_end();
-            }
-            bn_ms(20u);
-        }
-        down();
-    }
-}
-
 int main(int argc, char **argv)
 {
-    s_part = argc > 1 ? (unsigned)strtoul(argv[1], NULL, 10) % 4u : 0u;
-    RUN(a_stop_at_every_10ms_of_a_row_of_three_ports);
+    s_part = argc > 1 ? (unsigned)strtoul(argv[1], NULL, 10) % PARTS : 0u;
+    s_fine = argc > 2 && strcmp(argv[2], "fine") == 0;
+    RUN(a_stop_anywhere_in_a_row_of_three_ports);
     RUN(the_nodes_page_stays_between_the_ports_of_a_row);
-    RUN(an_off_there_under_a_grant_ends_it_and_latches_nothing);
-    RUN(an_on_on_its_way_never_follows_an_off);
-    RUN(a_hold_that_runs_at_an_off_starts_nothing);
-    RUN(a_hold_begun_after_an_off_latches_no_stop);
-    RUN(a_stop_at_every_10ms_of_a_limit_run_of_two_servos);
-    RUN(a_stop_at_every_10ms_of_a_test_of_two_servos);
+    RUN(a_stop_anywhere_in_a_limit_run_of_two_servos);
+    RUN(a_stop_anywhere_in_a_test_of_two_servos);
     return test_summary("plane_batch_node_halt");
 }

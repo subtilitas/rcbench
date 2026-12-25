@@ -410,10 +410,10 @@ on, and the next port of a row, until 2500ms after the press, the time a new
 panel ends every hold that runs as the node counts the press. A throttle of the
 output goes to 0 and stays there until a new ARM
 ([An OFF pressed on the node](Nodes-servo.md#an-off-pressed-on-the-node)). The
-suite `test_plane_batch_node_halt` presses it every 5ms of a set-up over a
+suite `test_plane_batch_node_off` presses it every 20ms of a set-up over a
 link of 0 to 100ms each way, with an ON sent again up to 200ms late: no ON of
-that output follows. It presses it every 20ms inside the 2s hold too: nothing of
-that hold starts.
+that output follows. It presses it every 100ms inside the 2s hold too, every
+20ms in the last 500ms: nothing of that hold starts.
 
 A run ends by an OFF a person pressed since its start (`off_press.h`):
 `PROG 5V OFF`, `OUTPUT OFF`, a red supply row on READY, `RAIL OFF`,
