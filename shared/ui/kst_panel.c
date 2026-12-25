@@ -242,6 +242,11 @@ const char *kpn_head_line(int i)
         return node_head_line(i, line[i]);
     }
     if (!kpn_on_port()) {
+        if (i == 0 && prog_choice_wanted()) {
+            snprintf(line[0], sizeof(line[0]), TR(SV_TARGET_PN),
+                     (unsigned)prog_choice_port());
+            return line[0];
+        }
         return i == 0 ? TR(HP_PORT_NONE) : NULL;
     }
     if (i == 0) {
@@ -731,6 +736,10 @@ static uint32_t signature(void)
     uint32_t line = 2166136261u;
 
     for (const char *t = kst_panel_status_line(0); *t != '\0'; ++t) {
+        line = (line ^ (uint8_t)*t) * 16777619u;
+    }
+    /* CONNECT's grey and its reason. */
+    for (const char *t = kpn_connect_why(); t != NULL && *t != '\0'; ++t) {
         line = (line ^ (uint8_t)*t) * 16777619u;
     }
     const uint32_t part[] = {

@@ -114,6 +114,26 @@ static void held_refused(void)
                                                      : TR(SUP_HELD_REFUSED));
 }
 
+const char *sup_on_why(void)
+{
+    if (supply_screen_port_held()) {
+        return prog_reg_esc_holds() ? TR(SUP_HELD_REFUSED_ESC)
+                                    : TR(SUP_HELD_REFUSED);
+    }
+    return s.sup.online ? NULL : TR(SUP_ON_NOT_ANSWERING);
+}
+
+/** @brief A press on the grey OUTPUT ON: its reason in the alert band, as an
+ *         alert while a port holds the supply, else as a notice. */
+static void sup_on_refused(void)
+{
+    if (supply_screen_port_held()) {
+        held_refused();
+    } else {
+        ui_action_refused(sup_on_why());
+    }
+}
+
 /**
  * @brief Where a press takes the SIMULATED line: its button, from the top of
  *        the body to the page, so the 40px button is a finger tall.
@@ -155,9 +175,9 @@ static void down(const touch_event_t *evt)
             ++s.out_rev;
             return;
         }
-        /* On is not taken while a port holds the supply. */
-        if (supply_screen_port_held()) {
-            held_refused();
+        /* The button is grey then, and a press on it names the reason. */
+        if (sup_on_why() != NULL) {
+            sup_on_refused();
             return;
         }
         sup_take(evt, P_OUTPUT);
@@ -627,7 +647,12 @@ void sup_tick(float dt_s)
     if (s.pressed == P_OUTPUT && !s.press_on && !s.own.on
         && !supply_screen_port_held()) {
         ++s.out_rev;
-        if (ui_hold_tick(&s.hold, dt_s)) {
+        if (sup_on_why() != NULL) {
+            /* The PD mini went quiet under the hold: no ON is asked. */
+            ui_hold_reset(&s.hold);
+            sup_let_go();
+            sup_on_refused();
+        } else if (ui_hold_tick(&s.hold, dt_s)) {
             sup_post_on(SUPPLY_BY_SUPPLY);
         }
     }

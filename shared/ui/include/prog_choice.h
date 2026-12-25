@@ -127,6 +127,27 @@ bool prog_choice_pick(uint8_t port);
 bool prog_choice_no_drive(uint8_t port, char *buf, size_t cap);
 
 /**
+ * @brief Whether a port of the bench is chosen that the IOmcu can take as
+ *        TARGET, whatever TARGET reads now.
+ * @return true with one
+ */
+bool prog_choice_wanted(void);
+
+/**
+ * @brief What keeps the port of the choice from a session while the IOmcu's
+ *        TARGET reads 0.
+ *
+ * The IOmcu puts TARGET to 0 for a port that is not bound with SERVO PWM,
+ * so the choice and the view of its page name the reason, not the TARGET.
+ *
+ * @return the line, valid until the next call: with OUTPUTS chosen how a port
+ *         is picked, else why the chosen port gives no servo pulse, or
+ *         what an ask for its PIN or FUNC waits on.  NULL while nothing is
+ *         known against it, as while the page is not read
+ */
+const char *prog_choice_no_session(void);
+
+/**
  * @brief The name of port @p port on the carrier: `PROGP02`.
  * @param port 1 to 4
  * @param buf  takes it, "" for none

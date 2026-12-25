@@ -175,7 +175,8 @@ static void servo_notes(void)
                                               : SPROG_LV_TEXT);
     if (st == HITEC_PROG_NO_PAGE) {
         note(TR(HP_NO_PAGE_2), SPROG_LV_FAINT);
-    } else if (st == HITEC_PROG_PWM && !hitec_prog_on_port(pr)) {
+    } else if (st == HITEC_PROG_PWM && !hitec_prog_on_port(pr)
+               && !prog_choice_wanted()) {
         note(ui_tr((ui_text_id_t)prog_choice_text(TX_KP_NEED_TARGET_2)),
              SPROG_LV_FAINT);
     } else if (st == HITEC_PROG_OTHER) {
@@ -361,6 +362,8 @@ static void head_cell(sprog_cell_t *cl)
     hp.f.view.head_warn = hpn_port_unbound();
     hp.f.view.port_pick = hpn_port_pick_row() != NULL;
     cl->fill = port_fill();
+    /* Grey, and the reason on the press, while CONNECT is refused. */
+    cl->why = hpn_connect_why();
     cl->fill_to = SPROG_F_ACTIVE;
     if (cl->press == SPROG_P_OFF) {
         return;
@@ -369,12 +372,13 @@ static void head_cell(sprog_cell_t *cl)
         cl->press = SPROG_P_STOP;           /* ABORT acts on the press */
     } else if (hpn_switches_supply()
                && hitec_prog_state(&hp.prog) == HITEC_PROG_PWM) {
-        /* CONNECT that switches the port's supply on: a 2s hold, and no
-         * hold from a low carrier input.  A servo the operator powers
-         * takes a tap. */
+        /* CONNECT that switches the port's supply on: a 2s hold.  A servo
+         * the operator powers takes a tap. */
         cl->press = SPROG_P_HOLD;
         cl->hint = TX_HOLD_HINT_CONNECT;
-        cl->why = prog_node_input_why();
+    }
+    if (hpn_connect_waits() && !sprog_holding(&hp.f)) {
+        cl->press = SPROG_P_OFF;
     }
 }
 

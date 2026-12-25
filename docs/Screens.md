@@ -834,6 +834,21 @@ AUTO PROGRAMS A SERVO ON THE PROG PORT` on RUDDER AUTO, `STEPS: NO STEP
 CHOSEN` on TEST, `METER: SERVO CURRENT METER (INA3221) NOT SET
 UP` on LIMIT RUN; the card's state line says the same.
 
+Two more buttons are grey while their first check fails, so no green hold
+ends in a refusal the panel knew before it. A tap puts the reason in the
+alert band as the same notice:
+
+| Button | Grey while |
+| --- | --- |
+| OUTPUT ON on SUPPLY | the header reads `NOT ANSWERING`, or a programming port holds the supply |
+| CONNECT on KST and HITEC | OUTPUTS is the target, STOP is latched, the bench is ARMED, the port has no pin or another function than SERVO PWM, or waits for one, PROGRAMMING VOLTAGE or CURRENT LIMIT is above the SUPPLY limits, the carrier's input is low, or a servo node's port takes no session. KST also while the output is on under 4.8V; HITEC also with a CLASSIC servo and no supply the bench switches, and with a D series receive mode not taken by the IOmcu |
+
+OUTPUT OFF, LEAVE and ABORT are never grey for these. A reason that comes
+up during the hold ends it, and the band names it. While the panel has not
+read the IOmcu's ports, as after one read without an answer, CONNECT is grey
+and a tap names nothing. A hold that runs then goes on; at its end the ports
+are looked at again, and still unread the band says `PORTS NOT READ YET`.
+
 ## Menu marks
 
 ![The feature menu](img/overview.png)
@@ -3077,8 +3092,8 @@ KST's and HITEC's frame around the session:
 | Part | Holds |
 | --- | --- |
 | PORT button | what the tester drives; a tap opens the PORT list, locked while the session holds the port |
-| READY card, PORT | the port line; red with `NO PROG PORT` on OUTPUTS, a tap opens the PORT list; a red dot while the session holds the port |
-| READY card, supply | PROG 5V on the rbmod carrier, PD MINI where one answers, SUPPLY otherwise. Amber `ON AT CONNECT` while off; a red dot and `ON` while on, and then a press switches it off as OUTPUT OFF does (PROG 5V not while a port holds it). KST with no supply the bench switches: amber `OFF, ON BY HAND`. Hitec D series with none: `UNCHANGED` |
+| READY card, PORT | the port line; red with `NO PROG PORT` on OUTPUTS and with `PORT WITHOUT A PIN` for a port without a pin, a tap opens the PORT list; a red dot while the session holds the port |
+| READY card, supply | PROG 5V on the rbmod carrier, PD MINI where one answers, SUPPLY otherwise. Amber `ON AT CONNECT` while off; a red dot and `ON` while on, and then a press switches it off as OUTPUT OFF does (PROG 5V not while a port holds it). KST with no supply the bench switches: amber `OFF, ON BY HAND`. Hitec D series with none: `UNCHANGED`. CLASSIC with none: red `NEEDS A PD MINI` |
 | READY card, SERVO | grey `NOT CONNECTED` before CONNECT, amber `IN PROGRESS` while a step runs, amber `NOT READ` with the port held and no servo read, the servo's model (Hitec) or type (KST, `V6?` for 20k_sel's guess) once read |
 | rail line | the meter's volts and amps, under the rows |
 | footer, middle | the session's WRITE n VALUES, from any tab: the same 2s hold as the session's own button, fading from green to amber; a tap shows `Hold 2s to write.` and sends nothing. While a finger is on it the session takes no press: `A finger is still on another control. Lift it first.` Grey, naming why on a tap, before CONNECT and the read, with no value changed, while a step runs, and while a page of the session or of SERVO is open |
@@ -3766,7 +3781,10 @@ for the slider and keypad.
 
 ![The question](img/supply-confirm.png)
 
-**OUTPUT ON requires a 2s hold**, using ARM's gesture and colour fade.
+**OUTPUT ON requires a 2s hold**, using ARM's gesture and colour fade. It
+is grey and takes no hold while the header reads `NOT ANSWERING`: a tap
+says `The PD mini does not answer. Check its pins in OPTIONS and its
+wires.`
 OUTPUT OFF acts on the press: a finger that slides off the button or a
 touch that is lost has switched off. STOP switches the output off from every screen.
 Other bench stops also switch it off: an unresponsive touch controller,

@@ -306,6 +306,33 @@ void prog_choice_tick(uint32_t now_ms)
     }
 }
 
+bool prog_choice_wanted(void)
+{
+    return prog_choice_want_target() != 0u;
+}
+
+const char *prog_choice_no_session(void)
+{
+    static char line[96];
+    const uint8_t port = prog_choice_port();
+
+    if (!prog_choice_wanted()) {
+        return ui_tr((ui_text_id_t)prog_choice_text((int)TX_KP_NEED_TARGET_2));
+    }
+    if (prog_choice_refusal(port, line, sizeof(line))
+        || prog_choice_no_drive(port, line, sizeof(line))) {
+        return line;
+    }
+    /* Its PIN or FUNC asked for and not written yet: what the ask waits on. */
+    uint8_t asked = 0u;
+    return port_view_get()->count != PORT_VIEW_UNKNOWN
+                   && port_view_ask_state(&asked, NULL)
+                          == PROG_LINK_ASK_WAITING
+                   && asked == port - 1u
+                   && port_view_ask_line(asked, line, sizeof(line))
+               ? line : NULL;
+}
+
 int prog_choice_text(int id)
 {
     if (id != (int)TX_KP_NEED_TARGET_2 || !prog_choice_carrier()) {

@@ -15,6 +15,7 @@
  * SPDX-License-Identifier: MIT
  */
 #include "hitec_panel_rig.h"
+#include "band_rig.h"
 
 #include "ui_board.h"
 #include "ui_keypad.h"
@@ -238,6 +239,7 @@ TEST_CASE(read_all_and_abort_by_their_buttons)
 
 TEST_CASE(a_port_without_a_pin_names_the_port_alone)
 {
+    band_live();
     open_en();
     g_pin_known = false;
     prun(50u);
@@ -245,7 +247,7 @@ TEST_CASE(a_port_without_a_pin_names_the_port_alone)
     CHECK(strstr(hitec_panel_port_line(0), "PROG PORT 1  ") != NULL);
     CHECK(strstr(hitec_panel_port_line(0), "GPIO") == NULL);
     press_port();
-    CHECK_EQ(msg(), HITEC_PROG_MSG_NO_PIN);
+    CHECK_STR_EQ(band(), TR(KP_R_NO_PIN));
 }
 
 /* --------------------------------------------------------------- editors */

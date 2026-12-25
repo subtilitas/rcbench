@@ -290,6 +290,8 @@ TEST_CASE(no_german_text_writes_a_number_with_a_comma)
  * takes up later is either here, a KP_ or PC_ text, or a failing test.
  */
 static const ui_text_id_t k_routed[] = {
+    TX_HP_STOP_LATCHED,      /* CONNECT grey while STOP is latched */
+    TX_OUT_PORT_NOT_READ,    /* the ports not read, the state line */
     TX_CANCEL,          TX_HOLD_HINT_APPLY,   TX_HOLD_HINT_CONNECT,
     TX_HOLD_HINT_CONTINUE,
     TX_HOLD_HINT_LEAVE, TX_HOLD_HINT_LEAVE_DROP, TX_HOLD_HINT_LOAD,
