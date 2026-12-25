@@ -7,6 +7,8 @@ set(SRCS
     ui_widgets.c
     ui_icons.c
     ui_band.c
+    band_supply.c
+    band_supply_src.c
     ui_wrap.c
     scan_flow.c
     scanner_pane.c
@@ -271,6 +273,7 @@ set(SRCS
     ang_node.c
     srv_node.c
     srv_node_chan.c
+    srv_node_view.c
     srv_win.c
     srv_win_log.c
     srv_tun.c

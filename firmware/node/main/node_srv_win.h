@@ -42,6 +42,7 @@
 #include <stdint.h>
 
 #include "node_srv.h"
+#include "node_srv_grant.h"
 #include "rcnode.h"
 
 #ifdef __cplusplus
@@ -193,7 +194,8 @@ uint16_t nsw_active(const node_srv_view_t *v);
  * @param v   The view; its IOmcu fields count only while linked and not
  *            lost.
  * @param w   The state: num, the KAT's echo, the last operation.
- * @param now The clock, ms, for the KAT's age.
+ * @param now The clock, ms, for the KAT's age; a KAT that came after it has
+ *            age 0.
  * @param out Receives the packet; its hdr is kept.
  */
 void nsw_fill_win(const node_srv_view_t *v, const nsw_t *w, uint32_t now,
@@ -225,6 +227,25 @@ bool nsw_fill_pass(const node_srv_view_t *v, rcnode_srv_pass_t *out);
  */
 uint8_t nsw_judge_setmv(const node_srv_view_t *v, node_srv_pw_why_t gate,
                         uint16_t mv, bool hold);
+
+/**
+ * @brief Whether the node takes RCNODE_OP_SRV_GRANT: its IOmcu is taken and
+ *        serves the rail's set point (board 4, protocol 4.44).
+ * @param v The view.
+ * @return true when it does.
+ */
+bool nsw_can_go(const node_srv_view_t *v);
+
+/**
+ * @brief Whether every set point of a grant is one the node would take as a
+ *        SETMV with its hold now (nsw_judge_setmv()).
+ * @param v    The view.
+ * @param gate node_srv_pol_power_on() now.
+ * @param go   The grant.
+ * @return true when it would.
+ */
+bool nsw_go_mv_ok(const node_srv_view_t *v, node_srv_pw_why_t gate,
+                  const nsg_go_t *go);
 
 /**
  * @brief Judge a TRIP's write of a port's critical limit (POWER CRIT_MA,

@@ -32,7 +32,7 @@ static void page_list(ui_help_page_t *p)
     if (n > 0u) {
         item(p, TR(HG_PL_FOOT_NAME), TX_HG_PL_ROW, PLANE_C_ROW, 0);
     }
-    item(p, TR(PL_NEW), TX_HG_PL_NEW, PLANE_C_NEW, 0);
+    item(p, TR(PL_NEW), TX_HG_PL_WAY, PLANE_C_NEW, 0);
 }
 
 /** @brief TYPE's page. */

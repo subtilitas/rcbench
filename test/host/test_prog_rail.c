@@ -508,8 +508,8 @@ TEST_CASE(null_arguments_do_nothing)
     rig_start(true, K, true);
     prog_rail_init(NULL);
     prog_rail_port(NULL, 1);
-    prog_rail_tell(NULL, &g_pw, &g_sp, true, true, &g_rctx, 0u);
-    prog_rail_tell(&g_rail, NULL, &g_sp, true, true, &g_rctx, 0u);
+    prog_rail_tell(NULL, &g_pw, &g_sp, true, true, rail_rules, 0u);
+    prog_rail_tell(&g_rail, NULL, &g_sp, true, true, rail_rules, 0u);
     prog_rail_off(NULL);
     prog_rail_view(NULL, &g_pw, &v, &v);
     CHECK(!prog_rail_set(NULL, &g_pw, &g_sp, false, 0u, 0u, &g_rctx, 0u));

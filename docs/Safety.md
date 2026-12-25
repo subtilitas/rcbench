@@ -363,12 +363,39 @@ decides whether a write to the servo's memory runs, from its own state
 - The heartbeat lost or the link silent is not held: off at once, after a
   frame on the wire, 12ms at most.
 
+The OFF a screen asks goes the same way to an IOmcu of link 4.31 or later
+(`supply_link_ask_off()`): in a session's power cycle the panel reads the
+output off up to 100ms after the port switched it on again. SERVO left while
+a session holds the port owes its OFF. It goes once in the off time of the
+session's cycle and once more as the port lets go (`supply_own.h`), so the
+output goes off, or stays off, once the session has ended.
+
 From the panel's OFF until the port lets go of the supply, the IOmcu
 refuses the port's own ON: a KST power cycle in its off time ends in PWM
-with result 32 (`SUPPLY`) and the supply off; a Hitec POWER switches it
+with result 19 and the supply off, or with 32 (`SUPPLY`), an error, when
+anything else was at fault under the hold; a Hitec POWER switches it
 off and its ON is refused (`RESULT` 3), and the port stays held without
 supply until CLOSE. A KST port that finds the output off after a write
 keeps it off 1000ms and returns to PWM.
+
+After an OFF no programmer switches a supply on without a new CONNECT. The
+panel counts every OFF asked there, of the PD mini's output, of PROG 5V and
+of a servo node's port or rail (`prog_offs_asked()`), and a CONNECT carries
+the count of its tap. The next command of a CONNECT is not sent once the
+count has moved: the KST ENTER after its power cycle, the Hitec entry, the
+ESC wire and YGE ENTER after their OPEN. A start still on its way is dropped
+as at an error (above), and the page reads `The supply was switched off after
+CONNECT and stays off. Connect again.` The suites `test_supply_cycle_kst`,
+`_hitec`, `_esc` and `_yge` press OUTPUT OFF at every phase of a CONNECT, the
+first two at every phase of a LEAVE as well.
+
+The rule ends at the panel: an OFF pressed on the servo node itself, its
+`PORT OFF` or `RAIL OFF`, is not in the count. Pressed in the off time of a
+KST CONNECT from the panel, or before the node's IOmcu has the start, it does
+not last: the CONNECT goes on and switches the port on again. A STOP on the
+node does last: it latches, and the node lets no command of a CONNECT through
+to its IOmcu until a 2s hold on its card or an ARM from a bonded panel in APP
+MODE (`node_srv_pol_power_on()`, under `test_node_srv_power`).
 
 The longest calculated write sequences finish within 10000ms. These times
 are computed, not measured: a KST write of 33 steps is 1.93s on the wire after its planning;
@@ -887,6 +914,7 @@ arm is `arming.c`'s; with no node linked it runs alone.
 | --- | --- |
 | Every ARM of the node | goes through the pair, whoever asks it (ARM NODE on SETUP > WIRELESS, the SERVO NODE screen, the SERVO screen's run on a node port): one SRV_ARM a 2s hold, none while the node's card waits, none while the node is ARMED for the roles the run needs |
 | One hold per run (LIMIT RUN, RUDDER AUTO on a node port) | from the run's ARM + START sequence to its end every ARM goes as SRV_RUN: the first opens the node's RUN card, whose 2s hold grants the run to the panel and the run's roles; the ARMs after each programmer session take no card. The grant ends with the run (SRV_RUN end), a STOP, every error (the panel's STOP), a latch, PANEL LOST, the link, the IOmcu silent 1000ms, an ARM or ACCEPT outside the run, and 30000ms of SAFE. Every granted ARM is checked as an ARM; SAFE, the port OFF and the rail OFF on every end are unchanged ([The run grant](Nodes-servo.md#the-run-grant)) |
+| One hold for a batch's run on an RSN9 | the 2s hold on the panel alone, on a bonded link with APP MODE on: SRV_GRANT names one run, one port, its roles and its set points (without port switches the rail powers every servo plugged in), and the node refuses every other ON, raise and ARM while it stands. It ends with the run, a STOP on either side, every error, the link, APP MODE off, a restart of either side and 30000ms without a word from the run. After an end before the run's own the node refuses every ON, raise and THROTTLE of the panel until a new grant, ARM or card ([The panel's grant](Nodes-servo.md#the-panels-grant)) |
 | A servo programmer session | every ARM of the node refused while a session holds a local programming port or a node port (`panel_rio_prog_held()`), as a local ARM is: `Cannot switch to ARMED: a port is in use by the servo programmer.`, nothing written |
 | The ARM's roles | the ones the asker names (`srv_pair_ask_need()`): ARM NODE every role (`LINK_ARM_ALL`), board 3 or 4; the SERVO screen's LIVE, SWEEP, RUDDER, LIMIT RUN and RUDDER AUTO on a node port and SERVO NODE's TEST surfaces only (`LINK_ARM_SURFACE`), board 4, so a channel bound as a motor or as PASS-through throttle is not armed by a servo run |
 | ARM readiness | the node's frame within 500ms, its channel packet within 300ms, its IOmcu taken and answering, board 3 or 4 (board 4 for a run of a bench screen), no STOP on the panel. A run that switches the node's rail or a port on also needs the set point the node reports: read, 6000mV or less, and the run's own. A refusal writes nothing to either IOmcu |
@@ -959,15 +987,15 @@ that drive the node.
 | Who arms | the panel's 2s ARM hold, then the arm sequence of [The first switch to ARMED after a stop](#the-first-switch-to-armed-after-a-stop) | the node's ARM card: the panel's SRV_ARM opens it, a 2s hold on the node's screen within 10s arms; the panel gives the card up at 11000ms. A bonded central's SRV_ARM while the node's APP MODE is on arms without the card ([The ARM card](Nodes-servo.md#the-arm-card)) |
 | Roles | the screen's run | ARM NODE and SERVO NODE's `HOLD 2s: ARM NODE`: every role (`LINK_ARM_ALL`), board 3 or 4; SERVO LIVE, SWEEP, RUDDER, LIMIT RUN, RUDDER AUTO and SERVO NODE's TEST: surfaces only (`LINK_ARM_SURFACE`), board 4 |
 | Order | second: a local arm joins a node ARMED before; a run that needs the node while the local bench is ARMED is refused | first |
-| Holds per run | the panel's ARM hold | the panel's hold, and a 2s hold on the node's card: for LIMIT RUN and RUDDER AUTO one hold on the RUN card for the whole run (SRV_RUN, [The run grant](Nodes-servo.md#the-run-grant)); for every other run the ARM card's hold for each ARM of the node. The grant ends with the run, a STOP, every error, a latch, PANEL LOST, the link's end, the IOmcu silent 1000ms, an ARM or ACCEPT outside the run, and 30000ms of SAFE |
-| ACCEPT card | none | SRV_ACCEPT: a 2s hold on the node accepts the link and ends a STOP or PANEL LOST latch, and arms nothing. OUTPUTS, every SERVO function screen on a node port, SERVO NODE's TEST and BUS tabs, ESC wire and YGE ask it ([The panel's ACCEPT](Nodes-servo.md#the-panels-accept)) |
+| Holds per run | the panel's ARM hold | the panel's hold, and a 2s hold on the node's card: for LIMIT RUN and RUDDER AUTO one hold on the RUN card for the whole run (SRV_RUN, [The run grant](Nodes-servo.md#the-run-grant)); for a run of a batch the panel's hold alone ([The panel's grant](Nodes-servo.md#the-panels-grant)); for every other run the ARM card's hold for each ARM of the node. The grant ends with the run, a STOP, every error, a latch, PANEL LOST, the link's end, the IOmcu silent 1000ms, an ARM or ACCEPT outside the run, and 30000ms of SAFE |
+| ACCEPT | none | SRV_ACCEPT: a paired panel is accepted at once while APP MODE is on, on an RSN9 that takes the panel's grant; else a 2s hold on the node accepts the link and ends a STOP or PANEL LOST latch, and arms nothing and switches nothing on. APP MODE off ends an acceptance without a hold at once, a run with it. OUTPUTS, every SERVO function screen on a node port, SERVO NODE's TEST and BUS tabs, ESC wire and YGE ask it ([The panel's ACCEPT](Nodes-servo.md#the-panels-accept)) |
 | STOP | the panel's STOP, the hardware STOP button: the heartbeat drops in the same control-task pass | the panel's STOP reaches it as SRV_STOP, the first write to go, and as the STOP flag on every KEEPALIVE until the STOP's reset; the node drops every ARM and ON that came before the STOP ([The panel's link](Nodes-servo.md#the-panels-link)); on the node's own screen RAIL OFF and PORT OFF act on the press; the stall rule (SRV_STALL) of a run stops it on the node: SERVO NODE's TEST at its Stall threshold for 20 windows of 50ms, LIMIT RUN and RUDDER AUTO at 1.00A for 8 windows (400ms), and the panel stops the run 2 windows past the node's rule |
 | DISARM, SAFE | ARM 0 on the control page | SRV_SAFE in the same control-task pass as the local DISARM, under the rules above |
 | Errors that end a run | every row of [Errors](#errors) | the node lost with an output live (link end, frames 500ms old); an OFF of its rail, a port or a source not taken by the node for 1000ms, after which no ARM is taken until it is ([An OFF the node does not take](Nodes-servo.md#an-off-the-node-does-not-take)); its channel stream 300ms old while ARMED; no channel command taken by the node for 450ms while ARMED and commanded off the center, or for 4000ms at it, and the bond lost under commands (LIVE, SWEEP, RUDDER, SERVO NODE's TEST); a page tunnel job of a session without an answer for 1000ms; the node's STOP, PANEL LOST, IOmcu loss, trip or fault while it is involved; the node ARMED without the panel's ARM; in a TEST, LIMIT RUN or RUDDER AUTO on node ports also a second late window within 10000ms and the panel's own stall judgment, and in LIMIT RUN and RUDDER AUTO a clipped current sample (the window's clip bit) and a pulse past the node channel's CHAN_CFG range. Each latches the panel's STOP: both SAFE, every output off |
 | Render-loop watchdog, 1000ms | while ARMED, the supply output on, the carrier's programming-port 5V live | while a SERVO run on a node port asks or runs, a TEST run from its ARM until the node reads SAFE, and while the node reads ARMED, ARM ASK or switching or its ARM card waits, whatever started it, ARM NODE alone with the bench SAFE included (`srv_pair_node_live()`) |
 | M5Stack Dial lost (1000ms without an EVENT, or the disconnect) | an error while ARMED or an arm waits | an error while a SERVO run on a node port asks or runs, a TEST run is past PREP, or the node reads ARMED, ARM ASK or switching or its ARM card waits, whatever started it, ARM NODE alone included |
 | A command's age | ARM and THROTTLE written every 50ms | a channel command (SRV_CMD) 150ms old is neither sent by the panel nor written by the node; the node's IOmcu lets a channel go 500ms after its last write, and the panel ends the run as an error 450ms after it sent the last one the node took, 4000ms while every servo is commanded to its center |
-| After a STOP | STOP's 2s hold resets the latch ([STOP](Stop.md)) | a hold on the node's ARM or ACCEPT card ends its latch, or a bonded central's SRV_ARM in APP MODE; a KEEPALIVE never does; the page tunnel's reads stay open until the link ends |
+| After a STOP | STOP's 2s hold resets the latch ([STOP](Stop.md)) | a hold on the node's ARM or ACCEPT card ends its latch, or a bonded central's SRV_ARM or SRV_ACCEPT in APP MODE; a STOP on an RSN9 that asks nobody latches the panel's own STOP too, and the ACCEPT goes only once a person has reset that by its 2s hold; no row, set-up or batch step goes on after it, and every run needs a new hold; a KEEPALIVE never does; the page tunnel's reads stay open until the link ends |
 
 Current limitations: no screen asks one ARM of both IOmcus, and none
 asks the ARM to switch the node's rail or ports. The order

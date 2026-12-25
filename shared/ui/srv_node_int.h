@@ -1,7 +1,7 @@
 /**
  * @file
  * @brief The servo node's controller on the panel: what its parts share
- *        (srv_node.c, srv_node_chan.c).
+ *        (srv_node.c, srv_node_chan.c, srv_node_view.c).
  *
  * SPDX-License-Identifier: MIT
  */
@@ -18,6 +18,19 @@
 static inline bool srv_node_up(const srv_node_t *c)
 {
     return rnode_on(&c->core) && c->linked && c->info_ok;
+}
+
+/**
+ * @brief Whether the last frame is current: this link's, within
+ *        SRV_STALE_MS, while the core runs the link and INFO stands.
+ * @param c      The controller.
+ * @param now_ms The clock.
+ * @return true when it is.
+ */
+static inline bool srv_node_fresh(const srv_node_t *c, uint32_t now_ms)
+{
+    return rnode_on(&c->core) && c->linked && c->info_ok && c->have_frame
+           && (uint32_t)(now_ms - c->frame_ms) < SRV_STALE_MS;
 }
 
 /**

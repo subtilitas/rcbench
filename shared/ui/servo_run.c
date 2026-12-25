@@ -517,18 +517,6 @@ static servo_run_cfg_err_t profile_why(const servo_run_cfg_t *c)
                ? SERVO_RUN_CFG_WARNING : SERVO_RUN_CFG_OK;
 }
 
-bool servo_run_profile(uint8_t type, servo_run_profile_t *out)
-{
-    if (out == NULL || type >= TYPE_COUNT
-        || dangerous(type, k_types[type].default_hz)) {
-        return false;
-    }
-    const servo_type_t *t = &k_types[type];
-    *out = (servo_run_profile_t){ true, type, t->min_us, t->center_us,
-                                  t->max_us, t->default_hz };
-    return true;
-}
-
 /**
  * @brief Everything of @p c that the bench has no part in.
  * @param c the configuration
@@ -884,6 +872,8 @@ void svs_run_service(void)
     svs_run_watch();            /* before the set-up asks an ON */
     svs_watch_tab();
     prep_follow();
+    srn_go_follow(taken.own && taken.cfg.node
+                  && (taken.wait || svs_seq_busy() || going(taken.cfg.kind)));
     if (!taken.own) {
         return;
     }
@@ -991,6 +981,9 @@ static servo_run_start_t begin(servo_run_kind_t kind)
     taken.cut = 0u;
     taken.watch = on_node() || kind == SERVO_RUN_CENTER;
     svs_watch_hold();
+    if (taken.own && on_node()) {
+        srn_go_begin(&taken.cfg);
+    }
     if (!taken.own || !taken.cfg.node_prep) {
         return begin_now(kind);
     }
@@ -1093,6 +1086,9 @@ servo_run_start_t servo_run_start(ui_hold_t *h)
     }
     if (kind == SERVO_RUN_TEST && test_needs_hv() && !hv) {
         return SERVO_RUN_NO_HV;
+    }
+    if (on_node_test(kind)) {
+        srvn_screen_test_keep();    /* the bench's test_hold_fired() does it */
     }
     const servo_run_start_t r = begin(kind);
     row_went(true);

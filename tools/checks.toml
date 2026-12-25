@@ -38,6 +38,7 @@ setup = [
   "Install the ARM toolchain",
   "Clone the pico-sdk",
   "The run was started by the label ci",
+  "Fetch the tags of the released sections",
 ]
 # Steps that prepare a folder for the steps after them: rc runs them too.
 prepare = [
@@ -63,7 +64,7 @@ minutes = 8
 [ci.host-sanitizers]
 run = "changed"
 paths = ["code"]
-minutes = 19
+minutes = 28
 
 [ci.host-sanitizers.steps."Sanitizers reach the code under test"]
 run = "always"

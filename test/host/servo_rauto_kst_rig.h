@@ -95,6 +95,7 @@ static struct {
     uint32_t rail_from;
     bool rail_fed;          /* fed from elsewhere: on whatever is off */
     bool rail_dead;         /* a broken feed: off whatever is on */
+    uint16_t rail_mv;       /* what it reads in place of 6000mV; 0 that */
     /* The feed's output rises rail_rise ms after the feed reads ON, as
      * the station's PD mini reads its output ON before the rail has
      * risen; 0 at once. */
@@ -347,7 +348,8 @@ static inline uint16_t ra_rail_mv(void)
         return 0u;
     }
     const uint32_t on = g_rig.ms - ra.rail_from;
-    return (uint16_t)(on >= 50u ? 6000u : 6000u * on / 50u);
+    const uint32_t full = ra.rail_mv != 0u ? ra.rail_mv : 6000u;
+    return (uint16_t)(on >= 50u ? full : full * on / 50u);
 }
 
 /** @brief The KST model is served once a frame of the screen's, 20ms, as

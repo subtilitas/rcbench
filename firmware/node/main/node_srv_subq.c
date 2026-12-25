@@ -76,8 +76,9 @@ static void push(rcnode_page_t *pk)
 /**
  * @brief The THROTTLE waiting, judged and handed to the policy.
  * @param p The policy.
+ * @param granted nsg_thr_ok().
  */
-static void take_thr(node_srv_pol_t *p)
+static void take_thr(node_srv_pol_t *p, bool granted)
 {
     rcnode_ctl_t c;
     memset(&c, 0, sizeof c);
@@ -96,7 +97,7 @@ static void take_thr(node_srv_pol_t *p)
     }
     /* The last value's age first, at the new one's arrival. */
     node_srv_pol_thr_age(p, at);
-    const nthr_verdict_t r = nthr_judge(&s_thr, p, node_srv_link_own(), &c);
+    const nthr_verdict_t r = nthr_judge(&s_thr, p, node_srv_link_own(), &c, granted);
     if (r.take) {
         node_srv_pol_throttle(p, at, c.thr);
     }
@@ -110,7 +111,8 @@ static void take_thr(node_srv_pol_t *p)
     }
 }
 
-void node_srv_subq_pump(node_srv_pol_t *p, bool ble_up, bool accepted, uint32_t now)
+void node_srv_subq_pump(node_srv_pol_t *p, bool ble_up, bool accepted,
+                        bool granted, uint32_t now)
 {
     if (!s_started) {
         nthr_init(&s_thr);
@@ -127,7 +129,7 @@ void node_srv_subq_pump(node_srv_pol_t *p, bool ble_up, bool accepted, uint32_t 
         s_aged = p->thr_aged;
         return;
     }
-    take_thr(p);
+    take_thr(p, granted);
     if (p->thr_aged && !s_aged) {
         ESP_LOGW(NODE_TAG, "srv: THROTTLE older than 150ms: 0 written and held "
                  "until a THROTTLE of 0");

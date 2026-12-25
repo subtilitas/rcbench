@@ -324,7 +324,7 @@ central still reads and sends the writes of the first row.
 | --- | --- | --- | --- |
 | reads (STATUS, INFO, the stream), SRV_KA, SRV_KAT, SRV_STOP, SRV_SAFE, SRV_POWER OFF, SRV_SOURCE OFF, SRV_PWREP, SRV_WINREP, SRV_TRIP 0xFF (the report), LANG | yes | yes | yes |
 | SRV_ARM, SRV_POWER ON, SRV_SETMV, SRV_TRIP, SRV_PEAKS | yes | no | yes |
-| SRV_ACCEPT, SRV_SOURCE PASS or BENCH, SRV_CMD, SRV_TUN, SRV_THR, SRV_SUB, SRV_STALL, SRV_RUN | no | no | yes |
+| SRV_ACCEPT, SRV_SOURCE PASS or BENCH, SRV_CMD, SRV_TUN, SRV_THR, SRV_SUB, SRV_STALL, SRV_RUN, SRV_GRANT | no | no | yes |
 
 APP MODE is a setting on the node's BOND screen, on by default, kept in
 NVS. It lets the phone app arm the node, set the rail's voltage and each
@@ -377,8 +377,17 @@ trigger is SRV_ARM from a bonded central in radio range, after its 2s
 hold in the app or on the panel; a KEEPALIVE alone never ends a latch,
 and every check of the card's hold applies (a KEEPALIVE in the last
 300ms without the STOP flag, the IOmcu answering, the all-off writes
-answered). Physical access to a bonded phone gives this. APP MODE off
-restores the card's hold for every central; FORGET ALL on the node
+answered). A paired panel is accepted by the RSN9 in the same way (SRV_ACCEPT),
+on a new link and after the panel's own STOP is reset by a person; after a STOP
+pressed on the node only once the panel has stopped too. It reads the ports and
+switches nothing on. A
+run of a batch needs the panel's 2s hold, whose SRV_GRANT binds it to one port
+and its set points; without port switches the rail powers every servo plugged
+in. The panel's own 2s hold on SERVO NODE switches the rail on too, with no hold
+on the node; the node cannot check that a person held, only that the
+central has a bond. Physical access to a bonded phone gives this. APP MODE off
+restores the card's hold for every central, and ends the link's acceptance and a
+run at once where no hold on the node gave it; FORGET ALL on the node
 removes every bond. STOP, SAFE and the OFFs from any
 central stop a run: a nuisance, never an output switched on. The keys in
 NVS are not encrypted and secure boot is not used: physical access to

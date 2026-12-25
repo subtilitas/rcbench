@@ -303,6 +303,35 @@ void srvn_screen_ask(srvn_req_kind_t kind, uint8_t on, uint16_t a, uint16_t b);
 const char *srvn_screen_test_port(unsigned k, bool hv, bool start, char *buf,
                                   size_t n);
 
+/**
+ * @brief The set points a grant names for the TEST of servo_run.h that its
+ *        hold just started: the run's steps and the brown-out walk's start,
+ *        out of the settings its hold took (srvn_screen_test_keep()).
+ * @param hv HV SERVO: the 7.4V and 8.4V steps run.
+ * @param mv Receives them, mV.
+ * @param n  Room.
+ * @return How many.
+ */
+size_t srvn_screen_test_mvs(bool hv, uint16_t *mv, size_t n);
+
+/**
+ * @brief The voltages TEST's next run puts on the node's rail, out of the
+ *        same settings its start takes.
+ * @param hv HV SERVO: the 7.4V and 8.4V steps run.
+ * @param mv Receives the steps, mV, SNT_STEPS_MAX at most.
+ * @param bo Receives the brown-out walk's start and floor, mV; 0 and 0
+ *           without one.
+ * @return How many steps.
+ */
+uint8_t srvn_screen_test_steps(bool hv, uint16_t *mv, uint16_t bo[2]);
+
+/**
+ * @brief The hold of a configuration of servo_run.h went: its next start on a
+ *        node port runs with the settings as they are now, whatever changes
+ *        while the port is set up.
+ */
+void srvn_screen_test_keep(void);
+
 /** @brief TEST's run for servo_run.h: its state and its figures.
  *  @return it, never NULL */
 const snt_t *srvn_screen_test_run(void);

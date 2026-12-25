@@ -171,8 +171,86 @@ TEST_CASE(an_end_near_the_center_is_asked_about_on_a_node)
     }
 }
 
+/** @brief The set points a grant has to name for @p kind. */
+static bool names(const rcnode_ctl_t *g, uint16_t mv)
+{
+    bool named = false;
+    for (unsigned i = 0u; i < RCNODE_GRANT_MVS; ++i) {
+        named = named || g->run_mv[i] == mv;
+    }
+    return named;
+}
+
+/* A node that takes the panel's hold: every kind of a batch, CENTER's row
+ * too, runs with the holds here alone.  Each port has its own grant, for its
+ * port and its voltages, and nothing goes past it; none stands between two
+ * runs or after them. */
+TEST_CASE(the_hold_here_alone_runs_every_kind)
+{
+    static const plane_run_t k_kind[] = { PLANE_RUN_LIMIT_RUN,
+                                          PLANE_RUN_RUDDER_AUTO,
+                                          PLANE_RUN_TEST };
+    for (unsigned i = 0u; i < 3u; ++i) {
+        bn_up(3u, 30u, RCNODE_SSRC_BENCH);
+        for (unsigned k = 0u; k < 10u && k_kind[i] == PLANE_RUN_TEST; ++k) {
+            bn.port[k].sv.cfg.limit_lo_us = 1150u;
+            bn.port[k].sv.cfg.limit_hi_us = 1850u;
+        }
+        run.sv = bn.port[1].sv;
+        v.f.flags |= RCNODE_SF_RUN_FREE;
+        push();
+        bn_open();
+        bn_start(k_kind[i], false);
+        if (i == 1u) {
+            servo_run_node_go_seed(UINT16_MAX);     /* the number wraps past 0 */
+        }
+        CHECK(!servo_run_node_card());
+        CHECK(!servo_run_node_go(NULL));
+        CHECK(bn_go());                         /* CENTER, S1 to S3 */
+        CHECK_EQ(ble_goes(), 3u);
+        CHECK_EQ(ble_go()->op, 0u);
+        for (unsigned n = 0u; n < 3u; ++n) {
+            CHECK_EQ(pb.b.step, PLANE_STEP_READY);
+            const unsigned k = plane_batch_port(&pb.b);
+            CHECK(bn_ready());
+            bn_hold();
+            for (int ms = 0; ms < 60000 && ble_go()->op == 0u; ms += 50) {
+                bn_ms(50u);
+            }
+            CHECK_EQ(ble_go()->run_port, k);
+            CHECK(i != 1u || ble_go()->run == 4u + n);
+            CHECK_EQ(ble_go()->arm, LINK_ARM_SURFACE);
+            CHECK(names(ble_go(), 5000u));
+            CHECK_EQ(names(ble_go(), 6000u),
+                     k_kind[i] == PLANE_RUN_TEST
+                         && settings_get_bool(SET_SERVO_STEP_60));
+            CHECK(bn_run_out());
+            bn_ms(100u);
+            CHECK(pb.b.ended == PLANE_ENDED_PASS || pb.b.ended == PLANE_ENDED_FREE
+                  || pb.b.ended == PLANE_ENDED_BINDS);
+            CHECK_EQ(ble_goes(), 4u + n);
+            CHECK_EQ(ble_go()->op, 0u);         /* over with the run */
+            CHECK(!servo_run_node_go(NULL));
+            bn_all_off("after a run");
+            bn_on();
+        }
+        CHECK_EQ(ble_cards(), 0u);
+        CHECK_EQ(ble_past(), 0u);
+        /* The word goes on from every step of a run: the node ends a grant
+         * after 30000ms without one. */
+        CHECK(ble_words() > 0u);
+        CHECK(ble_quiet_ms() < 7000u);
+        CHECK_EQ(run.errors, 0u);
+        v.f.flags &= (uint16_t)~RCNODE_SF_RUN_FREE;
+        push();
+        CHECK(servo_run_node_card());               /* an older node */
+        bn_down();
+    }
+}
+
 int main(void)
 {
+    RUN(the_hold_here_alone_runs_every_kind);
     RUN(the_axis_is_found_on_a_node_port);
     RUN(a_test_makes_its_slot_and_takes_it_back);
     RUN(an_end_near_the_center_is_asked_about_on_a_node);

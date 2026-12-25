@@ -330,6 +330,64 @@ def test_an_image_is_built_with_the_options_of_ci():
         assert "${{" not in " ".join(image.commands), image.name
 
 
+def workflow_targets():
+    """(workflow, project, target) of each ESP-IDF build, read again."""
+    out = set()
+    for path in sorted(rc_ci.WORKFLOWS.glob("*.yml")):
+        jobs = rc_ci.load(path.name)["jobs"]
+        for job in jobs.values():
+            rows = (job.get("strategy") or {}).get("matrix", {})
+            rows = rows.get("include") if isinstance(rows, dict) else None
+            for step in job.get("steps") or []:
+                given = step.get("with") or {}
+                if "esp-idf-ci-action" not in (step.get("uses") or ""):
+                    continue
+                for row in rows if isinstance(rows, list) else [{}]:
+                    target = given["target"].replace(
+                        "${{ matrix.target }}", row.get("target", ""))
+                    out.add((path.stem, given["path"], row.get("role", ""),
+                             target))
+    return out
+
+
+def test_every_image_is_built_for_the_target_of_its_workflow():
+    """A build without the target makes an image for the plain ESP32."""
+    theirs = workflow_targets()
+    seen = set()
+    for image in IMAGES.values():
+        if image.kind != "idf":
+            continue
+        builds = [c for c in image.commands if c.endswith(" build")]
+        assert len(builds) == 1, image.name
+        found = re.findall(r"IDF_TARGET=(\w+)", builds[0])
+        assert found == [image.target], image.name
+        role = (image.name.removeprefix("node-")
+                if image.workflow == "node" else "")
+        row = (image.workflow, image.project, role, found[0])
+        assert row in theirs, image.name
+        seen.add(row)
+    # c6.yml also configures the panel, for its components alone.
+    assert theirs - seen == {("c6", "firmware/panel", "", "esp32p4")}
+
+
+def test_a_pico_image_is_configured_as_its_workflow_does():
+    """The board and the platform stand in the options of the line."""
+    for image in IMAGES.values():
+        if image.kind == "pico":
+            text = (rc_ci.WORKFLOWS / f"{image.workflow}.yml").read_text(
+                encoding="utf-8")
+            options = image.commands[0].split(" {build} ", 1)[1]
+            assert options in re.sub(r"\s*\\\n\s*", " ", text), image.name
+
+
+def test_the_c6_image_is_checked_and_named_in_its_build_folder():
+    """The check holds the target; c6-dist does not land in the tree."""
+    image = IMAGES["c6"]
+    assert image.checks == (
+        f"python3 tools/c6_image.py check firmware/c6/slave {image.build} "
+        f"{image.build}/c6-dist",)
+
+
 @pytest.mark.parametrize("name", ["panel", "panel-release", "panel-noinject",
                                   "panel-console"])
 def test_a_panel_is_checked_as_in_ci(name):

@@ -121,6 +121,9 @@ bool servo_node_runs_scope(void)
     if (svs_row_on_node()) {
         return true;            /* one card for CENTER's ports */
     }
+    if (servo_run_node_go(NULL)) {
+        return true;            /* a run by the hold here, TEST's too */
+    }
     const servo_fn_t fn = servo_screen_fn();
     if (!nr_on() || (fn != SERVO_FN_LIMRUN && fn != SERVO_FN_RAUTO)) {
         return false;

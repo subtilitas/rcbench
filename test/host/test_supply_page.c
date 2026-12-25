@@ -297,8 +297,9 @@ TEST_CASE(auto_baud_tries_each_rate_and_holds_the_one_that_answers)
     CHECK_EQ(supply_page_uart_baud(NULL), 0u);
 }
 
-/* RESET is taken alone, as 1, with the output asked off and the supply
- * wired, and passed to the driver at the next step. */
+/* RESET is taken alone, as 1, with the output asked off, the supply wired
+ * and no programming port on the page, which has the output off in its power
+ * cycle; it is passed to the driver at the next step. */
 TEST_CASE(reset_is_taken_alone_with_the_output_off)
 {
     fresh();
@@ -315,6 +316,12 @@ TEST_CASE(reset_is_taken_alone_with_the_output_off)
     CHECK_EQ(supply_page_write(&pg, LINK_SP_RESET, 1u, &one, &o, true),
              LINK_NACK_BAD_VALUE);                     /* output asked on */
     CHECK_EQ(command(0u, 5000u, 500u, true), 0u);
+    supply_page_hold(&pg, true);
+    CHECK_EQ(supply_page_write(&pg, LINK_SP_RESET, 1u, &one, &o, true),
+             LINK_NACK_BUSY);
+    supply_page_hold(&pg, false);
+    supply_page_step(&pg, true, &drv);
+    CHECK(!drv.reset_owed);
     CHECK_EQ(supply_page_write(&pg, LINK_SP_RESET, 1u, &one, &o, true), 0u);
     CHECK(!drv.reset_owed);
     supply_page_step(&pg, true, &drv);

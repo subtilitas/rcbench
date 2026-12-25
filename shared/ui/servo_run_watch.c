@@ -61,7 +61,8 @@ static stood_t stands(void)
 /** @brief What went since a hold; each loss counts once.
  *  @param was the bench then; receives what is left of it
  *  @param node the servo node, its stream and its IOmcu count too
- *  @return SERVO_RUN_C_LINK, _NODE_LOST or _FAULT; SERVO_RUN_C_NONE */
+ *  @return SERVO_RUN_C_LINK, _NODE_STOP, _NODE_ERROR, _NODE_LOST or _FAULT;
+ *          SERVO_RUN_C_NONE */
 static servo_run_code_t went(stood_t *was, bool node)
 {
     const stood_t now = stands();
@@ -72,7 +73,9 @@ static servo_run_code_t went(stood_t *was, bool node)
     const uint16_t stood = was->faults & now.faults;
     *was = now;
     was->faults = stood;
+    const servo_run_code_t halt = node ? srn_halt() : SERVO_RUN_C_NONE;
     return link                      ? SERVO_RUN_C_LINK
+           : halt != SERVO_RUN_C_NONE ? halt
            : node && !srn_streams() ? SERVO_RUN_C_NODE_LOST
            : fault                   ? SERVO_RUN_C_FAULT : SERVO_RUN_C_NONE;
 }
@@ -80,6 +83,7 @@ static servo_run_code_t went(stood_t *was, bool node)
 void svs_watch_hold(void)
 {
     at = stands();
+    srn_halt_hold();
 }
 
 servo_run_code_t svs_watch_code(bool node)
@@ -124,11 +128,15 @@ servo_test_abort_t svs_watch_abort(servo_run_code_t code)
     return code == SERVO_RUN_C_LINK        ? SERVO_TEST_AB_LINK
            : code == SERVO_RUN_C_NODE_LOST ? SERVO_TEST_AB_SNODE_LOST
            : code == SERVO_RUN_C_FAULT     ? SERVO_TEST_AB_FAULT
+           : code == SERVO_RUN_C_NODE_STOP ? SERVO_TEST_AB_SNODE_STOP
+           : code == SERVO_RUN_C_NODE_ERROR ? SERVO_TEST_AB_SNODE_ERROR
                                            : SERVO_TEST_AB_WIN_STALE;
 }
 
 snt_end_t svs_watch_test_end(servo_run_code_t code)
 {
     return code == SERVO_RUN_C_LINK    ? SNT_END_IOMCU
-           : code == SERVO_RUN_C_FAULT ? SNT_END_FAULT : SNT_END_LINK;
+           : code == SERVO_RUN_C_FAULT ? SNT_END_FAULT
+           : code == SERVO_RUN_C_NODE_STOP ? SNT_END_NSTOP
+           : code == SERVO_RUN_C_NODE_ERROR ? SNT_END_NERR : SNT_END_LINK;
 }

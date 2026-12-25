@@ -912,7 +912,7 @@ sind:
 RCBENCH SERVO-ENDLAGEN-BERICHT
 Ergebnis:        BESTANDEN
 Prüfling:        SERVO
-Firmware:        rcbench 0.24.1-rc6
+Firmware:        rcbench 0.24.1-rc7
 Modus:           Suche, dann LEFT ANGLE und RIGHT ANGLE programmiert
 Ausgang:         PROG-PORT 1 GPIO 13, 50Hz
 Pulsbereich:     Mitte 1500us, 1000-2000us
@@ -989,7 +989,7 @@ seiner ersten Suche:
 
 ```text
 row;search;side;pulse (us);current (A);voltage (V);angle (deg);state;free (A);threshold (A);end point (us);info
-1;1;LOW;1500;0.120;6.00;;BASE;0.120;;;dut=SERVO&note=greased&date=2026-11-24T10:31&fw=0.24.1-rc6&servo=DIGITAL&meter=INA3221 0x41 CH2
+1;1;LOW;1500;0.120;6.00;;BASE;0.120;;;dut=SERVO&note=greased&date=2026-11-24T10:31&fw=0.24.1-rc7&servo=DIGITAL&meter=INA3221 0x41 CH2
 2;1;LOW;1490;0.119;6.00;;BASE;0.120;;;
 3;1;LOW;1480;0.120;6.00;;BASE;0.120;;;
 4;1;LOW;1470;0.121;6.00;;FREE;0.120;0.270;;
@@ -2783,7 +2783,7 @@ LOGS liest Dateien mit 9 und mit 13 Spalten gleich:
 
 ```text
 step;side (us);write;value;measured (deg);goal (deg);measured (mm);goal (mm);within;kind;pulse (us);current (A);info
-1;1000;0;;30.00;27.50;50.00;46.17;0;STEP;1000;;dut=AILERON L&date=2026-11-24T10:31&fw=0.24.1-rc6&servo=DIGITAL&angle=IMU X+
+1;1000;0;;30.00;27.50;50.00;46.17;0;STEP;1000;;dut=AILERON L&date=2026-11-24T10:31&fw=0.24.1-rc7&servo=DIGITAL&angle=IMU X+
 7;1000;V;;27.60;27.50;46.33;46.17;1;VERIFY;1000;;
 10;1500;S;150;0.00;;;;;SEARCH;1500;0.150;
 ```
@@ -4154,8 +4154,9 @@ Namen sind die von `servo_run_code_t`.
 | 149 | `SERVO_RUN_C_NODE_CARD` | das Halten auf der Karte des Servomoduls blieb aus |
 | 150 | `SERVO_RUN_C_NODE_CMD` | das Servomodul nahm keine Befehle an |
 | 151 | `SERVO_RUN_C_NODE_SAFE` | SAFE am Servomodul, während der Vergleich wartet |
-| 152 | `SERVO_RUN_C_NODE_ERROR` | ein Fehler am Servomodul, während der Vergleich wartet |
+| 152 | `SERVO_RUN_C_NODE_ERROR` | ein Fehler am Servomodul, während der Vergleich wartet, beim Start oder zwischen zwei Ports |
 | 153 | `SERVO_RUN_C_NODE_ARM` | das ARM des Servomoduls nicht angenommen: abgelehnt, oder ein SAFE oder AUS kam danach |
+| 154 | `SERVO_RUN_C_NODE_STOP` | STOP am Servomodul gedrückt |
 | 200 | `SERVO_RUN_C_PROG` | eine Sitzung des Programmierers ist gescheitert |
 | 201 | `SERVO_RUN_C_NO_SERVO` | kein Servo des Programmierers gelesen |
 | 202 | `SERVO_RUN_C_WRITE` | ein Schreiben abgelehnt oder verloren |

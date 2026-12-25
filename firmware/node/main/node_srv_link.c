@@ -59,6 +59,7 @@
 #include "node_srv_bind.h"
 #include "node_srv_bsec.h"
 #include "node_srv_frame.h"
+#include "node_srv_card_ev.h"
 #include "node_srv_grant.h"
 #include "node_srv_poll.h"
 #include "node_srv_pump.h"
@@ -71,6 +72,7 @@
 #include "node_srv_subq.h"
 #include "node_srv_stallq.h"
 #include "node_srv_thr.h"
+#include "node_srv_win.h"
 
 #include <stdatomic.h>
 #include <string.h>
@@ -224,50 +226,21 @@ static void frame_step(uint32_t now)
     node_srv_stream_send(&s_view, &s_frame_ev, s_ka_gap.shown);
 }
 
-/**
- * @brief Log an ARM card that closed without its hold.
- * @param closed The card closed.
- * @param why    The reason, for the log.
- * @return RCNODE_SEV_ASK_END when it closed, else 0.
- */
-static uint8_t ask_closed(bool closed, const char *why)
-{
-    if (!closed) {
-        return 0u;
-    }
-    ESP_LOGI(NODE_TAG, "srv: card %u closed without the hold: %s",
-             (unsigned)s_ask.seq, why);
-    return RCNODE_SEV_ASK_END;
-}
+/** @brief What the pump's operations and steps act on. */
+static const nce_t s_core = { &s_grant, &s_ask, &s_pol, &s_view, &s_pw };
 
-/**
- * @brief Log a run grant that ended.
- * @param ended The grant ended.
- * @param why   The reason, for the log.
- */
-static void grant_ended(bool ended, const char *why)
-{
-    if (ended) {
-        ESP_LOGI(NODE_TAG, "srv: run grant ended after %u ARMs: %s",
-                 (unsigned)s_grant.arms, why);
-    }
-}
-
-/** @brief A STOP: the latch, the card and the grant.  @param ask_end
- *         Receives RCNODE_SEV_* for the next frame. */
+/** @brief A STOP (nspm_ops_t).  @param ask_end Receives RCNODE_SEV_* for the
+ *         next frame. */
 static void pump_stop(uint8_t *ask_end)
 {
-    node_srv_pol_stop(&s_pol, now_ms());
-    *ask_end |= ask_closed(nsa_close(&s_ask, NSA_END_STOP), "STOP");
-    grant_ended(nsg_end(&s_grant, NSG_END_STOP), "STOP");
+    *ask_end |= nce_stop(&s_core, now_ms());
 }
 
-/** @brief A SAFE: disarmed, the card closed.  @param ask_end
- *         Receives RCNODE_SEV_* for the next frame. */
+/** @brief A SAFE (nspm_ops_t).  @param ask_end Receives RCNODE_SEV_* for the
+ *         next frame. */
 static void pump_safe(uint8_t *ask_end)
 {
-    node_srv_pol_safe(&s_pol);
-    *ask_end |= ask_closed(nsa_close(&s_ask, NSA_END_SAFE), "SAFE");
+    *ask_end |= nce_safe(&s_core);
 }
 
 /** @brief Log an operation nspm_run() dropped.  @param ev It.
@@ -279,8 +252,8 @@ static void pump_dropped(const srv_ev_t *ev, nspm_late_t why)
 }
 
 /**
- * @brief An operation of the panel or the screen into the policy, the card
- *        and the switch.
+ * @brief An operation of the panel or the screen into the policy and the
+ *        switch; the card's and the grant's go to nce_event().
  * @param ask_end Receives RCNODE_SEV_* for the next frame.
  * @param ev      The operation.
  */
@@ -314,94 +287,17 @@ static void pump_event(uint8_t *ask_end, const srv_ev_t *ev)
         node_srv_pol_keepalive(&s_pol, ev->ms, ev->value != 0u);
         node_srv_ka_gap_take(&s_ka_gap, ev->ms);
         break;
-    case EV_ARM: {
-        /* A bond at the write and still at the pump, with APP MODE on,
-         * arms at once; every other ARM waits for the card's 2s hold.
-         * An ARM outside a run never uses the run's grant. */
-        bool bonded_now = false;
-        bool app_mode = false;
-        node_srv_bsec_flags(&bonded_now, &app_mode);
-        const bool was_on = s_grant.on;
-        node_srv_arm_why_t why = NODE_SRV_ARM_OK;
-        const nsg_arm_t r = nsg_arm(&s_grant, &s_ask, &s_pol, ev->value,
-                                    ev->addr, ev->bonded && bonded_now,
-                                    app_mode, now, &why);
-        grant_ended(was_on, "ARM");
-        ESP_LOGI(NODE_TAG, "srv: ARM 0x%04X from %02X:%02X:%02X:%02X:%02X:%02X"
-                 " (%s, APP MODE %s): %s (%d %s), card %u", (unsigned)ev->value,
-                 ev->addr[5], ev->addr[4], ev->addr[3], ev->addr[2], ev->addr[1],
-                 ev->addr[0], ev->bonded && bonded_now ? "bonded" : "not bonded",
-                 app_mode ? "ON" : "OFF",
-                 r == NSG_ARM_CARD ? "the card waits for the hold"
-                 : r == NSG_ARM_TAKEN ? "taken without the card" : "refused",
-                 (int)why, node_srv_arm_why_name((uint8_t)why), (unsigned)s_ask.seq);
-        if (r == NSG_ARM_REFUSED) {
-            *ask_end |= RCNODE_SEV_ARM_FAILED;
-        }
-        break;
-    }
-    case EV_ACCEPT:
-        /* Accepts nothing: the card waits for the 2s hold on the glass. */
-        grant_ended(nsg_end(&s_grant, NSG_END_OTHER), "ACCEPT");
-        nsa_request_accept(&s_ask, ev->addr, now);
-        ESP_LOGI(NODE_TAG, "srv: ACCEPT: card %u waits for the hold", (unsigned)s_ask.seq);
-        break;
-    case EV_RUN: {
-        bool carded = false;
-        const node_srv_arm_why_t why = nsg_run(&s_grant, &s_ask, &s_pol,
-                                               ev->value, ev->addr, now, &carded);
-        if (carded) {
-            ESP_LOGI(NODE_TAG, "srv: RUN ARM 0x%04X: card %u waits for the hold",
-                     (unsigned)ev->value, (unsigned)s_ask.seq);
-        } else {
-            ESP_LOGI(NODE_TAG, "srv: RUN ARM 0x%04X under the grant %s (%d %s)",
-                     (unsigned)ev->value,
-                     why == NODE_SRV_ARM_OK ? "taken" : "refused", (int)why,
-                     node_srv_arm_why_name((uint8_t)why));
-            if (why != NODE_SRV_ARM_OK) {
-                *ask_end |= RCNODE_SEV_ARM_FAILED;
-            }
-        }
-        break;
-    }
-    case EV_RUN_END:
-        grant_ended(nsg_end(&s_grant, NSG_END_RUN), "RUN end");
-        break;
-    case EV_ASK_HOLD: {
-        const node_srv_arm_why_t why =
-            nsg_hold(&s_grant, &s_ask, &s_pol, (uint8_t)ev->value, now);
-        ESP_LOGI(NODE_TAG, "srv: card %u held: ARM 0x%04X %s (%d %s)",
-                 (unsigned)ev->value, (unsigned)s_ask.roles,
-                 why == NODE_SRV_ARM_OK ? "taken" : "refused", (int)why,
-                 node_srv_arm_why_name((uint8_t)why));
-        if (why != NODE_SRV_ARM_OK) {
-            *ask_end |= RCNODE_SEV_ASK_END | RCNODE_SEV_ARM_FAILED;
-        }
-        break;
-    }
-    case EV_ASK_RELEASE:
-        if (s_ask.seq == (uint8_t)ev->value) {
-            *ask_end |= ask_closed(nsa_close(&s_ask, NSA_END_RELEASED), "released");
-        }
-        break;
     case EV_PW_ON:
-    case EV_PW_ON_BLE: {
-        /* A central's ON (SRV_POWER, after the 2s hold on its own
-         * screen) is judged as the screen's. */
-        node_srv_pw_why_t why = node_srv_pol_power_on(&s_pol, now);
-        if (ev->kind == EV_PW_ON_BLE) {
-            /* Only the card accepts a central: the console's source
-             * never does, while it stands or after. */
-            why = node_srv_ble_on_why(why, s_pol.card);
-        }
-        ESP_LOGI(NODE_TAG, "srv: %s ON 0x%04X %s (%d)",
-                 ev->kind == EV_PW_ON ? "screen" : "central", (unsigned)ev->value,
-                 why == NODE_SRV_PW_OK ? "taken" : "refused", (int)why);
-        nsp_post_on(&s_pw, ev->value, why);
+    case EV_PW_ON_BLE:
+        nce_power_on(&s_core, ev, now);
+        break;
+    default: {
+        nce_in_t in = { .now = now };
+        node_srv_bsec_flags(&in.bonded, &in.app_mode);
+        in.gate = node_srv_link_gate(now);
+        *ask_end |= nce_event(&s_core, ev, &in);
         break;
     }
-    default:
-        break;
     }
 }
 
@@ -437,29 +333,20 @@ static void pump(void)
         node_srv_pol_card_lost(&s_pol);
     }
     node_srv_chan_pump(ble_up, stop, now);
-    node_srv_subq_pump(&s_pol, ble_up, s_pol.ble && s_pol.card, now);
-    ask_end |= ask_closed(node_srv_stallq_pump(&s_pol, &s_ask, ble_up,
+    node_srv_subq_pump(&s_pol, ble_up, s_pol.ble && s_pol.card,
+                       nsg_thr_ok(&s_grant), now);
+    ask_end |= nce_ask_closed(&s_ask, node_srv_stallq_pump(&s_pol, &s_ask, ble_up,
                                                s_pol.ble && s_pol.card), "stall");
     node_srv_ka_gap_step(&s_ka_gap, now);
     if (console_ka) {
         /* Typed on the node's own USB port: a person at the node. */
         node_srv_pol_accept(&s_pol);
     }
+    nce_in_t in = { .now = now };
+    node_srv_bsec_flags(&in.bonded, &in.app_mode);
+    ask_end |= nce_link(&s_core, &in);
     const bool was_lost = s_pol.iomcu_lost;
-    node_srv_pol_step(&s_pol, now, &s_out);
-    {
-        const nsa_end_t e = nsa_step(&s_ask, &s_pol, now);
-        ask_end |= ask_closed(e != NSA_END_NONE,
-                              e == NSA_END_TIMEOUT ? "10s" :
-                              e == NSA_END_STOP ? "STOP flag" : "link");
-        const nsg_end_t ge = nsg_step(&s_grant, &s_pol, now);
-        grant_ended(ge != NSG_END_NONE,
-                    ge == NSG_END_STOP ? "STOP" : ge == NSG_END_IOMCU ? "IOmcu"
-                    : ge == NSG_END_SAFE ? "SAFE 30s" : "link");
-    }
-    /* An ON waiting, or waiting for the PD mini, ends with the gate; the
-     * OFFs owed hold the reads back. */
-    nsp_pump(&s_pw, &s_pol, now);
+    ask_end |= nce_step(&s_core, now, &s_out);
     pw_sync();
     node_srv_tunq_pump(ble_up, s_out.off || s_pol.off_owed, stop);
     if (s_pol.iomcu_lost && !was_lost) {
@@ -487,10 +374,16 @@ static void pump(void)
     const uint8_t taken = node_srv_pol_events(&s_pol);
     node_srv_log_events(taken, s_pol.arm_why);
     s_frame_ev |= taken | ask_end;
+    char who[RCNODE_UNAME_MAX + 1u];
+    node_srv_evq_who(who);
     taskENTER_CRITICAL(&s_view_mux);
     s_view.pol = s_pol;
     s_view.ask = s_ask;
     s_view.ask_left_s = (uint8_t)nsa_left_s(&s_ask, now);
+    s_view.run_free = nsw_can_go(&s_view);
+    s_view.run_port = nsg_shown(&s_grant, &s_view.run_next);
+    memcpy(s_view.run_addr, s_grant.addr, sizeof s_view.run_addr);
+    memcpy(s_view.who, who, sizeof s_view.who);
     s_view.beat = s_out.beat;
     s_view.linked = s_pol.identity_ok;
     s_view.run_pulses += pulses;
@@ -1149,6 +1042,11 @@ node_srv_pw_why_t node_srv_link_gate(uint32_t now)
     /* A central's ON rule: the card of its own link, never the console's
      * source. */
     return node_srv_ble_on_why(node_srv_pol_power_on(&s_pol, now), s_pol.card);
+}
+
+bool node_srv_link_mv_ok(uint16_t mv)
+{
+    return nsg_mv_ok(&s_grant, mv);
 }
 
 /**

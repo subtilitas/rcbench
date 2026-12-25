@@ -437,7 +437,10 @@ TEST_CASE(a_new_batch_takes_the_servos_along)
     CHECK_EQ(plane_set_servo(&g_p, PLANE_K_AILERON_L1, "ACME-00001", NULL),
              PLANE_OK);
     old.row[PLANE_K_AILERON_L1].maker = PLANE_MAKER_KST;
-    plane_batch_carry(&now, &old, &g_p);
+    for (unsigned k = 0u; k < PLANE_KEYS; ++k) {
+        CHECK_EQ(plane_batch_carry_one(&now.row[k], &old, g_p.pos[k].servo),
+                 k != PLANE_K_AILERON_L1 && g_p.pos[k].servo[0] != '\0');
+    }
     CHECK_EQ(now.row[PLANE_K_FLAP_L1].maker, PLANE_MAKER_KST);
     CHECK(now.row[PLANE_K_FLAP_L1].ident.known);
     CHECK_EQ(now.row[PLANE_K_FLAP_L1].restore[0], 65535u);

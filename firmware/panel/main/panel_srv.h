@@ -25,6 +25,7 @@
 #include "log_node.h"
 #include "rcnode_tun.h"
 #include "settings.h"
+#include "srv_node.h"
 #include "srv_win.h"
 
 /**
@@ -82,6 +83,13 @@ void panel_srv_text_changed(setting_text_id_t id);
 void panel_srv_run_scope(bool on);
 
 /**
+ * @brief Frame task: the run the 2s hold here started without the node's
+ *        card (servo_run_node_go()), published before panel_srv_run_scope().
+ * @param go It, run 0 for none.
+ */
+void panel_srv_run_go(const srv_go_t *go);
+
+/**
  * @brief Frame task: whether a run on a node port goes, SERVO's or SERVO
  *        NODE > TEST's: the channel stream then runs at 20 packets a
  *        second (srvn_req_win_steps()), so the run receives every 50ms
@@ -134,6 +142,13 @@ void panel_srv_panel(bool live, bool stopped, uint32_t stop_seq);
  * @return The count; each new one is an error.
  */
 uint32_t panel_srv_errors(void);
+
+/**
+ * @brief The OFFs of a servo node's port or rail asked at the panel, counted
+ *        as each leaves the screen, before it goes to the node.  Any task.
+ * @return The count, modulo 2^32.
+ */
+uint32_t panel_srv_offs(void);
 
 /**
  * @brief Any task: whether an OFF of the node is late

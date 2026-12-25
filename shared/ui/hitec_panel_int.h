@@ -614,5 +614,5 @@ void hpn_find_act(bool right);
 /** @brief The supply's own controls follow the port: held, SUPPLY and the
  *         SERVO screen's SET row take an OFF and nothing else.  A LEAVE
  *         ended since the last call is told first
- *         (supply_screen_hitec_leave_done()). */
+ *         (supply_screen_leave_done()). */
 void hpn_supply_sync(void);

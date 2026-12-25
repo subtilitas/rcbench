@@ -17,7 +17,7 @@ idf_component_register(
          "panel_services.c" "panel_hitec.c" "panel_esc.c" "panel_esc_card.c" "panel_yge.c" "panel_rx.c" "panel_sbus.c" "panel_log_rename.c" "panel_ports.c" "panel_sense.c" "panel_limit.c" "panel_supply.c" "panel_arm.c" "panel_stop.c"
          "panel_render.c" "panel_art.c" "panel_update.c" "selftest.c"
          "knob_task.c" "kst_files.c" "hitec_record.c" "hitec_files.c" "panel_boot.c" "panel_settings.c"
-         "panel_control.c" "panel_frame.c" "panel_files.c" "panel_shot.c" "panel_trial.c" "panel_start.c"
+         "panel_band.c" "panel_control.c" "panel_frame.c" "panel_files.c" "panel_shot.c" "panel_trial.c" "panel_start.c"
          "panel_imu.c" "panel_dial.c" "panel_bal.c" "panel_ang.c" "panel_srv.c" "panel_srvlog.c" "panel_rio.c" "panel_rio_bind.c" "panel_node_note.c" "panel_servo_orig.c" "panel_rio_prog.c" "panel_pair.c" "panel_node_motor.c" "panel_snode.c" "panel_pnode.c" "panel_rnode.c" "panel_ble.c" "panel_ble_sec.c" "panel_blec.c" "panel_c6.c" "panel_devupd.c" "panel_devimg.c" "panel_prnfetch.c" "panel_updrun.c" "panel_sbk.c" "panel_plane.c" "panel_scan.c" "panel_servo.c" "panel_print.c" "panel_prnfiles.c" "panel_la.c" "panel_cu_images.c"
          ${rcbench_perf_src} ${rcbench_console_src}
     REQUIRES board display gt911 storage link can can_twai bench outputs safety servo ui gfx theme touch artwork esc

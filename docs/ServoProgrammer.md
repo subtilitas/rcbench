@@ -323,9 +323,11 @@ off ends **CONNECT** there: no entry follows, and the output stays off.
 on the carrier's ports `The supply cycle was stopped. PROG 5V stays off.`, on
 a servo node's port `The supply cycle was stopped. The servo node's rail
 stays off.`;
-**STOP** says its own line. A link lost in the 1000ms off sends nothing
-after it, and the output stays off. **ABORT** or **STOP** in the cycle of
-**LEAVE** ends the session with the output off.
+**STOP** says its own line. **OUTPUT OFF**, **PROG 5V OFF** or a servo node's
+**OFF** at any time of **CONNECT** ends it the same way: `The supply was
+switched off after CONNECT and stays off. Connect again.` A link lost in the
+1000ms off sends nothing after it, and the output stays off. **ABORT** or
+**STOP** in the cycle of **LEAVE** ends the session with the output off.
 
 ![A cycle stopped by ABORT](img/servo-kst-cycle-cut.png)
 

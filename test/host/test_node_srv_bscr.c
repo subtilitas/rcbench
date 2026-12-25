@@ -251,6 +251,35 @@ TEST_CASE(the_app_mode_button_names_its_action_and_the_row_names_the_state)
     CHECK_EQ(count_in(&m, row, green), 0u);
 }
 
+/* APP MODE on lets a paired panel start alone: the screen says so, and only
+ * where the node takes it. */
+TEST_CASE(the_screen_says_what_app_mode_lets_a_paired_panel_do)
+{
+    const gfx_color_t amber = GFX_RGB(255, 200, 61);
+    const gfx_rect_t line = gfx_rect_make(0, 90, NSS_W, 24);
+    nss_model_t m = bond_model();
+    m.bond.st = NBD_P_CLOSED;
+    for (uint8_t l = 0u; l < 2u; ++l) {
+        m.lang = l;
+        m.board = 4u;
+        m.io_major = 4u;
+        m.io_minor = 44u;
+        m.bond.app_mode = true;
+        CHECK(count_in(&m, line, amber) > 0u);
+        CHECK(gfx_text_width(&gfx_font_6x12, nss_text(NSS_T_B_FREE, l), 1) <= NSS_W - 8);
+        const uint32_t with = nbs_sum(&m);
+        m.io_minor = 43u;
+        CHECK_EQ(count_in(&m, line, amber), 0u);
+        CHECK(nbs_sum(&m) != with);
+        m.io_minor = 44u;
+        m.board = 3u;
+        CHECK_EQ(count_in(&m, line, amber), 0u);
+        m.board = 4u;
+        m.bond.app_mode = false;
+        CHECK_EQ(count_in(&m, line, amber), 0u);
+    }
+}
+
 TEST_CASE(every_bond_control_is_a_finger_tall_and_the_zones_stay_apart)
 {
     nss_model_t m = bond_model();
@@ -335,6 +364,7 @@ int main(void)
     RUN(all_off_acts_on_the_press_in_every_pairing_state);
     RUN(every_state_draws_and_a_change_redraws);
     RUN(the_app_mode_button_names_its_action_and_the_row_names_the_state);
+    RUN(the_screen_says_what_app_mode_lets_a_paired_panel_do);
     RUN(every_bond_control_is_a_finger_tall_and_the_zones_stay_apart);
     RUN(all_off_draws_while_the_rail_is_on);
     RUN(the_band_names_a_link_without_a_bond_in_amber);

@@ -203,6 +203,28 @@ bool ui_band_chip_rect(const ui_bench_status_t *st, ui_band_chip_t chip,
 ui_band_chip_t ui_band_chip_at(const ui_bench_status_t *st, int x, int y);
 
 /**
+ * @brief Whether the OFF button of an output's own screen takes a press now:
+ *        OUTPUT OFF and PROG 5V OFF on SUPPLY, RAIL OFF on SERVO NODE.
+ *
+ * PROG 5V OFF takes none while a programming port holds the supply, and
+ * OUTPUT OFF none while a session's power cycle has the output off: STOP is
+ * what switches it off then.  Render loop only.
+ * @param o the output
+ * @return true while it does
+ */
+bool ui_band_supply_button(band_supply_id_t o);
+
+/**
+ * @brief Paragraph @p i of the help bubble of @p chip.
+ * @param st   the bench's status
+ * @param chip the chip
+ * @param i    the paragraph, from 0
+ * @return its text until the next call into the band, or NULL past the last
+ */
+const char *ui_band_help_line(const ui_bench_status_t *st, ui_band_chip_t chip,
+                              int i);
+
+/**
  * @brief The help bubble of @p chip for @p st, in panel coordinates: under
  *        the band, at the chip's left edge, moved left as far as the panel's
  *        right edge needs, and as tall as its text.

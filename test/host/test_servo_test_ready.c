@@ -865,11 +865,11 @@ TEST_CASE(set_a_takes_no_tap_under_the_steps_a_run_or_a_held_supply)
 
     servo_screen_set_armed(false);
     bench_frames(100u);
-    supply_screen_set_port_held(true);
+    supply_screen_set_held(SUPPLY_HOLD_KST, true);
     tap_row(TRR_PD);
     CHECK(!servo_screen_keypad()->open);
     CHECK(fabsf(supply_screen_set_i() - i_run) < 0.001f);
-    supply_screen_set_port_held(false);
+    supply_screen_set_held(SUPPLY_HOLD_KST, false);
 }
 
 /* rcur_why() and rcur_edit() on TEST: under the steps and under the run

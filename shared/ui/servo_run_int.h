@@ -234,6 +234,16 @@ void svs_result_fill(servo_run_kind_t kind, bool node_test, bool by_person,
 
 /* --- a node port set up and given back, servo_run_node.c ------------------- */
 
+/** @brief The hold for a run on a node port is complete: its number, port and
+ *         set points for the node's grant, while the node takes one.
+ *  @param c the configuration */
+void srn_go_begin(const servo_run_cfg_t *c);
+/** @brief The run goes on, or it is over and its grant with it.
+ *  @param on it goes on */
+void srn_go_follow(bool on);
+/** @brief A step of the run, whichever: its word to the node. */
+void srn_go_word(void);
+
 /** @brief Why the port cannot be set up for @p c now.
  *  @param c the configuration, with node_prep  @return the line; NULL when it
  *         can */
@@ -274,8 +284,15 @@ bool srn_mends(const char *why);
 /** @brief Whether the node's link, its stream and its IOmcu are there.
  *  @return true then */
 bool srn_streams(void);
+/** @brief A hold starts on a node's port: what the node reads now is none of
+ *         srn_halt()'s. */
+void srn_halt_hold(void);
+/** @brief What stopped the node there since the hold, where the panel's own
+ *         stop did not: its STOP, PANEL LOST or an error, short as it may be.
+ *  @return SERVO_RUN_C_NODE_STOP, _NODE_ERROR or _NONE */
+servo_run_code_t srn_halt(void);
 /** @brief What of the node cuts a row between two of its ports.
- *  @return SERVO_RUN_C_NODE_LOST without its link, on a new one or without
+ *  @return srn_halt()'s, SERVO_RUN_C_NODE_LOST without its link, on a new one or without
  *          its IOmcu, else 0 */
 servo_run_code_t srn_row_cut(void);
 /** @brief The band's line of an error srn_errors() counted, once.

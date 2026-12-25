@@ -346,6 +346,7 @@ static void lim_step(void)
         };
         servo_limrun_do_t d;
         servo_limrun_step(&s.lim, test_now(), &in, &d);
+        srn_go_word();
         d.connect = nr_connect(&s.lim_connect_due, d.connect,
                                servo_limrun_running(&s.lim));
         test_tell();

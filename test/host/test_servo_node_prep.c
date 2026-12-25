@@ -142,6 +142,9 @@ TEST_CASE(a_pin_that_is_no_servos_is_refused)
     in = in_now();
     in.stopped = true;
     CHECK_EQ(snp_begin(&pr, &in, 3u, SNP_FOR_PORT, 5000u), SNP_STOPPED);
+    in.stopped = false;
+    in.halted = true;
+    CHECK_EQ(snp_begin(&pr, &in, 3u, SNP_FOR_PORT, 5000u), SNP_STOPPED);
     CHECK(!snp_working(&pr));
     CHECK_EQ(far.n, 0u);
     CHECK_EQ(far.flash_n, 0u);
@@ -325,7 +328,10 @@ TEST_CASE(any_fault_at_any_moment_ends_off_and_as_before)
             far.rail = far.accepted = false;
             far.ports = 0u;
             break;
-        case 1u: far.stopped = true; break;
+        case 1u:                        /* STOP here, or there */
+            far.stopped = RND(2u) == 0u;
+            far.halted = !far.stopped;
+            break;
         case 2u: ++far.trips; far.rail = false; far.ports = 0u; break;
         case 3u: nio_refuse = LINK_NACK_BAD_VALUE; break;
         case 4u: far.deaf_on = far.deaf_mv = true; break;
@@ -364,7 +370,7 @@ TEST_CASE(any_fault_at_any_moment_ends_off_and_as_before)
         const uint16_t stood = far.set_mv;
         const bool own = !pr.owed && far.flash_n != 0u;
         far.up = far.accepted = true;
-        far.stopped = false;
+        far.stopped = far.halted = false;
         run_for(200u);
         for (int i = 0; i < 600 && far.flash_n != 0u; ++i) {
             run_for(100u);
@@ -373,7 +379,10 @@ TEST_CASE(any_fault_at_any_moment_ends_off_and_as_before)
             continue;                   /* refused three times: left, said */
         }
         const bool mv_ok = far.set_mv == 7400u
-                           || (!own && far.set_mv == stood);
+                           || (!own && far.set_mv == stood)
+                           /* Deaf for more than 3s: left, and said. */
+                           || (fault == 4u && far.set_mv == stood
+                               && pr.say == (uint8_t)SNP_SAY_MV_LEFT);
         if (!as_before() || !src_back(k, src) || !mv_ok
             || far.flash_n != 0u || far.bad != 0u || !off()) {
             T_FAIL("walk %d fault %u S%u: before %d src %u mv %u note %u "

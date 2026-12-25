@@ -18,6 +18,15 @@ static plane_batch_data_t s_old;
 static plane_t s_was;
 
 
+/** @brief A row takes along what s_old has of its servo.  One that s_old had
+ *         nowhere comes without values to restore: whether the panel's record
+ *         of it still holds is known only once the servo was read.
+ *  @param k  The position.  @param id Its servo; "" for none. */
+static void take_along(unsigned k, const char *id)
+{
+    (void)plane_batch_carry_one(&plane_ctl_batch()->row[k], &s_old, id);
+}
+
 /** @brief The rows of every position brought to the plane's state.  A servo
  *         that went to another position takes along what is its own. */
 static void rows_follow(void)
@@ -36,7 +45,7 @@ static void rows_follow(void)
         const plane_pos_t *pos = &p->pos[k];
         if (strcmp(r->servo, pos->servo) != 0) {
             memset(r, 0, sizeof(*r));
-            plane_batch_carry_one(r, &s_old, pos->servo);
+            take_along(k, pos->servo);
         }
         r->state = pos->state;
     }
@@ -180,7 +189,9 @@ static bool begin_new(unsigned number)
     plane_ctl_batch()->writes = pb.run == (uint8_t)PLANE_RUN_RUDDER_AUTO
                      || (pb.run == (uint8_t)PLANE_RUN_LIMIT_RUN && pb.writes);
     plane_ctl_batch()->pulses = pb.pulses;
-    plane_batch_carry(plane_ctl_batch(), &s_old, p);
+    for (unsigned k = 0u; k < PLANE_KEYS; ++k) {
+        take_along(k, p->pos[k].servo);
+    }
     skip_others();
     ask_wiring(&s_old);
     pb_owe_save();

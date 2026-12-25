@@ -145,6 +145,13 @@ typedef struct {
     bool     writing;  /**< it writes to the servo's memory             */
     bool     sticky;   /**< the panel's OFF stands: no ON from the
                             session until it lets go                    */
+    bool     panel_off; /**< the panel's own OFF of port k was taken
+                            under this hold                             */
+    bool     fault;    /**< something else refused an ON since this hold
+                            began: a trip, a lost heartbeat, the link
+                            failsafe, an ON that timed out, limits not
+                            held, a throttle or a BEC on the port, the
+                            converter                                   */
     bool     alone;    /**< the session's voltage differs from the
                             rail's: the other ports stay off            */
     uint16_t dropped;  /**< the ports the session switched off          */
@@ -231,6 +238,20 @@ uint16_t prog_rail_claim(const prog_rail_t *r);
  */
 bool prog_rail_open_ok(const power_page_t *pg, int k, uint8_t held,
                        const prog_rail_ctx_t *ctx);
+
+/**
+ * @brief The rules of prog_rail_judge() without the OFFs that stand: what
+ *        else refuses a session's ON.
+ *
+ * @param r   The state.
+ * @param pg  The POWER page.
+ * @param ctx What the ON is judged against.
+ * @return    PROG_RAIL_OK, or the first rule that refuses; PROG_RAIL_PORT
+ *            for a NULL argument.
+ */
+prog_rail_refusal_t prog_rail_judge_port(const prog_rail_t *r,
+                                         const power_page_t *pg,
+                                         const prog_rail_ctx_t *ctx);
 
 /**
  * @brief Every rule of a session's ON, in the order of the enum.
@@ -361,25 +382,36 @@ uint8_t prog_rail_write(prog_rail_t *r, power_page_t *pg, uint8_t off,
                         const prog_rail_ctx_t *ctx, uint32_t now);
 
 /**
+ * @brief The board's answer to prog_rail_tell(): what the rail's rules are
+ *        judged against now.
+ *
+ * @param ctx Takes it; zeroed before the call.
+ */
+typedef void (*prog_rail_rules_t)(prog_rail_ctx_t *ctx);
+
+/**
  * @brief The session's hold and write, after every page write that can
  *        move them and once a pass: what the panel's OFF waits for.  The
  *        session letting go ends its standing OFF, its other-ports rule
  *        and a pending ON; a held OFF ends with the write or
  *        SUPPLY_PAGE_WRITE_WAIT_MS after it was written.  A pending ON is
  *        judged here: port k on once the PD mini reads the voltage and
- *        every rule still holds, refused at PROG_RAIL_WAIT_MS.
+ *        every rule still holds, refused at PROG_RAIL_WAIT_MS.  A rule
+ *        broken at any pass of a session is that session's fault
+ *        (prog_rail_t.fault).
  *
  * @param r       The state; nothing for NULL.
  * @param pg      The POWER page; nothing for NULL.
  * @param sp      The SUPPLY page; NULL leaves a pending ON waiting.
  * @param held    A session holds the port's supply.
  * @param writing It writes to the servo's memory.
- * @param ctx     What a pending ON is judged against; NULL leaves it
- *                waiting.
+ * @param rules   Asked once a call while a session holds the supply or an
+ *                ON waits, else not; NULL leaves an ON waiting and finds
+ *                no fault.
  * @param now     The clock, ms.
  */
 void prog_rail_tell(prog_rail_t *r, power_page_t *pg, supply_page_t *sp,
-                    bool held, bool writing, const prog_rail_ctx_t *ctx,
+                    bool held, bool writing, prog_rail_rules_t rules,
                     uint32_t now);
 
 /**

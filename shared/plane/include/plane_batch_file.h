@@ -256,26 +256,17 @@ bool plane_batch_goals_stand(const plane_t *p, plane_key_t key,
                              const plane_row_t *r);
 
 /**
- * @brief Take from an earlier batch what belongs to one servo:
- *        plane_batch_carry() for a single row.
+ * @brief Take from an earlier batch what belongs to one servo, not to the
+ *        batch: the maker, the servo as its last run left it and the values
+ *        still to be put back.  A servo that went to another position takes
+ *        them along.
  * @param to   The row, cleared; it gets the servo's id in any case.
  * @param from The earlier batch.
  * @param id   The servo's id; "" for none.
+ * @return whether the earlier batch had the servo.
  */
-void plane_batch_carry_one(plane_row_t *to, const plane_batch_data_t *from,
+bool plane_batch_carry_one(plane_row_t *to, const plane_batch_data_t *from,
                            const char *id);
-
-/**
- * @brief Take from an earlier batch what belongs to the servo, not to the
- *        batch: the maker, the servo as its last run left it and the values
- *        still to be put back, for each position whose servo is the same.  A servo that went to another
- *        position takes them along.
- * @param to   The new batch, its rows cleared.
- * @param from The earlier one.
- * @param p    The plane.
- */
-void plane_batch_carry(plane_batch_data_t *to, const plane_batch_data_t *from,
-                       const plane_t *p);
 
 /**
  * @brief Give the plane the results its file missed: a cut between the two

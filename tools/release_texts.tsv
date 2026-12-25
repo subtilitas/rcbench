@@ -36,3 +36,7 @@ limit	docs/Problems.md	a release newer than `v0.24.1-rc6`	the first release with
 limit	docs/Problems-de.md	ein Release neuer als `v0.24.1-rc6`	the first release with RECEIVER comes after it
 limit	docs/Problems.md	Releases up to `v0.24.1-rc6` have	releases without a receiver input
 limit	docs/Problems-de.md	Releases bis `v0.24.1-rc6` haben	releases without a receiver input
+limit	docs/Link.md	firmware up to v0.24.1-rc6 takes it then	SUPPLY register 17 under a port's hold
+limit	docs/Link-de.md	Firmware bis v0.24.1-rc6 nimmt es dann an	SUPPLY register 17 under a port's hold
+limit	docs/LinkKST.md	Firmware up to v0.24.1-rc6 gives	result 19 for a cycle the panel's OFF cut comes after it
+limit	docs/LinkKST-de.md	Firmware bis v0.24.1-rc6 meldet	result 19 for a cycle the panel's OFF cut comes after it

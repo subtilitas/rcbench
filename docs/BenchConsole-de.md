@@ -712,7 +712,7 @@ Die Befehle erreichen die Pages über `link_dev_apply()`. Eine Anfrage der Konso
 
 Beim Start des IOmcu wartet seine Ausgabe im 2.048-Byte-Puffer auf einen
 USB-Host oder ein Panel, bis zur Kapazität des Puffers. Die erste Zeile,
-`rcbench-iomcu: firmware 0.24.1-rc6, protocol 4.50`, nennt den Build und
+`rcbench-iomcu: firmware 0.24.1-rc7, protocol 4.50`, nennt den Build und
 wird einmal gesagt; die Zeile danach, `rcbench-iomcu: reset ...`, nennt die
 Startursache und wiederholt sich alle 3s; die Zeile danach, `rcbench-iomcu: boot ...`, nennt den Eintrag des
 Boot-ROM zu diesem Boot ([Bringup](Bringup-de.md#warum-der-iomcu-zuletzt-gestartet-ist)). Eine Zeile vom Panel wird vollständig verarbeitet, ohne eine

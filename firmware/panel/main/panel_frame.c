@@ -34,6 +34,7 @@
 #include "outputs_screen.h"
 #include "overview_screen.h"
 #include "panel.h"
+#include "panel_band.h"
 #include "panel_cu_images.h"
 #include "panel_la.h"
 #include "balance_screen.h"
@@ -449,8 +450,9 @@ void panel_frame_loop(void)
                 servo_screen_sweep_held(pause_seq, kept_ms);
             }
             if (servo_link_take_sweep_start()) {
-                const uint32_t now = now_ms();
+                /* The control task's stamps first, then the clock. */
                 const servo_link_start_t st = servo_link_sweep_start();
+                const uint32_t now = now_ms();
                 servo_screen_sweep_started(st.start_seq, now - st.start_ms,
                                            st.from, now - st.frozen_ms);
             }
@@ -805,6 +807,7 @@ void panel_frame_loop(void)
         (void)scan_flow_pull(panel_scan_has_line, panel_scan_take_line);
         scan_flow_tick(now_ms(), &status);
         scan_flow_status(&status);
+        panel_band_supply(status.supply);
         ui_router_set_status(&status);
         {
             /* The Dial's view and commands, and the screen model its

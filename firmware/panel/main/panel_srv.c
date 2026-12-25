@@ -28,6 +28,7 @@
 #include <string.h>
 
 #include "esp_log.h"
+#include "esp_mac.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/queue.h"
 #include "freertos/task.h"
@@ -57,6 +58,7 @@
 #include "srvn_screen.h"
 #include "touch_loss.h"
 #include "ui_text.h"
+#include "wa_session.h"
 #include "wireless_node.h"
 #include "wireless_srv.h"
 
@@ -125,7 +127,10 @@ static srv_err_pub_t s_err_seen; /**< the control task's copy */
 static srv_errs_t    s_errs_seen; /**< the counts panel_srv_errors() gave
                                        last, by cause; control task */
 static atomic_bool   s_off_late; /**< an OFF of the node is late now */
+static atomic_uint   s_offs;     /**< OFFs of a port or the rail asked at the
+                                      panel, counted */
 static atomic_bool   s_open;     /**< SERVO NODE is on top */
+static srv_go_t      s_go;        /**< the run by the hold here, under s_mux */
 static atomic_bool   s_run_scope; /**< a run on a node port stands, frame task's */
 static atomic_bool   s_win_fast;  /**< a run on a node port goes: the 50ms stream, frame task's */
 static atomic_bool   s_win_log;   /**< a run logs node columns: the 50ms stream, control task's */
@@ -175,6 +180,10 @@ static void cfg_from_settings(srv_cfg_t *out)
             sizeof(out->addr) - 1u);
     strncpy(out->name, settings_text(SET_TEXT_SNODE_NAME),
             sizeof(out->name) - 1u);
+    uint8_t mac[6];
+    if (esp_read_mac(mac, ESP_MAC_BASE) == ESP_OK) {
+        wa_name(mac, out->who);     /* the name the Wi-Fi page has */
+    }
     out->bind_seq = s_kept_seq;
     out->lang = ui_text_language() == UI_LANG_DE ? RCNODE_LANG_DE
                                                  : RCNODE_LANG_EN;
@@ -508,9 +517,15 @@ void panel_srv_blec_poll(uint32_t now)
                                      open, atomic_load(&s_win_fast)
                                                || atomic_load(&s_win_log)));
     srv_node_run_scope(&s_ctl, atomic_load(&s_run_scope));
+    srv_go_t go;
+    taskENTER_CRITICAL(&s_mux);
+    go = s_go;
+    taskEXIT_CRITICAL(&s_mux);
+    srv_node_run_go(&s_ctl, &go);
     srv_node_pw_want(&s_ctl, open || atomic_load(&s_pw_need)
                                  || panel_node_motor_pw_want());
-    panel_node_motor_blec(&s_thr, s_ctl.bonded, now);
+    panel_node_motor_blec(&s_thr, s_ctl.bonded,
+                          s_ctl.wm.have_win ? &s_ctl.wm.win : NULL, now);
     /* Alive: a pass of the control task within SRV_ALIVE_MS.  The clock
      * is read after the pass's time, so the age is never below 0. */
     const uint32_t pass = (uint32_t)atomic_load(&s_pass_ms);
@@ -661,6 +676,13 @@ void panel_srv_text_changed(setting_text_id_t id)
     }
 }
 
+void panel_srv_run_go(const srv_go_t *go)
+{
+    taskENTER_CRITICAL(&s_mux);
+    s_go = *go;
+    taskEXIT_CRITICAL(&s_mux);
+}
+
 void panel_srv_run_scope(bool on)
 {
     atomic_store(&s_run_scope, on);
@@ -753,6 +775,10 @@ void panel_srv_frame(bool armed)
      * blec task applies them (panel_srv_blec_poll()). */
     m.kind = SRV_MSG_REQ;
     while (uxQueueSpacesAvailable(s_q) > 0u && srvn_screen_take(&m.req)) {
+        if (m.req.on == 0u && (m.req.kind == (uint8_t)SRVN_REQ_PORT
+                               || m.req.kind == (uint8_t)SRVN_REQ_RAIL)) {
+            atomic_fetch_add(&s_offs, 1u);  /* before the OFF goes */
+        }
         m.pumps = atomic_load(&s_pumps);
         m.at_ms = now_ms();
         /* TEST's ARM goes back to its START (panel_srv_test_stamp()). */
@@ -855,6 +881,11 @@ uint32_t panel_srv_errors(void)
     };
     return s_err_seen.errors + s_errs_seen.tunnel + s_errs_seen.runs
            + s_errs_seen.motor;
+}
+
+uint32_t panel_srv_offs(void)
+{
+    return (uint32_t)atomic_load(&s_offs);
 }
 
 bool panel_srv_off_late(void)
