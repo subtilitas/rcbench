@@ -22,6 +22,13 @@
  */
 
 /**
+ * @dir shared/base
+ * @brief Small helpers several modules need: SHA-256, the CRC-32 of ZIP, little- and big-endian bytes.
+ *
+ * The protocol modules keep their own copies.
+ */
+
+/**
  * @dir shared/bench
  * @brief The bench's model and the panel's half of every link page, with the programmers and the run log.
  *

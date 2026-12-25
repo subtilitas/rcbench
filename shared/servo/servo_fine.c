@@ -10,12 +10,7 @@
 #include <stddef.h>
 #include <string.h>
 
-/** @brief Whether @p ms have passed.  @param now_ms The time, ms.
- *  @param from_ms Since, ms.  @param ms How long.  @return It. */
-static bool due(uint32_t now_ms, uint32_t from_ms, uint32_t ms)
-{
-    return (int32_t)(now_ms - from_ms) >= (int32_t)ms;
-}
+#include "mstime.h"
 
 /** @brief To a state.  @param f The run.  @param s The state.
  *  @param now_ms The time, ms. */
@@ -148,7 +143,7 @@ unsigned servo_fine_left_s(const servo_fine_t *f, uint32_t now_ms)
  *  @param now_ms The time, ms. */
 static void walk_tick(servo_fine_t *f, uint32_t now_ms)
 {
-    if (!f->walk || !due(now_ms, f->walk_ms, SERVO_FINE_WALK_MS)) {
+    if (!f->walk || mstime_since(now_ms, f->walk_ms) < SERVO_FINE_WALK_MS) {
         return;
     }
     f->walk_ms = now_ms;
@@ -167,18 +162,18 @@ static void state_tick(servo_fine_t *f, const servo_fine_in_t *in,
         if (in->armed) {
             f->drive_ms = now_ms;
             go(f, SERVO_FINE_CENTER, now_ms);
-        } else if (due(now_ms, f->since_ms, SERVO_FINE_BENCH_MS)) {
+        } else if (mstime_since(now_ms, f->since_ms) >= SERVO_FINE_BENCH_MS) {
             finish(f, SERVO_FINE_END_BENCH);
         }
         break;
     case SERVO_FINE_CENTER:
-        if (due(now_ms, f->since_ms, SERVO_FINE_REST_MAX_MS)) {
+        if (mstime_since(now_ms, f->since_ms) >= SERVO_FINE_REST_MAX_MS) {
             finish(f, SERVO_FINE_END_REST);
         }
         break;
     case SERVO_FINE_HOLD:
     case SERVO_FINE_CHECK:
-        if (due(now_ms, f->touch_ms, SERVO_FINE_IDLE_MS)) {
+        if (mstime_since(now_ms, f->touch_ms) >= SERVO_FINE_IDLE_MS) {
             finish(f, SERVO_FINE_END_IDLE);
         } else {
             walk_tick(f, now_ms);
@@ -188,12 +183,12 @@ static void state_tick(servo_fine_t *f, const servo_fine_in_t *in,
         if (!in->armed) {
             f->pend.connect = true;
             go(f, SERVO_FINE_CONNECT, now_ms);
-        } else if (due(now_ms, f->since_ms, SERVO_FINE_BENCH_MS)) {
+        } else if (mstime_since(now_ms, f->since_ms) >= SERVO_FINE_BENCH_MS) {
             finish(f, SERVO_FINE_END_BENCH);
         }
         break;
     default:
-        if (session(f) && due(now_ms, f->since_ms, SERVO_FINE_PROG_MS)) {
+        if (session(f) && mstime_since(now_ms, f->since_ms) >= SERVO_FINE_PROG_MS) {
             finish(f, f->state == (uint8_t)SERVO_FINE_CONNECT
                           ? SERVO_FINE_END_CONNECT
                       : f->state == (uint8_t)SERVO_FINE_WRITE
@@ -214,7 +209,7 @@ void servo_fine_tick(servo_fine_t *f, const servo_fine_in_t *in,
     if (drives && !in->armed) {
         finish(f, SERVO_FINE_END_BENCH);
     } else if (drives && in->ack_age_ms > SERVO_FINE_ACK_MS
-               && due(now_ms, f->drive_ms, SERVO_FINE_ACK_MS + 1u)) {
+               && mstime_since(now_ms, f->drive_ms) >= SERVO_FINE_ACK_MS + 1u) {
         finish(f, SERVO_FINE_END_PULSE);
     } else {
         state_tick(f, in, now_ms);
@@ -232,7 +227,7 @@ static int32_t mag(int16_t ma)
  *  ms. */
 static void rest_window(servo_fine_t *f, int32_t ma, uint32_t at)
 {
-    if (!due(at, f->since_ms, SERVO_FINE_SETTLE_MS)) {
+    if (mstime_since(at, f->since_ms) < SERVO_FINE_SETTLE_MS) {
         return;
     }
     const int32_t lo = (f->rest && f->rest_lo < ma) ? f->rest_lo : ma;
@@ -246,7 +241,7 @@ static void rest_window(servo_fine_t *f, int32_t ma, uint32_t at)
     }
     f->rest_lo = lo;
     f->rest_hi = hi;
-    if (due(at, f->rest_ms, SERVO_FINE_REST_MS)) {
+    if (mstime_since(at, f->rest_ms) >= SERVO_FINE_REST_MS) {
         f->touch_ms = at;
         go(f, f->read ? SERVO_FINE_CHECK : SERVO_FINE_HOLD, at);
     }
@@ -265,7 +260,7 @@ void servo_fine_window(servo_fine_t *f, const servo_test_win_t *w)
         f->push    = true;
         f->push_ms = at - SERVO_TEST_WIN_MS;
     }
-    if (f->push && due(at, f->push_ms, SERVO_FINE_PUSH_MS)) {
+    if (f->push && mstime_since(at, f->push_ms) >= SERVO_FINE_PUSH_MS) {
         finish(f, SERVO_FINE_END_PUSH);
     } else if (f->state == (uint8_t)SERVO_FINE_CENTER) {
         rest_window(f, mean, at);

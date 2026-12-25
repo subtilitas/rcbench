@@ -538,7 +538,6 @@ static __attribute__((noinline)) int bench(int frames, const char *mode)
         { "logs",       SCREEN_LOGS },
         { "settings",   SCREEN_SETUP },
         { "settings-list", SCREEN_SETUP },
-        { "battery",    SCREEN_BATTERY },
         { "balance-node", SCREEN_BALANCE },
         { "balance",    SCREEN_BALANCE },
         { "motor-stick", SCREEN_MOTOR },

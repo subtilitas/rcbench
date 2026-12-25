@@ -11,7 +11,7 @@
 #include <stdio.h>
 #include <string.h>
 
-#include "fw_sha256.h"
+#include "base_sha256.h"
 
 /* ------------------------------------------------------------- the job */
 
@@ -947,7 +947,7 @@ void wa_run_download(const wa_run_t *r, fw_version_t v, wa_fetch_res_t *out)
     if (!fetch(r, &ks, out)) {
         return;
     }
-    uint8_t want[FW_SHA256_BYTES];
+    uint8_t want[BASE_SHA256_BYTES];
     const fw_rel_err_t se = fw_release_parse_sums(r->sums, sums.n, name,
                                                   want);
     if (se != FW_REL_OK) {
@@ -970,8 +970,8 @@ void wa_run_download(const wa_run_t *r, fw_version_t v, wa_fetch_res_t *out)
     }
 
     report(r, WA_PH_CHECKING, r->up->done, r->up->bytes);
-    uint8_t got[FW_SHA256_BYTES];
-    fw_sha256(r->up->buf, r->up->done, got);
+    uint8_t got[BASE_SHA256_BYTES];
+    base_sha256(r->up->buf, r->up->done, got);
     if (memcmp(got, want, sizeof(got)) != 0) {
         (void)fw_upload_end(r->up, false);
         res(out, WA_GOT_HASH, FW_REL_OK);
@@ -1064,7 +1064,7 @@ void wa_run_device(const wa_run_t *r, fw_version_t v, wa_fetch_res_t *out)
     if (!fetch(r, &ks, out)) {
         return;
     }
-    uint8_t want[FW_SHA256_BYTES];
+    uint8_t want[BASE_SHA256_BYTES];
     const fw_rel_err_t se = fw_release_parse_sums(r->sums, sums.n, r->name,
                                                   want);
     if (se != FW_REL_OK) {
@@ -1086,8 +1086,8 @@ void wa_run_device(const wa_run_t *r, fw_version_t v, wa_fetch_res_t *out)
         return;
     }
     report(r, WA_PH_CHECKING, dev.bytes, dev.bytes);
-    uint8_t got[FW_SHA256_BYTES];
-    fw_sha256(dev.buf, dev.bytes, got);
+    uint8_t got[BASE_SHA256_BYTES];
+    base_sha256(dev.buf, dev.bytes, got);
     if (memcmp(got, want, sizeof(got)) != 0) {
         res(out, WA_GOT_HASH, FW_REL_OK);
         return;

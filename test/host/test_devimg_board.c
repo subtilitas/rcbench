@@ -63,7 +63,7 @@ static uint32_t make(uint16_t chip, const char *project, const char *version,
         g_img[BLEOTA_HEAD_ROLE + i] = role[i];
     }
     g_img[len - 33u] ^= x;               /* the checksum byte */
-    fw_sha256(g_img, len - 32u, g_img + len - 32u);
+    base_sha256(g_img, len - 32u, g_img + len - 32u);
     return len;
 }
 
@@ -150,7 +150,7 @@ TEST_CASE(a_widest_releases_sums_hold_every_asset_and_find_the_display_image)
     CHECK(devimg_name(DEVIMG_PNODE_S3,
                       (fw_version_t){ 65535u, 65535u, 65535u, 0u }, want,
                       sizeof(want)));
-    uint8_t sha[FW_SHA256_BYTES];
+    uint8_t sha[BASE_SHA256_BYTES];
     CHECK_EQ(fw_release_parse_sums(text, at, want, sha), FW_REL_OK);
     CHECK_EQ(sha[31], 12u);               /* its own line, the 13th */
 }
@@ -168,7 +168,7 @@ TEST_CASE(a_release_without_the_display_image_has_no_sums_line_for_it)
     char name[DEVIMG_NAME_MAX];
     CHECK(devimg_name(DEVIMG_PNODE_S3, (fw_version_t){ 0u, 23u, 17u, 0u }, name,
                       sizeof(name)));
-    uint8_t sha[FW_SHA256_BYTES];
+    uint8_t sha[BASE_SHA256_BYTES];
     CHECK_EQ(fw_release_parse_sums(text, sizeof(text) - 1u, name, sha),
              FW_REL_SUMS_NONE);
     CHECK(devimg_name(DEVIMG_PNODE, (fw_version_t){ 0u, 23u, 17u, 0u }, name,
@@ -344,8 +344,8 @@ TEST_CASE(no_board_no_image_or_a_short_head_is_refused_before_sending)
 TEST_CASE(a_display_image_passes_its_checks_and_the_c6_ones_do_not)
 {
     uint32_t len = display("0.23.18");
-    uint8_t want[FW_SHA256_BYTES], sha[FW_SHA256_BYTES];
-    fw_sha256(g_img, len, want);
+    uint8_t want[BASE_SHA256_BYTES], sha[BASE_SHA256_BYTES];
+    base_sha256(g_img, len, want);
     fw_image_info_t info;
     CHECK_EQ(devimg_verify(DEVIMG_PNODE_S3, g_img, len, k_rel, want, &info,
                            sha, NULL), DEVIMG_OK);

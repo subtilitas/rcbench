@@ -1186,7 +1186,8 @@ RECEIVER switches the PD mini's output for the servos the pass-through drives: a
 SUPPLY's set points, OFF on the press, off when RECEIVER is left (`SUPPLY_BY_RECEIVER`).
 `test_analyser_supply` runs the real screen under the router with a PD mini that answers 0
 to 4 frames late or not at all and a leave in each of 9 frames round the ON, and one run
-from the supply over ARM to the driven pulse and the leave.
+from the supply over ARM to the driven pulse and the leave. `test_analyser_supply_disarm`
+presses DISARM on the same bench, 1 to 114 frames of 20ms into the hold on either ON.
 [Reference](docs/Receivers.md#the-servo-supply).
 
 ### Motor pole count over the link
@@ -2648,7 +2649,7 @@ each holds. `git ls-files <directory>` lists the files of one.
 | Module | panel | iomcu | host |
 | --- | :-: | :-: | :-: |
 | `gfx` · `theme` · `touch` · `ui` · `settings` · `logfile` · `files` | yes | | yes |
-| `link` · `bench` · `outputs` · `servo` · `safety` · `can` · `text` · `mstime` · `fwupdate` · `rxbus` · `sumd` · `crsf` · `exbus` | yes | yes | yes |
+| `link` · `bench` · `outputs` · `servo` · `safety` · `can` · `text` · `mstime` · `base` · `fwupdate` · `rxbus` · `sumd` · `crsf` · `exbus` | yes | yes | yes |
 | `artwork` · `esc` · `webaccess` · `clock` | yes | | yes |
 | `ppm` · `i2c_txq` | | yes | yes |
 | `sense` · `pdmini` · `phase_tap` · `kst` · `hitec` · `dshot` · `passthru` | yes | yes | yes |

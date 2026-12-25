@@ -232,7 +232,7 @@ static uint8_t cmd_full(link_esc_op_t op, uint16_t key, bool bad_crc)
     f[LINK_EW_W_CMD] = (uint16_t)op;
     f[LINK_EW_W_SEQ] = (uint16_t)(reg(LINK_EW_SEQ) + 1u);
     f[LINK_EW_W_KEY] = key;
-    f[LINK_EW_W_CRC] = (uint16_t)(link_kst_crc(g_st, LINK_EW_W_STAGED)
+    f[LINK_EW_W_CRC] = (uint16_t)(link_regs_crc(g_st, LINK_EW_W_STAGED)
                                   ^ (bad_crc ? 1u : 0u));
     return esc_port_write(&g_p, 0u, LINK_EW_W_CMD_FRAME, f, esc.now / 1000u);
 }

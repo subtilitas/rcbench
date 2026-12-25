@@ -6,6 +6,7 @@
  */
 
 #include "wa_api.h"
+#include "base_crc32.h"
 #include "wa_api_int.h"
 
 #include <inttypes.h>
@@ -589,7 +590,7 @@ static wa_api_err_t info_sum(wa_api_t *api, unsigned mount)
     api->run->bench(&bench, api->run->ctx);
     fm_req_bench(req, &bench);
     (void)fm_job_sum_file(&req->job, &bench, mount, req->dir, req->name,
-                          TEXT_BUF_FILE_MAX, wa_crc32);
+                          TEXT_BUF_FILE_MAX, base_crc32_fast);
     req->kind = FM_REQ_JOB;
     const fm_err_t e = fm_req_run(req, api->run);
     req->kind = FM_REQ_INFO;
@@ -710,7 +711,7 @@ uint32_t wa_api_crc(const wa_api_t *api)
         if (got == 0u) {
             break;
         }
-        crc = wa_crc32(crc, api->run->chunk, got);
+        crc = base_crc32_fast(crc, api->run->chunk, got);
         at += got;
     }
     return crc;

@@ -406,7 +406,7 @@ static void step_check_wait(link_uph_t *u, link_host_t *h,
         done(u, LINK_UPH_REFUSED);
         return;
     }
-    for (size_t i = 0; i < LINK_SHA256_BYTES / 2u; ++i) {
+    for (size_t i = 0; i < BASE_SHA256_BYTES / 2u; ++i) {
         const uint16_t v = r.regs[LINK_UPD_DIGEST + i];
         u->digest[2u * i]      = (uint8_t)(v & 0xFFu);
         u->digest[2u * i + 1u] = (uint8_t)(v >> 8);
@@ -722,7 +722,7 @@ static void step_verify(link_uph_t *u, link_host_t *h, const link_port_t *port,
         }
         return;
     }
-    for (size_t i = 0; i < LINK_SHA256_BYTES / 2u; ++i) {
+    for (size_t i = 0; i < BASE_SHA256_BYTES / 2u; ++i) {
         const uint16_t v = r.regs[LINK_UPD_DIGEST + i];
         u->digest[2u * i]      = (uint8_t)(v & 0xFFu);
         u->digest[2u * i + 1u] = (uint8_t)(v >> 8);

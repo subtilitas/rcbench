@@ -14,6 +14,7 @@
  */
 
 #include "wa_api.h"
+#include "base_crc32.h"
 #include "wa_api_int.h"
 
 #include <inttypes.h>
@@ -171,7 +172,7 @@ static size_t put_fill(void *ctx, uint64_t at, uint8_t *dst, size_t cap)
  */
 static uint32_t put_sum(uint32_t sum, const void *data, size_t n)
 {
-    return wa_crc32(sum, data, n);
+    return base_crc32_fast(sum, data, n);
 }
 
 uint8_t *wa_api_body(wa_api_t *api, size_t *cap)

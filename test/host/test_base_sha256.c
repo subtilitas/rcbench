@@ -1,6 +1,6 @@
 /*
- * SHA-256 (Secure Hash Algorithm) as the IOmcu update uses it at both
- * ends, held to the test vectors of FIPS (Federal Information Processing
+ * SHA-256 (Secure Hash Algorithm) as the updates use it (base_sha256.h),
+ * held to the test vectors of FIPS (Federal Information Processing
  * Standard) 180-2 appendix B and to the padding boundaries: 55 bytes is the
  * longest message whose length fits its last block, 56 the shortest that
  * needs another, 64 a block exactly.
@@ -11,20 +11,20 @@
 #include <string.h>
 
 #include "greatest.h"
-#include "link_sha256.h"
+#include "base_sha256.h"
 
 static void hex(const uint8_t *d, char *out)
 {
-    for (unsigned i = 0; i < LINK_SHA256_BYTES; ++i) {
+    for (unsigned i = 0; i < BASE_SHA256_BYTES; ++i) {
         snprintf(&out[2u * i], 3, "%02x", d[i]);
     }
 }
 
 static void check_digest(const void *msg, size_t len, const char *want)
 {
-    uint8_t d[LINK_SHA256_BYTES];
-    char got[2u * LINK_SHA256_BYTES + 1u];
-    link_sha256(msg, len, d);
+    uint8_t d[BASE_SHA256_BYTES];
+    char got[2u * BASE_SHA256_BYTES + 1u];
+    base_sha256(msg, len, d);
     hex(d, got);
     CHECK_STR_EQ(got, want);
 }
@@ -46,14 +46,14 @@ TEST_CASE(a_million_a_in_pieces)
 {
     static uint8_t chunk[1000];
     memset(chunk, 'a', sizeof(chunk));
-    link_sha256_t s;
-    link_sha256_init(&s);
+    base_sha256_t s;
+    base_sha256_init(&s);
     for (unsigned i = 0; i < 1000u; ++i) {
-        link_sha256_update(&s, chunk, sizeof(chunk));
+        base_sha256_update(&s, chunk, sizeof(chunk));
     }
-    uint8_t d[LINK_SHA256_BYTES];
-    char got[2u * LINK_SHA256_BYTES + 1u];
-    link_sha256_final(&s, d);
+    uint8_t d[BASE_SHA256_BYTES];
+    char got[2u * BASE_SHA256_BYTES + 1u];
+    base_sha256_final(&s, d);
     hex(d, got);
     CHECK_STR_EQ(got,
         "cdc76e5c9914fb9281a1c7e284d73e67f1809a48a497200e046d39ccc7112cd0");
@@ -83,30 +83,30 @@ TEST_CASE(any_split_gives_the_same_digest)
     for (unsigned i = 0; i < sizeof(msg); ++i) {
         msg[i] = (uint8_t)(i * 37u + 11u);
     }
-    uint8_t whole[LINK_SHA256_BYTES];
-    link_sha256(msg, sizeof(msg), whole);
+    uint8_t whole[BASE_SHA256_BYTES];
+    base_sha256(msg, sizeof(msg), whole);
     for (size_t split = 0; split <= sizeof(msg); ++split) {
-        link_sha256_t s;
-        link_sha256_init(&s);
-        link_sha256_update(&s, msg, split);
-        link_sha256_update(&s, NULL, 0u);
-        link_sha256_update(&s, msg + split, sizeof(msg) - split);
-        uint8_t d[LINK_SHA256_BYTES];
-        link_sha256_final(&s, d);
+        base_sha256_t s;
+        base_sha256_init(&s);
+        base_sha256_update(&s, msg, split);
+        base_sha256_update(&s, NULL, 0u);
+        base_sha256_update(&s, msg + split, sizeof(msg) - split);
+        uint8_t d[BASE_SHA256_BYTES];
+        base_sha256_final(&s, d);
         CHECK(memcmp(d, whole, sizeof(d)) == 0);
     }
 }
 
 TEST_CASE(null_arguments_do_nothing)
 {
-    uint8_t d[LINK_SHA256_BYTES];
+    uint8_t d[BASE_SHA256_BYTES];
     memset(d, 0xA5, sizeof(d));
-    link_sha256_init(NULL);
-    link_sha256_update(NULL, "x", 1u);
-    link_sha256_final(NULL, d);
-    link_sha256_t s;
-    link_sha256_init(&s);
-    link_sha256_final(&s, NULL);
+    base_sha256_init(NULL);
+    base_sha256_update(NULL, "x", 1u);
+    base_sha256_final(NULL, d);
+    base_sha256_t s;
+    base_sha256_init(&s);
+    base_sha256_final(&s, NULL);
     CHECK_EQ(d[0], 0xA5);
 }
 
@@ -117,5 +117,5 @@ int main(void)
     RUN(the_padding_boundaries);
     RUN(any_split_gives_the_same_digest);
     RUN(null_arguments_do_nothing);
-    return test_summary("link_sha256");
+    return test_summary("base_sha256");
 }

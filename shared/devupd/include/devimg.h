@@ -62,7 +62,7 @@
 #include <stdint.h>
 
 #include "fw_image.h"
-#include "fw_sha256.h"
+#include "base_sha256.h"
 #include "fw_sig.h"
 
 #ifdef __cplusplus
@@ -271,7 +271,7 @@ devimg_err_t devimg_sig_policy(fw_sig_t s, bool enforce);
 devimg_err_t devimg_verify(devimg_id_t id, const uint8_t *img, uint32_t n,
                            fw_version_t want, const uint8_t *sha_want,
                            fw_image_info_t *info,
-                           uint8_t sha[FW_SHA256_BYTES], fw_err_t *why);
+                           uint8_t sha[BASE_SHA256_BYTES], fw_err_t *why);
 
 /**
  * @brief The last check before the power node's image is sent: the board

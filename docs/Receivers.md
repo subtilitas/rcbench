@@ -458,6 +458,10 @@ outputs run from the PD mini, switched in the servo supply box under the lanes, 
 - While the output is on, the line shows the volts, amps and watts the PD mini reads,
   and the button reads `6.00V OFF`: it acts on the press, for any finger,
   whoever switched the output on.
+- DISARM on RECEIVER switches the PD mini's output and PROG 5V off on the press,
+  whichever screen switched them on, as on LIVE. On PROG 5V, and on board 1, the
+  receiver loses its supply too. A BEC keeps feeding its servos. Before the
+  next ARM switch the supplies on again, each with its 2s hold.
 - Leaving RECEIVER switches off an output RECEIVER switched on, an ON still on its
   way included. An output another screen switched on stays; one no screen
   switched on goes off too, unless PASS-THROUGH is on.

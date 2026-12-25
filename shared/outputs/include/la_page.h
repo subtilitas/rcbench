@@ -53,7 +53,7 @@ typedef struct {
     uint32_t         trig;       /**< the trigger's event or sample, or
                                       LINK_LA_NO_TRIG                   */
     uint32_t         bytes;      /**< the capture's length, bytes       */
-    uint32_t         crc;        /**< link_crc32() over the bytes       */
+    uint32_t         crc;        /**< CRC-32 of ZIP over the bytes       */
     uint16_t         gen;        /**< 1 more for every capture started  */
     uint16_t         flags;      /**< LINK_LC_F_OVERFLOW, LINK_LC_F_WATCHED */
 } la_src_status_t;

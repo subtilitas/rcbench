@@ -9,6 +9,7 @@
 #include <stdatomic.h>
 #include <string.h>
 
+#include "base_bytes.h"
 #include "link_pages_rx.h"
 
 _Static_assert(RX_LINK_CTL_MAX + 2u <= RX_LINK_PASS_MAX,
@@ -272,17 +273,6 @@ bool rx_link_running(const rx_link_t *l, uint8_t port, uint8_t bus)
 }
 
 /**
- * @brief The little-endian 32-bit word at @p p.
- * @param p Four bytes.
- * @return The word.
- */
-static uint32_t le32(const uint8_t *p)
-{
-    return (uint32_t)p[0] | ((uint32_t)p[1] << 8) | ((uint32_t)p[2] << 16)
-           | ((uint32_t)p[3] << 24);
-}
-
-/**
  * @brief Feeds one record's bytes to the decoder.
  * @param l     The module.
  * @param flags The record's flags.
@@ -378,7 +368,7 @@ static void take_block(rx_link_t *l, const uint16_t *regs, uint32_t now_ms)
         if (len == 0u || at + 6u + len > LINK_RD_BYTES) {
             break;
         }
-        feed_record(l, b[at + 1u], le32(&b[at + 2u]), &b[at + 6u], len,
+        feed_record(l, b[at + 1u], base_le32(&b[at + 2u]), &b[at + 6u], len,
                     now_ms);
         note_link(l, now_ms);
         at += 6u + len;

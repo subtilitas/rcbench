@@ -51,7 +51,7 @@ enum {
     LINK_EW_W_CMD = 0,   /**< a link_esc_op_t                                */
     LINK_EW_W_SEQ,       /**< LINK_EW_SEQ + 1 modulo 65536                   */
     LINK_EW_W_KEY,       /**< LINK_ESC_WRITE_KEY for WRITE and RESTORE, else 0 */
-    LINK_EW_W_CRC,       /**< link_kst_crc() of the staged registers, for
+    LINK_EW_W_CRC,       /**< link_regs_crc() of the staged registers, for
                               OPEN, ENTER, WRITE and RESTORE                 */
     LINK_EW_W_TARGET,    /**< staged: LINK_EW_TARGET_PORT and an index       */
     LINK_EW_W_POWER,     /**< staged: a link_esc_power_t                     */

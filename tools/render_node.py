@@ -98,6 +98,7 @@ INCLUDES = [
     "shared/link/include",
     "shared/outputs/include",
     "shared/mstime/include",
+    "shared/base/include",
     "shared/ncore/include",
 ]
 

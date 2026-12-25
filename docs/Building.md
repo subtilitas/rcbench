@@ -42,6 +42,7 @@ rcbench/
     clock/                wall clock rules: real date or not · file stamps · time zones · the NTP request
     text/                 the interface's words, every language in one table (header only)
     mstime/               wrap-safe comparisons of a 32-bit millisecond counter (header only)
+    base/                 SHA-256, the CRC-32 of ZIP, little- and big-endian bytes; for several modules
     vibe/                 balance measurement: index comparator · 1x, 2x and blade-pass demodulator · two-run and four-run solvers
     ledstrip/             LED strip light: colour ramp · brightness · POWER and TEMPERATURE modes · 0.80A current cap
     dial/                 the M5Stack Dial's faces: lists, values, readings and rings, link and bind; the Guition JC3636K518C's boot face; host-rendered
@@ -138,8 +139,8 @@ This table is written from the list with `tools/check_layers.py --update`:
 | code 5 | Services on the bench's model | `shared/devupd` · `shared/prnfiles` · `shared/rsn9` · `shared/settings` · `shared/webaccess` |
 | code 4 | Outputs, updates, a plane's set-up; the rules every node shares | `shared/fwupdate` · `shared/ncore` · `shared/outputs` · `shared/plane` |
 | code 3 | The bench's model, sensors, safety and card files; the small screens | `shared/artwork` · `shared/bench` · `shared/can` · `shared/dial` · `shared/files` · `shared/safety` · `shared/sense` |
-| code 2 | The link, logs, receiver buses and servo procedures; the look | `shared/link` · `shared/logfile` · `shared/rxbus` · `shared/servo` · `shared/theme` |
-| code 1 | Modules that use no other | `shared/clock` · `shared/esc` · `shared/gfx` · `shared/ledstrip` · `shared/mstime` · `shared/scanner` · `shared/text` · `shared/touch` · `shared/vibe` |
+| code 2 | The link, logs, receiver buses and servo procedures; the look | `shared/esc` · `shared/link` · `shared/logfile` · `shared/rxbus` · `shared/servo` · `shared/theme` |
+| code 1 | Modules that use no other | `shared/base` · `shared/clock` · `shared/gfx` · `shared/ledstrip` · `shared/mstime` · `shared/scanner` · `shared/text` · `shared/touch` · `shared/vibe` |
 | code 0 | One wire format or library each | `protocols/*` · `third_party/*` |
 | web 4 | Build and size tools | `configurator/tools` · `flasher/tools` · `inlay/tools` · `viewer/tools` |
 | web 3 | The pages | `configurator/src` · `flasher/src` · `inlay/src` · `viewer/src` |
@@ -184,7 +185,7 @@ in a pico-sdk build only. Includes are flat: `#include "gfx.h"`.
 | Module | panel | iomcu | host |
 | --- | :-: | :-: | :-: |
 | `gfx` · `theme` · `touch` · `ui` · `settings` · `logfile` · `files` | yes | | yes |
-| `link` · `bench` · `outputs` · `servo` · `safety` · `can` · `text` · `mstime` · `fwupdate` · `rxbus` · `sumd` · `crsf` · `exbus` | yes | yes | yes |
+| `link` · `bench` · `outputs` · `servo` · `safety` · `can` · `text` · `mstime` · `base` · `fwupdate` · `rxbus` · `sumd` · `crsf` · `exbus` | yes | yes | yes |
 | `artwork` · `esc` · `webaccess` · `clock` | yes | | yes |
 | `ppm` · `i2c_txq` | | yes | yes |
 | `sense` · `pdmini` · `phase_tap` · `kst` · `hitec` · `dshot` · `passthru` | yes | yes | yes |

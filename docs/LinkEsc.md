@@ -195,7 +195,7 @@ The SUPPLY page's half (`shared/bench/supply_link.c`) under a hold:
 | 0 | `CMD` | 1 OPEN, 2 CLOSE, 3 ABORT, 4 STOP, 5 CLEAR, 6 ENTER, 7 DONE, 8 READ, 9 WRITE, 10 RESTORE, 11 LEAVE |
 | 1 | `SEQ` | `SEQ` + 1 modulo 65536 |
 | 2 | `KEY` | 0x45C3 for WRITE and RESTORE, else 0 |
-| 3 | `CRC` | `link_kst_crc()` of registers 4 to 13, for OPEN, ENTER, WRITE and RESTORE |
+| 3 | `CRC` | `link_regs_crc()` of registers 4 to 13, for OPEN, ENTER, WRITE and RESTORE |
 | 4 | `TARGET` | a slot, or 0x0100 and a port |
 | 5 | `POWER` | 0 `SWITCHED`, 1 `BY HAND` |
 | 6, 7 | `MV`, `MA` | the supply's set points |

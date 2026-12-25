@@ -19,7 +19,7 @@
 #include <stdint.h>
 
 #include "link_pages.h"
-#include "link_sha256.h"
+#include "base_sha256.h"
 #include "link_update_image.h"
 
 #ifdef __cplusplus
@@ -97,8 +97,8 @@ typedef struct {
     uint16_t data[LINK_UPD_DATA_COUNT];  /**< the registers of the block COMMIT takes next */
 
     uint8_t  digest_of;         /**< a link_upd_digest_t                     */
-    uint8_t  digest[LINK_SHA256_BYTES];  /**< the digest the image hashes to */
-    uint8_t  expect[LINK_SHA256_BYTES];  /**< the digest the host expects */
+    uint8_t  digest[BASE_SHA256_BYTES];  /**< the digest the image hashes to */
+    uint8_t  expect[BASE_SHA256_BYTES];  /**< the digest the host expects */
     link_image_hash_t hash;             /**< the hash of the image so far */
 
     bool     restart_due;  /**< a restart is owed */

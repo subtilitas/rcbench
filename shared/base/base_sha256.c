@@ -7,7 +7,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include "link_sha256.h"
+#include "base_sha256.h"
 
 #include <string.h>
 
@@ -97,7 +97,7 @@ static void compress(uint32_t h[8], const uint8_t block[64])
     h[7] += hh;
 }
 
-void link_sha256_init(link_sha256_t *s)
+void base_sha256_init(base_sha256_t *s)
 {
     /* The first 32 bits of the fractional parts of the square roots of the
      * first 8 primes (section 5.3.3). */
@@ -113,7 +113,7 @@ void link_sha256_init(link_sha256_t *s)
     memset(s->block, 0, sizeof(s->block));
 }
 
-void link_sha256_update(link_sha256_t *s, const void *data, size_t len)
+void base_sha256_update(base_sha256_t *s, const void *data, size_t len)
 {
     if (s == NULL || data == NULL) {
         return;
@@ -135,7 +135,7 @@ void link_sha256_update(link_sha256_t *s, const void *data, size_t len)
     }
 }
 
-void link_sha256_final(link_sha256_t *s, uint8_t out[LINK_SHA256_BYTES])
+void base_sha256_final(base_sha256_t *s, uint8_t out[BASE_SHA256_BYTES])
 {
     if (s == NULL || out == NULL) {
         return;
@@ -164,10 +164,10 @@ void link_sha256_final(link_sha256_t *s, uint8_t out[LINK_SHA256_BYTES])
     }
 }
 
-void link_sha256(const void *data, size_t len, uint8_t out[LINK_SHA256_BYTES])
+void base_sha256(const void *data, size_t len, uint8_t out[BASE_SHA256_BYTES])
 {
-    link_sha256_t s;
-    link_sha256_init(&s);
-    link_sha256_update(&s, data, len);
-    link_sha256_final(&s, out);
+    base_sha256_t s;
+    base_sha256_init(&s);
+    base_sha256_update(&s, data, len);
+    base_sha256_final(&s, out);
 }

@@ -9,6 +9,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "analyser_supply_int.h"
 #include "rx_pass_link.h"
 #include "servo_screen.h"
 #include "ui_value_gate.h"
@@ -217,6 +218,18 @@ static int refusal(uint8_t bus)
 }
 
 /**
+ * @brief DISARM pressed: every output off, as DISARM of LIVE, SWEEP and
+ *        RUDDER does it (svs_all_off()): the bench to SAFE, PROG 5V and the
+ *        PD mini's output off, whichever screen switched them on.
+ */
+static void disarm_press(void)
+{
+    servo_screen_rx_post(SERVO_CMD_DISARM, 0u);
+    arm_end();
+    analyser_supply_all_off();
+}
+
+/**
  * @brief A touch event for ARM and DISARM.
  * @param evt The event.
  * @return true when the event was theirs.
@@ -232,9 +245,7 @@ static bool arm_event(const touch_event_t *evt)
             return false;
         }
         if (f->armed_own) {
-            /* DISARM acts on the press. */
-            servo_screen_rx_post(SERVO_CMD_DISARM, 0u);
-            arm_end();
+            disarm_press();                    /* acts on the press */
             return true;
         }
         if (s_ask != 0u) {
@@ -277,8 +288,7 @@ bool analyser_pass_stop_press(const touch_event_t *evt)
     }
     if (arm_shown() && f->armed_own
         && gfx_rect_contains(arm_rect(), evt->point.x, evt->point.y)) {
-        servo_screen_rx_post(SERVO_CMD_DISARM, 0u);   /* and so does DISARM */
-        arm_end();
+        disarm_press();                         /* and so does DISARM */
         return true;
     }
     return false;

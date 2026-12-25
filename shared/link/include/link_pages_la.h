@@ -29,7 +29,8 @@
  *   TRIG      the event or sample of the trigger, 32 bits;
  *             LINK_LA_NO_TRIG while none fired.
  *   BYTES     the capture's length in bytes, 32 bits.
- *   CRC       link_crc32() over those bytes, 32 bits.
+ *   CRC       CRC-32 of ZIP over those bytes, 32 bits: la_crc32() on the
+ *             IOmcu, base_crc32_small() on the panel.
  *   BLOCKS    blocks of LINK_LD_BYTES the capture takes.
  *   GEN       the capture's number: 1 more for every capture started,
  *             modulo 65536, never 0 once one started.
@@ -41,7 +42,7 @@
  * that waits or runs.
  *
  * LA_CTL, write: registers 0 to 3 are one frame, a command.  ARM takes the
- * staged registers 4 to 19 when LINK_LC_W_CRC holds link_kst_crc() of them.
+ * staged registers 4 to 19 when LINK_LC_W_CRC holds link_regs_crc() of them.
  * A command with SEQ one more than LINK_LC_SEQ is taken; with SEQ equal to
  * it and the same operation it is a repeat, acknowledged and not done
  * again; anything else is refused with LINK_NACK_BAD_VALUE.  A command
@@ -81,7 +82,7 @@ enum {
     LINK_LC_TRIG_HI,    /**< high word                                   */
     LINK_LC_BYTES_LO,   /**< the capture's length in bytes, low word     */
     LINK_LC_BYTES_HI,   /**< high word                                   */
-    LINK_LC_CRC_LO,     /**< link_crc32() of the capture, low word       */
+    LINK_LC_CRC_LO,     /**< CRC-32 of the capture, low */
     LINK_LC_CRC_HI,     /**< high word                                   */
     LINK_LC_BLOCKS,     /**< blocks of LINK_LD_BYTES                     */
     LINK_LC_GEN,        /**< the capture's number                        */
@@ -93,7 +94,7 @@ enum {
 enum {
     LINK_LC_W_CMD = 0,   /**< a link_la_op_t                             */
     LINK_LC_W_SEQ,       /**< LINK_LC_SEQ + 1 modulo 65536               */
-    LINK_LC_W_CRC,       /**< ARM: link_kst_crc() of registers 4 to 19   */
+    LINK_LC_W_CRC,       /**< ARM: link_regs_crc() of registers 4 to 19   */
     LINK_LC_W_ZERO,      /**< 0                                          */
     LINK_LC_W_PINS01,    /**< staged: GPIO of pin 0 low byte, pin 1 high
                               byte; 0xFF none                            */

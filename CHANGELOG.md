@@ -12,6 +12,13 @@ history is in git.
   the 2s hold ended in a refusal, or in nothing on SUPPLY. The READY card's row is red with the same
   reason: PORT `NO PIN`, PD MINI `NEEDS A PD MINI`. OUTPUT OFF, LEAVE and ABORT stay as they were
   ([Button colours](docs/Screens.md#button-colours)).
+- The menu has no BATTERY tile any more. No board measures cells, so its page only ever read NO PACK. The page
+  and its web help are gone until a cell monitor feeds them; the RECEIVER tile takes
+  its place too and is two columns wide ([Menu](docs/Screens.md#menu-marks)).
+- Safety: DISARM on RECEIVER switches every output off, as DISARM on LIVE, SWEEP and RUDDER does: the
+  PD mini's output and PROG 5V too, whichever screen switched them on. They stayed on, and a servo lead on
+  J2 stayed live behind a SAFE bench. The receiver on PROG 5V goes dark with it; before the next ARM hold
+  each ON for 2s again ([The servo supply](docs/Receivers.md#the-servo-supply)).
 - Safety: a write of a KST or Chaservo servo's NEUTRAL that was cut keeps CENTER of a PLANE batch from
   starting on that port, of the bench or of a servo node, until its record is gone: on SERVO, tab KST,
   READ ALL, then RESTORE, or discard the record. The servo went to a center made of an old and a new half
@@ -82,6 +89,10 @@ history is in git.
 - The guide and the web help say how CENTER and CENTER ALL move a servo: at its own full speed, as
   the bench cannot know where it stands. They said "slowly". Keep hands and tools clear of the
   surfaces.
+- Developers: `shared/base` holds the helpers several modules need: SHA-256, the CRC-32 of ZIP with
+  and without a table, and little- and big-endian bytes, under the host suites `test_base_sha256` and
+  `test_base_helpers`. `mstime_since()` is the time since a start that another task may have stamped.
+  `link_regs_crc()` is the check of the registers staged on a programming page.
 - Safety: after `RAIL OFF`, `PORT OFF` or `ALL OFF` pressed on the servo node, a command of the panel that
   was already on its way, or a 2s hold that was running on the panel, no longer switches that output on. The node
   refuses such a command for 2.5s, and the panel ends the hold and says so. A motor on that output goes to 0 and stays

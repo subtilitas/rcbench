@@ -18,7 +18,7 @@
 #include "bleota_head.h"
 #include "bleuart.h"
 #include "devupd_client.h"
-#include "fw_sha256.h"
+#include "base_sha256.h"
 
 /** @brief The device's handles. @{ */
 #define H_START 0x0020u
@@ -44,7 +44,7 @@ typedef struct {
     devupd_client_t c;         /**< the client */
     bleota_dev_t    d;         /**< the device */
     uint8_t         ring[BLEOTA_WINDOW]; /**< its buffer */
-    fw_sha256_t     sha;       /**< over what it wrote */
+    base_sha256_t     sha;       /**< over what it wrote */
     uint32_t        flash_n;   /**< bytes written */
     bleu_evt_t      q[64];     /**< events due to the client */
     unsigned        qn;        /**< their count */
@@ -191,18 +191,18 @@ static void device(host_t *h)
     for (int i = 0; i < 8 && more; ++i) {
         switch (bleota_dev_poll(&h->d, h->now)) {
         case BLEOTA_DO_OPEN:
-            fw_sha256_init(&h->sha);
+            base_sha256_init(&h->sha);
             bleota_dev_opened(&h->d, true, h->now);
             break;
         case BLEOTA_DO_WRITE: {
             const uint32_t n = bleota_dev_take(&h->d, buf, sizeof buf);
-            fw_sha256_add(&h->sha, buf, n);
+            base_sha256_update(&h->sha, buf, n);
             h->flash_n += n;
             bleota_dev_written(&h->d, true, h->now);
             break;
         }
         case BLEOTA_DO_VERIFY:
-            fw_sha256_done(&h->sha, dig);
+            base_sha256_final(&h->sha, dig);
             (void)bleota_dev_verify(&h->d, dig, h->now);
             break;
         case BLEOTA_DO_INSTALL:
@@ -291,7 +291,7 @@ static void start(host_t *h, bool no_data)
     devupd_image_t im = { .img = s_img, .size = IMG,
                           .kind = BLEOTA_KIND_DIAL,
                           .version = { 0u, 25u, 0u } };
-    fw_sha256(s_img, IMG, im.sha);
+    base_sha256(s_img, IMG, im.sha);
     bleu_addr_t a = { .val = { 1, 2, 3, 4, 5, 6 }, .type = BLEU_ADDR_PUBLIC };
     CHECK(devupd_client_start(&h->c, &a, &im, h->now));
     CHECK(!devupd_client_start(&h->c, &a, &im, h->now));

@@ -244,7 +244,7 @@ TEST_CASE(a_body_size_is_announced_and_within_the_cap)
 #define H1 "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
 #define NAME "rcbench-panel-p4-v0.19.0.bin"
 
-static fw_rel_err_t sums(const char *text, uint8_t out[FW_SHA256_BYTES])
+static fw_rel_err_t sums(const char *text, uint8_t out[BASE_SHA256_BYTES])
 {
     return fw_release_parse_sums(text, strlen(text), NAME, out);
 }
@@ -253,7 +253,7 @@ TEST_CASE(sha256sums_as_the_release_writes_it_gives_the_hash)
 {
     /* The form release.yml writes: sha256sum over the ZIP and BIN files,
      * each named with "./". */
-    uint8_t h[FW_SHA256_BYTES];
+    uint8_t h[BASE_SHA256_BYTES];
     CHECK_EQ(sums(H1 "  ./rcbench-coproc-v0.19.0.zip\n"
                   H0 "  ./" NAME "\n", h), FW_REL_OK);
     CHECK_EQ(h[0], 0x01u);
@@ -267,7 +267,7 @@ TEST_CASE(sha256sums_as_the_release_writes_it_gives_the_hash)
 
 TEST_CASE(sha256sums_without_the_files_line_or_with_it_twice)
 {
-    uint8_t h[FW_SHA256_BYTES];
+    uint8_t h[BASE_SHA256_BYTES];
     CHECK_EQ(sums(H0 "  ./rcbench-coproc-v0.19.0.zip\n", h),
              FW_REL_SUMS_NONE);
     /* Another version's image is another file. */
@@ -286,7 +286,7 @@ TEST_CASE(sha256sums_without_the_files_line_or_with_it_twice)
 
 TEST_CASE(sha256sums_out_of_form_is_refused_whole)
 {
-    uint8_t h[FW_SHA256_BYTES];
+    uint8_t h[BASE_SHA256_BYTES];
     CHECK_EQ(fw_release_parse_sums("", 0u, NAME, h), FW_REL_SUMS_BAD);
     CHECK_EQ(fw_release_parse_sums(NULL, 0u, NAME, h), FW_REL_SUMS_BAD);
     CHECK_EQ(fw_release_parse_sums("x\n", 2u, NULL, h), FW_REL_SUMS_BAD);
@@ -334,7 +334,7 @@ TEST_CASE(sha256sums_over_its_bound_is_refused)
         n += ln;
     }
     /* Lines to the bound: refused only because the name is on many. */
-    uint8_t h[FW_SHA256_BYTES];
+    uint8_t h[BASE_SHA256_BYTES];
     CHECK_EQ(fw_release_parse_sums(text, n, NAME, h), FW_REL_SUMS_TWICE);
     CHECK_EQ(fw_release_parse_sums(text, FW_REL_SUMS_MAX + 1u, NAME, h),
              FW_REL_LONG);

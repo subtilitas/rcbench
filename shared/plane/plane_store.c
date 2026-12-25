@@ -12,7 +12,7 @@
 #include <string.h>
 
 #include "card_tree.h"
-#include "fm_crc.h"
+#include "base_crc32.h"
 #include "fm_rules.h"
 
 /** @brief Room to parse a file of the list: too large for a stack. */
@@ -295,7 +295,7 @@ static plane_st_t may_save(const plane_io_t *io, const plane_req_t *req)
     if (st != PLANE_ST_OK) {
         return st;
     }
-    return (fm_crc32(0u, on_card, len) == req->crc) ? PLANE_ST_OK
+    return (base_crc32_fast(0u, on_card, len) == req->crc) ? PLANE_ST_OK
                                                     : PLANE_ST_CHANGED;
 }
 
@@ -422,7 +422,7 @@ static plane_st_t may_save_rows(const plane_io_t *io, const plane_req_t *req,
     if (st != PLANE_ST_OK) {
         return st;
     }
-    return (fm_crc32(0u, on_card, len) == req->crc) ? PLANE_ST_OK
+    return (base_crc32_fast(0u, on_card, len) == req->crc) ? PLANE_ST_OK
                                                     : PLANE_ST_CHANGED;
 }
 
@@ -545,11 +545,12 @@ void plane_store_run(const plane_io_t *io, const plane_req_t *req, char *text,
         break;
     case PLANE_REQ_READ:
         st = pst_read_file(io, req->name, text, &done->len);
-        done->crc = fm_crc32(0u, text, done->len);
+        done->crc = base_crc32_fast(0u, text, done->len);
         break;
     case PLANE_REQ_SAVE:
         st = run_save(io, req, text);
-        done->crc = fm_crc32(0u, text, (st == PLANE_ST_OK) ? req->len : 0u);
+        done->crc = base_crc32_fast(0u, text,
+                                    (st == PLANE_ST_OK) ? req->len : 0u);
         break;
     case PLANE_REQ_BATCH_READ:
         st = read_batch(io, req, text, &done->len);

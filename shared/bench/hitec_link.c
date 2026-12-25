@@ -281,7 +281,7 @@ static void begin(hitec_link_t *l, link_hitec_op_t op, uint8_t port,
     l->cmd_proto[LINK_HT_W_SEQ] = 0u;
     l->cmd_proto[LINK_HT_W_KEY] = key;
     l->cmd_proto[LINK_HT_W_CRC] =
-        staged ? link_kst_crc(l->staged, LINK_HT_W_STAGED) : 0u;
+        staged ? link_regs_crc(l->staged, LINK_HT_W_STAGED) : 0u;
     l->stage_at = staged ? 0u : (uint8_t)STAGE_WINDOWS;
     l->active = 1;
     l->verdict = 0;

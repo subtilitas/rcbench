@@ -22,6 +22,8 @@
  * - With no PD mini answering there is no button, and the line says why.
  * - The output is the screen's (SUPPLY_BY_RECEIVER): leaving RECEIVER
  *   switches off what RECEIVER switched on (supply_screen_left()).
+ * - DISARM pressed on RECEIVER switches both off, whoever switched them on
+ *   (analyser_supply_all_off()).
  * - While the pass-through is on with a mapped output and the output is off,
  *   the first line says in amber to switch it on or to use a BEC (battery
  *   eliminator circuit), and with no PD mini that the servos need their own.
@@ -82,6 +84,14 @@ bool analyser_supply_tick(float dt_s, bool served);
  */
 bool analyser_supply_stop_press(const touch_event_t *evt,
                                 const gfx_rect_t *covered);
+
+/**
+ * @brief DISARM's part of the supplies: PROG 5V and the PD mini's output are
+ *        asked off where one is on or its ON is on its way, whichever screen
+ *        switched it on, as SERVO's DISARM does (svs_supplies_off()).  A
+ *        hold on either ON ends.
+ */
+void analyser_supply_all_off(void);
 
 /**
  * @brief Whether a press at (@p x, @p y) would be an OFF now (the screen's

@@ -18,7 +18,7 @@
 
 #include "greatest.h"
 
-#include "fw_sha256.h"
+#include "base_sha256.h"
 #include "prn_bundle.h"
 
 static const fw_version_t REL = { 0u, 23u, 16u, 0u };
@@ -123,10 +123,10 @@ static void build(const item_t *it, unsigned n)
     g_bn = 0u;
     put("rcbench printers, bundle 1, release v0.23.16\n", 44u + 1u);
     for (unsigned i = 0; i < n; ++i) {
-        uint8_t h[FW_SHA256_BYTES];
-        fw_sha256(it[i].text, it[i].n, h);
-        char hex[2u * FW_SHA256_BYTES + 1u];
-        for (unsigned k = 0; k < FW_SHA256_BYTES; ++k) {
+        uint8_t h[BASE_SHA256_BYTES];
+        base_sha256(it[i].text, it[i].n, h);
+        char hex[2u * BASE_SHA256_BYTES + 1u];
+        for (unsigned k = 0; k < BASE_SHA256_BYTES; ++k) {
             snprintf(hex + 2u * k, 3u, "%02x", h[k]);
         }
         char line[160];

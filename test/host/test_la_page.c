@@ -10,6 +10,7 @@
 
 #include "greatest.h"
 
+#include "base_crc32.h"
 #include "la_page.h"
 #include "link_crc.h"
 #include "link_msg.h"
@@ -123,7 +124,7 @@ static void hold(uint32_t bytes)
     g_src.st.count = bytes / 5u;
     g_src.st.trig = 7u;
     g_src.st.bytes = bytes;
-    g_src.st.crc = link_crc32(0u, g_src.data, bytes);
+    g_src.st.crc = base_crc32_small(0u, g_src.data, bytes);
     g_src.st.gen = 9u;
 }
 
@@ -192,7 +193,7 @@ static uint16_t staged_crc(const la_req_t *r)
 {
     uint16_t st[LINK_LC_W_STAGED];
     la_page_stage(r, st);
-    return link_kst_crc(st, LINK_LC_W_STAGED);
+    return link_regs_crc(st, LINK_LC_W_STAGED);
 }
 
 /* ARM with @p r, the next SEQ, under @p g. */
@@ -206,11 +207,11 @@ static uint8_t arm(const la_req_t *r, const la_gate_t *g)
 
 TEST_CASE(the_crc32_is_the_one_zip_takes)
 {
-    CHECK_EQ(link_crc32(0u, "123456789", 9u), LINK_CRC32_CHECK);
+    CHECK_EQ(base_crc32_small(0u, "123456789", 9u), BASE_CRC32_CHECK);
     /* Continued: two halves give the whole. */
-    const uint32_t half = link_crc32(0u, "1234", 4u);
-    CHECK_EQ(link_crc32(half, "56789", 5u), LINK_CRC32_CHECK);
-    CHECK_EQ(link_crc32(0u, "", 0u), 0u);
+    const uint32_t half = base_crc32_small(0u, "1234", 4u);
+    CHECK_EQ(base_crc32_small(half, "56789", 5u), BASE_CRC32_CHECK);
+    CHECK_EQ(base_crc32_small(0u, "", 0u), 0u);
 }
 
 TEST_CASE(the_page_numbers_and_the_minor)
@@ -349,7 +350,7 @@ TEST_CASE(a_staged_request_that_cannot_be_one_is_refused)
         CHECK_EQ(la_page_ctl_write(&g_p, (uint8_t)(LINK_LC_W_STAGED0 + i), 4u,
                                    &st[i], &k_safe), 0);
     }
-    CHECK_EQ(command(LINK_LA_OP_ARM, 2u, link_kst_crc(st, LINK_LC_W_STAGED),
+    CHECK_EQ(command(LINK_LA_OP_ARM, 2u, link_regs_crc(st, LINK_LC_W_STAGED),
                      &k_safe), 0);
     CHECK_EQ(ctl(LINK_LC_REF), LINK_LA_REF_RANGE);
     la_req_t back;
@@ -523,7 +524,7 @@ TEST_CASE(lactl_reports_the_capture_in_32_bit_halves)
     CHECK_EQ(ctl32(LINK_LC_COUNT_LO), 0x00012345u);
     CHECK_EQ(ctl32(LINK_LC_TRIG_LO), 0x00010002u);
     CHECK_EQ(ctl32(LINK_LC_BYTES_LO), 1000u);
-    CHECK_EQ(ctl32(LINK_LC_CRC_LO), link_crc32(0u, g_src.data, 1000u));
+    CHECK_EQ(ctl32(LINK_LC_CRC_LO), base_crc32_small(0u, g_src.data, 1000u));
     CHECK_EQ(ctl(LINK_LC_BLOCKS), 17);   /* 16 x 62 = 992, and 8 more */
     CHECK_EQ(ctl(LINK_LC_GEN), 9);
     CHECK_EQ(ctl(LINK_LC_END), LINK_LA_END_FULL);

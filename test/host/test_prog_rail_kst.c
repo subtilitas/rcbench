@@ -160,7 +160,7 @@ static uint16_t shown_crc(void)
     uint16_t r[LINK_KS_IMAGE_REGS];
 
     kst_port_read(&g_port, LINK_KS_IMAGE, LINK_KS_IMAGE_REGS, r);
-    return link_kst_crc(r, LINK_KS_IMAGE_REGS);
+    return link_regs_crc(r, LINK_KS_IMAGE_REGS);
 }
 
 /* Stage @p img over the image shown, nothing unlocked; their CRC. */
@@ -180,7 +180,7 @@ static uint16_t stage(const kst_image_t *img)
         CHECK_EQ(kst_port_write(&g_port, (uint8_t)(LINK_KS_W_IMAGE + at),
                                 (uint8_t)n, &s[at], g_ms), 0);
     }
-    return link_kst_crc(s, LINK_KS_W_STAGED);
+    return link_regs_crc(s, LINK_KS_W_STAGED);
 }
 
 static kst_image_t page_image(void)

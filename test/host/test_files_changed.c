@@ -27,7 +27,7 @@
  *
  * SPDX-License-Identifier: MIT
  */
-#include "fm_crc.h"
+#include "base_crc32.h"
 #include "wa_zip.h"
 
 #include "files_edit_rig.h"
@@ -67,25 +67,25 @@ static const char *changed(const char *name)
 
 /*
  * The panel's sum is the API's ETag: CRC-32 as ZIP takes it, the same in
- * pieces as in one, and wa_crc32() gives the same.
+ * pieces as in one, and base_crc32_fast() gives the same.
  */
 TEST_CASE(the_sum_is_the_api_etag_crc32)
 {
-    CHECK_EQ(fm_crc32(0u, "123456789", 9u), 0xCBF43926u);
-    CHECK_EQ(fm_crc32(0u, NULL, 0u), 0u);
+    CHECK_EQ(base_crc32_fast(0u, "123456789", 9u), 0xCBF43926u);
+    CHECK_EQ(base_crc32_fast(0u, NULL, 0u), 0u);
     static uint8_t buf[70000];
     for (size_t i = 0u; i < sizeof(buf); ++i) {
         buf[i] = (uint8_t)(i * 131u + (i >> 9));
     }
-    const uint32_t whole = fm_crc32(0u, buf, sizeof(buf));
+    const uint32_t whole = base_crc32_fast(0u, buf, sizeof(buf));
     uint32_t parts = 0u;
     for (size_t at = 0u; at < sizeof(buf); at += 16384u) {
         const size_t n = (sizeof(buf) - at < 16384u) ? sizeof(buf) - at
                                                      : 16384u;
-        parts = fm_crc32(parts, buf + at, n);
+        parts = base_crc32_fast(parts, buf + at, n);
     }
     CHECK_EQ(parts, whole);
-    CHECK_EQ(wa_crc32(0u, buf, sizeof(buf)), whole);
+    CHECK_EQ(base_crc32_fast(0u, buf, sizeof(buf)), whole);
 }
 
 /*
