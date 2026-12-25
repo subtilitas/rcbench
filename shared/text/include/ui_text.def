@@ -5465,8 +5465,11 @@ UI_TEXT(PB_LINKAGE, 0,
     "Set the linkage at the center first: the angles count from there.",
     "Stelle erst die Anlenkung in der Mitte ein: Von dort zählt der Ausschlag.")
 UI_TEXT(PB_CENTERING, 0,
-    "TO THE CENTER",
-    "ZUR MITTE")
+    "To the center, at the servo's own full speed.",
+    "Zur Mitte, so schnell das Servo kann.")
+UI_TEXT(PB_FULL_SPEED, 0,
+    "HANDS OFF: each servo moves at its own full speed.",
+    "HÄNDE WEG: Jedes Servo fährt so schnell es kann.")
 UI_TEXT(PB_LOOK, 0,
     "LOOK AT THIS SERVO",
     "SIEH DIR DIESES SERVO AN")
