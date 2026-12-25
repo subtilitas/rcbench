@@ -10,13 +10,13 @@
  *
  * | What feeds the servo | Power is on | Off |
  * | --- | --- | --- |
- * | a servo node's port | the node's frame reads the rail on, and the port where the board switches ports | it does not |
- * | the rbmod carrier's PROG 5V | the box reads ON | the box reads OFF |
- * | a PD mini | its output reads on, or the INA3221 reads the servo rail at 3.0V or more | neither |
- * | a supply from elsewhere | the INA3221 reads the servo rail at 3.0V or more | it reads less |
+ * | a servo node's port | the node's frame reads the rail on or at 3.0V or more, and the port on where the board switches ports | it does not |
+ * | the rbmod carrier's PROG 5V | the box reads ON, or the INA3221 the rail at 3.0V or more | the box reads OFF and the INA3221 less |
+ * | a PD mini | its output reads on, or the INA3221 the rail at 3.0V or more | its output reads off and the INA3221 less |
+ * | a supply from elsewhere | the INA3221 reads the rail at 3.0V or more | it reads less |
  *
- * Without a reading the line says so.  For SRP_GOING_MS after the run's end a
- * rail that still reads on is on its way off.
+ * Short of a reading the line says so.  For SRP_GOING_MS after the run's end a
+ * supply of the bench's that still reads on is on its way off.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -56,8 +56,9 @@ static srp_t rail_reads(void)
                                                                : SRP_OFF;
 }
 
-/** @brief A servo node's port.  @return its rail and its switch, as the last
- *         frame has them */
+/** @brief A servo node's port, as the last frame has it.  The rail's voltage
+ *         is measured ahead of the ports' switches: with this port's off it
+ *         is not at the servo.  @return whether the rail reaches the port */
 static srp_t node_reads(void)
 {
     const srv_view_t *v = srvn_screen_view();
@@ -65,32 +66,49 @@ static srp_t node_reads(void)
     if (!v->fresh) {
         return SRP_UNREAD;
     }
-    return (v->f.flags & RCNODE_SF_RAIL) != 0u
-                   && ((v->f.fitted & bit) == 0u || (v->f.port_on & bit) != 0u)
-               ? SRP_ON : SRP_OFF;
+    const bool rail = (v->f.flags & RCNODE_SF_RAIL) != 0u
+                      || v->f.rail_mv >= (uint16_t)SERVO_LIMRUN_RAIL_MIN_MV;
+    const bool port = (v->f.fitted & bit) == 0u || (v->f.port_on & bit) != 0u;
+    return rail && port ? SRP_ON : SRP_OFF;
 }
 
-/** @brief What feeds the servo of the target.  @return its reading */
-static srp_t feed_reads(void)
+/** @brief A supply the bench switches and the rail behind it, which another
+ *         supply may feed.
+ *  @param sw what the supply's own reading says
+ *  @return on by either, off by both, unread otherwise */
+static srp_t with_rail(srp_t sw)
 {
+    const srp_t rail = rail_reads();
+    return sw == SRP_ON || rail == SRP_ON     ? SRP_ON
+           : sw == SRP_OFF && rail == SRP_OFF ? SRP_OFF : SRP_UNREAD;
+}
+
+/** @brief What feeds the servo of the target.
+ *  @param own receives whether the bench switches it
+ *  @return its reading */
+static srp_t feed_reads(bool *own)
+{
+    *own = true;
     if (nr_on()) {
         return node_reads();
     }
     if (lim_fixed_supply()) {
-        return prog5v_box_on()     ? SRP_ON
-               : prog5v_box_live() ? SRP_OFF : SRP_UNREAD;
+        return with_rail(prog5v_box_on()     ? SRP_ON
+                         : prog5v_box_live() ? SRP_OFF : SRP_UNREAD);
     }
-    if (!lim_pd_feeds()) {
-        return rail_reads();
+    if (lim_pd_feeds()) {
+        return with_rail(s.sup.output ? SRP_ON : SRP_OFF);
     }
-    /* Its output off, another supply may stand on the rail. */
-    return s.sup.output || rail_reads() == SRP_ON ? SRP_ON : SRP_OFF;
+    *own = false;
+    return rail_reads();
 }
 
 const char *svs_run_power(uint32_t end_ms, ui_color_id_t *col)
 {
-    const srp_t p = feed_reads();
-    const bool going = p == SRP_ON && test_now() - end_ms < SRP_GOING_MS;
+    bool own;
+    const srp_t p = feed_reads(&own);
+    const bool going = p == SRP_ON && own
+                       && test_now() - end_ms < SRP_GOING_MS;
     if (col != NULL) {
         *col = p == SRP_OFF || going ? UI_C_TEXT : UI_C_WARN;
     }

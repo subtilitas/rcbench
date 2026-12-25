@@ -14,6 +14,8 @@
 
 #include "../../shared/ui/servo_run_int.h"
 
+uint32_t lim_signature(void);       /* servo_screen_int.h */
+
 /** @brief The OFFs and ONs SUPPLY was asked. */
 static struct {
     unsigned offs; /**< OFFs */
@@ -157,7 +159,7 @@ TEST_CASE(the_next_hold_switches_the_power_on_again)
 
 /* What the bench cannot switch: the card says that the servo has power as long
  * as the rail reads so, that it has none once it does not, and that nobody
- * reads it without a window.  A PD mini off beside a rail that is live is no
+ * reads it without a window, whatever the PD mini's output says.  A PD mini off beside a rail that is live is no
  * different. */
 TEST_CASE(a_supply_from_elsewhere_is_named)
 {
@@ -171,6 +173,8 @@ TEST_CASE(a_supply_from_elsewhere_is_named)
         run_out();
         if (pd != 0) {
             lr_pd_reading(false);
+        } else {
+            CHECK(lr_card_line(TR(SRP_IS_ON)));     /* no OFF on its way */
         }
         run_ms(2500u);
         CHECK(lr_card_line(TR(SRP_IS_ON)));
@@ -185,8 +189,28 @@ TEST_CASE(a_supply_from_elsewhere_is_named)
         CHECK(lr_card_line(TR(SRP_IS_ON)));
         lr.ina = false;                 /* no window any more */
         run_ms(1200u);
-        CHECK(lr_card_line(pd != 0 ? TR(SRP_IS_OFF) : TR(SRP_IS_UNREAD)));
+        CHECK(lr_card_line(TR(SRP_IS_UNREAD)));
     }
+}
+
+/* The card is repainted on its signature, which moves with the line: the
+ * windows stop, and with nothing else on the card changing the line does. */
+TEST_CASE(a_line_that_changes_repaints_the_card)
+{
+    lr_fresh_ext(false);
+    search_held();
+    run_out();
+    run_ms(5000u);
+    lr.ina = false;
+    run_ms(200u);
+    CHECK(lr_card_line(TR(SRP_IS_ON)));
+    const uint32_t was = lim_signature();
+    run_ms(400u);
+    CHECK_EQ(lim_signature(), was);
+    CHECK(lr_card_line(TR(SRP_IS_ON)));
+    run_ms(800u);
+    CHECK(lr_card_line(TR(SRP_IS_UNREAD)));
+    CHECK(lim_signature() != was);
 }
 
 int main(void)
@@ -194,5 +218,6 @@ int main(void)
     RUN(every_end_switches_the_servos_power_off);
     RUN(the_next_hold_switches_the_power_on_again);
     RUN(a_supply_from_elsewhere_is_named);
+    RUN(a_line_that_changes_repaints_the_card);
     return test_summary("servo_run_power");
 }

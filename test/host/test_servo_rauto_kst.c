@@ -126,8 +126,17 @@ TEST_CASE(auto_programs_both_end_points_to_the_goal_and_ends_safe)
     CHECK(ra.off_at_open);
     /* The page follows the PD mini's reading, not the OFF. */
     CHECK_STR_EQ(rauto_line(5, b, sizeof(b)), TR(SRP_IS_ON));
+    const uint32_t sig_on = rauto_sig();
     ra_pd_reading(false);
     ra_ms(100u);
+    const uint32_t sig_off = rauto_sig();
+    CHECK(sig_off != sig_on);
+    ra.rail_fed = true;                 /* another supply on the rail */
+    ra_ms(200u);
+    CHECK_STR_EQ(rauto_line(5, b, sizeof(b)), TR(SRP_IS_ON));
+    CHECK(rauto_sig() != sig_off);
+    ra.rail_fed = false;
+    ra_ms(200u);
     CHECK_STR_EQ(rauto_line(5, b, sizeof(b)), TR(SRP_IS_OFF));
     /* The read, two writes, and the LEAVE after each write: five
      * power-ups at least. */

@@ -709,22 +709,25 @@ to SAFE and the supply off.
 
 LIMIT RUN after FOUND, FREE or PASS and RUDDER AUTO after PASS switch the
 servo's supply off as PLANE does after every run: the PROG 5V on the rbmod
-carrier's port, the PD mini's output, or a servo node's port and its rail. A
-node's rail feeds the servos on its other ports too: they lose their power
+carrier's port, the PD mini's output, or a servo node's port and its rail. The PROG 5V
+feeds all four programming ports of the carrier, a node's rail the servos on its other
+ports, and a PD mini may feed PASS-THROUGH's servos: they lose their power
 with it. The result stays on the page, and one line of it says whether the
 servo has power, from the readings (`shared/ui/servo_run_power.c`):
 
 | Line | When |
 | --- | --- |
 | `SERVO POWER IS OFF` | what feeds the servo reads off |
-| `SWITCHING SERVO POWER OFF` | it still reads on, in the first 2000ms after the end |
-| `SERVO HAS POWER: SWITCH ITS SUPPLY OFF`, in the warning colour | it reads on after that: a supply the bench does not switch, or an output switched on again |
-| `SERVO POWER NOT READ: IT MAY BE ON`, in the warning colour | nothing reads it: no INA3221 window of the servo rail in the last 1000ms, or a node that sends no frame |
+| `SWITCHING SERVO POWER OFF` | a supply the bench switches still reads on, in the first 2000ms after the end |
+| `SERVO HAS POWER: SWITCH ITS SUPPLY OFF`, in the warning colour | it reads on after that, or at once where the bench does not switch it: a supply from elsewhere, or an output switched on again |
+| `SERVO POWER NOT READ: IT MAY BE ON`, in the warning colour | a reading is missing: no INA3221 window of the servo rail in the last 1000ms, a PROG 5V not read, or a node that sends no frame |
 
-A PD mini reads off by its output, a servo node by its frame, the PROG 5V by
-its box, a supply from elsewhere by the INA3221: under 3.0V is off. With a PD
-mini off and the rail at 3.0V or more, another supply feeds the servo, and
-the line says that it has power.
+A PD mini and the PROG 5V are off where their output reads off and the
+INA3221 reads the rail under 3.0V. At 3.0V or more another supply feeds the
+servo, and the line says that it has power. A supply from elsewhere goes by
+the INA3221 alone. A servo node goes by its frame: the rail is on by its
+switch or at 3.0V or more, and reaches the servo unless the port's own switch
+is off.
 
 What needs power next switches it on by its own 2s hold: ARM + START of the
 next run, ARM on LIVE, SWEEP and RUDDER, CONNECT on KST and HITEC. On a servo

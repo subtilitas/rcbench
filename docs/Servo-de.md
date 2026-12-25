@@ -776,22 +776,26 @@ Prüfstand auf SAFE und die Versorgung aus.
 LIMIT RUN nach GEFUNDEN, FREI oder BESTANDEN und RUDER AUTO nach BESTANDEN
 schalten die Versorgung des Servos aus wie PLANE nach jedem Lauf: PROG 5V am
 Port des rbmod-Carriers, den Ausgang des PD mini, oder Port und Schiene eines
-Servomoduls. Die Schiene eines Servomoduls speist auch die Servos an seinen
-anderen Ports: sie verlieren damit ihren Strom. Das Ergebnis bleibt auf der
+Servomoduls. PROG 5V speist alle vier Programmierports des Carriers,
+die Schiene eines Servomoduls die Servos an seinen anderen Ports, und ein PD
+mini speist womöglich die Servos von PASS-THROUGH: sie verlieren damit ihren
+Strom. Das Ergebnis bleibt auf der
 Seite, und eine ihrer Zeilen sagt nach den Messwerten, ob das Servo Strom hat
 (`shared/ui/servo_run_power.c`):
 
 | Zeile | Wann |
 | --- | --- |
 | `SERVO OHNE VERSORGUNG` | was das Servo speist, liest AUS |
-| `SERVOVERSORGUNG WIRD ABGESCHALTET` | es liest noch EIN, in den ersten 2000ms nach dem Ende |
-| `SERVO HAT NOCH STROM: SEINE VERSORGUNG AUSSCHALTEN`, in der Warnfarbe | es liest danach noch EIN: eine Versorgung, die der Prüfstand nicht schaltet, oder ein wieder eingeschalteter Ausgang |
-| `SERVOVERSORGUNG NICHT GELESEN: EVENTUELL AN`, in der Warnfarbe | nichts liest sie: kein INA3221-Fenster der Servoschiene in den letzten 1000ms, oder ein Servomodul, das keine Daten sendet |
+| `SERVOVERSORGUNG WIRD ABGESCHALTET` | eine Versorgung, die der Prüfstand schaltet, liest noch EIN, in den ersten 2000ms nach dem Ende |
+| `SERVO HAT NOCH STROM: SEINE VERSORGUNG AUSSCHALTEN`, in der Warnfarbe | es liest danach noch EIN, oder sofort, wo der Prüfstand nicht schaltet: eine fremde Versorgung, oder ein wieder eingeschalteter Ausgang |
+| `SERVOVERSORGUNG NICHT GELESEN: EVENTUELL AN`, in der Warnfarbe | ein Messwert fehlt: kein INA3221-Fenster der Servoschiene in den letzten 1000ms, PROG 5V nicht gelesen, oder ein Servomodul, das keine Daten sendet |
 
-Ein PD mini liest nach seinem Ausgang, ein Servomodul nach seinen Daten, PROG
-5V nach seinem Feld, eine fremde Versorgung nach dem INA3221: unter 3,0V ist
-aus. Ist das PD mini aus und die Schiene bei 3,0V oder mehr, speist eine
-andere Versorgung das Servo, und die Zeile sagt, dass es Strom hat.
+Ein PD mini und PROG 5V sind aus, wo ihr Ausgang AUS liest und der INA3221
+die Schiene unter 3,0V. Bei 3,0V oder mehr speist eine andere Versorgung das
+Servo, und die Zeile sagt, dass es Strom hat. Für eine fremde Versorgung gilt
+allein der INA3221. Für ein Servomodul gelten seine Daten: die Schiene ist an
+nach ihrem Schalter oder ab 3,0V, und erreicht das Servo, solange der
+Schalter des Ports nicht aus ist.
 
 Was danach Strom braucht, schaltet ihn mit seinem eigenen 2s-Halten ein: ARM +
 START des nächsten Laufs, ARM auf LIVE, SWEEP und RUDER, VERBINDEN auf KST und

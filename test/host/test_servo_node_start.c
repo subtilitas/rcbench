@@ -108,27 +108,49 @@ static void quiet(unsigned k)
     CHECK_EQ(run.other, 0u);
 }
 
+/** @brief The line of the page by the node's frame.
+ *  @param rail the rail's flag
+ *  @param mv the rail's voltage
+ *  @param port the port's switch
+ *  @param fitted whether the board has one
+ *  @return the line */
+static const char *line_of(bool rail, uint16_t mv, bool port, bool fitted)
+{
+    v.f.flags = rail ? (uint16_t)(v.f.flags | RCNODE_SF_RAIL)
+                     : (uint16_t)(v.f.flags & ~RCNODE_SF_RAIL);
+    v.f.rail_mv = mv;
+    v.f.port_on = port ? K_BIT : 0u;
+    v.f.fitted = fitted ? 0x01FFu : 0u;
+    push();
+    return svs_run_power(0u, NULL);
+}
+
 /** @brief After a run that ended well on the node's own card: its rail and
- *         the port off, and the line of the page follows its frame. */
+ *         the port off, and the line of the page follows its frame: a rail
+ *         measured at 3.0V is on whatever its flag says, and reaches no
+ *         servo behind a port that is off. */
 static void no_power(void)
 {
     ui_color_id_t col = UI_C_WARN;
+    const uint16_t mv = v.f.rail_mv;
     CHECK_EQ(v.f.flags & RCNODE_SF_RAIL, 0u);
     CHECK_EQ(v.f.port_on, 0u);
     CHECK_STR_EQ(svs_run_power(0u, &col), TR(SRP_IS_OFF));
     CHECK_EQ(col, UI_C_TEXT);
-    v.f.flags |= RCNODE_SF_RAIL;        /* its port off still */
-    push();
-    CHECK_EQ(svs_run_power(0u, NULL) == TR(SRP_IS_OFF),
-             (v.f.fitted & K_BIT) != 0u);
-    v.f.port_on = K_BIT;
-    push();
+    CHECK_STR_EQ(line_of(true, 5000u, false, true), TR(SRP_IS_OFF));
+    CHECK_STR_EQ(line_of(true, 5000u, false, false), TR(SRP_IS_ON));
+    CHECK_STR_EQ(line_of(false, 5000u, false, true), TR(SRP_IS_OFF));
+    CHECK_STR_EQ(line_of(false, 5000u, false, false), TR(SRP_IS_ON));
+    CHECK_STR_EQ(line_of(false, 3000u, true, true), TR(SRP_IS_ON));
+    CHECK_STR_EQ(line_of(false, 2999u, true, true), TR(SRP_IS_OFF));
+    CHECK_STR_EQ(line_of(true, 0u, true, true), TR(SRP_IS_ON));
     CHECK_STR_EQ(svs_run_power(0u, &col), TR(SRP_IS_ON));
     CHECK_EQ(col, UI_C_WARN);
     v.fresh = false;
     push();
     CHECK_STR_EQ(svs_run_power(0u, NULL), TR(SRP_IS_UNREAD));
     v.fresh = true;
+    v.f.rail_mv = mv;
     v.f.port_on = 0u;
     v.f.flags &= (uint16_t)~RCNODE_SF_RAIL;
     push();
