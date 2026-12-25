@@ -1513,7 +1513,7 @@ Pairing the phone app, once per phone and node:
 
 1. On the node: restart it, tap `MENU` on the splash, then `BOND >`, and hold `PAIR` for 2s. The
    window is open for 30s.
-2. In the app: the `RSN9` page, the servo node(9x)'s, `PAIR WITH NODE`, then `START PAIRING`
+2. In the app: the `SERVO NODE` page, `PAIR WITH NODE`, then `START PAIRING`
    within the 30s.
 3. Android's pairing dialog and the node show the number. Compare them.
    Confirm in Android's dialog, and hold `SAME NUMBER` on the node for 2s.

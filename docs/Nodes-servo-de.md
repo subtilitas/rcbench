@@ -1622,7 +1622,7 @@ Die Telefon-App koppeln, einmal je Telefon und Modul:
 
 1. Am Modul: neu starten, auf dem Startbildschirm `MENÜ` tippen, dann `BOND >`, und `KOPPELN` 2s halten. Das
    Fenster ist 30s offen.
-2. In der App: die Seite `RSN9` des Servo Modul(9x), `MIT MODUL KOPPELN`, dann binnen der 30s
+2. In der App: die Seite `SERVO MODUL`, `MIT MODUL KOPPELN`, dann binnen der 30s
    `KOPPELN STARTEN`.
 3. Der Kopplungsdialog von Android und das Modul zeigen die Zahl.
    Vergleichen. Im Dialog von Android bestätigen und am Modul `GLEICHE
