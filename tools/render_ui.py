@@ -101,6 +101,7 @@ SOURCES = [
     "test/host/render_plane_batch.c",
     "test/host/render_plane_fine.c",
     "test/host/servo_limit_state.c",
+    "test/host/render_plane_file.c",
     "test/host/render_plane_sum.c",
     # UPDATES' steps: the views handed in, SKIP tapped.
     "test/host/render_upd_wiz.c",

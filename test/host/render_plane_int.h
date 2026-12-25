@@ -65,6 +65,9 @@ plane_key_t rplane_at(plane_key_t key);
  *  @return the name; NULL without a file, or for one that does not read */
 const char *rplane_file(plane_t *p);
 
+/** @brief Whether the plane shown is that file's.  @return true then */
+bool rplane_mapped(void);
+
 /** @brief The batch's plane on the card: a file's, or a motor plane with 5
  *         servos on 4 ports.  @return its name */
 const char *rplane_batch_plane(void);
