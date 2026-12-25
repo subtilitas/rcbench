@@ -1,6 +1,6 @@
 /**
  * @file
- * @brief The rsn9 carrier's status line (rsn9_kv.h).
+ * @brief The servo node(9x)'s status line (rsn9_kv.h).
  *
  * SPDX-License-Identifier: MIT
  */

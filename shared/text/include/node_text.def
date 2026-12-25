@@ -269,8 +269,12 @@ UI_NODE_TEXT(NS_TX_BOOT_POWER,
 /* ------------------------------------------------------- the servo node */
 
 UI_NODE_SRV_TEXT(NSS_T_TITLE,
-    "REMOTE SERVO",
-    "REMOTE SERVO")
+    "SERVO NODE",
+    "SERVO MODUL")
+/* The title once IDENTITY reads board 4 */
+UI_NODE_SRV_TEXT(NSS_T_TITLE_9X,
+    "SERVO NODE(9x)",
+    "SERVO MODUL(9x)")
 UI_NODE_SRV_TEXT(NSS_T_LINKED,
     "LINKED",
     "VERBUNDEN")
@@ -369,12 +373,16 @@ UI_NODE_SRV_TEXT(NSS_T_SPEED,
 UI_NODE_SRV_TEXT(NSS_T_RAIL_ON,
     "HOLD 2s: RAIL ON",
     "2s: SCHIENE EIN")
+/* The same on the channel view's button, whose text takes two lines */
+UI_NODE_SRV_TEXT(NSS_T_CV_RAIL_ON,
+    "HOLD 2s: RAIL ON",
+    "2s HALTEN: SCHIENE EIN")
 UI_NODE_SRV_TEXT(NSS_T_RAIL_OFF,
     "RAIL OFF",
     "SCHIENE AUS")
 UI_NODE_SRV_TEXT(NSS_T_PORT_ON,
     "HOLD 2s: PORT ON",
-    "2s: PORT EIN")
+    "2s HALTEN: PORT EIN")
 UI_NODE_SRV_TEXT(NSS_T_PORT_OFF,
     "PORT OFF",
     "PORT AUS")
@@ -635,7 +643,7 @@ UI_NODE_SRV_TEXT(NSS_T_OUT_OFF,
 /* The splash's role line */
 UI_NODE_SRV_TEXT(NSS_T_ROLE,
     "SERVO NODE",
-    "SERVOMODUL")
+    "SERVO MODUL")
 /* The screen of an image whose servo role lacks its write gate */
 UI_NODE_SRV_TEXT(NSS_T_BAD_FW,
     "FIRMWARE NOT COMPLETE",

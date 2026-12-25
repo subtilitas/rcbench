@@ -14,7 +14,7 @@ set(REQS rcnode vibe ina228 adxl345 devota gfx text bt nvs_flash esp_adc esp_tim
 # role alone; every other image the power role, and the C6-Zero's two
 # images the balance role beside it, chosen at the start (node_role.c).
 if(CONFIG_RCNODE_ROLE_SERVO)
-    # The remote servo node's ES3C28P: the link to its Core2350B, the
+    # The servo node's ES3C28P: the link to its Core2350B, the
     # policy, the poll and the safety pins (node_srv.h), and its screen:
     # the bindings, the model and layout, the drawing, the touch and the
     # display task (node_srv_view.h); the central's channel stream and its

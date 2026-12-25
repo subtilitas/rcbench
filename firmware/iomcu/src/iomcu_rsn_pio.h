@@ -1,6 +1,6 @@
 /**
  * @file
- * @brief Where a PIO program goes on the remote servo node (board 3) and
+ * @brief Where a PIO program goes on the servo node (board 3) and
  *        the rsn9 carrier (board 4): the placement of
  *        shared/outputs/rsn_pio.h on the SDK's claim calls.
  *

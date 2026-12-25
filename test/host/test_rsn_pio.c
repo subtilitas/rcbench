@@ -1,5 +1,5 @@
 /*
- * The remote servo node's PIO block placement (shared/outputs/rsn_pio.c)
+ * The servo node's PIO block placement (shared/outputs/rsn_pio.c)
  * against a model of the RP2350's 3 blocks of 4 state machines and 32
  * words, searched as pico-sdk 2.3.0 and out_dshot.c's claim_pair() search
  * them: PIO2 down to PIO0, the lowest free state machine (a free adjacent

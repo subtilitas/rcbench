@@ -440,8 +440,8 @@ einer Task ihren Stack abzüglich 1024 Bytes überschreitet.
 | `runlog` | `log_task` | 6 656 | 4 336 | 1 280 |
 | `knob` | `knob_task`, der Leser des Drehknopfs | 3 072 | 1 168 | 864 |
 | `scan` | `scan_task`, UART1 des QR-Scanners und sein GM861-Ablauf (`panel_scan.c`) | 3 072 | 1 296 | 736 |
-| `blec` | `blec_task`, die Verbindung jedes Bluetooth-LE-Clients über den Hub: die Werte der IMU, des Dial und beider Sensormodule aus SETUP, die Events des Hosts und die Aktionen an NimBLE (`panel_blec.c`, die Seite der IMU in `panel_imu.c`, die des Dial in `panel_dial.c`, die des Leistungsmoduls in `panel_pnode.c`, die des Auswuchtmoduls in `panel_bal.c`, die des Winkelmoduls in `panel_ang.c`, die des Servomoduls in `panel_srv.c`, das Update der Funkgeräte in `panel_devupd.c`, Verbindung, Job der Drucker-Engine (`prn_job`), Layout und Kodierung des Etikettendruckers in `panel_print.c`, 1 664 Byte tief, und sein langer Schreibzugriff über `panel_ble_write_long()`) | 4 096 | 2 048 | 1 008 |
-| `rio` | `rio_task`, der IOmcu des Servomoduls durch den Seitentunnel: sein Abbild, die Anfragen der anderen Tasks und die KST- und HITEC-Sitzungen an Modulports (`panel_rio.c`, `shared/ui/rio.c`, `panel_rio_prog.c`, `shared/ui/rio_prog.c`, sein Dienst per Name verfolgt); die Tiefe zählt die Aufrufe des Link-Codes über den Port als den Austausch des Control-Tasks, den der Batch-Port von `rio` nicht erreicht | 5 120 | 3 376 | 704 |
+| `blec` | `blec_task`, die Verbindung jedes Bluetooth-LE-Clients über den Hub: die Werte der IMU, des Dial und beider Sensormodule aus SETUP, die Events des Hosts und die Aktionen an NimBLE (`panel_blec.c`, die Seite der IMU in `panel_imu.c`, die des Dial in `panel_dial.c`, die des Leistungsmoduls in `panel_pnode.c`, die des Auswuchtmoduls in `panel_bal.c`, die des Winkelmoduls in `panel_ang.c`, die des Servo Moduls in `panel_srv.c`, das Update der Funkgeräte in `panel_devupd.c`, Verbindung, Job der Drucker-Engine (`prn_job`), Layout und Kodierung des Etikettendruckers in `panel_print.c`, 1 664 Byte tief, und sein langer Schreibzugriff über `panel_ble_write_long()`) | 4 096 | 2 048 | 1 008 |
+| `rio` | `rio_task`, der IOmcu des Servo Moduls durch den Seitentunnel: sein Abbild, die Anfragen der anderen Tasks und die KST- und HITEC-Sitzungen an Modulports (`panel_rio.c`, `shared/ui/rio.c`, `panel_rio_prog.c`, `shared/ui/rio_prog.c`, sein Dienst per Name verfolgt); die Tiefe zählt die Aufrufe des Link-Codes über den Port als den Austausch des Control-Tasks, den der Batch-Port von `rio` nicht erreicht | 5 120 | 3 376 | 704 |
 | `blestart` | `ble_start_task`, die Verbindung zum C6, seine Controller-Anfragen, der Start des Hosts und das Warten auf seinen Sync, dann weg (`panel_ble.c`) | 4 096 | 1 712 | 1 344 |
 | `nimble_host` | `ble_host_task`, der Host von NimBLE: HCI (Host Controller Interface) zum C6 und zurück, die Berichte des Scans, die Antworten der Verbindung und von GATT (`panel_ble.c`) | 5 120 | 2 032 | 2 048 |
 | `touch` | `touch_task`, der GT911-Leser (`components/gt911`) | 4 096 | 1 408 | 1 648 |
@@ -478,7 +478,7 @@ Einstieg des Panels an, Priorität 21 auf Kern 0, Stack
 NimBLE und dem Callback des IMU-Scans über ihre Namen (`NIMBLE_CALLS`); den
 übrigen Aufrufen des Hosts über einen Zeiger, darunter die Callbacks der
 Verbindung und von GATT, folgt sie nicht, die Ausgabe des Werkzeugs zählt
-sie. Das Koppeln mit dem Servomodul durch den Security Manager, darunter
+sie. Das Koppeln mit dem Servo Modul durch den Security Manager, darunter
 sein P-256-Schlüsseltausch, läuft über solche Aufrufe: seine Tiefe ist
 nicht gemessen, und der Stack hat 5 120 Bytes, 1 024 über dem Standard.
 `blestart` endet, sobald das Warten auf den Sync des Hosts vorbei ist.
@@ -862,7 +862,7 @@ Standard-Build):
 
 Von 0.24.0-rc5 zu 0.24.1-rc1 wuchs `libui.a` um 56 730 Bytes DIRAM (44 310
 .bss, 12 420 .data) und `libmain.a` um 33 782; `libbt.a`, NimBLE, um 17. Die
-größten neuen Objekte sind der Bildschirm des Servomoduls, `srvn_screen.c`
+größten neuen Objekte sind der Bildschirm des Servo Moduls, `srvn_screen.c`
 (36 600 Bytes .bss), sein Test-Tab, `srvn_test_tab.c` (12 276 Bytes .data),
 und `panel_srv.c` (15 156), `panel_rio_prog.c` (7 104), `wireless_srv.c`
 (3 848) und `panel_rio.c` (2 596). Die Pools von NimBLE liegen im PSRAM

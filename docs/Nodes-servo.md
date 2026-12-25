@@ -4,7 +4,7 @@
 
 The servo node's ES3C28P ([The servo node](Nodes.md#the-servo-node)) shows
 the outputs of the IOmcu it polls on its 320x240 touch screen: board 3,
-the Core2350B, or board 4, the rsn9 carrier's RP2354B. The screen reads
+the Core2350B, or board 4, the servo node(9x)'s RP2354B. The screen reads
 the pages of [The link to the Core2350B](Nodes.md#the-link-to-the-core2350b)
 and writes one register page only: POWER, to switch the servo rail and
 each port's power ([The rail](#the-rail)). A central's channel writes add
@@ -18,6 +18,10 @@ own settings), `node_ui.c` (the colours, the splash and the foot row the
 display node's screens share) and `node_srv_disp.c` (the `sdisp` task);
 all but the last run in the host suite and in
 `tools/render_node.py`, which draws the pictures on this page.
+
+The servo node with board 4 is the servo node(9x). In file names, commands
+and code it is `rsn9`: `rcbench-iomcu-rsn9-install.uf2`, `rsn9 status`,
+`IOMCU_BOARD=rsn9`.
 
 ## The boot splash
 
@@ -64,7 +68,7 @@ success.
 
 | Part | Box | Content |
 | --- | --- | --- |
-| band | y 0 to 22 | `REMOTE SERVO` from x 8; no button; the link dot and `LINKED`, `STANDALONE`, `PANEL LOST`, `STOP` or `IOMCU LOST` from x 180; the state pill at x 256, 60x14: `SAFE`, `ARMED` in red, `FAILSAFE` in amber. A paired panel that sent its name (SRV_WHO) shows by it, such as `rcbench-1A2B`, left of the pill in place of the link word, and from x 8 under STOP or PANEL LOST |
+| band | y 0 to 22 | `SERVO NODE` from x 8, `SERVO NODE(9x)` once IDENTITY reads board 4; no button; the link dot and `LINKED`, `STANDALONE`, `PANEL LOST`, `STOP` or `IOMCU LOST` from x 180; the state pill at x 256, 60x14: `SAFE`, `ARMED` in red, `FAILSAFE` in amber. A paired panel that sent its name (SRV_WHO) shows by it, such as `rcbench-1A2B`, left of the pill in place of the link word, and from x 8 under STOP or PANEL LOST |
 | graph | x 4, 312 wide, from y 26 to 4px above the tiles | each active output's current over 10s, one colour per output, below y 34; the scale's top 1A, 2A, 3A, 5A, 10A, 20A or 30A, the first at or above the largest sample |
 | rail strip | the graph's top, y 28 to 52 | the RAIL button at x 6, 104x24; from x 116 the rail's state and its voltage, below it the reason or VIN; right the active outputs' current together ([The rail](#the-rail)) |
 | tiles, 1 to 3 active | one row 62px high, 312px, 154px and 155px, or 102px wide | `S<k> PT` (PASS-THROUGH) or `S<k> BN` (BENCH) and `>`, the voltage, pulse out, the current, `PK` and the peak |
@@ -259,7 +263,7 @@ On board 3 the TRIPPED words: `OVERCURRENT S<k>`, `CRIT ALERT`,
 `SWITCH THERMAL`, `SENSE LIMIT`, `RAIL STOPPED`, joined by commas. RAIL 1
 with the PD mini's output off writes `PD MINI OFF`. Without a reason the line is VIN (board 3 the
 PD mini's input, board 4 VIN_MV). The names come from
-`shared/link/link_pw_names.c`, the table the rsn9 firmware's console uses
+`shared/link/link_pw_names.c`, the table the servo node(9x) firmware's console uses
 too.
 
 ![Board 4, the rail stopped: PORT NOT FOUND S9](img/node-srv-rail-fault.png)
@@ -824,7 +828,7 @@ The panel sends no SRV_STALL yet.
 
 ### The default source on board 4
 
-Board 4 (rsn9) starts with every free channel in PASS-THROUGH: the
+Board 4, the servo node(9x), starts with every free channel in PASS-THROUGH: the
 receiver drives the servos once the bank is armed for their role, with no
 panel and no app. The IOmcu sets it at its start
 ([Link: The PASS and PASS_STAT pages](Link.md#the-pass-and-pass_stat-pages)),
@@ -1032,7 +1036,7 @@ ends at 11000ms.
 
 ### The panel's grant
 
-A batch of a plane on an RSN9 starts with the 2s hold on the panel alone. The
+A batch of a plane on a servo node(9x) starts with the 2s hold on the panel alone. The
 panel sends SRV_GRANT the moment its hold is complete, before the voltage, the
 rail, the port and the ARM of that run. The node takes it only as a whole:
 
@@ -1185,7 +1189,7 @@ notification at the offset joined so far; any other drops that packet, and
 a slice past offset 0 never starts one: two notifications are never joined
 into one packet. While the node's frame reads ARMED
 or a switch to it, a stream whose last packet is 300ms old or more is an
-error of the panel, once until a packet comes again: REMOTE SERVO NODE
+error of the panel, once until a packet comes again: SERVO NODE
 LOST WHILE ARMED, SAFE and every output off, as the lost frames above.
 While it reads ARMED and SRV_CMDs are asked, 450ms (`SRV_CMD_GAP_MS`) since
 the last one the node took was sent are an error as well: SRV_SAFE is owed
@@ -1509,7 +1513,7 @@ Pairing the phone app, once per phone and node:
 
 1. On the node: restart it, tap `MENU` on the splash, then `BOND >`, and hold `PAIR` for 2s. The
    window is open for 30s.
-2. In the app: the RSN9 page, `PAIR WITH NODE`, then `START PAIRING`
+2. In the app: the `RSN9` page, the servo node(9x)'s, `PAIR WITH NODE`, then `START PAIRING`
    within the 30s.
 3. Android's pairing dialog and the node show the number. Compare them.
    Confirm in Android's dialog, and hold `SAME NUMBER` on the node for 2s.
@@ -1679,7 +1683,7 @@ Only a DATA answer goes into the screen. A read answered NACK BAD_PAGE
 is a page the IOmcu does not have: the row counts as read, its page
 reads 0 and is never shown as a figure, and the row stays missing until
 the next IDENTITY. PASS or PASS_STAT missing on a board 4 of 4.46, as
-the rsn9 console image answers, takes the screen to CHANNELS and
+the servo node(9x) console image answers, takes the screen to CHANNELS and
 CHANNELS_HI and the commanded pulse, as on a board 4 before 4.46. Any
 other answer to a read is not taken and the row is read again at its
 period.
@@ -1696,5 +1700,5 @@ heartbeat do not wait on it.
 The texts follow LANGUAGE ([MENU](#menu)): `ENGLISH` and `DEUTSCH` hold
 on every page, linked or not; with `FROM THE PANEL`, the default, they
 are English unless a linked panel wrote LANG German, and English without
-a link. `REMOTE SERVO`, `SAFE`, `ARMED`, `FAILSAFE`,
+a link. `SAFE`, `ARMED`, `FAILSAFE`,
 `STANDALONE`, `STOP`, `PASS-THROUGH` and `BENCH` stay English.

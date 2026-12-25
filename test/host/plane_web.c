@@ -84,7 +84,7 @@ static void make_plane(plane_type_t type, bool node)
         }
     }
     if (node) {
-        (void)plane_set_node(p, NODE_ADDR, "RSN9");
+        (void)plane_set_node(p, NODE_ADDR, "rcbench-srv-3A10");
     }
     for (unsigned g = 0u; g < PLANE_GROUPS; ++g) {
         const plane_goals_t goals = { { (uint16_t)(150u + next(150u)),

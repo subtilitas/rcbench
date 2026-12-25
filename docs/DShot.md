@@ -70,7 +70,7 @@ A PIO (programmable input/output) block addresses 32 pins from a base
 of 0 or 16. The base is fixed while the block holds a program. The
 driver therefore selects a block when the slot is bound and its pin is
 known. Binding is refused if no free block can reach that pin. On the
-remote servo node (board 3) every block sits at base 16 and the blocks are
+servo node (board 3) every block sits at base 16 and the blocks are
 placed by fixed rules: PIO0 holds the fixed load, the outputs take PIO1
 and PIO2, and a programming session's line holds one of them whole
 ([Link: Throttle outputs on board 3](Link.md#throttle-outputs-on-board-3)).

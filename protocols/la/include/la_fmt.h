@@ -15,7 +15,7 @@
  * example 1,000,000 ticks a second) and wrap at 2^32.
  *
  * Wide edge layout, 8 bytes an event: n 32-bit stamps, then n 32-bit
- * states.  The remote servo node's pass-through capture writes it, with
+ * states.  The servo node's pass-through capture writes it, with
  * bit k of a state at GPIO 16 + k.
  *
  * Ring layout: the same two arrays, written round and round.  The reader

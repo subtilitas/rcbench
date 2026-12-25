@@ -24,7 +24,7 @@ Der Hub enthält zehn Kacheln, oben über die ganze Breite MODELL und darunter n
 | RUDER | Ausschlag in ° und mm, LÄNGE, 1000us, ZENTRIEREN, 2000us, NULLPUNKT und MAX LÖSCHEN ([Ruderausschlag](servo-rudder.md)) |
 | RUDER AUTO | das Feld AUTO; es programmiert KST-, Chaservo- oder Hitec-Endpunkte auf den vorgegebenen Ausschlag |
 | KST, HITEC | die Programmierung dieses Herstellers über der linken Karte ([Servoprogrammierung](servo-programmer.md)) |
-| SERVO NODE | die 9 Kanäle, die Schiene und die Ports des Servomoduls über Bluetooth LE (Low Energy) ([SERVO NODE](#servo-node)) |
+| SERVO MODUL | die 9 Kanäle, die Schiene und die Ports des Servo Moduls über Bluetooth LE (Low Energy) ([SERVO MODUL](#servo-modul)) |
 
 KST und HITEC sind grau, solange dem IOmcu die Fähigkeit fehlt oder eine andere Sitzung den Port hält. Ein Tipp nennt den Grund. Die Fußleiste des Hubs zeigt SERVO mit der Portzeile und OPTIONEN. OPTIONEN öffnet das Servoprofil, das jede Funktion nutzt ([Servo-Optionen](servo-settings.md)). Der Hub steuert nichts an: Der Prüfstand ist dort SAFE.
 
@@ -198,7 +198,7 @@ Der Endlagenlauf sucht mechanische Anschläge an beiden Enden des eingebauten Se
 3. Tippe auf das Home-Feld, um zu LIMIT RUN zurückzukehren.
 4. Mit einem Winkelmodul: halte zuerst ARM auf LIVE, das Ruder noch frei. Das Servo fährt mit seiner eigenen Geschwindigkeit auf PULS MITTE. Klemme das Modul an, sobald das Servo dort steht, und öffne dann LIMIT RUN; das Servo bleibt stehen. Nimm das Modul nach STOP, NICHT BESTANDEN oder einem Fehler vor dem nächsten ARM ab und beginne diesen Schritt von vorn.
 5. Halte 2s HALTEN: ARM + START in der Fußleiste. Es stellt ein PD mini auf 5,0V. Bei SAFE schaltet es PORT-PWM ein, dann PROG 5V oder den Ausgang des PD mini, wartet bis zu 1000ms auf deren Rückmeldung EIN, das PD mini auf 5,0V, schaltet ARM, wartet bis zu 500ms auf ARMED und startet den Lauf. Ein Tipp oder kürzeres Halten startet nichts und zeigt `Halte 2s, um Port und Versorgung einzuschalten, ARM und den Endlagenlauf zu starten.` im Alarmband.
-6. Während des Laufs zeigt das Halten LAUF BEENDEN. Die Zustandszeilen zeigen Phase, Seite und Puls. Nach dem letzten Befehl des Laufs ist der Prüfstand wieder SAFE; PROG 5V oder der Ausgang des PD mini ist aus, an einem Servomodul sein Port und die Schiene. Die Karte sagt, ob das Servo Strom hat: `SERVO OHNE VERSORGUNG`, oder `SERVO HAT NOCH STROM: SEINE VERSORGUNG AUSSCHALTEN`, wo eine Versorgung es speist, die der Prüfstand nicht schaltet. Diese Zeile lesen, bevor eine Hand an die Anlenkung geht. Der nächste Lauf schaltet die Versorgung mit seinem eigenen Halten wieder ein; an einem Servomodul Schiene und Port zuerst unter SERVOMODUL > VERSORGUNG einschalten.
+6. Während des Laufs zeigt das Halten LAUF BEENDEN. Die Zustandszeilen zeigen Phase, Seite und Puls. Nach dem letzten Befehl des Laufs ist der Prüfstand wieder SAFE; PROG 5V oder der Ausgang des PD mini ist aus, an einem Servo Modul sein Port und die Schiene. Die Karte sagt, ob das Servo Strom hat: `SERVO OHNE VERSORGUNG`, oder `SERVO HAT NOCH STROM: SEINE VERSORGUNG AUSSCHALTEN`, wo eine Versorgung es speist, die der Prüfstand nicht schaltet. Diese Zeile lesen, bevor eine Hand an die Anlenkung geht. Der nächste Lauf schaltet die Versorgung mit seinem eigenen Halten wieder ein; an einem Servo Modul Schiene und Port zuerst unter SERVO MODUL > VERSORGUNG einschalten.
 
 Die linke Karte zeigt den Modus, dann Ausgang und Messgerät: `AUSGANG PROG-PORT 1 GPIO 13, STROM INA3221 0x41 CH2` oder `AUSGANG SERVO PWM GPIO 2, STROM INA3221 0x40 CH1`. UNTERES ENDE und OBERES ENDE zeigen die Enden des letzten Laufs in us, oder `FREI`. Die Zustandszeilen darunter nennen den laufenden Schritt, warum das Halten gesperrt ist, und das letzte Ergebnis mit seiner Datei.
 
@@ -344,11 +344,11 @@ Die Zustandszeilen behalten das Ergebnis bis zum nächsten Lauf: Urteil, Grund o
 
 Der Lauf schreibt unabhängig von BERICHT `LIMITnnn.CSV` und den Bericht `LIMITnnn.TXT` in `USER/LOGS`, außer bei Testaufzeichnungen AUS. Die CSV hält eine Zeile je Stellung, die die Suchen bewertet haben, höchstens 600: die Suche (1 die erste, 2 nach einem Schreiben, 3 die letzte Prüfung), die Seite, den Puls in us, den Strom in A, die Schienenspannung in V, den Winkel, BASE, FREE oder BOUND, den freien Strom, die Schwelle und in der blockierten Zeile den Endpunkt. Ein Lauf, der keine Stellung bewertet hat, schreibt nur den Bericht. GRAFIK neben dem Namen des Berichts auf der Karte öffnet `LIMITnnn.CSV` als Grafik unter [Logs](logs.md); das Home-Feld dort führt hierher zurück. Der Bericht enthält Suchausgang, Endpunkte beider Suchen, Servopulse und mögliche Pulsänderungen sowie LEFT ANGLE und RIGHT ANGLE vorher und nachher. Hinzu kommen Weganteile, Vorhalt und Endwert, geschriebene Werte, Anzahl der Schreibvorgänge und Sitzungen, Messgerät, bei vorhandenem AS5600 die Winkel jeder letzten freien Position sowie Ergebnis oder Abbruchgrund. WLAN und Updates warten, bis die Berichtdatei geschlossen ist.
 
-## SERVO NODE
+## SERVO MODUL
 
-![SERVO NODE: KANÄLE](view:snode)
+![SERVO MODUL: KANÄLE](view:snode)
 
-SERVO NODE öffnet von der letzten Kachel; ihre Zeile nennt das gebundene Modul und seine Verbindung. Die Kachel ist grau mit `KEIN SERVOMODUL GEBUNDEN`, solange Servomodul unter WIRELESS in SETUP AUS ist oder kein Modul gebunden ist. Der Bildschirm hat sechs Tabs: KANÄLE, PASS, VERSORGUNG, GRAFIK, LOG und TEST. Der Schienenstreifen darunter hält den Knopf der Schiene und ihren Zustand, den Sollwert, VIN, den Gesamtstrom, die eingeschalteten Ports und die Pakete je Sekunde des Stroms mit seinen Lücken. Die Fußzeile nennt die aktiven Ausgänge des Moduls und hält ARM oder DISARM.
+SERVO MODUL öffnet von der letzten Kachel; ihre Zeile nennt das gebundene Modul und seine Verbindung. Die Kachel ist grau mit `KEIN SERVO MODUL GEBUNDEN`, solange Servo Modul unter WIRELESS in SETUP AUS ist oder kein Modul gebunden ist. Der Bildschirm hat sechs Tabs: KANÄLE, PASS, VERSORGUNG, GRAFIK, LOG und TEST. Der Schienenstreifen darunter hält den Knopf der Schiene und ihren Zustand, den Sollwert, VIN, den Gesamtstrom, die eingeschalteten Ports und die Pakete je Sekunde des Stroms mit seinen Lücken. Die Fußzeile nennt die aktiven Ausgänge des Moduls und hält ARM oder DISARM.
 
 - Ein Wert, der älter als 300ms ist, zeigt `--`.
 - SCHIENE EIN, das EIN eines Ports, AKTIVE PORTS EIN, das Erhöhen des Sollwerts bei eingeschalteter Schiene und ARM sind 2s-Halten. ARM öffnet die Karte des Moduls: halte dort binnen 10s 2s. Auf einer gebundenen Verbindung bei APP MODE ein des Moduls schaltet ARM das Modul ohne seine Karte auf ARMED.
@@ -371,16 +371,16 @@ TEST fährt den automatischen Test mit bis zu 9 Servos zugleich, die Schiene des
 
 ![TEST](view:snode-test-done)
 
-Eine Ablehnung des Moduls erscheint als Hinweis. Eine Auslösung der Schiene sendet SAFE und jedes AUS und zeigt einen Alarm auf jedem Bildschirm. Das Verlassen von SERVO NODE schaltet das Modul auf SAFE; Schiene und Ports bleiben, wie sie sind. Die Einzelheiten stehen in den [Servo-Abläufen](https://github.com/subtilitas/rcbench/blob/main/docs/Servo-de.md#servo-node-die-kanäle-des-servomoduls).
+Eine Ablehnung des Moduls erscheint als Hinweis. Eine Auslösung der Schiene sendet SAFE und jedes AUS und zeigt einen Alarm auf jedem Bildschirm. Das Verlassen von SERVO MODUL schaltet das Modul auf SAFE; Schiene und Ports bleiben, wie sie sind. Die Einzelheiten stehen in den [Servo-Abläufen](https://github.com/subtilitas/rcbench/blob/main/docs/Servo-de.md#servo-modul-die-kanäle-des-servo-moduls).
 
 ## Aktuelle Einschränkungen
 
 - Beim Netzteilmodell entsprechen Testströme der Modelllast, nicht dem angeschlossenen Servo.
 - Die Einheit von LEFT ANGLE und RIGHT ANGLE ist unbekannt. Der Endlagenlauf nimmt einen linearen Zusammenhang zwischen Puls und Weg an; dieser wurde nicht gemessen.
 - Bis zum ersten Positionsbefehl laufen die Pins mit der im IOmcu aktiven Rate, nach einem Neustart mit 50Hz.
-- Die Zeilen von KANÄLE (33px) und PASS (27px) auf SERVO NODE sind niedriger als die 48px der anderen Bedienelemente.
-- SERVO NODE setzt keinen SENSE_LIMIT-Alarm; die kritische Grenze von 4.00A ist fest.
-- Die 20 Zeilen je Sekunde des Logs von SERVO NODE sind nicht an Hardware gemessen.
+- Die Zeilen von KANÄLE (33px) und PASS (27px) auf SERVO MODUL sind niedriger als die 48px der anderen Bedienelemente.
+- SERVO MODUL setzt keinen SENSE_LIMIT-Alarm; die kritische Grenze von 4.00A ist fest.
+- Die 20 Zeilen je Sekunde des Logs von SERVO MODUL sind nicht an Hardware gemessen.
 
 ## Verwandte Seiten
 

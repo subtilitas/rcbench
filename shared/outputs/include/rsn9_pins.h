@@ -1,8 +1,8 @@
 /**
  * @file
- * @brief The rsn9 carrier (board 4): an RP2354B soldered on the carrier of
- *        the remote servo node, its pins and the arithmetic of its two
- *        analogue inputs.
+ * @brief The servo node(9x) (board 4): an RP2354B soldered on its
+ *        carrier, its pins and the arithmetic of its two analogue
+ *        inputs.
  *
  * The catalogue and the role pins are in shared/outputs/out_board_rsn9.c;
  * these are every pin the IOmcu image built with IOMCU_BOARD=rsn9 drives or

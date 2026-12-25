@@ -123,12 +123,44 @@ TEST_CASE(the_ninth_tile_opens_servo_node_and_home_returns)
     CHECK(srvn_screen_open());
     CHECK_EQ(srvn_screen_tab(), SRVN_TAB_CHANNELS);
     CHECK_STR_EQ(ui_router_title(SCREEN_SERVO_NODE), "SERVO NODE");
+    ui_text_set_language(UI_LANG_DE);
+    CHECK_STR_EQ(ui_router_title(SCREEN_SERVO_NODE), "SERVO MODUL");
+    ui_text_set_language(UI_LANG_EN);
     CHECK_EQ(ui_router_parent(SCREEN_SERVO_NODE), SCREEN_SERVO);
     char line[64];
     bool grey = true;
     (void)servo_hub_node_line(line, sizeof(line), &grey, NULL);
     CHECK(!grey);
     CHECK(strstr(line, "rcbench-srv-5B20") != NULL);
+}
+
+/* Every state of the link fits the tile, 312px, in the small face: beside
+ * the node's name, or alone where the two are wider. */
+TEST_CASE(the_tiles_line_fits_with_every_state_of_the_link)
+{
+    srv_view_t v;
+    node(&v, false);
+    open(&v);
+    v.fresh = false;
+    char line[64];
+    for (int lang = 0; lang < UI_LANG_COUNT; ++lang) {
+        ui_text_set_language((ui_lang_t)lang);
+        for (int link = SRV_LINK_STARTING; link <= SRV_LINK_TAKEN; ++link) {
+            v.link = (uint8_t)link;
+            srvn_screen_set_view(&v, 1000u);
+            (void)servo_hub_node_line(line, sizeof(line), NULL, NULL);
+            CHECK(line[0] != '\0');
+            CHECK(gfx_text_width(&gfx_font_8x16, line, 1)
+                  <= servo_hub_tile_rect(SERVO_HUB_NODE_TILE).w - 16);
+        }
+        v.link = (uint8_t)SRV_LINK_CONNECTING;
+        srvn_screen_set_view(&v, 1000u);
+        (void)servo_hub_node_line(line, sizeof(line), NULL, NULL);
+        CHECK_STR_EQ(line, lang == UI_LANG_DE
+                               ? "rcbench-srv-5B20 WIRD VERBUNDEN"
+                               : "rcbench-srv-5B20 CONNECTING");
+    }
+    ui_text_set_language(UI_LANG_EN);
 }
 
 TEST_CASE(the_tile_is_grey_without_a_node_and_says_why)
@@ -940,6 +972,7 @@ TEST_CASE(no_two_parts_of_a_view_overlap)
 int main(void)
 {
     RUN(the_ninth_tile_opens_servo_node_and_home_returns);
+    RUN(the_tiles_line_fits_with_every_state_of_the_link);
     RUN(the_tile_is_grey_without_a_node_and_says_why);
     RUN(tabs_switch_and_a_row_opens_its_channel);
     RUN(rail_on_is_a_2s_hold_and_an_early_release_sends_nothing);

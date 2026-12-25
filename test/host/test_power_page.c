@@ -1,5 +1,5 @@
 /*
- * The POWER page of the remote servo node's IOmcu
+ * The POWER page of the servo node's IOmcu
  * (shared/outputs/power_page.c, protocol 4.41).
  *
  * Under test: the page at the start with and without the port switches;

@@ -26,7 +26,7 @@ flasher	DIAL	DIAL_ENTRY	the entry, the same in both languages
 flasher	WI-FI	LOG_WIFI	the tile, the same in both languages
 flasher	LINK	-	in LINK OK CAN 1Mbit/s, which the splash builds in English
 flasher	OK	-	in LINK OK CAN 1Mbit/s, which the splash builds in English
-flasher	RUN	-	printed at the button SW201 of the rsn9 carrier
+flasher	RUN	-	printed at the button SW201 of the servo node(9x)
 flasher	RESET	-	printed at the board's button
 configurator	RESET	-	printed at the board's button
 configurator	ON	-	printed at the switch of a board

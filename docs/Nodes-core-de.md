@@ -54,7 +54,7 @@ bilden sie auf die Namen des Projekts ab.
 | Board | Header | INFO-Byte oder Hardware-Wert | Chip | Display | Touch | Zellenmessung | Strom-Latch | Images (Update-Art) |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Waveshare ESP32-C6-Zero | `nc_board_c6zero.h` | Board 1 | ESP32-C6 | keins | keiner | GPIO3, ADC1 (Analog-Digital-Wandler, Einheit 1) Kanal 3, Teiler 2 (200kΩ über 200kΩ) | keiner: das Modul schläft im Leerlauf | `rcbench-node-pwr` (2), `rcbench-node-bal` (3) |
-| LCDWIKI ES3C28P | `nc_board_es3c28p.h` | Board 2 | ESP32-S3 | ILI9341V, 320 × 240, SPI (Serial Peripheral Interface) | FT6336G an 0x38 | IO9, Teiler 2 | keiner: immer an | `rcbench-node-display` (4); das Servomodul (0, nur USB) |
+| LCDWIKI ES3C28P | `nc_board_es3c28p.h` | Board 2 | ESP32-S3 | ILI9341V, 320 × 240, SPI (Serial Peripheral Interface) | FT6336G an 0x38 | IO9, Teiler 2 | keiner: immer an | `rcbench-node-display` (4); das Servo Modul (0, nur USB) |
 | Waveshare ESP32-S3-Touch-LCD-1.85 | `nc_board_ws185.h` | Board 3 | ESP32-S3, 16MB Flash | ST77916, 360 × 360, QSPI (Quad SPI) | CST816 an 0x15 | IO8, ADC1 Kanal 7, Teiler 3 | IO7 | `rcbench-node-ws185` (6) |
 | Waveshare ESP32-S3-Touch-LCD-1.69 | `nc_board_ws169.h` | Board 5 | ESP32-S3, 16MB Flash | ST7789V2, 280 × 240, SPI | CST816 an 0x15 | IO1, ADC1 Kanal 0, Teiler 3, 6dB | IO41 | `rcbench-node-ws169` (8) |
 | M5Stack Dial v1.1 | `nc_board_m5dial.h` | Hardware 1 | ESP32-S3 | GC9A01, 240 × 240, SPI | FT3267 an 0x38 | keine | GPIO46 | `rcbench-dial` (1) |
@@ -227,12 +227,12 @@ sind `firmware/node/main/node_role.c`.
 | `rcbench-node-pwr` | C6-Zero (1) | 2 | POWER | POWER, BALANCE |
 | `rcbench-node-bal` | C6-Zero (1) | 3 | BALANCE | POWER, BALANCE |
 | `rcbench-node-display` | ES3C28P (2) | 4 | POWER | POWER |
-| Servomodul | ES3C28P (2) | 0 | SERVO | SERVO |
+| Servo Modul | ES3C28P (2) | 0 | SERVO | SERVO |
 | `rcbench-node-ws185` | 1.85 (3) | 6 | POWER | POWER, ANGLE |
 | `rcbench-node-ws169` | 1.69 (5) | 8 | ANGLE | ANGLE, POWER |
 
 Die Rollennummern sind die von rcnode: POWER 1, BALANCE 2, SERVO 3, ANGLE 4
-(`RCNODE_ROLE_*`); der Kern nimmt 1 bis 7. Das Servomodul ist ein eigenes
+(`RCNODE_ROLE_*`); der Kern nimmt 1 bis 7. Das Servo Modul ist ein eigenes
 Image: Seine Firmware treibt die Pins RUN und Heartbeat des Core2350B, für
 die nur die Servo-Verdrahtung des ES3C28P ausgelegt ist.
 

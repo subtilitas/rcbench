@@ -683,6 +683,9 @@ static void draw_chan(gfx_canvas_t *c, const nss_model_t *m, const nss_chan_t *c
          nss_text(ch->pwr_off ? NSS_T_OFF : NSS_T_ON, L), ch->pwr_off ? C_AMBER : C_GREEN);
     int look;
     const char *bt = rail_button(m, &look);
+    if (look == BTN_ON || look == BTN_ON_DIM) {
+        bt = nss_text(NSS_T_CV_RAIL_ON, L);
+    }
     draw_button(c, nss_rail_rect(true), bt, look, button_pm(m, NSS_HOLD_RAIL));
     const int port = !ch->sw ? NSS_T_NO_SWITCH : ch->want ? NSS_T_PORT_OFF : NSS_T_PORT_ON;
     look = !ch->sw ? BTN_NONE : ch->want ? BTN_OFF : m->on_ok ? BTN_ON : BTN_ON_DIM;

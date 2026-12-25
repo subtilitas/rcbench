@@ -104,7 +104,7 @@ TEST_CASE(the_state_column_reads_every_link_state_in_its_colour)
           "C6 AUSGEFALLEN: NEUSTART", 0 },
         { IMU_LINK_READY, "NO SENSOR BOUND", "KEIN SENSOR GEBUNDEN", 1 },
         { IMU_LINK_SCANNING, "SCANNING", "SUCHE LÄUFT", 1 },
-        { IMU_LINK_CONNECTING, "CONNECTING", "VERBINDE", 1 },
+        { IMU_LINK_CONNECTING, "CONNECTING", "WIRD VERBUNDEN", 1 },
         { IMU_LINK_BOUND, "BOUND", "GEBUNDEN", 1 },
         { IMU_LINK_CONNECTED, "CONNECTED 50Hz", "VERBUNDEN 50Hz", 2 },
         { IMU_LINK_NO_FRAMES, "NO FRAMES", "KEINE FRAMES", 0 },

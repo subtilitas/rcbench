@@ -1,6 +1,6 @@
 /**
  * @file
- * @brief The rsn9 carrier's status line: one line of key=value pairs that
+ * @brief The servo node(9x)'s status line: one line of key=value pairs that
  *        a program reads, from the rail controller's report and the POWER
  *        page.  Pure C, under the host suite (test_rsn9_kv).
  *

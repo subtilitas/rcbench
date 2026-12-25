@@ -1,5 +1,5 @@
 /*
- * A Hitec session on the remote servo node's common rail: the HITEC page
+ * A Hitec session on the servo node's common rail: the HITEC page
  * of shared/outputs/hitec_port.c against the servo of hitec_sim.h, whose
  * supply is the PD mini through the session's port switch (prog_rail.h),
  * with the port switches (FITTED 0x1FF) and without them (FITTED 0).  The

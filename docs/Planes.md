@@ -10,8 +10,8 @@ points into them and shows left against right at the end.
 You need the bench with an SD card in the panel, the plane with its servos
 built in, and for the angles the [angle node](Nodes-angle.md): a small wireless
 display that lies on the surface and measures how far it turns. The servos plug
-into the bench, 4 at a time, or into a [servo node](RemoteServo.md) of the kind
-RSN9, 9 at a time. The bench writes end points into servos of KST, Chaservo and
+into the bench, 4 at a time, or into a
+[servo node(9x)](RemoteServo.md), 9 at a time. The bench writes end points into servos of KST, Chaservo and
 Hitec; it finds the stops of any servo.
 
 Before you plug a servo in:
@@ -112,7 +112,7 @@ surface stands here.
 Take a linkage off the servo arm first when the surface would press against a stop with
 the servo at its center. Put it back once the servo stands there.
 
-SUPPLY names the voltage that the hold switches on, 5.0V here. On an RSN9 paired with the
+SUPPLY names the voltage that the hold switches on, 5.0V here. On a servo node(9x) paired with the
 panel, APP MODE on, this hold is the only one, here and in the steps 7 and 8. The servos
 then move with nobody beside them: look at the plane before each hold. With APP MODE off or
 older firmware the node asks on its own screen too
@@ -542,7 +542,7 @@ node measures by gravity.
 
 ![One hold for the ports of the node](img/plane-batch-node-center.png)
 
-The batch runs on the RSN9 the plane is stored with. RAIL ON names all that the hold
+The batch runs on the servo node(9x) the plane is stored with. RAIL ON names all that the hold
 switches on: the rail with its voltage, the port, and ARM. The rail is 5.00V; SUPPLY has
 the voltages of an AUTOMATIC TEST.
 
@@ -606,7 +606,7 @@ Nothing starts, with the reason on the page:
 - when another node is bound than the plane's: the page names both. USE THIS NODE
   moves the plane over once the batch's file is read, and every port is to be
   looked at first;
-- when the node's firmware has no channel stream, or its board is not an RSN9;
+- when the node's firmware has no channel stream, or its board is not a servo node(9x);
 - when the port drives a throttle, PPM or S.BUS on OUTPUTS, or DSHOT on a
   programming port, or a BEC feeds it: the panel names it and does not move it;
 - when all 4 programming ports of the node are taken by something other than a

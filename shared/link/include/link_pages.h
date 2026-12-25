@@ -189,7 +189,7 @@ typedef enum {
  * 9 registers on the IOmcu (LINK_ID_ALL): registers 7 and 8 carry the
  * chip's revision and its boot ROM's version, and STATUS fault bit 8
  * (LINK_FAULT_CHIP_STEPPING) says a board 3 IOmcu found a chip before the
- * RP2350 A4 stepping and drives nothing; the remote servo node's IOmcu
+ * RP2350 A4 stepping and drives nothing; the servo node's IOmcu
  * (board 3) serves POWER (0x43, link_pages_power.h), PASS and PASS_STAT
  * (0x41, 0x42, link_pages_pass.h).  The panel reads
  * LINK_ID_COUNT registers of IDENTITY from every IOmcu and registers 7

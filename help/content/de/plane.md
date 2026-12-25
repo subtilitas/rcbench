@@ -18,7 +18,7 @@ NEUES MODELL fragt, was es ist, dann nach Namen und Rudern. Für Servos auf dem 
 
 ![Die Fragen eines neuen Modells](view:plane-new)
 
-SERVOS STECKEN AN ist der Prüfstand oder ein [Servomodul](servo.md#servo-node). ANLEGEN schreibt das Modell auf die Karte.
+SERVOS STECKEN AN ist der Prüfstand oder ein [Servo Modul](servo.md#servo-modul). ANLEGEN schreibt das Modell auf die Karte.
 
 BEARBEITEN auf der Zeichnung öffnet diese Fragen noch einmal. UMBENENNEN gibt dem Modell dort einen anderen Namen; seine Serien bleiben bei ihm. MODELL LÖSCHEN nimmt das Modell und seine Serien nach 2s Halten von der Karte; die Läufe der Servos bleiben. Beides geht nur, wenn alle Ausgänge aus sind. Meldet das Panel, dass sich zwei Ordner die Dateien teilen, hat ein Stromausfall ein UMBENENNEN unterbrochen: Kopiere den Ordner auf einen Computer, bevor du eine Reparatur der Karte annimmst, und lösche dann beide Namen auf der Karte. Geht der zweite nicht weg, lass zuerst die Karte prüfen und lösche ihn danach. Kopiere den Ordner unter einem Namen zurück, `plane.csv` zuerst.
 
@@ -72,7 +72,7 @@ Die Karte nennt das Ruder. Bei RUDER AUTO klemmst du das Winkelmodul flach darau
 
 Beim ersten RUDER AUTO eines Ruders sagst du, wohin es gegangen ist, von hinten gesehen. STOP schaltet jeden Ausgang sofort aus. Ein Lauf, der schreibt und dann nicht besteht, lässt andere Werte im Servo: ZURÜCKSPIELEN unter SERVO > KST oder SERVO > HITEC bringt die alten zurück.
 
-Bei einem Servomodul, das mit diesem Panel gekoppelt ist und APP MODE ein hat, hältst du nur hier; sieh vorher nach dem Modell. Ohne Portschalter am Modul bekommt jedes eingesteckte Servo die Spannung. STOP am Modul beendet den Lauf und setzt auch hier STOP. Mit APP MODE aus oder älterer Firmware hältst du auch am Modul 2s: einmal PANEL ANNEHMEN, ARM FÜR EINEN LAUF nach jedem Halten hier.
+Bei einem Servo Modul, das mit diesem Panel gekoppelt ist und APP MODE ein hat, hältst du nur hier; sieh vorher nach dem Modell. Ohne Portschalter am Modul bekommt jedes eingesteckte Servo die Spannung. STOP am Modul beendet den Lauf und setzt auch hier STOP. Mit APP MODE aus oder älterer Firmware hältst du auch am Modul 2s: einmal PANEL ANNEHMEN, ARM FÜR EINEN LAUF nach jedem Halten hier.
 
 ![Das nächste Servo einstecken](view:plane-batch-plug)
 

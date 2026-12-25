@@ -3014,7 +3014,8 @@ measured: the walk of 1,000 id folders and the create time in a folder of
 SERVO NODE shows the 9 channels, the rail and the 9 port switches of the
 servo node ([Servo node](Nodes-servo.md)) over Bluetooth LE (low energy).
 It opens from the last tile of the SERVO hub. The tile's line names the
-bound node and its word from SETUP > WIRELESS (`rcbench-srv-5B20 RAIL ON`). The tile is grey with
+bound node and its word from SETUP > WIRELESS (`rcbench-srv-5B20 RAIL ON`), or the word alone where the two are wider
+than the tile. The tile is grey with
 `NO SERVO NODE BOUND` while Servo node is OFF in SETUP > WIRELESS or no node
 is bound; a tap then names the reason. The home tag returns to the hub.
 
@@ -3600,7 +3601,7 @@ name and the reason on the band and in red on the PORT row, while:
 | --- | --- |
 | no page tunnel to the node | `NODE S3: NO PAGE TUNNEL TO THE SERVO NODE` |
 | the node's IOmcu not read within 2500ms (the node takes reads only on a link accepted by a hold on its card) | `NODE S3: THE NODE'S IOMCU IS NOT READ YET` |
-| the node's IOmcu is not board 4 | `NODE S3: ONLY ON A SERVO NODE WITH BOARD 4, THIS ONE IS BOARD 3` |
+| the node's IOmcu is not board 4 | `NODE S3: ONLY ON A SERVO NODE(9x), THIS NODE IS BOARD 3` |
 | no programming port of the node on the port's pin | `NODE S3: NO PROG PORT ON ITS PIN, TICK PROG PORT ON OUTPUTS` |
 | that programming port is a DShot throttle | `NODE S3: ITS PROGRAMMING PORT IS A DSHOT THROTTLE` |
 | the panel's STOP latched | `NODE S3: STOP LATCHED` |

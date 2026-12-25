@@ -351,7 +351,7 @@ PROG_CALLS = {
 UI_HOOK_CALLS = {
     "watch_text": ("note_text",),
     "ui_router_title": ("rudder_title", "rauto_title",
-                        "plane_screen_name"),
+                        "plane_screen_name", "srvn_screen_name"),
     "kpn_card_now": ("card_mounted_now",),
     "hpn_card_now": ("card_mounted_now",),
 }

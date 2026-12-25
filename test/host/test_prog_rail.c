@@ -1,5 +1,5 @@
 /*
- * Programming on the remote servo node's common rail
+ * Programming on the servo node's common rail
  * (shared/outputs/prog_rail.c over power_page.c and the SUPPLY page), with
  * the port switches (FITTED 0x1FF) and without them (FITTED 0).
  *

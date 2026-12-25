@@ -1,7 +1,7 @@
 /**
  * @file
- * @brief The rsn9 carrier (board 4): an RP2354B (RP2350B die, 2MB flash in
- *        the package) soldered on the remote servo node's carrier, every
+ * @brief The servo node(9x) (board 4): an RP2354B (RP2350B die, 2MB flash in
+ *        the package) soldered on the servo node's carrier, every
  *        lead on a fixed GPIO.
  *
  * The catalogue holds the 9 servo outputs, the 9 receiver inputs and the

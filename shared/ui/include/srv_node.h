@@ -55,7 +55,7 @@
  *   slices and are joined (srv_asm_feed()).
  * - While the node's frame shows it ARMED or switching to it, a stream
  *   whose last RCNODE_T_SRV_WIN is older than SRV_WIN_STALE_MS (300ms)
- *   counts one error (REMOTE SERVO NODE LOST WHILE ARMED): once, until a
+ *   counts one error (SERVO NODE LOST WHILE ARMED): once, until a
  *   packet comes again.  ARM is refused while the stream runs and its last
  *   packet is not fresh, when it is asked for and again when it would go:
  *   an ARM owed whose stream went stale is dropped and counted in

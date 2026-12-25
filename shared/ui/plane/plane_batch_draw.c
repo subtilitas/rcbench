@@ -21,6 +21,7 @@
 /** @brief The card's inside: its left edge and its width. */
 #define CX (PL_RX + 10)
 #define CW (PL_RW - 20)       /**< see CX */
+#define LABEL_X 18            /**< a check's label, right of its light, px */
 
 /** @brief Text in one line, cut at @p w. */
 void pb_line(gfx_canvas_t *c, int x, int y, int w, const char *t,
@@ -254,15 +255,34 @@ void pb_draw_runs(gfx_canvas_t *c)
 
 /* ------------------------------------------------------------- the card */
 
-void pb_draw_checks(gfx_canvas_t *c, int y)
+/** @brief The widest value of the rows.
+ *  @param f The face.  @return Its width, px. */
+static int widest_value(const gfx_font_t *f)
 {
     int widest = 0;
     for (int i = 0; i < (int)pb.rows; ++i) {
-        const int w = gfx_text_width(UI_FONT_BAND, pb.row[i].value, 1);
+        const int w = gfx_text_width(f, pb.row[i].value, 1);
         widest = (w > widest) ? w : widest;
     }
+    return widest;
+}
+
+void pb_draw_checks(gfx_canvas_t *c, int y)
+{
+    int label = 0;
+    for (int i = 0; i < (int)pb.rows; ++i) {
+        const int w = gfx_text_width(UI_FONT_BAND, pb.row[i].label, 1);
+        label = (w > label) ? w : label;
+    }
+    /* The labels keep their width; the values, all in one face, take the
+     * largest that fits beside them. */
     const int right = CX + CW;
-    const int left = right - widest - 2 * READY_TAG_PAD - READY_TAG_SLANT;
+    const int extra = 2 * READY_TAG_PAD + READY_TAG_SLANT;
+    const int room = CW - LABEL_X - label - 4 - extra;
+    const gfx_font_t *f = widest_value(UI_FONT_BAND) <= room ? UI_FONT_BAND
+                          : widest_value(&gfx_font_8x16) <= room
+                              ? &gfx_font_8x16 : &gfx_font_6x12;
+    const int left = right - widest_value(f) - extra;
     for (int i = 0; i < (int)pb.rows; ++i) {
         const pb_check_t *r = &pb.row[i];
         gfx_rect_t a = pb_check_rect(i);
@@ -275,10 +295,12 @@ void pb_draw_checks(gfx_canvas_t *c, int y)
             gfx_fill_rect(c, a.x, a.y, a.w, a.h, UI_PANEL_HI);
         }
         ready_sign_draw(c, a.x + 6, a.y + a.h / 2, st);
-        pb_line(c, a.x + 18, a.y + 5, left - a.x - 22, r->label, UI_FONT_BAND,
+        pb_line(c, a.x + LABEL_X, a.y + 5, left - a.x - LABEL_X - 4, r->label, UI_FONT_BAND,
                 UI_TEXT_DIM);
         ready_draw_tag(c, left, right, a.y + (a.h - READY_TAG_H) / 2, down);
-        gfx_text(c, left + READY_TAG_PAD, a.y + 5, r->value, UI_FONT_BAND,
+        gfx_text(c, left + READY_TAG_PAD,
+                 a.y + 5 + (UI_FONT_BAND->height - f->height) / 2,
+                 r->value, f,
                  ui_theme_color((ui_color_id_t)ready_look(st)->value), 1);
     }
 }

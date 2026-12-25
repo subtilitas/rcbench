@@ -4,8 +4,8 @@
 
 The bench console reads and writes the IOmcu's link pages from command
 lines. It is available only in debug builds, not in released images,
-except the rsn9 carrier's console image, which a release carries as an
-asset of its own ([below](#the-rsn9-carriers-bring-up)). Build
+except the servo node(9x)'s console image, which a release carries as an
+asset of its own ([below](#bring-up-of-the-servo-node9x)). Build
 the IOmcu with `IOMCU_CONSOLE` to use its USB (Universal Serial Bus) serial
 port. A station connected to that port can access the KST, SUPPLY, PROG,
 HITEC and other pages described in [The link](Link.md), including pages
@@ -425,12 +425,14 @@ read copy's. Station step H1 ([OpenYGE](OpenYGE.md#8-open-measurements)) runs
 `yge open port 0`, `yge enter hand` on an empty line, then `yge stop`, then a
 link cut.
 
-## The rsn9 carrier's bring-up
+<a id="the-rsn9-carriers-bring-up"></a>
+
+## Bring-up of the servo node(9x)
 
 The console image of board 4 carries the words `rsn9 ...` for the first
-power-up of an rsn9 carrier (`firmware/iomcu/src/rsn9_console.c`). Unlike
+power-up of a servo node(9x) (`firmware/iomcu/src/rsn9_console.c`). Unlike
 the other console images it enables the IOmcu's watchdog: the rail enable
-takes RAIL_EN high only with the watchdog running (rule F10 of the rsn9
+takes RAIL_EN high only with the watchdog running (rule F10 of the servo node(9x)
 integration notes, section 10.1).
 
 ```bash
@@ -447,9 +449,9 @@ like the other images; the web flasher offers the install image in
 Advanced only. This is the one released console image: any host on the
 carrier's USB port writes every link page through it, CONTROL and ARM
 included, with no confirmation on the carrier
-([Safety: The rsn9 console image](Safety.md#the-rsn9-console-image)). CI
-holds the console image to its words and the rsn9 release image to no
-console word; a `_Static_assert` in `main.c` fails an rsn9 build that
+([Safety: The servo node(9x)'s console image](Safety.md#the-servo-node9xs-console-image)). CI
+holds the console image to its words and the servo node(9x) release image to no
+console word; a `_Static_assert` in `main.c` fails a servo node(9x) build that
 would leave the loop watchdog off, and the rail enable reads
 WATCHDOG_CTRL_ENABLE before it takes RAIL_EN high.
 
@@ -532,7 +534,7 @@ with a scope and a meter:
 ## Over the link, with no USB on the IOmcu
 
 Debug builds only. No released panel image holds the relay. Of the IOmcu
-images, only the rsn9 console image is released; its CONSOLE page (0xE0)
+images, only the servo node(9x) console image is released; its CONSOLE page (0xE0)
 answers on its link to the display as on any console image.
 
 A panel built with `RCBENCH_PANEL_CONSOLE` relays its UART0 and

@@ -519,7 +519,7 @@ Interface) zwischen beiden als VHCI (virtuelles HCI) über die SDIO-Verbindung
 des Wi-Fi, Schnittstelle `ESP_HCI_IF`: keine zusätzlichen Pins.
 `firmware/panel/sdkconfig.defaults` enthält die Konfiguration unter
 "Bluetooth LE through the ESP32-C6": Central und Observer, 8 Verbindungen,
-der Security Manager für den Bond mit dem Servomodul (LE Secure
+der Security Manager für den Bond mit dem Servo Modul (LE Secure
 Connections, Schlüssel im NVS), keine Funktionen von Bluetooth 5.0, der Speicher von
 NimBLE im PSRAM, sein Host-Task auf Kern 0.
 
@@ -580,7 +580,7 @@ Der Host erzeugt bei seinem Start einen zufälligen IRK (Identity Resolving
 Key) und gibt ihn dem Bond-Speicher (`ble_hs_pvcy.c`), dem NVS-Speicher von
 NimBLE (`panel_ble_sec.c`). Das Panel scannt und verbindet mit seiner
 öffentlichen Adresse und löst keine privaten Adressen auf; der Schlüssel
-wird nie benutzt. Der Bond mit dem Servomodul ist
+wird nie benutzt. Der Bond mit dem Servo Modul ist
 [Bonding](Nodes-servo-de.md#bonding).
 
 Auf dem C6 des Boards (Firmware 0.0.0, `capabilities: 0xd`) hat die Station

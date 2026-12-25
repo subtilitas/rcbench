@@ -260,7 +260,7 @@ Node sign `-` reverses the angle of the runs only, not the node's screen.
 ![WIRELESS on the SERVO NODE entry: board 4, ARMED, the rail on](view:setup-wireless-srv)
 ![The same node SAFE, at Arm node and Safe node](view:setup-wireless-srv-arm)
 
-The servo node is the remote servo node's display board, an ES3C28P beside its IOmcu (board 3, the Core2350B, or board 4, the rsn9 carrier). The panel sends it a keep-alive every 50ms while the panel runs and no STOP is latched; that keep-alive is the node's heartbeat wire. Without it the node's IOmcu refuses ARM, the rail and every port. The node drops its heartbeat 300ms after the last keep-alive, and a STOP on the panel reaches it at once: the node latches STOP and switches every output off.
+The servo node is a display board, an ES3C28P, beside its own IOmcu (board 3, the Core2350B, or board 4, the servo node(9x)). The panel sends it a keep-alive every 50ms while the panel runs and no STOP is latched; that keep-alive is the node's heartbeat wire. Without it the node's IOmcu refuses ARM, the rail and every port. The node drops its heartbeat 300ms after the last keep-alive, and a STOP on the panel reaches it at once: the node latches STOP and switches every output off.
 
 | Setting | Range | Default | What it does |
 |---|---|---|---|
@@ -268,7 +268,7 @@ The servo node is the remote servo node's display board, an ES3C28P beside its I
 | Scan for node | `SCAN` | | a tap opens [Search](#search) and scans 10s for the servo nodes in range, `rcbench-srv-XXXX`; refused while ARMED or while the node has an output on |
 | Bound node | `NONE` or the node's name | `NONE` | a tap opens [Search](#search) on the last scan's list. RESET keeps the bound node |
 | Node link | `LINKED, HB ON`, `LINKED, ARM FIRST`, `PANEL LOST, HB OFF`, `STOP, HB OFF`, `--` | | the node's view of the panel and whether its heartbeat wire edges; `LINKED, ARM FIRST`: the node takes the link only with an ARM held on its screen |
-| IOmcu board | `4 RSN9 4.47`, `3 CORE2350B 4.45`, `NONE`, `IOMCU LOST`, `--` | | the board behind the node and its link protocol |
+| IOmcu board | `4 SERVO NODE(9x) 4.47`, `3 CORE2350B 4.45`, `NONE`, `IOMCU LOST`, `--` | | the board behind the node and its link protocol |
 | Node state | `SAFE`, `CONFIRM ON NODE`, `ARM WAIT`, `ARM WRITE`, `ARMED` | | the node's switch to ARMED; `CONFIRM ON NODE` while the node's ARM card waits |
 | Rail | `OFF`, `RAIL STARTING`, `ON 6.02V`, `TRIPPED 0x1000` | | the servo rail and its voltage |
 | Input | `14.95V`, `--` | | the voltage that feeds the rail |

@@ -108,16 +108,16 @@ history is in git.
   switches it does the same as SUPPLY, SERVO or RECEIVER is left.
 - `The supply was switched off after CONNECT and stays off` shows for the CONNECT and its first read. A
   later read, or a supply that fails in the session, says its own reason.
-- SERVO > PLANE > BATCH on an RSN9: the 2s hold on the panel starts a servo's run alone, with the
+- SERVO > PLANE > BATCH on a servo node(9x): the 2s hold on the panel starts a servo's run alone, with the
   panel paired and APP MODE on. The node arms for that run, port and voltage only; without port switches on it
   every servo plugged in gets the voltage. An older node or
   panel keeps the second hold on the node.
-- An RSN9 accepts a paired panel without ACCEPT THIS PANEL while APP MODE is on, on a new link and
+- A servo node(9x) accepts a paired panel without ACCEPT THIS PANEL while APP MODE is on, on a new link and
   after the panel's STOP is reset. Accepting switches nothing on. APP MODE off ends it at once, a run
   with it.
-- Safety: a STOP pressed on an RSN9 that asks nobody for a hold latches the panel's STOP too, also
+- Safety: a STOP pressed on a servo node(9x) that asks nobody for a hold latches the panel's STOP too, also
   between two ports of a batch. The row, the set-up or the step ends and needs a new hold.
-- An RSN9 names the paired panel that holds its link on its screen. While a panel's hold runs a port,
+- A servo node(9x) names the paired panel that holds its link on its screen. While a panel's hold runs a port,
   the screen shows which port, which panel, whether the output is on, and a STOP that acts on the
   press; it stays between the ports of a row. A second panel is turned away and reads `TAKEN BY ANOTHER DEVICE`; the first keeps the link.
 - Developers: CI runs the host suite under the sanitizers in three jobs, each over a third of the
@@ -145,7 +145,7 @@ history is in git.
   servos' runs stay. Both are refused while an output is on. A power loss in the middle leaves the
   plane as it was or the new state.
 - SERVO > PLANE > BATCH: the card of CENTER says `HANDS OFF: each servo moves at its own full speed`
-  beside the hold, and the page says it while a servo goes to the center, on the bench and on an RSN9.
+  beside the hold, and the page says it while a servo goes to the center, on the bench and on a servo node(9x).
 - `BENCH/RCBENCH.LOG` gets the link report's line only while the link to the IOmcu is down. On a healthy
   link it got `link=down for 0s` every 60s.
 - A run or a servo test never empties a log file that is on the card already. A number with a name the
@@ -159,6 +159,18 @@ history is in git.
 - WI-FI: an upload dropped by STOP or an ARM once it has arrived is answered with
   `The upload was dropped on the panel.` It read that another upload was active.
 - UPDATES > PRINTER FILES says so when the firmware's version gives no file name to fetch.
+- The board RSN9 has one name on every screen, page and document: servo node(9x), German Servo Modul(9x).
+  It is board 4, with 9 servo ports and a rail of its own. SETUP > WIRELESS reads `4 SERVO NODE(9x) 4.47`,
+  a refusal reads `ONLY ON A SERVO NODE(9x)`, and the web flasher lists `IOmcu on the servo node(9x)`. A
+  servo node with either board stays servo node; its German name is Servo Modul, on the node's own screen,
+  the SERVO tile and the page's title too, which read REMOTE SERVO and SERVO NODE. `rsn9` stays in file
+  names, commands and build targets ([The servo node's screen](docs/Nodes-servo.md)).
+- SERVO > PLANE > BATCH: the names of the READY card's rows keep their width beside a wide value, which takes
+  a smaller face instead. SERVO NODE was cut beside `1000/1500/2000us`.
+- SERVO NODE's tile shows its whole line: in a smaller face, and the state alone where the node's name and the
+  state are wider than the tile. `VERBUNDEN, KEIN ZUSTAND` was cut beside the name.
+- German: CONNECTING reads WIRD VERBUNDEN, and the servo node's buttons of a port or a channel read
+  `2s HALTEN: PORT EIN` and `2s HALTEN: SCHIENE EIN`.
 
 ## 0.24.1-rc7 - 2026-12-25
 

@@ -1591,7 +1591,8 @@ target_include_directories(render_sbk_views PRIVATE
 target_compile_options(render_sbk_views PRIVATE ${STRICT})
 # PLANE's views (render_plane.c), compiled here for the same reason.
 add_library(render_plane_views OBJECT render_plane.c
-            render_plane_batch.c render_plane_sum.c servo_limit_state.c)
+            render_plane_batch.c render_plane_file.c render_plane_sum.c
+            servo_limit_state.c)
 target_link_libraries(render_plane_views PRIVATE ${UNDER_TEST} rcbench_mstime)
 target_include_directories(render_plane_views PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}" "${CMAKE_CURRENT_SOURCE_DIR}/../../shared/ui")

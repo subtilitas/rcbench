@@ -702,7 +702,7 @@ TEST_CASE(a_board_3_node_takes_no_binding_and_says_why)
     press(seg(1));
     CHECK(outputs_node_shown());
     outputs_node_select(proto_named("SERVO PWM"));
-    CHECK_STR_EQ(why_line(), "BOARD 4 NODES ONLY: THIS NODE IS BOARD 3");
+    CHECK_STR_EQ(why_line(), "ONLY ON A SERVO NODE(9x): THIS NODE IS BOARD 3");
     CHECK(!outputs_node_tap(4u));
     press(outputs_node_cell_rect(4u));
     CHECK_EQ(s_node_writes, 0);

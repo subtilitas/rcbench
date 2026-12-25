@@ -22,7 +22,7 @@
  *
  * Names: compact `NODE S3` (EN) and `MODUL S3` (DE), at most 8 cells, for
  * the PORT button, the footer, the alert band and the port list; full
- * `SERVO NODE S3 GPIO 18` and `SERVOMODUL S3 GPIO 18`, at most 21 cells,
+ * `SERVO NODE S3 GPIO 18` and `SERVO MODUL S3 GPIO 18`, at most 22 cells,
  * with the GPIO from the node board's catalogue (out_bind.h): board 4
  * S1 to S9 = GPIO 20, 16, 18, 24, 22, 26, 28, 30, 32; board 3 J1 to J9 =
  * GPIO 16 to 32 in steps of 2.  `NODE` never starts a local pin's name.
@@ -135,7 +135,7 @@ size_t port_ref_compact(const port_ref_t *r, char *out, size_t size);
 
 /**
  * @brief The full name of @p r: a node port with its board's GPIO,
- *        `SERVO NODE S3 GPIO 18` (`SERVOMODUL S3 GPIO 18`), or
+ *        `SERVO NODE S3 GPIO 18` (`SERVO MODUL S3 GPIO 18`), or
  *        `SERVO NODE S3` where @p board names no GPIO; a local port as
  *        port_ref_compact() names it.
  * @param r     The reference.

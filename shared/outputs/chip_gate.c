@@ -1,6 +1,6 @@
 /**
  * @file
- * @brief The remote servo node's chip check.
+ * @brief The servo node's chip check.
  *
  * See chip_gate.h.
  *

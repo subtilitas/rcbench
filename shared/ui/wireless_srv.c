@@ -322,7 +322,7 @@ static void iomcu_value(char *out, size_t n)
         snprintf(out, n, "%s", TR(SNODE_IOMCU_NONE));
     } else {
         snprintf(out, n, TR(SNODE_IOMCU_FMT), (unsigned)s_srv.f.board,
-                 s_srv.f.board == 4u ? "RSN9" : "CORE2350B",
+                 s_srv.f.board == 4u ? TR(SNODE_BOARD_9X) : "CORE2350B",
                  (unsigned)s_srv.f.minor);
     }
 }

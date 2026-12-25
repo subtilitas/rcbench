@@ -300,7 +300,7 @@ wieder KST.
 | `Versorgung unter 4.8V. Programmieren benötigt mindestens 4.8V.` | die Programmierspannung oder die Spannung eines Ausgangs, der ein ist, liegt unter 4,8V; die Versorgung wird nicht geändert. Bei einem Ausgang, der ein ist und unter 4,8V gesetzt ist, sendet das Panel nichts an den IOmcu |
 | `Die Versorgung hat nicht innerhalb von 3000ms geschaltet. Prüfe die Versorgung.` | der PD mini las nicht wie angefragt; der Port ist wieder in PWM, und ein Ausgang, den dieses **VERBINDEN** eingeschaltet hat, ist wieder aus |
 | `Vom IOmcu abgelehnt: Sein Failsafe ist ausgelöst. Drücke STOP, dann halte STOP 2s, um ihn aufzuheben.` | der Link war 200ms still, und der Failsafe hat ausgelöst (FEHLER 01). Ein Schreiben von CLEAR hebt ihn auf, und das Panel schreibt es an vier Stellen ([Arm-Latch](Safety-de.md#arm-latch)); auf diesem Bildschirm ist es das Lösen von STOP. Ein Neustart des IOmcu kann FEHLER 01 ausgelöst lassen |
-| `Vom IOmcu des Servomoduls abgelehnt: Failsafe ausgelöst. Halte ARM auf LIVE, dann tippe auf DISARM.` | der Port gehört zum Servomodul, und der Failsafe des IOmcu im Modul ist ausgelöst, oder er vertraut seinem Heartbeat nicht. Das Modul schreibt CLEAR nur bei einem ARM; das Lösen von STOP löscht den Failsafe des eigenen IOmcu des Prüfstands. Der Chip FEHLER im Band zeigt den IOmcu des Prüfstands, nicht den des Moduls |
+| `Vom IOmcu des Servo Moduls abgelehnt: Failsafe ausgelöst. Halte ARM auf LIVE, dann tippe auf DISARM.` | der Port gehört zum Servo Modul, und der Failsafe des IOmcu im Modul ist ausgelöst, oder er vertraut seinem Heartbeat nicht. Das Modul schreibt CLEAR nur bei einem ARM; das Lösen von STOP löscht den Failsafe des eigenen IOmcu des Prüfstands. Der Chip FEHLER im Band zeigt den IOmcu des Prüfstands, nicht den des Moduls |
 | `Vom IOmcu abgelehnt: kein Heartbeat (FEHLER 10). Prüfe den STOP-Taster und die Heartbeat-Leitung.` | der IOmcu vertraut dem Heartbeat nicht (das Band zeigt FEHLER 10). Der Fehler endet, sobald die Heartbeat-Leitung wieder Flanken zeigt, nicht durch STOP |
 
 ![Ein Port ohne Pin](img/de/servo-kst-nopin.png)
@@ -362,10 +362,10 @@ Ausgang bleibt aus. **ABBRECHEN** sagt
 `Der Versorgungszyklus wurde abgebrochen. Der Ausgang des PD mini bleibt aus.`,
 an den Ports des Carriers
 `Der Versorgungszyklus wurde abgebrochen. PROG 5V bleibt aus.`, am Port eines
-Servomoduls
-`Der Versorgungszyklus wurde abgebrochen. Die Schiene des Servomoduls bleibt aus.`;
+Servo Moduls
+`Der Versorgungszyklus wurde abgebrochen. Die Schiene des Servo Moduls bleibt aus.`;
 **STOP** sagt seine eigene Zeile. **AUSGANG AUS**, **PROG 5V AUS** oder das
-**AUS** eines Servomoduls beendet **VERBINDEN** zu jeder Zeit genauso:
+**AUS** eines Servo Moduls beendet **VERBINDEN** zu jeder Zeit genauso:
 `Versorgung nach VERBINDEN ausgeschaltet, sie bleibt aus. Noch einmal verbinden.`
 Ein Link, der in den 1000ms aus verloren geht, sendet danach nichts, und der
 Ausgang bleibt aus.
@@ -967,12 +967,12 @@ Hexadezimalziffern: `0D` für GPIO 13, `FF`, wenn das Panel für den Port keinen
 Pin kannte. Ein Vermerk der Version 1 (`RCBENCH KST 1`, keine Zeile
 `pin=`) wird gelesen und nennt nur den Port. Ein Pin über GPIO 47 wird ebenso
 gelesen: der Vermerk bleibt, und seine Zeilen nennen den Port. Ein Schreiben am Port eines
-Servomoduls ergibt einen Vermerk der Version 3, `RCBENCH KST 3`, mit der Zeile `node=` nach
+Servo Moduls ergibt einen Vermerk der Version 3, `RCBENCH KST 3`, mit der Zeile `node=` nach
 `pin=`: 1 bis 9 für S1 bis S9, und der Zeile `addr=` mit der Bluetooth-Adresse des Moduls. `port=`
 und `pin=` sind dann die des Moduls. Der Vermerk gilt nur für dieses Modul, einer ohne `addr=` für
-diesen Port jedes Servomoduls. Ein Vermerk der
+diesen Port jedes Servo Moduls. Ein Vermerk der
 Version 2 oder 1 sagt nicht, wessen Port er meint: Er gilt für den Port des Prüfstands mit dieser
-Nummer und für den Port des Servomoduls, der den GPIO in `pin=` treibt. Eine Datei, deren Prüfsumme
+Nummer und für den Port des Servo Moduls, der den GPIO in `pin=` treibt. Eine Datei, deren Prüfsumme
 nicht stimmt, wird nicht benutzt:
 `KST.TXT auf der Karte ist nicht lesbar. Die Datei wird nicht verwendet.` Der Name `KST`
 gehört dem Vermerk: keine Servodatei bekommt ihn, und die Liste der Dateien
@@ -1466,7 +1466,7 @@ gesendet. Ist es das Servo des Schreibens, beendet `Verwirf den Vermerk zum unte
 nicht, behält **VERLASSEN** den Vermerk für das Servo des Schreibens.
 
 Der Vermerk gehört zu einem Servo. Ein Servo, das an einem anderen Port
-gelesen wird, auch an dem mit derselben Nummer eines Servomoduls oder des Prüfstands, ist nicht dieses Servo, und ebenso wenig eines mit einem
+gelesen wird, auch an dem mit derselben Nummer eines Servo Moduls oder des Prüfstands, ist nicht dieses Servo, und ebenso wenig eines mit einem
 Register, das weder den Wert des Abbilds vor dem Schreiben noch den Wert
 hält, den das Schreiben hinterlassen sollte: `Der unterbrochene Schreibvorgang betraf ein anderes Servo.` `Es war an GPIO 13 angeschlossen. Verwirf den Vermerk unter ZURÜCKSPIELEN.` Bei einem Vermerk ohne Pin nennt die Zeile den Port: `Es war an
 Port 1.` Solange das steht, wird nichts zurückgespielt, geändert oder
@@ -1513,7 +1513,7 @@ nicht gemessen.
 Wird SERVO verlassen, während ein **VERBINDEN** läuft, also sein
 Versorgungszyklus, sein Einstieg oder das folgende Lesen, wird es
 abgebrochen: Der Port geht zurück in Servo-PWM, und der Ausgang des PD mini
-oder PROG 5V des Carriers geht sofort aus. Am Port eines Servomoduls,
+oder PROG 5V des Carriers geht sofort aus. Am Port eines Servo Moduls,
 dessen Versorgung das Verlassen nicht schaltet, laufen ein begonnener
 Einstieg und ein begonnenes Lesen zu Ende, und der Port geht danach zurück in
 Servo-PWM: Nach einem abgebrochenen Lesen nimmt der IOmcu kein VERLASSEN an.
@@ -1612,7 +1612,7 @@ gelaufen: die geschriebenen Werte wirken ab diesem Einschalten.
 | --- | --- |
 | **ABBRECHEN** | der Port bleibt im Programmiermodus, die Leitung auf Low und der Ausgang an; `Verlassen wurde vor dem Ende der Wartezeit unterbrochen.` Das Servo ist außerhalb des Programmiermodus, und die Sitzung hält kein Servo; **VERLASSEN** wird sofort wieder angenommen und verlässt ohne zweiten Zyklus, nach **WARTEZEIT VOR PWM** |
 | **STOP** | der Port gibt den Pin frei und ist in PWM; der Ausgang ist aus; die Zeile von STOP |
-| Die Servoversorgung meldet ihren Ausgang als aus oder wird ausgeschaltet | der Port ist sofort in PWM; `Der Versorgungszyklus wurde abgebrochen. Der Ausgang des PD mini bleibt aus.`, mit PROG 5V oder der Schiene des Servomoduls, wo der Port daran hängt |
+| Die Servoversorgung meldet ihren Ausgang als aus oder wird ausgeschaltet | der Port ist sofort in PWM; `Der Versorgungszyklus wurde abgebrochen. Der Ausgang des PD mini bleibt aus.`, mit PROG 5V oder der Schiene des Servo Moduls, wo der Port daran hängt |
 | Der Link fällt aus | der Port ist in PWM, der Ausgang aus |
 
 ### Ein Port, der nicht verlassen wird

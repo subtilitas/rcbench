@@ -273,7 +273,7 @@ TEST_CASE(read_all_is_refused_with_its_reason)
     tab_view();
     ui_router_set_alert(NULL);
     tap_part(SRVN_P_B_READ, 0);
-    CHECK(alert_has("BOARD 4"));
+    CHECK(alert_has("SERVO NODE(9x)"));
     g.v.f.board = OUTBIND_BOARD_RSN9;
     /* A STOP. */
     g.v.stopped = true;
@@ -395,7 +395,7 @@ TEST_CASE(the_foot_row_opens_a_programmer_on_the_selected_port)
     tab_view();
     ui_router_set_alert(NULL);
     tap_part(SRVN_P_B_PROG, 0);
-    CHECK(alert_has("BOARD 4"));
+    CHECK(alert_has("SERVO NODE(9x)"));
     CHECK_EQ(ui_router_current(), SCREEN_SERVO_NODE);
 }
 

@@ -836,7 +836,7 @@ the summary's figures, differences and reasons against batches of every kind, an
 `test_plane_batch_sum` and `test_plane_sum_page` its pages after simulated runs, word for word. A batch on the
 bench hardware is not measured.
 
-A plane on an RSN9 runs its batch on S1 to S9. `servo_node_prep.c` sets SOURCE, a programming
+A plane on a servo node(9x) runs its batch on S1 to S9. `servo_node_prep.c` sets SOURCE, a programming
 port or a PWM slot, the voltage, the rail and the port after the hold, switches off and reads
 off after every end, and gives back what stood before, from a note in the panel's flash also
 after a restart (`panel_node_note.c`). A port given back later than at its run's end never
@@ -1871,7 +1871,7 @@ restart; the hold; the current axis at each ladder step of 50, 100, 200,
 
 ### The servo node
 
-Built and host-tested: the servo role on the ES3C28P for the remote servo
+Built and host-tested: the servo role on the ES3C28P for the servo
 node ([docs/Nodes.md](docs/Nodes.md), "The servo node"; `firmware/node`,
 `sdkconfig.servo`, 478,960 bytes, 30.5% of a slot). Its safety decisions
 (`node_srv_policy.c`, `test_node_srv_policy`: the KEEPALIVE age at 299ms
@@ -2114,7 +2114,7 @@ the DMA channel (`tone_cap.c`). Not measured: the PIO program's timing against t
 timer, the 2-cycle input delay the model assumes, the DMA ring at 96,000 edges/s and the
 load on core 1. The panel's side is not part of this row.
 
-### Pass-through (remote servo node)
+### Pass-through (servo node)
 
 Board 3's IOmcu passes up to 9 receiver signals through to its 9 servo
 outputs (`protocols/passthru`, protocol 4.41 pages PASS and PASS_STAT).
@@ -2140,11 +2140,11 @@ Not measured: the delay input to output on the Core2350B, the 2-cycle
 input delay the model assumes, the stamp's lag behind the push, and the
 load of the decode on core 0. The panel's side is not part of this row.
 
-### rsn9 servo rail controller
+### Servo rail controller of the servo node(9x)
 
-`shared/rsn9` starts, tests, watches and stops the rsn9 board's servo
-rail by the rules F1, F6 to F9, F11 and F13 of the rsn9 integration notes,
-section 10.1. Every pin and bus goes through `rsn9_hw_t`; the IOmcu's rsn9
+`shared/rsn9` starts, tests, watches and stops the servo node(9x)'s servo
+rail by the rules F1, F6 to F9, F11 and F13 of the servo node(9x) integration notes,
+section 10.1. Every pin and bus goes through `rsn9_hw_t`; the servo node(9x)'s
 image steps it once a millisecond behind the POWER page (link protocol
 4.44: `RAIL_MV`, `STATE`, `REASON`, VIN, RAIL, `HB_PAUSE`, `CHECK`), and a
 failure while the rail is asked for trips POWER and makes the bench SAFE.
@@ -2162,7 +2162,7 @@ high, under 0.5V or still falling 4ms after it goes low; only the ports
 found are switched on, a difference from SW_FITTED is reported, none found
 refuses the rail. The servo node carries F8's pause request from POWER's
 `HB_PAUSE` to IO21. `rsn9_rail_test()` runs a chosen test at 5.0V and
-stops the rail after it, with the fall times measured: the rsn9 console
+stops the rail after it, with the fall times measured: the servo node(9x) console
 image's `rsn9 test`.
 F9b sets port 1's Critical limit to 0008h (2mA); a port with no reading
 over 2mA never alerts, so F9b is then skipped and reported, not failed (a
@@ -2234,7 +2234,7 @@ from a session's ON to its output on (616ms for a first start on the
 model, 128ms for a later one), and how fast RAIL falls when a session
 lowers the set point with no load.
 
-On the rsn9 board I2C0 (SDA GPIO 4, SCL GPIO 1) is the rail controller's
+On the servo node(9x) I2C0 (SDA GPIO 4, SCL GPIO 1) is the rail controller's
 bus and SENSE's at once. Core 1's I2C queue owns the block; the
 controller's transactions on bus 0 go through it ahead of SENSE's,
 waited for at most 2,500us, and a wait without a result is a NACK

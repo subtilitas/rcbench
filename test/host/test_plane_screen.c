@@ -252,7 +252,7 @@ TEST_CASE(a_target_is_the_bench_the_bound_node_or_the_planes_own)
     tap(PLANE_C_POP_ROW, 1);
     tap(PLANE_C_KEEP, 0);
     CHECK_EQ(plane_ctl_plane()->target, PLANE_ON_NODE);
-    CHECK_STR_EQ(plane_ctl_plane()->node_name, "RSN9");
+    CHECK_STR_EQ(plane_ctl_plane()->node_name, "rcbench-srv-3A10");
     CHECK_EQ(pos_at(PLANE_K_AILERON_L1)->port, PLANE_PORT_NONE);
     tap(PLANE_C_CREATE, 0);                     /* DONE */
     tap(PLANE_C_PORT, 0);
@@ -265,7 +265,7 @@ TEST_CASE(a_target_is_the_bench_the_bound_node_or_the_planes_own)
     tap(PLANE_C_TARGET, 0);
     draw();
     tap(PLANE_C_POP_ROW, 2);
-    CHECK_STR_EQ(plane_ctl_plane()->node_name, "RSN9");
+    CHECK_STR_EQ(plane_ctl_plane()->node_name, "rcbench-srv-3A10");
     tap(PLANE_C_TARGET, 0);
     tap(PLANE_C_POP_ROW, 1);
     CHECK_STR_EQ(plane_ctl_plane()->node_name, "OTHER");

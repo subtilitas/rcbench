@@ -72,7 +72,7 @@ static inline void bind_node(void)
 {
     settings_set(SET_SNODE_EN, 1.0f);
     settings_set_text(SET_TEXT_SNODE_ADDR, ADDR);
-    settings_set_text(SET_TEXT_SNODE_NAME, "RSN9");
+    settings_set_text(SET_TEXT_SNODE_NAME, "rcbench-srv-3A10");
 }
 
 static inline void touch_at(int x, int y, touch_event_type_t type)

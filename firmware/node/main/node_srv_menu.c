@@ -166,6 +166,9 @@ const char *nsm_title(const nss_model_t *m)
     };
     const uint8_t pg = m->ask || m->run_port != 0u || m->ui.page >= NSS_PG_COUNT
                            ? (uint8_t)NSS_PG_MAIN : m->ui.page;
+    if (pg == (uint8_t)NSS_PG_MAIN && m->board == NODE_SRV_IOMCU_BOARD_RSN9) {
+        return nss_text(NSS_T_TITLE_9X, m->lang);
+    }
     return nss_text(k_title[pg], m->lang);
 }
 

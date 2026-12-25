@@ -1,5 +1,5 @@
 /*
- * The PASS and PASS_STAT pages of the remote servo node's IOmcu
+ * The PASS and PASS_STAT pages of the servo node's IOmcu
  * (shared/outputs/pass_page.c, protocol 4.41).
  *
  * Under test: BENCH on every channel at the start, and FLAGS without the
