@@ -8,7 +8,7 @@ history is in git.
 
 - The status band shows on every screen that a supply output is on, with its voltage: `7.4V ON`. It
   covers SUPPLY's output, the programming ports' 5V and the servo node's rail, as their IOmcus report
-  them. An output that does not answer reads `--V ?`. A tap names the button that switches it off.
+  them. An output that does not answer reads `--V ?`. A tap names what switches it off.
   Where the band is full, the run clock gives way first.
 
 ## 0.24.1-rc7 - 2026-12-25

@@ -18,8 +18,11 @@
 
 #include "band_supply_src.h"
 #include "link_pages.h"
+#include "prog5v_box.h"
 #include "rx_pass_map.h"
 #include "settings.h"
+#include "srvn_screen.h"
+#include "supply_screen.h"
 #include "ui_band.h"
 #include "ui_screen.h"
 #include "ui_text.h"
@@ -33,6 +36,32 @@ static band_supply_in_t read_of(bool on, uint16_t mv)
         .has_mv = true, .mv = mv,
     };
     return in;
+}
+
+/** @brief A module online with FLAGS @p f and 7.40V, read at @p ms. */
+static supply_link_t page(uint16_t f, uint32_t ms)
+{
+    supply_link_t l;
+
+    memset(&l, 0, sizeof(l));
+    l.want.en = true;
+    l.read_any = true;
+    l.read_ms = ms;
+    l.sample_ms = ms;
+    l.regs[LINK_SP_ENABLE] = 1u;
+    l.regs[LINK_SP_FLAGS] = f;
+    l.regs[LINK_SP_V_MV] = 7400u;
+    return l;
+}
+
+/** @brief A read of the ports' 5V, or none answered with @p on NULL. */
+static void prog_read(prog_supply_link_t *l, const bool *on, uint32_t ms)
+{
+    uint16_t regs[LINK_PS_COUNT] = { 0 };
+
+    regs[LINK_PS_FLAGS] = (uint16_t)(LINK_PS_FITTED
+                                     | ((on != NULL && *on) ? LINK_PS_ON : 0u));
+    prog_supply_link_read(l, on != NULL ? regs : NULL, ms);
 }
 
 TEST_CASE(a_read_shows_on_with_its_voltage_and_off)
@@ -121,12 +150,67 @@ TEST_CASE(a_stop_in_a_ports_session_shows_off_at_once)
     in.on = false;
     band_supply_step(&t, &in, 1200u);
     CHECK_EQ(t.out.state, BAND_SUPPLY_OFF);
-    /* On again under the same count: its next cycle is one again. */
+    /* Under the same hold no off read is a power cycle any more. */
     in.on = true;
     band_supply_step(&t, &in, 1300u);
     in.on = false;
     band_supply_step(&t, &in, 1400u);
+    CHECK_EQ(t.out.state, BAND_SUPPLY_OFF);
+    /* The port let go, and the next session: its cycle is one. */
+    in.port = false;
+    band_supply_step(&t, &in, 1500u);
+    in.port = in.on = true;
+    band_supply_step(&t, &in, 1600u);
+    in.on = false;
+    band_supply_step(&t, &in, 1700u);
     CHECK_EQ(t.out.state, BAND_SUPPLY_ON);
+}
+
+/* A KST CONNECT with the output on: the port takes the supply, has it off
+ * for 1s and on again.  OUTPUT OFF pressed 300ms into the off time: the read
+ * of that pass shows off, not one 13s later. */
+TEST_CASE(an_off_in_a_connects_off_time_shows_at_once)
+{
+    band_supply_track_t t = { 0 };
+    supply_link_t l = page(LINK_SP_ONLINE | LINK_SP_ON | LINK_SP_LIVE, 1000u);
+    band_supply_in_t in;
+    uint32_t offs = 40u;
+
+    band_supply_from_page(&l, offs, 1000u, &in);
+    band_supply_step(&t, &in, 1000u);
+    for (uint32_t ms = 1100u; ms <= 1700u; ms += 100u) {
+        l.regs[LINK_SP_FLAGS] = LINK_SP_ONLINE | LINK_SP_PORT;
+        l.read_ms = l.sample_ms = ms;
+        if (ms == 1400u) {
+            ++offs;
+        }
+        band_supply_from_page(&l, offs, ms, &in);
+        band_supply_step(&t, &in, ms);
+        CHECK_EQ(t.out.state, ms < 1400u ? BAND_SUPPLY_ON : BAND_SUPPLY_OFF);
+    }
+}
+
+TEST_CASE(an_off_ends_the_ports_5v_as_well)
+{
+    const bool yes = true, no = false;
+    prog_supply_link_t l;
+    band_supply_track_t t = { 0 };
+    band_supply_in_t in;
+
+    prog_supply_link_init(&l, true);
+    prog_read(&l, &yes, 1000u);
+    l.port = true;
+    band_supply_from_prog(&l, 7u, true, &in);
+    CHECK(in.port);
+    band_supply_step(&t, &in, 1000u);
+    prog_read(&l, &no, 1200u);
+    l.port = true;
+    band_supply_from_prog(&l, 7u, true, &in);
+    band_supply_step(&t, &in, 1200u);
+    CHECK_EQ(t.out.state, BAND_SUPPLY_ON);
+    band_supply_from_prog(&l, 8u, true, &in);
+    band_supply_step(&t, &in, 1400u);
+    CHECK_EQ(t.out.state, BAND_SUPPLY_OFF);
 }
 
 TEST_CASE(the_voltage_moves_in_steps_of_100mv)
@@ -141,22 +225,6 @@ TEST_CASE(the_voltage_moves_in_steps_of_100mv)
         band_supply_step(&t, &in, 1000u + (uint32_t)i * 100u);
         CHECK_EQ(t.out.mv, shown[i]);
     }
-}
-
-/** @brief A module online with FLAGS @p f and 7.40V, read at @p ms. */
-static supply_link_t page(uint16_t f, uint32_t ms)
-{
-    supply_link_t l;
-
-    memset(&l, 0, sizeof(l));
-    l.want.en = true;
-    l.read_any = true;
-    l.read_ms = ms;
-    l.sample_ms = ms;
-    l.regs[LINK_SP_ENABLE] = 1u;
-    l.regs[LINK_SP_FLAGS] = f;
-    l.regs[LINK_SP_V_MV] = 7400u;
-    return l;
 }
 
 TEST_CASE(the_supply_page_reads_as_the_iomcu_reports_it)
@@ -205,16 +273,6 @@ TEST_CASE(the_supply_page_reads_as_the_iomcu_reports_it)
     CHECK(!in.fitted);
 }
 
-/** @brief A read of the ports' 5V, or none answered with @p on NULL. */
-static void prog_read(prog_supply_link_t *l, const bool *on, uint32_t ms)
-{
-    uint16_t regs[LINK_PS_COUNT] = { 0 };
-
-    regs[LINK_PS_FLAGS] = (uint16_t)(LINK_PS_FITTED
-                                     | ((on != NULL && *on) ? LINK_PS_ON : 0u));
-    prog_supply_link_read(l, on != NULL ? regs : NULL, ms);
-}
-
 TEST_CASE(the_ports_5v_bridges_one_lost_read)
 {
     const bool yes = true;
@@ -223,28 +281,28 @@ TEST_CASE(the_ports_5v_bridges_one_lost_read)
     band_supply_in_t in;
 
     prog_supply_link_init(&l, true);
-    band_supply_from_prog(&l, true, &in);
+    band_supply_from_prog(&l, 0u, true, &in);
     band_supply_step(&t, &in, 900u);
     CHECK_EQ(t.out.state, BAND_SUPPLY_OFF);
     prog_read(&l, &yes, 1000u);
-    band_supply_from_prog(&l, true, &in);
+    band_supply_from_prog(&l, 0u, true, &in);
     band_supply_step(&t, &in, 1000u);
     CHECK_EQ(t.out.state, BAND_SUPPLY_ON);
     CHECK(t.out.nominal);
     CHECK_EQ(t.out.mv, 5000u);
     prog_read(&l, NULL, 1200u);
-    band_supply_from_prog(&l, true, &in);
+    band_supply_from_prog(&l, 0u, true, &in);
     band_supply_step(&t, &in, 1200u);
     CHECK_EQ(t.out.state, BAND_SUPPLY_ON);
     band_supply_step(&t, &in, 1000u + BAND_SUPPLY_PROG_GRACE_MS);
     CHECK_EQ(t.out.state, BAND_SUPPLY_UNKNOWN);
     /* The link lost with it on: not known until a read of the new link. */
     prog_supply_link_init(&l, false);
-    band_supply_from_prog(&l, false, &in);
+    band_supply_from_prog(&l, 0u, false, &in);
     band_supply_step(&t, &in, 60000u);
     CHECK_EQ(t.out.state, BAND_SUPPLY_UNKNOWN);
     /* An IOmcu without the page has no such supply. */
-    band_supply_from_prog(&l, true, &in);
+    band_supply_from_prog(&l, 0u, true, &in);
     band_supply_step(&t, &in, 60100u);
     CHECK_EQ(t.out.state, BAND_SUPPLY_OFF);
 }
@@ -481,18 +539,18 @@ TEST_CASE(nothing_given_is_nothing_shown)
     band_supply_step(&t, NULL, 0u);
     CHECK_EQ(t.out.state, BAND_SUPPLY_OFF);
     band_supply_from_page(NULL, 0u, 0u, NULL);
-    band_supply_from_prog(NULL, true, NULL);
+    band_supply_from_prog(NULL, 0u, true, NULL);
     band_supply_from_node(NULL, false, 0u, 0u, NULL);
     band_supply_from_page(NULL, 0u, 0u, &in);
     CHECK(!in.fitted);
     in.fitted = true;
-    band_supply_from_prog(NULL, true, &in);
+    band_supply_from_prog(NULL, 0u, true, &in);
     CHECK(!in.fitted);
     /* A page read once on a board without the switch. */
     prog_supply_link_init(&l, true);
     const uint16_t none[LINK_PS_COUNT] = { 0 };
     prog_supply_link_read(&l, none, 100u);
-    band_supply_from_prog(&l, true, &in);
+    band_supply_from_prog(&l, 0u, true, &in);
     CHECK(!in.fitted && !in.fresh && !in.due);
     CHECK_EQ(band_supply_pack(NULL), 0u);
     CHECK(!band_supply_shown(NULL));
@@ -545,6 +603,58 @@ TEST_CASE(on_without_a_reading_shows_no_voltage)
     CHECK(in.fitted);
 }
 
+/** @brief The panel's own view of each output: on with its OFF button live,
+ *         or off and held by a port, as in a session's power cycle. */
+static void outputs_usable(bool yes)
+{
+    supply_screen_set_output(yes);
+    prog5v_box_publish((uint8_t)PROG_SUPPLY_ON, 21u,
+                       yes ? PROG5V_HELD_NONE : 1u);
+    static srv_view_t v;
+    memset(&v, 0, sizeof(v));
+    v.link = yes ? SRV_LINK_UP : SRV_LINK_QUIET;
+    v.fresh = yes;
+    v.f.flags = RCNODE_SF_IOMCU | RCNODE_SF_RAIL;
+    v.f.port_on = 1u;
+    srvn_screen_set_view(&v, 1000u);
+}
+
+TEST_CASE(the_box_names_the_button_that_works_now)
+{
+    ui_bench_status_t st;
+
+    memset(&st, 0, sizeof(st));
+    st.link_up = true;
+    st.supply[0] = on_at(7400u, false);
+    st.supply[1] = on_at(5000u, true);
+    st.supply[2] = on_at(6000u, false);
+    outputs_usable(true);
+    CHECK_STR_EQ(ui_band_help_line(&st, UI_BAND_CHIP_SUPPLY, 0),
+                 "SUPPLY output: 7.4V. Off: OUTPUT OFF on SUPPLY.");
+    CHECK_STR_EQ(ui_band_help_line(&st, UI_BAND_CHIP_SUPPLY, 1),
+                 "PROG ports: 5V, not measured. Off: PROG 5V OFF on SUPPLY.");
+    CHECK_STR_EQ(ui_band_help_line(&st, UI_BAND_CHIP_SUPPLY, 2),
+                 "Servo node rail: 6.0V. Off: RAIL OFF on SERVO NODE.");
+    CHECK(ui_band_help_line(&st, UI_BAND_CHIP_SUPPLY, 3) == NULL);
+    /* A port of the servo node held: the bench's own 5V is not. */
+    st.prog_port = UI_PROG_PORT_SOME;
+    CHECK(ui_band_supply_button(BAND_SUPPLY_PROG5V));
+    /* A session: no button of a screen takes the press, in CONNECT, with
+     * the session open and in LEAVE alike. */
+    outputs_usable(false);
+    CHECK_STR_EQ(ui_band_help_line(&st, UI_BAND_CHIP_SUPPLY, 0),
+                 "SUPPLY output: 7.4V. Off: STOP.");
+    CHECK_STR_EQ(ui_band_help_line(&st, UI_BAND_CHIP_SUPPLY, 1),
+                 "PROG ports: 5V, not measured. Off: STOP.");
+    CHECK_STR_EQ(ui_band_help_line(&st, UI_BAND_CHIP_SUPPLY, 2),
+                 "Servo node rail: 6.0V. Off: STOP.");
+    /* The ports' 5V not answering: its box takes no press either. */
+    prog5v_box_publish((uint8_t)PROG_SUPPLY_UNKNOWN, 21u, PROG5V_HELD_NONE);
+    CHECK(!ui_band_supply_button(BAND_SUPPLY_PROG5V));
+    CHECK(!ui_band_supply_button(BAND_SUPPLY_COUNT));
+    CHECK(ui_band_help_line(NULL, UI_BAND_CHIP_SUPPLY, 0) == NULL);
+}
+
 /** @brief The lines of the supply chip's box; 0 with no box. */
 static int box_lines(const ui_bench_status_t *st)
 {
@@ -567,7 +677,7 @@ TEST_CASE(the_box_has_one_line_an_output)
         ui_text_set_language(lang ? UI_LANG_DE : UI_LANG_EN);
         CHECK_EQ(box_lines(&st), 0);
         for (int held = 0; held < 2; ++held) {
-            st.prog_port = held ? 2u : 0u;
+            outputs_usable(!held);
             st.supply[0] = on_at(20000u, false);
             st.supply[1].state = st.supply[2].state = BAND_SUPPLY_OFF;
             CHECK_EQ(box_lines(&st), 1);
@@ -604,6 +714,8 @@ int main(void)
     RUN(stopped_reads_are_unknown_and_never_off);
     RUN(a_ports_power_cycle_leaves_no_gap);
     RUN(a_stop_in_a_ports_session_shows_off_at_once);
+    RUN(an_off_in_a_connects_off_time_shows_at_once);
+    RUN(an_off_ends_the_ports_5v_as_well);
     RUN(the_voltage_moves_in_steps_of_100mv);
     RUN(the_supply_page_reads_as_the_iomcu_reports_it);
     RUN(the_ports_5v_bridges_one_lost_read);
@@ -615,6 +727,7 @@ int main(void)
     RUN(the_chip_wears_the_warning_and_the_band_key_moves_with_it);
     RUN(nothing_given_is_nothing_shown);
     RUN(on_without_a_reading_shows_no_voltage);
+    RUN(the_box_names_the_button_that_works_now);
     RUN(the_box_has_one_line_an_output);
     RUN(the_last_letter_stands_off_the_round_end);
     return test_summary("band_supply");

@@ -19,12 +19,6 @@
 void panel_band_supply_step(void);
 
 /**
- * @brief Control task: an OFF of the operator's was taken, so the chip does
- *        not take the output for one in a port's power cycle.
- */
-void panel_band_supply_off(void);
-
-/**
  * @brief `blec` task, before the controller's step: the servo node's rail.
  * @param c   The controller.
  * @param now The clock.

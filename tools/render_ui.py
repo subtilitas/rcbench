@@ -1741,6 +1741,7 @@ FIT_ONLY = {
     # The arm chip with the servo node: ARMED MOTOR + NODE, ARMED NODE,
     # CONFIRM ON NODE and NODE LOST, each with its box.
     "band-supply-two":   (None, "overview", "dark"),
+    "band-supply-held":  (None, "overview", "dark"),
     "band-supply-lost":  (None, "overview", "dark"),
     "band-node":         (None, "overview", "dark"),
     "band-node-only":    (None, "overview", "dark"),

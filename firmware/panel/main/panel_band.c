@@ -19,8 +19,6 @@ static atomic_uint s_band_supply[BAND_SUPPLY_COUNT];
 /** @brief The trackers; MAIN and PROG5V the control task's, NODE the `blec`
  *         task's. */
 static band_supply_track_t s_track[BAND_SUPPLY_COUNT];
-static uint32_t s_offs;       /**< the operator's OFFs, counted; control task */
-static uint32_t s_node_offs;  /**< OFFs of the node's rail seen owed; `blec` */
 
 /**
  * @brief Step one output and store it for the frame task.
@@ -41,13 +39,14 @@ static void step(band_supply_id_t id, const band_supply_in_t *in,
 __attribute__((noinline)) void panel_band_supply_step(void)
 {
     const uint32_t now = now_ms();
+    /* What ends a programmer's session, as prog_cuts_moved() counts it, and
+     * the stops. */
+    const uint32_t offs = prog_offs_asked() + s_supply_stops_served
+                          + (uint32_t)atomic_load(&s_errors_found);
     band_supply_in_t in;
 
     if (s_supply_is_real) {
-        band_supply_from_page(&s_supply_link,
-                              s_offs + s_supply_stops_served
-                                  + (uint32_t)atomic_load(&s_errors_found),
-                              now, &in);
+        band_supply_from_page(&s_supply_link, offs, now, &in);
     } else {
         /* The model answers at every step.  With an IOmcu on the link and
          * no PD mini set up its output is no output of the bench. */
@@ -59,24 +58,17 @@ __attribute__((noinline)) void panel_band_supply_step(void)
         in.mv     = (uint16_t)lroundf(fmaxf(s_supply.v, 0.0f) * 1000.0f);
     }
     step(BAND_SUPPLY_MAIN, &in, now);
-    band_supply_from_prog(&s_psup_link, s_link_is_up, &in);
+    band_supply_from_prog(&s_psup_link, offs, s_link_is_up, &in);
     step(BAND_SUPPLY_PROG5V, &in, now);
-}
-
-void panel_band_supply_off(void)
-{
-    ++s_offs;
 }
 
 void panel_band_node(const srv_node_t *c, uint32_t now)
 {
     band_supply_in_t in;
 
-    if (c->rail_off_due) {
-        ++s_node_offs;
-    }
+    /* stop_seq: the panel's stops and errors as the node takes them. */
     band_supply_from_node(c, panel_rio_prog_held(),
-                          s_node_offs + c->stop_seq + c->safes, now, &in);
+                          prog_offs_asked() + c->stop_seq, now, &in);
     step(BAND_SUPPLY_NODE, &in, now);
 }
 

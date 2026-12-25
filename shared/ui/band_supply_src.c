@@ -43,8 +43,8 @@ void band_supply_from_page(const supply_link_t *l, uint32_t offs,
     in->offs   = offs;
 }
 
-void band_supply_from_prog(const prog_supply_link_t *l, bool link_up,
-                           band_supply_in_t *in)
+void band_supply_from_prog(const prog_supply_link_t *l, uint32_t offs,
+                           bool link_up, band_supply_in_t *in)
 {
     if (in == NULL) {
         return;
@@ -63,7 +63,7 @@ void band_supply_from_prog(const prog_supply_link_t *l, bool link_up,
     in->nominal  = true;
     in->mv       = 5000u;
     in->grace_ms = BAND_SUPPLY_PROG_GRACE_MS;
-    in->offs     = l->cuts;
+    in->offs     = offs;
 }
 
 void band_supply_from_node(const srv_node_t *c, bool held, uint32_t offs,

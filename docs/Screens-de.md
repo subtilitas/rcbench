@@ -230,14 +230,18 @@ der IOmcu meldet, nicht dem, was das Panel verlangt hat.
   einer verlorenen Verbindung bleibt das `?`, bis eine Lesung den Ausgang aus
   zeigt.
 - Schaltet eine Programmierung die Versorgung aus und wieder ein, bleibt der
-  Chip stehen, höchstens 13s. Nach einem STOP, einem Fehler oder einem AUS
-  verschwindet er mit der ersten Lesung, die den Ausgang aus zeigt.
+  Chip stehen, höchstens 13s. Kam in der Sitzung ein STOP, ein Fehler oder ein
+  AUS, verschwindet er mit der ersten Lesung, die den Ausgang aus zeigt, auch
+  in der Auszeit eines VERBINDEN: Der IOmcu schaltet den Ausgang nicht wieder
+  ein.
 - Die Spannung ändert sich, sobald der Messwert 70mV oder mehr von der
   gezeigten abweicht.
-- Die Hilfe hat eine Zeile je Ausgang: was ein ist, seine Spannung und die
-  Taste, die ihn ausschaltet, AUSGANG AUS oder PROG 5V AUS auf SUPPLY und
-  SCHIENE AUS auf SERVO NODE. Solange eine Programmiersitzung die 5V der
-  Ports belegt, ist es ihr VERLASSEN.
+- Die Hilfe hat eine Zeile je Ausgang: was ein ist, seine Spannung und was
+  ihn jetzt ausschaltet: AUSGANG AUS oder PROG 5V AUS auf SUPPLY, SCHIENE AUS
+  auf SERVO NODE. Solange diese Taste keinen Druck annimmt, nennt die Zeile
+  STOP. Das gilt für PROG 5V AUS von VERBINDEN bis zum Ende von VERLASSEN, für
+  AUSGANG AUS, solange eine Sitzung den Ausgang kurz ausgeschaltet hat, und
+  für einen Ausgang, der nicht antwortet.
 - Reicht der Platz rechts von x 272 nicht, weicht zuerst die Laufuhr. Dann
   wird der Servo-Chip gekürzt, danach entfallen RX>PWM, der Servo-Chip und
   BENCH oder SIM. Zuletzt lässt der Chip das Wort EIN weg und dann jede

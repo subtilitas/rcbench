@@ -8,8 +8,9 @@
  * - A supply whose reads stop is not known: never off because nothing
  *   answers.  Off again only once a read shows it off.
  * - An output that was on stays on for as long as a programming port's power
- *   cycle has it off, BAND_SUPPLY_CYCLE_MS at most, unless the panel switched
- *   an output off since: a STOP, an error or an OFF shows at once.
+ *   cycle has it off, BAND_SUPPLY_CYCLE_MS at most, unless a STOP, an error
+ *   or an OFF came since the port took the supply: the IOmcu lets no session
+ *   switch it on again after one, so a read that shows it off is off.
  * - The voltage moves in steps of 100mV and only once it is
  *   BAND_SUPPLY_HYST_MV or more from the one shown, so a reading between two
  *   steps does not repaint the band at every sample.
@@ -83,7 +84,8 @@ typedef struct {
     band_supply_t out;       /**< what the chip shows */
     uint32_t      read_ms;   /**< when a fresh read was last taken */
     uint32_t      on_ms;     /**< when a read last showed the output on */
-    uint32_t      offs;      /**< `offs` as the output came on */
+    uint32_t      offs;      /**< `offs` as the port took the supply */
+    bool          port;      /**< the last fresh read showed a port's hold */
     bool          seen;      /**< read_ms is set */
 } band_supply_track_t;
 

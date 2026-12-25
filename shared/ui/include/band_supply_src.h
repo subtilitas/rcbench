@@ -46,11 +46,12 @@ void band_supply_from_page(const supply_link_t *l, uint32_t offs,
  *        does not measure it on that page: the voltage is the converter's
  *        nominal 5V.
  * @param l       the link state
+ * @param offs    the panel's OFFs, errors and stops, counted
  * @param link_up the link to the IOmcu is up
  * @param in      receives the facts; nothing for NULL
  */
-void band_supply_from_prog(const prog_supply_link_t *l, bool link_up,
-                           band_supply_in_t *in);
+void band_supply_from_prog(const prog_supply_link_t *l, uint32_t offs,
+                           bool link_up, band_supply_in_t *in);
 
 /**
  * @brief The servo node's rail from its last frame, its voltage as the

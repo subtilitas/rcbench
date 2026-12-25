@@ -3562,13 +3562,19 @@ static void band_view(const char *view, ui_bench_status_t *st)
         chip = UI_BAND_CHIP_RXPWM;
     } else if (strncmp(view, "band-supply", 11) == 0) {
         /* The supply's output on at 7.4V; -two with the programming ports'
-         * 5V, -lost with its reads stopped. */
+         * 5V, -held both in a session's power cycle, -lost with its reads
+         * stopped. */
         st->supply[BAND_SUPPLY_MAIN] = (band_supply_t){
             .state = (uint8_t)BAND_SUPPLY_ON, .mv = 7400u, .has_mv = true };
+        const bool held = strcmp(view, "band-supply-held") == 0;
+        supply_screen_set_output(!held
+                                 && strcmp(view, "band-supply-lost") != 0);
+        prog5v_box_publish((uint8_t)PROG_SUPPLY_ON, 21u,
+                           held ? 1u : (uint8_t)PROG5V_HELD_NONE);
         if (strcmp(view, "band-supply-lost") == 0) {
             st->supply[BAND_SUPPLY_MAIN] = (band_supply_t){
                 .state = (uint8_t)BAND_SUPPLY_UNKNOWN };
-        } else if (strcmp(view, "band-supply-two") == 0) {
+        } else if (held || strcmp(view, "band-supply-two") == 0) {
             st->supply[BAND_SUPPLY_PROG5V] = (band_supply_t){
                 .state = (uint8_t)BAND_SUPPLY_ON, .nominal = true,
                 .mv = 5000u, .has_mv = true };

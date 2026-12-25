@@ -14,7 +14,10 @@
 #include "prog5v_box.h"
 #include "servo_active.h"
 #include "settings.h"
+#include "srvn_model.h"
+#include "srvn_screen.h"
 #include "status_poll.h"
+#include "supply_screen.h"
 #include "rx_pass_map.h"
 #include "ui_text.h"
 #include "ui_theme.h"
@@ -607,20 +610,37 @@ static bool fault_para(uint16_t faults, int i)
     return false;
 }
 
+bool ui_band_supply_button(band_supply_id_t o)
+{
+    switch (o) {
+    case BAND_SUPPLY_MAIN:
+        return supply_screen_output_live();
+    case BAND_SUPPLY_PROG5V:
+        return prog5v_box_live() && prog5v_box_stops();
+    case BAND_SUPPLY_NODE: {
+        const srvn_rail_t r = srvn_rail(srvn_screen_view());
+        return r == SRVN_RAIL_ON || r == SRVN_RAIL_STARTING;
+    }
+    case BAND_SUPPLY_COUNT:
+    default:
+        return false;
+    }
+}
+
 /**
  * @brief Line @p i of the supply chip's bubble into s_bubble.para: one for
- *        each output that is on or not known, with its voltage and the
- *        button that switches it off, then one while an output is not known.
+ *        each output that is on or not known, with its voltage and what
+ *        switches it off now, then one while an output is not known.
  *
- * PROG 5V OFF takes no press while a programming port is held: the line
- * names the session's LEAVE then.
- * @param st The bench status.
- * @param i  The line.
+ * That is the button of the output's screen while it takes a press
+ * (ui_band_supply_button()), else STOP, which acts in every phase of a
+ * programmer's session.
+ * @param s The outputs, BAND_SUPPLY_COUNT of them.
+ * @param i The line.
  * @return false past the last.
  */
-static bool supply_para(const ui_bench_status_t *st, int i)
+static bool supply_para(const band_supply_t *s, int i)
 {
-    const band_supply_t *s = st->supply;
     static const struct {
         ui_text_id_t line;  /**< the output's line */
         ui_text_id_t off;   /**< the button that switches it off */
@@ -637,15 +657,14 @@ static bool supply_para(const ui_bench_status_t *st, int i)
     for (int o = 0; o < (int)BAND_SUPPLY_COUNT; ++o) {
         if (s[o].state != (uint8_t)BAND_SUPPLY_OFF && n++ == i) {
             char v[12];
+            char off[48] = "STOP";
             band_supply_volts(&s[o], v, sizeof(v));
-            if (o == (int)BAND_SUPPLY_PROG5V && st->prog_port != 0u) {
-                snprintf(s_bubble.para, sizeof(s_bubble.para),
-                         TR(BH_SUPPLY_PROG5V_HELD), v, TR(KP_LEAVE));
-            } else {
-                snprintf(s_bubble.para, sizeof(s_bubble.para),
-                         ui_tr(k_out[o].line), v, ui_tr(k_out[o].off),
-                         ui_router_title(k_out[o].on));
+            if (ui_band_supply_button((band_supply_id_t)o)) {
+                snprintf(off, sizeof(off), TR(BH_SUPPLY_AT),
+                         ui_tr(k_out[o].off), ui_router_title(k_out[o].on));
             }
+            snprintf(s_bubble.para, sizeof(s_bubble.para),
+                     ui_tr(k_out[o].line), v, off);
             return true;
         }
     }
@@ -763,7 +782,7 @@ static bool help_para(const ui_bench_status_t *st, ui_band_chip_t chip,
         ids[n++] = TX_BH_RXPWM_OFF;
         break;
     case UI_BAND_CHIP_SUPPLY:
-        return supply_para(st, i);
+        return supply_para(st->supply, i);
     case UI_BAND_CHIP_SERVO:
         ids[n++] = (st->servo_from == (uint8_t)SERVO_ACTIVE_NEW)
                        ? TX_BH_SERVO_NEW
@@ -858,6 +877,12 @@ static int help_body(gfx_canvas_t *c, const ui_bench_status_t *st,
 static int help_cells(int w)
 {
     return (w - 2 * HELP_PAD) / gfx_text_width(UI_FONT_BAND, "M", 1);
+}
+
+const char *ui_band_help_line(const ui_bench_status_t *st, ui_band_chip_t chip,
+                              int i)
+{
+    return st != NULL && help_para(st, chip, i) ? s_bubble.para : NULL;
 }
 
 bool ui_band_help_rect(const ui_bench_status_t *st, ui_band_chip_t chip,

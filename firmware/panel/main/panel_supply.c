@@ -669,9 +669,6 @@ static __attribute__((noinline)) bool on_counts(const panel_cmd_t *pc)
 void apply_supply_cmd(const panel_cmd_t *pc)
 {
     const supply_cmd_t *c = &pc->supply;
-    if (c->off || c->module_reset) {
-        panel_band_supply_off();
-    }
     if (c->reset) {
         supply_reset_peaks(&s_supply);
     }

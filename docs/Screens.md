@@ -209,14 +209,17 @@ panel asked.
 - A read older than its limit reads `?`, never off: 1500ms for the PD mini
   and the ports' 5V, and a servo node without a frame. After a lost link the
   `?` stays until a read shows the output off.
-- During a programmer's power cycle the chip stays, for 13s at most. After a
-  STOP, an error or an OFF it goes with the first read that shows the output
-  off.
+- During a programmer's power cycle the chip stays, for 13s at most. Once a
+  STOP, an error or an OFF came in the session, the chip goes with the first
+  read that shows the output off, in the off time of a CONNECT too: the IOmcu
+  does not switch the output on again.
 - The voltage changes once the reading is 70mV or more from the one shown.
-- Its box has a line for each output: what is on, its voltage and the button
-  that switches it off, OUTPUT OFF or PROG 5V OFF on SUPPLY and RAIL OFF on
-  SERVO NODE. While a programming session holds the ports' 5V, its LEAVE
-  does.
+- Its box has a line for each output: what is on, its voltage and what
+  switches it off now: OUTPUT OFF or PROG 5V OFF on SUPPLY, RAIL OFF on SERVO
+  NODE. While that button takes no press the line names STOP. That is so for
+  PROG 5V OFF from CONNECT to the end of LEAVE, for OUTPUT OFF while a
+  session's power cycle has the output off, and for an output that does not
+  answer.
 - Where the row has no room right of x 272, the run clock gives way first.
   The servo chip is shortened next, then RX>PWM, the servo chip and BENCH or
   SIM go. Last the chip drops its word ON and then every voltage but the

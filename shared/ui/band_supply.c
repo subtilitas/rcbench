@@ -48,12 +48,14 @@ void band_supply_step(band_supply_track_t *t, const band_supply_in_t *in,
     }
     t->seen    = true;
     t->read_ms = now_ms;
+    if (in->port && !t->port) {
+        /* The count of a session's start.  Reads may show the output on
+         * once more after an OFF: the count stays, so the off read after
+         * them is no power cycle. */
+        t->offs = in->offs;
+    }
+    t->port = in->port;
     if (in->on) {
-        if (t->out.state != (uint8_t)BAND_SUPPLY_ON) {
-            /* Counted from the switch-on: an OFF asked while reads still
-             * show the output on is not taken for a power cycle. */
-            t->offs = in->offs;
-        }
         t->on_ms       = now_ms;
         t->out.state   = (uint8_t)BAND_SUPPLY_ON;
         t->out.nominal = in->nominal;
