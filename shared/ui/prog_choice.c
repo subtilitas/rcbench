@@ -144,20 +144,31 @@ bool prog_choice_pick(uint8_t port)
     return settings_get_int(SET_SERVO_TARGET) == (int)port;
 }
 
-void prog_choice_entry(uint8_t port, char *buf, size_t cap)
+bool prog_choice_name(uint8_t port, char *buf, size_t cap)
 {
     const outbind_roles_t *r = ui_board_roles();
     if (buf == NULL || cap == 0u) {
-        return;
+        return false;
     }
+    buf[0] = '\0';
     if (r == NULL || port < 1u || port > LINK_PG_PORTS_MAX) {
-        buf[0] = '\0';
+        return false;
+    }
+    (void)outputs_role_name(ui_board(), r->prog[port - 1u], buf, cap);
+    return true;
+}
+
+void prog_choice_entry(uint8_t port, char *buf, size_t cap)
+{
+    char name[12];
+    if (buf == NULL || cap == 0u) {
         return;
     }
-    char name[12];
-    (void)outputs_role_name(ui_board(), r->prog[port - 1u], name,
-                            sizeof(name));
-    snprintf(buf, cap, TR(PC_ENTRY), name, (unsigned)r->prog[port - 1u]);
+    buf[0] = '\0';
+    if (prog_choice_name(port, name, sizeof(name))) {
+        snprintf(buf, cap, TR(PC_ENTRY), name,
+                 (unsigned)ui_board_roles()->prog[port - 1u]);
+    }
 }
 
 uint8_t prog_choice_want_target(void)

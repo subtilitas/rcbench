@@ -114,6 +114,15 @@ bool prog_choice_lock_line(char *buf, size_t cap);
 bool prog_choice_pick(uint8_t port);
 
 /**
+ * @brief The name of port @p port on the carrier: `PROGP02`.
+ * @param port 1 to 4
+ * @param buf  takes it, "" for none
+ * @param cap  its size
+ * @return true on the carrier with such a port
+ */
+bool prog_choice_name(uint8_t port, char *buf, size_t cap);
+
+/**
  * @brief The entry of port @p port in the PORT list: `PROGP02  GPIO 13`.
  * @param port 1 to 4
  * @param buf  takes it

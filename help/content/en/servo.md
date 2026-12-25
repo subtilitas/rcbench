@@ -211,9 +211,11 @@ The run reads only the INA3221 channel that watches the tester's target. While o
 | PROG 5V | `PROG 5V OFF: START SWITCHES IT ON` | SAFE on the rbmod carrier with PORT on a programming port and PROG 5V off. Amber: the hold switches it on |
 | ARM | `ARM FIRST` | the bench is SAFE. Amber: the hold arms |
 | PORT | `NO SERVO PWM PIN`, `PINS NOT READ` | PORT is the bench's outputs, and no output is bound as SERVO PWM, or the binding is not read yet |
+| PORT | `PROGP01 SHARES PWM SLICE 0 WITH PWM04 (GPIO 1)` | PORT is PROGP01 of the rbmod carrier, and PWM04 carries a PWM output. Choose another port, or unbind PWM04 on OUTPUTS |
 | METER | `SERVO CURRENT METER (INA3221) NOT SET UP` | no channel of a fitted INA3221 watches the tester's target in SETUP > SENSORS |
 | METER | `INA3221 OFFLINE` | no link, or the INA3221 does not answer |
 | METER | `NO INA3221 MEASUREMENT WINDOWS YET` | the INA3221 is not the meter yet |
+| METER | `THE INA3221 IS BEING SET FOR THIS PORT, 3s AT MOST` | PORT changed to another channel of the INA3221. Amber, the hold stays grey until it is over |
 | RAIL | `SERVO SUPPLY BELOW 3.0V OR NOT READ` | the last INA3221 window has no rail voltage, or less than 3.0V: an output that is off reads 0V. Amber while SAFE where the hold's supply feeds the rail |
 | PROGRAMMER | `LOCKED: SERVO PROGRAMMING USES THE PORT` | PORT is PROG PORT and a programmer session holds the port; named before PORT PWM |
 | PORT PWM | `PORT PWM OFF: DISARM, SWITCH IT ON IN OUTPUTS` | PORT is PROG PORT with PORT PWM off, the bench ARMED |

@@ -1215,10 +1215,11 @@ rcbench_suite(servo_run_row)
 rcbench_suite(servo_node_line)
 rcbench_suite(plane_batch_hitec)
 rcbench_suite(plane_batch_guard)
+rcbench_suite(plane_bench_pulse)
 rcbench_suite(plane_stop_fingers)
 rcbench_suite(plane_batch_fault_rauto)
 rcbench_suite(plane_batch_fault_limit)
-foreach(t servo_run_row servo_node_line plane_batch_hitec plane_batch_guard plane_stop_fingers plane_batch_run plane_batch_end plane_batch_fine plane_batch_ways plane_batch_axis plane_batch_sum plane_sum_page plane_batch_fault_rauto
+foreach(t servo_run_row servo_node_line plane_batch_hitec plane_batch_guard plane_bench_pulse plane_stop_fingers plane_batch_run plane_batch_end plane_batch_fine plane_batch_ways plane_batch_axis plane_batch_sum plane_sum_page plane_batch_fault_rauto
           plane_batch_fault_limit)
     target_include_directories(test_${t} PRIVATE
         "${CMAKE_CURRENT_SOURCE_DIR}/../../shared/ui")

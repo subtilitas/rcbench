@@ -211,9 +211,11 @@ Der Lauf verwendet ausschließlich den INA3221-Kanal für das Testerziel. Solang
 | PROG 5V | `PROG 5V AUS: START SCHALTET ES EIN` | SAFE auf dem rbmod-Carrier mit PORT auf einem Programmierport und PROG 5V aus. Gelb: das Halten schaltet es ein |
 | ARM | `ZUERST ARM` | der Prüfstand ist SAFE. Gelb: das Halten schaltet ARM |
 | PORT | `KEIN SERVO-PWM-PIN`, `PINS NICHT AUSGELESEN` | PORT sind die Ausgänge des Prüfstands, und kein Ausgang ist als SERVO PWM zugeordnet, oder die Zuordnung ist noch nicht ausgelesen |
+| PORT | `PROGP01 TEILT PWM-SLICE 0 MIT PWM04 (GPIO 1)` | PORT ist PROGP01 des rbmod-Carriers, und PWM04 trägt einen PWM-Ausgang. Wähle einen anderen Port, oder löse PWM04 auf OUTPUTS |
 | MESSGERÄT | `SERVOSTROMMESSER (INA3221) NICHT EINGERICHTET` | kein Kanal eines bestückten INA3221 überwacht in SETUP > SENSORS das Ziel des Testers |
 | MESSGERÄT | `INA3221 NICHT ERREICHBAR` | keine Verbindung, oder der INA3221 antwortet nicht |
 | MESSGERÄT | `NOCH KEINE INA3221-MESSFENSTER` | der INA3221 ist noch nicht das Messgerät |
+| MESSGERÄT | `DER INA3221 WIRD FÜR DIESEN PORT EINGESTELLT, HÖCHSTENS 3s` | PORT wechselte auf einen anderen Kanal des INA3221. Gelb, das Halten bleibt grau, bis es vorbei ist |
 | SCHIENE | `SERVOVERSORGUNG UNTER 3.0V ODER OHNE MESSWERT` | das letzte INA3221-Fenster hat keine Schienenspannung oder weniger als 3,0V: ein ausgeschalteter Ausgang liest 0V. Gelb bei SAFE, wo die Versorgung des Haltens die Schiene speist |
 | PROGRAMMER | `GESPERRT: SERVOPROGRAMMIERUNG BELEGT DEN PORT` | PORT ist PROG-PORT, und eine Sitzung eines Programmers hält den Port; vor PORT-PWM genannt |
 | PORT-PWM | `PORT-PWM AUS: DISARM, SCHALTE ES IN OUTPUTS EIN` | PORT ist PROG-PORT mit PORT-PWM aus, der Prüfstand ARMED |

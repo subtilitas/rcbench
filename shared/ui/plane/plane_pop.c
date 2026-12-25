@@ -12,6 +12,8 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "servo_ready_int.h"
+#include "servo_run.h"
 #include "ui_theme.h"
 #include "ui_wrap.h"
 
@@ -27,6 +29,12 @@ static const char *title(char *buf, size_t n)
                                ? TR(PL_PORTS_TITLE) : TR(PL_SERVOS_TITLE),
                    name);
     return buf;
+}
+
+const char *pl_port_refusal(unsigned port)
+{
+    return plane_ctl_plane()->target == (uint8_t)PLANE_ON_NODE
+               ? NULL : servo_run_port_refusal(port);
 }
 
 const char *pl_row_text(int i, char *buf, size_t n, bool *chosen, bool *taken)
@@ -50,9 +58,17 @@ const char *pl_row_text(int i, char *buf, size_t n, bool *chosen, bool *taken)
             return TR(PL_NO_PORT);
         }
         char port[8], name[48], cut[40];
+        const char *why = pl_port_refusal((unsigned)i);
         const plane_key_t who = plane_port_owner(p, (unsigned)i);
-        *taken = who != PLANE_K_NONE && who != pl_v.chosen;
+        *taken = why != NULL || (who != PLANE_K_NONE && who != pl_v.chosen);
         (void)pl_port_text(p, (unsigned)i, port, sizeof(port));
+        if (why != NULL) {
+            /* The tag alone: a tap says the whole reason. */
+            char tag[32];
+            (void)snprintf(buf, n, "%s  %s", port,
+                           ready_tag(why, tag, sizeof(tag)));
+            return buf;
+        }
         ui_name_cut((who != PLANE_K_NONE)
                         ? pl_pos_name(p, who, name, sizeof(name)) : "", 24,
                     cut, sizeof(cut));

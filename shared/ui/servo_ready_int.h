@@ -96,8 +96,10 @@ typedef enum {
     RDY_SEQ,    /**< the hold does it: amber                        */
     RDY_BAD,    /**< refuses the hold: red                          */
     RDY_IDLE,   /**< waits on a row above it: grey                  */
-    RDY_WARN,   /**< refuses nothing, the operator's to look at:
-                     amber dot and value (no pin, no reading)       */
+    RDY_WARN,   /**< amber dot and value: the operator's to look at,
+                     refusing nothing (no pin, no reading), or the
+                     meter's channel being set, which refuses the
+                     hold until it is over                          */
 } rdy_state_t;
 
 /** @brief What a row's text names when a step of the sequence fails on

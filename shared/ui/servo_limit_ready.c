@@ -260,7 +260,7 @@ limrun_row_t lim_row_of(const char *why)
     const char *const port[] = { TR(SV_TARGET_NONE), TR(SV_TARGET_UNREAD),
                                  TR(SV_LIM_PROG_PORT) };
     const char *const meter[] = { TR(SV_LIM_INA_SETUP), TR(SV_LIM_INA_OFFLINE),
-                                  TR(SV_LIM_INA_NO_WIN) };
+                                  TR(SV_LIM_INA_NO_WIN), TR(SV_LIM_INA_SETTLES) };
     const char *const rail[] = { TR(SV_LIM_RAIL_LOW), TR(SV_LIM_PROG_RAIL) };
     const char *const range[] = { TR(SV_LIM_REFUSED), s_hitec.why };
     const char *const prog[] = { TR(OUT_PORT_HELD), TR(SV_LIM_PROG_BUSY) };
@@ -485,7 +485,7 @@ bool lim_ready_row(int i, rdy_row_t *r)
                             i == LRR_SUPPLY);
     } else if (mine != NULL) {
         /* The whole text for the band, its tag on the row. */
-        r->st = (uint8_t)RDY_BAD;
+        r->st = (uint8_t)(g.waits ? RDY_WARN : RDY_BAD);
         ready_set_why(r, mine);
     } else {
         r->st = (uint8_t)RDY_OK;

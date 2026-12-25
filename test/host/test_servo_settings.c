@@ -683,6 +683,7 @@ typedef struct {
 
 #define PPM_LINE "PPM outputs keep their own frame rate."
 #define NOT_SET  "The PORT chosen is not active."
+#define PWM_OFF  "PORT PWM is OFF. The port sends no pulses."
 static const note_state_t k_note[] = {
     { 0, 0u, SERVO_SCREEN_NO_PIN, false, SERVO_NOTE_NEWS,
       "Active: OUTPUTS run at 50Hz.", PPM_LINE },
@@ -697,13 +698,11 @@ static const note_state_t k_note[] = {
     { 1, 1u, SERVO_SCREEN_NO_PIN, true, SERVO_NOTE_WARN_1,
       "Active: 50Hz on PROG PORT 1. No pin is assigned to it.", PPM_LINE },
     { 1, 1u, 63u, false, SERVO_NOTE_WARN_2,
-      "Active: PROG PORT 1 GPIO 63 runs at 50Hz.",
-      "PORT PWM is OFF. The port sends no pulses." },
+      "Active: PROG PORT 1 GPIO 63 runs at 50Hz.", PWM_OFF },
     /* The port with no pin and its pulse off: the first line still says
      * there is no pin, the second that no pulse goes out. */
     { 1, 1u, SERVO_SCREEN_NO_PIN, false, SERVO_NOTE_WARN_2,
-      "Active: 50Hz on PROG PORT 1. No pin is assigned to it.",
-      "PORT PWM is OFF. The port sends no pulses." },
+      "Active: 50Hz on PROG PORT 1. No pin is assigned to it.", PWM_OFF },
     { 1, SERVO_SCREEN_TARGET_UNKNOWN, 13u, true, SERVO_NOTE_WARN_1,
       "Active rate: 50Hz. Target unknown.", PPM_LINE },
     /* No link: the IOmcu may have restarted, so no rate is named. */
@@ -724,7 +723,7 @@ TEST_CASE(the_in_force_note_names_the_target_the_coprocessor_holds)
         fresh();
         two_buffers();
         settings_set(SET_SERVO_TARGET, (float)st->setting);
-        settings_set(SET_SERVO_PORT_PWM, st->pwm ? 1.0f : 0.0f);
+        settings_set(SET_SERVO_PORT_PWM, 0.0f);
         servo_screen_set_drive(st->target, st->gpio, st->pwm);
         open_settings();
         servo_screen_rate(SERVO_RATE_IN_FORCE, 50u);
@@ -779,7 +778,6 @@ TEST_CASE(the_in_force_note_names_the_target_the_coprocessor_holds)
     for (int i = 0; i < NOTE_N; ++i) {
         const note_state_t *st = &k_note[i];
         char l1[96], l2[96];
-        settings_set(SET_SERVO_PORT_PWM, st->pwm ? 1.0f : 0.0f);
         CHECK_EQ(servo_in_force_note(l1, l2, sizeof(l1), 50u, st->target,
                                      st->gpio, st->pwm, st->setting),
                  st->warn);

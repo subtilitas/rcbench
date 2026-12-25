@@ -62,6 +62,11 @@ void pl_set_port(unsigned port)
 {
     const plane_pos_t *pos = plane_pos(plane_ctl_plane(), pl_v.chosen);
     const bool other = pos == NULL || pos->port != port;
+    const char *why = other ? pl_port_refusal(port) : NULL;
+    if (why != NULL) {
+        ui_action_refused(why);
+        return;
+    }
     plane_key_t who = PLANE_K_NONE;
     const plane_err_t e = plane_set_port(plane_ctl_edit(), pl_v.chosen, port,
                                          &who);

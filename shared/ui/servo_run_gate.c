@@ -10,6 +10,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "prog_choice.h"
 #include "servo_limrun.h"
 #include "servo_node_target.h"
 #include "ui_text.h"
@@ -142,10 +143,32 @@ const char *svs_gate_first(servo_run_kind_t kind)
     return NULL;
 }
 
+const char *servo_run_port_refusal(unsigned port)
+{
+    static char why[64];
+    if (port == 0u || port > LINK_PG_PORTS_MAX) {
+        return NULL;
+    }
+    if (prog_choice_refusal((uint8_t)port, why, sizeof(why))) {
+        return why;
+    }
+    /* An IOmcu without the carrier's ports by position keeps the standard
+     * outputs as its target: the pulse would go to J2. */
+    return s.link_up && prog_choice_carrier() && !prog_choice_offered()
+               ? ui_tr((ui_text_id_t)prog_choice_text((int)TX_KP_NEED_TARGET_2))
+               : NULL;
+}
+
+const char *svs_port_refusal(void)
+{
+    const char *why = servo_run_port_refusal(prog_choice_port());
+    return prog_choice_offered() || svs_run_cfg() != NULL ? why : NULL;
+}
+
 /**
  * @brief What refuses every start of @p kind before its checks: a node
- *        target, never a local output instead, or an output the receiver
- *        feeds.
+ *        target, never a local output instead, an output the receiver
+ *        feeds, or a programming port that cannot give the pulse.
  * @param kind the run
  * @return the text; NULL for none
  */
@@ -180,6 +203,9 @@ void svs_gate_row(servo_run_kind_t kind, int row, svs_gate_row_t *out)
 {
     const char *bad = NULL, *seq = NULL;
     memset(out, 0, sizeof(*out));
+    const char *port = svs_port_refusal();
+    out->port_bad = port != NULL;
+    bad = (row == 0) ? port : NULL;
     const int n = checks_of(kind);
     for (int k = 0; k < n; ++k) {
         const char *why = check_of(kind, k);
@@ -201,6 +227,7 @@ void svs_gate_row(servo_run_kind_t kind, int row, svs_gate_row_t *out)
     if (!svs_run_going(kind)) {
         out->why   = (bad != NULL) ? bad : seq;
         out->amber = bad == NULL && seq != NULL;
+        out->waits = lim_meter_settles(bad);
     }
 }
 
@@ -248,7 +275,7 @@ size_t servo_run_blocked(servo_run_why_t *list, size_t max)
     }
     if (svs_run_going(kind) || svs_seq_busy()) {
         const servo_run_why_t w = { ui_servo_str(k_going[kind]), "ARM",
-                                    false, false };
+                                    false, false, false };
         return add_why(list, max, 0u, &w);
     }
     size_t n = 0u;
@@ -256,7 +283,7 @@ size_t servo_run_blocked(servo_run_why_t *list, size_t max)
     const char *node = arm_refusal(kind);
     if (node != NULL) {
         const servo_run_why_t w = { node, label_of(kind, 0), false,
-                                    false };
+                                    false, false };
         seen[n] = node;
         n = add_why(list, max, n, &w);
     }
@@ -266,7 +293,7 @@ size_t servo_run_blocked(servo_run_why_t *list, size_t max)
         const char *port = srn_refusal(cfg);
         if (port != NULL) {
             const servo_run_why_t w = { port, label_of(kind, 0), false,
-                                        false };
+                                        false, false };
             seen[n] = port;
             n = add_why(list, max, n, &w);
         }
@@ -282,7 +309,8 @@ size_t servo_run_blocked(servo_run_why_t *list, size_t max)
             continue;
         }
         const servo_run_why_t w = { why, label_of(kind, row_of(kind, why)),
-                                    fixes(kind, why), false };
+                                    fixes(kind, why), false,
+                                    lim_meter_settles(why) };
         seen[n] = why;
         n = add_why(list, max, n, &w);
     }
@@ -290,13 +318,14 @@ size_t servo_run_blocked(servo_run_why_t *list, size_t max)
         /* TEST steps the pulse from end to end: the servo's full speed, and
          * no slow ramp. */
         const servo_run_why_t w = { TR(SV_RUN_WARN_NODE), TR(RDY_ANGLE),
-                                    false, true };
+                                    false, true, false };
         n = add_why(list, max, n, &w);
     }
     const char *range = svs_run_warn_family();
     if (range != NULL) {
         const servo_run_why_t w = {
-            range, label_of(kind, row_of(kind, TR(SV_LIM_REFUSED))), false, true
+            range, label_of(kind, row_of(kind, TR(SV_LIM_REFUSED))), false, true,
+            false
         };
         n = add_why(list, max, n, &w);
     }

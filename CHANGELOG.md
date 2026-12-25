@@ -6,6 +6,19 @@ history is in git.
 
 ## Unreleased
 
+- Safety: a programming port that cannot give the pulse never reads back as pulsing. SERVO, its runs and
+  a PLANE batch do not arm on it. The start switched PROG 5V on and armed with no pulse on any pin.
+- PROGP01 of the rbmod carrier while PWM04 carries a PWM output: PORT is red on the READY cards of SERVO
+  and of a PLANE batch before the hold, ARM is refused, and the port list of a plane shows the port grey.
+  Each names `PROGP01 SHARES PWM SLICE 0 WITH PWM04 (GPIO 1)`
+  ([Servos and ports](docs/Planes.md#servos-and-ports)).
+- A target on another INA3221 channel: the meter's row is amber for 3s at most with
+  `THE INA3221 IS BEING SET FOR THIS PORT, 3s AT MOST`, and the hold stays grey. It was red with
+  `SERVO CURRENT METER (INA3221) NOT SET UP`, then `NO INA3221 MEASUREMENT WINDOWS YET`, on a bench with
+  nothing wrong. After the 3s these read red as before.
+- PLANE on the carrier: a servo that is not seen, does not answer or barely moves the angle node is asked
+  for by its slot first, `Is the servo in the right slot of J1, PROGP01`: every slot has the 5V, one the
+  pulse.
 - Safety: a write of a KST or Chaservo servo's NEUTRAL that was cut keeps CENTER of a PLANE batch from
   starting on that port, of the bench or of a servo node, until its record is gone: on SERVO, tab KST,
   READ ALL, then RESTORE, or discard the record. The servo went to a center made of an old and a new half

@@ -88,9 +88,17 @@ typedef struct {
     const char *why;  /**< the row's text; NULL when it is met       */
     bool amber;       /**< the hold fixes it, or the steps' supply
                            still raises the rail                     */
+    bool waits;       /**< it refuses the hold and ends by itself
+                           (lim_meter_settles())                     */
     bool port_bad;    /**< the PORT row has a text: the rows that
                            wait on it mean nothing yet               */
 } svs_gate_row_t;
+/** @brief Why the target's programming port gives no servo pulse:
+ *         servo_run_port_refusal() of the port the tester drives.  The age of
+ *         the IOmcu counts for a configuration (servo_run.h) alone: SERVO's
+ *         own page names the outputs an older one drives.
+ *  @return the text; NULL for none, and for a servo node's port */
+const char *svs_port_refusal(void);
 /**
  * @brief The text of row @p row: its first one that refuses the hold, else
  *        its first one the hold fixes, so an amber text never hides a red
@@ -101,6 +109,14 @@ void svs_gate_row(servo_run_kind_t kind, int row, svs_gate_row_t *out);
 /** @brief Whether @p kind's run is under way.  @param kind the run
  *  @return true then; for TEST the bench's own run */
 bool svs_run_going(servo_run_kind_t kind);
+
+/** @brief The meter's channel looked at: a change of it, by the target or in
+ *         SETUP > SENSORS, starts SERVO_METER_SET_MS.  Called wherever a
+ *         configuration changes the target, and by lim_meter_why(). */
+void lim_meter_note(void);
+/** @brief Whether @p why is lim_meter_why()'s text of a channel that is being
+ *         set.  @param why a gate text, or NULL  @return true then */
+bool lim_meter_settles(const char *why);
 
 /* The rows LIMIT RUN and RUDDER AUTO share. */
 /** @brief The supply row's label: PROG 5V on the carrier's port, PD MINI
