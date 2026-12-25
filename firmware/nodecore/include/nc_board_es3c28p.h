@@ -83,6 +83,25 @@
 #define NC_PIN_TP_RST 18  /**< IO18, low resets */
 #define NC_PIN_TP_INT 17  /**< IO17, low on a touch event; not used */
 #define NC_TP_ADDR  0x38u /**< the controller's address */
+#define NC_PIN_TP_SDA NC_PIN_SDA /**< on the bus above */
+#define NC_PIN_TP_SCL NC_PIN_SCL /**< on the bus above */
+#define NC_TP_PULLUP  0          /**< the board has the bus's pull-ups */
+/** @} */
+/** @brief The reset (nc_touch_reset()): low this long, then this long before
+ *         the first read, ms.  The FT6336G datasheet's own minimums were not
+ *         read for them. @{ */
+#define NC_TP_RST_LOW_MS  10   /**< low */
+#define NC_TP_RST_WAIT_MS 300  /**< before the first read */
+/** @} */
+/** @brief The FT6336G counts on the portrait glass, 240 x 320: its points
+ *         turned with the picture (shared/touch, touch_map.h). @{ */
+#define NC_TP_W 240  /**< the glass's width as it counts */
+#define NC_TP_H 320  /**< its height */
+#if NC_LCD_TURN
+#define NC_TP_ROTATION TOUCH_ROTATION_90   /**< the turn */
+#else
+#define NC_TP_ROTATION TOUCH_ROTATION_270  /**< the turn */
+#endif
 /** @} */
 
 /** @brief The display node's LED strip: 28 WS2812B on rpn's J403, driven

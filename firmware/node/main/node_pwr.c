@@ -41,10 +41,10 @@
  * The C6-Zero: SDA GPIO19, SCL GPIO18, 2.2kΩ pull-ups to 3.3V on the node.
  * The ES3C28P: SDA IO16, SCL IO15, the board's 4.7kΩ pull-ups; the touch
  * controller shares the bus (node_disp.c), and each closed window also
- * goes to the screen (node_disp_window()), each accumulator packet with
- * the calibration that converts it (node_disp_acc()).  On the ES3C28P
+ * goes to the screen (node_vals_window()), each accumulator packet with
+ * the calibration that converts it (node_vals_acc()).  On the ES3C28P
  * every 55th tick (62.15ms) also reads one of the 8 TMP1075s at 0x48 to
- * 0x4F (node_temp.h) and hands it to the screen (node_disp_temp()): 113µs
+ * 0x4F (node_temp.h) and hands it to the screen (node_vals_temp()): 113µs
  * more on the bus in that tick.
  *
  * SPDX-License-Identifier: MIT
@@ -66,6 +66,9 @@
 #include "ina228.h"
 #include "node_pwr_sens.h"
 #include "node_temp.h"
+#if NODE_BOARD_DISPLAY
+#include "node_vals.h"
+#endif
 #include "sense_bus.h"
 
 /** @brief The bus and the part. @{ */
@@ -341,7 +344,7 @@ static void slow_step(uint64_t t_us)
     size_t n = rcnode_enc_pwr_acc(&s_acc, b, sizeof b);
     node_ble_stream(b, n);
 #if NODE_BOARD_DISPLAY
-    node_disp_acc(&s_acc, &s_sns.ina.cal);
+    node_vals_acc(&s_acc, &s_sns.ina.cal);
 #endif
 
     rcnode_pwr_run_t r;
@@ -463,7 +466,7 @@ static void pwr_task(void *arg)
             const size_t n = rcnode_enc_pwr_win(&w, b, sizeof b);
             node_ble_stream(b, n);
 #if NODE_BOARD_DISPLAY
-            node_disp_window(&w);
+            node_vals_window(&w);
 #endif
         }
 #if NODE_BOARD_DISPLAY
@@ -471,7 +474,7 @@ static void pwr_task(void *arg)
             s_temp_tick = 0u;
             const int k = nt_step(&s_temps);
             if (k >= 0) {
-                node_disp_temp(k, s_temps.s[k].ok, s_temps.s[k].mdeg);
+                node_vals_temp(k, s_temps.s[k].ok, s_temps.s[k].mdeg);
             }
         }
 #endif
@@ -632,7 +635,7 @@ static void pwr_control(const rcnode_ctl_t *c)
     }
 #if NODE_BOARD_DISPLAY
     if (c->op == RCNODE_OP_LANG) {
-        node_disp_lang(c->lang);
+        node_vals_set_lang(c->lang);
     }
 #endif
 }

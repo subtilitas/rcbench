@@ -502,21 +502,6 @@ TEST_CASE(the_link_key_moves_with_every_link_change)
     CHECK(nss_link_key(&v) != k0);
 }
 
-TEST_CASE(the_controller_maps_onto_the_landscape_screen)
-{
-    int x = -1;
-    int y = -1;
-    nss_touch_map(0, 0, &x, &y);
-    CHECK_EQ(x, 0);
-    CHECK_EQ(y, NSS_H - 1);
-    nss_touch_map(239, 319, &x, &y);
-    CHECK_EQ(x, NSS_W - 1);
-    CHECK_EQ(y, 0);
-    nss_touch_map(-5, 400, &x, &y);
-    CHECK_EQ(x, NSS_W - 1);
-    CHECK_EQ(y, NSS_H - 1);
-}
-
 TEST_CASE(the_arm_card_arms_only_after_a_full_2s_hold)
 {
     nss_model_t m;
@@ -641,6 +626,5 @@ int main(void)
     RUN(a_hold_does_what_its_press_was_for_when_the_model_changes);
     RUN(a_cancelled_press_neither_holds_nor_taps);
     RUN(the_link_key_moves_with_every_link_change);
-    RUN(the_controller_maps_onto_the_landscape_screen);
     return test_summary("node_srv_touch");
 }

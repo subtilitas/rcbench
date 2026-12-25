@@ -3,7 +3,7 @@
  * @brief The node core's touch controller on the caller's I2C bus
  *        (nc_touch.h): the FT5x06 map of the ES3C28P's FT6336G and the M5
  *        Dial's FT3267, the CST816 of the Guition JC3636K518C and the
- *        Waveshare 1.85.
+ *        Waveshare 1.85 and 1.69.
  *
  * The FT5x06 and CST816 maps start the point at register 0x02 and take
  * one 5-byte read; the decoders differ in what counts as a touch
@@ -16,6 +16,16 @@
 #if NC_BOARD_TOUCH != NC_TOUCH_NONE
 
 #include <stddef.h>
+#include <string.h>
+
+#include "driver/gpio.h"
+#include "esp_log.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
+#include "touch_map.h"
+
+_Static_assert(pdMS_TO_TICKS(NC_TOUCH_TIMEOUT_MS) >= 1,
+               "an I2C timeout under one tick ends every read");
 
 #if NC_BOARD_TOUCH == NC_TOUCH_FT5X06
 #include "ft5x06.h"
@@ -35,6 +45,10 @@
 /** @} */
 /** @brief The decoder. */
 #define TP_DECODE cst816_decode
+#ifdef NC_TP_NO_SLEEP
+/** @brief The auto-sleep register; 1 keeps the part awake. */
+#define TP_REG_NO_SLEEP 0xFEu
+#endif
 #endif
 
 /** @brief The controller on its bus; NULL until added. */
@@ -59,6 +73,87 @@ nc_touch_add_t nc_touch_add(i2c_master_bus_handle_t bus, uint32_t hz,
                ? NC_TOUCH_OK : NC_TOUCH_SILENT;
 }
 
+#ifdef NC_TP_RST_LOW_MS
+void nc_touch_reset(void)
+{
+    const gpio_config_t rst = {
+        .pin_bit_mask = 1ull << NC_PIN_TP_RST,
+        .mode = GPIO_MODE_OUTPUT,
+    };
+    (void)gpio_config(&rst);
+    (void)gpio_set_level(NC_PIN_TP_RST, 0);
+    vTaskDelay(pdMS_TO_TICKS(NC_TP_RST_LOW_MS));
+    (void)gpio_set_level(NC_PIN_TP_RST, 1);
+    vTaskDelay(pdMS_TO_TICKS(NC_TP_RST_WAIT_MS));
+}
+#endif
+
+#ifdef NC_TP_PULLUP
+i2c_master_bus_handle_t nc_touch_bus(const char *tag)
+{
+    i2c_master_bus_config_t bc;
+    memset(&bc, 0, sizeof bc);
+    bc.i2c_port = -1;
+    bc.sda_io_num = NC_PIN_TP_SDA;
+    bc.scl_io_num = NC_PIN_TP_SCL;
+    bc.clk_source = I2C_CLK_SRC_DEFAULT;
+    bc.glitch_ignore_cnt = 7;
+    bc.flags.enable_internal_pullup = NC_TP_PULLUP;
+    i2c_master_bus_handle_t bus = NULL;
+    if (i2c_new_master_bus(&bc, &bus) != ESP_OK) {
+        ESP_LOGE(tag, "touch: the I2C bus on IO%d/IO%d did not start",
+                 NC_PIN_TP_SDA, NC_PIN_TP_SCL);
+        return NULL;
+    }
+    return bus;
+}
+#endif
+
+#ifdef NC_TP_NO_SLEEP
+/**
+ * @brief The CST816's auto sleep off, through a device of its own.
+ * @param bus the bus
+ * @param tag the caller's log tag
+ */
+static void no_sleep(i2c_master_bus_handle_t bus, const char *tag)
+{
+    const i2c_device_config_t dc = {
+        .dev_addr_length = I2C_ADDR_BIT_LEN_7,
+        .device_address = TP_ADDR,
+        .scl_speed_hz = NC_TOUCH_HZ,
+    };
+    i2c_master_dev_handle_t dev = NULL;
+    if (i2c_master_bus_add_device(bus, &dc, &dev) == ESP_OK) {
+        const uint8_t b[2] = { TP_REG_NO_SLEEP, 1u };
+        if (i2c_master_transmit(dev, b, sizeof b, NC_TOUCH_TIMEOUT_MS)
+            != ESP_OK) {
+            ESP_LOGW(tag, "touch: auto sleep not switched off");
+        }
+        (void)i2c_master_bus_rm_device(dev);
+    }
+}
+#endif
+
+bool nc_touch_start(i2c_master_bus_handle_t bus, const char *tag)
+{
+    if (bus == NULL) {
+        return false;
+    }
+#ifdef NC_TP_NO_SLEEP
+    no_sleep(bus, tag);
+#endif
+    switch (nc_touch_add(bus, NC_TOUCH_HZ, NC_TOUCH_TIMEOUT_MS)) {
+    case NC_TOUCH_OK:
+        return true;
+    case NC_TOUCH_SILENT:
+        ESP_LOGW(tag, "touch: no answer at 0x%02X", (unsigned)TP_ADDR);
+        return true;
+    default:
+        ESP_LOGE(tag, "touch: device not added");
+        return false;
+    }
+}
+
 touch_rd_t nc_touch_poll(uint16_t *x, uint16_t *y)
 {
     const uint8_t reg = TP_REG;
@@ -75,6 +170,29 @@ bool nc_touch_read(uint16_t *x, uint16_t *y)
 {
     return nc_touch_poll(x, y) == TOUCH_RD_FINGER;
 }
+
+#ifdef NC_TP_ROTATION
+touch_rd_t nc_touch_point(int *x, int *y)
+{
+    static const touch_map_t k_map = {
+        .src_w = NC_TP_W,
+        .src_h = NC_TP_H,
+        .rotation = NC_TP_ROTATION,
+    };
+    int16_t mx = 0;
+    int16_t my = 0;
+    uint16_t tx;
+    uint16_t ty;
+    const touch_rd_t rd = nc_touch_poll(&tx, &ty);
+    if (rd != TOUCH_RD_FINGER) {
+        return rd;
+    }
+    touch_map_apply(&k_map, (int16_t)tx, (int16_t)ty, &mx, &my);
+    *x = mx;
+    *y = my;
+    return rd;
+}
+#endif
 
 uint8_t nc_touch_addr(void)
 {

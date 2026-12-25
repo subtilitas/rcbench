@@ -50,6 +50,17 @@ Einschalten oder Neustart. Der Startbildschirm zeigt Englisch, oder
 Deutsch, wenn die Wahl SPRACHE oder das verbundene Panel es sagt
 ([SPRACHE](#menü)); `JuWi made` lautet in beiden gleich.
 
+**Ein unvollständiges Image.** Die Servorolle startet nur mit ihrem Teil des
+Bluetooth-LE-Dienstes, der Prüfung, die STOP annimmt und jeden anderen Write
+nach dem Bond der Verbindung beurteilt (`node_srv_ble.c`). Ohne sie lehnt
+`node_role_start()` die Rolle ab: HEARTBEAT und das Gate des MOSFETs an RUN
+liegen auf Low, die Verbindung zum Core2350B, Bluetooth LE und die Konsole
+starten nicht, das Log nennt den Grund, und der Bildschirm zeigt ihn, bis das
+Modul über USB geflasht wird. Ein Servo-Write, den keine Prüfung annimmt,
+wird mit dem ATT-Fehler 0x0E beantwortet, nicht mit Erfolg.
+
+![FIRMWARE NICHT VOLLSTÄNDIG: alle Ausgänge bleiben aus](img/de/node-srv-bad-fw.png)
+
 ## Die Übersicht
 
 ![Das Servomodul mit 3 aktiven Ausgängen](img/de/node-srv-3.png)

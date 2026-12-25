@@ -9,7 +9,7 @@ set(SRCS node_main.c node_ble.c node_console.c node_policy.c node_set.c
 set(REQS rcnode vibe ina228 adxl345 devota gfx text bt nvs_flash esp_adc esp_timer console
          esp_driver_i2c esp_driver_gpio esp_driver_spi esp_lcd esp_driver_uart
          esp_driver_rmt link safety mstime ledstrip nodecore ncore bleota dial theme dialknob
-         esp_app_format espressif__esp_lcd_st77916 angmath touch)
+         esp_app_format espressif__esp_lcd_st77916 angmath)
 # The roles the image carries (main/node_board.h): the servo image the servo
 # role alone; every other image the power role, and the C6-Zero's two
 # images the balance role beside it, chosen at the start (node_role.c).
@@ -28,7 +28,7 @@ if(CONFIG_RCNODE_ROLE_SERVO)
     # the screen parts the nodes share (node_ui.h); RESTART's judgement and gate
     # (node_srv_rst.h); the panel's operations on their way to the pump
     # (node_srv_evq.h) and the order it takes them in (node_srv_pump.h).
-    list(APPEND SRCS node_srv.c node_srv_link.c node_srv_hb.c
+    list(APPEND SRCS node_srv.c node_srv_ble.c node_srv_link.c node_srv_hb.c
                      node_srv_policy.c node_srv_poll.c node_srv_bind.c
                      node_srv_view.c node_srv_draw.c node_srv_touch.c node_srv_rail.c node_srv_pw.c
                      node_srv_disp.c node_srv_frame.c node_srv_stream.c node_srv_ask.c node_srv_grant.c node_srv_card_ev.c node_srv_win.c
@@ -65,14 +65,14 @@ if(CONFIG_RCNODE_BOARD_WS185 OR CONFIG_RCNODE_BOARD_WS169)
     list(APPEND SRCS node_bui.c node_bui_set.c node_bui_page.c
                      node_bui_ang.c node_bui_keys.c node_rface.c
                      node_aface.c node_rdisp.c node_setup.c node_text.c
-                     node_vmodel.c
+                     node_vmodel.c node_vals.c
                      node_graph.c node_temp.c node_light.c node_strip.c
                      node_strip_rmt.c)
 endif()
 if(CONFIG_RCNODE_BOARD_ES3C28P AND NOT CONFIG_RCNODE_ROLE_SERVO)
     # The display node: the screens' models (values and graph), their words
     # (node_text.c) and their drawing, the TMP1075s, the display, the touch, the LED strip.
-    list(APPEND SRCS node_vmodel.c node_view.c node_graph.c node_gview.c
+    list(APPEND SRCS node_vmodel.c node_vals.c node_view.c node_graph.c node_gview.c
                      node_temp.c node_lcd.c node_disp.c node_setup.c
                      node_text.c node_setup_view.c node_ui.c node_light.c node_strip.c
                      node_strip_rmt.c)

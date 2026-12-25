@@ -47,6 +47,17 @@ after the next power-on or restart. The splash shows English, or German
 when the LANGUAGE choice or the linked panel says so ([LANGUAGE](#menu));
 `JuWi made` reads the same in both.
 
+**An image that is not complete.** The servo role starts only with its part
+of the Bluetooth LE service, the gate that takes STOP and judges every other
+write by the link's bond (`node_srv_ble.c`). Without it `node_role_start()`
+refuses the role: HEARTBEAT and the gate of RUN's MOSFET are driven low, the
+link to the Core2350B, Bluetooth LE and the console do not start, the log
+names the reason, and the screen shows it until the node is flashed over USB.
+A servo write that no gate takes is answered with ATT error 0x0E, not with
+success.
+
+![FIRMWARE NOT COMPLETE: all outputs stay off](img/node-srv-bad-fw.png)
+
 ## The overview
 
 ![The servo node with 3 active outputs](img/node-srv-3.png)

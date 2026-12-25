@@ -84,7 +84,18 @@ bool node_role_wake(void)
     return true;
 }
 
-void node_role_start(void)
+bool node_role_whole(const node_role_t *r)
+{
+    if (r->role != RCNODE_ROLE_SERVO) {
+        return true;
+    }
+    const node_role_ble_t *b = r->ble;
+    return b != NULL && b->write != NULL && b->control != NULL
+           && b->start != NULL && b->connected != NULL
+           && b->link_end != NULL && b->security != NULL;
+}
+
+bool node_role_start(void)
 {
     const ncore_role_image_t *img = image();
     uint8_t stored = 0u;
@@ -94,6 +105,16 @@ void node_role_start(void)
     node_role = role_of(ncore_role_pick(img, stored));
     configASSERT(node_role != NULL);   /* every image carries its default */
     s_rtc_role = node_role->role;
+    if (node_role_whole(node_role)) {
+        return true;
+    }
+    ESP_LOGE(NODE_TAG, "role %s refused: this image has no gate for its "
+             "Bluetooth LE writes; nothing starts, flash the node over USB",
+             node_role->word);
+    if (node_role->refused != NULL) {
+        node_role->refused();
+    }
+    return false;
 }
 
 int node_role_set(uint8_t role)

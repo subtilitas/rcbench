@@ -37,7 +37,7 @@ Kachel-Hub des Panels für SETUP.
 | die ANGLE-Startseite und KALIBRIEREN | `firmware/node/main/node_bui_ang.c` |
 | Ziffernfeld und Tastatur | `firmware/node/main/node_bui_keys.c` |
 | die Winkelrolle: Messwerte, NULLPUNKT, LÄNGE, die Einstellungen, die Kalibrierung | `firmware/node/main/node_ang.c` |
-| der Anzeige-Task: der Touch, die Werte, das Bild | `firmware/node/main/node_rdisp.c` |
+| der Anzeige-Task: der Touch, die Werte, das Bild | `firmware/node/main/node_rdisp.c`, `firmware/nodecore/touch/nc_touch.c`, `firmware/node/main/node_vals.c` |
 | das Hochfahren des Boards, das Bild, die PWR-Taste | `firmware/node/main/node_ws185.c` |
 | die eingecheckten Bildschirme | `tools/render_rnode.py`, `docs/img/de/rnode-*.png` |
 
