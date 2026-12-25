@@ -135,10 +135,13 @@ the choice, at a link-up, or after Load settings of a file from the other
 version. While a KST session or a run holds SERVO TESTER they wait for its end,
 and a file of the other version then loads without its port and output numbers;
 the list of lines not taken names them. Where the numbers move without a tap on
-CARRIER, a notice says `The carrier counts as V1 now. The port numbers
-followed, each on its GPIO.` This is so when the IOmcu's record is lost, its
-image is older than 4.61, or the panel is on another bench. A power cut during
-the save moves no number twice. A reset of the settings leaves the version. On a panel with no
+CARRIER, a notice says `The port numbers now follow carrier V1, each on its
+GPIO.` This is so when the IOmcu's record is lost, its image is older than
+4.61, the panel is on another bench, or a settings file of the other version or
+without the key was loaded. A power cut during the save moves no number twice:
+the next start saves again. If an older panel image starts before that save,
+the port numbers chosen on it are replaced by those of the cut save at the next
+start of an image of 4.61 or later. A reset of the settings leaves the version. On a panel with no
 settings kept, RECEIVER starts on the port its default names on that version,
 PORT 1. An IOmcu taken back to an image before 4.61 is V2 again, and its
 watches at PORT n are one port off until they are set again.

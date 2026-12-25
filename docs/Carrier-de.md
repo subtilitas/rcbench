@@ -140,11 +140,14 @@ nach dem Laden einer Einstellungsdatei der anderen Version. Solange eine
 KST-Sitzung oder ein Lauf SERVO-TESTER hält, warten sie auf dessen Ende, und
 eine Datei der anderen Version wird dann ohne ihre Port- und Ausgangsnummern
 geladen; die Liste der nicht übernommenen Zeilen nennt sie. Gehen die Nummern
-ohne einen Tipp auf CARRIER weiter, sagt ein Hinweis `Der Carrier zählt jetzt
-als V1. Die Portnummern sind gefolgt, jede auf ihrem GPIO.` Das ist so, wenn
-der Datensatz des IOmcu verloren ist, sein Image älter als 4.61 ist oder das
-Panel an einem anderen Prüfstand hängt. Ein Stromausfall während des Speicherns
-verschiebt keine Nummer zweimal. Ein Zurücksetzen
+ohne einen Tipp auf CARRIER weiter, sagt ein Hinweis `Die Portnummern folgen
+jetzt Carrier V1, jede auf ihrem GPIO.` Das ist so, wenn der Datensatz des
+IOmcu verloren ist, sein Image älter als 4.61 ist, das Panel an einem anderen
+Prüfstand hängt oder eine Einstellungsdatei der anderen Version oder ohne den
+Schlüssel geladen wurde. Ein Stromausfall während des Speicherns verschiebt
+keine Nummer zweimal: Der nächste Start speichert erneut. Startet vor diesem
+Speichern ein älteres Panel-Image, ersetzen die Portnummern des abgebrochenen
+Speicherns die dort gewählten beim nächsten Start eines Images ab 4.61. Ein Zurücksetzen
 der Einstellungen lässt die Version stehen. Auf einem Panel ohne gespeicherte
 Einstellungen beginnt RECEIVER auf dem Port, den der Standard bei dieser
 Version nennt, PORT 1. Ein IOmcu, der auf ein Image vor 4.61 zurückgeht, ist
