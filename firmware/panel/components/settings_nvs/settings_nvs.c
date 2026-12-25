@@ -32,7 +32,9 @@ static const char *NAMESPACE = "bench";
  * between them would leave some numbers of the new order beside the old
  * key, and the next start would move them again.  NVS writes a blob whole or
  * not at all: it goes first, a load takes it over the single keys, and it is
- * erased once they are written.
+ * erased once they are written.  A load that finds it asks for a save, so it
+ * does not stay to go over numbers an older image, which does not read it,
+ * writes later.
  */
 static const char *const PORTS_KEY = "ports_move";
 
@@ -118,6 +120,7 @@ static bool nvs_load(float *values, int count)
             values[ports_id(i)] = (float)ports[i] / 1000.0f;
             ++found;
         }
+        settings_ask_rewrite();
     }
     nvs_close(h);
     ESP_LOGI(TAG, "loaded %d/%d settings", found, count);

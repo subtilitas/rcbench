@@ -9,6 +9,7 @@
  * Cases:
  * - a_cut_while_the_version_moves_leaves_every_number_on_its_gpio
  * - a_cut_while_the_old_order_moves_leaves_every_number_on_its_gpio
+ * - the_start_after_a_cut_asks_for_the_save_that_ends_it
  * - a_save_without_a_move_writes_no_blob
  * - a_blob_that_does_not_go_writes_nothing
  *
@@ -264,6 +265,29 @@ TEST_CASE(a_cut_while_the_old_order_moves_leaves_every_number_on_its_gpio)
     cut_everywhere(0, 3, 2, 1);
 }
 
+/* An image before 4.61 writes the single keys and knows no blob. */
+TEST_CASE(the_start_after_a_cut_asks_for_the_save_that_ends_it)
+{
+    kept(2);
+    start(OUTBIND_RBMOD_V1);
+    g_cut = 40u;
+    CHECK(!settings_save());
+    g_cut = 0u;
+    CHECK(find("ports_move") != NULL);
+    start(OUTBIND_RBMOD_V1);
+    CHECK(settings_save_asked());
+    CHECK(settings_save());
+    CHECK(find("ports_move") == NULL);
+    const int32_t four = 4000;
+    CHECK_EQ(nvs_set_i32(1u, settings_def(SET_SERVO_TARGET)->key, four),
+             ESP_OK);
+    start(OUTBIND_RBMOD_V1);
+    numbers(4, 1, 2);
+    /* A whole store asks for none. */
+    CHECK(!settings_save_asked());
+    panel_done();
+}
+
 TEST_CASE(a_save_without_a_move_writes_no_blob)
 {
     kept(2);
@@ -294,6 +318,7 @@ int main(void)
     ui_text_set_language(UI_LANG_EN);
     RUN(a_cut_while_the_version_moves_leaves_every_number_on_its_gpio);
     RUN(a_cut_while_the_old_order_moves_leaves_every_number_on_its_gpio);
+    RUN(the_start_after_a_cut_asks_for_the_save_that_ends_it);
     RUN(a_save_without_a_move_writes_no_blob);
     RUN(a_blob_that_does_not_go_writes_nothing);
     return test_summary("settings_nvs");

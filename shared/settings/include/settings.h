@@ -443,6 +443,12 @@ typedef struct {
 void settings_init(void);
 
 /**
+ * @brief From a store's load(): the medium holds the remains of a save that
+ *        was cut, so settings_init() asks for a save of what it loaded.
+ */
+void settings_ask_rewrite(void);
+
+/**
  * @brief Set the medium.
  * @param store  The store; NULL for none.
  */
