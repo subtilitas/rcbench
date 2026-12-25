@@ -254,8 +254,7 @@ void pb_draw_runs(gfx_canvas_t *c)
 
 /* ------------------------------------------------------------- the card */
 
-/** @brief READY's rows, their tags from one left edge. */
-static void draw_checks(gfx_canvas_t *c)
+void pb_draw_checks(gfx_canvas_t *c, int y)
 {
     int widest = 0;
     for (int i = 0; i < (int)pb.rows; ++i) {
@@ -266,7 +265,8 @@ static void draw_checks(gfx_canvas_t *c)
     const int left = right - widest - 2 * READY_TAG_PAD - READY_TAG_SLANT;
     for (int i = 0; i < (int)pb.rows; ++i) {
         const pb_check_t *r = &pb.row[i];
-        const gfx_rect_t a = pb_check_rect(i);
+        gfx_rect_t a = pb_check_rect(i);
+        a.y = (int16_t)(a.y + y - pb_check_rect(0).y);
         const bool down = pl_pressed(PLANE_C_CHECK, i);
         const gfx_color_t ink = r->bad ? UI_DANGER : r->warn ? UI_WARN : UI_OK;
         if (down) {
@@ -281,8 +281,7 @@ static void draw_checks(gfx_canvas_t *c)
     }
 }
 
-/** @brief The step's head: its place in the batch and the position. */
-static void draw_head(gfx_canvas_t *c, const char *what, gfx_color_t ink)
+void pb_draw_head(gfx_canvas_t *c, const char *what, gfx_color_t ink)
 {
     char buf[64], name[48];
     unsigned at = 0u, n = plane_batch_count(&pb.b, &at, NULL);
@@ -369,14 +368,14 @@ static void draw_center(gfx_canvas_t *c)
                    : node  ? TR(PB_CENTER_ALL) : TR(PB_CENTER_ALL_FREE),
                    pb.only ? UI_ACCENT : UI_TEXT);
     } else {
-        draw_head(c, "", UI_TEXT);
+        pb_draw_head(c, "", UI_TEXT);
         (void)pb_para(c, CX, PL_Y + 62, CW, 3,
                    !node             ? TR(PB_CENTER_ONE_FREE)
                    : pb.b.node_off ? TR(PB_CENTER_ONE_OFF)
                                      : TR(PB_CENTER_ONE),
                    (node && pb.b.node_off) ? UI_WARN : UI_TEXT);
     }
-    draw_checks(c);
+    pb_draw_checks(c, pb_check_rect(0).y);
     int y = pb_check_rect(pb.rows).y + 6;
     const pb_check_t *why = first_row();
     if (pb.b.said && pb.have) {
@@ -422,11 +421,11 @@ static void draw_ready(gfx_canvas_t *c)
 {
     const plane_t *p = plane_ctl_plane();
     const bool maker = pb_shows_maker();
-    draw_head(c, maker ? TR(PB_WHICH_MAKER)
+    pb_draw_head(c, maker ? TR(PB_WHICH_MAKER)
                  : with_node() ? TR(PB_CLIP) : TR(PB_FREE), UI_ACCENT);
     pb_line(c, CX, PL_Y + 92, CW, p->pos[pb.b.key].servo, UI_FONT_BODY,
             UI_TEXT);
-    draw_checks(c);
+    pb_draw_checks(c, pb_check_rect(0).y);
     if (maker) {
         if (pb.failed == (uint8_t)PLANE_ST_OK) {
             (void)pb_para(c, CX, PL_Y + PL_CH - 58, CW, 2, TR(PB_MK_NONE_HOW),
@@ -505,7 +504,7 @@ static void draw_running(gfx_canvas_t *c)
      * with the pulse on. */
     const bool other = pb.ask && pb.asked.kind == SERVO_ASK_SERVO;
     const bool end = pb.ask && pb.asked.kind == SERVO_ASK_END;
-    draw_head(c, center    ? TR(PB_CENTERING)
+    pb_draw_head(c, center    ? TR(PB_CENTERING)
                  : other || end ? TR(PB_WAITS)
                  : pb.ask  ? TR(PB_HOLDS)
                            : TR(PB_RUNS), other || end ? UI_WARN : UI_DANGER);
@@ -680,7 +679,7 @@ static void draw_result(gfx_canvas_t *c)
                              : (e == PLANE_ENDED_FAIL
                                 || e == PLANE_ENDED_ERROR)
                                  ? UI_DANGER : UI_WARN;
-    draw_head(c, "", UI_TEXT);
+    pb_draw_head(c, "", UI_TEXT);
     const gfx_rect_t r = gfx_rect_make(CX, PL_Y + 68, CW, 52);
     gfx_fill_rect(c, r.x, r.y, r.w, r.h, fill);
     const char *t = ui_tr(k_head[e]);
@@ -720,7 +719,7 @@ static void draw_by_hand(gfx_canvas_t *c)
 {
     const plane_step_t s = (plane_step_t)pb.b.step;
     const bool look = s == PLANE_STEP_LOOK, plug = s == PLANE_STEP_PLUG;
-    draw_head(c, "", UI_TEXT);
+    pb_draw_head(c, "", UI_TEXT);
     int y = pb_para(c, CX, PL_Y + 70, CW, 2,
                  look       ? TR(PB_LOOK)
                  : plug     ? TR(PB_PLUG)
@@ -947,6 +946,10 @@ void pb_draw_batch(gfx_canvas_t *c)
     ui_card(c, gfx_rect_make(PL_RX, PL_Y, PL_RW, PL_CH), UI_PANEL);
     if (pb_node_accept()) {
         pb_draw_accept(c);
+        return;
+    }
+    if (pb.fine.page != (uint8_t)PLANE_FINE_NONE) {
+        pf_draw(c, &pb.fine);
         return;
     }
     switch ((plane_step_t)pb.b.step) {

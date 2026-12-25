@@ -1,0 +1,253 @@
+/**
+ * @file
+ * @brief FINE CENTER's pages: their controls, their words and the drawing.
+ *        See plane_fine_int.h.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
+#include "plane_batch_int.h"
+
+#include <stdio.h>
+
+#include "servo_ready_int.h"
+#include "ui_theme.h"
+
+/** @brief The card's inside: its left edge and its width. */
+#define CX (PL_RX + 10)
+#define CW (PL_RW - 20)       /**< see CX */
+/** @brief `-` and `+`: their top, their width and their height. */
+#define KEY_Y (PL_Y + 166)
+#define KEY_W 96              /**< see KEY_Y */
+#define KEY_H 76              /**< see KEY_Y */
+/** @brief ON: the first READY row's top. */
+#define ROWS_Y (PL_Y + 172)
+
+/** @brief Whether a key moves the pulse further.
+ *  @param f What shows.  @param id `-` or `+`.  @return true then */
+static bool moves(const plane_fine_view_t *f, plane_ctl_id_t id)
+{
+    return id == PLANE_C_FINE_UP ? f->us < (int)f->most_us
+                                 : f->us > -(int)f->most_us;
+}
+
+/** @brief One control more.  @param all The list.  @param k Entries in it.
+ *  @param id The control.  @param r Its place.  @return Entries now. */
+static int add(plane_part_t *all, int k, plane_ctl_id_t id, gfx_rect_t r)
+{
+    all[k] = (plane_part_t){ .id = (uint8_t)id, .r = r };
+    return k + 1;
+}
+
+int pf_parts(const plane_fine_view_t *f, plane_part_t *out, int n, int max)
+{
+    const gfx_rect_t right = ui_footer_rect(UI_FOOTER_SETTINGS);
+    plane_part_t all[6];
+    int k = add(all, 0, PLANE_C_HOLD, ui_footer_rect(UI_FOOTER_HOLD));
+    switch ((plane_fine_page_t)f->page) {
+    case PLANE_FINE_ON:
+        k = add(all, k, PLANE_C_FINE_OK, pb_low(0, 0));
+        break;
+    case PLANE_FINE_LINKAGE:
+        k = add(all, k, PLANE_C_FINE_DOWN,
+                gfx_rect_make(CX, KEY_Y, KEY_W, KEY_H));
+        k = add(all, k, PLANE_C_FINE_UP,
+                gfx_rect_make(CX + CW - KEY_W, KEY_Y, KEY_W, KEY_H));
+        k = add(all, k, PLANE_C_FINE_ZERO, pb_low(1, 0));
+        k = add(all, k, PLANE_C_FINE_OK, pb_low(0, 0));
+        k = add(all, k, PLANE_C_FINE_WRITE, right);
+        break;
+    case PLANE_FINE_CHECK:
+        k = add(all, k, PLANE_C_FINE_ADJUST, pb_low(1, 0));
+        k = add(all, k, PLANE_C_FINE_BACK, pb_low(0, 0));
+        k = add(all, k, PLANE_C_FINE_OK, right);
+        break;
+    default:
+        break;
+    }
+    for (int i = 0; i < k && n < max; ++i) {
+        out[n++] = all[i];
+    }
+    return n;
+}
+
+const char *pf_label(plane_ctl_id_t id)
+{
+    switch (id) {
+    case PLANE_C_FINE_DOWN:   return "-";
+    case PLANE_C_FINE_UP:     return "+";
+    case PLANE_C_FINE_ZERO:   return TR(PF_ZERO);
+    case PLANE_C_FINE_OK:     return TR(PF_STRAIGHT);
+    case PLANE_C_FINE_WRITE:  return TR(PF_HOLD_WRITE);
+    case PLANE_C_FINE_ADJUST: return TR(PF_ADJUST);
+    case PLANE_C_FINE_BACK:   return TR(PF_BACK);
+    default:                  return "";
+    }
+}
+
+uint32_t pf_signature(const plane_fine_view_t *f)
+{
+    const uint32_t part[] = {
+        f->page, f->why, (uint32_t)(uint8_t)f->us, f->left_s, f->at,
+        f->hold.down ? 1u + (uint32_t)(f->hold.held_s * 1000.0f) : 0u,
+        (uint32_t)f->hold.flash_ms,
+    };
+    uint32_t h = 2166136261u;
+    if (f->page == (uint8_t)PLANE_FINE_NONE) {
+        return 0u;
+    }
+    for (size_t i = 0u; i < sizeof(part) / sizeof(part[0]); ++i) {
+        h = (h ^ part[i]) * 16777619u;
+    }
+    return h;
+}
+
+/** @brief A hold's button.  @param c The canvas.  @param h The hold.
+ *  @param id The control.  @param on Whether the hold may begin. */
+static void hold_button(gfx_canvas_t *c, ui_hold_t *h, plane_ctl_id_t id,
+                        bool on)
+{
+    char buf[48];
+    const char *t = pb_label(id, 0, buf, sizeof(buf));
+    const gfx_rect_t r = pl_rect(id, 0);
+    const bool back = id == PLANE_C_FINE_BACK;
+    ui_hold_button(c, r, t, back ? UI_PANEL_HI
+                                 : ui_action_fill(UI_ACTION_AVAILABLE),
+                   ui_action_fill(UI_ACTION_ACTIVE), h, h->down, on,
+                   ui_button_face(t, r.w, r.h, 6, UI_FONT_BODY,
+                                  UI_FONT_BAND));
+}
+
+/** @brief A button that takes a tap.  @param c The canvas.
+ *  @param id The control.  @param on It takes one.
+ *  @param go The primary colour. */
+static void tap_button(gfx_canvas_t *c, plane_ctl_id_t id, bool on, bool go)
+{
+    pl_button(c, id, 0, pf_label(id), on, go);
+}
+
+/** @brief The last minute without a touch.  @param c The canvas.
+ *  @param f What shows.  @param y Its top. */
+static void draw_left(gfx_canvas_t *c, const plane_fine_view_t *f, int y)
+{
+    char buf[48];
+    if (f->left_s != 0u) {
+        (void)snprintf(buf, sizeof(buf), TR(PF_LEFT), (unsigned)f->left_s);
+        pb_line(c, CX, y, CW, buf, UI_FONT_BAND, UI_WARN);
+    }
+}
+
+/** @brief The port and the servo.  @param c The canvas. */
+static void draw_who(gfx_canvas_t *c)
+{
+    char buf[80], port[8];
+    (void)snprintf(buf, sizeof(buf), "%s  %s",
+                   pl_port_text(plane_ctl_plane(), plane_batch_port(&pb.b),
+                                port, sizeof(port)),
+                   plane_ctl_plane()->pos[pb.b.key].servo);
+    pb_line(c, CX, PL_Y + 92, CW, buf, UI_FONT_BAND, UI_TEXT);
+}
+
+/** @brief ON.  @param c The canvas.  @param f What shows. */
+static void draw_on(gfx_canvas_t *c, const plane_fine_view_t *f)
+{
+    const bool pushed = f->why == (uint8_t)PLANE_FINE_WHY_PUSHED;
+    const bool first = f->why == (uint8_t)PLANE_FINE_WHY_NONE;
+    pb_draw_head(c, TR(PF_OFF), UI_OK);
+    (void)pb_para(c, CX, PL_Y + 96, CW, 3,
+                  first    ? TR(PF_ON_HOW)
+                  : pushed ? TR(PF_PUSHED) : TR(PF_NO_TOUCH),
+                  first ? UI_TEXT : UI_WARN);
+    pb_draw_checks(c, ROWS_Y);
+    (void)pb_para(c, CX, ROWS_Y + (int)pb.rows * READY_ROW_H + 10, CW, 3,
+                  TR(PF_ON_BEFORE), UI_WARN);
+    tap_button(c, PLANE_C_FINE_OK, true, false);
+}
+
+/** @brief LINKAGE.  @param c The canvas.  @param f What shows. */
+static void draw_linkage(gfx_canvas_t *c, plane_fine_view_t *f)
+{
+    static const plane_ctl_id_t k_key[2] = { PLANE_C_FINE_DOWN,
+                                             PLANE_C_FINE_UP };
+    const bool most = !moves(f, PLANE_C_FINE_DOWN)
+                      || !moves(f, PLANE_C_FINE_UP);
+    char buf[96];
+    pb_draw_head(c, TR(PF_HOLDS), UI_WARN);
+    draw_who(c);
+    (void)pb_para(c, CX, PL_Y + 120, CW, 2, TR(PF_HOW), UI_TEXT);
+    for (int i = 0; i < 2; ++i) {
+        ui_button_font(c, pl_rect(k_key[i], 0), pf_label(k_key[i]),
+                       UI_PANEL_HI, pl_pressed(k_key[i], 0),
+                       moves(f, k_key[i]), UI_FONT_HEAD);
+    }
+    (void)snprintf(buf, sizeof(buf), f->us != 0 ? "%+dus" : "%dus",
+                   (int)f->us);
+    gfx_text_in(c, gfx_rect_make(CX + KEY_W, KEY_Y, CW - 2 * KEY_W, KEY_H),
+                buf, UI_FONT_HEAD, UI_ACCENT, 1, GFX_ALIGN_CENTER);
+    if (most) {
+        (void)snprintf(buf, sizeof(buf), TR(PF_LIMIT), (unsigned)f->most_us);
+    } else {
+        (void)snprintf(buf, sizeof(buf), TR(PF_STEP), (unsigned)f->step_us,
+                       (unsigned)f->most_us);
+    }
+    (void)pb_para(c, CX, KEY_Y + KEY_H + 4, CW, 2, buf,
+                  most ? UI_WARN : UI_TEXT_DIM);
+    draw_left(c, f, KEY_Y + KEY_H + 50);
+    tap_button(c, PLANE_C_FINE_ZERO, f->us != 0, false);
+    tap_button(c, PLANE_C_FINE_OK, f->us == 0, false);
+    hold_button(c, &f->hold, PLANE_C_FINE_WRITE, f->us != 0);
+}
+
+/** @brief WRITE.  @param c The canvas.  @param f What shows. */
+static void draw_write(gfx_canvas_t *c, const plane_fine_view_t *f)
+{
+    char buf[48];
+    pb_draw_head(c, TR(PF_WRITES), UI_DANGER);
+    draw_who(c);
+    (void)pb_para(c, CX, PL_Y + 126, CW, 2, f->phase != NULL ? f->phase : "",
+                  UI_TEXT);
+    if (f->of != 0u) {
+        (void)snprintf(buf, sizeof(buf), TR(PB_STEP_OF), (unsigned)f->at,
+                       (unsigned)f->of);
+        pb_line(c, CX, PL_Y + 172, CW, buf, UI_FONT_BAND, UI_TEXT_DIM);
+    }
+    svs_power_view(c, gfx_rect_make(CX, PL_Y + 236, CW, 176));
+}
+
+/** @brief CHECK.  @param c The canvas.  @param f What shows. */
+static void draw_check(gfx_canvas_t *c, plane_fine_view_t *f)
+{
+    char buf[64];
+    pb_draw_head(c, TR(PF_STANDS), UI_WARN);
+    draw_who(c);
+    const gfx_rect_t r = gfx_rect_make(CX, PL_Y + 122, CW, 44);
+    gfx_fill_rect(c, r.x, r.y, r.w, r.h, UI_OK);
+    gfx_text_in(c, r, TR(PF_WRITTEN), UI_FONT_BODY,
+                ui_is_light(UI_OK) ? UI_TEXT_ON_LIGHT : UI_TEXT, 1,
+                GFX_ALIGN_CENTER);
+    (void)snprintf(buf, sizeof(buf), TR(PF_READ_BACK), (int)f->us);
+    (void)pb_para(c, CX, PL_Y + 176, CW, 2, buf, UI_TEXT);
+    pb_line(c, CX, PL_Y + 236, CW, TR(PF_QUESTION), UI_FONT_BODY, UI_ACCENT);
+    draw_left(c, f, PL_Y + 276);
+    tap_button(c, PLANE_C_FINE_ADJUST, true, false);
+    hold_button(c, &f->hold, PLANE_C_FINE_BACK, true);
+    tap_button(c, PLANE_C_FINE_OK, true, true);
+}
+
+void pf_draw(gfx_canvas_t *c, plane_fine_view_t *f)
+{
+    switch ((plane_fine_page_t)f->page) {
+    case PLANE_FINE_ON:
+        draw_on(c, f);
+        hold_button(c, &pb.hold, PLANE_C_HOLD, true);
+        return;
+    case PLANE_FINE_LINKAGE: draw_linkage(c, f); break;
+    case PLANE_FINE_WRITE:   draw_write(c, f);   break;
+    default:                 draw_check(c, f);   break;
+    }
+    char buf[48];
+    ui_button_font(c, pl_rect(PLANE_C_HOLD, 0),
+                   pb_label(PLANE_C_HOLD, 0, buf, sizeof(buf)),
+                   ui_action_fill(UI_ACTION_ACTIVE),
+                   pl_pressed(PLANE_C_HOLD, 0), true, UI_FONT_BODY);
+}

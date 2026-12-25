@@ -1,0 +1,70 @@
+/**
+ * @file render_plane_fine.c
+ * @brief FINE CENTER's pages for tools/render_ui.py (render_plane_int.h).
+ *
+ * The view struct is posed; no firmware path fills it.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+#include "render_plane_int.h"
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include "servo_str.h"
+#include "ui_text.h"
+
+/* Last: PLANE's own state. */
+#include "../../shared/ui/plane/plane_batch_int.h"
+
+/** @brief The band and the bench under a page.
+ *  @param power the supply output is on  @param armed the servo has a pulse */
+static void bench(bool power, bool armed)
+{
+    ui_bench_status_t st = *ui_router_status();
+    st.armed = armed;
+    st.armed_roles = armed ? UI_ARMED_SERVO : 0u;
+    st.supply[BAND_SUPPLY_MAIN] = (band_supply_t){
+        .state = (uint8_t)(power ? BAND_SUPPLY_ON : BAND_SUPPLY_OFF),
+        .mv = 5000u, .has_mv = power };
+    ui_router_set_status(&st);
+}
+
+void rplane_pose_fine(const char *what)
+{
+    static const struct {
+        const char       *name;  /**< the view                  */
+        plane_fine_view_t v;     /**< what it shows             */
+    } k_view[] = {
+        { "on", { .page = PLANE_FINE_ON } },
+        { "no-touch", { .page = PLANE_FINE_ON,
+                        .why = PLANE_FINE_WHY_NO_TOUCH } },
+        { "pushed", { .page = PLANE_FINE_ON,
+                      .why = PLANE_FINE_WHY_PUSHED } },
+        { "linkage", { .page = PLANE_FINE_LINKAGE } },
+        { "up", { .page = PLANE_FINE_LINKAGE, .us = 6 } },
+        { "limit", { .page = PLANE_FINE_LINKAGE, .us = -40 } },
+        { "last", { .page = PLANE_FINE_LINKAGE, .us = 40, .left_s = 42u } },
+        { "write", { .page = PLANE_FINE_WRITE, .at = 3u, .of = 5u } },
+        { "check", { .page = PLANE_FINE_CHECK, .us = 6, .left_s = 42u } },
+        { "rudder", { .page = PLANE_FINE_ON } },
+    };
+    for (size_t i = 0u; i < sizeof(k_view) / sizeof(k_view[0]); ++i) {
+        if (strcmp(what, k_view[i].name) != 0) {
+            continue;
+        }
+        const bool off = k_view[i].v.page == (uint8_t)PLANE_FINE_ON;
+        (void)rplane_pose_single(strcmp(what, "rudder") == 0
+                                     ? "fifth-center" : "first-center");
+        pb.b.node_off = false;
+        pb.fine = k_view[i].v;
+        pb.fine.step_us = 2u;
+        pb.fine.most_us = 40u;
+        pb.fine.phase = ui_servo_str(SERVO_STR_L_PH_WRITE);
+        bench(!off, !off && pb.fine.page != (uint8_t)PLANE_FINE_WRITE);
+        return;
+    }
+    fprintf(stderr, "render_plane_fine: no view %s\n", what);
+    exit(2);
+}

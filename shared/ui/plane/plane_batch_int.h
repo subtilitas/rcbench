@@ -23,6 +23,7 @@
 
 #include "plane_batch.h"
 #include "plane_batch_file.h"
+#include "plane_fine_int.h"
 #include "plane_int.h"
 #include "servo_run.h"
 
@@ -130,6 +131,7 @@ typedef struct {
     bool          leave_after; /**< BATCH is left once it is saved       */
     uint8_t       saving;   /**< a pb_save_t                             */
     uint8_t       failed;   /**< plane_st_t of the last failure; OK none */
+    plane_fine_view_t fine; /**< FINE CENTER's page over the step's      */
 } pb_t;
 
 /** @brief The one instance, plane_batch_run.c's. */
@@ -362,6 +364,17 @@ void pb_draw_accept(gfx_canvas_t *c);
 /** @brief A READY row more.  @param label its label  @param why its reason,
  *         NULL none  @param bad it keeps the hold back  @return the row */
 pb_check_t *pb_check(const char *label, const char *why, bool bad);
+/** @brief A button over the card's foot, or half of one.
+ *  @param row 0 the lowest, 1 the one over it
+ *  @param half 0 the whole width, 1 its left half, 2 its right one
+ *  @return its place */
+gfx_rect_t pb_low(int row, int half);
+/** @brief The step's head: its place in the batch, the position, one line.
+ *  @param c the canvas  @param what the line  @param ink its colour */
+void pb_draw_head(gfx_canvas_t *c, const char *what, gfx_color_t ink);
+/** @brief The step's rows, as READY has them, from pb_check_rect(0) on.
+ *  @param c the canvas  @param y the first row's top */
+void pb_draw_checks(gfx_canvas_t *c, int y);
 /** @brief One line of text in a box.  @param c the canvas  @param x left
  *  @param y top  @param w width  @param t the text  @param f the face
  *  @param ink its colour */

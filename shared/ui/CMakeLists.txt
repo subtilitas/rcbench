@@ -333,6 +333,7 @@ set(SRCS
     plane/plane_art.c
     plane/plane_batch_card.c
     plane/plane_batch_node.c
+    plane/plane_fine_draw.c
     plane/plane_batch_draw.c
     plane/plane_batch_ready.c
     plane/plane_batch_why.c

@@ -504,7 +504,7 @@ uint32_t pb_signature(void)
     }
     /* The hold's fade and its flash move with every frame. */
     h = mix(h, pb.hold.down ? 1u + (uint32_t)(pb.hold.held_s * 1000.0f) : 0u);
-    return mix(h, (uint32_t)pb.hold.flash_ms);
+    return mix(mix(h, (uint32_t)pb.hold.flash_ms), pf_signature(&pb.fine));
 }
 
 void pb_tick(float dt_s)
