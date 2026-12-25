@@ -334,7 +334,7 @@ static void draw_check(gfx_canvas_t *c, const plane_fine_view_t *f)
 /** @brief OVER.  @param c The canvas.  @param f What shows. */
 static void draw_over(gfx_canvas_t *c, const plane_fine_view_t *f)
 {
-    const char *say = "";
+    const char *say;
     switch ((servo_run_power_t)f->power) {
     case SERVO_RUN_PW_GOING:  say = TR(SRP_IS_GOING); break;
     case SERVO_RUN_PW_ON:
