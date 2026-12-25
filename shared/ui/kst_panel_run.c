@@ -143,6 +143,30 @@ kst_prog_msg_id_t kst_panel_run_pulses(uint16_t lower_dus, uint16_t upper_dus)
     return run_write2(KST_F_PULSE_LOWER, lo, KST_F_PULSE_UPPER, hi);
 }
 
+kst_prog_msg_id_t kst_panel_run_neutral(uint16_t neutral_dus)
+{
+    uint16_t raw = 0u;
+
+    if (!kst_field_raw_from_display(KST_F_NEUTRAL, (int32_t)neutral_dus,
+                                    &raw)) {
+        return KST_PROG_MSG_EDIT_LOCKED;
+    }
+    /* One field: named twice, it is set twice to the same value. */
+    return run_write2(KST_F_NEUTRAL, raw, KST_F_NEUTRAL, raw);
+}
+
+bool kst_panel_run_neutral_now(uint16_t *raw)
+{
+    const kst_prog_t *p = &k.prog;
+
+    if (!kst_prog_have_servo(p) || kst_prog_in_doubt(p)
+        || kst_prog_writing(p)) {
+        return false;
+    }
+    *raw = kst_field_get(kst_prog_servo(p), KST_F_NEUTRAL);
+    return true;
+}
+
 kst_prog_msg_id_t kst_panel_run_leave(void)
 {
     kst_prog_t *p = &k.prog;

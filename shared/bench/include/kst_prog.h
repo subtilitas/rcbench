@@ -1490,14 +1490,15 @@ void kst_prog_run_written(kst_prog_t *p);
 void kst_prog_run_close(kst_prog_t *p);
 /**
  * @brief What RESTORE gives back as the servo before the run: the servo read
- *        with other values in the run's four fields, those it held before a
+ *        with other values in the runs' five fields, those it held before a
  *        failed run (servo_orig.h).
  *
  * @param p     The programmer state.
- * @param value LEFT ANGLE, RIGHT ANGLE, PULSE LOWER and PULSE UPPER as the
- *              registers hold them; NULL: RESTORE offers no such values.
+ * @param value LEFT ANGLE, RIGHT ANGLE, PULSE LOWER, PULSE UPPER and NEUTRAL
+ *              as the registers hold them, NEUTRAL 0 for not known: it stays
+ *              as read; NULL: RESTORE offers no such values.
  */
-void kst_prog_run_original(kst_prog_t *p, const uint16_t value[4]);
+void kst_prog_run_original(kst_prog_t *p, const uint16_t value[5]);
 /**
  * @brief The file of that servo; "" for none: no card, or the first write not
  *        ended yet.

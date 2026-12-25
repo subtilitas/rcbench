@@ -693,7 +693,7 @@ TEST_CASE(nine_failed_runs_in_the_list)
         r.now[0] = r.now[1] = (uint16_t)(140u + k);
         r.now[2] = 1125u;
         r.now[3] = 2625u;
-        const uint16_t want[4] = { (uint16_t)(20u + k), 30u, 1125u, 2625u };
+        const uint16_t want[SERVO_ORIG_FIELDS] = { (uint16_t)(20u + k), 30u, 1125u, 2625u };
         servo_orig_write(&l, &r, want, 1797000000u);
         servo_orig_landed(&l, want);
         servo_orig_end(&l, false, true, k_side);

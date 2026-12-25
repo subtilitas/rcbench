@@ -1722,6 +1722,14 @@ bool lim_seam_write(uint8_t fam, const uint16_t v[2]);
  *  @param p the two pulses
  *  @return true when the write started; false for a Hitec family */
 bool lim_seam_pulses(uint8_t fam, const uint16_t p[2]);
+/** @brief FINE CENTER's write: KST's NEUTRAL, its record first.
+ *  @param dus NEUTRAL, 0.1us
+ *  @return true when the write started */
+bool lim_seam_center(uint16_t dus);
+/** @brief The three pulses the KST servo holds, by a read that stands.
+ *  @param dus receives NEUTRAL, PULSE LOWER and PULSE UPPER, 0.1us
+ *  @return false where they are not known, after a cut write too */
+bool lim_seam_center_now(uint16_t dus[3]);
 /** @brief LEAVE on the run's programmer.
  *  @param fam the family
  *  @return true when it started */
@@ -1776,6 +1784,14 @@ bool servo_orig_keep_first(uint8_t fam, servo_limrun_servo_t *sv);
  *  @param pulses which of the two
  *  @return false: nothing is to be written */
 bool servo_orig_keep_write(uint8_t fam, const uint16_t v[2], bool pulses);
+/** @brief The same for FINE CENTER's write of a KST servo's NEUTRAL.
+ *  @param dus NEUTRAL, 0.1us
+ *  @return false without a servo read; the write is refused then */
+bool servo_orig_keep_center(uint16_t dus);
+/** @brief FINE CENTER is over; see servo_orig_end_center().
+ *  @param accepted the surface stands straight
+ *  @param open a write of it may be in the servo */
+void servo_orig_keep_end_center(bool accepted, bool open);
 /** @brief The write ended: what the servo holds now, where it was read.
  *  @param fam the run's family */
 void servo_orig_keep_landed(uint8_t fam);

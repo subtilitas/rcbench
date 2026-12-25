@@ -36,6 +36,7 @@
 /** @brief The KST fields a run writes, in servo_orig.h's order. */
 static const kst_field_id_t k_field[SERVO_ORIG_FIELDS] = {
     KST_F_LEFT_ANGLE, KST_F_RIGHT_ANGLE, KST_F_PULSE_LOWER, KST_F_PULSE_UPPER,
+    KST_F_NEUTRAL,
 };
 
 /** @brief The records and their stores. */
@@ -198,8 +199,17 @@ static unsigned shown(const servo_orig_t *o, uint8_t g)
     return (unsigned)hitec_run_to_reg(&h, g, o->value[g]);
 }
 
+/** @brief A record of FINE CENTER alone: nothing but NEUTRAL was sent.
+ *  @param o the record  @return true then */
+static bool center_only(const servo_orig_t *o)
+{
+    return o->value[SERVO_ORIG_F_NEUTRAL] != o->sent[SERVO_ORIG_F_NEUTRAL]
+           && memcmp(o->value, o->sent,
+                     SERVO_ORIG_F_NEUTRAL * sizeof(o->value[0])) == 0;
+}
+
 /** @brief A record's values, on a KST servo with PULSE LOWER and UPPER in
- *         whole us.
+ *         whole us; of FINE CENTER alone, its NEUTRAL.
  *  @param o the record  @param b where they go  @param n its size */
 static void values_of(const servo_orig_t *o, char *b, size_t n)
 {
@@ -207,7 +217,12 @@ static void values_of(const servo_orig_t *o, char *b, size_t n)
     /* Sixteen bits: five digits at most, which the compiler counts. */
     const uint16_t l = (uint16_t)shown(o, SERVO_ORIG_F_LEFT);
     const uint16_t r = (uint16_t)shown(o, SERVO_ORIG_F_RIGHT);
-    if (o->who.family == SERVO_LIMRUN_FAM_KST
+    if (center_only(o)
+        && kst_field_display(KST_F_NEUTRAL, o->value[SERVO_ORIG_F_NEUTRAL],
+                             &lo)) {
+        const uint16_t dus = (uint16_t)lo;
+        (void)snprintf(b, n, "NEUTRAL %u.%uus", dus / 10u, dus % 10u);
+    } else if (o->who.family == SERVO_LIMRUN_FAM_KST
         && kst_field_display(KST_F_PULSE_LOWER, o->value[SERVO_ORIG_F_LOWER],
                              &lo)
         && kst_field_display(KST_F_PULSE_UPPER, o->value[SERVO_ORIG_F_UPPER],
@@ -306,6 +321,30 @@ bool servo_orig_keep_write(uint8_t fam, const uint16_t v[2], bool pulses)
     return true;
 }
 
+bool servo_orig_keep_center(uint16_t dus)
+{
+    uint16_t want[SERVO_ORIG_FIELDS];
+    if (!read_of(SERVO_LIMRUN_FAM_KST, keep.id, &keep.last)) {
+        return false;
+    }
+    memcpy(want, keep.last.now, sizeof(want));
+    if (!kst_field_raw_from_display(KST_F_NEUTRAL, (int32_t)dus,
+                                    &want[SERVO_ORIG_F_NEUTRAL])) {
+        return false;
+    }
+    const time_t now = time(NULL);
+    servo_orig_write(&keep.list, &keep.last, want,
+                     wall_valid((int64_t)now) ? (uint32_t)now : 0u);
+    to_memory();
+    return true;
+}
+
+void servo_orig_keep_end_center(bool accepted, bool open)
+{
+    servo_orig_end_center(&keep.list, accepted, open);
+    to_memory();
+}
+
 const char *servo_orig_keep_file(const char *name)
 {
     servo_orig_file(&keep.list, name);
@@ -367,7 +406,12 @@ static bool holds(const servo_orig_t *o)
 {
     const servo_orig_read_t *r = &keep.last;
     if (o->who.family == SERVO_LIMRUN_FAM_KST) {
-        return memcmp(r->now, o->value, sizeof(r->now)) == 0;
+        /* A NEUTRAL not known is not put back. */
+        return memcmp(r->now, o->value,
+                      SERVO_ORIG_F_NEUTRAL * sizeof(r->now[0])) == 0
+               && (o->value[SERVO_ORIG_F_NEUTRAL] == 0u
+                   || o->value[SERVO_ORIG_F_NEUTRAL]
+                          == r->now[SERVO_ORIG_F_NEUTRAL]);
     }
     for (uint8_t g = 0u; g < 2u; ++g) {
         servo_orig_t is = { .who = r->who };
