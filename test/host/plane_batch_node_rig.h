@@ -63,8 +63,10 @@ static inline void bn_see(void)
 {
     np_see();
     v.bond = (uint8_t)SRVB_BONDED;
-    v.f.panel = run.cut ? RCNODE_SRV_LOST
-                : bn.halted ? RCNODE_SRV_STOPPED : RCNODE_SRV_LINKED;
+    if (!run.cut) {     /* no frame says it: the next link's first ones do */
+        v.f.panel = bn.halted     ? RCNODE_SRV_STOPPED
+                    : np.accepted ? RCNODE_SRV_LINKED : RCNODE_SRV_LOST;
+    }
     uint16_t cmd[RCNODE_SRV_CH];
     if (srvn_screen_take_cmd(cmd)) {
         ble_cmd(cmd);

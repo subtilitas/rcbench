@@ -141,7 +141,8 @@ static void node(void)
             }
             break;
         case RCNODE_OP_SRV_RUN:
-            if (g.w[i].run_on == 0u) {
+            if (g.w[i].run_on == RCNODE_RUN_END
+                || g.w[i].run_on == RCNODE_RUN_NEXT) {
                 s_run = false;
                 memset(&s_go, 0, sizeof(s_go));
                 break;
