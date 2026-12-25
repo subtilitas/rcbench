@@ -109,7 +109,7 @@ typedef enum {
 
 /** @brief Why a load put nothing in force. */
 typedef enum {
-    SBK_WHY_NONE = 0,
+    SBK_WHY_NONE = 0,   /**< no load has failed */
     SBK_WHY_CARD,       /**< the card's answer, an sb_result_t           */
     SBK_WHY_FILE,       /**< the file is refused whole, an sf_err_t       */
     SBK_WHY_ARMED,      /**< the bench was ARMED when the file arrived    */

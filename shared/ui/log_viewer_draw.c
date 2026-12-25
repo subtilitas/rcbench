@@ -70,6 +70,7 @@ void log_viewer_row_text(const log_viewer_file_t *f, log_viewer_row_t *out)
 /**
  * @brief Draws the DELETE question: the box, the file's name and size, CANCEL
  *        and DELETE.
+ * @param c the canvas
  */
 static void render_question(gfx_canvas_t *c)
 {
@@ -131,6 +132,9 @@ static void render_bar(gfx_canvas_t *c)
 /**
  * @brief The empty list's two lines: why it is empty, and what the folder holds
  *        when it does not.
+ * @param why takes the first line
+ * @param n the size of @p why, bytes
+ * @param hint takes the second line, a string that stays
  */
 static void empty_lines(char *why, size_t n, const char **hint)
 {
@@ -163,6 +167,7 @@ static void empty_lines(char *why, size_t n, const char **hint)
 /**
  * @brief Draws the browse view: the tabs, the header, the file list with its
  *        scroll bar and the footer.
+ * @param c the canvas
  */
 static void render_browse(gfx_canvas_t *c)
 {
@@ -316,6 +321,8 @@ static void render_browse(gfx_canvas_t *c)
 /**
  * @brief Returns the label of a number convention: an example of its format,
  *        or AUTO.
+ * @param v the convention
+ * @return the label, the same in every language
  */
 static const char *conv_label(log_conv_t v)
 {
@@ -329,6 +336,7 @@ static const char *conv_label(log_conv_t v)
 /**
  * @brief Draws the import view: what was detected, the column list and the
  *        footer's buttons.
+ * @param c the canvas
  */
 static void render_import(gfx_canvas_t *c)
 {
@@ -577,6 +585,10 @@ void lv_grid_band(gfx_canvas_t *band, int band_y0, int rows)
 /**
  * @brief Draws series @p k's trace into the band of @p rows rows that starts
  *        at row @p band_y0.
+ * @param band the band's own canvas
+ * @param k the series, from 0
+ * @param band_y0 the body line of the band's first row
+ * @param rows the band's height, px
  */
 static void draw_trace_band(gfx_canvas_t *band, int k, int band_y0, int rows)
 {
@@ -593,7 +605,10 @@ static void draw_trace_band(gfx_canvas_t *band, int k, int band_y0, int rows)
     }
 }
 
-/** @brief Returns the pixel column of the cursor. */
+/**
+ * @brief Returns the pixel column of the cursor.
+ * @return the column, -1 with no file or a cursor outside the window
+ */
 static int cursor_x(void)
 {
     if (!s.have_data || s.win_n <= 1 || s.cursor < s.win0 ||
@@ -626,6 +641,7 @@ void log_viewer_summary(char *out, size_t n)
 /**
  * @brief Draws the time plot between the summary and the footer: the
  *        series' chips, the traces in bands, the cursor and the time axis.
+ * @param c the canvas
  */
 static void render_rows(gfx_canvas_t *c)
 {
@@ -749,6 +765,7 @@ static void render_rows(gfx_canvas_t *c)
  *        (lc_render()) or the table (lt_render()), the
  *        footer and MORE's list while it is open; the COMPARE panel in
  *        place of the footer while it is open.
+ * @param c the canvas
  */
 static void render_plot(gfx_canvas_t *c)
 {

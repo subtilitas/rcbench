@@ -56,6 +56,7 @@ static uint16_t g_sup_mv, g_sup_ma;
 static uint8_t g_target;       /* LINK_PG_TARGET as the control task reads */
 static int  g_pin_value = -1;  /* the pin the binding gives CH, or -1: PIN */
 static bool g_pin_unknown;     /* the panel has no pin for any port */
+static uint8_t g_node;         /* the servo node's port that CH is, 0 none */
 
 /* The control task's side of the programmer. */
 static uint32_t g_outcomes;
@@ -213,6 +214,7 @@ static inline void fresh_at(uint32_t t0)
     g_on_us = 0;
     g_target = 1u + CH;
     g_pin_unknown = false;
+    g_node = 0u;
     port_fresh();
     g_ms = t0;
     link_dev_init(&g_dev, k_pages, 1u, NULL, g_ms);
@@ -300,6 +302,7 @@ static inline void publish(void)
     f.armed = g_armed;
     f.card = g_card;
     f.target = g_target;
+    f.node = g_node;
     /* The pins as the binding gives them to the panel. */
     for (uint8_t i = 0; i < LINK_PG_PORTS_MAX; ++i) {
         f.port_pin[i] = hw_pin(NULL, i);

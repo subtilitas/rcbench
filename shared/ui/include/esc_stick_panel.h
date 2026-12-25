@@ -33,7 +33,7 @@
 #include "ui_keypad.h"
 #include "ui_screen.h"
 
-/** The page set MOTOR & ESC opens: the registry's STICK MENU row. */
+/** @brief The page set MOTOR & ESC opens: the registry's STICK MENU row. */
 extern const prog_page_set_t esc_stick_pages;
 
 /**

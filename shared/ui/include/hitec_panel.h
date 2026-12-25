@@ -58,12 +58,17 @@ extern "C" {
 
 /** @brief The tabs. */
 typedef enum {
-    HITEC_PANEL_SERVO = 0,
-    HITEC_PANEL_MOTION,
-    HITEC_PANEL_TRAVEL,
-    HITEC_PANEL_PROTECT,
-    HITEC_PANEL_INFO,
-    HITEC_PANEL_PAGES
+    HITEC_PANEL_SERVO = 0, /**< SERVO: the port, the read, the servo files
+                                and the write */
+    HITEC_PANEL_MOTION,    /**< MOTION: speed and dead band, with the soft
+                                start or the resolution of the series */
+    HITEC_PANEL_TRAVEL,    /**< TRAVEL: neutral, end points and direction; a
+                                D-series servo has FIND and MOVE here */
+    HITEC_PANEL_PROTECT,   /**< PROTECT: fail-safe and overload protection,
+                                with the smart sense of the D series */
+    HITEC_PANEL_INFO,      /**< INFO: model, version and other values that
+                                are read and not written */
+    HITEC_PANEL_PAGES      /**< the number of tabs */
 } hitec_panel_page_t;
 
 /**

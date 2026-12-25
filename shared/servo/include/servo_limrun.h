@@ -223,6 +223,14 @@
  * SERVO_CENTER_LOADED_MA, else as FOUND.  Not at rest in SERVO_CENTER_MAX_MS it ends as
  * ABORTED (SERVO_LIMRUN_WHY_NOT_AT_REST).  Every protection above holds.
  *
+ * FINE CENTER (cfg.fine, servo_fine.h): no search, no read session before
+ * and no file.  The servo is brought to PULSE CENTER and held there (phase
+ * HOLD) for as long as a person sets the linkage; servo_limrun_fine_do()
+ * takes the taps.  The write has a session of its own, SAFE to LEAVE, then
+ * ARMED again and HOLD for the look at it.  The protections above hold but
+ * for the 1.0A rule, which has SERVO_FINE_PUSH_MS there.  Every end asks
+ * SAFE and the output off in the same step.
+ *
  * Pure: fed windows, the programmer's results and the clock, it moves
  * nothing itself.  Its files leave through an outbox (servo_limrun_peek()):
  * LIMITnnn.CSV, one row a position a search judged (servo_limrun_rows.c),
@@ -239,6 +247,7 @@
 #include <stdint.h>
 
 #include "servo_ask.h"
+#include "servo_fine.h"
 #include "servo_limit.h"
 #include "servo_rail.h"
 #include "servo_ramp.h"
@@ -417,6 +426,8 @@ typedef struct {
     servo_ask_cfg_t ask;  /**< what it asks before it writes; zeroed
                                nothing                                  */
     bool     center_only; /**< PULSE CENTER and off; without read      */
+    bool     fine;        /**< FINE CENTER; without read and center_only */
+    uint8_t  fine_sign;   /**< with fine: a servo_fine_sign_t but NONE  */
 
     /* For the report only. */
     char     dut[24];  /**< the servo's name, for the report */
@@ -486,6 +497,8 @@ typedef struct {
                                move alone                                 */
     servo_grav_t grav;    /**< gravity in the angle node's frame; none for
                                another source                          */
+    uint32_t ack_age_ms;  /**< FINE CENTER: since the IOmcu took a
+                               position last, ms                       */
 } servo_limrun_in_t;
 
 /** @brief What the run wants done. */
@@ -505,6 +518,8 @@ typedef struct {
     bool     pulses;      /**< the programmer: PULSE LOWER and PULSE UPPER,
                                0.1us                                      */
     uint16_t pulse_dus[2]; /**< PULSE LOWER and PULSE UPPER, 0.1us       */
+    bool     center;      /**< the programmer: NEUTRAL, FINE CENTER's     */
+    uint16_t center_dus;  /**< with center, 0.1us                         */
     bool     leave;       /**< the programmer: LEAVE                      */
 } servo_limrun_do_t;
 
@@ -540,6 +555,7 @@ typedef enum {
     SERVO_LIMRUN_PH_CENTER,     /**< cfg.center_only: to rest            */
     SERVO_LIMRUN_PH_ASK_END,    /**< an end near the center: its ask waits,
                                      the bench SAFE, the supply off      */
+    SERVO_LIMRUN_PH_HOLD,       /**< cfg.fine: it holds, a person looks  */
 } servo_limrun_phase_t;
 
 /** @brief How a limit run ended. */
@@ -590,6 +606,8 @@ typedef enum {
     SERVO_LIMRUN_WHY_NEAR,          /**< the person left an end near the
                                          center as it is:
                                          servo_limrun_t.end               */
+    SERVO_LIMRUN_WHY_NEW_CENTER,    /**< FINE CENTER: the new NEUTRAL is
+                                         outside the servo's range        */
     SERVO_LIMRUN_WHY_COUNT
 } servo_limrun_why_t;
 
@@ -785,6 +803,7 @@ typedef struct {
 
     servo_limrun_do_t pend;  /**< the calls owed to the caller */
 
+    servo_fine_t fine;      /**< cfg.fine: its states                     */
     servo_ask_t ask;        /**< the asks (servo_ask.h)                   */
     bool     resting;       /**< PH_CENTER: rest_ma and rest_ms hold      */
     int32_t  rest_ma[2];    /**< the least and the most window mean since */
@@ -817,7 +836,8 @@ void servo_limrun_init(servo_limrun_t *r);
  *        set_pulses with a family other than SERVO_LIMRUN_FAM_KST, a
  *        cfg->ask.more past the families or with set_pulses, a first move
  *        without enc_on, or
- *        center_only with read or a first move.
+ *        center_only or fine with read or a first move, or fine with
+ *        center_only or with no sign.
  */
 bool servo_limrun_start(servo_limrun_t *r, const servo_limrun_cfg_t *cfg,
                         uint32_t now_ms);
@@ -1292,6 +1312,27 @@ const char *servo_limrun_reg_name(uint8_t family, uint8_t reg);
  * @return true for a Hitec family; false for KST or a value not in the enum.
  */
 bool servo_limrun_family_pulses(uint8_t family, uint16_t pulse_dus[3]);
+
+/* ------------------------------------------------------------ FINE CENTER */
+
+/** @brief FINE CENTER's state, also after its end.
+ *  @param r Run state.  @return it; NULL for another run */
+const servo_fine_t *servo_limrun_fine(const servo_limrun_t *r);
+/** @brief A person's ask.
+ *  @param r Run state.  @param ask It.  @param now_ms Time, ms.
+ *  @return whether it was taken */
+bool servo_limrun_fine_do(servo_limrun_t *r, servo_fine_ask_t ask,
+                          uint32_t now_ms);
+/** @brief The programmer's answer to CONNECT or to the write.
+ *  @param r Run state, in one of the two.
+ *  @param pulse_dus NEUTRAL, PULSE LOWER and PULSE UPPER as read, 0.1us;
+ *         NULL where they are not known
+ *  @param now_ms Time, ms. */
+void servo_limrun_fine_read(servo_limrun_t *r, const uint16_t pulse_dus[3],
+                            uint32_t now_ms);
+/** @brief The write was refused before it was sent; servo_limrun_refused()
+ *         follows.  @param r Run state. */
+void servo_limrun_fine_refused(servo_limrun_t *r);
 
 #ifdef __cplusplus
 }

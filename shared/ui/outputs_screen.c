@@ -278,6 +278,7 @@ gfx_rect_t ou_dd_rect(void)
 
 /**
  * @brief The list's rows: the protocols, then one PROG PORT entry a port.
+ * @return how many, those not offered counted
  */
 static int pop_rows(void)
 {
@@ -369,20 +370,34 @@ gfx_rect_t ou_cell_rect(int i)
                          CELL_W, CELL_H);
 }
 
-/** @brief Where a COPY S.BUS pin's channel list may stand: the body above
- *         the alert band. */
+/**
+ * @brief Where a COPY S.BUS pin's channel list may stand: the body above
+ *        the alert band.
+ * @return the box, body pixels
+ */
 static gfx_rect_t copy_bounds(void)
 {
     return gfx_rect_make(0, 0, SCREEN_W, OU_FOOT);
 }
 
-/** @brief Whether (@p x, @p y) lies in @p r. */
+/**
+ * @brief Whether (@p x, @p y) lies in @p r.
+ * @param r the rectangle; its right and bottom edges are outside
+ * @param x the column
+ * @param y the line
+ * @return true when it does
+ */
 static bool inside(gfx_rect_t r, int x, int y)
 {
     return x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h;
 }
 
-/** @brief Finds the cell at (@p x, @p y). */
+/**
+ * @brief Finds the cell at (@p x, @p y).
+ * @param x the column, body pixels
+ * @param y the line, body pixels
+ * @return the pin's catalogue entry, -1 for no cell
+ */
 static int cell_at(int x, int y)
 {
     /* Once, not per pin: the count is a board-table lookup and this runs on
@@ -481,6 +496,7 @@ static void leave(void)
 /**
  * @brief The home tag closes an open protocol list without choosing; with none
  * open it leaves the screen.
+ * @return true when it closed a list or a card, false to leave the screen
  */
 static bool back(void)
 {
@@ -522,7 +538,10 @@ static void unbind_all(void)
     changed();
 }
 
-/** @brief Runs the screen for one frame. */
+/**
+ * @brief Runs the screen for one frame.
+ * @param dt_s the frame's time, s
+ */
 static void tick(float dt_s)
 {
     outputs_port_tick();
@@ -599,7 +618,10 @@ static bool spoken_for(uint8_t index)
            || ou_iface_taken(index) != OUTPUTS_IFACE_NONE;
 }
 
-/** @brief Takes a touch event of the screen. */
+/**
+ * @brief Takes a touch event of the screen.
+ * @param evt the event; NULL is ignored
+ */
 static void event(const touch_event_t *evt)
 {
     if (evt == NULL) {

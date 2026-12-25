@@ -3191,6 +3191,155 @@ TEST_CASE(the_record_names_a_pin_of_the_coprocessor_only)
     }
 }
 
+/* RESTORE of a run's values takes a servo with another NEUTRAL for the run's
+ * only where the run wrote one. */
+TEST_CASE(a_runs_values_name_neutral_only_where_it_wrote_it)
+{
+    static const kst_field_id_t k_f[5] = {
+        KST_F_LEFT_ANGLE, KST_F_RIGHT_ANGLE, KST_F_PULSE_LOWER,
+        KST_F_PULSE_UPPER, KST_F_NEUTRAL,
+    };
+    for (int wrote = 0; wrote < 2; ++wrote) {
+        uint16_t v[5];
+        up_enabled();
+        for (unsigned i = 0u; i < 5u; ++i) {
+            v[i] = kst_field_get(kst_prog_servo(&g_p), k_f[i]);
+        }
+        v[4] = wrote != 0 ? v[4] : 0u;
+        v[0] = (uint16_t)(v[0] - 5u);   /* something to put back */
+        kst_prog_run_original(&g_p, v);
+        CHECK(kst_prog_restore_offered(&g_p, KST_PROG_FROM_RUN));
+        uint16_t other = 0u;
+        CHECK(kst_field_raw_from_display(KST_F_NEUTRAL, 15060, &other));
+        CHECK(kst_field_set(&g_p.servo, KST_F_NEUTRAL, other));
+        CHECK_EQ(kst_prog_restore_offered(&g_p, KST_PROG_FROM_RUN),
+                 wrote != 0);
+        /* The next run holds the servo anew: nothing of this one's. */
+        CHECK(kst_prog_run_hold(&g_p));
+        CHECK(kst_field_set(&g_p.servo, KST_F_LEFT_ANGLE, v[0]));
+        CHECK(kst_prog_restore_offered(&g_p, KST_PROG_FROM_RUN));
+        CHECK(kst_field_set(&g_p.servo, KST_F_NEUTRAL, v[4]));
+        CHECK(!kst_prog_restore_offered(&g_p, KST_PROG_FROM_RUN));
+        kst_prog_run_neutral(&g_p);
+        CHECK(kst_prog_restore_offered(&g_p, KST_PROG_FROM_RUN));
+    }
+}
+
+/* A write on a servo node's port names that port: the node's programming port
+ * is the bench's PROG PORT 1 by its number alone, and the servo read there is
+ * another one. */
+TEST_CASE(a_record_of_a_nodes_port_is_not_the_benchs)
+{
+    char text[KST_PROG_FILE_MAX];
+    kst_prog_t p, w;
+
+    fresh_at(0u);
+    g_node = 3u;
+    link_up();
+    CHECK_EQ(kst_prog_connect(&g_p, CH), KST_PROG_MSG_NONE);
+    settle();
+    CHECK_EQ(kst_prog_type_set(&g_p, kst_prog_type_guess(&g_p)),
+             KST_PROG_MSG_NONE);
+    CHECK_EQ(kst_prog_enable(&g_p, true), KST_PROG_MSG_NONE);
+    edit(KST_F_DUTY, 200);
+    CHECK_EQ(kst_prog_write(&g_p), KST_PROG_MSG_NONE);
+    frames(2);
+    CHECK(kst_prog_journal(&g_p));
+    CHECK(kst_prog_journal_at(&g_p, 3u, CH, PIN));
+    CHECK(!kst_prog_journal_at(&g_p, 0u, CH, PIN));
+    CHECK(!kst_prog_journal_at(&g_p, 4u, CH, PIN));
+    CHECK_EQ(kst_prog_journal_port(&g_p), CH);
+    const size_t len = kst_prog_file_text(&g_p, text, sizeof(text));
+    CHECK(strncmp(text, "RCBENCH KST 3\n", 14u) == 0);
+    CHECK(strstr(text, "\nnode=3\ncheck=") != NULL);
+    kst_prog_init(&p);
+    CHECK(kst_prog_file_whole(text, len));
+    CHECK(kst_prog_file_load(&p, text, len));
+    CHECK(kst_prog_journal_at(&p, 3u, CH, PIN));
+    CHECK_EQ(kst_prog_journal_port(&p), CH);
+    CHECK_EQ(kst_prog_journal_pin(&p), PIN);
+    /* The same image on the same port number: of the node, or of the bench. */
+    for (unsigned node = 0u; node < 4u; ++node) {
+        p.have_servo = true;
+        p.servo = p.journal_img;
+        p.port = CH;
+        p.node = (uint8_t)node;
+        CHECK(kst_prog_file_load(&p, text, len));
+        CHECK_EQ(kst_prog_journal_other(&p), node != 3u);
+    }
+    /* A node has S1 to S9. */
+    for (unsigned node = 1u; node < 16u; ++node) {
+        w = g_p;
+        w.journal_node = (uint8_t)node;
+        const size_t n = kst_prog_file_text(&w, text, sizeof(text));
+        CHECK_EQ(kst_prog_file_whole(text, n), node <= KST_PROG_NODE_PORTS);
+    }
+    /* The bench's own write after it: version 2. */
+    w = g_p;
+    w.journal_node = 0u;
+    CHECK(kst_prog_file_text(&w, text, sizeof(text)) != 0u);
+    CHECK(strncmp(text, "RCBENCH KST 2\n", 14u) == 0);
+    CHECK(strstr(text, "node=") == NULL);
+}
+
+/* A record of version 2 written on S3 by an image that did not name the node:
+ * the servo there is the record's, told by the GPIO, and the old values go
+ * back.  On another GPIO of the node it is not. */
+TEST_CASE(an_older_record_of_a_nodes_port_is_restored_there)
+{
+    char text[KST_PROG_FILE_MAX];
+    for (int its = 0; its < 2; ++its) {
+        kst_prog_t w;
+        kst_prog_restore_t plan;
+        fresh_at(0u);
+        g_node = 3u;
+        const kst_image_t sv = sim_bench_image();
+        kst_prog_init(&w);
+        w.journal = true;
+        w.journal_port = CH;
+        w.journal_pin = its != 0 ? PIN : PIN + 1u;
+        w.journal_img = sv;
+        CHECK(kst_field_set(&w.journal_img, KST_F_DUTY, 200u));
+        w.journal_target = sv;
+        const size_t len = kst_prog_file_text(&w, text, sizeof(text));
+        CHECK(strncmp(text, "RCBENCH KST 2\n", 14u) == 0);
+        CHECK(kst_prog_file_load(&g_p, text, len));
+        /* Kept as it is while nobody writes. */
+        char again[KST_PROG_FILE_MAX];
+        CHECK_EQ(kst_prog_file_text(&g_p, again, sizeof(again)), len);
+        CHECK_STR_EQ(again, text);
+        CHECK(kst_prog_journal_at(&g_p, 0u, CH, PIN));
+        link_up();
+        CHECK_EQ(kst_prog_connect(&g_p, CH), KST_PROG_MSG_NONE);
+        settle();
+        CHECK_EQ(kst_prog_journal_other(&g_p), its == 0);
+        CHECK_EQ(kst_prog_journal_at(&g_p, 3u, CH, PIN), its != 0);
+        const kst_prog_msg_id_t m =
+            kst_prog_restore_plan(&g_p, KST_PROG_FROM_JOURNAL, &plan);
+        CHECK_EQ(m == KST_PROG_MSG_JOURNAL_OTHER, its == 0);
+        CHECK_EQ(kst_prog_journal_asks(&g_p),
+                 its != 0 ? KST_PROG_MSG_JOURNAL_DONE : KST_PROG_MSG_NONE);
+    }
+}
+
+/* A panel that starts on a session on S3: its writes name S3. */
+TEST_CASE(a_session_found_at_the_start_has_its_node)
+{
+    up();
+    CHECK_EQ(g_p.node, 0u);
+    g_node = 3u;
+    frame();
+    CHECK_EQ(g_p.node, 0u);     /* its own session: the CONNECT's port */
+    kst_link_init(&g_k);
+    prog_fresh();
+    g_outcomes = 0;
+    g_answer_id = 0;
+    link_up();
+    frames(600);
+    CHECK_EQ(kst_prog_state(&g_p), KST_PROG_PROGRAMMING);
+    CHECK_EQ(g_p.node, 3u);
+}
+
 /* The pin is the one of the port the write went through, as the feed has
  * it at the write; a port the binding gives no pin records none. */
 TEST_CASE(the_journal_records_the_pin_of_its_port_at_the_write)
@@ -5109,7 +5258,7 @@ TEST_CASE(a_locked_restore_with_no_servo_read_records_the_pin_of_its_port)
         const char *line;
     } k[] = {
         { false, true,  13u, 13u,             "\nport=0\npin=0D\ncheck=" },
-        { true,  true,  9u,  9u,              "\nport=0\npin=09\ncheck=" },
+        { true,  true,  9u,  9u,              "\nport=0\npin=09\nnode=3\ncheck=" },
         { true,  false, 13u, KST_PROG_NO_PIN, "\nport=0\npin=FF\ncheck=" },
     };
 
@@ -5160,8 +5309,10 @@ TEST_CASE(a_locked_restore_with_no_servo_read_records_the_pin_of_its_port)
         CHECK_EQ(kst_prog_restore_plan(&g_p, KST_PROG_FROM_SESSION, &plan),
                  KST_PROG_MSG_NONE);
         CHECK_EQ(kst_prog_enable(&g_p, true), KST_PROG_MSG_NONE);
+        g_p.node = (uint8_t)(i == 1u ? 3u : 0u);
         CHECK_EQ(kst_prog_restore(&g_p, &plan), KST_PROG_MSG_NONE);
         CHECK(kst_prog_journal(&g_p));
+        CHECK_EQ(kst_prog_journal_at(&g_p, 3u, CH, PIN), i == 1u);
         CHECK_EQ(kst_prog_journal_pin(&g_p), k[i].want);
         n = kst_prog_file_take(&g_p, out, sizeof(out));
         CHECK(n > 0u);
@@ -5616,6 +5767,10 @@ int main(void)
     RUN(a_file_that_is_not_whole_changes_nothing);
     RUN(a_record_of_version_1_stands_and_names_its_port);
     RUN(the_record_names_a_pin_of_the_coprocessor_only);
+    RUN(a_runs_values_name_neutral_only_where_it_wrote_it);
+    RUN(a_record_of_a_nodes_port_is_not_the_benchs);
+    RUN(an_older_record_of_a_nodes_port_is_restored_there);
+    RUN(a_session_found_at_the_start_has_its_node);
     RUN(the_journal_records_the_pin_of_its_port_at_the_write);
     RUN(the_journal_records_a_pin_up_to_gp47_only);
     RUN(the_file_is_written_once_per_change_and_only_to_a_card);

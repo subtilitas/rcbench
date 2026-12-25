@@ -197,6 +197,8 @@ void mo_end_drag(void)
  * Into LIVE: 0%, for an arm the hold did not ask for, as for a stick run
  * on PROGRAM.  The hold returned the slider to zero when it asked, and only
  * the application's hook can have set it since.
+ * @param edge what the change did to LIVE
+ * @param before the state before it
  */
 static void value_edge(ui_value_edge_t edge, ui_value_state_t before)
 {
@@ -699,6 +701,7 @@ static void enter(void)
  * list, the models to the makers, the makers out of the session to
  * PROGRAM's list.  The tasks are siblings, not levels: otherwise the tag
  * leaves the screen, which switches the bench to SAFE (leave()).
+ * @return true when it closed something, false to leave the screen
  */
 static bool back(void)
 {

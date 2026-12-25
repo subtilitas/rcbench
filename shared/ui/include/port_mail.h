@@ -58,7 +58,10 @@ typedef struct {
     unsigned    ui_epoch;   /**< UI task: the epoch of the view drawn     */
 } port_mail_t;
 
-/** Nothing known and no ask. */
+/**
+ * @brief The meta word while nothing is known: count 0xFF, function 7 (not
+ *        known) for each of the 4 ports, epoch 0.
+ */
 #define PORT_MAIL_META_UNKNOWN 0x00FF7777u
 /** @brief The mail with nothing known and no ask. */
 #define PORT_MAIL_INIT { 0xFFFFFFFFu, PORT_MAIL_META_UNKNOWN, 0u, 0u, 0u, \

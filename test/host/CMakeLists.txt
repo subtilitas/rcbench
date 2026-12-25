@@ -927,6 +927,7 @@ foreach(suite
     servo_error_safe
     servo_family_pick
     servo_fed_gate
+    servo_fine
     servo_gap
     servo_hub
     servo_id
@@ -1203,6 +1204,7 @@ rcbench_suite(plane_sum)
 # Whole batches on a simulated plane, by the PLANE screen's controls.
 rcbench_suite(plane_batch_run)
 rcbench_suite(plane_batch_end)
+rcbench_suite(plane_batch_fine)
 rcbench_suite(plane_batch_ways)
 rcbench_suite(plane_batch_axis)
 rcbench_suite(plane_batch_sum)
@@ -1215,7 +1217,7 @@ rcbench_suite(plane_batch_guard)
 rcbench_suite(plane_stop_fingers)
 rcbench_suite(plane_batch_fault_rauto)
 rcbench_suite(plane_batch_fault_limit)
-foreach(t servo_run_row servo_node_line plane_batch_hitec plane_batch_guard plane_stop_fingers plane_batch_run plane_batch_end plane_batch_ways plane_batch_axis plane_batch_sum plane_sum_page plane_batch_fault_rauto
+foreach(t servo_run_row servo_node_line plane_batch_hitec plane_batch_guard plane_stop_fingers plane_batch_run plane_batch_end plane_batch_fine plane_batch_ways plane_batch_axis plane_batch_sum plane_sum_page plane_batch_fault_rauto
           plane_batch_fault_limit)
     target_include_directories(test_${t} PRIVATE
         "${CMAKE_CURRENT_SOURCE_DIR}/../../shared/ui")
@@ -2567,6 +2569,10 @@ target_include_directories(test_servo_run_ask PRIVATE
 rcbench_suite(servo_run_center)
 target_sources(test_servo_run_center PRIVATE servo_run_probe.c)
 target_include_directories(test_servo_run_center PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../shared/ui")
+rcbench_suite(servo_run_fine)
+target_sources(test_servo_run_fine PRIVATE servo_run_probe.c)
+target_include_directories(test_servo_run_fine PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/../../shared/ui")
 rcbench_suite(servo_run_code)
 target_sources(test_servo_run_code PRIVATE servo_run_probe.c)
