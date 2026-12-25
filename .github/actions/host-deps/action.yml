@@ -2,6 +2,13 @@ name: Host build dependencies
 description: >-
   The compiler, build tools, fonts and Python packages the host suite and
   the checks that render screens need.  Runs after the checkout.
+inputs:
+  valgrind:
+    description: >-
+      Install valgrind too, for the frame cost.  It needs libc6-dbg of the
+      exact C library, so apt then downloads about 20MB of the C library's
+      packages whenever the runner image is behind the archive.
+    default: 'false'
 runs:
   using: composite
   steps:
@@ -16,15 +23,17 @@ runs:
       uses: actions/cache@v6
       with:
         path: ~/.apt-archives
-        key: apt-host-deps-${{ runner.os }}-${{ hashFiles('.github/actions/host-deps/action.yml') }}
+        key: apt-host-deps-${{ runner.os }}-valgrind-${{ inputs.valgrind }}-${{ hashFiles('.github/actions/host-deps/action.yml') }}
 
     - name: Install build dependencies
       shell: bash
+      env:
+        MORE: ${{ inputs.valgrind == 'true' && 'valgrind' || '' }}
       run: |
         mkdir -p ~/.apt-archives/partial
         sudo apt-get install -y --no-install-recommends \
           -o Dir::Cache::Archives="$HOME/.apt-archives" \
-          cmake ninja-build gcc fonts-dejavu-core valgrind zlib1g-dev
+          cmake ninja-build gcc fonts-dejavu-core zlib1g-dev $MORE
         # apt writes as root; the cache step saves as the runner's user.
         sudo chown -R "$(id -u):$(id -g)" ~/.apt-archives
         python3 -m pip install pillow==12.3.0

@@ -75,8 +75,11 @@ def test_files_of_one_name_share_a_shard():
      "job cppcheck-shared has no shard list")])
 def test_a_wrong_matrix_is_named(old, new, said):
     """A shard left out, run twice, out of range, or no list."""
-    assert CI.count(old) == 1
-    out = ci_shards.problems(CI.replace(old, new), ci_shards.tracked())
+    # The matrix of host-sanitizers, a job before these, can read the same.
+    before, job, rest = CI.partition("\n  clang-tidy:\n")
+    assert rest.count(old) == 1
+    out = ci_shards.problems(before + job + rest.replace(old, new),
+                             ci_shards.tracked())
     assert any(said in line for line in out)
 
 
