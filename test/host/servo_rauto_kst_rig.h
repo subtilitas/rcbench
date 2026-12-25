@@ -86,6 +86,16 @@ static struct {
     unsigned p5_ons, p5_offs;
     /* ARM dropped by the bench, whatever asks it. */
     bool no_arm;
+    bool no_ack;            /* the IOmcu takes no position any more */
+    /* The position as shared/outputs/servo_link.c holds it: written as the
+     * command is taken, armed or not, said again every 100ms
+     * (SERVO_HOLD_MS), and forgotten at RELEASE, ARM and DISARM.  The
+     * acknowledgement lands RA_ACK_MS after a write, and its time is the
+     * only one the screen is told (servo_link_position_ms()). */
+    bool pos_held, pos_out;
+    uint32_t pos_next, pos_lands, pos_ms;
+    bool pd_poll;           /* the PD mini is read every 100ms, and an OFF
+                               under a port's hold keeps its ON away */
     unsigned pd_ons;        /* the supply's ON taken */
     /* The servo rail as the INA3221 reads it: 6000mV while its supply is
      * on, 0V while off -- the carrier's PROG 5V as the box reads it back,
@@ -181,6 +191,32 @@ static inline void ra_drain(void)
 
 static inline void ra_pd_reading(bool on);
 
+/** @brief From a position's write to its acknowledgement, ms. */
+#define RA_ACK_MS 20u
+
+/** @brief servo_link.c writes the position now.  @param now_ms Time, ms */
+static inline void ra_pos_write(uint32_t now_ms)
+{
+    ra.pos_next = now_ms + 100u;
+    if (!ra.no_ack && !ra.pos_out) {
+        ra.pos_out = true;
+        ra.pos_lands = now_ms + RA_ACK_MS;
+    }
+}
+
+/** @brief The position's refresh and its acknowledgement.
+ *  @param now_ms Time, ms */
+static inline void ra_pos(uint32_t now_ms)
+{
+    if (ra.pos_out && (int32_t)(now_ms - ra.pos_lands) >= 0) {
+        ra.pos_out = false;
+        ra.pos_ms = ra.pos_lands;
+    }
+    if (ra.pos_held && (int32_t)(now_ms - ra.pos_next) >= 0) {
+        ra_pos_write(now_ms);
+    }
+}
+
 /* What the panel does with the screen's commands. */
 static inline void ra_commands(void)
 {
@@ -195,7 +231,9 @@ static inline void ra_commands(void)
     while (servo_screen_take(&c)) {
         ra.rng_lo = c.min_us;
         ra.rng_hi = c.max_us;
+        ra.pos_held = c.kind == SERVO_CMD_POSITION;
         if (c.kind == SERVO_CMD_POSITION) {
+            ra_pos_write(g_rig.ms);
             /* The pulse as shared/outputs/servo_link.c puts it on the
              * pin: held to the range the command carries, 1000us to
              * 2000us for one that names none. */
@@ -241,6 +279,8 @@ static inline void ra_commands(void)
         if (sc.off) {
             ra.offs++;
             g_rig.sup_on = false;
+            g_rig.sup_off_held = ra.pd_poll
+                                 && kst_prog_state(M) != KST_PROG_PWM;
         } else if (sc.on && ra_failsafe()) {
             ra.refused++;       /* the IOmcu refuses it: stays off */
         } else if (sc.on) {
@@ -408,6 +448,11 @@ static inline void ra_ms(uint32_t ms)
         } else if (ra.enc && g_rig.ms % 40u == 0u) {
             ra_encoder();
         }
+        if (ra.pd_poll && g_rig.ms % 100u == 0u) {
+            g_rig.sup_off_held = g_rig.sup_off_held
+                                 && kst_prog_state(M) != KST_PROG_PWM;
+            ra_pd_reading(g_rig.sup_on);
+        }
         if (g_rig.ms % 20u == 0u) {
             servo_screen_clock(g_rig.ms);
             ra_p5();
@@ -422,6 +467,16 @@ static inline void ra_ms(uint32_t ms)
                                        && !kst_panel_holds_port()
                                        && (!ra.port_rule || ra.port_pwm));
             ra_commands();
+            if (g_rig.armed != ra.armed) {
+                /* The programmer's feed is read after ARMED in a frame
+                 * (panel_frame.c): never older than what the screen has. */
+                g_rig.armed = ra.armed;
+                kst_prog_feed_t f;
+                rig_feed_now(&f);
+                kst_panel_feed(&f);
+            }
+            ra_pos(g_rig.ms);
+            servo_screen_set_position_ms(ra.pos_ms);
             scr->tick(0.02f);
             servo_screen_service();
             ra_drain();

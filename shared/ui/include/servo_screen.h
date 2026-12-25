@@ -1153,6 +1153,13 @@ void servo_screen_set_link(bool up);
  * @param faults the times a fault bit came
  */
 void servo_screen_set_lost(uint32_t links, uint32_t faults);
+/**
+ * @brief When the IOmcu took a position last (servo_link_position_ms()):
+ *        FINE CENTER ends once that is SERVO_FINE_ACK_MS old.
+ *
+ * @param ms the time, on the screens' clock, ms
+ */
+void servo_screen_set_position_ms(uint32_t ms);
 
 /**
  * @brief Whether a run is under way, for the application and tests.

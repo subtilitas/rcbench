@@ -46,6 +46,7 @@ static int checks_of(servo_run_kind_t kind)
     switch (kind) {
     case SERVO_RUN_RAUTO: return rauto_checks();
     case SERVO_RUN_LIMIT:
+    case SERVO_RUN_FINE:
     case SERVO_RUN_CENTER: return lim_checks();
     case SERVO_RUN_TEST:  return test_checks();
     default:              return 0;
@@ -63,6 +64,7 @@ static const char *check_of(servo_run_kind_t kind, int k)
     switch (kind) {
     case SERVO_RUN_RAUTO: return rauto_check(k);
     case SERVO_RUN_LIMIT:
+    case SERVO_RUN_FINE:
     case SERVO_RUN_CENTER: return lim_check(k);
     case SERVO_RUN_TEST:  return test_check(k);
     default:              return NULL;
@@ -80,6 +82,7 @@ static bool fixes(servo_run_kind_t kind, const char *why)
     switch (kind) {
     case SERVO_RUN_RAUTO: return rauto_seq_fixes(why);
     case SERVO_RUN_LIMIT:
+    case SERVO_RUN_FINE:
     case SERVO_RUN_CENTER: return lim_seq_fixes(why);
     case SERVO_RUN_TEST:  return test_seq_fixes(why);
     default:              return false;
@@ -97,6 +100,7 @@ static int row_of(servo_run_kind_t kind, const char *why)
     switch (kind) {
     case SERVO_RUN_RAUTO: return (int)rauto_row_of(why);
     case SERVO_RUN_LIMIT:
+    case SERVO_RUN_FINE:
     case SERVO_RUN_CENTER: return (int)lim_row_of(why);
     default:              return (int)test_row_of(why);
     }
@@ -107,6 +111,7 @@ bool svs_run_going(servo_run_kind_t kind)
     switch (kind) {
     case SERVO_RUN_RAUTO: return servo_rauto_running(&s.ra.run);
     case SERVO_RUN_LIMIT:
+    case SERVO_RUN_FINE:
     case SERVO_RUN_CENTER: return servo_limrun_running(&s.lim);
     case SERVO_RUN_TEST:  return servo_test_running(&s.test);
     default:              return false;
