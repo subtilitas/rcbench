@@ -95,7 +95,11 @@ uint32_t log_cadence_lost(const log_cadence_t *c)
 }
 
 /** @brief log_cadence_held_t's st. */
-enum { HELD_NOT = 0, HELD_RUN, HELD_TAIL };
+enum {
+    HELD_NOT = 0, /**< a person's                          */
+    HELD_RUN,     /**< a servo run's                       */
+    HELD_TAIL     /**< SAFE after it, its supply still on  */
+};
 
 bool log_cadence_held(log_cadence_held_t *h, bool run, bool armed,
                       bool supply_on, uint32_t now_ms)
