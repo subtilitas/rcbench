@@ -6,6 +6,18 @@ history is in git.
 
 ## Unreleased
 
+- Safety: `PORT OFF`, `RAIL OFF` and `ALL OFF` pressed on the servo node itself end a CONNECT, a LEAVE
+  and a run of the panel on it, as an OFF at the panel does. The panel and the servo node both need
+  this release: with one of them older an OFF on the node still does not last through a CONNECT from
+  the panel, and a STOP on the node does.
+- Safety: an OFF pressed in the 1 to 2s before a run's CONNECT ends the run. The run's CONNECT switched
+  the output on again, PROG 5V of the carrier among them. That is every run on SERVO, SERVO NODE >
+  TEST, READ ALL 9 and a batch's ports.
+- Safety: a supply output that is on though no screen switched it on, as after a restart of the panel
+  alone, goes off as SUPPLY, SERVO, MOTOR & ESC (ESC STICK) or RECEIVER is left, and the band says so. It stays
+  while a programming port holds it, a run is under way or PASS-THROUGH is on.
+- `The supply was switched off after CONNECT and stays off` shows for the CONNECT and its first read. A
+  later read, or a supply that fails in the session, says its own reason.
 - SERVO > PLANE > BATCH on an RSN9: the 2s hold on the panel starts a servo's run alone, with the
   panel paired and APP MODE on. The node arms for that run, port and voltage only; without port switches on it
   every servo plugged in gets the voltage. An older node or

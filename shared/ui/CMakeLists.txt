@@ -197,6 +197,7 @@ set(SRCS
     prog5v_box.c
     on_clear.c
     run_span.c
+    off_press.c
     supply_refusal.c
     prog_choice.c
     sensors_pane.c

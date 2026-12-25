@@ -723,6 +723,7 @@ static unsigned cut_after_the_hold(int by)
         up_am_rig();
         model_up();
         CHECK_EQ(esc_prog_connect(&g_m, &k_conn), ESC_PROG_MSG_NONE);
+        CHECK(esc_prog_connecting(&g_m));
         model_run(at);
         if (reg(LINK_EW_OP) == LINK_ESC_OP_ENTER) {
             break;
@@ -758,8 +759,25 @@ TEST_CASE(an_error_or_an_off_after_the_hold_switches_no_supply_on)
     }
 }
 
+/* An OFF in a session that has read names no CONNECT: the operation it cuts
+ * says that the supply went. */
+TEST_CASE(an_off_after_the_first_read_is_not_the_connects)
+{
+    up_am_rig();
+    model_up();
+    connected();
+    CHECK(!esc_prog_connecting(&g_m) && !esc_prog_connecting(NULL));
+    ++g_offs;
+    g.v.asked_on = false;
+    g.v.on = false;
+    g.v.off = true;
+    model_run(300u);
+    CHECK_EQ(esc_prog_message(&g_m, NULL), ESC_PROG_MSG_SUPPLY);
+}
+
 int main(void)
 {
+    RUN(an_off_after_the_first_read_is_not_the_connects);
     RUN(an_error_or_an_off_after_the_hold_switches_no_supply_on);
     RUN(connect_is_open_enter_read);
     RUN(what_a_connect_refuses_with_nothing_sent);

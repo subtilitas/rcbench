@@ -426,9 +426,7 @@ static void take_stream(srv_node_t *c, const uint8_t *data, size_t len,
     if (c->have_frame && c->frame.tripped == 0u && p.u.srv.tripped != 0u) {
         trip(c, &p.u.srv);
     }
-    c->frame = p.u.srv;
-    c->frame_ms = now_ms;
-    c->have_frame = true;
+    srv_node_frame_in(c, &p.u.srv, now_ms);
     srv_node_off_judge(c);
     c->events |= p.u.srv.events;
     c->ev_new |= p.u.srv.events;

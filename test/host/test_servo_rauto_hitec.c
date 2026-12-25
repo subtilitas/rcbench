@@ -27,10 +27,10 @@
  * it. */
 static float defl_at(uint16_t us)
 {
-    const uint16_t keep = hl.cmd;
-    hl.cmd = us;
+    const uint16_t keep = hlp.cmd;
+    hlp.cmd = us;
     const float d = fabsf((float)hl_horn() - 1500.0f) * HL_DEG_PER_US;
-    hl.cmd = keep;
+    hlp.cmd = keep;
     return d;
 }
 
@@ -50,10 +50,10 @@ static void ha_setup(bool classic)
     servo_sim_defaults(&sc);
     sc.stop_lo_us = 700u;
     sc.stop_hi_us = 2300u;
-    servo_sim_init(&hl.sv, &sc);
-    hl.sv.position_us = 1500.0f;
-    hl.last_raw = -100;
-    hl.enc = true;
+    servo_sim_init(&hlp.sv, &sc);
+    hlp.sv.position_us = 1500.0f;
+    hlp.last_raw = -100;
+    hlp.enc = true;
     settings_set(SET_ENC_EN, 1.0f);
     settings_set(SET_ENC_CENTER, (float)HL_CENTER_COUNT);
     /* RUDDER AUTO's own SERVO; the HITEC page stays at D SERIES and LIMIT
@@ -104,16 +104,16 @@ TEST_CASE(auto_lands_a_d_series_servo_within_tolerance)
     CHECK_STR_EQ(rauto_line(2, b, sizeof(b)), "SERVO HITEC D SERIES");
     ha_run_out();
     CHECK(!servo_screen_rauto_running());
-    CHECK(strstr(hl.report, "PASS") != NULL);
-    CHECK(strstr(hl.report, "Hitec D") != NULL);
+    CHECK(strstr(hlp.report, "PASS") != NULL);
+    CHECK(strstr(hlp.report, "Hitec D") != NULL);
     /* The end points as the HITEC page shows them: positions in counts,
      * 8192 the center (4841 and 4811 from NEUTRAL). */
-    CHECK(strstr(hl.report, "LEFT END (0xB2): 3351 before") != NULL);
-    CHECK(strstr(hl.report, "RIGHT END (0xB0): 13003 before") != NULL);
-    CHECK(strstr(hl.report, "after (counts); moves the 1000us side") != NULL);
+    CHECK(strstr(hlp.report, "LEFT END (0xB2): 3351 before") != NULL);
+    CHECK(strstr(hlp.report, "RIGHT END (0xB0): 13003 before") != NULL);
+    CHECK(strstr(hlp.report, "after (counts); moves the 1000us side") != NULL);
     /* The head names no unit: each line carries its own. */
-    CHECK(strstr(hl.report, "\nPROGRAMMING (end points)\n") != NULL);
-    CHECK(strstr(hl.report, "unit not known") == NULL);
+    CHECK(strstr(hlp.report, "\nPROGRAMMING (end points)\n") != NULL);
+    CHECK(strstr(hlp.report, "unit not known") == NULL);
     {
         char line[96];
         snprintf(line, sizeof(line), "%s: 3351>%u, 13003>%u counts",
@@ -121,11 +121,11 @@ TEST_CASE(auto_lands_a_d_series_servo_within_tolerance)
                  (unsigned)g_drv.dreg[0xB0]);
         CHECK_STR_EQ(rauto_line(1, b, sizeof(b)), line);
     }
-    CHECK(strstr(hl.report, "Pulse write") == NULL);
+    CHECK(strstr(hlp.report, "Pulse write") == NULL);
     /* The search at margin 0: out to 1000us and 2000us, both free. */
-    CHECK(strstr(hl.report, "LIMIT SEARCH (pulse, current, angle)") != NULL);
-    CHECK(strstr(hl.report, "Low end:        free to 1000us") != NULL);
-    CHECK(strstr(hl.report, "High end:       free to 2000us") != NULL);
+    CHECK(strstr(hlp.report, "LIMIT SEARCH (pulse, current, angle)") != NULL);
+    CHECK(strstr(hlp.report, "Low end:        free to 1000us") != NULL);
+    CHECK(strstr(hlp.report, "High end:       free to 2000us") != NULL);
     /* Both ends within 0.5° of 22°, moved toward NEUTRAL in counts. */
     CHECK(fabsf(defl_at(1000u) - 22.0f) <= 0.5f);
     CHECK(fabsf(defl_at(2000u) - 22.0f) <= 0.5f);
@@ -134,8 +134,8 @@ TEST_CASE(auto_lands_a_d_series_servo_within_tolerance)
     CHECK_EQ(g_drv.dreg[0xC2], 8192u);
     /* One backup file before the first write; the end as every end. */
     CHECK_EQ(g_files_saves, 1u);
-    CHECK(!hl.armed);
-    CHECK(hl.disarms >= 1u);
+    CHECK(!hlp.armed);
+    CHECK(hlp.disarms >= 1u);
     CHECK(!hitec_prog_write_on(model()));
     CHECK_EQ(hitec_prog_state(model()), HITEC_PROG_PWM);
 }
@@ -149,9 +149,9 @@ TEST_CASE(auto_on_a_classic_servo_writes_8_bit_cells_within_lo_hi)
     ha_hold_start();
     CHECK(servo_screen_rauto_running());
     ha_run_out();
-    CHECK(strstr(hl.report, "PASS") != NULL);
-    CHECK(strstr(hl.report, "LEFT END (CELL 0x14): 162 before") != NULL);
-    CHECK(strstr(hl.report, "RIGHT END (CELL 0x13): 194 before") != NULL);
+    CHECK(strstr(hlp.report, "PASS") != NULL);
+    CHECK(strstr(hlp.report, "LEFT END (CELL 0x14): 162 before") != NULL);
+    CHECK(strstr(hlp.report, "RIGHT END (CELL 0x13): 194 before") != NULL);
     CHECK(fabsf(defl_at(1000u) - 22.0f) <= 0.5f);
     CHECK(fabsf(defl_at(2000u) - 22.0f) <= 0.5f);
     /* The left cell had to rise to reach its goal; both stay 8-bit. */
@@ -164,10 +164,10 @@ TEST_CASE(auto_on_a_classic_servo_writes_8_bit_cells_within_lo_hi)
     ha_hold_start();
     CHECK(servo_screen_rauto_running());
     ha_run_out();
-    CHECK(strstr(hl.report, "FAIL") != NULL);
-    CHECK(strstr(hl.report, servo_str(SERVO_STR_RA_WHY_LIMIT)) != NULL);
+    CHECK(strstr(hlp.report, "FAIL") != NULL);
+    CHECK(strstr(hlp.report, servo_str(SERVO_STR_RA_WHY_LIMIT)) != NULL);
     CHECK(g_drv.eeprom[0x14] <= 255u);
-    CHECK(!hl.armed);
+    CHECK(!hlp.armed);
     /* The cells written stay: the third line names the backup to load. */
     CHECK_STR_EQ(rauto_line(2, b, sizeof(b)), "RESTORE: HITEC001");
 }
@@ -184,9 +184,9 @@ TEST_CASE(auto_on_a_classic_ccw_servo_writes_cell_0x13_for_the_short_pulses)
     ha_hold_start();
     CHECK(servo_screen_rauto_running());
     ha_run_out();
-    CHECK(strstr(hl.report, "PASS") != NULL);
-    CHECK(strstr(hl.report, "LEFT END (CELL 0x13): 194 before") != NULL);
-    CHECK(strstr(hl.report, "RIGHT END (CELL 0x14): 162 before") != NULL);
+    CHECK(strstr(hlp.report, "PASS") != NULL);
+    CHECK(strstr(hlp.report, "LEFT END (CELL 0x13): 194 before") != NULL);
+    CHECK(strstr(hlp.report, "RIGHT END (CELL 0x14): 162 before") != NULL);
     CHECK(fabsf(defl_at(1000u) - 22.0f) <= 0.5f);
     CHECK(fabsf(defl_at(2000u) - 22.0f) <= 0.5f);
     CHECK(g_drv.eeprom[0x13] > 194u);
@@ -216,7 +216,7 @@ TEST_CASE(a_d_series_write_counts_the_save_and_reboot_time_in_the_session_cap)
     CHECK(len < SERVO_LIMRUN_PROG_MS);
     CHECK_EQ(g_drv.d_saves, 1u);
     ha_run_out();
-    CHECK(strstr(hl.report, "PASS") != NULL);
+    CHECK(strstr(hlp.report, "PASS") != NULL);
 
     /* A write whose commands the control task never takes: the
      * programmer's own answer timeout ends it within 5s, long before the
@@ -236,10 +236,10 @@ TEST_CASE(a_d_series_write_counts_the_save_and_reboot_time_in_the_session_cap)
     CHECK(!servo_screen_rauto_running());
     CHECK(g_ms - t0 < 5000u);
     hl_ms(1000u);
-    CHECK(strstr(hl.report, "ABORTED") != NULL);
-    CHECK(strstr(hl.report, servo_str(SERVO_STR_L_WHY_WRITE)) != NULL);
-    CHECK(!hl.armed);
-    CHECK_EQ(hl.cmd, 1500u);
+    CHECK(strstr(hlp.report, "ABORTED") != NULL);
+    CHECK(strstr(hlp.report, servo_str(SERVO_STR_L_WHY_WRITE)) != NULL);
+    CHECK(!hlp.armed);
+    CHECK_EQ(hlp.cmd, 1500u);
     /* The write handed over may have landed: RESTORE is offered, with no
      * file to load since the write's session never saved one. */
     {
@@ -271,15 +271,15 @@ TEST_CASE(a_stop_with_the_first_hitec_write_on_its_way_names_the_backup)
     CHECK_EQ(servo_screen_rauto_family(), SERVO_RAUTO_FAM_HITEC_D);
     press_stop();
     servo_screen_cancel_arm();
-    hl.armed = false;
+    hlp.armed = false;
     servo_screen_set_armed(false);
     hl_ms(200u);
     CHECK(!servo_screen_rauto_running());
     hl_ms(10000u);
-    CHECK(strstr(hl.report, "ABORTED") != NULL);
-    CHECK(strstr(hl.report, "Backup:         HITEC001") != NULL);
+    CHECK(strstr(hlp.report, "ABORTED") != NULL);
+    CHECK(strstr(hlp.report, "Backup:         HITEC001") != NULL);
     CHECK_STR_EQ(rauto_line(2, b, sizeof(b)), "RESTORE: HITEC001");
-    CHECK(!hl.armed);
+    CHECK(!hlp.armed);
     CHECK(!hitec_prog_write_on(model()));
 }
 /* The bench's run 2 (RUDDR023) on the D485HW: LEFT END at 3178 counts
@@ -295,7 +295,7 @@ TEST_CASE(a_d_series_side_whose_writes_do_not_move_it_fails_after_two)
     char b[96], want[96];
     ha_setup(false);
     g_drv.dreg[0xB2] = 8192u - 3178u;
-    hl.b0_fixed = g_drv.dreg[0xB0];
+    hlp.b0_fixed = g_drv.dreg[0xB0];
     hl_ms(100u);
     CHECK(fabsf(defl_at(1000u) - 22.0f) <= 0.5f);
     CHECK(fabsf(defl_at(2000u) - 33.3f) <= 0.1f);
@@ -303,21 +303,21 @@ TEST_CASE(a_d_series_side_whose_writes_do_not_move_it_fails_after_two)
     CHECK(servo_screen_rauto_running());
     ha_run_out();
     CHECK(!servo_screen_rauto_running());
-    CHECK(strstr(hl.report, "FAIL - writes do not move the 2000us side")
+    CHECK(strstr(hlp.report, "FAIL - writes do not move the 2000us side")
           != NULL);
-    CHECK(strstr(hl.report, "LEFT END (0xB2): 5014 before, 5014 after "
+    CHECK(strstr(hlp.report, "LEFT END (0xB2): 5014 before, 5014 after "
                             "(counts); moves the 1000us side") != NULL);
-    CHECK(strstr(hl.report, "Writes:         1000us side 0, 2000us side 2,")
+    CHECK(strstr(hlp.report, "Writes:         1000us side 0, 2000us side 2,")
           != NULL);
     CHECK_EQ(g_drv.dreg[0xB2], 8192u - 3178u);
-    CHECK(g_drv.dreg[0xB0] < hl.b0_fixed);
+    CHECK(g_drv.dreg[0xB0] < hlp.b0_fixed);
     snprintf(want, sizeof(want), TR(RA_LAST), ui_servo_str(SERVO_STR_FAIL),
              ui_servo_str(SERVO_STR_RA_WHY_NO_EFFECT_HI));
     CHECK_STR_EQ(rauto_line(1, b, sizeof(b)), want);
     CHECK_STR_EQ(rauto_line(2, b, sizeof(b)), "RESTORE: HITEC001");
     /* SAFE: the IOmcu drives no pulse; the rail is fed from elsewhere. */
-    CHECK(!hl.armed);
-    CHECK(hl.disarms >= 1u);
+    CHECK(!hlp.armed);
+    CHECK(hlp.disarms >= 1u);
     CHECK(!hitec_prog_write_on(model()));
     CHECK_EQ(hitec_prog_state(model()), HITEC_PROG_PWM);
 
@@ -397,7 +397,7 @@ TEST_CASE(auto_programs_at_5v_whatever_prog_v_holds)
             CHECK(servo_screen_rauto_running());
             ha_run_out();
             CHECK(!servo_screen_rauto_running());
-            CHECK(strstr(hl.report, "PASS") != NULL);
+            CHECK(strstr(hlp.report, "PASS") != NULL);
             CHECK_EQ(g_step_mv, (uint16_t)SERVO_LIMRUN_SUPPLY_MV);
             if (cls != 0) {
                 CHECK(fabsf(supply_screen_set_v() - 5.0f) < 0.005f);
@@ -430,9 +430,9 @@ TEST_CASE(margin_on_the_card_reads_0_and_refuses_a_tap_on_hitec)
     }
     ha_hold_start();
     ha_run_out();
-    CHECK(strstr(hl.report, "PASS") != NULL);
-    CHECK(strstr(hl.report, "Margin:         0%: KST/Chaservo only") != NULL);
-    CHECK(strstr(hl.report, "Bench pulses:") == NULL);
+    CHECK(strstr(hlp.report, "PASS") != NULL);
+    CHECK(strstr(hlp.report, "Margin:         0%: KST/Chaservo only") != NULL);
+    CHECK(strstr(hlp.report, "Bench pulses:") == NULL);
     CHECK_EQ(settings_get_int(SET_RUDDER_MARGIN), 10);
     hl_rauto_family(SERVO_RAUTO_FAM_KST);
     CHECK_EQ(rauto_margin_now(), 10u);

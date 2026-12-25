@@ -37,6 +37,14 @@ void core_down(void);
  *  @param in_ms This many ms from now. */
 void core_stop(uint32_t in_ms);
 
+/** @brief RAIL OFF, PORT OFF or ALL OFF pressed on the node's screen, taken at
+ *         its next turn; core_did() counts anew from there.
+ *  @param what RCNODE_SPT_RAIL and port bits. */
+void core_off(uint16_t what);
+
+/** @brief Whether a grant stands at the node. */
+bool core_granted(void);
+
 /** @brief Whether the panel's STOP stands for an error, the node's STOP
  *         among them. */
 bool core_latched(void);

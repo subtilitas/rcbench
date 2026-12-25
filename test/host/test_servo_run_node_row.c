@@ -77,7 +77,7 @@ static void second_starts(void)
 
 /** @brief What fails. */
 typedef enum { C_LINK, C_FAULT, C_NODE, C_IOMCU, C_LINK_DIP, C_FAULT_DIP,
-               C_NSTOP, C_NLOST, C_NERR,
+               C_NSTOP, C_NLOST, C_NERR, C_NSTOP_OFF,
                C_COUNT } cut_t;
 static const char *const k_cut[C_COUNT] = { "the panel's link", "a fault",
                                             "the node's link",
@@ -85,11 +85,13 @@ static const char *const k_cut[C_COUNT] = { "the panel's link", "a fault",
                                             "the link under a frame",
                                             "a fault under a frame",
                                             "STOP on the node", "PANEL LOST",
-                                            "a stall stop on the node" };
+                                            "a stall stop on the node",
+                                            "STOP and RAIL OFF there" };
 static const servo_run_code_t k_code[C_COUNT] = {
     SERVO_RUN_C_LINK, SERVO_RUN_C_FAULT, SERVO_RUN_C_NODE_LOST,
     SERVO_RUN_C_NODE_LOST, SERVO_RUN_C_LINK, SERVO_RUN_C_FAULT,
-    SERVO_RUN_C_NODE_STOP, SERVO_RUN_C_NODE_ERROR, SERVO_RUN_C_NODE_ERROR };
+    SERVO_RUN_C_NODE_STOP, SERVO_RUN_C_NODE_ERROR, SERVO_RUN_C_NODE_ERROR,
+    SERVO_RUN_C_NODE_STOP };
 /** @brief And its words on the card. */
 static const char *const k_word[C_COUNT] = { "link lost", "FAULT of the IOmcu",
                                              "Servo node lost",
@@ -98,7 +100,8 @@ static const char *const k_word[C_COUNT] = { "link lost", "FAULT of the IOmcu",
                                              "FAULT of the IOmcu",
                                              "STOP pressed at the servo node",
                                              "Error at the servo node",
-                                             "Error at the servo node" };
+                                             "Error at the servo node",
+                                             "STOP pressed at the servo node" };
 /** @brief The counts the control task hands over. */
 static uint32_t g_links, g_faults;
 
@@ -125,7 +128,9 @@ static void strike(cut_t c)
         np.ports = 0u;
         nio_arm(false);
         ++v.node_errs;
-        v.f.panel = c == C_NSTOP ? RCNODE_SRV_STOPPED
+        np.offs += c == C_NSTOP_OFF ? 1u : 0u;  /* in one frame with it */
+        v.f.panel = c == C_NSTOP || c == C_NSTOP_OFF
+                        ? RCNODE_SRV_STOPPED
                     : c == C_NLOST ? RCNODE_SRV_LOST : RCNODE_SRV_LINKED;
         break;
     }
@@ -503,7 +508,7 @@ TEST_CASE(a_halt_on_the_node_between_two_ports_closes_the_row)
     CHECK_EQ(servo_run_row_cut(), SERVO_RUN_C_NONE);
     CHECK(svs_row_on_node());
     for (int k = 0; k < 2; ++k) {
-        for (cut_t c = C_NSTOP; c <= C_NERR; ++c) {
+        for (cut_t c = C_NSTOP; c < C_COUNT; ++c) {
             if (branch()) {
                 strike(c);
                 run_for(100u);

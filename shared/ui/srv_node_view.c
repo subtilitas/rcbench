@@ -84,6 +84,7 @@ void srv_node_view(const srv_node_t *c, uint32_t now_ms, srv_view_t *out)
         out->lim = c->lim;
     }
     out->trips = c->trips;
+    out->node_offs = c->node_offs;
     out->node_errs = c->node_errs;
     out->safe_asks = c->safe_asks;
     out->cmd_gaps = c->cmd_gaps;

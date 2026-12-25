@@ -172,6 +172,7 @@ static void connect_goes_on(yge_prog_t *p, const yge_link_outcome_t *o)
         (void)yge_prog_say(p, YGE_PROG_MSG_HAND_WAIT, 0u);
     } else if (o->op == (uint8_t)LINK_YGE_OP_READ) {
         p->flow = YGE_PROG_FLOW_NONE;
+        p->was_read = true;
         (void)yge_prog_say(p, YGE_PROG_MSG_READ_DONE, 0u);
     } else {
         (void)yge_prog_issue(p, YGE_PROG_CMD_READ);
@@ -234,8 +235,10 @@ static bool say_result(yge_prog_t *p, uint8_t result, uint8_t ses)
         (void)yge_prog_say(p, YGE_PROG_MSG_NO_LINE, 0u);
         return false;
     case LINK_YGE_RESULT_SUPPLY:
-        (void)yge_prog_say(p, off_asked(p) ? YGE_PROG_MSG_OFF_ASKED
-                                         : YGE_PROG_MSG_SUPPLY, 0u);
+        /* An OFF names a CONNECT it ended, not an operation after it. */
+        (void)yge_prog_say(p, !p->was_read && off_asked(p)
+                                  ? YGE_PROG_MSG_OFF_ASKED
+                                  : YGE_PROG_MSG_SUPPLY, 0u);
         return false;
     case LINK_YGE_RESULT_TIMEOUT:
         (void)yge_prog_say(p, YGE_PROG_MSG_TIMEOUT, 0u);
@@ -458,6 +461,7 @@ yge_prog_msg_t yge_prog_connect(yge_prog_t *p, const yge_prog_connect_t *c)
     p->flow = YGE_PROG_FLOW_CONNECT;
     p->errors = p->f.errors;
     p->offs = p->f.offs;
+    p->was_read = false;
     (void)yge_prog_say(p, YGE_PROG_MSG_NONE, 0u);
     yge_prog_issue(p, YGE_PROG_CMD_OPEN)->port = c->port;
     return YGE_PROG_MSG_NONE;
@@ -480,6 +484,7 @@ yge_prog_msg_t yge_prog_hand_done(yge_prog_t *p)
     p->flow = YGE_PROG_FLOW_CONNECT;
     p->errors = p->f.errors;
     p->offs = p->f.offs;
+    p->was_read = false;
     (void)yge_prog_say(p, YGE_PROG_MSG_NONE, 0u);
     (void)yge_prog_issue(p, YGE_PROG_CMD_HAND_DONE);
     return YGE_PROG_MSG_NONE;
@@ -505,6 +510,7 @@ yge_prog_msg_t yge_prog_enter_again(yge_prog_t *p, const yge_prog_connect_t *c)
     p->flow = YGE_PROG_FLOW_CONNECT;
     p->errors = p->f.errors;
     p->offs = p->f.offs;
+    p->was_read = false;
     (void)yge_prog_say(p, YGE_PROG_MSG_NONE, 0u);
     yge_prog_issue(p, YGE_PROG_CMD_ENTER)->power = c->power;
     return YGE_PROG_MSG_NONE;
@@ -745,6 +751,11 @@ bool yge_prog_port_taken(const yge_link_readout_t *rd)
 int yge_prog_taken_port(const yge_link_readout_t *rd)
 {
     return yge_prog_port_taken(rd) && rd->port < 4u ? (int)rd->port : -1;
+}
+
+bool yge_prog_connecting(const yge_prog_t *p)
+{
+    return p != NULL && p->flow == YGE_PROG_FLOW_CONNECT;
 }
 
 bool yge_prog_holds_port(const yge_prog_t *p)

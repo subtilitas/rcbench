@@ -168,32 +168,32 @@ TEST_CASE(a_d_series_limit_run_programs_0xb2_and_0xb0_through_the_seam)
     CHECK(servo_screen_limit_running());
     hl_run_out();
     CHECK(!servo_screen_limit_running());
-    CHECK(strstr(hl.report, "Result:         PASS\n") != NULL);
-    CHECK(strstr(hl.report, "Hitec D SERIES") != NULL);
-    CHECK(strstr(hl.report, "LEFT END (0xB2): 4841 before") != NULL);
-    CHECK(strstr(hl.report, "RIGHT END (0xB0): 4811 before") != NULL);
+    CHECK(strstr(hlp.report, "Result:         PASS\n") != NULL);
+    CHECK(strstr(hlp.report, "Hitec D SERIES") != NULL);
+    CHECK(strstr(hlp.report, "LEFT END (0xB2): 4841 before") != NULL);
+    CHECK(strstr(hlp.report, "RIGHT END (0xB0): 4811 before") != NULL);
     /* On the wire: both end points moved toward NEUTRAL, NEUTRAL stayed. */
     CHECK_EQ(g_drv.dreg[0xC2], 8192u);
     CHECK(g_drv.dreg[0xB2] > 3351u && g_drv.dreg[0xB2] < 8192u);
     CHECK(g_drv.dreg[0xB0] < 13003u && g_drv.dreg[0xB0] > 8192u);
     /* Each write sent saved and restarted the servo; each LEAVE restarted
      * it once more. */
-    CHECK(strstr(hl.report, "writes sent 3,") != NULL);
+    CHECK(strstr(hlp.report, "writes sent 3,") != NULL);
     CHECK_EQ(g_drv.d_saves, 3u);
     CHECK(g_drv.d_reboots > g_drv.d_saves);
     /* The full travel inside both stops by the model's resolution: a push
      * of 3us past a stop draws less than the knee (test_servo_limrun.c). */
-    hl.cmd = 850u;
+    hlp.cmd = 850u;
     CHECK(hl_horn() >= 1150u - 3u);
-    hl.cmd = 2150u;
+    hlp.cmd = 2150u;
     CHECK(hl_horn() <= 1880u + 3u);
     /* One backup file, the servo as the run found it. */
     CHECK_EQ(g_files_saves, 1u);
-    CHECK(strstr(hl.report, "Backup:         HITEC001") != NULL);
+    CHECK(strstr(hlp.report, "Backup:         HITEC001") != NULL);
     /* The bench back to ARMED after every session, SAFE after the run's
      * end; the run's end shut the write gate. */
-    CHECK(!hl.armed);
-    CHECK(hl.arms >= 2u);
+    CHECK(!hlp.armed);
+    CHECK(hlp.arms >= 2u);
     CHECK(!hitec_prog_write_on(model()));
     CHECK_EQ(hitec_prog_state(model()), HITEC_PROG_PWM);
 }
@@ -218,10 +218,10 @@ TEST_CASE(a_classic_ccw_limit_run_lowers_cell_0x13_for_the_short_pulses)
     CHECK(servo_screen_limit_running());
     hl_run_out();
     CHECK(!servo_screen_limit_running());
-    CHECK(strstr(hl.report, "Result:         PASS\n") != NULL);
-    CHECK(strstr(hl.report, "DIRECTION CCW") != NULL);
-    CHECK(strstr(hl.report, "LEFT END (CELL 0x13): 194 before") != NULL);
-    CHECK(strstr(hl.report, "RIGHT END (CELL 0x14): 162 before") != NULL);
+    CHECK(strstr(hlp.report, "Result:         PASS\n") != NULL);
+    CHECK(strstr(hlp.report, "DIRECTION CCW") != NULL);
+    CHECK(strstr(hlp.report, "LEFT END (CELL 0x13): 194 before") != NULL);
+    CHECK(strstr(hlp.report, "RIGHT END (CELL 0x14): 162 before") != NULL);
     CHECK(g_drv.eeprom[0x13] < 194u);
     CHECK_EQ(g_drv.eeprom[0x14], 162u);
     CHECK_EQ(g_drv.eeprom[0x1B] & 1u, 0u);
@@ -243,10 +243,10 @@ TEST_CASE(a_stop_during_a_hitec_run_ends_it_with_every_output_off)
         hl_ms(1u);
     }
     CHECK(g_drv.d_saves == 1u);
-    for (int i = 0; i < 20000 && !hl.armed; ++i) {
+    for (int i = 0; i < 20000 && !hlp.armed; ++i) {
         hl_ms(1u);
     }
-    CHECK(hl.armed);
+    CHECK(hlp.armed);
     hl_ms(500u);
     CHECK(servo_screen_limit_running());
     /* The run holds the screen: SERVO takes no pick. */
@@ -254,27 +254,27 @@ TEST_CASE(a_stop_during_a_hitec_run_ends_it_with_every_output_off)
     tap(SV_RDY_X, SV_RDY_ROW_Y(1));          /* LRR_SERVO */
     CHECK_EQ(servo_screen_family_choices(), -1);
     CHECK_EQ(servo_screen_limit_family(), SERVO_LIMRUN_FAM_HITEC_D);
-    const unsigned offs = hl.offs;
-    const unsigned disarms = hl.disarms;
+    const unsigned offs = hlp.offs;
+    const unsigned disarms = hlp.disarms;
     press_stop();
     servo_screen_cancel_arm();
-    hl.armed = false;
+    hlp.armed = false;
     servo_screen_set_armed(false);
     hl_ms(200u);
     CHECK(!servo_screen_limit_running());
-    CHECK(hl.offs > offs);
-    CHECK(!hl.pd_out);
-    CHECK(hl.disarms > disarms);        /* the pulse ends where it stands */
-    CHECK_EQ(hl.cmd, 1500u);
-    CHECK(!hl.armed);
+    CHECK(hlp.offs > offs);
+    CHECK(!hlp.pd_out);
+    CHECK(hlp.disarms > disarms);        /* the pulse ends where it stands */
+    CHECK_EQ(hlp.cmd, 1500u);
+    CHECK(!hlp.armed);
     hl_ms(1000u);
-    CHECK(strstr(hl.report, "ABORTED") != NULL);
-    CHECK(strstr(hl.report, "Restore:        RESTORE on the programming page") != NULL);
+    CHECK(strstr(hlp.report, "ABORTED") != NULL);
+    CHECK(strstr(hlp.report, "Restore:        RESTORE on the programming page") != NULL);
     CHECK(!hitec_prog_write_on(model()));
     /* No ARM follows the STOP. */
-    const unsigned arms = hl.arms;
+    const unsigned arms = hlp.arms;
     hl_ms(3000u);
-    CHECK_EQ(hl.arms, arms);
+    CHECK_EQ(hlp.arms, arms);
 }
 
 /* A STOP after the first write's session saved HITEC001 and before the
@@ -294,15 +294,15 @@ TEST_CASE(a_stop_with_the_first_hitec_write_on_its_way_offers_restore)
     CHECK(servo_screen_limit_running());
     press_stop();
     servo_screen_cancel_arm();
-    hl.armed = false;
+    hlp.armed = false;
     servo_screen_set_armed(false);
     hl_ms(200u);
     CHECK(!servo_screen_limit_running());
     hl_ms(10000u);
-    CHECK(strstr(hl.report, "ABORTED") != NULL);
-    CHECK(strstr(hl.report, "Backup:         HITEC001") != NULL);
-    CHECK(strstr(hl.report, "Restore:        RESTORE on the programming page") != NULL);
-    CHECK(!hl.armed);
+    CHECK(strstr(hlp.report, "ABORTED") != NULL);
+    CHECK(strstr(hlp.report, "Backup:         HITEC001") != NULL);
+    CHECK(strstr(hlp.report, "Restore:        RESTORE on the programming page") != NULL);
+    CHECK(!hlp.armed);
     CHECK(!hitec_prog_write_on(model()));
 }
 
@@ -310,7 +310,7 @@ TEST_CASE(a_stop_with_the_first_hitec_write_on_its_way_offers_restore)
 static void stop_comes_near(void)
 {
     if (g_drv.d_saves >= 2u) {
-        hl.sv.cfg.stop_hi_us = 1600u;
+        hlp.sv.cfg.stop_hi_us = 1600u;
     }
 }
 
@@ -323,31 +323,31 @@ TEST_CASE(a_new_hitec_run_counts_on_the_values_of_the_backup)
     hl_fresh(false);
     CHECK(servo_active_set("HIT_D-00001", SERVO_ACTIVE_SCAN, false));
     hl_settings(SERVO_LIMRUN_FAM_HITEC_D, true);
-    hl.each_ms = stop_comes_near;
+    hlp.each_ms = stop_comes_near;
     hl_hold_start();
     CHECK(servo_screen_limit_running());
     hl_run_out();
-    CHECK(strstr(hl.report, "FAIL - an end too near the center\n") != NULL);
+    CHECK(strstr(hlp.report, "FAIL - an end too near the center\n") != NULL);
     const uint32_t b2 = g_drv.dreg[0xB2], b0 = g_drv.dreg[0xB0];
     CHECK(b2 > 3351u && b0 < 13003u);
     char want[96];
     snprintf(want, sizeof(want), "Servo holds:    LEFT END (0xB2) 4841 -> %u, "
              "RIGHT END (0xB0) 4811 -> %u\n", (unsigned)(8192u - b2),
              (unsigned)(b0 - 8192u));
-    CHECK(strstr(hl.report, want) != NULL);
-    hl.each_ms = NULL;
-    hl.sv.cfg.stop_hi_us = 1650u;
-    memset(hl.report, 0, sizeof(hl.report));
-    hl.len = 0u;
+    CHECK(strstr(hlp.report, want) != NULL);
+    hlp.each_ms = NULL;
+    hlp.sv.cfg.stop_hi_us = 1650u;
+    memset(hlp.report, 0, sizeof(hlp.report));
+    hlp.len = 0u;
     const unsigned saves = g_drv.d_saves;
-    hl.armed = true;
+    hlp.armed = true;
     servo_screen_set_armed(true);
     hl_ms(200u);
     hl_hold_start();
     CHECK(servo_screen_limit_running());
     hl_run_out();
-    CHECK(strstr(hl.report, "FAIL - an end too near the center\n") != NULL);
-    CHECK(strstr(hl.report, want) != NULL);
+    CHECK(strstr(hlp.report, "FAIL - an end too near the center\n") != NULL);
+    CHECK(strstr(hlp.report, want) != NULL);
     CHECK_EQ(g_drv.d_saves, saves);
     CHECK_EQ(g_drv.dreg[0xB2], b2);
     CHECK_EQ(g_drv.dreg[0xB0], b0);
@@ -364,11 +364,11 @@ TEST_CASE(a_new_hitec_run_counts_on_the_values_of_the_backup)
 static void stopped_at_a_save(void)
 {
     const unsigned saves = g_drv.d_saves;
-    hl.armed = true;
+    hlp.armed = true;
     servo_screen_set_armed(true);
     hl_ms(200u);
-    memset(hl.report, 0, sizeof(hl.report));
-    hl.len = 0u;
+    memset(hlp.report, 0, sizeof(hlp.report));
+    hlp.len = 0u;
     hl_hold_start();
     CHECK(servo_screen_limit_running());
     for (int i = 0; i < 400000 && servo_screen_limit_running()
@@ -377,7 +377,7 @@ static void stopped_at_a_save(void)
     }
     CHECK(servo_screen_limit_running());
     servo_screen_cancel_arm();
-    hl.armed = false;
+    hlp.armed = false;
     servo_screen_set_armed(false);
     hl_ms(10000u);
     CHECK(!servo_screen_limit_running());
@@ -396,12 +396,12 @@ TEST_CASE(a_second_failed_hitec_run_names_the_first_file)
     servo_orig_keep_start(mem, NULL, 0u);
     for (int run = 0; run < 2; ++run) {
         if (run == 1) {
-            hl.sv.cfg.stop_lo_us = 1250u;   /* another value is written */
-            hl.sv.cfg.stop_hi_us = 2000u;
+            hlp.sv.cfg.stop_lo_us = 1250u;   /* another value is written */
+            hlp.sv.cfg.stop_hi_us = 2000u;
         }
         stopped_at_a_save();
         CHECK_EQ(g_files_saves, (unsigned)run + 1u);
-        CHECK(strstr(hl.report, "Backup:         HITEC001") != NULL);
+        CHECK(strstr(hlp.report, "Backup:         HITEC001") != NULL);
         bool named = false;
         for (int i = 0; i < 8; ++i) {
             char b[96];
@@ -719,7 +719,7 @@ TEST_CASE(a_hitec_limit_run_programs_at_5v_whatever_prog_v_holds)
             CHECK(servo_screen_limit_running());
             hl_run_out();
             CHECK(!servo_screen_limit_running());
-            CHECK(strstr(hl.report, "Result:         PASS\n") != NULL);
+            CHECK(strstr(hlp.report, "Result:         PASS\n") != NULL);
             CHECK_EQ(g_step_mv, (uint16_t)SERVO_LIMRUN_SUPPLY_MV);
             if (pd != 0) {
                 CHECK(fabsf(supply_screen_set_v() - 5.0f) < 0.005f);

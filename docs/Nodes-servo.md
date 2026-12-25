@@ -137,7 +137,7 @@ hold acts off a button. No screen opens or leaves by a swipe or a drag.
 | the splash: a tap on `MENU` (200x52px) | opens [MENU](#menu) |
 | a tap on `BACK`, the foot row's first button (96x48px) of the channel view and of every page of MENU | the channel view and MENU: the overview; BOND, NODE INFO, LANGUAGE and BRIGHTNESS: MENU |
 | a tap on a tile (its label ends in `>`) | opens its channel view |
-| a press on `RAIL OFF` or `PORT OFF` | switches the rail or the port off on the press |
+| a press on `RAIL OFF` or `PORT OFF` | switches the rail or the port off on the press, and ends a CONNECT, a LEAVE and a run of the panel on this node ([Safety](Safety.md)) |
 | a hold of 2s on `HOLD 2s: RAIL ON` or `HOLD 2s: PORT ON` | switches it on when the hold fires; the button's bar fills from 300ms |
 
 `BACK` shows a blue face from the press on it to the release, and acts on
@@ -993,6 +993,7 @@ it on this link. No card opens for this grant. While it stands:
 | SRV_GRANT again with the same bytes | the run's word: its 30000ms start again |
 | SRV_GRANT that differs under the same number, or any other while ARMED | refused; the grant ends |
 | no word of the run for 30000ms, SAFE or ARMED | the grant ends |
+| `RAIL OFF`, `PORT OFF` or `ALL OFF` pressed on the node's screen | the output goes off at once; the panel ends the run, the set-up or the row with the node's next frame (every 100ms), and the grant with it. No STOP is latched, and the next port needs a new hold. An ON already on its way from the panel is still taken and goes off as the run ends |
 | APP MODE off, or the bond gone | the grant ends |
 | the run's end, SRV_ARM, SRV_ACCEPT, STOP on either side, PANEL LOST, the link's end, the IOmcu silent 1000ms | the grant ends |
 

@@ -164,6 +164,7 @@ static void connect_goes_on(esc_prog_t *p, const esc_link_outcome_t *o)
         (void)esc_prog_say(p, ESC_PROG_MSG_HAND_WAIT, 0u);
     } else if (o->op == (uint8_t)LINK_ESC_OP_READ) {
         p->flow = ESC_PROG_FLOW_NONE;
+        p->was_read = true;
         (void)esc_prog_say(p, ESC_PROG_MSG_READ_DONE, 0u);
     } else {
         (void)esc_prog_issue(p, ESC_PROG_CMD_READ);
@@ -229,8 +230,10 @@ static bool say_result(esc_prog_t *p, uint8_t result, uint8_t ses)
         (void)esc_prog_say(p, ESC_PROG_MSG_NO_LINE, 0u);
         return false;
     case LINK_ESC_RESULT_SUPPLY:
-        (void)esc_prog_say(p, off_asked(p) ? ESC_PROG_MSG_OFF_ASKED
-                                         : ESC_PROG_MSG_SUPPLY, 0u);
+        /* An OFF names a CONNECT it ended, not an operation after it. */
+        (void)esc_prog_say(p, !p->was_read && off_asked(p)
+                                  ? ESC_PROG_MSG_OFF_ASKED
+                                  : ESC_PROG_MSG_SUPPLY, 0u);
         return false;
     case LINK_ESC_RESULT_TIMEOUT:
         (void)esc_prog_say(p, ESC_PROG_MSG_TIMEOUT, 0u);
@@ -433,6 +436,7 @@ esc_prog_msg_t esc_prog_connect(esc_prog_t *p, const esc_prog_connect_t *c)
     p->flow = ESC_PROG_FLOW_CONNECT;
     p->errors = p->f.errors;
     p->offs = p->f.offs;
+    p->was_read = false;
     p->backup_state = (uint8_t)ESC_PROG_BACKUP_NONE;
     (void)esc_prog_say(p, ESC_PROG_MSG_NONE, 0u);
     esc_prog_issue(p, ESC_PROG_CMD_OPEN)->target = c->target;
@@ -455,6 +459,7 @@ esc_prog_msg_t esc_prog_powered(esc_prog_t *p)
     p->flow = ESC_PROG_FLOW_CONNECT;
     p->errors = p->f.errors;
     p->offs = p->f.offs;
+    p->was_read = false;
     (void)esc_prog_issue(p, ESC_PROG_CMD_POWERED);
     return ESC_PROG_MSG_NONE;
 }
@@ -478,6 +483,7 @@ esc_prog_msg_t esc_prog_enter_again(esc_prog_t *p, const esc_prog_connect_t *c)
     p->flow = ESC_PROG_FLOW_CONNECT;
     p->errors = p->f.errors;
     p->offs = p->f.offs;
+    p->was_read = false;
     (void)esc_prog_say(p, ESC_PROG_MSG_NONE, 0u);
     esc_prog_issue(p, ESC_PROG_CMD_ENTER)->power = c->power;
     return ESC_PROG_MSG_NONE;
@@ -691,6 +697,11 @@ int esc_prog_taken_port(const esc_link_readout_t *rd)
     const unsigned port = rd->target & 0xFFu;
 
     return port < 4u ? (int)port : -1;
+}
+
+bool esc_prog_connecting(const esc_prog_t *p)
+{
+    return p != NULL && p->flow == ESC_PROG_FLOW_CONNECT;
 }
 
 bool esc_prog_holds_port(const esc_prog_t *p)

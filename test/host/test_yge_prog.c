@@ -516,6 +516,8 @@ TEST_CASE(an_abort_and_an_error_say_what_ended_it)
     CHECK_EQ(yge_prog_enter_again(&g_m, &k_conn), YGE_PROG_MSG_NONE);
     model_run(30000u);
     CHECK_EQ(yge_prog_message(&g_m, NULL), YGE_PROG_MSG_READ_DONE);
+    CHECK(!yge_prog_connecting(&g_m) && !yge_prog_connecting(NULL));
+    ++g_offs;       /* a session's own word, not its CONNECT's */
     g.dropped = true;
     g.v.on = false;
     g.v.off = true;

@@ -93,8 +93,8 @@ static void batch(const char *id, uint8_t pulses)
     scr = plane_screen();
     scr->reset();
     scr->enter();
-    hl.each_ms = each_ms;
-    hl.rail_is_pd = true;
+    hlp.each_ms = each_ms;
+    hlp.rail_is_pd = true;
     hl_ms(400u);
     tap_on(PLANE_C_ROW, 0);
     tap_on(PLANE_C_BATCH, 0);
@@ -111,8 +111,8 @@ static void done(void)
 {
     scr->leave();
     hl_ms(2000u);
-    hl.each_ms = NULL;
-    CHECK(!hl.armed);
+    hlp.each_ms = NULL;
+    CHECK(!hlp.armed);
     scr = servo_fn_screen(SERVO_FN_LIVE);
 }
 
@@ -126,7 +126,7 @@ TEST_CASE(a_classic_servo_is_programmed_with_the_wide_pulses)
     to_end();
     CHECK_EQ(pb.b.step, PLANE_STEP_RESULT);
     CHECK_EQ(pb.b.ended, PLANE_ENDED_PASS);
-    CHECK(!hl.armed);
+    CHECK(!hlp.armed);
     const plane_row_t *r = pb_row_now();
     CHECK_EQ(r->ident.family, SERVO_LIMRUN_FAM_HITEC_C);
     CHECK_STR_EQ(r->ident.model, "HS-5645MG");
@@ -151,7 +151,7 @@ TEST_CASE(the_standard_pulses_hold_a_hitec_servo_back_with_a_reason)
     }
     CHECK(said);
     hl_ms(2000u);
-    CHECK(!hl.armed);
+    CHECK(!hlp.armed);
     CHECK_EQ(g_drv.eeprom[0x13], was[0]);
     CHECK_EQ(g_drv.eeprom[0x14], was[1]);
     done();

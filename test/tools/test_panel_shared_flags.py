@@ -301,6 +301,13 @@ def test_a_programmers_start_goes_back_to_its_tap():
     node = _function("panel_srv_frame", "panel_srv.c")
     assert node.index("atomic_fetch_add(&s_offs, 1u);") \
         < node.index("(void)xQueueSend(s_q, &m, 0);")
+    # And the OFFs pressed on the node, as each of its frames is taken.
+    event = _function("panel_srv_blec_event", "panel_srv.c")
+    assert event.index("srv_node_event(&s_ctl, e, now);") \
+        < event.index("atomic_store(&s_node_offs, srv_node_offs(&s_ctl));")
+    offs = _function("panel_srv_offs", "panel_srv.c")
+    for part in ("atomic_load(&s_offs)", "atomic_load(&s_node_offs)"):
+        assert part in offs
 
 
 def test_a_stick_run_hears_of_a_refused_ask():
@@ -336,3 +343,11 @@ def test_a_command_is_offered_and_dropped_by_cmd_queue():
             ("DISARM", "atomic_store(&s_disarm_request, true);")):
         part = drop.split(f"case CMDQ_DROP_{bit}:")[1]
         assert act in part.split("break;")[0], bit
+
+
+def test_a_pd_mini_switched_off_in_setup_is_read_until_it_is_off():
+    """The status band's voltage of an output outlasts the switch in SETUP."""
+    body = _function("supply_link_service", "panel_supply.c")
+    assert ("if ((band_supply_page_in_use(&s_supply_link, w.en)"
+            " || !supply_link_settled(&s_supply_link))"
+            ) in " ".join(body.split())
