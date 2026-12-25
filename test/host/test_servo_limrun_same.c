@@ -106,7 +106,7 @@ static uint32_t one(uint32_t i)
                           | ((uint32_t)g.run.test_why << 16));
     h = digest_add(h, (uint32_t)reg_get(KST_F_LEFT_ANGLE)
                           | ((uint32_t)reg_get(KST_F_RIGHT_ANGLE) << 16));
-    h = digest_text(h, g.csv);
+    h = digest_csv(h, g.csv);
     return digest_text(h, g.report);
 }
 

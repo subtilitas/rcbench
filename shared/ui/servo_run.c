@@ -1252,8 +1252,9 @@ bool servo_run_result(servo_run_result_t *out)
                     : taken.unset ? srn_code(taken.by_person)
                     : svs_seq_failure() != NULL
                         ? svs_code_start(&s.rdy.seq, svs_seq_stop_why(),
-                                         taken.by_person)
+                                         taken.by_person && !svs_error_start())
                         : SERVO_RUN_C_REFUSED;
+        out->site = taken.refused[0] == '\0' && svs_error_start();
         if ((unsigned)out->code < (unsigned)SERVO_RUN_C_FAULTS) {
             out->verdict = SERVO_RUN_V_STOPPED;
         }

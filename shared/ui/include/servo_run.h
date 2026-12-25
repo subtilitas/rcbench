@@ -511,6 +511,9 @@ typedef struct {
                                       for a TEST that failed, whose report
                                       names the limits                   */
     servo_run_code_t code;       /**< the reason as a number that stays  */
+    bool     site;               /**< @c why names the error behind the reason
+                                      by its site, `ERROR LINK`; @c code is
+                                      what the run saw of it             */
     bool     return_cut;         /**< cut on its way back to PULSE CENTER: the
                                       verdict stands, and the servo is not
                                       brought to its center              */

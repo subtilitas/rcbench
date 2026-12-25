@@ -986,7 +986,8 @@ sweep_cfg_t sweep_cfg_now(void);
 
 /* Whether a run is under way, told to the panel where it changes, and a
  * supply sample as a run reads it: both runs' (servo_screen_on_testing()). */
-/** @brief Tells the panel whether a run is under way, where that changes. */
+/** @brief Tells the panel whether a run is under way and whether one holds the
+ *         bench, where that changes. */
 void test_tell(void);
 servo_test_reading_t test_reading_of(const supply_state_t *st);
 
@@ -1280,6 +1281,9 @@ uint32_t test_signature(void);
 void test_tick(void);
 void draw_test_box(gfx_canvas_t *c);
 
+/** @brief An ended TEST's, as svs_error_limit() (servo_run_int.h). */
+void svs_error_test(void);
+
 /**
  * @brief A run that was running is over, however it ended: its OFF is posted
  * (test_apply()), and the restore of the set points starts waiting.
@@ -1290,6 +1294,7 @@ static inline void test_ended(void)
         return;
     }
     s.test_seen     = false;
+    svs_error_test();
     s.test_restore  = true;
     s.restore_stage = RS_OFF_POSTED;
     s.test_v1       = supply_screen_set_v();

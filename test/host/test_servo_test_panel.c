@@ -819,9 +819,13 @@ TEST_CASE(the_meter_changing_ends_a_run_on_the_ina3221)
             snprintf(want, sizeof(want), "Result:         ABORTED - %s\n",
                      k_case[k].text);
             CHECK(strstr(bench.report, want) != NULL);
-            /* No row after the end, and none of the PD mini's. */
-            CHECK(bench.csv <= rows + 1u);
-            CHECK(strstr(bench.csv_last, ";INA3221;") != NULL);
+            /* No reading after the end, the end's own row, and none of
+             * the PD mini's. */
+            CHECK(bench.csv <= rows + 2u);
+            snprintf(want, sizeof(want), ";" SERVO_RUN_END_KEY "%s",
+                     k_case[k].text);
+            CHECK(strstr(bench.csv_last, want) != NULL);
+            CHECK(strstr(bench.csv_last, "PDMINI") == NULL);
             CHECK_EQ(bench.ends, 1u);
         }
     }
@@ -1037,6 +1041,112 @@ static void told_testing(bool running)
         ++told.starts;
     } else {
         ++told.ends;
+    }
+}
+
+/* What servo_screen_on_held() was told. */
+static struct {
+    bool     held;
+    unsigned takes, gives;
+} hold_word;
+
+static void told_held(bool held)
+{
+    hold_word.held = held;
+    hold_word.takes += held ? 1u : 0u;
+    hold_word.gives += held ? 0u : 1u;
+}
+
+/* TEST takes the bench once, with the hold, and gives it back once, by its
+ * end or a STOP; ARM's own steps on LIVE take nothing. */
+TEST_CASE(a_test_holds_the_bench_from_its_steps_to_its_end)
+{
+    for (int stop = 0; stop < 2; ++stop) {
+        bench_on_ina();
+        memset(&hold_word, 0, sizeof(hold_word));
+        servo_screen_on_held(told_held);
+        hold_start(2.3f);
+        CHECK(servo_screen_testing());
+        CHECK(hold_word.held);
+        CHECK_EQ(hold_word.takes, 1u);
+        bench_frames(3000u);
+        CHECK_EQ(hold_word.gives, 0u);
+        if (stop != 0) {
+            servo_screen_cancel_arm();
+            CHECK(!hold_word.held);
+        }
+        for (int i = 0; i < 600 && servo_screen_testing(); ++i) {
+            bench_frames(1000u);
+        }
+        CHECK(!servo_screen_testing());
+        CHECK_EQ(hold_word.takes, 1u);
+        CHECK_EQ(hold_word.gives, 1u);
+        servo_screen_on_held(NULL);
+    }
+}
+
+/** @brief The first STOP or error, as the panel has it. */
+static log_event_t g_event;
+
+/** @brief servo_screen_error_from()'s. */
+static log_event_t event_from(void)
+{
+    return g_event;
+}
+
+/** @brief servo_screen_error_from()'s: the events before are not this run's. */
+static void event_began(void)
+{
+    g_event = (log_event_t){ 0u, 0u };
+}
+
+/* A TEST stopped by an error names its site in ATESTnnn.TXT, in the CSV's last
+ * row and on the card; a pressed STOP reads STOP.  The last row is a row of
+ * its own with every reading empty and as many cells as the header; a run to
+ * its end has none. */
+TEST_CASE(a_stopped_test_names_the_error_or_the_stop)
+{
+    for (int i = 0; i < 3; ++i) {
+        bench_on_ina();
+        g_event = (log_event_t){ LOG_EVT_ERROR, LOG_SITE_CARD };
+        servo_screen_error_from(event_from, event_began);
+        hold_start(2.3f);
+        bench_frames(3000u);
+        CHECK(servo_screen_testing());
+        if (i < 2) {
+            g_event = i == 0
+                ? (log_event_t){ LOG_EVT_ERROR, LOG_SITE_TOUCH }
+                : (log_event_t){ LOG_EVT_STOP, LOG_SITE_NONE };
+            servo_screen_cancel_arm();
+        }
+        for (int k = 0; k < 600 && servo_screen_testing(); ++k) {
+            bench_frames(1000u);
+        }
+        bench_frames(2000u);
+        CHECK(!servo_screen_testing());
+        const char *word = i == 0 ? "ERROR TOUCH" : "STOP";
+        char want[64];
+        snprintf(want, sizeof(want), "Result:         ABORTED - %s\n", word);
+        CHECK_EQ(strstr(bench.report, want) != NULL, i < 2);
+        unsigned cells = 0u, heads = 0u;
+        for (const char *p = bench.csv_last; *p != '\0'; ++p) {
+            cells += *p == ';' ? 1u : 0u;
+        }
+        for (const char *p = bench.csv_head; *p != '\0'; ++p) {
+            heads += *p == ';' ? 1u : 0u;
+        }
+        CHECK_EQ(cells, heads);
+        const char *info = strrchr(bench.csv_last, ';');
+        CHECK(info != NULL);
+        snprintf(want, sizeof(want), ";" SERVO_RUN_END_KEY "%s",
+                 i < 2 ? word : "");
+        if (info != NULL) {
+            CHECK_STR_EQ(info, i < 2 ? want : ";");
+        }
+        if (i < 2) {
+            CHECK(strstr(bench.csv_last, ";;;;;;;;;;;;") != NULL);
+        }
+        servo_screen_error_from(NULL, NULL);
     }
 }
 
@@ -1293,6 +1403,8 @@ int main(void)
     RUN(a_stalled_servo_at_the_shipped_limits_ends_the_run);
     RUN(a_stall_at_out_of_reach_is_said_under_start_test);
     RUN(a_runs_start_and_end_are_told_where_they_happen);
+    RUN(a_test_holds_the_bench_from_its_steps_to_its_end);
+    RUN(a_stopped_test_names_the_error_or_the_stop);
     RUN(user_logs_off_sends_no_file_and_the_box_says_so);
     return test_summary("servo_test_panel");
 }

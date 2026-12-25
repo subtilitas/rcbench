@@ -134,7 +134,9 @@ way it went. Answer as seen from behind.
 
 ![A pass, and where the node goes](img/plane-batch-pass.png)
 
-The result says PASS, or what happened and what to check. Then the card names the
+The result says PASS, or what happened and what to check. Where an error of the
+bench is behind it, a line between them names its site, `ERROR LINK`; the
+batch's file keeps the number of the reason alone. Then the card names the
 surface the node goes to next. STOP switches every output off at once, whenever it is
 pressed. A run that fails after it wrote leaves other values in the servo: the card says
 so. RESTORE on SERVO > KST, or SERVO > HITEC for a Hitec servo, gives the old ones back.
@@ -741,7 +743,8 @@ number and each position's result, `batch_NNN.csv` beside it a line per servo
 with the goals, the throws, the ends, the currents, the servo as the run left it
 and the name of the run's own file. At most 6,144 bytes, with a checksum. The
 next GO waits until the last result is on the card. A power loss costs at most
-the run under way.
+the run under way. The bench writes no automatic log beside the runs of a batch, CENTER
+included ([Servo](Servo.md#labelled-servos-filing)).
 
 `batch_NNN.csv` is format 3; the panel reads formats 1 and 2 as well. A row of format 2 ends
 after `restore_2`; one of format 1 has no

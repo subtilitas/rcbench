@@ -1787,7 +1787,7 @@ Zeile leer außer in diesen:
 | `ERROR <Stelle>` | die letzte des Laufs | ein Fehler schaltete die Ausgänge ab; die Stelle nennt ihn |
 | `SAFE` | die letzte des Laufs | ein MOTOR- oder SERVO-Lauf endete mit dem Wechsel auf SAFE |
 | `OFF` | die letzte des Laufs | ein Netzteillauf endete mit dem abgeschalteten Ausgang |
-| `END` | die letzte des Laufs | der Lauf endete bei eingeschalteten Ausgängen: Auto logs ausgeschaltet, oder ein Wechsel auf ARMED übernahm die Aufzeichnung des Netzteillaufs |
+| `END` | die letzte des Laufs | der Lauf endete bei eingeschalteten Ausgängen: Auto logs ausgeschaltet, ein Wechsel auf ARMED übernahm die Aufzeichnung des Netzteillaufs, oder ein Lauf von SERVO oder MODELL begann |
 | `CARD` | die erste Zeile nach einer Lücke | die Warteschlange des Loggers wies vor dieser Zeile eine oder mehr Zeilen ab |
 
 Die Stellen:
@@ -3139,7 +3139,7 @@ Zusammenfassung wie `4.8V, 6.0V, BROWN-OUT, JE 60s` oder
 `..., JE 20 BEWEGUNGEN`, Zustandszeile, letztes Ergebnis mit Dateien und
 den Hinweis zur Blockierschwelle. Ein Ergebnis lautet etwa
 `ZULETZT: BESTANDEN ATEST004.CSV + .TXT`; ein Abbruch zeigt den Grund in
-Warnfarbe, etwa `ZULETZT: ABGEBROCHEN - Verbindung verloren`.
+Warnfarbe, etwa `ZULETZT: ABGEBROCHEN - ERROR LINK`.
 
 Die Karte BEREIT nennt, was das Halten braucht, eine Zeile je Teil:
 
@@ -5223,7 +5223,7 @@ Ordner Auto-Aufzeichnungen und Ordner Testaufzeichnungen:
 
 | Ordner | Name | Lauf |
 | --- | --- | --- |
-| `BENCH/LOGS` | `SERVOnnn.CSV` | ein Schalten auf ARMED von SERVO |
+| `BENCH/LOGS` | `SERVOnnn.CSV` | ein Schalten auf ARMED von LIVE, SWEEP oder RUDER auf SERVO; ein Lauf von SERVO oder MODELL beginnt keine ([Servo](Servo-de.md#gelabelte-servos-ablage)) |
 | `BENCH/LOGS` | `MOTORnnn.CSV` | ein Schalten auf ARMED von ARM auf MOTOR & ESC oder einem Stick-Lauf auf dessen PROGRAMMIEREN |
 | `BENCH/LOGS` | `SUPPLnnn.CSV` | ein Einschalten des SUPPLY-Ausgangs, solange der Prüfstand SAFE ist |
 | `BENCH/LOGS` | `RSRVnnn.CSV` | eine ARMED-Zeit des Servomoduls, eine Zeile je Fensterpaket, 57 Spalten ([Format](Servo-de.md#log)) |
@@ -5257,6 +5257,18 @@ dut=MG90S&note=greased&date=2026-11-24T10:31&fw=0.24.1-rc7
 | `angle` | die Winkelquelle, `AS5600`, oder die IMU oder das Winkelmodul mit seiner Achse (`IMU X+`, `NODE Y-`) | `ATEST`, `LIMIT`, `RUDDR`, mit einer Winkelquelle |
 | `id` | die ID des gelabelten Servos, bis 23 Zeichen ([Servo](Servo-de.md#gelabelte-servos-ablage)) | die Dateien im Ordner eines gelabelten Servos |
 | `line` | der Winkel gilt um die Scharnierlinie, so viele Grad neben der Achse in `angle`, `-12.3` ([Modelle](Planes-de.md#wie-das-modul-sitzt)) | `RUDDR` aus der Serie eines Modells |
+
+In der letzten Zeile eines abgebrochenen Laufs hält `info` den Schlüssel
+`end`: den Grund aus dem Bericht auf Englisch, `end=STOP` für einen
+gedrückten STOP und `end=ERROR LIMIT` für einen Fehler mit seinem Ort
+([Ereignisse](#ereignisse-in-einer-laufdatei)). `ATEST`, `LIMIT` und `RUDDR`
+haben ihn. Ist die Zeile auch die erste, steht er hinter der Beschreibung und
+entfällt, wenn die Zelle über 207 Zeichen käme. LOGS, der Vergleich und der
+Log-Viewer zeigen die Zelle in der Tabelle und lesen keinen Wert daraus, auch
+die von Firmware 0.24.0 und älter. Ohne den Schlüssel ist die Datei eines
+Laufs, der sein Ende erreichte oder als NICHT BESTANDEN endete, dessen Zelle
+keinen Platz hatte, oder die einer solchen Firmware; den Ausgang nennt der
+Bericht.
 
 Ein Schlüssel mit leerem Wert fehlt. In einem Wert wird jedes `&`, `=`, `;`,
 `"` und Steuerzeichen als `_` geschrieben: `MG90S "2"` liest sich zurück als
@@ -8889,7 +8901,8 @@ wie eine verlorene Verbindung:
 - Die Einstellung Auto-Aufzeichnungen wird bei jedem Durchlauf der Control-Task gelesen.
   Schaltest du während eines Laufs auf AUS, wird seine Datei geschlossen.
   Schaltest du während eines ARMED- oder Netzteil-Laufs auf EIN, beginnt
-  eine neue Datei.
+  eine neue Datei, aber keine, solange ein Lauf von SERVO oder MODELL den
+  Prüfstand hält.
 - Testaufzeichnungen wird gelesen, wenn 2s HALTEN: ARM + START auf TEST
   oder LIMIT RUN den Lauf startet.
   Der Test behält den Zustand vom Start. Bei AUS

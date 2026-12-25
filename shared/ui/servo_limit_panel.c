@@ -511,6 +511,7 @@ static void lim_ended(void)
             || s.lim.cfg.center_only || s.lim.cfg.fine,
             servo_limrun_why_error(s.lim.why, s.lim.test_why),
             servo_limrun_why_str(&s.lim));
+    svs_error_limit();
     /* A run ended with a write on its way: no answer handed the file over,
      * and the session's own backup, saved before that write, holds the
      * servo as the run found it. */

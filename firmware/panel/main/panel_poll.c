@@ -1053,7 +1053,7 @@ void advance_model_and_log(bool link_up, float emitted,
     const bool logged = log_cadence_row(
         &s_log_cad, now_ms(), *new_sample,
         log_cadence_bench_run(log_run_armed(s_log_kind),
-                              atomic_load(&s_servo_testing)),
+                              atomic_load(&s_servo_bench)),
         &t_s);
     /* Every window is taken in the pass that brought it, logged or not:
      * the render side has each once, and a window taken before a run is

@@ -77,7 +77,7 @@ Jede Datei enthält einen Lauf und liegt im Ordner seiner Art. Der Name kennzeic
 
 | Ordner | Name | Lauf |
 |---|---|---|
-| `BENCH/LOGS` | `SERVOnnn.CSV` | ein Schalten auf ARMED von SERVO |
+| `BENCH/LOGS` | `SERVOnnn.CSV` | ein Schalten auf ARMED von LIVE, SWEEP oder RUDER auf SERVO; LIMIT RUN, RUDER AUTO, der AUTOMATISCHE TEST und die Serie eines Modells beginnen keine |
 | `BENCH/LOGS` | `MOTORnnn.CSV` | ein Schalten auf ARMED von ARM auf MOTOR & ESC oder einem Stick-Lauf auf dessen PROGRAMMIEREN |
 | `BENCH/LOGS` | `SUPPLnnn.CSV` | ein Einschalten des SUPPLY-Ausgangs, solange der Prüfstand SAFE ist |
 | `BENCH/LOGS` | `RSRVnnn.CSV` | eine ARMED-Zeit des Servomoduls, eine Zeile je Fensterpaket ([SERVO NODE](servo.md#servo-node)) |

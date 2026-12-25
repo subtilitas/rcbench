@@ -1650,7 +1650,7 @@ these:
 | `ERROR <site>` | the run's last | an error switched the outputs off; the site names it |
 | `SAFE` | the run's last | a MOTOR or SERVO run ended by a switch to SAFE |
 | `OFF` | the run's last | a supply run ended by its output switched off |
-| `END` | the run's last | the run ended with its outputs on: Auto logs switched off, or a switch to ARMED took the supply run's log |
+| `END` | the run's last | the run ended with its outputs on: Auto logs switched off, a switch to ARMED took the supply run's log, or a run of SERVO or PLANE started |
 | `CARD` | the first row after a gap | the logger's queue refused one or more rows before this row |
 
 The sites:
@@ -2903,7 +2903,7 @@ as `4.8V, 6.0V, BROWN-OUT, 60s EACH` or `..., 20 MOVEMENTS EACH`; the
 state line; the last result and files, such as
 `LAST: PASS ATEST004.CSV + .TXT`; and the Stall threshold note. An aborted
 result shows its reason in the warning colour, for example
-`LAST: ABORTED - link lost`.
+`LAST: ABORTED - ERROR LINK`.
 
 The READY card names what the hold needs, one row each:
 
@@ -4817,7 +4817,7 @@ folder and User log folder under [Setup](#setup) > SD CARD:
 
 | Folder | Name | Run |
 | --- | --- | --- |
-| `BENCH/LOGS` | `SERVOnnn.CSV` | one switch to ARMED from SERVO |
+| `BENCH/LOGS` | `SERVOnnn.CSV` | one switch to ARMED from SERVO's LIVE, SWEEP or RUDDER; a run of SERVO or PLANE starts none ([Servo](Servo.md#labelled-servos-filing)) |
 | `BENCH/LOGS` | `MOTORnnn.CSV` | one switch to ARMED from MOTOR & ESC's ARM or a stick run on its PROGRAM |
 | `BENCH/LOGS` | `SUPPLnnn.CSV` | one switch-on of the SUPPLY output while the bench is SAFE |
 | `BENCH/LOGS` | `RSRVnnn.CSV` | one ARMED time of the servo node, a row a window packet, 57 columns ([format](Servo.md#log)) |
@@ -4850,6 +4850,17 @@ dut=MG90S&note=greased&date=2026-11-24T10:31&fw=0.24.1-rc7
 | `angle` | the angle source, `AS5600`, or the IMU or the angle node with its axis (`IMU X+`, `NODE Y-`) | `ATEST`, `LIMIT`, `RUDDR`, with an angle source |
 | `id` | the labelled servo's id, up to 23 characters ([Servo](Servo.md#labelled-servos-filing)) | the files of a labelled servo's folder |
 | `line` | the angle is about the hinge line this many degrees from the axis `angle` names, `-12.3` ([Planes](Planes.md#where-the-node-sits)) | `RUDDR` of a plane's batch |
+
+On the last row of a run cut short, `info` holds the key `end`: the
+report's reason in English, `end=STOP` for a pressed STOP and
+`end=ERROR LIMIT` for an error with its site ([Events](#events-in-a-run-file)).
+`ATEST`, `LIMIT` and `RUDDR` have it. Where the row is the first one too, it
+follows the description, and is left out where the cell would pass 207
+characters. LOGS, the comparison and the log viewer show the cell in the
+table and read no figure from it, those of firmware 0.24.0 and older
+included. A file without the key is of a run that reached its end or ended
+as FAIL, or whose cell had no room, or of such a firmware; the report names
+the end of each.
 
 A key with an empty value is left out. Inside a value each `&`, `=`, `;`,
 `"` and control character is written `_`: `MG90S "2"` reads back as
@@ -8200,7 +8211,7 @@ it meets a lost link:
   run shows.
 - Auto logs is read on every pass of the control task: switched OFF during
   a run it ends that run's file, switched ON during an ARMED or supply run
-  it starts one.
+  it starts one, but none while a run of SERVO or PLANE holds the bench.
 - User logs is read when TEST's or LIMIT RUN's HOLD 2s: ARM + START starts
   the run: a test keeps the state it started with. With it OFF, TEST's run
   card and run box and LIMIT RUN's state lines read `USER LOGS OFF` where

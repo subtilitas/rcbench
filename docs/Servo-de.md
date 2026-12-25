@@ -1020,7 +1020,7 @@ Lauf, der keine Stellung bewertet hat, hat keine Zeile `Stellungen:`.
 | `free (A)` | der freie Strom der Suche nach der Stellung: das Mittel ihrer `BASE`-Zeilen; in einer `BOUND`-Zeile unter den ersten 3 der Strom auf der anderen Seite der Mitte |
 | `threshold (A)` | der größere Wert aus 1.8 x frei und frei + 0.15A, + 0.35A in einer `BOUND`-Zeile unter den ersten 3; leer in einer `BASE`-Zeile |
 | `end point (us)` | in einer `BOUND`-Zeile der Endpunkt, den die Suche meldet, 25µs innerhalb der letzten freien Stellung; sonst leer |
-| `info` | in Zeile 1 die Beschreibung des Laufs: Name des Prüflings, Notiz zum Lauf, Datum, Firmware, Servotyp, Messgerät und Winkelquelle ([Logs](Screens-de.md#logs)); sonst leer |
+| `info` | in Zeile 1 die Beschreibung des Laufs: Name des Prüflings, Notiz zum Lauf, Datum, Firmware, Servotyp, Messgerät und Winkelquelle ([Logs](Screens-de.md#logs)); in der letzten Zeile eines abgebrochenen Laufs der Schlüssel `end`; sonst leer |
 
 Der programmierte Lauf oben, seine ersten Zeilen und die blockierte Zeile
 seiner ersten Suche:
@@ -1763,7 +1763,21 @@ wird die Steuerung des Servos freigegeben und die Sollposition kehrt
 zur Ruhelage zurück. Der
 Grund steht auch in der zweiten Zeile des Ergebniskastens auf LIVE und in
 der letzten Zeile der Karte AUTOMATISCHER TEST (`ZULETZT: ABGEBROCHEN -
-STOP`), die dann den Grund statt der Dateien nennt. Ein
+STOP`), die dann den Grund statt der Dateien nennt.
+
+`STOP` ist ein gedrückter STOP. Hat ein Fehler des Prüfstands den Lauf
+beendet, nennen Bericht, Karte und CSV ihn mit seinem Ort, `ERROR LIMIT` oder
+`ERROR DIAL`, in den Wörtern der Spalte `event` der Auto-Aufzeichnungen
+([Ereignisse](Screens-de.md#ereignisse-in-einer-laufdatei)); `ERROR` allein
+ist ein Fehler ohne genannten Ort. Das gilt ebenso für LIMIT RUN und
+RUDER AUTO. Es zählt der erste STOP oder Fehler seit dem Start des Laufs. Eine
+nach einem Fehler gescheiterte Session des Programmers nennt diesen Fehler. Eine
+Ursache, die der Lauf selbst fand, ein abgeschaltetes Netzteil oder ein
+stummes Messgerät, behält ihre eigenen Wörter. Die Kennzahl des Grundes
+([Kennzahlen](#kennzahlen-der-gründe)) bleibt die dessen, was der Lauf sah,
+102 bei verlorenem Link. Firmware 0.24.0 und älter nennt keinen Ort.
+
+Ein
 Fehler schaltet den Prüfstand statt der Freigabe auf SAFE: ein Netzteil, das
 nicht antwortet oder abgeschaltet hat, kein neuer Messwert, ein Ausgang, der
 nicht anging, ein nicht bestätigter Sollwert, eine Stufe über der Grenze,
@@ -1917,7 +1931,11 @@ wie jede Aufzeichnung des Prüfstands:
 | `voltage min (V)` | V | am INA3221: der tiefste Messwert der Busspannung im Fenster |
 | `clipped` | | am INA3221: Messwerte des Fensters an einem Bereichsende, bei 255 gehalten |
 | `angle source` | | bei verwendeter Winkelquelle: ihr Name, `AS5600`, `IMU X+` oder `NODE X+`, in jeder Zeile |
-| `info` | | in der ersten Zeile die Beschreibung des Laufs: Name des Prüflings, Notiz zum Lauf, Datum, Firmware, Servotyp, Messgerät und Winkelquelle ([Logs](Screens-de.md#logs)); in jeder weiteren Zeile leer |
+| `info` | | in der ersten Zeile die Beschreibung des Laufs: Name des Prüflings, Notiz zum Lauf, Datum, Firmware, Servotyp, Messgerät und Winkelquelle ([Logs](Screens-de.md#logs)); in der letzten Zeile eines abgebrochenen Laufs der Schlüssel `end`; in jeder weiteren Zeile leer |
+
+Die CSV eines abgebrochenen Laufs endet mit einer eigenen Zeile: `time (s)`
+ist die Zeit des Endes, `info` der Grund, `end=STOP` oder `end=ERROR LIMIT`,
+und jede andere Zelle ist leer.
 
 Die sechs Messgerätespalten stehen ohne Winkeldaten an Position 14 bis
 19, mit Winkeldaten an Position 17 bis 22. Bei verwendeter Winkelquelle
@@ -2439,7 +2457,8 @@ dann halte STOP 2s.` sofort, wenn ein nach dem ON der Versorgung gelesenes
 FEHLER 01 PROG 5V oder den PD mini abweist, `Netzteil bleibt aus: kein
 Heartbeat (FEHLER 10). Prüfe STOP-Taster und Heartbeat-Leitung.` sofort,
 wenn FEHLER 10 das tut, `<Schritt> FEHLGESCHLAGEN: <Grund>` für eine Zeile, die
-unterwegs rot wird, `<Schritt> FEHLGESCHLAGEN: STOP` für ein Tippen auf das
+unterwegs rot wird, `<Schritt> FEHLGESCHLAGEN: ERROR LIMIT` für einen Fehler
+des Prüfstands mit seinem Ort, `<Schritt> FEHLGESCHLAGEN: STOP` für ein Tippen auf das
 Halten, ein STOP oder einen Touch-Verlust. Das Band des Fehlers geht,
 wenn der Bildschirm verlassen wird. Eine rote Zeile nennt den Schritt
 ihres Teils: eine Versorgungszeile nennt PROG 5V oder PD MINI, `PROG 5V
@@ -2817,7 +2836,8 @@ Spalten nach `within` benennen jede Zeile ohne diese Regel: `kind`
 gemessen wurde) und `current (A)` (der mittlere Strom einer `SEARCH`-Zeile,
 auf 1mA; in den anderen Zeilen leer). Die ersten 9 Spalten sind die von
 Firmware 0.23.17 und älter, unverändert. Die letzte Spalte, `info`, hält
-die Beschreibung des Laufs in der ersten Zeile ([Logs](Screens-de.md#logs)).
+die Beschreibung des Laufs in der ersten Zeile und in der letzten eines
+abgebrochenen Laufs den Schlüssel `end` ([Logs](Screens-de.md#logs)).
 LOGS liest Dateien mit 9 und mit 13 Spalten gleich:
 
 ```text
@@ -3119,6 +3139,19 @@ und RUDER AUTO) endet mit dem Block SERVO-ETIKETT:
   zählen weiter.
 - USER LOGS und AUTO LOGS entscheiden weiter, ob ein Test oder ein
   SERVO-Lauf eine Datei schreibt.
+- LIMIT RUN, RUDER AUTO, der AUTOMATISCHE TEST und ZUR MITTE eines Modells schalten
+  selbst auf ARMED und die Versorgung ein und beginnen keine
+  Auto-Aufzeichnung: keine `servo run_NNN.csv`, `SERVOnnn.CSV` oder
+  `SUPPLnnn.CSV` vom ersten Schritt des Haltens bis zu SAFE und zur
+  abgeschalteten Versorgung nach dem Ende, für die Versorgung höchstens
+  2000ms. Eine offene endet dort. Mit USER LOGS AUS hinterlassen diese Läufe
+  keine Datei; ZUR MITTE schreibt nie eine. Das gilt auch für einen
+  Lauf, den MODELL startet. Am Anschluss eines Servomoduls gehört
+  der Prüfstand nicht dem Lauf: seine Auto-Aufzeichnungen, etwa
+  `SUPPLnnn.CSV`, laufen weiter. Ein LIMIT RUN oder RUDER AUTO dort schreibt
+  bei Auto-Aufzeichnungen EIN auch das Log des Moduls,
+  `RSRVnnn.CSV` im Ordner Auto-Aufzeichnungen: eine Zeile je Fenster des
+  Moduls ([Format](#log)).
 - Ohne aktives Servo geht jeder Lauf in seinen Log-Ordner,
   `ATESTnnn.CSV` und so weiter.
 - Ein Scan eines Servos mit Läufen auf der Karte setzt DUT NAME aus seinen
@@ -4048,7 +4081,8 @@ Grund:
 | Ende | Grund im Bericht | Fehler |
 | --- | --- | --- |
 | STOP RUN, beim Drücken | `vom Bediener gestoppt` | nein |
-| STOP des Panels, jeder Fehler, Verlust des Dial | `STOP` | nein: der STOP ist schon gesetzt |
+| STOP des Panels | `STOP` | nein: der STOP ist schon gesetzt |
+| ein Fehler des Prüfstands, Verlust des Dial | `ERROR` mit seinem Ort, `ERROR DIAL` | nein: der STOP ist schon gesetzt |
 | Verbindung des Moduls ohne Frame für 500ms | `Servomodul weg` | ja |
 | kein Fenster für 300ms | `Servomodul weg` | ja |
 | ein Fenster zweimal in 10s verspätet: 2 Perioden plus 50ms oder mehr (150ms bei 20 Paketen je Sekunde, 250ms bei 10); eine Verspätung wird überbrückt | `Modulfenster 2x spät in 10s` | ja |
@@ -4154,7 +4188,7 @@ Namen sind die von `servo_run_code_t`.
 | 3 | `SERVO_RUN_C_SETTINGS` | eine Einstellung des Laufs geändert |
 | 4 | `SERVO_RUN_C_DECLINED` | eine Frage des Laufs mit seinem Ende beantwortet |
 | 5 | `SERVO_RUN_C_NO_ANSWER` | keine rechtzeitige Antwort: 30s, 300s für ein Ende nahe der Mitte |
-| 100 | `SERVO_RUN_C_BENCH_STOP` | ein Stopp, den niemand gedrückt hat: die Gegenstelle, ein toter Touch, ein Fehler |
+| 100 | `SERVO_RUN_C_BENCH_STOP` | ein Stopp, den niemand gedrückt hat: die Gegenstelle, ein toter Touch, ein Fehler. Der Text dieses und jedes anderen Grundes nennt den Ort eines Fehlers dahinter, `ERROR TOUCH` |
 | 101 | `SERVO_RUN_C_DISARMED` | der Prüfstand ging im Lauf auf SAFE, durch DISARM oder durch einen Fehler |
 | 102 | `SERVO_RUN_C_LINK` | die Verbindung zur IOmcu verloren |
 | 103 | `SERVO_RUN_C_TOUCH` | Touch-Ereignisse verloren |

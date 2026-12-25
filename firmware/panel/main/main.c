@@ -635,13 +635,50 @@ static void servo_testing_told(bool running)
     atomic_store(&s_servo_testing, running);
 }
 
+/** @brief A servo run holds the bench, its start's steps and its LEAVE
+ *         included; stored by the SERVO screen (servo_screen_on_held()). */
+atomic_bool s_servo_bench;
+/** @brief The control task's judgement of it (log_cadence_held()). */
+static log_cadence_held_t s_log_held;
+
 /** @brief The run's STOP or error and its refused rows, for the `event`
  *         column (log_event.h): the kept event one atomic word that
  *         log_event_here() sets from any task, the gap the control task's. */
 static log_event_run_t s_log_ev;
+/** @brief The first STOP or error since a servo run's first step, for the
+ *         run's own report and CSV; noted beside s_log_ev, whose run the
+ *         automatic log does not start then. */
+static log_event_run_t s_servo_ev;
+
+/**
+ * @brief Store whether a servo run holds the bench; the SERVO screen's
+ *        callback (servo_screen_on_held()).
+ * @param held true from the start's steps on, false once it is given back
+ */
+static void servo_held_told(bool held)
+{
+    atomic_store(&s_servo_bench, held);
+}
+
+/** @brief A servo run takes its first step: the events before are not its. */
+static void servo_error_began(void)
+{
+    log_event_run_start(&s_servo_ev);
+}
+
+/**
+ * @brief The servo run's first STOP or error, for the SERVO screen
+ *        (servo_screen_error_from()).
+ * @return The event; LOG_EVT_NONE for none
+ */
+static log_event_t servo_error_from(void)
+{
+    return log_event_first(&s_servo_ev);
+}
 
 void log_event_here(log_ev_kind_t kind, log_site_t site)
 {
+    log_event_note(&s_servo_ev, kind, site);
     log_event_note(&s_log_ev, kind, site);
 }
 
@@ -886,10 +923,11 @@ static const servo_link_ctx_t k_servo_ctx = {
 
 /**
  * @brief Which run the log should be recording now; see log_run_kind_t.  None
- *        while AUTO LOGS is off: no run is opened, no row posted, no number
- *        taken and no card alert of a run can follow.  Switched off during a
- *        run, the run ends there and its file closes; switched on during an
- *        ARMED or a supply run, a run starts there.
+ *        while AUTO LOGS is off or a servo run holds the bench: no run is
+ *        opened, no row posted, no number taken and no card alert of a run
+ *        can follow.  Switched off during a run, the run ends there and its
+ *        file closes; switched on during an ARMED or a supply run, a run
+ *        starts there.
  *
  * The bench comes first: an armed bench is the run whatever the supply is
  * doing.  Its name is the screen that armed it, read off the roles the arm
@@ -903,7 +941,11 @@ static log_run_kind_t log_run_wanted(void)
     const log_prefix_t p = log_name_armed_prefix(
         roles != 0u, (roles & OUT_ROLE_BIT(OUT_ROLE_THROTTLE)) != 0u,
         outputs_role_armed(&s_out, OUT_ROLE_THROTTLE));
-    return log_cadence_wanted(atomic_load(&s_log_auto), outputs_armed(&s_out),
+    const bool held = log_cadence_held(&s_log_held, atomic_load(&s_servo_bench),
+                                       outputs_armed(&s_out), s_supply.output,
+                                       now_ms());
+    return log_cadence_wanted(atomic_load(&s_log_auto) && !held,
+                              outputs_armed(&s_out),
                               p == LOG_PREFIX_MOTOR, s_supply.output,
                               s_log_kind);
 }
@@ -1050,6 +1092,8 @@ void app_main(void)
     ui_theme_set(UI_THEME_DARK);
     ui_router_init();
     servo_screen_on_testing(servo_testing_told);
+    servo_screen_on_held(servo_held_told);
+    servo_screen_error_from(servo_error_from, servo_error_began);
     /*
      * The outputs screen hands its choice back through here.  It runs on
      * app_main and the link belongs to the control task, so this queues the

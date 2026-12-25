@@ -183,7 +183,7 @@ The same table is on the [Licences page](https://github.com/subtilitas/rcbench/b
 | User log folder | a folder | `USER/LOGS` | where User logs writes |
 
 - OFF writes no file and takes no number. No card alert of that kind of run shows.
-- Auto logs switched off during a run ends that run's file there; switched on during an ARMED or supply run, a file starts there.
+- Auto logs switched off during a run ends that run's file there; switched on during an ARMED or supply run, a file starts there. A run of SERVO or a plane's batch starts none: it writes its own file under User logs.
 - User logs counts when TEST's or LIMIT RUN's `HOLD 2s: ARM + START` starts the run: a run keeps what it started with. With it off, the SERVO screen names `USER LOGS OFF` where the file would be.
 - REPORT under DUT on the SERVO hub's OPTIONS list decides, with User logs ON, whether `ATESTnnn.TXT` is written.
 - The fault log, `BENCH/RCBENCH.LOG`, is written whatever Auto logs says.

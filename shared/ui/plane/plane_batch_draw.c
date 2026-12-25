@@ -655,8 +655,8 @@ static int draw_node(gfx_canvas_t *c, int y)
 }
 
 /** @brief A failed run that left other values in the servo: why it ended, the
- *         values, RESTORE, where the angle node goes, and what to check while
- *         there is room.
+ *         values, RESTORE, where the angle node goes, and the error's site
+ *         and what to check while there is room.
  *  @param c the canvas  @param y from  @param code the reason */
 static void draw_held(gfx_canvas_t *c, int y, uint16_t code)
 {
@@ -673,6 +673,9 @@ static void draw_held(gfx_canvas_t *c, int y, uint16_t code)
     (void)servo_run_held_text(&pb.res.held, SERVO_RUN_HELD_RESTORE, buf,
                               sizeof(buf));
     y = draw_node(c, pb_para(c, CX, y, CW, 3, buf, UI_WARN) + 6);
+    if (pb.res.site && y + 22 * para_lines(CW, pb.res.why) <= floor) {
+        y = pb_para(c, CX, y, CW, 2, pb.res.why, UI_TEXT);
+    }
     const char *check = check_now(code);
     if (y + 22 * para_lines(CW, check) <= floor) {
         (void)pb_para(c, CX, y, CW, 3, check, UI_TEXT_DIM);
@@ -711,6 +714,9 @@ static void draw_result(gfx_canvas_t *c)
         char buf[96];
         y = pb_para(c, CX, y, CW, 2,
                     pb_why_row(pb_row_now(), buf, sizeof(buf)), UI_TEXT);
+        if (pb.have && pb.res.site) {
+            y = pb_para(c, CX, y, CW, 2, pb.res.why, UI_TEXT);
+        }
         y = pb_para(c, CX, y, CW, 3, check_now(code), UI_TEXT_DIM) + 6;
     } else if (e == PLANE_ENDED_FREE) {
         y = pb_para(c, CX, y, CW, 1, TR(PB_FREE_WHY), UI_TEXT) + 2;

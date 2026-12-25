@@ -2622,7 +2622,9 @@ target_include_directories(test_servo_run_search PRIVATE
 rcbench_suite(servo_run_carrier)
 rcbench_suite(servo_run_carrier_end)
 rcbench_suite(servo_run_carrier_stop)
-foreach(suite servo_run_carrier servo_run_carrier_end servo_run_carrier_stop)
+rcbench_suite(servo_run_log)
+foreach(suite servo_run_carrier servo_run_carrier_end servo_run_carrier_stop
+        servo_run_log)
     target_sources(test_${suite} PRIVATE servo_run_probe.c)
     target_include_directories(test_${suite} PRIVATE
         "${CMAKE_CURRENT_SOURCE_DIR}/../../shared/ui")

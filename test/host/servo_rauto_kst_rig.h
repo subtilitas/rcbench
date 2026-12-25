@@ -60,6 +60,7 @@ static struct {
     bool off_at_open;       /* the supply's OFF asked or taken by then */
     int prefix;
     char report[16384];
+    char csv_last[SERVO_TEST_LINE_MAX]; /**< the CSV's last line */
     size_t len;
     /* The encoder's still time. */
     int last_raw;
@@ -174,6 +175,8 @@ static inline void ra_drain(void)
             ra.opens_txt++;
         } else if (o == SERVO_TEST_OUT_END) {
             ra.ends++;
+        } else if (o == SERVO_TEST_OUT_CSV) {
+            snprintf(ra.csv_last, sizeof(ra.csv_last), "%s", text);
         } else if (o == SERVO_TEST_OUT_TXT) {
             const size_t n = strlen(text);
             if (ra.len + n + 2u < sizeof(ra.report)) {
@@ -409,6 +412,8 @@ static inline uint16_t ra_rail_mv(void)
  *         kst_ui_service() does it (panel_render.c); false: every 1ms, for
  *         the cases that look at a command's own ms. */
 static bool ra_framed;
+/** @brief No window, no angle and no supply reading arrives. */
+static bool ra_mute;
 
 static inline void ra_ms(uint32_t ms)
 {
@@ -454,15 +459,19 @@ static inline void ra_ms(uint32_t ms)
             ra.win_end += 50u;
             ra.sum = 0.0f;
             ra.n = 0u;
-            servo_screen_window(&w, SERVO_SOURCE_INA3221,
-                                ra.win_at != 0u ? ra.win_at : 2u);
+            if (!ra_mute) {
+                servo_screen_window(&w, SERVO_SOURCE_INA3221,
+                                    ra.win_at != 0u ? ra.win_at : 2u);
+            }
         }
-        if (ra.imu) {
+        if (ra_mute) {
+            /* nothing to read */
+        } else if (ra.imu) {
             ra_imu();
         } else if (ra.enc && g_rig.ms % 40u == 0u) {
             ra_encoder();
         }
-        if (ra.pd_poll && g_rig.ms % 100u == 0u) {
+        if (!ra_mute && ra.pd_poll && g_rig.ms % 100u == 0u) {
             g_rig.sup_off_held = g_rig.sup_off_held
                                  && kst_prog_state(M) != KST_PROG_PWM;
             ra_pd_reading(g_rig.sup_on);

@@ -76,6 +76,9 @@ servo_run_code_t svs_code_abort(servo_test_abort_t why, bool by_person)
         [SERVO_TEST_AB_FAULT]         = SERVO_RUN_C_FAULT,
         [SERVO_TEST_AB_SNODE_STOP]    = SERVO_RUN_C_NODE_STOP,
     };
+    if (why >= SERVO_TEST_AB_ERROR && why < SERVO_TEST_AB_COUNT) {
+        return SERVO_RUN_C_BENCH_STOP;      /* the text names its site */
+    }
     if (why == SERVO_TEST_AB_STOP) {
         return by_person ? SERVO_RUN_C_STOP : SERVO_RUN_C_BENCH_STOP;
     }
@@ -459,7 +462,7 @@ static void verdict_of(servo_run_kind_t kind, bool by_person,
                                                : SERVO_RUN_V_UNSEEN;
         if (v == SERVO_TEST_ABORTED) {
             snprintf(o->why, sizeof(o->why), "%s",
-                     ui_servo_str(servo_test_abort_str(s.test.why)));
+                     ui_servo_str(servo_test_why_str(&s.test)));
             o->code = svs_code_abort(s.test.why, by_person);
         } else if (v == SERVO_TEST_FAIL) {
             o->code = SERVO_RUN_C_LIMITS;
@@ -473,7 +476,12 @@ void svs_result_fill(servo_run_kind_t kind, bool node_test, bool by_person,
     if (node_test) {
         node_test_result(by_person, o);
     } else {
-        verdict_of(kind, by_person, o);
+        const servo_test_abort_t e = kind == SERVO_RUN_RAUTO ? s.ra.run.error
+                                     : kind != SERVO_RUN_TEST ? s.lim.error
+                                                              : s.test.error;
+        o->site = e != SERVO_TEST_AB_NONE;
+        /* A STOP pressed after the error is not what ended it. */
+        verdict_of(kind, by_person && !o->site, o);
         files_of(kind, o);
         switch (kind) {
         case SERVO_RUN_RAUTO:

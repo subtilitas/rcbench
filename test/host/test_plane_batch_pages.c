@@ -90,6 +90,35 @@ TEST_CASE(a_result_names_its_reason_and_what_to_check)
     CHECK_STR_EQ(pb_why_check(0u), "");
 }
 
+/* An error's site stands under the reason, with values left in the servo
+ * too; without a site, and after a restart, it does not. */
+TEST_CASE(a_result_names_the_errors_site)
+{
+    pg_place(true);
+    EACH_LANGUAGE {
+        for (int i = 0; i < 4; ++i) {
+            pg_pose(PLANE_STEP_RESULT, PLANE_RUN_RUDDER_AUTO, AIL);
+            pb.b.ended = (uint8_t)PLANE_ENDED_ERROR;
+            pb_row_now()->code = (uint16_t)SERVO_RUN_C_LINK;
+            pb.have = i != 3;
+            pb.res.site = i != 0;
+            (void)snprintf(pb.res.why, sizeof(pb.res.why), "ERROR LINK");
+            if (i == 2) {
+                pb.res.held.on = true;
+                (void)snprintf(pb.res.held.record,
+                               sizeof(pb.res.held.record), "KST0001.TXT");
+            }
+            pg_draw();
+            PG_PARA(pb_why_what((uint16_t)SERVO_RUN_C_LINK), 2, UI_TEXT);
+            if (i != 2) {
+                PG_PARA(pb_why_check((uint16_t)SERVO_RUN_C_LINK), 3,
+                        UI_TEXT_DIM);
+            }
+            CHECK_EQ(pg_para("ERROR LINK", 1, UI_TEXT), i == 1 || i == 2);
+        }
+    }
+}
+
 /* Where the node goes: to the next surface that is plugged in and centered,
  * else off.  Without a next one the way on is the list. */
 TEST_CASE(a_result_says_where_the_node_goes)
@@ -816,6 +845,7 @@ int main(void)
 {
     RUN(every_end_has_its_word_and_its_colour);
     RUN(a_result_names_its_reason_and_what_to_check);
+    RUN(a_result_names_the_errors_site);
     RUN(a_result_says_where_the_node_goes);
     RUN(the_throws_are_named_by_the_surfaces_way);
     RUN(a_searchs_figures_are_on_the_card);

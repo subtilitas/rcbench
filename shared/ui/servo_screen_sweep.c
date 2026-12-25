@@ -966,6 +966,7 @@ void svs_tick_body(float dt_s)
     flash_frame(&s.kx_hold, dt_s, &s.kx_rev);
     /* AUTO on RUDDER: START's hold, then the run. */
     rauto_frame(dt_s);
+    test_tell();                /* a LEAVE after a run's end is over */
     /* RUDDER's -10us or +10us held: its repeats. */
     rudder_tick(dt_s);
 

@@ -351,6 +351,7 @@ static void ra_ended(void)
     nr_done(s.ra.run.verdict != SERVO_RAUTO_PASS || s.ra.run.return_cut,
             servo_rauto_why_error(s.ra.run.why, s.ra.run.test_why),
             servo_rauto_why_str(&s.ra.run));
+    svs_error_rauto();
     /* A run ended with its first write on its way: no answer handed the
      * file over, and the session's own backup, saved before that write,
      * holds the servo as the run found it. */

@@ -13,6 +13,7 @@
 #pragma once
 
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 
 #ifdef __cplusplus
@@ -160,6 +161,22 @@ typedef struct {
  *         the first data row of ATESTnnn.CSV, LIMITnnn.CSV and
  *         RUDDRnnn.CSV. */
 #define SERVO_RUN_INFO_MAX 208u
+/** @brief The key of `info` on the last CSV row of a run cut short, and the
+ *         report's reason in English after it: `end=STOP`, `end=ERROR LIMIT`.
+ *         A reader takes the run's description from the first row and skips a
+ *         key it does not know (log_info_parse()). */
+#define SERVO_RUN_END_KEY "end="
+
+/**
+ * @brief The end word (SERVO_RUN_END_KEY) after what @p cell holds, with a `&`
+ *        between them.  Left out where the cell then passes
+ *        SERVO_RUN_INFO_MAX, which no reader takes: the run's one row holds
+ *        its description too, and the report names the reason all the same.
+ * @param cell The `info` cell so far, terminated; the end word is added.
+ * @param n    Size of @p cell, bytes.
+ * @param word The reason, English.
+ */
+void servo_run_end_word(char *cell, size_t n, const char *word);
 
 /** @brief The longest line a log row or a report line takes, terminator
  *         included: the CSV's header with the angle source's columns is

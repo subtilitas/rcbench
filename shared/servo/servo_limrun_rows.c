@@ -111,7 +111,7 @@ bool servo_limrun_csv_line(const servo_limrun_t *r, unsigned idx, char *buf,
     }
     /* The run's description, info, on the first row; on the row that found
      * an end judged for its place, that end's share and what became of
-     * it. */
+     * it; on the last row of a run cut short what ended it. */
     char info[SERVO_TEST_LINE_MAX];
     snprintf(info, sizeof(info), "%s", idx == 1u ? r->cfg.info : "");
     for (uint8_t s = 0; s < 2u; ++s) {
@@ -122,6 +122,11 @@ bool servo_limrun_csv_line(const servo_limrun_t *r, unsigned idx, char *buf,
                      u != 0u ? " " : "", (unsigned)e->pct,
                      servo_str_in(NULL, servo_limrun_end_str(r, s)));
         }
+    }
+    if (idx == r->rows_n
+        && (r->verdict == SERVO_LIMRUN_ABORTED || r->return_cut)) {
+        servo_run_end_word(info, sizeof(info),
+                           servo_str(servo_limrun_why_str(r)));
     }
     snprintf(buf, n, "%u;%u;%s;%u;%.3f;%.2f;%s;%s;%.3f;%s;%s;%s", idx,
              (unsigned)w->search, w->side == SERVO_LIMRUN_HI ? "HIGH" : "LOW",

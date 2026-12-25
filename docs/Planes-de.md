@@ -140,7 +140,9 @@ gegangen ist. Antworte so, wie du es von hinten siehst.
 
 ![Bestanden, und wohin das Modul kommt](img/de/plane-batch-pass.png)
 
-Das Ergebnis heißt BESTANDEN, oder es sagt, was war und was zu prüfen ist. Dann nennt
+Das Ergebnis heißt BESTANDEN, oder es sagt, was war und was zu prüfen ist. Steht
+ein Fehler des Prüfstands dahinter, nennt eine Zeile dazwischen seinen Ort,
+`ERROR LINK`; die Datei der Serie behält nur die Kennzahl des Grundes. Dann nennt
 die Karte das Ruder, auf das das Modul als Nächstes kommt. STOP schaltet jeden Ausgang
 sofort aus, egal wann du es drückst. Ein Lauf, der schreibt und dann nicht besteht,
 lässt andere Werte im Servo: Die Karte sagt es. ZURÜCKSPIELEN unter SERVO > KST, bei einem
@@ -785,7 +787,9 @@ der Serie und das Ergebnis jeder Position, `batch_NNN.csv` daneben eine Zeile je
 Servo mit den Zielen, den Ausschlägen, den Enden, den Strömen, dem Servo, wie
 der Lauf es hinterließ, und dem Namen der Datei des Laufs. Höchstens 6.144
 Bytes, mit einer Prüfsumme. Der nächste GO wartet, bis das letzte Ergebnis auf
-der Karte ist. Ein Stromausfall kostet höchstens den laufenden Lauf.
+der Karte ist. Ein Stromausfall kostet höchstens den laufenden Lauf. Neben den
+Läufen einer Serie, ZUR MITTE eingeschlossen, schreibt der Prüfstand keine
+Auto-Aufzeichnung ([Servo](Servo-de.md#gelabelte-servos-ablage)).
 
 `batch_NNN.csv` hat Format 3; das Panel liest auch Format 1 und 2. Eine Zeile von Format 2 endet
 nach `restore_2`; eine von Format 1 hat keine
