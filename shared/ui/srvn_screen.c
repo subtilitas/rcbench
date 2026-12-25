@@ -19,6 +19,7 @@
 #include "log_viewer_screen.h"
 #include "off_press.h"
 #include "prog_node.h"
+#include "servo_run.h"
 #include "settings.h"
 #include "ui_footer.h"
 /* ui_text.h before ui_theme.h: ui_text.def ends by undefining UI_TEXT. */
@@ -451,7 +452,7 @@ static void ask(srvn_req_kind_t kind, uint8_t on, uint16_t a)
 
 void sn_ask(srvn_req_kind_t kind, uint8_t on, uint16_t a, uint16_t b)
 {
-    if (kind != SRVN_REQ_STALL) {
+    if (kind != SRVN_REQ_STALL && b == 0u) {
         ask(kind, on, a);
     } else if (sn.qn < SN_QUEUE) {
         sn.q[sn.qn++] = (srvn_req_t){ (uint8_t)kind, on, a, b };
@@ -585,6 +586,13 @@ static void act_off(srvn_part_t p, int k)
     }
 }
 
+/** @brief An ON by its completed 2s hold, with the hold's number.
+ *  @param kind RAIL or PORT.  @param a The ports. */
+static void ask_held(srvn_req_kind_t kind, uint16_t a)
+{
+    sn_ask(kind, 1u, a, servo_run_node_number());
+}
+
 /**
  * @brief A hold that fired.
  * @param p The part.  @param k Its index.
@@ -593,17 +601,17 @@ static void act_hold(srvn_part_t p, int k)
 {
     switch (p) {
     case SRVN_P_RAIL:
-        ask(SRVN_REQ_RAIL, 1u, 0u);
+        ask_held(SRVN_REQ_RAIL, 0u);
         break;
     case SRVN_P_ARM:
         ask(SRVN_REQ_ARM, 0u, 0u);
         break;
     case SRVN_P_PORT:
     case SRVN_P_CH_PORT:
-        ask(SRVN_REQ_PORT, 1u, (uint16_t)(1u << port_of(p, k)));
+        ask_held(SRVN_REQ_PORT, (uint16_t)(1u << port_of(p, k)));
         break;
     case SRVN_P_ACTIVE_ON:
-        ask(SRVN_REQ_PORT, 1u, srvn_active_off(&sn.view));
+        ask_held(SRVN_REQ_PORT, srvn_active_off(&sn.view));
         break;
     case SRVN_P_MV_SET:
         ask(SRVN_REQ_SETMV, 1u, sn.mv);

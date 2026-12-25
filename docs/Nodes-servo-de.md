@@ -1138,8 +1138,19 @@ Sollwert und kein THROTTLE an: Grund 8 bei einem EIN, Grund 16 bei den beiden an
 Ein STOP, ein Blockierstopp oder PANEL LOST bewirkt dasselbe auf einer Verbindung, die
 eine Freigabe hatte. Die nächste
 Freigabe, ein angenommenes SRV_ARM oder ein Halten auf einer Karte des Moduls beendet
-das, SRV_ACCEPT nicht. `SCHIENE EIN` auf SERVOMODUL braucht nach einem solchen STOP also
-zuerst ARM MODUL. Ein AUS und ein niedrigerer Sollwert werden immer angenommen.
+das, SRV_ACCEPT nicht. Ein AUS und ein niedrigerer Sollwert werden immer angenommen.
+
+Die Ablehnung hindert ein EIN von vor dem STOP, oder eines, das ein Lauf wiederholt,
+wieder einzuschalten. Das eigene Halten einer Person ist an einer Nummer zu erkennen:
+Auf einer Verbindung, die eine Freigabe hatte, sendet das vollständige 2s-Halten von
+`SCHIENE EIN`, vom EIN eines Ports oder vom EIN der aktiven Ports auf SERVOMODUL
+SRV_GRANT mit der nächsten Nummer und dem geltenden Sollwert, dann SRV_RUN 0, dann das
+EIN (`srv_node_held()`). Das Modul prüft dieses SRV_GRANT wie das eines Laufs. Es beendet
+die Ablehnung also nur auf einer gebundenen Verbindung bei APP MODE ein, angenommen,
+ohne gesetzten STOP oder PANEL LOST und bei SAFE. Es schaltet nichts auf ARMED, und keine
+Freigabe bleibt danach stehen. Bei einem STOP verwirft das Panel es mit dem EIN. Nach
+einem Lauf, der mit STOP endete, ist der Weg zurück also `SCHIENE EIN`, das EIN des
+Ports, dann START. Ein EIN ohne solche Nummer wird wie zuvor abgelehnt.
 
 Ein ARM des Laufs ohne seine Freigabe wird mit arm_why 9 abgelehnt; das
 Panel beendet den Lauf und zeigt `DAS SERVOMODUL HÄLT DEN START DIESES LAUFS

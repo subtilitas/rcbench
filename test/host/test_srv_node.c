@@ -265,6 +265,64 @@ TEST_CASE(a_grant_goes_before_everything_its_run_asks)
     CHECK_EQ(writes_of(&g, RCNODE_OP_SRV_GRANT, 0u), 1u);
 }
 
+/** @brief The node's power report: the set point 5.00V. */
+static void power_read(rig_t *g)
+{
+    g->c.have_pw = true;
+    g->c.pw.set_mv = 5000u;
+}
+
+/* A hold for an ON: its GRANT and its end before the ON, once; nothing on a
+ * link without a grant before, with the node not SAFE or in a run; a stop
+ * between drops it with the ON; a write that fails is not sent again. */
+TEST_CASE(a_hold_for_an_on_goes_before_it_as_a_grant_that_ends)
+{
+    enum { WELL, NO_GRANT_YET, ARMED, IN_A_RUN, NO_SET_POINT, OLDER, STOPPED,
+           CASES };
+    const uint16_t flags = RCNODE_SF_BEAT | RCNODE_SF_RUN_FREE
+                           | RCNODE_SF_ACCEPTED;
+    for (int k = 0; k < (int)CASES; ++k) {
+        static rig_t g;
+        rig_up(&g);
+        frame(&g, RCNODE_SRV_SAFE, flags, 0u);
+        power_read(&g);
+        const srv_go_t o = go_of(7u, 1u), none = go_of(0u, 1u);
+        if (k != (int)NO_GRANT_YET) {
+            srv_node_run_go(&g.c, &o);
+            run(&g, 200u);
+            srv_node_run_go(&g.c, &none);
+            run(&g, 200u);
+        }
+        frame(&g, k == (int)ARMED ? RCNODE_SRV_ARMED : RCNODE_SRV_SAFE,
+              k == (int)OLDER ? RCNODE_SF_BEAT | RCNODE_SF_ACCEPTED : flags, 0u);
+        power_read(&g);
+        g.c.pw.set_mv = k == (int)NO_SET_POINT ? 0u : 5000u;
+        if (k == (int)IN_A_RUN) {
+            srv_node_run_scope(&g.c, true);
+        }
+        clear_writes(&g);
+        CHECK(srv_node_rail(&g.c, true));
+        srv_node_held(&g.c, 9u, 1u, g.now);
+        g.stop_seq += k == (int)STOPPED ? 1u : 0u;
+        run(&g, 200u);
+        CHECK_EQ(writes_of(&g, RCNODE_OP_SRV_GRANT, 0u), k == (int)WELL);
+        CHECK_EQ(writes_of(&g, RCNODE_OP_SRV_POWER, 0u) != 0u,
+                 k != (int)STOPPED);
+        if (k == (int)WELL) {
+            const unsigned at = first_of(&g, RCNODE_OP_SRV_GRANT);
+            const unsigned end = first_of(&g, RCNODE_OP_SRV_RUN);
+            CHECK(at < end && end < first_of(&g, RCNODE_OP_SRV_POWER));
+            CHECK_EQ(g.w[at].run, 9u);
+            CHECK_EQ(g.w[at].run_port, 1u);
+            CHECK_EQ(g.w[at].run_mv[0], 5000u);
+            CHECK_EQ(g.w[at].run_mv[1], 0u);
+            CHECK_EQ(g.w[end].run_on, RCNODE_RUN_END);
+            run(&g, 6000u);             /* no word: it is no run */
+            CHECK_EQ(writes_of(&g, RCNODE_OP_SRV_GRANT, 0u), 1u);
+        }
+    }
+}
+
 /* The run's word: the same GRANT every 5000ms while the run steps; a run
  * that hangs sends none. */
 TEST_CASE(a_grant_goes_again_only_while_the_run_steps)
@@ -944,6 +1002,7 @@ int main(void)
     RUN(the_panels_name_goes_once_to_a_node_that_shows_it);
     RUN(a_grant_and_a_name_that_did_not_arrive_go_again);
     RUN(a_second_panel_reads_that_the_node_is_taken);
+    RUN(a_hold_for_an_on_goes_before_it_as_a_grant_that_ends);
     RUN(a_grant_goes_again_only_while_the_run_steps);
     RUN(a_stop_or_a_lost_link_ends_the_grant_here_for_good);
     RUN(a_runs_arms_go_as_run_and_its_end_once);

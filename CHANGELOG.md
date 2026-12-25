@@ -10,6 +10,8 @@ history is in git.
   on the panel: the node's card `ARM FOR ONE RUN` no longer opens for them. With the node ARMED, another port
   on, or the set point outside 4.90 to 5.10V the card asks as before, and the ARM row of READY says so before
   the hold: `2s HERE, 2s ON NODE` ([The panel's grant](docs/Nodes-servo.md#the-panels-grant)).
+- SERVO NODE: after a run on a paired node that ended with STOP or an error, the 2s hold of RAIL ON or a port's
+  ON is enough. The node refused it until ARM NODE was held.
 - READY of RUDDER AUTO in a PLANE batch takes the zero of its ANGLE row from the angle node alone. With the
   AS5600 or the IMU as ANGLE SOURCE, or NODE on its other AXIS, the row took it from that angle and read, for
   example, -178.6° on a surface at rest. The run was not affected: it takes its own zero.

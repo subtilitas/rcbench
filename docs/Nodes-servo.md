@@ -1061,8 +1061,17 @@ After a grant that ended before its run's end, or a SRV_GRANT refused, the node
 takes no ON, no higher set point and no THROTTLE from the panel on this link:
 why 8 for an ON, why 16 for the other two. A STOP, a stall stop or PANEL LOST does
 the same on a link that has had a grant. The next grant, a SRV_ARM taken or a hold on one of the node's
-cards ends it; SRV_ACCEPT does not. So `RAIL ON` on SERVO NODE after such a STOP
-needs ARM NODE first. An OFF and a lower set point are always taken.
+cards ends it; SRV_ACCEPT does not. An OFF and a lower set point are always taken.
+
+The refusal keeps an ON from before the STOP, or one that a run repeats, from
+switching on again. A person's own hold is told apart by a number: on a link that
+had a grant, the completed 2s hold of `RAIL ON`, of a port's ON or of ACTIVE PORTS
+ON on SERVO NODE sends SRV_GRANT with the next number and the set point in force,
+then SRV_RUN 0, then the ON (`srv_node_held()`). The node judges that SRV_GRANT as a
+run's, so it ends the refusal only on a bonded link in APP MODE, accepted, without a
+latch and SAFE. It arms nothing, and no grant is left after it. The panel drops it
+with the ON on a STOP. So after a run that ended with STOP the way back is `RAIL ON`,
+the port's ON, then START. An ON without such a number is refused as before.
 
 A run's ARM without its grant is refused with arm_why
 9; the panel ends the run and shows `THE SERVO NODE NO LONGER HOLDS THIS RUN'S

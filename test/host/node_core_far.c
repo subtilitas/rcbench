@@ -441,7 +441,8 @@ static void core_ms(srv_node_t *c, uint32_t now, ble_core_frame_t *f)
     const ble_core_frame_t is = { .panel = o.panel, .arm = o.arm,
                                   .flags = s_deaf ? o.flags & (uint16_t)~RCNODE_SF_OFFS_MASK
                                                   : o.flags,
-                                  .events = o.events };
+                                  .events = o.events,
+                                  .set_mv = s_view.power[LINK_PW_RAIL_MV] };
     if (s_link_ms == 0u) {
         *f = is;
         return;

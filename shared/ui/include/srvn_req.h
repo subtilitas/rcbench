@@ -51,7 +51,9 @@ typedef struct {
     uint8_t  on;   /**< ON (1) or OFF (0); the hold flag; the source; the
                         peaks' bits */
     uint16_t a;    /**< the mask or the set point */
-    uint16_t b;    /**< STALL's threshold, mA; 0 for the others */
+    uint16_t b;    /**< STALL's threshold, mA; the rail's or a port's ON by a
+                        person's 2s hold: its number (srv_node_held()); 0 for
+                        the others */
 } srvn_req_t;
 
 /**

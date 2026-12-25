@@ -500,6 +500,10 @@ typedef struct {
                                   refused the write: never again */
     uint32_t     go_ms;      /**< when it was sent, or failed, last */
     uint32_t     go_word;    /**< go.word then */
+    srv_go_t     on_go;      /**< a hold for an ON (srv_node_held()) */
+    bool         on_go_due;  /**< its GRANT is owed */
+    bool         on_go_out;  /**< it is in flight */
+    bool         go_worked;  /**< the node answered a GRANT on this link */
     uint32_t     goes;       /**< RCNODE_OP_SRV_GRANT writes handed to the central */
     uint32_t     run_ends;   /**< SRV_RUN end writes handed to the central */
     bool         pw_want;    /**< the screen asks for RCNODE_T_SRV_PW */
@@ -724,6 +728,32 @@ void srv_node_run_scope(srv_node_t *c, bool on);
  * @param go The run; run 0 for none.
  */
 void srv_node_run_go(srv_node_t *c, const srv_go_t *go);
+
+/**
+ * @brief A person's completed 2s hold for the rail's or a port's ON, which
+ *        srv_node_rail() or srv_node_port() took.
+ *
+ * On a link that had a grant the node refuses every ON after a STOP, a stall
+ * stop or a run cut short: one on its way, or repeated by a run, must not
+ * switch on again (node_srv_grant.h).  A hold after it says so in the node's
+ * own terms: one RCNODE_OP_SRV_GRANT with a number of its own and the set
+ * point in force, and its RCNODE_OP_SRV_RUN end, both before the ON.  The
+ * node judges it as a run's: a bonded link in APP MODE, accepted, no latch,
+ * SAFE, the number ahead of every one before.  It arms nothing and leaves no
+ * grant.  The ON goes after it as any other and is refused without it.
+ *
+ * Nothing is owed without a GRANT on this link before, without
+ * RCNODE_SF_RUN_FREE and RCNODE_SF_ACCEPTED, with the node not SAFE, a run
+ * under way, the panel stopped, or the set point not read.  A stop, the
+ * link's end and the bond's end drop it, as they drop the ON.
+ * @param c      The controller.
+ * @param run    The hold's number, of the counter the runs take theirs from;
+ *               0 does nothing.
+ * @param port   1 to RCNODE_SRV_CH; the rail's hold names any.
+ * @param now_ms The clock.
+ */
+void srv_node_held(srv_node_t *c, uint16_t run, uint8_t port,
+                   uint32_t now_ms);
 
 /**
  * @brief The bench's one state's own card (bench_pair.h): SRV_ARM with

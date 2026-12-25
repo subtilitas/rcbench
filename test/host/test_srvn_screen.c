@@ -181,7 +181,10 @@ TEST_CASE(rail_on_is_a_2s_hold_and_an_early_release_sends_nothing)
     const srvn_req_t r = next();
     CHECK_EQ(r.kind, SRVN_REQ_RAIL);
     CHECK_EQ(r.on, 1u);
+    CHECK(r.b != 0u);           /* each hold its own number */
     CHECK_EQ(next().kind, SRVN_REQ_NONE);
+    hold(SRVN_P_RAIL, 0, UI_HOLD_S + 0.1f, 1, true);
+    CHECK_EQ(next().b, r.b + 1u);
 }
 
 TEST_CASE(an_on_without_the_nodes_arm_takes_no_hold_and_says_why)

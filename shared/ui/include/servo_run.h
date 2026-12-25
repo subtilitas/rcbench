@@ -863,6 +863,9 @@ const char *servo_run_node_say(void);
  *         on the node (srv_node_run_go()).
  *  @param out Receives it; NULL to ask only.  @return false for none. */
 bool servo_run_node_go(srv_go_t *out);
+/** @brief A number for a completed 2s hold that starts no run
+ *         (srv_node_held()), of the runs' own counter.  @return it, not 0 */
+uint16_t servo_run_node_number(void);
 /** @brief The first run's number after a start of the panel, so that it is
  *         not the last one's of before.  @param n Any number. */
 void servo_run_node_go_seed(uint16_t n);

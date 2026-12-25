@@ -145,11 +145,11 @@ TEST_CASE(one_hold_on_servo_and_no_card)
         CHECK_STR_EQ(arm_row(k_fn[f]), TR(RDY_SEQ_ARM));
         CHECK(!servo_run_node_go(NULL));
         CHECK(begun());
-        srv_go_t go;
-        CHECK(servo_run_node_go(&go));
-        CHECK_EQ(go.port, 3u);
-        CHECK_EQ(go.mv[0], 5000u);
-        CHECK_EQ(go.mv[1], 0u);
+        srv_go_t give;
+        CHECK(servo_run_node_go(&give));
+        CHECK_EQ(give.port, 3u);
+        CHECK_EQ(give.mv[0], 5000u);
+        CHECK_EQ(give.mv[1], 0u);
         for (int i = 0; i < 6000 && runs(); ++i) {
             CHECK(core_granted());
             run_for(100u);
@@ -183,10 +183,10 @@ TEST_CASE(the_grant_names_the_set_point_the_person_left)
     node_up(SERVO_FN_LIMRUN, 5u, 5050u);
     power_on(5u);
     CHECK(begun());
-    srv_go_t go;
-    CHECK(servo_run_node_go(&go));
-    CHECK_EQ(go.mv[0], 5000u);
-    CHECK_EQ(go.mv[1], 5050u);
+    srv_go_t give;
+    CHECK(servo_run_node_go(&give));
+    CHECK_EQ(give.mv[0], 5000u);
+    CHECK_EQ(give.mv[1], 5050u);
     CHECK(core_granted());
     CHECK_EQ(core_did()->cards, 0u);
     down();
@@ -334,7 +334,7 @@ TEST_CASE(servo_and_plane_take_over_no_grant)
         up(1u);
         srv_go_t a, b;
         for (int turn = 0; turn < 2; ++turn) {
-            srv_go_t *go = turn == 0 ? &a : &b;
+            srv_go_t *give = turn == 0 ? &a : &b;
             const bool plane = (first == 0) == (turn == 0);
             const unsigned arms = core_did()->arms;
             if (plane) {
@@ -349,7 +349,7 @@ TEST_CASE(servo_and_plane_take_over_no_grant)
                 CHECK_EQ(core_did()->arms, arms);   /* none by what is left */
                 bn_hold();
                 bn_ms(1500u);
-                CHECK(servo_run_node_go(go));
+                CHECK(servo_run_node_go(give));
                 core_lose_end(turn == 0);
                 CHECK(servo_run_stop());
             } else {
@@ -367,7 +367,7 @@ TEST_CASE(servo_and_plane_take_over_no_grant)
                 power_on(1u);
                 CHECK_EQ(core_did()->arms, arms);
                 CHECK(begun());
-                CHECK(servo_run_node_go(go));
+                CHECK(servo_run_node_go(give));
                 core_lose_end(turn == 0);
                 CHECK(servo_run_stop());
             }
@@ -378,6 +378,93 @@ TEST_CASE(servo_and_plane_take_over_no_grant)
         CHECK(b.run != a.run);
         CHECK(!core_granted());
         CHECK_EQ(core_did()->cards, 0u);
+        down();
+    }
+}
+
+/** @brief The rail asked on by a completed hold, as SERVO NODE > POWER does. */
+static void rail_held(void)
+{
+    srvn_screen_ask(SRVN_REQ_RAIL, 1u, 0u, servo_run_node_number());
+}
+
+/* After an error or a STOP the way back is the one before there were grants:
+ * RAIL ON and the port by their holds, then START's.  Nothing comes on by
+ * itself, and an ON that no hold vouches for is refused as before. */
+TEST_CASE(after_a_stop_the_rails_own_hold_is_enough)
+{
+    for (int f = 0; f < 2; ++f) {
+        for (int e = 0; e < 2; ++e) {
+            driving(k_fn[f], 2u);
+            if (e == 0) {
+                run_stop(true);
+            } else {
+                run.blind = f != 0;             /* the angle source */
+                run.sv.position_us = f != 0 ? run.sv.position_us : 1500.0f;
+                core_stop(0u);
+            }
+            run_for(3000u);
+            CHECK(!runs() && np_off());
+            const unsigned ons = np.ons, arms = core_did()->arms;
+            rail_held();                        /* under the panel's STOP */
+            run_for(1000u);
+            CHECK(np_off());
+            reset();
+            run.blind = false;
+            run_for(3000u);
+            CHECK(np_off());                    /* nor by the reset */
+            CHECK_EQ(np.ons, ons);
+            CHECK(np.accepted);
+            srvn_screen_ask(SRVN_REQ_RAIL, 1u, 0u, 0u);
+            run_for(1000u);
+            CHECK(np_off());                    /* no hold's */
+            rail_held();
+            run_for(1000u);
+            CHECK(np.rail);
+            CHECK(!core_granted());
+            srvn_screen_ask(SRVN_REQ_PORT, 1u, K_BIT, servo_run_node_number());
+            run_for(1000u);
+            CHECK_EQ(np.ports, K_BIT);
+            CHECK_EQ(core_did()->arms, arms);
+            CHECK_EQ(v.f.arm, RCNODE_SRV_SAFE);
+            CHECK(begun());
+            CHECK(core_granted());
+            CHECK_EQ(core_did()->cards, 0u);
+            CHECK_EQ(run.offs, 0u);
+            down();
+        }
+    }
+}
+
+/* A hold for an ON gives nothing with APP MODE off or without the bond, and
+ * its ON is none after a STOP that came while it waited to go. */
+TEST_CASE(the_rails_hold_gives_no_other_central_anything)
+{
+    for (int why = 0; why < 4; ++why) {
+        driving(SERVO_FN_LIMRUN, 2u);
+        run_stop(true);
+        run_for(2000u);
+        reset();
+        run_for(3000u);
+        CHECK(np_off() && np.accepted);
+        if (why == 0) {
+            core_app_mode(false);
+        } else if (why == 1) {
+            core_unbond();
+        } else if (why == 2) {
+            core_mute(true);            /* its GRANT is lost, not its ON */
+        }
+        if (why == 3) {
+            rail_held();
+            run_stop(true);             /* before the controller's next turn */
+            run_for(500u);
+            reset();
+        } else {
+            rail_held();
+        }
+        run_for(5000u);
+        CHECK(np_off());
+        CHECK(!core_granted());
         down();
     }
 }
@@ -393,5 +480,7 @@ int main(void)
     RUN(an_armed_node_gets_no_grant);
     RUN(a_start_that_is_refused_gives_no_grant);
     RUN(servo_and_plane_take_over_no_grant);
+    RUN(after_a_stop_the_rails_own_hold_is_enough);
+    RUN(the_rails_hold_gives_no_other_central_anything);
     return test_summary("servo_node_free");
 }

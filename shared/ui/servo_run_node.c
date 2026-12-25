@@ -357,11 +357,16 @@ servo_run_code_t srn_halt(void)
                ? SERVO_RUN_C_NODE_ERROR : SERVO_RUN_C_NONE;
 }
 
+uint16_t servo_run_node_number(void)
+{
+    sn.go_last = (uint16_t)(sn.go_last == UINT16_MAX ? 1u : sn.go_last + 1u);
+    return sn.go_last;
+}
+
 /** @brief The grant's number and port: a new one stands.  @param port 1 to 9. */
 static void go_new(uint8_t port)
 {
-    sn.go_last = (uint16_t)(sn.go_last == UINT16_MAX ? 1u : sn.go_last + 1u);
-    sn.go.run = sn.go_last;
+    sn.go.run = servo_run_node_number();
     sn.go.port = port;
     sn.go.roles = LINK_ARM_SURFACE;
 }
