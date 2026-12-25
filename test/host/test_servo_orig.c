@@ -827,7 +827,8 @@ TEST_CASE(a_center_put_back_is_told)
     uint8_t buf[SERVO_ORIG_BYTES];
     servo_orig_list_t to;
     memset(&to, 0, sizeof(to));
-    CHECK(servo_orig_get(&to, buf, servo_orig_put(&l, buf)));
+    const size_t n = servo_orig_put(&l, buf);
+    CHECK(servo_orig_get(&to, buf, n));
     CHECK_EQ(servo_orig_closed_center(&to, "A"), 3455u);
     r = kst_mid("A", 3455u);
     center_to(&r, 3400u);

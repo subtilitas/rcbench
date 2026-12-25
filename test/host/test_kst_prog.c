@@ -3288,7 +3288,7 @@ TEST_CASE(a_record_of_a_nodes_port_is_not_the_benchs)
 TEST_CASE(an_older_record_of_a_nodes_port_is_restored_there)
 {
     char text[KST_PROG_FILE_MAX];
-    for (int same = 0; same < 2; ++same) {
+    for (int its = 0; its < 2; ++its) {
         kst_prog_t w;
         kst_prog_restore_t plan;
         fresh_at(0u);
@@ -3297,7 +3297,7 @@ TEST_CASE(an_older_record_of_a_nodes_port_is_restored_there)
         kst_prog_init(&w);
         w.journal = true;
         w.journal_port = CH;
-        w.journal_pin = same != 0 ? PIN : PIN + 1u;
+        w.journal_pin = its != 0 ? PIN : PIN + 1u;
         w.journal_img = sv;
         CHECK(kst_field_set(&w.journal_img, KST_F_DUTY, 200u));
         w.journal_target = sv;
@@ -3312,13 +3312,13 @@ TEST_CASE(an_older_record_of_a_nodes_port_is_restored_there)
         link_up();
         CHECK_EQ(kst_prog_connect(&g_p, CH), KST_PROG_MSG_NONE);
         settle();
-        CHECK_EQ(kst_prog_journal_other(&g_p), same == 0);
-        CHECK_EQ(kst_prog_journal_at(&g_p, 3u, CH, PIN), same != 0);
+        CHECK_EQ(kst_prog_journal_other(&g_p), its == 0);
+        CHECK_EQ(kst_prog_journal_at(&g_p, 3u, CH, PIN), its != 0);
         const kst_prog_msg_id_t m =
             kst_prog_restore_plan(&g_p, KST_PROG_FROM_JOURNAL, &plan);
-        CHECK_EQ(m == KST_PROG_MSG_JOURNAL_OTHER, same == 0);
+        CHECK_EQ(m == KST_PROG_MSG_JOURNAL_OTHER, its == 0);
         CHECK_EQ(kst_prog_journal_asks(&g_p),
-                 same != 0 ? KST_PROG_MSG_JOURNAL_DONE : KST_PROG_MSG_NONE);
+                 its != 0 ? KST_PROG_MSG_JOURNAL_DONE : KST_PROG_MSG_NONE);
     }
 }
 
