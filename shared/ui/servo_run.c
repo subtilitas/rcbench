@@ -654,7 +654,6 @@ static void put_back(void)
 {
     const kept_t *k = &taken.kept;
     settings_lend_end();
-    lim_meter_note();
     s.trim_us    = k->trim_us;
     s.reverse    = k->reverse;
     s.test_hv    = k->test_hv;

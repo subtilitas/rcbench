@@ -272,10 +272,11 @@ bound one, or a port the bench does not have.
 An id and a port stand at one position at a time. One that is taken is refused,
 and the band names the position that has it.
 
-On the rbmod carrier P1 is grey in the list while PWM04 carries a PWM output:
-`P1  PWM SLICE IN USE`. A tap says `PROGP01 SHARES PWM SLICE 0 WITH PWM04 (GPIO 1)`
-and leaves the position as it is. With an IOmcu older than protocol 4.48 every port
-reads `IOMCU TOO OLD`.
+A port of the bench that cannot give the pulse has the reason in amber under it, and can be
+chosen all the same: the plane is stored, and a batch refuses to run on that port. On the
+rbmod carrier P1 reads `PWM SLICE IN USE` while PWM04 carries a PWM output, and every
+port `IOMCU TOO OLD` with an IOmcu older than protocol 4.48. On a board wired by hand a
+port reads `PORT WITHOUT A PIN` or `NOT ON SERVO PWM`.
 
 ## Angles per group
 
@@ -339,7 +340,8 @@ second tap takes it in again; a servo without a port can be left out here as wel
 ONE SERVO and then a tap on a dot runs that servo alone and leaves the others out.
 
 PORT is red, and the hold grey, while one of its ports gives no pulse: PWM04 of the
-carrier shares PWM slice 0 with PROGP01, or the IOmcu is older than protocol 4.48. After
+carrier shares PWM slice 0 with PROGP01, the IOmcu is older than protocol 4.48, or on a
+board wired by hand the port has no pin or is not on SERVO PWM. After
 a change of the port the meter's row reads `BEING SET` in amber for 3s at most, while
 the INA3221's channel is set for it; the hold is grey until it is over.
 

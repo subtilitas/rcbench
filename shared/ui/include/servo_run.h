@@ -605,7 +605,8 @@ size_t servo_run_blocked(servo_run_why_t *list, size_t max);
 /**
  * @brief Why PROG PORT @p port of the bench gives no servo pulse, for a caller
  *        that shows it before the port is configured: its PWM slice carries an
- *        output of the binding, or the carrier's IOmcu is too old for the
+ *        output of the binding, the IOmcu cannot drive it
+ *        (prog_choice_no_drive()), or the carrier's IOmcu is too old for the
  *        port's number.
  * @param port 1 to 4
  * @return The text, valid until the next call; NULL for none.

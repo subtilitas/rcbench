@@ -58,17 +58,9 @@ const char *pl_row_text(int i, char *buf, size_t n, bool *chosen, bool *taken)
             return TR(PL_NO_PORT);
         }
         char port[8], name[48], cut[40];
-        const char *why = pl_port_refusal((unsigned)i);
         const plane_key_t who = plane_port_owner(p, (unsigned)i);
-        *taken = why != NULL || (who != PLANE_K_NONE && who != pl_v.chosen);
+        *taken = who != PLANE_K_NONE && who != pl_v.chosen;
         (void)pl_port_text(p, (unsigned)i, port, sizeof(port));
-        if (why != NULL) {
-            /* The tag alone: a tap says the whole reason. */
-            char tag[32];
-            (void)snprintf(buf, n, "%s  %s", port,
-                           ready_tag(why, tag, sizeof(tag)));
-            return buf;
-        }
         ui_name_cut((who != PLANE_K_NONE)
                         ? pl_pos_name(p, who, name, sizeof(name)) : "", 24,
                     cut, sizeof(cut));
@@ -120,10 +112,22 @@ static void draw_list(gfx_canvas_t *c)
         const char *t = pl_row_text(at, buf, sizeof(buf), &chosen, &taken);
         const gfx_rect_t r = pl_rect(PLANE_C_POP_ROW, i);
         ui_choice_row(c, r, "", chosen, pl_pressed(PLANE_C_POP_ROW, i));
-        gfx_text_in(c, gfx_rect_make(r.x + 12, r.y, r.w - 18, r.h), t,
+        /* A port that gives no pulse now, under whose it is: the plane is
+         * stored for a bench that does, so the row takes a tap. */
+        const char *why = pl_v.pop == (uint8_t)PLANE_POP_PORTS
+                              ? pl_port_refusal((unsigned)at) : NULL;
+        const int h = why != NULL ? r.h / 2 : r.h;
+        gfx_text_in(c, gfx_rect_make(r.x + 12, r.y, r.w - 18, h), t,
                     UI_FONT_BAND, chosen  ? UI_TEXT_ON_LIGHT
                                   : taken ? UI_TEXT_FAINT
                                           : UI_TEXT, 1, GFX_ALIGN_LEFT);
+        if (why != NULL) {
+            char tag[32];
+            gfx_text_in(c, gfx_rect_make(r.x + 12, r.y + h, r.w - 18, h),
+                        ready_tag(why, tag, sizeof(tag)), UI_FONT_BAND,
+                        chosen ? UI_TEXT_ON_LIGHT : UI_WARN, 1,
+                        GFX_ALIGN_LEFT);
+        }
     }
     pl_button(c, PLANE_C_POP_PREV, 0, TR(LOG_PREV), true, false);
     pl_button(c, PLANE_C_POP_NEXT, 0, TR(LOG_NEXT), true, false);

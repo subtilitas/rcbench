@@ -146,23 +146,25 @@ const char *svs_gate_first(servo_run_kind_t kind)
 const char *servo_run_port_refusal(unsigned port)
 {
     static char why[64];
-    if (port == 0u || port > LINK_PG_PORTS_MAX) {
+    if (port == 0u || port > LINK_PG_PORTS_MAX || !s.link_up) {
         return NULL;
     }
-    if (prog_choice_refusal((uint8_t)port, why, sizeof(why))) {
+    if (prog_choice_refusal((uint8_t)port, why, sizeof(why))
+        || prog_choice_no_drive((uint8_t)port, why, sizeof(why))) {
         return why;
     }
     /* An IOmcu without the carrier's ports by position keeps the standard
      * outputs as its target: the pulse would go to J2. */
-    return s.link_up && prog_choice_carrier() && !prog_choice_offered()
+    return prog_choice_carrier() && !prog_choice_offered()
                ? ui_tr((ui_text_id_t)prog_choice_text((int)TX_KP_NEED_TARGET_2))
                : NULL;
 }
 
 const char *svs_port_refusal(void)
 {
-    const char *why = servo_run_port_refusal(prog_choice_port());
-    return prog_choice_offered() || svs_run_cfg() != NULL ? why : NULL;
+    const bool old = prog_choice_carrier() && !prog_choice_offered();
+    return old && svs_run_cfg() == NULL
+               ? NULL : servo_run_port_refusal(prog_choice_port());
 }
 
 /**

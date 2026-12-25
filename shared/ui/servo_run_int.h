@@ -111,7 +111,7 @@ void svs_gate_row(servo_run_kind_t kind, int row, svs_gate_row_t *out);
 bool svs_run_going(servo_run_kind_t kind);
 
 /** @brief The meter's channel looked at: a change of it, by the target or in
- *         SETUP > SENSORS, starts SERVO_METER_SET_MS.  Called wherever a
+ *         SETUP > SENSORS, starts SERVO_METER_SET_MS.  Called before a
  *         configuration changes the target, and by lim_meter_why(). */
 void lim_meter_note(void);
 /** @brief Whether @p why is lim_meter_why()'s text of a channel that is being

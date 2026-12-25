@@ -114,6 +114,18 @@ bool prog_choice_lock_line(char *buf, size_t cap);
 bool prog_choice_pick(uint8_t port);
 
 /**
+ * @brief Why the IOmcu gives no servo pulse on port @p port, as its PROG page
+ *        says: the port has no pin or its FUNC is not SERVO PWM; on the
+ *        carrier, whose FUNC the panel asks by itself, that the IOmcu refused
+ *        it.  Nothing while the page is not read or an ask waits.
+ * @param port 1 to 4
+ * @param buf  takes the text, NULL for none
+ * @param cap  its size
+ * @return true when it gives none
+ */
+bool prog_choice_no_drive(uint8_t port, char *buf, size_t cap);
+
+/**
  * @brief The name of port @p port on the carrier: `PROGP02`.
  * @param port 1 to 4
  * @param buf  takes it, "" for none

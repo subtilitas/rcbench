@@ -670,8 +670,10 @@ static inline void carrier_ports(uint8_t port)
     v.has_func = true;
     for (uint8_t n = 0u; n < 4u; ++n) {
         v.pin[n] = pins[n];
-        v.func[n] = n == port ? (uint8_t)LINK_PG_FN_SERVO_PWM
-                              : (uint8_t)LINK_PG_FN_NONE;
+        /* A board wired by hand keeps SERVO PWM on every port. */
+        v.func[n] = n == port || !prog_choice_carrier()
+                        ? (uint8_t)LINK_PG_FN_SERVO_PWM
+                        : (uint8_t)LINK_PG_FN_NONE;
     }
     port_view_set(&v);
 #else
