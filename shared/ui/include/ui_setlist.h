@@ -283,7 +283,7 @@ typedef struct ui_setlist {
 
 /** @brief The list's own hit kinds. */
 enum {
-    UI_SL_HIT_NONE = 0,
+    UI_SL_HIT_NONE = 0,   /**< no press is held, or it acts on nothing */
     UI_SL_HIT_MINUS,      /**< a "-" or "<" key                       */
     UI_SL_HIT_PLUS,       /**< a "+" or ">" key                       */
     UI_SL_HIT_RESET,      /**< RESET name                           */

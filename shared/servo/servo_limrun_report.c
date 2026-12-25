@@ -21,7 +21,7 @@ servo_test_out_t servo_limrun_peek(servo_limrun_t *r, const char **text)
         *text = "";
     }
     if (r == NULL || r->state != SERVO_LIMRUN_DONE || r->out_done
-        || r->cfg.center_only) {
+        || r->cfg.center_only || r->cfg.fine) {
         return SERVO_TEST_OUT_NONE;
     }
     if (!r->out_open) {
@@ -72,7 +72,7 @@ bool servo_limrun_drained(const servo_limrun_t *r)
 {
     return r == NULL || r->state == SERVO_LIMRUN_IDLE
         || (r->state == SERVO_LIMRUN_DONE
-            && (r->out_done || r->cfg.center_only));
+            && (r->out_done || r->cfg.center_only || r->cfg.fine));
 }
 
 /* ------------------------------------------------------------ the report */
@@ -747,6 +747,7 @@ servo_str_t servo_limrun_why_str(const servo_limrun_t *r)
     case SERVO_LIMRUN_WHY_LOADED:         return SERVO_STR_L_WHY_LOADED;
     case SERVO_LIMRUN_WHY_CENTER:         return SERVO_STR_L_WHY_CENTER;
     case SERVO_LIMRUN_WHY_NEAR:           return SERVO_STR_L_WHY_NEAR;
+    case SERVO_LIMRUN_WHY_NEW_CENTER:     return SERVO_STR_RA_WHY_NEUTRAL;
     default:                              return SERVO_STR_AB_NONE;
     }
 }
@@ -767,7 +768,8 @@ servo_str_t servo_limrun_phase_str(servo_limrun_phase_t ph)
     case SERVO_LIMRUN_PH_ASK_MOVE:
     case SERVO_LIMRUN_PH_ASK_SERVO:
     case SERVO_LIMRUN_PH_ASK_END: return SERVO_STR_PH_ASK;
-    case SERVO_LIMRUN_PH_CENTER:  return SERVO_STR_PH_CENTER;
+    case SERVO_LIMRUN_PH_CENTER:
+    case SERVO_LIMRUN_PH_HOLD:    return SERVO_STR_PH_CENTER;
     default:                      return SERVO_STR_PHASE_NONE;
     }
 }

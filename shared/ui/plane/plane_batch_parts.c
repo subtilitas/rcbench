@@ -115,8 +115,7 @@ int pb_check_room(int lines)
                                   / READY_ROW_H;
 }
 
-/** @brief A button over the card's foot, or half of one. */
-static gfx_rect_t low(int row, int half)
+gfx_rect_t pb_low(int row, int half)
 {
     const int y = (row == 0) ? LOW_Y : LOW2_Y, w = (CW - 8) / 2;
     return (half == 0) ? gfx_rect_make(CX, y, CW, UI_BTN_H)
@@ -128,7 +127,7 @@ static gfx_rect_t low(int row, int half)
 static void ready_parts(list_t *l)
 {
     if (pb_node_accept()) {
-        add(l, PLANE_C_ACCEPT, 0, low(0, 0));
+        add(l, PLANE_C_ACCEPT, 0, pb_low(0, 0));
         return;
     }
     for (int i = 0; i < (int)pb.rows; ++i) {
@@ -148,18 +147,18 @@ static void ready_parts(list_t *l)
     const bool way = shows_way();
     const bool skip = !pb.b.all && !maker;
     if (skip) {
-        add(l, PLANE_C_SKIP, 0, low(0, (again || way) ? 1 : 0));
+        add(l, PLANE_C_SKIP, 0, pb_low(0, (again || way) ? 1 : 0));
     }
     if (way) {
-        add(l, PLANE_C_FORGET, 0, low(0, 2));
+        add(l, PLANE_C_FORGET, 0, pb_low(0, 2));
     }
     if (again) {
-        add(l, PLANE_C_SAVE_AGAIN, 0, way ? low(1, 0) : low(0, skip ? 2 : 0));
+        add(l, PLANE_C_SAVE_AGAIN, 0, way ? pb_low(1, 0) : pb_low(0, skip ? 2 : 0));
     } else if (pb_node_owes()) {
-        add(l, PLANE_C_LEAVE_PORT, 0, low(center && pb.b.all ? 0 : 1, 0));
+        add(l, PLANE_C_LEAVE_PORT, 0, pb_low(center && pb.b.all ? 0 : 1, 0));
     } else if (center && pb.b.all
                && !(pb_on_node() && servo_run_node_returns() != NULL)) {
-        add(l, PLANE_C_ONLY, 0, low(0, 0));
+        add(l, PLANE_C_ONLY, 0, pb_low(0, 0));
     }
     add(l, PLANE_C_HOLD, 0, ui_footer_rect(UI_FOOTER_HOLD));
 }
@@ -174,8 +173,8 @@ static void running_parts(list_t *l)
                 gfx_rect_make(CX + i * (w + 8), PL_Y + 250, w, 96));
         }
     } else if (pb.ask && pb.asked.kind == SERVO_ASK_SERVO) {
-        add(l, PLANE_C_END_RUN, 0, low(0, 0));
-        add(l, PLANE_C_TAKE, 0, low(1, 0));
+        add(l, PLANE_C_END_RUN, 0, pb_low(0, 0));
+        add(l, PLANE_C_TAKE, 0, pb_low(1, 0));
     }
     add(l, PLANE_C_HOLD, 0, ui_footer_rect(UI_FOOTER_HOLD));
 }
@@ -187,13 +186,13 @@ static void result_parts(list_t *l)
     const bool open = plane_ctl_plane()->pos[pb.b.key].state
                       == (uint8_t)PLANE_OPEN;
     if (pb.run == (uint8_t)PLANE_RUN_RUDDER_AUTO && pb_way_now()->known) {
-        add(l, PLANE_C_FORGET, 0, low((open || again) ? 1 : 0, 0));
+        add(l, PLANE_C_FORGET, 0, pb_low((open || again) ? 1 : 0, 0));
     }
     if (open) {
-        add(l, PLANE_C_SKIP, 0, low(0, again ? 1 : 0));
+        add(l, PLANE_C_SKIP, 0, pb_low(0, again ? 1 : 0));
     }
     if (again) {
-        add(l, PLANE_C_SAVE_AGAIN, 0, low(0, open ? 2 : 0));
+        add(l, PLANE_C_SAVE_AGAIN, 0, pb_low(0, open ? 2 : 0));
     }
     add(l, PLANE_C_REPEAT, 0, ui_footer_rect(UI_FOOTER_HOLD));
     add(l, PLANE_C_GO_ON, 0, ui_footer_rect(UI_FOOTER_SETTINGS));
@@ -260,17 +259,22 @@ static void batch_parts(list_t *l)
         end_parts(l);
         return;
     }
+    if (pb.fine.page != (uint8_t)PLANE_FINE_NONE) {
+        l->n = pf_parts(&pb.fine, l->out, l->n, l->max);
+        return;
+    }
     switch (step) {
     case PLANE_STEP_CENTER:
     case PLANE_STEP_READY:
         ready_parts(l);
         break;
     case PLANE_STEP_CENTERING:
+    case PLANE_STEP_FINING:
     case PLANE_STEP_RUNNING:
         running_parts(l);
         break;
     case PLANE_STEP_LOOK:
-        add(l, PLANE_C_SKIP, 0, low(0, 0));
+        add(l, PLANE_C_SKIP, 0, pb_low(0, 0));
         add(l, PLANE_C_REPEAT, 0, ui_footer_rect(UI_FOOTER_HOLD));
         add(l, PLANE_C_GO_ON, 0, ui_footer_rect(UI_FOOTER_SETTINGS));
         break;
@@ -283,7 +287,7 @@ static void batch_parts(list_t *l)
                 gfx_rect_make(CX + i % m * (w + 6),
                               PL_Y + 230 + i / m * (h + 6), w, h));
         }
-        add(l, PLANE_C_SKIP, 0, low(0, 0));
+        add(l, PLANE_C_SKIP, 0, pb_low(0, 0));
         add(l, PLANE_C_GO_ON, 0, ui_footer_rect(UI_FOOTER_SETTINGS));
         break;
     }
@@ -291,7 +295,7 @@ static void batch_parts(list_t *l)
         add(l, PLANE_C_GO_ON, 0, ui_footer_rect(UI_FOOTER_SETTINGS));
         break;
     case PLANE_STEP_SIDE:
-        add(l, PLANE_C_SKIP, 0, low(0, 0));
+        add(l, PLANE_C_SKIP, 0, pb_low(0, 0));
         add(l, PLANE_C_GO_ON, 0, ui_footer_rect(UI_FOOTER_SETTINGS));
         break;
     case PLANE_STEP_RESULT:
@@ -399,6 +403,9 @@ const char *pb_label(plane_ctl_id_t id, int arg, char *buf, size_t n)
     case PLANE_C_START:      return pb.starting ? TR(PB_WRITING)
                                                 : TR(PB_START);
     case PLANE_C_HOLD:
+        if (pb.fine.page != (uint8_t)PLANE_FINE_NONE) {
+            return (pb.fine.page == (uint8_t)PLANE_FINE_ON) ? TR(PF_HOLD_ON) : TR(PB_STOP_RUN);
+        }
         return pb_driven() ? TR(PB_STOP_RUN)
                : (pb.b.step == (uint8_t)PLANE_STEP_READY) ? TR(PB_HOLD_GO)
                : pb.b.all ? TR(PB_HOLD_CENTER) : TR(PB_HOLD_ONE);
@@ -422,6 +429,13 @@ const char *pb_label(plane_ctl_id_t id, int arg, char *buf, size_t n)
     case PLANE_C_SUM_ROW:
     case PLANE_C_SUM_BACK:
     case PLANE_C_OPEN_RUN:   return ps_label(id, arg, buf, n);
+    case PLANE_C_FINE_DOWN:
+    case PLANE_C_FINE_UP:
+    case PLANE_C_FINE_OK:
+    case PLANE_C_FINE_WRITE:
+    case PLANE_C_FINE_ADJUST:
+    case PLANE_C_FINE_ZERO:
+    case PLANE_C_FINE_BACK:  return pf_label(id);
     default:                 return arg_label(id, arg, buf, n);
     }
 }
@@ -487,6 +501,9 @@ bool pb_act(const plane_part_t *p)
     }
     if (pl_v.page != (uint8_t)PLANE_PAGE_BATCH) {
         return false;
+    }
+    if (pb_fine_act(p->id)) {
+        return true;
     }
     switch ((plane_ctl_id_t)p->id) {
     case PLANE_C_DOT:

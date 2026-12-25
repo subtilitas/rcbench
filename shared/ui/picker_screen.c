@@ -112,22 +112,10 @@ void picker_screen_follow(uint8_t proto, bool editable)
 
 bool picker_screen_editable(void) { return !s.unread; }
 
-/**
- * @brief Name the function a tick or untick applies the binding through.
- * @param fn the function, or NULL for none
- */
 void picker_screen_set_apply(picker_apply_fn fn) { s.apply = fn; }
 
-/**
- * @brief Name the function a pick in the list tells the Outputs screen by.
- * @param fn the function, or NULL for none
- */
 void picker_screen_set_select(picker_select_fn fn) { s.select = fn; }
 
-/**
- * @brief Name the function that asks for the drawing of a board.
- * @param fn the function, or NULL for none
- */
 void picker_screen_set_drawing_source(picker_drawing_fn fn) { s.source = fn; }
 
 bool picker_screen_set_drawing(const uint8_t *data, uint32_t bytes,

@@ -48,11 +48,13 @@
  * | supply_v                | the servo's own supply in TEST; empty for the setting's steps |
  * | restore_1, restore_2    | the servo's two values before a run that failed after a write, while they are not back; empty for none |
  * | left_1000us_pct, left_2000us_pct | LIMIT RUN: the share of the travel, %, of an end a person chose not to write; empty for none |
+ * | center                  | FINE CENTER: straight, or set where a new center was written; empty while no person has said that the surface stands straight |
+ * | neutral_was_dus         | FINE CENTER: the servo's NEUTRAL before its first write, 0.1us; empty for none |
  *
  * Format 1 has neither the line `plane` nor the cells after run; it is read,
  * and what they say is not known then: neither what its throws were read
  * about, the hinge line or NODE AXIS.  Format 2 is read too; it has every
- * cell but the last two, which are empty then.
+ * cell but the last four, which are empty then.
  *
  * The file is written whole after every result.  It is read by
  * plane_file.h's rules: comments, line ends, the byte order mark, the
@@ -103,6 +105,13 @@ typedef enum {
     PLANE_PULSES_WIDE,         /**< 800/1500/2200us  */
     PLANE_PULSES_COUNT         /**< the count        */
 } plane_pulses_t;
+
+/** @brief FINE CENTER's end at a position. */
+typedef enum {
+    PLANE_CENTER_NONE = 0,  /**< no person has said it stands straight */
+    PLANE_CENTER_STRAIGHT,  /**< it did, with the center it had        */
+    PLANE_CENTER_SET,       /**< with a new one written                */
+} plane_center_t;
 
 /** @brief Why a position has no result, beside the reasons of a run
  *         (servo_run_code_t, under 900).  The numbers are stable. */
@@ -170,6 +179,9 @@ typedef struct {
     uint8_t  left_pct[2];    /**< LIMIT RUN: 1 + the share of the travel, %,
                                   of an end a person left as it is; 0
                                   none                                    */
+    uint8_t  center;         /**< a plane_center_t                        */
+    uint16_t center_was_dus; /**< NEUTRAL before FINE CENTER's first write,
+                                  0.1us; 0 none                           */
 } plane_row_t;
 
 /** @brief What a plane was when its batch's file was written. */

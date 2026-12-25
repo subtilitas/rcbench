@@ -305,6 +305,10 @@ void servo_limrun_left(servo_limrun_t *r, bool ok, uint32_t now_ms)
         limrun_abort_why(r, SERVO_LIMRUN_WHY_PROG, now_ms);
         return;
     }
+    if (r->cfg.fine) {
+        limrun_fine_left(r, now_ms);
+        return;
+    }
     if (r->ask.again) {
         /* No servo answered as the family before: the next one. */
         r->ask.again    = false;

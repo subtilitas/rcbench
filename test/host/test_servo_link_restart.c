@@ -670,6 +670,21 @@ TEST_CASE(a_restart_during_a_running_test_gives_the_port_back)
     CHECK_EQ(far.pulses, before);
 }
 
+/* The time of the last position the far end took: said again it moves on, one
+ * that nothing answers leaves it. */
+TEST_CASE(a_position_not_taken_leaves_the_time_of_the_last)
+{
+    at_port_with_position(6u);
+    const uint32_t first = servo_link_position_ms();
+    run_ms(1000u);
+    const uint32_t last = servo_link_position_ms();
+    CHECK(last - first >= 800u);
+    CHECK(s_now - last <= 120u);
+    far.quiet = true;
+    run_ms(1000u);
+    CHECK_EQ(servo_link_position_ms(), last);
+}
+
 int main(void)
 {
     RUN(the_port_is_the_target_with_a_position_before_any_restart);
@@ -688,5 +703,6 @@ int main(void)
     RUN(an_ask_held_names_what_holds_it_and_lands_when_it_ends);
     RUN(an_ask_on_another_port_waits_for_a_position_held);
     RUN(a_restart_during_a_running_test_gives_the_port_back);
+    RUN(a_position_not_taken_leaves_the_time_of_the_last);
     return test_summary("servo_link_restart");
 }
