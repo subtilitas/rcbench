@@ -100,6 +100,7 @@ SOURCES = [
     "shared/bench/rx_pass_link.c",
     "shared/bench/start_clear.c",
     "shared/bench/supply_link.c",
+    "shared/bench/supply_own.c",
     "shared/bench/rx_frame_link.c",
     "shared/rxbus/rxbus.c",
     "shared/bench/rxbus_auto.c",
@@ -154,6 +155,8 @@ SOURCES = [
     # included.
     "shared/fwupdate/fw_version.c",
     "shared/bench/imu.c",
+    "shared/bench/hinge.c",
+    "shared/bench/acc_cal.c",
     "protocols/witmotion/witmotion.c",
     "protocols/bleuart/bleuart.c",
     # The roles a node image runs, which NODE ROLE lists.

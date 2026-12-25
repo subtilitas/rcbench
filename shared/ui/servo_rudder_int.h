@@ -220,6 +220,10 @@ void rudder_zero(void);
  *         it read @p deg from the zero in force.  Not saved.
  *  @param deg the deflection, ° */
 void rudder_zero_by(float deg);
+/** @brief The zero of a run that reads another axis of the angle node from
+ *         now on.  Not saved.
+ *  @param deg the axis' own angle at the surface's neutral, with the sign, ° */
+void rudder_zero_at(float deg);
 
 /** @brief A press under way dropped: the task left, the screen left,
  *         touch events lost. */

@@ -779,14 +779,6 @@ void servo_screen_set_imu_settle(uint32_t ms);
 void servo_screen_set_node_axis(uint8_t axis, bool neg);
 
 /**
- * @brief The angle node's angle about both of its axes, before NODE SIGN: a
- *        run's first move shows the change about each (servo_ask.h).
- * @param valid The node's reading is one to use.
- * @param deg   About X and Y, °; read only when @p valid.
- */
-void servo_screen_set_node_axes(bool valid, const float deg[2]);
-
-/**
  * @brief Whether the stop servo_screen_cancel_arm() reports next is one a
  *        person pressed: a run's result then says STOPPED, else ABORTED.
  *        Told before each of those calls; without it no person did.
@@ -1153,6 +1145,16 @@ void servo_screen_clock(uint32_t now_ms);
 void servo_screen_set_link(bool up);
 
 /**
+ * @brief How often the link was lost and a new fault came (bench_loss.h):
+ *        a start ends when either count moved since its hold, also when the
+ *        frame before and this one see the link up and no fault.
+ *
+ * @param links  the link's losses since the panel's start
+ * @param faults the times a fault bit came
+ */
+void servo_screen_set_lost(uint32_t links, uint32_t faults);
+
+/**
  * @brief Whether a run is under way, for the application and tests.
  *
  * @return true while a run is under way
@@ -1278,6 +1280,14 @@ void servo_screen_test_files(int number, bool report);
  * @param report whether the card took the report whole
  */
 void servo_screen_test_files_at(const log_test_files_t *f, bool report);
+/**
+ * @brief Whether a hold's start is under way on SERVO: the steps that switch
+ *        a supply and arm, an automatic test, a LIMIT RUN or a RUDDER AUTO.
+ *        Every ON and ARM asked meanwhile goes back to the hold that began
+ *        it.
+ * @return true from the hold to the run's end
+ */
+bool servo_screen_start_under_way(void);
 /**
  * @brief Whether a run holds the active servo (servo_active.h): the bench
  *        ARMED from SERVO, a start sequence's steps under way (its run's

@@ -70,8 +70,7 @@ def make_repo(tmp_path, sources, modules, readmes=(), extra=""):
                        if cam.layer_of(m) == layer)
         files[path.as_posix()] = (
             "/* header */\n\n" + mine + (extra if layer == "shared" else "")
-            + "/* BEGIN GROUPS (written by the tool) */\n"
-            "/* END GROUPS */\n")
+)
     files["tools/doxygen/mainpage.dox"] = MAINPAGE
     for folder in readmes:
         files[f"{folder}/README.md"] = "# x\n"
@@ -85,7 +84,7 @@ def make_repo(tmp_path, sources, modules, readmes=(), extra=""):
 
 
 def module_text(root):
-    """Read the module files of a scratch repository.
+    """Read the module files as Doxygen gets them.
 
     Args:
         root: The repository root.
@@ -93,8 +92,8 @@ def module_text(root):
     Returns:
         The text of the three module files, one after the other.
     """
-    return "".join((root / path).read_text(encoding="utf-8")
-                   for path in cam.MODULE_FILES.values())
+    texts, _ = cam.render(root)
+    return "".join(texts[path] for path in cam.MODULE_FILES.values())
 
 
 def block_of(text, module):
@@ -138,11 +137,9 @@ def test_the_module_of_a_file():
     assert cam.module_of("shared/ui/ui_screen.c") == "shared/ui"
 
 
-def test_update_writes_uses_and_used_by(tmp_path):
+def test_a_block_gets_its_uses_and_used_by(tmp_path):
     """The lines come from the include lines of the files."""
     root = make_repo(tmp_path, SOURCES, MODULES)
-    assert cam.main(["--root", str(root), "--check"]) == 1
-    assert cam.main(["--root", str(root), "--update"]) == 0
     text = module_text(root)
     sbus = block_of(text, "protocols/sbus")
     assert " * Uses: no other module of this reference." in sbus
@@ -153,22 +150,20 @@ def test_update_writes_uses_and_used_by(tmp_path):
     assert cam.main(["--root", str(root), "--check"]) == 0
 
 
-def test_update_writes_the_tables_of_the_main_page(tmp_path):
+def test_the_tables_are_those_of_the_main_page(tmp_path):
     """The table of a layer holds each module's brief."""
     root = make_repo(tmp_path, SOURCES, MODULES)
-    cam.main(["--root", str(root), "--update"])
-    main = (root / cam.MAINPAGE_DOX).read_text(encoding="utf-8")
+    main = cam.render(root)[0][cam.MAINPAGE_DOX]
     assert "| \\ref protocols/sbus | Does a thing. |" in main
     assert "@subsection api_shared shared" in main
     assert main.split("BEGIN MODULES")[1].count("| \\ref ") == 4
 
 
-def test_update_writes_a_group_for_each_layer_and_module(tmp_path):
+def test_there_is_a_group_for_each_layer_and_module(tmp_path):
     """The groups are the module list of "Topics" and of the search."""
     root = make_repo(tmp_path, SOURCES, MODULES)
-    cam.main(["--root", str(root), "--update"])
     text = module_text(root)
-    groups = text[text.index("/* BEGIN GROUPS"):]
+    groups = text[text.index("@defgroup"):]
     assert "@defgroup grp_shared shared\n" in groups
     assert ("@defgroup grp_shared_rxbus shared/rxbus\n"
             " * @ingroup grp_shared\n * @brief Does a thing.") in groups
@@ -179,14 +174,39 @@ def test_update_writes_a_group_for_each_layer_and_module(tmp_path):
     assert "The module's folder: \\ref shared/rxbus." in groups
 
 
-def test_a_changed_brief_makes_the_table_stale(tmp_path):
-    """--check fails when the table is not the blocks'."""
+def test_the_tree_holds_no_generated_line(tmp_path, capsys):
+    """A branch from before the filter brings them; --update takes them out."""
     root = make_repo(tmp_path, SOURCES, MODULES)
-    cam.main(["--root", str(root), "--update"])
-    path = root / cam.MODULE_FILES["shared"]
-    path.write_text(path.read_text(encoding="utf-8").replace(
-        "Does a thing.", "Does another thing.", 1), encoding="utf-8")
+    assert cam.main(["--root", str(root), "--update"]) == 0
+    texts, _ = cam.render(root)
+    kept = {path: (root / path).read_text(encoding="utf-8")
+            for path in texts}
+    for path, text in texts.items():
+        (root / path).write_text(text + "/* BEGIN GROUPS (x) */\nold\n"
+                                 "/* END GROUPS */\n", encoding="utf-8")
     assert cam.main(["--root", str(root), "--check"]) == 1
+    assert "holds generated lines" in capsys.readouterr().out
+    assert cam.main(["--root", str(root), "--update"]) == 0
+    path = cam.MODULE_FILES["shared"]
+    text = (root / path).read_text(encoding="utf-8")
+    assert "Uses:" not in text and "BEGIN GROUPS" not in text
+    assert (root / cam.MAINPAGE_DOX).read_text(encoding="utf-8").startswith(
+        kept[cam.MAINPAGE_DOX].rstrip("\n"))
+    assert cam.main(["--root", str(root), "--check"]) == 0
+
+
+def test_the_filter_prints_a_file_with_its_lines(tmp_path, capsys):
+    """As the Doxyfile calls it: the lines on standard output, exit 0."""
+    root = make_repo(tmp_path, SOURCES, MODULES)
+    path = root / cam.MODULE_FILES["shared"]
+    assert cam.main(["--root", str(root), "--filter", str(path)]) == 0
+    assert "Used by: \\ref firmware/panel." in capsys.readouterr().out
+    other = root / "tools" / "doxygen" / "other.dox"
+    other.write_text("/** as it is */\n", encoding="utf-8")
+    assert cam.main(["--root", str(root), "--filter", str(other)]) == 0
+    assert capsys.readouterr().out == "/** as it is */\n"
+    doxyfile = (REPO / "Doxyfile").read_text(encoding="utf-8")
+    assert '*.dox="python3 tools/check_api_modules.py --filter"' in doxyfile
 
 
 def test_a_module_without_a_block_fails(tmp_path, capsys):
@@ -225,27 +245,25 @@ def test_a_block_without_a_brief_fails(tmp_path, capsys):
 def test_a_readme_is_linked(tmp_path):
     """A module with a README.md gets its Documentation line."""
     root = make_repo(tmp_path, SOURCES, MODULES, readmes=["protocols/sbus"])
-    cam.main(["--root", str(root), "--update"])
     text = module_text(root)
     assert (" * Documentation: [README](" + cam.REPO_URL
             + "/protocols/sbus/README.md)") in text
     assert text.count("Documentation:") == 1
 
 
-def test_the_levels_come_from_the_list_of_the_layers(tmp_path, capsys):
-    """A page names its level, the main page the table; a change is stale."""
+def test_the_levels_come_from_the_list_of_the_layers(tmp_path):
+    """A page names its level, the main page has the table."""
     root = make_repo(tmp_path, SOURCES, MODULES)
-    cam.main(["--root", str(root), "--update"])
     text = module_text(root)
     assert " * Level: 1, Buses.\n" in block_of(text, "shared/rxbus")
     assert " * Level: 0, Wires.\n" in block_of(text, "protocols/sbus")
-    page = (root / cam.MAINPAGE_DOX).read_text(encoding="utf-8")
+    page = cam.render(root)[0][cam.MAINPAGE_DOX]
     assert (" * | 1 | Buses | \\ref shared/rxbus |\n"
             " * | 0 | Wires | every folder of `protocols` |\n") in page
     path = root / "tools" / "layers.txt"
     path.write_text(LAYERS.replace("Buses", "Lines"), encoding="utf-8")
-    assert cam.main(["--root", str(root), "--check"]) == 1
-    assert "mainpage.dox: generated lines differ" in capsys.readouterr().out
+    assert " * Level: 1, Lines.\n" in block_of(
+        module_text(root), "shared/rxbus")
 
 
 def test_a_header_two_modules_own_fails_for_a_third(tmp_path, capsys):
@@ -253,7 +271,6 @@ def test_a_header_two_modules_own_fails_for_a_third(tmp_path, capsys):
     sources = dict(SOURCES)
     sources["shared/rxbus/include/sbus.h"] = "int twin;\n"
     root = make_repo(tmp_path, sources, MODULES)
-    cam.main(["--root", str(root), "--update"])
     assert cam.main(["--root", str(root), "--check"]) == 1
     assert 'firmware/panel/main/panel.c: #include "sbus.h" is in' \
         in capsys.readouterr().out
@@ -268,7 +285,6 @@ def test_the_entry_points_are_main_and_the_headers_others_include(tmp_path):
     sources["shared/rxbus/rxbus.c"] = '#include "a_one.h"\n'
     sources["firmware/panel/main/main.c"] = "void app_main(void)\n{\n}\n"
     root = make_repo(tmp_path, sources, MODULES)
-    cam.main(["--root", str(root), "--update"])
     text = module_text(root)
     assert (' * Entry points: \\ref protocols/sbus/include/sbus.h "sbus.h", '
             '\\ref protocols/sbus/include/a_one.h "a_one.h".\n'
@@ -277,7 +293,6 @@ def test_the_entry_points_are_main_and_the_headers_others_include(tmp_path):
             in block_of(text, "firmware/panel"))
     assert "Entry points" not in block_of(
         text, "firmware/panel/components/gt911")
-    assert cam.main(["--root", str(root), "--check"]) == 0
 
 
 def test_a_page_names_eight_entry_points_and_counts_the_rest(tmp_path):
@@ -289,7 +304,6 @@ def test_a_page_names_eight_entry_points_and_counts_the_rest(tmp_path):
     sources["firmware/panel/main/x.c"] = "".join(
         f'#include "{n}"\n' for n in names)
     root = make_repo(tmp_path, sources, MODULES)
-    cam.main(["--root", str(root), "--update"])
     page = block_of(module_text(root), "shared/rxbus")
     assert '"h7.h" and 3 more headers.' in page
     assert "h8.h" not in page
@@ -301,7 +315,6 @@ def test_a_table_of_words_is_a_module(tmp_path):
     sources["shared/text/include/words.def"] = "W(A)\n"
     sources["shared/rxbus/rxbus.c"] = '#include "words.def"\n'
     root = make_repo(tmp_path, sources, MODULES + ("shared/text",))
-    cam.main(["--root", str(root), "--update"])
     text = module_text(root)
     assert "Used by: \\ref shared/rxbus." in block_of(text, "shared/text")
     assert "\\ref shared/text" in block_of(text, "shared/rxbus")

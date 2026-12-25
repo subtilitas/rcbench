@@ -273,8 +273,66 @@ TEST_CASE(every_call_takes_null)
     CHECK(!yge_prog_guard_of(NULL, NULL));
 }
 
+/* What ends a start: an error, an OFF of a supply asked at the panel, or an
+ * error whose OFF is counted too, which the page puts down to the error. */
+enum { BY_ERROR, BY_OFF, BY_BOTH, CAUSES };
+
+static void cut_by(int by)
+{
+    g_errors += by != BY_OFF ? 1u : 0u;
+    g_offs += by != BY_ERROR ? 1u : 0u;
+    yge_link_error(&g_l);
+}
+
+/* An error or an OFF after CONNECT's hold, at each 5ms until the page took the
+ * ENTER, between the OPEN and the ENTER too: the supply never comes on, and
+ * after an OFF the model asks for no ENTER.  A hold after it switches on. */
+static unsigned cut_after_the_hold(int by)
+{
+    unsigned n = 0u;
+
+    for (unsigned at = 0u;; at += 5u) {
+        rig_up();
+        model_up();
+        CHECK_EQ(yge_prog_connect(&g_m, &k_conn), YGE_PROG_MSG_NONE);
+        model_run(at);
+        if (commands_of(LINK_YGE_OP_ENTER) > 0) {
+            break;
+        }
+        cut_by(by);
+        const uint32_t id = g_m.next_id;
+        bool on = false;
+        for (unsigned i = 0u; i < 400u; ++i) {
+            model_run(5u);
+            on = on || g.v.asked_on;
+        }
+        if (on || yge_prog_message(&g_m, NULL)
+                      != (by == BY_OFF ? YGE_PROG_MSG_OFF_ASKED
+                                       : YGE_PROG_MSG_ERROR)
+            || (by == BY_OFF && g_m.next_id != id)) {
+            T_FAIL("at %ums: supply %d, message %u", at, on,
+                   (unsigned)yge_prog_message(&g_m, NULL));
+        }
+        ++n;
+        CHECK_EQ(g_f.rd.held ? yge_prog_enter_again(&g_m, &k_conn)
+                             : yge_prog_connect(&g_m, &k_conn),
+                 YGE_PROG_MSG_NONE);
+        model_run(30000u);
+        CHECK_EQ(yge_prog_message(&g_m, NULL), YGE_PROG_MSG_READ_DONE);
+    }
+    return n;
+}
+
+TEST_CASE(an_error_or_an_off_after_the_hold_switches_no_supply_on)
+{
+    for (int by = 0; by < CAUSES; ++by) {
+        CHECK(cut_after_the_hold(by) >= 3u);
+    }
+}
+
 int main(void)
 {
+    RUN(an_error_or_an_off_after_the_hold_switches_no_supply_on);
     RUN(each_way_a_request_ends_has_its_word);
     RUN(each_result_of_the_page_has_its_word);
     RUN(a_stop_or_an_arm_between_two_steps_ends_connect);

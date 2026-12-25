@@ -43,7 +43,8 @@ typedef enum {
     SERVO_LINK_REFUSE_RATE,      /**< the frame rate was refused or unanswered */
     SERVO_LINK_REFUSE_CONFIG,    /**< the range write was refused or unanswered */
     SERVO_LINK_REFUSE_CENTER,    /**< the centering write was refused or unanswered */
-    SERVO_LINK_REFUSE_STOP,      /**< a stop came while the ARM was prepared  */
+    SERVO_LINK_REFUSE_STOP,      /**< a stop or an error came while the ARM was
+                                      prepared                                 */
 } servo_link_refuse_t;
 
 /** @brief The alerts a sweep's resume can raise, for servo_link_ctx_t.alert. */
@@ -75,7 +76,8 @@ typedef struct {
     void     (*alert)(void *ctx, servo_link_alert_t a);
     /** @brief Disarm the bench, and tell the far end while @p link_up. */
     void     (*disarm)(void *ctx, bool link_up);
-    /** @brief The arming policy's count of stops (arming_stop_count()). */
+    /** @brief The stops applied and the errors found, one count: what an
+     *        ARM is held against. */
     uint32_t (*stop_count)(void *ctx);
     /** @brief Ask the arming policy to arm the surfaces and the programming
      *        ports, and no motor, for the ARM stamped @p ask
@@ -89,7 +91,8 @@ typedef struct {
      */
     void     (*arm_bank)(void *ctx, uint32_t ask);
     /**
-     * @brief A bank ARM stamped @p ask ends without arming: the stamp is
+     * @brief A bank ARM stamped @p ask, or a SERVO ARM a stop or an error
+     *        overtook, ends without arming: the stamp is
      *        refused (arming_refuse_ask()) and the reason shown.  May be
      *        NULL.
      */
@@ -192,16 +195,17 @@ void servo_link_surfaces_publish(void);
 
 /**
  * @brief One command from the screen, with the link state @p link_up and the
- *        stop count @p stops its sender had seen.
+ *        count @p stops of stops and errors its sender had seen.
  *
- * ARM centers the surfaces and asks the policy to arm, unless a stop came in
- * between; DISARM and RELEASE center them; a sweep waits for an owed release to
- * be paid; a command asked during a pause let go of is not sent.
+ * ARM centers the surfaces and asks the policy to arm; a stop or an error that
+ * came in between refuses its stamp with SERVO_LINK_REFUSE_STOP.  DISARM and
+ * RELEASE center them; a sweep waits for an owed release to be paid; a
+ * command asked during a pause let go of is not sent.
  *
  * @param sv      The command.
  * @param link_up Whether the link is up now.
- * @param stops   The stop count the sender had seen, from the policy's
- *                stop_count callback.
+ * @param stops   The count of stops and errors the sender had seen, as the
+ *                stop_count callback gives it.
  */
 void servo_link_apply(const servo_cmd_t sv, bool link_up, uint32_t stops);
 

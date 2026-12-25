@@ -18,6 +18,7 @@
 #include "hitec_panel.h"
 #include "kst_panel.h"
 #include "link_pages.h"
+#include "prog_hold.h"
 #include "ui_layout.h"
 #include "ui_pinlist.h"
 #include "ui_theme.h"
@@ -108,13 +109,40 @@ uint8_t prog_reg_port(const prog_reg_row_t *r)
 
 bool prog_reg_servo_holds(void)
 {
-    return kst_panel_holds_port() || hitec_panel_holds_port()
-           || prog_reg_esc_holds();
+/// @cond X_MACRO
+#define PANEL_HOLDS(name, NAME, panel, kind, wait) panel##_holds_port() ||
+    return PROG_FAMILIES(PANEL_HOLDS) false;
+#undef PANEL_HOLDS
+/// @endcond
 }
 
 bool prog_reg_esc_holds(void)
 {
-    return esc_wire_panel_holds_port() || yge_panel_holds_port();
+/// @cond X_MACRO
+#define ESC_PANEL_HOLDS(name, NAME, panel, kind, wait) \
+    ((kind) == PROG_KIND_ESC && panel##_holds_port()) ||
+    return PROG_FAMILIES(ESC_PANEL_HOLDS) false;
+#undef ESC_PANEL_HOLDS
+/// @endcond
+}
+
+bool prog_reg_idle(void)
+{
+/// @cond X_MACRO
+#define PANEL_IDLE(name, NAME, panel, kind, wait) panel##_idle() &&
+    return PROG_FAMILIES(PANEL_IDLE) true;
+#undef PANEL_IDLE
+/// @endcond
+}
+
+bool prog_reg_ports_free(void)
+{
+/// @cond X_MACRO
+#define PANEL_FREE(name, NAME, panel, kind, wait) \
+    ((kind) == PROG_KIND_ESC ? panel##_idle() : !panel##_holds_port()) &&
+    return PROG_FAMILIES(PANEL_FREE) true;
+#undef PANEL_FREE
+/// @endcond
 }
 
 const char *prog_reg_hold_alert(void)

@@ -17,6 +17,7 @@
  */
 #pragma once
 
+#include "hinge_sim.h"
 #include "kst_sim.h"
 #include "kst_fake_card.h"
 
@@ -64,6 +65,7 @@ static struct {
     uint32_t       refusals;    /**< refused ARMs told to the screen */
     bool           cut;         /**< the radio is gone */
     bool           blind;       /**< the angle source gives no reading */
+    bool           turned;      /**< the angle node lies on its Y axis */
     bool           plain;       /**< the servo answers no programmer */
     bool           power;       /**< the port's switch, which the IOmcu's
                                      page cycles for a session */
@@ -304,15 +306,21 @@ static inline void run_angle(void)
         run.at = deg;
         run.still = nio_now;
     }
-    /* The node lies on its X axis, NODE SIGN not taken yet. */
-    const float axes[2] = { -deg, 0.25f * deg };
-    servo_screen_set_node_axes(true, axes);
-    const servo_angle_in_t in = { .valid = true, .deg = deg,
+    /* The node lies along the hinge on its X axis, or turned on its Y axis. */
+    float axes[2];
+    (void)hinge_sim(0.0f, -deg, run.turned ? 90.0f : 0.0f, axes);
+    const bool y = settings_get_int(SET_NOD_AXIS) == 1;
+    const float read = settings_get_int(SET_NOD_SIGN) == 1 ? -axes[y]
+                                                           : axes[y];
+    servo_angle_in_t in = { .valid = true, .deg = read,
                                   .still_ms = (uint16_t)(nio_now - run.still
                                                          > 60000u
                                                      ? 60000u
                                                      : nio_now - run.still),
                                   .taken_ms = nio_now };
+    in.grav.n = 1u;
+    in.grav.state = hinge_gravity(axes[0], axes[1], in.grav.g)
+                        ? SERVO_GRAV_OK : SERVO_GRAV_UPRIGHT;
     servo_test_enc_t e;
     (void)servo_angle_enc(&in, &e);
     servo_screen_encoder(&e);

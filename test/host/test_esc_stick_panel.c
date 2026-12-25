@@ -26,6 +26,8 @@
 
 #include "shot_facts_rig.h"
 #include "esc_stick_panel_rig.h"
+#include "node_motor.h"
+#include "run_span.h"
 #include "ui_widgets.h"
 
 /* The list puts what can run first; a row that cannot run says why and goes
@@ -380,9 +382,11 @@ TEST_CASE(a_whole_run_on_the_modelled_bench_stores_and_lets_go)
     hold_for(2.25f);
     static rig_t r;
     rig_start(&r);
+    CHECK(esc_stick_panel_run_on());
     rig_run(&r, 300000u);
     const esc_stick_t *run = esc_stick_panel_stick();
     CHECK_EQ(run->phase, ESC_STICK_DONE);
+    CHECK(!esc_stick_panel_run_on());
     CHECK_EQ(esc_sim_stored(&r.sim, 3), 2);
     CHECK_EQ(r.sim.stores, 1u);
     CHECK_EQ(r.arms, 1);
@@ -415,10 +419,15 @@ TEST_CASE(leaving_abort_and_stop_end_a_run_and_let_go)
         descend_to_hobbywing();
         pick_cutoff();
         tap(WRITE_X, BTN_CY);
+        CHECK(!esc_stick_panel_run_on());    /* the page open, no run */
         hold_for(2.25f);
         static rig_t r;
         rig_start(&r);
+        /* From the hold on, the ON seconds after it included: the errors
+         * its commands are held against are those of the hold. */
         for (int i = 0; i < 12000; ++i) {
+            CHECK(esc_stick_panel_run_on());
+            CHECK(run_span_on());            /* the list has it */
             rig_step(&r);                    /* powered, in the menu */
         }
         CHECK(r.on && r.armed);
@@ -446,6 +455,8 @@ TEST_CASE(leaving_abort_and_stop_end_a_run_and_let_go)
         const esc_stick_t *run = esc_stick_panel_stick();
         CHECK_EQ(run->phase, ESC_STICK_ABORTED);
         CHECK_EQ(run->reason, want);
+        CHECK(!esc_stick_panel_run_on());
+        CHECK(!run_span_on());
         /* An end the operator chose lights no red; the bench's own does. */
         bool red = true, green = true;
         esc_stick_panel_lights(&red, &green);
@@ -610,6 +621,35 @@ TEST_CASE(a_profile_at_the_supplys_cap_opens_from_the_list)
     CHECK(esc_stick_panel_page() == NULL);
 }
 
+/* The run's ARM names the place of the motors as its hold began: the node's
+ * snapshot going stale under the finger does not send it to the bench. */
+TEST_CASE(a_run_s_arm_carries_the_target_shown_at_the_press)
+{
+    fresh();
+    descend_to_hobbywing();
+    pick_cutoff();
+    tap(WRITE_X, BTN_CY);
+    motor_screen_set_node(0x0010u, (uint8_t)NMOT_BOTH);
+    press(TOUCH_EVENT_DOWN, HOLD_X, HOLD_Y);
+    motor_screen_set_node(0u, (uint8_t)NMOT_LOCAL);
+    for (int i = 0; i < 9; ++i) {
+        scr->tick(0.25f);
+    }
+    press(TOUCH_EVENT_UP, HOLD_X, HOLD_Y);
+    CHECK(esc_stick_panel_run_on());
+    static rig_t r;
+    rig_start(&r);
+    for (int i = 0; i < 2000 && r.arms == 0; ++i) {
+        rig_step(&r);
+    }
+    CHECK_EQ(r.arms, 1);
+    CHECK_EQ(r.target, (int)NMOT_BOTH);
+    CHECK_EQ(r.node_mask, 0x0010u);
+    CHECK(r.entry);                 /* no slider: its first stick counts */
+    CHECK(motor_screen_dial_hold());
+    motor_screen_set_node(0u, (uint8_t)NMOT_NONE);
+}
+
 /* The M5Stack Dial's HOLD while a run waits for the bench to arm: the run
  * ends as ABORT ends it, and no ARM reaches the bench after the HOLD. */
 TEST_CASE(a_dial_hold_in_arming_ends_the_run_and_nothing_arms)
@@ -650,6 +690,7 @@ int main(void)
     RUN(a_bench_that_loses_its_throttle_closes_the_warning);
     RUN(a_run_needs_a_change_and_the_warning_held_two_seconds);
     RUN(a_hold_that_is_interrupted_starts_nothing);
+    RUN(a_run_s_arm_carries_the_target_shown_at_the_press);
     RUN(a_dial_hold_in_arming_ends_the_run_and_nothing_arms);
     RUN(a_whole_run_on_the_modelled_bench_stores_and_lets_go);
     RUN(leaving_abort_and_stop_end_a_run_and_let_go);

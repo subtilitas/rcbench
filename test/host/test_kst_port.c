@@ -2285,7 +2285,7 @@ TEST_CASE(enter_is_refused_while_the_bench_is_armed)
 TEST_CASE(enter_is_refused_on_a_port_the_hitec_page_holds)
 {
     fresh_at(0u, SUPPLY_ON);
-    kst_port_other_mask(&g_port, (uint8_t)(1u << CH));
+    kst_port_other(&g_port, (uint8_t)(1u << CH));
     CHECK_EQ(cmd(LINK_KST_OP_ENTER, CH, 0, 0), 0);
     CHECK_EQ(refusal(), LINK_KST_REF_BUSY);
     CHECK_EQ(state(), LINK_KST_PWM);
@@ -2299,7 +2299,7 @@ TEST_CASE(enter_is_refused_on_a_port_the_hitec_page_holds)
     CHECK_EQ(cmd(LINK_KST_OP_ABORT, OTHER, 0, 0), 0);
     CHECK_EQ(state(), LINK_KST_PWM);
     /* Given back: the port enters. */
-    kst_port_other_mask(&g_port, 0u);
+    kst_port_other(&g_port, 0u);
     enter();
     conduct();
 }
@@ -2308,12 +2308,12 @@ TEST_CASE(enter_is_refused_on_a_port_the_hitec_page_holds)
 TEST_CASE(a_reboot_from_pwm_is_refused_on_a_port_the_hitec_page_holds)
 {
     fresh_at(0u, SUPPLY_ON);
-    kst_port_other_mask(&g_port, (uint8_t)(1u << CH));
+    kst_port_other(&g_port, (uint8_t)(1u << CH));
     CHECK_EQ(cmd(LINK_KST_OP_REBOOT, CH, 0, 0), 0);
     CHECK_EQ(refusal(), LINK_KST_REF_BUSY);
     CHECK_EQ(state(), LINK_KST_PWM);
     CHECK_EQ(g_hw.sets, 0);
-    kst_port_other_mask(&g_port, 0u);
+    kst_port_other(&g_port, 0u);
     CHECK_EQ(cmd(LINK_KST_OP_REBOOT, CH, 0, 0), 0);
     CHECK_EQ(refusal(), LINK_KST_REF_NONE);
     CHECK_EQ(state(), LINK_KST_RAIL_OFF);

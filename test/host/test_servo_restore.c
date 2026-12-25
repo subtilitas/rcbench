@@ -62,9 +62,9 @@ static void own(float v, float i)
 static void port_holds(bool kst, bool held)
 {
     if (kst) {
-        supply_screen_set_port_held(held);
+        supply_screen_set_held(SUPPLY_HOLD_KST, held);
     } else {
-        supply_screen_set_hitec_held(held);
+        supply_screen_set_held(SUPPLY_HOLD_HITEC, held);
     }
 }
 
@@ -83,9 +83,9 @@ static void session_on(bool kst)
 static void port_leaves(bool kst)
 {
     if (kst) {
-        supply_screen_kst_leave_done();
+        supply_screen_leave_done(SUPPLY_HOLD_KST);
     } else {
-        supply_screen_hitec_leave_done();
+        supply_screen_leave_done(SUPPLY_HOLD_HITEC);
     }
     port_holds(kst, false);
 }
@@ -607,19 +607,19 @@ TEST_CASE(ports_turning_to_their_own_supply_ask_nothing)
         CHECK(!servo_screen_asks_restore());
         CHECK(!supply_screen_restore_offer(NULL, NULL));
         supply_screen_set_ports_own(false);
-        supply_screen_set_page_held(true);
-        supply_screen_set_page_held(false);
+        supply_screen_set_held(SUPPLY_HOLD_PAGE, true);
+        supply_screen_set_held(SUPPLY_HOLD_PAGE, false);
         frame_tick();
         CHECK(!servo_screen_asks_restore());
 
         own(5.5f, 1.5f);
-        supply_screen_set_page_held(true);
+        supply_screen_set_held(SUPPLY_HOLD_PAGE, true);
         session_on(kst != 0);
         port_leaves(kst != 0);
         CHECK(supply_screen_port_held());
         supply_screen_set_ports_own(true);
         /* The IOmcu's next read: on such a board the word is an ESC session's alone. */
-        supply_screen_set_page_held(false);
+        supply_screen_set_held(SUPPLY_HOLD_PAGE, false);
         CHECK(!supply_screen_port_held());
         frame_tick();
         CHECK(!servo_screen_asks_restore());
@@ -635,39 +635,39 @@ TEST_CASE(the_supply_pages_word_after_the_ports_keeps_what_ended_it)
 {
     for (int kst = 0; kst < 2; ++kst) {
         own(5.5f, 1.5f);
-        supply_screen_set_page_held(true);
+        supply_screen_set_held(SUPPLY_HOLD_PAGE, true);
         session_on(kst != 0);
         port_leaves(kst != 0);
         CHECK(supply_screen_port_held());
         frame_tick();
         CHECK(!servo_screen_asks_restore());
-        supply_screen_set_page_held(false);
+        supply_screen_set_held(SUPPLY_HOLD_PAGE, false);
         frame_tick();
         CHECK(servo_screen_asks_restore());
         /* A hold of the page's word alone takes the question, and its end
          * is no LEAVE's: the LEAVE was spent on the release it ended. */
-        supply_screen_set_page_held(true);
+        supply_screen_set_held(SUPPLY_HOLD_PAGE, true);
         frame_tick();
         CHECK(!servo_screen_asks_restore());
-        supply_screen_set_page_held(false);
+        supply_screen_set_held(SUPPLY_HOLD_PAGE, false);
         frame_tick();
         CHECK(!servo_screen_asks_restore());
 
         own(5.5f, 1.5f);
-        supply_screen_set_page_held(true);
+        supply_screen_set_held(SUPPLY_HOLD_PAGE, true);
         session_on(kst != 0);
         port_holds(kst != 0, false);            /* no LEAVE */
-        supply_screen_set_page_held(false);
+        supply_screen_set_held(SUPPLY_HOLD_PAGE, false);
         frame_tick();
         CHECK(!servo_screen_asks_restore());
 
         own(5.5f, 1.5f);
-        supply_screen_set_page_held(true);
+        supply_screen_set_held(SUPPLY_HOLD_PAGE, true);
         session_on(kst != 0);
         port_leaves(kst != 0);
         port_holds(kst != 0, true);             /* CONNECT again */
         port_holds(kst != 0, false);            /* and no LEAVE */
-        supply_screen_set_page_held(false);
+        supply_screen_set_held(SUPPLY_HOLD_PAGE, false);
         frame_tick();
         CHECK(!servo_screen_asks_restore());
     }

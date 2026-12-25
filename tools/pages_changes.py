@@ -88,6 +88,7 @@ PART_PATHS = (
     "hardware/mechanical/models/",
     "tools/check_privacy_page.py",
     "tools/gen_log_presets.py",
+    "tools/gen_plane_tables.py",
     "tools/release_kind.py",
     "tools/pages_changes.py",
     "test/tools/conftest.py",
@@ -100,6 +101,11 @@ API_PATHS = (
     "Doxyfile",
     "tools/install_doxygen.sh",
     "tools/doxygen/",
+    # The filter of the *.dox files, with what it imports and reads.
+    "tools/check_api_modules.py",
+    "tools/check_layers.py",
+    "tools/doc_check.py",
+    "tools/layers.txt",
 )
 
 

@@ -361,6 +361,25 @@ bool log_name_busy(const char *name, unsigned open_run, unsigned open_test,
         || (r > 0 && open_txt != 0u && (unsigned)r == open_txt);
 }
 
+int log_batch_number(const char *name)
+{
+    static const char k_head[] = "batch_";
+    const size_t at = sizeof(k_head) - 1u;
+    if (name == NULL || strlen(name) != at + RUN_DIGITS + SUFFIX_LEN
+        || !prefix_matches(name, k_head, at)
+        || log_name_case_cmp(name + at + RUN_DIGITS, RUN_SUFFIX) != 0) {
+        return -1;
+    }
+    int v = 0;
+    for (size_t i = at; i < at + RUN_DIGITS; ++i) {
+        if (name[i] < '0' || name[i] > '9') {
+            return -1;
+        }
+        v = (v * 10) + (name[i] - '0');
+    }
+    return v;
+}
+
 int log_name_rank(const char *a, const char *b)
 {
     if (a == NULL) {
@@ -385,6 +404,12 @@ int log_name_rank(const char *a, const char *b)
         }
         /* One number under two names only on a card edited on a computer:
          * by name, so the order does not hang on which arrived first. */
+        return log_name_case_cmp(a, b);
+    }
+    const int ba = log_batch_number(a);
+    const int bb = log_batch_number(b);
+    if (ba != bb) {
+        return bb - ba;         /* a batch, the later one, ahead of the rest */
     }
     return log_name_case_cmp(a, b);
 }

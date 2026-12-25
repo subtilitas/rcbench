@@ -710,8 +710,10 @@ application image by the board INFO names ([Update over Bluetooth
 LE](#update-over-bluetooth-le)). SETUP > WIRELESS > ANGLE NODE has no update
 control.
 
-The 1.69 node's charger is set to 2A: no cell under 2000mAh on the board
-while USB is connected ([The charger](Nodes-ws169.md#the-charger)).
+1.69 node: no cell under 2000mAh on the board while USB is connected, until
+its charge current is measured. Three boards charge with an estimated 350mA
+at most, the schematic sets 2A ([The
+charger](Nodes-ws169.md#the-charger)).
 
 ### The discontinued C6-1.47 node
 

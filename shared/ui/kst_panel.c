@@ -688,6 +688,11 @@ bool kst_panel_is_open(void)
     return k.f.open;
 }
 
+bool kst_panel_idle(void)
+{
+    return !kst_panel_is_open();
+}
+
 bool kst_panel_holds_port(void)
 {
     const kst_prog_state_t st = kst_prog_state(&k.prog);
@@ -741,6 +746,7 @@ static uint32_t signature(void)
         kst_prog_restore_offered(p, KST_PROG_FROM_SESSION),
         kst_prog_restore_offered(p, KST_PROG_FROM_JOURNAL),
         kst_prog_restore_offered(p, KST_PROG_FROM_RUN),
+        servo_orig_keep_count(true),
     };
     uint32_t h = 2166136261u;
 

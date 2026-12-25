@@ -100,6 +100,7 @@ typedef struct {
     bool prog_silent;
     uint16_t want[2], want_p[2];
     unsigned connects, write_ops, leaves, leave_asks, pulse_ops;
+    unsigned probes;            /* CONNECTs with another family to try */
     unsigned refuse_connect;     /* this CONNECT (1-based) is refused     */
     unsigned no_servo_at;        /* this one finds no servo               */
     unsigned refuse_write;
@@ -110,8 +111,7 @@ typedef struct {
     bool pulses_lost;
 
     /* the asks (servo_ask.h) */
-    bool     axes;               /* the node's axes: X the angle negated,
-                                    Y a tenth of it                       */
+    bool     axes;               /* the angle node, X along the hinge */
     servo_ident_t ident;         /* what the servo tells of itself        */
     bool     one_family;         /* it answers as answers_as alone        */
     uint8_t  answers_as;
@@ -259,6 +259,7 @@ static inline void programmer(void)
     g.op = OP_NONE;
     if (op == OP_CONNECT) {
         ++g.connects;
+        g.probes += servo_rauto_probes(&g.run) ? 1u : 0u;
         if (g.connects == g.refuse_connect) {
             servo_rauto_refused(&g.run, g.now);
             return;
@@ -483,9 +484,11 @@ static inline servo_rauto_in_t rig_in(void)
     in.angle_deg = g.angle;
     in.still_ms = still_ms();
     in.settle_ms = g.settle_ms;
-    in.axes = g.axes;
-    in.raw_deg[0] = -g.angle;
-    in.raw_deg[1] = 0.1f * g.angle;
+    if (g.axes) {
+        const float at = g.angle * 0.01745329f;
+        in.grav = (servo_grav_t){ SERVO_GRAV_OK, 1u,
+                                  { 0.0f, sinf(at), cosf(at) } };
+    }
     return in;
 }
 

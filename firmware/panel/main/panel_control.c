@@ -493,16 +493,17 @@ void control_task(void *arg)
          * find SERVO written, or the IOmcu refuses it. */
         sbus_pass(link_up && !panel_la_image());
         drain_commands(link_up, &bench);
-        kst_commands();
-        hitec_commands();
         /* The logic analyser image serves none of the programmers' and
          * the outputs' pages: their passes run as with the link down. */
         const bool out_link = link_up && !panel_la_image();
-        hitec_pass(out_link);
-        esc_commands();
-        esc_pass(out_link);
-        yge_commands();
-        yge_pass(out_link);
+        /* A command before its family's pass, so it goes out in it. */
+/// @cond X_MACRO
+#define PROG_PASS(name, NAME, panel, kind, wait) \
+        name##_commands(); \
+        name##_pass(out_link);
+        PROG_FAMILIES(PROG_PASS)
+#undef PROG_PASS
+/// @endcond
         rx_pass(out_link);
         (void)outputs_keepalive(&s_out, PANEL_CH_THROTTLE, now_ms());
         servo_link_service(out_link);

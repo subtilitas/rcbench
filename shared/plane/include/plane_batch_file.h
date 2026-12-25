@@ -3,9 +3,9 @@
  * @brief A batch's file, `Planes/<plane>/batch_NNN.csv`: a row a position
  *        with its result, its figures and the servo as the run left it.
  *
- * The text plane_batch_format() writes, format 1:
+ * The text plane_batch_format() writes, format 2:
  *
- *     rcbench batch, format 1
+ *     rcbench batch, format 2
  *     # ...                                   3 comment lines
  *     batch,007
  *     run,rudder_auto                         limit_run, test
@@ -13,6 +13,10 @@
  *     pulses,standard                         narrow_760, wide; never
  *                                             narrow_760 with rudder_auto
  *     check,P1 P3                             plane_batch_data_t's check
+ *     plane,glider bench 2 2 1 0 1 1 0 0 0 0 4
+ *                                             the plane as it was: its type,
+ *                                             its target, its counts by
+ *                                             plane_ask_t
  *     position,servo,port,state,...           the head
  *     aileron_l1,KST_X10-0000A,P1,passed,...  a row a position with a servo
  *     end
@@ -35,6 +39,18 @@
  * | maker                   | kst, hitec_d, hitec_c or other: what a person chose for a label that names none; empty for none |
  * | family to drive         | the servo as the run left it (servo_ident_t); empty for none read |
  * | run                     | the run's CSV in Servos/ID; empty for none |
+ * | line_deg                | RUDDER AUTO: the hinge line the throws were read about, off NODE AXIS; empty for throws read about NODE AXIS itself, `unknown` for a row out of format 1 |
+ * | travel_ms               | TEST on the bench: the longest travel; empty for none measured |
+ * | hold_ma                 | TEST: the highest holding current; empty for none |
+ * | free_1000us_ma, free_2000us_ma | LIMIT RUN, RUDDER AUTO: the free servo's current at each end; empty for none |
+ * | way_1000us              | the throw a pulse of 1000us gives: up or down, on a rudder up is left; empty while no person has said it |
+ * | current_of              | whose hold_ma, peak_ma and free currents are: rail, every servo plugged in, or port, this servo alone, on a servo node |
+ * | supply_v                | the servo's own supply in TEST; empty for the setting's steps |
+ * | restore_1, restore_2    | the servo's two values before a run that failed after a write, while they are not back; empty for none |
+ *
+ * Format 1 has neither the line `plane` nor the cells after run; it is read,
+ * and what they say is not known then: neither what its throws were read
+ * about, the hinge line or NODE AXIS.
  *
  * The file is written whole after every result.  It is read by
  * plane_file.h's rules: comments, line ends, the byte order mark, the
@@ -61,7 +77,7 @@ extern "C" {
 #endif
 
 /** @brief The format written and the newest one read. */
-#define PLANE_BATCH_FORMAT 1u
+#define PLANE_BATCH_FORMAT 2u
 /** @brief Bytes of a file at most. */
 #define PLANE_BATCH_MAX 6144u
 /** @brief Bytes of its path and the terminator, "batch_007.csv". */
@@ -89,14 +105,20 @@ typedef enum {
 /** @brief Why a position has no result, beside the reasons of a run
  *         (servo_run_code_t, under 900).  The numbers are stable. */
 typedef enum {
-    PLANE_WHY_MOVE_SMALL = 901,  /**< the angle node saw no first move   */
+    PLANE_WHY_MOVE_SMALL = 901,  /**< the first move was too small for the
+                                      angle node, or for its hinge line  */
     PLANE_WHY_MOVE_AXIS = 902,   /**< it moved about the other axis      */
     PLANE_WHY_MOVE_WAY = 903,    /**< it moved the other way             */
-    PLANE_WHY_MOVE_TURNED = 904, /**< the first run learned another axis
-                                      than the one it read               */
+    PLANE_WHY_NO_LINE = 904, /**< the run did not take the hinge line
+                                      its first move showed              */
     PLANE_WHY_NO_MOVE = 905,     /**< TEST: a move showed no movement in
                                       the current                        */
     PLANE_WHY_NO_PROG = 906,     /**< the bench cannot program the servo */
+    PLANE_WHY_HINGE_STEEP = 907, /**< the surface is too steep for the
+                                      angle node: its hinge over 60°, or
+                                      near upright on the run's way      */
+    PLANE_WHY_NODE_ASKEW = 908,  /**< no axis of the node lies along the
+                                      hinge                              */
 } plane_why_t;
 
 /** @brief What a batch holds of a position beside the plane's own part. */
@@ -123,7 +145,36 @@ typedef struct {
     uint8_t  maker;          /**< a plane_maker_t                         */
     servo_ident_t ident;     /**< the servo as the run left it            */
     char     run[SERVO_NAME_SIZE]; /**< the run's CSV; "" none            */
+    bool     line;           /**< @c throw_ddeg is about the hinge line;
+                                  false: about NODE AXIS, or not known    */
+    bool     line_unknown;   /**< which of the two is not known: a row of
+                                  format 1                                */
+    int16_t  line_ddeg;      /**< that line off NODE AXIS, 0.1°           */
+    uint16_t travel_ms;      /**< TEST: the longest travel, ms; 0 none    */
+    uint16_t hold_ma;        /**< TEST: the highest holding current, mA; 0
+                                  none                                    */
+    uint16_t free_ma[2];     /**< the free servo's current at each end, mA;
+                                  0 none                                  */
+    uint8_t  way;            /**< 1 + the throw 1000us gives
+                                  (PLANE_THROW_UP, _DOWN); 0 not known    */
+    bool     own;            /**< the currents but @c idle_ma are this
+                                  servo's port's, on a servo node; false:
+                                  the rail's with every servo plugged in  */
+    uint8_t  supply_dv;      /**< TEST: the servo's supply, 0.1V; 0 the
+                                  setting's                               */
+    uint16_t restore[2];     /**< its two values before a run that failed
+                                  after a write, still to be put back; 0
+                                  none                                    */
 } plane_row_t;
+
+/** @brief What a plane was when its batch's file was written. */
+typedef struct {
+    bool    known;           /**< false: a file of format 1               */
+    uint8_t type;            /**< a plane_type_t                          */
+    uint8_t target;          /**< a plane_target_t; without @c known by the
+                                  letter of the first port                */
+    uint8_t count[PLANE_ASK_COUNT]; /**< by plane_ask_t                   */
+} plane_shape_t;
 
 /** @brief A batch's file in memory. */
 typedef struct {
@@ -135,6 +186,8 @@ typedef struct {
                                   in that is not the plane's there, since no
                                   person has plugged them in as drawn; bit 0
                                   port 1                                  */
+    plane_shape_t shape;     /**< the plane then: what a read found; the
+                                  writer takes its plane's                */
     plane_row_t row[PLANE_KEYS]; /**< by plane_key_t                      */
 } plane_batch_data_t;
 
@@ -165,7 +218,10 @@ size_t plane_batch_format(const plane_t *p, const plane_batch_data_t *d,
  * @brief Read a batch's file.
  * @param text The file's bytes; no terminator is needed.
  * @param len  How many.
- * @param p    The plane.
+ * @param p    The plane: a row of a position it does not have is left out,
+ *             and the ports are its target's.  NULL reads the file alone,
+ *             whatever plane it is of: every row, to be looked at and not
+ *             gone on with (plane_batch_then()).
  * @param out  Receives the batch; cleared for a refused file.
  * @return Why and where it is refused, or PLANE_FILE_OK.
  */
@@ -173,16 +229,40 @@ plane_file_res_t plane_batch_parse(const char *text, size_t len,
                                    const plane_t *p, plane_batch_data_t *out);
 
 /**
- * @brief Take from an earlier batch what belongs to the servo, not to the
- *        batch: the maker and the servo as its last run left it, for each
- *        position whose servo is the same.  A servo that went to another
- *        position takes them along.
- * @param to   The new batch, its rows cleared.
- * @param from The earlier one.
- * @param p    The plane.
+ * @brief The plane as a batch's file has it: its type, target and counts, and
+ *        at each position with a row the servo, port, result and run of the
+ *        row.
+ * @param d    The batch.
+ * @param now  The plane as it is.  It gives the type and counts for a file of
+ *             format 1, and a position's own name while its servo is the same.
+ * @param then Receives it; may not be @p now.
  */
-void plane_batch_carry(plane_batch_data_t *to, const plane_batch_data_t *from,
-                       const plane_t *p);
+void plane_batch_then(const plane_batch_data_t *d, const plane_t *now,
+                      plane_t *then);
+
+/**
+ * @brief Whether a row's goals are those of its position now: a throw,
+ *        RESERVE or TOLERANCE set since makes its result one of old goals.
+ * @param p   The plane.
+ * @param key The position.
+ * @param r   Its row, of a RUDDER AUTO.
+ * @return false for a row without goals too.
+ */
+bool plane_batch_goals_stand(const plane_t *p, plane_key_t key,
+                             const plane_row_t *r);
+
+/**
+ * @brief Take from an earlier batch what belongs to one servo, not to the
+ *        batch: the maker, the servo as its last run left it and the values
+ *        still to be put back.  A servo that went to another position takes
+ *        them along.
+ * @param to   The row, cleared; it gets the servo's id in any case.
+ * @param from The earlier batch.
+ * @param id   The servo's id; "" for none.
+ * @return whether the earlier batch had the servo.
+ */
+bool plane_batch_carry_one(plane_row_t *to, const plane_batch_data_t *from,
+                           const char *id);
 
 /**
  * @brief Give the plane the results its file missed: a cut between the two

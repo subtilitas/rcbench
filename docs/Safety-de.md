@@ -249,6 +249,47 @@ ist `error_stop()` in `shared/safety/error_stop.c`, getestet in
 findet, über `shared/safety/error_sites.c` an, getestet in
 `test_error_sites`.
 
+Nach einem Fehler schaltet kein Befehl etwas ein, der vor ihm gegeben wurde.
+Jedes ON eines Netzteils, jeder ARM, jeder Gas- und Servobefehl und jedes
+FAILSAFE CLEAR trägt den Fehlerzähler von vor dem Ende seines Haltens. Ein
+Lauf fordert manches ON und manchen ARM erst Sekunden später an: die eines
+automatischen Tests, eines LIMIT RUN, eines RUDER AUTO, des Zentrierens
+einer Serie, von SERVO NODE > TEST und eines Laufs von ESC STICK tragen den
+Zähler vom Halten, das den Lauf begann (`run_span_on()`). Die Control-Task
+lehnt einen Befehl ab, dessen Zähler sich bewegt hat (`cmd_on_judge()`,
+`cmd_judge()` in `shared/safety/cmd_judge.c`, getestet in
+`test_cmd_judge`), und vergleicht die Zähler eines ARM nach dem letzten
+Leeren der Touch-Queue noch einmal. Die Meldung des Fehlers bleibt stehen,
+und der Bildschirm zeigt SAFE.
+
+Der IOmcu schaltet die Versorgung eines Programmierports selbst ein, sobald
+dort eine Sitzung beginnt. Deshalb trägt auch ein Start den Zähler: das
+VERBINDEN von KST, Hitec, ESC-Signalleitung und YGE, an einem Programmierport des
+Prüfstands und am Port eines Servomoduls, vom Tippen oder Halten bis zu dem
+ENTER, das es abschließt. Es ist der Zähler vom Beginn des Bildes davor
+(`cmd_asked_step()`): älter als eine Berührung, die noch in der Queue steht,
+und als ein Halten, auf das eine Seite ein Bild später reagiert. Ein Start mit
+älterem Zähler wird abgelehnt
+(`kst_prog_cmd_late()` und die drei Gegenstücke), einer, den der IOmcu oder das
+Modul noch nicht übernommen hat, wird beim Fehler verworfen
+(`kst_link_error()` und die Gegenstücke), und die Seite zeigt `Ein Fehler hat
+vor dem Start alles ausgeschaltet. Noch einmal starten.` Ein Vorgang einer
+offenen Sitzung läuft weiter, auch ein WRITE, und ebenso LEAVE.
+
+Ein KST- oder Hitec-VERBINDEN, das fragt, ob ein Servo da ist, nimmt ein
+stummes Servo als Antwort und nicht als Fehler: das VERBINDEN eines Laufs,
+der den Hersteller vom Servo liest, solange er noch einen weiteren zu
+versuchen hat, getestet in `test_servo_run_search`, und jedes VERBINDEN von
+ALLE 9 LESEN auf SERVO NODE. Antwortet auch beim letzten Hersteller kein
+Servo, endet der Lauf als Fehler. Eine Versorgung, die nicht schaltet, und
+eine verlorene Verbindung sind bei jedem VERBINDEN Fehler, eine falsche oder
+abgeschnittene Antwort beim VERBINDEN von Hitec. Der Einstieg von KST kann
+eine unlesbare Antwort nicht von Stille unterscheiden: Eine abgeschnittene
+Antwort, eine falsche und eine dauerhaft auf High liegende Leitung enden mit
+demselben Ergebnis, kein Servo antwortet (`enter_advance()` in
+`protocols/kst/kst_session.c`), und ein VERBINDEN, das fragt, nimmt sie als
+Stille.
+
 Die Zeilen oben gelten für einen IOmcu ab Link 4.31. Mit einem älteren
 IOmcu behält ein Programmierport, der das Netzteil hält, es bei einem
 Fehler, den das Panel findet: das Panel fordert DISARM an und sendet kein
@@ -360,13 +401,44 @@ ein Schreiben in den Speicher des Servos läuft (`supply_page.h`):
 - Ein verlorener Heartbeat oder ein stiller Link wird nicht zurückgehalten:
   sofort aus, nach einem Frame auf der Leitung, höchstens 12ms.
 
+Das OFF, das ein Bildschirm verlangt, geht denselben Weg an einen IOmcu ab
+Protokoll 4.31 (`supply_link_ask_off()`): im Versorgungszyklus einer Sitzung liest
+das Panel den Ausgang noch bis zu 100ms lang aus, nachdem der Port ihn wieder
+eingeschaltet hat. Wird SERVO verlassen, während eine Sitzung den Port hält,
+bleibt sein OFF offen. Es geht einmal in der Aus-Zeit des Zyklus und noch
+einmal, wenn der Port loslässt (`supply_own.h`); der Ausgang geht so nach dem
+Ende der Sitzung aus oder bleibt aus.
+
 Vom OFF des Panels, bis der Port die Versorgung loslässt, weist der IOmcu
 das eigene ON des Ports ab: ein KST-Versorgungszyklus in seiner Aus-Zeit
-endet in PWM mit Ergebnis 32 (SUPPLY) und ausgeschalteter Versorgung;
+endet in PWM mit Ergebnis 19 und ausgeschalteter Versorgung, oder mit 32
+(SUPPLY), einem Fehler, wenn während des Haltens sonst etwas gestört war;
 ein Hitec-POWER schaltet sie aus, sein ON wird abgewiesen (RESULT 3), und
 der Port bleibt ohne Versorgung gehalten bis CLOSE. Ein KST-Port, der den
 Ausgang nach einem Schreiben aus findet, hält ihn 1000ms aus und kehrt nach
 PWM zurück.
+
+Nach einem OFF schaltet kein Programmierer eine Versorgung ohne ein neues
+VERBINDEN ein. Das Panel zählt jedes dort verlangte OFF, das des Ausgangs des
+PD mini, von PROG 5V und von Port oder Schiene eines Servomoduls
+(`prog_offs_asked()`), und ein VERBINDEN trägt den Zähler vom Tippen. Der
+nächste Befehl eines VERBINDEN geht nicht hinaus, sobald sich der Zähler
+bewegt hat: das ENTER von KST nach seinem Versorgungszyklus, der Einstieg von
+Hitec, das ENTER der ESC-Signalleitung und von YGE nach ihrem OPEN. Ein Start,
+der noch unterwegs ist, wird wie bei einem Fehler verworfen (oben), und die
+Seite zeigt `Versorgung nach VERBINDEN ausgeschaltet, sie bleibt aus. Noch
+einmal verbinden.` Die Suiten `test_supply_cycle_kst`, `_hitec`, `_esc` und
+`_yge` drücken OUTPUT OFF in jeder Phase eines VERBINDEN, die ersten zwei auch
+in jeder Phase eines VERLASSEN.
+
+Die Regel endet am Panel: ein OFF, das am Servomodul selbst gedrückt wird,
+sein `PORT AUS` oder `SCHIENE AUS`, steht nicht im Zähler. In der Aus-Zeit
+eines VERBINDEN von KST am Panel gedrückt, oder bevor der IOmcu des Moduls den
+Start hat, hält es nicht: das VERBINDEN läuft weiter und schaltet den Port
+wieder ein. Ein STOP am Modul hält: er rastet ein, und das Modul lässt keinen
+Befehl eines VERBINDEN zu seinem IOmcu durch, bis 2s auf seiner Karte gehalten
+wird oder ein gekoppeltes Panel im APP MODE ein ARM schickt
+(`node_srv_pol_power_on()`, getestet in `test_node_srv_power`).
 
 Die längsten berechneten Schreibfolgen enden innerhalb von 10000ms.
 Diese Zeiten sind berechnet, nicht gemessen: ein KST-Schreiben mit 33 Schritten
@@ -719,6 +791,10 @@ STOP, ein AUS, das Verlassen des Bildschirms, ein Touch-Verlust oder ein Fehler
 in der Wartezeit verwirft das ON, und ein CLEAR, das noch in der Warteschlange
 steht, wird nicht geschrieben. Fehlt eine Bedingung oder fällt sie weg,
 zeigt das Alarmband den Grund, und das ON wird nicht gesendet.
+
+Ein EIN der DURCHLEITUNG, das noch auf die Leitung des Empfängers wartet,
+endet bei einem Fehler wie bei einem Stopp (`rx_pass_link_error()`); eine
+laufende Durchleitung bleibt an.
 
 Jedes CLEAR geht durch eine Funktion (`start_clear_write()`). Sie beendet ein
 EIN der DURCHLEITUNG, das noch auf die Leitung des Empfängers wartet: der

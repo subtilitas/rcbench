@@ -1,0 +1,26 @@
+rcbench plane, format 1
+# The goals of a group hold for all its surfaces, left and right.
+type,glider
+target,bench
+ailerons,1
+flaps,1
+airbrakes,0
+tail,cross
+others,1
+run,none
+batch,none
+group,up_left_deg,down_right_deg,reserve_pct,tolerance_deg,length_mm
+ailerons,20.0,12.0,10,0.5,45
+flaps,8.0,30.0,10,0.5,
+elevators,15.0,15.0,10,0.5,
+rudders,25.0,25.0,10,0.5,
+position,name,servo,port,supply_v,axis,sign,at_1000us,state,run
+aileron_l1,,KST_X12-00001,P1,,,,,open,
+flap_l1,,,,,,,,open,
+flap_r1,,,,,,,,open,
+aileron_r1,,KST_X12-00002,P2,,,,,open,
+elevator_1,,KST_X08-00005,,,,,,open,
+other_1,,,,,,,,open,
+rudder_1,,KST_X08-00006,,,,,,open,
+end
+checksum,99F0EC13

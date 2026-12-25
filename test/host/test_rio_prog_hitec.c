@@ -322,8 +322,39 @@ TEST_CASE(a_classic_open_is_refused_below_4_47)
     CHECK_EQ(g_hw.take_family, HITEC_CLASSIC);
 }
 
+/* An OPEN asked before an error of the panel or an OFF of a supply asked
+ * there, or on its way to the node's page when it comes, takes no port. */
+TEST_CASE(an_open_asked_before_an_error_or_an_off_takes_no_port)
+{
+    for (unsigned k = 0u; k < 2u; ++k) {
+        uint32_t *const count = k == 0u ? &g_in.errors : &g_in.offs;
+
+        bench();
+        rig_up();
+        rig_passes(10u);
+        hitec_prog_cmd_t c = cmd(HITEC_PROG_CMD_OPEN, 0u, 1u);
+        c.errors = g_in.errors;
+        c.offs = g_in.offs;
+        ++*count;
+        rio_prog_hitec_cmd(&g_rp, &g_r, &g_in, &c);
+        CHECK_EQ(g_rp.ht_answer, HITEC_LINK_START_ERROR);
+        c.id = 2u;
+        c.errors = g_in.errors;
+        c.offs = g_in.offs;
+        rig_passes(10u);
+        rio_prog_hitec_cmd(&g_rp, &g_r, &g_in, &c);
+        CHECK_EQ(g_rp.ht_answer, HITEC_LINK_START_OK);
+        ++*count;
+        CHECK_EQ(outcome().kind, HITEC_LINK_OUT_DROPPED);
+        rig_passes(50u);
+        CHECK_EQ(g_hw.takes, 0u);
+        CHECK(!g_pub.held);
+    }
+}
+
 int main(void)
 {
+    RUN(an_open_asked_before_an_error_or_an_off_takes_no_port);
     RUN(open_and_close_run_through_the_tunnel);
     RUN(open_is_refused_by_the_gates);
     RUN(kst_waits_while_hitec_holds_a_node_port);

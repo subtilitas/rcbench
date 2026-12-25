@@ -77,9 +77,12 @@ void thru_boot(uint32_t now_ms)
  */
 static uint16_t busy(void)
 {
+    wire_facts_t f[WIRE_COUNT];
+
+    ports_facts(f);
     return pass_page_busy(&s_thru, &s_outputs, &s_prog,
                           tone_taken() | tone_page_pins(&s_tone)
-                          | esc_port_pins(&s_esc));
+                          | wire_slot_pins(f));
 }
 
 /**
@@ -162,8 +165,9 @@ void thru_service(uint32_t now_ms)
         if (stalled) {
             f |= LINK_PA_F_STALL;
         }
-        if (pass_page_session(&s_kst, &s_hitec, &s_esc)
-            || (yge_port_quiet_mask(&s_yge) | yge_port_pin_mask(&s_yge)) != 0u) {
+        wire_facts_t held[WIRE_COUNT];
+        ports_facts(held);
+        if (wire_session(held)) {
             f |= LINK_PA_F_SESSION;
         }
         pass_page_flag(&s_thru, f);

@@ -301,7 +301,8 @@ static bool lim_apply(const servo_limrun_do_t *d)
         /* 5.0V, whatever the programmers' own voltage reads; the PD
          * mini's current limit, or the programmers' without one. */
         lim_seam_turn(&s.lim_fam, fam);
-        taken = lim_seam_connect(fam, SERVO_LIMRUN_SUPPLY_MV, rsup_ma());
+        taken = lim_seam_connect(fam, SERVO_LIMRUN_SUPPLY_MV, rsup_ma(),
+                                 servo_limrun_probes(&s.lim));
     } else if (d->write) {
         taken = lim_seam_write(fam, d->angle);
     } else if (d->pulses) {
@@ -332,8 +333,7 @@ static void lim_step(void)
                          && (enc_wireless() || s.enc_held),
             .enc_deg   = enc_deg_now(),
             .still_ms  = s.ra.still_ms,
-            .axes      = enc_src() == SERVO_ANGLE_NODE && s.nod_axes,
-            .raw_deg   = { s.nod_deg[0], s.nod_deg[1] },
+            .grav      = svs_grav_now(),
         };
         servo_limrun_do_t d;
         servo_limrun_step(&s.lim, test_now(), &in, &d);
@@ -391,6 +391,7 @@ static void lim_poll(void)
         /* The file saved before the run's first write, sent whether it
          * ended well or not. */
         servo_limrun_backup(&s.lim, lim_seam_backup(fam));
+        servo_orig_keep_name(s.lim.servo.record, sizeof(s.lim.servo.record));
         if (s.lim.pulse_op) {
             servo_limrun_pulsed(&s.lim, ok, ok ? sv.pulse_dus : NULL,
                                 test_now());
@@ -450,19 +451,14 @@ static void lim_ended(void)
      * servo as the run found it. */
     if (servo_limrun_restore(&s.lim)) {
         servo_limrun_backup(&s.lim, lim_seam_backup_kept(s.lim.cfg.family));
+        servo_orig_keep_name(s.lim.servo.record, sizeof(s.lim.servo.record));
     }
     if (s.lim.cfg.read) {
         const servo_limrun_t *r = &s.lim;
-        const servo_limrun_base_run_t e = {
-            .restore = servo_limrun_restore(r),
-            .passed  = r->verdict == SERVO_LIMRUN_PASS,
-            .left    = { r->cur[0], r->cur[1] },
-            .sent    = { r->want[0], r->want[1] },
-            .side    = { r->mapped ? r->reg_side[0] : (int8_t)-1,
-                         r->mapped ? r->reg_side[1] : (int8_t)-1 },
-            .backup  = r->servo.backup,
-        };
-        lim_seam_result(&e);
+        const int8_t side[2] = { r->mapped ? r->reg_side[0] : (int8_t)-1,
+                                 r->mapped ? r->reg_side[1] : (int8_t)-1 };
+        lim_seam_result(r->verdict == SERVO_LIMRUN_PASS,
+                        servo_limrun_restore(r), side, r->cur);
     }
     /* A LEAVE on its way is the run's to the end: the programmer's run, and
      * the supply values it keeps, end when the port is back. */

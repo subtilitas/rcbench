@@ -356,8 +356,78 @@ TEST_CASE(only_a_leave_ended_in_pwm_is_counted)
     CHECK_EQ(hitec_prog_leaves(model()), 0u);
 }
 
+/* What ends a start: an error, an OFF of a supply asked at the panel, or an
+ * error whose OFF is counted too, which the page puts down to the error. */
+enum { BY_ERROR, BY_OFF, BY_BOTH, CAUSES };
+
+static void cut_by(int by)
+{
+    g_errors += by != BY_OFF ? 1u : 0u;
+    g_offs += by != BY_ERROR ? 1u : 0u;
+    hitec_link_error(&g_l);
+}
+
+/* An error or an OFF after CONNECT's tap, at each ms until the page took the
+ * OPEN: no port is taken and nothing is switched on.  A tap after it
+ * connects. */
+static unsigned cut_after_the_tap(int by)
+{
+    unsigned n = 0u;
+
+    for (unsigned at = 0u;; ++at) {
+        rig_at(SUPPLY_READY, false);
+        servo_d485();
+        CHECK_EQ(hitec_prog_connect(model()), HITEC_PROG_MSG_NONE);
+        prun(at);
+        if (hitec_port_state(&g_port) != LINK_HITEC_FREE) {
+            break;
+        }
+        cut_by(by);
+        prun(2000u);
+        if (g_hw.ons != 0u || hitec_port_state(&g_port) != LINK_HITEC_FREE
+            || msg() != (by == BY_OFF ? HITEC_PROG_MSG_OFF_ASKED
+                                      : HITEC_PROG_MSG_ERROR)) {
+            T_FAIL("at %ums: %u ONs, port %d, message %u", at, g_hw.ons,
+                   (int)hitec_port_state(&g_port), (unsigned)msg());
+        }
+        CHECK_EQ(hitec_prog_state(model()), HITEC_PROG_PWM);
+        ++n;
+        connected();
+        CHECK_EQ(msg(), HITEC_PROG_MSG_READ);
+    }
+    return n;
+}
+
+TEST_CASE(an_error_or_an_off_after_the_tap_opens_no_port)
+{
+    for (int by = 0; by < CAUSES; ++by) {
+        CHECK(cut_after_the_tap(by) >= 2u);
+    }
+}
+
+/* An OFF once the page took the OPEN and before the entry: the entry, which
+ * switches the supply on, is not asked, and the port waits for LEAVE. */
+TEST_CASE(an_off_before_the_entry_switches_nothing_on)
+{
+    rig_at(SUPPLY_READY, false);
+    servo_d485();
+    CHECK_EQ(hitec_prog_connect(model()), HITEC_PROG_MSG_NONE);
+    while (hitec_port_state(&g_port) == LINK_HITEC_FREE) {
+        prun(1u);
+    }
+    CHECK_EQ(hitec_prog_state(model()), HITEC_PROG_OPENING);
+    cut_by(BY_OFF);
+    prun(2000u);
+    CHECK_EQ(g_hw.ons, 0u);
+    CHECK_EQ(msg(), HITEC_PROG_MSG_OFF_ASKED);
+    CHECK_EQ(hitec_prog_leave(model()), HITEC_PROG_MSG_NONE);
+    until(HITEC_PROG_PWM);
+}
+
 int main(void)
 {
+    RUN(an_error_or_an_off_after_the_tap_opens_no_port);
+    RUN(an_off_before_the_entry_switches_nothing_on);
     RUN(a_stop_during_read_all_cuts_holds_the_port_and_leave_frees_it);
     RUN(a_switch_to_safe_at_the_bench_stops_and_clear_goes_on_reading);
     RUN(on_the_carriers_fixed_supply_clear_goes_on_reading_too);

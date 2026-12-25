@@ -373,12 +373,32 @@ static void warn_hidden_restore(const kst_prog_restore_t *plan)
     }
 }
 
+/**
+ * @brief Where the values of a restore are from: the text of its source, or
+ *        for a failed run its record by name and whose it may be.
+ * @param plan the restore
+ */
+static void warn_from(const kst_prog_restore_t *plan)
+{
+    char t[SPROG_LINE];
+
+    if (plan->from != (uint8_t)KST_PROG_FROM_RUN
+        || !servo_orig_keep_said(0u, t, sizeof(t))) {
+        warn_text(KST_PROG_INFO, ui_tr(kpn_from_text(plan->from)));
+        return;
+    }
+    warn_text(KST_PROG_INFO, t);
+    if (servo_orig_keep_said(1u, t, sizeof(t))) {
+        warn_text(KST_PROG_WARN, t);
+    }
+}
+
 void kpn_warn_restore(const kst_prog_restore_t *plan)
 {
     warn_open(W_RESTORE, true, TR(KP_RESTORE_TITLE), TR(KP_HOLD_RESTORE),
               TX_HOLD_HINT_RESTORE, false);
     k.pg.plan = *plan;
-    warn_text(KST_PROG_INFO, ui_tr(kpn_from_text(plan->from)));
+    warn_from(plan);
     if (plan->writes == 0xFFu) {
         warn_text(KST_PROG_INFO, TR(KP_RESTORE_ALL));
     } else if (plan->writes == 1u) {
@@ -393,7 +413,12 @@ void kpn_warn_restore(const kst_prog_restore_t *plan)
     if (plan->unchecked) {
         warn_text(KST_PROG_WARN, TR(KP_RESTORE_UNCHECKED));
     }
-    warn_hidden_restore(plan);
+    if (plan->from == (uint8_t)KST_PROG_FROM_RUN) {
+        /* The two ends and the two pulses, the old and the new. */
+        warn_values(kst_prog_restore_source(&k.prog, KST_PROG_FROM_RUN), 4, 4);
+    } else {
+        warn_hidden_restore(plan);
+    }
     warn_horn(true);
     if (plan->from != KST_PROG_FROM_SESSION) {
         warn_card();
@@ -409,9 +434,10 @@ void kpn_warn_check(const kst_prog_restore_t *plan)
     warn_open(W_CHECK, false, TR(KP_CHECK_TITLE), TR(KP_HOLD_NEXT),
               TX_HOLD_HINT_CONTINUE, false);
     k.pg.plan = *plan;
-    warn_text(KST_PROG_INFO, ui_tr(kpn_from_text(plan->from)));
+    warn_from(plan);
     warn_text(KST_PROG_INFO, TR(KP_CHECK_1));
-    warn_rules(plan->soft, WARN_RULES - 2, sprog_page_room(&k.f));
+    warn_rules(plan->soft, WARN_RULES - k.f.page.count,
+               sprog_page_room(&k.f));
 }
 
 void kpn_warn_release(void)

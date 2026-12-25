@@ -146,6 +146,8 @@ typedef struct {
      */
     ui_value_gate_t gate;
     motor_cmd_t   pending;              /**< the command waiting for the application */
+    uint8_t       arm_target;           /**< motor_node_target() as ARM was pressed */
+    uint16_t      arm_node_mask;        /**< motor_node_mask() then */
     /* The knob's throttle command waiting in `pending`, and what to put back
      * if it is withdrawn: the slider's value before the knob moved it, and
      * whether a throttle was pending before it. */

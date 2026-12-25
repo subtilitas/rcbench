@@ -98,7 +98,7 @@ jobs:
     name: Host suite under sanitizers
     if: github.event_name != 'pull_request' || github.event.label.name == 'ci'
     runs-on: ubuntu-26.04
-    timeout-minutes: 30
+    timeout-minutes: 50
     steps:
       - uses: actions/checkout@v6
 
@@ -130,7 +130,7 @@ jobs:
     name: Host suite coverage
     if: github.event_name != 'pull_request' || github.event.label.name == 'ci'
     runs-on: ubuntu-26.04
-    timeout-minutes: 30
+    timeout-minutes: 50
     steps:
       - uses: actions/checkout@v6
 
@@ -271,7 +271,9 @@ jobs:
       # rules; its presets, word lists and kind texts are generated from
       # the C sources and checked in.
       - name: The log viewer's tables match the C sources
-        run: python3 tools/gen_log_presets.py --check
+        run: |
+          python3 tools/gen_log_presets.py --check
+          python3 tools/gen_plane_tables.py --check
 
       # The browser inlay creator (inlay/) draws a pocket for each device
       # from the device's outline; the outlines and heights are generated
@@ -295,6 +297,11 @@ jobs:
       - name: The shards of the analysers hold every C file once
         run: python3 tools/ci_shards.py --check
 
+      # tools/checks.toml says when a job concerns a change and why rc
+      # leaves it to CI.  A job, step or image without a word there fails.
+      - name: The table of rc holds every job of the workflows
+        run: python3 tools/rc.py list --check
+
       # Every file over 1,000 code lines (not blank, not comment-only) is
       # in tools/check_sizes.txt with the reason it stays whole, and no
       # listed file is at or under 1,000 code lines.
@@ -313,10 +320,10 @@ jobs:
       - name: The docs agree with the tree
         run: python3 tools/check_docs.py
 
-      # The weekly mutation run's figures (mutants, files, the count in
-      # shared/safety and in shared/outputs, the share a shard reaches) in
-      # mutation.yml, STATUS.md, CONTRIBUTING.md and docs/Building*.md
-      # against the mutants tools/mutate.py makes of the tree.
+      # What mutation.yml, STATUS.md, CONTRIBUTING.md and docs/Building*.md
+      # say of the weekly mutation run (shards, budget, what a week reaches,
+      # a floor of the mutants) against the mutants tools/mutate.py makes of
+      # the tree.
       - name: The mutation run's figures match the tree
         run: python3 tools/check_mutants.py --check
 
@@ -370,6 +377,22 @@ jobs:
       # reasons.
       - name: The documents follow the writing rules
         run: python3 tools/check_prose.py --check
+
+      # CHANGELOG.md merges with merge=union (.gitattributes), which never
+      # reports a conflict: a released section is the one of its tag or the
+      # one tools/changelog_changed.txt pins, and no unreleased entry stands
+      # twice.  The checkout holds one commit, so the tags come first.
+      - name: Fetch the tags of the released sections
+        run: python3 tools/check_changelog.py --fetch
+
+      - name: No merge moved or doubled an entry of the change log
+        run: python3 tools/check_changelog.py --check
+
+      # The version of the tree stands in the firmware header; every place
+      # of the docs that names it follows, and no other text names it
+      # (tools/release_texts.tsv).
+      - name: The version texts agree with the header
+        run: python3 tools/release.py --check
 
       # The web help: every screen has a page in English and German, every
       # screenshot it shows exists in render_ui.py and in docs/img/, the two
@@ -957,6 +980,11 @@ jobs:
       # tree has (tools/check_comment_refs.py says what is judged).
       - name: Comments name things that exist
         run: python3 tools/check_comment_refs.py --check
+
+      # An age is taken from a clock read after another task's stamp
+      # (tools/check_stamps.py says what it sees).
+      - name: Stamps are loaded before the clock
+        run: python3 tools/check_stamps.py --check
 
       # tools/doxygen/modules.dox has a page for each module folder, and
       # its Uses and Used by lines and the tables of the main page are the

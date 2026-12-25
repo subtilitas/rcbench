@@ -294,15 +294,19 @@ bool snb_start(snb_t *s, int target, uint16_t on, uint32_t now)
 
 void snb_step(snb_t *s, const snb_in_t *in, uint32_t now)
 {
+    const srv_view_t *v = in != NULL ? in->v : NULL;
     if (!snb_running(s)) {
+        if (s != NULL && v != NULL) {
+            s->stops = v->stops;
+        }
         return;
     }
-    const srv_view_t *v = in != NULL ? in->v : NULL;
     if (v == NULL || !srvn_up(v)) {
         finish(s, (uint8_t)SNB_END_LINK);
         return;
     }
-    if (v->stopped) {
+    /* An error of the bench stops the node without the STOP latch. */
+    if (v->stopped || v->stops != s->stops) {
         finish(s, (uint8_t)SNB_END_STOP);
         return;
     }

@@ -268,6 +268,10 @@ static bool head_lines(const servo_rauto_t *r, cur_t *c)
         snprintf(c->buf, c->n, LS(RA_R_SOURCE), g->source);
         return true;
     }
+    if (g->line[0] != '\0' && here(c)) {
+        snprintf(c->buf, c->n, LS(RA_R_LINE), g->line, g->source);
+        return true;
+    }
     if (here(c)) {
         snprintf(c->buf, c->n, LS(RA_R_METER),
                  g->meter[0] != '\0' ? g->meter : "INA3221");
@@ -418,15 +422,15 @@ static bool prog_lines(const servo_rauto_t *r, cur_t *c)
     if ((r->write_ops > 0u || servo_rauto_restore(r)) && here(c)) {
         if (r->servo.backup[0] != '\0') {
             snprintf(c->buf, c->n, LS(L_R_BACKUP), r->servo.backup);
+        } else if (r->servo.record[0] != '\0') {
+            snprintf(c->buf, c->n, LS(L_R_BACKUP_KEPT), r->servo.record);
         } else {
             snprintf(c->buf, c->n, "%s", LS(L_R_BACKUP_MEM));
         }
         return true;
     }
     return servo_rauto_restore(r)
-           && text_line(c, r->cfg.family == SERVO_RAUTO_FAM_KST
-                               ? SERVO_STR_RA_R_RESTORE
-                               : SERVO_STR_L_R_RESTORE_HITEC);
+           && text_line(c, SERVO_STR_RA_R_RESTORE);
 }
 
 /**
@@ -785,6 +789,7 @@ servo_str_t servo_rauto_why_str(const servo_rauto_t *r)
     case SERVO_RAUTO_WHY_RESERVE:   return SERVO_STR_RA_WHY_RESERVE;
     case SERVO_RAUTO_WHY_NO_VOLTAGE: return SERVO_STR_L_WHY_NO_VOLTAGE;
     case SERVO_RAUTO_WHY_CENTER:    return SERVO_STR_L_WHY_CENTER;
+    case SERVO_RAUTO_WHY_ROOM:      return SERVO_STR_RA_WHY_ROOM;
     case SERVO_RAUTO_WHY_NO_EFFECT: return r->side == 0u
                                                ? SERVO_STR_RA_WHY_NO_EFFECT_LO
                                                : SERVO_STR_RA_WHY_NO_EFFECT_HI;

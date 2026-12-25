@@ -82,7 +82,7 @@ TEST_CASE(the_first_move_waits_for_the_answer_and_the_run_goes_on)
         CHECK_EQ(a.move.to_us, 1600u);
         CHECK_EQ(ra.cmd, 1600u);
         CHECK(fabsf(a.move.deg) > 3.0f && fabsf(a.move.deg) < 9.0f);
-        CHECK(!a.move.axes);                /* the AS5600 has no axes */
+        CHECK_EQ(a.move.grav[1].state, SERVO_GRAV_NONE);    /* the AS5600 */
         ra_ms(5000u);
         CHECK_EQ(hl_state(), SERVO_RUN_ST_ASKING);
         CHECK(ra.armed);

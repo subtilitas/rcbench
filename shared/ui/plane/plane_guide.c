@@ -8,6 +8,7 @@
 
 #include "plane_batch_int.h"
 #include "plane_int.h"
+#include "plane_sum_int.h"
 
 #include <string.h>
 
@@ -31,7 +32,7 @@ static void page_list(ui_help_page_t *p)
     if (n > 0u) {
         item(p, TR(HG_PL_FOOT_NAME), TX_HG_PL_ROW, PLANE_C_ROW, 0);
     }
-    item(p, TR(PL_NEW), TX_HG_PL_NEW, PLANE_C_NEW, 0);
+    item(p, TR(PL_NEW), TX_HG_PL_WAY, PLANE_C_NEW, 0);
 }
 
 /** @brief TYPE's page. */
@@ -111,6 +112,34 @@ static void page_runs(ui_help_page_t *p)
     }
 }
 
+/** @brief SUMMARY's page: a row, and what is beside it; or one row's.
+ *  @param p Receives it. */
+static void page_summary(ui_help_page_t *p)
+{
+    p->title = TX_HG_PS_T;
+    p->side = UI_HELP_DOCK_RIGHT;
+    if (ps.view == (uint8_t)PS_VIEW_ONE) {
+        const plane_sum_t *s = ps_sum();
+        const int key = ps.row < s->rows ? (int)s->row[ps.row].side[0].key
+                                         : (int)PLANE_K_NONE;
+        item(p, TR(PB_REPEAT), TX_HG_PB_REPEAT, PLANE_C_AGAIN, key);
+        item(p, TR(PS_OPEN_RUN), TX_HG_PS_RUN, PLANE_C_OPEN_RUN, key);
+        if (p->count == 0u) {
+            p->side = UI_HELP_DOCK_LEFT;
+        }
+        item(p, TR(PS_SUMMARY), TX_HG_PS_DONE, PLANE_C_SUM_BACK, 0);
+        return;
+    }
+    const gfx_rect_t r = plane_screen_part(PLANE_C_SUM_ROW, 0);
+    if (!gfx_rect_empty(r)) {
+        (void)ui_help_add(p, TR(PL_LEFT), TX_HG_PS_ROW,
+                          gfx_rect_make(r.x, r.y, PS_RIGHT_X - r.x, r.h));
+        return;
+    }
+    p->side = UI_HELP_DOCK_LEFT;
+    item(p, TR(PL_DONE), TX_HG_PS_DONE, PLANE_C_DONE, 0);
+}
+
 /** @brief A page of BATCH, by its step: the hold, or what a person does by
  *         hand; the dock over the drawing, whose dots are the second page. */
 static void page_step(ui_help_page_t *p)
@@ -126,7 +155,9 @@ static void page_step(ui_help_page_t *p)
         break;
     case PLANE_STEP_READY:
         item(p, TR(PB_ACC_AGAIN), TX_HG_PB_ACCEPT, PLANE_C_ACCEPT, 0);
-        item(p, TR(PL_PORT), TX_HG_PB_ROW, PLANE_C_CHECK, 0);
+        item(p, TR(PL_PORT), pb.run == (uint8_t)PLANE_RUN_RUDDER_AUTO
+                                 ? TX_HG_PB_ROW_NODE : TX_HG_PB_ROW,
+             PLANE_C_CHECK, 0);
         item(p, TR(PB_SKIP), TX_HG_PB_SKIP, PLANE_C_SKIP, 0);
         item(p, TR(PB_ASK_WAY), TX_HG_PB_FORGET, PLANE_C_FORGET, 0);
         break;
@@ -137,13 +168,24 @@ static void page_step(ui_help_page_t *p)
         item(p, TR(PL_PORT), TX_HG_PB_PLUG, PLANE_C_PLUG, 1);
         break;
     case PLANE_STEP_END:
+        if (ps_shows()) {
+            page_summary(p);
+            return;
+        }
         p->side = UI_HELP_DOCK_RIGHT;
-        for (int k = 0; k < (int)PLANE_KEYS && p->count == 0u; ++k) {
-            if (!gfx_rect_empty(plane_screen_part(PLANE_C_AGAIN, k))) {
-                char buf[8];
-                item(p, pb_label(PLANE_C_AGAIN, k, buf, sizeof(buf)),
-                     TX_HG_PB_END, PLANE_C_AGAIN, k);
+        /* The lowest one beside the dock: under it is room for its number. */
+        int low = -1, y = -1;
+        for (int k = 0; k < (int)PLANE_KEYS; ++k) {
+            const gfx_rect_t r = plane_screen_part(PLANE_C_AGAIN, k);
+            if (!gfx_rect_empty(r) && r.x < UI_PANEL_W / 2 && r.y > y) {
+                low = k;
+                y = r.y;
             }
+        }
+        if (low >= 0) {
+            char buf[8];
+            item(p, pb_label(PLANE_C_AGAIN, low, buf, sizeof(buf)),
+                 TX_HG_PB_END, PLANE_C_AGAIN, low);
         }
         return;
     default:
@@ -220,6 +262,7 @@ bool pl_help_page(int i, ui_help_page_t *out)
         break;
     case PLANE_PAGE_ANGLES: page_angles(out); break;
     case PLANE_PAGE_RUNS:   page_runs(out);   break;
+    case PLANE_PAGE_SUMMARY: page_summary(out); break;
     case PLANE_PAGE_BATCH:
         out->armed_ok = false;
         if (i == 0) {

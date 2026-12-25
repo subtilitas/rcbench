@@ -184,9 +184,9 @@ TEST_CASE(a_batch_drives_its_own_pulses)
         }
         bp_page();
         bp_start(PLANE_RUN_LIMIT_RUN, false);
-        CHECK_STR_EQ(pb.row[2].value, k_way[i].row);
-        CHECK_EQ(pb.row[2].warn, !std);
-        CHECK_EQ(pb.row[2].why[0] != '\0', !std);
+        CHECK_STR_EQ(pb.row[1].value, k_way[i].row);
+        CHECK_EQ(pb.row[1].warn, !std);
+        CHECK_EQ(pb.row[1].why[0] != '\0', !std);
         CHECK_EQ(center_us(), k_way[i].us);
         CHECK(bp_batch(1u, &g_d));
         CHECK_EQ(g_d.pulses, k_way[i].pulses);
@@ -199,7 +199,7 @@ TEST_CASE(a_batch_drives_its_own_pulses)
         CHECK_EQ(pb.pulses, PLANE_PULSES_STANDARD);
         bp_tap(PLANE_C_CONTINUE, 0);
         bp_ms(500u);
-        CHECK_STR_EQ(pb.row[2].value, k_way[i].row);
+        CHECK_STR_EQ(pb.row[1].value, k_way[i].row);
         bp_down();
     }
 }
@@ -282,6 +282,7 @@ TEST_CASE(nothing_goes_on_after_a_short_fault_between_two_ports)
                 bp_ms(2u);
             }
             CHECK(pb.chain);
+            CHECK(plane_screen_batch_driven());
             const unsigned arms = ra.arms, rises = g_p5_rises;
             strike((short_t)f, true);
             bp_ms(k_ms[t]);
@@ -300,6 +301,46 @@ TEST_CASE(nothing_goes_on_after_a_short_fault_between_two_ports)
             CHECK_EQ(pb.b.step, PLANE_STEP_READY);
             bp_down();
         }
+    }
+}
+
+/* The batch drives from a hold to the end of what it started, and at no
+ * other time: not while it is open, and not after a pass, a STOP, an error
+ * or the screen left. */
+TEST_CASE(a_batch_drives_from_its_hold_to_the_end_of_the_run)
+{
+    enum { E_STOP, E_LINK, E_LEFT, E_COUNT };
+    for (int e = 0; e < (int)E_COUNT; ++e) {
+        bp_up();
+        CHECK(!plane_screen_batch_driven());
+        bp_open();
+        bp_start(PLANE_RUN_LIMIT_RUN, false);
+        CHECK(bp_ready());
+        CHECK(pb.on);
+        CHECK(!plane_screen_batch_driven());
+        bp_hold();
+        CHECK(plane_screen_batch_driven());
+        CHECK(bp_run_out());
+        CHECK_EQ(pb.b.step, PLANE_STEP_READY);  /* every port centered */
+        CHECK(!plane_screen_batch_driven());
+        bp_go();
+        CHECK(plane_screen_batch_driven());
+        if (e == (int)E_STOP) {
+            bp_touch(PLANE_C_HOLD, 0, TOUCH_EVENT_DOWN);
+            bp_touch(PLANE_C_HOLD, 0, TOUCH_EVENT_UP);
+        } else if (e == (int)E_LINK) {
+            strike(S_LINK, true);
+            bp_ms(300u);
+            strike(S_LINK, false);
+        } else {
+            bp_ms(500u);
+            scr->leave();
+        }
+        bp_ms(3000u);
+        if (plane_screen_batch_driven()) {
+            T_FAIL("end %d: still driven", e);
+        }
+        bp_down();
     }
 }
 
@@ -859,6 +900,7 @@ int main(void)
     RUN(a_batch_drives_its_own_pulses);
     RUN(rudder_auto_and_narrow_pulses_are_no_choice);
     RUN(nothing_goes_on_after_a_short_fault_between_two_ports);
+    RUN(a_batch_drives_from_its_hold_to_the_end_of_the_run);
     RUN(nothing_of_runs_acts_while_a_new_batch_is_written);
     RUN(another_cards_batch_is_not_written_over);
     RUN(a_failed_start_leaves_the_plane_unchanged);

@@ -242,6 +242,10 @@ typedef struct {
      */
     motor_cmd_t q[SP_QUEUE];
     int         qn;                     /**< commands queued */
+    uint32_t arm_ask;     /**< the stamp of the run's ARM, 0 none */
+    uint8_t  arm_target;  /**< motor_node_target() as the hold began */
+    uint16_t arm_node_mask; /**< motor_node_mask() then */
+    uint32_t ons_refused; /**< the supply ONs refused last seen    */
     bool sent_arm,                          /**< whether the run's ARM went out           */
          sent_supply;                       /**< whether the run's supply command went out */
     float       sent_pct;               /**< last supply percentage sent */

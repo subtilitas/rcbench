@@ -74,36 +74,18 @@ TEST_CASE(a_limit_run_programs_the_servo_on_the_programming_port)
         CHECK(memcmp(g_rig.sim.acting, g_rig.sim.reg,
                      sizeof(g_rig.sim.reg)) == 0);
         CHECK(g_rig.sup_on);
-        /* SAFE, PROGRAM, CONNECT: RESTORE offers the servo as the run found
-         * it, and puts it back. */
+        /* SAFE, PROGRAM, CONNECT: the run passed, so RESTORE has no values
+         * of before it.  Its file holds them. */
         lr.armed = false;
         lr_ms(40u);
         program_open();
         CHECK(kst_panel_is_open());
         press_port();
         settle();
+        lr_ms(40u);
         CHECK_EQ(kst_prog_state(M), KST_PROG_PROGRAMMING);
-        CHECK(kst_prog_restore_offered(M, KST_PROG_FROM_RUN));
-        tap(val(PG_SERVO, 3, 0));
-        tap(kst_panel_choice_rect(choice(TR(KP_FROM_RUN))));
-        CHECK_EQ(kst_panel_editor(), 3);
-        for (int k = 0; k < 4 && kst_panel_editor() == 3; ++k) {
-            hold(2.1f);
-        }
-        settle();
-        CHECK_EQ(msg(), KST_PROG_MSG_RESTORED);
-        {
-            kst_image_t was = sim_bench_image(), now = rig_servo();
-
-            (void)kst_field_set(&was, KST_F_REVERSION, rev ? 1u : 0u);
-            CHECK(memcmp(was.r, now.r, sizeof(was.r)) == 0);
-        }
-        CHECK(kst_field_display(KST_F_PULSE_LOWER, servo(KST_F_PULSE_LOWER),
-                                &d));
-        CHECK_EQ(d, 9000);
-        CHECK(kst_field_display(KST_F_PULSE_UPPER, servo(KST_F_PULSE_UPPER),
-                                &d));
-        CHECK_EQ(d, 21000);
+        CHECK(!kst_prog_restore_offered(M, KST_PROG_FROM_RUN));
+        CHECK_EQ(servo_orig_keep_count(true), 0u);
     }
 }
 

@@ -45,11 +45,12 @@ TEST_CASE(the_first_move_waits_and_the_run_goes_on_as_without)
         if (k == 1) {
             CHECK(run_to(SERVO_LIMRUN_PH_ASK_MOVE, RUN_MS));
             const servo_move_seen_t *m = &g.run.ask.seen;
-            CHECK(m->taken && m->axes);
+            CHECK(m->taken && m->grav[1].state == SERVO_GRAV_OK);
             CHECK_EQ(m->to_us, 1600u);
             CHECK_EQ(g.cmd, 1600u);
             CHECK_NEAR(m->deg, 9.0f, 0.5f);
-            CHECK_NEAR(m->raw_deg[1], 0.5f * m->deg, 0.01f);
+            CHECK_NEAR(m->grav[0].g[1], 0.0f, 0.01f);
+            CHECK_NEAR(m->grav[1].g[1], sinf(m->deg * 0.01745329f), 0.01f);
             idle_for(SERVO_ASK_MS - 100u);
             CHECK_EQ(g.connects, 0u);
             CHECK(!servo_limrun_answer(&g.run, SERVO_ASK_SERVO, true, g.now));
@@ -250,6 +251,10 @@ TEST_CASE(the_family_is_the_one_that_answers)
     run_for(RUN_MS);
     CHECK_EQ(g.run.cfg.family, SERVO_LIMRUN_FAM_HITEC_C);
     CHECK_EQ(g.run.verdict, SERVO_LIMRUN_PASS);
+    /* A question while another family is left, and no session after the
+     * servo was read. */
+    CHECK_EQ(g.probes, 2u);
+    CHECK(g.connects > 3u);
     ask_rig();
     g.cfg.ask.move = false;
     g.one_family = true;
@@ -261,6 +266,7 @@ TEST_CASE(the_family_is_the_one_that_answers)
     idle_for(1000u);
     CHECK_EQ(g.run.why, SERVO_LIMRUN_WHY_NOT_HITEC);
     CHECK_EQ(g.connects, 2u);
+    CHECK_EQ(g.probes, 1u);
     CHECK_EQ(g.leaves, 2u);
 }
 

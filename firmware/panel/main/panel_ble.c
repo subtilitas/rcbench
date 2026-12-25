@@ -267,8 +267,9 @@ static void on_sync(void)
     atomic_store(&s_own_type, type);
     atomic_store(&s_state, PANEL_BLE_READY);
     if (atomic_fetch_add(&s_syncs, 1u) == 0u) {
+        const uint32_t t0 = (uint32_t)atomic_load(&s_host_t0);
         ESP_LOGI(TAG, "synced in %ums, own address type %u",
-                 (unsigned)(ble_now_ms() - atomic_load(&s_host_t0)),
+                 (unsigned)(ble_now_ms() - t0),
                  (unsigned)type);
     } else {
         ESP_LOGI(TAG, "synced again, own address type %u", (unsigned)type);

@@ -46,10 +46,21 @@ static bool io_ok(const rsn9_prog_io_t *io)
            && io->set_mv != NULL;
 }
 
-prog_rail_refusal_t rsn9_prog_judge(const prog_rail_t *r,
-                                    const rsn9_prog_io_t *io,
-                                    const prog_rail_ctx_t *ctx,
-                                    rsn9_reason_t *why)
+/**
+ * @brief The rules of a session's ON (rsn9_prog_judge()), with the OFFs that
+ *        stand or without them.
+ *
+ * @param r    The session's state.
+ * @param io   Board 4's side.
+ * @param ctx  What the ON is judged against.
+ * @param why  Takes the converter's reason, RSN9_R_NONE for none; may be NULL.
+ * @param offs Whether an OFF that stands refuses.
+ * @return     PROG_RAIL_OK, or the first rule that refuses.
+ */
+static prog_rail_refusal_t judge(const prog_rail_t *r,
+                                 const rsn9_prog_io_t *io,
+                                 const prog_rail_ctx_t *ctx,
+                                 rsn9_reason_t *why, bool offs)
 {
     if (why != NULL) {
         *why = RSN9_R_NONE;
@@ -70,7 +81,9 @@ prog_rail_refusal_t rsn9_prog_judge(const prog_rail_t *r,
     if ((io->settling & bit) != 0u) {
         pg.bec = (uint16_t)(pg.bec & (uint16_t)~bit);
     }
-    const prog_rail_refusal_t j = prog_rail_judge(r, &pg, io->sp, ctx);
+    const prog_rail_refusal_t j =
+        offs ? prog_rail_judge(r, &pg, io->sp, ctx)
+             : prog_rail_judge_port(r, &pg, ctx);
     if (j != PROG_RAIL_OK) {
         return j;
     }
@@ -89,6 +102,14 @@ prog_rail_refusal_t rsn9_prog_judge(const prog_rail_t *r,
         return PROG_RAIL_CONTROLLER;
     }
     return PROG_RAIL_OK;
+}
+
+prog_rail_refusal_t rsn9_prog_judge(const prog_rail_t *r,
+                                    const rsn9_prog_io_t *io,
+                                    const prog_rail_ctx_t *ctx,
+                                    rsn9_reason_t *why)
+{
+    return judge(r, io, ctx, why, true);
 }
 
 void rsn9_prog_view(const prog_rail_t *r, const rsn9_prog_io_t *io,
@@ -121,6 +142,12 @@ void rsn9_prog_view(const prog_rail_t *r, const rsn9_prog_io_t *io,
     out->latched  = pd.latched || r->sticky || io->pg->tripped != 0u
                     || rsn9_power_refusal(&io->st) != RSN9_R_NONE
                     || (io->live & bit) != 0u;
+    /* The PD mini's own state is no matter of this rail: its page's OFF
+     * alone. */
+    out->fault     = r->fault || io->pg->tripped != 0u
+                     || rsn9_power_refusal(&io->st) != RSN9_R_NONE
+                     || (io->live & bit) != 0u;
+    out->off_asked = (pd.latched || r->panel_off) && !out->fault;
     out->max_mv   = (uint16_t)RSN9_SET_MAX_MV;
 }
 
@@ -211,6 +238,7 @@ static void pending_step(prog_rail_t *r, rsn9_prog_io_t *io,
     if ((uint32_t)(now - r->pend_t0) >= PROG_RAIL_WAIT_MS) {
         r->pending = false;
         r->sticky  = true;      /* refused: the session ends with it */
+        r->fault   = true;
         if (r->moved) {
             rail_off(io->pg, ctx);
         }
@@ -318,6 +346,9 @@ void rsn9_prog_tell(prog_rail_t *r, rsn9_prog_io_t *io, bool held,
     prog_rail_tell(r, io->pg, NULL, held, writing, NULL, now);
     if (ctx == NULL) {
         return;
+    }
+    if (r->held && judge(r, io, ctx, NULL, false) != PROG_RAIL_OK) {
+        r->fault = true;
     }
     if (io->sp->sticky && r->held && !r->sticky
         && bit_of(r->port) != 0u) {

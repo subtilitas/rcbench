@@ -1179,6 +1179,7 @@ refused, with nothing written, for these reasons, in this order:
 
 | Band line | Condition |
 | --- | --- |
+| `NO ARM: THE MOTOR OUTPUTS CHANGED SINCE THE PRESS, SEE TARGET: HOLD ARM AGAIN` | the bench's or the node's throttle outputs in force are not the ones TARGET showed when ARM was pressed; the node's count as gone when its snapshot is 2500ms old. The ARM goes to no board |
 | `NO ARM: THE LINK TO THE SERVO NODE IS NOT BONDED: PAIR THE SERVO NODE FIRST` | the link to the node is not bonded ([Nodes-servo, Bonding](Nodes-servo.md#bonding)) |
 | `NO ARM: MOTOR OUTPUTS MUST BE ON ONE BOARD` | throttle outputs on the bench's IOmcu and on the node |
 | `NO SERVO NODE ARM: ITS BOARD DOES NOT TAKE THIS RUN` | the node's IOmcu is not board 4 |
@@ -1188,8 +1189,29 @@ refused, with nothing written, for these reasons, in this order:
 | `NO ARM: A BEC FEEDS A MOTOR OUTPUT OF THE SERVO NODE` | the rail packet reads a BEC on one of the run's outputs |
 | `NO ARM: NO INA228 READING FROM THE SERVO NODE WITHIN 100ms` | INA228 SOURCE is SERVO NODE and the node's BENCH page has no voltage and current reading of its INA228 (`SENSED` set) 99ms old or younger, or no clip bit of its INA228 (SENSE FLAGS) 99ms old or younger; the ESC's telemetry does not count |
 
-While both are ARMED the panel sends the throttle to the node every 50ms
+From the ARM taken to its end the run keeps the outputs it was taken for:
+TARGET shows them, and a snapshot of the node that goes stale does not
+change them. From the node's ARMED on the panel sends it a throttle every
+50ms, 0 until the bench is ARMED too
 ([Nodes-servo, The panel's motor run](Nodes-servo.md#the-panels-motor-run)).
+A run starts at 0: the throttle counts once the node took a 0, the first
+BENCH page of the run came and the slider stood at 0% after both. A slider
+raised before that, or while no throttle reached the node for 150ms, starts
+no motor; the band reads `THE MOTOR STAYS AT 0: THE SERVO NODE DID NOT
+FOLLOW. SET THE THROTTLE TO 0 FIRST`. ESC STICK's stick position at the
+run's start counts without the slider and without the page: it follows the
+node's 0, and the run's supply is still off. After a gap of 150ms its band
+reads `ESC STICK: THE STICK STAYS AT 0, THE SERVO NODE DID NOT FOLLOW: START
+THE RUN AGAIN`.
+
+These end the run as an error, STOP latched and every output off, before
+ARMED as well:
+
+| Band line | Condition |
+| --- | --- |
+| `THE SERVO NODE'S MOTOR OUTPUTS WENT DURING ARM: SWITCHED TO SAFE, ALL OUTPUTS OFF` | before the first BENCH page of the run: the node's outputs read as others than the run's; or they are not read (the snapshot 2500ms old, or a page of it missing), at once while the node is ARMED, after 1500ms while its card waits |
+| `THE SERVO NODE REFUSED THE THROTTLE: SWITCHED TO SAFE, ALL OUTPUTS OFF` | the node names a refused SRV_THR of the run |
+
 STOP sends SRV_STOP and then THROTTLE 0 at once. Without a THROTTLE the
 node writes 0 at 150ms and latches it; the panel takes the latch as an
 error. Without a KEEPALIVE the node switches to SAFE at 300ms. Every
@@ -1197,7 +1219,7 @@ error ends the run with every output off, the node's included.
 
 The throttle and the BENCH page go on a bonded link only; the node
 refuses SRV_THR, SRV_SUB and SRV_STALL from a link without the bond. A
-bond that ends while the run is ARMED is an error: from that pass on no
+bond that ends in the run, from the ARM taken on, is an error: from that pass on no
 THROTTLE goes, the panel's STOP latches, SRV_STOP goes and every output
 is switched off, and the band reads `THE SERVO NODE'S BOND ENDED IN THE
 MOTOR RUN: SWITCHED TO SAFE, ALL OUTPUTS OFF`. The node's own rule writes
@@ -1212,7 +1234,7 @@ NODE set. A page 200ms old shows speed, voltage and current as `--`; 2000ms
 old, the temperatures too. With SOURCE SERVO NODE, CLIPPED is the node
 INA228's, from its SENSE FLAGS every 50ms; without that bit 199ms old or
 younger, voltage, current and power read `--`. While the run drives, the first page comes
-within 1000ms of ARMED; a gap of 200ms rides once in 10s; a second gap
+within 1000ms of the node's ARMED; a gap of 200ms rides once in 10s; a second gap
 within 10s, or a gap of 300ms, ends the run as an error with the band's
 `THE SERVO NODE'S MOTOR READINGS STOPPED: SWITCHED TO SAFE, ALL OUTPUTS
 OFF`.
@@ -3991,7 +4013,8 @@ The PD MINI heading holds the wiring, four rows of the settings list.
 
 A change applies at once; SAVE asks for the write, as for the other rows.
 The stored keys are `pdm_en`, `pdm_tx`, `pdm_rx` and `pdm_baud`. RESET PD
-MINI restarts the module and writes none of the four.
+MINI restarts the module and writes none of the four; the locks below hold
+for it too, with the reason in its help line.
 
 Any change of the wiring switches a live output off, so a row changes nothing
 in these states:
@@ -4297,9 +4320,10 @@ plot views, dialogs, boxes, keyboards, the text viewer and editor hide
 it and accept no tab presses. Their home tag first moves up a level.
 
 The file list has four layout areas. At the top, the shared strip opens
-[Files](#files). The header, body y 52 to 100, contains ROOT, USER and
-BENCH (110 x 40px each), folder and card names, and PREV/NEXT (140 x 48px)
-when the folder spans pages.
+[Files](#files). The header, body y 52 to 100, contains ROOT, USER,
+BENCH and PLANES (81 x 40px each), folder and card names, and PREV/NEXT
+(140 x 48px) when the folder spans pages. In a plane's folder UP (72 x 48px)
+stands before the folder's name.
 
 The 1008px list shows five 44px rows at 48px pitch. Each row responds across
 its full 48px height. It shows name, modification date and right-aligned
@@ -4794,6 +4818,7 @@ dut=MG90S&note=greased&date=2026-11-24T10:31&fw=0.24.1-rc6
 | `meter` | the meter of the current: an INA3221 channel, `PDMINI` or `MODEL` | `ATEST`, `LIMIT`, `RUDDR` |
 | `angle` | the angle source, `AS5600`, or the IMU or the angle node with its axis (`IMU X+`, `NODE Y-`) | `ATEST`, `LIMIT`, `RUDDR`, with an angle source |
 | `id` | the labelled servo's id, up to 23 characters ([Servo](Servo.md#labelled-servos-filing)) | the files of a labelled servo's folder |
+| `line` | the angle is about the hinge line this many degrees from the axis `angle` names, `-12.3` ([Planes](Planes.md#where-the-node-sits)) | `RUDDR` of a plane's batch |
 
 A key with an empty value is left out. Inside a value each `&`, `=`, `;`,
 `"` and control character is written `_`: `MG90S "2"` reads back as
@@ -4878,9 +4903,9 @@ on the list, and the footer says
 
 ![The ROOT tab with the runs of an older firmware](img/logs-root.png)
 
-Three header tabs choose the folder: ROOT for the card root, USER for
-User log folder (default `USER/LOGS`), and BENCH for Auto log folder
-(default `BENCH/LOGS`). Tapping a tab loads its first page. Tabs work
+Four header tabs choose the folder: ROOT for the card root, USER for
+User log folder (default `USER/LOGS`), BENCH for Auto log folder
+(default `BENCH/LOGS`), and PLANES for the [planes](Planes.md). Tapping a tab loads its first page. Tabs work
 without a card: the selection changes, the box shows
 `No card. Insert one and tap RESCAN.` with the tab's explanation, and the
 panel checks for a card again as RESCAN does. A present card that cannot
@@ -4895,6 +4920,16 @@ its reason and accepted names: `No .csv files in BENCH/LOGS.`, or
 `AUTO LOGS OFF on SD CARD.` when disabled. The DELETE dialog hides these
 tabs. An opened file remains associated with its original tab and folder
 in import and plot views, regardless of later tab selection.
+
+![A plane's batches](img/logs-batches.png)
+
+PLANES lists one folder a plane, `Planes/<plane>`. OPEN enters it, with its
+batches on top, the latest first. OPEN on `batch_NNN.csv` shows that batch's
+[summary](Planes.md#the-end) on the PLANE screen, OPEN on `plane.csv` the plane;
+both need the bench SAFE. They open with the supply on or a servo node ARMED as well: the
+summary drives nothing. When PLANE holds another plane with unsaved changes, it
+asks first. UP, the home tag or another tab leave the folder. DELETE removes a
+batch's file and is not offered for `plane.csv` or a folder.
 
 LOGS loads 48 entries per page from a folder of up to 999 runs. Numbered
 runs and reports come first, highest number first, followed by external
@@ -5220,6 +5255,8 @@ figures of LIMIT RUN, AUTOMATIC TEST and SERVO files, computed by the
 panel's definitions and held to the host suite's figures by the viewer's
 tests: each file's value and its difference to file 1. SAVE PNG writes the
 graph as a PNG file 1280px wide ([viewer/README.md](../viewer/README.md)).
+OPEN FOLDER shows a plane's [batch](Planes.md#9-read-the-summary) from the
+card, and its runs from there.
 
 ## Files
 
@@ -5315,7 +5352,7 @@ above the row of buttons, using the 12 x 24 font.
 | INFO | shows the entry's name, folder, kind, size or entry count, time and rule |
 | OPEN | enters a folder, opens a recognised log CSV in LOGS, or opens another file in the text viewer, subject to the limits below |
 
-A CSV listed by LOGS in one of its three folders (ROOT, USER, BENCH)
+A CSV listed by LOGS in one of the folders of ROOT, USER and BENCH
 opens on that folder's [Logs](#logs) tab: a run file the bench wrote in
 the plot, any other CSV in the import view. A CSV in any other folder,
 a servo's folder or one made with NEW, opens in LOGS, read from that
@@ -8720,7 +8757,7 @@ install of a panel image is under way. The band says
 
 Step 2's card names the version the IOmcu runs and the version this
 panel carries ([The steps](#the-steps)), release candidate included:
-`0.24.1-rc3` and `0.24.1-rc6` are different builds, because the IOmcu
+`0.24.1-rc3` and `0.24.1-rc4` are different builds, because the IOmcu
 reports its rc in IDENTITY register 9 from protocol 4.50. An IOmcu before
 4.50 reports no rc and reads `0.24.1-rc?`; it is offered the panel's image.
 `HOLD 2s TO UPDATE THE IOMCU`

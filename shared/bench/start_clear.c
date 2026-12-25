@@ -27,7 +27,8 @@ bool start_clear_open(const start_clear_t *c)
            && c->asked.stops == c->now.stops
            && c->asked.lets_go == c->now.lets_go
            && c->asked.resets == c->now.resets
-           && c->asked.withdrawn == c->now.withdrawn;
+           && c->asked.withdrawn == c->now.withdrawn
+           && c->asked.errors == c->now.errors;
 }
 
 bool start_clear_go(const start_clear_t *c, bool answered, uint16_t faults)

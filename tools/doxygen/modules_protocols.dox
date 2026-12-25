@@ -3,12 +3,12 @@
  * (Doxyfile, INPUT).
  *
  * The first paragraph of a block is the module's summary on its page and
- * in the table of the main page (mainpage.dox).  The lines that start with
- * "Entry points:", "Uses:", "Used by:" and "Documentation:" are written by
- * `tools/check_api_modules.py --update` from the `#include` lines and the
- * module's README.md; edit the text above them.  The groups at the end of
- * the file are written from the blocks too; they list each module under
- * "Topics" and in the search.
+ * in the table of the main page (mainpage.dox).  Doxygen reads the file through
+ * `tools/check_api_modules.py --filter`, which adds to each block the lines
+ * "Level:", "Entry points:", "Uses:", "Used by:" and "Documentation:" from
+ * the `#include` lines, tools/layers.txt and the module's README.md, and to
+ * the end of the file the groups that list each module under "Topics" and in
+ * the search.  None of them is written here.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -16,164 +16,56 @@
 /**
  * @dir protocols/bleota
  * @brief A firmware image over Bluetooth LE (Low Energy), from a central to a peripheral: the GATT service, the codec and the device's side of a transfer.
- *
- * Level: 0, One wire format or library each.
- *
- * Entry points: \ref protocols/bleota/include/bleota.h "bleota.h".
- *
- * Uses: no other module of this reference.
- *
- * Used by: \ref firmware/devota, \ref firmware/dial, \ref firmware/node, \ref shared/devupd.
- *
- * Documentation: [README](https://github.com/subtilitas/rcbench/blob/main/protocols/bleota/README.md)
  */
 
 /**
  * @dir protocols/bleuart
  * @brief A Bluetooth LE central for a peer with a byte stream behind a GATT (generic attribute profile) service, by default the ISSC Transparent UART.
- *
- * Level: 0, One wire format or library each.
- *
- * Entry points: \ref protocols/bleuart/include/bleuart.h "bleuart.h", \ref protocols/bleuart/include/bleuart_hub.h "bleuart_hub.h".
- *
- * Uses: no other module of this reference.
- *
- * Used by: \ref firmware/panel, \ref shared/devupd, \ref shared/plane, \ref shared/ui.
- *
- * Documentation: [README](https://github.com/subtilitas/rcbench/blob/main/protocols/bleuart/README.md)
  */
 
 /**
  * @dir protocols/crsf
  * @brief Decoder and encoder of CRSF frames: the RC channels frame and the link statistics frame.
- *
- * Level: 0, One wire format or library each.
- *
- * Entry points: \ref protocols/crsf/include/crsf.h "crsf.h".
- *
- * Uses: no other module of this reference.
- *
- * Used by: \ref shared/rxbus.
- *
- * Documentation: [README](https://github.com/subtilitas/rcbench/blob/main/protocols/crsf/README.md)
  */
 
 /**
  * @dir protocols/dialknob
  * @brief The protocol between the panel and an M5Stack Dial used as a wireless knob: packets, turn rules and link timing.
- *
- * Level: 0, One wire format or library each.
- *
- * Entry points: \ref protocols/dialknob/include/dialknob.h "dialknob.h".
- *
- * Uses: no other module of this reference.
- *
- * Used by: \ref firmware/dial, \ref firmware/node, \ref shared/dial, \ref shared/ui.
- *
- * Documentation: [README](https://github.com/subtilitas/rcbench/blob/main/protocols/dialknob/README.md)
  */
 
 /**
  * @dir protocols/dshot
  * @brief DShot frames to an ESC (electronic speed controller) and the telemetry reply on the same wire.
- *
- * Level: 0, One wire format or library each.
- *
- * Entry points: \ref protocols/dshot/include/dshot.h "dshot.h", \ref protocols/dshot/rp2350/out_dshot.h "out_dshot.h".
- *
- * Uses: no other module of this reference.
- *
- * Used by: \ref firmware/iomcu, \ref shared/bench, \ref shared/outputs.
- *
- * Documentation: [README](https://github.com/subtilitas/rcbench/blob/main/protocols/dshot/README.md)
  */
 
 /**
  * @dir protocols/escwire
  * @brief Reading and writing the settings of an ESC over its signal wire: BLHeli_S, Bluejay, AM32 and ESCape32.
- *
- * Level: 0, One wire format or library each.
- *
- * Entry points: \ref protocols/escwire/include/ew_session.h "ew_session.h", \ref protocols/escwire/include/ew_file.h "ew_file.h", \ref protocols/escwire/include/ew_id.h "ew_id.h", \ref protocols/escwire/include/ew_map.h "ew_map.h", \ref protocols/escwire/rp2350/ew_line.h "ew_line.h".
- *
- * Uses: no other module of this reference.
- *
- * Used by: \ref firmware/iomcu, \ref shared/bench, \ref shared/outputs, \ref shared/ui.
- *
- * Documentation: [README](https://github.com/subtilitas/rcbench/blob/main/protocols/escwire/README.md)
  */
 
 /**
  * @dir protocols/exbus
  * @brief Decoder of the packets a JETI receiver (the EX Bus master) sends: channel values and requests.
- *
- * Level: 0, One wire format or library each.
- *
- * Entry points: \ref protocols/exbus/include/exbus.h "exbus.h".
- *
- * Uses: no other module of this reference.
- *
- * Used by: \ref shared/rxbus.
- *
- * Documentation: [README](https://github.com/subtilitas/rcbench/blob/main/protocols/exbus/README.md)
  */
 
 /**
  * @dir protocols/hc05
  * @brief Configuration of an HC-05 Bluetooth module as an SPP (serial port profile) master with AT commands.
- *
- * Level: 0, One wire format or library each.
- *
- * Uses: no other module of this reference.
- *
- * Used by: no other module of this reference.
- *
- * Documentation: [README](https://github.com/subtilitas/rcbench/blob/main/protocols/hc05/README.md)
  */
 
 /**
  * @dir protocols/hitec
  * @brief Hitec servo programming over the signal wire: frames of both protocol families, transactions and reply decoders.
- *
- * Level: 0, One wire format or library each.
- *
- * Entry points: \ref protocols/hitec/include/hitec_wire.h "hitec_wire.h", \ref protocols/hitec/include/hitec_live.h "hitec_live.h", \ref protocols/hitec/include/hitec_reg.h "hitec_reg.h", \ref protocols/hitec/include/hitec_pre.h "hitec_pre.h", \ref protocols/hitec/include/hitec_session.h "hitec_session.h", \ref protocols/hitec/rp2350/hitec_line.h "hitec_line.h".
- *
- * Uses: no other module of this reference.
- *
- * Used by: \ref firmware/iomcu, \ref shared/bench, \ref shared/outputs, \ref shared/ui.
- *
- * Documentation: [README](https://github.com/subtilitas/rcbench/blob/main/protocols/hitec/README.md)
  */
 
 /**
  * @dir protocols/i2c_txq
  * @brief A transaction queue for one I2C (Inter-Integrated Circuit) bus master, with deadlines, timeouts and bus clearing.
- *
- * Level: 0, One wire format or library each.
- *
- * Entry points: \ref protocols/i2c_txq/include/i2c_txq.h "i2c_txq.h", \ref protocols/i2c_txq/rp2350/i2c_txq_block.h "i2c_txq_block.h".
- *
- * Uses: no other module of this reference.
- *
- * Used by: \ref firmware/iomcu, \ref shared/sense.
- *
- * Documentation: [README](https://github.com/subtilitas/rcbench/blob/main/protocols/i2c_txq/README.md)
  */
 
 /**
  * @dir protocols/kst
  * @brief KST and Chaservo servo programming over the signal wire: frames, register model, write planning and configuration files.
- *
- * Level: 0, One wire format or library each.
- *
- * Entry points: \ref protocols/kst/include/kst_session.h "kst_session.h", \ref protocols/kst/include/kst_file.h "kst_file.h", \ref protocols/kst/include/kst_limits.h "kst_limits.h", \ref protocols/kst/include/kst_plan.h "kst_plan.h", \ref protocols/kst/include/kst_reg.h "kst_reg.h", \ref protocols/kst/rp2350/kst_line.h "kst_line.h".
- *
- * Uses: no other module of this reference.
- *
- * Used by: \ref firmware/iomcu, \ref shared/bench, \ref shared/outputs, \ref shared/ui.
- *
- * Documentation: [README](https://github.com/subtilitas/rcbench/blob/main/protocols/kst/README.md)
  */
 
 /**
@@ -181,121 +73,41 @@
  * @brief The bench logic analyser: capture request check, capture formats, trigger evaluation and a capture session.
  *
  * The analyser samples up to 4 pins of an RP2350 and drives none of them.
- *
- * Level: 0, One wire format or library each.
- *
- * Entry points: \ref protocols/la/include/la_cfg.h "la_cfg.h", \ref protocols/la/include/la_run.h "la_run.h", \ref protocols/la/include/la_con.h "la_con.h", \ref protocols/la/rp2350/la_cap.h "la_cap.h".
- *
- * Uses: no other module of this reference.
- *
- * Used by: \ref firmware/iomcu, \ref firmware/panel, \ref shared/outputs.
- *
- * Documentation: [README](https://github.com/subtilitas/rcbench/blob/main/protocols/la/README.md)
  */
 
 /**
  * @dir protocols/mcp4728
  * @brief The Microchip MCP4728, a 4-channel 12-bit DAC (digital-to-analog converter) on I2C: codec and an RP2350 bus driver.
- *
- * Level: 0, One wire format or library each.
- *
- * Entry points: \ref protocols/mcp4728/include/mcp4728.h "mcp4728.h", \ref protocols/mcp4728/rp2350/mcp4728_i2c_rp2350.h "mcp4728_i2c_rp2350.h".
- *
- * Uses: no other module of this reference.
- *
- * Used by: \ref firmware/rpbb.
- *
- * Documentation: [README](https://github.com/subtilitas/rcbench/blob/main/protocols/mcp4728/README.md)
  */
 
 /**
  * @dir protocols/openyge
  * @brief The OpenYGE ESC protocol: framing, CRC (cyclic redundancy check), telemetry, parameter table, programming session and settings file.
- *
- * Level: 0, One wire format or library each.
- *
- * Entry points: \ref protocols/openyge/include/openyge_guard.h "openyge_guard.h", \ref protocols/openyge/include/openyge_map.h "openyge_map.h", \ref protocols/openyge/include/openyge_session.h "openyge_session.h", \ref protocols/openyge/include/openyge.h "openyge.h", \ref protocols/openyge/include/openyge_file.h "openyge_file.h", \ref protocols/openyge/rp2350/oy_line.h "oy_line.h".
- *
- * Uses: no other module of this reference.
- *
- * Used by: \ref firmware/iomcu, \ref firmware/panel, \ref shared/bench, \ref shared/outputs, \ref shared/ui.
- *
- * Documentation: [README](https://github.com/subtilitas/rcbench/blob/main/protocols/openyge/README.md)
  */
 
 /**
  * @dir protocols/passthru
  * @brief The remote servo node's pass-through: up to 9 receiver signals to 9 servo outputs, with a pulse measurement on both sides.
- *
- * Level: 0, One wire format or library each.
- *
- * Entry points: \ref protocols/passthru/include/pass_decode.h "pass_decode.h", \ref protocols/passthru/include/pass_ring.h "pass_ring.h", \ref protocols/passthru/rp2350/pass_cap.h "pass_cap.h".
- *
- * Uses: no other module of this reference.
- *
- * Used by: \ref firmware/iomcu, \ref shared/outputs.
- *
- * Documentation: [README](https://github.com/subtilitas/rcbench/blob/main/protocols/passthru/README.md)
  */
 
 /**
  * @dir protocols/pdmini
  * @brief The WeAct PD Power Mini V1 Buck, a USB-C PD (Power Delivery) trigger with a buck converter, controlled over its UART.
- *
- * Level: 0, One wire format or library each.
- *
- * Entry points: \ref protocols/pdmini/include/pdmini.h "pdmini.h", \ref protocols/pdmini/rp2350/pd_uart.h "pd_uart.h".
- *
- * Uses: no other module of this reference.
- *
- * Used by: \ref firmware/iomcu, \ref firmware/panel, \ref shared/outputs, \ref shared/ui.
- *
- * Documentation: [README](https://github.com/subtilitas/rcbench/blob/main/protocols/pdmini/README.md)
  */
 
 /**
  * @dir protocols/phase_tap
  * @brief Edges of one ESC motor phase captured on an input pin, and the beeps and pitch found in them.
- *
- * Level: 0, One wire format or library each.
- *
- * Entry points: \ref protocols/phase_tap/include/tone_svc.h "tone_svc.h", \ref protocols/phase_tap/include/tone.h "tone.h", \ref protocols/phase_tap/rp2350/tone_cap.h "tone_cap.h".
- *
- * Uses: no other module of this reference.
- *
- * Used by: \ref firmware/iomcu, \ref shared/outputs.
- *
- * Documentation: [README](https://github.com/subtilitas/rcbench/blob/main/protocols/phase_tap/README.md)
  */
 
 /**
  * @dir protocols/ppm
  * @brief PPM (pulse-position modulation) output for up to 8 channels on one pin.
- *
- * Level: 0, One wire format or library each.
- *
- * Entry points: \ref protocols/ppm/include/ppm.h "ppm.h", \ref protocols/ppm/rp2350/out_ppm.h "out_ppm.h".
- *
- * Uses: no other module of this reference.
- *
- * Used by: \ref firmware/iomcu.
- *
- * Documentation: [README](https://github.com/subtilitas/rcbench/blob/main/protocols/ppm/README.md)
  */
 
 /**
  * @dir protocols/ppmin
  * @brief Decoder of a PPM sum signal of 4 to 16 channels, fed one edge at a time.
- *
- * Level: 0, One wire format or library each.
- *
- * Entry points: \ref protocols/ppmin/include/ppmin.h "ppmin.h".
- *
- * Uses: no other module of this reference.
- *
- * Used by: \ref shared/rxbus.
- *
- * Documentation: [README](https://github.com/subtilitas/rcbench/blob/main/protocols/ppmin/README.md)
  */
 
 /**
@@ -303,31 +115,11 @@
  * @brief The engine that drives a Bluetooth LE label printer from a description file: image stream, command templates, answers and jobs.
  *
  * The printer files are data in `protocols/printers`.
- *
- * Level: 0, One wire format or library each.
- *
- * Entry points: \ref protocols/prnengine/include/prn_builtin.h "prn_builtin.h", \ref protocols/prnengine/include/prn_spec.h "prn_spec.h", \ref protocols/prnengine/include/prn_job.h "prn_job.h".
- *
- * Uses: no other module of this reference.
- *
- * Used by: \ref firmware/panel, \ref shared/prnfiles, \ref shared/ui.
- *
- * Documentation: [README](https://github.com/subtilitas/rcbench/blob/main/protocols/prnengine/README.md)
  */
 
 /**
  * @dir protocols/rcnode
  * @brief The Bluetooth LE protocol of the rcbench sensor nodes: power, balance, angle, display and servo node.
- *
- * Level: 0, One wire format or library each.
- *
- * Entry points: \ref protocols/rcnode/include/rcnode.h "rcnode.h", \ref protocols/rcnode/include/rcnode_tun.h "rcnode_tun.h", \ref protocols/rcnode/include/rcnode_sub.h "rcnode_sub.h".
- *
- * Uses: no other module of this reference.
- *
- * Used by: \ref firmware/node, \ref firmware/panel, \ref shared/devupd, \ref shared/ui.
- *
- * Documentation: [README](https://github.com/subtilitas/rcbench/blob/main/protocols/rcnode/README.md)
  */
 
 /**
@@ -336,313 +128,29 @@
  *
  * The module reads the line (baud, 8N1 or 8E2, inverted input, idle pull)
  * and does not know the frames on it.
- *
- * Level: 0, One wire format or library each.
- *
- * Entry points: \ref protocols/rxuart/include/rxu_block.h "rxu_block.h", \ref protocols/rxuart/include/rxu_burst.h "rxu_burst.h", \ref protocols/rxuart/include/rxu_cfg.h "rxu_cfg.h", \ref protocols/rxuart/include/rxu_edge.h "rxu_edge.h", \ref protocols/rxuart/include/rxu_ring.h "rxu_ring.h", \ref protocols/rxuart/rp2350/rxu_line.h "rxu_line.h".
- *
- * Uses: no other module of this reference.
- *
- * Used by: \ref firmware/iomcu, \ref shared/outputs.
- *
- * Documentation: [README](https://github.com/subtilitas/rcbench/blob/main/protocols/rxuart/README.md)
  */
 
 /**
  * @dir protocols/sbus
  * @brief Decoder and encoder of Futaba S.BUS frames (16 channels in 25 bytes) and an output pin driver for the RP2350.
- *
- * Level: 0, One wire format or library each.
- *
- * Entry points: \ref protocols/sbus/include/sbus.h "sbus.h", \ref protocols/sbus/rp2350/out_sbus.h "out_sbus.h".
- *
- * Uses: no other module of this reference.
- *
- * Used by: \ref firmware/iomcu, \ref shared/bench, \ref shared/outputs, \ref shared/rxbus, \ref shared/ui.
- *
- * Documentation: [README](https://github.com/subtilitas/rcbench/blob/main/protocols/sbus/README.md)
  */
 
 /**
  * @dir protocols/sumd
  * @brief Decoder and encoder of Graupner HoTT SUMD frames: 2 to 32 channels with a CRC-16.
- *
- * Level: 0, One wire format or library each.
- *
- * Entry points: \ref protocols/sumd/include/sumd.h "sumd.h".
- *
- * Uses: no other module of this reference.
- *
- * Used by: \ref shared/rxbus.
- *
- * Documentation: [README](https://github.com/subtilitas/rcbench/blob/main/protocols/sumd/README.md)
  */
 
 /**
  * @dir protocols/supvan
  * @brief The print protocol of Supvan T50-series thermal label printers: commands, status, image packing and a print job.
- *
- * Level: 0, One wire format or library each.
- *
- * Entry points: \ref protocols/supvan/include/lzlit.h "lzlit.h".
- *
- * Uses: no other module of this reference.
- *
- * Used by: \ref shared/ui.
- *
- * Documentation: [README](https://github.com/subtilitas/rcbench/blob/main/protocols/supvan/README.md)
  */
 
 /**
  * @dir protocols/tps55285
  * @brief The register map of the TI TPS55285 buck-boost converter, a codec for its registers and a model of the part.
- *
- * Level: 0, One wire format or library each.
- *
- * Entry points: \ref protocols/tps55285/include/tps55285.h "tps55285.h", \ref protocols/tps55285/include/tps55285_target.h "tps55285_target.h", \ref protocols/tps55285/rp2350/tps55285_i2c_rp2350.h "tps55285_i2c_rp2350.h".
- *
- * Uses: no other module of this reference.
- *
- * Used by: \ref firmware/rpbb, \ref shared/rsn9.
- *
- * Documentation: [README](https://github.com/subtilitas/rcbench/blob/main/protocols/tps55285/README.md)
  */
 
 /**
  * @dir protocols/witmotion
  * @brief The serial protocol of the WitMotion BWT901CL inertial sensor family: 11-byte frames in, 5-byte commands out.
- *
- * Level: 0, One wire format or library each.
- *
- * Entry points: \ref protocols/witmotion/include/witmotion.h "witmotion.h".
- *
- * Uses: no other module of this reference.
- *
- * Used by: \ref shared/bench, \ref shared/ui.
- *
- * Documentation: [README](https://github.com/subtilitas/rcbench/blob/main/protocols/witmotion/README.md)
  */
-
-/* BEGIN GROUPS (written by tools/check_api_modules.py --update) */
-/**
- * @defgroup grp_protocols protocols
- * @brief Wire formats and pin drivers; nothing here includes `shared/` or `firmware/`.
- */
-
-/**
- * @defgroup grp_protocols_bleota protocols/bleota
- * @ingroup grp_protocols
- * @brief A firmware image over Bluetooth LE (Low Energy), from a central to a peripheral: the GATT service, the codec and the device's side of a transfer.
- *
- * The module's folder: \ref protocols/bleota.
- */
-
-/**
- * @defgroup grp_protocols_bleuart protocols/bleuart
- * @ingroup grp_protocols
- * @brief A Bluetooth LE central for a peer with a byte stream behind a GATT (generic attribute profile) service, by default the ISSC Transparent UART.
- *
- * The module's folder: \ref protocols/bleuart.
- */
-
-/**
- * @defgroup grp_protocols_crsf protocols/crsf
- * @ingroup grp_protocols
- * @brief Decoder and encoder of CRSF frames: the RC channels frame and the link statistics frame.
- *
- * The module's folder: \ref protocols/crsf.
- */
-
-/**
- * @defgroup grp_protocols_dialknob protocols/dialknob
- * @ingroup grp_protocols
- * @brief The protocol between the panel and an M5Stack Dial used as a wireless knob: packets, turn rules and link timing.
- *
- * The module's folder: \ref protocols/dialknob.
- */
-
-/**
- * @defgroup grp_protocols_dshot protocols/dshot
- * @ingroup grp_protocols
- * @brief DShot frames to an ESC (electronic speed controller) and the telemetry reply on the same wire.
- *
- * The module's folder: \ref protocols/dshot.
- */
-
-/**
- * @defgroup grp_protocols_escwire protocols/escwire
- * @ingroup grp_protocols
- * @brief Reading and writing the settings of an ESC over its signal wire: BLHeli_S, Bluejay, AM32 and ESCape32.
- *
- * The module's folder: \ref protocols/escwire.
- */
-
-/**
- * @defgroup grp_protocols_exbus protocols/exbus
- * @ingroup grp_protocols
- * @brief Decoder of the packets a JETI receiver (the EX Bus master) sends: channel values and requests.
- *
- * The module's folder: \ref protocols/exbus.
- */
-
-/**
- * @defgroup grp_protocols_hc05 protocols/hc05
- * @ingroup grp_protocols
- * @brief Configuration of an HC-05 Bluetooth module as an SPP (serial port profile) master with AT commands.
- *
- * The module's folder: \ref protocols/hc05.
- */
-
-/**
- * @defgroup grp_protocols_hitec protocols/hitec
- * @ingroup grp_protocols
- * @brief Hitec servo programming over the signal wire: frames of both protocol families, transactions and reply decoders.
- *
- * The module's folder: \ref protocols/hitec.
- */
-
-/**
- * @defgroup grp_protocols_i2c_txq protocols/i2c_txq
- * @ingroup grp_protocols
- * @brief A transaction queue for one I2C (Inter-Integrated Circuit) bus master, with deadlines, timeouts and bus clearing.
- *
- * The module's folder: \ref protocols/i2c_txq.
- */
-
-/**
- * @defgroup grp_protocols_kst protocols/kst
- * @ingroup grp_protocols
- * @brief KST and Chaservo servo programming over the signal wire: frames, register model, write planning and configuration files.
- *
- * The module's folder: \ref protocols/kst.
- */
-
-/**
- * @defgroup grp_protocols_la protocols/la
- * @ingroup grp_protocols
- * @brief The bench logic analyser: capture request check, capture formats, trigger evaluation and a capture session.
- *
- * The module's folder: \ref protocols/la.
- */
-
-/**
- * @defgroup grp_protocols_mcp4728 protocols/mcp4728
- * @ingroup grp_protocols
- * @brief The Microchip MCP4728, a 4-channel 12-bit DAC (digital-to-analog converter) on I2C: codec and an RP2350 bus driver.
- *
- * The module's folder: \ref protocols/mcp4728.
- */
-
-/**
- * @defgroup grp_protocols_openyge protocols/openyge
- * @ingroup grp_protocols
- * @brief The OpenYGE ESC protocol: framing, CRC (cyclic redundancy check), telemetry, parameter table, programming session and settings file.
- *
- * The module's folder: \ref protocols/openyge.
- */
-
-/**
- * @defgroup grp_protocols_passthru protocols/passthru
- * @ingroup grp_protocols
- * @brief The remote servo node's pass-through: up to 9 receiver signals to 9 servo outputs, with a pulse measurement on both sides.
- *
- * The module's folder: \ref protocols/passthru.
- */
-
-/**
- * @defgroup grp_protocols_pdmini protocols/pdmini
- * @ingroup grp_protocols
- * @brief The WeAct PD Power Mini V1 Buck, a USB-C PD (Power Delivery) trigger with a buck converter, controlled over its UART.
- *
- * The module's folder: \ref protocols/pdmini.
- */
-
-/**
- * @defgroup grp_protocols_phase_tap protocols/phase_tap
- * @ingroup grp_protocols
- * @brief Edges of one ESC motor phase captured on an input pin, and the beeps and pitch found in them.
- *
- * The module's folder: \ref protocols/phase_tap.
- */
-
-/**
- * @defgroup grp_protocols_ppm protocols/ppm
- * @ingroup grp_protocols
- * @brief PPM (pulse-position modulation) output for up to 8 channels on one pin.
- *
- * The module's folder: \ref protocols/ppm.
- */
-
-/**
- * @defgroup grp_protocols_ppmin protocols/ppmin
- * @ingroup grp_protocols
- * @brief Decoder of a PPM sum signal of 4 to 16 channels, fed one edge at a time.
- *
- * The module's folder: \ref protocols/ppmin.
- */
-
-/**
- * @defgroup grp_protocols_prnengine protocols/prnengine
- * @ingroup grp_protocols
- * @brief The engine that drives a Bluetooth LE label printer from a description file: image stream, command templates, answers and jobs.
- *
- * The module's folder: \ref protocols/prnengine.
- */
-
-/**
- * @defgroup grp_protocols_rcnode protocols/rcnode
- * @ingroup grp_protocols
- * @brief The Bluetooth LE protocol of the rcbench sensor nodes: power, balance, angle, display and servo node.
- *
- * The module's folder: \ref protocols/rcnode.
- */
-
-/**
- * @defgroup grp_protocols_rxuart protocols/rxuart
- * @ingroup grp_protocols
- * @brief The bytes of a receiver's signal wire on one pin, with the time each arrived, carried to a host.
- *
- * The module's folder: \ref protocols/rxuart.
- */
-
-/**
- * @defgroup grp_protocols_sbus protocols/sbus
- * @ingroup grp_protocols
- * @brief Decoder and encoder of Futaba S.BUS frames (16 channels in 25 bytes) and an output pin driver for the RP2350.
- *
- * The module's folder: \ref protocols/sbus.
- */
-
-/**
- * @defgroup grp_protocols_sumd protocols/sumd
- * @ingroup grp_protocols
- * @brief Decoder and encoder of Graupner HoTT SUMD frames: 2 to 32 channels with a CRC-16.
- *
- * The module's folder: \ref protocols/sumd.
- */
-
-/**
- * @defgroup grp_protocols_supvan protocols/supvan
- * @ingroup grp_protocols
- * @brief The print protocol of Supvan T50-series thermal label printers: commands, status, image packing and a print job.
- *
- * The module's folder: \ref protocols/supvan.
- */
-
-/**
- * @defgroup grp_protocols_tps55285 protocols/tps55285
- * @ingroup grp_protocols
- * @brief The register map of the TI TPS55285 buck-boost converter, a codec for its registers and a model of the part.
- *
- * The module's folder: \ref protocols/tps55285.
- */
-
-/**
- * @defgroup grp_protocols_witmotion protocols/witmotion
- * @ingroup grp_protocols
- * @brief The serial protocol of the WitMotion BWT901CL inertial sensor family: 11-byte frames in, 5-byte commands out.
- *
- * The module's folder: \ref protocols/witmotion.
- */
-
-/* END GROUPS */

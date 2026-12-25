@@ -17,7 +17,7 @@
  *
  * A port is free, or held by this page, or held by the KST page, never two
  * of them.  OPEN is refused with LINK_HITEC_REF_HELD while the KST page
- * holds the port (hitec_port_other_mask()), and the KST page refuses ENTER
+ * holds the port (hitec_port_other()), and the KST page refuses ENTER
  * and a REBOOT from PWM with LINK_KST_REF_BUSY while this one holds it.
  *
  * The way in, started by OPEN:
@@ -131,6 +131,7 @@
 #include "link_pages.h"
 #include "outputs.h"
 #include "supply_page.h"
+#include "wire_set.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -373,7 +374,7 @@ void hitec_port_bench_armed(hitec_port_t *p, bool armed);
  * @param p    The port, or NULL; a NULL p is ignored.
  * @param mask Bit n: the KST page holds programming port n.
  */
-void hitec_port_other_mask(hitec_port_t *p, uint8_t mask);
+void hitec_port_other(hitec_port_t *p, uint8_t mask);
 
 /**
  * @brief The port holds the SUPPLY page (supply_page_hold()): every state
@@ -411,6 +412,14 @@ bool hitec_port_frame_out(const hitec_port_t *p, uint32_t now_ms);
  *         bit stands; false for a NULL p.
  */
 bool hitec_port_writing(const hitec_port_t *p);
+
+/**
+ * @brief What the family holds now, for the rules of wire_set.h.
+ * @param p      the port, may be NULL
+ * @param now_ms the clock, ms
+ * @param out    takes the facts
+ */
+void hitec_port_facts(const hitec_port_t *p, uint32_t now_ms, wire_facts_t *out);
 
 #ifdef __cplusplus
 }

@@ -1,0 +1,16 @@
+#!/bin/sh
+''':'
+# Build, test, check, render: `./rc help`.  A shell runs this line and leaves
+# the choice of a Python to tools/rc; `python rc` skips to the lines below.
+#
+# SPDX-License-Identifier: MIT
+exec "$(dirname "$0")/tools/rc" "$@"
+'''
+import os
+import sys
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                                "tools"))
+import rc  # noqa: E402
+
+sys.exit(rc.main())

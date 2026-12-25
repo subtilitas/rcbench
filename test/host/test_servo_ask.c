@@ -49,29 +49,37 @@ TEST_CASE(the_first_move_is_a_fifth_of_the_way_and_100us_at_most)
     CHECK_EQ(servo_ask_move_us(1500u, 1400u), 1500u);
 }
 
-TEST_CASE(the_change_goes_the_short_way_round_on_every_axis)
+TEST_CASE(the_change_goes_the_short_way_round)
 {
     servo_ask_t a;
     memset(&a, 0, sizeof(a));
-    const float at[2] = { 179.0f, -178.0f }, to[2] = { -177.0f, 176.0f };
-    servo_ask_center(&a, 178.0f, true, at);
+    const servo_grav_t none = { 0 };
+    const servo_grav_t from = { SERVO_GRAV_OK, 3u, { 0.1f, 0.2f, 0.9f } };
+    const servo_grav_t then = { SERVO_GRAV_OK, 9u, { 0.3f, 0.4f, 0.8f } };
+    CHECK(!servo_ask_line(&a, 4.0f));       /* none waits yet */
+    servo_ask_center(&a, 178.0f, &from);
     CHECK(!a.seen.taken);
     CHECK_EQ(a.kind, SERVO_ASK_NONE);
-    servo_ask_moved(&a, 1500u, 1600u, -179.0f, true, to, 77u);
-    CHECK(a.seen.taken && a.seen.axes);
+    servo_ask_moved(&a, 1500u, 1600u, -179.0f, &then, 77u);
+    CHECK(a.seen.taken);
     CHECK_NEAR(a.seen.deg, 3.0f, 0.001f);
-    CHECK_NEAR(a.seen.raw_deg[0], 4.0f, 0.001f);
-    CHECK_NEAR(a.seen.raw_deg[1], -6.0f, 0.001f);
+    CHECK_EQ(a.seen.grav[0].n, 3u);
+    CHECK_NEAR(a.seen.grav[0].g[1], 0.2f, 0.001f);
+    CHECK_EQ(a.seen.grav[1].n, 9u);
+    CHECK_NEAR(a.seen.grav[1].g[2], 0.8f, 0.001f);
     CHECK_EQ(a.seen.from_us, 1500u);
     CHECK_EQ(a.seen.to_us, 1600u);
     CHECK_EQ(a.kind, SERVO_ASK_MOVE);
     CHECK_EQ(a.from_ms, 77u);
-    /* The axes at one end of the move alone give no change. */
+    /* The angle about the hinge line: its turn, from 0 at PULSE CENTER. */
+    CHECK(servo_ask_line(&a, -4.5f));
+    CHECK_NEAR(a.seen.deg, -4.5f, 0.001f);
+    CHECK_NEAR(a.deg0, 0.0f, 0.001f);
+    /* Another source has no gravity. */
     memset(&a, 0, sizeof(a));
-    servo_ask_center(&a, 0.0f, false, NULL);
-    servo_ask_moved(&a, 1500u, 1600u, 5.0f, true, to, 0u);
-    CHECK(a.seen.taken && !a.seen.axes);
-    CHECK_NEAR(a.seen.raw_deg[0], 0.0f, 0.001f);
+    servo_ask_center(&a, 0.0f, &none);
+    servo_ask_moved(&a, 1500u, 1600u, 5.0f, &none, 0u);
+    CHECK(a.seen.taken && a.seen.grav[1].state == SERVO_GRAV_NONE);
 }
 
 TEST_CASE(what_a_servo_differs_in_is_named)
@@ -181,7 +189,7 @@ TEST_CASE(an_ask_is_late_after_30s_over_a_clock_wrap)
 int main(void)
 {
     RUN(the_first_move_is_a_fifth_of_the_way_and_100us_at_most);
-    RUN(the_change_goes_the_short_way_round_on_every_axis);
+    RUN(the_change_goes_the_short_way_round);
     RUN(what_a_servo_differs_in_is_named);
     RUN(the_labels_maker_is_held_against_the_servo);
     RUN(the_labels_maker_is_tried_first);

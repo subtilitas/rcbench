@@ -428,6 +428,7 @@ STEPS = (
          rf"{TABLE}.*\.def|{WEB}|tools/panel_words_literal\.tsv"),
     Step(("tools/check_docs.py",), rf"{TABLE}.*|{PAGE}"),
     Step(("tools/gen_log_presets.py", "--check"), rf"{TABLE}.*\.def"),
+    Step(("tools/gen_plane_tables.py", "--check"), rf"{TABLE}.*\.def"),
     Step(("tools/gen_esc_profiles.py", "--check"), r"shared/esc/profiles/.*"),
     Step(("tools/check_formats.py",), rf"{TABLE}.*\.def|{NODE}", "cc"),
     Step(("tools/render_dial.py", "--check"), rf"{TABLE}.*\.def", "cc"),

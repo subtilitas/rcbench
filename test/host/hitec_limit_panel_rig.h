@@ -32,6 +32,7 @@
 #include "hitec_panel_run.h"
 #include "sense_link.h"
 #include "servo_limrun.h"
+#include "servo_orig_keep.h"
 #include "servo_sim.h"
 #include "servo_source.h"
 #include "settings_sensors.h"
@@ -49,6 +50,7 @@ static struct {
     bool pd_stays_off;          /* it takes no ON                        */
     bool enc;                   /* the AS5600 reads the surface          */
     void (*each_ms)(void);      /* a suite's own 1ms, NULL none          */
+    bool (*arm_ok)(void);       /* a suite's judge of an ARM, NULL none  */
     bool rail_is_pd;            /* the PD mini alone feeds the rail: 0V
                                    with its output off                    */
     uint16_t b0_fixed;          /* not 0: the horn's 2000us side takes
@@ -146,7 +148,8 @@ static inline void hl_commands(void)
             hl.disarms++;
             disarm();
         } else if (c.kind == SERVO_CMD_ARM) {
-            if (!hitec_panel_holds_port()
+            if ((hl.arm_ok == NULL || hl.arm_ok())
+                && !hitec_panel_holds_port()
                 && hitec_prog_state(model()) == HITEC_PROG_PWM && arm()) {
                 hl.arms++;
             } else {
@@ -263,6 +266,7 @@ static inline void hl_fresh(bool pd)
     servo_sim_cfg_t sc;
 
     fresh();
+    servo_orig_keep_start(NULL, NULL, 0u);  /* no servo of another case */
     scr->enter();
     memset(&hl, 0, sizeof(hl));
     rig_at(pd ? SUPPLY_ON : SUPPLY_NONE, true);

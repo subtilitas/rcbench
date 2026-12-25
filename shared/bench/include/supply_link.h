@@ -241,6 +241,22 @@ void supply_link_command(supply_link_t *s, bool on, uint16_t mv, uint16_t ma);
 void supply_link_cut(supply_link_t *s);
 
 /**
+ * @brief The OFF a screen asked, after the control task's own copy of the
+ *        output was switched off: written whatever this end reads of the
+ *        output.  In a port's power cycle the last read, up to 100ms old,
+ *        says off while the port is about to switch the output on or has
+ *        done so, and an OFF judged by that read alone is lost.
+ *
+ * Written as supply_link_cut() writes it.  An IOmcu older than link 4.31
+ * cuts a write to the servo's memory at an OFF of the panel's: under a
+ * port's hold it gets none from here, and one as the port lets go.
+ *
+ * @param s         The link state; nothing is done for NULL.
+ * @param far_minor The IOmcu's protocol minor.
+ */
+void supply_link_ask_off(supply_link_t *s, uint16_t far_minor);
+
+/**
  * @brief An error that leaves the supply to the programming port that holds
  *        it (error_sites_page_keeps()): this end asks what the page held at
  *        the last read, so no OFF of the panel's is written over the

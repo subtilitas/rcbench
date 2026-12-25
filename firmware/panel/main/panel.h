@@ -24,6 +24,7 @@
 #include "freertos/semphr.h"
 
 #include "arming.h"
+#include "bench_loss.h"
 #include "fw_c6.h"
 #include "stop_latch.h"
 #include "bench_state.h"
@@ -249,6 +250,7 @@ typedef struct {
     uint32_t      stops;  /**< STOPs counted since boot. */
     uint32_t      pressed;     /**< of the stops, those pressed */
     uint16_t      faults;      /**< STATUS faults as the band shows them */
+    bench_loss_t  lost;        /**< the link's losses and the new faults */
     uint32_t      link_errors; /**< the IOmcu's CRC errors and resyncs */
     uint32_t      link_refused; /**< ui_bench_status_t's link_refused */
     uint32_t      run_seconds; /**< arming_run_seconds() */
@@ -813,6 +815,10 @@ extern atomic_uint       s_hitec_card_answered;
  *        none waits.
  */
 void hitec_card_serve(void);
+/** @brief Whether a file request of the Hitec programmer is out: handed to the
+ *         logger task and not answered.
+ *  @return true while one is */
+bool hitec_card_busy(void);
 
 /* A servo file request: taken from the model by the render loop, run on
  * the card by the logger. */
@@ -831,6 +837,10 @@ extern atomic_uint          s_kst_card_answered;
  *        when none waits.
  */
 void kst_card_serve(void);
+/** @brief Whether a file request of the KST programmer is out: handed to the
+ *         logger task and not answered.
+ *  @return true while one is */
+bool kst_card_busy(void);
 
 /* ------------------------------------------------------------- panel_log.c */
 
@@ -1497,6 +1507,12 @@ void kst_port_look(void);
  */
 void panel_prog_holds(prog_hold_t held[PROG_HOLD_COUNT]);
 /**
+ * @brief Whether an ESC programmer holds a pin of the bench's own IOmcu:
+ *        the alert that refuses an ARM names it; control task.
+ * @return true while the ESC wire or the YGE programmer does.
+ */
+bool panel_esc_taken(void);
+/**
  * @brief Tell the operator what the SENSE and SERVO_SENSE pages said, one
  *        event at a time; control task.
  */
@@ -1602,6 +1618,20 @@ void prog_link_service(void);
  */
 void hitec_rx_service(void);
 void kst_publish(kst_prog_feed_t *f);
+/** @brief Whether the KST page holds a port or an operation of it runs;
+ *         control task.
+ *  @return true while it does */
+bool kst_taken(void);
+/** @brief The port the KST page holds, as last read; control task.
+ *  @return its number, of use while kst_taken() */
+int kst_taken_port(void);
+/** @brief The KST programmer's errors, counted since the panel's start.
+ *  @return the count, modulo 2^32 */
+uint32_t kst_faults(void);
+/** @brief KST's place in the control task's passes: nothing.  Its exchange
+ *         is one of the polls' (kst_link_service()).
+ *  @param link_up whether the IOmcu answers */
+void kst_pass(bool link_up);
 
 /* ------------------------------------------------------------ panel_hitec.c */
 
@@ -1621,6 +1651,9 @@ bool hitec_taken(void);
 /** @brief The port the HITEC page holds, as last read.
  *  @return 0 to 3; -1 while it holds none */
 int hitec_taken_port(void);
+/** @brief The Hitec programmer's errors, counted since the panel's start.
+ *  @return the count, modulo 2^32 */
+uint32_t hitec_faults(void);
 /** @brief What the Hitec programmer's model is fed; under the snapshot's
  *         lock.
  *  @param f receives the feed */
@@ -1643,6 +1676,9 @@ bool esc_taken(void);
 /** @brief The programming port the ESC_WIRE page holds, as last read.
  *  @return 0 to 3; -1 while it holds none, or an output slot's pin */
 int esc_taken_port(void);
+/** @brief The ESC wire programmer's errors, counted since the panel's start.
+ *  @return the count, modulo 2^32 */
+uint32_t esc_faults(void);
 /** @brief What the ESC programmer's model is fed; under the snapshot's lock.
  *  @param f receives the feed */
 void esc_publish(esc_prog_feed_t *f);
@@ -1669,6 +1705,9 @@ bool yge_taken(void);
 /** @brief The programming port the YGE_PROG page holds, as last read.
  *  @return 0 to 3; -1 while it holds none */
 int yge_taken_port(void);
+/** @brief The YGE programmer's errors, counted since the panel's start.
+ *  @return the count, modulo 2^32 */
+uint32_t yge_faults(void);
 
 /** @brief The receiver pages' module (4.51); control task only. */
 extern rx_link_t       s_rx_link;
@@ -1912,10 +1951,11 @@ typedef struct {
      *  an ON queued before an edit on SETUP is not applied after it, even
      *  one undone since. */
     uint32_t         pdmini_edits;
-    /** @brief And how many errors had been acted on (s_errors_acted), for an
-     *  ON of the supply or the ports' 5V.  This count and pdmini_edits are
-     *  those of the frame before the ON was asked: one that waited for the
-     *  failsafe's CLEAR (on_clear.h) is refused for what came in the wait. */
+    /** @brief And how many errors had been found (s_errors_found), for an ON
+     *  of a supply, an ARM and what drives.  This count and pdmini_edits are
+     *  those before the hold completed: an ON or an ARM that waited for the
+     *  failsafe's CLEAR or a start's steps is refused for what came in the
+     *  wait. */
     uint32_t         errors;
     /** @brief PANEL_CMD_CLEAR: of a supply's own ON, written with FAULT 01
      *  alone (start_clear.h). */
@@ -2119,10 +2159,31 @@ extern atomic_uint s_supply_ons_sent;
  * @brief ONs of the supply the control task has taken, applied or dropped.
  */
 extern atomic_uint s_supply_ons_taken;
-/** @brief Errors acted on (error_act() with a step), counted by the control
- *         task.  The servo node takes each new one as a STOP, and an ON of
- *         a supply asked before one is not applied. */
-extern atomic_uint s_errors_acted;
+/** @brief SUPPLY ONs not carried out, counted (apply_supply_cmd()). */
+extern atomic_uint s_supply_ons_refused;
+/** @brief Errors found (error_act()), counted by the control task, also with
+ *         every output off.  The servo node takes each new one as a STOP,
+ *         and an ON, an ARM or a drive asked before one is not applied. */
+extern atomic_uint s_errors_found;
+/**
+ * @brief The OFFs asked at the panel of every supply a programmer's session
+ *        can switch on: the PD mini's output, PROG 5V, a servo node's port
+ *        and rail.  A session started before one is not carried on.
+ * @return Their count, modulo 2^32; it moves before the OFF goes out.
+ */
+uint32_t prog_offs_asked(void);
+/** @brief The counts that end a programmer's start, as last seen by one
+ *         link's pass; control task only. */
+typedef struct {
+    uint32_t errors; /**< s_errors_found      */
+    uint32_t offs;   /**< prog_offs_asked()   */
+} prog_cuts_t;
+/**
+ * @brief Whether an error or an OFF came since the last call.
+ * @param c The counts last seen; they are the ones now afterwards.
+ * @return true then: a start the IOmcu has not taken is dropped.
+ */
+bool prog_cuts_moved(prog_cuts_t *c);
 /** @brief Edits of the PD mini's wiring, counted. */
 extern atomic_uint s_pdmini_edits;
 /** @brief How many times SAVE, or a write of the settings, asked the IOmcu for
@@ -2251,6 +2312,13 @@ void supply_log_tail(void);
  */
 void supply_switch(bool on);
 /**
+ * @brief The OFF a screen asked: the output switched off here, and an OFF
+ *        written to the SUPPLY page whatever its last read says
+ *        (supply_link_ask_off()): in a programming port's power cycle the
+ *        output is on again before the panel reads so.
+ */
+void supply_ask_off(void);
+/**
  * @brief Apply the screen's set points, limits and trips to the supply; every
  *        pass.
  */
@@ -2287,7 +2355,7 @@ void prog5v_off_service(void);
 static inline void supply_service(void)
 {
     if (atomic_exchange(&s_supply_off_request, false)) {
-        supply_switch(false);
+        supply_ask_off();
     }
     prog5v_off_service();
     supply_follow_set();
@@ -2441,12 +2509,18 @@ void arms_taken_publish(void);
 
 /* ---------------------------------------------------------- panel_render.c */
 
+/**
+ * @brief Step the count of errors the programmers' starts are stamped with
+ *        (cmd_asked_step()): once a frame, before their services and before
+ *        the frame's touch events.  Render loop only.
+ */
+void prog_asked_frame(void);
 /** @brief Serve the servo programmer's model, once a frame on app_main. */
 void kst_ui_service(void);
 /** @brief The Hitec programmer's model, once a frame on app_main. */
 void hitec_ui_service(void);
 /** @brief The ESC programmer in the render loop: fed, and its commands queued. */
-void esc_wire_ui_service(void);
+void esc_ui_service(void);
 /** @brief The ESC programmer's card request, filled by the render loop. */
 extern esc_card_req_t  s_esc_card_req;
 /** @brief The mount it was taken under. */
@@ -2459,6 +2533,10 @@ extern atomic_uint     s_esc_card_sent;
 extern atomic_uint     s_esc_card_answered;
 /** @brief Runs the request handed over, on the log task. */
 void esc_card_serve(void);
+/** @brief Whether a file request of the ESC wire programmer is out: handed to the
+ *         logger task and not answered.
+ *  @return true while one is */
+bool esc_card_busy(void);
 /** @brief Programming for YGE ESCs in the render loop: fed, its commands
  *         queued, and its card requests handed to the log task. */
 void yge_ui_service(void);
@@ -2475,6 +2553,10 @@ extern atomic_uint     s_yge_card_sent;
 extern atomic_uint     s_yge_card_answered;
 /** @brief Runs the request handed over, on the log task. */
 void yge_card_serve(void);
+/** @brief Whether a file request of the YGE programmer is out: handed to the
+ *         logger task and not answered.
+ *  @return true while one is */
+bool yge_card_busy(void);
 extern unsigned s_tq_lost;  /**< Touch events lost from s_touch_q, counted. */
 /**
  * @brief Whether the supply's output is on, or an ON for it waits in the

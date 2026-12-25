@@ -1,6 +1,7 @@
 # rcbench configurator
 
-This static page plans a bench for rcbench release 0.24.1-rc6. Select the
+This static page plans a bench for the rcbench release that `package.json`
+names ([Release number](#release-number)). Select the
 functions you need to see the required parts, a wiring drawing and a
 pin-to-pin table. Functions are grouped by their required bench hardware.
 Each part beyond the base setup has a remove control. With no functions
@@ -91,21 +92,20 @@ the checks import them. The anchor table `drawings/anchors.json` is written
 by `npm run drawings` from the data file, and `npm run drawings:check` fails
 when it names another release.
 
-The release moves in 2 steps, because the data check reads the files at the
-git tag and the tag exists only after the release pull request is merged:
+The release moves in 2 steps, because the pages go online with every merge
+and describe the release a reader can have:
 
-1. In the release pull request, set `RCBENCH_VERSION_MAJOR`, `_MINOR` and
-   `_PATCH` in `shared/link/include/rcbench_version.h`. `npm run check` in
+1. `python3 tools/release.py bump X.Y.Z` in the root of the repository moves
+   the firmware header, in the release's pull request. `npm run check` in
    `core/` then reports a warning: the header is ahead of the configurator
    data. The warning does not fail `--strict`.
-2. After the tag `vX.Y.Z` exists, set `version` in `configurator/package.json`
-   (and the 2 `version` fields at the top of `package-lock.json`), run
-   `npm run drawings` to rewrite `drawings/anchors.json` and
-   `python3 tools/gen_panel_words.py` in the root of the repository to rewrite
-   the words of the panel the texts quote, and replace the
-   release number in the prose of the 3 README files of the configurator.
+2. After the release is published, `python3 tools/release.py pages X.Y.Z`
+   writes `version` in `package.json` and `package-lock.json` and `release` in
+   `drawings/anchors.json`, moves the anchors of `core/catalogue.ts` to their
+   lines at the tag, and rewrites the words of the panel the texts quote. It
+   lists the anchors that need a person.
    `python3 tools/gen_panel_words.py --check` lists the words this changes
-   before the bump.
+   beforehand.
 
 `core/tools/release-sources.ts`, run by `npm run check` in `core/`, compares
 `package.json` with the header and with `package-lock.json`:
@@ -114,7 +114,7 @@ git tag and the tag exists only after the release pull request is merged:
 |---|---|
 | `package.json` equals the header | none |
 | Header ahead, tag of the header version absent | warning |
-| Header ahead, tag of the header version present | error |
+| Header ahead, tag of the header version present | warning |
 | `package.json` ahead of the header | error |
 | A `version` field of `package-lock.json` differs from `package.json` | error |
 | A README names another release, in prose or as `"release": "X.Y.Z"` | error |
@@ -381,7 +381,7 @@ The node part has 4 boards. The variant "Power node board" picks one:
 | ESP32-C6-Zero | none | GPIO19 SDA, GPIO18 SCL, GND, 5V (MATEK) or 3V3 (XT90 module) | 1S LiPo cell, GERUI CD42 module to the 5V pin | `rcbench-node-pwr` |
 | Display node, LCDWIKI ES3C28P | `pndisplay` | socket pin 4 SDA (IO16), pin 3 SCL (IO15), pin 2 GND, 5V of the buck (MATEK) or socket pin 1 3V3 (XT90 module) | 5V buck converter on the pack, before the shunt | `rcbench-node-display` |
 | Round node, Waveshare ESP32-S3-Touch-LCD-1.85 | `pnround` | J7 pin 1 SCL (IO10), pin 2 SDA (IO11), pin 4 GND, pin 3 3V3 (XT90 module) | 1S LiPo cell | `rcbench-node-ws185` |
-| 1.69 node, Waveshare ESP32-S3-Touch-LCD-1.69 | `pnws169` | pads SCL (IO10), SDA (IO11), G, 3V3 (XT90 module) | 1S LiPo cell of 2000mAh or more: the charger is set to 2A | `rcbench-node-ws169` |
+| 1.69 node, Waveshare ESP32-S3-Touch-LCD-1.69 | `pnws169` | pads SCL (IO10), SDA (IO11), G, 3V3 (XT90 module) | 1S LiPo cell of 2000mAh or more, until the board's charge current is measured | `rcbench-node-ws169` |
 
 The 20 wires 67 to 86 carry the node end as `a` and the INA228 pin as `b`. The wire table names the board pin
 of each end. Pins of the I2C socket of the display node are marked as unconfirmed: the docs take their order
@@ -401,7 +401,7 @@ ESP32-S3-Touch-LCD-1.69 in the role ANGLE, clamped flat to a control surface in 
 and its wires are in the setup; the AS5600 function stays as it is. The parts list names the board, the cell (types
 102540 and 702030), the printed case, clips and calibration plate with their sizes. Check entries state
 the binding (SETUP > WIRELESS > ANGLE NODE, ANGLE SOURCE NODE), the 6 positions of CALIBRATE, the warm-up,
-the charger limit of the 1.69 node (2A: no cell under 2000mAh with USB connected) and the role: the round node
+the charge current of the 1.69 node (no cell under 2000mAh with USB connected until it is measured) and the role: the round node
 starts in POWER, the 1.69 node in ANGLE.
 
 The option tokens `pnc6147` and `anc6147` of older links are reserved. They named the Waveshare
@@ -423,7 +423,8 @@ are 2 boards.
   display node, the light-load threshold of the CD42 module, and the ground rule for the round node and the
   1.69 node.
 - A pull-up of the I2C bus on the round node.
-- The charge current of the 1.69 board: the schematic sets 2A, it is not measured.
+- The charge current of the 1.69 board: it is not measured. Three boards charge with an estimated 350mA at most, the
+  schematic sets 2A.
 
 ## Result
 

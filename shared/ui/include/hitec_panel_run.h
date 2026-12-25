@@ -38,6 +38,9 @@ bool hitec_panel_run_ready(void);
 /** @brief A run begins: no step and no write of it yet, the model's run
  *         flag set (hitec_prog_run_begin()). */
 void hitec_panel_run_begin(void);
+/** @brief The next CONNECT is a probe (hitec_prog_probe()).
+ *  @param probe a silent servo is an answer */
+void hitec_panel_run_probe(bool probe);
 /** @brief CONNECT on the SERVO screen's port for the run's @p series; with
  *         @p supply at @p mv and @p ma.  The series and the supply are the
  *         run's for its sessions; hitec_panel_run_end() puts back the ones

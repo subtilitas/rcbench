@@ -280,6 +280,8 @@ enum {
     KST_PROG_MSG_LEFT_CYCLED_OLD, /**< as KST_PROG_MSG_LEFT_CYCLED, by an
                                        IOmcu below link 4.30: the wait
                                        before PWM was not applied           */
+    KST_PROG_MSG_OFF_ASKED,       /**< a supply was asked off since the
+                                       CONNECT: it stays off                */
     KST_PROG_MSG_START = 0x40,    /**< + KST_LINK_START_*: a start refused */
     KST_PROG_MSG_OUT   = 0x50,    /**< + KST_LINK_OUT_*: an outcome */
     KST_PROG_MSG_REF   = 0x60,    /**< + LINK_KST_REF_*: a refusal */
@@ -441,7 +443,22 @@ typedef struct {
     uint32_t id;               /**< a start's comes back in
                                     kst_prog_feed_t.answer_id */
     kst_link_request_t req;             /**< the request for kind */
+    uint32_t errors;   /**< the panel's errors, counted, before the tap or the
+                            hold that asked it (the feed's)                */
+    uint32_t offs;     /**< supplies asked off, counted, as the CONNECT was
+                            asked (the feed's)                             */
 } kst_prog_cmd_t;
+
+/**
+ * @brief Whether a command would switch a supply on after an error or an OFF
+ *        that came since the tap or the hold that asked it: the ENTER
+ *        of a CONNECT or its supply cycle with another count than now.
+ * @param c      The command.
+ * @param errors The panel's errors, counted.
+ * @param offs   The supplies asked off at the panel, counted.
+ * @return true: it is answered KST_LINK_START_ERROR and not carried out.
+ */
+bool kst_prog_cmd_late(const kst_prog_cmd_t *c, uint32_t errors, uint32_t offs);
 
 /**
  * @brief The pass a START needs to be carried out.
@@ -551,12 +568,20 @@ typedef struct {
                                               drives, when bit n of
                                               port_pin_known is set */
     uint8_t port_pin_known;             /**< bit n set: port_pin[n] holds a GPIO */
+    uint32_t errors;     /**< the panel's errors, counted, that a tap or a
+                              hold now comes after; while a run works off a
+                              hold, those before that hold                 */
+    uint32_t offs;       /**< supplies asked off at the panel, counted: the
+                              PD mini's output, PROG 5V, a servo node's
+                              port and rail                                */
 } kst_prog_feed_t;
 
 /**
  * @brief The state of the servo programmer.
  */
 typedef struct {
+    uint32_t errors;     /**< the feed's, at the last tap or hold       */
+    uint32_t offs;       /**< the feed's, at the last CONNECT           */
     kst_prog_feed_t f;  /**< the programmer's input of the last frame */
     bool fed;  /**< f holds a frame */
     uint32_t outcomes_seen;  /**< outcomes of f already taken */
@@ -583,6 +608,8 @@ typedef struct {
     bool no_file;             /**< a write went with no card for one */
     bool held_no_file;        /**< and the held write is such a one  */
     uint8_t port;                       /**< the programming port the session works on */
+    bool probe_next;          /**< kst_prog_probe()                  */
+    bool probe;               /**< the CONNECT under way is a probe  */
     uint16_t supply_mv;       /**< what an ENTER asks of the PD mini */
     uint16_t supply_ma;                 /**< what an ENTER asks of the PD mini, mA */
     uint16_t caps_mv;         /**< the supply's limits, 0 for none   */
@@ -1164,6 +1191,16 @@ void kst_prog_discard(kst_prog_t *p);
  */
 kst_prog_msg_id_t kst_prog_connect(kst_prog_t *p, uint8_t port);
 /**
+ * @brief The next kst_prog_connect() asks whether a KST servo is there: a
+ *        servo silent at the ENTER is the answer, said as ever and no fault
+ *        (kst_link_outcome_fault()).  For one CONNECT; every other end of
+ *        the session is the fault it is without a probe.
+ *
+ * @param p     The programmer state.
+ * @param probe true for a probe.
+ */
+void kst_prog_probe(kst_prog_t *p, bool probe);
+/**
  * @brief Whether CONNECT switches the supply off and on first: a PD mini
  *        answers and the panel reads its output on.
  *
@@ -1218,7 +1255,7 @@ bool kst_prog_holds_port(const kst_prog_t *p);
  * of the IOmcu and a port back in PWM that no command of this model put
  * there (KST_PROG_MSG_SESSION_ENDED) count none.  The SERVO
  * screen's restore question follows a LEAVE only
- * (supply_screen_kst_leave_done()).
+ * (supply_screen_leave_done()).
  *
  * @param p The programmer state.
  * @return The count since kst_prog_init(); it wraps at 2^32.
@@ -1451,6 +1488,16 @@ void kst_prog_run_written(kst_prog_t *p);
  * @param p The programmer state.
  */
 void kst_prog_run_close(kst_prog_t *p);
+/**
+ * @brief What RESTORE gives back as the servo before the run: the servo read
+ *        with other values in the run's four fields, those it held before a
+ *        failed run (servo_orig.h).
+ *
+ * @param p     The programmer state.
+ * @param value LEFT ANGLE, RIGHT ANGLE, PULSE LOWER and PULSE UPPER as the
+ *              registers hold them; NULL: RESTORE offers no such values.
+ */
+void kst_prog_run_original(kst_prog_t *p, const uint16_t value[4]);
 /**
  * @brief The file of that servo; "" for none: no card, or the first write not
  *        ended yet.

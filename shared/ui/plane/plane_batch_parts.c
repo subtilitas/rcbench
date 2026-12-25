@@ -7,6 +7,7 @@
  */
 
 #include "plane_batch_int.h"
+#include "plane_sum_int.h"
 
 #include <stdio.h>
 
@@ -76,6 +77,11 @@ static void runs_parts(list_t *l)
         add(l, PLANE_C_USE_NODE, 0,
             gfx_rect_make(PL_X + PL_SET_W + 24, PL_Y + PL_CH - UI_BTN_H - 10,
                           UI_PANEL_W - PL_SET_W - 58, UI_BTN_H));
+    }
+    if (pb.file == (uint8_t)PB_FILE_READY
+        || pb.file == (uint8_t)PB_FILE_BAD) {
+        add(l, PLANE_C_SUMMARY, 0,
+            gfx_rect_make(UI_PANEL_W - 170, PL_Y + 40, 150, UI_BTN_H));
     }
     if (can_continue()) {
         add(l, PLANE_C_CONTINUE, 0, ui_footer_rect(UI_FOOTER_HOLD));
@@ -223,7 +229,11 @@ static void end_parts(list_t *l)
     const plane_t *p = plane_ctl_plane();
     plane_key_t keys[PLANE_SHOWN_MAX];
     const size_t n = plane_list(p, keys);
-    for (size_t i = 0u; i < n; ++i) {
+    l->n = ps_parts(l->out, l->n, l->max);
+    if (ps_shows() && ps.view == (uint8_t)PS_VIEW_ONE) {
+        return;                 /* one row: the way back alone */
+    }
+    for (size_t i = 0u; i < n && !ps_shows(); ++i) {
         if (p->pos[keys[i]].servo[0] != '\0'
             && plane_batch_takes(p, keys[i], (plane_run_t)p->run)) {
             const gfx_rect_t r = pb_end_row((int)i);
@@ -297,6 +307,8 @@ int pb_parts(plane_part_t *out, int n, int max)
     list_t l = { out, n, max };
     if (pl_v.page == (uint8_t)PLANE_PAGE_RUNS) {
         runs_parts(&l);
+    } else if (pl_v.page == (uint8_t)PLANE_PAGE_SUMMARY) {
+        return ps_parts(out, n, max);
     } else {
         batch_parts(&l);
     }
@@ -405,6 +417,11 @@ const char *pb_label(plane_ctl_id_t id, int arg, char *buf, size_t n)
         return (pb.b.step == (uint8_t)PLANE_STEP_READY) ? TR(PB_ASK_WAY)
                                                         : TR(PB_FORGET);
     case PLANE_C_SAVE_AGAIN: return TR(PB_SAVE_AGAIN);
+    case PLANE_C_SUMMARY:
+    case PLANE_C_VIEW:
+    case PLANE_C_SUM_ROW:
+    case PLANE_C_SUM_BACK:
+    case PLANE_C_OPEN_RUN:   return ps_label(id, arg, buf, n);
     default:                 return arg_label(id, arg, buf, n);
     }
 }
@@ -452,6 +469,9 @@ static bool act_runs(const plane_part_t *p)
     case PLANE_C_CONTINUE:
         pb_continue();
         return true;
+    case PLANE_C_SUMMARY:
+        ps_open(plane_ctl_plane()->batch);
+        return true;
     default:
         return false;
     }
@@ -461,6 +481,9 @@ bool pb_act(const plane_part_t *p)
 {
     if (pl_v.page == (uint8_t)PLANE_PAGE_RUNS) {
         return act_runs(p);
+    }
+    if (ps_act(p)) {
+        return true;
     }
     if (pl_v.page != (uint8_t)PLANE_PAGE_BATCH) {
         return false;

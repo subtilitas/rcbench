@@ -286,7 +286,7 @@ TEST_CASE(discard_under_a_port_or_an_on_on_its_way_says_nothing)
     supply_screen_put(9.0f, 2.0f);
     settings_set(SET_SUPPLY_V_MAX, 5.0f);
     supply_screen_limits_changed();
-    supply_screen_set_port_held(true);
+    supply_screen_set_held(SUPPLY_HOLD_KST, true);
     ui_router_set_alert(NULL);
     (void)settings_discard();
     settings_apply_all();
@@ -294,7 +294,7 @@ TEST_CASE(discard_under_a_port_or_an_on_on_its_way_says_nothing)
     CHECK_NEAR(supply_screen_set_v(), 5.0f, 1e-4f);
     supply_screen_set_output(false);
     CHECK_NEAR(supply_screen_set_v(), 5.0f, 1e-4f);
-    supply_screen_set_port_held(false);
+    supply_screen_set_held(SUPPLY_HOLD_KST, false);
     supply_screen_set_output(false);
     CHECK_NEAR(supply_screen_set_v(), 9.0f, 1e-4f);
 
@@ -628,7 +628,7 @@ TEST_CASE(a_supply_held_by_a_port_takes_off_and_no_other_press)
 
     fresh();
     CHECK(!supply_screen_port_held());
-    supply_screen_set_port_held(true);
+    supply_screen_set_held(SUPPLY_HOLD_KST, true);
     CHECK(supply_screen_port_held());
     /* No ON: not by the hold, not asked by another screen. */
     hold_on();
@@ -676,7 +676,7 @@ TEST_CASE(a_supply_held_by_a_port_takes_off_and_no_other_press)
     CHECK(c.off && !c.on);
     supply_screen_set_output(false);
     /* Let go, everything takes a press again. */
-    supply_screen_set_port_held(false);
+    supply_screen_set_held(SUPPLY_HOLD_KST, false);
     tap(V_UP_X, V_ROW_Y);
     CHECK_NEAR(supply_screen_set_v(), 5.1f, 1e-4f);
     supply_screen_put(8.0f, 3.0f);
@@ -700,9 +700,9 @@ TEST_CASE(a_port_holds_the_screen_only_where_the_ports_use_the_pd_mini)
         fresh();
         supply_screen_set_ports_own(own);
         if ((k & 2) != 0) {
-            supply_screen_set_hitec_held(true);
+            supply_screen_set_held(SUPPLY_HOLD_HITEC, true);
         } else {
-            supply_screen_set_port_held(true);
+            supply_screen_set_held(SUPPLY_HOLD_KST, true);
         }
         CHECK_EQ(supply_screen_port_held(), !own);
         tap(V_UP_X, V_ROW_Y);
@@ -722,13 +722,13 @@ TEST_CASE(an_esc_sessions_word_holds_the_screen_on_every_board)
     for (int k = 0; k < 2; ++k) {
         fresh();
         supply_screen_set_ports_own(k != 0);
-        supply_screen_set_page_held(true);
+        supply_screen_set_held(SUPPLY_HOLD_PAGE, true);
         CHECK(supply_screen_port_held());
         tap(V_UP_X, V_ROW_Y);
         CHECK_NEAR(supply_screen_set_v(), 6.0f, 1e-4f);
         hold_on();
         CHECK(!supply_screen_poll_cmd(&c) || !c.on);
-        supply_screen_set_page_held(false);
+        supply_screen_set_held(SUPPLY_HOLD_PAGE, false);
         supply_screen_set_ports_own(false);
     }
 }
@@ -743,7 +743,7 @@ TEST_CASE(a_port_that_takes_the_supply_ends_what_was_under_way)
     ev(OUT_X, OUT_Y, TOUCH_EVENT_DOWN, 1);
     tick_for(HOLD_TICKS / 2);
     CHECK(supply_screen_output_held());
-    supply_screen_set_port_held(true);
+    supply_screen_set_held(SUPPLY_HOLD_KST, true);
     CHECK(!supply_screen_output_held());
     tick_for(HOLD_TICKS);
     ev(OUT_X, OUT_Y, TOUCH_EVENT_UP, 1);
@@ -753,7 +753,7 @@ TEST_CASE(a_port_that_takes_the_supply_ends_what_was_under_way)
     fresh();
     hold_on();
     CHECK(supply_screen_output_live());
-    supply_screen_set_port_held(true);
+    supply_screen_set_held(SUPPLY_HOLD_KST, true);
     CHECK(!supply_screen_output_live());
     CHECK(!supply_screen_poll_cmd(&c));
 
@@ -761,10 +761,10 @@ TEST_CASE(a_port_that_takes_the_supply_ends_what_was_under_way)
     fresh();
     tap(CARD_X, CARD_V_Y);
     key(UI_KEY_7);
-    supply_screen_set_port_held(true);
+    supply_screen_set_held(SUPPLY_HOLD_KST, true);
     key(UI_KEY_OK);
     CHECK_NEAR(supply_screen_set_v(), 6.0f, 1e-4f);
-    supply_screen_set_port_held(false);
+    supply_screen_set_held(SUPPLY_HOLD_KST, false);
     key(UI_KEY_OK);
     CHECK_NEAR(supply_screen_set_v(), 6.0f, 1e-4f);
 
@@ -773,7 +773,7 @@ TEST_CASE(a_port_that_takes_the_supply_ends_what_was_under_way)
     ev(TRACK_X + 10, V_ROW_Y, TOUCH_EVENT_DOWN, 1);
     ev(TRACK_X + 100, V_ROW_Y, TOUCH_EVENT_MOVE, 1);
     const float before = supply_screen_set_v();
-    supply_screen_set_port_held(true);
+    supply_screen_set_held(SUPPLY_HOLD_KST, true);
     ev(TRACK_X + 300, V_ROW_Y, TOUCH_EVENT_MOVE, 1);
     ev(TRACK_X + 300, V_ROW_Y, TOUCH_EVENT_UP, 1);
     CHECK_NEAR(supply_screen_set_v(), before, 1e-4f);
@@ -782,9 +782,9 @@ TEST_CASE(a_port_that_takes_the_supply_ends_what_was_under_way)
     fresh();
     supply_screen_set_output(true);
     tap(V_UP_X, V_ROW_Y);
-    supply_screen_set_port_held(true);
+    supply_screen_set_held(SUPPLY_HOLD_KST, true);
     tap(APPLY_X, ASK_Y);
-    supply_screen_set_port_held(false);
+    supply_screen_set_held(SUPPLY_HOLD_KST, false);
     tap(APPLY_X, ASK_Y);
     CHECK_NEAR(supply_screen_set_v(), 6.0f, 1e-4f);
 
@@ -792,7 +792,7 @@ TEST_CASE(a_port_that_takes_the_supply_ends_what_was_under_way)
     fresh();
     open_settings();
     tap_value(SET_SUPPLY_V_MAX);
-    supply_screen_set_port_held(true);
+    supply_screen_set_held(SUPPLY_HOLD_KST, true);
     list_keys("12");
     CHECK_NEAR(supply_screen_caps().v_max, 12.0f, 1e-4f);
 }
@@ -804,15 +804,15 @@ TEST_CASE(caps_reach_the_set_points_when_the_port_lets_go)
     const supply_caps_t narrow = { 3.3f, 5.0f, 0.02f, 0.5f, 1.5f, 0.05f };
 
     fresh();
-    supply_screen_set_port_held(true);
+    supply_screen_set_held(SUPPLY_HOLD_KST, true);
     supply_screen_set_caps(&narrow);
     CHECK_NEAR(supply_screen_set_v(), 6.0f, 1e-4f);
     CHECK_NEAR(supply_screen_set_i(), 2.0f, 1e-4f);
-    supply_screen_set_port_held(false);
+    supply_screen_set_held(SUPPLY_HOLD_KST, false);
     CHECK_NEAR(supply_screen_set_v(), 5.0f, 1e-4f);
     CHECK_NEAR(supply_screen_set_i(), 1.5f, 1e-4f);
     /* The same flag twice changes nothing. */
-    supply_screen_set_port_held(false);
+    supply_screen_set_held(SUPPLY_HOLD_KST, false);
     CHECK_NEAR(supply_screen_set_v(), 5.0f, 1e-4f);
 }
 
@@ -829,7 +829,7 @@ TEST_CASE(the_operators_set_points_come_back_when_the_port_is_done)
     supply_screen_port_done(true);                  /* nothing lent */
     CHECK_NEAR(supply_screen_set_v(), 6.0f, 1e-4f);
     CHECK_NEAR(supply_screen_set_i(), 2.0f, 1e-4f);
-    supply_screen_set_port_held(true);
+    supply_screen_set_held(SUPPLY_HOLD_KST, true);
     supply_screen_adopt(5.0f, 1.0f);
     supply_screen_adopt(4.8f, 1.0f);                /* the first keeps them */
     supply_screen_port_done(true);                  /* held: the port's */
@@ -837,7 +837,7 @@ TEST_CASE(the_operators_set_points_come_back_when_the_port_is_done)
     CHECK_NEAR(supply_screen_set_i(), 1.0f, 1e-4f);
     /* LEAVE leaves the output on: the port's stay on it. */
     supply_screen_set_output(true);
-    supply_screen_set_port_held(false);
+    supply_screen_set_held(SUPPLY_HOLD_KST, false);
     supply_screen_port_done(true);
     supply_screen_port_done(false);
     CHECK_NEAR(supply_screen_set_i(), 1.0f, 1e-4f);
@@ -855,49 +855,49 @@ TEST_CASE(the_operators_set_points_come_back_when_the_port_is_done)
 
     /* An ON asked holds them back as an output on does. */
     fresh();
-    supply_screen_set_port_held(true);
+    supply_screen_set_held(SUPPLY_HOLD_KST, true);
     supply_screen_adopt(5.0f, 1.0f);
-    supply_screen_set_port_held(false);
+    supply_screen_set_held(SUPPLY_HOLD_KST, false);
     hold_on();
     supply_screen_port_done(true);
     CHECK_NEAR(supply_screen_set_i(), 1.0f, 1e-4f);
 
     /* A change after the port let go stands, and nothing is kept. */
     fresh();
-    supply_screen_set_port_held(true);
+    supply_screen_set_held(SUPPLY_HOLD_KST, true);
     supply_screen_adopt(5.0f, 1.0f);
-    supply_screen_set_port_held(false);
+    supply_screen_set_held(SUPPLY_HOLD_KST, false);
     tap(V_UP_X, V_ROW_Y);
     supply_screen_port_done(true);
     CHECK_NEAR(supply_screen_set_v(), 5.1f, 1e-4f);
     CHECK_NEAR(supply_screen_set_i(), 1.0f, 1e-4f);
-    supply_screen_set_port_held(true);
+    supply_screen_set_held(SUPPLY_HOLD_KST, true);
     supply_screen_adopt(5.0f, 1.0f);
-    supply_screen_set_port_held(false);
+    supply_screen_set_held(SUPPLY_HOLD_KST, false);
     supply_screen_port_done(true);                  /* kept from here on */
     CHECK_NEAR(supply_screen_set_v(), 5.1f, 1e-4f);
 
     /* Changed while the output a session left on stays on, then a second
      * session: the change is what comes back. */
     fresh();
-    supply_screen_set_port_held(true);
+    supply_screen_set_held(SUPPLY_HOLD_KST, true);
     supply_screen_adopt(5.0f, 1.0f);
     supply_screen_set_output(true);
-    supply_screen_set_port_held(false);
+    supply_screen_set_held(SUPPLY_HOLD_KST, false);
     supply_screen_put(5.5f, 1.5f);
-    supply_screen_set_port_held(true);
+    supply_screen_set_held(SUPPLY_HOLD_KST, true);
     supply_screen_adopt(5.0f, 1.0f);
     supply_screen_set_output(false);
-    supply_screen_set_port_held(false);
+    supply_screen_set_held(SUPPLY_HOLD_KST, false);
     supply_screen_port_done(true);
     CHECK_NEAR(supply_screen_set_v(), 5.5f, 1e-4f);
     CHECK_NEAR(supply_screen_set_i(), 1.5f, 1e-4f);
 
     /* OUTPUT ON being held: its ON lands at the set points it began on. */
     fresh();
-    supply_screen_set_port_held(true);
+    supply_screen_set_held(SUPPLY_HOLD_KST, true);
     supply_screen_adopt(5.0f, 1.0f);
-    supply_screen_set_port_held(false);
+    supply_screen_set_held(SUPPLY_HOLD_KST, false);
     ev(OUT_X, OUT_Y, TOUCH_EVENT_DOWN, 1);
     tick_for(HOLD_TICKS / 2);
     CHECK(supply_screen_output_held());
@@ -910,10 +910,10 @@ TEST_CASE(the_operators_set_points_come_back_when_the_port_is_done)
 
     /* Caps lowered meanwhile: the operator's come back under them. */
     fresh();
-    supply_screen_set_port_held(true);
+    supply_screen_set_held(SUPPLY_HOLD_KST, true);
     supply_screen_adopt(5.0f, 1.0f);
     supply_screen_set_caps(&narrow);
-    supply_screen_set_port_held(false);
+    supply_screen_set_held(SUPPLY_HOLD_KST, false);
     supply_screen_port_done(true);
     CHECK_NEAR(supply_screen_set_v(), 5.0f, 1e-4f);
     CHECK_NEAR(supply_screen_set_i(), 1.5f, 1e-4f);
@@ -942,7 +942,7 @@ TEST_CASE(a_held_supply_is_drawn_dimmed_and_says_who_holds_it)
         }
         supply_invalidate();
         scr->render(&cv, 0);
-        supply_screen_set_port_held(true);
+        supply_screen_set_held(SUPPLY_HOLD_KST, true);
         scr->render(&cv2, 0);
         /* The MODE card, the steps and the tracks. */
         CHECK(differ_in(SU_CARD_L, SU_CARD_T(3), SU_CARD_R,
@@ -966,7 +966,7 @@ TEST_CASE(a_held_supply_is_drawn_dimmed_and_says_who_holds_it)
         CHECK_EQ(differ_in(RESET_X - 40, RESET_Y - 10, RESET_X + 40,
                            RESET_Y + 10), 0);
         /* And back. */
-        supply_screen_set_port_held(false);
+        supply_screen_set_held(SUPPLY_HOLD_KST, false);
         scr->render(&cv2, 0);
         CHECK_EQ(differ_in(0, 0, W, H), 0);
     }

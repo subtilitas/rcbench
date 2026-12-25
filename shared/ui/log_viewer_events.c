@@ -280,10 +280,11 @@ static void browse_event(const touch_event_t *e)
 
     /* PREV and NEXT are buttons only while they show; the footer's
      * SETTINGS always. */
-    const gfx_rect_t btns[LV_BTN_SETTINGS + 1] = {
+    const gfx_rect_t btns[LV_BTN_UP + 1] = {
         BR_RESCAN, BR_OPEN, BR_DELETE, BR_WIFI, BR_PREV, BR_NEXT,
-        ui_footer_rect(UI_FOOTER_SETTINGS),
+        ui_footer_rect(UI_FOOTER_SETTINGS), BR_UP,
     };
+    const bool up = s.tab == LOG_TAB_PLANES && s.plane[0] != '\0';
     const int n_btns = lv_paged() ? 6 : 4;
 
     switch (e->type) {
@@ -296,6 +297,10 @@ static void browse_event(const touch_event_t *e)
             && gfx_rect_contains(btns[LV_BTN_SETTINGS], e->point.x,
                                  e->point.y)) {
             s.press_btn = LV_BTN_SETTINGS;
+        }
+        if (s.press_btn < 0 && up
+            && gfx_rect_contains(BR_UP, e->point.x, e->point.y)) {
+            s.press_btn = LV_BTN_UP;
         }
         s.press_row = -1;
         s.dragged = false;
@@ -376,6 +381,8 @@ static void browse_event(const touch_event_t *e)
             ui_router_goto(SCREEN_SETUP);
             settings_screen_open_on(SET_CAT_CARD, 0);
             return;
+        } else if (on && btn == LV_BTN_UP) {
+            (void)lv_plane_up();
         } else if (on && btn == 4) {
             if (lv_can_prev()) {
                 lv_read_page(LOG_PAGE_BEFORE, lv_page_edge(1));

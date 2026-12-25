@@ -136,6 +136,13 @@ void panel_srv_panel(bool live, bool stopped, uint32_t stop_seq);
 uint32_t panel_srv_errors(void);
 
 /**
+ * @brief The OFFs of a servo node's port or rail asked at the panel, counted
+ *        as each leaves the screen, before it goes to the node.  Any task.
+ * @return The count, modulo 2^32.
+ */
+uint32_t panel_srv_offs(void);
+
+/**
  * @brief Any task: whether an OFF of the node is late
  *        (srv_node_off_late()): an output of it can be on, and nothing is
  *        armed until the node takes the OFF or its link ends.
@@ -158,8 +165,17 @@ bool panel_srv_test_watched(void);
  *        when a START hold was taken since the last call.
  * @param loss_gen The render loop's loss count.
  * @param consumed The last touch event it took.
+ * @param seq      panel_srv_stop_seq() before the START was asked.
  */
-void panel_srv_test_stamp(uint32_t loss_gen, uint32_t consumed);
+void panel_srv_test_stamp(uint32_t loss_gen, uint32_t consumed, uint32_t seq);
+
+/**
+ * @brief Any task: the stops and the errors of the panel, one count, as the
+ *        control task's last pump published it (panel_srv_panel()).  An ARM
+ *        for the node asked before it moved is refused.
+ * @return The count.
+ */
+uint32_t panel_srv_stop_seq(void);
 
 /**
  * @brief `blec` task: the bytes of the node's long write, a SRV_TUN of the

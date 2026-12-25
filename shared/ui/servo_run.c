@@ -292,9 +292,12 @@ void svs_run_watch(void)
         && test_now() - row.end_ms < ROW_BACK_MS) {
         row.rested_ms = test_now(); /* the node's port goes back first */
     }
-    row.cut = !s.link_up  ? (uint16_t)SERVO_RUN_C_LINK
+    /* Between two ports a loss under a frame is one too. */
+    const servo_run_code_t gone = svs_watch_code(false);
+    row.cut = !s.link_up || gone == SERVO_RUN_C_LINK
+                          ? (uint16_t)SERVO_RUN_C_LINK
               : node != 0u ? node
-              : ui_router_status()->faults != 0u
+              : ui_router_status()->faults != 0u || gone != SERVO_RUN_C_NONE
                   ? (uint16_t)SERVO_RUN_C_FAULT
               : !row.node && svs_watch_silent()
                   ? (uint16_t)SERVO_RUN_C_METER_STALE : 0u;
@@ -860,12 +863,12 @@ void svs_run_reset(void)
 /**
  * @brief The rail's current with every part the start switches reading ON
  *        and no pulse yet: the last window before ARMED, taken wholly after
- *        they did.
+ *        they did.  A node's port has none: the bench's meter is not at it.
  */
 static void quiet_follow(void)
 {
     const servo_seq_t *q = &s.rdy.seq;
-    if (!svs_seq_busy() || !q->parts_on || value_live() || !s.have_win
+    if (nr_on() || !svs_seq_busy() || !q->parts_on || value_live() || !s.have_win
         || !s.win.stamped || !s.win.current
         || (int32_t)(s.win.taken_ms - (uint32_t)SENSE_LINK_WINDOW_MS
                      - q->parts_ms) < 0) {
@@ -879,6 +882,7 @@ static void quiet_follow(void)
 void svs_run_service(void)
 {
     svs_run_watch();            /* before the set-up asks an ON */
+    svs_watch_tab();
     prep_follow();
     if (!taken.own) {
         return;
@@ -1089,6 +1093,9 @@ servo_run_start_t servo_run_start(ui_hold_t *h)
     }
     if (kind == SERVO_RUN_TEST && test_needs_hv() && !hv) {
         return SERVO_RUN_NO_HV;
+    }
+    if (on_node_test(kind)) {
+        srvn_screen_test_keep();    /* the bench's test_hold_fired() does it */
     }
     const servo_run_start_t r = begin(kind);
     row_went(true);

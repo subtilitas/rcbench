@@ -325,6 +325,15 @@ void rx_pass_link_set_owner(rx_pass_link_t *l, bool own);
 void rx_pass_link_stop(rx_pass_link_t *l);
 
 /**
+ * @brief An error of the panel: an ON that still waits for its line, its map
+ *        or its ENABLE ends as rx_pass_link_stop() ends it.  A pass-through
+ *        read on stays on: its outputs are SAFE and need an ARM of their
+ *        own.
+ * @param l The module; NULL does nothing.
+ */
+void rx_pass_link_error(rx_pass_link_t *l);
+
+/**
  * @brief Where the count of the panel's STOPs is read.  An ON records the
  *        count it was accepted under; an ENABLE 1 and the ask for the line
  *        need the count to be the same when they are decided and when they

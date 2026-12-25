@@ -4,8 +4,8 @@
  * the CLOSE that gives it back, and released by every way the port ends.
  *
  * The SUPPLY page is the real one (shared/outputs/supply_page.c), told of
- * the hold as the IOmcu tells it (firmware/iomcu/src/iomcu.h,
- * ports_hold_supply()): after each write of the HITEC page and after each
+ * the hold as the IOmcu tells it (firmware/iomcu/src/iomcu_ports.c,
+ * ports_tell_supply()): after each write of the HITEC page and after each
  * pass.  The panel's writes are its OUTPUT, SET_MV and SET_MA frame.
  *
  * Under test: the minor, 4.29; the hold through STOPPING, OPEN, SEND, LISTEN, LEVEL, POWER,
@@ -368,11 +368,11 @@ TEST_CASE(an_open_that_fails_or_is_refused_holds_nothing_after_it)
     CHECK_EQ(hcmd(LINK_HITEC_OP_OPEN, OTHER, 0), 0);
     CHECK_EQ(refusal(), LINK_HITEC_REF_NO_PIN);
     CHECK(!sp_held());
-    hitec_port_other_mask(&g_port, (uint8_t)(1u << CH));
+    hitec_port_other(&g_port, (uint8_t)(1u << CH));
     CHECK_EQ(hcmd(LINK_HITEC_OP_OPEN, CH, 0), 0);
     CHECK_EQ(refusal(), LINK_HITEC_REF_HELD);
     CHECK(!sp_held());
-    hitec_port_other_mask(&g_port, 0u);
+    hitec_port_other(&g_port, 0u);
     hitec_port_bench_armed(&g_port, true);
     CHECK_EQ(hcmd(LINK_HITEC_OP_OPEN, CH, 0), 0);
     CHECK_EQ(refusal(), LINK_HITEC_REF_ARMED);

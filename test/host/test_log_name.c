@@ -546,6 +546,33 @@ TEST_CASE(an_armed_run_is_named_by_the_screen_that_armed_it)
 
 /* ------------------------------------------------------------ readers */
 
+/* A plane's batches: the latest first, behind the runs and ahead of the rest;
+ * one order for every three names. */
+TEST_CASE(the_latest_batch_ranks_first)
+{
+    CHECK_EQ(log_batch_number("batch_007.csv"), 7);
+    CHECK_EQ(log_batch_number("BATCH_999.CSV"), 999);
+    CHECK_EQ(log_batch_number("batch_000.csv"), 0);
+    static const char *const k_none[] = {
+        NULL, "", "batch_07.csv", "batch_0007.csv", "batch_00x.csv",
+        "batch_007.txt", "batch_007_x.csv", "patch_007.csv", "batch-007.csv",
+    };
+    for (size_t i = 0; i < sizeof(k_none) / sizeof(k_none[0]); ++i) {
+        CHECK_EQ(log_batch_number(k_none[i]), -1);
+    }
+    static const char *const k_order[] = {
+        "SERVO005.CSV", "MOTOR001.CSV", "batch_010.csv", "batch_009.csv",
+        "batch_000.csv", "a.csv", "batch_004_x.csv", "plane.csv",
+    };
+    const int n = (int)(sizeof(k_order) / sizeof(k_order[0]));
+    for (int i = 0; i < n; ++i) {
+        for (int k = 0; k < n; ++k) {
+            const int r = log_name_rank(k_order[i], k_order[k]);
+            CHECK(i < k ? r < 0 : i > k ? r > 0 : r == 0);
+        }
+    }
+}
+
 TEST_CASE(the_newest_run_ranks_first_across_prefixes)
 {
     CHECK(log_name_rank("SERVO200.CSV", "BENCH199.CSV") < 0);
@@ -1011,6 +1038,7 @@ int main(void)
     RUN(a_servo_test_writes_its_csv_and_its_report_under_one_number);
     RUN(a_deleted_run_takes_its_own_writers_report);
     RUN(an_armed_run_is_named_by_the_screen_that_armed_it);
+    RUN(the_latest_batch_ranks_first);
     RUN(the_newest_run_ranks_first_across_prefixes);
     RUN(a_full_list_keeps_the_newest_runs_of_every_writer);
     RUN(the_file_being_written_is_not_listed_whatever_its_prefix);

@@ -240,7 +240,7 @@ extern "C" {
  * horn no longer reaches it, and the last check finds the end free: the servo
  * is left with 8 to 35 of 150 for a load at 35 to 145us, and the run reports
  * PASS.  The travel is the one stored in the servo; while RESTORE of a failed
- * run is open, the one RESTORE puts back (servo_limrun_base.h).  No current tells such a load from a stop, so an end that near is
+ * run is open, the one RESTORE puts back (servo_orig.h).  No current tells such a load from a stop, so an end that near is
  * the person's to judge.  Chosen, not measured. */
 #define SERVO_LIMRUN_END_MIN_PCT  25u
 /** @brief The pulses SERVO PULSES at 1000-2000 writes, 0.1us. */
@@ -430,12 +430,16 @@ typedef struct {
      *         panel's memory only. */
     char     backup[16];
     servo_ident_t ident;  /**< what it tells of itself                    */
-    /** @brief The angles before a failed run whose RESTORE is still open
-     *         (servo_limrun_base.h); 0 for none.  The 25% count on them. */
+    /** @brief The angles before a failed run on this servo whose RESTORE is
+     *         still open (servo_orig.h); 0 for none. */
     uint16_t base[2];
     int8_t   base_side[2];  /**< with base: the side each limits, -1 not
                                  known                                    */
-    char     base_backup[16]; /**< with base: the file that holds them    */
+    /** @brief The widest angles before the failed runs that may have been on
+     *         this servo; 0 for none.  The 25% count on them. */
+    uint16_t wide[2];
+    char     record[28];  /**< the record of the values before by its name,
+                               its file or the values; "" for none      */
 } servo_limrun_servo_t;
 
 /** @brief What the caller knows each step. */
@@ -446,8 +450,8 @@ typedef struct {
     float enc_deg;        /**< that angle from ENC CENTER                 */
     uint16_t still_ms;    /**< the angle still this long, ms: for the first
                                move alone                                 */
-    bool  axes;           /**< raw_deg holds the angle node's axes        */
-    float raw_deg[2];     /**< its angle about X and Y before NODE SIGN, ° */
+    servo_grav_t grav;    /**< gravity in the angle node's frame; none for
+                               another source                          */
 } servo_limrun_in_t;
 
 /** @brief What the run wants done. */
@@ -889,6 +893,14 @@ void servo_limrun_backup(servo_limrun_t *r, const char *name);
  * @param now_ms Time of the refusal, ms.
  */
 void servo_limrun_refused(servo_limrun_t *r, uint32_t now_ms);
+
+/**
+ * @brief Whether the CONNECT the run asks now is a question with another
+ *        maker to try after it: a silent servo is its answer and no error.
+ * @param r Run state.
+ * @return true while no servo was read and a family of cfg.ask.more is left.
+ */
+bool servo_limrun_probes(const servo_limrun_t *r);
 
 /**
  * @brief The programmer's CONNECT ended with no servo answering

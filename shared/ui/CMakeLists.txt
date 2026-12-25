@@ -37,6 +37,7 @@ set(SRCS
     servo_node_target.c
     servo_node_drive.c
     servo_node_link.c
+    servo_node_line.c
     servo_node_ready.c
     servo_node_run.c
     servo_node_prep.c
@@ -96,8 +97,10 @@ set(SRCS
     servo_run.c
     servo_run_gate.c
     servo_run_ask.c
+    servo_run_held.c
     servo_run_result.c
     servo_run_watch.c
+    servo_orig_keep.c
     servo_ready.c
     servo_power_view.c
     servo_prog_ready.c
@@ -191,6 +194,7 @@ set(SRCS
     ui_footer.c
     prog5v_box.c
     on_clear.c
+    run_span.c
     supply_refusal.c
     prog_choice.c
     sensors_pane.c
@@ -338,6 +342,8 @@ set(SRCS
     plane/plane_parts.c
     plane/plane_pop.c
     plane/plane_screen.c
+    plane/plane_sum_draw.c
+    plane/plane_sum_page.c
     plane/plane_text.c
     plane/plane_touch.c
 )

@@ -29,7 +29,6 @@
 #include "kst_panel.h"
 #include "prog5v_box.h"
 #include "servo_limrun.h"
-#include "servo_limrun_base.h"
 
 /* Last: its layout macros have short names (W, H, PAD), which no header
  * included after it may meet. */
@@ -39,10 +38,13 @@
 /** @brief The servo the last run started read, or read back, last. */
 static servo_ident_t s_ident;
 
-/** @brief The values before a failed run whose RESTORE is open. */
-static servo_limrun_base_t s_base;
-/** @brief The run's first read, with what s_base gave it; ok false before. */
+/** @brief The run read its servo, and what the first read gave it of a
+ *         failed run before (servo_orig_keep_first()). */
 static servo_limrun_servo_t s_first;
+/** @brief The step the programmer is at is a write. */
+static bool s_wrote;
+/** @brief What the last run left in the servo. */
+static servo_run_held_t s_held;
 
 uint8_t lim_family_now(void)
 {
@@ -83,6 +85,9 @@ void lim_seam_fresh(void)
 void lim_seam_begin(uint8_t fam)
 {
     memset(&s_first, 0, sizeof(s_first));
+    s_wrote = false;
+    servo_orig_keep_begin();
+    memset(&s_held, 0, sizeof(s_held));
     if (hitec(fam)) {
         hitec_panel_run_begin();
     } else {
@@ -112,7 +117,7 @@ const char *lim_seam_supply_why(void)
     return nr_on() ? nr_rail_5v_why() : prog5v_box_input_why();
 }
 
-bool lim_seam_connect(uint8_t fam, uint16_t mv, uint16_t ma)
+bool lim_seam_connect(uint8_t fam, uint16_t mv, uint16_t ma, bool probe)
 {
     if (lim_seam_supply_why() != NULL) {
         return false;
@@ -120,16 +125,31 @@ bool lim_seam_connect(uint8_t fam, uint16_t mv, uint16_t ma)
     /* The session's supply is the run's, with or without a PD mini: the
      * programmer's own, loaded from SET_SERVO_PROG_V when its page opened,
      * never reaches a run. */
-    return hitec(fam) ? hitec_panel_run_connect(series_of(fam), true, mv, ma)
-                            == HITEC_PROG_MSG_NONE
-                   : kst_panel_run_connect(true, mv, ma) == KST_PROG_MSG_NONE;
+    bool taken;
+    if (hitec(fam)) {
+        hitec_panel_run_probe(probe);
+        taken = hitec_panel_run_connect(series_of(fam), true, mv, ma)
+                == HITEC_PROG_MSG_NONE;
+        hitec_panel_run_probe(false);
+    } else {
+        kst_panel_run_probe(probe);
+        taken = kst_panel_run_connect(true, mv, ma) == KST_PROG_MSG_NONE;
+        kst_panel_run_probe(false);
+    }
+    return taken;
 }
 
 bool lim_seam_write(uint8_t fam, const uint16_t v[2])
 {
     s_ident.range = false;          /* until the read-back */
-    return hitec(fam) ? hitec_panel_run_write(v[0], v[1]) == HITEC_PROG_MSG_NONE
-                   : kst_panel_run_write(v[0], v[1]) == KST_PROG_MSG_NONE;
+    /* The record of the values before it first, whatever becomes of it. */
+    if (!servo_orig_keep_write(fam, v, false)) {
+        return false;
+    }
+    s_wrote = hitec(fam)
+                  ? hitec_panel_run_write(v[0], v[1]) == HITEC_PROG_MSG_NONE
+                  : kst_panel_run_write(v[0], v[1]) == KST_PROG_MSG_NONE;
+    return s_wrote;
 }
 
 bool lim_seam_pulses(uint8_t fam, const uint16_t p[2])
@@ -137,7 +157,11 @@ bool lim_seam_pulses(uint8_t fam, const uint16_t p[2])
     s_ident.range = false;
     /* A Hitec servo has no pulse registers; the run never asks for them
      * with a Hitec family (servo_limrun_start()). */
-    return !hitec(fam) && kst_panel_run_pulses(p[0], p[1]) == KST_PROG_MSG_NONE;
+    if (hitec(fam) || !servo_orig_keep_write(fam, p, true)) {
+        return false;
+    }
+    s_wrote = kst_panel_run_pulses(p[0], p[1]) == KST_PROG_MSG_NONE;
+    return s_wrote;
 }
 
 bool lim_seam_leave(uint8_t fam)
@@ -165,14 +189,22 @@ bool lim_seam_holds(uint8_t fam)
 
 bool lim_seam_poll(uint8_t fam, bool *ok)
 {
+    bool done;
     if (hitec(fam)) {
         const hitec_panel_run_t r = hitec_panel_run_poll();
         *ok = r == HITEC_PANEL_RUN_OK;
-        return r == HITEC_PANEL_RUN_OK || r == HITEC_PANEL_RUN_FAILED;
+        done = *ok || r == HITEC_PANEL_RUN_FAILED;
+    } else {
+        const kst_panel_run_t r = kst_panel_run_poll();
+        *ok = r == KST_PANEL_RUN_OK;
+        done = *ok || r == KST_PANEL_RUN_FAILED;
     }
-    const kst_panel_run_t r = kst_panel_run_poll();
-    *ok = r == KST_PANEL_RUN_OK;
-    return r == KST_PANEL_RUN_OK || r == KST_PANEL_RUN_FAILED;
+    if (done && s_wrote) {
+        /* Read back, also where it holds other values than were sent. */
+        s_wrote = false;
+        servo_orig_keep_landed(fam);
+    }
+    return done;
 }
 
 bool lim_seam_no_servo(uint8_t fam)
@@ -180,13 +212,7 @@ bool lim_seam_no_servo(uint8_t fam)
     return hitec(fam) ? hitec_panel_run_no_servo() : kst_panel_run_no_servo();
 }
 
-/**
- * @brief The model and the serial number a Hitec servo tells: the model's
- *        name, a D series one not known by name its number; the serial
- *        number of a classic one.
- * @param id receives both
- */
-static void hitec_ident(servo_ident_t *id)
+void lim_seam_hitec_ident(servo_ident_t *id)
 {
     const hitec_prog_t *p = hitec_panel_model();
     const hitec_model_t *m = hitec_prog_model(p);
@@ -232,11 +258,16 @@ static bool hitec_servo(uint8_t fam, servo_limrun_servo_t *sv)
     sv->mid = h.mid;
     (void)servo_limrun_family_pulses(fam, sv->pulse_dus);
     sv->ok = read && h.series == series;
-    hitec_ident(&sv->ident);
+    lim_seam_hitec_ident(&sv->ident);
     return sv->ok;
 }
 
-bool lim_seam_servo(uint8_t fam, servo_limrun_servo_t *sv)
+/**
+ * @brief The servo the programmer holds now.
+ * @param fam its family  @param sv receives it
+ * @return whether it is there and reads
+ */
+static bool held_now(uint8_t fam, servo_limrun_servo_t *sv)
 {
     memset(sv, 0, sizeof(*sv));
     if (hitec(fam)) {
@@ -247,6 +278,15 @@ bool lim_seam_servo(uint8_t fam, servo_limrun_servo_t *sv)
                                      &sv->reversion, &type_no, sv->pulse_dus);
         sv->type = type_no;
     }
+    if (sv->ok) {
+        sv->ident.family = fam;
+    }
+    return sv->ok;
+}
+
+bool lim_seam_servo(uint8_t fam, servo_limrun_servo_t *sv)
+{
+    (void)held_now(fam, sv);
     if (sv->ok) {
         servo_ident_t *id = &sv->ident;
         id->known     = true;
@@ -261,40 +301,73 @@ bool lim_seam_servo(uint8_t fam, servo_limrun_servo_t *sv)
         }
         s_ident = *id;
         if (!s_first.ok) {
-            /* Before the run's first write: the programmer still holds the
-             * servo of the last one. */
-            servo_limrun_base_give(&s_base, sv,
-                                   kst_prog_run_matches(kst_panel_model()));
+            (void)servo_orig_keep_first(fam, sv);
             s_first = *sv;
         }
     }
     return sv->ok;
 }
 
-void lim_seam_result(const servo_limrun_base_run_t *e)
+bool lim_seam_found(uint16_t value[2])
 {
-    if (s_first.ok) {
-        servo_limrun_base_end(&s_base, &s_first, e);
+    value[0] = s_first.angle[0];
+    value[1] = s_first.angle[1];
+    return s_first.ok;
+}
+
+void lim_seam_result(bool passed, bool open, const int8_t side[2],
+                     const uint16_t left[2])
+{
+    if (!s_first.ok) {
+        return;
     }
+    servo_orig_t o;
+    s_held.on = servo_orig_keep_held(&o) && !passed
+                && (open || s_first.base[0] != 0u);
+    if (s_held.on) {
+        s_held.family = o.who.family;
+        for (unsigned k = 0u; k < 2u; ++k) {
+            s_held.was[k] = o.value[k];
+            s_held.now[k] = left[k];
+        }
+        servo_orig_keep_name(s_held.record, sizeof(s_held.record));
+    }
+    servo_orig_keep_end(passed, open, side);
+}
+
+void svs_held_pulses(servo_run_held_t *h, bool changed, const uint16_t was[3],
+                     const uint16_t now[3])
+{
+    h->pulses = changed;
+    h->pulse_was[0] = was[SERVO_LIMRUN_P_LOWER] / 10u;
+    h->pulse_was[1] = was[SERVO_LIMRUN_P_UPPER] / 10u;
+    h->pulse_now[0] = now[SERVO_LIMRUN_P_LOWER] / 10u;
+    h->pulse_now[1] = now[SERVO_LIMRUN_P_UPPER] / 10u;
+}
+
+void lim_seam_held(servo_run_held_t *out)
+{
+    *out = s_held;
 }
 
 const char *lim_seam_backup(uint8_t fam)
 {
-    return hitec(fam) ? hitec_panel_run_backup() : kst_panel_run_backup();
+    return servo_orig_keep_file(hitec(fam) ? hitec_panel_run_backup()
+                                           : kst_panel_run_backup());
 }
 
 const char *lim_seam_backup_kept(uint8_t fam)
 {
     if (hitec(fam)) {
         /* The Hitec seam keeps the model's file as soon as one is saved. */
-        return hitec_panel_run_backup();
+        return servo_orig_keep_file(hitec_panel_run_backup());
     }
     const char *f = kst_panel_run_backup();
     const kst_prog_t *m = kst_panel_model();
     if ((f == NULL || f[0] == '\0') && kst_prog_backed_up(m)) {
         f = kst_prog_backup_name(m);
     }
-    return f;
+    return servo_orig_keep_file(f);
 }
 
 void lim_seam_end(uint8_t fam)

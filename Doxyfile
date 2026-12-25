@@ -20,9 +20,12 @@ OUTPUT_DIRECTORY       = build/doxygen
 # shows briefs only.  The filter reads each as /**< @brief text */; no line
 # moves and no warning changes, so doc_check.py leaves it out and saves its
 # run time.  Of a *.def file Doxygen gets the comment block at its top: the
-# entries are macro calls it would take for functions.
+# entries are macro calls it would take for functions.  The *.dox files get
+# the lines that come from the code: the modules' levels, uses and entry
+# points, the tables of the main page and the groups.
 INPUT_FILTER           = "sed -e '/@brief/!s,/[*][*]<,/**< @brief,'"
-FILTER_PATTERNS        = *.def="sed -e '/[*][/]/q'"
+FILTER_PATTERNS        = *.def="sed -e '/[*][/]/q'" \
+                         *.dox="python3 tools/check_api_modules.py --filter"
 # The linker's and the wrap option's names (_binary_*, __wrap_*).  Doxygen
 # 1.18.0 links the index letter "_" to a page it does not write.
 EXCLUDE_SYMBOLS        = _*
@@ -35,7 +38,7 @@ EXCLUDE_SYMBOLS        = _*
 # board drawings) are the generators' and are left out, as are build trees,
 # the ESP component registry's managed_components and the host suite.
 # tools/doxygen/ holds the main page and one page for each module (*.dox);
-# tools/check_api_modules.py keeps their generated lines current.  The *.def
+# tools/check_api_modules.py adds their generated lines.  The *.def
 # file is the table of the interface's words (shared/text).
 INPUT                  = shared \
                          protocols \

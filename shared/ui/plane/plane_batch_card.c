@@ -18,19 +18,42 @@ static plane_batch_data_t s_old;
 static plane_t s_was;
 
 
-/** @brief The rows of every position brought to the plane's state. */
+/** @brief A row takes along what s_old has of its servo.  One that s_old had
+ *         nowhere comes without values to restore: whether the panel's record
+ *         of it still holds is known only once the servo was read.
+ *  @param k  The position.  @param id Its servo; "" for none. */
+static void take_along(unsigned k, const char *id)
+{
+    (void)plane_batch_carry_one(&plane_ctl_batch()->row[k], &s_old, id);
+}
+
+/** @brief The rows of every position brought to the plane's state.  A servo
+ *         that went to another position takes along what is its own. */
 static void rows_follow(void)
 {
     const plane_t *p = plane_ctl_plane();
+    bool moved = false;
+    for (unsigned k = 0u; k < PLANE_KEYS; ++k) {
+        moved = moved || strcmp(plane_ctl_batch()->row[k].servo,
+                                p->pos[k].servo) != 0;
+    }
+    if (moved) {    /* never while a new batch starts: its rows are new */
+        s_old = *plane_ctl_batch();
+    }
     for (unsigned k = 0u; k < PLANE_KEYS; ++k) {
         plane_row_t *r = &plane_ctl_batch()->row[k];
         const plane_pos_t *pos = &p->pos[k];
         if (strcmp(r->servo, pos->servo) != 0) {
             memset(r, 0, sizeof(*r));
-            memcpy(r->servo, pos->servo, sizeof(r->servo));
+            take_along(k, pos->servo);
         }
         r->state = pos->state;
     }
+    plane_shape_t *s = &plane_ctl_batch()->shape;
+    s->known = true;
+    s->type = p->type;
+    s->target = p->target;
+    memcpy(s->count, p->count, sizeof(s->count));
 }
 
 /** @brief A result, a skip or a choice is to be on the card. */
@@ -166,7 +189,9 @@ static bool begin_new(unsigned number)
     plane_ctl_batch()->writes = pb.run == (uint8_t)PLANE_RUN_RUDDER_AUTO
                      || (pb.run == (uint8_t)PLANE_RUN_LIMIT_RUN && pb.writes);
     plane_ctl_batch()->pulses = pb.pulses;
-    plane_batch_carry(plane_ctl_batch(), &s_old, p);
+    for (unsigned k = 0u; k < PLANE_KEYS; ++k) {
+        take_along(k, p->pos[k].servo);
+    }
     skip_others();
     ask_wiring(&s_old);
     pb_owe_save();
@@ -283,6 +308,10 @@ static void took_batch(plane_st_t st, const plane_file_res_t *file)
     if (same) {
         pb.writes = plane_ctl_batch()->writes;
         pb.pulses = pulses;
+        if (pb_put_back()) {        /* on the SERVO screen since */
+            (void)plane_batch_catch_up(plane_ctl_edit(), plane_ctl_batch());
+            pb_owe_save();
+        }
     } else {
         memset(plane_ctl_batch(), 0, sizeof(*plane_ctl_batch()));
     }

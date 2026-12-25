@@ -63,6 +63,8 @@ static kst_link_outcome_t g_outcome;
 static uint32_t g_answer_id;
 static kst_link_start_t g_answer;
 static bool g_stopped;
+static uint32_t g_errors;     /* the panel's errors, counted */
+static uint32_t g_offs;       /* supplies asked off, counted */
 static bool g_armed;           /* the feed's armed                  */
 static bool g_deaf;            /* the screen's task hands no command over */
 static kst_prog_gate_t g_gate; /* what the two tasks share              */
@@ -228,6 +230,8 @@ static inline void fresh_at(uint32_t t0)
     g_answer_id = 0;
     g_answer = KST_LINK_START_OK;
     g_stopped = false;
+    g_errors = 0u;
+    g_offs = 0u;
     g_armed = false;
     g_deaf = false;
     g_starts = 0;
@@ -291,6 +295,8 @@ static inline void publish(void)
     f.outcomes = g_outcomes;
     f.outcome = g_outcome;
     f.stopped = g_stopped;
+    f.errors = g_errors;
+    f.offs = g_offs;
     f.armed = g_armed;
     f.card = g_card;
     f.target = g_target;
@@ -354,7 +360,9 @@ static inline void frame(void)
                 continue;
             }
             g_starts++;
-            g_answer = kst_link_start(&g_k, &cmd.req);
+            g_answer = kst_prog_cmd_late(&cmd, g_errors, g_offs)
+                           ? KST_LINK_START_ERROR
+                           : kst_link_start(&g_k, &cmd.req);
             g_answer_id = cmd.id;
         } else if (cmd.kind == KST_PROG_CMD_FETCH) {
             g_fetches++;

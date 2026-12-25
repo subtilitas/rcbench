@@ -439,8 +439,8 @@ einer Task ihren Stack abzüglich 1024 Bytes überschreitet.
 
 | Task | Einstieg | Stack (Bytes) | Tiefste Kette (Bytes) | Reserve unter der Marge (Bytes) |
 | --- | --- | ---: | ---: | ---: |
-| `main` | `main_task`, ruft `app_main` und betreibt die UI | 8 192 | 5 744 | 1 408 |
-| `control` | `control_task` | 6 144 | 4 224 | 880 |
+| `main` | `main_task`, ruft `app_main` und betreibt die UI | 8 192 | 6 368 | 784 |
+| `control` | `control_task` | 6 144 | 4 240 | 864 |
 | `runlog` | `log_task` | 6 656 | 4 336 | 1 280 |
 | `knob` | `knob_task`, der Leser des Drehknopfs | 3 072 | 1 168 | 864 |
 | `scan` | `scan_task`, UART1 des QR-Scanners und sein GM861-Ablauf (`panel_scan.c`) | 3 072 | 1 296 | 736 |
@@ -549,9 +549,10 @@ oben ist deshalb eine Untergrenze:
   Blick der Servoprogrammierer auf den Kartensteckplatz, die es anhand
   ihrer Namen verfolgt
   (`PORT_CALLS`, `FLASH_CALLS`, `BOOT_CALLS`, `SERVO_CALLS`,
+  `CU_CALLS`,
   `PROG_CALLS`, `UI_HOOK_CALLS`, `TAKE_CALLS`, `CARD_CALLS`, `FAULT_CALLS`,
   `SERVO_STORE_CALLS`):
-  502
+  504
   solche Aufrufe sind von `main_task` aus erreichbar, die meisten in den
   Speicher- und Display-Treibern von ESP-IDF;
 - Sprünge über ein Register: eine Sprungtabelle, die in ihrer Funktion
@@ -653,7 +654,7 @@ eine Marge von 256 Bytes den Stack eines Kerns überschreiten.
 
 | Kern | Einstieg | Stack (Bytes) | Tiefste Kette (Bytes) | Ein Interrupt (Bytes) | Reserve unter der Marge (Bytes) |
 | --- | --- | ---: | ---: | ---: | ---: |
-| Kern 0 | `main` | 4 096 | 1 568 | 528 | 1 744 |
+| Kern 0 | `main` | 4 096 | 1 748 | 528 | 1 564 |
 | Kern 1 | `core1_main` | 4 096 | 644 | 528 | 2 668 |
 
 Gemessen am Image, das CI baut, pico-sdk 2.3.0 mit arm-none-eabi-gcc 14.2.1
@@ -874,7 +875,8 @@ Verbindung. Dieser Stand legt die .bss von 8 Bildschirm-Objekten ins PSRAM
 (`psram_bss.lf`): `ui_focus.c` 42 832 Bytes, `srvn_screen.c` 36 600,
 `esc_wire_panel.c` 20 852, `prn_index.c` 8 766, `yge_panel.c` 8 652,
 `wireless_srv.c` 3 848, `log_graph_draw.c` 3 080 und `upd_wiz_card.c`
-2 836, zusammen 127 466 Bytes. `tools/psram_bss.py` lässt einen Build mit
+2 836, zusammen 127 466 Bytes. Die Dateilisten von `esc_card.c` und `yge_card.c`, je
+2 368 Bytes, liegen ebenfalls im PSRAM. `tools/psram_bss.py` lässt einen Build mit
 mehr als 240 000 Bytes interner .bss und .data scheitern (`DRAM_MAX`). Der
 Heap, den der Start des Funks zur Laufzeit auf diesem Stand vorfindet, ist
 nicht gemessen; die Konsolenzeile

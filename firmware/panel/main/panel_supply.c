@@ -206,6 +206,14 @@ void supply_switch(bool on)
     }
 }
 
+void supply_ask_off(void)
+{
+    supply_switch(false);
+    if (s_supply_is_real && s_supply_page) {
+        supply_link_ask_off(&s_supply_link, far_minor());
+    }
+}
+
 /**
  * @brief Whether the ports' own supply is the programmers' supply
  *        (prog_supply_link_owns()): the PD mini is then no port's.
@@ -249,7 +257,23 @@ static error_bench_t error_bench(void)
     return b;
 }
 
-atomic_uint s_errors_acted;
+atomic_uint s_errors_found;
+
+uint32_t prog_offs_asked(void)
+{
+    return (uint32_t)atomic_load(&s_supply_offs)
+           + (uint32_t)atomic_load(&s_prog5v_offs) + panel_srv_offs();
+}
+
+bool prog_cuts_moved(prog_cuts_t *c)
+{
+    const prog_cuts_t now = { atomic_load(&s_errors_found),
+                              prog_offs_asked() };
+    const bool moved = now.errors != c->errors || now.offs != c->offs;
+
+    *c = now;
+    return moved;
+}
 
 /**
  * @brief What an error asks (error_sites.h), done from here as the steps
@@ -266,17 +290,24 @@ atomic_uint s_errors_acted;
  * An act that does anything is the run's error at @p site for its
  * `event` column (log_event_here()).
  *
- * @param a    The act.
- * @param site Where the error was found.
+ * Every error found is counted, one that finds every output off as well: an
+ * ARM or an ON asked before it is on its way then, and is refused by the
+ * count (cmd_judge()).  Counted before the steps.
+ *
+ * @param a     The act.
+ * @param site  Where the error was found.
+ * @param found An error was found, whatever the act.
  */
-static void error_act(error_act_t a, log_site_t site)
+static void error_act(error_act_t a, log_site_t site, bool found)
 {
     error_step_t steps[ERROR_STEPS_MAX];
     const uint8_t n = error_act_steps(&a, steps);
+    if (found || n > 0u) {
+        /* The servo node takes it as a STOP. */
+        atomic_fetch_add(&s_errors_found, 1u);
+    }
     if (n > 0u) {
         log_event_here(LOG_EVT_ERROR, site);
-        /* The servo node takes it as a STOP. */
-        atomic_fetch_add(&s_errors_acted, 1u);
     }
     for (uint8_t i = 0u; i < n; ++i) {
         switch (steps[i]) {
@@ -312,7 +343,7 @@ static void error_act(error_act_t a, log_site_t site)
 __attribute__((noinline)) void bench_error_stop(log_site_t site)
 {
     const error_bench_t b = error_bench();
-    error_act(error_sites_stop(&b), site);
+    error_act(error_sites_stop(&b), site, true);
 }
 
 /** @brief The panel's own supply trip: the output off first, whoever holds
@@ -320,7 +351,7 @@ __attribute__((noinline)) void bench_error_stop(log_site_t site)
 static __attribute__((noinline)) void supply_error_cut(void)
 {
     const error_bench_t b = error_bench();
-    error_act(error_sites_cut(&b), LOG_SITE_TRIP);
+    error_act(error_sites_cut(&b), LOG_SITE_TRIP, true);
 }
 
 /** @brief The reading fault of the last step, as error_sites_reading()
@@ -342,7 +373,8 @@ static __attribute__((noinline)) error_reading_t supply_reading_fault(void)
         error_sites_reading(&b, s_supply.online,
                             supply_link_blind(&s_supply_link, now_ms()),
                             &s_reading_told, &act);
-    error_act(act, LOG_SITE_READING);
+    /* Only with an output on, which the act switches off. */
+    error_act(act, LOG_SITE_READING, false);
     return fault;
 }
 
@@ -353,8 +385,10 @@ static error_watch_t s_card_watch;
 __attribute__((noinline)) void card_faults_follow(void)
 {
     const error_bench_t b = error_bench();
-    error_act(error_sites_follow(&s_card_watch, atomic_load(&s_card_faults),
-                                 &b), LOG_SITE_CARD);
+    const uint32_t count = atomic_load(&s_card_faults);
+    const bool found = count != s_card_watch.seen;
+    error_act(error_sites_follow(&s_card_watch, count, &b), LOG_SITE_CARD,
+              found);
 }
 
 /** @brief The programmers' session faults (prog_faults()), each taken as an
@@ -364,8 +398,10 @@ static error_watch_t s_prog_watch;
 __attribute__((noinline)) void prog_faults_follow(void)
 {
     const error_bench_t b = error_bench();
-    error_act(error_sites_follow(&s_prog_watch, prog_faults(), &b),
-              LOG_SITE_PROG);
+    const uint32_t count = prog_faults();
+    const bool found = count != s_prog_watch.seen;
+    error_act(error_sites_follow(&s_prog_watch, count, &b), LOG_SITE_PROG,
+              found);
 }
 
 /** @brief The M5Stack Dial's losses while ARMED (panel_dial_errors()),
@@ -395,7 +431,8 @@ static __attribute__((noinline)) void dial_faults_follow(void)
         return;
     }
     b.live = snl_dial_live(b.live, node);
-    error_act(error_sites_follow(&s_dial_watch, count, &b), LOG_SITE_DIAL);
+    error_act(error_sites_follow(&s_dial_watch, count, &b), LOG_SITE_DIAL,
+              true);
     control_alert(TR(ALERT_DIAL_LOST));
 }
 
@@ -420,7 +457,8 @@ static __attribute__((noinline)) void pnode_faults_follow(void)
     if (count == s_pnode_watch.seen) {
         return;
     }
-    error_act(error_sites_follow(&s_pnode_watch, count, &b), LOG_SITE_NODE);
+    error_act(error_sites_follow(&s_pnode_watch, count, &b), LOG_SITE_NODE,
+              true);
     control_alert(TR(ALERT_PNODE_LOST));
 }
 
@@ -445,7 +483,7 @@ static __attribute__((noinline)) void srv_faults_follow(void)
     const error_bench_t b = error_bench();
     const uint32_t now = now_ms();
     const uint32_t seq = arming_stop_count(&s_arm)
-                         + (uint32_t)atomic_load(&s_errors_acted);
+                         + (uint32_t)atomic_load(&s_errors_found);
     atomic_store(&s_supply_port_on, b.port_holds && s_supply_link.page_on);
     panel_srv_panel(b.live,
                     arming_stopped(&s_arm) || arming_touch_dead(&s_arm, now),
@@ -467,7 +505,7 @@ static __attribute__((noinline)) void srv_faults_follow(void)
     if (r.log) {
         log_event_here(LOG_EVT_ERROR, LOG_SITE_NODE);
     }
-    error_act(r.act, LOG_SITE_NODE);
+    error_act(r.act, LOG_SITE_NODE, true);
     control_alert(panel_pair_alert());
 }
 
@@ -563,7 +601,7 @@ static cmd_on_t on_facts(const panel_cmd_t *pc, char *line)
         c.now.edits = atomic_load(&s_pdmini_edits);
     }
     c.asked.errors = pc->errors;
-    c.now.errors = atomic_load(&s_errors_acted);
+    c.now.errors = atomic_load(&s_errors_found);
     c.touch.asked_gen = pc->loss_gen;
     c.touch.now_gen = atomic_load(&s_loss_gen);
     c.touch.notice = s_tq_tx.lost_notice;
@@ -644,7 +682,7 @@ void apply_supply_cmd(const panel_cmd_t *pc)
         }
     }
     if (c->off) {
-        supply_switch(false);
+        supply_ask_off();
     } else if (c->on) {
         /* The pump first, so a STOP or a loss still in the driver's queue
          * is counted before the ON is judged against them. */
@@ -656,6 +694,9 @@ void apply_supply_cmd(const panel_cmd_t *pc)
             ++s_supply_gen;
             arm_watch_begin(&s_supply_watch, pc->loss_gen,
                             atomic_load(&s_drv_gaps), s_supply_gen);
+        } else {
+            /* A stick run that waits for it ends at once. */
+            atomic_fetch_add(&s_supply_ons_refused, 1u);
         }
     }
     if (c->on) {

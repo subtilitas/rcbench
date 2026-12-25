@@ -22,7 +22,8 @@
  * writes a THROTTLE younger than RCNODE_THR_AGE_MS (150ms) and writes 0
  * from that age on; the zero is latched (RCNODE_SF_THR_AGED in
  * RCNODE_T_SRV's flags) until a THROTTLE of 0 is taken, the next ARM is
- * taken or the link ends.
+ * taken or the link ends.  The first THROTTLE after an ARM is taken only
+ * when it is 0 (RCNODE_SOY_THR_FIRST); 0 is written until then.
  *
  * RCNODE_OP_SRV_SUB, a CONTROL write of 6 bytes (an rcnode_ctl_t):
  *

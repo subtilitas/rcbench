@@ -481,6 +481,81 @@ TEST_CASE(a_list_returns_the_entry_chosen)
     CHECK(!rig.f.list.open);
 }
 
+/* A list whose entries can go: the button beside an entry takes a 2s hold
+ * and nothing shorter, the entry its tap; one without a second line has no
+ * button.  A finger that leaves, a touch loss and an overlay end the hold. */
+TEST_CASE(a_list_entrys_button_takes_a_hold)
+{
+    rig_start();
+    sprog_list_open(&rig.f, 9, "RECORDS", false);
+    sprog_list_drops(&rig.f, "DISMISS", 0);
+    CHECK(sprog_list_add(&rig.f, "150/150", "SRV-1", 71));
+    CHECK(sprog_list_add(&rig.f, "140/140", "", 72));
+    CHECK(sprog_list_add(&rig.f, "Show more.", NULL, -1));
+    const gfx_rect_t e = sprog_list_rect(&rig.f, 1);
+    const gfx_rect_t d = sprog_list_drop_rect(&rig.f, 1);
+    CHECK(d.w >= UI_TAP_MIN && d.h >= UI_TAP_MIN);
+    CHECK(d.x >= e.x + e.w && d.y == e.y);
+    CHECK_EQ(sprog_list_drop_rect(&rig.f, 2).w, 0);
+    CHECK_EQ(sprog_list_drop_rect(&rig.f, 7).w, 0);
+    CHECK(sprog_list_rect(&rig.f, 2).w > e.w);
+    /* A tap, and 1.9s: nothing goes. */
+    CHECK_EQ(rig_tap(d).kind, SPROG_R_NONE);
+    CHECK(rig.f.list.open);
+    (void)rig_down(d, 1);
+    for (int i = 0; i < 95; ++i) {
+        CHECK_EQ(sprog_tick(&rig.f, 0.02f).kind, SPROG_R_NONE);
+    }
+    CHECK_EQ(sprog_hold_rect(&rig.f).x, d.x);
+    CHECK_EQ(rig_up(d, 1).kind, SPROG_R_NONE);
+    CHECK(rig.f.list.open);
+    /* Off the button, and a touch loss. */
+    for (int c = 0; c < 2; ++c) {
+        (void)rig_down(d, 1);
+        (void)sprog_tick(&rig.f, 1.0f);
+        if (c == 0) {
+            (void)rig_ev(TOUCH_EVENT_MOVE, d.x - 40, rig_cy(d), 1);
+        } else {
+            sprog_cancel(&rig.f);
+        }
+        for (int i = 0; i < 100; ++i) {
+            CHECK_EQ(sprog_tick(&rig.f, 0.02f).kind, SPROG_R_NONE);
+        }
+        (void)rig_up(d, 1);
+        CHECK(rig.f.list.open);
+    }
+    /* An overlay over it. */
+    (void)rig_down(d, 1);
+    (void)sprog_tick(&rig.f, 1.9f);
+    sprog_list_open(&rig.f, 1, "MORE", false);
+    CHECK_EQ(sprog_tick(&rig.f, 0.5f).kind, SPROG_R_NONE);
+    CHECK(sprog_list_add(&rig.f, "VERIFY", "V6", 0));
+    CHECK_EQ(sprog_list_drop_rect(&rig.f, 0).w, 0);     /* no such list */
+    (void)rig_up(d, 1);
+    /* Held: the entry's value, the list gone, its release taps nothing. */
+    sprog_list_open(&rig.f, 9, "RECORDS", false);
+    sprog_list_drops(&rig.f, "DISMISS", 0);
+    (void)sprog_list_add(&rig.f, "150/150", "SRV-1", 71);
+    (void)sprog_list_add(&rig.f, "140/140", "", 72);
+    (void)rig_down(d, 1);
+    sprog_result_t r = { 0 };
+    for (int i = 0; i < 120 && r.kind == SPROG_R_NONE; ++i) {
+        r = sprog_tick(&rig.f, 0.02f);
+    }
+    CHECK_EQ(r.kind, SPROG_R_LIST_DROP);
+    CHECK_EQ(r.what, 9);
+    CHECK_EQ(r.value, 72);
+    CHECK(!rig.f.list.open);
+    CHECK_EQ(rig_up(d, 1).kind, SPROG_R_NONE);
+    /* The entry beside it takes its tap as any list's. */
+    sprog_list_open(&rig.f, 9, "RECORDS", false);
+    sprog_list_drops(&rig.f, "DISMISS", 0);
+    (void)sprog_list_add(&rig.f, "150/150", "SRV-1", 71);
+    r = rig_tap(sprog_list_rect(&rig.f, 0));
+    CHECK_EQ(r.kind, SPROG_R_LIST);
+    CHECK_EQ(r.value, 71);
+}
+
 /* A page's hold: PAGE_APPLY on the tick it completes, the page closed,
  * its flash running, the release tapping nothing; a short release
  * nothing; CANCEL its code. */
@@ -716,6 +791,7 @@ int main(void)
     RUN(the_keypad_returns_its_code_and_value);
     RUN(the_keyboard_returns_the_name);
     RUN(a_list_returns_the_entry_chosen);
+    RUN(a_list_entrys_button_takes_a_hold);
     RUN(a_pages_hold_applies_and_cancel_cancels);
     RUN(the_revision_follows_events_and_the_signature);
     RUN(a_why_ends_a_held_steps_repeat);

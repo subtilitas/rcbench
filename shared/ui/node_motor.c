@@ -117,6 +117,16 @@ nmot_target_t nmot_target(bool local, uint16_t node)
     return local ? NMOT_BOTH : NMOT_NODE;
 }
 
+nmot_route_t nmot_route(nmot_target_t shown, uint16_t shown_mask,
+                        nmot_target_t now, uint16_t now_mask)
+{
+    if (shown != now || shown_mask != now_mask) {
+        return NMOT_ROUTE_MOVED;
+    }
+    return (now == NMOT_NODE || now == NMOT_BOTH) ? NMOT_ROUTE_NODE
+                                                  : NMOT_ROUTE_BENCH;
+}
+
 nmot_why_t nmot_ready(const nmot_in_t *in)
 {
     if (in == NULL || in->target == NMOT_LOCAL || in->target == NMOT_NONE) {
@@ -475,4 +485,97 @@ bool nmot_gap_step(nmot_gap_t *g, bool drives, bool have, uint32_t age_ms,
         ++g->errors;
     }
     return err;
+}
+
+void nmot_run_init(nmot_run_t *r)
+{
+    if (r != NULL) {
+        memset(r, 0, sizeof(*r));
+    }
+}
+
+void nmot_run_take(nmot_run_t *r, uint16_t mask, bool entry)
+{
+    if (r == NULL || r->held) {
+        return;
+    }
+    nmot_run_init(r);
+    r->held = true;
+    r->mask = mask;
+    r->entry = entry;
+}
+
+/**
+ * @brief Whether the node's outputs are gone before its first page shows
+ *        that it follows.
+ * @param r      The run.  @param in What the pass reads.
+ * @param live   The node is ARMED.
+ * @param now_ms The clock.
+ * @return true when the run must end.
+ */
+static bool away(nmot_run_t *r, const nmot_run_in_t *in, bool live,
+                 uint32_t now_ms)
+{
+    if (r->gap.first
+        || (in->target == NMOT_NODE && in->mask == r->mask)) {
+        r->missing = false;
+        return false;
+    }
+    if (!r->missing) {
+        r->missing = true;
+        r->miss_ms = now_ms;
+    }
+    return live || in->target != NMOT_NONE
+           || (uint32_t)(now_ms - r->miss_ms) >= NMOT_MISS_MS;
+}
+
+ui_text_id_t nmot_zero_text(const nmot_run_t *r)
+{
+    return r != NULL && r->entry ? TX_NMOT_STICK_0 : TX_NMOT_TO_ZERO;
+}
+
+void nmot_run_step(nmot_run_t *r, const nmot_run_in_t *in, uint32_t now_ms,
+                   nmot_run_out_t *out)
+{
+    memset(out, 0, sizeof(*out));
+    if (r == NULL || !r->held) {
+        return;
+    }
+    if (in->st == PAIR_IDLE) {
+        nmot_run_init(r);   /* the pair ended it: the target is free again */
+        return;
+    }
+    const bool live = in->st == PAIR_LOCAL || in->st == PAIR_POWER
+                      || in->st == PAIR_ARMED;
+    out->drives = live && in->bonded && in->may;
+    if (!r->ref_any) {
+        r->ref_any = true;
+        r->refusals = in->refusals;
+    }
+    nmot_err_t err = NMOT_ERR_NONE;
+    if (nmot_bond_step(&r->bond, true, in->bonded)) {
+        err = NMOT_ERR_BONDED;
+    } else if (nmot_gap_step(&r->gap, out->drives, in->have, in->age_ms,
+                             now_ms)) {
+        err = NMOT_ERR_GAP;
+    } else if (away(r, in, live, now_ms)) {
+        err = NMOT_ERR_AWAY;
+    } else if (in->refusals != r->refusals) {
+        err = NMOT_ERR_THR;
+    }
+    if (err != NMOT_ERR_NONE && !r->failed) {
+        r->failed = true;
+        out->err = err;
+    }
+    /* The slider counts after a reading came and it stood at 0 since. */
+    if (live && r->gap.first && in->thr == 0u) {
+        r->zeroed = true;
+    }
+    const bool asks = out->drives && in->st == PAIR_ARMED && in->armed
+                      && in->thr != 0u;
+    const bool early = asks && !r->entry && !r->zeroed;
+    out->thr = (asks && !early) ? in->thr : 0u;
+    const bool waits = asks && (early || in->waits);
+    out->to_zero = waits && !r->waits;
+    r->waits = waits;
 }

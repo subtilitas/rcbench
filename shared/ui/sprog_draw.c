@@ -27,6 +27,7 @@
 #define LINE_H   20           /**< a wrapped row's pitch                   */
 #define CELL_W   10           /**< a cell of the face                      */
 #define PAGE_TOP 64           /**< a page's first line: the title and 12px */
+#define DROP_W   130          /**< the button right of a list's entry      */
 #define LIST_TOP 44           /**< a list's first entry                    */
 #define FOOT_GAP 4            /**< a control at the foot over the band     */
 /** @} */
@@ -380,6 +381,12 @@ gfx_rect_t sprog_list_rect(const sprog_t *f, int i)
     if (i < 0 || i >= f->list.count) {
         return none();
     }
+    if (f->list.drop[0] != '\0') {
+        /* The button beside it, 8px apart. */
+        return gfx_rect_make(fx, top + i * PITCH,
+                             fw - (f->list.has_drop[i] ? DROP_W + 8 : 0),
+                             ROW_H);
+    }
     if (f->list.count <= per) {
         /* The carrier's port list leaves the right column to J1 and J2. */
         return gfx_rect_make(fx, top + i * PITCH, f->list.ports ? cw : fw,
@@ -405,6 +412,16 @@ gfx_rect_t sprog_list_rect(const sprog_t *f, int i)
         }
     }
     return none();
+}
+
+gfx_rect_t sprog_list_drop_rect(const sprog_t *f, int i)
+{
+    const gfx_rect_t r = sprog_list_rect(f, i);
+
+    if (r.w == 0 || f->list.drop[0] == '\0' || !f->list.has_drop[i]) {
+        return none();
+    }
+    return gfx_rect_make(r.x + r.w + 8, r.y, DROP_W, r.h);
 }
 
 gfx_rect_t sprog_apply_rect(const sprog_t *f)
@@ -826,16 +843,46 @@ static void draw_cell(sprog_t *f, gfx_canvas_t *c, int i)
 
 /* -------------------------------------------------------------- overlays */
 
+/** @brief Draws an entry of two lines and the button beside it.
+ * @param f the frame
+ * @param c the canvas
+ * @param i the entry */
+static void draw_entry_two(sprog_t *f, gfx_canvas_t *c, int i)
+{
+    const gfx_rect_t r = sprog_list_rect(f, i);
+    const gfx_rect_t d = sprog_list_drop_rect(f, i);
+    const bool on_it = f->have && f->row == i;
+    const bool held = on_it && f->on == SPROG_ON_LIST_DROP;
+    const gfx_color_t sunk = fill_color(SPROG_F_SUNK);
+
+    ui_button_font(c, r, NULL, sunk, on_it && f->on == SPROG_ON_LIST, true,
+                   FONT);
+    gfx_text(c, r.x + 10, r.y + (f->list.sub[i][0] != '\0' ? 3 : 14),
+             f->list.label[i], FONT, ui_theme_color(UI_C_TEXT), 1);
+    gfx_text(c, r.x + 10, r.y + 25, f->list.sub[i], FONT,
+             ui_theme_color(UI_C_TEXT_DIM), 1);
+    if (held) {
+        ui_hold_button(c, d, f->list.drop, sunk, fill_color(SPROG_F_WARN),
+                       &f->list.hold, true, true, FONT);
+    } else {
+        ui_button_font(c, d, f->list.drop, sunk, false, true, FONT);
+    }
+}
+
 /** @brief Draws the list: its title, an entry per value and CANCEL.
  * @param f the frame
  * @param c the canvas */
-static void draw_list(const sprog_t *f, gfx_canvas_t *c)
+static void draw_list(sprog_t *f, gfx_canvas_t *c)
 {
     gfx_text(c, f->area.x + 10, f->area.y + 14, f->list.title, FONT,
              ui_theme_color(UI_C_TEXT), 1);
     for (int i = 0; i < f->list.count; ++i) {
         const bool current = f->list.value[i] == f->list.current;
 
+        if (f->list.drop[0] != '\0' && f->list.has_drop[i]) {
+            draw_entry_two(f, c, i);
+            continue;
+        }
         const gfx_color_t fill =
             fill_color(current ? SPROG_F_ACCENT : SPROG_F_SUNK);
         const bool down = f->have && f->on == SPROG_ON_LIST && f->row == i;
@@ -941,4 +988,5 @@ void sprog_render(sprog_t *f, gfx_canvas_t *c)
     }
     /* A page closes as its hold fires: its button flashes where it was. */
     ui_hold_ghost(c, &f->page.hold);
+    ui_hold_ghost(c, &f->list.hold);
 }

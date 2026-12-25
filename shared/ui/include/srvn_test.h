@@ -491,6 +491,18 @@ const char *snt_phase_name(const snt_t *t);
 uint16_t snt_step_mv(const snt_t *t);
 
 /**
+ * @brief The voltages a configuration runs at: the one source of the run
+ *        and of what is said before it.
+ * @param cfg The configuration.
+ * @param mv  Receives the steps, those over SNT_HV_MV with HV SERVO alone;
+ *            SNT_STEPS_MAX at most.
+ * @param bo  Receives the brown-out walk's start and floor, mV; 0 and 0
+ *            without one.
+ * @return How many steps.
+ */
+uint8_t snt_plan(const snt_cfg_t *cfg, uint16_t *mv, uint16_t bo[2]);
+
+/**
  * @brief The commands a state holds the run's channels at.
  * @param t   The run.
  * @param out Receives RCNODE_SRV_CH commands; RCNODE_CMD_NONE for the

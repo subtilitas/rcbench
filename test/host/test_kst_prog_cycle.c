@@ -908,8 +908,145 @@ TEST_CASE(only_a_leave_ended_in_pwm_is_counted)
     CHECK_EQ(kst_prog_leaves(&g_p), 1u);
 }
 
+/* What ends a start: an error, an OFF of a supply asked at the panel, or an
+ * error whose OFF is counted too, which the page puts down to the error. */
+enum { BY_ERROR, BY_OFF, BY_BOTH, CAUSES };
+
+/* Its own acts on the bench: the count, and what the control task sends the
+ * link module. */
+static void cut_by(int by)
+{
+    g_errors += by != BY_OFF ? 1u : 0u;
+    g_offs += by != BY_ERROR ? 1u : 0u;
+    kst_link_error(&g_k);
+}
+
+static void an_error(void)
+{
+    cut_by(BY_ERROR);
+}
+
+/* The page's word for it. */
+static unsigned cut_word(int by)
+{
+    return by == BY_OFF ? (unsigned)KST_PROG_MSG_OFF_ASKED
+                        : KST_PROG_MSG_START + KST_LINK_START_ERROR;
+}
+
+/* An error or an OFF after CONNECT's tap, at each ms until the page took the
+ * ENTER: nothing starts, and the output stays off.  A tap after it connects. */
+static unsigned cut_after_the_tap(int by)
+{
+    unsigned n = 0u;
+
+    for (unsigned at = 0u;; ++at) {
+        on_pd();
+        g_sup_on = false;
+        frames(5);
+        CHECK_EQ(kst_prog_connect(&g_p, CH), KST_PROG_MSG_NONE);
+        frames(at);
+        if (kst_port_state(&g_port) != LINK_KST_PWM || g_sup_on) {
+            break;
+        }
+        cut_by(by);
+        settle();
+        frames(300);
+        if (g_sup_on || kst_port_state(&g_port) != LINK_KST_PWM
+            || msg() != cut_word(by)) {
+            T_FAIL("at %ums: output %d, port %d, message %u", at, g_sup_on,
+                   (int)kst_port_state(&g_port), (unsigned)msg());
+        }
+        CHECK_EQ(kst_prog_state(&g_p), KST_PROG_PWM);
+        ++n;
+        CHECK_EQ(kst_prog_connect(&g_p, CH), KST_PROG_MSG_NONE);
+        settle();
+        CHECK_EQ(msg(), KST_PROG_MSG_READ);
+    }
+    return n;
+}
+
+TEST_CASE(an_error_or_an_off_after_the_tap_starts_no_session)
+{
+    for (int by = 0; by < CAUSES; ++by) {
+        CHECK(cut_after_the_tap(by) >= 2u);
+    }
+}
+
+/* An error or an OFF while CONNECT's cycle has the output off: the ENTER
+ * after it goes back to the same tap, so it does not switch the output on;
+ * after an OFF the model asks for none. */
+TEST_CASE(an_error_or_an_off_in_the_off_time_of_a_connect_sends_no_enter)
+{
+    for (int by = 0; by < CAUSES; ++by) {
+        on_pd();
+        CHECK_EQ(kst_prog_connect(&g_p, CH), KST_PROG_MSG_NONE);
+        until_offs(1u);
+        frames(KST_PORT_RAIL_OFF_MS / 2u);
+        const uint32_t id = g_p.next_id;
+
+        cut_by(by);
+        settle();
+        CHECK_EQ(msg(), cut_word(by));
+        CHECK(by == BY_ERROR || g_p.next_id == id);
+        CHECK_EQ(kst_prog_state(&g_p), KST_PROG_PWM);
+        frames(3000);
+        CHECK(!g_sup_on);
+        CHECK_EQ(g_sup_ons, 0u);
+        CHECK_EQ(g_sim.n_syncs, 0u);
+    }
+}
+
+/* An error in a session ends no LEAVE: the port is given back. */
+TEST_CASE(an_error_in_a_session_refuses_no_leave)
+{
+    on_pd();
+    CHECK_EQ(kst_prog_connect(&g_p, CH), KST_PROG_MSG_NONE);
+    settle();
+    CHECK_EQ(msg(), KST_PROG_MSG_READ);
+    CHECK_EQ(kst_prog_leave(&g_p), KST_PROG_MSG_NONE);
+    an_error();
+    settle();
+    CHECK_EQ(kst_prog_state(&g_p), KST_PROG_PWM);
+}
+
+/* LEAVE after a write switches the output off and on: that gives the port
+ * back, so an error on the way refuses nothing of it.  One a STOP drops does
+ * not name the error. */
+TEST_CASE(an_error_at_a_leave_after_a_write_still_gives_the_port_back)
+{
+    for (unsigned at = 0u; at < 6u; ++at) {
+        on_pd();
+        connect_cycled();
+        write_left(75u);
+        CHECK_EQ(kst_prog_leave(&g_p), KST_PROG_MSG_NONE);
+        CHECK_EQ(kst_prog_op(&g_p), LINK_KST_OP_REBOOT);
+        frames(at);
+        an_error();
+        settle();
+        if (msg() != KST_PROG_MSG_LEFT_CYCLED
+            || kst_prog_state(&g_p) != KST_PROG_PWM) {
+            T_FAIL("at %ums: message %u, state %d", at, (unsigned)msg(),
+                   (int)kst_prog_state(&g_p));
+        }
+    }
+    on_pd();
+    connect_cycled();
+    write_left(75u);
+    CHECK_EQ(kst_prog_leave(&g_p), KST_PROG_MSG_NONE);
+    frame();
+    an_error();
+    CHECK_EQ(kst_link_phase(&g_k), KST_LINK_SENDING);
+    kst_link_abort(&g_k);
+    settle();
+    CHECK(msg() != KST_PROG_MSG_START + KST_LINK_START_ERROR);
+}
+
 int main(void)
 {
+    RUN(an_error_at_a_leave_after_a_write_still_gives_the_port_back);
+    RUN(an_error_or_an_off_after_the_tap_starts_no_session);
+    RUN(an_error_or_an_off_in_the_off_time_of_a_connect_sends_no_enter);
+    RUN(an_error_in_a_session_refuses_no_leave);
     RUN(connect_with_the_output_on_switches_it_off_1s_then_on_then_syncs);
     RUN(connect_lowers_the_programming_values_and_raises_none);
     RUN(connect_with_the_output_off_powers_the_servo_up_without_a_cycle);

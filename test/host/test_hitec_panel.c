@@ -770,13 +770,13 @@ TEST_CASE(the_supply_pages_word_after_a_kst_leave_asks)
         f.supply_held = true;
         hitec_panel_feed(&f);
         supply_screen_put(5.5f, 1.5f);
-        supply_screen_set_port_held(true);
+        supply_screen_set_held(SUPPLY_HOLD_KST, true);
         supply_screen_adopt(5.0f, 1.0f);
         supply_screen_set_output(true);
         if (leave != 0) {
-            supply_screen_kst_leave_done();
+            supply_screen_leave_done(SUPPLY_HOLD_KST);
         }
-        supply_screen_set_port_held(false);
+        supply_screen_set_held(SUPPLY_HOLD_KST, false);
         CHECK(supply_screen_port_held());
         f.supply_held = false;
         hitec_panel_feed(&f);

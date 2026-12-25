@@ -265,7 +265,7 @@ atomic_uint s_test_open_txt;
  *        the card's root, set by the viewer before each call
  *        (log_viewer_io_t.folder). The task that renders' own.
  */
-static char s_card_dir[CARD_RUN_DIR_MAX];
+static char s_card_dir[CARD_PLANE_DIR_MAX];
 
 /**
  * @brief The folder last set did not fit s_card_dir: nothing is listed,
@@ -285,11 +285,11 @@ static unsigned s_card_mount;
 /**
  * @brief Room for a listed file's whole path below s_card_dir:
  *        "/sdcard/USER/LOGS/<name>".  sizeof the mount point takes its "/"
- *        after it, CARD_RUN_DIR_MAX the folder and its "/", STORAGE_NAME_MAX
- *        the longest name the listing keeps and the terminator: 104 bytes.  A path
+ *        after it, CARD_PLANE_DIR_MAX the folder and its "/", STORAGE_NAME_MAX
+ *        the longest name the listing keeps and the terminator: 140 bytes.  A path
  *        cut short would open or delete nothing, or another file.
  */
-#define CARD_PATH_MAX (sizeof(STORAGE_MOUNT_POINT) + CARD_RUN_DIR_MAX \
+#define CARD_PATH_MAX (sizeof(STORAGE_MOUNT_POINT) + CARD_PLANE_DIR_MAX \
                        + STORAGE_NAME_MAX)
 
 /**
@@ -846,4 +846,11 @@ void kst_card_serve(void)
         storage_release();
     }
     atomic_store(&s_kst_card_answered, sent);
+}
+
+bool kst_card_busy(void)
+{
+    return atomic_load(&s_kst_file_sent) != atomic_load(&s_kst_file_done)
+           || atomic_load(&s_kst_card_sent)
+                  != atomic_load(&s_kst_card_answered);
 }

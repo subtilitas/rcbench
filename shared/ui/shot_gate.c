@@ -11,14 +11,11 @@
 #include <string.h>
 
 #include "esc_stick_panel.h"
-#include "esc_wire_panel.h"
-#include "hitec_panel.h"
-#include "kst_panel.h"
 #include "link_pages.h"
+#include "prog_registry.h"
 #include "servo_screen.h"
 #include "supply_screen.h"
 #include "ui_screen.h"
-#include "yge_panel.h"
 
 void shot_facts_read(const shot_bench_t *b, shot_facts_t *out)
 {
@@ -36,11 +33,8 @@ void shot_facts_read(const shot_bench_t *b, shot_facts_t *out)
     out->prog5v_off = !b->prog5v_on && !b->prog5v_coming;
     out->node_off = b->node == UI_NODE_NONE && !b->node_busy;
     out->port_free = !b->hitec_holds && !supply_screen_port_held()
-                     && !kst_panel_holds_port() && !hitec_panel_holds_port()
-                     && esc_wire_panel_idle() && yge_panel_idle();
-    out->no_session = !kst_panel_is_open() && !hitec_panel_is_open()
-                      && esc_stick_panel_stage() == 0
-                      && esc_wire_panel_idle() && yge_panel_idle();
+                     && prog_reg_ports_free();
+    out->no_session = esc_stick_panel_stage() == 0 && prog_reg_idle();
     out->no_program_io = !b->card_job_out;
     out->no_motion = !servo_screen_sweeping() && !servo_screen_paused();
     out->no_test = !b->testing && !servo_screen_testing()

@@ -447,7 +447,7 @@ Transaction checks then follow this order:
 | 11 | `RANGE` | the staged transaction is not one the line runs, the decoder does not fit the family or the operation, or a reserved bit is set; on a PRECHARGE line also a LISTEN or POWER that answers, or a receive window above 30,000us |
 | 13 | `NO_SUPPLY` | POWER without a PD mini that answers |
 | 12 | `SUPPLY_RANGE` | POWER: a set point or the off time out of range |
-| 3 | `HELD` | OPEN: the KST page holds the port |
+| 3 | `HELD` | OPEN: the KST page holds the port, or ESC_WIRE, YGE_PROG, RX_CTL or a firmware update of the IOmcu has the bench; on boards 3 and 4 also while the rail refuses a session: a BEC (battery eliminator circuit) is found on an output, or another output is active and the port switches are not fitted |
 | 4 | `ARMED` | OPEN: the bank is ARMED |
 | 10 | `NO_PIN` | OPEN: the port has no pin, or its FUNC is DShot (since 4.28): an ESC is on that lead |
 

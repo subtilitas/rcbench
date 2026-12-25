@@ -417,7 +417,7 @@ static uint8_t chan_cfg_put(iomcu_state_t *s, uint8_t base, uint8_t off,
     static uint16_t next[LINK_CC_ALL];
 
     /* The output the ESC_WIRE page holds gets back what it had. */
-    if (esc_port_supply_hold(&s_esc)) {
+    if (ports_slot_held()) {
         return bind_refuse(LINK_BW_ESC_WIRE, LINK_NACK_BUSY);
     }
     memcpy(next, s->chan_cfg, sizeof(next));
@@ -742,7 +742,7 @@ static uint8_t slots_put(iomcu_state_t *s, uint8_t base, uint8_t off,
     static uint16_t next[LINK_OS_ALL];
 
     /* The output the ESC_WIRE page holds gets back what it had. */
-    if (esc_port_supply_hold(&s_esc)) {
+    if (ports_slot_held()) {
         return bind_refuse(LINK_BW_ESC_WIRE, LINK_NACK_BUSY);
     }
     memcpy(next, s->slots, sizeof(next));

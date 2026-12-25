@@ -1058,6 +1058,10 @@ static void step_low(kst_port_t *p, uint32_t now_ms)
         return;
     }
     (void)supply_view(p, &v);
+    if (v.off_asked) {
+        back_out(p, KST_SES_ERR_ABORTED);       /* the panel's OFF: a cut */
+        return;
+    }
     if (p->sup == SUP_OFF && v.online && v.off) {
         if (!p->hw.supply_set(p->hw.ctx, true, p->want_mv, p->want_ma)) {
             back_out(p, (uint8_t)LINK_KST_RESULT_SUPPLY);
@@ -1218,9 +1222,14 @@ static void step_rail_off(kst_port_t *p, uint32_t now_ms)
         op_end(p, KST_SES_ERR_ABORTED);
     } else if (!p->hw.supply_set(p->hw.ctx, true, p->back_mv, p->back_ma)) {
         go_pwm(p);
-        p->result = (uint8_t)LINK_KST_RESULT_SUPPLY;
-        p->busy = 0;
-        p->running = 0;
+        if (v.off_asked) {
+            /* Refused by the panel's own OFF alone: cut, and no fault. */
+            op_end(p, KST_SES_ERR_ABORTED);
+        } else {
+            p->result = (uint8_t)LINK_KST_RESULT_SUPPLY;
+            p->busy = 0;
+            p->running = 0;
+        }
     } else {
         p->state = (uint8_t)LINK_KST_RAIL_WAIT;
         p->sup = SUP_ON;
@@ -1391,7 +1400,7 @@ void kst_port_bench_armed(kst_port_t *p, bool armed)
     }
 }
 
-void kst_port_other_mask(kst_port_t *p, uint8_t mask)
+void kst_port_other(kst_port_t *p, uint8_t mask)
 {
     if (p != NULL) {
         p->other = mask;
@@ -1401,4 +1410,12 @@ void kst_port_other_mask(kst_port_t *p, uint8_t mask)
 uint8_t kst_port_pin_mask(const kst_port_t *p)
 {
     return (uint8_t)(p != NULL && p->has_pin != 0u ? 1u << p->port : 0u);
+}
+
+void kst_port_facts(const kst_port_t *p, uint32_t now_ms, wire_facts_t *out)
+{
+    (void)now_ms;
+    *out = wire_facts(kst_port_quiet_mask(p), kst_port_pin_mask(p), 0u, 0u,
+                      kst_port_state(p) != LINK_KST_PWM, kst_port_writing(p),
+                      kst_port_frame_out(p));
 }

@@ -84,20 +84,20 @@ test('equal releases give no finding', () => {
   assert.deepEqual(checkHeader('0.17.0', hdr('0.17.0'), () => true), []);
 });
 
-test('a header one release ahead with no tag is a warning that names the order', () => {
+test('a header one release ahead with no tag is a warning that names the command', () => {
   const f = checkHeader('0.17.0', hdr('0.18.0'), () => false);
   assert.equal(f.length, 1);
   assert.equal(f[0]!.level, 'warn');
-  assert.match(f[0]!.msg, /firmware header is 0\.18\.0, the configurator data describes 0\.17\.0: move configurator\/package\.json to 0\.18\.0 in the release pull request, before the tag v0\.18\.0 exists/);
+  assert.match(f[0]!.msg, /firmware header is 0\.18\.0, the configurator data describes 0\.17\.0: once v0\.18\.0 is published, run python3 tools\/release\.py pages 0\.18\.0/);
 });
 
-test('a header ahead whose tag exists is an error', () => {
+test('a header ahead whose tag exists is a warning', () => {
   const asked: string[] = [];
   const f = checkHeader('0.17.0', hdr('0.18.0'), (tag) => { asked.push(tag); return true; });
   assert.deepEqual(asked, ['v0.18.0']);
   assert.equal(f.length, 1);
-  assert.equal(f[0]!.level, 'error');
-  assert.match(f[0]!.msg, /tag v0\.18\.0 exists, configurator\/package\.json is 0\.17\.0/);
+  assert.equal(f[0]!.level, 'warn');
+  assert.match(f[0]!.msg, /tag v0\.18\.0 exists, configurator\/package\.json is 0\.17\.0: run python3 tools\/release\.py pages 0\.18\.0/);
 });
 
 test('package.json ahead of the header is an error, also with the tag present', () => {

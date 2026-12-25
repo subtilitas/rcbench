@@ -32,8 +32,10 @@
 #include "prog5v_box.h"
 #include "servo_angle.h"
 #include "servo_limrun.h"
-#include "servo_limrun_base.h"
+#include "servo_node_line.h"
+#include "servo_orig.h"
 #include "servo_rudder_int.h"
+#include "servo_run.h"
 #include "servo_screen.h"
 #include "servo_rudder_auto_int.h"
 #include "servo_ready_int.h"
@@ -786,9 +788,8 @@ typedef struct {
     uint8_t   nod_axis;      /**< the angle node's AXIS, 0 X (set_node_axis) */
     bool      nod_neg;       /**< its SIGN negative                     */
     uint32_t  nod_zero_gen;  /**< its zero generation (set_node_zero)   */
-    bool      nod_axes;      /**< nod_deg holds the node's axes */
-    float     nod_deg[2];    /**< its angle about X and Y before NODE SIGN, °
-                                  (servo_screen_set_node_axes()) */
+    servo_node_line_t nod_line; /**< its gravity, and the hinge line a run
+                                     measures about (servo_node_line.h)   */
     uint32_t  nod_settle_ms; /**< its filter's settle, ms (set_node_settle) */
     int       test_note;     /**< servo_str_t the engine refused a START
                                   with, 0 none; test_why() is live      */
@@ -1635,8 +1636,10 @@ void lim_seam_begin(uint8_t fam);
  *  @param fam the family
  *  @param mv the programming voltage, mV: SERVO_LIMRUN_SUPPLY_MV
  *  @param ma the current limit, mA
+ *  @param probe another family is tried when no servo answers this one
+ *         (servo_limrun_probes(), servo_rauto_probes())
  *  @return true when it started */
-bool lim_seam_connect(uint8_t fam, uint16_t mv, uint16_t ma);
+bool lim_seam_connect(uint8_t fam, uint16_t mv, uint16_t ma, bool probe);
 /** @brief Why a programmer CONNECT of a run gets no supply: the rbmod
  *         carrier's input under 13.5V, or on a node port the node's rail
  *         outside 4.90 to 5.10V (nr_rail_5v_why()) and never the local
@@ -1738,10 +1741,73 @@ bool lim_seam_no_servo(uint8_t fam);
  *  @param sv receives it
  *  @return sv->ok: for a Hitec family, a servo of its series */
 bool lim_seam_servo(uint8_t fam, servo_limrun_servo_t *sv);
-/** @brief A run is over: the values from before it stay for the next limit
- *         run's 25% while its RESTORE is open (servo_limrun_base.h).
- *  @param e how it ended */
-void lim_seam_result(const servo_limrun_base_run_t *e);
+/** @brief A run is over: the record of the values before it stays or closes
+ *         (servo_orig_end()).
+ *  @param passed it passed
+ *  @param open its RESTORE is offered
+ *  @param side the side each end register limits, -1 not known
+ *  @param left what they hold now */
+void lim_seam_result(bool passed, bool open, const int8_t side[2],
+                     const uint16_t left[2]);
+/** @brief The model and the serial number the Hitec servo read tells: the
+ *         model's name, a D series one not known by name its number; the serial
+ *         number of a classic one.
+ *  @param id receives both; as it was without a servo */
+void lim_seam_hitec_ident(servo_ident_t *id);
+
+/* servo_orig_keep.c, for the runs. */
+/** @brief A run begins: what it reads first is a servo not read before. */
+void servo_orig_keep_begin(void);
+/** @brief The run's first read of its servo: sv->base, base_side and record
+ *         from the servo's own record, wide from those it fits.
+ *  @param fam the run's family
+ *  @param sv receives them
+ *  @return false where the programmer holds no servo */
+bool servo_orig_keep_first(uint8_t fam, servo_limrun_servo_t *sv);
+/** @brief The run is about to write: the servo's record in the memory that a
+ *         restart leaves, then the write.
+ *  @param fam the run's family
+ *  @param v the two values: the ends, or PULSE LOWER and UPPER in 0.1us
+ *  @param pulses which of the two
+ *  @return false: nothing is to be written */
+bool servo_orig_keep_write(uint8_t fam, const uint16_t v[2], bool pulses);
+/** @brief The write ended: what the servo holds now, where it was read.
+ *  @param fam the run's family */
+void servo_orig_keep_landed(uint8_t fam);
+/** @brief The file that holds the originals: the one saved before this run's
+ *         first write, or a failed run's before it.
+ *  @param name the programmer's of this run; NULL or "" for none
+ *  @return it */
+const char *servo_orig_keep_file(const char *name);
+/** @brief The record of the run's servo by its name: its file, or its values.
+ *         The card, the report and a batch say this one.
+ *  @param buf receives it, "" for none  @param n its size */
+void servo_orig_keep_name(char *buf, size_t n);
+/** @brief The record of the run's servo: the run's, or the servo's own.
+ *  @param out receives it  @return false for none */
+bool servo_orig_keep_held(servo_orig_t *out);
+/** @brief The run is over: servo_orig_end().
+ *  @param passed it passed
+ *  @param open its RESTORE is offered
+ *  @param side the side each end register limits, -1 not known */
+void servo_orig_keep_end(bool passed, bool open, const int8_t side[2]);
+/** @brief Every frame: a person's session on the KST or the HITEC page tells
+ *         its servo's record. */
+void servo_orig_keep_follow(void);
+/** @brief The two values the last run found in the servo, before its first
+ *         write.  @param value receives them  @return false for a run that
+ *         read none */
+bool lim_seam_found(uint16_t value[2]);
+/** @brief The values the last run that read a servo left in it, without its
+ *         pulses.  @param out receives them, on false for none */
+void lim_seam_held(servo_run_held_t *out);
+/** @brief A KST servo's end pulses before and now into @p h.
+ *  @param h       receives them
+ *  @param changed the run changed them
+ *  @param was     NEUTRAL, PULSE LOWER, PULSE UPPER before, 0.1us
+ *  @param now     and now */
+void svs_held_pulses(servo_run_held_t *h, bool changed, const uint16_t was[3],
+                     const uint16_t now[3]);
 /** @brief The run's backup file.
  *  @param fam the family
  *  @return its name, "" for none */
@@ -1933,6 +1999,14 @@ static inline bool enc_on_now(void)
     return enc_wireless()
                ? enc_shown()
                : (settings_get_bool(SET_ENC_EN) && s.enc_held);
+}
+
+/** @brief Gravity in the angle node's frame for a run's first move: the mean
+ *         of this rest's last readings.  @return none from another source */
+static inline servo_grav_t svs_grav_now(void)
+{
+    return enc_src() == SERVO_ANGLE_NODE && enc_wireless() && s.link_up
+               ? servo_line_mean(&s.nod_line) : (servo_grav_t){ 0 };
 }
 
 /**

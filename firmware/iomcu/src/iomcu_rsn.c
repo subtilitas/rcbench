@@ -176,20 +176,22 @@ static uint16_t rail_mv(void)
 }
 
 /**
- * @brief The pin of the programming port YGE_PROG holds.
+ * @brief The pin of the first programming port of a mask.
  *
- * @return The GPIO, or PROG_PORT_NO_PIN with none held.
+ * @param q   Bit n for port n.
+ * @param pin Takes the GPIO, or PROG_PORT_NO_PIN for a port without one;
+ *            unchanged with no port in the mask.
+ * @return True when the mask names a port of this board.
  */
-static uint8_t yge_pin(void)
+static bool first_port_pin(uint8_t q, uint8_t *pin)
 {
-    const uint8_t q = (uint8_t)(yge_port_quiet_mask(&s_yge)
-                                & ((1u << IOMCU_PROG_PORTS) - 1u));
     for (uint8_t i = 0u; i < IOMCU_PROG_PORTS; ++i) {
         if ((q & (1u << i)) != 0u) {
-            return prog_port_pin(&s_prog, i);
+            *pin = prog_port_pin(&s_prog, i);
+            return true;
         }
     }
-    return (uint8_t)PROG_PORT_NO_PIN;
+    return false;
 }
 
 /**
@@ -203,13 +205,16 @@ static uint8_t yge_pin(void)
  */
 static uint16_t throttles(void)
 {
-    const bool esc_held = esc_port_supply_hold(&s_esc)
-                          || yge_port_supply_hold(&s_yge);
-    const int k = prog_rail_target(outbind_roles(IOMCU_BOARD_ID), yge_pin(),
-                                   esc_port_target_pins(&s_esc));
+    wire_facts_t f[WIRE_COUNT];
+    uint8_t pin = (uint8_t)PROG_PORT_NO_PIN;
+
+    ports_facts(f);
+    (void)first_port_pin(wire_esc_port_quiet(f), &pin);
+    const int k = prog_rail_target(outbind_roles(IOMCU_BOARD_ID), pin,
+                                   wire_target_pins(f));
     return prog_rail_throttle(power_throttle(&s_outputs, &s_prog,
                                              outbind_roles(IOMCU_BOARD_ID)),
-                              k, esc_held);
+                              k, wire_esc_held(f));
 }
 
 uint16_t rsn_pass(uint32_t now)
@@ -291,13 +296,14 @@ static uint16_t active_ports(void)
 }
 
 /**
- * @brief What the rail's rules are judged against now.
+ * @brief What the rail's rules are judged against, the critical limits as
+ *        core 0 last took them from core 1: at most 20ms old, by the 50Hz
+ *        sample.
  *
  * @param c Takes it.
  */
-static void rail_ctx(prog_rail_ctx_t *c)
+static void rail_ctx_last(prog_rail_ctx_t *c)
 {
-    sense_sync();               /* the critical limits as core 1 has them */
     c->power.beat_alive  = safety_gate_supply_ok(&s_beat, &s_dev);
     c->power.limits_held = (s_sense_snap.i3221_crit & 0x07u) == 0x07u;
     c->power.throttle    = throttles();
@@ -305,8 +311,35 @@ static void rail_ctx(prog_rail_ctx_t *c)
 }
 
 /**
- * @brief The session's output: its programming port's pin while KST,
- *        HITEC or YGE_PROG holds one, the ESC wire target's pin while the
+ * @brief What the rail's rules are judged against now: before an ON.
+ *
+ * @param c Takes it.
+ */
+static void rail_ctx(prog_rail_ctx_t *c)
+{
+    sense_sync();               /* the critical limits as core 1 has them */
+    rail_ctx_last(c);
+}
+
+/**
+ * @brief The rules for prog_rail_tell(), asked once a pass of a session: an
+ *        ON that waits is judged against core 1's newest limits, a session
+ *        with none against the last ones taken.
+ *
+ * @param c Takes it.
+ */
+static void rail_rules(prog_rail_ctx_t *c)
+{
+    if (s_rail.pending) {
+        rail_ctx(c);
+    } else {
+        rail_ctx_last(c);
+    }
+}
+
+/**
+ * @brief The session's output: its programming port's pin while a
+ *        programmer holds one, the ESC wire target's pin while the
  *        ESC_WIRE page is held (STOPPING and NOT_BACK included), else the
  *        pin last asked for.
  *
@@ -314,20 +347,16 @@ static void rail_ctx(prog_rail_ctx_t *c)
  */
 static int session_port(void)
 {
-    const uint8_t q = (uint8_t)((kst_port_quiet_mask(&s_kst)
-                                 | hitec_port_quiet_mask(&s_hitec)
-                                 | yge_port_quiet_mask(&s_yge))
-                                & ((1u << IOMCU_PROG_PORTS) - 1u));
-    for (uint8_t i = 0u; i < IOMCU_PROG_PORTS; ++i) {
-        if ((q & (1u << i)) != 0u) {
-            const uint8_t pin = prog_port_pin(&s_prog, i);
-            return (pin != PROG_PORT_NO_PIN) ? out_of(pin)
-                                             : PROG_RAIL_NO_PORT;
-        }
+    wire_facts_t f[WIRE_COUNT];
+    uint8_t pin = (uint8_t)PROG_PORT_NO_PIN;
+
+    ports_facts(f);
+    if (first_port_pin(wire_port_quiet(f), &pin)) {
+        return (pin != PROG_PORT_NO_PIN) ? out_of(pin) : PROG_RAIL_NO_PORT;
     }
     const int t = prog_rail_target(outbind_roles(IOMCU_BOARD_ID),
                                    (uint8_t)PROG_PORT_NO_PIN,
-                                   esc_port_target_pins(&s_esc));
+                                   wire_target_pins(f));
     return (t != PROG_RAIL_NO_PORT) ? t : s_asked_k;
 }
 
@@ -370,36 +399,28 @@ int rsn_prog_set(bool on, uint16_t mv, uint16_t ma)
 
 void rsn_prog_tell(void)
 {
-    const bool held = ports_hold_supply() || esc_port_supply_hold(&s_esc)
-                      || yge_port_supply_hold(&s_yge);
-    const bool writing = supply_page_session_writes(ports_writing(),
-                                                    esc_port_writing(&s_esc),
-                                                    yge_port_writing(&s_yge));
+    wire_facts_t f[WIRE_COUNT];
+
+    ports_facts(f);
     prog_rail_port(&s_rail, session_port());
-    /* A pending ON is judged against the rules as they stand now. */
-    prog_rail_ctx_t c;
-    memset(&c, 0, sizeof(c));
-    if (s_rail.pending) {
-        rail_ctx(&c);
-    }
-    prog_rail_tell(&s_rail, &s_power, &s_supply, held, writing,
-                   s_rail.pending ? &c : NULL, s_now_ms);
+    prog_rail_tell(&s_rail, &s_power, &s_supply, wire_held(f),
+                   wire_writing(f), rail_rules, s_now_ms);
     drive();
 }
 
 /**
- * @brief The programming sessions open now: each programming port a KST,
- *        HITEC or YGE_PROG session holds out of PWM, every port while the ESC_WIRE page
- *        holds its line.
+ * @brief The programming sessions open now: each programming port a session
+ *        holds out of PWM, every port while the ESC_WIRE page holds its
+ *        line (wire_open_ports()).
  *
  * @return Bit q for programming port q; 0 with no session.
  */
 static uint8_t open_sessions(void)
 {
-    return (uint8_t)(kst_port_quiet_mask(&s_kst)
-                     | hitec_port_quiet_mask(&s_hitec)
-                     | yge_port_quiet_mask(&s_yge)
-                     | (esc_port_supply_hold(&s_esc) ? 0xFFu : 0u));
+    wire_facts_t f[WIRE_COUNT];
+
+    ports_facts(f);
+    return wire_open_ports(f);
 }
 
 uint16_t rsn_lock(void)
@@ -433,9 +454,12 @@ bool rsn_esc_open_ok(uint8_t pin)
     prog_rail_ctx_t c;
     memset(&c, 0, sizeof(c));
     c.active = active_ports();
-    const uint8_t held = (uint8_t)(kst_port_quiet_mask(&s_kst)
-                                   | hitec_port_quiet_mask(&s_hitec));
-    return prog_rail_open_ok(&s_power, out_of(pin), held, &c);
+    wire_facts_t f[WIRE_COUNT];
+
+    /* The servo families' ports: with any other session open the ESC_WIRE
+     * page refuses the OPEN before its pin is asked for (wire_others()). */
+    ports_facts(f);
+    return prog_rail_open_ok(&s_power, out_of(pin), wire_servo_quiet(f), &c);
 }
 
 void power_page_rd(void *ctx, uint8_t off, uint8_t n, uint16_t *out)

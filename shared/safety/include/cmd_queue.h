@@ -106,6 +106,90 @@ uint32_t cmdq_drive_offer(cmdq_drives_t *d, cmdq_drive_t kind);
 bool cmdq_drop_disarms(const cmdq_drives_t *d, cmdq_drive_t kind,
                        uint32_t number);
 
+/* ------------------------------------------ what a command brings along */
+
+/** @brief What a command of MOTOR & ESC or SERVO asks. */
+typedef enum {
+    CMDQ_ASK_OTHER = 0, /**< none of the below                             */
+    CMDQ_ASK_ARM,       /**< an ARM                                        */
+    CMDQ_ASK_DISARM,    /**< a DISARM                                      */
+    CMDQ_ASK_THROTTLE,  /**< a throttle                                    */
+    CMDQ_ASK_MOVE,      /**< a position, a center or a sweep               */
+    CMDQ_ASK_HOLD,      /**< a HOLD                                        */
+    CMDQ_ASK_RELEASE,   /**< a RELEASE                                     */
+} cmdq_ask_t;
+
+/** @brief A command as its offer and its loss look at it. */
+typedef struct {
+    cmdq_ask_t ask;        /**< of MOTOR & ESC or SERVO; else OTHER        */
+    bool       servo;      /**< SERVO's                                    */
+    bool       bank;       /**< for the standard outputs: RECEIVER's       */
+    bool       ends_sweep; /**< it ends a sweep that runs                  */
+    bool       supply_on;  /**< an ON of the PD (USB Power Delivery) mini  */
+    bool       supply_off; /**< an OFF of the PD mini                      */
+    bool       prog_on;    /**< an ON of the programming ports' 5V         */
+    bool       prog_off;   /**< an OFF of the programming ports' 5V        */
+    bool       binding;    /**< an output binding                          */
+} cmdq_cmd_t;
+
+/** @name What an offer does before the command is queued
+ *  Each acts without the queue: a full one drops its oldest entry, and a
+ *  backlog of positions takes seconds.
+ *  @{ */
+#define CMDQ_OFFER_LETS_GO    0x01u /**< count a letting go: drives queued
+                                         before it are stale               */
+#define CMDQ_OFFER_DISARM     0x02u /**< raise the DISARM's flag           */
+#define CMDQ_OFFER_RELEASE    0x04u /**< raise the servo's RELEASE         */
+#define CMDQ_OFFER_HOLD       0x08u /**< raise the servo's HOLD; the command
+                                         carries the count LETS_GO opened,
+                                         since it is a drive itself        */
+#define CMDQ_OFFER_SUPPLY_OFF 0x10u /**< count and raise the PD mini's OFF */
+#define CMDQ_OFFER_PROG_OFF   0x20u /**< raise the 5V's OFF                */
+#define CMDQ_OFFER_ARM        0x40u /**< count an ARM on its way           */
+/** @} */
+
+/**
+ * @brief What an offer does before the command is queued.
+ *
+ * RECEIVER's DISARM raises nothing: the screen raised its watermark as it
+ * posted it (rx_cancel.h), and the drives queued before it may be another
+ * screen's.
+ *
+ * @param c The command.
+ * @return CMDQ_OFFER_ bits.
+ */
+uint32_t cmdq_offer_acts(const cmdq_cmd_t *c);
+
+/**
+ * @brief What a command does to what moves.
+ * @param c The command.
+ * @return Its drive; CMDQ_DRIVE_NONE for RECEIVER's.
+ */
+cmdq_drive_t cmdq_drive_of(const cmdq_cmd_t *c);
+
+/** @name What a command a full queue dropped owes
+ *  @{ */
+#define CMDQ_DROP_ARM     0x01u /**< count the ARM as taken and refuse its
+                                     stamp: the screen that asked reads SAFE */
+#define CMDQ_DROP_SUPPLY  0x02u /**< count the PD mini's ON as taken and as
+                                     refused                               */
+#define CMDQ_DROP_PROG    0x04u /**< count the 5V's ON as taken            */
+#define CMDQ_DROP_BINDING 0x08u /**< tell the control task the binding's
+                                     number                                */
+#define CMDQ_DROP_DISARM  0x10u /**< disarm the bench (cmdq_drop_disarms()) */
+/** @} */
+
+/**
+ * @brief What a dropped command owes.  An OFF, a DISARM and a RELEASE owe
+ *        nothing: they acted as they were offered.
+ * @param d      The drives offered so far.
+ * @param c      The command.
+ * @param number Its number (cmdq_drive_offer()).
+ * @return One CMDQ_DROP_ bit, or 0.
+ */
+uint32_t cmdq_drop_acts(const cmdq_drives_t *d, const cmdq_cmd_t *c,
+                        uint32_t number);
+
 #ifdef __cplusplus
 }
 #endif
