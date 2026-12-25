@@ -55,22 +55,33 @@ typedef struct {
 /** @brief The first fact that keeps the popup shut. */
 typedef enum {
     SHOT_IDLE = 0,          /**< none: the bench is idle                  */
-    SHOT_WAIT_LINK,
-    SHOT_WAIT_ARMED,
-    SHOT_WAIT_STOP,
-    SHOT_WAIT_SUPPLY,
-    SHOT_WAIT_PROG5V,
-    SHOT_WAIT_NODE,
-    SHOT_WAIT_PORT,
-    SHOT_WAIT_SESSION,
-    SHOT_WAIT_PROGRAM_IO,
-    SHOT_WAIT_MOTION,
-    SHOT_WAIT_TEST,
-    SHOT_WAIT_STICK,
-    SHOT_WAIT_UPDATE,
-    SHOT_WAIT_FAULT,
-    SHOT_WAIT_CARD_FAULT,
-    SHOT_WAIT_RECORDING,
+    SHOT_WAIT_LINK,         /**< no IOmcu answers and the bench is not
+                                 simulated: its state is unknown */
+    SHOT_WAIT_ARMED,        /**< the bench is ARMED, or an arm waits */
+    SHOT_WAIT_STOP,         /**< a STOP is not yet served by the control
+                                 task */
+    SHOT_WAIT_SUPPLY,       /**< the supply's output is on, or an ON is on
+                                 its way */
+    SHOT_WAIT_PROG5V,       /**< the programming ports' 5V is on, or an ON
+                                 is on its way */
+    SHOT_WAIT_NODE,         /**< the servo node is ARMED, has an output on
+                                 or is busy */
+    SHOT_WAIT_PORT,         /**< a programmer or a page holds a programming
+                                 port */
+    SHOT_WAIT_SESSION,      /**< a KST, Hitec, ESC STICK or wire session is
+                                 open */
+    SHOT_WAIT_PROGRAM_IO,   /**< a programmer's file or card job is under
+                                 way */
+    SHOT_WAIT_MOTION,       /**< a servo sweep runs or is paused */
+    SHOT_WAIT_TEST,         /**< an automatic test, a limit run or a RUDDER
+                                 AUTO run is under way */
+    SHOT_WAIT_STICK,        /**< an ESC STICK profile is open */
+    SHOT_WAIT_UPDATE,       /**< the panel or the IOmcu is being updated */
+    SHOT_WAIT_FAULT,        /**< a FAULT bit is up */
+    SHOT_WAIT_CARD_FAULT,   /**< a write of the fault log to the card is
+                                 under way */
+    SHOT_WAIT_RECORDING,    /**< a run log, a test's file or a capture is
+                                 open */
     SHOT_WAIT_COUNT
 } shot_wait_t;
 

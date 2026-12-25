@@ -250,7 +250,7 @@ typedef struct {
 
 /** @brief What happened; the brand switches on it. */
 typedef enum {
-    SPROG_R_NONE = 0,
+    SPROG_R_NONE = 0,     /**< nothing the brand acts on */
     SPROG_R_TAP,          /**< row, key (0, or 1 for a pair's second)        */
     SPROG_R_STEP,         /**< row, key +1 or -1, value: steps owed (1 or more) */
     SPROG_R_STOP,         /**< row, key: stop now                            */
@@ -303,12 +303,28 @@ typedef struct {
 
 /** @brief A press's target, sprog_t.on. */
 typedef enum {
-    SPROG_ON_NONE = 0, SPROG_ON_ABSORB, SPROG_ON_TAB, SPROG_ON_ROW,
-    SPROG_ON_MINUS, SPROG_ON_PLUS, SPROG_ON_HOLD, SPROG_ON_PORT,
-    SPROG_ON_NOTES, SPROG_ON_KEYPAD, SPROG_ON_TEXTKEY, SPROG_ON_LIST,
-    SPROG_ON_LIST_CANCEL,
+    SPROG_ON_NONE = 0,    /**< no press is held */
+    SPROG_ON_ABSORB,      /**< nothing: the press was spent on a stop, or an
+                               editor closed under it */
+    SPROG_ON_TAB,         /**< the tab row */
+    SPROG_ON_ROW,         /**< a row's button, sprog_t.row; key 1 is a
+                               pair's second one */
+    SPROG_ON_MINUS,       /**< a row's "-" key: steps on the press and
+                               repeats while held */
+    SPROG_ON_PLUS,        /**< a row's "+" key: steps on the press and
+                               repeats while held */
+    SPROG_ON_HOLD,        /**< a row's hold button */
+    SPROG_ON_PORT,        /**< the head text, which opens the PORT list */
+    SPROG_ON_NOTES,       /**< the notes: a tap shows their next page */
+    SPROG_ON_KEYPAD,      /**< the open keypad, which follows the press
+                               itself */
+    SPROG_ON_TEXTKEY,     /**< the open keyboard, which follows the press
+                               itself */
+    SPROG_ON_LIST,        /**< an entry of the open list, sprog_t.row */
+    SPROG_ON_LIST_CANCEL, /**< the open list's CANCEL */
     SPROG_ON_LIST_DROP,   /**< the button beside a list's entry              */
-    SPROG_ON_APPLY, SPROG_ON_CANCEL,
+    SPROG_ON_APPLY,       /**< the open page's hold button */
+    SPROG_ON_CANCEL,      /**< the open page's CANCEL */
 } sprog_on_t;
 
 /** @brief The frame's state, embedded in the brand's static state. */

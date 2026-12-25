@@ -33,11 +33,11 @@
 extern "C" {
 #endif
 
-/** The count while the ports are not known. */
+/** @brief The port count while no IOmcu has reported its ports. */
 #define PORT_VIEW_UNKNOWN 0xFFu
-/** A port without a pin. */
+/** @brief The pin of a port that has none. */
 #define PORT_VIEW_NO_PIN  0xFFu
-/** A function not known. */
+/** @brief The function of a port that has not been read. */
 #define PORT_VIEW_FN_UNKNOWN 0xFFu
 
 /** @brief What the screens know of the IOmcu's programming ports. */
@@ -121,7 +121,15 @@ bool port_view_dshot(uint8_t port);
  */
 const char *port_view_fn_name(uint8_t fn);
 
-/** Where an ask goes: true when the control task took it. */
+/**
+ * @brief Takes an ask of port_view_ask() to the control task.
+ * @param seq   the ask's number, 1 to 255; port_view_set_ask_state() names it
+ *              back
+ * @param port  the port, from 0
+ * @param kind  the register asked for
+ * @param value the GPIO, LINK_PG_PIN_NONE or the function
+ * @return true when the control task took it
+ */
 typedef bool (*port_view_ask_fn)(uint8_t seq, uint8_t port,
                                  prog_link_ask_kind_t kind, uint16_t value);
 /**

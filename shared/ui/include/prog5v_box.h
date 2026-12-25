@@ -100,7 +100,8 @@ extern "C" {
  *         programmer's power cycle and goes with an OFF asked, or read
  *         while no port holds the supply. */
 typedef enum {
-    PROG5V_BY_NONE = 0,
+    PROG5V_BY_NONE = 0, /**< no screen: no box of the panel switched the
+                             supply on, or no box is shown */
     PROG5V_BY_SERVO,   /**< SERVO's output card, the programmers' too */
     PROG5V_BY_SUPPLY,  /**< SUPPLY's LIVE task                        */
     PROG5V_BY_RECEIVER, /**< RECEIVER's receiver supply              */
