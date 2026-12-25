@@ -163,7 +163,7 @@ device lies with its bottom face down and its display, if it has one, up.
 | Display node box with XT60 seat | box with the XT60 seat and lid (the display board lies inside) | 60.8 x 106.6 | 24.4 |
 | Balance node box | box and lid (board and cell lie inside) | 50.3 x 50.6 | 9.9 |
 | Balance sensor case | case with its 2 screw wings and lid (the sensor lies inside) | 51.4 x 19.8 | 8.6 |
-| rsn9 servo node with display | case (bezel, frame and back) with the rsn9 board and the ES3C28P display inside; the servo connectors lie under the display | 105.4 x 61.2 | 30.0 |
+| Servo node(9x) with display | case (bezel, frame and back) with the servo node(9x) board and the ES3C28P display inside; the servo connectors lie under the display | 105.4 x 61.2 | 30.0 |
 | M5Stack Dial in its hand-held base | base, bottom and top part; M5Stack Dial with its ring nut, standing above the base | 73.0 x 73.0 | 47.12 |
 | Rotary knob (Dial base bottom, knob case, rotor) | base bottom part, knob case, rotor and bezel (carrier, display, bearings and AS5600 lie inside) | 73.0 x 73.0 | 56.2 |
 | Rectangle | size entered | width + 1.0 x length + 1.0 | entered |
@@ -209,8 +209,8 @@ How the outlines are made:
   `casing/ina228_xt90_case.step` and the module `pcb/ina228_xt90.step`
   with its XT90 connectors, which stand 7.85mm above the shell. The outline
   follows the rounded walls.
-- The rsn9 servo node's case is not in this repository. Its outline comes
-  from the rsn9 case model, which is not in this repository: a private
+- The servo node(9x)'s case is not in this repository. Its outline comes
+  from the servo node(9x) case model, which is not in this repository: a private
   STL of the case (bezel, frame and back) with the board, display side up,
   lying on its back. Only the outline polygon (the silhouette grown by the
   clearance, 53 points), the height of 30.0mm and the SHA-256 of the file
@@ -339,7 +339,7 @@ differs from the page's by under 1e-9 relative, on the 4 designs of
 - The panel's place inside the bench case is not read; the bench's outline
   is the case's with the emergency stop.
 - The emergency stop's turn about its axis is not read; its head is round.
-- The rsn9 outline is read from a model that is not in this repository; the committed polygon is checked against it only where the model is at hand.
+- The servo node(9x) outline is read from a model that is not in this repository; the committed polygon is checked against it only where the model is at hand.
 - The checks use the outlines with 0.1mm raster accuracy; the outline is
   within 0.1mm of the traced boundary.
 - No cable, connector or lead outside a case is modeled.

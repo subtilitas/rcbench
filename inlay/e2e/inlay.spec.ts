@@ -254,7 +254,7 @@ test('finger holes: the defaults, a typed angle, count and diameter, the link an
 
 test('every pocket shows its number and whole name, the narrow XT60 display node box inside its footprint', async ({ page }) => {
   await page.goto('./#box=420,280,60&floor=3&wall=3&e=bench,110,90,0,,,,;display_node_xt60,250,80,0,,,,;angle185,345,60,0,,,,;balance_node,345,150,0,,,,;power_node,250,215,0,,,,;rsn9,90,225,0,,,,&a=1');
-  const want = ['1 Bench with panel', '2 Display node box with XT60 seat', '3 Angle node, 1.85in', '4 Balance node box', '5 Power node, INA228 case', '6 rsn9 servo node with display'];
+  const want = ['1 Bench with panel', '2 Display node box with XT60 seat', '3 Angle node, 1.85in', '4 Balance node box', '5 Power node, INA228 case', '6 Servo node(9x) with display'];
   const texts = page.locator('#plan g.el text.lbl');
   await expect(texts).toHaveCount(6);
   for (let i = 0; i < want.length; i++) {
