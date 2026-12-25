@@ -11,6 +11,7 @@
 
 #include <math.h>
 
+#include "ready_judge.h"
 #include "kst_panel_rig.h"
 #include "hold_flash.h"
 #include "imu.h"
@@ -521,6 +522,7 @@ static inline void ra_ms(uint32_t ms)
             ra_drain();
         }
     }
+    ready_judge();
 }
 
 /* One reading of a PD mini that answers, its output on or off; with

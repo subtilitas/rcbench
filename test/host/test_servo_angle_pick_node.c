@@ -498,7 +498,7 @@ TEST_CASE(test_and_limit_run_refuse_a_steep_hinge_and_warn_the_rest)
         CHECK_EQ(r.st, (uint8_t)RDY_BAD);
         CHECK_STR_EQ(r.value, "HINGE TOO STEEP");
         CHECK(r.why == TR(RA_NODE_STEEP));
-        CHECK(r.fix);
+        CHECK(!r.fix);              /* the list turns no hinge level */
         CHECK_EQ(test ? (int)test_row_of(TR(RA_NODE_STEEP))
                       : (int)lim_row_of(TR(RA_NODE_STEEP)),
                  test ? (int)TRR_ANGLE : (int)LRR_ANGLE);

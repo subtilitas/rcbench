@@ -31,6 +31,7 @@
  * SPDX-License-Identifier: MIT
  */
 #include "servo_rauto_kst_rig.h"
+#include "ready_sign_at.h"
 #include "rx_pass_map.h"
 #include "start_clear.h"
 #include "ui_setlist.h"
@@ -110,9 +111,8 @@ TEST_CASE(each_screen_names_its_rows_and_shows_no_supply_box)
     scr->render(&cv, 0);
     CHECK(gfx_pixel_get(&cv, SV_SUP_OUT_X, SV_SUP_Y)
           != ui_theme_color(UI_C_OK));
-    /* SUPPLY's dot, amber: the rows are drawn, not the output card. */
-    CHECK(gfx_pixel_get(&cv, SV_RC_X + 5, SV_DRV_ROW_Y(LV_SUPPLY))
-          == ui_theme_color(UI_C_WARN));
+    /* SUPPLY's sign, the arrow: the rows are drawn, not the output card. */
+    CHECK(ready_sign_at(&cv, SV_RC_X + 5, SV_DRV_ROW_Y(LV_SUPPLY), RDY_SEQ));
     go(SERVO_FN_SWEEP);
     CHECK_EQ(ready_count(), 3);
     go(SERVO_FN_RUDDER);

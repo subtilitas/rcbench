@@ -49,6 +49,7 @@ bool node_ready_port_row(rdy_row_t *r)
                                                             : RDY_BAD);
         r->why = servo_node_drive_refusal(k, s_why, sizeof(s_why));
         snprintf(r->value, sizeof(r->value), "%s", tag);
+        r->fix = r->st != (uint8_t)RDY_BAD || ready_port_fix(r->why);
         return true;
     }
     snd_reading_t rd;

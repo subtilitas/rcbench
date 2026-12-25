@@ -171,7 +171,8 @@ bool servo_run_feeds(servo_run_feed_t *f)
             rsup_text(f->text, sizeof(f->text));
             f->first_mv = (uint16_t)SERVO_LIMRUN_SUPPLY_MV;
         } else {
-            svs_row_rail_text(f->text, sizeof(f->text), "--");
+            uint8_t st = (uint8_t)RDY_OK;   /* "--" says it all here */
+            svs_row_rail_text(f->text, sizeof(f->text), &st, "--");
             f->first_mv = s.win.voltage ? (uint16_t)s.win.mean_mv : 0u;
         }
         f->top_mv = f->first_mv;

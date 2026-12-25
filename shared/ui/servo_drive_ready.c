@@ -348,6 +348,7 @@ static void port_row(rdy_row_t *r)
     if (none != NULL) {
         r->st = (uint8_t)RDY_BAD;   /* it gives no pulse, whatever ARM does */
         ready_set_why(r, none);
+        r->fix = ready_port_fix(none);
         return;
     }
     const int target = settings_get_int(SET_SERVO_TARGET);
@@ -456,6 +457,24 @@ static void supply_row(rdy_row_t *r)
 }
 
 /**
+ * @brief Whether a row over ARM's is red with @p why already: a port without
+ *        its pulse, a node port that takes no commands.
+ * @param why ARM's own refusal, or NULL
+ * @return true then
+ */
+static bool named_above(const char *why)
+{
+    for (int i = 0; why != NULL && i < drive_ready_count() - 1; ++i) {
+        rdy_row_t r;
+        if (drive_ready_row(i, &r) && r.st == (uint8_t)RDY_BAD
+            && r.why != NULL && strcmp(r.why, why) == 0) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/**
  * @brief The ARM row: ARMED, what keeps ARM from the bench, or the hold.
  * @param r the row
  */
@@ -470,6 +489,14 @@ static void arm_row(rdy_row_t *r)
     if (svs_arm_locked()) {
         r->st = (uint8_t)RDY_BAD;
         const char *node = servo_arm_refusal();
+        if (named_above(node)) {
+            /* One reason, one red row: ARM waits on it, its text stays for
+             * a tap. */
+            r->st  = (uint8_t)RDY_IDLE;
+            r->why = node;
+            snprintf(r->value, sizeof(r->value), "--");
+            return;
+        }
         ready_set_why(r, node != NULL ? node
                          : prog_holds() ? prog_reg_hold_alert()
                          : servo_limrun_running(&s.lim)
@@ -574,7 +601,7 @@ static void zero_row(rdy_row_t *r)
     if (s.fn == SERVO_FN_LIVE) {
         r->fix = enc_shown();
         if (!drive_zero_set()) {
-            r->st = (uint8_t)RDY_WARN;
+            r->st = (uint8_t)RDY_OPT;       /* LIVE drives without it */
             ready_set_why(r, TR(RA_NO_ZERO));
             return;
         }

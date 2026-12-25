@@ -17604,6 +17604,26 @@ UI_TEXT(HOLD_HINT_RUDDER_AUTO, 94,
 UI_TEXT(RDY_TITLE, 0,
     "READY",
     "BEREIT")
+/* The card's first line where START takes no press: how many rows are red
+ * and the first a tap mends, else the first; the name is a row's label. */
+UI_TEXT(RDY_MISS_ONE_TAP, 33,
+    "1 MISSING: TAP %s",
+    "1 FEHLT: %s ANTIPPEN")
+UI_TEXT(RDY_MISS_TAP, 33,
+    "%u MISSING: TAP %s",
+    "%u FEHLEN: %s ANTIPPEN")
+UI_TEXT(RDY_MISS_ONE, 33,
+    "1 MISSING: %s",
+    "1 FEHLT: %s")
+UI_TEXT(RDY_MISS, 33,
+    "%u MISSING: %s",
+    "%u FEHLEN: %s")
+UI_TEXT(RDY_RUNNING, 35,
+    "RUNNING",
+    "LÄUFT")
+UI_TEXT(RDY_TOLERANCE, 20,
+    "TOLERANCE",
+    "TOLERANZ")
 UI_TEXT(RDY_METER, 0,
     "METER",
     "MESSGERÄT")
@@ -17893,6 +17913,21 @@ UI_TEXT(RDY_TAG_OTHER_PROG, 20,
 UI_TEXT(RDY_TAG_D_SERIES, 20,
     "D SERIES ONLY",
     "NUR D-SERIE")
+UI_TEXT(RDY_TAG_NO_LINK, 20,
+    "NO IOMCU LINK",
+    "KEINE VERBINDUNG")
+UI_TEXT(RDY_TAG_SYNC, 20,
+    "READING PORT",
+    "LIEST PORT AUS")
+UI_TEXT(RDY_TAG_PORT_HELD, 20,
+    "PORT HELD",
+    "PORT BELEGT")
+UI_TEXT(RDY_TAG_RX_MODE, 20,
+    "RECEIVE MODE NOT SET",
+    "EMPFANGSART FEHLT")
+UI_TEXT(RDY_TAG_SUPPLY_CAPS, 20,
+    "ABOVE SUPPLY LIMITS",
+    "ÜBER SUPPLY-GRENZE")
 UI_TEXT(RDY_TAG_BOARD_4, 20,
     "NEEDS BOARD 4",
     "BRAUCHT PLATINE 4")

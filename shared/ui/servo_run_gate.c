@@ -107,6 +107,20 @@ static int row_of(servo_run_kind_t kind, const char *why)
     }
 }
 
+/**
+ * @brief Row @p row of @p kind's card as it reads now.
+ * @param kind the run
+ * @param row the row
+ * @param r receives it
+ * @return false for a text of no row
+ */
+static bool row_shown(servo_run_kind_t kind, int row, rdy_row_t *r)
+{
+    return kind == SERVO_RUN_RAUTO  ? rauto_ready_row(row, r)
+           : kind == SERVO_RUN_TEST ? test_ready_row(row, r)
+                                    : lim_ready_row(row, r);
+}
+
 bool svs_run_going(servo_run_kind_t kind)
 {
     switch (kind) {
@@ -205,9 +219,9 @@ void svs_gate_row(servo_run_kind_t kind, int row, svs_gate_row_t *out)
 {
     const char *bad = NULL, *seq = NULL;
     memset(out, 0, sizeof(*out));
-    const char *port = svs_port_refusal();
-    out->port_bad = port != NULL;
-    bad = (row == 0) ? port : NULL;
+    /* The PORT row shows what svs_gate_hold() refuses before the checks. */
+    out->port_bad = svs_port_refusal() != NULL;
+    bad = (row == 0) ? arm_refusal(kind) : NULL;
     const int n = checks_of(kind);
     for (int k = 0; k < n; ++k) {
         const char *why = check_of(kind, k);
@@ -229,8 +243,21 @@ void svs_gate_row(servo_run_kind_t kind, int row, svs_gate_row_t *out)
     if (!svs_run_going(kind)) {
         out->why   = (bad != NULL) ? bad : seq;
         out->amber = bad == NULL && seq != NULL;
-        out->waits = lim_meter_settles(bad);
     }
+}
+
+const char *svs_gate_loose(servo_run_kind_t kind)
+{
+    rdy_row_t r;
+    const int n = checks_of(kind);
+    for (int k = 0; k < n; ++k) {
+        const char *why = check_of(kind, k);
+        if (why != NULL && !fixes(kind, why)
+            && !row_shown(kind, row_of(kind, why), &r)) {
+            return why;
+        }
+    }
+    return NULL;
 }
 
 /**
@@ -242,10 +269,7 @@ void svs_gate_row(servo_run_kind_t kind, int row, svs_gate_row_t *out)
 static const char *label_of(servo_run_kind_t kind, int row)
 {
     rdy_row_t r;
-    const bool ok = kind == SERVO_RUN_RAUTO  ? rauto_ready_row(row, &r)
-                    : kind == SERVO_RUN_TEST ? test_ready_row(row, &r)
-                                             : lim_ready_row(row, &r);
-    return ok ? r.label : "";
+    return row_shown(kind, row, &r) ? r.label : "";
 }
 
 /**
@@ -347,14 +371,22 @@ const char *svs_row_supply_label(void)
     return lim_pd_feeds() ? "PD MINI" : TR(RDY_SUPPLY);
 }
 
-void svs_row_rail_text(char *b, size_t n, const char *none)
+bool svs_rail_read(void)
 {
-    if (s.win.voltage) {
-        snprintf(b, n, "%u.%02uV", (unsigned)(s.win.mean_mv / 1000u),
-                 (unsigned)((s.win.mean_mv % 1000u) / 10u));
-    } else {
+    return s.source == SERVO_SOURCE_INA3221 && s.have_win && s.win.voltage
+           && lim_meter_why() == NULL;
+}
+
+void svs_row_rail_text(char *b, size_t n, uint8_t *st, const char *none)
+{
+    if (!svs_rail_read()) {
+        /* The window it left behind is no reading. */
         snprintf(b, n, "%s", none);
+        *st = (uint8_t)RDY_IDLE;
+        return;
     }
+    snprintf(b, n, "%u.%02uV", (unsigned)(s.win.mean_mv / 1000u),
+             (unsigned)((s.win.mean_mv % 1000u) / 10u));
 }
 
 void svs_row_supply_value(char *b, size_t n, uint8_t *st, const char *none)
@@ -366,7 +398,7 @@ void svs_row_supply_value(char *b, size_t n, uint8_t *st, const char *none)
             *st = (uint8_t)RDY_LIVE;
         }
     } else {
-        svs_row_rail_text(head, sizeof(head), none);
+        svs_row_rail_text(head, sizeof(head), st, none);
     }
     rcur_join(b, n, head, rcur_set_a());
 }

@@ -457,16 +457,17 @@ bool test_ready_row(int i, rdy_row_t *r)
             /* The angle node's state: its hinge too steep red (CK_HINGE),
              * the rest amber. */
             angle_node_row(r, false);
+            r->fix = r->st != (uint8_t)RDY_BAD || angle_fixable(r->why);
         }
         return true;
     }
     if (i == TRR_LOG) {
         /* USER LOGS, as the run under way started; no check of the gate
-         * belongs to it.  OFF is amber: the run writes no file. */
+         * belongs to it.  OFF needs nothing: the run writes no file. */
         const bool on = servo_test_running(&s.test)
                             ? !s.test_off
                             : settings_get_bool(SET_LOG_USER);
-        r->st  = (uint8_t)(on ? RDY_OK : RDY_WARN);
+        r->st  = (uint8_t)(on ? RDY_OK : RDY_OPT);
         r->fix = true;
         snprintf(r->value, sizeof(r->value), "%s", ui_on_off(on));
         return true;
@@ -490,7 +491,7 @@ bool test_ready_row(int i, rdy_row_t *r)
         rcur_seq(r->value, sizeof(r->value), true);
     } else if (!running && i == TRR_STEPS && test_needs_hv()) {
         /* A step past 6.0V: the HV warning's hold starts it. */
-        r->st = (uint8_t)RDY_SEQ;
+        r->st = (uint8_t)RDY_WARN;
         ready_set_why(r, TR(SV_TAP_HV));
     } else {
         r->st = (uint8_t)RDY_OK;
@@ -499,7 +500,9 @@ bool test_ready_row(int i, rdy_row_t *r)
     /* The rows a tap fixes: PORT and RANGE always, STEPS refused or past
      * 6.0V, PD MINI's SET A on its keypad unless a text refuses, METER on
      * SETUP while the run would not read the INA3221 nor the model. */
-    r->fix = (i == TRR_PORT || i == TRR_RANGE)
+    r->fix = (i == TRR_PORT && (r->st != (uint8_t)RDY_BAD
+                                || ready_port_fix(r->why)))
+             || i == TRR_RANGE
              || (i == TRR_STEPS && (r->st == (uint8_t)RDY_BAD
                                     || r->why == TR(SV_TAP_HV)))
              || (i == TRR_PD && r->st != (uint8_t)RDY_BAD)

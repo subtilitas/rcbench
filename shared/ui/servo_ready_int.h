@@ -9,13 +9,12 @@
  * The READY card takes the output card's place on RUDDER AUTO, TEST and
  * LIMIT RUN, in the screen's coordinates x 636 to 1016, y 62 to 436:
  *
- *   - READY, the card's title, y 70 to 90;
- *   - up to READY_ROWS_MAX rows of READY_ROW_H (30px) from y 96: a dot,
- *     the label and the state on a raised tag right, the tags of the card
- *     from one left edge (ready_tag_left()).  The dot is green for a row
- *     met, red for one that refuses the hold or drives an output now,
- *     amber for one the hold does itself (`START SWITCHES IT ON`), grey
- *     for one that waits on another;
+ *   - the first line, y 70 to 90 (ready_head()): READY, `1 MISSING: TAP
+ *     METER` behind a cross, RUNNING or ARMED;
+ *   - up to READY_ROWS_MAX rows of READY_ROW_H (30px) from y 96: its
+ *     state's sign (ready_sign.h), the label and the state on a raised tag
+ *     right, the tags of the card from one left edge (ready_tag_left()).
+ *     A row has a cross if and only if it refuses the hold;
  *   - the rail line, y 404 to 424: the meter the function reads, its volts
  *     and amps.
  *
@@ -25,7 +24,7 @@
  * LOGS; a tap on any other row not met names it in the alert band.
  *
  * LIVE, SWEEP and RUDDER show their rows the same way over the output
- * card's controls (servo_drive_ready.c): the title and 3 or 5 rows from
+ * card's controls (servo_drive_ready.c): the first line and 3 or 5 rows from
  * y 96, the SET row with SET V, SET A and the supply's plot, SPEED, the
  * type pill and the buttons under them, the rail line at y 412.  Their
  * footer's middle slot is ARM, which switches the supply on first through
@@ -51,6 +50,7 @@
 #include <stdint.h>
 
 #include "gfx.h"
+#include "ready_sign.h"
 #include "servo_start_seq.h"
 #include "servo_test.h"
 #include "touch_types.h"
@@ -89,19 +89,6 @@ extern "C" {
 /** @brief The least room between the label's column and a tag, px. */
 #define READY_TAG_GAP 6
 
-/** @brief A row's state, as its dot and its value's colour show it. */
-typedef enum {
-    RDY_OK = 0, /**< met: green                                     */
-    RDY_LIVE,   /**< met, and an output live through it: red dot    */
-    RDY_SEQ,    /**< the hold does it: amber                        */
-    RDY_BAD,    /**< refuses the hold: red                          */
-    RDY_IDLE,   /**< waits on a row above it: grey                  */
-    RDY_WARN,   /**< amber dot and value: the operator's to look at,
-                     refusing nothing (no pin, no reading), or the
-                     meter's channel being set, which refuses the
-                     hold until it is over                          */
-} rdy_state_t;
-
 /** @brief What a row's text names when a step of the sequence fails on
  *         it: the supply, the PD mini, PORT PWM, ARM, or the step under
  *         way. */
@@ -119,7 +106,10 @@ typedef struct {
     const char *label;     /**< the label, in the language showing         */
     const char *why;       /**< the gate's whole text for SEQ and BAD; NULL */
     char        value[64]; /**< the state on the right                     */
-    bool        fix;       /**< a tap takes a fix                          */
+    bool        fix;       /**< a tap takes a fix; of a red row, one that
+                                can mend it                                */
+    bool        on;        /**< KST's and HITEC's supply row: the output is
+                                on, and a tap switches it off              */
 } rdy_row_t;
 
 /** @brief The card's and the sequence's state, the member `rdy` of the
@@ -234,6 +224,41 @@ void ready_draw_tag(gfx_canvas_t *c, int x, int r, int y, bool pressed);
 /** @brief The rail line alone, as the meter's readings move.
  *  @param c the canvas */
 void ready_render_rail(gfx_canvas_t *c);
+/* --- servo_ready_line.c: the first line ------------------------------------ */
+
+/** @brief What the card's first line says. */
+typedef enum {
+    READY_SAY_READY = 0, /**< START takes a press                          */
+    READY_SAY_MISSING,   /**< it takes none: how many reasons, and one     */
+    READY_SAY_RUNNING,   /**< what START began, or its steps, are under way */
+    READY_SAY_ARMED,     /**< the bench is ARMED and nothing is missing    */
+} ready_say_t;
+
+/** @brief The first line's parts. */
+typedef struct {
+    uint8_t say;      /**< ready_say_t                                     */
+    uint8_t missing;  /**< the red rows, and one for a reason of no row    */
+    bool    tap;      /**< a tap on what @c name names can mend it         */
+    char    name[24]; /**< the first a tap can mend, else the first        */
+} ready_head_t;
+
+/**
+ * @brief Why the START of the function shown refuses a press now: ARM +
+ *        START's gate, ARM's, or CONNECT's on KST and HITEC.
+ * @return the reason; NULL where it takes one, and while a press stops what
+ *         runs, disarms, or a session holds the port
+ */
+const char *ready_start_why(void);
+/** @brief The first line as it stands.  @param h receives it */
+void ready_head(ready_head_t *h);
+/** @brief The first line's text.  @param h the line @param buf receives it
+ *  @param n its size  @return @p buf */
+const char *ready_head_text(const ready_head_t *h, char *buf, size_t n);
+/** @brief Whether the PORT list can mend a red PORT row: it opens, and
+ *         another port ends the reason.  @param why the row's reason
+ *  @return true then */
+bool ready_port_fix(const char *why);
+
 /** @brief One number for what the card shows but the rail line.
  *  @return the number */
 uint32_t ready_sig(void);
@@ -631,6 +656,12 @@ bool prog_ready_shown(void);
 /** @brief KST's or HITEC's row @p i.  @param i the row @param r receives
  *  it  @return false past the last or on another screen */
 bool prog_ready_row(int i, rdy_row_t *r);
+/** @brief Why CONNECT starts nothing on the screen shown (prog_session_t).
+ *  @return the reason; NULL where it takes a press or holds the port */
+const char *prog_ready_why(void);
+/** @brief Whether the session's CONNECT, read, write or LEAVE is on its
+ *         way.  @return true then */
+bool prog_ready_busy(void);
 /** @brief A tap on row @p i: PORT's list, SERIES' list, the supply off
  *         while its row reads ON, or the row's reason in the alert band.
  *         @param i the row */

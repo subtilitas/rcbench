@@ -477,7 +477,7 @@ bool rauto_ready_row(int i, rdy_row_t *r)
                             i == RAR_SUPPLY);
     } else if (mine != NULL) {
         /* The whole text for the band, its tag on the row. */
-        r->st = (uint8_t)(g.waits ? RDY_WARN : RDY_BAD);
+        r->st = (uint8_t)RDY_BAD;
         ready_set_why(r, mine);
     } else if (i == RAR_PWM && !s.drive_pwm && svs_bench_safe()
                && !nr_on()) {
@@ -497,10 +497,12 @@ bool rauto_ready_row(int i, rdy_row_t *r)
      * (the servo profile) always, METER on SETUP, ZERO with a reading, the
      * PD mini's caps on SUPPLY's LIMITS, SET A on its keypad while the row
      * shows it and is neither red nor waiting on PORT. */
-    r->fix = (i == RAR_PORT || i == RAR_SERVO || i == RAR_ANGLE
-              || i == RAR_RANGE)
-             || ((i == RAR_METER || i == RAR_ZERO)
-                 && r->st == (uint8_t)RDY_BAD)
+    const bool bad = r->st == (uint8_t)RDY_BAD;
+    r->fix = (i == RAR_PORT && (!bad || ready_port_fix(r->why)))
+             || i == RAR_SERVO || i == RAR_RANGE
+             || (i == RAR_ANGLE && (!bad || angle_fixable(r->why)))
+             || (i == RAR_METER && bad && !lim_meter_settles(r->why))
+             || (i == RAR_ZERO && bad && enc_shown())
              || (i == RAR_SUPPLY && svs_row_supply_fix(r->st, r->why));
     return true;
 }

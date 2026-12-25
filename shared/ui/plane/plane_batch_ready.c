@@ -494,6 +494,7 @@ static void supply_row(void)
     const bool bad = supply_why(&f, why, sizeof(why));
     pb_check_t *r = pb_check(TR(PB_L_SUPPLY), why, bad);
     r->warn = !bad && why[0] != '\0';
+    r->idle = strcmp(f.text, "--") == 0;    /* its meter is silent */
     r->keep = true;
     (void)snprintf(r->value, sizeof(r->value), "%s", f.text);
     if (f.on_mv != 0u && servo_run_kind() != SERVO_RUN_TEST) {

@@ -375,7 +375,7 @@ static bool reads_now(void)
  * @param b where it goes
  * @param n its size
  * @param st receives RDY_LIVE where an output is live through it, RDY_IDLE
- *        where the row means nothing for this target
+ *        where the row means nothing for this target or the meter is silent
  */
 static void met_value(int i, char *b, size_t n, uint8_t *st)
 {
@@ -407,7 +407,7 @@ static void met_value(int i, char *b, size_t n, uint8_t *st)
         (void)sensors_rows_meter(b, n);
         break;
     case LRR_RAIL:
-        svs_row_rail_text(b, n, "--");
+        svs_row_rail_text(b, n, st, "--");
         break;
     case LRR_RANGE:
         snprintf(b, n, "%u-%uus", (unsigned)s.min_us, (unsigned)s.max_us);
@@ -463,6 +463,14 @@ bool lim_ready_row(int i, rdy_row_t *r)
             /* The angle node's state: its hinge too steep red (LK_HINGE),
              * the rest amber. */
             angle_node_row(r, false);
+            /* A configuration's first move without an angle (LK_FIRST). */
+            svs_gate_row_t g;
+            svs_gate_row(SERVO_RUN_LIMIT, i, &g);
+            if (g.why != NULL && r->st != (uint8_t)RDY_BAD) {
+                r->st = (uint8_t)RDY_BAD;
+                ready_set_why(r, g.why);
+            }
+            r->fix = r->st != (uint8_t)RDY_BAD || angle_fixable(r->why);
         }
         return true;
     }
@@ -485,7 +493,7 @@ bool lim_ready_row(int i, rdy_row_t *r)
                             i == LRR_SUPPLY);
     } else if (mine != NULL) {
         /* The whole text for the band, its tag on the row. */
-        r->st = (uint8_t)(g.waits ? RDY_WARN : RDY_BAD);
+        r->st = (uint8_t)RDY_BAD;
         ready_set_why(r, mine);
     } else {
         r->st = (uint8_t)RDY_OK;
@@ -494,8 +502,11 @@ bool lim_ready_row(int i, rdy_row_t *r)
     /* The rows a tap fixes: PORT, SERVO and RANGE always, METER on SETUP,
      * the PD mini's caps on SUPPLY's LIMITS, the supply's current limit on
      * its keypad while the row is not red and shows one. */
-    r->fix = (i == LRR_PORT || i == LRR_SERVO || i == LRR_RANGE)
-             || (i == LRR_METER && r->st == (uint8_t)RDY_BAD)
+    r->fix = (i == LRR_PORT && (r->st != (uint8_t)RDY_BAD
+                                || ready_port_fix(r->why)))
+             || i == LRR_SERVO || i == LRR_RANGE
+             || (i == LRR_METER && r->st == (uint8_t)RDY_BAD
+                 && !lim_meter_settles(r->why))
              || (i == LRR_SUPPLY && svs_row_supply_fix(r->st, r->why));
     return true;
 }

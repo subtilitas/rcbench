@@ -18,6 +18,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "ready_judge.h"
 #include "servo_rig.h"
 
 #include "sense_link.h"
@@ -282,6 +283,7 @@ static inline void bench_frames(uint32_t ms)
         scr->tick(0.02f);
         bench_drain();
     }
+    ready_judge();
 }
 
 /* Frames drawn as the panel draws them, 20ms each, so the flashes a hold

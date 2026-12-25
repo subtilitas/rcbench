@@ -77,7 +77,7 @@ TEST_CASE(the_session_has_no_close_and_the_home_tag_closes_it)
     CHECK(!hitec_panel_is_open());
 }
 
-/* A PROG PORT: PORT met, SERVO not connected.  OUTPUTS: PORT red with no
+/* A PROG PORT: PORT met, SERVO red while no IOmcu answers.  OUTPUTS: PORT red with no
  * PROG PORT, the supply waiting on it, and a tap opens the PORT list. */
 TEST_CASE(the_card_names_the_port_and_outputs_is_red)
 {
@@ -91,9 +91,10 @@ TEST_CASE(the_card_names_the_port_and_outputs_is_red)
         CHECK_STR_EQ(r.value, lang == (int)UI_LANG_DE ? "PROG-PORT 1 PWM AUS"
                                                       : "PROG PORT 1 PWM OFF");
         r = row(PRR_SERVO);
-        CHECK_EQ(r.st, (uint8_t)RDY_IDLE);
-        CHECK_STR_EQ(r.value, TR(PRR_NOT_CONN));
+        CHECK_EQ(r.st, (uint8_t)RDY_BAD);
+        CHECK_STR_EQ(r.value, TR(RDY_TAG_NO_LINK));
 
+        settings_set(SET_SERVO_TARGET, 0.0f);
         servo_screen_set_drive(0u, 0u, false);
         r = row(PRR_PORT);
         CHECK_EQ(r.st, (uint8_t)RDY_BAD);

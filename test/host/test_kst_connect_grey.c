@@ -22,6 +22,7 @@
 #include "servo_ready_int.h"
 #include "band_rig.h"
 #include "prog_page_rig.h"
+#include "ready_judge.h"
 
 /** @brief The fill of CONNECT, 3px in at its left edge.  @return the pixel */
 static gfx_color_t connect_px(void)

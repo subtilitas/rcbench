@@ -7,7 +7,7 @@
  * line:
  *
  *   - PORT: what the tester drives.  Red with OUTPUTS, which no programmer
- *     works on; a red dot while the session holds the port.  A tap opens
+ *     works on; a bolt while the session holds the port.  A tap opens
  *     the PORT list, which a held port locks with its reason in the alert
  *     band.
  *   - SERIES, HITEC only: D SERIES or CLASSIC, the series the next CONNECT
@@ -15,15 +15,20 @@
  *     while the page holds the port it shows the session's series and a
  *     tap names why it takes no pick.
  *   - the supply the session's CONNECT switches: PROG 5V on the rbmod
- *     carrier, PD MINI where one answers, SUPPLY otherwise.  Amber `ON AT
- *     CONNECT` while it is off, a red dot `ON` while it is on, and then a
+ *     carrier, PD MINI where one answers, SUPPLY otherwise.  `ON AT
+ *     CONNECT` while it is off, `ON` with a bolt while it is on, and then a
  *     tap switches it off as OUTPUT OFF and PROG 5V OFF do (the ports' 5V
  *     not while a port holds it); KST with no supply the bench switches
  *     reads `OFF, ON BY HAND` in amber.  The carrier's input supply low
- *     (prog5v_box_input_low_mv()) reads `INPUT 5.1V < 15V` in red, and
- *     CONNECT is refused with it.
+ *     (prog5v_box_input_low_mv()) reads `INPUT 5.1V < 15V` in red, on
+ *     or off, and CONNECT is refused with it.
  *   - SERVO: the servo read, its model or type; amber while the port is
- *     the session's and nothing is read, grey before CONNECT.
+ *     the session's and nothing is read, grey before CONNECT, red with a
+ *     reason against CONNECT that is neither the port's nor the supply's:
+ *     STOP latched, ARMED, no IOmcu.
+ *
+ * A row is red if and only if CONNECT starts nothing: the reasons are the
+ * session's (prog_session_t), which greys CONNECT with the same ones.
  *
  * Nothing on the card switches an output on: the session over the left
  * card does, with its own CONNECT, LEAVE and holds.  A tap on a row that
@@ -106,6 +111,15 @@ static bool pd_on(void)
     return supply_screen_output_on();
 }
 
+/** @brief A supply row whose output is on: a tap switches it off.
+ *  @param r the row */
+static void supply_on(rdy_row_t *r)
+{
+    r->st = (uint8_t)RDY_LIVE;
+    r->on = true;
+    snprintf(r->value, sizeof(r->value), "%s", ui_on_off(1));
+}
+
 /**
  * @brief The supply row: what CONNECT switches, and whether it is on.
  * @param ps the session
@@ -117,15 +131,7 @@ static void supply_row(const prog_session_t *ps, rdy_row_t *r)
     case PROG_SES_5V:
         r->label = "PROG 5V";
         if (prog5v_box_on()) {
-            r->st = (uint8_t)RDY_LIVE;
-            /* On from a low input: the input names itself, the tap stays
-             * the OFF. */
-            if (prog5v_box_input_tag(r->value, sizeof(r->value))[0] == '\0') {
-                snprintf(r->value, sizeof(r->value), "%s", ui_on_off(1));
-            }
-        } else if (prog5v_box_input_why() != NULL) {
-            r->st = (uint8_t)RDY_BAD;
-            ready_set_why(r, prog5v_box_input_why());
+            supply_on(r);
         } else {
             r->st = (uint8_t)RDY_SEQ;
             r->why = TR(PRR_5V_WHY);
@@ -135,11 +141,7 @@ static void supply_row(const prog_session_t *ps, rdy_row_t *r)
     case PROG_SES_PD_MINI:
         r->label = "PD MINI";
         if (pd_on()) {
-            r->st = (uint8_t)RDY_LIVE;
-            snprintf(r->value, sizeof(r->value), "%s", ui_on_off(1));
-        } else if (ps->supply_why != NULL) {
-            r->st = (uint8_t)RDY_BAD;
-            ready_set_why(r, ps->supply_why);
+            supply_on(r);
         } else {
             r->st = (uint8_t)RDY_SEQ;
             snprintf(s_pr.why, sizeof(s_pr.why), TR(PRR_PD_WHY),
@@ -152,7 +154,7 @@ static void supply_row(const prog_session_t *ps, rdy_row_t *r)
     default:
         r->label = TR(RDY_SUPPLY);
         if (ps->by_hand && !ps->held) {
-            r->st = (uint8_t)RDY_SEQ;
+            r->st = (uint8_t)RDY_WARN;      /* the operator's, by hand */
             r->why = TR(PRR_HAND_WHY);
             snprintf(r->value, sizeof(r->value), "%s", TR(PRR_BY_HAND));
         } else {
@@ -165,20 +167,14 @@ static void supply_row(const prog_session_t *ps, rdy_row_t *r)
 
 /**
  * @brief The PORT row on a servo node port: `NODE S3`, red with why CONNECT
- *        is refused there, a red dot while the session holds it.
+ *        is refused there, a bolt while the session holds it.
  * @param ps the session
  * @param r  the row, its label set
  */
 static void node_port_row(const prog_session_t *ps, rdy_row_t *r)
 {
     (void)prog_node_name(r->value, sizeof(r->value));
-    const char *why = prog_node_why();
-    if (why != NULL) {
-        r->st = (uint8_t)RDY_BAD;
-        ready_set_why(r, why);
-    } else {
-        r->st = (uint8_t)(ps->held ? RDY_LIVE : RDY_OK);
-    }
+    r->st = (uint8_t)(ps->held ? RDY_LIVE : RDY_OK);
 }
 
 /**
@@ -192,8 +188,7 @@ static void node_supply_row(const prog_session_t *ps, rdy_row_t *r)
 {
     r->label = TR(PNP_RAIL);
     if (prog_node_port_on()) {
-        r->st = (uint8_t)RDY_LIVE;
-        snprintf(r->value, sizeof(r->value), "%s", ui_on_off(1));
+        supply_on(r);
         return;
     }
     r->st = (uint8_t)RDY_SEQ;
@@ -256,6 +251,33 @@ static void series_row(const prog_session_t *ps, rdy_row_t *r)
     r->why = held ? TR(PRR_SERIES_HELD) : NULL;
 }
 
+/**
+ * @brief A row with its part of why CONNECT starts nothing: red with it.
+ * @param r the row, filled in
+ * @param why the row's part; NULL leaves the row as it is
+ */
+static void refused(rdy_row_t *r, const char *why)
+{
+    if (why != NULL) {
+        r->st = (uint8_t)RDY_BAD;
+        ready_set_why(r, why);
+    }
+}
+
+const char *prog_ready_why(void)
+{
+    prog_session_t ps;
+    session_now(&ps);
+    return ps.why;
+}
+
+bool prog_ready_busy(void)
+{
+    prog_session_t ps;
+    session_now(&ps);
+    return ps.busy;
+}
+
 bool prog_ready_row(int i, rdy_row_t *r)
 {
     if (r == NULL || i < 0 || i >= prog_ready_count()) {
@@ -271,15 +293,14 @@ bool prog_ready_row(int i, rdy_row_t *r)
         if (prog_node_k() != 0u) {
             node_port_row(&ps, r);
         } else if (s.drive_target == 0u) {
-            r->st = (uint8_t)RDY_BAD;
+            r->st = (uint8_t)RDY_IDLE;
             ready_set_why(r, TR(KP_NEED_TARGET_2));      /* NO PROG PORT */
-        } else if (ps.port_why != NULL) {
-            r->st = (uint8_t)RDY_BAD;
-            ready_set_why(r, ps.port_why);
         } else {
             r->st = (uint8_t)(ps.held ? RDY_LIVE : RDY_OK);
             (void)ready_port_line(r->value, sizeof(r->value));
         }
+        refused(r, ps.port_why);
+        r->fix = ps.port_why == NULL || ready_port_fix(ps.port_why);
         return true;
     case PRR_SERIES:
         series_row(&ps, r);
@@ -287,15 +308,14 @@ bool prog_ready_row(int i, rdy_row_t *r)
     case PRR_SUPPLY:
         if (prog_node_k() != 0u) {
             node_supply_row(&ps, r);
-            return true;
-        }
-        if (s.drive_target == 0u) {
+        } else if (s.drive_target == 0u) {
             r->label = TR(RDY_SUPPLY);
             r->st = (uint8_t)RDY_IDLE;
             snprintf(r->value, sizeof(r->value), "--");
-            return true;
+        } else {
+            supply_row(&ps, r);
         }
-        supply_row(&ps, r);
+        refused(r, ps.supply_why);  /* one that is on keeps its tap, OFF */
         return true;
     default:
         r->label = TR(SVH_SERVO);
@@ -307,7 +327,7 @@ bool prog_ready_row(int i, rdy_row_t *r)
             r->st = (uint8_t)RDY_SEQ;
             snprintf(r->value, sizeof(r->value), "%s", TR(PRR_BUSY));
         } else if (ps.held) {
-            r->st = (uint8_t)RDY_SEQ;
+            r->st = (uint8_t)RDY_WARN;      /* READ ALL is a tap to come */
             r->why = TR(PRR_READ_WHY);
             snprintf(r->value, sizeof(r->value), "%s", TR(PRR_NOT_READ));
         } else {
@@ -317,6 +337,7 @@ bool prog_ready_row(int i, rdy_row_t *r)
                          ? TR(PRR_CONN_WHY) : TR(PRR_CONN_HOLD_WHY);
             snprintf(r->value, sizeof(r->value), "%s", TR(PRR_NOT_CONN));
         }
+        refused(r, ps.servo_why);
         return true;
     }
 }
@@ -338,9 +359,9 @@ void prog_ready_tap(int i)
         svs_series_open();
         return;
     }
-    if (kind == PRR_SUPPLY && r.st == (uint8_t)RDY_LIVE) {
-        /* A red dot is an output on: a tap switches it off, as OUTPUT OFF
-         * and PROG 5V OFF do; the ports' 5V not while a port holds it. */
+    if (kind == PRR_SUPPLY && r.on) {
+        /* An output that is on: a tap switches it off, as OUTPUT OFF and
+         * PROG 5V OFF do; the ports' 5V not while a port holds it. */
         prog_session_t ps;
         session_now(&ps);
         if (prog_node_k() != 0u) {
@@ -373,7 +394,7 @@ bool prog_ready_stops_at(int x, int y)
 {
     rdy_row_t r;
     const int i = prog_ready_at(PRR_SUPPLY);
-    return prog_ready_row(i, &r) && r.st == (uint8_t)RDY_LIVE
+    return prog_ready_row(i, &r) && r.on
            && gfx_rect_contains(ready_row_rect(i), x, y);
 }
 

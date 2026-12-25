@@ -50,8 +50,6 @@
 /** @brief The card's inner column. */
 #define RDY_X (RCARD_X + 12)
 #define RDY_W (RCARD_W - 24) /**< Its width: 356px. */
-/** @brief The dot's radius, px. */
-#define DOT_R  5
 #define DOT_DX 5 /**< The center's offset, px. */
 /** @brief A tag's width past its text: the text's room each side and the
  *         slanted end, px. */
@@ -62,7 +60,7 @@ _Static_assert(READY_ROW_Y + READY_ROWS_MAX * READY_ROW_H <= READY_RAIL_Y,
 _Static_assert(READY_RAIL_Y + 20 + 8 <= CARD_FLOOR,
                "the rail line ends inside the card");
 _Static_assert(18 + READY_LABEL_W + READY_VALUE_W <= RDY_W,
-               "the dot, the label and the value fit the column");
+               "the sign, the label and the value fit the column");
 _Static_assert(18 + READY_LABEL_W + READY_TAG_GAP
                    + (READY_VALUE_W / SV_CELL) * SV_CELL + TAG_EXTRA
                    <= RDY_W,
@@ -201,6 +199,19 @@ static const rdy_tag_t k_tags[] = {
     TAG_LINE(PC_REFUSED, RDY_TAG_REFUSED),
     TAG_UI(PC_OLD_IOMCU, RDY_TAG_OLD_IOMCU),
     TAG_UI(PC_OLD_IOMCU_RBMOD, RDY_TAG_OLD_IOMCU),
+    /* KST's and HITEC's own reasons against a CONNECT. */
+    TAG_LINE(OUT_PORT_NOT_READ, RDY_TAG_PINS_UNREAD),
+    TAG_LINE(KP_NEED_TARGET, PRR_NO_PORT),
+    TAG_LINE(KP_ST_DOWN, RDY_TAG_NO_LINK),
+    TAG_LINE(KP_ST_NO_PAGE, RDY_TAG_OLD_IOMCU),
+    TAG_LINE(HP_NO_PAGE, RDY_TAG_OLD_IOMCU),
+    TAG_LINE(KP_STATE_SYNC, RDY_TAG_SYNC),
+    TAG_LINE(HP_HELD_OTHER, RDY_TAG_PORT_HELD),
+    TAG_LINE(HP_STOP_LATCHED, RDY_TAG_STOP),
+    TAG_LINE(KP_M_NEED_DISARM, RDY_TAG_BENCH_ARMED),
+    TAG_LINE(HP_RX_PENDING, RDY_TAG_RX_MODE),
+    TAG_LINE(KP_M_SUPPLY_CAPS, RDY_TAG_SUPPLY_CAPS),
+    TAG_LINE(KP_R_SUPPLY_LOW, RDY_TAG_BELOW_4V8),
     TAG_LINE(PNP_WHY_TUNNEL, RDY_TAG_TUNNEL),
     TAG_LINE(PNP_WHY_SNAP, SND_ROW_NOT_READ),
     TAG_LINE(PNP_WHY_NO_PORT, SND_ROW_NO_PROG),
@@ -587,39 +598,6 @@ gfx_rect_t ready_rail_rect(void)
 }
 
 /**
- * @brief The colour of a row's dot.
- * @param st the row's rdy_state_t
- * @return the colour
- */
-static gfx_color_t dot_color(uint8_t st)
-{
-    switch ((rdy_state_t)st) {
-    case RDY_OK:   return ui_theme_color(UI_C_OK);
-    case RDY_LIVE:
-    case RDY_BAD:  return ui_theme_color(UI_C_DANGER);
-    case RDY_SEQ:
-    case RDY_WARN: return ui_theme_color(UI_C_WARN);
-    default:       return ui_theme_color(UI_C_TEXT_FAINT);
-    }
-}
-
-/**
- * @brief The colour of a row's value.
- * @param st the row's rdy_state_t
- * @return the colour
- */
-static gfx_color_t value_color(uint8_t st)
-{
-    switch ((rdy_state_t)st) {
-    case RDY_SEQ:
-    case RDY_WARN: return ui_theme_color(UI_C_WARN);
-    case RDY_BAD:  return ui_theme_color(UI_C_DANGER);
-    case RDY_IDLE: return ui_theme_color(UI_C_TEXT_FAINT);
-    default:       return ui_theme_color(UI_C_TEXT);
-    }
-}
-
-/**
  * @brief A row's value as the card shows it: cut after its last whole
  *        word that fits @p cells, mid-word for a first word longer.  A
  *        tap on the row shows it whole.
@@ -698,7 +676,7 @@ void ready_draw_tag(gfx_canvas_t *c, int x, int r, int y, bool pressed)
 }
 
 /**
- * @brief Row @p i drawn: its ground, dot, label and its value on a tag
+ * @brief Row @p i drawn: its ground, sign, label and its value on a tag
  *        from @p left, the value cut to its 20 cells.
  * @param c the canvas
  * @param i the row
@@ -715,8 +693,7 @@ static void draw_row(gfx_canvas_t *c, int i, int left)
                   ui_theme_color(s.rdy.pressed == i ? UI_C_PANEL_HI
                                                     : UI_C_PANEL));
     const int ty = a.y + (READY_ROW_H - 20) / 2;
-    gfx_fill_circle(c, RDY_X + DOT_DX, a.y + READY_ROW_H / 2, DOT_R,
-                    dot_color(r.st));
+    ready_sign_draw(c, RDY_X + DOT_DX, a.y + READY_ROW_H / 2, r.st);
     gfx_text(c, RDY_X + 18, ty, r.label, SV_FONT_LABEL,
              ui_theme_color(UI_C_TEXT_DIM), 1);
     ready_draw_tag(c, left, RDY_X + RDY_W,
@@ -724,7 +701,27 @@ static void draw_row(gfx_canvas_t *c, int i, int left)
     char v[64];
     cut_value(r.value, READY_VALUE_CELLS, v, sizeof(v));
     gfx_text(c, left + READY_TAG_PAD, ty, v, SV_FONT_LABEL,
-             value_color(r.st), 1);
+             ui_theme_color((ui_color_id_t)ready_look(r.st)->value), 1);
+}
+
+/**
+ * @brief The first line: white behind a cross while something is missing,
+ *        so that it reads without its colour, else in the accent.
+ * @param c the canvas
+ */
+static void draw_head(gfx_canvas_t *c)
+{
+    ready_head_t h;
+    char line[64];
+    ready_head(&h);
+    const bool missing = h.say == (uint8_t)READY_SAY_MISSING;
+    if (missing) {
+        ready_sign_draw(c, RDY_X + DOT_DX, READY_TITLE_Y + 10,
+                        (uint8_t)RDY_BAD);
+    }
+    gfx_text(c, missing ? RDY_X + 18 : RDY_X, READY_TITLE_Y,
+             ready_head_text(&h, line, sizeof(line)), SV_FONT_LABEL,
+             ui_theme_color(missing ? UI_C_TEXT : UI_C_ACCENT), 1);
 }
 
 /* ------------------------------------------------------- the rail line */
@@ -755,8 +752,7 @@ void ready_render(gfx_canvas_t *c)
     const gfx_rect_t a = ready_card_rect();
     gfx_fill_rect(c, a.x + 1, a.y + 1, a.w - 2, a.h - 2,
                   ui_theme_color(UI_C_PANEL));
-    gfx_text(c, RDY_X, READY_TITLE_Y, TR(RDY_TITLE), SV_FONT_LABEL,
-             ui_theme_color(UI_C_ACCENT), 1);
+    draw_head(c);
     /* One left edge for every tag: the widest value's. */
     const int left = ready_tag_left();
     for (int i = 0; i < ready_count(); ++i) {
@@ -788,6 +784,13 @@ uint32_t ready_sig(void)
         for (const char *p = r.label; *p != '\0'; ++p) {
             h = (h ^ (uint8_t)*p) * 16777619u;
         }
+    }
+    ready_head_t head;
+    ready_head(&head);
+    h = (h ^ head.say) * 16777619u;
+    h = (h ^ head.missing ^ (head.tap ? 0x100u : 0u)) * 16777619u;
+    for (const char *p = head.name; *p != '\0'; ++p) {
+        h = (h ^ (uint8_t)*p) * 16777619u;
     }
     h = (h ^ (uint32_t)(s.rdy.pressed + 1)) * 16777619u;
     return h;
