@@ -209,9 +209,28 @@ TEST_CASE(the_splash_draws_whole_then_only_its_bar_and_names_the_role)
     CHECK_EQ(nss_render(&d, &c, &m, &t), 1);
 }
 
+TEST_CASE(the_screen_of_an_image_without_its_gate_fits)
+{
+    static const int ids[] = { NSS_T_BAD_FW, NSS_T_BAD_OFF, NSS_T_BAD_FLASH };
+    gfx_canvas_t c;
+    gfx_canvas_init(&c, s_fb, NSS_W, NSS_H, 0);
+    for (uint8_t lang = RCNODE_LANG_EN; lang <= RCNODE_LANG_DE; ++lang) {
+        int warn = 0;
+        for (size_t k = 0; k < sizeof ids / sizeof ids[0]; ++k) {
+            CHECK(gfx_text_width(&gfx_font_10x20, nss_text(ids[k], lang), 1) <= NSS_W);
+        }
+        nsp_draw_refused(&c, lang);
+        for (int i = 0; i < NSS_W * NSS_H; ++i) {
+            warn += s_fb[i] == NUI_C_WARN;
+        }
+        CHECK(warn > 100);
+    }
+}
+
 int main(void)
 {
     RUN(the_splash_lasts_10s_with_a_menu_button_of_200_by_52);
+    RUN(the_screen_of_an_image_without_its_gate_fits);
     RUN(a_panel_linking_does_not_end_the_splash_but_a_live_output_does);
     RUN(power_read_and_live_ends_the_splash_while_another_page_is_unread);
     RUN(a_tap_on_the_splash_button_opens_menu_with_or_without_a_link);

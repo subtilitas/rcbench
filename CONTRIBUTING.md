@@ -136,6 +136,9 @@ A change fails if:
   (`tools/module_sources.py --check`), is not compiled into the host suite, or
   is linked by no test, or the coverage figure in `README.md` or `README-de.md` is more
   than 1 percentage point from the measurement;
+- a C file under `firmware/node/main`, `firmware/nodecore`, `firmware/devota` or
+  `firmware/rpbb/core` is neither compiled into the host suite nor named in
+  `NO_HOST_TEST` of `tools/coverage.py`, or is both;
 - a module under `protocols/` breaks a rule of
   [Where code goes](#where-code-goes): `tools/check_protocols.py` names the
   file and the include, the header that does not compile as C11 or C++17,

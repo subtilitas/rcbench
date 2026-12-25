@@ -3545,7 +3545,7 @@ stored NODE S1 to NODE S9 as OUTPUTS.
 Port names. A local port reads `GPIO 4` or `PROG PORT 1`. A node port
 reads `NODE S3` (German `MODUL S3`, 8 characters at most) on the PORT
 button, in the footer, in the list and in the alert band, and
-`SERVO NODE S3 GPIO 18` (German `SERVOMODUL S3 GPIO 18`, 21 characters
+`SERVO NODE S3 GPIO 18` (German `SERVO MODUL S3 GPIO 18`, 22 characters
 at most) where its full name shows, with the GPIO from the node board's
 catalogue. `NODE` never starts a local pin's name. A line of both lists
 the local pins first, then the node ports, then `+N` for those that do
