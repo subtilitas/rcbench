@@ -343,3 +343,11 @@ def test_a_command_is_offered_and_dropped_by_cmd_queue():
             ("DISARM", "atomic_store(&s_disarm_request, true);")):
         part = drop.split(f"case CMDQ_DROP_{bit}:")[1]
         assert act in part.split("break;")[0], bit
+
+
+def test_a_pd_mini_switched_off_in_setup_is_read_until_it_is_off():
+    """The status band's voltage of an output outlasts the switch in SETUP."""
+    body = _function("supply_link_service", "panel_supply.c")
+    assert ("if ((band_supply_page_in_use(&s_supply_link, w.en)"
+            " || !supply_link_settled(&s_supply_link))"
+            ) in " ".join(body.split())
