@@ -510,6 +510,59 @@ packet does not say who asked for the ON that ended: a central tells its
 own end by `what` and by seq_end moving on after its write. The ATT MTU
 has to be 27 or more.
 
+### An OFF pressed on the node
+
+An output switched off by `RAIL OFF`, `PORT OFF` or `ALL OFF` on the node's
+screen is not switched on again by a central until a person held anew. The
+node tells a new hold by its time: a hold of 2s that begins after the press
+reaches the node 2000ms after it at the earliest, over any link and from a
+panel of any release. The node waits 2500ms (`NSG_OFF_MS`): a hold that ran as
+the OFF was pressed arrives after the 2000ms by the way over the link. What
+arrives before the 2500ms is refused.
+
+The panel ends its own holds: with the node's next frame that counts the press
+(every 100ms) every 2s hold that runs on the panel ends without a command, and
+so does one begun in the 500ms after it. The band reads `The hold ended: an OFF
+was pressed on the servo node. Hold again.`
+
+| What arrives after the press | Result |
+| --- | --- |
+| SRV_POWER ON for the output within 2500ms | refused, why 4 (OFF OWED) |
+| the same while the grant of a run stands, the panel's or the RUN card's | refused until the next grant, however long the run goes on |
+| SRV_GRANT for the port within 2500ms: the next port of a row, or a hold that ran at the press | refused |
+| a tunnel WRITE of KST ENTER or REBOOT, Hitec POWER, ESC wire ENTER or YGE ENTER, while a programming port's output is kept off | CLOSED 5; CLOSE, LEAVE and ABORT pass |
+| SRV_SETMV above the set point in force, while a run's grant stands, after `RAIL OFF` or `ALL OFF` | refused, why 16 |
+| the THROTTLE | goes to 0 with the press; each SRV_THR after it is taken as 0. Freed by an ARM, it starts with an SRV_THR of 0 |
+
+`RAIL OFF` and `ALL OFF` count for the rail, all 9 ports and the THROTTLE,
+`PORT OFF` for its port and for a THROTTLE that port carries. The THROTTLE is
+free again with an ARM or a RUN card held on the node, or with a bonded
+central's SRV_ARM 2500ms after the press or later. The panel sends 0 from then on
+in a motor run too, and the band reads `THE MOTOR STAYS AT 0: AN OFF WAS
+PRESSED ON THE SERVO NODE. GO SAFE, THEN ARM AGAIN`. The grant stands and the
+node stays ARMED, so no STOP is latched. An ON held on the node's own screen
+is taken at once.
+
+Current limitations:
+
+- Without a run's grant a panel that does not read bits 14 and 15 of the frame can go on with a CONNECT or
+  a set-up and ask an ON more than 2500ms after the press: that ON is taken.
+- With a panel up to release 0.24.1-rc7 a hold that ran at the press ends as an
+  error with STOP, and its motor stays at 0 without a reason shown.
+- A panel that does not read the bits does not end its hold either. The node refuses that hold's
+  SRV_GRANT within 2500ms, and the panel latches STOP; an SRV_GRANT that got no
+  answer for 1000ms is sent again and can arrive later: it is taken.
+- Without a run's grant SRV_SETMV is judged as before: a raise switches
+  nothing on.
+- An ARM or an ON held on another central within the 500ms after the press is
+  refused once, or leaves the THROTTLE at 0: hold again.
+- The frame does not name the output of the press. The panel takes it for the
+  motor's when the rail reads off, a port of the motor goes off within 500ms or
+  was off before with the throttle over 0, or the node's outputs are not read:
+  a `PORT OFF` of another port then takes the motor to 0 too. With the throttle
+  at 0 and the motor's port off before the press the node holds 0 and the panel
+  gives no reason.
+
 ### The channel stream
 
 After SRV_WINREP the node sends every channel's last window and the
@@ -993,7 +1046,7 @@ it on this link. No card opens for this grant. While it stands:
 | SRV_GRANT again with the same bytes | the run's word: its 30000ms start again |
 | SRV_GRANT that differs under the same number, or any other while ARMED | refused; the grant ends |
 | no word of the run for 30000ms, SAFE or ARMED | the grant ends |
-| `RAIL OFF`, `PORT OFF` or `ALL OFF` pressed on the node's screen | the output goes off at once; the panel ends the run, the set-up or the row with the node's next frame (every 100ms), and the grant with it. No STOP is latched, and the next port needs a new hold. An ON already on its way from the panel is still taken and goes off as the run ends |
+| `RAIL OFF`, `PORT OFF` or `ALL OFF` pressed on the node's screen | the output goes off at once; the panel ends the run, the set-up or the row with the node's next frame (every 100ms), and the grant with it. No STOP is latched, and the next port needs a new hold. An ON already on its way from the panel is refused ([An OFF pressed on the node](#an-off-pressed-on-the-node)) |
 | APP MODE off, or the bond gone | the grant ends |
 | the run's end, SRV_ARM, SRV_ACCEPT, STOP on either side, PANEL LOST, the link's end, the IOmcu silent 1000ms | the grant ends |
 

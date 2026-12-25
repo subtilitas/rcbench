@@ -90,6 +90,14 @@ void node_srv_link_poll_now(node_srv_row_t row);
 node_srv_pw_why_t node_srv_link_gate(uint32_t now);
 
 /**
+ * @brief Whether an OFF pressed on the node keeps an output off against a
+ *        central (nsg_off_keeps()).
+ * @param what NODE_SRV_PW_RAIL and port bits.
+ * @return true for one of them.
+ */
+bool node_srv_link_off_keeps(uint16_t what);
+
+/**
  * @brief Whether a raise to @p mv fits the panel's grant (nsg_mv_ok()).
  * @param mv The set point, mV.
  * @return true when it does, or while none stands.

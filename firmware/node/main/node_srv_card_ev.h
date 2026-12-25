@@ -79,6 +79,15 @@ uint8_t nce_safe(const nce_t *c);
 void nce_power_on(const nce_t *c, const srv_ev_t *ev, uint32_t now);
 
 /**
+ * @brief An OFF pressed on the node (nsg_off_here()): what waits to go on
+ *        against it is dropped.
+ * @param c    What it acts on.
+ * @param what NODE_SRV_PW_RAIL and port bits.
+ * @param at   When it was pressed, ms.
+ */
+void nce_off_here(const nce_t *c, uint16_t what, uint32_t at);
+
+/**
  * @brief Each pump before the policy's step: the bond, APP MODE and an ACCEPT
  *        that waits.
  * @param c  What it acts on.

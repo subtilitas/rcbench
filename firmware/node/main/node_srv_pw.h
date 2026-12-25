@@ -197,6 +197,13 @@ void nsp_post_on(nsp_t *s, uint16_t what, node_srv_pw_why_t why);
 bool nsp_drop(nsp_t *s, node_srv_pw_why_t why);
 
 /**
+ * @brief What the ON under way switches (nsp_busy()).
+ * @param s The state.
+ * @return NODE_SRV_PW_RAIL or a port's bit; 0 none.
+ */
+uint16_t nsp_target(const nsp_t *s);
+
+/**
  * @brief Whether an ON is waiting to go out or waiting for the PD mini.
  * @param s The state.
  * @return true when one is.
