@@ -320,9 +320,10 @@ static void draw_setup(gfx_canvas_t *c)
                   !busy && plane_ctl_name()[0] != '\0', true);
     } else {
         const gfx_rect_t r = pl_rect(PLANE_C_DELETE, 0);
-        ui_button_font(c, r, still ? TR(PL_CREATING) : TR(PL_DELETE),
-                       UI_DANGER, pl_pressed(PLANE_C_DELETE, 0), !still,
-                       UI_FONT_BODY);
+        /* As LOGS' DELETE: a filled red button here is STOP RUN's look. */
+        ui_button_ink(c, r, still ? TR(PL_CREATING) : TR(PL_DELETE),
+                      UI_PANEL_HI, UI_DANGER, pl_pressed(PLANE_C_DELETE, 0),
+                      !still, UI_FONT_BODY);
         pl_button(c, PLANE_C_CREATE, 0, TR(PL_DONE), !still, false);
     }
 }

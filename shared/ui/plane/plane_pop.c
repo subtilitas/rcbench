@@ -201,9 +201,12 @@ static void draw_question(gfx_canvas_t *c)
         pl_button(c, PLANE_C_DISCARD, 0, ui_tr(q.discard), true, false);
     }
     if (pl_asks_hold()) {
+        /* DELETE is in the danger colour from the start and brightens. */
+        const bool gone = pl_v.pop == (uint8_t)PLANE_POP_DELETE;
         ui_hold_button(c, pl_rect(PLANE_C_KEEP, 0), ui_tr(q.keep),
-                       UI_PANEL_HI, UI_DANGER, &pl_v.hold, pl_v.hold.down,
-                       true, UI_FONT_BAND);
+                       gone ? UI_DANGER : UI_PANEL_HI,
+                       gone ? gfx_lerp(UI_DANGER, GFX_WHITE, 120) : UI_DANGER,
+                       &pl_v.hold, pl_v.hold.down, true, UI_FONT_BAND);
     } else {
         pl_button(c, PLANE_C_KEEP, 0, ui_tr(q.keep), true,
                   pl_v.pop == (uint8_t)PLANE_POP_LEAVE

@@ -110,6 +110,40 @@ TEST_CASE(rename_refuses_a_name_in_use_and_none_at_all)
     CHECK_STR_EQ(pcard_find("Planes/Discus")->path, "Planes/DISCUS");
 }
 
+/* The fill of a control, left of its words. */
+static gfx_color_t fill_of(plane_ctl_id_t id)
+{
+    const gfx_rect_t r = plane_screen_part(id, 0);
+    return g_fb[(size_t)(UI_BAND_H + r.y + r.h / 2) * UI_PANEL_W
+                + (size_t)r.x + 12u];
+}
+
+/* No filled red button on EDIT PLANE, where BATCH has STOP RUN; the hold on
+ * the card is the red one, and it changes while it is held. */
+TEST_CASE(only_the_hold_that_deletes_is_red)
+{
+    on_edit();
+    draw();
+    CHECK_EQ(fill_of(PLANE_C_DELETE), UI_PANEL_HI);
+    const gfx_rect_t r = plane_screen_part(PLANE_C_DELETE, 0);
+    unsigned ink = 0u;
+    for (int i = 0; i < r.w * r.h; ++i) {
+        ink += g_fb[(size_t)(UI_BAND_H + r.y + i / r.w) * UI_PANEL_W
+                    + (size_t)(r.x + i % r.w)] == UI_DANGER ? 1u : 0u;
+    }
+    CHECK(ink > 100u);
+    tap(PLANE_C_DELETE, 0);
+    draw();
+    CHECK_EQ(fill_of(PLANE_C_KEEP), UI_DANGER);
+    CHECK_EQ(fill_of(PLANE_C_STAY), UI_PANEL_HI);
+    const gfx_rect_t k = plane_screen_part(PLANE_C_KEEP, 0);
+    touch_at(k.x + 40, k.y + 9, TOUCH_EVENT_DOWN);
+    ui_router_tick(1.0f);
+    draw();
+    CHECK(fill_of(PLANE_C_KEEP) != UI_DANGER);
+    touch_at(k.x + 40, k.y + 9, TOUCH_EVENT_UP);
+}
+
 TEST_CASE(delete_asks_once_and_wants_the_hold)
 {
     on_edit();
@@ -307,6 +341,7 @@ int main(void)
 {
     RUN(rename_takes_the_plane_and_its_batch_along);
     RUN(rename_refuses_a_name_in_use_and_none_at_all);
+    RUN(only_the_hold_that_deletes_is_red);
     RUN(delete_asks_once_and_wants_the_hold);
     RUN(a_long_deletion_goes_on_behind_the_list);
     RUN(neither_goes_with_an_output_on_or_a_change_unsaved);
