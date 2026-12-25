@@ -386,7 +386,7 @@ static void choose(uint8_t port)
     CHECK(prog_choice_pick(port));
     for (unsigned k = 0; k < 8u; ++k) {
         g_asked = false;
-        prog_choice_tick();
+        prog_choice_tick(k);
         if (!g_asked) {
             return;
         }
@@ -581,7 +581,7 @@ TEST_CASE(a_hitec_session_on_prog_port_1_takes_gpio_15_on_v1)
                               0u), 0u);
     const uint16_t in[4] = {
         LINK_HT_W_CMD_OF(LINK_HITEC_OP_OPEN, prog_choice_port() - 1u), 1u, 0u,
-        link_kst_crc(st, LINK_HT_W_STAGED) };
+        link_regs_crc(st, LINK_HT_W_STAGED) };
     CHECK_EQ(hitec_port_write(&s_hitec, 0u, 4u, in, 0u), 0u);
     for (unsigned ms = 1; ms < 5000u && g_takes == 0u; ++ms) {
         pico_stub_us += 1000u;

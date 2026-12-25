@@ -32,11 +32,11 @@ _Static_assert((int)SERVO_TEST_AB_E_LIMIT
                           == (int)SERVO_TEST_AB_ERROR + (int)LOG_SITE_RENDER,
                "a reason an error's site, in log_site_t's order");
 
-/** @brief servo_screen_error_from()'s, or NULL. */
+/** @brief servo_screen_error_from()'s two calls, each NULL until it is set. */
 static struct {
     log_event_t (*from)(void); /**< the first STOP or error */
     void (*began)(void);       /**< note from here on       */
-} hook;
+} hook; /**< the panel's side of an error's site */
 
 void servo_screen_error_from(log_event_t (*from)(void), void (*began)(void))
 {

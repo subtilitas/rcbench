@@ -2567,20 +2567,5 @@ void port_list_pick(int value);
  *  @param value the entry's value @param label its label */
 void port_list_refused(int value, const char *label);
 
-/* --- servo_hub.c: the hub's tiles ---------------------------------------- */
-
-struct ui_help_page;
-
-/** @brief The hub drawn: its tiles and footer, the list, or a panel over
- *         the list. @param c the canvas @param buf the buffer */
-void hub_render(gfx_canvas_t *c, int buf);
-/** @brief An event on the hub. @param evt the event */
-void hub_event(const touch_event_t *evt);
-/** @brief The guide's pages on the hub. @return the count */
-int hub_help_count(void);
-/** @brief Page @p i of the hub's guide. @param i the page
- *  @param out the page @return false past the last */
-bool hub_help_page(int i, struct ui_help_page *out);
-
 /* The workbench's own: the strip, the TARGET row, TEST's run cards. */
 #include "servo_workbench_int.h"

@@ -421,7 +421,7 @@ braucht Pulse nach STANDARD und am Prüfstand eine Versorgung, die der Prüfstan
 Bei jedem Ende gehen alle Ausgänge aus, auch nach STEHT GERADE. Die Seite sagt dann SCHALTET AUS,
 und ALLES IST AUS, sobald das gelesen ist. An einem Servomodul heißt das: SAFE, die Schiene aus und
 unter 3.0V, kein Port an. Was nach 2s noch an ist, steht mit STROM IST AN da, und was zu tun ist;
-nach einem Abriss der Verbindung steht STROM NICHT GELESEN da, und das Modul schaltet selbst ab.
+nach einem Abriss der Verbindung steht STROM NICHT AUSGELESEN da, und das Modul schaltet selbst ab.
 
 Von selbst endet der Schritt: nach 10min ohne Berührung, die letzten 60s werden gezählt; bei mehr
 als 1.0A für 1500ms; bei 3.0A in einem Messwert; bei einem Puls, den der IOmcu 300ms lang nicht

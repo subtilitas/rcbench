@@ -1004,9 +1004,7 @@ static void pose_node(const char *what, const char *name)
     } else if (strcmp(what, "note") == 0 || strcmp(what, "owed") == 0) {
         /* What a port had is not known, or waits at another node. */
         uint8_t note[SNP_NOTE_MAX] = { 1u };
-        snp_note_t o;
-        memset(&o, 0, sizeof(o));
-        o.k = 4u;
+        snp_note_t o = { .k = 4u };
         (void)snprintf(o.addr, sizeof(o.addr), "A0:B1:C2:7F:3A:22 P");
         servo_run_node_store(NULL, NULL, note,
                              what[0] == 'n' ? 1u : snp_note_put(&o, note));

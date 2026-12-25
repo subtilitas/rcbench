@@ -1821,7 +1821,7 @@ wird. Sollwerte, die du nach dem Lauf geändert hast, bleiben erhalten.
 | --- | --- |
 | `STOP` | STOP in der Leiste |
 | `Prüfstand SAFE` | DISARM oder alles andere, was den Prüfstand auf SAFE geschaltet hat |
-| `Verbindung verloren` | der Link zum IOmcu ging während des Laufs verloren |
+| `Verbindung verloren` | die Verbindung zum IOmcu ging während des Laufs verloren |
 | `Seite SERVO verlassen` | eine andere Seite wurde geöffnet |
 | `vom Bediener gestoppt` | TEST BEENDEN, ein Finger auf der Skala, ZENTRIEREN, SWEEP, FREIGEBEN, ein Tippen auf einen Sollwert, ein Programmierer, geöffnet aus dem Hub |
 | `Servo-Optionen geändert` | Typ, Pulsrate, Pulse, Trimmung, Weg, Umkehrung oder TEMPO geändert |
