@@ -2525,11 +2525,11 @@ UI_TEXT(CREV_UNREAD, 66,
 UI_TEXT(CREV_UNREAD_OLD, 66,
     "NOT READ: THE IOMCU IS OLDER THAN PROTOCOL 4.61",
     "NICHT AUSGELESEN: DER IOMCU IST ÄLTER ALS PROTOKOLL 4.61")
-/* A notice in the band: the version read at a link-up is another than the
- * panel's port numbers were of. */
+/* A notice in the band: the version read is another than the panel's port
+ * numbers were of, at a link-up or after a settings file was loaded. */
 UI_TEXT(CREV_FOLLOWED, 0,
-    "The carrier counts as V%u now. The port numbers followed, each on its GPIO.",
-    "Der Carrier zählt jetzt als V%u. Die Portnummern sind gefolgt, jede auf ihrem GPIO.")
+    "The port numbers now follow carrier V%u, each on its GPIO.",
+    "Die Portnummern folgen jetzt Carrier V%u, jede auf ihrem GPIO.")
 UI_TEXT(CREV_WHY_LOCKED, 0,
     "The carrier's version changes only at SAFE with every supply off.",
     "Die Carrier-Version wechselt nur bei SAFE und mit allen Versorgungen aus.")

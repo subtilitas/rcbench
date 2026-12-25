@@ -45,8 +45,8 @@ void carrier_rev_feed(board_rev_view_t v, bool live);
  * @brief Once a frame after carrier_rev_feed(): the kept port numbers follow
  *        the version read (ui_board_rev_step()).  Where they move and no tap
  *        here asked for that version, one notice in the band names it: the
- *        record of the IOmcu was lost, its image is older, or it is another
- *        bench.
+ *        record of the IOmcu was lost, its image is older, it is another bench,
+ *        or a settings file of the other version was loaded.
  * @param changed called for each setting whose value moved, or NULL
  * @return true when a number or the version in force moved
  */
