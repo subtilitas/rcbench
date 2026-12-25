@@ -1007,8 +1007,8 @@ jobs:
   # What the suite does not notice in the lines a pull request changes, or a
   # branch run by hand changes against main.  It reports and does not fail on
   # a survivor: the job fails only when the tool cannot run.  Two jobs take
-  # every second mutant each.  A job is bounded at 2100s: a budget of 600s and
-  # five timeouts of 300s.
+  # every second mutant each.  A job is bounded at 3300s: a budget of 600s and
+  # nine timeouts of 300s, three of them for each first build and suite run.
   mutation:
     name: Mutation check of the changed lines (advisory, ${{ matrix.shard }})
     if: >-
@@ -1019,7 +1019,7 @@ jobs:
       matrix:
         shard: [0/2, 1/2]
     runs-on: ubuntu-26.04
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v6
         with:
