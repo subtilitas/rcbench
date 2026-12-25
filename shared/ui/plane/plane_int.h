@@ -87,6 +87,7 @@ typedef enum {
     PL_KEYS_PLANE = 0,  /**< the new plane's name    */
     PL_KEYS_ID,         /**< the chosen servo's id   */
     PL_KEYS_POS,        /**< the position's own name */
+    PL_KEYS_RENAME,     /**< a saved plane's name    */
 } plane_keys_t;
 
 /** @brief The screen's state. */
@@ -106,11 +107,13 @@ typedef struct {
     uint32_t     save_alert;  /**< the band's number of the last save's
                                    refusal, 0 none                      */
     bool         leave_after; /**< the save under way leaves the plane    */
+    char         want[FM_NAME_BUF]; /**< plane_screen_show()'s plane, "" none */
+    int16_t      want_batch; /**< and its batch, under 0 the plane alone  */
     bool         creating;   /**< the save under way is CREATE's          */
     bool         press;      /**< a contact is on a control               */
     uint8_t      press_id;   /**< the contact                             */
     plane_part_t down;       /**< the control                             */
-    ui_hold_t    hold;       /**< OVERWRITE                               */
+    ui_hold_t    hold;       /**< OVERWRITE, DELETE                       */
     ui_textkey_t tk;         /**< the keyboard                            */
     ui_keypad_t  kp;         /**< the keypad                              */
     char         prefix[SERVO_ID_PREFIX_MAX + 2u]; /**< the prefix typed
@@ -133,6 +136,9 @@ void pl_pop_close(void);
 /** @brief Another list or question covers the page.
  *  @param pop What covers it. */
 void pl_pop_open(plane_pop_t pop);
+/** @brief The plane held is gone: LIST, or the plane plane_screen_show()
+ *         asked for. */
+void pl_go_on_list(void);
 /** @brief The home tag's step on PLANE: LIST, or the question. */
 void pl_leave_plane(void);
 /** @brief Bench ports there are: what the IOmcu reports, 4 while it is not
@@ -213,8 +219,17 @@ void pl_save(bool leave);
 /** @brief Whether a question of two or three buttons covers the page.
  *  @return true while one does. */
 bool pl_question(void);
-/** @brief Whether CREATE's save is under way: the plane's name, counts and
- *         target stand still until its answer. @return true while it is. */
+/** @brief Whether the question that shows is answered by a hold: OVERWRITE,
+ *         DELETE. @return true for one. */
+bool pl_asks_hold(void);
+/** @brief RENAME or DELETE of a saved plane: the keyboard or the question; the
+ *         band says why not. @param what PLANE_C_RENAME or _DELETE. */
+void pl_move_tapped(plane_ctl_id_t what);
+/** @brief DELETE's hold is over. */
+void pl_delete(void);
+/** @brief Whether CREATE's save, a rename or a deletion is under way: the
+ *         plane's name, counts and target stand still until its answer.
+ *  @return true while it is. */
 bool pl_locked(void);
 /** @brief SCAN on or off. @param on On. */
 void pl_scan(bool on);
@@ -250,6 +265,12 @@ void pl_draw_plane(gfx_canvas_t *c);
 /** @brief What covers the page (plane_pop.c).
  *  @param c The canvas of the body. */
 void pl_draw_pop(gfx_canvas_t *c);
+/** @brief Why a servo on a port of the bench gets no pulse
+ *         (servo_run_port_refusal()).
+ *  @param port The port, from 1; 0 none.
+ *  @return The text, valid until the next call; NULL for none, and on a servo
+ *          node. */
+const char *pl_port_refusal(unsigned port);
 /** @brief A row of the open list.
  *  @param i The row, from 0 over all pages.
  *  @param buf Room for the text.
@@ -277,6 +298,10 @@ bool pl_pressed(plane_ctl_id_t id, int arg);
  *         ports, or what is wrong with the card.
  *  @param c The canvas of the body. */
 void pl_footer_name(gfx_canvas_t *c);
+/** @brief DELETE PLANE in the footer: as LOGS' DELETE, its words in the danger
+ *         colour.  A filled red button there is STOP RUN's look.
+ *  @param c The canvas of the body. */
+void pl_draw_delete(gfx_canvas_t *c);
 /** @brief SAVE in the footer: green with changes, grey SAVED without.
  *  @param c The canvas of the body. */
 void pl_draw_save(gfx_canvas_t *c);
@@ -325,6 +350,14 @@ const char *pl_pos_label(const plane_t *p, plane_key_t key, char *buf,
  *  @param n Its bytes.
  *  @return The text. */
 const char *pl_group_name(plane_group_t g, char *buf, size_t n);
+/** @brief A pair's name, "AILERONS OUTER".
+ *  @param p The plane.
+ *  @param key Its left position.
+ *  @param buf Room for the text.
+ *  @param n Its bytes.
+ *  @return The text. */
+const char *pl_pair_name(const plane_t *p, plane_key_t key, char *buf,
+                         size_t n);
 /** @brief A port's, "S4" or "P1"; "" for none.
  *  @param p The plane.
  *  @param port The port, 0 for none.

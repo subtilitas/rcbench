@@ -59,6 +59,10 @@ void kpn_close_editors(void)
     if (k.f.page.open && k.f.page.what == W_SOFT) {
         kst_prog_soft_cancel(&k.prog);
     }
+    if (k.f.page.open
+        && (k.f.page.what == W_CHECK || k.f.page.what == W_RESTORE)) {
+        servo_orig_keep_unpick();       /* the page closed without its hold */
+    }
     sprog_close_editors(&k.f);         /* a page's flash under way runs on */
     k.name_wait = false;
     k.files_wait = false;
@@ -92,7 +96,11 @@ static void choice_add(const char *label, int value)
     (void)sprog_list_add(&k.f, label, NULL, value);
 }
 
-/** @brief Opens the file-name keyboard for the reason @p why. */
+/**
+ * @brief Opens the file-name keyboard for the reason @p why.
+ * @param why the KST_PROG_MSG_* that asks again, any other value the first
+ *            time
+ */
 static void name_open(unsigned why)
 {
     sprog_name(&k.f,
@@ -176,7 +184,10 @@ static void load_typed(const char *name)
     (void)kst_prog_load(&k.prog, name);
 }
 
-/** @brief Ask for the list from file @p first on. */
+/**
+ * @brief Ask for the list from file @p first on.
+ * @param first the file's number, from 0
+ */
 static void files_ask(unsigned first)
 {
     k.files_seq = kst_prog_files_seq(&k.prog);
@@ -213,7 +224,11 @@ void kpn_card_moved(void)
     }
 }
 
-/** @brief What an edit came to: a warning page for a soft limit. */
+/**
+ * @brief What an edit came to: a warning page for a soft limit.
+ * @param r the row edited
+ * @param e what the model made of the value
+ */
 static void edited(const row_t *r, kst_prog_edit_t e)
 {
     if (e == KST_PROG_EDIT_SOFT) {
@@ -266,6 +281,7 @@ void kpn_edit_field(const row_t *r)
 /**
  * @brief The highest programming voltage the keypad takes: a standard servo's
  *        until HV SERVO is on, then the port's.
+ * @return the voltage, mV
  */
 static uint16_t supply_max_mv(void)
 {
@@ -276,6 +292,8 @@ static uint16_t supply_max_mv(void)
 /**
  * @brief A voltage as the settings hold it: a standard servo's at most, and the
  *        port's lowest at least.
+ * @param mv the voltage, mV
+ * @return it, or the limit it passes, mV
  */
 static uint16_t std_mv(long mv)
 {
@@ -426,7 +444,10 @@ void kpn_act(const row_t *r)
     case A_FILES:
         files_ask(0);
         break;
-    case A_RESTORE:
+    case A_RESTORE: {
+        const unsigned n = servo_orig_keep_count(true);
+
+        servo_orig_keep_unpick();
         choice_open(C_RESTORE, TR(KP_RESTORE_TITLE));
         for (unsigned from = KST_PROG_FROM_SESSION;
              from < (unsigned)KST_PROG_FROM_COUNT; ++from) {
@@ -434,10 +455,17 @@ void kpn_act(const row_t *r)
                 choice_add(ui_tr(kpn_from_text(from)), (int)from);
             }
         }
+        if (n != 0u && !p->journal_other) {
+            char label[SPROG_LIST_LABEL];
+
+            snprintf(label, sizeof(label), TR(SOR_LIST), n);
+            choice_add(label, RESTORE_RECORDS);
+        }
         if (p->journal) {
             choice_add(TR(KP_FORGET), RESTORE_FORGET);
         }
         break;
+    }
     case A_MORE:
         choice_open(C_MORE, TR(KP_MORE));
         if (st == KST_PROG_PWM) {
@@ -565,6 +593,9 @@ void kpn_gated(bool release, const kst_prog_restore_t *plan)
         (void)kst_prog_enable(p, false);
         return;
     }
+    if (!release && plan->from == (uint8_t)KST_PROG_FROM_RUN) {
+        servo_orig_keep_restoring();
+    }
     k.wr_on = true;
 }
 
@@ -613,6 +644,38 @@ void kpn_port_list(void)
     sprog_list_current(&k.f, (int32_t)prog_choice_port());
 }
 
+/**
+ * @brief The page of a restore from @p from, or why there is none.
+ * @param from the source
+ */
+static void restore_ask(kst_prog_from_t from)
+{
+    kst_prog_t *p = &k.prog;
+    kst_prog_restore_t plan;
+
+    bool ok = kst_prog_restore_plan(p, from, &plan) == KST_PROG_MSG_NONE;
+    /* The page's hold opens the write gate (kpn_gated()). */
+    if (ok && kst_prog_enable_check(p) != KST_PROG_MSG_NONE) {
+        (void)kst_prog_enable(p, true);
+        ok = false;
+    }
+    if (!ok) {
+        servo_orig_keep_unpick();       /* said why not, and no page opens */
+    } else if (plan.soft != 0u) {
+        kpn_warn_check(&plan);
+    } else {
+        kpn_warn_restore(&plan);
+    }
+}
+
+void kpn_record_drop(int value)
+{
+    servo_orig_keep_drop((uint32_t)value);
+    if (servo_orig_keep_count(true) != 0u) {
+        servo_orig_keep_list(&k.f, C_RECORDS, true, false);
+    }
+}
+
 void kpn_choice_done(int kind, int value)
 {
     kst_prog_t *p = &k.prog;
@@ -624,20 +687,21 @@ void kpn_choice_done(int kind, int value)
 
         edited(r, kst_prog_edit(p, (kst_field_id_t)r->what, (uint16_t)value));
     } else if (kind == C_RESTORE) {
-        kst_prog_restore_t plan;
-
         if (value == RESTORE_FORGET) {
             kst_prog_forget(p);
-        } else if (kst_prog_restore_plan(p, (kst_prog_from_t)value, &plan)
-                   == KST_PROG_MSG_NONE) {
-            /* The page's hold opens the write gate (kpn_gated()). */
-            if (kst_prog_enable_check(p) != KST_PROG_MSG_NONE) {
-                (void)kst_prog_enable(p, true);     /* says why not */
-            } else if (plan.soft != 0u) {
-                kpn_warn_check(&plan);
-            } else {
-                kpn_warn_restore(&plan);
+        } else if (value == RESTORE_RECORDS) {
+            servo_orig_keep_list(&k.f, C_RECORDS, true, false);
+        } else {
+            if (value == (int)KST_PROG_FROM_RUN) {
+                (void)servo_orig_keep_pick(0u);
             }
+            restore_ask((kst_prog_from_t)value);
+        }
+    } else if (kind == C_RECORDS) {
+        if (value == SERVO_ORIG_LIST_MORE) {
+            servo_orig_keep_list(&k.f, C_RECORDS, true, true);
+        } else if (servo_orig_keep_pick((uint32_t)value)) {
+            restore_ask(KST_PROG_FROM_RUN);
         }
     } else if (kind == C_FILES) {
         if (value == FILES_SAVE) {
@@ -725,6 +789,8 @@ bool kpn_row_live(const row_t *r)
         /* Not under an operation: its record is no interrupted write. */
         return (st == KST_PROG_PWM || st == KST_PROG_PROGRAMMING)
             && (p->journal
+                || (st == KST_PROG_PROGRAMMING
+                    && servo_orig_keep_count(true) != 0u)
                 || kst_prog_restore_offered(p, KST_PROG_FROM_SESSION)
                 || kst_prog_restore_offered(p, KST_PROG_FROM_JOURNAL)
                 || kst_prog_restore_offered(p, KST_PROG_FROM_RUN));

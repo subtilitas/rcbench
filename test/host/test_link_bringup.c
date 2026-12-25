@@ -864,6 +864,52 @@ TEST_CASE(a_report_line_is_cut_to_its_buffer_and_counted)
     CHECK(!warn);
 }
 
+/* The card's line: the shape docs/Screens.md shows, only while the link is
+ * down. */
+TEST_CASE(the_cards_line_exists_while_the_link_is_down_only)
+{
+    link_report_in_t r;
+    memset(&r, 0, sizeof(r));
+    r.total.polls = 5323u;
+    r.total.replies = 5279u;
+    r.total.timeouts = 44u;
+    r.bus = (link_report_bus_t){ .have = true, .off = true,
+                                 .tx_errors = 248u, .bus_errors = 1976u };
+    link_card_in_t c = { .link_up = false, .up_s = 182u, .down_s = 47u,
+                         .rejoins = 44u, .rejoins_total = 45u };
+    char line[256];
+    const size_t n = link_card_line(&r, &c, line, sizeof(line));
+    CHECK_STR_EQ(line, "t=182s link=down for 47s  bus=OFF tx_err=248 "
+                       "rx_err=0 bus_err=1976 rx_ovr=0 rx_miss=0 "
+                       "rejoins=44/45  polls=5323 replies=5279 timeouts=44 "
+                       "retried=0");
+    CHECK_EQ(n, strlen(line));
+    /* A controller not read: "?" in its columns, the same shape. */
+    r.bus.have = false;
+    CHECK(link_card_line(&r, &c, line, sizeof(line)) > 0u);
+    CHECK(strstr(line, "bus=not running tx_err=? rx_err=? bus_err=? "
+                       "rx_ovr=? rx_miss=? rejoins=") != NULL);
+    r.bus.have = true;
+    r.bus.off = false;
+    CHECK(link_card_line(&r, &c, line, sizeof(line)) > 0u);
+    CHECK(strstr(line, " bus=on ") != NULL);
+    /* The link up, the report's every 60s: no line. */
+    c.link_up = true;
+    CHECK_EQ(link_card_line(&r, &c, line, sizeof(line)), 0u);
+    CHECK_STR_EQ(line, "");
+    /* Never answered since the start: down, with no time to name. */
+    c.link_up = false;
+    c.down_s = 0u;
+    CHECK(link_card_line(&r, &c, line, sizeof(line)) > 0u);
+    /* Every counter at its largest fits the caller's 256 bytes. */
+    memset(&r, 0xFF, sizeof(r));
+    r.bus.have = true;
+    r.bus.off = false;
+    memset(&c, 0xFF, sizeof(c));
+    c.link_up = false;
+    CHECK(link_card_line(&r, &c, line, sizeof(line)) < sizeof(line));
+}
+
 int main(void)
 {
     RUN(a_working_link_is_reported_as_working);
@@ -898,5 +944,6 @@ int main(void)
     RUN(a_silent_link_warns_and_names_what_never_answered);
     RUN(every_report_line_fits_at_the_largest_counters);
     RUN(a_report_line_is_cut_to_its_buffer_and_counted);
+    RUN(the_cards_line_exists_while_the_link_is_down_only);
     return test_summary("link_bringup");
 }

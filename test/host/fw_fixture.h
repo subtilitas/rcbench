@@ -15,7 +15,7 @@
 #include <string.h>
 
 #include "fw_image.h"
-#include "fw_sha256.h"
+#include "base_sha256.h"
 
 typedef struct {
     uint8_t     magic;        /* 0xE9                                   */
@@ -105,7 +105,7 @@ static inline uint32_t fw_fix_make(const fw_fix_t *f, uint8_t *buf)
     at = (at + 1u + 15u) & ~15u;
     buf[at - 1u] = sum;
     if (f->hashed) {
-        fw_sha256(buf, at, buf + at);
+        base_sha256(buf, at, buf + at);
         at += 32u;
     }
     return at;

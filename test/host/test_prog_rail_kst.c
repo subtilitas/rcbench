@@ -160,7 +160,7 @@ static uint16_t shown_crc(void)
     uint16_t r[LINK_KS_IMAGE_REGS];
 
     kst_port_read(&g_port, LINK_KS_IMAGE, LINK_KS_IMAGE_REGS, r);
-    return link_kst_crc(r, LINK_KS_IMAGE_REGS);
+    return link_regs_crc(r, LINK_KS_IMAGE_REGS);
 }
 
 /* Stage @p img over the image shown, nothing unlocked; their CRC. */
@@ -180,7 +180,7 @@ static uint16_t stage(const kst_image_t *img)
         CHECK_EQ(kst_port_write(&g_port, (uint8_t)(LINK_KS_W_IMAGE + at),
                                 (uint8_t)n, &s[at], g_ms), 0);
     }
-    return link_kst_crc(s, LINK_KS_W_STAGED);
+    return link_regs_crc(s, LINK_KS_W_STAGED);
 }
 
 static kst_image_t page_image(void)
@@ -550,6 +550,8 @@ static void trip_in_reboot(bool switches, uint32_t at_ms, bool in_wait)
     CHECK(!power_rail_driven(&g_pw));
     CHECK(!g_sim.powered);
     CHECK(result() != KST_SES_OK);
+    /* The rail's fault, not an OFF of the panel's. */
+    CHECK(in_wait || result() == LINK_KST_RESULT_SUPPLY);
     /* Until the panel's RAIL 1 no session switches it on. */
     CHECK_EQ(cmd(LINK_KST_OP_ENTER, 0, 0), 0);
     run_ms(KST_PORT_SUPPLY_MS + 100u);
@@ -568,6 +570,142 @@ TEST_CASE(a_trip_in_a_reboot_keeps_the_rail_off)
         trip_in_reboot(sw != 0u, 0u, true);
         trip_in_reboot(sw != 0u, KST_PORT_RAIL_WAIT_MS - 2u, true);
     }
+}
+
+/* What else can stand beside the panel's OFF on the rail, 5ms of it. */
+enum { BESIDE_TRIP, BESIDE_PAGE_TRIP, BESIDE_FAILSAFE, BESIDE_BEAT,
+       BESIDE_LIMITS, BESIDE_THROTTLE, BESIDE_BEC, BESIDE_PD, BESIDE_LATE,
+       BESIDE_NONE,
+       BESIDES };
+
+static void beside(int f)
+{
+    const prog_rail_ctx_t was = g_rctx;
+
+    if (f == BESIDE_TRIP || f == BESIDE_PAGE_TRIP) {
+        power_trip(&g_pw, LINK_PW_TRIP_THERMAL);
+    }
+    if (f == BESIDE_TRIP || f == BESIDE_FAILSAFE) {
+        prog_rail_off(&g_rail);
+    }
+    if (f == BESIDE_LATE) {
+        g_rail.pending = true;          /* an ON that times out */
+        g_rail.want_mv = 1u;
+        g_rail.pend_t0 = g_ms - PROG_RAIL_WAIT_MS;
+    }
+    g_rctx.power.beat_alive = f != BESIDE_BEAT;
+    g_rctx.power.limits_held = f != BESIDE_LIMITS;
+    g_pw.bec = f == BESIDE_BEC ? 0x0100u : 0u;
+    g_pd.st.tripped = f == BESIDE_PD;
+    run_ms(5u);
+    g_rctx = was;
+    g_pw.bec = 0u;
+    g_pd.st.tripped = false;
+}
+
+/* The panel's OFF of the session's supply: PORT_WANT without bit k, its bit
+ * in PORT_CLR, RAIL 0, or SUPPLY's OFF. */
+static void rail_off_by(int how)
+{
+    const uint16_t bit = K_BIT;
+
+    if (how == 0) {
+        CHECK_EQ(pw_write(LINK_PW_PORT_WANT, 0x0003u, g_ms), 0u);
+    } else if (how == 1) {
+        CHECK_EQ(prog_rail_page_write(&g_rail, &g_pw,
+                                      (uint8_t)LINK_PW_PORT_CLR, 1u, &bit,
+                                      &g_rctx, g_ms), 0u);
+    } else if (how == 2) {
+        CHECK_EQ(pw_write(LINK_PW_RAIL, 0u, g_ms), 0u);
+    } else {
+        sp_panel_off();
+    }
+}
+
+/* A REBOOT cut in its off time by the panel's OFF alone ends cut; with
+ * anything else beside the OFF, before it or after it, and gone again or
+ * not, as a supply at fault. */
+TEST_CASE(a_panels_off_beside_a_fault_of_the_rail_stays_a_fault)
+{
+    for (int f = 0; f < BESIDES; ++f) {
+        for (int how = 0; how < 4; ++how) {
+            /* An OFF ends a waiting ON: none times out after it. */
+            for (int first = f == BESIDE_LATE ? 1 : 0; first < 2; ++first) {
+                bench(true, RAIL_MV);
+                two_ports_on();
+                connect();
+                CHECK_EQ(cmd(LINK_KST_OP_REBOOT, 0, 0), 0);
+                until_state(LINK_KST_RAIL_OFF);
+                run_ms(100u);
+                if (first == 0) {
+                    rail_off_by(how);
+                    run_ms(5u);
+                }
+                g_throttle = f == BESIDE_THROTTLE ? K_BIT : 0u;
+                rig_ctx();
+                beside(f);
+                g_throttle = 0u;
+                rig_ctx();
+                if (first != 0) {
+                    rail_off_by(how);
+                }
+                until_state(LINK_KST_PWM);
+                CHECK_EQ(result(), f == BESIDE_NONE
+                                       ? (unsigned)KST_SES_ERR_ABORTED
+                                       : LINK_KST_RESULT_SUPPLY);
+                CHECK_EQ(ports_on() & K_BIT, 0u);
+                run_ms(5u);
+                CHECK(!g_rail.panel_off && !g_rail.fault);
+            }
+        }
+    }
+}
+
+/* The rules cost a look at every output: asked once a pass of a session and
+ * of a waiting ON, by the rail itself, and in no other pass. */
+TEST_CASE(the_rules_are_asked_in_a_session_and_in_no_other_pass)
+{
+    rig_start(true, K, true);
+    g_rules = 0u;
+    for (unsigned i = 0u; i < 10u; ++i) {
+        rail_tell(false, false);
+    }
+    CHECK_EQ(g_rules, 0u);
+    for (unsigned i = 0u; i < 10u; ++i) {
+        rail_tell(true, false);
+    }
+    CHECK(!g_rail.pending);
+    CHECK_EQ(g_rules, 10u);
+    CHECK(!g_rail.fault);
+    g_rctx.power.limits_held = false;   /* broken for one pass */
+    rail_tell(true, false);
+    CHECK(g_rail.fault);
+    g_rctx.power.limits_held = true;
+    rail_tell(true, false);
+    CHECK(g_rail.fault);
+    CHECK_EQ(g_rules, 12u);
+}
+
+/* An OFF of the session before excuses no fault of this one, and its fault
+ * makes none of this one's OFF: both words go as a hold ends and, should
+ * one stand, as it begins. */
+TEST_CASE(a_session_starts_with_no_word_of_the_one_before)
+{
+    supply_port_view_t v;
+
+    rig_start(true, K, true);
+    rail_tell(true, false);
+    CHECK_EQ(pw_write(LINK_PW_RAIL, 0u, 0u), 0u);
+    CHECK(g_rail.panel_off);
+    rail_tell(false, false);
+    CHECK(!g_rail.panel_off);
+    g_rail.panel_off = true;            /* left standing */
+    g_rail.fault = true;
+    rail_tell(true, false);
+    CHECK(!g_rail.panel_off && !g_rail.fault);
+    prog_rail_off(&g_rail);             /* a fault of this session's */
+    rail_view(&v);
+    CHECK(v.latched && v.fault && !v.off_asked);
 }
 
 TEST_CASE(connect_is_refused_while_another_session_holds_a_port)
@@ -635,7 +773,7 @@ TEST_CASE(a_higher_rail_never_reaches_the_sessions_servo)
 
 /* The panel's PORT_WANT without bit k (S1 and S2 kept) @p at_ms into a
  * REBOOT's off time: port k is never switched on again, the session ends
- * with SUPPLY. */
+ * cut by the panel. */
 static void want_off_in_reboot(uint32_t at_ms)
 {
     bench(true, RAIL_MV);
@@ -656,7 +794,7 @@ static void want_off_in_reboot(uint32_t at_ms)
     CHECK_EQ(g_k_ons, ons);
     CHECK_EQ(ports_on(), 0x0003u);
     CHECK(!g_sim.powered);
-    CHECK_EQ(result(), LINK_KST_RESULT_SUPPLY);
+    CHECK_EQ(result(), KST_SES_ERR_ABORTED);
 }
 
 TEST_CASE(a_port_want_without_k_in_a_reboot_keeps_it_off)
@@ -690,7 +828,7 @@ TEST_CASE(a_port_want_without_k_ends_a_waiting_on)
     CHECK(!g_rail.pending);
     g_pd.st.v_mv = RAIL_MV;             /* the PD mini there after all */
     settle();
-    CHECK_EQ(result(), LINK_KST_RESULT_SUPPLY);
+    CHECK_EQ(result(), KST_SES_ERR_ABORTED);
     CHECK_EQ(ports_on(), 0u);
     CHECK(!g_sim.powered);
 }
@@ -773,6 +911,9 @@ int main(void)
     RUN(an_error_during_a_write_waits_for_it_without_the_switches);
     RUN(a_lost_heartbeat_during_a_write_cuts_everything_at_once);
     RUN(a_trip_in_a_reboot_keeps_the_rail_off);
+    RUN(a_panels_off_beside_a_fault_of_the_rail_stays_a_fault);
+    RUN(the_rules_are_asked_in_a_session_and_in_no_other_pass);
+    RUN(a_session_starts_with_no_word_of_the_one_before);
     RUN(connect_is_refused_while_another_session_holds_a_port);
     RUN(a_higher_rail_never_reaches_the_sessions_servo);
     RUN(a_port_want_without_k_in_a_reboot_keeps_it_off);

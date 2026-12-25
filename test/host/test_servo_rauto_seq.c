@@ -717,11 +717,11 @@ TEST_CASE(a_tap_on_the_supply_row_types_set_a)
     CHECK(fabsf(supply_screen_set_i() - 1.2f) < 0.001f);
     CHECK_STR_EQ(row_now(RAR_SUPPLY).value, "5.0V 1.20A");
 
-    supply_screen_set_port_held(true);
+    supply_screen_set_held(SUPPLY_HOLD_KST, true);
     ev(SV_RDY_X, SV_RDY_ROW_Y(RAR_SUPPLY), TOUCH_EVENT_DOWN, 1);
     ev(SV_RDY_X, SV_RDY_ROW_Y(RAR_SUPPLY), TOUCH_EVENT_UP, 1);
     CHECK(!servo_screen_keypad()->open);
-    supply_screen_set_port_held(false);
+    supply_screen_set_held(SUPPLY_HOLD_KST, false);
 }
 
 /* On the carrier, SAFE, PORT PWM on and PROG 5V off: the pulse comes with

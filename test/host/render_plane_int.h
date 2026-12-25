@@ -77,4 +77,18 @@ const char *rplane_node_plane(void);
  *         card */
 void rplane_pose_batch(const char *what, const char *name);
 
+/** @brief A step of a batch about one servo.
+ *  @param what "first-", "last-" or "fifth-" and the step
+ *  @return false for another view */
+bool rplane_pose_single(const char *what);
+
+/** @brief A page of FINE CENTER over a batch's card.
+ *  @param what the view behind "batch-fine-" */
+void rplane_pose_fine(const char *what);
+
+/** @brief A view of a batch's SUMMARY.  @param what the view behind "sum-":
+ *         "node-" for a plane on a servo node, the run, what is wrong, the
+ *         page */
+void rplane_pose_sum(const char *what);
+
 #endif

@@ -180,7 +180,8 @@ ab Protokoll 4.48 kannst du den Port auch direkt in der Servoprogrammierung
 wählen. Vor **VERBINDEN** öffnet ein Tipp auf den Kopf des Reiters SERVO,
 links von **VERBINDEN**, **PROGRAMMIERPORT** mit
 `PROGP01  GPIO 0`, `PROGP02  GPIO 13`, `PROGP03  GPIO 14` und
-`PROGP04  GPIO 15`, J1 Positionen 1 bis 4, und zeichnet J1 und J2 rechts
+`PROGP04  GPIO 15`, J1 Positionen 1 bis 4 bei V2 (bei V1 GPIO 15, 0, 13 und 14,
+[Carrier: V1 oder V2](Carrier-de.md#v1-oder-v2)), und zeichnet J1 und J2 rechts
 der Einträge, wie die untere Wand des Gehäuses sie zeigt, die Position des
 gewählten Ports hervorgehoben
 ([Bildschirme: Die Ports neben einem Pin](Screens-de.md#die-ports-neben-einem-pin)).
@@ -207,7 +208,8 @@ einen Neustart erhalten.
   eine Servoprogrammierung einen Port hält. Die Zustandszeile sagt dann warum:
   `GESPERRT, SOLANGE ARMED ODER EIN TEST ODER SWEEP LÄUFT`.
 - Solange PWM04 einen PWM-Ausgang trägt, lautet der Eintrag PROGP01
-  `PROGP01 TEILT PWM-SLICE 0 MIT PWM04 (GPIO 1)` und lässt sich nicht auswählen.
+  `PROGP01 TEILT PWM-SLICE 0 MIT PWM04 (GPIO 1)` und lässt sich nicht auswählen;
+  bei V1 ist GPIO 0 PROGP02, und die Zeile nennt ihn.
 - Die Ports laufen an den festen 5V von M7 auf GPIO 21. Der Puls des
   Testers geht nur hinaus, solange PROG 5V EIN zeigt; ein
   Endlagenlauf und ein Servotest sagen
@@ -359,8 +361,11 @@ an den Ports des Carriers
 `Der Versorgungszyklus wurde abgebrochen. PROG 5V bleibt aus.`, am Port eines
 Servomoduls
 `Der Versorgungszyklus wurde abgebrochen. Die Schiene des Servomoduls bleibt aus.`;
-**STOP** sagt seine eigene Zeile. Ein Link, der in den 1000ms aus
-verloren geht, sendet danach nichts, und der Ausgang bleibt aus.
+**STOP** sagt seine eigene Zeile. **AUSGANG AUS**, **PROG 5V AUS** oder das
+**AUS** eines Servomoduls beendet **VERBINDEN** zu jeder Zeit genauso:
+`Versorgung nach VERBINDEN ausgeschaltet, sie bleibt aus. Noch einmal verbinden.`
+Ein Link, der in den 1000ms aus verloren geht, sendet danach nichts, und der
+Ausgang bleibt aus.
 **ABBRECHEN** oder **STOP** im Zyklus von **VERLASSEN** beendet die Sitzung
 mit ausgeschaltetem Ausgang.
 
@@ -958,7 +963,13 @@ CRC-16 (zyklische Redundanzprüfung) der Bytes davor. `pin=` hält den GPIO
 Hexadezimalziffern: `0D` für GPIO 13, `FF`, wenn das Panel für den Port keinen
 Pin kannte. Ein Vermerk der Version 1 (`RCBENCH KST 1`, keine Zeile
 `pin=`) wird gelesen und nennt nur den Port. Ein Pin über GPIO 47 wird ebenso
-gelesen: der Vermerk bleibt, und seine Zeilen nennen den Port. Eine Datei, deren Prüfsumme
+gelesen: der Vermerk bleibt, und seine Zeilen nennen den Port. Ein Schreiben am Port eines
+Servomoduls ergibt einen Vermerk der Version 3, `RCBENCH KST 3`, mit der Zeile `node=` nach
+`pin=`: 1 bis 9 für S1 bis S9, und der Zeile `addr=` mit der Bluetooth-Adresse des Moduls. `port=`
+und `pin=` sind dann die des Moduls. Der Vermerk gilt nur für dieses Modul, einer ohne `addr=` für
+diesen Port jedes Servomoduls. Ein Vermerk der
+Version 2 oder 1 sagt nicht, wessen Port er meint: Er gilt für den Port des Prüfstands mit dieser
+Nummer und für den Port des Servomoduls, der den GPIO in `pin=` treibt. Eine Datei, deren Prüfsumme
 nicht stimmt, wird nicht benutzt:
 `KST.TXT auf der Karte ist nicht lesbar. Die Datei wird nicht verwendet.` Der Name `KST`
 gehört dem Vermerk: keine Servodatei bekommt ihn, und die Liste der Dateien
@@ -1260,7 +1271,8 @@ die Reiter verbergen und den das Zurückspielen ändert.
 | --- | --- | --- |
 | `Backup der zuerst in dieser Sitzung ausgelesenen Werte.` | jedes abweichende Register, vom IOmcu aus dem Abbild, das er selbst hält; ohne die Limit-Prüfungen, und die Seite sagt es. Ein abweichendes Register, das kein Schreiben der Sitzung geändert hat, beendet das Zurückspielen vor seinem ersten Schreiben | nichts |
 | `Werte vor dem unterbrochenen Schreibvorgang.` | die änderbaren Felder, als Schreiben mit jeder Limit-Prüfung | die gesperrten Felder, Register 00 und der Pairing-Wert |
-| `Werte vor dem Endlagenlauf.` | LEFT ANGLE, RIGHT ANGLE, PULSE LOWER und PULSE UPPER, wie die erste Sitzung des [Endlagenlaufs](#der-endlagenlauf) sie las, als Schreiben mit jeder Limit-Prüfung. Angeboten, solange das gelesene Servo sich in diesen vier Feldern und in keinem anderen davon unterscheidet | jedes andere Feld: es ist so, wie der Lauf es vorfand |
+| `Werte vor dem Endlagenlauf.` | nur mit [Label](Servo-de.md#gelabelte-servos-ablage): LEFT ANGLE, RIGHT ANGLE, PULSE LOWER und PULSE UPPER, wie dieses Servo sie vor seinem ersten fehlgeschlagenen [Endlagenlauf](#der-endlagenlauf) hatte, als Schreiben mit jeder Limit-Prüfung | jedes andere Feld |
+| `Werte vor einem Fehllauf (4).` | dieselben vier Felder und NEUTRAL, wo FINE CENTER es geschrieben hat, des Eintrags, der in der Liste gewählt wird ([Servo: Die Werte vor einem fehlgeschlagenen Lauf](Servo-de.md#die-werte-vor-einem-fehlgeschlagenen-lauf)) | jedes andere Feld |
 
 Ein Zurückspielen aus dem Abbild des Panels ist ein gewöhnliches
 Schreiben: der IOmcu nimmt ein ungeprüftes Zurückspielen nur für das
@@ -1341,7 +1353,8 @@ Der Endlagenlauf auf SERVO steuert die Servoprogrammierung automatisch,
 wenn SERVO-TESTER einen Programmierport auswählt
 ([Servoverfahren](Servo-de.md#die-weggrenzen-des-servos-programmieren)).
 Die erste Sitzung liest das Servo auch bei NUR SUCHE aus: VERBINDEN
-mit anschließendem Auslesen, dann VERLASSEN. Mit SERVOPULSE auf 1000-2000 schreibt diese
+mit anschließendem Auslesen, dann VERLASSEN. Bei NUR SUCHE wird ein Servo,
+das nicht antwortet, ohne seine Werte gesucht ([Zuerst lesen](Servo-de.md#zuerst-lesen)). Mit SERVOPULSE auf 1000-2000 schreibt diese
 Sitzung zudem PULSE LOWER 1000,0µs und PULSE UPPER 2000,0µs. Mit
 SUCHEN + PROGRAMMIEREN ist jedes weitere Schreiben eine Sitzung: VERBINDEN mit seinem
 Lesen, die Schreibfreigabe offen, LEFT ANGLE und RIGHT ANGLE
@@ -1356,15 +1369,15 @@ des Laufs höchstens in LEFT ANGLE, RIGHT ANGLE, PULSE LOWER und PULSE
 UPPER unterscheidet, sichert
 keine Datei: die erste Datei hält das Servo, wie der Lauf es vorfand. Eine
 Sitzung nach dem Ende des Laufs gehört dem Bediener: ihr erstes Schreiben
-sichert eine eigene Backup-Datei, wie das erste Schreiben jeder Sitzung. Das Panel behält die zu Beginn des Laufs ausgelesenen Werte bis zum
-ersten Schreiben des nächsten Laufs oder bis zu einem Neustart im Speicher, und ZURÜCKSPIELEN bietet es als `Werte vor dem Endlagenlauf.` an. Solange der Lauf den Port hält, nennen die Taste PORT
+sichert eine eigene Backup-Datei, wie das erste Schreiben jeder Sitzung. Nach einem Lauf, der nicht bestand, bringt
+ZURÜCKSPIELEN die Werte davor zurück ([Servo: Die Werte vor einem fehlgeschlagenen Lauf](Servo-de.md#die-werte-vor-einem-fehlgeschlagenen-lauf)). Solange der Lauf den Port hält, nennen die Taste PORT
 und das Feld des Laufs ihn: `PROG-PORT 1 GPIO 13`.
 
 Jede Sitzung des Laufs fordert 5000mV, mit und ohne PD mini, was
 PROGRAMMIERSPANNUNG auch hält oder diese Seite beim Öffnen geladen hat
 ([Servo: Die 5,0V des Laufs](Servo-de.md#die-50v-des-laufs)). Speist ein
 PD mini das Servo, stellt START es auf 5,0V, und es bleibt nach dem Lauf
-auf 5,0V. Das Ende des Laufs gibt der Programmierung Spannung und Strom
+auf 5,0V eingestellt, sein Ausgang aus. Das Ende des Laufs gibt der Programmierung Spannung und Strom
 zurück, die sie vor dem ersten VERBINDEN des Laufs hielt und die die
 eigenen Sitzungen dieser Seite verwenden.
 
@@ -1450,7 +1463,7 @@ gesendet. Ist es das Servo des Schreibens, beendet `Verwirf den Vermerk zum unte
 nicht, behält **VERLASSEN** den Vermerk für das Servo des Schreibens.
 
 Der Vermerk gehört zu einem Servo. Ein Servo, das an einem anderen Port
-gelesen wird, ist nicht dieses Servo, und ebenso wenig eines mit einem
+gelesen wird, auch an dem mit derselben Nummer eines Servomoduls oder des Prüfstands, ist nicht dieses Servo, und ebenso wenig eines mit einem
 Register, das weder den Wert des Abbilds vor dem Schreiben noch den Wert
 hält, den das Schreiben hinterlassen sollte: `Der unterbrochene Schreibvorgang betraf ein anderes Servo.` `Es war an GPIO 13 angeschlossen. Verwirf den Vermerk unter ZURÜCKSPIELEN.` Bei einem Vermerk ohne Pin nennt die Zeile den Port: `Es war an
 Port 1.` Solange das steht, wird nichts zurückgespielt, geändert oder

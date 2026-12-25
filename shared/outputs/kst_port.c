@@ -640,7 +640,7 @@ static link_kst_refusal_t start_plan(kst_port_t *p, link_kst_op_t op,
 
         /* The panel planned from the image this session holds. */
         image_to_regs(&s->image, regs);
-        if (link_kst_crc(regs, LINK_KS_IMAGE_REGS)
+        if (link_regs_crc(regs, LINK_KS_IMAGE_REGS)
             != p->staged[LINK_KS_W_START_CRC - LINK_KS_W_IMAGE]) {
             return LINK_KST_REF_START;
         }
@@ -798,7 +798,7 @@ static link_kst_refusal_t dispatch(kst_port_t *p, link_kst_op_t op,
         session_started(p, kst_session_read_all(&p->session));
         return LINK_KST_REF_NONE;
     }
-    if (link_kst_crc(p->staged, LINK_KS_W_STAGED) != in[LINK_KS_W_CRC]) {
+    if (link_regs_crc(p->staged, LINK_KS_W_STAGED) != in[LINK_KS_W_CRC]) {
         return LINK_KST_REF_STAGED;
     }
     if (op == LINK_KST_OP_VERIFY) {
@@ -1058,6 +1058,10 @@ static void step_low(kst_port_t *p, uint32_t now_ms)
         return;
     }
     (void)supply_view(p, &v);
+    if (v.off_asked) {
+        back_out(p, KST_SES_ERR_ABORTED);       /* the panel's OFF: a cut */
+        return;
+    }
     if (p->sup == SUP_OFF && v.online && v.off) {
         if (!p->hw.supply_set(p->hw.ctx, true, p->want_mv, p->want_ma)) {
             back_out(p, (uint8_t)LINK_KST_RESULT_SUPPLY);
@@ -1218,9 +1222,14 @@ static void step_rail_off(kst_port_t *p, uint32_t now_ms)
         op_end(p, KST_SES_ERR_ABORTED);
     } else if (!p->hw.supply_set(p->hw.ctx, true, p->back_mv, p->back_ma)) {
         go_pwm(p);
-        p->result = (uint8_t)LINK_KST_RESULT_SUPPLY;
-        p->busy = 0;
-        p->running = 0;
+        if (v.off_asked) {
+            /* Refused by the panel's own OFF alone: cut, and no fault. */
+            op_end(p, KST_SES_ERR_ABORTED);
+        } else {
+            p->result = (uint8_t)LINK_KST_RESULT_SUPPLY;
+            p->busy = 0;
+            p->running = 0;
+        }
     } else {
         p->state = (uint8_t)LINK_KST_RAIL_WAIT;
         p->sup = SUP_ON;

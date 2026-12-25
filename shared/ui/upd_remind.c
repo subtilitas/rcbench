@@ -39,10 +39,10 @@ _Static_assert(400 + 64 + 24 <= 8 + 480, "the hold ends inside the box");
 
 /** @brief What a press on the reminder began on. */
 enum {
-    HIT_NONE = 0,
-    HIT_DOWNLOAD,       /* HOLD 2s TO DOWNLOAD & INSTALL */
-    HIT_IGNORE,         /* NOT NOW */
-    HIT_NEVER,          /* NEVER REMIND ME */
+    HIT_NONE = 0, /**< no control */
+    HIT_DOWNLOAD, /**< HOLD 2s TO DOWNLOAD & INSTALL */
+    HIT_IGNORE,   /**< NOT NOW */
+    HIT_NEVER,    /**< NEVER REMIND ME */
 };
 
 /** @brief The reminder's press, hold and answer. */
@@ -73,7 +73,12 @@ void upd_remind_drop_if_gone(void)
     }
 }
 
-/** @brief Finds the control of the reminder at a point. */
+/**
+ * @brief Finds the control of the reminder at a point.
+ * @param x the column, body pixels
+ * @param y the line, body pixels
+ * @return an HIT_* value; HIT_DOWNLOAD only while a download is allowed
+ */
 static int r_hit_at(int x, int y)
 {
     if (gfx_rect_contains(R_IGNORE, x, y)) {
@@ -95,7 +100,10 @@ static void r_reset(void)
     ui_hold_reset(&rem.hold);
 }
 
-/** @brief Takes a touch event of the reminder. */
+/**
+ * @brief Takes a touch event of the reminder.
+ * @param evt the event; NULL is ignored, as is every event after the answer
+ */
 static void r_event(const touch_event_t *evt)
 {
     if (evt == NULL || rem.answered) {
@@ -152,7 +160,10 @@ static void r_event(const touch_event_t *evt)
     }
 }
 
-/** @brief Runs the reminder for one frame: its hold. */
+/**
+ * @brief Runs the reminder for one frame: its hold.
+ * @param dt_s the frame's time, s
+ */
 static void r_tick(float dt_s)
 {
     upd_remind_drop_if_gone();

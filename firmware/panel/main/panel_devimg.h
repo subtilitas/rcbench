@@ -21,7 +21,7 @@
 
 #include "devimg.h"
 #include "fw_image.h"
-#include "fw_sha256.h"
+#include "base_sha256.h"
 #include "upd_fetch.h"
 #include "wa_fetch.h"
 
@@ -55,7 +55,7 @@ bool panel_devimg_request(devimg_id_t id, bool armed);
  * @return false while it is not in memory
  */
 bool panel_devimg_get(devimg_id_t id, const uint8_t **p, uint32_t *n,
-                      fw_image_info_t *info, uint8_t sha[FW_SHA256_BYTES]);
+                      fw_image_info_t *info, uint8_t sha[BASE_SHA256_BYTES]);
 
 /**
  * @brief The version @p id's image of this release carries: the C6's

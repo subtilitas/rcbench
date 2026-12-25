@@ -32,7 +32,7 @@ def page(name, want):
     """
     like = "1.000" if name.endswith("-de.md") else "1,000"
     values = {k: cm.written(v, "1" if k == "budget" else like)
-              for k, v in want.items()}
+              for k, v in {**want, "floor": want["mutants"] - 1}.items()}
     text = "\n\n".join(t.format(**values) for t in cm.PLACES[name])
     if name == cm.WORKFLOW:
         # Wrapped as a YAML comment: every space may become a line break.
@@ -55,6 +55,11 @@ def tree(tmp_path, monkeypatch):
     monkeypatch.setattr(mu, "REPO", tmp_path)
     (tmp_path / cm.WORKFLOW).write_text(WORKFLOW.format(comment=""))
     want = cm.count(tmp_path)
+    # A week reaches the mutants of shared/safety and not all.
+    monkeypatch.setattr(cm, "MUTANT_S", 18000)
+    monkeypatch.setattr(cm, "count", lambda root, count=cm.count: {
+        **count(root), "per_shard": 1, "run": 4})
+    want = cm.count(tmp_path)
     for name in cm.PLACES:
         (tmp_path / name).write_text(page(name, want))
     return tmp_path, want
@@ -65,8 +70,7 @@ def test_the_figures_follow_from_the_counts():
     got = cm.figures(85, 699, 6044, 6, 18000)
     assert got == {"files": 85, "mutants": 6743, "safety": 699,
                    "outputs": 6044, "shards": 6, "budget": 18000,
-                   "per_shard": 428, "run": 2568, "safety_per_shard": 117,
-                   "outputs_run": 1869}
+                   "per_shard": 428, "run": 2568}
 
 
 def test_a_figure_keeps_its_separator():
@@ -101,31 +105,53 @@ def test_figures_that_agree_pass(tree, capsys):
     assert "wrote" not in capsys.readouterr().out
 
 
-def test_a_file_added_to_a_folder_makes_the_figures_stale(tree, capsys):
-    """The drift the check is for: a new file under shared/safety."""
+def test_a_file_added_to_a_folder_changes_no_page(tree):
+    """The floor stands while the counts grow."""
     root, want = tree
-    (root / "shared" / "safety" / "more.c").write_text(
+    (root / "shared" / "outputs" / "more.c").write_text(
         "int off(int n)\n{\n    return n != 1;\n}\n")
-    assert cm.main(["--check"], root) == 1
-    err = capsys.readouterr().err
-    for name in cm.PLACES:
-        assert f"{name}: mutants reads {want['mutants']}," in err
-    assert "docs/Building-de.md: files reads 3, the tree gives 4" in err
-    assert cm.main(["--update"], root) == 0
+    assert cm.count(root)["mutants"] > want["mutants"]
     assert cm.main(["--check"], root) == 0
-    new = cm.count(root)
-    assert new["files"] == 4 and new["safety"] > want["safety"]
-    assert f"({new['mutants']} Mutanten in 4 Dateien)" in (
-        root / "docs/Building-de.md").read_text()
 
 
-def test_update_keeps_the_separator_and_the_rest_of_the_page(tree):
-    """Only the stale number changes, in the style it was written in."""
+def test_a_floor_over_the_count_fails_both_modes(tree, capsys):
+    """More than N of N is a person's to correct."""
+    root, want = tree
+    path = root / "CONTRIBUTING.md"
+    path.write_text(path.read_text().replace(
+        f"more than {want['mutants'] - 1} ", f"more than {want['mutants']} "))
+    assert cm.main(["--check"], root) == 1
+    assert cm.main(["--update"], root) == 1
+    assert (f"CONTRIBUTING.md: says more than {want['mutants']} mutants, the "
+            f"tree gives {want['mutants']}") in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("run, said", [
+    (1, "not every one of the 2 of shared/safety"),
+    (5, "not a part of those of shared/outputs")])
+def test_the_reach_the_pages_name_is_the_runs(tree, monkeypatch, capsys, run,
+                                              said):
+    """All of shared/safety, and not all of shared/outputs."""
+    root, want = tree
+    monkeypatch.setattr(cm, "count", lambda root: {**want, "run": run})
+    assert cm.main(["--check"], root) == 1
+    assert said in capsys.readouterr().err
+
+
+def test_without_an_option_the_counts_are_printed(tree, capsys):
+    """And no page is read."""
+    root, want = tree
+    (root / "STATUS.md").unlink()
+    assert cm.main([], root) == 0
+    assert f"{want['mutants']} mutants in 3 files" in capsys.readouterr().out
+
+
+def test_update_writes_the_budget_and_the_shards(tree):
+    """Only the stale number changes."""
     root, want = tree
     path = root / "docs/Building-de.md"
     good = path.read_text()
-    stale = good.replace(f"etwa {cm.written(want['outputs_run'], '1.000')} "
-                         f"der", "etwa 1.871 der")
+    stale = good.replace("nach 18000s startet", "nach 9000s startet")
     assert stale != good
     path.write_text(stale)
     assert cm.main(["--check"], root) == 1

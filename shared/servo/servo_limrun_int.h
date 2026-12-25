@@ -162,3 +162,83 @@ void limrun_plan(const servo_limrun_t *r, uint16_t *want, int8_t *search);
  * @param now_ms Time, ms.
  */
 void limrun_begin_run(servo_limrun_t *r, uint32_t now_ms);
+
+/* --- FINE CENTER, servo_limrun_fine.c ------------------------------------ */
+
+/* The servo to a pulse; described at its body, servo_limrun.c. */
+void limrun_go(servo_limrun_t *r, uint16_t us, uint32_t now_ms);
+/** @brief End the run as FOUND.  @param r Run state.  @param now_ms Time, ms. */
+void limrun_found(servo_limrun_t *r, uint32_t now_ms);
+/** @brief The start, on a bench its steps left ARMED.
+ *  @param r Run state, its cfg set.  @param now_ms Time, ms. */
+void limrun_fine_start(servo_limrun_t *r, uint32_t now_ms);
+/** @brief A step.  @param r Run state, RUNNING.  @param now_ms Time, ms.
+ *  @param in What the caller knows. */
+void limrun_fine_step(servo_limrun_t *r, uint32_t now_ms,
+                      const servo_limrun_in_t *in);
+/** @brief A meter window the shell let through.
+ *  @param r Run state, RUNNING.  @param w It. */
+void limrun_fine_window(servo_limrun_t *r, const servo_test_win_t *w);
+/** @brief LEAVE ended well: ARMED is asked again.
+ *  @param r Run state, in LEAVE.  @param now_ms Time, ms. */
+void limrun_fine_left(servo_limrun_t *r, uint32_t now_ms);
+/** @brief The run ends: what the servo holds is settled.
+ *  @param r Run state. */
+void limrun_fine_over(servo_limrun_t *r);
+
+/* --- an end near the center, servo_limrun_near.c ------------------------- */
+
+/** @brief Whether a side is written: bound in the first search, and not left
+ *         as it is by the person.  @param r Run state.
+ *  @param side SERVO_LIMRUN_LO or SERVO_LIMRUN_HI.  @return true then */
+static inline bool limrun_writes(const servo_limrun_t *r, uint8_t side)
+{
+    return r->need[side]
+           && r->end[side].asked != (uint8_t)SERVO_LIMRUN_END_REFUSED;
+}
+
+/** @brief Whether the person left a side as it is.  @param r Run state.
+ *  @param side SERVO_LIMRUN_LO or SERVO_LIMRUN_HI.  @return true then */
+static inline bool limrun_refused(const servo_limrun_t *r, uint8_t side)
+{
+    return r->end[side].asked == (uint8_t)SERVO_LIMRUN_END_REFUSED;
+}
+
+/** @brief The register the first search's ends of a side count by: the one a
+ *         failed run found for it.  Not found, the one with the smaller share
+ *         left, which asks rather than writes.
+ *  @param r    Run state.
+ *  @param side SERVO_LIMRUN_LO or SERVO_LIMRUN_HI.
+ *  @return SERVO_LIMRUN_LEFT or SERVO_LIMRUN_RIGHT. */
+unsigned limrun_reg_first(const servo_limrun_t *r, uint8_t side);
+
+/** @brief The end the last search of a side found, judged for its place:
+ *         r->end takes its share, and waits for an answer where it lies under
+ *         SERVO_LIMRUN_ASK_PCT and was not allowed before.
+ *  @param r    Run state.
+ *  @param res  The search that found the end.
+ *  @param side SERVO_LIMRUN_LO or SERVO_LIMRUN_HI.
+ *  @param reg  The register it counts by.
+ *  @param v    The register's value in that search.
+ *  @return true when it waits. */
+bool limrun_end_near(servo_limrun_t *r, const servo_limrun_side_t *res,
+                     uint8_t side, unsigned reg, uint16_t v);
+
+/** @brief Whether a side waits for an answer.  @param r Run state.
+ *  @return true then */
+bool limrun_ask_waits(const servo_limrun_t *r);
+
+/** @brief The ask begins: the bench is SAFE, the supply is asked off.
+ *  @param r Run state.  @param now_ms Time, ms. */
+void limrun_ask_begin(servo_limrun_t *r, uint32_t now_ms);
+
+/** @brief A supply's reading while an end's ask waits.
+ *  @param r Run state.  @param s The reading.  @param now_ms Time, ms.
+ *  @return whether it was taken: the ask waits */
+bool limrun_ask_supply(servo_limrun_t *r, const servo_test_reading_t *s,
+                       uint32_t now_ms);
+
+/** @brief The first bound side to write and its first value (servo_limrun.c).
+ *  @param r Run state.  @param now_ms Time, ms.
+ *  @return false when no register can be lowered: the run has ended */
+bool limrun_map_first(servo_limrun_t *r, uint32_t now_ms);

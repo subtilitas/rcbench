@@ -116,7 +116,14 @@ _Static_assert(ROW_Y + READOUT_H <= CTRL_Y,
  */
 #define ARM_HOLD_S    UI_HOLD_S
 
-enum { S_VOLT = 0, S_CURR, S_POWER, S_RPM, S_COUNT };
+/** @brief The channels, as mo_series and the cards count them. */
+enum {
+    S_VOLT = 0, /**< the voltage, V */
+    S_CURR,     /**< the current, A */
+    S_POWER,    /**< the power, W */
+    S_RPM,      /**< the speed, rpm */
+    S_COUNT     /**< how many */
+};
 
 /*
  * The panel polls at 20Hz, one sample per plot column, so the time base is
@@ -146,6 +153,8 @@ typedef struct {
      */
     ui_value_gate_t gate;
     motor_cmd_t   pending;              /**< the command waiting for the application */
+    uint8_t       arm_target;           /**< motor_node_target() as ARM was pressed */
+    uint16_t      arm_node_mask;        /**< motor_node_mask() then */
     /* The knob's throttle command waiting in `pending`, and what to put back
      * if it is withdrawn: the slider's value before the knob moved it, and
      * whether a throttle was pending before it. */

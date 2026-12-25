@@ -401,6 +401,53 @@ TEST_CASE(center_on_a_node_port_ends_with_every_output_off)
     given_back();
 }
 
+/** @brief What the panel was told: runs begun, and the bench taken. */
+static unsigned g_began, g_taken;
+
+/** @brief servo_screen_error_from()'s. */
+static void run_began(void)
+{
+    ++g_began;
+}
+
+/** @brief servo_screen_error_from()'s.  @return an error of the Dial's */
+static log_event_t dial_lost(void)
+{
+    return (log_event_t){ LOG_EVT_ERROR, LOG_SITE_DIAL };
+}
+
+/** @brief servo_screen_on_held()'s.  @param held the bench is a run's */
+static void bench_taken(bool held)
+{
+    g_taken += held ? 1u : 0u;
+}
+
+/* A run on a node's port leaves the bench to the person: its automatic log,
+ * the supply's say, is not told of it.  The error that ended it is named. */
+TEST_CASE(a_run_on_a_node_port_does_not_hold_the_bench)
+{
+    for (int kind = 0; kind < 2; ++kind) {
+        g_began = g_taken = 0u;
+        servo_screen_on_held(bench_taken);
+        servo_screen_error_from(dial_lost, run_began);
+        CHECK(started((servo_run_kind_t)kind, 6u));
+        run_for(3000u);
+        CHECK_EQ(g_began, 1u);
+        run_stop(true);
+        run_for(10000u);
+        run_stop(false);
+        servo_run_result_t r;
+        CHECK(servo_run_result(&r));
+        CHECK_STR_EQ(r.why, "ERROR DIAL");
+        CHECK(r.site);
+        CHECK_EQ(r.code, SERVO_RUN_C_BENCH_STOP);
+        CHECK_EQ(g_taken, 0u);
+        servo_screen_on_held(NULL);
+        servo_screen_error_from(NULL, NULL);
+        given_back();
+    }
+}
+
 int main(void)
 {
     RUN(a_caller_without_a_screen_runs_both_on_a_node_port);
@@ -411,5 +458,6 @@ int main(void)
     RUN(a_node_port_asks_after_the_first_move_as_a_local_one);
     RUN(a_node_port_waits_with_the_comparison_and_every_error_ends_it);
     RUN(center_on_a_node_port_ends_with_every_output_off);
+    RUN(a_run_on_a_node_port_does_not_hold_the_bench);
     return test_summary("servo_run_node");
 }

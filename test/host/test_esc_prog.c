@@ -21,6 +21,7 @@ static uint32_t g_outcomes;
 static esc_link_outcome_t g_out;
 static bool g_stopped;
 static uint32_t g_errors;     /* the panel's errors, counted */
+static uint32_t g_offs;       /* supplies asked off, counted */
 static bool g_armed;
 static char g_text[EW_FILE_MAX];
 
@@ -31,7 +32,7 @@ static void carry_out(const esc_prog_cmd_t *c)
     if (!esc_prog_gate_claim(&g_gate, c->id)) {
         return;
     }
-    if (esc_prog_cmd_late(c, g_errors)) {
+    if (esc_prog_cmd_late(c, g_errors, g_offs)) {
         g_answer = (uint8_t)ESC_LINK_START_ERROR;
         g_answer_id = c->id;
         return;
@@ -98,6 +99,7 @@ static void model_run(uint32_t ms)
         g_f.outcome = g_out;
         g_f.stopped = g_stopped;
         g_f.errors = g_errors;
+        g_f.offs = g_offs;
         g_f.armed = g_armed;
         esc_prog_feed(&g_m, &g_f);
     }
@@ -115,6 +117,7 @@ static void model_up(void)
     g_outcomes = 0u;
     g_stopped = false;
     g_errors = 0u;
+    g_offs = 0u;
     g_armed = false;
     model_run(10u);
 }
@@ -698,28 +701,44 @@ TEST_CASE(the_screenshot_waits_for_the_page)
     CHECK(!s.no_session);
 }
 
-/* An error after CONNECT's hold, at each 5ms until the page took the ENTER,
- * between the OPEN and the ENTER too: the supply never comes on.  A hold
- * after it does. */
-TEST_CASE(an_error_after_the_hold_switches_no_supply_on)
+/* What ends a start: an error, an OFF of a supply asked at the panel, or an
+ * error whose OFF is counted too, which the page puts down to the error. */
+enum { BY_ERROR, BY_OFF, BY_BOTH, CAUSES };
+
+static void cut_by(int by)
+{
+    g_errors += by != BY_OFF ? 1u : 0u;
+    g_offs += by != BY_ERROR ? 1u : 0u;
+    esc_link_error(&g_l);
+}
+
+/* An error or an OFF after CONNECT's hold, at each 5ms until the page took the
+ * ENTER, between the OPEN and the ENTER too: the supply never comes on, and
+ * after an OFF the model asks for no ENTER.  A hold after it switches on. */
+static unsigned cut_after_the_hold(int by)
 {
     unsigned n = 0u;
+
     for (unsigned at = 0u;; at += 5u) {
         up_am_rig();
         model_up();
         CHECK_EQ(esc_prog_connect(&g_m, &k_conn), ESC_PROG_MSG_NONE);
+        CHECK(esc_prog_connecting(&g_m));
         model_run(at);
         if (reg(LINK_EW_OP) == LINK_ESC_OP_ENTER) {
             break;
         }
-        ++g_errors;
-        esc_link_error(&g_l);
+        cut_by(by);
+        const uint32_t id = g_m.next_id;
         bool on = false;
         for (unsigned i = 0u; i < 400u; ++i) {
             model_run(5u);
             on = on || g.v.asked_on;
         }
-        if (on || esc_prog_message(&g_m, NULL) != ESC_PROG_MSG_ERROR) {
+        if (on || esc_prog_message(&g_m, NULL)
+                      != (by == BY_OFF ? ESC_PROG_MSG_OFF_ASKED
+                                       : ESC_PROG_MSG_ERROR)
+            || (by == BY_OFF && g_m.next_id != id)) {
             T_FAIL("at %ums: supply %d, message %u", at, on,
                    (unsigned)esc_prog_message(&g_m, NULL));
         }
@@ -730,12 +749,36 @@ TEST_CASE(an_error_after_the_hold_switches_no_supply_on)
         model_run(30000u);
         CHECK_EQ(esc_prog_message(&g_m, NULL), ESC_PROG_MSG_READ_DONE);
     }
-    CHECK(n >= 3u);
+    return n;
+}
+
+TEST_CASE(an_error_or_an_off_after_the_hold_switches_no_supply_on)
+{
+    for (int by = 0; by < CAUSES; ++by) {
+        CHECK(cut_after_the_hold(by) >= 3u);
+    }
+}
+
+/* An OFF in a session that has read names no CONNECT: the operation it cuts
+ * says that the supply went. */
+TEST_CASE(an_off_after_the_first_read_is_not_the_connects)
+{
+    up_am_rig();
+    model_up();
+    connected();
+    CHECK(!esc_prog_connecting(&g_m) && !esc_prog_connecting(NULL));
+    ++g_offs;
+    g.v.asked_on = false;
+    g.v.on = false;
+    g.v.off = true;
+    model_run(300u);
+    CHECK_EQ(esc_prog_message(&g_m, NULL), ESC_PROG_MSG_SUPPLY);
 }
 
 int main(void)
 {
-    RUN(an_error_after_the_hold_switches_no_supply_on);
+    RUN(an_off_after_the_first_read_is_not_the_connects);
+    RUN(an_error_or_an_off_after_the_hold_switches_no_supply_on);
     RUN(connect_is_open_enter_read);
     RUN(what_a_connect_refuses_with_nothing_sent);
     RUN(a_failure_on_the_way_says_what_failed);

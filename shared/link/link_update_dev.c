@@ -396,7 +396,7 @@ void link_update_dev_read_ctl(link_update_dev_t *u, uint8_t offset,
     memcpy(&r[LINK_UPD_CMD], u->regs_cmd, sizeof(u->regs_cmd));
     r[LINK_UPD_DIGEST_OF]    = u->digest_of;
     if (u->digest_of != LINK_UPD_DIGEST_NONE) {
-        for (size_t i = 0; i < LINK_SHA256_BYTES / 2u; ++i) {
+        for (size_t i = 0; i < BASE_SHA256_BYTES / 2u; ++i) {
             r[LINK_UPD_DIGEST + i] =
                 (uint16_t)(u->digest[2u * i]
                            | ((uint16_t)u->digest[2u * i + 1u] << 8));

@@ -96,36 +96,40 @@ typedef struct {
 void log_viewer_row_text(const log_viewer_file_t *f, log_viewer_row_t *out);
 
 /**
- * Which page of the volume list() writes.
+ * @brief Which page of the volume list() writes.
  *
  * A page is up to LOG_VIEWER_MAX_FILES entries that stand next to each other
- * in log_name_rank() order, newest run first.  It is named by the name at
- * its edge, @p key, and not by its number: the directory is read in one walk
- * per page and nothing about the pages before it is held, so the walk keeps
- * the entries on the right side of @p key and counts the rest.  A key whose
- * file has gone still names a place in that order.
+ * in log_name_rank() order, newest run first.  It is named by the name at its
+ * edge, @p key, and not by its number: the directory is read in one walk per
+ * page and nothing about the pages before it is held, so the walk keeps the
+ * entries on the right side of @p key and counts the rest.  A key whose file
+ * has gone still names a place in that order.
  */
 typedef enum {
-    /** The first entries that rank with @p key or behind it. */
+    /** @brief The first entries that rank with @p key or behind it. */
     LOG_PAGE_FROM = 0,
-    /** The first entries that rank behind @p key: the next page. */
+    /** @brief The first entries that rank behind @p key: the next page. */
     LOG_PAGE_AFTER,
-    /** The last entries that rank ahead of @p key: the page before.  With
-     *  an empty @p key, the last entries of all: the last page. */
+    /**
+     * @brief The last entries that rank ahead of @p key: the page before.
+     *        With an empty @p key, the last entries of all: the last page.
+     */
     LOG_PAGE_BEFORE
 } log_page_dir_t;
 
-/** The folder BROWSE lists. */
+/** @brief The folder BROWSE lists. */
 typedef enum {
     LOG_TAB_USER = 0,    /**< USER LOG FOLDER                       */
     LOG_TAB_BENCH,       /**< AUTO LOG FOLDER, the tab after a start */
     LOG_TAB_ROOT,        /**< CARD_ROOT                             */
+    LOG_TAB_PLANES,      /**< CARD_PLANES, or a plane's folder in it */
     LOG_TAB_COUNT
 } log_viewer_tab_t;
 
 /**
  * @brief The folder of @p tab, a path from the card's root ("" the root itself);
- *  "" for a tab outside the three.  USER and BENCH list the folders SETUP >
+ *  "" for a tab outside them.  PLANES lists the planes, and after OPEN on
+ *  one that plane's folder.  USER and BENCH list the folders SETUP >
  *  SD CARD names in force, as the logger writes them (card_folder_use():
  *  the default folder for one card_folder_check() refuses).  Valid until
  *  the next call for the same tab.
@@ -138,7 +142,7 @@ const char *log_viewer_tab_dir(log_viewer_tab_t tab);
 /** @brief One page of the file list asked for, and what it holds. */
 typedef struct {
     log_page_dir_t dir;              /**< in */
-    /** in: "" for FROM and AFTER is the first entry of all */
+    /** @brief in: "" for FROM and AFTER is the first entry of all */
     char key[LOG_VIEWER_NAME_MAX];
     int ahead;   /**< out: entries that rank ahead of the first one written */
     int held;    /**< out: entries written */
@@ -147,60 +151,63 @@ typedef struct {
 /** @brief The hooks through which the screen reaches the card. */
 typedef struct {
     /**
-     * Fill @p out with the page @p page asks for, at most @p max_entries
-     * entries in the order the browse list draws them (log_select_sort():
-     * newest run at the top, as the pages run), set @p page's ahead
-     * and held, and return how many entries the volume holds, or -1 when
-     * there is no volume at all.
+     * @brief Fill @p out with the page @p page asks for, at most
+     *        @p max_entries entries in the order the browse list draws them
+     *        (log_select_sort(): newest run at the top, as the pages run), set
+     *        @p page's ahead and held, and return how many entries the volume
+     *        holds, or -1 when there is no volume at all.
      *
      * The count may be larger than @p max_entries: a card takes up to 999
-     * runs, and the screen shows them a page at a time and says which part
-     * of the count it shows.  log_select.h chooses the page while the
-     * directory is read.  A @p page of NULL is the first page.
+     * runs, and the screen shows them a page at a time and says which part of
+     * the count it shows.  log_select.h chooses the page while the directory
+     * is read.  A @p page of NULL is the first page.
      */
     int (*list)(log_viewer_file_t *out, int max_entries,
                 log_viewer_page_t *page, void *ctx);
-    /** Open a listed name as a rewindable source; false if it fails to open. */
+    /**
+     * @brief Open a listed name as a rewindable source; false if it fails to
+     *        open.
+     */
     bool (*open)(const char *name, log_source_t *src, void *ctx);
-    /** Release whatever open() acquired. */
+    /** @brief Release whatever open() acquired. */
     void (*close)(void *ctx);
     /**
-     * The card's name for the header: its volume label, or what the card
-     * says of itself when it has none.  May be NULL, and then the header
-     * reads SD CARD.
+     * @brief The card's name for the header: its volume label, or what the
+     *        card says of itself when it has none.  May be NULL, and then the
+     *        header reads SD CARD.
      */
     const char *(*volume)(void *ctx);
     /**
-     * Delete a listed name from the volume; false if it is refused or fails.
-     * May be NULL, and then the browse view offers no DELETE.  The screen
-     * calls it only after the operator has confirmed that name on a second
-     * panel.
+     * @brief Delete a listed name from the volume; false if it is refused or
+     *        fails.  May be NULL, and then the browse view offers no DELETE.
+     *        The screen calls it only after the operator has confirmed that
+     *        name on a second panel.
      */
     bool (*remove)(const char *name, void *ctx);
     /**
-     * Point the list(), open() and remove() that follow at folder @p dir of
-     * the volume, a path from its root ("" the root itself;
-     * log_viewer_tab_dir()).  The screen calls it before each of them.
-     * May be NULL: a volume of one folder, which every tab lists.
+     * @brief Point the list(), open() and remove() that follow at folder
+     *        @p dir of the volume, a path from its root ("" the root itself;
+     *        log_viewer_tab_dir()).  The screen calls it before each of them.
+     *        May be NULL: a volume of one folder, which every tab lists.
      */
     void (*folder)(const char *dir, void *ctx);
     /**
-     * How many files the logger has created since the panel started, and
-     * in @p tab the tab of the last one.  May be NULL: no file is written.
-     * LOGS opens on that tab when the count has moved since it last
-     * looked, so the run just recorded is on screen.
+     * @brief How many files the logger has created since the panel started,
+     *        and in @p tab the tab of the last one.  May be NULL: no file is
+     *        written.  LOGS opens on that tab when the count has moved since
+     *        it last looked, so the run just recorded is on screen.
      */
     unsigned (*written)(log_viewer_tab_t *tab, void *ctx);
     /**
-     * What the slot holds, asked after a list() that found no volume: the
-     * empty list then says no card, a card neither FAT32 nor exFAT, or a
-     * card that cannot be read.  May be NULL: no card.
+     * @brief What the slot holds, asked after a list() that found no volume:
+     *        the empty list then says no card, a card neither FAT32 nor exFAT,
+     *        or a card that cannot be read.  May be NULL: no card.
      */
     card_state_t (*card)(void *ctx);
     /**
-     * A number that changes with every mount: another number is another
-     * volume, whatever its name.  Two cards with one label are told apart
-     * by it.  May be NULL: the name alone tells cards apart.
+     * @brief A number that changes with every mount: another number is another
+     *        volume, whatever its name.  Two cards with one label are told
+     *        apart by it.  May be NULL: the name alone tells cards apart.
      */
     unsigned (*mounts)(void *ctx);
     /**
@@ -214,9 +221,10 @@ typedef struct {
 
 /** @brief The views of the screen. */
 typedef enum {
-    LOG_VIEW_BROWSE = 0,
-    LOG_VIEW_IMPORT,
-    LOG_VIEW_PLOT
+    LOG_VIEW_BROWSE = 0, /**< the list of one folder's files */
+    LOG_VIEW_IMPORT,     /**< how the opened CSV file was read, before it is
+                              plotted */
+    LOG_VIEW_PLOT        /**< the opened file's curves */
 } log_viewer_view_t;
 
 /**
@@ -256,6 +264,10 @@ log_viewer_tab_t log_viewer_tab(void);
  * @param tab the tab
  */
 void log_viewer_set_tab(log_viewer_tab_t tab);
+
+/** @brief A plane's folder was renamed or deleted: PLANES shows the planes
+ *         again and no folder that is gone. */
+void log_viewer_plane_moved(void);
 
 /** @brief What log_viewer_show() found. */
 typedef enum {
@@ -452,10 +464,10 @@ void log_viewer_range_text(char *out, size_t n, double lo, double hi,
                            const char *unit);
 
 /**
- * Re-read the directory from its first page, e.g. after a card was
- * inserted.  Closes an open DELETE question: the name it asked about may be
- * on another card now.  Selects the newest numbered run, so the run just
- * recorded is the one OPEN opens.
+ * @brief Re-read the directory from its first page, e.g. after a card was
+ *        inserted.  Closes an open DELETE question: the name it asked about
+ *        may be on another card now.  Selects the newest numbered run, so the
+ *        run just recorded is the one OPEN opens.
  */
 void log_viewer_refresh(void);
 

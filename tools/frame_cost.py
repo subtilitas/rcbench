@@ -82,14 +82,12 @@ MODES = ["frame", "frame-idle", "held", "sim", "throttle", "chrome",
          "servo-current", "servo-rudder", "servo-test", "servo-kst",
          "servo-hitec", "supply",
          "supply-chrome",
-         "analyser", "logs", "settings", "settings-list", "battery",
-         "balance",
+         "analyser", "logs", "settings", "settings-list", "balance",
          "motor-stick", "motor-wire", "motor-wire-hold", "balance-sim",
          "settings-sim",
-         "battery-sim",
          "analyser-chrome", "logs-chrome", "settings-chrome",
          "settings-list-chrome",
-         "battery-chrome", "balance-chrome", "motor-stick-chrome",
+         "balance-chrome", "motor-stick-chrome",
          "motor-wire-chrome",
          "picker", "picker-chrome", "wifi", "wifi-chrome", "wifi-keys",
          "wifi-idle", "imu", "imu-hold", "balance-node",
@@ -110,8 +108,8 @@ MODES = ["frame", "frame-idle", "held", "sim", "throttle", "chrome",
 CEILINGS: list[tuple[tuple[str, ...], int]] = [
     # Every screen caches its chrome and its band, so a steady frame draws
     # nothing; 1,000 catches one that has started repainting.
-    (("overview", "analyser", "logs", "settings", "settings-list", "battery",
-      "balance", "picker", "wifi", "motor-wire", "motor-wire-hold"), 1000),
+    (("overview", "analyser", "logs", "settings", "settings-list", "balance",
+      "picker", "wifi", "motor-wire", "motor-wire-hold"), 1000),
     # ESC STICK's steady frame is 1,560 and is held apart.
     (("motor-stick",), 2000),
     # The servo card draws its arm and grip from coverage; 3,000 catches
@@ -150,11 +148,11 @@ CEILINGS: list[tuple[tuple[str, ...], int]] = [
     # move that repaints a tile costs several thousand.
     (("overview-focus",), 1300),
     # The SIMULATION watermark.
-    (("balance-sim", "settings-sim", "battery-sim"), 3600),
+    (("balance-sim", "settings-sim"), 3600),
     # A theme change or a change of the SIMULATED flag invalidates every
     # screen, which costs one full repaint; 72,000 catches that growing.
-    (("analyser-chrome", "balance-chrome", "battery-chrome",
-      "motor-stick-chrome", "logs-chrome", "settings-chrome",
+    (("analyser-chrome", "balance-chrome", "motor-stick-chrome",
+      "logs-chrome", "settings-chrome",
       "settings-list-chrome", "picker-chrome", "supply-chrome",
       "wifi-chrome", "motor-wire-chrome"), 72000),
     # A key typed on the Wi-Fi keyboard repaints the whole WI-FI screen,
@@ -326,9 +324,9 @@ ROW_RE = re.compile(r"^([\w-]+)\s+([\d,]+)\s")
 # The same tree gives the same fills on every run (test_frame_cost.py holds
 # it), but a change anywhere in the measured sources moves the addresses of
 # code and data, and with them the sets every line maps to.  18 builds of one
-# tree with other paddings and link orders gave battery-sim 3167 to 3353
-# fills, frame 9466 to 9810, servo 2236 to 2693 and settings-list-chrome 36320
-# to 37282: spreads of 186, 344, 457 and 962 fills.  The doc table is therefore
+# tree with other paddings and link orders gave frame 9466 to 9810 fills,
+# servo 2236 to 2693 and settings-list-chrome 36320 to 37282: spreads of 344,
+# 457 and 962 fills.  The doc table is therefore
 # checked to a tolerance: the larger of 3% of a mode and 500 fills, which each
 # of those spreads stays under, at its own mode's size.  A mode under about 700
 # fills is not held by this check.

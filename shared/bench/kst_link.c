@@ -249,7 +249,7 @@ kst_link_start_t kst_link_start(kst_link_t *k, const kst_link_request_t *r)
     }
     if (r->op == LINK_KST_OP_WRITE || r->op == LINK_KST_OP_RELEASE) {
         k->staged[LINK_KS_W_START_CRC - LINK_KS_W_IMAGE] =
-            link_kst_crc(k->image_regs, LINK_KS_IMAGE_REGS);
+            link_regs_crc(k->image_regs, LINK_KS_IMAGE_REGS);
     }
 
     k->supply_due = r->op == LINK_KST_OP_ENTER;
@@ -269,7 +269,7 @@ kst_link_start_t kst_link_start(kst_link_t *k, const kst_link_request_t *r)
     k->cmd_proto[LINK_KS_W_SEQ] = 0u;
     k->cmd_proto[LINK_KS_W_KEY] = op_writes(r->op) ? LINK_KST_WRITE_KEY : 0u;
     k->cmd_proto[LINK_KS_W_CRC] =
-        op_staged(r->op) ? link_kst_crc(k->staged, LINK_KS_W_STAGED) : 0u;
+        op_staged(r->op) ? link_regs_crc(k->staged, LINK_KS_W_STAGED) : 0u;
 
     k->op = (uint8_t)r->op;
     k->id = r->id;

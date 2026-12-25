@@ -48,11 +48,12 @@
  * while the run expects it ARMED, the node's stall stop, the panel's
  * stall judgment, a programmer session through the page tunnel cut (no
  * answer in 1000ms: rio_prog.h counts it as an error), and a rail trip.
- * While the comparison's ask waits (servo_ask.h) the node is SAFE and
- * nothing runs in the programmer's session, so no step of the run finds an
- * error.  There the run ends as well on a SAFE asked of the node, on a
- * STOP, a lost KEEPALIVE, a lost IOmcu or a stall stop the node reports, and
- * on the rail or the port off once both were seen on.
+ * While the comparison's ask waits (servo_ask.h), or LIMIT RUN's on an end
+ * near the center, the node is SAFE and nothing runs in a session, so no
+ * step of the run finds an error.  There the run ends as well on a SAFE asked
+ * of the node, on a STOP, a lost KEEPALIVE, a lost IOmcu or a stall stop the
+ * node reports, and on the rail or the port off once both were seen on: a
+ * node switches them off where the panel's grant ends (node_srv_grant.h).
  * Every end but the run's own DONE asks, at once and in this order: the
  * stall rule ended, SAFE, the port OFF and the rail OFF, so no output of
  * the node stays on (owner rule: an error switches every output off).  A
@@ -121,10 +122,11 @@ typedef enum {
     SNR_END_SAFE,     /**< SAFE asked of the node while an ask waits */
     SNR_END_NODE,     /**< an error at the node while an ask waits */
     SNR_END_RAIL,     /**< the rail or the port off while an ask waits */
+    SNR_END_NSTOP,    /**< STOP pressed at the node */
     SNR_END_ENGINE,   /**< the run's own engine ended on an error of the
                            bench (servo_limrun_why_error(),
                            servo_rauto_why_error()) */
-    SNR_ENDS
+    SNR_ENDS          /**< the number of ends */
 } snr_end_t;
 
 /** @brief Where the run's requests go: the SERVO NODE screen's queue
@@ -143,8 +145,9 @@ typedef struct {
                                 counted (rio_prog_errors()) */
     bool     expect_armed; /**< the run's steps expect the node ARMED: not
                                 switching the bench, not in a session */
-    bool     ask;          /**< the comparison's ask waits: the node is SAFE
-                                in a session nothing runs in */
+    bool     ask;          /**< the comparison's ask or the one on an end near
+                                the center waits: the node is SAFE, nothing
+                                runs */
 } snr_in_t;
 
 /** @brief The run.  Its members are private but for the tests. */

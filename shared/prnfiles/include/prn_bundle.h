@@ -51,7 +51,7 @@
 #include <stdint.h>
 
 #include "fw_image.h"
-#include "fw_sha256.h"
+#include "base_sha256.h"
 #include "fw_sig.h"
 #include "prn_spec.h"
 
@@ -107,7 +107,7 @@ typedef struct {
     uint16_t version;                /**< its `version` */
     uint32_t off;                    /**< its first byte in the bundle */
     uint32_t len;                    /**< its bytes */
-    uint8_t  sha[FW_SHA256_BYTES];   /**< its SHA-256 */
+    uint8_t  sha[BASE_SHA256_BYTES];   /**< its SHA-256 */
 } prnb_file_t;
 
 /** @brief A bundle that prnb_read() took. */

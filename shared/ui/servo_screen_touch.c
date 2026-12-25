@@ -10,6 +10,7 @@
  * SPDX-License-Identifier: MIT
  */
 #include "prog_registry.h"
+#include "servo_end_ask.h"
 #include "servo_screen.h"
 
 #include <math.h>
@@ -110,6 +111,12 @@ bool svs_safe_at(int x, int y)
 
 /**
  * @brief Whether a touch is close enough to the horn's sweep to mean the horn.
+ * @param px the column, body pixels
+ * @param py the line, body pixels
+ * @param deg receives the angle from the horn's center, degrees, up positive;
+ *            not written on false
+ * @return true from 30px off the shaft to 34px past the arc, within 104
+ *         degrees of the center and not over the case
  */
 static bool on_the_dial(int px, int py, float *deg)
 {
@@ -362,6 +369,10 @@ void svs_event_body(const touch_event_t *evt)
     prog_armed(bench_arming());
     if (s.fn == SERVO_FN_HUB) {
         hub_event(evt);
+        return;
+    }
+    /* LIMIT RUN's question over the left column. */
+    if (s.fn == SERVO_FN_LIMRUN && !modal_open() && ea_event(evt, page_area())) {
         return;
     }
     const int px = evt->point.x, py = evt->point.y;

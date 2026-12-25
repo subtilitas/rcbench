@@ -50,13 +50,14 @@ static void draw_out_button(gfx_canvas_t *c)
                    ui_action_fill(live ? UI_ACTION_ACTIVE
                                        : UI_ACTION_AVAILABLE),
                    ui_action_fill(UI_ACTION_ACTIVE), &s.hold,
-                   s.pressed == P_OUTPUT, live || !s.port_held,
+                   s.pressed == P_OUTPUT, live || !supply_screen_port_held(),
                    SU_FONT_LABEL);
 }
 
 /**
  * @brief Returns the mode's name: CV, CC, the tripped or off word, or "--"
  *        when the supply does not answer.
+ * @return the word; TRIP and OFF in the language in force
  */
 static const char *mode_text(void)
 {
@@ -77,13 +78,14 @@ static const char *mode_text(void)
 /**
  * @brief Returns the mode's explanation line: a held port, a trip, CC or CV;
  *        "" when there is none.
+ * @return the line in the language in force
  */
 static const char *mode_line(void)
 {
     if (!s.sup.online) {
         return "";
     }
-    if (s.port_held) {
+    if (supply_screen_port_held()) {
         return prog_reg_esc_holds() ? TR(SUP_LINE_PORT_ESC) : TR(SUP_LINE_PORT);
     }
     if (!s.sup.output && s.sup.trip == SUPPLY_TRIP_CURRENT) {
@@ -261,8 +263,9 @@ static void draw_card(gfx_canvas_t *c, gfx_rect_t r, const char *label,
 }
 
 /**
- * @brief The set points as the supply reports holding them, or as this screen holds
- *        them while it does not answer.
+ * @brief The voltage set point as the supply reports holding it, or as this
+ *        screen holds it while the supply does not answer.
+ * @return volts
  */
 static float shown_set_v(void)
 {
@@ -272,6 +275,7 @@ static float shown_set_v(void)
 /**
  * @brief Returns the current limit as the supply reports it, or as this screen
  *        holds it while the supply does not answer.
+ * @return amps
  */
 static float shown_set_i(void)
 {
@@ -441,7 +445,8 @@ static void draw_setters(gfx_canvas_t *c)
                             pressed ? ui_theme_color(UI_C_PANEL_HI)
                                     : ui_theme_color(UI_C_PANEL_SUNK));
         gfx_text_in(c, b, v, SU_FONT_LABEL,
-                    s.port_held ? ui_theme_color(UI_C_TEXT_FAINT) : col[row],
+                    supply_screen_port_held()
+                        ? ui_theme_color(UI_C_TEXT_FAINT) : col[row],
                     1, GFX_ALIGN_CENTER);
         const ui_slider_t *sl = (row == 0) ? &s.v_slider : &s.i_slider;
         const gfx_rect_t pr = ui_slider_painted_rect(sl);
@@ -457,7 +462,7 @@ static void draw_setters(gfx_canvas_t *c)
  */
 static void draw_steps(gfx_canvas_t *c)
 {
-    const bool free = !s.port_held;
+    const bool free = !supply_screen_port_held();
     const gfx_color_t f = ui_theme_color(UI_C_PANEL_SUNK);
     ui_button_font(c, s.v_down, "-0.1", f, s.pressed == P_V_DOWN, free,
                    SU_FONT_LABEL);
@@ -524,7 +529,13 @@ static void draw_confirm(gfx_canvas_t *c)
                        ui_theme_color(UI_C_TEXT_FAINT));
 }
 
-enum { TAG_LIVE = 0, TAG_HELD, TAG_IDLE, TAG_COUNT };
+/** @brief What OUTPUT's heading says, by the plot (output_tag()). */
+enum {
+    TAG_LIVE = 0, /**< the plot runs */
+    TAG_HELD,     /**< PLOT shows a stopped trace */
+    TAG_IDLE,     /**< the plot is stopped, and empty or not the pane shown */
+    TAG_COUNT     /**< how many */
+};
 /** @brief Text of each output tag: LIVE, HELD, IDLE. */
 static const ui_text_id_t k_tag[TAG_COUNT] = {
     TX_SUP_TAG_LIVE, TX_SUP_TAG_HELD, TX_SUP_TAG_IDLE,
@@ -533,6 +544,7 @@ static const ui_text_id_t k_tag[TAG_COUNT] = {
 /**
  * @brief The heading says what the output is doing, on either pane: a held run is
  *        the plot's to show, so TABLE says IDLE where PLOT says HELD.
+ * @return TAG_LIVE while the plot runs, else TAG_HELD or TAG_IDLE
  */
 static uint8_t output_tag(void)
 {

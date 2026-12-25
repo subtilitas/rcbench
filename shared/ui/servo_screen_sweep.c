@@ -72,7 +72,11 @@ sweep_cfg_t sweep_cfg_now(void)
     return c;
 }
 
-/** @brief A command of the sweep, as the angle it puts the horn at. */
+/**
+ * @brief A command of the sweep, as the angle it puts the horn at.
+ * @param cmd the command, 0 to 2 * SWEEP_CENTER over the sweep's range
+ * @return the angle, degrees, not held to TRAVEL
+ */
 static float sweep_deg(uint16_t cmd)
 {
     uint16_t lo, hi;
@@ -380,6 +384,8 @@ void servo_screen_released(uint16_t pause_seq)
  * @brief The drawn output's slew at @p speed_pct, command units a millisecond, as
  *        the far end's: SPEED_FULL_SPAN_S times the share, and at 100% none --
  *        the command goes straight through (svs_slew_of()), which is negative here.
+ * @param speed_pct SPEED, percent
+ * @return command units a millisecond; -1 for no slew
  */
 static float slew_per_ms(int speed_pct)
 {
@@ -393,6 +399,10 @@ static float slew_per_ms(int speed_pct)
  * @brief One step of the drawn output towards @p want, at most @p step command
  *        units: the slew the far end applies, as the drawing models it.  A
  *        negative step is no slew: there at once.
+ * @param from the output drawn now, command units
+ * @param want the command it follows
+ * @param step the most it moves, command units
+ * @return the output drawn next
  */
 static float chase_cmd(float from, float want, float step)
 {
@@ -406,6 +416,9 @@ static float chase_cmd(float from, float want, float step)
 /**
  * @brief Where the horn was drawn @p ago_ms ago, from the trail; the oldest kept
  *        for anything older.
+ * @param ago_ms how long ago, ms
+ * @return the output drawn then, command units; the one drawn now without a
+ *         trail
  */
 static float shown_cmd_ago(uint32_t ago_ms)
 {
@@ -498,6 +511,12 @@ void servo_screen_sweep_started(uint16_t start_seq, uint32_t age_ms,
  *        chases it at @p speed_pct -- for a pause, the SPEED in force at the tap,
  *        the far end's slew until the HOLD reached it.  Steps of 4ms, under a
  *        frame, so a turn of the curve is followed as the drawing follows it.
+ * @param w the sweep; it is copied, not moved on
+ * @param phase_ms how far into the sweep it starts, ms
+ * @param ms the time worked through, ms; the callers hold it to 5000
+ * @param from the output drawn at the start, command units
+ * @param speed_pct SPEED, percent
+ * @return the output drawn at the end, command units
  */
 static float drawn_after(const sweep_t *w, uint32_t phase_ms, uint32_t ms,
                          float from, int speed_pct)
@@ -938,7 +957,7 @@ void svs_tick_body(float dt_s)
             (void)servo_run_start(&s.lim_hold);
         }
     }
-    lim_tick();
+    lim_tick(dt_s);
     /* The flashes of the holds that fired: the frames keep coming while
      * one runs. */
     flash_frame(&s.lim_hold, dt_s, &s.arm_rev);
@@ -947,6 +966,7 @@ void svs_tick_body(float dt_s)
     flash_frame(&s.kx_hold, dt_s, &s.kx_rev);
     /* AUTO on RUDDER: START's hold, then the run. */
     rauto_frame(dt_s);
+    test_tell();                /* a LEAVE after a run's end is over */
     /* RUDDER's -10us or +10us held: its repeats. */
     rudder_tick(dt_s);
 

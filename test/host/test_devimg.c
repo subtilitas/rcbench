@@ -58,7 +58,7 @@ static uint32_t make(uint16_t chip, const char *project, const char *version,
         g_img[BLEOTA_HEAD_ROLE + i] = role[i];
     }
     g_img[len - 33u] ^= x;               /* the checksum byte */
-    fw_sha256(g_img, len - 32u, g_img + len - 32u);
+    base_sha256(g_img, len - 32u, g_img + len - 32u);
     return len;
 }
 
@@ -114,8 +114,8 @@ TEST_CASE(each_image_is_held_to_its_devices_slot)
 TEST_CASE(a_c6_image_of_the_wanted_version_passes_with_its_sha)
 {
     const uint32_t len = make(FW_CHIP_ESP32C6, FW_C6_PROJECT, "2.13.0", 0u);
-    uint8_t sha[FW_SHA256_BYTES], want[FW_SHA256_BYTES];
-    fw_sha256(g_img, len, want);
+    uint8_t sha[BASE_SHA256_BYTES], want[BASE_SHA256_BYTES];
+    base_sha256(g_img, len, want);
     fw_image_info_t info;
     CHECK_EQ(devimg_verify(DEVIMG_C6, g_img, len, k_hosted, want, &info, sha,
                            NULL), DEVIMG_OK);
@@ -129,8 +129,8 @@ TEST_CASE(a_c6_image_of_the_wanted_version_passes_with_its_sha)
 TEST_CASE(a_sha_other_than_the_releases_is_refused)
 {
     const uint32_t len = make(FW_CHIP_ESP32C6, FW_C6_PROJECT, "2.13.0", 0u);
-    uint8_t want[FW_SHA256_BYTES];
-    fw_sha256(g_img, len, want);
+    uint8_t want[BASE_SHA256_BYTES];
+    base_sha256(g_img, len, want);
     want[31] ^= 1u;
     CHECK_EQ(devimg_verify(DEVIMG_C6, g_img, len, k_hosted, want, NULL, NULL,
                            NULL), DEVIMG_E_HASH);

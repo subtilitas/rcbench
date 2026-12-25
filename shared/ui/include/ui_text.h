@@ -32,10 +32,11 @@
 extern "C" {
 #endif
 
-/** In SET_LANGUAGE's order. */
+/** @brief The languages of the interface, in SET_LANGUAGE's order. */
 typedef enum {
-    UI_LANG_EN = 0,
-    UI_LANG_DE,
+    UI_LANG_EN = 0, /**< English: the column en of ui_text.def, shown for
+                         each text another language lacks */
+    UI_LANG_DE,     /**< German: ui_lang_de */
     UI_LANG_COUNT
 } ui_lang_t;
 
@@ -65,6 +66,7 @@ typedef struct {
     const char *const *servo;            /**< [SERVO_STR_COUNT]           */
 } ui_language_t;
 
+/** @brief The German table, from the column de of ui_text.def. */
 extern const ui_language_t ui_lang_de;
 
 /**

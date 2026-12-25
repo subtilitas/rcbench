@@ -61,7 +61,13 @@ void ui_tabs_init_text(ui_tabs_t *t, const ui_text_id_t *ids, int count,
     }
 }
 
-/** Tab @p i's label as it is drawn now. */
+/**
+ * @brief Tab @p i's label as it is drawn now: its text id's in the language in
+ *        force, else the string it was set up with.
+ * @param t the tabs; NULL gives ""
+ * @param i the tab; one out of range gives ""
+ * @return the label
+ */
 static const char *ui_tabs_label(const ui_tabs_t *t, int i)
 {
     if (t == NULL || i < 0 || i >= t->count) {

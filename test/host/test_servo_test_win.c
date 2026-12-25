@@ -1047,7 +1047,7 @@ TEST_CASE(a_recorded_log_with_windows_missing_ends_the_run_at_its_first_gap)
     h.win_next = h.now;
     h.win_number = (uint16_t)rec[n - 1u].number;
     h_check_ended(SERVO_TEST_AB_WIN_STALE);
-    CHECK_EQ(h.out.rows - 1u, upto);
+    CHECK_EQ(h.out.rows - 2u, upto);    /* the header, the end's row */
     CHECK_EQ(rows_with(h.out.csv, COL_METER, "INA3221"), upto);
     /* The first row is the file's first window. */
     char want[96];

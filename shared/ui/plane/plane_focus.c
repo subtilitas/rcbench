@@ -13,7 +13,11 @@
 #include <string.h>
 
 
-/** @brief A plane of the list. */
+/**
+ * @brief A plane of the list.
+ * @param row the row, from 0
+ * @return its name; "" past the last
+ */
 static const char *row_label(int row)
 {
     uint8_t n = 0u;
@@ -21,7 +25,13 @@ static const char *row_label(int row)
     return (row < (int)n) ? e[row].name : "";
 }
 
-/** @brief A row of the list that covers the page. */
+/**
+ * @brief A row of the list that covers the page.
+ * @param row the row on the page shown, from 0
+ * @param buf room for a formatted text
+ * @param n its size, bytes
+ * @return its text; "" past the last
+ */
 static const char *pop_label(int row, char *buf, size_t n)
 {
     const int i = pl_v.pop_page * PL_POP_ROWS + row;
@@ -39,7 +49,11 @@ static const char *pop_label(int row, char *buf, size_t n)
     }
 }
 
-/** @brief The words that need no argument, by plane_ctl_id_t. */
+/**
+ * @brief The words that need no argument, by plane_ctl_id_t.
+ * @param id the control
+ * @return its words in the language in force
+ */
 static const char *plain_label(plane_ctl_id_t id)
 {
     static const struct {
@@ -49,6 +63,7 @@ static const char *plain_label(plane_ctl_id_t id)
         { PLANE_C_NEW, TX_PL_NEW },          { PLANE_C_PREV, TX_LOG_PREV },
         { PLANE_C_NEXT, TX_LOG_NEXT },       { PLANE_C_CANCEL, TX_EW_CANCEL },
         { PLANE_C_NAME, TX_PL_NAME },        { PLANE_C_TARGET, TX_PL_TARGET },
+        { PLANE_C_RENAME, TX_PL_RENAME },    { PLANE_C_DELETE, TX_PL_DELETE },
         { PLANE_C_SURFACES, TX_PL_SURFACES }, { PLANE_C_SCAN, TX_PL_SCAN },
         { PLANE_C_SELECT, TX_PL_SELECT },    { PLANE_C_TYPE_ID, TX_PL_TYPE_ID },
         { PLANE_C_PORT, TX_PL_PORT },        { PLANE_C_ANGLES, TX_PL_ANGLES_ONE },
@@ -65,7 +80,13 @@ static const char *plain_label(plane_ctl_id_t id)
     return "";
 }
 
-/** @brief A control's words. */
+/**
+ * @brief A control's words.
+ * @param p the control
+ * @param buf room for a formatted text
+ * @param n its size, bytes
+ * @return its words in the language in force
+ */
 static const char *label_of(const plane_part_t *p, char *buf, size_t n)
 {
     const bool changed = pl_v.pop == (uint8_t)PLANE_POP_CHANGED;
@@ -98,12 +119,14 @@ static const char *label_of(const plane_part_t *p, char *buf, size_t n)
                                                           : TR(SET_DISCARD);
     case PLANE_C_KEEP:
         return changed ? TR(ED_OVERWRITE)
+               : (pl_v.pop == (uint8_t)PLANE_POP_DELETE) ? TR(PL_DELETE)
                : (pl_v.pop == (uint8_t)PLANE_POP_LOSE)   ? TR(PL_LOSE_KEEP)
                : (pl_v.pop == (uint8_t)PLANE_POP_UNPLUG) ? TR(PL_UNPLUG_KEEP)
                : (pl_v.pop == (uint8_t)PLANE_POP_UNSAVED) ? TR(PB_SAVE_AGAIN)
                                                          : TR(SET_SAVE);
     case PLANE_C_STAY:
         return (pl_v.pop == (uint8_t)PLANE_POP_LOSE
+                || pl_v.pop == (uint8_t)PLANE_POP_DELETE
                 || pl_v.pop == (uint8_t)PLANE_POP_UNPLUG
                 || pl_v.pop == (uint8_t)PLANE_POP_UNSAVED)
                    ? TR(PL_BACK) : TR(SET_STAY);

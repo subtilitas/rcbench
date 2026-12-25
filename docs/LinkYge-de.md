@@ -219,7 +219,7 @@ verworfen und gezählt.
 | 0 | `CMD` | 1 OPEN, 2 CLOSE, 3 ABORT, 4 STOP, 5 CLEAR, 6 ENTER, 7 HAND_DONE, 8 READ, 9 WRITE, 10 LEAVE |
 | 1 | `SEQ` | `SEQ` + 1 modulo 65536 |
 | 2 | `KEY` | 0x59C7 für ENTER und WRITE, sonst 0 |
-| 3 | `CRC` | `link_kst_crc()` der Register 4 bis 11, für OPEN, ENTER und WRITE |
+| 3 | `CRC` | `link_regs_crc()` der Register 4 bis 11, für OPEN, ENTER und WRITE |
 | 4 | `PORT` | der Programmierport, 0 bis 3 |
 | 5 | `POWER` | 0 `SWITCHED`, 1 `BY HAND` |
 | 6, 7 | `MV`, `MA` | die Sollwerte der Versorgung |

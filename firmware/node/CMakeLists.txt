@@ -37,7 +37,8 @@ cmake_minimum_required(VERSION 3.16)
 # its device end, firmware/devota), the rasteriser the display node
 # draws with (shared/gfx), the LED strip light's colour ramp and current
 # cap (shared/ledstrip), and the servo node's link to its Core2350B with
-# the heartbeat's generator (shared/link, shared/safety, shared/mstime), and
+# the heartbeat's generator (shared/link with shared/base, shared/safety,
+# shared/mstime), and
 # the node core the Dial shares (firmware/nodecore: boards, display, touch
 # glue, cell and latch, store, console, BLE; shared/ncore: its pure C
 # rules) with the touch decoders it reads (shared/touch), and the round
@@ -45,6 +46,7 @@ cmake_minimum_required(VERSION 3.16)
 # (shared/dial, with the palette of shared/theme, the words of shared/text
 # and protocols/dialknob's model) the 1.85 node draws its boot face with.
 set(EXTRA_COMPONENT_DIRS "${CMAKE_CURRENT_LIST_DIR}/../../protocols/rcnode"
+                         "${CMAKE_CURRENT_LIST_DIR}/../../shared/base"
                          "${CMAKE_CURRENT_LIST_DIR}/../../shared/link"
                          "${CMAKE_CURRENT_LIST_DIR}/../../shared/safety"
                          "${CMAKE_CURRENT_LIST_DIR}/../../shared/mstime"

@@ -70,13 +70,22 @@ int sbk_hold_why(void)
 
 bool sbk_screen_hold_ready(void) { return sbk_hold_why() == TX_COUNT; }
 
-/** @brief Whether the file rows take a press: the list shows. */
+/**
+ * @brief Whether the file rows take a press: the list shows.
+ * @return false while a load's answer stands in the list's place
+ */
 static bool rows_live(void)
 {
     return sbk_load_state() == SBK_LOAD_IDLE;
 }
 
-/** @brief The control at a point of the body. */
+/**
+ * @brief The control at a point of the body.
+ * @param x the column, body pixels
+ * @param y the line, body pixels
+ * @return SBK_HIT_BACK, SBK_HIT_HOLD while it can be held, SBK_HIT_ROW0 + the
+ *         row, or SBK_HIT_NONE
+ */
 static int hit_at(int x, int y)
 {
     if (gfx_rect_contains(sbk_screen_part(SBK_PART_BACK), x, y)) {
@@ -132,7 +141,10 @@ void sbk_screen_relisted(const sb_entry_t *before, unsigned before_n)
     }
 }
 
-/** @brief Takes a touch event. */
+/**
+ * @brief Takes a touch event.
+ * @param evt the event, body pixels; NULL is ignored
+ */
 static void event(const touch_event_t *evt)
 {
     if (evt == NULL) {
@@ -186,7 +198,10 @@ static void event(const touch_event_t *evt)
     }
 }
 
-/** @brief A frame: the hold, and a press the bench took the hold from. */
+/**
+ * @brief A frame: the hold, and a press the bench took the hold from.
+ * @param dt_s the frame's time, s
+ */
 static void tick(float dt_s)
 {
     const int why = sbk_hold_why();

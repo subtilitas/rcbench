@@ -200,7 +200,7 @@ ins Menü in der Simulation ([Den Link in Betrieb nehmen](Bringup-de.md#der-bus-
 
 Ein IOmcu mit 0.19.0 oder neuer hat die Partitionstabelle von seinem
 USB-Laden und bekommt das Image, das das Panel trägt, über CAN. Das
-Link-Protokoll des Panels ist 4.60, und ein IOmcu mit 0.19.0 oder neuer
+Link-Protokoll des Panels ist 4.61, und ein IOmcu mit 0.19.0 oder neuer
 spricht 4.22 oder neuer: die Hauptversion, 4, ist gleich, also verbinden
 sich beide Platinen vor und nach dem Update.
 
@@ -285,8 +285,9 @@ einem unterbrochenen Schreibvorgang angeboten werden kann.
 
 Das Waveshare ESP32-S3-Touch-LCD-1.69 V2.x nimmt
 `rcbench-node-ws169-merged-<version>.bin` bei 0x0 aus dem
-[Web-Flasher](../flasher/README.md). Sein Laderegler ist auf 2A eingestellt:
-Nimm eine Zelle unter 2000mAh vom Board, bevor das Kabel eingesteckt wird
+[Web-Flasher](../flasher/README.md). Nimm eine Zelle unter 2000mAh vom Board,
+bevor das Kabel eingesteckt wird, außer der Ladestrom des Boards ist gemessen
+und der Hersteller der Zelle erlaubt ihn
 ([Der Laderegler](Nodes-ws169-de.md#der-laderegler)).
 
 1. Halte BOOT, während du das USB-C-Kabel einsteckst, schreibe das Image,

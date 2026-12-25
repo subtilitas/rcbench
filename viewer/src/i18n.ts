@@ -17,7 +17,16 @@ const S = {
   ],
   langGroup: ['Language / Sprache', 'Language / Sprache'],
   open: ['OPEN FILE', 'DATEI ÖFFNEN'],
-  drop: ['or drop up to 4 .CSV files here', 'oder bis zu 4 .CSV-Dateien hier ablegen'],
+  drop: ['or drop files or a folder here', 'oder Dateien oder einen Ordner hier ablegen'],
+  openFolder: ['OPEN FOLDER', 'ORDNER ÖFFNEN'],
+  planeFolder: [
+    'A plane with its batch: OPEN FOLDER, best the whole SD card. Only the files you look at are read.',
+    'Ein Modell mit seiner Serie: ORDNER ÖFFNEN, am besten die ganze SD-Karte. Gelesen wird nur, was du ansiehst.',
+  ],
+  planeFiles: [
+    'A plane with its batch: with OPEN FILE, pick plane.csv, batch_NNN.csv and the run files together.',
+    'Ein Modell mit seiner Serie: mit DATEI ÖFFNEN plane.csv, batch_NNN.csv und die Lauf-Dateien zusammen wählen.',
+  ],
   add: ['ADD FILE', 'DATEI DAZU'],
   addHint: [
     'ADD FILE and a drop with a file open compare: up to 4 files of one kind, file 1 the reference.',
@@ -78,7 +87,6 @@ const S = {
     'Point at or tap the graph for the cursor; drag to pan; the mouse wheel zooms around the pointer. A tap on a file switches it off and on.',
     'Auf die Grafik zeigen oder tippen setzt den Cursor; Ziehen verschiebt; das Mausrad zoomt um den Zeiger. Ein Tippen auf eine Datei blendet sie aus und ein.',
   ],
-  rowAxis: ['row', 'Zeile'],
   noneChosen: ['No column chosen.', 'Keine Spalte gewählt.'],
   truncated: ['The file holds more than {n} rows; the first {n} are shown.', 'Die Datei hat mehr als {n} Zeilen; die ersten {n} werden gezeigt.'],
   cutRow: [

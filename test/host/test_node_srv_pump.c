@@ -21,6 +21,7 @@
 #include "node.h"
 #include "node_srv.h"
 #include "node_srv_ask.h"
+#include "node_srv_card_ev.h"
 #include "node_srv_evq.h"
 #include "node_srv_grant.h"
 #include "node_srv_policy.h"
@@ -30,6 +31,31 @@
 #include <string.h>
 
 static const uint8_t k_addr[6] = { 0x20, 0x5B, 0x4F, 0x3B, 0x01, 0x5C };
+
+/** @brief Post an SRV_RUN of the panel.  @param on RCNODE_RUN_*. */
+static void post_run(uint8_t on)
+{
+    rcnode_ctl_t c;
+    memset(&c, 0, sizeof c);
+    c.op = RCNODE_OP_SRV_RUN;
+    c.run_on = on;
+    c.arm = on == RCNODE_RUN_BEGIN ? LINK_ARM_SURFACE : 0u;
+    c.run = on == RCNODE_RUN_GRANTED ? 7u : 0u;
+    node_srv_post_run_bonded(&c, k_addr);
+}
+
+/** @brief Post the GRANT of run 7: S3 at 5.00V. */
+static void post_grant(void)
+{
+    rcnode_ctl_t c;
+    memset(&c, 0, sizeof c);
+    c.op = RCNODE_OP_SRV_GRANT;
+    c.run = 7u;
+    c.run_port = 3u;
+    c.arm = LINK_ARM_SURFACE;
+    c.run_mv[0] = 5000u;
+    node_srv_post_run_bonded(&c, k_addr);
+}
 
 /* ------------------------------------------- the queue and the clock */
 
@@ -198,7 +224,10 @@ static void take_event(uint8_t *sev, const srv_ev_t *ev)
         break;
     case EV_PW_ON:
     case EV_PW_ON_BLE: {
-        const node_srv_pw_why_t why = node_srv_pol_power_on(&s_pol, s_ms);
+        node_srv_pw_why_t why = node_srv_pol_power_on(&s_pol, s_ms);
+        if (ev->kind == EV_PW_ON_BLE && nsg_off_keeps(&s_grant, ev->value)) {
+            why = NODE_SRV_PW_OFF_OWED;
+        }
         const bool busy = nsp_busy(&s_pw);
         nsp_post_on(&s_pw, ev->value, why);
         if (!busy && nsp_busy(&s_pw)) {
@@ -215,6 +244,16 @@ static void take_event(uint8_t *sev, const srv_ev_t *ev)
     }
 }
 
+static void take_off(void)
+{
+    uint32_t at = 0u;
+    const uint16_t what = node_srv_evq_off_here_take(&at);
+    CHECK(what != 0u);
+    static const node_srv_view_t view;
+    const nce_t c = { &s_grant, &s_ask, &s_pol, &view, &s_pw };
+    nce_off_here(&c, what, at);
+}
+
 static void count_drop(const srv_ev_t *ev, nspm_late_t why)
 {
     CHECK(ev->kind != EV_KA);
@@ -226,7 +265,7 @@ static void count_drop(const srv_ev_t *ev, nspm_late_t why)
 static bool pump(void)
 {
     nsp_post_off(&s_pw, (uint16_t)node_srv_evq_off_take());
-    static const nspm_ops_t k_ops = { take_stop, take_safe, take_event, count_drop,
+    static const nspm_ops_t k_ops = { take_stop, take_safe, take_off, take_event, count_drop,
                                       &s_grant, &s_pol, &s_pw };
     const bool stop = nspm_run(&s_seen, &k_ops, &s_sev);
     node_srv_pol_ble(&s_pol, s_ms, true);
@@ -252,6 +291,10 @@ static bool pw_write(void *ctx, uint8_t page, uint8_t off, uint8_t n,
         return false;
     }
     CHECK_EQ(page, LINK_PAGE_POWER);
+    if (off == LINK_PW_RAIL) {              /* its OFF; no suite switches it on */
+        CHECK_EQ(regs[0], 0u);
+        return true;
+    }
     if (off == LINK_PW_PORT_CLR) {
         s_ports &= (uint16_t)~regs[0];
         return true;
@@ -427,7 +470,7 @@ TEST_CASE(a_card_asked_before_a_stop_does_not_open)
 
     stopped();
     op();
-    node_srv_post_run(true, LINK_ARM_SURFACE, k_addr);
+    post_run(RCNODE_RUN_BEGIN);
     post_stop();
     CHECK(pump());
     CHECK_EQ(s_sev, RCNODE_SEV_ARM_FAILED);
@@ -597,7 +640,7 @@ TEST_CASE(what_arms_nothing_is_taken_past_a_stop)
 {
     stopped();
     op();
-    node_srv_post_run(false, 0u, k_addr);
+    post_run(RCNODE_RUN_END);
     s_grant.on = true;
     post_safe();
     CHECK(!pump());
@@ -617,7 +660,7 @@ TEST_CASE(a_dropped_arm_ends_the_grant_and_a_dropped_run_does_not)
     s_grant.roles = LINK_ARM_SURFACE;
     s_pol.card = true;
     op();
-    node_srv_post_run(true, LINK_ARM_SURFACE, k_addr);
+    post_run(RCNODE_RUN_BEGIN);
     post_safe();
     (void)pump();
     CHECK_EQ(s_pol.arm, NODE_SRV_SAFE);
@@ -628,6 +671,127 @@ TEST_CASE(a_dropped_arm_ends_the_grant_and_a_dropped_run_does_not)
     CHECK_EQ(s_pol.arm, NODE_SRV_SAFE);
     CHECK(!s_grant.on);
     CHECK_EQ(s_grant.last, NSG_END_OTHER);
+}
+
+TEST_CASE(a_grant_and_its_run_go_through_the_queue_whole)
+{
+    linked();
+    post_grant();
+    post_run(RCNODE_RUN_GRANTED);
+    srv_ev_t ev;
+    CHECK(node_srv_evq_take(&ev));
+    CHECK_EQ(ev.kind, EV_GRANT);
+    CHECK_EQ(ev.go.run, 7u);
+    CHECK_EQ(ev.go.port, 3u);
+    CHECK_EQ(ev.go.roles, LINK_ARM_SURFACE);
+    CHECK_EQ(ev.go.mv[0], 5000u);
+    CHECK_EQ(ev.go.mv[1], 0u);
+    CHECK(ev.bonded);
+    CHECK_EQ(memcmp(ev.addr, k_addr, 6), 0);
+    node_srv_post_accept_bonded(k_addr);
+    CHECK(node_srv_evq_take(&ev));
+    CHECK_EQ(ev.kind, EV_RUN_GO);
+    CHECK_EQ(ev.value, 7u);
+    CHECK(ev.bonded);
+    CHECK(node_srv_evq_take(&ev));
+    CHECK_EQ(ev.kind, EV_ACCEPT);
+    CHECK(ev.bonded);
+}
+
+/** @brief A board 4 on protocol 4.46 with its pages read: 5.00V set, all off.
+ *  @param v Receives it. */
+static void board4(node_srv_view_t *v)
+{
+    memset(v, 0, sizeof *v);
+    v->board = NODE_SRV_IOMCU_BOARD_RSN9;
+    v->linked = true;
+    v->identity[LINK_ID_PROTOCOL_MAJOR] = LINK_PROTOCOL_MAJOR;
+    v->identity[LINK_ID_PROTOCOL_MINOR] = LINK_MINOR_RSN9_PASS;
+    v->read_rows = ~0u;
+    v->power[LINK_PW_RAIL_MV] = 5000u;
+}
+
+/* ACCEPT, GRANT and RUN as the pump runs them: free only with the bond at the
+ * write, the bond now and APP MODE; short of one, the card. */
+TEST_CASE(the_panels_hold_goes_through_the_node_only_as_a_bond_in_app_mode)
+{
+    static node_srv_view_t v;
+    board4(&v);
+    static const uint8_t k_ops[] = { RCNODE_OP_SRV_ACCEPT, RCNODE_OP_SRV_GRANT,
+                                     RCNODE_OP_SRV_RUN };
+    for (unsigned k = 0u; k < 8u; ++k) {
+        linked();
+        const bool wrote = (k & 1u) != 0u;      /* the write's link */
+        const nce_in_t in = { .now = s_ms, .bonded = (k & 2u) != 0u,
+                              .app_mode = (k & 4u) != 0u, .gate = NODE_SRV_PW_OK };
+        const nce_t c = { &s_grant, &s_ask, &s_pol, &v, &s_pw };
+        const bool all = k == 7u;
+        s_pol.card = false;                     /* a new link */
+        for (unsigned i = 0u; i < 3u; ++i) {
+            srv_ev_t ev;
+            memset(&ev, 0, sizeof ev);
+            ev.kind = k_ops[i] == RCNODE_OP_SRV_ACCEPT ? (uint8_t)EV_ACCEPT
+                      : k_ops[i] == RCNODE_OP_SRV_GRANT ? (uint8_t)EV_GRANT
+                                                        : (uint8_t)EV_RUN_GO;
+            memcpy(ev.addr, k_addr, sizeof ev.addr);
+            ev.bonded = wrote;
+            ev.value = 7u;
+            ev.go.run = 7u;
+            ev.go.port = 3u;
+            ev.go.roles = LINK_ARM_SURFACE;
+            ev.go.mv[0] = 5000u;
+            const uint8_t out = nce_event(&c, &ev, &in);
+            if (i == 0u) {
+                CHECK_EQ(s_pol.card, all);
+                CHECK_EQ(s_ask.open, !all);
+                s_pol.card = true;              /* held on the node */
+            } else if (i == 1u) {
+                CHECK_EQ(s_grant.on, all);
+            } else {
+                CHECK_EQ(out, all ? 0u : RCNODE_SEV_ARM_FAILED);
+                CHECK_EQ(s_pol.arm != NODE_SRV_SAFE, all);
+            }
+        }
+    }
+}
+
+/* The panel's name stands until the link ends. */
+TEST_CASE(the_panels_name_goes_with_the_link)
+{
+    linked();
+    char who[RCNODE_UNAME_MAX + 1u];
+    node_srv_post_who("rcbench-1A2B");
+    node_srv_evq_who(who);
+    CHECK_STR_EQ(who, "rcbench-1A2B");
+    node_srv_evq_pwrep_end();
+    node_srv_evq_who(who);
+    CHECK_STR_EQ(who, "");
+}
+
+/* The hold before a STOP is no hold after it: dropped, its number used up.
+ * A SAFE after it, a session's, leaves it.  Its run is dropped by both. */
+TEST_CASE(a_grant_older_than_a_stop_is_used_up_and_one_before_a_safe_stands)
+{
+    linked();
+    s_grant.used = 0u;
+    post_grant();
+    post_stop();
+    (void)pump();
+    CHECK(!s_grant.on);
+    CHECK_EQ(s_grant.used, 7u);
+    node_srv_mark_t now = node_srv_evq_marks();
+    srv_ev_t ev;
+    memset(&ev, 0, sizeof ev);
+    ev.mark = now;
+    ++now.safe;
+    ev.kind = EV_GRANT;
+    CHECK_EQ(nspm_late(&ev, &now), NSPM_FRESH);
+    ev.kind = EV_RUN_GO;
+    CHECK_EQ(nspm_late(&ev, &now), NSPM_SAFED);
+    ++now.stop;
+    CHECK_EQ(nspm_late(&ev, &now), NSPM_STOPPED);
+    ev.kind = EV_GRANT;
+    CHECK_EQ(nspm_late(&ev, &now), NSPM_STOPPED);
 }
 
 /** @brief A pseudo-random number below @p n (xorshift32). */
@@ -651,7 +815,7 @@ static void random_post(void)
     case 0:  post_stop(); break;
     case 1:  post_safe(); break;
     case 2:  op(); node_srv_post_accept(k_addr); break;
-    case 3:  op(); node_srv_post_run(true, LINK_ARM_SURFACE, k_addr); break;
+    case 3:  op(); post_run(RCNODE_RUN_BEGIN); break;
     case 4:  op(); node_srv_post_arm(LINK_ARM_SURFACE, k_addr); break;
     case 5:  op(); node_srv_post_ask_hold(s_ask.seq); break;
     case 6:
@@ -718,8 +882,139 @@ TEST_CASE(random_posts_and_pumps_leave_nothing_older_than_a_stop_or_safe)
     CHECK(s_drops > 1000u);
 }
 
+TEST_CASE(only_an_off_pressed_on_this_screen_is_counted)
+{
+    const uint8_t was = node_srv_evq_offs_here();
+    (void)node_srv_evq_off_take();
+    /* A central's OFF, and the node's own. */
+    node_srv_post_power_ble(false, NODE_SRV_PW_RAIL);
+    node_srv_post_power(false, 0x0001u);
+    CHECK_EQ(node_srv_evq_off_take(), NODE_SRV_PW_RAIL | 0x0001u);
+    /* An ON of this screen, and an OFF of nothing. */
+    node_srv_post_power(true, 0x0001u);
+    node_srv_post_off_here(0u);
+    CHECK_EQ(node_srv_evq_off_take(), 0u);
+    CHECK_EQ(node_srv_evq_offs_here(), was);
+    /* PORT OFF, RAIL OFF and ALL OFF: one each, and the OFF is owed. */
+    node_srv_post_off_here(0x0004u);
+    CHECK_EQ(node_srv_evq_off_take(), 0x0004u);
+    node_srv_post_off_here(NODE_SRV_PW_RAIL);
+    CHECK_EQ(node_srv_evq_off_take(), NODE_SRV_PW_RAIL);
+    node_srv_post_off_here((uint16_t)(NODE_SRV_PW_RAIL | LINK_PW_PORT_ALL));
+    CHECK_EQ(node_srv_evq_off_take(), NODE_SRV_PW_RAIL | LINK_PW_PORT_ALL);
+    CHECK_EQ(node_srv_evq_offs_here(), (uint8_t)(was + 3u));
+}
+
+/** @brief A STOP pressed on the node, between the pump's two looks. */
+static void press_here(void)
+{
+    node_srv_post_stop_here();
+}
+
+/* The node's own STOP is told apart from the panel's, whatever the pump was
+ * at: a person on the panel has to answer it.  The panel's after it lifts
+ * that, and a STOP of the panel alone sets nothing. */
+TEST_CASE(a_stop_pressed_here_is_the_nodes_own)
+{
+    for (unsigned i = 0u; i < 3u; ++i) {
+        linked();
+        s_sev = 0u;
+        if (i == 0u) {
+            press_here();
+        } else if (i == 1u) {
+            post_ka(false);
+            s_at_take = press_here;
+        } else {
+            node_srv_post_stop();
+        }
+        turn();
+        turn();
+        CHECK_EQ(s_pol.panel, NODE_SRV_STOPPED);
+        CHECK_EQ(s_pol.stop_here, i != 2u);
+        run(200u);                              /* KEEPALIVEs lift nothing */
+        CHECK_EQ(s_pol.stop_here, i != 2u);
+        node_srv_post_keepalive(true);          /* the panel's own */
+        turn();
+        CHECK(!s_pol.stop_here);
+    }
+    /* The look fell between the post's two counts: the STOP is taken, whose
+     * it is comes with the next look. */
+    linked();
+    press_here();
+    turn();
+    s_pol.stop_here = false;
+    --s_seen.here;
+    turn();
+    CHECK(s_pol.stop_here);
+}
+
+/* An ON refused for want of a grant: the reason goes with the link, since the
+ * next panel may be one that refuses a power packet with it. */
+TEST_CASE(a_refusal_for_a_grant_ends_with_its_link)
+{
+    static node_srv_view_t view;
+    const nce_t core = { &s_grant, &s_ask, &s_pol, &view, &s_pw };
+    linked();
+    const nsp_end_t was = s_pw.end;
+    s_pw.end = (nsp_end_t){ 7u, NODE_SRV_PWR_REFUSED, NODE_SRV_PW_GRANT, 0u,
+                            NODE_SRV_PW_RAIL };
+    for (unsigned up = 2u; up-- > 0u;) {
+        node_srv_pol_ble(&s_pol, s_ms, up != 0u);
+        (void)nce_step(&core, s_ms, &s_out);
+        CHECK_EQ(s_pw.end.why, up != 0u ? NODE_SRV_PW_GRANT
+                                        : NODE_SRV_PW_NO_PANEL);
+        CHECK_EQ(s_pw.end.seq, 7u);             /* no new end */
+    }
+    s_pw.end = was;
+}
+
+static void press_rail_off(void)
+{
+    node_srv_post_off_here(NODE_SRV_PW_RAIL);
+}
+
+/* RAIL OFF as the pump takes the ON that waited before it, or after a port's
+ * ON was taken and before it went out: neither goes out, and a central's next
+ * one only 2500ms after the press. */
+TEST_CASE(an_on_in_the_queue_does_not_pass_an_off_pressed_here)
+{
+    linked();
+    post_arm();
+    run(200u);
+    CHECK_EQ(s_pol.arm, NODE_SRV_ARMED);
+    for (unsigned i = 0u; i < 2u; ++i) {
+        post_on(2u);
+        if (i == 0u) {
+            s_at_take = press_rail_off;
+        } else {
+            CHECK(!pump());
+            CHECK(nsp_busy(&s_pw));
+            press_rail_off();
+        }
+        CHECK(!pump());
+        CHECK(!nsp_busy(&s_pw));
+        CHECK_EQ(s_pw.end.what, 1u << 2);
+        CHECK_EQ(s_pw.end.why, NODE_SRV_PW_OFF_OWED);
+        run(2400u);
+        CHECK_EQ(s_pol.arm, NODE_SRV_ARMED);    /* no STOP, no SAFE */
+        post_on(2u);
+        run(40u);
+        CHECK_EQ(s_ports, 0u);
+        run(100u);
+        post_on(2u);
+        run(40u);
+        CHECK_EQ(s_ports, 4u);
+        node_srv_post_power_ble(false, 1u << 2);
+        run(40u);
+        CHECK_EQ(s_ports, 0u);
+    }
+}
+
 int main(void)
 {
+    RUN(an_on_in_the_queue_does_not_pass_an_off_pressed_here);
+    RUN(a_refusal_for_a_grant_ends_with_its_link);
+    RUN(a_stop_pressed_here_is_the_nodes_own);
     RUN(an_arm_before_a_stop_is_dropped_on_a_stopped_node);
     RUN(an_arm_before_a_keepalive_with_the_stop_flag_is_dropped);
     RUN(a_card_asked_before_a_stop_does_not_open);
@@ -733,6 +1028,11 @@ int main(void)
     RUN(a_dropped_on_ends_refused);
     RUN(what_arms_nothing_is_taken_past_a_stop);
     RUN(a_dropped_arm_ends_the_grant_and_a_dropped_run_does_not);
+    RUN(a_grant_and_its_run_go_through_the_queue_whole);
+    RUN(the_panels_hold_goes_through_the_node_only_as_a_bond_in_app_mode);
+    RUN(the_panels_name_goes_with_the_link);
+    RUN(a_grant_older_than_a_stop_is_used_up_and_one_before_a_safe_stands);
     RUN(random_posts_and_pumps_leave_nothing_older_than_a_stop_or_safe);
+    RUN(only_an_off_pressed_on_this_screen_is_counted);
     return test_summary("node_srv_pump");
 }

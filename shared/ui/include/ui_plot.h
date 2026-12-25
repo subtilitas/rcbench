@@ -52,11 +52,11 @@ typedef struct {
      *  draws noise at full height. */
     float       floor;
     /**
-     * 0 for a series with a scale of its own.  1 + the index of another
-     * series for one drawn on that series' scale: a set point beside its
-     * reading.  Such a follower is drawn dashed, takes no legend entry, is
-     * hidden with its leader, and its samples count in the leader's
-     * autorange, so it is never drawn off the top of the plot.
+     * @brief 0 for a series with a scale of its own.  1 + the index of another
+     *        series for one drawn on that series' scale: a set point beside
+     *        its reading.  Such a follower is drawn dashed, takes no legend
+     *        entry, is hidden with its leader, and its samples count in the
+     *        leader's autorange, so it is never drawn off the top of the plot.
      */
     uint8_t     follows;
 } ui_plot_series_t;
@@ -79,7 +79,7 @@ typedef struct {
     float span_s;    /**< the width of the time base, for the axis label   */
 
     /**
-     * Whether the trace advances.
+     * @brief Whether the trace advances.
      *
      * A stopped plot holds what it has: ui_plot_push() counts the call and
      * drops the sample, and ui_plot_update_scales() leaves the scales where
@@ -89,7 +89,7 @@ typedef struct {
     bool running;
 
     /**
-     * Calls to ui_plot_push(), whether or not the plot took the sample.
+     * @brief Calls to ui_plot_push(), whether or not the plot took the sample.
      *
      * A screen keeps the count it last drew into each framebuffer and skips
      * the readouts beside the plot when it has not moved.  The samples a

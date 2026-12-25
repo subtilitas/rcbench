@@ -47,6 +47,3 @@ configurator	IMU	-	abbreviation: inertial measurement unit
 configurator	INA228	-	a chip
 configurator	INA3221	-	a chip
 configurator	AS5600	-	a chip
-configurator	1.69 NODE FIRMWARE	+UPD_WS169_HEAD	a row of the next release's panel
-configurator	BATTERY	+DIAL_N_TILE_BATT	a tile of the next release's 1.69 node
-configurator	AKKU	+DIAL_N_TILE_BATT	a tile of the next release's 1.69 node

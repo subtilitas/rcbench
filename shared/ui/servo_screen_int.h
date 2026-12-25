@@ -32,8 +32,8 @@
 #include "prog5v_box.h"
 #include "servo_angle.h"
 #include "servo_limrun.h"
-#include "servo_limrun_base.h"
 #include "servo_node_line.h"
+#include "servo_orig.h"
 #include "servo_rudder_int.h"
 #include "servo_run.h"
 #include "servo_screen.h"
@@ -500,6 +500,11 @@ typedef struct {
     uint32_t          changes;  /**< the change count the meter in force was decided at */
     sense_link_win_t  win;  /**< the INA3221's last CH1 window */
     bool              have_win;  /**< win holds a window */
+    /* The INA3221 channel that watches the target (lim_meter_note()). */
+    bool              fast_known; /**< fast is the channel of the last look */
+    bool              fast_new;   /**< it changed, at fast_ms */
+    uint8_t           fast;       /**< settings_sensors_fast() then */
+    uint32_t          fast_ms;    /**< the time of its last change, ms */
     /* Why the INA3221 is not the meter now, and why and at which change
      * count it last stopped being it (servo_screen_source_why(),
      * servo_screen_source_dropped()). */
@@ -981,7 +986,8 @@ sweep_cfg_t sweep_cfg_now(void);
 
 /* Whether a run is under way, told to the panel where it changes, and a
  * supply sample as a run reads it: both runs' (servo_screen_on_testing()). */
-/** @brief Tells the panel whether a run is under way, where that changes. */
+/** @brief Tells the panel whether a run is under way and whether one holds the
+ *         bench, where that changes. */
 void test_tell(void);
 servo_test_reading_t test_reading_of(const supply_state_t *st);
 
@@ -1275,6 +1281,9 @@ uint32_t test_signature(void);
 void test_tick(void);
 void draw_test_box(gfx_canvas_t *c);
 
+/** @brief An ended TEST's, as svs_error_limit() (servo_run_int.h). */
+void svs_error_test(void);
+
 /**
  * @brief A run that was running is over, however it ended: its OFF is posted
  * (test_apply()), and the restore of the set points starts waiting.
@@ -1285,6 +1294,7 @@ static inline void test_ended(void)
         return;
     }
     s.test_seen     = false;
+    svs_error_test();
     s.test_restore  = true;
     s.restore_stage = RS_OFF_POSTED;
     s.test_v1       = supply_screen_set_v();
@@ -1348,6 +1358,8 @@ const char *lim_meter_why(void);
  * @return true when it does
  */
 bool lim_pd_feeds(void);
+/** @brief Whether a PD mini answers.  @return true then */
+bool lim_pd_answers(void);
 /**
  * @brief Ends a limit run now and does what that asks, the output off and the
  *         servo let go, before whatever ended it acts.
@@ -1359,8 +1371,13 @@ void lim_end_now(servo_test_abort_t why);
  * LEAVE, whichever screen is up; the meter changed under the run. */
 /** @brief Begins a limit run once ARM + START's hold completed. */
 void lim_begin(void);
-/** @brief Runs the limit run for one frame. */
-void lim_tick(void);
+/** @brief Whether the servo node waits for a 2s hold on its own screen before
+ *         the run's pulse: its grant ends after 30000ms in SAFE, which the
+ *         question on an end near the center can outlast.  @return true then */
+bool lim_node_asks(void);
+/** @brief Runs the limit run for one frame.
+ *  @param dt_s The time since the last one, s. */
+void lim_tick(float dt_s);
 /** @brief Follows the LEAVE of an ended run, whichever screen is up. */
 void lim_leave_follow(void);
 
@@ -1717,6 +1734,14 @@ bool lim_seam_write(uint8_t fam, const uint16_t v[2]);
  *  @param p the two pulses
  *  @return true when the write started; false for a Hitec family */
 bool lim_seam_pulses(uint8_t fam, const uint16_t p[2]);
+/** @brief FINE CENTER's write: KST's NEUTRAL, its record first.
+ *  @param dus NEUTRAL, 0.1us
+ *  @return true when the write started */
+bool lim_seam_center(uint16_t dus);
+/** @brief The three pulses the KST servo holds, by a read that stands.
+ *  @param dus receives NEUTRAL, PULSE LOWER and PULSE UPPER, 0.1us
+ *  @return false where they are not known, after a cut write too */
+bool lim_seam_center_now(uint16_t dus[3]);
 /** @brief LEAVE on the run's programmer.
  *  @param fam the family
  *  @return true when it started */
@@ -1741,10 +1766,71 @@ bool lim_seam_no_servo(uint8_t fam);
  *  @param sv receives it
  *  @return sv->ok: for a Hitec family, a servo of its series */
 bool lim_seam_servo(uint8_t fam, servo_limrun_servo_t *sv);
-/** @brief A run is over: the values from before it stay for the next limit
- *         run's 25% while its RESTORE is open (servo_limrun_base.h).
- *  @param e how it ended */
-void lim_seam_result(const servo_limrun_base_run_t *e);
+/** @brief A run is over: the record of the values before it stays or closes
+ *         (servo_orig_end()).
+ *  @param passed it passed
+ *  @param open its RESTORE is offered
+ *  @param side the side each end register limits, -1 not known
+ *  @param left what they hold now */
+void lim_seam_result(bool passed, bool open, const int8_t side[2],
+                     const uint16_t left[2]);
+/** @brief The model and the serial number the Hitec servo read tells: the
+ *         model's name, a D series one not known by name its number; the serial
+ *         number of a classic one.
+ *  @param id receives both; as it was without a servo */
+void lim_seam_hitec_ident(servo_ident_t *id);
+
+/* servo_orig_keep.c, for the runs. */
+/** @brief A run begins: what it reads first is a servo not read before. */
+void servo_orig_keep_begin(void);
+/** @brief The run's first read of its servo: sv->base, base_side and record
+ *         from the servo's own record, wide from those it fits.
+ *  @param fam the run's family
+ *  @param sv receives them
+ *  @return false where the programmer holds no servo */
+bool servo_orig_keep_first(uint8_t fam, servo_limrun_servo_t *sv);
+/** @brief The run is about to write: the servo's record in the memory that a
+ *         restart leaves, then the write.
+ *  @param fam the run's family
+ *  @param v the two values: the ends, or PULSE LOWER and UPPER in 0.1us
+ *  @param pulses which of the two
+ *  @return false: nothing is to be written */
+bool servo_orig_keep_write(uint8_t fam, const uint16_t v[2], bool pulses);
+/** @brief The same for FINE CENTER's write of a KST servo's NEUTRAL.
+ *  @param dus NEUTRAL, 0.1us
+ *  @return false without a servo read; the write is refused then */
+bool servo_orig_keep_center(uint16_t dus);
+/** @brief FINE CENTER is over; see servo_orig_end_center().
+ *  @param accepted the surface stands straight
+ *  @param open a write of it may be in the servo */
+void servo_orig_keep_end_center(bool accepted, bool open);
+/** @brief The write ended: what the servo holds now, where it was read.
+ *  @param fam the run's family */
+void servo_orig_keep_landed(uint8_t fam);
+/** @brief The file that holds the originals: the one saved before this run's
+ *         first write, or a failed run's before it.
+ *  @param name the programmer's of this run; NULL or "" for none
+ *  @return it */
+const char *servo_orig_keep_file(const char *name);
+/** @brief The record of the run's servo by its name: its file, or its values.
+ *         The card, the report and a batch say this one.
+ *  @param buf receives it, "" for none  @param n its size */
+void servo_orig_keep_name(char *buf, size_t n);
+/** @brief The record of the run's servo: the run's, or the servo's own.
+ *  @param out receives it  @return false for none */
+bool servo_orig_keep_held(servo_orig_t *out);
+/** @brief The run is over: servo_orig_end().
+ *  @param passed it passed
+ *  @param open its RESTORE is offered
+ *  @param side the side each end register limits, -1 not known */
+void servo_orig_keep_end(bool passed, bool open, const int8_t side[2]);
+/** @brief Every frame: a person's session on the KST or the HITEC page tells
+ *         its servo's record. */
+void servo_orig_keep_follow(void);
+/** @brief The two values the last run found in the servo, before its first
+ *         write.  @param value receives them  @return false for a run that
+ *         read none */
+bool lim_seam_found(uint16_t value[2]);
 /** @brief The values the last run that read a servo left in it, without its
  *         pulses.  @param out receives them, on false for none */
 void lim_seam_held(servo_run_held_t *out);
@@ -2072,7 +2158,8 @@ static inline bool test_needs_hv(void)
 }
 
 /** @brief The configuration in force (servo_run.h) is a center run: the limit
- *         run brings the servo to PULSE CENTER alone.  @return true then */
+ *         run brings the servo to PULSE CENTER and reads nothing first; FINE
+ *         CENTER is one too.  @return true then */
 bool lim_center_only(void);
 
 /**
@@ -2479,21 +2566,6 @@ void port_list_pick(int value);
  *         alert band, a node port's reason for a node port.
  *  @param value the entry's value @param label its label */
 void port_list_refused(int value, const char *label);
-
-/* --- servo_hub.c: the hub's tiles ---------------------------------------- */
-
-struct ui_help_page;
-
-/** @brief The hub drawn: its tiles and footer, the list, or a panel over
- *         the list. @param c the canvas @param buf the buffer */
-void hub_render(gfx_canvas_t *c, int buf);
-/** @brief An event on the hub. @param evt the event */
-void hub_event(const touch_event_t *evt);
-/** @brief The guide's pages on the hub. @return the count */
-int hub_help_count(void);
-/** @brief Page @p i of the hub's guide. @param i the page
- *  @param out the page @return false past the last */
-bool hub_help_page(int i, struct ui_help_page *out);
 
 /* The workbench's own: the strip, the TARGET row, TEST's run cards. */
 #include "servo_workbench_int.h"

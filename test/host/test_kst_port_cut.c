@@ -167,7 +167,7 @@ static uint16_t stage(const kst_image_t *img, kst_field_set_t unlock,
         CHECK_EQ(kst_port_write(&g_port, (uint8_t)(LINK_KS_W_IMAGE + at),
                                 (uint8_t)n, &s[at], g_ms), 0);
     }
-    return link_kst_crc(s, LINK_KS_W_STAGED);
+    return link_regs_crc(s, LINK_KS_W_STAGED);
 }
 
 static uint16_t shown_crc(void)
@@ -175,7 +175,7 @@ static uint16_t shown_crc(void)
     uint16_t r[LINK_KS_IMAGE_REGS];
 
     kst_port_read(&g_port, LINK_KS_IMAGE, LINK_KS_IMAGE_REGS, r);
-    return link_kst_crc(r, LINK_KS_IMAGE_REGS);
+    return link_regs_crc(r, LINK_KS_IMAGE_REGS);
 }
 
 /* --------------------------------------------------------------- the clock */
@@ -536,7 +536,8 @@ TEST_CASE(an_off_during_an_operation_that_writes_nothing_is_at_once)
 }
 
 /* A REBOOT's off time: the panel's OFF comes with the output already off,
- * and the cycle's ON is refused. */
+ * and the cycle's ON is refused.  Cut by the panel, not a supply that did not
+ * switch. */
 TEST_CASE(an_off_in_a_power_cycle_refuses_its_on)
 {
     up();
@@ -548,7 +549,7 @@ TEST_CASE(an_off_in_a_power_cycle_refuses_its_on)
     panel_off();
     const unsigned ons = g_ons;
     until_state(LINK_KST_PWM);
-    CHECK_EQ(result(), LINK_KST_RESULT_SUPPLY);
+    CHECK_EQ(result(), KST_SES_ERR_ABORTED);
     run_ms(2u * KST_PORT_RAIL_WAIT_MS);
     CHECK_EQ(g_ons, ons);
     CHECK(!g_drv.want_output);
@@ -557,6 +558,107 @@ TEST_CASE(an_off_in_a_power_cycle_refuses_its_on)
     settle();
     CHECK_EQ(result(), KST_SES_OK);
     CHECK(g_drv.want_output);
+}
+
+/* The panel's OFF at every ms of an ENTER until the servo is spoken to, from
+ * the pass that tells the page of the hold on, the first ms ahead of its ON:
+ * a cut, no fault, and no ON after it. */
+TEST_CASE(an_off_at_any_time_of_an_enter_ends_it_cut)
+{
+    unsigned low = 0u;
+
+    for (unsigned at = 1u; ; ++at) {
+        entering(NULL);
+        run_ms(at);
+        if (state() != LINK_KST_LOW && state() != LINK_KST_STOPPING) {
+            break;
+        }
+        low += state() == LINK_KST_LOW ? 1u : 0u;
+        panel_off();
+        const unsigned ons = g_ons;
+        until_state(LINK_KST_PWM);
+        CHECK_EQ(result(), KST_SES_ERR_ABORTED);
+        run_ms(2u * KST_PORT_RAIL_WAIT_MS);
+        CHECK_EQ(g_ons, ons);
+        CHECK(!g_drv.want_output);
+    }
+    CHECK(low >= KST_PORT_RAIL_WAIT_MS);
+}
+
+/* The faults of the PD mini a cycle can meet, as its driver reads them. */
+enum { FAULT_TRIP, FAULT_SAG, FAULT_STUCK, FAULT_SET, FAULT_GONE, FAULT_BEAT,
+       FAULT_NONE, FAULTS };
+
+/* 5ms of the module at fault @p f, or of the page without a heartbeat (the
+ * port's own word of it left out), then as it was. */
+static void fault_5ms(int f)
+{
+    const pdmini_status_t was = g_drv.st;
+
+    g_drv.st.tripped = f == FAULT_TRIP;
+    g_drv.st.sagged = f == FAULT_SAG;
+    g_drv.st.stuck = f == FAULT_STUCK;
+    g_drv.st.set_stuck = f == FAULT_SET;
+    g_drv.st.online = f != FAULT_GONE;
+    supply_page_step(&g_sp, f != FAULT_BEAT, &g_drv);
+    g_drv.st = was;
+    run_ms(5u);
+}
+
+/* The panel's OFF and a fault in the off time, in either order: the cycle's
+ * end is the fault's.  The hold after it starts with neither word. */
+TEST_CASE(an_off_beside_a_fault_of_the_pd_mini_stays_a_fault)
+{
+    for (int f = 0; f < FAULTS; ++f) {
+        for (int first = 0; first < 2; ++first) {
+            up();
+            CHECK_EQ(cmd(LINK_KST_OP_REBOOT, 0, 0), 0);
+            until_state(LINK_KST_RAIL_OFF);
+            run_ms(100u);
+            if (first == 0) {
+                panel_off();
+                run_ms(5u);
+            }
+            fault_5ms(f);
+            if (first != 0) {
+                panel_off();
+            }
+            until_state(LINK_KST_PWM);
+            CHECK_EQ(result(), f == FAULT_NONE ? (unsigned)KST_SES_ERR_ABORTED
+                                               : LINK_KST_RESULT_SUPPLY);
+            CHECK(!g_drv.want_output);
+            run_ms(5u);
+            CHECK(!g_sp.fault && !g_sp.sticky);
+        }
+    }
+}
+
+/* An ON refused with no OFF of the panel's standing: a fault, whatever it
+ * is; here a ceiling under the voltage asked. */
+TEST_CASE(an_on_refused_for_any_other_cause_stays_a_fault)
+{
+    up();
+    CHECK_EQ(cmd(LINK_KST_OP_REBOOT, 0, 0), 0);
+    until_state(LINK_KST_RAIL_OFF);
+    g_sp.max_mv = 1u;
+    until_state(LINK_KST_PWM);
+    CHECK_EQ(result(), LINK_KST_RESULT_SUPPLY);
+    g_sp.max_mv = 0u;                   /* supply_page_init() keeps it */
+}
+
+/* A word of a hold before is cleared as a hold begins, too. */
+TEST_CASE(the_pd_minis_page_starts_a_hold_with_no_fault)
+{
+    supply_port_view_t v;
+
+    up();
+    supply_page_hold(&g_sp, false);
+    g_sp.fault = true;
+    supply_page_hold(&g_sp, true);
+    CHECK(!g_sp.fault);
+    panel_off();
+    supply_page_port_view(&g_sp, &v);
+    CHECK(v.off_asked && v.latched && !v.fault);
 }
 
 /* The heartbeat lost, or the link silent, during a held OFF: off within
@@ -623,6 +725,10 @@ int main(void)
     RUN(an_off_in_the_tail_waits_and_one_after_it_is_at_once);
     RUN(an_off_during_an_operation_that_writes_nothing_is_at_once);
     RUN(an_off_in_a_power_cycle_refuses_its_on);
+    RUN(an_off_at_any_time_of_an_enter_ends_it_cut);
+    RUN(an_off_beside_a_fault_of_the_pd_mini_stays_a_fault);
+    RUN(an_on_refused_for_any_other_cause_stays_a_fault);
+    RUN(the_pd_minis_page_starts_a_hold_with_no_fault);
     RUN(a_lost_heartbeat_during_a_held_off_cuts_at_once);
     return test_summary("kst_port_cut");
 }

@@ -30,19 +30,24 @@ extern "C" {
 
 /** @brief The views of LIVE. */
 typedef enum {
-    MOTOR_PANE_PLOT = 0,
-    MOTOR_PANE_TABLE,
+    MOTOR_PANE_PLOT = 0, /**< PLOT: the curves of voltage, current, power
+                              and speed */
+    MOTOR_PANE_TABLE,   /**< TABLE: the readings as numbers */
     MOTOR_PANE_BAL,     /**< the balance node's runs (motor_balance.h) */
     MOTOR_PANE_COUNT
 } motor_pane_t;
 
-/** What the screen asks the application to do.  One slot, coalescing. */
+/**
+ * @brief What the screen asks the application to do.  One slot, coalescing.
+ */
 typedef enum {
-    MOTOR_CMD_NONE = 0,
-    MOTOR_CMD_ARM,
-    MOTOR_CMD_DISARM,
+    MOTOR_CMD_NONE = 0,   /**< the slot is empty */
+    MOTOR_CMD_ARM,        /**< arm the throttle's outputs; ask, target and
+                               node_mask go with it */
+    MOTOR_CMD_DISARM,     /**< switch the bench to SAFE */
     MOTOR_CMD_THROTTLE,   /**< value carries the percentage */
-    MOTOR_CMD_RESET_PEAKS,
+    MOTOR_CMD_RESET_PEAKS, /**< set the peaks and the lowest voltage to the
+                                present readings */
 } motor_cmd_kind_t;
 
 /** @brief A command of the screen for the application. */
@@ -53,6 +58,14 @@ typedef struct {
      *        motor_screen_arm_refused() when the bench refuses it; 0 on
      *        every other command. */
     uint32_t         ask;
+    /** @brief MOTOR_CMD_ARM: where the TARGET row had the motors as ARM was
+     *        pressed, nmot_target_t; the ARM goes there or nowhere
+     *        (nmot_route()). */
+    uint8_t          target;
+    uint16_t         node_mask;  /**< and the servo node's outputs then */
+    /** @brief MOTOR_CMD_ARM: the run's first throttle is a wanted one, ESC
+     *        STICK's entry position (srv_thr_entry()). */
+    bool             entry;
 } motor_cmd_t;
 
 /**
@@ -122,9 +135,14 @@ int motor_screen_plot_samples(void);
  */
 bool motor_screen_peak_shown(int channel);
 
-/** Abandon a hold that is under way, because the bench has been stopped.
- *  A stop on a bench that was not armed changes nothing about whether it is
- *  armed, and the gesture must end all the same. */
+/**
+ * @brief Stops what the screen asks for: ends an ARM hold under way, drops an
+ *        ARM not yet taken and shuts the value gate (ui_value_ask_leave()).
+ *        Called for each latched stop.
+ *
+ * A stop on a bench that is SAFE changes nothing in its armed state, and the
+ * hold ends all the same.
+ */
 void motor_screen_cancel_arm(void);
 
 /**
@@ -162,7 +180,7 @@ void motor_screen_set_esc_kv(int kv);
  */
 void motor_screen_set_throttle_pins(uint64_t gpio_mask, bool known);
 
-/** The throttle's pins are bound as more than one protocol. */
+/** @brief The throttle's pins are bound as more than one protocol. */
 #define MOTOR_PROTO_MIXED 0xFFu
 
 /**
@@ -215,6 +233,12 @@ uint8_t motor_dshot_ports(void);
  * @return Bit k for S<k+1>; 0 none or not known.
  */
 uint16_t motor_node_mask(void);
+
+/**
+ * @brief Where the TARGET row has the run's motors.
+ * @return nmot_target_t.
+ */
+uint8_t motor_node_target(void);
 
 /**
  * @brief The servo node's throttle outputs, every frame (node_motor.h):
@@ -383,18 +407,19 @@ void motor_screen_set_throttle(float pct);
 void motor_screen_knob(float span_fraction);
 
 /**
- * Start of a frame, before its touch events: forget that a finger owned the
- * slider.  The knob moves nothing in a frame in which a finger owned the
- * slider at any point, including a press and release inside it, because the
- * touch has already set the value the knob would move.
+ * @brief Start of a frame, before its touch events: forget that a finger owned
+ *        the slider.  The knob moves nothing in a frame in which a finger
+ *        owned the slider at any point, including a press and release inside
+ *        it, because the touch has already set the value the knob would move.
  */
 void motor_screen_knob_frame(void);
 
 /**
- * Withdraw the knob's throttle command if it is still waiting to be taken:
- * the slider returns to its value from before the knob, and a throttle that
- * was pending before the knob moved it is pending again with that value.  A
- * command posted by a touch since, or already taken, is left alone.
+ * @brief Withdraw the knob's throttle command if it is still waiting to be
+ *        taken: the slider returns to its value from before the knob, and a
+ *        throttle that was pending before the knob moved it is pending again
+ *        with that value.  A command posted by a touch since, or already
+ *        taken, is left alone.
  */
 void motor_screen_knob_cancel(void);
 

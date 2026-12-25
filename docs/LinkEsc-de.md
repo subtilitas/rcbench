@@ -209,7 +209,7 @@ sich während einer Reservierung so:
 | 0 | `CMD` | 1 OPEN, 2 CLOSE, 3 ABORT, 4 STOP, 5 CLEAR, 6 ENTER, 7 DONE, 8 READ, 9 WRITE, 10 RESTORE, 11 LEAVE |
 | 1 | `SEQ` | `SEQ` + 1 modulo 65536 |
 | 2 | `KEY` | 0x45C3 für WRITE und RESTORE, sonst 0 |
-| 3 | `CRC` | `link_kst_crc()` der Register 4 bis 13, für OPEN, ENTER, WRITE und RESTORE |
+| 3 | `CRC` | `link_regs_crc()` der Register 4 bis 13, für OPEN, ENTER, WRITE und RESTORE |
 | 4 | `TARGET` | ein Slot, oder 0x0100 und ein Port |
 | 5 | `POWER` | 0 `SWITCHED`, 1 `BY HAND` |
 | 6, 7 | `MV`, `MA` | die Sollwerte der Versorgung |

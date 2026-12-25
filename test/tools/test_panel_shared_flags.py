@@ -239,11 +239,12 @@ def test_a_session_on_the_node_hears_of_a_late_off():
 
 
 def test_a_programmers_start_goes_back_to_its_tap():
-    """A programmer's start carries the errors from before its tap.
+    """A programmer's start carries the errors and OFFs from before its tap.
 
-    The feed brings the count of the frame before, held still under a run;
-    the control task answers a start with an older count ERROR and drops one
-    on its way when an error comes.
+    The feed brings the errors of the frame before, held still under a run,
+    and the OFFs asked until now; the control task answers a start with an
+    older count of either ERROR and drops one on its way when an error or an
+    OFF comes.
     """
     step = _function("prog_asked_frame", "panel_render.c")
     assert re.search(r"cmd_asked_step\(&s_prog_asked, "
@@ -259,10 +260,10 @@ def test_a_programmers_start_goes_back_to_its_tap():
     assert order == sorted(order)
     # KST's page is written last in a pass: asked again before each exchange.
     kst = _function("kst_link_service", "panel_services.c")
-    assert kst.index("for (") < kst.index("kst_errors_follow();") \
+    assert kst.index("for (") < kst.index("kst_cuts_follow();") \
         < kst.index("kst_link_next(")
-    assert "kst_errors_follow();" in _function("kst_commands",
-                                               "panel_services.c")
+    assert "kst_cuts_follow();" in _function("kst_commands",
+                                             "panel_services.c")
     for m, ui, name, src, take in (
             ("kst", "kst_ui_service", "kst_commands", "panel_services.c", ""),
             ("hitec", "hitec_ui_service", "hitec_commands", "panel_hitec.c",
@@ -271,17 +272,42 @@ def test_a_programmers_start_goes_back_to_its_tap():
              "esc_command"),
             ("yge", "yge_ui_service", "yge_pass", "panel_yge.c",
              "yge_command")):
-        assert "feed.errors = s_prog_asked.asked;" \
-            in _function(ui, "panel_render.c"), m
-        follow = _function("kst_errors_follow" if m == "kst" else name, src)
+        feed = _function(ui, "panel_render.c")
+        assert "feed.errors = s_prog_asked.asked;" in feed, m
+        assert "feed.offs = prog_offs_asked();" in feed, m
+        follow = _function("kst_cuts_follow" if m == "kst" else name, src)
+        assert "static prog_cuts_t cuts;" in follow, m
+        assert follow.index("if (prog_cuts_moved(&cuts)) {") \
+            < follow.index(f"{m}_link_error(&s_{m}_link);"), m
         assert f"{m}_link_error(&s_{m}_link);" in follow, m
         judge = _function(take or name, src)
         assert re.search(rf"{m}_prog_cmd_late\(&?c(md)?,\s*"
-                         r"atomic_load\(&s_errors_found\)\)", judge), m
+                         r"atomic_load\(&s_errors_found\),\s*"
+                         r"prog_offs_asked\(\)\)", judge), m
     now = _function("bench_now", "panel_rio_prog.c")
     assert "out->errors = (uint32_t)atomic_load(&s_errors_found);" in now
-    assert "out->errors = in->errors;" in _function("esc_now",
-                                                    "panel_rio_prog.c")
+    assert "out->offs = prog_offs_asked();" in now
+    esc = _function("esc_now", "panel_rio_prog.c")
+    assert "out->errors = in->errors;" in esc
+    assert "out->offs = in->offs;" in esc
+    # What is counted: every supply a session can switch on, before the OFF
+    # goes out; and what a link's pass compares.
+    count = _function("prog_offs_asked", "panel_supply.c")
+    for part in ("atomic_load(&s_supply_offs)", "atomic_load(&s_prog5v_offs)",
+                 "panel_srv_offs()"):
+        assert part in count
+    moved = _function("prog_cuts_moved", "panel_supply.c")
+    assert "now.errors != c->errors || now.offs != c->offs" in moved
+    node = _function("panel_srv_frame", "panel_srv.c")
+    assert node.index("atomic_fetch_add(&s_offs, 1u);") \
+        < node.index("(void)xQueueSend(s_q, &m, 0);")
+    # And the OFFs pressed on the node, as each of its frames is taken.
+    event = _function("panel_srv_blec_event", "panel_srv.c")
+    assert event.index("srv_node_event(&s_ctl, e, now);") \
+        < event.index("atomic_store(&s_node_offs, srv_node_offs(&s_ctl));")
+    offs = _function("panel_srv_offs", "panel_srv.c")
+    for part in ("atomic_load(&s_offs)", "atomic_load(&s_node_offs)"):
+        assert part in offs
 
 
 def test_a_stick_run_hears_of_a_refused_ask():
@@ -317,3 +343,11 @@ def test_a_command_is_offered_and_dropped_by_cmd_queue():
             ("DISARM", "atomic_store(&s_disarm_request, true);")):
         part = drop.split(f"case CMDQ_DROP_{bit}:")[1]
         assert act in part.split("break;")[0], bit
+
+
+def test_a_pd_mini_switched_off_in_setup_is_read_until_it_is_off():
+    """The status band's voltage of an output outlasts the switch in SETUP."""
+    body = _function("supply_link_service", "panel_supply.c")
+    assert ("if ((band_supply_page_in_use(&s_supply_link, w.en)"
+            " || !supply_link_settled(&s_supply_link))"
+            ) in " ".join(body.split())

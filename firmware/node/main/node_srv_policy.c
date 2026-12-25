@@ -97,6 +97,13 @@ void node_srv_pol_stop(node_srv_pol_t *p, uint32_t now_ms)
 {
     (void)now_ms;
     latch(p, NODE_SRV_STOPPED, NODE_SRV_EV_STOP);
+    p->stop_here = false;
+}
+
+void node_srv_pol_stop_here(node_srv_pol_t *p)
+{
+    p->stop_here = true;
+    p->events |= NODE_SRV_EV_STOP;      /* also a second one while STOPPED */
 }
 
 void node_srv_pol_stall(node_srv_pol_t *p)
@@ -105,6 +112,7 @@ void node_srv_pol_stall(node_srv_pol_t *p)
     disarm(p);
     owe_off(p);
     p->panel = NODE_SRV_STOPPED;
+    p->stop_here = true;
     p->events |= NODE_SRV_EV_STALL;
 }
 
@@ -157,15 +165,37 @@ void node_srv_pol_thr_age(node_srv_pol_t *p, uint32_t now_ms)
     }
 }
 
+void node_srv_pol_thr_shut(node_srv_pol_t *p, bool shut)
+{
+    if (shut) {
+        p->thr = 0u;
+    } else if (p->thr_shut) {
+        /* Also over an ARM of the roles that stand, which resets nothing. */
+        p->thr = 0u;
+        p->thr_seen = false;
+    }
+    p->thr_shut = shut;
+}
+
 void node_srv_pol_throttle(node_srv_pol_t *p, uint32_t now_ms, uint16_t value)
 {
-    if (p->arm != NODE_SRV_ARMED || (p->thr_aged && value != 0u)) {
+    if (p->arm != NODE_SRV_ARMED
+        || ((p->thr_aged || !p->thr_seen) && value != 0u)) {
         return;
     }
     p->thr_aged = false;
+    if (p->thr_shut) {
+        value = 0u;
+    }
     p->thr = value > LINK_THROTTLE_MAX ? (uint16_t)LINK_THROTTLE_MAX : value;
     p->thr_ms = now_ms;
     p->thr_seen = true;
+}
+
+void node_srv_pol_off(node_srv_pol_t *p)
+{
+    disarm(p);
+    owe_off(p);
 }
 
 const char *node_srv_arm_why_name(uint8_t why)
@@ -180,6 +210,7 @@ const char *node_srv_arm_why_name(uint8_t why)
         "another ARM waits or runs",
         "ARM wait timed out",
         "IOmcu refused the arming frame",
+        "no grant for this run, port or voltage",
     };
     return why < sizeof k_name / sizeof k_name[0] ? k_name[why] : "unknown";
 }
@@ -230,6 +261,7 @@ node_srv_arm_why_t node_srv_pol_arm(node_srv_pol_t *p, uint32_t now_ms,
         return NODE_SRV_ARM_OFF_OWED;
     }
     p->panel = NODE_SRV_LINKED;
+    p->stop_here = false;
     p->accepted = true;
     p->card = true;         /* the card's hold, or a bonded central in APP MODE */
     p->arm = NODE_SRV_ARM_WAIT;
@@ -258,8 +290,9 @@ node_srv_arm_why_t node_srv_pol_accept_card(node_srv_pol_t *p, uint32_t now_ms)
         return NODE_SRV_ARM_OFF_OWED;
     }
     p->panel = NODE_SRV_LINKED;
+    p->stop_here = false;
     p->accepted = true;
-    p->card = true;         /* only the card's hold calls this */
+    p->card = true;         /* the card's hold, or a bond in APP MODE */
     return NODE_SRV_ARM_OK;
 }
 

@@ -109,8 +109,8 @@ static void converges(bool reversion)
     CHECK_EQ(g.leaves, g.connects);
     /* The read session writes nothing: one write a session after it. */
     CHECK_EQ(g.run.sessions, g.run.write_ops + 1u);
-    /* Ended well: the servo let go, the output left on. */
-    CHECK_EQ(g.offs, 0u);
+    /* Ended well: the servo let go, the output off, once. */
+    CHECK_EQ(g.offs, 1u);
     CHECK_EQ(g.releases, 1u);
     CHECK(g.run.after[0].done && !g.run.after[0].bound);
     CHECK(g.run.after[1].done && !g.run.after[1].bound);
@@ -221,12 +221,14 @@ TEST_CASE(every_stop_position_passes)
             const float depth = (float)g.servo.cfg.bind_us * 0.15f
                                 / (g.servo.cfg.stall_a - g.servo.cfg.free_a)
                                 + 0.5f;
+            g.says[SERVO_LIMRUN_LO] = 0;
             CHECK(start());
             run_for(RUN_MS);
             ++runs;
-            /* NEUTRAL 1500.2us to 900 or 1000us, a quarter of it. */
+            /* NEUTRAL 1500.2us to 900 or 1000us, 40% of it: asked about, and
+             * left as it is. */
             if (15002 - 10 * (int)g.run.first[SERVO_LIMRUN_LO].limit_us
-                < (set ? 1251 : 1501)) {
+                < (set ? 2001 : 2401)) {
                 ++near;
                 CHECK_EQ(g.run.verdict, SERVO_LIMRUN_FAIL);
                 CHECK_EQ(g.run.why, SERVO_LIMRUN_WHY_NEAR);
@@ -246,7 +248,7 @@ TEST_CASE(every_stop_position_passes)
             CHECK(g.run.writes <= SERVO_LIMRUN_WRITES_MAX);
         }
         CHECK_EQ(runs, set ? 144u : 174u);
-        CHECK(near > 30u && near < 50u);
+        CHECK(near > 50u && near < 75u);
     }
 }
 

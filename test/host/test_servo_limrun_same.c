@@ -7,7 +7,8 @@
  *        whose digests are recorded here.
  *
  * The digests are those of the engine without an ask in it.  A change of
- * the run's own behaviour prints the new ones.
+ * the run's own behaviour prints the new ones.  The OFF of a run that ended
+ * well is counted apart (offs_then()).
  *
  * SPDX-License-Identifier: MIT
  */
@@ -20,14 +21,14 @@
 
 /** @brief Each run's digest. */
 static const uint32_t k_digest[RUNS] = {
-    0x38BFBAE5u, 0x5CD370CEu, 0x85336547u, 0x8E45FAE8u, 0xA40F6E30u, 0x3CC058BCu,
-    0x01157EF6u, 0x1A3F0AC8u, 0x18055627u, 0x94D29B0Au, 0xD610F21Cu, 0x01157EF6u,
-    0x38BFBAE5u, 0xF3A5CE89u, 0xD6DFEEDAu, 0x8774379Eu, 0xB782DACAu, 0x1ED818C8u,
-    0xD4F9ECCAu, 0xA86C4232u, 0x8774379Eu, 0x932D9A4Au, 0xD37E34F1u, 0x2FDFA3BFu,
-    0x97819074u, 0xDB00AA52u, 0x5CD370CEu, 0x1ED818C8u, 0xA1B03BEFu, 0x01157EF6u,
-    0x8E45FAE8u, 0xF658C0F0u, 0xBE7BD9BAu, 0x85336547u, 0xF1767465u, 0x64610D93u,
-    0xCB2EA432u, 0xA1B03BEFu, 0xB28B11A0u, 0xF0F0AF14u, 0xFC243FB3u, 0x765286E4u,
-    0xA1B03BEFu, 0x69C7978Cu, 0xADD8ECF7u, 0xDEC35698u, 0x97819074u, 0x38BFBAE5u,
+    0x03515F43u, 0x81601F2Bu, 0x85336547u, 0x8E45FAE8u, 0x8EE12C7Bu, 0x79FDC21Du,
+    0x01157EF6u, 0x0ED5551Eu, 0x18055627u, 0x94D29B0Au, 0x24EE94FDu, 0x01157EF6u,
+    0x03515F43u, 0xF3A5CE89u, 0x30509B44u, 0x8774379Eu, 0x855DE386u, 0x1ED818C8u,
+    0xD4F9ECCAu, 0xB57C57D8u, 0x8774379Eu, 0x932D9A4Au, 0x1BB41A98u, 0x2FDFA3BFu,
+    0x97819074u, 0xDB00AA52u, 0x81601F2Bu, 0x1ED818C8u, 0xA1B03BEFu, 0x01157EF6u,
+    0x8E45FAE8u, 0xA93BE172u, 0x0407CE61u, 0x85336547u, 0x2C8EA768u, 0x64610D93u,
+    0xFE73A909u, 0xA1B03BEFu, 0xB28B11A0u, 0x8F2D1CB3u, 0xFC243FB3u, 0xB4654724u,
+    0xA1B03BEFu, 0x654C30D5u, 0x86CB2AB6u, 0xDEC35698u, 0x97819074u, 0x03515F43u,
 };
 
 /** @brief A random servo, linkage and mode. */
@@ -65,6 +66,18 @@ static void disturb(uint32_t kind)
     }
 }
 
+/** @brief The supply's OFFs as the digests have them: from before a run that
+ *         ended well asked one at its end.  @return how many */
+static unsigned offs_then(void)
+{
+    const bool well = g.run.state == SERVO_LIMRUN_DONE && !g.run.return_cut
+                      && (g.run.verdict == SERVO_LIMRUN_PASS
+                          || g.run.verdict == SERVO_LIMRUN_FREE
+                          || g.run.verdict == SERVO_LIMRUN_FOUND);
+    CHECK(!well || g.offs == 1u);
+    return g.offs - (well ? 1u : 0u);
+}
+
 /** @brief Run @p i to its end.  @return its digest */
 static uint32_t one(uint32_t i)
 {
@@ -80,7 +93,7 @@ static uint32_t one(uint32_t i)
         }
         tick();
         h = digest_add(h, g.cmd);
-        h = digest_add(h, g.offs | (g.releases << 8) | (g.disarms << 16)
+        h = digest_add(h, offs_then() | (g.releases << 8) | (g.disarms << 16)
                               | (g.arms << 24));
         h = digest_add(h, (uint32_t)g.op | ((uint32_t)g.run.phase << 8)
                               | ((uint32_t)g.want[0] << 16));
@@ -93,7 +106,7 @@ static uint32_t one(uint32_t i)
                           | ((uint32_t)g.run.test_why << 16));
     h = digest_add(h, (uint32_t)reg_get(KST_F_LEFT_ANGLE)
                           | ((uint32_t)reg_get(KST_F_RIGHT_ANGLE) << 16));
-    h = digest_text(h, g.csv);
+    h = digest_csv(h, g.csv);
     return digest_text(h, g.report);
 }
 

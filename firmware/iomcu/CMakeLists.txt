@@ -37,6 +37,7 @@ pico_sdk_init()
 # Internet-of-Things Development Framework) components and the host suite
 # builds with plain gcc.  One source list, three build systems.
 add_subdirectory("${CMAKE_CURRENT_LIST_DIR}/../../shared/mstime" mstime)
+add_subdirectory("${CMAKE_CURRENT_LIST_DIR}/../../shared/base"   base)
 add_subdirectory("${CMAKE_CURRENT_LIST_DIR}/../../shared/link"  link)
 add_subdirectory("${CMAKE_CURRENT_LIST_DIR}/../../shared/bench" bench)
 add_subdirectory("${CMAKE_CURRENT_LIST_DIR}/../../shared/outputs" outputs)
@@ -115,6 +116,8 @@ add_executable(rcbench-iomcu
     src/iomcu_yge.c
     src/iomcu_rx.c
     src/iomcu_sbus.c
+    # The rbmod carrier's version; empty on the other boards.
+    src/iomcu_board.c
     src/iomcu_sense.c
     src/iomcu_psup.c
     src/iomcu_tone.c

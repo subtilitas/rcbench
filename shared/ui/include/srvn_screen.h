@@ -82,12 +82,12 @@ typedef enum {
     SRVN_TAB_LOG,          /**< RSRVnnn.CSV */
     SRVN_TAB_TEST,         /**< up to 9 servos in one run */
     SRVN_TAB_BUS,          /**< each wire, the programmers, READ ALL 9 */
-    SRVN_TABS
+    SRVN_TABS              /**< the number of tabs */
 } srvn_tab_t;
 
 /** @brief The parts a press lands on; k picks one of a row of them. */
 typedef enum {
-    SRVN_P_NONE = 0,
+    SRVN_P_NONE = 0,     /**< no part: beside every control */
     SRVN_P_TAB,          /**< k: the tab */
     SRVN_P_RAIL,         /**< the rail strip's button */
     SRVN_P_ARM,          /**< the footer's ARM, DISARM or confirm */
@@ -229,7 +229,7 @@ typedef enum {
     SRVN_GQ_CURRENT = 0, /**< the mean current */
     SRVN_GQ_PULSE,       /**< pulse in and out */
     SRVN_GQ_VOLT,        /**< the port's mean voltage */
-    SRVN_GQS
+    SRVN_GQS             /**< the number of choices */
 } srvn_gq_t;
 
 /**
@@ -302,6 +302,35 @@ void srvn_screen_ask(srvn_req_kind_t kind, uint8_t on, uint16_t a, uint16_t b);
  */
 const char *srvn_screen_test_port(unsigned k, bool hv, bool start, char *buf,
                                   size_t n);
+
+/**
+ * @brief The set points a grant names for the TEST of servo_run.h that its
+ *        hold just started: the run's steps and the brown-out walk's start,
+ *        out of the settings its hold took (srvn_screen_test_keep()).
+ * @param hv HV SERVO: the 7.4V and 8.4V steps run.
+ * @param mv Receives them, mV.
+ * @param n  Room.
+ * @return How many.
+ */
+size_t srvn_screen_test_mvs(bool hv, uint16_t *mv, size_t n);
+
+/**
+ * @brief The voltages TEST's next run puts on the node's rail, out of the
+ *        same settings its start takes.
+ * @param hv HV SERVO: the 7.4V and 8.4V steps run.
+ * @param mv Receives the steps, mV, SNT_STEPS_MAX at most.
+ * @param bo Receives the brown-out walk's start and floor, mV; 0 and 0
+ *           without one.
+ * @return How many steps.
+ */
+uint8_t srvn_screen_test_steps(bool hv, uint16_t *mv, uint16_t bo[2]);
+
+/**
+ * @brief The hold of a configuration of servo_run.h went: its next start on a
+ *        node port runs with the settings as they are now, whatever changes
+ *        while the port is set up.
+ */
+void srvn_screen_test_keep(void);
 
 /** @brief TEST's run for servo_run.h: its state and its figures.
  *  @return it, never NULL */

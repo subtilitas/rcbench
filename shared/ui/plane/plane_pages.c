@@ -13,6 +13,7 @@
 
 #include "plane_art.h"
 #include "plane_batch_int.h"
+#include "plane_sum_int.h"
 #include "ui_cats.h"
 #include "ui_theme.h"
 #include "ui_wrap.h"
@@ -33,7 +34,16 @@ void pl_button(gfx_canvas_t *c, plane_ctl_id_t id, int arg, const char *text,
                                   : UI_PANEL_HI, pl_pressed(id, arg), on, f);
 }
 
-/** @brief Text at a place, in one line, cut at @p w. */
+/**
+ * @brief Text at a place, in one line, cut at @p w.
+ * @param c the canvas
+ * @param x its left edge, body pixels
+ * @param y its top line, body pixels
+ * @param w the width it is cut to, px
+ * @param t the text
+ * @param f the font
+ * @param ink its colour
+ */
 static void text_at(gfx_canvas_t *c, int x, int y, int w, const char *t,
                     const gfx_font_t *f, gfx_color_t ink)
 {
@@ -41,7 +51,17 @@ static void text_at(gfx_canvas_t *c, int x, int y, int w, const char *t,
                 1, GFX_ALIGN_LEFT);
 }
 
-/** @brief Text broken at spaces into rows. @return The rows. */
+/**
+ * @brief Text broken at spaces into rows.
+ * @param c the canvas
+ * @param x its left edge, body pixels
+ * @param y its first row's top, body pixels
+ * @param w its width, px
+ * @param rows the most rows; the rest is not drawn
+ * @param t the text
+ * @param ink its colour
+ * @return The rows.
+ */
 static int para(gfx_canvas_t *c, int x, int y, int w, int rows, const char *t,
                 gfx_color_t ink)
 {
@@ -79,7 +99,12 @@ void pl_footer_name(gfx_canvas_t *c)
 
 /* ------------------------------------------------------------------ LIST */
 
-/** @brief A plane's row. */
+/**
+ * @brief A plane's row.
+ * @param c the canvas
+ * @param row the row on the page, from 0
+ * @param e the plane; one whose file is refused shows why
+ */
 static void draw_row(gfx_canvas_t *c, int row, const plane_entry_t *e)
 {
     const gfx_rect_t r = pl_rect(PLANE_C_ROW, row);
@@ -111,7 +136,10 @@ static void draw_row(gfx_canvas_t *c, int row, const plane_entry_t *e)
             UI_TEXT_DIM);
 }
 
-/** @brief What LIST says without a row. */
+/**
+ * @brief What LIST says without a row.
+ * @param c the canvas
+ */
 static void list_empty(gfx_canvas_t *c)
 {
     if (plane_ctl_list_state() != PLANE_LIST_READY) {
@@ -142,13 +170,21 @@ static const ui_cat_spot_t k_spot[] = {
       UI_CAT_FROM_RIGHT },
 };
 
-/** @brief Whether a cat's box is under the column's text. */
+/**
+ * @brief Whether a cat's box is under the column's text.
+ * @param r the cat's box, body pixels
+ * @return true when it covers none of it
+ */
 static bool cat_clear(gfx_rect_t r)
 {
     return r.y > PL_ROW_Y + PL_ROW_H + 16 + 5 * 24 && r.x >= PL_RX;
 }
 
-/** @brief LIST. */
+/**
+ * @brief LIST: the planes of the page, the folders that are none, and the way
+ *        to a new one.
+ * @param c the canvas
+ */
 static void draw_list(gfx_canvas_t *c)
 {
     uint8_t count = 0u;
@@ -185,7 +221,10 @@ static void draw_list(gfx_canvas_t *c)
 /** @brief The plane a type's tile draws: its default counts. */
 static plane_t s_sample;
 
-/** @brief TYPE: a tile a type, each with its drawing. */
+/**
+ * @brief TYPE: a tile a type, each with its drawing.
+ * @param c the canvas
+ */
 static void draw_types(gfx_canvas_t *c)
 {
     for (int i = 0; i < (int)PLANE_TYPE_COUNT; ++i) {
@@ -212,7 +251,11 @@ static void draw_types(gfx_canvas_t *c)
 
 /* ----------------------------------------------------------------- SETUP */
 
-/** @brief The dots of the drawing in a smaller box, without a tap. */
+/**
+ * @brief The dots of the drawing in a smaller box, without a tap.
+ * @param c the canvas
+ * @param box the drawing's box, body pixels
+ */
 static void small_dots(gfx_canvas_t *c, gfx_rect_t box)
 {
     const plane_t *p = plane_ctl_plane();
@@ -229,7 +272,12 @@ static void small_dots(gfx_canvas_t *c, gfx_rect_t box)
     }
 }
 
-/** @brief A label in the left column of SETUP's row @p row. */
+/**
+ * @brief A label in the left column of SETUP's row @p row.
+ * @param c the canvas
+ * @param row the row, from 0
+ * @param text the label
+ */
 static void setup_label(gfx_canvas_t *c, int row, const char *text)
 {
     const gfx_rect_t r = pl_setup_row(row);
@@ -237,7 +285,12 @@ static void setup_label(gfx_canvas_t *c, int row, const char *text)
             UI_TEXT_DIM);
 }
 
-/** @brief SETUP's rows of counts. @return The next free row. */
+/**
+ * @brief SETUP's rows of counts.
+ * @param c the canvas
+ * @param row the first row, from 0
+ * @return The next free row.
+ */
 static int setup_counts(gfx_canvas_t *c, int row)
 {
     const plane_t *p = plane_ctl_plane();
@@ -261,14 +314,17 @@ static int setup_counts(gfx_canvas_t *c, int row)
     return row;
 }
 
-/** @brief SETUP. */
+/**
+ * @brief SETUP: the name, the counts, the target, and the drawing beside them.
+ * @param c the canvas
+ */
 static void draw_setup(gfx_canvas_t *c)
 {
     const plane_t *p = plane_ctl_plane();
     const bool fresh = plane_ctl_fresh(), still = pl_locked();
     int row = 0;
+    setup_label(c, row++, TR(PL_NAME));
     if (fresh) {
-        setup_label(c, row++, TR(PL_NAME));
         const bool named = plane_ctl_name()[0] != '\0';
         const gfx_rect_t r = pl_rect(PLANE_C_NAME, 0);
         if (still) {
@@ -279,6 +335,8 @@ static void draw_setup(gfx_canvas_t *c)
         text_at(c, r.x + 10, r.y + 14, r.w - 50,
                 named ? plane_ctl_name() : TR(PL_NAME_TAP), UI_FONT_BAND,
                 still ? UI_TEXT_FAINT : named ? UI_TEXT : UI_WARN);
+    } else {
+        pl_button(c, PLANE_C_RENAME, 0, TR(PL_RENAME), !still, false);
     }
     row = setup_counts(c, row);
     setup_label(c, row, TR(PL_TARGET));
@@ -316,13 +374,17 @@ static void draw_setup(gfx_canvas_t *c)
                                              : TR(PL_CREATE),
                   !busy && plane_ctl_name()[0] != '\0', true);
     } else {
-        pl_button(c, PLANE_C_CREATE, 0, TR(PL_DONE), true, false);
+        pl_draw_delete(c);
+        pl_button(c, PLANE_C_CREATE, 0, TR(PL_DONE), !still, false);
     }
 }
 
 /* ---------------------------------------------------------------- ANGLES */
 
-/** @brief ANGLES: a row per group. */
+/**
+ * @brief ANGLES: a row per group.
+ * @param c the canvas
+ */
 static void draw_angles(gfx_canvas_t *c)
 {
     static const ui_text_id_t k_head[PLANE_CELLS] = {
@@ -386,6 +448,7 @@ void pl_draw_page(gfx_canvas_t *c)
     case PLANE_PAGE_ANGLES: draw_angles(c);   break;
     case PLANE_PAGE_RUNS:   pb_draw_runs(c);  break;
     case PLANE_PAGE_BATCH:  pb_draw_batch(c); break;
+    case PLANE_PAGE_SUMMARY: ps_draw(c);      break;
     case PLANE_PAGE_LIST:
     default:                draw_list(c);     break;
     }

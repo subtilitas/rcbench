@@ -363,18 +363,21 @@ UI_HOOK_CALLS = {
 # test/tools/test_stack_check.py holds each table to its source and to the
 # functions the panel hands over.
 #
-# log_take_io_t (log_take.c): log_take() makes 4 of the calls, its helpers
-# inlined; take_level() hands a folder level to make_dir().
+# log_take_io_t (log_take.c): log_take() makes 3 of the calls, its helpers
+# inlined, and log_take_look() the look-up and the wait before its second
+# one; take_level() hands a folder level to make_dir().
 TAKE_CALLS = {
-    "log_take": ("take_mounted", "take_walk", "take_exists", "take_create"),
+    "log_take": ("take_mounted", "take_walk", "take_create"),
+    "log_take_look": ("take_exists", "take_pause"),
     "take_level": ("take_make_dir",),
 }
 
 # The same log_take_io_t for a labelled servo's folder (servo_take.c):
-# servo_take() makes every call, its helpers inlined.
+# servo_take() makes every call, its helpers inlined, but the look-up:
+# log_take_look() has that one (TAKE_CALLS).
 SERVO_TAKE_CALLS = {
     "servo_take": ("take_mounted", "take_make_dir", "take_walk",
-                   "take_exists", "take_create"),
+                   "take_create"),
 }
 
 # servo_look_io_t (servo_look.c): a scan's look-up on the runlog task
@@ -429,13 +432,32 @@ PRNB_CALLS = {
 
 # plane_io_t (shared/plane/plane_store.c), the planes on the card
 # (panel_plane.c), on the runlog task: plane_store_run() has the lists
-# and the save inlined, with the look at the name and at the file on the card.
+# and the saves inlined.
 PLANE_CALLS = {
     "plane_store_run": ("panel_plane.c:io_mounted", "panel_plane.c:io_walk",
                         "panel_plane.c:io_read", "panel_plane.c:io_write",
                         "panel_plane.c:io_rename", "panel_plane.c:io_remove",
                         "panel_plane.c:io_make_dir"),
-    "read_file": ("panel_plane.c:io_read",),
+    "pst_read_file": ("panel_plane.c:io_read",),
+    "pst_free_folder": ("panel_plane.c:io_read",),
+    "pst_seek": ("panel_plane.c:io_walk",),
+}
+
+# The same table's calls of a rename and a deletion
+# (shared/plane/plane_store_move.c).
+PLANE_MOVE_CALLS = {
+    "own_folder": ("panel_plane.c:io_walk",),
+    "there": ("panel_plane.c:io_read",),
+    "read_note": ("panel_plane.c:io_read",),
+    "pst_sweep": ("panel_plane.c:io_walk", "panel_plane.c:io_remove",
+                  "panel_plane.c:io_remove_dir"),
+    "drop_in": ("panel_plane.c:io_remove",),
+    "both_names": ("panel_plane.c:io_walk",),
+    "pst_short_names": ("panel_plane.c:io_walk",
+                        "panel_plane.c:io_remove_dir"),
+    "pst_delete": ("panel_plane.c:io_write", "panel_plane.c:io_remove"),
+    "pst_rename": ("panel_plane.c:io_write", "panel_plane.c:io_rename",
+                   "panel_plane.c:io_remove", "panel_plane.c:io_remove_dir"),
 }
 
 # The services of the `rio` task (firmware/panel/main/panel_rio.h):
@@ -1002,6 +1024,8 @@ def main() -> int:
                                ("PRNB_CALLS", "shared/prnfiles",
                                 PRNB_CALLS),
                                ("PLANE_CALLS", "shared/plane", PLANE_CALLS),
+                               ("PLANE_MOVE_CALLS", "shared/plane",
+                                PLANE_MOVE_CALLS),
                                ("RIO_CALLS", "firmware/panel", RIO_CALLS),
                                ("NIMBLE_CALLS", "NimBLE",
                                 NIMBLE_CALLS if by_name.get("ble_host_task")

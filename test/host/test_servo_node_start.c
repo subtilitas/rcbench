@@ -14,8 +14,15 @@
  */
 #include "node_run_rig.h"
 
+#include "servo_end_ask.h"
 #include "servo_rudder_auto.h"
 #include "ui_setlist.h"
+#include "ui_text.h"
+
+#include "../../shared/ui/servo_run_int.h"
+
+/* Of servo_screen_int.h, whose layout macros are the rig's too. */
+bool lim_node_asks(void);
 
 /** @brief LIMIT RUN's list: the row MODE. */
 #define LR_MODE 0
@@ -101,6 +108,54 @@ static void quiet(unsigned k)
     CHECK_EQ(run.other, 0u);
 }
 
+/** @brief The line of the page by the node's frame.
+ *  @param rail the rail's flag
+ *  @param mv the rail's voltage
+ *  @param port the port's switch
+ *  @param fitted whether the board has one
+ *  @return the line */
+static const char *line_of(bool rail, uint16_t mv, bool port, bool fitted)
+{
+    v.f.flags = rail ? (uint16_t)(v.f.flags | RCNODE_SF_RAIL)
+                     : (uint16_t)(v.f.flags & ~RCNODE_SF_RAIL);
+    v.f.rail_mv = mv;
+    v.f.port_on = port ? K_BIT : 0u;
+    v.f.fitted = fitted ? 0x01FFu : 0u;
+    push();
+    return svs_run_power(0u, NULL);
+}
+
+/** @brief After a run that ended well on the node's own card: its rail and
+ *         the port off, and the line of the page follows its frame: a rail
+ *         measured at 3.0V is on whatever its flag says, and reaches no
+ *         servo behind a port that is off. */
+static void no_power(void)
+{
+    ui_color_id_t col = UI_C_WARN;
+    const uint16_t mv = v.f.rail_mv;
+    CHECK_EQ(v.f.flags & RCNODE_SF_RAIL, 0u);
+    CHECK_EQ(v.f.port_on, 0u);
+    CHECK_STR_EQ(svs_run_power(0u, &col), TR(SRP_IS_OFF));
+    CHECK_EQ(col, UI_C_TEXT);
+    CHECK_STR_EQ(line_of(true, 5000u, false, true), TR(SRP_IS_OFF));
+    CHECK_STR_EQ(line_of(true, 5000u, false, false), TR(SRP_IS_ON));
+    CHECK_STR_EQ(line_of(false, 5000u, false, true), TR(SRP_IS_OFF));
+    CHECK_STR_EQ(line_of(false, 5000u, false, false), TR(SRP_IS_ON));
+    CHECK_STR_EQ(line_of(false, 3000u, true, true), TR(SRP_IS_ON));
+    CHECK_STR_EQ(line_of(false, 2999u, true, true), TR(SRP_IS_OFF));
+    CHECK_STR_EQ(line_of(true, 0u, true, true), TR(SRP_IS_ON));
+    CHECK_STR_EQ(svs_run_power(0u, &col), TR(SRP_IS_ON));
+    CHECK_EQ(col, UI_C_WARN);
+    v.fresh = false;
+    push();
+    CHECK_STR_EQ(svs_run_power(0u, NULL), TR(SRP_IS_UNREAD));
+    v.fresh = true;
+    v.f.rail_mv = mv;
+    v.f.port_on = 0u;
+    v.f.flags &= (uint16_t)~RCNODE_SF_RAIL;
+    push();
+}
+
 /* The set-up an operator makes on OUTPUTS, on every port: PROG PORT ticked
  * opens both runs; SERVO PWM ticked in its place refuses them naming the
  * change; the second owner of a pin is refused in either order and the
@@ -154,6 +209,7 @@ TEST_CASE(limit_run_runs_to_its_end_on_every_node_port)
         }
         to_end(SERVO_FN_LIMRUN);
         quiet(k);
+        no_power();
         CHECK(has(report, "Result:         FOUND"));
         CHECK(run.lo >= 1190u && run.lo <= 1210u);
         CHECK(run.hi >= 1810u && run.hi <= 1830u);
@@ -201,6 +257,7 @@ TEST_CASE(rudder_auto_runs_to_its_end_on_every_node_port)
         }
         to_end(SERVO_FN_RAUTO);
         quiet(k);
+        no_power();
         CHECK(has(report, "Result:         PASS"));
         CHECK_EQ(run.offs, 0u);
         CHECK(run.jump <= JUMP_MAX_US);
@@ -293,6 +350,64 @@ TEST_CASE(a_limit_run_programs_the_servo_between_its_pulses)
     CHECK(run.kst.n_writes > 0u);
     CHECK_EQ(run.offs, 0u);
     CHECK_EQ(ble_cards(), 1u);
+}
+
+/* The question on an end near the center, answered after 31s: the node's
+ * grant ended at 30s in SAFE, so the run's pulse waits for a second hold on
+ * the node and the card says so while it does.  Held, the run goes on to
+ * PASS; not held, the node closes its card and the run ends with everything
+ * off.  Answered after 5s, no second card opens. */
+TEST_CASE(a_late_answer_needs_a_second_hold_on_the_node)
+{
+    static const struct { uint32_t wait_ms, card_ms; unsigned cards; } k[] = {
+        { 5000u, 2100u, 1u }, { 31000u, 2100u, 2u },
+        { 31000u, UINT32_MAX, 2u },
+    };
+    const gfx_rect_t left = { UI_MARGIN, UI_MARGIN, 620, 436 - UI_MARGIN };
+    for (unsigned i = 0u; i < 3u; ++i) {
+        run_fresh(3u);
+        run.sv.cfg.stop_lo_us = 1400u;
+        CHECK_EQ(run_bind_port(3u), OUTPUTS_OK);
+        run_up(SERVO_FN_LIMRUN);
+        settings_request_save();
+        tap(SV_FOOT_SET_X, SV_FOOT_Y);
+        ui_setlist_t *sl = (ui_setlist_t *)servo_screen_list();
+        ui_setlist_scroll_to(sl, LR_MODE);
+        const gfx_rect_t m = ui_setlist_row_part(sl, LR_MODE,
+                                                 UI_SL_PART_VALUE);
+        tap(m.x + m.w / 2, m.y + m.h / 2);
+        CHECK(scr->back());
+        CHECK(begin(SERVO_FN_LIMRUN));
+        for (int n = 0; n < 3000 && !ea_shown() && going(SERVO_FN_LIMRUN);
+             ++n) {
+            run_for(50u);
+        }
+        CHECK(ea_shown());
+        ble_card(k[i].card_ms);
+        run_for(k[i].wait_ms);
+        CHECK_EQ(ble_cards(), 1u);
+        CHECK(!lim_node_asks());
+        const gfx_rect_t r = ea_rect(left, EA_WRITE, SERVO_LIMRUN_LO);
+        CHECK(r.w > 0);
+        ev(r.x + r.w / 2, r.y + r.h / 2, TOUCH_EVENT_DOWN, 1);
+        run_for(2100u);
+        ev(r.x + r.w / 2, r.y + r.h / 2, TOUCH_EVENT_UP, 1);
+        CHECK(!ea_shown());
+        bool said = false;
+        for (int n = 0; n < 30000 && going(SERVO_FN_LIMRUN); ++n) {
+            run_for(20u);
+            if (lim_node_asks()) {
+                CHECK_EQ(nio_pulse_us(3u), 0u);
+                said = true;
+            }
+        }
+        CHECK_EQ(said, k[i].cards == 2u);
+        run_for(3000u);
+        quiet(3u);
+        CHECK_EQ(ble_cards(), k[i].cards);
+        CHECK_EQ(has(report, "Result:         PASS"),
+                 k[i].card_ms != UINT32_MAX);
+    }
 }
 
 /* The radio gone mid-run: the run aborted, the node SAFE by itself 300ms after
@@ -402,9 +517,10 @@ TEST_CASE(a_port_that_cannot_be_set_up_refuses_the_arm)
     }
 }
 
-/* A servo that answers no programmer: the run ends after its CONNECT, no
- * end searched, the pin quiet. */
-TEST_CASE(a_servo_without_a_programmer_ends_the_run_quiet)
+/* A servo that answers no programmer: SEARCH ONLY searches it from PULSE
+ * CENTER, the values not read; RUDDER AUTO, which writes, ends after its
+ * CONNECT with no end searched.  The pin is quiet after both. */
+TEST_CASE(a_servo_without_a_programmer_is_searched_and_not_written)
 {
     static const servo_fn_t k_fn[2] = { SERVO_FN_LIMRUN, SERVO_FN_RAUTO };
     for (int i = 0; i < 2; ++i) {
@@ -414,9 +530,10 @@ TEST_CASE(a_servo_without_a_programmer_ends_the_run_quiet)
         run.plain = true;
         CHECK(begin(k_fn[i]));
         to_end(k_fn[i]);
-        CHECK(has(report, "Result:         FAIL"));
-        CHECK_EQ(run.lo, 1500u);
-        CHECK_EQ(run.hi, 1500u);
+        CHECK_EQ(has(report, "Result:         FAIL"), i == 1);
+        CHECK_EQ(has(report, "not read"), i == 0);
+        CHECK_EQ(run.lo < 1500u, i == 0);
+        CHECK_EQ(run.hi > 1500u, i == 0);
         run_stop(false);
         run_for(2000u);
         quiet(6u);
@@ -554,12 +671,13 @@ int main(void)
     RUN(rudder_auto_runs_to_its_end_on_every_node_port);
     RUN(rudder_auto_reaches_the_margins_ends_on_every_neutral);
     RUN(a_limit_run_programs_the_servo_between_its_pulses);
+    RUN(a_late_answer_needs_a_second_hold_on_the_node);
     RUN(a_stop_mid_run_leaves_the_pin_quiet);
     RUN(a_link_lost_mid_run_leaves_the_pin_quiet);
     RUN(a_bond_lost_mid_run_is_an_error_and_leaves_the_pin_quiet);
     RUN(a_command_not_taken_mid_run_is_an_error);
     RUN(a_port_that_cannot_be_set_up_refuses_the_arm);
-    RUN(a_servo_without_a_programmer_ends_the_run_quiet);
+    RUN(a_servo_without_a_programmer_is_searched_and_not_written);
     RUN(a_slow_tunnel_carries_a_run);
     RUN(a_board_3_node_is_refused_as_a_target);
     RUN(limit_runs_card_names_the_node_port_it_ran_on);

@@ -244,7 +244,7 @@ static bool bond_act(nss_act_t a, uint32_t now)
         return true;
     case NSS_ACT_ALL_OFF:
         ESP_LOGI(TAG, "press: ALL OFF on the BOND screen");
-        node_srv_post_power(false, (uint16_t)(NODE_SRV_PW_RAIL | LINK_PW_PORT_ALL));
+        node_srv_post_off_here((uint16_t)(NODE_SRV_PW_RAIL | LINK_PW_PORT_ALL));
         return true;
     default:
         return false;
@@ -299,7 +299,7 @@ static bool act(nss_ev_t ev, uint32_t now)
         return true;
     case NSS_ACT_RAIL_OFF:
         ESP_LOGI(TAG, "press: RAIL OFF");
-        node_srv_post_power(false, NODE_SRV_PW_RAIL);
+        node_srv_post_off_here(NODE_SRV_PW_RAIL);
         return true;
     case NSS_ACT_RAIL_ON:
         ESP_LOGI(TAG, "hold: RAIL ON");
@@ -307,11 +307,15 @@ static bool act(nss_ev_t ev, uint32_t now)
         return true;
     case NSS_ACT_PORT_OFF:
         ESP_LOGI(TAG, "press: PORT S%d OFF", k + 1);
-        node_srv_post_power(false, (uint16_t)(1u << (unsigned)k));
+        node_srv_post_off_here((uint16_t)(1u << (unsigned)k));
         return true;
     case NSS_ACT_PORT_ON:
         ESP_LOGI(TAG, "hold: PORT S%d ON", k + 1);
         node_srv_post_power(true, (uint16_t)(1u << (unsigned)k));
+        return true;
+    case NSS_ACT_STOP:
+        ESP_LOGW(TAG, "press: STOP on the RUN page");
+        node_srv_post_stop_here();
         return true;
     case NSS_ACT_ASK_ARM:
         ESP_LOGI(TAG, "hold: ARM card %u", (unsigned)s_model.hold_seq);
@@ -384,7 +388,8 @@ static void sdisp_task(void *arg)
         }
         const uint32_t key = nss_link_key(&s_v);
         const uint16_t ask_key = (uint16_t)((s_v.ask.open ? 0x100u : 0u) | s_v.ask.seq
-                                            | ((unsigned)s_model.bond.st << 9));
+                                            | ((unsigned)s_model.bond.st << 9)
+                                            | (s_v.run_port != 0u ? 0x8000u : 0u));
         if (key != s_link_key || ask_key != s_ask_key) {
             /* A loss, a STOP, a new link, the ARM card opening or closing:
              * a hold running across it never completes. */

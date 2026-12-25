@@ -103,6 +103,8 @@ extern "C" {
 #define SPROG_LINE  (2 * 116 + 1) /**< bytes of a page line: 116 cells of UTF-8 */
 #define SPROG_LIST_MAX    7   /**< entries a list holds                      */
 #define SPROG_LIST_LABEL  64  /**< bytes of a list entry's label             */
+#define SPROG_LIST_ROWS   5   /**< entries one to a line above CANCEL        */
+#define SPROG_LIST_CELLS  42  /**< cells of an entry beside its button       */
 #define SPROG_PAGE_LINES  12  /**< lines a hold page holds                   */
 #define SPROG_PAGE_ROWS   16  /**< rows of text a hold page takes at most    */
 #define SPROG_NAME_MAX    16  /**< characters of a file name typed           */
@@ -248,7 +250,7 @@ typedef struct {
 
 /** @brief What happened; the brand switches on it. */
 typedef enum {
-    SPROG_R_NONE = 0,
+    SPROG_R_NONE = 0,     /**< nothing the brand acts on */
     SPROG_R_TAP,          /**< row, key (0, or 1 for a pair's second)        */
     SPROG_R_STEP,         /**< row, key +1 or -1, value: steps owed (1 or more) */
     SPROG_R_STOP,         /**< row, key: stop now                            */
@@ -264,6 +266,8 @@ typedef enum {
     SPROG_R_KEYPAD_CANCEL, /**< what                                         */
     SPROG_R_LIST,         /**< what (the list's code), value                 */
     SPROG_R_LIST_CANCEL,  /**< what                                          */
+    SPROG_R_LIST_DROP,    /**< what, value: the 2s hold of its button; the
+                               list has closed                               */
     SPROG_R_NAME,         /**< the keyboard's text in sprog_t.name           */
     SPROG_R_NAME_CANCEL,  /**< the keyboard closed with no name              */
     SPROG_R_PAGE_APPLY,   /**< what (the page's code): its 2s hold completed */
@@ -299,10 +303,28 @@ typedef struct {
 
 /** @brief A press's target, sprog_t.on. */
 typedef enum {
-    SPROG_ON_NONE = 0, SPROG_ON_ABSORB, SPROG_ON_TAB, SPROG_ON_ROW,
-    SPROG_ON_MINUS, SPROG_ON_PLUS, SPROG_ON_HOLD, SPROG_ON_PORT,
-    SPROG_ON_NOTES, SPROG_ON_KEYPAD, SPROG_ON_TEXTKEY, SPROG_ON_LIST,
-    SPROG_ON_LIST_CANCEL, SPROG_ON_APPLY, SPROG_ON_CANCEL,
+    SPROG_ON_NONE = 0,    /**< no press is held */
+    SPROG_ON_ABSORB,      /**< nothing: the press was spent on a stop, or an
+                               editor closed under it */
+    SPROG_ON_TAB,         /**< the tab row */
+    SPROG_ON_ROW,         /**< a row's button, sprog_t.row; key 1 is a
+                               pair's second one */
+    SPROG_ON_MINUS,       /**< a row's "-" key: steps on the press and
+                               repeats while held */
+    SPROG_ON_PLUS,        /**< a row's "+" key: steps on the press and
+                               repeats while held */
+    SPROG_ON_HOLD,        /**< a row's hold button */
+    SPROG_ON_PORT,        /**< the head text, which opens the PORT list */
+    SPROG_ON_NOTES,       /**< the notes: a tap shows their next page */
+    SPROG_ON_KEYPAD,      /**< the open keypad, which follows the press
+                               itself */
+    SPROG_ON_TEXTKEY,     /**< the open keyboard, which follows the press
+                               itself */
+    SPROG_ON_LIST,        /**< an entry of the open list, sprog_t.row */
+    SPROG_ON_LIST_CANCEL, /**< the open list's CANCEL */
+    SPROG_ON_LIST_DROP,   /**< the button beside a list's entry              */
+    SPROG_ON_APPLY,       /**< the open page's hold button */
+    SPROG_ON_CANCEL,      /**< the open page's CANCEL */
 } sprog_on_t;
 
 /** @brief The frame's state, embedded in the brand's static state. */
@@ -352,6 +374,13 @@ typedef struct {
         char    title[SPROG_LIST_LABEL]; /**< the title                     */
         char    label[SPROG_LIST_MAX][SPROG_LIST_LABEL]; /**< the labels    */
         int32_t value[SPROG_LIST_MAX]; /**< the values                      */
+        char    drop[16];    /**< the button right of an entry with a second
+                                  line; "" for a list without              */
+        int16_t drop_hint;   /**< its hold's TX_HOLD_HINT_*                 */
+        char    sub[SPROG_LIST_MAX][SPROG_LIST_LABEL]; /**< with drop: the
+                                  second lines; "" for none                 */
+        bool    has_drop[SPROG_LIST_MAX]; /**< with drop: it has the button */
+        ui_hold_t hold;      /**< the button's hold                         */
     } list;                  /**< the list                                  */
     struct {
         bool      open;      /**< the page shows                            */
@@ -536,6 +565,16 @@ bool sprog_list_add(sprog_t *f, const char *label, const char *sub,
  * @param f the frame
  */
 void sprog_list_ports(sprog_t *f);
+/**
+ * @brief Makes the open list one whose entries can go: an entry added with a
+ *        sub has it as a second line, and right of it a button that a 2s
+ *        hold takes, SPROG_R_LIST_DROP.  One to a line.  Call after
+ *        sprog_list_open().
+ * @param f     the frame
+ * @param label the button's label, 15 bytes
+ * @param hint  its hold's TX_HOLD_HINT_*
+ */
+void sprog_list_drops(sprog_t *f, const char *label, int16_t hint);
 /** @brief Marks the entry of @p value with the accent fill.
  * @param f the frame
  * @param value the value, or SPROG_NO_VALUE */
@@ -681,6 +720,11 @@ gfx_rect_t sprog_head_rect(const sprog_t *f);
  * @param i the entry
  * @return the rectangle; empty past the last */
 gfx_rect_t sprog_list_rect(const sprog_t *f, int i);
+/** @brief The button right of entry @p i (sprog_list_drops()).
+ * @param f the frame
+ * @param i the entry
+ * @return its rectangle; empty without one */
+gfx_rect_t sprog_list_drop_rect(const sprog_t *f, int i);
 /** @brief The list's CANCEL.
  * @param f the frame
  * @return the rectangle */

@@ -137,6 +137,10 @@ static bool make_cfg(servo_run_cfg_t *c, bool center)
     memcpy(c->servo_id, p->pos[key].servo, sizeof(c->servo_id));
     /* The batch's own pulses, never the ones SERVO was left on. */
     c->profile = pb_profile(plane_ctl_batch()->pulses);
+    if (pb_fine_step()) {
+        pb_fine_cfg(c);
+        return true;
+    }
     if (center) {
         c->kind = SERVO_RUN_CENTER;
         return true;
@@ -155,7 +159,8 @@ static bool make_cfg(servo_run_cfg_t *c, bool center)
         }
         return true;
     }
-    /* A search reads no servo: no programmer is asked for. */
+    /* A search goes on without an answer: KST's programmer alone is asked,
+     * and no other maker's after it. */
     c->family = plane_ctl_batch()->writes ? family_of(r) : 0u;
     c->compare = plane_ctl_batch()->writes;
     if (c->compare && r->ident.known) {
@@ -186,7 +191,7 @@ bool pb_wants(bool *center)
 {
     const plane_step_t s = pb_step();
     *center = s == PLANE_STEP_CENTER || s == PLANE_STEP_CENTERING;
-    return *center || s == PLANE_STEP_READY || s == PLANE_STEP_RUNNING;
+    return *center || pb_fine_step() || s == PLANE_STEP_READY || s == PLANE_STEP_RUNNING;
 }
 
 /** @brief The step's configuration in force; another one's goes first. */
@@ -196,6 +201,8 @@ void pb_cfg_tick(void)
     const bool want = pb_wants(&center) && pb.on
                       && (pb_node_why() == NULL || pb_driven());
     if (pb.set && (!want || pb.set_key != pb.b.key || !servo_run_own()
+                   || (pb.set_kind == (uint8_t)SERVO_RUN_FINE)
+                          != pb_fine_step()
                    || (pb.set_kind == (uint8_t)SERVO_RUN_CENTER) != center)) {
         pb_drop_cfg();
     }
@@ -291,9 +298,13 @@ static void run_rows(void)
             || (w[i].why == TR(RA_NO_ZERO) && servo_run_zero())) {
             continue;           /* the run takes its own at PULSE CENTER */
         }
+        if (strcmp(w[i].why, pb.row[0].why) == 0) {
+            continue;           /* PORT says it already */
+        }
         pb_check_t *r = pb_check(w[i].part[0] != '\0' ? w[i].part : "RUN",
                               w[i].why, !w[i].warn);
         r->warn = w[i].warn;
+        r->waits = w[i].waits;
         if (w[i].why == TR(RA_NODE_STEEP)) {
             /* SERVO's longer tag cuts the labels of this card. */
             steep_row(r);
@@ -303,18 +314,17 @@ static void run_rows(void)
     }
 }
 
-/** @brief The ports the hold drives: the position's, or every one of the
- *         row before the first servo. */
-static void port_row(void)
+/** @brief Ports as "P1 P2", or "S1-S4 S6" of a node.
+ *  @param ports Them, bit 0 port 1.
+ *  @param b     Receives the text.  @param n Its size. */
+static void ports_text(uint16_t ports, char *b, size_t n)
 {
-    pb_check_t *r = pb_check(TR(PL_PORT), NULL, false);
     size_t at = 0u;
     unsigned from = 0u;             /* the first of a run of ports, 0 none */
+    b[0] = '\0';
     for (unsigned port = 1u; port <= pb.b.ports + 1u; ++port) {
-        const plane_key_t key = (port <= pb.b.ports) ? pb.b.at[port - 1u]
-                                                     : PLANE_K_NONE;
-        const bool in = key < PLANE_KEYS
-                        && (pb.b.all ? pb.b.waits[key] : key == pb.b.key);
+        const bool in = port <= pb.b.ports
+                        && (ports & (1u << (port - 1u))) != 0u;
         if (in && from == 0u) {
             from = port;
         }
@@ -323,15 +333,39 @@ static void port_row(void)
             continue;
         }
         const unsigned to = pb_on_node() ? port - 1u : port;
-        char a[8], b[8];
+        char a[8], z[8];
         (void)pl_port_text(plane_ctl_plane(), from, a, sizeof(a));
-        (void)pl_port_text(plane_ctl_plane(), to, b, sizeof(b));
-        const int n = snprintf(r->value + at, sizeof(r->value) - at,
-                               to != from ? "%s%s-%s" : "%s%s",
-                               at > 0u ? " " : "", a, b);
-        at = (n > 0 && (size_t)n < sizeof(r->value) - at) ? at + (size_t)n
-                                                          : at;
+        (void)pl_port_text(plane_ctl_plane(), to, z, sizeof(z));
+        const int k = snprintf(b + at, n - at, to != from ? "%s%s-%s" : "%s%s",
+                               at > 0u ? " " : "", a, z);
+        at = (k > 0 && (size_t)k < n - at) ? at + (size_t)k : at;
         from = 0u;
+    }
+}
+
+/** @brief The ports the hold drives: the position's, or every one of the
+ *         row before the first servo.  Red with the reason where one of them
+ *         gives no pulse. */
+static void port_row(void)
+{
+    uint16_t ports = 0u;
+    for (unsigned i = 0u; i < pb.b.ports; ++i) {
+        const plane_key_t key = pb.b.at[i];
+        if (key < PLANE_KEYS
+            && (pb.b.all && !pb_fine_step() ? pb.b.waits[key]
+                                            : key == pb.b.key)) {
+            ports |= (uint16_t)(1u << i);
+        }
+    }
+    const char *why = NULL;
+    for (unsigned i = 0u; !pb_on_node() && i < pb.b.ports && why == NULL; ++i) {
+        why = (ports & (1u << i)) != 0u ? servo_run_port_refusal(i + 1u) : NULL;
+    }
+    pb_check_t *r = pb_check(TR(PL_PORT), why, why != NULL);
+    if (why != NULL) {
+        (void)ready_tag(why, r->value, sizeof(r->value));
+    } else {
+        ports_text(ports, r->value, sizeof(r->value));
     }
 }
 
@@ -384,18 +418,92 @@ static void level_row(void)
     steep_row(pb_check(TR(RDY_ANGLE), NULL, true));
 }
 
-/** @brief TEST past 6.0V: the voltage and who takes it. */
-static void voltage_row(void)
+/** @brief The port of the servo plugged in whose own voltage is the lowest and
+ *         under the run's highest, once that is over the 5.0V of every run
+ *         but TEST; a skipped servo is plugged in too.
+ *  @param top   The highest, 0.1V.
+ *  @param least Receives that servo's own, 0.1V.
+ *  @return bit 0 port 1; 0 for none. */
+static uint16_t low_port(unsigned top, unsigned *least)
 {
-    const unsigned dv = plane_ctl_plane()->pos[pb.b.key].supply_dv;
-    if (pb.run != (uint8_t)PLANE_RUN_TEST || dv <= PB_STD_DV) {
+    uint16_t low = 0u;
+    *least = top;
+    for (unsigned i = 0u; top > PB_RUN_DV && i < pb.b.ports; ++i) {
+        const plane_key_t key = pb.b.at[i];
+        const unsigned own =
+            key < PLANE_KEYS ? plane_ctl_plane()->pos[key].supply_dv : 0u;
+        if (own != 0u && own < *least) {
+            *least = own;
+            low = (uint16_t)(1u << i);
+        }
+    }
+    return low;
+}
+
+/** @brief Every port with a servo.  @return bit 0 port 1 */
+static uint16_t ports_in(void)
+{
+    uint16_t in = 0u;
+    for (unsigned i = 0u; i < pb.b.ports; ++i) {
+        in |= (uint16_t)(pb.b.at[i] < PLANE_KEYS ? 1u << i : 0u);
+    }
+    return in;
+}
+
+/** @brief Why SUPPLY is red or amber.
+ *  @param f   What the hold switches on.
+ *  @param why Receives the reason, "" for none.  @param n Its size.
+ *  @return true for red. */
+static bool supply_why(const servo_run_feed_t *f, char *why, size_t n)
+{
+    /* A measured 6.04V is a supply set to 6.0V. */
+    const unsigned top = (f->top_mv + 50u) / 100u;
+    unsigned least = 0u;
+    const uint16_t low = f->switched ? low_port(top, &least) : 0u;
+    char ports[24];
+    ports_text(low != 0u ? low : ports_in(), ports, sizeof(ports));
+    why[0] = '\0';
+    if (low != 0u) {
+        const bool steps =
+            plane_ctl_plane()->pos[pb.b.key].supply_dv == 0u;
+        (void)snprintf(why, n, steps ? TR(PB_HV_LOW_STEP) : TR(PB_HV_LOW),
+                       ports, least / 10u, least % 10u, top / 10u, top % 10u);
+    } else if (top > PB_STD_DV) {
+        (void)snprintf(why, n, TR(PB_HV_WHY), top / 10u, top % 10u, ports);
+    } else if (f->on_mv != 0u) {
+        const unsigned on = (f->on_mv + 50u) / 100u;
+        const unsigned to = (f->first_mv + 50u) / 100u;
+        (void)snprintf(why, n, TR(PB_ON_WHY), on / 10u, on % 10u, to / 10u,
+                       to % 10u);
+    }
+    return low != 0u;
+}
+
+/** @brief The voltages the hold puts on every servo plugged in, as they share
+ *         the supply.  A node's RAIL ON names the 5.0V of the runs but
+ *         TEST. */
+static void supply_row(void)
+{
+    servo_run_feed_t f;
+    pb.feed[0] = '\0';
+    if (!pb.set || !servo_run_feeds(&f)
+        || (pb_on_node() && servo_run_kind() != SERVO_RUN_TEST)) {
         return;
     }
-    char why[128];
-    (void)snprintf(why, sizeof(why), TR(PB_HV_WHY), dv / 10u, dv % 10u);
-    pb_check_t *r = pb_check(TR(RDY_SUPPLY), why, false);
-    r->warn = true;
-    (void)snprintf(r->value, sizeof(r->value), "%u.%uV", dv / 10u, dv % 10u);
+    char why[sizeof(pb.row[0].why)];
+    const bool bad = supply_why(&f, why, sizeof(why));
+    pb_check_t *r = pb_check(TR(PB_L_SUPPLY), why, bad);
+    r->warn = !bad && why[0] != '\0';
+    r->keep = true;
+    (void)snprintf(r->value, sizeof(r->value), "%s", f.text);
+    if (f.on_mv != 0u && servo_run_kind() != SERVO_RUN_TEST) {
+        const unsigned on = (f.on_mv + 50u) / 100u;
+        (void)snprintf(r->value, sizeof(r->value), TR(PB_T_ON_AT), f.text,
+                       on / 10u, on % 10u);
+    }
+    /* A measured rail moves by itself: over 6.0V or not is what counts. */
+    (void)snprintf(pb.feed, sizeof(pb.feed), "%s",
+                   f.switched ? r->value : r->warn ? "HV" : "RAIL");
 }
 
 /** @brief READY's rows as many as its card has room for, over the maker's
@@ -439,6 +547,47 @@ static void rows_fit(void)
     }
 }
 
+/** @brief Why the step's configuration was refused. */
+static void refused_row(void)
+{
+    const bool busy = pb.set_err == (uint8_t)SERVO_RUN_CFG_ARMED
+                      || pb.set_err == (uint8_t)SERVO_RUN_CFG_BUSY;
+    pb_check_t *r = pb_check("RUN", busy ? TR(PB_BUSY) : TR(PB_HELD), true);
+    (void)snprintf(r->value, sizeof(r->value), TR(PB_T_REFUSED),
+                   (unsigned)pb.set_err);
+}
+
+/** @brief FINE CENTER's rows, 3 at most: the port, the pulses, the supply or
+ *         a node's RAIL ON, and what keeps the hold back before them where
+ *         there is no room for all. */
+static void fine_rows(void)
+{
+    port_row();
+    card_row();
+    if (!pb.row[pb.rows - 1u].bad) {
+        --pb.rows;
+    }
+    pulse_row();
+    supply_row();
+    if (!pb_node_rows(false)) {
+        /* Without its node there is nothing more to say. */
+    } else if (pb.set) {
+        run_rows();
+    } else if (pb.set_err != (uint8_t)SERVO_RUN_CFG_OK) {
+        refused_row();
+    }
+    while (pb.rows > 3u) {
+        unsigned out = pb.rows - 1u;
+        while (out > 0u && (pb.row[out].bad || pb.row[out].keep)) {
+            --out;
+        }
+        out = pb.row[out].bad ? pb.rows - 1u : out;
+        --pb.rows;
+        memmove(&pb.row[out], &pb.row[out + 1u],
+                (pb.rows - out) * sizeof(pb.row[0]));
+    }
+}
+
 /** @brief READY's rows for the step now. */
 void pb_rows_tick(void)
 {
@@ -447,16 +596,22 @@ void pb_rows_tick(void)
     if (!pb_wants(&center) || pb_driven()) {
         return;
     }
+    if (pb_fine_step()) {
+        fine_rows();
+        return;
+    }
     port_row();
     card_row();
+    if ((center || pb.run == (uint8_t)PLANE_RUN_RUDDER_AUTO) && !pb_on_node()
+        && !pb.row[pb.rows - 1u].bad) {
+        --pb.rows;              /* its place is SUPPLY's below */
+    }
     pulse_row();
     if (!center && pb.run == (uint8_t)PLANE_RUN_RUDDER_AUTO) {
         goals_row();
         way_row();
     }
-    if (!center) {
-        voltage_row();
-    }
+    supply_row();
     if (!center && pb_shows_maker()) {
         pb_check_t *r = pb_check(TR(PB_L_MAKER), TR(PB_MAKER_WHY), true);
         (void)snprintf(r->value, sizeof(r->value), "%s", TR(PB_T_CHOOSE));
@@ -477,11 +632,7 @@ void pb_rows_tick(void)
                            (double)pb.st.angle_deg);
         }
     } else if (pb.set_err != (uint8_t)SERVO_RUN_CFG_OK) {
-        pb_check_t *r = pb_check("RUN", (pb.set_err == (uint8_t)SERVO_RUN_CFG_ARMED
-                          || pb.set_err == (uint8_t)SERVO_RUN_CFG_BUSY)
-                             ? TR(PB_BUSY) : TR(PB_HELD), true);
-        (void)snprintf(r->value, sizeof(r->value), TR(PB_T_REFUSED),
-                       (unsigned)pb.set_err);
+        refused_row();
     }
     rows_fit();
 }

@@ -303,6 +303,15 @@ void servo_link_ask_hold(void);
  * @return  The packed state and rate.
  */
 unsigned servo_link_rate_shown(void);
+/**
+ * @brief When the IOmcu took a position last: every surface's range and
+ *        pulse acknowledged.  A held position is written again every
+ *        SERVO_HOLD_MS, so a time that stands still tells of writes that do
+ *        not land.
+ *
+ * @return  The time, ms; 0 before the first.
+ */
+uint32_t servo_link_position_ms(void);
 
 /**
  * @brief Whether the IOmcu can sweep: protocol 4.2 or later.

@@ -210,6 +210,7 @@ static void ra_step(void)
         };
         servo_rauto_do_t d;
         servo_rauto_step(&s.ra.run, test_now(), &in, &d);
+        srn_go_word();
         d.connect = nr_connect(&s.ra.connect_due, d.connect,
                                servo_rauto_running(&s.ra.run));
         test_tell();
@@ -238,6 +239,7 @@ static void ra_servo(uint8_t fam, servo_rauto_servo_t *sv)
     sv->reversion = l.reversion;
     sv->mid = l.mid;
     sv->ident = l.ident;
+    memcpy(sv->record, l.record, sizeof(sv->record));
     if (fam == SERVO_RAUTO_FAM_KST) {
         memcpy(sv->pulse_dus, l.pulse_dus, sizeof(sv->pulse_dus));
     }
@@ -281,6 +283,8 @@ static void ra_poll(void)
         }
         /* The file saved before the run's first write. */
         servo_rauto_backup(&s.ra.run, lim_seam_backup(fam));
+        servo_orig_keep_name(s.ra.run.servo.record,
+                             sizeof(s.ra.run.servo.record));
         if (s.ra.run.pulse_op) {
             servo_rauto_pulsed(&s.ra.run, ok, ok ? sv.pulse_dus : NULL,
                                test_now());
@@ -347,24 +351,20 @@ static void ra_ended(void)
     nr_done(s.ra.run.verdict != SERVO_RAUTO_PASS || s.ra.run.return_cut,
             servo_rauto_why_error(s.ra.run.why, s.ra.run.test_why),
             servo_rauto_why_str(&s.ra.run));
+    svs_error_rauto();
     /* A run ended with its first write on its way: no answer handed the
      * file over, and the session's own backup, saved before that write,
      * holds the servo as the run found it. */
     if (servo_rauto_restore(&s.ra.run)) {
         servo_rauto_backup(&s.ra.run,
                            lim_seam_backup_kept(s.ra.run.cfg.family));
+        servo_orig_keep_name(s.ra.run.servo.record,
+                             sizeof(s.ra.run.servo.record));
     }
     {
         const servo_rauto_t *r = &s.ra.run;
-        const servo_limrun_base_run_t e = {
-            .restore = servo_rauto_restore(r),
-            .passed  = r->verdict == SERVO_RAUTO_PASS,
-            .left    = { r->cur[0], r->cur[1] },
-            .sent    = { r->want[0], r->want[1] },
-            .side    = { r->reg_side[0], r->reg_side[1] },
-            .backup  = r->servo.backup,
-        };
-        lim_seam_result(&e);
+        lim_seam_result(r->verdict == SERVO_RAUTO_PASS,
+                        servo_rauto_restore(r), r->reg_side, r->cur);
     }
     if (s.ra.leaving) {
         s.ra.end_due = true;

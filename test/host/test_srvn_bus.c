@@ -765,8 +765,34 @@ TEST_CASE(a_snapshot_not_yet_renewed_is_waited_out_up_to_3500ms)
     CHECK_EQ(m.connects[SNB_FAM_HITEC], 1);
 }
 
+/* An OFF pressed on the node ends READ ALL 9 as one on SERVO NODE does, at
+ * each 10ms of a port: its port off, no CONNECT after it. */
+TEST_CASE(an_off_pressed_on_the_node_ends_the_sequence)
+{
+    for (uint32_t at = 0u; at < 600u; at += 10u) {
+        setup();
+        m.v.node_offs = 7u;         /* counted before the start */
+        step();
+        CHECK(snb_start(&run, 0, 0u, m.now));
+        run_for(at);
+        if (!snb_running(&run)) {
+            break;
+        }
+        ++m.v.node_offs;
+        m.offs = 0u;
+        step();
+        CHECK(!snb_running(&run));
+        CHECK_EQ(run.end, SNB_END_LEFT);
+        /* The port under way; before the first the start's own OFFs went. */
+        CHECK_EQ(m.offs, run.end_k == 0u ? 0u : 1u << (run.end_k - 1u));
+        step();
+        CHECK_EQ(on_count(), 0);
+    }
+}
+
 int main(void)
 {
+    RUN(an_off_pressed_on_the_node_ends_the_sequence);
     RUN(a_row_names_what_drives_the_ports_pin);
     RUN(read_all_skips_a_bec_a_throttle_no_switch_and_no_port);
     RUN(read_all_reads_each_port_with_one_port_on_at_a_time);

@@ -74,39 +74,69 @@ static const wing_t k_tail[2] = {
 /** @brief A V tail's right surface. */
 static const wing_t k_vtail = { 5, 92, 306, 340, 352, 380 };
 
-/** @brief A value on the line from (@p x0, @p y0) to (@p x1, @p y1). */
+/**
+ * @brief A value on the line from (@p x0, @p y0) to (@p x1, @p y1).
+ * @param x where, units
+ * @param x0 the line's first end
+ * @param y0 its value there
+ * @param x1 the other end; equal to @p x0 gives @p y0
+ * @param y1 its value there
+ * @return the value at @p x, units
+ */
 static int on_line(int x, int x0, int y0, int x1, int y1)
 {
     return (x1 == x0) ? y0 : y0 + (y1 - y0) * (x - x0) / (x1 - x0);
 }
 
-/** @brief Count @p ask of the plane. */
+/**
+ * @brief Count @p ask of the plane.
+ * @param p the plane
+ * @param ask which count
+ * @return the count
+ */
 static int count_of(const plane_t *p, plane_ask_t ask)
 {
     return p->count[ask];
 }
 
-/** @brief Whether the plane has a V tail. */
+/**
+ * @brief Whether the plane has a V tail.
+ * @param p the plane
+ * @return false for a type that has no choice of tail
+ */
 static bool is_v(const plane_t *p)
 {
     return plane_ask((plane_type_t)p->type, PLANE_ASK_TAIL, NULL)
            && count_of(p, PLANE_ASK_TAIL) == (int)PLANE_TAIL_V;
 }
 
-/** @brief Whether it has a T tail. */
+/**
+ * @brief Whether it has a T tail.
+ * @param p the plane
+ * @return false for a type that has no choice of tail
+ */
 static bool is_t(const plane_t *p)
 {
     return plane_ask((plane_type_t)p->type, PLANE_ASK_TAIL, NULL)
            && count_of(p, PLANE_ASK_TAIL) == (int)PLANE_TAIL_T;
 }
 
-/** @brief Whether the type is drawn with a wing and a tail. */
+/**
+ * @brief Whether the type is drawn with a wing and a tail.
+ * @param p the plane
+ * @return false for a flying wing, a helicopter and servos on a table
+ */
 static bool winged(const plane_t *p)
 {
     return p->type < PLANE_TYPE_COUNT && k_wing[p->type].tip != 0;
 }
 
-/** @brief A label's box around @p cx from @p y, kept in the drawing. */
+/**
+ * @brief A label's box around @p cx from @p y, kept in the drawing.
+ * @param s the spot; receives the box
+ * @param cx the box's middle, units
+ * @param y its top, units
+ */
 static void label_at(plane_spot_t *s, int cx, int y)
 {
     int x = cx - PLANE_ART_LABEL_W / 2;
@@ -117,7 +147,12 @@ static void label_at(plane_spot_t *s, int cx, int y)
     s->align = (uint8_t)GFX_ALIGN_CENTER;
 }
 
-/** @brief A label beside the dot, on the right or on the left of @p x. */
+/**
+ * @brief A label beside the dot, on the right or on the left of @p x.
+ * @param s the spot, its dot placed; receives the box
+ * @param x the box's edge beside the dot, units
+ * @param right true for a label on the dot's right
+ */
 static void label_beside(plane_spot_t *s, int x, bool right)
 {
     s->label = gfx_rect_make(right ? x : x - PLANE_ART_LABEL_W,
@@ -153,7 +188,10 @@ static plane_key_t right_of(plane_key_t key, bool *right)
     return PLANE_K_NONE;
 }
 
-/** @brief @p s mirrored about the middle. */
+/**
+ * @brief A spot mirrored about the middle: its dot, its label and its surface.
+ * @param s the spot
+ */
 static void mirror(plane_spot_t *s)
 {
     s->x = (int16_t)(PLANE_ART_W - s->x);
@@ -171,6 +209,10 @@ static void mirror(plane_spot_t *s)
  * @brief A surface of the wing.  The wing is shared out evenly; the labels
  *        stand under the wing and above it in turn, the third of 5 a row
  *        lower.
+ * @param p the plane
+ * @param key the position
+ * @param s receives the dot, the label and the surface
+ * @return false for a position that is none of the wing's
  */
 static bool wing_spot(const plane_t *p, plane_key_t key, plane_spot_t *s)
 {
@@ -228,7 +270,13 @@ static bool wing_spot(const plane_t *p, plane_key_t key, plane_spot_t *s)
     return true;
 }
 
-/** @brief A surface of the tail. */
+/**
+ * @brief A surface of the tail.
+ * @param p the plane
+ * @param key the position
+ * @param s receives the dot, the label and the surface
+ * @return false for a position that is none of the tail's
+ */
 static bool tail_spot(const plane_t *p, plane_key_t key, plane_spot_t *s)
 {
     const wing_t *w = is_v(p) ? &k_vtail : &k_tail[is_t(p) ? 1 : 0];
@@ -283,7 +331,13 @@ static bool tail_spot(const plane_t *p, plane_key_t key, plane_spot_t *s)
     }
 }
 
-/** @brief A surface of a flying wing. */
+/**
+ * @brief A surface of a flying wing.
+ * @param p the plane
+ * @param key the position
+ * @param s receives the dot, the label and the surface
+ * @return false for a position a flying wing does not have
+ */
 static bool delta_spot(const plane_t *p, plane_key_t key, plane_spot_t *s)
 {
     const bool two = count_of(p, PLANE_ASK_ELEVONS) == 2;
@@ -336,8 +390,14 @@ static bool delta_spot(const plane_t *p, plane_key_t key, plane_spot_t *s)
     return true;
 }
 
-/** @brief A helicopter's servo: the swash plate's round the mast, the
- *         tail's at the boom's end. */
+/**
+ * @brief A helicopter's servo: the swash plate's round the mast, the
+ *         tail's at the boom's end.
+ * @param p the plane
+ * @param key the position
+ * @param s receives the dot and the label
+ * @return false for a position a helicopter does not have
+ */
 static bool heli_spot(const plane_t *p, plane_key_t key, plane_spot_t *s)
 {
     static const int16_t k_three[3][2] = { { -44, 96 }, { 44, 96 },
@@ -368,7 +428,13 @@ static bool heli_spot(const plane_t *p, plane_key_t key, plane_spot_t *s)
     return true;
 }
 
-/** @brief A servo on the table: 1 to 4 in a row. */
+/**
+ * @brief A servo on the table: 1 to 4 in a row.
+ * @param p the plane
+ * @param key the position
+ * @param s receives the dot and the label
+ * @return false for a position that is none of the 4
+ */
 static bool table_spot(const plane_t *p, plane_key_t key, plane_spot_t *s)
 {
     if (key < PLANE_K_SERVO_1 || key > PLANE_K_SERVO_4) {
@@ -382,7 +448,12 @@ static bool table_spot(const plane_t *p, plane_key_t key, plane_spot_t *s)
     return true;
 }
 
-/** @brief A servo without a surface: the lower corners, 2 a side. */
+/**
+ * @brief A servo without a surface: the lower corners, 2 a side.
+ * @param key the position
+ * @param s receives the dot and the label
+ * @return false for a position that is none of the 4
+ */
 static bool other_spot(plane_key_t key, plane_spot_t *s)
 {
     if (key < PLANE_K_OTHER_1 || key > PLANE_K_OTHER_4) {
@@ -421,7 +492,12 @@ bool plane_art_spot(const plane_t *p, plane_key_t key, plane_spot_t *out)
 
 /* =============================================================== drawing */
 
-/** @brief The drawing's scale in a box: units to px as num / den. */
+/**
+ * @brief The drawing's scale in a box: units to px as num / den.
+ * @param box the box, px
+ * @param num receives the numerator: the side that decides, px
+ * @param den receives the denominator: that side, units
+ */
 static void scale_of(gfx_rect_t box, int *num, int *den)
 {
     if ((int)box.w * PLANE_ART_H <= (int)box.h * PLANE_ART_W) {
@@ -441,7 +517,14 @@ void plane_art_map(gfx_rect_t box, int *x, int *y)
     *y = box.y + box.h / 2 + (*y - PLANE_ART_H / 2) * num / den;
 }
 
-/** @brief A line of the drawing. */
+/**
+ * @brief A line of the drawing.
+ * @param c the canvas
+ * @param box the drawing's box, body pixels
+ * @param e its ends, units: x0, y0, x1, y1
+ * @param thick its width, px
+ * @param ink its colour
+ */
 static void line(gfx_canvas_t *c, gfx_rect_t box, const int16_t e[4],
                  int thick, gfx_color_t ink)
 {
@@ -451,7 +534,13 @@ static void line(gfx_canvas_t *c, gfx_rect_t box, const int16_t e[4],
     gfx_capsule_aa(c, x0, y0, x1, y1, thick, ink);
 }
 
-/** @brief A line of the right half and its mirror image. */
+/**
+ * @brief A line of the right half and its mirror image.
+ * @param c the canvas
+ * @param box the drawing's box, body pixels
+ * @param s the line, x from the middle
+ * @param ink its colour
+ */
 static void both(gfx_canvas_t *c, gfx_rect_t box, stroke_t s, gfx_color_t ink)
 {
     const int16_t r[4] = { (int16_t)(MID + s.x0), s.y0, (int16_t)(MID + s.x1),
@@ -462,7 +551,13 @@ static void both(gfx_canvas_t *c, gfx_rect_t box, stroke_t s, gfx_color_t ink)
     line(c, box, l, 2, ink);
 }
 
-/** @brief A wing's outline, both halves. */
+/**
+ * @brief A wing's outline, both halves.
+ * @param c the canvas
+ * @param box the drawing's box, body pixels
+ * @param w the right half
+ * @param ink its colour
+ */
 static void wing(gfx_canvas_t *c, gfx_rect_t box, const wing_t *w,
                  gfx_color_t ink)
 {
@@ -471,7 +566,13 @@ static void wing(gfx_canvas_t *c, gfx_rect_t box, const wing_t *w,
     both(c, box, (stroke_t){ w->root, w->root_te, w->tip, w->tip_te }, ink);
 }
 
-/** @brief The servos on the table: a case and its two lugs each. */
+/**
+ * @brief The servos on the table: a case and its two lugs each.
+ * @param c the canvas
+ * @param p the plane
+ * @param box the drawing's box, body pixels
+ * @param ink their colour
+ */
 static void table(gfx_canvas_t *c, const plane_t *p, gfx_rect_t box,
                   gfx_color_t ink)
 {
@@ -492,7 +593,14 @@ static void table(gfx_canvas_t *c, const plane_t *p, gfx_rect_t box,
     }
 }
 
-/** @brief A table of strokes, both halves. */
+/**
+ * @brief A table of strokes, both halves.
+ * @param c the canvas
+ * @param box the drawing's box, body pixels
+ * @param s the lines of the right half
+ * @param n how many
+ * @param ink their colour
+ */
 static void strokes(gfx_canvas_t *c, gfx_rect_t box, const stroke_t *s,
                     size_t n, gfx_color_t ink)
 {
@@ -504,7 +612,13 @@ static void strokes(gfx_canvas_t *c, gfx_rect_t box, const stroke_t *s,
 /** @brief How many entries a table has. */
 #define COUNT(t) (sizeof(t) / sizeof((t)[0]))
 
-/** @brief The outline of the plane's type. */
+/**
+ * @brief The outline of the plane's type.
+ * @param c the canvas
+ * @param p the plane
+ * @param box the drawing's box, body pixels
+ * @param ink its colour
+ */
 static void outline(gfx_canvas_t *c, const plane_t *p, gfx_rect_t box,
                     gfx_color_t ink)
 {

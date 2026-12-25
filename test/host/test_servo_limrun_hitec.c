@@ -146,7 +146,7 @@ TEST_CASE(set_pulses_is_refused_with_a_hitec_family)
 
 TEST_CASE(no_servo_read_ends_not_hitec)
 {
-    /* No servo answers the first CONNECT. */
+    /* No servo answers the first CONNECT of a run that is to write. */
     h_init_d(0u, true);
     h.no_servo = true;
     CHECK(h_start());
@@ -176,6 +176,26 @@ TEST_CASE(no_servo_read_ends_not_hitec)
     CHECK(h_start());
     h_run_for(H_RUN_MS);
     CHECK_EQ(h.run.why, SERVO_LIMRUN_WHY_NOT_KST);
+}
+
+/* The rig's horn: at a D series servo's full-travel pulse it is 650us from
+ * the center on both sides.  KST has no such pulses: the horn is at the
+ * command, whatever its family's pulses are left at. */
+TEST_CASE(the_rigs_horn_follows_the_command_without_a_familys_pulses)
+{
+    static const uint16_t k_cmd[] = { 850u, 1200u, H_CENTER, 1900u, 2150u };
+    h_init_d(0u, true);
+    h.cmd = 850u;
+    CHECK_EQ(h_horn(), 850u);
+    h.cmd = 2150u;
+    CHECK_EQ(h_horn(), 2150u);
+    h.hs.value[0] = 2235u;              /* half the travel of LEFT END */
+    h.hs.value[1] = 2235u;
+    h.cfg.family = SERVO_LIMRUN_FAM_KST;
+    for (size_t i = 0; i < sizeof(k_cmd) / sizeof(k_cmd[0]); ++i) {
+        h.cmd = k_cmd[i];
+        CHECK_EQ(h_horn(), k_cmd[i]);
+    }
 }
 
 TEST_CASE(the_report_names_left_end_0xb2_and_cell_0x14_by_family)
@@ -278,9 +298,7 @@ TEST_CASE(restore_is_offered_after_a_fail_with_the_values_before_the_run)
     CHECK_EQ(r, 2000u);
     /* Never below the travel the hard rules take. */
     CHECK(h.hs.value[0] >= h.hs.lo);
-    CHECK(h_says("Restore:        load the backup file on FILES of the Hitec "
-                 "programmer and write it with WRITE n VALUES"));
-    CHECK(!h_says("RESTORE on the programming page"));
+    CHECK(h_says("RESTORE on the programming page"));
 }
 
 TEST_CASE(a_bench_range_short_of_the_pulse_model_is_refused_before_a_drive)
@@ -369,6 +387,7 @@ int main(void)
     RUN(a_classic_run_writes_the_cell_of_the_bound_side);
     RUN(set_pulses_is_refused_with_a_hitec_family);
     RUN(no_servo_read_ends_not_hitec);
+    RUN(the_rigs_horn_follows_the_command_without_a_familys_pulses);
     RUN(the_report_names_left_end_0xb2_and_cell_0x14_by_family);
     RUN(the_mapping_search_finds_the_register_on_a_ccw_classic_servo);
     RUN(restore_is_offered_after_a_fail_with_the_values_before_the_run);

@@ -79,13 +79,20 @@ const char *scanner_pane_state_name(uint8_t state)
                ? ui_tr(k_states[state]) : "";
 }
 
-/** @brief Seconds from @p at to the frame's clock, rounded down. */
+/**
+ * @brief Seconds from @p at to the frame's clock, rounded down.
+ * @param at the earlier time, ms of the frame's clock
+ * @return the seconds; the difference is right over the clock's wrap
+ */
 static uint32_t age_s(uint32_t at)
 {
     return (uint32_t)(s.now - at) / 1000u;
 }
 
-/** @brief TEST's seconds left, 0 when its window is shut. */
+/**
+ * @brief TEST's seconds left, 0 when its window is shut.
+ * @return 1 to 30 while it is open, rounded up
+ */
 static uint32_t test_left_s(void)
 {
     if (!scanner_pane_testing(s.now)) {
@@ -97,7 +104,12 @@ static uint32_t test_left_s(void)
     return left > 0u ? left : 1u;
 }
 
-/** @brief Whether two views show the same. */
+/**
+ * @brief Whether two views show the same.
+ * @param a a view
+ * @param b another one
+ * @return true when every field that is drawn is equal
+ */
 static bool same_view(const scanner_view_t *a, const scanner_view_t *b)
 {
     return a->on == b->on && a->state == b->state && a->baud == b->baud
@@ -162,8 +174,12 @@ static bool page_shows(void)
            && settings_get_bool(SET_SCANNER_ENABLE);
 }
 
-/** @brief Whether TEST's window is open at @p now: tapped, the page shown
- *         since, and SCANNER_TEST_MS not past. */
+/**
+ * @brief Whether TEST's window is open at @p now: tapped, the page shown
+ *         since, and SCANNER_TEST_MS not past.
+ * @param now the frame's clock, ms
+ * @return true while it is
+ */
 static bool window_open(uint32_t now)
 {
     return s.testing && (uint32_t)(now - s.test_at) <= SCANNER_TEST_MS;
@@ -240,14 +256,21 @@ const char *scanner_pane_last(uint32_t *at_ms)
 
 scanner_taken_t scanner_pane_taken(void) { return s.taken; }
 
-/** @brief Why a row that talks to the module takes no tap; NULL while it
- *         takes one. */
+/**
+ * @brief Why a row that talks to the module takes no tap; NULL while it
+ *         takes one.
+ * @return the reason: Scanner is OFF
+ */
 static const char *off_locked(void)
 {
     return settings_get_bool(SET_SCANNER_ENABLE) ? NULL : TR(SCN_LOCK_OFF);
 }
 
-/** @brief State's value: the state and the rate, or the zone refused. */
+/**
+ * @brief State's value: the state and the rate, or the zone refused.
+ * @param out receives the text
+ * @param n its size, bytes
+ */
 static void state_value(char *out, size_t n)
 {
     const char *name = scanner_pane_state_name(s.view.state);
@@ -261,7 +284,11 @@ static void state_value(char *out, size_t n)
     }
 }
 
-/** @brief Last scan's value: the line's first cells and its age. */
+/**
+ * @brief Last scan's value: the line's first cells and its age.
+ * @param out receives the text
+ * @param n its size, bytes
+ */
 static void last_value(char *out, size_t n)
 {
     if (s.last[0] == '\0') {
@@ -272,13 +299,21 @@ static void last_value(char *out, size_t n)
                    (unsigned)age_s(s.last_at));
 }
 
-/** @brief Taken as's value. */
+/**
+ * @brief Taken as's value.
+ * @param out receives the text
+ * @param n its size, bytes
+ */
 static void taken_value(char *out, size_t n)
 {
     (void)snprintf(out, n, "%s", ui_tr(k_taken[s.taken]));
 }
 
-/** @brief Counts' value: lines, noise, partial, long, bad CRC. */
+/**
+ * @brief Counts' value: lines, noise, partial, long, bad CRC.
+ * @param out receives the text
+ * @param n its size, bytes
+ */
 static void counts_value(char *out, size_t n)
 {
     (void)snprintf(out, n, "%u %u %u %u %u", (unsigned)s.view.lines,
@@ -286,7 +321,11 @@ static void counts_value(char *out, size_t n)
                    (unsigned)s.view.longs, (unsigned)s.view.bad_crc);
 }
 
-/** @brief Active servo's value: the id, or NONE. */
+/**
+ * @brief Active servo's value: the id, or NONE.
+ * @param out receives the text
+ * @param n its size, bytes
+ */
 static void active_value(char *out, size_t n)
 {
     const char *id = servo_active_id();
@@ -305,10 +344,16 @@ static const char *active_choice(int i)
     (void)i;
     return TR(SCN_V_NO_SERVO);
 }
-/** @brief The choice in force: NONE while no servo is active. */
+/**
+ * @brief The choice in force: NONE while no servo is active.
+ * @return 0 for NONE, -1 while a servo is active
+ */
 static int active_chosen(void) { return servo_active_id() == NULL ? 0 : -1; }
 
-/** @brief NONE picked: the active servo cleared, refused during a run. */
+/**
+ * @brief NONE picked: the active servo cleared, refused during a run.
+ * @param i the choice; the list has NONE only
+ */
 static void active_pick(int i)
 {
     (void)i;
@@ -318,7 +363,11 @@ static void active_pick(int i)
     settings_screen_invalidate();
 }
 
-/** @brief Test's value: START, or the seconds its window has left. */
+/**
+ * @brief Test's value: START, or the seconds its window has left.
+ * @param out receives the text
+ * @param n its size, bytes
+ */
 static void test_value(char *out, size_t n)
 {
     const uint32_t left = test_left_s();
@@ -351,13 +400,21 @@ static void recheck_tap(void)
 /** @brief Show setup code and Factory reset: SETUP CODE opens. */
 static void code_tap(void) { scanner_code_open(); }
 
-/** @brief A row's ">" for one that opens a screen. */
+/**
+ * @brief A row's ">" for one that opens a screen.
+ * @param out receives the text
+ * @param n its size, bytes
+ */
 static void opens_value(char *out, size_t n)
 {
     (void)snprintf(out, n, ">");
 }
 
-/** @brief The line on typing: no value. */
+/**
+ * @brief The line on typing: no value.
+ * @param out receives the empty text
+ * @param n its size, bytes; 0 writes nothing
+ */
 static void no_value(char *out, size_t n)
 {
     if (n > 0u) {

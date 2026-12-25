@@ -218,13 +218,14 @@ void panel_dial_blec_hold(bool on, uint32_t now)
 }
 
 bool panel_dial_blec_target(bleu_addr_t *addr, bool *linked,
-                            uint8_t version[3], bool *down)
+                            fw_version_t *version, bool *down)
 {
     if (s_q == NULL || !bleu_addr_parse(s_ctl.cfg.addr, addr)) {
         return false;
     }
     *linked = s_ctl.linked && s_ctl.info_ok;
-    memcpy(version, s_ctl.info.fw, 3u);
+    const uint8_t *fw = s_ctl.info.fw;
+    *version = (fw_version_t){ fw[0], fw[1], fw[2], 0u };
     *down = !s_ctl.linked && s_ctl.b.settle == 0u
             && (s_ctl.b.st == BLEU_ST_OFF || s_ctl.b.st == BLEU_ST_IDLE);
     return true;

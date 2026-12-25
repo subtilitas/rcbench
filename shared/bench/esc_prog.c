@@ -45,11 +45,11 @@ esc_prog_msg_t esc_prog_say(esc_prog_t *p, esc_prog_msg_t m, uint16_t detail)
     return m;
 }
 
-bool esc_prog_cmd_late(const esc_prog_cmd_t *c, uint32_t errors)
+bool esc_prog_cmd_late(const esc_prog_cmd_t *c, uint32_t errors, uint32_t offs)
 {
     return (c->kind == (uint8_t)ESC_PROG_CMD_OPEN
             || c->kind == (uint8_t)ESC_PROG_CMD_ENTER)
-           && c->errors != errors;
+           && (c->errors != errors || c->offs != offs);
 }
 
 esc_prog_cmd_t *esc_prog_issue(esc_prog_t *p, esc_prog_cmd_kind_t kind)
@@ -60,6 +60,7 @@ esc_prog_cmd_t *esc_prog_issue(esc_prog_t *p, esc_prog_cmd_kind_t kind)
     c->kind = (uint8_t)kind;
     c->id = p->next_id++;
     c->errors = p->errors;
+    c->offs = p->offs;
     if (p->next_id == 0u) {
         p->next_id = 1u;
     }
@@ -101,6 +102,27 @@ static esc_prog_msg_t common_gate(const esc_prog_t *p)
 }
 
 /**
+ * @brief Whether a supply was asked off since the CONNECT, and no error came:
+ *        what a start or a supply that failed is put down to.
+ * @param p the model
+ * @return true then
+ */
+static bool off_asked(const esc_prog_t *p)
+{
+    return p->f.offs != p->offs && p->f.errors == p->errors;
+}
+
+/**
+ * @brief What a start cut before the page took it is put down to.
+ * @param p the model
+ * @return ESC_PROG_MSG_OFF_ASKED or ESC_PROG_MSG_ERROR
+ */
+static esc_prog_msg_t start_cut(const esc_prog_t *p)
+{
+    return off_asked(p) ? ESC_PROG_MSG_OFF_ASKED : ESC_PROG_MSG_ERROR;
+}
+
+/**
  * @brief The gate of an operation on an ESC that answered.
  * @param p the model
  * @return ESC_PROG_MSG_NONE, or why not
@@ -124,6 +146,11 @@ static esc_prog_msg_t mode_gate(const esc_prog_t *p)
 static void connect_goes_on(esc_prog_t *p, const esc_link_outcome_t *o)
 {
     /* A stop between two steps ends the flow: no entry starts under it. */
+    if (p->f.offs != p->offs) {
+        p->flow = ESC_PROG_FLOW_NONE;       /* nor after an OFF */
+        (void)esc_prog_say(p, start_cut(p), 0u);
+        return;
+    }
     if (p->f.stopped || p->f.armed) {
         p->flow = ESC_PROG_FLOW_NONE;
         (void)esc_prog_say(p, p->f.stopped ? ESC_PROG_MSG_STOPPED
@@ -137,6 +164,7 @@ static void connect_goes_on(esc_prog_t *p, const esc_link_outcome_t *o)
         (void)esc_prog_say(p, ESC_PROG_MSG_HAND_WAIT, 0u);
     } else if (o->op == (uint8_t)LINK_ESC_OP_READ) {
         p->flow = ESC_PROG_FLOW_NONE;
+        p->was_read = true;
         (void)esc_prog_say(p, ESC_PROG_MSG_READ_DONE, 0u);
     } else {
         (void)esc_prog_issue(p, ESC_PROG_CMD_READ);
@@ -202,7 +230,10 @@ static bool say_result(esc_prog_t *p, uint8_t result, uint8_t ses)
         (void)esc_prog_say(p, ESC_PROG_MSG_NO_LINE, 0u);
         return false;
     case LINK_ESC_RESULT_SUPPLY:
-        (void)esc_prog_say(p, ESC_PROG_MSG_SUPPLY, 0u);
+        /* An OFF names a CONNECT it ended, not an operation after it. */
+        (void)esc_prog_say(p, !p->was_read && off_asked(p)
+                                  ? ESC_PROG_MSG_OFF_ASKED
+                                  : ESC_PROG_MSG_SUPPLY, 0u);
         return false;
     case LINK_ESC_RESULT_TIMEOUT:
         (void)esc_prog_say(p, ESC_PROG_MSG_TIMEOUT, 0u);
@@ -249,7 +280,7 @@ static void take_outcome(esc_prog_t *p, const esc_link_outcome_t *o)
         (void)esc_prog_say(p, ESC_PROG_MSG_RESTARTED, 0u);
         break;
     case ESC_LINK_OUT_DROPPED:
-        (void)esc_prog_say(p, o->error ? ESC_PROG_MSG_ERROR
+        (void)esc_prog_say(p, o->error ? start_cut(p)
                                        : ESC_PROG_MSG_DROPPED, 0u);
         break;
     default:
@@ -323,7 +354,7 @@ void esc_prog_feed(esc_prog_t *p, const esc_prog_feed_t *f)
                              : f->answer == (uint8_t)ESC_LINK_START_NO_PAGE
                                  ? ESC_PROG_MSG_NO_PAGE
                                  : f->answer == (uint8_t)ESC_LINK_START_ERROR
-                                      ? ESC_PROG_MSG_ERROR
+                                      ? start_cut(p)
                                       : ESC_PROG_MSG_BUSY, 0u);
             }
         } else if ((uint32_t)(f->now_ms - p->wait_ms) >= ESC_PROG_CMD_WAIT_MS) {
@@ -404,6 +435,8 @@ esc_prog_msg_t esc_prog_connect(esc_prog_t *p, const esc_prog_connect_t *c)
     p->conn = *c;
     p->flow = ESC_PROG_FLOW_CONNECT;
     p->errors = p->f.errors;
+    p->offs = p->f.offs;
+    p->was_read = false;
     p->backup_state = (uint8_t)ESC_PROG_BACKUP_NONE;
     (void)esc_prog_say(p, ESC_PROG_MSG_NONE, 0u);
     esc_prog_issue(p, ESC_PROG_CMD_OPEN)->target = c->target;
@@ -425,6 +458,8 @@ esc_prog_msg_t esc_prog_powered(esc_prog_t *p)
     }
     p->flow = ESC_PROG_FLOW_CONNECT;
     p->errors = p->f.errors;
+    p->offs = p->f.offs;
+    p->was_read = false;
     (void)esc_prog_issue(p, ESC_PROG_CMD_POWERED);
     return ESC_PROG_MSG_NONE;
 }
@@ -447,6 +482,8 @@ esc_prog_msg_t esc_prog_enter_again(esc_prog_t *p, const esc_prog_connect_t *c)
     }
     p->flow = ESC_PROG_FLOW_CONNECT;
     p->errors = p->f.errors;
+    p->offs = p->f.offs;
+    p->was_read = false;
     (void)esc_prog_say(p, ESC_PROG_MSG_NONE, 0u);
     esc_prog_issue(p, ESC_PROG_CMD_ENTER)->power = c->power;
     return ESC_PROG_MSG_NONE;
@@ -603,6 +640,7 @@ void esc_prog_word_on_free(esc_prog_t *p)
     case ESC_PROG_MSG_NACK:
     case ESC_PROG_MSG_DROPPED:
     case ESC_PROG_MSG_ERROR:
+    case ESC_PROG_MSG_OFF_ASKED:
         break;
     default:
         (void)esc_prog_say(p, ESC_PROG_MSG_NONE, 0u);
@@ -659,6 +697,11 @@ int esc_prog_taken_port(const esc_link_readout_t *rd)
     const unsigned port = rd->target & 0xFFu;
 
     return port < 4u ? (int)port : -1;
+}
+
+bool esc_prog_connecting(const esc_prog_t *p)
+{
+    return p != NULL && p->flow == ESC_PROG_FLOW_CONNECT;
 }
 
 bool esc_prog_holds_port(const esc_prog_t *p)

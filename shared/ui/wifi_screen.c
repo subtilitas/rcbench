@@ -95,35 +95,36 @@ _Static_assert(SC_X1 + SC_W + 4 <= W - UI_MARGIN
 
 /** @brief The sub-views of the main view. */
 typedef enum {
-    SUB_MAIN = 0,
-    SUB_SCAN,
-    SUB_KEY_SSID,
-    SUB_KEY_PASS,
-    SUB_KEPT,          /* HOTSPOT PASSWORD or WEB CODE's view */
-    SUB_KEY_KEPT,      /* the keyboard of that view */
+    SUB_MAIN = 0, /**< the buttons, or the radio on */
+    SUB_SCAN,     /**< the list of networks found */
+    SUB_KEY_SSID, /**< the keyboard for a hidden network's name */
+    SUB_KEY_PASS, /**< the keyboard for a network's password */
+    SUB_KEPT,     /**< HOTSPOT PASSWORD or ACCESS CODE's view */
+    SUB_KEY_KEPT, /**< the keyboard of that view */
 } sub_t;
 
+/** @brief The control under a press. */
 enum {
-    HIT_NONE = 0,
-    HIT_AP,
-    HIT_JOIN,
-    HIT_CHOOSE,
-    HIT_FORGET,
-    HIT_CODE,
-    HIT_OFF,
-    HIT_Q_CANCEL,
-    HIT_INSTALL,
-    HIT_RESCAN,
-    HIT_HIDDEN,
-    HIT_SCAN_CANCEL,
-    HIT_WRITES,        /* HOLD 2s: ALLOW BROWSER WRITES */
-    HIT_WRITES_OFF,    /* BROWSER WRITES OFF */
-    HIT_KEPT_PASS,     /* HOTSPOT PASSWORD */
-    HIT_KEPT_CODE,     /* WEB CODE */
-    HIT_KEPT_TYPE,     /* TYPE A VALUE */
-    HIT_KEPT_RANDOM,   /* BACK TO RANDOM */
-    HIT_KEPT_CLOSE,    /* CLOSE */
-    HIT_ROW,           /* HIT_ROW + i for row i */
+    HIT_NONE = 0,    /**< no control */
+    HIT_AP,          /**< ACCESS POINT */
+    HIT_JOIN,        /**< JOIN HOME NETWORK, the one kept */
+    HIT_CHOOSE,      /**< CHOOSE HOME NETWORK: scans and opens the list */
+    HIT_FORGET,      /**< FORGET HOME NETWORK */
+    HIT_CODE,        /**< ACCESS CODE on or off */
+    HIT_OFF,         /**< WI-FI OFF */
+    HIT_Q_CANCEL,    /**< CANCEL on the staged image's question: discards it */
+    HIT_INSTALL,     /**< the 2s hold that installs the staged image */
+    HIT_RESCAN,      /**< SCAN AGAIN */
+    HIT_HIDDEN,      /**< HIDDEN NETWORK: its name is typed */
+    HIT_SCAN_CANCEL, /**< leaves the list of networks */
+    HIT_WRITES,      /**< HOLD 2s: ALLOW BROWSER WRITES */
+    HIT_WRITES_OFF,  /**< BROWSER WRITES OFF */
+    HIT_KEPT_PASS,   /**< HOTSPOT PASSWORD */
+    HIT_KEPT_CODE,   /**< ACCESS CODE */
+    HIT_KEPT_TYPE,   /**< TYPE A VALUE */
+    HIT_KEPT_RANDOM, /**< BACK TO RANDOM */
+    HIT_KEPT_CLOSE,  /**< CLOSE */
+    HIT_ROW,         /**< HIT_ROW + i for row i */
 };
 
 static struct {
@@ -170,17 +171,27 @@ static void reset(void)
 
 /* ------------------------------------------------------------- the model */
 
-/** @brief Whether an image is staged. */
+/**
+ * @brief Whether an image is staged.
+ * @return true while an uploaded image waits for the answer
+ */
 static bool staged(void) { return s.v.up == WIFI_UP_STAGED; }
 
-/** @brief Whether the staged image may be installed now. */
+/**
+ * @brief Whether the staged image may be installed now.
+ * @return false while none is staged, it is installed already, or the bench
+ *         does not allow it
+ */
 static bool install_allowed(void)
 {
     return staged() && s.v.offer != WIFI_OFFER_INSTALLED
            && s.v.gate == WIFI_GATE_OPEN;
 }
 
-/** @brief Whether the radio is on and not scanning. */
+/**
+ * @brief Whether the radio is on and not scanning.
+ * @return true while it starts, joins or runs
+ */
 static bool radio_on(void)
 {
     return s.v.radio != WIFI_RADIO_OFF && s.v.radio != WIFI_RADIO_SCANNING;
@@ -290,7 +301,7 @@ static const char *kept_value(void)
 
 /**
  * @brief Button @p row of the radio-off view.
- * @param row 0 ACCESS POINT to 6 WEB CODE.
+ * @param row 0 ACCESS POINT to 6 ACCESS CODE.
  * @return Its rectangle, body coordinates.
  */
 static gfx_rect_t btn(int row)
@@ -348,17 +359,30 @@ static gfx_rect_t scan_cancel_rect(void)
     return gfx_rect_make(SC_BX(2), SC_BY, SC_BW, SC_BH);
 }
 
-/** @brief Whether a point lies in a rectangle. */
+/**
+ * @brief Whether a point lies in a rectangle.
+ * @param r the box
+ * @param x the column, in the box's coordinates
+ * @param y the line, in the box's coordinates
+ * @return true when it does
+ */
 static bool in(gfx_rect_t r, int x, int y) { return gfx_rect_contains(r, x, y); }
 
 /* ------------------------------------------------------------ the views */
 
 /** @brief What the body shows. */
 typedef enum {
-    VIEW_MAIN, VIEW_RUNNING, VIEW_SCAN, VIEW_QUESTION, VIEW_KEPT
+    VIEW_MAIN,     /**< the buttons, the radio off */
+    VIEW_RUNNING,  /**< the radio on: network, address, OFF */
+    VIEW_SCAN,     /**< the list of networks */
+    VIEW_QUESTION, /**< what to do with a staged image */
+    VIEW_KEPT      /**< HOTSPOT PASSWORD or ACCESS CODE */
 } view_t;
 
-/** @brief Gives the view the body shows. */
+/**
+ * @brief Gives the view the body shows.
+ * @return the view; a staged image's question stands before the others
+ */
 static view_t view_of(void)
 {
     if (staged()) {
@@ -375,6 +399,9 @@ static view_t view_of(void)
 
 /**
  * @brief The hit under a press, in the view showing; HIT_NONE for none.
+ * @param x the column, body pixels
+ * @param y the line, body pixels
+ * @return an HIT_* value, HIT_ROW + the row for a network
  */
 static int hit_at(int x, int y)
 {
@@ -447,7 +474,11 @@ static int hit_at(int x, int y)
     }
 }
 
-/** @brief Gives the rectangle of a control. */
+/**
+ * @brief Gives the rectangle of a control.
+ * @param hit the control, HIT_* or HIT_ROW + the row
+ * @return its box, body pixels; an empty one for HIT_NONE
+ */
 static gfx_rect_t hit_rect(int hit)
 {
     switch (hit) {
@@ -485,7 +516,10 @@ static unsigned kept_req(void)
                                       : WIFI_REQ_KEPT_CODE;
 }
 
-/** @brief Acts on a control that was tapped. */
+/**
+ * @brief Acts on a control that was tapped.
+ * @param hit the control, HIT_* or HIT_ROW + the row
+ */
 static void act(int hit)
 {
     switch (hit) {
@@ -543,7 +577,10 @@ static void act(int hit)
 
 /* ------------------------------------------------------------ input */
 
-/** @brief Takes a touch event for the keyboard. */
+/**
+ * @brief Takes a touch event for the keyboard.
+ * @param evt the event, body pixels
+ */
 static void key_event(const touch_event_t *evt)
 {
     char out[WIFI_PASS_MAX + 1];
@@ -658,7 +695,10 @@ static void event(const touch_event_t *evt)
     }
 }
 
-/** @brief Runs the screen for one frame: the holds. */
+/**
+ * @brief Runs the screen for one frame: the holds.
+ * @param dt_s the frame's time, s
+ */
 static void tick(float dt_s)
 {
     drop_hold_if_gone();
@@ -706,6 +746,7 @@ static void enter(void)
  * question closes with it; a second tap while the image is still staged
  * leaves.  From a keyboard it climbs to the network list, keeping nothing
  * typed, and from the list to the buttons.
+ * @return false when the screen is to be left
  */
 static bool back(void)
 {
@@ -808,7 +849,10 @@ int wifi_screen_jobs_lines(void)
                         CARD_P, jobs, WF_FONT_LABEL, UI_TEXT);
 }
 
-/** @brief Gives the text of why the radio went off. */
+/**
+ * @brief Gives the text of why the radio went off.
+ * @return the reason in the language in force
+ */
 static const char *why_text(void)
 {
     switch (s.v.off) {

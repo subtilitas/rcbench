@@ -30,28 +30,29 @@ extern "C" {
 
 /** @brief The roles a color has in a palette. */
 typedef enum {
-    UI_C_BG = 0,
-    UI_C_PANEL,
-    UI_C_PANEL_HI,
-    UI_C_PANEL_SUNK,
-    UI_C_EDGE,
-    UI_C_EDGE_HI,
-    UI_C_GRID,
-    UI_C_GRID_STRONG,
-    UI_C_TEXT,
-    UI_C_TEXT_DIM,
-    UI_C_TEXT_FAINT,
-    UI_C_TEXT_ON_LIGHT,
-    UI_C_ACCENT,
+    UI_C_BG = 0,     /**< the page's background */
+    UI_C_PANEL,      /**< a card's and a panel's surface */
+    UI_C_PANEL_HI,   /**< a raised surface: a key, a row while it is pressed */
+    UI_C_PANEL_SUNK, /**< a sunk surface: a value field, an inset */
+    UI_C_EDGE,       /**< an edge */
+    UI_C_EDGE_HI,    /**< a raised edge */
+    UI_C_GRID,       /**< a grid line */
+    UI_C_GRID_STRONG, /**< a major grid line, such as a zero line */
+    UI_C_TEXT,       /**< the text */
+    UI_C_TEXT_DIM,   /**< dimmed text: a label, a hint */
+    UI_C_TEXT_FAINT, /**< faint text: a footnote, a grey key */
+    UI_C_TEXT_ON_LIGHT, /**< text on a light fill: the same dark tone in both
+                             themes */
+    UI_C_ACCENT,     /**< the accent: what is chosen or on */
     UI_C_OK,
-    UI_C_WARN,
-    UI_C_DANGER,
-    UI_C_VOLT,
-    UI_C_CURR,
-    UI_C_POWER,
-    UI_C_RPM,
-    UI_C_LILAC,
-    UI_C_TEAL,
+    UI_C_WARN,       /**< the warning state */
+    UI_C_DANGER,     /**< the danger state: STOP, a fault */
+    UI_C_VOLT,       /**< the voltage series */
+    UI_C_CURR,       /**< the current series */
+    UI_C_POWER,      /**< the power series */
+    UI_C_RPM,        /**< the speed series */
+    UI_C_LILAC,      /**< the fifth series color */
+    UI_C_TEAL,       /**< the sixth series color */
     UI_C_BEVEL_LIT,  /**< a raised face's lit top and left edge: lighter
                           than UI_C_PANEL_HI in both themes */
     UI_C_BEVEL_DARK, /**< a raised face's bottom edge: darker than
@@ -64,8 +65,8 @@ typedef enum {
 
 /** @brief The themes a palette comes in. */
 typedef enum {
-    UI_THEME_DARK = 0,
-    UI_THEME_LIGHT,
+    UI_THEME_DARK = 0, /**< light text on a dark page */
+    UI_THEME_LIGHT,    /**< dark text on a light page */
     UI_THEME_COUNT
 } ui_theme_id_t;
 

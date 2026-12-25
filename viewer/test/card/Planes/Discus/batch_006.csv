@@ -1,0 +1,18 @@
+rcbench batch, format 2
+# One line a servo: what the run asked for, what it found and why it ended.
+batch,006
+run,limit_run
+writes,no
+pulses,standard
+check,none
+plane,glider bench 1 1 0 0 1 1 0 0 0 0 1
+position,servo,port,state,reason,up_left_deg,down_right_deg,reserve_pct,tolerance_deg,throw_1000us_deg,throw_2000us_deg,end_1000us_us,end_2000us_us,binds,bind_1000us_us,bind_2000us_us,idle_ma,peak_ma,maker,family,model,serial,value_1,value_2,neutral_dus,lower_dus,upper_dus,reversed,drive,run,line_deg,travel_ms,hold_ma,free_1000us_ma,free_2000us_ma,way_1000us,current_of,supply_v,restore_1,restore_2
+aileron_l1,KST_X10-00001,P1,free,0,,,,,,,1000,2000,none,,,48,,,,,,,,,,,,,limit run_001.csv,,,,110,114,up,rail,,,
+flap_l1,KST_X10-00003,P3,free,0,,,,,,,1000,2000,none,,,48,,,,,,,,,,,,,limit run_001.csv,,,,110,114,,rail,,,
+flap_r1,KST_X10-00004,P4,free,0,,,,,,,1010,2000,none,,,48,,,,,,,,,,,,,limit run_001.csv,,,,110,114,,rail,,,
+aileron_r1,KST_X10-00002,P2,binds,0,,,,,,,1040,1960,2000us,,1980,48,,,,,,,,,,,,,limit run_001.csv,,,,110,114,down,rail,,,
+elevator_1,KST_X08-00005,,free,0,,,,,,,1000,2000,none,,,48,,,,,,,,,,,,,limit run_001.csv,,,,110,114,up,rail,,,
+other_1,MKS_DS75-00007,,free,0,,,,,,,1000,2000,none,,,48,,,,,,,,,,,,,limit run_001.csv,,,,110,114,,rail,,,
+rudder_1,KST_X08-00006,,skipped,0,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,rail,,,
+end
+checksum,8CAAC2A1

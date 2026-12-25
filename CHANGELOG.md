@@ -6,6 +6,244 @@ history is in git.
 
 ## Unreleased
 
+- READY of RUDDER AUTO in a PLANE batch takes the zero of its ANGLE row from the angle node alone. With the
+  AS5600 or the IMU as ANGLE SOURCE, or NODE on its other AXIS, the row took it from that angle and read, for
+  example, -178.6° on a surface at rest. The run was not affected: it takes its own zero.
+- The menu has no BATTERY tile any more. No board measures cells, so its page only ever read NO PACK. The page
+  and its web help are gone until a cell monitor feeds them; the RECEIVER tile takes
+  its place too and is two columns wide ([Menu](docs/Screens.md#menu-marks)).
+- Safety: DISARM on RECEIVER switches every output off, as DISARM on LIVE, SWEEP and RUDDER does: the
+  PD mini's output and PROG 5V too, whichever screen switched them on. They stayed on, and a servo lead on
+  J2 stayed live behind a SAFE bench. The receiver on PROG 5V goes dark with it; before the next ARM hold
+  each ON for 2s again ([The servo supply](docs/Receivers.md#the-servo-supply)).
+- LIMIT RUN with SEARCH ONLY on a PROG PORT, on SERVO, in a PLANE batch and on a servo node, searches a
+  servo that no programmer reads, an analog one for one: from PULSE CENTER out to PULSE MIN and PULSE
+  MAX, as on a SERVO PWM pin. It ended with `no KST or Chaservo servo read`. The card, the report, the
+  CSV and a batch's SUMMARY say that the servo's values were not read. A port that answers nothing and
+  draws under 20mA ends as FAIL. SEARCH + PROGRAM, SERVO PULSES at 1000-2000 and RUDDER AUTO still need
+  the answer ([The read first](docs/Servo.md#the-read-first)).
+- Safety: a programming port that cannot give the pulse never reads back as pulsing. SERVO, its runs and
+  a PLANE batch do not arm on it. The start switched PROG 5V on and armed with no pulse on any pin.
+- PROGP01 of the rbmod carrier while PWM04 carries a PWM output: PORT is red on the READY cards of SERVO
+  and of a PLANE batch before the hold, ARM is refused, and the port list of a plane has the reason under
+  the port. The cards name `PROGP01 SHARES PWM SLICE 0 WITH PWM04 (GPIO 1)`. The same holds for a port of a
+  board wired by hand that has no pin or is not on SERVO PWM: it was refused after the hold.
+  On the rbmod carrier a port's switch to SERVO PWM that gets no answer, or that the IOmcu refuses as busy,
+  is asked again after 2s; it was given up until the port or the choice changed
+  ([Servos and ports](docs/Planes.md#servos-and-ports)).
+- A target on another INA3221 channel: the meter's row is amber for 3s at most with
+  `THE INA3221 IS BEING SET FOR THIS PORT, 3s AT MOST`, and the hold stays grey. It was red with
+  `SERVO CURRENT METER (INA3221) NOT SET UP`, then `NO INA3221 MEASUREMENT WINDOWS YET`, on a bench with
+  nothing wrong. After the 3s these read red as before.
+- PLANE on the carrier: a servo that is not seen, does not answer or barely moves the angle node is asked
+  for by its slot first, `Is the servo in the right slot of J1, PROGP01`: every slot has the 5V, one the
+  pulse.
+- LIMIT RUN, RUDDER AUTO, the AUTOMATIC TEST and every run of a PLANE batch on the bench start no automatic
+  log. With Auto logs ON each ARM inside one wrote a `servo run_NNN.csv` or `SERVOnnn.CSV` with no row of the
+  run, beside the file of the run itself. ARM on LIVE, SWEEP and RUDDER writes one as before
+  ([Labelled servos: filing](docs/Servo.md#labelled-servos-filing)).
+- The report, the card and the CSV of LIMIT RUN, RUDDER AUTO and the AUTOMATIC TEST name the error that ended
+  a run with its site, `ERROR LIMIT` or `ERROR DIAL`; `STOP` is a pressed one. Each error read `STOP`. The line
+  of a start that failed and PLANE's result name it too. The last
+  row of the CSV holds it as `end=` in `info`, which an older image and the log viewer show in the table and
+  skip ([Logs](docs/Screens.md#logs)).
+- SETUP > LAYOUT: CARRIER, V1 or V2, says which rbmod carrier the module is on. PROG PORT n is J1 position n
+  on either, for the servo's pulse, the KST, Hitec and ESC programmers, RECEIVER and the watches. On a V1 the
+  ports are GPIO 15, 0, 13 and 14; a servo in position 1 with PROG PORT 1 chosen got the 5V and no pulse.
+  The drawings of J1 and J2 have GND on top on a V1. A change keeps every kept port number on its GPIO, so
+  choose the port of the servo's position again. The record of an interrupted KST or Hitec write follows the
+  GPIO too. A notice says when the numbers follow a version nobody tapped. The IOmcu keeps the version; link protocol 4.61, page BOARD
+  ([V1 or V2](docs/Carrier.md#v1-or-v2)).
+- `docs/Carrier.md`: the rework of a V1 for GPIO 26 is at J1 position 1, through R1, not at position 4.
+- Safety: a write of a KST or Chaservo servo's NEUTRAL that was cut keeps CENTER of a PLANE batch from
+  starting on that port, of the bench or of a servo node, until its record is gone: on SERVO, tab KST,
+  READ ALL, then RESTORE, or discard the record. The servo went to a center made of an old and a new half
+  ([An interrupted write](docs/ServoProgrammer.md#an-interrupted-write)).
+- The record of an interrupted KST write on a servo node's port names that port. A servo on PROG PORT 1 of
+  the bench counted as the one of the record, and so did a servo on the same port of another servo node.
+  `KST.TXT` then has the lines `node=` and `addr=`, the node's Bluetooth address, and is version 3, which an
+  older image does not read; a record of a bench port stays version 2.
+- The panel's record of a servo's values before a run holds its NEUTRAL too, once a run writes it. A record
+  of an older image is read; an older image does not read a record of this one.
+- `batch_NNN.csv`, format 3, has the columns `center` and `neutral_was_dus`. They are empty: FINE CENTER, the
+  step that fills them, is closed until the direction of a KST servo's center is measured
+  ([The center set by hand](docs/Planes.md#the-center-set-by-hand)).
+- UPDATES names the release candidate a sensor node runs, as `-rcN` after its version, and
+  offers and counts the update to another one. A node on an earlier release candidate of the panel's
+  number read as up to date. A node names its rc from this release on; an older one reads without it and
+  is offered the update until it has it. On a final release a node on an earlier rc of its number still
+  reads as the same version ([The sensor nodes](docs/Screens.md#the-sensor-nodes)).
+- UPDATES > WIRELESS DEVICES: the hold on a display, 1.85 or 1.69 node names that node, as the heading
+  does, `HOLD 2s TO UPDATE THE DISPLAY NODE`. It said POWER NODE. The versions' line reads `Node:` for
+  every board and is no longer cut at the hold while the node is not connected.
+- UPDATES' step list shows a version's `-rcN` whole. It was cut after 8 characters.
+- Safety: LIMIT RUN switches the servo's supply off after FOUND, FREE and PASS too, as RUDDER AUTO and
+  PLANE do: PROG 5V, the PD mini's output, or a servo node's port and rail. The supply stayed on, while a
+  person reaches for the linkage next. The result page of LIMIT RUN and RUDDER AUTO says whether the
+  servo has power, and warns where a supply feeds it that the bench does not switch
+  ([The servo's power after a run](docs/Servo.md#the-servos-power-after-a-run)).
+- LIMIT RUN with SEARCH+PROG asks about an end below 40% of its side's travel before it writes it, once
+  both sides are searched, with the pulse and the supply off. It ended as FAIL below 25%, and wrote from
+  there on. The page names the end, the value and the share; HOLD 2s: WRITE IT writes it, DO NOT WRITE
+  leaves it, and the other end too unless a failed run before has found which value limits which side.
+  The report, the CSV and the row of a PLANE batch say what was measured and answered; `batch_NNN.csv` is
+  format 3 for it, formats 1 and 2 are read as before, and an older panel does not read format 3
+  ([Method](docs/Servo.md#method)).
+- Safety: `PORT OFF`, `RAIL OFF` and `ALL OFF` pressed on the servo node itself end a CONNECT, a LEAVE
+  and a run of the panel on it, as an OFF at the panel does. The panel and the servo node both need
+  this release: with one of them older an OFF on the node still does not last through a CONNECT from
+  the panel, and a STOP on the node does.
+- Safety: an OFF pressed in the 1 to 2s before a run's CONNECT ends the run. The run's CONNECT switched
+  the output on again, PROG 5V of the carrier among them. That is every run on SERVO, SERVO NODE >
+  TEST, READ ALL 9 and a batch's ports.
+- Safety: a supply output that is on though no screen switched it on, as after a restart of the panel
+  alone, goes off as SUPPLY, SERVO, MOTOR & ESC (ESC STICK) or RECEIVER is left, and the band says so. It stays
+  while a programming port holds it, a run is under way or PASS-THROUGH is on. PROG 5V of a carrier that
+  switches it does the same as SUPPLY, SERVO or RECEIVER is left.
+- `The supply was switched off after CONNECT and stays off` shows for the CONNECT and its first read. A
+  later read, or a supply that fails in the session, says its own reason.
+- SERVO > PLANE > BATCH on an RSN9: the 2s hold on the panel starts a servo's run alone, with the
+  panel paired and APP MODE on. The node arms for that run, port and voltage only; without port switches on it
+  every servo plugged in gets the voltage. An older node or
+  panel keeps the second hold on the node.
+- An RSN9 accepts a paired panel without ACCEPT THIS PANEL while APP MODE is on, on a new link and
+  after the panel's STOP is reset. Accepting switches nothing on. APP MODE off ends it at once, a run
+  with it.
+- Safety: a STOP pressed on an RSN9 that asks nobody for a hold latches the panel's STOP too, also
+  between two ports of a batch. The row, the set-up or the step ends and needs a new hold.
+- An RSN9 names the paired panel that holds its link on its screen. While a panel's hold runs a port,
+  the screen shows which port, which panel, whether the output is on, and a STOP that acts on the
+  press; it stays between the ports of a row. A second panel is turned away and reads `TAKEN BY ANOTHER DEVICE`; the first keeps the link.
+- Developers: CI runs the host suite under the sanitizers in three jobs, each over a third of the
+  tests. `tools/suite_shards.py` reads the tests and their programs from CTest and builds only
+  those of its part.
+- SERVO NODE: a throttle the node refuses is named with its reason, `MOVE THE THROTTLE TO 0 FIRST` for one
+  that did not start at 0. The notice read `SERVO NODE REFUSED ?: ?`.
+- The status band shows on every screen that a supply output is on, with its voltage: `7.4V ON`. It
+  covers SUPPLY's output, the programming ports' 5V and the servo node's rail, as their IOmcus report
+  them. An output that does not answer reads `--V ?`. A tap names what switches it off.
+  Where the band is full, the run clock gives way first.
+- The guide and the web help say how CENTER and CENTER ALL move a servo: at its own full speed, as
+  the bench cannot know where it stands. They said "slowly". Keep hands and tools clear of the
+  surfaces.
+- Developers: `shared/base` holds the helpers several modules need: SHA-256, the CRC-32 of ZIP with
+  and without a table, and little- and big-endian bytes, under the host suites `test_base_sha256` and
+  `test_base_helpers`. `mstime_since()` is the time since a start that another task may have stamped.
+  `link_regs_crc()` is the check of the registers staged on a programming page.
+- Safety: after `RAIL OFF`, `PORT OFF` or `ALL OFF` pressed on the servo node, a command of the panel that
+  was already on its way, or a 2s hold that was running on the panel, no longer switches that output on. The node
+  refuses such a command for 2.5s, and the panel ends the hold and says so. A motor on that output goes to 0 and stays
+  there until a new ARM.
+- SERVO > PLANE > EDIT PLANE: RENAME gives a plane on the card another name, its batches stay with it.
+  DELETE PLANE takes the plane and its batches off the card after a card that asks and a 2s hold; the
+  servos' runs stay. Both are refused while an output is on. A power loss in the middle leaves the
+  plane as it was or the new state.
+- SERVO > PLANE > BATCH: the card of CENTER says `HANDS OFF: each servo moves at its own full speed`
+  beside the hold, and the page says it while a servo goes to the center, on the bench and on an RSN9.
+- `BENCH/RCBENCH.LOG` gets the link report's line only while the link to the IOmcu is down. On a healthy
+  link it got `link=down for 0s` every 60s.
+- A run or a servo test never empties a log file that is on the card already. A number with a name the
+  card does not look up, asked twice 100ms apart, is stepped over; the third such number ends the attempt with
+  `Cannot read the card.`, and the next run tries again. A failed look-up read as a free number.
+  A test's report whose name is taken is not written, and the band says the test's files are incomplete.
+- UPDATES: a download that a stop ends at its last step reads as ended. It could read as staged with no
+  image behind it.
+- A file from GitHub keeps to its time limit and ends within 1s of a stop while it arrives a few bytes
+  at a time. The head of an answer is not held to it: it is read with up to 10s a read.
+- WI-FI: an upload dropped by STOP or an ARM once it has arrived is answered with
+  `The upload was dropped on the panel.` It read that another upload was active.
+- UPDATES > PRINTER FILES says so when the firmware's version gives no file name to fetch.
+
+## 0.24.1-rc7 - 2026-12-25
+
+0.24.1-rc7 is a release candidate of 0.24.1, a testing release: GitHub
+publishes it as a pre-release and does not mark it as latest, and
+RELEASES: STABLE never offers it. It runs on the ESP32-P4 panel; an
+ESP32-S3 panel stays on the 0.22 line. Every image reports 0.24.1, as
+0.24.1-rc6 does.
+
+Update together, in this order:
+
+- The panel, then every IOmcu with the image the panel offers. The link
+  protocol goes from 4.50 to 4.60.
+- The Dial, then the power, balance, display and 1.85 nodes, from UPDATES.
+- The servo node and its board 3 or 4 IOmcu, over USB or with the
+  [web flasher](flasher/README.md): the servo node takes no update from a
+  panel. The fix for a motor on a servo node is in the panel and in the
+  servo node; run no motor with a propeller there until both are updated.
+- The C6 radio's image is that of 0.24.1-rc4, `rcbench-c6-2.13.0.bin`:
+  `firmware/c6` is unchanged since that release.
+
+The panel image with its IOmcu images is 5,696,960 bytes, 2,429,504
+bytes (29.9%) under its slot of 8,126,464 (release build, measured on
+this tree). The assets are those of
+0.24.1-rc6 under the new version, with two changes: the 1.69 node's
+`rcbench-node-ws169-0.24.1-rc7.bin` and its merged image are new, and the
+C6-1.47 node, which is discontinued, has none.
+
+A bench on 0.24.0-rc1 to 0.24.1-rc6 set to RELEASES: TESTING is offered
+0.24.1-rc7. A bench on 0.23.18 or older is not: load it once by hand,
+`rcbench-panel-p4-v0.24.1-rc7.bin` and its `.sig` on the Wi-Fi page, or
+the web flasher over USB.
+
+- Safety: with the PD mini feeding the programming port, the output could stay on after a LEAVE of a
+  classic Hitec servo and after SERVO was left. LEAVE switches the output off and on again, and SERVO
+  forgot in that gap that the output was its own; no screen switched it off then. The output stays
+  SERVO's now and goes off as SERVO is left, also when SERVO is left while the LEAVE still runs. In
+  v0.24.1-rc6 and older: after LEAVE of a classic Hitec servo look at SUPPLY and press `OUTPUT OFF`.
+- Safety: SUPPLY > SETTINGS: `RESET PD MINI` takes no press while a programming port holds the supply,
+  the output is on or the bench is ARMED, and its line says which. In the power cycle of a CONNECT or
+  LEAVE it could restart the module under the session. The IOmcu refuses the restart then too, from
+  the console as well.
+- Safety: an OFF a screen asks while a programmer has the output off for a moment, in the power cycle
+  of its CONNECT or LEAVE, reaches the IOmcu, which then refuses to switch the output on again. It
+  was dropped, as the panel read the output as off, and the output came on again, for up to 1.3s in
+  the LEAVE of a KST servo.
+- Safety: `OUTPUT OFF`, `PROG 5V OFF` and a servo node's `OFF` during a CONNECT of the KST, HITEC,
+  ESC WIRE or YGE programmer last. A KST CONNECT switches the output off for 1s first, and after an
+  OFF in that second it went on and switched the output on again; an OFF in the first moment after
+  the tap could be passed by the start of a KST or HITEC servo. The CONNECT ends, the page says
+  why, and the supply comes on only after a new CONNECT. An OFF pressed on the servo node itself
+  (`PORT OFF`, `RAIL OFF`) during a CONNECT from the panel does not last yet; a STOP on the node does.
+- PLANE: a batch ends on SUMMARY, left against right with the differences: throws, ends, or travel time
+  and currents. A row opens both servos in full, with REPEAT and the run's file
+  ([The end](docs/Planes.md#the-end)). A throw off by more than the group's TOLERANCE is red.
+- PLANE: SUPPLY names the voltages before each 2s hold, 5.0V or those of an AUTOMATIC TEST in their order,
+  on the bench and on a servo node. It is amber above 6.0V, with the ports of every servo plugged in, and
+  while the supply is on at another voltage. A servo plugged in whose own `supply_v` is lower than a voltage of
+  the test over 5.0V keeps GO back, and the hold ends when the voltages change. RAIL ON on a servo node named
+  0.00V for a test without a `supply_v` ([Servo by servo](docs/Planes.md#servo-by-servo)).
+- Log viewer: OPEN FOLDER, or `plane.csv` and `batch_NNN.csv` picked together, shows a plane's batch as
+  SUMMARY does: left against right with the difference, a throw out of its TOLERANCE in red, what each
+  angle is about, the reason of a run without a pass, the values to restore, and each servo's run by a
+  click. The browser reads the files and uploads nothing ([viewer/README.md](viewer/README.md#a-planes-batch)).
+- [Planes](docs/Planes.md) opens with ten steps from the plane to servos that are set, in English and
+  German; the panel help has the same steps, and `?` on PLANE's list names them.
+- LOGS: the tab PLANES lists the planes and their batches. OPEN shows a batch's summary.
+- `batch_NNN.csv` is format 2, with the plane it ran on, the travel time, the currents and the values to
+  restore after a failed run. The panel reads format 1 as well.
+- LIMIT RUN and RUDDER AUTO: after failed runs in a row RESTORE gives the values from before the first.
+  It wrote back what the first one had left. The panel keeps the records of the last 8 failed runs over
+  a restart. A servo with a label or a serial number gets its own while it holds what that run left;
+  in any other case RESTORE on the KST and the HITEC page lists the records and a person picks one
+  ([The values before a failed run](docs/Servo.md#the-values-before-a-failed-run)).
+- HITEC page: RESTORE brings the values from before a failed run back. The card named a file to load.
+- Safety: a start on a servo node port and CENTER's row also end at a lost link or a fault that is over
+  before the panel's next frame. The panel compared the state of two frames and went on.
+- Safety: START on SERVO NODE > TEST ends when the panel's link to its IOmcu is lost or a fault shows on
+  the band before the node's rail and ports are on. They came on after it. The reason names
+  the link or the fault.
+- PLANE: a batch of LIMIT RUN, SEARCH ONLY, marks a servo that binds within 30us of PULSE CENTER with
+  reason 321 and what to check. The row showed the center as its end, with no word that the current
+  rises beside it.
+- Safety: a start on a servo node port ends when the panel's link to its IOmcu is lost, a fault shows
+  on the band, or the node, its stream or its IOmcu goes, from the 2s hold to the first pulse, in
+  the frame that shows it. The node's rail and port could come on after it, and CENTER's row could go on to the
+  next servo. It holds for CENTER, GO, and LIMIT RUN, RUDDER AUTO and TEST on NODE S1 to S9. The
+  reason names the link or the fault ([Planes](docs/Planes.md)).
+- Docs, web help, flasher and configurator: the 1.69 node's charge current is stated by its source:
+  one board measured at USB, three boards estimated at 350mA at most into the cell, 2A by the
+  schematic. A cell under 2000mAh stays off USB until the current of its board is measured.
 - `./rc check --changed` runs the CI jobs a change concerns, the web pages' browser tests and the
   firmware images included, and names what it did not run and why. `./rc setup`, `size`,
   `release` and `help` are new; `rc` needs Python 3.11 or newer. The IOmcu images' logic analyser
@@ -29,14 +267,20 @@ history is in git.
   label names no maker. The KST programmer without an answer counted as an error, which switched the
   supply off or refused the run's ARM. With no servo at any maker the run ends with every output off
   and `SERVO_RUN_C_NO_SERVO`.
-- Safety: a start on a servo node port ends when the panel's link to its IOmcu is lost, a fault shows
-  on the band, or the node, its stream or its IOmcu goes, from the 2s hold to the first pulse, in
-  the frame that shows it. The node's rail and port could come on after it, and CENTER's row could go on to the
-  next servo. It holds for CENTER, GO, and LIMIT RUN, RUDDER AUTO and TEST on NODE S1 to S9. The
-  reason names the link or the fault ([Planes](docs/Planes.md)).
 - Configurator and web flasher in German: a step that names a control of the panel uses the word
   the panel shows, `LEISTUNGSMODUL`, `Modul suchen` or `BINDEN`, and no longer its English one. The words
   come from the text table of the release the page describes ([The web pages](docs/Language.md#the-web-pages)).
+- Safety: a MOTOR & ESC run on a servo node could stand ARMED on the screen while no throttle went to
+  the node and nothing was watched, when the node's outputs were not read for a moment between the
+  ARM and ARMED; a slider raised meanwhile reached the motor in one step as soon as they were read
+  again. The run keeps its outputs from the ARM on now, is watched from there, and ends with every
+  output off when the node does not follow. Its throttle starts at 0: a slider counts only after the
+  node's first reading came and it stood at 0% since, and the node takes the first throttle after an ARM only when it is 0. Panel and servo
+  node each hold this alone; update both.
+- Safety: an ARM of MOTOR & ESC or ESC STICK goes to the board whose motor outputs TARGET showed as it
+  was pressed, or nowhere. With motor outputs on the bench and on a servo node, and the node's
+  readings gone stale during the hold, the ARM went to the bench's motor. It is refused now and the band says to hold ARM
+  again.
 - Safety: a hold on the wireless Dial that disarms MOTOR & ESC or SERVO could be lost, and the motor
   or the servo ran on. It happened when a packet of the panel reached the Dial in the same moment: the
   Dial took the link for lost for one message and dropped the hold. On older versions, hold the Dial
@@ -51,6 +295,11 @@ history is in git.
   expression, and `mstime_since()` gives the time since a stamp, 0 for one that lies ahead.
 - Developers: `tools/gen_panel_words.py` writes these words and lists those the next release changes;
   `tools/check_web_texts.py` fails on a web text in one language only.
+- Developers: `shared/bench/supply_own.c` holds who switched the supply on, the OFF still owed after
+  a screen is left, and which programming port holds the supply, under the host suite
+  `test_supply_own`. The SUPPLY screen draws it and hands the other screens' words on.
+- Developers: `tools/gen_plane_tables.py` writes what the log viewer knows of a plane from the C sources,
+  and the host program `plane_web` holds its reading of 51 batches to the panel's.
 - IOmcu: a CONNECT of the KST or the HITEC programmer is refused while the IOmcu's firmware is
   updated, as one of ESC WIRE and YGE is. The panel refuses it before; the console's page commands
   reached the IOmcu, and the update then could not finish.
@@ -668,8 +917,8 @@ history is in git.
   (2s hold) and DISARM (on the press) of the surface role while the
   pass-through is enabled; no SERVO ARM of any target is accepted while an
   output is fed (one gate for LIVE, SWEEP, TEST, LIMIT RUN, RUDDER, RUDDER
-  AUTO), and RECEIVER's ARM is refused while a SERVO run holds the role. The board view and the Dial have no list. S.BUS and SUMD
-  only; nothing ran on a panel, an IOmcu, a receiver or a servo
+  AUTO), and RECEIVER's ARM is refused while a SERVO run holds the role. The
+  board view and the Dial have no list
   ([Receivers](docs/Receivers.md#receiver-to-pwm-outputs)).
 - IOmcu SRAM: the DMA rings of the `rsn` and `rsn9` images (the phase tap's
   16KiB ring and the pass-through's two of 32KiB) sit at the top of the 512KiB,
@@ -686,7 +935,8 @@ history is in git.
   frame gives no pulse at once, three good frames bring the outputs back, and
   STOP, ABORT, an error, heartbeat loss and a silent link switch the outputs
   off and clear ENABLE. A throttle channel is refused. An IOmcu before 4.55 and
-  boards 3 and 4 refuse the page with `BAD_PAGE`. The panel half follows.
+  boards 3 and 4 refuse the page with `BAD_PAGE`. The panel switches it with
+  PASS-THROUGH on RECEIVER.
 - PWM copy of an S.BUS channel, IOmcu half: an OUTPUTS slot with the driver PWM,
   one channel and a first channel inside the S.BUS slot's range renders that
   channel's pulse on its pin, the value the frame carries through the same
@@ -924,8 +1174,8 @@ history is in git.
 - Safety: a local arm refused after the servo node reads ARMED sends the OFF of the node's rail
   and ports that an ARM before it switched on, with the SRV_SAFE. SRV_SAFE alone leaves them
   on. No screen asks the ARM to switch the node's rail or ports.
-- Safety: an OFF of the servo node's rail, a port or a channel's source that fails in the
-  panel's Bluetooth stack (status 6 with its buffers full) or with a passing ATT error goes
+- Safety: an OFF that fails in the panel's Bluetooth stack (status 6 with its buffers full) or
+  with a passing ATT error, of the servo node's rail, a port or a channel's source, goes
   again every 20ms until the node takes it or the link ends. It went again after a timeout
   only, so the node could stay SAFE with its rail on. An OFF the node refuses with the output
   still on switches every output off: `SERVO NODE REFUSED AN OFF`.
@@ -2064,6 +2314,12 @@ code 0.24.0 releases:
   CANCEL), with the 32-byte report `RCNODE_T_ANG_SET` (0x41) on STREAM.
   The node's screen shows `REMOTE CALIBRATION` during a session. An
   additive change of protocol 1.
+- Calibration plates for the angle nodes,
+  `hardware/mechanical/models/casing/lcd185_cal_plate` and
+  `c6lcd147_cal_plate` (STEP and STL, renders in `renders/casing/`): 6
+  recesses hold the node with its case and clip in the 6 positions of
+  CALIBRATE, in the steps' order, each engraved with the step's number
+  and the name the screen shows. Printed in PETG without support.
 
 ### Changed
 
@@ -2220,6 +2476,11 @@ code 0.24.0 releases:
   all six node images. A servo node image of v0.24.0-rc5 or earlier has
   no record and reads as the display node in the web flasher and the
   Android app.
+- The overview's BALANCE tile carries SIMULATED exactly when the BALANCE
+  screen does: Balance node OFF or no node bound. With the node ON and
+  bound the mark is off, also while its link is down, and the tile is drawn
+  again when the node comes or goes. Before, the tile asked only for the
+  IOmcu's vibration capability and showed SIMULATED beside live readings.
 
 ## 0.24.0 - 2026-12-14
 
@@ -2353,12 +2614,6 @@ was closed.
 
 ### Added
 
-- Calibration plates for the angle nodes,
-  `hardware/mechanical/models/casing/lcd185_cal_plate` and
-  `c6lcd147_cal_plate` (STEP and STL, renders in `renders/casing/`): 6
-  recesses hold the node with its case and clip in the 6 positions of
-  CALIBRATE, in the steps' order, each engraved with the step's number
-  and the name the screen shows. Printed in PETG without support.
 - Releases carry the rsn9 carrier's console image as
   `rcbench-iomcu-rsn9-console-vX.Y.Z.zip`, signed like the others; its
   build's files are named `rcbench-iomcu-rsn9-console.*`. The web flasher
@@ -2422,11 +2677,6 @@ was closed.
 
 ### Fixed
 
-- The overview's BALANCE tile carries SIMULATED exactly when the BALANCE
-  screen does: Balance node OFF or no node bound. With the node ON and
-  bound the mark is off, also while its link is down, and the tile is drawn
-  again when the node comes or goes. Before, the tile asked only for the
-  IOmcu's vibration capability and showed SIMULATED beside live readings.
 
 - The web flasher keeps a local file it was given while the board check
   after CONNECT on an RP2350 board redraws Check: the file input stays the
@@ -4935,6 +5185,55 @@ to #908, #910 to #927, #930, #931, #933 and #934.
   ([Mechanical parts](hardware/mechanical/README.md)).
 - `hardware/kicad/tools/step_render.py`: `--from` picks the corner the
   view looks from, `--suffix` names the PNGs of a second view.
+- Storyboard `rbmod-first-program`: the first programming of a bench with
+  the rbmod carrier in 6 chapters, narrated, 321.22s. The panel, the
+  carrier and the RP2350-CAN come from their STEP models, the releases
+  page and the ESP Web Tool from captures of the pages, and the copy onto
+  the drive RP2350 runs on a drawn Windows desktop
+  ([Videos from storyboards](https://github.com/subtilitas/rcbench/blob/f35dd779dd0ce22230875d79963d8945affc2520/tools/video/README.md)).
+- Storyboard `auto-rudder`: RUDDER AUTO setting a rudder's end points in 4
+  steps, narrated, 300.77s. One 3D scene holds a wing slice with its flap,
+  the IMU on double-sided gel tape, the M5Stack Dial in its base and the
+  cased bench; `test/host/video_rauto.c` runs RUDDER AUTO on the host
+  suites' rig, and the display and the flap follow that run.
+- `tools/make_video.py`: the case models `part`, one STEP model, and
+  `rudder`; `windows` over a board or case scene, a browser with captures
+  of a web page, a folder, a Windows desktop with File Explorer windows
+  and a pointer that clicks and drags; `tilt` and `enter` of a board
+  scene; `versions` of a tour step, the versions its update screens
+  show; `rauto` of a rudder scene.
+- Music bed `beethoven-moonlight`: bars 1 to 4 of Ludwig van
+  Beethoven's Sonata Op. 27 No. 2, first movement, as a loop of 17.76s:
+  the triplets plucked over the bass octaves, then the chord of bar 5.
+  The notes are read from the first edition (Vienna: Cappi, 1802). No
+  storyboard uses it
+  ([Videos from storyboards](https://github.com/subtilitas/rcbench/blob/f35dd779dd0ce22230875d79963d8945affc2520/tools/video/README.md)).
+- Music bed `bach-cello`: the Prelude of J. S. Bach's Suite No. 1 for
+  cello solo, BWV 1007, 41 bars at 4s a bar, plucked over each bar's
+  lowest note. The notes are those of the Mutopia Project's edition
+  Mutopia-2018/01/19-517, which its typesetter placed in the public
+  domain. `phase-tap` uses it
+  ([Videos from storyboards](https://github.com/subtilitas/rcbench/blob/f35dd779dd0ce22230875d79963d8945affc2520/tools/video/README.md)).
+- Storyboard `phase-tap`: ESC STICK programming counted from the phase
+  tap in 7 steps, narrated. `tools/video_tap.py` models the motor lead of
+  a beeping ESC from the FlyDragon Lite 40A's measured beeps, simulates
+  the tap (4.7kΩ, 3.0V zener, 8.2kΩ) with ngspice and runs the capture's
+  hold-off and the detector of `protocols/phase_tap/tone.c` on the
+  simulated edges. A plot's time axis reads in s from 2s of width, and a
+  circuit draws a zener diode
+  ([Videos from storyboards](https://github.com/subtilitas/rcbench/blob/f35dd779dd0ce22230875d79963d8945affc2520/tools/video/README.md#the-simulated-phase-tap)).
+- Storyboard `hitec-precharge`: reading an open-drain answer on an
+  RP2350 pin without a pull-up resistor, the Hitec D series PRECHARGE
+  receive, in 6 steps, narrated, 348.67s, with no product named: a device that only pulls low, the 2.2kΩ
+  pull-up and what it changes for the pin's other uses, one precharge and
+  sample, the sampling window, one answer byte in 80 samples, and 3 logic
+  analyser captures of a read of register 0x32. A `scope` scene draws
+  plots and a circuit from a figure under `tools/video/plots/`.
+  `tools/video_scope.py` simulates the signal wire with ngspice and
+  writes the figure; its pad driver (50Ω), line capacitance (72pF), input
+  threshold (1.1V) and servo output (37Ω) are fitted to the measured
+  window of 40 to 213ns and to the captured pulse width of 280ns at 1.4V
+  ([Videos from storyboards](https://github.com/subtilitas/rcbench/blob/f35dd779dd0ce22230875d79963d8945affc2520/tools/video/README.md#the-simulated-signal-wire)).
 
 ### Changed
 - Web flasher: the size budget of the first load is 120kB (was 80kB).
@@ -5165,23 +5464,6 @@ The entries below cover the 11 pull requests merged since v0.23.15: #893 to
   footprint each, for 1:1 cables from the display node's ES3C28P sockets;
   `ES3C28P_PWR` feeds the ES3C28P's USB-C VBUS
   ([KiCad library](hardware/kicad/README.md#es3c28p-sockets)).
-- Storyboard `rbmod-first-program`: the first programming of a bench with
-  the rbmod carrier in 6 chapters, narrated, 321.22s. The panel, the
-  carrier and the RP2350-CAN come from their STEP models, the releases
-  page and the ESP Web Tool from captures of the pages, and the copy onto
-  the drive RP2350 runs on a drawn Windows desktop
-  ([Videos from storyboards](https://github.com/subtilitas/rcbench/blob/f35dd779dd0ce22230875d79963d8945affc2520/tools/video/README.md)).
-- Storyboard `auto-rudder`: RUDDER AUTO setting a rudder's end points in 4
-  steps, narrated, 300.77s. One 3D scene holds a wing slice with its flap,
-  the IMU on double-sided gel tape, the M5Stack Dial in its base and the
-  cased bench; `test/host/video_rauto.c` runs RUDDER AUTO on the host
-  suites' rig, and the display and the flap follow that run.
-- `tools/make_video.py`: the case models `part`, one STEP model, and
-  `rudder`; `windows` over a board or case scene, a browser with captures
-  of a web page, a folder, a Windows desktop with File Explorer windows
-  and a pointer that clicks and drags; `tilt` and `enter` of a board
-  scene; `versions` of a tour step, the versions its update screens
-  show; `rauto` of a rudder scene.
 - `hardware/mechanical/`: `servo_standard.step`, a standard size servo with
   a round horn, black with the white print "Standard Servo", from an owner
   sketch with dimensions: case 40.5mm x 20.0mm x 36.3mm, 2 ears with 2 open
@@ -5808,38 +6090,6 @@ The entries below cover the 7 pull requests merged since v0.23.13: #847,
   under `hardware/kicad/modules/`. `--keep` keeps the captured parts per
   scene, so that a changed scene is captured alone; a kept part of
   1024 bytes or less is captured again ([Videos from storyboards](https://github.com/subtilitas/rcbench/blob/f35dd779dd0ce22230875d79963d8945affc2520/tools/video/README.md)).
-- Music bed `beethoven-moonlight`: bars 1 to 4 of Ludwig van
-  Beethoven's Sonata Op. 27 No. 2, first movement, as a loop of 17.76s:
-  the triplets plucked over the bass octaves, then the chord of bar 5.
-  The notes are read from the first edition (Vienna: Cappi, 1802). No
-  storyboard uses it
-  ([Videos from storyboards](https://github.com/subtilitas/rcbench/blob/f35dd779dd0ce22230875d79963d8945affc2520/tools/video/README.md)).
-- Music bed `bach-cello`: the Prelude of J. S. Bach's Suite No. 1 for
-  cello solo, BWV 1007, 41 bars at 4s a bar, plucked over each bar's
-  lowest note. The notes are those of the Mutopia Project's edition
-  Mutopia-2018/01/19-517, which its typesetter placed in the public
-  domain. `phase-tap` uses it
-  ([Videos from storyboards](https://github.com/subtilitas/rcbench/blob/f35dd779dd0ce22230875d79963d8945affc2520/tools/video/README.md)).
-- Storyboard `phase-tap`: ESC STICK programming counted from the phase
-  tap in 7 steps, narrated. `tools/video_tap.py` models the motor lead of
-  a beeping ESC from the FlyDragon Lite 40A's measured beeps, simulates
-  the tap (4.7kΩ, 3.0V zener, 8.2kΩ) with ngspice and runs the capture's
-  hold-off and the detector of `protocols/phase_tap/tone.c` on the
-  simulated edges. A plot's time axis reads in s from 2s of width, and a
-  circuit draws a zener diode
-  ([Videos from storyboards](https://github.com/subtilitas/rcbench/blob/f35dd779dd0ce22230875d79963d8945affc2520/tools/video/README.md#the-simulated-phase-tap)).
-- Storyboard `hitec-precharge`: reading an open-drain answer on an
-  RP2350 pin without a pull-up resistor, the Hitec D series PRECHARGE
-  receive, in 6 steps, narrated, 348.67s, with no product named: a device that only pulls low, the 2.2kΩ
-  pull-up and what it changes for the pin's other uses, one precharge and
-  sample, the sampling window, one answer byte in 80 samples, and 3 logic
-  analyser captures of a read of register 0x32. A `scope` scene draws
-  plots and a circuit from a figure under `tools/video/plots/`.
-  `tools/video_scope.py` simulates the signal wire with ngspice and
-  writes the figure; its pad driver (50Ω), line capacitance (72pF), input
-  threshold (1.1V) and servo output (37Ω) are fitted to the measured
-  window of 40 to 213ns and to the captured pulse width of 280ns at 1.4V
-  ([Videos from storyboards](https://github.com/subtilitas/rcbench/blob/f35dd779dd0ce22230875d79963d8945affc2520/tools/video/README.md#the-simulated-signal-wire)).
 - Storyboard `minircbench-build`: building a MiniRcBench in 10 steps,
   narrated, 505.57s. A `case` scene with the model `mini` draws the bench
   from its assembly, seats its components, shows stills on its display
@@ -5877,6 +6127,15 @@ The entries below cover the 7 pull requests merged since v0.23.13: #847,
   builds it with OpenCASCADE and its `--check`, run in CI, fails when a part
   shares volume with the dial, its nut or the cell
   ([Mechanical parts](hardware/mechanical/README.md)).
+- `protocols/sbus` encodes frames. `sbus_encode()` packs an
+  `sbus_frame_t` into the 25 bytes the decoder reads: header 0x0F, 16
+  channels of 11 bits, the flag byte with CH17, CH18, frame lost and
+  failsafe in bits 0 to 3, footer 0x00. A channel above 2047 refuses the
+  frame and leaves the output unwritten. `sbus_from_us()` maps a pulse
+  width to a raw value on 172 = 1000us and 1811 = 2000us, rounded to the
+  nearest and clamped to 0 to 2047; from 895us to 2144us `sbus_to_us()`
+  gives the same pulse back. The module has no pin driver
+  ([sbus](protocols/sbus/README.md)).
 
 ### Changed
 
@@ -6285,15 +6544,6 @@ The entries below cover the 52 pull requests merged since v0.23.12: #803 to
   pockets and estimates. `step_gen.py` writes solids with faces on
   curved surfaces (`"brep"`) besides prisms and turned profiles
   ([Mechanical parts](hardware/mechanical/README.md)).
-- `protocols/sbus` encodes frames. `sbus_encode()` packs an
-  `sbus_frame_t` into the 25 bytes the decoder reads: header 0x0F, 16
-  channels of 11 bits, the flag byte with CH17, CH18, frame lost and
-  failsafe in bits 0 to 3, footer 0x00. A channel above 2047 refuses the
-  frame and leaves the output unwritten. `sbus_from_us()` maps a pulse
-  width to a raw value on 172 = 1000us and 1811 = 2000us, rounded to the
-  nearest and clamped to 0 to 2047; from 895us to 2144us `sbus_to_us()`
-  gives the same pulse back. The module has no pin driver
-  ([sbus](protocols/sbus/README.md)).
 
 ### Changed
 

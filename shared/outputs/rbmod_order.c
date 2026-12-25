@@ -162,7 +162,8 @@ bool rbmod_order_store(out_store_t *s)
     uint8_t map[LINK_OUT_CHANNELS];
     bool moved = rbmod_order_slots((uint16_t)OUTBIND_BOARD_RBMOD, s->slots,
                                    s->chan_cfg, map);
-    const bool ports = s->order != OUT_STORE_ORDER_POSITIONS;
+    const bool ports = s->order != OUT_STORE_ORDER_POSITIONS
+                       && s->order != OUT_STORE_ORDER_V1;
     for (unsigned c = 0; c < LINK_SM_CHANNELS; ++c) {
         uint16_t *w = &s->sense_map[LINK_SM_WATCH(c)];
         const uint16_t to = rbmod_order_watch(*w, map, ports);
@@ -187,6 +188,27 @@ bool rbmod_order_store(out_store_t *s)
         moved = true;
     }
     return moved;
+}
+
+uint8_t rbmod_order_rev(const out_store_t *s)
+{
+    return (s != NULL && s->order == OUT_STORE_ORDER_V1) ? OUTBIND_RBMOD_V1
+                                                         : OUTBIND_RBMOD_V2;
+}
+
+unsigned rbmod_order_port(unsigned port, uint8_t from, uint8_t to)
+{
+    if (port >= OUTBIND_FIXED_PROGS) {
+        return port;
+    }
+    const uint8_t gpio = outbind_rbmod_roles_of(from)->prog[port];
+    const outbind_roles_t *r = outbind_rbmod_roles_of(to);
+    for (unsigned n = 0; n < OUTBIND_FIXED_PROGS; ++n) {
+        if (r->prog[n] == gpio) {
+            return n;
+        }
+    }
+    return port;
 }
 
 bool rbmod_order_channels(const outbind_t *b, uint8_t map[LINK_OUT_CHANNELS])

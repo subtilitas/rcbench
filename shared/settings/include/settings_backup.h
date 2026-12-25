@@ -115,7 +115,7 @@ typedef struct {
     sf_head_t head;              /**< its first lines                       */
     bool      summed;            /**< read whole: up to SF_FILE_MAX bytes   */
     uint32_t  crc;               /**< summed: the CRC-32 of its bytes
-                                      (fm_crc32()); 0 otherwise             */
+                                      (base_crc32_fast()); 0 otherwise       */
 } sb_entry_t;
 
 /** @brief What a request asks. */

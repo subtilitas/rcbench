@@ -56,7 +56,7 @@ manual beside the bench.
   paused sweep, is a state rather than the control and reads PAUSIERT;
   PAUSE, the control, stays English.
 - The screen titles: MOTOR & ESC, SERVO, SUPPLY, RECEIVER, LOGS, SETUP,
-  BATTERY, BALANCE, OUTPUTS, SENSORS, SD CARD, WI-FI, FILES, UPDATES, UPDATE,
+  BALANCE, OUTPUTS, SENSORS, SD CARD, WI-FI, FILES, UPDATES, UPDATE,
   PANEL UPDATE, SERVO NODE, ABOUT, BACKUP, LAYOUT, SEARCH, SETUP CODE,
   IOMCU, PLANE, KST, HITEC, and SERVO's LIVE, SWEEP, TEST, LIMIT RUN, RUDDER and
   RUDDER AUTO. The run itself
@@ -141,7 +141,7 @@ the counts.
 | output | Ausgang | | |
 | channel | Kanal | | |
 | input, wiring | Eingang, Anschlüsse | the input of a supply; the connections of the PD mini | |
-| pack, cell, spread | Akku, Zelle, Unterschied | the spread is the one between the cells | |
+| pack, cell | Akku, Zelle | | |
 | device under test | Prüfling | | |
 | model | Modell | an aircraft, an ESC product | |
 | terminator, branch | Abschluss, Stichleitung | of a bus | |
@@ -436,7 +436,7 @@ lines is left with conflict markers.
 python3 tools/render_ui.py --fit
 ```
 
-builds the renderer with `GFX_TEXT_TRACE`, draws all 1145 views in English and
+builds the renderer with `GFX_TEXT_TRACE`, draws more than 1,000 views in English and
 in German, and fails when a string in either language
 
 - is wider than the box `gfx_text_in()` was given,
@@ -489,8 +489,8 @@ pages, supply commands and board markings that share a word with a label.
 
 ## Adding a language
 
-A language is one more column in every entry of the table: 6,363 entries
-with an ID and 141 options, 10 of them with an empty English.
+A language is one more column in every entry of the table: more than 6,000
+entries with an ID and more than 100 options, some of them with an empty English.
 
 1. Add the column to every entry of `shared/text/include/ui_text.def`, and
    the parameter to every macro that reads a column: 8 empty defaults at the

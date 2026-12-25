@@ -56,6 +56,7 @@ static uint16_t g_sup_mv, g_sup_ma;
 static uint8_t g_target;       /* LINK_PG_TARGET as the control task reads */
 static int  g_pin_value = -1;  /* the pin the binding gives CH, or -1: PIN */
 static bool g_pin_unknown;     /* the panel has no pin for any port */
+static uint8_t g_node;         /* the servo node's port that CH is, 0 none */
 
 /* The control task's side of the programmer. */
 static uint32_t g_outcomes;
@@ -64,6 +65,7 @@ static uint32_t g_answer_id;
 static kst_link_start_t g_answer;
 static bool g_stopped;
 static uint32_t g_errors;     /* the panel's errors, counted */
+static uint32_t g_offs;       /* supplies asked off, counted */
 static bool g_armed;           /* the feed's armed                  */
 static bool g_deaf;            /* the screen's task hands no command over */
 static kst_prog_gate_t g_gate; /* what the two tasks share              */
@@ -212,6 +214,7 @@ static inline void fresh_at(uint32_t t0)
     g_on_us = 0;
     g_target = 1u + CH;
     g_pin_unknown = false;
+    g_node = 0u;
     port_fresh();
     g_ms = t0;
     link_dev_init(&g_dev, k_pages, 1u, NULL, g_ms);
@@ -230,6 +233,7 @@ static inline void fresh_at(uint32_t t0)
     g_answer = KST_LINK_START_OK;
     g_stopped = false;
     g_errors = 0u;
+    g_offs = 0u;
     g_armed = false;
     g_deaf = false;
     g_starts = 0;
@@ -294,9 +298,11 @@ static inline void publish(void)
     f.outcome = g_outcome;
     f.stopped = g_stopped;
     f.errors = g_errors;
+    f.offs = g_offs;
     f.armed = g_armed;
     f.card = g_card;
     f.target = g_target;
+    f.node = g_node;
     /* The pins as the binding gives them to the panel. */
     for (uint8_t i = 0; i < LINK_PG_PORTS_MAX; ++i) {
         f.port_pin[i] = hw_pin(NULL, i);
@@ -357,7 +363,7 @@ static inline void frame(void)
                 continue;
             }
             g_starts++;
-            g_answer = kst_prog_cmd_late(&cmd, g_errors)
+            g_answer = kst_prog_cmd_late(&cmd, g_errors, g_offs)
                            ? KST_LINK_START_ERROR
                            : kst_link_start(&g_k, &cmd.req);
             g_answer_id = cmd.id;

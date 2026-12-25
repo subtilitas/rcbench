@@ -60,6 +60,9 @@ typedef struct {
     prog_supply_t *psup;
     bool no_beat;              /* the panel's heartbeat is not trusted */
     bool sup_on;
+    bool sup_off_held;         /* an OFF came under the port's hold: its own
+                                  ON is refused until it lets go, as the
+                                  IOmcu does (link_pages.h) */
     uint16_t sup_mv, sup_ma;
     unsigned sup_sets;
     uint16_t vin_mv;           /* its input; 0 is RIG_VIN_MV */
@@ -76,9 +79,12 @@ typedef struct {
     uint32_t answer_id;
     kst_link_start_t answer;
     bool stopped;              /* STOP is latched */
+    bool armed;                /* the panel's outputs, for the suites that
+                                  follow their own ARM */
     bool deaf;                 /* no command is taken */
     kst_prog_gate_t gate;      /* what the two tasks share */
     bool cut;                  /* no exchange is made: the link is silent */
+    uint32_t offs;             /* supplies asked off at the panel, counted */
     unsigned starts, aborts, fetches;
     uint16_t enter_mv;         /* the last ENTER's supply_mv, mV */
 
@@ -142,7 +148,7 @@ static inline bool rig_hw_supply_set(void *ctx, bool on, uint16_t mv,
     if (g_rig.psup != NULL) {
         return prog_supply_port_set(g_rig.psup, on, !g_rig.no_beat);
     }
-    if (!g_rig.rail || g_rig.rail_deaf) {
+    if (!g_rig.rail || g_rig.rail_deaf || (on && g_rig.sup_off_held)) {
         return false;
     }
     g_rig.sup_sets++;
@@ -264,6 +270,8 @@ static inline void rig_feed_now(kst_prog_feed_t *f)
     f->outcomes = g_rig.outcomes;
     f->outcome = g_rig.outcome;
     f->stopped = g_rig.stopped;
+    f->offs = g_rig.offs;
+    f->armed = g_rig.armed;
     f->card = g_rig.card;
     f->card_state = g_rig.card ? (uint8_t)CARD_STATE_MOUNTED : g_rig.card_state;
     f->target = g_rig.target;
@@ -320,7 +328,9 @@ static inline void rig_step(bool frame)
             if (cmd.req.op == LINK_KST_OP_ENTER) {
                 g_rig.enter_mv = cmd.req.supply_mv;
             }
-            g_rig.answer = kst_link_start(&g_rig.link, &cmd.req);
+            g_rig.answer = kst_prog_cmd_late(&cmd, 0u, g_rig.offs)
+                               ? KST_LINK_START_ERROR
+                               : kst_link_start(&g_rig.link, &cmd.req);
             g_rig.answer_id = cmd.id;
         } else if (cmd.kind == KST_PROG_CMD_FETCH) {
             g_rig.fetches++;

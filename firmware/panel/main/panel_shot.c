@@ -61,7 +61,11 @@ static const char *TAG = "rcbench";
 #define SHOT_LOCK_MS 2000u
 
 /** @brief Where the job stands. */
-enum { JOB_IDLE = 0, JOB_RUNNING, JOB_ANSWERED };
+enum {
+    JOB_IDLE = 0,  /**< no job: the next one may start               */
+    JOB_RUNNING,   /**< the task works on it                         */
+    JOB_ANSWERED   /**< ended; the frame task has the result to take */
+};
 
 /** @brief JOB_IDLE, JOB_RUNNING or JOB_ANSWERED. */
 static atomic_int  s_state;

@@ -90,7 +90,11 @@ static unsigned s_filed_taken;
 
 /* ------------------------------------------------------- the logger task */
 
-/** @brief storage_walk()'s callback: one entry of `Servos`. */
+/**
+ * @brief storage_walk()'s callback: one entry of `Servos`.
+ * @param entry the entry, borrowed for the call
+ * @param ctx the servo_ids_t that collects the ids in use
+ */
 static void walk_entry(const storage_entry_t *entry, void *ctx)
 {
     servo_ids_visit((servo_ids_t *)ctx, entry->name, entry->is_dir);
@@ -169,14 +173,27 @@ typedef struct {
     void               *walk;   /**< its state            */
 } look_list_t;
 
-/** @brief storage_walk()'s callback: one CSV of the servo's folder. */
+/**
+ * @brief storage_walk()'s callback: hand one entry of the servo's folder, a
+ *        CSV or a folder, to the look-up.
+ * @param entry the entry, borrowed for the call
+ * @param ctx the look_list_t with the look-up's visit
+ */
 static void look_entry(const storage_entry_t *entry, void *ctx)
 {
     const look_list_t *l = (const look_list_t *)ctx;
     l->visit(l->walk, entry->name, entry->is_dir, entry->stamp);
 }
 
-/** @brief servo_look_io_t's list: one storage_walk() of the CSVs. */
+/**
+ * @brief servo_look_io_t's list: one storage_walk() of the CSVs.
+ * @param ctx unused
+ * @param dir the servo's folder, a path from the card's root
+ * @param visit called with each entry
+ * @param walk passed to @p visit
+ * @return the entries listed; SERVO_LOOK_LIST_NO_DIR (-2) for no such folder;
+ *         another negative value when it does not read
+ */
 static int look_list(void *ctx, const char *dir, servo_look_visit_fn visit,
                      void *walk)
 {
@@ -186,7 +203,14 @@ static int look_list(void *ctx, const char *dir, servo_look_visit_fn visit,
     return (n == STORAGE_WALK_NO_DIR) ? SERVO_LOOK_LIST_NO_DIR : n;
 }
 
-/** @brief servo_look_io_t's read: the first @p n bytes of @p path. */
+/**
+ * @brief servo_look_io_t's read: the first @p n bytes of @p path.
+ * @param ctx unused
+ * @param path the file, a path from the card's root
+ * @param buf receives the bytes, not terminated
+ * @param n the most bytes to read
+ * @return the bytes read; 0 for a file that does not open
+ */
 static size_t look_read(void *ctx, const char *path, char *buf, size_t n)
 {
     (void)ctx;
@@ -313,6 +337,10 @@ bool panel_servo_new_busy(void)
  * @brief scan_flow_look_fn: the logger task is asked, which mounts a card
  *        put in since (storage_check()) and answers no card when none is
  *        held; the answer comes through panel_servo_frame().
+ * @param id the id to look up, upper case
+ * @param name untouched; the answer brings the name
+ * @param n unused
+ * @return SCAN_CARD_UNKNOWN, always
  */
 static scan_card_t scan_look(const char *id, char *name, size_t n)
 {
@@ -348,7 +376,11 @@ static void take_look(void)
                            name);
 }
 
-/** @brief The console's word for how NEW ID ended. */
+/**
+ * @brief The console's word for how NEW ID ended.
+ * @param why how it ended
+ * @return a static text
+ */
 static const char *new_word(panel_servo_new_t why)
 {
     switch (why) {
@@ -394,7 +426,10 @@ static void print_state(void)
     }
 }
 
-/** @brief Run console line @p line on the frame task. */
+/**
+ * @brief Run one `servo` console line on the frame task and print its answer.
+ * @param line the line, terminated, without its line feed
+ */
 static void console_run(const char *line)
 {
     if (strcmp(line, "servo") == 0) {

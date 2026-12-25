@@ -45,7 +45,7 @@ test/tools/test_check_protocols.py | none | the cases of one tool
 test/host/render_screen.c | none | F11: one view table
 
 # Workflows.
-.github/workflows/ci.yml | 1043 +-100 | one workflow: a job's needs: reaches the jobs of its own file only, and the job the branch ruleset requires joins the host jobs; every comment line counts in YAML
+.github/workflows/ci.yml | 1147 +-100 | one workflow: a job's needs: reaches the jobs of its own file only, and the job the branch ruleset requires joins the host jobs; every comment line counts in YAML
 
 # The configurator.
 configurator/core/catalogue.ts | none | one catalogue; its largest table is 696 lines
@@ -72,7 +72,7 @@ docs/Nodes-de.md | none | one page, as docs/Nodes.md: the German text runs longe
 
 # Tests: one suite per module, with no cut that lands both halves under
 # 1,000 (F14).
-test/host/CMakeLists.txt | 1578 +-50 | the host build's one list of modules, libraries under test and suites; a module or suite adds a line
+test/host/CMakeLists.txt | none | the host build's one list of modules, libraries under test and suites; a suite is a line
 test/host/test_kst_port.c | none | F14: every measured cut leaves a half over 1,000
 test/host/test_kst_session.c | none | F14: the plan cut leaves 1,723 and 1,262
 test/host/test_kst_link.c | none | F14: the plan cut leaves 1,433
@@ -93,7 +93,6 @@ test/host/test_outputs.c | none | F14: every section calls the outputs_* interfa
 test/host/test_sense_page.c | none | F14: one source, sense_page.c
 test/host/test_bind_link.c | none | F14: the panel sections use 30 symbols of the IOmcu fixture
 test/host/test_outbind.c | none | row 18 moves the board suite out with out_board.c; 1,457 lines stay
-test/host/test_plane_batch_pages.c | none | the pages of one screen, PLANE's batch
 
 # Tests the plan's rows cut that stay over 1,000 code lines.
 test/host/test_servo_test_panel.c | none | row 9: the servo test panel's cases

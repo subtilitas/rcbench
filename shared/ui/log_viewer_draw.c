@@ -70,6 +70,7 @@ void log_viewer_row_text(const log_viewer_file_t *f, log_viewer_row_t *out)
 /**
  * @brief Draws the DELETE question: the box, the file's name and size, CANCEL
  *        and DELETE.
+ * @param c the canvas
  */
 static void render_question(gfx_canvas_t *c)
 {
@@ -131,6 +132,9 @@ static void render_bar(gfx_canvas_t *c)
 /**
  * @brief The empty list's two lines: why it is empty, and what the folder holds
  *        when it does not.
+ * @param why takes the first line
+ * @param n the size of @p why, bytes
+ * @param hint takes the second line, a string that stays
  */
 static void empty_lines(char *why, size_t n, const char **hint)
 {
@@ -150,6 +154,9 @@ static void empty_lines(char *why, size_t n, const char **hint)
         *hint = settings_get_bool(SET_LOG_AUTO) ? TR(LOG_RUNS_HERE)
                                                 : TR(LOG_AUTO_OFF);
         break;
+    case LOG_TAB_PLANES:
+        *hint = TR(LOG_PLANES_HERE);
+        break;
     case LOG_TAB_ROOT:
     default:
         *hint = TR(LOG_ROOT_HERE);
@@ -160,6 +167,7 @@ static void empty_lines(char *why, size_t n, const char **hint)
 /**
  * @brief Draws the browse view: the tabs, the header, the file list with its
  *        scroll bar and the footer.
+ * @param c the canvas
  */
 static void render_browse(gfx_canvas_t *c)
 {
@@ -169,9 +177,14 @@ static void render_browse(gfx_canvas_t *c)
     const char *dir = log_viewer_tab_dir(s.tab);
     const char *name = (vol[0] != '\0') ? vol : TR(LOG_SD_CARD);
     const int end = lv_paged() ? BR_HEAD_END : BR_HEAD_FAR;
+    const bool up = s.tab == LOG_TAB_PLANES && s.plane[0] != '\0';
+    const int dir_x = up ? BR_UP.x + BR_UP.w + 12 : BR_HEAD_X;
+    char cut[CARD_PLANE_DIR_MAX];
+    ui_name_cut(dir, (end - dir_x) / 10 - 13, cut, sizeof(cut));
+    dir = up ? cut : dir;       /* 11 cells of the card's name stay */
     const int dir_w = gfx_text_width(LV_FONT_LABEL, dir, 1);
-    gfx_text(c, BR_HEAD_X, BR_HEAD_TY, dir, LV_FONT_LABEL, UI_TEXT_DIM, 1);
-    const int name_x = BR_HEAD_X + dir_w + 16;
+    gfx_text(c, dir_x, BR_HEAD_TY, dir, LV_FONT_LABEL, UI_TEXT_DIM, 1);
+    const int name_x = dir_x + dir_w + 16;
     gfx_text_in(c, gfx_rect_make(name_x, BR_PG_Y, end - name_x, BR_PG_H), name,
                 LV_FONT_LABEL, UI_TEXT_DIM, 1, GFX_ALIGN_RIGHT);
 
@@ -187,6 +200,10 @@ static void render_browse(gfx_canvas_t *c)
     /* Not under the question: its only answers are CANCEL and DELETE. */
     logs_strip_render(c, SCREEN_LOGS);
     ui_tabs_render(&s.tabs, c);
+    if (up) {
+        ui_button_font(c, BR_UP, TR(LOG_UP), UI_PANEL_HI,
+                       s.press_btn == LV_BTN_UP, true, LV_FONT_LABEL);
+    }
 
     if (s.listed != 1 || s.n_files == 0) {
         const gfx_rect_t box = BR_EMPTY;
@@ -304,6 +321,8 @@ static void render_browse(gfx_canvas_t *c)
 /**
  * @brief Returns the label of a number convention: an example of its format,
  *        or AUTO.
+ * @param v the convention
+ * @return the label, the same in every language
  */
 static const char *conv_label(log_conv_t v)
 {
@@ -317,6 +336,7 @@ static const char *conv_label(log_conv_t v)
 /**
  * @brief Draws the import view: what was detected, the column list and the
  *        footer's buttons.
+ * @param c the canvas
  */
 static void render_import(gfx_canvas_t *c)
 {
@@ -565,6 +585,10 @@ void lv_grid_band(gfx_canvas_t *band, int band_y0, int rows)
 /**
  * @brief Draws series @p k's trace into the band of @p rows rows that starts
  *        at row @p band_y0.
+ * @param band the band's own canvas
+ * @param k the series, from 0
+ * @param band_y0 the body line of the band's first row
+ * @param rows the band's height, px
  */
 static void draw_trace_band(gfx_canvas_t *band, int k, int band_y0, int rows)
 {
@@ -581,7 +605,10 @@ static void draw_trace_band(gfx_canvas_t *band, int k, int band_y0, int rows)
     }
 }
 
-/** @brief Returns the pixel column of the cursor. */
+/**
+ * @brief Returns the pixel column of the cursor.
+ * @return the column, -1 with no file or a cursor outside the window
+ */
 static int cursor_x(void)
 {
     if (!s.have_data || s.win_n <= 1 || s.cursor < s.win0 ||
@@ -614,6 +641,7 @@ void log_viewer_summary(char *out, size_t n)
 /**
  * @brief Draws the time plot between the summary and the footer: the
  *        series' chips, the traces in bands, the cursor and the time axis.
+ * @param c the canvas
  */
 static void render_rows(gfx_canvas_t *c)
 {
@@ -737,6 +765,7 @@ static void render_rows(gfx_canvas_t *c)
  *        (lc_render()) or the table (lt_render()), the
  *        footer and MORE's list while it is open; the COMPARE panel in
  *        place of the footer while it is open.
+ * @param c the canvas
  */
 static void render_plot(gfx_canvas_t *c)
 {

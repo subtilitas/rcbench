@@ -422,15 +422,15 @@ static bool prog_lines(const servo_rauto_t *r, cur_t *c)
     if ((r->write_ops > 0u || servo_rauto_restore(r)) && here(c)) {
         if (r->servo.backup[0] != '\0') {
             snprintf(c->buf, c->n, LS(L_R_BACKUP), r->servo.backup);
+        } else if (r->servo.record[0] != '\0') {
+            snprintf(c->buf, c->n, LS(L_R_BACKUP_KEPT), r->servo.record);
         } else {
             snprintf(c->buf, c->n, "%s", LS(L_R_BACKUP_MEM));
         }
         return true;
     }
     return servo_rauto_restore(r)
-           && text_line(c, r->cfg.family == SERVO_RAUTO_FAM_KST
-                               ? SERVO_STR_RA_R_RESTORE
-                               : SERVO_STR_L_R_RESTORE_HITEC);
+           && text_line(c, SERVO_STR_RA_R_RESTORE);
 }
 
 /**
@@ -740,9 +740,17 @@ static bool csv_line(const servo_rauto_t *r, unsigned idx, char *buf,
         return false;
     }
     if (idx > 0u) {
-        /* The run's description on the first row, empty on the others. */
+        /* The run's description on the first row; on the last row of
+         * a run cut short what ended it. */
         const size_t used = strlen(buf);
-        snprintf(buf + used, n - used, ";%s", idx == 1u ? r->cfg.info : "");
+        char info[SERVO_RUN_INFO_MAX];
+        snprintf(info, sizeof(info), "%s", idx == 1u ? r->cfg.info : "");
+        if (idx == (unsigned)(r->step_n + r->vn + r->srow_n)
+            && (r->verdict == SERVO_RAUTO_ABORTED || r->return_cut)) {
+            servo_run_end_word(info, sizeof(info),
+                               servo_str(servo_rauto_why_str(r)));
+        }
+        snprintf(buf + used, n - used, ";%s", info);
     }
     return true;
 }
@@ -768,6 +776,9 @@ servo_str_t servo_rauto_why_str(const servo_rauto_t *r)
 {
     if (r == NULL) {
         return SERVO_STR_AB_NONE;
+    }
+    if (r->error != SERVO_TEST_AB_NONE) {
+        return servo_test_abort_str(r->error);
     }
     switch (r->why) {
     case SERVO_RAUTO_WHY_TEST:      return servo_test_abort_str(r->test_why);

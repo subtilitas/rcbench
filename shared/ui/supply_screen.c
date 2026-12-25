@@ -23,6 +23,7 @@
 
 #include "settings.h"
 #include "on_clear.h"
+#include "nobodys_off.h"
 #include "ui_keypad.h"
 #include "ui_plot.h"
 #include "ui_screen.h"
@@ -164,7 +165,7 @@ static void apply_caps(void)
 {
     /* Held by a programming port, the set points are the port's: they are
      * brought under the caps when it lets go. */
-    if (!s.port_held) {
+    if (!supply_screen_port_held()) {
         s.cv = supply_snap(s.cv, s.eff.v_min, s.eff.v_max, s.eff.v_step);
         s.ci = supply_snap(s.ci, s.eff.i_min, s.eff.i_max, s.eff.i_step);
     }
@@ -187,11 +188,14 @@ static void apply_caps(void)
                                            s.eff.v_step));
     ui_slider_set(&s.i_slider, supply_snap(i, s.eff.i_min, s.eff.i_max,
                                            s.eff.i_step));
-    s.v_slider.dim = s.port_held;
-    s.i_slider.dim = s.port_held;
+    s.v_slider.dim = supply_screen_port_held();
+    s.i_slider.dim = supply_screen_port_held();
 }
 
-/** @brief Reads the operator's limits from the settings. */
+/**
+ * @brief Reads the operator's limits from the settings.
+ * @return the limits: V, A, and the trip's delay in s
+ */
 static supply_limits_t limits_from_settings(void)
 {
     const supply_limits_t l = {
@@ -250,7 +254,7 @@ static bool cap_at(setting_id_t cap, float have, float v)
 static void back_keep(sup_back_t *b, float was, float now, setting_id_t cap,
                       float step)
 {
-    if (s.port_held) {
+    if (supply_screen_port_held()) {
         return;
     }
     if (b->on && same_point(was, b->clamp, step)) {
@@ -333,10 +337,10 @@ static back_t back_give(sup_back_t *b, float *sp, setting_id_t cap,
         b->on = false;
         return BACK_NONE;
     }
-    if (s.on) {
+    if (s.own.on) {
         return BACK_ON;
     }
-    if (s.on_asked || s.pending.on || s.port_held) {
+    if (s.own.on_asked || s.own.pending.on || supply_screen_port_held()) {
         return BACK_WAIT;
     }
     *sp = to;
@@ -469,113 +473,33 @@ static void reset(void)
 
 /* ---------------------------------------------------------------- commands */
 
-/** @brief Whether a session of SERVO's programmers holds the output, and
- *         not only the page's word, which an ESC session sets too. */
-static bool servo_session(void)
-{
-    return !s.ports_own && (s.held_kst || s.held_hitec);
-}
-
-/** @brief Nobody owns an output that is off with no ON on its way, and no
- *         OFF is owed.  One that read off as a port let go may be on: a
- *         session's ON comes before its end, and the reading after it. */
-static void owner_drop(void)
-{
-    if (!s.on && !s.on_asked && !s.pending.on && !s.unsure) {
-        s.owner    = SUPPLY_BY_NONE;
-        s.off_owed = false;
-        s.for_good = false;
-    }
-}
-
-/*
- * The output's owner goes with the output (owner_drop()), but not while a
- * servo programmer's session holds it: the OFF of its power cycle is
- * followed by an ON.  An OFF owed then goes at once, and the IOmcu refuses
- * the cycle's ON until the port lets go (supply_page.h); under a CONNECT
- * given up it goes with the output on too: nothing but reads has run.
- */
-void sup_owner_settle(void)
-{
-    if (!servo_session()) {
-        owner_drop();
-        return;
-    }
-    if (s.off_owed && !s.off_cut
-        && ((!s.on && !s.on_asked) || s.gave_up)) {
-        const supply_by_t by = s.owner;
-        const bool good = s.for_good;
-        sup_post_off();
-        s.owner    = by;
-        s.off_owed = true;
-        s.for_good = good;
-        s.off_cut  = true;
-    }
-}
-
 void sup_post_on(supply_by_t by)
 {
-    /* An OFF already asked for stands: two touches in one frame must not
-     * let an ON land on top of it.  And none while a programming port
-     * holds the supply. */
-    if (!s.pending.off && !s.port_held) {
-        s.pending.on = true;
-        s.on_asked   = true;
-        s.owner      = by;
-        s.off_owed   = false;
-        /* The screens whose hold is the supply's own ON.  SERVO's steps and
-         * a stick run have their own start; the model has no IOmcu. */
-        if (!s.model
-            && (by == SUPPLY_BY_SUPPLY || by == SUPPLY_BY_RECEIVER)) {
-            on_clear_ask(ON_CLEAR_PD);
-        }
+    /* The screens whose hold is the supply's own ON.  SERVO's steps and a
+     * stick run have their own start; the model has no IOmcu. */
+    nobodys_off_forget();
+    if (supply_own_ask_on(&s.own, by) && !s.model
+        && (by == SUPPLY_BY_SUPPLY || by == SUPPLY_BY_RECEIVER)) {
+        on_clear_ask(ON_CLEAR_PD);
     }
 }
 
-void sup_post_off(void)
-{
-    s.pending.off = true;
-    s.pending.on  = false;
-    ++s.off_asks;
-    s.on_asked    = false;
-    s.off_owed    = false;
-    s.for_good    = false;
-    s.unsure      = false;
-    /* Nor is it the live output a port left: no set points are offered
-     * back onto it (supply_screen_restore_offer()). */
-    s.offer       = false;
-    /* The OFF is asked: an output still reported on is nobody's to switch
-     * off again on a leave. */
-    s.owner       = SUPPLY_BY_NONE;
-}
+void sup_post_off(void) { supply_own_ask_off(&s.own); }
 
 bool supply_screen_poll_cmd(supply_cmd_t *out)
 {
     /* An ON that waits for the failsafe's CLEAR stays here. */
-    const bool wait = s.pending.on && on_clear_waits(ON_CLEAR_PD);
-    supply_cmd_t c = s.pending;
-    c.on = c.on && !wait;
-    if (!(c.on || c.off || c.reset || c.module_reset)) {
-        return false;
-    }
-    if (out != NULL) {
-        *out = c;
-    }
-    memset(&s.pending, 0, sizeof(s.pending));
-    s.pending.on = wait;
-    return true;
+    return supply_own_poll(&s.own, on_clear_waits(ON_CLEAR_PD), out);
 }
 
-bool supply_screen_on_waits(void) { return s.pending.on; }
+bool supply_screen_on_waits(void) { return s.own.pending.on; }
 
 void supply_screen_on_drop(void)
 {
-    if (s.pending.on) {
-        s.pending.on = false;
-        s.on_asked   = false;
+    if (supply_own_drop_on(&s.own)) {
         ++s.out_rev;
         ++s.ctrl_rev;
-        sup_owner_settle();
+        supply_own_settle(&s.own);
     }
 }
 
@@ -628,15 +552,7 @@ void supply_screen_set_output(bool on)
         }
         ui_plot_set_running(&s.plot, on);
     }
-    if (on) {
-        s.on_asked = false;   /* seen applied */
-        s.unsure   = false;
-    }
-    if (s.on != on) {
-        s.on = on;
-        if (!on) {
-            ++s.off_count;
-        }
+    if (supply_own_reported(&s.own, on)) {
         if (on) {
             ui_hold_reached(&s.hold);
         } else if (ui_hold_left(&s.hold) && s.pressed == P_OUTPUT) {
@@ -653,13 +569,15 @@ void supply_screen_set_output(bool on)
         ++s.out_rev;
         ++s.ctrl_rev;
     }
+    if (!on) {
+        nobodys_reads_off(NOBODYS_PDMINI);
+    }
     if (!on && (s.back_v.on || s.back_i.on)) {
         /* A set point a cap's DISCARD gives back waited for this OFF. */
         back_follow(false);
         ++s.set_rev;
         ++s.ctrl_rev;
     }
-    sup_owner_settle();
 }
 
 void supply_screen_set_caps(const supply_caps_t *caps)
@@ -744,7 +662,7 @@ bool sup_confirm_needed(int from)
 {
     /* Live from the moment an ON is asked for: the first sample to show it
      * can be 50ms behind, and a step button acts on its press. */
-    if (!s.on && !s.on_asked) {
+    if (!supply_screen_output_live()) {
         return false;
     }
     return settings_get_bool((from == FROM_KEYPAD) ? SET_SUPPLY_CONFIRM_KEYS
@@ -765,7 +683,7 @@ void sup_propose(int from)
                                 s.eff.v_step);
     const float i = supply_snap(s.i_slider.value, s.eff.i_min, s.eff.i_max,
                                 s.eff.i_step);
-    if (s.port_held) {
+    if (supply_screen_port_held()) {
         /* Nothing moves under a programming port: the sliders go back. */
         ui_slider_set(&s.v_slider, s.cv);
         ui_slider_set(&s.i_slider, s.ci);
@@ -781,7 +699,7 @@ void sup_propose(int from)
         ui_slider_set(&s.v_slider, s.cv);
         ui_slider_set(&s.i_slider, s.ci);
         s.confirm_open  = true;
-        s.confirm_stops = s.stops;
+        s.confirm_stops = s.own.stops;
         ++s.set_rev;
         ++s.ov_rev;
         supply_invalidate();
@@ -800,13 +718,13 @@ void sup_propose(int from)
  */
 bool sup_confirm_stands(void)
 {
-    return (s.on || s.on_asked) && s.stops == s.confirm_stops;
+    return supply_screen_output_live() && s.own.stops == s.confirm_stops;
 }
 
 /* The question answered: APPLY gives the supply the change, CANCEL drops it. */
 void sup_confirm_close(bool apply)
 {
-    if (apply && !s.port_held) {
+    if (apply && !supply_screen_port_held()) {
         backs_seen_to(s.pend_v, s.pend_i);
         ui_slider_set(&s.v_slider, s.cv);
         ui_slider_set(&s.i_slider, s.ci);
@@ -839,19 +757,16 @@ static void own_snapped(float *v, float *i)
 }
 
 /**
- * @brief Whether the operator's set points can be offered back now: the
- *        port's stand unchanged on an output reported on, no port holds
- *        the supply, no OFF is on its way or owed, and the operator's
- *        differ from the port's.
- * @return true when they can
+ * @brief Whether the set points are the port's unchanged and the operator's
+ *        differ from them: what the offer to restore them needs of them.
+ * @return true when both hold
  */
-static bool offer_fits(void)
+static bool lent_differs(void)
 {
     float v;
     float i;
 
-    if (!s.lent || s.port_held || !s.on || s.pending.off || s.off_owed
-        || s.cv != s.lent_v || s.ci != s.lent_i) {
+    if (!s.lent || s.cv != s.lent_v || s.ci != s.lent_i) {
         return false;
     }
     own_snapped(&v, &i);
@@ -859,27 +774,18 @@ static bool offer_fits(void)
 }
 
 /**
- * @brief The supply's lock as the two programmers' words make it: held while
- *        either holds a port.
- * @param held whether a programming port holds the supply
+ * @brief The screen follows a hold that began or ended.
+ * @param change what the word on the hold changed
  */
-static void port_held_apply(bool held)
+static void port_held_follow(supply_hold_change_t change)
 {
-    if (s.port_held == held) {
+    if (change == SUPPLY_HOLD_SAME) {
         return;
     }
-    s.port_held = held;
-    s.off_cut   = false;
-    if (!held) {
-        s.gave_up = false;
-    }
-    if (held) {
-        s.unsure = false;
+    if (change == SUPPLY_HOLD_TAKEN) {
         /* What was under way and would change the supply ends here: a
-         * hold on OUTPUT ON, an ON not collected, a drag, a set point
-         * being typed, a question about one.  An ON already collected is
-         * on the wire: it stays asked, and its owner with it, until it
-         * lands or the application drops it (supply_screen_set_on_coming()). */
+         * hold on OUTPUT ON, a drag, a set point being typed, a question
+         * about one. */
         if (s.pressed == P_V_SLIDER || s.pressed == P_I_SLIDER
             || (s.pressed == P_OUTPUT && !s.press_on)
             || s.pressed == P_APPLY || s.pressed == P_CARD_V
@@ -890,10 +796,6 @@ static void port_held_apply(bool held)
         ui_slider_release(&s.v_slider);
         ui_slider_release(&s.i_slider);
         ui_hold_reset(&s.hold);
-        if (s.pending.on) {
-            s.pending.on = false;
-            s.on_asked   = false;
-        }
         if (s.kp.open && (s.kp_target == KP_SET_V
                           || s.kp_target == KP_SET_I)) {
             if (s.pressed == P_KEYPAD) {
@@ -903,27 +805,16 @@ static void port_held_apply(bool held)
             s.kp_target = KP_NONE;
         }
         s.confirm_open = false;
-        s.offer = false;
         ui_slider_set(&s.v_slider, s.cv);
         ui_slider_set(&s.i_slider, s.ci);
-        owner_drop();
-    } else if (s.off_owed) {
-        /* The screen that switched the output on was left while the port
-         * held it: the OFF it owed goes now. */
-        sup_post_off();
-    } else {
-        s.unsure = s.owner != SUPPLY_BY_NONE && !s.on;
     }
     /* Let go, the set points come under the caps again. */
     apply_caps();
     /* And a LEAVE that let go of an output it left on, at the port's set
      * points: the operator's are offered back onto it, once.  Any other
      * end of the hold offers nothing. */
-    if (!held) {
-        s.offer       = s.leave_end && offer_fits();
-        s.leave_end   = false;
-        s.offer_stops = s.stops;
-        s.offer_offs  = s.off_count;
+    if (change == SUPPLY_HOLD_LET_GO) {
+        supply_own_offer_arm(&s.own, lent_differs());
     }
     ++s.set_rev;
     ++s.out_rev;
@@ -931,82 +822,24 @@ static void port_held_apply(bool held)
     supply_invalidate();
 }
 
-/**
- * @brief The hold as the programmers' words, the SUPPLY page's and the board
- *        make it.  The programmers' two count on a board whose ports run from the
- *        PD mini.  The page's counts on every board: on the carrier the IOmcu sets it
- *        for an ESC session only, and that session holds the PD mini there too.
- * @return true while a port holds this screen.
- */
-static bool port_held_now(void)
+void supply_screen_set_held(supply_hold_t who, bool held)
 {
-    return s.held_page || (!s.ports_own && (s.held_kst || s.held_hitec));
-}
-
-/**
- * @brief One programmer's word on the hold.  A word that lets go says
- *        whether its LEAVE ended it (sup_state_t::leave_end).
- * @param held the programmer's word as this screen has it
- * @param left whether its LEAVE ended since the word last changed
- * @param now the word now
- */
-static void port_word(bool *held, bool *left, bool now)
-{
-    if (*held && !now) {
-        s.leave_end = *left;
-    }
-    /* A LEAVE counts for the end of the hold it ends: a hold that begins
-     * or ends drops it either way. */
-    if (*held != now) {
-        *left = false;
-    }
-    *held = now;
-}
-
-void supply_screen_set_port_held(bool held)
-{
-    port_word(&s.held_kst, &s.left_kst, held);
-    port_held_apply(port_held_now());
-}
-
-void supply_screen_set_hitec_held(bool held)
-{
-    port_word(&s.held_hitec, &s.left_hitec, held);
-    port_held_apply(port_held_now());
-}
-
-void supply_screen_set_page_held(bool held)
-{
-    /* No programmer's word: its end, which may come after the
-     * programmer's, keeps what the programmer's end said. */
-    s.held_page = held;
-    port_held_apply(port_held_now());
+    port_held_follow(supply_own_hold(&s.own, who, held));
 }
 
 void supply_screen_set_ports_own(bool own)
 {
-    /* The ports on their own supply let go of this screen with the words
-     * still held: no LEAVE ends that. */
-    if (own != s.ports_own) {
-        s.leave_end = false;
-    }
-    s.ports_own = own;
-    port_held_apply(port_held_now());
+    port_held_follow(supply_own_ports_own(&s.own, own));
 }
 
-bool supply_screen_ports_own(void) { return s.ports_own; }
+bool supply_screen_ports_own(void) { return s.own.ports_own; }
 
-void supply_screen_kst_leave_done(void)
+void supply_screen_leave_done(supply_hold_t who)
 {
-    s.left_kst = true;
+    supply_own_leave_done(&s.own, who);
 }
 
-void supply_screen_hitec_leave_done(void)
-{
-    s.left_hitec = true;
-}
-
-bool supply_screen_port_held(void) { return s.port_held; }
+bool supply_screen_port_held(void) { return supply_own_port_held(&s.own); }
 
 void supply_screen_adopt(float v, float i)
 {
@@ -1030,12 +863,13 @@ void supply_screen_port_done(bool free_off)
 {
     /* Not under OUTPUT ON's hold either: an ON lands at the set points the
      * hold began on. */
-    if (!s.lent || !free_off || s.port_held || s.on || s.on_asked
+    if (!s.lent || !free_off || supply_screen_port_held()
+        || supply_screen_output_live()
         || supply_screen_output_held()) {
         return;
     }
     s.lent = false;
-    s.offer = false;
+    supply_own_offer_end(&s.own);
     /* Changed since the port's were taken: the change stands. */
     if (s.cv != s.lent_v || s.ci != s.lent_i) {
         return;
@@ -1054,13 +888,7 @@ void supply_screen_port_done(bool free_off)
 
 bool supply_screen_restore_offer(float *v, float *i)
 {
-    /* Only for the run the port left on: an OFF or a stop since ends it,
-     * and so does a change of a set point. */
-    if (s.offer && (s.stops != s.offer_stops || s.off_count != s.offer_offs
-                    || !offer_fits())) {
-        s.offer = false;
-    }
-    if (!s.offer) {
+    if (!supply_own_offer_stands(&s.own, lent_differs())) {
         return false;
     }
     if (v != NULL && i != NULL) {
@@ -1069,11 +897,11 @@ bool supply_screen_restore_offer(float *v, float *i)
     return true;
 }
 
-void supply_screen_restore_taken(void) { s.offer = false; }
+void supply_screen_restore_taken(void) { supply_own_offer_end(&s.own); }
 
 void supply_screen_put(float v, float i)
 {
-    if (s.port_held) {
+    if (supply_screen_port_held()) {
         return;
     }
     backs_seen_to(supply_snap(v, s.eff.v_min, s.eff.v_max, s.eff.v_step),
@@ -1085,76 +913,43 @@ void supply_screen_put(float v, float i)
     ++s.set_rev;
 }
 
-bool supply_screen_output_on(void) { return s.on; }
+bool supply_screen_output_on(void) { return s.own.on; }
 
-bool supply_screen_output_live(void) { return s.on || s.on_asked; }
+bool supply_screen_output_live(void) { return supply_own_live(&s.own); }
 
-uint32_t supply_screen_off_count(void) { return s.off_count; }
+uint32_t supply_screen_off_count(void) { return s.own.off_count; }
 
-uint32_t supply_screen_off_asks(void) { return s.off_asks; }
+uint32_t supply_screen_off_asks(void) { return s.own.off_asks; }
 
 void supply_screen_ask_on(supply_by_t by) { sup_post_on(by); }
 
-supply_by_t supply_screen_owner(void) { return s.owner; }
+supply_by_t supply_screen_owner(void) { return s.own.owner; }
 
-bool supply_screen_off_owed(void) { return s.off_owed; }
+bool supply_screen_off_owed(void) { return s.own.off_owed; }
 
-void supply_screen_claim(supply_by_t by)
-{
-    if (s.owner == SUPPLY_BY_NONE && s.on && !s.pending.off) {
-        s.owner = by;
-    }
-}
+void supply_screen_claim(supply_by_t by) { supply_own_claim(&s.own, by); }
 
-void supply_screen_entered(supply_by_t by)
-{
-    if (s.for_good) {
-        return;              /* a stop's OFF is nobody's to take back */
-    }
-    if (s.owner == by) {
-        s.off_owed = false;
-    }
-    if (by == SUPPLY_BY_SERVO) {
-        s.gave_up = false;   /* the next session's CONNECT is its own */
-    }
-}
+void supply_screen_entered(supply_by_t by) { supply_own_entered(&s.own, by); }
 
-void supply_screen_give_up(void) { s.gave_up = true; }
+void supply_screen_give_up(void) { supply_own_give_up(&s.own); }
 
 void supply_screen_left(supply_by_t by)
 {
-    if (by == SUPPLY_BY_SERVO && s.owner == SUPPLY_BY_NONE
-        && servo_session()) {
-        /* A CONNECT whose ON is still to come, or not yet claimed. */
-        s.owner = by;
-    }
-    if (by == SUPPLY_BY_NONE || s.owner != by) {
-        return;
-    }
-    if (s.port_held) {
-        /* An OFF now would end the port's session and cut a write on the
-         * wire: owed until the port lets go, for an output on, for an
-         * ON collected before the port held the supply, which may land
-         * after this leave, and for a servo session's power cycle, whose
-         * ON the next frame's settling cuts: a screen of the same owner
-         * entered in this one takes the OFF back. */
-        s.off_owed = s.on || s.on_asked || s.pending.on || servo_session();
-        return;
-    }
-    if (s.on || s.on_asked || s.pending.on || s.unsure) {
-        sup_post_off();
+    supply_own_left(&s.own, by);
+    if (by != SUPPLY_BY_NONE
+        && supply_own_left_nobodys(&s.own, nobodys_in_use())) {
+        nobodys_off_asked(NOBODYS_PDMINI);
     }
 }
 
 void supply_screen_off_for_good(supply_by_t by)
 {
-    supply_screen_left(by);
-    s.for_good = s.off_owed;
+    supply_own_off_for_good(&s.own, by);
 }
 
 void supply_screen_ask_off(void) { sup_post_off(); }
 
-bool supply_screen_off_pending(void) { return s.pending.off; }
+bool supply_screen_off_pending(void) { return s.own.pending.off; }
 
 bool supply_screen_output_held(void)
 {
@@ -1168,28 +963,22 @@ void supply_screen_limits_changed(void)
 
 void supply_screen_set_on_coming(bool coming)
 {
-    if (!coming && !s.pending.on && s.on_asked) {
+    if (supply_own_on_coming(&s.own, coming)) {
         /* The button read OUTPUT OFF for the ON; it reads ON again. */
-        s.on_asked = false;
         ++s.out_rev;
     }
-    sup_owner_settle();
 }
 
-uint32_t supply_screen_stops(void) { return s.stops; }
+uint32_t supply_screen_stops(void) { return s.own.stops; }
 
 void supply_screen_cancel_on(void)
 {
-    bool changed = false;
-    /* Counted: the question about a live output does not outlive it. */
-    ++s.stops;
-    /* A stop drops an ON wherever it is, so none is waiting any more. */
-    s.on_asked = false;
-    if (s.pending.on) {
-        s.pending.on = false;
-        changed = true;
-    }
-    if (s.pressed == P_OUTPUT && !s.on) {
+    /* Counted: the question about a live output does not outlive it.  A stop
+     * drops an ON wherever it is, so none is waiting any more. */
+    bool changed = supply_own_stop(&s.own);
+    nobodys_off_forget();       /* the stop has its own word */
+
+    if (s.pressed == P_OUTPUT && !s.own.on) {
         sup_let_go();
         changed = true;
     }
@@ -1215,7 +1004,6 @@ void supply_screen_cancel_on(void)
         ++s.out_rev;
         ++s.ctrl_rev;
     }
-    sup_owner_settle();
 }
 
 /**
@@ -1236,7 +1024,7 @@ static void leave(void)
     /* A press on OUTPUT OFF when the screen is left -- a second finger on
      * HOME, which the band handles without asking this screen -- is the OFF
      * the operator was making, and it is sent, as cancel() sends one. */
-    if (s.on && s.pressed == P_OUTPUT && s.press_on) {
+    if (s.own.on && s.pressed == P_OUTPUT && s.press_on) {
         sup_post_off();
     }
     ui_slider_release(&s.v_slider);
@@ -1292,6 +1080,7 @@ static void cancel(void)
  * on LIVE the question first, answered CANCEL, then a keypad, closed with
  * nothing typed kept; with neither open the screen is left.  Nothing here
  * touches the output.
+ * @return false when the screen is to be left
  */
 static bool back(void)
 {

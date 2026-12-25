@@ -58,6 +58,7 @@ typedef enum {
     PLANE_PAGE_ANGLES,   /**< the angles per group         */
     PLANE_PAGE_RUNS,     /**< a batch: which run           */
     PLANE_PAGE_BATCH,    /**< a batch, servo by servo      */
+    PLANE_PAGE_SUMMARY,  /**< a batch off the card, read only */
 } plane_page_t;
 
 /** @brief What covers the page. */
@@ -70,6 +71,7 @@ typedef enum {
     PLANE_POP_CHANGED,   /**< the question on a file changed on the card */
     PLANE_POP_LOSE,      /**< the question on what a save leaves out     */
     PLANE_POP_UNPLUG,    /**< the question on the ports of another target */
+    PLANE_POP_DELETE,    /**< the question on DELETE                     */
     PLANE_POP_UNSAVED,   /**< BATCH is left with a result not on the card */
     PLANE_POP_KEYS,      /**< the keyboard                               */
     PLANE_POP_PAD,       /**< the keypad                                 */
@@ -87,6 +89,8 @@ typedef enum {
     PLANE_C_NAME,       /**< SETUP: the new plane's name                  */
     PLANE_C_COUNT,      /**< SETUP: a count's value, plane_count_arg()    */
     PLANE_C_TARGET,     /**< SETUP: the target                            */
+    PLANE_C_RENAME,     /**< SETUP: a saved plane's new name              */
+    PLANE_C_DELETE,     /**< SETUP: a saved plane off the card            */
     PLANE_C_CREATE,     /**< SETUP: CREATE, or DONE on a saved plane      */
     PLANE_C_DOT,        /**< PLANE: a position, by plane_key_t            */
     PLANE_C_SURFACES,   /**< PLANE: back to SETUP                         */
@@ -107,8 +111,8 @@ typedef enum {
     PLANE_C_POP_CLOSE,  /**< a list: CANCEL                               */
     PLANE_C_STAY,       /**< a question: STAY, or BACK                    */
     PLANE_C_DISCARD,    /**< a question: DISCARD, or READ AGAIN           */
-    PLANE_C_KEEP,       /**< a question: SAVE, OVERWRITE behind a hold, SAVE
-                             WITHOUT THEM, or CLEAR THE PORTS             */
+    PLANE_C_KEEP,       /**< a question: SAVE, OVERWRITE and DELETE behind
+                             a hold, SAVE WITHOUT THEM, or CLEAR THE PORTS */
     PLANE_C_BATCH,      /**< PLANE: BATCH                                 */
     PLANE_C_RUN,        /**< RUNS: a kind of run, by plane_run_t          */
     PLANE_C_WRITES,     /**< RUNS: LIMIT RUN's mode, 0 SEARCH, 1 SEARCH+PROG */
@@ -132,6 +136,19 @@ typedef enum {
     PLANE_C_ACCEPT,     /**< BATCH: the node's own card once more         */
     PLANE_C_USE_NODE,   /**< RUNS: the plane goes to the bound node       */
     PLANE_C_LEAVE_PORT, /**< BATCH: a node's port stays as a run set it   */
+    PLANE_C_SUMMARY,    /**< RUNS: the last batch's SUMMARY               */
+    PLANE_C_VIEW,       /**< the END: 0 SUMMARY, 1 LIST                   */
+    PLANE_C_SUM_ROW,    /**< SUMMARY: a row, from 0                       */
+    PLANE_C_SUM_BACK,   /**< a row of SUMMARY: back to all of them        */
+    PLANE_C_FINE_DOWN,  /**< FINE CENTER: `-`                             */
+    PLANE_C_FINE_UP,    /**< FINE CENTER: `+`                             */
+    PLANE_C_FINE_OK,    /**< FINE CENTER: STANDS STRAIGHT                 */
+    PLANE_C_FINE_WRITE, /**< FINE CENTER: the 2s hold that writes         */
+    PLANE_C_FINE_ZERO,  /**< FINE CENTER: back to 0 by the same steps     */
+    PLANE_C_FINE_ADJUST, /**< FINE CENTER: `-` and `+` again after a write */
+    PLANE_C_FINE_BACK,  /**< FINE CENTER: the 2s hold for the old center  */
+    PLANE_C_OPEN_RUN,   /**< a row of SUMMARY: a position's run in LOGS, by
+                             its key                                      */
 } plane_ctl_id_t;
 
 /** @brief The cells of a group's row. */
@@ -163,6 +180,16 @@ const ui_screen_t *plane_screen(void);
 
 /** @brief Its name in the language showing: PLANE, MODELL. @return It. */
 const char *plane_screen_name(void);
+
+/**
+ * @brief Show a plane of the card, or one of its batches: LOGS' OPEN.  The
+ *        screen is on top already.  Another plane that is held with unsaved
+ *        changes is asked about first (LEAVE); STAY and the home tag drop the
+ *        wish.
+ * @param name  The plane, its folder's name.
+ * @param batch The batch's number, for its SUMMARY; under 0 the plane alone.
+ */
+void plane_screen_show(const char *name, int batch);
 
 /** @brief Repaint it on the next frame. */
 void plane_screen_invalidate(void);
@@ -205,13 +232,21 @@ gfx_rect_t plane_screen_part(plane_ctl_id_t id, int arg);
 bool plane_screen_scan(const char *line, bool too_long, uint32_t now_ms);
 
 /**
- * @brief The driver's answer to a read or a save (plane_ctl.h).
- * @param op   PLANE_REQ_READ or PLANE_REQ_SAVE.
+ * @brief The driver's answer to a read, a save, a rename or a deletion
+ *        (plane_ctl.h).
+ * @param op   PLANE_REQ_READ, _SAVE, _RENAME or _DELETE.
  * @param st   How the card answered.
  * @param file How the file read; NULL without one.
  */
 void plane_screen_answer(plane_req_op_t op, plane_st_t st,
                          const plane_file_res_t *file);
+
+/**
+ * @brief The driver's answer to plane_ctl_ask_look().
+ * @param st   How the card answered.
+ * @param file How the file read; NULL without one.
+ */
+void plane_screen_looked(plane_st_t st, const plane_file_res_t *file);
 
 /** @brief A list was read (plane_ctl.h): a press on a row of the one before
  *         is off, so its release takes no other row. */

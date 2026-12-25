@@ -88,7 +88,7 @@ static inline uint8_t other_cmd(link_hitec_op_t op, unsigned port,
     in[0] = LINK_HT_W_CMD_OF(op, port);
     in[1] = (uint16_t)(g_port.seq + 1u);
     in[2] = key;
-    in[3] = link_kst_crc(g_port.staged, LINK_HT_W_STAGED);
+    in[3] = link_regs_crc(g_port.staged, LINK_HT_W_STAGED);
     return hitec_port_write(&g_port, 0u, 4u, in, g_ms);
 }
 

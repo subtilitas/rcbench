@@ -158,7 +158,11 @@ the servo, and the operation ends with result 19. An OFF during an ENTER,
 a READ_ALL, a VERIFY, a power cycle or a LEAVE is not held either. Shutdown after heartbeat loss is
 not deferred. From the panel's OFF until the port is in PWM again, SUPPLY
 refuses the port's own ON: a REBOOT whose cycle is in RAIL_OFF ends in PWM
-with result 32 (`SUPPLY`) and the supply off
+with result 19 and the supply off, or with result 32 (`SUPPLY`) when
+anything has been at fault beside the OFF since the session began: a trip, a
+lost heartbeat, an ON that timed out, a module that does not answer or
+switch, a throttle or a source on the port. Firmware up to v0.24.1-rc6 gives
+32 for both
 ([Safety, A programming port's supply](Safety.md#a-programming-ports-supply)).
 
 The IOmcu does not switch the bank to ARMED while a programming port is out of
@@ -179,7 +183,7 @@ Supply and port states after a failure:
 | The heartbeat is lost or the link is silent in RAIL_OFF | stays off | PWM with bit 4 clear, result 19 |
 | The supply does not read on within 3000ms in RAIL_WAIT | asked off | PWM, result 32 |
 | The supply is asked off in RAIL_WAIT (the panel, a lost heartbeat) | off | PWM, result 19 |
-| The panel asks the supply off in RAIL_OFF (4.31) | stays off: the cycle's ON is refused | PWM, result 32 |
+| The panel asks the supply off in RAIL_OFF (4.31) | stays off: the cycle's ON is refused | PWM, result 19; 32 with a fault beside the OFF |
 | The panel asks the supply off while a WRITE, RESTORE or RELEASE sends (4.31) | on until the last write frame's read-backs end and 150ms after, 10,000ms at most, then off | the operation ends as it would; then as for a supply asked off in PROGRAMMING |
 
 The supply ends off whenever no panel is there to switch it off: SUPPLY
@@ -322,7 +326,7 @@ Writes address a different set of registers:
 | 28 | `LEAVE_MS` | the wait of a LEAVE with the line low, 0 to 10,000ms (since 4.15), and of a REBOOT with `CMD` bit 5 after its cycle (since 4.30). 100 until it is written |
 
 The check is the link's CRC-16 (cyclic redundancy check), seeded 0xFFFF,
-over each register's low byte and then its high byte (`link_kst_crc()`).
+over each register's low byte and then its high byte (`link_regs_crc()`).
 
 Registers 0 to 3 are the command: one frame, written as exactly those 4
 registers and taken whole or not at all. Registers 4 to 28 can be written in

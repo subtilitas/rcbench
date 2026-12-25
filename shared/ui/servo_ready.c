@@ -151,6 +151,7 @@ static const rdy_tag_t k_tags[] = {
     TAG_UI(SV_LIM_INA_SETUP, RDY_TAG_INA_SETUP),
     TAG_UI(SV_LIM_INA_OFFLINE, RDY_TAG_INA_OFFLINE),
     TAG_UI(SV_LIM_INA_NO_WIN, RDY_TAG_INA_NO_WIN),
+    TAG_UI(SV_LIM_INA_SETTLES, RDY_TAG_INA_SETTLES),
     TAG_UI(OUT_PORT_HELD, RDY_TAG_SERVO_PROG),
     TAG_UI(SUP_HELD_REFUSED, RDY_TAG_SERVO_PROG),
     TAG_UI(ALERT_ARM_PROG, RDY_TAG_SERVO_PROG),
@@ -184,6 +185,14 @@ static const rdy_tag_t k_tags[] = {
      * drive (servo_node_drive.c, servo_node_target.c), its runs
      * (servo_node_runs.c) and SERVO NODE's TEST (srvn_test_report.c); the
      * receiver's pass-through (rx_pass_map.c). */
+    TAG_LINE(SV_CUT_WRITE, RDY_TAG_CUT_WRITE),
+    /* A programming port without its pulse (servo_run_port_refusal()). */
+    TAG_LINE(PC_SLICE, RDY_TAG_SLICE),
+    TAG_LINE(PC_NO_PIN, RDY_TAG_NO_PIN),
+    TAG_LINE(PC_NOT_PWM, RDY_TAG_FN_PWM),
+    TAG_LINE(PC_REFUSED, RDY_TAG_REFUSED),
+    TAG_UI(PC_OLD_IOMCU, RDY_TAG_OLD_IOMCU),
+    TAG_UI(PC_OLD_IOMCU_RBMOD, RDY_TAG_OLD_IOMCU),
     TAG_LINE(PNP_WHY_TUNNEL, RDY_TAG_TUNNEL),
     TAG_LINE(PNP_WHY_SNAP, SND_ROW_NOT_READ),
     TAG_LINE(PNP_WHY_NO_PORT, SND_ROW_NO_PROG),
@@ -238,9 +247,7 @@ static const rdy_tag_t k_tags[] = {
 
 const rdy_tag_t *ready_tags(size_t *n)
 {
-    if (n != NULL) {
-        *n = sizeof(k_tags) / sizeof(k_tags[0]);
-    }
+    *n = sizeof(k_tags) / sizeof(k_tags[0]);
     return k_tags;
 }
 
@@ -276,10 +283,7 @@ const char *ready_tag(const char *why, char *buf, size_t n)
     if (buf == NULL || n == 0u) {
         return "";
     }
-    buf[0] = '\0';
-    if (why == NULL) {
-        return buf;
-    }
+    why = (why != NULL) ? why : "";     /* no tag has an empty text */
     for (size_t i = 0; i < sizeof(k_tags) / sizeof(k_tags[0]); ++i) {
         const rdy_tag_t *t = &k_tags[i];
         if (t->src == (uint8_t)RDY_TXT_FMT) {
@@ -1034,17 +1038,9 @@ static void name_failure(const char *refused)
         snprintf(cause, sizeof(cause), "%s",
                  refused != NULL ? refused : TR(RA_REFUSED));
         break;
-    default: {
-        /* What of the bench ended the steps, by name; else a STOP. */
-        const servo_test_abort_t why = (servo_test_abort_t)s.rdy.stop_why;
-        const bool named = why == SERVO_TEST_AB_LINK
-                           || why == SERVO_TEST_AB_FAULT
-                           || why == SERVO_TEST_AB_SNODE_LOST
-                           || why == SERVO_TEST_AB_WIN_STALE;
-        snprintf(cause, sizeof(cause), "%s",
-                 named ? ui_servo_str(servo_test_abort_str(why)) : "STOP");
+    default:
+        snprintf(cause, sizeof(cause), "%s", svs_error_cause());
         break;
-    }
     }
     snprintf(s.rdy.fail_buf, sizeof(s.rdy.fail_buf), TR(SQ_FAILED),
              part_name(p), cause);
@@ -1098,6 +1094,8 @@ static void apply(const servo_seq_do_t *d, const char *refused)
         svs_all_off();
         name_failure(refused);
     }
+    /* In this frame, whose commands go out after it. */
+    test_tell();
     ++s.ctrl_rev;
 }
 
@@ -1164,6 +1162,7 @@ bool svs_seq_frame(const char *refused)
     if (!svs_seq_busy()) {
         return false;
     }
+    srn_go_word();
     /* The PD mini was judged at the hold.  Until the steps ask its ON, a
      * rail fed from elsewhere since then refuses them, so the PD mini is
      * never switched on beside another supply. */
@@ -1239,6 +1238,7 @@ void svs_seq_end(servo_test_abort_t why)
         /* The leave switches the outputs itself: SAFE, and the ports' 5V
          * kept for another SERVO screen. */
         drop_failure();
+        test_tell();
         ++s.arm_rev;
         return;
     }

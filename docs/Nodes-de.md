@@ -706,7 +706,7 @@ von 247 an und keine eigenen Verbindungsparameter.
 | Characteristic | Eigenschaften | Inhalt |
 | --- | --- | --- |
 | STREAM | NOTIFY | Leistung: Fenster alle 20ms, Akkumulatoren und Extremwerte alle 500ms; Auswuchten: ein Bericht alle 250ms; Winkel: ein Frame alle 20ms; Servo: sein Zustand alle 100ms, nach SRV_PWREP das Schienenpaket daneben; jede Rolle: das STATUS-Paket alle 1000ms |
-| STATUS | READ, NOTIFY | Akku, Flags, Firmwareversion, Zähler, alle 1000ms |
+| STATUS | READ, NOTIFY | Akku, Flags, Firmwareversion mit ihrem rc, Zähler, alle 1000ms |
 | CONTROL | WRITE, WRITE WITHOUT RESPONSE | RUN mit einem Tag von 1 bis 255, SLEEP, OFF; LANG (0 Englisch, 1 Deutsch) und SHUNT (50 bis 10.000µΩ) am Leistungsmodul; BLADES (1 bis 12) und RPM am Auswuchtmodul; SRV_KA, SRV_STOP, SRV_ARM, SRV_SAFE, SRV_PWREP, SRV_POWER und LANG am Servomodul |
 | INFO | READ | Protokoll, Rolle, Board, Adresse; die gefundene Adresse des INA228 (0 keine), ADCRANGE und Shunt (0 am Auswuchtmodul) |
 
@@ -744,8 +744,9 @@ wählt das Image nach dem Board, das INFO nennt ([Update über Bluetooth
 LE](#update-über-bluetooth-le)). SETUP > WIRELESS > ANGLE NODE hat keinen
 Update-Bedienpunkt.
 
-Der Laderegler des 1.69-Moduls ist auf 2A eingestellt: keine Zelle unter
-2000mAh am Board, solange USB angeschlossen ist
+1.69-Modul: keine Zelle unter 2000mAh am Board, solange USB angeschlossen
+ist, bis sein Ladestrom gemessen ist. Drei Boards laden mit geschätzt
+höchstens 350mA, der Schaltplan stellt 2A ein
 ([Der Laderegler](Nodes-ws169-de.md#der-laderegler)).
 
 ### Das eingestellte C6-1.47-Modul
@@ -1245,6 +1246,14 @@ I (5123) node: srv iomcu up, panel LINKED, SAFE, beat on, faults 0x0000, answere
 - Das Panel verbindet sich mit dem Leistungsmodul und mit dem
   Auswuchtmodul (SETUP > WIRELESS,
   [Auswuchten](Balance-de.md#messen-mit-dem-auswuchtmodul)).
+- Ein Modul aus der Zeit vor 0.24.1-rc8 nennt keinen Release Candidate: auf
+  einem liest es sich wie das finale Release seiner Nummer. Ein Panel auf
+  diesem finalen Release bietet ihm `NEU INSTALLIEREN` an und zählt es als
+  aktuell; das Halten von 2s installiert das finale Release trotzdem
+  ([Screens](Screens-de.md#die-sensormodule)).
+- BLE OTA trägt nur MAJOR.MINOR.PATCH: Ein Update von einem Release
+  Candidate auf einen anderen derselben Nummer wird als Neuinstallation
+  gesendet.
 - Das Panel zeigt keine Signalstärke eines verbundenen Moduls. STATUS
   trägt keine; die Trefferliste zeigt die dBm der Suche.
 - Die Messwerte des Moduls erreichen MOTOR & ESC nur, solange die

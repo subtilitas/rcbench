@@ -40,6 +40,7 @@ typedef enum {
 static struct {
     uint32_t   now;          /**< the clock, ms */
     bool       may_write;    /**< the gate */
+    bool       off_here;     /**< an OFF pressed on the node stands */
     bool       may_read;     /**< an accepted link */
     fake_do_t  script[32];   /**< what exchange k does */
     uint32_t   took[32];     /**< how long exchange k takes, ms */
@@ -115,7 +116,14 @@ static bool fake_may_read(void *ctx)
     return s_f.may_read;
 }
 
-static const ntun_ops_t k_ops = { fake_xchg, fake_now, fake_may_write, fake_may_read, NULL };
+static bool fake_may_power(void *ctx)
+{
+    (void)ctx;
+    return !s_f.off_here;
+}
+
+static const ntun_ops_t k_ops = { fake_xchg, fake_now, fake_may_write, fake_may_read,
+                                  fake_may_power, NULL };
 
 /** @brief A fresh fake: gates open, every exchange answered in 5ms. */
 static void fake_reset(ntun_t *t)
@@ -654,7 +662,8 @@ static void sink_tun(const rcnode_tun_t *t)
 }
 
 static const node_srv_sink_t k_sink = { sink_ka, sink_stop, sink_arm, sink_safe, NULL, NULL,
-                                        sink_chan, NULL, sink_tun, NULL, NULL, NULL, NULL };
+                                        sink_chan, NULL, sink_tun, NULL, NULL, NULL,
+                                        NULL, NULL };
 
 /** @brief A node linked at @p t0, the all-off writes done. */
 static void linked(uint32_t t0)
@@ -722,8 +731,58 @@ TEST_CASE(the_stop_flag_in_a_tunnel_write_latches_stop_before_the_batch)
     CHECK(s_pol.off_owed);
 }
 
+/** @brief One write of a page's first register: its status. */
+static uint8_t one_cmd(uint8_t page, uint16_t cmd, bool off_here)
+{
+    ntun_t t;
+    fake_reset(&t);
+    s_f.off_here = off_here;
+    link_msg_t m;
+    memset(&m, 0, sizeof m);
+    m.op = LINK_OP_WRITE;
+    m.page = page;
+    m.count = 4u;
+    m.seq = 1u;
+    m.regs[0] = cmd;
+    link_can_frame_t f[LINK_CAN_MAX_FRAMES];
+    CHECK_EQ(link_can_encode(&m, f, LINK_CAN_MAX_FRAMES), 1u);
+    rcnode_tun_t b = reads(1u);
+    b.f[0].id = f[0].id;
+    b.f[0].dlc = f[0].dlc;
+    memcpy(b.f[0].data, f[0].data, 8u);
+    rcnode_tans_t end;
+    CHECK(ntun_take(&t, &b, &end));
+    CHECK_EQ(run(&t, &end), NTUN_END);
+    return end.status;
+}
+
+/* After an OFF pressed on the node a session's command that switches its
+ * supply on does not reach the IOmcu; every other one does, LEAVE and CLOSE
+ * among them, which give the port back. */
+TEST_CASE(a_connect_on_its_way_ends_at_an_off_pressed_here)
+{
+    static const struct { uint8_t page; uint16_t ops; uint16_t on; } k[] = {
+        { LINK_PAGE_KST, 11u, (1u << LINK_KST_OP_ENTER) | (1u << LINK_KST_OP_REBOOT) },
+        { LINK_PAGE_HITEC, 9u, 1u << LINK_HITEC_OP_POWER },
+        { LINK_PAGE_ESC_WIRE, LINK_ESC_OP_COUNT, 1u << LINK_ESC_OP_ENTER },
+        { LINK_PAGE_YGE_PROG, LINK_YGE_OP_COUNT, 1u << LINK_YGE_OP_ENTER },
+        { LINK_PAGE_PROG, 8u, 0u },
+    };
+    for (unsigned i = 0u; i < sizeof k / sizeof k[0]; ++i) {
+        for (uint16_t op = 0u; op < k[i].ops; ++op) {
+            const uint16_t cmd = i == 0u ? LINK_KS_W_CMD_OF(op, 2u)
+                                 : i == 1u ? LINK_HT_W_CMD_OF(op, 2u) : op;
+            CHECK_EQ(one_cmd(k[i].page, cmd, false), RCNODE_TUN_DONE);
+            CHECK_EQ(one_cmd(k[i].page, cmd, true),
+                     (k[i].on & (1u << op)) != 0u ? RCNODE_TUN_CLOSED
+                                                  : RCNODE_TUN_DONE);
+        }
+    }
+}
+
 int main(void)
 {
+    RUN(a_connect_on_its_way_ends_at_an_off_pressed_here);
     RUN(every_allowed_range_is_open_at_both_ends_and_closed_beside);
     RUN(the_pages_the_node_judges_itself_and_an_unknown_page_are_closed);
     RUN(only_a_one_frame_read_or_write_runs);

@@ -6,6 +6,7 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include "servo_end_ask.h"
 #include "plane_int.h"
 
 #include <string.h>
@@ -17,7 +18,12 @@
 /** @brief Short name for the state in this file. */
 #define v pl_v
 
-/** @brief The control under a point; id NONE off every one. */
+/**
+ * @brief The control under a point; id NONE off every one.
+ * @param x the column, body pixels
+ * @param y the line, body pixels
+ * @return the first one there
+ */
 static plane_part_t part_at(int x, int y)
 {
     plane_part_t all[PL_PARTS_MAX];
@@ -35,7 +41,10 @@ bool pl_pressed(plane_ctl_id_t id, int arg)
     return v.press && v.down.id == (uint8_t)id && v.down.arg == arg;
 }
 
-/** @brief A plane of the list opens; a damaged one says why it does not. */
+/**
+ * @brief A plane of the list opens; a damaged one says why it does not.
+ * @param row the row on the page, from 0; one past the last does nothing
+ */
 static void row_tapped(int row)
 {
     uint8_t n = 0u;
@@ -51,7 +60,13 @@ static void row_tapped(int row)
     plane_ctl_ask_open(e[i].name);
 }
 
-/** @brief A list's page turned, round at either end. */
+/**
+ * @brief A list's page turned, round at either end.
+ * @param page the page, from 0; it is moved
+ * @param count the list's rows
+ * @param rows the rows a page shows
+ * @param by +1 or -1
+ */
 static void turn(int16_t *page, int count, int rows, int by)
 {
     const int pages = (count + rows - 1) / rows;
@@ -60,7 +75,10 @@ static void turn(int16_t *page, int count, int rows, int by)
     }
 }
 
-/** @brief A count's button. */
+/**
+ * @brief A count's button.
+ * @param arg plane_count_arg()'s: the count and its value
+ */
 static void count_tapped(int arg)
 {
     plane_t *p = plane_ctl_edit();
@@ -85,7 +103,7 @@ static void select_open(void)
 /** @brief SAVE. */
 static void save_tapped(void)
 {
-    if (!plane_ctl_dirty() || plane_ctl_saving()) {
+    if (!plane_ctl_dirty() || plane_ctl_saving() || plane_ctl_moving()) {
         return;
     }
     pl_save(false);
@@ -94,7 +112,9 @@ static void save_tapped(void)
 /** @brief BATCH: the choice of the run, for a saved plane. */
 static void batch_tapped(void)
 {
-    if (plane_ctl_dirty() || plane_ctl_saving()) {
+    if (plane_ctl_moving()) {
+        ui_action_refused(TR(PL_CREATING));
+    } else if (plane_ctl_dirty() || plane_ctl_saving()) {
         ui_action_refused(TR(PB_SAVE_FIRST));
     } else if (plane_batch_order(plane_ctl_plane(), PLANE_RUN_LIMIT_RUN,
                                  pl_ports(), NULL) == 0u) {
@@ -118,7 +138,10 @@ static void bind_open(void)
     settings_screen_open_on(SET_CAT_WIRELESS, WL_ENTRY_SRV);
 }
 
-/** @brief A row of the list that covers the page. */
+/**
+ * @brief A row of the list that covers the page.
+ * @param row the row on the page shown, from 0
+ */
 static void pop_row(int row)
 {
     const int i = v.pop_page * PL_POP_ROWS + row;
@@ -162,8 +185,7 @@ static void discard(void)
         pl_go(PLANE_PAGE_PLANE);    /* the plane keeps it, unsaved */
         return;
     }
-    plane_ctl_drop();
-    pl_go(PLANE_PAGE_LIST);
+    pl_go_on_list();
 }
 
 /** @brief The right button of a question without a hold. */
@@ -183,8 +205,11 @@ static void keep(void)
     }
 }
 
-/** @brief A control of the lists and the questions. @return false for one
- *         of the page's. */
+/**
+ * @brief A control of the lists and the questions.
+ * @param p the control tapped
+ * @return false for one of the page's.
+ */
 static bool act_pop(const plane_part_t *p)
 {
     switch ((plane_ctl_id_t)p->id) {
@@ -202,6 +227,7 @@ static bool act_pop(const plane_part_t *p)
         pb.leave_after = false;
         v.leave_after = false;
         v.creating = false;
+        v.want[0] = '\0';
         pl_pop_close();
         return true;
     case PLANE_C_DISCARD:
@@ -215,14 +241,25 @@ static bool act_pop(const plane_part_t *p)
     }
 }
 
-/** @brief Whether a control changes the new plane or drops it. */
+/**
+ * @brief Whether a control changes the plane of SETUP, drops it or leaves
+ *         it while the card has it in hand.
+ * @param id the control, a plane_ctl_id_t
+ * @return true when it is refused then
+ */
 static bool changes_new(uint8_t id)
 {
     return id == (uint8_t)PLANE_C_NAME || id == (uint8_t)PLANE_C_COUNT
-           || id == (uint8_t)PLANE_C_TARGET || id == (uint8_t)PLANE_C_CANCEL;
+           || id == (uint8_t)PLANE_C_TARGET || id == (uint8_t)PLANE_C_CANCEL
+           || id == (uint8_t)PLANE_C_RENAME || id == (uint8_t)PLANE_C_DELETE
+           || (id == (uint8_t)PLANE_C_CREATE && plane_ctl_moving());
 }
 
-/** @brief A control of LIST, TYPE and SETUP. @return false for another's. */
+/**
+ * @brief A control of LIST, TYPE and SETUP.
+ * @param p the control tapped
+ * @return false for another's.
+ */
 static bool act_new(const plane_part_t *p)
 {
     if (pl_locked() && changes_new(p->id)) {
@@ -263,6 +300,10 @@ static bool act_new(const plane_part_t *p)
     case PLANE_C_TARGET:
         pl_pop_open(PLANE_POP_TARGET);
         return true;
+    case PLANE_C_RENAME:
+    case PLANE_C_DELETE:
+        pl_move_tapped((plane_ctl_id_t)p->id);
+        return true;
     case PLANE_C_CREATE:
         pl_create();
         return true;
@@ -271,7 +312,10 @@ static bool act_new(const plane_part_t *p)
     }
 }
 
-/** @brief A control of PLANE and ANGLES. */
+/**
+ * @brief A control of PLANE and ANGLES.
+ * @param p the control tapped; another page's does nothing
+ */
 static void act_plane(const plane_part_t *p)
 {
     switch ((plane_ctl_id_t)p->id) {
@@ -324,8 +368,11 @@ static void act_plane(const plane_part_t *p)
     }
 }
 
-/** @brief An event for the keyboard or the keypad. @return Whether one is
- *         open. */
+/**
+ * @brief An event for the keyboard or the keypad.
+ * @param evt the event, body pixels
+ * @return Whether one is open.
+ */
 static bool keys_event(const touch_event_t *evt)
 {
     if (v.pop == (uint8_t)PLANE_POP_KEYS) {
@@ -358,12 +405,19 @@ void pl_event(const touch_event_t *evt)
         return;
     }
     const int x = evt->point.x, y = evt->point.y;
-    if (evt->type == TOUCH_EVENT_DOWN) {
+    if (evt->type == TOUCH_EVENT_DOWN && pl_stops_at(x, y) && pb_stop()) {
         /* A run stops on the press, whatever other fingers hold. */
-        if (pl_stops_at(x, y) && pb_stop()) {
-            ++v.rev;
-            return;
-        }
+        ++v.rev;
+        return;
+    }
+    /* LIMIT RUN's question on an end, over the drawing. */
+    if (pb.ask && pb.asked.kind == SERVO_ASK_END && !v.press
+        && ea_event(evt, pb_ask_area())) {
+        ++v.rev;
+        return;
+    }
+    if (evt->type == TOUCH_EVENT_DOWN) {
+        pb_fine_touch();
         if (v.press && evt->point.id != v.press_id) {
             return;                 /* one contact at a time; a DOWN of its
                                        own means that its UP went missing */
@@ -377,9 +431,11 @@ void pl_event(const touch_event_t *evt)
         if (v.down.id == (uint8_t)PLANE_C_HOLD) {
             (void)pb_press();
         }
-        if (v.down.id == (uint8_t)PLANE_C_KEEP
-            && v.pop == (uint8_t)PLANE_POP_CHANGED) {
-            ui_hold_begin(&v.hold, TX_PL_HINT_OVERWRITE);
+        pb_fine_press(v.down.id);
+        if (v.down.id == (uint8_t)PLANE_C_KEEP && pl_asks_hold()) {
+            ui_hold_begin(&v.hold, v.pop == (uint8_t)PLANE_POP_DELETE
+                                       ? TX_PL_HINT_DELETE
+                                       : TX_PL_HINT_OVERWRITE);
         }
         ++v.rev;
         return;
@@ -392,6 +448,7 @@ void pl_event(const touch_event_t *evt)
         if (!on) {
             (void)ui_hold_leave(&v.hold);
             (void)ui_hold_leave(&pb.hold);
+            pb_fine_leave();
         }
         return;
     }
@@ -399,8 +456,7 @@ void pl_event(const touch_event_t *evt)
         return;
     }
     const plane_part_t p = v.down;
-    const bool held = p.id == (uint8_t)PLANE_C_KEEP
-                      && v.pop == (uint8_t)PLANE_POP_CHANGED;
+    const bool held = p.id == (uint8_t)PLANE_C_KEEP && pl_asks_hold();
     v.press = false;
     v.down.id = (uint8_t)PLANE_C_NONE;
     ++v.rev;
@@ -410,6 +466,9 @@ void pl_event(const touch_event_t *evt)
     }
     if (p.id == (uint8_t)PLANE_C_HOLD) {
         (void)ui_hold_end(&pb.hold, evt, p.r);
+        return;
+    }
+    if (pb_fine_up(&p, evt)) {
         return;
     }
     if (on && touch_event_is_tap_up(evt) && !act_pop(&p) && !pb_act(&p)

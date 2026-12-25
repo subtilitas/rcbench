@@ -241,11 +241,14 @@ static inline void h_bench(void)
 }
 
 /* The horn for the command: the register of the commanded side, its share of
- * the way to the full-travel pulse. */
+ * the way to the full-travel pulse.  A family without those pulses, KST,
+ * has the horn where the command is. */
 static inline uint16_t h_horn(void)
 {
     uint16_t p[3];
-    (void)servo_limrun_family_pulses(h.cfg.family, p);
+    if (!servo_limrun_family_pulses(h.cfg.family, p)) {
+        return h.cmd;
+    }
     const float n = (float)p[SERVO_LIMRUN_P_NEUTRAL] / 10.0f;
     const bool low = (float)h.cmd < n;
     const float span = low ? n - (float)p[SERVO_LIMRUN_P_LOWER] / 10.0f

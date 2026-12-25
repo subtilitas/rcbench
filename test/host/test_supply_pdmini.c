@@ -86,6 +86,27 @@ static void pd_at(int r, ui_sl_part_t part, int *x, int *y)
 #define PD_VALUE(r) pd_tap((r), UI_SL_PART_VALUE)
 #define PD_PLUS(r)  pd_tap((r), UI_SL_PART_PLUS)
 
+/**
+ * @brief Whether list row @p at draws a line in the warning colour, as a
+ *        locked row draws its reason.
+ * @param at the row, shown
+ * @return true when a pixel of it is
+ */
+static bool row_warns(int at)
+{
+    const gfx_rect_t r = ui_setlist_row_rect(supply_settings_list(), at);
+
+    scr->render(&cv, 0);
+    for (int y = r.y; y < r.y + r.h; ++y) {
+        for (int x = r.x; x < r.x + r.w; ++x) {
+            if (fb[(size_t)y * UI_PANEL_W + (size_t)x] == UI_WARN) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
 /** @brief SUPPLY's list at the PD mini's heading, on a fresh bench. */
 static void on_tab(void)
 {
@@ -170,8 +191,16 @@ TEST_CASE(limits_reset_leaves_the_wiring)
     const int row = supply_settings_modreset_row();
     show_row(row);
     const gfx_rect_t r = ui_setlist_row_rect(supply_settings_list(), row);
-    tap(r.x + r.w / 2, r.y + r.h / 2);
     supply_cmd_t c;
+    /* Under a port's hold, in the gap of its power cycle too, the row takes
+     * no press and says who holds the supply. */
+    supply_screen_set_held(SUPPLY_HOLD_HITEC, true);
+    tap(r.x + r.w / 2, r.y + r.h / 2);
+    CHECK(!supply_screen_poll_cmd(&c));
+    CHECK(row_warns(row));
+    supply_screen_set_held(SUPPLY_HOLD_HITEC, false);
+    CHECK(!row_warns(row));
+    tap(r.x + r.w / 2, r.y + r.h / 2);
     CHECK(supply_screen_poll_cmd(&c));
     CHECK(c.module_reset);
     CHECK_EQ(settings_get_int(SET_PDMINI_TX), 8);
@@ -179,12 +208,12 @@ TEST_CASE(limits_reset_leaves_the_wiring)
 
     /* RESET SUPPLY: under a port's hold the wiring stays. */
     settings_set(SET_SUPPLY_V_MAX, 9.0f);
-    supply_screen_set_port_held(true);
+    supply_screen_set_held(SUPPLY_HOLD_KST, true);
     tap(SU_LIST_RESET_X, SU_LIST_STRIP_Y);
     CHECK_NEAR(settings_get(SET_SUPPLY_V_MAX),
                settings_def(SET_SUPPLY_V_MAX)->def, 1e-6f);
     CHECK_EQ(settings_get_int(SET_PDMINI_TX), 8);
-    supply_screen_set_port_held(false);
+    supply_screen_set_held(SUPPLY_HOLD_KST, false);
     tap(SU_LIST_RESET_X, SU_LIST_STRIP_Y);
     CHECK_EQ(settings_get_int(SET_PDMINI_TX),
              (int)settings_def(SET_PDMINI_TX)->def);
@@ -371,11 +400,11 @@ TEST_CASE(no_row_changes_while_an_on_is_on_its_way)
 TEST_CASE(no_row_changes_while_a_port_holds_the_supply)
 {
     lock_case();
-    supply_screen_set_port_held(true);
+    supply_screen_set_held(SUPPLY_HOLD_KST, true);
     press_everything();
     WIRING_KEPT();
     CHECK_EQ(wiring_edits(), 0);
-    supply_screen_set_port_held(false);
+    supply_screen_set_held(SUPPLY_HOLD_KST, false);
     PD_PLUS(0);
     CHECK_EQ(settings_get_int(SET_PDMINI_EN), 0);
     off_tab();
@@ -414,10 +443,10 @@ TEST_CASE(a_refused_press_says_why_on_the_band)
     PD_PLUS(1);
     CHECK_STR_EQ(ui_router_alert(), TR(SUP_PD_LOCK_ON));
     supply_screen_set_output(false);
-    supply_screen_set_port_held(true);
+    supply_screen_set_held(SUPPLY_HOLD_KST, true);
     PD_PLUS(1);
     CHECK_STR_EQ(ui_router_alert(), TR(SUP_PD_LOCK_PORT));
-    supply_screen_set_port_held(false);
+    supply_screen_set_held(SUPPLY_HOLD_KST, false);
     s_armed = true;
     PD_PLUS(1);
     CHECK_STR_EQ(ui_router_alert(), TR(MO_SET_SAFE_ONLY));
@@ -458,7 +487,7 @@ TEST_CASE(a_lock_ends_the_keypad_and_the_press_under_way)
         if (how == 0) {
             supply_screen_set_output(true);
         } else if (how == 1) {
-            supply_screen_set_port_held(true);
+            supply_screen_set_held(SUPPLY_HOLD_KST, true);
         } else {
             s_armed = true;
         }

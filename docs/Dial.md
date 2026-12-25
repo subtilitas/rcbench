@@ -157,7 +157,7 @@ sums in `SHA256SUMS`.
 
    ```bash
    python -m esptool --chip esp32s3 -p /dev/ttyACM0 -b 460800 \
-     write-flash 0x0 rcbench-dial-merged-0.24.1-rc6.bin
+     write-flash 0x0 rcbench-dial-merged-0.24.1-rc7.bin
    ```
 
    esptool 5 spells the command `write-flash`; esptool 4 `write_flash`.
@@ -267,7 +267,7 @@ it are done, its card holds the same hold
 ([Screens, The steps](Screens.md#the-steps)).
 
 1. The Dial is bound and linked, and the bench is SAFE. The row shows
-   `Dial: 0.23.18. Release: 0.24.1-rc6.` and `HOLD 2s TO UPDATE THE DIAL`.
+   `Dial: 0.23.18. Release: 0.24.1-rc7.` and `HOLD 2s TO UPDATE THE DIAL`.
 2. The 2s hold ends the Dial's knob link. The panel connects to the Dial's
    update service and sends BEGIN: kind DIAL, size, version and the
    image's SHA-256.
@@ -445,7 +445,7 @@ While the Dial is linked and the bench is SAFE, it navigates these screens:
 
 | Screen | Items, in turn order |
 | --- | --- |
-| the menu | its 8 tiles, row by row |
+| the menu | its 7 tiles, row by row |
 | SETUP's tiles | the tiles, then SAVE while a save is offered |
 | a SETUP list | its rows, then RESET and SAVE; on SENSORS and WIRELESS the entries on the left first; none while a row's keyboard is open |
 | SERVO | the 8 tiles, then SETTINGS; the open SETTINGS list as a SETUP list |

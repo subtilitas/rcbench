@@ -80,6 +80,26 @@ void limrun_row_take(servo_limrun_t *r, uint16_t pulse_us, uint16_t mv)
     w->angle_ok = r->enc_valid;
     w->deg      = r->enc_valid ? r->enc_deg : 0.0f;
 }
+/** @brief The pair of `info` for a servo that no programmer read. */
+#define UNREAD_WORD "values=not read"
+
+/**
+ * @brief UNREAD_WORD as a pair of its own after what @p cell holds.  Left out
+ *        where the cell then passes SERVO_RUN_INFO_MAX, which no reader
+ *        takes; the report says it all the same.
+ * @param cell the `info` cell so far, terminated
+ * @param n    its size, bytes
+ */
+static void unread_word(char *cell, size_t n)
+{
+    const size_t used = strlen(cell);
+    const size_t need = used + sizeof("&" UNREAD_WORD);
+    if (need <= SERVO_RUN_INFO_MAX && need <= n) {
+        snprintf(&cell[used], n - used, "%s" UNREAD_WORD,
+                 used != 0u ? "&" : "");
+    }
+}
+
 
 bool servo_limrun_csv_line(const servo_limrun_t *r, unsigned idx, char *buf,
                            size_t n)
@@ -109,13 +129,34 @@ bool servo_limrun_csv_line(const servo_limrun_t *r, unsigned idx, char *buf,
     if (w->state == SERVO_LIMRUN_ROW_BOUND) {
         snprintf(end, sizeof(end), "%u", (unsigned)w->end_us);
     }
-    /* The run's description, info, on the first row and empty after. */
+    /* The run's description, info, on the first row; on the row that found
+     * an end judged for its place, that end's share and what became of
+     * it; on the last row of a run cut short what ended it. */
+    char info[SERVO_TEST_LINE_MAX];
+    snprintf(info, sizeof(info), "%s", idx == 1u ? r->cfg.info : "");
+    if (idx == 1u && r->unread) {
+        unread_word(info, sizeof(info));
+    }
+    for (uint8_t s = 0; s < 2u; ++s) {
+        const servo_limrun_end_t *e = &r->end[s];
+        if (e->judged && e->row == idx) {
+            const size_t u = strlen(info);
+            snprintf(&info[u], sizeof(info) - u, "%s%u%% of the travel, %s",
+                     u != 0u ? " " : "", (unsigned)e->pct,
+                     servo_str_in(NULL, servo_limrun_end_str(r, s)));
+        }
+    }
+    if (idx == r->rows_n
+        && (r->verdict == SERVO_LIMRUN_ABORTED || r->return_cut)) {
+        servo_run_end_word(info, sizeof(info),
+                           servo_str(servo_limrun_why_str(r)));
+    }
     snprintf(buf, n, "%u;%u;%s;%u;%.3f;%.2f;%s;%s;%.3f;%s;%s;%s", idx,
              (unsigned)w->search, w->side == SERVO_LIMRUN_HI ? "HIGH" : "LOW",
              (unsigned)w->pulse_us, (double)w->ma / 1000.0,
              (double)w->mv / 1000.0, deg,
              k_state[w->state <= SERVO_LIMRUN_ROW_BOUND ? w->state : 0u],
              (double)w->free_ma / 1000.0, thr, end,
-             idx == 1u ? r->cfg.info : "");
+             info);
     return true;
 }

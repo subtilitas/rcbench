@@ -17,6 +17,7 @@
  * iomcu_yge.c    the YGE_PROG and YGE_DATA pages and the port's way there and back
  * iomcu_rx.c     the RX_CTL and RX_DATA pages and the port's way there and back
  * iomcu_sbus.c   the SBUS_CTL page
+ * iomcu_board.c  the BOARD page, the rbmod carrier's version
  * iomcu_sense.c  SUPPLY, SENSE, SERVO_SENSE, SERVO_WIN, SENSE_MAP,
  *                SENSE_WIN_A, SENSE_WIN_B and SENSE_LIMIT
  * iomcu_tone.c   the TONE page and the phase tap's capture
@@ -951,6 +952,27 @@ void sbus_read(void *ctx, uint8_t off, uint8_t n, uint16_t *out);
  * @return 0, or a link_nack_t.
  */
 uint8_t sbus_write(void *ctx, uint8_t off, uint8_t n, const uint16_t *in);
+
+/* iomcu_board.c: board 2 only */
+/**
+ * @brief Reads BOARD: the carrier's version.
+ * @param ctx Unused.
+ * @param off First register.
+ * @param n   Registers.
+ * @param out Receives them.
+ */
+void board_rev_read(void *ctx, uint8_t off, uint8_t n, uint16_t *out);
+/**
+ * @brief Writes BOARD: the programming ports go to that version's pins and
+ *        the record is saved.
+ * @param ctx The iomcu_state_t.
+ * @param off First register.
+ * @param n   Registers.
+ * @param in  Their values.
+ * @return 0, or a link_nack_t; refused, everything is as before but PROG's
+ *         PWM and TARGET, which a refusal by the silicon leaves at 0.
+ */
+uint8_t board_rev_write(void *ctx, uint8_t off, uint8_t n, const uint16_t *in);
 
 /* iomcu_hitec.c */
 /**

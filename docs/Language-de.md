@@ -58,7 +58,7 @@ passen.
   der Sweep-Knopf eines angehaltenen Sweeps, ist ein Zustand und nicht die
   Bedienung und heißt PAUSIERT; PAUSE, die Bedienung, bleibt Englisch.
 - Die Seitentitel: MOTOR & ESC, SERVO, SUPPLY, RECEIVER, LOGS, SETUP,
-  BATTERY, BALANCE, OUTPUTS, SENSORS, SD CARD, WI-FI, FILES, UPDATES, UPDATE,
+  BALANCE, OUTPUTS, SENSORS, SD CARD, WI-FI, FILES, UPDATES, UPDATE,
   PANEL UPDATE, SERVO NODE, ABOUT, BACKUP, LAYOUT, SEARCH, SETUP CODE,
   IOMCU, PLANE, KST, HITEC, und LIVE, SWEEP, TEST, LIMIT RUN und RUDDER
   von SERVO; RUDDER AUTO heißt RUDER AUTO. Der Lauf selbst
@@ -145,7 +145,7 @@ entfernt, senkt `tools/check_texts.py --update` die Zahlen.
 | output | Ausgang | | |
 | channel | Kanal | | |
 | input, wiring | Eingang, Anschlüsse | der Eingang eines Netzteils; die Anschlüsse des PD mini | |
-| pack, cell, spread | Akku, Zelle, Unterschied | der Unterschied ist der zwischen den Zellen | |
+| pack, cell | Akku, Zelle | | |
 | device under test | Prüfling | | |
 | model | Modell | ein Flugmodell, ein ESC-Produkt | |
 | terminator, branch | Abschluss, Stichleitung | eines Busses | |
@@ -458,7 +458,7 @@ Konfliktmarkierungen stehen.
 python3 tools/render_ui.py --fit
 ```
 
-baut den Renderer mit `GFX_TEXT_TRACE`, zeichnet alle 1145 Ansichten auf
+baut den Renderer mit `GFX_TEXT_TRACE`, zeichnet mehr als 1.000 Ansichten auf
 Englisch und auf Deutsch und schlägt fehl, wenn ein Text in einer der beiden
 Sprachen
 
@@ -517,8 +517,8 @@ ein Wort mit einer Beschriftung der Oberfläche teilen.
 
 ## Eine Sprache hinzufügen
 
-Eine Sprache ist eine weitere Spalte in jedem Eintrag der Tabelle: 6.363
-Einträge mit ID und 141 Optionen, 10 davon mit leerem Englisch.
+Eine Sprache ist eine weitere Spalte in jedem Eintrag der Tabelle: mehr
+als 6.000 Einträge mit ID und mehr als 100 Optionen, einige davon mit leerem Englisch.
 
 1. Ergänze die Spalte in jedem Eintrag von `shared/text/include/ui_text.def`
    und den Parameter in jedem Makro, das eine Spalte liest: 8

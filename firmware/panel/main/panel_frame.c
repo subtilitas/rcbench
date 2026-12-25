@@ -34,12 +34,14 @@
 #include "outputs_screen.h"
 #include "overview_screen.h"
 #include "panel.h"
+#include "panel_band.h"
 #include "panel_cu_images.h"
 #include "panel_la.h"
 #include "balance_screen.h"
 #include "panel_ang.h"
 #include "panel_pair.h"
 #include "panel_node_note.h"
+#include "panel_servo_orig.h"
 #include "panel_rio_bind.h"
 #include "panel_srv.h"
 #include "panel_bal.h"
@@ -402,7 +404,13 @@ void panel_frame_loop(void)
              * SERVO PWM, and its pulse only with the PROG 5V on
              * (prog_choice.h); the settings as they are elsewhere. */
             prog_choice_set_far_minor(far_minor());
-            prog_choice_tick();
+            /* The carrier's version first: it renumbers the ports. */
+            if (board_rev_frame(armed_now || arm_live_or_coming() || supply_now
+                                || supplies_live_or_coming())) {
+                settings_screen_invalidate();
+                outputs_screen_invalidate();
+            }
+            prog_choice_tick(now_ms());
             prog_node_frame();
             atomic_store(&s_prog_want_target,
                          (unsigned)prog_choice_want_target());
@@ -435,6 +443,7 @@ void panel_frame_loop(void)
             sensors_rows_set_status((uint16_t)atomic_load(&s_sense_parts));
             sensors_rows_set_i228((sens_part_t)atomic_load(&s_sense_i228));
             sensors_rows_set_limits((uint16_t)atomic_load(&s_sense_limits));
+            servo_screen_set_position_ms(servo_link_position_ms());
             if (servo_link_take_sweep_refused()) {
                 servo_screen_sweep_refused();
             }
@@ -731,6 +740,7 @@ void panel_frame_loop(void)
         bench       = s_snap.bench;
         link_up     = s_snap.link_up;
         faults      = s_snap.faults;
+        const bench_loss_t lost = s_snap.lost;
         link_errors = s_snap.link_errors;
         link_refused = s_snap.link_refused;
         mcu_temp_c  = s_snap.mcu_temp_c;
@@ -750,7 +760,8 @@ void panel_frame_loop(void)
                                    alert_taken, withdrawn);
         /* After the alert, which it follows: an update's end. */
         ui_router_set_success_long(have_done ? done : NULL);
-        /* A servo test ends when the link goes. */
+        /* A servo test ends when the link goes, and a start by its counts. */
+        servo_screen_set_lost(lost.links, lost.faults);
         servo_screen_set_link(link_up);
         /* The armed state this frame acted on, read before the touch was
          * dispatched; the band shows what the screens were told. */
@@ -803,6 +814,7 @@ void panel_frame_loop(void)
         (void)scan_flow_pull(panel_scan_has_line, panel_scan_take_line);
         scan_flow_tick(now_ms(), &status);
         scan_flow_status(&status);
+        panel_band_supply(status.supply);
         ui_router_set_status(&status);
         {
             /* The Dial's view and commands, and the screen model its
@@ -1061,6 +1073,10 @@ void panel_frame_loop(void)
             flash_gate_open(arm_live_or_coming(), supplies_live_or_coming());
         const bool committed = settings_save_tick(quiet && !atomic_load(&s_artbusy)
                                                   && !atomic_load(&s_keeping));
+        /* What servos held before a failed run, when the settings did not
+         * write in this frame. */
+        panel_servo_orig_frame(quiet && !committed && !atomic_load(&s_artbusy)
+                               && !atomic_load(&s_keeping));
         /* And the settings backup: a save to NVS just made is copied to
          * the card, by the logger task (panel_sbk.h).  ARMED as the flash
          * save's gate reads it, now: an ARM the router queued this frame,

@@ -2,7 +2,8 @@
  * @file
  * @brief The batch of the PLANE screen: its driver, plane_batch_run.c, which
  *        ties the steps (plane_batch.h) to the runs (servo_run.h);
- *        what a run needs, plane_batch_ready.c; the card (plane_ctl.h),
+ *        what a run needs, plane_batch_ready.c; FINE CENTER,
+ *        plane_batch_fine.c; the card (plane_ctl.h),
  *        plane_batch_card.c; the reasons in words, plane_batch_why.c;
  *        its controls, plane_batch_parts.c; the drawing,
  *        plane_batch_draw.c.  Private to shared/ui/plane.
@@ -23,6 +24,7 @@
 
 #include "plane_batch.h"
 #include "plane_batch_file.h"
+#include "plane_fine_int.h"
 #include "plane_int.h"
 #include "servo_run.h"
 
@@ -34,6 +36,8 @@
 /** @brief A standard servo's highest supply, 0.1V: a TEST past it is named
  *         before the hold. */
 #define PB_STD_DV 60u
+/** @brief What every run but TEST feeds a servo with, 0.1V. */
+#define PB_RUN_DV 50u
 /** @brief How long a row's port waits to be ready before the hold is asked
  *         again, ms. */
 #define PB_NEXT_MS 2500
@@ -64,7 +68,8 @@ typedef struct {
     char        value[32]; /**< the tag's text                          */
     char        why[128];  /**< the whole reason, "" for a row met      */
     bool        bad;       /**< it keeps the hold back                  */
-    bool        warn;      /**< to be looked at                         */
+    bool        warn;      /**< to be looked at: amber                  */
+    bool        waits;     /**< with bad: it ends by itself, so amber   */
     bool        keep;      /**< it stays when the card is short of room */
 } pb_check_t;
 
@@ -92,6 +97,8 @@ typedef struct {
     float         beat_s;   /**< to the next, s                          */
     bool          ran;      /**< the step's run was started              */
     ui_hold_t     hold;     /**< CENTER's and GO's hold                  */
+    char          feed[32]; /**< what SUPPLY says of the voltages now    */
+    char          held[32]; /**< and said as the hold began              */
     servo_run_status_t st;  /**< the run's state                         */
     bool          ask;      /**< @c asked waits for a person             */
     servo_run_ask_t asked;  /**< what it asks                            */
@@ -105,6 +112,9 @@ typedef struct {
     uint8_t       set_axis; /**< the node's axis the configuration reads,
                                  then the one next to the hinge line     */
     float         turn_deg; /**< the first move's turn about that line, ° */
+    bool          line;     /**< the run reads the angle about the hinge
+                                 line                                     */
+    float         off_deg;  /**< that line off the node's axis, °        */
     float         steep_s;  /**< the node answered too far off level for an
                                  angle within the last second of the run:
                                  counts down, s                          */
@@ -123,6 +133,7 @@ typedef struct {
     bool          leave_after; /**< BATCH is left once it is saved       */
     uint8_t       saving;   /**< a pb_save_t                             */
     uint8_t       failed;   /**< plane_st_t of the last failure; OK none */
+    plane_fine_view_t fine; /**< FINE CENTER's page over the step's      */
 } pb_t;
 
 /** @brief The one instance, plane_batch_run.c's. */
@@ -135,6 +146,9 @@ plane_step_t pb_step(void);
 /** @brief The row of the position the step is about.  @return It; the first
  *         one's for none. */
 plane_row_t *pb_row_now(void);
+/** @brief A servo whose values are back in it (servo_run_put_back()) is no
+ *         longer to be restored.  @return whether a row changed */
+bool pb_put_back(void);
 /** @brief The configuration went under the run: an error's end. */
 void pb_run_lost(void);
 /** @brief Off the page: what runs ends, the bench SAFE. */
@@ -184,6 +198,41 @@ void pb_forget(void);
 /** @brief The direction of the position now: what a person said in the run,
  *         else the plane's.  @return It; not known for none. */
 const plane_learned_t *pb_way_now(void);
+/* --------------------------------------------------- plane_batch_fine.c */
+
+/** @brief Which way a KST servo's center turns it; SERVO_FINE_KST_SIGN until
+ *         this is called.  With SERVO_FINE_SIGN_NONE no batch has a FINE
+ *         CENTER.  @param sign A servo_fine_sign_t. */
+void pb_fine_sign(uint8_t sign);
+/** @brief The positions that have a FINE CENTER still to come, to the
+ *         steps. */
+void pb_fine_want(void);
+/** @brief Whether the step is FINE CENTER's.  @return true then */
+bool pb_fine_step(void);
+/** @brief FINE CENTER's part of a configuration.  @param c Receives it. */
+void pb_fine_cfg(servo_run_cfg_t *c);
+/** @brief Its hold has started it, or another step came: what the last run
+ *         showed goes. */
+void pb_fine_began(void);
+/** @brief The frame: its page, a held key and the page's hold.
+ *  @param dt_s The frame's time, s. */
+void pb_fine_tick(float dt_s);
+/** @brief A finger on the panel, anywhere: the time without one starts
+ *         anew. */
+void pb_fine_touch(void);
+/** @brief A press on a control.  @param id The control. */
+void pb_fine_press(uint8_t id);
+/** @brief The finger slid off its control. */
+void pb_fine_leave(void);
+/** @brief A finger lifted.  @param p The control it was on.
+ *  @param evt The event.  @return whether the control was one of the holds */
+bool pb_fine_up(const plane_part_t *p, const touch_event_t *evt);
+/** @brief A tap.  @param id The control.  @return false for another's */
+bool pb_fine_act(uint8_t id);
+/** @brief The run is over: its end to the steps, the row and the card.
+ *  @param ended How. */
+void pb_fine_over(plane_ended_t ended);
+
 /* --------------------------------------------------- plane_batch_card.c */
 
 /** @brief RUNS opens: the plane's last batch is read. */
@@ -256,9 +305,37 @@ void pb_rows_tick(void);
  *  @param code servo_run_code_t's or plane_why_t's.
  *  @return The text; "" for 0. */
 const char *pb_why_what(uint16_t code);
+/** @brief Where LIMIT RUN's question on an end shows: over the drawing of
+ *         the plane (servo_end_ask.h).  @return The rectangle. */
+static inline gfx_rect_t pb_ask_area(void)
+{
+    return gfx_rect_make(PL_X, PL_Y, PL_LW, PL_CH);
+}
+/** @brief A row's reason in words; an end a person left as it is by its name
+ *         and its share.
+ *  @param r The row.  @param buf Room for the words.  @param n Its size.
+ *  @return The text, not always in @p buf; "" for no reason. */
+const char *pb_why_row(const plane_row_t *r, char *buf, size_t n);
 /** @brief What to check then, 84 cells.
  *  @param code See pb_why_what().  @return The text; "" for 0. */
 const char *pb_why_check(uint16_t code);
+/** @brief Whether a row's ends are of a servo that no programmer read: LIMIT
+ *         RUN with SEARCH ONLY searches it over the batch's pulses.
+ *  @param r The row.  @param kind The batch's plane_run_t.  @return true then */
+static inline bool pb_unread(const plane_row_t *r, uint8_t kind)
+{
+    return kind == (uint8_t)PLANE_RUN_LIMIT_RUN && r->ends && !r->ident.known;
+}
+/** @brief pb_why_check() for a servo on a port: on the carrier's J1 a servo
+ *         that was not seen, that does not answer or that moved nothing is
+ *         asked for by the port's slot first.
+ *  @param code See pb_why_what().
+ *  @param port The port, from 1; 0 not known.
+ *  @param node It is a servo node's.
+ *  @param buf  Room for the words.  @param n Its size, 128 at least.
+ *  @return The text, not always in @p buf; "" for 0. */
+const char *pb_why_check_at(uint16_t code, unsigned port, bool node, char *buf,
+                            size_t n);
 
 /* -------------------------------------------------- plane_batch_parts.c */
 
@@ -341,6 +418,17 @@ void pb_draw_accept(gfx_canvas_t *c);
 /** @brief A READY row more.  @param label its label  @param why its reason,
  *         NULL none  @param bad it keeps the hold back  @return the row */
 pb_check_t *pb_check(const char *label, const char *why, bool bad);
+/** @brief A button over the card's foot, or half of one.
+ *  @param row 0 the lowest, 1 the one over it
+ *  @param half 0 the whole width, 1 its left half, 2 its right one
+ *  @return its place */
+gfx_rect_t pb_low(int row, int half);
+/** @brief The step's head: its place in the batch, the position, one line.
+ *  @param c the canvas  @param what the line  @param ink its colour */
+void pb_draw_head(gfx_canvas_t *c, const char *what, gfx_color_t ink);
+/** @brief The step's rows, as READY has them, from pb_check_rect(0) on.
+ *  @param c the canvas  @param y the first row's top */
+void pb_draw_checks(gfx_canvas_t *c, int y);
 /** @brief One line of text in a box.  @param c the canvas  @param x left
  *  @param y top  @param w width  @param t the text  @param f the face
  *  @param ink its colour */

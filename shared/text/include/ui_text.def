@@ -255,6 +255,28 @@ UI_TEXT(BH_RXPWM, 200,
 UI_TEXT(BH_RXPWM_OFF, 150,
     "RECEIVER switches it off. STOP, a lost link and a receiver line that stops switch it off too.",
     "RECEIVER schaltet es aus. STOP, ein verlorener Link und eine ausfallende Empfängerleitung schalten es ebenfalls aus.")
+/* One line of the box each, 60 cells: an output that is on, its voltage and
+ * what switches it off now: BH_SUPPLY_AT, the button by its own text and its
+ * screen's title, or STOP.  A servo node that brings no reading of its rail
+ * may be out of STOP's reach: it switches the rail off itself. */
+UI_TEXT(BH_SUPPLY_MAIN, 60,
+    "SUPPLY output: %s. Off: %s.",
+    "Ausgang SUPPLY: %s. Aus: %s.")
+UI_TEXT(BH_SUPPLY_PROG5V, 60,
+    "PROG ports: %s, not measured. Off: %s.",
+    "PROG-Ports: %s, ungemessen. Aus: %s.")
+UI_TEXT(BH_SUPPLY_NODE, 60,
+    "Servo node rail: %s. Off: %s.",
+    "Schiene Modul: %s. Aus: %s.")
+UI_TEXT(BH_SUPPLY_NODE_LOST, 60,
+    "Servo node: no rail value. It switches the rail off itself.",
+    "Modul: kein Wert der Schiene. Es schaltet sie selbst aus.")
+UI_TEXT(BH_SUPPLY_AT, 0,
+    "%s on %s",
+    "%s auf %s")
+UI_TEXT(BH_SUPPLY_LOST, 60,
+    "?: an output does not answer. It may be on.",
+    "?: Ein Ausgang antwortet nicht. Er kann ein sein.")
 UI_TEXT(BH_CLOCK, 0,
     "Shows the run time since switching to ARMED. At SAFE, the clock stops and keeps the last run time until the next ARM. It shows minutes and seconds, adding hours from 60min.",
     "Zeigt die Laufzeit seit dem Wechsel zu ARMED. Bei SAFE stoppt die Uhr und zeigt die letzte Laufzeit bis zum nächsten ARM. Anzeige in Minuten und Sekunden, ab 60min auch in Stunden.")
@@ -423,6 +445,9 @@ UI_TEXT(PAIR_ERR_ARM_WAIT, 94,
 UI_TEXT(PAIR_ERR_ARM_NACK, 94,
     "SERVO NODE ARM FAILED, ITS IOMCU REFUSED THE ARM: SAFE, ALL OUTPUTS OFF",
     "ARM DES SERVOMODULS FEHLGESCHLAGEN, IOMCU LEHNTE DEN ARM AB: SAFE, ALLE AUSGÄNGE AUS")
+UI_TEXT(PAIR_ERR_ARM_GRANT, 94,
+    "THE SERVO NODE NO LONGER HOLDS THIS RUN'S START: SAFE, ALL OUTPUTS OFF. HOLD START AGAIN",
+    "DAS SERVOMODUL HÄLT DEN START DIESES LAUFS NICHT MEHR: SAFE, ALLES AUS. START NEU HALTEN")
 UI_TEXT(PAIR_ERR_LEFT, 94,
     "THE SERVO NODE LEFT ARMED ON ITS OWN: SWITCHED TO SAFE, ALL OUTPUTS OFF",
     "DAS SERVOMODUL VERLIESS ARMED VON SELBST: AUF SAFE GESCHALTET, ALLE AUSGÄNGE AUS")
@@ -454,6 +479,9 @@ UI_TEXT(PAIR_ERR_THR_AGED, 94,
 UI_TEXT(NMOT_TWO_BOARDS, 94,
     "NO ARM: MOTOR OUTPUTS MUST BE ON ONE BOARD",
     "KEIN ARM: MOTORAUSGÄNGE MÜSSEN AUF EINER PLATINE LIEGEN")
+UI_TEXT(NMOT_MOVED, 94,
+    "NO ARM: THE MOTOR OUTPUTS CHANGED SINCE THE PRESS, SEE TARGET: HOLD ARM AGAIN",
+    "KEIN ARM: MOTORAUSGÄNGE SEIT DEM DRUCK GEÄNDERT, SIEHE ZIEL: ARM NEU HALTEN")
 UI_TEXT(NMOT_POLES, 94,
     "NO ARM: THE SERVO NODE HAS NOT TAKEN THE MOTOR'S POLE COUNT YET",
     "KEIN ARM: DAS SERVOMODUL HAT DIE POLZAHL DES MOTORS NOCH NICHT ÜBERNOMMEN")
@@ -478,6 +506,21 @@ UI_TEXT(NMOT_ERR_BOND, 94,
 UI_TEXT(NMOT_ERR_STALE, 94,
     "THE SERVO NODE'S MOTOR READINGS STOPPED: SWITCHED TO SAFE, ALL OUTPUTS OFF",
     "MOTORMESSWERTE DES SERVOMODULS BLIEBEN AUS: AUF SAFE GESCHALTET, ALLE AUSGÄNGE AUS")
+UI_TEXT(NMOT_ERR_GONE, 94,
+    "THE SERVO NODE'S MOTOR OUTPUTS WENT DURING ARM: SWITCHED TO SAFE, ALL OUTPUTS OFF",
+    "MOTORAUSGÄNGE DES SERVOMODULS BEI ARM WEG: AUF SAFE GESCHALTET, ALLE AUSGÄNGE AUS")
+UI_TEXT(NMOT_ERR_REFUSED, 94,
+    "THE SERVO NODE REFUSED THE THROTTLE: SWITCHED TO SAFE, ALL OUTPUTS OFF",
+    "DAS SERVOMODUL LEHNTE DAS GAS AB: AUF SAFE GESCHALTET, ALLE AUSGÄNGE AUS")
+UI_TEXT(NMOT_TO_ZERO, 94,
+    "THE MOTOR STAYS AT 0: THE SERVO NODE DID NOT FOLLOW. SET THE THROTTLE TO 0 FIRST",
+    "DER MOTOR BLEIBT BEI 0: DAS SERVOMODUL FOLGTE NICHT. ERST DAS GAS AUF 0 STELLEN")
+UI_TEXT(NMOT_OFF, 94,
+    "THE MOTOR STAYS AT 0: AN OFF WAS PRESSED ON THE SERVO NODE. GO SAFE, THEN ARM AGAIN",
+    "DER MOTOR BLEIBT BEI 0: AM SERVOMODUL WURDE AUS GEDRÜCKT. AUF SAFE, DANN NEU ARM")
+UI_TEXT(NMOT_STICK_0, 94,
+    "ESC STICK: THE STICK STAYS AT 0, THE SERVO NODE DID NOT FOLLOW: START THE RUN AGAIN",
+    "ESC STICK: DER KNÜPPEL BLEIBT BEI 0, DAS SERVOMODUL FOLGTE NICHT: LAUF NEU STARTEN")
 
 /* ------------------------------------------------------- keypads */
 UI_TEXT(KEYPAD_RANGE, 0,
@@ -607,9 +650,6 @@ UI_TEXT(OV_LOGS, 0,
 UI_TEXT(OV_SETUP, 0,
     "panel, pins, card, Wi-Fi",
     "Panel, Pins, Karte, WLAN")
-UI_TEXT(OV_BATTERY, 0,
-    "cells, iR, mAh",
-    "Zellen, iR, mAh")
 UI_TEXT(OV_BALANCE, 0,
     "vibration, phase",
     "Vibration, Phase")
@@ -650,9 +690,6 @@ UI_TEXT(HG_OV_SUPPLY, 0,
 UI_TEXT(HG_OV_RECEIVER, 0,
     "Shows what a receiver sends on S.BUS: 16 channels, the frame rate and the decoder's counters.",
     "Zeigt S.BUS-Daten eines Empfängers: 16 Kanäle, Frames pro Sekunde und die Zähler des Decoders.")
-UI_TEXT(HG_OV_BATTERY, 0,
-    "Shows how far each cell differs from the pack's average, and a verdict on the pack.",
-    "Zeigt die Abweichung jeder Zelle vom Mittelwert des Akkus und bewertet den Akku.")
 UI_TEXT(HG_OV_BALANCE, 0,
     "Finds where a propeller or fan needs mass, and shows where the two sensors go.",
     "Findet, wo ein Propeller oder Lüfter Masse braucht, und zeigt, wo die zwei Sensoren sitzen.")
@@ -1205,6 +1242,15 @@ UI_TEXT(PC_ENTRY, 44,
 UI_TEXT(PC_ROW, 30,
     "%s GPIO %u  5V FIXED",
     "%s GPIO %u  5V FEST")
+UI_TEXT(PC_NO_PIN, 60,
+    "PROG PORT %u HAS NO PIN: SET ONE ON OUTPUTS",
+    "PROG-PORT %u HAT KEINEN PIN: AUF OUTPUTS EINEN SETZEN")
+UI_TEXT(PC_NOT_PWM, 60,
+    "PROG PORT %u IS NOT SET TO SERVO PWM: SEE OUTPUTS",
+    "PROG-PORT %u STEHT NICHT AUF SERVO PWM: SIEHE OUTPUTS")
+UI_TEXT(PC_REFUSED, 60,
+    "PROG PORT %u: THE IOMCU REFUSES SERVO PWM ON IT",
+    "PROG-PORT %u: DER IOMCU LEHNT SERVO PWM DARAUF AB")
 UI_TEXT(PC_SLICE, 60,
     "%s SHARES PWM SLICE %u WITH %s (GPIO %u)",
     "%s TEILT PWM-SLICE %u MIT %s (GPIO %u)")
@@ -1957,68 +2003,6 @@ UI_TEXT(AN_STAT_BAD_CRC, 0,
     "BAD CRC",
     "BAD CRC")
 
-/* ------------------------------------------------------------- battery */
-UI_TEXT(BAT_NO_MONITOR, 56,
-    "No monitor on the balance lead.",
-    "Kein Messgerät am Balancer-Anschluss.")
-UI_TEXT(BAT_NO_PACK, 0,
-    "NO PACK",
-    "KEIN AKKU")
-UI_TEXT(BAT_NO_PACK_WHY, 0,
-    "No battery connected to the balance lead.",
-    "Kein Akku am Balancer-Anschluss.")
-UI_TEXT(BAT_REPLACE, 0,
-    "REPLACE",
-    "ERSETZEN")
-UI_TEXT(BAT_REPLACE_WHY, 0,
-    "One cell differs from the others.",
-    "Eine Zelle weicht von den anderen ab.")
-UI_TEXT(BAT_WATCH, 0,
-    "WATCH",
-    "BEOBACHTEN")
-UI_TEXT(BAT_WATCH_WHY, 0,
-    "The difference between cells is growing.",
-    "Der Unterschied zwischen den Zellen wächst.")
-UI_TEXT(BAT_HEALTHY, 0,
-    "HEALTHY",
-    "GUT")
-UI_TEXT(BAT_HEALTHY_WHY, 0,
-    "Cell readings stay even under load.",
-    "Zellwerte sind unter Last gleichmäßig.")
-UI_TEXT(BAT_CELLS, 0,
-    "CELLS",
-    "ZELLEN")
-UI_TEXT(BAT_PACK, 0,
-    "PACK",
-    "AKKU")
-UI_TEXT(BAT_MEAN, 0,
-    "AVERAGE",
-    "MITTELWERT")
-UI_TEXT(BAT_SPREAD, 0,
-    "SPREAD",
-    "UNTERSCHIED")
-UI_TEXT(BAT_PACK_IR, 0,
-    "PACK iR",
-    "AKKU iR")
-UI_TEXT(BAT_USED, 0,
-    "USED",
-    "ENTNOMMEN")
-UI_TEXT(BAT_USED_OF, 0,
-    "%d of %dmAh",
-    "%d von %dmAh")
-UI_TEXT(BAT_NOTE_1, 0,
-    "Cell readings are compared under load.",
-    "Zellmesswerte werden unter Last verglichen.")
-UI_TEXT(BAT_NOTE_2, 0,
-    "At rest, a weak cell may look",
-    "Ohne Last kann eine schwache Zelle")
-UI_TEXT(BAT_NOTE_3, 0,
-    "just like a healthy one.",
-    "unauffällig sein.")
-UI_TEXT(BAT_DIVERGENCE, 0,
-    "CELL DIFFERENCE",
-    "ZELLENABWEICHUNG")
-
 /* ------------------------------------------------------------- balance */
 UI_TEXT(BAL_TAB_BALANCE, 0,
     "BALANCE",
@@ -2444,9 +2428,58 @@ UI_TEXT(LAYOUT_OTHER, 0,
 UI_TEXT(LAYOUT_NOT_DRIVEN, 0,
     "NOT DRIVEN",
     "NICHT ANGESTEUERT")
-UI_TEXT(LAYOUT_REWORK, 0,
-    "A REV 1 BOARD NEEDS THREE MANUAL CHANGES. THE HELP PAGE LISTS THEM.",
-    "PLATINE REV 1: DREI ÄNDERUNGEN VON HAND. DIE HILFE NENNT SIE.")
+/* The carrier's version (carrier_rev.h): V1 and V2 as on the board.  The
+ * two lines right of the segment, then what stands instead of the second. */
+UI_TEXT(CREV_LABEL, 0,
+    "CARRIER",
+    "CARRIER")
+UI_TEXT(CREV_V1, 0,
+    "V1",
+    "V1")
+UI_TEXT(CREV_V2, 0,
+    "V2",
+    "V2")
+UI_TEXT(CREV_ROWS_V1, 66,
+    "J1, J2: GND ON TOP (DISPLAY SIDE), + MIDDLE, S BOTTOM",
+    "J1, J2: GND OBEN (DISPLAYSEITE), + MITTE, S UNTEN")
+UI_TEXT(CREV_ROWS_V2, 66,
+    "J1, J2: S ON TOP (DISPLAY SIDE), + MIDDLE, GND BOTTOM",
+    "J1, J2: S OBEN (DISPLAYSEITE), + MITTE, GND UNTEN")
+UI_TEXT(CREV_REWORK, 66,
+    "V1 NEEDS THREE MANUAL CHANGES. THE HELP PAGE LISTS THEM.",
+    "V1 BRAUCHT DREI ÄNDERUNGEN VON HAND. DIE HILFE NENNT SIE.")
+UI_TEXT(CREV_WAITING, 66,
+    "WRITING TO THE IOMCU",
+    "WIRD IN DEN IOMCU GESCHRIEBEN")
+UI_TEXT(CREV_BUSY, 66,
+    "NOT CHANGED: ARMED, SUPPLY ON, PORT IN USE OR UPDATE RUNNING",
+    "NICHT GEÄNDERT: ARMED, VERSORGUNG EIN, PORT BELEGT ODER UPDATE")
+UI_TEXT(CREV_REFUSED, 66,
+    "NOT CHANGED: THE IOMCU REFUSED IT",
+    "NICHT GEÄNDERT: VOM IOMCU ABGELEHNT")
+UI_TEXT(CREV_SILENT, 66,
+    "NOT CHANGED: THE IOMCU DID NOT ANSWER",
+    "NICHT GEÄNDERT: DER IOMCU HAT NICHT GEANTWORTET")
+UI_TEXT(CREV_UNREAD, 66,
+    "NOT READ FROM THE IOMCU. SHOWN IS THE VERSION THE PANEL KEPT",
+    "NICHT AUS DEM IOMCU AUSGELESEN. GEZEIGT: DIE GEMERKTE VERSION")
+UI_TEXT(CREV_UNREAD_OLD, 66,
+    "NOT READ: THE IOMCU IS OLDER THAN PROTOCOL 4.61",
+    "NICHT AUSGELESEN: DER IOMCU IST ÄLTER ALS PROTOKOLL 4.61")
+/* A notice in the band: the version read is another than the panel's port
+ * numbers were of, at a link-up or after a settings file was loaded. */
+UI_TEXT(CREV_FOLLOWED, 0,
+    "The port numbers now follow carrier V%u, each on its GPIO.",
+    "Die Portnummern folgen jetzt Carrier V%u, jede auf ihrem GPIO.")
+UI_TEXT(CREV_WHY_LOCKED, 0,
+    "The carrier's version changes only at SAFE with every supply off.",
+    "Die Carrier-Version wechselt nur bei SAFE und mit allen Versorgungen aus.")
+UI_TEXT(CREV_WHY_OLD, 0,
+    "The carrier's version needs an IOmcu of protocol 4.61 or later. Update it in UPDATES.",
+    "Die Carrier-Version braucht einen IOmcu ab Protokoll 4.61. Aktualisiere ihn in UPDATES.")
+UI_TEXT(CREV_WHY_LINK, 0,
+    "The carrier's version is in the IOmcu, and it does not answer.",
+    "Die Carrier-Version steht im IOmcu, und er antwortet nicht.")
 UI_TEXT(LAYOUT_NONE, 0,
     "THIS BOARD HAS NO SOLDERED PINS.",
     "DIESE PLATINE HAT KEINE VERLÖTETEN PINS.")
@@ -2457,8 +2490,11 @@ UI_TEXT(LAYOUT_NONE_WHERE, 0,
  * grid, under LAYOUT's connectors, in the port lists and in the rows of
  * SUPPLY and SENSORS that name a soldered pin. */
 UI_TEXT(PV_ORIENT, 0,
-    "S ON TOP (DISPLAY SIDE), + MIDDLE, GND BOTTOM",
-    "S OBEN (DISPLAYSEITE), + MITTE, GND UNTEN")
+    "V2: S ON TOP (DISPLAY SIDE), + MIDDLE, GND BOTTOM",
+    "V2: S OBEN (DISPLAYSEITE), + MITTE, GND UNTEN")
+UI_TEXT(PV_ORIENT_V1, 0,
+    "V1: GND ON TOP (DISPLAY SIDE), + MIDDLE, S BOTTOM",
+    "V1: GND OBEN (DISPLAYSEITE), + MITTE, S UNTEN")
 UI_TEXT(PV_PROG_5V, 0,
     "+ = PROG 5V, GPIO %u",
     "+ = PROG 5V, GPIO %u")
@@ -3208,6 +3244,15 @@ UI_TEXT(SUP_BACK_I, 94,
 UI_TEXT(SUP_BACK_VI, 94,
     "Set points stay at %.2fV and %.2fA until the output is off.",
     "Sollwerte bleiben bei %.2fV und %.2fA, bis der Ausgang aus ist.")
+UI_TEXT(SUP_NOBODYS_OFF, 94,
+    "Supply output off: it was on, but no screen had switched it on.",
+    "Netzteilausgang aus: Er war an, aber kein Bildschirm hatte ihn eingeschaltet.")
+UI_TEXT(P5_NOBODYS_OFF, 94,
+    "PROG 5V off: it was on, but no screen had switched it on.",
+    "PROG 5V aus: Es war an, aber kein Bildschirm hatte es eingeschaltet.")
+UI_TEXT(SUP_P5_NOBODYS_OFF, 94,
+    "Supply output and PROG 5V off: they were on, but no screen had switched them on.",
+    "Netzteilausgang und PROG 5V aus: Sie waren an, kein Bildschirm hatte sie eingeschaltet.")
 UI_TEXT(SUP_LINE_PORT, 0,
     "Servo programmer.",
     "Servoprogrammierung.")
@@ -3638,6 +3683,18 @@ UI_TEXT(LOG_TAB_BENCH, 0,
 UI_TEXT(LOG_TAB_ROOT, 0,
     "ROOT",
     "STAMM")
+UI_TEXT(LOG_TAB_PLANES, 0,
+    "PLANES",
+    "MODELLE")
+UI_TEXT(LOG_UP, 0,
+    "UP",
+    "HOCH")
+UI_TEXT(LOG_PLANES_HERE, 64,
+    "The planes of the PLANE screen and their batches are here.",
+    "Hier stehen die Modelle des Bildschirms MODELL und ihre Serien.")
+UI_TEXT(LOG_PLANE_ARMED, 60,
+    "SWITCH TO SAFE FIRST: OPEN SHOWS IT ON THE PLANE SCREEN",
+    "ERST AUF SAFE SCHALTEN: ÖFFNEN ZEIGT ES AUF MODELL")
 UI_TEXT(LOG_N_OF_FILES, 0,
     "FILES %d TO %d OF %d",
     "DATEIEN %d BIS %d VON %d")
@@ -4226,8 +4283,8 @@ UI_TEXT(HG_LOG_CHIP_NAME, 0,
     "SERIES",
     "REIHE")
 UI_TEXT(HG_LOG_TABS, 0,
-    "ROOT is the card's root, USER the User log folder, BENCH the Auto log folder.",
-    "STAMM ist die Wurzel der Karte, USER der Ordner Testaufzeichnungen, BENCH der Ordner Auto-Aufzeichnungen.")
+    "ROOT: the card's root. USER, BENCH: the log folders. PLANES: a folder a plane, with its batches.",
+    "STAMM: die Wurzel der Karte. USER, BENCH: die Log-Ordner. MODELLE: je Modell seine Serien.")
 UI_TEXT(HG_LOG_ROW, 0,
     "A file: name, date and size. A tap selects it, a second tap opens it. Drag the list to scroll.",
     "Eine Datei: Name, Datum und Größe. Tippen wählt sie, ein zweites Tippen öffnet sie. Ziehen scrollt.")
@@ -5249,6 +5306,33 @@ UI_TEXT(PL_UNPLUG_WHY, 0,
 UI_TEXT(PL_UNPLUG_KEEP, 0,
     "CLEAR THE PORTS",
     "PORTS LEEREN")
+UI_TEXT(PL_RENAME, 0,
+    "RENAME",
+    "UMBENENNEN")
+UI_TEXT(PL_DELETE, 0,
+    "DELETE PLANE",
+    "MODELL LÖSCHEN")
+UI_TEXT(PL_DELETE_TITLE, 0,
+    "DELETE THIS PLANE?",
+    "DIESES MODELL LÖSCHEN?")
+UI_TEXT(PL_DELETE_WHY, 0,
+    "%s goes from the card for good, with its angles, its ports and all its batches. The servos' own folders and their runs stay.",
+    "%s verschwindet endgültig von der Karte, mit Ausschlägen, Ports und allen Serien. Die Ordner der Servos und ihre Läufe bleiben.")
+UI_TEXT(PL_HOLD_DELETE, 0,
+    "HOLD 2s: DELETE",
+    "2s HALTEN: LÖSCHEN")
+UI_TEXT(PL_HINT_DELETE, 94,
+    "HOLD DELETE FOR 2s",
+    "LÖSCHEN 2s HALTEN")
+UI_TEXT(PL_MOVE_ON, 94,
+    "SWITCH EVERY OUTPUT OFF FIRST",
+    "ERST ALLE AUSGÄNGE AUSSCHALTEN")
+UI_TEXT(PL_RENAMED, 94,
+    "THE PLANE'S NAME IS %s NOW",
+    "DAS MODELL HEISST JETZT %s")
+UI_TEXT(PL_DELETED, 94,
+    "%s DELETED",
+    "%s GELÖSCHT")
 UI_TEXT(PL_SAVED, 94,
     "%s SAVED",
     "%s GESPEICHERT")
@@ -5413,8 +5497,11 @@ UI_TEXT(PB_LINKAGE, 0,
     "Set the linkage at the center first: the angles count from there.",
     "Stelle erst die Anlenkung in der Mitte ein: Von dort zählt der Ausschlag.")
 UI_TEXT(PB_CENTERING, 0,
-    "TO THE CENTER",
-    "ZUR MITTE")
+    "To the center, at the servo's own full speed.",
+    "Zur Mitte, so schnell das Servo kann.")
+UI_TEXT(PB_FULL_SPEED, 0,
+    "HANDS OFF: each servo moves at its own full speed.",
+    "HÄNDE WEG: Jedes Servo fährt so schnell es kann.")
 UI_TEXT(PB_LOOK, 0,
     "LOOK AT THIS SERVO",
     "SIEH DIR DIESES SERVO AN")
@@ -5526,6 +5613,106 @@ UI_TEXT(PB_NOT_KEPT, 94,
 UI_TEXT(PB_LEAVE_OUT, 0,
     "Tap a servo to leave it out.",
     "Tippe ein Servo an, um es auszulassen.")
+/* FINE CENTER: the linkage by hand, the rest programmed (plane_fine_draw.c). */
+UI_TEXT(PF_OFF, 0,
+    "EVERYTHING IS OFF",
+    "ALLES IST AUS")
+UI_TEXT(PF_GOES_OFF, 0,
+    "SWITCHING OFF",
+    "SCHALTET AUS")
+UI_TEXT(PF_IS_ON, 0,
+    "POWER IS ON",
+    "STROM IST AN")
+UI_TEXT(PF_NOT_READ, 0,
+    "POWER NOT READ",
+    "STROM NICHT AUSGELESEN")
+UI_TEXT(PF_NODE_STAYS, 0,
+    "The servo node did not switch off. Pull its supply.",
+    "Das Servomodul hat nicht abgeschaltet. Trenne seine Versorgung.")
+UI_TEXT(PF_ON_HOW, 0,
+    "The hold brings the servo to its center, at full speed. There it holds.",
+    "Das Halten fährt das Servo mit vollem Tempo zur Mitte. Dort hält es.")
+UI_TEXT(PF_ON_BEFORE, 0,
+    "Angle node off, hands away. All servos plugged in get power.",
+    "Winkelmodul ab, Hände weg. Alle eingesteckten Servos bekommen Strom.")
+UI_TEXT(PF_ON_BEFORE_N, 0,
+    "Angle node off, hands away. Only %s gets power.",
+    "Winkelmodul ab, Hände weg. Nur %s bekommt Strom.")
+UI_TEXT(PF_HOLD_ON, 0,
+    "HOLD 2s: SWITCH ON",
+    "2s HALTEN: EINSCHALTEN")
+UI_TEXT(PF_STRAIGHT, 0,
+    "STANDS STRAIGHT",
+    "STEHT GERADE")
+UI_TEXT(PF_NO_TOUCH, 0,
+    "10min without a touch: everything is off.",
+    "10min ohne Berührung: Alles ist aus.")
+UI_TEXT(PF_PUSHED, 0,
+    "The servo pushed too hard: everything is off.",
+    "Das Servo drückte zu stark: Alles ist aus.")
+UI_TEXT(PF_HOLDS, 0,
+    "IT HOLDS: SET THE LINKAGE",
+    "ES HÄLT: ANLENKUNG EINSTELLEN")
+UI_TEXT(PF_HOW, 0,
+    "Set it roughly by hand, the rest with - and +.",
+    "Stelle sie grob von Hand ein, den Rest mit - und +.")
+UI_TEXT(PF_STEP, 0,
+    "%uus a tap, %uus at most.",
+    "%uus je Tippen, höchstens %uus.")
+UI_TEXT(PF_LIMIT, 0,
+    "%uus is the most. Set the linkage closer by hand.",
+    "Höchstens %uus. Stelle die Anlenkung von Hand näher ein.")
+UI_TEXT(PF_ZERO, 0,
+    "TO 0",
+    "AUF 0")
+UI_TEXT(PF_LEFT, 0,
+    "Off in %us without a touch.",
+    "Aus in %us ohne Berührung.")
+UI_TEXT(PF_HOLD_WRITE, 0,
+    "HOLD 2s: WRITE",
+    "2s HALTEN: SCHREIBEN")
+UI_TEXT(PF_WRITES, 0,
+    "IT WRITES: HANDS OFF",
+    "ES SCHREIBT: HÄNDE WEG")
+UI_TEXT(PF_STANDS, 0,
+    "IT HOLDS ITS CENTER",
+    "ES HÄLT DIE MITTE")
+UI_TEXT(PF_WRITTEN, 0,
+    "NEW CENTER WRITTEN",
+    "NEUE MITTE GESCHRIEBEN")
+UI_TEXT(PF_READ_BACK, 0,
+    "%+dus, read back from the servo.",
+    "%+dus, vom Servo zurückgelesen.")
+UI_TEXT(PF_BACK_IN, 0,
+    "OLD CENTER IS BACK",
+    "ALTE MITTE IST ZURÜCK")
+UI_TEXT(PF_READ_OLD, 0,
+    "Read back from the servo.",
+    "Vom Servo zurückgelesen.")
+UI_TEXT(PF_HELD_OLD, 0,
+    "The servo has its old center.",
+    "Das Servo hat seine alte Mitte.")
+UI_TEXT(PF_HELD_NEW, 0,
+    "The servo has the new center.",
+    "Das Servo hat die neue Mitte.")
+UI_TEXT(PF_HELD_UNKNOWN, 0,
+    "Its center is not known.",
+    "Seine Mitte ist nicht bekannt.")
+UI_TEXT(PF_HINT_ON, 94,
+    "Hold 2s to switch on: the servo goes to its center.",
+    "Halte 2s zum Einschalten: Das Servo fährt zur Mitte.")
+UI_TEXT(HG_PF_OK, 0,
+    "The surface stands straight at the center: on to the next step.",
+    "Das Ruder steht in der Mitte gerade: weiter zum nächsten Schritt.")
+UI_TEXT(PF_QUESTION, 0,
+    "DOES IT STAND STRAIGHT?",
+    "STEHT ES GERADE?")
+UI_TEXT(PF_ADJUST, 0,
+    "ADJUST",
+    "NACHSTELLEN")
+UI_TEXT(PF_BACK, 0,
+    "HOLD 2s: OLD CENTER BACK",
+    "2s HALTEN: ALTE MITTE")
 /* A batch on the plane's servo node (plane_batch_node.c). */
 UI_TEXT(PB_NODE_OFF, 94,
     "THE PLANE'S SERVO NODE IS OFF OR NOT BOUND: LOOK AT WIRELESS",
@@ -5539,6 +5726,9 @@ UI_TEXT(PB_NODE_OLD, 94,
 UI_TEXT(PB_NODE_AWAY, 94,
     "THE SERVO NODE IS NOT LINKED: SWITCH IT ON",
     "SERVOMODUL NICHT VERBUNDEN: EINSCHALTEN")
+UI_TEXT(PB_NODE_TAKEN, 94,
+    "ANOTHER PANEL OR PHONE HAS THE SERVO NODE: END ITS LINK FIRST",
+    "EIN ANDERES PANEL ODER TELEFON HAT DAS SERVOMODUL: ERST DORT TRENNEN")
 UI_TEXT(PB_NODE_BOND, 94,
     "PAIR THE SERVO NODE FIRST: LOOK AT WIRELESS",
     "SERVOMODUL ZUERST KOPPELN: SIEH BEI FUNK NACH")
@@ -5653,6 +5843,9 @@ UI_TEXT(PB_BINDS, 0,
 UI_TEXT(PB_FREE_WHY, 0,
     "No end binds.",
     "Kein Ende blockiert.")
+UI_TEXT(PB_UNREAD, 84,
+    "The servo's values were not read: it does not answer.",
+    "Werte des Servos nicht ausgelesen: Es antwortet nicht.")
 UI_TEXT(PB_BINDS_AT, 0,
     "BINDS AT %s",
     "BLOCKIERT BEI %s")
@@ -5662,9 +5855,24 @@ UI_TEXT(PB_COUNTS_RUN, 0,
 UI_TEXT(PB_COUNTS_SEARCH, 0,
     "%u FREE, %u BINDS, %u FAILED, %u SKIPPED, %u OPEN",
     "%u FREI, %u BLOCKIERT, %u NICHT BESTANDEN, %u ENTFALLEN, %u OFFEN")
-UI_TEXT(PB_HV_WHY, 94,
-    "%u.%uV: ONLY A SERVO MADE FOR HIGH VOLTAGE (HV) TAKES MORE THAN 6.0V",
-    "%u.%uV: ÜBER 6.0V NUR MIT EINEM SERVO FÜR HOCHVOLT (HV)")
+UI_TEXT(PB_L_SUPPLY, 0,
+    "SUPPLY",
+    "SPANNUNG")
+UI_TEXT(PB_HV_WHY, 100,
+    "%u.%uV FOR ALL PLUGGED IN (%s): ONLY SERVOS FOR HIGH VOLTAGE (HV) TAKE OVER 6.0V",
+    "%u.%uV FÜR ALLE EINGESTECKTEN (%s): ÜBER 6.0V NUR SERVOS FÜR HOCHVOLT (HV)")
+UI_TEXT(PB_HV_LOW, 110,
+    "%s IS SET TO %u.%uV AND WOULD GET %u.%uV: UNPLUG IT AND CLEAR ITS PORT, OR CHANGE supply_v",
+    "%s STEHT AUF %u.%uV UND BEKÄME %u.%uV: ABZIEHEN UND PORT LÖSCHEN, ODER supply_v ÄNDERN")
+UI_TEXT(PB_HV_LOW_STEP, 120,
+    "%s IS SET TO %u.%uV AND WOULD GET %u.%uV: UNPLUG IT AND CLEAR ITS PORT, CHANGE supply_v, OR Step 6.0V OFF",
+    "%s STEHT AUF %u.%uV UND BEKÄME %u.%uV: ABZIEHEN UND PORT LÖSCHEN, supply_v ÄNDERN, ODER Stufe 6.0V AUS")
+UI_TEXT(PB_ON_WHY, 100,
+    "THE SUPPLY IS ON AT %u.%uV. THE HOLD SETS IT TO %u.%uV FIRST.",
+    "DIE VERSORGUNG IST MIT %u.%uV AN. DAS HALTEN STELLT SIE ZUERST AUF %u.%uV.")
+UI_TEXT(PB_T_ON_AT, 24,
+    "%s (%u.%uV ON)",
+    "%s (%u.%uV AN)")
 UI_TEXT(PB_PU_STANDARD, 0,
     "STANDARD",
     "STANDARD")
@@ -5755,6 +5963,205 @@ UI_TEXT(PB_V_OPEN, 0,
 UI_TEXT(PB_V_NONE, 0,
     "NO SERVO",
     "KEIN SERVO")
+/* SUMMARY of a batch, left against right (plane_sum.h). */
+UI_TEXT(PS_SUMMARY, 0,
+    "SUMMARY",
+    "ÜBERSICHT")
+UI_TEXT(PS_LIST, 0,
+    "LIST",
+    "LISTE")
+UI_TEXT(PS_ALL_OK, 0,
+    "%s: ALL %u PASSED",
+    "%s: ALLE %u BESTANDEN")
+UI_TEXT(PS_ALL_FREE, 0,
+    "%s: ALL %u FREE",
+    "%s: ALLE %u FREI")
+UI_TEXT(PS_SOME_OK, 0,
+    "%s: %u OF %u PASSED",
+    "%s: %u VON %u BESTANDEN")
+UI_TEXT(PS_SOME_FREE, 0,
+    "%s: %u OF %u FREE",
+    "%s: %u VON %u FREI")
+UI_TEXT(PS_N_FAILED, 0,
+    "%u FAILED",
+    "%u NICHT BESTANDEN")
+UI_TEXT(PS_N_BIND, 0,
+    "%u BIND",
+    "%u BLOCKIERT")
+UI_TEXT(PS_N_OPEN, 0,
+    "%u OPEN",
+    "%u OFFEN")
+UI_TEXT(PS_N_SKIPPED, 0,
+    "%u SKIPPED",
+    "%u ENTFALLEN")
+UI_TEXT(PS_BATCH, 0,
+    "BATCH %03u",
+    "SERIE %03u")
+UI_TEXT(PS_ABOVE, 0,
+    "CURRENTS ABOVE REST",
+    "STRÖME ÜBER RUHE")
+UI_TEXT(PS_PORT_AMPS, 0,
+    "CURRENTS OF EACH PORT",
+    "STRÖME JE PORT")
+UI_TEXT(PS_APART, 0,
+    "%u WITHOUT A HINGE NOT IN IT",
+    "%u OHNE SCHARNIER NICHT DABEI")
+UI_TEXT(PS_CHANGED, 0,
+    "THE PLANE WAS CHANGED SINCE",
+    "MODELL SEITHER GEÄNDERT")
+UI_TEXT(PS_DIFF, 0,
+    "DIFFERENCE",
+    "UNTERSCHIED")
+UI_TEXT(PS_TIME, 0,
+    "TIME",
+    "ZEIT")
+UI_TEXT(PS_HOLD, 0,
+    "HOLD",
+    "HALTEN")
+UI_TEXT(PS_PEAK, 0,
+    "PEAK",
+    "SPITZE")
+UI_TEXT(PS_OTHER_SERVO, 0,
+    "OTHER SERVO",
+    "ANDERES SERVO")
+UI_TEXT(PS_OLD_ANGLES, 0,
+    "OLD ANGLES",
+    "ALTE WINKEL")
+UI_TEXT(PS_NO_AXIS, 0,
+    "AXIS / HINGE LINE",
+    "ACHSE / SCHARNIERLINIE")
+UI_TEXT(PS_NO_ABOUT, 0,
+    "AXIS NOT KNOWN",
+    "ACHSE UNBEKANNT")
+UI_TEXT(PS_NO_WAY, 0,
+    "DIRECTION NOT KNOWN",
+    "RICHTUNG UNBEKANNT")
+UI_TEXT(PS_NO_REST, 15,
+    "NO REST",
+    "OHNE RUHE")
+UI_TEXT(PS_HIGH_REST, 0,
+    "REST HIGH",
+    "RUHE HOCH")
+UI_TEXT(PS_NO_SUPPLY, 0,
+    "TWO VOLTAGES",
+    "ZWEI SPANNUNGEN")
+UI_TEXT(PS_NX_RESTORE, 0,
+    "NEXT: %s: RESTORE ITS OLD VALUES: SERVO, %s.",
+    "NÄCHSTES: %s: ALTE WERTE ZURÜCKSPIELEN: SERVO, %s.")
+UI_TEXT(PS_RESTORE, 0,
+    "RESTORE",
+    "ZURÜCKSPIELEN")
+UI_TEXT(PS_NX_FAILED, 0,
+    "NEXT: %s FAILED. TAP ITS ROW FOR THE REASON.",
+    "NÄCHSTES: %s HAT NICHT BESTANDEN. TIPPE DIE ZEILE FÜR DEN GRUND AN.")
+UI_TEXT(PS_NX_OPEN, 0,
+    "NEXT: %s IS OPEN. CONTINUE RUNS IT.",
+    "NÄCHSTES: %s IST OFFEN. FORTSETZEN LÄSST ES LAUFEN.")
+UI_TEXT(PS_NX_BINDS, 0,
+    "NEXT: %s BINDS. CHECK ITS LINKAGE, OR SEARCH+PROG SETS THE ENDS.",
+    "NÄCHSTES: %s BLOCKIERT. GESTÄNGE PRÜFEN, ODER SEARCH+PROG SETZT DIE ENDEN.")
+UI_TEXT(PS_NX_SKIPPED, 0,
+    "NEXT: %s WAS SKIPPED AND IS NOT CHECKED.",
+    "NÄCHSTES: %s IST ENTFALLEN UND NICHT GEPRÜFT.")
+UI_TEXT(PS_NX_NONE, 0,
+    "EVERY SERVO OF THIS BATCH HAS ITS RESULT.",
+    "JEDES SERVO DIESER SERIE HAT SEIN ERGEBNIS.")
+UI_TEXT(PS_NX_OLDER, 0,
+    "AN OLDER BATCH: THE PLANE'S LAST ONE IS %03u.",
+    "EINE ÄLTERE SERIE: DIE LETZTE DES MODELLS IST %03u.")
+UI_TEXT(PS_ASKED, 0,
+    "%s (ASKED %.1f°, TOL. %.1f°)",
+    "%s (SOLL %.1f°, TOL. %.1f°)")
+UI_TEXT(PS_D_ENDS, 0,
+    "ENDS",
+    "ENDEN")
+UI_TEXT(PS_D_BINDS, 0,
+    "BINDS AT",
+    "BLOCKIERT BEI")
+UI_TEXT(PS_D_FREE, 0,
+    "CURRENT, FREE",
+    "STROM, FREI")
+UI_TEXT(PS_D_REST, 0,
+    "REST",
+    "RUHE")
+UI_TEXT(PS_D_REST_ALL, 0,
+    "%umA, ALL SERVOS",
+    "%umA, ALLE SERVOS")
+UI_TEXT(PS_D_ABOUT, 0,
+    "ANGLE ABOUT",
+    "WINKEL UM")
+UI_TEXT(PS_D_LINE, 0,
+    "HINGE LINE, %.1f° OFF THE AXIS",
+    "SCHARNIERLINIE, %.1f° ZUR ACHSE")
+UI_TEXT(PS_D_AXIS, 0,
+    "NODE AXIS",
+    "MODULACHSE")
+UI_TEXT(PS_D_UNKNOWN, 0,
+    "NOT KNOWN",
+    "NICHT BEKANNT")
+UI_TEXT(PS_D_TIME, 0,
+    "TRAVEL TIME",
+    "STELLZEIT")
+UI_TEXT(PS_D_HOLD, 0,
+    "HOLDING",
+    "HALTEN")
+UI_TEXT(PS_D_PEAK, 0,
+    "HIGHEST",
+    "HÖCHSTER")
+UI_TEXT(PS_D_ABOVE, 0,
+    "%s ABOVE REST",
+    "%s ÜBER RUHE")
+UI_TEXT(PS_D_OF_PORT, 0,
+    "%s, THIS PORT",
+    "%s, DIESER PORT")
+UI_TEXT(PS_D_RAIL, 0,
+    "%s, ALL SERVOS",
+    "%s, ALLE SERVOS")
+UI_TEXT(PS_D_SUPPLY, 0,
+    "SUPPLY",
+    "VERSORGUNG")
+UI_TEXT(PS_D_RUN, 0,
+    "RUN",
+    "LAUF")
+UI_TEXT(PS_D_VALUES, 0,
+    "SERVO VALUES",
+    "SERVOWERTE")
+UI_TEXT(PS_D_UNREAD, 0,
+    "NOT READ",
+    "NICHT AUSGELESEN")
+UI_TEXT(PS_D_BEFORE, 0,
+    "VALUES BEFORE",
+    "WERTE VORHER")
+UI_TEXT(PS_OPEN_RUN, 0,
+    "OPEN THE RUN",
+    "LAUF ÖFFNEN")
+UI_TEXT(PS_GONE, 0,
+    "ITS FILE IS NOT ON THE CARD",
+    "IHRE DATEI IST NICHT AUF DER KARTE")
+UI_TEXT(PS_RUN_GONE, 60,
+    "The card does not have this run.",
+    "Dieser Lauf ist nicht auf der Karte.")
+UI_TEXT(PS_X_AXIS, 0,
+    "NOT COMPARED: ONE ANGLE IS ABOUT THE HINGE LINE, THE OTHER ABOUT THE NODE AXIS.",
+    "KEIN VERGLEICH: EIN WINKEL GEHT UM DIE SCHARNIERLINIE, DER ANDERE UM DIE MODULACHSE.")
+UI_TEXT(PS_X_ABOUT, 0,
+    "NOT COMPARED: ABOUT WHICH AXIS ONE OF THE TWO ANGLES WAS READ IS NOT KNOWN.",
+    "KEIN VERGLEICH: UM WELCHE ACHSE EINER DER WINKEL GEHT, IST NICHT BEKANNT.")
+UI_TEXT(PS_X_WAY, 0,
+    "NOT COMPARED: WHICH WAY 1000us GOES IS NOT KNOWN ON BOTH SIDES. RUDDER AUTO ASKS IT.",
+    "KEIN VERGLEICH: WOHIN 1000us GEHT, IST NICHT AUF BEIDEN SEITEN BEKANNT. RUDER AUTO FRAGT ES.")
+UI_TEXT(PS_X_REST, 0,
+    "CURRENTS NOT COMPARED: REST OVER %umA OR NOT MEASURED.",
+    "STRÖME NICHT VERGLICHEN: RUHE ÜBER %umA ODER NICHT GEMESSEN.")
+UI_TEXT(PS_X_SUPPLY, 0,
+    "NOT COMPARED: THE TWO TESTS RAN AT DIFFERENT VOLTAGES.",
+    "KEIN VERGLEICH: DIE BEIDEN TESTS LIEFEN MIT VERSCHIEDENEN SPANNUNGEN.")
+UI_TEXT(PS_X_ALONE, 0,
+    "NOT COMPARED: BOTH SIDES NEED A FINISHED RUN OF THE SERVO AND THE ANGLES THERE NOW.",
+    "KEIN VERGLEICH: BEIDE SEITEN BRAUCHEN EINEN FERTIGEN LAUF MIT SERVO UND WINKELN VON JETZT.")
+UI_TEXT(PS_X_OK, 0,
+    "DIFFERENCE %s",
+    "UNTERSCHIED %s")
 /* Why a servo of a batch has no pass: what happened, 32 cells, and what to
  * check (plane_batch_why.c). */
 UI_TEXT(PBW_STOP, 32,
@@ -5770,8 +6177,8 @@ UI_TEXT(PBW_DECLINED, 32,
     "You ended it at the question",
     "Du hast bei der Frage beendet")
 UI_TEXT(PBW_NO_ANSWER, 32,
-    "No answer within 30s",
-    "Keine Antwort in 30s")
+    "No answer in time",
+    "Keine rechtzeitige Antwort")
 UI_TEXT(PBW_BENCH_STOP, 32,
     "The bench stopped it",
     "Der Prüfstand hat gestoppt")
@@ -5898,6 +6305,9 @@ UI_TEXT(PBW_NODE_SAFE, 32,
 UI_TEXT(PBW_NODE_ERROR, 32,
     "The servo node had an error",
     "Fehler am Servomodul")
+UI_TEXT(PBW_NODE_STOP, 32,
+    "STOP was pressed at the node",
+    "STOP am Servomodul gedrückt")
 UI_TEXT(PBW_NODE_ARM, 32,
     "The servo node did not arm",
     "Servomodul ging nicht auf ARMED")
@@ -5958,6 +6368,9 @@ UI_TEXT(PBW_BEFORE_NEUTRAL, 32,
 UI_TEXT(PBW_NEUTRAL, 32,
     "The servo's center is off",
     "Servo-Mitte liegt falsch")
+UI_TEXT(PBW_NEW_CENTER, 32,
+    "Center is out of its range",
+    "Mitte außerhalb des Bereichs")
 UI_TEXT(PBW_RANGE, 32,
     "The servo needs wider pulses",
     "Servo braucht weitere Pulse")
@@ -5989,8 +6402,17 @@ UI_TEXT(PBW_AT_CENTER, 32,
     "Current rises beside the center",
     "Strom steigt neben der Mitte")
 UI_TEXT(PBW_END_NEAR, 32,
-    "An end too near the center",
-    "Ein Ende zu nahe der Mitte")
+    "An end not written: your choice",
+    "Ein Ende nicht geschrieben")
+UI_TEXT(PBW_ONE_LEFT, 60,
+    "%s NOT WRITTEN, %u%%",
+    "%s NICHT GESCHRIEBEN, %u%%")
+UI_TEXT(PBW_BOTH_LEFT, 60,
+    "BOTH ENDS NOT WRITTEN, %u%% / %u%%",
+    "BEIDE ENDEN NICHT GESCHRIEBEN, %u%% / %u%%")
+UI_TEXT(PBC_CHOICE, 0,
+    "You chose this. Check horn and linkage, then REPEAT.",
+    "Das war deine Wahl. Prüfe Horn und Gestänge, dann WIEDERHOLEN.")
 UI_TEXT(PBW_REFUSED, 32,
     "It could not start",
     "Start nicht möglich")
@@ -6081,6 +6503,12 @@ UI_TEXT(PBC_PULSE, 84,
 UI_TEXT(PBC_NEUTRAL, 84,
     "Check the servo's NEUTRAL in its programmer.",
     "Prüfe NEUTRAL des Servos im Programmer.")
+UI_TEXT(PBC_NEW_CENTER, 84,
+    "Set the linkage closer by hand, then the center again.",
+    "Stelle die Anlenkung von Hand näher ein, dann die Mitte noch einmal.")
+UI_TEXT(PBC_CENTER_SET, 84,
+    "REPEAT, take part of the step back with - or +, then set the linkage by hand.",
+    "WIEDERHOLEN, einen Teil mit - oder + zurücknehmen, dann die Anlenkung von Hand.")
 UI_TEXT(PBC_BLOCK, 84,
     "Turn the surface by hand, all off: it has to move freely.",
     "Bewege das Ruder von Hand, alles aus: Es muss leicht gehen.")
@@ -6102,6 +6530,16 @@ UI_TEXT(PBC_REPORT, 84,
 UI_TEXT(PBC_PLUGIN, 84,
     "Check that the servo is plugged in here, the right way round.",
     "Steckt das Servo hier, und richtig herum? Prüfe es.")
+/* The three on the carrier's J1, with the port's name: PROGP01. */
+UI_TEXT(PBC_J1_PLUGIN, 84,
+    "Is the servo in the right slot of J1, %s, and the right way round?",
+    "Steckt das Servo am richtigen Platz von J1, %s, und richtig herum?")
+UI_TEXT(PBC_J1_PLUG, 84,
+    "Is the servo in the right slot of J1, %s? Then check plug and maker.",
+    "Steckt das Servo am richtigen Platz von J1, %s? Dann Stecker und Hersteller.")
+UI_TEXT(PBC_J1_NODEON, 84,
+    "Is the servo in the right slot of J1, %s? Is the node firm on this surface?",
+    "Steckt das Servo am richtigen Platz von J1, %s? Sitzt das Modul fest?")
 UI_TEXT(PBC_TURNED, 84,
     "Clip it on as last time, on this surface. Then repeat.",
     "Klemme es wie beim letzten Mal auf dieses Ruder. Dann wiederhole.")
@@ -6141,6 +6579,33 @@ UI_TEXT(PL_E_DENIED, 94,
 UI_TEXT(PL_E_WRITE, 94,
     "THE CARD DOES NOT WRITE: NOT SAVED",
     "DIE KARTE SCHREIBT NICHT: NICHT GESPEICHERT")
+UI_TEXT(PL_E_KEPT, 94,
+    "THE CARD DOES NOT WRITE: THE PLANE IS AS IT WAS",
+    "DIE KARTE SCHREIBT NICHT: DAS MODELL IST WIE ZUVOR")
+UI_TEXT(PL_E_KEPT_FULL, 94,
+    "THE CARD IS FULL: THE PLANE IS AS IT WAS",
+    "DIE KARTE IST VOLL: DAS MODELL IST WIE ZUVOR")
+UI_TEXT(PL_E_KEPT_LOCKED, 94,
+    "THE CARD OR A FILE IS WRITE-PROTECTED: THE PLANE IS AS IT WAS",
+    "KARTE ODER DATEI IST SCHREIBGESCHÜTZT: DAS MODELL IST WIE ZUVOR")
+UI_TEXT(PL_E_KEPT_READ, 94,
+    "A FOLDER IN PLANES DOES NOT READ: CHECK THE CARD ON A COMPUTER",
+    "EIN ORDNER IN PLANES IST NICHT LESBAR: KARTE AM COMPUTER PRÜFEN")
+UI_TEXT(PL_E_DAMAGED, 94,
+    "THE CARD'S FOLDER OF THIS NAME IS DAMAGED: CHECK THE CARD ON A COMPUTER",
+    "DER ORDNER DIESES NAMENS IST BESCHÄDIGT: KARTE AM COMPUTER PRÜFEN")
+UI_TEXT(PL_E_OTHER, 94,
+    "THE CARD'S PLANE OF THIS NAME IS NOT THIS ONE: OPEN IT FROM THE LIST",
+    "DAS MODELL DIESES NAMENS AUF DER KARTE IST EIN ANDERES: NEU ÖFFNEN")
+UI_TEXT(PL_E_TWICE, 94,
+    "TWO FOLDERS SHARE THIS PLANE'S FILES: SAVE THEM ON A COMPUTER, SEE THE GUIDE",
+    "ZWEI ORDNER TEILEN SICH DIE DATEIEN: AM COMPUTER SICHERN, SIEHE ANLEITUNG")
+UI_TEXT(PL_E_LEFT, 94,
+    "THE PLANE IS DELETED, BUT A FILE OF IT DOES NOT GO: SEE ITS FOLDER IN FILES",
+    "MODELL GELÖSCHT, ABER EINE DATEI GEHT NICHT WEG: SIEHE SEINEN ORDNER IN FILES")
+UI_TEXT(PL_E_UNSURE, 94,
+    "THE CARD FAILED IN THE MIDDLE: THE LIST SHOWS WHAT IT HOLDS",
+    "DIE KARTE HAT MITTENDRIN VERSAGT: DIE LISTE ZEIGT, WAS DARAUF IST")
 UI_TEXT(PL_E_EXISTS, 94,
     "A PLANE OF THIS NAME IS ON THE CARD",
     "EIN MODELL MIT DIESEM NAMEN IST AUF DER KARTE")
@@ -6231,12 +6696,21 @@ UI_TEXT(HG_PL_ROW, 0,
 UI_TEXT(HG_PL_NEW, 0,
     "Asks for the type, a name, the number of surfaces and where the servos plug in.",
     "Fragt nach Typ, Name, Zahl der Ruder und wo die Servos stecken.")
+UI_TEXT(HG_PL_WAY, 0,
+    "The way: type and surfaces, a servo and its port for each, the angles, then BATCH runs every servo.",
+    "Der Weg: Typ und Ruder, für jedes ein Servo mit Port, die Ausschläge, dann SERIE für jedes Servo.")
 UI_TEXT(HG_PL_T_SETUP, 0,
     "PLANE: NAME AND SURFACES",
     "MODELL: NAME UND RUDER")
 UI_TEXT(HG_PL_NAME, 0,
-    "The name is the plane's folder on the card. FILES renames it.",
-    "Der Name ist der Ordner auf der Karte. FILES benennt ihn um.")
+    "The name is the plane's folder on the card. EDIT PLANE has RENAME.",
+    "Der Name ist der Ordner auf der Karte. UMBENENNEN steht in BEARBEITEN.")
+UI_TEXT(HG_PL_RENAME, 0,
+    "A new name for the plane's folder. Its batches stay in it.",
+    "Ein neuer Name für den Ordner. Die Serien bleiben darin.")
+UI_TEXT(HG_PL_DELETE, 0,
+    "Takes the plane and its batches off the card, after a card that asks. The servos' runs stay.",
+    "Nimmt das Modell und seine Serien von der Karte, nach einer Rückfrage. Die Läufe der Servos bleiben.")
 UI_TEXT(HG_PL_COUNT, 0,
     "A surface taken away keeps its servo until SAVE, which asks before it goes.",
     "Ein entferntes Ruder behält sein Servo bis zum Speichern. Vorher wird gefragt.")
@@ -6300,6 +6774,18 @@ UI_TEXT(HG_PB_DOT, 0,
 UI_TEXT(HG_PB_REPEAT, 0,
     "The same servo again. After STOP or a fail it is centered first.",
     "Das Servo nochmal. Nach STOP oder Fehler fährt es erst zur Mitte.")
+UI_TEXT(HG_PS_T, 0,
+    "PLANE: THE SUMMARY OF A BATCH",
+    "MODELL: ÜBERSICHT EINER SERIE")
+UI_TEXT(HG_PS_ROW, 0,
+    "Left against right, by the last finished run. A red angle is out of its tolerance; a difference has no verdict. A tap shows every figure and the reason.",
+    "Linke gegen rechte Seite, nach dem letzten fertigen Lauf. Ein roter Winkel liegt außerhalb seiner Toleranz; ein Unterschied wird nicht bewertet. Ein Tipp zeigt alle Werte und den Grund.")
+UI_TEXT(HG_PS_DONE, 0,
+    "One step back. The batch stays on the card.",
+    "Einen Schritt zurück. Die Serie bleibt auf der Karte.")
+UI_TEXT(HG_PS_RUN, 0,
+    "The CSV of this run in LOGS.",
+    "Die CSV dieses Laufs in LOGS.")
 UI_TEXT(HG_PB_END, 0,
     "This servo once more, or for the first time. DONE closes the batch; the results stay on the card.",
     "Dieses Servo nochmal oder zum ersten Mal. FERTIG schließt die Serie; die Ergebnisse bleiben auf der Karte.")
@@ -8795,6 +9281,10 @@ UI_TEXT(SV_LIM_INA_OFFLINE, 58,
 UI_TEXT(SV_LIM_INA_NO_WIN, 58,
     "NO INA3221 MEASUREMENT WINDOWS YET",
     "NOCH KEINE INA3221-MESSFENSTER")
+/* After the target changed: 3s at most, then one of the three above. */
+UI_TEXT(SV_LIM_INA_SETTLES, 58,
+    "THE INA3221 IS BEING SET FOR THIS PORT, 3s AT MOST",
+    "DER INA3221 WIRD FÜR DIESEN PORT EINGESTELLT, HÖCHSTENS 3s")
 /* PORT PWM off: TARGET opens the port's entry on OUTPUTS, where it is
  * switched on; while ARMED TARGET takes no tap, so DISARM comes first. */
 UI_TEXT(SV_LIM_PWM_OFF, 58,
@@ -8815,6 +9305,10 @@ UI_TEXT(SV_LIM_REFUSED, 58,
 UI_TEXT(SV_LIM_SEARCH_NOTE, 58,
     "SEARCH ONLY: NO VALUES ARE WRITTEN TO THE SERVO",
     "NUR SUCHE: KEINE WERTE WERDEN INS SERVO GESCHRIEBEN")
+/* The result of a search on a PROG PORT where no servo answered. */
+UI_TEXT(SV_LIM_UNREAD, 58,
+    "SERVO VALUES NOT READ: SEARCHED %u TO %uus",
+    "SERVOWERTE NICHT AUSGELESEN: GESUCHT VON %u BIS %uus")
 UI_TEXT(SV_LIM_PULSES_NOTE, 58,
     "SEARCH ONLY: SETS PULSE LOWER/UPPER ONLY",
     "NUR SUCHE: SETZT NUR PULSE LOWER/UPPER")
@@ -8874,6 +9368,19 @@ UI_TEXT(SV_LIM_VALUES, 34,
 UI_TEXT(SV_LIM_VERDICT, 0,
     "LIMITS %s",
     "ENDLAGEN %s")
+/* The servo's power after a LIMIT RUN or RUDDER AUTO that ended well. */
+UI_TEXT(SRP_IS_OFF, 58,
+    "SERVO POWER IS OFF",
+    "SERVO OHNE VERSORGUNG")
+UI_TEXT(SRP_IS_GOING, 58,
+    "SWITCHING SERVO POWER OFF",
+    "SERVOVERSORGUNG WIRD ABGESCHALTET")
+UI_TEXT(SRP_IS_ON, 58,
+    "SERVO HAS POWER: SWITCH ITS SUPPLY OFF",
+    "SERVO HAT NOCH STROM: SEINE VERSORGUNG AUSSCHALTEN")
+UI_TEXT(SRP_IS_UNREAD, 58,
+    "SERVO POWER NOT READ: IT MAY BE ON",
+    "SERVOVERSORGUNG UNBEKANNT: EVENTUELL AN")
 /* A run ended after its last measurement: LIMIT RUN's result card and
  * RUDDER AUTO's result, after the file. */
 UI_TEXT(SV_LIM_CUT, 31,
@@ -8885,27 +9392,85 @@ UI_TEXT(SV_LIM_CENTER, 58,
 UI_TEXT(SV_LIM_CENTER_CHECK, 58,
     "CHECK BY HAND THAT THE LINKAGE MOVES FREELY",
     "VON HAND PRÜFEN, OB DAS GESTÄNGE FREI LÄUFT")
-UI_TEXT(SV_LIM_NEAR, 58,
-    "%s: %u%% OF THE TRAVEL, UNDER %u%%: NOT WRITTEN",
-    "%s: %u%% DES WEGES, UNTER %u%%: NICHT GESCHRIEBEN")
+UI_TEXT(SV_LIM_LEFT_AS, 58,
+    "%s NOT WRITTEN, %u%%: YOUR CHOICE",
+    "%s NICHT GESCHRIEBEN, %u%%: DEINE WAHL")
+UI_TEXT(SV_LIM_NO_SIDE, 58,
+    "%s NOT WRITTEN: ITS VALUE IS NOT KNOWN",
+    "%s NICHT GESCHRIEBEN: WERT UNBEKANNT")
+UI_TEXT(SV_LIM_SAME, 58,
+    "LEFT %u  RIGHT %u, AS BEFORE THE RUN",
+    "LINKS %u  RECHTS %u, WIE VOR DEM LAUF")
+UI_TEXT(SV_LIM_NO_WORD, 58,
+    "%s NOT WRITTEN, %u%%: NO ANSWER",
+    "%s NICHT GESCHRIEBEN, %u%%: KEINE ANTWORT")
 UI_TEXT(SV_LIM_NEAR_CHECK, 58,
-    "CHECK BY HAND THAT THE SURFACE MOVES FREELY",
-    "VON HAND PRÜFEN, OB DIE FLÄCHE FREI LÄUFT")
-UI_TEXT(SV_LIM_NEAR_SET, 58,
-    "IF THE END IS RIGHT, SET ITS VALUE BY HAND ON SERVO",
-    "STIMMT DAS ENDE, DEN WERT VON HAND AUF SERVO SETZEN")
-UI_TEXT(SV_LIM_NEAR_HELD, 58,
-    "%s: %u%% OF THE TRAVEL, UNDER %u%%",
-    "%s: %u%% DES WEGES, UNTER %u%%")
+    "CHECK HORN AND LINKAGE",
+    "HORN UND GESTÄNGE PRÜFEN")
+/* LIMIT RUN's question on an end near the center (servo_end_ask.c). */
+UI_TEXT(EA_TITLE, 29,
+    "WRITE THIS END?",
+    "DIESES ENDE SCHREIBEN?")
+UI_TEXT(EA_TITLE_TWO, 29,
+    "WRITE THESE ENDS?",
+    "DIESE ENDEN SCHREIBEN?")
+UI_TEXT(EA_CHECK, 0,
+    "A jam or a turned horn looks the same. Check horn and linkage. Do not change the servo.",
+    "Ein Klemmen oder ein verdrehtes Horn sieht genauso aus. Prüfe Horn und Gestänge. Tausche das Servo nicht.")
+UI_TEXT(EA_ALL_OR_NONE, 0,
+    "The panel does not know yet which value limits which side. With one end left, nothing is written.",
+    "Das Panel weiß noch nicht, welcher Wert welche Seite begrenzt. Bleibt ein Ende stehen, wird nichts geschrieben.")
+UI_TEXT(EA_SUP_OFF, 0,
+    "The supply is off. Only a 2s hold switches it on again.",
+    "Die Versorgung ist aus. Nur 2s Halten schaltet sie wieder ein.")
+UI_TEXT(EA_SUP_GOING, 0,
+    "The supply is being switched off.",
+    "Die Versorgung wird ausgeschaltet.")
+UI_TEXT(EA_SUP_STAYS, 0,
+    "The pulse is off. The supply stays on.",
+    "Der Puls ist aus. Die Versorgung bleibt an.")
+UI_TEXT(EA_SUP_NODE, 0,
+    "The node is SAFE, its rail stays on. Later it may ask again: hold 2s on its screen within 10s.",
+    "Das Modul ist SAFE, die Schiene bleibt an. Später fragt es eventuell: dort binnen 10s 2s halten.")
+UI_TEXT(EA_SUP_GO, 0,
+    "The pulse is off, the servo node is SAFE. Its rail stays on.",
+    "Der Puls ist aus, das Servomodul ist SAFE. Seine Schiene bleibt an.")
+UI_TEXT(EA_TRIAL, 0,
+    "A trial value is in the servo.",
+    "Ein Probewert steht im Servo.")
+UI_TEXT(EA_END, 58,
+    "%s %uus: %u of %u, %u%%",
+    "%s %uus: %u von %u, %u%%")
+UI_TEXT(EA_LEFT, 27,
+    "LEFT",
+    "LINKS")
+UI_TEXT(EA_RIGHT, 27,
+    "RIGHT",
+    "RECHTS")
+UI_TEXT(EA_WRITE_IT, 28,
+    "HOLD 2s: WRITE IT",
+    "2s HALTEN: SCHREIBEN")
+UI_TEXT(EA_LEAVE_IT, 28,
+    "DO NOT WRITE",
+    "NICHT SCHREIBEN")
+UI_TEXT(EA_GO_ON, 40,
+    "HOLD 2s: GO ON",
+    "2s HALTEN: WEITER")
+UI_TEXT(EA_IS_WRITE, 58,
+    "Your choice: write it.",
+    "Deine Wahl: schreiben.")
+UI_TEXT(EA_IS_LEFT, 58,
+    "Your choice: do not write it.",
+    "Deine Wahl: nicht schreiben.")
+UI_TEXT(HOLD_HINT_END_WRITE, 94,
+    "Hold 2s to go on, with the supply on.",
+    "Halte 2s, um mit eingeschalteter Versorgung weiterzumachen.")
 UI_TEXT(SV_LIM_HELD_PULSES, 58,
     "PULSES %u-%u>%u-%uus",
     "PULSE %u-%u>%u-%uus")
 UI_TEXT(SV_LIM_HELD_RESTORE, 58,
     "RESTORE IN %s BEFORE A NEW RUN",
     "VOR EINEM NEUEN LAUF IN %s ZURÜCKSPIELEN")
-UI_TEXT(SV_LIM_HELD_HITEC, 58,
-    "LOAD %s IN FILES BEFORE A NEW RUN",
-    "VOR EINEM NEUEN LAUF %s IN DATEIEN LADEN")
 UI_TEXT(SV_LIM_SET, 0,
     "LEFT %u>%u  RIGHT %u>%u",
     "LINKS %u>%u  RECHTS %u>%u")
@@ -9753,8 +10318,8 @@ UI_TEXT(UPD_RUNS_DIAL, 30,
     "the Dial update",
     "Das Dial-Update")
 UI_TEXT(UPD_RUNS_PNODE, 30,
-    "the power node update",
-    "Das Leistungsmodul-Update")
+    "the node update",
+    "Das Modul-Update")
 UI_TEXT(UPD_RUNS_BAL, 30,
     "the balance node update",
     "Das Auswuchtmodul-Update")
@@ -10126,6 +10691,9 @@ UI_TEXT(C6_FAIL_ACTIVATE, 36,
 
 /* The hint on the alert band when a 2s hold button lifts before 2s: one per
  * action, ui_hold_begin() names it.  Nothing is sent by the short release. */
+UI_TEXT(HOLD_NODE_OFF, 94,
+    "The hold ended: an OFF was pressed on the servo node. Hold again.",
+    "Halten beendet: Am Servomodul wurde AUS gedrückt. Neu halten.")
 UI_TEXT(HOLD_HINT_ARM, 94,
     "Hold 2s to switch to ARMED.",
     "Halte 2s, um auf ARMED zu schalten.")
@@ -10156,6 +10724,9 @@ UI_TEXT(HOLD_HINT_WRITE, 94,
 UI_TEXT(HOLD_HINT_RESTORE, 94,
     "Hold 2s to restore.",
     "Halte 2s, um zurückzuspielen.")
+UI_TEXT(HOLD_HINT_DISMISS, 94,
+    "Hold 2s to dismiss.",
+    "Halte 2s, um zu verwerfen.")
 UI_TEXT(HOLD_HINT_ACKNOWLEDGE, 81,
     "Hold 2s to acknowledge.",
     "Halte 2s, um zu bestätigen.")
@@ -10220,11 +10791,11 @@ UI_TEXT(HOLD_HINT_DIAL_REINSTALL, 94,
     "Hold 2s to reinstall the Dial firmware of this panel's release.",
     "Halte 2s, um die Dial-Firmware dieses Release neu zu installieren.")
 UI_TEXT(HOLD_HINT_PNODE_UPDATE, 94,
-    "Hold 2s to update the power node. Its readings stop until it connects again.",
-    "Halte 2s, um das Leistungsmodul zu aktualisieren. Messwerte ruhen bis zur neuen Verbindung.")
+    "Hold 2s to update the node. Its readings stop until it connects again.",
+    "Halte 2s, um das Modul zu aktualisieren. Messwerte ruhen bis zur neuen Verbindung.")
 UI_TEXT(HOLD_HINT_PNODE_REINSTALL, 94,
-    "Hold 2s to reinstall the power node firmware of this panel's release.",
-    "Halte 2s, um die Leistungsmodul-Firmware dieses Release neu zu installieren.")
+    "Hold 2s to reinstall the node firmware of this panel's release.",
+    "Halte 2s, um die Modul-Firmware dieses Release neu zu installieren.")
 UI_TEXT(HOLD_HINT_BAL_UPDATE, 94,
     "Hold 2s to update the balance node. Its reports stop until it connects again.",
     "Halte 2s, um das Auswuchtmodul zu aktualisieren. Messungen ruhen bis zur neuen Verbindung.")
@@ -11055,6 +11626,9 @@ UI_TEXT(KP_M_JOURNAL_2, 116,
 UI_TEXT(KP_M_JOURNAL_2_PIN, 116,
     "Do not use the servo. Connect it to GPIO %u and tap READ ALL.",
     "Benutze das Servo nicht. Schließe es an GPIO %u an und tippe auf ALLES AUSLESEN.")
+UI_TEXT(SV_CUT_WRITE, 116,
+    "Writing on %s was interrupted. KST page: READ ALL, then RESTORE or discard the record.",
+    "Schreiben an %s unterbrochen. KST-Seite: ALLES AUSLESEN, dann ZURÜCKSPIELEN oder den Vermerk verwerfen.")
 UI_TEXT(KP_M_JOURNAL_OTHER, 116,
     "The interrupted write affected a different servo.",
     "Der unterbrochene Schreibvorgang betraf ein anderes Servo.")
@@ -11355,6 +11929,9 @@ UI_TEXT(KP_ST_NO_PAGE, 116,
 UI_TEXT(PROG_ST_ERROR, 100,
     "An error switched the outputs off before the start. Try again.",
     "Ein Fehler hat vor dem Start alles ausgeschaltet. Noch einmal starten.")
+UI_TEXT(PROG_ST_OFF, 100,
+    "The supply was switched off after CONNECT and stays off. Connect again.",
+    "Versorgung nach VERBINDEN ausgeschaltet, sie bleibt aus. Noch einmal verbinden.")
 UI_TEXT(KP_ST_BUSY, 116,
     "Another operation is running.",
     "Ein anderer Vorgang läuft.")
@@ -12626,6 +13203,9 @@ UI_TEXT(UP_WHY_RADIO, 81,
 UI_TEXT(UP_WHY_GATE, 81,
     "The bench did not allow a flash write: ARMED, an output on, a run or an update.",
     "Prüfstand nicht bereit zum Flashen: ARMED, Ausgang an, Lauf oder Update.")
+UI_TEXT(UP_WHY_DROPPED, 81,
+    "The upload was dropped on the panel.",
+    "Der Upload wurde am Panel verworfen.")
 UI_TEXT(UP_WHY_GONE, 81,
     "No staged image to install.",
     "Kein bereitgestelltes Image zum Installieren.")
@@ -12851,15 +13431,6 @@ UI_TEXT(UPD_DIAL_PROGRESS, 0,
 UI_TEXT(UPD_NODE_LINE, 0,
     "Node: %s. Release: %s.",
     "Modul: %s. Release: %s.")
-UI_TEXT(UPD_DNODE_LINE, 0,
-    "Display node: %s. Release: %s.",
-    "Anzeigemodul: %s. Release: %s.")
-UI_TEXT(UPD_WS185_LINE, 0,
-    "1.85 node: %s. Release: %s.",
-    "1.85-Modul: %s. Release: %s.")
-UI_TEXT(UPD_WS169_LINE, 0,
-    "1.69 node: %s. Release: %s.",
-    "1.69-Modul: %s. Release: %s.")
 UI_TEXT(UPD_NODE_PRESS, 0,
     "HOLD BOOT 1s ON THE NODE: %us",
     "BOOT AM MODUL 1s HALTEN: %us")
@@ -12875,33 +13446,23 @@ UI_TEXT(UPD_WS185_HEAD, 0,
 UI_TEXT(UPD_WS169_HEAD, 0,
     "1.69 NODE FIRMWARE",
     "1.69-MODUL-FIRMWARE")
-UI_TEXT(UPD_PNODE_HOLD, 0,
-    "HOLD 2s TO UPDATE THE POWER NODE",
-    "2s HALTEN ZUM LEISTUNGSMODUL-UPDATE")
-UI_TEXT(UPD_PNODE_REINSTALL, 0,
-    "HOLD 2s TO REINSTALL THE POWER NODE",
-    "2s HALTEN: LEISTUNGSMODUL NEU INSTALLIEREN")
-UI_TEXT(UPD_PNODE_CONNECTING, 0,
-    "POWER NODE UPDATE: CONNECTING",
-    "LEISTUNGSMODUL-UPDATE: VERBINDET")
-UI_TEXT(UPD_PNODE_PROGRESS, 0,
-    "POWER NODE UPDATE %u%%",
-    "LEISTUNGSMODUL-UPDATE %u%%")
 UI_TEXT(UPD_BAL_HEAD, 0,
     "BALANCE NODE FIRMWARE",
     "AUSWUCHTMODUL-FIRMWARE")
-UI_TEXT(UPD_BAL_HOLD, 0,
-    "HOLD 2s TO UPDATE THE BALANCE NODE",
-    "2s HALTEN ZUM AUSWUCHTMODUL-UPDATE")
-UI_TEXT(UPD_BAL_REINSTALL, 0,
-    "HOLD 2s TO REINSTALL THE BALANCE NODE",
-    "2s HALTEN: AUSWUCHTMODUL NEU INSTALLIEREN")
-UI_TEXT(UPD_BAL_CONNECTING, 0,
-    "BALANCE NODE UPDATE: CONNECTING",
-    "AUSWUCHTMODUL-UPDATE: VERBINDET")
-UI_TEXT(UPD_BAL_PROGRESS, 0,
-    "BALANCE NODE UPDATE %u%%",
-    "AUSWUCHTMODUL-UPDATE %u%%")
+/* A node row's hold: %s is the name of UPDATES' step (UPD_WIZ_N_*), which
+ * the row's heading holds as well. */
+UI_TEXT(UPD_NODE_HOLD, 0,
+    "HOLD 2s TO UPDATE THE %s",
+    "2s HALTEN ZUM %s-UPDATE")
+UI_TEXT(UPD_NODE_REINSTALL, 0,
+    "HOLD 2s TO REINSTALL THE %s",
+    "2s HALTEN: %s NEU INSTALLIEREN")
+UI_TEXT(UPD_NODE_CONNECTING, 0,
+    "%s UPDATE: CONNECTING",
+    "%s-UPDATE: VERBINDET")
+UI_TEXT(UPD_NODE_PROGRESS, 0,
+    "%s UPDATE %u%%",
+    "%s-UPDATE %u%%")
 /* UPDATES' OPTIONS row Single updates and the page it opens
  * (upd_settings.c, upd_single.c): the heading in the card's place. */
 UI_TEXT(UPD_SINGLE_ROW, 0,
@@ -12968,6 +13529,9 @@ UI_TEXT(UPD_PRN_WHY_NO_WIFI, 94,
 UI_TEXT(UPD_PRN_NO_CARD, 94,
     "No SD card: the printer files are written to the card.",
     "Keine SD-Karte: die Druckerdateien kommen auf die Karte.")
+UI_TEXT(UPD_PRN_NO_NAME, 94,
+    "This firmware version gives no file name: no download of the printer files.",
+    "Diese Firmwareversion ergibt keinen Dateinamen: kein Download der Druckerdateien.")
 /* The band once a fetch ended. */
 UI_TEXT(UPD_PRN_BAND_DONE, 94,
     "Printer files of %s: %u written, %u kept, %u failed.",
@@ -15241,8 +15805,8 @@ UI_SERVO_TEXT(SERVO_STR_AB_DECLINED,
     "ended by the answer",
     "durch die Antwort beendet")
 UI_SERVO_TEXT(SERVO_STR_AB_NO_ANSWER,
-    "no answer within 30s",
-    "keine Antwort in 30s")
+    "no answer in time",
+    "keine rechtzeitige Antwort")
 UI_SERVO_TEXT(SERVO_STR_AB_SNODE_SAFE,
     "SAFE at the servo node",
     "SAFE am Servomodul")
@@ -15252,6 +15816,53 @@ UI_SERVO_TEXT(SERVO_STR_AB_SNODE_ERROR,
 UI_SERVO_TEXT(SERVO_STR_AB_FAULT,
     "FAULT of the IOmcu",
     "FEHLER des IOmcu")
+UI_SERVO_TEXT(SERVO_STR_AB_SNODE_STOP,
+    "STOP pressed at the servo node",
+    "STOP am Servomodul gedrückt")
+/* An error of the bench by its site: log_event.h's words, in the automatic
+ * logs' `event` column too, the same in both languages. */
+UI_SERVO_TEXT(SERVO_STR_AB_ERROR,
+    "ERROR",
+    "ERROR")
+UI_SERVO_TEXT(SERVO_STR_AB_E_LIMIT,
+    "ERROR LIMIT",
+    NULL)
+UI_SERVO_TEXT(SERVO_STR_AB_E_PROG5V,
+    "ERROR PROG5V",
+    NULL)
+UI_SERVO_TEXT(SERVO_STR_AB_E_WATCHDOG,
+    "ERROR WATCHDOG",
+    NULL)
+UI_SERVO_TEXT(SERVO_STR_AB_E_TOUCH,
+    "ERROR TOUCH",
+    NULL)
+UI_SERVO_TEXT(SERVO_STR_AB_E_SUPPLY,
+    "ERROR SUPPLY",
+    NULL)
+UI_SERVO_TEXT(SERVO_STR_AB_E_TRIP,
+    "ERROR TRIP",
+    NULL)
+UI_SERVO_TEXT(SERVO_STR_AB_E_READING,
+    "ERROR READING",
+    NULL)
+UI_SERVO_TEXT(SERVO_STR_AB_E_CARD,
+    "ERROR CARD",
+    NULL)
+UI_SERVO_TEXT(SERVO_STR_AB_E_PROG,
+    "ERROR PROG",
+    NULL)
+UI_SERVO_TEXT(SERVO_STR_AB_E_DIAL,
+    "ERROR DIAL",
+    NULL)
+UI_SERVO_TEXT(SERVO_STR_AB_E_NODE,
+    "ERROR NODE",
+    NULL)
+UI_SERVO_TEXT(SERVO_STR_AB_E_LINK,
+    "ERROR LINK",
+    NULL)
+UI_SERVO_TEXT(SERVO_STR_AB_E_RENDER,
+    "ERROR RENDER",
+    NULL)
 UI_SERVO_TEXT(SERVO_STR_START_OK,
     "",
     NULL)
@@ -16062,6 +16673,11 @@ UI_SERVO_TEXT(SERVO_STR_L_R_PROG_FREE,
 UI_SERVO_TEXT(SERVO_STR_L_R_PROG_NO_SERVO,
     "No servo read: nothing written.",
     "Kein Servo ausgelesen: nichts geschrieben.")
+UI_SERVO_TEXT(SERVO_STR_L_R_NOT_READ,
+    "Servo values not read: no servo answered. "
+    "Searched from PULSE MIN to PULSE MAX.",
+    "Werte des Servos nicht ausgelesen: kein Servo "
+    "hat geantwortet. Gesucht von PULSE MIN bis PULSE MAX.")
 UI_SERVO_TEXT(SERVO_STR_L_R_SERVO,
     "Servo:          20k_sel %u, REVERSION %s",
     "Servo:           20k_sel %u, REVERSION %s")
@@ -16129,6 +16745,11 @@ UI_SERVO_TEXT(SERVO_STR_L_R_BACKUP_MEM,
     "no card",
     "Backup:          nur im "
     "Speicher des Panels, keine Karte")
+UI_SERVO_TEXT(SERVO_STR_L_R_BACKUP_KEPT,
+    "Backup:         no card; the panel keeps "
+    "%s",
+    "Backup:          keine Karte; das Panel "
+    "behält %s")
 UI_SERVO_TEXT(SERVO_STR_L_R_RESTORE,
     "Restore:        RESTORE on the programming "
     "page, from the values before the limit run",
@@ -16200,23 +16821,36 @@ UI_SERVO_TEXT(SERVO_STR_L_R_CENTER,
     "check by hand that the linkage moves freely",
     "                 Strom steigt neben der Mitte; von "
     "Hand prüfen, ob das Gestänge frei läuft")
-/* An end under SERVO_LIMRUN_END_MIN_PCT, 25%, of the travel: not written. */
+/* An end under SERVO_LIMRUN_ASK_PCT, 40%, of the travel, asked about. */
 UI_SERVO_TEXT(SERVO_STR_L_WHY_NEAR,
-    "an end too near the center",
-    "ein Ende zu nahe der Mitte")
+    "end left as it was, as chosen",
+    "ein Ende gelassen, wie gewählt")
 UI_SERVO_TEXT(SERVO_STR_L_R_NEAR,
-    "%sat %u%% of the travel, under %u%%: not written",
-    "%sbei %u%% des Weges, unter %u%%: nicht geschrieben")
+    "%sat %uus, %u%% of the travel, %u of %u; %s",
+    "%sbei %uus, %u%% des Weges, %u von %u; %s")
 UI_SERVO_TEXT(SERVO_STR_L_R_NEAR_CHECK,
-    "                check by hand that the surface moves freely; "
-    "if the end is right, set its value by hand on SERVO",
-    "                 von Hand prüfen, ob die Fläche frei läuft; "
-    "stimmt das Ende, den Wert von Hand auf SERVO setzen")
-/* The same end with values changed in the servo: what it holds against
- * before, and no word of nothing written. */
-UI_SERVO_TEXT(SERVO_STR_L_R_NEAR_HELD,
-    "%sat %u%% of the travel, under %u%%",
-    "%sbei %u%% des Weges, unter %u%%")
+    "                a jam or a turned horn looks the same: "
+    "check horn and linkage",
+    "                 ein Klemmen oder ein verdrehtes Horn sieht genauso "
+    "aus: Horn und Gestänge prüfen")
+UI_SERVO_TEXT(SERVO_STR_L_END_NOT_ASKED,
+    "not asked",
+    "nicht gefragt")
+UI_SERVO_TEXT(SERVO_STR_L_END_WRITTEN,
+    "asked: written",
+    "gefragt: geschrieben")
+UI_SERVO_TEXT(SERVO_STR_L_END_ALLOWED,
+    "asked: allowed, final value not written",
+    "gefragt: erlaubt, Endwert nicht geschrieben")
+UI_SERVO_TEXT(SERVO_STR_L_END_REFUSED,
+    "asked: not written",
+    "gefragt: nicht geschrieben")
+UI_SERVO_TEXT(SERVO_STR_L_END_NO_ANSWER,
+    "asked: no answer, not written",
+    "gefragt: keine Antwort, nicht geschrieben")
+UI_SERVO_TEXT(SERVO_STR_L_END_NO_SIDE,
+    "not written: which value limits it is not known",
+    "nicht geschrieben: unbekannt, welcher Wert sie begrenzt")
 UI_SERVO_TEXT(SERVO_STR_L_R_HELD,
     "Servo holds:    %s %u -> %u, %s %u -> %u",
     "Im Servo:        %s %u -> %u, %s %u -> %u")
@@ -16370,6 +17004,9 @@ UI_WEB_TEXT(P_UP_BUSY,
 UI_WEB_TEXT(P_UP_MEMORY,
     "The panel has insufficient memory for the image.",
     "Das Panel hat nicht genug Speicher für das Image.")
+UI_WEB_TEXT(P_UP_DROPPED,
+    "The upload was dropped on the panel.",
+    "Der Upload wurde am Panel verworfen.")
 UI_WEB_TEXT(P_UP_OTHER,
     "The panel refused the image.",
     "Das Panel hat das Image abgelehnt.")
@@ -17163,6 +17800,27 @@ UI_TEXT(RDY_TAG_BELOW_4V8, 20,
 UI_TEXT(RDY_TAG_PD_5V, 20,
     "5.0V OUTSIDE LIMITS",
     "5.0V NICHT ERLAUBT")
+UI_TEXT(RDY_TAG_INA_SETTLES, 20,
+    "BEING SET",
+    "WIRD EINGESTELLT")
+UI_TEXT(RDY_TAG_NO_PIN, 20,
+    "PORT WITHOUT A PIN",
+    "PORT OHNE PIN")
+UI_TEXT(RDY_TAG_FN_PWM, 20,
+    "NOT ON SERVO PWM",
+    "NICHT SERVO PWM")
+UI_TEXT(RDY_TAG_REFUSED, 20,
+    "REFUSED BY IOMCU",
+    "VOM IOMCU ABGELEHNT")
+UI_TEXT(RDY_TAG_SLICE, 20,
+    "PWM SLICE IN USE",
+    "PWM-SLICE BELEGT")
+UI_TEXT(RDY_TAG_OLD_IOMCU, 20,
+    "IOMCU TOO OLD",
+    "IOMCU ZU ALT")
+UI_TEXT(RDY_TAG_CUT_WRITE, 20,
+    "HALF WRITTEN",
+    "HALB GESCHRIEBEN")
 UI_TEXT(RDY_TAG_NO_PD, 20,
     "NO PD MINI",
     "KEIN PD MINI")
@@ -18455,6 +19113,12 @@ UI_SETTING_LABEL(SET_RBMOD_PORTS,
 UI_SETTING_HELP(SET_RBMOD_PORTS,
     "1: port numbers in J1 order, 2: output channels too",
     "1: Portnummern in J1-Reihenfolge, 2: auch Ausgangskanäle")
+UI_SETTING_LABEL(SET_RBMOD_REV,
+    "rbmod version",
+    "rbmod-Version")
+UI_SETTING_HELP(SET_RBMOD_REV,
+    "The carrier's version the port numbers are of: 1 V1, 2 V2",
+    "Carrier-Version, zu der die Portnummern gehören: 1 V1, 2 V2")
 UI_SETTING_LABEL(SET_RBMOD_SAID,
     "On the rbmod carrier",
     "Auf dem rbmod-Carrier")
@@ -18581,6 +19245,9 @@ UI_TEXT(SNODE_ENTRY, 16,
 UI_TEXT(SNODE_ST_BOARD, 25,
     "BOARD %u: NO SERVO NODE",
     "PLATINE %u: KEIN SERVO")
+UI_TEXT(SNODE_ST_TAKEN, 25,
+    "TAKEN BY ANOTHER DEVICE",
+    "VON ANDEREM GERÄT BELEGT")
 UI_TEXT(SNODE_ST_QUIET, 25,
     "CONNECTED, NO STATE",
     "VERBUNDEN, KEIN ZUSTAND")
@@ -19094,6 +19761,9 @@ UI_TEXT(SVN_OP_PEAKS, 20,
 UI_TEXT(SVN_OP_CMD, 20,
     "COMMAND",
     "BEFEHL")
+UI_TEXT(SVN_OP_THR, 20,
+    "THROTTLE",
+    "GAS")
 UI_TEXT(SVN_OP_RAIL, 20,
     "RAIL ON",
     "SCHIENE EIN")
@@ -19127,6 +19797,15 @@ UI_TEXT(SVN_R_NO_BENCH, 40,
 UI_TEXT(SVN_R_STALE, 40,
     "OLDER THAN 150ms, NOT WRITTEN",
     "ÄLTER ALS 150ms, NICHT GESCHRIEBEN")
+UI_TEXT(SVN_R_NOT_ARMED, 40,
+    "THE NODE IS NOT ARMED FOR THROTTLE",
+    "MODUL NICHT ARMED FÜR GAS")
+UI_TEXT(SVN_R_NOT_THR, 40,
+    "NOT THE NODE'S THROTTLE OUTPUTS",
+    "NICHT DIE GASAUSGÄNGE DES MODULS")
+UI_TEXT(SVN_R_THR_0, 40,
+    "MOVE THE THROTTLE TO 0 FIRST",
+    "GAS ZUERST AUF 0 STELLEN")
 UI_TEXT(SVN_R_NO_SUPPLY, 40,
     "NO SUPPLY",
     "KEINE VERSORGUNG")
@@ -19136,6 +19815,9 @@ UI_TEXT(SVN_R_SUPPLY_UNSET, 40,
 UI_TEXT(SVN_R_ON_BUSY, 40,
     "ANOTHER ON UNDER WAY",
     "ANDERES EIN LÄUFT")
+UI_TEXT(SVN_R_GRANT, 40,
+    "ARM NODE FIRST, OR START A NEW RUN",
+    "ERST ARM MODUL ODER NEUEN LAUF STARTEN")
 UI_TEXT(SVN_R_NACK, 40,
     "IOMCU NACK %u",
     "IOMCU NACK %u")
@@ -19392,6 +20074,12 @@ UI_TEXT(SNT_END_DONE, 58,
 UI_TEXT(SNT_END_STOP, 58,
     "STOP OR AN ERROR ON THE PANEL",
     "STOP ODER FEHLER AM PANEL")
+UI_TEXT(SNT_END_NSTOP, 58,
+    "STOP PRESSED AT THE NODE",
+    "STOP AM MODUL GEDRÜCKT")
+UI_TEXT(SNT_END_NERR, 58,
+    "AN ERROR AT THE NODE",
+    "FEHLER AM MODUL")
 UI_TEXT(SNT_END_LINK, 58,
     "SERVO NODE LOST",
     "SERVOMODUL VERLOREN")
@@ -20132,12 +20820,44 @@ UI_TEXT(SV_LIM_HITEC_RANGE, 58,
 UI_TEXT(SV_SUM_LIM_HITEC, 58,
     "%s, HITEC %s",
     "%s, HITEC %s")
-UI_TEXT(SV_LIM_RESTORE_HITEC, 31,
-    "LOAD %s IN FILES",
-    "%s IN DATEIEN LADEN")
-UI_TEXT(SV_LIM_NO_BACKUP, 31,
-    "NO BACKUP FILE",
-    "KEINE BACKUP-DATEI")
+/* The records of what servos held before a failed run (servo_orig_keep.c):
+ * RESTORE's list of them, and what its page says before the hold. */
+UI_TEXT(SOR_LIST, 58,
+    "Values before a failed run (%u).",
+    "Werte vor einem Fehllauf (%u).")
+UI_TEXT(SOR_TITLE, 60,
+    "VALUES BEFORE FAILED RUNS",
+    "WERTE VOR FEHLLÄUFEN")
+UI_TEXT(SOR_MORE, 58,
+    "Show more.",
+    "Weitere anzeigen.")
+UI_TEXT(SOR_DROP, 14,
+    "DISMISS",
+    "VERWERFEN")
+UI_TEXT(SOR_NO_FILE, 12,
+    "NO FILE",
+    "KEINE DATEI")
+UI_TEXT(SOR_FITS, 6,
+    "FITS",
+    "PASST")
+UI_TEXT(SOR_AFTER, 34,
+    "AFTER %s",
+    "NACH %s")
+UI_TEXT(SOR_FROM, 116,
+    "Values from before the failed run %s.",
+    "Werte von vor dem Fehllauf %s.")
+UI_TEXT(SOR_FROM_LABEL, 116,
+    "Values from before the failed run %s, label %s.",
+    "Werte von vor dem Fehllauf %s, Etikett %s.")
+UI_TEXT(SOR_NOT_SURE, 116,
+    "They are from another run. The panel cannot tell if it was this servo.",
+    "Sie sind aus einem anderen Lauf. Ob es dieses Servo war, weiß das Panel nicht.")
+UI_TEXT(SV_LIM_RECORD, 31,
+    "BEFORE: %s",
+    "VORHER: %s")
+UI_TEXT(SOR_NO_FLASH, 80,
+    "THE SERVO'S VALUES BEFORE THE RUN ARE NOT IN THE FLASH YET",
+    "DIE SERVOWERTE VOR DEM LAUF SIND NOCH NICHT IM FLASH")
 UI_TEXT(RA_SERVO, 50,
     "SERVO %s",
     "SERVO %s")
@@ -20235,13 +20955,6 @@ UI_SERVO_TEXT(SERVO_STR_L_R_UNIT_HITEC_C,
     "linear zum Zellwert und zur Pulsbreite "
     "von NEUTRAL bis zum vollen Weg des "
     "Pulsmodells angenommen. Das ist nicht gemessen.")
-UI_SERVO_TEXT(SERVO_STR_L_R_RESTORE_HITEC,
-    "Restore:        load the backup file on "
-    "FILES of the Hitec programmer and write it "
-    "with WRITE n VALUES",
-    "Zurückspielen:   Lade die Backup-Datei "
-    "unter DATEIEN der Hitec-Servoprogrammierung "
-    "und schreibe sie mit n WERTE SCHREIBEN")
 UI_SERVO_TEXT(SERVO_STR_L_R_MODE_PROGRAM_HITEC,
     "Mode:           search, then LEFT END "
     "and RIGHT END programmed",

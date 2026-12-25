@@ -21,6 +21,7 @@
 #include "motor_screen.h"
 #include "settings.h"
 #include "splash_screen.h"
+#include "supply_screen.h"
 #include "ui_band.h"
 #include "ui_screen.h"
 #include "ui_theme.h"
@@ -55,7 +56,7 @@ static gfx_canvas_t cv;
 
 static motor_cmd_t took(void)
 {
-    motor_cmd_t c = { MOTOR_CMD_NONE, 0.0f, 0u };
+    motor_cmd_t c = { .kind = MOTOR_CMD_NONE };
     (void)motor_screen_poll_cmd(&c);
     return c;
 }
@@ -922,8 +923,33 @@ TEST_CASE(a_completed_arm_hold_under_a_disarm_asks_no_second_arm)
     }
 }
 
+/* Leaving MOTOR & ESC on whatever task: the DISARM and the OFF of an output no
+ * screen owns are both asked in the leave, for one frame to take. */
+TEST_CASE(a_leave_asks_the_disarm_and_a_nobodys_output_off_at_once)
+{
+    for (int armed = 0; armed < 2; ++armed) {
+        supply_cmd_t c;
+        memset(&c, 0, sizeof(c));
+        fresh();
+        supply_screen()->reset();
+        while (supply_screen_poll_cmd(&c)) { }
+        supply_screen_set_output(true);
+        motor_screen_set_armed(armed != 0);
+        drain();
+        CHECK_EQ(supply_screen_owner(), SUPPLY_BY_NONE);
+        CHECK(!supply_screen_off_pending());
+        ui_router_goto(SCREEN_OVERVIEW);        /* one frame's leave */
+        CHECK_EQ(took().kind, MOTOR_CMD_DISARM);
+        CHECK(supply_screen_poll_cmd(&c));
+        CHECK(c.off && !c.on);
+        motor_screen_set_armed(false);
+        supply_screen()->reset();
+    }
+}
+
 int main(void)
 {
+    RUN(a_leave_asks_the_disarm_and_a_nobodys_output_off_at_once);
     RUN(no_throttle_control_moves_the_value_before_the_first_arm);
     RUN(no_throttle_control_moves_the_value_after_a_disarm);
     RUN(no_throttle_control_moves_the_value_before_the_bench_answers);

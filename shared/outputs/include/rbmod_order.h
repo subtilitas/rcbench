@@ -21,6 +21,10 @@
  * channel to itself.  The ports' move runs once, while the record's order
  * field (out_store_t::order) is 0.
  *
+ * A V1 carrier wires J1's positions to GPIO 15, 0, 13 and 14.  A port number
+ * kept under one version names the same GPIO under the other after
+ * rbmod_order_port().
+ *
  * SPDX-License-Identifier: MIT
  */
 #ifndef RCBENCH_RBMOD_ORDER_H
@@ -80,6 +84,24 @@ uint16_t rbmod_order_watch(uint16_t w, const uint8_t map[LINK_OUT_CHANNELS],
  * @return true when anything moved or the order field was set
  */
 bool rbmod_order_store(out_store_t *s);
+
+/**
+ * @brief The carrier's version a kept record is of.
+ * @param s the record
+ * @return OUTBIND_RBMOD_V1 for out_store_t::order OUT_STORE_ORDER_V1, else
+ *         OUTBIND_RBMOD_V2, also for NULL
+ */
+uint8_t rbmod_order_rev(const out_store_t *s);
+
+/**
+ * @brief The number a programming port's GPIO has on another version of the
+ *        carrier: the port the same wire is on.
+ * @param port the port on version @p from, from 0
+ * @param from OUTBIND_RBMOD_V1 or OUTBIND_RBMOD_V2
+ * @param to the version whose number is wanted
+ * @return the port on version @p to, from 0; @p port when it is none
+ */
+unsigned rbmod_order_port(unsigned port, uint8_t from, uint8_t to);
 
 /**
  * @brief For a binding of the rbmod carrier as read from an IOmcu of 4.48,

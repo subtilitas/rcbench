@@ -27,6 +27,7 @@
 
 #include "plane_file.h"
 #include "plane_screen.h"
+#include "port_ref.h"
 #include "settings.h"
 #include "ui_layout.h"
 #include "ui_screen.h"
@@ -34,9 +35,12 @@
 
 /* Last: PLANE's own state, posed for the steps of a batch. */
 #include "../../shared/ui/plane/plane_batch_int.h"
+#include "../../shared/ui/servo_run_int.h"
 #include "outputs.h"
 #include "prog_choice.h"
 #include "servo_rudder_auto.h"
+#include "servo_limit_state.h"
+#include "servo_limrun.h"
 #include "servo_node_prep.h"
 #include "servo_run.h"
 #include "servo_screen.h"
@@ -225,8 +229,17 @@ static void rows_ok(bool ready)
     pb.set = true;
     row_ok(TR(PL_PORT), "");
     ports_row();
-    row_ok(TR(PB_L_CARD), TR(SET_SAVED));
+    const uint8_t run = plane_ctl_plane()->run;
+    /* SUPPLY has the green row's place at the bench's CENTER and before
+     * RUDDER AUTO. */
+    if (pb_on_node() || (ready && run != (uint8_t)PLANE_RUN_RUDDER_AUTO)) {
+        row_ok(TR(PB_L_CARD), TR(SET_SAVED));
+    }
     row_ok(TR(PB_L_PULSE), "1000/1500/2000us");
+    if (!pb_on_node() || (ready && run == (uint8_t)PLANE_RUN_TEST)) {
+        row_ok(TR(PB_L_SUPPLY), ready && run == (uint8_t)PLANE_RUN_TEST
+                                    ? "4.8/6.0/5.0-3.0V" : "5.0V");
+    }
     if (ready && plane_ctl_plane()->run == (uint8_t)PLANE_RUN_RUDDER_AUTO) {
         const plane_learned_t *l = pb_way_now();
         char way[32], buf[16], goals[32];
@@ -237,6 +250,16 @@ static void rows_ok(bool ready)
         row_ok(TR(PB_L_WAY), l->known ? way : TR(PB_WAY_ASKS));
         row_ok(TR(RDY_ANGLE), "0.3°");
     }
+}
+
+/** @brief The card's row back in, red. */
+static void card_bad(void)
+{
+    memmove(&pb.row[2], &pb.row[1],
+            (size_t)(pb.rows - 1u) * sizeof(pb.row[0]));
+    ++pb.rows;
+    pb.row[1].label = TR(PB_L_CARD);
+    pb.row[1].bad = true;
 }
 
 /** @brief Results of positions behind the one shown. */
@@ -280,11 +303,15 @@ static void way_known(plane_key_t key, uint8_t at_1000us)
 /** @brief The batch has NARROW 760: its row, amber. */
 static void narrow_row(void)
 {
+    pb_check_t *r = &pb.row[0];
+    while (r->label != TR(PB_L_PULSE)) {
+        ++r;
+    }
     plane_ctl_batch()->pulses = (uint8_t)PLANE_PULSES_NARROW;
-    pb.row[2].warn = true;
-    (void)pb_pulse_text((uint8_t)PLANE_PULSES_NARROW, pb.row[2].value,
-                        sizeof(pb.row[2].value));
-    (void)snprintf(pb.row[2].why, sizeof(pb.row[2].why), TR(PB_PULSE_WHY),
+    r->warn = true;
+    (void)pb_pulse_text((uint8_t)PLANE_PULSES_NARROW, r->value,
+                        sizeof(r->value));
+    (void)snprintf(r->why, sizeof(r->why), TR(PB_PULSE_WHY),
                    TR(PB_PU_NARROW));
 }
 
@@ -301,6 +328,53 @@ static void node_rows(void)
                 (size_t)(pb.rows - 1u) * sizeof(pb.row[0]));
     }
     (void)pb_node_rows(pb.b.all);
+}
+
+static void node_view(bool accepted, bool no_hold);
+
+/** @brief LIMIT RUN at its question on the low end, 21% of the travel, the
+ *         supply off.
+ *  @param what near; near-going before its reading says so, near-stays on a
+ *         supply no session switches, near-node on a servo node by its own
+ *         card, near-grant by the panel's hold */
+static void end_asked(const char *what)
+{
+    servo_limrun_t *r = limit_state();
+    plane_ctl_edit()->run = (uint8_t)PLANE_RUN_LIMIT_RUN;
+    plane_ctl_batch()->run = (uint8_t)PLANE_RUN_LIMIT_RUN;
+    for (uint32_t i = 200u; i < 260u; ++i) {
+        const sense_link_win_t w = {
+            .number = (uint16_t)(i + 1u), .current = true, .voltage = true,
+            .taken_ms = 1000u + i * 50u, .stamped = true,
+        };
+        servo_screen_clock(w.taken_ms);
+        servo_screen_window(&w, SERVO_SOURCE_INA3221, 2u);
+    }
+    memset(r, 0, sizeof(*r));
+    r->state = SERVO_LIMRUN_RUNNING;
+    r->phase = SERVO_LIMRUN_PH_ASK_END;
+    r->ask.kind = (uint8_t)SERVO_ASK_END;
+    r->need[SERVO_LIMRUN_LO] = r->need[SERVO_LIMRUN_HI] = true;
+    const char *sup = what + 4;
+    r->off_seen = strcmp(sup, "-going") != 0;
+    r->own_off = strcmp(sup, "-stays") != 0;
+    const bool grant = strcmp(sup, "-grant") == 0;
+    if (grant || strcmp(sup, "-node") == 0) {
+        node_view(true, grant);
+        settings_lend_end();
+        (void)settings_lend(SET_SERVO_TARGET,
+                            (float)PORT_REF_TARGET_NODE_FIRST);
+    }
+    if (grant) {
+        static const servo_run_cfg_t k_cfg = {
+            .kind = SERVO_RUN_LIMIT, .node = true, .port = 1u,
+        };
+        srn_go_begin(&k_cfg);
+    }
+    r->end[SERVO_LIMRUN_LO] = (servo_limrun_end_t){
+        .asked = SERVO_LIMRUN_END_WAITS, .judged = true, .pct = 21u,
+        .us = 1402u, .value = 32u, .of = 150u,
+    };
 }
 
 /** @brief The steps of a batch: the state set, the driver standing still, so
@@ -365,7 +439,7 @@ static void pose_step(const char *what)
         b->waits[b->key] = true;
         rows_ok(false);
         if (b->all) {
-            pb.row[1].bad = true;
+            card_bad();
             (void)snprintf(pb.row[1].value, sizeof(pb.row[1].value), "%s",
                            TR(PB_T_WRITING));
             (void)snprintf(pb.row[1].why, sizeof(pb.row[1].why), "%s",
@@ -402,6 +476,33 @@ static void pose_step(const char *what)
         if (strcmp(what, "ready-narrow") == 0) {
             narrow_row();
         }
+    } else if (strncmp(what, "ready-test", 10u) == 0) {
+        /* A TEST: its steps, 7.4V for every servo, and one set to 6.0V. */
+        plane_ctl_edit()->run = (uint8_t)PLANE_RUN_TEST;
+        b->step = (uint8_t)PLANE_STEP_READY;
+        rows_ok(true);
+        if (what[10] != '\0') {
+            pb_check_t *r = &pb.row[3];
+            r->bad = strcmp(what, "ready-test-low") == 0;
+            r->warn = !r->bad;
+            if (strcmp(what, "ready-test-on") == 0) {
+                (void)snprintf(r->value, sizeof(r->value), TR(PB_T_ON_AT),
+                               "5.0V", 7u, 4u);
+                (void)snprintf(r->why, sizeof(r->why), TR(PB_ON_WHY), 7u, 4u,
+                               5u, 0u);
+                return;
+            }
+            if (strcmp(what, "ready-test-hv") == 0) {
+                (void)snprintf(r->value, sizeof(r->value), "7.4V");
+            }
+            if (r->bad) {
+                (void)snprintf(r->why, sizeof(r->why), TR(PB_HV_LOW_STEP),
+                               "P4", 4u, 8u, 6u, 0u);
+            } else {
+                (void)snprintf(r->why, sizeof(r->why), TR(PB_HV_WHY), 7u, 4u,
+                               "P1 P2 P3 P4");
+            }
+        }
     } else if (strcmp(what, "ready-free") == 0) {
         plane_ctl_edit()->run = (uint8_t)PLANE_RUN_LIMIT_RUN;
         b->step = (uint8_t)PLANE_STEP_READY;
@@ -423,7 +524,8 @@ static void pose_step(const char *what)
     } else if (strcmp(what, "refused") == 0) {
         b->step = (uint8_t)PLANE_STEP_READY;
         rows_ok(true);
-        pb.row[1].bad = true;
+        card_bad();
+        pb.rows = 6u;           /* the last one makes room for the reason */
         (void)snprintf(pb.row[1].value, sizeof(pb.row[1].value), "%s",
                        TR(PB_T_NO_CARD));
         (void)snprintf(pb.row[1].why, sizeof(pb.row[1].why), "%s",
@@ -437,12 +539,7 @@ static void pose_step(const char *what)
         b->step = (uint8_t)PLANE_STEP_READY;
         rows_ok(true);
         (void)snprintf(pb.row[0].value, sizeof(pb.row[0].value), "P3");
-        (void)snprintf(pb.row[3].value, sizeof(pb.row[3].value),
-                       "18.0° / 18.0°");
         /* As the screen leaves out what its buttons have no room for. */
-        pb.row[1] = pb.row[2];
-        pb.row[2] = pb.row[3];
-        pb.row[3] = pb.row[0];
         pb.rows = 4u;
         pb.row[3].bad = true;
         pb.row[3].label = TR(PB_L_MAKER);
@@ -452,7 +549,8 @@ static void pose_step(const char *what)
                        TR(PB_MAKER_WHY));
     } else if (strcmp(what, "running") == 0 || strcmp(what, "way") == 0
                || strcmp(what, "way-rudder") == 0
-               || strcmp(what, "other") == 0) {
+               || strcmp(what, "other") == 0
+               || strncmp(what, "near", 4) == 0) {
         b->step = (uint8_t)PLANE_STEP_RUNNING;
         (void)snprintf(pb.st.phase, sizeof(pb.st.phase), "%s",
                        ui_servo_str(servo_rauto_phase_str(
@@ -461,8 +559,12 @@ static void pose_step(const char *what)
         pb.st.steps = 11u;
         pb.st.angle = true;
         pb.st.angle_deg = 7.4f;
-        pb.ask = what[0] == 'w' || what[0] == 'o';
-        pb.asked.kind = what[0] == 'w' ? SERVO_ASK_MOVE : SERVO_ASK_SERVO;
+        pb.ask = what[0] != 'r';
+        if (what[0] == 'n') {
+            end_asked(what);
+        }
+        pb.asked.kind = what[0] == 'w'   ? SERVO_ASK_MOVE
+                        : what[0] == 'n' ? SERVO_ASK_END : SERVO_ASK_SERVO;
         pb.asked.left_ms = 24000u;
         pb.asked.diff = SERVO_DIFF_MODEL | SERVO_DIFF_RANGE
                         | SERVO_DIFF_ID;
@@ -499,6 +601,16 @@ static void pose_step(const char *what)
             plane_ctl_batch()->row[b->key].throws = false;
             plane_ctl_batch()->row[b->key].ends = false;
         }
+    } else if (strcmp(what, "left") == 0) {
+        b->step = (uint8_t)PLANE_STEP_RESULT;
+        b->ended = (uint8_t)PLANE_ENDED_FAIL;
+        b->node_off = true;
+        plane_ctl_edit()->run = (uint8_t)PLANE_RUN_LIMIT_RUN;
+        plane_ctl_batch()->run = (uint8_t)PLANE_RUN_LIMIT_RUN;
+        result_at(b->key, PLANE_FAILED, 0, 0,
+                  (uint16_t)SERVO_RUN_C_END_NEAR);
+        plane_ctl_batch()->row[b->key].throws = false;
+        plane_ctl_batch()->row[b->key].left_pct[0] = 22u;
     } else if (strcmp(what, "pass-plugged") == 0
                || strcmp(what, "pass-last") == 0) {
         /* A servo plugged in for the batch: its dot has the port. */
@@ -585,7 +697,8 @@ static void pose_step(const char *what)
     }
     /* The comparison waits in the programmer's session, the bench SAFE. */
     ui_bench_status_t st = *ui_router_status();
-    st.armed = pb_driven() && strcmp(what, "other") != 0;
+    st.armed = pb_driven() && strcmp(what, "other") != 0
+               && strncmp(what, "near", 4) != 0;
     if (pb_on_node()) {
         st.node = st.armed ? UI_NODE_ARMED : UI_NODE_NONE;
         st.armed = false;       /* the node drives, the bench stays SAFE */
@@ -733,7 +846,7 @@ static void pose_one(const char *what, plane_key_t key, plane_state_t others)
  *         alone, "fifth-" the last one after the others passed.
  *  @param what The view behind "batch-" or "limit-"
  *  @return false for another view */
-static bool pose_single(const char *what)
+bool rplane_pose_single(const char *what)
 {
     const bool limit = plane_ctl_plane()->run == (uint8_t)PLANE_RUN_LIMIT_RUN;
     plane_key_t keys[PLANE_SHOWN_MAX];
@@ -839,8 +952,10 @@ const char *rplane_node_plane(void)
     return "ASW 28";
 }
 
-/** @brief The node as its frames show it: linked, bonded, everything off. */
-static void node_view(bool accepted)
+/** @brief The node as its frames show it: linked, bonded, everything off.
+ *  @param accepted The link is.  @param no_hold The node takes a run by the
+ *         panel's hold alone; else its own is asked too. */
+static void node_view(bool accepted, bool no_hold)
 {
     srv_view_t v;
     memset(&v, 0, sizeof(v));
@@ -850,7 +965,8 @@ static void node_view(bool accepted)
     v.f.board = OUTBIND_BOARD_RSN9;
     v.f.panel = RCNODE_SRV_LINKED;
     v.f.flags = (uint16_t)(RCNODE_SF_IOMCU
-                           | (accepted ? RCNODE_SF_ACCEPTED : 0u));
+                           | (accepted ? RCNODE_SF_ACCEPTED : 0u)
+                           | (no_hold ? RCNODE_SF_RUN_FREE : 0u));
     v.f.fitted = 0x01FFu;
     v.win_st = SRV_WINS_ON;
     srvn_screen_set_view(&v, 1000u);
@@ -860,7 +976,8 @@ static void node_view(bool accepted)
  *  @param what The view behind "node-".  @param name The plane. */
 static void pose_node(const char *what, const char *name)
 {
-    node_view(strcmp(what, "accept") != 0);
+    node_view(strcmp(what, "accept") != 0, strcmp(what, "center") == 0
+                                                 || strncmp(what, "fine-", 5) == 0);
     if (strcmp(what, "runs-other") == 0) {
         settings_set_text(SET_TEXT_SNODE_ADDR, "A0:B1:C2:7F:3A:11 P");
         settings_set_text(SET_TEXT_SNODE_NAME, "RSN9 ASW");
@@ -872,6 +989,10 @@ static void pose_node(const char *what, const char *name)
     }
     rplane_tap(PLANE_C_START, 0);
     rplane_frames(6);
+    if (strncmp(what, "fine-", 5) == 0) {
+        rplane_pose_fine(what + 5);
+        return;
+    }
     plane_batch_t *b = &pb.b;
     pb.on = strcmp(what, "accept") == 0;
     if (strcmp(what, "center") == 0) {
@@ -883,9 +1004,7 @@ static void pose_node(const char *what, const char *name)
     } else if (strcmp(what, "note") == 0 || strcmp(what, "owed") == 0) {
         /* What a port had is not known, or waits at another node. */
         uint8_t note[SNP_NOTE_MAX] = { 1u };
-        snp_note_t o;
-        memset(&o, 0, sizeof(o));
-        o.k = 4u;
+        snp_note_t o = { .k = 4u };
         (void)snprintf(o.addr, sizeof(o.addr), "A0:B1:C2:7F:3A:22 P");
         servo_run_node_store(NULL, NULL, note,
                              what[0] == 'n' ? 1u : snp_note_put(&o, note));
@@ -937,7 +1056,7 @@ void rplane_pose_batch(const char *what, const char *name)
     }
     rplane_open(name);
     if (plane_ctl_plane()->target == (uint8_t)PLANE_ON_NODE) {
-        node_view(true);
+        node_view(true, true);
     }
     if (strcmp(what, "plane") == 0) {
         return;
@@ -978,6 +1097,10 @@ void rplane_pose_batch(const char *what, const char *name)
     if (pose_sits(what)) {
         return;
     }
+    if (strncmp(what, "fine-", 5) == 0) {
+        rplane_pose_fine(what + 5);
+        return;
+    }
     if (strcmp(what, "wire-one") == 0) {
         pose_step("wire");
         result_at(rplane_at(PLANE_K_AILERON_L1), PLANE_OPEN, 0, 0, 0u);
@@ -987,10 +1110,10 @@ void rplane_pose_batch(const char *what, const char *name)
     }
     if (strncmp(what, "limit-", 6) == 0) {
         set_limit();
-        if (!pose_single(what + 6)) {
+        if (!rplane_pose_single(what + 6)) {
             pose_limit(what + 6);
         }
-    } else if (pose_single(what)) {
+    } else if (rplane_pose_single(what)) {
         return;
     } else if (strcmp(what, "end-pass") == 0) {
         pose_all(PLANE_PASSED);

@@ -58,6 +58,7 @@ static uint16_t s_dev_faults;
  *        a refused part or relocation leaves the pins the page keeps.  With
  *        the link down none is known, and the screens follow the settings.
  *        An IOmcu without the SUPPLY page holds no PD mini pin.
+ * @param up true while the IOmcu answers
  */
 static void iface_pins_publish(bool up)
 {
@@ -80,6 +81,8 @@ static void iface_pins_publish(bool up)
  *
  * While the far end answers, the bench page is what is asked for; identity is
  * asked only while the far end is silent.
+ * @param bench receives the reading, and the monitors' readings with it
+ * @return true when the IOmcu answered the bench page with data
  */
 static bool poll_bench(bench_state_t *bench)
 {
@@ -125,6 +128,11 @@ static bool poll_bench(bench_state_t *bench)
                            && servo_link_hz_sent() != SERVO_HZ_UNKNOWN
                            && !arming_stopped(&s_arm)
                            && !panel_disarm_pending();
+        /* Armed here with ARM 0 there: the slider's value must not come with
+         * the ARM that follows the hold, so the throttle starts at 0. */
+        if (!armed && outputs_armed(&s_out)) {
+            throttle_to_zero();
+        }
         const bool written = control_write(armed, &ack);
         /*
          * The throttle's endpoints, when an edit or a link-up leaves them
@@ -167,6 +175,12 @@ static bool poll_bench(bench_state_t *bench)
         kst_link_service();
         /* And the programming ports': the SERVO screen's target and the
          * port's pulse switch. */
+        if (board_rev_service()) {
+            /* The carrier's version changed: every port has another pin and
+             * its watches other numbers.  Read again. */
+            prog_link_came_up(&s_prog_link, far_minor());
+            sense_map_came_up(far_minor());
+        }
         prog_link_service();
         /* And how a Hitec D series line receives. */
         hitec_rx_service();
@@ -192,10 +206,13 @@ static bool poll_bench(bench_state_t *bench)
 link_uph_mismatch_t s_mismatch;
 
 /**
- * @brief Who is there, while nothing is answering.
+ * @brief Ask who is there, while nothing is answering.
  *
- * True only for a DATA identity page from an IOmcu speaking
- * LINK_PROTOCOL_MAJOR; reply then holds that page.
+ * The controller is put back on the bus first.  A major that differs from
+ * LINK_PROTOCOL_MAJOR posts its alert once per mismatch.
+ * @param reply receives the identity page
+ * @return true only for a DATA identity page from an IOmcu speaking
+ *         LINK_PROTOCOL_MAJOR
  */
 static bool probe_identity(link_msg_t *reply)
 {
@@ -322,6 +339,7 @@ atomic_uint   s_servo_proto;
 
 /**
  * @brief A reading, into the snapshot the outputs and picker screens take.
+ * @param r the binding as read, or the reason it did not read
  */
 static void post_reading(const bind_reading_t *r)
 {
@@ -468,6 +486,10 @@ static void link_came_up(const link_msg_t *reply)
     /* A binding is prepared and committed whole from 4.10
      * (bind_link_write()), and written page by page before it. */
     atomic_store(&s_far_minor, reply->regs[LINK_ID_PROTOCOL_MINOR]);
+    /* The rbmod carrier's version, before a port is read against its pins. */
+    board_rev_came_up(s_board, reply->regs[LINK_ID_PROTOCOL_MINOR],
+                      (reply->regs[LINK_ID_CAPABILITIES]
+                       & (uint16_t)LINK_CAP_LA_IMAGE) != 0u);
     /* From 4.35 a page wider than 16 registers is read in two exchanges. */
     s_host.held_reads = far_minor() >= LINK_MINOR_READ_HELD;
     /* From 4.37 requests are numbered and a lost answer's request is sent
@@ -792,6 +814,7 @@ bool poll_far_end(bool *link_up, bench_state_t *bench,
              * link comes back, and the ESC's figures go with the readings. */
             sense_link_lost(&s_sense_link);
             sense_map_lost();
+            board_rev_lost();
             sense_limit_lost();
             (void)servo_source_step(&s_servo_source, now_ms(), false, 0u,
                                     NULL);
@@ -888,6 +911,7 @@ static bool             s_rail_win_ok;
  * @brief The INA3221's next window into @p bench's log fields, and a ring
  *        window onto the queue to the render side as well.  Control task
  *        only.
+ * @param bench receives the window for the log; untouched when none waits
  */
 static void servo_window_take(bench_state_t *bench)
 {
@@ -1040,7 +1064,7 @@ void advance_model_and_log(bool link_up, float emitted,
     const bool logged = log_cadence_row(
         &s_log_cad, now_ms(), *new_sample,
         log_cadence_bench_run(log_run_armed(s_log_kind),
-                              atomic_load(&s_servo_testing)),
+                              atomic_load(&s_servo_bench)),
         &t_s);
     /* Every window is taken in the pass that brought it, logged or not:
      * the render side has each once, and a window taken before a run is
@@ -1121,6 +1145,8 @@ void publish_snapshot(const bench_state_t *bench, bool link_up,
                                                      s_snap.held,
                                                      s_dev_faults)
                                  : (uint16_t)0;
+    /* Every pass, for a loss that is over before the next frame. */
+    bench_loss_step(&s_snap.lost, link_up, s_snap.faults);
     s_snap.link_errors = (uint32_t)s_bring.dev_crc_errors
                          + (uint32_t)s_bring.dev_resyncs;
     s_snap.link_refused = s_bring.dev_refused;

@@ -103,6 +103,7 @@ typedef struct {
                               exchanges */
     uint32_t stops;      /**< the panel's stops, counted */
     uint32_t errors;     /**< the panel's errors, counted */
+    uint32_t offs;       /**< the supplies asked off at the panel, counted */
     uint8_t  rx_mode;    /**< SET_HITEC_RX, link_hitec_rx_t: how the
                               node's Hitec D line receives */
     uint32_t now;        /**< the clock, ms */
@@ -134,6 +135,7 @@ typedef struct {
     bool         stops_any; /**< stops holds a count */
     uint32_t     stops;     /**< the stop count last seen */
     uint32_t     errors_in; /**< the panel's error count last seen */
+    uint32_t     offs_in;   /**< the supplies asked off last seen */
     bool         held;      /**< a session held a node port last pass */
     uint32_t     errors;    /**< losses while held, counted */
     uint32_t     kst_answer_id;   /**< the last KST start carried out */
@@ -329,6 +331,15 @@ void rio_prog_publish(rio_prog_t *p, const rio_t *r, const rio_prog_in_t *in,
  * @param f   The feed.
  */
 void rio_prog_kst_feed(const rio_prog_pub_t *pub, kst_prog_feed_t *f);
+
+/**
+ * @brief The start of a KST model's feed that lives on from pass to pass:
+ *        nothing of the pass before stays in it, and a session on a servo
+ *        node's port has rio_prog_kst_feed().  The caller fills the rest.
+ * @param pub The node half's publication; NULL for a port of the bench.
+ * @param f   The feed.
+ */
+void rio_prog_kst_begin(const rio_prog_pub_t *pub, kst_prog_feed_t *f);
 
 /**
  * @brief A HITEC command the control task claimed but could not hand to the

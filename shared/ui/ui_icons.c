@@ -176,26 +176,6 @@ void ui_icon_sliders(gfx_canvas_t *c, int x, int y, int size,
 }
 
 /*
- * A cell with its terminal and three bars.  Three rather than four because at
- * 30px a fourth bar is two pixels wide and reads as noise.
- */
-void ui_icon_battery(gfx_canvas_t *c, int x, int y, int size, gfx_color_t color)
-{
-    const int w = size;
-    const int h = (size * 3) / 5;
-    const int left = x - w / 2;
-    const int top  = y - h / 2;
-
-    gfx_draw_round_rect(c, left, top, w - 3, h, 2, color);
-    gfx_fill_rect(c, left + w - 3, y - h / 6, 3, h / 3, color);
-
-    const int bw = (w - 3 - 10) / 3;
-    for (int i = 0; i < 3; ++i) {
-        gfx_fill_rect(c, left + 4 + i * (bw + 1), top + 4, bw, h - 8, color);
-    }
-}
-
-/*
  * A disc with an off-center mass, and two correction ticks opposite it.
  */
 void ui_icon_balance(gfx_canvas_t *c, int x, int y, int size, gfx_color_t color)

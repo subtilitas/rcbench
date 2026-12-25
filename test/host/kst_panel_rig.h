@@ -26,6 +26,7 @@
 #include "pdmini.h"
 #include "sense_link.h"
 #include "servo_limrun.h"
+#include "servo_orig_keep.h"
 #include "servo_screen.h"
 #include "servo_sim.h"
 #include "servo_source.h"
@@ -103,6 +104,7 @@ static inline void fresh_screen(void)
     supply_screen_settings_loaded();
     scr = servo_fn_screen(SERVO_FN_LIVE);
     scr->reset();
+    servo_orig_keep_start(NULL, NULL, 0u);  /* no servo of another case */
     rig_fresh();
     /* An IOmcu that reports its servo PWM bank, which the programming
      * port is a channel of: the KST tile is live. */
@@ -197,10 +199,10 @@ static inline void hold_connect(void)
  * carrier's PROG 5V or a PD mini. */
 static inline bool connect_holds(void)
 {
-    prog_session_t ps;
+    prog_session_t ses;
 
-    kst_panel_session(&ps);
-    return ps.supply != (uint8_t)PROG_SES_AS_IS;
+    kst_panel_session(&ses);
+    return ses.supply != (uint8_t)PROG_SES_AS_IS;
 }
 
 /* PORT's button as it takes a press: CONNECT, in PWM, held 2s where it

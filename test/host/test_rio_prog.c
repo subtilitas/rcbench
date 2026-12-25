@@ -534,6 +534,7 @@ TEST_CASE(the_feed_names_the_node_port)
     CHECK_EQ(f.port_pin[0], port_ref_node_gpio(4u, 3u));
     CHECK_EQ(f.port_pin[2], port_ref_node_gpio(4u, 9u));
     CHECK_EQ(f.port_pin_known, 0x05u);
+    CHECK_EQ(f.node, 3u);
     CHECK(f.have_image);
     CHECK_EQ(f.rd.port, LINK_KST_PROGRAMMING);
     CHECK_EQ(f.answer_id, 2u);
@@ -543,6 +544,25 @@ TEST_CASE(the_feed_names_the_node_port)
     CHECK_EQ(f.target, 0u);
     rio_prog_kst_feed(NULL, &f);
     rio_prog_kst_feed(&pub, NULL);
+}
+
+/* The feed lives on in the panel's snapshot.  S3 first and the bench's P1
+ * after: nothing of the node's stays, its number least of all, and a record
+ * of P1's write is the bench's. */
+TEST_CASE(the_benchs_feed_after_a_nodes_has_nothing_of_it)
+{
+    entered();
+    kst_prog_feed_t f, none;
+    memset(&none, 0, sizeof none);
+    memset(&f, 0xA5, sizeof f);
+    rio_prog_kst_begin(&g_pub, &f);
+    CHECK_EQ(f.node, 3u);
+    CHECK_EQ(f.target, 1u);
+    CHECK_EQ(f.errors, 0u);
+    CHECK(!f.supply_read && f.out_mv == 0u);
+    rio_prog_kst_begin(NULL, &f);
+    CHECK_EQ(memcmp(&f, &none, sizeof f), 0);
+    rio_prog_kst_begin(&g_pub, NULL);
 }
 
 /* The ms clock wraps under a session: the snapshot's age and the polls
@@ -795,41 +815,47 @@ TEST_CASE(the_esc_halfs_hold_stays_through_the_servo_halfs_reads)
     CHECK(!g_r.held);
 }
 
-/* CONNECT asked before an error of the panel: answered ERROR, the node's
- * supply stays off.  One on its way to the node's page is dropped by it, and
- * a READ ALL is not. */
-TEST_CASE(a_connect_asked_before_an_error_starts_nothing)
+/* CONNECT asked before an error of the panel, or an OFF of a supply asked
+ * there: answered ERROR, the node's supply stays off.  One on its way to the
+ * node's page is dropped by it, and a READ ALL is not. */
+TEST_CASE(a_connect_asked_before_an_error_or_an_off_starts_nothing)
 {
-    fresh();
-    rig_up();
-    rig_passes(10u);
-    kst_prog_cmd_t c = start_cmd(LINK_KST_OP_ENTER, 0u, 1u);
-    c.req.session = true;
-    c.errors = 4u;
-    g_in.errors = 5u;
-    rio_prog_kst_cmd(&g_rp, &g_r, &g_in, &c);
-    CHECK_EQ(g_rp.kst_answer, KST_LINK_START_ERROR);
-    CHECK_EQ(g_rp.kst_answer_id, 1u);
-    rig_passes(100u);
-    CHECK(!g_supply.on);
-    CHECK(!g_pub.held);
-    c.errors = 5u;
-    c.id = 2u;
-    rio_prog_kst_cmd(&g_rp, &g_r, &g_in, &c);
-    CHECK_EQ(g_rp.kst_answer, KST_LINK_START_OK);
-    ++g_in.errors;
-    CHECK_EQ(outcome().kind, KST_LINK_OUT_DROPPED);
-    rig_passes(100u);
-    CHECK(!g_supply.on);
-    entered();
-    CHECK_EQ(start(LINK_KST_OP_READ_ALL, 0u, 7u), KST_LINK_START_OK);
-    ++g_in.errors;
-    CHECK_EQ(outcome().kind, KST_LINK_OUT_DONE);
+    for (unsigned k = 0u; k < 2u; ++k) {
+        uint32_t *const count = k == 0u ? &g_in.errors : &g_in.offs;
+
+        fresh();
+        rig_up();
+        rig_passes(10u);
+        kst_prog_cmd_t c = start_cmd(LINK_KST_OP_ENTER, 0u, 1u);
+        c.req.session = true;
+        c.errors = g_in.errors;
+        c.offs = g_in.offs;
+        ++*count;
+        rio_prog_kst_cmd(&g_rp, &g_r, &g_in, &c);
+        CHECK_EQ(g_rp.kst_answer, KST_LINK_START_ERROR);
+        CHECK_EQ(g_rp.kst_answer_id, 1u);
+        rig_passes(100u);
+        CHECK(!g_supply.on);
+        CHECK(!g_pub.held);
+        c.errors = g_in.errors;
+        c.offs = g_in.offs;
+        c.id = 2u;
+        rio_prog_kst_cmd(&g_rp, &g_r, &g_in, &c);
+        CHECK_EQ(g_rp.kst_answer, KST_LINK_START_OK);
+        ++*count;
+        CHECK_EQ(outcome().kind, KST_LINK_OUT_DROPPED);
+        rig_passes(100u);
+        CHECK(!g_supply.on);
+        entered();
+        CHECK_EQ(start(LINK_KST_OP_READ_ALL, 0u, 7u), KST_LINK_START_OK);
+        ++*count;
+        CHECK_EQ(outcome().kind, KST_LINK_OUT_DONE);
+    }
 }
 
 int main(void)
 {
-    RUN(a_connect_asked_before_an_error_starts_nothing);
+    RUN(a_connect_asked_before_an_error_or_an_off_starts_nothing);
     RUN(the_node_port_maps_to_the_programming_port_on_its_pin);
     RUN(a_start_is_judged_reason_by_reason);
     RUN(a_start_needs_a_snapshot_younger_than_2500ms);
@@ -844,6 +870,7 @@ int main(void)
     RUN(one_session_on_the_node_at_a_time);
     RUN(abort_and_fetch_are_carried);
     RUN(the_feed_names_the_node_port);
+    RUN(the_benchs_feed_after_a_nodes_has_nothing_of_it);
     RUN(a_session_runs_across_the_clock_wrap);
     RUN(a_kst_fault_counts);
     RUN(the_node_ports_power_reaches_the_models);

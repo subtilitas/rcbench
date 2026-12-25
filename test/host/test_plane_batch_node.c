@@ -6,7 +6,9 @@
  * SPDX-License-Identifier: MIT
  */
 #include "branch_rig.h"
+#include "supply_screen.h"
 #include "plane_batch_node_rig.h"
+#include "servo_end_ask.h"
 
 /* CENTER ALL over S1 to S9 with one hold and one card, then each servo's own
  * GO, at 30 and at 140ms a way. */
@@ -112,6 +114,9 @@ TEST_CASE(a_test_makes_its_slot_and_takes_it_back)
                        (int)pb.res.code, pb.res.why);
             }
             CHECK_EQ(pb.res.off, SERVO_RUN_OFF_READ);
+            /* The port's own current: no rest of the bench beside it. */
+            CHECK(pb_row_now()->own && !pb_row_now()->idle);
+            CHECK(pb_row_now()->peak_ma > 0u);
             bn_all_off("after a test");
             bn_on();
         }
@@ -119,10 +124,203 @@ TEST_CASE(a_test_makes_its_slot_and_takes_it_back)
     }
 }
 
+/* LIMIT RUN's question on an end near the center, on a servo node port: the
+ * port drives nothing while it stands, the rail stays on, for no session of
+ * the panel switches it.  2s write the end; left, the run ends with all off. */
+TEST_CASE(an_end_near_the_center_is_asked_about_on_a_node)
+{
+    for (int yes = 0; yes < 2; ++yes) {
+        bn_up(1u, 30u, RCNODE_SSRC_BENCH);
+        bn.port[1].sv.cfg.stop_lo_us = 1400u;
+        run.sv = bn.port[1].sv;
+        bn_open();
+        bn_start(PLANE_RUN_LIMIT_RUN, true);
+        CHECK(bn_go());
+        CHECK_EQ(pb.b.step, PLANE_STEP_READY);
+        CHECK(bn_ready());
+        bn_hold();
+        for (int i = 0; i < 6000 && pb_driven() && !ea_shown(); ++i) {
+            bn_ms(60u);
+        }
+        CHECK(ea_shown());
+        bn_ms(4000u);
+        CHECK(ea_shown());
+        CHECK(!servo_run_node_go(NULL));    /* the node's own card */
+        CHECK_STR_EQ(ea_supply_text(), TR(EA_SUP_NODE));
+        CHECK(np.rail && !outputs_driving(&nio.bank));
+        const unsigned ons = np.ons;
+        gfx_rect_t r = ea_rect(pb_ask_area(),
+                               yes != 0 ? EA_WRITE : EA_LEAVE,
+                               SERVO_LIMRUN_LO);
+        CHECK(r.w > 0);
+        ev(r.x + r.w / 2, r.y + r.h / 2, TOUCH_EVENT_DOWN, 1);
+        bn_ms(yes != 0 ? 2120u : 60u);
+        ev(r.x + r.w / 2, r.y + r.h / 2, TOUCH_EVENT_UP, 1);
+        bn_ms(40u);
+        if (yes == 0) {
+            CHECK_EQ(np.ons, ons);
+            r = ea_rect(pb_ask_area(), EA_GO, 0u);
+            CHECK(r.w == 0 || ea_shown());
+            if (r.w > 0) {              /* the other end binds: stopped */
+                bn_touch(PLANE_C_HOLD, 0, TOUCH_EVENT_DOWN);
+                bn_touch(PLANE_C_HOLD, 0, TOUCH_EVENT_UP);
+            }
+        }
+        CHECK(!ea_shown());
+        CHECK(bn_run_out());
+        CHECK_EQ(pb.b.ended == PLANE_ENDED_PASS, yes != 0);
+        bn_all_off("after the question");
+        bn_down();
+    }
+}
+
+/* SEARCH ONLY with a servo behind the node's port that no programmer reads:
+ * the session through the tunnel ends without an answer, the port goes back
+ * to its pulse, and the search has both ends.  SEARCH+PROG ends there. */
+TEST_CASE(a_search_on_a_node_needs_no_answer)
+{
+    for (int writes = 0; writes < 2; ++writes) {
+        bn_up(1u, 30u, RCNODE_SSRC_BENCH);
+        run.plain = true;
+        bn_open();
+        CHECK_EQ(plane_set_servo(plane_ctl_edit(), PLANE_K_AILERON_L1,
+                                 "ACME-00001", NULL), PLANE_OK);
+        bn_start(PLANE_RUN_LIMIT_RUN, writes != 0);
+        CHECK(bn_go());
+        CHECK_EQ(pb.b.step, PLANE_STEP_READY);
+        if (writes != 0) {
+            bn_tap(PLANE_C_MAKER, PLANE_MAKER_KST); /* no other one asked */
+        }
+        CHECK(bn_go());
+        const plane_row_t *r = pb_row_now();
+        CHECK_EQ(pb.b.ended == PLANE_ENDED_FREE
+                     || pb.b.ended == PLANE_ENDED_BINDS, writes == 0);
+        CHECK_EQ(r->code, writes != 0 ? SERVO_RUN_C_NO_SERVO : 0u);
+        CHECK_EQ(r->ends, writes == 0);
+        CHECK(!r->ident.known);
+        CHECK_EQ(pb_unread(r, pb.run), writes == 0);
+        CHECK_EQ(run.stopped, writes != 0);     /* that one is an error */
+        CHECK(np_off());
+        if (run.stopped) {
+            run_stop(false);
+            np.accepted = true;     /* held on the node again */
+        }
+        bn_all_off("without an answer");
+        bn_down();
+    }
+}
+
+/* An output of the PD mini that no screen owns stays while a batch is driven,
+ * between its ports too, and goes off with the next leave after it. */
+TEST_CASE(an_output_of_nobodys_stays_while_a_batch_is_driven)
+{
+    supply_cmd_t c;
+    bn_up(3u, 30u, RCNODE_SSRC_BENCH);
+    bn_open();
+    bn_start(PLANE_RUN_LIMIT_RUN, false);
+    CHECK(bn_ready());
+    while (supply_screen_poll_cmd(&c)) { }
+    bn_hold();
+    supply_screen_set_output(true);
+    CHECK_EQ(supply_screen_owner(), SUPPLY_BY_NONE);
+    unsigned n = 0u;
+    for (; n < 5000u && pb_driven(); ++n) {
+        supply_screen_left(SUPPLY_BY_SUPPLY);
+        CHECK(!supply_screen_off_pending());
+        bn_ms(20u);
+    }
+    CHECK(n > 100u);
+    supply_screen_left(SUPPLY_BY_SUPPLY);
+    CHECK(supply_screen_off_pending());
+    supply_screen_set_output(false);
+    bn_down();
+}
+
+/** @brief The set points a grant has to name for @p kind. */
+static bool names(const rcnode_ctl_t *g, uint16_t mv)
+{
+    bool named = false;
+    for (unsigned i = 0u; i < RCNODE_GRANT_MVS; ++i) {
+        named = named || g->run_mv[i] == mv;
+    }
+    return named;
+}
+
+/* A node that takes the panel's hold: every kind of a batch, CENTER's row
+ * too, runs with the holds here alone.  Each port has its own grant, for its
+ * port and its voltages, and nothing goes past it; none stands between two
+ * runs or after them. */
+TEST_CASE(the_hold_here_alone_runs_every_kind)
+{
+    static const plane_run_t k_kind[] = { PLANE_RUN_LIMIT_RUN,
+                                          PLANE_RUN_RUDDER_AUTO,
+                                          PLANE_RUN_TEST };
+    for (unsigned i = 0u; i < 3u; ++i) {
+        bn_up(3u, 30u, RCNODE_SSRC_BENCH);
+        for (unsigned k = 0u; k < 10u && k_kind[i] == PLANE_RUN_TEST; ++k) {
+            bn.port[k].sv.cfg.limit_lo_us = 1150u;
+            bn.port[k].sv.cfg.limit_hi_us = 1850u;
+        }
+        run.sv = bn.port[1].sv;
+        v.f.flags |= RCNODE_SF_RUN_FREE;
+        push();
+        bn_open();
+        bn_start(k_kind[i], false);
+        if (i == 1u) {
+            servo_run_node_go_seed(UINT16_MAX);     /* the number wraps past 0 */
+        }
+        CHECK(!servo_run_node_card());
+        CHECK(!servo_run_node_go(NULL));
+        CHECK(bn_go());                         /* CENTER, S1 to S3 */
+        CHECK_EQ(ble_goes(), 3u);
+        CHECK_EQ(ble_go()->op, 0u);
+        for (unsigned n = 0u; n < 3u; ++n) {
+            CHECK_EQ(pb.b.step, PLANE_STEP_READY);
+            const unsigned k = plane_batch_port(&pb.b);
+            CHECK(bn_ready());
+            bn_hold();
+            for (int ms = 0; ms < 60000 && ble_go()->op == 0u; ms += 50) {
+                bn_ms(50u);
+            }
+            CHECK_EQ(ble_go()->run_port, k);
+            CHECK(i != 1u || ble_go()->run == 4u + n);
+            CHECK_EQ(ble_go()->arm, LINK_ARM_SURFACE);
+            CHECK(names(ble_go(), 5000u));
+            CHECK_EQ(names(ble_go(), 6000u),
+                     k_kind[i] == PLANE_RUN_TEST
+                         && settings_get_bool(SET_SERVO_STEP_60));
+            CHECK(bn_run_out());
+            bn_ms(100u);
+            CHECK(pb.b.ended == PLANE_ENDED_PASS || pb.b.ended == PLANE_ENDED_FREE
+                  || pb.b.ended == PLANE_ENDED_BINDS);
+            CHECK_EQ(ble_goes(), 4u + n);
+            CHECK_EQ(ble_go()->op, 0u);         /* over with the run */
+            CHECK(!servo_run_node_go(NULL));
+            bn_all_off("after a run");
+            bn_on();
+        }
+        CHECK_EQ(ble_cards(), 0u);
+        CHECK_EQ(ble_past(), 0u);
+        /* The word goes on from every step of a run: the node ends a grant
+         * after 30000ms without one. */
+        CHECK(ble_words() > 0u);
+        CHECK(ble_quiet_ms() < 7000u);
+        CHECK_EQ(run.errors, 0u);
+        v.f.flags &= (uint16_t)~RCNODE_SF_RUN_FREE;
+        push();
+        CHECK(servo_run_node_card());               /* an older node */
+        bn_down();
+    }
+}
+
 int main(void)
 {
+    RUN(an_output_of_nobodys_stays_while_a_batch_is_driven);
+    RUN(the_hold_here_alone_runs_every_kind);
     RUN(the_axis_is_found_on_a_node_port);
     RUN(a_test_makes_its_slot_and_takes_it_back);
+    RUN(an_end_near_the_center_is_asked_about_on_a_node);
+    RUN(a_search_on_a_node_needs_no_answer);
     RUN(nine_servos_with_one_hold_each);
     return test_summary("plane_batch_node");
 }

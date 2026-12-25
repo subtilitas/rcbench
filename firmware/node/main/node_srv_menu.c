@@ -164,7 +164,8 @@ const char *nsm_title(const nss_model_t *m)
         [NSS_PG_BOND] = NSS_T_B_TITLE, [NSS_PG_INFO] = NSS_T_M_INFO,
         [NSS_PG_LANG] = NSS_T_M_LANG, [NSS_PG_BRIGHT] = NSS_T_M_BRIGHT,
     };
-    const uint8_t pg = m->ask || m->ui.page >= NSS_PG_COUNT ? (uint8_t)NSS_PG_MAIN : m->ui.page;
+    const uint8_t pg = m->ask || m->run_port != 0u || m->ui.page >= NSS_PG_COUNT
+                           ? (uint8_t)NSS_PG_MAIN : m->ui.page;
     return nss_text(k_title[pg], m->lang);
 }
 
@@ -188,6 +189,7 @@ uint32_t nsm_sum(const nss_model_t *m)
     h = fnv(h, &m->lang, 1u);
     h = fnv(h, &m->lang_panel, 1u);
     h = fnv(h, &m->link, 1u);
+    h = fnv(h, m->who, sizeof m->who);
     h = fnv(h, &m->board, 1u);
     h = fnv(h, &m->io_major, 1u);
     h = fnv(h, &m->io_minor, 1u);
@@ -334,8 +336,10 @@ static void draw_info(gfx_canvas_t *c, const nss_model_t *m)
         [NSS_LINK_PANEL_LOST] = NSS_T_PANEL_LOST, [NSS_LINK_STOP] = NSS_T_STOP,
         [NSS_LINK_IOMCU_LOST] = NSS_T_IOMCU_LOST,
     };
-    row(c, 5, nss_text(NSS_T_I_LINK, L),
-        nss_text(m->link <= NSS_LINK_IOMCU_LOST ? k_link[m->link] : NSS_T_STANDALONE, L));
+    (void)snprintf(v, sizeof v, "%s%s%s",
+                   nss_text(m->link <= NSS_LINK_IOMCU_LOST ? k_link[m->link] : NSS_T_STANDALONE,
+                            L), m->who[0] != '\0' ? " " : "", m->who);
+    row(c, 5, nss_text(NSS_T_I_LINK, L), v);
     (void)snprintf(v, sizeof v, "%s (%s)",
                    nss_text(L == RCNODE_LANG_DE ? NSS_T_L_DE : NSS_T_L_EN, L),
                    lang_word(m->ui.lang_set, L));

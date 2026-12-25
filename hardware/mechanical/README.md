@@ -217,11 +217,12 @@ closed ring 1.1 to 1.2mm wide. Use a standard profile for a nozzle of 0.4mm and 
 of 0.2mm, a brim of 5mm outside only, and no support. A brim inside the ring
 leaves burrs in the gap to the glass.
 
-Safety: the board's schematic V2.1 sets the charger ETA6098 with
-R25 = 82kΩ to a charge current of 2A. The board's charge current is not
-measured. A cell of 380mAh is not charged on the board: USB and the cell are
-not connected together until the charge current of the board is measured
-and lies within the cell's limit.
+Safety: the charge current of the board is not measured. Three boards charge
+with an estimated 350mA at most; schematic V2.1 sets the charger ETA6098
+with R25 = 82kΩ to 2A. A cell of 380mAh is not charged on the board: USB and the
+cell are not connected together until the charge current of the board is
+measured and the cell's maker allows it
+([The charger](../../docs/Nodes-ws169.md#the-charger)).
 
 ### The bench enclosure's display
 

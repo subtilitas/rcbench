@@ -43,21 +43,22 @@
 extern "C" {
 #endif
 
-/** Which of the two faults brought the screen up. */
+/** @brief Which of the two faults brought the screen up. */
 typedef enum {
-    /** The start-up echo test did not pass. */
+    /** @brief The start-up echo test did not pass. */
     BUSFAULT_SELFTEST = 0,
     /**
-     * The link was up and stopped.  A different question from the start-up
-     * one: the wire carried frames a moment ago, so what is worth showing is
-     * what this end's controller is doing now, not what to check on the
-     * bench.
+     * @brief The link was up and stopped.  A different question from the
+     *        start-up one: the wire carried frames a moment ago, so what is
+     *        worth showing is what this end's controller is doing now, not
+     *        what to check on the bench.
      */
     BUSFAULT_LINK_LOST,
 } busfault_kind_t;
 
 /**
- * The panel's own CAN controller, as can_twai_recover() found it.
+ * @brief The panel's own CAN (Controller Area Network) controller, as
+ *        can_twai_health() reads it.
  *
  * Mirrors can_twai_health_t, which lives in a firmware component: the screen
  * is built for the host suite and cannot see it.  The application maps one to
@@ -72,11 +73,12 @@ typedef enum {
 } busfault_bus_t;
 
 /**
- * What the start-up test found, as the screen needs it.
+ * @brief What the screen shows of either fault, in one record: the counts of
+ *        the start-up echo test, or the state of a link that stopped.
  *
- * Both ends, because the pair is what separates the faults: frames the far
- * end answered and this end never heard are a return-path fault, and frames
- * it never answered are an outbound one.
+ * The test's counts name both ends, because the pair is what separates the
+ * faults: frames the far end answered and this end never heard are a
+ * return-path fault, and frames it never answered are an outbound one.
  */
 typedef struct {
     busfault_kind_t kind;  /**< why the screen is shown: the start-up test failed or the link was lost */

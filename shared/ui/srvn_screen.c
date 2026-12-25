@@ -17,6 +17,8 @@
 #include <string.h>
 
 #include "log_viewer_screen.h"
+#include "off_press.h"
+#include "prog_node.h"
 #include "settings.h"
 #include "ui_footer.h"
 /* ui_text.h before ui_theme.h: ui_text.def ends by undefining UI_TEXT. */
@@ -554,6 +556,10 @@ static void mv_step(bool up)
 static void act_off(srvn_part_t p, int k)
 {
     sn_ext_user_off(p);   /* the operator's OFF ends READ ALL 9 */
+    if (p == SRVN_P_RAIL || p == SRVN_P_ALL_OFF || p == SRVN_P_PORT
+        || p == SRVN_P_CH_PORT) {
+        off_press_note();   /* and a run on the node */
+    }
     switch (p) {
     case SRVN_P_RAIL:
         ask(SRVN_REQ_RAIL, 0u, 0u);
@@ -875,6 +881,9 @@ static void tick(float dt_s)
         act_hold(sn.press, sn.press_k);
         ui_hold_reached(&sn.hold);
         srvn_screen_invalidate();
+    } else if (!sn.hold.down) {
+        drop_press();       /* ended by an OFF pressed on the node */
+        srvn_screen_invalidate();
     }
 }
 
@@ -1038,6 +1047,18 @@ void srvn_screen_set_view(const srv_view_t *v, uint32_t now_ms)
     static srv_view_t next;
     if (v != NULL) {
         memcpy(&next, v, sizeof(next));
+        if (off_press_node(next.node_offs)) {   /* before a run steps on it */
+            sn.off_any = true;
+            sn.off_ms = now_ms;
+            prog_node_off_pressed();
+        }
+        /* The holds that run, and any begun in the 500ms after: the node
+         * takes no ON of a hold that begins sooner (node_srv_grant.h,
+         * NSG_OFF_MS), and its refusal would end the start as an error. */
+        if (sn.off_any) {
+            ui_hold_node_off();
+            sn.off_any = (uint32_t)(now_ms - sn.off_ms) < SRVN_OFF_HOLD_MS;
+        }
     } else {
         memset(&next, 0, sizeof(next));
     }
@@ -1068,10 +1089,8 @@ void srvn_screen_set_view(const srv_view_t *v, uint32_t now_ms)
     srv_log_tell(&sn.log, &sn.log_io);
     mv_settle(&next, now_ms);
     news(&next);
-    sn_ext_view(&next, now_ms);
-    if (!sn.mv_raise && !sn.mv_pend) {
-        sn.mv = srvn_set_mv(&next);
-    }
+    /* Before the runs' steps: what stops one is read from the view, and a STOP
+     * that comes with an OFF is seen with it (svs_run_watch()). */
     sn.view_ms = now_ms;
     /* next is copied whole from the view, padding included: a padding
      * byte costs a repaint at most. */
@@ -1079,6 +1098,10 @@ void srvn_screen_set_view(const srv_view_t *v, uint32_t now_ms)
     if (memcmp(&next, &sn.view, sizeof(next)) != 0) {
         sn.view = next;
         srvn_screen_invalidate();
+    }
+    sn_ext_view(&next, now_ms);
+    if (!sn.mv_raise && !sn.mv_pend) {
+        sn.mv = srvn_set_mv(&next);
     }
 }
 

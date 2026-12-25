@@ -11,7 +11,11 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include <stdio.h>
+
+#include "link_pages.h"
 #include "plane_batch_int.h"
+#include "prog_choice.h"
 
 /** @brief A reason's words. */
 typedef struct {
@@ -70,6 +74,7 @@ static const why_t k_why[] = {
     { SERVO_RUN_C_NODE_SAFE, TX_PBW_NODE_SAFE, TX_PBC_AGAIN },
     { SERVO_RUN_C_NODE_ERROR, TX_PBW_NODE_ERROR, TX_PBC_SNODE2 },
     { SERVO_RUN_C_NODE_ARM, TX_PBW_NODE_ARM, TX_PBC_SNODE },
+    { SERVO_RUN_C_NODE_STOP, TX_PBW_NODE_STOP, TX_PBC_AGAIN },
     { SERVO_RUN_C_PROG, TX_PBW_PROG, TX_PBC_PLUG },
     { SERVO_RUN_C_NO_SERVO, TX_PBW_NO_SERVO, TX_PBC_PLUG },
     { SERVO_RUN_C_WRITE, TX_PBW_WRITE, TX_PBC_WRITE },
@@ -99,8 +104,9 @@ static const why_t k_why[] = {
     { SERVO_RUN_C_NOT_SEEN, TX_PBW_NOT_SEEN, TX_PBC_PLUGIN },
     { SERVO_RUN_C_LOADED, TX_PBW_LOADED, TX_PBC_BLOCK },
     { SERVO_RUN_C_AT_CENTER, TX_PBW_AT_CENTER, TX_PBC_LINKAGE },
-    { SERVO_RUN_C_END_NEAR, TX_PBW_END_NEAR, TX_PBC_LINKAGE },
+    { SERVO_RUN_C_END_NEAR, TX_PBW_END_NEAR, TX_PBC_CHOICE },
     { SERVO_RUN_C_ROOM, TX_PBW_W_HINGE_STEEP, TX_PBC_STEEP },
+    { SERVO_RUN_C_NEW_CENTER, TX_PBW_NEW_CENTER, TX_PBC_NEW_CENTER },
     { SERVO_RUN_C_REFUSED, TX_PBW_REFUSED, TX_PBC_READY },
     { SERVO_RUN_C_START_PWM, TX_PBW_START_PWM, TX_PBC_PORT },
     { SERVO_RUN_C_START_5V, TX_PBW_START_5V, TX_PBC_SUPPLY },
@@ -135,8 +141,53 @@ const char *pb_why_what(uint16_t code)
     return (w != NULL) ? ui_tr((ui_text_id_t)w->what) : "";
 }
 
+const char *pb_why_row(const plane_row_t *r, char *buf, size_t n)
+{
+    const unsigned a = r->left_pct[0], b = r->left_pct[1];
+    if (r->code != (uint16_t)SERVO_RUN_C_END_NEAR || (a == 0u && b == 0u)) {
+        return pb_why_what(r->code);
+    }
+    if (a != 0u && b != 0u) {
+        (void)snprintf(buf, n, TR(PBW_BOTH_LEFT), a - 1u, b - 1u);
+    } else {
+        (void)snprintf(buf, n, TR(PBW_ONE_LEFT),
+                       a != 0u ? TR(LR_LOW_END) : TR(LR_HIGH_END),
+                       (a != 0u ? a : b) - 1u);
+    }
+    return buf;
+}
+
 const char *pb_why_check(uint16_t code)
 {
     const why_t *w = find(code);
+    if (code == (uint16_t)SERVO_RUN_C_VERIFY && pb.b.key < PLANE_KEYS
+        && pb_row_now()->center_was_dus != 0u) {
+        return TR(PBC_CENTER_SET);  /* FINE CENTER's: see fill_row() */
+    }
     return (w != NULL) ? ui_tr((ui_text_id_t)w->check) : "";
+}
+
+const char *pb_why_check_at(uint16_t code, unsigned port, bool node, char *buf,
+                            size_t n)
+{
+    /* A servo in another slot of J1 has the 5V of all of them, no pulse. */
+    char name[12];
+    if (node || port > LINK_PG_PORTS_MAX
+        || !prog_choice_name((uint8_t)port, name, sizeof(name))) {
+        return pb_why_check(code);
+    }
+    switch (code) {
+    case SERVO_RUN_C_NOT_SEEN:
+        (void)snprintf(buf, n, TR(PBC_J1_PLUGIN), name);
+        break;
+    case SERVO_RUN_C_NO_SERVO:
+        (void)snprintf(buf, n, TR(PBC_J1_PLUG), name);
+        break;
+    case PLANE_WHY_MOVE_SMALL:
+        (void)snprintf(buf, n, TR(PBC_J1_NODEON), name);
+        break;
+    default:
+        return pb_why_check(code);
+    }
+    return buf;
 }

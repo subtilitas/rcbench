@@ -18,19 +18,42 @@ static plane_batch_data_t s_old;
 static plane_t s_was;
 
 
-/** @brief The rows of every position brought to the plane's state. */
+/** @brief A row takes along what s_old has of its servo.  One that s_old had
+ *         nowhere comes without values to restore: whether the panel's record
+ *         of it still holds is known only once the servo was read.
+ *  @param k  The position.  @param id Its servo; "" for none. */
+static void take_along(unsigned k, const char *id)
+{
+    (void)plane_batch_carry_one(&plane_ctl_batch()->row[k], &s_old, id);
+}
+
+/** @brief The rows of every position brought to the plane's state.  A servo
+ *         that went to another position takes along what is its own. */
 static void rows_follow(void)
 {
     const plane_t *p = plane_ctl_plane();
+    bool moved = false;
+    for (unsigned k = 0u; k < PLANE_KEYS; ++k) {
+        moved = moved || strcmp(plane_ctl_batch()->row[k].servo,
+                                p->pos[k].servo) != 0;
+    }
+    if (moved) {    /* never while a new batch starts: its rows are new */
+        s_old = *plane_ctl_batch();
+    }
     for (unsigned k = 0u; k < PLANE_KEYS; ++k) {
         plane_row_t *r = &plane_ctl_batch()->row[k];
         const plane_pos_t *pos = &p->pos[k];
         if (strcmp(r->servo, pos->servo) != 0) {
             memset(r, 0, sizeof(*r));
-            memcpy(r->servo, pos->servo, sizeof(r->servo));
+            take_along(k, pos->servo);
         }
         r->state = pos->state;
     }
+    plane_shape_t *s = &plane_ctl_batch()->shape;
+    s->known = true;
+    s->type = p->type;
+    s->target = p->target;
+    memcpy(s->count, p->count, sizeof(s->count));
 }
 
 /** @brief A result, a skip or a choice is to be on the card. */
@@ -99,8 +122,12 @@ void pb_leave(void)
     pl_go(PLANE_PAGE_PLANE);
 }
 
-/** @brief Why the card took no result, for a batch: what counts is that the
- *         last one is not kept. */
+/**
+ * @brief Why the card took no result, for a batch: what counts is that the
+ *         last one is not kept.
+ * @param st the card's answer
+ * @return the text in the language in force
+ */
 static const char *lost_text(plane_st_t st)
 {
     return (st == PLANE_ST_NO_CARD) ? TR(PB_LOST) : pl_store_text(st);
@@ -127,9 +154,12 @@ static void skip_others(void)
     }
 }
 
-/** @brief The ports a person has to look at before anything is driven, kept in
+/**
+ * @brief The ports a person has to look at before anything is driven, kept in
  *         the batch until then: every one when the file that knew them is
- *         gone. */
+ *         gone.
+ * @param last the batch before: the ports its servos were plugged in at
+ */
 static void ask_wiring(const plane_batch_data_t *last)
 {
     const bool lost = pb.file == (uint8_t)PB_FILE_MISSING
@@ -141,16 +171,24 @@ static void ask_wiring(const plane_batch_data_t *last)
     plane_batch_rewire(&pb.b, check);
 }
 
-/** @brief Why the pulses hold START and CONTINUE back; NULL when they do
- *         not. */
+/**
+ * @brief Why the pulses hold START and CONTINUE back; NULL when they do
+ *         not.
+ * @param run the run, a plane_run_t
+ * @return the reason in the language in force
+ */
 static const char *pulses_why(uint8_t run)
 {
     return (pb.pulses >= (uint8_t)PLANE_PULSES_COUNT)
                ? TR(PB_PULSE_LOST) : pb_pulse_why(run, pb.pulses);
 }
 
-/** @brief A new batch's number: the plane and the rows as the batch
- *         starts. */
+/**
+ * @brief A new batch's number: the plane and the rows as the batch
+ *         starts.
+ * @param number the batch's number, 1 to PLANE_BATCH_LAST
+ * @return false when the batch does not start; the plane is as it was
+ */
 static bool begin_new(unsigned number)
 {
     plane_t *p = plane_ctl_edit();
@@ -166,7 +204,9 @@ static bool begin_new(unsigned number)
     plane_ctl_batch()->writes = pb.run == (uint8_t)PLANE_RUN_RUDDER_AUTO
                      || (pb.run == (uint8_t)PLANE_RUN_LIMIT_RUN && pb.writes);
     plane_ctl_batch()->pulses = pb.pulses;
-    plane_batch_carry(plane_ctl_batch(), &s_old, p);
+    for (unsigned k = 0u; k < PLANE_KEYS; ++k) {
+        take_along(k, p->pos[k].servo);
+    }
     skip_others();
     ask_wiring(&s_old);
     pb_owe_save();
@@ -261,7 +301,11 @@ void pb_open_runs(void)
     pl_go(PLANE_PAGE_RUNS);
 }
 
-/** @brief The batch's file read. */
+/**
+ * @brief The batch's file read.
+ * @param st the card's answer
+ * @param file how the file reads; NULL when it was not read
+ */
 static void took_batch(plane_st_t st, const plane_file_res_t *file)
 {
     const plane_t *p = plane_ctl_plane();
@@ -283,12 +327,19 @@ static void took_batch(plane_st_t st, const plane_file_res_t *file)
     if (same) {
         pb.writes = plane_ctl_batch()->writes;
         pb.pulses = pulses;
+        if (pb_put_back()) {        /* on the SERVO screen since */
+            (void)plane_batch_catch_up(plane_ctl_edit(), plane_ctl_batch());
+            pb_owe_save();
+        }
     } else {
         memset(plane_ctl_batch(), 0, sizeof(*plane_ctl_batch()));
     }
 }
 
-/** @brief A save of a new batch failed: nothing of it stays. */
+/**
+ * @brief A save of a new batch failed: nothing of it stays.
+ * @param st why; PLANE_ST_EXISTS takes the next number instead
+ */
 static void start_failed(plane_st_t st)
 {
     const unsigned number = plane_ctl_batch()->number;
@@ -304,7 +355,12 @@ static void start_failed(plane_st_t st)
     ui_router_set_alert(pl_store_text(st));
 }
 
-/** @brief One of the two files answered. */
+/**
+ * @brief One of the two files answered.
+ * @param op PLANE_REQ_BATCH_SAVE for the batch's file, which the plane's save
+ *           follows; else the plane's
+ * @param st the card's answer
+ */
 static void saved(plane_req_op_t op, plane_st_t st)
 {
     pb.saving = (uint8_t)PB_SAVE_NONE;

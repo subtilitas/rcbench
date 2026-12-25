@@ -106,12 +106,17 @@ bool nsp_busy(const nsp_t *s)
     return s->on_what != 0u || s->waiting;
 }
 
+uint16_t nsp_target(const nsp_t *s)
+{
+    return s->waiting ? (uint16_t)NODE_SRV_PW_RAIL : s->on_what;
+}
+
 bool nsp_drop(nsp_t *s, node_srv_pw_why_t why)
 {
     if (!nsp_busy(s)) {
         return false;
     }
-    const uint16_t what = s->waiting ? NODE_SRV_PW_RAIL : s->on_what;
+    const uint16_t what = nsp_target(s);
     if (s->waiting) {
         owe_supply_off(s);
     }

@@ -23,7 +23,11 @@
 #define PATH_MAX_LEN (sizeof(STORAGE_MOUNT_POINT) + sizeof(CARD_KST_CONF) \
                       + STORAGE_NAME_MAX + 2u)
 
-/** @brief Write the full path of the servo files' folder into @p out. */
+/**
+ * @brief Write the full path of the servo files' folder into @p out.
+ * @param out receives the terminated path
+ * @param out_size its size in bytes; a longer path is cut
+ */
 static void dir_path(char *out, size_t out_size)
 {
     snprintf(out, out_size, "%s/%s", STORAGE_MOUNT_POINT, CARD_KST_CONF);
@@ -36,8 +40,9 @@ void kst_files_path(const char *name, char *out, size_t out_size)
 }
 
 /**
- * @brief 1: a directory of that name is there; 0: nothing has the name; -1:
- *        the card does not say, or a file has the name.
+ * @brief Whether the servo files' folder is on the card.
+ * @return 1 when it is there; 0 when nothing has the name; -1 when the card
+ *         does not say, or a file has the name
  */
 static int dir_state(void)
 {
@@ -52,8 +57,10 @@ static int dir_state(void)
 }
 
 /**
- * @brief The folder made, each level that is missing (card_make_dirs()), or
- *        the answer of the first level that cannot be.
+ * @brief Make the servo files' folder with each level that is missing
+ *        (card_make_dirs()).
+ * @return CARD_DIR_OK when the folder is there, else the answer of the first
+ *         level that cannot be made
  */
 static card_dir_t make_dir(void)
 {
@@ -71,6 +78,8 @@ bool kst_files_dir(void)
 /**
  * @brief Whether a failed call says that the card takes no file: it is write
  *        protected, or access is refused.
+ * @param err the failed call's errno
+ * @return true for EROFS, EACCES and EPERM
  */
 static bool denied(int err)
 {
@@ -87,6 +96,8 @@ static bool s_held;
 /**
  * @brief servo_store_io_t's mounted hook: whether the caller holds the
  *        volume.
+ * @param ctx unused
+ * @return s_held
  */
 static bool io_mounted(void *ctx)
 {
@@ -100,7 +111,11 @@ typedef struct {
     void *ctx;                   /**< its context       */
 } walk_t;
 
-/** @brief storage_walk()'s callback: pass one entry to the store's visit. */
+/**
+ * @brief storage_walk()'s callback: pass one entry to the store's visit.
+ * @param entry the entry, borrowed for the call
+ * @param ctx the walk_t with the store's visit
+ */
 static void walk_entry(const storage_entry_t *entry, void *ctx)
 {
     const walk_t *w = ctx;
@@ -134,6 +149,10 @@ static bool io_walk(void *ctx, servo_store_visit_fn visit, void *visit_ctx)
  *
  * The size comes from storage_stat() rather than stat(): stat()'s 32-bit
  * st_size reads a file of 4GiB and more as a small one.
+ * @param ctx unused
+ * @param name the file's name in the servo files' folder
+ * @return the size in bytes; -1 for no such file, for a folder and for a file
+ *         past INT32_MAX bytes
  */
 static int32_t io_size(void *ctx, const char *name)
 {
@@ -152,6 +171,11 @@ static int32_t io_size(void *ctx, const char *name)
 /**
  * @brief servo_store_io_t's read hook: read @p name into @p buf, at most @p
  *        cap bytes.
+ * @param ctx unused
+ * @param name the file's name in the servo files' folder
+ * @param buf receives the bytes, not terminated
+ * @param cap its size in bytes
+ * @return the bytes read; -1 for a file that does not open or does not read
  */
 static int32_t io_read(void *ctx, const char *name, char *buf, size_t cap)
 {

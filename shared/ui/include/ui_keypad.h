@@ -41,11 +41,18 @@ extern "C" {
  *         third.  An unsigned keypad has no UI_KEY_SIGN: its rectangle is
  *         empty. */
 typedef enum {
-    UI_KEY_7 = 0, UI_KEY_8, UI_KEY_9, UI_KEY_DEL,
-    UI_KEY_4, UI_KEY_5, UI_KEY_6, UI_KEY_CLR,
-    UI_KEY_1, UI_KEY_2, UI_KEY_3, UI_KEY_CANCEL,
-    UI_KEY_0, UI_KEY_DOT, UI_KEY_OK,
-    UI_KEY_SIGN,
+    UI_KEY_7 = 0, UI_KEY_8, UI_KEY_9,
+    UI_KEY_DEL,    /**< takes the last character away */
+    UI_KEY_4, UI_KEY_5, UI_KEY_6,
+    UI_KEY_CLR,    /**< empties the entry */
+    UI_KEY_1, UI_KEY_2, UI_KEY_3,
+    UI_KEY_CANCEL, /**< closes the keypad and leaves the value as it was */
+    UI_KEY_0,
+    UI_KEY_DOT,    /**< the decimal point */
+    UI_KEY_OK,     /**< hands the typed value over when it is inside the
+                        range */
+    UI_KEY_SIGN,   /**< +/-: puts a minus sign in front or takes it away;
+                        signed keypads only */
     UI_KEY_COUNT
 } ui_key_t;
 

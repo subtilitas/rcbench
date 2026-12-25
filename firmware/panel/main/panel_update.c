@@ -150,6 +150,12 @@ bool panel_cu_busy(void) { return atomic_load(&s_cu_busy); }
  *        in about 4ms and does not come back on its own (probe_identity()).
  *        Asked only after an exchange went unanswered, so a block costs no
  *        status read.
+ * @param ctx unused
+ * @param host the link host state
+ * @param req the request
+ * @param reply receives the answer
+ * @return true with an answer in @p reply, a refusal included; false when none
+ *         came
  */
 static bool cu_port_exchange(void *ctx, link_host_t *host,
                              const link_msg_t *req, link_msg_t *reply)
@@ -525,7 +531,11 @@ bool cu_service(bool *link_up, bench_state_t *bench,
 
 /* ------------------------------------------------- Wi-Fi and the update */
 
-/** @brief Whether flash may be written now, and if not why: see fw_gate(). */
+/**
+ * @brief Whether flash may be written now, and if not why: see fw_gate().
+ * @param armed true while the bench is armed or an arm waits
+ * @return FW_GATE_OPEN, or what holds the gate
+ */
 static fw_gate_t fw_gate_now(bool armed)
 {
     /* A wireless device's update ends with the restart an install makes:
@@ -946,6 +956,8 @@ static void fetch_get(wa_fetch_t *raw, wa_fetch_t *own)
 /**
  * @brief The Wi-Fi reason (WA_WHY_*) a flash gate state stands for;
  *        WA_WHY_NONE for an open gate.
+ * @param g the gate's state
+ * @return the reason
  */
 static wa_why_t why_of_fw_gate(fw_gate_t g)
 {
@@ -980,6 +992,8 @@ wa_why_t upd_dev_gate(bool armed)
 /**
  * @brief The check's gate: upd_dev_gate(), and a device's image on its
  *        way (panel_devimg_busy()) holds it as a device's update does.
+ * @param armed true while the bench is armed or an arm waits
+ * @return WA_WHY_NONE when the check may run, else why not
  */
 static wa_why_t upd_check_gate(bool armed)
 {
@@ -987,15 +1001,24 @@ static wa_why_t upd_check_gate(bool armed)
     return (g == WA_WHY_NONE && panel_devimg_busy()) ? WA_WHY_COPROC : g;
 }
 
-/** @brief SETUP > UPDATES' RELEASES, now: 1 is TESTING. */
+/**
+ * @brief SETUP > UPDATES' RELEASES, now: 1 is TESTING.
+ * @return the channel the check looks in: TESTING, or STABLE for 0
+ */
 static wa_channel_t upd_channel(void)
 {
     return (wa_channel_t)(settings_get_int(SET_UPD_CHANNEL) == 1);
 }
 
 /**
- * @brief @p unsafe: ARMED, an arm waiting, or the supply's output on or
- *        coming.
+ * @brief The inputs of the start-up check and of the reminder, as they are in
+ *        this frame.
+ * @param armed true while the bench is armed or an arm waits
+ * @param unsafe ARMED, an arm waiting, or the supply's output on or coming
+ * @param cs the IOmcu update's state
+ * @param f the panel's own Wi-Fi job
+ * @param have_net true when a home network is kept
+ * @return the inputs
  */
 static upd_feed_t upd_feed_now(bool armed, bool unsafe, const cu_snap_t *cs,
                                const wa_fetch_t *f, bool have_net)
@@ -1036,7 +1059,12 @@ void upd_remind_service(bool armed, bool unsafe, const cu_snap_t *cs)
     upd_remind_drive(&s_upd, &feed);
 }
 
-/** @brief Write a firmware version as text. */
+/**
+ * @brief Write a firmware version as text.
+ * @param v the version
+ * @param out receives the terminated text
+ * @param n its size in bytes; a longer text is cut
+ */
 static void upd_ver_text(fw_version_t v, char *out, size_t n)
 {
     char t[FW_REL_VER_TEXT];

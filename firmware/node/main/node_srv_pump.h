@@ -11,11 +11,13 @@
  * from the queue.  A count that moved is a STOP or a SAFE not yet taken: it
  * is taken first.  An operation whose stamp is behind the count was posted
  * before that STOP or SAFE.  The one that arms or switches on is dropped
- * then (nspm_drop()):
+ * then (nspm_drop()).  An OFF pressed on the node goes before every operation
+ * taken after it too; what it refuses from then on is node_srv_grant.h's.
  *
  * | Operation | Older than a STOP | Older than a SAFE |
  * | --- | --- | --- |
  * | ARM, RUN, ACCEPT, the card's hold | dropped | dropped |
+ * | GRANT | dropped, its number used up | taken |
  * | an ON of the screen or a central | dropped | dropped |
  * | KEEPALIVE, the card's release, RUN's end, RESTART | taken | taken |
  *
@@ -52,6 +54,8 @@ typedef struct {
     void (*stop)(uint8_t *sev);
     /** @brief Take a SAFE. */
     void (*safe)(uint8_t *sev);
+    /** @brief Take the OFFs pressed on the node (nce_off_here()). */
+    void (*off)(void);
     /** @brief Take an operation; never one that is dropped. */
     void (*event)(uint8_t *sev, const srv_ev_t *ev);
     /** @brief An operation was dropped (nspm_drop()): for the log. */
@@ -65,7 +69,7 @@ typedef struct {
  * @brief One pass: every STOP, SAFE and operation waiting in
  *        node_srv_evq.c, in the order above.  An operation older than a
  *        STOP or SAFE ends in nspm_drop() here and never reaches event().
- * @param seen The counts already taken; {0, 0} at the start.
+ * @param seen The counts already taken; all 0 at the start.
  * @param ops  Where they go.
  * @param sev  Receives RCNODE_SEV_* for the next frame, added to its bits.
  * @return true when a STOP was taken.

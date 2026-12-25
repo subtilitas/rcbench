@@ -67,22 +67,29 @@
 extern "C" {
 #endif
 
-/** The devices a row belongs to: the workbench whose list shows it. */
+/** @brief The devices a row belongs to: the workbench whose list shows it. */
 typedef enum {
-    PROG_DEV_SERVO = 0,
-    PROG_DEV_MOTOR,
-    PROG_DEVICES
+    PROG_DEV_SERVO = 0, /**< SERVO: the session lies over the left column */
+    PROG_DEV_MOTOR,     /**< MOTOR & ESC: the session takes the whole body */
+    PROG_DEVICES        /**< the number of devices */
 } prog_device_t;
 
-/** A row that holds no programming port. */
+/** @brief A row that holds no programming port. */
 #define PROG_REG_NO_PORT 0xFFu
-/** A session's pin that is not known. */
+/**
+ * @brief The answer of a session's pin() when it drives no pin or the pin is
+ *        not known.
+ */
 #define PROG_REG_NO_PIN  0xFFu
-/** The IOmcu's programming ports a row may name: 0 to 3 (protocol
- *  LINK_PG_PORTS_MAX). */
+/**
+ * @brief The IOmcu's programming ports a row may name: 0 to 3 (protocol
+ *        LINK_PG_PORTS_MAX).
+ */
 #define PROG_REG_PORTS   4u
-/** A row on the port the SERVO screen's tester drives, whichever that is:
- *  PORT 1 to PORT 4 of SERVO TESTER, none with OUTPUTS. */
+/**
+ * @brief A row on the port the SERVO screen's tester drives, whichever that
+ *        is: PORT 1 to PORT 4 of SERVO TESTER, none with OUTPUTS.
+ */
 #define PROG_REG_TESTER_PORT 0xFEu
 
 /*
@@ -117,56 +124,68 @@ typedef enum {
  *         cells. */
 #define PROG_FULL_STRIP_CELLS 100
 
-/** The list rules (see the top of this file). */
+/**
+ * @brief A list of more rows than this offers SEARCH; the list rules stand at
+ *        the top of this file.
+ */
 #define PROG_LIST_SEARCH_OVER   9
 #define PROG_LIST_HEADINGS_OVER 8  /**< the rows from which a list is shown under headings */
 #define PROG_LIST_MAX           48  /**< the most rows a list holds */
-/** The characters a search takes, as ESC STICK's does. */
+/**
+ * @brief The longest search, in characters; the same length as ESC STICK's.
+ */
 #define PROG_LIST_QUERY_MAX     16
 
 /**
- * A session's hooks, in ui_screen_t's shape: the host screen opens it over
- * its left column, routes its touches and draws it while it is open, and
- * tells it of the host's entry, leave, lost touches and the bench's arm.
- * Every hook is required.
+ * @brief A session's hooks, in ui_screen_t's shape.  The host screen opens the
+ *        session over its left column, or over its whole body for a row with
+ *        full_width; it routes touches to the session, draws it while it is
+ *        open, and tells it of the host's entry, leave, lost touches and the
+ *        bench's arm.  Every hook is required.
  */
 typedef struct {
-    /** Start over: closed, nothing held, laid out in @p area. */
+    /** @brief Start over: closed, nothing held, laid out in @p area. */
     void       (*init)(gfx_rect_t area);
-    /** The host screen was entered. */
+    /** @brief The host screen was entered. */
     void       (*entry)(void);
     void       (*open)(void);  /**< open the session */
     bool       (*is_open)(void);  /**< whether the session is open */
     /**
-     * The home tag or BACK in the session: an editor open in it closes;
-     * otherwise the session closes, or, while it holds its port, asks for
-     * the way back first (KST LEAVE) and stays.
+     * @brief The home tag or BACK in the session: an editor open in it closes;
+     *        otherwise the session closes, or, while it holds its port, asks
+     *        for the way back first (KST LEAVE) and stays.
      */
     void       (*back)(void);
-    /** The session holds its port: it stays open, and no other row on the
-     *  port opens. */
+    /**
+     * @brief The session holds its port: it stays open, and no other row on
+     *        the port opens.
+     */
     bool       (*holds_port)(void);
-    /** The bench is armed or asked to arm. */
+    /** @brief The bench is armed or asked to arm. */
     void       (*armed)(bool armed);
     void       (*tick)(float dt_s);  /**< run the session for one frame */
     /** @brief whether the session holds the press of contact @p id */
     bool       (*has_press)(uint8_t id);
     void       (*event)(const touch_event_t *evt);  /**< hand the session a touch event */
     void       (*render)(gfx_canvas_t *c);  /**< draw the session */
-    /** Changes whenever a render would show something else. */
+    /** @brief Changes whenever a render would show something else. */
     uint32_t   (*revision)(void);
     /** @brief Changes while a hold fills or a button's press shows; hold_rect() is where. */
     uint32_t   (*hold_revision)(void);
     gfx_rect_t (*hold_rect)(void);  /**< where the session's hold shows */
-    /** The host screen is left: presses and editors go, the port stays. */
+    /**
+     * @brief The host screen is left: presses and editors go, the port stays.
+     */
     void       (*leave)(void);
-    /** Touch events were lost. */
+    /** @brief Touch events were lost. */
     void       (*cancel)(void);
-    /** The GPIO the session's port drives, or PROG_REG_NO_PIN. */
+    /** @brief The GPIO the session's port drives, or PROG_REG_NO_PIN. */
     uint8_t    (*pin)(void);
-    /** A press coming down at (x, y), in the host screen's coordinates,
-     *  lands on a control of the session that stops what the bench drives
-     *  and acts on it now; see ui_screen_t's safe_at. */
+    /**
+     * @brief A press coming down at (x, y), in the host screen's coordinates,
+     *        lands on a control of the session that stops what the bench
+     *        drives and acts on it now; see ui_screen_t's safe_at.
+     */
     bool       (*safe_at)(int x, int y);
 } prog_page_set_t;
 
@@ -205,8 +224,10 @@ typedef struct {
     uint8_t                port;             /**< or PROG_REG_NO_PORT    */
     uint16_t               needs_capability; /**< link_cap_t bits        */
     const prog_page_set_t *page_set;         /**< its session            */
-    /** The session takes the whole body, the output strip above it, in
-     *  place of the left column beside the output card. */
+    /**
+     * @brief The session takes the whole body, the output strip above it, in
+     *        place of the left column beside the output card.
+     */
     bool                   full_width;
 } prog_reg_row_t;
 
@@ -304,8 +325,10 @@ typedef enum {
     PROG_REG_NO_PAGE_SET,    /**< page_set NULL, or a hook of it NULL     */
     PROG_REG_SAME_NAME,      /**< two rows of one list with one name      */
     PROG_REG_TOO_MANY,       /**< a list over PROG_LIST_MAX rows          */
-    /** A layout the device's host does not draw: a full-width SERVO row,
-     *  or a MOTOR row that is not full width. */
+    /**
+     * @brief A layout the device's host does not draw: a full-width SERVO row,
+     *        or a MOTOR row that is not full width.
+     */
     PROG_REG_BAD_WIDTH,
 } prog_reg_fault_t;
 
@@ -550,7 +573,7 @@ bool prog_reg_warning(const prog_reg_row_t *rows, size_t n, size_t i,
 
 /* -------------------------------------------------------- the list model */
 
-/** An entry of a list: a row, or the heading of the rows under it. */
+/** @brief An entry of a list: a row, or the heading of the rows under it. */
 typedef struct {
     uint8_t row;             /**< the table's row; for a heading, its first */
     bool    heading;  /**< the entry is a heading */
@@ -606,9 +629,13 @@ void prog_list_build(prog_list_t *l, const prog_reg_row_t *rows, size_t n,
 #define PROG_VIEW_KEY_W    56   /**< the width of "^" and of "v", px */
 #define PROG_VIEW_FONT     (&gfx_font_10x20) /**< the text's face    */
 
-/** What a press is on: an entry from 0, or one of these. */
-enum { PROG_VIEW_P_NONE = -1, PROG_VIEW_P_SEARCH = -2, PROG_VIEW_P_UP = -3,
-       PROG_VIEW_P_DOWN = -4 };
+/** @brief What a press is on: an entry from 0, or one of these. */
+enum {
+    PROG_VIEW_P_NONE = -1,   /**< no press is held */
+    PROG_VIEW_P_SEARCH = -2, /**< the bar's SEARCH key */
+    PROG_VIEW_P_UP = -3,     /**< the bar's "^" key: a page up */
+    PROG_VIEW_P_DOWN = -4    /**< the bar's "v" key: a page down */
+};
 
 /** @brief A list drawn into a rectangle, with its scroll position and press. */
 typedef struct {
@@ -616,7 +643,7 @@ typedef struct {
     int        top;          /**< the first entry shown                    */
     int        pressed;      /**< an entry, a PROG_VIEW_P_*                */
     uint8_t    id;           /**< the press's contact                      */
-    /** The search typed, the host's to keep: "" for none. */
+    /** @brief The search typed, the host's to keep: "" for none. */
     char       query[PROG_LIST_QUERY_MAX + 1];
 } prog_view_t;
 

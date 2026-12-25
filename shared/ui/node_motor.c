@@ -117,6 +117,16 @@ nmot_target_t nmot_target(bool local, uint16_t node)
     return local ? NMOT_BOTH : NMOT_NODE;
 }
 
+nmot_route_t nmot_route(nmot_target_t shown, uint16_t shown_mask,
+                        nmot_target_t now, uint16_t now_mask)
+{
+    if (shown != now || shown_mask != now_mask) {
+        return NMOT_ROUTE_MOVED;
+    }
+    return (now == NMOT_NODE || now == NMOT_BOTH) ? NMOT_ROUTE_NODE
+                                                  : NMOT_ROUTE_BENCH;
+}
+
 nmot_why_t nmot_ready(const nmot_in_t *in)
 {
     if (in == NULL || in->target == NMOT_LOCAL || in->target == NMOT_NONE) {
@@ -475,4 +485,136 @@ bool nmot_gap_step(nmot_gap_t *g, bool drives, bool have, uint32_t age_ms,
         ++g->errors;
     }
     return err;
+}
+
+void nmot_run_init(nmot_run_t *r)
+{
+    if (r != NULL) {
+        memset(r, 0, sizeof(*r));
+    }
+}
+
+void nmot_run_take(nmot_run_t *r, uint16_t mask, bool entry)
+{
+    if (r == NULL || r->held) {
+        return;
+    }
+    nmot_run_init(r);
+    r->held = true;
+    r->mask = mask;
+    r->entry = entry;
+}
+
+/**
+ * @brief Whether the node's outputs are gone before its first page shows
+ *        that it follows.
+ * @param r      The run.  @param in What the pass reads.
+ * @param live   The node is ARMED.
+ * @param now_ms The clock.
+ * @return true when the run must end.
+ */
+static bool away(nmot_run_t *r, const nmot_run_in_t *in, bool live,
+                 uint32_t now_ms)
+{
+    if (r->gap.first
+        || (in->target == NMOT_NODE && in->mask == r->mask)) {
+        r->missing = false;
+        return false;
+    }
+    if (!r->missing) {
+        r->missing = true;
+        r->miss_ms = now_ms;
+    }
+    return live || in->target != NMOT_NONE
+           || (uint32_t)(now_ms - r->miss_ms) >= NMOT_MISS_MS;
+}
+
+ui_text_id_t nmot_zero_text(const nmot_run_t *r)
+{
+    if (r != NULL && r->shut) {
+        return TX_NMOT_OFF;
+    }
+    return r != NULL && r->entry ? TX_NMOT_STICK_0 : TX_NMOT_TO_ZERO;
+}
+
+bool nmot_off_step(nmot_off_t *o, const nmot_off_in_t *in, uint32_t now_ms)
+{
+    const uint16_t mask = in->mask;
+    if (!o->any) {
+        o->any = true;
+        o->offs = in->offs;
+    }
+    if (in->offs != o->offs) {
+        o->offs = in->offs;
+        o->press = true;
+        o->off_ms = now_ms;
+    }
+    if ((o->on & mask & ~(unsigned)in->port_on) != 0u) {
+        o->fell = true;
+        o->fell_ms = now_ms;
+    }
+    o->on = (uint16_t)(in->port_on & mask);
+    o->press = o->press && now_ms - o->off_ms <= NMOT_OFF_SEEN_MS;
+    o->fell = o->fell && now_ms - o->fell_ms <= NMOT_OFF_SEEN_MS;
+    const bool unplaced =
+        !in->known || (in->up && (mask & ~(unsigned)in->port_on) != 0u);
+    if (o->press && (mask != 0u || !in->known)
+        && (!in->rail || o->fell || unplaced)) {
+        o->press = false;
+        o->fell = false;
+        ++o->hits;
+        o->hit_ms = now_ms;
+    }
+    return o->hits != 0u && now_ms - o->hit_ms < NMOT_OFF_MS;
+}
+
+void nmot_run_step(nmot_run_t *r, const nmot_run_in_t *in, uint32_t now_ms,
+                   nmot_run_out_t *out)
+{
+    memset(out, 0, sizeof(*out));
+    if (r == NULL || !r->held) {
+        return;
+    }
+    if (in->st == PAIR_IDLE) {
+        nmot_run_init(r);   /* the pair ended it: the target is free again */
+        return;
+    }
+    const bool live = in->st == PAIR_LOCAL || in->st == PAIR_POWER
+                      || in->st == PAIR_ARMED;
+    out->drives = live && in->bonded && in->may;
+    if (!r->ref_any) {
+        r->ref_any = true;
+        r->refusals = in->refusals;
+    }
+    nmot_err_t err = NMOT_ERR_NONE;
+    if (nmot_bond_step(&r->bond, true, in->bonded)) {
+        err = NMOT_ERR_BONDED;
+    } else if (nmot_gap_step(&r->gap, out->drives, in->have, in->age_ms,
+                             now_ms)) {
+        err = NMOT_ERR_GAP;
+    } else if (away(r, in, live, now_ms)) {
+        err = NMOT_ERR_AWAY;
+    } else if (in->refusals != r->refusals) {
+        err = NMOT_ERR_THR;
+    }
+    if (err != NMOT_ERR_NONE && !r->failed) {
+        r->failed = true;
+        out->err = err;
+    }
+    /* An OFF pressed on the node: 0 until the next ARM, there and here. */
+    const bool was_shut = r->shut;
+    r->shut = r->shut || (r->off_any ? in->offs != r->offs : in->off_new);
+    r->off_any = true;
+    r->offs = in->offs;
+    /* The slider counts after a reading came and it stood at 0 since. */
+    if (live && r->gap.first && in->thr == 0u) {
+        r->zeroed = true;
+    }
+    const bool asks = out->drives && in->st == PAIR_ARMED && in->armed
+                      && in->thr != 0u;
+    const bool early = asks && !r->entry && !r->zeroed;
+    out->thr = (asks && !early && !r->shut) ? in->thr : 0u;
+    const bool waits = asks && (early || in->waits || r->shut);
+    out->to_zero = waits && (!r->waits || r->shut != was_shut);
+    r->waits = waits;
 }

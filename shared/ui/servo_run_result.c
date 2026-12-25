@@ -74,7 +74,11 @@ servo_run_code_t svs_code_abort(servo_test_abort_t why, bool by_person)
         [SERVO_TEST_AB_SNODE_SAFE]    = SERVO_RUN_C_NODE_SAFE,
         [SERVO_TEST_AB_SNODE_ERROR]   = SERVO_RUN_C_NODE_ERROR,
         [SERVO_TEST_AB_FAULT]         = SERVO_RUN_C_FAULT,
+        [SERVO_TEST_AB_SNODE_STOP]    = SERVO_RUN_C_NODE_STOP,
     };
+    if (why >= SERVO_TEST_AB_ERROR && why < SERVO_TEST_AB_COUNT) {
+        return SERVO_RUN_C_BENCH_STOP;      /* the text names its site */
+    }
     if (why == SERVO_TEST_AB_STOP) {
         return by_person ? SERVO_RUN_C_STOP : SERVO_RUN_C_BENCH_STOP;
     }
@@ -112,6 +116,7 @@ servo_run_code_t svs_code_limit(servo_limrun_why_t why,
         [SERVO_LIMRUN_WHY_LOADED]         = SERVO_RUN_C_LOADED,
         [SERVO_LIMRUN_WHY_CENTER]         = SERVO_RUN_C_AT_CENTER,
         [SERVO_LIMRUN_WHY_NEAR]           = SERVO_RUN_C_END_NEAR,
+        [SERVO_LIMRUN_WHY_NEW_CENTER]     = SERVO_RUN_C_NEW_CENTER,
     };
     if (why == SERVO_LIMRUN_WHY_TEST) {
         return svs_code_abort(test, by_person);
@@ -174,6 +179,8 @@ servo_run_code_t svs_code_node(snt_end_t end, bool by_person)
         [SNT_END_ARM]     = SERVO_RUN_C_NODE_ARM,
         [SNT_END_IOMCU]   = SERVO_RUN_C_LINK,
         [SNT_END_FAULT]   = SERVO_RUN_C_FAULT,
+        [SNT_END_NSTOP]   = SERVO_RUN_C_NODE_STOP,
+        [SNT_END_NERR]    = SERVO_RUN_C_NODE_ERROR,
     };
     if (end == SNT_END_STOP) {
         return by_person ? SERVO_RUN_C_STOP : SERVO_RUN_C_BENCH_STOP;
@@ -271,6 +278,10 @@ static void test_draw(servo_run_values_t *v)
         }
         v->peak_ma = more(v->peak_ma, ma_of(p->peak_a));
     }
+    uint32_t ms = 0u;
+    if (servo_test_max_travel(&s.test, &ms)) {
+        v->travel_ms = (uint16_t)(ms < UINT16_MAX ? ms : UINT16_MAX);
+    }
 }
 
 /**
@@ -307,13 +318,17 @@ static void limit_values(servo_run_values_t *v)
     const servo_limrun_t *r = &s.lim;
     const servo_limrun_side_t *f = (r->after[0].done && r->after[1].done)
                                        ? r->after : r->first;
-    v->ends = f[0].done && f[1].done;
+    /* No servo seen: two ends that nothing pushed against are none found. */
+    v->ends = f[0].done && f[1].done && r->why != SERVO_LIMRUN_WHY_NOT_SEEN;
     for (unsigned k = 0; v->ends && k < 2u; ++k) {
         v->end_us[k]  = f[k].limit_us;
         v->bound[k]   = f[k].bound;
+        v->at_center[k] = f[k].bound && f[k].limit_us == r->ctr_us;
         v->bind_us[k] = f[k].bind_us;
         v->free_ma[k] = ma_of(f[k].baseline_a);
         v->bind_ma[k] = f[k].bound ? ma_of(f[k].knee_a) : 0u;
+        v->left_pct[k] = r->end[k].asked == (uint8_t)SERVO_LIMRUN_END_REFUSED
+                             ? (uint8_t)(1u + r->end[k].pct) : 0u;
     }
 }
 
@@ -448,7 +463,7 @@ static void verdict_of(servo_run_kind_t kind, bool by_person,
                                                : SERVO_RUN_V_UNSEEN;
         if (v == SERVO_TEST_ABORTED) {
             snprintf(o->why, sizeof(o->why), "%s",
-                     ui_servo_str(servo_test_abort_str(s.test.why)));
+                     ui_servo_str(servo_test_why_str(&s.test)));
             o->code = svs_code_abort(s.test.why, by_person);
         } else if (v == SERVO_TEST_FAIL) {
             o->code = SERVO_RUN_C_LIMITS;
@@ -462,7 +477,12 @@ void svs_result_fill(servo_run_kind_t kind, bool node_test, bool by_person,
     if (node_test) {
         node_test_result(by_person, o);
     } else {
-        verdict_of(kind, by_person, o);
+        const servo_test_abort_t e = kind == SERVO_RUN_RAUTO ? s.ra.run.error
+                                     : kind != SERVO_RUN_TEST ? s.lim.error
+                                                              : s.test.error;
+        o->site = e != SERVO_TEST_AB_NONE;
+        /* A STOP pressed after the error is not what ended it. */
+        verdict_of(kind, by_person && !o->site, o);
         files_of(kind, o);
         switch (kind) {
         case SERVO_RUN_RAUTO:
@@ -479,9 +499,13 @@ void svs_result_fill(servo_run_kind_t kind, bool node_test, bool by_person,
             o->files = SERVO_RUN_F_NONE;
             break;
         }
+        if (kind == SERVO_RUN_FINE) {
+            lim_seam_ident(&o->ident);  /* with the new center */
+        }
         if (kind == SERVO_RUN_RAUTO || kind == SERVO_RUN_LIMIT) {
             lim_seam_ident(&o->ident);
             lim_seam_held(&o->held);
+            o->read = lim_seam_found(o->found);
             const servo_rauto_t *a = &s.ra.run;
             const servo_limrun_t *l = &s.lim;
             if (o->held.on && kind == SERVO_RUN_RAUTO) {

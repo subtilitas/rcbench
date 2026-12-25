@@ -54,7 +54,9 @@
 
 /**
  * @brief The registry's SERVO sessions, each distinct page set once, whichever
- * rows open it (prog_reg_sets()).  Their count.
+ *        rows open it (prog_reg_sets()).
+ * @param out receives the page sets, in the registry's order
+ * @return how many
  */
 static int servo_sets(const prog_page_set_t *out[PROG_LIST_MAX])
 {
@@ -408,7 +410,10 @@ bool svs_target_line(char *out, size_t size, uint8_t target, uint8_t gpio,
      * With its pulse off the port renders none, and the line says so. */
     if (target != 0u) {
         if (gpio == SERVO_SCREEN_NO_PIN) {
-            snprintf(out, size, pwm ? TR(SV_TARGET_PN) : TR(SV_TARGET_PN_OFF),
+            /* PORT PWM ON is not OFF for want of a pin: the PORT row of the
+             * READY card says that. */
+            snprintf(out, size, pwm || settings_get_bool(SET_SERVO_PORT_PWM)
+                                    ? TR(SV_TARGET_PN) : TR(SV_TARGET_PN_OFF),
                      (unsigned)target);
         } else {
             snprintf(out, size,

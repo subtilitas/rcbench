@@ -11,8 +11,10 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "log_viewer_screen.h"
 #include "mstime.h"
 #include "plane_batch_int.h"
+#include "plane_sum_int.h"
 #include "plane_int.h"
 #include "port_view.h"
 #include "scanner_pane.h"
@@ -93,13 +95,23 @@ void pl_pop_open(plane_pop_t pop)
     v.pop = (uint8_t)pop;
 }
 
-bool pl_locked(void) { return plane_ctl_fresh() && plane_ctl_saving(); }
+bool pl_locked(void)
+{
+    return (plane_ctl_fresh() && plane_ctl_saving()) || plane_ctl_moving();
+}
+
+bool pl_asks_hold(void)
+{
+    return v.pop == (uint8_t)PLANE_POP_CHANGED
+           || v.pop == (uint8_t)PLANE_POP_DELETE;
+}
 
 bool pl_question(void)
 {
     return v.pop == (uint8_t)PLANE_POP_LEAVE
            || v.pop == (uint8_t)PLANE_POP_CHANGED
            || v.pop == (uint8_t)PLANE_POP_LOSE
+           || v.pop == (uint8_t)PLANE_POP_DELETE
            || v.pop == (uint8_t)PLANE_POP_UNSAVED
            || v.pop == (uint8_t)PLANE_POP_UNPLUG;
 }
@@ -131,12 +143,49 @@ void pl_leave_plane(void)
     pl_go(PLANE_PAGE_LIST);
 }
 
-/** @brief The home tag: one level up, or what covers the page closes. */
+void pl_go_on_list(void)
+{
+    plane_ctl_drop();
+    pl_go(PLANE_PAGE_LIST);
+    if (v.want[0] != '\0') {
+        plane_ctl_ask_open(v.want);
+    }
+}
+
+void plane_screen_show(const char *name, int batch)
+{
+    if (name == NULL || name[0] == '\0') {
+        return;
+    }
+    v.want_batch = (int16_t)batch;
+    if (!plane_ctl_fresh() && strcmp(plane_ctl_name(), name) == 0) {
+        v.want[0] = '\0';
+        if (batch >= 0) {
+            ps_open((unsigned)batch);
+        } else {
+            pl_go(PLANE_PAGE_PLANE);
+        }
+        return;
+    }
+    (void)snprintf(v.want, sizeof(v.want), "%s", name);
+    if (plane_ctl_dirty() && !plane_ctl_fresh()) {
+        pl_go(PLANE_PAGE_PLANE);
+        pl_pop_open(PLANE_POP_LEAVE);
+        return;
+    }
+    pl_go_on_list();
+}
+
+/**
+ * @brief The home tag: one level up, or what covers the page closes.
+ * @return false when the screen is to be left
+ */
 static bool back(void)
 {
     if (v.pop != (uint8_t)PLANE_POP_NONE) {
         v.leave_after = false;
         v.creating = false;
+        v.want[0] = '\0';
         pb.leave_after = false;
         pl_pop_close();
         return true;
@@ -160,11 +209,20 @@ static bool back(void)
         if (pb_stop()) {
             return true;        /* what ran ends; the step says how */
         }
+        if (ps_back()) {
+            return true;
+        }
         pb_leave();
         return true;
     case PLANE_PAGE_RUNS:
         if (pb.starting) {
             ui_action_refused(TR(PB_WRITING));
+            return true;
+        }
+        pl_go(PLANE_PAGE_PLANE);
+        return true;
+    case PLANE_PAGE_SUMMARY:
+        if (ps_back()) {
             return true;
         }
         pl_go(PLANE_PAGE_PLANE);
@@ -205,13 +263,18 @@ void plane_screen_listed(void)
 /** @brief A read failed: LIST reads its rows anew, any other page stays. */
 static void relist(void)
 {
+    v.want[0] = '\0';
     if (v.page == (uint8_t)PLANE_PAGE_LIST) {
         plane_ctl_ask_list();
     }
 }
 
-/** @brief A plane read: PLANE opens on it, or the band says why not.  After
- *         READ AGAIN the plane held stays with its changes then. */
+/**
+ * @brief A plane read: PLANE opens on it, or the band says why not.  After
+ *         READ AGAIN the plane held stays with its changes then.
+ * @param st the card's answer
+ * @param file how the file reads; NULL when it was not read
+ */
 static void opened(plane_st_t st, const plane_file_res_t *file)
 {
     if (st != PLANE_ST_OK || file == NULL) {
@@ -231,15 +294,25 @@ static void opened(plane_st_t st, const plane_file_res_t *file)
     }
     v.chosen = PLANE_K_NONE;
     pl_go(PLANE_PAGE_PLANE);
+    if (v.want[0] != '\0' && v.want_batch >= 0) {
+        ps_open((unsigned)v.want_batch);
+    }
+    v.want[0] = '\0';
 }
 
-/** @brief A save ended: said in the band; CREATE goes on to the drawing, a
- *         save out of the question leaves the plane. */
+/**
+ * @brief A save ended: said in the band; CREATE goes on to the drawing, a
+ *         save out of the question leaves the plane.
+ * @param st the card's answer
+ */
 static void saved(plane_st_t st)
 {
     const bool leave = v.leave_after, created = v.creating;
     v.leave_after = false;
     v.creating = false;
+    if (st != PLANE_ST_OK) {
+        v.want[0] = '\0';
+    }
     if (st == PLANE_ST_CHANGED) {
         pl_pop_open(PLANE_POP_CHANGED);
         return;
@@ -256,11 +329,49 @@ static void saved(plane_st_t st)
     (void)snprintf(buf, sizeof(buf), TR(PL_SAVED), plane_ctl_name());
     ui_router_set_success(buf);
     if (leave && !plane_ctl_dirty()) {
-        plane_ctl_drop();
-        pl_go(PLANE_PAGE_LIST);
+        pl_go_on_list();
     } else if (created && v.page == (uint8_t)PLANE_PAGE_SETUP) {
         v.chosen = PLANE_K_NONE;
         pl_go(PLANE_PAGE_PLANE);
+    }
+}
+
+/** @brief Why a RENAME or a DELETE did not go through.  pl_store_text() says
+ *         "not saved", which fits neither. @param st How it ended.
+ *  @return The words. */
+static const char *kept_text(plane_st_t st)
+{
+    switch (st) {
+    case PLANE_ST_ARG:
+    case PLANE_ST_WRITE:  return TR(PL_E_KEPT);
+    case PLANE_ST_FULL:   return TR(PL_E_KEPT_FULL);
+    case PLANE_ST_DENIED: return TR(PL_E_KEPT_LOCKED);
+    case PLANE_ST_READ:   return TR(PL_E_KEPT_READ);
+    default:              return pl_store_text(st);
+    }
+}
+
+/** @brief A rename or a deletion ended: said in the band.  A deleted plane is
+ *         held no longer, nor one whose name on the card is not known.
+ *  @param op The request, a sweep too. @param st How it ended. */
+static void moved(plane_req_op_t op, plane_st_t st)
+{
+    const bool gone = op == PLANE_REQ_DELETE
+                      && (st == PLANE_ST_OK || st == PLANE_ST_LEFT);
+    char buf[UI_ALERT_MAX];
+    (void)snprintf(buf, sizeof(buf), gone ? TR(PL_DELETED) : TR(PL_RENAMED),
+                   plane_ctl_name());
+    if (gone || st == PLANE_ST_UNSURE) {
+        plane_ctl_drop();
+        pl_go(PLANE_PAGE_LIST);
+    }
+    if (gone || st == PLANE_ST_UNSURE || st == PLANE_ST_OK) {
+        log_viewer_plane_moved();
+    }
+    if (st == PLANE_ST_OK) {
+        ui_router_set_success(buf);
+    } else {
+        ui_router_set_alert(kept_text(st));
     }
 }
 
@@ -273,6 +384,9 @@ void plane_screen_answer(plane_req_op_t op, plane_st_t st,
     }
     if (op == PLANE_REQ_READ) {
         opened(st, file);
+    } else if (op == PLANE_REQ_RENAME || op == PLANE_REQ_DELETE
+               || op == PLANE_REQ_SWEEP) {
+        moved(op, st);
     } else {
         saved(st);
     }
@@ -326,6 +440,7 @@ static void reset(void)
 {
     memset(&v, 0, sizeof(v));
     memset(&pb, 0, sizeof(pb));
+    memset(&ps, 0, sizeof(ps));
     v.chosen = PLANE_K_NONE;
     plane_ctl_init();
 }
@@ -359,7 +474,11 @@ bool pl_stops_at(int x, int y)
            && gfx_rect_contains(plane_screen_part(PLANE_C_HOLD, 0), x, y);
 }
 
-/** @brief A frame: the batch, the hold on OVERWRITE and its flash. */
+/**
+ * @brief A frame: the batch, the hold on OVERWRITE or DELETE and its
+ *         flash.
+ * @param dt_s the frame's time, s
+ */
 static void tick(float dt_s)
 {
     pb_tick(dt_s);
@@ -367,16 +486,29 @@ static void tick(float dt_s)
         ++v.rev;
     }
     ui_hold_flash_step(&v.hold, dt_s);
-    if (v.pop == (uint8_t)PLANE_POP_CHANGED && ui_hold_tick(&v.hold, dt_s)) {
+    if (pl_asks_hold() && ui_hold_tick(&v.hold, dt_s)) {
+        const bool gone = v.pop == (uint8_t)PLANE_POP_DELETE;
         pl_pop_close();
-        pl_ask_save(true);
+        if (gone) {
+            pl_delete();
+        } else {
+            pl_ask_save(true);
+        }
     }
 }
 
-/** @brief Whether something covers the page. */
+/**
+ * @brief Whether something covers the page.
+ * @return true while one does
+ */
 static bool covered(void) { return v.pop != (uint8_t)PLANE_POP_NONE; }
 
-/** @brief FNV-1a over a text. */
+/**
+ * @brief FNV-1a over a text.
+ * @param h the hash so far
+ * @param t the text
+ * @return the hash over it too
+ */
 static uint32_t mix(uint32_t h, const char *t)
 {
     for (; *t != '\0'; ++t) {
@@ -385,7 +517,10 @@ static uint32_t mix(uint32_t h, const char *t)
     return h;
 }
 
-/** @brief What the screen shows, as one number: a change repaints it. */
+/**
+ * @brief What the screen shows, as one number: a change repaints it.
+ * @return the number, never 0: a framebuffer that holds 0 is not drawn yet
+ */
 static uint32_t signature(void)
 {
     uint32_t h = 2166136261u;
@@ -402,14 +537,21 @@ static uint32_t signature(void)
     return (h != 0u) ? h : 1u;
 }
 
-/** @brief Whether a question or the keyboard takes the whole body, so the
- *         page under it need not be drawn. */
+/**
+ * @brief Whether a question or the keyboard takes the whole body, so the
+ *         page under it need not be drawn.
+ * @return true while one does
+ */
 static bool page_hidden(void)
 {
     return pl_question() || v.pop == (uint8_t)PLANE_POP_KEYS;
 }
 
-/** @brief The page, whole, once per framebuffer after each change. */
+/**
+ * @brief The page, whole, once per framebuffer after each change.
+ * @param c the canvas
+ * @param buffer_index the framebuffer drawn into; a negative one counts as 0
+ */
 static void render(gfx_canvas_t *c, int buffer_index)
 {
     const unsigned n = sizeof(v.drawn) / sizeof(v.drawn[0]);

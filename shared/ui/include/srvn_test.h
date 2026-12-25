@@ -111,7 +111,7 @@ typedef enum {
     SNT_MOVE_BOTH = 0, /**< ONE BY ONE, then ALL TOGETHER */
     SNT_MOVE_ONE,      /**< ONE BY ONE */
     SNT_MOVE_ALL,      /**< ALL TOGETHER */
-    SNT_MOVES
+    SNT_MOVES          /**< the number of orders */
 } snt_move_t;
 
 /** @brief How the last run ended. */
@@ -137,7 +137,9 @@ typedef enum {
                             OFF came after it */
     SNT_END_IOMCU,     /**< the panel's own IOmcu lost during a start */
     SNT_END_FAULT,     /**< a fault of it during a start */
-    SNT_ENDS
+    SNT_END_NSTOP,     /**< STOP pressed at the node */
+    SNT_END_NERR,      /**< an error at the node during a start */
+    SNT_ENDS           /**< the number of ends */
 } snt_end_t;
 
 /** @brief Why a START is refused. */
@@ -489,6 +491,18 @@ const char *snt_phase_name(const snt_t *t);
  * @param t The run.  @return It.
  */
 uint16_t snt_step_mv(const snt_t *t);
+
+/**
+ * @brief The voltages a configuration runs at: the one source of the run
+ *        and of what is said before it.
+ * @param cfg The configuration.
+ * @param mv  Receives the steps, those over SNT_HV_MV with HV SERVO alone;
+ *            SNT_STEPS_MAX at most.
+ * @param bo  Receives the brown-out walk's start and floor, mV; 0 and 0
+ *            without one.
+ * @return How many steps.
+ */
+uint8_t snt_plan(const snt_cfg_t *cfg, uint16_t *mv, uint16_t bo[2]);
 
 /**
  * @brief The commands a state holds the run's channels at.

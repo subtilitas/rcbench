@@ -52,6 +52,9 @@ typedef struct {
 /* A pin is GPIO 0 to 47, a PROG PORT 1 to 9, a file an 8.3 name of 12
  * cells, an output's role name 7 cells (outputs_role_name()'s buffer). */
 static const format_args_t k_args[] = {
+    { TX_BH_SUPPLY_MAIN,       { "20.0V", "AUSGANG AUS auf SUPPLY" } },
+    { TX_BH_SUPPLY_PROG5V,     { "5V", "PROG 5V AUS auf SUPPLY" } },
+    { TX_BH_SUPPLY_NODE,       { "20.0V", "SCHIENE AUS auf SERVO NODE" } },
     /* The angle node's warm-up rate (wireless_ang.c): -12.7 to +12.7,
      * 0.1°C/min steps. */
     { TX_ANODE_WARM_RATE,     { "-12.7" } },
@@ -156,9 +159,9 @@ static const format_args_t k_args[] = {
     { TX_UPD_FETCH_VERSION,   { "65535.65535.65535", "65535.65535.65535" } },
     { TX_UPD_WIZ_FOR_PANEL,   { "65535.65535.65535" } },
     /* A refusal under an update: the longest UPD_RUNS_ name. */
-    { TX_ALERT_SUPPLY_UPD,  { "Das Leistungsmodul-Update" } },
-    { TX_ALERT_P5_UPD,      { "Das Leistungsmodul-Update" } },
-    { TX_ALERT_PROG_UPD,    { "Das Leistungsmodul-Update" } },
+    { TX_ALERT_SUPPLY_UPD,  { "Das Auswuchtmodul-Update" } },
+    { TX_ALERT_P5_UPD,      { "Das Auswuchtmodul-Update" } },
+    { TX_ALERT_PROG_UPD,    { "Das Auswuchtmodul-Update" } },
     /* LOGS' footer messages: the name of a log the bench wrote. */
     { TX_LOG_CANNOT_OPEN,   { "ATEST001.CSV" } },
     { TX_LOG_IS_FOLDER,     { "ATEST001.CSV" } },

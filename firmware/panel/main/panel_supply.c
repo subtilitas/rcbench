@@ -15,6 +15,7 @@
 #include "freertos/queue.h"
 
 #include "arming.h"
+#include "band_supply_src.h"
 #include "cmd_judge.h"
 #include "error_sites.h"
 #include "esc_profile.h"
@@ -24,6 +25,7 @@
 #include "link_pages.h"
 #include "outputs.h"
 #include "panel_ang.h"
+#include "panel_band.h"
 #include "panel_ble_sec.h"
 #include "panel_pair.h"
 #include "panel_srv.h"
@@ -149,12 +151,12 @@ void supply_log_tail(void)
     }
     supply_count_totals(&s_supply, dt);
     s_supply_ms = t;
-    /* No row while a servo run is under way: a limit run switches the bench
+    /* No row while a servo run holds the bench: a limit run switches the bench
      * to SAFE for each write, and its report is the record.  The log's clock
      * runs on through it, as the totals do. */
     if (s_log_kind == LOG_RUN_SUPPLY) {
         s_log_t += dt;
-        if (!atomic_load(&s_servo_testing)) {
+        if (!atomic_load(&s_servo_bench)) {
             log_row_t row = { .kind = LOG_RUN_SUPPLY, .t_s = s_log_t };
             row.u.supply = s_supply;
             log_post(&row);
@@ -206,6 +208,14 @@ void supply_switch(bool on)
     }
 }
 
+void supply_ask_off(void)
+{
+    supply_switch(false);
+    if (s_supply_is_real && s_supply_page) {
+        supply_link_ask_off(&s_supply_link, far_minor());
+    }
+}
+
 /**
  * @brief Whether the ports' own supply is the programmers' supply
  *        (prog_supply_link_owns()): the PD mini is then no port's.
@@ -250,6 +260,22 @@ static error_bench_t error_bench(void)
 }
 
 atomic_uint s_errors_found;
+
+uint32_t prog_offs_asked(void)
+{
+    return (uint32_t)atomic_load(&s_supply_offs)
+           + (uint32_t)atomic_load(&s_prog5v_offs) + panel_srv_offs();
+}
+
+bool prog_cuts_moved(prog_cuts_t *c)
+{
+    const prog_cuts_t now = { atomic_load(&s_errors_found),
+                              prog_offs_asked() };
+    const bool moved = now.errors != c->errors || now.offs != c->offs;
+
+    *c = now;
+    return moved;
+}
 
 /**
  * @brief What an error asks (error_sites.h), done from here as the steps
@@ -485,7 +511,11 @@ static __attribute__((noinline)) void srv_faults_follow(void)
     control_alert(panel_pair_alert());
 }
 
-/** @brief The operator's limits as the render side last stored them. */
+/**
+ * @brief The operator's limits as the render side last stored them.
+ * @return the limits in V and A, the trip thresholds and the time over before
+ *         a trip in s
+ */
 static supply_limits_t supply_limits_now(void)
 {
     const supply_limits_t l = {
@@ -658,7 +688,7 @@ void apply_supply_cmd(const panel_cmd_t *pc)
         }
     }
     if (c->off) {
-        supply_switch(false);
+        supply_ask_off();
     } else if (c->on) {
         /* The pump first, so a STOP or a loss still in the driver's queue
          * is counted before the ON is judged against them. */
@@ -756,12 +786,12 @@ static void supply_queue_sample(void)
 }
 
 /**
- * @brief Which supply the screen drives: the PD mini whenever SUPPLY's PD
- *        MINI tab enables it -- not answering while no IOmcu that speaks the
- *        SUPPLY page does -- and the model otherwise.  A change switches the
- *        output off. No exchange here: called from the step, inside the pump.
- *        Returns the wiring word it followed, so a write chosen after it is
- *        chosen for that word and not for one stored since.
+ * @brief Which supply the screen drives: the PD mini whenever SUPPLY's PD MINI
+ *        tab enables it -- not answering while no IOmcu that speaks the SUPPLY
+ *        page does -- and the model otherwise.  A change switches the output
+ *        off.  No exchange here: called from the step, inside the pump.
+ * @return the wiring word it followed (s_pdmini_wiring), so a write chosen
+ *         after it is chosen for that word and not for one stored since
  */
 static unsigned supply_real_follow(void)
 {
@@ -832,6 +862,7 @@ static void escsim_load(void)
 /**
  * @brief One step of the supply at the sample cadence: its readings, the
  *        run's extremes and totals, and a sample for the screen.
+ * @param step_s the step's length in s, for the model and the trip's delay
  */
 static void supply_step(float step_s)
 {
@@ -967,14 +998,15 @@ void supply_pump(void)
         log_follow_runs();
     }
     supply_step(step_s);
+    panel_band_supply_step();
 
     /* Not after a trip or a lost supply in this step: the switch-off wrote
      * the run's last row already, and the run ends at the next edge.  No
-     * row while a servo run is under way, and the log's clock runs on
+     * row while a servo run holds the bench, and the log's clock runs on
      * through it, as the totals do. */
     if (s_log_kind == LOG_RUN_SUPPLY && s_supply.output) {
         s_log_t += step_s;
-        if (!atomic_load(&s_servo_testing)) {
+        if (!atomic_load(&s_servo_bench)) {
             log_row_t row = { .kind = LOG_RUN_SUPPLY, .t_s = s_log_t };
             row.u.supply = s_supply;
             log_post(&row);
@@ -1192,9 +1224,10 @@ void supply_link_service(void)
             break;
         }
     }
-    /* Read while the PD mini is in use, or while something written waits on
-     * a read; a disabled one settled costs nothing. */
-    if ((w.en || !supply_link_settled(&s_supply_link))
+    /* Read while the PD mini is in use, while its output was on, may be on or
+     * a module still wired as last read, or while something written waits on a
+     * read; a disabled one read off and settled costs nothing. */
+    if ((band_supply_page_in_use(&s_supply_link, w.en) || !supply_link_settled(&s_supply_link))
         && supply_link_read_due(&s_supply_link, now_ms())) {
         link_msg_t reply = { 0 };
         /* A 4.3 IOmcu's page ends before BAUD_FOUND. */

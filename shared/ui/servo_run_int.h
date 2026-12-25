@@ -88,9 +88,17 @@ typedef struct {
     const char *why;  /**< the row's text; NULL when it is met       */
     bool amber;       /**< the hold fixes it, or the steps' supply
                            still raises the rail                     */
+    bool waits;       /**< it refuses the hold and ends by itself
+                           (lim_meter_settles())                     */
     bool port_bad;    /**< the PORT row has a text: the rows that
                            wait on it mean nothing yet               */
 } svs_gate_row_t;
+/** @brief Why the target's programming port gives no servo pulse:
+ *         servo_run_port_refusal() of the port the tester drives.  The age of
+ *         the IOmcu counts for a configuration (servo_run.h) alone: SERVO's
+ *         own page names the outputs an older one drives.
+ *  @return the text; NULL for none, and for a servo node's port */
+const char *svs_port_refusal(void);
 /**
  * @brief The text of row @p row: its first one that refuses the hold, else
  *        its first one the hold fixes, so an amber text never hides a red
@@ -101,6 +109,14 @@ void svs_gate_row(servo_run_kind_t kind, int row, svs_gate_row_t *out);
 /** @brief Whether @p kind's run is under way.  @param kind the run
  *  @return true then; for TEST the bench's own run */
 bool svs_run_going(servo_run_kind_t kind);
+
+/** @brief The meter's channel looked at: a change of it, by the target or in
+ *         SETUP > SENSORS, starts SERVO_METER_SET_MS.  Called before a
+ *         configuration changes the target, and by lim_meter_why(). */
+void lim_meter_note(void);
+/** @brief Whether @p why is lim_meter_why()'s text of a channel that is being
+ *         set.  @param why a gate text, or NULL  @return true then */
+bool lim_meter_settles(const char *why);
 
 /* The rows LIMIT RUN and RUDDER AUTO share. */
 /** @brief The supply row's label: PROG 5V on the carrier's port, PD MINI
@@ -159,6 +175,15 @@ bool rauto_answer(servo_ask_kind_t kind, bool go_on);
 /** @brief LIMIT RUN's, as rauto_answer().  @param kind the ask
  *  @param go_on false ends the run  @return whether it was waiting */
 bool lim_answer(servo_ask_kind_t kind, bool go_on);
+/** @brief A person's answer for an end near the center, with what it asks
+ *         done (servo_limrun_answer_end()).
+ *  @param side SERVO_LIMRUN_LO or SERVO_LIMRUN_HI
+ *  @param write_held true from a completed 2s hold alone
+ *  @return whether that side was waiting */
+bool lim_answer_end(uint8_t side, bool write_held);
+/** @brief The completed 2s hold that goes on after a last answer without one
+ *         (servo_limrun_go()).  @return whether the run waited for it */
+bool lim_go_on(void);
 
 /* --- the servo as the run left it, servo_limit_seam.c ---------------------- */
 
@@ -177,8 +202,15 @@ bool lim_seam_holds(uint8_t fam);
  *         the servo may be of the first.  servo_run_ask.c.
  *  @return the text, valid until the next call; NULL for none */
 const char *svs_run_warn_family(void);
-/** @brief Whether the comparison's ask of LIMIT RUN or RUDDER AUTO waits,
- *         servo_run_ask.c.  @return true while it does */
+/** @brief Whether the servo has power, for a run that ended well,
+ *         servo_run_power.c.
+ *  @param end_ms when it ended, on test_now()'s clock
+ *  @param col receives the line's colour; NULL for none
+ *  @return the line, in the language shown */
+const char *svs_run_power(uint32_t end_ms, ui_color_id_t *col);
+
+/** @brief Whether the comparison's ask of LIMIT RUN or RUDDER AUTO waits, or
+ *         LIMIT RUN's on an end near the center, servo_run_ask.c.  @return true while it does */
 bool svs_asks_servo(void);
 /** @brief A run starts: no servo is read yet, whether or not it reads
  *         one. */
@@ -199,6 +231,23 @@ servo_run_code_t svs_code_abort(servo_test_abort_t why, bool by_person);
  *  @param by_person as svs_code_abort()  @return the code */
 servo_run_code_t svs_code_limit(servo_limrun_why_t why,
                                 servo_test_abort_t test, bool by_person);
+/** @brief An ended LIMIT RUN's reason after the error behind it,
+ *         servo_run_error.c: `ERROR LIMIT` for a STOP that no person
+ *         pressed.  After nr_done(), which judges the engine's own reason. */
+void svs_error_limit(void);
+/** @brief RUDDER AUTO's, as svs_error_limit(). */
+void svs_error_rauto(void);
+/** @brief A run takes the bench or a node's port: its first STOP or error is
+ *         noted from here on (servo_screen_error_from()'s @c began). */
+void svs_error_begin(void);
+/** @brief What ended the start's steps, for the failure's line: the error's
+ *         site, what of the bench or the node it was, else STOP.
+ *  @return the text */
+const char *svs_error_cause(void);
+/** @brief Whether the steps' failure on show names an error's site.
+ *  @return true then */
+bool svs_error_start(void);
+
 /** @brief The code of RUDDER AUTO's reason.
  *  @param why it  @param test its servo_test_abort_t
  *  @param by_person as svs_code_abort()  @return the code */
@@ -224,6 +273,16 @@ void svs_result_fill(servo_run_kind_t kind, bool node_test, bool by_person,
                      servo_run_result_t *o);
 
 /* --- a node port set up and given back, servo_run_node.c ------------------- */
+
+/** @brief The hold for a run on a node port is complete: its number, port and
+ *         set points for the node's grant, while the node takes one.
+ *  @param c the configuration */
+void srn_go_begin(const servo_run_cfg_t *c);
+/** @brief The run goes on, or it is over and its grant with it.
+ *  @param on it goes on */
+void srn_go_follow(bool on);
+/** @brief A step of the run, whichever: its word to the node. */
+void srn_go_word(void);
 
 /** @brief Why the port cannot be set up for @p c now.
  *  @param c the configuration, with node_prep  @return the line; NULL when it
@@ -265,8 +324,15 @@ bool srn_mends(const char *why);
 /** @brief Whether the node's link, its stream and its IOmcu are there.
  *  @return true then */
 bool srn_streams(void);
+/** @brief A hold starts on a node's port: what the node reads now is none of
+ *         srn_halt()'s. */
+void srn_halt_hold(void);
+/** @brief What stopped the node there since the hold, where the panel's own
+ *         stop did not: its STOP, PANEL LOST or an error, short as it may be.
+ *  @return SERVO_RUN_C_NODE_STOP, _NODE_ERROR or _NONE */
+servo_run_code_t srn_halt(void);
 /** @brief What of the node cuts a row between two of its ports.
- *  @return SERVO_RUN_C_NODE_LOST without its link, on a new one or without
+ *  @return srn_halt()'s, SERVO_RUN_C_NODE_LOST without its link, on a new one or without
  *          its IOmcu, else 0 */
 servo_run_code_t srn_row_cut(void);
 /** @brief The band's line of an error srn_errors() counted, once.
@@ -305,6 +371,20 @@ void svs_watch_hold(void);
  *         and its IOmcu count too
  *  @return SERVO_RUN_C_LINK, _NODE_LOST or _FAULT; SERVO_RUN_C_NONE */
 servo_run_code_t svs_watch_code(bool node);
+/** @brief The hold on SERVO NODE > TEST's own START is complete and its run
+ *         began: svs_watch_hold() for svs_watch_tab(). */
+void svs_watch_tab_hold(void);
+/** @brief Each frame, and before each of that run's steps: a link lost or a
+ *         fault since its hold ends it until its rail and ports are on. */
+void svs_watch_tab(void);
+/** @brief Whether a person pressed an OFF (off_press.h) since the run under
+ *         way started, or, in a batch, since the run before it: its next
+ *         CONNECT or ON would switch the output on again.  SERVO NODE >
+ *         TEST's run is ended here, as by its STOP TEST.
+ *  @param waits a node port is being set up for a run
+ *  @return SERVO_RUN_C_SUPPLY_OFF, once for each, for a run that is to end by
+ *          it; SERVO_RUN_C_NONE */
+servo_run_code_t svs_watch_off(bool waits);
 /** @brief Whether the INA3221 is the meter and its last window is older than
  *         120ms.  @return true then */
 bool svs_watch_silent(void);
@@ -320,6 +400,39 @@ snt_end_t svs_watch_test_end(servo_run_code_t code);
  *         and in each frame: a link lost or a fault since the hold ends them,
  *         every output off. */
 void svs_run_watch(void);
+/* --- FINE CENTER in LIMIT RUN's shell (servo_run_fine.c) ------------------ */
+
+/** @brief It is FINE CENTER, one of the two lim_center_only() is.
+ *  @return true then */
+bool lim_fine(void);
+/** @brief CENTER and FINE CENTER: a write of the servo on this port was
+ *         interrupted, and its record is neither restored nor discarded.  The
+ *         port is the run's own, the bench's or a servo node's.
+ *  @return why it does not start; NULL for none */
+const char *lim_journal_why(void);
+/** @brief FINE CENTER on a supply that the bench does not switch.
+ *  @return why it cannot start; NULL */
+const char *lim_fine_supply_why(void);
+/** @brief FINE CENTER: how old the last pulse is that the IOmcu took; 0 on a
+ *         servo node's port, whose pulse rio_pulse.h watches.
+ *  @return it, ms */
+uint32_t lim_fine_ack_age(void);
+/** @brief FINE CENTER: the programmer's step ended.  @param ok well */
+void lim_fine_poll(bool ok);
+/** @brief FINE CENTER's write.  @param dus NEUTRAL, 0.1us
+ *  @return false for one refused before it went out */
+bool lim_fine_write(uint16_t dus);
+/** @brief The run is over: FINE CENTER's record of the old center. */
+void lim_fine_ended(void);
+/** @brief A person's ask of FINE CENTER, and what it asks done.
+ *  @param ask it  @return whether it was taken */
+bool lim_fine_do(servo_fine_ask_t ask);
+
+/* --- the frames ------------------------------------------------------------ */
+
+/** @brief A configuration's supply and HV SERVO.  @param c the configuration
+ *  @return SERVO_RUN_CFG_OK or the reason */
+servo_run_cfg_err_t svs_cfg_supply_why(const servo_run_cfg_t *c);
 /** @brief Every frame, whichever screen is up: a configuration nobody steps
  *         is released, and a released one gives its values back once
  *         nothing of the run is left. */

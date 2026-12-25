@@ -189,7 +189,7 @@ simulation ([Bringing up the link](Bringup.md#the-bus-fault-screen)).
 
 An IOmcu on 0.19.0 or later carries the partition table from its USB load
 and takes the image the panel carries over CAN. The panel's link protocol
-is 4.60, and an IOmcu of 0.19.0 or later speaks 4.22 or later: the major,
+is 4.61, and an IOmcu of 0.19.0 or later speaks 4.22 or later: the major,
 4, is the same, so the two boards link before and after the update.
 
 1. Power both boards with the link wired. At link-up the panel compares
@@ -269,9 +269,9 @@ first.
 
 The Waveshare ESP32-S3-Touch-LCD-1.69 V2.x takes
 `rcbench-node-ws169-merged-<version>.bin` at 0x0 from the
-[web flasher](../flasher/README.md). Its charger is set to 2A: take a cell
-under 2000mAh off the board before the cable goes in
-([The charger](Nodes-ws169.md#the-charger)).
+[web flasher](../flasher/README.md). Take a cell under 2000mAh off the board
+before the cable goes in, unless the board's charge current is measured and
+the cell's maker allows it ([The charger](Nodes-ws169.md#the-charger)).
 
 1. Hold BOOT while the USB-C cable goes in, write the image, press RST.
 2. Hold the board with USB-C at the bottom: `rcbench` stands upright, SETUP is

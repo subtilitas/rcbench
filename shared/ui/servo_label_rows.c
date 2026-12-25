@@ -51,7 +51,10 @@ static bool card_ids(servo_ids_t *out)
  *         the list is shut, kept as drawn while it is open. */
 static servo_ids_t s_shown;
 
-/** @brief Whether SERVO ID's choice list is open over the list. */
+/**
+ * @brief Whether SERVO ID's choice list is open over the list.
+ * @return true while it is
+ */
 static bool id_list_open(void)
 {
     if (s.sl.choice_row < 0 || s.sl.host == NULL) {
@@ -73,7 +76,11 @@ static const servo_ids_t *shown_ids(void)
     return &s_shown;
 }
 
-/** @brief SERVO ID's value: the active id, or NONE. */
+/**
+ * @brief SERVO ID's value: the active id, or NONE.
+ * @param out receives the text
+ * @param n its size, bytes
+ */
 static void id_value(char *out, size_t n)
 {
     const char *id = servo_active_id();
@@ -85,7 +92,11 @@ int servo_label_choices(void)
     return 2 + (int)shown_ids()->recent_n;
 }
 
-/** @brief Choice @p i: NONE, the ids highest first, TYPE ID last. */
+/**
+ * @brief Choice @p i: NONE, the ids highest first, TYPE ID last.
+ * @param i the choice: 0 NONE, 1 to recent_n an id, above it TYPE ID
+ * @return its text; an id's is valid until the ids are read again
+ */
 static const char *id_choice(int i)
 {
     const servo_ids_t *ids = shown_ids();
@@ -98,8 +109,12 @@ static const char *id_choice(int i)
     return TR(SVL_TYPE_ID);
 }
 
-/** @brief The choice in force: NONE, the active id where the list holds
- *         it, else none of them. */
+/**
+ * @brief The choice in force: NONE, the active id where the list holds
+ *         it, else none of them.
+ * @return 0 for NONE, 1 and up for an id of the list, -1 for an active id it
+ *         does not hold
+ */
 static int id_chosen(void)
 {
     const char *id = servo_active_id();
@@ -154,9 +169,12 @@ static bool card_holds(const char *id)
     return false;
 }
 
-/** @brief Choice @p i tapped, as the list drew it: NONE, an id of the
+/**
+ * @brief Choice @p i tapped, as the list drew it: NONE, an id of the
  *         card, or TYPE ID.  The list has shut by now; the ids it drew
- *         are still s_shown. */
+ *         are still s_shown.
+ * @param i the choice, as id_choice() counts them
+ */
 static void id_pick(int i)
 {
     const bool run = servo_screen_run_active();
@@ -183,7 +201,10 @@ static void id_pick(int i)
     servo_invalidate();
 }
 
-/** @brief Why SERVO ID takes no press: a run holds the active servo. */
+/**
+ * @brief Why SERVO ID takes no press: a run holds the active servo.
+ * @return the reason, or NULL while it takes one
+ */
 static const char *id_locked(void)
 {
     return servo_screen_run_active() ? TR(SVL_RUN_ACTIVE) : NULL;
@@ -227,7 +248,11 @@ static const char *next_id(char *out, size_t n)
     return NULL;
 }
 
-/** @brief Whether a NEW ID asked is not answered yet. */
+/**
+ * @brief Whether a NEW ID asked is not answered yet.
+ * @return true while the card's side works on it; false with no card's side
+ *         registered
+ */
 static bool new_busy(void)
 {
     return s_io != NULL && s_io->new_busy != NULL && s_io->new_busy();
@@ -245,7 +270,11 @@ const char *servo_label_new_why(void)
     return next_id(id, sizeof(id));
 }
 
-/** @brief NEW ID's value: NEXT and the id it makes, "" when none. */
+/**
+ * @brief NEW ID's value: NEXT and the id it makes, "" when none.
+ * @param out receives the text
+ * @param n its size, bytes
+ */
 static void new_value(char *out, size_t n)
 {
     char id[SERVO_ID_SIZE];
@@ -280,9 +309,12 @@ const ui_setlist_custom_t svl_new_row = {
 
 /* --------------------------------------------------------------- PRINT */
 
-/** @brief PRINT AGAIN's case: a label of the active servo printed in this
+/**
+ * @brief PRINT AGAIN's case: a label of the active servo printed in this
  *         session, while it was active or not, or its id came from its
- *         label, scanned or typed. */
+ *         label, scanned or typed.
+ * @return true in any of these cases
+ */
 static bool printed_before(void)
 {
     const servo_active_from_t from = servo_active_from();
@@ -291,7 +323,10 @@ static bool printed_before(void)
            || from == SERVO_ACTIVE_SCAN || from == SERVO_ACTIVE_TYPED;
 }
 
-/** @brief PRINT's name: PRINT, or PRINT AGAIN. */
+/**
+ * @brief PRINT's name: PRINT, or PRINT AGAIN.
+ * @return the name's text id
+ */
 static ui_text_id_t print_label(void)
 {
     return printed_before() ? TX_SVL_PRINT_AGAIN : TX_SVL_PRINT;
@@ -318,8 +353,12 @@ const char *servo_label_print_why(void)
     return NULL;
 }
 
-/** @brief PRINT's value: the job in work, the active servo's last result,
- *         else the bound printer's name. */
+/**
+ * @brief PRINT's value: the job in work, the active servo's last result,
+ *         else the bound printer's name.
+ * @param out receives the text
+ * @param n its size, bytes
+ */
 static void print_value(char *out, size_t n)
 {
     const print_view_t *v = print_ctl_view();

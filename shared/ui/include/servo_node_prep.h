@@ -185,6 +185,8 @@ typedef struct {
     const rio_snap_t *snap; /**< its IOmcu's pages, NULL for none current */
     const char *addr;       /**< the bound node's address */
     bool     stopped;       /**< the panel stands stopped */
+    bool     halted;        /**< the node was stopped there, or had an error,
+                                 since the hold: the set-up ends */
     bool     busy;          /**< a session or a run holds the tunnel */
     uint32_t now_ms;        /**< the clock */
 } snp_in_t;

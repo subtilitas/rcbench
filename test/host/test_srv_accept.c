@@ -104,7 +104,7 @@ static void pass(bool need, const pair_local_t *local, uint32_t ms)
     s_accepts_sent = g.c.accepts - s_base;
 }
 
-static const pair_local_t k_safe = { false, false, false, 0u };
+static const pair_local_t k_safe = { false, false, false, 0u, false };
 
 TEST_CASE(the_screens_that_need_the_tunnel_and_the_rail_packets)
 {
@@ -280,17 +280,17 @@ TEST_CASE(a_card_given_up_at_11000ms_is_not_asked_again_until_the_need_comes_aga
 TEST_CASE(a_need_found_armed_asks_once_the_bench_is_safe)
 {
     up();
-    const pair_local_t armed = { true, false, false, 0u };
+    const pair_local_t armed = { true, false, false, 0u, false };
     pass(true, &armed, 500u);
     CHECK_EQ(s_accepts_sent, 0u);
-    const pair_local_t arming = { false, true, false, 0u };
+    const pair_local_t arming = { false, true, false, 0u, false };
     pass(true, &arming, 500u);
     CHECK_EQ(s_accepts_sent, 0u);
     s_arm = RCNODE_SRV_ARMED;
     frame(&g, s_arm, s_flags, 0u);
     pass(true, &k_safe, 500u);
     CHECK_EQ(s_accepts_sent, 0u);
-    const pair_local_t stopped = { false, false, true, 0u };
+    const pair_local_t stopped = { false, false, true, 0u, true };
     s_arm = RCNODE_SRV_SAFE;
     pass(true, &stopped, 500u);
     CHECK_EQ(s_accepts_sent, 0u);
@@ -417,8 +417,76 @@ TEST_CASE(a_person_asks_again_while_the_need_stands)
     srv_accept_again(NULL);
 }
 
+/* A node that accepts a paired panel without its card: asked by itself on
+ * the link, after a STOP once the panel's is reset, and no person's tap.  An
+ * older one keeps one ask a need. */
+TEST_CASE(a_node_without_the_card_is_asked_again_after_a_stop)
+{
+    static const pair_local_t stopped = { .stopped = true, .latched = true };
+    for (unsigned old = 0u; old < 2u; ++old) {
+        up();
+        s_flags |= old == 0u ? RCNODE_SF_RUN_FREE : 0u;
+        pass(true, &k_safe, 300u);
+        CHECK_EQ(s_accepts_sent, 1u);
+        s_flags |= RCNODE_SF_ACCEPTED;
+        pass(true, &k_safe, 15000u);            /* accepted: none */
+        CHECK_EQ(s_accepts_sent, 1u);
+        s_flags &= (uint16_t)~RCNODE_SF_ACCEPTED;
+        g.panel = RCNODE_SRV_STOPPED;
+        pass(true, &stopped, 2000u);            /* while it stands: none */
+        CHECK_EQ(s_accepts_sent, 1u);
+        pass(true, &k_safe, 300u);
+        CHECK_EQ(s_accepts_sent, old == 0u ? 2u : 1u);
+    }
+}
+
+/* The node reads STOPPED and the panel's own STOP has not latched yet, or
+ * never did (a dead touch): no ACCEPT, however long, on this link or on a new
+ * one.  Latched and reset by a person: one, and one alone; not under the STOP
+ * flag that the node's frame still shows. */
+TEST_CASE(no_accept_answers_a_stop_but_a_persons_reset)
+{
+    static const pair_local_t dead = { .stopped = true };
+    static const pair_local_t stopped = { .stopped = true, .latched = true };
+    for (unsigned fresh = 0u; fresh < 2u; ++fresh) {
+        up();
+        s_flags |= RCNODE_SF_RUN_FREE;
+        g.panel = fresh != 0u ? RCNODE_SRV_STOPPED : RCNODE_SRV_LINKED;
+        frame(&g, s_arm, s_flags, 0u);
+        if (fresh == 0u) {
+            pass(true, &k_safe, 300u);
+            s_flags |= RCNODE_SF_ACCEPTED;
+            pass(true, &k_safe, 300u);
+            g.panel = RCNODE_SRV_STOPPED;
+        }
+        const uint32_t was = fresh == 0u ? 1u : 0u;
+        pass(true, &k_safe, 200u);
+        CHECK_EQ(s_accepts_sent, was);
+        pass(true, &dead, 500u);
+        pass(true, &k_safe, 15000u);
+        srv_accept_again(&s_acc);               /* a tap is no hold */
+        pass(true, &k_safe, 300u);
+        CHECK_EQ(s_accepts_sent, was);
+        s_flags |= RCNODE_SF_KA_STOP;
+        pass(true, &stopped, 500u);
+        pass(true, &k_safe, 90u);               /* the frame is older */
+        CHECK_EQ(s_accepts_sent, was);
+        s_flags &= (uint16_t)~RCNODE_SF_KA_STOP;
+        pass(true, &k_safe, 15000u);
+        CHECK_EQ(s_accepts_sent, was + 1u);
+        g.panel = RCNODE_SRV_LINKED;            /* taken */
+        s_flags |= RCNODE_SF_ACCEPTED;
+        pass(true, &k_safe, 300u);
+        g.panel = RCNODE_SRV_STOPPED;           /* the next STOP */
+        pass(true, &k_safe, 300u);
+        CHECK_EQ(s_accepts_sent, was + 1u);
+    }
+}
+
 int main(void)
 {
+    RUN(no_accept_answers_a_stop_but_a_persons_reset);
+    RUN(a_node_without_the_card_is_asked_again_after_a_stop);
     RUN(the_screens_that_need_the_tunnel_and_the_rail_packets);
     RUN(the_accept_waits_for_every_gate);
     RUN(one_accept_a_need_and_none_while_its_card_waits);

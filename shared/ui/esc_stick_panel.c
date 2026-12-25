@@ -299,7 +299,13 @@ static esc_stick_tap_t sp_tap_state(const tone_readout_t *r)
 
 /**
  * @brief Reads what a run needs from the page: the changes, the timing and
- *         the supply; false, with the note saying why, when none can start.
+ *        the supply; false, with the note saying why, when none can start.
+ * @param ch takes the changes, room for ESC_STICK_MAX_CHANGES
+ * @param n takes how many
+ * @param t takes the timing
+ * @param mv takes the voltage, mV
+ * @param ma takes the current limit, mA
+ * @return true when a run can start
  */
 static bool sp_plan(esc_stick_change_t *ch, size_t *n,
                     esc_stick_timing_t *t, uint32_t *mv, uint32_t *ma)
@@ -486,6 +492,8 @@ bool sp_can_run(void)
 /**
  * @brief A command for the application.  The queue keeps the newest: a DISARM is
  * never the one dropped, because nothing is queued behind one.
+ * @param kind the command
+ * @param value the throttle, %, for MOTOR_CMD_THROTTLE
  */
 static void sp_push(motor_cmd_kind_t kind, float value)
 {
@@ -497,6 +505,9 @@ static void sp_push(motor_cmd_kind_t kind, float value)
     t->q[t->qn].kind = kind;
     t->q[t->qn].value = value;
     t->q[t->qn].ask = kind == MOTOR_CMD_ARM ? t->arm_ask : 0u;
+    t->q[t->qn].target = t->arm_target;
+    t->q[t->qn].node_mask = t->arm_node_mask;
+    t->q[t->qn].entry = kind == MOTOR_CMD_ARM;
     t->qn++;
 }
 
@@ -619,6 +630,7 @@ static void sp_done_tick(float dt_s)
 
 /**
  * @brief What the display shows of a run, to repaint only when it changes.
+ * @return a hash of it
  */
 static uint32_t sp_signature(void)
 {
@@ -771,11 +783,12 @@ void esc_stick_panel_leave(void)
 }
 
 /**
- * @brief Drop the ARM and the THROTTLE a run has queued and the application has
- * not taken: the hold completes in the frame's tick, after the frame has
- * handed its commands over, so they wait a frame here -- and the next frame
- * would stamp them with what it knows then, past a stop or a loss that
- * came in between.  Returns whether an ARM was among them.
+ * @brief Drop the ARM and the THROTTLE a run has queued and the application
+ *        has not taken: the hold completes in the frame's tick, after the
+ *        frame has handed its commands over, so they wait a frame here -- and
+ *        the next frame would stamp them with what it knows then, past a stop
+ *        or a loss that came in between.
+ * @return whether an ARM was among them
  */
 static bool sp_drop_drive(void)
 {

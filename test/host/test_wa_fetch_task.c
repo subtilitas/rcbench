@@ -278,10 +278,78 @@ TEST_CASE(the_first_start_after_the_tasks_end_is_taken)
     CHECK(wa_fetch_busy(&g_f));
 }
 
+/* ---------------------------------------------------- the image's place */
+
+/** @brief A DOWNLOAD that runs, past the join. @return its number */
+static uint32_t downloading(void)
+{
+    wa_fetch_init(&g_f, (fw_version_t){ 0u, 22u, 0u, 0u });
+    CHECK_EQ(wa_fetch_start(&g_f, WA_JOB_DOWNLOAD, V20, WA_CH_STABLE, true,
+                            WA_WHY_NONE, 0u), WA_GOT_NONE);
+    const wa_t w = joined();
+    wa_fetch_tick(&g_f, 1u, WA_WHY_NONE, &w);
+    CHECK(wa_fetch_take_run(&g_f));
+    return g_f.gen;
+}
+
+/** @brief What a runner ends with. @return a result of @p got */
+static wa_fetch_res_t ended(wa_got_t got)
+{
+    wa_fetch_res_t r;
+    memset(&r, 0, sizeof(r));
+    r.got = got;
+    return r;
+}
+
+TEST_CASE(a_stop_after_the_runners_last_look_says_staged_of_no_image)
+{
+    uint32_t gen = downloading();
+    wa_fetch_res_t r = ended(WA_GOT_STAGED);
+    CHECK(wa_fetch_keeps_image(&g_f, gen, false, false, &r));
+    CHECK_EQ(r.got, WA_GOT_STAGED);
+    wa_fetch_on_end(&g_f, gen, &r);
+    CHECK_EQ(g_f.got, WA_GOT_STAGED);
+
+    /* The stop came between the runner's last look and its end. */
+    gen = downloading();
+    r = ended(WA_GOT_STAGED);
+    CHECK(!wa_fetch_keeps_image(&g_f, gen, true, false, &r));
+    wa_fetch_on_end(&g_f, gen, &r);
+    CHECK_EQ(g_f.phase, WA_PH_ENDED);
+    CHECK_EQ(g_f.got, WA_GOT_ABORTED);
+
+    /* An installer has the place. */
+    gen = downloading();
+    r = ended(WA_GOT_STAGED);
+    CHECK(!wa_fetch_keeps_image(&g_f, gen, false, true, &r));
+    wa_fetch_on_end(&g_f, gen, &r);
+    CHECK_EQ(g_f.got, WA_GOT_ABORTED);
+    CHECK_EQ(g_f.why, WA_WHY_INSTALL);
+}
+
+TEST_CASE(an_image_of_an_ended_or_another_job_is_not_kept)
+{
+    const uint32_t gen = downloading();
+    wa_fetch_res_t r = ended(WA_GOT_STAGED);
+    CHECK(!wa_fetch_keeps_image(&g_f, gen + 1u, false, false, &r));
+    CHECK_EQ(r.got, WA_GOT_ABORTED);
+    wa_fetch_abort(&g_f, WA_WHY_ARMED);
+    r = ended(WA_GOT_STAGED);
+    CHECK(!wa_fetch_keeps_image(&g_f, gen, false, false, &r));
+    wa_fetch_on_end(&g_f, gen, &r);
+    CHECK_EQ(g_f.why, WA_WHY_ARMED);       /* the job's own end stands */
+    /* Any other end holds no image and stays as the runner said it. */
+    r = ended(WA_GOT_SUMS);
+    CHECK(!wa_fetch_keeps_image(&g_f, gen, true, true, &r));
+    CHECK_EQ(r.got, WA_GOT_SUMS);
+}
+
 int main(void)
 {
     RUN(a_start_waits_for_the_last_jobs_task_and_names_the_gate_first);
     RUN(a_lookup_pending_at_radio_off_holds_jobs_not_the_radio);
     RUN(the_first_start_after_the_tasks_end_is_taken);
+    RUN(a_stop_after_the_runners_last_look_says_staged_of_no_image);
+    RUN(an_image_of_an_ended_or_another_job_is_not_kept);
     return test_summary("wa_fetch_task");
 }

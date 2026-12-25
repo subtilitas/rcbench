@@ -40,6 +40,7 @@
 
 #include "wa_api_rig.h"
 
+#include "base_crc32.h"
 #include "card_tree.h"
 #include "text_buf.h"
 #include "wa_zip.h"
@@ -175,13 +176,13 @@ TEST_CASE(put_makes_a_new_file_and_answers_its_etag)
     (void)snprintf(want, sizeof(want),
                    "{\"path\":\"USER/LOGS/N 1.TXT\",\"created\":true,"
                    "\"etag\":\"%08" PRIx32 "\",\"note\":\"\"}",
-                   wa_crc32(0u, "a\r\nb\n", 5u));
+                   base_crc32_fast(0u, "a\r\nb\n", 5u));
     CHECK_STR_EQ(answer(), want);
     /* The ETag header carries the same CRC-32, quoted as a GET gives it. */
     char tag[WA_API_ETAG_SIZE];
     CHECK(wa_api_write_etag(&g_api, tag));
     (void)snprintf(want, sizeof(want), "\"%08" PRIx32 "\"",
-                   wa_crc32(0u, "a\r\nb\n", 5u));
+                   base_crc32_fast(0u, "a\r\nb\n", 5u));
     CHECK_STR_EQ(tag, want);
     CHECK(fk_get(&g_card, "USER/LOGS/N 1.TXT.NEW") == NULL);
     CHECK(clean());
@@ -196,7 +197,7 @@ TEST_CASE(put_makes_a_new_file_and_answers_its_etag)
     CHECK_STR_EQ(wa_api_write_status(&g_api), "200 OK");
     CHECK(wa_api_write_etag(&g_api, tag));
     (void)snprintf(want, sizeof(want), "\"%08" PRIx32 "\"",
-                   wa_crc32(0u, "x", 1u));
+                   base_crc32_fast(0u, "x", 1u));
     CHECK_STR_EQ(tag, want);
     /* A write that is not a PUT carries no ETag. */
     CHECK_EQ(wa_api_mkdir(&g_api, "path=D"), WA_API_OK);
@@ -214,7 +215,7 @@ TEST_CASE(a_path_alias_is_refused_by_every_write)
     fk_file(&g_card, "NOTE.TXT", (const uint8_t *)"n", 1u);
     char im[WA_API_ETAG_SIZE];
     (void)snprintf(im, sizeof(im), "\"%08" PRIx32 "\"",
-                   wa_crc32(0u, "j", 1u));
+                   base_crc32_fast(0u, "j", 1u));
     static const char *const alias[] = {
         "BENCH/KST/CONF./KST.TXT",   "BENCH/KST/CONF%20/KST.TXT",
         "%20BENCH/KST/CONF/KST.TXT", "BENCH/KST/CONF/KST.TXT.",
@@ -271,7 +272,7 @@ TEST_CASE(put_of_1mib_is_saved_and_one_byte_more_refused)
     const fk_node_t *n = fk_get(&g_card, "BIG.TXT");
     CHECK(n != NULL && n->size == TEXT_BUF_FILE_MAX
           && memcmp(n->data, big, TEXT_BUF_FILE_MAX) == 0);
-    CHECK_EQ(g_api.etag, wa_crc32(0u, big, TEXT_BUF_FILE_MAX));
+    CHECK_EQ(g_api.etag, base_crc32_fast(0u, big, TEXT_BUF_FILE_MAX));
     /* One byte more than the room: refused before any card call. */
     const long opens = g_card.calls[FK_OPEN];
     CHECK_EQ(put("path=BIG2.TXT", NULL, "*", big, TEXT_BUF_FILE_MAX + 1u),

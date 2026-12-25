@@ -12,7 +12,7 @@ RECEIVER displays the data from an S.BUS, SUMD, CRSF or JETI EX Bus receiver or 
 
 ![The receiver screen on the rbmod carrier](view:analyser-rbmod)
 
-Wire an S.BUS, SUMD, CRSF or EX Bus receiver to one position of J1: signal to the signal pin, ground to ground, its supply to the position's supply pin. Choose the position in the port face, `PROGP01  GPIO 0` to `PROGP04  GPIO 15`, and switch the receiver's supply on with PROG 5V ON, a 2s hold in the left box under the lanes. On a board without PROG 5V the servo supply box feeds the receiver as well ([Servo supply](#servo-supply)). The screen asks the IOmcu for the line while it is on top. The bench may arm and drive its other outputs meanwhile; only the held port's PWM is blocked.
+Wire an S.BUS, SUMD, CRSF or EX Bus receiver to one position of J1: signal to the signal pin, ground to ground, its supply to the position's supply pin. Choose the position in the port face, `PROGP01  GPIO 0` to `PROGP04  GPIO 15` (on a V1 carrier GPIO 15 to GPIO 14), and switch the receiver's supply on with PROG 5V ON, a 2s hold in the left box under the lanes. On a board without PROG 5V the servo supply box feeds the receiver as well ([Servo supply](#servo-supply)). The screen asks the IOmcu for the line while it is on top. The bench may arm and drive its other outputs meanwhile; only the held port's PWM is blocked.
 
 ![The port list](view:analyser-rbmod-ports)
 
@@ -61,7 +61,7 @@ PASS-THROUGH takes S.BUS, SUMD, CRSF and PPM. With AUTO it takes the bus AUTO ha
 
 ![The servo supply on, the bench ARMED from RECEIVER](view:analyser-sup-on-armed-raw-rbmod)
 
-PASS-THROUGH and ARM switch no supply. The servos on the mapped outputs run from the PD mini or from a BEC (battery eliminator circuit) of their own. The box right of PROG 5V switches the PD mini on for the servo outputs on J2: hold `6.00V ON` for 2s. The button names the voltage, the line beside it both set points, `SET 6.00V  LIMIT 2.00A`; change them on [SUPPLY](supply.md). While the output is on, the line shows the measured volts, amps and watts, and `6.00V OFF` acts on the press. Leaving RECEIVER switches off what you switched on here.
+PASS-THROUGH and ARM switch no supply. The servos on the mapped outputs run from the PD mini or from a BEC (battery eliminator circuit) of their own. The box right of PROG 5V switches the PD mini on for the servo outputs on J2: hold `6.00V ON` for 2s. The button names the voltage, the line beside it both set points, `SET 6.00V  LIMIT 2.00A`; change them on [SUPPLY](supply.md). While the output is on, the line shows the measured volts, amps and watts, and `6.00V OFF` acts on the press. DISARM switches the PD mini and PROG 5V off, whichever screen switched them on: the servos on J2 and a receiver on PROG 5V lose their power. Hold each ON for 2s again before the next ARM. Servos on a BEC of their own keep their power. Leaving RECEIVER switches off what you switched on here.
 
 | Line | Meaning |
 |---|---|

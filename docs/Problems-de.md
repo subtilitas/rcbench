@@ -283,7 +283,6 @@ dem Bildschirm. SETUP > PANEL > Über rcbench zeigt die Versionen.
 | SUPPLY | PD mini EIN auf SUPPLY > OPTIONEN unter PD MINI |
 | BALANCE | Auswuchtmodul EIN und ein Modul gebunden unter SETUP > WIRELESS |
 | RECEIVER | ein Release neuer als `v0.24.1-rc6` auf Panel und IOmcu, mit dem Modul RP2350-CAN |
-| BATTERY | keine: In diesem Release misst keine Platine Zellen, und die Seite zeigt `KEIN AKKU` |
 
 - **Mehr:** [Die Marke
   SIMULIERT](https://subtilitas.github.io/rcbench/help/de/overview.html)
@@ -443,7 +442,9 @@ dem Bildschirm. SETUP > PANEL > Über rcbench zeigt die Versionen.
 
 - **Was du siehst:** Das Servo steckt an Position 1, und das Panel steuert eine
   andere Position an.
-- **Warum:** Die Nummern haben sich mit `v0.24.1-rc1` geändert:
+- **Warum:** Der Carrier ist ein V1, und das Panel führt ihn als V2
+  ([V1 oder V2](Carrier-de.md#v1-oder-v2)), oder die Nummern sind die eines
+  älteren Release. Sie haben sich mit `v0.24.1-rc1` geändert; bei einem V2:
 
 | Position an J1 | GPIO | Ab `v0.24.1-rc1` | 0.24.0 und älter |
 | --- | --- | --- | --- |
@@ -461,8 +462,20 @@ dem Bildschirm. SETUP > PANEL > Über rcbench zeigt die Versionen.
 - **Was du siehst:** drei Pins übereinander, ohne Führung für den Stecker.
 - **Warum:** Die Anschlüsse sind offene Stiftleisten.
 - **Was du tust:** Stecke das Servo beim rbmod V2 mit der Signalleitung nach
-  oben. Signal liegt oben, + in der Mitte, GND unten.
+  oben. Signal liegt oben, + in der Mitte, GND unten. Beim V1 steckst du es mit
+  der Signalleitung nach unten: GND liegt oben, Signal unten.
 - **Mehr:** [Die Stecker J1 und J2](Carrier-de.md#die-stecker-j1-und-j2)
+
+### Ein Servo an J1 hat Spannung und bewegt sich nicht
+
+- **Was du siehst:** PROG 5V zeigt EIN, der gewählte PROG-PORT ist die Position
+  des Servos, und das Servo bekommt keinen Puls.
+- **Warum:** Der Carrier ist ein V1, und das Panel führt ihn als V2. Die zwei
+  verbinden die Positionen von J1 in anderer Reihenfolge mit den GPIOs.
+- **Was du tust:** Öffne bei SAFE und mit allen Versorgungen aus SETUP > LAYOUT
+  und tippe bei CARRIER auf V1. Wähle danach den PROG-PORT der Position des
+  Servos erneut.
+- **Mehr:** [V1 oder V2](Carrier-de.md#v1-oder-v2)
 
 ### Ein Servo an J1 hat keine Spannung
 
@@ -639,15 +652,16 @@ dem Bildschirm. SETUP > PANEL > Über rcbench zeigt die Versionen.
 
 - **Was du siehst:** Die Zelle wird warm oder dick, während USB-C angeschlossen
   ist.
-- **Warum:** Der Laderegler des Waveshare ESP32-S3-Touch-LCD-1.69 ist durch
-  seinen Widerstand R25 auf 2A eingestellt. Das ist zu viel für eine Zelle
-  unter 2000mAh. Keine Firmware ändert ihn.
+- **Warum:** Der Laderegler des Waveshare ESP32-S3-Touch-LCD-1.69 kann mehr
+  Strom geben, als die Zelle verträgt. Drei Boards laden mit geschätzt
+  höchstens 350mA, der Schaltplan stellt 2A ein. Keine Firmware ändert ihn.
 - **Was du tust:**
   1. Ziehe USB-C ab, dann nimm die Zelle vom Board. Benutze diese Zelle
      nie wieder.
   2. Schließe USB-C nur ohne Zelle an, oder mit einer Zelle ab 2000mAh, die für
      2A zugelassen ist.
-  3. Lade eine kleinere Zelle an einem eigenen Ladegerät.
+  3. Lade eine kleinere Zelle an einem eigenen Ladegerät, bis der Ladestrom des
+     Boards gemessen ist und der Hersteller der Zelle ihn erlaubt.
 - **Mehr:** [Der Laderegler des 1.69-Moduls](Nodes-ws169-de.md#der-laderegler)
 
 ### Das 1.69-Modul geht aus, sobald die Taste PWR losgelassen ist

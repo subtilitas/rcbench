@@ -60,6 +60,7 @@ static struct {
     bool off_at_open;       /* the supply's OFF asked or taken by then */
     int prefix;
     char report[16384];
+    char csv_last[SERVO_TEST_LINE_MAX]; /**< the CSV's last line */
     size_t len;
     /* The encoder's still time. */
     int last_raw;
@@ -86,6 +87,17 @@ static struct {
     unsigned p5_ons, p5_offs;
     /* ARM dropped by the bench, whatever asks it. */
     bool no_arm;
+    bool no_ack;            /* the IOmcu takes no position any more */
+    /* The position as shared/outputs/servo_link.c holds it: written as the
+     * command is taken, armed or not, said again every 100ms
+     * (SERVO_HOLD_MS), and forgotten at RELEASE, ARM and DISARM.  The
+     * acknowledgement lands RA_ACK_MS after a write, and its time is the
+     * only one the screen is told (servo_link_position_ms()). */
+    bool pos_held, pos_out;
+    uint32_t pos_next, pos_lands, pos_ms;
+    uint32_t win_at;        /* the change count of its windows; 0: 2 */
+    bool pd_poll;           /* the PD mini is read every 100ms, and an OFF
+                               under a port's hold keeps its ON away */
     unsigned pd_ons;        /* the supply's ON taken */
     /* The servo rail as the INA3221 reads it: 6000mV while its supply is
      * on, 0V while off -- the carrier's PROG 5V as the box reads it back,
@@ -95,6 +107,7 @@ static struct {
     uint32_t rail_from;
     bool rail_fed;          /* fed from elsewhere: on whatever is off */
     bool rail_dead;         /* a broken feed: off whatever is on */
+    uint16_t rail_mv;       /* what it reads in place of 6000mV; 0 that */
     /* The feed's output rises rail_rise ms after the feed reads ON, as
      * the station's PD mini reads its output ON before the rail has
      * risen; 0 at once. */
@@ -162,6 +175,8 @@ static inline void ra_drain(void)
             ra.opens_txt++;
         } else if (o == SERVO_TEST_OUT_END) {
             ra.ends++;
+        } else if (o == SERVO_TEST_OUT_CSV) {
+            snprintf(ra.csv_last, sizeof(ra.csv_last), "%s", text);
         } else if (o == SERVO_TEST_OUT_TXT) {
             const size_t n = strlen(text);
             if (ra.len + n + 2u < sizeof(ra.report)) {
@@ -180,6 +195,32 @@ static inline void ra_drain(void)
 
 static inline void ra_pd_reading(bool on);
 
+/** @brief From a position's write to its acknowledgement, ms. */
+#define RA_ACK_MS 20u
+
+/** @brief servo_link.c writes the position now.  @param now_ms Time, ms */
+static inline void ra_pos_write(uint32_t now_ms)
+{
+    ra.pos_next = now_ms + 100u;
+    if (!ra.no_ack && !ra.pos_out) {
+        ra.pos_out = true;
+        ra.pos_lands = now_ms + RA_ACK_MS;
+    }
+}
+
+/** @brief The position's refresh and its acknowledgement.
+ *  @param now_ms Time, ms */
+static inline void ra_pos(uint32_t now_ms)
+{
+    if (ra.pos_out && (int32_t)(now_ms - ra.pos_lands) >= 0) {
+        ra.pos_out = false;
+        ra.pos_ms = ra.pos_lands;
+    }
+    if (ra.pos_held && (int32_t)(now_ms - ra.pos_next) >= 0) {
+        ra_pos_write(now_ms);
+    }
+}
+
 /* What the panel does with the screen's commands. */
 static inline void ra_commands(void)
 {
@@ -194,7 +235,21 @@ static inline void ra_commands(void)
     while (servo_screen_take(&c)) {
         ra.rng_lo = c.min_us;
         ra.rng_hi = c.max_us;
+        ra.pos_held = c.kind == SERVO_CMD_POSITION;
+#ifdef RA_PORT_GLUE
+        /* The panel's own link to the port, and what it makes of it. */
+        if (c.kind != SERVO_CMD_ARM
+            || !(ra.no_arm || ra_failsafe() || kst_panel_holds_port()
+                 || kst_prog_state(M) != KST_PROG_PWM)) {
+            servo_link_apply(c, true, 0u);
+        }
+        ra.arms += glue.armed && !ra.armed;
+        ra.disarms += c.kind == SERVO_CMD_DISARM;
+        ra.armed = glue.armed;
+        continue;
+#endif
         if (c.kind == SERVO_CMD_POSITION) {
+            ra_pos_write(g_rig.ms);
             /* The pulse as shared/outputs/servo_link.c puts it on the
              * pin: held to the range the command carries, 1000us to
              * 2000us for one that names none. */
@@ -240,6 +295,8 @@ static inline void ra_commands(void)
         if (sc.off) {
             ra.offs++;
             g_rig.sup_on = false;
+            g_rig.sup_off_held = ra.pd_poll
+                                 && kst_prog_state(M) != KST_PROG_PWM;
         } else if (sc.on && ra_failsafe()) {
             ra.refused++;       /* the IOmcu refuses it: stays off */
         } else if (sc.on) {
@@ -347,13 +404,16 @@ static inline uint16_t ra_rail_mv(void)
         return 0u;
     }
     const uint32_t on = g_rig.ms - ra.rail_from;
-    return (uint16_t)(on >= 50u ? 6000u : 6000u * on / 50u);
+    const uint32_t full = ra.rail_mv != 0u ? ra.rail_mv : 6000u;
+    return (uint16_t)(on >= 50u ? full : full * on / 50u);
 }
 
 /** @brief The KST model is served once a frame of the screen's, 20ms, as
  *         kst_ui_service() does it (panel_render.c); false: every 1ms, for
  *         the cases that look at a command's own ms. */
 static bool ra_framed;
+/** @brief No window, no angle and no supply reading arrives. */
+static bool ra_mute;
 
 static inline void ra_ms(uint32_t ms)
 {
@@ -399,12 +459,22 @@ static inline void ra_ms(uint32_t ms)
             ra.win_end += 50u;
             ra.sum = 0.0f;
             ra.n = 0u;
-            servo_screen_window(&w, SERVO_SOURCE_INA3221, 2u);
+            if (!ra_mute) {
+                servo_screen_window(&w, SERVO_SOURCE_INA3221,
+                                    ra.win_at != 0u ? ra.win_at : 2u);
+            }
         }
-        if (ra.imu) {
+        if (ra_mute) {
+            /* nothing to read */
+        } else if (ra.imu) {
             ra_imu();
         } else if (ra.enc && g_rig.ms % 40u == 0u) {
             ra_encoder();
+        }
+        if (!ra_mute && ra.pd_poll && g_rig.ms % 100u == 0u) {
+            g_rig.sup_off_held = g_rig.sup_off_held
+                                 && kst_prog_state(M) != KST_PROG_PWM;
+            ra_pd_reading(g_rig.sup_on);
         }
         if (g_rig.ms % 20u == 0u) {
             servo_screen_clock(g_rig.ms);
@@ -414,12 +484,38 @@ static inline void ra_ms(uint32_t ms)
             } else if (!ra.armed) {
                 ra.port_pwm = true;
             }
+#ifdef RA_PORT_GLUE
+            glue.armed = glue.armed && ra.armed;    /* a STOP of the rig's */
+            prog_choice_tick(g_rig.ms);
+            glue_run(g_rig.ms, prog_choice_want_target(),
+                     prog_choice_want_pwm(),
+                     kst_prog_state(M) != KST_PROG_PWM
+                         || kst_panel_holds_port());
+            const prog_link_drive_t drive = prog_link_drive(&glue.prog);
+            servo_screen_set_drive(drive.target, drive.pin, drive.pwm);
+            /* Without a pulse the servo stays where it is. */
+            ra.cmd = glue.us[RIG_PIN] != 0u ? glue.us[RIG_PIN] : ra.cmd;
+            ra.pos_ms = servo_link_position_ms();
+#else
             servo_screen_set_drive((uint8_t)(ra.outputs ? 0u : 1u + RIG_PORT),
                                    RIG_PIN,
                                    kst_prog_state(M) == KST_PROG_PWM
                                        && !kst_panel_holds_port()
                                        && (!ra.port_rule || ra.port_pwm));
+#endif
             ra_commands();
+            if (g_rig.armed != ra.armed) {
+                /* The programmer's feed is read after ARMED in a frame
+                 * (panel_frame.c): never older than what the screen has. */
+                g_rig.armed = ra.armed;
+                kst_prog_feed_t f;
+                rig_feed_now(&f);
+                kst_panel_feed(&f);
+            }
+#ifndef RA_PORT_GLUE
+            ra_pos(g_rig.ms);
+#endif
+            servo_screen_set_position_ms(ra.pos_ms);
             scr->tick(0.02f);
             servo_screen_service();
             ra_drain();
@@ -576,21 +672,32 @@ static inline void carrier_done(void)
 static inline void carrier_ports(uint8_t port)
 {
     static const uint8_t pins[4] = { 0u, 13u, 14u, 15u };
+#ifndef RA_PORT_GLUE            /* there the ports are read off the page */
     port_view_t v;
     port_view_unknown(&v);
     v.count = 4u;
     v.has_func = true;
     for (uint8_t n = 0u; n < 4u; ++n) {
         v.pin[n] = pins[n];
-        v.func[n] = n == port ? (uint8_t)LINK_PG_FN_SERVO_PWM
-                              : (uint8_t)LINK_PG_FN_NONE;
+        /* A board wired by hand keeps SERVO PWM on every port. */
+        v.func[n] = n == port || !prog_choice_carrier()
+                        ? (uint8_t)LINK_PG_FN_SERVO_PWM
+                        : (uint8_t)LINK_PG_FN_NONE;
     }
     port_view_set(&v);
+#else
+    (void)port;
+#endif
     outputs_screen()->reset();
     outputs_screen_set_prog_ports(4u, pins);
     outbind_t b;
     outbind_init(&b);
     outbind_set_board(&b, OUTBIND_BOARD_RBMOD);
+#ifdef RA_PORT_GLUE
+    if (glue_out != 0xFFu) {
+        glue_bind_out(&b);
+    }
+#endif
     outputs_screen_set_binding(&b);
 }
 

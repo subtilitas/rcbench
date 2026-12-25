@@ -147,10 +147,10 @@ TEST_CASE(each_reading_of_the_panel_reaches_its_fact)
     shot_facts_read(NULL, &f);
     CHECK(!shot_gate_idle(&f));
     /* What SUPPLY says of a port. */
-    supply_screen_set_port_held(true);
+    supply_screen_set_held(SUPPLY_HOLD_KST, true);
     shot_facts_read(&idle, &f);
     CHECK_EQ(shot_gate(&f), SHOT_WAIT_PORT);
-    supply_screen_set_port_held(false);
+    supply_screen_set_held(SUPPLY_HOLD_KST, false);
 }
 
 TEST_CASE(armed_a_hold_acts_on_no_control_and_disarm_stays_live)
@@ -379,9 +379,9 @@ TEST_CASE(screens_that_cannot_say_keep_it_shut)
     /* Every screen the menu reaches can say. */
     static const ui_screen_id_t k_menu[] = {
         SCREEN_OVERVIEW, SCREEN_MOTOR, SCREEN_SERVO, SCREEN_ANALYSER,
-        SCREEN_LOGS, SCREEN_SETUP, SCREEN_BATTERY, SCREEN_BALANCE,
-        SCREEN_OUTPUTS, SCREEN_SUPPLY, SCREEN_WIFI, SCREEN_UPDATES,
-        SCREEN_FILES, SCREEN_LAYOUT,
+        SCREEN_LOGS, SCREEN_SETUP, SCREEN_BALANCE, SCREEN_OUTPUTS,
+        SCREEN_SUPPLY, SCREEN_WIFI, SCREEN_UPDATES, SCREEN_FILES,
+        SCREEN_LAYOUT,
     };
     for (size_t i = 0u; i < sizeof(k_menu) / sizeof(k_menu[0]); ++i) {
         ui_router_shot_set_idle(false);

@@ -2,18 +2,23 @@
  * @file
  * @brief The programming ports between the control task and the screens: the
  * PROG page as both views of OUTPUTS draw it, and the operator's asks
- * for a port's PIN or FUNC, through one mailbox (port_mail.h).  Nothing
- * here writes the link.
+ * for a port's PIN or FUNC, through one mailbox (port_mail.h).  And the
+ * rbmod carrier's version, which decides the ports' pins: the BOARD page read
+ * and written (board_rev_link.h).
  *
  * SPDX-License-Identifier: MIT
  */
 #include "panel.h"
+#include "panel_main.h"
 
+#include "board_rev_link.h"
+#include "carrier_rev.h"
 #include "outputs_screen.h"
 #include "picker_screen.h"
 #include "port_mail.h"
 #include "port_view.h"
 #include "prog_registry.h"
+#include "ui_board.h"
 
 /**
  * @brief The mail box between the control task's view of the PROG ports and
@@ -28,6 +33,11 @@ void prog_ports_lost(void) { port_mail_lost(&s_mail); }
 /**
  * @brief port_view's hook for a screen's ask of a PROG port: post it to
  *        s_mail.
+ * @param seq the ask's number, 1 to 255
+ * @param port the port
+ * @param kind what it asks
+ * @param value the new value
+ * @return false for number 0, which stands for no ask
  */
 static bool ask_post(uint8_t seq, uint8_t port, prog_link_ask_kind_t kind,
                      uint16_t value)
@@ -35,9 +45,61 @@ static bool ask_post(uint8_t seq, uint8_t port, prog_link_ask_kind_t kind,
     return port_mail_post(&s_mail, seq, port, kind, value);
 }
 
+/** @brief The panel's half of the BOARD page. */
+static board_rev_link_t s_board_rev;
+
+/**
+ * @brief carrier_rev's hook: a person's choice of the version.
+ * @param rev OUTBIND_RBMOD_V1 or OUTBIND_RBMOD_V2
+ * @return false when the page takes none now
+ */
+static bool rev_ask(uint8_t rev)
+{
+    return board_rev_link_ask(&s_board_rev, rev);
+}
+
 void prog_ports_init_screens(void)
 {
     port_view_set_ask(ask_post);
+    carrier_rev_set_ask(rev_ask);
+}
+
+__attribute__((noinline)) bool board_rev_service(void)
+{
+    bool write;
+    uint16_t v;
+    if (!board_rev_link_next(&s_board_rev, &write, &v)) {
+        return false;
+    }
+    link_msg_t reply;
+    if (write) {
+        const bool answered = write_regs(&s_host, LINK_PAGE_BOARD, LINK_BR_REV,
+                                         1u, &v, &reply);
+        board_rev_link_written(&s_board_rev, answered,
+                               (answered && reply.op == LINK_OP_NACK)
+                                   ? (uint8_t)reply.regs[0] : 0u);
+        return false;
+    }
+    const bool data = read_regs(&s_host, LINK_PAGE_BOARD, LINK_BR_REV, 1u,
+                                &reply)
+                      && reply.op == LINK_OP_DATA;
+    return board_rev_link_read(&s_board_rev, data, data ? reply.regs[0] : 0u);
+}
+
+void board_rev_came_up(uint16_t board, uint16_t minor, bool la)
+{
+    board_rev_link_came_up(&s_board_rev, board, minor, la);
+    (void)board_rev_service();
+}
+
+void board_rev_lost(void) { board_rev_link_lost(&s_board_rev); }
+
+bool board_rev_frame(bool live)
+{
+    const board_rev_view_t v = board_rev_link_view(&s_board_rev);
+
+    carrier_rev_feed(v, live);
+    return carrier_rev_follow(settings_changed);
 }
 
 void prog_ports_to_screens(void)

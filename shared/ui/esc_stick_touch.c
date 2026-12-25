@@ -29,6 +29,10 @@
 /**
  * @brief Returns whether a press at (@p px, @p py) is on rectangle @p r and
  *        nothing has claimed it yet.
+ * @param r the control's box
+ * @param px the press's column
+ * @param py the press's line
+ * @return true when it is
  */
 static bool hit_down(gfx_rect_t r, int px, int py)
 {
@@ -59,6 +63,7 @@ static void sp_track_done(const touch_event_t *evt)
 /**
  * @brief Follows the warning's hold and DONE's: the contact leaving the
  *        button ends it; a release ends it.
+ * @param evt a MOVE or an UP
  */
 static void sp_track(const touch_event_t *evt)
 {
@@ -90,7 +95,10 @@ int sp_rows_shown(int total, int scroll)
     return (n > ROWS_MAX) ? ROWS_MAX : (n < 0) ? 0 : n;
 }
 
-/** @brief The search's keyboard, docked right of the narrowed rows. */
+/**
+ * @brief The search's keyboard, docked right of the narrowed rows.
+ * @return its box
+ */
 static gfx_rect_t sp_dock(void)
 {
     return (gfx_rect_t){ SP_DOCK_X, SP_ROW_Y0, (int16_t)(W - PAD - SP_DOCK_X),
@@ -122,6 +130,7 @@ void sp_find_close(void)
  * @brief One event for the search's keyboard.  Every key that changes the text
  *        filters the list at once; OK keeps the text, CANCEL goes back to the
  *        search the keyboard opened on.
+ * @param evt the event
  */
 static void sp_find_event(const touch_event_t *evt)
 {
@@ -291,6 +300,9 @@ bool esc_stick_panel_down(const touch_event_t *evt)
         }
         if (!sp_hold_blocked() && hit_down(t->hold_btn, px, py)) {
             t->warn_down = true;
+            /* Where the run's ARM goes, as shown now (nmot_route()). */
+            t->arm_target = motor_node_target();
+            t->arm_node_mask = motor_node_mask();
             t->warn_id = evt->point.id;
             ui_hold_begin(&t->hold, TX_HOLD_HINT_RUN);
             ++pg.rev;

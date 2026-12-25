@@ -13,12 +13,20 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "nobodys_off.h"
+#include "off_press.h"
 #include "on_clear.h"
+#include "supply_own.h"
 #include "ui_text.h"
 #include "ui_theme.h"
 
 /** @brief The published state's values (prog_supply_state_t). */
-enum { ST_NONE = 0, ST_UNKNOWN = 1, ST_OFF = 2, ST_ON = 3 };
+enum {
+    ST_NONE = 0,    /**< the board switches no 5V: no box is shown */
+    ST_UNKNOWN = 1, /**< it does, and the state is not read */
+    ST_OFF = 2,     /**< the IOmcu reports it off */
+    ST_ON = 3       /**< the IOmcu reports it on */
+};
 
 /** @brief The box's state, one instance per image. */
 typedef struct {
@@ -61,6 +69,9 @@ typedef struct {
     /** @brief An ON polled and not reported yet
      *         (prog5v_box_set_on_coming()).  app_main only */
     bool         on_coming;
+    /** @brief An OFF was asked while it read ON: it reads ON until the
+     *         IOmcu has taken it.  app_main only */
+    bool         off_told;
 } p5_state_t;
 
 /** @brief The box's one instance. */
@@ -121,11 +132,20 @@ bool prog5v_box_last(uint16_t *mv, int16_t *ma, uint16_t *window)
     return ok;
 }
 
-/** @brief The published state, ST_*. */
+/**
+ * @brief The published state, ST_*.
+ * @return an ST_* value; ST_NONE on a board that switches no 5V
+ */
 static unsigned st(void) { return (atomic_load(&p5.state) >> 16) & 0xFFu; }
-/** @brief The published pin. */
+/**
+ * @brief The published pin.
+ * @return the GPIO that switches the 5V
+ */
 static unsigned pin(void) { return (atomic_load(&p5.state) >> 8) & 0xFFu; }
-/** @brief The published holding port, or PROG5V_HELD_NONE. */
+/**
+ * @brief The published holding port, or PROG5V_HELD_NONE.
+ * @return the programming port, or PROG5V_HELD_NONE
+ */
 static unsigned held(void) { return atomic_load(&p5.state) & 0xFFu; }
 
 bool prog5v_box_shown(void) { return st() != ST_NONE; }
@@ -260,9 +280,11 @@ static void post(bool on, prog5v_by_t by, uint32_t cuts)
             p5.cmd.cuts = cuts;
             p5.owner  = by;
             p5.owed   = false;
+            p5.off_told = false;
         }
         return;
     }
+    p5.off_told = st() == ST_ON;
     p5.cmd.off = true;
     p5.cmd.on  = false;
     p5.cmd.by  = by;
@@ -272,7 +294,10 @@ static void post(bool on, prog5v_by_t by, uint32_t cuts)
     p5.on_coming = false;
 }
 
-/** @brief Whether a session of SERVO's programmers has a port. */
+/**
+ * @brief Whether a session of SERVO's programmers has a port.
+ * @return true while KST's or HITEC's session has one
+ */
 static bool in_session(void)
 {
     return p5.ses[PROG5V_SES_KST] || p5.ses[PROG5V_SES_HITEC];
@@ -295,6 +320,10 @@ static void settle(void)
     const unsigned state = (now >> 16) & 0xFFu;
     const bool     port  = (now & 0xFFu) != PROG5V_HELD_NONE;
 
+    if (state == ST_OFF) {
+        p5.off_told = false;
+        nobodys_reads_off(NOBODYS_PROG5V);
+    }
     if (state == ST_ON) {
         p5.was_live = true;
         if (p5.owner == PROG5V_BY_NONE && in_session()) {
@@ -359,6 +388,7 @@ bool prog5v_box_press(prog5v_box_t *b)
          * finger that slides off or a touch that is lost has asked it.
          * An ON asked and not reported counts as on: the press takes it
          * back. */
+        off_press_note();
         post(false, b->by, 0u);
     } else {
         ui_hold_begin(&b->hold, TX_HOLD_HINT_PROG5V);
@@ -596,6 +626,23 @@ void prog5v_box_give_up(void)
     settle();
 }
 
+/** @brief A screen of the 5V is left: one on that nobody owns goes off, as
+ *         the PD mini's output does. */
+static void left_nobodys(void)
+{
+    const supply_left_t l = {
+        .on = st() == ST_ON,
+        .owned = p5.owner != PROG5V_BY_NONE,
+        .held = held() != PROG5V_HELD_NONE || in_session(),
+        .busy = nobodys_in_use(),
+        .told = p5.off_told,
+    };
+    if (supply_own_nobodys(&l)) {
+        post(false, PROG5V_BY_NONE, 0u);
+        nobodys_off_asked(NOBODYS_PROG5V);
+    }
+}
+
 void prog5v_box_left(prog5v_by_t by)
 {
     if (p5.shown == by) {
@@ -606,7 +653,11 @@ void prog5v_box_left(prog5v_by_t by)
         /* A CONNECT whose ON is still to come. */
         p5.owner = by;
     }
-    if (by == PROG5V_BY_NONE || p5.owner != by) {
+    if (by == PROG5V_BY_NONE) {
+        return;
+    }
+    if (p5.owner != by) {
+        left_nobodys();
         return;
     }
     if (held() != PROG5V_HELD_NONE || in_session()) {
@@ -666,7 +717,8 @@ void prog5v_box_reset(void)
     p5.shown = PROG5V_BY_NONE;
     p5.owed = p5.cut = p5.gave_up = p5.was_live = false;
     memset(p5.ses, 0, sizeof(p5.ses));
-    p5.on_coming = false;
+    p5.on_coming = p5.off_told = false;
+    nobodys_off_forget();
     prog5v_box_publish(0u, 0u, (uint8_t)PROG5V_HELD_NONE);
     prog5v_box_reading(false, 0u, 0, 0u);
     prog5v_box_publish_cuts(0u);

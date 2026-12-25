@@ -723,6 +723,39 @@ TEST_CASE(the_run_is_named_by_the_screen_and_none_runs_with_auto_logs_off)
     CHECK(!log_run_armed(LOG_RUN_NONE));
 }
 
+/* A servo run holds the bench from its steps to SAFE with the supply off: its
+ * ARMs, the SAFE between them with the supply on, an ARMED that outlasts the
+ * run, and the supply's last 2000ms.  Across the tick's wrap. */
+TEST_CASE(a_servo_run_holds_the_bench_from_its_steps_to_safe_and_off)
+{
+    log_cadence_held_t h = { 0 };
+    const uint32_t t = UINT32_MAX - 1000u;
+    CHECK(!log_cadence_held(&h, false, true, true, t));     /* a person's */
+    CHECK(log_cadence_held(&h, true, false, false, t));     /* the steps */
+    CHECK(log_cadence_held(&h, true, false, true, t));
+    CHECK(log_cadence_held(&h, true, true, true, t));
+    CHECK(log_cadence_held(&h, true, false, true, t));      /* a session */
+    CHECK(log_cadence_held(&h, true, true, true, t));
+    CHECK(log_cadence_held(&h, false, true, true, t));      /* ended ARMED */
+    CHECK(log_cadence_held(&h, false, true, true, t + 60000u));
+    CHECK(log_cadence_held(&h, false, false, true, t));     /* SAFE */
+    CHECK(log_cadence_held(&h, false, false, true,
+                           t + LOG_CADENCE_TAIL_MS - 1u));
+    CHECK(!log_cadence_held(&h, false, false, true, t + LOG_CADENCE_TAIL_MS));
+    CHECK(!log_cadence_held(&h, false, false, true, t));    /* for good */
+    /* The supply off ends it at once, and so does a person's ARM. */
+    CHECK(log_cadence_held(&h, true, true, true, t));
+    CHECK(log_cadence_held(&h, false, false, true, t));
+    CHECK(!log_cadence_held(&h, false, false, false, t + 1u));
+    CHECK(log_cadence_held(&h, true, true, true, t));
+    CHECK(log_cadence_held(&h, false, false, true, t));
+    CHECK(!log_cadence_held(&h, false, true, true, t + 1u));
+    CHECK(!log_cadence_held(&h, false, false, true, t + 2u));
+    /* Ended with everything off already. */
+    CHECK(log_cadence_held(&h, true, false, false, t));
+    CHECK(!log_cadence_held(&h, false, false, false, t));
+}
+
 /*
  * main.c's log_follow_runs() and the poll's row, over a bench armed for
  * @p passes passes of 50ms whose logger queue takes nothing: how many
@@ -838,6 +871,7 @@ int main(void)
     RUN(a_full_queue_is_counted_and_the_time_goes_on);
     RUN(a_queue_one_short_of_full_loses_nothing);
     RUN(the_run_is_named_by_the_screen_and_none_runs_with_auto_logs_off);
+    RUN(a_servo_run_holds_the_bench_from_its_steps_to_safe_and_off);
     RUN(auto_logs_off_starts_no_run_and_gives_no_card_alert);
     RUN(auto_logs_switched_mid_run_ends_it_and_starts_the_next);
     return test_summary("log_cadence");

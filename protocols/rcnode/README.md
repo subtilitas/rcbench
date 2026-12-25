@@ -30,7 +30,7 @@ server on its own Bluetooth stack. The caller moves the bytes.
   `seq` values: 0 to 255.
 - A packet's length is fixed by its type. The decoder refuses another
   length, an unknown type and a field outside its range. It keeps flag bits
-  that are not defined.
+  that are not defined; STATUS has none, its byte 7 is the firmware's rc.
 - All packets are 20 bytes or fewer, which fits the default ATT (attribute
   protocol) MTU (maximum transmission unit) of 23, except the balance
   report: 24 bytes, which needs an MTU of 27 or more, the servo frame: 26
@@ -134,13 +134,19 @@ types only.
   modulo 3600 and refuses a quality over 100; the decoder refuses a phase
   of 3600 or more and a quality over 100. The balance node
   (`firmware/node/main/node_bal.c`) sends it.
-- **Status.** Flags (battery low under 3.5V, no battery, battery read
-  failed, sensor online, pack present, held awake by the console, STREAM
-  subscribed, unbind), the cell
-  voltage in mV, the firmware version as 3 bytes, the sensor's state
+- **Status.** Flags in byte 6 (battery low under 3.5V, no battery, battery
+  read failed, sensor online, pack present, held awake by the console, STREAM
+  subscribed, unbind), the rc of the firmware version in byte 7, the cell
+  voltage in mV, MAJOR, MINOR and PATCH of the firmware version in bytes 10
+  to 12, the sensor's state
   (`rcnode_sensor_t`), and three 16-bit counters that wrap: failed bus
   transactions, sensor set-ups after a reset or a loss, and STREAM packets
   not sent.
+  The rc (`fw_rc`) is N of `MAJOR.MINOR.PATCH-rcN`, 1 to 255. 0 is a final
+  release, or a node built before the field, which sends 0 there. A central
+  built before the field reads bytes 6 and 7 as one 16-bit flags field and
+  tests single bits of 0 to 7, so the rc changes nothing for it. Bits 8 to
+  15 of that field are taken: a new flag needs another place.
 - **Info.** The protocol version (1), the role (1 power, 2 balance, 3
   servo, 4 angle), the board (1 = Waveshare ESP32-C6-Zero, 2 = the LCDWIKI
   ES3C28P 2.8" ESP32-S3 display board, 3 = the Waveshare
@@ -257,7 +263,11 @@ types only.
   STATUS is read and the IOmcu answers, `_HB_SEEN` (0x1000) with it:
   STATUS FAULTS bit 4 is clear, the IOmcu sees the heartbeat alive; KNOWN
   alone reads NOT SEEN, both clear unknown, and an older node sends both
-  clear), the IOmcu's board (3 or 4,
+  clear, `_RUN_FREE` (0x2000) the node takes SRV_GRANT on this link; bits 14
+  and 15, `RCNODE_SF_OFFS_MASK` (0xC000), count modulo 4 the OFFs of the rail
+  or a port pressed on the node's own screen: a reader starts with the first
+  frame of a link and adds the difference of two frames, and an older node
+  sends 0), the IOmcu's board (3 or 4,
   0 before IDENTITY) and protocol minor, its STATUS FAULTS, POWER's
   TRIPPED, FITTED and PORT_ON (bit k port k), the rail and the input in mV
   (board 4: POWER RAIL_V_MV and VIN_MV; board 3: SUPPLY V_MV and VIN_MV,
@@ -267,7 +277,7 @@ types only.
   hold, `_STALL` a stall stop taken) and `arm_why`, byte 25
   (`RCNODE_ARMWHY_*`: 1 no panel, 2 STOP, 3 no IOmcu, 4 roles, 5 all-off
   owed, 6 busy, 7 the switch waited 300ms, 8 the IOmcu refused the arming
-  frame; 0 none). The node sets it where it raises ARM failed and keeps it
+  frame, 9 a run without its SRV_GRANT; 0 none). The node sets it where it raises ARM failed and keeps it
   until its next ARM attempt or its restart; a node of an earlier release
   sends 0. The encoder and the decoder refuse a panel field past 3 and an
   arm field past 4; the decoder takes `arm_why` as it is.
@@ -344,8 +354,10 @@ types only.
 | 0x21 | SRV_SUB | 6 | byte 1: slot 0 to 3; byte 2: page; byte 3: offset; byte 4: count 1 to 32, offset + count 32 at most (`LINK_MAX_REGS`); byte 5: period in steps of 50ms, 1 to 20, 0 ends the slot (then bytes 2 to 4 are not judged) | servo |
 | 0x22 | SRV_STALL | 6 | bytes 1 and 2: the channels, within 0x01FF, 0 ends the rule (then bytes 3 to 5 are not judged); bytes 3 and 4: the threshold, 1 to 32767mA (`RCNODE_STALL_MA_MAX`); byte 5: windows in a row, 1 to 20 (`RCNODE_STALL_WINS_MAX`) | servo |
 | 0x23 | SRV_ACCEPT | 1 | | servo |
-| 0x24 | SRV_RUN | 4 | byte 1: 1 begin or 0 end; bytes 2 and 3: the IOmcu's ARM value, not 0 to begin, 0 to end | servo |
+| 0x24 | SRV_RUN | 4 | byte 1: `RCNODE_RUN_*`, 1 begin, 0 end, 2 begin under SRV_GRANT, 3 end with a port of the same row to follow under a grant of its own; bytes 2 and 3: the IOmcu's ARM value, not 0, with 1; 0 with 0 and 3; the run's number, not 0, with 2 | servo |
 | 0x25 | SRV_TRIP | 4 | byte 1: the port, 0 to 8, or `RCNODE_TRIP_REPORT` (0xFF) for the report only; bytes 2 and 3: the INA3221 critical limit, 0 (the default, 4000mA) or 100 to 4000mA (`RCNODE_TRIP_MA_MIN`, `RCNODE_TRIP_MA_MAX`), 0 with 0xFF; every other value refused. Board 4's POWER `CRIT_MA` of that port, and `RCNODE_T_SRV_LIM` on STREAM on this link from then on | servo |
+| 0x26 | SRV_GRANT | 18 | bytes 1 and 2: the run's number, not 0; byte 3: the port, 1 to 9; bytes 4 and 5: the IOmcu's ARM value, not 0; then `RCNODE_GRANT_MVS` (6) set points of 16 bits, 800 to 8400mV, 0 past the last, one or more. Sent only while the node's frame carries `RCNODE_SF_RUN_FREE` (0x2000) | servo |
+| 0x27 | SRV_WHO | 17 | the panel's name for the node's screen: `RCNODE_UNAME_MAX` (16) characters of 0x21 to 0x7E, 0 past the last, one or more. Once a link, while the node's frame carries `RCNODE_SF_RUN_FREE` | servo |
 
 The angle role takes RUN, OFF, CONFIG, NAME, ROLE, ZERO, LENGTH, AXIS,
 ARC, OWNLEN and CAL; it
@@ -369,7 +381,7 @@ built before LENGTH refuses it by its operation (ATT error 0x13).
 
 The servo role takes LANG, SRV_KA, SRV_STOP, SRV_ARM, SRV_SAFE,
 SRV_PWREP, SRV_POWER, SRV_WINREP to SRV_CMD, SRV_TUN, SRV_THR, SRV_SUB,
-SRV_STALL and SRV_ACCEPT. SRV_STALL sets the node's stall stop: a channel
+SRV_STALL, SRV_ACCEPT, SRV_RUN, SRV_GRANT, SRV_WHO and SRV_TRIP. SRV_STALL sets the node's stall stop: a channel
 of the rule whose sense window's mean current is at the threshold or above
 for that many windows in a row latches STOP, every output goes off and the
 servo frame carries `RCNODE_SEV_STALL` (0x80), the channel in
@@ -415,7 +427,7 @@ and refuses with ATT application error 0x80 (`RCNODE_ATT_BOND`), not
 | --- | --- | --- |
 | `RCNODE_BOND_ALWAYS` | SRV_KA, SRV_KAT, SRV_STOP, SRV_SAFE, SRV_POWER OFF, SRV_SOURCE OFF, SRV_PWREP, SRV_WINREP, SRV_TRIP 0xFF, LANG | every central |
 | `RCNODE_BOND_APP` | SRV_ARM, SRV_POWER ON, SRV_SETMV, SRV_TRIP, SRV_PEAKS | a bonded central; an unbonded one while the node's APP MODE is on |
-| `RCNODE_BOND_PANEL` | SRV_ACCEPT, SRV_SOURCE PASS or BENCH, SRV_CMD, SRV_TUN, SRV_THR, SRV_SUB, SRV_STALL, SRV_RUN | a bonded central only |
+| `RCNODE_BOND_PANEL` | SRV_ACCEPT, SRV_SOURCE PASS or BENCH, SRV_CMD, SRV_TUN, SRV_THR, SRV_SUB, SRV_STALL, SRV_RUN, SRV_GRANT, SRV_WHO | a bonded central only |
 
 SRV_RUN is `RCNODE_BOND_PANEL`: the phone app does not send it, and the
 RUN card's hold grants the run's later ARMs without a card.
@@ -553,7 +565,9 @@ seq equal to the last one taken is a repeat. The node writes a THROTTLE
 younger than 150ms (`RCNODE_THR_AGE_MS`) and 0 from that age on; the
 zero is latched, with `RCNODE_SF_THR_AGED` (0x0100) set in the servo
 frame, until a THROTTLE of 0 is taken, the next ARM is taken or the link
-ends.
+ends. The first THROTTLE after an ARM is taken only when it is 0
+(`RCNODE_SOY_THR_FIRST`, 15). After a SRV_GRANT that ended before its run did, a
+THROTTLE and a higher set point are refused with `RCNODE_SOY_GRANT`, 16.
 
 SRV_SUB asks the node to read a range of an IOmcu page once a period and
 push it as `RCNODE_T_SRV_PAGE` on STREAM:

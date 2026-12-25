@@ -63,7 +63,8 @@ static void command(const esc_console_io_t *io, uint8_t op, const uint16_t *stag
     f[LINK_EW_W_CMD] = op;
     f[LINK_EW_W_SEQ] = (uint16_t)(seq + 1u);
     f[LINK_EW_W_KEY] = 0u;
-    f[LINK_EW_W_CRC] = staged != NULL ? link_kst_crc(staged, LINK_EW_W_STAGED) : 0u;
+    f[LINK_EW_W_CRC] = staged != NULL
+                           ? link_regs_crc(staged, LINK_EW_W_STAGED) : 0u;
     const uint8_t nack = io->write(0u, LINK_EW_W_CMD_FRAME, f);
 
     if (nack != 0u) {

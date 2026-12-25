@@ -8,6 +8,7 @@
  */
 
 #include "servo_rudder_auto_int.h"
+#include "mstime.h"
 
 #include <math.h>
 #include <stdio.h>
@@ -15,18 +16,6 @@
 
 /** @brief The end pulse of each side, us. */
 static const uint16_t k_end_us[2] = { 1000u, 2000u };
-
-/**
- * @brief Tell whether a millisecond span has elapsed.
- * @param now  Current time, ms.
- * @param then Start of the span, ms.
- * @param ms   Span length, ms.
- * @return true when now - then is at least ms, across a counter wrap.
- */
-static bool due(uint32_t now, uint32_t then, uint32_t ms)
-{
-    return (int32_t)(now - then) >= (int32_t)ms;
-}
 
 float rauto_tol_deg(const servo_rauto_t *r)
 {
@@ -741,7 +730,7 @@ void rauto_searched(servo_rauto_t *r, uint32_t now_ms)
 bool rauto_still(const servo_rauto_t *r, uint32_t now_ms,
                  const servo_rauto_in_t *in)
 {
-    if (!due(now_ms, r->move_ms, SERVO_RAUTO_STILL_MS)) {
+    if (mstime_since(now_ms, r->move_ms) < SERVO_RAUTO_STILL_MS) {
         return false;
     }
     /* On the IMU the reading held within IMU PRECISION over IMU SETTLING
@@ -764,7 +753,7 @@ static void measure_step(servo_rauto_t *r, uint32_t now_ms,
                          const servo_rauto_in_t *in)
 {
     if (servo_ramp_moving(&r->ramp)
-        || !due(now_ms, r->move_ms, SERVO_RAUTO_STILL_MS)) {
+        || mstime_since(now_ms, r->move_ms) < SERVO_RAUTO_STILL_MS) {
         return;
     }
     if (r->phase == SERVO_RAUTO_PH_MOVE) {
@@ -789,7 +778,7 @@ static void measure_step(servo_rauto_t *r, uint32_t now_ms,
         } else {
             measured(r, rauto_at_side(r, r->side, in->angle_deg), now_ms);
         }
-    } else if (due(now_ms, r->move_ms, servo_rauto_wait_ms(r))) {
+    } else if (mstime_since(now_ms, r->move_ms) >= servo_rauto_wait_ms(r)) {
         rauto_fail(r, SERVO_RAUTO_WHY_NOT_STILL, now_ms);
     }
 }
@@ -808,7 +797,7 @@ static void first_step(servo_rauto_t *r, uint32_t now_ms,
         return;
     }
     if (!rauto_still(r, now_ms, in)) {
-        if (due(now_ms, r->move_ms, servo_rauto_wait_ms(r))) {
+        if (mstime_since(now_ms, r->move_ms) >= servo_rauto_wait_ms(r)) {
             rauto_fail(r, SERVO_RAUTO_WHY_NOT_STILL, now_ms);
         }
         return;
@@ -1002,7 +991,7 @@ void servo_rauto_window(servo_rauto_t *r, const servo_test_win_t *w)
             r->elevated    = true;
             r->elevated_ms = at - SERVO_TEST_WIN_MS;
         }
-        if (due(at, r->elevated_ms, SERVO_LIMRUN_STALL_MS)) {
+        if (mstime_since(at, r->elevated_ms) >= SERVO_LIMRUN_STALL_MS) {
             stalled(r, at);
             return;
         }
@@ -1062,7 +1051,8 @@ static void safe_step(servo_rauto_t *r, uint32_t now_ms,
         if (!in->live) {
             servo_rauto_abort(r, SERVO_TEST_AB_DISARMED, now_ms);
         } else if (!servo_ramp_moving(&r->ramp)
-                   && due(now_ms, r->phase_ms, SERVO_LIMRUN_RETURN_MS)) {
+                   && mstime_since(now_ms, r->phase_ms)
+                      >= SERVO_LIMRUN_RETURN_MS) {
             r->safe_asked  = true;
             r->phase_ms    = now_ms;
             r->pend.disarm = true;
@@ -1072,7 +1062,8 @@ static void safe_step(servo_rauto_t *r, uint32_t now_ms,
                                    : SERVO_RAUTO_PH_READ;
         r->phase_ms = now_ms;
         r->pend.connect = true;
-    } else if (due(now_ms, r->phase_ms, SERVO_LIMRUN_BENCH_OF(&r->cfg))) {
+    } else if (mstime_since(now_ms, r->phase_ms)
+               >= SERVO_LIMRUN_BENCH_OF(&r->cfg)) {
         rauto_abort_why(r, SERVO_RAUTO_WHY_BENCH, now_ms);
     }
 }
@@ -1124,7 +1115,7 @@ static void phase_step(servo_rauto_t *r, uint32_t now_ms,
         if (!in->live) {
             servo_rauto_abort(r, SERVO_TEST_AB_DISARMED, now_ms);
         } else if (!servo_ramp_moving(&r->ramp)
-                   && due(now_ms, r->phase_ms, SERVO_RAMP_HOLD_MS)) {
+                   && mstime_since(now_ms, r->phase_ms) >= SERVO_RAMP_HOLD_MS) {
             finish(r, SERVO_RAUTO_PASS, SERVO_RAUTO_WHY_NONE, now_ms);
         }
         break;
@@ -1135,7 +1126,7 @@ static void phase_step(servo_rauto_t *r, uint32_t now_ms,
     case SERVO_RAUTO_PH_CONNECT:
     case SERVO_RAUTO_PH_WRITE:
     case SERVO_RAUTO_PH_LEAVE:
-        if (due(now_ms, r->phase_ms, SERVO_LIMRUN_PROG_MS)) {
+        if (mstime_since(now_ms, r->phase_ms) >= SERVO_LIMRUN_PROG_MS) {
             rauto_abort_why(r, SERVO_RAUTO_WHY_PROG, now_ms);
         }
         break;
@@ -1156,7 +1147,8 @@ static void phase_step(servo_rauto_t *r, uint32_t now_ms,
             } else {
                 begin_measure(r, r->side, false, now_ms);
             }
-        } else if (due(now_ms, r->phase_ms, SERVO_LIMRUN_BENCH_OF(&r->cfg))) {
+        } else if (mstime_since(now_ms, r->phase_ms)
+                   >= SERVO_LIMRUN_BENCH_OF(&r->cfg)) {
             rauto_abort_why(r, SERVO_RAUTO_WHY_BENCH, now_ms);
         }
         break;
@@ -1209,7 +1201,8 @@ void servo_rauto_step(servo_rauto_t *r, uint32_t now_ms,
         if (in->settle_ms > r->settle_ms) {
             r->settle_ms = in->settle_ms;
         }
-        if (due(now_ms, r->last_win_ms, SERVO_LIMRUN_STALE_OF(&r->cfg))) {
+        if (mstime_since(now_ms, r->last_win_ms)
+            >= SERVO_LIMRUN_STALE_OF(&r->cfg)) {
             servo_rauto_abort(r, SERVO_TEST_AB_WIN_STALE, now_ms);
         } else if (r->phase != SERVO_RAUTO_PH_RETURN
                    && servo_gap_check(&r->gap, now_ms)

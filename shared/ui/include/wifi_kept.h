@@ -1,6 +1,6 @@
 /**
  * @file
- * @brief What WI-FI's view of HOTSPOT PASSWORD or WEB CODE draws: what the
+ * @brief What WI-FI's view of HOTSPOT PASSWORD or ACCESS CODE draws: what the
  *        value is for, the value kept or RANDOM, its rule and when a change
  *        takes effect.  wifi_screen.c holds the view's buttons.
  *

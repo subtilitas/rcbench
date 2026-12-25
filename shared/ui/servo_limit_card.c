@@ -27,6 +27,7 @@
 
 #include "log_name.h"
 #include "sensors_rows.h"
+#include "servo_end_ask.h"
 #include "servo_limrun.h"
 #include "servo_screen.h"
 #include "settings.h"
@@ -37,6 +38,7 @@
 /* Last: its layout macros have short names (W, H, PAD), which no header
  * included after it may meet. */
 #include "servo_screen_int.h"
+#include "servo_run_int.h"
 
 /** @brief The card's column, px. */
 #define LC_X       (PAD + 10)
@@ -62,7 +64,12 @@ _Static_assert(LC_PLOT_Y + 48 <= CARD_FLOOR - 4,
 
 /* --------------------------------------------------------------- texts */
 
-/** @brief The limit run's report, as the card names it. */
+/**
+ * @brief The limit run's report, as the card names it: the file's name, USER
+ *        LOGS off, not recorded, or being written.
+ * @param b receives the text
+ * @param n its size, bytes
+ */
 static void lim_file_name(char *b, size_t n)
 {
     if (s.lim_off) {
@@ -75,9 +82,12 @@ static void lim_file_name(char *b, size_t n)
     }
 }
 
-/** @brief Whether the run under way, or one the hold fires now, programs
+/**
+ * @brief Whether the run under way, or one the hold fires now, programs
  *         the servo: as it started, else as chosen on a PROG PORT where
- *         the run can write once the hold's steps are done. */
+ *         the run can write once the hold's steps are done.
+ * @return true when it writes limits into the servo
+ */
 static bool prog_now(void)
 {
     return servo_limrun_running(&s.lim)
@@ -85,9 +95,12 @@ static bool prog_now(void)
                : (lim_reads() && s.lim_prog && lim_write_why_held() == NULL);
 }
 
-/** @brief Whether it sets SERVO PULSES: as it started, else as chosen for
+/**
+ * @brief Whether it sets SERVO PULSES: as it started, else as chosen for
  *         a KST or Chaservo servo on a PROG PORT where the run can
- *         write. */
+ *         write.
+ * @return true when it writes SERVO PULSES into the servo
+ */
 static bool pulses_now(void)
 {
     return servo_limrun_running(&s.lim)
@@ -205,6 +218,8 @@ static void running_lines(lc_lines_t *L)
                  r->side == SERVO_LIMRUN_LO ? TR(SV_LIM_LOW)
                                             : TR(SV_LIM_HIGH),
                  (unsigned)r->cmd_us);
+    } else if (lim_node_asks()) {
+        snprintf(b, sizeof(b), "%s", TR(SNT_ST_CARD));
     } else if (r->read_once) {
         snprintf(b, sizeof(b), TR(SV_LIM_VALUES), ph,
                  (unsigned)r->cur[SERVO_LIMRUN_LEFT],
@@ -247,54 +262,69 @@ static bool center_lines(lc_lines_t *L)
 }
 
 /**
- * @brief The ends too near the center to be written: each at its share of
- *        the travel, what to check, and what to do when the end is right.
+ * @brief The ends that were asked about and stay as they were, first on the
+ *        card: the person's word, or that none came, and not a fault of the
+ *        servo's.
  * @param L the lines
- * @param held the servo holds other values than before: no word of nothing
- *        written, and RESTORE comes before a value by hand
+ * @return whether there is one
  */
-static void near_lines(lc_lines_t *L, bool held)
+static bool near_lines(lc_lines_t *L)
 {
     const servo_limrun_t *r = &s.lim;
+    bool any = false;
     for (unsigned k = 0; k < 2u; ++k) {
-        if (r->near[k]) {
-            char b[96];
-            snprintf(b, sizeof(b),
-                     held ? TR(SV_LIM_NEAR_HELD) : TR(SV_LIM_NEAR),
-                     k == SERVO_LIMRUN_LO ? TR(LR_LOW_END) : TR(LR_HIGH_END),
-                     (unsigned)r->end_pct[k],
-                     (unsigned)SERVO_LIMRUN_END_MIN_PCT);
-            add(L, UI_C_TEXT, b);
+        const uint8_t as = r->end[k].asked;
+        const char *side = k == SERVO_LIMRUN_LO ? TR(LR_LOW_END)
+                                                : TR(LR_HIGH_END);
+        char b[96];
+        if (r->no_side && r->need[k]
+            && as != (uint8_t)SERVO_LIMRUN_END_REFUSED) {
+            snprintf(b, sizeof(b), TR(SV_LIM_NO_SIDE), side);
+            add(L, UI_C_ACCENT, b);
+            continue;
         }
+        if (as != (uint8_t)SERVO_LIMRUN_END_REFUSED
+            && as != (uint8_t)SERVO_LIMRUN_END_WAITS) {
+            continue;
+        }
+        snprintf(b, sizeof(b),
+                 as == (uint8_t)SERVO_LIMRUN_END_REFUSED ? TR(SV_LIM_LEFT_AS)
+                                                         : TR(SV_LIM_NO_WORD),
+                 side, (unsigned)r->end[k].pct);
+        add(L, UI_C_ACCENT, b);
+        any = true;
     }
-    add(L, UI_C_WARN, TR(SV_LIM_NEAR_CHECK));
-    if (!held) {
-        add(L, UI_C_WARN, TR(SV_LIM_NEAR_SET));
-    }
+    return any;
 }
 
 /**
- * @brief An end refused for its place, the servo changed by this run or by a
- *        failed one before it: what it holds against before, and RESTORE
- *        before a new run.
+ * @brief After a run that programs and ended early: what LEFT and RIGHT hold
+ *        against before, the pulses changed, and RESTORE before a new run
+ *        where there is something to restore.
  * @param L the lines
- * @return whether it is so
+ * @return whether RESTORE is among them
  */
 static bool held_lines(lc_lines_t *L)
 {
     const servo_limrun_t *r = &s.lim;
-    uint16_t was[2];
-    if ((r->why != SERVO_LIMRUN_WHY_NEAR && r->why != SERVO_LIMRUN_WHY_CENTER)
-        || !servo_limrun_held(r, was)) {
+    uint16_t was[2], now[2];
+    char b[96];
+    if (!servo_limrun_last(r, was, now)) {
+        return false;
+    }
+    if (was[0] == now[0] && was[1] == now[1]) {
+        snprintf(b, sizeof(b), TR(SV_LIM_SAME), (unsigned)now[0],
+                 (unsigned)now[1]);
+        add(L, UI_C_TEXT, b);
+    }
+    if (!servo_limrun_held(r, was)) {
         return false;
     }
     servo_run_held_t h = { .on = true, .family = r->cfg.family,
                            .was = { was[0], was[1] },
-                           .now = { r->cur[0], r->cur[1] } };
+                           .now = { now[0], now[1] } };
     svs_held_pulses(&h, r->pulses_landed, r->servo.pulse_dus, r->pulse_now);
-    snprintf(h.backup, sizeof(h.backup), "%s",
-             servo_limrun_restore(r) ? r->servo.backup : r->servo.base_backup);
-    char b[96];
+    snprintf(h.record, sizeof(h.record), "%s", r->servo.record);
     for (int i = SERVO_RUN_HELD_VALUES; i < SERVO_RUN_HELD_RESTORE; ++i) {
         if (servo_run_held_text(&h, (servo_run_held_line_t)i, b, sizeof(b))) {
             add(L, UI_C_TEXT, b);
@@ -323,8 +353,9 @@ static unsigned searched_us(const servo_limrun_t *r)
  *        RESTORE, its pulses against the bench's or its output, and its
  *        report.
  * @param L the lines
+ * @param chosen near_lines() stand above
  */
-static void result_lines(lc_lines_t *L)
+static void result_lines(lc_lines_t *L, bool chosen)
 {
     const servo_limrun_t *r = &s.lim;
     const servo_limrun_verdict_t v = r->verdict;
@@ -332,15 +363,28 @@ static void result_lines(lc_lines_t *L)
     snprintf(b, sizeof(b), TR(SV_LIM_VERDICT),
              ui_servo_str(servo_limrun_verdict_str(v)));
     add(L, (v == SERVO_LIMRUN_PASS || v == SERVO_LIMRUN_FREE) ? UI_C_OK
-           : (v == SERVO_LIMRUN_FAIL)                         ? UI_C_DANGER
+           : (v == SERVO_LIMRUN_FAIL)
+               ? (r->why == SERVO_LIMRUN_WHY_NEAR ? UI_C_WARN : UI_C_DANGER)
            : (v == SERVO_LIMRUN_ABORTED)                      ? UI_C_WARN
                                                               : UI_C_ACCENT,
         b);
+    if (v != SERVO_LIMRUN_FAIL && v != SERVO_LIMRUN_ABORTED) {
+        ui_color_id_t col = UI_C_TEXT;
+        const char *p = svs_run_power(r->end_ms, &col);
+        add(L, col, p);
+    }
+    if (r->unread && r->why != SERVO_LIMRUN_WHY_NOT_SEEN) {
+        snprintf(b, sizeof(b), TR(SV_LIM_UNREAD), (unsigned)r->cfg.min_us,
+                 (unsigned)r->cfg.max_us);
+        add(L, UI_C_TEXT, b);
+    }
     uint16_t lo = 0u, hi = 0u;
     const bool near = r->why == SERVO_LIMRUN_WHY_NEAR;
     const bool held = held_lines(L);
-    if (near) {
-        near_lines(L, held);      /* they say the reason */
+    if (near || (chosen && r->test_why == SERVO_TEST_AB_NO_ANSWER)) {
+        if (L->n < LC_LINES - 1) {      /* the reason is said */
+            add(L, UI_C_TEXT, TR(SV_LIM_NEAR_CHECK));
+        }
     } else if (v == SERVO_LIMRUN_FAIL || v == SERVO_LIMRUN_ABORTED) {
         add(L, UI_C_TEXT, ui_servo_str(servo_limrun_why_str(r)));
     } else if (v == SERVO_LIMRUN_PASS && servo_limrun_original(r, &lo, &hi)) {
@@ -356,16 +400,13 @@ static void result_lines(lc_lines_t *L)
     if (held) {
         /* Said first, above. */
     } else if (servo_limrun_restore(r)) {
-        /* The values last written stay in the servo; the programmer puts
-         * back the ones before the run: KST's RESTORE, the Hitec
-         * programmer's backup file. */
-        if (r->cfg.family == SERVO_LIMRUN_FAM_KST) {
-            snprintf(b, sizeof(b), TR(SV_LIM_RESTORE), TR(SVH_KST));
-        } else if (r->servo.backup[0] != '\0') {
-            snprintf(b, sizeof(b), TR(SV_LIM_RESTORE_HITEC), r->servo.backup);
-        } else {
-            snprintf(b, sizeof(b), "%s", TR(SV_LIM_NO_BACKUP));
-        }
+        /* The values last written stay in the servo; RESTORE on the
+         * programmer's page puts back the ones before the run. */
+        snprintf(b, sizeof(b), TR(SV_LIM_RECORD), r->servo.record);
+        add(L, UI_C_TEXT, b);
+        snprintf(b, sizeof(b), TR(SV_LIM_RESTORE),
+                 r->cfg.family == SERVO_LIMRUN_FAM_KST ? TR(SVH_KST)
+                                                       : TR(SVH_HITEC));
         add(L, UI_C_WARN, b);
     } else if (r->why == SERVO_LIMRUN_WHY_RANGE) {
         /* The servo's pulses and the bench's range, side by side. */
@@ -408,6 +449,8 @@ static void lines_now(lc_lines_t *L)
         running_lines(L);
         return;
     }
+    const bool done = s.lim.state == SERVO_LIMRUN_DONE;
+    const bool chosen = done && near_lines(L);
     if (svs_seq_busy()) {
         add(L, UI_C_ACCENT, svs_seq_line(b, sizeof(b)));
     } else {
@@ -418,8 +461,8 @@ static void lines_now(lc_lines_t *L)
     if ((s.lim_prog || (s.lim_pulses && !lim_hitec_now())) && lim_reads()) {
         add(L, UI_C_WARN, lim_write_why_held());
     }
-    if (s.lim.state == SERVO_LIMRUN_DONE) {
-        result_lines(L);
+    if (done) {
+        result_lines(L, chosen);
     }
     add(L, UI_C_TEXT_FAINT, mode_note());
 }
@@ -557,6 +600,10 @@ static int lines_place(const lc_lines_t *L, int y_of[LC_LINES],
 void lim_render(gfx_canvas_t *c)
 {
     const gfx_rect_t a = page_area();
+    if (ea_shown()) {
+        ea_render(c, a);
+        return;
+    }
     gfx_fill_rect(c, a.x + 1, a.y + 1, a.w - 2, a.h - 2,
                   ui_theme_color(UI_C_PANEL));
     char line[96];

@@ -569,6 +569,35 @@ TEST_CASE(a_result_nobody_waits_for_changes_nothing)
     all_back();
 }
 
+/* STOP on the node, or an error there, for one frame at any moment of the
+ * set-up: it ends, and no ON is asked after it, though the panel's own STOP
+ * did not latch. */
+TEST_CASE(a_halt_on_the_node_ends_the_set_up_at_any_moment)
+{
+    unsigned cuts = 0u;
+    for (uint32_t t = 0u; t < 60000u; t += FRAME) {
+        up(0u, 4u, 80u);
+        CHECK_EQ(begin(3u, SNP_FOR_PORT, 5000u), SNP_OK);
+        run_for(t);
+        if (pr.st >= (uint8_t)SNP_READY) {
+            break;
+        }
+        ++cuts;
+        const unsigned ons = far.ons;
+        far.halted = true;
+        run_for(FRAME);
+        far.halted = false;
+        if (pr.st < (uint8_t)SNP_END && pr.st != (uint8_t)SNP_IDLE) {
+            T_FAIL("%ums in: step %u goes on", (unsigned)t, pr.st);
+        }
+        run_for(3000u);
+        CHECK(far.ons - ons <= 1u);     /* one was on its way */
+        CHECK(to_idle());
+        all_back();
+    }
+    CHECK(cuts > 10u);
+}
+
 int main(void)
 {
     RUN(no_run_is_planned_from_pages_that_are_not_read);
@@ -587,5 +616,6 @@ int main(void)
     RUN(a_whole_note_without_a_sense_is_never_given_back);
     RUN(a_note_of_another_page_is_left_and_said);
     RUN(a_result_nobody_waits_for_changes_nothing);
+    RUN(a_halt_on_the_node_ends_the_set_up_at_any_moment);
     return test_summary("servo_node_prep_cut");
 }

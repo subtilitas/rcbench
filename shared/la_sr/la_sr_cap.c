@@ -7,24 +7,13 @@
  */
 
 #include "la_sr_cap.h"
+#include "base_bytes.h"
 
 #include <stdio.h>
 #include <string.h>
 
 /** @brief Raw samples handed to la_sr_samples() at a time. */
 #define RAW_RUN 256u
-
-/**
- * @brief A little-endian 32-bit value.
- *
- * @param p Its first byte.
- * @return The value.
- */
-static uint32_t le32(const uint8_t *p)
-{
-    return (uint32_t)p[0] | ((uint32_t)p[1] << 8) | ((uint32_t)p[2] << 16)
-           | ((uint32_t)p[3] << 24);
-}
 
 /**
  * @brief Bits a state of layout @p f has.
@@ -119,7 +108,7 @@ static uint32_t edge_state(const la_sr_cap_t *c, uint32_t i)
 {
     const uint8_t *states = c->data + (size_t)c->count * 4u;
     if (c->fmt == LA_SR_FMT_WIDE) {
-        return le32(states + (size_t)i * 4u);
+        return base_le32(states + (size_t)i * 4u);
     }
     return states[i];
 }
@@ -136,7 +125,7 @@ static uint32_t edge_state(const la_sr_cap_t *c, uint32_t i)
 static void edges_of(const la_sr_cap_t *c, la_sr_cap_info_t *info,
                      la_sr_edge_t *ed, la_sr_edges_t *e)
 {
-    uint32_t prev = le32(c->data);
+    uint32_t prev = base_le32(c->data);
     uint64_t t = prev;
     uint8_t level = levels(info, edge_state(c, 0u));
     size_t n = 0u;
@@ -146,7 +135,7 @@ static void edges_of(const la_sr_cap_t *c, la_sr_cap_info_t *info,
     e->t_start = t;
     e->level0 = level;
     for (uint32_t i = 1u; i < c->count; i++) {
-        const uint32_t s = le32(c->data + (size_t)i * 4u);
+        const uint32_t s = base_le32(c->data + (size_t)i * 4u);
         t += (uint32_t)(s - prev);
         prev = s;
         const uint8_t v = levels(info, edge_state(c, i));

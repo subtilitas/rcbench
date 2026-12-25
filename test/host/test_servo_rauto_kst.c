@@ -124,6 +124,20 @@ TEST_CASE(auto_programs_both_end_points_to_the_goal_and_ends_safe)
      * first file opens. */
     CHECK(ra.open_seen);
     CHECK(ra.off_at_open);
+    /* The page follows the PD mini's reading, not the OFF. */
+    CHECK_STR_EQ(rauto_line(5, b, sizeof(b)), TR(SRP_IS_ON));
+    const uint32_t sig_on = rauto_sig();
+    ra_pd_reading(false);
+    ra_ms(100u);
+    const uint32_t sig_off = rauto_sig();
+    CHECK(sig_off != sig_on);
+    ra.rail_fed = true;                 /* another supply on the rail */
+    ra_ms(200u);
+    CHECK_STR_EQ(rauto_line(5, b, sizeof(b)), TR(SRP_IS_ON));
+    CHECK(rauto_sig() != sig_off);
+    ra.rail_fed = false;
+    ra_ms(200u);
+    CHECK_STR_EQ(rauto_line(5, b, sizeof(b)), TR(SRP_IS_OFF));
     /* The read, two writes, and the LEAVE after each write: five
      * power-ups at least. */
     CHECK(g_rig.sim.power_ups >= 5u);
@@ -158,8 +172,11 @@ TEST_CASE(auto_programs_both_end_points_to_the_goal_and_ends_safe)
              (unsigned)servo(KST_F_RIGHT_ANGLE),
              ui_servo_str(SERVO_STR_RA_R_RAW));
     CHECK_STR_EQ(rauto_line(1, b, sizeof(b)), want);
-    /* The programmer's run is over: a second START is free once ARMED. */
+    /* The programmer's run is over: a second START is free, from SAFE by
+     * its hold, which switches the output on, and once ARMED with it on. */
     CHECK(kst_panel_run_ready());
+    CHECK(rauto_hold_blocked(NULL) == NULL);
+    ra_pd_reading(true);
     ra.armed = true;
     servo_screen_set_armed(true);
     ra_ms(100u);
@@ -682,9 +699,8 @@ TEST_CASE(a_stop_during_the_pulse_write_offers_restore_and_names_the_backup)
     CHECK(strstr(ra.report, "ABORTED") != NULL);
     CHECK(strstr(ra.report, "Backup:         KST") != NULL);
     CHECK(strstr(ra.report, "Restore:        RESTORE") != NULL);
-    char b[96], want[96];
-    snprintf(want, sizeof(want), TR(SV_LIM_RESTORE), TR(SVH_KST));
-    CHECK_STR_EQ(rauto_line(2, b, sizeof(b)), want);
+    char b[96];
+    CHECK_STR_EQ(rauto_line(2, b, sizeof(b)), "RESTORE: KST001");
     rig_stop(false);
     CHECK(rig_settle());
 }
@@ -693,7 +709,7 @@ void lim_seam_begin(uint8_t fam);            /* servo_screen_int.h */
 bool lim_seam_servo(uint8_t fam, servo_limrun_servo_t *sv);
 
 /* AUTO stopped after a value write: LIMIT RUN's next read of the servo gets
- * the values before AUTO, which its 25% count on (servo_limrun_base.h). */
+ * the values before AUTO, which its 25% count on (servo_orig.h). */
 TEST_CASE(a_failed_auto_run_keeps_its_values_for_limit_run)
 {
     ra_setup(true, true);
@@ -721,8 +737,9 @@ TEST_CASE(a_failed_auto_run_keeps_its_values_for_limit_run)
     servo_limrun_servo_t sv;
     lim_seam_begin(SERVO_LIMRUN_FAM_KST);
     CHECK(lim_seam_servo(SERVO_LIMRUN_FAM_KST, &sv));
-    CHECK_EQ(sv.base[0], was[0]);
-    CHECK_EQ(sv.base[1], was[1]);
+    CHECK_EQ(sv.wide[0], was[0]);
+    CHECK_EQ(sv.wide[1], was[1]);
+    CHECK_EQ(sv.base[0], 0u);           /* no label: not known as its own */
 }
 
 /* On the rbmod carrier: the servo on PROGP01 reads CH3, PROG 5V, and AUTO
@@ -1001,11 +1018,8 @@ TEST_CASE(writes_that_do_not_move_the_2000us_side_end_auto_after_two)
     snprintf(want, sizeof(want), TR(RA_LAST), ui_servo_str(SERVO_STR_FAIL),
              ui_servo_str(SERVO_STR_RA_WHY_NO_EFFECT_HI));
     CHECK_STR_EQ(rauto_line(1, b, sizeof(b)), want);
-    snprintf(want, sizeof(want), "%s, MIN/MAX 950-2050us",
-             TR(SV_LIM_RESTORE));
-    char kst[96];
-    snprintf(kst, sizeof(kst), want, TR(SVH_KST));
-    CHECK_STR_EQ(rauto_line(2, b, sizeof(b)), kst);
+    CHECK_STR_EQ(rauto_line(2, b, sizeof(b)),
+                 "RESTORE: KST001, MIN/MAX 950-2050us");
     CHECK(strstr(ra.report, "RESTORE") != NULL);
     CHECK(!ra.armed);
     CHECK(ra.disarms >= 1u);

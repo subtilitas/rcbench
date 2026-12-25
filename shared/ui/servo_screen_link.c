@@ -11,6 +11,7 @@
  *
  * SPDX-License-Identifier: MIT
  */
+#include "servo_end_ask.h"
 #include "servo_screen.h"
 
 #include <math.h>
@@ -181,6 +182,7 @@ void servo_screen_cancel_arm(void)
     value_edge(ui_value_ask_leave(&s.gate), SERVO_TEST_AB_STOP);
     test_end_now(SERVO_TEST_AB_STOP);
     rauto_cancel();
+    ea_cancel();
     if (s.test_down || s.test_hold.held_s > 0.0f
         || s.lim_down || s.lim_hold.held_s > 0.0f) {
         ui_hold_reset(&s.test_hold);
@@ -410,8 +412,11 @@ rail_t svs_rail_now(void)
 }
 
 /**
- * @brief Returns the CURRENT row's key: twice the current in hundredths of an
- *        amp plus 1 when clipped, CUR_KEY_NONE for none.
+ * @brief The CURRENT row's key, compared from frame to frame so the row is
+ *        drawn again only when its text changes.
+ * @param r the rail's reading
+ * @return twice the current in hundredths of an amp, plus 1 when clipped;
+ *         CUR_KEY_NONE without a current
  */
 static int32_t cur_key_of(const rail_t *r)
 {
@@ -502,8 +507,12 @@ servo_test_reading_t test_reading_of(const supply_state_t *st)
 }
 
 /**
- * @brief One sample of the supply.  @p in_force: it was taken under the meter in
- *        force, and not under one replaced since.
+ * @brief One sample of the supply: for a restore that waits for the output's
+ *        OFF, for the runs, and for the plot and the CURRENT row while the
+ *        supply is the rail's meter.
+ * @param st the sample; not NULL
+ * @param in_force it was taken under the meter in force, and not under one
+ *                 replaced since
  */
 static void supply_sample(const supply_state_t *st, bool in_force)
 {
@@ -548,10 +557,14 @@ static void supply_sample(const supply_state_t *st, bool in_force)
 }
 
 /**
- * @brief The meter @p id as decided at change count @p changes, unless the meter in
- *        force was decided at a later one: the snapshot, the windows and the
- *        supply's samples reach the render task on three paths, and each can be
- *        the oldest.  Returns whether it is the meter in force.
+ * @brief The meter @p id as decided at change count @p changes, unless the
+ *        meter in force was decided at a later one: the snapshot, the windows
+ *        and the supply's samples reach the render task on three paths, and
+ *        each can be the oldest.
+ * @param id the meter
+ * @param changes how many times the meter had changed when it was decided; it
+ *                wraps
+ * @return whether @p id is the meter in force
  */
 static bool source_take(servo_source_id_t id, uint32_t changes)
 {

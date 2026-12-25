@@ -6,6 +6,7 @@
  * SPDX-License-Identifier: MIT
  */
 #include "fw_boot.h"
+#include "base_bytes.h"
 
 #include <stddef.h>
 #include <string.h>
@@ -55,30 +56,6 @@ static uint32_t note_hash(const uint8_t *text)
     return h;
 }
 
-/**
- * @brief Store @p v little-endian.
- * @param p Four bytes.
- * @param v The word.
- */
-static void put_le32(uint8_t *p, uint32_t v)
-{
-    p[0] = (uint8_t)v;
-    p[1] = (uint8_t)(v >> 8);
-    p[2] = (uint8_t)(v >> 16);
-    p[3] = (uint8_t)(v >> 24);
-}
-
-/**
- * @brief Read a little-endian word.
- * @param p Four bytes.
- * @return The word.
- */
-static uint32_t get_le32(const uint8_t *p)
-{
-    return (uint32_t)p[0] | ((uint32_t)p[1] << 8) | ((uint32_t)p[2] << 16)
-           | ((uint32_t)p[3] << 24);
-}
-
 bool fw_note_write(const fw_note_ops_t *ops, const char *version)
 {
     uint8_t e[FW_NOTE_BYTES];
@@ -88,8 +65,8 @@ bool fw_note_write(const fw_note_ops_t *ops, const char *version)
         ++n;
     }
     memcpy(e + 4u, version, n);
-    put_le32(e, FW_NOTE_MAGIC);
-    put_le32(e + 4u + FW_TEXT_MAX, note_hash(e + 4u));
+    base_put_le32(e, FW_NOTE_MAGIC);
+    base_put_le32(e + 4u + FW_TEXT_MAX, note_hash(e + 4u));
     return ops->save(ops->ctx, e, (uint32_t)sizeof(e));
 }
 
@@ -100,8 +77,8 @@ fw_note_state_t fw_note_read(const fw_note_ops_t *ops, fw_note_seen_t *seen)
     const uint32_t len = ops->load(ops->ctx, e, (uint32_t)sizeof(e));
     if (len == 0u) {
         seen->state = FW_NOTE_NONE;
-    } else if (len != FW_NOTE_BYTES || get_le32(e) != FW_NOTE_MAGIC
-               || get_le32(e + 4u + FW_TEXT_MAX) != note_hash(e + 4u)
+    } else if (len != FW_NOTE_BYTES || base_le32(e) != FW_NOTE_MAGIC
+               || base_le32(e + 4u + FW_TEXT_MAX) != note_hash(e + 4u)
                || memchr(e + 4u, '\0', FW_TEXT_MAX) == NULL) {
         seen->state = FW_NOTE_FOREIGN;
     } else {

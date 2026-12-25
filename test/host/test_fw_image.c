@@ -16,7 +16,7 @@
 
 #include "fw_fixture.h"
 #include "fw_image.h"
-#include "fw_sha256.h"
+#include "base_sha256.h"
 
 #define SLOT 0x3E0000u   /* the panel's ota_0 and ota_1 */
 
@@ -47,26 +47,26 @@ TEST_CASE(sha256_gives_the_published_digests)
     /* FIPS 180-2 appendix B, and the empty message. */
     uint8_t d[32];
     char h[65];
-    fw_sha256("", 0u, d);
+    base_sha256("", 0u, d);
     hex(d, h);
     CHECK_STR_EQ(h, "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855");
-    fw_sha256("abc", 3u, d);
+    base_sha256("abc", 3u, d);
     hex(d, h);
     CHECK_STR_EQ(h, "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
     static const char two[] =
         "abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq";
-    fw_sha256(two, strlen(two), d);
+    base_sha256(two, strlen(two), d);
     hex(d, h);
     CHECK_STR_EQ(h, "248d6a61d20638b8e5c026930c3e6039a33ce45964ff2167f6ecedd419db06c1");
     /* A million "a", fed in uneven pieces across block edges. */
-    fw_sha256_t s;
-    fw_sha256_init(&s);
+    base_sha256_t s;
+    base_sha256_init(&s);
     static char a[1001];
     memset(a, 'a', sizeof(a));
     for (int i = 0; i < 1000; ++i) {
-        fw_sha256_add(&s, a, (i % 2) ? 999u : 1001u);
+        base_sha256_update(&s, a, (i % 2) ? 999u : 1001u);
     }
-    fw_sha256_done(&s, d);
+    base_sha256_final(&s, d);
     hex(d, h);
     CHECK_STR_EQ(h, "cdc76e5c9914fb9281a1c7e284d73e67f1809a48a497200e046d39ccc7112cd0");
 }

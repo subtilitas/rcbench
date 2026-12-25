@@ -14,7 +14,8 @@
 
 #include <string.h>
 
-#include "fm_crc.h"
+#include "base_bytes.h"
+#include "base_crc32.h"
 #include "wall_clock.h"
 
 /** @brief The signature of a local header. */
@@ -39,13 +40,6 @@ enum {
     PH_FAILED       /**< ended early; err says why */
 };
 
-/* ------------------------------------------------------------- CRC */
-
-uint32_t wa_crc32(uint32_t crc, const void *data, size_t n)
-{
-    return fm_crc32(crc, data, n);
-}
-
 /* ------------------------------------------------------------- time */
 
 void wa_dos_time(int64_t t, uint16_t *time, uint16_t *date)
@@ -63,46 +57,6 @@ void wa_dos_time(int64_t t, uint16_t *time, uint16_t *date)
 }
 
 /* ------------------------------------------------------------- pieces */
-
-/**
- * @brief Write @p v as a little-endian 16-bit value at @p p.
- * @param p where, room for 2 bytes
- * @param v the value
- * @return the byte after it
- */
-static uint8_t *put16(uint8_t *p, uint32_t v)
-{
-    p[0] = (uint8_t)v;
-    p[1] = (uint8_t)(v >> 8);
-    return p + 2;
-}
-
-/**
- * @brief Write @p v as a little-endian 32-bit value at @p p.
- * @param p where, room for 4 bytes
- * @param v the value
- * @return the byte after it
- */
-static uint8_t *put32(uint8_t *p, uint32_t v)
-{
-    p[0] = (uint8_t)v;
-    p[1] = (uint8_t)(v >> 8);
-    p[2] = (uint8_t)(v >> 16);
-    p[3] = (uint8_t)(v >> 24);
-    return p + 4;
-}
-
-/**
- * @brief Write @p v as a little-endian 64-bit value at @p p.
- * @param p where, room for 8 bytes
- * @param v the value
- * @return the byte after it
- */
-static uint8_t *put64(uint8_t *p, uint64_t v)
-{
-    p = put32(p, (uint32_t)v);
-    return put32(p, (uint32_t)(v >> 32));
-}
 
 /**
  * @brief @p v, or WA_ZIP_MAX32 when it is that large or larger.
@@ -191,25 +145,25 @@ size_t wa_zip_local_method(uint8_t *out, const char *name, size_t name_len,
     /* DOS dates are local, as FatFs wrote the stamp (wall_clock.h). */
     wa_dos_time(wall_local_s(mtime), &t, &d);
     const bool z64 = wa_zip_entry64(size);
-    uint8_t *p = put32(out, SIG_LOCAL);
-    p = put16(p, z64 ? VERSION_45 : VERSION_20);
-    p = put16(p, FLAGS);
-    p = put16(p, method);
-    p = put16(p, t);
-    p = put16(p, d);
-    p = put32(p, 0u);                    /* CRC: in the descriptor */
-    p = put32(p, z64 ? WA_ZIP_MAX32 : 0u);
-    p = put32(p, z64 ? WA_ZIP_MAX32 : 0u);
-    p = put16(p, (uint32_t)name_len);
-    p = put16(p, z64 ? 20u : 0u);
+    uint8_t *p = base_put_le32(out, SIG_LOCAL);
+    p = base_put_le16(p, z64 ? VERSION_45 : VERSION_20);
+    p = base_put_le16(p, FLAGS);
+    p = base_put_le16(p, method);
+    p = base_put_le16(p, t);
+    p = base_put_le16(p, d);
+    p = base_put_le32(p, 0u);                    /* CRC: in the descriptor */
+    p = base_put_le32(p, z64 ? WA_ZIP_MAX32 : 0u);
+    p = base_put_le32(p, z64 ? WA_ZIP_MAX32 : 0u);
+    p = base_put_le16(p, (uint32_t)name_len);
+    p = base_put_le16(p, z64 ? 20u : 0u);
     memcpy(p, name, name_len);
     p += name_len;
     if (z64) {
         /* The sizes follow in the descriptor, 8 bytes each. */
-        p = put16(p, 0x0001u);
-        p = put16(p, 16u);
-        p = put64(p, 0u);
-        p = put64(p, 0u);
+        p = base_put_le16(p, 0x0001u);
+        p = base_put_le16(p, 16u);
+        p = base_put_le64(p, 0u);
+        p = base_put_le64(p, 0u);
     }
     return (size_t)(p - out);
 }
@@ -233,14 +187,14 @@ static uint64_t max64(uint64_t a, uint64_t b)
 size_t wa_zip_desc_sizes(uint8_t *out, uint32_t crc, uint64_t csize,
                          uint64_t usize)
 {
-    uint8_t *p = put32(out, SIG_DESC);
-    p = put32(p, crc);
+    uint8_t *p = base_put_le32(out, SIG_DESC);
+    p = base_put_le32(p, crc);
     if (wa_zip_entry64(max64(csize, usize))) {
-        p = put64(p, csize);
-        p = put64(p, usize);
+        p = base_put_le64(p, csize);
+        p = base_put_le64(p, usize);
     } else {
-        p = put32(p, (uint32_t)csize);
-        p = put32(p, (uint32_t)usize);
+        p = base_put_le32(p, (uint32_t)csize);
+        p = base_put_le32(p, (uint32_t)usize);
     }
     return (size_t)(p - out);
 }
@@ -252,7 +206,7 @@ size_t wa_zip_central(uint8_t *out, const char *name, size_t name_len,
     const size_t n = wa_zip_central_method(out, name, name_len, size, size,
                                            crc, offset, mtime, WA_ZIP_STORED);
     if (dir) {
-        put32(out + 38, ATTR_DIR);       /* external attributes */
+        base_put_le32(out + 38, ATTR_DIR);       /* external attributes */
     }
     return n;
 }
@@ -267,35 +221,35 @@ size_t wa_zip_central_method(uint8_t *out, const char *name, size_t name_len,
     const uint64_t size = max64(csize, usize);
     const unsigned k = central_fields(size, offset);
     const bool big = central_sizes64(size, offset);
-    uint8_t *p = put32(out, SIG_CENTRAL);
-    p = put16(p, VERSION_45);            /* made by: MS-DOS, 4.5 */
-    p = put16(p, (k > 0u) ? VERSION_45 : VERSION_20);
-    p = put16(p, FLAGS);
-    p = put16(p, method);
-    p = put16(p, t);
-    p = put16(p, d);
-    p = put32(p, crc);
-    p = put32(p, big ? WA_ZIP_MAX32 : (uint32_t)csize);
-    p = put32(p, big ? WA_ZIP_MAX32 : (uint32_t)usize);
-    p = put16(p, (uint32_t)name_len);
-    p = put16(p, (k > 0u) ? 4u + 8u * k : 0u);
-    p = put16(p, 0u);                    /* comment */
-    p = put16(p, 0u);                    /* disk */
-    p = put16(p, 0u);                    /* internal attributes */
-    p = put32(p, 0u);                    /* external attributes */
-    p = put32(p, clamp32(offset));
+    uint8_t *p = base_put_le32(out, SIG_CENTRAL);
+    p = base_put_le16(p, VERSION_45);            /* made by: MS-DOS, 4.5 */
+    p = base_put_le16(p, (k > 0u) ? VERSION_45 : VERSION_20);
+    p = base_put_le16(p, FLAGS);
+    p = base_put_le16(p, method);
+    p = base_put_le16(p, t);
+    p = base_put_le16(p, d);
+    p = base_put_le32(p, crc);
+    p = base_put_le32(p, big ? WA_ZIP_MAX32 : (uint32_t)csize);
+    p = base_put_le32(p, big ? WA_ZIP_MAX32 : (uint32_t)usize);
+    p = base_put_le16(p, (uint32_t)name_len);
+    p = base_put_le16(p, (k > 0u) ? 4u + 8u * k : 0u);
+    p = base_put_le16(p, 0u);                    /* comment */
+    p = base_put_le16(p, 0u);                    /* disk */
+    p = base_put_le16(p, 0u);                    /* internal attributes */
+    p = base_put_le32(p, 0u);                    /* external attributes */
+    p = base_put_le32(p, clamp32(offset));
     memcpy(p, name, name_len);
     p += name_len;
     if (k > 0u) {
-        p = put16(p, 0x0001u);
-        p = put16(p, 8u * k);
+        p = base_put_le16(p, 0x0001u);
+        p = base_put_le16(p, 8u * k);
         if (big) {
             /* APPNOTE 4.5.3: the original size first, then the compressed. */
-            p = put64(p, usize);
-            p = put64(p, csize);
+            p = base_put_le64(p, usize);
+            p = base_put_le64(p, csize);
         }
         if (offset >= WA_ZIP_MAX32) {
-            p = put64(p, offset);
+            p = base_put_le64(p, offset);
         }
     }
     return (size_t)(p - out);
@@ -307,31 +261,31 @@ size_t wa_zip_end(uint8_t *out, uint64_t entries, uint64_t cd_bytes,
     uint8_t *p = out;
     if (wa_zip_end64(entries, cd_bytes, cd_offset)) {
         const uint64_t end64_at = cd_offset + cd_bytes;
-        p = put32(p, SIG_END64);
-        p = put64(p, 44u);
-        p = put16(p, VERSION_45);
-        p = put16(p, VERSION_45);
-        p = put32(p, 0u);
-        p = put32(p, 0u);
-        p = put64(p, entries);
-        p = put64(p, entries);
-        p = put64(p, cd_bytes);
-        p = put64(p, cd_offset);
-        p = put32(p, SIG_LOC64);
-        p = put32(p, 0u);
-        p = put64(p, end64_at);
-        p = put32(p, 1u);
+        p = base_put_le32(p, SIG_END64);
+        p = base_put_le64(p, 44u);
+        p = base_put_le16(p, VERSION_45);
+        p = base_put_le16(p, VERSION_45);
+        p = base_put_le32(p, 0u);
+        p = base_put_le32(p, 0u);
+        p = base_put_le64(p, entries);
+        p = base_put_le64(p, entries);
+        p = base_put_le64(p, cd_bytes);
+        p = base_put_le64(p, cd_offset);
+        p = base_put_le32(p, SIG_LOC64);
+        p = base_put_le32(p, 0u);
+        p = base_put_le64(p, end64_at);
+        p = base_put_le32(p, 1u);
     }
     const uint32_t n16 = (entries >= WA_ZIP_MAX16) ? WA_ZIP_MAX16
                                                    : (uint32_t)entries;
-    p = put32(p, SIG_END);
-    p = put16(p, 0u);
-    p = put16(p, 0u);
-    p = put16(p, n16);
-    p = put16(p, n16);
-    p = put32(p, clamp32(cd_bytes));
-    p = put32(p, clamp32(cd_offset));
-    p = put16(p, 0u);
+    p = base_put_le32(p, SIG_END);
+    p = base_put_le16(p, 0u);
+    p = base_put_le16(p, 0u);
+    p = base_put_le16(p, n16);
+    p = base_put_le16(p, n16);
+    p = base_put_le32(p, clamp32(cd_bytes));
+    p = base_put_le32(p, clamp32(cd_offset));
+    p = base_put_le16(p, 0u);
     return (size_t)(p - out);
 }
 
@@ -765,7 +719,7 @@ static bool read_piece(wa_zip_t *z, uint64_t room)
     if (r <= 0 || (uint32_t)r > want) {
         return false;
     }
-    z->file_crc = wa_crc32(z->file_crc, z->rbuf, (size_t)r);
+    z->file_crc = base_crc32_fast(z->file_crc, z->rbuf, (size_t)r);
     z->left -= (uint32_t)r;
     z->roff = 0u;
     z->rlen = (uint32_t)r;
@@ -828,7 +782,8 @@ int32_t wa_zip_next(wa_zip_t *z, uint8_t *buf, uint32_t cap)
                 if (r <= 0 || (uint32_t)r > want) {
                     return fail_after(z, WA_ZIP_READ, got);
                 }
-                z->file_crc = wa_crc32(z->file_crc, buf + got, (size_t)r);
+                z->file_crc = base_crc32_fast(z->file_crc, buf + got,
+                                              (size_t)r);
                 got += (uint32_t)r;
                 z->at += (uint32_t)r;
                 z->left -= (uint32_t)r;

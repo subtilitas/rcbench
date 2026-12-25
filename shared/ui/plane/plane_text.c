@@ -105,7 +105,11 @@ static int outer_of(plane_name_t name)
     }
 }
 
-/** @brief A numbered position's number, from 1; 0 for one without. */
+/**
+ * @brief A numbered position's number, from 1; 0 for one without.
+ * @param key the position
+ * @return 1 to 4, or 0
+ */
 static int number_of(plane_key_t key)
 {
     if (key >= PLANE_K_SERVO_1 && key <= PLANE_K_SERVO_4) {
@@ -215,6 +219,23 @@ const char *pl_group_name(plane_group_t g, char *buf, size_t n)
     }
 }
 
+const char *pl_pair_name(const plane_t *p, plane_key_t key, char *buf,
+                         size_t n)
+{
+    plane_pos_info_t i;
+    char group[24];
+    buf[0] = '\0';
+    if (!plane_pos_info(p, key, &i)) {
+        return buf;
+    }
+    const int out = outer_of(i.name);
+    (void)snprintf(buf, n, "%s%s%s",
+                   pl_group_name(plane_group(key), group, sizeof(group)),
+                   out != 0 ? " " : "",
+                   (out > 0) ? TR(PL_OUTER) : (out < 0) ? TR(PL_INNER) : "");
+    return buf;
+}
+
 const char *pl_port_text(const plane_t *p, unsigned port, char *buf,
                          size_t n)
 {
@@ -321,6 +342,11 @@ const char *pl_store_text(plane_st_t st)
     case PLANE_ST_FULL:    return TR(PL_E_FULL);
     case PLANE_ST_DENIED:  return TR(PL_E_DENIED);
     case PLANE_ST_EXISTS:  return TR(PL_E_EXISTS);
+    case PLANE_ST_CHANGED: return TR(PL_E_OTHER);
+    case PLANE_ST_LEFT:    return TR(PL_E_LEFT);
+    case PLANE_ST_UNSURE:  return TR(PL_E_UNSURE);
+    case PLANE_ST_TWICE:   return TR(PL_E_TWICE);
+    case PLANE_ST_DAMAGED: return TR(PL_E_DAMAGED);
     default:               return TR(PL_E_WRITE);
     }
 }

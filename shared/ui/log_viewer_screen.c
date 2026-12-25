@@ -41,6 +41,7 @@
 #include "card_tree.h"
 #include "fm_rules.h"
 #include "log_name.h"
+#include "plane_file.h"
 #include "settings.h"
 #include "ui_screen.h"
 #include "ui_tabs.h"
@@ -174,6 +175,8 @@ const char *log_viewer_tab_dir(log_viewer_tab_t tab)
     case LOG_TAB_BENCH:
         return card_folder_use(settings_text(SET_TEXT_LOG_AUTO_DIR),
                                CARD_AUTO_LOGS, dirs[1], sizeof(dirs[1]));
+    case LOG_TAB_PLANES:
+        return s.plane[0] != '\0' ? s.plane : CARD_PLANES;
     case LOG_TAB_ROOT:
     default:
         return CARD_ROOT;
@@ -222,11 +225,14 @@ unsigned lv_mounts_now(void)
 
 /**
  * @brief Whether the volume is another than the one the page was read from.
+ * @return true when it is
  */
 static bool volume_changed(void)
 {
     return strcmp(s.volume, lv_volume_now()) != 0 || s.mounts != lv_mounts_now();
 }
+
+static void select_name(const char *name);
 
 /*
  * The entry on the page that log_name_rank() puts first (@p sign 1) or last
@@ -247,6 +253,10 @@ const char *lv_page_edge(int sign)
 /**
  * @brief One walk of the directory for the page @p dir and @p key name, of at most
  * @p cap entries.
+ * @param dir which side of @p key the page is on
+ * @param key the name at the page's edge; "" or NULL for the top
+ * @param cap the most entries
+ * @return the entries the folder holds, under 0 for no volume
  */
 static int list_once(log_page_dir_t dir, const char *key, int cap)
 {
@@ -375,7 +385,9 @@ void lv_read_page(log_page_dir_t dir, const char *key)
             best = i;
         }
     }
-    s.sel = best;
+    /* A plane's latest batch, as the newest run elsewhere. */
+    const bool plane = s.tab == LOG_TAB_PLANES && s.plane[0] != '\0';
+    s.sel = (best < 0 && plane && s.n_files > 0) ? 0 : best;
     log_viewer_invalidate();
 }
 
@@ -414,6 +426,21 @@ bool lv_can_prev(void)
 bool lv_can_next(void)
 {
     return lv_paged() && s.first + s.n_files < s.n_card;
+}
+
+bool lv_plane_up(void)
+{
+    if (s.tab != LOG_TAB_PLANES || s.plane[0] == '\0') {
+        return false;
+    }
+    char name[LOG_VIEWER_NAME_MAX];
+    snprintf(name, sizeof(name), "%.*s", (int)sizeof(name) - 1,
+             s.plane + sizeof(CARD_PLANES));
+    s.plane[0] = '\0';
+    lv_quiet();
+    log_viewer_refresh();
+    select_name(name);
+    return true;
 }
 
 void log_viewer_browse_title(char *out, size_t n)
@@ -467,7 +494,11 @@ bool lv_delete_shut(ui_text_id_t *why)
 bool lv_delete_target(void)
 {
     return s.io.remove != NULL && s.sel >= 0 && s.sel < s.n_files
-           && !s.files[s.sel].is_dir;
+           && !s.files[s.sel].is_dir
+           /* A plane goes on PLANE's own page, never without its batches. */
+           && !(s.tab == LOG_TAB_PLANES
+                && log_name_case_cmp(s.files[s.sel].name, PLANE_FILE_NAME)
+                       == 0);
 }
 
 /* DELETE is offered for that file while the write gate is open. */
@@ -552,16 +583,19 @@ int lv_bar_scroll_at(int top)
 
 /* The tabs as the header row shows them, left to right: the id of each. */
 const log_viewer_tab_t lv_tab_at[LOG_TAB_COUNT] = {
-    LOG_TAB_ROOT, LOG_TAB_USER, LOG_TAB_BENCH,
+    LOG_TAB_ROOT, LOG_TAB_USER, LOG_TAB_BENCH, LOG_TAB_PLANES,
 };
 
 /** @brief The tabs' labels, in that order. */
 static const ui_text_id_t k_tab_text[LOG_TAB_COUNT] = {
-    TX_LOG_TAB_ROOT, TX_LOG_TAB_USER, TX_LOG_TAB_BENCH,
+    TX_LOG_TAB_ROOT, TX_LOG_TAB_USER, TX_LOG_TAB_BENCH, TX_LOG_TAB_PLANES,
 };
 
 /**
  * @brief The position in the header row of the tab with id @p tab.
+ * @param tab the tab's id
+ * @return the position from the left, from 0; 0 for an id the row does not
+ *         have
  */
 static int tab_pos(log_viewer_tab_t tab)
 {
@@ -612,9 +646,25 @@ void log_viewer_set_tab(log_viewer_tab_t tab)
         return;
     }
     s.tab = tab;
+    s.plane[0] = '\0';
     s.tabs.selected = tab_pos(tab);
     lv_quiet();
     lv_read_page(LOG_PAGE_FROM, "");
+}
+
+void log_viewer_plane_moved(void)
+{
+    if (s.tab != LOG_TAB_PLANES) {
+        return;
+    }
+    /* No row of a folder that is gone; the way in reads the card anew. */
+    s.plane[0] = '\0';
+    s.n_files = 0;
+    s.n_card = 0;
+    s.first = 0;
+    s.sel = -1;
+    s.scroll = 0;
+    log_viewer_invalidate();
 }
 
 log_viewer_show_t log_viewer_show(log_viewer_tab_t tab, const char *name,
@@ -655,7 +705,7 @@ log_viewer_show_t log_viewer_show_in(log_viewer_tab_t tab, const char *dir,
     if (dir == NULL || dir[0] == '\0') {
         return LOG_SHOW_NOT_LISTED;
     }
-    if (strlen(dir) >= sizeof(s.open_dir)) {
+    if (strlen(dir) >= CARD_RUN_DIR_MAX) {
         return LOG_SHOW_DIR_LONG;
     }
     s.pin = dir;
@@ -857,7 +907,7 @@ static bool back(void)
         s.view = VIEW_BROWSE;
         return true;
     }
-    return false;
+    return lv_plane_up();
 }
 
 /**

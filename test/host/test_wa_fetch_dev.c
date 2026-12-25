@@ -21,7 +21,7 @@
 #include "greatest.h"
 
 #include "fw_fixture.h"
-#include "fw_sha256.h"
+#include "base_sha256.h"
 #include "prn_bundle.h"
 #include "wa_fetch.h"
 
@@ -229,13 +229,13 @@ static void make_release(bool right_hash)
     fw_fix_t f = fw_fix_default();
     f.version = "0.23.16";
     g_img_n = fw_fix_make(&f, g_img);
-    uint8_t h[FW_SHA256_BYTES];
-    fw_sha256(g_img, g_img_n, h);
+    uint8_t h[BASE_SHA256_BYTES];
+    base_sha256(g_img, g_img_n, h);
     if (!right_hash) {
         h[5] ^= 0x01u;
     }
-    char hex[2u * FW_SHA256_BYTES + 1u];
-    for (unsigned i = 0; i < FW_SHA256_BYTES; ++i) {
+    char hex[2u * BASE_SHA256_BYTES + 1u];
+    for (unsigned i = 0; i < BASE_SHA256_BYTES; ++i) {
         snprintf(hex + 2u * i, 3u, "%02x", h[i]);
     }
     snprintf(g_sums_text, sizeof(g_sums_text),
@@ -683,10 +683,10 @@ TEST_CASE(the_printer_bundle_downloads_by_its_name_into_its_slot)
     static const char k_body[] = "rcbench printers, bundle 1, release "
                                  "v0.23.16\nend-bundle\n";
     const uint32_t n = (uint32_t)(sizeof(k_body) - 1u);
-    uint8_t h[FW_SHA256_BYTES];
-    fw_sha256(k_body, n, h);
-    char hex[2u * FW_SHA256_BYTES + 1u];
-    for (unsigned i = 0; i < FW_SHA256_BYTES; ++i) {
+    uint8_t h[BASE_SHA256_BYTES];
+    base_sha256(k_body, n, h);
+    char hex[2u * BASE_SHA256_BYTES + 1u];
+    for (unsigned i = 0; i < BASE_SHA256_BYTES; ++i) {
         snprintf(hex + 2u * i, 3u, "%02x", h[i]);
     }
     snprintf(g_sums_text, sizeof(g_sums_text),

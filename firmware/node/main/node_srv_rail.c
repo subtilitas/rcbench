@@ -101,6 +101,7 @@ int nsr_note(const node_srv_view_t *v)
         case NODE_SRV_PW_NO_SUPPLY:     return NSR_N_NO_SUPPLY;
         case NODE_SRV_PW_SUPPLY_UNSET:  return NSR_N_SUP_UNSET;
         case NODE_SRV_PW_ON_BUSY:       return NSR_N_ON_BUSY;
+        case NODE_SRV_PW_GRANT:         return NSR_N_GRANT;
         default:                        return NSR_N_NO_PANEL;
         }
     case NODE_SRV_PWR_NACK: {

@@ -13,8 +13,13 @@
 _Static_assert(RCNODE_CONFIG_LEN <= BLEU_EVT_DATA, "CONFIG is one event");
 _Static_assert(RCNODE_CTL_MAX <= BLEU_WRITE_MAX, "NAME is one write");
 
-/** @brief The write's kinds the state follows. */
-enum { WR_NONE = 0, WR_ASK, WR_SET };
+/** @brief The kinds of a write.  No code uses them: ncl_t.wr, wr_set and
+ *         range_wr say which write is out. */
+enum {
+    WR_NONE = 0,  /**< no write */
+    WR_ASK,       /**< the question for CONFIG */
+    WR_SET        /**< a value set */
+};
 
 void ncl_link(ncl_t *n)
 {

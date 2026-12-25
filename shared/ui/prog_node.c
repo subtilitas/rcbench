@@ -8,6 +8,10 @@
 
 #include <stdio.h>
 
+#include "esc_wire_node.h"
+#include "esc_wire_panel.h"
+#include "hitec_panel.h"
+#include "kst_panel.h"
 #include "port_ref.h"
 #include "prog5v_box.h"
 #include "rcnode.h"
@@ -16,6 +20,7 @@
 #include "ui_text.h"
 #include "srvn_screen.h"
 #include "ui_board.h"
+#include "yge_panel.h"
 
 /** @brief The node half's last judgment, from the frame task. */
 typedef struct {
@@ -164,6 +169,20 @@ bool prog_node_port_on(void)
     const unsigned k = prog_node_k();
     const srv_view_t *v = view();
     return k != 0u && v != NULL && (v->f.port_on & (1u << (k - 1u))) != 0u;
+}
+
+void prog_node_off_pressed(void)
+{
+    if (kst_prog_connecting(kst_panel_model())
+        || hitec_prog_connecting(hitec_panel_model())) {
+        srvn_screen_port_off(prog_node_k());
+    }
+    if (esc_prog_connecting(esc_wire_panel_model())) {
+        srvn_screen_port_off(esc_wire_node_k(false));
+    }
+    if (yge_prog_connecting(yge_panel_model())) {
+        srvn_screen_port_off(esc_wire_node_k(true));
+    }
 }
 
 bool prog_node_ask(const char *who, uint16_t mv, char *line, size_t size,

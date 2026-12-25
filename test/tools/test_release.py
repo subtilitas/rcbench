@@ -7,6 +7,7 @@ SPDX-License-Identifier: MIT
 """
 
 import pathlib
+import re
 import subprocess
 
 import pytest
@@ -110,7 +111,8 @@ def test_a_bump_writes_the_places_and_leaves_the_rest(tree, capsys):
     assert "0.24.0-rc1.bin" in doc and "18 with v0.24.1-rc6." in doc
     out = capsys.readouterr().out
     assert 'CHANGELOG.md: the section "## 0.24.1-rc7 - ' in out
-    assert "docs/Size.md:1: the size: measure 0.24.1-rc7" in out
+    assert ("docs/Size.md:1: the size: ./rc build iomcu iomcu-rbmod "
+            "panel-release, then python3 tools/release.py size") in out
     assert 'docs/A.md:4: "up to v0.24.1-rc6 have": still true' in out
     assert "docs/A.md:5" not in out and "docs/A.md:3" not in out
     assert "release.py pages 0.24.1-rc7" in out
@@ -287,6 +289,124 @@ def test_the_repository_agrees_with_its_header(capsys):
     """Every place of the table is in the tree, at the tree's version."""
     assert rel.main(["--check"]) == 0, capsys.readouterr().out
     assert rel.main(["version"]) == 0
+
+
+def rc_since_fault(changelog, since):
+    """Say why DEVUPD_RC_SINCE is not the first release with a node's rc.
+
+    The entry stands under Unreleased until a release has it: every release
+    out is older than the constant then.  After that its section names it.
+    """
+    before, _, rest = changelog.partition(
+        "- UPDATES names the release candidate a sensor node runs")
+    if not rest:
+        return "CHANGELOG.md has no entry of the change"
+    section = re.findall(r"^## (\S+)", before, re.M)[-1]
+    if section != "Unreleased":
+        return "" if section == since else f"the change came with {section}"
+    newest = re.search(r"^## (\d\S*)", rest, re.M).group(1)
+    return "" if rel.key(newest) < rel.key(since) else \
+        f"{newest} is out without the change"
+
+
+def test_the_nodes_rc_names_its_first_release():
+    """DEVUPD_RC_SINCE, the texts and CHANGELOG.md name one release."""
+    text = rel.read(rel.ROOT, "shared/devupd/include/devupd.h")
+    got = re.search(r"DEVUPD_RC_SINCE \(\(fw_version_t\)\{ (\d+)u, (\d+)u, "
+                    r"(\d+)u, (\d+)u \}\)", text)
+    since = "%s.%s.%s" % got.groups()[:3] \
+        + (f"-rc{got[4]}" if got[4] != "0" else "")
+    assert not rc_since_fault(rel.read(rel.ROOT, "CHANGELOG.md"), since)
+    rows = [r for r in rel.table(rel.ROOT) if "DEVUPD_RC_SINCE" in r.reason]
+    assert rows
+    for row in rows:
+        assert re.findall(rel.VERSION, row.text) == [since], row
+
+
+@pytest.mark.parametrize("released, moved, fault", [
+    ("0.24.1-rc7", False, ""),
+    ("0.24.1-rc8", True, ""),
+    ("0.24.1-rc8", False, "0.24.1-rc8 is out without the change"),
+    ("0.24.1-rc9", True, "the change came with 0.24.1-rc9"),
+])
+def test_a_release_without_the_nodes_rc_is_named(released, moved, fault):
+    """A release tagged without the change, or another first one, fails."""
+    entry = "- UPDATES names the release candidate a sensor node runs, x.\n"
+    head = f"## {released} - 2026-12-26\n"
+    text = "## Unreleased\n" + (head + entry if moved else entry + head)
+    assert rc_since_fault(text, "0.24.1-rc8") == fault
+
+
+IMAGE_BYTES = 5_644_304
+SLOT_BYTES = 8_126_464
+
+
+@pytest.fixture(name="build")
+def fixture_build(tree, tmp_path, monkeypatch):
+    """A release build of the panel at 0.24.1-rc6, with the texts to write."""
+    put(tree, rel.TABLE, TABLE.replace(
+        "measured\tdocs/Size.md\tthe panel at {V} is\tthe size\n",
+        "measured\tdocs/Size.md\tthe panel at {V} is\tthe size\n"
+        "measured\tdocs/Size-de.md\tbei {V} hat\tthe size\n"))
+    put(tree, "docs/Size.md", "the panel at 0.24.1-rc4 is 5,272,800 bytes,\n"
+        "2,853,664 (35.1%) under the slot of 8,126,464. Next 1,000.\n")
+    put(tree, "docs/Size-de.md", "bei 0.24.1-rc4 hat 5 272 800 Bytes, "
+        "2 853 664\n(35,1%) unter dem Slot von 8 126 464.\n")
+    git(tree, "add", "-A")
+    folder = tmp_path / rel.RELEASE_BUILD
+    data = bytearray(IMAGE_BYTES)
+    data[0] = rel.c6_image.IMAGE_MAGIC
+    data[32:36] = rel.c6_image.DESC_MAGIC.to_bytes(4, "little")
+    data[48:58] = b"0.24.1-rc6"
+    (folder / "partition_table").mkdir(parents=True)
+    (folder / rel.image_slot.IMAGE).write_bytes(data)
+    (folder / rel.image_slot.TABLE).write_bytes(b"")
+    (folder / "CMakeCache.txt").write_text(
+        "RCBENCH_IOMCU_BIN:UNINITIALIZED=/a.bin\n"
+        "RCBENCH_IOMCU_RBMOD_BIN:UNINITIALIZED=/b.bin\n")
+    monkeypatch.setattr(rel.image_slot, "ota_slots", lambda _table: {
+        "ota_0": SLOT_BYTES, "ota_1": SLOT_BYTES})
+    return folder
+
+
+def test_the_size_goes_into_both_languages(tree, build, capsys):
+    """Each page keeps its own marks and line ends."""
+    assert build.is_dir()
+    assert rel.main(["size"], tree) == 0
+    assert (tree / "docs/Size.md").read_text() == (
+        "the panel at 0.24.1-rc6 is 5,644,304 bytes,\n"
+        "2,482,160 (30.5%) under the slot of 8,126,464. Next 1,000.\n")
+    assert (tree / "docs/Size-de.md").read_text() == (
+        "bei 0.24.1-rc6 hat 5 644 304 Bytes, 2 482 160\n"
+        "(30,5%) unter dem Slot von 8 126 464.\n")
+    assert rel.main(["size"], tree) == 0
+    assert "holds docs/Size.md" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("path, old, new, why", [
+    ("CMakeCache.txt", "=/b.bin", "=", "carries no RCBENCH_IOMCU_RBMOD_BIN"),
+    ("CMakeCache.txt", "RCBENCH_IOMCU_BIN:UNINITIALIZED=/a.bin\n", "",
+     "carries no RCBENCH_IOMCU_BIN"),
+    ("rcbench-panel.bin", "0.24.1-rc6", "0.24.1-rc5", "holds 0.24.1-rc5"),
+])
+def test_the_size_of_another_image_is_refused(tree, build, capsys, path, old,
+                                              new, why):
+    """Neither an old build nor one without the IOmcu images is measured."""
+    data = (build / path).read_bytes()
+    assert old.encode() in data
+    (build / path).write_bytes(data.replace(old.encode(), new.encode()))
+    before = files(tree)
+    assert rel.main(["size"], tree) == 1
+    assert why in capsys.readouterr().err
+    assert files(tree) == before
+
+
+def test_the_repository_holds_the_figures_size_writes():
+    """The measured texts of the docs are of the form it reads."""
+    texts, _ = rel.scan(rel.ROOT, rel.table(rel.ROOT))
+    found = [t.path for t in texts for _, end, row in t.kept
+             if row.kind == "measured" and rel.FIGURES.match(t.text, end)]
+    assert sorted(found) == ["docs/Performance-de.md", "docs/Performance.md"]
 
 
 def test_the_screens_exist_in_the_renderer():

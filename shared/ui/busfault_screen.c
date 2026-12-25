@@ -207,8 +207,11 @@ void busfault_screen_refresh(const busfault_report_t *r)
     s.r = *r;
 }
 
-/** @brief The offer arrived or went: the foot, the heading and the list
- *         change, a hold in progress and a hint showing go. */
+/**
+ * @brief The offer arrived or went: the foot, the heading and the list
+ *        change, a hold in progress and a hint showing go.
+ * @param back true while the link answers again and RECONNECT is offered
+ */
 static void set_back(bool back)
 {
     if (back == s.back) {
@@ -287,15 +290,17 @@ static bool tap_leaves(void)
 /* ------------------------------------------------------------ what to say */
 
 /*
- * One line of what the verdict means, in the operator's terms rather than:
+ * One line of what the verdict means, in the operator's terms rather than
  * the controller's.  can_selftest_text() says what the test saw; this says
  * what it is.
  */
 /**
- * @brief The heading, which is the phrase an operator repeats when they ask somebody:
- * about it.  For a link that dropped it is the controller's own state: the
- * wire carried frames a moment ago, so what happened since is this end's
- * business and not the bench's.
+ * @brief The heading for a link that dropped, the phrase an operator repeats
+ *        when they ask somebody about it.  It is the controller's own state:
+ *        the wire carried frames a moment ago, so what happened since is this
+ *        end's business and not the bench's.
+ * @param b what the controller does
+ * @return the heading, in the language showing
  */
 static const char *bus_text(busfault_bus_t b)
 {
@@ -312,6 +317,8 @@ static const char *bus_text(busfault_bus_t b)
 /**
  * @brief The same state as one word, for the column: the heading already carries
  * the sentence, and a column that repeats it says nothing twice.
+ * @param b what the controller does
+ * @return the word
  */
 static const char *bus_word(busfault_bus_t b)
 {
@@ -325,7 +332,11 @@ static const char *bus_word(busfault_bus_t b)
     }
 }
 
-/** @brief Gives the meaning of a bus state, for the left column. */
+/**
+ * @brief Gives the meaning of a bus state, for the left column.
+ * @param b what the controller does
+ * @return the text, in the language showing
+ */
 static const char *bus_meaning(busfault_bus_t b)
 {
     switch (b) {
@@ -338,7 +349,12 @@ static const char *bus_meaning(busfault_bus_t b)
     }
 }
 
-/** @brief Lists what to check for a bus state, cheapest first. */
+/**
+ * @brief Lists what to check for a bus state, cheapest first.
+ * @param b what the controller does
+ * @param out takes the lines, in the language showing
+ * @return how many lines, 3
+ */
 static int bus_checks(busfault_bus_t b, const char *out[LIST_MAX])
 {
     switch (b) {
@@ -363,7 +379,11 @@ static int bus_checks(busfault_bus_t b, const char *out[LIST_MAX])
     }
 }
 
-/** @brief Gives the meaning of a self-test verdict, for the left column. */
+/**
+ * @brief Gives the meaning of a self-test verdict, for the left column.
+ * @param v the verdict
+ * @return the text, "" for a verdict that is no fault
+ */
 static const char *meaning_of(can_selftest_verdict_t v)
 {
     switch (v) {
@@ -376,13 +396,16 @@ static const char *meaning_of(can_selftest_verdict_t v)
 }
 
 /**
- * @brief What to check, cheapest first: a list that starts with the meter is a list:
- * nobody finishes.
+ * @brief What to check, cheapest first: a list that starts with the meter is a
+ *        list nobody finishes.
  *
  * Terminators are last under SILENT and first under CORRUPT on purpose. A bus
  * with no terminator at all usually still carries frames over half a metre;
  * one with a terminator missing reflects, and reflection is what alters a
  * frame rather than stopping it.
+ * @param v the verdict
+ * @param out takes the lines, in the language showing
+ * @return how many lines, 0 for a verdict that is no fault
  */
 static int checks_for(can_selftest_verdict_t v, const char *out[LIST_MAX])
 {
@@ -560,6 +583,9 @@ static void tick(float dt_s)
 /**
  * @brief The bytes of the next line of @p at that fit @p cells: up to the last
  * space in it, or the whole width where no space falls after its start.
+ * @param at the text from the line's start
+ * @param cells the line's width, cells
+ * @return the bytes, without the space the line ends on
  */
 static size_t line_len(const char *at, int cells)
 {

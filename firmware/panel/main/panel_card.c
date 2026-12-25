@@ -59,7 +59,12 @@ typedef struct {
     unsigned files;  /**< Files the walk found, kept or not. */
 } esc_card_t;
 
-/** @brief storage_walk()'s callback: collect one entry's name. */
+/**
+ * @brief storage_walk()'s callback: count one file and keep its name while
+ *        there is room; a folder is left out.
+ * @param entry the entry, borrowed for the call
+ * @param ctx the esc_card_t that collects
+ */
 static void esc_card_take(const storage_entry_t *entry, void *ctx)
 {
     esc_card_t *c = (esc_card_t *)ctx;
@@ -265,7 +270,7 @@ atomic_uint s_test_open_txt;
  *        the card's root, set by the viewer before each call
  *        (log_viewer_io_t.folder). The task that renders' own.
  */
-static char s_card_dir[CARD_RUN_DIR_MAX];
+static char s_card_dir[CARD_PLANE_DIR_MAX];
 
 /**
  * @brief The folder last set did not fit s_card_dir: nothing is listed,
@@ -285,16 +290,18 @@ static unsigned s_card_mount;
 /**
  * @brief Room for a listed file's whole path below s_card_dir:
  *        "/sdcard/USER/LOGS/<name>".  sizeof the mount point takes its "/"
- *        after it, CARD_RUN_DIR_MAX the folder and its "/", STORAGE_NAME_MAX
- *        the longest name the listing keeps and the terminator: 104 bytes.  A path
+ *        after it, CARD_PLANE_DIR_MAX the folder and its "/", STORAGE_NAME_MAX
+ *        the longest name the listing keeps and the terminator: 140 bytes.  A path
  *        cut short would open or delete nothing, or another file.
  */
-#define CARD_PATH_MAX (sizeof(STORAGE_MOUNT_POINT) + CARD_RUN_DIR_MAX \
+#define CARD_PATH_MAX (sizeof(STORAGE_MOUNT_POINT) + CARD_PLANE_DIR_MAX \
                        + STORAGE_NAME_MAX)
 
 /**
  * @brief Whether @p name in the viewer's folder is a file the logger is still
  *        writing, by the marks of that folder (log_marks_busy()).
+ * @param name the file's name in s_card_dir
+ * @return true when it must be neither opened nor deleted
  */
 static bool card_busy(const char *name)
 {
@@ -308,6 +315,9 @@ static bool card_busy(const char *name)
 /**
  * @brief log_viewer_io_t's folder hook: set the folder the viewer lists,
  *        opens in and deletes from.
+ * @param dir a path from the card's root; "" or NULL is the root.  One longer
+ *        than s_card_dir holds makes every open and delete refuse
+ * @param ctx unused
  */
 static void card_folder(const char *dir, void *ctx)
 {
@@ -326,6 +336,9 @@ static void card_folder(const char *dir, void *ctx)
 /**
  * @brief log_viewer_io_t's written hook: the files the logger has created
  *        since the start, and the tab of the last one.
+ * @param tab receives the LOGS tab of the last file created; may be NULL
+ * @param ctx unused
+ * @return the count
  */
 static unsigned card_written(log_viewer_tab_t *tab, void *ctx)
 {
@@ -504,6 +517,12 @@ static int card_list(log_viewer_file_t *out, int max_entries,
 /**
  * @brief log_viewer_io_t's open hook: open a listed name as a rewindable
  *        source; refused for the run the logger has open.
+ * @param name the file's name in s_card_dir
+ * @param src receives the source; its file is s_card_file
+ * @param ctx unused
+ * @return true when it is open, with the volume held until card_close(); false
+ *         for a file being written, a card changed since the list, or a failed
+ *         open
  */
 static bool card_open(const char *name, log_source_t *src, void *ctx)
 {
@@ -553,7 +572,10 @@ static bool card_open(const char *name, log_source_t *src, void *ctx)
     return true;
 }
 
-/** @brief log_viewer_io_t's close hook: close the file card_open() opened. */
+/**
+ * @brief log_viewer_io_t's close hook: close the file card_open() opened.
+ * @param ctx unused
+ */
 static void card_close(void *ctx)
 {
     (void)ctx;
@@ -563,7 +585,12 @@ static void card_close(void *ctx)
     }
 }
 
-/** @brief log_viewer_io_t's volume hook: the card's name for the header. */
+/**
+ * @brief log_viewer_io_t's volume hook: the card's name for the header.
+ * @param ctx unused
+ * @return the name in a static buffer, overwritten by the next call; "" with
+ *         no volume mounted
+ */
 static const char *card_volume(void *ctx)
 {
     (void)ctx;
@@ -573,14 +600,22 @@ static const char *card_volume(void *ctx)
     return name;
 }
 
-/** @brief log_viewer_io_t's card hook: what the slot holds. */
+/**
+ * @brief log_viewer_io_t's card hook: what the slot holds.
+ * @param ctx unused
+ * @return storage_card_state()
+ */
 static card_state_t card_state(void *ctx)
 {
     (void)ctx;
     return storage_card_state();
 }
 
-/** @brief log_viewer_io_t's mounts hook: the mount count. */
+/**
+ * @brief log_viewer_io_t's mounts hook: the mount count.
+ * @param ctx unused
+ * @return the mounts since the start, storage_mount_count()
+ */
 static unsigned card_mounts(void *ctx)
 {
     (void)ctx;
@@ -598,6 +633,10 @@ static unsigned card_mounts(void *ctx)
  * And refused for anything that is not a plain name in the viewer's folder:
  * the viewer only ever lists those, so a separator here is a caller defect
  * and not a path to follow.
+ * @param name the file's name in s_card_dir
+ * @param ctx unused
+ * @return true when the file is deleted; a report that stays behind does not
+ *         change that
  */
 static bool card_remove(const char *name, void *ctx)
 {
@@ -655,6 +694,8 @@ static bool card_remove(const char *name, void *ctx)
 /**
  * @brief log_viewer_io_t's logging hook: whether the logger has a run, a
  *        test's CSV or a report open, in any folder.
+ * @param ctx unused
+ * @return true while one is open
  */
 static bool card_logging(void *ctx)
 {
@@ -738,8 +779,10 @@ void kst_record_write(void)
 }
 
 /**
- * @brief @p path into s_kst_file.  False for no file; @p len is 0 for a file
- *        that does not read.
+ * @brief Read the file @p path into s_kst_file, terminated.
+ * @param path the file's full path
+ * @param len receives the bytes read; 0 for a file that does not read
+ * @return false when the file does not open, with @p len untouched
  */
 static bool kst_record_read(const char *path, size_t *len)
 {
@@ -756,8 +799,11 @@ static bool kst_record_read(const char *path, size_t *len)
 }
 
 /**
- * @brief s_kst_file to the model: at the start, or from a card mounted later,
- *        where a record the model holds already stands.
+ * @brief Give the text in s_kst_file to the model: at the start, or from a
+ *        card mounted later, where a record the model holds already stands.
+ * @param late true for a card mounted after the start
+ * @param len the text's length in bytes
+ * @return true when the model took it
  */
 static bool kst_record_use(bool late, size_t len)
 {
@@ -785,7 +831,10 @@ void kst_record_load(bool late)
     storage_release();
 }
 
-/** @brief kst_record_load() with the volume held. */
+/**
+ * @brief kst_record_load() with the volume held.
+ * @param late true for a card mounted after the start
+ */
 static void kst_record_load_held(bool late)
 {
     size_t len = 0;

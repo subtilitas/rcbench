@@ -58,14 +58,18 @@ without the ARM card.
 | ACCEPT card | the panel, once a screen needs the page tunnel ([The panel's ACCEPT](Nodes-servo.md#the-panels-accept)) | accepts the link and arms nothing |
 
 The page tunnel reads and writes the node IOmcu's pages. It answers
-reads on a link that took a hold on either card, until the link ends.
-Its writes and every ON need the node's latch clear as well: after a
-STOP or PANEL LOST only a hold on a card ends the latch.
+reads on an accepted link, until the link ends. Its writes and every ON
+need the node's latch clear as well.
+
+An RSN9 accepts a paired panel by itself while APP MODE is on, on a new link and
+after a STOP, once the panel's STOP is reset. With APP MODE off, and on an older
+node, a 2s hold on the node's ACCEPT card accepts the link and ends the latch.
+Accepting switches nothing on.
 
 OUTPUTS, every SERVO function screen on a node port (LIVE, SWEEP,
 RUDDER, TEST, LIMIT RUN, RUDDER AUTO, KST, HITEC), SERVO NODE's TEST
-and BUS tabs, and MOTOR & ESC's ESC wire and YGE pages ask the ACCEPT
-card themselves, one ask while the screen needs the node. SERVO NODE's
+and BUS tabs, and MOTOR & ESC's ESC wire and YGE pages ask for ACCEPT
+themselves, one ask while the screen needs the node. SERVO NODE's
 other tabs ask none.
 
 ## Screens with node ports
@@ -90,13 +94,13 @@ other tabs ask none.
 
 | Task | On the panel | On the node |
 | --- | --- | --- |
-| Bind a node port | OUTPUTS, segment `SERVO NODE`, a tap on S1 to S9, the node SAFE | the ACCEPT card's hold |
-| LIVE, SWEEP or RUDDER | target `NODE S3`; the port's SOURCE BENCH (a tap on the PORT row); the node's rail and the port on (SERVO NODE > POWER, 2s holds); ARM's 2s hold | the ACCEPT card's hold, unless the link holds one; the ARM card's hold within 10s |
-| LIMIT RUN or RUDDER AUTO | target `NODE S3`; the port's SOURCE BENCH (SERVO NODE > CHANNELS); `PROG PORT` ticked for the port in place of SERVO PWM (OUTPUTS, segment `SERVO NODE`); the node's rail at 4.90 to 5.10V (SERVO NODE > POWER); `HOLD 2s: ARM + START` | the ACCEPT card's hold, unless the link holds one; one RUN card hold for the whole run |
-| TEST of up to 9 servos | SERVO NODE > TEST, `HOLD 2s: ARM + START` | the ACCEPT card's hold, unless the link holds one; the ARM card's hold within 10s |
-| Read or write a KST or Hitec servo | `PROG PORT` ticked for the port (OUTPUTS, segment `SERVO NODE`); target `NODE S3`, CONNECT | the ACCEPT card's hold |
-| Program an ESC | PROGRAM's ESC wire or YGE page, PORT `NODE S3`, CONNECT's 2s hold | the ACCEPT card's hold |
-| Read all 9 servos | SERVO NODE > BUS, `HOLD 2s: READ ALL 9` | the ACCEPT card's hold, unless the link holds one |
+| Bind a node port | OUTPUTS, segment `SERVO NODE`, a tap on S1 to S9, the node SAFE | the ACCEPT card's hold with APP MODE off or on an older node |
+| LIVE, SWEEP or RUDDER | target `NODE S3`; the port's SOURCE BENCH (a tap on the PORT row); the node's rail and the port on (SERVO NODE > POWER, 2s holds); ARM's 2s hold | the ACCEPT card's hold with APP MODE off or on an older node, unless the link holds one; the ARM card's hold within 10s |
+| LIMIT RUN or RUDDER AUTO | target `NODE S3`; the port's SOURCE BENCH (SERVO NODE > CHANNELS); `PROG PORT` ticked for the port in place of SERVO PWM (OUTPUTS, segment `SERVO NODE`); the node's rail at 4.90 to 5.10V (SERVO NODE > POWER); `HOLD 2s: ARM + START` | the ACCEPT card's hold with APP MODE off or on an older node, unless the link holds one; one RUN card hold for the whole run |
+| TEST of up to 9 servos | SERVO NODE > TEST, `HOLD 2s: ARM + START` | the ACCEPT card's hold with APP MODE off or on an older node, unless the link holds one; the ARM card's hold within 10s |
+| Read or write a KST or Hitec servo | `PROG PORT` ticked for the port (OUTPUTS, segment `SERVO NODE`); target `NODE S3`, CONNECT | the ACCEPT card's hold with APP MODE off or on an older node |
+| Program an ESC | PROGRAM's ESC wire or YGE page, PORT `NODE S3`, CONNECT's 2s hold | the ACCEPT card's hold with APP MODE off or on an older node |
+| Read all 9 servos | SERVO NODE > BUS, `HOLD 2s: READ ALL 9` | the ACCEPT card's hold with APP MODE off or on an older node, unless the link holds one |
 | The node's pass-through, the rail and ports by hand | SERVO NODE's `HOLD 2s: ARM NODE`, or Arm node on SETUP > WIRELESS > SERVO NODE; then POWER's ONs, 2s holds | the ARM card's hold within 10s |
 
 SERVO NODE's ONs (RAIL ON, a port's ON, a raise of the set point) are

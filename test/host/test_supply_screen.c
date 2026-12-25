@@ -263,14 +263,16 @@ TEST_CASE(leaving_under_a_press_on_output_off_sends_the_off)
     CHECK(!supply_screen_poll_cmd(NULL));
 }
 
-/* An output this screen did not switch on -- on at the start, or another
- * screen's -- stays on when it is left; a hold toward ON is dropped. */
+/* Another screen's output stays on when this one is left; one on that nobody
+ * owns goes off; a hold toward ON is dropped. */
 TEST_CASE(leaving_keeps_an_output_it_did_not_switch_on_and_drops_the_hold)
 {
     fresh();
     supply_screen_set_output(true);
     scr->leave();
-    CHECK(!supply_screen_poll_cmd(NULL));
+    supply_cmd_t gone;
+    CHECK(supply_screen_poll_cmd(&gone));
+    CHECK(gone.off && !gone.on);
 
     fresh();
     supply_screen_ask_on(SUPPLY_BY_SERVO);
@@ -461,7 +463,7 @@ TEST_CASE(an_off_owed_under_a_held_port_goes_when_the_port_lets_go)
         supply_screen_ask_on(SUPPLY_BY_SERVO);
         drain();
         supply_screen_set_output(true);
-        supply_screen_set_port_held(true);
+        supply_screen_set_held(SUPPLY_HOLD_KST, true);
         supply_screen_left(SUPPLY_BY_SERVO);
         CHECK(!supply_screen_poll_cmd(NULL));
         CHECK(supply_screen_off_owed());
@@ -478,7 +480,7 @@ TEST_CASE(an_off_owed_under_a_held_port_goes_when_the_port_lets_go)
             CHECK(supply_screen_off_owed());
             CHECK_EQ(supply_screen_owner(), SUPPLY_BY_SERVO);
         }
-        supply_screen_set_port_held(false);
+        supply_screen_set_held(SUPPLY_HOLD_KST, false);
         if (k != 1) {
             CHECK(supply_screen_poll_cmd(&c));
             CHECK(c.off);
@@ -493,11 +495,11 @@ TEST_CASE(an_off_owed_under_a_held_port_goes_when_the_port_lets_go)
     supply_screen_ask_on(SUPPLY_BY_SERVO);
     drain();
     supply_screen_set_output(true);
-    supply_screen_set_port_held(true);
+    supply_screen_set_held(SUPPLY_HOLD_KST, true);
     supply_screen_left(SUPPLY_BY_SERVO);
     supply_screen_entered(SUPPLY_BY_SUPPLY);
     CHECK(supply_screen_off_owed());
-    supply_screen_set_port_held(false);
+    supply_screen_set_held(SUPPLY_HOLD_KST, false);
     CHECK(supply_screen_poll_cmd(&c));
     CHECK(c.off);
 }
@@ -605,14 +607,14 @@ TEST_CASE(an_on_taken_before_the_port_held_is_owed_its_off)
     fresh();
     supply_screen_ask_on(SUPPLY_BY_SERVO);
     drain();
-    supply_screen_set_port_held(true);
+    supply_screen_set_held(SUPPLY_HOLD_KST, true);
     CHECK_EQ(supply_screen_owner(), SUPPLY_BY_SERVO);
     supply_screen_left(SUPPLY_BY_SERVO);
     CHECK(supply_screen_off_owed());
     CHECK(!supply_screen_poll_cmd(&c));         /* nothing under the port */
     supply_screen_set_output(true);
     CHECK(supply_screen_off_owed());
-    supply_screen_set_port_held(false);
+    supply_screen_set_held(SUPPLY_HOLD_KST, false);
     CHECK(supply_screen_poll_cmd(&c));
     CHECK(c.off && !c.on);
     CHECK_EQ(supply_screen_owner(), SUPPLY_BY_NONE);
@@ -622,13 +624,13 @@ TEST_CASE(an_on_taken_before_the_port_held_is_owed_its_off)
     fresh();
     supply_screen_ask_on(SUPPLY_BY_SERVO);
     drain();
-    supply_screen_set_port_held(true);
+    supply_screen_set_held(SUPPLY_HOLD_KST, true);
     supply_screen_left(SUPPLY_BY_SERVO);
     CHECK(!supply_screen_poll_cmd(&c));
     supply_screen_set_on_coming(false);
     CHECK(supply_screen_poll_cmd(&c));
     CHECK(c.off && !c.on);
-    supply_screen_set_port_held(false);
+    supply_screen_set_held(SUPPLY_HOLD_KST, false);
     CHECK(supply_screen_poll_cmd(&c));
     CHECK(c.off && !c.on);
     CHECK_EQ(supply_screen_owner(), SUPPLY_BY_NONE);
@@ -637,14 +639,14 @@ TEST_CASE(an_on_taken_before_the_port_held_is_owed_its_off)
      * cut the same way. */
     fresh();
     supply_screen_ask_on(SUPPLY_BY_SERVO);
-    supply_screen_set_port_held(true);
+    supply_screen_set_held(SUPPLY_HOLD_KST, true);
     CHECK_EQ(supply_screen_owner(), SUPPLY_BY_NONE);
     supply_screen_left(SUPPLY_BY_SERVO);
     CHECK(supply_screen_off_owed());
     supply_screen_set_on_coming(false);
     CHECK(supply_screen_poll_cmd(&c));
     CHECK(c.off && !c.on);
-    supply_screen_set_port_held(false);
+    supply_screen_set_held(SUPPLY_HOLD_KST, false);
     CHECK(supply_screen_poll_cmd(&c));
     CHECK(!supply_screen_off_owed());
 }
@@ -661,13 +663,13 @@ TEST_CASE(the_owner_stands_over_a_sessions_power_cycle)
         supply_screen_ask_on(SUPPLY_BY_SERVO);
         drain();
         supply_screen_set_output(true);
-        supply_screen_set_port_held(true);
+        supply_screen_set_held(SUPPLY_HOLD_KST, true);
         supply_screen_set_output(false);
         CHECK_EQ(supply_screen_owner(), SUPPLY_BY_SERVO);
         if (back_on != 0) {
             supply_screen_set_output(true);
         }
-        supply_screen_set_port_held(false);
+        supply_screen_set_held(SUPPLY_HOLD_KST, false);
         supply_screen_set_output(back_on != 0);
         CHECK_EQ(supply_screen_owner(), SUPPLY_BY_SERVO);
         supply_screen_left(SUPPLY_BY_SERVO);
@@ -682,20 +684,20 @@ TEST_CASE(the_owner_stands_over_a_sessions_power_cycle)
     supply_screen_ask_on(SUPPLY_BY_SERVO);
     drain();
     supply_screen_set_output(true);
-    supply_screen_set_page_held(true);
+    supply_screen_set_held(SUPPLY_HOLD_PAGE, true);
     supply_screen_set_output(false);
     CHECK_EQ(supply_screen_owner(), SUPPLY_BY_NONE);
-    supply_screen_set_page_held(false);
+    supply_screen_set_held(SUPPLY_HOLD_PAGE, false);
     /* The carrier's sessions run on PROG 5V and hold no PD mini. */
     fresh();
     supply_screen_set_ports_own(true);
     supply_screen_ask_on(SUPPLY_BY_SERVO);
     drain();
     supply_screen_set_output(true);
-    supply_screen_set_port_held(true);
+    supply_screen_set_held(SUPPLY_HOLD_KST, true);
     supply_screen_set_output(false);
     CHECK_EQ(supply_screen_owner(), SUPPLY_BY_NONE);
-    supply_screen_set_port_held(false);
+    supply_screen_set_held(SUPPLY_HOLD_KST, false);
     supply_screen_set_ports_own(false);
 }
 
@@ -708,13 +710,13 @@ TEST_CASE(an_on_on_its_way_keeps_the_off_owed_until_the_release)
     fresh();
     supply_screen_ask_on(SUPPLY_BY_SERVO);
     drain();
-    supply_screen_set_port_held(true);
+    supply_screen_set_held(SUPPLY_HOLD_KST, true);
     supply_screen_left(SUPPLY_BY_SERVO);
     supply_screen_set_output(false);
     CHECK(!supply_screen_poll_cmd(&c));
     supply_screen_set_output(true);
     CHECK(!supply_screen_poll_cmd(&c));
-    supply_screen_set_port_held(false);
+    supply_screen_set_held(SUPPLY_HOLD_KST, false);
     CHECK(supply_screen_poll_cmd(&c));
     CHECK(c.off && !c.on);
 }
@@ -732,11 +734,11 @@ TEST_CASE(a_connect_given_up_does_not_cut_the_next_session)
     supply_screen_ask_on(SUPPLY_BY_SERVO);
     drain();
     supply_screen_set_output(true);
-    supply_screen_set_port_held(true);
+    supply_screen_set_held(SUPPLY_HOLD_KST, true);
     supply_screen_left(SUPPLY_BY_SERVO);
     supply_screen_set_output(true);
     CHECK(!supply_screen_poll_cmd(&c));
-    supply_screen_set_port_held(false);
+    supply_screen_set_held(SUPPLY_HOLD_KST, false);
     CHECK(supply_screen_poll_cmd(&c));
     CHECK(c.off && !c.on);
 }
@@ -753,7 +755,7 @@ TEST_CASE(an_off_owed_goes_once_in_each_hold)
         drain();
         for (int k = 0; k < 2; ++k) {
             supply_screen_set_output(true);
-            supply_screen_set_port_held(true);
+            supply_screen_set_held(SUPPLY_HOLD_KST, true);
             supply_screen_left(SUPPLY_BY_SERVO);
             if (given_up != 0) {
                 supply_screen_give_up();
@@ -765,7 +767,7 @@ TEST_CASE(an_off_owed_goes_once_in_each_hold)
             CHECK(!supply_screen_poll_cmd(&c));
             supply_screen_entered(SUPPLY_BY_SERVO);
             supply_screen_set_output(true);
-            supply_screen_set_port_held(false);
+            supply_screen_set_held(SUPPLY_HOLD_KST, false);
             CHECK(!supply_screen_poll_cmd(&c));
         }
     }
@@ -779,14 +781,14 @@ TEST_CASE(a_new_hold_ends_the_wait_for_a_late_on)
     supply_screen_ask_on(SUPPLY_BY_SERVO);
     drain();
     supply_screen_set_output(true);
-    supply_screen_set_port_held(true);
+    supply_screen_set_held(SUPPLY_HOLD_KST, true);
     supply_screen_set_output(false);
-    supply_screen_set_port_held(false);
+    supply_screen_set_held(SUPPLY_HOLD_KST, false);
     CHECK_EQ(supply_screen_owner(), SUPPLY_BY_SERVO);
-    supply_screen_set_page_held(true);
+    supply_screen_set_held(SUPPLY_HOLD_PAGE, true);
     supply_screen_set_output(false);
     CHECK_EQ(supply_screen_owner(), SUPPLY_BY_NONE);
-    supply_screen_set_page_held(false);
+    supply_screen_set_held(SUPPLY_HOLD_PAGE, false);
 }
 
 /* An output being switched off is nobody's to claim. */
@@ -880,14 +882,14 @@ TEST_CASE(either_programmers_hold_locks_the_supply_and_a_refused_press_says_why)
 {
     fresh();
     CHECK(!supply_screen_port_held());
-    supply_screen_set_port_held(true);
-    supply_screen_set_hitec_held(true);
+    supply_screen_set_held(SUPPLY_HOLD_KST, true);
+    supply_screen_set_held(SUPPLY_HOLD_HITEC, true);
     CHECK(supply_screen_port_held());
-    supply_screen_set_port_held(false);
+    supply_screen_set_held(SUPPLY_HOLD_KST, false);
     CHECK(supply_screen_port_held());
-    supply_screen_set_hitec_held(false);
+    supply_screen_set_held(SUPPLY_HOLD_HITEC, false);
     CHECK(!supply_screen_port_held());
-    supply_screen_set_hitec_held(true);
+    supply_screen_set_held(SUPPLY_HOLD_HITEC, true);
     CHECK(supply_screen_port_held());
 
     ui_router_set_alert(NULL);
@@ -910,7 +912,7 @@ TEST_CASE(either_programmers_hold_locks_the_supply_and_a_refused_press_says_why)
     ui_router_set_alert(NULL);
     tap(OFF_X, OFF_Y);
     CHECK(ui_router_alert() == NULL || ui_router_alert()[0] == '\0');
-    supply_screen_set_hitec_held(false);
+    supply_screen_set_held(SUPPLY_HOLD_HITEC, false);
     ui_router_set_alert(NULL);
 }
 

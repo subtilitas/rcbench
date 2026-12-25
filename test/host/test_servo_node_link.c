@@ -505,7 +505,7 @@ TEST_CASE(the_arm_goes_through_the_bench_pair)
     CHECK(!g.c.arm_due);
     pair_node_t n;
     srv_pair_node(&g.c, g.now, &n);
-    const pair_local_t loc = { false, false, false, 0u };
+    const pair_local_t loc = { false, false, false, 0u, false };
     pair_need_t need;
     srv_pair_ask_need(&asks, &need);
     pair_act_t pa;
@@ -534,7 +534,7 @@ TEST_CASE(the_arm_goes_through_the_bench_pair)
     srv_pair_take(&g.c, &seen, &asks);
     CHECK(asks.arm);
     srv_pair_node(&g.c, g.now, &n);
-    const pair_local_t armed = { true, false, false, 0u };
+    const pair_local_t armed = { true, false, false, 0u, false };
     CHECK_EQ(bench_pair_arm(&p, &need, &armed, &n, g.now, &pa),
              PAIR_LOCAL_FIRST);
     CHECK(!pa.srv_arm);

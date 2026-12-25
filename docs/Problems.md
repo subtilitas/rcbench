@@ -267,7 +267,6 @@ the screen. SETUP > PANEL > About rcbench shows the versions.
 | SUPPLY | PD mini ON on SUPPLY > OPTIONS, under PD MINI |
 | BALANCE | Balance node ON and a node bound under SETUP > WIRELESS |
 | RECEIVER | a release newer than `v0.24.1-rc6` on panel and IOmcu, with the RP2350-CAN module |
-| BATTERY | none: no board of this release measures cells, and the screen reads `NO PACK` |
 
 - **More:** [The SIMULATED
   mark](https://subtilitas.github.io/rcbench/help/overview.html)
@@ -421,7 +420,9 @@ the screen. SETUP > PANEL > About rcbench shows the versions.
 
 - **What you see:** the servo is on position 1, and the panel drives another
   position.
-- **Why:** the numbers changed with `v0.24.1-rc1`:
+- **Why:** the carrier is a V1 and the panel counts it as a V2
+  ([V1 or V2](Carrier.md#v1-or-v2)), or the numbers are those of an older
+  release. They changed with `v0.24.1-rc1`; on a V2:
 
 | J1 position | GPIO | From `v0.24.1-rc1` | 0.24.0 and older |
 | --- | --- | --- | --- |
@@ -440,8 +441,19 @@ the screen. SETUP > PANEL > About rcbench shows the versions.
   plug.
 - **Why:** the connectors are plain pin headers.
 - **What to do:** on the rbmod V2 plug the servo with its signal wire up. Signal
-  is on top, + in the middle, GND at the bottom.
+  is on top, + in the middle, GND at the bottom. On the V1 plug it with its
+  signal wire down: GND is on top, signal at the bottom.
 - **More:** [Connectors J1 and J2](Carrier.md#connectors-j1-and-j2)
+
+### A servo on J1 has power and does not move
+
+- **What you see:** PROG 5V reads ON, the chosen PROG PORT is the servo's
+  position, and the servo gets no pulse.
+- **Why:** the carrier is a V1 and the panel counts it as a V2. The two wire J1's
+  positions to the GPIOs in another order.
+- **What to do:** at SAFE with every supply off, open SETUP > LAYOUT and tap V1
+  at CARRIER. Then choose the PROG PORT of the servo's position again.
+- **More:** [V1 or V2](Carrier.md#v1-or-v2)
 
 ### A servo on J1 has no power
 
@@ -610,14 +622,15 @@ the screen. SETUP > PANEL > About rcbench shows the versions.
 ### A small cell on the 1.69 node gets hot on USB
 
 - **What you see:** the cell warms up or swells while USB-C is connected.
-- **Why:** the charger of the Waveshare ESP32-S3-Touch-LCD-1.69 is set to 2A
-  by its resistor R25. That is too much for a cell under 2000mAh. No firmware
-  changes it.
+- **Why:** the charger of the Waveshare ESP32-S3-Touch-LCD-1.69 may give more
+  current than the cell takes. Three boards charge with an estimated
+  350mA at most, the schematic sets 2A. No firmware changes it.
 - **What to do:**
   1. Unplug USB-C, then take the cell off the board. Do not use the cell again.
   2. Connect USB-C only without a cell, or with a cell of 2000mAh or more that
      is rated for 2A.
-  3. Charge a smaller cell on a separate charger.
+  3. Charge a smaller cell on a separate charger, until the board's charge
+     current is measured and the cell's maker allows it.
 - **More:** [The 1.69 node's charger](Nodes-ws169.md#the-charger)
 
 ### The 1.69 node goes dark when the PWR key is let go

@@ -171,8 +171,11 @@ servo_note_t servo_in_force_note(char *l1, char *l2, size_t size, uint16_t hz,
     if (other) {
         snprintf(l2, size, "%s", TR(SV_IN_FORCE_NOT_SET));
         warn = SERVO_NOTE_WARN_2;
-    } else if (target != 0u && !pwm) {
-        /* On the carrier PORT PWM ON waits for the ports' 5V. */
+    } else if (target != 0u && !pwm
+               && !(gpio == SERVO_SCREEN_NO_PIN
+                    && settings_get_bool(SET_SERVO_PORT_PWM))) {
+        /* On the carrier PORT PWM ON waits for the ports' 5V.  Without a
+         * pin PORT PWM ON is no cause: the first line names it. */
         snprintf(l2, size, "%s",
                  settings_get_bool(SET_SERVO_PORT_PWM) && prog_choice_needs_5v()
                      ? TR(PC_NEED_5V)

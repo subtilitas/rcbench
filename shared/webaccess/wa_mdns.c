@@ -9,6 +9,7 @@
  */
 
 #include "wa_mdns.h"
+#include "base_bytes.h"
 
 #include <stdbool.h>
 #include <string.h>
@@ -20,29 +21,6 @@
 #define CLASS_QU   0x8000u   /**< in a question: answer by unicast       */
 #define CLASS_FLUSH 0x8000u  /**< in an answer: this replaces the cache */
 #define LEGACY_TTL 10u       /**< TTL (time to live) of a legacy answer, s */
-
-/**
- * @brief The big-endian 16-bit value at @p p.
- * @param p 2 bytes
- * @return the value
- */
-static uint16_t get16(const uint8_t *p)
-{
-    return (uint16_t)((p[0] << 8) | p[1]);
-}
-
-/**
- * @brief Write @p v as a big-endian 16-bit value at @p p.
- * @param p where, room for 2 bytes
- * @param v the value
- * @return the byte after it
- */
-static uint8_t *put16(uint8_t *p, uint32_t v)
-{
-    p[0] = (uint8_t)(v >> 8);
-    p[1] = (uint8_t)v;
-    return p + 2;
-}
 
 /**
  * @brief @p c in lower case.
@@ -163,23 +141,23 @@ static size_t answer(uint16_t id, bool question, uint32_t ttl,
         return 0u;
     }
     uint8_t *p = out;
-    p = put16(p, id);
-    p = put16(p, 0x8400u);            /* a response, authoritative */
-    p = put16(p, question ? 1u : 0u);
-    p = put16(p, 1u);
-    p = put16(p, 0u);
-    p = put16(p, 0u);
+    p = base_put_be16(p, id);
+    p = base_put_be16(p, 0x8400u);            /* a response, authoritative */
+    p = base_put_be16(p, question ? 1u : 0u);
+    p = base_put_be16(p, 1u);
+    p = base_put_be16(p, 0u);
+    p = base_put_be16(p, 0u);
     if (question) {
         p = put_name(p, host);
-        p = put16(p, TYPE_A);
-        p = put16(p, CLASS_IN);
+        p = base_put_be16(p, TYPE_A);
+        p = base_put_be16(p, CLASS_IN);
     }
     p = put_name(p, host);
-    p = put16(p, TYPE_A);
-    p = put16(p, question ? CLASS_IN : (CLASS_FLUSH | CLASS_IN));
-    p = put16(p, ttl >> 16);
-    p = put16(p, ttl & 0xFFFFu);
-    p = put16(p, 4u);
+    p = base_put_be16(p, TYPE_A);
+    p = base_put_be16(p, question ? CLASS_IN : (CLASS_FLUSH | CLASS_IN));
+    p = base_put_be16(p, ttl >> 16);
+    p = base_put_be16(p, ttl & 0xFFFFu);
+    p = base_put_be16(p, 4u);
     memcpy(p, ip, 4u);
     p += 4;
     return (size_t)(p - out);
@@ -192,11 +170,11 @@ size_t wa_mdns_reply(const uint8_t *q, size_t n, uint16_t src_port,
     if (q == NULL || n < 12u || host == NULL) {
         return 0u;
     }
-    const uint16_t flags = get16(q + 2);
+    const uint16_t flags = base_be16(q + 2);
     if ((flags & 0x8000u) != 0u || (flags & 0x7800u) != 0u) {
         return 0u;                    /* a response, or not a QUERY */
     }
-    const unsigned qd = get16(q + 4);
+    const unsigned qd = base_be16(q + 4);
     size_t at = 12u;
     for (unsigned i = 0; i < qd; ++i) {
         size_t next = 0u;
@@ -204,13 +182,13 @@ size_t wa_mdns_reply(const uint8_t *q, size_t n, uint16_t src_port,
         if (is < 0 || next + 4u > n) {
             return 0u;
         }
-        const uint16_t type = get16(q + next);
-        const uint16_t cls  = get16(q + next + 2u) & (uint16_t)~CLASS_QU;
+        const uint16_t type = base_be16(q + next);
+        const uint16_t cls  = base_be16(q + next + 2u) & (uint16_t)~CLASS_QU;
         at = next + 4u;
         if (is == 1 && (type == TYPE_A || type == TYPE_ANY)
             && cls == CLASS_IN) {
             const bool legacy = src_port != WA_MDNS_PORT;
-            return answer(legacy ? get16(q) : 0u, legacy,
+            return answer(legacy ? base_be16(q) : 0u, legacy,
                           legacy ? LEGACY_TTL : WA_MDNS_TTL, host, ip, out,
                           cap);
         }

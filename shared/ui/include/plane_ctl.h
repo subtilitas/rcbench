@@ -172,6 +172,22 @@ void plane_ctl_ask_save(bool force);
 /** @brief Whether a save is asked and not answered. @return true then. */
 bool plane_ctl_saving(void);
 
+/**
+ * @brief Give the plane held another name on the card.  The answer goes to
+ *        plane_screen_answer(); plane_ctl_name() is the new name then.
+ * @param to The name, one plane_dir() takes.
+ */
+void plane_ctl_ask_rename(const char *to);
+
+/** @brief Take the plane held off the card.  The answer goes to
+ *         plane_screen_answer(), the plane stays held; files that are left
+ *         go with requests of their own. */
+void plane_ctl_ask_delete(void);
+
+/** @brief Whether a rename or a deletion is asked and not answered.
+ *  @return true then. */
+bool plane_ctl_moving(void);
+
 /** @brief Whether a read of a plane is asked and not answered. @return true
  *         then. */
 bool plane_ctl_opening(void);
@@ -200,6 +216,18 @@ plane_batch_data_t *plane_ctl_batch(void);
  * @param number The batch.
  */
 void plane_ctl_ask_batch(unsigned number);
+
+/** @brief The rows of the batch plane_ctl_ask_look() read last. @return
+ *         Them. */
+const plane_batch_data_t *plane_ctl_look(void);
+
+/**
+ * @brief Read a batch's file of the plane held into plane_ctl_look(), whatever
+ *        became of the plane since.  The answer goes to
+ *        plane_screen_looked().
+ * @param number The batch.
+ */
+void plane_ctl_ask_look(unsigned number);
 
 /**
  * @brief Write plane_ctl_batch() to its file.  The answer goes to

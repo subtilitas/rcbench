@@ -7,6 +7,8 @@ set(SRCS
     ui_widgets.c
     ui_icons.c
     ui_band.c
+    band_supply.c
+    band_supply_src.c
     ui_wrap.c
     scan_flow.c
     scanner_pane.c
@@ -44,6 +46,7 @@ set(SRCS
     servo_run_node.c
     servo_node_runs.c
     ui_board.c
+    carrier_rev.c
     ui_router.c
     ui_router_alert.c
     ui_router_self.c
@@ -87,6 +90,7 @@ set(SRCS
     servo_limit_panel.c
     servo_limit_ready.c
     servo_limit_card.c
+    servo_end_ask.c
     servo_graph_key.c
     servo_limit_seam.c
     servo_workbench.c
@@ -97,9 +101,13 @@ set(SRCS
     servo_run.c
     servo_run_gate.c
     servo_run_ask.c
+    servo_run_error.c
+    servo_run_power.c
     servo_run_held.c
     servo_run_result.c
     servo_run_watch.c
+    servo_run_fine.c
+    servo_orig_keep.c
     servo_ready.c
     servo_power_view.c
     servo_prog_ready.c
@@ -157,7 +165,6 @@ set(SRCS
     rx_pick.c
     rx_auto.c
     balance_screen.c
-    battery_screen.c
     esc_stick_pages.c
     esc_stick_panel.c
     esc_stick_list.c
@@ -192,8 +199,10 @@ set(SRCS
     ui_setlist_save.c
     ui_footer.c
     prog5v_box.c
+    nobodys_off.c
     on_clear.c
     run_span.c
+    off_press.c
     supply_refusal.c
     prog_choice.c
     sensors_pane.c
@@ -269,6 +278,7 @@ set(SRCS
     ang_node.c
     srv_node.c
     srv_node_chan.c
+    srv_node_view.c
     srv_win.c
     srv_win_log.c
     srv_tun.c
@@ -327,8 +337,10 @@ set(SRCS
     plane/plane_art.c
     plane/plane_batch_card.c
     plane/plane_batch_node.c
+    plane/plane_fine_draw.c
     plane/plane_batch_draw.c
     plane/plane_batch_ready.c
+    plane/plane_batch_fine.c
     plane/plane_batch_why.c
     plane/plane_batch_parts.c
     plane/plane_batch_run.c
@@ -341,6 +353,8 @@ set(SRCS
     plane/plane_parts.c
     plane/plane_pop.c
     plane/plane_screen.c
+    plane/plane_sum_draw.c
+    plane/plane_sum_page.c
     plane/plane_text.c
     plane/plane_touch.c
 )
@@ -350,7 +364,7 @@ if(ESP_PLATFORM)
                            REQUIRES gfx theme touch bench logfile settings rxbus sbus link outputs servo can esc
                                     text files clock bleuart witmotion dialknob rcnode sense fwupdate vibe devupd supvan prnengine scanner
                                     safety plane
-                           PRIV_REQUIRES mstime qrcodegen escwire hitec kst openyge pdmini)
+                           PRIV_REQUIRES mstime base qrcodegen escwire hitec kst openyge pdmini)
     # RCBENCH_TOUCH_INJECTOR comes with component text (shared/text).
 else()
     add_library(rcbench_ui STATIC ${SRCS})
@@ -360,6 +374,6 @@ else()
     # RCBENCH_TOUCH_INJECTOR comes with rcbench_text (shared/text).
     target_link_libraries(rcbench_ui PUBLIC rcbench_gfx rcbench_theme rcbench_touch rcbench_bench rcbench_logfile rcbench_settings rcbench_rxbus rcbench_sbus rcbench_link rcbench_outputs rcbench_can rcbench_esc rcbench_servo rcbench_text rcbench_files rcbench_clock rcbench_bleuart rcbench_witmotion rcbench_dialknob rcbench_rcnode rcbench_sense rcbench_fwupdate rcbench_vibe rcbench_devupd rcbench_supvan rcbench_prnengine rcbench_scanner
                           rcbench_safety rcbench_plane
-                          PRIVATE rcbench_mstime rcbench_qrcodegen rcbench_escwire
+                          PRIVATE rcbench_mstime rcbench_base rcbench_qrcodegen rcbench_escwire
                                   rcbench_hitec rcbench_kst rcbench_openyge rcbench_pdmini)
 endif()

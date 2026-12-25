@@ -9,11 +9,11 @@ set(SRCS la_sr.c la_sr_cap.c la_save.c la_get.c)
 if(ESP_PLATFORM)
     idf_component_register(SRCS ${SRCS} INCLUDE_DIRS include
                            REQUIRES files logfile outputs
-                           PRIV_REQUIRES webaccess)
+                           PRIV_REQUIRES webaccess base)
 else()
     add_library(rcbench_la_sr STATIC ${SRCS})
     target_include_directories(rcbench_la_sr PUBLIC include)
     target_link_libraries(rcbench_la_sr PUBLIC rcbench_files rcbench_logfile
                           rcbench_outputs
-                          PRIVATE rcbench_webaccess)
+                          PRIVATE rcbench_webaccess rcbench_base)
 endif()
