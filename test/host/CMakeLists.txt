@@ -2670,3 +2670,9 @@ target_include_directories(test_servo_run_node_test PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/../../shared/ui")
 # settings_lend(): a run's values in front of the person's.
 rcbench_suite(settings_lend)
+# The settings in NVS, on the keys of nvs_stub/.
+rcbench_suite(settings_nvs)
+target_sources(test_settings_nvs PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/panel/components/settings_nvs/settings_nvs.c")
+target_include_directories(test_settings_nvs PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/nvs_stub")
