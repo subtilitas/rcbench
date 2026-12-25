@@ -350,14 +350,17 @@ static inline void status(rig_t *r, uint16_t mv, uint16_t flags)
     notify(r, b, n);
 }
 
-/** @brief One STATUS on STREAM naming firmware @p minor.@p patch. */
-static inline void status_fw(rig_t *r, uint8_t minor, uint8_t patch)
+/** @brief One STATUS on STREAM naming firmware 0.@p minor.@p patch, and
+ *         its rc @p rc. */
+static inline void status_fw(rig_t *r, uint8_t minor, uint8_t patch,
+                             uint8_t rc)
 {
     rcnode_status_t s;
     memset(&s, 0, sizeof s);
     s.vbat = 3900u;
     s.fw[1] = minor;
     s.fw[2] = patch;
+    s.fw_rc = rc;
     uint8_t b[RCNODE_PKT_MAX];
     const size_t n = rcnode_enc_status(&s, b, sizeof b);
     notify(r, b, n);

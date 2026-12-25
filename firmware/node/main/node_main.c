@@ -215,6 +215,7 @@ static void publish_status(uint16_t bat_mv)
     s.fw[0] = RCBENCH_VERSION_MAJOR;
     s.fw[1] = RCBENCH_VERSION_MINOR;
     s.fw[2] = RCBENCH_VERSION_PATCH;
+    s.fw_rc = RCBENCH_VERSION_RC;
     if (atomic_load(&s_stay)) {
         s.flags |= RCNODE_ST_STAY;
     }

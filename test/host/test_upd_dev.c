@@ -14,7 +14,8 @@
  * on, absent with no update; the line and the labels inside their fields
  * in both languages; the power node's row and UPDATES' step naming
  * the display node while its image is the display node's, and a board no
- * image is for reading NO FIRMWARE with its reason.
+ * image is for reading NO FIRMWARE with its reason; a node's rc in its
+ * line, in the entry's count and beside the tag of UPDATES' step.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -436,16 +437,122 @@ TEST_CASE(the_entry_counts_the_devices_and_shows_a_running_update)
     CHECK_STR_EQ(out, "HOLD BOOT 1s ON THE NODE: 12s");
 }
 
-static void fits(upd_dev_id_t id, const upd_dev_view_t *v)
+/* The line names both rcs, and a node on another rc counts as another
+ * version. */
+TEST_CASE(a_nodes_line_names_its_rc_and_the_entry_counts_it)
+{
+    on_updates();
+    const fw_version_t rel = { 0u, 24u, 1u, 9u };
+    static const uint16_t k_rc[UPD_DEV_COUNT] = { 0u, 8u, 9u };
+    for (int i = 0; i < UPD_DEV_COUNT; ++i) {
+        const devupd_row_in_t in = {
+            .have_image = true, .image_ok = true, .linked = true,
+            .known = true, .running = { 0u, 24u, 1u, k_rc[i] },
+            .no_rc = i == UPD_DEV_DIAL, .carried = rel,
+        };
+        upd_dev_view_t v = view_of(devupd_row(&in));
+        v.running = in.running;
+        v.no_rc = in.no_rc;
+        v.carried = rel;
+        upd_dev_set((upd_dev_id_t)i, &v);
+    }
+    char out[96];
+    upd_dev_summary(out, sizeof(out));
+    CHECK_STR_EQ(out, "Connected: 3 of 3. Another version: 1.");
+    upd_dev_line(UPD_DEV_DIAL, upd_dev_view(UPD_DEV_DIAL), out, sizeof(out));
+    CHECK_STR_EQ(out, "Dial: 0.24.1. Release: 0.24.1-rc9.");
+    upd_dev_line(UPD_DEV_PNODE, upd_dev_view(UPD_DEV_PNODE), out,
+                 sizeof(out));
+    CHECK_STR_EQ(out, "Node: 0.24.1-rc8. Release: 0.24.1-rc9.");
+    ui_text_set_language(UI_LANG_DE);
+    upd_dev_line(UPD_DEV_BAL, upd_dev_view(UPD_DEV_BAL), out, sizeof(out));
+    CHECK_STR_EQ(out, "Modul: 0.24.1-rc9. Release: 0.24.1-rc9.");
+    ui_text_set_language(UI_LANG_EN);
+}
+
+/** @brief One row's line and label inside their fields; the line in
+ *         @p face. */
+static void fits(upd_dev_id_t id, const upd_dev_view_t *v,
+                 const gfx_font_t *face)
 {
     char line[96];
     upd_dev_line(id, v, line, sizeof(line));
-    CHECK(gfx_text_width(&gfx_font_10x20, line, 1) <= UPD_DEVP_TEXT_W);
+    if (gfx_text_width(face, line, 1) > UPD_DEVP_TEXT_W) {
+        T_FAIL("cut: %s", line);
+    }
     upd_dev_label(id, v, line, sizeof(line));
-    CHECK(gfx_text_width(&gfx_font_10x20, line, 1) <= UPD_DEVP_HOLD_W - 32);
+    if (gfx_text_width(&gfx_font_10x20, line, 1) > UPD_DEVP_HOLD_W - 32) {
+        T_FAIL("cut: %s", line);
+    }
     /* The entry shows a running row's label. */
     CHECK(gfx_text_width(&gfx_font_10x20, line, 1) <= UPD_DEV_W - 32
           || v->row != DEVUPD_ROW_UPDATING);
+}
+
+/** @brief A row's lines on every board: linked and not linked, beside the
+ *         release @p rel and beside none. */
+static void lines_fit(upd_dev_id_t id, upd_dev_view_t v, fw_version_t rel,
+                      const gfx_font_t *face)
+{
+    v.running = rel;
+    v.carried = rel;
+    for (unsigned b = 0u; b < UPD_DEV_BOARD_COUNT; ++b) {
+        v.board = (uint8_t)b;
+        for (unsigned k = 0u; k < 4u; ++k) {
+            v.known = (k & 1u) != 0u;
+            v.have_image = (k & 2u) != 0u;
+            fits(id, &v, face);
+        }
+    }
+}
+
+/** @brief The widest string drawn on the power node row's line. */
+static int s_line_w;
+
+/** @brief gfx_text_watch()'s function: the power node row's line. */
+static void watch_line(const gfx_canvas_t *c, gfx_rect_t ink)
+{
+    (void)c;
+    const int y = UPD_DEVP_Y0 + UPD_DEVP_PITCH + UPD_DEVP_LINE_DY;
+    if (ink.x < UPD_DEVP_HOLD_X && ink.y >= y - 4 && ink.y < y + 20) {
+        s_line_w = ink.w > s_line_w ? ink.w : s_line_w;
+    }
+}
+
+/* The page draws the line whole: in the rows' face while it fits, in the
+ * narrow one past it.  The watch tells the shown part alone, so a cut line
+ * is shorter than its text. */
+TEST_CASE(the_page_draws_the_widest_line_whole)
+{
+    static gfx_color_t px[UI_PANEL_W * UI_BODY_H];
+    gfx_canvas_t c;
+    gfx_canvas_init(&c, px, UI_PANEL_W, UI_BODY_H, 0);
+    static const struct {
+        fw_version_t v;            /**< running, and the release's */
+        const gfx_font_t *face;    /**< the line's face */
+    } k[] = {
+        { { 0u, 24u, 1u, 10u }, &gfx_font_10x20 },
+        { { 255u, 255u, 255u, 255u }, &gfx_font_8x16 },
+    };
+    for (int lang = 0; lang < 2; ++lang) {
+        for (size_t i = 0; i < sizeof(k) / sizeof(k[0]); ++i) {
+            on_page();
+            ui_text_set_language(lang ? UI_LANG_DE : UI_LANG_EN);
+            upd_dev_view_t v = view_of(DEVUPD_ROW_REINSTALL);
+            v.running = k[i].v;
+            v.carried = k[i].v;
+            v.board = UPD_DEV_BOARD_DISPLAY;
+            upd_dev_set(UPD_DEV_PNODE, &v);
+            char line[96];
+            upd_dev_line(UPD_DEV_PNODE, &v, line, sizeof(line));
+            s_line_w = 0;
+            gfx_text_watch(watch_line);
+            upd_dev_render_page(&c);
+            gfx_text_watch(NULL);
+            CHECK_EQ(s_line_w, gfx_text_width(k[i].face, line, 1));
+        }
+    }
+    ui_text_set_language(UI_LANG_EN);
 }
 
 TEST_CASE(the_lines_and_the_labels_fit_in_both_languages)
@@ -458,14 +565,16 @@ TEST_CASE(the_lines_and_the_labels_fit_in_both_languages)
                 for (int ph = DEVUPD_LINK; ph <= DEVUPD_RESTART; ++ph) {
                     upd_dev_view_t v = view_of((devupd_row_t)row);
                     v.phase = (uint8_t)ph;
-                    v.running = (fw_version_t){ 255u, 255u, 255u, 0u };
-                    v.carried = (fw_version_t){ 255u, 255u, 255u, 0u };
                     v.percent = 100u;
                     v.secs = 35u;
-                    fits((upd_dev_id_t)d, &v);
-                    v.known = false;
-                    v.have_image = false;
-                    fits((upd_dev_id_t)d, &v);
+                    /* 0.24.10-rc255 and shorter keep the rows' face; the
+                     * widest a STATUS can name takes the narrow one. */
+                    lines_fit((upd_dev_id_t)d, v,
+                              (fw_version_t){ 0u, 24u, 10u, 255u },
+                              &gfx_font_10x20);
+                    lines_fit((upd_dev_id_t)d, v,
+                              (fw_version_t){ 255u, 255u, 255u, 255u },
+                              &gfx_font_8x16);
                 }
             }
         }
@@ -566,8 +675,8 @@ TEST_CASE(an_unsigned_image_in_memory_warns_on_the_card_and_the_band)
 }
 
 /* The power node's row while its node is the ES3C28P display node: the
- * heading, the line and UPDATES' step name it in both languages and fit
- * their fields; the hold, its ask and the other rows stay as they are.  A
+ * heading, the hold and UPDATES' step name it in both languages and fit
+ * their fields; the line and the other rows stay as they are.  A
  * board no image is for reads NO FIRMWARE and says why on the band. */
 TEST_CASE(the_display_node_names_its_row_and_its_step)
 {
@@ -576,25 +685,25 @@ TEST_CASE(the_display_node_names_its_row_and_its_step)
     v.board = UPD_DEV_BOARD_DISPLAY;
     upd_dev_set(UPD_DEV_PNODE, &v);
     upd_dev_line(UPD_DEV_PNODE, &v, line, sizeof(line));
-    CHECK_STR_EQ(line, "Display node: 0.24.0. Release: 0.25.0.");
+    CHECK_STR_EQ(line, "Node: 0.24.0. Release: 0.25.0.");
     CHECK_STR_EQ(upd_dev_head(UPD_DEV_PNODE, &v), "DISPLAY NODE FIRMWARE");
     CHECK_STR_EQ(upd_wiz_name(UPD_WIZ_PNODE), "DISPLAY NODE");
     upd_dev_label(UPD_DEV_PNODE, &v, line, sizeof(line));
-    CHECK_STR_EQ(line, "HOLD 2s TO UPDATE THE POWER NODE");
+    CHECK_STR_EQ(line, "HOLD 2s TO UPDATE THE DISPLAY NODE");
     /* The flag names only the power node's row. */
     CHECK_STR_EQ(upd_dev_head(UPD_DEV_BAL, &v), "BALANCE NODE FIRMWARE");
     upd_dev_line(UPD_DEV_BAL, &v, line, sizeof(line));
     CHECK_STR_EQ(line, "Node: 0.24.0. Release: 0.25.0.");
     ui_text_set_language(UI_LANG_DE);
     upd_dev_line(UPD_DEV_PNODE, &v, line, sizeof(line));
-    CHECK_STR_EQ(line, "Anzeigemodul: 0.24.0. Release: 0.25.0.");
+    CHECK_STR_EQ(line, "Modul: 0.24.0. Release: 0.25.0.");
     CHECK_STR_EQ(upd_dev_head(UPD_DEV_PNODE, &v), "ANZEIGEMODUL-FIRMWARE");
     CHECK_STR_EQ(upd_wiz_name(UPD_WIZ_PNODE), "ANZEIGEMODUL");
     for (int lang = 0; lang < 2; ++lang) {
         ui_text_set_language(lang ? UI_LANG_DE : UI_LANG_EN);
         v.running = (fw_version_t){ 255u, 255u, 255u, 0u };
         v.carried = (fw_version_t){ 255u, 255u, 255u, 0u };
-        fits(UPD_DEV_PNODE, &v);
+        fits(UPD_DEV_PNODE, &v, &gfx_font_10x20);
         CHECK(gfx_text_width(&gfx_font_10x20, upd_dev_head(UPD_DEV_PNODE, &v),
                              1) <= UPD_DEVP_TEXT_W);
     }
@@ -616,7 +725,7 @@ TEST_CASE(the_display_node_names_its_row_and_its_step)
 }
 
 /* The power node's row names the Waveshare board the node's INFO names, by
- * the image it sends: the heading, the line, UPDATES' step and the
+ * the image it sends: the heading, the hold, UPDATES' step and the
  * band's name, in both languages, each in its field. */
 TEST_CASE(the_waveshare_nodes_name_their_row_and_their_step)
 {
@@ -626,12 +735,12 @@ TEST_CASE(the_waveshare_nodes_name_their_row_and_their_step)
         const char *head_de, *line_de, *step_de, *name_de;
     } k[] = {
         { UPD_DEV_BOARD_WS185, "1.85 NODE FIRMWARE",
-          "1.85 node: 0.24.0. Release: 0.25.0.", "1.85 NODE", "1.85 node",
-          "1.85-MODUL-FIRMWARE", "1.85-Modul: 0.24.0. Release: 0.25.0.",
+          "Node: 0.24.0. Release: 0.25.0.", "1.85 NODE", "1.85 node",
+          "1.85-MODUL-FIRMWARE", "Modul: 0.24.0. Release: 0.25.0.",
           "1.85-MODUL", "1.85-Modul" },
         { UPD_DEV_BOARD_WS169, "1.69 NODE FIRMWARE",
-          "1.69 node: 0.24.0. Release: 0.25.0.", "1.69 NODE", "1.69 node",
-          "1.69-MODUL-FIRMWARE", "1.69-Modul: 0.24.0. Release: 0.25.0.",
+          "Node: 0.24.0. Release: 0.25.0.", "1.69 NODE", "1.69 node",
+          "1.69-MODUL-FIRMWARE", "Modul: 0.24.0. Release: 0.25.0.",
           "1.69-MODUL", "1.69-Modul" },
     };
     char line[96];
@@ -646,7 +755,9 @@ TEST_CASE(the_waveshare_nodes_name_their_row_and_their_step)
         CHECK_STR_EQ(upd_wiz_name(UPD_WIZ_PNODE), k[i].step);
         CHECK_STR_EQ(upd_dev_name(UPD_DEV_PNODE, k[i].board), k[i].name);
         upd_dev_label(UPD_DEV_PNODE, &v, line, sizeof(line));
-        CHECK_STR_EQ(line, "HOLD 2s TO UPDATE THE POWER NODE");
+        char want[96];
+        snprintf(want, sizeof(want), "HOLD 2s TO UPDATE THE %s", k[i].step);
+        CHECK_STR_EQ(line, want);
         CHECK_STR_EQ(upd_dev_head(UPD_DEV_BAL, &v), "BALANCE NODE FIRMWARE");
         ui_text_set_language(UI_LANG_DE);
         upd_dev_line(UPD_DEV_PNODE, &v, line, sizeof(line));
@@ -658,7 +769,7 @@ TEST_CASE(the_waveshare_nodes_name_their_row_and_their_step)
             ui_text_set_language(lang ? UI_LANG_DE : UI_LANG_EN);
             v.running = (fw_version_t){ 255u, 255u, 255u, 0u };
             v.carried = (fw_version_t){ 255u, 255u, 255u, 0u };
-            fits(UPD_DEV_PNODE, &v);
+            fits(UPD_DEV_PNODE, &v, &gfx_font_10x20);
             CHECK(gfx_text_width(&gfx_font_10x20,
                                  upd_dev_head(UPD_DEV_PNODE, &v), 1)
                   <= UPD_DEVP_TEXT_W);
@@ -716,15 +827,57 @@ TEST_CASE(the_image_picks_the_board_name)
             const char *name = upd_dev_name(UPD_DEV_PNODE, b);
             CHECK(strlen(name) <= 36u);
             snprintf(line, sizeof(line), TR(ALERT_DEV_DONE), name,
-                     "255.255.255");
+                     "255.255.255-rc255");
             CHECK(strlen(line) <= 94u);
         }
     }
     ui_text_set_language(UI_LANG_EN);
 }
 
+/* A version's rc stands uncut beside its tag: a release candidate of
+ * today's numbers beside every tag a step with a version shows, and the
+ * widest a STATUS can name beside every tag of 12 characters or fewer. */
+TEST_CASE(a_version_with_its_rc_fits_beside_the_tag)
+{
+    static const upd_wiz_tag_t k[] = {
+        UPD_WIZ_TAG_NOT_CHECKED, UPD_WIZ_TAG_CURRENT, UPD_WIZ_TAG_NEXT,
+        UPD_WIZ_TAG_UPDATING, UPD_WIZ_TAG_CHECKING, UPD_WIZ_TAG_FAILED,
+        UPD_WIZ_TAG_SKIPPED, UPD_WIZ_TAG_LATER,
+    };
+    for (int lang = 0; lang < 2; ++lang) {
+        ui_text_set_language(lang ? UI_LANG_DE : UI_LANG_EN);
+        for (size_t i = 0; i < sizeof(k) / sizeof(k[0]); ++i) {
+            upd_wiz_step_t st;
+            memset(&st, 0, sizeof(st));
+            st.tag = k[i];
+            const int w = upd_wiz_ver_width(&st);
+            snprintf(st.ver, sizeof(st.ver), "0.24.1-rc7");
+            CHECK(upd_wiz_ver_face(&st) != &gfx_font_6x12);
+            CHECK(gfx_text_width(upd_wiz_ver_face(&st), st.ver, 1) <= w);
+            snprintf(st.ver, sizeof(st.ver), "0.24.1-rc10");
+            CHECK(upd_wiz_ver_face(&st) != &gfx_font_6x12);
+            CHECK(gfx_text_width(upd_wiz_ver_face(&st), st.ver, 1) <= w);
+            snprintf(st.ver, sizeof(st.ver), "255.255.255-rc255");
+            const int tag = UPD_WIZ_ROW_X + UPD_WIZ_ROW_W - 16
+                            - UPD_WIZ_VER_X - w;
+            CHECK(gfx_text_width(upd_wiz_ver_face(&st), st.ver, 1) <= w
+                  || tag > 120);
+        }
+        upd_wiz_step_t st;
+        memset(&st, 0, sizeof(st));
+        st.tag = UPD_WIZ_TAG_NEXT;
+        snprintf(st.ver, sizeof(st.ver), "0.24.1");
+        CHECK(upd_wiz_ver_face(&st) == &gfx_font_10x20);
+        /* The widest tag leaves the least width. */
+        st.tag = UPD_WIZ_TAG_NOT_CONNECTED;
+        CHECK(upd_wiz_ver_width(&st) >= UPD_WIZ_VER_W);
+    }
+    ui_text_set_language(UI_LANG_EN);
+}
+
 int main(void)
 {
+    RUN(a_version_with_its_rc_fits_beside_the_tag);
     RUN(the_entry_opens_the_page_and_back_and_the_home_tag_close_it);
     RUN(the_waveshare_nodes_name_their_row_and_their_step);
     RUN(the_image_picks_the_board_name);
@@ -735,6 +888,8 @@ int main(void)
     RUN(one_press_at_a_time_on_the_page_and_on_updates);
     RUN(the_label_follows_the_update_phase);
     RUN(the_entry_counts_the_devices_and_shows_a_running_update);
+    RUN(a_nodes_line_names_its_rc_and_the_entry_counts_it);
+    RUN(the_page_draws_the_widest_line_whole);
     RUN(the_lines_and_the_labels_fit_in_both_languages);
     RUN(cancel_is_a_tap_before_end_and_grey_through_the_install);
     RUN(an_unsigned_image_in_memory_warns_on_the_card_and_the_band);
