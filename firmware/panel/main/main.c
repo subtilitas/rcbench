@@ -637,7 +637,7 @@ static void servo_testing_told(bool running)
 
 /** @brief A servo run holds the bench, its start's steps and its LEAVE
  *         included; stored by the SERVO screen (servo_screen_on_held()). */
-atomic_bool s_servo_held;
+atomic_bool s_servo_bench;
 /** @brief The control task's judgement of it (log_cadence_held()). */
 static log_cadence_held_t s_log_held;
 
@@ -657,7 +657,7 @@ static log_event_run_t s_servo_ev;
  */
 static void servo_held_told(bool held)
 {
-    atomic_store(&s_servo_held, held);
+    atomic_store(&s_servo_bench, held);
 }
 
 /** @brief A servo run takes its first step: the events before are not its. */
@@ -941,7 +941,7 @@ static log_run_kind_t log_run_wanted(void)
     const log_prefix_t p = log_name_armed_prefix(
         roles != 0u, (roles & OUT_ROLE_BIT(OUT_ROLE_THROTTLE)) != 0u,
         outputs_role_armed(&s_out, OUT_ROLE_THROTTLE));
-    const bool held = log_cadence_held(&s_log_held, atomic_load(&s_servo_held),
+    const bool held = log_cadence_held(&s_log_held, atomic_load(&s_servo_bench),
                                        outputs_armed(&s_out), s_supply.output,
                                        now_ms());
     return log_cadence_wanted(atomic_load(&s_log_auto) && !held,

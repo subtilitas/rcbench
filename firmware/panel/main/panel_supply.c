@@ -156,7 +156,7 @@ void supply_log_tail(void)
      * runs on through it, as the totals do. */
     if (s_log_kind == LOG_RUN_SUPPLY) {
         s_log_t += dt;
-        if (!atomic_load(&s_servo_held)) {
+        if (!atomic_load(&s_servo_bench)) {
             log_row_t row = { .kind = LOG_RUN_SUPPLY, .t_s = s_log_t };
             row.u.supply = s_supply;
             log_post(&row);
@@ -1006,7 +1006,7 @@ void supply_pump(void)
      * through it, as the totals do. */
     if (s_log_kind == LOG_RUN_SUPPLY && s_supply.output) {
         s_log_t += step_s;
-        if (!atomic_load(&s_servo_held)) {
+        if (!atomic_load(&s_servo_bench)) {
             log_row_t row = { .kind = LOG_RUN_SUPPLY, .t_s = s_log_t };
             row.u.supply = s_supply;
             log_post(&row);

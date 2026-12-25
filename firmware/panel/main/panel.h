@@ -1150,7 +1150,7 @@ extern atomic_bool    s_servo_testing;
  * @brief A servo run holds the bench, its start's steps and its LEAVE
  *        included, none on a servo node's port; stored by the SERVO screen.
  */
-extern atomic_bool    s_servo_held;
+extern atomic_bool    s_servo_bench;
 /**
  * @brief Queue one row for the logger without waiting; a full queue drops it.
  * @param row the row; its run is set here
