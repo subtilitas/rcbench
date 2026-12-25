@@ -696,6 +696,46 @@ TEST_CASE(a_stop_latched_during_a_hold_ends_it)
     ui_router_set_status(&st);
 }
 
+/* An OFF pressed on the node under a hold here, and up to 500ms before one:
+ * the hold ends and sends nothing, and the band says why.  One
+ * begun 500ms after it is taken. */
+TEST_CASE(an_off_pressed_on_the_node_ends_the_holds_of_the_panel)
+{
+    static const srvn_part_t k_part[] = { SRVN_P_RAIL, SRVN_P_ARM };
+    for (unsigned i = 0u; i < 4u; ++i) {
+        srv_view_t v;
+        node(&v, i % 2u != 0u);
+        v.node_offs = 7u;
+        open(&v);
+        const srvn_part_t p = k_part[i % 2u];
+        int x = 0, y = 0;
+        center(p, 0, &x, &y);
+        if (i < 2u) {
+            touch(x, y, TOUCH_EVENT_DOWN, 1);
+            frames(1.9f);
+            ++v.node_offs;
+            srvn_screen_set_view(&v, 3000u);
+        } else {
+            ++v.node_offs;
+            srvn_screen_set_view(&v, 3000u);
+            srvn_screen_set_view(&v, 3499u);
+            touch(x, y, TOUCH_EVENT_DOWN, 1);
+            ui_router_tick(DT);
+            srvn_screen_set_view(&v, 3500u);
+        }
+        ui_router_tick(DT);
+        CHECK(ui_router_alert() != NULL
+              && strcmp(ui_router_alert(), TR(HOLD_NODE_OFF)) == 0);
+        frames(UI_HOLD_S + 0.2f);
+        touch(x, y, TOUCH_EVENT_UP, 1);
+        ui_router_tick(DT);
+        CHECK_EQ(next().kind, SRVN_REQ_NONE);
+        srvn_screen_set_view(&v, 3600u);
+        hold(p, 0, UI_HOLD_S + 0.1f, 1, true);
+        CHECK_EQ(next().kind, p == SRVN_P_RAIL ? SRVN_REQ_RAIL : SRVN_REQ_ARM);
+    }
+}
+
 TEST_CASE(a_channels_source_off_keeps_the_rest_of_all_pass_through)
 {
     srv_view_t v;
@@ -921,6 +961,7 @@ int main(void)
     RUN(an_off_by_another_finger_ends_every_running_on_hold);
     RUN(a_rail_trip_ends_the_running_hold_and_drops_the_queued_ons);
     RUN(a_stop_latched_during_a_hold_ends_it);
+    RUN(an_off_pressed_on_the_node_ends_the_holds_of_the_panel);
     RUN(a_channels_source_off_keeps_the_rest_of_all_pass_through);
     RUN(leaving_after_an_arm_not_yet_answered_sends_safe);
     RUN(the_traces_place_samples_by_age_at_either_stream_rate);

@@ -23,6 +23,7 @@
 
 #include "bench_state.h"
 #include "bleuart.h"
+#include "fw_version.h"
 #include "pnode_ctl.h"
 #include "settings.h"
 
@@ -85,7 +86,7 @@ void panel_pnode_blec_hold(bool on, uint32_t now);
  * @return false when no node is bound.
  */
 bool panel_pnode_blec_target(bleu_addr_t *addr, bool *linked,
-                          uint8_t version[3], bool *down);
+                          fw_version_t *version, bool *down);
 
 /**
  * @brief Whether POWER NODE is OFF on WIRELESS: an update's hold on the

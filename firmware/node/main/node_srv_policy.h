@@ -169,6 +169,8 @@ typedef struct {
     bool     thr_aged;        /**< a THROTTLE aged out at NODE_SRV_THR_MS: 0 is written, and a
                                    THROTTLE other than 0 is not taken until one of 0 is; ends
                                    with a THROTTLE of 0, the next ARM taken and the link's end */
+    bool     thr_shut;        /**< an OFF pressed on the node: the THROTTLE stays 0
+                                   (node_srv_pol_thr_shut()) */
     bool     answered;        /**< the IOmcu answered since the start */
     uint32_t answer_ms;       /**< the last answer, or the start */
     bool     iomcu_lost;      /**< no answer for NODE_SRV_IOMCU_MS */
@@ -289,6 +291,16 @@ void node_srv_pol_thr_age(node_srv_pol_t *p, uint32_t now_ms);
  * @param value  0 to 10000; above is taken as 10000.
  */
 void node_srv_pol_throttle(node_srv_pol_t *p, uint32_t now_ms, uint16_t value);
+
+/**
+ * @brief An OFF pressed on the node takes the THROTTLE to 0 at once and holds
+ *        it there: each one is taken and written as 0, over an ARM too.  Freed,
+ *        the first one taken is a 0, so a value asked all along starts
+ *        nothing.
+ * @param p    The state.
+ * @param shut false: a person held anew (node_srv_grant.h).
+ */
+void node_srv_pol_thr_shut(node_srv_pol_t *p, bool shut);
 
 /**
  * @brief An ARM confirmed by the 2s hold on the node's ARM card

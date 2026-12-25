@@ -40,3 +40,13 @@ limit	docs/Link.md	firmware up to v0.24.1-rc6 takes it then	SUPPLY register 17 u
 limit	docs/Link-de.md	Firmware bis v0.24.1-rc6 nimmt es dann an	SUPPLY register 17 under a port's hold
 limit	docs/LinkKST.md	Firmware up to v0.24.1-rc6 gives	result 19 for a cycle the panel's OFF cut comes after it
 limit	docs/LinkKST-de.md	Firmware bis v0.24.1-rc6 meldet	result 19 for a cycle the panel's OFF cut comes after it
+limit	docs/Nodes-servo.md	up to release 0.24.1-rc7 a hold	the panel that does not end a hold at an OFF pressed on the node
+limit	docs/Nodes-servo-de.md	bis Version 0.24.1-rc7 endet ein Halten	the panel that does not end a hold at an OFF pressed on the node
+limit	docs/Building.md	STATUS packet carries N from 0.24.1-rc8	the first release whose nodes name their rc (DEVUPD_RC_SINCE)
+limit	docs/Building-de.md	trägt N ab 0.24.1-rc8	the first release whose nodes name their rc (DEVUPD_RC_SINCE)
+limit	docs/Screens.md	names its release candidate from 0.24.1-rc8 on	the first release whose nodes name their rc (DEVUPD_RC_SINCE)
+limit	docs/Screens-de.md	nennt seinen Release Candidate ab 0.24.1-rc8,	the first release whose nodes name their rc (DEVUPD_RC_SINCE)
+limit	docs/Nodes.md	A node built before 0.24.1-rc8 names	the first release whose nodes name their rc (DEVUPD_RC_SINCE)
+limit	docs/Nodes-de.md	aus der Zeit vor 0.24.1-rc8 nennt	the first release whose nodes name their rc (DEVUPD_RC_SINCE)
+limit	help/content/en/updates.md	A node from before 0.24.1-rc8 names	the first release whose nodes name their rc (DEVUPD_RC_SINCE)
+limit	help/content/de/updates.md	aus der Zeit vor 0.24.1-rc8 nennt	the first release whose nodes name their rc (DEVUPD_RC_SINCE)

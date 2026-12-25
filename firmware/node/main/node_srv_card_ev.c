@@ -12,6 +12,7 @@
 #include "link_pages.h"
 #include "node.h"
 #include "node_srv_frame.h"
+#include "node_srv_thr.h"
 #include "node_srv_win.h"
 
 uint8_t nce_ask_closed(const nsa_t *a, bool closed, const char *why)
@@ -175,6 +176,9 @@ void nce_power_on(const nce_t *c, const srv_ev_t *ev, uint32_t now)
         /* Only the card accepts a central: the console's source never
          * does, while it stands or after. */
         why = node_srv_ble_on_why(why, c->pol->card);
+        if (why == NODE_SRV_PW_OK && nsg_off_keeps(c->grant, ev->value)) {
+            why = NODE_SRV_PW_OFF_OWED; /* every panel has words for it */
+        }
         if (why == NODE_SRV_PW_OK
             && !nsg_on_ok(c->grant, ev->value, c->view->power[LINK_PW_RAIL_MV])) {
             why = NODE_SRV_PW_GRANT;
@@ -184,6 +188,17 @@ void nce_power_on(const nce_t *c, const srv_ev_t *ev, uint32_t now)
              ev->kind == EV_PW_ON ? "screen" : "central", (unsigned)ev->value,
              why == NODE_SRV_PW_OK ? "taken" : "refused", (int)why);
     nsp_post_on(c->pw, ev->value, why);
+}
+
+void nce_off_here(const nce_t *c, uint16_t what, uint32_t at)
+{
+    bool known = false;
+    const uint16_t thr = nthr_bound(c->view, &known);
+    nsg_off_here(c->grant, c->pol, what,
+                 known ? thr : (uint16_t)RCNODE_SPT_PORTS, at);
+    if (nsp_busy(c->pw) && nsg_off_keeps(c->grant, nsp_target(c->pw))) {
+        (void)nsp_drop(c->pw, NODE_SRV_PW_OFF_OWED);    /* a port's, under RAIL OFF */
+    }
 }
 
 uint8_t nce_link(const nce_t *c, const nce_in_t *in)

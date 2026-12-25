@@ -7,8 +7,9 @@
 # devimg.c names, checks and tracks the images the panel fetches for an
 # update (the C6 radio's among them); firmware/panel/main/panel_devimg.c
 # fetches and reads them; devimg_roles.c names the roles each node image
-# runs, which NODE ROLE on SETUP > WIRELESS lists.
-set(SRCS devupd.c devupd_client.c devimg.c devimg_roles.c)
+# runs, which NODE ROLE on SETUP > WIRELESS lists.  devupd_ver.c compares
+# the version a device reports with an image's.
+set(SRCS devupd.c devupd_ver.c devupd_client.c devimg.c devimg_roles.c)
 
 if(ESP_PLATFORM)
     idf_component_register(SRCS ${SRCS} INCLUDE_DIRS include

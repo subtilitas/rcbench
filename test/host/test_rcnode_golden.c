@@ -278,7 +278,7 @@ TEST_CASE(a_c6_power_status_keeps_its_bytes)
     const rcnode_status_t v = {
         {RCNODE_T_STATUS, 1u, 1000u},
         RCNODE_ST_SENSOR | RCNODE_ST_PACK | RCNODE_ST_SUBSCRIBED, 3987u,
-        {0u, 24u, 1u}, RCNODE_SENSOR_ONLINE, 2u, 1u, 0u,
+        {0u, 24u, 1u}, RCNODE_SENSOR_ONLINE, 2u, 1u, 0u, 0u,
     };
     uint8_t got[RCNODE_PKT_MAX + 8u];
     CHECK_EQ(rcnode_enc_status(&v, got, sizeof got), sizeof want);
@@ -296,6 +296,7 @@ TEST_CASE(a_status_without_a_battery_keeps_its_bytes)
         {RCNODE_T_STATUS, 200u, 77u},
         RCNODE_ST_BAT_NONE | RCNODE_ST_STAY | RCNODE_ST_BAT_LOW | RCNODE_ST_BAT_ERR,
         0u, {1u, 2u, 3u}, RCNODE_SENSOR_OFFLINE, 65535u, 65535u, 65535u,
+        0u,
     };
     uint8_t got[RCNODE_PKT_MAX + 8u];
     CHECK_EQ(rcnode_enc_status(&v, got, sizeof got), sizeof want);

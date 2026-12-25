@@ -848,8 +848,8 @@ a link, a fault or the node lost for 100ms or for good from the hold to the puls
 an exchange, and `test_plane_batch_node_fault` 120 faults at random moments, the node's IOmcu
 restarted and the card pulled among them, another bound node, a missing ACCEPT and a throttle
 on the port. `test_plane_batch_node_halt` runs the panel's modules against the node's own: a STOP
-on either side every 10ms of a row of three ports and of a batch of two servos, with no ON, no
-raise and no ARM after it without a new hold. On a node it is not measured.
+on either side anywhere in a row of three ports and in a batch of two servos (every 10ms within 200ms of a change, every 100ms between), with no ON, no
+raise and no ARM after it without a new hold; `test_plane_batch_node_off` does so with an OFF pressed on the node. On a node it is not measured.
 
 ### One interface over the servo runs
 

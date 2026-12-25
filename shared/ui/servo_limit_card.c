@@ -38,6 +38,7 @@
 /* Last: its layout macros have short names (W, H, PAD), which no header
  * included after it may meet. */
 #include "servo_screen_int.h"
+#include "servo_run_int.h"
 
 /** @brief The card's column, px. */
 #define LC_X       (PAD + 10)
@@ -356,6 +357,11 @@ static void result_lines(lc_lines_t *L, bool chosen)
            : (v == SERVO_LIMRUN_ABORTED)                      ? UI_C_WARN
                                                               : UI_C_ACCENT,
         b);
+    if (v != SERVO_LIMRUN_FAIL && v != SERVO_LIMRUN_ABORTED) {
+        ui_color_id_t col = UI_C_TEXT;
+        const char *p = svs_run_power(r->end_ms, &col);
+        add(L, col, p);
+    }
     uint16_t lo = 0u, hi = 0u;
     const bool near = r->why == SERVO_LIMRUN_WHY_NEAR;
     const bool held = held_lines(L);

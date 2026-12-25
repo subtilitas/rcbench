@@ -628,16 +628,17 @@ TEST_CASE(the_update_hold_hands_the_link_over_and_takes_it_back)
     CHECK_EQ(pnode_ctl_link(&r.c, r.now), PNODE_LINK_UP);
     bleu_addr_t a;
     bool linked = true, down = true;
-    uint8_t ver[3] = { 9u, 9u, 9u };
-    CHECK(pnode_ctl_target(&r.c, &a, &linked, ver, &down));
+    fw_version_t ver = { 9u, 9u, 9u, 9u };
+    CHECK(pnode_ctl_target(&r.c, &a, &linked, &ver, &down));
     CHECK(!linked);                       /* no STATUS yet: no version */
     CHECK(!down);
-    status_fw(&r, 23u, 11u);
-    CHECK(pnode_ctl_target(&r.c, &a, &linked, ver, &down));
+    status_fw(&r, 23u, 11u, 0u);
+    CHECK(pnode_ctl_target(&r.c, &a, &linked, &ver, &down));
     CHECK(linked);
     CHECK(!down);
-    CHECK_EQ(ver[1], 23u);
-    CHECK_EQ(ver[2], 11u);
+    CHECK_EQ(ver.minor, 23u);
+    CHECK_EQ(ver.patch, 11u);
+    CHECK_EQ(ver.rc, 0u);                 /* a node before fw_rc, or a final */
     bleu_addr_t want;
     CHECK(bleu_addr_parse(ADDR, &want));
     CHECK(bleu_addr_eq(&a, &want));
@@ -647,7 +648,7 @@ TEST_CASE(the_update_hold_hands_the_link_over_and_takes_it_back)
     CHECK(!run_saw_loss(&r, 100u));
     CHECK(!r.c.linked);
     CHECK_EQ(pnode_ctl_link(&r.c, r.now), PNODE_LINK_OFF);
-    CHECK(pnode_ctl_target(&r.c, &a, &linked, ver, &down));
+    CHECK(pnode_ctl_target(&r.c, &a, &linked, &ver, &down));
     CHECK(!linked);
     CHECK(down);
     /* SETUP's values while held keep the link ended; no scan, no
@@ -674,25 +675,26 @@ TEST_CASE(the_update_hold_hands_the_link_over_and_takes_it_back)
     CHECK(!run_saw_loss(&r, 100u));
     CHECK_EQ(r.connects, connects + 1u);
     CHECK_EQ(pnode_ctl_link(&r.c, r.now), PNODE_LINK_WAITING);
-    CHECK(pnode_ctl_target(&r.c, &a, &linked, ver, &down));
+    CHECK(pnode_ctl_target(&r.c, &a, &linked, &ver, &down));
     CHECK(!linked);                       /* the old link's STATUS is gone */
-    status_fw(&r, 23u, 12u);
+    status_fw(&r, 23u, 12u, 7u);
     window(&r, RCNODE_WF_ONLINE);
-    CHECK(pnode_ctl_target(&r.c, &a, &linked, ver, &down));
+    CHECK(pnode_ctl_target(&r.c, &a, &linked, &ver, &down));
     CHECK(linked);
-    CHECK_EQ(ver[2], 12u);
+    CHECK_EQ(ver.patch, 12u);
+    CHECK_EQ(ver.rc, 7u);                 /* 0.23.12-rc7 */
     CHECK_EQ(pnode_ctl_link(&r.c, r.now), PNODE_LINK_UP);
     CHECK_EQ(r.c.m.errors, 0u);
 
     /* No node bound, or a missing argument: no target. */
-    CHECK(!pnode_ctl_target(&r.c, &a, NULL, ver, &down));
-    CHECK(!pnode_ctl_target(NULL, &a, &linked, ver, &down));
+    CHECK(!pnode_ctl_target(&r.c, &a, NULL, &ver, &down));
+    CHECK(!pnode_ctl_target(NULL, &a, &linked, &ver, &down));
     rig_t n;
     init(&n, false);
     pnode_cfg_t none = n.c.cfg;
     none.addr[0] = '\0';
     pnode_ctl_config(&n.c, &none, n.now);
-    CHECK(!pnode_ctl_target(&n.c, &a, &linked, ver, &down));
+    CHECK(!pnode_ctl_target(&n.c, &a, &linked, &ver, &down));
     pnode_ctl_hold(NULL, true, 0u);
 }
 

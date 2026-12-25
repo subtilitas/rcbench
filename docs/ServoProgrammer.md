@@ -1236,7 +1236,8 @@ PORT button and the run's box name it: `PROG PORT 1 GPIO 13`.
 Every session of the run asks 5000mV, with or without a PD mini, whatever
 PROGRAMMING VOLTAGE holds or this page loaded when it opened
 ([Servo: The run's 5.0V](Servo.md#the-runs-50v)). With a PD mini feeding
-the servo, START sets it to 5.0V, and it stays at 5.0V after the run. The
+the servo, START sets it to 5.0V, and it stays set to 5.0V after the run,
+its output off. The
 run's end gives the programmer back the voltage and current it held
 before the run's first CONNECT, which this page's own sessions use.
 

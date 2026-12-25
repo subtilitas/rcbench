@@ -6,6 +6,20 @@ history is in git.
 
 ## Unreleased
 
+- UPDATES names the release candidate a sensor node runs, as `-rcN` after its version, and
+  offers and counts the update to another one. A node on an earlier release candidate of the panel's
+  number read as up to date. A node names its rc from this release on; an older one reads without it and
+  is offered the update until it has it. On a final release a node on an earlier rc of its number still
+  reads as the same version ([The sensor nodes](docs/Screens.md#the-sensor-nodes)).
+- UPDATES > WIRELESS DEVICES: the hold on a display, 1.85 or 1.69 node names that node, as the heading
+  does, `HOLD 2s TO UPDATE THE DISPLAY NODE`. It said POWER NODE. The versions' line reads `Node:` for
+  every board and is no longer cut at the hold while the node is not connected.
+- UPDATES' step list shows a version's `-rcN` whole. It was cut after 8 characters.
+- Safety: LIMIT RUN switches the servo's supply off after FOUND, FREE and PASS too, as RUDDER AUTO and
+  PLANE do: PROG 5V, the PD mini's output, or a servo node's port and rail. The supply stayed on, while a
+  person reaches for the linkage next. The result page of LIMIT RUN and RUDDER AUTO says whether the
+  servo has power, and warns where a supply feeds it that the bench does not switch
+  ([The servo's power after a run](docs/Servo.md#the-servos-power-after-a-run)).
 - LIMIT RUN with SEARCH+PROG asks about an end below 40% of its side's travel before it writes it, once
   both sides are searched, with the pulse and the supply off. It ended as FAIL below 25%, and wrote from
   there on. The page names the end, the value and the share; HOLD 2s: WRITE IT writes it, DO NOT WRITE
@@ -53,6 +67,10 @@ history is in git.
   and without a table, and little- and big-endian bytes, under the host suites `test_base_sha256` and
   `test_base_helpers`. `mstime_since()` is the time since a start that another task may have stamped.
   `link_regs_crc()` is the check of the registers staged on a programming page.
+- Safety: after `RAIL OFF`, `PORT OFF` or `ALL OFF` pressed on the servo node, a command of the panel that
+  was already on its way, or a 2s hold that was running on the panel, no longer switches that output on. The node
+  refuses such a command for 2.5s, and the panel ends the hold and says so. A motor on that output goes to 0 and stays
+  there until a new ARM.
 - SERVO > PLANE > EDIT PLANE: RENAME gives a plane on the card another name, its batches stay with it.
   DELETE PLANE takes the plane and its batches off the card after a card that asks and a 2s hold; the
   servos' runs stay. Both are refused while an output is on. A power loss in the middle leaves the

@@ -14,6 +14,7 @@
  */
 #include "node.h"
 #include "node_srv.h"
+#include "node_srv_bind.h"
 #include "node_srv_chan.h"
 #include "node_srv_thr.h"
 #include "node_srv_tunq.h"
@@ -141,8 +142,23 @@ static bool ops_may_read(void *ctx)
     return v->pol.ble && v->pol.card;
 }
 
+/** @brief ntun_ops_t's gate for a session's supply.  @param ctx Not used.
+ *  @return No OFF pressed on the node stands for an output of a programming
+ *          port; every output while PROG is not read. */
+static bool ops_may_power(void *ctx)
+{
+    (void)ctx;
+    const node_srv_view_t *v = node_srv_link_own();
+    const uint32_t row = 1u << NODE_SRV_ROW_PROG;
+    const uint16_t outs = (v->read_rows & ~v->stale_rows & row) != 0u
+                              ? nsb_prog_outputs(v->board, v->prog)
+                              : (uint16_t)LINK_PW_PORT_ALL;
+    return !node_srv_link_off_keeps(outs);
+}
+
 /** @brief The tunnel's side of the node. */
-static const ntun_ops_t k_ops = { ops_xchg, ops_now, ops_may_write, ops_may_read, NULL };
+static const ntun_ops_t k_ops = { ops_xchg, ops_now, ops_may_write, ops_may_read,
+                                  ops_may_power, NULL };
 
 bool node_srv_tunq_work(void)
 {

@@ -118,6 +118,9 @@ extern "C" {
 #define NMOT_PAGE_STALE_MS    200u /**< a BENCH page this old is late: 2 periods plus 100ms */
 #define NMOT_TELEM_STALE_MS  2000u /**< the temperatures this old read `--` */
 #define NMOT_FIRST_MS        1000u /**< the first page after ARMED within this */
+#define NMOT_OFF_SEEN_MS      500u /**< an OFF pressed on the node and its output's off belong together */
+#define NMOT_OFF_MS          2500u /**< an ARM this soon after one leaves the node's THROTTLE at 0
+                                        (node_srv_grant.h, NSG_OFF_MS) */
 #define NMOT_MISS_MS         1500u /**< the node's outputs not read for this long while its card waits: an error */
 #define NMOT_GAP_MS           300u /**< a gap this long is an error */
 #define NMOT_LATE_WINDOW_MS 10000u /**< one late gap rides in this window */
@@ -229,6 +232,30 @@ typedef enum {
     NMOT_ERR_THR,      /**< the node refused the THROTTLE */
 } nmot_err_t;
 
+/** @brief The OFFs pressed on the node that switch a motor's output or the
+ *         rail off, from its frames.  Members private but for tests. */
+typedef struct {
+    bool     any;     /**< offs holds a frame's count */
+    uint32_t offs;    /**< srv_view_t's node_offs as last seen */
+    bool     press;   /**< one came, its output not read off yet */
+    uint32_t off_ms;  /**< when */
+    uint16_t on;      /**< the motor's outputs that read on */
+    bool     fell;    /**< one of them went off */
+    uint32_t fell_ms; /**< when */
+    uint32_t hits;    /**< the OFFs of the motor's, counted */
+    uint32_t hit_ms;  /**< the last one */
+} nmot_off_t;
+
+/** @brief What nmot_off_step() reads. */
+typedef struct {
+    uint32_t offs;    /**< srv_view_t's node_offs, of a fresh frame */
+    bool     rail;    /**< the rail reads on */
+    uint16_t port_on; /**< the ports that read on, bit k S<k+1> */
+    uint16_t mask;    /**< the node's throttle outputs, a held run's own */
+    bool     known;   /**< the outputs are read now; else mask may be old */
+    bool     up;      /**< a THROTTLE over 0 goes to the node */
+} nmot_off_in_t;
+
 /** @brief A run on the node, from its ARM to its end.  Members private but
  *         for tests. */
 typedef struct {
@@ -241,6 +268,9 @@ typedef struct {
     uint32_t    refusals; /**< the THROTTLEs refused before it */
     bool        zeroed;   /**< 0 asked since the run's first page */
     bool        waits;    /**< the throttle waits for 0, as last seen */
+    bool        off_any;  /**< offs holds the run's start */
+    uint32_t    offs;     /**< the OFFs of the motor's outputs before it */
+    bool        shut;     /**< one came since: 0 until the next ARM */
     bool        failed;   /**< its error counted */
     nmot_gap_t  gap;      /**< the BENCH page's watch */
     nmot_bond_t bond;     /**< the bond's watch */
@@ -259,6 +289,8 @@ typedef struct {
     uint32_t      age_ms;   /**< its age */
     uint32_t      refusals; /**< srv_thr_t's refusals */
     bool          waits;    /**< srv_thr_waits() */
+    uint32_t      offs;     /**< nmot_off_step()'s count */
+    bool          off_new;  /**< the last of them within NMOT_OFF_MS */
 } nmot_run_in_t;
 
 /** @brief What one pass of a run does. */
@@ -512,10 +544,26 @@ void nmot_run_init(nmot_run_t *r);
 void nmot_run_take(nmot_run_t *r, uint16_t mask, bool entry);
 
 /**
+ * @brief The OFFs pressed on the node's screen that cover a motor there: its
+ *        rail, or a throttle output that goes off with the press.  The frame
+ *        names only that one was pressed, so the count and the state are put
+ *        together over NMOT_OFF_SEEN_MS (500ms).  A press it cannot place
+ *        counts as the motor's: the outputs are not read, or an output of
+ *        the motor read off before it with a throttle over 0.
+ * @param o      The state.
+ * @param in     What it reads.
+ * @param now_ms The clock.
+ * @return Whether the last one is younger than NMOT_OFF_MS (2500ms); o->hits
+ *         counts them.
+ */
+bool nmot_off_step(nmot_off_t *o, const nmot_off_in_t *in, uint32_t now_ms);
+
+/**
  * @brief The band's line of a throttle that stays at 0 (to_zero).
  * @param r The run; NULL reads as a slider's.
- * @return A slider is asked back to 0; ESC STICK's run, which has none, to
- *         be started again.
+ * @return After an OFF pressed on the node a new ARM is asked for.  Else a
+ *         slider is asked back to 0; ESC STICK's run, which has none, to be
+ *         started again.
  */
 ui_text_id_t nmot_zero_text(const nmot_run_t *r);
 

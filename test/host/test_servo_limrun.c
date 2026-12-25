@@ -109,8 +109,8 @@ static void converges(bool reversion)
     CHECK_EQ(g.leaves, g.connects);
     /* The read session writes nothing: one write a session after it. */
     CHECK_EQ(g.run.sessions, g.run.write_ops + 1u);
-    /* Ended well: the servo let go, the output left on. */
-    CHECK_EQ(g.offs, 0u);
+    /* Ended well: the servo let go, the output off, once. */
+    CHECK_EQ(g.offs, 1u);
     CHECK_EQ(g.releases, 1u);
     CHECK(g.run.after[0].done && !g.run.after[0].bound);
     CHECK(g.run.after[1].done && !g.run.after[1].bound);

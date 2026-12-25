@@ -49,6 +49,15 @@ static inline void up(unsigned n)
     bn_open();
 }
 
+/** @brief CENTER's row of all the ports, on its hold. */
+static inline void row_held(unsigned servos, plane_run_t kind)
+{
+    up(servos);
+    bn_start(kind, false);
+    CHECK(bn_ready());
+    bn_hold();
+}
+
 static inline void down(void)
 {
     bn_down();

@@ -123,8 +123,10 @@ typedef struct {
     /** @brief The hold on its own link (panel_dial_blec_hold()). */
     void (*hold)(bool on, uint32_t now);
     /** @brief What its link says (panel_dial_blec_target()). */
-    bool (*target)(bleu_addr_t *addr, bool *linked, uint8_t version[3],
+    bool (*target)(bleu_addr_t *addr, bool *linked, fw_version_t *version,
                    bool *down);
+    /** @brief Its message has no room for an rc (devupd_same()). */
+    bool no_rc;
     /** @brief The board its INFO named (panel_pnode_blec_board()), which
      *         picks its image; NULL: one image for every board. */
     uint8_t (*board)(void);
@@ -139,12 +141,13 @@ typedef struct {
 /** @brief The devices, by BLEOTA_KIND_* - 1, as s_img. */
 static const dev_hooks_t k_dev[DEV_N] = {
     { TX_ALERT_DIAL_ASK, panel_dial_blec_hold,
-      panel_dial_blec_target, NULL, NULL, panel_dial_blec_off },
+      panel_dial_blec_target, true, NULL, NULL, panel_dial_blec_off },
     { TX_ALERT_NODE_ASK, panel_pnode_blec_hold,
-      panel_pnode_blec_target, panel_pnode_blec_board,
+      panel_pnode_blec_target, false, panel_pnode_blec_board,
       panel_pnode_blec_kind, panel_pnode_blec_off },
     { TX_ALERT_NODE_ASK, panel_bal_blec_hold,
-      panel_bal_blec_target, NULL, panel_bal_blec_kind, panel_bal_blec_off },
+      panel_bal_blec_target, false, NULL, panel_bal_blec_kind,
+      panel_bal_blec_off },
 };
 
 /** @brief Where the `blec` task's update stands. */
@@ -303,14 +306,14 @@ static bool adopt(unsigned id)
 
 /** @brief What each device's link says, at this poll. */
 typedef struct {
-    bleu_addr_t addr;   /**< its bound address */
-    bool        bound;  /**< one is bound */
-    bool        linked; /**< connected, its version read */
-    bool        down;   /**< no link stands or is under way */
-    bool        other;  /**< it runs a board the release sends no image to */
-    uint8_t     board;  /**< the board its INFO named, 0 for none */
-    unsigned    img;    /**< the image its row sends, devimg_id_t */
-    uint8_t     ver[3]; /**< its version */
+    bleu_addr_t  addr;   /**< its bound address */
+    bool         bound;  /**< one is bound */
+    bool         linked; /**< connected, its version read */
+    bool         down;   /**< no link stands or is under way */
+    bool         other;  /**< it runs a board the release sends no image to */
+    uint8_t      board;  /**< the board its INFO named, 0 for none */
+    unsigned     img;    /**< the image its row sends, devimg_id_t */
+    fw_version_t ver;    /**< its version */
 } seen_t;
 
 /**
@@ -405,8 +408,8 @@ static void settle(const seen_t t[DEV_N], uint32_t now,
     devupd_seen_t seen[DEV_N];
     for (unsigned i = 0; i < DEV_N; ++i) {
         seen[i].known = t[i].bound && t[i].linked;
-        seen[i].running = (fw_version_t){ t[i].ver[0], t[i].ver[1],
-                                          t[i].ver[2], 0u };
+        seen[i].running = t[i].ver;
+        seen[i].no_rc = k_dev[i].no_rc;
     }
     const fw_version_t want = s_settler.want;
     devupd_settled_t r;
@@ -414,13 +417,14 @@ static void settle(const seen_t t[DEV_N], uint32_t now,
                              now_start, &r)) {
         return;
     }
-    ESP_LOGI(TAG, "%s update settled%s: %s, it runs %u.%u.%u",
+    char run[FW_VERSION_TEXT_MAX];
+    (void)fw_version_format(r.running, run, sizeof(run));
+    ESP_LOGI(TAG, "%s update settled%s: %s, it runs %s",
              s_img[s_settle_img].word,
              now_start ? " before a new start" : "",
              r.r == DEVUPD_SETTLE_DONE ? "installed"
              : r.r == DEVUPD_SETTLE_FAILED ? "not installed" : "not known",
-             (unsigned)r.running.major, (unsigned)r.running.minor,
-             (unsigned)r.running.patch);
+             run);
     push_end(r.dev, s_settle_img, r.r == DEVUPD_SETTLE_DONE,
              r.r == DEVUPD_SETTLE_UNKNOWN, DEVUPD_E_LOST, 0u);
     s_next.ends[(s_next.end_seq - 1u) % END_RING].ver = want;
@@ -470,15 +474,16 @@ static void begin(unsigned dev, const seen_t *t, uint32_t now)
     s_im.kind = devimg_kind((devimg_id_t)t->img);
     s_im.version = c->info.version;
     memcpy(s_im.sha, c->sha, sizeof(s_im.sha));
-    const fw_version_t run = { t->ver[0], t->ver[1], t->ver[2], 0u };
-    /* The device reports no rc: an rc of the number it runs is sent as a
-     * reinstall, or BLE OTA refuses it as the same version. */
-    s_im.reinstall = fw_version_cmp_base(run, s_im.version) == 0;
-    ESP_LOGI(TAG, "%s update%s: %s, %lu bytes; it runs %u.%u.%u; its link "
+    /* BEGIN and the device's check of it carry MAJOR.MINOR.PATCH alone:
+     * another rc of the number it runs is sent as a reinstall, or BLE OTA
+     * refuses it as the same version. */
+    s_im.reinstall = fw_version_cmp_base(t->ver, s_im.version) == 0;
+    char run[FW_VERSION_TEXT_MAX];
+    (void)fw_version_format(t->ver, run, sizeof(run));
+    ESP_LOGI(TAG, "%s update%s: %s, %lu bytes; it runs %s; its link "
                   "is held off", cur_word(),
              s_im.reinstall ? " (reinstall)" : "", c->info.version_text,
-             (unsigned long)s_im.size, (unsigned)t->ver[0],
-             (unsigned)t->ver[1], (unsigned)t->ver[2]);
+             (unsigned long)s_im.size, run);
     s_t0 = now;
     s_logged_pct = 0u;
     s_logged_phase = DEVUPD_IDLE;
@@ -527,7 +532,7 @@ void panel_devupd_blec_poll(uint32_t now)
     seen_t t[DEV_N];
     memset(t, 0, sizeof(t));
     for (unsigned i = 0; i < DEV_N; ++i) {
-        t[i].bound = k_dev[i].target(&t[i].addr, &t[i].linked, t[i].ver,
+        t[i].bound = k_dev[i].target(&t[i].addr, &t[i].linked, &t[i].ver,
                                      &t[i].down);
         t[i].board = k_dev[i].board != NULL ? k_dev[i].board() : 0u;
         const uint8_t kind = k_dev[i].kind != NULL ? k_dev[i].kind() : 0u;
@@ -609,8 +614,7 @@ void panel_devupd_blec_poll(uint32_t now)
         d->bound = t[i].bound;
         d->off = t[i].bound && k_dev[i].off();
         d->linked = t[i].bound && t[i].linked;
-        d->running = (fw_version_t){ t[i].ver[0], t[i].ver[1], t[i].ver[2],
-                                     0u };
+        d->running = t[i].ver;
     }
 }
 
@@ -738,7 +742,7 @@ void devupd_service(bool armed)
             .have_image = !d->other, .image_due = false,
             .image_ok = !d->other,
             .linked = d->linked, .known = d->linked, .running = d->running,
-            .carried = rel, .armed = armed,
+            .no_rc = k_dev[i].no_rc, .carried = rel, .armed = armed,
             .other = other || (busy && !mine)
                      || (panel_devimg_busy() && !fetching)
                      || panel_prnfetch_busy(),
@@ -754,7 +758,8 @@ void devupd_service(bool armed)
         upd_dev_view_t v = {
             .row = devupd_row(&shown), .bound = d->bound, .off = d->off,
             .no_ble = no_ble, .known = d->linked,
-            .running = d->running, .have_image = !d->other,
+            .running = d->running, .no_rc = k_dev[i].no_rc,
+            .have_image = !d->other,
             .board = (uint8_t)upd_dev_board_of(id),
             .carried = rel, .phase = mine ? p.phase : 0u,
             .percent = mine ? p.percent : 0u, .secs = mine ? p.secs : 0u,

@@ -51,6 +51,9 @@ static atomic_bool s_nm_drives;   /**< the run drives the node's throttle */
 static atomic_uint s_nm_thr;      /**< its THROTTLE */
 static atomic_bool s_nm_want;     /**< the BENCH subscription is wanted */
 
+/* The frame task to the control task. */
+static atomic_uint s_nm_offs;     /**< nmot_off_t's hits, bit 0 the last one new */
+
 /* `blec` to the others. */
 static atomic_bool s_nm_bonded;   /**< the link to the node is bonded */
 static atomic_uint s_nm_refused;  /**< THROTTLEs of a run the node refused, counted */
@@ -332,6 +335,19 @@ void panel_node_motor_frame(const srv_view_t *v)
     atomic_store(&s_nm_board, known ? snap.id[LINK_ID_HARDWARE] : 0u);
     uint16_t shown = 0u;
     const nmot_target_t target = place_now(&shown);
+    static nmot_off_t off;      /* the frame task's only */
+    if (v != NULL && v->fresh) {
+        const nmot_off_in_t oi = {
+            .offs = v->node_offs,
+            .rail = (v->f.flags & RCNODE_SF_RAIL) != 0u,
+            .port_on = v->f.port_on,
+            .mask = shown,
+            .known = known,
+            .up = atomic_load(&s_nm_thr) != 0u,
+        };
+        const bool recent = nmot_off_step(&off, &oi, now);
+        atomic_store(&s_nm_offs, (off.hits << 1) | (recent ? 1u : 0u));
+    }
     atomic_store(&s_nm_pw_fresh, v != NULL && v->pw_fresh);
     atomic_store(&s_nm_bec, v != NULL ? v->pw.bec : 0u);
     motor_screen_set_node(shown, (uint8_t)target);
@@ -490,6 +506,7 @@ void panel_node_motor_service(void)
     const unsigned live = atomic_load(&s_nm_live);
     uint16_t regs[LINK_BN_COUNT];
     uint32_t now = 0u;
+    const unsigned offs = atomic_load(&s_nm_offs);
     nmot_run_in_t in = {
         .st = panel_pair_run_state(),
         .bonded = atomic_load(&s_nm_bonded),
@@ -500,6 +517,8 @@ void panel_node_motor_service(void)
         .thr = s_throttle_hundredths,
         .refusals = atomic_load(&s_nm_refused),
         .waits = atomic_load(&s_nm_waits),
+        .offs = offs >> 1,
+        .off_new = (offs & 1u) != 0u,
     };
     in.have = page_now(&now, regs, &in.age_ms, NULL);
     nmot_run_out_t out;
