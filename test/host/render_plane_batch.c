@@ -36,6 +36,7 @@
 /* Last: PLANE's own state, posed for the steps of a batch. */
 #include "../../shared/ui/plane/plane_batch_int.h"
 #include "../../shared/ui/servo_run_int.h"
+#include "../../shared/ui/servo_screen_int.h"
 #include "outputs.h"
 #include "prog_choice.h"
 #include "servo_rudder_auto.h"
@@ -340,6 +341,11 @@ static void node_view(bool accepted, bool no_hold);
 static void end_asked(const char *what)
 {
     servo_limrun_t *r = limit_state();
+    const char *sup = what + 4;
+    const bool grant = strcmp(sup, "-grant") == 0;
+    if (grant) {
+        servo_run_release();            /* the pose's own, on a bench port */
+    }
     plane_ctl_edit()->run = (uint8_t)PLANE_RUN_LIMIT_RUN;
     plane_ctl_batch()->run = (uint8_t)PLANE_RUN_LIMIT_RUN;
     for (uint32_t i = 200u; i < 260u; ++i) {
@@ -355,10 +361,8 @@ static void end_asked(const char *what)
     r->phase = SERVO_LIMRUN_PH_ASK_END;
     r->ask.kind = (uint8_t)SERVO_ASK_END;
     r->need[SERVO_LIMRUN_LO] = r->need[SERVO_LIMRUN_HI] = true;
-    const char *sup = what + 4;
     r->off_seen = strcmp(sup, "-going") != 0;
     r->own_off = strcmp(sup, "-stays") != 0;
-    const bool grant = strcmp(sup, "-grant") == 0;
     if (grant || strcmp(sup, "-node") == 0) {
         node_view(true, grant);
         settings_lend_end();
@@ -366,10 +370,8 @@ static void end_asked(const char *what)
                             (float)PORT_REF_TARGET_NODE_FIRST);
     }
     if (grant) {
-        static const servo_run_cfg_t k_cfg = {
-            .kind = SERVO_RUN_LIMIT, .node = true, .port = 1u,
-        };
-        srn_go_begin(&k_cfg);
+        s.fn = (uint8_t)SERVO_FN_LIMRUN;
+        srn_go_begin();
     }
     r->end[SERVO_LIMRUN_LO] = (servo_limrun_end_t){
         .asked = SERVO_LIMRUN_END_WAITS, .judged = true, .pct = 21u,
@@ -968,6 +970,8 @@ static void node_view(bool accepted, bool no_hold)
                            | (accepted ? RCNODE_SF_ACCEPTED : 0u)
                            | (no_hold ? RCNODE_SF_RUN_FREE : 0u));
     v.f.fitted = 0x01FFu;
+    v.pw_fresh = true;
+    v.pw.set_mv = 5000u;
     v.win_st = SRV_WINS_ON;
     srvn_screen_set_view(&v, 1000u);
 }
