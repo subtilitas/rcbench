@@ -91,7 +91,7 @@ fw_err_t fw_upload_checked(fw_upload_t *u, fw_err_t e,
     }
     u->checking = false;
     if (u->state != FW_UP_RECEIVING) {
-        return FW_ERR_BUSY;           /* discarded during the check */
+        return FW_ERR_DROPPED;        /* discarded during the check */
     }
     u->info = *info;
     if (e != FW_OK) {

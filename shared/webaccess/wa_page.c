@@ -272,6 +272,7 @@ void wa_page_upload_result(wa_out_t *o, bool de, fw_err_t e,
     case FW_ERR_READ:      t = P_BROKE;        break;
     case FW_ERR_BUSY:      t = P_UP_BUSY;      break;
     case FW_ERR_MEMORY:    t = P_UP_MEMORY;    break;
+    case FW_ERR_DROPPED:   t = P_UP_DROPPED;   break;
     case FW_ERR_RUNNING:
     case FW_ERR_FLASH:
     case FW_ERR_QUIET:

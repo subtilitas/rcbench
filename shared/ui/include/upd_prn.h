@@ -89,6 +89,23 @@ bool upd_prn_live(void);
  */
 const char *upd_prn_reason(void);
 
+/** @brief What a completed hold finds, for upd_prn_refusal(). */
+typedef struct {
+    bool running;  /**< a fetch of the printer files runs           */
+    bool wifi;     /**< Wi-Fi started with the panel                */
+    bool other;    /**< another device's update runs                */
+    bool card;     /**< a card is mounted                           */
+    bool name;     /**< the bundle's name was formed (prnb_asset_name()) */
+} upd_prn_ask_t;
+
+/**
+ * @brief The band's line for a completed hold that starts no fetch.
+ * @param a what the hold finds
+ * @return the first reason, in the struct's order; NULL when the fetch may
+ *         start
+ */
+const char *upd_prn_refusal(const upd_prn_ask_t *a);
+
 /**
  * @brief The row's line.
  * @param out takes the line

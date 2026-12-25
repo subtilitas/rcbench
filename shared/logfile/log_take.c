@@ -10,6 +10,7 @@
 #include "servo_name.h"
 #include "servo_take.h"
 
+#include <errno.h>
 #include <stdatomic.h>
 #include <stdio.h>
 #include <string.h>
@@ -119,24 +120,33 @@ static card_dir_t take_level(void *ctx, const char *level)
     return io->make_dir(io->ctx, level) ? CARD_DIR_OK : CARD_DIR_FAILED;
 }
 
+log_name_there_t log_name_there_of(int rc, int err)
+{
+    if (rc == 0) {
+        return LOG_NAME_THERE;
+    }
+    return (err == ENOENT) ? LOG_NAME_FREE : LOG_NAME_UNREAD;
+}
+
 /**
- * @brief None of number @p n's LOG_NAME_FORMS names is in @p dir.
+ * @brief Whether one of number @p n's LOG_NAME_FORMS names is in @p dir.
  *
  * @param io   The card functions.
  * @param dir  The folder path.
  * @param n    The run number.
- * @return true when no name of the number exists in the folder.
+ * @return LOG_NAME_FREE when none is; else the first other answer.
  */
-static bool number_free(const log_take_io_t *io, const char *dir, int n)
+static log_name_there_t number_there(const log_take_io_t *io, const char *dir, int n)
 {
     for (int form = 0; form < LOG_NAME_FORMS; ++form) {
         char name[LOG_RUN_NAME_MAX];
         log_name_form(name, sizeof(name), n, form);
-        if (io->exists(io->ctx, dir, name)) {
-            return false;
+        const log_name_there_t t = io->exists(io->ctx, dir, name);
+        if (t != LOG_NAME_FREE) {
+            return t;
         }
     }
-    return true;
+    return LOG_NAME_FREE;
 }
 
 log_take_t log_take(log_series_set_t *set, const log_take_io_t *io,
@@ -184,8 +194,14 @@ log_take_t log_take(log_series_set_t *set, const log_take_io_t *io,
         sr->numbered = true;
     }
     unsigned refused = 0u;
+    unsigned unread = 0u;
     for (int i = sr->next; i <= LOG_RUN_LAST; ++i) {
-        if (!number_free(io, dir, i)) {
+        const log_name_there_t t = number_there(io, dir, i);
+        if (t == LOG_NAME_UNREAD && ++unread >= LOG_TAKE_UNREAD_TRIES) {
+            sr->numbered = false;
+            return LOG_TAKE_UNREADABLE;
+        }
+        if (t != LOG_NAME_FREE) {
             continue;
         }
         char name[LOG_RUN_NAME_MAX];

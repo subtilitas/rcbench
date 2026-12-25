@@ -121,8 +121,9 @@ fw_err_t fw_upload_seal(fw_upload_t *u, bool whole);
  * @param u     the upload
  * @param e     what fw_image_check() returned
  * @param info  what it filled in
- * @return FW_OK and STAGED, or FAILED with @p e; FW_ERR_BUSY and IDLE when
- *         the upload was discarded during the check, or was not sealed
+ * @return FW_OK and STAGED, or FAILED with @p e; FW_ERR_DROPPED and IDLE
+ *         when the upload was discarded during the check; FW_ERR_BUSY when it
+ *         was not sealed
  */
 fw_err_t fw_upload_checked(fw_upload_t *u, fw_err_t e,
                            const fw_image_info_t *info);

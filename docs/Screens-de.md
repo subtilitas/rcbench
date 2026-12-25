@@ -5335,7 +5335,9 @@ Das Panel durchsucht den Ordner beim ersten Schreiben nach dem Start und
 merkt sich dann die nächste Nummer. Vor deren Nutzung prüft es alle
 12 möglichen Namen (6 Präfixe mit CSV und TXT) und überspringt inzwischen
 angelegte Dateien. Es überschreibt keine und füllt keine niedrigeren
-Lücken nach Löschungen.
+Lücken nach Löschungen. Eine Nummer, deren Namen die Karte nicht
+nachschlägt, wird übersprungen. Die dritte solche Nummer beendet den Versuch
+mit `Karte nicht lesbar. Lauf nicht aufgezeichnet.`
 
 Ein Ordner mit Nummer 999 nimmt keinen weiteren Lauf an, auch bei freien
 niedrigeren Nummern. Das Band meldet
@@ -5567,7 +5569,7 @@ Neun Meldungen im Alarmband beschreiben Fehler bei der Aufzeichnung:
 |---|---|
 | `Keine Karte. Dieser Lauf wird nicht aufgezeichnet.` | keine Karte ist eingebunden, der Lauf wurde nie geöffnet |
 | `Karte ist weder FAT32 noch exFAT. Lauf nicht aufgezeichnet.` | die Karte im Steckplatz trägt kein FAT-Volume, keine Karte ist eingebunden ([Das Format der SD-Karte](#das-format-der-sd-karte)) |
-| `Karte nicht lesbar. Lauf nicht aufgezeichnet.` | die Karte ließ sich nicht auflisten, es war keine Laufnummer wählbar, oder die Karte im Steckplatz lässt sich nicht einbinden |
+| `Karte nicht lesbar. Lauf nicht aufgezeichnet.` | die Karte ließ sich nicht auflisten oder schlug einen Namen nicht nach, es war keine Laufnummer wählbar, oder die Karte im Steckplatz lässt sich nicht einbinden |
 | `Karte voll oder nicht beschreibbar. Lauf nicht aufgezeichnet.` | es ließ sich keine Laufnummer anlegen |
 | `Karte zu langsam. Lauf nicht aufgezeichnet.` | jede Zeile wurde verworfen, es gibt für diesen Lauf gar keine Datei |
 | `Die Karte war zu langsam. In der Aufzeichnung fehlen Daten.` | einzelne Zeilen wurden verworfen; die Zeitspalte der Datei zeigt, wo |
@@ -6773,7 +6775,11 @@ den ESP-Image-Header für den ESP32-P4 (Chip-ID 0x0012), den Projektnamen `rcben
 der Anwendung, eine Version der Form MAJOR.MINOR.PATCH oder MAJOR.MINOR.PATCH-rcN und den angehängten
 SHA-256 (Secure Hash Algorithm, 256 Bit). Solange ein Image wartet,
 wird ein weiterer Upload abgewiesen. Verwirf das wartende Image mit ABBRECHEN
-am Panel, bevor du ein anderes hochlädst. Eine zweite Dateiauswahl nimmt die
+am Panel, bevor du ein anderes hochlädst. STOP,
+ein ARM und das Verlassen von WI-FI verwerfen einen Upload und schalten das
+WLAN aus. Einer, der noch ankommt, bekommt keine Antwort: Die Seite zeigt
+`Der Upload wurde unterbrochen.` Einer in der Prüfung bekommt
+`Der Upload wurde am Panel verworfen.` Eine zweite Dateiauswahl nimmt die
 Release-Signatur des Images, `rcbench-panel-p4-vX.Y.Z.bin.sig`, 8 bis 72 Bytes;
 eine andere Größe weist die Seite ab, bevor ein Byte gesendet ist (`Die
 Signaturdatei ist nicht 8 bis 72 Bytes lang.`). Die Signatur ist optional.
@@ -7641,8 +7647,8 @@ Panel berührt und der Prüfstand ruht.
   weiter darauf.
 - Eine Zeile auf dem Weg ins Fehlerprotokoll der Karte zählt nicht. Das
   Popup wartet auf sie, damit Screenshot und Zeile die Karte nicht
-  gleichzeitig nutzen. Der Link-Bericht schreibt eine alle 60s, solange
-  die Verbindung zum IOmcu steht, und alle 5s, solange sie fehlt.
+  gleichzeitig nutzen. Der Link-Bericht schreibt eine alle 5s, solange
+  die Verbindung zum IOmcu fehlt.
 - Jedes Touch-Ereignis setzt 100% und startet die Minuten neu.
 - Der Druck, der auf einem gedimmten Bild aufsetzt, weckt es nur. Sein
   DOWN, seine MOVEs und sein UP erreichen keine Seite, er öffnet, stellt

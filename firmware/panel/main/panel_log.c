@@ -513,15 +513,16 @@ static bool take_walk(void *ctx, const char *dir, log_take_visit_fn visit,
  * @param ctx unused
  * @param dir the folder, a path from the card's root
  * @param name the entry's name
- * @return true when it is there; false also when the card does not read
+ * @return the card's word on it (log_name_there_of())
  */
-static bool take_exists(void *ctx, const char *dir, const char *name)
+static log_name_there_t take_exists(void *ctx, const char *dir, const char *name)
 {
     (void)ctx;
     char path[RUN_PATH_MAX];
     take_path(dir, name, path, sizeof(path));
     struct stat st;
-    return stat(path, &st) == 0;
+    const int rc = stat(path, &st);
+    return log_name_there_of(rc, errno);
 }
 
 /**
@@ -529,7 +530,7 @@ static bool take_exists(void *ctx, const char *dir, const char *name)
  *        the file.
  * @param ctx the take_ctx_t, which receives the file and the marker
  * @param dir the folder, a path from the card's root
- * @param name the file's name; a file of that name is emptied
+ * @param name the file's name; a file of that name fails the call
  * @param number the run's number, 0 to 999
  * @return true when the file is open
  */
@@ -551,7 +552,7 @@ static bool take_create(void *ctx, const char *dir, const char *name,
                               ? (unsigned)number
                               : servo_run_mark((servo_kind_t)t->kind, number));
     /* Its own hold, kept until the file is closed (storage_fclose()). */
-    *t->fp = storage_fopen(path, "w");
+    *t->fp = storage_fopen_new(path);
     if (*t->fp == NULL) {
         atomic_store(t->mark, 0u);
         return false;
@@ -1138,6 +1139,7 @@ static void test_open(bool txt, log_prefix_t prefix, const char *id)
         take_alert(r, s_test_dir,
                    (r == LOG_TAKE_NO_CARD)
                        ? ui_card_text(storage_card_state(), UI_CARD_AT_TEST)
+                   : (r == LOG_TAKE_UNREADABLE) ? TR(ALERT_CARD_SERVO_UNREADABLE)
                    : (r == LOG_TAKE_FULL && s_test_id[0] != '\0')
                        ? servo_full_text(servo_kind_of_prefix(s_test_prefix))
                        : TR(ALERT_CARD_SERVO));

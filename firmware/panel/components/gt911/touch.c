@@ -411,13 +411,6 @@ uint32_t touch_published(void)
     return atomic_load(&s_touch.published);
 }
 
-void touch_flush_events(void)
-{
-    if (s_touch.events) {
-        xQueueReset(s_touch.events);
-    }
-}
-
 uint16_t touch_i2c_address(void)
 {
     return s_touch.gt911 ? gt911_address(s_touch.gt911) : 0;

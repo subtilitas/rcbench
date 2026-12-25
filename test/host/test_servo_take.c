@@ -40,6 +40,7 @@ static struct {
     bool no_new_dir;        /* write-protected or full: mkdir refused */
     bool walk_fails;
     int  creates_refused;   /* the next this many creates fail        */
+    int  unread_probes;     /* the next this many look-ups fail       */
     unsigned mkdirs, walks, probes, creates;
     char created[PATH_MAX_];
     int  created_number;
@@ -129,13 +130,17 @@ static bool f_walk(void *ctx, const char *dir, log_take_visit_fn visit,
     return true;
 }
 
-static bool f_exists(void *ctx, const char *dir, const char *name)
+static log_name_there_t f_exists(void *ctx, const char *dir, const char *name)
 {
     (void)ctx;
     ++g.probes;
     char p[PATH_MAX_];
     snprintf(p, sizeof(p), "%s/%s", dir, name);
-    return has(p);
+    if (g.unread_probes > 0) {
+        --g.unread_probes;
+        return LOG_NAME_UNREAD;
+    }
+    return has(p) ? LOG_NAME_THERE : LOG_NAME_FREE;
 }
 
 static bool f_create(void *ctx, const char *dir, const char *name,
@@ -150,8 +155,8 @@ static bool f_create(void *ctx, const char *dir, const char *name,
     char p[PATH_MAX_];
     snprintf(p, sizeof(p), "%s/%s", dir, name);
     const int i = find(p);
-    if (i >= 0 && g.e[i].dir) {
-        return false;
+    if (i >= 0) {
+        return false;       /* a file or a folder has the name */
     }
     put(p, false);
     snprintf(g.created, sizeof(g.created), "%s", p);
@@ -372,6 +377,25 @@ TEST_CASE(servos_held_by_a_file_or_a_card_without_room_files_nothing)
     CHECK_EQ(g.walks, 2u);
 }
 
+TEST_CASE(a_name_not_looked_up_costs_a_number_and_an_unread_card_ends_it)
+{
+    fresh();
+    g.unread_probes = (int)LOG_TAKE_UNREAD_TRIES - 1;
+    log_take_t r;
+    CHECK_EQ(take(ID, SERVO_KIND_LIMIT, false, &r), 2);   /* past 0 and 1 */
+    CHECK_EQ(r, LOG_TAKE_OK);
+
+    fresh();
+    g.unread_probes = 100000;
+    CHECK_EQ(take(ID, SERVO_KIND_LIMIT, false, &r), -1);
+    CHECK_EQ(r, LOG_TAKE_UNREADABLE);
+    CHECK_EQ(g.probes, LOG_TAKE_UNREAD_TRIES);
+    CHECK_EQ(g.creates, 0u);
+    g.unread_probes = 0;
+    CHECK_EQ(take(ID, SERVO_KIND_LIMIT, false, &r), 0);
+    CHECK_EQ(g.walks, 2u);
+}
+
 TEST_CASE(no_card_a_walk_that_fails_and_wrong_arguments_take_nothing)
 {
     fresh();
@@ -507,6 +531,7 @@ int main(void)
     RUN(a_folder_of_999_runs_of_one_kind_is_walked_once_and_full);
     RUN(each_id_has_its_folder_and_a_files_edit_walks_again);
     RUN(servos_held_by_a_file_or_a_card_without_room_files_nothing);
+    RUN(a_name_not_looked_up_costs_a_number_and_an_unread_card_ends_it);
     RUN(no_card_a_walk_that_fails_and_wrong_arguments_take_nothing);
     RUN(a_servo_runs_marks_hold_its_csv_and_report_from_run_000);
     RUN(a_filed_run_is_heard);

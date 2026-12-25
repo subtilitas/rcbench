@@ -67,24 +67,25 @@ static void servo_highest(const char *name, void *ctx)
 }
 
 /**
- * @brief Neither name of run @p n of kind @p k is in @p dir.
+ * @brief Whether one of the two names of run @p n of kind @p k is in @p dir.
  * @param io  The card functions.
  * @param dir The folder.
  * @param k   The kind.
  * @param n   The number.
- * @return true when both are free.
+ * @return LOG_NAME_FREE when neither is; else the first other answer.
  */
-static bool servo_free(const log_take_io_t *io, const char *dir,
-                       servo_kind_t k, int n)
+static log_name_there_t servo_there(const log_take_io_t *io, const char *dir,
+                                    servo_kind_t k, int n)
 {
     for (int form = 0; form < 2; ++form) {
         char name[SERVO_NAME_SIZE];
         servo_run_name(name, sizeof(name), k, n, form != 0);
-        if (io->exists(io->ctx, dir, name)) {
-            return false;
+        const log_name_there_t t = io->exists(io->ctx, dir, name);
+        if (t != LOG_NAME_FREE) {
+            return t;
         }
     }
-    return true;
+    return LOG_NAME_FREE;
 }
 
 /**
@@ -144,8 +145,14 @@ log_take_t servo_take(servo_series_t *s, const log_take_io_t *io,
         return LOG_TAKE_UNREADABLE;
     }
     unsigned refused = 0u;
+    unsigned unread = 0u;
     for (int i = s->next[kind]; i <= SERVO_RUN_LAST; ++i) {
-        if (!servo_free(io, dir, kind, i)) {
+        const log_name_there_t t = servo_there(io, dir, kind, i);
+        if (t == LOG_NAME_UNREAD && ++unread >= LOG_TAKE_UNREAD_TRIES) {
+            s->walked = false;
+            return LOG_TAKE_UNREADABLE;
+        }
+        if (t != LOG_NAME_FREE) {
             continue;
         }
         char name[SERVO_NAME_SIZE];

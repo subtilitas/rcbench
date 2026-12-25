@@ -424,12 +424,12 @@ static bool t_walk(void *ctx, const char *dir, log_take_visit_fn visit,
     (void)visit_ctx;
     return true;
 }
-static bool t_exists(void *ctx, const char *dir, const char *name)
+static log_name_there_t t_exists(void *ctx, const char *dir, const char *name)
 {
     (void)ctx;
     (void)dir;
     (void)name;
-    return false;
+    return LOG_NAME_FREE;
 }
 static bool t_create(void *ctx, const char *dir, const char *name, int n)
 {

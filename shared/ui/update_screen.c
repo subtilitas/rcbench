@@ -149,6 +149,7 @@ const char *update_fail_text(fw_err_t e)
         [FW_ERR_QUIET]     = TX_UP_WHY_QUIET,
         [FW_ERR_RADIO]     = TX_UP_WHY_RADIO,
         [FW_ERR_GATE]      = TX_UP_WHY_GATE,
+        [FW_ERR_DROPPED]   = TX_UP_WHY_DROPPED,
     };
     const unsigned i = (unsigned)e;
     return ui_tr(i < (unsigned)FW_ERR_COUNT ? k_why[i] : TX_UP_WHY_OTHER);

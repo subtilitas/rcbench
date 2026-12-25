@@ -19,10 +19,12 @@
 #include "storage.h"
 #include "storage_priv.h"
 
+#include <fcntl.h>
 #include <stdatomic.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
 
 #include "board_pins.h"
 /* ff.h first: diskio_sdmmc.h uses its BYTE without including it. */
@@ -653,6 +655,23 @@ FILE *storage_fopen(const char *path, const char *mode)
     }
     FILE *f = fopen(path, mode);
     if (f == NULL) {
+        storage_release();
+    }
+    return f;
+}
+
+FILE *storage_fopen_new(const char *path)
+{
+    if (path == NULL || !storage_hold()) {
+        return NULL;
+    }
+    const int fd = open(path, O_WRONLY | O_CREAT | O_EXCL, 0666);
+    FILE *f = (fd >= 0) ? fdopen(fd, "w") : NULL;
+    if (f == NULL) {
+        if (fd >= 0) {
+            (void)close(fd);     /* no memory for the FILE */
+            (void)unlink(path);  /* made here and empty    */
+        }
         storage_release();
     }
     return f;

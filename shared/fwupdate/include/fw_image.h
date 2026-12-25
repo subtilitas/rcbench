@@ -76,6 +76,7 @@ typedef enum {
     FW_ERR_QUIET,      /**< the control task did not stand still in time    */
     FW_ERR_RADIO,      /**< the radio did not switch off before the write   */
     FW_ERR_GATE,       /**< the bench shut the flash gate before the write  */
+    FW_ERR_DROPPED,    /**< dropped on the panel during its check            */
     FW_ERR_COUNT
 } fw_err_t;
 

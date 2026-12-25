@@ -10,6 +10,7 @@
  *
  * SPDX-License-Identifier: MIT
  */
+#include <errno.h>
 #include <stdbool.h>
 #include <stdio.h>
 #include <string.h>
@@ -37,6 +38,7 @@ static struct {
     bool no_new_dir;        /* write-protected or full: mkdir refused */
     bool walk_fails;
     int  creates_refused;   /* the next this many creates fail        */
+    int  unread_probes;     /* the next this many look-ups fail       */
     unsigned mkdirs, walks, probes, creates;
     char created[PATH_MAX_];
     int  created_number;
@@ -159,13 +161,17 @@ static bool f_walk(void *ctx, const char *dir, log_take_visit_fn visit,
     return true;
 }
 
-static bool f_exists(void *ctx, const char *dir, const char *name)
+static log_name_there_t f_exists(void *ctx, const char *dir, const char *name)
 {
     (void)ctx;
     ++g.probes;
     char p[PATH_MAX_];
     snprintf(p, sizeof(p), "%s%s%s", dir, (dir[0] != '\0') ? "/" : "", name);
-    return has(p);
+    if (g.unread_probes > 0) {
+        --g.unread_probes;
+        return LOG_NAME_UNREAD;
+    }
+    return has(p) ? LOG_NAME_THERE : LOG_NAME_FREE;
 }
 
 static bool f_create(void *ctx, const char *dir, const char *name,
@@ -180,8 +186,8 @@ static bool f_create(void *ctx, const char *dir, const char *name,
     char p[PATH_MAX_];
     snprintf(p, sizeof(p), "%s%s%s", dir, (dir[0] != '\0') ? "/" : "", name);
     const int i = find(p);
-    if (i >= 0 && g.e[i].dir) {
-        return false;
+    if (i >= 0) {
+        return false;       /* a file or a folder has the name */
     }
     put(p, false);
     snprintf(g.created, sizeof(g.created), "%s", p);
@@ -499,6 +505,53 @@ TEST_CASE(a_folder_that_does_not_read_records_no_run_and_is_read_again)
     CHECK_EQ(g.walks, 2u);
 }
 
+TEST_CASE(a_stat_is_free_only_for_enoent)
+{
+    CHECK_EQ(log_name_there_of(0, ENOENT), LOG_NAME_THERE);
+    CHECK_EQ(log_name_there_of(-1, ENOENT), LOG_NAME_FREE);
+    /* What ESP-IDF's FAT layer gives for a card that does not read. */
+    static const int k_err[] = { EIO, ENODEV, EBADF, ETIMEDOUT, EACCES,
+                                 ENOMEM, EINVAL, 0 };
+    for (size_t i = 0; i < sizeof(k_err) / sizeof(k_err[0]); ++i) {
+        CHECK_EQ(log_name_there_of(-1, k_err[i]), LOG_NAME_UNREAD);
+    }
+}
+
+TEST_CASE(a_name_not_looked_up_costs_a_number_and_not_the_run)
+{
+    fresh();
+    put_file(CARD_ROOT, "MOTOR004.CSV");
+    log_take_t r;
+    CHECK_EQ(take(CARD_ROOT, LOG_PREFIX_MOTOR, false, &r), 5);
+    /* A file no walk has seen, and the look-up of its name fails: its
+     * number is stepped over and the file stays as it is. */
+    put_file(CARD_ROOT, "MOTOR006.CSV");
+    g.unread_probes = 1;
+    g.creates = 0u;
+    CHECK_EQ(take(CARD_ROOT, LOG_PREFIX_MOTOR, false, &r), 7);
+    CHECK_EQ(r, LOG_TAKE_OK);
+    CHECK_EQ(g.creates, 1u);
+    /* One short of the limit: the run is still recorded. */
+    g.unread_probes = (int)LOG_TAKE_UNREAD_TRIES - 1;
+    CHECK_EQ(take(CARD_ROOT, LOG_PREFIX_MOTOR, false, &r), 10);
+}
+
+TEST_CASE(a_card_that_looks_nothing_up_is_unreadable_and_not_full)
+{
+    fresh();
+    g.unread_probes = 100000;
+    g.probes = 0u;
+    log_take_t r;
+    CHECK_EQ(take(CARD_ROOT, LOG_PREFIX_MOTOR, false, &r), -1);
+    CHECK_EQ(r, LOG_TAKE_UNREADABLE);
+    CHECK_EQ(g.creates, 0u);
+    CHECK_EQ(g.probes, LOG_TAKE_UNREAD_TRIES);   /* not 999 numbers */
+    /* The card reads again: walked, and the run is recorded. */
+    g.unread_probes = 0;
+    CHECK_EQ(take(CARD_ROOT, LOG_PREFIX_MOTOR, false, &r), 1);
+    CHECK_EQ(g.walks, 2u);
+}
+
 TEST_CASE(no_card_and_wrong_arguments_take_nothing)
 {
     fresh();
@@ -692,6 +745,9 @@ int main(void)
     RUN(a_card_that_takes_no_folder_records_no_run);
     RUN(three_refused_creates_call_the_folder_full_and_a_delete_frees_it);
     RUN(a_folder_that_does_not_read_records_no_run_and_is_read_again);
+    RUN(a_stat_is_free_only_for_enoent);
+    RUN(a_name_not_looked_up_costs_a_number_and_not_the_run);
+    RUN(a_card_that_looks_nothing_up_is_unreadable_and_not_full);
     RUN(no_card_and_wrong_arguments_take_nothing);
     RUN(an_open_file_holds_back_its_own_folder_only);
     RUN(every_folder_constant_is_an_8_3_path_that_fits);

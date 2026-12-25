@@ -219,7 +219,7 @@ TEST_CASE(a_discard_during_the_check_drops_the_answer_not_the_buffer)
     CHECK_EQ(fw_upload_begin(&g_up, g_len), FW_ERR_BUSY);
     fw_image_info_t info;
     const fw_err_t e = fw_image_check(g_buf, g_len, SLOT, &info);
-    CHECK_EQ(fw_upload_checked(&g_up, e, &info), FW_ERR_BUSY);
+    CHECK_EQ(fw_upload_checked(&g_up, e, &info), FW_ERR_DROPPED);
     CHECK_EQ(g_up.state, FW_UP_IDLE);
     CHECK(!fw_upload_busy(&g_up));
     CHECK_EQ(fw_upload_begin(&g_up, g_len), FW_OK);

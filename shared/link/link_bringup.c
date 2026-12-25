@@ -356,3 +356,48 @@ size_t link_report_line(const link_report_in_t *r, unsigned i, char *out,
     const int len = format_line(r, k, d, out, size);
     return (len > 0) ? (size_t)len : 0u;
 }
+
+/**
+ * @brief Format a counter of the CAN controller.
+ * @param out  Receives the decimal text, or "?" for a controller not read.
+ * @param size Bytes of @p out; 11 hold every value.
+ * @param have The controller was read.
+ * @param v    The value.
+ * @return @p out
+ */
+static const char *card_num(char *out, size_t size, bool have, uint32_t v)
+{
+    if (have) {
+        (void)snprintf(out, size, "%lu", (unsigned long)v);
+    } else {
+        (void)snprintf(out, size, "?");
+    }
+    return out;
+}
+
+size_t link_card_line(const link_report_in_t *r, const link_card_in_t *c,
+                      char *out, size_t size)
+{
+    out[0] = '\0';
+    if (c->link_up) {
+        return 0u;
+    }
+    const link_report_bus_t *b = &r->bus;
+    char n[5][12];
+    const int len = snprintf(
+        out, size,
+        "t=%lus link=down for %lus  bus=%s tx_err=%s rx_err=%s "
+        "bus_err=%s rx_ovr=%s rx_miss=%s rejoins=%lu/%lu  polls=%lu "
+        "replies=%lu timeouts=%lu retried=%lu",
+        (unsigned long)c->up_s, (unsigned long)c->down_s,
+        !b->have ? "not running" : (b->off ? "OFF" : "on"),
+        card_num(n[0], sizeof(n[0]), b->have, b->tx_errors),
+        card_num(n[1], sizeof(n[1]), b->have, b->rx_errors),
+        card_num(n[2], sizeof(n[2]), b->have, b->bus_errors),
+        card_num(n[3], sizeof(n[3]), b->have, b->rx_overrun),
+        card_num(n[4], sizeof(n[4]), b->have, b->rx_missed),
+        (unsigned long)c->rejoins, (unsigned long)c->rejoins_total,
+        (unsigned long)r->total.polls, (unsigned long)r->total.replies,
+        (unsigned long)r->total.timeouts, (unsigned long)r->total.retried);
+    return (len > 0) ? (size_t)len : 0u;
+}

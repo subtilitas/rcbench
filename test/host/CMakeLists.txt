@@ -1146,6 +1146,7 @@ foreach(suite
     wa_mdns
     wa_page
     wa_page_de
+    wa_read
     wa_scan
     wa_send
     wa_session
