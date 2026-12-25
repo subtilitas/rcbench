@@ -41,6 +41,34 @@ Kachel-Hub des Panels für SETUP.
 | das Hochfahren des Boards, das Bild, die PWR-Taste | `firmware/node/main/node_ws185.c` |
 | die eingecheckten Bildschirme | `tools/render_rnode.py`, `docs/img/de/rnode-*.png` |
 
+## Verdrahtung in der Rolle POWER
+
+Das Modul misst den Strom in der Akkuleitung des ESC. Ein 5V-Abwärtswandler am
+Akku versorgt das Modul und die INA228-Platine. Keine Stiftleiste des Boards
+führt 5V: J7 und J9 haben nur 3,3V, die 5V gehen also in die USB-C-Buchse.
+
+| Von | Nach | Hinweis |
+| --- | --- | --- |
+| Akku plus und minus, an seinem Stecker, vor dem Shunt | Eingang des Wandlers | zum Beispiel der MATEK mBEC12S, 6 bis 60V Eingang, 5V Ausgang ab Werk; sein eigener Strom wird nicht gemessen |
+| Wandler 5V | USB-C VBUS des Moduls | über ein USB-C-Kabelende mit Stecker |
+| Wandler GND | USB-C GND des Moduls | der Minuspol des Akkus |
+| Wandler 5V | MATEK I2C-INA-BM 5V | 4 bis 9V |
+| J7 Pin 4 (GND) | MATEK G | |
+| J7 Pin 2 (SDA, IO11) | MATEK SDA | das Board zieht SDA und SCL mit 10kΩ auf 3,3V |
+| J7 Pin 1 (SCL, IO10) | MATEK SCL | |
+
+J7 Pin 3 (3,3V) bleibt frei: Er versorgt keine Platine, die 4 bis 9V braucht. Der
+Shunt sitzt nur in der Plusleitung, zwischen Akku und ESC.
+
+Die Zelle an J1 ist in dieser Rolle nicht nötig. Mit 5V an der USB-C-Buchse läuft
+das Board davon und lädt eine angeschlossene Zelle mit 0,5A. Ohne Zelle ist das
+Modul aus, wenn der Akku ab ist.
+
+Bevor ein Rechner an die USB-C-Buchse kommt, den Akku und das Kabelende
+abziehen: Der Minuspol des Akkus ist GND des Moduls ([Die
+Masseregel](Nodes-de.md#die-masseregel)). Vor dem ersten Anschließen die Pull-up-Schiene der
+MATEK prüfen wie beim Leistungsmodul ([Verdrahtung](Nodes-de.md#verdrahtung)).
+
 ## Das Glas
 
 Das Glas misst 47,0mm für 360 Pixel: 7,66px/mm. Das kleinste Ziel des

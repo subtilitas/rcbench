@@ -39,6 +39,34 @@ zone. The round glass keeps the panel's tile hub for SETUP.
 | the board's bring-up, the frame, the PWR key | `firmware/node/main/node_ws185.c` |
 | the committed screens | `tools/render_rnode.py`, `docs/img/rnode-*.png` |
 
+## Wiring in the POWER role
+
+The node reads the current in the battery lead of the ESC. A 5V buck converter
+on the pack feeds the node and the INA228 board. No header of the board carries
+5V: J7 and J9 have 3.3V only, so the 5V goes in at the USB-C socket.
+
+| From | To | Note |
+| --- | --- | --- |
+| pack plus and minus, at its connector, before the shunt | buck converter in | for example the MATEK mBEC12S, 6 to 60V in, 5V out as delivered; its own current is not measured |
+| buck 5V | USB-C VBUS of the node | through a USB-C pigtail |
+| buck GND | USB-C GND of the node | the pack's negative |
+| buck 5V | MATEK I2C-INA-BM 5V | 4 to 9V |
+| J7 pin 4 (GND) | MATEK G | |
+| J7 pin 2 (SDA, IO11) | MATEK SDA | the board pulls SDA and SCL to 3.3V with 10kΩ |
+| J7 pin 1 (SCL, IO10) | MATEK SCL | |
+
+J7 pin 3 (3.3V) stays free: it does not feed a board that needs 4 to 9V. The
+shunt goes into the plus lead only, between the pack and the ESC.
+
+The cell on J1 is optional in this role. With 5V on the USB-C socket the board
+runs from it and charges a connected cell at 0.5A. Without a cell the node is
+off when the pack is off.
+
+Before a computer goes on the USB-C socket, take the pack off and the pigtail
+out: the pack's negative is the node's GND ([The ground
+rule](Nodes.md#the-ground-rule)). Before the first connect, check the MATEK's
+pull-up rail as for the power node ([Wiring](Nodes.md#wiring)).
+
 ## The glass
 
 The glass is 47.0mm across for 360 pixels: 7.66px/mm. The panel's
