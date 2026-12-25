@@ -775,6 +775,7 @@ static void frame_p5(void)
     }
     prog5v_box_publish((uint8_t)(p5v.on ? PROG_SUPPLY_ON : PROG_SUPPLY_OFF),
                        21u, (uint8_t)PROG5V_HELD_NONE);
+    prog5v_box_set_on_coming(p5v.on || p5v.coming >= 0);
 }
 
 /* DISARM by a second finger, 1 to 114 frames into a hold on either ON, the
