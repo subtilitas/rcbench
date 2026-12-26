@@ -227,7 +227,7 @@ BEARBEITEN auf der Zeichnung öffnet dieselbe Seite für ein Modell auf der Kart
 Ein entferntes Ruder behält sein Servo bis zum Speichern und hat es wieder, wenn
 es vorher zurückkommt. Die Datei hat dafür keinen Platz, deshalb fragt SPEICHERN
 zuerst und nennt, wie viele Positionen und Gruppen mit Ausschlägen verloren
-gehen: ZURÜCK oder OHNE SIE SPEICHERN. Ein Wechsel zwischen Prüfstand und
+gehen: ABBRECHEN oder OHNE SIE SPEICHERN. Ein Wechsel zwischen Prüfstand und
 Servo Modul leert die Ports; sind Ports gesetzt, fragt das Panel vorher.
 
 ![BEARBEITEN bei einem Modell auf der Karte](img/de/plane-edit-page.png)
@@ -731,7 +731,7 @@ Positionen offen sind, zählt die Seite sie in Gelb: LAUF ist für eine davon,
 FORTSETZEN für die nächste.
 
 Hat die Karte ein Ergebnis nicht angenommen, fragt das Verlassen der Serie: NEU
-SPEICHERN, TROTZDEM VERLASSEN oder ZURÜCK. Nach TROTZDEM VERLASSEN bleibt das
+SPEICHERN, TROTZDEM VERLASSEN oder BLEIBEN. Nach TROTZDEM VERLASSEN bleibt das
 Ergebnis mit dem Modell im Panel, und SPEICHERN in der Zeichnung schreibt beide
 Dateien. Ein Neustart verliert es. Liegt auf der Karte ein anderes Modell dieses
 Namens, wird vor 2s HALTEN: ÜBERSCHREIBEN nichts geschrieben.

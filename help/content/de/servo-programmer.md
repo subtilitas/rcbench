@@ -252,7 +252,7 @@ Halte 2s HALTEN ZUM VERLASSEN für 2s. Der Port hält die Leitung für WARTEZEIT
 
 ![VERLASSEN mit ungeschriebenen Änderungen](view:servo-kst-leave)
 
-Mit ungeschriebenen Änderungen listet die Seite sie, `BOOST: 300.0 -> 262.5us`, und `und n weitere`, wo sie nicht passen. ZURÜCK schließt die Seite und behält die Änderungen. 2s HALTEN: OHNE SCHREIBEN VERLASSEN verwirft sie und verlässt.
+Mit ungeschriebenen Änderungen listet die Seite sie, `BOOST: 300.0 -> 262.5us`, und `und n weitere`, wo sie nicht passen. ABBRECHEN schließt die Seite und behält die Änderungen. 2s HALTEN: OHNE SCHREIBEN VERLASSEN verwirft sie und verlässt.
 
 ## Hitec-D-Empfang
 
@@ -271,7 +271,7 @@ SERVO BEWEGEN auf dem Reiter WEG der Hitec-Programmierung fährt das Ruderhorn e
 ![Die Seite SERVO BEWEGEN](view:servo-hitec-move)
 ![SERVO BEWEGEN an, ENDE LINKS verfolgt](view:servo-hitec-move-on)
 
-- Tippe auf AUS, lies die Seite und halte 2s HALTEN ZUM BEWEGEN 2s lang. Ein kürzerer Druck zeigt `Halte 2s, um das Servo zu bewegen.` und startet nichts.
+- Tippe auf AUS, lies die Seite und halte 2s HALTEN: BEWEGEN 2s lang. Ein kürzerer Druck zeigt `Halte 2s, um das Servo zu bewegen.` und startet nichts.
 - Es braucht ein antwortendes PD mini mit eingeschaltetem Ausgang: STOP schaltet die Versorgung des Servos aus. Ohne, auch an den festen 5V des rbmod-Carriers, meldet es `Bewegen braucht ein PD mini mit eingeschaltetem Ausgang.`
 - DREHRICHTUNG ist im Servo und im Entwurf CW; die Abbildung bei CCW ist nicht gemessen.
 - NEUTRAL, ENDE LINKS und ENDE RECHTS bekommen Tasten `-` und `+` mit 8 Zählwerten, 0.11°, die beim Halten wiederholen. Das Ruderhorn folgt der zuletzt geänderten Zeile, ihr Name steht in der Akzentfarbe; es beginnt mit NEUTRAL. Ein Tippen auf den Wert öffnet das Tastenfeld.

@@ -456,12 +456,12 @@ hält die Zuordnung und den Schalter; der Puls läuft nicht durch das Panel.
    das Raster zeigt, öffnet ein Tipp auf den Ausgang in der Übersicht (Protokoll
    OFF) dieselbe Liste. Die Zuordnung steht in den Einstellungen des Panels und
    bleibt nach einem Neustart.
-3. Auf RECEIVER DURCHLEITUNG antippen. Sie zeigt EIN in Grün, sobald der IOmcu
-   sie freigibt; der rechte Platz zeigt den Zustand und, wenn es einen gibt,
+3. Auf RECEIVER DURCHLEITUNG EIN antippen. Die Taste wird zu DURCHLEITUNG AUS in
+   Rot; die Fußleiste zeigt den Zustand und, wenn es einen gibt,
    warum sie nicht läuft. Bei ARMED nehmen Zuordnung und Schalter keine
    Änderung an: erst auf SAFE schalten.
 4. Solange die Durchleitung freigegeben ist und der Prüfstand SAFE ist, trägt
-   der rechte Platz der Fußleiste ARM, ein Halten von 2s. Es setzt die
+   der mittlere Platz der Fußleiste 2s HALTEN: ARM. Es setzt die
    Oberflächen-Rolle über denselben Arming-Dienst wie das ARM von SERVO, so
    dass ARMED, das Band, STOP und jeder Stopp-Weg wie bei jedem ARM wirken;
    die zugeordneten Ausgänge pulsen, sobald sie LIVE oder HALTEN sind. Der
@@ -579,7 +579,7 @@ liegen 250ms auseinander.
 Nach FAILSAFE, SILENT oder WARTEN kommt der Ausgang nach 3 guten Frames in
 Folge zurück, ohne neues ARM. STOP, ein Fehler, ein verlorener Link, ein
 verlorener Heartbeat und eine Empfängerleitung, die ausfällt, schalten die
-Durchleitung aus; DURCHLEITUNG zeigt AUS, und ein Tipp schaltet sie wieder
+Durchleitung aus; die Taste zeigt DURCHLEITUNG EIN, und ein Tipp schaltet sie wieder
 ein. Nach einem Neustart des Panels oder des IOmcu ist sie immer AUS. Das
 Arming gilt je Rolle und für die ganze Bank: solange irgendein Ausgang
 gespeist wird (Durchleitung freigegeben mit einem zugeordneten Ausgang), nimmt

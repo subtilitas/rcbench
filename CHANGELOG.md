@@ -6,6 +6,28 @@ history is in git.
 
 ## Unreleased
 
+- The same action looks the same on every screen. Every 2s hold that switches an output on, arms or starts a run
+  is green and fades to the red or amber it turns to: on SERVO NODE ARM NODE, RAIL ON, a port's ON, ACTIVE PORTS
+  ON, a raise of the set point, READ ALL 9 and ARM + START, and Arm node on WIRELESS, which were neutral; CONNECT and ENTER AGAIN of the
+  ESC wire and YGE, WRITE n VALUES of YGE, HOLD 2s: RUN of ESC STICK and HOLD 2s: MOVE of HITEC, which were dark
+  with a red edge. The hold times and the refusals are as they were ([Button
+  colours](docs/Screens.md#button-colours)).
+- The label of such a hold says the gesture where it fits: `HOLD 2s: ARM`, `HOLD 2s: OUTPUT ON`, `HOLD 2s:
+  CONNECT`, `HOLD 2s: DONE` before a stick run's power-up. They read `ARM`, `OUTPUT ON`, `CONNECT` and `DONE`, and `HOLD 2s TO CONNECT`, `TO RUN` and `TO MOVE`
+  now have the same form. The HV warning's hold reads what it does, `HOLD 2s: OUTPUT ON` or `HOLD 2s: ARM + START`.
+- RECEIVER has ARM and DISARM in the footer's middle slot, as every screen, and the PASS-THROUGH switch in the
+  right one. They stood the other way round. The switch reads what a press does, `PASS-THROUGH ON` in green
+  and `PASS-THROUGH OFF` in red, and is grey while an ON would be refused; it read `PASS-THROUGH: ON` in green while it was on.
+- SERVO NODE writes `RAIL ON` and a port's `ON` in the red of their OFF buttons. They were green.
+- FILES has DELETE and OPEN neutral, DELETE with a red label, as LOGS. They were red and cyan.
+- KST's home tag reads `KST`, as `HITEC` and the other pages of SERVO. It read `SERVO > KST`.
+- BACK, CLOSE, CANCEL and LEAVE have one meaning each. A question's no is CANCEL on KST, HITEC, YGE and PLANE,
+  where it read BACK, and STAY for a PLANE result not saved; COMPARE's panel closes with CLOSE in place of DONE.
+  BACK of the ESC wire and YGE pages stands at the top left, as on ESC STICK; it stood at the top right
+  ([Leaving a page](docs/Screens.md#leaving-a-page)).
+- Larger touch targets: on SERVO NODE's PASS the whole row opens the source list, on CHANNELS its left end; the
+  tabs of SERVO NODE, LOGS, FILES and SUPPLY and GRAPH and TABLE of a run take a press on 48px. They took it on 28 to
+  40px ([Touch targets](docs/Screens.md#touch-targets)).
 - A port carries the name of the connector its plug goes into, the same on SERVO, KST, HITEC, ESC, RECEIVER,
   OUTPUTS, LAYOUT, the READY cards, the footer and the alerts. On the rbmod carrier that is the connector and
   the position the board prints: PORT's list reads `J2 SERVO OUTPUTS` and `J1-1 PROG PORT` to

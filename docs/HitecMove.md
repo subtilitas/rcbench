@@ -14,7 +14,7 @@ Classic servos have no MOVE SERVO row.
 
 The row sits under DIRECTION on TRAVEL. A tap on OFF opens the MOVE SERVO
 page: the risks, the stall level of the session's current limit, and the
-two warnings of CHECK THIS CHANGE the hold confirms. **HOLD 2s TO MOVE**
+two warnings of CHECK THIS CHANGE the hold confirms. **HOLD 2s: MOVE**
 switches it on; a release before 2s shows `Hold 2s to move the servo.` in
 the alert band and starts nothing.
 

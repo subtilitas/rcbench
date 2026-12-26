@@ -41,7 +41,7 @@ SPANNUNG und STROMBEGRENZUNG folgen SUPPLY, bis ein Wert eingetippt wird. Mit `B
 
 Nimm den Propeller ab. Schließe nur Telemetriesignal und Masse an. Die mittlere Ader des Gaskabels (BEC, Battery Eliminator Circuit) bleibt vom Prüfstand getrennt. YGE erlaubt nur Akkus als Versorgung des ESC; `BY HAND` nutzt den eigenen Akku des ESC.
 
-`2s HALTEN ZUM VERBINDEN` ist ein rotes 2s-Halten. Loslassen bei 1999ms sendet nichts. Bei 2000ms sendet das Panel OPEN, dann ENTER mit dem Schlüssel, dann READ. `BY HAND` hält bei `WARTE AUF VERSORGUNG`: Schließe den Akku an und tippe innerhalb von 60s `VERSORGUNG EIN`.
+`2s HALTEN: VERBINDEN` ist ein 2s-Halten, grün mit Übergang zu Rot. Loslassen bei 1999ms sendet nichts. Bei 2000ms sendet das Panel OPEN, dann ENTER mit dem Schlüssel, dann READ. `BY HAND` hält bei `WARTE AUF VERSORGUNG`: Schließe den Akku an und tippe innerhalb von 60s `VERSORGUNG EIN`.
 
 ![Verbindungsseite](img/de/motor-yge-connect.png)
 
@@ -105,11 +105,11 @@ Ein geändertes CHECK-Feld steht über der Fußleiste mit seinem neuen Wert, zum
 
 Die Fußleiste trägt `NEU AUSLESEN`, `DATEIEN`, `n WERTE SCHREIBEN` und `VERLASSEN`. `n WERTE SCHREIBEN` zählt die geänderten Indizes; die vier Bits von Index 26 zählen als 1. Ohne Änderung oder während eine Anfrage läuft ist es grau, und ein Druck darauf tut nichts. Eine nicht schreibbare Tabelle hat kein WRITE.
 
-`n WERTE SCHREIBEN` ist ein rotes 2s-Halten ohne Bestätigungsseite. Loslassen bei 1999ms sendet nichts. Bei 2000ms speichert das erste Schreiben der Sitzung zuerst das Backup `BENCH/YGE/CONF/YGE001-<Typ>.TXT`, zum Beispiel `YGE001-5712` für Typcode 5712, und sendet das WRITE, wenn die Karte geantwortet hat. Ohne Karte, mit einer Karte, die weder FAT32 noch exFAT ist, oder wenn das Speichern scheitert, geht das WRITE, und die alten Werte bleiben nur im RAM; die Meldung sagt es. Antwortet die Karte 10s nicht, geht kein WRITE. Spätere Schreibvorgänge derselben Sitzung speichern kein Backup.
+`n WERTE SCHREIBEN` ist ein 2s-Halten, grün mit Übergang zu Bernstein, ohne Bestätigungsseite. Loslassen bei 1999ms sendet nichts. Bei 2000ms speichert das erste Schreiben der Sitzung zuerst das Backup `BENCH/YGE/CONF/YGE001-<Typ>.TXT`, zum Beispiel `YGE001-5712` für Typcode 5712, und sendet das WRITE, wenn die Karte geantwortet hat. Ohne Karte, mit einer Karte, die weder FAT32 noch exFAT ist, oder wenn das Speichern scheitert, geht das WRITE, und die alten Werte bleiben nur im RAM; die Meldung sagt es. Antwortet die Karte 10s nicht, geht kein WRITE. Spätere Schreibvorgänge derselben Sitzung speichern kein Backup.
 
 Der IOmcu liest die Tabelle vor dem Schreiben erneut und lehnt es ohne gesendeten Frame ab, wenn sie von dem Lesen abweicht, aus dem der Entwurf stammt. Nach dem Schreiben liest er die ganze Tabelle zurück und vergleicht sie mit dem Entwurf.
 
-`NEU AUSLESEN` liest ohne Änderungen sofort. Mit ungeschriebenen Änderungen öffnet es eine Seite, die sie auflistet; `2s HALTEN ZUM AUSLESEN` liest, `ZURÜCK` behält den Entwurf.
+`NEU AUSLESEN` liest ohne Änderungen sofort. Mit ungeschriebenen Änderungen öffnet es eine Seite, die sie auflistet; `2s HALTEN ZUM AUSLESEN` liest, `ABBRECHEN` behält den Entwurf.
 
 ![Änderungen mit der PRÜFE-Zeile](img/de/motor-yge-check.png)
 

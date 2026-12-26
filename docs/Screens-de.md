@@ -812,6 +812,16 @@ eintreffender Alarm ersetzt einen sichtbaren Hinweis.
   geantwortet hat, ist ein Tippen: Es führt ins Menü in der Simulation und
   zeigt keinen Hinweis.
 
+Die Beschriftung nennt die Geste, wo Platz ist, als `2s HALTEN: ` und was das
+Halten tut: 2s HALTEN: ARM, 2s HALTEN: AUSGANG EIN, 2s HALTEN: VERBINDEN, 2s
+HALTEN: ARM + START. Bestätigungen, die nichts einschalten, lauten
+`2s HALTEN ZUM` und ein Verb. Eine Taste ohne Platz dafür behält ihren kurzen
+Namen, und ihr Hinweis nennt die Geste nach einem Tipp: PROG 5V EIN und
+`6.00V EIN` auf SUPPLY und RECEIVER (136px) und n WERTE SCHREIBEN der
+Programmierungen; auf SERVO MODUL lauten die schmalen `2s: SCHIENE EIN` und
+`2s HALT: EIN`. Eine Taste, deren Druck wirkt, etwa DISARM, AUSGANG AUS oder
+ein VERBINDEN, das keine Versorgung schaltet, trägt es nie.
+
 | Taste | Hinweis |
 | --- | --- |
 | ARM auf MOTOR & ESC und SERVO | `Halte 2s, um auf ARMED zu schalten.` |
@@ -827,11 +837,11 @@ eintreffender Alarm ersetzt einen sichtbaren Hinweis.
 | 2s HALTEN ZUM FORTFAHREN | `Halte 2s, um fortzufahren.` |
 | 2s HALTEN ZUM VERLASSEN | `Halte 2s, um die Sitzung zu verlassen.` |
 | 2s HALTEN: OHNE SCHREIBEN VERLASSEN in den Programmierern für KST und HITEC | `Halte 2s, um ohne Schreiben der Änderungen zu verlassen.` |
-| 2s HALTEN ZUM BEWEGEN auf der Seite SERVO BEWEGEN der Hitec-Programmierung | `Halte 2s, um das Servo zu bewegen.` |
+| 2s HALTEN: BEWEGEN auf der Seite SERVO BEWEGEN der Hitec-Programmierung | `Halte 2s, um das Servo zu bewegen.` |
 | 2s HALTEN ZUM LADEN | `Halte 2s, um zu laden.` |
 | 2s HALTEN ZUM FREIGEBEN auf PORT FREIGEBEN | `Halte 2s, um den Port freizugeben.` |
 | 2s HALTEN ZUM REPARIEREN | `Halte 2s, um zu reparieren.` |
-| 2s HALTEN ZUM STARTEN in der Warnung eines Stick-Laufs | `Halte 2s, um zu starten.` |
+| 2s HALTEN: STARTEN in der Warnung eines Stick-Laufs | `Halte 2s, um zu starten.` |
 | ERLEDIGT eines Schritts vor einem Einschalten im Stick-Lauf | `Halte 2s, um den Schritt vor dem Einschalten der Versorgung zu bestätigen.` |
 | 2s HALTEN ZUM INSTALLIEREN auf WI-FI | `Halte 2s, um zu installieren.` |
 | 2s HALTEN: LADEN & INSTALLIEREN auf UPDATES und in der Update-Erinnerung | `Halte 2s, um zu laden und zu installieren.` |
@@ -858,16 +868,17 @@ ist: die ganze Taste weiß, schwarz, dann in ihrer neuen Farbe, zweimal,
 Ein langsamerer Frame beendet nur die Phase, in die er fällt; so wird
 jede Phase bei jeder Bildrate gezeichnet. Die neue Farbe ist die,
 zu der das Halten überblendet: Gefahrenrot bei ARM, AUSGANG EIN, PROG 5V
-EIN, VERBINDEN der Programmierer und ERLEDIGT eines Stick-Laufs vor einem Einschalten; Bernstein bei 2s HALTEN: ARM + START auf TEST, RUDER AUTO und
-LIMIT RUN, deren Folge vor dem Lauf auf ARMED und ihre Rückmeldungen
-wartet.
+EIN, VERBINDEN der Servo- und ESC-Programmierungen, 2s HALTEN: STARTEN eines
+Stick-Laufs und sein ERLEDIGT vor einem Einschalten; Bernstein bei 2s HALTEN:
+ARM + START, dessen Folge vor dem Lauf auf ARMED und ihre Rückmeldungen
+wartet, und bei 2s HALTEN: ARM MODUL, das auf das Halten am Modul wartet.
 
 - Das Aufblitzen beginnt mit dem Halten, nicht mit der Antwort. ARMED, der
   Ausgang oder der Lauf, die innerhalb der 300ms eintreffen, starten es
   nicht neu; ein Druck blitzt einmal.
 - Eine Taste, die mit ihrem Halten verschwindet, etwa 2s HALTEN ZUM
   ÜBERNEHMEN einer Warnung, die Halte-Taste einer Programmier-Seite, 2s
-  HALTEN ZUM STARTEN eines Stick-Laufs und ÜBERSCHREIBEN, blitzt dort, wo
+  HALTEN: STARTEN eines Stick-Laufs und ÜBERSCHREIBEN, blitzt dort, wo
   sie gezeichnet war.
   Danach wird die Seite darunter neu gezeichnet.
 - Ein Zustand, der ohne Druck eintrifft, etwa ARMED von einer anderen
@@ -882,16 +893,27 @@ Die Füllung einer Taste sagt, was ein Druck mit einem Ausgang macht.
 
 | Klasse | Tasten | Verfügbar | Aktiv | Wartend | Abgelehnt |
 | --- | --- | --- | --- | --- | --- |
-| Ausgangsaktion: schaltet einen Ausgang ein, schaltet auf ARMED, startet einen Lauf, schreibt ein Servo | ARM, AUSGANG EIN, PROG 5V EIN, 2s HALTEN: ARM + START auf TEST, RUDER AUTO und LIMIT RUN, ZENTRIEREN auf LIVE, SWEEP auf SWEEP, 1000us, ZENTRIEREN, 2000us, -10us, +10us und NULLPUNKT auf RUDER, VERBINDEN, n WERTE SCHREIBEN und SERVO BEWEGEN der Programmierungen | grün (`UI_C_OK`) | rot (`UI_C_DANGER`): ein Ausgang ist ein, ARMED, ein Schreiben läuft, das Servo wird angesteuert; die Beschriftung sagt, was ein Druck anhält (DISARM, AUSGANG AUS, LAUF BEENDEN, PAUSE, VERLASSEN, ABBRECHEN, EIN) | bernstein (`UI_C_WARN`): PAUSIERT, WARTEN, der Schritt von ARM + START und von ARM auf LIVE, SWEEP und RUDER und von n WERTE SCHREIBEN der Programmierungen | grau (`ui_button_off_fill()`), blasse Beschriftung |
+| Ausgangsaktion: schaltet einen Ausgang ein, schaltet auf ARMED, startet einen Lauf, schreibt ein Servo | ARM, AUSGANG EIN, PROG 5V EIN, 2s HALTEN: ARM + START auf TEST, RUDER AUTO und LIMIT RUN, ZENTRIEREN auf LIVE, SWEEP auf SWEEP, 1000us, ZENTRIEREN, 2000us, -10us, +10us und NULLPUNKT auf RUDER, VERBINDEN, n WERTE SCHREIBEN und SERVO BEWEGEN der Servo- und ESC-Programmierungen, 2s HALTEN: STARTEN eines Stick-Laufs, DURCHLEITUNG EIN auf RECEIVER; auf SERVO MODUL ARM MODUL, SCHIENE EIN, das EIN eines Ports, AKTIVE PORTS EIN, ein höherer Sollwert bei eingeschalteter Schiene, ALLE 9 LESEN und ARM + START | grün (`UI_C_OK`) | rot (`UI_C_DANGER`): ein Ausgang ist ein, ARMED, ein Schreiben läuft, das Servo wird angesteuert; die Beschriftung sagt, was ein Druck anhält (DISARM, AUSGANG AUS, DURCHLEITUNG AUS, SCHIENE AUS, LAUF BEENDEN, PAUSE, VERLASSEN, ABBRECHEN; nur SERVO BEWEGEN zeigt EIN) | bernstein (`UI_C_WARN`): PAUSIERT, WARTEN, der Schritt von ARM + START und von ARM auf LIVE, SWEEP und RUDER und von n WERTE SCHREIBEN der Programmierungen; ARM MODUL bis zum Halten am Modul | grau (`ui_button_off_fill()`), blasse Beschriftung |
 | Notfall | STOP | rot | rot, blitzt beim Druck | - | nie |
 | Bearbeiten | `-` `+`, Wertfelder, MAX LÖSCHEN, KATEGORIE ZURÜCKSETZEN auf SETUP, VERWERFEN, NEU LESEN | neutral (`UI_C_PANEL_HI`) | - | - | grau |
 | SPEICHERN auf SETUP | SPEICHERN, GESPEICHERT, BEI STILLSTAND, NICHT GESPEICHERT | grün, solange etwas ungespeichert ist oder FEHLER 40 ansteht (SPEICHERN) | - | bernstein (BEI STILLSTAND) | neutral mit roter Beschriftung (NICHT GESPEICHERT); GESPEICHERT ist neutral |
 | Navigation | Kacheln, Reiter, ÖFFNEN, GRAFIK, SCHLIESSEN, Öffner | neutral; ein gewählter Reiter cyan (`UI_C_ACCENT`) | - | - | grau |
 | Löschen | LÖSCHEN auf FILES und LOGS | neutral, die Beschriftung rot | - | - | grau |
+| Rückfrage | das Halten einer Seite, die fragt: ÜBERNEHMEN, SCHREIBEN, AUSLESEN, ZURÜCKSPIELEN, VERLASSEN, FREIGEBEN, ÜBERSCHREIBEN | neutral oder versenkt, blendet zum Rot oder Bernstein der Seite; das Halten, das ein Flugzeug löscht, ist rot | - | - | grau |
+| Auswahl | das Halten von HV-SERVO im TEST von SERVO MODUL, KST EXPERT MODE | neutral; vor einem START folgt kein Ausgang | - | - | grau |
 
 Beide Themen nutzen dieselben Rollen; das helle Thema hat sein eigenes
 Grün, Rot und Bernstein (`shared/theme/ui_theme.c`). Die Überblendung beim
 Halten läuft vom verfügbaren Grün zur Farbe, die die Taste danach hält.
+
+Eine Funktion zeichnet jedes Halten der Klasse Ausgangsaktion,
+`ui_action_hold()` (`shared/ui/ui_widgets.c`). `tools/check_holds.py --check`
+schlägt fehl bei einem Halten mit eigener Füllung, das seine Liste nicht mit
+dem nennt, was das Halten stattdessen tut.
+
+Ein Wort, das einen eingeschalteten Ausgang nennt, hat dasselbe Rot wie seine
+AUS-Taste: `SCHIENE EIN 6.02V` und das `EIN` eines Ports auf SERVO MODUL. Der
+Versorgungs-Chip im Band bleibt auf jeder Seite bernstein.
 
 Ein Tipp auf ein graues 2s HALTEN: ARM + START zeigt die erste rote Zeile
 der Karte BEREIT im Alarmband als Mitteilung, 4s in Bernstein, wie der
@@ -915,6 +937,51 @@ Panel die Ports des IOmcu nicht gelesen hat, auch nach einem Lesen ohne
 Antwort, ist VERBINDEN grau, und ein Tippen nennt nichts. Ein laufendes
 Halten geht dann weiter; an seinem Ende werden die Ports erneut geprüft, und
 sind sie noch ungelesen, sagt das Band `PORTS NOCH NICHT AUSGELESEN`.
+
+### Eine Seite verlassen
+
+Jedes Wort hat eine Bedeutung:
+
+| Taste | Ein Druck |
+| --- | --- |
+| ZURÜCK | geht einen Schritt zurück; nichts geht verloren, nichts ändert sich |
+| SCHLIESSEN | schließt, was über einer Seite liegt: eine Hilfe, das INFO einer Datei, eine Liste, das Feld VERGLEICHEN. Was darin gewählt ist, bleibt |
+| ABBRECHEN | verwirft eine Eingabe oder beantwortet eine Frage mit Nein: nichts wird übernommen, geschrieben oder gelöscht. |
+| VERLASSEN | beendet eine Sitzung mit einem Servo oder ESC und gibt den Pin zurück |
+| FERTIG | beendet eine Eingabe und behält sie: eine Tastatur, eine Seite von PLANE |
+| BLEIBEN | beantwortet eine Frage nach dem Verlassen mit Nein |
+| ABBRECHEN in Rot (ABORT auf Englisch) | stoppt beim Aufsetzen, was läuft |
+
+ZURÜCK steht dort, wo die Seite Platz dafür hat:
+
+| Seite | ZURÜCK |
+| --- | --- |
+| Importansicht, Grafik und Tabelle von LOGS, ABOUT | unten links |
+| EINZELNE UPDATES und die Seite der Funkgeräte von UPDATES, BACKUP, SETUP CODE | unten rechts: Der linke Platz der Fußleiste trägt den Namen der Seite, die rechte Spalte ihre Tasten |
+| ESC STICK, ESC-Signalleitung, YGE | oben links, vor dem Namen der Seite oder ihren Reitern |
+| der Kanal von SERVO MODUL | im rechten Feld, ZURÜCK ZU KANÄLEN |
+
+Jede andere Seite hat nur das Home-Tag, das eine Ebene höher führt.
+
+### Berührungsflächen
+
+Ein Bedienelement nimmt seinen Druck auf mindestens 48px in jeder Richtung an
+(`UI_TAP_MIN`, 7.2mm). Reiter von 40px und weniger nehmen ihn auf 48px über
+dem freien Platz um sie an: die von SERVO MODUL, LOGS und FILES und GRAFIK und
+TABELLE auf SUPPLY. Diese sind niedriger:
+
+| Bedienelement | Höhe | Grund |
+| --- | --- | --- |
+| die BEREIT-Zeilen von SERVO | 30px | bis zu 10 Zeilen; daneben getippt öffnet sich die Liste der Nachbarzeile, nichts wird angesteuert |
+| die Zeilen von KANÄLE, PASS, TEST und BUS auf SERVO MODUL | 35, 29, 32 und 29px | 9 Kanäle zugleich; auf PASS öffnet die ganze Zeile die Quellenliste, auf KANÄLE ihr linkes Ende, und der Rest öffnet den Kanal |
+| GRAFIK und TABELLE über der Grafik eines Laufs mit 4 Chips | 28px | der vierte Chip steht darunter; mit weniger Chips und auf der Tabelle nehmen sie 48px |
+| die Chips im Band und "?" | 44px | das Band ist 56px hoch |
+| die Zeilen von LOGS und FILES, die Chips einer Grafik | 44px | 5 Dateien und 4 Chips zugleich |
+| die Tempozeile von SERVO, GRAFIK, TABELLE und AUSWUCHTEN und LOG UMBENENNEN auf MOTOR & ESC | 40px | die Höhe des Felds |
+| die Zeile des Profils auf dem Ausgangsfeld von SERVO | 32px | eine Zeile des Felds |
+
+`test_help_*` halten jedes Bedienelement, das eine Hilfe markiert, an diese
+Liste, `test_srvn_screen` jedes von SERVO MODUL.
 
 ## Marken im Menü
 
@@ -2241,7 +2308,7 @@ entfernt auf jeder Achse. Herausgleiten oder Überqueren löst nichts aus.
 Jedes Element nimmt eine Berührung mit einem Finger an. Vier Elemente
 nutzen das Aufsetzen direkt:
 
-- 2s HALTEN ZUM STARTEN: Das Halten über 2s beginnt mit dem Aufsetzen.
+- 2s HALTEN: STARTEN: Das Halten über 2s beginnt mit dem Aufsetzen.
 - ERLEDIGT in der Aufforderung zu einem Handgriff vor einem Einschalten:
   Das Halten über 2s beginnt mit dem Aufsetzen, sobald ERLEDIGT aktiv ist.
 - ABBRECHEN eines Stick-Laufs, auf der Seite des Laufs und in der Aufforderung
@@ -2302,7 +2369,7 @@ Plus-Tasten; START zeigt die Anzahl der gewählten Werte:
 START öffnet die bildschirmfüllende Warnung PROPELLER AB? MOTOR GESICHERT?
 Ein am ESC angeschlossener Motor muss fest montiert sein und darf keinen
 Propeller tragen. Alternativ ersetzt ein Lastwiderstand den Motor. Halte
-2s HALTEN ZUM STARTEN für 2s, um den Lauf zu beginnen:
+2s HALTEN: STARTEN für 2s, um den Lauf zu beginnen:
 
 ![Die Warnung](img/de/motor-stick-warning.png)
 
@@ -2424,7 +2491,7 @@ Reihenfolge der Nutzung.
 | LIMIT RUN | LIMIT RUN | Modus- und Ausgangszeile, UNTERES ENDE und OBERES ENDE und die Zustandszeilen auf der linken Karte, die Karte BEREIT statt des Ausgangsfelds, 2s HALTEN: ARM + START in der Fußleiste; OPTIONEN öffnet MODUS, SERVO, SERVOPULSE, STROM, Warten vor PWM, den Namen des Prüflings, die Notiz zum Lauf und die Testaufzeichnungen ([Starten](Servo-de.md#starten)) |
 | RUDER | RUDER | Ausschlag in ° und mm, LÄNGE, 1000us, ZENTRIEREN, 2000us, NULLPUNKT und MAX LÖSCHEN, -10us und +10us ohne antwortenden Drehknopf ([Ruderausschlag](Servo-de.md#ruderausschlag)) |
 | RUDER AUTO | RUDER AUTO | das Feld von AUTO statt LÄNGE und der Fahrtasten, GRAFIK rechts von TOLERANZ nach einem Lauf ([GRAFIK auf den Ergebniskarten](#grafik-auf-den-ergebniskarten)), die Karte BEREIT statt des Ausgangsfelds, 2s HALTEN: ARM + START in der Fußleiste ([AUTO-Endpoints](Servo-de.md#auto-endpoints)) |
-| KST | SERVO > KST | die Programmierung für KST und Chaservo über dem linken Feld, die Karte BEREIT statt des Ausgangsfelds, WERTE SCHREIBEN in der Fußleiste ([Programmierer](#programmierer)) |
+| KST | KST | die Programmierung für KST und Chaservo über dem linken Feld, die Karte BEREIT statt des Ausgangsfelds, WERTE SCHREIBEN in der Fußleiste ([Programmierer](#programmierer)) |
 | HITEC | HITEC | die Programmierung für Hitec über dem linken Feld, Karte und Fußleiste wie KST |
 
 Jede Kachel zeigt ihren Namen und eine Zeile von höchstens 31 Zeichen in
@@ -3350,7 +3417,7 @@ Tabelle der Zustände und Zeichen ist `shared/ui/ready_sign.c`, die Zeile
 ![Die Kacheln grau: eine Hitec-Sitzung der Konsole hält den Port](img/de/servo-hub-busy.png)
 
 Die Kacheln KST und HITEC des Hubs öffnen die Programmierungen, jede auf
-ihrem eigenen Bildschirm: SERVO > KST und HITEC. Der Bildschirm öffnet die
+ihrem eigenen Bildschirm: KST und HITEC. Der Bildschirm öffnet die
 Sitzung sofort über dem linken Feld; ein automatischer Test endet dabei.
 Die Kachel der KST- und Chaservo-Programmierung zeigt
 `KST- UND CHASERVO-SERVOS`, die der Hitec-Programmierung
@@ -3486,7 +3553,7 @@ Fußleiste, 48px hohe Zeilen mit 56px Abstand, Wertefelder von 150px oder
 260px Breite sowie Hinweise in 10 x 20 bis 4px über dem Alarmband.
 Bestätigungsseiten haben eine 300 x 56px große Halte-Taste und
 ABBRECHEN mit 180 x 56px, PROGRAMMIERMODUS VERLASSEN mit ungeschriebenen
-Änderungen eine 380 x 56px große Halte-Taste und ZURÜCK.
+Änderungen eine 380 x 56px große Halte-Taste und ABBRECHEN.
 
 Sie zeichnet über den Rahmen der Servoprogrammierung, mit der Reihenfolge
 des Reiters SERVO von KST: der Kopf, der Port, GPIO, Serie, Empfangsart und
@@ -3521,7 +3588,7 @@ beschreibt Zeilen, Ablauf und Meldungen.
 SERVO BEWEGEN, die fünfte Zeile von WEG bei einem Servo der D-Serie,
 fährt das Ruderhorn auf die bearbeitete Position, während der Prüfstand
 SAFE bleibt ([SERVO BEWEGEN in der Hitec-Programmierung](HitecMove-de.md)). Ein
-Tippen auf AUS öffnet seine Seite; 2s HALTEN ZUM BEWEGEN schaltet es ein.
+Tippen auf AUS öffnet seine Seite; 2s HALTEN: BEWEGEN schaltet es ein.
 Solange es an ist, zeigen NEUTRAL, ENDE LINKS und ENDE RECHTS Tasten `-`
 und `+` mit 56 x 48px um einen 148px breiten Wert; eine Taste ändert beim
 Drücken um 8 Zählwerte und wiederholt nach 0.45s mit 8Hz, ab 2.25s mit
@@ -3674,7 +3741,7 @@ Eine Änderung gilt bis SPEICHERN als nicht gespeichert.
 | LIMIT RUN | MODUS, SERVO, Hitec-D-Empfang (mit SERVO auf HITEC D-SERIE), SERVOPULSE, STROM, Warten vor PWM, Name des Prüflings, Notiz zum Lauf und Testaufzeichnungen; ein Lauf programmiert mit 5,0V ([Servo](Servo-de.md#die-50v-des-laufs)). STROM ist SET A von SUPPLY, `SET A 2.00A`, ein Tipp sein Tastenfeld; `--` und gesperrt ohne PD mini ([Servo](Servo-de.md#die-strombegrenzung-des-laufs)) |
 | RUDER | LÄNGE, SENSOR-MITTE und WINKELQUELLE |
 | RUDER AUTO | die Ziele, MARGIN, TOLERANZ, SERVO, Hitec-D-Empfang (mit SERVO auf HITEC D-SERIE), SERVOPULSE, WINKELQUELLE, STROM, Warten vor PWM, Name des Prüflings, Notiz zum Lauf und Testaufzeichnungen; STROM wie bei LIMIT RUN |
-| SERVO > KST | KST EXPERT MODE, eine Ebene tiefer |
+| KST | KST EXPERT MODE, eine Ebene tiefer |
 | HITEC | SERIE und EMPFANG |
 
 Bereich und Haltezeit sind je eine Einstellung auf SWEEP und TEST, Name
@@ -3769,7 +3836,7 @@ Die 56px hohen Tasten 2s HALTEN ZUM ÜBERNEHMEN und ABBRECHEN enden 8px
 | Liste des Hubs | Notiz zum Lauf | der Zustand des Laufs, bis 23 Zeichen, `greased` oder `200g on the horn`: steht in der Spalte `info` der Datei jedes Laufs, bis sie geändert wird ([Logs](#logs)); vorgegeben leer |
 | Liste des Hubs | BERICHT | ein Textbericht neben der Aufzeichnung jedes Tests |
 | Listen von LIVE und RUDER | SENSOR-MITTE | ein Tippen nimmt den aktuellen Zählerstand als Mitte, wenn das Servo in Neutral steht, und setzt nichts ohne einen Messwert seit dem aktuellen Verbindungsaufbau (keinen nach einem Verbindungsverlust, bis ein neuer eintrifft) und solange der Sensor keinen Magneten meldet; die Zeile zeigt den gespeicherten Zählerstand, 0 bis 4095, und ist bei ausgeschaltetem AS5600 gedimmt. Dieselbe Einstellung wie SETUP, SENSORS, AS5600-Mitte |
-| SERVO > KST > OPTIONEN | KST EXPERT MODE | ob der [Programmierer für KST- und Chaservo-Servos](ServoProgrammer-de.md#expertenmodus) DEAD BAND, BOOST, STRETCH, PAIRING LÖSEN und den Reiter GESPERRT zeigt; standardmäßig AUS, EIN nach 2s Halten (ein kürzerer Druck zeigt den Hinweis auf dem Band), AUS mit einem Tipp. Bleibt über einen Neustart erhalten |
+| KST > OPTIONEN | KST EXPERT MODE | ob der [Programmierer für KST- und Chaservo-Servos](ServoProgrammer-de.md#expertenmodus) DEAD BAND, BOOST, STRETCH, PAIRING LÖSEN und den Reiter GESPERRT zeigt; standardmäßig AUS, EIN nach 2s Halten (ein kürzerer Druck zeigt den Hinweis auf dem Band), AUS mit einem Tipp. Bleibt über einen Neustart erhalten |
 
 TRIMMUNG ist das einzige Tastenfeld mit Vorzeichen. `+/-` zwischen Punkt
 und OK setzt oder entfernt ein führendes Minus, vor oder nach der
@@ -4541,8 +4608,10 @@ eingeschaltetem Ausgang öffnet die Liste nicht.
 
 ![Die Durchleitung bei ARMED abgelehnt](img/de/analyser-pass-armed-rbmod.png)
 
-Der mittlere Platz der Fußleiste ist der Schalter DURCHLEITUNG, 328 x 48px,
-mit `DURCHLEITUNG: AUS` oder `DURCHLEITUNG: EIN` in 12 x 24. Er ist ein Tipp,
+Der rechte Platz der Fußleiste ist der Schalter DURCHLEITUNG, 328 x 48px, in
+12 x 24. Wie AUSGANG EIN und AUS sagt er, was ein Druck tut: `DURCHLEITUNG
+EIN` in Grün, grau, solange ein EIN abgelehnt würde, und `DURCHLEITUNG AUS` in
+Rot, solange die Durchleitung ein ist. Er ist ein Tipp,
 kein Halten: er schaltet keine Spannung und keine Versorgung (das tut das Feld der Servoversorgung), und ein Ausgang
 pulst erst nach dem ARM der Oberflächen-Rolle, das dieser Bildschirm trägt
 (unten). EIN wirkt beim Loslassen auf dem
@@ -4554,7 +4623,7 @@ ALT: PPM BRAUCHT 4.58`, `IOMCU ZU ALT: CRSF BRAUCHT 4.60`, `AUTO: NOCH KEIN BUS 
 `Durchleitung: PPM braucht einen IOmcu ab 4.58.`,
 `Durchleitung: CRSF braucht einen IOmcu ab 4.60.` oder
 `Durchleitung: AUTO hat noch keinen Bus gefunden.` AUS wirkt beim Drücken und wird nie
-abgelehnt. Bei ausgeschalteter Durchleitung nennt der rechte Platz den
+abgelehnt. Bei ausgeschalteter Durchleitung nennt der mittlere Platz den
 Zustand (AUS, WARTEN, LIVE, HALTEN, FAILSAFE, SILENT) und darunter den Grund
 in 12 x 24.
 
@@ -4562,7 +4631,7 @@ in 12 x 24.
 
 Solange die Durchleitung freigegeben ist, ziehen der Zustand und sein Grund
 unter den Namen RECEIVER im linken Platz um (das Zustandswort und der Grund,
-höchstens 31 Zeichen), und der rechte Platz, 328 x 48px, trägt ARM: ein
+höchstens 31 Zeichen), und der mittlere Platz, 328 x 48px, trägt wie auf jeder Seite 2s HALTEN: ARM: ein
 Halten von 2s in den Farben jedes ARM (grün, das zu rot übergeht), `ARMING`
 in Bernstein, solange der Prüfstand nicht geantwortet hat (höchstens 3s; danach geht ein DISARM, und das Band sagt `Keine Antwort auf ARM in 3s: DISARM gesendet.`; ein später eintreffendes ARM wird mit einem weiteren zurückgenommen), und
 `DISARM` in Rot, sobald der Prüfstand ARMED ist; es wirkt beim Drücken und schaltet PROG 5V und den Ausgang des PD mini mit aus. ARM
@@ -5208,7 +5277,7 @@ Einheiten als Datei 1.`: mA und A teilen keine Skala), wenn eine XY-Datei
 mehr als 2.048 Zeilen hat
 und wenn ihre Zeilen nicht in den Speicher passen (`Zu wenig Speicher für
 LIMIT004.CSV. Die anderen Dateien bleiben.`). Eine abgelehnte Datei lässt
-jede Zeile, wie sie war. FERTIG (140 x 52px) schließt das Feld.
+jede Zeile, wie sie war. SCHLIESSEN (140 x 52px) schließt das Feld.
 
 Eine Zeile, deren Bedingungen von denen der Referenz abweichen, nennt sie
 in der Warnfarbe (`ANDERS ALS 1: MESSGERÄT`): ein anderes Messgerät oder

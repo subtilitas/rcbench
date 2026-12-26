@@ -240,7 +240,7 @@ ebenso. Ihre letzte Zeile nennt, woher der Lauf die Pieptöne zählt:
 Profil, die Sollwerte des Netzteils mit der Zahl der Änderungen und die
 Zeile, dass das Profil ungeprüft und jede Pieptonzeit ein Vorgabewert ist.
 
-Halte 2s HALTEN ZUM STARTEN für 2s, um den Lauf zu starten. Wie bei ARM
+Halte 2s HALTEN: STARTEN für 2s, um den Lauf zu starten. Wie bei ARM
 wird das Halten abgebrochen, wenn dein Finger die Taste verlässt, ein
 Touch-Ereignis verloren geht oder währenddessen STOP ausgelöst wird;
 ABBRECHEN schließt die Warnung. Das ARM, das das Halten anfordert, verlässt den
@@ -302,7 +302,7 @@ mit dem Zeitpunkt, an dem er fällig ist:
 
 | Fällig | Der Lauf |
 | --- | --- |
-| `before_power` | nennt ihn in der Warnung; mit abgeschlossenem 2s HALTEN ZUM STARTEN bestätigst du, dass er erledigt ist. Ab dem zweiten Einschalten eines Laufs hält er vor jedem Einschalten an und fragt erneut |
+| `before_power` | nennt ihn in der Warnung; mit abgeschlossenem 2s HALTEN: STARTEN bestätigst du, dass er erledigt ist. Ab dem zweiten Einschalten eines Laufs hält er vor jedem Einschalten an und fragt erneut |
 | `at_power_up` | hält vor jedem Einschalten mit ausgeschaltetem Netzteil an und fragt; ERLEDIGT, 2s gehalten, schaltet das Netzteil ein, und der Lauf zählt das Halten herunter, das das Profil nennt |
 | `before_menu` | fragt nach Ablauf der Einstiegszeit, mit versorgtem ESC und dem Knüppel in der Einschaltstellung. Ein Schritt mit `starts_menu` ist die Handlung, die das Menü startet, und der Lauf zählt die Pieptöne ab dem Moment, in dem er fragt (siehe unten); jeder andere wartet auf ERLEDIGT |
 | `during_menu` | kann den Zeitpunkt nicht kennen: das Profil läuft nicht, `Handgriff` |
@@ -321,7 +321,7 @@ sie.
 
 Die Warnung vor dem Lauf nennt die Schritte vor dem Einschalten und die
 Zeitpunkte weiterer Unterbrechungen. Die Schritte erscheinen und
-2s HALTEN ZUM STARTEN zählt nur, solange AUS bestätigt ist: durch einen
+2s HALTEN: STARTEN zählt nur, solange AUS bestätigt ist: durch einen
 höchstens 1000ms alten Messwert (`ESC_STICK_STALE_MS`), in dem das Netzteil
 selbst seinen Ausgang als aus meldet, mit höchstens 20mA über 200ms. Bis
 dahin fordert die Warnung zum Ausschalten auf. Ein begonnenes Halten wird
@@ -335,9 +335,9 @@ weisen darauf hin, den ESC erst zu berühren, wenn das Netzteil AUS meldet.
 ![Die Warnung mit einem Schritt vor dem Einschalten](img/de/motor-stick-hand-warning.png)
 
 Schritte, die nicht alle ganz auf die Warnung passen (jeder auf zwei
-Zeilen umbrochen, über 2s HALTEN ZUM STARTEN), erscheinen nicht
+Zeilen umbrochen, über 2s HALTEN: STARTEN), erscheinen nicht
 abgeschnitten: die Warnung zählt sie und bietet ALLE HANDGRIFFE neben
-2s HALTEN ZUM STARTEN an. 2s HALTEN ZUM STARTEN zählt erst, wenn ALLE HANDGRIFFE
+2s HALTEN: STARTEN an. 2s HALTEN: STARTEN zählt erst, wenn ALLE HANDGRIFFE
 über dieser Warnung geöffnet und mit OK geschlossen wurde; das Halten
 bestätigt so jeden Schritt, und eine neue Warnung fragt wieder danach.
 

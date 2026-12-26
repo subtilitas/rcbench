@@ -41,7 +41,7 @@ VOLTAGE and CURRENT LIMIT follow SUPPLY until a value is typed. With `BY HAND` n
 
 Take the propeller off. Connect the telemetry signal and ground only. The throttle lead's center wire (BEC, battery eliminator circuit) stays off the bench. YGE allows batteries only as the ESC's power; `BY HAND` uses the ESC's own battery.
 
-`HOLD 2s TO CONNECT` is a red 2s hold. A release at 1999ms sends nothing. At 2000ms the panel sends OPEN, then ENTER with the key, then READ. `BY HAND` stops at `WAITING FOR POWER`: connect the battery and tap `POWER IS ON` within 60s.
+`HOLD 2s: CONNECT` is a 2s hold, green fading to red. A release at 1999ms sends nothing. At 2000ms the panel sends OPEN, then ENTER with the key, then READ. `BY HAND` stops at `WAITING FOR POWER`: connect the battery and tap `POWER IS ON` within 60s.
 
 ![Connect page](img/motor-yge-connect.png)
 
@@ -105,11 +105,11 @@ A changed CHECK field is named above the footer with its new value, for example 
 
 The footer holds `READ AGAIN`, `FILES`, `WRITE n VALUES` and `LEAVE`. `WRITE n VALUES` counts the changed indices; the four bits of index 26 count as 1. With no change, or with a request running, it is greyed and a press on it does nothing. A table that cannot be written has no WRITE.
 
-`WRITE n VALUES` is a red 2s hold, with no confirm page. A release at 1999ms sends nothing. At 2000ms the first write of the session saves the backup `BENCH/YGE/CONF/YGE001-<type>.TXT` first, for example `YGE001-5712` for type code 5712, and sends the WRITE when the card has answered. With no card, a card that is not FAT32 or exFAT, or a save that fails, the WRITE goes and the old values are kept in RAM only; the message says so. A card silent for 10s sends no WRITE. Later writes of the same session save no backup.
+`WRITE n VALUES` is a 2s hold, green fading to amber, with no confirm page. A release at 1999ms sends nothing. At 2000ms the first write of the session saves the backup `BENCH/YGE/CONF/YGE001-<type>.TXT` first, for example `YGE001-5712` for type code 5712, and sends the WRITE when the card has answered. With no card, a card that is not FAT32 or exFAT, or a save that fails, the WRITE goes and the old values are kept in RAM only; the message says so. A card silent for 10s sends no WRITE. Later writes of the same session save no backup.
 
 The IOmcu reads the table again before the write and refuses it with nothing sent when it differs from the read the draft was made from. After the write it reads the whole table back and compares it with the draft: `Written and read back.`
 
-`READ AGAIN` with no edits reads at once. With edits not written it opens a page that lists them; `HOLD 2s TO READ` reads, `BACK` keeps the draft.
+`READ AGAIN` with no edits reads at once. With edits not written it opens a page that lists them; `HOLD 2s TO READ` reads, `CANCEL` keeps the draft.
 
 ![Edits with the CHECK line](img/motor-yge-check.png)
 

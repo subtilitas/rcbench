@@ -273,7 +273,7 @@ MORE > COMPARE on a run's graph lays up to 3 more runs of the same kind from the
 - Tap row 2, 3 or 4 for a list of the folder's files of this kind, newest first, and NONE. Files renamed on a computer or in FILES, such as `MYTEST.CSV`, follow the numbered ones; a renamed file of another kind is refused when it loads. NEWER FILES and OLDER FILES turn the folder's pages of 48 entries. Drag the list to scroll it.
 - A file of another kind, a file with a column in other units (mA against A), an XY file of more than 2,048 rows and a file the memory does not hold are refused; the panel says why, and the other files stay.
 - `UNLIKE 1:` names what a file does not share with file 1: another METER, another ANGLE SOURCE, a SET VOLTAGE more than 100mV apart. A file without an `info` cell, from firmware 0.23.17 and older, names none.
-- DONE closes the panel.
+- CLOSE closes the panel.
 
 | File | Colour | Line |
 |---|---|---|

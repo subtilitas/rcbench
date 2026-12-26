@@ -174,7 +174,7 @@ A fault the open screen does not show appears in a red band, 44px high, across t
 
 ## Hold buttons
 
-A hold button acts after 2s of contact. ARM, OUTPUT ON, `HOLD 2s: ARM + START`, APPLY and every button labelled `HOLD 2s TO ...` use this gesture. Releasing before 2s sends no command. Instead, the alert band shows an amber hint for 4s, for example `Hold 2s to switch to ARMED.`
+A hold button acts after 2s of contact. PROG 5V ON, WRITE n VALUES and every button labelled `HOLD 2s: ...` or `HOLD 2s TO ...` use this gesture. Releasing before 2s sends no command. Instead, the alert band shows an amber hint for 4s, for example `Hold 2s to switch to ARMED.`
 
 - The hint shows only for a release the finger made on the button. It does not show when the finger slid off the button first, when the touch was lost, for a second finger's contact, or on a screen without the status band.
 - A release at 2s or later has acted and shows no hint.
@@ -189,13 +189,15 @@ The fill of a button says what a press does to an output.
 
 | Fill | Means | Buttons |
 |---|---|---|
-| green | a press switches an output on, arms, starts a run or writes a servo | ARM, OUTPUT ON, PROG 5V ON, `HOLD 2s: ARM + START` on TEST, RUDDER AUTO and LIMIT RUN, CENTER and SWEEP, the rudder's 1000us, CENTER, 2000us and ZERO, CONNECT, WRITE n VALUES; SAVE on SETUP while something is unsaved |
-| red | an output is on, the bench is ARMED or a write runs; a press stops it | DISARM, OUTPUT OFF, STOP RUN, PAUSE while a sweep runs, LEAVE, ABORT; STOP always |
+| green | a press switches an output on, arms, starts a run or writes a servo | ARM, OUTPUT ON, PROG 5V ON, `HOLD 2s: ARM + START` on TEST, RUDDER AUTO and LIMIT RUN, CENTER and SWEEP, the rudder's 1000us, CENTER, 2000us and ZERO, CONNECT, WRITE n VALUES, PASS-THROUGH ON; on SERVO NODE RAIL ON, ARM NODE and a port's ON; SAVE on SETUP while something is unsaved |
+| red | an output is on, the bench is ARMED or a write runs; a press stops it | DISARM, OUTPUT OFF, PASS-THROUGH OFF, RAIL OFF, STOP RUN, PAUSE while a sweep runs, LEAVE, ABORT; STOP always |
 | amber | under way or waiting, nothing live yet | PAUSED, WAIT, `WHEN IDLE`; WRITE n VALUES fades from green to amber over its 2s hold |
 | grey, faint label | takes no press in this state | a tap on a grey `HOLD 2s: ARM + START` puts the reason in the alert band for 4s |
 | neutral | edits a value or opens a screen | `-` `+`, value boxes, RESET CATEGORY, DISCARD, RESET MAX, tiles, OPEN, CLOSE; a selected tab is cyan |
 
 DELETE on FILES and LOGS and `NOT SAVED` on SETUP are neutral with the label in red.
+
+BACK goes one step back and loses nothing, CLOSE closes what lies over a screen, CANCEL drops an entry or answers a question with no, LEAVE ends a session with a servo or an ESC.
 
 ## Touch near the band
 

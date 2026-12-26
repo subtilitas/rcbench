@@ -3046,7 +3046,7 @@ hardware.
 | Part | Content |
 | --- | --- |
 | tabs | CHANNELS, PASS, POWER, GRAPH, LOG, TEST, BUS, 140px each |
-| rail strip | the RAIL button; the rail's state; SET, the set point; TOTAL, the channels' window means added; PORTS n/9; VIN; the stream's rate and gaps; at the right end, while a log runs, its name and time (`RSRV007 00:42`) |
+| rail strip | the RAIL button; the rail's state, red while it is on; SET, the set point; TOTAL, the channels' window means added; PORTS n/9; VIN; the stream's rate and gaps; at the right end, while a log runs, its name and time (`RSRV007 00:42`) |
 | footer | the tab's name; the node's live outputs; ARM or DISARM |
 
 The footer's line names what the node drives: `S1-S6 LIVE: 5 PASS, 1
@@ -3098,8 +3098,8 @@ of the last 500ms `NO STATE FROM THE NODE YET`.
 | PEAK | the highest window maximum since RESET PEAKS or the stream's start |
 | VOLT | the port's mean voltage in the window |
 
-A tap on a row opens its channel view. A tap on a source tag opens the
-source list while the node is SAFE: OFF, PASS-THROUGH, BENCH, and ALL 9:
+A tap on a row opens its channel view. A tap on its left end, from CH to the
+source tag, opens the source list while the node is SAFE: OFF, PASS-THROUGH, BENCH, and ALL 9:
 PASS-THROUGH. A source change is a tap: the node drives no output before
 ARM. While the node is ARMED a tap says `SOURCE: CHANGE WHILE SAFE`.
 
@@ -3129,7 +3129,7 @@ capture, a stall, a lapped ring, no capture).
 
 | Control | Gesture | Does |
 | --- | --- | --- |
-| a source tag | tap, SAFE only | the source list |
+| a row, anywhere | tap, SAFE only | the source list |
 | ALL PASS-THROUGH, ALL BENCH | tap, SAFE only | one SRV_SOURCE for all 9 |
 | RESET COUNTS | tap | SRV_PEAKS 0x02: the IOmcu's MISSED, FRAMES and GLITCHES |
 
