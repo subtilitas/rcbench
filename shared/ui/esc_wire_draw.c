@@ -443,8 +443,8 @@ static void draw_values(gfx_canvas_t *c, bool editable)
 }
 
 /**
- * @brief The connect page: the values on the left, the warnings on the right, a red
- *        hold under them.
+ * @brief The connect page: the values on the left, the warnings on the right,
+ *        the hold under them.
  * @param c The canvas.
  */
 static void draw_connect(gfx_canvas_t *c)

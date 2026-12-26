@@ -369,7 +369,7 @@ static void draw_values(gfx_canvas_t *c, bool editable)
 
 /**
  * @brief The CONNECT page: the values on the left, the warnings on the right,
- *        a red hold under them.
+ *        the hold under them.
  * @param c The canvas.
  */
 static void draw_connect(gfx_canvas_t *c)

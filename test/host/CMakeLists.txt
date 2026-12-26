@@ -951,6 +951,7 @@ foreach(suite
     servo_fine
     servo_gap
     servo_hub
+    servo_hv_on
     servo_id
     servo_knob
     servo_label_rows
@@ -1013,7 +1014,6 @@ foreach(suite
     servo_ready_tags
     servo_repaint
     servo_report_width
-    servo_hv_on
     servo_restore
     servo_rudder
     servo_rudder_flap
