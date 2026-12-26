@@ -178,7 +178,7 @@ button.
 | lifted within 500ms | also a TAP at its start, as the M5's glass sends one |
 | held 1,000ms | HOLD, once |
 | held 5,000ms and 10,000ms | the switch-off's warning and the forget, as on the M5 ([Switching off](#switching-off)) |
-| moved over 20px before 1,000ms | nothing |
+| moved over 20px before 1,000ms | the hold starts again at the new point: 1,000ms still there gives HOLD, once; no PRESS, TAP, warning or forget, and no answer to an update |
 
 HOLD disarms on MOTOR & ESC and SERVO LIVE, so a hand resting still on the
 glass for 1s while ARMED disarms the bench. EVENT carries the touch point

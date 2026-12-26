@@ -10,9 +10,12 @@
  *   (DK518_STILL_PX) from where it started: PRESS.
  * - Down 1,000ms: HOLD; 5,000ms the switch-off's warning, 10,000ms the
  *   forget, as on the M5Stack Dial.
- * - A move over 20px before 1,000ms ends the press: it goes nowhere,
- *   neither PRESS nor HOLD.  From 1,000ms the finger may move.  In the
- *   switch-off's choice the press stays the choice's and answers on its
+ * - A move over 20px before 1,000ms ends the press: no PRESS, no TAP, no
+ *   answer to an update.  The hold's clock starts again at the new point,
+ *   and again with each further move over 20px: 1,000ms still there gives
+ *   HOLD, once, and nothing after it, neither the warning nor the forget.
+ *   So a finger that slid still switches the bench SAFE without a lift.
+ *   From HOLD on the finger may move.  In the switch-off's choice the press stays the choice's and answers on its
  *   lift, moved or not.
  * - Lifted within 500ms (DK518_TAP_MS) with no move over 20px: also a TAP
  *   at the point it started, as the M5Stack Dial's glass sends one beside
@@ -147,6 +150,11 @@ typedef struct {
     uint16_t      y0;      /**< where it started, native px */
     uint32_t      down_ms; /**< when it started */
     bool          held;    /**< this touch was held still 1,000ms */
+    bool          again;   /**< it moved, and its hold runs again from
+                                hx, hy and hold_ms */
+    uint16_t      hx;      /**< where that hold started, native px */
+    uint16_t      hy;      /**< where that hold started, native px */
+    uint32_t      hold_ms; /**< when it started */
 } dk518_still_t;
 
 /** @brief The update's confirming key. */

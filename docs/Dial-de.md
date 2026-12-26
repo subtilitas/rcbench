@@ -186,7 +186,7 @@ Bildschirmtaste.
 | innerhalb von 500ms abgehoben | zusätzlich ein TAP an seinem Startpunkt, wie ihn das Glas des M5 sendet |
 | 1.000ms gehalten | HOLD, einmal |
 | 5.000ms und 10.000ms gehalten | die Warnung zum Ausschalten und das Vergessen, wie beim M5 ([Ausschalten](#ausschalten)) |
-| vor 1.000ms über 20px bewegt | nichts |
+| vor 1.000ms über 20px bewegt | das Halten beginnt am neuen Punkt von vorn: 1.000ms ruhig dort geben einmal HOLD; kein PRESS, TAP, keine Warnung, kein Vergessen und keine Antwort auf ein Update |
 
 HOLD schaltet auf MOTOR & ESC und SERVO LIVE auf SAFE; das tut also auch
 eine Hand, die bei ARMED 1s ruhig auf dem Glas liegt. EVENT trägt den

@@ -18,18 +18,55 @@ void dk518_still_init(dk518_still_t *s)
 }
 
 /**
- * @brief Whether a point is over DK518_STILL_PX from the start.
- * @param s the state
- * @param x the column
- * @param y the row
- * @return true when it moved that far on either axis
+ * @brief Whether a point is over DK518_STILL_PX from another.
+ * @param x0 the other's column
+ * @param y0 its row
+ * @param x  the column
+ * @param y  the row
+ * @return true when it is that far on either axis
  */
-static bool far(const dk518_still_t *s, uint16_t x, uint16_t y)
+static bool far(uint16_t x0, uint16_t y0, uint16_t x, uint16_t y)
 {
-    const int dx = (int)x - (int)s->x0;
-    const int dy = (int)y - (int)s->y0;
+    const int dx = (int)x - (int)x0;
+    const int dy = (int)y - (int)y0;
     return dx > DK518_STILL_PX || dx < -DK518_STILL_PX
            || dy > DK518_STILL_PX || dy < -DK518_STILL_PX;
+}
+
+/**
+ * @brief Start the hold again at a point the finger moved to.
+ * @param s   the state
+ * @param x   the column
+ * @param y   the row
+ * @param now the time
+ */
+static void hold_again(dk518_still_t *s, uint16_t x, uint16_t y, uint32_t now)
+{
+    s->again = true;
+    s->hx = x;
+    s->hy = y;
+    s->hold_ms = now;
+}
+
+/**
+ * @brief The hold of a finger that moved: HOLD after DK_HOLD_MS still.
+ * @param s   the state, its finger down
+ * @param x   the column
+ * @param y   the row
+ * @param now the time
+ * @return DIAL_BTN_HOLD once, else 0
+ */
+static unsigned moved_hold(dk518_still_t *s, uint16_t x, uint16_t y,
+                           uint32_t now)
+{
+    if (far(s->hx, s->hy, x, y)) {
+        hold_again(s, x, y, now);
+    }
+    if (now - s->hold_ms < DK_HOLD_MS) {
+        return 0u;
+    }
+    s->again = false;
+    return DIAL_BTN_HOLD;
 }
 
 unsigned dk518_still_step(dk518_still_t *s, bool touch, uint16_t x,
@@ -42,6 +79,7 @@ unsigned dk518_still_step(dk518_still_t *s, bool touch, uint16_t x,
         s->down = true;
         s->moved = false;
         s->held = false;
+        s->again = false;
         o.began = true;
         s->x0 = x;
         s->y0 = y;
@@ -49,6 +87,7 @@ unsigned dk518_still_step(dk518_still_t *s, bool touch, uint16_t x,
     } else if (!touch && s->down) {
         const uint32_t t = now - s->down_ms;
         s->down = false;
+        s->again = false;
         o.lifted = true;
         if (!s->moved) {
             o.still_lift = t < DK_HOLD_MS;
@@ -60,12 +99,14 @@ unsigned dk518_still_step(dk518_still_t *s, bool touch, uint16_t x,
         }
     }
     unsigned act = 0u;
-    if (touch && !s->moved && far(s, x, y)) {
+    if (touch && !s->moved && far(s->x0, s->y0, x, y)) {
         s->moved = true;
-        if (!yield && now - s->down_ms < DK_HOLD_MS
+        if (!yield && !s->button.own && now - s->down_ms < DK_HOLD_MS
             && !dial_button_local(&s->button)) {
-            /* The press under way goes nowhere until the lift. */
+            /* The press under way goes nowhere until the lift; its hold
+             * starts again here. */
             dial_button_yield(&s->button, true, now);
+            hold_again(s, x, y, now);
         }
     }
     if (touch && !s->moved && !s->held && now - s->down_ms >= DK_HOLD_MS) {
@@ -73,9 +114,13 @@ unsigned dk518_still_step(dk518_still_t *s, bool touch, uint16_t x,
         o.held = true;
     }
     if (yield) {
+        s->again = false;
         dial_button_yield(&s->button, touch, now);
     } else {
         act = dial_button_step(&s->button, touch, turns, now);
+        if (touch && s->again) {
+            act |= moved_hold(s, x, y, now);
+        }
     }
     if (out != NULL) {
         *out = o;
@@ -153,6 +198,7 @@ void dk518_still_lost(dk518_still_t *s, uint32_t now)
     /* Taken as a move: the lift gives no PRESS, TAP or still lift, and
      * the button owns the press, so no stage answers it. */
     s->moved = true;
+    s->again = false;
     dial_button_yield(&s->button, true, now);
 }
 

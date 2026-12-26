@@ -123,7 +123,7 @@ TEST_CASE(a_swipe_sends_nothing_and_the_next_touch_presses)
     seen_t v;
     start(&s, &v);
     run(&s, true, 100, 100, false, 100, &v);
-    run(&s, true, 121, 100, false, 1500, &v);
+    run(&s, true, 121, 100, false, 900, &v);
     run(&s, false, 0, 0, false, 20, &v);
     CHECK_EQ(0u, v.any);
     CHECK_EQ(0, v.taps);
@@ -132,6 +132,48 @@ TEST_CASE(a_swipe_sends_nothing_and_the_next_touch_presses)
     run(&s, true, 50, 50, false, 100, &v);
     run(&s, false, 0, 0, false, 20, &v);
     CHECK_EQ(1, v.press);
+}
+
+TEST_CASE(a_finger_that_slid_and_rests_1000ms_holds_and_does_nothing_else)
+{
+    dk518_still_t s;
+    seen_t v;
+    start(&s, &v);
+    run(&s, true, 100, 100, false, 300, &v);
+    run(&s, true, 121, 100, false, 500, &v);
+    run(&s, true, 160, 100, false, DK_HOLD_MS, &v); /* a further slide */
+    CHECK_EQ(0u, v.any);
+    run(&s, true, 170, 110, false, 2 * STEP, &v);   /* within 20px */
+    CHECK_EQ(DIAL_BTN_HOLD, v.any);
+    CHECK_EQ(1, v.hold);
+    /* No second HOLD, no warning and no forget come of it. */
+    run(&s, true, 160, 100, false, DK_FORGET_MS + 1000u, &v);
+    run(&s, true, 60, 60, false, 2000, &v);
+    run(&s, false, 0, 0, false, 20, &v);
+    CHECK_EQ(DIAL_BTN_HOLD, v.any);
+    CHECK_EQ(1, v.hold);
+    CHECK_EQ(0, v.taps);
+    CHECK_EQ(0, v.lifts);
+    /* Under an update's offer it does nothing at all. */
+    start(&s, &v);
+    run(&s, true, 100, 100, false, 300, &v);
+    run(&s, true, 140, 100, false, 100, &v);
+    run(&s, true, 140, 100, true, 100, &v);
+    run(&s, true, 140, 100, false, 1500, &v);
+    run(&s, false, 0, 0, false, 20, &v);
+    CHECK_EQ(0u, v.any);
+    /* Nor does one that began under the offer and moves after it. */
+    run(&s, true, 100, 100, true, 100, &v);
+    run(&s, true, 100, 100, false, 100, &v);
+    run(&s, true, 140, 100, false, 1500, &v);
+    run(&s, false, 0, 0, false, 20, &v);
+    CHECK_EQ(0u, v.any);
+    /* Nor does it once its reads failed. */
+    run(&s, true, 100, 100, false, 300, &v);
+    run(&s, true, 140, 100, false, 100, &v);
+    dk518_still_lost(&s, s_now);
+    run(&s, true, 140, 100, false, 1500, &v);
+    CHECK_EQ(0u, v.any);
 }
 
 TEST_CASE(hold_comes_at_1000ms_and_a_move_after_it_keeps_it)
@@ -806,6 +848,7 @@ int main(void)
     RUN(a_still_touch_past_500ms_is_press_alone);
     RUN(a_drift_within_20px_stays_a_press);
     RUN(a_swipe_sends_nothing_and_the_next_touch_presses);
+    RUN(a_finger_that_slid_and_rests_1000ms_holds_and_does_nothing_else);
     RUN(hold_comes_at_1000ms_and_a_move_after_it_keeps_it);
     RUN(the_5s_hold_warns_and_the_10s_hold_forgets);
     RUN(a_lift_after_the_warning_opens_the_choice);
