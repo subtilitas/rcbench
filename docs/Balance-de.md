@@ -314,7 +314,7 @@ heißt: Der Streifen ist zu schwer, auf diesen Anteil kürzen.
 | Zeile | Bedeutet |
 | --- | --- |
 | `UNTER ZIEL: keine Korrektur nötig.` | 1x des Laufs ohne Streifen ist 0.03g oder weniger |
-| `STREIFEN ZU LEICHT: schwereren nehmen.` | die Wirkung des Streifens liegt innerhalb von 3 Standardfehlern des Rauschens der Läufe |
+| `STREIFEN ZU LEICHT: nimm schwereren.` | die Wirkung des Streifens liegt innerhalb von 3 Standardfehlern des Rauschens der Läufe |
 | `LÄUFE PASSEN NICHT: neu messen.` | kein Rotor ergibt diese drei Beträge über 3 Standardfehler hinaus |
 
 Ein Lauf, dessen mittlere Drehzahl mehr als 2% von der des Laufs ohne

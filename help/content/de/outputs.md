@@ -183,7 +183,7 @@ Der IOmcu speichert Pin und Funktion jedes Ports zusammen mit den Ausgangszuordn
 |---|---|
 | `GPIO 5: TEILT PWM-SLICE MIT AUSGANG GPIO 4` | eine Taste getippt auf dem PWM-Slice eines zugeordneten PWM-Ausgangs, bei einem SERVO-PWM-Port; die Taste ist grau |
 | `GPIO 28: GLEICHER PWM-KANAL WIE GPIO 12` | eine Taste getippt auf dem Compare-Register eines anderen SERVO-PWM-Ports; die Taste ist grau |
-| `GESPERRT: SERVOPROGRAMMIERUNG BELEGT DEN PORT` | die [Servoprogrammierung](servo-programmer.md) hat einen Port |
+| `SERVOPROGRAMMIERUNG BELEGT DEN PORT: VERLASSE SIE ERST` | die [Servoprogrammierung](servo-programmer.md) hat einen Port |
 | `WARTET: AUF SAFE, TEST, SWEEP UND PROGRAMMIERUNG BEENDEN` | eine Anfrage für diesen Port wartet auf einen Prüfstand in Ruhe |
 | `DER IOMCU NAHM ES NICHT AN: TIPPE NEU ODER WÄHLE ANDERS` | der IOmcu hat die letzte Anfrage abgelehnt oder nicht beantwortet |
 | `IOMCU VERLOREN, NICHTS GESCHRIEBEN: PRÜFE DAS CAN-KABEL` | die Verbindung brach ab, bevor die Anfrage geschrieben war |

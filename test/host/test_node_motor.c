@@ -351,8 +351,8 @@ TEST_CASE(the_bond_s_end_in_an_armed_run_is_one_error)
     CHECK(nmot_bond_step(&b, true, false));
     CHECK_EQ(b.errors, 2u);
     CHECK_STR_EQ(ui_tr(TX_NMOT_ERR_BOND),
-                 "THE SERVO NODE'S BOND ENDED IN THE RUN: SAFE, ALL "
-                 "OUTPUTS OFF. PAIR IT AGAIN");
+                 "SERVO NODE'S BOND ENDED IN THE RUN: ALL OFF. PRESS "
+                 "STOP, THEN HOLD IT 2s. THEN PAIR IT AGAIN");
 }
 
 TEST_CASE(a_run_on_the_node_arms_the_node_for_its_throttle_then_the_bench)

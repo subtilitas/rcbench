@@ -259,7 +259,7 @@ MORE offers Hitec D receive while the tester owns the port. The default PULL-UP 
 
 The setting applies at the next OPEN of a D-series line, so it cannot change during a session. Use LEAVE, change the setting, then CONNECT. Classic HS-5xxx and HS-7xxx servos require neither method and ignore the setting.
 
-IOmcu 0.21.1 and 0.21.2 (protocol 4.23) always receive with PULL-UP. If PRECHARGE is selected, the list shows `IOmcu too old, PULL-UP only: update it.` Before 0.21.1, there is no Hitec line; selecting PRECHARGE shows `IOmcu too old for the Hitec line: update it (0.21.1).`
+IOmcu 0.21.1 and 0.21.2 (protocol 4.23) always receive with PULL-UP. If PRECHARGE is selected, the list shows `PULL-UP only: update the IOmcu (0.22.0).` Before 0.21.1, there is no Hitec line; selecting PRECHARGE shows `IOmcu too old for the Hitec line: update it (0.21.1).`
 
 ![Hitec D receive's list](view:servo-hitec-rx)
 
@@ -271,7 +271,7 @@ MOVE SERVO on the Hitec programmer's TRAVEL tab moves a D series servo's horn to
 ![MOVE SERVO on, LEFT END followed](view:servo-hitec-move-on)
 
 - Tap OFF, read the page and hold HOLD 2s TO MOVE for 2s. A shorter press shows `Hold 2s to move the servo.` and starts nothing.
-- It needs a PD mini answering with its output on: STOP switches the servo's supply off. Without one, the rbmod carrier's fixed 5V included, it says `Moving the servo needs power: switch the PD mini on on SUPPLY.`
+- It needs a PD mini answering with its output on: STOP switches the servo's supply off. Without one, the rbmod carrier's fixed 5V included, it says `MOVE SERVO needs a PD mini that feeds the servo and is on: LEAVE, check SUPPLY, CONNECT again.`
 - DIRECTION is CW in the servo and in the draft; the CCW mapping is not measured.
 - NEUTRAL, LEFT END and RIGHT END get `-` and `+` keys of 8 counts, 0.11°, repeating while held. The horn follows the row last stepped, its label in the accent colour; it starts on NEUTRAL. A tap on the value opens the keypad.
 - The horn moves at most 2.0° per pass and stays within the stored endpoints. The factory range for the D485HW is 2606 to 13743.

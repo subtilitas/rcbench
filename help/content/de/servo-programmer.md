@@ -260,7 +260,7 @@ WEITERES bietet Hitec-D-Empfang an, solange der Tester den Port verwendet. PULL-
 
 Die Einstellung gilt ab dem nächsten OPEN einer D-Serie-Leitung und lässt sich während einer Sitzung nicht ändern. Wähle VERLASSEN, ändere die Einstellung und wähle danach VERBINDEN. Classic-Servos der Serien HS-5xxx und HS-7xxx benötigen keines der Verfahren und ignorieren die Einstellung.
 
-IOmcu 0.21.1 und 0.21.2 (Protokoll 4.23) empfangen immer mit PULL-UP. Bei gewähltem PRECHARGE steht `IOmcu zu alt, nur PULL-UP: Aktualisiere.` in der Liste. Vor Version 0.21.1 fehlt die Hitec-Leitung; dann erscheint bei PRECHARGE `IOmcu zu alt für Hitec: Aktualisiere ihn (0.21.1).`
+IOmcu 0.21.1 und 0.21.2 (Protokoll 4.23) empfangen immer mit PULL-UP. Bei gewähltem PRECHARGE steht `Nur PULL-UP: Aktualisiere den IOmcu (0.22.0).` in der Liste. Vor Version 0.21.1 fehlt die Hitec-Leitung; dann erscheint bei PRECHARGE `IOmcu zu alt für Hitec: Aktualisiere ihn (0.21.1).`
 
 ![Die Liste von Hitec-D-Empfang](view:servo-hitec-rx)
 
@@ -272,7 +272,7 @@ SERVO BEWEGEN auf dem Reiter WEG der Hitec-Programmierung fährt das Ruderhorn e
 ![SERVO BEWEGEN an, ENDE LINKS verfolgt](view:servo-hitec-move-on)
 
 - Tippe auf AUS, lies die Seite und halte 2s HALTEN ZUM BEWEGEN 2s lang. Ein kürzerer Druck zeigt `Halte 2s, um das Servo zu bewegen.` und startet nichts.
-- Es braucht ein antwortendes PD mini mit eingeschaltetem Ausgang: STOP schaltet die Versorgung des Servos aus. Ohne, auch an den festen 5V des rbmod-Carriers, meldet es `Zum Bewegen braucht das Servo Strom: Schalte den PD mini auf SUPPLY ein.`
+- Es braucht ein antwortendes PD mini mit eingeschaltetem Ausgang: STOP schaltet die Versorgung des Servos aus. Ohne, auch an den festen 5V des rbmod-Carriers, meldet es `SERVO BEWEGEN braucht einen PD mini am Servo, eingeschaltet: Tippe auf VERLASSEN, prüfe SUPPLY, dann VERBINDEN.`
 - DREHRICHTUNG ist im Servo und im Entwurf CW; die Abbildung bei CCW ist nicht gemessen.
 - NEUTRAL, ENDE LINKS und ENDE RECHTS bekommen Tasten `-` und `+` mit 8 Zählwerten, 0.11°, die beim Halten wiederholen. Das Ruderhorn folgt der zuletzt geänderten Zeile, ihr Name steht in der Akzentfarbe; es beginnt mit NEUTRAL. Ein Tippen auf den Wert öffnet das Tastenfeld.
 - Das Ruderhorn fährt höchstens 2.0° je Durchlauf und bleibt in der Reichweite der gespeicherten Endlagen, 2606 bis 13743 bei einem D485HW im Werkszustand.

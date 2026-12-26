@@ -656,7 +656,7 @@ TEST_CASE(an_unsigned_image_in_memory_warns_on_the_card_and_the_band)
     f.nosig = true;
     upd_fetch_line(&f, out, sizeof(out));
     CHECK_STR_EQ(out, "rcbench-dial-0.23.16.bin: not signed by the rcbench "
-                      "release key. No signature: take the release's file.");
+                      "release key. Not your own build? Take the release.");
     CHECK(upd_fetch_warn(&f));
     f.sigbad = true;
     upd_fetch_line(&f, out, sizeof(out));

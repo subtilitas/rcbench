@@ -129,7 +129,7 @@ the accent, and the line under the two names the reason:
 
 | Line | Condition |
 | --- | --- |
-| `LOCKED: SERVO PROGRAMMING USES THE PORT` | the programmer has the port |
+| `SERVO PROGRAMMING HOLDS THE PORT: LEAVE IT FIRST` | the programmer has the port |
 | `LOCKED: DISARM, OR WAIT FOR THE TEST OR SWEEP TO END` | the bench is ARMED or asked to arm, or a sweep or a test runs |
 | `SERVO TESTER DRIVES PROG PORT 3` | another port's entry: the tester drives port 3 |
 | `PORT PWM: CHOOSE A PROG PORT WITH PORT ON SERVO FIRST` | **PORT PWM** on an entry whose port is not the target |
@@ -1502,12 +1502,12 @@ BEFORE PWM** above 0 the message after it reads
 
 | Event | Effect |
 | --- | --- |
-| **STOP**, a latched stop of the bench | the running operation ends after the frame on the wire, at most 12ms; the write gate shuts; `STOP ended this step: hold STOP 2s, then tap READ ALL.`; the port asks for **READ ALL** before anything else. The controllable servo supply (PD mini or carrier 5V) is switched off; the port returns to PWM 1000ms after the supply reports off |
+| **STOP**, a latched stop of the bench | the running operation ends after the frame on the wire, at most 12ms; the write gate shuts; `Stopped: press STOP, then hold it 2s. Then CONNECT, or READ ALL if the port is still held.`; the port asks for **READ ALL** before anything else. The controllable servo supply (PD mini or carrier 5V) is switched off; the port returns to PWM 1000ms after the supply reports off |
 | **ABORT** | the same, without the latch |
 | The link goes | the write gate shuts, open pages close; a write under way is [interrupted](#an-interrupted-write) |
-| An error of the bench ([Safety, Errors](Safety.md#errors)), or an operation that ends in a fault of the servo or the wire: no servo, a failed read, a servo that changed, a write that failed, was rolled back or torn, a verify that differs, a driver fault | a write under way ends first, with its read-backs: the IOmcu keeps the supply on until then and 150ms after, 10,000ms at most; the full read after it is cut. Then the controllable servo supply goes off; the port detects this and keeps it off for 1000ms and is in PWM again: `The programming ended: the supply went off or the IOmcu restarted.` An IOmcu older than link 4.31 keeps the supply on ([A programming port's supply](Safety.md#a-programming-ports-supply)) |
+| An error of the bench ([Safety, Errors](Safety.md#errors)), or an operation that ends in a fault of the servo or the wire: no servo, a failed read, a servo that changed, a write that failed, was rolled back or torn, a verify that differs, a driver fault | a write under way ends first, with its read-backs: the IOmcu keeps the supply on until then and 150ms after, 10,000ms at most; the full read after it is cut. Then the controllable servo supply goes off; the port detects this and keeps it off for 1000ms and is in PWM again: `The programming ended, the supply went off or the IOmcu restarted: CONNECT again.` An IOmcu older than link 4.31 keeps the supply on ([A programming port's supply](Safety.md#a-programming-ports-supply)) |
 | The IOmcu starts again | its session and backup are gone; `IOmcu restarted. CONNECT, then READ ALL.` and `Switch the servo supply off and on first.`: the port is in PWM, and the servo was not led out of programming mode |
-| The port reads PWM with a servo read, a write done or a read asked for, and no command of the programmer put it there | the servo's values and the backup are gone on the panel; `The programming ended: the supply went off or the IOmcu restarted.` and `Switch the servo supply off and on, then CONNECT.` An operation that ended in the same reading keeps its own line |
+| The port reads PWM with a servo read, a write done or a read asked for, and no command of the programmer put it there | the servo's values and the backup are gone on the panel; `The programming ended, the supply went off or the IOmcu restarted: CONNECT again.` and `Switch the servo supply off and on, then CONNECT.` An operation that ended in the same reading keeps its own line |
 | The panel's control task takes no command for 2s | nothing is sent; `No result from the IOmcu. Tap READ ALL.` The command is withdrawn: the control task drops it when it leaves the queue, however late |
 | The IOmcu refuses an exchange of an operation it has taken | the line of the refusal; the values on the panel are not edited, saved or written before a **READ ALL** that ends |
 | 3 exchanges with the IOmcu in a row stay unanswered | `No response from the IOmcu. Tap READ ALL.`; after a read or a verify the values on the panel are not edited, saved or written before a **READ ALL** that ends |

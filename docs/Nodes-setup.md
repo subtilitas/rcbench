@@ -507,7 +507,7 @@ TAKES NO NAME: UPDATE ITS FIRMWARE` for a balance node). The same texts
 show when the request passes the row but the controller refuses it, the
 link having dropped in between, say. A write the node refuses reads `THE NODE DID NOT TAKE THE SETTING: SET IT AGAIN`. A NAME or INA228 ADDRESS that waits, or is in
 flight, when the link drops is not sent again on the next link: the band
-reads `THE LINK DROPPED: THE NODE SETTING WAS NOT WRITTEN, SET IT AGAIN`.
+reads `LINK LOST, THE NODE SETTING WAS NOT WRITTEN: SET IT AGAIN`.
 
 BOUND NODE shows the node's name. The panel keeps it in SETUP
 (`SET_TEXT_PNODE_NAME`, `SET_TEXT_BNODE_NAME`) while SAFE, so it shows
@@ -533,7 +533,7 @@ to the same roles for every board an image is built for):
 | C6-1.47 (4), [discontinued](Nodes.md#the-discontinued-c6-147-node) | 7, older releases | POWER NODE, ANGLE NODE |
 
 - A tap without a list says why on the band: `NODE NOT LINKED, ITS SETTINGS DO NOT CHANGE: SWITCH IT ON`, `OLD FIRMWARE` for a node whose
-  CONFIG names no image kind, `THIS NODE'S FIRMWARE HAS ONE ROLE ONLY: UPDATE THE NODE`.
+  CONFIG names no image kind, `THIS NODE'S FIRMWARE HAS ONE ROLE ONLY: NOTHING TO CHOOSE`.
   While ARMED the row is locked, as the other node settings are.
 - A pick of another role writes ROLE (0x0C) while SAFE. The band reads
   `THE NODE RESTARTS AS BALANCE NODE AND MOVES THERE`. The node keeps the

@@ -301,7 +301,7 @@ the screen. SETUP > PANEL > About rcbench shows the versions.
 ### A red screen with test frames before the menu
 
 - **What you see:** `No test frames returned.`, `Test frames returned with
-  changed data.`, `Some test frames were lost.` or `Test frames lost without a bus error: test again.`
+  changed data.`, `Some test frames were lost.` or `Test frames lost without a bus error. Test again.`
 - **Why:** at every start the panel sends test frames over the CAN bus. They
   did not come back, or came back changed.
 - **What to do:**

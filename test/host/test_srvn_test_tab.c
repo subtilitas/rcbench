@@ -153,8 +153,8 @@ TEST_CASE(the_tab_drives_the_run_and_hands_its_commands_files_and_errors)
     CHECK_EQ(srvn_screen_test_errors(), errors + 1u);
     char alert[160];
     (void)srvn_screen_test_alert(alert, sizeof(alert));
-    CHECK_STR_EQ(alert, "SERVO NODE TEST: THE RAIL MISSED THE STEP IN "
-                        "3000ms: CHECK THE SUPPLY. SAFE, ALL OFF");
+    CHECK_STR_EQ(alert, "SERVO NODE TEST: RAIL LATE: CHECK THE SUPPLY, "
+                        "PRESS STOP, HOLD IT 2s. SAFE, ALL OFF");
     CHECK_EQ(srvn_screen_test_peek(&text), SNT_OUT_TXT);   /* the report follows */
     /* GRAPH and REPORT show after the run; the file is the logger's name. */
     uint16_t chans, sag;

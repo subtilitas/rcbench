@@ -8,11 +8,16 @@ history is in git.
 
 - A refusal says what happened and what to do now, on the panel, on its web pages, in the alert band and on
   the nodes' screens: `Wi-Fi could not start: NOT ENOUGH INTERNAL RAM.` reads `Wi-Fi could not start, too little
-  memory is free. Restart the panel.` 967 texts changed in English and German. Codes and register names stand
+  memory is free. Restart the panel.` 1069 texts changed in English and German. Codes and register names stand
   at the end in brackets. Three causes have a text of their own: PROG 5V that is not read, a pass-through with
   an IOmcu before 4.55, and a full card at a servo test, each with its way out
-  ([Refusals](docs/Language.md#refusals)). `tools/check_texts.py --check` fails on a refusal without an action
-  in either language that has no reason in `tools/check_texts_refusals.txt`.
+  ([Refusals](docs/Language.md#refusals)). An error of the servo node, which latches the panel's STOP, asks for
+  STOP and its 2s hold before ARM. An `UNSAFE` refusal on the receiver, ESC WIRE and YGE pages tells a missing
+  heartbeat from a stop that still stands, and a failed upload on the web page names its cause.
+  `tools/check_texts.py --check` fails on a refusal without an action in either language that has no reason in
+  `tools/check_texts_refusals.txt`, and on a buffer shorter than a text written into it.
+- ABOUT shows its line for an IOmcu that has not answered whole (it ended after 23 bytes), and so does the
+  UPDATES guide for the label of the C6 radio's key (31 bytes).
 - A button that cannot work is grey, and a tap on it names the reason: SUPPLY's OUTPUT ON while the PD
   mini does not answer, and CONNECT on KST and HITEC while the port has no pin, a classic servo has no PD
   mini, the bench is ARMED, STOP is latched or the supply's limits stand against it. They were green, and

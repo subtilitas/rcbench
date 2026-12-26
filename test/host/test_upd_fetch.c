@@ -143,7 +143,7 @@ TEST_CASE(an_unsigned_image_warns_with_its_reason_and_a_signed_one_does_not)
     f.nosig = true;
     upd_fetch_line(&f, out, sizeof(out));
     CHECK_STR_EQ(out, DIAL ": not signed by the rcbench release key. "
-                      "No signature: take the release's file.");
+                      "Not your own build? Take the release.");
     CHECK(upd_fetch_warn(&f));
     /* A .sig that does not verify, or is out of form. */
     f.sigbad = true;
@@ -263,7 +263,7 @@ TEST_CASE(the_words_follow_the_language)
     f.nosig = true;
     upd_fetch_line(&f, out, sizeof(out));
     CHECK_STR_EQ(out, DIAL ": nicht vom rcbench-Release-Schlüssel signiert. "
-                      "Keine Signatur: Lade das Release.");
+                      "Nicht deine? Lade das Release.");
     upd_fetch_fail_line(UPD_FETCH_FAIL_CARD, "S01", "Keine SD-Karte. Lege eine ein.", out,
                         sizeof(out));
     CHECK_STR_EQ(out, "SD-Karte fehlgeschlagen (S01): Keine SD-Karte. Lege eine ein.");

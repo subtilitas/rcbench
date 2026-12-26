@@ -117,12 +117,12 @@ Das Band meldet Kartenfehler, die die Aufzeichnung betreffen:
 | `Keine Karte: Der Lauf wird nicht aufgezeichnet. Lege eine ein, dann halte ARM neu.` | nichts ist eingebunden |
 | `Kein Ordner BENCH/LOGS auf der Karte: Lauf nicht aufgezeichnet. Prüfe die Karte.` | eine Ebene des Ordners lässt sich nicht anlegen: eine Datei trägt ihren Namen, oder die Karte nimmt keinen neuen Ordner an |
 | `Karte nicht lesbar: Der Lauf wird nicht aufgezeichnet. Lege sie neu ein.` | die Karte lässt sich nicht auflisten |
-| `Karte voll oder schreibgeschützt: Lauf nicht aufgezeichnet. Lösche Dateien in FILES.` | keine Laufdatei ließ sich anlegen |
+| `Karte nimmt keine Datei an: Lauf nicht aufgezeichnet. Prüfe den Riegel oder lösche in FILES.` | keine Laufdatei ließ sich anlegen |
 | `Die Karte ist zu langsam: Lauf nicht aufgezeichnet. Nimm eine andere Karte.` | jede Zeile ging verloren |
 | `Die Karte war zu langsam: Die Aufzeichnung hat Lücken. Nimm eine andere Karte.` | einige Zeilen gingen verloren; die Zeitspalte zeigt wo |
 | `Die Karte nimmt keine Daten mehr an: Die Aufzeichnung endet hier. Prüfe die Karte.` | ein Schreiben ist mitten im Lauf gescheitert |
 | `Die Karte nahm keine Daten mehr an: Das Ende des Laufs fehlt. Prüfe die Karte.` | dasselbe, beim Schließen des Laufs erneut gemeldet |
-| `Die Karte versagte beim letzten Schreiben: Das Ende fehlt. Prüfe die Karte.` | die Zeilen seit dem letzten Festschreiben fehlen in der Datei |
+| `Kartenfehler beim letzten Schreiben: Das Ende der Aufzeichnung fehlt. Prüfe die Karte.` | die Zeilen seit dem letzten Festschreiben fehlen in der Datei |
 
 Die ersten fünf hinterlassen keine Datei. Die letzten vier hinterlassen eine Datei, die zu früh endet.
 

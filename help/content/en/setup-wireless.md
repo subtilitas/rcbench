@@ -33,7 +33,7 @@ With the IMU off the entry shows IMU and Angle source alone. With it on, these r
 | Sensor battery | `3.95V` | the sensor's battery from its 0x52 frame, `---` without one or above 6.0V |
 | C6 version | `2.13.0` | the ESP32-C6's firmware, `---` when the C6 reports none |
 | Zero | | a tap takes the current angles as 0°. With Angle source IMU it clears RUDDER's zero and MAX. Locked without a reading, `NO ANGLE YET: WAIT, OR SWITCH IT ON` |
-| Clear zero | | a tap gives the angles from the sensor's own 0° again; it also clears RUDDER's zero and MAX on the IMU. Locked while no zero is set, `NO ZERO: SET IT FIRST` |
+| Clear zero | | a tap gives the angles from the sensor's own 0° again; it also clears RUDDER's zero and MAX on the IMU. Locked while no zero is set, `NO ZERO SET: NOTHING TO CLEAR` |
 | Calibrate | `HOLD 2s: CALIBRATE` | a 2s hold on the button starts the accelerometer's calibration; keep the sensor still and level for the 3s it runs. A release before 2s starts nothing, and the band shows `Hold 2s to calibrate the accelerometer.`. Locked while the sensor sends no frames, `THE SENSOR IS SILENT: SWITCH IT OFF AND ON`, and while it runs, `KEEP IT STILL AND LEVEL FOR 3s` counting down. Its end shows in the band: `ACCELEROMETER CALIBRATED AND SAVED`, `CALIBRATION ENDED WITHOUT FRAMES: TRY AGAIN`, or `CALIBRATION NOT SAVED IN THE SENSOR: CALIBRATE AGAIN` when the link was lost or a write failed before the sensor had saved |
 
 A reading becomes stale 300ms after the last angle frame. With Angle source IMU, a servo run tolerates one gap of up to 300ms per 10s, as it does with the AS5600 ([Servo settings](servo-settings.md)). A longer gap ends the run with `IMU not answering`; a second gap within 10s ends it with `IMU dropped out twice in 10s`.
@@ -153,7 +153,7 @@ With INA228 source on NODE:
 - MOTOR & ESC's voltage, current, power, peaks, charge and energy are the node's while the IOmcu link is up. The ESC's own telemetry stays beside them. The log's `source` column reads `node`.
 - A reading older than 300ms is none.
 - With Power node ON and a node bound, the MOTOR & ESC tile on the [menu](overview.md#the-simulated-mark) carries no SIMULATED mark, also with the IOmcu's INA228 OFF and with the node not connected.
-- An ARM of MOTOR & ESC or ESC STICK is refused while Power node is OFF or no reading came in the last 100ms, with `Cannot switch to ARMED: no power node readings. Set INA228 source WIRED or connect the node.` in the band. SERVO and OUTPUTS arm whatever the node does.
+- An ARM of MOTOR & ESC or ESC STICK is refused while Power node is OFF or no reading came in the last 100ms, with `No ARM: no power node readings. Connect the node, or set INA228 source to WIRED.` in the band. SERVO and OUTPUTS arm whatever the node does.
 - In a MOTOR & ESC or ESC STICK run, a gap without a reading of up to 300ms rides, once in 10s. A longer gap, or a second one within 10s, switches the bench to SAFE with all outputs off, and the band shows `POWER NODE LOST WHILE ARMED: SAFE, ALL OUTPUTS OFF. MOVE IT CLOSER, HOLD ARM AGAIN`. A SERVO or OUTPUTS run does not end on the node.
 - INA228 source, Node shunt, Node name, INA228 address and Node range do not change while ARMED: `NO NODE SETTING CHANGE WHILE ARMED: SWITCH TO SAFE FIRST`. A node whose firmware has no name: `THE NODE TAKES NO NAME OR ADDRESS: UPDATE ITS FIRMWARE`.
 - The node's readings feed no protection: the current limits and trips read their own sensors.
@@ -224,7 +224,7 @@ The angle node is a Waveshare ESP32-S3-Touch-LCD-1.85 or ESP32-S3-Touch-LCD-1.69
 | Node battery | `3.87V`, `3.40V LOW`, `NO READING`, `--` | | the node's cell, from the STATUS the node sends beside its frames; LOW under 3.50V |
 | Calibration | `CALIBRATED`, `NOT CALIBRATED`, `--` | | the node's 6-position calibration, done on its own screen; without it the offset is up to 100mg and the scale off by up to 6% |
 | Zero | | | a tap takes the current angles as 0° and sets the node's screen to 0.00° too. Locked without an angle, `NO ANGLE YET: SWITCH THE NODE ON`. Not saved: a bind, an unbind and Angle node OFF forget it. A node built before ZERO refuses it: the zero stays on the panel, the row reads `PANEL ONLY` and the band `THE ZERO IS THE PANEL'S ONLY, THE NODE IS TOO OLD: UPDATE IT` |
-| Clear zero | | | a tap gives the angles from the node's own 0° again; the node's screen keeps its zero. Locked while no zero is set, `NO ZERO: SET IT FIRST` |
+| Clear zero | | | a tap gives the angles from the node's own 0° again; the node's screen keeps its zero. Locked while no zero is set, `NO ZERO SET: NOTHING TO CLEAR` |
 | Node axis | X, Y | X | the axis Angle source NODE reads: the hinge along the node's X or Y axis. The node has no Z. The node's own screen follows its own setting: [Set the axis in two places](#set-the-axis-in-two-places) |
 | Node sign | +, - | + | `-` reverses the sign the runs read |
 | Node filter | 1 to 50 | 1 | the panel's low-pass on the node's angles, frames to 63% of a step; 1 is off |
@@ -277,7 +277,7 @@ The servo node is a display board, an ES3C28P, beside its own IOmcu (board 3, th
 | Arm node | | | hold 2s: the node shows its ARM card; a 2s hold on the node's screen within 10s arms its IOmcu, which ends a STOP or PANEL LOST on the node. The band reads `CONFIRM ON THE SERVO NODE: HOLD 2s ON ITS SCREEN WITHIN 10s`. On a bonded link with the node's APP MODE on the node arms at once, without its card. Locked without a state from the node and while a STOP is latched on the panel |
 | Safe node | | | a tap: the node to SAFE |
 
-`--`: no state from the node for 500ms. The entry's word names what is on first: `ARMED` in red, `CONFIRM ON THE SERVO NODE`, `RAIL ON` and `PORTS ON` in amber, then `LINKED`, `STANDALONE`, `PANEL LOST` or `STOP`. A node lost while an output was on is an error: the bench goes to SAFE, every output off, `SERVO NODE LOST WITH AN OUTPUT ON: SAFE, ALL OUTPUTS OFF. MOVE IT CLOSER, HOLD ARM AGAIN`. The node takes the panel's link only with an ARM held on its own screen; after a STOP the node's heartbeat runs again only after Arm node's hold and the hold on the node; Safe node then leaves it SAFE.
+`--`: no state from the node for 500ms. The entry's word names what is on first: `ARMED` in red, `CONFIRM ON THE SERVO NODE`, `RAIL ON` and `PORTS ON` in amber, then `LINKED`, `STANDALONE`, `PANEL LOST` or `STOP`. A node lost while an output was on is an error: the bench goes to SAFE, every output off, `SERVO NODE LOST, OUTPUT ON: ALL OFF. MOVE IT CLOSER. PRESS STOP, THEN HOLD IT 2s, THEN ARM`. The node takes the panel's link only with an ARM held on its own screen; after a STOP the node's heartbeat runs again only after Arm node's hold and the hold on the node; Safe node then leaves it SAFE.
 
 ## The label printer
 
@@ -316,7 +316,7 @@ SEARCH finds and binds the IMU, the Dial, the power node, the balance node or th
 
 ![The bind question](view:setup-wireless-search-bind)
 
-Tap a device to bind it: the question shows its name, address and signal, and the device it replaces. BIND binds it; SETUP keeps it and asks for a save, and SEARCH stays and lights it once it is bound. CANCEL, or the home tag, binds nothing. BIND binds nothing while a scan runs, `A SCAN IS RUNNING: PICK THE NODE WHEN IT ENDS`, or when a new scan changed the list under the question, `NODE NOT BOUND: THE LIST CHANGED, PICK IT AGAIN`; the Dial's texts name the Dial, the IMU's the sensor. The IMU's BIND binds nothing while its calibration runs or Bluetooth LE starts, `NO BIND NOW, THE CALIBRATION RUNS OR BLUETOOTH STARTS: WAIT`. After a bind the panel connects to the sensor at once and again 1s after a lost link.
+Tap a device to bind it: the question shows its name, address and signal, and the device it replaces. BIND binds it; SETUP keeps it and asks for a save, and SEARCH stays and lights it once it is bound. CANCEL, or the home tag, binds nothing. BIND binds nothing while a scan runs, `A SCAN IS RUNNING: PICK THE NODE WHEN IT ENDS`, or when a new scan changed the list under the question, `NODE NOT BOUND, THE LIST CHANGED: PICK IT AGAIN`; the Dial's texts name the Dial, the IMU's the sensor. The IMU's BIND binds nothing while its calibration runs or Bluetooth LE starts, `NO BIND NOW, THE CALIBRATION RUNS OR BLUETOOTH STARTS: WAIT`. After a bind the panel connects to the sensor at once and again 1s after a lost link.
 
 ### Unbind
 

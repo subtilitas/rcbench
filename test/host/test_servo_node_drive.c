@@ -216,7 +216,7 @@ TEST_CASE(the_checks_refuse_in_their_order_and_name_the_port)
     push();
     CHECK_EQ(servo_node_drive_check(3u), SND_NO_STREAM);
     CHECK(has(servo_node_drive_refusal(3u, b, sizeof(b)),
-              "NODE S3: THE SERVO NODE SENDS NO CHANNELS"));
+              "NODE S3: THE NODE SENDS NO CHANNELS"));
     /* The ARM refusal of LIVE is the port's. */
     CHECK(has(servo_node_target_arm_refusal(), "SENDS NO CHANNELS"));
     /* Ports out of range; no buffer. */

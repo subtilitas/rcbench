@@ -64,7 +64,7 @@ from 1 HS-5645MG, 1 HS-7955TG and 1 HS-5955TG (2026-10-18 to 2026-10-20)
 - The bench is SAFE. CONNECT is refused on an ARMED bench, on one asked to
   arm and with a finger on ARM: `Tap DISARM first. The port cannot be taken
   over while ARMED.` A latched STOP refuses it too:
-  `STOP is latched: hold STOP 2s to reset it.`
+  `Stopped: press STOP, then hold it 2s.`
 - A classic servo enters programming mode only at power-up, so the bench
   must be able to switch its supply off and on. CONNECT for CLASSIC needs
   either a responding PD mini or the rbmod carrier's switchable fixed 5V
@@ -477,7 +477,7 @@ balance leaves a third value there. RESTORE writes the values before the
 write back as a write of its own, with the hold page `RESTORE`
 and its read-back; the record stays until that ends verified. `Discard the
 record of the interrupted write.` removes it without a write. While a
-record stands WRITE n VALUES and REPAIR CHECKSUM are refused: `Writing and REPAIR CHECKSUM are blocked. Under RESTORE, restore the saved values or discard the record.` The file
+record stands WRITE n VALUES and REPAIR CHECKSUM are refused: `Writing and REPAIR CHECKSUM are blocked. Restore the saved values under RESTORE, or discard the record.` The file
 manager shows `HITEC.TXT` and `HITEC.NEW` with INFO only: a hand edit could
 send wrong values to a servo.
 
@@ -927,7 +927,7 @@ stays on. Left unanswered when SERVO is left, the question is gone, as NO.
 
 | Event | The port | What the operator does |
 | --- | --- | --- |
-| STOP, pressed or the bench's own | The IOmcu cuts the transaction after the frame on the wire, keeps the port with the pin released and sets STOPPED. The panel latches the stop and withholds the heartbeat | `Stopped. The pin is released. Hold STOP 2s to reset the STOP.`, and no line offers CLEAR. CLEAR and READ ALL are refused with the STOP latched: the IOmcu would refuse the CLEAR as UNSAFE. Hold STOP 2s and complete the reset; then CLEAR continues or LEAVE ends the session |
+| STOP, pressed or the bench's own | The IOmcu cuts the transaction after the frame on the wire, keeps the port with the pin released and sets STOPPED. The panel latches the stop and withholds the heartbeat | `Stopped. The pin is released. Press STOP, then hold it 2s.`, and no line offers CLEAR. CLEAR and READ ALL are refused with the STOP latched: the IOmcu would refuse the CLEAR as UNSAFE. Hold STOP 2s and complete the reset; then CLEAR continues or LEAVE ends the session |
 | A switch to SAFE at the bench alone | STOPPED, no latch | `Stopped. The pin is released. Tap CLEAR to go on, or LEAVE.` CLEAR goes on with the read |
 | ABORT | The operation ends; the port stays held | READ ALL again, or LEAVE |
 | The link goes silent | The IOmcu's failsafe latches and the port stays held; the panel's module does not count it as its own | Once the link is back the overlay says `Another Hitec connection holds this port.` and offers RELEASE PORT |
@@ -1005,7 +1005,7 @@ Under the two modes the list says what the IOmcu does not hold:
 | The line reads | While |
 | --- | --- |
 | `The IOmcu did not take it: set it again.` | the value is not acknowledged yet, or the IOmcu refused it |
-| `IOmcu too old, PULL-UP only: update it.` | PRECHARGE is set and the IOmcu speaks protocol 4.23: it has no register for the mode |
+| `PULL-UP only: update the IOmcu (0.22.0).` | PRECHARGE is set and the IOmcu speaks protocol 4.23: it has no register for the mode |
 | `IOmcu too old for the Hitec line: update it (0.21.1).` | PRECHARGE is set and the IOmcu speaks protocol 4.22 or older: it has no HITEC page |
 
 No line shows while no IOmcu answers, and none for PULL-UP on an older IOmcu.

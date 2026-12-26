@@ -217,7 +217,7 @@ Achse X (Rollen) und Y (Nicken) halten sich an der Schwerkraft und
 bleiben in beiden Modi erlaubt. Montiere den Sensor so, dass das
 Scharnier seine Achse X oder Y ist: um 90° gedreht gegenüber einer
 Montage auf Gieren. Mit gespeicherter Achse Z zeigt die Zeile WINKEL der
-BEREIT-Karte `IMU-GIEREN DRIFTET: STELLE IMU-ACHSE AUF X/Y` in Rot, und
+BEREIT-Karte `IMU-GIEREN DRIFTET: DREHE SIE, ACHSE X ODER Y` in Rot, und
 ARM + START wird verweigert. Ein Tippen auf die Zeile öffnet die Liste
 IMU-GIEREN mit dem Titel `DREHE DIE IMU UM 90°, SCHARNIER AUF X ODER Y`
 und den zwei Achsen, die funktionieren, und keiner anderen: `IMU-ACHSE X

@@ -485,8 +485,10 @@ release sends 0, which a central reads as no reason.
 The node's console prints the reason with the event, for example
 `srv: ARM failed: SAFE, 7 ARM wait timed out`. The panel's alert band for
 a failed ARM of the node, refused while its ARM card waits or lost while
-ARMED, names the reason, for example `SERVO NODE ARM FAILED, NO SAFE LINE TO ITS IOMCU IN 300ms: ALL OUTPUTS OFF. HOLD ARM AGAIN`; for code 0
-it shows `THE SERVO NODE'S ARM FAILED: SAFE, ALL OUTPUTS OFF. HOLD ARM AGAIN`.
+ARMED, latches the panel's STOP. It names a STOP, an IOmcu that does not
+answer or refuses, and firmware that does not know the run, for example
+`SERVO NODE ARM FAILED, ITS IOMCU REFUSED: ALL OUTPUTS OFF. READ FAULTS ON WIRELESS`; for every other code
+it shows `THE SERVO NODE'S ARM FAILED: ALL OUTPUTS OFF. PRESS STOP, THEN HOLD IT 2s, THEN ARM`.
 
 ### A central's rail switches
 
@@ -1299,7 +1301,7 @@ Each exchange has a mode:
 
 | Mode | Used by | TIMEOUT, NO ANSWER, LINK END, BUSY | DROPPED, CLOSED, REFUSED, NOT SENT |
 | --- | --- | --- | --- |
-| session | a programmer session, a bind write, a power write | an error of the panel: `SERVO NODE SILENT FOR 1000ms: ALL OUTPUTS OFF. MOVE IT CLOSER, CONNECT AGAIN`, the panel's STOP latched, both IOmcus SAFE and every output off (`error_sites_remote()`); the node's IOmcu ends a running write by its own rule | no error |
+| session | a programmer session, a bind write, a power write | an error of the panel: `SERVO NODE SILENT 1000ms: ALL OFF. MOVE IT CLOSER. PRESS STOP, HOLD IT 2s, THEN CONNECT`, the panel's STOP latched, both IOmcus SAFE and every output off (`error_sites_remote()`); the node's IOmcu ends a running write by its own rule | no error |
 | snapshot | the snapshot reads | no error; the snapshot goes stale | no error |
 
 The snapshot: every 1000ms while the tunnel stands and no session holds

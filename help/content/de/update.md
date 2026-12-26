@@ -20,7 +20,7 @@ Wie lange Löschen und Schreiben dauern, ist nicht gemessen.
 
 ![Schreiben eines Images ohne Signatur](view:panel-update-unsigned)
 
-Die letzte Zeile sagt, was der Release-Schlüssel zum Image sagt: `VOM RCBENCH-RELEASE-SCHLÜSSEL SIGNIERT`, oder `NICHT VOM RCBENCH-RELEASE-SCHLÜSSEL SIGNIERT.` mit dem Grund, `Keine Signatur: Lade das Release.` oder `Signatur falsch: Lade das Release.` Ein Image ohne gültige Signatur wird mit dem einen Halten von 2s und dieser Warnung installiert, bis zum stabilen Release, das die Signatur erzwingt.
+Die letzte Zeile sagt, was der Release-Schlüssel zum Image sagt: `VOM RCBENCH-RELEASE-SCHLÜSSEL SIGNIERT`, oder `NICHT VOM RCBENCH-RELEASE-SCHLÜSSEL SIGNIERT.` mit dem Grund, `Nicht deine? Lade das Release.` oder `Signatur falsch: Lade das Release.` Ein Image ohne gültige Signatur wird mit dem einen Halten von 2s und dieser Warnung installiert, bis zum stabilen Release, das die Signatur erzwingt.
 
 ![Ein Build, der die Signatur erzwingt](view:panel-update-anyway)
 

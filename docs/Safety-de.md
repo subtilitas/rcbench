@@ -278,8 +278,7 @@ und als ein Halten, auf das eine Seite ein Bild später reagiert. Ein Start mit
 älterem Zähler wird abgelehnt
 (`kst_prog_cmd_late()` und die drei Gegenstücke), einer, den der IOmcu oder das
 Modul noch nicht übernommen hat, wird beim Fehler verworfen
-(`kst_link_error()` und die Gegenstücke), und die Seite zeigt `Ein Fehler hat
-vor dem Start alles ausgeschaltet. Noch einmal starten.` Ein Vorgang einer
+(`kst_link_error()` und die Gegenstücke), und die Seite zeigt `Ein Fehler hat vor dem Start alles ausgeschaltet. Versuche es noch einmal.` Ein Vorgang einer
 offenen Sitzung läuft weiter, auch ein WRITE, und ebenso LEAVE.
 
 Ein KST- oder Hitec-VERBINDEN, das fragt, ob ein Servo da ist, nimmt ein
@@ -432,8 +431,7 @@ nächste Befehl eines VERBINDEN geht nicht hinaus, sobald sich der Zähler
 bewegt hat: das ENTER von KST nach seinem Versorgungszyklus, der Einstieg von
 Hitec, das ENTER der ESC-Signalleitung und von YGE nach ihrem OPEN. Ein Start,
 der noch unterwegs ist, wird wie bei einem Fehler verworfen (oben), und die
-Seite zeigt `Versorgung nach VERBINDEN ausgeschaltet, sie bleibt aus. Noch
-einmal verbinden.` Die Suiten `test_supply_cycle_kst`, `_hitec`, `_esc` und
+Seite zeigt `Versorgung nach VERBINDEN ausgeschaltet, sie bleibt aus. Verbinde noch einmal.` Die Suiten `test_supply_cycle_kst`, `_hitec`, `_esc` und
 `_yge` drücken OUTPUT OFF in jeder Phase eines VERBINDEN, die ersten zwei auch
 in jeder Phase eines VERLASSEN.
 

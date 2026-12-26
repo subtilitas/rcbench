@@ -24,7 +24,7 @@ The panel runs a 1200ms CAN echo self-test during every startup splash. Unless e
 | `No test frames returned.` | `No response on the bus. The two boards cannot communicate.` | power, CANH and CANL crossed, the release, the terminators |
 | `Test frames returned with changed data.` | `Frames arrive with changed data. Check the wiring and bit timing.` | the terminators, the branch length, CANH and CANL twisted |
 | `Some test frames were lost.` | `Some frames are lost, and the bus reports errors.` | the terminators, the bus length, CANH and CANL twisted, a connector |
-| `Test frames lost without a bus error: test again.` | `Frames arrived intact, then were discarded unread. Not a wiring fault.` | not the wire; report it with the numbers on the right |
+| `Test frames lost without a bus error. Test again.` | `Frames arrived intact, then were discarded unread. Not a wiring fault.` | not the wire; report it with the numbers on the right |
 
 With the bench switched off, measure about 60Ω across CANH and CANL. A reading of 120Ω means one of the two terminators is missing. Keep the total bus under 5m and each branch under 30cm.
 

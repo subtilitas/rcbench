@@ -117,7 +117,7 @@ The band reports card errors affecting a run:
 | `No card: this run is not recorded. Insert one, then arm again.` | nothing is mounted |
 | `No folder BENCH/LOGS on the card: run not recorded. Check the card.` | a level of the folder cannot be made: a file holds its name, or the card takes no new folder |
 | `The card does not read: this run is not recorded. Insert it again.` | the card does not list |
-| `The card is full or locked: this run is not recorded. Delete files in FILES.` | no run file could be created |
+| `The card takes no file: run not recorded. Check its lock slider, or delete files in FILES.` | no run file could be created |
 | `The card is too slow: run not recorded. Use another card.` | every row was dropped |
 | `The card was too slow: the recording has gaps. Use another card.` | some rows were dropped; the time column shows where |
 | `The card takes no more data: the recording stopped here. Check the card.` | a write failed mid-run |

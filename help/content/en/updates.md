@@ -124,7 +124,7 @@ On both settings a release is offered only when it is of the panel's release lin
 | `This firmware is no release, so no update is offered: load a release by hand.` | the running build's version does not parse; nothing is offered |
 | `GitHub sent an answer the panel cannot use: try again later.` | the `Location`, or with TESTING the answer, is missing or out of form; a second line says which |
 | `Wi-Fi switched off: bench ARMED.` and the like | ARMED, the supply output, a log run or STOP ended the check |
-| `Stopped: ...` | WI-FI, the IOmcu's update or CANCEL ended the check; `Stopped: the WI-FI screen is using Wi-Fi.` clears once WI-FI's session has ended and the radio is off |
+| `Stopped: ...` | WI-FI, the IOmcu's update or CANCEL ended the check; `Stopped, the WI-FI screen uses Wi-Fi: tap WI-FI OFF there.` clears once WI-FI's session has ended and the radio is off |
 
 ![A check that found no answer](view:updates-failed)
 
@@ -217,7 +217,7 @@ With the hold live the line reads `Outputs stay off. ARMED is blocked until the 
 
 Under the heading, SINGLE UPDATES shows the board's ESP32-C6, which carries Wi-Fi and Bluetooth: `C6 radio: not reported. Release: 2.13.0b1.` The first version is the one the C6 named at the first start of its link since the panel started; the shipped C6 names none. `b1` is the rcbench build of the release's C6 image: the C6 shows it only when it runs that image. A C6 on the same esp_hosted version from an earlier release reads `C6 radio: 2.13.0.` and is offered the update. HOLD 2s TO UPDATE THE C6 RADIO fetches the release's image first ([Device images](#device-images)) and sends it over the board's SDIO (Secure Digital input/output) link; the button then reads `C6 UPDATE 37%`.
 
-The hold is live with the bench SAFE, no arm waiting, the supply output off, no open log run, no board drawing being fetched, no other update running, no servo or ESC programmer holding a port, and Wi-Fi off. On a C6 that reports the release's version and build it reads HOLD 2s TO REINSTALL THE C6 RADIO. A tap on the grey hold shows the reason on the alert band, for example `The C6 update waits for the panel's Wi-Fi to switch off.`
+The hold is live with the bench SAFE, no arm waiting, the supply output off, no open log run, no board drawing being fetched, no other update running, no servo or ESC programmer holding a port, and Wi-Fi off. On a C6 that reports the release's version and build it reads HOLD 2s TO REINSTALL THE C6 RADIO. A tap on the grey hold shows the reason on the alert band, for example `The C6 update waits until Wi-Fi is off: wait, or tap WI-FI OFF on WI-FI.`
 
 While the update runs, ARM, the supply's OUTPUT ON, PROG 5V ON and a programmer's start are refused, and Wi-Fi stays off. It ends with one alert:
 

@@ -20,7 +20,7 @@ How long the erase and the write take is not measured.
 
 ![Writing an image without a signature](view:panel-update-unsigned)
 
-The last line says what the release key says about the image: `SIGNED BY THE RCBENCH RELEASE KEY`, or `NOT SIGNED BY THE RCBENCH RELEASE KEY.` with the reason, `No signature: take the release's file.` or `Bad signature: take the release's file.` An image without a valid signature installs with the single 2s hold and this warning, until the stable release that enforces the signature.
+The last line says what the release key says about the image: `SIGNED BY THE RCBENCH RELEASE KEY`, or `NOT SIGNED BY THE RCBENCH RELEASE KEY.` with the reason, `Not your own build? Take the release.` or `Bad signature: take the release's file.` An image without a valid signature installs with the single 2s hold and this warning, until the stable release that enforces the signature.
 
 ![A build that enforces the signature](view:panel-update-anyway)
 

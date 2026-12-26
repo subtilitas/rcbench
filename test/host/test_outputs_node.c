@@ -456,7 +456,7 @@ TEST_CASE(a_tap_is_refused_while_armed_in_a_session_and_while_writing)
     /* The hook takes nothing. */
     s_take = false;
     CHECK(!outputs_node_tap(3u));
-    CHECK_STR_EQ(why_line(), "NOT SENT: THE NODE IS BUSY OR AWAY, TAP AGAIN");
+    CHECK_STR_EQ(why_line(), "NOT SENT, THE NODE IS BUSY OR AWAY: TAP AGAIN");
     CHECK(!holds(outputs_node_binding(), 3u));
     s_take = true;
     /* One write at a time. */
@@ -470,7 +470,7 @@ TEST_CASE(a_tap_is_refused_while_armed_in_a_session_and_while_writing)
                           SRV_TUN_DONE, s_now };
     outputs_node_set_result(&ok);
     CHECK(!outputs_node_tap(4u));
-    CHECK_STR_EQ(why_line(), "NOT SENT: THE NODE IS BUSY OR AWAY, TAP AGAIN");
+    CHECK_STR_EQ(why_line(), "NOT SENT, THE NODE IS BUSY OR AWAY: TAP AGAIN");
     /* Out of range. */
     CHECK(!outputs_node_tap(0u));
     CHECK(!outputs_node_tap(10u));
@@ -862,7 +862,7 @@ TEST_CASE(a_port_write_not_taken_changes_nothing)
     frame();                                    /* cells free to a port */
     s_take = false;
     CHECK(!outputs_node_tap(5u));
-    CHECK_STR_EQ(why_line(), "NOT SENT: THE NODE IS BUSY OR AWAY, TAP AGAIN");
+    CHECK_STR_EQ(why_line(), "NOT SENT, THE NODE IS BUSY OR AWAY: TAP AGAIN");
     CHECK(!outputs_node_writing());
     CHECK_EQ(outputs_node_cell(5u, line, sizeof line), OUTPUTS_CELL_FREE);
     outputs_node_select(proto_named("SERVO PWM"));

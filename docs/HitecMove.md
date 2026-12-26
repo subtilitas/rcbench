@@ -24,7 +24,7 @@ It is refused, with nothing sent:
 
 | Condition | Line |
 | --- | --- |
-| No PD mini answers the HITEC page with its output on and a reading. This includes the rbmod carrier: its fixed 5V has no current reading, and the PD mini there does not feed the ports | `Moving the servo needs power: switch the PD mini on on SUPPLY.` |
+| No PD mini answers the HITEC page with its output on and a reading. This includes the rbmod carrier: its fixed 5V has no current reading, and the PD mini there does not feed the ports | `MOVE SERVO needs a PD mini that feeds the servo and is on: LEAVE, check SUPPLY, CONNECT again.` |
 | DIRECTION is not CW (clockwise) in the servo, or not CW in the draft | `Write DIRECTION CW first. MOVE SERVO is measured on CW only.` |
 | LEFT END, NEUTRAL and RIGHT END as stored do not ascend | `MOVE SERVO needs a D series servo whose ends stand in order: write LEFT END < NEUTRAL < RIGHT END.` |
 | A READ ALL is owed, a record of a write stands, a request of the card or a run is under way, STOP is latched, the port is stopped | the line of the reason, as for a write |
@@ -99,7 +99,7 @@ every output goes off, the servo's supply with its RAM included
 
 | Event | Line |
 | --- | --- |
-| STOP, pressed or the bench's own | `Stopped. The pin is released. Hold STOP 2s to reset the STOP.` |
+| STOP, pressed or the bench's own | `Stopped. The pin is released. Press STOP, then hold it 2s.` |
 | A switch to SAFE at the bench | `Stopped. The pin is released. Tap CLEAR to go on, or LEAVE.` |
 | The link goes silent | as for a lost link ([STOP, SAFE and a lost link](HitecProgrammer.md#stop-safe-and-a-lost-link)) |
 | The PD mini's output reads off or gives no reading | `The servo supply went off, so MOVE SERVO ended: switch it on, then CONNECT.` |

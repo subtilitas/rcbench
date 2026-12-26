@@ -361,7 +361,7 @@ its address, without a scan, at Dial ON, at start-up and after each loss.
 BIND while a scan runs, and a tap on a Dial then, reads
 `A SCAN IS RUNNING: PICK THE DIAL WHEN IT ENDS`; BIND after the list
 changed under the question reads
-`DIAL NOT BOUND: THE LIST CHANGED, PICK IT AGAIN`. Neither binds. A bind
+`DIAL NOT BOUND, THE LIST CHANGED: PICK IT AGAIN`. Neither binds. A bind
 the controller refuses, because a scan started first or the list
 changed under it, reads the same texts, and the console logs
 `dial: bind of n refused`. A bound Dial logs `dial: bound <address>

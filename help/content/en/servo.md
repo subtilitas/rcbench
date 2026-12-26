@@ -218,7 +218,7 @@ The run reads only the INA3221 channel that watches the tester's target. While o
 | METER | `NO READING FROM THE INA3221 YET: WAIT A MOMENT` | the INA3221 is not the meter yet |
 | METER | `THE INA3221 IS BEING SET FOR THIS PORT, 3s AT MOST` | PORT changed to another channel of the INA3221. Amber, the hold stays grey until it is over |
 | RAIL | `SERVO SUPPLY BELOW 3.0V OR NOT READ: SWITCH IT ON` | the last INA3221 window has no rail voltage, or less than 3.0V: an output that is off reads 0V. Amber while SAFE where the hold's supply feeds the rail |
-| PROGRAMMER | `LOCKED: SERVO PROGRAMMING USES THE PORT` | PORT is PROG PORT and a programmer session holds the port; named before PORT PWM |
+| PROGRAMMER | `SERVO PROGRAMMING HOLDS THE PORT: LEAVE IT FIRST` | PORT is PROG PORT and a programmer session holds the port; named before PORT PWM |
 | PORT PWM | `PORT PWM OFF: DISARM, SWITCH IT ON IN OUTPUTS` | PORT is PROG PORT with PORT PWM off, the bench ARMED |
 | PORT PWM | `PORT PWM OFF: SWITCH IT ON IN OUTPUTS` | the same while SAFE. Amber: the hold switches it on |
 | PORT PWM | `PORT PWM ON, WAITING FOR SAFE: DISARM, THEN ARM` | PORT is PROG PORT with PORT PWM on and its pulse still off. Amber while SAFE: the read-back waits for it |

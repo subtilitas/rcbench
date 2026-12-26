@@ -280,7 +280,7 @@ TEST_CASE(read_all_is_refused_with_its_reason)
     tab_view();
     ui_router_set_alert(NULL);
     tap_part(SRVN_P_B_READ, 0);
-    CHECK(alert_has("STOP IS LATCHED. HOLD STOP 2s"));
+    CHECK(alert_has("STOPPED. PRESS STOP, THEN HOLD IT 2s"));
     g.v.stopped = false;
     /* No node. */
     g.v.fresh = false;
@@ -361,7 +361,7 @@ TEST_CASE(a_stop_the_links_end_and_leaving_end_read_all)
         if (c == 0 || c == 3) {
             CHECK(alert_has("CUT BY A STOP"));
         } else if (c == 1) {
-            CHECK(alert_has("LINK ENDED"));
+            CHECK(alert_has("NODE LOST"));
         }
     }
 }

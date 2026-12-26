@@ -248,7 +248,7 @@ cells; the alert band and a tap on the row name the whole line
 | METER | `NO READING FROM THE INA3221 YET: WAIT A MOMENT` | `NO WINDOWS YET` | the INA3221 is not the servo rail's meter yet: its set-up held for less than 1000ms, or no window with current in the last 200ms |
 | METER | `THE INA3221 IS BEING SET FOR THIS PORT, 3s AT MOST` | `BEING SET` | the target changed to another INA3221 channel less than 3s ago (500ms rest before the set-up is written, 2500ms for the part to answer), and the set-up is not held, the part does not answer or no window is there yet. Amber, and the hold stays grey. After the 3s the row is red with one of the lines above |
 | RAIL | `SERVO SUPPLY BELOW 3.0V OR NOT READ: SWITCH IT ON` | `BELOW 3.0V` | the last INA3221 window holds no rail voltage, or its mean is under 3.0V (`SERVO_LIMRUN_RAIL_MIN_MV`). An output that is off reads 0V, and a search there would find two free ends on a servo that never moved. 3.0V lies under the 4.8V servos are commonly specified from, so a single lithium cell's rail still starts; the voltage a given servo stops moving at is not measured. Amber while SAFE where the hold's supply feeds the rail: the PROG 5V on the carrier's port, a PD mini whose output is off. Amber in READ-BACK too, while the supply the steps switched on raises the rail |
-| PROGRAMMER | `LOCKED: SERVO PROGRAMMING USES THE PORT` | `SERVO PROGRAMMING` | PORT on PROG PORT and a programmer session holds the port. Named before PORT PWM: the session is why no pulse runs, whatever PORT PWM says |
+| PROGRAMMER | `SERVO PROGRAMMING HOLDS THE PORT: LEAVE IT FIRST` | `SERVO PROGRAMMING` | PORT on PROG PORT and a programmer session holds the port. Named before PORT PWM: the session is why no pulse runs, whatever PORT PWM says |
 | PORT PWM | `PORT PWM OFF: DISARM, SWITCH IT ON IN OUTPUTS` | `PORT PWM OFF: DISARM` | PORT on PROG PORT with PORT PWM off, the bench ARMED |
 | PORT PWM | `PORT PWM OFF: SWITCH IT ON IN OUTPUTS` | `PORT PWM OFF` | the same while SAFE. Amber: the hold switches it on and saves it |
 | PORT PWM | `PORT PWM ON, WAITING FOR SAFE: DISARM, THEN ARM` | `WAITING FOR SAFE` | PORT on PROG PORT with PORT PWM on, no programmer holding the port, and its pulse still off. A pulse comes on only while SAFE, and the rbmod carrier's panel asks for it only with the PROG 5V on. Amber while SAFE: the read-back waits for it |
@@ -2361,7 +2361,7 @@ while:
 | --- | --- | --- | --- |
 | PORT | PORT is the bench's outputs, or the output is otherwise not the programming port | `AUTO PROGRAMS A SERVO ON THE PROG PORT`. Named before the meter: on the rbmod carrier the outputs have no channel watching them until one is bound as SERVO PWM | `NO PROG PORT` |
 | METER | the meter is not set up for the servo's current, offline or without windows | the limit run's line | the limit run's tag |
-| PROGRAMMER | a programmer session holds the port, or the programmer is not in PWM | `LOCKED: SERVO PROGRAMMING USES THE PORT`, `A PROGRAMMER HOLDS THE PORT: TAP LEAVE THERE FIRST` | `SERVO PROGRAMMING`, `NOT IN PWM MODE` |
+| PROGRAMMER | a programmer session holds the port, or the programmer is not in PWM | `SERVO PROGRAMMING HOLDS THE PORT: LEAVE IT FIRST`, `A PROGRAMMER HOLDS THE PORT: TAP LEAVE THERE FIRST` | `SERVO PROGRAMMING`, `NOT IN PWM MODE` |
 | PROG 5V, PD MINI, SUPPLY | ARMED with the PROG 5V off, a port holding it; a rail under 4.8V without a PD mini; no PD mini or PROG 5V to cycle a KST/Chaservo or classic Hitec servo's supply; SUPPLY's permitted range leaving out the run's 5.0V | the limit run's line; `PD MINI: 5.0V OUTSIDE ITS LIMITS` for the range, where a tap on the row opens SUPPLY's settings at OUTPUT LIMITS. START sets the PD mini to 5.0V ([The run's 5.0V](#the-runs-50v)). PROG 5V is a fixed 5V and has no set point | the limit run's tag; `5.0V OUTSIDE LIMITS` |
 | PORT PWM | ARMED with the port's pulse off | `PORT PWM OFF: DISARM, SWITCH IT ON IN OUTPUTS`, `PORT PWM ON, WAITING FOR SAFE: DISARM, THEN ARM` | `PORT PWM OFF: DISARM`, `WAITING FOR SAFE` |
 | RANGE | PULSE MIN is above 1000us, PULSE MAX below 2000us, or PULSE CENTER is not strictly between 1000us and 2000us | `SET PULSE MIN TO 1000 AND PULSE MAX TO 2000us` | `NEEDS 1000-2000us` |
@@ -3073,7 +3073,7 @@ The node takes an ON only after an ARM held on its own screen on this link.
 Until then RAIL ON, a port's ON, ACTIVE PORTS ON and a raise of the set
 point are grey, and a tap says
 `ARM THE NODE FIRST: HOLD 2s ON ARM NODE, THEN 2s ON THE NODE`. With the
-panel's STOP latched they read `STOP IS LATCHED: HOLD STOP 2s TO RESET IT`; without a frame
+panel's STOP latched they read `STOPPED: PRESS STOP, THEN HOLD IT 2s`; without a frame
 of the last 500ms `NOTHING FROM THE NODE YET: SWITCH IT ON`.
 
 ### CHANNELS
@@ -3480,8 +3480,8 @@ without a rail packet.
 | `LEAVE`, on the press, also as a second or third finger | `READ ALL 9 LEFT AT S3` | the session left, an operation on its way aborted; the port |
 | `RAIL OFF`, `ALL PORTS OFF` or a port's OFF, on any tab, on the press | `READ ALL 9 LEFT AT S3` | the same, and what the OFF switches off |
 | SERVO NODE left | none | the same |
-| the panel's STOP or an error | `READ ALL 9 CUT BY A STOP: ALL NODE PORTS OFF` | the operation aborted, all 9 ports |
-| the node's link or its frame gone | `READ ALL 9 CUT, THE SERVO NODE'S LINK ENDED: ALL ITS PORTS OFF. MOVE IT CLOSER, READ AGAIN` | the same |
+| the panel's STOP or an error | `READ ALL 9 CUT BY A STOP: ALL NODE PORTS OFF. PRESS STOP, HOLD IT 2s, THEN READ AGAIN` | the operation aborted, all 9 ports |
+| the node's link or its frame gone | `READ ALL 9 CUT, NODE LOST: ALL PORTS OFF. MOVE IT CLOSER, PRESS STOP, HOLD IT 2s` | the same |
 | a port not off in 1000ms | `READ ALL 9 CUT, S3 DID NOT GO OFF IN 1000ms: ALL NODE PORTS OFF. READ AGAIN` | the same |
 | a CONNECT with its read, or a LEAVE, not ended in 30s | `READ ALL 9 CUT, S3 DID NOT FINISH IN 30s: ALL NODE PORTS OFF. READ IT ALONE` | the same |
 | a second node port reads on beside the one read (POWER's own ON, say) | `READ ALL 9 CUT, A SECOND PORT WENT ON: ALL NODE PORTS OFF. READ AGAIN` | the same |
@@ -3590,7 +3590,7 @@ name and the reason on the band and in red on the PORT row, while:
 | the node's IOmcu is not board 4 | `NODE S3: ONLY ON A SERVO NODE(9x), THIS NODE IS BOARD 3. TAKE A PROG PORT` |
 | no programming port of the node on the port's pin | `NODE S3: NO PROG PORT ON ITS PIN. TICK PROG PORT ON OUTPUTS` |
 | that programming port is a DShot throttle | `NODE S3: ITS PROGRAMMING PORT IS A DSHOT THROTTLE. CHANGE IT ON OUTPUTS` |
-| the panel's STOP latched | `NODE S3: STOP IS LATCHED. HOLD STOP 2s` |
+| the panel's STOP latched | `NODE S3: STOPPED. PRESS STOP, THEN HOLD IT 2s` |
 | the bench ARMED | `NODE S3: THE BENCH IS ARMED, DISARM FIRST` |
 | the node not SAFE (ARMED, arming, its ARM card open) | `NODE S3: THE SERVO NODE IS ARMED. DISARM FIRST` |
 | the other programmer holds a node port | `NODE S3: ANOTHER PROGRAMMER HOLDS A NODE PORT. TAP LEAVE THERE FIRST` |
@@ -3690,7 +3690,7 @@ does not excuse them. Until a command off the middle is asked, and after
 one of the middle was taken, the servo stands at the rest itself and the
 limit is 4000ms (`SRV_CMD_REST_MS`). A bond lost under commands counts at
 once. Each is an error: STOP latches, the node and the
-bench go SAFE with every output off, and the band reads `SERVO NODE TOOK NO COMMANDS: SAFE, ALL OUTPUTS OFF. MOVE IT CLOSER, HOLD ARM AGAIN`. No command goes after it; one
+bench go SAFE with every output off, and the band reads `SERVO NODE TOOK NO COMMANDS: ALL OFF. MOVE IT CLOSER. PRESS STOP, HOLD IT 2s, THEN ARM`. No command goes after it; one
 already in flight at the 450ms still reaches the node, so a servo that left
 its position can move back to it until SAFE is there. With no command asked
 yet, a lost bond ends the run with SAFE alone. CURRENT, the rail line and the plot show the

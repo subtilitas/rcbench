@@ -146,10 +146,11 @@ TEST_CASE(a_malformed_line_is_named_and_changes_nothing)
                          t + 10u));
     CHECK_EQ(scan_flow_last(), SERVO_SCAN_MALFORMED);
     /* The line's first 24 characters. */
-    CHECK_STR_EQ(notice(), "NO SERVO ID, SCAN A SERVO LABEL: https://example.com/a/ve");
+    CHECK_STR_EQ(notice(), "https://example.com/a/ve IS NO SERVO ID: "
+                           "SCAN A SERVO LABEL");
     CHECK_STR_EQ(active(), "KST_X10-0000A");
     CHECK(scan_flow_line("kst_x10-0000b", false, t + 20u));
-    CHECK_STR_EQ(notice(), "NO SERVO ID, SCAN A SERVO LABEL: kst_x10-0000b");
+    CHECK_STR_EQ(notice(), "kst_x10-0000b IS NO SERVO ID: SCAN A SERVO LABEL");
     CHECK(scan_flow_line("X", true, t + 30u));
     CHECK_EQ(scan_flow_last(), SERVO_SCAN_TOO_LONG);
     CHECK_STR_EQ(notice(), "NO SERVO ID, THE CODE IS TOO LONG: SCAN A SERVO LABEL");

@@ -26,7 +26,7 @@ Es wird abgelehnt, und nichts wird gesendet:
 
 | Bedingung | Zeile |
 | --- | --- |
-| Kein PD mini antwortet der HITEC-Seite mit eingeschaltetem Ausgang und einem Messwert. Das gilt auch für den rbmod-Carrier: seine festen 5V haben keinen Strommesswert, und das PD mini versorgt dort nicht die Ports | `Zum Bewegen braucht das Servo Strom: Schalte den PD mini auf SUPPLY ein.` |
+| Kein PD mini antwortet der HITEC-Seite mit eingeschaltetem Ausgang und einem Messwert. Das gilt auch für den rbmod-Carrier: seine festen 5V haben keinen Strommesswert, und das PD mini versorgt dort nicht die Ports | `SERVO BEWEGEN braucht einen PD mini am Servo, eingeschaltet: Tippe auf VERLASSEN, prüfe SUPPLY, dann VERBINDEN.` |
 | DREHRICHTUNG ist im Servo oder im Entwurf nicht CW (im Uhrzeigersinn) | `Schreibe zuerst DREHRICHTUNG CW. SERVO BEWEGEN ist nur mit CW gemessen.` |
 | ENDE LINKS, NEUTRAL und ENDE RECHTS sind nicht aufsteigend gespeichert | `SERVO BEWEGEN braucht die D-Serie, Enden in Reihenfolge: Schreibe ENDE LINKS < NEUTRAL < ENDE RECHTS.` |
 | Ein ALLES AUSLESEN steht aus, ein Vermerk eines Schreibvorgangs steht, eine Anfrage an die Karte oder ein Lauf ist unterwegs, ein STOP ist gesetzt, der Port ist gestoppt | die Zeile des Grundes, wie beim Schreiben |
@@ -113,7 +113,7 @@ und mit ihr sein RAM eingeschlossen ([Sicherheit, Fehler](Safety-de.md#fehler)).
 
 | Ereignis | Zeile |
 | --- | --- |
-| STOP, gedrückt oder vom Prüfstand selbst | `Gestoppt. Der Pin ist frei. Halte STOP 2s, um den STOP zu lösen.` |
+| STOP, gedrückt oder vom Prüfstand selbst | `Gestoppt. Der Pin ist frei. Drücke STOP, dann halte ihn 2s.` |
 | Ein Schalten auf SAFE am Prüfstand | `Gestoppt. Der Pin ist frei. Tippe auf LÖSEN zum Fortsetzen oder auf VERLASSEN.` |
 | Die Verbindung verstummt | wie bei einer verlorenen Verbindung ([STOP, SAFE und eine verlorene Verbindung](HitecProgrammer-de.md#stop-safe-und-eine-verlorene-verbindung)) |
 | Der Ausgang des PD mini liest aus oder liefert keinen Messwert | `Die Servoversorgung ging aus, SERVO BEWEGEN ist beendet: Schalte sie ein, dann VERBINDEN.` |

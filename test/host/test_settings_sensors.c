@@ -520,7 +520,7 @@ TEST_CASE(a_part_the_iomcu_does_not_read_marks_its_rows)
     CHECK(!sensors_rows_unheld(SET_INA_FIT(1)));
     CHECK(!sensors_rows_unheld(SET_HITEC_RX));
     CHECK_STR_EQ(sensors_rows_why(SET_INA_W(3)),
-                 "IOmcu too old: 1 chip, CH1. Update it.");
+                 "CH1 only: update the IOmcu (0.22.0).");
     CHECK_STR_EQ(sensors_rows_why(SET_INA_W(6)),
                  "All channels off. None are measured.");
     CHECK_STR_EQ(sensors_rows_why(SET_INA_W(9)),
@@ -555,7 +555,7 @@ TEST_CASE(a_limit_the_iomcu_does_not_hold_marks_its_row)
                                        | (1u << 11)));
     CHECK(sensors_rows_unheld(SET_INA_LIM(11)));
     CHECK_STR_EQ(sensors_rows_why(SET_INA_LIM(11)),
-                 "IOmcu too old, no limit checked: update it.");
+                 "No limit checked: update the IOmcu (0.22.0)");
     CHECK_STR_EQ(sensors_rows_why(SET_INA_W(11)),
                  "The IOmcu did not take it: set it again.");
     CHECK_STR_EQ(sensors_rows_why(SET_INA_FIT(0)),

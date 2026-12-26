@@ -141,7 +141,7 @@ gezeichnet, und die Zeile darunter nennt den Grund:
 
 | Zeile | Bedingung |
 | --- | --- |
-| `GESPERRT: SERVOPROGRAMMIERUNG BELEGT DEN PORT` | der Programmierer hat den Port |
+| `SERVOPROGRAMMIERUNG BELEGT DEN PORT: VERLASSE SIE ERST` | der Programmierer hat den Port |
 | `GESPERRT: DISARM ODER WARTE AUF DAS ENDE VON TEST, SWEEP` | der Prüfstand ist ARMED oder soll es werden, oder ein Sweep oder ein Test läuft |
 | `SERVO-TESTER STEUERT PROG-PORT 3` | der Eintrag eines anderen Ports: der Tester steuert Port 3 |
 | `PORT-PWM: WÄHLE ZUERST AUF SERVO MIT PORT EINEN PROG-PORT` | **PORT-PWM** auf einem Eintrag, dessen Port nicht das Ziel ist |
@@ -361,12 +361,12 @@ den 1000ms aus beendet **VERBINDEN** dort: kein Einstieg folgt, und der
 Ausgang bleibt aus. **ABBRECHEN** sagt
 `Der Versorgungszyklus wurde gestoppt, der PD mini ist aus: Schalte ihn auf SUPPLY ein.`,
 an den Ports des Carriers
-`Der Versorgungszyklus wurde gestoppt, PROG 5V ist aus: VERBINDEN schaltet sie wieder ein.`, am Port eines
+`Der Versorgungszyklus wurde gestoppt, PROG 5V ist aus: Tippe auf VERBINDEN, das schaltet ein.`, am Port eines
 Servo Moduls
 `Der Versorgungszyklus wurde gestoppt, die Schiene des Servo Moduls ist aus: Tippe auf VERBINDEN.`;
 **STOP** sagt seine eigene Zeile. **AUSGANG AUS**, **PROG 5V AUS** oder das
 **AUS** eines Servo Moduls beendet **VERBINDEN** zu jeder Zeit genauso:
-`Versorgung nach VERBINDEN ausgeschaltet, sie bleibt aus. Noch einmal verbinden.`
+`Versorgung nach VERBINDEN ausgeschaltet, sie bleibt aus. Verbinde noch einmal.`
 Ein Link, der in den 1000ms aus verloren geht, sendet danach nichts, und der
 Ausgang bleibt aus.
 **ABBRECHEN** oder **STOP** im Zyklus von **VERLASSEN** beendet die Sitzung
@@ -914,7 +914,7 @@ geänderten Werte stehen. Die Zeile nennt die Ablehnung:
 | Bei der Antwort der Karte | Zeile |
 | --- | --- |
 | die Freigabe ist zu | `Schreiben vor dem Senden gesperrt. Halte die Taste erneut 2s.` |
-| der Port meldet PWM, oder ein anderer Port ist belegt | `Kein Servo verbunden. Zuerst VERBINDEN.` |
+| der Port meldet PWM, oder ein anderer Port ist belegt | `Kein Servo verbunden. Tippe zuerst auf VERBINDEN.` |
 | der Port meldet einen laufenden Vorgang, oder sein Status ist noch nicht gelesen | `Ein anderer Schritt läuft noch: Warte, bis er endet.` |
 | der Prüfstand ist ARMED | `Tippe zuerst auf DISARM. Bei ARMED kann der Port nicht übernommen werden.` |
 
@@ -1299,7 +1299,7 @@ der Sitzung wird genauso geprüft, solange die Werte des Servos bekannt sind.
 Das Backup der Sitzung gehört zu dem Servo, von dem es gelesen wurde. Weichen
 die ausgelesenen Werte in einem Feld vom Backup ab, das kein
 Schreibvorgang der Sitzung ändern sollte, behandelt das Panel das Servo
-als ein anderes: `Das ist ein anderes Servo. Das Backup dieser Sitzung gehört nicht dazu.` `VERLASSEN und erneut VERBINDEN. So beginnt eine neue Sitzung mit eigenem Backup.` Die Schreibfreigabe schließt, die Liste zum Zurückspielen
+als ein anderes: `Das ist ein anderes Servo. Das Backup dieser Sitzung gehört nicht dazu.` `Tippe auf VERLASSEN, dann VERBINDEN: Die neue Sitzung hat ein eigenes Backup.` Die Schreibfreigabe schließt, die Liste zum Zurückspielen
 enthält das Backup der Sitzung nicht, und kein Zurückspielen davon wird
 gesendet. **VERLASSEN** und **VERBINDEN** beginnen eine Sitzung, deren
 Backup das dieses Servos ist. Eine Lesung des ersten Servos bringt sein
@@ -1663,12 +1663,12 @@ Bei 0ms ist es die Meldung eines IOmcu mit 4.30.
 
 | Ereignis | Wirkung |
 | --- | --- |
-| **STOP**, ein gesetzter Stopp des Prüfstands | der laufende Vorgang endet nach dem Frame auf der Leitung, höchstens 12ms; die Schreibfreigabe schließt; `STOP beendete diesen Schritt: Halte STOP 2s, dann tippe auf ALLES AUSLESEN.`; der Port verlangt **ALLES AUSLESEN** vor allem anderen. Die schaltbare Servoversorgung (PD mini oder Carrier-5V) wird ausgeschaltet; 1000ms nach der Meldung, dass sie aus ist, kehrt der Port zu PWM zurück |
+| **STOP**, ein gesetzter Stopp des Prüfstands | der laufende Vorgang endet nach dem Frame auf der Leitung, höchstens 12ms; die Schreibfreigabe schließt; `Gestoppt: Drücke STOP, dann halte ihn 2s. Dann VERBINDEN, bei belegtem Port ALLES AUSLESEN.`; der Port verlangt **ALLES AUSLESEN** vor allem anderen. Die schaltbare Servoversorgung (PD mini oder Carrier-5V) wird ausgeschaltet; 1000ms nach der Meldung, dass sie aus ist, kehrt der Port zu PWM zurück |
 | **ABBRECHEN** | dasselbe, ohne den gesetzten Stopp |
 | Der Link fällt weg | die Schreibfreigabe schließt, offene Seiten schließen; ein laufendes Schreiben ist [unterbrochen](#ein-unterbrochenes-schreiben) |
-| Ein Fehler des Prüfstands ([Sicherheit, Fehler](Safety-de.md#fehler)) oder ein Vorgang, der in einer Störung des Servos oder der Leitung endet: kein Servo, ein fehlgeschlagenes Auslesen, geänderte Servowerte, ein Schreibvorgang, der fehlgeschlagen, zurückgesetzt oder unvollständig geblieben ist, eine Prüfung mit Abweichung, ein Fehler des Treibers | ein laufender Schreibvorgang endet zuerst einschließlich seiner Kontrolllesungen: der IOmcu hält die Versorgung bis dahin und 150ms danach an, höchstens 10.000ms; das anschließende vollständige Auslesen wird abgebrochen. Danach wird die schaltbare Servoversorgung ausgeschaltet; der Port erkennt dies und hält sie 1000ms ausgeschaltet und ist wieder in PWM: `Das Programmieren ist beendet: Die Versorgung ging aus oder der IOmcu startete neu.` Ein IOmcu älter als Link 4.31 lässt die Versorgung an ([Die Versorgung eines Programmierports](Safety-de.md#die-versorgung-eines-programmierports)) |
+| Ein Fehler des Prüfstands ([Sicherheit, Fehler](Safety-de.md#fehler)) oder ein Vorgang, der in einer Störung des Servos oder der Leitung endet: kein Servo, ein fehlgeschlagenes Auslesen, geänderte Servowerte, ein Schreibvorgang, der fehlgeschlagen, zurückgesetzt oder unvollständig geblieben ist, eine Prüfung mit Abweichung, ein Fehler des Treibers | ein laufender Schreibvorgang endet zuerst einschließlich seiner Kontrolllesungen: der IOmcu hält die Versorgung bis dahin und 150ms danach an, höchstens 10.000ms; das anschließende vollständige Auslesen wird abgebrochen. Danach wird die schaltbare Servoversorgung ausgeschaltet; der Port erkennt dies und hält sie 1000ms ausgeschaltet und ist wieder in PWM: `Das Programmieren endete, Versorgung aus oder IOmcu neu gestartet: Tippe auf VERBINDEN.` Ein IOmcu älter als Link 4.31 lässt die Versorgung an ([Die Versorgung eines Programmierports](Safety-de.md#die-versorgung-eines-programmierports)) |
 | Der IOmcu startet neu | seine Sitzung und sein Backup sind weg; `IOmcu neu gestartet. VERBINDEN, dann ALLES AUSLESEN.` und `Schalte zuerst die Servoversorgung aus und wieder ein.`: der Port ist in PWM, und das Servo wurde nicht aus dem Programmiermodus geführt |
-| Der Port liest PWM bei gelesenem Servo, erfolgtem Schreiben oder verlangtem Lesen, und kein Kommando des Programmierers hat ihn dorthin gebracht | die Werte des Servos und das Backup sind auf dem Panel weg; `Das Programmieren ist beendet: Die Versorgung ging aus oder der IOmcu startete neu.` und `Schalte die Servoversorgung aus und ein, dann VERBINDEN.` Ein Vorgang, der in derselben Ablesung endete, behält seine eigene Zeile |
+| Der Port liest PWM bei gelesenem Servo, erfolgtem Schreiben oder verlangtem Lesen, und kein Kommando des Programmierers hat ihn dorthin gebracht | die Werte des Servos und das Backup sind auf dem Panel weg; `Das Programmieren endete, Versorgung aus oder IOmcu neu gestartet: Tippe auf VERBINDEN.` und `Schalte die Servoversorgung aus und ein, dann VERBINDEN.` Ein Vorgang, der in derselben Ablesung endete, behält seine eigene Zeile |
 | Die Control-Task des Panels nimmt 2s kein Kommando an | nichts wird gesendet; `Kein Ergebnis vom IOmcu. Tippe auf ALLES AUSLESEN.` Das Kommando ist zurückgezogen: die Control-Task verwirft es, wenn es die Warteschlange verlässt, wie spät auch immer |
 | Der IOmcu lehnt einen Austausch eines Vorgangs ab, den er angenommen hat | die Zeile der Ablehnung; die Werte auf dem Panel werden bis zum Abschluss von **ALLES AUSLESEN** nicht geändert, gespeichert oder geschrieben |
 | 3 Austausche mit dem IOmcu in Folge bleiben unbeantwortet | `Keine Antwort vom IOmcu. Tippe auf ALLES AUSLESEN.`; nach einem Lesen oder Prüfen werden die Werte auf dem Panel bis zum Abschluss von **ALLES AUSLESEN** nicht geändert, gespeichert oder geschrieben |

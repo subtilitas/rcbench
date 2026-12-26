@@ -69,7 +69,7 @@ und von je 1 HS-5645MG, HS-7955TG und HS-5955TG (18.10. bis 20.10.2026)
   rbmod-Carrier](ServoProgrammer-de.md#der-port-auf-dem-rbmod-carrier)).
 - Der Prüfstand ist SAFE. VERBINDEN wird abgelehnt bei ARMED, bei einem
   angeforderten Schalten auf ARMED und mit einem Finger auf ARM: `Tippe zuerst auf DISARM. Bei ARMED kann der Port nicht übernommen werden.` Ein
-  gesetzter STOP lehnt es ebenfalls ab: `STOP ist gesetzt: Halte STOP 2s, um ihn zu lösen.`
+  gesetzter STOP lehnt es ebenfalls ab: `Gestoppt: Drücke STOP, dann halte ihn 2s.`
 - Ein klassisches Servo geht nur beim Einschalten in den Programmiermodus.
   Der Prüfstand muss seine Versorgung deshalb aus- und einschalten können.
   VERBINDEN für KLASSISCH braucht entweder einen antwortenden PD mini oder
@@ -996,7 +996,7 @@ unbeantwortet, wenn SERVO verlassen wird, ist sie weg, wie bei NEIN.
 
 | Ereignis | Der Port | Was der Bediener tut |
 | --- | --- | --- |
-| STOP, gedrückt oder vom Prüfstand selbst | Der IOmcu bricht die Transaktion nach dem Frame auf der Leitung ab, behält den Port mit losgelassenem Pin und setzt STOPPED. Das Panel setzt den Stopp und hält den Heartbeat zurück | `Gestoppt. Der Pin ist frei. Halte STOP 2s, um den STOP zu lösen.`, und keine Zeile bietet LÖSEN an. LÖSEN und ALLES AUSLESEN werden bei gesetztem STOP abgelehnt: der IOmcu würde das CLEAR als UNSAFE ablehnen. Halte STOP 2s und schließe das Lösen ab. Danach setzt LÖSEN fort oder VERLASSEN beendet die Sitzung |
+| STOP, gedrückt oder vom Prüfstand selbst | Der IOmcu bricht die Transaktion nach dem Frame auf der Leitung ab, behält den Port mit losgelassenem Pin und setzt STOPPED. Das Panel setzt den Stopp und hält den Heartbeat zurück | `Gestoppt. Der Pin ist frei. Drücke STOP, dann halte ihn 2s.`, und keine Zeile bietet LÖSEN an. LÖSEN und ALLES AUSLESEN werden bei gesetztem STOP abgelehnt: der IOmcu würde das CLEAR als UNSAFE ablehnen. Halte STOP 2s und schließe das Lösen ab. Danach setzt LÖSEN fort oder VERLASSEN beendet die Sitzung |
 | Ein Schalten auf SAFE am Prüfstand allein | STOPPED, kein gesetzter Stopp | `Gestoppt. Der Pin ist frei. Tippe auf LÖSEN zum Fortsetzen oder auf VERLASSEN.` LÖSEN setzt das Auslesen fort |
 | ABBRECHEN | Der Vorgang endet; der Port bleibt gehalten | ALLES AUSLESEN erneut, oder VERLASSEN |
 | Die Verbindung verstummt | Der Failsafe des IOmcu löst aus, und der Port bleibt gehalten; das Modul des Panels zählt ihn nicht als seinen | Sobald die Verbindung zurück ist, sagt die Programmierung `Eine andere Hitec-Verbindung belegt diesen Port.` und bietet PORT FREIGEBEN an |
@@ -1079,7 +1079,7 @@ Unter den beiden Modi sagt die Liste, was der IOmcu nicht hält:
 | Die Zeile lautet | Solange |
 | --- | --- |
 | `Der IOmcu nahm es nicht an: Stelle neu ein.` | der Wert noch nicht bestätigt ist oder der IOmcu ihn abgewiesen hat |
-| `IOmcu zu alt, nur PULL-UP: Aktualisiere.` | PRECHARGE eingestellt ist und der IOmcu Protokoll 4.23 spricht: er hat kein Register für den Modus |
+| `Nur PULL-UP: Aktualisiere den IOmcu (0.22.0).` | PRECHARGE eingestellt ist und der IOmcu Protokoll 4.23 spricht: er hat kein Register für den Modus |
 | `IOmcu zu alt für Hitec: Aktualisiere ihn (0.21.1).` | PRECHARGE eingestellt ist und der IOmcu Protokoll 4.22 oder älter spricht: er hat keine HITEC-Seite |
 
 Keine Zeile, solange kein IOmcu antwortet, und keine für PULL-UP an einem älteren

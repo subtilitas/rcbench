@@ -786,7 +786,7 @@ fourth client, owner 3
   it there; the view counts each refusal and the band names it. A bind
   refused because a scan started first reads
   `A SCAN IS RUNNING: PICK THE NODE WHEN IT ENDS`, one refused because the
-  list changed `NODE NOT BOUND: THE LIST CHANGED, PICK IT AGAIN`, and the
+  list changed `NODE NOT BOUND, THE LIST CHANGED: PICK IT AGAIN`, and the
   console logs `node: bind of n refused` (`bal:` for the balance node). A
   scan refused while an arm waits reads the ARMED text, one refused while
   another runs `A SCAN IS RUNNING: IT ENDS WITHIN 10s`, and the console
@@ -855,8 +855,7 @@ from the readings while they are absent.
 
 **The switch to ARMED.** With NODE, an ARM of MOTOR & ESC or ESC STICK,
 whose runs read BENCH, is refused while POWER NODE is OFF or no reading
-came in the last 100ms. The band reads `Cannot switch to ARMED: no power
-node readings. Set INA228 source WIRED or connect the node.` The refusal
+came in the last 100ms. The band reads `No ARM: no power node readings. Connect the node, or set INA228 source to WIRED.` The refusal
 sits with the panel's other arm refusals (`cmd_judge()`), so every
 path that arms the throttle meets it. SERVO's and OUTPUTS' arms read no
 INA228 and are not refused for the node.

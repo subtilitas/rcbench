@@ -96,8 +96,8 @@ TEST_CASE(the_line_says_signed_only_for_a_valid_signature)
     update_sig_text(FW_SIG_OK, t, sizeof(t));
     CHECK_STR_EQ(t, "SIGNED BY THE RCBENCH RELEASE KEY");
     update_sig_text(FW_SIG_NONE, t, sizeof(t));
-    CHECK_STR_EQ(t, "NOT SIGNED BY THE RCBENCH RELEASE KEY. No signature: "
-                    "take the release's file.");
+    CHECK_STR_EQ(t, "NOT SIGNED BY THE RCBENCH RELEASE KEY. Not your own "
+                    "build? Take the release.");
     static const fw_sig_t bad[] = { FW_SIG_FORM, FW_SIG_KEY, FW_SIG_BAD };
     for (size_t i = 0; i < sizeof(bad) / sizeof(bad[0]); ++i) {
         update_sig_text(bad[i], t, sizeof(t));

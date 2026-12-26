@@ -183,7 +183,7 @@ The IOmcu stores each port's pin and function in flash alongside the output bind
 |---|---|
 | `GPIO 5: SHARES PWM SLICE WITH OUTPUT GPIO 4` | a key tapped on the PWM slice of a bound PWM output, on a SERVO PWM port; the key is grey |
 | `GPIO 28: SAME PWM CHANNEL AS GPIO 12` | a key tapped on the compare register of another SERVO PWM port; the key is grey |
-| `LOCKED: SERVO PROGRAMMING USES THE PORT` | the [servo programmer](servo-programmer.md) has a port |
+| `SERVO PROGRAMMING HOLDS THE PORT: LEAVE IT FIRST` | the [servo programmer](servo-programmer.md) has a port |
 | `WAITS: SWITCH TO SAFE, END TEST, SWEEP AND PROGRAMMING` | an ask for this port waits for a bench at rest |
 | `THE IOMCU DID NOT TAKE IT: TAP AGAIN OR CHOOSE ANOTHER` | the IOmcu refused the last ask, or did not answer it |
 | `IOMCU LOST, NOTHING WRITTEN: CHECK THE CAN CABLE, TAP AGAIN` | the link went down before the ask was written |

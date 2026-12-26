@@ -522,8 +522,10 @@ Central als keinen Grund liest.
 Die Konsole des Moduls gibt den Grund mit dem Ereignis aus, zum Beispiel
 `srv: ARM failed: SAFE, 7 ARM wait timed out`. Das Alarmband des Panels
 für ein gescheitertes ARM des Moduls, abgelehnt während seine ARM-Karte
-wartet oder verloren bei ARMED, nennt den Grund, zum Beispiel
-`KEIN ARM, SERVO MODUL 300ms OHNE SICHERE LEITUNG ZUM IOMCU: ALLES AUS. HALTE ARM NEU`; bei Code 0 zeigt es `ARM DES SERVO MODULS FEHLGESCHLAGEN: SAFE, ALLES AUS. HALTE ARM NOCH EINMAL`.
+wartet oder verloren bei ARMED, setzt den STOP des Panels. Es nennt einen
+STOP, einen IOmcu, der nicht antwortet oder ablehnt, und eine Firmware, die
+den Lauf nicht kennt, zum Beispiel
+`KEIN ARM, IOMCU DES SERVO MODULS LEHNTE AB: ALLES AUS. LIES FEHLER UNTER WIRELESS`; bei jedem anderen Code zeigt es `ARM DES SERVO MODULS FEHLGESCHLAGEN: ALLES AUS. DRÜCKE STOP, HALTE IHN 2s, DANN ARM`.
 
 ### Schaltvorgänge eines Centrals
 
@@ -576,8 +578,7 @@ ankommt, wird abgelehnt.
 
 Das Panel beendet sein eigenes Halten: Mit dem nächsten Frame des Moduls, der
 den Druck zählt (alle 100ms), endet jedes laufende 2s-Halten am Panel ohne
-Befehl, ebenso eines, das in den 500ms danach beginnt. Das Band zeigt `Halten
-beendet: Am Servo Modul wurde AUS gedrückt. Neu halten.`
+Befehl, ebenso eines, das in den 500ms danach beginnt. Das Band zeigt `Halten beendet: Am Servo Modul wurde AUS gedrückt. Halte neu.`
 
 | Was nach dem Druck ankommt | Ergebnis |
 | --- | --- |
@@ -1154,8 +1155,7 @@ das, SRV_ACCEPT nicht. `SCHIENE EIN` auf SERVO MODUL braucht nach einem solchen 
 zuerst ARM MODUL. Ein AUS und ein niedrigerer Sollwert werden immer angenommen.
 
 Ein ARM des Laufs ohne seine Freigabe wird mit arm_why 9 abgelehnt; das
-Panel beendet den Lauf und zeigt `DAS SERVO MODUL HÄLT DEN START DIESES LAUFS
-NICHT MEHR: SAFE, ALLES AUS. START NEU HALTEN`.
+Panel beendet den Lauf und zeigt `DAS SERVO MODUL HÄLT DEN START DIESES LAUFS NICHT MEHR: SAFE, ALLES AUS. HALTE START NEU`.
 
 Das Panel sendet das Wort alle 5000ms, aus dem Schritt des Laufs selbst: ein
 Lauf, der hängt, sendet keines. Ein Stopp, das Ende der Verbindung oder des
@@ -1345,8 +1345,7 @@ der ATT-Fehler 0x09, 0x0E oder 0x11. Der Ausgang am Modul bleibt dann ein.
 - Das AUS geht alle 20ms erneut, bis das Modul es annimmt oder die Verbindung
   endet, auch wenn das Modul es von da an ablehnt.
 - Bis dahin wird jedes ARM des Prüfstands, das des Moduls wie ein lokales, und
-  jedes ACCEPT abgelehnt: `KEIN ARM: DAS SERVO MODUL HAT EIN AUS NICHT
-  ANGENOMMEN. VERSORGUNG DES MODULS TRENNEN`. Auch SCHIENE EIN, das EIN der
+  jedes ACCEPT abgelehnt: `KEIN ARM: SERVO MODUL HAT EIN AUS NICHT ANGENOMMEN. TRENNE DIE VERSORGUNG DES MODULS`. Auch SCHIENE EIN, das EIN der
   Ports, der START eines TEST, ALLE 9 LESEN und jede Programmiersitzung an
   einem Modulport werden abgelehnt, ebenso eine andere Quelle für einen Kanal,
   dessen SOURCE OFF überfällig ist. SUPPLY am Prüfstand bleibt erlaubt. Das Lösen eines STOP ändert daran nichts.
@@ -1394,7 +1393,7 @@ kein einziger Stand der Seite. Jeder Austausch hat einen Modus:
 
 | Modus | Genutzt von | TIMEOUT, NO ANSWER, LINK END, BUSY | DROPPED, CLOSED, REFUSED, NOT SENT |
 | --- | --- | --- | --- |
-| Sitzung | eine Programmiersitzung, ein Bind-Write, ein Power-Write | ein Fehler des Panels: `SERVO MODUL 1000ms OHNE ANTWORT: ALLES AUS. STELLE ES NÄHER, DANN NEU VERBINDEN`, der STOP des Panels gesetzt, beide IOmcus SAFE und alle Ausgänge aus (`error_sites_remote()`); der IOmcu im Modul beendet einen laufenden Schreibvorgang nach seiner eigenen Regel | kein Fehler |
+| Sitzung | eine Programmiersitzung, ein Bind-Write, ein Power-Write | ein Fehler des Panels: `SERVO MODUL 1000ms STUMM: HOLE ES NÄHER. DRÜCKE STOP, HALTE IHN 2s, DANN VERBINDEN`, der STOP des Panels gesetzt, beide IOmcus SAFE und alle Ausgänge aus (`error_sites_remote()`); der IOmcu im Modul beendet einen laufenden Schreibvorgang nach seiner eigenen Regel | kein Fehler |
 | Abbild | die Reads des Abbilds | kein Fehler; das Abbild veraltet | kein Fehler |
 
 Das Abbild: alle 1000ms, solange der Tunnel steht und keine Sitzung ihn
@@ -1714,8 +1713,7 @@ request`).
 Das Panel startet die Verschlüsselung auf jedem Link zum Modul, für das es
 einen Schlüssel hält. Seine SETUP-Zeile `Bond` zeigt `PRÜFT`, dann
 `BONDED`. Bis dahin sendet es nur die Schreiben der ersten Zeile und lehnt
-ARM MODUL und jeden Lauf auf den Ausgängen des Moduls ab mit `KEIN ARM
-DES SERVO MODULS OHNE BOND: ERST DAS SERVO MODUL KOPPELN`.
+ARM MODUL und jeden Lauf auf den Ausgängen des Moduls ab mit `KEIN ARM DES SERVO MODULS OHNE BOND: KOPPLE ZUERST DAS SERVO MODUL`.
 
 | Fall | Was geschieht | Was tun |
 | --- | --- | --- |

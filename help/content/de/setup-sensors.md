@@ -118,7 +118,7 @@ Bei gesetzter Grenze wertet der IOmcu jedes Messfenster von 50ms des Kanals aus.
 | `Ein INA3221-Kanal ging über seine Grenze, welcher ist unbekannt. Prüfe die Lasten.` | Die Antwort mit der Kanalnummer ging verloren. Die Meldung folgt beim nächsten Verbindungsaufbau, nicht nach einem IOmcu-Neustart. |
 | `INA3221-Grenzen abgelehnt. Prüfe SENSORS.` | Der IOmcu hat die Grenzen abgelehnt und behält seine Werte, oder er hat die Page abgelehnt. |
 
-Eine noch nicht vom IOmcu angewendete Grenze erscheint in der Warnfarbe: bei ausstehendem Schreibvorgang, nach Ablehnung oder mit IOmcu-Versionen vor 0.22.0 (Protokoll 4.27). Diese prüfen keine Grenzen und zeigen `IOmcu zu alt, keine Grenze: Aktualisieren.`.
+Eine noch nicht vom IOmcu angewendete Grenze erscheint in der Warnfarbe: bei ausstehendem Schreibvorgang, nach Ablehnung oder mit IOmcu-Versionen vor 0.22.0 (Protokoll 4.27). Diese prüfen keine Grenzen und zeigen `Keine Grenze: Aktualisiere IOmcu (0.22.0).`.
 
 ![Das Tastenfeld von 0x40 CH1 Shunt, 44,4 getippt](view:setup-sensors-keypad)
 

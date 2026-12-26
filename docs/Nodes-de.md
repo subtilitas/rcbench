@@ -825,7 +825,7 @@ Panels. Das Auswuchtmodul ist der vierte Client, Owner 3
   Band nennt sie. Eine Bindung, abgelehnt, weil zuerst eine Suche startete,
   zeigt `SUCHE LÄUFT: DAS MODUL NACH DEM ENDE WÄHLEN`, eine, abgelehnt,
   weil sich die Liste änderte,
-  `MODUL NICHT GEBUNDEN: LISTE GEÄNDERT, ERNEUT WÄHLEN`, und die Konsole
+  `MODUL NICHT GEBUNDEN, LISTE GEÄNDERT: WÄHLE ES ERNEUT`, und die Konsole
   schreibt `node: bind of n refused` (`bal:` beim Auswuchtmodul). Eine
   Suche, abgelehnt, während ein ARM wartet, zeigt den ARMED-Text, eine,
   abgelehnt, während eine andere läuft,
@@ -902,9 +902,7 @@ und das Panel zählt aus den Messwerten, solange sie fehlen.
 
 **Das Schalten auf ARMED.** Mit NODE wird ein ARM von MOTOR & ESC oder ESC
 STICK, deren Läufe BENCH lesen, abgelehnt, solange Leistungsmodul AUS ist
-oder in den letzten 100ms kein Messwert kam. Das Band zeigt `ARMED
-gesperrt: Leistungsmodul sendet nicht. INA228-Quelle WIRED oder Modul
-verbinden.` Die Ablehnung steht bei den anderen Arm-Ablehnungen des Panels
+oder in den letzten 100ms kein Messwert kam. Das Band zeigt `Kein ARM: Leistungsmodul sendet nicht. Verbinde es oder stelle INA228-Quelle auf WIRED.` Die Ablehnung steht bei den anderen Arm-Ablehnungen des Panels
 (`cmd_judge()`), jeder Weg, der das Gas auf ARMED schaltet, trifft auf
 sie. Die ARMs von SERVO und OUTPUTS lesen keinen INA228 und werden für das
 Modul nicht abgelehnt.
@@ -918,7 +916,7 @@ Messsensors (`servo_gap.h`): ein Aussetzer bis 300ms wird überbrückt,
 einmal in 10s; ein längerer oder ein zweiter, der innerhalb von 10s nach
 dem Beginn des ersten beginnt, ist ein Fehler: SAFE und alle Ausgänge aus,
 mit
-`LEISTUNGSMODUL BEI ARMED VERLOREN: SAFE, ALLES AUS. STELLE ES NÄHER, DANN HALTE ARM`
+`LEISTUNGSMODUL BEI ARMED VERLOREN: SAFE, ALLES AUS. HOLE ES NÄHER, DANN HALTE ARM`
 im Band. Bei WIRED beendet die Verbindung des Moduls nichts.
 
 Die Zeiten der Aussetzer sind die Verarbeitungszeiten der Task `blec`: ein

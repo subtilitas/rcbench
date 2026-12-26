@@ -118,7 +118,7 @@ For each enabled limit, the IOmcu evaluates the channel's 50ms windows. The pane
 | `An INA3221 channel went over its limit, which one is not known. Check the loads.` | the reply that named the channel was lost; said after the next link-up, not after an IOmcu restart |
 | `INA3221 limits rejected. Check SENSORS.` | the IOmcu refused the limits and keeps its own, or refused the page |
 
-A limit row uses the warning colour until the IOmcu has applied its value: while a write is pending, after rejection, or with an IOmcu older than 0.22.0 (protocol 4.27). Those older versions check no limits and show `IOmcu too old, no limit checked: update it.`.
+A limit row uses the warning colour until the IOmcu has applied its value: while a write is pending, after rejection, or with an IOmcu older than 0.22.0 (protocol 4.27). Those older versions check no limits and show `No limit checked: update the IOmcu (0.22.0)`.
 
 ![The keypad of 0x40 CH1 shunt, 44.4 typed](view:setup-sensors-keypad)
 
