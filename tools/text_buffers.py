@@ -289,7 +289,8 @@ class Structs:
         # A struct's fields: the type and the array sizes of each.
         self.fields: dict[str, dict[str, tuple[str, list[str]]]] = {}
         self.alias: dict[str, str] = {}
-        self.flat = {}
+        self.flat: dict[str, str] = {}
+        self.externs: list[str] = []
         for path, src in sources.items():
             src = re.sub(r"\benum\s*\w*\s*\{[^{}]*\}", "int", src)
             while (m := STRUCT.search(src)) is not None:
@@ -299,6 +300,7 @@ class Structs:
                 self.fields[key] = self.read(m[2])
                 src = f"{src[:m.start()]} {key} {src[m.end():]}"
             self.flat[path] = src
+            self.externs += re.findall(r"^extern[^;]*;", src, re.M)
             for m in re.finditer(r"\btypedef\s+(?:struct\s+)?(\w+)\s+(\w+)"
                                  r"\s*;", src):
                 self.alias.setdefault(m[2], m[1])
@@ -416,10 +418,9 @@ class Structs:
                or self.declared(f.head, parts[0][0])
                or self.declared(outside, parts[0][0]))
         if got is None and not param:
-            others = {str(d): d for src in self.flat.values()
-                      for d in [self.declared("\n".join(re.findall(
-                          rf"^extern[^;]*\b{parts[0][0]}\b[^;]*;", src,
-                          re.M)), parts[0][0])] if d}
+            others = {str(d): d for line in self.externs
+                      if parts[0][0] in line
+                      for d in [self.declared(line, parts[0][0])] if d}
             got = next(iter(others.values())) if len(others) == 1 else None
         for name, _ in parts[1:]:
             key = self.of(got[0]) if got is not None else None
@@ -635,17 +636,21 @@ def problems(root: Path, texts: dict[str, textdb.Text]) -> list[str]:
     return judge(root, texts)[0]
 
 
-def check(texts: list[textdb.Text], root: Path) -> int:
+def check(texts: list[textdb.Text], root: Path, listed: bool = False) -> int:
     """Prints the texts a buffer cuts.
 
     Args:
         texts: The entries of textdb.read_all().
         root: The tree's root.
+        listed: Print the calls it cannot follow too.
 
     Returns:
         1 when there are any, else 0.
     """
     found, unseen = judge(root, {t.key: t for t in texts if t.macro})
+    if listed:
+        for line in unseen:
+            print(f"not followed: {line}")
     for line in found:
         print(line, file=sys.stderr)
     if found:
@@ -664,10 +669,7 @@ def main() -> int:
     Returns:
         1 when a buffer cuts a text, else 0.
     """
-    texts = textdb.read_all(textdb.ROOT)
-    for line in judge(textdb.ROOT, {t.key: t for t in texts if t.macro})[1]:
-        print(f"not followed: {line}")
-    return check(texts, textdb.ROOT)
+    return check(textdb.read_all(textdb.ROOT), textdb.ROOT, listed=True)
 
 
 if __name__ == "__main__":
