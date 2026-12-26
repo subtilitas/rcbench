@@ -26,29 +26,6 @@
 
 #include "servo_rig.h"
 
-/** @brief LIVE, a PD mini answering at @p v and 1.0A, its output
- *         @p on. */
-static void pd_on_live(float v, bool on)
-{
-    fresh();
-    settings_set(SET_SUPPLY_V_MAX, 8.4f);
-    supply_screen_limits_changed();
-    supply_screen_put(v, 1.0f);
-    supply_screen_set_output(on);
-    supply_state_t st;
-    memset(&st, 0, sizeof(st));
-    st.online = true;
-    st.ok = SUPPLY_OK_VOLTAGE | SUPPLY_OK_CURRENT;
-    st.output = on;
-    st.set_v = v;
-    st.set_i = 1.0f;
-    supply_screen_push(&st);    /* the panel hands it to both */
-    servo_screen_supply(&st);
-    scr->tick(0.025f);
-    supply_cmd_t c;
-    while (supply_cmd(&c)) { }
-}
-
 /** @brief The PD mini's readings stop or come back.
  *  @param online whether it answers */
 static void pd_answers(bool online)
