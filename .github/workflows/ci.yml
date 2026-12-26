@@ -145,7 +145,8 @@ jobs:
       - uses: ./.github/actions/host-deps
 
       # Fails on every event below the floors (94% in total, 85% in any
-      # file), when a source under shared/, a core file under protocols/ or
+      # file; the branches of shared/safety, shared/outputs and the files
+      # that read outside input), when a source under shared/, a core file under protocols/ or
       # a node firmware file is neither in the measurement nor in the
       # script's lists, and when the whole percent in README.md or
       # README-de.md is more than 1 percentage point from it.  The table per
@@ -214,7 +215,7 @@ jobs:
       # Codecov maps the report's paths onto the commit's files.
       - uses: actions/checkout@v6
 
-      - uses: actions/download-artifact@v7
+      - uses: actions/download-artifact@v8
         with:
           name: coverage-cobertura
 
@@ -343,6 +344,12 @@ jobs:
       # the tree.
       - name: The mutation run's figures match the tree
         run: python3 tools/check_mutants.py --check
+
+      # Each accepted survivor of that run gives a reason and names a line of
+      # the tree (test/mutation_accepted.toml), so a change of the line takes
+      # its entry along.
+      - name: The accepted survivors are mutants of the tree
+        run: python3 tools/mutation_accepted.py --check
 
       # HOTSPOT PASSWORD and ACCESS CODE are named only in the sources the tool
       # lists, and no log or console call names one.
@@ -833,7 +840,7 @@ jobs:
           sha256: ${{ env.CPPCHECK_SHA256 }}
 
       - name: Put the records of the shards together
-        uses: actions/download-artifact@v7
+        uses: actions/download-artifact@v8
         with:
           pattern: cppcheck-records-*
           merge-multiple: true

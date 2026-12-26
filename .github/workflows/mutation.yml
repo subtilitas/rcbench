@@ -1,21 +1,26 @@
 name: Mutation
 
-# The mutants of every line of shared/safety and shared/outputs, once a week.
-# The per-pull-request run in ci.yml covers the changed lines and stops at 60
+# The mutants of shared/safety and shared/outputs, once a week.  The
+# per-pull-request run in ci.yml covers the changed lines and stops at 60
 # mutants; this run has no mutant limit.  tools/mutate.py orders the list
 # with shared/safety first (arming.c, heartbeat.c, stop_latch.c,
 # touch_loss.c and prog5v_lost.c at its head, then the rest of the folder),
-# then shared/outputs, and shard i of 6 takes the mutants at the places i,
-# i + 6, i + 12 and so on.  A shard starts no mutant after 18000s: at 42s a
-# mutant on the runner that is about 428 mutants a shard, 2,568 of the
+# then shared/outputs, and shard i of 12 takes the mutants at the places i,
+# i + 12, i + 24 and so on.  A shard starts no mutant after 18000s: at 84s a
+# mutant on the runner that is about 214 mutants a shard, 2,568 of the
 # more than 10,000 in all.  Every mutant of shared/safety runs every
-# week; of shared/outputs the head of the list runs and the rest does not.
+# week.  The part of shared/outputs starts at a place that moves by a tenth
+# of its list with each run (--turn), so 10 runs in a row reach every file.
 # A shard that leaves mutants unrun says so: a warning annotation, and in
-# its summary the count and a table of the files.  The run reports and does
-# not fail on a survivor or on mutants left: the job fails only when the
-# tool cannot run.  Start by hand with "Run workflow".
-# tools/check_mutants.py prints the counts; --check (ci.yml) holds the
-# sentences above to them.
+# its summary the count and a table of the files.
+#
+# The last job compares the survivors with the accepted ones in
+# test/mutation_accepted.toml (tools/mutation_accepted.py).  It fails on a
+# new survivor in shared/safety, and when a shard gave no result.  It names
+# new survivors in shared/outputs and does not fail on them.
+#
+# Start by hand with "Run workflow".  tools/check_mutants.py prints the
+# counts; --check (ci.yml) holds the sentences above to them.
 
 on:
   schedule:
@@ -27,17 +32,21 @@ permissions:
 
 jobs:
   full:
-    name: Full mutation run, shard ${{ matrix.shard }} of 6
+    name: Full mutation run, shard ${{ matrix.shard }} of 12
     strategy:
       fail-fast: false
+      # Two rounds of 6: the other runners stay free for CI.
+      max-parallel: 6
       matrix:
-        shard: [0, 1, 2, 3, 4, 5]
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
     runs-on: ubuntu-26.04
     # budget 18000s + 5 timeouts of 600s = 21000s, plus checkout.
     timeout-minutes: 360
     steps:
       - uses: actions/checkout@v6
 
+      # The turn is the run's number and not the week: every shard has the
+      # same one, also one that is run again days later.
       - name: Mutate this shard's share, shared/safety first
         env:
           SHARD: ${{ matrix.shard }}
@@ -48,7 +57,8 @@ jobs:
             --first shared/safety/arming.c shared/safety/heartbeat.c \
             shared/safety/stop_latch.c shared/safety/touch_loss.c \
             shared/safety/prog5v_lost.c shared/safety/ \
-            --shard "$SHARD/6" --max-mutants 0 \
+            --turn "$((GITHUB_RUN_NUMBER % 10))/10" \
+            --shard "$SHARD/12" --max-mutants 0 \
             --budget 18000 --timeout 600 \
             --json "mutation-full-$SHARD.json" \
             --summary "$GITHUB_STEP_SUMMARY" --files
@@ -59,3 +69,24 @@ jobs:
           name: mutation-full-${{ matrix.shard }}
           path: mutation-full-${{ matrix.shard }}.json
           if-no-files-found: warn
+
+  survivors:
+    name: New survivors
+    needs: full
+    # Also after a failed shard: the answer then names the missing one.
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: mutation-full-*
+          path: ${{ runner.temp }}/results
+          merge-multiple: true
+
+      - name: No new survivor in shared/safety
+        run: |
+          python3 tools/mutation_accepted.py --judge "$RUNNER_TEMP/results" \
+            --shards 12 --summary "$GITHUB_STEP_SUMMARY"

@@ -393,7 +393,7 @@ def main(argv: list[str] | None = None) -> int:
     args = ap.parse_args(argv)
     layers, problems = check_layers.read_list(
         (REPO / check_layers.LIST).read_text(encoding="utf-8"))
-    problems += check(REPO, check_layers.tracked(REPO), layers, EXCEPTIONS)
+    problems += check(REPO, check_layers.tree_files(REPO), layers, EXCEPTIONS)
     for line in problems:
         print(line)
     if not problems:

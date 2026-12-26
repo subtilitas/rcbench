@@ -864,6 +864,10 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v6
+        with:
+          sparse-checkout: |
+            privacy
+            tools
 
       - name: The page has no script, no external resource and both languages
         run: python3 tools/check_privacy_page.py

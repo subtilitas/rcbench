@@ -308,3 +308,17 @@ def test_table_as_the_last_section_is_read():
     text = "# S\n\n## Input parsing\n\n| Module | Input |\n| --- | --- |\n" \
            "| `shared/a` | x |\n"
     assert sp.table(text) == {"shared/a"}
+
+
+def test_the_parser_files_are_those_that_define_the_function(tmp_path,
+                                                             monkeypatch):
+    """Not a caller, not a static of the name, not the module's other files."""
+    empty_exclusions(monkeypatch)
+    root = tree(tmp_path, {"shared/a/include/a.h": "int a_parse(int x);\n"},
+                ["shared/a"])
+    (root / "shared/a/sub").mkdir()
+    (root / "shared/a/sub/a_rx.c").write_text(
+        "int a_parse(int x)\n{\n    return x;\n}\n")
+    (root / "shared/a/a_draw.c").write_text(
+        "static int own_parse(int x)\n{\n    return a_parse(x);\n}\n")
+    assert sp.parser_files(root) == ["shared/a/sub/a_rx.c"]

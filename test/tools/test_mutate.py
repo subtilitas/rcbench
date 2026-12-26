@@ -244,11 +244,35 @@ def test_the_shards_hold_every_mutant_once_and_a_share_of_each_file():
         assert sum(m.path == "shared/safety/a.c" for m in shard) in (2, 3)
 
 
+def test_a_turn_moves_the_start_of_the_rest():
+    """--turn T/N: the files named first stay, the rest goes round."""
+    first = [_m("shared/safety/a.c", n) for n in range(3)]
+    rest = [_m(f"shared/outputs/{c}.c", n) for c in "bcde" for n in range(5)]
+    turns = [mu.turned(first + rest, ["shared/safety/"], t, 4)
+             for t in range(4)]
+    assert turns[0] == first + rest
+    for turn in turns:
+        assert turn[:3] == first
+        assert sorted(turn) == sorted(first + rest)
+    assert turns[1][3:] == rest[5:] + rest[:5]
+    # Runs that reach a quarter of the rest reach each file once.
+    assert [{m.path[-3] for m in turn[3:8]} for turn in turns] == [
+        {"b"}, {"c"}, {"d"}, {"e"}]
+    assert mu.turned(rest, [], 1, 4) == rest[5:] + rest[:5]
+
+
+def test_a_turn_out_of_range_stops_the_tool(capsys):
+    """The message names the option."""
+    assert mu.main(["--files", "shared/safety/arming.c", "--turn", "10/10",
+                    "--list"]) == 2
+    assert "--turn 10/10: want I/N" in capsys.readouterr().err
+
+
 @pytest.mark.parametrize("text", ["6/6", "7/6", "a/6", "1", "1/0", "1/6/2"])
 def test_a_shard_argument_that_names_no_shard_stops_the_tool(text, capsys):
     """I/N needs 0 <= I < N."""
     with pytest.raises(mu.Stop):
-        mu.parse_shard(text)
+        mu.parse_part(text)
     assert mu.main(["--files", "tools/mutate.py", "--shard", text,
                     "--list"]) == 2
     assert "--shard" in capsys.readouterr().err
@@ -256,8 +280,8 @@ def test_a_shard_argument_that_names_no_shard_stops_the_tool(text, capsys):
 
 def test_a_shard_argument_is_read():
     """0/6 and 5/6 are the first and the last of 6."""
-    assert mu.parse_shard("0/6") == (0, 6)
-    assert mu.parse_shard("5/6") == (5, 6)
+    assert mu.parse_part("0/6") == (0, 6)
+    assert mu.parse_part("5/6") == (5, 6)
 
 
 def test_the_summary_names_the_files_the_budget_left():
@@ -286,11 +310,12 @@ def test_a_summary_of_a_whole_run_has_no_such_table():
 SAFETY_FIRST = ["shared/safety/arming.c", "shared/safety/heartbeat.c",
                 "shared/safety/stop_latch.c", "shared/safety/touch_loss.c",
                 "shared/safety/prog5v_lost.c", "shared/safety/"]
-SHARDS = 6
+SHARDS = 12
+TURNS = 10
 BUDGET_S = 18000
-# One mutant on the runner: 103,014s for 2,440 mutants in the run of
-# 2026-11-15, rounded up.
-MUTANT_S = 43
+# One mutant on the runner: 109,091s for 1,302 mutants in the run of
+# 2026-12-20, rounded up.
+MUTANT_S = 84
 
 
 def weekly_step():
@@ -305,6 +330,7 @@ def test_the_weekly_run_orders_the_safety_files_first():
     step = weekly_step()
     assert "--first " + " ".join(SAFETY_FIRST) + " --" in step
     assert f'--shard "$SHARD/{SHARDS}"' in step
+    assert f'--turn "$((GITHUB_RUN_NUMBER % {TURNS}))/{TURNS}"' in step
     assert f"--budget {BUDGET_S} " in step
     # xargs appends the files: --files is the last argument.
     assert '--summary "$GITHUB_STEP_SUMMARY" --files' in step
@@ -331,6 +357,29 @@ def test_every_shard_of_the_weekly_run_reaches_all_of_shared_safety():
         assert shard[:len(safety)] == safety
         assert shard[0].path == "shared/safety/arming.c"
         assert len(safety) * MUTANT_S <= BUDGET_S, (index, len(safety))
+
+
+def test_the_turns_of_the_weekly_run_reach_every_file():
+    """What one shard runs of shared/outputs, over all turns, is all of it."""
+    files = sorted(str(p) for d in ("safety", "outputs")
+                   for p in (mu.REPO / "shared" / d).rglob("*.[ch]"))
+    every = mu.put_first(mu.candidates("unused", files), SAFETY_FIRST)
+    reached = set()
+    for turn in range(TURNS):
+        order = mu.turned(every, SAFETY_FIRST, turn, TURNS)
+        for index in range(SHARDS):
+            reached.update(mu.take_shard(order, index, SHARDS)[
+                :BUDGET_S // MUTANT_S])
+    assert reached == set(every)
+
+
+def test_the_last_job_reads_every_shard():
+    """The survivors' job counts the shards the matrix starts."""
+    text = (mu.REPO / ".github" / "workflows" / "mutation.yml").read_text()
+    shards = ", ".join(map(str, range(SHARDS)))
+    assert f"        shard: [{shards}]\n" in text
+    assert f"--shards {SHARDS} " in text
+    assert text.count("tools/mutation_accepted.py --judge") == 1
 
 
 # ------------------------------------------------ a run, end to end --
@@ -510,7 +559,8 @@ def test_the_weekly_call_lists_shared_safety_first_in_every_shard(
                    for d in ("safety", "outputs")
                    for p in (mu.REPO / "shared" / d).rglob("*.[ch]"))
     for shard in (0, SHARDS - 1):
-        args = [a.replace("$SHARD", str(shard)) for a in argv[:-1]]
+        args = [a.replace("$SHARD", str(shard)).replace(
+            f"$((GITHUB_RUN_NUMBER % {TURNS}))", "7") for a in argv[:-1]]
         assert mu.main([*args, "--list", "--files", *files]) == 0
         paths = [line.split(":")[0].strip() for line in
                  capsys.readouterr().out.splitlines()[1:]]

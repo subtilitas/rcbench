@@ -80,6 +80,7 @@ import sys
 from typing import NamedTuple
 
 import doc_gaps
+from lib import git
 
 REPO = pathlib.Path(__file__).resolve().parent.parent
 DOXYFILE = REPO / "Doxyfile"
@@ -225,9 +226,8 @@ def git_lines(root: pathlib.Path, *args: str) -> list[str]:
     Raises:
         subprocess.CalledProcessError: git exits non-zero.
     """
-    out = subprocess.run(("git",) + args, cwd=root, check=True,
-                         capture_output=True, text=True).stdout
-    return [line for line in out.splitlines() if line]
+    return [line for line in git.output(*args, root=root).splitlines()
+            if line]
 
 
 def source_files(root: pathlib.Path,

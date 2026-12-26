@@ -6,6 +6,19 @@ history is in git.
 
 ## Unreleased
 
+- Developers: the weekly mutation run fails on a survivor in `shared/safety` that `test/mutation_accepted.toml` does not
+  list, and names the new ones in `shared/outputs`. It has 12 shards in place of 6, so every mutant of `shared/safety`
+  runs each week: at the measured 84s a mutant 6 shards left 105 of them. The part of `shared/outputs` starts a tenth
+  further with each run ([Accepted survivors](CONTRIBUTING.md#accepted-survivors)). New host cases kill 41 survivors of
+  `shared/safety`.
+- Developers: CI holds a floor of the branches in `shared/safety`, `shared/outputs` and the files that read input from
+  outside, for each group and each file (`BRANCH_FLOORS` in `tools/coverage.py`).
+- Developers: the tools list the files of the tree through `tools/lib/git.py`. `gen_sign_vectors.py` and `jlc_stock.py`
+  have tests.
+- Developers: every workflow downloads artifacts with `actions/download-artifact@v8`. The first job of a release, the
+  wiki publish and the privacy page check out the files they read and not the whole tree.
+- Developers: a release starts at once when a CI run of its commit passed, and fails within 1min when each one failed or
+  none exists. It waited 10min for another run to appear. It still waits, at most 90min, for a run under way.
 - ESC wire and YGE: ABORT ends every other press with it. With `BY HAND`, a finger held on `POWER IS ON` while another
   pressed ABORT sent `POWER IS ON` as it lifted, in the ABORT's place when both came in one frame. A new tap
   in the ABORT's own frame does not take its place either. The page with ABORT covers whatever the session has open

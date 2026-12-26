@@ -209,6 +209,29 @@ TEST_CASE(a_second_stop_before_the_accept_latches_again)
     CHECK_EQ(p.err, PAIR_ERR_NODE_STOP);
 }
 
+/* The STOP told and reset, the link ends and comes back with the node still
+ * STOPPED: a new link tells it again. */
+TEST_CASE(a_stop_still_standing_on_a_new_link_latches_again)
+{
+    setup(1000u);
+    N.accept_free = true;
+    frame(PAIR_NARM_SAFE, 50u);
+    N.panel = PAIR_NPANEL_STOPPED;
+    frame(PAIR_NARM_SAFE, 150u);
+    L.latched = L.stopped = true;
+    L.stops = 1u;
+    frame(PAIR_NARM_SAFE, 250u);
+    L.latched = L.stopped = false;
+    frame(PAIR_NARM_SAFE, 3000u);
+    CHECK_EQ(bench_pair_errors(&p), 1u);
+    N.up = false;
+    step(3100u);
+    N.up = true;
+    frame(PAIR_NARM_SAFE, 3200u);
+    CHECK_EQ(bench_pair_errors(&p), 2u);
+    CHECK_EQ(p.err, PAIR_ERR_NODE_STOP);
+}
+
 /* A dead touch stops the node and latches nothing here: with the touch back
  * the node's STOPPED latches the panel's, for a person to reset. */
 TEST_CASE(a_stop_nobody_can_reset_latches_here)
@@ -230,6 +253,7 @@ TEST_CASE(a_stop_nobody_can_reset_latches_here)
 int main(void)
 {
     RUN(a_second_stop_before_the_accept_latches_again);
+    RUN(a_stop_still_standing_on_a_new_link_latches_again);
     RUN(a_stop_nobody_can_reset_latches_here);
     RUN(a_stop_on_a_node_that_asks_nobody_latches_the_panels);
     RUN(a_stall_stop_on_the_node_is_one_stall_error);

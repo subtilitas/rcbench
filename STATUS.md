@@ -3239,8 +3239,9 @@ holds `link_dev_apply()` to the watchdog it leaves alone. ctest also runs this c
 the suite executables: `sense_trace_tool`, `tools/sense_trace.py` on a synthetic console log
 (`test/host/test_sense_trace_tool.py`).
 
-Coverage floors: 94% overall, 85% for every file. `tools/coverage.py --check` fails below a
-floor, when the whole percent in the two READMEs is more than 1 percentage point from the
+Coverage floors: 94% overall, 85% for every file; of the branches 95% in `shared/safety`,
+93.5% in `shared/outputs` and 91% in the files that read outside input, with a floor for each
+file as well. `tools/coverage.py --check` fails below a floor, when the whole percent in the two READMEs is more than 1 percentage point from the
 measurement, and on a C file under `shared/` or a core file under `protocols/` that is in
 neither of its two lists, is not compiled, or has no counters. The files of
 `firmware/node/main`, `firmware/nodecore`, `firmware/devota` and `firmware/rpbb/core` that a

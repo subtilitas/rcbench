@@ -363,8 +363,47 @@ TEST_CASE(a_settling_arm_is_abandoned_when_touch_dies)
     arming_touch_poll(&ar, dead_at);
     arming_touch_seen(&ar, dead_at + 10u);
 
+    /* Touch answers at the deadline too: the outage alone ended the arm. */
+    arming_touch_seen(&ar, settle);
     CHECK_EQ(arming_step(&ar, settle + 1u), ARMING_ACT_NONE);
     CHECK(!ar.armed);
+}
+
+/* The bench stands ARMED, touch dies and answers again between two steps,
+ * and an ARM is asked before the policy runs: the disarm the outage owes
+ * takes that ARM along. */
+TEST_CASE(the_disarm_an_outage_owes_ends_an_arm_asked_before_it)
+{
+    arming_init(&a, 0, SETTLE_MS);
+    uint32_t t = arm_by(100);
+    CHECK(a.armed);
+    t += ARMING_TOUCH_DEAD_MS;
+    arming_touch_poll(&a, t);
+    arming_touch_seen(&a, t + 5u);
+    arming_request_arm(&a, t + 6u);
+    CHECK_EQ(arming_step(&a, t + 10u), ARMING_ACT_DISARM);
+    t += 10u + SETTLE_MS;
+    arming_touch_seen(&a, t);
+    CHECK_EQ(arming_step(&a, t), ARMING_ACT_NONE);
+    CHECK(!a.armed);
+}
+
+/* A refusal and the reset of the stop leave no arm that waits. */
+TEST_CASE(a_refusal_and_a_reset_leave_no_arm_waiting)
+{
+    for (int kind = 0; kind <= 1; ++kind) {
+        arming_init(&a, 0, SETTLE_MS);
+        arming_touch_seen(&a, 100u);
+        arming_request_arm(&a, 100u);
+        if (kind == 0) {
+            arming_refused(&a);
+        } else {
+            arming_stop_release(&a);
+        }
+        arming_touch_seen(&a, 100u + SETTLE_MS);
+        CHECK_EQ(arming_step(&a, 100u + SETTLE_MS), ARMING_ACT_NONE);
+        CHECK(!a.armed);
+    }
 }
 
 TEST_CASE(an_outage_that_recovers_still_brings_the_bank_down)
@@ -2403,6 +2442,8 @@ int main(void)
     RUN(a_pressed_stop_is_counted_apart_from_the_benchs_own);
     RUN(touch_that_stops_answering_counts_once);
     RUN(a_settling_arm_is_abandoned_when_touch_dies);
+    RUN(the_disarm_an_outage_owes_ends_an_arm_asked_before_it);
+    RUN(a_refusal_and_a_reset_leave_no_arm_waiting);
     RUN(touch_health_can_be_judged_apart_from_the_policy_step);
     RUN(an_outage_that_recovers_still_brings_the_bank_down);
     RUN(the_panel_passes_the_shared_settle_and_bound);

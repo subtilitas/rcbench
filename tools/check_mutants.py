@@ -8,16 +8,21 @@ what a run reaches.  The mutants grow with every change of the two folders,
 so the pages give a floor of them and this tool prints the counts, the way
 `tools/mutate.py --list` finds them for the weekly run's file list.
 
+`tools/mutation_accepted.py` compares the survivors of a run with the
+accepted ones; its `--check` holds that list to the tree.
+
 Held to the tree and to the workflow:
 
 - the floor: the run has more mutants than the pages say;
 - the shards and the budget, read from the workflow's tool call;
-- the mutants one shard reaches: the budget divided by 42s a mutant,
+- the mutants one shard reaches: the budget divided by 84s a mutant,
   rounded down; the run reaches that many times the shards;
 - the sentence that every mutant of `shared/safety`, which leads every
   shard, runs every week: the run reaches at least as many;
 - the sentence that a part of those of `shared/outputs` runs: the run
-  reaches fewer than all.
+  reaches fewer than all;
+- the turns after which every file had its run (--turn): what a run
+  reaches of `shared/outputs` is at least that part of its mutants.
 
 A figure keeps the thousands separator it is written with: `6,743`,
 `6.743` or `6743`.
@@ -43,9 +48,9 @@ REPO = pathlib.Path(__file__).resolve().parent.parent
 WORKFLOW = ".github/workflows/mutation.yml"
 # The folders the weekly run mutates, in the order of its `find`.
 FOLDERS = ("shared/safety", "shared/outputs")
-# Seconds one mutant takes on a hosted runner: 103,014s for 2,440 mutants
-# in the run of 2026-11-15 is 42.2s.
-MUTANT_S = 42
+# Seconds one mutant takes on a hosted runner: 109,091s for 1,302 mutants
+# in the run of 2026-12-20 is 83.8s.
+MUTANT_S = 84
 
 NUMBER = r"\d{1,3}(?:[,.]\d{3})+|\d+"
 
@@ -56,7 +61,8 @@ EN_TABLE = [
     "(more than {floor} mutants) in {shards} parallel shards",
     "no mutant is started after {budget}s in a shard, about {per_shard} "
     f"mutants at {MUTANT_S}s each, so every mutant of `shared/safety` runs "
-    "every week and a part of those of `shared/outputs`",
+    "every week and a part of those of `shared/outputs`, which starts "
+    "{turns} runs in turn at another tenth of its list",
 ]
 PLACES: dict[str, list[str]] = {
     "docs/Building.md": EN_TABLE,
@@ -65,7 +71,8 @@ PLACES: dict[str, list[str]] = {
         "nach {budget}s startet in einem Shard keine mehr, das sind etwa "
         f"{{per_shard}} Mutanten zu je {MUTANT_S}s, also läuft jede Mutante "
         "von `shared/safety` jede Woche und ein Teil derer von "
-        "`shared/outputs`",
+        "`shared/outputs`, der in {turns} Läufen nacheinander an einem "
+        "anderen Zehntel seiner Liste beginnt",
     ],
     "CONTRIBUTING.md": [
         "`shared/outputs` (more than {floor} mutants)",
@@ -74,38 +81,43 @@ PLACES: dict[str, list[str]] = {
         f"At {MUTANT_S}s a mutant on a hosted runner a shard runs about "
         "{per_shard} mutants: every mutant of `shared/safety` runs every "
         "week, and a part of those of `shared/outputs`.",
+        "so {turns} runs in a row reach every file.",
     ],
     WORKFLOW: [
         "A shard starts no mutant after {budget}s:",
         f"at {MUTANT_S}s a mutant on the runner that is about {{per_shard}} "
         "mutants a shard, {run} of the more than {floor} in all.",
         "Every mutant of shared/safety runs every week",
+        "so {turns} runs in a row reach every file.",
     ],
 }
 
 
-def weekly_call(text: str) -> tuple[int, int]:
-    """Read the shards and the budget from the workflow's tool call.
+def weekly_call(text: str) -> tuple[int, int, int]:
+    """Read the shards, the budget and the turns from the workflow's call.
 
     Args:
         text: mutation.yml.
 
     Returns:
-        (shards, budget in seconds).
+        (shards, budget in seconds, turns).
 
     Raises:
         ValueError: The workflow does not list the files of FOLDERS or
-            names no shard count or budget.
+            names no shard count, budget or turn.
     """
     if f"find {' '.join(FOLDERS)} -name '*.c' -o -name '*.h'" not in text:
         raise ValueError(f"{WORKFLOW} does not list the .c and .h files of "
                          f"{' and '.join(FOLDERS)}")
     shard = re.search(r'--shard "\$SHARD/(\d+)"', text)
     budget = re.search(r"--budget (\d+)\b", text)
-    if not shard or not budget:
-        raise ValueError(f"{WORKFLOW} names no --shard \"$SHARD/N\" or "
-                         f"--budget S")
-    return int(shard.group(1)), int(budget.group(1))
+    turn = re.search(
+        r'--turn "\$\(\(GITHUB_RUN_NUMBER % (\d+)\)\)/(\d+)"', text)
+    if not shard or not budget or not turn or turn[1] != turn[2]:
+        raise ValueError(f"{WORKFLOW} names no --shard \"$SHARD/N\", "
+                         f"--budget S or --turn "
+                         f"\"$((GITHUB_RUN_NUMBER % N))/N\"")
+    return int(shard.group(1)), int(budget.group(1)), int(turn.group(1))
 
 
 def weekly_files(root: pathlib.Path = REPO) -> list[str]:
@@ -119,7 +131,7 @@ def weekly_files(root: pathlib.Path = REPO) -> list[str]:
 
 
 def figures(files: int, safety: int, outputs: int, shards: int,
-            budget: int) -> dict[str, int]:
+            budget: int, turns: int) -> dict[str, int]:
     """Every figure the docs state or rest on, from the counts.
 
     Args:
@@ -128,6 +140,7 @@ def figures(files: int, safety: int, outputs: int, shards: int,
         outputs: The mutants of shared/outputs.
         shards: The shards of the run.
         budget: The seconds after which a shard starts no mutant.
+        turns: The runs after which the list of shared/outputs starts over.
 
     Returns:
         {figure name: value}.
@@ -135,6 +148,7 @@ def figures(files: int, safety: int, outputs: int, shards: int,
     per_shard = budget // MUTANT_S
     return {"files": files, "mutants": safety + outputs, "safety": safety,
             "outputs": outputs, "shards": shards, "budget": budget,
+            "turns": turns,
             "per_shard": per_shard, "run": per_shard * shards}
 
 
@@ -144,14 +158,14 @@ def count(root: pathlib.Path = REPO) -> dict[str, int]:
     Raises:
         ValueError: The workflow cannot be read.
     """
-    shards, budget = weekly_call((root / WORKFLOW).read_text(
+    shards, budget, turns = weekly_call((root / WORKFLOW).read_text(
         encoding="utf-8"))
     names = weekly_files(root)
     every = mutate.candidates("unused", [str(root / n) for n in names])
     by = {f: sum(m.path.startswith(f + "/") for m in every)
           for f in FOLDERS}
     return figures(len(names), by[FOLDERS[0]], by[FOLDERS[1]], shards,
-                   budget)
+                   budget, turns)
 
 
 def phrase(template: str) -> re.Pattern[str]:
@@ -223,6 +237,10 @@ def reach(want: dict[str, int]) -> list[str]:
     if want["run"] >= want["mutants"]:
         out.append(f"a run reaches all {want['mutants']} mutants, not a part "
                    f"of those of {FOLDERS[1]}")
+    behind = max(want["run"] - want["safety"], 0)
+    if behind * want["turns"] < want["outputs"]:
+        out.append(f"{want['turns']} runs of {behind} mutants of "
+                   f"{FOLDERS[1]} do not reach its {want['outputs']}")
     return out
 
 

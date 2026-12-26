@@ -71,6 +71,10 @@ TEST_CASE(a_disarm_of_an_arm_still_settling_refuses_its_stamp)
     arming_request_disarm(&a);                  /* OFF while it settles */
     CHECK_EQ(arming_refused_ask(&a), 11u);
     CHECK_EQ((int)arming_owner(&a), (int)ARMING_OWNER_NONE);
+    /* The first stamp of all counts as any other. */
+    arming_request_arm_owner(&a, 200, 0x02u, 1u, ARMING_OWNER_RECEIVER);
+    arming_request_disarm(&a);
+    CHECK_EQ(arming_refused_ask(&a), 1u);
 }
 
 TEST_CASE(a_disarm_of_a_landed_arm_refuses_nothing)
