@@ -57,7 +57,11 @@ LiPo-Zelle an J1 und versorgt die INA228-Platine über J7. Vier Leitungen gehen 
 Pin 1 von J7 ist das Ende an der USB-C-Buchse, Pin 4 das Ende zur Taste RST; das
 Board hat dafür keine Markierung. Nach den Namen verdrahten, nicht Stecker auf Stecker:
 Die MATEK-Platine hat ihre Pins in anderer Reihenfolge als J7. Bei der MATEK I2C-INA-BM gehen die 3,3V an das Pad mit der
-Aufschrift 5V. Ihr Hersteller nennt dort 4 bis 9V; ihr Messwert an 3,3V ist nicht gemessen. Der Shunt sitzt nur in der
+Aufschrift 5V. Ihr Hersteller nennt dort 4 bis 9V; ihr Messwert an 3,3V ist nicht gemessen.
+Die Spannung hinter dem kleinen Regler der MATEK-Platine messen. Unter 2,9V das Pad statt
+aus J7 Pin 3 aus dem Netz VCC des Moduls speisen: die 3,5 bis 4,2V der Zelle, etwa 4,7V
+mit USB-C, aus mit PWR; es liegt an R37, der 0Ω-Brücke neben U8 auf der Rückseite. Diese
+Spannungen stammen aus dem Schaltplan von Rev2.1, nicht aus einer Messung. Der Shunt sitzt nur in der
 Plusleitung, zwischen Akku und ESC.
 
 PWR, gehalten bis der Bildschirm leuchtet, schaltet das Modul ein: Die Firmware übernimmt

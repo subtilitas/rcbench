@@ -55,7 +55,11 @@ one-cell LiPo on J1 and feeds the INA228 board from J7. Four wires go to that bo
 Pin 1 of J7 is the end nearest the USB-C socket, pin 4 the end toward the RST key; the
 board has no mark for it. Wire by the names, not plug to plug: the MATEK board has its
 pins in another order than J7. On the MATEK I2C-INA-BM the 3.3V goes to the pad marked 5V.
-Its maker states 4 to 9V there; its reading on 3.3V is not measured. The shunt goes into the plus lead only,
+Its maker states 4 to 9V there; its reading on 3.3V is not measured. Measure
+the voltage behind the small regulator of the MATEK board. Under 2.9V, feed the pad
+from the net VCC of the node in place of J7 pin 3: the cell's 3.5 to 4.2V, about 4.7V
+with USB-C, off with PWR; it is at R37, the 0Ω bridge beside U8 on the back. These
+voltages come from the schematic of Rev2.1, not from a measurement. The shunt goes into the plus lead only,
 between the pack and the ESC.
 
 PWR, held until the screen lights, switches the node on: the firmware takes the power
