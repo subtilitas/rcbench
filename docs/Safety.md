@@ -5,8 +5,8 @@
 This page describes how the bench stops, which external circuit the design
 requires, and which behaviours are intentional.
 
-The project is under development and its functions are not verified on
-hardware.
+The project is under development. The State column below names what is
+built.
 
 ## Stop mechanisms
 

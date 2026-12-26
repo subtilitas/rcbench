@@ -4345,7 +4345,7 @@ erscheint.
 Ein einzelner niedriger Messwert schaltet nicht ab. Eine fehlgeschlagene
 Abfrage erhöht oder löscht den Zähler nicht. Bei eingeschaltetem Ausgang
 wird der Sollwert nicht an fallende Eingangsspannung angepasst. Diese
-Regel ist nicht am Prüfstand verifiziert: Ob das aktive Modul bei einem
+Regel hat keine Messung am Prüfstand: Ob das aktive Modul bei einem
 Einbruch in ERR geht, ist nicht gemessen. Sie kann daher einen Lauf
 beenden, der sonst weiterlaufen würde.
 

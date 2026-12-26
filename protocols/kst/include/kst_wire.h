@@ -80,7 +80,7 @@ extern "C" {
 /**
  * @brief The sync burst: 64 high pulses of one half-cell, one half-cell apart.
  *
- * Other counts are not tested.
+ * Other counts are not measured.
  */
 #define KST_SYNC_PULSES 64u
 

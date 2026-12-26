@@ -549,7 +549,7 @@
     "Whether the RC-Setup in YGE_rc_setup.pdf (unofficial English translation dated 2012, source ESC generation not named) applies unchanged to every model listed: the model manuals point to an RC-Setup / Knüppel-Setup manual without reproducing it",
     "Whether Navy models and the 155 Navy Opto (forward/reverse; no governor in their data lists) have extra or fewer items than the 5 listed, or lack Speed control: not stated",
     "Default value of each item: not stated in the RC-Setup text",
-    "Which tone count the ESC announces first within a value list: the Tip says the sequence starts with the previously set value; not tested",
+    "Which tone count the ESC announces first within a value list: the Tip says the sequence starts with the previously set value; not measured",
     "Count and tone of the acknowledgement after a selection: the manual's symbols are ambiguous in the text extraction (one note shown)",
     "Voltage needed to enter setup on 155 models (2-8 cells) and on 8S/12S: not stated",
     "BEC type of 8S/12S (linear or switching): not stated",

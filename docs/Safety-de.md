@@ -5,8 +5,8 @@
 Diese Seite beschreibt, wie der Prüfstand anhält, welche externe Schaltung
 der Entwurf voraussetzt und welche Verhaltensweisen beabsichtigt sind.
 
-Das Projekt ist in Entwicklung, und seine Funktionen sind nicht auf Hardware
-verifiziert.
+Das Projekt ist in Entwicklung. Die Spalte Stand unten nennt, was gebaut
+ist.
 
 ## Stoppmechanismen
 

@@ -1073,7 +1073,7 @@ am 40A, dessen Punkt 8 4 Werte hat, Punkt 8 Wert 4 und Punkt 1 Wert 2.
   auf andere Endpunkte kalibriert ist, liest sie womöglich anders.
 - Als Netzteil wird nur der PD mini mit höchstens 20V unterstützt. ESCs, die mehr brauchen,
   brauchen eine externe Versorgung, die der Prüfstand nicht schaltet.
-- Die Handgriffe sind die der Handbücher und unerprobt. Ob ein Kontronik-ESC
+- Die Handgriffe sind die der Handbücher und am Prüfstand nicht gemessen. Ob ein Kontronik-ESC
   ohne Grenze auf seinen Einstiegs-Jumper oder -Taster wartet und was er
   tut, wenn das Abziehen spät kommt, steht nicht fest, außer bei HELI JIVE
   und JIVE Pro (10s), die nicht laufen. Die späteren Fenster von OPTO,

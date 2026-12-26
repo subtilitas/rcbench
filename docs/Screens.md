@@ -4026,9 +4026,8 @@ the same alert appears.
 
 One low reading does not switch off. A failed read neither increments
 nor clears the count. While the output is on, its set point is not reduced
-to follow falling input voltage. This rule has not been verified by bench
-measurement: whether an active module enters ERR on an input sag is
-unknown, so the rule may stop a run that would otherwise continue.
+to follow falling input voltage. No bench measurement covers this rule: whether an active module enters
+ERR on an input sag is unknown, so the rule may stop a run that would otherwise continue.
 
 OUTPUT ON and OFF, RESET PEAKS and the readings stay live under the
 keypad and the question. The settings list opens with the output off only,

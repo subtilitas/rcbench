@@ -16234,9 +16234,9 @@ UI_SERVO_TEXT(SERVO_STR_R_BO_STOPPED,
     "Bewegung erkannt bei %.2fV.")
 UI_SERVO_TEXT(SERVO_STR_R_BO_ALL,
     "Movement seen at every step down to "
-    "%.2fV; lower not tested.",
+    "%.2fV; lower not measured.",
     "Bewegung erkannt bei jeder Stufe bis "
-    "%.2fV; tiefer nicht getestet.")
+    "%.2fV; tiefer nicht gemessen.")
 UI_SERVO_TEXT(SERVO_STR_R_BO_NONE,
     "No movement seen at %.2fV, the first "
     "step: not measurable.",

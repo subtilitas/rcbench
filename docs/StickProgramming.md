@@ -965,7 +965,7 @@ value 4 and item 1 value 2 on the 40A, whose item 8 has 4 values.
   calibrated to other end points may read them differently.
 - One supply only: the PD mini, at most 20V. ESCs that need more need an
   external supply, which the bench does not switch.
-- Manual steps are the manuals' and untested. Whether a Kontronik ESC waits
+- Manual steps are the manuals' and not measured on the bench. Whether a Kontronik ESC waits
   for its entry jumper or button without a limit, and what it does when
   the pull comes late, is not stated except for the HELI JIVE and JIVE Pro
   (10s), which do not run. The later windows of OPTO, BEC, OPTOMAX, 3P

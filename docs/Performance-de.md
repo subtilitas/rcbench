@@ -600,7 +600,7 @@ nicht gemessen.
 Die Zahl ist die High-Water-Mark von FreeRTOS: die Bytes am unteren Ende des
 Stacks, die seit dem Start der Task kein Frame beschrieben hat, ohne die
 Kontexte der Koprozessoren. Sie erfasst nur ausgeführte Pfade und liefert keine Obergrenze für den
-Stackbedarf ungetesteter Pfade. Der Vergleich mit der tiefsten Kette oben
+Stackbedarf von Pfaden, die kein Lauf ausgeführt hat. Der Vergleich mit der tiefsten Kette oben
 zeigt Speicherbedarf, den das Werkzeug nicht verfolgt.
 
 | Task | Stack (Bytes) | Auf dem Board nie benutzt (Bytes) |
