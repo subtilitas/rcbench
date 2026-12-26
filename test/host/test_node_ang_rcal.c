@@ -1,5 +1,5 @@
 /*
- * The angle node's remote CALIBRATE (firmware/node/main/node_ang_rcal.c).
+ * The angle node's remote CALIBRATE (firmware/node/main/sensor/node_ang_rcal.c).
  *
  * The failures this is about: a central that calibrates a node while its
  * screen or console gathers too, a face taken from a moving node, from no

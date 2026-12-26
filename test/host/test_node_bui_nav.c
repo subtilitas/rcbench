@@ -1,6 +1,6 @@
 /*
  * The round node's bench-style screens' navigation
- * (firmware/node/main/node_bui*.c): every tap goes through a target the
+ * (firmware/node/main/screen/node_bui*.c): every tap goes through a target the
  * page on screen shows.  The boot screen's SETUP, the only way into SETUP,
  * offered for the 10s whether a panel is linked or not; SETUP to every
  * tile, every row, its popup list, keypad or keyboard and back; SAVE and

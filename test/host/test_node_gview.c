@@ -1,6 +1,6 @@
 /*
  * The display node's graph screen without hardware
- * (firmware/node/main/node_gview.c).
+ * (firmware/node/main/screen/node_gview.c).
  *
  * The failures this is about: a value or a total written past its box or
  * with a space before its unit, -0.0A, a name that runs into the LIGHT

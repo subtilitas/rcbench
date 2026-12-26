@@ -1,6 +1,6 @@
 /*
  * The order in which the servo node's pump takes the panel's operations
- * (firmware/node/main/node_srv_pump.c), over the real queue and counts
+ * (firmware/node/main/servo/node_srv_pump.c), over the real queue and counts
  * (node_srv_evq.c on a FreeRTOS queue of this file) into the real policy,
  * card, grant and switch.
  *

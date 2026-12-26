@@ -35,18 +35,24 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 LITERAL_FILES = (
     ":(glob)shared/ui/**/srvn_*.c", ":(glob)shared/ui/**/wireless_srv.c",
     ":(glob)shared/ui/**/yge_panel_edit.c", "shared/ncore/ncore_latch.c",
-    "firmware/node/main/node_ws185.c",
+    "firmware/node/main/board/node_ws185.c",
     # The nodes' own screens: the display and touch nodes', the servo node's.
-    "firmware/node/main/node_text.c", "firmware/node/main/node_ui.c",
-    "firmware/node/main/node_view.c", "firmware/node/main/node_gview.c",
-    "firmware/node/main/node_light.c", "firmware/node/main/node_temp.c",
-    ":(glob)firmware/node/main/node_setup*.c",
-    ":(glob)firmware/node/main/node_bui*.c",
-    ":(glob)firmware/node/main/node_?face.c",
-    "firmware/node/main/node_srv_view.c", "firmware/node/main/node_srv_draw.c",
-    "firmware/node/main/node_srv_rail.c", "firmware/node/main/node_srv_bind.c",
-    "firmware/node/main/node_srv_bscr.c", "firmware/node/main/node_srv_menu.c",
-    "firmware/node/main/node_srv_spl.c",
+    "firmware/node/main/screen/node_text.c",
+    "firmware/node/main/screen/node_ui.c",
+    "firmware/node/main/screen/node_view.c",
+    "firmware/node/main/screen/node_gview.c",
+    "firmware/node/main/board/node_light.c",
+    "firmware/node/main/sensor/node_temp.c",
+    ":(glob)firmware/node/main/screen/node_setup*.c",
+    ":(glob)firmware/node/main/screen/node_bui*.c",
+    ":(glob)firmware/node/main/screen/node_?face.c",
+    "firmware/node/main/servo_screen/node_srv_view.c",
+    "firmware/node/main/servo_screen/node_srv_draw.c",
+    "firmware/node/main/servo_screen/node_srv_rail.c",
+    "firmware/node/main/servo/node_srv_bind.c",
+    "firmware/node/main/servo_screen/node_srv_bscr.c",
+    "firmware/node/main/servo_screen/node_srv_menu.c",
+    "firmware/node/main/servo_screen/node_srv_spl.c",
 )
 #: The words those files draw without the table: the same in German.
 ENGLISH = {
@@ -76,11 +82,11 @@ ENGLISH = {
 #: Where a word of ENGLISH passes in some files only: the word, and the files
 #: or the folder.
 ONLY_IN = {"OFF": ("shared/ui/servo_node/srvn_model.c",
-                   "firmware/node/main/node_light.c"),
-           "POWER": ("firmware/node/main/node_light.c",),
-           "SCALED": ("firmware/node/main/node_light.c",),
-           "REFUSED": ("firmware/node/main/node_light.c",),
-           "TEMPERATURE": ("firmware/node/main/node_light.c",),
+                   "firmware/node/main/board/node_light.c"),
+           "POWER": ("firmware/node/main/board/node_light.c",),
+           "SCALED": ("firmware/node/main/board/node_light.c",),
+           "REFUSED": ("firmware/node/main/board/node_light.c",),
+           "TEMPERATURE": ("firmware/node/main/board/node_light.c",),
            **{word: ("firmware/node/",) for word in (
                "BD", "INA228", "TMP1075", "DEL", "CLR", "OK", "ABC", "OPQ",
                "ABCDEFGHIJKLMN", "OPQRSTUVWXYZ",

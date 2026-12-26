@@ -29,14 +29,14 @@ zone. The round glass keeps the panel's tile hub for SETUP.
 | Part | Where |
 | --- | --- |
 | the band, buttons, rows, tiles, popup lists, keys, cards and the finger's gesture on a board's frame, under the host suite | `shared/dial/nui_frame.c`, `nui_draw.c`, `nui_build.c` |
-| the screens' state and taps, under the host suite | `firmware/node/main/node_bui.c` |
-| SETUP's tiles, rows, values and choices | `firmware/node/main/node_bui_set.c` |
-| the boot screen, the POWER home, MAX/MIN, the hub, the lists, the popups | `firmware/node/main/node_bui_page.c` |
-| the ANGLE home and CALIBRATE | `firmware/node/main/node_bui_ang.c` |
-| the keypad and the keyboard | `firmware/node/main/node_bui_keys.c` |
-| the angle role: readings, ZERO, LENGTH, the settings, the calibration | `firmware/node/main/node_ang.c` |
-| the display task: the touch, the values, the frame | `firmware/node/main/node_rdisp.c`, `firmware/nodecore/touch/nc_touch.c`, `firmware/node/main/node_vals.c` |
-| the board's bring-up, the frame, the PWR key | `firmware/node/main/node_ws185.c` |
+| the screens' state and taps, under the host suite | `firmware/node/main/screen/node_bui.c` |
+| SETUP's tiles, rows, values and choices | `firmware/node/main/screen/node_bui_set.c` |
+| the boot screen, the POWER home, MAX/MIN, the hub, the lists, the popups | `firmware/node/main/screen/node_bui_page.c` |
+| the ANGLE home and CALIBRATE | `firmware/node/main/screen/node_bui_ang.c` |
+| the keypad and the keyboard | `firmware/node/main/screen/node_bui_keys.c` |
+| the angle role: readings, ZERO, LENGTH, the settings, the calibration | `firmware/node/main/sensor/node_ang.c` |
+| the display task: the touch, the values, the frame | `firmware/node/main/screen/node_rdisp.c`, `firmware/nodecore/touch/nc_touch.c`, `firmware/node/main/screen/node_vals.c` |
+| the board's bring-up, the frame, the PWR key | `firmware/node/main/board/node_ws185.c` |
 | the committed screens | `tools/render_rnode.py`, `docs/img/rnode-*.png` |
 
 ## Wiring in the POWER role

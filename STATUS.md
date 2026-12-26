@@ -1734,7 +1734,7 @@ measured.
 
 The node's INA228 at any address from 0x40 to 0x4F and NODE SHUNT, built
 and host-tested, not run with an INA228 board: the node's search and
-shunt setting (`firmware/node/main/node_pwr_sens.c`, `test_node_pwr_sens`
+shunt setting (`firmware/node/main/sensor/node_pwr_sens.c`, `test_node_pwr_sens`
 over the modelled bus: the INA228 at 0x40, at 0x4F and none, at most two
 transactions a 1130µs tick, the NACKs not counted as errors, the display
 board's 0x38 and 0x18 never asked, another maker and another TI die
@@ -1929,7 +1929,7 @@ an unknown value, the TRIPPED words, a small buffer).
 ### The round node's faces
 
 The screens of both roles on the Waveshare ESP32-S3-Touch-LCD-1.85
-(`firmware/node/main/node_bui*.c`, `node_rdisp.c`, the parts in
+(`firmware/node/main/screen/node_bui*.c`, `node_rdisp.c`, the parts in
 `shared/dial/nui*.c`, [docs/Nodes-round.md](docs/Nodes-round.md)) are
 the panel's menu style: the band with the tag and the link and battery,
 the boot screen, the POWER home's three reading cards with MAX/MIN and

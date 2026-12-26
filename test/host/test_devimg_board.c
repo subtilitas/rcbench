@@ -16,7 +16,7 @@
  * and the 1.69's kinds picking their own images over either node row, the
  * discontinued C6-1.47 without one, and the roles each node image runs by board and kind
  * (NODE ROLE's list), held to the node's own table
- * (firmware/node/main/node_roles.c).
+ * (firmware/node/main/common/node_roles.c).
  *
  * SPDX-License-Identifier: MIT
  */

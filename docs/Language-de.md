@@ -353,9 +353,9 @@ und linkt keine.
 
 | Eintrag | Gelesen von | Seiten |
 | --- | --- | --- |
-| `UI_NODE_TEXT(NS_TX_..., en, de)` | `firmware/node/main/node_text.c`, `ns_text(lang, ID)` | das Anzeigemodul, das 1.85- und das 1.69-Modul |
-| `UI_NODE_SRV_TEXT(NSS_T_..., en, de)` | `firmware/node/main/node_srv_view.c`, `nss_text(ID, lang)` | das Servo Modul |
-| `UI_NODE_NOTE(NSR_N_..., en, de)` | `firmware/node/main/node_srv_rail.c` | das abgelehnte Einschalten am Servo Modul |
+| `UI_NODE_TEXT(NS_TX_..., en, de)` | `firmware/node/main/screen/node_text.c`, `ns_text(lang, ID)` | das Anzeigemodul, das 1.85- und das 1.69-Modul |
+| `UI_NODE_SRV_TEXT(NSS_T_..., en, de)` | `firmware/node/main/servo_screen/node_srv_view.c`, `nss_text(ID, lang)` | das Servo Modul |
+| `UI_NODE_NOTE(NSR_N_..., en, de)` | `firmware/node/main/servo_screen/node_srv_rail.c` | das abgelehnte Einschalten am Servo Modul |
 
 Ein deutsches `NULL` zeigt auch dort das Englische, und `tools/texts.py`
 kennzeichnet den Text mit `EN only`. `test_node_text` hält die Tabelle an die

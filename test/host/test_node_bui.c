@@ -1,6 +1,6 @@
 /*
  * The touch nodes' bench-style screens on the glass
- * (firmware/node/main/node_bui*.c): every scene the docs show, in English
+ * (firmware/node/main/screen/node_bui*.c): every scene the docs show, in English
  * and German, lies inside the safe circle (radius 174 about the middle,
  * 6px inside the glass's edge) on the round 1.85 and inside the rounded
  * outline, 3px off the edge, on the 1.69; every target is 56px (7.3mm) or
@@ -600,6 +600,33 @@ TEST_CASE(the_169_never_asks_to_charge_over_usb)
     g_bs_geo = NUI_GEO_ROUND;
 }
 
+/** @brief The hinge hint "LAY THE HINGE LEVEL" / "SCHARNIER WAAGERECHT
+ *  LEGEN" in amber (calibrated, 0.62g) and in red (0.31g), on both frames
+ *  in both languages: shown, and no text cut by the glass. */
+TEST_CASE(the_hinge_level_hint_fits_in_amber_and_red)
+{
+    static const char *const k_hint[2] = { "LAY THE HINGE LEVEL",
+                                           "SCHARNIER WAAGERECHT LEGEN" };
+    static const float k_q[2] = { 0.62f, 0.31f };
+    static bs_t b;
+    static nui_page_t p;
+    for (unsigned v = 0u; v < 8u; ++v) {   /* language, frame, state */
+        const uint8_t lang = (uint8_t)(v % 2u);
+        g_bs_geo = (v & 2u) != 0u ? NUI_GEO_RECT : NUI_GEO_ROUND;
+        CHECK_EQ(bs_scene("angle-steep", lang, &b), 0);
+        b.l.ang.cal = true;
+        b.l.ang.q = k_q[(v >> 2) & 1u];
+        bs_page(&b, &p);
+        bool shown = false;
+        for (unsigned i = 0u; i < p.n; ++i) {
+            shown = shown || strcmp(p.it[i].text, k_hint[lang]) == 0;
+        }
+        CHECK(shown);
+        check_page(&p, "angle-steep", lang);
+    }
+    g_bs_geo = NUI_GEO_ROUND;
+}
+
 int main(void)
 {
     RUN(every_scene_fits_the_glass_in_both_languages);
@@ -610,6 +637,7 @@ int main(void)
     RUN(the_language_switch_reaches_the_pages);
     RUN(the_nodes_own_words_follow_a_switch_on_the_open_page);
     RUN(calibrate_fits_in_every_state);
+    RUN(the_hinge_level_hint_fits_in_amber_and_red);
     RUN(the_169_never_asks_to_charge_over_usb);
     return test_summary("node_bui");
 }

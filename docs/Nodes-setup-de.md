@@ -12,19 +12,19 @@ stehen in [Die Sensormodule](Nodes-de.md).
 
 | Teil | Wo |
 | --- | --- |
-| das Messbild: Werte, Höchst- und Tiefstwert, Touch, Formate, Zeichnen, in der Host-Suite | `firmware/node/main/node_view.c` |
-| das Modell des Graphbildschirms: Fenster, Spalten, Achsen, PEAK, Laufuhr, Wh und Ah, in der Host-Suite | `firmware/node/main/node_graph.c` |
-| Aufteilung, Texte und Zeichnen des Graphbildschirms, in der Host-Suite | `firmware/node/main/node_gview.c` |
-| die 8 TMP1075: Reihenfolge der Kacheln, Lesen, verlorene Sensoren, in der Host-Suite | `firmware/node/main/node_temp.c` |
+| das Messbild: Werte, Höchst- und Tiefstwert, Touch, Formate, Zeichnen, in der Host-Suite | `firmware/node/main/screen/node_view.c` |
+| das Modell des Graphbildschirms: Fenster, Spalten, Achsen, PEAK, Laufuhr, Wh und Ah, in der Host-Suite | `firmware/node/main/screen/node_graph.c` |
+| Aufteilung, Texte und Zeichnen des Graphbildschirms, in der Host-Suite | `firmware/node/main/screen/node_gview.c` |
+| die 8 TMP1075: Reihenfolge der Kacheln, Lesen, verlorene Sensoren, in der Host-Suite | `firmware/node/main/sensor/node_temp.c` |
 | der TMP1075-Codec, in der Host-Suite | `shared/sense/tmp1075.c` |
-| Startbildschirm und SETUP: Bildschirme, Tippen, Zeiten, Änderungen, in der Host-Suite | `firmware/node/main/node_setup.c` |
-| ihr Zeichnen, in der Host-Suite | `firmware/node/main/node_setup_view.c` |
-| die Wörter auf Englisch und Deutsch, in der Host-Suite | `shared/text/include/node_text.def`, `firmware/node/main/node_text.c` |
-| die Farben, das Zeichnen des Startbildschirms und die Fußzeile der Tasten, geteilt mit dem [Servo Modul](Nodes-servo-de.md#der-startbildschirm), in der Host-Suite | `firmware/node/main/node_ui.c` |
-| der I2C-SCAN (Inter-Integrated Circuit), in der Host-Suite | `firmware/node/main/node_scan.c` |
-| die eigenen Einstellungen des Moduls und ihre Regeln, in der Host-Suite | `firmware/node/main/node_store.c` |
-| die Einstellungen im NVS (nichtflüchtiger Speicher), die Schreibzugriffe, CONFIG auf STREAM | `firmware/node/main/node_set.c` |
-| der Anzeige-Task: Bildschirme, Touch, die Buszugriffe des Scans | `firmware/node/main/node_disp.c`, `firmware/node/main/node_pwr.c` |
+| Startbildschirm und SETUP: Bildschirme, Tippen, Zeiten, Änderungen, in der Host-Suite | `firmware/node/main/screen/node_setup.c` |
+| ihr Zeichnen, in der Host-Suite | `firmware/node/main/screen/node_setup_view.c` |
+| die Wörter auf Englisch und Deutsch, in der Host-Suite | `shared/text/include/node_text.def`, `firmware/node/main/screen/node_text.c` |
+| die Farben, das Zeichnen des Startbildschirms und die Fußzeile der Tasten, geteilt mit dem [Servo Modul](Nodes-servo-de.md#der-startbildschirm), in der Host-Suite | `firmware/node/main/screen/node_ui.c` |
+| der I2C-SCAN (Inter-Integrated Circuit), in der Host-Suite | `firmware/node/main/common/node_scan.c` |
+| die eigenen Einstellungen des Moduls und ihre Regeln, in der Host-Suite | `firmware/node/main/common/node_store.c` |
+| die Einstellungen im NVS (nichtflüchtiger Speicher), die Schreibzugriffe, CONFIG auf STREAM | `firmware/node/main/common/node_set.c` |
+| der Anzeige-Task: Bildschirme, Touch, die Buszugriffe des Scans | `firmware/node/main/screen/node_disp.c`, `firmware/node/main/sensor/node_pwr.c` |
 | die Seite des Panels: CONFIG, NAME und INA228-ADRESSE, in der Host-Suite | `shared/ui/wireless/node_cfg_link.c` |
 | die Abgleichregel des Shunts, in der Host-Suite | `protocols/rcnode/rcnode_cfg.c` (`rcnode_shunt_sync()`) |
 
@@ -550,7 +550,7 @@ Ein Modul, dessen Image zwei Rollen fährt, wechselt sie über MODULROLLE
 in seinem Eintrag. Die Liste hält die Rollen seines Images, nach dem Board
 aus INFO und der Image-Art aus CONFIG (`devimg_node_roles()` in
 `shared/devupd/devimg_roles.c`; die eigene Tabelle des Moduls ist
-`firmware/node/main/node_roles.c`, und `test_devimg_board` hält beide auf
+`firmware/node/main/common/node_roles.c`, und `test_devimg_board` hält beide auf
 dieselben Rollen):
 
 | Board (INFO) | Image-Art (CONFIG) | Gelistete Rollen |

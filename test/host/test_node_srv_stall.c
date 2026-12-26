@@ -1,5 +1,5 @@
 /*
- * The servo node's stall stop (firmware/node/main/node_srv_stall.c), with
+ * The servo node's stall stop (firmware/node/main/servo/node_srv_stall.c), with
  * the policy's stop (node_srv_policy.c) and the dispatch and the frame's
  * event (node_srv_frame.c).
  *

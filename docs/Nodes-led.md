@@ -33,7 +33,7 @@ of 500ms). With the 3.1% duty, the blue blink takes 0.16% of one
 channel's full current on average. The full current of a channel on this
 board is not measured, so the LED's current in mA is not measured either.
 
-The `led` task (`firmware/node/main/node_led.c`) steps the rules
+The `led` task (`firmware/node/main/board/node_led.c`) steps the rules
 (`shared/ncore/ncore_led.c`, under the host suite) every 25ms at priority
 1 and sends a frame only when the colour changes. A frame is 24 bits,
 30µs on the wire, sent by the RMT (Remote Control Transceiver) from one
