@@ -32,6 +32,7 @@ fact	docs/Building*.md	`rcbench-dial-0.24.0-rc1.bin`	an example of a release can
 fact	docs/C6.md	with panel firmware v0.24.1-rc6	the C6 update of 2026-12-18
 fact	docs/C6-de.md	mit der Panel-Firmware v0.24.1-rc6	the C6 update of 2026-12-18
 fact	docs/FirstRun.md docs/FirstRun-de.md help/content/*/updates.md	anel v0.24.1-rc6)	the C6 update of 2026-12-18
+fact	tools/changelog_changed.txt	0.24.1-rc7 | a266bdcc854da4fa	the pin of the released section corrected afterwards
 limit	docs/Problems.md	a release newer than `v0.24.1-rc6`	the first release with RECEIVER comes after it
 limit	docs/Problems-de.md	ein Release neuer als `v0.24.1-rc6`	the first release with RECEIVER comes after it
 limit	docs/Problems.md	Releases up to `v0.24.1-rc6` have	releases without a receiver input
