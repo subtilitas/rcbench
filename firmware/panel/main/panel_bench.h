@@ -65,14 +65,15 @@ extern uint32_t s_arm_gen;
  * @brief The throttle's ramp in proportion of travel per second; OUT_SPAN is
  *        full travel.
  *
- * Written by the render loop every frame, and by the control task once as it
- * starts (publish_throttle_ramp()), read by the control task; atomic.
+ * Written by app_main, once before the control task starts and by the render
+ * loop every frame (publish_throttle_ramp()), read by the control task;
+ * atomic.
  */
 extern atomic_uint s_throttle_ramp;
 
 /**
  * @brief Convert the Ramp limit setting and publish it for the control task;
- *        app_main, and control_setup() once as the control task starts.
+ *        app_main only, which owns the settings model.
  */
 void publish_throttle_ramp(void);
 

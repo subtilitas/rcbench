@@ -165,7 +165,7 @@ void control_setup(telemetry_sim_t *sim, bench_state_t *bench)
      */
     outputs_init(&s_out, now_ms());
     (void)outputs_set_role(&s_out, PANEL_CH_THROTTLE, OUT_ROLE_THROTTLE);
-    publish_throttle_ramp();
+    /* As app_main published it before this task was made. */
     (void)outputs_set_slew(&s_out, PANEL_CH_THROTTLE, panel_throttle_ramp());
     arming_init(&s_arm, now_ms(), HEARTBEAT_SETTLE_MS);
     /* And past the settle an arm waits for the far end's own word on the
@@ -991,7 +991,7 @@ static void arm_refused_say(cmd_verdict_t v, const char *line)
     case CMD_HELD:
         /* A pressed STOP stands: its reset releases it, not an arm, and
          * takes this alert back.  The latch stays as it is. */
-        s_stop_alert = control_alert_kept(TR(ALERT_STOP_HELD));
+        control_alert_keep(&s_stop_alert, TR(ALERT_STOP_HELD));
         break;
     case CMD_MOVED:
         /* Pressed for another output than SERVO's target is now: nothing
@@ -1059,7 +1059,7 @@ static __attribute__((noinline)) void arm_overtaken_say(
 {
     const ui_text_id_t say = cmd_say_arm(v, f, after);
     if (say == TX_ALERT_STOP_HELD) {
-        s_stop_alert = control_alert_kept(ui_tr(say));
+        control_alert_keep(&s_stop_alert, ui_tr(say));
     } else if (say != TX_COUNT) {
         control_alert(ui_tr(say));
     }

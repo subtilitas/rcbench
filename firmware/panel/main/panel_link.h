@@ -16,6 +16,7 @@
 #include "link_bringup.h"
 #include "link_host.h"
 #include "link_msg.h"
+#include "link_outage.h"
 #include "link_pages.h"
 #include "link_port.h"
 #include "panel_bench.h"
@@ -46,19 +47,12 @@ extern atomic_uint s_capabilities;
 extern link_bringup_t s_bring;
 
 /**
- * @brief When the link went, now_ms(); 0 while it is up.
+ * @brief The outage of the link: its number and when it began.
  *
  * Written by the control task, read by the render loop and the control task;
- * atomic.
+ * its members are atomics.
  */
-extern atomic_uint s_link_lost_ms;
-
-/**
- * @brief Whether the screen has had its turn for this outage.
- *
- * Set by the render loop, cleared by the control task; plain, no lock.
- */
-extern bool s_link_lost_shown;
+extern link_outage_t s_link_outage;
 
 /**
  * @brief Recoveries of this outage.

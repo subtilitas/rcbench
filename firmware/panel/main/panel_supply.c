@@ -660,7 +660,7 @@ static __attribute__((noinline)) bool on_counts(const panel_cmd_t *pc)
     switch (v) {
     case CMD_ON_HELD:
         /* Its reset releases a pressed STOP, and takes the alert back. */
-        s_stop_alert = control_alert_kept(TR(ALERT_STOP_HELD));
+        control_alert_keep(&s_stop_alert, TR(ALERT_STOP_HELD));
         break;
     case CMD_ON_UPDATE:
         /* The C6 radio's update ends in a restart of the panel, which
@@ -1152,12 +1152,11 @@ static void supply_link_alerts(void)
         control_alert(line);
     }
     if ((ev & SUPPLY_LINK_EV_WIRING_REFUSED) != 0u) {
-        s_wire_alert_gen = control_alert_numbered(TR(ALERT_PDMINI_PINS));
+        control_alert_keep(&s_wire_alert_gen, TR(ALERT_PDMINI_PINS));
         s_wire_alert_ev  = SUPPLY_LINK_EV_WIRING_REFUSED;
     }
     if ((ev & SUPPLY_LINK_EV_WIRING_LIVE) != 0u) {
-        s_wire_alert_gen = control_alert_numbered(
-            TR(ALERT_PDMINI_WIRING_LIVE));
+        control_alert_keep(&s_wire_alert_gen, TR(ALERT_PDMINI_WIRING_LIVE));
         s_wire_alert_ev  = SUPPLY_LINK_EV_WIRING_LIVE;
     }
     if ((ev & SUPPLY_LINK_EV_STUCK) != 0u) {
@@ -1191,7 +1190,7 @@ static void input_publish(void)
         char line[ALERT_MAX];
         snprintf(line, sizeof(line), TR(P5_IN_WHY), low / 1000u,
                  (low % 1000u) / 100u);
-        posted = control_alert_kept(line);
+        control_alert_keep(&posted, line);
     } else if (low == 0u && posted != 0u) {
         control_alert_withdraw(posted);
         posted = 0u;

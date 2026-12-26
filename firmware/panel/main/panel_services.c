@@ -390,6 +390,8 @@ void sense_link_alerts(void)
                                            : TR(ALERT_ENC_STRONG));
     }
     if ((ev & SENSE_LINK_EV_ENDS) != 0u) {
+        /* An earlier one the band may still show goes with this one. */
+        control_alert_withdraw(s_sense_setup_gen);
         s_sense_setup_gen = s_sense_alert_gen;
         s_sense_setup_ev  = ev;
     }
@@ -677,6 +679,8 @@ void tone_link_alerts(void)
         s_tone_alert_gen = control_alert_numbered(TR(ALERT_TONE_OVERRUN));
     }
     if ((ev & TONE_LINK_EV_SETUP) != 0u) {
+        /* An earlier one the band may still show goes with this one. */
+        control_alert_withdraw(s_tone_setup_gen);
         s_tone_setup_gen = s_tone_alert_gen;
         s_tone_setup_ev  = ev;
     }

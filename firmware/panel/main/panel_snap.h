@@ -208,18 +208,17 @@ static inline void control_done(const char *text)
 }
 
 /**
- * @brief control_alert(), and the number the slot gave it: the alert a
- *        caller takes back once its cause is over
- *        (ui_alert_slot_withdraw_over()).  Inlined for the same reason.
- *        Control task only.  The number is read once the lock is given back,
- *        and the logger task and the render loop post into the slot as well
- *        (control_alert()): a post between the two is the number returned.
- * @param text the alert
- * @return its number in the slot, never 0
+ * @brief Post an alert the caller takes back once its cause is over, and keep
+ *        its number (ui_alert_slot_post_kept()): the number of this post,
+ *        taken under the lock, whatever the logger task or the render loop
+ *        posts next.  Control task only.
+ * @param number the caller's record of the alert it keeps, 0 for none; takes
+ *               the new number, never 0
+ * @param text   the alert
  */
-__attribute__((always_inline)) static inline uint32_t
-control_alert_kept(const char *text)
+static inline void control_alert_keep(uint32_t *number, const char *text)
 {
-    control_alert(text);
-    return s_snap.alert.posted;
+    snap_lock();
+    ui_alert_slot_post_kept(&s_snap.alert, text, number);
+    snap_unlock();
 }

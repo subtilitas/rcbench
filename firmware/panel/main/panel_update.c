@@ -291,9 +291,7 @@ static void cu_give_back(void *ctx)
     s_cu_missed = false;
     /* The link-lost screen counts from here, not from the update's start:
      * the poll finds the IOmcu inside its LINK_LOST_SCREEN_MS. */
-    if (atomic_load(&s_link_lost_ms) != 0u) {
-        atomic_store(&s_link_lost_ms, now_ms());
-    }
+    link_outage_restart(&s_link_outage, now_ms());
 }
 
 /** @brief fw_cu_io_t.publish: into the snapshot, in one lock.

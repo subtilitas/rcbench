@@ -202,6 +202,7 @@ void panel_frame_loop(void)
     uint32_t last_stops = 0;
     uint32_t last_pressed = 0;
     uint32_t last_resets = 0;
+    uint32_t outage_shown = 0;   /* whose link-lost screen has had its turn */
     /* The contact breaks the reset's hold has answered. */
     unsigned stop_breaks_seen = atomic_load(&s_touch_breaks);
 
@@ -948,9 +949,9 @@ void panel_frame_loop(void)
          */
         const busfault_exit_t bf_exit = busfault_screen_take_exit();
         if (bf_exit != BUSFAULT_EXIT_NONE) {
-            if (bf_exit == BUSFAULT_EXIT_SIMULATION
-                && atomic_load(&s_link_lost_ms) != 0u) {
-                s_link_lost_shown = true;
+            const link_outage_view_t out = link_outage_read(&s_link_outage);
+            if (bf_exit == BUSFAULT_EXIT_SIMULATION && out.since_ms != 0u) {
+                outage_shown = out.number;
             }
             ui_router_goto(SCREEN_OVERVIEW);
         }
@@ -1019,16 +1020,15 @@ void panel_frame_loop(void)
          * An IOmcu offer on UPDATES under it stays unanswered: the next
          * link-up's check offers again.
          *
-         * The timestamp is read once and tested twice.  The control task
-         * clears it on the other core the moment the link answers, and a
-         * second read that caught the zero would test now_ms() - 0, the
-         * uptime, against LINK_LOST_SCREEN_MS: past 4000ms of uptime that
-         * passes, and the screen takes over on a link that is up.
+         * The outage is read once, its number and its time, and marked by
+         * the number read: the control task ends it on the other core the
+         * moment the link answers, and a mark that lands after that is the
+         * mark of an outage that is over (link_outage.h).
          */
-        const uint32_t lost_ms = atomic_load(&s_link_lost_ms);
+        const link_outage_view_t outage = link_outage_read(&s_link_outage);
         if (!armed && !cu_active && !supply_now && !supply_seen && !supply_live_or_coming()
-            && lost_ms != 0u && !s_link_lost_shown
-            && (uint32_t)(now_ms() - lost_ms) >= LINK_LOST_SCREEN_MS
+            && link_outage_due(&outage, outage_shown, now_ms(),
+                               LINK_LOST_SCREEN_MS)
             && ui_router_current() != SCREEN_SPLASH
             && ui_router_current() != SCREEN_BUSFAULT
             && ui_router_current() != SCREEN_WIFI
@@ -1045,7 +1045,7 @@ void panel_frame_loop(void)
             busfault_report_t r;
             link_lost_report(&r);
             busfault_screen_set(&r);
-            s_link_lost_shown = true;
+            outage_shown = outage.number;
             ui_router_goto(SCREEN_BUSFAULT);
         }
         /*

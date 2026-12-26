@@ -230,20 +230,14 @@ atomic_uint    s_capabilities;
 link_bringup_t s_bring;
 
 /*
- * When the link went, 0 while it is up.
+ * The outage of the link, numbered (link_outage.h).
  *
- * Atomic because the two ends are different tasks: the control task stamps
- * and clears it, and the render task reads it to decide whether to open the
- * diagnosis screen and to say how long the link has been down.  A plain
- * uint32_t read across those is a data race whatever the silicon does with an
- * aligned word, and copying it to a local does not make the load itself
- * defined.
- *
- * Relaxed ordering is enough.  Nothing is published through this timestamp:
- * it orders no other write, and every reader wants the value alone.
+ * Atomic because the two ends are different tasks: the control task begins
+ * and ends it, and the render task reads it to decide whether to open the
+ * diagnosis screen and to say how long the link has been down.  Which outage
+ * has had its screen is the render loop's own (panel_frame.c).
  */
-atomic_uint s_link_lost_ms;   /* when it went, 0 while it is up   */
-bool     s_link_lost_shown;   /* the screen has had its turn      */
+link_outage_t s_link_outage;
 /*
  * Two counts, because they answer two questions.  The per-outage one sits on
  * the screen beside "down N s" and says whether the recovery is working now;
@@ -1148,9 +1142,10 @@ void app_main(void)
     panel_start_report();
     /* The settings are loaded now: the supply screen takes its limits and
      * starts its set points from them, and both reach the control task's
-     * levels before that task exists. */
+     * levels before that task exists, as the throttle's ramp does. */
     supply_screen_settings_loaded();
     publish_supply_levels();
+    publish_throttle_ramp();
     /* The servo programmer's record of a write that a restart cut
      * short. */
     kst_record_load(false);

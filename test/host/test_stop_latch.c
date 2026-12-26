@@ -48,6 +48,7 @@
  * - null_is_harmless
  * - the_confirmation_is_read_every_50ms_while_asking
  * - the_stop_alert_leaves_the_band_when_the_reset_completes
+ * - no_alert_of_a_stop_outlasts_its_reset
  *
  * SPDX-License-Identifier: MIT
  */
@@ -1079,7 +1080,8 @@ static void band_frame(void)
 static void refuse_arm(void)
 {
     CHECK(arming_held(&a));
-    g_stop_alert = ui_alert_slot_post(&g_slot, ui_tr(TX_ALERT_STOP_HELD));
+    ui_alert_slot_post_kept(&g_slot, ui_tr(TX_ALERT_STOP_HELD),
+                            &g_stop_alert);
 }
 
 /** @brief One pass at @p t, then the STOP alert taken back once nothing
@@ -1167,6 +1169,48 @@ TEST_CASE(the_stop_alert_leaves_the_band_when_the_reset_completes)
     CHECK_EQ(one, 7u);
 }
 
+/*
+ * Two ARMs refused by one STOP, the first alert in the band and the second
+ * not yet taken by a frame when the reset completes: none of the two stays.
+ * One that is still waiting for its frame is replaced, and one alert of
+ * another cause posted between them is left as it is.
+ */
+TEST_CASE(no_alert_of_a_stop_outlasts_its_reset)
+{
+    ui_router_init();
+    memset(&g_slot, 0, sizeof(g_slot));
+    memset(&g_band, 0, sizeof(g_band));
+    g_stop_alert = 0u;
+    start(0u);
+    touch_stop(100u);
+    refuse_arm();
+    band_frame();
+    CHECK_STR_EQ(ui_router_alert(), ui_tr(TX_ALERT_STOP_HELD));
+    refuse_arm();
+    CHECK(ui_alert_slot_withdraw_over(&g_slot, &g_stop_alert, false));
+    band_frame();
+    CHECK(ui_router_alert() == NULL);
+
+    /* The second refusal shows as the first did, while the STOP stands. */
+    refuse_arm();
+    band_frame();
+    refuse_arm();
+    band_frame();
+    CHECK_STR_EQ(ui_router_alert(), ui_tr(TX_ALERT_STOP_HELD));
+    CHECK(ui_alert_slot_withdraw_over(&g_slot, &g_stop_alert, false));
+    band_frame();
+    CHECK(ui_router_alert() == NULL);
+
+    /* Another cause's alert behind the STOP's stays. */
+    refuse_arm();
+    band_frame();
+    (void)ui_alert_slot_post(&g_slot, "IOmcu disarmed");
+    CHECK(ui_alert_slot_withdraw_over(&g_slot, &g_stop_alert, false));
+    band_frame();
+    CHECK_STR_EQ(ui_router_alert(), "IOmcu disarmed");
+    ui_router_set_alert(NULL);
+}
+
 int main(void)
 {
     RUN(a_touch_latches_and_withholds_the_heartbeat);
@@ -1208,5 +1252,6 @@ int main(void)
     RUN(null_is_harmless);
     RUN(the_confirmation_is_read_every_50ms_while_asking);
     RUN(the_stop_alert_leaves_the_band_when_the_reset_completes);
+    RUN(no_alert_of_a_stop_outlasts_its_reset);
     return test_summary("stop_latch");
 }
