@@ -128,6 +128,8 @@ typedef enum {
     ESC_LINK_START_ARG,     /**< a NULL, or a page of no length that fits     */
     ESC_LINK_START_ERROR,   /**< an error since the hold that asked it: nothing
                                  starts                                       */
+    ESC_LINK_START_MOVED,   /**< the port the session was asked for is not the
+                                 one picked any more: nothing starts          */
 } esc_link_start_t;
 
 /** @brief How a request went. */

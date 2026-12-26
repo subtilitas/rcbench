@@ -1612,6 +1612,9 @@ bool sense_log_cols(log_cols_t *out);
 void tone_link_alerts(void);
 /** @brief Serve the TONE page, the phase tap; from poll_bench(). */
 void tone_link_service(void);
+/** @brief The PROG page left alone while a programmer has a port, by the link
+ *         modules as they stand now (prog_link_hold_by()).  Control task. */
+void prog_hold_look(void);
 void kst_commands(void);
 /** @brief One pass of the KST page's module; control task. */
 void kst_link_service(void);
@@ -2151,6 +2154,14 @@ extern atomic_uint s_arms_taken;
  *         prog_start_refused_upd(). */
 extern atomic_bool s_prog_open;
 /**
+ * @brief Whether the port a servo programmer's CONNECT was pressed for is no
+ *        longer SERVO's target: another port or board, or the bench's port on
+ *        another pin (order_target_moved()).  Control task.
+ * @param asked The CONNECT's port.
+ * @return true then: nothing is sent, the caller answers MOVED.
+ */
+bool prog_order_moved(const order_target_t *asked);
+/**
  * @brief A programmer session's start, judged against the updates: claims
  *        the start for the C6 radio update's gate, then refuses it with the
  *        band's alert while any update runs (panel_upd_refuses()).  Control
@@ -2531,6 +2542,10 @@ bool disarm_here(bool link_up);
  * @param link_up whether the link to the IOmcu answers
  * @param bench the bench sample
  */
+/** @brief A sweep the drain refused as its target moved, once: the SERVO
+ *         screen waits for no start then.  Render loop.
+ *  @return true once for each refusal */
+bool sweep_moved_take(void);
 void drain_commands(bool link_up, bench_state_t *bench);
 /**
  * @brief Count the ARMs drain_commands() dealt with in this pass as taken;

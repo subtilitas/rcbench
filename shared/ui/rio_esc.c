@@ -205,7 +205,7 @@ void rio_esc_esc_cmd(rio_esc_t *p, const rio_t *r, const rio_esc_in_t *in,
     switch (c->kind) {
     case ESC_PROG_CMD_OPEN:
         if (c->target != (uint16_t)(ESC_PROG_TARGET_NODE | in->esc_k)) {
-            a = ESC_LINK_START_ARG;
+            a = ESC_LINK_START_MOVED;   /* another port picked since */
         } else if (rio_esc_why(p, r, in, false) != RIO_ESC_OK) {
             a = ESC_LINK_START_BUSY;
         } else {
@@ -266,7 +266,7 @@ void rio_esc_yge_cmd(rio_esc_t *p, const rio_t *r, const rio_esc_in_t *in,
     switch (c->kind) {
     case YGE_PROG_CMD_OPEN:
         if (c->port != (uint8_t)(YGE_PROG_PORT_NODE + in->yge_k)) {
-            a = YGE_LINK_START_ARG;
+            a = YGE_LINK_START_MOVED;   /* another port picked since */
         } else if (rio_esc_why(p, r, in, true) != RIO_ESC_OK) {
             a = YGE_LINK_START_BUSY;
         } else {
@@ -540,20 +540,39 @@ void rio_esc_yge_feed(const rio_esc_pub_t *pub, yge_prog_feed_t *f)
     f->outcome = pub->yge_outcome;
 }
 
+/**
+ * @brief Whether an answer is newer than the one a feed carries.
+ * @param id   Its command's id; 0 none.
+ * @param have The feed's answer_id; 0 none.
+ * @return true then; the ids wrap at 2^32.
+ */
+static bool newer(uint32_t id, uint32_t have)
+{
+    return id != 0u && (have == 0u || (int32_t)(id - have) > 0);
+}
+
+void rio_esc_esc_answer(esc_prog_feed_t *f, uint32_t id, uint8_t answer)
+{
+    if (f != NULL && newer(id, f->answer_id)) {
+        f->answer_id = id;
+        f->answer = answer;
+    }
+}
+
+void rio_esc_yge_answer(yge_prog_feed_t *f, uint32_t id, uint8_t answer)
+{
+    if (f != NULL && newer(id, f->answer_id)) {
+        f->answer_id = id;
+        f->answer = answer;
+    }
+}
+
 void rio_esc_esc_refusal(esc_prog_feed_t *f, uint32_t id)
 {
-    if (f == NULL || id == 0u || (int32_t)(id - f->answer_id) <= 0) {
-        return;
-    }
-    f->answer_id = id;
-    f->answer = (uint8_t)ESC_LINK_START_BUSY;
+    rio_esc_esc_answer(f, id, (uint8_t)ESC_LINK_START_BUSY);
 }
 
 void rio_esc_yge_refusal(yge_prog_feed_t *f, uint32_t id)
 {
-    if (f == NULL || id == 0u || (int32_t)(id - f->answer_id) <= 0) {
-        return;
-    }
-    f->answer_id = id;
-    f->answer = (uint8_t)YGE_LINK_START_BUSY;
+    rio_esc_yge_answer(f, id, (uint8_t)YGE_LINK_START_BUSY);
 }

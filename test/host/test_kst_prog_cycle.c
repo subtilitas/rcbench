@@ -1041,6 +1041,26 @@ TEST_CASE(an_error_at_a_leave_after_a_write_still_gives_the_port_back)
     CHECK(msg() != KST_PROG_MSG_START + KST_LINK_START_ERROR);
 }
 
+/* CONNECT's port is another one by the time the control task carries it out:
+ * the page names it, the port is free, and the next CONNECT goes. */
+TEST_CASE(a_connect_whose_port_moved_says_so_and_the_next_one_goes)
+{
+    on_pd();
+    g_sup_on = false;
+    frames(5);
+    g_moved = true;
+    CHECK_EQ(kst_prog_connect(&g_p, CH), KST_PROG_MSG_NONE);
+    frames(300);
+    g_moved = false;
+    CHECK_EQ(msg(), KST_PROG_MSG_START + KST_LINK_START_MOVED);
+    CHECK(!g_sup_on);
+    CHECK_EQ(kst_port_state(&g_port), LINK_KST_PWM);
+    CHECK_EQ(kst_prog_state(&g_p), KST_PROG_PWM);
+    CHECK_EQ(kst_prog_connect(&g_p, CH), KST_PROG_MSG_NONE);
+    settle();
+    CHECK_EQ(msg(), KST_PROG_MSG_READ);
+}
+
 int main(void)
 {
     RUN(an_error_at_a_leave_after_a_write_still_gives_the_port_back);
@@ -1077,5 +1097,6 @@ int main(void)
     RUN(an_iomcu_below_4_30_cycles_without_the_wait_and_says_so);
     RUN(the_carriers_fixed_supply_cycles_at_connect_and_at_leave);
     RUN(only_a_leave_ended_in_pwm_is_counted);
+    RUN(a_connect_whose_port_moved_says_so_and_the_next_one_goes);
     return test_summary("kst_prog_cycle");
 }

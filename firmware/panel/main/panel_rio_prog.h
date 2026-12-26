@@ -73,12 +73,21 @@ void panel_rio_prog_esc_node(uint8_t esc_k, uint8_t yge_k, uint16_t bec);
 bool panel_rio_prog_esc_routes(bool yge, bool local_held);
 
 /**
- * @brief Any task: whether the KST and HITEC commands go to the node: a
- *        node target, or a KST or HITEC session holding a node port
- *        (rio_prog_routes()); an ESC wire or YGE session does not count.
+ * @brief Any task: the node port picked on the ESC wire or YGE page.
+ * @param yge The YGE page's.
+ * @return 1 to 9; 0 for a port of the bench.
+ */
+uint8_t panel_rio_prog_esc_k(bool yge);
+
+/**
+ * @brief Any task: whether the KST and HITEC commands go to the node: a KST
+ *        or HITEC session holds a node port, or the target is one and no
+ *        session holds the bench's (rio_prog_routes()); an ESC wire or YGE
+ *        session does not count.
+ * @param local A session started on the bench's IOmcu holds its port.
  * @return true then.
  */
-bool panel_rio_prog_routes(void);
+bool panel_rio_prog_routes(bool local);
 
 /**
  * @brief Control task, every pass: SET_HITEC_RX, the receive mode the node's

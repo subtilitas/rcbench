@@ -713,6 +713,7 @@ foreach(suite
     openyge_session
     openyge_session_write
     openyge_status
+    order_target
     out16
     out_copy
     out_dshot
@@ -985,6 +986,7 @@ foreach(suite
     servo_meter
     servo_move
     servo_name
+    servo_order_at
     servo_orig
     servo_orig_rand
     servo_page
@@ -2032,7 +2034,7 @@ foreach(suite servo_rudder_panel servo_rudder_steps servo_rudder_zero rudder_lay
         servo_rauto_kst servo_rauto_panel servo_rauto_hitec servo_rudder_flap
         rudder_flap_view servo_ready servo_rauto_seq servo_limrun_ready
         servo_limrun_seq servo_dial_runs menu_openers servo_test_ready servo_drive_ready
-        servo_ready_line servo_ready_tags servo_fed_gate servo_limit_hitec servo_drive_supply servo_power_view
+        servo_ready_line servo_ready_tags servo_order_at servo_fed_gate servo_limit_hitec servo_drive_supply servo_power_view
         servo_limit_hitec_stop servo_limit_panel servo_end_ask servo_run_power
         servo_family_pick hitec_series_row
         hitec_connect_grey kst_connect_grey kst_panel_frame kst_panel_limrun hitec_panel_frame prog5v_servo servo_supply prog5v_input prog5v_leave prog5v_leave_hitec servo_hub
@@ -2835,6 +2837,44 @@ rcbench_suite(servo_run_node_test)
 target_sources(test_servo_run_node_test PRIVATE servo_run_probe.c)
 target_include_directories(test_servo_run_node_test PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/../../shared/ui")
+# The panel's own tasks and the target an order was pressed for: the frame
+# and `blec` task's halves of the servo node's commands (panel_snode.c) on
+# the scripted node, the control task's drain (panel_arm.c), and its KST,
+# HITEC, ESC wire and YGE commands (panel_kst.c, panel_hitec.c, panel_esc.c,
+# panel_yge.c).  FreeRTOS and ESP-IDF are node_stub/ and panel_stub/; the
+# linker's --wrap takes the call each suite counts.
+set(PANEL_MAIN "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/panel/main")
+set(PANEL_PARTS "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/panel/components")
+foreach(suite panel_arm_order panel_prog_order panel_snode)
+    rcbench_suite(${suite})
+    target_include_directories(test_${suite} PRIVATE
+        "${CMAKE_CURRENT_SOURCE_DIR}/panel_stub"
+        "${CMAKE_CURRENT_SOURCE_DIR}/node_stub"
+        "${CMAKE_CURRENT_SOURCE_DIR}/../../shared/ui"
+        "${PANEL_MAIN}"
+        "${PANEL_PARTS}/board/include"
+        "${PANEL_PARTS}/fw_ota/include"
+        "${PANEL_PARTS}/storage/include"
+        "${PANEL_PARTS}/wifi_access/include")
+endforeach()
+target_sources(test_panel_arm_order PRIVATE
+    "${PANEL_MAIN}/panel_arm.c" panel_stub/panel_arm_stub.c)
+target_link_options(test_panel_arm_order PRIVATE -Wl,--wrap=servo_link_apply)
+target_sources(test_panel_prog_order PRIVATE
+    "${PANEL_MAIN}/panel_kst.c" "${PANEL_MAIN}/panel_hitec.c"
+    "${PANEL_MAIN}/panel_esc.c" "${PANEL_MAIN}/panel_yge.c"
+    panel_stub/panel_prog_stub.c)
+target_link_options(test_panel_prog_order PRIVATE
+    -Wl,--wrap=kst_link_start,--wrap=kst_link_abort
+    -Wl,--wrap=kst_link_readout
+    -Wl,--wrap=hitec_link_open,--wrap=hitec_link_close
+    -Wl,--wrap=hitec_link_abort,--wrap=hitec_link_readout
+    -Wl,--wrap=esc_link_open,--wrap=yge_link_open)
+target_sources(test_panel_snode PRIVATE "${PANEL_MAIN}/panel_snode.c")
+target_link_options(test_panel_snode PRIVATE
+    -Wl,--wrap=servo_screen_arm_refused,--wrap=servo_screen_sweep_refused
+    -Wl,--wrap=servo_screen_node_frame,--wrap=ui_router_set_alert
+    -Wl,--wrap=servo_node_runs_chan)
 # settings_lend(): a run's values in front of the person's.
 rcbench_suite(settings_lend)
 # The settings in NVS, on the keys of nvs_stub/.

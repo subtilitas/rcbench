@@ -50,6 +50,7 @@
 #include <stdint.h>
 
 #include "gfx.h"
+#include "order_target.h"
 #include "ready_sign.h"
 #include "servo_start_seq.h"
 #include "servo_test.h"
@@ -365,6 +366,13 @@ void svs_seq_started(bool ok, const char *why);
 void svs_seq_end(servo_test_abort_t why);
 /** @brief Whether a sequence is under way.  @return true while it is */
 bool svs_seq_busy(void);
+/** @brief Note the target as a start hold, its steps or a run begins; twice a
+ *         frame, after the touch. */
+void svs_order_follow(void);
+/** @brief The target a command posted now is for: the one a hold, its steps
+ *         or a run under way began on, else the one shown.
+ *  @return The target. */
+order_target_t svs_order_at(void);
 /** @brief The step under way as the hold and the state line name it:
  *         `START, STEP 3 OF 5: READ-BACK`.
  *  @param buf takes it @param n its size  @return @p buf; "" when none */

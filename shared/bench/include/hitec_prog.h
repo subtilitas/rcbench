@@ -155,6 +155,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "order_target.h"
 #include "hitec_card.h"
 #include "hitec_link.h"
 #include "hitec_reg.h"
@@ -385,6 +386,8 @@ typedef enum {
                                        started                            */
     HITEC_PROG_MSG_OFF_ASKED,     /**< a supply was asked off since the
                                        CONNECT: it stays off               */
+    HITEC_PROG_MSG_MOVED,         /**< the port changed since the CONNECT:
+                                       nothing started                     */
     HITEC_PROG_MSG_COUNT
 } hitec_prog_msg_id_t;
 
@@ -428,6 +431,8 @@ typedef struct {
                             hold that asked it (the feed's)                */
     uint32_t offs;     /**< supplies asked off, counted, as the CONNECT was
                             asked (the feed's)                             */
+    order_target_t at; /**< an OPEN: the port it was pressed for,
+                            as the feed names it (node, port, pin)         */
 } hitec_prog_cmd_t;
 
 /**
@@ -538,6 +543,9 @@ typedef struct {
     uint32_t offs;       /**< supplies asked off at the panel, counted: the
                               PD mini's output, PROG 5V, a servo node's
                               port and rail                                */
+    uint8_t  node;       /**< the port is a servo node's: 1 to 9 for S1 to S9,
+                              target then its programming port there; 0: the
+                              bench's                                      */
 } hitec_prog_feed_t;
 
 /** @brief The soft rules of an edit: bit n of a rule set is rule n. */

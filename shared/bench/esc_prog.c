@@ -355,6 +355,8 @@ void esc_prog_feed(esc_prog_t *p, const esc_prog_feed_t *f)
                                  ? ESC_PROG_MSG_NO_PAGE
                                  : f->answer == (uint8_t)ESC_LINK_START_ERROR
                                       ? start_cut(p)
+                                 : f->answer == (uint8_t)ESC_LINK_START_MOVED
+                                      ? ESC_PROG_MSG_MOVED
                                       : ESC_PROG_MSG_BUSY, 0u);
             }
         } else if ((uint32_t)(f->now_ms - p->wait_ms) >= ESC_PROG_CMD_WAIT_MS) {
@@ -663,6 +665,7 @@ void esc_prog_word_on_free(esc_prog_t *p)
     case ESC_PROG_MSG_DROPPED:
     case ESC_PROG_MSG_ERROR:
     case ESC_PROG_MSG_OFF_ASKED:
+    case ESC_PROG_MSG_MOVED:
         break;
     default:
         (void)esc_prog_say(p, ESC_PROG_MSG_NONE, 0u);

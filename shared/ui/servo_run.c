@@ -581,6 +581,7 @@ static void put_back(void)
 {
     const kept_t *k = &taken.kept;
     settings_lend_end();
+    s.order_on   = false;           /* the target is the person's again */
     s.trim_us    = k->trim_us;
     s.reverse    = k->reverse;
     s.test_hv    = k->test_hv;
@@ -660,6 +661,7 @@ servo_run_cfg_err_t servo_run_configure(const servo_run_cfg_t *c)
             return SERVO_RUN_CFG_HELD;
         }
     }
+    s.order_on    = false;          /* the target is the run's from here */
     taken.cfg     = *c;
     taken.own     = true;
     taken.giving  = false;

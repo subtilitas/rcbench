@@ -56,6 +56,12 @@ static uint8_t              s_hitec_answer;
 /** @brief The last HITEC command the node half's full queue lost, 0 none:
  *         answered BUSY in the node feed.  Control task only. */
 static uint32_t             s_node_refused;
+/** @brief The last OPEN whose port moved since its press, 0 none: answered
+ *         MOVED whichever board feeds the model.  Control task only. */
+static uint32_t             s_moved_id;
+/** @brief The session started last runs on the bench's IOmcu and holds its
+ *         port: what follows is the bench's.  Control task only. */
+static bool                 s_local;
 /** @brief Counts the outcomes handed out. */
 static uint32_t             s_hitec_outcomes;
 /** @brief The last outcome handed out. */
@@ -106,8 +112,23 @@ static void hitec_command(const hitec_prog_cmd_t *c)
         hitec_link_abort(&s_hitec_link);
         return;
     }
+    s_local = s_local || (c->kind == HITEC_PROG_CMD_OPEN
+                          && a == HITEC_LINK_START_OK);
     s_hitec_answer = (uint8_t)a;
     s_hitec_answer_id = c->id;
+}
+
+/**
+ * @brief Whether the servo node's half takes a command: an OPEN goes to the
+ *        board it was pressed for, everything else to the board of the
+ *        session.
+ * @param c The command.
+ * @return true then.
+ */
+static bool to_node(const hitec_prog_cmd_t *c)
+{
+    return c->kind == HITEC_PROG_CMD_OPEN ? c->at.node != 0u
+                                          : panel_rio_prog_routes(s_local);
 }
 
 /*
@@ -124,6 +145,7 @@ __attribute__((noinline)) void hitec_commands(void)
 {
     hitec_prog_cmd_t cmd;
 
+    s_local = s_local && hitec_taken();
     while (xQueueReceive(s_hitec_q, &cmd, 0) == pdTRUE) {
         if (cmd.kind != HITEC_PROG_CMD_ABORT
             && !hitec_prog_gate_claim(&s_hitec_gate, cmd.id)) {
@@ -131,7 +153,11 @@ __attribute__((noinline)) void hitec_commands(void)
              * and not answered. */
             continue;
         }
-        if (panel_rio_prog_routes()) {
+        if (cmd.kind == HITEC_PROG_CMD_OPEN && prog_order_moved(&cmd.at)) {
+            s_moved_id = cmd.id;
+            continue;
+        }
+        if (to_node(&cmd)) {
             /* A servo node port: the node half on the `rio` task takes it,
              * with its own gates (rio_prog.h).  One a full queue loses is
              * answered BUSY here (rio_prog_hitec_refusal()). */
@@ -262,7 +288,7 @@ __attribute__((noinline)) void hitec_publish(hitec_prog_feed_t *f)
         ++s_hitec_outcomes;
     }
     /* The node half's outcomes count on in the same counter. */
-    const bool node = panel_rio_prog_routes();
+    const bool node = panel_rio_prog_routes(s_local);
     panel_rio_prog_pub(&s_node_pub);
     if (s_node_pub.ht_outcomes != s_node_seen) {
         s_node_seen = s_node_pub.ht_outcomes;
@@ -273,12 +299,18 @@ __attribute__((noinline)) void hitec_publish(hitec_prog_feed_t *f)
     }
     if (node) {
         hitec_publish_node(f);
+        rio_prog_hitec_answer(f, s_moved_id, (uint8_t)HITEC_LINK_START_MOVED);
         return;
     }
     f->now_ms    = now_ms();
     hitec_link_readout(&s_hitec_link, &f->rd);
     f->answer_id = s_hitec_answer_id;
     f->answer    = s_hitec_answer;
+    f->node      = 0u;
+    /* An OPEN the node half refused as the target came back here, and one
+     * refused before either. */
+    rio_prog_hitec_answer(f, s_node_pub.ht_answer_id, s_node_pub.ht_answer);
+    rio_prog_hitec_answer(f, s_moved_id, (uint8_t)HITEC_LINK_START_MOVED);
     f->outcomes  = s_hitec_outcomes;
     f->outcome   = s_hitec_outcome;
     f->stopped   = arming_stopped(&s_arm);

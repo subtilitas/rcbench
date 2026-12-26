@@ -326,6 +326,7 @@ static void f_let_go(cmd_t *c) { ++c->f.now.lets_go; }
 static void f_reset(cmd_t *c) { ++c->f.now.resets; }
 static void f_error(cmd_t *c) { ++c->f.now.errors; }
 static void f_held(cmd_t *c) { c->f.held = true; }
+static void f_moved(cmd_t *c) { c->f.moved = true; }
 static void f_late(cmd_t *c) { c->f.node_off_late = true; }
 static void f_prog(cmd_t *c) { c->f.programming = true; }
 static void f_pass(cmd_t *c) { c->f.pass_ok = false; }
@@ -338,6 +339,7 @@ static void a_stop(cmd_t *c) { ++c->after.now.stops; }
 static void a_let_go(cmd_t *c) { ++c->after.now.lets_go; }
 static void a_reset(cmd_t *c) { ++c->after.now.resets; }
 static void a_error(cmd_t *c) { ++c->after.now.errors; }
+static void a_moved(cmd_t *c) { c->after.moved = true; }
 static void f_loss(cmd_t *c) { ++c->after.touch.now_gen; }
 static void f_notice(cmd_t *c) { ++c->after.touch.notice; }
 static void f_cancel(cmd_t *c) { c->after.cancelled = true; }
@@ -349,6 +351,7 @@ static const cmd_row_t k_cmd[] = {
     { f_reset,   CMD_STALE,         DRIVES },
     { f_error,   CMD_STALE,         DRIVES },
     { f_held,    CMD_HELD,          ARMS },
+    { f_moved,   CMD_MOVED,         DRIVES },
     { f_late,    CMD_NODE_OFF_LATE, ARMS },
     { f_prog,    CMD_PROGRAMMING,   ARMS },
     { f_pass,    CMD_PASS_OFF,      K(CMD_KIND_ARM_BANK) },
@@ -361,6 +364,7 @@ static const cmd_row_t k_cmd[] = {
     { a_let_go,  CMD_STALE,         ARMS },
     { a_reset,   CMD_STALE,         ARMS },
     { a_error,   CMD_STALE,         ARMS },
+    { a_moved,   CMD_MOVED,         ARMS },
     { f_loss,    CMD_TOUCH,         ARMS },
     { f_notice,  CMD_TOUCH,         ARMS },
     { f_cancel,  CMD_CANCELLED,     K(CMD_KIND_ARM_BANK) },
@@ -552,6 +556,10 @@ static ref_cmd_t ref_command(const cmd_facts_t *f, const cmd_after_t *a)
         r.v = CMD_HELD;
         return r;
     }
+    if (drives && f->moved) {
+        r.v = CMD_MOVED;
+        return r;
+    }
     if (arms && f->node_off_late) {
         r.v = CMD_NODE_OFF_LATE;
         return r;
@@ -587,6 +595,10 @@ static ref_cmd_t ref_command(const cmd_facts_t *f, const cmd_after_t *a)
             || f->asked.resets != a->now.resets
             || f->asked.errors != a->now.errors) {
             r.v = CMD_STALE;
+            return r;
+        }
+        if (a->moved) {
+            r.v = CMD_MOVED;
             return r;
         }
         if (!arm_watch_take_ok(a->touch.asked_gen, a->touch.now_gen,
@@ -632,6 +644,7 @@ TEST_CASE(a_command_is_judged_as_the_reference_judges_it)
         f.updating = (bits & 32u) != 0u;
         f.pairing = (bits & 64u) != 0u;
         f.no_meter = (bits & 128u) != 0u;
+        f.moved = one_in(16u);
         cmd_after_t a;
         memset(&a, 0, sizeof(a));
         a.now = f.now;
@@ -642,6 +655,7 @@ TEST_CASE(a_command_is_judged_as_the_reference_judges_it)
         }
         a.touch = touch_any();
         a.cancelled = one_in(4u);
+        a.moved = one_in(16u);
 
         /* As the glue asks: once, and again after the drain. */
         cmd_verdict_t v = cmd_judge(&f, NULL);

@@ -47,6 +47,13 @@ bool servo_cmd_stale(servo_pause_end_t *e, const servo_cmd_t *c)
     return false;
 }
 
+bool servo_cmd_targets(const servo_cmd_t *c)
+{
+    return c != NULL && !c->bank
+           && (c->kind == SERVO_CMD_ARM || c->kind == SERVO_CMD_POSITION
+               || c->kind == SERVO_CMD_CENTER || c->kind == SERVO_CMD_SWEEP);
+}
+
 bool servo_cmd_asks_release(const servo_cmd_t *c)
 {
     return c != NULL && !c->bank

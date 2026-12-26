@@ -134,6 +134,8 @@ typedef enum {
                                     a REBOOT with then_leave below 4.30   */
     KST_LINK_START_ERROR,      /**< an error since the tap or the hold that
                                     asked the session: nothing starts     */
+    KST_LINK_START_MOVED,      /**< the port the session was asked for is
+                                    not the target any more: nothing starts */
 } kst_link_start_t;
 
 /** @brief An operation as the screen asks for it. */

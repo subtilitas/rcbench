@@ -21,6 +21,7 @@
 #include "kst_sim.h"
 #include "kst_fake_card.h"
 
+#include "order_stamp.h"
 #include "servo_node_runs_rig.h"
 #include "node_ble_far.h"
 #include "node_iomcu_rig.h"
@@ -239,6 +240,7 @@ static inline void run_commands(void)
 {
     servo_cmd_t c;
     while (servo_screen_take(&c)) {
+        order_unmoved(&c);
         snl_range_t range = { false, 0u, 0u, 0u };
         snd_chan_t ch;
         if (servo_node_runs_chan(node_k, &ch) == SND_OK) {

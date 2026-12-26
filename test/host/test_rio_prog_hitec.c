@@ -59,6 +59,7 @@ static hitec_prog_cmd_t cmd(uint8_t kind, uint8_t port, uint32_t id)
     memset(&c, 0, sizeof c);
     c.kind = kind;
     c.port = port;
+    c.at = order_target(g_in.k, 0u);    /* pressed for the target */
     c.family = HITEC_D;
     c.drive = HITEC_DRIVE_PUSH_PULL;
     c.id = id;
@@ -156,7 +157,7 @@ TEST_CASE(open_is_refused_by_the_gates)
     g_in.k = 4u;
     CHECK_EQ(send(HITEC_PROG_CMD_OPEN, 0u, 4u), HITEC_LINK_START_BUSY);
     g_in.k = 3u;
-    CHECK_EQ(send(HITEC_PROG_CMD_OPEN, 2u, 5u), HITEC_LINK_START_ARG);
+    CHECK_EQ(send(HITEC_PROG_CMD_OPEN, 2u, 5u), HITEC_LINK_START_MOVED);
     CHECK_EQ(send(HITEC_PROG_CMD_STEP, 2u, 6u), HITEC_LINK_START_ARG);
     CHECK_EQ(send(99u, 0u, 7u), HITEC_LINK_START_ARG);
     rig_passes(50u);
@@ -352,6 +353,24 @@ TEST_CASE(an_open_asked_before_an_error_or_an_off_takes_no_port)
     }
 }
 
+/* S3 and S4 are both port 0 of the module: the port of the press tells them
+ * apart. */
+TEST_CASE(an_open_pressed_for_another_node_port_powers_nothing)
+{
+    bench();
+    rig_up();
+    rig_passes(10u);
+    hitec_prog_cmd_t c = cmd(HITEC_PROG_CMD_OPEN, 0u, 1u);
+    c.at = order_target(4u, 0u);
+    rio_prog_hitec_cmd(&g_rp, &g_r, &g_in, &c);
+    CHECK_EQ(g_rp.ht_answer, HITEC_LINK_START_MOVED);
+    CHECK_EQ(g_rp.ht_answer_id, 1u);
+    rig_passes(50u);
+    CHECK_EQ(g_hw.takes, 0u);
+    CHECK(!g_pub.held);
+    CHECK_EQ(send(HITEC_PROG_CMD_OPEN, 0u, 2u), HITEC_LINK_START_OK);
+}
+
 int main(void)
 {
     RUN(an_open_asked_before_an_error_or_an_off_takes_no_port);
@@ -364,5 +383,6 @@ int main(void)
     RUN(the_receive_mode_reaches_the_node_before_open);
     RUN(a_command_the_queue_lost_is_answered_busy);
     RUN(a_classic_open_is_refused_below_4_47);
+    RUN(an_open_pressed_for_another_node_port_powers_nothing);
     return test_summary("rio_prog_hitec");
 }

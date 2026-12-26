@@ -302,6 +302,9 @@ static inline void files_answer(void)
 
 /* ------------------------------------------------- the control task's half */
 
+/** @brief The control task answers an OPEN MOVED: its port is another one. */
+static bool g_moved;
+
 static inline void carry_out(const hitec_prog_cmd_t *c)
 {
     hitec_link_start_t a = HITEC_LINK_START_ARG;
@@ -309,6 +312,7 @@ static inline void carry_out(const hitec_prog_cmd_t *c)
     switch (c->kind) {
     case HITEC_PROG_CMD_OPEN:
         a = hitec_prog_cmd_late(c, g_errors, g_offs) ? HITEC_LINK_START_ERROR
+            : g_moved ? HITEC_LINK_START_MOVED
             : g_armed ? HITEC_LINK_START_BUSY
                     : hitec_link_open(&g_l, c->port, c->family, c->drive,
                                       c->id);

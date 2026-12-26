@@ -496,6 +496,7 @@ TEST_CASE(one_session_on_the_node_at_a_time)
     memset(&h, 0, sizeof h);
     h.kind = HITEC_PROG_CMD_OPEN;
     h.port = 0u;
+    h.at = order_target(g_in.k, 0u);
     h.id = 40u;
     rio_prog_hitec_cmd(&g_rp, &g_r, &g_in, &h);
     CHECK_EQ(g_rp.ht_answer, HITEC_LINK_START_BUSY);
@@ -828,6 +829,7 @@ TEST_CASE(a_connect_asked_before_an_error_or_an_off_starts_nothing)
         rig_passes(10u);
         kst_prog_cmd_t c = start_cmd(LINK_KST_OP_ENTER, 0u, 1u);
         c.req.session = true;
+        c.at = order_target(g_in.k, 0u);
         c.errors = g_in.errors;
         c.offs = g_in.offs;
         ++*count;
@@ -851,6 +853,37 @@ TEST_CASE(a_connect_asked_before_an_error_or_an_off_starts_nothing)
         ++*count;
         CHECK_EQ(outcome().kind, KST_LINK_OUT_DONE);
     }
+}
+
+/* S3 and S4 are both port 0 of the programmers' modules: only the port the
+ * CONNECT was pressed for tells them apart. */
+TEST_CASE(a_session_pressed_for_another_node_port_powers_nothing)
+{
+    fresh();
+    rig_up();
+    rig_passes(10u);
+    kst_prog_cmd_t c = start_cmd(LINK_KST_OP_ENTER, 0u, 1u);
+    c.req.session = true;
+    static const uint8_t k_other[] = { 0u, 4u };    /* the bench, S4 */
+    for (unsigned i = 0u; i < 2u; ++i) {
+        c.id = 1u + i;
+        c.at = order_target(k_other[i], 1u);
+        rio_prog_kst_cmd(&g_rp, &g_r, &g_in, &c);
+        CHECK_EQ(g_rp.kst_answer, KST_LINK_START_MOVED);
+        CHECK_EQ(g_rp.kst_answer_id, c.id);
+        rig_passes(100u);
+        CHECK(!g_supply.on);
+        CHECK(!g_pub.held);
+    }
+    c.id = 3u;
+    c.at = order_target(g_in.k, 0u);
+    rio_prog_kst_cmd(&g_rp, &g_r, &g_in, &c);
+    CHECK_EQ(g_rp.kst_answer, KST_LINK_START_OK);
+    CHECK_EQ(outcome().kind, KST_LINK_OUT_DONE);
+    /* The session's commands go to the node with the target moved off it,
+     * and to the bench while its session holds a port. */
+    CHECK(rio_prog_routes(0u, rio_prog_held(&g_rp), false));
+    CHECK(!rio_prog_routes(3u, false, true));
 }
 
 int main(void)
@@ -882,5 +915,6 @@ int main(void)
     RUN(the_claim_is_published_before_the_first_exchange);
     RUN(null_arguments);
     RUN(the_esc_halfs_hold_stays_through_the_servo_halfs_reads);
+    RUN(a_session_pressed_for_another_node_port_powers_nothing);
     return test_summary("rio_prog");
 }

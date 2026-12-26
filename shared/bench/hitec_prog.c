@@ -585,22 +585,18 @@ static void give_up(hitec_prog_t *p)
  */
 static void not_started(hitec_prog_t *p, unsigned answer)
 {
-    switch (answer) {
-    case HITEC_LINK_START_DOWN:
-        (void)say(p, HITEC_PROG_MSG_DOWN, 0u);
-        break;
-    case HITEC_LINK_START_NO_PAGE:
-        (void)say(p, HITEC_PROG_MSG_NO_PAGE, 0u);
-        break;
-    case HITEC_LINK_START_ERROR:
+    static const uint8_t k_msg[] = {
+        [HITEC_LINK_START_DOWN]    = HITEC_PROG_MSG_DOWN,
+        [HITEC_LINK_START_NO_PAGE] = HITEC_PROG_MSG_NO_PAGE,
+        [HITEC_LINK_START_BUSY]    = HITEC_PROG_MSG_BUSY,
+        [HITEC_LINK_START_MOVED]   = HITEC_PROG_MSG_MOVED,
+    };
+    if (answer == HITEC_LINK_START_ERROR) {
         (void)say(p, hpe_cut_by(p, HITEC_PROG_MSG_ERROR), 0u);
-        break;
-    case HITEC_LINK_START_BUSY:
-        (void)say(p, HITEC_PROG_MSG_BUSY, 0u);
-        break;
-    default:
+    } else if (answer < sizeof(k_msg) && k_msg[answer] != 0u) {
+        (void)say(p, (hitec_prog_msg_id_t)k_msg[answer], 0u);
+    } else {
         (void)say(p, HITEC_PROG_MSG_UNKNOWN, answer);
-        break;
     }
     give_up(p);
 }
@@ -1060,6 +1056,10 @@ hitec_prog_msg_id_t hitec_prog_connect(hitec_prog_t *p)
     c.port = p->port;
     c.family = p->series;
     c.drive = (uint8_t)HITEC_DRIVE_OPEN_DRAIN;
+    c.at = order_target(p->f.node, p->f.target);
+    if ((p->f.port_pin_known & (1u << p->port)) != 0u) {
+        c.at.pin = p->f.port_pin[p->port];
+    }
     p->st = ST_OPENING;
     send(p, &c);
     return HITEC_PROG_MSG_NONE;

@@ -482,6 +482,9 @@ UI_TEXT(NMOT_TWO_BOARDS, 94,
 UI_TEXT(NMOT_MOVED, 94,
     "NO ARM: THE MOTOR OUTPUTS CHANGED SINCE THE PRESS, SEE TARGET: HOLD ARM AGAIN",
     "KEIN ARM: MOTORAUSGÄNGE SEIT DEM DRUCK GEÄNDERT. SIEH ZIEL AN, DANN HALTE ARM")
+UI_TEXT(ORDER_MOVED, 94,
+    "REFUSED: THE SERVO PORT CHANGED SINCE THE PRESS. CHECK PORT, THEN PRESS AGAIN",
+    "ABGELEHNT: SERVOPORT SEIT DEM DRUCK GEÄNDERT. PRÜFE PORT, DRÜCKE DANN NOCH EINMAL")
 UI_TEXT(NMOT_POLES, 94,
     "NO ARM YET: THE SERVO NODE HAS NOT TAKEN THE MOTOR'S POLE COUNT. WAIT, HOLD ARM AGAIN",
     "NOCH KEIN ARM: SERVO MODUL HAT DIE POLZAHL NICHT ÜBERNOMMEN. WARTE, DANN HALTE ARM")
@@ -11975,6 +11978,9 @@ UI_TEXT(PROG_ST_ERROR, 100,
 UI_TEXT(PROG_ST_OFF, 100,
     "The supply was switched off after CONNECT and stays off. Connect again.",
     "Versorgung nach VERBINDEN ausgeschaltet, sie bleibt aus. Verbinde noch einmal.")
+UI_TEXT(PROG_ST_MOVED, 100,
+    "The port changed after CONNECT, nothing started. Check PORT, then connect again.",
+    "Der Port hat sich nach VERBINDEN geändert, nichts startete. Prüfe PORT, verbinde neu.")
 UI_TEXT(KP_ST_BUSY, 116,
     "Another step is still running: wait for its end.",
     "Ein anderer Schritt läuft noch: Warte, bis er endet.")

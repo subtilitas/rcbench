@@ -165,6 +165,10 @@ static void esc_not_back_alert(void)
  *         answered BUSY in the node feed.  Control task only. */
 static uint32_t s_node_refused;
 
+/** @brief The last OPEN whose port was not the one picked any more, 0 none:
+ *         answered MOVED whichever board feeds the model.  Control task only. */
+static uint32_t s_moved_id;
+
 /**
  * @brief Hand a command to the node half (panel_rio_prog.h) when it is the
  *        node's: an OPEN of a servo node port (ESC_PROG_TARGET_NODE), any
@@ -173,13 +177,20 @@ static uint32_t s_node_refused;
  *        an update under way, its bench armed) goes answered BUSY.  A full
  *        queue loses it: it is answered BUSY in the node feed.
  * @param c The command.
- * @return true when the node half took it.
+ * @return true when the node half took it, or its port moved and it is
+ *         answered MOVED here.
  */
 static bool esc_node_command(const esc_prog_cmd_t *c)
 {
     const bool open = c->kind == ESC_PROG_CMD_OPEN;
     const bool node = open ? (c->target & ESC_PROG_TARGET_NODE) != 0u
                            : panel_rio_prog_esc_routes(false, esc_taken());
+    if (open && (node ? (uint8_t)(c->target & 0xFFu) : 0u)
+                    != panel_rio_prog_esc_k(false)) {
+        /* Pressed for another port than the page's pick is now. */
+        s_moved_id = c->id;
+        return true;
+    }
     if (!node) {
         return false;
     }
@@ -337,6 +348,7 @@ __attribute__((noinline)) void esc_publish(esc_prog_feed_t *f)
          * node's. */
         rio_esc_esc_feed(&s_node_pub, f);
         rio_esc_esc_refusal(f, s_node_refused);
+        rio_esc_esc_answer(f, s_moved_id, (uint8_t)ESC_LINK_START_MOVED);
         f->outcomes = s_esc_outcomes;
         f->outcome = s_esc_outcome;
         f->armed = outputs_armed(&s_out) || panel_rio_prog_node_armed();
@@ -346,6 +358,7 @@ __attribute__((noinline)) void esc_publish(esc_prog_feed_t *f)
     f->image = *esc_link_image(&s_esc_link);
     f->answer_id = s_esc_answer_id;
     f->answer = s_esc_answer;
+    rio_esc_esc_answer(f, s_moved_id, (uint8_t)ESC_LINK_START_MOVED);
     f->outcomes = s_esc_outcomes;
     f->outcome = s_esc_outcome;
     f->armed = outputs_armed(&s_out);

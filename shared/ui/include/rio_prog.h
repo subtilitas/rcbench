@@ -233,8 +233,9 @@ bool rio_prog_classic_ok(const rio_prog_t *p);
 /**
  * @brief Carry out one command of the KST model on the node's page.  A
  *        START that takes a port (ENTER, REBOOT) is answered BUSY unless
- *        rio_prog_why() reads OK, and one on another port than the
- *        target's is answered ARG; nothing is sent then.
+ *        rio_prog_why() reads OK, a session's start pressed for another port
+ *        than the target's of now MOVED, and any other one on another port
+ *        ARG; nothing is sent then.
  * @param p  The module.
  * @param r  The context.
  * @param in What the other tasks say.
@@ -245,8 +246,9 @@ void rio_prog_kst_cmd(rio_prog_t *p, const rio_t *r, const rio_prog_in_t *in,
 
 /**
  * @brief Carry out one command of the HITEC model on the node's page.  An
- *        OPEN is answered BUSY unless rio_prog_why() reads OK, and one on
- *        another port than the target's ARG.
+ *        OPEN pressed for another port than the target's of now is answered
+ *        MOVED, one while rio_prog_why() does not read OK BUSY, and any other
+ *        command for another port ARG.
  * @param p  The module.
  * @param r  The context.
  * @param in What the other tasks say.
@@ -275,15 +277,18 @@ void rio_prog_busy(rio_prog_t *p, bool hitec, uint32_t id);
 void rio_prog_pass(rio_prog_t *p, rio_t *r, const rio_prog_in_t *in);
 
 /**
- * @brief Whether the KST and HITEC models' commands go to this module: SERVO's
- *        target is a node port, or a KST or HITEC session holds one.  An ESC
- *        wire or YGE session on the node (rio_esc.h) never routes them: a
- *        local KST or HITEC session open beside it keeps its own IOmcu.
+ * @brief Whether the KST and HITEC models' commands go to this module.  A
+ *        session keeps the board that took its start: its ABORT, CLOSE and
+ *        steps reach it wherever SERVO's target is by then.  With no session
+ *        the target decides.  An ESC wire or YGE session on the node
+ *        (rio_esc.h) never routes them.
  * @param k          SERVO's target's node port, 0 a local target.
  * @param servo_held rio_prog_held() of this module, not the ESC half's.
+ * @param local      A session of the model started on the bench's IOmcu and
+ *                   holds its port.
  * @return true then.
  */
-bool rio_prog_routes(uint8_t k, bool servo_held);
+bool rio_prog_routes(uint8_t k, bool servo_held, bool local);
 
 /**
  * @brief One exchange on the node's IOmcu through the tunnel: a write of
@@ -350,6 +355,22 @@ void rio_prog_kst_begin(const rio_prog_pub_t *pub, kst_prog_feed_t *f);
  * @param id The refused command's id; 0 none.
  */
 void rio_prog_hitec_refusal(hitec_prog_feed_t *f, uint32_t id);
+
+/**
+ * @brief An answer from beside the feed's own: the other board's half, or the
+ *        control task's refusal of a session whose port moved.  It counts
+ *        while its command is newer than the feed's.
+ * @param f      The feed, filled.  @param id The command's id; 0 none.
+ * @param answer kst_link_start_t.
+ */
+void rio_prog_kst_answer(kst_prog_feed_t *f, uint32_t id, uint8_t answer);
+
+/**
+ * @brief rio_prog_kst_answer() for the HITEC model.
+ * @param f      The feed, filled.  @param id The command's id; 0 none.
+ * @param answer hitec_link_start_t.
+ */
+void rio_prog_hitec_answer(hitec_prog_feed_t *f, uint32_t id, uint8_t answer);
 
 /**
  * @brief The HITEC model's link fields from a publication, as

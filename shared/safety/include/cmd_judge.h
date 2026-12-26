@@ -145,6 +145,9 @@ typedef struct {
     cmd_counts_t asked;       /**< the counts it was asked under             */
     cmd_counts_t now;         /**< the counts now                            */
     arming_owner_t owner;     /**< who armed the bench, for a DISARM         */
+    bool         moved;       /**< the target is another one than at the
+                                   press (order_target_moved()); counts for
+                                   a drive as well                           */
     bool         held;        /**< a pressed STOP stands                     */
     bool         node_off_late; /**< an output of the servo node can be on,
                                      its OFF not taken                       */
@@ -167,6 +170,7 @@ typedef struct {
 typedef struct {
     cmd_counts_t now;       /**< the counts after the drain                  */
     cmd_touch_t  touch;     /**< the touch stream                            */
+    bool         moved;     /**< the target is another one than at the press */
     bool         cancelled; /**< the receiver ended this ARM while it waited
                                  (rx_cancelled())                            */
 } cmd_after_t;
@@ -179,6 +183,7 @@ typedef enum {
     CMD_STALE,         /**< a stop, a let-go, a reset or an error came after
                             it, before the drain or in it                    */
     CMD_HELD,          /**< a pressed STOP stands                            */
+    CMD_MOVED,         /**< the target changed since the press               */
     CMD_NODE_OFF_LATE, /**< the servo node's OFF is not taken                */
     CMD_PROGRAMMING,   /**< a programmer holds a port                        */
     CMD_PASS_OFF,      /**< RECEIVER's ARM: the pass-through went off        */
@@ -205,7 +210,8 @@ bool cmd_kind_arms(cmd_kind_t kind);
  * What drives is out of date once a stop, a let-go, a STOP's reset or an
  * error came after it was asked: an ARM would clear that stop's latch, a
  * position or a throttle would put back what was let go of, and an error
- * leaves every output off until a command given after it.  What drives
+ * leaves every output off until a command given after it.  Nor does it go
+ * to another target than the one it was pressed for.  What drives
  * nothing is never out of date.  An ARM is held to the bench as well, and,
  * once everything has passed, to the bench after a drain of the touch
  * driver's queue: no ARM goes without cmd_after_t, whose counts are

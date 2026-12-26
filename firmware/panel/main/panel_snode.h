@@ -27,8 +27,11 @@
 #include "srv_node.h"
 
 /**
- * @brief Frame task: a command of the SERVO screen.  With a node port as
- *        the target it is queued for the node; a sweep too fast for a node
+ * @brief Frame task: a command of the SERVO screen.  Pressed for
+ *        a node port (servo_cmd_t at) it is queued for the node, whatever the
+ *        target is by now; the `blec` task refuses an ARM or a drive whose
+ *        target moved.  A DISARM is queued as well while a run on the node
+ *        or an order for it lives.  A sweep too fast for a node
  *        port is refused here with its line.  It carries the touch
  *        stream's stamps as a local command does: the `blec` task refuses
  *        an ARM the stream has invalidated since (snl_touch_ok()).
@@ -37,8 +40,8 @@
  * @param consumed The last touch event it took.
  * @param seq      panel_srv_stop_seq() before the command was asked: an ARM
  *                 is refused when it has moved.
- * @return true when it is the node's alone; false for a local target and
- *         for a DISARM, which the control task takes as well.
+ * @return true when it is the node's alone; false for one pressed for the
+ *         bench and for a DISARM, which the control task takes as well.
  */
 bool panel_snode_route(const servo_cmd_t *sv, uint32_t loss_gen,
                        uint32_t consumed, uint32_t seq);

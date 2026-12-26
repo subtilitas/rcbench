@@ -451,7 +451,8 @@ void panel_frame_loop(void)
             sensors_rows_set_i228((sens_part_t)atomic_load(&s_sense_i228));
             sensors_rows_set_limits((uint16_t)atomic_load(&s_sense_limits));
             servo_screen_set_position_ms(servo_link_position_ms());
-            if (servo_link_take_sweep_refused()) {
+            const bool moved = sweep_moved_take();
+            if (servo_link_take_sweep_refused() || moved) {
                 servo_screen_sweep_refused();
             }
             uint16_t pause_seq = 0u;
@@ -1088,8 +1089,11 @@ void panel_frame_loop(void)
          * the card, by the logger task (panel_sbk.h).  ARMED as the flash
          * save's gate reads it, now: an ARM the router queued this frame,
          * or an arm waiting, refuses a load that arrives in it, which the
-         * ARMED of the frame's start would let through. */
-        panel_sbk_frame(committed, arm_live_or_coming());
+         * ARMED of the frame's start would let through.  A run on a servo
+         * node port counts as ARMED: a file's target would take the screen
+         * off the port that drives. */
+        panel_sbk_frame(committed,
+                        arm_live_or_coming() || panel_snode_watched());
         /* And PLANE's card requests, by the same task (panel_plane.h). */
         panel_plane_frame();
         /* A save the IOmcu's flash failed is asked for again with SAVE, and

@@ -424,6 +424,24 @@ TEST_CASE(an_off_before_the_entry_switches_nothing_on)
     until(HITEC_PROG_PWM);
 }
 
+/* CONNECT's port is another one by the time the control task carries it out:
+ * the page names it, the port is free, and the next CONNECT goes. */
+TEST_CASE(a_connect_whose_port_moved_says_so_and_the_next_one_goes)
+{
+    rig_at(SUPPLY_READY, false);
+    servo_d485();
+    g_moved = true;
+    CHECK_EQ(hitec_prog_connect(model()), HITEC_PROG_MSG_NONE);
+    prun(2000u);
+    g_moved = false;
+    CHECK_EQ(msg(), HITEC_PROG_MSG_MOVED);
+    CHECK_EQ(g_hw.ons, 0u);
+    CHECK_EQ(hitec_prog_state(model()), HITEC_PROG_PWM);
+    CHECK(!hitec_prog_holds_port(model()));
+    connected();
+    CHECK_EQ(msg(), HITEC_PROG_MSG_READ);
+}
+
 int main(void)
 {
     RUN(an_error_or_an_off_after_the_tap_opens_no_port);
@@ -441,5 +459,6 @@ int main(void)
     RUN(an_arm_asked_while_the_port_is_held_refuses_read_all);
     RUN(a_transaction_that_never_ends_is_ended_and_the_port_stays_held);
     RUN(only_a_leave_ended_in_pwm_is_counted);
+    RUN(a_connect_whose_port_moved_says_so_and_the_next_one_goes);
     return test_summary("hitec_prog_safe");
 }

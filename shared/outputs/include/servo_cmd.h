@@ -15,6 +15,8 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "order_target.h"
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -146,7 +148,21 @@ typedef struct {
      *        while the screen's output is an S.BUS slot; 0 otherwise
      *        (servo_link_sbus()).  Set when the command is taken. */
     uint8_t          sbus_id;
+    /** @brief The output the command was pressed for.  The task that takes an
+     *         ARM or a drive compares it with the target of then
+     *         (servo_cmd_targets()) and refuses it on another one. */
+    order_target_t   at;
 } servo_cmd_t;
+
+/**
+ * @brief Whether a command goes only to the target it was pressed for: an ARM,
+ *        a position, CENTER and a sweep.  A DISARM, a RELEASE and a HOLD let
+ *        go of or stop what is on and are never refused for a target; a
+ *        command with `bank` set is for the standard outputs in any case.
+ * @param c The command. NULL is refused.
+ * @return true when it is one of them.
+ */
+bool servo_cmd_targets(const servo_cmd_t *c);
 
 /** @brief What became of a frame rate the panel wrote to the SERVO page. */
 typedef enum {

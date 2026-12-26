@@ -185,6 +185,8 @@ typedef enum {
                                      started                                 */
     ESC_PROG_MSG_OFF_ASKED,     /**< a supply was asked off since the CONNECT:
                                      it stays off                            */
+    ESC_PROG_MSG_MOVED,         /**< the port changed since the CONNECT: nothing
+                                     started                                 */
 } esc_prog_msg_t;
 
 /** @brief What CONNECT asks. */

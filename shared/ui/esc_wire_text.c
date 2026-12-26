@@ -196,6 +196,8 @@ const char *ewp_msg_text(esc_prog_msg_t m, uint16_t d)
         return TR(PROG_ST_ERROR);
     case ESC_PROG_MSG_OFF_ASKED:
         return TR(PROG_ST_OFF);
+    case ESC_PROG_MSG_MOVED:
+        return TR(PROG_ST_MOVED);
     case ESC_PROG_MSG_HELD:
         return TR(EW_MSG_HELD);
     case ESC_PROG_MSG_RANGE:

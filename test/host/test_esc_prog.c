@@ -20,6 +20,7 @@ static uint8_t g_answer;
 static uint32_t g_outcomes;
 static esc_link_outcome_t g_out;
 static bool g_stopped;
+static bool g_moved;           /* the OPEN's port is another one by now */
 static uint32_t g_errors;     /* the panel's errors, counted */
 static uint32_t g_offs;       /* supplies asked off, counted */
 static bool g_armed;
@@ -39,7 +40,8 @@ static void carry_out(const esc_prog_cmd_t *c)
     }
     switch (c->kind) {
     case ESC_PROG_CMD_OPEN:
-        a = esc_link_open(&g_l, c->target, c->id);
+        a = g_moved ? ESC_LINK_START_MOVED
+                    : esc_link_open(&g_l, c->target, c->id);
         break;
     case ESC_PROG_CMD_ENTER:
         a = esc_link_enter(&g_l, &c->power, c->id);
@@ -775,6 +777,23 @@ TEST_CASE(an_off_after_the_first_read_is_not_the_connects)
     CHECK_EQ(esc_prog_message(&g_m, NULL), ESC_PROG_MSG_SUPPLY);
 }
 
+/* CONNECT's port is another one by the time the control task carries it out:
+ * the page names it, the port is free, and the next CONNECT goes. */
+TEST_CASE(a_connect_whose_port_moved_says_so_and_the_next_one_goes)
+{
+    rig_up();
+    model_up();
+    g_moved = true;
+    CHECK_EQ(esc_prog_connect(&g_m, &k_conn), ESC_PROG_MSG_NONE);
+    model_run(2000u);
+    g_moved = false;
+    CHECK_EQ(esc_prog_message(&g_m, NULL), ESC_PROG_MSG_MOVED);
+    CHECK(!esc_prog_connecting(&g_m));
+    CHECK(!g.v.asked_on);
+    CHECK_EQ(esc_prog_connect(&g_m, &k_conn), ESC_PROG_MSG_NONE);
+    CHECK(esc_prog_connecting(&g_m));
+}
+
 int main(void)
 {
     RUN(an_off_after_the_first_read_is_not_the_connects);
@@ -795,5 +814,6 @@ int main(void)
     RUN(a_second_session_has_its_own_backup);
     RUN(a_stop_between_the_steps_starts_no_entry);
     RUN(the_screenshot_waits_for_the_page);
+    RUN(a_connect_whose_port_moved_says_so_and_the_next_one_goes);
     return test_summary("esc_prog");
 }

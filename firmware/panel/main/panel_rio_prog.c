@@ -273,6 +273,9 @@ static void claim(void *ctx, bool held)
     (void)ctx;
     atomic_store(&s_held,
                  held || rio_prog_held(&s_rp) || rio_esc_held(&s_re));
+    /* A session just started is the node's from here: an ABORT sent while
+     * its first exchange runs reaches it with the target moved. */
+    atomic_store(&s_servo_held, rio_prog_held(&s_rp));
 }
 
 void panel_rio_prog_start(void)
@@ -351,12 +354,17 @@ void panel_rio_prog_rx(uint8_t mode)
     atomic_store(&s_rx, (unsigned)mode);
 }
 
-bool panel_rio_prog_routes(void)
+uint8_t panel_rio_prog_esc_k(bool yge)
+{
+    return (uint8_t)atomic_load(yge ? &s_yge_k : &s_esc_k);
+}
+
+bool panel_rio_prog_routes(bool local)
 {
     /* The servo programmers' own hold: an ESC wire or YGE session on the
      * node leaves a local KST or HITEC session on its IOmcu. */
     return rio_prog_routes((uint8_t)atomic_load(&s_k),
-                           atomic_load(&s_servo_held));
+                           atomic_load(&s_servo_held), local);
 }
 
 bool panel_rio_prog_held(void)

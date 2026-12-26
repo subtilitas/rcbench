@@ -669,6 +669,7 @@ static const int16_t k_lines[HITEC_PROG_MSG_COUNT][2] = {
     [HITEC_PROG_MSG_STOPPED]       = { TX_HP_ST_STOPPED, -1 },
     [HITEC_PROG_MSG_ERROR]         = { TX_PROG_ST_ERROR, -1 },
     [HITEC_PROG_MSG_OFF_ASKED]     = { TX_PROG_ST_OFF, -1 },
+    [HITEC_PROG_MSG_MOVED]         = { TX_PROG_ST_MOVED, -1 },
     [HITEC_PROG_MSG_ABORTED]       = { TX_HP_ABORTED, -1 },
     [HITEC_PROG_MSG_CLEARED]       = { TX_HP_CLEARED, -1 },
     [HITEC_PROG_MSG_UNSAFE]        = { TX_HP_UNSAFE, TX_HP_UNSAFE_2 },
@@ -748,7 +749,7 @@ static const int16_t k_lines[HITEC_PROG_MSG_COUNT][2] = {
     [HITEC_PROG_MSG_FIND_HALT]     = { TX_HP_FIND_HALT, -1 },
     [HITEC_PROG_MSG_FIND_NEAR]     = { -1, -1 },
 };
-_Static_assert(HITEC_PROG_MSG_OFF_ASKED + 1 == HITEC_PROG_MSG_COUNT,
+_Static_assert(HITEC_PROG_MSG_MOVED + 1 == HITEC_PROG_MSG_COUNT,
                "k_lines has a row for every message");
 
 /**

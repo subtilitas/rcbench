@@ -112,6 +112,10 @@ static void yge_command(const yge_prog_cmd_t *c)
  *         answered BUSY in the node feed.  Control task only. */
 static uint32_t s_node_refused;
 
+/** @brief The last OPEN whose port was not the one picked any more, 0 none:
+ *         answered MOVED whichever board feeds the model.  Control task only. */
+static uint32_t s_moved_id;
+
 /**
  * @brief Hand a command to the node half (panel_rio_prog.h) when it is the
  *        node's: an OPEN of a servo node port (YGE_PROG_IS_NODE()), any
@@ -120,13 +124,20 @@ static uint32_t s_node_refused;
  *        an update under way, its bench armed) goes answered BUSY.  A full
  *        queue loses it: it is answered BUSY in the node feed.
  * @param c The command.
- * @return true when the node half took it.
+ * @return true when the node half took it, or its port moved and it is
+ *         answered MOVED here.
  */
 static bool yge_node_command(const yge_prog_cmd_t *c)
 {
     const bool open = c->kind == YGE_PROG_CMD_OPEN;
     const bool node = open ? YGE_PROG_IS_NODE(c->port)
                            : panel_rio_prog_esc_routes(true, yge_taken());
+    if (open && (node ? (uint8_t)(c->port - YGE_PROG_PORT_NODE) : 0u)
+                    != panel_rio_prog_esc_k(true)) {
+        /* Pressed for another port than the page's pick is now. */
+        s_moved_id = c->id;
+        return true;
+    }
     if (!node) {
         return false;
     }
@@ -297,6 +308,7 @@ __attribute__((noinline)) void yge_publish(yge_prog_feed_t *f)
          * node's. */
         rio_esc_yge_feed(&s_node_pub, f);
         rio_esc_yge_refusal(f, s_node_refused);
+        rio_esc_yge_answer(f, s_moved_id, (uint8_t)YGE_LINK_START_MOVED);
         f->outcomes = s_yge_outcomes;
         f->outcome = s_yge_outcome;
         f->stopped = arming_stopped(&s_arm);
@@ -307,6 +319,7 @@ __attribute__((noinline)) void yge_publish(yge_prog_feed_t *f)
     f->image = *yge_link_image(&s_yge_link);
     f->answer_id = s_yge_answer_id;
     f->answer = s_yge_answer;
+    rio_esc_yge_answer(f, s_moved_id, (uint8_t)YGE_LINK_START_MOVED);
     f->outcomes = s_yge_outcomes;
     f->outcome = s_yge_outcome;
     f->stopped = arming_stopped(&s_arm);

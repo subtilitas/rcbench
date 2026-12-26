@@ -201,6 +201,8 @@ typedef enum {
                                      started                                 */
     YGE_PROG_MSG_OFF_ASKED,     /**< a supply was asked off since the CONNECT:
                                      it stays off                            */
+    YGE_PROG_MSG_MOVED,         /**< the port changed since the CONNECT: nothing
+                                     started                                 */
 } yge_prog_msg_t;
 
 /** @brief What CONNECT asks. */

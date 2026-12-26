@@ -1,0 +1,207 @@
+/*
+ * The control task's drain (firmware/panel/main/panel_arm.c, the panel's own
+ * code) and the target a SERVO command was pressed for: the queue, the judge
+ * and what reaches servo_link_apply(), here a count of its calls.
+ *
+ * Cases:
+ * - a_command_with_the_target_unchanged_is_carried_out_in_the_same_pass
+ * - a_command_whose_target_moved_drives_nothing_and_says_so
+ * - a_target_that_moves_during_the_pump_refuses_the_arm
+ * - what_lets_go_is_carried_out_whatever_the_target_is
+ * - a_stop_after_the_press_refuses_without_the_targets_word
+ * - the_receivers_bank_names_no_target
+ *
+ * SPDX-License-Identifier: MIT
+ */
+#include <stdatomic.h>
+#include <string.h>
+
+#include "greatest.h"
+
+#include "panel.h"
+#include "port_ref.h"
+#include "servo_node_target.h"
+#include "settings.h"
+#include "ui_text.h"
+
+const link_port_t k_port = { 0 };
+
+static panel_cmd_t g_q[8];
+static unsigned    g_n;
+static unsigned    g_applied[SERVO_CMD_HOLD + 1];
+static int         g_move_to;   /* the target the pump finds, -1 none */
+
+int64_t esp_timer_get_time(void) { return 5000000; }
+
+BaseType_t xQueueReceive(QueueHandle_t q, void *item, TickType_t wait)
+{
+    (void)q;
+    (void)wait;
+    if (g_n == 0u) {
+        return pdFALSE;
+    }
+    memcpy(item, &g_q[0], sizeof g_q[0]);
+    --g_n;
+    memmove(&g_q[0], &g_q[1], g_n * sizeof g_q[0]);
+    return pdTRUE;
+}
+
+void control_pump(void)
+{
+    if (g_move_to >= 0) {
+        settings_set(SET_SERVO_TARGET, (float)(g_move_to));
+    }
+}
+
+void __wrap_servo_link_apply(servo_cmd_t c, bool link_up, uint32_t asked);
+void __wrap_servo_link_apply(servo_cmd_t c, bool link_up, uint32_t asked)
+{
+    (void)link_up;
+    (void)asked;
+    ++g_applied[c.kind];
+}
+
+static bench_state_t g_bench;
+
+static void bench(void)
+{
+    static telemetry_sim_t sim;
+    settings_init();
+    control_setup(&sim, &g_bench);
+    g_n = 0u;
+    g_move_to = -1;
+    memset(g_applied, 0, sizeof g_applied);
+    (void)sweep_moved_take();
+    s_snap.alert.pending = false;
+}
+
+/* A command of @p kind, pressed for SERVO's target as it is now. */
+static servo_cmd_t press(servo_cmd_kind_t kind)
+{
+    static uint32_t ask = 40u;
+    panel_cmd_t pc;
+    memset(&pc, 0, sizeof pc);
+    pc.kind = PANEL_CMD_SERVO;
+    pc.servo.kind = kind;
+    pc.servo.ask = ++ask;
+    pc.servo.at = servo_order_now(0u);
+    pc.stops = arming_stop_count(&s_arm);
+    g_q[g_n++] = pc;
+    return pc.servo;
+}
+
+/* The band's word for a moved target is posted. */
+static bool said_moved(void)
+{
+    return s_snap.alert.pending
+           && strcmp(s_snap.alert.text, TR(ORDER_MOVED)) == 0;
+}
+
+static const servo_cmd_kind_t k_drives[] = {
+    SERVO_CMD_ARM, SERVO_CMD_POSITION, SERVO_CMD_CENTER, SERVO_CMD_SWEEP,
+};
+#define DRIVES (sizeof k_drives / sizeof k_drives[0])
+
+TEST_CASE(a_command_with_the_target_unchanged_is_carried_out_in_the_same_pass)
+{
+    for (int t = 0; t <= (int)LINK_PG_PORTS_MAX; ++t) {
+        for (unsigned i = 0u; i < DRIVES; ++i) {
+            bench();
+            settings_set(SET_SERVO_TARGET, (float)t);
+            (void)press(k_drives[i]);
+            drain_commands(false, &g_bench);
+            CHECK_EQ(g_applied[k_drives[i]], 1u);
+            CHECK(!s_snap.alert.pending);
+            CHECK(!sweep_moved_take());
+        }
+    }
+}
+
+TEST_CASE(a_command_whose_target_moved_drives_nothing_and_says_so)
+{
+    /* Another port, the standard outputs, a servo node port. */
+    static const int k_to[] = { 2, 0, PORT_REF_TARGET_NODE_FIRST };
+    for (unsigned to = 0u; to < 3u; ++to) {
+        for (unsigned i = 0u; i < DRIVES; ++i) {
+            bench();
+            settings_set(SET_SERVO_TARGET, (float)1);
+            const servo_cmd_t c = press(k_drives[i]);
+            settings_set(SET_SERVO_TARGET, (float)(k_to[to]));
+            drain_commands(false, &g_bench);
+            CHECK_EQ(g_applied[k_drives[i]], 0u);
+            CHECK(said_moved());
+            CHECK_EQ(sweep_moved_take(),
+                     k_drives[i] == SERVO_CMD_SWEEP);
+            CHECK_EQ(arming_refused_ask(&s_arm) == c.ask,
+                     k_drives[i] == SERVO_CMD_ARM);
+        }
+    }
+}
+
+/* The render loop runs during the wait for the touch queue's drain. */
+TEST_CASE(a_target_that_moves_during_the_pump_refuses_the_arm)
+{
+    bench();
+    settings_set(SET_SERVO_TARGET, (float)1);
+    const servo_cmd_t c = press(SERVO_CMD_ARM);
+    g_move_to = 2;
+    drain_commands(false, &g_bench);
+    CHECK_EQ(g_applied[SERVO_CMD_ARM], 0u);
+    CHECK_EQ(arming_refused_ask(&s_arm), c.ask);
+    CHECK(said_moved());
+}
+
+TEST_CASE(what_lets_go_is_carried_out_whatever_the_target_is)
+{
+    static const servo_cmd_kind_t k_off[] = {
+        SERVO_CMD_DISARM, SERVO_CMD_RELEASE, SERVO_CMD_HOLD,
+    };
+    for (unsigned i = 0u; i < 3u; ++i) {
+        for (int to = 0; to <= PORT_REF_TARGET_NODE_LAST; ++to) {
+            bench();
+            settings_set(SET_SERVO_TARGET, (float)1);
+            (void)press(SERVO_CMD_POSITION);
+            (void)press(k_off[i]);
+            settings_set(SET_SERVO_TARGET, (float)to);
+            drain_commands(false, &g_bench);
+            CHECK_EQ(g_applied[k_off[i]], 1u);
+            CHECK_EQ(g_applied[SERVO_CMD_POSITION], to == 1 ? 1u : 0u);
+        }
+    }
+}
+
+TEST_CASE(a_stop_after_the_press_refuses_without_the_targets_word)
+{
+    bench();
+    settings_set(SET_SERVO_TARGET, (float)1);
+    const servo_cmd_t c = press(SERVO_CMD_ARM);
+    settings_set(SET_SERVO_TARGET, (float)2);
+    arming_stop(&s_arm);
+    drain_commands(false, &g_bench);
+    CHECK_EQ(g_applied[SERVO_CMD_ARM], 0u);
+    CHECK_EQ(arming_refused_ask(&s_arm), c.ask);
+    CHECK(!s_snap.alert.pending);
+}
+
+TEST_CASE(the_receivers_bank_names_no_target)
+{
+    bench();
+    settings_set(SET_SERVO_TARGET, (float)1);
+    (void)press(SERVO_CMD_ARM);
+    g_q[0].servo.bank = true;
+    settings_set(SET_SERVO_TARGET, (float)2);
+    drain_commands(false, &g_bench);
+    CHECK_EQ(g_applied[SERVO_CMD_ARM], 1u);
+    CHECK(!s_snap.alert.pending);
+}
+
+int main(void)
+{
+    RUN(a_command_with_the_target_unchanged_is_carried_out_in_the_same_pass);
+    RUN(a_command_whose_target_moved_drives_nothing_and_says_so);
+    RUN(a_target_that_moves_during_the_pump_refuses_the_arm);
+    RUN(what_lets_go_is_carried_out_whatever_the_target_is);
+    RUN(a_stop_after_the_press_refuses_without_the_targets_word);
+    RUN(the_receivers_bank_names_no_target);
+    return test_summary("panel_arm_order");
+}

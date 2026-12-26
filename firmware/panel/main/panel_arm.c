@@ -43,6 +43,7 @@
 #include "prog_link.h"
 #include "sense_link.h"
 #include "servo_link.h"
+#include "servo_node_target.h"
 #include "servo_source.h"
 #include "settings.h"
 #include "start_clear.h"
@@ -893,6 +894,29 @@ static cmd_counts_t cmd_counts_now(void)
     return c;
 }
 
+/** @brief A sweep refused as its target moved, not yet told to the screen. */
+static atomic_bool s_sweep_moved;
+
+bool sweep_moved_take(void)
+{
+    return atomic_exchange(&s_sweep_moved, false);
+}
+
+/**
+ * @brief Whether SERVO's target is another one than the command was pressed
+ *        for (servo_cmd_targets()), read now.
+ * @param pc The command.
+ * @return true then; false for every command that names no target.
+ */
+static bool servo_order_moved(const panel_cmd_t *pc)
+{
+    if (pc->kind != PANEL_CMD_SERVO || !servo_cmd_targets(&pc->servo)) {
+        return false;
+    }
+    const order_target_t now = servo_order_now(0u);
+    return order_target_moved(&pc->servo.at, &now);
+}
+
 /**
  * @brief A command and the bench as it is now, for cmd_judge(): read one
  *        after the other in the judge's order, an ARM's part for an ARM
@@ -909,6 +933,7 @@ static cmd_facts_t cmd_facts(const panel_cmd_t *pc, char *line)
     f.asked = (cmd_counts_t){ .stops = pc->stops, .lets_go = pc->lets_go,
                               .resets = pc->resets, .errors = pc->errors };
     f.now = cmd_counts_now();
+    f.moved = servo_order_moved(pc);
     if (cmd_kind_arms(f.kind)) {
         f.held = arming_held(&s_arm);
         f.node_off_late = panel_srv_off_late();
@@ -923,7 +948,8 @@ static cmd_facts_t cmd_facts(const panel_cmd_t *pc, char *line)
 }
 
 /**
- * @brief The alert of an ARM refused before the pump, where it has one.
+ * @brief The alert of an ARM refused, or of a command whose target moved, where
+ *        it has one.
  * @param v    The refusal.
  * @param line The alert that names the update, for CMD_UPDATE.
  */
@@ -934,6 +960,11 @@ static void arm_refused_say(cmd_verdict_t v, const char *line)
         /* A pressed STOP stands: its reset releases it, not an arm, and
          * takes this alert back.  The latch stays as it is. */
         s_stop_alert = control_alert_kept(TR(ALERT_STOP_HELD));
+        break;
+    case CMD_MOVED:
+        /* Pressed for another output than SERVO's target is now: nothing
+         * goes to that one. */
+        control_alert(TR(ORDER_MOVED));
         break;
     case CMD_NODE_OFF_LATE:
         /* An output of the servo node can be on, its OFF not taken: no
@@ -1033,15 +1064,23 @@ static __attribute__((noinline)) bool cmd_counts(const panel_cmd_t *pc)
         after.touch.now_gen = atomic_load(&s_loss_gen);
         after.touch.notice = s_tq_tx.lost_notice;
         after.touch.consumed = pc->consumed_seq;
+        after.moved = servo_order_moved(pc);
         after.cancelled = f.kind == CMD_KIND_ARM_BANK
                           && rx_cancelled(pc->servo.ask);
         v = cmd_judge(&f, &after);
+        if (v == CMD_MOVED) {
+            arm_refused_say(v, "");
+        }
         if (v == CMD_GO) {
             /* What the watch on the applied arm starts from
              * (arm_applied()); a refused ARM leaves an earlier one's. */
             s_arm_take_gen = pc->loss_gen;
             s_arm_take_drv = atomic_load(&s_drv_gaps);
         }
+    }
+    if (v == CMD_MOVED && pc->kind == PANEL_CMD_SERVO
+        && pc->servo.kind == SERVO_CMD_SWEEP) {
+        atomic_store(&s_sweep_moved, true); /* the screen waits for no start */
     }
     if (v != CMD_GO && cmd_kind_arms(f.kind)) {
         arming_refuse_ask(&s_arm, pc->kind == PANEL_CMD_MOTOR ? pc->motor.ask

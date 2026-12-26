@@ -319,6 +319,24 @@ void rio_esc_esc_refusal(esc_prog_feed_t *f, uint32_t id);
 void rio_esc_yge_refusal(yge_prog_feed_t *f, uint32_t id);
 
 /**
+ * @brief An answer from beside the feed's own: the control task's refusal of
+ *        an OPEN whose port moved.  It counts while its command is newer
+ *        than the feed's.
+ * @param f      The feed, filled; NULL does nothing.
+ * @param id     The command's id; 0 none.
+ * @param answer esc_link_start_t.
+ */
+void rio_esc_esc_answer(esc_prog_feed_t *f, uint32_t id, uint8_t answer);
+
+/**
+ * @brief rio_esc_esc_answer() for the YGE model.
+ * @param f      The feed, filled; NULL does nothing.
+ * @param id     The command's id; 0 none.
+ * @param answer yge_link_start_t.
+ */
+void rio_esc_yge_answer(yge_prog_feed_t *f, uint32_t id, uint8_t answer);
+
+/**
  * @brief The YGE model's link fields from a publication, as
  *        rio_esc_esc_feed().
  * @param pub The publication.

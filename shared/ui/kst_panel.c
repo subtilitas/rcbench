@@ -20,6 +20,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "hitec_panel.h"
 #include "kst_port.h"
 #include "kst_reg.h"
 #include "link_pages.h"
@@ -638,12 +639,16 @@ void kst_panel_gate(kst_prog_gate_t *g)
 /**
  * @brief The settings that reach the port: what the tester drives and whether the
  *        port renders its pulse.  Held while nothing but the programmer reaches
- *        the port.
+ *        the port; the target under a HITEC session as under KST's, so a
+ *        settings backup loaded then leaves it.
  * @param id the setting
  * @return true while it is held
  */
 static bool holds_setting(setting_id_t id)
 {
+    if (id == SET_SERVO_TARGET && hitec_prog_holds_port(hitec_panel_model())) {
+        return true;
+    }
     return (id == SET_SERVO_TARGET || id == SET_SERVO_PORT_PWM)
         && kst_prog_holds_port(&k.prog);
 }

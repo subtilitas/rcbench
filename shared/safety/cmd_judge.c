@@ -76,6 +76,9 @@ static cmd_verdict_t arm_against_bench(const cmd_facts_t *f)
     if (f->held) {
         return CMD_HELD;
     }
+    if (f->moved) {
+        return CMD_MOVED;
+    }
     if (f->node_off_late) {
         return CMD_NODE_OFF_LATE;
     }
@@ -130,7 +133,7 @@ cmd_verdict_t cmd_judge(const cmd_facts_t *f, const cmd_after_t *after)
         return CMD_STALE;
     }
     if (!cmd_kind_arms(f->kind)) {
-        return CMD_GO;
+        return f->moved ? CMD_MOVED : CMD_GO;
     }
     const cmd_verdict_t v = arm_against_bench(f);
     if (v != CMD_GO) {
@@ -141,6 +144,9 @@ cmd_verdict_t cmd_judge(const cmd_facts_t *f, const cmd_after_t *after)
     }
     if (counts_moved(&f->asked, &after->now)) {
         return CMD_STALE;
+    }
+    if (after->moved) {
+        return CMD_MOVED;
     }
     if (!touch_whole(&after->touch)) {
         return CMD_TOUCH;

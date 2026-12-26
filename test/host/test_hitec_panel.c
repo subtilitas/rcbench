@@ -23,6 +23,7 @@
  * SPDX-License-Identifier: MIT
  */
 #include "shot_facts_rig.h"
+#include "kst_panel.h"
 #include "hitec_panel_rig.h"
 #include "band_rig.h"
 
@@ -1101,6 +1102,22 @@ TEST_CASE(a_card_pulled_under_a_hitec_write_hold_writes_at_the_next_hold)
     }
 }
 
+/* A settings backup loaded during a session leaves the target: its CLOSE and
+ * the next steps are for the port it holds. */
+TEST_CASE(a_session_holds_the_servo_target)
+{
+    kst_panel_init(AREA);
+    open_en();
+    CHECK(!settings_held(SET_SERVO_TARGET));
+    const int was = settings_get_int(SET_SERVO_TARGET);
+    press_port();
+    prun(1000u);
+    CHECK(hitec_prog_holds_port(hitec_panel_model()));
+    CHECK(settings_held(SET_SERVO_TARGET));
+    settings_set(SET_SERVO_TARGET, (float)(was == 4 ? 3 : 4));
+    CHECK_EQ(settings_get_int(SET_SERVO_TARGET), was);
+}
+
 int main(void)
 {
     RUN(the_footers_write_holds_and_writes_on_hitec);
@@ -1133,6 +1150,7 @@ int main(void)
     RUN(every_control_label_value_and_note_fits_in_both_languages);
     RUN(every_list_stands_clear_of_cancel_in_both_languages);
     RUN(every_message_fits_its_line_in_both_languages);
+    RUN(a_session_holds_the_servo_target);
     free(fb);
     return test_summary("hitec_panel");
 }

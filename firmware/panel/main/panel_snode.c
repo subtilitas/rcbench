@@ -28,6 +28,7 @@
 #include "servo_node_target.h"
 #include "servo_screen.h"
 #include "touch_loss.h"
+#include "ui_text.h"
 #include "ui_screen.h"
 
 /** @brief The console lines' tag. */
@@ -61,6 +62,8 @@ typedef struct {
     uint16_t pause_seq;  /**< the last HOLD acknowledged */
     uint32_t kept_ms;    /**< its phase */
     uint32_t helds;      /**< HOLDs, counted */
+    uint32_t moved;      /**< orders refused as their target moved, counted */
+    uint32_t moved_sweeps; /**< sweeps among them */
 } snode_pub_t;
 
 static portMUX_TYPE  s_mux = portMUX_INITIALIZER_UNLOCKED; /**< guards the hand-overs */
@@ -74,17 +77,44 @@ static snode_pub_t   s_pub;         /**< the session, published by `blec` */
 
 static snl_t         s_l;           /**< the session, `blec`'s own */
 static uint8_t       s_was;         /**< its state as last logged */
+static uint32_t      s_moved;       /**< snode_pub_t moved, `blec`'s own */
+static uint32_t      s_moved_sweeps; /**< snode_pub_t moved_sweeps, its own */
 
 static snode_pub_t   s_seen;        /**< the frame task's copy */
 static uint32_t      s_refusals_told; /**< refusals the screen was told */
 static uint32_t      s_starts_told; /**< starts the screen was told */
 static uint32_t      s_helds_told;  /**< HOLDs the screen was told */
+static uint32_t      s_moved_told;  /**< moved orders the band was told */
+static uint32_t      s_moved_sweeps_told; /**< sweeps among them, the screen */
+
+/**
+ * @brief The node port a command goes to: the one it was pressed for
+ *        (servo_cmd_t at), whatever the target is by now.  A DISARM goes to
+ *        the node as well while its session or an order for it lives, or
+ *        the target names it.
+ * @param sv The command.
+ * @return 1 to 9; 0 for the bench alone.
+ */
+static unsigned port_for(const servo_cmd_t *sv)
+{
+    if (sv->at.node != 0u || sv->kind != SERVO_CMD_DISARM) {
+        return sv->at.node;
+    }
+    taskENTER_CRITICAL(&s_mux);
+    const bool live = s_pub.st != (uint8_t)SNL_IDLE || s_n > 0u;
+    const uint8_t port = s_pub.port;
+    taskEXIT_CRITICAL(&s_mux);
+    if (live) {
+        return port != 0u ? port : 1u;  /* any port: a DISARM names none */
+    }
+    return servo_node_target();
+}
 
 bool panel_snode_route(const servo_cmd_t *sv, uint32_t loss_gen,
                        uint32_t consumed, uint32_t seq)
 {
-    const unsigned k = servo_node_target();
-    if (sv == NULL || k == 0u) {
+    const unsigned k = sv != NULL ? port_for(sv) : 0u;
+    if (k == 0u) {
         return false;
     }
     bool refused = false;
@@ -176,6 +206,14 @@ void panel_snode_frame(void)
         s_helds_told = s_seen.helds;
         servo_screen_sweep_held(s_seen.pause_seq, s_seen.kept_ms);
     }
+    if (s_seen.moved_sweeps != s_moved_sweeps_told) {
+        s_moved_sweeps_told = s_seen.moved_sweeps;
+        servo_screen_sweep_refused();
+    }
+    if (s_seen.moved != s_moved_told) {
+        s_moved_told = s_seen.moved;
+        ui_router_set_alert(TR(ORDER_MOVED));
+    }
     servo_screen_node_frame();
 }
 
@@ -238,6 +276,35 @@ static bool ring_take(snode_item_t *out, arm_pump_t *judge)
     return true;
 }
 
+/**
+ * @brief Refuse an order whose target is another one than at its press
+ *        (servo_cmd_targets()): an ARM asks no card, a position moves
+ *        nothing, and a sweep stops the curve that runs (HOLD).
+ * @param it The order; a refused sweep comes back as the HOLD.
+ * @param c  The controller: the node's board.
+ * @return true when nothing of it is posted.
+ */
+static bool moved_refused(snode_item_t *it, const srv_node_t *c)
+{
+    const order_target_t to = servo_order_now(c->have_frame ? c->frame.board
+                                                            : (uint8_t)0u);
+    if (!servo_cmd_targets(&it->cmd)
+        || !order_target_moved(&it->cmd.at, &to)) {
+        return false;
+    }
+    ++s_moved;
+    ESP_LOGW(TAG, "command %d for S%u refused: the target moved",
+             (int)it->cmd.kind, (unsigned)it->port);
+    if (it->cmd.kind == SERVO_CMD_ARM) {
+        snl_refuse(&s_l, it->cmd.ask);
+    } else if (it->cmd.kind == SERVO_CMD_SWEEP) {
+        ++s_moved_sweeps;
+        it->cmd.kind = SERVO_CMD_HOLD;
+        return false;
+    }
+    return true;
+}
+
 void panel_snode_blec(srv_node_t *c, uint32_t now)
 {
     arm_pump_t judge;
@@ -257,6 +324,9 @@ void panel_snode_blec(srv_node_t *c, uint32_t now)
                      : stale ? "a stop or an error came after it"
                              : "a touch loss");
             snl_refuse(&s_l, it.cmd.ask);
+            continue;
+        }
+        if (moved_refused(&it, c)) {
             continue;
         }
         snl_set_range(&s_l, &it.range);
@@ -296,6 +366,7 @@ void panel_snode_blec(srv_node_t *c, uint32_t now)
         .start_ms = s_l.start_ms, .start_from = s_l.start_from,
         .starts = s_l.starts, .pause_seq = s_l.pause_seq,
         .kept_ms = s_l.kept_ms, .helds = s_l.helds,
+        .moved = s_moved, .moved_sweeps = s_moved_sweeps,
     };
     taskENTER_CRITICAL(&s_mux);
     s_pub = p;
