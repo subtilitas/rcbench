@@ -125,10 +125,11 @@ SemaphoreHandle_t s_note_mx;
  */
 atomic_uint s_log_run_now;
 
-/*
- * The run the logger has open, as a run number, or 0 for none.
+/**
+ * @brief The run the logger has open, as a run number, or 0 for none.
  *
- * Written by the runlog task and read by the task that renders.  A run whose
+ * Written by the runlog task and read by the task that renders, by the file
+ * manager's job and by the page server's task (log_open_marks()).  A run whose
  * file is still open is not a run this viewer can read: FAT keeps a file's
  * length in its directory entry and f_close is what writes it, so the size
  * the walk sees is the size at the last commit and the rows since then are
@@ -141,25 +142,26 @@ atomic_uint s_log_run_now;
  */
 static atomic_uint s_log_open_run;
 
-/*
- * The servo test's CSV while the logger writes it, as a run number, or 0:
- * held back from the viewer for the reason s_log_open_run is.  A bench run
- * and a test run are open at once, so it is a second marker.
+/**
+ * @brief The servo test's CSV while the logger writes it, as a run number,
+ *        or 0: held back from the viewer for the reason s_log_open_run is.
+ *        A bench run and a test run are open at once, so it is a second
+ *        marker.
  */
 static atomic_uint s_test_open_run;
 
-/*
- * The servo node's RSRVnnn.CSV while the logger writes it, as a run
- * number, or 0 (panel_srvlog.c): held back from the viewer for the reason
- * s_log_open_run is, in the folder log_open_marks() names.
+/**
+ * @brief The servo node's RSRVnnn.CSV while the logger writes it, as a run
+ *        number, or 0 (panel_srvlog.c): held back from the viewer for the
+ *        reason s_log_open_run is, in the folder log_open_marks() names.
  */
 static atomic_uint s_srv_open_run;
 
-/*
- * A test's report, ATESTnnn.TXT or LIMITnnn.TXT, from its open to its
- * close, as a run number, or 0: the automatic test's after its CSV, and the
- * limit run's, which has no CSV.  An open report is an open run
- * (panel_run_open()).
+/**
+ * @brief A test's report, ATESTnnn.TXT or LIMITnnn.TXT, from its open to its
+ *        close, as a run number, or 0: the automatic test's after its CSV,
+ *        and the limit run's, which has no CSV.  An open report is an open
+ *        run (panel_run_open()).
  */
 static atomic_uint s_test_open_txt;
 
