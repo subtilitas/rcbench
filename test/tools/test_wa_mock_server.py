@@ -102,10 +102,10 @@ def etag(data):
 
 
 def test_the_reason_table_is_wa_api_cs_and_every_sentence_exists():
-    """34 reasons are read, each with the status and sentence of the source."""
+    """35 reasons are read, each with the status and sentence of the source."""
     why = m.read_reasons()
     texts = m.read_texts()
-    assert len(why) == 34
+    assert len(why) == 35
     assert why["CHANGED"] == (412, "P_API_CHANGED")
     assert why["FORM_TOO_LARGE"][0] == 413
     assert why["HOST"][0] == 421
