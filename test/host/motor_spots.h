@@ -41,6 +41,9 @@
 #define MO_PLOT_TAB_X     59            /**< PLOT. */
 #define MO_TABLE_TAB_X    145           /**< TABLE. */
 #define MO_BAL_TAB_X      231           /**< BALANCE. */
+#define MO_RATE_X         296           /**< The poll rate's line, its left. */
+#define MO_RATE_Y         82            /**< Its top. */
+#define MO_RATE_W         322           /**< Its width, px. */
 #define MO_BAL_X          18            /**< BALANCE's pane, its left. */
 #define MO_BAL_Y          126           /**< Its top. */
 #define MO_BAL_W          600           /**< Its width, px. */

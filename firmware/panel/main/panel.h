@@ -251,7 +251,7 @@ typedef struct {
     uint32_t      pressed;     /**< of the stops, those pressed */
     uint16_t      faults;      /**< STATUS faults as the band shows them */
     bench_loss_t  lost;        /**< the link's losses and the new faults */
-    uint32_t      link_errors; /**< the IOmcu's CRC errors and resyncs */
+    uint32_t      link_errors; /**< ui_bench_status_t's link_errors */
     uint32_t      link_refused; /**< ui_bench_status_t's link_refused */
     uint32_t      run_seconds; /**< arming_run_seconds() */
     /**

@@ -450,6 +450,34 @@ TEST_CASE(a_scan_the_controller_refuses_says_so)
     CHECK_STR_EQ(wbr_band(), TR(BNODE_SCAN_ARMED));
 }
 
+/* A bind is saved with no press: not while the bench is on, at once when it
+ * is SAFE.  The question and SETUP's help say that and ask for no save. */
+TEST_CASE(a_bind_is_saved_by_itself_and_the_texts_say_so)
+{
+    static const ui_text_id_t k_say[] = { TX_WLS_ASK_KEEP, TX_HG_WLS_CARD,
+                                          TX_HG_WLS_UNBIND };
+    start();
+    settings_set_store(&s_text_store);
+    scan();
+    tap_row(BIND_ROW);
+    pick(0);
+    run(200u);
+    CHECK(settings_save_asked());
+    CHECK(!settings_save_tick(false));
+    CHECK(settings_save_tick(true));
+    CHECK_STR_EQ(s_saved_text[SET_TEXT_BNODE_ADDR], NODE_TEXT);
+    for (size_t i = 0u; i < sizeof(k_say) / sizeof(k_say[0]); ++i) {
+        ui_text_set_language(UI_LANG_EN);
+        const char *t = ui_tr(k_say[i]);
+        CHECK(strstr(t, "by itself") != NULL || strstr(t, "BY ITSELF") != NULL);
+        ui_text_set_language(UI_LANG_DE);
+        t = ui_tr(k_say[i]);
+        CHECK(strstr(t, "von selbst") != NULL
+              || strstr(t, "VON SELBST") != NULL);
+    }
+    ui_text_set_language(UI_LANG_EN);
+}
+
 /* A bound, linked node unbound on SEARCH by UNBIND held 2s: the link ends,
  * SETUP keeps the empty address and name and asks for a save, which
  * writes them to the store; BOUND NODE and SEARCH read NONE and UNBIND
@@ -506,6 +534,7 @@ int main(void)
     RUN(a_settings_post_between_bind_and_write_back_keeps_the_bind);
     RUN(a_scan_tap_while_a_scan_runs_says_so);
     RUN(a_scan_the_controller_refuses_says_so);
+    RUN(a_bind_is_saved_by_itself_and_the_texts_say_so);
     RUN(an_unbind_forgets_the_node_and_a_pick_binds_it_again);
     return test_summary("bal_bind");
 }

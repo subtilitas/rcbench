@@ -185,6 +185,9 @@ static void ready_parts(list_t *l)
  */
 static void running_parts(list_t *l)
 {
+    if (pb.over && !pb_row_goes_on()) {
+        return;                 /* as FINE CENTER: nothing is left to stop */
+    }
     if (pb.ask && pb.asked.kind == SERVO_ASK_MOVE) {
         const int w = (CW - 8) / 2;
         for (int i = 0; i < 2; ++i) {
@@ -463,7 +466,7 @@ const char *pb_label(plane_ctl_id_t id, int arg, char *buf, size_t n)
         }
         return pb_driven() ? TR(PB_STOP_RUN)
                : (pb.b.step == (uint8_t)PLANE_STEP_READY) ? TR(PB_HOLD_GO)
-               : pb.b.all ? TR(PB_HOLD_CENTER) : TR(PB_HOLD_ONE);
+               : pb_center_one() ? TR(PB_HOLD_ONE) : TR(PB_HOLD_CENTER);
     case PLANE_C_REPEAT:     return TR(PB_REPEAT);
     case PLANE_C_SKIP:       return TR(PB_SKIP);
     case PLANE_C_ACCEPT:     return TR(PB_ACC_AGAIN);

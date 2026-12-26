@@ -28,6 +28,30 @@ history is in git.
 - Larger touch targets: on SERVO NODE's PASS the whole row opens the source list, on CHANNELS its left end; the
   tabs of SERVO NODE, LOGS, FILES and SUPPLY and GRAPH and TABLE of a run take a press on 48px. They took it on 28 to
   40px ([Touch targets](docs/Screens.md#touch-targets)).
+- HITEC on a module names the port in the state line as in the line above it, `GPIO 13 PROG PORT 1`. It read
+  `PORT 1` there.
+- LOGS TABLE: a value's difference to file 1 ends 16px before the next file's value. It ended 4px before
+  it.
+- LOGS lists the runs of a servo's folder with the highest number of each kind first, and COMPARE offers the
+  runs of the open file's kind alone. It listed the oldest first, and files it then refused.
+- The bind question and the help of SETUP > WIRELESS say that a bind is saved by itself once the bench is
+  SAFE. They asked for a save nobody has to make.
+- A servo test whose report found its name taken on the card says so and what to do, in place of
+  `Card error. Servo test files are incomplete.`
+- READY of RUDDER AUTO in a PLANE batch says what ANGLE counts from: `-1.0° FROM START`, from where the node
+  stood as the page opened ([Servo by servo](docs/Planes.md#servo-by-servo)).
+- PLANE: after CENTER, LIMIT RUN, RUDDER AUTO and AUTOMATIC TEST the card reads SWITCHING OFF, then
+  EVERYTHING IS OFF, until the port is back, as in FINE CENTER. It read IT RUNS: HANDS OFF. STOP RUN is there
+  while another servo of CENTER's row follows by itself.
+- PLANE's set-up no longer names the servo on screen as the next one: with no other open the button is grey
+  and reads `ONLY THIS ONE IS OPEN`.
+- PLANE: with ONLY ONE SERVO, or one left in the row, the page before the first servo is about that one:
+  `HOLD 2s: CENTER`, its name, its port on a node, and its place in the batch in place of `1 OF 1`.
+- IOMCU: the holds for INSTALL LOGIC ANALYSER and BACK TO NORMAL IMAGE are grey while an ARM is on its way,
+  with the reason under INSTALL. The update refused them after the hold.
+- MOTOR & ESC names the figure beside the poll rate as what it is, `CAN ERROR LEVEL 12`: the IOmcu's CAN
+  receive and transmit error counters added together, which fall again with good frames. It read `ERR 12`,
+  like a count ([The plot covers one run](docs/Screens.md#the-plot-covers-one-run)).
 - A refusal says what happened and what to do now, on the panel, on its web pages, in the alert band and on
   the nodes' screens: `Wi-Fi could not start: NOT ENOUGH INTERNAL RAM.` reads `Wi-Fi could not start, too little
   memory is free. Restart the panel.` 1069 texts changed in English and German. Codes and register names stand

@@ -102,7 +102,8 @@ log_preset_id_t log_preset_by_header(const log_analysis_t *an);
 
 /**
  * @brief The preset a run log's name names: its prefix, case and label
- *        aside (log_name_parse()).
+ *        aside (log_name_parse()), or the kind of a run in a servo's folder,
+ *        `limit run_007.csv` (servo_run_parse()).
  * @param name  The file's name.
  * @return The preset; LOG_PRESET_NONE for a report (.TXT), a name that is
  *         no run log, and NULL.

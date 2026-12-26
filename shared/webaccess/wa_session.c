@@ -228,7 +228,7 @@ void wa_pending_forget(wa_pending_t *p)
 }
 
 /**
- * @brief Whether @p c holds a HOTSPOT PASSWORD or a WEB CODE.
+ * @brief Whether @p c holds a HOTSPOT PASSWORD or an ACCESS CODE.
  * @param c The settings.
  * @return true with either kept
  */

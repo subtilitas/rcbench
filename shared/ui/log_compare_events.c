@@ -13,6 +13,7 @@
 #include "log_name.h"
 #include "log_preset.h"
 #include "log_select.h"
+#include "servo_name.h"
 #include "ui_text.h"
 
 #include "log_compare_int.h"
@@ -21,15 +22,16 @@
 
 /**
  * @brief Whether @p name is a CSV file that no name of the bench's own
- *        runs describes (not PREFIXnnn, not a report): a run log renamed
- *        by the operator.  Its kind is known only by its header, which
+ *        runs describes (not PREFIXnnn, not a run of a servo's folder, not a
+ *        report): a run log renamed by the operator.  Its kind is known only by its header, which
  *        load() reads.
  * @param name  The file's name.
  * @return true when the viewer opens it and it is not named as a run.
  */
 static bool renamed_csv(const char *name)
 {
-    return log_select_lists(name) && log_name_parse(name, NULL, NULL) < 0;
+    return log_select_lists(name) && log_name_parse(name, NULL, NULL) < 0
+           && servo_run_parse(name, NULL, NULL) < 0;
 }
 
 /**

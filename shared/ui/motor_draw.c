@@ -78,7 +78,7 @@ static void temp_text(char *out, size_t n, const char *label, float v,
 }
 
 /**
- * @brief On LIVE, the poll rate and the link's errors right of PLOT |
+ * @brief On LIVE, the poll rate and the CAN error level right of PLOT |
  *        TABLE, and under them, while the IOmcu has refused a frame, how
  *        many; on every task, how hot the three things that get hot, on
  *        the line over the rail.  MCU is the panel's own die, not the
@@ -91,8 +91,9 @@ static void draw_header(gfx_canvas_t *c, bool on_live)
     const ui_bench_status_t *st = ui_router_status();
 
     /* The band already carries the output mode, so this line does not
-     * repeat it: what it adds is the poll rate and the link's error count,
-     * and while the IOmcu has refused a frame, how many. */
+     * repeat it: what it adds is the poll rate and the level of the
+     * IOmcu's CAN error counters, which falls again with good frames, and
+     * while the IOmcu has refused a frame, how many. */
     if (on_live) {
         const int x0 = RATE_X;
         const int w0 = PLOT_X + PLOT_W - x0;

@@ -274,7 +274,8 @@ Die Karte rechts gehört zur gewählten Position:
 - AUSSCHLAG öffnet die Ausschläge der Gruppe. Ein Servo, das kein Ruder bewegt,
   hat dort stattdessen einen Namen von bis zu 23 Zeichen; Ä, Ö, Ü und ß zählen
   2.
-- WEITER hält an einer Position ohne Servo oder ohne Port.
+- WEITER hält an einer Position ohne Servo oder ohne Port. Ist nur noch die gezeigte offen, ist der
+  Knopf grau und sagt `NUR NOCH DIESES IST OFFEN`.
 
 ![Die Ports des Servo Moduls](img/de/plane-edit-port.png)
 
@@ -485,6 +486,9 @@ und 18° und einer Toleranz von 0.5°; an einem Servo ist das nicht gemessen. WI
   AXIS und NODE SIGN in SETUP bleiben, wie sie sind.
 - Zeigt die erste Bewegung keine brauchbare Linie, endet der Lauf, bevor etwas
   geschrieben ist, und sagt warum: [wie das Modul sitzt](#wie-das-modul-sitzt).
+- WINKEL auf der Karte vor dem Lauf zählt ab der Stellung, die das Modul beim Öffnen der Seite
+  hatte, nicht ab der Waagerechten: `-1.0° AB START`, ab 10° ohne Nachkommastelle. Der Lauf nimmt bei
+  PULS MITTE seinen eigenen Nullpunkt.
 - Ist das gelesene Servo nicht das der letzten Serie oder nicht vom Hersteller,
   den sein Etikett nennt, fragt der Lauf vor dem ersten Schreiben; dabei ist
   jeder Ausgang aus.
@@ -499,6 +503,10 @@ und 18° und einer Toleranz von 0.5°; an einem Servo ist das nicht gemessen. WI
   Ohne Antwort endet der Lauf nach 300s, und die Zeile bleibt offen.
 
 ![Ein Ende nahe der Mitte](img/de/plane-batch-near.png)
+
+Vom Ende eines Laufs an, auch von ZUR MITTE, bis sein Port zurück ist, sagt die Karte SCHALTET AUS und
+ALLES IST AUS wie bei [der Mitte von Hand](#die-mitte-von-hand-einstellen), und LAUF STOPPEN entfällt. Solange ein weiteres
+Servo der Reihe ohne neues Halten folgt, bleiben HÄNDE WEG und LAUF STOPPEN darunter stehen.
 
 LAUF STOPPEN und STOP wirken beim Drücken. Ein STOP, NICHT BESTANDEN und
 ein Fehler am Prüfstand schalten jeden Ausgang aus, und die Serie wartet. Das

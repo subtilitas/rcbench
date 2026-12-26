@@ -264,7 +264,8 @@ The card on the right belongs to the chosen position:
 - PORT lists the target's ports with the position that has each.
 - ANGLES opens the throws of the position's group. A servo that moves no surface
   has a name of up to 23 characters there instead; Ä, Ö, Ü and ß count 2.
-- NEXT stops at a position without a servo or without a port.
+- NEXT stops at a position without a servo or without a port. With the one shown the only one left,
+  the button is grey and reads `ONLY THIS ONE IS OPEN`.
 
 ![The ports of the servo node](img/plane-edit-port.png)
 
@@ -461,6 +462,8 @@ the simulation its last check fails with reason 316 from about 16us on, at goals
   NODE SIGN of SETUP > WIRELESS > ANGLE NODE stay as they are.
 - A run whose first move shows no usable line ends before anything is written and says why:
   [where the node sits](#where-the-node-sits).
+- READY's ANGLE counts from where the node stood as the page opened, not from level:
+  `-1.0° FROM START`, from 10° on without a decimal. The run takes its own zero at PULSE CENTER.
 - When the servo read is not the one of the last batch, or not of the maker its
   label names, the run asks before the first write, with every output off.
 - When the label names no maker, a run that writes asks for it once: KST /
@@ -473,6 +476,10 @@ the simulation its last check fails with reason 316 from about 16us on, at goals
   run ends after 300s and the row stays open.
 
 ![An end near the center](img/plane-batch-near.png)
+
+From the end of a run, CENTER included, until its port is back the card reads SWITCHING OFF and
+EVERYTHING IS OFF, as in [FINE CENTER](#the-center-set-by-hand), and has no STOP RUN. While another
+servo of CENTER's row follows without a hold, HANDS OFF and STOP RUN stay under it.
 
 STOP RUN and STOP act on the press. A STOP, a FAIL and an error switch every
 output off, and the batch waits. The angle node comes off, and the servo goes to

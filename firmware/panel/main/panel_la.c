@@ -614,7 +614,7 @@ static void view_pins(iomcu_view_t *v, uint16_t board)
     }
 }
 
-void panel_la_frame(bool link_up)
+void panel_la_frame(bool link_up, bool arming)
 {
     la_pub_t p;
     snap_lock();
@@ -628,6 +628,7 @@ void panel_la_frame(bool link_up)
     v.la_carried = panel_cu_carries(board, true);
     v.normal_carried = panel_cu_carries(board, false);
     v.switching = panel_cu_busy();
+    v.arming = arming;
     v.carrier = (uint8_t)board_ask_row();
     v.carrier_ready = board_ask_ready();
     if (v.la_image && p.ctl_ok) {

@@ -57,7 +57,7 @@ static inline gfx_rect_t mo_bal_area(void)
                          (int16_t)(UP_Y + UP_H - INNER - LEG_Y) };
 }
 /**
- * @brief The poll rate and the link's errors, right of the tabs: 24px on,
+ * @brief The poll rate and the CAN error level, right of the tabs: 24px on,
  *        room for the screen guide's 28px badge between BALANCE's label
  *        and the rate; 322px wide, a German refusal of a 10-digit count
  *        is 320.

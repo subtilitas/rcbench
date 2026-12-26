@@ -478,13 +478,14 @@ bool hpn_port_line(int i, char *out, size_t n)
 /* ------------------------------------------------------------ state line */
 
 /**
- * @brief The session's port in a line of text: `J1-1`, `PORT 1`.
+ * @brief The session's port in the state line: `J1-1`, or on a module as the
+ *        rest of the page names it, `GPIO 13 PROG PORT 1`.
  * @param out the name
  * @param n   bytes at @p out
  */
-static void port_short(char *out, size_t n)
+static void port_in_line(char *out, size_t n)
 {
-    port_name_session(hpn_session_place(), PORT_NAME_SHORT, out, n);
+    port_name_session(hpn_session_place(), PORT_NAME_LINE, out, n);
 }
 
 /**
@@ -495,10 +496,10 @@ static void port_short(char *out, size_t n)
 static void pwm_line(char *out, size_t n)
 {
     const hitec_prog_t *p = &hp.prog;
-    char port[32];
+    char port[PORT_NAME_SESSION_SIZE];
     const unsigned mv = hitec_prog_mv(p);
 
-    port_short(port, sizeof(port));
+    port_in_line(port, sizeof(port));
     if (prog_choice_offered() && prog_choice_lock_line(out, n)) {
         /* The carrier's PORT row is locked: why. */
     } else if (!hitec_prog_on_port(p) && prog_choice_wanted()) {
@@ -525,9 +526,9 @@ static void pwm_line(char *out, size_t n)
 static void held_line(char *out, size_t n)
 {
     const hitec_prog_t *p = &hp.prog;
-    char port[32];
+    char port[PORT_NAME_SESSION_SIZE];
 
-    port_short(port, sizeof(port));
+    port_in_line(port, sizeof(port));
     if (hitec_prog_stopped(p)) {
         snprintf(out, n, "%s", p->f.stopped ? TR(HP_ST_STOP_LATCHED)
                                             : TR(HP_ST_STOPPED));
@@ -574,7 +575,7 @@ void hpn_state_line(char *out, size_t n)
     const bool classic = hitec_prog_series(p) == (uint8_t)HITEC_CLASSIC;
     unsigned done = 0;
     unsigned total = 0;
-    char port[32];
+    char port[PORT_NAME_SESSION_SIZE];
 
     switch (hitec_prog_state(p)) {
     case HITEC_PROG_DOWN:
@@ -593,7 +594,7 @@ void hpn_state_line(char *out, size_t n)
         snprintf(out, n, "%s", TR(HP_HELD_OTHER));
         break;
     case HITEC_PROG_OPENING:
-        port_short(port, sizeof(port));
+        port_in_line(port, sizeof(port));
         snprintf(out, n, TR(KP_STATE_ENTERING), port);
         break;
     case HITEC_PROG_ENTERING:

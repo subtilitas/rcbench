@@ -573,6 +573,37 @@ TEST_CASE(the_latest_batch_ranks_first)
     }
 }
 
+/* A servo's folder: each kind by itself, its latest run first with its report
+ * behind it, after what counts in one series and ahead of the rest. */
+TEST_CASE(a_servos_runs_rank_the_latest_of_a_kind_first)
+{
+    static const char *const k_order[] = {
+        "SERVO005.CSV",
+        "batch_010.csv",
+        "limit run_010.csv",
+        "limit run_010.txt",
+        "LIMIT RUN_009.CSV",
+        "limit run_000.csv",
+        "rudder auto_999.csv",
+        "rudder auto_001.csv",
+        "automatic test_002.csv",
+        "servo run_003.csv",
+        "servo run_002.csv",
+        "a.csv",
+        "limit run_007.csv.bak",
+        "plane.csv",
+    };
+    const int n = (int)(sizeof(k_order) / sizeof(k_order[0]));
+    for (int i = 0; i < n; ++i) {
+        for (int k = 0; k < n; ++k) {
+            const int r = log_name_rank(k_order[i], k_order[k]);
+            if (!(i < k ? r < 0 : i > k ? r > 0 : r == 0)) {
+                T_FAIL("%s against %s ranks %d", k_order[i], k_order[k], r);
+            }
+        }
+    }
+}
+
 TEST_CASE(the_newest_run_ranks_first_across_prefixes)
 {
     CHECK(log_name_rank("SERVO200.CSV", "BENCH199.CSV") < 0);
@@ -1039,6 +1070,7 @@ int main(void)
     RUN(a_deleted_run_takes_its_own_writers_report);
     RUN(an_armed_run_is_named_by_the_screen_that_armed_it);
     RUN(the_latest_batch_ranks_first);
+    RUN(a_servos_runs_rank_the_latest_of_a_kind_first);
     RUN(the_newest_run_ranks_first_across_prefixes);
     RUN(a_full_list_keeps_the_newest_runs_of_every_writer);
     RUN(the_file_being_written_is_not_listed_whatever_its_prefix);

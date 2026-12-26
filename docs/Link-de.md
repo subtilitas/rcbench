@@ -3206,8 +3206,8 @@ jeder Zähler von STATUS. Das Panel setzt seinen lokalen Zähler bei jedem
 Link-Aufbau zurück und übernimmt den Wert aus dem ersten anschließenden
 STATUS-Lesezugriff.
 
-MOTOR & ESC zeigt die Zahl in seiner Kopfzeile nach der Abfragerate und der
-Fehlerzahl, solange der Link steht und die Zahl über 0 liegt:
+MOTOR & ESC zeigt die Zahl in seiner Kopfzeile nach der Abfragerate und dem
+CAN-Fehlerstand, solange der Link steht und die Zahl über 0 liegt:
 `Abgelehnte Verbindungsframes: 37`. Kein anderer Bildschirm zeigt sie. Die Logzeile beim Link-up `iomcu  frames ...
 refused N` enthält sie ebenfalls. `ui_link_refused_label()` in
 `shared/ui/ui_band.c` baut das Label.

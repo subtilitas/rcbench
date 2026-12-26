@@ -127,6 +127,7 @@ TEST_CASE(port_n_is_position_n_of_j1_on_both_versions)
             snprintf(want, sizeof(want), "J1-%u", n);
             CHECK_STR_EQ(prog(n, PORT_NAME_NO_PIN, PORT_NAME_SHORT), want);
             CHECK_STR_EQ(prog(n, 13u, PORT_NAME_SHORT), want);
+            CHECK_STR_EQ(prog(n, 13u, PORT_NAME_LINE), want);
             snprintf(want, sizeof(want), "J1-%u PROG PORT", n);
             CHECK_STR_EQ(prog(n, PORT_NAME_NO_PIN, PORT_NAME_PORT), want);
             CHECK_STR_EQ(prog(n, 13u, PORT_NAME_LONG), want);
@@ -167,6 +168,7 @@ TEST_CASE(without_the_version_a_port_is_named_by_its_gpio)
             CHECK_EQ(prog_choice_gpio(n), g);
             snprintf(want, sizeof(want), "GPIO %u", g);
             CHECK_STR_EQ(prog(n, PORT_NAME_NO_PIN, PORT_NAME_SHORT), want);
+            CHECK_STR_EQ(prog(n, PORT_NAME_NO_PIN, PORT_NAME_LINE), want);
             CHECK_EQ(port_name_bench_pin((uint8_t)g, b, sizeof(b)),
                      strlen(want));
             CHECK_STR_EQ(b, want);
@@ -204,6 +206,8 @@ TEST_CASE(without_the_version_a_port_is_named_by_its_gpio)
     module();
     rbmod_untold(BOARD_REV_NONE);
     CHECK_STR_EQ(prog(2u, 14u, PORT_NAME_SHORT), "PORT 2");
+    CHECK_STR_EQ(prog(2u, 14u, PORT_NAME_LINE), "GPIO 14 PROG PORT 2");
+    CHECK_STR_EQ(prog(2u, PORT_NAME_NO_PIN, PORT_NAME_LINE), "PROG PORT 2");
     CHECK_EQ(prog_choice_gpio(2u), PORT_NAME_NO_PIN);
     CHECK(!prog_choice_old_order());
 }
