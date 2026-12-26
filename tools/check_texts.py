@@ -16,6 +16,10 @@ On a page a word in capitals is not counted: it names a label, which the
 texts are held for, or a register.  A word the glossary writes with "!"
 (RSN9) is counted there in capitals too.
 
+--check also holds every text of the two tables that refuses something to
+naming a way out, or to a line in tools/check_texts_refusals.txt
+(tools/refusal_texts.py).
+
 The uses that stand in the tree are counted in
 tools/check_texts_baseline.txt, one count for each file, term and language.
 --check fails where a file holds more of them than its count.  Fewer is no
@@ -46,6 +50,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import check_prose
+import refusal_texts
 import textdb
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -321,12 +326,14 @@ def main(argv: list[str] | None = None, root: Path | None = None) -> int:
         root: The tree's root; the repository when None.
 
     Returns:
-        1 for --check with a use over the baseline, else 0.
+        1 for --check with a use over the baseline or a refusal without a
+        way out, else 0.
     """
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     group = ap.add_mutually_exclusive_group()
     group.add_argument("--check", action="store_true",
-                       help="exit 1 on a use the baseline does not hold")
+                       help="exit 1 on a use the baseline does not hold and "
+                       "on a refusal that names no way out")
     group.add_argument("--update", nargs="*", metavar="PATH|TERM",
                        help="lower the baseline to today's counts; for the "
                        "files and terms named, write today's counts")
@@ -342,7 +349,8 @@ def main(argv: list[str] | None = None, root: Path | None = None) -> int:
     found = list(uses(root))
     base = read_baseline(root / BASELINE_PATH)
     if args.check:
-        return check(found, base, terms)
+        return max(check(found, base, terms),
+                   refusal_texts.check(textdb.read_all(root), root))
     if args.update is not None:
         named = [Path(p).as_posix() for p in args.update]
         write_baseline(root / BASELINE_PATH,

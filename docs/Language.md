@@ -92,6 +92,23 @@ manual beside the bench.
   The Hitec programmer's rows of the same kind: DEAD BAND, SOFT START,
   NEUTRAL and SMART SENSOR.
 
+## Refusals
+
+A text that says something is refused, failed or not possible names what
+happened and then what to do: `WHAT: WAY OUT`. The way out is an action
+in the imperative and names a control by the words on the screen:
+`No ARM: pass-through is off. Switch PASS-THROUGH ON first.` Where one text would
+serve causes with different ways out, each cause has its own text. An error
+code or a register name stands at the end in brackets, or in the log. A
+READY tag keeps its 20 cells; a tap on it shows the long line.
+
+`tools/check_texts.py --check` finds the texts of both tables that say
+"refused", "cannot", "not saved" and the like in more than 30 characters
+and name no action, in English or in German (`tools/refusal_texts.py`). A
+text without an action stands in `tools/check_texts_refusals.txt` with its
+reason: the panel acts by itself, the value has no write, or the text shown
+with it has the way out.
+
 ## Glossary
 
 One German word per English concept, on every screen and in the report.
