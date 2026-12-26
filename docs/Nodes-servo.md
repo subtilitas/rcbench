@@ -650,7 +650,8 @@ without it.
 
 A refused SRV_THR stays the named operation for 3 packets, at 1 step 150ms.
 Of the operations that end meanwhile the last is named after them, under
-the next op_seq; a newer verdict on SRV_THR is named at once. The first
+the next op_seq; a newer verdict on SRV_THR is named at once, and an
+operation named since then ends the one that waited. The first
 refusal of each run is named, also when the run before ended with the
 same one.
 

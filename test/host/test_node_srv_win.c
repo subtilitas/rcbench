@@ -824,6 +824,34 @@ TEST_CASE(a_stop_closes_the_gate_for_the_cmd_before_it)
     CHECK_EQ(nsw_cmd_gate(&w, 8u, NODE_SRV_PW_NO_PANEL), NODE_SRV_PW_NO_PANEL);
 }
 
+/* THR refused, another operation refused behind it, THR taken, the other one
+ * taken: the last word is TAKEN, not the refusal that waited before it. */
+TEST_CASE(an_operation_named_directly_ends_the_one_that_waited)
+{
+    static const uint8_t k_op[] = { RCNODE_OP_SRV_SOURCE, RCNODE_OP_SRV_SETMV };
+    for (unsigned i = 0u; i < 2u; ++i) {
+        nsw_t w;
+        nsw_init(&w);
+        nsw_end(&w, RCNODE_OP_SRV_THR, RCNODE_SOR_REFUSED, RCNODE_SOY_THR_FIRST);
+        nsw_end(&w, k_op[i], RCNODE_SOR_REFUSED, RCNODE_SOY_HOLD);
+        nsw_end(&w, RCNODE_OP_SRV_THR, RCNODE_SOR_TAKEN, 0u);
+        nsw_end(&w, k_op[i], RCNODE_SOR_TAKEN, 0u);
+        const uint8_t seq = w.op_seq;
+        for (unsigned n = 0u; n < 5u; ++n) {
+            const rcnode_srv_win_t p = packet(&w);
+            CHECK_EQ(p.op, k_op[i]);
+            CHECK_EQ(p.op_res, RCNODE_SOR_TAKEN);
+            CHECK_EQ(p.op_seq, seq);
+        }
+        /* With none after it, the one that waited is still named. */
+        nsw_end(&w, RCNODE_OP_SRV_THR, RCNODE_SOR_REFUSED, RCNODE_SOY_THR_FIRST);
+        nsw_end(&w, k_op[i], RCNODE_SOR_REFUSED, RCNODE_SOY_HOLD);
+        nsw_end(&w, RCNODE_OP_SRV_THR, RCNODE_SOR_TAKEN, 0u);
+        CHECK_EQ(packet(&w).op, RCNODE_OP_SRV_THR);
+        CHECK_EQ(packet(&w).op_res, RCNODE_SOR_REFUSED);
+    }
+}
+
 int main(void)
 {
     RUN(a_lower_set_point_is_taken_without_the_link_and_a_raise_needs_it);
@@ -850,5 +878,6 @@ int main(void)
     RUN(a_stop_closes_the_gate_for_what_waits);
     RUN(a_stop_marks_no_operation_written_after_it);
     RUN(a_stop_closes_the_gate_for_the_cmd_before_it);
+    RUN(an_operation_named_directly_ends_the_one_that_waited);
     return test_summary("node_srv_win");
 }

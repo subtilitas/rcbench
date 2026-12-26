@@ -97,6 +97,9 @@ void nsw_end(nsw_t *w, uint8_t op, uint8_t res, uint8_t why)
     w->op = op;
     w->op_res = res;
     w->op_why = why;
+    if (op != RCNODE_OP_SRV_THR) {
+        w->next = false;    /* older than this one: not named after it */
+    }
     w->keep = op == RCNODE_OP_SRV_THR && res == RCNODE_SOR_REFUSED
                   ? (uint8_t)NSW_THR_KEEP : (uint8_t)0u;
 }

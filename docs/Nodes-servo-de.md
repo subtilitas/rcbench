@@ -693,7 +693,8 @@ offen. Jedes AUS geht ohne das Tor.
 Ein abgelehntes SRV_THR bleibt für 3 Pakete die genannte Operation, bei 1
 Schritt 150ms. Von den Operationen, die inzwischen enden, wird die letzte
 danach genannt, unter dem nächsten op_seq; ein neueres Urteil über SRV_THR
-wird sofort genannt. Die erste Ablehnung jedes Laufs wird genannt, auch wenn
+wird sofort genannt, und eine seither genannte Operation beendet die
+wartende. Die erste Ablehnung jedes Laufs wird genannt, auch wenn
 der Lauf davor mit derselben endete.
 
 Die Gründe des Tors: NO PANEL 1, STOP 2, NO IOMCU 3, OFF OWED 4. Der IOmcu
