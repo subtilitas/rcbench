@@ -89,14 +89,6 @@ uint16_t nss_touch_progress(const nss_touch_t *t, uint32_t now_ms)
     return held >= NSS_HOLD_MS ? 1000u : (uint16_t)(held * 1000u / NSS_HOLD_MS);
 }
 
-void nss_touch_map(int tx, int ty, int *sx, int *sy)
-{
-    const int x = ty;
-    const int y = (NSS_H - 1) - tx;
-    *sx = x < 0 ? 0 : (x >= NSS_W ? NSS_W - 1 : x);
-    *sy = y < 0 ? 0 : (y >= NSS_H ? NSS_H - 1 : y);
-}
-
 /**
  * @brief The channel of the channel view.
  * @param m The model.

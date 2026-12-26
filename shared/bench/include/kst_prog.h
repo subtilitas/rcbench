@@ -110,6 +110,8 @@ extern "C" {
 /** @brief The node of a record of version 2 or 1: the text does not say
  *         whether its port is the bench's or a servo node's. */
 #define KST_PROG_NODE_OPEN 0xFFu
+/** @brief The same in bits 4-7 of kst_prog_journal_arg(). */
+#define KST_PROG_ARG_NODE_OPEN 0xFu
 /**
  * @brief The highest GPIO of the IOmcu (GP0 to GP47), and the pin that is  not
  *        known.
@@ -1029,8 +1031,10 @@ void kst_prog_set_node(kst_prog_t *p, const char *addr);
  */
 uint8_t kst_prog_journal_pin(const kst_prog_t *p);
 /**
- * @brief The argument of the journal's messages: the port + 1 in bits 0-7, the
- *        pin + 1 in bits 8-15, 0 there when the pin is not known.
+ * @brief The argument of the journal's messages: the port + 1 in bits 0-3; in
+ *        bits 4-7 the servo node's port, 1 to 9, 0 for a port of the bench,
+ *        KST_PROG_ARG_NODE_OPEN for a record that does not say; the pin + 1
+ *        in bits 8-15, 0 there when the pin is not known.
  *
  * @param p The programmer state.
  * @return The argument of the journal's messages.
@@ -1253,6 +1257,18 @@ void kst_prog_discard(kst_prog_t *p);
  * @return The message for the connect attempt.
  */
 kst_prog_msg_id_t kst_prog_connect(kst_prog_t *p, uint8_t port);
+/**
+ * @brief What keeps a port in PWM from a CONNECT now, before anything is
+ *        sent: STOP latched, the bench ARMED, another target, no pin, the
+ *        supply's limits.  Says nothing and changes nothing; the button is
+ *        grey for any other answer than none.
+ *
+ * @param p    The programmer state.
+ * @param port The programming port, from 0.
+ * @return KST_PROG_MSG_NONE with nothing against it, and in every state
+ *         other than PWM.
+ */
+kst_prog_msg_id_t kst_prog_connect_gate(const kst_prog_t *p, uint8_t port);
 /**
  * @brief The next kst_prog_connect() asks whether a KST servo is there: a
  *        servo silent at the ENTER is the answer, said as ever and no fault

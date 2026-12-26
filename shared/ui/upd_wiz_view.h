@@ -118,10 +118,6 @@ void upd_wiz_unskip(unsigned step);
  */
 bool upd_wiz_event(const touch_event_t *evt, bool other);
 
-/** @brief Whether a press is on a control of the steps.
- *  @return true while one is */
-bool upd_wiz_pressed(void);
-
 /** @brief Whether a finger is on the control's live hold.
  *  @return true while one is */
 bool upd_wiz_holding(void);

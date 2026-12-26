@@ -22,6 +22,7 @@
 #include "kst_reg.h"
 #include "kst_session.h"
 #include "link_pages.h"
+#include "port_name.h"
 #include "prog_node.h"
 #include "prog_choice.h"
 #include "sprog.h"
@@ -138,9 +139,10 @@ static int message_shown(char text[KST_PANEL_MSG_LINES][KST_PANEL_LINE])
 static void state_line(char *out, size_t n)
 {
     const kst_prog_t *p = &k.prog;
-    const unsigned ch = (unsigned)kst_prog_port(p) + 1u;
+    char ch[16];
     const kst_prog_state_t st = kst_prog_state(p);
 
+    port_name_session(kpn_place(), PORT_NAME_SHORT, ch, sizeof(ch));
     if ((st == KST_PROG_ENTERING || st == KST_PROG_LEAVING)
         && p->f.rd.known && (p->f.rd.port == LINK_KST_RAIL_OFF
                              || p->f.rd.port == LINK_KST_RAIL_WAIT)) {
@@ -165,19 +167,21 @@ static void state_line(char *out, size_t n)
     case KST_PROG_PWM:
         if (prog_choice_offered() && prog_choice_lock_line(out, n)) {
             /* The carrier's PORT row is locked: why. */
+        } else if (!kpn_on_port() && prog_choice_wanted()) {
+            const char *why = prog_choice_no_session();
+            snprintf(out, n, "%s", why != NULL ? why : TR(OUT_PORT_NOT_READ));
         } else if (!kpn_on_port()) {
             snprintf(out, n, "%s", TR(KP_NEED_TARGET));
         } else if (prog_node_fixed_5v() >= 0) {
-            snprintf(out, n, TR(KP_STATE_PWM_5V), (unsigned)kpn_port_no() + 1u,
+            snprintf(out, n, TR(KP_STATE_PWM_5V), ch,
                      (unsigned)prog_node_fixed_5v());
         } else if (kpn_flag(LINK_KS_F_RAIL)) {
-            snprintf(out, n, TR(KP_STATE_PWM), (unsigned)kpn_port_no() + 1u,
+            snprintf(out, n, TR(KP_STATE_PWM), ch,
                      (unsigned)(kst_prog_supply_mv(p) / 1000u),
                      (unsigned)(kst_prog_supply_mv(p) % 1000u / 100u),
                      (unsigned)kst_prog_supply_ma(p));
         } else {
-            snprintf(out, n, TR(KP_STATE_PWM_AS_IS),
-                     (unsigned)kpn_port_no() + 1u);
+            snprintf(out, n, TR(KP_STATE_PWM_AS_IS), ch);
         }
         break;
     case KST_PROG_ENTERING:
@@ -253,6 +257,9 @@ static const char *state_second(second_t *level)
     *level = SECOND_FAINT;
     if (st == KST_PROG_NO_PAGE) {
         return TR(KP_NO_PAGE_2);
+    }
+    if (st == KST_PROG_PWM && !kpn_on_port() && prog_choice_wanted()) {
+        return NULL;            /* the first line has the reason */
     }
     if (st == KST_PROG_PWM && !kpn_on_port()) {
         return ui_tr((ui_text_id_t)prog_choice_text(TX_KP_NEED_TARGET_2));
@@ -525,15 +532,18 @@ static void act_press(const row_t *r, sprog_cell_t *cl)
          * programmer's (ABORT, LEAVE); CONNECT fades to that red. */
         cl->fill = held ? SPROG_F_ACTIVE : SPROG_F_GO;
         cl->fill_to = SPROG_F_ACTIVE;
+        /* Grey, and the reason on the press, while CONNECT is refused. */
+        cl->why = kpn_connect_why();
         if (st == KST_PROG_ENTERING || st == KST_PROG_WORKING
             || kpn_leave_waits(p)) {
             cl->press = SPROG_P_STOP;
         } else if (st == KST_PROG_PWM && kpn_switches_supply()) {
-            /* A 2s hold that switches the supply on; none from a low
-             * carrier input, which the press names. */
+            /* A 2s hold that switches the supply on. */
             cl->press = SPROG_P_HOLD;
             cl->hint = TX_HOLD_HINT_CONNECT;
-            cl->why = prog_node_input_why();
+        }
+        if (kpn_connect_waits() && !sprog_holding(&k.f)) {
+            cl->press = SPROG_P_OFF;
         }
     } else if (r->what == A_WRITE) {
         /* Green fading to the amber of the write's steps. */

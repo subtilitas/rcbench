@@ -34,6 +34,7 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include "port_name.h"
 #include "servo_end_ask.h"
 #include "servo_screen.h"
 
@@ -934,6 +935,12 @@ void svs_cancel(void)
 void svs_tick(float dt_s)
 {
     svs_run_watch();
+    if (port_name_moved(&s.ch.names) && s.ch.open
+        && s.ch.target == CH_PORT) {
+        s.ch.open = false;      /* its labels name other ports now */
+        s.ch.count = 0;         /* a finger on it chooses nothing */
+        ++s.ctrl_rev;
+    }
     svs_tick_body(dt_s);
     svs_knob_note_owner();
 }

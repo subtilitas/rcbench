@@ -140,7 +140,7 @@ export const KIND_TEXT: Readonly<Record<string, readonly [string, string]>> = {
   SERVO: ['SERVO RUN', 'SERVO-LAUF'],
   MOTOR: ['MOTOR RUN', 'MOTOR-LAUF'],
   SUPPL: ['SUPPLY RUN', 'NETZTEIL-LAUF'],
-  RSRV: ['SERVO NODE LOG', 'SERVOMODUL-LOG'],
+  RSRV: ['SERVO NODE LOG', 'LOG DES SERVO MODULS'],
 };
 
 /** The XY graph's marker words and tabs, [English, German] (ui_text.def). */

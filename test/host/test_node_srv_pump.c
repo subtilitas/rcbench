@@ -755,6 +755,38 @@ TEST_CASE(the_panels_hold_goes_through_the_node_only_as_a_bond_in_app_mode)
     }
 }
 
+/* The RUN page comes with the first ON the grant takes, before its output; not
+ * with one it refuses. */
+TEST_CASE(a_granted_runs_page_comes_with_its_first_on)
+{
+    static node_srv_view_t v;
+    board4(&v);
+    linked();
+    s_pol.card = true;                      /* accepted on this link */
+    s_pol.accepted = true;
+    const nce_in_t in = { .now = s_ms, .bonded = true, .app_mode = true,
+                          .gate = NODE_SRV_PW_OK };
+    const nce_t c = { &s_grant, &s_ask, &s_pol, &v, &s_pw };
+    srv_ev_t ev;
+    memset(&ev, 0, sizeof ev);
+    ev.kind = EV_GRANT;
+    memcpy(ev.addr, k_addr, sizeof ev.addr);
+    ev.bonded = true;
+    ev.go = (nsg_go_t){ .run = 7u, .port = 3u, .roles = LINK_ARM_SURFACE,
+                        .mv = { 5000u } };
+    (void)nce_event(&c, &ev, &in);
+    CHECK(s_grant.on);
+    bool next = true;
+    ev.kind = EV_PW_ON_BLE;
+    ev.value = 0x0008u;                     /* S4 */
+    nce_power_on(&c, &ev, s_ms);
+    CHECK_EQ(nsg_shown(&s_grant, s_ms, &next), 0u);
+    ev.value = 0x0004u;                     /* its own */
+    nce_power_on(&c, &ev, s_ms);
+    CHECK_EQ(nsg_shown(&s_grant, s_ms, &next), 3u);
+    CHECK_EQ(v.power[LINK_PW_PORT_ON], 0u);
+}
+
 /* The panel's name stands until the link ends. */
 TEST_CASE(the_panels_name_goes_with_the_link)
 {
@@ -1010,6 +1042,77 @@ TEST_CASE(an_on_in_the_queue_does_not_pass_an_off_pressed_here)
     }
 }
 
+/** @brief node_srv_card_ev.c's answer to one event of the central k_addr. */
+static uint8_t card_event(uint8_t kind, uint16_t value, bool bonded, bool app)
+{
+    static const node_srv_view_t view;
+    const nce_t c = { &s_grant, &s_ask, &s_pol, &view, &s_pw };
+    const nce_in_t in = { s_ms, bonded, app, NODE_SRV_PW_OK };
+    srv_ev_t ev;
+    memset(&ev, 0, sizeof ev);
+    ev.kind = kind;
+    ev.value = value;
+    ev.bonded = bonded;
+    memcpy(ev.addr, k_addr, sizeof ev.addr);
+    return nce_event(&c, &ev, &in);
+}
+
+TEST_CASE(a_card_ends_with_its_own_hold_or_release_only)
+{
+    /* No bond: the card, and nothing arms before its hold. */
+    linked();
+    CHECK_EQ(card_event(EV_ARM, LINK_ARM_SURFACE, false, true), 0u);
+    CHECK(s_ask.open);
+    CHECK_EQ(s_pol.arm, NODE_SRV_SAFE);
+    const uint8_t seq = s_ask.seq;
+    CHECK_EQ(card_event(EV_ASK_RELEASE, (uint8_t)(seq + 1u), false, true), 0u);
+    CHECK(s_ask.open);
+    CHECK_EQ(card_event(EV_ASK_RELEASE, seq, false, true), RCNODE_SEV_ASK_END);
+    CHECK(!s_ask.open);
+    /* A hold on the card that went arms nothing, and says so. */
+    CHECK_EQ(card_event(EV_ASK_HOLD, seq, false, true),
+             RCNODE_SEV_ASK_END | RCNODE_SEV_ARM_FAILED);
+    CHECK_EQ(s_pol.arm, NODE_SRV_SAFE);
+    /* The hold on the open card arms. */
+    CHECK_EQ(card_event(EV_ARM, LINK_ARM_SURFACE, true, false), 0u);
+    CHECK(s_ask.open);
+    CHECK_EQ(card_event(EV_ASK_HOLD, s_ask.seq, true, false), 0u);
+    CHECK_EQ(s_pol.arm, NODE_SRV_ARM_WAIT);
+}
+
+TEST_CASE(an_arm_without_the_card_needs_the_bond_and_app_mode_now)
+{
+    linked();
+    CHECK_EQ(card_event(EV_ARM, LINK_ARM_SURFACE, true, true), 0u);
+    CHECK(!s_ask.open);
+    CHECK_EQ(s_pol.arm, NODE_SRV_ARM_WAIT);
+    /* While a STOP owes the all-off writes: refused, and told. */
+    linked();
+    post_stop();
+    CHECK(pump());
+    CHECK_EQ(card_event(EV_ARM, LINK_ARM_SURFACE, true, true),
+             RCNODE_SEV_ARM_FAILED);
+    CHECK_EQ(s_pol.arm, NODE_SRV_SAFE);
+}
+
+TEST_CASE(a_run_opens_the_card_and_its_hold_grants_the_run)
+{
+    linked();
+    CHECK_EQ(card_event(EV_RUN, LINK_ARM_SURFACE, false, false), 0u);
+    CHECK(s_ask.open);
+    CHECK(!s_grant.on);
+    CHECK_EQ(card_event(EV_ASK_HOLD, s_ask.seq, false, false), 0u);
+    CHECK(s_grant.on);
+    /* The grant's next ARM takes no card; one of a stopped node fails. */
+    run(200u);
+    node_srv_pol_safe(&s_pol);
+    CHECK_EQ(card_event(EV_RUN, LINK_ARM_SURFACE, false, false), 0u);
+    CHECK(!s_ask.open);
+    CHECK_EQ(s_pol.arm, NODE_SRV_ARM_WAIT);
+    CHECK_EQ(card_event(EV_RUN_END, 0u, false, false), 0u);
+    CHECK(!s_grant.on);
+}
+
 int main(void)
 {
     RUN(an_on_in_the_queue_does_not_pass_an_off_pressed_here);
@@ -1030,9 +1133,13 @@ int main(void)
     RUN(a_dropped_arm_ends_the_grant_and_a_dropped_run_does_not);
     RUN(a_grant_and_its_run_go_through_the_queue_whole);
     RUN(the_panels_hold_goes_through_the_node_only_as_a_bond_in_app_mode);
+    RUN(a_granted_runs_page_comes_with_its_first_on);
     RUN(the_panels_name_goes_with_the_link);
     RUN(a_grant_older_than_a_stop_is_used_up_and_one_before_a_safe_stands);
     RUN(random_posts_and_pumps_leave_nothing_older_than_a_stop_or_safe);
     RUN(only_an_off_pressed_on_this_screen_is_counted);
+    RUN(a_card_ends_with_its_own_hold_or_release_only);
+    RUN(an_arm_without_the_card_needs_the_bond_and_app_mode_now);
+    RUN(a_run_opens_the_card_and_its_hold_grants_the_run);
     return test_summary("node_srv_pump");
 }

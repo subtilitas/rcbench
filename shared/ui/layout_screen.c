@@ -24,6 +24,7 @@
 #include "layout_wall.h"
 #include "out_bind.h"
 #include "outputs_screen.h"
+#include "port_name.h"
 #include "ui_board.h"
 #include "ui_layout.h"
 #include "ui_text.h"
@@ -104,31 +105,6 @@ static bool read_ok(uint16_t board)
            && b->board == board;
 }
 
-/**
- * @brief The role name of programming port or servo output @p gpio.
- * @param r the board's roles
- * @param kind outbind_conn_kind_t
- * @param gpio the pin
- * @param buf at least 8 bytes
- * @param cap its size
- */
-static void role_name(const outbind_roles_t *r, uint8_t kind, uint8_t gpio,
-                      char *buf, size_t cap)
-{
-    const bool prog = kind == (uint8_t)OUTBIND_CONN_PROG;
-    const uint8_t *pins = prog ? r->prog : r->out;
-    const char *stem = prog ? "PROGP" : "PWM";
-    const unsigned count = prog ? OUTBIND_FIXED_PROGS : outbind_out_count(r);
-    /* At most OUTBIND_FIXED_OUTS: two digits whatever the count says. */
-    for (unsigned n = 0; n < count && n < OUTBIND_FIXED_OUTS; ++n) {
-        if (pins[n] == gpio) {
-            (void)snprintf(buf, cap, "%s%02u", stem, n + 1u);
-            return;
-        }
-    }
-    (void)snprintf(buf, cap, "GPIO%u", (unsigned)gpio);
-}
-
 bool layout_screen_pos(int conn, int pos, layout_pos_t *out)
 {
     const uint16_t board = ui_board();
@@ -143,7 +119,7 @@ bool layout_screen_pos(int conn, int pos, layout_pos_t *out)
     memset(out, 0, sizeof(*out));
     out->gpio = c->gpio[pos];
     out->rail = c->rail[pos];
-    role_name(r, c->kind, out->gpio, out->role, sizeof(out->role));
+    (void)port_name_position(board, out->gpio, out->role, sizeof(out->role));
     if (c->kind == (uint8_t)OUTBIND_CONN_PROG) {
         (void)snprintf(out->state, sizeof(out->state), "%s",
                        TR(OUT_PORT_FN_PROG));

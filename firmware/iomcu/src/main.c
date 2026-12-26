@@ -476,7 +476,7 @@ static void loop_watch_feed_window(void)
 
 #if IOMCU_BOARD_RSN9
 /**
- * @brief Before a flash window on the rsn9 carrier: RAIL_EN low while the
+ * @brief Before a flash window on the servo node(9x): RAIL_EN low while the
  *        rail is on, since no interrupt runs in the window
  *        (rsn9_window()), then the watchdog's feed.
  */
@@ -508,7 +508,7 @@ static void restart_prepare(void)
  */
 int main(void)
 {
-    /* The remote servo node's rail and port switches off, first of all
+    /* The servo node's rail and port switches off, first of all
      * (iomcu_rsn.c); nothing on the other boards. */
     rsn_pins_off();
 #if IOMCU_BOARD_RSN9
@@ -574,7 +574,7 @@ int main(void)
      * before its rail controller starts in rsn_boot(). */
     rsn9_boot(s_state.identity);
 #endif
-    /* The remote servo node reads its chip's stepping here, before any
+    /* The servo node reads its chip's stepping here, before any
      * output is restored: on a chip before A4 nothing is bound below. */
     rsn_boot(&s_state);
     /* And its pass-through, before any slot: MIRROR and CAPTURE take PIO0

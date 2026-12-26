@@ -190,6 +190,7 @@ typedef struct {
     int        kp_what;   /**< an EWP_KP_*                                    */
     ewp_row_t  edit;      /**< the row in an editor                           */
     int        ch_what;   /**< an EWP_CH_*                                    */
+    unsigned   port_names; /**< port_name_moved()'s number at the TARGET list  */
     int        ch_count;  /**< entries                                        */
     int        ch_values[EWP_CHOICE_MAX]; /**< their values                   */
     char       ch_labels[EWP_CHOICE_MAX][ESC_CARD_NAME_MAX + 8]; /**< labels  */

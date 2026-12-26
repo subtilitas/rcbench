@@ -132,7 +132,7 @@ Duration: the host test holds a full search against the modelled servo to under
 
 ### Running it
 
-![LIMIT RUN on a PROG PORT behind a PD mini, SAFE: ARM amber, the hold offered](img/servo-limrun-ready.png)
+![LIMIT RUN on a PROG PORT behind a PD mini, SAFE: PD MINI on, START arms, the hold offered](img/servo-limrun-ready.png)
 
 LIMIT RUN has a screen of its own, on the frame of every SERVO function
 screen. The screen is `shared/ui/servo_limit_panel.c`, its left card
@@ -142,8 +142,8 @@ screen. The screen is `shared/ui/servo_limit_panel.c`, its left card
 - The left card holds the mode line, the output line, LOW END and HIGH
   END, and the state lines. The mode line reads `SEARCH + PROGRAM, SERVO
   PULSES 1000-2000` or `SEARCH ONLY`. The output line names what the run
-  drives and reads: `OUTPUT PROG PORT 1 GPIO 13, CURRENT INA3221 0x41
-  CH2`, or `OUTPUT SERVO PWM GPIO 2, CURRENT INA3221 0x40 CH1` on the
+  drives and reads: `OUTPUT GPIO 13 PROG PORT 1, CURRENT INA3221 0x41
+  CH2`, or `OUTPUT GPIO 2 SERVO PWM, CURRENT INA3221 0x40 CH1` on the
   bench's outputs. The channel is the one watching the tester's target in
   SETUP > SENSORS, the lowest with a shunt on a fitted part; `CURRENT
   INA3221` while none does.
@@ -180,18 +180,17 @@ screen. The screen is `shared/ui/servo_limit_panel.c`, its left card
   run or a start sequence runs, or a programmer holds the port.
 - The READY card in the output card's place, ten rows of 30px from y 96
   to y 396, 4px over the rail line: PORT, SERVO, METER, ANGLE, RAIL,
-  RANGE, PROGRAMMER, the supply, PORT PWM and ARM, each a dot, the label
-  and the state. ANGLE names the angle source and refuses nothing: green
-  while the run reads an angle, amber `AS5600 OFF`, `IMU X+ NO READING` or
-  `NODE X+ NO READING`
-  while it does not. The supply row is PROG 5V on
+  RANGE, PROGRAMMER, the supply, PORT PWM and ARM, each a
+  [sign](Screens.md#the-signs-of-a-ready-row), the label and the state. ANGLE names the angle source and refuses nothing: a check
+  while the run reads an angle, a dash and `AS5600 OFF` with the source off, a
+  triangle and `IMU X+ NO READING` or `NODE X+ NO READING` while it gives none. The supply row is PROG 5V on
   the rbmod carrier's programming port, PD MINI where a PD mini feeds the
-  servo, SUPPLY otherwise. PROG 5V reads the run's `5.0V`, PD MINI the
-  run's `5.0V` and SUPPLY's SET A, `5.0V 2.00A`, amber `ON AT START 2.00A`
-  while the hold switches it on, and SUPPLY the rail's mean voltage. The colours are RUDDER AUTO's
-  ([AUTO end points](#auto-end-points)): green met, red refuses the hold or
-  an output is live through it, amber the hold does it itself, grey waits
-  on the PORT row. On the bench's outputs SERVO reads `SEARCH ONLY` in
+  servo, SUPPLY otherwise. PROG 5V reads `ON 5.0V` and PD MINI `ON 5.0V 2.00A`,
+  the run's 5.0V and SUPPLY's SET A, `ON AT START 2.00A` while the hold switches
+  it on; on at another voltage it names that, `ON 7.4V 2.00A`, and the hold
+  sets it to 5.0V. SUPPLY reads the
+  rail's mean voltage. RAIL and SUPPLY read `NO READING` behind a triangle while
+  the INA3221 is silent: what feeds the rail may be live. On the bench's outputs SERVO reads `SEARCH ONLY` in
   grey, PROGRAMMER and PORT PWM `--`.
 - A tap on PORT opens the PORT choice; on ANGLE the
   [ANGLE SOURCE list](#angle-source); on RANGE the servo profile, the
@@ -203,7 +202,7 @@ screen. The screen is `shared/ui/servo_limit_panel.c`, its left card
   INA3221 part whose channel watches the tester's target, else on the
   first part fitted, and the home tag there returns to LIMIT RUN; on a red
   PD MINI with `PD MINI: 5.0V OUTSIDE ITS LIMITS` it opens SUPPLY's
-  settings at OUTPUT LIMITS; on a green or amber PD MINI it opens SET A's
+  settings at OUTPUT LIMITS; on a PD MINI without a cross it opens SET A's
   keypad ([The run's current limit](#the-runs-current-limit)). A tap on
   another red or grey row names it in the alert band, `LABEL: reason`.
 - HOLD 2s: ARM + START in the footer's middle slot, 328 x 48px, green
@@ -221,7 +220,7 @@ screen. The screen is `shared/ui/servo_limit_panel.c`, its left card
   and after FOUND, FREE or PASS the card says whether the servo has power
   ([The servo's power after a run](#the-servos-power-after-a-run)).
 - While the run runs, the ARM row reads the bench as it is: ARMED with the
-  red dot, or SAFE in green while a session of the programmer holds the
+  bolt, or SAFE with a check while a session of the programmer holds the
   bench SAFE, as the band does.
 
 ![The limit run, programming](img/servo-limrun.png)
@@ -230,24 +229,24 @@ The run reads the INA3221 and nothing else. The PD mini's readings and the
 panel's model are refused before anything is driven. The text belongs to
 one row of the READY card (`test_servo_limrun_ready`), the row is red, the
 hold is grey and the first state line names it. On a SAFE bench the texts
-the hold resolves itself read amber on their row and refuse nothing. A
+the hold resolves itself have an arrow on their row and refuse nothing. A
 red row shows the line's tag where the line is longer than the row's 20
 cells; the alert band and a tap on the row name the whole line
 ([AUTO end points](#auto-end-points)).
 
 | Row | Line | Tag | Condition |
 | --- | --- | --- | --- |
-| PROG 5V | `PROG 5V OFF: START SWITCHES IT ON` | `PROG 5V OFF` | SAFE on the rbmod carrier with PORT on a programming port and PROG 5V off. Named before `ARM FIRST`: the port's pulse needs the PROG 5V and comes on only while SAFE ([Carrier](Carrier.md#the-programming-port)). Amber: the hold switches it on |
-| ARM | `ARM FIRST` | the line | the bench is SAFE. Amber: `START ARMS` |
+| PROG 5V | `PROG 5V OFF: START SWITCHES IT ON` | `PROG 5V OFF` | SAFE on the rbmod carrier with PORT on a programming port and PROG 5V off. Named before `ARM FIRST`: the port's pulse needs the PROG 5V and comes on only while SAFE ([Carrier](Carrier.md#the-programming-port)). An arrow: the hold switches it on |
+| ARM | `ARM FIRST` | the line | the bench is SAFE. An arrow: `START ARMS` |
 | ARM | `REPORT STILL BEING WRITTEN` | `WRITING REPORT` | an automatic test or a limit run is under way, or its report is still going to the card |
 | PORT | `NO SERVO PWM PIN`, `PINS NOT READ` | the line | PORT on the bench's outputs with no output bound as SERVO PWM, or the binding not read yet: the PORT button's own words. Named before the meter: on the rbmod carrier a channel watches a rail, and the outputs are on a rail only once one is bound ([Carrier: The current monitor](Carrier.md#the-current-monitor)) |
-| PORT | `PROGP01 SHARES PWM SLICE 0 WITH PWM04 (GPIO 1)` | `PWM SLICE IN USE` | PORT on PROGP01 of the rbmod carrier while PWM04 carries a PWM output: the IOmcu takes no SERVO PWM on that port. ARM on LIVE is refused with the same line |
+| PORT | `J1-1 SHARES PWM SLICE 0 WITH J2-4 (GPIO 1)` | `PWM SLICE IN USE` | PORT on J1-1 of the rbmod carrier while J2-4 carries a PWM output: the IOmcu takes no SERVO PWM on that port. ARM on LIVE is refused with the same line |
 | PORT | `PROG PORT 1 HAS NO PIN: SET ONE ON OUTPUTS`, `PROG PORT 1 IS NOT SET TO SERVO PWM: SEE OUTPUTS`, `PROG PORT 1: THE IOMCU REFUSES SERVO PWM ON IT` | `PORT WITHOUT A PIN`, `NOT ON SERVO PWM`, `REFUSED BY IOMCU` | the port as the IOmcu's PROG page reads: no pin or another function on a board wired by hand; on the carrier a SERVO PWM the IOmcu did not take. Not while a change of the port waits for its answer |
 | METER | `SERVO CURRENT METER (INA3221) NOT SET UP` | `NOT SET UP` | no channel of a fitted INA3221 watches the tester's target in SETUP > SENSORS, CH2 or CH3 watches it on an IOmcu older than 4.25, an IOmcu older than protocol 4.11, or a SENSE page that does not hold the set-up |
 | METER | `INA3221 OFFLINE` | the line | no link, the part not answering, or its reset count moved |
 | METER | `NO INA3221 MEASUREMENT WINDOWS YET` | `NO WINDOWS YET` | the INA3221 is not the servo rail's meter yet: its set-up held for less than 1000ms, or no window with current in the last 200ms |
-| METER | `THE INA3221 IS BEING SET FOR THIS PORT, 3s AT MOST` | `BEING SET` | the target changed to another INA3221 channel less than 3s ago (500ms rest before the set-up is written, 2500ms for the part to answer), and the set-up is not held, the part does not answer or no window is there yet. Amber, and the hold stays grey. After the 3s the row is red with one of the lines above |
-| RAIL | `SERVO SUPPLY BELOW 3.0V OR NOT READ` | `BELOW 3.0V` | the last INA3221 window holds no rail voltage, or its mean is under 3.0V (`SERVO_LIMRUN_RAIL_MIN_MV`). An output that is off reads 0V, and a search there would find two free ends on a servo that never moved. 3.0V lies under the 4.8V servos are commonly specified from, so a single lithium cell's rail still starts; the voltage a given servo stops moving at is not measured. Amber while SAFE where the hold's supply feeds the rail: the PROG 5V on the carrier's port, a PD mini whose output is off. Amber in READ-BACK too, while the supply the steps switched on raises the rail |
+| METER | `THE INA3221 IS BEING SET FOR THIS PORT, 3s AT MOST` | `BEING SET` | the target changed to another INA3221 channel less than 3s ago (500ms rest before the set-up is written, 2500ms for the part to answer), and the set-up is not held, the part does not answer or no window is there yet. After the 3s the row reads one of the lines above |
+| RAIL | `SERVO SUPPLY BELOW 3.0V OR NOT READ` | `BELOW 3.0V` | the last INA3221 window holds no rail voltage, or its mean is under 3.0V (`SERVO_LIMRUN_RAIL_MIN_MV`). An output that is off reads 0V, and a search there would find two free ends on a servo that never moved. 3.0V lies under the 4.8V servos are commonly specified from, so a single lithium cell's rail still starts; the voltage a given servo stops moving at is not measured. An arrow while SAFE where the hold's supply feeds the rail: the PROG 5V on the carrier's port, a PD mini whose output is off. An arrow in READ-BACK too, while the supply the steps switched on raises the rail |
 | PROGRAMMER | `LOCKED: SERVO PROGRAMMING USES THE PORT` | `SERVO PROGRAMMING` | PORT on PROG PORT and a programmer session holds the port. Named before PORT PWM: the session is why no pulse runs, whatever PORT PWM says |
 | PORT PWM | `PORT PWM OFF: DISARM, SWITCH IT ON IN OUTPUTS` | `PORT PWM OFF: DISARM` | PORT on PROG PORT with PORT PWM off, the bench ARMED |
 | PORT PWM | `PORT PWM OFF: SWITCH IT ON IN OUTPUTS` | `PORT PWM OFF` | the same while SAFE. Amber: the hold switches it on and saves it |
@@ -335,14 +334,14 @@ A LIMIT RUN or RUDDER AUTO run, and every step of the automatic test, runs
 at SUPPLY's SET A where a PD mini feeds the servo
 (`shared/ui/servo_run_supply.c`).
 
-- The READY card's PD MINI row shows it after the voltage: `5.0V 2.00A` on
-  LIMIT RUN and RUDDER AUTO, `ON 2.00A` on TEST, amber `ON AT START 2.00A`
+- The READY card's PD MINI row shows it after the voltage: `ON 5.0V 2.00A` on
+  LIMIT RUN and RUDDER AUTO, `ON 2.00A` on TEST, `ON AT START 2.00A`
   while the hold or the steps switch the output on. The state stays within
   its 20 cells in English and German, three digits of mA included
   (`EIN BEI START 2.125A`).
 - LIMIT RUN's and RUDDER AUTO's OPTIONS lists hold it as CURRENT,
   `SET A 2.00A`.
-- A tap on the row, green or amber, or on CURRENT opens SUPPLY's keypad
+- A tap on the row, unless it is red, or on CURRENT opens SUPPLY's keypad
   over the left column: CURRENT LIMIT in A, two decimals, within SUPPLY's
   caps narrowed by its OUTPUT LIMITS. OK sets SET A and keeps SET V. A
   value outside the range keeps the keypad open and names the range.
@@ -889,7 +888,7 @@ Result:         PASS
 Device:         SERVO
 Firmware:       rcbench 0.24.1-rc7
 Mode:           search, then LEFT ANGLE and RIGHT ANGLE programmed
-Output:         PROG PORT 1 GPIO 13, 50Hz
+Output:         GPIO 13 PROG PORT 1, 50Hz
 Pulse range:    center 1500us, 1000-2000us
 Searched:       from 1500us out to 1000us and 2000us
 Current:        INA3221 0x40 CH1, 50ms windows, shunt 100.0mΩ
@@ -1616,7 +1615,7 @@ authenticated, as the IMU's (`SECURITY.md`).
 The READY rows ANGLE show the node's state with ANGLE SOURCE NODE, the
 first that applies (`shared/ui/servo_angle_node.c`). Red refuses ARM +
 START; amber refuses nothing. RUDDER has no ARM + START and drives
-without an angle, so its row is amber at most.
+without an angle, so its row is amber at most, a triangle.
 
 | State, tag | RUDDER AUTO | TEST, LIMIT RUN | RUDDER |
 | --- | --- | --- | --- |
@@ -1753,7 +1752,7 @@ run's meter, and with DUT's REPORT on, `ATESTnnn.TXT`. The number belongs to
 one series with the limit runs' `LIMITnnn` files in that folder
 ([Logs](Screens.md#logs)). With User logs OFF, read at the run's start,
 the run writes no file and the result names `USER LOGS OFF`. TEST's READY
-card shows User logs on its LOG row, `ON` or `OFF` in amber; a tap there
+card shows User logs on its LOG row, `ON`, or `OFF` behind a dash; a tap there
 switches and saves it, as SETUP > SD CARD does, and is refused while a
 run or its start steps are under way. A run is
 one CSV: the run log of a bench in ARMED writes no row while a run is under
@@ -2252,26 +2251,24 @@ the angle node).
 - Each target must exceed 2 x TOLERANCE, by 0.001° or more: a measure
   within TOLERANCE of such a goal lies at least TOLERANCE from the zero
   and gives its side a direction. MARGIN does not count. With a smaller
-  target the hold is refused before a part is switched, and the card's
-  first line and the alert band read `TARGETS MUST EXCEED 2 x TOLERANCE`.
-  No READY row is red for it. TARGET 1.0° against TOLERANCE 0.5° is
+  target the hold is refused before a part is switched, the left card's
+  first line and the alert band read `TARGETS MUST EXCEED 2 x TOLERANCE`, and
+  READY's first line `1 MISSING: TAP TOLERANCE`. No READY row is red for it. TARGET 1.0° against TOLERANCE 0.5° is
   refused at every MARGIN; TOLERANCE 0.4° starts.
 - The READY card in the output card's place, 380 x 374px: one row per
-  check of the start, 30px each, a dot, the label and the state. Green:
-  met. Red: refuses the hold, or an output is live through it (PROG 5V ON,
-  ARMED). Amber: the hold does it itself (`START SWITCHES IT ON`, `START
-  ARMS`). Grey: waits on the PORT row. A row's state holds 20 cells: a
+  check of the start, 30px each, a
+  [sign](Screens.md#the-signs-of-a-ready-row), the label and the state. A row's state holds 20 cells: a
   gate text longer than that shows a tag of its own, `YAW REFUSED` for
   `IMU YAW REFUSED: HINGE ON X OR Y`, and the alert band and a tap on the
   row name the whole text. The tags are one table, `k_tags` in
-  `shared/ui/servo_ready.c`, for every READY card; `test_servo_ready_tags`
+  `shared/ui/servo_ready_tag.c`, for every READY card; `test_servo_ready_tags`
   and `test_servo_node_tags` hold every text that can reach a row to 20
   cells after its tag, in English and German. On a servo node port the tag
   leaves the port's name out: `NODE NOT SAFE` for `NODE S1: THE SERVO NODE
   IS NOT SAFE`. The port line is the PORT button's in 20 cells: `PORT 1
   GPIO 13 PWM OFF` reads `PROG PORT 1 PWM OFF`, and SERVO PWM outputs name
   the pins that fit and the count of the rest. The supply row reads as LIMIT RUN's: PD MINI
-  `5.0V 2.00A` with SUPPLY's SET A where a PD mini feeds the servo. The
+  `ON 5.0V 2.00A` with SUPPLY's SET A where a PD mini feeds the servo. The
   rail line under the rows names the meter the run reads with its volts
   and amps.
 - A tap on PORT opens the PORT choice; on SERVO the SERVO choice,
@@ -2282,7 +2279,7 @@ the angle node).
   with a reading it takes the zero; on a red METER it opens SETUP >
   SENSORS on the INA3221 part whose channel watches the tester's target (else the first
   part fitted); on a red PD MINI with `PD MINI: 5.0V OUTSIDE ITS LIMITS` it
-  opens SUPPLY's settings at OUTPUT LIMITS; on a green or amber PD MINI it
+  opens SUPPLY's settings at OUTPUT LIMITS; on a PD MINI without a cross it
   opens SET A's keypad. A tap on another red or grey row names it in the
   alert band, `LABEL: reason`.
 - HOLD 2s: ARM + START in the footer's middle slot, 328 x 48px, green
@@ -3014,7 +3011,8 @@ measured: the walk of 1,000 id folders and the create time in a folder of
 SERVO NODE shows the 9 channels, the rail and the 9 port switches of the
 servo node ([Servo node](Nodes-servo.md)) over Bluetooth LE (low energy).
 It opens from the last tile of the SERVO hub. The tile's line names the
-bound node and its word from SETUP > WIRELESS (`rcbench-srv-5B20 RAIL ON`). The tile is grey with
+bound node and its word from SETUP > WIRELESS (`rcbench-srv-5B20 RAIL ON`), or the word alone where the two are wider
+than the tile. The tile is grey with
 `NO SERVO NODE BOUND` while Servo node is OFF in SETUP > WIRELESS or no node
 is bound; a tap then names the reason. The home tag returns to the hub.
 
@@ -3591,7 +3589,7 @@ names.
 
 KST and HITEC run their sessions on a node target. The session's PORT
 line and the READY card's PORT row read `NODE S3`; the supply row reads
-NODE RAIL, `ON AT CONNECT` with the session's voltage, or a red dot `ON`
+NODE RAIL, `ON AT CONNECT` with the session's voltage, or `ON` behind a bolt
 while the port reads on, and a tap on it then switches the port off as
 the SERVO NODE screen's OFF does. CONNECT is refused, with the port's
 name and the reason on the band and in red on the PORT row, while:
@@ -3600,7 +3598,7 @@ name and the reason on the band and in red on the PORT row, while:
 | --- | --- |
 | no page tunnel to the node | `NODE S3: NO PAGE TUNNEL TO THE SERVO NODE` |
 | the node's IOmcu not read within 2500ms (the node takes reads only on a link accepted by a hold on its card) | `NODE S3: THE NODE'S IOMCU IS NOT READ YET` |
-| the node's IOmcu is not board 4 | `NODE S3: ONLY ON A SERVO NODE WITH BOARD 4, THIS ONE IS BOARD 3` |
+| the node's IOmcu is not board 4 | `NODE S3: ONLY ON A SERVO NODE(9x), THIS NODE IS BOARD 3` |
 | no programming port of the node on the port's pin | `NODE S3: NO PROG PORT ON ITS PIN, TICK PROG PORT ON OUTPUTS` |
 | that programming port is a DShot throttle | `NODE S3: ITS PROGRAMMING PORT IS A DSHOT THROTTLE` |
 | the panel's STOP latched | `NODE S3: STOP LATCHED` |
@@ -3776,8 +3774,8 @@ does for a local servo. To set S3 up for a run:
    `PROG PORT 1`.
 4. SERVO NODE > POWER: the rail at 5.00V and on, S3 on.
 5. SERVO, PORT `NODE S3`, KST or HITEC as its programmer, LIMIT RUN or
-   RUDDER AUTO, `HOLD 2s: ARM + START`; then the RUN card's 2s hold on the
-   node.
+   RUDDER AUTO, `HOLD 2s: ARM + START`. Where the ARM row reads `2s HERE, 2s ON
+   NODE`, then the RUN card's 2s hold on the node.
 
 The port stays set up: it is kept in the IOmcu's flash. LIVE, SWEEP, RUDDER
 and TEST need SERVO PWM on the pin instead. A servo without a KST or Hitec D
@@ -3805,7 +3803,7 @@ LIMIT RUN and RUDDER AUTO run their own steps on a node port:
 | supply | the node's rail through the port's switch; no PD mini, PROG 5V or PORT PWM |
 | rail | 4.90 to 5.10V before START (`NODE S3: SET THE NODE RAIL TO 5.00V ON SERVO NODE'S POWER TAB`): the programmer's sessions run at 5.00V, and the run switches neither the rail nor the port |
 | programmer | KST and HITEC D series through the page tunnel ([Programmers on a node port](#programmers-on-a-node-port)); the port's switch cycles the servo for each session |
-| ARM | one 2s hold for the whole run: the run's first switch to ARMED opens the node's RUN card (`ARM FOR ONE RUN`), and its hold grants the run ([The run grant](Nodes-servo.md#the-run-grant)). The switches to ARMED after each programmer session take no card. The sequence and the run wait up to 12000ms for each switch (the card closes at 10000ms, the panel gives up at 11000ms, one more second for the frame that reads it). The grant ends with the run, a STOP, every error, the link, the Dial or the screen left; the next run needs a new hold |
+| ARM | the 2s hold on the panel for the whole run, on a paired node with APP MODE on, with no other port on and its set point at 4.90 to 5.10V ([The panel's grant](Nodes-servo.md#the-panels-grant)). Otherwise the ARM row reads `2s HERE, 2s ON NODE`: the run's first switch to ARMED opens the node's RUN card (`ARM FOR ONE RUN`), and its hold grants the run ([The run grant](Nodes-servo.md#the-run-grant)). With the node ARMED before, START is refused. The switches to ARMED after each programmer session take no card. The sequence and the run wait up to 12000ms for each switch (the card closes at 10000ms, the panel gives up at 11000ms, one more second for the frame that reads it). The grant ends with the run, a STOP, every error, the link, the Dial or the screen left; the next run needs a new hold |
 | stall | the node's stall rule on the port, 1.00A for 400ms: 8 of the node's 50ms sense windows, at either stream rate (20 or 10 packets a second). The run asks the stream at 20 packets a second. The panel judges the windows it receives too, each once, and stops 2 windows after the node's rule; a window the stream did not carry (at 10 packets a second every second one) is never counted, and the panel's row starts again after it. A window without the port's current reading starts both counts again |
 
 Each switch to ARMED sets the port up first, while the node is SAFE: its
@@ -3866,7 +3864,7 @@ OFF`.
 
 Limits on a node port:
 
-- The run's grant ends after 30000ms of SAFE without a switch to ARMED;
+- The grant of the RUN card ends after 30000ms of SAFE without a switch to ARMED;
   the next switch then opens the RUN card again. A programmer session
   longer than that needs a second hold.
 - Travel time, the move's timing and the brown-out walk of SERVO > TEST

@@ -979,13 +979,7 @@ hitec_prog_msg_id_t hpg_held_idle(const hitec_prog_t *p, bool safe)
     return HITEC_PROG_MSG_NONE;
 }
 
-/**
- * @brief What keeps the tester's port from a CONNECT.
- *
- * @param p The programmer.
- * @return HITEC_PROG_MSG_NONE, or why not.
- */
-static hitec_prog_msg_id_t from_pwm(const hitec_prog_t *p)
+hitec_prog_msg_id_t hitec_prog_connect_gate(const hitec_prog_t *p)
 {
     const uint8_t port = (uint8_t)(p->f.target - 1u);
     const bool classic = p->series == (uint8_t)HITEC_CLASSIC;
@@ -1039,7 +1033,7 @@ void hitec_prog_probe(hitec_prog_t *p, bool probe)
 hitec_prog_msg_id_t hitec_prog_connect(hitec_prog_t *p)
 {
     hitec_prog_cmd_t c;
-    const hitec_prog_msg_id_t m = from_pwm(p);
+    const hitec_prog_msg_id_t m = hitec_prog_connect_gate(p);
 
     p->errors = p->f.errors;
     p->offs = p->f.offs;

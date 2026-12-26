@@ -51,10 +51,10 @@ TEST_CASE(j1_and_j2_follow_the_connectors_position_order)
 {
     fresh_carrier();
     /* Each name is its position. */
-    static const char *const j1[4] = { "PROGP01", "PROGP02", "PROGP03",
-                                       "PROGP04" };
+    static const char *const j1[4] = { "J1-1", "J1-2", "J1-3",
+                                       "J1-4" };
     static const uint8_t j1_gpio[4] = { 0u, 13u, 14u, 15u };
-    static const char *const j2[4] = { "PWM01", "PWM02", "PWM03", "PWM04" };
+    static const char *const j2[4] = { "J2-1", "J2-2", "J2-3", "J2-4" };
     static const uint8_t j2_gpio[4] = { 5u, 4u, 2u, 1u };
     static const char *const j2_rail[4] = {
         "VCC_SERVOPORT_B", "VCC_SERVOPORT_B", "VCC_SERVOPORT_A",
@@ -99,9 +99,9 @@ TEST_CASE(a_servo_output_shows_the_protocol_bound_on_it)
     CHECK(outbind_toggle(&b, outbind_index_of(RBMOD, 1u)));
     outputs_screen_set_binding(&b);
     layout_pos_t p;
-    CHECK(layout_screen_pos(1, 2, &p));          /* J2 3: PWM01, GPIO 2 */
+    CHECK(layout_screen_pos(1, 2, &p));          /* J2 3: J2-1, GPIO 2 */
     CHECK_STR_EQ(p.state, "SERVO PWM");
-    CHECK(layout_screen_pos(1, 3, &p));          /* J2 4: PWM04, GPIO 1 */
+    CHECK(layout_screen_pos(1, 3, &p));          /* J2 4: J2-4, GPIO 1 */
     CHECK_STR_EQ(p.state, "DSHOT600 BIDIR");
     CHECK(layout_screen_pos(1, 0, &p));
     CHECK_STR_EQ(p.state, "OFF");
@@ -152,7 +152,7 @@ TEST_CASE(the_picture_repaints_when_the_binding_moves)
     CHECK(!draw_guarded(0));
     /* Framebuffer 1 does not. */
     CHECK(draw_guarded(1));
-    /* A protocol bound on PWM02 moves it, in every framebuffer. */
+    /* A protocol bound on J2-2 moves it, in every framebuffer. */
     outbind_t b;
     outbind_init(&b);
     outbind_set_board(&b, RBMOD);

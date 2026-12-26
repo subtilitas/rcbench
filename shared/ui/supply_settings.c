@@ -346,8 +346,6 @@ void sup_list_render(gfx_canvas_t *c)
     ui_setlist_render(&p.sl, c);
 }
 
-void sup_list_repaint(void) { ++p.rev; }
-
 /* -------------------------------------------------------------- openers */
 
 void supply_screen_open_pdmini(void)

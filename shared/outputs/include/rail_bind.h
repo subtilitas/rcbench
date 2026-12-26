@@ -1,6 +1,6 @@
 /**
  * @file
- * @brief What a binding write may do on the remote servo node's common rail
+ * @brief What a binding write may do on the servo node's common rail
  *        (board 3) while a programming session is open, and what a bind
  *        does to a powered port at once.
  *

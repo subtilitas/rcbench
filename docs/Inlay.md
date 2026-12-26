@@ -22,7 +22,7 @@ names say which boards a device is built on.
 | Step | What the page asks |
 | --- | --- |
 | 1. Box inner size | width, length and height in mm, each 50 to 1,000mm; the least floor under a pocket (3.0mm) and the least wall (3.0mm) |
-| 2. Elements | how many of each device the inlay holds: the bench with its panel, the nodes, the rsn9 servo node with its display, the M5Stack Dial in its base, the rotary knob, and free rectangles and circles |
+| 2. Elements | how many of each device the inlay holds: the bench with its panel, the nodes, the servo node(9x) with its display, the M5Stack Dial in its base, the rotary knob, and free rectangles and circles |
 | 3. Arrange | the box from above, to scale, with the chosen elements in a tray beside it; drag each into the box, or on a phone tap its chip |
 | 4. Export | the STEP and STL buttons, on when no check fails |
 
@@ -92,7 +92,7 @@ box, elements and places.
 
 ## Limits
 
-- The outline of the rsn9 servo node comes from the rsn9 case model, which
+- The outline of the servo node(9x) comes from its case model, which
   is not in this repository: 105.4 x 61.2mm with the clearance, 30.0mm
   high. The pocket is the case's, with the board inside.
 - A pocket has vertical walls. A rounded or chamfered part is pocketed to

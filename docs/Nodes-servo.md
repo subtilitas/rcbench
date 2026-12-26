@@ -4,7 +4,7 @@
 
 The servo node's ES3C28P ([The servo node](Nodes.md#the-servo-node)) shows
 the outputs of the IOmcu it polls on its 320x240 touch screen: board 3,
-the Core2350B, or board 4, the rsn9 carrier's RP2354B. The screen reads
+the Core2350B, or board 4, the servo node(9x)'s RP2354B. The screen reads
 the pages of [The link to the Core2350B](Nodes.md#the-link-to-the-core2350b)
 and writes one register page only: POWER, to switch the servo rail and
 each port's power ([The rail](#the-rail)). A central's channel writes add
@@ -18,6 +18,10 @@ own settings), `node_ui.c` (the colours, the splash and the foot row the
 display node's screens share) and `node_srv_disp.c` (the `sdisp` task);
 all but the last run in the host suite and in
 `tools/render_node.py`, which draws the pictures on this page.
+
+The servo node with board 4 is the servo node(9x). In file names, commands
+and code it is `rsn9`: `rcbench-iomcu-rsn9-install.uf2`, `rsn9 status`,
+`IOMCU_BOARD=rsn9`.
 
 ## The boot splash
 
@@ -47,13 +51,24 @@ after the next power-on or restart. The splash shows English, or German
 when the LANGUAGE choice or the linked panel says so ([LANGUAGE](#menu));
 `JuWi made` reads the same in both.
 
+**An image that is not complete.** The servo role starts only with its part
+of the Bluetooth LE service, the gate that takes STOP and judges every other
+write by the link's bond (`node_srv_ble.c`). Without it `node_role_start()`
+refuses the role: HEARTBEAT and the gate of RUN's MOSFET are driven low, the
+link to the Core2350B, Bluetooth LE and the console do not start, the log
+names the reason, and the screen shows it until the node is flashed over USB.
+A servo write that no gate takes is answered with ATT error 0x0E, not with
+success.
+
+![FIRMWARE NOT COMPLETE: all outputs stay off](img/node-srv-bad-fw.png)
+
 ## The overview
 
 ![The servo node with 3 active outputs](img/node-srv-3.png)
 
 | Part | Box | Content |
 | --- | --- | --- |
-| band | y 0 to 22 | `REMOTE SERVO` from x 8; no button; the link dot and `LINKED`, `STANDALONE`, `PANEL LOST`, `STOP` or `IOMCU LOST` from x 180; the state pill at x 256, 60x14: `SAFE`, `ARMED` in red, `FAILSAFE` in amber. A paired panel that sent its name (SRV_WHO) shows by it, such as `rcbench-1A2B`, left of the pill in place of the link word, and from x 8 under STOP or PANEL LOST |
+| band | y 0 to 22 | `SERVO NODE` from x 8, `SERVO NODE(9x)` once IDENTITY reads board 4; no button; the link dot and `LINKED`, `STANDALONE`, `PANEL LOST`, `STOP` or `IOMCU LOST` from x 180; the state pill at x 256, 60x14: `SAFE`, `ARMED` in red, `FAILSAFE` in amber. A paired panel that sent its name (SRV_WHO) shows by it, such as `rcbench-1A2B`, left of the pill in place of the link word, and from x 8 under STOP or PANEL LOST |
 | graph | x 4, 312 wide, from y 26 to 4px above the tiles | each active output's current over 10s, one colour per output, below y 34; the scale's top 1A, 2A, 3A, 5A, 10A, 20A or 30A, the first at or above the largest sample |
 | rail strip | the graph's top, y 28 to 52 | the RAIL button at x 6, 104x24; from x 116 the rail's state and its voltage, below it the reason or VIN; right the active outputs' current together ([The rail](#the-rail)) |
 | tiles, 1 to 3 active | one row 62px high, 312px, 154px and 155px, or 102px wide | `S<k> PT` (PASS-THROUGH) or `S<k> BN` (BENCH) and `>`, the voltage, pulse out, the current, `PK` and the peak |
@@ -248,7 +263,7 @@ On board 3 the TRIPPED words: `OVERCURRENT S<k>`, `CRIT ALERT`,
 `SWITCH THERMAL`, `SENSE LIMIT`, `RAIL STOPPED`, joined by commas. RAIL 1
 with the PD mini's output off writes `PD MINI OFF`. Without a reason the line is VIN (board 3 the
 PD mini's input, board 4 VIN_MV). The names come from
-`shared/link/link_pw_names.c`, the table the rsn9 firmware's console uses
+`shared/link/link_pw_names.c`, the table the servo node(9x) firmware's console uses
 too.
 
 ![Board 4, the rail stopped: PORT NOT FOUND S9](img/node-srv-rail-fault.png)
@@ -276,6 +291,10 @@ or a new IDENTITY) ends the press running: its hold does not fire.
 | RAIL OFF | RAIL 0 | RAIL 0, then SUPPLY OUTPUT 0 when the screen switched the PD mini on |
 | PORT ON | IOmcu 4.45 or later: `PORT_SET` with the port's bit; older: PORT_WANT read, then written with the bit added | the same |
 | PORT OFF | 4.45 or later: `PORT_CLR` with the port's bit, repeated until answered; older: PORT_WANT read, then written without the bit, both again at the next pass when either goes unanswered; refused: PORT_WANT 0, every port off | the same |
+
+RAIL is the master switch of the ports. RAIL OFF keeps the choice of ports: the next
+RAIL ON powers the ports that were on. The all-off writes of a STOP, an error or a
+loss clear both.
 
 On board 3 a RAIL ON that fails after the PD mini step (refused,
 unanswered, the wait run out, a STOP, a loss, a RAIL OFF) switches the PD
@@ -813,7 +832,7 @@ The panel sends no SRV_STALL yet.
 
 ### The default source on board 4
 
-Board 4 (rsn9) starts with every free channel in PASS-THROUGH: the
+Board 4, the servo node(9x), starts with every free channel in PASS-THROUGH: the
 receiver drives the servos once the bank is armed for their role, with no
 panel and no app. The IOmcu sets it at its start
 ([Link: The PASS and PASS_STAT pages](Link.md#the-pass-and-pass_stat-pages)),
@@ -990,9 +1009,10 @@ an unknown central in range can and cannot do.
 
 ### The run grant
 
-A LIMIT RUN or RUDDER AUTO on a node port (SERVO screen) goes SAFE for
-each servo programmer session and ARMED again after it. The panel sends
-each of these ARMs as SRV_RUN begin (`node_srv_grant.c`). The first opens
+A LIMIT RUN or RUDDER AUTO on a node port goes SAFE for each servo
+programmer session and ARMED again after it. The panel sends each of these
+ARMs as SRV_RUN begin (`node_srv_grant.c`). Under
+[the panel's grant](#the-panels-grant) no card opens. Without it the first opens
 the RUN card: the ARM card titled `ARM FOR ONE RUN`. Its 2s hold arms as
 the ARM card's does and grants the run to that central and those roles.
 The run's later ARMs take no card.
@@ -1021,8 +1041,8 @@ ends at 11000ms.
 
 ### The panel's grant
 
-A batch of a plane on an RSN9 starts with the 2s hold on the panel alone. The
-panel sends SRV_GRANT the moment its hold is complete, before the voltage, the
+A batch of a plane on a servo node(9x), and a LIMIT RUN or RUDDER AUTO started on the
+SERVO screen, start with the 2s hold on the panel alone. The panel sends SRV_GRANT the moment its hold is complete, before the voltage, the
 rail, the port and the ARM of that run. The node takes it only as a whole:
 
 - the link is a bond at the write and when the node takes it, and APP MODE is
@@ -1060,8 +1080,27 @@ After a grant that ended before its run's end, or a SRV_GRANT refused, the node
 takes no ON, no higher set point and no THROTTLE from the panel on this link:
 why 8 for an ON, why 16 for the other two. A STOP, a stall stop or PANEL LOST does
 the same on a link that has had a grant. The next grant, a SRV_ARM taken or a hold on one of the node's
-cards ends it; SRV_ACCEPT does not. So `RAIL ON` on SERVO NODE after such a STOP
-needs ARM NODE first. An OFF and a lower set point are always taken.
+cards ends it; SRV_ACCEPT does not. An OFF and a lower set point are always taken.
+
+The refusal keeps an ON from before the STOP, or one that a run repeats, from
+switching on again. A person's own hold is told apart by a number: on a link that
+had a grant, the completed 2s hold of `RAIL ON`, of a port's ON, of ACTIVE PORTS
+ON, of a higher set point with the rail on, or of START on SERVO NODE > TEST for its
+first set point sends SRV_GRANT with the next number and the set point in force,
+then SRV_RUN 0, then the ON or the set point (`srv_node_held()`). The node judges that SRV_GRANT as a
+run's, so it ends the refusal only on a bonded link in APP MODE, accepted, without a
+latch and SAFE. It arms nothing, and no grant is left after it. The panel drops it
+with the ON on a STOP, SAFE, the OFF or a rail trip. So after a run that ended with STOP the way back is `RAIL ON`,
+the port's ON, then START. The refusal is then over for every ON,
+set point and THROTTLE. An ON without such a number is refused as before.
+
+With the rail off, `+0.1` is a tap and carries no number. After a STOP the node
+refuses that higher set point, why 16, until `RAIL ON` was held: the rail comes on
+at the set point from before the STOP, and the higher one follows by its own hold.
+
+A SRV_RUN 0 that times out or fails goes again, after 20ms if it failed, before any
+later grant, ARM, ON or set point. It carries no number: that order alone keeps it
+from ending a later grant.
 
 A run's ARM without its grant is refused with arm_why
 9; the panel ends the run and shows `THE SERVO NODE NO LONGER HOLDS THIS RUN'S
@@ -1077,14 +1116,25 @@ carries 3 while the row stands, and 0 at its end.
 | Node | Panel | Holds |
 | --- | --- | --- |
 | takes SRV_GRANT | sends it | the panel's alone |
+| takes SRV_GRANT, but not in the state in which the hold on SERVO finds it (below) | sends none | the panel's, then `ARM FOR ONE RUN` on the node; the panel says so before the hold |
 | takes SRV_GRANT | older | the panel's, then `ARM FOR ONE RUN` on the node |
 | older, or board 3 | sends it | the panel's, then `ARM FOR ONE RUN` on the node; the panel says so before the hold |
 
-A LIMIT RUN or RUDDER AUTO started on the SERVO screen sends no grant and asks
-the RUN card. The node cannot tell a paired phone from a paired panel: both hold
+A batch sets the node up under its grant. SERVO takes the rail and the ports as
+a person left them, so it sends a grant only when no other port is on, and the set point is read
+and at 4.90 to 5.10V. The grant names 5.00V and that set point. Otherwise the
+node would refuse the run's ARM, and the RUN card asks. The READY card's ARM row
+then reads `2s HERE, 2s ON NODE` in place of `START ARMS`. With the node ARMED,
+START is refused and no card opens. TEST on a node port sends no grant: its ARM is SRV_ARM, which a
+bonded panel gets without a card while APP MODE is on. The node cannot tell a paired phone from a paired panel: both hold
 a bond. The phone app sends no SRV_GRANT.
 
-While the grant stands the RUN page covers every page of the node's screen: the
+While a run stands under its grant the RUN page covers every page of the node's
+screen. It comes with the first ON or ARM under the grant, before that output is
+on, and at the latest 500ms after the grant (`NSG_SHOW_MS`). The
+screen draws it within 100ms. Until then the page
+under it stays, and its `RAIL OFF` and `PORT OFF` act. So the short grant of
+a hold for an ON shows no RUN page. The page shows the
 port, the panel by its name or its address, what has power, and `STOP`, 280x56px.
 What has power reads `OUTPUT ON` with a port on, `ALL PORTS ON` with every port on, `RAIL ON`
 with the rail alone, each with the rail's voltage, `RAIL STARTING` or `OUTPUT OFF`. A
@@ -1121,7 +1171,7 @@ that the panel sends no write and takes no frame.
 | no SRV_KA | the control task has not passed for 100ms, the panel restarts, Servo node OFF, the link down | the node latches PANEL LOST 300ms after the last KEEPALIVE |
 | SRV_STOP | each new stop of the panel (`arming_stop_count()`) and each error it acts on | the first write to go; it waits only for a write in flight, and goes again when that write fails |
 | SRV_ARM, value `LINK_ARM_ALL` (0x0001) for ARM NODE, a run's roles otherwise; SRV_RUN begin (0x24) in its place from a LIMIT RUN's or RUDDER AUTO's ARM + START on a node port to the run's end (`srv_node_run_scope()`), with the number of its grant where one stands | the bench's one state took the ARM ([Safety, Two IOmcus](Safety.md#two-iomcus-the-bench-and-the-servo-node)): ARM NODE's 2s hold, with a frame of the last 500ms, the control task passing and no STOP latched or owed; it opens the node's ARM card (on a bonded link with APP MODE on it arms at once), or the RUN card ([The run grant](#the-run-grant)) | after STOP, SAFE and the KEEPALIVE due |
-| SRV_GRANT (0x26) | a batch's 2s hold on a node port is complete, on a node that takes it (`srv_node_run_go()`); again every 5000ms while the run steps | after STOP, SAFE, the OFFs, the KEEPALIVE due and SRV_RUN end; before THROTTLE, ARM, ON and SETMV |
+| SRV_GRANT (0x26) | the 2s hold of a batch, or of SERVO's LIMIT RUN or RUDDER AUTO, on a node port is complete, on a node that takes it (`srv_node_run_go()`); again every 5000ms while the run steps | after STOP, SAFE, the OFFs, the KEEPALIVE due and SRV_RUN end; before THROTTLE, ARM, ON and SETMV |
 | SRV_WHO (0x27), `rcbench-` and the last two bytes of the panel's address in hex | once a link, on a bonded link to a node that takes SRV_GRANT | last, while nothing else is owed |
 | SRV_RUN end | such a run's scope ends while the link stands (the run's end, the screen left); with 3 between two ports of CENTER's row | after SAFE, once |
 | SRV_ACCEPT (0x23, 1 byte) | the bench's one state asks the node's accept card; dropped by a stop and by SAFE | as SRV_ARM |
@@ -1174,7 +1224,7 @@ notification at the offset joined so far; any other drops that packet, and
 a slice past offset 0 never starts one: two notifications are never joined
 into one packet. While the node's frame reads ARMED
 or a switch to it, a stream whose last packet is 300ms old or more is an
-error of the panel, once until a packet comes again: REMOTE SERVO NODE
+error of the panel, once until a packet comes again: SERVO NODE
 LOST WHILE ARMED, SAFE and every output off, as the lost frames above.
 While it reads ARMED and SRV_CMDs are asked, 450ms (`SRV_CMD_GAP_MS`) since
 the last one the node took was sent are an error as well: SRV_SAFE is owed
@@ -1498,7 +1548,7 @@ Pairing the phone app, once per phone and node:
 
 1. On the node: restart it, tap `MENU` on the splash, then `BOND >`, and hold `PAIR` for 2s. The
    window is open for 30s.
-2. In the app: the RSN9 page, `PAIR WITH NODE`, then `START PAIRING`
+2. In the app: the `SERVO NODE` page, `PAIR WITH NODE`, then `START PAIRING`
    within the 30s.
 3. Android's pairing dialog and the node show the number. Compare them.
    Confirm in Android's dialog, and hold `SAME NUMBER` on the node for 2s.
@@ -1668,7 +1718,7 @@ Only a DATA answer goes into the screen. A read answered NACK BAD_PAGE
 is a page the IOmcu does not have: the row counts as read, its page
 reads 0 and is never shown as a figure, and the row stays missing until
 the next IDENTITY. PASS or PASS_STAT missing on a board 4 of 4.46, as
-the rsn9 console image answers, takes the screen to CHANNELS and
+the servo node(9x) console image answers, takes the screen to CHANNELS and
 CHANNELS_HI and the commanded pulse, as on a board 4 before 4.46. Any
 other answer to a read is not taken and the row is read again at its
 period.
@@ -1685,5 +1735,5 @@ heartbeat do not wait on it.
 The texts follow LANGUAGE ([MENU](#menu)): `ENGLISH` and `DEUTSCH` hold
 on every page, linked or not; with `FROM THE PANEL`, the default, they
 are English unless a linked panel wrote LANG German, and English without
-a link. `REMOTE SERVO`, `SAFE`, `ARMED`, `FAILSAFE`,
+a link. `SAFE`, `ARMED`, `FAILSAFE`,
 `STANDALONE`, `STOP`, `PASS-THROUGH` and `BENCH` stay English.

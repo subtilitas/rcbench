@@ -165,9 +165,6 @@ size_t sbk_buffer_size(void);
  */
 void sbk_done(const sb_done_t *d, bool armed);
 
-/** @brief Whether a request is under way. @return true while one is. */
-bool sbk_busy(void);
-
 /** @brief Whether the last feed said ARMED. @return true when it did. */
 bool sbk_armed(void);
 

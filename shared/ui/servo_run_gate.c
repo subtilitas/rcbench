@@ -13,6 +13,7 @@
 #include "prog_choice.h"
 #include "servo_limrun.h"
 #include "servo_node_target.h"
+#include "srvn_screen.h"
 #include "ui_text.h"
 
 /* Last: its layout macros have short names (W, H, PAD), which no header
@@ -105,6 +106,20 @@ static int row_of(servo_run_kind_t kind, const char *why)
     case SERVO_RUN_CENTER: return (int)lim_row_of(why);
     default:              return (int)test_row_of(why);
     }
+}
+
+/**
+ * @brief Row @p row of @p kind's card as it reads now.
+ * @param kind the run
+ * @param row the row
+ * @param r receives it
+ * @return false for a text of no row
+ */
+static bool row_shown(servo_run_kind_t kind, int row, rdy_row_t *r)
+{
+    return kind == SERVO_RUN_RAUTO  ? rauto_ready_row(row, r)
+           : kind == SERVO_RUN_TEST ? test_ready_row(row, r)
+                                    : lim_ready_row(row, r);
 }
 
 bool svs_run_going(servo_run_kind_t kind)
@@ -205,9 +220,11 @@ void svs_gate_row(servo_run_kind_t kind, int row, svs_gate_row_t *out)
 {
     const char *bad = NULL, *seq = NULL;
     memset(out, 0, sizeof(*out));
-    const char *port = svs_port_refusal();
-    out->port_bad = port != NULL;
-    bad = (row == 0) ? port : NULL;
+    /* The PORT row shows what svs_gate_hold() refuses before the checks. */
+    out->no_node = nr_on()
+                   && servo_node_target_refusal(servo_node_target(), NULL, 0u);
+    out->port_bad = svs_port_refusal() != NULL || out->no_node;
+    bad = (row == 0) ? arm_refusal(kind) : NULL;
     const int n = checks_of(kind);
     for (int k = 0; k < n; ++k) {
         const char *why = check_of(kind, k);
@@ -229,8 +246,22 @@ void svs_gate_row(servo_run_kind_t kind, int row, svs_gate_row_t *out)
     if (!svs_run_going(kind)) {
         out->why   = (bad != NULL) ? bad : seq;
         out->amber = bad == NULL && seq != NULL;
-        out->waits = lim_meter_settles(bad);
     }
+}
+
+const char *svs_gate_loose(servo_run_kind_t kind)
+{
+    const int n = checks_of(kind);
+    const int rows = kind == SERVO_RUN_RAUTO  ? (int)RAR_COUNT
+                     : kind == SERVO_RUN_TEST ? (int)TRR_COUNT
+                                              : (int)LRR_COUNT;
+    for (int k = 0; k < n; ++k) {
+        const char *why = check_of(kind, k);
+        if (why != NULL && !fixes(kind, why) && row_of(kind, why) >= rows) {
+            return why;
+        }
+    }
+    return NULL;
 }
 
 /**
@@ -242,10 +273,7 @@ void svs_gate_row(servo_run_kind_t kind, int row, svs_gate_row_t *out)
 static const char *label_of(servo_run_kind_t kind, int row)
 {
     rdy_row_t r;
-    const bool ok = kind == SERVO_RUN_RAUTO  ? rauto_ready_row(row, &r)
-                    : kind == SERVO_RUN_TEST ? test_ready_row(row, &r)
-                                             : lim_ready_row(row, &r);
-    return ok ? r.label : "";
+    return row_shown(kind, row, &r) ? r.label : "";
 }
 
 /**
@@ -347,28 +375,71 @@ const char *svs_row_supply_label(void)
     return lim_pd_feeds() ? "PD MINI" : TR(RDY_SUPPLY);
 }
 
-void svs_row_rail_text(char *b, size_t n, const char *none)
+bool svs_rail_read(void)
 {
-    if (s.win.voltage) {
-        snprintf(b, n, "%u.%02uV", (unsigned)(s.win.mean_mv / 1000u),
-                 (unsigned)((s.win.mean_mv % 1000u) / 10u));
+    return s.source == SERVO_SOURCE_INA3221 && s.have_win && s.win.voltage
+           && lim_meter_why() == NULL;
+}
+
+void svs_row_rail_text(char *b, size_t n, uint8_t *st)
+{
+    if (!svs_rail_read()) {
+        /* The window it left behind is no reading, and a rail fed from
+         * elsewhere may be live. */
+        snprintf(b, n, "%s", TR(RDY_TAG_NO_READING));
+        *st = (uint8_t)RDY_WARN;
+        return;
+    }
+    snprintf(b, n, "%u.%02uV", (unsigned)(s.win.mean_mv / 1000u),
+             (unsigned)((s.win.mean_mv % 1000u) / 10u));
+}
+
+void svs_row_supply_value(char *b, size_t n, uint8_t *st)
+{
+    char head[24];
+    if (lim_fixed_supply() || rsup_pd_used()) {
+        rsup_text(head, sizeof(head));
     } else {
-        snprintf(b, n, "%s", none);
+        svs_row_rail_text(head, sizeof(head), st);
+    }
+    rcur_join(b, n, head, rcur_set_a());
+}
+
+void svs_row_supply_on(rdy_row_t *r)
+{
+    char v[32];
+    if (nr_on()) {
+        const srv_view_t *w = srvn_screen_view();
+        if (w->fresh && (w->f.flags & RCNODE_SF_RAIL) != 0u) {
+            (void)nr_value(NR_ROW_RAIL, v, sizeof(v));
+            ready_say_on(r, ui_on_off(1), v);
+        }
+        return;
+    }
+    if (lim_fixed_supply()) {
+        if (prog5v_box_on()) {
+            rsup_text(v, sizeof(v));
+            ready_say_on(r, ui_on_off(1), v);
+        }
+        return;
+    }
+    if (svs_pd_output_on()) {
+        char at[16];
+        snprintf(at, sizeof(at), "%.1fV", (double)s.sup.set_v);
+        rcur_join(v, sizeof(v), at, rcur_set_a());
+        ready_say_on(r, ui_on_off(1), v);
     }
 }
 
-void svs_row_supply_value(char *b, size_t n, uint8_t *st, const char *none)
+void svs_row_bench_on(rdy_row_t *r, bool arm)
 {
-    char head[16];
-    if (lim_fixed_supply() || rsup_pd_used()) {
-        rsup_text(head, sizeof(head));
-        if (lim_fixed_supply() || svs_pd_output_on()) {
-            *st = (uint8_t)RDY_LIVE;
-        }
-    } else {
-        svs_row_rail_text(head, sizeof(head), none);
+    if (r->on || !(arm ? s.gate.armed
+                       : !nr_on() && s.drive_target >= 1u
+                             && s.drive_target <= LINK_PG_PORTS_MAX
+                             && s.drive_pwm && value_live())) {
+        return;
     }
-    rcur_join(b, n, head, rcur_set_a());
+    ready_say_on(r, arm ? "ARMED" : ui_on_off(1), NULL);
 }
 
 void svs_row_arm_value(char *b, size_t n, uint8_t *st)
@@ -389,7 +460,8 @@ void svs_row_amber_value(char *b, size_t n, bool arm, bool supply)
     }
     snprintf(b, n, "%s",
              !arm ? TR(RDY_SEQ_ON)
-                  : s.gate.arm_asked ? TR(RDY_ARMING) : TR(RDY_SEQ_ARM));
+             : s.gate.arm_asked ? TR(RDY_ARMING)
+             : srn_card_here()  ? TR(RDY_SEQ_ARM_N) : TR(RDY_SEQ_ARM));
 }
 
 bool svs_row_supply_fix(uint8_t st, const char *why)

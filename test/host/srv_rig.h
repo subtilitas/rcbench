@@ -61,6 +61,11 @@ typedef struct {
     uint16_t     note;          /* notifications cut, as the panel's host counts them */
     bool         alive, stopped;
     uint32_t     stop_seq;
+    uint8_t      bad_op;        /* the node's status bad_st for the next bad_n
+                                 * writes of it, of a RUN the end only */
+    uint16_t     bad_st;
+    unsigned     bad_n;
+    unsigned     bad_tries;     /* those it answered so */
     uint8_t      lang;
     uint8_t      seq;
     unsigned     nw;
@@ -135,6 +140,13 @@ static inline void write(rig_t *g, const bleu_act_t *a)
                        && a->data[1] == RCNODE_SSRC_OFF))) {
         ++g->off_tries;
         e.status = g->off_st;
+    } else if (g->bad_n > 0u && a->len >= 2u && a->data[0] == g->bad_op
+               && (g->bad_op != RCNODE_OP_SRV_RUN
+                   || a->data[1] == RCNODE_RUN_END
+                   || a->data[1] == RCNODE_RUN_NEXT)) {
+        --g->bad_n;
+        ++g->bad_tries;
+        e.status = g->bad_st;
     } else if (g->fail_writes > 0u) {
         --g->fail_writes;
         e.status = g->fail_st != 0u ? g->fail_st : 0x10Eu;

@@ -26,13 +26,13 @@ EDIT PLANE on the drawing opens these questions again. RENAME there gives the pl
 
 ![A glider with its servos](view:plane-edit)
 
-Tap a dot on the drawing, then name its servo: SCAN reads its label, SELECT shows the servos the card knows, TYPE opens the keyboard. PORT says where it is plugged in. With more servos than ports, leave the rest without one.
+Tap a dot on the drawing, then name its servo: SCAN reads its label, SELECT shows the servos the card knows, TYPE opens the keyboard. PORT says where it is plugged in: `J1-2` on the rbmod carrier, `S4` on a servo node. On a board whose pins you choose, `P2` is PROG PORT 2; [OUTPUTS](outputs.md) shows its GPIO. With more servos than ports, leave the rest without one.
 
 | Dot | Meaning |
 | --- | --- |
 | `+`, grey ring | no servo |
 | `--`, cyan ring | a servo, no port |
-| `P2` or `S4`, filled cyan | a servo and its port |
+| `J1-2`, `S4` or `P2`, filled cyan | a servo and its port |
 | green, amber, red | passed or free, binds, failed |
 
 ## 3. Set the angles
@@ -66,7 +66,7 @@ Keep the angle node off. One hold of 2s brings the servos to the center one afte
 
 ![Ready for GO](view:plane-batch-ready)
 
-The card names the surface. For RUDDER AUTO, clip the angle node flat onto it, one edge parallel to the hinge. A red row says what is missing; tap it for the reason. An amber `BEING SET` at the meter ends by itself, 3s at most. Hold GO for 2s, then hands off.
+The card names the surface. For RUDDER AUTO, clip the angle node flat onto it, one edge parallel to the hinge. A red row says what is missing; tap it for the reason ([The READY signs](servo.md#the-ready-signs)). `BEING SET` at the meter ends by itself, 3s at most. Hold GO for 2s, then hands off.
 
 ![Which way did it move](view:plane-batch-way)
 

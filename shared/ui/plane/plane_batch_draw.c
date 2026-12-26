@@ -21,6 +21,7 @@
 /** @brief The card's inside: its left edge and its width. */
 #define CX (PL_RX + 10)
 #define CW (PL_RW - 20)       /**< see CX */
+#define LABEL_X 18            /**< a check's label, right of its light, px */
 
 /** @brief Text in one line, cut at @p w. */
 void pb_line(gfx_canvas_t *c, int x, int y, int w, const char *t,
@@ -254,31 +255,53 @@ void pb_draw_runs(gfx_canvas_t *c)
 
 /* ------------------------------------------------------------- the card */
 
-void pb_draw_checks(gfx_canvas_t *c, int y)
+/** @brief The widest value of the rows.
+ *  @param f The face.  @return Its width, px. */
+static int widest_value(const gfx_font_t *f)
 {
     int widest = 0;
     for (int i = 0; i < (int)pb.rows; ++i) {
-        const int w = gfx_text_width(UI_FONT_BAND, pb.row[i].value, 1);
+        const int w = gfx_text_width(f, pb.row[i].value, 1);
         widest = (w > widest) ? w : widest;
     }
+    return widest;
+}
+
+void pb_draw_checks(gfx_canvas_t *c, int y)
+{
+    int label = 0;
+    for (int i = 0; i < (int)pb.rows; ++i) {
+        const int w = gfx_text_width(UI_FONT_BAND, pb.row[i].label, 1);
+        label = (w > label) ? w : label;
+    }
+    /* The labels keep their width; the values, all in one face, take the
+     * largest that fits beside them. */
     const int right = CX + CW;
-    const int left = right - widest - 2 * READY_TAG_PAD - READY_TAG_SLANT;
+    const int extra = 2 * READY_TAG_PAD + READY_TAG_SLANT;
+    const int room = CW - LABEL_X - label - 4 - extra;
+    const gfx_font_t *f = widest_value(UI_FONT_BAND) <= room ? UI_FONT_BAND
+                          : widest_value(&gfx_font_8x16) <= room
+                              ? &gfx_font_8x16 : &gfx_font_6x12;
+    const int left = right - widest_value(f) - extra;
     for (int i = 0; i < (int)pb.rows; ++i) {
         const pb_check_t *r = &pb.row[i];
         gfx_rect_t a = pb_check_rect(i);
         a.y = (int16_t)(a.y + y - pb_check_rect(0).y);
         const bool down = pl_pressed(PLANE_C_CHECK, i);
-        const bool amber = r->warn || r->waits;
-        const gfx_color_t ink = amber ? UI_WARN : r->bad ? UI_DANGER : UI_OK;
+        const uint8_t st = (uint8_t)(r->bad    ? RDY_BAD
+                                     : r->live ? RDY_LIVE
+                                     : r->warn ? RDY_WARN : RDY_OK);
         if (down) {
             gfx_fill_rect(c, a.x, a.y, a.w, a.h, UI_PANEL_HI);
         }
-        gfx_fill_circle_aa(c, a.x + 6, a.y + a.h / 2, 5, ink);
-        pb_line(c, a.x + 18, a.y + 5, left - a.x - 22, r->label, UI_FONT_BAND,
+        ready_sign_draw(c, a.x + 6, a.y + a.h / 2, st);
+        pb_line(c, a.x + LABEL_X, a.y + 5, left - a.x - LABEL_X - 4, r->label, UI_FONT_BAND,
                 UI_TEXT_DIM);
         ready_draw_tag(c, left, right, a.y + (a.h - READY_TAG_H) / 2, down);
-        gfx_text(c, left + READY_TAG_PAD, a.y + 5, r->value, UI_FONT_BAND,
-                 amber ? UI_WARN : r->bad ? UI_DANGER : UI_TEXT, 1);
+        gfx_text(c, left + READY_TAG_PAD,
+                 a.y + 5 + (UI_FONT_BAND->height - f->height) / 2,
+                 r->value, f,
+                 ui_theme_color((ui_color_id_t)ready_look(st)->value), 1);
     }
 }
 
@@ -347,7 +370,7 @@ static int draw_why(gfx_canvas_t *c, const pb_check_t *r, int floor)
 {
     const int y = pb_check_rect(pb.rows).y + 6;
     return pb_para(c, CX, y, CW, (floor - y) / 22, r->why,
-                r->bad && !r->waits ? UI_DANGER : UI_WARN);
+                r->bad ? UI_DANGER : UI_WARN);
 }
 
 /** @brief How to leave a servo out, where its 2 lines end above the button.

@@ -20,6 +20,7 @@
 #include "hitec_move.h"
 #include "hitec_prog_run.h"
 #include "hitec_reg.h"
+#include "port_name.h"
 #include "prog_node.h"
 #include "ui_text.h"
 #include "ui_widgets.h"
@@ -126,10 +127,11 @@ void hpn_page_leave(void)
 void hpn_page_release(void)
 {
     char line[HITEC_PANEL_LINE];
+    char port[16];
 
+    port_name_session(hpn_session_place(), PORT_NAME_SHORT, port, sizeof(port));
     hpn_page_open(W_RELEASE, false, TR(HP_RELEASE),  TR(HP_HOLD_RELEASE), TX_HOLD_HINT_RELEASE);
-    snprintf(line, sizeof(line), TR(HP_RELEASE_1),
-             (unsigned)hitec_prog_port(&hp.prog) + 1u);
+    snprintf(line, sizeof(line), TR(HP_RELEASE_1), port);
     hpn_page_add(HITEC_PROG_INFO, line);
     hpn_page_add(HITEC_PROG_INFO, TR(HP_RELEASE_2));
     hpn_page_add(HITEC_PROG_INFO, TR(KP_LEAVE_2));

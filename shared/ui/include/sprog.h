@@ -222,8 +222,9 @@ typedef struct {
      *         brand keeps it after the hold, for the flash. */
     uint8_t     fill_to;
     uint8_t     look;      /**< SPROG_L_* bits                             */
-    /** @brief Why a press is refused: a press shows it in the alert band,
-     *         takes nothing and returns SPROG_R_REFUSED.  NULL: none. */
+    /** @brief Why a press is refused: the control is grey, a press shows it
+     *         in the alert band, takes nothing and returns SPROG_R_REFUSED.
+     *         NULL: none. */
     const char *why;
     int16_t     hint;      /**< SPROG_P_HOLD: its TX_HOLD_HINT_*           */
 } sprog_cell_t;
@@ -368,6 +369,9 @@ typedef struct {
         bool    ports;       /**< the carrier's port list: entries in the left
                                   column, J1 and J2 in the right
                                   (ports_view.h)                           */
+        bool    named;       /**< the entries name ports: the list closes when
+                                  a port's name moves                      */
+        unsigned names;      /**< port_name_moved()'s number at its opening */
         int16_t what;        /**< the brand's code of the list              */
         uint8_t count;       /**< entries                                   */
         int32_t current;     /**< the value marked, or SPROG_NO_VALUE       */
@@ -487,6 +491,10 @@ sprog_result_t sprog_tick(sprog_t *f, float dt_s);
  * @param id the touch id
  * @return true when it does */
 bool sprog_has_press(const sprog_t *f, uint8_t id);
+/** @brief Whether a finger holds a row's 2s hold.
+ * @param f the frame
+ * @return true while it does */
+bool sprog_holding(const sprog_t *f);
 /** @brief Whether a SPROG_P_STOP control is at (@p x, @p y): the router
  *         lets a press there through while another contact holds.
  * @param f the frame
@@ -561,7 +569,9 @@ bool sprog_list_add(sprog_t *f, const char *label, const char *sub,
 /**
  * @brief Makes the open list the rbmod carrier's port list: its entries in
  *        the left column, J1 and J2 drawn in the right with the marked
- *        port's position lit.  Call after sprog_list_open().
+ *        port's position lit.  Call after sprog_list_open().  On every board
+ *        the list closes when what names a port moves (port_name_moved()):
+ *        its labels are written once.
  * @param f the frame
  */
 void sprog_list_ports(sprog_t *f);

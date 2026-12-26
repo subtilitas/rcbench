@@ -19,6 +19,7 @@
 #include "esp_adc/adc_cali_scheme.h"
 #include "esp_adc/adc_oneshot.h"
 #include "freertos/semphr.h"
+#include "freertos/task.h"
 
 #include "nc_power.h"
 #include "nc_touch.h"
@@ -29,6 +30,10 @@ static int g_takes;            /**< times it was taken */
 static int g_bare;             /**< samples read without it */
 static int g_reads;            /**< samples read */
 static int g_fail_at;          /**< the sample that fails, 1 up; 0 none */
+static int g_no_chan;          /**< the pin has no ADC channel */
+static int g_no_unit;          /**< the ADC unit is taken */
+static int g_units;            /**< units opened */
+static char g_pins[16];        /**< the HOLD pin's calls: H high, L low, C set up */
 static int g_i2c_err;          /**< what the I2C read returns */
 static uint8_t g_regs[5];      /**< what it reads */
 
@@ -57,14 +62,16 @@ int xSemaphoreGive(SemaphoreHandle_t m)
 
 int gpio_config(const gpio_config_t *c)
 {
-    (void)c;
+    CHECK_EQ(c->pin_bit_mask, 1ull << NC_PIN_HOLD);
+    CHECK_EQ(c->mode, GPIO_MODE_OUTPUT);
+    strncat(g_pins, "C", sizeof g_pins - strlen(g_pins) - 1u);
     return ESP_OK;
 }
 
 int gpio_set_level(int pin, uint32_t level)
 {
-    (void)pin;
-    (void)level;
+    CHECK_EQ(pin, NC_PIN_HOLD);
+    strncat(g_pins, level != 0u ? "H" : "L", sizeof g_pins - strlen(g_pins) - 1u);
     return ESP_OK;
 }
 
@@ -72,7 +79,7 @@ int adc_oneshot_io_to_channel(int io, adc_unit_t *unit, adc_channel_t *ch)
 {
     *unit = 0;
     *ch = io - 1;
-    return ESP_OK;
+    return g_no_chan ? -1 : ESP_OK;
 }
 
 int adc_oneshot_new_unit(const adc_oneshot_unit_init_cfg_t *c,
@@ -81,6 +88,10 @@ int adc_oneshot_new_unit(const adc_oneshot_unit_init_cfg_t *c,
     static int unit;
     (void)c;
     *u = &unit;
+    if (g_no_unit) {
+        return -1;
+    }
+    ++g_units;
     return ESP_OK;
 }
 
@@ -127,6 +138,26 @@ int i2c_master_bus_add_device(i2c_master_bus_handle_t bus,
     return ESP_OK;
 }
 
+/* The start of a display node's touch (test_nc_touch_*), which no case here
+ * calls. */
+int i2c_master_bus_rm_device(i2c_master_dev_handle_t dev)
+{
+    (void)dev;
+    return ESP_OK;
+}
+
+int i2c_master_transmit(i2c_master_dev_handle_t dev, const uint8_t *w,
+                        size_t wn, int ms)
+{
+    (void)dev;
+    (void)w;
+    (void)wn;
+    (void)ms;
+    return ESP_OK;
+}
+
+void vTaskDelay(TickType_t ticks) { (void)ticks; }
+
 int i2c_master_probe(i2c_master_bus_handle_t bus, uint16_t addr, int ms)
 {
     (void)bus;
@@ -146,10 +177,34 @@ int i2c_master_transmit_receive(i2c_master_dev_handle_t dev, const uint8_t *w,
     return g_i2c_err;
 }
 
+TEST_CASE(a_cell_input_that_does_not_open_is_no_reading)
+{
+    g_no_chan = 1;
+    nc_bat_init();
+    CHECK_EQ(nc_bat_read(), NCORE_BAT_ERR);
+    g_no_chan = 0;
+    g_no_unit = 1;
+    nc_bat_init();
+    CHECK_EQ(nc_bat_read(), NCORE_BAT_ERR);
+    g_no_unit = 0;
+    CHECK_EQ(g_reads, 0);
+}
+
+TEST_CASE(the_latch_is_high_before_its_pin_drives)
+{
+    g_pins[0] = '\0';
+    nc_power_hold();
+    CHECK_STR_EQ(g_pins, "HCH");            /* no low level in between */
+    nc_power_release();
+    CHECK_STR_EQ(g_pins, "HCHL");
+}
+
 TEST_CASE(a_cell_reading_holds_the_mutex_and_gives_it_back)
 {
     CHECK_EQ(nc_bat_read(), NCORE_BAT_ERR);   /* before the set-up */
     nc_bat_init();
+    nc_bat_init();                            /* one unit on the pin */
+    CHECK_EQ(g_units, 1);
     CHECK(g_mx != NULL);
     if (g_mx == NULL) {
         return;
@@ -191,6 +246,8 @@ TEST_CASE(a_failed_touch_read_is_not_a_lifted_finger)
 
 int main(void)
 {
+    RUN(a_cell_input_that_does_not_open_is_no_reading);
+    RUN(the_latch_is_high_before_its_pin_drives);
     RUN(a_cell_reading_holds_the_mutex_and_gives_it_back);
     RUN(a_failed_touch_read_is_not_a_lifted_finger);
     return test_summary("nc_glue");

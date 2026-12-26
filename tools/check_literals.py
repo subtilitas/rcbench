@@ -55,7 +55,7 @@ ENGLISH = {
     "a screen's title": ("SERVO NODE",),
     "protocols, makers and boards":
         ("KST", "HITEC", "HITEC D", "YGE", "ESC WIRE", "SERVO PWM",
-         "MOTOR PWM", "PPM", "PWM", "BD", "DSHOT", "RSN9", "CORE2350B",
+         "MOTOR PWM", "PPM", "PWM", "BD", "DSHOT", "CORE2350B",
          "WAVESHARE", "INA228", "TMP1075"),
     "the nodes' key legends": ("DEL", "CLR", "OK", "ABC", "OPQ"),
     "the nodes' keyboards": ("ABCDEFGHIJKLMN", "OPQRSTUVWXYZ",

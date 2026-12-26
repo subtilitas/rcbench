@@ -28,6 +28,7 @@
 #include "gfx.h"
 #include "hitec_panel.h"
 #include "hitec_prog.h"
+#include "port_name.h"
 #include "servo_orig_keep.h"
 #include "sprog.h"
 #include "touch_types.h"
@@ -153,6 +154,8 @@ typedef struct {
                                      card slot                            */
 
     hitec_prog_state_t state_seen; /**< the state as last drawn           */
+    uint8_t      sess_node;     /**< the servo node port of the last session,
+                                     1 to 9; 0 a port of the bench        */
     uint32_t leaves_seen;          /**< hitec_prog_leaves() as last told
                                         to the supply screen              */
     uint32_t sig;               /**< signature of the last draw           */
@@ -178,12 +181,37 @@ typedef struct {
 bool hpn_switches_supply(void);
 
 /**
+ * @brief The place of the session, or of the one CONNECT would begin: a
+ *        servo node's port, or the bench's port with its pin.
+ * @return for port_name_session()
+ */
+port_place_t hpn_session_place(void);
+
+/**
  * @brief Why CONNECT is refused on the target's servo node port:
  *        prog_node_why(), else for the classic series on a node IOmcu
  *        below 4.47 (hitec_prog_joint_entry()) prog_node_classic_why().
  * @return The line; NULL on a local target or with none.
  */
 const char *hpn_node_why(void);
+
+/**
+ * @brief Why a CONNECT is refused before anything is sent: a low carrier
+ *        input, hpn_node_why(), else hitec_prog_connect_gate()'s message.
+ *        PORT's button is grey while there is one.
+ * @return the line, in a buffer the next call writes; NULL with none and
+ *         while the port is not in PWM
+ */
+const char *hpn_connect_why(void);
+
+/**
+ * @brief Whether CONNECT waits with no reason to name: a port is chosen, the
+ *        IOmcu's TARGET reads 0 and nothing is known against the port, as
+ *        after a failed read of its page.  The button is grey; a hold that
+ *        runs goes on, and its end looks again.
+ * @return true while it waits
+ */
+bool hpn_connect_waits(void);
 
 /** @brief The state, in hitec_panel.c; the files read it as hp. */
 extern hpn_state_t hitec_panel_h;
@@ -331,7 +359,7 @@ bool hpn_row_edited(const hpn_row_t *r);
  */
 const hpn_row_t *hpn_port_pick_row(void);
 
-/** @brief Opens the list PROGP01 to PROGP04 (C_PORT); nothing while the
+/** @brief Opens the list J1-1 to J1-4 (C_PORT); nothing while the
  *         choice is locked. */
 void hpn_port_list(void);
 

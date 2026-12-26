@@ -12,6 +12,9 @@
 #include "esc_wire_node.h"
 #include "rio_esc.h"
 #include "supply_screen.h"
+#include "ui_board.h"
+
+#include "rbmod_told.h"
 
 /** @brief The node half's judgment of both pages. */
 static void judge(uint8_t why, uint16_t pins)
@@ -49,12 +52,44 @@ TEST_CASE(the_port_row_lists_node_ports_after_the_local_ports)
     CHECK_EQ(yge_prog_connect(&m, &c), YGE_PROG_MSG_RANGE);
     c.port = (uint8_t)(YGE_PROG_PORT_NODE + 5u);
     CHECK_EQ(yge_prog_connect(&m, &c), YGE_PROG_MSG_NONE);
+    /* The line of the session names the node's port, not its GPIO, whatever
+     * the bench has on that number. */
+    ui_board_set((uint16_t)OUTBIND_BOARD_RBMOD);
+    rbmod_told();
+    ygp_s.prog.f.rd.known = true;
+    ygp_s.prog.f.rd.gpio = 13u;
+    ygp_s.prog.f.rd.line = LINK_YGE_LINE_LISTEN;
+    ygp_line_text(text, sizeof(text));
+    CHECK_STR_EQ(text, "NODE S5 LISTENING");
+    esc_wire_node_pick(true, 0u);
+    ygp_line_text(text, sizeof(text));
+    CHECK_STR_EQ(text, "J1-2 LISTENING");
+    ui_board_set((uint16_t)OUTBIND_BOARD_UNKNOWN);
+    ygp_line_text(text, sizeof(text));
+    CHECK_STR_EQ(text, "GPIO 13 LISTENING");
+    esc_wire_node_pick(true, 5u);
     /* A local port picked again clears it. */
     ygp_connect_row(YGP_C_PORT);
     ygp_choice_done(2);
     CHECK_EQ(esc_wire_node_k(true), 0u);
     CHECK_EQ(ygp_s.port, 2u);
     esc_wire_node_pick(true, 0u);
+}
+
+/* The PORT list closes when what names a port moves. */
+TEST_CASE(the_port_list_closes_when_a_name_moves)
+{
+    session_up();
+    ui_board_set((uint16_t)OUTBIND_BOARD_RBMOD);
+    rbmod_told();
+    ygp_connect_row(YGP_C_PORT);
+    CHECK_STR_EQ(ygp_s.ch_labels[0], "J1-1 PROG PORT");
+    ygp_tick(0.025f);
+    CHECK_EQ(ygp_s.ch_what, YGP_CH_PORT);
+    rbmod_untold(BOARD_REV_NONE);
+    ygp_tick(0.025f);
+    CHECK_EQ(ygp_s.ch_what, YGP_CH_NONE);
+    ui_board_set((uint16_t)OUTBIND_BOARD_UNKNOWN);
 }
 
 TEST_CASE(connect_on_a_refused_node_port_sends_nothing)
@@ -98,6 +133,7 @@ TEST_CASE(a_node_port_session_does_not_follow_supply)
 int main(void)
 {
     RUN(the_port_row_lists_node_ports_after_the_local_ports);
+    RUN(the_port_list_closes_when_a_name_moves);
     RUN(connect_on_a_refused_node_port_sends_nothing);
     RUN(a_node_port_session_does_not_follow_supply);
     return test_summary("yge_panel_node");

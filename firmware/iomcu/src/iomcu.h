@@ -26,7 +26,7 @@
  *                boards 1 and 2
  * iomcu_uart.c   the link on UART0 with its receive DMA ring, the transport
  *                of board 3 (iomcu_link.h)
- * iomcu_rsn.c    the remote servo node only (IOMCU_BOARD=rsn): the chip's
+ * iomcu_rsn.c    the servo node only (IOMCU_BOARD=rsn): the chip's
  *                stepping, the POWER page and the rail and port switches
  * iomcu_pass.c   boards 3 and 4 only: PASS, PASS_STAT, the
  *                pass-through's capture and its pads
@@ -1650,7 +1650,7 @@ reset_cause_t reset_start(void);
 void reset_say(void);
 #endif
 
-/* iomcu_rsn.c: the remote servo node's parts; on the other boards each
+/* iomcu_rsn.c: the servo node's parts; on the other boards each
  * does nothing and answers as a board without them. */
 /**
  * @brief RAIL_EN and PORT_EN1 to 9 driven low, the LED off, the strap and
@@ -1852,7 +1852,7 @@ uint16_t thru_active(void);
  */
 void thru_drop(uint16_t mask);
 /**
- * @brief Board 4, the rsn9 carrier: every channel whose output pin no kept
+ * @brief Board 4, the servo node(9x): every channel whose output pin no kept
  *        slot or port holds goes from BENCH to PASS-THROUGH
  *        (pass_page_default()).  Called once after the kept slots are
  *        restored; the bank is SAFE and latched then.  Nothing on other

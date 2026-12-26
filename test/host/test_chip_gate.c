@@ -1,5 +1,5 @@
 /*
- * The remote servo node's chip check (shared/outputs/chip_gate.c) and the
+ * The servo node's chip check (shared/outputs/chip_gate.c) and the
  * writes a chip before the RP2350 A4 stepping refuses
  * (shared/link/link_gate.c, link_dev_refuse_drive()).
  *

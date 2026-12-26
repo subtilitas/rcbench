@@ -24,6 +24,7 @@ bool srv_node_rail(srv_node_t *c, bool on)
         c->rail_on_due = false;
         c->port_on_due = 0u;
         c->rail_off_due = true;
+        srv_node_held_follow(c);
     }
     return true;
 }
@@ -40,22 +41,18 @@ bool srv_node_port(srv_node_t *c, unsigned k, bool on)
     } else {
         c->port_on_due &= (uint16_t)~bit;
         c->port_off_due |= bit;
+        srv_node_held_follow(c);
     }
     return true;
 }
 
-/**
- * @brief Whether a write's status says the node refused it for good.
- *
- * The host stack gives an ATT error of the node as 0x100 plus its code
+/* The host stack gives an ATT error of the node as 0x100 plus its code
  * (NimBLE's BLE_HS_ERR_ATT_BASE); 1 to 31 are its own codes, 0x200 on the
  * controller's and 0xFFFB on bleuart.h's.  After every ATT error the node
  * has not taken the write.  Prepare queue full, unlikely error and
  * insufficient resources come from a full buffer too: they pass.
- *
- * @param st The status.  @return true for a refusal.
  */
-static bool refused(uint16_t st)
+bool srv_node_refused(uint16_t st)
 {
     return st >= 0x100u && st <= 0x1FFu && st != 0x109u && st != 0x10Eu
            && st != 0x111u;
@@ -249,7 +246,7 @@ void srv_node_off_failed(srv_node_t *c, uint32_t now_ms)
 {
     const uint16_t st = c->b.wr_status;
     /* A late one goes on whatever the node answers. */
-    const bool no = refused(st) && (c->off_late & off_in_flight(c)) == 0u;
+    const bool no = srv_node_refused(st) && (c->off_late & off_in_flight(c)) == 0u;
     if (c->wr_op == RCNODE_OP_SRV_SOURCE) {
         c->src_off_no = c->src_off_no || no;
         c->src_due[RCNODE_SSRC_OFF] |= no ? 0u : c->wr_what;

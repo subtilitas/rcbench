@@ -123,6 +123,25 @@ void srv_node_off_took(srv_node_t *c, uint32_t now_ms);
  */
 void srv_node_off_watch(srv_node_t *c, uint32_t now_ms);
 
+/** @brief A write the node refused for good, and has not taken.
+ *  @param st Its status.  @return true then. */
+bool srv_node_refused(uint16_t st);
+
+/**
+ * @brief An ON or a raise owed was dropped: a hold's GRANT for nothing else
+ *        goes with it.
+ * @param c The controller.
+ */
+void srv_node_held_follow(srv_node_t *c);
+
+/**
+ * @brief The write in flight ended.  A run's end that did not reach the node
+ *        is owed again: without it the grant stands there up to 30000ms.
+ * @param c The controller.  @param now_ms The clock.
+ * @return true when it was one.
+ */
+bool srv_node_run_ended(srv_node_t *c, uint32_t now_ms);
+
 /**
  * @brief The first frame after a refused OFF: with the rail or the port still
  *        on, or the node ARMED after a SOURCE OFF, one error.

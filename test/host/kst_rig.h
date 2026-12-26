@@ -33,6 +33,8 @@
 #ifndef RIG_PORT
 #define RIG_PORT  0u          /* the programming port the servo is on */
 #define RIG_PIN   13u
+/** @brief RIG_PORT in a line of text on a module. */
+#define RIG_PORT_NAME "PORT 1"
 #endif
 #define RIG_VIN_MV 20000u     /* the PD mini's input */
 
@@ -51,7 +53,7 @@ typedef struct {
                                   fixed_on and not as a PD mini */
     bool no_pin;               /* the generator has no pin for the port */
     bool pin_gp0;              /* the port on GPIO 0, the rbmod carrier's
-                                  PROGP01, not on RIG_PIN */
+                                  J1-1, not on RIG_PIN */
     uint8_t ports;             /* the build's ports; 0 is 1 */
     uint8_t pin_of[4];         /* ports past RIG_PORT: their pins, 0 none */
     uint8_t taken_port, taken_pin;  /* what the last take handed over */

@@ -61,7 +61,8 @@ uint8_t kst_panel_pin(void)
 {
     const uint8_t port = kpn_port_no();
 
-    if (port >= LINK_PG_PORTS_MAX
+    /* A servo node port's GPIO is the node's, not one of this bench. */
+    if (prog_node_k() != 0u || port >= LINK_PG_PORTS_MAX
         || (k.prog.f.port_pin_known & (1u << port)) == 0u
         || k.prog.f.port_pin[port] > KST_PROG_PIN_LAST) {
         return PROG_REG_NO_PIN;

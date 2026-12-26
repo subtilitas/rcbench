@@ -331,16 +331,6 @@ bool stg_save_offered(void);
  */
 bool stg_bench_armed(void);
 /**
- * @brief Returns the rectangle of STAY, the warning's first column.
- * @return the rectangle
- */
-gfx_rect_t stg_stay_rect(void);
-/**
- * @brief Returns the rectangle of DISCARD, the warning's middle column.
- * @return the rectangle
- */
-gfx_rect_t stg_discard_rect(void);
-/**
  * @brief Returns the number of rows in the open category's list.
  * @return the row count
  */

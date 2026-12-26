@@ -836,7 +836,7 @@ the summary's figures, differences and reasons against batches of every kind, an
 `test_plane_batch_sum` and `test_plane_sum_page` its pages after simulated runs, word for word. A batch on the
 bench hardware is not measured.
 
-A plane on an RSN9 runs its batch on S1 to S9. `servo_node_prep.c` sets SOURCE, a programming
+A plane on a servo node(9x) runs its batch on S1 to S9. `servo_node_prep.c` sets SOURCE, a programming
 port or a PWM slot, the voltage, the rail and the port after the hold, switches off and reads
 off after every end, and gives back what stood before, from a note in the panel's flash also
 after a restart (`panel_node_note.c`). A port given back later than at its run's end never
@@ -1173,7 +1173,7 @@ slave answers would read NO SIGNAL.
 
 Read on a beta bench on 2026-12-22 with images of main 0e3e9444b on the rbmod carrier. A
 Graupner GR-16 on PPM (SUMO on output 8): 8 channels, 50Hz, frame 20,002us, mark 500us,
-negative, FRAMES DROPPED 0 in 6,176 frames. RX>PWM drove an 1102HB servo on PWM02 from its
+negative, FRAMES DROPPED 0 in 6,176 frames. RX>PWM drove an 1102HB servo on J2-2 from its
 channel 3: quiet, the widths on RAW DATA agreeing with the stick, the direction right; with
 the transmitter off the receiver sends its failsafe values on and the state stays LIVE, as
 PPM has no failsafe flag. On S.BUS the GR-16 at 100Hz and a RadioLink R8XM at 124Hz read
@@ -1787,10 +1787,16 @@ display node"; `firmware/node`, `sdkconfig.s3_es3c28p`, 775,200 bytes,
 `test_node_view`: the formats at their limits, 0.00V to 99.99V, -999.9A to
 999.9A, 18000W and the decimal under 100W, no `-0.0`; the highest and lowest
 of single windows and their resets; the RESET button's tap and no hold; the
-touch map; the
 texts English without a link; the fit of the widest values and texts; a
 frame that redraws only what changed) and its 6 screenshots
-(`tools/render_node.py --check`). The ILI9341V set-up, the touch's
+(`tools/render_node.py --check`).
+The values the `disp`, `pwr` and `strip` tasks of the ES3C28P, the 1.85
+and the 1.69 share stand in `node_vals.c` (`test_node_vals`: every call takes
+the lock once; RESET, SAVE, the hottest tile). The touch controller's reset,
+bus, set-up and turn of these boards stand in `nc_touch.c` with the figures in
+`nc_board_*.h` (`test_nc_touch_es3c28p`, `test_nc_touch_ws185`,
+`test_nc_touch_ws169`: the calls in their order with pins, waits and address,
+the glass's corners on the frame). The ILI9341V set-up, the touch's
 orientation, the SPI clock of 20MHz on this board, the I2C socket's pin
 order and the RAM left for Bluetooth LE at run time are not measured. The
 panel sends the display node's image `rcbench-node-display-<version>.bin`
@@ -1865,7 +1871,7 @@ restart; the hold; the current axis at each ladder step of 50, 100, 200,
 
 ### The servo node
 
-Built and host-tested: the servo role on the ES3C28P for the remote servo
+Built and host-tested: the servo role on the ES3C28P for the servo
 node ([docs/Nodes.md](docs/Nodes.md), "The servo node"; `firmware/node`,
 `sdkconfig.servo`, 478,960 bytes, 30.5% of a slot). Its safety decisions
 (`node_srv_policy.c`, `test_node_srv_policy`: the KEEPALIVE age at 299ms
@@ -2108,7 +2114,7 @@ the DMA channel (`tone_cap.c`). Not measured: the PIO program's timing against t
 timer, the 2-cycle input delay the model assumes, the DMA ring at 96,000 edges/s and the
 load on core 1. The panel's side is not part of this row.
 
-### Pass-through (remote servo node)
+### Pass-through (servo node)
 
 Board 3's IOmcu passes up to 9 receiver signals through to its 9 servo
 outputs (`protocols/passthru`, protocol 4.41 pages PASS and PASS_STAT).
@@ -2134,11 +2140,11 @@ Not measured: the delay input to output on the Core2350B, the 2-cycle
 input delay the model assumes, the stamp's lag behind the push, and the
 load of the decode on core 0. The panel's side is not part of this row.
 
-### rsn9 servo rail controller
+### Servo rail controller of the servo node(9x)
 
-`shared/rsn9` starts, tests, watches and stops the rsn9 board's servo
-rail by the rules F1, F6 to F9, F11 and F13 of the rsn9 integration notes,
-section 10.1. Every pin and bus goes through `rsn9_hw_t`; the IOmcu's rsn9
+`shared/rsn9` starts, tests, watches and stops the servo node(9x)'s servo
+rail by the rules F1, F6 to F9, F11 and F13 of the servo node(9x) integration notes,
+section 10.1. Every pin and bus goes through `rsn9_hw_t`; the servo node(9x)'s
 image steps it once a millisecond behind the POWER page (link protocol
 4.44: `RAIL_MV`, `STATE`, `REASON`, VIN, RAIL, `HB_PAUSE`, `CHECK`), and a
 failure while the rail is asked for trips POWER and makes the bench SAFE.
@@ -2156,7 +2162,7 @@ high, under 0.5V or still falling 4ms after it goes low; only the ports
 found are switched on, a difference from SW_FITTED is reported, none found
 refuses the rail. The servo node carries F8's pause request from POWER's
 `HB_PAUSE` to IO21. `rsn9_rail_test()` runs a chosen test at 5.0V and
-stops the rail after it, with the fall times measured: the rsn9 console
+stops the rail after it, with the fall times measured: the servo node(9x) console
 image's `rsn9 test`.
 F9b sets port 1's Critical limit to 0008h (2mA); a port with no reading
 over 2mA never alerts, so F9b is then skipped and reported, not failed (a
@@ -2228,7 +2234,7 @@ from a session's ON to its output on (616ms for a first start on the
 model, 128ms for a later one), and how fast RAIL falls when a session
 lowers the set point with no load.
 
-On the rsn9 board I2C0 (SDA GPIO 4, SCL GPIO 1) is the rail controller's
+On the servo node(9x) I2C0 (SDA GPIO 4, SCL GPIO 1) is the rail controller's
 bus and SENSE's at once. Core 1's I2C queue owns the block; the
 controller's transactions on bus 0 go through it ahead of SENSE's,
 waited for at most 2,500us, and a wait without a result is a NACK
@@ -2813,7 +2819,7 @@ no test can fail on them: in `heartbeat_mon_window()`, `>` to `>=` and `HEARTBEA
 to `HEARTBEAT_MAX_GAP_MS - 1` on line 70 set a window of exactly 150ms to the 150ms it
 already is, and `>` to `>=` on line 73 stores the window already stored. A defined test case that is never called fails the build
 (`-Werror=unused-function`). `tools/check_docs.py` holds this list to
-`test/host/CMakeLists.txt`. Of the 35 `test_kst_*` binaries, 33 run against the servo and
+`test/host/CMakeLists.txt`. Of the 36 `test_kst_*` binaries, 34 run against the servo and
 line model in `test/host/kst_sim.h`; no servo is connected. 5 run the core of
 `protocols/kst/`; `test_kst_file` is the one for the configuration file and reads 40000
 random texts from 1 fixed seed. `test_servo_store` runs the card layer for those files,
@@ -3271,7 +3277,9 @@ the suite executables: `sense_trace_tool`, `tools/sense_trace.py` on a synthetic
 Coverage floors: 94% overall, 85% for every file. `tools/coverage.py --check` fails below a
 floor, when the whole percent in the two READMEs is more than 1 percentage point from the
 measurement, and on a C file under `shared/` or a core file under `protocols/` that is in
-neither of its two lists, is not compiled, or has no counters. CI runs `--check` on every
+neither of its two lists, is not compiled, or has no counters. The files of
+`firmware/node/main`, `firmware/nodecore`, `firmware/devota` and `firmware/rpbb/core` that a
+suite compiles count too; its list `NO_HOST_TEST` names the others. CI runs `--check` on every
 event. The table per file is in the summary of each CI run and in its `coverage` artifact.
 `render_ui.py --check`, `render_dial.py --check` and `render_node.py --check` hold
 more than 1,500 committed screenshots to the current render, each view in English and in German, and `render_ui.py --fit` fails on a string that

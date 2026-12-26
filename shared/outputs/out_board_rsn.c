@@ -1,6 +1,6 @@
 /**
  * @file
- * @brief The remote servo node (board 3): a Waveshare Core2350B (RP2350B,
+ * @brief The servo node (board 3): a Waveshare Core2350B (RP2350B,
  *        16MB flash) in a socket on a carrier that wires every lead to a
  *        fixed GPIO.
  *

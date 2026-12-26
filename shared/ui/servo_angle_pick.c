@@ -564,10 +564,11 @@ void angle_pick_run_row(rdy_row_t *r, const char *name, bool reads)
         snprintf(r->value, sizeof(r->value), "%s", name);
         return;
     }
-    /* Amber: the run goes without the angle columns, refused by nothing. */
-    r->st = (uint8_t)RDY_WARN;
+    /* The run goes without the angle columns, refused by nothing: a source
+     * switched off needs nothing, one that gives no reading a look. */
     const bool off = enc_src() == SERVO_ANGLE_AS5600
                      && !settings_get_bool(SET_ENC_EN);
+    r->st = (uint8_t)(off ? RDY_OPT : RDY_WARN);
     snprintf(r->value, sizeof(r->value),
              off ? TR(SV_ANG_RUN_OFF) : TR(SV_ANG_RUN_NONE), name);
 }

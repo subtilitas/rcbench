@@ -24,6 +24,7 @@
 
 #include "shot_facts_rig.h"
 #include "kst_panel_screen_rig.h"
+#include "band_rig.h"
 
 TEST_CASE(the_current_limit_is_typed_inside_50_to_3000_ma)
 {
@@ -50,7 +51,7 @@ TEST_CASE(the_current_limit_is_typed_inside_50_to_3000_ma)
     type_text("3000");
     CHECK_EQ(kst_prog_supply_ma(M), 3000u);
     CHECK_EQ(kst_prog_supply_mv(M), KST_PROG_SUPPLY_MV);
-    snprintf(want, sizeof(want), TR(KP_STATE_PWM), RIG_PORT + 1u, 5u, 0u,
+    snprintf(want, sizeof(want), TR(KP_STATE_PWM), RIG_PORT_NAME, 5u, 0u,
              3000u);
     CHECK_STR_EQ(status(0), want);
     press_port();
@@ -89,6 +90,7 @@ TEST_CASE(a_supply_that_cannot_give_the_voltage_is_refused_by_name)
 TEST_CASE(a_supply_that_is_on_under_4_8_v_is_refused_by_name)
 {
     for (int lang = 0; lang < (int)UI_LANG_COUNT; ++lang) {
+        band_live();
         fresh();
         ui_text_set_language((ui_lang_t)lang);
         g_rig.rail = true;
@@ -97,9 +99,8 @@ TEST_CASE(a_supply_that_is_on_under_4_8_v_is_refused_by_name)
         g_rig.sup_ma = 800u;
         link_up();
         press_port();
+        CHECK_STR_EQ(band(), TR(KP_R_SUPPLY_LOW));
         settle();
-        CHECK_EQ(msg(), KST_PROG_MSG_REF + LINK_KST_REF_SUPPLY_LOW);
-        CHECK_STR_EQ(said(), TR(KP_R_SUPPLY_LOW));
         CHECK_EQ(kst_prog_state(M), KST_PROG_PWM);
         CHECK(!kst_panel_holds_port());
         CHECK_EQ(g_rig.sup_sets, 0);
@@ -338,6 +339,7 @@ TEST_CASE(a_coprocessor_without_leave_gets_a_stated_message)
 
 TEST_CASE(stop_and_a_lost_link_while_leaving_keep_the_port_from_the_tester)
 {
+    band_live();
     /* STOP with the leave on its way. */
     fresh();
     connected();
@@ -362,10 +364,12 @@ TEST_CASE(stop_and_a_lost_link_while_leaving_keep_the_port_from_the_tester)
     CHECK_STR_EQ(said(), TR(KP_M_LEFT));
     CHECK_EQ(kst_prog_state(M), KST_PROG_PWM);
     CHECK(!kst_prog_have_servo(M));
-    /* Stopped, the row says why it does nothing. */
+    /* Stopped, a press on the grey button says why it does nothing. */
+    ui_router_set_alert(NULL);
     press_port();
+    CHECK_STR_EQ(band(), TR(HP_STOP_LATCHED));
     settle();
-    CHECK_EQ(msg(), KST_PROG_MSG_STOPPED);
+    CHECK_EQ(kst_prog_state(M), KST_PROG_PWM);
 
     /* The link goes with the leave on its way. */
     fresh();

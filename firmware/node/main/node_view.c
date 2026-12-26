@@ -73,19 +73,6 @@ bool nv_hit_reset(int x, int y)
     return gfx_rect_contains(nv_reset_rect(), x, y);
 }
 
-void nv_touch_map(int tx, int ty, int *sx, int *sy)
-{
-    if (sx == NULL || sy == NULL) {
-        return;
-    }
-    /* Portrait 240 x 320 turned to landscape 320 x 240: the long axis is
-     * the screen's x, the short one its y, mirrored. */
-    int x = ty;
-    int y = (NV_H - 1) - tx;
-    *sx = x < 0 ? 0 : (x >= NV_W ? NV_W - 1 : x);
-    *sy = y < 0 ? 0 : (y >= NV_H ? NV_H - 1 : y);
-}
-
 const char *nv_text_link(uint8_t lang, bool linked)
 {
     return ns_text(lang, linked ? NS_TX_LINKED : NS_TX_STANDALONE);

@@ -1,6 +1,6 @@
 /**
  * @file
- * @brief The remote servo node's pass-through (IOMCU_BOARD=rsn, board 3,
+ * @brief The servo node's pass-through (IOMCU_BOARD=rsn, board 3,
  *        and IOMCU_BOARD=rsn9, board 4): the PASS and PASS_STAT pages, the
  *        capture's ring drained into the decoder every main-loop pass, and
  *        each output pad routed.

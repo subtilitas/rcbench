@@ -241,7 +241,8 @@ TEST_CASE(with_no_servo_pwm_pin_outputs_opens_outputs)
         servo_screen_set_pins(k_plain[k].pins, k_plain[k].known);
         tap_port();
         CHECK_STR_EQ(servo_screen_port_choice(0, NULL),
-                     TR(OUT_TESTER_OUTPUTS));
+                     k_plain[k].known ? "GPIO 2 SERVO PWM"
+                                      : TR(OUT_TESTER_OUTPUTS));
         tap_choice(0);
         CHECK_EQ(settings_get_int(SET_SERVO_TARGET), 0);
         CHECK(ui_router_current() != SCREEN_OUTPUTS);

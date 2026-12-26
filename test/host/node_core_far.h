@@ -81,6 +81,10 @@ void core_iomcu_mum(void);
  *  @param on They do. */
 void core_mute(bool on);
 
+/** @brief Whether the panel's end of a run gets lost on the way
+ *         (RCNODE_OP_SRV_RUN with RCNODE_RUN_END).  @param on It does. */
+void core_lose_end(bool on);
+
 /** @brief Whether the panel does not get the count of the OFFs pressed on the
  *         node, as one that reads none.  @param on It does not. */
 void core_deaf(bool on);

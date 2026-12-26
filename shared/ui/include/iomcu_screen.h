@@ -138,12 +138,6 @@ const ui_screen_t *iomcu_screen(void);
 void iomcu_screen_set_view(const iomcu_view_t *v);
 
 /**
- * @brief The view the screen holds.
- * @return The view.
- */
-const iomcu_view_t *iomcu_screen_view(void);
-
-/**
  * @brief The command the operator gave since the last call, once.
  * @param out Receives it.
  * @return true when there was one.

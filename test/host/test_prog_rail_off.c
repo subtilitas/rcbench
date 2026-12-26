@@ -1,5 +1,5 @@
 /*
- * Every OFF that stands ends a session's pending ON on the remote servo
+ * Every OFF that stands ends a session's pending ON on the servo
  * node's common rail (shared/outputs/prog_rail.c over power_page.c and the
  * SUPPLY page), with the port switches (FITTED 0x1FF) and without them
  * (FITTED 0).

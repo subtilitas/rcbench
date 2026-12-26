@@ -290,14 +290,16 @@ TEST_CASE(no_german_text_writes_a_number_with_a_comma)
  * takes up later is either here, a KP_ or PC_ text, or a failing test.
  */
 static const ui_text_id_t k_routed[] = {
+    TX_HP_STOP_LATCHED,      /* CONNECT grey while STOP is latched */
+    TX_OUT_PORT_NOT_READ,    /* the ports not read, the state line */
     TX_CANCEL,          TX_HOLD_HINT_APPLY,   TX_HOLD_HINT_CONNECT,
     TX_HOLD_HINT_CONTINUE,
     TX_HOLD_HINT_LEAVE, TX_HOLD_HINT_LEAVE_DROP, TX_HOLD_HINT_LOAD,
     TX_HOLD_HINT_RESTORE, TX_HOLD_HINT_WRITE, TX_HP_PORT_NONE,
     TX_HP_SUPPLY_5V_FIXED, TX_HP_SUPPLY_AS_IS, TX_OFF,  TX_ON,
     TX_SPROG_EDIT_NOTE, TX_SV_HOLD_TO_APPLY,  TX_SV_HV_1,  TX_SV_HV_2,
-    TX_SV_HV_3,         TX_SV_HV_4,           TX_SV_HV_5,  TX_SV_TARGET_PN,
-    TX_SV_TARGET_PN_PIN, TX_PNP_ASK_SET, TX_PNP_ASK_STAY, TX_PNP_ASK_TITLE,
+    TX_SV_HV_3,         TX_SV_HV_4,           TX_SV_HV_5,
+    TX_PNP_ASK_SET,     TX_PNP_ASK_STAY,      TX_PNP_ASK_TITLE,
     TX_PNP_ASK_UNSET,    TX_PNP_HOLD_CONNECT, TX_PNP_RAIL_V,
     TX_PROG_ST_ERROR,    TX_PROG_ST_OFF,      TX_SOR_LIST,
 };

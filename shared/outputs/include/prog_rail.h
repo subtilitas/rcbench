@@ -1,6 +1,6 @@
 /**
  * @file
- * @brief Programming on the remote servo node's common rail (board 3): a
+ * @brief Programming on the servo node's common rail (board 3): a
  *        KST, Hitec or ESC wire session's supply is the PD mini behind the
  *        master rail switch and the port switches of the POWER page.
  *

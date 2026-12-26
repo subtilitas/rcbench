@@ -105,7 +105,7 @@ TEST_CASE(the_session_has_no_close_and_the_home_tag_closes_it)
 
 /* Before CONNECT: the port, the supply as CONNECT will take it, the servo
  * not connected.  A PD mini that answers: PD MINI, ON AT CONNECT.  After
- * CONNECT and the read: the port held (a red dot), the servo's type. */
+ * CONNECT and the read: the port held (a bolt), the servo's type. */
 TEST_CASE(the_ready_card_follows_the_session)
 {
     for (int lang = 0; lang < (int)UI_LANG_COUNT; ++lang) {
@@ -117,7 +117,7 @@ TEST_CASE(the_ready_card_follows_the_session)
         CHECK_EQ(r.st, (uint8_t)RDY_OK);
         r = row(PRR_SUPPLY);
         CHECK_STR_EQ(r.label, TR(RDY_SUPPLY));
-        CHECK_EQ(r.st, (uint8_t)RDY_SEQ);
+        CHECK_EQ(r.st, (uint8_t)RDY_WARN);
         CHECK_STR_EQ(r.value, TR(PRR_BY_HAND));
         r = row(PRR_SERVO);
         CHECK_EQ(r.st, (uint8_t)RDY_IDLE);
@@ -544,7 +544,7 @@ TEST_CASE(a_finger_on_the_card_or_write_keeps_settings_and_port_shut)
     }
 }
 
-/* The PD mini's output on: the supply row's red dot reads ON, the router
+/* The PD mini's output on: the supply row's bolt reads ON, the router
  * hands a press there through the band, and the press asks OFF, as a stop
  * does, before the finger lifts or wherever it slides.  The OFF is taken
  * under a panel too: with the PORT list open over the session, a press on

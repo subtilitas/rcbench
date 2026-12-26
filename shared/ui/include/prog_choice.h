@@ -4,7 +4,7 @@
  *        rbmod carrier, chosen on the programmers' PORT row (protocol 4.48).
  *
  * The choice is SET_SERVO_TARGET, as on a board whose pins are chosen: 1 to
- * 4 for PROGP01 to PROGP04 (J1 positions 1 to 4), 0 for the servo outputs.  So prog_link's TARGET,
+ * 4 for J1-1 to J1-4 (J1 positions 1 to 4), 0 for the servo outputs.  So prog_link's TARGET,
  * the INA3221 channel the SERVO screen reads, the PROGRAM list's port and
  * the KST limit search follow it unchanged.
  *
@@ -16,9 +16,9 @@
  * takes no command (prog_link_no_drive()).
  *
  * The carrier's limits, by name:
- *   - the port on GPIO 0 (PROGP01 on V2, PROGP02 on V1) shares PWM slice 0
- *     with PWM04 (GPIO 1).  While PWM04 carries a PWM output, that port is
- *     refused (prog_choice_refusal()): the binding of PWM01 to PWM04 wins.
+ *   - the port on GPIO 0 (J1-1 on V2, J1-2 on V1) shares PWM slice 0
+ *     with J2-4 (GPIO 1).  While J2-4 carries a PWM output, that port is
+ *     refused (prog_choice_refusal()): the binding of J2-1 to J2-4 wins.
  *     The ports on GPIO 14 and 15 share slice 7 and only one of them
  *     carries a pulse.
  *   - The ports run from M7's fixed 5V on GPIO 21.  The pulse is asked for
@@ -72,6 +72,15 @@ bool prog_choice_rbmod(void);
 bool prog_choice_offered(void);
 
 /**
+ * @brief The GPIO of the carrier's programming port @p port as the linked
+ *        IOmcu numbers its ports: J1's positions of the version in force, or
+ *        the order before protocol 4.48 (prog_choice_old_order()).
+ * @param port 1 to 4
+ * @return it; PORT_NAME_NO_PIN on a module and for any other port
+ */
+uint8_t prog_choice_gpio(unsigned port);
+
+/**
  * @brief The port chosen: SET_SERVO_TARGET.
  * @return 1 to 4, or 0 for the servo outputs
  */
@@ -80,7 +89,7 @@ uint8_t prog_choice_port(void);
 /**
  * @brief Why port @p port cannot be chosen, by name, or false when it can.
  *
- * On the carrier: the port on GPIO 0 while PWM04, on its slice, carries a PWM output.
+ * On the carrier: the port on GPIO 0 while J2-4, on its slice, carries a PWM output.
  * Never on a board whose pins are chosen.
  *
  * @param port 1 to 4
@@ -127,21 +136,33 @@ bool prog_choice_pick(uint8_t port);
 bool prog_choice_no_drive(uint8_t port, char *buf, size_t cap);
 
 /**
- * @brief The name of port @p port on the carrier: `PROGP02`.
- * @param port 1 to 4
- * @param buf  takes it, "" for none
- * @param cap  its size
- * @return true on the carrier with such a port
+ * @brief Whether a port of the bench is chosen that the IOmcu can take as
+ *        TARGET, whatever TARGET reads now.
+ * @return true with one
  */
-bool prog_choice_name(uint8_t port, char *buf, size_t cap);
+bool prog_choice_wanted(void);
 
 /**
- * @brief The entry of port @p port in the PORT list: `PROGP02  GPIO 13`.
- * @param port 1 to 4
- * @param buf  takes it
- * @param cap  its size
+ * @brief What keeps the port of the choice from a session while the IOmcu's
+ *        TARGET reads 0.
+ *
+ * The IOmcu puts TARGET to 0 for a port that is not bound with SERVO PWM,
+ * so the choice and the view of its page name the reason, not the TARGET.
+ *
+ * @return the line, valid until the next call: with OUTPUTS chosen how a port
+ *         is picked, else why the chosen port gives no servo pulse, or
+ *         what an ask for its PIN or FUNC waits on.  NULL while nothing is
+ *         known against it, as while the page is not read
  */
-void prog_choice_entry(uint8_t port, char *buf, size_t cap);
+const char *prog_choice_no_session(void);
+
+/**
+ * @brief Whether the IOmcu linked, or linked last, numbers the rbmod carrier's ports in the
+ *        order before protocol 4.48: ports 1 to 4 on GPIO 13, 14, 15 and 0,
+ *        not J1 positions 1 to 4.  Any task may ask.
+ * @return true on the rbmod carrier with such an IOmcu
+ */
+bool prog_choice_old_order(void);
 
 /**
  * @brief What prog_link writes to TARGET.

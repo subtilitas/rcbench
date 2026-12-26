@@ -1,6 +1,6 @@
 /**
  * @file
- * @brief The remote servo node's catalogue and roles, for the board table in
+ * @brief The servo node's catalogue and roles, for the board table in
  *        out_bind.c.
  *
  * Private to shared/outputs: everything else reaches the board through

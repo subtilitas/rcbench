@@ -519,8 +519,6 @@ void iomcu_screen_set_view(const iomcu_view_t *nv)
     }
 }
 
-const iomcu_view_t *iomcu_screen_view(void) { return &v.view; }
-
 /**
  * @brief One line of the left column.
  * @param c the canvas

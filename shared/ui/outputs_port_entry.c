@@ -37,6 +37,8 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "port_name.h"
+#include "port_ref.h"
 #include "prog_registry.h"
 #include "hitec_panel.h"
 #include "link_pages.h"
@@ -92,7 +94,8 @@ typedef struct {
     int       fn_id;        /**< the touch id of that press               */
     ui_tabs_t tester;       /**< SERVO TESTER: OUTPUTS | PORT n           */
     ui_tabs_t pwm;          /**< PORT PWM: ON | OFF                       */
-    char      tester_port[16];   /**< PORT n, the tester's second tab */
+    char      tester_out[16];    /**< J2 or OUTPUTS, its first tab */
+    char      tester_port[16];   /**< J1-1 or PORT n, its second */
     bool      board;        /**< laid out for the board view              */
     uint32_t  sig;          /**< what the column last showed              */
     uint32_t  view_rev;     /**< port_view_revision() last drawn          */
@@ -208,7 +211,10 @@ static void lay_out_tabs(void)
                                            TX_OUT_TESTER_OUTPUTS };
     ui_tabs_init_text(&p.tester, tester, 2,
                       seg_row(p.board ? OB_TESTER_Y : TESTER_Y));
-    /* The second tab is PORT n, formatted for the entry shown. */
+    /* J2 or OUTPUTS, and the port of the entry shown: J1-1 or PORT n. */
+    p.tester_out[0] = '\0';
+    p.tester.text[0]  = -1;
+    p.tester.label[0] = p.tester_out;
     p.tester_port[0] = '\0';
     p.tester.text[1]  = -1;
     p.tester.label[1] = p.tester_port;
@@ -267,10 +273,11 @@ void outputs_port_name(uint8_t port, char *buf, size_t cap)
     if (buf == NULL || cap == 0u) {
         return;
     }
-    if (outputs_screen_port_entries() == 1u) {
+    if (outputs_screen_port_entries() == 1u && ui_board_roles() == NULL) {
         snprintf(buf, cap, "%s", TR(OUT_PROG_PORT));
     } else {
-        snprintf(buf, cap, TR(OUT_PROG_PORT_N), (unsigned)port + 1u);
+        port_name_bench_port((unsigned)port + 1u, PORT_NAME_NO_PIN, PORT_NAME_PORT,
+                       buf, cap);
     }
 }
 
@@ -370,11 +377,27 @@ static bool pwm_locked(void)
  */
 static void sync_tabs(void)
 {
-    snprintf(p.tester_port, sizeof(p.tester_port), TR(OUT_TESTER_PORT),
-             (unsigned)p.port + 1u);
+    port_name_outputs_short(p.tester_out, sizeof(p.tester_out));
+    port_name_bench_port((unsigned)p.port + 1u, PORT_NAME_NO_PIN, PORT_NAME_SHORT,
+                   p.tester_port, sizeof(p.tester_port));
     p.tester.selected = (target() == 0)            ? 0
                         : (target() == p.port + 1) ? 1 : -1;
     p.pwm.selected = settings_get_bool(SET_SERVO_PORT_PWM) ? 0 : 1;
+}
+
+/**
+ * @brief The line that names the port the tester drives.
+ * @param buf takes it
+ * @param cap its size
+ */
+static void tester_on(char *buf, size_t cap)
+{
+    char name[24] = "";
+    port_ref_t r;
+    if (port_ref_from_target(target(), &r)) {
+        (void)port_ref_compact(&r, name, sizeof(name));
+    }
+    snprintf(buf, cap, TR(OUT_PORT_TESTER_ON), name);
 }
 
 /**
@@ -401,7 +424,7 @@ static void carrier_reason(char *buf, size_t cap)
          * what it switched on: ARM on SERVO is the switch named. */
         snprintf(buf, cap, "%s", TR(PC_PWM_WAITS_5V));
     } else if (target() > 0 && target() != port) {
-        snprintf(buf, cap, TR(OUT_PORT_TESTER_ON), (unsigned)target());
+        tester_on(buf, cap);
     } else if (pwm_locked()) {
         snprintf(buf, cap, "%s", TR(OUT_PORT_PWM_NEEDS));
     }
@@ -441,7 +464,7 @@ bool outputs_screen_port_reason(char *buf, size_t cap)
                && (target() != p.port + 1
                    || (fn_pwm() && port_view_get()->has_func))) {
         /* Another port, or this one when neither reason below holds. */
-        snprintf(buf, cap, TR(OUT_PORT_TESTER_ON), (unsigned)target());
+        tester_on(buf, cap);
     } else if (!fn_pwm()) {
         snprintf(buf, cap, "%s", TR(OUT_PORT_TESTER_PWM));
     } else if (!port_view_get()->has_func) {
@@ -701,10 +724,13 @@ static void pin_label(char *buf, size_t cap)
         snprintf(buf, cap, TR(OUT_PORT_PIN_REFUSED), (unsigned)v->pin[port]);
     } else if (soldered()) {
         char role[8];
-        (void)outputs_role_name(ui_board(), (uint8_t)v->pin[port], role,
-                                sizeof(role));
-        snprintf(buf, cap, TR(OUT_PORT_PIN_ROLE), role,
-                 (unsigned)v->pin[port]);
+        if (port_name_place(ui_board(), (uint8_t)v->pin[port], role,
+                            sizeof(role))) {
+            snprintf(buf, cap, TR(OUT_PORT_PIN_ROLE), role,
+                     (unsigned)v->pin[port]);
+        } else {
+            snprintf(buf, cap, TR(OUT_PORT_PIN), (unsigned)v->pin[port]);
+        }
     } else {
         snprintf(buf, cap, TR(OUT_PORT_PIN), (unsigned)v->pin[port]);
     }

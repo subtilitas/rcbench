@@ -1,19 +1,16 @@
 /**
  * @file node_disp.c
  * @brief The display node's screen and touch on the ES3C28P: the `disp`
- *        task that reads the FT6336G, keeps the values (node_view.h) and
- *        the graph (node_graph.h), and draws what changed of the screen
+ *        task that reads the FT6336G, takes the values and the graph
+ *        (node_vals.h), and draws what changed of the screen
  *        SETUP's SCREEN picks: the values screen or the graph screen
  *        (node_gview.h).
  *
  * The LED strip's task (`strip`, node_strip_rmt.c) takes its inputs from
- * the same model through node_disp_light(); the graph screen's top bar
+ * the same model through node_vals_light(); the graph screen's top bar
  * shows the LIGHT chip from them (node_light.h).
  *
- * The `pwr` task hands every closed window to node_disp_window(), every
- * accumulator packet to node_disp_acc() and every TMP1075 read to
- * node_disp_temp(); the values and the graph model sit
- * behind a spinlock, as `pwr` runs every 1130µs.  `disp` runs every 20ms:
+ * The `pwr` task hands the values to node_vals.c.  `disp` runs every 20ms:
  * one touch read, the tap, and a frame every NV_FRAME_MS
  * (200ms) on the values screen, every NGV_FRAME_MS (100ms, decision D3) on
  * the graph screen.  The graph model is copied out under the lock (its
@@ -37,7 +34,7 @@
  * is polled.
  *
  * The screen's texts are English unless a linked panel wrote LANG German
- * (node_disp_lang()); without a link they are English again.
+ * (node_vals_set_lang()); without a link they are English again.
  *
  * At the start the screen shows the boot splash (node_setup.h) for 10s,
  * then the meter.  A tap on its SETUP, offered for the whole 10s whether
@@ -56,10 +53,8 @@
 
 #if NODE_BOARD_DISPLAY
 
-#include <stdatomic.h>
 #include <string.h>
 
-#include "driver/gpio.h"
 #include "driver/i2c_master.h"
 #include "esp_heap_caps.h"
 #include "esp_log.h"
@@ -73,6 +68,7 @@
 #include "node_light.h"
 #include "node_setup.h"
 #include "node_setup_view.h"
+#include "node_vals.h"
 #include "node_view.h"
 #include "rcbench_version.h"
 
@@ -81,31 +77,13 @@
 #define DISP_STACK  4096u   /**< bytes */
 #define DISP_PRIO      2    /**< under `pwr` and the BLE tasks */
 /** @} */
-/** @brief The touch controller's bus clock and one read's timeout. @{ */
-#define TP_HZ         400000u
-#define TP_TIMEOUT_MS 5
-/** @} */
-_Static_assert(pdMS_TO_TICKS(TP_TIMEOUT_MS) >= 1,
-               "an I2C timeout under one tick ends every read");
-/** @brief The controller's reset: low this long, then this long before the
- *         first read.  The FT6336G datasheet's own minimums were not read
- *         for this; the values are unconfirmed. @{ */
-#define TP_RST_LOW_MS  10u
-#define TP_RST_WAIT_MS 300u
-/** @} */
-
 /** @brief The log's tag. */
 static const char *TAG = "disp";
 
-static portMUX_TYPE s_mux = portMUX_INITIALIZER_UNLOCKED;  /**< guards s_stats, s_graph */
-static nv_stats_t   s_stats;          /**< the values the windows give */
-static ng_t         s_graph;          /**< the graph model the windows give */
-static ng_t         s_gcopy;          /**< `disp`'s copy of s_graph */
+static ng_t         s_gcopy;          /**< `disp`'s copy of the graph model */
 static ngv_model_t  s_gm;             /**< the graph screen's model */
 static ngv_view_t   s_gview;          /**< what the frame shows of it */
 static uint8_t      s_screen;         /**< NST_SCREEN_* in force */
-static ngv_temp_t   s_temp[NGV_TILES]; /**< the tiles' readings, under s_mux */
-static atomic_int   s_lang;           /**< RCNODE_LANG_* from the last LANG */
 
 static gfx_color_t  *s_fb;            /**< the frame */
 static gfx_canvas_t  s_canvas;        /**< the canvas over it */
@@ -117,96 +95,19 @@ static ns_t          s_ns;            /**< the splash's and SETUP's state */
 static nsv_t         s_nsv;           /**< what the frame shows of them */
 static bool          s_adv_held;      /**< SETUP holds advertising off */
 
-void node_disp_window(const rcnode_pwr_win_t *w)
-{
-    taskENTER_CRITICAL(&s_mux);
-    nv_stats_window(&s_stats, w);
-    ng_window(&s_graph, w);
-    taskEXIT_CRITICAL(&s_mux);
-}
-
-void node_disp_temp(int tile, bool ok, int32_t mdeg)
-{
-    if (tile < 0 || tile >= NGV_TILES) {
-        return;
-    }
-    taskENTER_CRITICAL(&s_mux);
-    s_temp[tile].ok = ok;
-    s_temp[tile].mdeg = mdeg;
-    taskEXIT_CRITICAL(&s_mux);
-}
-
-void node_disp_acc(const rcnode_pwr_acc_t *a, const ina228_cal_t *cal)
-{
-    taskENTER_CRITICAL(&s_mux);
-    ng_acc(&s_graph, a, cal);
-    taskEXIT_CRITICAL(&s_mux);
-}
-
-void node_disp_light(ls_input_t *in)
-{
-    taskENTER_CRITICAL(&s_mux);
-    nl_input(&s_graph, s_temp, NGV_TILES, in);
-    taskEXIT_CRITICAL(&s_mux);
-}
-
-void node_disp_lang(uint8_t lang)
-{
-    atomic_store(&s_lang, lang == RCNODE_LANG_DE ? RCNODE_LANG_DE
-                                                 : RCNODE_LANG_EN);
-}
-
 /**
  * @brief The FT6336G: its reset, then its device on the INA228's bus.
- * @return true when it answered.
+ * @return true when it was added.
  */
 static bool touch_init(void)
 {
-    const gpio_config_t rst = {
-        .pin_bit_mask = 1ull << NODE_PIN_TP_RST,
-        .mode = GPIO_MODE_OUTPUT,
-    };
-    (void)gpio_config(&rst);
-    (void)gpio_set_level(NODE_PIN_TP_RST, 0);
-    vTaskDelay(pdMS_TO_TICKS(TP_RST_LOW_MS));
-    (void)gpio_set_level(NODE_PIN_TP_RST, 1);
-    vTaskDelay(pdMS_TO_TICKS(TP_RST_WAIT_MS));
+    nc_touch_reset();
     i2c_master_bus_handle_t bus = node_pwr_bus();
     if (bus == NULL) {
         ESP_LOGE(TAG, "touch: no I2C bus");
         return false;
     }
-    switch (nc_touch_add(bus, TP_HZ, TP_TIMEOUT_MS)) {
-    case NC_TOUCH_OK:
-        return true;
-    case NC_TOUCH_SILENT:
-        ESP_LOGW(TAG, "touch: no answer at 0x%02X", (unsigned)NODE_TP_ADDR);
-        return true;
-    default:
-        ESP_LOGE(TAG, "touch: device not added");
-        return false;
-    }
-}
-
-/**
- * @brief One read of the first touch point.
- * @param x Receives the screen's x.
- * @param y Receives the screen's y.
- * @return true when a finger is on the screen.
- */
-static bool touch_read(int *x, int *y)
-{
-    uint16_t tx;
-    uint16_t ty;
-    if (!nc_touch_read(&tx, &ty)) {
-        return false;   /* no point, a count the part does not give, or no read */
-    }
-    nv_touch_map((int)tx, (int)ty, x, y);
-    if (NODE_LCD_TURN) {
-        *x = NV_W - 1 - *x;
-        *y = NV_H - 1 - *y;
-    }
-    return true;
+    return nc_touch_start(bus, TAG);
 }
 
 /**
@@ -227,13 +128,7 @@ static bool touch_act(nv_touch_ev_t ev)
     if (!hit) {
         return false;
     }
-    taskENTER_CRITICAL(&s_mux);
-    nv_stats_reset(&s_stats, NV_Q_N);
-    ng_reset(&s_graph);
-    for (int k = 0; k < NV_Q_N; ++k) {
-        s_frame.ext[k] = s_stats.ext[k];
-    }
-    taskEXIT_CRITICAL(&s_mux);
+    node_vals_reset(&s_frame);
     return true;
 }
 
@@ -267,10 +162,7 @@ static void show_setup(uint32_t now)
  */
 static void show_graph(bool linked, uint8_t lang)
 {
-    taskENTER_CRITICAL(&s_mux);
-    s_gcopy = s_graph;
-    memcpy(s_gm.temp, s_temp, sizeof s_gm.temp);
-    taskEXIT_CRITICAL(&s_mux);
+    node_vals_graph(&s_gcopy, s_gm.temp);
     nst_vals_t v;
     node_set_vals(&v);
     s_gm.lang = lang;
@@ -292,7 +184,7 @@ static void show(void)
     nv_model_t m;
     memset(&m, 0, sizeof m);
     m.linked = node_ble_linked() && node_ble_subscribed();
-    m.lang = m.linked ? (uint8_t)atomic_load(&s_lang) : RCNODE_LANG_EN;
+    m.lang = m.linked ? node_vals_lang() : RCNODE_LANG_EN;
     m.f = s_frame;
     gfx_damage_reset(&s_damage);
     gfx_damage_attach(&s_damage);
@@ -347,11 +239,7 @@ static void setup_step(nv_touch_ev_t ev, uint32_t now)
         ns_scan_done(&s_ns, &r);
     } else if (act == NS_ACT_SAVE) {
         (void)node_set_setup_save(&s_ns.edit);
-        taskENTER_CRITICAL(&s_mux);
-        nv_stats_init(&s_stats);
-        ng_reset(&s_graph);
-        taskEXIT_CRITICAL(&s_mux);
-        memset(&s_frame, 0, sizeof s_frame);
+        node_vals_restart(&s_frame);
     } else if (act == NS_ACT_LEAVE) {
         ESP_LOGI(TAG, "SETUP left without saving");
     }
@@ -399,7 +287,7 @@ static void disp_task(void *arg)
         const uint32_t now = (uint32_t)(node_us() / 1000u);
         int x = 0;
         int y = 0;
-        const bool down = touch_read(&x, &y);
+        const bool down = nc_touch_point(&x, &y) == TOUCH_RD_FINGER;
         const nv_touch_ev_t ev = nv_touch_step(&s_touch, down, x, y, now);
         if (s_ns.mode != NS_METER) {
             setup_step(ev, now);
@@ -410,9 +298,7 @@ static void disp_task(void *arg)
         if (due) {
             next_frame = now + (s_screen == NST_SCREEN_GRAPH ? NGV_FRAME_MS
                                                              : NV_FRAME_MS);
-            taskENTER_CRITICAL(&s_mux);
-            nv_stats_frame(&s_stats, &s_frame);
-            taskEXIT_CRITICAL(&s_mux);
+            node_vals_frame(&s_frame);
         }
         if (due || acted) {
             show();
@@ -422,8 +308,7 @@ static void disp_task(void *arg)
 
 void node_disp_start(void)
 {
-    nv_stats_init(&s_stats);
-    ng_init(&s_graph);
+    node_vals_init();
     if (xTaskCreate(disp_task, "disp", DISP_STACK, NULL, DISP_PRIO, NULL)
         != pdPASS) {
         ESP_LOGE(TAG, "the display task did not start");

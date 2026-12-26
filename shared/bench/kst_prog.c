@@ -33,7 +33,10 @@ static uint8_t pin_of(const kst_prog_t *p, uint8_t port)
 
 unsigned kst_prog_journal_arg(const kst_prog_t *p)
 {
-    unsigned arg = p->journal_port + 1u;
+    unsigned arg = (p->journal_port + 1u) & 0xFu;
+
+    arg |= (p->journal_node == KST_PROG_NODE_OPEN
+                ? KST_PROG_ARG_NODE_OPEN : p->journal_node & 0xFu) << 4;
 
     if (p->journal_pin <= KST_PROG_PIN_LAST) {
         arg |= (p->journal_pin + 1u) << 8;
@@ -2286,6 +2289,19 @@ static kst_prog_msg_id_t from_pwm(const kst_prog_t *p, uint8_t port)
                                    + LINK_KST_REF_SUPPLY_LOW);
     }
     return KST_PROG_MSG_NONE;
+}
+
+kst_prog_msg_id_t kst_prog_connect_gate(const kst_prog_t *p, uint8_t port)
+{
+    if (kst_prog_state(p) != KST_PROG_PWM) {
+        return KST_PROG_MSG_NONE;
+    }
+    const kst_prog_msg_id_t m = from_pwm(p, port);
+
+    /* The answer the IOmcu gives an ENTER on a port without a pin. */
+    return m == KST_PROG_MSG_NONE && pin_of(p, port) == KST_PROG_NO_PIN
+               ? (kst_prog_msg_id_t)(KST_PROG_MSG_REF + LINK_KST_REF_NO_PIN)
+               : m;
 }
 
 kst_prog_msg_id_t kst_prog_connect(kst_prog_t *p, uint8_t port)

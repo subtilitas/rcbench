@@ -33,16 +33,26 @@ static uint8_t known(const board_rev_link_t *l)
     return (uint8_t)(atomic_load(&l->view) & 0xFFu);
 }
 
-void board_rev_link_init(board_rev_link_t *l)
+/**
+ * @brief The page's state from the start; whether the version was told stays.
+ * @param l the state
+ */
+static void restart(board_rev_link_t *l)
 {
-    if (l == NULL) {
-        return;
-    }
     l->page = false;
     l->read = false;
     l->wrote = 0u;
     atomic_store(&l->ask, 0u);
     put(l, BOARD_REV_NONE, 0u);
+}
+
+void board_rev_link_init(board_rev_link_t *l)
+{
+    if (l == NULL) {
+        return;
+    }
+    restart(l);
+    atomic_store(&l->told, false);
 }
 
 void board_rev_link_came_up(board_rev_link_t *l, uint16_t board,
@@ -55,7 +65,11 @@ void board_rev_link_came_up(board_rev_link_t *l, uint16_t board,
      * page shows it in force or a person asks again. */
     const uint8_t wrote = l->wrote;
     const bool silent = board_rev_link_view(l).state == BOARD_REV_SILENT;
-    board_rev_link_init(l);
+    restart(l);
+    if (board != (uint16_t)OUTBIND_BOARD_RBMOD || la
+        || minor < LINK_MINOR_BOARD_REV) {
+        atomic_store(&l->told, false);
+    }
     if (board != (uint16_t)OUTBIND_BOARD_RBMOD || la) {
         return;
     }
@@ -82,7 +96,7 @@ void board_rev_link_lost(board_rev_link_t *l)
     const unsigned ask = atomic_load(&l->ask);
     const uint8_t wrote = (st == BOARD_REV_WAITING && ask != 0u)
                               ? (uint8_t)ask : l->wrote;
-    board_rev_link_init(l);
+    restart(l);
     if (st == BOARD_REV_WAITING || st == BOARD_REV_SILENT) {
         l->wrote = wrote;
         put(l, BOARD_REV_SILENT, 0u);
@@ -130,9 +144,16 @@ void board_rev_link_written(board_rev_link_t *l, bool answered, uint8_t nack)
 
 bool board_rev_link_read(board_rev_link_t *l, bool answered, uint16_t rev)
 {
-    if (l == NULL || !answered || (rev != LINK_BR_V1 && rev != LINK_BR_V2)) {
+    if (l == NULL) {
+        return false;
+    }
+    if (!answered || (rev != LINK_BR_V1 && rev != LINK_BR_V2)) {
+        if (known(l) == 0u) {
+            atomic_store(&l->told, false);  /* this link's first read */
+        }
         return false;               /* owed still */
     }
+    atomic_store(&l->told, true);
     const uint8_t was = known(l);
     const uint8_t wrote = l->wrote;
     l->read = false;
@@ -172,11 +193,12 @@ bool board_rev_link_ask(board_rev_link_t *l, uint8_t rev)
 
 board_rev_view_t board_rev_link_view(const board_rev_link_t *l)
 {
-    board_rev_view_t v = { BOARD_REV_NONE, 0u };
+    board_rev_view_t v = { BOARD_REV_NONE, 0u, false };
     if (l != NULL) {
         const unsigned w = atomic_load(&l->view);
         v.state = (board_rev_state_t)(w >> 8);
         v.rev = (uint8_t)(w & 0xFFu);
+        v.told = atomic_load(&l->told);
     }
     return v;
 }

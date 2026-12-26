@@ -20,11 +20,15 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "link_pages.h"
 #include "plane_card_rig.h"
 #include "plane_file.h"
 #include "plane_screen.h"
+#include "prog_choice.h"
+#include "rbmod_told.h"
 #include "settings.h"
 #include "touch_types.h"
+#include "ui_board.h"
 #include "ui_layout.h"
 #include "ui_screen.h"
 #include "ui_text.h"
@@ -103,7 +107,7 @@ void rplane_goal(plane_t *p, plane_group_t g, unsigned up, unsigned down,
 static void discus(plane_t *p)
 {
     (void)plane_init(p, PLANE_GLIDER);
-    (void)plane_set_node(p, NODE_ADDR, "RSN9 DISCUS");
+    (void)plane_set_node(p, NODE_ADDR, NODE_NAME);
     rplane_fit(p, PLANE_K_AILERON_L1, "KST_X10-0000A", 1u);
     rplane_fit(p, PLANE_K_FLAP_L1, "KST_X10-0000B", 2u);
     rplane_fit(p, PLANE_K_FLAP_R1, "KST_X10-0000C", 3u);
@@ -136,7 +140,7 @@ static void fill_card(void)
     (void)plane_set_count(&p, PLANE_ASK_AIRBRAKES, 1u);
     (void)plane_set_count(&p, PLANE_ASK_TAIL, PLANE_TAIL_V);
     (void)plane_set_count(&p, PLANE_ASK_OTHERS, 4u);
-    (void)plane_set_node(&p, NODE_ADDR, "RSN9 DISCUS");
+    (void)plane_set_node(&p, NODE_ADDR, NODE_NAME);
     (void)plane_set_name(&p, PLANE_K_OTHER_1, "tow hook");
     pcard_plane("Prestige 3PK", &p);
     pcard_dir("Servos");
@@ -153,7 +157,7 @@ static void fill_card(void)
     settings_set(SET_SCANNER_ENABLE, 1.0f);
     settings_set(SET_SNODE_EN, 1.0f);
     settings_set_text(SET_TEXT_SNODE_ADDR, NODE_ADDR);
-    settings_set_text(SET_TEXT_SNODE_NAME, "RSN9 DISCUS");
+    settings_set_text(SET_TEXT_SNODE_NAME, NODE_NAME);
 }
 
 /** @brief A plane of the list opened by its name. */
@@ -314,6 +318,16 @@ void render_plane_pose(const char *view)
     } else if (strncmp(what, "full", 4) == 0) {
         rplane_open("Prestige 3PK");
         rplane_tap(PLANE_C_DOT, (int)PLANE_K_OTHER_1);
+    } else if (strncmp(what, "rbmod", 5) == 0) {
+        /* The bench's ports on the carrier, by their places. */
+        ui_board_set((uint16_t)OUTBIND_BOARD_RBMOD);
+        rbmod_told();
+        prog_choice_set_far_minor(LINK_MINOR_BOARD_REV);
+        rplane_open("Bixler");
+        rplane_tap(PLANE_C_DOT, (int)PLANE_K_AILERON_R1);
+        if (strcmp(what, "rbmod-port") == 0) {
+            rplane_tap(PLANE_C_PORT, 0);
+        }
     } else if (strncmp(what, "edit", 4) == 0) {
         rplane_open(s_file != NULL ? s_file_name : "DISCUS 3m");
         rplane_tap(PLANE_C_DOT, (int)rplane_at(PLANE_K_AILERON_R1));

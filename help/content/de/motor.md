@@ -45,7 +45,7 @@ PROGRAMMIEREN bietet drei Wege zur ESC-Programmierung. `ESCs per Gasknüppel` un
 
 ESC STICK verdeckt beide Spalten und die Fußleiste. Anstelle der Reiter erscheint ein einzeiliger Ausgangsstreifen:
 
-`ZIEL DSHOT300 GPIO 0 GPIO 1   NETZTEIL 7.60V  1.00A   SAFE`
+`ZIEL GPIO 0 GPIO 1 DSHOT300   NETZTEIL 7.60V  1.00A   SAFE`
 
 - ZIEL: Protokoll und Pins des Laufs. Die Warnfarbe erscheint, wenn kein Pin zugeordnet ist oder die Zuordnung noch nicht ausgelesen wurde.
 - NETZTEIL: Ausgangsmesswerte des PD mini, `NETZTEIL EIN` ohne Messwerte, `NETZTEIL AUS` oder `NETZTEIL --`, wenn das Netzteil nicht antwortet.
@@ -64,12 +64,12 @@ Solange ESC STICK geöffnet ist, lassen sich ARM und die Reiter nicht drücken. 
 
 ## ZIEL
 
-ZIEL oben auf der Karte STEUERUNG nennt die Gasausgänge nach Protokoll und Pin: `DSHOT300 GPIO 0 GPIO 1`. Es sind die Pins, die unter [Ausgänge](outputs.md) als MOTOR PWM oder mit einem DShot-Protokoll zugeordnet sind. Das Wertefeld fasst 25 Zeichen. Passt die Pin-Liste nicht hinein, ersetzt eine Anzahl die übrigen Pins: `DSHOT300 GPIO 0 GPIO 1 +6`.
+ZIEL oben auf der Karte STEUERUNG nennt die Gasausgänge nach Pin und Protokoll: `GPIO 0 GPIO 1 DSHOT300`, am rbmod-Carrier `J2-1,2 DSHOT300`. Es sind die Pins, die unter [Ausgänge](outputs.md) als MOTOR PWM oder mit einem DShot-Protokoll zugeordnet sind. Das Wertefeld fasst 25 Zeichen. Passt die Pin-Liste nicht hinein, ersetzt eine Anzahl die übrigen Pins: `GPIO 0 GPIO 1 +6 DSHOT300`.
 
 | ZIEL zeigt | Bedingung |
 |---|---|
-| `DSHOT300 GPIO 0 GPIO 1` | Protokoll und Gas-Pins in Pin-Reihenfolge |
-| `GEMISCHT GPIO 0 GPIO 4` | Die Gas-Pins nutzen mindestens zwei Protokolle, oder einer nutzt eine Pulsrate, die keinem Protokoll auf OUTPUTS entspricht. |
+| `GPIO 0 GPIO 1 DSHOT300` | Protokoll und Gas-Pins in Pin-Reihenfolge |
+| `GPIO 0 GPIO 4 GEMISCHT` | Die Gas-Pins nutzen mindestens zwei Protokolle, oder einer nutzt eine Pulsrate, die keinem Protokoll auf OUTPUTS entspricht. |
 | `GPIO 0 GPIO 1` | Alle Gas-Pins nutzen Pulsraten, die keinem Protokoll auf OUTPUTS entsprechen. |
 | `KEIN MOTOR-PIN` | Zuordnung ausgelesen, kein Motor-Pin zugeordnet; Warnfarbe |
 | `PINS NICHT AUSGELESEN` | Verbindung unterbrochen, Pages nicht ausgelesen oder keine Pin-Karte für die Platine vorhanden; Warnfarbe |

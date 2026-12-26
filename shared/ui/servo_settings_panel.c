@@ -20,6 +20,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "port_name.h"
 #include "prog_registry.h"
 #include "kst_panel.h"
 #include "outputs.h"
@@ -369,6 +370,7 @@ void open_choice(int target, setting_id_t id, const char *title)
     s.ch.id      = id;
     s.ch.count   = 0;
     s.ch.pressed = -1;
+    (void)port_name_moved(&s.ch.names);
     snprintf(s.ch.title, sizeof(s.ch.title), "%s", title);
 }
 

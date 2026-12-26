@@ -55,7 +55,7 @@
  *   slices and are joined (srv_asm_feed()).
  * - While the node's frame shows it ARMED or switching to it, a stream
  *   whose last RCNODE_T_SRV_WIN is older than SRV_WIN_STALE_MS (300ms)
- *   counts one error (REMOTE SERVO NODE LOST WHILE ARMED): once, until a
+ *   counts one error (SERVO NODE LOST WHILE ARMED): once, until a
  *   packet comes again.  ARM is refused while the stream runs and its last
  *   packet is not fresh, when it is asked for and again when it would go:
  *   an ARM owed whose stream went stale is dropped and counted in
@@ -490,6 +490,9 @@ typedef struct {
     bool         run_scope;  /**< a run on a node port stands: every ARM goes
                                   as RCNODE_OP_SRV_RUN begin (srv_node_run_scope()) */
     bool         run_end_due; /**< RCNODE_OP_SRV_RUN end is owed */
+    bool         run_end_out; /**< it is in flight */
+    bool         run_end_wait; /**< it failed: SRV_OFF_RETRY_MS from run_end_ms */
+    uint32_t     run_end_ms; /**< when */
     bool         run_next;   /**< as RCNODE_RUN_NEXT: the row goes on */
     bool         who_sent;   /**< RCNODE_OP_SRV_WHO went on this link */
     srv_go_t     go;         /**< the 2s hold the run goes by (srv_node_run_go()) */
@@ -500,6 +503,12 @@ typedef struct {
                                   refused the write: never again */
     uint32_t     go_ms;      /**< when it was sent, or failed, last */
     uint32_t     go_word;    /**< go.word then */
+    srv_go_t     on_go;      /**< a hold for an ON (srv_node_held()) */
+    bool         on_go_due;  /**< its GRANT is owed */
+    bool         on_go_out;  /**< it is in flight */
+    uint16_t     on_go_for;  /**< what it goes before: RCNODE_SPT_RAIL, ports,
+                                  SRV_HELD_MV */
+    bool         go_worked;  /**< the node answered a GRANT on this link */
     uint32_t     goes;       /**< RCNODE_OP_SRV_GRANT writes handed to the central */
     uint32_t     run_ends;   /**< SRV_RUN end writes handed to the central */
     bool         pw_want;    /**< the screen asks for RCNODE_T_SRV_PW */
@@ -724,6 +733,40 @@ void srv_node_run_scope(srv_node_t *c, bool on);
  * @param go The run; run 0 for none.
  */
 void srv_node_run_go(srv_node_t *c, const srv_go_t *go);
+
+/**
+ * @brief A person's completed 2s hold for the rail's or a port's ON or for a
+ *        set point, which srv_node_rail(), srv_node_port() or
+ *        srv_node_setmv() took.
+ *
+ * On a link that had a grant the node refuses every ON after a STOP, a stall
+ * stop or a run cut short, and every raise: one on its way, or repeated by a run, must not
+ * switch on again (node_srv_grant.h).  A hold after it says so in the node's
+ * own terms: one RCNODE_OP_SRV_GRANT with a number of its own and the set
+ * point in force, and its RCNODE_OP_SRV_RUN end, both before the ON or the
+ * raise, after which the refusal is over for every ON and raise.  The
+ * node judges it as a run's: a bonded link in APP MODE, accepted, no latch,
+ * SAFE, the number ahead of every one before.  It arms nothing and leaves no
+ * grant.  The ON goes after it as any other and is refused without it.
+ *
+ * Nothing is owed without a GRANT on this link before, without
+ * RCNODE_SF_RUN_FREE and RCNODE_SF_ACCEPTED, with the node not SAFE, a run
+ * under way, the panel stopped, or the set point not read.  A stop, the
+ * link's end and the bond's end drop it, as they drop the ON; so do
+ * SAFE, an OFF and a trip that leave nothing it was for.
+ * @param c      The controller.
+ * @param run    The hold's number, of the counter the runs take theirs from;
+ *               0 does nothing.
+ * @param port   1 to RCNODE_SRV_CH; the rail's hold names any.
+ * @param what   What it was held for: RCNODE_SPT_RAIL, ports, SRV_HELD_MV.
+ * @param now_ms The clock.
+ */
+void srv_node_held(srv_node_t *c, uint16_t run, uint8_t port, uint16_t what,
+                   uint32_t now_ms);
+
+/** @brief srv_node_held()'s @c what for a set point: no bit of a
+ *         RCNODE_SPT_* target. */
+#define SRV_HELD_MV 0x4000u
 
 /**
  * @brief The bench's one state's own card (bench_pair.h): SRV_ARM with

@@ -20,8 +20,8 @@ der Selbsthaltung. Die Bildschirme sind aus den Teilen des Panels gebaut
 Kacheln, Listen mit dem Wert rechts, Popup-Listen, das Ziffernfeld und die
 Tastatur, Schaltflächen und Messwert-Karten.
 
-Die Bildschirme folgen den Regeln des Anzeigemoduls und des Servomoduls
-([Der Bildschirm des Anzeigemoduls](Nodes-setup-de.md), [Das Servomodul](Nodes-servo-de.md)):
+Die Bildschirme folgen den Regeln des Anzeigemoduls und des Servo Moduls
+([Der Bildschirm des Anzeigemoduls](Nodes-setup-de.md), [Das Servo Modul](Nodes-servo-de.md)):
 dieselben Farben, dieselben Wörter, ZURÜCK als Taste unten links, jedes
 Bedienelement mindestens 48px hoch (hier 56px oder 70px), SETUP nur über
 die Taste des Startbildschirms und nur Tippen: kein Wischen, kein Halten
@@ -37,9 +37,37 @@ Kachel-Hub des Panels für SETUP.
 | die ANGLE-Startseite und KALIBRIEREN | `firmware/node/main/node_bui_ang.c` |
 | Ziffernfeld und Tastatur | `firmware/node/main/node_bui_keys.c` |
 | die Winkelrolle: Messwerte, NULLPUNKT, LÄNGE, die Einstellungen, die Kalibrierung | `firmware/node/main/node_ang.c` |
-| der Anzeige-Task: der Touch, die Werte, das Bild | `firmware/node/main/node_rdisp.c` |
+| der Anzeige-Task: der Touch, die Werte, das Bild | `firmware/node/main/node_rdisp.c`, `firmware/nodecore/touch/nc_touch.c`, `firmware/node/main/node_vals.c` |
 | das Hochfahren des Boards, das Bild, die PWR-Taste | `firmware/node/main/node_ws185.c` |
 | die eingecheckten Bildschirme | `tools/render_rnode.py`, `docs/img/de/rnode-*.png` |
+
+## Verdrahtung in der Rolle POWER
+
+Das Modul misst den Strom in der Akkuleitung des ESC. Es läuft aus seiner eigenen
+LiPo-Zelle an J1 und versorgt die INA228-Platine über J7. Vier Leitungen gehen zu ihr.
+
+| Von | Nach | Hinweis |
+| --- | --- | --- |
+| J7 Pin 1 (SCL, IO10) | SCL | das Board zieht SDA und SCL mit 10kΩ auf 3,3V |
+| J7 Pin 2 (SDA, IO11) | SDA | |
+| J7 Pin 3 (3,3V) | VCC oder VIN der INA228-Platine | der Name des Pads ist je Platine verschieden; der INA228 nimmt 2,7 bis 5,5V |
+| J7 Pin 4 (GND) | GND der INA228-Platine | |
+| GND der INA228-Platine | Minuspol des Akkus | der INA228 misst die Akkuspannung dagegen |
+
+Pin 1 von J7 ist das Ende an der USB-C-Buchse, Pin 4 das Ende zur Taste RST; das
+Board hat dafür keine Markierung. Nach den Namen verdrahten, nicht Stecker auf Stecker:
+Die MATEK-Platine hat ihre Pins in anderer Reihenfolge als J7. Bei der MATEK I2C-INA-BM gehen die 3,3V an das Pad mit der
+Aufschrift 5V. Ihr Hersteller nennt dort 4 bis 9V; ihr Messwert an 3,3V ist nicht gemessen. Der Shunt sitzt nur in der
+Plusleitung, zwischen Akku und ESC.
+
+PWR, gehalten bis der Bildschirm leuchtet, schaltet das Modul ein: Die Firmware übernimmt
+die Versorgung als ersten Schritt, dann darf die Taste los.
+
+Die USB-C-Buchse lädt die Zelle mit 0,5A. Den Akku abziehen, bevor ein Kabel hineinkommt:
+Der Minuspol des Akkus ist GND des Moduls, und das Kabel verbindet ihn mit der Masse des
+Rechners oder Ladegeräts ([Die Masseregel](Nodes-de.md#die-masseregel)). Vor dem ersten
+Anschließen die Pull-up-Schiene der INA228-Platine prüfen wie beim Leistungsmodul
+([Verdrahtung](Nodes-de.md#verdrahtung)).
 
 ## Das Glas
 
@@ -47,7 +75,7 @@ Das Glas misst 47,0mm für 360 Pixel: 7,66px/mm. Das kleinste Ziel des
 Panels ist 48px bei 6,67px/mm, 7,2mm (`UI_TAP_MIN`). Am runden Modul ist
 jedes Ziel (eine Schaltfläche, eine Zeile, eine Kachel, eine Taste) in
 beiden Richtungen 56px (7,3mm) oder größer, über den 48px des Anzeigemoduls
-und des Servomoduls. Jeder Text und jedes Ziel liegt
+und des Servo Moduls. Jeder Text und jedes Ziel liegt
 innerhalb des sicheren Kreises, Radius 174 um die Mitte, 6px (0,8mm)
 innerhalb des Glasrands (`test_node_bui`, Englisch und Deutsch, jeder
 Bildschirm). Die Zeilen des Bildschirms:
@@ -397,7 +425,7 @@ Selbsthaltung gelöst wird.
 
 Der USB-Serial/JTAG-Port des Moduls ist die Buchse J3. BOOT ist IO0: Bei
 einem Board ohne rcbench-Firmware halte die Taste, während das Kabel
-eingesteckt wird. Der Build ist der des Servomoduls
+eingesteckt wird. Der Build ist der des Servo Moduls
 ([Bauen und Flashen](Nodes-de.md#bauen-und-flashen)) mit `-B build-ws185` und
 `sdkconfig.defaults;sdkconfig.ws185`. Der CI-Job "Node image" nennt das
 Merged-Image `rcbench-node-ws185-merged-<version>.bin`. Ein Release enthält

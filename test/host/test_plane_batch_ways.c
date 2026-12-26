@@ -729,6 +729,48 @@ TEST_CASE(a_supply_that_is_on_is_named_with_what_comes)
     CHECK(supply_row() != NULL && supply_row()->warn && !supply_row()->bad);
     CHECK(strstr(supply_row()->value, "5.0V (7.4V") != NULL);
     CHECK(strstr(supply_row()->why, "7.4V") != NULL);
+    CHECK(supply_row()->live);          /* its bolt, over the look */
+    /* On at the run's own voltage: it says that it is on, in both
+     * languages; off, the voltage alone. */
+    supply_screen_put(5.0f, supply_screen_set_i());
+    bp_ms(500u);
+    CHECK_STR_EQ(supply_row()->value, "ON 5.0V");
+    CHECK(supply_row()->live && !supply_row()->warn && !supply_row()->bad);
+    ui_text_set_language(UI_LANG_DE);
+    bp_ms(500u);
+    CHECK_STR_EQ(supply_row()->value, "EIN 5.0V");
+    ui_text_set_language(UI_LANG_EN);
+    g_rig.sup_on = false;
+    bp_ms(500u);
+    CHECK_STR_EQ(supply_row()->value, "5.0V");
+    CHECK(!supply_row()->live);
+    bp_down();
+}
+
+/* A rail fed from elsewhere and a meter gone silent: the row has no reading
+ * and is to be looked at, as the rail may be live; the hold's voltages are
+ * told apart as before. */
+TEST_CASE(a_silent_meter_is_to_be_looked_at)
+{
+    bp_up_on(true);
+    ra.rail_fed = true;
+    ra_ms(500u);
+    bp_open();
+    bp_start(PLANE_RUN_LIMIT_RUN, false);
+    bp_ms(500u);
+    CHECK(supply_row() != NULL);
+    CHECK_STR_EQ(supply_row()->value, "6.00V");
+    CHECK_STR_EQ(pb.feed, "RAIL");
+    bp_ms(3000u);                       /* past the channel's set-up */
+    servo_screen_source_why(SERVO_SOURCE_WHY_SILENT);
+    servo_screen_source(SERVO_SOURCE_PDMINI, 3u);
+    pb_rows_tick();
+    CHECK_STR_EQ(supply_row()->value, "NO READING");
+    CHECK_STR_EQ(supply_row()->why, TR(SV_LIM_INA_OFFLINE));
+    CHECK(supply_row()->warn && !supply_row()->bad && !supply_row()->live);
+    CHECK_STR_EQ(pb.feed, "RAIL");
+    servo_screen_source_why(SERVO_SOURCE_WHY_NONE);
+    ra.rail_fed = false;
     bp_down();
 }
 
@@ -1055,6 +1097,7 @@ int main(void)
     RUN(a_test_names_a_voltage_past_a_standard_servos);
     RUN(supply_names_what_the_hold_switches_on);
     RUN(a_supply_that_is_on_is_named_with_what_comes);
+    RUN(a_silent_meter_is_to_be_looked_at);
     RUN(other_voltages_end_the_hold);
     RUN(a_step_switched_on_after_the_hold_is_not_run);
     RUN(a_high_voltage_names_every_servo_plugged_in);

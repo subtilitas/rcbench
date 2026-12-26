@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """Measure host-test line coverage, enforce the floors, and hold the README.
 
-The pure-C core under shared/ and the protocol cores under protocols/ build
-and run on the host.  This script builds the suite with gcov
-instrumentation, runs it, and holds the result to the floors and to the
-figure between the ``coverage:start`` and ``coverage:end`` markers in
-README.md and README-de.md.  The README badge comes from Codecov, which
-measures the same build in CI (continuous integration).
+The pure-C core under shared/, the protocol cores under protocols/ and the
+node firmware's files with a host test build and run on the host.  This
+script builds the suite with gcov instrumentation, runs it, and holds the
+result to the floors and to the figure between the ``coverage:start`` and
+``coverage:end`` markers in README.md and README-de.md.  The README badge
+comes from Codecov, which measures the same build in CI (continuous
+integration).
 
     python3 tools/coverage.py            # measure, write the README figure
     python3 tools/coverage.py --check    # fail on the floors and the figure
@@ -38,6 +39,14 @@ not compile, a TRACKED file no test links (it has no counters, and is
 measured at 0%), and a DATA_ONLY file that holds a function each fail the
 run.
 
+The nodes' firmware (firmware/node/main, firmware/nodecore, firmware/devota)
+and the rpbb control core (firmware/rpbb/core) are measured too, less the
+files NO_HOST_TEST names.  Several suites compile a node file, each as an
+object of its own: a line counts as covered when one of them runs it.  A new
+file is in the measurement at once, and fails the run until a suite compiles
+it or NO_HOST_TEST names it; a file NO_HOST_TEST names and a suite compiles
+fails the run as well.
+
 SPDX-License-Identifier: MIT
 """
 
@@ -60,6 +69,9 @@ SHARED = REPO / "shared"
 PROTOCOLS = REPO / "protocols"
 # The folder of a protocol module that holds its pin driver.
 PIN_DRIVER = module_sources.PIN_DRIVER
+# The firmware folders in the measurement: every file less NO_HOST_TEST's.
+FIRMWARE_DIRS = ("firmware/node/main", "firmware/nodecore",
+                 "firmware/devota", "firmware/rpbb/core")
 READMES = {"en": REPO / "README.md", "de": REPO / "README-de.md"}
 
 # The README figure stands between these.  This tool is the offline gate (the
@@ -100,7 +112,7 @@ DATA_ONLY = {
     "shared/esc/esc_profiles_gen.c",
     # The built-in printer files written by tools/gen_printer_builtin.py.
     "protocols/prnengine/prn_builtin_gen.c",
-    # The remote servo node's pin catalogue and role table.
+    # The servo node's pin catalogue and role table.
     "shared/outputs/out_board_rsn.c",
     # The rsn9 carrier's pin catalogue and role table.
     "shared/outputs/out_board_rsn9.c",
@@ -110,11 +122,60 @@ DATA_ONLY = {
     "shared/settings/settings_schema.c",
 }
 
+# Files under FIRMWARE_DIRS no suite compiles: ESP-IDF's tasks, drivers and
+# Bluetooth LE (Low Energy), without a stand-in in test/host.
+NO_HOST_TEST = {
+    "firmware/devota/devota.c",
+    "firmware/nodecore/ble/nc_ble.c",
+    "firmware/nodecore/lcd/gc9a01.c",
+    "firmware/nodecore/lcd/ili9341.c",
+    "firmware/nodecore/lcd/nc_lcd.c",
+    "firmware/nodecore/lcd/st7789.c",
+    "firmware/nodecore/lcd/st77916.c",
+    "firmware/nodecore/store/nc_console.c",
+    "firmware/nodecore/store/nc_nvs.c",
+    "firmware/node/main/node_ang.c",
+    "firmware/node/main/node_ang_bus.c",
+    "firmware/node/main/node_b345.c",
+    "firmware/node/main/node_bal.c",
+    "firmware/node/main/node_bat.c",
+    "firmware/node/main/node_console.c",
+    "firmware/node/main/node_disp.c",
+    "firmware/node/main/node_lcd.c",
+    "firmware/node/main/node_led.c",
+    "firmware/node/main/node_main.c",
+    "firmware/node/main/node_pwr.c",
+    "firmware/node/main/node_rdisp.c",
+    "firmware/node/main/node_set.c",
+    "firmware/node/main/node_srv_bsec.c",
+    "firmware/node/main/node_srv_chan.c",
+    "firmware/node/main/node_srv_disp.c",
+    "firmware/node/main/node_srv_hb.c",
+    "firmware/node/main/node_srv_link.c",
+    "firmware/node/main/node_srv_stallq.c",
+    "firmware/node/main/node_srv_stream.c",
+    "firmware/node/main/node_srv_subq.c",
+    "firmware/node/main/node_srv_tunq.c",
+    "firmware/node/main/node_strip_rmt.c",
+    "firmware/node/main/node_ws169.c",
+    "firmware/node/main/node_ws185.c",
+    "firmware/node/main/node_ws185_pwr.c",
+}
+
+
+def firmware_sources(root: pathlib.Path = REPO) -> list[str]:
+    """List every C file under FIRMWARE_DIRS, as repo paths, sorted."""
+    return sorted(p.relative_to(root).as_posix() for top in FIRMWARE_DIRS
+                  for p in (root / top).rglob("*.c"))
+
+
 # Files the host suite is expected to cover, in the order of the table: every
 # file the CMake files of shared/ and protocols/ name but the pin drivers and
-# DATA_ONLY.  A new file is one entry in its module's CMakeLists.txt.
+# DATA_ONLY, then FIRMWARE_DIRS' but NO_HOST_TEST.  A new file is one entry
+# in its module's CMakeLists.txt.
 TRACKED = [path for path in module_sources.host_sources()
            if path not in DATA_ONLY]
+TRACKED += [path for path in firmware_sources() if path not in NO_HOST_TEST]
 
 # Below this, CI fails.  Raise it when the suite gets better; never lower it
 # to make a red build go green.
@@ -189,14 +250,18 @@ def library_sources() -> list[str]:
                   for p in [*SHARED.rglob("*.c"), *cores])
 
 
-def build_files(suffix: str) -> dict[str, pathlib.Path]:
-    """Source basename -> its .gcno or .gcda in the build.
+def build_files(suffix: str) -> dict[str, list[pathlib.Path]]:
+    """Source basename -> its .gcno or .gcda files in the build.
 
     CMake mangles object paths, so a file is found by basename; only the
-    libraries are instrumented, so a test file has neither.
+    libraries and the files under FIRMWARE_DIRS are instrumented, so a test
+    file has neither.  A library's file has one; a firmware file has one in
+    each suite that compiles it.
     """
-    return {p.name[: -len(suffix)]: p
-            for p in sorted(BUILD_DIR.rglob("*" + suffix))}
+    found: dict[str, list[pathlib.Path]] = {}
+    for path in sorted(BUILD_DIR.rglob("*" + suffix)):
+        found.setdefault(path.name[: -len(suffix)], []).append(path)
+    return found
 
 
 def holds_code(gcno: pathlib.Path) -> bool:
@@ -208,12 +273,15 @@ def holds_code(gcno: pathlib.Path) -> bool:
 
 def completeness(sources: list[str], tracked: list[str],
                  data_only: set[str], compiled: set[str],
-                 counted: set[str], with_code: set[str]) -> list[str]:
+                 counted: set[str], with_code: set[str],
+                 no_test: frozenset[str] | set[str] = frozenset()
+                 ) -> list[str]:
     """What keeps the measurement from covering every source.
 
     One line per problem.  @p compiled, @p counted and @p with_code are
     basenames: the sources with a .gcno, with a .gcda, and the DATA_ONLY ones
-    whose .gcno holds a function.
+    whose .gcno holds a function.  @p no_test holds the paths NO_HOST_TEST
+    names; @p sources holds them too.
 
     measure() looks only at TRACKED, so a file missing from it is absent
     from the total and from the floors.
@@ -221,23 +289,28 @@ def completeness(sources: list[str], tracked: list[str],
     problems = []
     names = [pathlib.Path(rel).name for rel in sources]
     for name in sorted({n for n in names if names.count(n) > 1}):
-        problems.append("two sources under shared/ and protocols/ are "
-                        f"named {name}; the build's counters are found by "
-                        "that name")
+        problems.append(f"two sources in the measurement are named {name}; "
+                        "the build's counters are found by that name")
     for rel in sorted(set(tracked) & data_only):
         problems.append(f"{rel} is in TRACKED and in DATA_ONLY")
-    for rel in sorted((set(tracked) | data_only) - set(sources)):
+    for rel in sorted((set(tracked) | data_only | no_test) - set(sources)):
         problems.append(f"{rel} is listed in tools/coverage.py and is not "
-                        "under shared/ or protocols/")
+                        "in the tree")
     for rel in sources:
         name = pathlib.Path(rel).name
-        if rel not in tracked and rel not in data_only:
+        if rel in no_test:
+            if name in compiled:
+                problems.append(f"{rel} is in NO_HOST_TEST and a suite "
+                                "compiles it; take it out of the list")
+        elif rel not in tracked and rel not in data_only:
             problems.append(
                 f"{rel} is in no CMakeLists.txt of its module, so it is not "
                 "compiled and counts towards neither the total nor a floor")
         elif name not in compiled:
+            hint = (" (without a host test it belongs in NO_HOST_TEST)"
+                    if rel.startswith(FIRMWARE_DIRS) else "")
             problems.append(f"{rel} is not compiled into the host suite: "
-                            "the build has no .gcno for it")
+                            f"the build has no .gcno for it{hint}")
         elif rel in data_only and name in with_code:
             problems.append(f"{rel} is in DATA_ONLY and holds a function; "
                             "move it to TRACKED")
@@ -245,6 +318,44 @@ def completeness(sources: list[str], tracked: list[str],
             problems.append(f"{rel} has no counters: no test links code "
                             "from it, and it is measured at 0%")
     return problems
+
+
+def merge_lines(reports: list[dict], src: pathlib.Path) -> dict[int, int]:
+    """Add up the line counts of @p src over the objects that hold it.
+
+    @param reports gcov's JSON report of each object
+    @param src the source file
+    @return line number -> how often it ran, over every line one of the
+            objects has code on
+    """
+    counts: dict[int, int] = {}
+    for report in reports:
+        here = pathlib.Path(report["current_working_directory"])
+        for entry in report["files"]:
+            if (here / entry["file"]).resolve() != src.resolve():
+                continue
+            for line in entry["lines"]:
+                number = line["line_number"]
+                counts[number] = counts.get(number, 0) + line["count"]
+    return counts
+
+
+def measure_merged(objects: list[pathlib.Path], src: pathlib.Path
+                   ) -> dict[str, float]:
+    """The coverage of @p src over every object compiled from it."""
+    reports = []
+    for path in objects:
+        proc = subprocess.run(["gcov", "--json-format", "--stdout",
+                               path.name], cwd=path.parent,
+                              capture_output=True, text=True)
+        reports += [json.loads(line) for line in proc.stdout.splitlines()
+                    if line.startswith("{")]
+    counts = merge_lines(reports, src)
+    if not counts:
+        sys.exit(f"gcov produced no data for {src}")
+    covered = sum(1 for count in counts.values() if count > 0)
+    return {"percent": round(100.0 * covered / len(counts), 2),
+            "lines": len(counts), "covered": covered}
 
 
 def measure() -> dict[str, dict[str, float]]:
@@ -256,10 +367,14 @@ def measure() -> dict[str, dict[str, float]]:
         src = REPO / rel
         # A source no test links has no .gcda; its .gcno alone gives the
         # line count, none of them run.
-        gcda = data.get(src.name, notes.get(src.name))
-        if gcda is None:
+        objects = data.get(src.name) or notes.get(src.name)
+        if not objects:
             sys.exit(f"no {src.name}.gcno under {BUILD_DIR}; "
                      "was the suite built and run?")
+        if rel.startswith(FIRMWARE_DIRS):
+            results[rel] = measure_merged(objects, src)
+            continue
+        gcda = objects[0]
         proc = subprocess.run(
             ["gcov", gcda.name],
             cwd=gcda.parent, capture_output=True, text=True,
@@ -339,14 +454,16 @@ def render_readme(percent: int, lang: str) -> str:
     The figure, the two floors and where the table per file is.
     """
     if lang == "de":
-        text = ("Zeilenabdeckung von `shared/` und `protocols/` durch die "
-                "Host-Suite: **%d%%**. CI schlägt unter %d%% gesamt oder "
+        text = ("Zeilenabdeckung von `shared/`, `protocols/` und den "
+                "Dateien der Modul- und der rpbb-Firmware mit Host-Test durch "
+                "die Host-Suite: **%d%%**. CI schlägt unter %d%% gesamt oder "
                 "unter %d%% in einer Datei fehl, und wenn diese Zahl um mehr "
                 "als %d Prozentpunkt von der Messung abweicht. Die Tabelle "
                 "je Datei steht in der Zusammenfassung jedes CI-Laufs und in "
                 "seinem Artefakt `coverage`.")
     else:
-        text = ("Host-suite line coverage of `shared/` and `protocols/`: "
+        text = ("Host-suite line coverage of `shared/`, `protocols/` and "
+                "the files of the node and rpbb firmware with a host test: "
                 "**%d%%**. CI fails below %d%% in total or below %d%% in any "
                 "file, and when this figure is more than %d percentage point "
                 "from the measurement. The table per file is in the summary "
@@ -424,10 +541,12 @@ def main() -> int:
             build_and_run()
         notes, data = build_files(".gcno"), build_files(".gcda")
         incomplete = completeness(
-            library_sources(), TRACKED, DATA_ONLY, set(notes), set(data),
+            library_sources() + firmware_sources(), TRACKED, DATA_ONLY,
+            set(notes), set(data),
             {pathlib.Path(rel).name for rel in DATA_ONLY
              if pathlib.Path(rel).name in notes
-             and holds_code(notes[pathlib.Path(rel).name])})
+             and holds_code(notes[pathlib.Path(rel).name][0])},
+            NO_HOST_TEST)
         results = measure()
     total_pct = total_percent(results)
 

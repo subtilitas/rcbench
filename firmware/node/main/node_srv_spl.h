@@ -72,6 +72,15 @@ uint32_t nsp_sum(const nss_model_t *m);
 void nsp_draw(gfx_canvas_t *c, const nss_model_t *m);
 
 /**
+ * @brief Draw the screen of an image whose servo role has no write gate
+ *        (node_role_start()): the outputs stay off, and the node is flashed
+ *        over USB.  It takes no touch and does not end.
+ * @param c    The canvas.
+ * @param lang RCNODE_LANG_*.
+ */
+void nsp_draw_refused(gfx_canvas_t *c, uint8_t lang);
+
+/**
  * @brief Draw the bar alone.
  * @param c The canvas.  @param m The model.
  */

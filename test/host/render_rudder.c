@@ -218,7 +218,7 @@ void render_rudder_pose(const char *view)
         prog_choice_set_far_minor(LINK_MINOR_RBMOD_PORTS);
         settings_set(SET_SERVO_TARGET, 1.0f);
         settings_set(SET_SERVO_PORT_PWM, 0.0f);
-        servo_screen_set_drive(1u, 0u, false);   /* PROGP01, GPIO 0 */
+        servo_screen_set_drive(1u, 0u, false);   /* J1-1, GPIO 0 */
     }
     if (strcmp(view, "servo-rudder-auto-settings") == 0) {
         tap_body(SV_FOOT_SET_X, SV_FOOT_Y);

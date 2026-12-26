@@ -23,7 +23,7 @@ gesponsert. Die Namen sagen, auf welchen Platinen ein Gerät aufbaut.
 | Schritt | Was die Seite fragt |
 | --- | --- |
 | 1. Innenmaß der Box | Breite, Länge und Höhe in mm, je 50 bis 1.000mm; den kleinsten Boden unter einer Tasche (3,0mm) und den kleinsten Steg (3,0mm) |
-| 2. Elemente | wie viele von jedem Gerät die Einlage aufnimmt: den Bench mit seinem Panel, die Nodes, den rsn9-Servo-Node mit seinem Display, das M5Stack Dial in seiner Halterung, den Drehknopf, und freie Rechtecke und Kreise |
+| 2. Elemente | wie viele von jedem Gerät die Einlage aufnimmt: den Bench mit seinem Panel, die Nodes, das Servo Modul(9x) mit seinem Display, das M5Stack Dial in seiner Halterung, den Drehknopf, und freie Rechtecke und Kreise |
 | 3. Anordnen | die Box von oben, maßstäblich, mit den gewählten Elementen in einer Ablage daneben; jedes in die Box ziehen, auf dem Smartphone seinen Chip antippen |
 | 4. Export | die Schaltflächen STEP und STL, an, wenn keine Prüfung fehlschlägt |
 
@@ -99,7 +99,7 @@ dieselbe Box, dieselben Elemente und Plätze zeigt.
 
 ## Grenzen
 
-- Der Umriss des rsn9-Servo-Nodes stammt aus dem Modell des rsn9-Gehäuses,
+- Der Umriss des Servo Modul(9x) stammt aus dem Modell seines Gehäuses,
   das nicht in diesem Repository liegt: 105,4 x 61,2mm mit dem Spiel, 30,0mm
   hoch. Die Tasche ist die des Gehäuses mit der Platine darin.
 - Eine Tasche hat senkrechte Wände. Ein abgerundetes oder abgeschrägtes Teil

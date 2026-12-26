@@ -350,7 +350,7 @@ static void draw_arcs(gfx_canvas_t *c)
 {
     gfx_arc(c, 110, 160, 150, 2, 0.0f, 180.0f, 0x7BEFu);
     gfx_arc(c, 110, 160, 150, 4, 30.0f, 150.0f, 0xFFFFu);
-    gfx_arc_fade(c, 60, 60, 40, 6, -30.0f, 250.0f, 0xF800u, 0x0000u, 40.0f);
+    gfx_arc(c, 60, 60, 40, 6, -30.0f, 250.0f, 0xF800u);
     gfx_arc(c, 300, -40, 200, 3, 200.0f, 340.0f, 0x07E0u);
     gfx_arc(c, 100, 90, 9, 3, 0.0f, 360.0f, 0x001Fu);
 }

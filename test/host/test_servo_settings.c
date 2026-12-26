@@ -688,21 +688,21 @@ static const note_state_t k_note[] = {
     { 0, 0u, SERVO_SCREEN_NO_PIN, false, SERVO_NOTE_NEWS,
       "Active: OUTPUTS run at 50Hz.", PPM_LINE },
     { 1, 1u, 13u, true, SERVO_NOTE_NEWS,
-      "Active: PROG PORT 1 GPIO 13 runs at 50Hz.", PPM_LINE },
+      "Active: GPIO 13 PROG PORT 1 runs at 50Hz.", PPM_LINE },
     /* PROG PORT set and the port unbound: the outputs stay the target. */
     { 1, 0u, SERVO_SCREEN_NO_PIN, false, SERVO_NOTE_WARN_2,
       "Active: OUTPUTS run at 50Hz.", NOT_SET },
     /* The port held while OUTPUTS is set: the change waits for rest. */
     { 0, 1u, 13u, true, SERVO_NOTE_WARN_2,
-      "Active: PROG PORT 1 GPIO 13 runs at 50Hz.", NOT_SET },
+      "Active: GPIO 13 PROG PORT 1 runs at 50Hz.", NOT_SET },
     { 1, 1u, SERVO_SCREEN_NO_PIN, true, SERVO_NOTE_WARN_1,
-      "Active: 50Hz on PROG PORT 1. No pin is assigned to it.", PPM_LINE },
+      "Active: 50Hz on PORT 1. No pin is assigned to it.", PPM_LINE },
     { 1, 1u, 63u, false, SERVO_NOTE_WARN_2,
-      "Active: PROG PORT 1 GPIO 63 runs at 50Hz.", PWM_OFF },
+      "Active: GPIO 63 PROG PORT 1 runs at 50Hz.", PWM_OFF },
     /* The port with no pin and its pulse off: the first line still says
      * there is no pin, the second that no pulse goes out. */
     { 1, 1u, SERVO_SCREEN_NO_PIN, false, SERVO_NOTE_WARN_2,
-      "Active: 50Hz on PROG PORT 1. No pin is assigned to it.", PWM_OFF },
+      "Active: 50Hz on PORT 1. No pin is assigned to it.", PWM_OFF },
     { 1, SERVO_SCREEN_TARGET_UNKNOWN, 13u, true, SERVO_NOTE_WARN_1,
       "Active rate: 50Hz. Target unknown.", PPM_LINE },
     /* No link: the IOmcu may have restarted, so no rate is named. */
@@ -742,11 +742,11 @@ TEST_CASE(the_in_force_note_names_the_target_the_coprocessor_holds)
      * the port's pin, then the outputs once more. */
     servo_screen_set_drive(1u, 13u, true);
     CHECK(both_whole());
-    CHECK(note_matches("Active: PROG PORT 1 GPIO 13 runs at 50Hz.", NOT_SET,
+    CHECK(note_matches("Active: GPIO 13 PROG PORT 1 runs at 50Hz.", NOT_SET,
                        true));
     servo_screen_set_drive(1u, 13u, false);
     CHECK(both_whole());
-    CHECK(note_matches("Active: PROG PORT 1 GPIO 13 runs at 50Hz.", NOT_SET,
+    CHECK(note_matches("Active: GPIO 13 PROG PORT 1 runs at 50Hz.", NOT_SET,
                        true));
     servo_screen_set_drive(0u, SERVO_SCREEN_NO_PIN, false);
     CHECK(both_whole());
@@ -755,19 +755,19 @@ TEST_CASE(the_in_force_note_names_the_target_the_coprocessor_holds)
     /* German, the same states: protocol and setting names as the UI writes
      * them. */
     static const char *const de[NOTE_N][2] = {
-        { "Aktiv: Ausgänge laufen mit 50Hz.",
+        { "Aktiv: OUTPUTS laufen mit 50Hz.",
           "PPM-Ausgänge behalten ihre eigene Pulsrate." },
-        { "Aktiv: PROG-PORT 1 GPIO 13 läuft mit 50Hz.",
+        { "Aktiv: GPIO 13 PROG-PORT 1 läuft mit 50Hz.",
           "PPM-Ausgänge behalten ihre eigene Pulsrate." },
-        { "Aktiv: Ausgänge laufen mit 50Hz.",
+        { "Aktiv: OUTPUTS laufen mit 50Hz.",
           "Der gewählte PORT ist nicht aktiv." },
-        { "Aktiv: PROG-PORT 1 GPIO 13 läuft mit 50Hz.",
+        { "Aktiv: GPIO 13 PROG-PORT 1 läuft mit 50Hz.",
           "Der gewählte PORT ist nicht aktiv." },
-        { "Aktiv: 50Hz am PROG-PORT 1. Ihm ist kein Pin zugeordnet.",
+        { "Aktiv: 50Hz an PORT 1. Ihm ist kein Pin zugeordnet.",
           "PPM-Ausgänge behalten ihre eigene Pulsrate." },
-        { "Aktiv: PROG-PORT 1 GPIO 63 läuft mit 50Hz.",
+        { "Aktiv: GPIO 63 PROG-PORT 1 läuft mit 50Hz.",
           "PORT-PWM ist AUS. Der Port gibt keine Pulse aus." },
-        { "Aktiv: 50Hz am PROG-PORT 1. Ihm ist kein Pin zugeordnet.",
+        { "Aktiv: 50Hz an PORT 1. Ihm ist kein Pin zugeordnet.",
           "PORT-PWM ist AUS. Der Port gibt keine Pulse aus." },
         { "Aktive Pulsrate: 50Hz. Ziel unbekannt.",
           "PPM-Ausgänge behalten ihre eigene Pulsrate." },
@@ -789,22 +789,22 @@ TEST_CASE(the_in_force_note_names_the_target_the_coprocessor_holds)
     /* The rate is the one passed; a NULL buffer or no room writes nothing. */
     char a[96], b[96];
     CHECK(!servo_in_force_note(a, b, sizeof(a), 560u, 1u, 13u, true, 1));
-    CHECK_STR_EQ(a, "Active: PROG PORT 1 GPIO 13 runs at 560Hz.");
+    CHECK_STR_EQ(a, "Active: GPIO 13 PROG PORT 1 runs at 560Hz.");
     CHECK(!servo_in_force_note(a, b, sizeof(a), 560u, 0u, 13u, true, 0));
     CHECK_STR_EQ(a, "Active: OUTPUTS run at 560Hz.");
     /* The port's number is the drive's target, 1 to 4, in either
      * language, with a pin and without one. */
     CHECK(!servo_in_force_note(a, b, sizeof(a), 333u, 3u, 26u, true, 3));
-    CHECK_STR_EQ(a, "Active: PROG PORT 3 GPIO 26 runs at 333Hz.");
+    CHECK_STR_EQ(a, "Active: GPIO 26 PROG PORT 3 runs at 333Hz.");
     CHECK(servo_in_force_note(a, b, sizeof(a), 50u, 4u, SERVO_SCREEN_NO_PIN,
                               true, 4));
-    CHECK_STR_EQ(a, "Active: 50Hz on PROG PORT 4. No pin is assigned to it.");
+    CHECK_STR_EQ(a, "Active: 50Hz on PORT 4. No pin is assigned to it.");
     ui_text_set_language(UI_LANG_DE);
     CHECK(!servo_in_force_note(a, b, sizeof(a), 333u, 2u, 28u, true, 2));
-    CHECK_STR_EQ(a, "Aktiv: PROG-PORT 2 GPIO 28 läuft mit 333Hz.");
+    CHECK_STR_EQ(a, "Aktiv: GPIO 28 PROG-PORT 2 läuft mit 333Hz.");
     CHECK(servo_in_force_note(a, b, sizeof(a), 50u, 4u, SERVO_SCREEN_NO_PIN,
                               true, 4));
-    CHECK_STR_EQ(a, "Aktiv: 50Hz am PROG-PORT 4. Ihm ist kein Pin zugeordnet.");
+    CHECK_STR_EQ(a, "Aktiv: 50Hz an PORT 4. Ihm ist kein Pin zugeordnet.");
     ui_text_set_language(UI_LANG_EN);
     memset(a, 'x', sizeof(a));
     memset(b, 'x', sizeof(b));
@@ -833,7 +833,7 @@ TEST_CASE(the_in_force_note_carries_the_rate_and_names_none_without_a_link)
     open_settings();
     servo_screen_rate(SERVO_RATE_IN_FORCE, 560u);
     CHECK(both_whole());
-    CHECK(note_matches("Active: PROG PORT 1 GPIO 13 runs at 560Hz.", PPM_LINE,
+    CHECK(note_matches("Active: GPIO 13 PROG PORT 1 runs at 560Hz.", PPM_LINE,
                        false));
 
     char a[96], b[96];
@@ -842,7 +842,7 @@ TEST_CASE(the_in_force_note_carries_the_rate_and_names_none_without_a_link)
     CHECK_STR_EQ(a, "Active rate: 560Hz. Target unknown.");
     CHECK(servo_in_force_note(a, b, sizeof(a), 560u, 1u, SERVO_SCREEN_NO_PIN,
                               true, 1));
-    CHECK_STR_EQ(a, "Active: 560Hz on PROG PORT 1. No pin is assigned to it.");
+    CHECK_STR_EQ(a, "Active: 560Hz on PORT 1. No pin is assigned to it.");
 
     /* The link goes: the drawn note names no rate, in the warning colour. */
     servo_screen_set_drive(SERVO_SCREEN_TARGET_NO_LINK, SERVO_SCREEN_NO_PIN,
@@ -908,10 +908,10 @@ TEST_CASE(the_in_force_note_follows_the_prog_page_not_the_setting)
         servo_screen_rate(SERVO_RATE_IN_FORCE, 50u);
         CHECK(both_whole());
         if (bound) {
-            CHECK(note_matches("Active: PROG PORT 1 GPIO 13 runs at 50Hz.",
+            CHECK(note_matches("Active: GPIO 13 PROG PORT 1 runs at 50Hz.",
                                PPM_LINE, false));
         } else {
-            CHECK(note_matches("Active: 50Hz on PROG PORT 1. No pin is "
+            CHECK(note_matches("Active: 50Hz on PORT 1. No pin is "
                                "assigned to it.", PPM_LINE, true));
         }
     }

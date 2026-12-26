@@ -37,7 +37,7 @@ The boards:
   chained DMA channels) or raw mode (la_raw4 or la_raw8, 1 DMA channel).
   Each mix in the table names the document or code that promises or
   refuses it.
-- board 3, the remote servo node: its uses are a table here, its
+- board 3, the servo node: its uses are a table here, its
   programs the tree's.  PIO0 holds a fixed load from boot: MIRROR
   (copies input k to output k, 1 word) and CAPTURE (pushes every edge of
   the 9 inputs and 9 outputs, 5 words, 2 chained DMA channels), both in
@@ -1060,7 +1060,7 @@ def _rsn_mixes() -> tuple[Mix, ...]:
 
 
 BOARD_RSN = Board(
-    3, "remote servo node", (16, 35),
+    3, "servo node", (16, 35),
     boot=(RSN_MIRROR, RSN_CAPTURE, RSN_PD_UART, RSN_LINK_RX),
     mixes=_rsn_mixes(),
     sweep=True)
@@ -1081,7 +1081,7 @@ def _rsn9_mixes() -> tuple[Mix, ...]:
 
 
 BOARD_RSN9 = Board(
-    4, "rsn9 carrier", (16, 33),
+    4, "servo node(9x)", (16, 33),
     boot=(RSN_MIRROR, RSN_CAPTURE, RSN_LINK_RX, RSN9_FENCE),
     mixes=_rsn9_mixes(),
     sweep=True)

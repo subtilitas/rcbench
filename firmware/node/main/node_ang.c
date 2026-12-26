@@ -690,6 +690,19 @@ static bool ang_wake(int32_t *vbus_uv)
     return false;
 }
 
+/** @brief The link ended, in the `node` task: what the link set ends, as
+ *         the panel's LENGTH and a remote calibration. */
+static void ang_link_end(void)
+{
+    taskENTER_CRITICAL(&s_mux);
+    s_plen_set = false;
+    nrc_cancel(&s_rcal, &s_gather);   /* a remote session ends with it */
+    s_rep_on = false;
+    s_rep_due = false;
+    s_zref = false;
+    taskEXIT_CRITICAL(&s_mux);
+}
+
 const node_role_t node_role_ang = {
     .role    = RCNODE_ROLE_ANGLE,
     .word    = "ang",
@@ -702,6 +715,7 @@ const node_role_t node_role_ang = {
     .busy    = ang_busy,
     .sleep   = ang_sleep,
     .wake    = ang_wake,
+    .link_end = ang_link_end,
 };
 
 /* ------------------------------------------------- the face and console */
@@ -791,17 +805,6 @@ bool node_ang_set_save(const naf_set_t *st)
              v.axis == NAF_AXIS_Y ? 'Y' : 'X', (unsigned)v.len_mm,
              (unsigned)v.arc_deg, kept ? "" : " (not kept: NVS refused)");
     return kept && pwr;
-}
-
-void node_ang_link_end(void)
-{
-    taskENTER_CRITICAL(&s_mux);
-    s_plen_set = false;
-    nrc_cancel(&s_rcal, &s_gather);   /* a remote session ends with it */
-    s_rep_on = false;
-    s_rep_due = false;
-    s_zref = false;
-    taskEXIT_CRITICAL(&s_mux);
 }
 
 bool node_ang_cal_begin(unsigned step)

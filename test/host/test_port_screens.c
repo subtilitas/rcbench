@@ -44,8 +44,10 @@
 #include "settings.h"
 #include "settings_sensors.h"
 #include "ui_text.h"
+#include "ui_board.h"
 #include "ui_screen.h"
 #include "ui_theme.h"
+#include "rbmod_told.h"
 
 #define BOARD ((uint16_t)OUTBIND_BOARD_PICO_HEADER)
 /* outputs_spots.h: the PIN button, then the segments under their labels,
@@ -856,6 +858,23 @@ TEST_CASE(another_ports_refused_pin_is_not_held)
     CHECK_STR_EQ(holder, "PWM CH OF GPIO 12");
 }
 
+/* Before the ports are read the list has one entry: the carrier's names its
+ * place, a module's the words alone. */
+TEST_CASE(the_one_entry_before_the_ports_are_read_names_its_place)
+{
+    char name[24];
+    outputs_screen_set_prog_ports(OUTPUTS_PORTS_UNKNOWN, NULL);
+    CHECK_EQ(outputs_screen_port_entries(), 1u);
+    ui_board_set((uint16_t)OUTBIND_BOARD_RBMOD);
+    rbmod_told();
+    outputs_port_name(0u, name, sizeof(name));
+    CHECK_STR_EQ(name, "J1-1 PROG PORT");
+    ui_board_set((uint16_t)OUTBIND_BOARD_PICO_HEADER);
+    outputs_port_name(0u, name, sizeof(name));
+    CHECK_STR_EQ(name, "PROG PORT");
+    ui_board_set((uint16_t)OUTBIND_BOARD_UNKNOWN);
+}
+
 int main(void)
 {
     RUN(the_view_is_not_known_until_read_and_takes_no_ask_then);
@@ -873,5 +892,6 @@ int main(void)
     RUN(the_port_rules_hold_at_their_edges);
     RUN(a_none_ports_pin_holds_no_pwm_slice_for_the_outputs);
     RUN(another_ports_refused_pin_is_not_held);
+    RUN(the_one_entry_before_the_ports_are_read_names_its_place);
     return test_summary("port_screens");
 }

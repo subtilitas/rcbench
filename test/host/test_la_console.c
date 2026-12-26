@@ -12,7 +12,7 @@
  * capture and stays as found; the edge copy, its lap, the first-edge and
  * UART triggers with the share before the trigger; raw samples; the
  * timeout; STOP and the failsafe counted while the capture runs; the
- * remote servo node's running ring with event 0 at the arming; `la pins`
+ * servo node's running ring with event 0 at the arming; `la pins`
  * and `la dump` paced by the console's room; the byte stream and its
  * CRC-32; an image's smaller buffer setting the capacities.
  *

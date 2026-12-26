@@ -81,7 +81,7 @@ add_subdirectory("${CMAKE_CURRENT_LIST_DIR}/../../protocols/exbus"  exbus)
 add_subdirectory("${CMAKE_CURRENT_LIST_DIR}/../../shared/rxbus"     rxbus)
 add_subdirectory("${CMAKE_CURRENT_LIST_DIR}/../../protocols/pdmini"  pdmini)
 add_subdirectory("${CMAKE_CURRENT_LIST_DIR}/../../protocols/phase_tap" phase_tap)
-# The remote servo node's pass-through: the decoder and the ring reader,
+# The servo node's pass-through: the decoder and the ring reader,
 # and on boards 3 and 4 the PIO programs and their driver
 # (src/iomcu_pass.c).
 add_subdirectory("${CMAKE_CURRENT_LIST_DIR}/../../protocols/passthru" passthru)
@@ -124,7 +124,7 @@ add_executable(rcbench-iomcu
     src/iomcu_bind.c
     src/iomcu_can.c
     src/iomcu_uart.c
-    # The remote servo node's stepping check, POWER page and switches; on
+    # The servo node's stepping check, POWER page and switches; on
     # the other boards its functions do nothing.
     src/iomcu_rsn.c
     # The pass-through of boards 3 and 4: the PASS and PASS_STAT pages and
@@ -153,7 +153,7 @@ target_include_directories(rcbench-iomcu PRIVATE include src)
 
 # Which board the image is for (include/iomcu_pins.h): rp2350_can, the
 # module wired by hand; rbmod, the carrier whose pins are soldered
-# (shared/outputs/out_board_rbmod.c); or rsn, the remote servo node's
+# (shared/outputs/out_board_rbmod.c); or rsn, the servo node's
 # Core2350B (RP2350B, shared/outputs/out_board_rsn.c), one image for
 # carriers with and without the port switches.  The board names the files:
 # the module's image is rcbench-iomcu.*, a carrier's rcbench-iomcu-<board>.*,

@@ -121,8 +121,8 @@ const S = {
     'Weiter: Öffne den USB-Serial-Port des Trägers in einem Terminal; rsn9 status zeigt den Zustand des Schienen-Controllers. Jedes Programm an diesem Port schreibt jede Link-Page, ARM eingeschlossen, unter den Regeln der Page: Halte die Servos frei von allem, was sie treffen könnten.',
   ],
   'nx_iomcu-rsn9': [
-    'Next: plug in the servo node\'s display (ES3C28P with the servo node firmware). Its rail strip shows the rail\'s state and VIN.',
-    'Weiter: Stecke das Display des Servomoduls an (ES3C28P mit der Servomodul-Firmware). Seine Schienenleiste zeigt den Zustand der Schiene und VIN.',
+    'Next: plug in the servo node(9x)\'s display (ES3C28P with the servo node firmware). Its rail strip shows the rail\'s state and VIN.',
+    'Weiter: Stecke das Display des Servo Modul(9x) an (ES3C28P mit der Firmware des Servo Moduls). Seine Schienenleiste zeigt den Zustand der Schiene und VIN.',
   ],
   nx_dial: [
     `Next: the Dial shows ${FRESH.DIAL_NOT_BOUND} and its name, DIAL- and 4 hex digits. Bind it on the panel: SETUP > WIRELESS > DIAL.`,
@@ -142,7 +142,7 @@ const S = {
   ],
   'nx_node-srv': [
     'Next: the servo node advertises as rcbench-srv-XXXX, 4 hex digits. It carries the servo role: UART0 to the Core2350B and no power-node screen.',
-    'Weiter: Das Servomodul wirbt als rcbench-srv-XXXX, 4 Hex-Ziffern. Es trägt die Servo-Rolle: UART0 zum Core2350B und keinen Leistungsmodul-Bildschirm.',
+    'Weiter: Das Servo Modul wirbt als rcbench-srv-XXXX, 4 Hex-Ziffern. Es trägt die Servo-Rolle: UART0 zum Core2350B und keinen Leistungsmodul-Bildschirm.',
   ],
   'nx_node-ws185': [
     `Next: a node bound before stays bound: the panel binds it by its address. A node never bound: bind it on the panel: SETUP > WIRELESS > ${EN.ANODE_ENTRY} (angle role) or ${EN.PNODE_ENTRY} (power role).`,
@@ -183,11 +183,11 @@ const S = {
   b_panel: ['Panel: Waveshare ESP32-P4 7-inch board', 'Panel: Waveshare-ESP32-P4-Board, 7 Zoll'],
   b_iomcu: ['IOmcu on the Waveshare RP2350-CAN', 'IOmcu auf dem Waveshare RP2350-CAN'],
   'b_iomcu-rbmod': ['IOmcu on the rbmod carrier', 'IOmcu auf dem rbmod-Träger'],
-  'b_iomcu-rsn9': ['IOmcu on the rsn9 carrier (RP2354B, 2MB)', 'IOmcu auf dem rsn9-Träger (RP2354B, 2MB)'],
-  'b_iomcu-rsn9-console': ['rsn9 carrier, console image: link pages from USB', 'rsn9-Träger, Konsolen-Image: Link-Pages über USB'],
-  b_core2350b: ['Remote servo node: Waveshare Core2350B (RP2350B)', 'Servo-Fernmodul: Waveshare Core2350B (RP2350B)'],
+  'b_iomcu-rsn9': ['IOmcu on the servo node(9x) (RP2354B, 2MB)', 'IOmcu auf dem Servo Modul(9x) (RP2354B, 2MB)'],
+  'b_iomcu-rsn9-console': ['Servo node(9x), console image: link pages from USB', 'Servo Modul(9x), Konsolen-Image: Link-Pages über USB'],
+  b_core2350b: ['Servo node: Waveshare Core2350B (RP2350B)', 'Servo Modul: Waveshare Core2350B (RP2350B)'],
   'b_node-display': ['Display node: ES3C28P', 'Anzeigemodul: ES3C28P'],
-  'b_node-srv': ['Servo node: ES3C28P', 'Servomodul: ES3C28P'],
+  'b_node-srv': ['Servo node: ES3C28P', 'Servo Modul: ES3C28P'],
   'b_node-ws185': ['Round node: Waveshare ESP32-S3-Touch-LCD-1.85', 'Rundmodul: Waveshare ESP32-S3-Touch-LCD-1.85'],
   'b_node-ws169': ['1.69 node: Waveshare ESP32-S3-Touch-LCD-1.69', '1.69-Modul: Waveshare ESP32-S3-Touch-LCD-1.69'],
   b_dial: ['M5Stack Dial', 'M5Stack Dial'],

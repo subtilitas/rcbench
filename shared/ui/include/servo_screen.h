@@ -697,8 +697,8 @@ typedef enum {
  * @p target / @p gpio / @p pwm (as servo_screen_set_drive()) and the PWM
  * TARGET setting @p setting (SET_SERVO_TARGET: 0 OUTPUTS, 1 PROG PORT, the
  * target the panel asks for).  The first line names the target the
- * IOmcu holds, not the setting: "In force: OUTPUTS run at 50Hz.",
- * "In force: PROG PORT GPIO 13 runs at 560Hz.", the port without a known pin,
+ * IOmcu holds, not the setting: "Active: OUTPUTS run at 50Hz.",
+ * "Active: GPIO 13 PROG PORT 1 runs at 560Hz.", the port without a known pin,
  * or the target not known (the page not known).  With no link it names no
  * rate: "No link: the rate in force is not known.".  The second line
  * says "The PORT chosen is not active." while the setting and the
@@ -892,21 +892,23 @@ void servo_screen_set_sbus_scale_old(bool old);
  *  outbind_protos() (outbind_role_proto()): SERVO PWM, PPM, or
  *  SERVO_PROTO_MIXED when they are bound as several.  0 when no entry
  *  describes them, which the line words as SERVO PWM.  The TARGET row and
- *  the footer's port line put its name before the pins.
+ *  the footer's port line put its name after the pins.
  *
  * @param proto the protocol, an index into outbind_protos(); 0 for none known
  */
 void servo_screen_set_pin_protocol(uint8_t proto);
 
 /**
- * @brief The TARGET row's value in the current language: `protocol pins`.
+ * @brief The TARGET row's value in the current language: `pins protocol`.
  *
- * The outputs read "SERVO PWM GPIO 2 GPIO 4", the protocol name the same in
- * every language: as many pins as the 25 cells hold after it, then a count
- * ("SERVO PWM GPIO 2 +2").  A port target reads "PROG PORT 1 GPIO 13", or
+ * The outputs read "GPIO 2 GPIO 4 SERVO PWM", the protocol name the same in
+ * every language: as many pins as the 25 cells hold before it, and a count
+ * ("GPIO 2 +2 SERVO PWM").  A port target reads "GPIO 13 PROG PORT 1", or
  * "PROG PORT 1" without a known pin; while the port renders no pulse
- * "PORT 1 GPIO 13 PWM OFF" or "PROG PORT 1 PWM OFF": 22 characters at most,
- * of the 25 cells the row's value holds.
+ * "GPIO 13 PORT 1 PWM OFF" or "PROG PORT 1 PWM OFF": 22 characters at most,
+ * of the 25 cells the row's value holds.  On the rbmod carrier they read
+ * "J2-1,2 SERVO PWM", "J1-1 PROG PORT" and "J1-1 PROG PORT PWM OFF"
+ * (port_name.h).
  *
  * The row is the control that picks the target: a tap opens SETUP >
  * OUTPUTS on what the row shows -- the PROG PORT entry while the IOmcu

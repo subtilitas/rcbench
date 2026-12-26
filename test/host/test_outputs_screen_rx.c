@@ -203,7 +203,7 @@ TEST_CASE(a_fixed_output_is_named_by_its_role_and_an_unread_binding_by_its_numbe
     outputs_screen_set_reading(&r);
     CHECK_EQ(outputs_screen_read_state(), BIND_READ_OK);
     rxp_out_name(0u, n, sizeof(n));
-    CHECK_STR_EQ(n, "PWM01");
+    CHECK_STR_EQ(n, "J2-1");
     rxp_out_name(0u, n, 0u);                     /* no room: nothing written */
     /* The assignment is not read any more: the screen keeps the last one,
      * and an output is named by its number. */

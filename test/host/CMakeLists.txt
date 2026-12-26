@@ -243,6 +243,18 @@ set(FAKES "")
 set(DART_TESTING_TIMEOUT 300 CACHE STRING "Default timeout of a test, in s")
 include(CTest)
 
+# The nodes' firmware files the suites below compile are measured as the
+# libraries are (tools/coverage.py).  A file is an object of each suite that
+# names it, with counters of its own.
+if(ENABLE_COVERAGE)
+    file(GLOB_RECURSE NODE_FW CONFIGURE_DEPENDS
+         "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/*.c"
+         "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/nodecore/*.c"
+         "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/devota/*.c")
+    set_source_files_properties(${NODE_FW} PROPERTIES COMPILE_OPTIONS
+        "--coverage;-fprofile-update=atomic;-O0;-g")
+endif()
+
 # One suite: test_<suite>.c built against the libraries under test and run
 # by CTest.
 function(rcbench_suite suite)
@@ -470,6 +482,7 @@ foreach(suite
     hinge
     hitec_card
     hitec_card_run
+    hitec_connect_grey
     hitec_find
     hitec_line
     hitec_link
@@ -549,6 +562,7 @@ foreach(suite
     keypad_sign
     knob
     kst_card
+    kst_connect_grey
     kst_cycle_wait
     kst_file
     kst_link
@@ -800,6 +814,7 @@ foreach(suite
     rbmod_order
     rcnode
     rcnode_cfg
+    ready_sign
     repaint_parts
     report_lines
     report_steps
@@ -994,6 +1009,7 @@ foreach(suite
     servo_rauto_settle
     servo_rauto_verify
     servo_ready
+    servo_ready_line
     servo_ready_tags
     servo_repaint
     servo_report_width
@@ -1079,6 +1095,7 @@ foreach(suite
     supply_layout
     supply_link
     supply_link_again
+    supply_on_grey
     supply_own
     supply_page
     supply_pdmini
@@ -1297,6 +1314,9 @@ rcbench_suite(rcnode_sub)
 rcbench_suite(ang_node)
 # The servo node on the panel: its controller on the rcnode central.
 rcbench_suite(srv_node)
+# A completed 2s hold's number for an ON or a set point, and a run's end that
+# got lost (srv_node_go.c).
+rcbench_suite(srv_node_held)
 rcbench_suite(srv_win)
 # The servo node's columns in SERVO and MOTOR files.
 rcbench_suite(log_node_cols)
@@ -1437,6 +1457,31 @@ target_include_directories(test_nc_glue PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/nodecore/include"
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/nodecore/power"
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/nodecore/touch")
+# The start and the points of each display node's touch controller: the same
+# source with the board's header.
+rcbench_suite(nc_touch_es3c28p)
+rcbench_suite(nc_touch_ws169)
+rcbench_suite(nc_touch_ws185)
+foreach(board es3c28p ws169 ws185)
+    target_sources(test_nc_touch_${board} PRIVATE
+        "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/nodecore/touch/nc_touch.c")
+    target_include_directories(test_nc_touch_${board} PRIVATE
+        "${CMAKE_CURRENT_SOURCE_DIR}/stub/${board}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/nc_stub"
+        "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/nodecore/include"
+        "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/nodecore/touch")
+endforeach()
+# What the screens of the power and the angle role show, behind its lock.
+rcbench_suite(node_vals)
+target_sources(test_node_vals PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_vals.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_vmodel.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_graph.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_light.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_text.c")
+target_include_directories(test_node_vals PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/nc_stub"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main")
 rcbench_suite(node_vmodel)
 target_sources(test_node_vmodel PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_vmodel.c")
@@ -1561,7 +1606,8 @@ target_include_directories(render_sbk_views PRIVATE
 target_compile_options(render_sbk_views PRIVATE ${STRICT})
 # PLANE's views (render_plane.c), compiled here for the same reason.
 add_library(render_plane_views OBJECT render_plane.c
-            render_plane_batch.c render_plane_sum.c servo_limit_state.c)
+            render_plane_batch.c render_plane_file.c render_plane_sum.c
+            servo_limit_state.c)
 target_link_libraries(render_plane_views PRIVATE ${UNDER_TEST} rcbench_mstime)
 target_include_directories(render_plane_views PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}" "${CMAKE_CURRENT_SOURCE_DIR}/../../shared/ui")
@@ -1631,6 +1677,60 @@ target_sources(test_node_srv_bond PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_bond.c")
 target_include_directories(test_node_srv_bond PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main")
+# The servo role's part of the node's Bluetooth LE: the gate of its CONTROL
+# writes by the link's bond, and what each carries on (node_srv_ble.c).
+rcbench_suite(node_srv_ble)
+target_sources(test_node_srv_ble PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_ble.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_bond.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_frame.c")
+target_include_directories(test_node_srv_ble PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/stub/es3c28p_srv"
+    "${CMAKE_CURRENT_SOURCE_DIR}/nc_stub"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/nodecore/include"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main")
+# The servo role from its table entry to the pump's posts: the node's GATT
+# callback on a stand-in of NimBLE (node_ble.c), the role's choice
+# (node_role.c) and the servo's hooks and sink as the image links them.  A
+# STOP must reach node_srv_post_stop(), and an image without the hooks must
+# not start (test_node_role_refused, with a table of its own).
+rcbench_suite(node_srv_role)
+target_sources(test_node_srv_role PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_ble.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_role.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_roles.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_ble.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_bond.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_frame.c")
+rcbench_suite(node_role_refused)
+target_sources(test_node_role_refused PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_role.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_roles.c")
+# test_log_open makes fdopen() fail once.
+target_link_options(test_log_open PRIVATE -Wl,--wrap=fdopen)
+# The role a node starts in and its change, in the C6-Zero's power image.
+rcbench_suite(node_role)
+target_sources(test_node_role PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_role.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_roles.c")
+target_include_directories(test_node_role PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/stub/c6zero")
+target_include_directories(test_node_srv_role PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/stub/es3c28p_srv")
+target_include_directories(test_node_role_refused PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/stub/es3c28p_srv")
+# The servo role's console lines are held too.
+target_compile_definitions(test_node_srv_role PRIVATE NC_STUB_LOG=test_log)
+foreach(suite node_srv_role node_role_refused node_role)
+    target_include_directories(test_${suite} PRIVATE
+        "${CMAKE_CURRENT_SOURCE_DIR}/nc_stub"
+        "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/nodecore/include"
+        "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/nodecore/ble"
+        "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/nodecore/store"
+        "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/devota/include"
+        "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main")
+endforeach()
 # The servo node's run grant: one 2s hold on the RUN card arms a node run
 # for its whole run, and a bonded central's ARM in APP MODE takes no card
 # (node_srv_grant.c, with the card, the policy and the bond).
@@ -1910,10 +2010,10 @@ foreach(suite servo_rudder_panel servo_rudder_steps servo_rudder_zero rudder_lay
         servo_rauto_kst servo_rauto_panel servo_rauto_hitec servo_rudder_flap
         rudder_flap_view servo_ready servo_rauto_seq servo_limrun_ready
         servo_limrun_seq servo_dial_runs menu_openers servo_test_ready servo_drive_ready
-        servo_ready_tags servo_fed_gate servo_limit_hitec servo_drive_supply servo_power_view
+        servo_ready_line servo_ready_tags servo_fed_gate servo_limit_hitec servo_drive_supply servo_power_view
         servo_limit_hitec_stop servo_limit_panel servo_end_ask servo_run_power
         servo_family_pick hitec_series_row
-        kst_panel_frame kst_panel_limrun hitec_panel_frame prog5v_servo servo_supply prog5v_input prog5v_leave prog5v_leave_hitec servo_hub
+        hitec_connect_grey kst_connect_grey kst_panel_frame kst_panel_limrun hitec_panel_frame prog5v_servo servo_supply prog5v_input prog5v_leave prog5v_leave_hitec servo_hub
         servo_angle_pick servo_settings_rows servo_profile_live servo_lists_rows
         servo_live_zero graph_key servo_node_source servo_angle_pick_node
         prog_node)
@@ -2525,6 +2625,9 @@ set_tests_properties(la_sr_check PROPERTIES FIXTURES_REQUIRED la_sr_archives)
 # Port references: which IOmcu a port is on and its names (port_ref.h),
 # and the servo node's ports in SERVO's PORT list (servo_node_target.h).
 rcbench_suite(port_ref)
+# The names of the bench's ports on the carrier and on a module
+# (port_name.h).
+rcbench_suite(port_name)
 rcbench_suite(servo_node_target)
 # LIVE, SWEEP and RUDDER on a servo node port: the session on the node's
 # controller (servo_node_link.h) and the port's checks, readings and READY
@@ -2659,14 +2762,16 @@ endforeach()
 # tests of one suite take every eighth moment each.  plane_batch_node_off: an
 # OFF pressed on that node, four tests of a fourth each.  plane_batch_node_ask: the
 # question on an end near the center on the same node.  plane_batch_node_fine:
-# FINE CENTER there.
+# FINE CENTER there.  servo_node_free: LIMIT RUN and RUDDER AUTO of the SERVO
+# screen itself there.
 set(NODE_MAIN "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main")
 rcbench_suite(plane_batch_node_halt)
 rcbench_suite(plane_batch_node_off)
 rcbench_suite(plane_batch_node_ask)
 rcbench_suite(plane_batch_node_fine)
+rcbench_suite(servo_node_free)
 foreach(suite plane_batch_node_halt plane_batch_node_off plane_batch_node_ask
-        plane_batch_node_fine)
+        plane_batch_node_fine servo_node_free)
     target_sources(test_${suite} PRIVATE
         servo_run_probe.c
         node_ble_far.c
@@ -2716,6 +2821,3 @@ target_sources(test_settings_nvs PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/panel/components/settings_nvs/settings_nvs.c")
 target_include_directories(test_settings_nvs PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/nvs_stub")
-
-# test_log_open makes fdopen() fail once.
-target_link_options(test_log_open PRIVATE -Wl,--wrap=fdopen)

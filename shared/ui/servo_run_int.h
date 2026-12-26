@@ -67,8 +67,6 @@ void rauto_why_text(char *b, size_t n);
 /** @brief The bench is SAFE and nothing arms it: the steps a hold switches
  *         are taken only then.  @return true then */
 bool svs_bench_safe(void);
-/** @brief The PD mini answers with its output on.  @return true then */
-bool svs_pd_output_on(void);
 
 /** @brief The first check of @p kind that is not met, in its order.
  *  @param kind the run  @return its text; NULL when every one is met */
@@ -88,10 +86,10 @@ typedef struct {
     const char *why;  /**< the row's text; NULL when it is met       */
     bool amber;       /**< the hold fixes it, or the steps' supply
                            still raises the rail                     */
-    bool waits;       /**< it refuses the hold and ends by itself
-                           (lim_meter_settles())                     */
     bool port_bad;    /**< the PORT row has a text: the rows that
                            wait on it mean nothing yet               */
+    bool no_node;     /**< and it is that the node is not there: the
+                           meter, the node's own, waits on it too    */
 } svs_gate_row_t;
 /** @brief Why the target's programming port gives no servo pulse:
  *         servo_run_port_refusal() of the port the tester drives.  The age of
@@ -106,6 +104,14 @@ const char *svs_port_refusal(void);
  * @param kind the run  @param row the row  @param out receives it
  */
 void svs_gate_row(servo_run_kind_t kind, int row, svs_gate_row_t *out);
+/** @brief The first reason that refuses @p kind's hold and belongs to no row
+ *         of its card: RUDDER AUTO's targets inside the tolerance.
+ *  @param kind the run  @return its text; NULL for none */
+const char *svs_gate_loose(servo_run_kind_t kind);
+/** @brief Whether the INA3221 reads the servo's rail now: it is the meter,
+ *         its last window holds a voltage, and nothing says it went silent
+ *         (lim_meter_why()).  @return true then */
+bool svs_rail_read(void);
 /** @brief Whether @p kind's run is under way.  @param kind the run
  *  @return true then; for TEST the bench's own run */
 bool svs_run_going(servo_run_kind_t kind);
@@ -128,16 +134,16 @@ const char *svs_row_supply_label(void);
  *        bench sets the supply, the rail as read else, SET A after it where
  *        the PD mini feeds the servo.
  * @param b where it goes  @param n its size
- * @param st receives RDY_LIVE while the output is on
- * @param none the value without a reading of the rail
+ * @param st receives RDY_WARN without a reading of the rail
  */
-void svs_row_supply_value(char *b, size_t n, uint8_t *st, const char *none);
+void svs_row_supply_value(char *b, size_t n, uint8_t *st);
 /**
  * @brief The rail's voltage as the INA3221's last window read it.
  * @param b where it goes  @param n its size
- * @param none the text without one
+ * @param st receives RDY_WARN where the meter does not read the rail now:
+ *        `NO READING`, and what feeds it may be live
  */
-void svs_row_rail_text(char *b, size_t n, const char *none);
+void svs_row_rail_text(char *b, size_t n, uint8_t *st);
 /**
  * @brief The ARM row's value where it is met: the bench as it is.  A run
  *        under way goes SAFE for each session of the programmer.
@@ -146,8 +152,9 @@ void svs_row_rail_text(char *b, size_t n, const char *none);
  */
 void svs_row_arm_value(char *b, size_t n, uint8_t *st);
 /**
- * @brief An amber row's value: START ARMS, ARMING, START SWITCHES IT ON,
- *        and with SET A on the supply row.
+ * @brief An amber row's value: START ARMS, or the holds here and on the node
+ *        where its card asks too (srn_card_here()), ARMING, START SWITCHES IT
+ *        ON, and with SET A on the supply row.
  * @param b where it goes  @param n its size
  * @param arm the ARM row  @param supply the supply row
  */
@@ -274,10 +281,19 @@ void svs_result_fill(servo_run_kind_t kind, bool node_test, bool by_person,
 
 /* --- a node port set up and given back, servo_run_node.c ------------------- */
 
-/** @brief The hold for a run on a node port is complete: its number, port and
- *         set points for the node's grant, while the node takes one.
- *  @param c the configuration */
-void srn_go_begin(const servo_run_cfg_t *c);
+/** @brief A run's hold is complete.  On a node port: its number, port and set
+ *         points for the node's grant, while the node takes one.  They are the
+ *         configuration's; for LIMIT RUN and RUDDER AUTO of a SERVO screen its
+ *         target's and the set point the person left, and there is no grant
+ *         where srn_card_here(). */
+void srn_go_begin(void);
+/** @brief Whether the hold on a SERVO screen's READY card is not the only one:
+ *         the run on the node port shown asks the node's RUN card.  So it does
+ *         without RCNODE_SF_RUN_FREE, with the node ARMED or another of its
+ *         ports on, or with a set point not read or not 5.0V: a grant would be
+ *         refused there and end the run.
+ *  @return true then; false for TEST, a bench port and a configuration. */
+bool srn_card_here(void);
 /** @brief The run goes on, or it is over and its grant with it.
  *  @param on it goes on */
 void srn_go_follow(bool on);

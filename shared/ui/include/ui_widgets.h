@@ -423,7 +423,8 @@ const gfx_font_t *ui_choice_font(int h);
  * @param w    The width its text may take, in pixels.
  * @param text The text; NULL is the empty text.
  * @return ui_choice_font(@p h) when @p text fits @p w in it, else
- *         UI_FONT_HEAD (16 x 28).
+ *         UI_FONT_HEAD (16 x 28), and UI_FONT_BODY (12 x 24) for a text too
+ *         wide for that.
  */
 const gfx_font_t *ui_choice_text_font(int h, int w, const char *text);
 

@@ -250,7 +250,7 @@ TEST_CASE(a_servo_pwm_port_drops_its_pulse_when_the_bank_disarms)
 
 /*
  * A slot bound as PWM lets go a SERVO PWM port on its slice first: the
- * rbmod carrier's PWM04 (GP1) beside PROGP01 (GP0), slice 0.  The port is
+ * rbmod carrier's J2-4 (GP1) beside J1-1 (GP0), slice 0.  The port is
  * held again by the next outputs_hw_ports() if the slice leaves it room.
  */
 TEST_CASE(a_pwm_slot_lets_go_a_port_on_its_slice_first)

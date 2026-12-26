@@ -38,7 +38,7 @@ void layout_screen_invalidate(void);
 
 /** @brief One connector position as the screen draws it. */
 typedef struct {
-    char        role[8];   /**< "PWM01", "PROGP04"                        */
+    char        role[8];   /**< the position's name, "J2-1"            */
     uint8_t     gpio;      /**< its signal pin                            */
     const char *rail;      /**< the net on its +                          */
     char        state[24]; /**< what it carries now: a protocol, PROGRAMMING,

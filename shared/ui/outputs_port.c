@@ -11,7 +11,7 @@
  * The lines that name a PWM pin the IOmcu refuses beside a port's pin or a
  * bound PWM pin (outputs_clash_label(), outputs_clash_reason()) are here
  * too, for both views of OUTPUTS, and the role names of a board
- * that solders its pins (outputs_role_name()).
+ * that solders its pins (port_name_place()).
  *
  * SPDX-License-Identifier: MIT
  */
@@ -23,6 +23,7 @@
 #include <string.h>
 
 #include "link_pages.h"
+#include "port_name.h"
 #include "settings.h"
 #include "settings_screen.h"
 #include "sensors_rows.h"
@@ -395,31 +396,6 @@ const uint8_t *outputs_port_pins(void)
     return outputs_pwm_pins(pins);
 }
 
-bool outputs_role_name(uint16_t board, uint8_t gpio, char *buf, size_t cap)
-{
-    if (buf == NULL || cap == 0u) {
-        return false;
-    }
-    buf[0] = '\0';
-    const outbind_roles_t *r = outbind_roles(board);
-    if (r == NULL) {
-        return false;
-    }
-    for (unsigned i = 0; i < OUTBIND_FIXED_OUTS; ++i) {
-        if (r->out[i] == gpio) {
-            snprintf(buf, cap, "PWM%02u", i + 1u);
-            return true;
-        }
-    }
-    for (unsigned i = 0; i < OUTBIND_FIXED_PROGS; ++i) {
-        if (r->prog[i] == gpio) {
-            snprintf(buf, cap, "PROGP%02u", i + 1u);
-            return true;
-        }
-    }
-    return false;
-}
-
 bool outputs_clash_label(const outbind_t *b, uint8_t index,
                          const uint8_t *ports, uint8_t count, char *buf,
                          size_t cap)
@@ -438,7 +414,7 @@ bool outputs_clash_label(const outbind_t *b, uint8_t index,
         return true;
     case OUTBIND_CLASH_OUT_SLICE: {
         char role[8];
-        (void)outputs_role_name(b->board, with, role, sizeof(role));
+        (void)port_name_place(b->board, with, role, sizeof(role));
         snprintf(buf, cap, TR(OUT_SLICE_OF_OUT), role);
         return true;
     }
@@ -472,8 +448,8 @@ bool outputs_clash_reason(const outbind_t *b, int index,
     if (why == OUTBIND_CLASH_OUT_SLICE) {
         /* A soldered board: both outputs by their names and pins. */
         char a[8], o[8];
-        (void)outputs_role_name(b->board, gpio, a, sizeof(a));
-        (void)outputs_role_name(b->board, with, o, sizeof(o));
+        (void)port_name_place(b->board, gpio, a, sizeof(a));
+        (void)port_name_place(b->board, with, o, sizeof(o));
         snprintf(buf, cap, TR(OUT_OUT_SLICE_WHY), a, (unsigned)gpio, o,
                  (unsigned)with);
         return true;

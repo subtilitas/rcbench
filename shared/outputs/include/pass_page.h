@@ -1,6 +1,6 @@
 /**
  * @file
- * @brief The PASS and PASS_STAT pages (0x41, 0x42) of the remote servo
+ * @brief The PASS and PASS_STAT pages (0x41, 0x42) of the servo
  *        node's IOmcu: board 3 from protocol 4.41, board 4 from 4.46.  Each
  *        channel's source, the capture's figures in windows of 50ms, and
  *        the counts.
@@ -93,7 +93,7 @@ typedef struct {
 void pass_page_init(pass_page_t *p, bool capture, uint32_t now_ms);
 
 /**
- * @brief The rsn9 carrier's start (board 4): every channel from BENCH to
+ * @brief The servo node(9x)'s start (board 4): every channel from BENCH to
  *        PASS-THROUGH but those whose output pin something else holds
  *        (@p busy, pass_page_busy()).  Called once, after the kept slots
  *        are restored and before the first pass: the bank is SAFE and the

@@ -158,12 +158,12 @@ ELEMENTS = [
     },
     {
         "id": "rsn9",
-        "en": "rsn9 servo node with display",
-        "de": "rsn9-Servo-Node mit Display",
+        "en": "Servo node(9x) with display",
+        "de": "Servo Modul(9x) mit Display",
         "rsn9": True,
-        "includes": ["case (bezel, frame and back) with the rsn9 board and "
-                     "the ES3C28P display inside; the servo connectors lie "
-                     "under the display"],
+        "includes": ["case (bezel, frame and back) with the servo node(9x) "
+                     "board and the ES3C28P display inside; the servo "
+                     "connectors lie under the display"],
     },
     {
         "id": "dial",
@@ -915,10 +915,10 @@ def build_rsn9(spec, source):
         "height": round(high - low, 2),
         "size": [width, length],
         "notes": [
-            "The outline and height come from the rsn9 case model, which is "
-            "not in this repository. Only the outline polygon (the "
-            "silhouette grown by the clearance), the height and the "
-            "model file's SHA-256 are kept here.",
+            "The outline and height come from the servo node(9x) case "
+            "model, which is not in this repository. Only the outline "
+            "polygon (the silhouette grown by the clearance), the height "
+            "and the model file's SHA-256 are kept here.",
             f"Model file {RSN9_SOURCE}: {len(tris)} triangles, z "
             f"{low + 0.0:.2f} to {high:.2f}mm, SHA-256 "
             f"{hashlib.sha256(data).hexdigest()}."],

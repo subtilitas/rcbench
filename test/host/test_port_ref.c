@@ -121,7 +121,7 @@ TEST_CASE(each_node_port_has_its_boards_gpio)
     CHECK_EQ(port_ref_node_gpio(5u, 3u), PORT_REF_NO_GPIO);
 }
 
-/* NODE S3 and SERVO NODE S3 GPIO 18 in English, MODUL S3 and SERVOMODUL
+/* NODE S3 and SERVO NODE S3 GPIO 18 in English, MODUL S3 and SERVO MODUL
  * S3 GPIO 18 in German; no GPIO with the board not known.  Local ports
  * keep their names: PROG PORT 2, GPIO 4. */
 TEST_CASE(the_names_read_node_in_english_and_modul_in_german)
@@ -142,7 +142,7 @@ TEST_CASE(the_names_read_node_in_english_and_modul_in_german)
     (void)port_ref_compact(&r, b, sizeof(b));
     CHECK_STR_EQ(b, "MODUL S3");
     (void)port_ref_full(&r, OUTBIND_BOARD_RSN9, b, sizeof(b));
-    CHECK_STR_EQ(b, "SERVOMODUL S3 GPIO 18");
+    CHECK_STR_EQ(b, "SERVO MODUL S3 GPIO 18");
     ui_text_set_language(UI_LANG_EN);
     const port_ref_t prog = { PORT_IOMCU_LOCAL, PORT_KIND_PROG, 2u };
     (void)port_ref_full(&prog, OUTBIND_BOARD_RSN9, b, sizeof(b));
@@ -174,7 +174,7 @@ TEST_CASE(every_name_fits_its_field_in_every_language)
             CHECK(port_ref_node(k, &r));
             CHECK(port_ref_compact(&r, b, sizeof(b)) <= 8u);
             for (size_t i = 0; i < sizeof(k_boards); ++i) {
-                CHECK(port_ref_full(&r, k_boards[i], b, sizeof(b)) <= 21u);
+                CHECK(port_ref_full(&r, k_boards[i], b, sizeof(b)) <= 22u);
             }
         }
     }

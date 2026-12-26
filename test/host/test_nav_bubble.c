@@ -497,8 +497,8 @@ TEST_CASE(the_widest_chip_row_clears_the_home_tag)
             }
         }
     }
-    /* MOTOR & ESC's tag is the widest, with RUDDER AUTO's and SERVO >
-     * KST's as wide; every other ends at x 248 or less.  The widest row
+    /* MOTOR & ESC's tag is the widest, with RUDDER AUTO's, SERVO >
+     * KST's and German SERVO MODUL's as wide; every other ends at x 248 or less.  The widest row
      * starts at x 270. */
     CHECK_EQ(widest, 268);
     CHECK_EQ(least, 270);
@@ -510,8 +510,8 @@ TEST_CASE(the_widest_chip_row_clears_the_home_tag)
         }
         const gfx_rect_t tag = ui_home_tag_rect(
             ui_router_title((ui_screen_id_t)id));
-        const int most = (id == SCREEN_SERVO_RAUTO || id == SCREEN_SERVO_KST)
-                             ? widest : 248;
+        const int most = (id == SCREEN_SERVO_RAUTO || id == SCREEN_SERVO_KST
+                          || id == SCREEN_SERVO_NODE) ? widest : 248;
         if (tag.x + tag.w > most) {
             T_FAIL("screen %d: its tag ends at x %d", id, tag.x + tag.w);
         }

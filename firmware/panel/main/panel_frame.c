@@ -66,6 +66,7 @@
 #include "panel_trial.h"
 #include "pdmini.h"
 #include "picker_screen.h"
+#include "port_name.h"
 #include "prog_choice.h"
 #include "prog_node.h"
 #include "servo_node_runs.h"
@@ -409,6 +410,12 @@ void panel_frame_loop(void)
                                 || supplies_live_or_coming())) {
                 settings_screen_invalidate();
                 outputs_screen_invalidate();
+            }
+            /* What names a port is drawn again when its name moves: the
+             * version read, the board, the IOmcu's port order. */
+            static unsigned names;      /* the UI task's alone */
+            if (port_name_moved(&names)) {
+                ui_router_invalidate();
             }
             prog_choice_tick(now_ms());
             prog_node_frame();

@@ -17,6 +17,7 @@
 #include "esc_wire_node.h"
 #include "link_pages.h"
 #include "openyge_session.h"
+#include "port_name.h"
 #include "port_view.h"
 #include "yge_panel_int.h"
 
@@ -539,12 +540,12 @@ bool yge_panel_target_text(char *out, size_t size)
                && port < LINK_PG_PORTS_MAX) {
         gpio = pv->pin[port];
     }
-    if (gpio >= 64u) {
-        snprintf(out, size, TR(YG_TARGET_PORT), port + 1u);
-        return true;
-    }
-    snprintf(out, size, TR(EW_TARGET_PORT), port + 1u, gpio);
-    return false;
+    port_name_session((port_place_t){
+                          .port = (uint8_t)(port + 1u),
+                          .gpio = (gpio < 64u) ? (uint8_t)gpio
+                                               : PORT_NAME_NO_PIN },
+                      PORT_NAME_LONG, out, size);
+    return gpio >= 64u;
 }
 
 /* ------------------------------------------------------------ the page set */

@@ -1,6 +1,6 @@
 /**
  * @file
- * @brief The rsn9 carrier's hardware layer (IOMCU_BOARD=rsn9): pad set-up,
+ * @brief The servo node(9x)'s hardware layer (IOMCU_BOARD=rsn9): pad set-up,
  *        the VIN and RAIL sampler with its cutoff, the rail and port
  *        enables, both I2C buses, and the rsn9_hw_t the rail controller
  *        runs on.
