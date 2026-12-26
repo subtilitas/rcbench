@@ -3896,10 +3896,10 @@ hervor, nennen weder ihre GPIOs noch die Reihenfolge von S, + und - und melden
 `VERSION NICHT AUSGELESEN: SIEHE LAYOUT`. Wird die Version gelesen, ändern sich die
 Namen auf dem offenen Bildschirm, und eine offene Portliste schließt.
 
-Die Version bleibt bekannt, wenn der Link abreißt. So ändert sich kein Name, während
-jemand mit dem Stecker in der Hand davorsteht. Unbekannt ist sie wieder, wenn ein
-Link zu einer anderen Platine, zu einem IOmcu vor Link-Protokoll 4.61 oder ohne
-gelesene Version zustande kommt.
+Die Version bleibt bekannt, wenn die Verbindung abreißt. So ändert sich kein Name,
+während jemand mit dem Stecker in der Hand davorsteht. Unbekannt ist sie wieder,
+wenn eine Verbindung zu einer anderen Platine, zu einem IOmcu vor Link-Protokoll
+4.61 oder ohne ausgelesene Version zustande kommt.
 
 Eine Sitzung mit KST, HITEC, ESC oder YGE an einem Servo Modul nennt in jeder
 Zeile den Port des Moduls, `MODUL S3`. Der Eintrag eines unterbrochenen
