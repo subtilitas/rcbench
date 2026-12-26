@@ -196,8 +196,8 @@ Unter den Karten stehen bis zu drei Statuszeilen:
 | Die Güte q des Scharniers um die Modulachse | Zeilen |
 | --- | --- |
 | 0,87g oder mehr | `SCHARNIER OK` in Grün |
-| 0,50g bis 0,87g | `SCHARNIER STEIL 0.62g` in Bernstein; nach der Kalibrierung `SCHARNIER WAAGERECHT` |
-| unter 0,50g | `SCHARNIER ZU STEIL 0.31g` und `SCHARNIER WAAGERECHT` in Rot, die Karten gedimmt |
+| 0,50g bis 0,87g | `SCHARNIER STEIL 0.62g` in Bernstein; nach der Kalibrierung `SCHARNIER WAAGERECHT LEGEN` |
+| unter 0,50g | `SCHARNIER ZU STEIL 0.31g` und `SCHARNIER WAAGERECHT LEGEN` in Rot, die Karten gedimmt |
 | kein Frame in den letzten 100ms | Striche, kein Balken, `KEIN SENSOR` |
 
 Ein Bereich wechselt erst 0,01g hinter seiner Schwelle: OK endet unter
