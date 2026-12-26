@@ -883,7 +883,7 @@ static int write_lines(const hitec_prog_msg_t *m,
 static int formatted(const hitec_prog_msg_t *m,
                      char out[HITEC_PANEL_MSG_LINES][HITEC_PANEL_LINE])
 {
-    char port[16];
+    char port[32];
     int w = write_lines(m, out);
 
     if (w == 0) {

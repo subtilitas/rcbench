@@ -452,7 +452,7 @@ static void page_list(const nb_t *s, const nb_live_t *l, nui_page_t *p)
  *  @param l the readings @param p the page */
 static void page_pick(const nb_t *s, const nb_live_t *l, nui_page_t *p)
 {
-    enum { MAX_OPTS = 18 };
+    enum { MAX_OPTS = 18 /**< most choices read; more are cut */ };
     const nui_frame_t *f = nui_frame(p->geo);
     const uint8_t lang = l->lang;
     band(p, l, nb_row_name(lang, s->row), true);

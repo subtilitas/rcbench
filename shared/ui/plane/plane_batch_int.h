@@ -62,11 +62,14 @@ typedef enum {
  *         plane_move_t: the run did not take the hinge line. */
 #define PB_MOVE_NO_LINE ((uint8_t)PLANE_MOVE_ASKEW_NODE + 1u)
 
+/** @brief The bytes of a READY row's reason with its end. */
+#define PB_WHY_SIZE 160
+
 /** @brief A READY row. */
 typedef struct {
     const char *label;     /**< the label                               */
     char        value[32]; /**< the tag's text                          */
-    char        why[128];  /**< the whole reason, "" for a row met      */
+    char        why[PB_WHY_SIZE]; /**< the whole reason, "" for a row met */
     bool        bad;       /**< it keeps the hold back                  */
     bool        warn;      /**< to be looked at: amber                  */
     bool        live;      /**< its output is on: the value says so     */

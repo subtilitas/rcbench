@@ -1385,6 +1385,8 @@ rcbench_suite(bench_pair)
 rcbench_suite(bench_pair_halts)
 rcbench_suite(bench_pair_acts)
 rcbench_suite(srv_pair)
+# What a servo node error leaves accepted, and what its text asks for.
+rcbench_suite(pair_ways)
 # The panel's bond with the servo node (srv_bond.c).
 rcbench_suite(srv_bond)
 # The servo node's controller without and with a bonded link.

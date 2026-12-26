@@ -884,6 +884,7 @@ TEST_CASE(no_text_names_a_path_but_the_listed_ones)
         TX_TEXTKEY_NAME_CHAR, /* the characters a name refuses, no path */
         TX_SUP_ASK_OFF,       /* a tab and a row of the screen it is on */
         TX_HP_SUM_HINT,       /* a button and its row of the same session */
+        TX_SNT_WHY_NO_STEPS,  /* the options of another screen */
     };
     for (int lang = 0; lang < (int)UI_LANG_COUNT; ++lang) {
         for (int id = 0; id < (int)TX_COUNT; ++id) {

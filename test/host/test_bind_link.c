@@ -1641,7 +1641,7 @@ TEST_CASE(a_failed_write_neither_blanks_the_screen_nor_lets_a_tap_write)
         check_bench_shown();
         CHECK_STR_EQ(label(4), "PAD 6");
         CHECK_EQ(outputs_screen_cell(idx(4), NULL, 0), OUTPUTS_CELL_FREE);
-        CHECK_STR_EQ(reason(), "ASSIGNMENT NOT READ. EDITING LOCKED.");
+        CHECK_STR_EQ(reason(), "PINS NOT READ YET: CHECK THE LINK TO THE IOMCU");
 
         /* A tap now: no call of the seam, nothing sent. */
         const unsigned sent = bus.exchanges;
@@ -1750,7 +1750,7 @@ TEST_CASE(pages_no_binding_describes_are_shown_as_such_and_not_overwritten)
     panel_read();
     CHECK_EQ(outputs_screen_read_state(), BIND_READ_ODD);
     CHECK(!outputs_screen_editable());
-    CHECK_STR_EQ(reason(), "NO VALID ASSIGNMENT IN THE PAGES");
+    CHECK_STR_EQ(reason(), "PINS DAMAGED: CLEAR ALL ON OUTPUTS, THEN SET THEM");
     /* The binding last read stays on the screen. */
     check_bench_shown();
 
@@ -1927,7 +1927,7 @@ TEST_CASE(an_older_coprocessor_left_mixed_is_not_overwritten_by_a_tap)
     run_ms(1000u);
     panel_poll();
     CHECK_EQ(outputs_screen_read_state(), BIND_READ_ODD);
-    CHECK_STR_EQ(reason(), "NO VALID ASSIGNMENT IN THE PAGES");
+    CHECK_STR_EQ(reason(), "PINS DAMAGED: CLEAR ALL ON OUTPUTS, THEN SET THEM");
     /* The last binding read, GP0 included. */
     CHECK_EQ(outbind_chosen_total(outputs_screen_binding()), 4);
     CHECK_EQ(outputs_screen_cell(idx(0), NULL, 0), OUTPUTS_CELL_TICKED);

@@ -115,7 +115,7 @@ typedef enum {
     NB_T_SCREEN,   /**< DIM AFTER, AUTO OFF */
     NB_T_CAL,      /**< CALIBRATE */
     NB_T_BATT,     /**< BATTERY, the 1.69 alone */
-    NB_T_N
+    NB_T_N         /**< number of tiles; not a tile */
 } nb_tile_t;
 
 /** @brief The targets' actions.  A tile's is NB_A_TILE + nb_tile_t, a

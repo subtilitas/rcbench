@@ -156,7 +156,7 @@ received.
 The console writes these verdicts. The splash and the bus fault screen show
 their own wording: `All test frames returned intact.`, `No test frames
 returned.`, `Test frames returned with changed data.`, `Some test frames were
-lost.` and `Test frames lost without a bus error.`.
+lost.` and `Test frames lost without a bus error. Test again.`.
 
 Corruption is reported before loss when both occur, because a marginal bus
 produces both and the corruption identifies the cause.

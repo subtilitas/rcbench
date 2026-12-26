@@ -19,6 +19,7 @@
 #include "openyge_session.h"
 #include "port_name.h"
 #include "port_view.h"
+#include "supply_refusal.h"
 #include "yge_panel_int.h"
 
 ygp_state_t ygp_s;
@@ -395,6 +396,7 @@ static uint32_t signature(void)
         m->f.stopped, m->f.armed, ygp_s.mv, ygp_s.ma, ygp_s.no_again,
         ygp_s.held_stop, pv->count, ygp_s.port < LINK_PG_PORTS_MAX
                                         ? pv->pin[ygp_s.port] : 0u,
+        supply_refusal_no_beat(),
     };
     uint32_t h = 2166136261u;
 

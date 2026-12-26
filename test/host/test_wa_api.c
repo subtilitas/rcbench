@@ -161,8 +161,9 @@ TEST_CASE(a_guard_refusal_is_a_reason_with_the_guards_status)
     CHECK_EQ(wa_api_of_guard((wa_guard_t)-1, WA_REQ_PUT), WA_API_REQUEST);
     json_begin();
     wa_api_error_json(&g_out, wa_api_of_guard(WA_GUARD_BODY, WA_REQ_PUT), false);
-    CHECK_STR_EQ(json_end(), "{\"error\":\"BODY\",\"text\":"
-                             "\"Read requests must not have a body.\"}");
+    CHECK_STR_EQ(json_end(), "{\"error\":\"BODY\",\"text\":\"The panel "
+                             "does not take this request: reload the "
+                             "page.\"}");
     json_begin();
     wa_api_error_json(&g_out, wa_api_of_guard(WA_GUARD_HOST, WA_REQ_PUT), true);
     CHECK(has(json_end(), "{\"error\":\"HOST\",\"text\":\"\xc3\x96" "ffne das Panel"));
@@ -201,7 +202,7 @@ TEST_CASE(a_refusal_is_its_word_and_its_text_in_json)
     json_begin();
     wa_api_error_json(&g_out, WA_API_NOT_FOUND, false);
     CHECK_STR_EQ(json_end(),
-                 "{\"error\":\"NOT_FOUND\",\"text\":\"Not on the card.\"}");
+                 "{\"error\":\"NOT_FOUND\",\"text\":\"Not on the card: refresh the folder.\"}");
     json_begin();
     wa_api_error_json(&g_out, WA_API_TOO_BIG, true);
     CHECK_STR_EQ(json_end(), "{\"error\":\"TOO_BIG\",\"text\":"

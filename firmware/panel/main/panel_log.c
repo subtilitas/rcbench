@@ -1149,14 +1149,14 @@ static void test_open(bool txt, log_prefix_t prefix, const char *id)
         s_test_fp = NULL;
         ESP_LOGW(TAG, "no test file in %s (take %d); this test is not "
                       "recorded", s_test_dir, (int)r);
-        /* "Card missing or full" for every other way to no file. */
+        /* A card that takes no file, for every other way to none. */
         take_alert(r, s_test_dir,
                    (r == LOG_TAKE_NO_CARD)
                        ? ui_card_text(storage_card_state(), UI_CARD_AT_TEST)
                    : (r == LOG_TAKE_UNREADABLE) ? TR(ALERT_CARD_SERVO_UNREADABLE)
                    : (r == LOG_TAKE_FULL && s_test_id[0] != '\0')
                        ? servo_full_text(servo_kind_of_prefix(s_test_prefix))
-                       : TR(ALERT_CARD_SERVO));
+                       : TR(ALERT_CARD_SERVO_FULL));
     }
     taskENTER_CRITICAL(&s_dir_mux);
     s_test_files = f;

@@ -347,7 +347,7 @@ scans 10,000ms for up to 8 devices that advertise the dialknob service,
 strongest first, with name and RSSI; SEARCH counts the seconds left. While
 the bench is ARMED, or an arm waits, the scan is refused and the band reads
 `NO DIAL SCAN WHILE ARMED: SWITCH TO SAFE FIRST`; before Bluetooth LE runs it
-reads `BLUETOOTH IS NOT READY: NO DIAL SCAN`. SEARCH opens either way, on
+reads `NO DIAL SCAN, BLUETOOTH IS NOT READY: WAIT, OR RESTART THE PANEL`. SEARCH opens either way, on
 the last list. A scan started while SAFE stops at the switch to ARMED, and
 SEARCH and SCAN FOR DIAL read `STOPPED BY ARM`. BOUND DIAL opens SEARCH on
 the last scan's list without a scan, or on why it lists none:
@@ -361,7 +361,7 @@ its address, without a scan, at Dial ON, at start-up and after each loss.
 BIND while a scan runs, and a tap on a Dial then, reads
 `A SCAN IS RUNNING: PICK THE DIAL WHEN IT ENDS`; BIND after the list
 changed under the question reads
-`DIAL NOT BOUND: THE LIST CHANGED, PICK IT AGAIN`. Neither binds. A bind
+`DIAL NOT BOUND, THE LIST CHANGED: PICK IT AGAIN`. Neither binds. A bind
 the controller refuses, because a scan started first or the list
 changed under it, reads the same texts, and the console logs
 `dial: bind of n refused`. A bound Dial logs `dial: bound <address>
@@ -408,8 +408,8 @@ The loss rule runs on the panel's own clock, not on the supervision timeout:
 | Time without an EVENT | State | While SAFE | While ARMED or an arm waits |
 | --- | --- | --- | --- |
 | 0 to 499ms | `CONNECTED` | | |
-| 500 to 999ms | `DEGRADED` | band: `DIAL: NO EVENT FOR 500ms` | band: `DIAL: NO EVENT FOR 500ms` |
-| 1,000ms, or the disconnect | `DIAL LOST` | band: `DIAL LOST` | an error: SAFE, all outputs off, band: `DIAL LOST WHILE ARMED: SWITCHED TO SAFE, ALL OUTPUTS OFF` |
+| 500 to 999ms | `DEGRADED` | band: `NOTHING FROM THE DIAL FOR 500ms: MOVE IT CLOSER` | band: `NOTHING FROM THE DIAL FOR 500ms: MOVE IT CLOSER` |
+| 1,000ms, or the disconnect | `DIAL LOST` | band: `DIAL LOST` | an error: SAFE, all outputs off, band: `DIAL LOST WHILE ARMED: SAFE, ALL OUTPUTS OFF. MOVE IT CLOSER, HOLD ARM AGAIN` |
 
 The clock starts at the first EVENT of a connection, so a connection that
 has sent none, while the panel discovers the service, is no loss. Each loss

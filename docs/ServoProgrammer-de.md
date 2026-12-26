@@ -39,7 +39,7 @@ bevor man sich auf ein Schreiben verlässt.
 ## Randbedingungen
 
 - Der IOmcu spricht Protokoll 4.13 oder neuer. Mit einem älteren sagt
-  das Overlay `Nicht verfügbar: Der IOmcu hat keinen Programmierport.` und
+  das Overlay `Dieser IOmcu kann noch kein Servo programmieren.` und
   `Aktualisiere den IOmcu auf Version 0.17.0 oder neuer.`, und jedes
   Bedienelement ist aus; das Home-Feld führt zurück zum Hub.
 - **VERLASSEN** mit seinem Warten braucht Protokoll 4.15 auf dem
@@ -73,7 +73,7 @@ bevor man sich auf ein Schreiben verlässt.
   gehalten wird, von **VERBINDEN** bis er PWM meldet, setzt kein Bildschirm
   den Prüfstand auf ARMED: **ARM** auf den anderen SERVO-Seiten und auf MOTOR & ESC ist
   gesperrt gezeichnet; ein Druck darauf schaltet nichts und zeigt den
-  Hinweis `ARMED gesperrt: Die Servoprogrammierung belegt einen Port.` Ein
+  Hinweis `ARMED gesperrt: Die Servoprogrammierung belegt einen Port. Öffne sie, tippe auf VERLASSEN.` Ein
   Lauf des ESC-Stick-Programmierers startet nicht und meldet
   `Servoprogrammierung belegt einen Port. Tippe zuerst auf SERVO auf VERLASSEN.` Ein ARM, das den
   Prüfstand auf anderem Weg erreicht, wird mit demselben Hinweis
@@ -142,10 +142,10 @@ gezeichnet, und die Zeile darunter nennt den Grund:
 
 | Zeile | Bedingung |
 | --- | --- |
-| `GESPERRT: SERVOPROGRAMMIERUNG BELEGT DEN PORT` | der Programmierer hat den Port |
-| `GESPERRT, SOLANGE ARMED ODER EIN TEST ODER SWEEP LÄUFT` | der Prüfstand ist ARMED oder soll es werden, oder ein Sweep oder ein Test läuft |
+| `SERVOPROGRAMMIERUNG BELEGT DEN PORT: VERLASSE SIE ERST` | der Programmierer hat den Port |
+| `GESPERRT: DISARM ODER WARTE AUF DAS ENDE VON TEST, SWEEP` | der Prüfstand ist ARMED oder soll es werden, oder ein Sweep oder ein Test läuft |
 | `SERVO-TESTER STEUERT PROG-PORT 3` | der Eintrag eines anderen Ports: der Tester steuert Port 3 |
-| `PORT-PWM BRAUCHT PROG-PORT ALS ZIEL DES TESTERS` | **PORT-PWM** auf einem Eintrag, dessen Port nicht das Ziel ist |
+| `PORT-PWM: WÄHLE ZUERST AUF SERVO MIT PORT EINEN PROG-PORT` | **PORT-PWM** auf einem Eintrag, dessen Port nicht das Ziel ist |
 
 Die Taste PORT auf der rechten Karte öffnet keine Liste, solange der
 Prüfstand ARMED ist oder ARM angefordert ist oder der Programmierer den
@@ -207,7 +207,7 @@ einen Neustart erhalten.
 - Die Liste öffnet nicht, solange ARMED oder ARMED angefordert ist,
   während eines Tests, eines Sweeps oder eines Endlagenlaufs, oder solange
   eine Servoprogrammierung einen Port hält. Die Zustandszeile sagt dann warum:
-  `GESPERRT, SOLANGE ARMED ODER EIN TEST ODER SWEEP LÄUFT`.
+  `GESPERRT: DISARM ODER WARTE AUF DAS ENDE VON TEST, SWEEP`.
 - Solange J2-4 einen PWM-Ausgang trägt, lautet der Eintrag J1-1
   `J1-1 TEILT PWM-SLICE 0 MIT J2-4 (GPIO 1)` und lässt sich nicht auswählen;
   bei V1 ist GPIO 0 J1-2, und die Zeile nennt ihn.
@@ -292,17 +292,17 @@ wieder KST.
 
 | **VERBINDEN** endet mit | Bedeutung |
 | --- | --- |
-| `Dem Programmierport ist kein Pin zugeordnet. Nichts gesendet.` | der IOmcu hat beim Start der Sitzung keinen Pin für den Port |
-| `PROG-PORT 1 HAT KEINEN PIN: AUF OUTPUTS EINEN SETZEN`, beim Drücken | der Port hat keinen Pin, oder ein Slot von OUTPUTS hält ihn; **VERBINDEN** ist grau und die Zeile PORT der Karte BEREIT rot mit `PORT OHNE PIN` |
-| `Diesen Programmierport gibt es auf dem IOmcu nicht.` | der IOmcu hat weniger Ports als den angefragten |
+| `Dieser PROG-PORT hat keinen Pin: Gib ihm einen auf OUTPUTS.` | der IOmcu hat beim Start der Sitzung keinen Pin für den Port |
+| `PROG-PORT 1 HAT KEINEN PIN: SETZE EINEN AUF OUTPUTS`, beim Drücken | der Port hat keinen Pin, oder ein Slot von OUTPUTS hält ihn; **VERBINDEN** ist grau und die Zeile PORT der Karte BEREIT rot mit `PORT OHNE PIN` |
+| `Diesen Port hat der IOmcu nicht: Tippe auf PORT und wähle einen anderen.` | der IOmcu hat weniger Ports als den angefragten |
 | `Programmierspannung oder -strom überschreitet die SUPPLY-Grenzen.` und `Senke den Wert unter WEITERES oder erhöhe die Grenze. Es wurde nichts übernommen.` | PROGRAMMIERSPANNUNG liegt über der Spannungsgrenze des SUPPLY-Bildschirms oder STROMBEGRENZUNG über seiner Stromgrenze; nichts wird gesendet |
 | `Tippe zuerst auf DISARM. Bei ARMED kann der Port nicht übernommen werden.` | ARMED gilt oder ist angefragt; der IOmcu lehnt dasselbe von sich aus mit `Port belegt. Versuche es erneut.` ab |
-| `Das Netzteil unterstützt diese Spannung oder Strombegrenzung nicht.` | die Spannung liegt über 8,4V, die Stromgrenze außerhalb 50 bis 3000mA, oder die Spannung, mit der die Session läuft, liegt weniger als 0,7V unter der Eingangsspannung des PD mini; die Versorgung wird nicht geändert |
-| `Versorgung unter 4.8V. Programmieren benötigt mindestens 4.8V.` | die Programmierspannung oder die Spannung eines Ausgangs, der ein ist, liegt unter 4,8V; die Versorgung wird nicht geändert. Bei einem Ausgang, der ein ist und unter 4,8V gesetzt ist, sendet das Panel nichts an den IOmcu |
+| `Das Netzteil kann diese Spannung oder diesen Strom nicht: Senke den Wert unter WEITERES.` | die Spannung liegt über 8,4V, die Stromgrenze außerhalb 50 bis 3000mA, oder die Spannung, mit der die Session läuft, liegt weniger als 0,7V unter der Eingangsspannung des PD mini; die Versorgung wird nicht geändert |
+| `Die Versorgung liegt unter 4.8V, zu wenig zum Programmieren: Stelle mindestens 4.8V ein.` | die Programmierspannung oder die Spannung eines Ausgangs, der ein ist, liegt unter 4,8V; die Versorgung wird nicht geändert. Bei einem Ausgang, der ein ist und unter 4,8V gesetzt ist, sendet das Panel nichts an den IOmcu |
 | `Die Versorgung hat nicht innerhalb von 3000ms geschaltet. Prüfe die Versorgung.` | der PD mini las nicht wie angefragt; der Port ist wieder in PWM, und ein Ausgang, den dieses **VERBINDEN** eingeschaltet hat, ist wieder aus |
-| `Vom IOmcu abgelehnt: Sein Failsafe ist ausgelöst. Drücke STOP, dann halte STOP 2s, um ihn aufzuheben.` | der Link war 200ms still, und der Failsafe hat ausgelöst (FEHLER 01). Ein Schreiben von CLEAR hebt ihn auf, und das Panel schreibt es an vier Stellen ([Arm-Latch](Safety-de.md#arm-latch)); auf diesem Bildschirm ist es das Lösen von STOP. Ein Neustart des IOmcu kann FEHLER 01 ausgelöst lassen |
-| `Vom IOmcu des Servo Moduls abgelehnt: Failsafe ausgelöst. Halte ARM auf LIVE, dann tippe auf DISARM.` | der Port gehört zum Servo Modul, und der Failsafe des IOmcu im Modul ist ausgelöst, oder er vertraut seinem Heartbeat nicht. Das Modul schreibt CLEAR nur bei einem ARM; das Lösen von STOP löscht den Failsafe des eigenen IOmcu des Prüfstands. Der Chip FEHLER im Band zeigt den IOmcu des Prüfstands, nicht den des Moduls |
-| `Vom IOmcu abgelehnt: kein Heartbeat (FEHLER 10). Prüfe den STOP-Taster und die Heartbeat-Leitung.` | der IOmcu vertraut dem Heartbeat nicht (das Band zeigt FEHLER 10). Der Fehler endet, sobald die Heartbeat-Leitung wieder Flanken zeigt, nicht durch STOP |
+| `Der IOmcu ist noch von vorhin gestoppt: Drücke STOP, dann halte ihn 2s.` | der Link war 200ms still, und der Failsafe hat ausgelöst (FEHLER 01). Ein Schreiben von CLEAR hebt ihn auf, und das Panel schreibt es an vier Stellen ([Arm-Latch](Safety-de.md#arm-latch)); auf diesem Bildschirm ist es das Lösen von STOP. Ein Neustart des IOmcu kann FEHLER 01 ausgelöst lassen |
+| `Der IOmcu des Servo Moduls ist noch gestoppt: Halte ARM auf LIVE, dann tippe auf DISARM.` | der Port gehört zum Servo Modul, und der Failsafe des IOmcu im Modul ist ausgelöst, oder er vertraut seinem Heartbeat nicht. Das Modul schreibt CLEAR nur bei einem ARM; das Lösen von STOP löscht den Failsafe des eigenen IOmcu des Prüfstands. Solange die Sitzung den Port belegt, lehnt das Panel ARM ab, und die Zeile lautet `Der IOmcu des Servo Moduls ist noch gestoppt: Tippe erst auf VERLASSEN, halte ARM auf LIVE, dann DISARM.`; auf den Seiten ESC WIRE und YGE `Der IOmcu des Moduls ist gestoppt: Tippe ZURÜCK oder PIN ZURÜCK, halte ARM auf LIVE, dann DISARM.` Der Chip FEHLER im Band zeigt den IOmcu des Prüfstands, nicht den des Moduls |
+| `Der IOmcu bekommt keinen Heartbeat (FEHLER 10): Prüfe STOP-Taster und Heartbeat-Leitung.` | der IOmcu vertraut dem Heartbeat nicht (das Band zeigt FEHLER 10). Der Fehler endet, sobald die Heartbeat-Leitung wieder Flanken zeigt, nicht durch STOP |
 
 ![Ein Port ohne Pin](img/de/servo-kst-nopin.png)
 
@@ -360,14 +360,14 @@ ohne PD mini noch einmal den Hinweis.
 **ABBRECHEN**, **STOP**, ein ARM oder ein Wechsel von **SERVO-TESTER** in
 den 1000ms aus beendet **VERBINDEN** dort: kein Einstieg folgt, und der
 Ausgang bleibt aus. **ABBRECHEN** sagt
-`Der Versorgungszyklus wurde abgebrochen. Der Ausgang des PD mini bleibt aus.`,
+`Der Versorgungszyklus wurde gestoppt, der PD mini ist aus: Schalte ihn auf SUPPLY ein.`,
 an den Ports des Carriers
-`Der Versorgungszyklus wurde abgebrochen. PROG 5V bleibt aus.`, am Port eines
+`Der Versorgungszyklus wurde gestoppt, PROG 5V ist aus: Tippe auf VERBINDEN, das schaltet ein.`, am Port eines
 Servo Moduls
-`Der Versorgungszyklus wurde abgebrochen. Die Schiene des Servo Moduls bleibt aus.`;
+`Der Versorgungszyklus wurde gestoppt, die Schiene des Servo Moduls ist aus: Tippe auf VERBINDEN.`;
 **STOP** sagt seine eigene Zeile. **AUSGANG AUS**, **PROG 5V AUS** oder das
 **AUS** eines Servo Moduls beendet **VERBINDEN** zu jeder Zeit genauso:
-`Versorgung nach VERBINDEN ausgeschaltet, sie bleibt aus. Noch einmal verbinden.`
+`Versorgung nach VERBINDEN ausgeschaltet, sie bleibt aus. Verbinde noch einmal.`
 Ein Link, der in den 1000ms aus verloren geht, sendet danach nichts, und der
 Ausgang bleibt aus.
 **ABBRECHEN** oder **STOP** im Zyklus von **VERLASSEN** beendet die Sitzung
@@ -598,7 +598,7 @@ Dateien, das Ende eines Vorgangs und alle Meldungen in der Gefahrenfarbe.
 Der IOmcu vergleicht das Abbild mit dem Layout des bekannten Servos,
 seinem Fingerprint. Ein Abbild, das nicht passt, wird gezeigt und nie
 geschrieben: die Zeilen zum Ändern und **n WERTE SCHREIBEN** sind aus und
-nehmen keinen Tipp an, der Reiter behält `Nur Auslesen möglich. Dieser Servotyp ist unbekannt.`, und **PAIRING LÖSEN** wird abgelehnt. **ALLES AUSLESEN**, das Speichern in eine Datei und
+nehmen keinen Tipp an, der Reiter behält `Nur Lesen: Der Prüfstand kennt diesen Servotyp nicht.`, und **PAIRING LÖSEN** wird abgelehnt. **ALLES AUSLESEN**, das Speichern in eine Datei und
 **PRÜFEN** arbeiten. Eine Datei wird nicht geladen.
 
 ![Ein Servo, das nicht zum Fingerprint passt](img/de/servo-kst-readonly.png)
@@ -879,7 +879,7 @@ auf seinem Reiter markiert, und [VERLASSEN](#verlassen) listet sie.
    [eine neue Datei auf der Karte](#das-backup-vor-dem-ersten-schreiben).
    Eine eingehängte Karte, die die Datei nicht annimmt, beendet das
    Schreiben. Ohne eingehängte Karte sagt der Reiter SERVO
-   `Keine Karte. Es wird keine Backup-Datei gespeichert.`, solange
+   `Keine Karte, also keine Backup-Datei. Lege für ein Backup eine Karte ein.`, solange
    Änderungen warten, und das Schreiben läuft ohne Datei. Beim Drücken
    fragt das Panel eine eingehängte Karte, ob sie antwortet, mit einem
    Kommando SEND_STATUS (CMD13), und sendet ohne eingehängte Karte nichts;
@@ -895,7 +895,7 @@ auf seinem Reiter markiert, und [VERLASSEN](#verlassen) listet sie.
    Schreiben hinterlassen soll, und den Port: mit Karte in
    `BENCH/KST/CONF/KST.TXT`, ohne im RAM (Arbeitsspeicher). Mit einer Karte,
    die binnen 3s keine Datei annimmt, wird das Schreiben nicht gesendet:
-   `Datei nicht auf Karte gespeichert. Keine Werte ins Servo geschrieben.`
+   `Die Karte nahm die Datei nicht an, nichts ins Servo geschrieben. Prüfe die Karte.`
 3. Das Panel sendet das Zielabbild. Der IOmcu prüft es gegen dieselben
    Limits, plant die Registerschreibvorgänge und führt sie aus.
 4. Jedes geschriebene Register wird zurückgelesen. Wird ein Wert nicht
@@ -915,8 +915,8 @@ geänderten Werte stehen. Die Zeile nennt die Ablehnung:
 | Bei der Antwort der Karte | Zeile |
 | --- | --- |
 | die Freigabe ist zu | `Schreiben vor dem Senden gesperrt. Halte die Taste erneut 2s.` |
-| der Port meldet PWM, oder ein anderer Port ist belegt | `Kein Servo verbunden. Zuerst VERBINDEN.` |
-| der Port meldet einen laufenden Vorgang, oder sein Status ist noch nicht gelesen | `Ein anderer Vorgang läuft.` |
+| der Port meldet PWM, oder ein anderer Port ist belegt | `Kein Servo verbunden. Tippe zuerst auf VERBINDEN.` |
+| der Port meldet einen laufenden Vorgang, oder sein Status ist noch nicht gelesen | `Ein anderer Schritt läuft noch: Warte, bis er endet.` |
 | der Prüfstand ist ARMED | `Tippe zuerst auf DISARM. Bei ARMED kann der Port nicht übernommen werden.` |
 
 Ein **STOP** beendet das Schreiben sofort, wie unter
@@ -939,14 +939,14 @@ nie geschrieben; Register 1D schreibt nur **PAIRING LÖSEN**.
 
 | Meldung | Das Servo |
 | --- | --- |
-| `Für diese Werte gibt es keine sichere Schreibreihenfolge.` | hält, was es hielt; nichts wurde gesendet |
-| `Zu viele Änderungen für einen gemeinsamen Plan. Nichts geschrieben.` `Teile die Änderungen auf. Schreibe weniger Werte auf einmal.` | hält, was es hielt; nichts wurde gesendet. Der Planer hört nach 216.000 Arbeitseinheiten ohne Ergebnis auf. Die Sitzung läuft weiter, und die offenen Werte bleiben |
-| `Schreiben fehlgeschlagen. Kein Wert wurde unvollständig geschrieben.` | hält, was es hielt |
-| `Schreiben fehlgeschlagen. Der vorherige Wert wurde zurückgespielt.` | hält, was es hielt |
+| `Für diese Werte gibt es keine sichere Reihenfolge: Schreibe weniger auf einmal.` | hält, was es hielt; nichts wurde gesendet |
+| `Zu viele Änderungen auf einmal, nichts geschrieben: Ändere weniger, dann schreibe neu.` `Teile die Änderungen auf. Schreibe weniger Werte auf einmal.` | hält, was es hielt; nichts wurde gesendet. Der Planer hört nach 216.000 Arbeitseinheiten ohne Ergebnis auf. Die Sitzung läuft weiter, und die offenen Werte bleiben |
+| `Schreiben gescheitert, das Servo behält die alten Werte: Prüfe den Stecker, schreibe neu.` | hält, was es hielt |
+| `Schreiben gescheitert, der alte Wert steht wieder: Prüfe den Stecker, schreibe neu.` | hält, was es hielt |
 | `Schreiben fehlgeschlagen. Zuvor geschriebene Werte bleiben. Tippe auf ALLES AUSLESEN.` | hält die Register, die vor dem fehlgeschlagenen geschrieben wurden, und in den übrigen den alten Wert. Die zweite Zeile nennt das Register und die Zahl der erledigten Schreibvorgänge. **ALLES AUSLESEN** kommt vor dem nächsten Schreiben |
 | `Schreiben fehlgeschlagen. Der Vorgang ließ sich nicht rückgängig machen.` | ist unklar: [zurückspielen](#ein-unterbrochenes-schreiben) |
 | `Ein Register hat sich ohne Schreibzugriff geändert.` | ist unklar |
-| `Das Servo enthält nicht die erwarteten Werte.` | ist unklar |
+| `Das Servo enthält nicht die geschriebenen Werte: Lies es erneut aus, dann schreibe neu.` | ist unklar |
 
 Eine Meldung über ein fehlgeschlagenes Schreiben nennt das Register und die
 Zahl der erfolgten Schreibvorgänge: `Register 03. 1 Schreibvorgang abgeschlossen.`
@@ -975,7 +975,7 @@ diesen Port jedes Servo Moduls. Ein Vermerk der
 Version 2 oder 1 sagt nicht, wessen Port er meint: Er gilt für den Port des Prüfstands mit dieser
 Nummer und für den Port des Servo Moduls, der den GPIO in `pin=` treibt. Eine Datei, deren Prüfsumme
 nicht stimmt, wird nicht benutzt:
-`KST.TXT auf der Karte ist nicht lesbar. Die Datei wird nicht verwendet.` Der Name `KST`
+`KST.TXT auf der Karte ist nicht lesbar, das Panel übergeht sie. Lösche sie am Computer.` Der Name `KST`
 gehört dem Vermerk: keine Servodatei bekommt ihn, und die Liste der Dateien
 lässt ihn aus.
 
@@ -1073,12 +1073,12 @@ geladen; eine Zeile, die sie nennt, zeigt ihren Anfang, `..` und ihr Ende, 16 Ze
 | Ergebnis | Gezeigt |
 | --- | --- |
 | Gespeichert | `Servowerte auf der Karte gespeichert: WING-R.` |
-| Ein Punkt am Anfang oder am Ende, oder ein reservierter Name: `KST`, `CON`, `PRN`, `AUX`, `NUL`, `COM1` bis `COM9`, `LPT1` bis `LPT9`, allein oder vor einem Punkt | die Tastatur bleibt offen unter `UNGÜLTIGER NAME`; `Ungültiger Name: reserviert oder mit einem Punkt am Anfang oder Ende.` |
-| Eine Datei hat den Namen | die Tastatur bleibt offen unter `NAME VERGEBEN. WÄHLE EINEN ANDEREN.`; `Dieser Dateiname ist bereits vergeben. Keine Datei wurde ersetzt.` |
-| Keine Karte | `Keine Karte. Nichts gespeichert oder ins Servo geschrieben.` |
-| Karte voll, oder `KST001` bis `KST999` sind beim Backup vor einem Schreiben alle vergeben | `Karte voll. Nichts gespeichert oder ins Servo geschrieben.` |
-| Die Karte ist schreibgeschützt, oder `BENCH`, `BENCH/KST` oder `BENCH/KST/CONF` auf der Karte ist eine Datei und kein Ordner | `Speichern nicht möglich: Karte schreibgeschützt oder BENCH/KST/CONF kein Ordner.` |
-| Die Karte bricht das Schreiben der Datei ab oder antwortet nicht binnen 5s | `Schreibfehler auf der Karte. Keine Werte ins Servo geschrieben.` |
+| Ein Punkt am Anfang oder am Ende, oder ein reservierter Name: `KST`, `CON`, `PRN`, `AUX`, `NUL`, `COM1` bis `COM9`, `LPT1` bis `LPT9`, allein oder vor einem Punkt | die Tastatur bleibt offen unter `UNGÜLTIGER NAME`; `Dieser Name ist reserviert oder beginnt oder endet mit einem Punkt: Gib einen anderen ein.` |
+| Eine Datei hat den Namen | die Tastatur bleibt offen unter `NAME VERGEBEN. WÄHLE EINEN ANDEREN.`; `Eine Datei hat diesen Namen schon und bleibt: Gib einen anderen ein.` |
+| Keine Karte | `Keine Karte, nichts ins Servo geschrieben. Lege eine Karte ein.` |
+| Karte voll, oder `KST001` bis `KST999` sind beim Backup vor einem Schreiben alle vergeben | `Die Karte ist voll, nichts ins Servo geschrieben. Lösche Dateien.` |
+| Die Karte ist schreibgeschützt, oder `BENCH`, `BENCH/KST` oder `BENCH/KST/CONF` auf der Karte ist eine Datei und kein Ordner | `Nicht gespeichert: Nimm den Schreibschutz weg. Hilft das nicht, prüfe BENCH/KST/CONF am Computer.` |
+| Die Karte bricht das Schreiben der Datei ab oder antwortet nicht binnen 5s | `Die Karte nahm die Datei nicht an, nichts ins Servo geschrieben. Lege sie neu ein.` |
 
 ![Ein vergebener Name](img/de/servo-kst-name-exists.png)
 ![Ein nicht erlaubter Name](img/de/servo-kst-name-bad.png)
@@ -1121,13 +1121,13 @@ zurückspielen, ohne vorher eine Datei zu speichern.
 
 Ohne eingehängte Karte sind das Schreiben, das Zurückspielen und das Lösen
 des Pairings nicht gesperrt. Solange Änderungen warten, zeigt der Reiter
-SERVO `Keine Karte. Es wird keine Backup-Datei gespeichert.` in der
+SERVO `Keine Karte, also keine Backup-Datei. Lege für ein Backup eine Karte ein.` in der
 Warnfarbe, und 2s Halten auf **n WERTE SCHREIBEN** sendet das Schreiben
 ohne Datei. Die Seite, deren Halten ein Zurückspielen oder ein Lösen des
 Pairings sendet, trägt drei weitere Zeilen:
 
 ```
-Keine Karte. Es wird keine Backup-Datei gespeichert.
+Keine Karte, also keine Backup-Datei. Lege für ein Backup eine Karte ein.
 Das Backup dieser Sitzung liegt nur im Speicher des Prüfstands. Es geht beim Sitzungsende oder bei Stromausfall am Prüfstand verloren.
 ```
 
@@ -1138,7 +1138,7 @@ bestätigen. Ein zweites Halten ist nicht nötig. Lässt du vor Ablauf der
 ![Geänderte Werte ohne Karte](img/de/servo-kst-write-nocard.png)
 
 Nach einem solchen Schreiben zeigt der Reiter SERVO
-`Keine Karte, keine Backup-Datei. Zurückspielen nur innerhalb dieser Sitzung möglich.` anstelle des
+`Keine Karte, keine Backup-Datei: ZURÜCKSPIELEN geht nur in dieser Sitzung. Lege eine Karte ein.` anstelle des
 Dateinamens. Die einzige Kopie des Servos, wie es vorgefunden wurde, ist
 das Backup der Sitzung im IOmcu: **VERLASSEN**, ein Neustart des
 IOmcu und ein Stromausfall des Prüfstands beenden es, und die Werte,
@@ -1156,23 +1156,23 @@ wiederherstellbar.
 | Ein Speichern über **DATEIEN** nach einem Schreiben ohne Karte | speichert das Servo, wie es steht; es zählt nicht als Backup-Datei |
 | Die Karte wird entnommen, während eine Seite des Zurückspielens oder Lösens offen ist, die die Datei zusagt | das Halten sendet nichts, und die Seite kommt mit den drei Zeilen zurück; ihr eigenes Halten von 2s sendet den Vorgang |
 | Die Karte wird während des 2s-Haltens auf **n WERTE SCHREIBEN** entnommen, im Reiter oder in der Fußzeile | nichts wird geschrieben, die Änderungen bleiben; das Band sagt `Karte entnommen. Halte erneut, um ohne Backup zu schreiben.` Das nächste 2s-Halten, beim Drücken ohne Karte, schreibt ohne Datei |
-| Keine Karte beim Drücken von **n WERTE SCHREIBEN** | der Reiter SERVO sagt `Keine Karte. Es wird keine Backup-Datei gespeichert.`, und das 2s-Halten schreibt ohne Datei |
+| Keine Karte beim Drücken von **n WERTE SCHREIBEN** | der Reiter SERVO sagt `Keine Karte, also keine Backup-Datei. Lege für ein Backup eine Karte ein.`, und das 2s-Halten schreibt ohne Datei |
 | Die Karte wird entnommen, nachdem die Backup-Datei gespeichert ist | spätere Schreiben der Sitzung werden gesendet; der Vermerk des Schreibens bleibt im RAM |
-| **DATEIEN**, Speichern und Laden ohne Karte | abgelehnt: `Keine Karte. Nichts gespeichert oder ins Servo geschrieben.` |
+| **DATEIEN**, Speichern und Laden ohne Karte | abgelehnt: `Keine Karte, nichts ins Servo geschrieben. Lege eine Karte ein.` |
 | Eine Karte, die nach dem Start des Panels eingesteckt, entnommen oder getauscht wird | das Panel sieht in den Steckplatz, wenn der Programmierer öffnet, bei jedem **VERBINDEN** und bei jedem Tippen auf **ALLES AUSLESEN**, **DATEIEN**, **ZURÜCKSPIELEN**, **WEITERES** und bei jedem Druck auf **n WERTE SCHREIBEN**: Eine eingesteckte oder getauschte Karte wird eingebunden, eine entnommene freigegeben. Der Blick auf eine eingebundene Karte ist ein Befehl SEND_STATUS (CMD13). Eine Dateianfrage (Liste, Laden, Speichern) läuft auf der Karte, für die sie gestellt wurde; ist bis dahin eine andere an ihrer Stelle eingebunden, findet sie keine Karte. Der Vermerk eines Schreibvorgangs geht auf die Karte, deren Vermerk der Programmierer zuletzt gelesen hat, nie auf eine an ihrer Stelle eingebundene, bevor der nächste Blick deren Vermerk liest. Das Tippen, das eine neue Karte findet, liest noch den Kartenzustand von vorher; das nächste hat ihn, und eine offene Seite des Zurückspielens oder Lösens wechselt zur Seite mit der Datei |
 
 Eine Karte, die sich nicht einbinden lässt, gilt als nicht vorhanden.
 Schreiben, Zurückspielen und Lösen des Pairings folgen dem oben
 beschriebenen Ablauf ohne Karte; **DATEIEN** ist nicht verfügbar.
-Die Meldungen nennen statt `Keine Karte` den erkannten Zustand
+Die Meldungen nennen statt `Keine Karte: Lege eine ein` den erkannten Zustand
 ([Das Format der SD-Karte](Screens-de.md#das-format-der-sd-karte)):
 
 | Wo | Karte ist weder FAT32 noch exFAT (FAT: File Allocation Table; exFAT: extended FAT): NTFS (New Technology File System), eine GPT (GUID-Partitionstabelle) oder nicht formatiert | Karte nicht lesbar |
 | --- | --- | --- |
-| Der Reiter SERVO mit Änderungen und die Seite eines Zurückspielens oder Lösens | `Karte ohne FAT32 oder exFAT. Es wird keine Backup-Datei gespeichert.` | `Karte nicht lesbar. Es wird keine Backup-Datei gespeichert.` |
-| Die Seite eines Zurückspielens oder Lösens, Backup-Datei gespeichert | `Karte ohne FAT32 oder exFAT. Die bisherigen Werte bleiben nur im Arbeitsspeicher.` | `Karte nicht lesbar. Die bisherigen Werte bleiben nur im Arbeitsspeicher.` |
-| Der Reiter SERVO | `Karte ohne FAT32 oder exFAT. Keine Backup-Datei. Zurückspielen ist nur in dieser Sitzung möglich.` | `Karte nicht lesbar. Keine Backup-Datei. Zurückspielen ist nur in dieser Sitzung möglich.` |
-| **DATEIEN** | `Karte ohne FAT32 oder exFAT. Nichts gespeichert oder ins Servo geschrieben.` | `Karte nicht lesbar. Nichts gespeichert oder ins Servo geschrieben.` |
+| Der Reiter SERVO mit Änderungen und die Seite eines Zurückspielens oder Lösens | `Karte ohne FAT32 oder exFAT, also keine Backup-Datei. Nimm eine andere Karte.` | `Karte nicht lesbar, also keine Backup-Datei. Lege sie neu ein.` |
+| Die Seite eines Zurückspielens oder Lösens, Backup-Datei gespeichert | `Karte ohne FAT32 oder exFAT: Die alten Werte bleiben nur im Panel. Nimm eine andere Karte.` | `Karte nicht lesbar: Die alten Werte bleiben nur im Panel. Lege sie neu ein.` |
+| Der Reiter SERVO | `Karte ohne FAT32 oder exFAT: ZURÜCKSPIELEN geht nur in dieser Sitzung. Nimm eine andere Karte.` | `Karte nicht lesbar: ZURÜCKSPIELEN geht nur in dieser Sitzung. Lege sie neu ein.` |
+| **DATEIEN** | `Karte ohne FAT32 oder exFAT, nichts ins Servo geschrieben. Nimm eine andere Karte.` | `Karte nicht lesbar, nichts ins Servo geschrieben. Lege sie neu ein.` |
 
 ### Laden
 
@@ -1189,16 +1189,16 @@ dieser Taste sendet Werte an das Servo.
 | Bearbeitet, mit Typzeile und ohne Prüfsummenzeile | dasselbe und `Bearbeitete Datei: 27 von 27 Werten, wie manuelle Eingaben geprüft.` |
 | Bearbeitet, ohne Typzeile | dasselbe und `Bearbeitete Datei ohne Servotyp: 27 von 27 Werten, wie manuelle Eingaben geprüft.` |
 | Enthält die änderbaren Werte des Servos | `KST001 stimmt mit den Servowerten überein. Nichts zu schreiben.` |
-| Von einem anderen Typ als dem unter **TYP** gesetzten | `Datei ist V8, TYP ist V6. Nicht geladen.` |
+| Von einem anderen Typ als dem unter **TYP** gesetzten | `Die Datei ist für V8, TYP sagt V6: Wähle eine andere Datei oder korrigiere TYP.` |
 | Angetippt ohne gesetzten Typ | die Liste `SERVOTYP VOR DEM LADEN WÄHLEN`; das Laden folgt der Wahl. Die eigene Ablehnung des Modells lautet `Wähle zuerst den Servotyp unter TYP: V6 oder V8, wie auf dem Servoetikett angegeben.` |
-| Prüfsummenzeile vorhanden und falsch | `Datei beschädigt: Prüfsumme stimmt nicht. Nicht geladen.` `Ohne Prüfsummenzeile wird sie als bearbeitete Datei geladen.` |
-| Keine Servodatei | `Keine Servodatei. Nicht geladen.` |
-| Eine Zeile, die sich nicht lesen lässt | `Zeile 12 ist nicht lesbar. Datei nicht geladen.` |
-| Von einer späteren Formatversion geschrieben | `Diese Datei braucht eine neuere Prüfstand-Version. Nicht geladen.` |
-| Ein Wert außerhalb seines harten Limits | `Zeile 9: MAX. DUTY liegt außerhalb des erlaubten Bereichs. Nicht geladen.` |
-| Werte, die zusammen ein hartes Limit verletzen | `Datei nicht geladen. Grenzwertprüfung fehlgeschlagen:` und die Zeile des Limits |
-| Die Karte lässt sich nicht lesen oder antwortet nicht binnen 5s | `Die Karte lässt sich nicht lesen.` |
-| Keine Servodatei auf der Karte | `Keine Servodateien auf der Karte.` |
+| Prüfsummenzeile vorhanden und falsch | `Die Datei ist beschädigt oder geändert: Wähle eine andere.` `Ohne Prüfsummenzeile wird sie als bearbeitete Datei geladen.` |
+| Keine Servodatei | `Das ist keine Datei mit Servowerten: Wähle eine andere.` |
+| Eine Zeile, die sich nicht lesen lässt | `Zeile 12 der Datei ist nicht lesbar: Wähle eine andere Datei.` |
+| Von einer späteren Formatversion geschrieben | `Ein neuerer Prüfstand schrieb diese Datei: Aktualisiere das Panel, um sie zu laden.` |
+| Ein Wert außerhalb seines harten Limits | `Nicht geladen, Zeile 9: MAX. DUTY liegt außerhalb. Korrigiere sie oder wähle eine andere Datei.` |
+| Werte, die zusammen ein hartes Limit verletzen | `Nicht geladen. Korrigiere diesen Wert in der Datei oder wähle eine andere:` und die Zeile des Limits |
+| Die Karte lässt sich nicht lesen oder antwortet nicht binnen 5s | `Die Karte lässt sich nicht lesen: Lege sie neu ein.` |
+| Keine Servodatei auf der Karte | `Keine Servodateien auf der Karte: Speichere zuerst eine.` |
 
 ![Eine Datei des anderen Typs](img/de/servo-kst-file-type.png)
 ![Eine beschädigte Datei](img/de/servo-kst-file-damaged.png)
@@ -1300,7 +1300,7 @@ der Sitzung wird genauso geprüft, solange die Werte des Servos bekannt sind.
 Das Backup der Sitzung gehört zu dem Servo, von dem es gelesen wurde. Weichen
 die ausgelesenen Werte in einem Feld vom Backup ab, das kein
 Schreibvorgang der Sitzung ändern sollte, behandelt das Panel das Servo
-als ein anderes: `Das ist ein anderes Servo. Das Backup dieser Sitzung gehört nicht dazu.` `VERLASSEN und erneut VERBINDEN. So beginnt eine neue Sitzung mit eigenem Backup.` Die Schreibfreigabe schließt, die Liste zum Zurückspielen
+als ein anderes: `Das ist ein anderes Servo. Das Backup dieser Sitzung gehört nicht dazu.` `Tippe auf VERLASSEN, dann VERBINDEN: Die neue Sitzung hat ein eigenes Backup.` Die Schreibfreigabe schließt, die Liste zum Zurückspielen
 enthält das Backup der Sitzung nicht, und kein Zurückspielen davon wird
 gesendet. **VERLASSEN** und **VERBINDEN** beginnen eine Sitzung, deren
 Backup das dieses Servos ist. Eine Lesung des ersten Servos bringt sein
@@ -1394,7 +1394,7 @@ diese Zyklen. Die Prüfung nach dem Schreiben sucht deshalb mit den
 bereits wirksamen neuen Werten. Ohne eine dieser schaltbaren
 Versorgungen sind SUCHEN + PROGRAMMIEREN und SERVOPULSE auf 1000-2000
 nicht verfügbar. Die linke Karte von LIMIT RUN zeigt
-`PROGRAMMIEREN: KEIN PD MINI ZUM AUS- UND EINSCHALTEN`; der Lauf liest das
+`KEIN PD MINI ZUM SCHALTEN: RICHTE EINEN AUF SUPPLY EIN`; der Lauf liest das
 Servo nur aus und sucht. Der Bericht nennt den ausgelesenen Wert von
 20k_sel; er bestimmt nicht den Servotyp.
 
@@ -1600,7 +1600,7 @@ Die für ein Servo nötige Wartezeit ist nicht gemessen.
 
 | Während des Wartens | Wirkung |
 | --- | --- |
-| **ABBRECHEN** | der Port bleibt im Programmiermodus, die Sitzung wie zuvor; `Verlassen wurde vor dem Ende der Wartezeit unterbrochen.`; **VERLASSEN** wird sofort wieder angenommen |
+| **ABBRECHEN** | der Port bleibt im Programmiermodus, die Sitzung wie zuvor; `VERLASSEN wurde vor dem Ende der Wartezeit unterbrochen: Prüfe das Servo vor dem Einsatz.`; **VERLASSEN** wird sofort wieder angenommen |
 | **STOP** oder ein Wechsel des Prüfstands auf SAFE, keine schaltbare Servoversorgung | dieselbe Zeile; der Port bleibt im Programmiermodus und verlangt **ALLES AUSLESEN** |
 | Die Servoversorgung meldet ihren Ausgang als aus oder wird ausgeschaltet: **STOP** bei schaltbarer Versorgung oder deren eigener Schutz | dieselbe Zeile; die Versorgung bleibt 1000ms aus, dann ist der Port in PWM |
 | Der Link fällt aus | wie [ein Ausfall des Links](#stopps-und-ausfälle) |
@@ -1611,9 +1611,9 @@ gelaufen: die geschriebenen Werte wirken ab diesem Einschalten.
 
 | Während des Wartens nach dem Versorgungszyklus | Wirkung |
 | --- | --- |
-| **ABBRECHEN** | der Port bleibt im Programmiermodus, die Leitung auf Low und der Ausgang an; `Verlassen wurde vor dem Ende der Wartezeit unterbrochen.` Das Servo ist außerhalb des Programmiermodus, und die Sitzung hält kein Servo; **VERLASSEN** wird sofort wieder angenommen und verlässt ohne zweiten Zyklus, nach **WARTEZEIT VOR PWM** |
+| **ABBRECHEN** | der Port bleibt im Programmiermodus, die Leitung auf Low und der Ausgang an; `VERLASSEN wurde vor dem Ende der Wartezeit unterbrochen: Prüfe das Servo vor dem Einsatz.` Das Servo ist außerhalb des Programmiermodus, und die Sitzung hält kein Servo; **VERLASSEN** wird sofort wieder angenommen und verlässt ohne zweiten Zyklus, nach **WARTEZEIT VOR PWM** |
 | **STOP** | der Port gibt den Pin frei und ist in PWM; der Ausgang ist aus; die Zeile von STOP |
-| Die Servoversorgung meldet ihren Ausgang als aus oder wird ausgeschaltet | der Port ist sofort in PWM; `Der Versorgungszyklus wurde abgebrochen. Der Ausgang des PD mini bleibt aus.`, mit PROG 5V oder der Schiene des Servo Moduls, wo der Port daran hängt |
+| Die Servoversorgung meldet ihren Ausgang als aus oder wird ausgeschaltet | der Port ist sofort in PWM; `Der Versorgungszyklus wurde gestoppt, der PD mini ist aus: Schalte ihn auf SUPPLY ein.`, mit PROG 5V oder der Schiene des Servo Moduls, wo der Port daran hängt |
 | Der Link fällt aus | der Port ist in PWM, der Ausgang aus |
 
 ### Ein Port, der nicht verlassen wird
@@ -1624,7 +1624,7 @@ Servo hält, das ein Schreiben unklar hinterlassen hat.
 | Der Port | Schaltbare Servoversorgung verfügbar | Zeile | Ausweg |
 | --- | --- | --- | --- |
 | verlangt nach einem Stopp oder Abbruch ein Lesen | ja | `Lies zuerst das Servo aus. Tippe auf ALLES AUSLESEN.` | **ALLES AUSLESEN**, dann **VERLASSEN**; oder **STOP**, das die Versorgung ausschaltet |
-| hält ein unklares Servo | ja | `Servozustand unklar. Sitzung bleibt offen. Nutze zuerst ZURÜCKSPIELEN.` und `STOP beendet die Sitzung und schaltet die Versorgung aus.` | **ZURÜCKSPIELEN**, dann **VERLASSEN**; oder **STOP** |
+| hält ein unklares Servo | ja | `Was im Servo steht, ist unklar, der Port bleibt belegt. Nutze zuerst ZURÜCKSPIELEN.` und `STOP beendet die Sitzung und schaltet die Versorgung aus.` | **ZURÜCKSPIELEN**, dann **VERLASSEN**; oder **STOP** |
 | eines von beiden | nein | `Der Port ist wieder im Testermodus.` und `Sitzungszustand war unklar. PWM startet ohne Wartezeit.` | keiner nötig: der Port ist in PWM |
 
 Ohne schaltbare Servoversorgung kann **STOP** das Servo nicht
@@ -1642,7 +1642,7 @@ keines.
 
 | Ein PD mini antwortet | Das Panel | Zeilen |
 | --- | --- | --- |
-| nein | sendet POWER_CYCLED, das nur den Zustand des Ports ändert; der Port ist ohne Warten in PWM | `Der Port ist wieder im Testermodus.` und `IOmcu-Firmware älter als 0.17.0. PWM startet ohne Wartezeit.` |
+| nein | sendet POWER_CYCLED, das nur den Zustand des Ports ändert; der Port ist ohne Warten in PWM | `Der Port ist wieder im Testermodus.` und `PWM startet ohne Wartezeit: Aktualisiere den IOmcu (0.17.0) dafür.` |
 | ja | sendet nichts: beide Vorgänge dieser Versionen für den Schritt schalten die Versorgung aus und wieder ein. Die Sitzung bleibt | `Verlassen mit PD mini erfordert IOmcu-Firmware ab 0.17.0.` und `STOP beendet die Sitzung und schaltet die Versorgung aus.` |
 
 Mit einem PD mini an einem solchen IOmcu beendet **STOP** oder der
@@ -1657,25 +1657,25 @@ Wartezeit. Der Port wechselt 1000ms nach der Meldung, dass die Versorgung
 eingeschaltet ist, zu PWM, unabhängig von **WARTEZEIT VOR PWM**. Steht **WARTEZEIT VOR PWM** über 0,
 lautet die Meldung danach
 `Versorgung 1s aus- und eingeschaltet. Die geschriebenen Werte sind wirksam.` und
-`Diese IOmcu-Firmware wendet nach dem Zyklus keine WARTEZEIT VOR PWM an.`
+`WARTEN VOR PWM wirkte nicht: Aktualisiere den IOmcu, um es zu nutzen.`
 Bei 0ms ist es die Meldung eines IOmcu mit 4.30.
 
 ## Stopps und Ausfälle
 
 | Ereignis | Wirkung |
 | --- | --- |
-| **STOP**, ein gesetzter Stopp des Prüfstands | der laufende Vorgang endet nach dem Frame auf der Leitung, höchstens 12ms; die Schreibfreigabe schließt; `STOP: Der Vorgang wurde abgebrochen.`; der Port verlangt **ALLES AUSLESEN** vor allem anderen. Die schaltbare Servoversorgung (PD mini oder Carrier-5V) wird ausgeschaltet; 1000ms nach der Meldung, dass sie aus ist, kehrt der Port zu PWM zurück |
+| **STOP**, ein gesetzter Stopp des Prüfstands | der laufende Vorgang endet nach dem Frame auf der Leitung, höchstens 12ms; die Schreibfreigabe schließt; `Gestoppt: Drücke STOP, dann halte ihn 2s. Dann VERBINDEN, bei belegtem Port ALLES AUSLESEN.`; der Port verlangt **ALLES AUSLESEN** vor allem anderen. Die schaltbare Servoversorgung (PD mini oder Carrier-5V) wird ausgeschaltet; 1000ms nach der Meldung, dass sie aus ist, kehrt der Port zu PWM zurück |
 | **ABBRECHEN** | dasselbe, ohne den gesetzten Stopp |
 | Der Link fällt weg | die Schreibfreigabe schließt, offene Seiten schließen; ein laufendes Schreiben ist [unterbrochen](#ein-unterbrochenes-schreiben) |
-| Ein Fehler des Prüfstands ([Sicherheit, Fehler](Safety-de.md#fehler)) oder ein Vorgang, der in einer Störung des Servos oder der Leitung endet: kein Servo, ein fehlgeschlagenes Auslesen, geänderte Servowerte, ein Schreibvorgang, der fehlgeschlagen, zurückgesetzt oder unvollständig geblieben ist, eine Prüfung mit Abweichung, ein Fehler des Treibers | ein laufender Schreibvorgang endet zuerst einschließlich seiner Kontrolllesungen: der IOmcu hält die Versorgung bis dahin und 150ms danach an, höchstens 10.000ms; das anschließende vollständige Auslesen wird abgebrochen. Danach wird die schaltbare Servoversorgung ausgeschaltet; der Port erkennt dies und hält sie 1000ms ausgeschaltet und ist wieder in PWM: `Der Port hat die Sitzung beendet: Versorgung aus oder Neustart.` Ein IOmcu älter als Link 4.31 lässt die Versorgung an ([Die Versorgung eines Programmierports](Safety-de.md#die-versorgung-eines-programmierports)) |
+| Ein Fehler des Prüfstands ([Sicherheit, Fehler](Safety-de.md#fehler)) oder ein Vorgang, der in einer Störung des Servos oder der Leitung endet: kein Servo, ein fehlgeschlagenes Auslesen, geänderte Servowerte, ein Schreibvorgang, der fehlgeschlagen, zurückgesetzt oder unvollständig geblieben ist, eine Prüfung mit Abweichung, ein Fehler des Treibers | ein laufender Schreibvorgang endet zuerst einschließlich seiner Kontrolllesungen: der IOmcu hält die Versorgung bis dahin und 150ms danach an, höchstens 10.000ms; das anschließende vollständige Auslesen wird abgebrochen. Danach wird die schaltbare Servoversorgung ausgeschaltet; der Port erkennt dies und hält sie 1000ms ausgeschaltet und ist wieder in PWM: `Das Programmieren endete, Versorgung aus oder IOmcu neu gestartet.` Ein IOmcu älter als Link 4.31 lässt die Versorgung an ([Die Versorgung eines Programmierports](Safety-de.md#die-versorgung-eines-programmierports)) |
 | Der IOmcu startet neu | seine Sitzung und sein Backup sind weg; `IOmcu neu gestartet. VERBINDEN, dann ALLES AUSLESEN.` und `Schalte zuerst die Servoversorgung aus und wieder ein.`: der Port ist in PWM, und das Servo wurde nicht aus dem Programmiermodus geführt |
-| Der Port liest PWM bei gelesenem Servo, erfolgtem Schreiben oder verlangtem Lesen, und kein Kommando des Programmierers hat ihn dorthin gebracht | die Werte des Servos und das Backup sind auf dem Panel weg; `Der Port hat die Sitzung beendet: Versorgung aus oder Neustart.` und `Schalte die Servoversorgung aus und ein, dann VERBINDEN.` Ein Vorgang, der in derselben Ablesung endete, behält seine eigene Zeile |
+| Der Port liest PWM bei gelesenem Servo, erfolgtem Schreiben oder verlangtem Lesen, und kein Kommando des Programmierers hat ihn dorthin gebracht | die Werte des Servos und das Backup sind auf dem Panel weg; `Das Programmieren endete, Versorgung aus oder IOmcu neu gestartet.` und `Schalte die Servoversorgung aus und ein, dann VERBINDEN.` Ein Vorgang, der in derselben Ablesung endete, behält seine eigene Zeile |
 | Die Control-Task des Panels nimmt 2s kein Kommando an | nichts wird gesendet; `Kein Ergebnis vom IOmcu. Tippe auf ALLES AUSLESEN.` Das Kommando ist zurückgezogen: die Control-Task verwirft es, wenn es die Warteschlange verlässt, wie spät auch immer |
 | Der IOmcu lehnt einen Austausch eines Vorgangs ab, den er angenommen hat | die Zeile der Ablehnung; die Werte auf dem Panel werden bis zum Abschluss von **ALLES AUSLESEN** nicht geändert, gespeichert oder geschrieben |
 | 3 Austausche mit dem IOmcu in Folge bleiben unbeantwortet | `Keine Antwort vom IOmcu. Tippe auf ALLES AUSLESEN.`; nach einem Lesen oder Prüfen werden die Werte auf dem Panel bis zum Abschluss von **ALLES AUSLESEN** nicht geändert, gespeichert oder geschrieben |
 | 30s kein Ergebnis eines Vorgangs, gezählt ab der letzten Meldung des Ports, dass der Vorgang läuft oder plant, oder 120s ab seinem Start, wie lange der Port ihn auch als laufend meldet | der Vorgang wird abgebrochen; `Kein Ergebnis vom IOmcu. Tippe auf ALLES AUSLESEN.`; die Werte auf dem Panel werden bis zum Abschluss von **ALLES AUSLESEN** nicht geändert, gespeichert oder geschrieben; ein Schreiben ist [unterbrochen](#ein-unterbrochenes-schreiben) |
 | Das Ergebnis eines Vorgangs kommt, auf den der Programmierer aufgehört hat zu warten | es beendet keinen anderen Vorgang: ein Ergebnis zählt für die Anfrage, deren Nummer es trägt. **ABBRECHEN** erreicht einen Vorgang, den der Port noch als laufend meldet |
-| Der IOmcu meldet ein Ergebnis, eine Ablehnung oder einen Ausgang, für den dieses Panel keine Zeile hat | `IOmcu meldet Code 255. Dieses Panel kennt ihn nicht.`, mit der Nummer des Codes; ein Ergebnis wird als fehlgeschlagener Vorgang behandelt |
+| Der IOmcu meldet ein Ergebnis, eine Ablehnung oder einen Ausgang, für den dieses Panel keine Zeile hat | `Dieses Panel kennt die Antwort des IOmcu nicht: Aktualisiere das Panel (Code 255).`, mit der Nummer des Codes; ein Ergebnis wird als fehlgeschlagener Vorgang behandelt |
 
 Jede Ablehnung des Ports und jedes Ergebnis der Sitzung hat eine eigene
 Meldung. [Die Link-Page](LinkKST-de.md) listet die
@@ -1759,7 +1759,7 @@ Codes.
   schreibgeschützten Karte liefert, ist nicht bekannt. Ein anderer Code
   als schreibgeschütztes Dateisystem, Zugriff verweigert und Operation
   nicht erlaubt zeigt `Schreibfehler auf der Karte.` statt
-  `Speichern nicht möglich: Karte schreibgeschützt oder BENCH/KST/CONF kein Ordner.`
+  `Nicht gespeichert: Nimm den Schreibschutz weg. Hilft das nicht, prüfe BENCH/KST/CONF am Computer.`
 - Die Vorgabenamen enden bei `KST999`. Ist dieser Name vergeben, wird die
   nächste freie Nummer vorgeschlagen, und die höchste Nummer ist dann nicht
   die neueste Datei.
@@ -1789,7 +1789,7 @@ Codes.
   Schreiben: eine nach dem Einhängen gezogene Karte, eine schreibgeschützte
   Karte oder eine Karte, auf der `BENCH/KST/CONF/KST.TXT` oder
   `BENCH/KST/CONF/KST.NEW` ein Ordner ist oder eine Ebene von
-  `BENCH/KST/CONF` eine Datei. Jeder Versuch endet mit `Datei nicht auf Karte gespeichert. Keine Werte ins Servo geschrieben.` Das Panel hält eine solche Karte eingehängt, außer einer entnommenen, die der nächste Blick auf den Steckplatz freigibt ([Bildschirme](Screens-de.md#das-format-der-sd-karte)). Ein ohne
+  `BENCH/KST/CONF` eine Datei. Jeder Versuch endet mit `Die Karte nahm die Datei nicht an, nichts ins Servo geschrieben. Prüfe die Karte.` Das Panel hält eine solche Karte eingehängt, außer einer entnommenen, die der nächste Blick auf den Steckplatz freigibt ([Bildschirme](Screens-de.md#das-format-der-sd-karte)). Ein ohne
   Karte gestartetes Panel hält den Vermerk im Speicher und schreibt.
 - Der Vermerk eines beendeten Schreibens wird auf der Karte nach dem
   Schreiben gelöscht, durch ein eigenes Schreiben der Datei, das alle 5s

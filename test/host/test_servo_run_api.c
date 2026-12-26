@@ -245,6 +245,7 @@ TEST_CASE(a_configuration_is_refused_as_a_whole)
     CHECK(settings_lend(SET_RUDDER_TOL, 0.3f));
     run_probe(&person);
     REFUSED(A, (void)0, SERVO_RUN_CFG_HELD);
+    CHECK_EQ(servo_run_cfg_held(), SET_RUDDER_TOL);
     settings_lend_end();
     CHECK_EQ(ra.arms, 0u);
 }

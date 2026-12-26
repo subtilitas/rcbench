@@ -225,33 +225,33 @@ TEST_CASE(a_refusal_names_the_update_that_runs)
     char line[128];
     CHECK(upd_refusal_line(line, sizeof(line), FW_UPD_C6,
                            FW_C6_ASK_SUPPLY_ON));
-    CHECK_STR_EQ(line, "Supply output not switched on: the C6 radio update "
-                       "is running.");
+    CHECK_STR_EQ(line, "Supply stays off: the C6 radio update is running. "
+                       "Wait for its end.");
     CHECK(upd_refusal_line(line, sizeof(line), FW_UPD_DIAL,
                            FW_C6_ASK_SUPPLY_ON));
-    CHECK_STR_EQ(line, "Supply output not switched on: the Dial update is "
-                       "running.");
+    CHECK_STR_EQ(line, "Supply stays off: the Dial update is running. Wait "
+                       "for its end.");
     CHECK(upd_refusal_line(line, sizeof(line), FW_UPD_IOMCU,
                            FW_C6_ASK_PROG5V_ON));
-    CHECK_STR_EQ(line, "PROG ports 5V not switched on: the IOmcu update is "
-                       "running.");
+    CHECK_STR_EQ(line, "PROG 5V stays off: the IOmcu update is running. "
+                       "Wait for its end.");
     CHECK(upd_refusal_line(line, sizeof(line), FW_UPD_PNODE,
                            FW_C6_ASK_SESSION));
     CHECK_STR_EQ(line, "Programmer not started: the node update is "
-                       "running.");
+                       "running. Wait for its end.");
     CHECK(upd_refusal_line(line, sizeof(line), FW_UPD_BAL,
                            FW_C6_ASK_SESSION));
     CHECK_STR_EQ(line, "Programmer not started: the balance node update is "
-                       "running.");
+                       "running. Wait for its end.");
     ui_text_set_language(UI_LANG_DE);
     CHECK(upd_refusal_line(line, sizeof(line), FW_UPD_C6,
                            FW_C6_ASK_PROG5V_ON));
-    CHECK_STR_EQ(line, "PROG-Ports 5V nicht eingeschaltet: Das C6-Funk-Update "
-                       "läuft.");
+    CHECK_STR_EQ(line, "PROG 5V bleibt aus: Das C6-Funk-Update läuft. "
+                       "Warte, bis es fertig ist.");
     CHECK(upd_refusal_line(line, sizeof(line), FW_UPD_PNODE,
                            FW_C6_ASK_SUPPLY_ON));
-    CHECK_STR_EQ(line, "Netzteilausgang nicht eingeschaltet: Das "
-                       "Modul-Update läuft.");
+    CHECK_STR_EQ(line, "Netzteil bleibt aus: Das Modul-Update läuft. "
+                       "Warte, bis es fertig ist.");
     ui_text_set_language(UI_LANG_EN);
     /* Every update, every ask it refuses: a line that names the update. */
     static const struct {
@@ -274,7 +274,7 @@ TEST_CASE(a_refusal_names_the_update_that_runs)
     /* ARM's line. */
     CHECK(upd_refusal_line(line, sizeof(line), FW_UPD_IOMCU, FW_C6_ASK_ARM));
     CHECK_STR_EQ(line, "Cannot switch to ARMED: the IOmcu update is "
-                       "running.");
+                       "running. Wait for its end.");
     CHECK(upd_refusal_line(line, sizeof(line), FW_UPD_C6, FW_C6_ASK_ARM));
     CHECK_STR_EQ(line, ui_tr(TX_ALERT_ARM_C6));
     for (int d = (int)FW_UPD_DIAL; d <= (int)FW_UPD_BAL; ++d) {
@@ -284,7 +284,7 @@ TEST_CASE(a_refusal_names_the_update_that_runs)
     }
     ui_text_set_language(UI_LANG_DE);
     CHECK(upd_refusal_line(line, sizeof(line), FW_UPD_IOMCU, FW_C6_ASK_ARM));
-    CHECK_STR_EQ(line, "ARMED gesperrt: Das IOmcu-Update läuft.");
+    CHECK_STR_EQ(line, "ARMED gesperrt: Das IOmcu-Update läuft. Warte, bis es fertig ist.");
     ui_text_set_language(UI_LANG_EN);
     /* Nothing runs, an OFF: no line. */
     CHECK(!upd_refusal_line(line, sizeof(line), FW_UPD_NONE,
@@ -504,7 +504,7 @@ TEST_CASE(not_enough_internal_ram_reads_on_the_row_and_fits)
     upd_c6_line(&v, line, sizeof(line));
     CHECK_STR_EQ(line, "C6 radio: NOT ENOUGH INTERNAL RAM. Release: 2.13.0b1.");
     CHECK_STR_EQ(TR(WF_OFF_NO_RAM),
-                 "Wi-Fi could not start: NOT ENOUGH INTERNAL RAM.");
+                 "Wi-Fi could not start, too little memory is free. Restart the panel.");
 }
 
 /* Bluetooth off in the restart a failed link owed: the versions and the
@@ -526,7 +526,7 @@ TEST_CASE(bluetooth_off_reads_under_the_versions_and_fits)
     }
     ui_text_set_language(UI_LANG_EN);
     CHECK_STR_EQ(TR(UPD_C6_BT_OFF),
-                 "Bluetooth off: C6 link failed at start.");
+                 "Bluetooth is off, the C6 did not start: restart the panel.");
 }
 
 TEST_CASE(the_rect_is_a_finger_tall_and_under_the_card)

@@ -226,7 +226,7 @@ TEST_CASE(the_driver_row_names_the_file_in_force_or_its_absence)
     CHECK_STR_EQ(wbr_value(&wireless_printer_drv_row), "T50M PRO V2 CARD");
     /* An id no file loads. */
     settings_set_text(SET_TEXT_PRN_DRV, "niimbot-b1");
-    CHECK_STR_EQ(wbr_value(&wireless_printer_drv_row), "NO PRINTER FILE");
+    CHECK_STR_EQ(wbr_value(&wireless_printer_drv_row), "NO PRINTER FILE: SEE UPDATES");
     /* Its card file refused: the code and the line. */
     size_t n = variant("niimbot-b1", "NIIMBOT B1", 2u, NULL);
     char *mtu = strstr(s_out, "mtu_min ");
@@ -451,9 +451,9 @@ TEST_CASE(a_scan_that_matches_nothing_says_no_printer_file_matches)
     wbr_row_mid(WL_ENTRY_PRINTER, &wireless_printer_bind_row, &x, &y);
     tap(x, y);
     show(&v);
-    CHECK_STR_EQ(wbr_state(), "NO PRINTER FILE MATCHES (2 HEARD)");
+    CHECK_STR_EQ(wbr_state(), "NO PRINTER FILE FITS (2 HEARD): SEE UPDATES");
     ui_text_set_language(UI_LANG_DE);
-    CHECK_STR_EQ(wbr_state(), "KEINE DRUCKERDATEI PASST (2 GEHÖRT)");
+    CHECK_STR_EQ(wbr_state(), "KEINE DRUCKERDATEI PASST (2 GEHÖRT): SIEHE UPDATES");
     ui_text_set_language(UI_LANG_EN);
     /* Nothing heard: NONE FOUND as for every device. */
     v.heard = 0u;

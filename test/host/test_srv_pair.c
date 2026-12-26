@@ -339,25 +339,30 @@ TEST_CASE(the_nodes_arm_why_reaches_the_pair_and_the_band_names_it)
     frame(&g, RCNODE_SRV_SAFE, RCNODE_SF_ACCEPTED, 0u);
     srv_pair_node(&g.c, g.now, &n);
     CHECK_EQ(n.arm_why, 0u);                    /* an older node: byte 25 is 0 */
-    /* A reason of each code has a text of its own; the rest the generic one. */
+    /* A card the node ended with ARM failed names each code's reason by a
+     * text of its own. */
     ui_text_id_t seen[RCNODE_ARMWHY_MAX + 1u];
     for (uint8_t w = RCNODE_ARMWHY_NO_PANEL; w <= RCNODE_ARMWHY_MAX; ++w) {
-        const ui_text_id_t t = srv_pair_err_text_why(PAIR_ERR_ARM_FAILED, w);
-        CHECK(t != srv_pair_err_text(PAIR_ERR_ARM_FAILED));
+        const ui_text_id_t t = srv_pair_why_text_arm(PAIR_CARD_END, w);
+        CHECK(t != srv_pair_why_text(PAIR_CARD_END));
         for (uint8_t k = RCNODE_ARMWHY_NO_PANEL; k < w; ++k) {
             CHECK(t != seen[k]);
         }
         seen[w] = t;
     }
+    /* An error latched the panel's STOP: a reason whose text asks for the
+     * next ARM gives way to the generic one. */
+    for (uint8_t w = RCNODE_ARMWHY_NO_PANEL; w <= RCNODE_ARMWHY_MAX; ++w) {
+        const bool own = w == RCNODE_ARMWHY_STOP || w == RCNODE_ARMWHY_NO_IOMCU
+                         || w == RCNODE_ARMWHY_ROLES
+                         || w == RCNODE_ARMWHY_NACK;
+        CHECK_EQ(srv_pair_err_text_why(PAIR_ERR_ARM_FAILED, w),
+                 own ? seen[w] : srv_pair_err_text(PAIR_ERR_ARM_FAILED));
+    }
     CHECK_EQ(srv_pair_err_text_why(PAIR_ERR_ARM_FAILED, 0u),
              srv_pair_err_text(PAIR_ERR_ARM_FAILED));
     CHECK_EQ(srv_pair_err_text_why(PAIR_ERR_ARM_FAILED, RCNODE_ARMWHY_MAX + 1u),
              srv_pair_err_text(PAIR_ERR_ARM_FAILED));
-    /* A card the node ended with ARM failed names the reason too. */
-    for (uint8_t w = RCNODE_ARMWHY_NO_PANEL; w <= RCNODE_ARMWHY_MAX; ++w) {
-        CHECK_EQ(srv_pair_why_text_arm(PAIR_CARD_END, w),
-                 srv_pair_err_text_why(PAIR_ERR_ARM_FAILED, w));
-    }
     CHECK_EQ(srv_pair_why_text_arm(PAIR_CARD_END, 0u),
              srv_pair_why_text(PAIR_CARD_END));
     CHECK_EQ(srv_pair_why_text_arm(PAIR_CARD_END, RCNODE_ARMWHY_MAX + 1u),

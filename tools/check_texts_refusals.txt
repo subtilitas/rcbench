@@ -1,0 +1,92 @@
+# The texts that say something is refused, failed or not possible and name
+# no action.  One a line: the key, or the start of keys with a "*", a tab
+# and the reason.  "with KEY" at the start of a reason names the text shown
+# with it, which has the way out.  tools/check_texts.py --check fails on a
+# text that is not here and on an entry no text needs.
+#
+# The way out is in the text shown with it.
+CU_Q_WHAT	with ALERT_ARM_CU: what the hold does; the refusal itself names the wait
+CU_P_NOTE_OFF	with ALERT_ARM_CU: the same during the update
+EW_FE_*	with EW_FILE_REFUSED_WHY: the cause inside its sentence
+HP_UNSAFE	with HP_UNSAFE_2: the message's second line
+KP_M_SESSION_ENDED	with KP_M_SESSION_ENDED_2: the message's second line
+KP_M_BACKUP_OTHER	with KP_M_BACKUP_OTHER_2: the message's second line
+KP_ST_NO_PAGE	with KP_NO_PAGE_2: the second line
+KP_M_READ_ONLY	with KP_M_READ_ONLY_2: the message's second line
+KP_S_LOCKED	with KP_S_LOCKED_2: the message's second line
+KP_S_TORN	with KP_M_DO_NOT_USE: the message's second line
+SV_REFUSED_1	with SV_REFUSED_2: the first half of one sentence
+UPD_REL_*	with UPD_FAIL_UNEXPECTED: the cause on its second line, brackets for a developer
+UPD_FETCH_IN_RAM_NOSIG	with UPS_NONE: UPS_NONE or UPS_BAD fills its %s
+UPD_FETCH_NOSIG_NOTE	with UPS_NONE: the band's short form of the dialog's text
+UPS_HEAD	with UPS_NONE: the dialog's title
+PB_UNSAVED_TITLE	with PB_LOST: the dialog's title over its two buttons
+#
+# The panel acts by itself; there is nothing to do.
+ALERT_C6_RETRY	the panel restarts itself without Bluetooth
+ALERT_SWEEP_RESUME_*	the sweep starts from the beginning by itself
+IOM_SAVE_WAIT	the fetch goes on by itself when the IOmcu is back
+WF_Q_NOTE_2	the outputs come back with the link by themselves
+EW_CARD_BUSY	WRITE goes on by itself with the card's answer
+HP_BAD_ANSWER	the bench reads the value again by itself
+UPD_STOP_INSTALL	the installation goes on and restarts the panel
+#
+# Results and notes: what a run or a file holds, no refusal to answer.
+BA_WHAT_2	the question's reason; YES and NO are its answers
+EA_ALL_OR_NONE	what the choice does, over its buttons
+ED_Q_LEAVE	a question with its two buttons
+EW_BACK_FIRST	"First: %s" holds the step to do
+EW_DELETE_2	what the deletion does, over its hold
+EW_NO_BACKUP_2	what a write without a backup does, over its hold
+HP_LEAVE_RAW	a count in the question to leave
+HP_LOAD_SKIPPED*	a count beside the loaded file
+KP_FILE_UNTYPED*	how the loaded file's values are checked
+KP_FS_NOTE_2	explains the fail-safe setting
+KP_LEAVE_CHANGES	what leaving does, over its buttons
+KP_NO_FILE_3	what is lost at the end of the session, over its buttons
+KP_STATE_PWM_AS_IS	what the port does now
+LOG_TOO_LONG	a count under the open file; the rest of it shows
+PB_COUNTS_*	the counts of a batch
+PBW_*	why a servo of the batch ended; PBC_* on the next line has the way out
+PB_MK_NONE_HOW	what the choice does
+PNP_ASK_*	what the read may do to the other ports, over its buttons
+PS_X_ABOUT	why two results have no comparison; the older one stays as it is
+SBK_RESULT_DONE	a count over the list of the values that did not load
+SET_SERVO_*	the help of a limit
+SET_TONE_F_MIN	the help of a setting
+SNT_REP_*	a line of the test report
+SNT_RULE_*	a line of the test report
+SOR_*	names the stored values the screen offers
+SP_TONE_HEAD	the head of the tone counters
+SV_LIM_LEFT_AS	the result of the person's own choice
+SV_LIM_NO_SIDE	a line of the run's result
+SV_LIM_NO_WORD	a line of the run's result
+SV_LIM_SEARCH_NOTE	what SEARCH ONLY does
+SV_LIM_UNREAD	the pulses the search used
+SV_RUN_WARN_FAMILY	what the run does after its read, over its hold
+UPD_DEVS_NOTE	explains the update; the way is in it
+UPD_PRN_BAND_DONE	the counts of a download
+UPD_PRN_DONE	the counts of a download
+YG_LEAVE_EDITS	the head of the list of edits, over its buttons
+YG_NOTE_POLES	how a setting is shown
+YG_NOTE_RAW	how a setting is shown
+ALERT_CU_FAILED	the reason in its %s has the way out
+ALERT_C6_FAILED	the reason in its %s has the way out
+ALERT_DEV_FAILED	the reason in its %s has the way out
+SNR_ALERT	the reason in its %s has the way out
+EW_MSG_ABORTED	the result of the person's own ABORT
+HP_FIND_HALT	the result of the person's own tap
+HP_FIND_TIME	the result of a search
+IOM_ABOUT	explains the image, no refusal
+KP_FILE_STAY*	a count beside the loaded file
+KP_HIDDEN_UNKNOWN	names what a restore writes
+KP_LOCKED_SKIPPED*	a count beside the loaded file
+KP_STAY*	a count beside the values to write
+SET_KST_EXPERT	the help of a setting
+SET_SCREEN_ROT	the help of a setting
+SV_KST_EXPERT_NOTE	how the switch works
+#
+# Values of a servo the bench shows and does not write.
+HP_E_RO	the bench has no write for this value
+KP_LOCKED_NOTE	the bench has no write for this value
+KP_M_EDIT_LOCKED	the bench has no write for this value

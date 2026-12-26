@@ -127,7 +127,7 @@ void hpn_page_leave(void)
 void hpn_page_release(void)
 {
     char line[HITEC_PANEL_LINE];
-    char port[16];
+    char port[32];
 
     port_name_session(hpn_session_place(), PORT_NAME_SHORT, port, sizeof(port));
     hpn_page_open(W_RELEASE, false, TR(HP_RELEASE),  TR(HP_HOLD_RELEASE), TX_HOLD_HINT_RELEASE);

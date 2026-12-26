@@ -30,6 +30,24 @@ history is in git.
 - MOTOR & ESC names the figure beside the poll rate as what it is, `CAN ERROR LEVEL 12`: the IOmcu's CAN
   receive and transmit error counters added together, which fall again with good frames. It read `ERR 12`,
   like a count ([The plot covers one run](docs/Screens.md#the-plot-covers-one-run)).
+- A refusal says what happened and what to do now, on the panel, on its web pages, in the alert band and on
+  the nodes' screens: `Wi-Fi could not start: NOT ENOUGH INTERNAL RAM.` reads `Wi-Fi could not start, too little
+  memory is free. Restart the panel.` 1069 texts changed in English and German. Codes and register names stand
+  at the end in brackets. Three causes have a text of their own: PROG 5V that is not read, a pass-through with
+  an IOmcu before 4.55, and a full card at a servo test, each with its way out
+  ([Refusals](docs/Language.md#refusals)). An error of the servo node, which latches the panel's STOP, asks for
+  STOP and its 2s hold before ARM. An `UNSAFE` refusal on the receiver, ESC WIRE and YGE pages tells a missing
+  heartbeat from a stop that still stands, and a failed upload on the web page names its cause.
+  `tools/check_texts.py --check` fails on a refusal without an action in either language that has no reason in
+  `tools/check_texts_refusals.txt`, and on a buffer shorter than a text written into it.
+- ABOUT shows its line for an IOmcu that has not answered whole (it ended after 23 bytes), and so does the
+  UPDATES guide for the label of the C6 radio's key (31 bytes).
+- The TEST tab of the servo node shows the reason a run ended with whole: the line ended after 47 bytes.
+- After the panel's own IOmcu refuses ARM in a run with a servo node, the band asks for STOP and its 2s hold
+  first, without which the node's ARM is refused. A PLANE batch step held back by a setting in use names it.
+- The TEST tab of the servo node reads `ARMING THE SERVO NODE` while a paired node takes the panel's hold,
+  and asks for a hold on the node only while the node shows its card. After a stop, `RAIL ON` or a port's `ON`
+  is named as enough.
 - A port carries the name of the connector its plug goes into, the same on SERVO, KST, HITEC, ESC, RECEIVER,
   OUTPUTS, LAYOUT, the READY cards, the footer and the alerts. On the rbmod carrier that is the connector and
   the position the board prints: PORT's list reads `J2 SERVO OUTPUTS` and `J1-1 PROG PORT` to

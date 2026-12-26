@@ -75,7 +75,10 @@ bool pb_steep(void)
 
 /** @brief The axis a position without a direction starts with: the last one
  *         learned on this plane, else the setting's.  The first move shows the
- *         hinge line, and the angle is about that from there on. */
+ *         hinge line, and the angle is about that from there on.
+ * @param p The plane.
+ * @return The axis, 0 for X or 1 for Y
+ */
 static uint8_t axis_guess(const plane_t *p)
 {
     uint8_t axis = (uint8_t)settings_get_int(SET_NOD_AXIS);
@@ -85,14 +88,26 @@ static uint8_t axis_guess(const plane_t *p)
     return axis;
 }
 
-/** @brief The family a run asks for: the one a person chose, else read. */
+/**
+ * @brief The family a run asks for: the one a person chose, else read.
+ * @param r The position's row of the batch.
+ * @return The programmer's family; SERVO_RUN_FAMILY_READ to read it from the
+ *         servo
+ */
 static uint8_t family_of(const plane_row_t *r)
 {
     return (r->maker != (uint8_t)PLANE_MAKER_NONE && !r->ident.known)
                ? (uint8_t)(r->maker - 1u) : SERVO_RUN_FAMILY_READ;
 }
 
-/** @brief RUDDER AUTO's part: the goals, the axis and the first move. */
+/**
+ * @brief RUDDER AUTO's part: the goals, the axis and the first move.
+ * @param c   The configuration to fill; the goals, tolerance, length and
+ *            angle source are set.
+ * @param p   The plane.
+ * @param key The position.
+ * @return false when the position's group has no goals
+ */
 static bool cfg_rauto(servo_run_cfg_t *c, const plane_t *p, plane_key_t key)
 {
     plane_goals_t g;
@@ -126,7 +141,10 @@ static bool cfg_rauto(servo_run_cfg_t *c, const plane_t *p, plane_key_t key)
 }
 
 /** @brief The configuration of the step's run.  @return false for one it
- *         cannot be made for: a READY row says why. */
+ *         cannot be made for: a READY row says why.
+ * @param c      Receives the configuration.
+ * @param center true for a CENTER step, false for the run itself.
+ */
 static bool make_cfg(servo_run_cfg_t *c, bool center)
 {
     const plane_t *p = plane_ctl_plane();
@@ -399,7 +417,7 @@ static void way_row(void)
         return;
     }
     const servo_run_profile_t f = pb_profile(plane_ctl_batch()->pulses);
-    char buf[16];
+    char buf[32];
     (void)snprintf(r->value, sizeof(r->value), "%uus: %s", (unsigned)f.min_us,
                    pb_label(PLANE_C_WAY, l->at_1000us, buf, sizeof(buf)));
 }
@@ -564,7 +582,15 @@ static void refused_row(void)
 {
     const bool busy = pb.set_err == (uint8_t)SERVO_RUN_CFG_ARMED
                       || pb.set_err == (uint8_t)SERVO_RUN_CFG_BUSY;
-    pb_check_t *r = pb_check("RUN", busy ? TR(PB_BUSY) : TR(PB_HELD), true);
+    char why[PB_WHY_SIZE];
+    if (pb.set_err == (uint8_t)SERVO_RUN_CFG_HELD) {
+        (void)snprintf(why, sizeof(why), TR(PB_SET_HELD),
+                       ui_setting_label(servo_run_cfg_held()));
+    } else {
+        (void)snprintf(why, sizeof(why), "%s",
+                       busy ? TR(PB_BUSY) : TR(PB_HELD));
+    }
+    pb_check_t *r = pb_check("RUN", why, true);
     (void)snprintf(r->value, sizeof(r->value), TR(PB_T_REFUSED),
                    (unsigned)pb.set_err);
 }

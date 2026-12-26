@@ -94,7 +94,7 @@ TEST_CASE(the_s_bus_heading_says_an_old_iomcu_sends_futaba_whatever_the_scale_ro
     CHECK(strstr(line, "7 frames") != NULL);
     servo_screen_set_sbus_scale_old(true);
     head.custom->value_text(line, sizeof(line));
-    CHECK(strstr(line, "BEFORE 4.56") != NULL);
+    CHECK(strstr(line, "4.56") != NULL);
     CHECK(strstr(line, "FUTABA") != NULL);
     CHECK(strstr(line, "frames") == NULL);
     servo_screen_set_sbus_scale_old(false);
@@ -187,8 +187,8 @@ TEST_CASE(the_heading_line_names_the_rate_and_the_frames_in_both_languages)
                                     : "143Hz  65535 Rahmen  2 nicht gesendet");
         servo_screen_set_sbus_scale_old(true);
         c->value_text(line, sizeof(line));
-        CHECK_STR_EQ(line, (l == 0) ? "IOMCU BEFORE 4.56 SENDS FUTABA ONLY"
-                                    : "IOMCU VOR 4.56 SENDET NUR FUTABA");
+        CHECK_STR_EQ(line, (l == 0) ? "FUTABA SCALE ONLY: UPDATE THE IOMCU (4.56) FOR MORE"
+                                    : "NUR FUTABA-SKALA: AKTUALISIERE DEN IOMCU (4.56) FÜR MEHR");
         servo_screen_set_sbus_scale_old(false);
         servo_screen_set_sbus_counts(false, 0u, 0u);
     }

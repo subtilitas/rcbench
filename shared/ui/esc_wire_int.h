@@ -108,7 +108,7 @@ enum {
 /** @brief Lines of a hold page at most. */
 #define EWP_PAGE_LINES 14
 /** @brief Cells of a line at most, with the terminator. */
-#define EWP_LINE 101
+#define EWP_LINE 121
 /** @brief What a press is on. */
 enum {
     EWP_P_NONE = 0,      /**< nothing */

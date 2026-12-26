@@ -169,7 +169,7 @@ TEST_CASE(prog_port_ticked_on_outputs_opens_the_runs_on_every_port)
             run_fresh(k);
             run_up(k_fn[i]);
             snprintf(want, sizeof want, "NODE S%u: THE RUN NEEDS PROG PORT ON "
-                     "ITS PIN, TICK IT ON OUTPUTS", k);
+                     "ITS PIN. TICK IT ON OUTPUTS", k);
             CHECK_STR_EQ(why_of(k_fn[i]), want);
 
             run_fresh(k);

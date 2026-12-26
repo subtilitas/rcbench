@@ -196,7 +196,7 @@ servo_note_t svs_rate_note(char *l1, char *l2, size_t n)
     if (port_ref_node(servo_node_target(), &node)) {
         /* A node port runs at its own rate: the bench's outputs and the
          * setting say nothing of it. */
-        char name[16];
+        char name[32];
         const uint16_t hz = nr_rate_hz(0u);
         (void)port_ref_compact(&node, name, sizeof(name));
         if (hz != 0u) {

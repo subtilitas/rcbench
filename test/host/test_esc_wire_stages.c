@@ -122,7 +122,7 @@ TEST_CASE(a_voltage_too_close_to_the_source_says_so)
     bench_run(2000u);
     CHECK_EQ(esc_wire_panel_stage(), ESC_WIRE_PIN_HELD);
     CHECK_STR_EQ(esc_wire_panel_message(), TR(EW_REF_RANGE));
-    CHECK(strstr(esc_wire_panel_message(), "source") != NULL);
+    CHECK(strstr(esc_wire_panel_message(), "lower VOLTAGE") != NULL);
     CHECK(!g.v.asked_on);
 }
 

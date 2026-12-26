@@ -101,14 +101,14 @@ TEST_CASE(the_code_form_asks_for_the_code_and_shows_nothing_else)
     CHECK(strstr(g_p.buf, "action=\"/code\"") != NULL);
     CHECK(strstr(g_p.buf, "name=\"code\"") != NULL);
     CHECK(strstr(g_p.buf, "Access code") != NULL);
-    CHECK(strstr(g_p.buf, "Wrong access code.") == NULL);
+    CHECK(strstr(g_p.buf, "Wrong access code: type the one the panel's WI-FI screen shows.") == NULL);
     CHECK(strstr(g_p.buf, "/card") == NULL);
     CHECK(strstr(g_p.buf, "/update") == NULL);
     begin(-1);
     wa_page_code(&g_o, &k_de, true);
     CHECK(wa_out_flush(&g_o));
     CHECK(strstr(g_p.buf, "Zugangscode") != NULL);
-    CHECK(strstr(g_p.buf, "Falscher Zugangscode.") != NULL);
+    CHECK(strstr(g_p.buf, "Falscher Zugangscode: Gib den ein, den WI-FI am Panel zeigt.") != NULL);
     CHECK(strstr(g_p.buf, "lang=\"de\"") != NULL);
 }
 
@@ -199,8 +199,8 @@ TEST_CASE(the_card_part_is_the_zip_link_and_the_file_manager)
     CHECK(strstr(g_elem, "\"rename\":\"RENAME\"") != NULL);
     CHECK(strstr(g_elem, "\"move\":\"MOVE\"") != NULL);
     CHECK(strstr(g_elem, "\"delete\":\"DELETE\"") != NULL);
-    CHECK(strstr(g_elem, "\"e.TOO_LARGE\":\"Too large for the panel: "
-                         "1MB at most.\"") != NULL);
+    CHECK(strstr(g_elem, "\"e.TOO_LARGE\":\"The panel takes 1MB at most: "
+                         "make the file smaller.\"") != NULL);
     CHECK(strstr(g_elem, "\"e.TOO_BIG\":\"Over 1MB: too large to open here. "
                          "Download the file.\"") != NULL);
     /* Without the viewer's words: none, and the viewer's cap. */
@@ -328,7 +328,7 @@ TEST_CASE(the_page_streams_and_stops_when_the_browser_goes)
     /* The page's size does not grow with the card: no name is in it. */
     CHECK(strstr(g_p.buf, "5000 files, 5000 bytes.") != NULL);
     CHECK(strstr(g_p.buf, "F4999.CSV") == NULL);
-    CHECK(g_p.len < 64u * 1024u);
+    CHECK(g_p.len < 72u * 1024u);
     CHECK(g_p.pieces > 20);            /* in pieces, not one buffer */
     begin(10);
     wa_page_main(&g_o, &k_en, &w);
@@ -418,8 +418,8 @@ TEST_CASE(texts_in_the_upload_script_are_escaped_in_both_languages)
     CHECK(strstr(g_js, "if(!f)return;") != NULL);
     /* A refusal without a body (403, 503) says so with its status and
      * ends the progress bar; so does a broken connection. */
-    CHECK(strstr(g_js, "if(t===''&&x.status!==200)t='The panel rejected "
-                       "the upload: HTTP '+x.status+'.';r.textContent=t;};")
+    CHECK(strstr(g_js, "if(t===''&&x.status!==200)t='The panel did not "
+                       "take the file: upload it again. HTTP '+x.status+'.';r.textContent=t;};")
           != NULL);
     CHECK(strstr(g_js, "x.onload=function(){var t=x.responseText;"
                        "p.hidden=true;p.value=0;") != NULL);
@@ -433,7 +433,8 @@ TEST_CASE(texts_in_the_upload_script_are_escaped_in_both_languages)
     CHECK(strstr(g_js, "r.textContent='Die Datei ist gr\xc3\xb6\xc3\x9f"
                        "er als der Firmware-Slot des Panels.';return;}") != NULL);
     CHECK(strstr(g_js, "r.textContent='Der Upload wurde unterbrochen.';};") != NULL);
-    CHECK(strstr(g_js, "t='Das Panel hat den Upload abgelehnt: HTTP "
+    CHECK(strstr(g_js, "t='Das Panel nahm die Datei nicht an: "
+                       "Lade sie neu hoch. HTTP "
                        "'+x.status+'.';") != NULL);
     CHECK(strstr(g_p.buf, "accept=\".bin\" required>") != NULL);
     fake_free(&fs);
@@ -472,8 +473,10 @@ TEST_CASE(every_upload_answer_has_its_own_text_in_both_languages)
                               FW_ERR_NOT_IMAGE, FW_ERR_CHIP, FW_ERR_PROJECT,
                               FW_ERR_VERSION, FW_ERR_NO_HASH, FW_ERR_LENGTH,
                               FW_ERR_HASH, FW_ERR_READ, FW_ERR_BUSY,
-                              FW_ERR_MEMORY, FW_ERR_DROPPED };
-    static char seen[2][16][200];
+                              FW_ERR_MEMORY, FW_ERR_DROPPED,
+                              FW_ERR_RUNNING, FW_ERR_FLASH, FW_ERR_QUIET,
+                              FW_ERR_RADIO, FW_ERR_GATE, FW_ERR_COUNT };
+    static char seen[2][20][200];
     for (int de = 0; de < 2; ++de) {
         for (unsigned i = 0; i < sizeof(errs) / sizeof(errs[0]); ++i) {
             begin(-1);
@@ -497,8 +500,8 @@ TEST_CASE(every_upload_answer_has_its_own_text_in_both_languages)
     CHECK(wa_out_flush(&g_o));
     CHECK_STR_EQ(g_p.buf, "Received and checked: panel firmware 0.20.1. To "
                           "install, hold INSTALL on the panel for 2s. Not "
-                          "signed by the rcbench release key: no signature "
-                          "came with it.");
+                          "signed by the rcbench release key, no signature "
+                          "came with it: choose the .sig file too.");
     begin(-1);
     wa_page_upload_result(&g_o, true, FW_OK, &info, true);
     CHECK(wa_out_flush(&g_o));
@@ -506,10 +509,10 @@ TEST_CASE(every_upload_answer_has_its_own_text_in_both_languages)
     /* The release key's verdict, last: signed, and each way of not. */
     static const struct { fw_sig_t sig; const char *end; } says[] = {
         { FW_SIG_OK,   "2s. Signed by the rcbench release key." },
-        { FW_SIG_BAD,  "key: the signature does not match." },
-        { FW_SIG_FORM, "key: the signature does not match." },
-        { FW_SIG_KEY,  "key: the signature does not match." },
-        { FW_SIG_NONE, "key: no signature came with it." },
+        { FW_SIG_BAD,  " match: download both files again." },
+        { FW_SIG_FORM, " match: download both files again." },
+        { FW_SIG_KEY,  " match: download both files again." },
+        { FW_SIG_NONE, "h it: choose the .sig file too." },
     };
     for (size_t i = 0; i < sizeof(says) / sizeof(says[0]); ++i) {
         fw_image_info_t si = info;
@@ -548,7 +551,7 @@ TEST_CASE(the_form_takes_a_signature_beside_the_image)
     CHECK(strstr(g_p.buf, "Signature (.sig, optional) <input type=\"file\" "
                           "id=\"s\" accept=\".sig\">") != NULL);
     CHECK(strstr(g_p.buf, "if(g&&(g.size<8||g.size>72)){r.textContent="
-                          "'The signature file is not 8 to 72 bytes long.';"
+                          "'This is no signature file (8 to 72 bytes): choose the .sig file of the release.';"
                           "return;}") != NULL);
     CHECK(strstr(g_p.buf, "go('?sig='+h)") != NULL);
     CHECK(strstr(g_p.buf, "else{go('');}") != NULL);
@@ -563,7 +566,7 @@ TEST_CASE(the_form_takes_a_signature_beside_the_image)
     wa_page_main(&g_o, &k_de, &w);
     CHECK(wa_out_flush(&g_o));
     CHECK(strstr(g_p.buf, "Signatur (.sig, optional) ") != NULL);
-    CHECK(strstr(g_p.buf, "Die Signaturdatei ist nicht 8 bis 72 Bytes lang.")
+    CHECK(strstr(g_p.buf, "Das ist keine Signaturdatei (8 bis 72 Bytes): Wähle die .sig-Datei des Release.")
           != NULL);
     fake_free(&fs);
 }

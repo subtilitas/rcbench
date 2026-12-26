@@ -763,7 +763,7 @@ Ein C6-1.47-Modul im Einsatz, mit der Firmware, die es hat:
 | Teil | Verhalten |
 | --- | --- |
 | die Rollen POWER und ANGLE | gebunden und gelesen; MODULROLLE wechselt zwischen den beiden |
-| UPDATES, die Zeile des Leistungsmoduls | `KEINE FIRMWARE`; ein Tippen zeigt `Dieses Release enthält keine Firmware für dieses Gerät.` |
+| UPDATES, die Zeile des Leistungsmoduls | `KEINE FIRMWARE`; ein Tippen zeigt `Dieses Release hat keine Firmware für dieses Gerät: Suche nach einem neueren.` |
 | eine Update-Datei eines anderen Boards | vom Panel vor dem ersten Byte und vom Modul abgelehnt |
 | die Board-Prüfung des Web-Flashers | `die Firmware eines anderen Geräts: C6-1.47-Modul (eingestellt)` |
 
@@ -825,7 +825,7 @@ Panels. Das Auswuchtmodul ist der vierte Client, Owner 3
   Band nennt sie. Eine Bindung, abgelehnt, weil zuerst eine Suche startete,
   zeigt `SUCHE LÄUFT: DAS MODUL NACH DEM ENDE WÄHLEN`, eine, abgelehnt,
   weil sich die Liste änderte,
-  `MODUL NICHT GEBUNDEN: LISTE GEÄNDERT, ERNEUT WÄHLEN`, und die Konsole
+  `MODUL NICHT GEBUNDEN, LISTE GEÄNDERT: WÄHLE ES ERNEUT`, und die Konsole
   schreibt `node: bind of n refused` (`bal:` beim Auswuchtmodul). Eine
   Suche, abgelehnt, während ein ARM wartet, zeigt den ARMED-Text, eine,
   abgelehnt, während eine andere läuft,
@@ -902,9 +902,7 @@ und das Panel zählt aus den Messwerten, solange sie fehlen.
 
 **Das Schalten auf ARMED.** Mit NODE wird ein ARM von MOTOR & ESC oder ESC
 STICK, deren Läufe BENCH lesen, abgelehnt, solange Leistungsmodul AUS ist
-oder in den letzten 100ms kein Messwert kam. Das Band zeigt `ARMED
-gesperrt: Leistungsmodul sendet nicht. INA228-Quelle WIRED oder Modul
-verbinden.` Die Ablehnung steht bei den anderen Arm-Ablehnungen des Panels
+oder in den letzten 100ms kein Messwert kam. Das Band zeigt `Kein ARM: Leistungsmodul sendet nicht. Verbinde es oder stelle INA228-Quelle auf WIRED.` Die Ablehnung steht bei den anderen Arm-Ablehnungen des Panels
 (`cmd_judge()`), jeder Weg, der das Gas auf ARMED schaltet, trifft auf
 sie. Die ARMs von SERVO und OUTPUTS lesen keinen INA228 und werden für das
 Modul nicht abgelehnt.
@@ -918,7 +916,7 @@ Messsensors (`servo_gap.h`): ein Aussetzer bis 300ms wird überbrückt,
 einmal in 10s; ein längerer oder ein zweiter, der innerhalb von 10s nach
 dem Beginn des ersten beginnt, ist ein Fehler: SAFE und alle Ausgänge aus,
 mit
-`MESSWERTE DES LEISTUNGSMODULS BEI ARMED VERLOREN: AUF SAFE GESCHALTET, ALLE AUSGÄNGE AUS`
+`LEISTUNGSMODUL BEI ARMED VERLOREN: SAFE, ALLES AUS. HOLE ES NÄHER, DANN HALTE ARM`
 im Band. Bei WIRED beendet die Verbindung des Moduls nichts.
 
 Die Zeiten der Aussetzer sind die Verarbeitungszeiten der Task `blec`: ein
@@ -963,7 +961,7 @@ LEISTUNGSMODUL-FIRMWARE und AUSWUCHTMODUL-FIRMWARE
 Halten von 2s auf der Zeile beendet den eigenen Link des Moduls
 (`pnode_ctl_hold()`, `bal_ctl_hold()`); dieses Ende und die Rückkehr des
 Links zählen als kein Verlust, das Band zeigt also kein
-`LEISTUNGSMODUL VERLOREN`. Nach dem Update verbindet sich der Client des
+`LEISTUNGSMODUL VERLOREN: SCHALTE ES EIN ODER HOLE ES NÄHER`. Nach dem Update verbindet sich der Client des
 Moduls wieder aus den Werten von SETUP, und die Zeile liest die Version
 des Moduls aus seinem ersten STATUS-Paket auf der neuen Verbindung. Ein
 Auswuchtmodul, das installiert hat, gilt für die Auswucht-Läufe als
@@ -982,7 +980,7 @@ des Moduls nennt (`devimg_pnode_image()`, Feld `board` von INFO,
 | 3, rundes Modul 1.85 | `rcbench-node-ws185-<Version>.bin` | 6 | ESP32-S3, 0x0009 | 1.85-MODUL-FIRMWARE |
 | 5, 1.69-Modul | `rcbench-node-ws169-<Version>.bin` | 8 | ESP32-S3, 0x0009 | 1.69-MODUL-FIRMWARE |
 | noch keins gelesen | `rcbench-node-pwr-<Version>.bin` | 2 | ESP32-C6, 0x000D | LEISTUNGSMODUL-FIRMWARE |
-| jedes andere, darunter das eingestellte C6-1.47-Modul (4) | keins: `KEINE FIRMWARE`, ein Tippen zeigt `Dieses Release enthält keine Firmware für dieses Gerät.` | | | LEISTUNGSMODUL-FIRMWARE |
+| jedes andere, darunter das eingestellte C6-1.47-Modul (4) | keins: `KEINE FIRMWARE`, ein Tippen zeigt `Dieses Release hat keine Firmware für dieses Gerät: Suche nach einem neueren.` | | | LEISTUNGSMODUL-FIRMWARE |
 
 Das Panel behält das Board der gebundenen Adresse über das Ende eines
 Links, das eigene Halten des Links durch das Update und ein Wiederverbinden

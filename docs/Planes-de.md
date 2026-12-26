@@ -526,8 +526,7 @@ und wie sie zurückkommen: `VOR EINEM NEUEN LAUF IN KST ZURÜCKSPIELEN`. Ein sp�
 | DURCH FEHLER BEENDET, rot | der Prüfstand hat den Lauf beendet; die Position kommt am Ende nochmal |
 | GESTOPPT, NICHTS GESCHRIEBEN, gelb | kein Ergebnis; die Position kommt am Ende nochmal |
 
-Nach NUR SUCHEN sagt die Karte bei einem Servo ohne Programmierung `Werte des Servos nicht
-ausgelesen: Es antwortet nicht.`, und in der ÜBERSICHT steht SERVOWERTE mit
+Nach NUR SUCHEN sagt die Karte bei einem Servo ohne Programmierung `Werte des Servos nicht ausgelesen: Prüfe Kabel und Strom.`, und in der ÜBERSICHT steht SERVOWERTE mit
 `NICHT AUSGELESEN`. In `batch_NNN.csv` sind seine Zellen `family` und `model` leer. Die
 gefundenen Enden gelten trotzdem.
 

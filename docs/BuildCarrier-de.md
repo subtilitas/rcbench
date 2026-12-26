@@ -256,7 +256,7 @@ Mitte und GND unten.
 | Keine Kachel LAYOUT, Pins lassen sich ändern, PD mini TX und RX zeigen -1 | es läuft das Image für ein von Hand verdrahtetes Modul | `SITZT DAS MODUL AUF DEM RBMOD-CARRIER?` mit JA beantworten, oder `rcbench-iomcu-rbmod-install.uf2` laden ([Das generische Image auf dem Carrier](Carrier-de.md#das-generische-image-auf-dem-carrier)) |
 | `EINGANG 5.1V: BENÖTIGT 15V`, oder ein Servo an J1 antwortet nicht auf VERBINDEN | der Carrier bekommt 5V | DIP-Schalter von M6 auf 15V, eine Quelle mit 15V ([Die Eingangsversorgung](Carrier-de.md#die-eingangsversorgung)) |
 | Der PD mini bleibt offline | PD mini steht ab Werk auf AUS, oder TX und RX sind vertauscht | EIN, Baud AUTO, SPEICHERN; J6 Pin 2 und Pin 3 prüfen |
-| `INA3221 antwortet nicht unter 0x40. Ein Gerät antwortet unter 0x41.` | die Lötbrücke A0 von M5 ist offen | A0 nach GND schließen |
+| `INA3221 antwortet nicht unter 0x40, eines unter 0x41. Stelle diese Adresse auf SENSORS ein.` | die Lötbrücke A0 von M5 ist offen | A0 nach GND schließen |
 | Etwa 225kΩ zwischen VCC PD und VIN3+ | so vorgesehen: Kanal 3 misst den Ausgang von M7 | keine; miss VIN3+ gegen OUT+ von M7 |
 | Etwa 1,9kΩ zwischen +3,3V und GND | so vorgesehen | keine |
 | 5V an J1, während PROG 5V AUS ist | EN von M7 ist offen | EN verlöten; 2,2kΩ oder weniger nach GND messen |

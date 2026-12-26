@@ -93,7 +93,7 @@ Nimm den Propeller ab. Schließe nur Signal und Masse an: Ein BEC (Battery Elimi
 
 ### An einem Port des Servo Moduls
 
-Ein Eintrag `MODUL S<k>` führt die Sitzung am IOmcu des Servo Moduls durch den Seitentunnel ([Servo Modul](Nodes-servo-de.md#esc-programmierung-an-den-ports-des-moduls)). Die Zeile zeigt `MODUL S3`, in der Warnfarbe, solange CONNECT dort abgewiesen wird. CONNECT sendet dann nichts und nennt den Grund, zum Beispiel `MODUL S3: DAS SERVO MODUL IST NICHT SAFE`. Gründe: kein Tunnel zum Modul, der IOmcu des Moduls in 2500ms nicht gelesen, eine andere Platine als 4, kein ESC-Ziel auf dem Pin, ein BEC am Port, der STOP, die Bank ARMED, das Modul nicht SAFE, ein anderer Programmierer an einem Modulport. An einem Modulport nimmt SPANNUNG 0.80V bis 8.40V, den Bereich des Sollwerts der Schiene, und STROMBEGRENZUNG 0.05A bis 3.00A ohne Strombegrenzung des Panels; die Grenzen von SUPPLY gelten nur für die eigenen Ports des Panels. Nicht eingegebene Werte für VOLTAGE und CURRENT LIMIT folgen auf einem Modul-Port nicht dem Sollwert des Bildschirms SUPPLY: sie behalten ihre Werte, gehalten in diesen Bereichen. SWITCHED nimmt die Versorgung aus der Schiene des Moduls: eine andere Spannung als der Sollwert der Schiene wird abgewiesen, solange ein anderer Modulport an ist (`ESC MIT 7.40V SCHALTET S1, S9 AUS. SCHALTE SIE ERST AUS, ODER NIMM BY HAND`). Ein Tunnelfehler in einer Sitzung ist ein Fehler: jeder Ausgang geht an beiden IOmcus aus.
+Ein Eintrag `MODUL S<k>` führt die Sitzung am IOmcu des Servo Moduls durch den Seitentunnel ([Servo Modul](Nodes-servo-de.md#esc-programmierung-an-den-ports-des-moduls)). Die Zeile zeigt `MODUL S3`, in der Warnfarbe, solange CONNECT dort abgewiesen wird. CONNECT sendet dann nichts und nennt den Grund, zum Beispiel `MODUL S3: DAS SERVO MODUL IST ARMED. TIPPE ERST AUF DISARM`. Gründe: kein Tunnel zum Modul, der IOmcu des Moduls in 2500ms nicht gelesen, eine andere Platine als 4, kein ESC-Ziel auf dem Pin, ein BEC am Port, der STOP, die Bank ARMED, das Modul nicht SAFE, ein anderer Programmierer an einem Modulport. An einem Modulport nimmt SPANNUNG 0.80V bis 8.40V, den Bereich des Sollwerts der Schiene, und STROMBEGRENZUNG 0.05A bis 3.00A ohne Strombegrenzung des Panels; die Grenzen von SUPPLY gelten nur für die eigenen Ports des Panels. Nicht eingegebene Werte für VOLTAGE und CURRENT LIMIT folgen auf einem Modul-Port nicht dem Sollwert des Bildschirms SUPPLY: sie behalten ihre Werte, gehalten in diesen Bereichen. SWITCHED nimmt die Versorgung aus der Schiene des Moduls: eine andere Spannung als der Sollwert der Schiene wird abgewiesen, solange ein anderer Modulport an ist (`ESC MIT 7.40V SCHALTET S1, S9 AUS. SCHALTE SIE ERST AUS, ODER NIMM BY HAND`). Ein Tunnelfehler in einer Sitzung ist ein Fehler: jeder Ausgang geht an beiden IOmcus aus.
 
 ## Die Einstellungen
 
@@ -186,8 +186,8 @@ DATEI LÖSCHEN schaltet die Liste in den Löschmodus. Ein Tipp auf eine Datei ö
 Eine Datei, die nicht geladen wird, und ein Zurückspielen, das nicht startet, nennen den Grund in der Meldungszeile, mit einem Code und bei einer Datei mit der Zeile der Ablehnung:
 
 ```
-Datei abgelehnt, Code 15, Zeile 4: kein Feld und keine Zeile hat diesen Namen.
-Zurückspielen abgelehnt, Code 10: die Datei gehört zu einem ESC mit anderem Namen.
+Zeile 4: keine Einstellung hat diesen Namen. Wähle eine andere (Code 15).
+Nicht zurückgespielt: die Datei gehört zu einem anderen ESC. Wähle seine eigene. (Code 10)
 ```
 
 Eine abgelehnte Datei ändert nichts am Entwurf. Ein abgelehntes Zurückspielen sendet nichts an den ESC. Die Zeilennummer zählt ab 1; eine Ablehnung, die zu keiner Zeile gehört, hat keine.

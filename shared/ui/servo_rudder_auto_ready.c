@@ -18,7 +18,7 @@
  * port an input supply the PD mini reads low (prog5v_box_input_why()) is
  * the first check, red on the supply row as `INPUT 5.1V < 15V`.  The IMU's
  * yaw, in either ALGORITHM, is red on the ANGLE row as `YAW REFUSED`, the
- * tag of `IMU YAW REFUSED: HINGE ON X OR Y`, and a tap opens the list of
+ * tag of RA_IMU_YAW, and a tap opens the list of
  * the axes that resolve it (angle_fix_open()).  With ANGLE SOURCE NODE
  * the angle node not linked, its hinge too steep and not calibrated are
  * red on the ANGLE row, its cell low amber (servo_angle_node.c).  A red

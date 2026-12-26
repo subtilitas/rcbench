@@ -241,17 +241,17 @@ cells; the alert band and a tap on the row name the whole line
 | ARM | `REPORT STILL BEING WRITTEN` | `WRITING REPORT` | an automatic test or a limit run is under way, or its report is still going to the card |
 | PORT | `NO SERVO PWM PIN`, `PINS NOT READ` | the line | PORT on the bench's outputs with no output bound as SERVO PWM, or the binding not read yet: the PORT button's own words. Named before the meter: on the rbmod carrier a channel watches a rail, and the outputs are on a rail only once one is bound ([Carrier: The current monitor](Carrier.md#the-current-monitor)) |
 | PORT | `J1-1 SHARES PWM SLICE 0 WITH J2-4 (GPIO 1)` | `PWM SLICE IN USE` | PORT on J1-1 of the rbmod carrier while J2-4 carries a PWM output: the IOmcu takes no SERVO PWM on that port. ARM on LIVE is refused with the same line |
-| PORT | `PROG PORT 1 HAS NO PIN: SET ONE ON OUTPUTS`, `PROG PORT 1 IS NOT SET TO SERVO PWM: SEE OUTPUTS`, `PROG PORT 1: THE IOMCU REFUSES SERVO PWM ON IT` | `PORT WITHOUT A PIN`, `NOT ON SERVO PWM`, `REFUSED BY IOMCU` | the port as the IOmcu's PROG page reads: no pin or another function on a board wired by hand; on the carrier a SERVO PWM the IOmcu did not take. Not while a change of the port waits for its answer |
-| METER | `SERVO CURRENT METER (INA3221) NOT SET UP` | `NOT SET UP` | no channel of a fitted INA3221 watches the tester's target in SETUP > SENSORS, CH2 or CH3 watches it on an IOmcu older than 4.25, an IOmcu older than protocol 4.11, or a SENSE page that does not hold the set-up |
+| PORT | `PROG PORT 1 HAS NO PIN: SET ONE ON OUTPUTS`, `PROG PORT 1 IS NOT SET TO SERVO PWM: SEE OUTPUTS`, `PROG PORT 1 TAKES NO SERVO PWM: CHOOSE ANOTHER PORT` | `PORT WITHOUT A PIN`, `NOT ON SERVO PWM`, `REFUSED BY IOMCU` | the port as the IOmcu's PROG page reads: no pin or another function on a board wired by hand; on the carrier a SERVO PWM the IOmcu did not take. Not while a change of the port waits for its answer |
+| METER | `NO SERVO CURRENT METER: SET UP THE INA3221 ON SENSORS` | `NOT SET UP` | no channel of a fitted INA3221 watches the tester's target in SETUP > SENSORS, CH2 or CH3 watches it on an IOmcu older than 4.25, an IOmcu older than protocol 4.11, or a SENSE page that does not hold the set-up |
 | METER | `INA3221 OFFLINE` | the line | no link, the part not answering, or its reset count moved |
-| METER | `NO INA3221 MEASUREMENT WINDOWS YET` | `NO WINDOWS YET` | the INA3221 is not the servo rail's meter yet: its set-up held for less than 1000ms, or no window with current in the last 200ms |
+| METER | `NO READING FROM THE INA3221 YET: WAIT A MOMENT` | `NO WINDOWS YET` | the INA3221 is not the servo rail's meter yet: its set-up held for less than 1000ms, or no window with current in the last 200ms |
 | METER | `THE INA3221 IS BEING SET FOR THIS PORT, 3s AT MOST` | `BEING SET` | the target changed to another INA3221 channel less than 3s ago (500ms rest before the set-up is written, 2500ms for the part to answer), and the set-up is not held, the part does not answer or no window is there yet. After the 3s the row reads one of the lines above |
-| RAIL | `SERVO SUPPLY BELOW 3.0V OR NOT READ` | `BELOW 3.0V` | the last INA3221 window holds no rail voltage, or its mean is under 3.0V (`SERVO_LIMRUN_RAIL_MIN_MV`). An output that is off reads 0V, and a search there would find two free ends on a servo that never moved. 3.0V lies under the 4.8V servos are commonly specified from, so a single lithium cell's rail still starts; the voltage a given servo stops moving at is not measured. An arrow while SAFE where the hold's supply feeds the rail: the PROG 5V on the carrier's port, a PD mini whose output is off. An arrow in READ-BACK too, while the supply the steps switched on raises the rail |
-| PROGRAMMER | `LOCKED: SERVO PROGRAMMING USES THE PORT` | `SERVO PROGRAMMING` | PORT on PROG PORT and a programmer session holds the port. Named before PORT PWM: the session is why no pulse runs, whatever PORT PWM says |
+| RAIL | `SERVO SUPPLY BELOW 3.0V OR NOT READ: SWITCH IT ON` | `BELOW 3.0V` | the last INA3221 window holds no rail voltage, or its mean is under 3.0V (`SERVO_LIMRUN_RAIL_MIN_MV`). An output that is off reads 0V, and a search there would find two free ends on a servo that never moved. 3.0V lies under the 4.8V servos are commonly specified from, so a single lithium cell's rail still starts; the voltage a given servo stops moving at is not measured. An arrow while SAFE where the hold's supply feeds the rail: the PROG 5V on the carrier's port, a PD mini whose output is off. An arrow in READ-BACK too, while the supply the steps switched on raises the rail |
+| PROGRAMMER | `SERVO PROGRAMMING HOLDS THE PORT: LEAVE IT FIRST` | `SERVO PROGRAMMING` | PORT on PROG PORT and a programmer session holds the port. Named before PORT PWM: the session is why no pulse runs, whatever PORT PWM says |
 | PORT PWM | `PORT PWM OFF: DISARM, SWITCH IT ON IN OUTPUTS` | `PORT PWM OFF: DISARM` | PORT on PROG PORT with PORT PWM off, the bench ARMED |
 | PORT PWM | `PORT PWM OFF: SWITCH IT ON IN OUTPUTS` | `PORT PWM OFF` | the same while SAFE. Amber: the hold switches it on and saves it |
 | PORT PWM | `PORT PWM ON, WAITING FOR SAFE: DISARM, THEN ARM` | `WAITING FOR SAFE` | PORT on PROG PORT with PORT PWM on, no programmer holding the port, and its pulse still off. A pulse comes on only while SAFE, and the rbmod carrier's panel asks for it only with the PROG 5V on. Amber while SAFE: the read-back waits for it |
-| RANGE | `CENTER MUST BE BETWEEN PULSE MIN AND MAX` | `CENTER OUT OF RANGE` | PULSE CENTER is not between PULSE MIN and PULSE MAX |
+| RANGE | `SET PULSE CENTER BETWEEN PULSE MIN AND PULSE MAX` | `CENTER OUT OF RANGE` | PULSE CENTER is not between PULSE MIN and PULSE MAX |
 | PD MINI | `PD MINI: 5.0V OUTSIDE ITS LIMITS` | `5.0V OUTSIDE LIMITS` | a PD mini feeds the servo and SUPPLY's permitted set-point range, narrowed by its OUTPUT LIMITS, leaves out 5.0V. A tap on the row opens SUPPLY's settings at OUTPUT LIMITS |
 
 ### Programming the servo's travel limits
@@ -271,16 +271,16 @@ and the first state line names it.
 
 | Row | Line | Tag | Condition |
 | --- | --- | --- | --- |
-| PROGRAMMER | `PROGRAMMING: PORT IS NOT IN PWM MODE` | `NOT IN PWM MODE` | the programmer holds the port, or the port is not ready for a run |
+| PROGRAMMER | `A PROGRAMMER HOLDS THE PORT: TAP LEAVE THERE FIRST` | `NOT IN PWM MODE` | the programmer holds the port, or the port is not ready for a run |
 | PD MINI | `PROGRAMMING: PD MINI OUTPUT OFF` | `PD MINI OUTPUT OFF` | a PD mini answers with its output off on a rail fed from elsewhere: the read session would switch it on beside the supply that feeds the rail. On a rail under 3.0V it reads amber while SAFE, and the hold switches the PD mini on |
-| RAIL | `PROGRAMMING: SERVO RAIL BELOW 4.8V` | `BELOW 4.8V` | no PD mini answers, and the servo rail in the INA3221's last window is under 4.8V or not read |
+| RAIL | `TOO LITTLE TO PROGRAM: SET THE SERVO SUPPLY TO 4.8V+` | `BELOW 4.8V` | no PD mini answers, and the servo rail in the INA3221's last window is under 4.8V or not read |
 
 A KST or Chaservo servo applies written values after a power cycle
 ([the power cycle](ServoProgrammer.md#the-power-cycle)). The run can
 provide this through a PD mini or the carrier's programming-port 5V.
 Without either, SEARCH + PROGRAM and SERVO PULSES at 1000-2000 are
 unavailable. Choosing either shows
-`PROGRAMMING: NO PD MINI TO SWITCH THE SERVO OFF AND ON`, on its row
+`NO PD MINI TO SWITCH THE SERVO: SET ONE UP ON SUPPLY`, on its row
 `NO PD MINI`; the run only
 reads the servo and searches. Hitec D-series servos use their own restart
 after writing and do not require a switched supply for this step, as
@@ -311,20 +311,19 @@ LIMIT RUN and RUDDER AUTO program at 5.0V (`SERVO_LIMRUN_SUPPLY_MV`,
   run, after an end, an abort or an error alike; its output is off.
 - The read-back step waits for the PD mini's reading to hold 5.0V with its
   output on. A PD mini that does not answer with 5.0V fails it at 1000ms:
-  `PD MINI FAILED: NO READ-BACK IN 1000ms`, the run does not start, and
+  `PD MINI FAILED: NO ANSWER IN 1000ms. CHECK THE CAN CABLE, HOLD AGAIN`, the run does not start, and
   every output goes off.
 - The PD mini reads its output ON before the output has risen: on a D485HW
   the INA3221 read the rail at 0.10V, 2.48V and 4.99V in frames 100ms
   apart after it. The read-back gives the rail the same 1000ms to read
-  3.0V. A rail still under 3.0V at 1000ms fails the step: `PD MINI FAILED:
-  SERVO SUPPLY BELOW 3.0V OR NOT READ`, and every output goes off.
+  3.0V. A rail still under 3.0V at 1000ms fails the step: `PD MINI FAILED: SERVO SUPPLY BELOW 3.0V OR NOT READ: SWITCH IT ON`, and every output goes off.
 - A permitted set-point range that leaves out 5.0V (SUPPLY's, narrowed by
   its OUTPUT LIMITS) refuses the hold: PD MINI is red with `PD MINI: 5.0V
   OUTSIDE ITS LIMITS`, and a tap on the row opens SUPPLY's settings at
   OUTPUT LIMITS. With the PD mini's output on, SUPPLY opens on its live
   view and its alert band says why the list stays closed, as for TEST's
   caps button. Where SUPPLY takes no set point at
-  START, the first state line reads `PD MINI DID NOT TAKE 5.0V` and no
+  START, the first state line reads `THE PD MINI DID NOT TAKE 5.0V: CHECK ITS WIRES` and no
   step is taken.
 - The carrier's PROG 5V is a fixed 5V and has no set point.
 
@@ -352,8 +351,7 @@ at SUPPLY's SET A where a PD mini feeds the servo
 - The row takes no tap while a run or its start steps are under way, as
   TEST's other rows take none then; TEST's PD MINI row shows the limit the
   run started with. A programming port that holds the supply refuses the
-  keypad with `Servo programming holds the supply: set points and ON are
-  locked.`, SUPPLY's own refusal.
+  keypad with `Servo programming holds the supply: tap LEAVE there first.`, SUPPLY's own refusal.
 
 Without a PD mini feeding the servo, the external supply's own limit or the
 rbmod carrier's M7 limits the current. A run's session still asks the
@@ -361,7 +359,7 @@ programmers' Programming current (`SET_SERVO_PROG_I`), and the IOmcu
 stores it and applies nothing: it switches no supply it does not hold
 (`shared/outputs/kst_port.c`), and the carrier's PROG 5V takes no current
 limit (`firmware/iomcu/src/iomcu_kst.c`). CURRENT then reads `--`, locked
-with `No PD mini feeds the servo: its own supply limits it`, and the supply
+with `No PD mini feeds the servo: set the limit at its supply`, and the supply
 row shows no current. The KST and HITEC pages set Programming current for
 their own sessions.
 
@@ -637,12 +635,12 @@ What differs:
   table, which are not measured, and searches out to them: PULSE MIN and
   PULSE MAX must hold them, or HOLD 2s: ARM + START stays grey and RANGE
   red with
-  `HITEC: PULSE MIN/MAX MUST COVER 850-2150us` (CLASSIC: `900-2100us`),
+  `HITEC: SET PULSE MIN/MAX TO COVER 850-2150us` (CLASSIC: `900-2100us`),
   on the row `NEEDS 850-2150us`.
   TYPE WIDE, 800 to 2200us, holds both. SERVO PULSES is not shown.
 - CLASSIC without a PD mini or PROG 5V keeps the hold grey and the supply
   row red with
-  `Classic servos need a PD mini: the bench cycles the supply.`, on the
+  `Classic servos need a PD mini, as the bench must switch their supply: set one up on SUPPLY.`, on the
   row `NEEDS A PD MINI`.
 - The 2s hold of ARM + START is the consent CHECK THIS CHANGE asks for:
   the run's writes show no page, and each opens the write gate for itself
@@ -739,7 +737,7 @@ servo has power, from the readings (`shared/ui/servo_run_power.c`):
 | `SERVO POWER IS OFF` | what feeds the servo reads off |
 | `SWITCHING SERVO POWER OFF` | a supply the bench switches still reads on, in the first 2000ms after the end |
 | `SERVO HAS POWER: SWITCH ITS SUPPLY OFF`, in the warning colour | it reads on after that, or at once where the bench does not switch it: a supply from elsewhere, or an output switched on again |
-| `SERVO POWER NOT READ: IT MAY BE ON`, in the warning colour | a reading is missing: no INA3221 window of the servo rail in the last 1000ms, a PROG 5V not read, or a node that sends no frame |
+| `SERVO POWER NOT READ, IT MAY BE ON: CHECK SENSORS`, in the warning colour | a reading is missing: no INA3221 window of the servo rail in the last 1000ms, a PROG 5V not read, or a node that sends no frame |
 
 A PD mini and the PROG 5V are off where their output reads off and the
 INA3221 reads the rail under 3.0V. At 3.0V or more another supply feeds the
@@ -820,7 +818,7 @@ bench is SAFE and the supplies are off, because a flash write stops STOP and the
 trips for tens of milliseconds. A panel that loses its power between the first write
 and that moment has no record: the backup file on the card is what remains, and without a
 card the values are lost. A flash that does not take the record is reported in the
-band, `THE SERVO'S VALUES BEFORE THE RUN ARE NOT IN THE FLASH YET`, and tried again after 10s.
+band, `THE SERVO'S OLD VALUES ARE STILL BEING STORED: WAIT A MOMENT`, and tried again after 10s.
 
 ### Results
 
@@ -1455,8 +1453,7 @@ answers. A queue to the screen that overflows (above) is no gap either: no
 reading of the part went missing at the IOmcu. The report has the line
 `AS5600 gaps: N, longest Mms. ...` when N is more than 0, and the CSV's
 `angle gap (ms)` column the length of each gap that the run rode through.
-A run without AS5600 in use has no gaps. The band says `AS5600 is not
-responding at 0x36.` when the part stops answering and takes the line back
+A run without AS5600 in use has no gaps. The band says `The AS5600 does not answer at 0x36. Check its wires, or switch it off on SENSORS.` when the part stops answering and takes the line back
 with the first read that finds it answering, so a part whose contacts drop
 it once more while it is plugged in leaves no "not responding" over an
 encoder that answers.
@@ -1491,8 +1488,8 @@ refuses it, and a bench that leaves SAFE closes it. The code is
 | `AS5600: OFF IN SETUP` (refused, amber) | opens SETUP > SENSORS on the AS5600 entry; the home tag there comes back |
 | the bound sensor, `HC-06 00:0C:BF:08:19:29 P`, when the last scan did not list it | IMU ON when off, ANGLE SOURCE IMU, saved; the list closes |
 | each sensor of the last scan, `HC-06 00:0C:BF:08:19:29 P -50dBm`: the name (`NO NAME` without one) cut to 18 cells, the full address, its type (`P` public, `R` random), the RSSI (received signal strength) | binds it when it is not the bound one, IMU ON when off, ANGLE SOURCE IMU, saved; the list closes. While no bind is taken (no sync with the C6, the calibration running, the IMU off) every sensor but the bound one is refused: a tap names why in the alert band and changes nothing |
-| `NO IMU FOUND` (refused) after a scan that listed none, or `SCAN FAILED: CODE n` | names `NO SENSOR FOUND: IS IT ON, NO PHONE ON IT?` or the code in the alert band |
-| `NO OTHER IMU FOUND` (refused) after a scan that listed none while the bound sensor holds the link: a connected sensor does not advertise, and its row stays above | names `NO OTHER SENSOR FOUND: THE BOUND ONE IS LINKED` in the alert band |
+| `NO IMU FOUND` (refused) after a scan that listed none, or `SCAN FAILED: CODE n` | names `NO SENSOR FOUND: SWITCH IT ON, CLOSE THE PHONE'S APP` or the code in the alert band |
+| `NO OTHER IMU FOUND` (refused) after a scan that listed none while the bound sensor holds the link: a connected sensor does not advertise, and its row stays above | names `NO OTHER SENSOR FOUND: SWITCH THE OTHER ONE ON` in the alert band |
 | `SEARCH FOR IMU` | IMU ON when off, saved; the scan starts once Bluetooth LE runs. The list stays open: the entry reads `STARTING BLUETOOTH` while the start runs, `SCANNING: 10s` while the scan runs, then the sensors found or `NO IMU FOUND` stand in the list. Without sync with the C6 the entry is refused as `NO BLUETOOTH ON C6`, on a failed C6 as `C6 FAILED: RESTART` |
 | the bound angle node, `RUDDER L`, when the last node scan did not list it (ANGLE NODE ON only) | ANGLE SOURCE NODE, saved; the list closes |
 | each angle node of the last scan, `rcbench-ang-3A10 -52dBm`: the name (the address without one) cut to 20 cells and the RSSI; 3 at most, the bound one first wherever the scan lists it (ANGLE NODE ON only) | binds it when it is not the bound one, ANGLE SOURCE NODE, saved; the list closes. While a node scan runs every node but the bound one is refused: a tap names `A SCAN IS RUNNING: PICK THE NODE WHEN IT ENDS` |
@@ -2021,11 +2018,11 @@ tap on the row names the whole text in the alert band:
 
 | Row | Text | Tag |
 | --- | --- | --- |
-| PROG 5V | `PROG ports 5V: held by a programming port, or not read.` | `LOCKED` |
-| PD MINI | `Servo programming holds the supply: set points and ON are locked.`, the same for ESC programming | `SERVO PROGRAMMING`, `ESC PROGRAMMING` |
-| ANGLE | `ANGLE SOURCE: NO READING` | `NO READING` |
+| PROG 5V | `A programmer holds a PROG port and its 5V. Tap LEAVE there first.` | `LOCKED` |
+| PD MINI | `Servo programming holds the supply: tap LEAVE there first.`, the same for ESC programming | `SERVO PROGRAMMING`, `ESC PROGRAMMING` |
+| ANGLE | `NO ANGLE: CHECK THE SOURCE'S WIRES OR LINK` | `NO READING` |
 | ZERO | `SET ZERO WITH THE SURFACE AT NEUTRAL` | `ZERO NOT SET` |
-| ARM | `Cannot switch to ARMED: a port is in use by the servo programmer.`, the pin of the ESC programmer | `SERVO PROGRAMMING`, `ESC PROGRAMMING` |
+| ARM | `Cannot switch to ARMED: the servo programmer holds a port. Open it on SERVO, tap LEAVE.`, the pin of the ESC programmer | `SERVO PROGRAMMING`, `ESC PROGRAMMING` |
 | PORT | `PINS NOT READ`, in German `PINS NICHT AUSGELESEN`, 21 cells | the line; in German `NICHT AUSGELESEN` |
 
 ### SET V, SET A and the plot
@@ -2245,7 +2242,7 @@ the angle node).
 - On a Hitec servo (HITEC D SERIES, HITEC CLASSIC) MARGIN is 0%: the servo
   has no pulse registers, and the run sets LEFT END and RIGHT END only.
   With SERVO at a Hitec entry the card's MARGIN reads `MARGIN 0%`, drawn
-  dimmed; a tap names `MARGIN: KST/CHASERVO ONLY` in the alert band and
+  dimmed; a tap names `MARGIN ONLY WITH KST/CHASERVO: SET IT TO 0` in the alert band and
   opens no keypad. The OPTIONS list's MARGIN row reads 0% and is locked
   with `KST and Chaservo servos only`. The stored `rud_margin` stays as
   set and applies again with SERVO at KST/CHASERVO. The run aims 1000us
@@ -2255,20 +2252,19 @@ the angle node).
   within TOLERANCE of such a goal lies at least TOLERANCE from the zero
   and gives its side a direction. MARGIN does not count. With a smaller
   target the hold is refused before a part is switched, the left card's
-  first line and the alert band read `TARGETS MUST EXCEED 2 x TOLERANCE`, and
+  first line and the alert band read `RAISE THE TARGETS ABOVE 2 x TOLERANCE`, and
   READY's first line `1 MISSING: TAP TOLERANCE`. No READY row is red for it. TARGET 1.0° against TOLERANCE 0.5° is
   refused at every MARGIN; TOLERANCE 0.4° starts.
 - The READY card in the output card's place, 380 x 374px: one row per
   check of the start, 30px each, a
   [sign](Screens.md#the-signs-of-a-ready-row), the label and the state. A row's state holds 20 cells: a
   gate text longer than that shows a tag of its own, `YAW REFUSED` for
-  `IMU YAW REFUSED: HINGE ON X OR Y`, and the alert band and a tap on the
+  `IMU YAW DRIFTS: TURN IT, SET IMU AXIS X OR Y`, and the alert band and a tap on the
   row name the whole text. The tags are one table, `k_tags` in
   `shared/ui/servo_ready_tag.c`, for every READY card; `test_servo_ready_tags`
   and `test_servo_node_tags` hold every text that can reach a row to 20
   cells after its tag, in English and German. On a servo node port the tag
-  leaves the port's name out: `NODE NOT SAFE` for `NODE S1: THE SERVO NODE
-  IS NOT SAFE`. The port line is the PORT button's in 20 cells: `PORT 1
+  leaves the port's name out: `NODE NOT SAFE` for `NODE S1: THE SERVO NODE IS ARMED. DISARM FIRST`. The port line is the PORT button's in 20 cells: `PORT 1
   GPIO 13 PWM OFF` reads `PROG PORT 1 PWM OFF`, and SERVO PWM outputs name
   the pins that fit and the count of the rest. The supply row reads as LIMIT RUN's: PD MINI
   `ON 5.0V 2.00A` with SUPPLY's SET A where a PD mini feeds the servo. The
@@ -2325,22 +2321,19 @@ The start sequence, each step a state line and the hold's label:
 | FAILSAFE CLEAR | CLEAR to the IOmcu, where STATUS shows FAULT 01 and not FAULT 10 at the hold: the write ARM makes before it arms, with the bench SAFE ([Arm latch](Safety.md#arm-latch)). Shown as step 1 only then | FAULT 01 clear within 500ms; still set at 500ms fails the step |
 | 1 PORT PWM | PORT PWM ON, saved, where the target is a PROG PORT and the setting is OFF | at once |
 | 2 PROG 5V or PD MINI | PROG 5V ON on the rbmod carrier's port; the PD mini's OUTPUT ON where it feeds the servo, at SUPPLY's SET V and SET A, SET V the 5.0V START set | at once |
-| 3 READ-BACK | waits until PROG 5V or the PD mini's output reads back ON, the PD mini's reading at 5.0V, then PORT PWM's bit on the IOmcu (the panel sets it only while SAFE; the pulse itself runs only while ARMED), then for an INA3221 window that began after both. The rows are judged on that window. A rail read low (`SERVO SUPPLY BELOW 3.0V OR NOT READ`, `PROGRAMMING: SERVO RAIL BELOW 4.8V`) is judged on each later window until the 1000ms are up, as the supply's output rises after it reads ON; every other red row fails the step on the first | 1000ms from step 2 for all three; a part that does not read back fails the step, and so does one that reads back only after the 1000ms, or a rail still low at 1000ms |
+| 3 READ-BACK | waits until PROG 5V or the PD mini's output reads back ON, the PD mini's reading at 5.0V, then PORT PWM's bit on the IOmcu (the panel sets it only while SAFE; the pulse itself runs only while ARMED), then for an INA3221 window that began after both. The rows are judged on that window. A rail read low (`SERVO SUPPLY BELOW 3.0V OR NOT READ: SWITCH IT ON`, `TOO LITTLE TO PROGRAM: SET THE SERVO SUPPLY TO 4.8V+`) is judged on each later window until the 1000ms are up, as the supply's output rises after it reads ON; every other red row fails the step on the first | 1000ms from step 2 for all three; a part that does not read back fails the step, and so does one that reads back only after the 1000ms, or a rail still low at 1000ms |
 | 4 ARM | ARM, where the bench is SAFE | ARMED within 500ms; an ARMED read only after the 500ms fails the step |
 | 5 START | the run starts on the gate of the table below | at once |
 
 A part that reads ON already is not asked again: a bench set up by hand
 runs the same steps. A failed step names itself in the alert band and on
-the first line, `PROG 5V FAILED: NO READ-BACK IN 1000ms`, `ARM FAILED:
-NOT ARMED IN 500ms`, `FAILSAFE CLEAR FAILED: STILL LATCHED AFTER 500ms`,
-`Supply refused to switch on: IOmcu failsafe latched. Press STOP, then
-hold it 2s.` at once where a FAULT 01 read after the supply's ON refuses
-PROG 5V or the PD mini, `Supply refused to switch on: no heartbeat (FAULT
-10). Check stop button and heartbeat wire.` at once where FAULT 10 does, `<step> FAILED: <reason>` for a row that turns red on
+the first line, `PROG 5V FAILED: NO ANSWER IN 1000ms. CHECK THE CAN CABLE, HOLD AGAIN`, `ARM FAILED: NOT ARMED IN 500ms. HOLD AGAIN`, `FAILSAFE CLEAR FAILED: STILL STOPPED AFTER 500ms. PRESS STOP, THEN HOLD IT 2s`,
+`The supply stays off: the IOmcu is still stopped from before. Press STOP, then hold it 2s.` at once where a FAULT 01 read after the supply's ON refuses
+PROG 5V or the PD mini, `The supply stays off: no heartbeat (FAULT 10). Check stop button and heartbeat wire.` at once where FAULT 10 does, `<step> FAILED: <reason>` for a row that turns red on
 the way, `<step> FAILED: ERROR LIMIT` for an error of the bench by its site,
 `<step> FAILED: STOP` for a tap on the hold, a STOP or a touch
 loss. The failure's band goes when the screen is left. A red row names
-the step of its own part: a supply row names PROG 5V or PD MINI, `PROG 5V FAILED: PROGRAMMING: SERVO RAIL BELOW 4.8V` for a
+the step of its own part: a supply row names PROG 5V or PD MINI, `PROG 5V FAILED: TOO LITTLE TO PROGRAM: SET THE SERVO SUPPLY TO 4.8V+` for a
 rail that stays low for the read-back's 1000ms after the 5V reads back ON; PORT PWM's row names PORT
 PWM; ARM's names ARM. Every failure asks DISARM, PROG 5V OFF and the PD mini's OUTPUT OFF:
 the bench ends SAFE with every output off. Leaving RUDDER AUTO during the
@@ -2368,17 +2361,17 @@ while:
 | --- | --- | --- | --- |
 | PORT | PORT is the bench's outputs, or the output is otherwise not the programming port | `AUTO PROGRAMS A SERVO ON THE PROG PORT`. Named before the meter: on the rbmod carrier the outputs have no channel watching them until one is bound as SERVO PWM | `NO PROG PORT` |
 | METER | the meter is not set up for the servo's current, offline or without windows | the limit run's line | the limit run's tag |
-| PROGRAMMER | a programmer session holds the port, or the programmer is not in PWM | `LOCKED: SERVO PROGRAMMING USES THE PORT`, `PROGRAMMING: PORT IS NOT IN PWM MODE` | `SERVO PROGRAMMING`, `NOT IN PWM MODE` |
+| PROGRAMMER | a programmer session holds the port, or the programmer is not in PWM | `SERVO PROGRAMMING HOLDS THE PORT: LEAVE IT FIRST`, `A PROGRAMMER HOLDS THE PORT: TAP LEAVE THERE FIRST` | `SERVO PROGRAMMING`, `NOT IN PWM MODE` |
 | PROG 5V, PD MINI, SUPPLY | ARMED with the PROG 5V off, a port holding it; a rail under 4.8V without a PD mini; no PD mini or PROG 5V to cycle a KST/Chaservo or classic Hitec servo's supply; SUPPLY's permitted range leaving out the run's 5.0V | the limit run's line; `PD MINI: 5.0V OUTSIDE ITS LIMITS` for the range, where a tap on the row opens SUPPLY's settings at OUTPUT LIMITS. START sets the PD mini to 5.0V ([The run's 5.0V](#the-runs-50v)). PROG 5V is a fixed 5V and has no set point | the limit run's tag; `5.0V OUTSIDE LIMITS` |
 | PORT PWM | ARMED with the port's pulse off | `PORT PWM OFF: DISARM, SWITCH IT ON IN OUTPUTS`, `PORT PWM ON, WAITING FOR SAFE: DISARM, THEN ARM` | `PORT PWM OFF: DISARM`, `WAITING FOR SAFE` |
-| RANGE | PULSE MIN is above 1000us, PULSE MAX below 2000us, or PULSE CENTER is not strictly between 1000us and 2000us | `PULSE MIN TO MAX MUST INCLUDE 1000 TO 2000us` | `NEEDS 1000-2000us` |
+| RANGE | PULSE MIN is above 1000us, PULSE MAX below 2000us, or PULSE CENTER is not strictly between 1000us and 2000us | `SET PULSE MIN TO 1000 AND PULSE MAX TO 2000us` | `NEEDS 1000-2000us` |
 | RANGE | the range the search's commands carry, PULSE MIN to MAX widened to the margin's for every NEUTRAL from 1360us to 1640us and symmetric about PULSE CENTER (`servo_rauto_cmd_range()`), reaches past 2500us or below 400us, the bounds a command can name (LINK_CC_CEILING_US, LINK_CC_FLOOR_US). PULSE CENTER 1750us at MARGIN 10% gives 936-2564us | `MARGIN RANGE PAST 2500us`, `MARGIN RANGE BELOW 400us` | `PAST 2500us`, `BELOW 400us` |
-| RANGE | the profile's FRAME RATE leaves less than its pause after the highest pulse of that range: 1000us on STANDARD PWM, NARROW 760 and WIDE, 500us on the heli profiles, the rule FRAME RATE is held to (`max_rate_for()`). STANDARD PWM at 333Hz and MARGIN 50%: 2320us for a NEUTRAL of 1360us, 301Hz or less. The rate is not changed; the run leaves it as set | `MARGIN NEEDS 301Hz OR LESS` | `NEEDS 301Hz` |
-| ANGLE | the IMU's AXIS Z (yaw), in 6-AXIS and in 9-AXIS: on a BWT901CL yaw drifts 2.4° in 100s in 6-AXIS and settles 38° off in 9-AXIS, against the 0.5° tolerance. A tap opens the IMU YAW list, `USE IMU AXIS X (ROLL)`, `USE IMU AXIS Y (PITCH)`, for a sensor turned 90° so the hinge is its X or Y; a pick writes the setting and saves it ([IMU](IMU.md#the-link)) | `IMU YAW REFUSED: HINGE ON X OR Y` | `YAW REFUSED` |
+| RANGE | the profile's FRAME RATE leaves less than its pause after the highest pulse of that range: 1000us on STANDARD PWM, NARROW 760 and WIDE, 500us on the heli profiles, the rule FRAME RATE is held to (`max_rate_for()`). STANDARD PWM at 333Hz and MARGIN 50%: 2320us for a NEUTRAL of 1360us, 301Hz or less. The rate is not changed; the run leaves it as set | `MARGIN: LOWER FRAME RATE TO 301Hz OR LESS` | `NEEDS 301Hz` |
+| ANGLE | the IMU's AXIS Z (yaw), in 6-AXIS and in 9-AXIS: on a BWT901CL yaw drifts 2.4° in 100s in 6-AXIS and settles 38° off in 9-AXIS, against the 0.5° tolerance. A tap opens the IMU YAW list, `USE IMU AXIS X (ROLL)`, `USE IMU AXIS Y (PITCH)`, for a sensor turned 90° so the hinge is its X or Y; a pick writes the setting and saves it ([IMU](IMU.md#the-link)) | `IMU YAW DRIFTS: TURN IT, SET IMU AXIS X OR Y` | `YAW REFUSED` |
 | ANGLE | ANGLE SOURCE NODE: ANGLE NODE OFF, or the node not bound, not linked or its link lost | `NODE NOT LINKED: SWITCH IT ON AND BIND IT` | `NODE NOT LINKED` |
 | ANGLE | ANGLE SOURCE NODE: the node flags the hinge of NODE AXIS too steep, its gravity component under 0.50g | `LAY THE MODEL SO THE HINGE IS LEVEL` | `HINGE TOO STEEP` |
 | ANGLE | ANGLE SOURCE NODE: the node is not calibrated, an offset of up to 100mg | `NODE NOT CALIBRATED: CALIBRATE IT ON ITS SCREEN` | `NODE NOT CALIBRATED` |
-| ANGLE | the angle source gives no reading | `ANGLE SOURCE: NO READING` | `NO READING` |
+| ANGLE | the angle source gives no reading | `NO ANGLE: CHECK THE SOURCE'S WIRES OR LINK` | `NO READING` |
 | ZERO | ZERO is not taken | `SET ZERO WITH THE SURFACE AT NEUTRAL` | `ZERO NOT SET` |
 | ARM | another run runs, or a report is still being written | the run's line, as on TEST | `TEST RUNNING`, `WRITING REPORT`; `LIMIT RUN IS RUNNING` whole |
 
@@ -2758,7 +2751,7 @@ S.BUS block:
 | --- | --- |
 | S.BUS | the line's rate and the IOmcu's counts, `71Hz  1234 frames  0 not sent`, read about once a second, modulo 65536; `71Hz  frames not read` while they are not |
 | S.BUS servo | S.BUS 1, S.BUS 2, S.BUS 3, S.BUS 4, S.BUS 5, S.BUS 6, S.BUS 7 or S.BUS 8, S.BUS 1 by default: the channel the screen drives |
-| S.BUS scale | FUTABA, FRSKY or RADIOLINK, FUTABA by default: how the pulse of each channel becomes the raw count of the frame ([Scale](Receivers.md#scale)); kept with the list's other rows, from link 4.56 on; the row takes a change on a SAFE bench only (`Set on a SAFE bench only` while ARMED). An IOmcu before 4.56 sends FUTABA whatever the row holds, and the S.BUS line then reads `IOMCU BEFORE 4.56 SENDS FUTABA ONLY` |
+| S.BUS scale | FUTABA, FRSKY or RADIOLINK, FUTABA by default: how the pulse of each channel becomes the raw count of the frame ([Scale](Receivers.md#scale)); kept with the list's other rows, from link 4.56 on; the row takes a change on a SAFE bench only (`Set on a SAFE bench only` while ARMED). An IOmcu before 4.56 sends FUTABA whatever the row holds, and the S.BUS line then reads `FUTABA SCALE ONLY: UPDATE THE IOMCU (4.56) FOR MORE` |
 | S.BUS CH17, S.BUS CH18 | ON or OFF; OFF at every start |
 
 ![LIVE's list with an S.BUS FAST output](img/servo-sbus-settings.png)
@@ -2781,8 +2774,7 @@ confirmed value; a write whose answer is lost, refused or never arrived leaves
 the value unknown until a read returns it, and a sweep sent earlier would move
 the servo the IOmcu still holds. Until then the command waits and is sent again every
 100ms. When the acknowledgement does not arrive within 2,000ms the command is
-dropped, a sweep shows as refused and the band reads `S.BUS servo not
-confirmed by the IOmcu within 2s. Command not sent.` After a restart of the
+dropped, a sweep shows as refused and the band reads `No command sent: the IOmcu did not confirm the S.BUS servo in 2s. Try again.` After a restart of the
 IOmcu, `SERVO` reads 0 there and commands wait until it is written again.
 A release is sent at once.
 
@@ -2891,10 +2883,10 @@ LIMIT RUN's and RUDDER AUTO's) ends with the SERVO LABEL block:
 
   | Rule broken | Line |
   | --- | --- |
-  | nothing before the last `-` | `A prefix before the - is needed` |
+  | nothing before the last `-` | `Type a prefix before the -` |
   | not 5 characters of `0-9`, `A-Z` after the last `-` | `5 of 0-9, A-Z after the last -` |
   | a character other than `A-Z`, `0-9`, space, `-`, `_`, `.` | `Prefix: A-Z, 0-9, space, - _ .` |
-  | a space at an end, a `.` first | `No space at an end, no . first` |
+  | a space at an end, a `.` first | `Remove the end space or the first .` |
 
   A taken id runs exactly as a scanned line (Screens.md, Servo chip):
   the same notices, the same refusal during a run, DUT NAME from a known
@@ -2904,10 +2896,8 @@ LIMIT RUN's and RUDDER AUTO's) ends with the SERVO LABEL block:
 - SERVO ID and NEW ID are locked while a run holds the active servo:
   `RUN ACTIVE: the run keeps its servo to its end`. NEW ID is also
   locked from its tap to the card's answer with `NEW ID UNDER WAY: the
-  card answers`, and locked, its value empty, with `NO CARD: no ids to count` (no card, or
-  a walk of `Servos` not read to its end), `NO FREE ID: this card holds
-  ZZZZZ`, `PREFIX STARTS WITH .: change ID prefix`, and `ID prefix is no
-  prefix: A-Z, 0-9, space, - _ .` for a prefix written with another
+  card answers`, and locked, its value empty, with `NO CARD, NO ID TO COUNT: insert one` (no card, or
+  a walk of `Servos` not read to its end), `NO FREE ID, ZZZZZ is taken: change the ID prefix`, `PREFIX STARTS WITH .: change ID prefix`, and `This ID prefix cannot be used: use A-Z, 0-9, space, - _ .` for a prefix written with another
   character.
 - PRINT prints the active servo's label on the printer bound on SETUP >
   WIRELESS > PRINTER (Screens.md, WIRELESS: the label printer): the QR
@@ -2937,9 +2927,8 @@ LIMIT RUN's and RUDDER AUTO's) ends with the SERVO LABEL block:
 - PRINT is locked, the reason on its help line, with no servo active
   (`NO SERVO ID: pick, type or make one above`), with no printer bound
   (`NO PRINTER BOUND: bind one on WIRELESS in SETUP`), while a request or
-  a scan for printers runs (`PRINTER BUSY: the request runs to its end`),
-  while the bench is ARMED or a run holds the servo (`SAFE ONLY: no print
-  while ARMED or in a run`), and while a device update runs (`UPDATE
+  a scan for printers runs (`PRINTER BUSY: wait until the last request has ended`),
+  while the bench is ARMED or a run holds the servo (`NO PRINT WHILE ARMED OR IN A RUN: tap DISARM first`), and while a device update runs (`UPDATE
   RUNNING: print after the update`). A job is not stopped from the row;
   `print stop` on the console stops it.
 
@@ -2968,8 +2957,7 @@ LIMIT RUN's and RUDDER AUTO's) ends with the SERVO LABEL block:
   folder. The `info` cell carries the key `id`, and each report has the
   line `Servo id:` under the device.
 - A kind that holds 999 takes no further run: the run goes on unrecorded
-  and the band says `Servo folder full: LIMIT RUN 999. Run not
-  recorded.` The other 3 kinds of that servo keep counting.
+  and the band says `This servo has 999 files, LIMIT RUN 999 is the last: run not recorded. Delete some in FILES.` The other 3 kinds of that servo keep counting.
 - USER LOGS and AUTO LOGS still decide whether a test or a SERVO run
   writes a file.
 - LIMIT RUN, RUDDER AUTO, the AUTOMATIC TEST and a plane's CENTER switch to
@@ -3084,9 +3072,9 @@ them (`RAIL ON`, `PORTS ON`).
 The node takes an ON only after an ARM held on its own screen on this link.
 Until then RAIL ON, a port's ON, ACTIVE PORTS ON and a raise of the set
 point are grey, and a tap says
-`ARM THE NODE FIRST: HOLD 2s ON ARM NODE, THEN 2s ON THE NODE`. With the
-panel's STOP latched they read `STOP LATCHED ON THE PANEL`; without a frame
-of the last 500ms `NO STATE FROM THE NODE YET`.
+`ARM THE NODE FIRST: HOLD 2s ON ARM NODE, AND ON THE NODE IF IT ASKS`. With the
+panel's STOP latched they read `STOPPED: PRESS STOP, THEN HOLD IT 2s`; without a frame
+of the last 500ms `NOTHING FROM THE NODE YET: SWITCH IT ON`.
 
 ### CHANNELS
 
@@ -3104,7 +3092,7 @@ of the last 500ms `NO STATE FROM THE NODE YET`.
 A tap on a row opens its channel view. A tap on a source tag opens the
 source list while the node is SAFE: OFF, PASS-THROUGH, BENCH, and ALL 9:
 PASS-THROUGH. A source change is a tap: the node drives no output before
-ARM. While the node is ARMED a tap says `SOURCE: CHANGE WHILE SAFE`.
+ARM. While the node is ARMED a tap says `SOURCE CHANGES ON SAFE ONLY: TAP SAFE NODE FIRST`.
 
 ![CHANNELS, SAFE, S6's source list](img/snode-source.png)
 
@@ -3223,7 +3211,7 @@ After STOP LOG or a card fault in an ARMED time, of an auto or a manual log,
 that ARMED time stays without a log; the next ARMED time starts one. ARMED
 and SAFE are read from each window packet's state, so the ARMED windows that
 reach the panel together with the first SAFE one are all rows of the log. With User logs OFF, START LOG says
-`USER LOGS OFF on SD CARD: START LOG writes nothing.`
+`USER LOGS is OFF, so no file is written. Switch it ON on SD CARD.`
 
 The left card names the file and its folder, what started it, its time,
 its rows and its gaps, the stream's rate, Auto logs and User logs as SETUP
@@ -3254,7 +3242,7 @@ current; COLUMNS picks others.
 
 The card is handled as for a run's file: no card, a full folder or card,
 or a folder the card refuses writes no file, said in the band, and the log
-ends (`NO FILE: CARD FULL`); a write or a close that fails is a card fault
+ends (`CARD FULL: FREE SOME ROOM`); a write or a close that fails is a card fault
 of the panel, an error that switches every output SAFE and off.
 
 ### TEST
@@ -3284,7 +3272,7 @@ steps run with HV SERVO ON only.
 `HOLD 2s: ARM + START` starts a run. It is refused with the first reason
 in the band: no node, no channel stream, the panel's STOP, the node not
 SAFE, no channel chosen, `S3: NO SERVO PWM SLOT, OR A THROTTLE: BIND ONE IN
-OUTPUTS`, `S4: THE PORT HAS ITS OWN SOURCE (BEC)`, no step, the set point not
+OUTPUTS`, `S4: ANOTHER SOURCE (BEC) FEEDS THIS PORT. UNPLUG ITS PLUS WIRE`, no step, the set point not
 read, a manual log running on LOG, or the files of the last run still
 going to the card. The run does not bind a slot: OUTPUTS does.
 
@@ -3304,13 +3292,13 @@ A run, in its order:
 
 The run's ARM passes the check a local ARM passes: a touch event lost
 since the START hold refuses it, no card opens, and the run ends with
-`TOUCH LOST SINCE START: NO ARM`, SAFE asked, no error. An ARM the node is
+`A TOUCH WAS LOST, NO ARM: START AGAIN`, SAFE asked, no error. An ARM the node is
 not asked, since a SAFE or an OFF came after START or one is owed, ends the
-run the same way with `THE NODE'S ARM WAS NOT TAKEN`.
+run the same way with `THE NODE DID NOT TAKE THE ARM: START AGAIN`.
 
 From the hold until the rail and the ports are on, the panel's link to its own
 IOmcu lost or a new fault on the band ends the run with every output off:
-`LINK TO THE PANEL'S IOMCU LOST` or `FAULT OF THE PANEL'S IOMCU`. What stood
+`LINK TO THE PANEL'S IOMCU LOST: CHECK THE CAN CABLE` or `FAULT OF THE PANEL'S IOMCU: TAP FAULT IN THE BAND`. What stood
 before the hold ends nothing: the test starts on a panel without its IOmcu.
 
 The high end is the center plus TEST RANGE of the channel's half travel
@@ -3365,9 +3353,9 @@ every other write to the node.
 | the panel's STOP, DISARM, the node leaving ARMED, SERVO NODE left | no |
 | the node lost (no frame for 500ms), its stream lost (no window for 300ms), no command taken by the node for 450ms with a servo off its center (a render loop still that long included) or for 4000ms with every servo at it, the bond lost, a rail trip | the node's own error, counted once where it is found |
 | the node's stall stop: a run channel at Stall threshold for 1000ms: 20 of the node's 50ms sense windows, at 20 or 10 packets a second; the node latches STOP and names the channel | the node's STOP is the panel's error |
-| a channel at Stall threshold 2 windows past the node's rule while the node stays ARMED | yes: `SERVO NODE TEST: STALL: THE NODE DID NOT STOP` |
-| the rail not at the step 3000ms after its ON or a step's set point | yes: `SERVO NODE TEST: RAIL NOT AT THE STEP IN 3000ms` |
-| a late window gap, 2 periods plus 50ms (150ms at 20 windows a second, 250ms at 10) to under 300ms, a second time within 10s of the first | yes: `SERVO NODE TEST: A SECOND LATE WINDOW WITHIN 10s` |
+| a channel at Stall threshold 2 windows past the node's rule while the node stays ARMED | yes: `SERVO NODE TEST: A SERVO STALLED, THE NODE DID NOT STOP: FREE ITS HORN` |
+| the rail not at the step 3000ms after its ON or a step's set point | yes: `SERVO NODE TEST: THE RAIL MISSED THE STEP IN 3000ms: CHECK THE SUPPLY` |
+| a late window gap, 2 periods plus 50ms (150ms at 20 windows a second, 250ms at 10) to under 300ms, a second time within 10s of the first | yes: `SERVO NODE TEST: THE NODE'S VALUES CAME LATE TWICE: MOVE IT CLOSER` |
 
 The panel's render watchdog watches a run from its ARM until the node
 reads SAFE after the end: a render loop still for 1000ms is a STOP of the
@@ -3439,7 +3427,7 @@ The foot row acts on the selected row:
 | Control | Gesture | Does |
 | --- | --- | --- |
 | `KST`, `HITEC` | tap | SERVO's target to `NODE S<k>`, then SERVO > KST or SERVO > HITEC; refused with the reason under SERVO's TARGET lock or without a board 4 node |
-| `ESC WIRE`, `YGE` | tap | the page's PORT to `NODE S<k>`, then MOTOR & ESC > PROGRAM with the page open; refused with `NODE S3: ESC WIRE DOES NOT OFFER THIS PORT` where the page does not list the port |
+| `ESC WIRE`, `YGE` | tap | the page's PORT to `NODE S<k>`, then MOTOR & ESC > PROGRAM with the page open; refused with `NODE S3: ESC WIRE CANNOT USE THIS PORT. BIND IT ON OUTPUTS` where the page does not list the port |
 | `HOLD 2s: READ ALL 9` | 2s hold | READ ALL 9; with a node port on it is `READ ALL 9`, a tap that asks first |
 | `LEAVE` | press | while READ ALL 9 runs: ends it |
 
@@ -3451,23 +3439,21 @@ READ ALL 9 reads the servo on each port through the KST and HITEC
 sessions, S1 to S9 in turn. It writes nothing to a servo. One port is on at
 a time:
 
-1. A port is skipped, and its row says why: a BEC on it (`SKIPPED: A BEC
-   FEEDS THE PORT`), no rail packet in 500ms (`SKIPPED: BEC STATE NOT
-   KNOWN`), a throttle on it (`SKIPPED: A THROTTLE IS ON THE PORT`: a slot
+1. A port is skipped, and its row says why: a BEC on it (`SKIPPED: A BEC FEEDS IT, UNPLUG ITS PLUS WIRE`), no rail packet in 500ms (`SKIPPED: BEC NOT CHECKED YET, READ AGAIN`), a throttle on it (`SKIPPED: A THROTTLE IS BOUND, SEE OUTPUTS`: a slot
    of the throttle role, a DShot driver, a DShot programming port), no
    switch fitted, or no programming port on its pin.
 2. SERVO's target goes to `NODE S<k>`. The programmer's feed names the
-   port's pin within 2000ms, else `PROGRAMMER NOT READY IN 2s`. A session
+   port's pin within 2000ms, else `PROGRAMMER NOT READY IN 2s: READ AGAIN`. A session
    holds the page tunnel, so the snapshot of the node's IOmcu is renewed
    only after the session before ends (a pass every 1000ms, stale after
    2500ms): a refusal for a snapshot not read yet is waited out up to
    3500ms from the port's turn (and again from HITEC D's), and only one
-   still standing then reads `CONNECT REFUSED`.
+   still standing then reads `CONNECT REFUSED: READ THIS PORT ALONE`.
 3. KST CONNECT with its read. No servo answering: HITEC D CONNECT with its
    read. A port without an answer is no error, and the next one is read.
    Classic Hitec servos are not tried; SERVO > HITEC programs them
    on a node port of an IOmcu at link protocol 4.47 or later. The row reads `KST V8 READ`, `HITEC D485HW READ` or
-   `NO SERVO ANSWERED KST OR HITEC D`.
+   `NO KST OR HITEC D ANSWERED: CHECK THE PLUG`.
 4. LEAVE, then the port's OFF. The next port starts once this one reads
    off, within 1000ms.
 
@@ -3494,11 +3480,11 @@ without a rail packet.
 | `LEAVE`, on the press, also as a second or third finger | `READ ALL 9 LEFT AT S3` | the session left, an operation on its way aborted; the port |
 | `RAIL OFF`, `ALL PORTS OFF` or a port's OFF, on any tab, on the press | `READ ALL 9 LEFT AT S3` | the same, and what the OFF switches off |
 | SERVO NODE left | none | the same |
-| the panel's STOP or an error | `READ ALL 9 CUT BY A STOP: ALL NODE PORTS OFF` | the operation aborted, all 9 ports |
-| the node's link or its frame gone | `READ ALL 9 CUT: THE SERVO NODE'S LINK ENDED, ALL NODE PORTS OFF` | the same |
-| a port not off in 1000ms | `READ ALL 9 CUT: S3 NOT OFF IN 1000ms, ALL NODE PORTS OFF` | the same |
-| a CONNECT with its read, or a LEAVE, not ended in 30s | `READ ALL 9 CUT: S3 NO END IN 30s, ALL NODE PORTS OFF` | the same |
-| a second node port reads on beside the one read (POWER's own ON, say) | `READ ALL 9 CUT: A SECOND NODE PORT WENT ON, ALL NODE PORTS OFF` | the same |
+| the panel's STOP or an error | `READ ALL 9 CUT BY A STOP: ALL NODE PORTS OFF. PRESS STOP, HOLD IT 2s, THEN READ AGAIN` | the operation aborted, all 9 ports |
+| the node's link or its frame gone | `READ ALL 9 CUT, NODE LOST: ALL PORTS OFF. MOVE IT CLOSER, PRESS STOP, HOLD IT 2s` | the same |
+| a port not off in 1000ms | `READ ALL 9 CUT, S3 DID NOT GO OFF IN 1000ms: ALL NODE PORTS OFF. READ AGAIN` | the same |
+| a CONNECT with its read, or a LEAVE, not ended in 30s | `READ ALL 9 CUT, S3 DID NOT FINISH IN 30s: ALL NODE PORTS OFF. READ IT ALONE` | the same |
+| a second node port reads on beside the one read (POWER's own ON, say) | `READ ALL 9 CUT, A SECOND PORT WENT ON: ALL NODE PORTS OFF. READ AGAIN` | the same |
 
 READ ALL 9 goes on while another tab is shown; LEAVE is on BUS, and the
 rail strip's RAIL OFF ends it from every tab. TEST and READ ALL 9 exclude
@@ -3524,14 +3510,14 @@ for 300ms.
 The node judges every request again. A refusal comes back in the window
 packet (set point, source, reset) or the rail packet (rail and port ON) and
 shows as a notice while SERVO NODE is on top, such as
-`SERVO NODE REFUSED SET POINT: A RAISE WHILE ON NEEDS THE 2s HOLD`.
+`SERVO NODE REFUSED SET POINT: THE RAIL IS ON. HOLD 2s TO RAISE THE VOLTAGE`.
 
 ![The rail tripped on S4](img/snode-fault.png)
 
 A frame whose TRIPPED changes from 0 on this link is a rail trip: the panel
 sends SAFE, the rail's OFF and an OFF for every port the IOmcu wants or
 drives, and drops every ON owed. The alert reads
-`SERVO NODE RAIL TRIPPED: CRIT S4. RAIL OFF, ALL PORTS OFF, SAFE`
+`SERVO NODE RAIL TRIPPED: CRIT S4. ALL OFF, SAFE. CHECK SERVOS AND WIRES`
 on any screen. The rail strip reads RAIL FAULT with the reason, and the
 port's row CRIT with the port's critical limit, CRIT 4.0A by default
 ([Servo node: Critical limits](Nodes-servo.md#critical-limits)). A trip that stands when the link comes up is shown
@@ -3599,17 +3585,17 @@ name and the reason on the band and in red on the PORT row, while:
 
 | Reason | Band |
 | --- | --- |
-| no page tunnel to the node | `NODE S3: NO PAGE TUNNEL TO THE SERVO NODE` |
-| the node's IOmcu not read within 2500ms (the node takes reads only on a link accepted by a hold on its card) | `NODE S3: THE NODE'S IOMCU IS NOT READ YET` |
-| the node's IOmcu is not board 4 | `NODE S3: ONLY ON A SERVO NODE(9x), THIS NODE IS BOARD 3` |
-| no programming port of the node on the port's pin | `NODE S3: NO PROG PORT ON ITS PIN, TICK PROG PORT ON OUTPUTS` |
-| that programming port is a DShot throttle | `NODE S3: ITS PROGRAMMING PORT IS A DSHOT THROTTLE` |
-| the panel's STOP latched | `NODE S3: STOP LATCHED` |
+| no page tunnel to the node | `NODE S3: THE SERVO NODE IS NOT READY TO PROGRAM. SWITCH IT ON, UPDATE ITS FIRMWARE` |
+| the node's IOmcu not read within 2500ms (the node takes reads only on a link accepted by a hold on its card) | `NODE S3: THE NODE'S IOMCU IS STILL BEING READ. WAIT A MOMENT` |
+| the node's IOmcu is not board 4 | `NODE S3: ONLY ON A SERVO NODE(9x), THIS NODE IS BOARD 3. TAKE A PROG PORT` |
+| no programming port of the node on the port's pin | `NODE S3: NO PROG PORT ON ITS PIN. TICK PROG PORT ON OUTPUTS` |
+| that programming port is a DShot throttle | `NODE S3: ITS PROGRAMMING PORT IS A DSHOT THROTTLE. CHANGE IT ON OUTPUTS` |
+| the panel's STOP latched | `NODE S3: STOPPED. PRESS STOP, THEN HOLD IT 2s` |
 | the bench ARMED | `NODE S3: THE BENCH IS ARMED, DISARM FIRST` |
-| the node not SAFE (ARMED, arming, its ARM card open) | `NODE S3: THE SERVO NODE IS NOT SAFE` |
-| the other programmer holds a node port | `NODE S3: THE OTHER PROGRAMMER HOLDS A NODE PORT` |
-| a BEC feeds the port | `NODE S3: A BEC FEEDS THIS PORT` |
-| HITEC with the classic series (HS-5xxx, HS-7xxx), the node's IOmcu below link protocol 4.47 | `NODE S3: CLASSIC HITEC ON THE PANEL'S OWN PORTS ONLY, D SERIES HERE` |
+| the node not SAFE (ARMED, arming, its ARM card open) | `NODE S3: THE SERVO NODE IS ARMED. DISARM FIRST` |
+| the other programmer holds a node port | `NODE S3: ANOTHER PROGRAMMER HOLDS A NODE PORT. TAP LEAVE THERE FIRST` |
+| a BEC feeds the port | `NODE S3: ANOTHER SOURCE (BEC) FEEDS THIS PORT. UNPLUG ITS PLUS WIRE` |
+| HITEC with the classic series (HS-5xxx, HS-7xxx), the node's IOmcu below link protocol 4.47 | `NODE S3: NO CLASSIC HITEC ON A NODE PORT. TAKE A PROG PORT, OR D SERIES` |
 
 A classic Hitec servo's entry waits for the servo's second `+`, which
 comes 250 to 267ms after the first. From link protocol 4.47 the node's
@@ -3644,11 +3630,11 @@ order; the first that fails is the ARM row's line and the band's:
 
 | Check | Line |
 | --- | --- |
-| the node's channel stream runs, its last packet younger than 300ms | `NODE S3: NO CHANNEL STREAM FROM THE SERVO NODE` |
-| the node IOmcu's OUTPUTS and CHAN_CFG read through the page tunnel within 2500ms | `NODE S3: THE NODE'S OUTPUTS ARE NOT READ YET` |
+| the node's channel stream runs, its last packet younger than 300ms | `NODE S3: THE SERVO NODE SENDS NO CHANNELS. SWITCH IT OFF AND ON` |
+| the node IOmcu's OUTPUTS and CHAN_CFG read through the page tunnel within 2500ms | `NODE S3: THE NODE'S OUTPUTS ARE STILL BEING READ. WAIT A MOMENT` |
 | a PWM slot drives the port's GPIO (S1 to S9 = GPIO 20, 16, 18, 24, 22, 26, 28, 30, 32) | `NODE S3: NO SERVO PWM BOUND TO IT, BIND ONE ON OUTPUTS` |
 | no programming port holds the pin in the slot's place | `NODE S3: PROG PORT HOLDS ITS PIN, BIND SERVO PWM ON OUTPUTS` |
-| the slot's first channel is a surface (CHAN_CFG ROLE 1) | `NODE S3: BOUND AS A THROTTLE, NOT AS A SERVO` |
+| the slot's first channel is a surface (CHAN_CFG ROLE 1) | `NODE S3: BOUND AS A THROTTLE, NOT AS A SERVO. CHANGE IT ON OUTPUTS` |
 | its SOURCE is BENCH, where the IOmcu serves PASS | `NODE S3: SOURCE IS NOT BENCH, TAP THE PORT ROW TO SET BENCH` |
 | the node's rail is on | `NODE S3: NODE RAIL OFF, SERVO NODE'S POWER TAB SWITCHES IT ON` |
 | the port is on, where it has a switch | `NODE S3: PORT OFF, SERVO NODE'S POWER TAB SWITCHES IT ON` |
@@ -3683,7 +3669,7 @@ every 100ms, so the node's IOmcu, which lets a channel go 500ms after its
 last write, holds a position or a sweep's dwell; the panel sends none 150ms
 old or older, and the node writes none either. A sweep curve shorter than
 1000ms, SWEEP's rate over 1.00Hz, is refused with
-`SWEEP ON A NODE PORT: 1.00Hz AT MOST, 20 COMMANDS A SECOND`. A HOLD,
+`SWEEP ON A NODE PORT RUNS AT 1.00Hz AT MOST: LOWER SPEED`. A HOLD,
 RELEASE or a command that ends a sweep, finding the panel's 8-entry
 command ring full, ends the run (SAFE to the node) rather than being
 dropped. A render loop still for 1000ms STOPs the run as it STOPs a
@@ -3704,8 +3690,7 @@ does not excuse them. Until a command off the middle is asked, and after
 one of the middle was taken, the servo stands at the rest itself and the
 limit is 4000ms (`SRV_CMD_REST_MS`). A bond lost under commands counts at
 once. Each is an error: STOP latches, the node and the
-bench go SAFE with every output off, and the band reads `SERVO NODE TOOK NO
-COMMANDS: SWITCHED TO SAFE, ALL OUTPUTS OFF`. No command goes after it; one
+bench go SAFE with every output off, and the band reads `SERVO NODE TOOK NO COMMANDS: ALL OFF. MOVE IT CLOSER. PRESS STOP, HOLD IT 2s, THEN ARM`. No command goes after it; one
 already in flight at the 450ms still reaches the node, so a servo that left
 its position can move back to it until SAFE is there. With no command asked
 yet, a lost bond ends the run with SAFE alone. CURRENT, the rail line and the plot show the
@@ -3760,7 +3745,7 @@ that port alone ([TEST](#test)) with SERVO > TEST's steps, limits and HV
 SERVO, and opens SERVO NODE on its TEST tab, where the run shows, STOP
 TEST stops it on the press and its NTESTnnn files are written. The
 READY card's PORT row names what SERVO NODE > TEST refuses, in its words
-(`THE RAIL'S SET POINT IS NOT READ YET`); METER reads `NODE S3`, and NODE
+(`THE RAIL'S SET POINT IS STILL BEING READ: WAIT A MOMENT`); METER reads `NODE S3`, and NODE
 RAIL the rail, which the run switches on and sets itself.
 
 LIMIT RUN and RUDDER AUTO read and program the servo on the wire they
@@ -3790,10 +3775,10 @@ START needs, after the channel stream and the node's pages as for LIVE:
 
 | Check | PORT row | Line |
 | --- | --- | --- |
-| nothing holds the port's pin | `NO PROG PORT` | `NODE S3: THE RUN NEEDS PROG PORT ON ITS PIN, TICK IT ON OUTPUTS` |
+| nothing holds the port's pin | `NO PROG PORT` | `NODE S3: THE RUN NEEDS PROG PORT ON ITS PIN. TICK IT ON OUTPUTS` |
 | an OUTPUTS slot holds it | `HELD BY AN OUTPUT` | `NODE S3: AN OUTPUT HOLDS ITS PIN, THE RUN NEEDS PROG PORT: CHANGE IT ON OUTPUTS` |
 | the programming port has FUNCTION NONE | `FUNCTION NONE` | `NODE S3: ITS PROG PORT HAS FUNCTION NONE, TAP IT UNDER PROG PORT ON OUTPUTS` |
-| a throttle's slot, or a DShot programming port | `THROTTLE` | `NODE S3: BOUND AS A THROTTLE, NOT AS A SERVO` |
+| a throttle's slot, or a DShot programming port | `THROTTLE` | `NODE S3: BOUND AS A THROTTLE, NOT AS A SERVO. CHANGE IT ON OUTPUTS` |
 | SOURCE is not BENCH | `TAP: SET BENCH` | `NODE S3: SOURCE IS NOT BENCH, TAP THE PORT ROW TO SET BENCH` |
 
 LIMIT RUN and RUDDER AUTO run their own steps on a node port:
@@ -3823,8 +3808,7 @@ IOmcu's flash and written only where they differ. A port not set up within
 pin stays quiet. After the run the port's pulse is switched off again. TEST
 drives an OUTPUTS slot, whose CHAN_CFG SLEW the node's IOmcu applies itself:
 it refuses START on PORT for a SLEW other than 0
-(`NODE S3: CHANNEL SLEW 0.1%/s, THE RUN NEEDS 0: SET CHAN_CFG ON
-OUTPUTS`, SLEW in tenths of a percent of the span a second). From its start
+(`NODE S3: THE NODE LIMITS THIS OUTPUT'S SPEED TO 0.1%/s. TICK PROG PORT ON OUTPUTS`, SLEW in tenths of a percent of the span a second). From its start
 to its end a run holds the port as START found it: its ARMs after each
 programmer session and its range check use it, also when the session
 lets the page tunnel's snapshot of the node expire (2500ms), and OUTPUTS

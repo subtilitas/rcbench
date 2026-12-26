@@ -257,7 +257,7 @@ void port_list_open(void)
     for (unsigned k = 1u; servo_node_target_listed()
                           && k <= PORT_REF_NODE_PORTS; ++k) {
         port_ref_t r;
-        char label[16];
+        char label[32];
         (void)port_ref_node(k, &r);
         (void)port_ref_compact(&r, label, sizeof(label));
         choice_add(label, port_ref_to_target(&r));

@@ -281,10 +281,10 @@ TEST_CASE(a_voltage_over_the_escs_rating_is_refused)
     CHECK(kx >= 0);
     CHECK(esc_stick_panel_row_why(kx) == NULL);
     const char *warn = esc_stick_panel_row_warn(kx);
-    CHECK(warn != NULL && strcmp(warn, "ESC voltage rating unknown.") == 0);
+    CHECK(warn != NULL && strcmp(warn, "Rating unknown: read the ESC's label.") == 0);
     ui_text_set_language(UI_LANG_DE);
     warn = esc_stick_panel_row_warn(kx);
-    CHECK(warn != NULL && strcmp(warn, "Zulässige ESC-Spannung unbekannt.") == 0);
+    CHECK(warn != NULL && strcmp(warn, "Grenze unbekannt: Lies das Etikett des ESC.") == 0);
     ui_text_set_language(UI_LANG_EN);
     open_model("kontronik-kontrol-x", "KOLIBRI-X 60 LV");
     CHECK(esc_stick_panel_page() != NULL);
@@ -296,8 +296,8 @@ TEST_CASE(a_voltage_over_the_escs_rating_is_refused)
     const uint32_t mv = esc_stick_model_mv(esc_profiles_find(
                                                "kontronik-kontrol-x"), -1);
     snprintf(want, sizeof(want),
-             "%u.%uV uses the family's lowest cell count. This ESC's "
-             "rating is unknown.",
+             "%u.%uV is this family's lowest cell count. This ESC's "
+             "limit is unknown: check its label.",
              (unsigned)(mv / 1000u), (unsigned)(mv % 1000u / 100u));
     CHECK_STR_EQ(esc_stick_panel_note(), want);
     scr->leave();

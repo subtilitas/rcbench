@@ -53,7 +53,7 @@ extern "C" {
 /** @brief The highest supply voltage a standard servo is rated for, mV: a
  *  programming voltage above it needs HV SERVO and a 2s hold. */
 #define KST_PANEL_STD_MV 6000u
-/** Characters of a file name typed on the keyboard at most.  A file with a
+/** @brief Characters of a file name typed on the keyboard at most.  A file with a
  *  longer name, up to 32 characters, is listed and loaded; a line that
  *  names it shows its first 14 characters and "..". */
 #define KST_PANEL_NAME_TYPED 16
@@ -105,7 +105,7 @@ bool kst_panel_idle(void);
 void kst_panel_close(void);
 
 /**
- * The home tag or BACK in the session: an editor open in it (keypad,
+ * @brief The home tag or BACK in the session: an editor open in it (keypad,
  * list, warning, keyboard) closes as its CANCEL does; otherwise as
  * kst_panel_close(), so a port in programming asks for LEAVE first.
  */
@@ -137,10 +137,10 @@ uint8_t kst_panel_pin(void);
  */
 bool kst_panel_safe_at(int x, int y);
 
-/** The session's hooks for its row on SERVO > PROGRAM. */
+/** @brief The session's hooks for its row on SERVO > PROGRAM. */
 extern const prog_page_set_t kst_panel_pages;
 
-/** The screen is left: presses, holds and editors go; the port stays. */
+/** @brief The screen is left: presses, holds and editors go; the port stays. */
 void kst_panel_leave(void);
 
 /**
@@ -163,7 +163,7 @@ void kst_panel_run_stopped(void);
  */
 void kst_panel_servo_entered(void);
 
-/** Touch events were lost: the press and its hold are dropped. */
+/** @brief Touch events were lost: the press and its hold are dropped. */
 void kst_panel_cancel(void);
 
 /**
@@ -333,7 +333,7 @@ bool kst_panel_file_late(const char *text, size_t len);
 /** @brief The state of one step of a limit run's session. */
 typedef enum {
     KST_PANEL_RUN_NONE = 0,  /**< no step asked, or its end taken          */
-    KST_PANEL_RUN_BUSY,
+    KST_PANEL_RUN_BUSY,      /**< the step runs: CONNECT, write or LEAVE   */
     KST_PANEL_RUN_OK,        /**< once: the step ended as asked           */
     KST_PANEL_RUN_FAILED,    /**< once: it did not                         */
 } kst_panel_run_t;
@@ -345,7 +345,7 @@ typedef enum {
  * @return true when CONNECT can start
  */
 bool kst_panel_run_ready(void);
-/** A run begins: no write of it yet. */
+/** @brief A run begins: no write of it yet. */
 void kst_panel_run_begin(void);
 /** @brief The next CONNECT is a probe (kst_prog_probe()).
  *  @param probe a silent servo is an answer */
@@ -431,7 +431,7 @@ bool kst_panel_run_servo(uint16_t angle[2], uint16_t *lo, uint16_t *hi,
  * @return the file name; "" for none
  */
 const char *kst_panel_run_backup(void);
-/** The run is over: the programming voltage and current go back to the
+/** @brief The run is over: the programming voltage and current go back to the
  *  operator's.  The servo as the run found it stays held for RESTORE. */
 void kst_panel_run_end(void);
 /**

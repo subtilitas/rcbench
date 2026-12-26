@@ -130,9 +130,11 @@ ui_text_id_t srv_pair_err_text(pair_err_t err);
  * @param err The error.
  * @param why The frame's arm_why when the error was raised
  *            (bench_pair_t's err_why).
- * @return For PAIR_ERR_ARM_FAILED and a why of RCNODE_ARMWHY_NO_PANEL to
- *         RCNODE_ARMWHY_GRANT, the text of that reason; otherwise
- *         srv_pair_err_text(err).
+ * @return For PAIR_ERR_ARM_FAILED and a why of RCNODE_ARMWHY_STOP,
+ *         RCNODE_ARMWHY_NO_IOMCU, RCNODE_ARMWHY_ROLES or RCNODE_ARMWHY_NACK,
+ *         the text of that reason; otherwise srv_pair_err_text(err).  The
+ *         other reasons' texts ask for the next ARM, which an error refuses
+ *         until its STOP is reset.
  */
 ui_text_id_t srv_pair_err_text_why(pair_err_t err, uint8_t why);
 
@@ -146,6 +148,16 @@ ui_text_id_t srv_pair_err_text_why(pair_err_t err, uint8_t why);
  *         srv_pair_why_text(why).
  */
 ui_text_id_t srv_pair_why_text_arm(pair_why_t why, uint8_t arm_why);
+
+/**
+ * @brief The band's line for a stop the panel's own IOmcu made
+ *        (arming_stop_from_far_end()).
+ * @param node_live A servo node is ARMED or its card waits
+ *                  (srv_pair_node_live()): bench_pair_arm() refuses while
+ *                  that stop is latched, and STOP's reset lifts it.
+ * @return The text; without a node the next local ARM lifts the latch.
+ */
+ui_text_id_t srv_pair_far_stop_text(bool node_live);
 
 /** @brief The node errors the panel counts, by their source. */
 typedef struct {

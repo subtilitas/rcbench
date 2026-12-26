@@ -321,8 +321,8 @@ TEST_CASE(the_panels_iomcu_lost_in_the_start_ends_it)
             CHECK(servo_run_result(&r));
             CHECK_EQ(r.verdict, SERVO_RUN_V_ABORTED);
             CHECK_EQ(r.code, f != 0 ? SERVO_RUN_C_FAULT : SERVO_RUN_C_LINK);
-            CHECK_STR_EQ(r.why, f != 0 ? "FAULT OF THE PANEL'S IOMCU"
-                                       : "LINK TO THE PANEL'S IOMCU LOST");
+            CHECK_STR_EQ(r.why, f != 0 ? "FAULT OF THE PANEL'S IOMCU: TAP FAULT IN THE BAND"
+                                       : "LINK TO THE PANEL'S IOMCU LOST: CHECK THE CAN CABLE");
             given_back();
         }
     }

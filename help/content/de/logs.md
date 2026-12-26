@@ -98,7 +98,7 @@ Sind AUTO-AUFZEICHNUNGEN unter [SETUP > SD CARD](setup.md) ausgeschaltet, entste
 
 Wähle andere Speicherorte mit Ordner Auto-Aufzeichnungen und Ordner Testaufzeichnungen unter [SETUP > SD CARD](setup.md#sd-card). Die Änderung gilt ab der nächsten Datei. Ihre Nummer folgt dem Inhalt des neuen Ordners. Dateien im bisherigen Ordner erscheinen erst wieder, wenn du diesen erneut auswählst.
 
-Das Panel legt jeden Ordner an, wenn es zum ersten Mal hineinschreibt, eine Ebene nach der anderen. Eine Datei namens `BENCH` oder `USER` im Stammverzeichnis verhindert das: Das Band zeigt `Ordner BENCH/LOGS nicht anlegbar. Lauf nicht aufgezeichnet.`
+Das Panel legt jeden Ordner an, wenn es zum ersten Mal hineinschreibt, eine Ebene nach der anderen. Eine Datei namens `BENCH` oder `USER` im Stammverzeichnis verhindert das: Das Band zeigt `Kein Ordner BENCH/LOGS auf der Karte: Lauf nicht aufgezeichnet. Prüfe die Karte.`
 
 Jeder Ordner hat eine eigene Nummernfolge. Ein neuer Lauf erhält die höchste vorhandene Nummer plus eins, unabhängig vom Namenspräfix und einschließlich der Namen aus Firmware 0.21.0. Gelöschte Nummern werden nicht erneut verwendet. Enthält ein Ordner die Nummer 999, nimmt er keinen weiteren Lauf an, auch bei freien niedrigeren Nummern.
 
@@ -114,15 +114,15 @@ Das Band meldet Kartenfehler, die die Aufzeichnung betreffen:
 
 | Meldung | Bedeutung |
 |---|---|
-| `Keine Karte. Dieser Lauf wird nicht aufgezeichnet.` | nichts ist eingebunden |
-| `Ordner BENCH/LOGS nicht anlegbar. Lauf nicht aufgezeichnet.` | eine Ebene des Ordners lässt sich nicht anlegen: eine Datei trägt ihren Namen, oder die Karte nimmt keinen neuen Ordner an |
-| `Karte nicht lesbar. Lauf nicht aufgezeichnet.` | die Karte lässt sich nicht auflisten |
-| `Karte voll oder nicht beschreibbar. Lauf nicht aufgezeichnet.` | keine Laufdatei ließ sich anlegen |
-| `Karte zu langsam. Lauf nicht aufgezeichnet.` | jede Zeile ging verloren |
-| `Die Karte war zu langsam. In der Aufzeichnung fehlen Daten.` | einige Zeilen gingen verloren; die Zeitspalte zeigt wo |
-| `Daten können nicht mehr auf die Karte gespeichert werden. Aufzeichnung endet hier.` | ein Schreiben ist mitten im Lauf gescheitert |
-| `Daten konnten nicht mehr auf die Karte geschrieben werden. Aufzeichnung unvollständig.` | dasselbe, beim Schließen des Laufs erneut gemeldet |
-| `Letzter Schreibvorgang auf die Karte fehlgeschlagen. Aufzeichnung unvollständig.` | die Zeilen seit dem letzten Festschreiben fehlen in der Datei |
+| `Keine Karte: Der Lauf wird nicht aufgezeichnet. Lege eine ein, dann halte ARM neu.` | nichts ist eingebunden |
+| `Kein Ordner BENCH/LOGS auf der Karte: Lauf nicht aufgezeichnet. Prüfe die Karte.` | eine Ebene des Ordners lässt sich nicht anlegen: eine Datei trägt ihren Namen, oder die Karte nimmt keinen neuen Ordner an |
+| `Karte nicht lesbar: Der Lauf wird nicht aufgezeichnet. Lege sie neu ein.` | die Karte lässt sich nicht auflisten |
+| `Karte nimmt keine Datei an: Lauf nicht aufgezeichnet. Prüfe den Riegel oder lösche in FILES.` | keine Laufdatei ließ sich anlegen |
+| `Die Karte ist zu langsam: Lauf nicht aufgezeichnet. Nimm eine andere Karte.` | jede Zeile ging verloren |
+| `Die Karte war zu langsam: Die Aufzeichnung hat Lücken. Nimm eine andere Karte.` | einige Zeilen gingen verloren; die Zeitspalte zeigt wo |
+| `Die Karte nimmt keine Daten mehr an: Die Aufzeichnung endet hier. Prüfe die Karte.` | ein Schreiben ist mitten im Lauf gescheitert |
+| `Die Karte nahm keine Daten mehr an: Das Ende des Laufs fehlt. Prüfe die Karte.` | dasselbe, beim Schließen des Laufs erneut gemeldet |
+| `Kartenfehler beim letzten Schreiben: Das Ende der Aufzeichnung fehlt. Prüfe die Karte.` | die Zeilen seit dem letzten Festschreiben fehlen in der Datei |
 
 Die ersten fünf hinterlassen keine Datei. Die letzten vier hinterlassen eine Datei, die zu früh endet.
 
@@ -316,7 +316,7 @@ Die Streuung dieser Kennzahlen über drei Läufe eines unberührten Servos ist n
 
 ![Die Rückfrage von LÖSCHEN](view:logs-delete)
 
-LÖSCHEN fragt nach und nennt Dateiname und Größe. Drücke und löse LÖSCHEN innerhalb dieses Dialogs, um die Datei zu entfernen. ABBRECHEN oder das Verlassen der Seite behält sie. Eine noch geöffnete Aufzeichnung lässt sich nicht löschen. Solange der Prüfstand ARMED ist oder ein Lauf aufgezeichnet wird, ist LÖSCHEN grau; ein Tipp darauf zeigt `Prüfstand ARMED. Die Karte ist nur lesbar.` oder `Ein Lauf wird aufgezeichnet. Die Karte ist nur lesbar.`
+LÖSCHEN fragt nach und nennt Dateiname und Größe. Drücke und löse LÖSCHEN innerhalb dieses Dialogs, um die Datei zu entfernen. ABBRECHEN oder das Verlassen der Seite behält sie. Eine noch geöffnete Aufzeichnung lässt sich nicht löschen. Solange der Prüfstand ARMED ist oder ein Lauf aufgezeichnet wird, ist LÖSCHEN grau; ein Tipp darauf zeigt `Der Prüfstand ist ARMED, die Karte nur lesbar: erst DISARM.` oder `Ein Lauf wird aufgezeichnet, die Karte ist nur lesbar: Warte auf sein Ende.`
 
 ## Kartenformate
 
@@ -324,7 +324,7 @@ Das Panel liest FAT12, FAT16, FAT32 und exFAT (extended File Allocation Table). 
 
 - Nicht unterstützt werden GPT-Partitionierung (GUID Partition Table; GUID: Globally Unique Identifier), Volumes über 2TiB sowie NTFS, ext4, HFS+ und APFS. Solche Karten lassen sich nicht einbinden. Das Panel formatiert keine Karten.
 - Verwende zum Formatieren den SD Memory Card Formatter der SD Association oder formatiere am Computer mit FAT32 oder exFAT auf MBR. Unter macOS heißt das Schema `Master Boot Record`.
-- Dateien ab 4GiB auf exFAT erscheinen mit ihrer Größe, etwa `8.00GB`. ÖFFNEN liest bis zu 2GiB minus 1 Byte. Größere Dateien bleiben in der Liste, mit der Meldung `BENCH001.CSV ist 2GB oder größer. Nicht geöffnet.` Das Panel schreibt kB, MB und GB für Vielfache von 1.024: `2GB` sind 2GiB. Über [WLAN](wifi.md) lassen sie sich herunterladen.
+- Dateien ab 4GiB auf exFAT erscheinen mit ihrer Größe, etwa `8.00GB`. ÖFFNEN liest bis zu 2GiB minus 1 Byte. Größere Dateien bleiben in der Liste, mit der Meldung `BENCH001.CSV hat 2GB oder mehr: Nimm einen PC.` Das Panel schreibt kB, MB und GB für Vielfache von 1.024: `2GB` sind 2GiB. Über [WLAN](wifi.md) lassen sie sich herunterladen.
 
 ## Verwandte Seiten
 

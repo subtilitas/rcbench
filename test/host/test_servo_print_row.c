@@ -363,14 +363,14 @@ TEST_CASE(the_row_shows_the_phase_the_progress_and_the_verdict)
         CHECK_STR_EQ(value(), ui_tr(print_err_text((uint8_t)e)));
         CHECK_STR_EQ(alert(), ui_tr(print_err_text((uint8_t)e)));
     }
-    CHECK_STR_EQ(value(), "NO FREE RADIO CONNECTION");
+    CHECK_STR_EQ(value(), "RADIO FULL: SWITCH A DEVICE OFF");
     /* the same error again is a new verdict: the band says it again */
     ui_router_set_alert(NULL);
     job_starts("KST-00006");
     s_v.phase = PRINT_FAILED;
     s_v.err = PRINT_ERR_ARMED;
     show();
-    CHECK_STR_EQ(alert(), "SAFE ONLY");
+    CHECK_STR_EQ(alert(), "NOT WHILE ARMED: DISARM FIRST");
     /* a test label in work shows here too; another servo's verdict not */
     s_v.kind = PRINT_REQ_TEST;
     s_v.phase = PRINT_SENDING;

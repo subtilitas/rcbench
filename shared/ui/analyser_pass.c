@@ -191,16 +191,19 @@ gfx_rect_t analyser_pass_switch_rect(void)
 /**
  * @brief ON: the refusal that stands in the way, or 0.
  * @param bus The bus chosen, or found by AUTO; RXBUS_AUTO_ASK for none found.
- * @return 0 for none, 1 not linked, 2 armed, 3 a bus the IOmcu does not decode,
+ * @return 0 for none, 1 no IOmcu, 2 armed, 3 a bus the IOmcu does not decode,
  *         4 PPM with an IOmcu before 4.58, 5 CRSF with one before 4.60,
- *         6 AUTO chosen and no bus found.
+ *         6 AUTO chosen and no bus found, 7 an IOmcu without the page.
  */
 static int refusal(uint8_t bus)
 {
     const rx_pass_feed_t *f = rxp_ui_state();
 
-    if (!f->up || !f->has_page) {
+    if (!f->up) {
         return 1;
+    }
+    if (!f->has_page) {
+        return 7;
     }
     if (!rxp_ui_editable()) {
         return 2;
@@ -359,6 +362,9 @@ bool analyser_pass_event(const touch_event_t *evt, uint8_t port, uint8_t bus)
                 break;
             case 1:
                 ui_action_refused(TR(RXP_REFUSE_LINK));
+                break;
+            case 7:
+                ui_action_refused(TR(RXP_REFUSE_OLD));
                 break;
             case 2:
                 ui_action_refused(TR(RXP_REFUSE_ARMED));
