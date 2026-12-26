@@ -40,7 +40,12 @@ TEST_CASE(an_on_names_what_overtook_it)
     CHECK_EQ(on_says(&c, false), TX_ALERT_ON_AFTER_STOP);
     c.now.resets = 0u;
     c.now.stops = 1u;
+    c.now.pressed = 1u;
     CHECK_EQ(on_says(&c, true), TX_ALERT_ON_AFTER_STOP);
+    /* The bench's own stop has raised its own alert. */
+    c.now.pressed = 0u;
+    CHECK_EQ(on_says(&c, true), TX_COUNT);
+    c.now.pressed = 1u;
     /* The error's own alert stands in the band. */
     c.now.errors = 1u;
     CHECK_EQ(on_says(&c, false), TX_COUNT);
@@ -56,6 +61,11 @@ TEST_CASE(an_on_under_a_port_or_across_a_lost_touch_says_so)
     CHECK_EQ(on_says(&c, true), TX_ALERT_P5_HELD);
     CHECK_EQ(cmd_say_on(cmd_on_judge(&c), &c, false, true),
              TX_SUP_HELD_REFUSED_ESC);
+    /* The session an error ended: the error's alert stands. */
+    c.now.errors = 1u;
+    CHECK_EQ(on_says(&c, false), TX_COUNT);
+    CHECK_EQ(on_says(&c, true), TX_COUNT);
+    c.now.errors = 0u;
     /* What panel_supply.c words itself has no text here. */
     c.held = true;
     CHECK_EQ(on_says(&c, false), TX_COUNT);
@@ -71,10 +81,15 @@ TEST_CASE(an_arm_names_what_overtook_it_before_the_drain_and_in_it)
         cmd_counts_t now;
         ui_text_id_t say;
     } k_cases[] = {
-        { { .stops = 1u }, TX_ALERT_ARM_AFTER_STOP },
+        { { .stops = 1u, .pressed = 1u }, TX_ALERT_ARM_AFTER_STOP },
+        /* The bench's own: the link, a refused ARM write, a stalled loop. */
+        { { .stops = 1u }, TX_COUNT },
+        { { .stops = 2u, .pressed = 1u }, TX_ALERT_ARM_AFTER_STOP },
         { { .resets = 1u }, TX_ALERT_ARM_AFTER_STOP },
         { { .lets_go = 1u }, TX_ALERT_ARM_AFTER_DISARM },
-        { { .stops = 1u, .lets_go = 1u }, TX_ALERT_ARM_AFTER_STOP },
+        { { .stops = 1u, .pressed = 1u, .lets_go = 1u },
+          TX_ALERT_ARM_AFTER_STOP },
+        { { .stops = 1u, .lets_go = 1u }, TX_COUNT },
         { { .errors = 1u, .stops = 1u }, TX_COUNT },
     };
     for (size_t k = 0u; k < sizeof(k_arms) / sizeof(k_arms[0]); ++k) {
@@ -90,9 +105,17 @@ TEST_CASE(an_arm_names_what_overtook_it_before_the_drain_and_in_it)
 
 TEST_CASE(a_stop_that_stands_asks_for_its_reset_first)
 {
-    const cmd_facts_t f = { .kind = CMD_KIND_ARM_MOTOR, .held = true,
-                            .now = { .stops = 1u } };
+    cmd_facts_t f = { .kind = CMD_KIND_ARM_MOTOR, .held = true,
+                      .now = { .stops = 1u, .pressed = 1u } };
     CHECK_EQ(arm_says(&f, NULL), TX_ALERT_STOP_HELD);
+    /* Pressed in the drain: the bench after it says so. */
+    f = (cmd_facts_t){ .kind = CMD_KIND_ARM_MOTOR };
+    cmd_after_t after = { .now = { .stops = 1u, .pressed = 1u },
+                          .held = true };
+    CHECK_EQ(arm_says(&f, &after), TX_ALERT_STOP_HELD);
+    after.held = false;             /* and its reset done in it as well */
+    after.now.resets = 1u;
+    CHECK_EQ(arm_says(&f, &after), TX_ALERT_ARM_AFTER_STOP);
 }
 
 TEST_CASE(an_arm_across_a_lost_touch_or_ended_by_receiver_says_so)

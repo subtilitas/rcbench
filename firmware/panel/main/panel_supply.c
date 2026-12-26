@@ -599,6 +599,8 @@ static cmd_on_t on_facts(const panel_cmd_t *pc, char *line)
                 : supply_link_session_blocks(s_prog_taken, ports_own_supply());
     c.asked.stops = pc->stops;
     c.now.stops = arming_stop_count(&s_arm);
+    c.asked.pressed = pc->pressed;
+    c.now.pressed = arming_pressed_count(&s_arm);
     c.asked.resets = pc->resets;
     c.now.resets = atomic_load(&s_stop_resets);
     c.asked.offs = p5 ? pc->prog5v_offs : pc->supply_offs;
@@ -660,7 +662,8 @@ static __attribute__((noinline)) bool on_counts(const panel_cmd_t *pc)
     case CMD_ON_PORT:
     case CMD_ON_STALE:
     case CMD_ON_TOUCH: {
-        /* None where an error overtook the ON: its own alert stands. */
+        /* None where an error or the bench's own stop overtook the ON:
+         * its alert stands. */
         const ui_text_id_t say = cmd_say_on(
             v, &c, pc->kind == PANEL_CMD_PROG5V, panel_esc_taken());
         if (say != TX_COUNT) {

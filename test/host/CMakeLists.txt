@@ -2839,6 +2839,23 @@ target_include_directories(test_servo_run_node_test PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/../../shared/ui")
 # settings_lend(): a run's values in front of the person's.
 rcbench_suite(settings_lend)
+# The band's words for an ARM and an ON the control task refuses, through the
+# panel's own panel_arm.c and panel_supply.c on the stubs of panel_stub/.
+foreach(file arm supply)
+    rcbench_suite(panel_${file}_say)
+    target_sources(test_panel_${file}_say PRIVATE
+        "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/panel/main/panel_${file}.c"
+        panel_stub/panel_${file}_stub.c)
+    target_include_directories(test_panel_${file}_say PRIVATE
+        "${CMAKE_CURRENT_SOURCE_DIR}/panel_stub"
+        "${CMAKE_CURRENT_SOURCE_DIR}/node_stub"
+        "${CMAKE_CURRENT_SOURCE_DIR}/../../shared/ui"
+        "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/panel/main"
+        "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/panel/components/board/include"
+        "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/panel/components/fw_ota/include"
+        "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/panel/components/storage/include"
+        "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/panel/components/wifi_access/include")
+endforeach()
 # The settings in NVS, on the keys of nvs_stub/.
 rcbench_suite(settings_nvs)
 target_sources(test_settings_nvs PRIVATE

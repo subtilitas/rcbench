@@ -295,7 +295,7 @@ history is in git.
 - An ARM that a STOP, its reset, a DISARM, a change of screen or a lost touch overtook, or that RECEIVER ended, names
   the reason in the band and what to do. So does an ON of the PD mini or of PROG 5V that a STOP, an OFF, a change of
   the wiring or a lost touch overtook, or that a programmer's port refuses. The screen went back to SAFE or off
-  without a word. What an error overtakes says nothing of its own: the error's alert stands.
+  without a word. What an error or a stop of the bench's own overtakes says nothing of its own: that alert stands.
 - SERVO > PLANE: SELECT has the row NEW ID: the next id for the chosen position, with its folder on the card. On a
   card without a servo's folder the list was empty and stayed so. A typed id gets its folder with OK, so SELECT
   lists it; it was in no list before the servo's first run ([Servos and ports](docs/Planes.md#servos-and-ports)).

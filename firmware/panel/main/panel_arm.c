@@ -888,6 +888,7 @@ static cmd_counts_t cmd_counts_now(void)
 {
     cmd_counts_t c;
     c.stops = arming_stop_count(&s_arm);
+    c.pressed = arming_pressed_count(&s_arm);
     c.lets_go = atomic_load(&s_lets_go);
     c.resets = atomic_load(&s_stop_resets);
     c.errors = atomic_load(&s_errors_found);
@@ -908,7 +909,8 @@ static cmd_facts_t cmd_facts(const panel_cmd_t *pc, char *line)
     cmd_facts_t f = { .kind = cmd_kind(pc) };
     f.owner = arming_owner(&s_arm);
     f.asked = (cmd_counts_t){ .stops = pc->stops, .lets_go = pc->lets_go,
-                              .resets = pc->resets, .errors = pc->errors };
+                              .resets = pc->resets, .errors = pc->errors,
+                              .pressed = pc->pressed };
     f.now = cmd_counts_now();
     if (cmd_kind_arms(f.kind)) {
         f.held = arming_held(&s_arm);
@@ -1050,6 +1052,7 @@ static __attribute__((noinline)) bool cmd_counts(const panel_cmd_t *pc)
         control_pump();
         cmd_after_t after;
         after.now = cmd_counts_now();
+        after.held = arming_held(&s_arm);
         after.touch.asked_gen = pc->loss_gen;
         after.touch.now_gen = atomic_load(&s_loss_gen);
         after.touch.notice = s_tq_tx.lost_notice;

@@ -10,20 +10,50 @@
 
 #include <stddef.h>
 
+/** @brief What overtook a command, as far as the band's words go. */
+typedef enum {
+    BY_OTHER = 0, /**< no stop and no error                                 */
+    BY_OPERATOR,  /**< a pressed STOP, or its reset                         */
+    BY_BENCH,     /**< an error, or a stop the bench made itself: the link,
+                       a refused ARM write, a render loop or a touch
+                       controller that stopped.  Its own alert stands       */
+} by_t;
+
+/**
+ * @brief What overtook a command.
+ * @param error  An error came after it.
+ * @param op     A pressed STOP or a reset came after it.
+ * @param stop   A stop of any kind came after it.
+ * @return It, the one whose words count.
+ */
+static by_t overtaken_by(bool error, bool op, bool stop)
+{
+    if (error || (stop && !op)) {
+        return BY_BENCH;
+    }
+    return op ? BY_OPERATOR : BY_OTHER;
+}
+
 /**
  * @brief The text for an ON that something overtook, the act that weighs
  *        most first.
  * @param c      The ON.
  * @param prog5v The ports' 5V, not the PD mini.
- * @return The text; TX_COUNT for an error, whose own alert stands.
+ * @return The text; TX_COUNT where another alert stands.
  */
 static ui_text_id_t on_overtaken(const cmd_on_t *c, bool prog5v)
 {
-    if (c->asked.errors != c->now.errors) {
+    switch (overtaken_by(c->asked.errors != c->now.errors,
+                         c->asked.pressed != c->now.pressed
+                             || c->asked.resets != c->now.resets,
+                         c->asked.stops != c->now.stops)) {
+    case BY_BENCH:
         return TX_COUNT;
-    }
-    if (c->asked.stops != c->now.stops || c->asked.resets != c->now.resets) {
+    case BY_OPERATOR:
         return TX_ALERT_ON_AFTER_STOP;
+    case BY_OTHER:
+    default:
+        break;
     }
     if (c->asked.edits != c->now.edits) {
         return TX_ALERT_ON_AFTER_EDIT;
@@ -36,6 +66,10 @@ ui_text_id_t cmd_say_on(cmd_on_verdict_t v, const cmd_on_t *c, bool prog5v,
 {
     switch (v) {
     case CMD_ON_PORT:
+        /* An error ended the session, or stopped the bench under it. */
+        if (c != NULL && c->asked.errors != c->now.errors) {
+            return TX_COUNT;
+        }
         if (prog5v) {
             return TX_ALERT_P5_HELD;
         }
@@ -56,23 +90,26 @@ ui_text_id_t cmd_say_on(cmd_on_verdict_t v, const cmd_on_t *c, bool prog5v,
 
 /**
  * @brief The text for an ARM that something overtook.
- * @param f   The ARM and the bench before the drain.
- * @param now The counts it was refused on.
- * @return The text; TX_COUNT for an error, whose own alert stands.
+ * @param asked The counts it was asked under.
+ * @param now   The counts it was refused on.
+ * @param held  A pressed STOP stands, read with @p now.
+ * @return The text; TX_COUNT where another alert stands.
  */
-static ui_text_id_t arm_overtaken(const cmd_facts_t *f,
-                                  const cmd_counts_t *now)
+static ui_text_id_t arm_overtaken(const cmd_counts_t *asked,
+                                  const cmd_counts_t *now, bool held)
 {
-    if (f->asked.errors != now->errors) {
+    switch (overtaken_by(asked->errors != now->errors,
+                         asked->pressed != now->pressed
+                             || asked->resets != now->resets,
+                         asked->stops != now->stops)) {
+    case BY_BENCH:
         return TX_COUNT;
+    case BY_OPERATOR:
+        return held ? TX_ALERT_STOP_HELD : TX_ALERT_ARM_AFTER_STOP;
+    case BY_OTHER:
+    default:
+        return held ? TX_ALERT_STOP_HELD : TX_ALERT_ARM_AFTER_DISARM;
     }
-    if (f->held) {
-        return TX_ALERT_STOP_HELD;
-    }
-    if (f->asked.stops != now->stops || f->asked.resets != now->resets) {
-        return TX_ALERT_ARM_AFTER_STOP;
-    }
-    return TX_ALERT_ARM_AFTER_DISARM;
 }
 
 ui_text_id_t cmd_say_arm(cmd_verdict_t v, const cmd_facts_t *f,
@@ -83,7 +120,9 @@ ui_text_id_t cmd_say_arm(cmd_verdict_t v, const cmd_facts_t *f,
     }
     switch (v) {
     case CMD_STALE:
-        return arm_overtaken(f, after != NULL ? &after->now : &f->now);
+        return after != NULL
+                   ? arm_overtaken(&f->asked, &after->now, after->held)
+                   : arm_overtaken(&f->asked, &f->now, f->held);
     case CMD_TOUCH:
         return TX_ALERT_TOUCH_LOST_ARMING;
     case CMD_CANCELLED:
