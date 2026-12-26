@@ -1099,44 +1099,6 @@ TEST_CASE(a_step_without_a_job_a_card_or_a_chunk_is_refused)
     CHECK(clean());
 }
 
-/* plane.ren says that a plane's folder can stand under two names: what is
- * deleted under one would be gone under the other. */
-TEST_CASE(nothing_goes_from_a_planes_folder_with_two_names)
-{
-    fresh();
-    fk_file(&g_card, "Planes/Discus/plane.csv", NULL, 1u);
-    fk_file(&g_card, "Planes/Discus/plane.ren", NULL, 1u);
-    fk_file(&g_card, "Planes/Extra/plane.csv", NULL, 1u);
-    fk_file(&g_card, "Planes/NOTES.TXT", NULL, 1u);
-    CHECK_EQ(fm_job_delete(&g_job, &g_bench, 1u, "planes/DISCUS",
-                           "PLANE.CSV", false), FM_OK);
-    (void)run_out();
-    CHECK_EQ(g_job.err, FM_ERR_TWO_NAMES);
-    CHECK_EQ(fm_job_delete(&g_job, &g_bench, 1u, "Planes/Discus",
-                           "plane.ren", false), FM_OK);
-    (void)run_out();
-    CHECK_EQ(g_job.err, FM_ERR_TWO_NAMES);
-    CHECK_EQ(fm_job_delete(&g_job, &g_bench, 1u, "Planes", "Discus", true),
-             FM_OK);
-    (void)run_out();
-    CHECK_EQ(g_job.err, FM_ERR_TWO_NAMES);
-    CHECK(fk_get(&g_card, "Planes/Discus/plane.csv") != NULL);
-    /* Every other place, and the folder once PLANE took the note out. */
-    CHECK_EQ(fm_job_delete(&g_job, &g_bench, 1u, "Planes/Extra", "plane.csv",
-                           false), FM_OK);
-    (void)run_out();
-    CHECK_EQ(fm_job_state(&g_job, NULL, NULL), FM_JOB_DONE);
-    CHECK_EQ(fm_job_delete(&g_job, &g_bench, 1u, "Planes", "NOTES.TXT",
-                           false), FM_OK);
-    (void)run_out();
-    CHECK_EQ(fm_job_state(&g_job, NULL, NULL), FM_JOB_DONE);
-    /* The name can be changed: a repair leaves the short one alone. */
-    CHECK_EQ(fm_job_rename(&g_job, &g_bench, 1u, "Planes", "Discus", true,
-                           "Ventus"), FM_OK);
-    (void)run_out();
-    CHECK_EQ(fm_job_state(&g_job, NULL, NULL), FM_JOB_DONE);
-}
-
 int main(void)
 {
     RUN(reads_pass_every_state_and_writes_only_safe_and_quiet);
@@ -1162,7 +1124,6 @@ int main(void)
     RUN(a_save_that_fails_keeps_what_holds_the_text);
     RUN(a_load_reads_up_to_its_room_and_not_a_byte_more);
     RUN(a_step_without_a_job_a_card_or_a_chunk_is_refused);
-    RUN(nothing_goes_from_a_planes_folder_with_two_names);
     fk_free(&g_card);
     return test_summary("fm_ops");
 }

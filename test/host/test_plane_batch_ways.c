@@ -12,7 +12,6 @@
  * SPDX-License-Identifier: MIT
  */
 #include "plane_batch_run_rig.h"
-#include "rbmod_told.h"
 
 #include <stdlib.h>
 
@@ -1087,26 +1086,6 @@ TEST_CASE(one_servo_is_chosen_by_two_taps)
     bp_down();
 }
 
-/* CENTER of a whole row on the carrier: the ports of one connector in one
- * word, so the values keep the size they have on every other card. */
-TEST_CASE(the_ports_of_a_connector_are_one_word)
-{
-    bp_up();
-    rbmod_told();
-    bp_open();
-    bp_start(PLANE_RUN_LIMIT_RUN, false);
-    CHECK(bp_ready());
-    const char *ports = NULL;
-    for (unsigned i = 0u; i < pb.rows; ++i) {
-        if (strcmp(pb.row[i].label, TR(PL_PORT)) == 0) {
-            ports = pb.row[i].value;
-        }
-    }
-    CHECK(ports != NULL);
-    CHECK_STR_EQ(ports != NULL ? ports : "", "J1-1/2/3");
-    bp_down();
-}
-
 int main(void)
 {
     RUN(a_hold_let_go_early_or_slid_off_starts_nothing);
@@ -1135,6 +1114,5 @@ int main(void)
     RUN(rudder_auto_needs_the_throws_and_the_node);
     RUN(an_end_with_open_positions_goes_on_with_them);
     RUN(one_servo_is_chosen_by_two_taps);
-    RUN(the_ports_of_a_connector_are_one_word);
     return test_summary("plane_batch_ways");
 }

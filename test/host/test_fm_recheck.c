@@ -56,6 +56,13 @@ static fm_job_state_t step(void)
     return fm_job_step(&g_job, &g_io, &g_bench, g_chunk, sizeof(g_chunk));
 }
 
+/** @brief Steps until the job ends. */
+static void run_out(void)
+{
+    for (int i = 0; i < 100 && step() == FM_JOB_RUNNING; ++i) {
+    }
+}
+
 /**
  * @brief Whether nothing is left open or held.
  * @return true for a clean card
@@ -457,6 +464,44 @@ TEST_CASE(names_differing_in_an_umlauts_case_are_one_name)
     CHECK(clean());
 }
 
+/* plane.ren says that a plane's folder can stand under two names: what is
+ * deleted under one would be gone under the other. */
+TEST_CASE(nothing_goes_from_a_planes_folder_with_two_names)
+{
+    fresh();
+    fk_file(&g_card, "Planes/Discus/plane.csv", NULL, 1u);
+    fk_file(&g_card, "Planes/Discus/plane.ren", NULL, 1u);
+    fk_file(&g_card, "Planes/Extra/plane.csv", NULL, 1u);
+    fk_file(&g_card, "Planes/NOTES.TXT", NULL, 1u);
+    CHECK_EQ(fm_job_delete(&g_job, &g_bench, 1u, "planes/DISCUS",
+                           "PLANE.CSV", false), FM_OK);
+    run_out();
+    CHECK_EQ(g_job.err, FM_ERR_TWO_NAMES);
+    CHECK_EQ(fm_job_delete(&g_job, &g_bench, 1u, "Planes/Discus",
+                           "plane.ren", false), FM_OK);
+    run_out();
+    CHECK_EQ(g_job.err, FM_ERR_TWO_NAMES);
+    CHECK_EQ(fm_job_delete(&g_job, &g_bench, 1u, "Planes", "Discus", true),
+             FM_OK);
+    run_out();
+    CHECK_EQ(g_job.err, FM_ERR_TWO_NAMES);
+    CHECK(fk_get(&g_card, "Planes/Discus/plane.csv") != NULL);
+    /* Every other place, and the folder once PLANE took the note out. */
+    CHECK_EQ(fm_job_delete(&g_job, &g_bench, 1u, "Planes/Extra", "plane.csv",
+                           false), FM_OK);
+    run_out();
+    CHECK_EQ(fm_job_state(&g_job, NULL, NULL), FM_JOB_DONE);
+    CHECK_EQ(fm_job_delete(&g_job, &g_bench, 1u, "Planes", "NOTES.TXT",
+                           false), FM_OK);
+    run_out();
+    CHECK_EQ(fm_job_state(&g_job, NULL, NULL), FM_JOB_DONE);
+    /* The name can be changed: a repair leaves the short one alone. */
+    CHECK_EQ(fm_job_rename(&g_job, &g_bench, 1u, "Planes", "Discus", true,
+                           "Ventus"), FM_OK);
+    run_out();
+    CHECK_EQ(fm_job_state(&g_job, NULL, NULL), FM_JOB_DONE);
+}
+
 int main(void)
 {
     RUN(the_link_dropping_before_the_open_stops_a_fault_log_copy);
@@ -473,6 +518,7 @@ int main(void)
     RUN(a_folder_holding_only_a_hidden_file_is_not_empty);
     RUN(a_copy_or_a_save_whose_new_is_the_journal_is_locked);
     RUN(names_differing_in_an_umlauts_case_are_one_name);
+    RUN(nothing_goes_from_a_planes_folder_with_two_names);
     fk_free(&g_card);
     return test_summary("fm_recheck");
 }

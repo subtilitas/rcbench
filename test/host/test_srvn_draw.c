@@ -376,6 +376,19 @@ TEST_CASE(test_draws_its_states_its_lists_and_its_refusals)
     ui_theme_set(UI_THEME_DARK);
 }
 
+/* A tap on a row opens its channel under the finger: the second tap of a
+ * double tap finds nothing there that acts on the press. */
+TEST_CASE(no_row_opens_a_port_off_under_the_finger)
+{
+    const gfx_rect_t off = srvn_part_rect(SRVN_P_CH_PORT, 0);
+    CHECK(!gfx_rect_empty(off));
+    for (int k = 0; k < (int)RCNODE_SRV_CH; ++k) {
+        const gfx_rect_t r = srvn_part_rect(SRVN_P_ROW, k);
+        CHECK(r.y + r.h <= off.y || off.y + off.h <= r.y
+              || r.x + r.w <= off.x || off.x + off.w <= r.x);
+    }
+}
+
 int main(void)
 {
     RUN(every_screenshot_view_draws_and_paints_the_panel);
@@ -388,5 +401,6 @@ int main(void)
     RUN(the_holds_that_switch_on_are_green_and_what_is_on_is_red);
     RUN(the_light_theme_draws_every_tab);
     RUN(test_draws_its_states_its_lists_and_its_refusals);
+    RUN(no_row_opens_a_port_off_under_the_finger);
     return test_summary("srvn_draw");
 }
