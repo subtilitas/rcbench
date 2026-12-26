@@ -10,8 +10,10 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "carrier_rev.h"
 #include "link_pages.h"
 #include "out_bind.h"
+#include "port_ref.h"
 #include "port_view.h"
 #include "prog_choice.h"
 #include "ui_board.h"
@@ -20,10 +22,6 @@
 
 /** @brief The bytes of a place: `J1-1`, `GPIO 63`. */
 #define PLACE_SIZE 12u
-
-/** @brief The rbmod carrier's port n by its GPIO on an IOmcu older than
- *         protocol 4.48. */
-static const uint8_t k_old_gpio[OUTBIND_FIXED_PROGS] = { 13u, 14u, 15u, 0u };
 
 /**
  * @brief The connector and position of a pin.
@@ -46,14 +44,35 @@ static const outbind_conn_t *conn_of(const outbind_roles_t *r, unsigned gpio,
     return NULL;
 }
 
-bool port_name_place(uint16_t board, uint8_t gpio, char *buf, size_t cap)
+/**
+ * @brief Whether a position of connector @p c is said for its pin on
+ *        @p board: J1 of the rbmod carrier only while the version is known.
+ * @param board the board's identity
+ * @param c     the connector
+ * @return true when it is
+ */
+static bool said(uint16_t board, const outbind_conn_t *c)
+{
+    return c->kind != (uint8_t)OUTBIND_CONN_PROG
+           || board != (uint16_t)OUTBIND_BOARD_RBMOD
+           || (carrier_rev_known() && !prog_choice_old_order());
+}
+
+/**
+ * @brief Writes connector and position.
+ * @param c   the connector, NULL writes ""
+ * @param pos the position, 0 for the first
+ * @param buf takes it
+ * @param cap its size
+ * @return true with a connector
+ */
+static bool put_place(const outbind_conn_t *c, unsigned pos, char *buf,
+                      size_t cap)
 {
     if (buf == NULL || cap == 0u) {
         return false;
     }
     buf[0] = '\0';
-    unsigned pos = 0u;
-    const outbind_conn_t *c = conn_of(outbind_roles(board), gpio, &pos);
     if (c == NULL) {
         return false;
     }
@@ -65,7 +84,21 @@ bool port_name_place(uint16_t board, uint8_t gpio, char *buf, size_t cap)
     return true;
 }
 
-size_t port_name_pin(uint8_t gpio, char *buf, size_t cap)
+bool port_name_position(uint16_t board, uint8_t gpio, char *buf, size_t cap)
+{
+    unsigned pos = 0u;
+    const outbind_conn_t *c = conn_of(outbind_roles(board), gpio, &pos);
+    return put_place(c, pos, buf, cap);
+}
+
+bool port_name_place(uint16_t board, uint8_t gpio, char *buf, size_t cap)
+{
+    unsigned pos = 0u;
+    const outbind_conn_t *c = conn_of(outbind_roles(board), gpio, &pos);
+    return put_place((c != NULL && said(board, c)) ? c : NULL, pos, buf, cap);
+}
+
+size_t port_name_bench_pin(uint8_t gpio, char *buf, size_t cap)
 {
     if (port_name_place(ui_board(), gpio, buf, cap)) {
         return strlen(buf);
@@ -73,25 +106,22 @@ size_t port_name_pin(uint8_t gpio, char *buf, size_t cap)
     return ui_pin_name(buf, cap, gpio);
 }
 
-/**
- * @brief The place of programming port @p port on a board that solders it.
- * @param port 1 to 4
- * @param buf  takes it, "" for none
- * @param cap  its size
- * @return true on such a board
- */
-static bool prog_place(unsigned port, char *buf, size_t cap)
+unsigned port_name_state(void)
 {
-    const outbind_roles_t *r = ui_board_roles();
-    if (r == NULL) {
-        return false;
-    }
-    const uint8_t gpio = prog_choice_old_order() ? k_old_gpio[port - 1u]
-                                                 : r->prog[port - 1u];
-    return port_name_place(ui_board(), gpio, buf, cap);
+    return ((unsigned)ui_board() << 4) | ((unsigned)outbind_rbmod_rev() << 2)
+           | (carrier_rev_known() ? 2u : 0u)
+           | (prog_choice_old_order() ? 1u : 0u);
 }
 
-void port_name_prog(unsigned port, uint8_t gpio, port_name_form_t form,
+bool port_name_moved(unsigned *seen)
+{
+    const unsigned now = port_name_state();
+    const bool moved = *seen != now;
+    *seen = now;
+    return moved;
+}
+
+void port_name_bench_port(unsigned port, uint8_t gpio, port_name_form_t form,
                     char *buf, size_t cap)
 {
     char at[PLACE_SIZE];
@@ -102,7 +132,8 @@ void port_name_prog(unsigned port, uint8_t gpio, port_name_form_t form,
     if (port < 1u || port > OUTBIND_FIXED_PROGS) {
         return;
     }
-    if (prog_place(port, at, sizeof(at))) {
+    const uint8_t own = prog_choice_gpio(port);
+    if (port_name_place(ui_board(), own, at, sizeof(at))) {
         switch (form) {
         case PORT_NAME_SHORT:
             (void)snprintf(buf, cap, "%s", at);
@@ -121,6 +152,20 @@ void port_name_prog(unsigned port, uint8_t gpio, port_name_form_t form,
         }
         return;
     }
+    if (own != PORT_NAME_NO_PIN) {
+        /* The carrier, its version not known: the GPIO the wire is on. */
+        gpio = (gpio < UI_PINLIST_PINS) ? gpio : own;
+        (void)ui_pin_name(at, sizeof(at), gpio);
+        if (form == PORT_NAME_SHORT) {
+            (void)snprintf(buf, cap, "%s", at);
+            return;
+        }
+        if (form == PORT_NAME_OFF_SHORT) {
+            (void)snprintf(buf, cap, TR(PNM_OFF), at);
+            return;
+        }
+        form = (form == PORT_NAME_PORT) ? PORT_NAME_LONG : form;
+    }
     const bool pin = gpio < UI_PINLIST_PINS;
     if (form == PORT_NAME_SHORT) {
         (void)snprintf(buf, cap, TR(OUT_TESTER_PORT), port);
@@ -136,12 +181,51 @@ void port_name_prog(unsigned port, uint8_t gpio, port_name_form_t form,
     }
 }
 
+void port_name_session(port_place_t at, port_name_form_t form, char *buf,
+                       size_t cap)
+{
+    port_ref_t r;
+    if (buf == NULL || cap == 0u) {
+        return;
+    }
+    buf[0] = '\0';
+    if (at.node == PORT_NAME_NODE_OPEN) {
+        /* The bench's or a node's, not said: only what holds for both. */
+        if (at.gpio < UI_PINLIST_PINS) {
+            (void)ui_pin_name(buf, cap, at.gpio);
+        } else {
+            (void)snprintf(buf, cap, TR(OUT_TESTER_PORT), (unsigned)at.port);
+        }
+    } else if (at.node != 0u) {
+        if (port_ref_node(at.node, &r)) {
+            (void)port_ref_compact(&r, buf, cap);
+        }
+    } else if (at.port == 0u) {
+        (void)port_name_bench_pin(at.gpio, buf, cap);
+    } else {
+        port_name_bench_port(at.port, at.gpio, form, buf, cap);
+    }
+}
+
+void port_name_slot(unsigned slot, uint8_t gpio, char *buf, size_t cap)
+{
+    char at[PLACE_SIZE];
+    if (buf == NULL || cap == 0u) {
+        return;
+    }
+    if (port_name_bench_pin(gpio, at, sizeof(at)) > 0u) {
+        (void)snprintf(buf, cap, TR(EW_TARGET_SLOT), at, slot);
+    } else {
+        (void)snprintf(buf, cap, TR(EW_SLOT), slot);
+    }
+}
+
 void port_name_listed(unsigned port, char *buf, size_t cap)
 {
     const port_view_t *v = port_view_get();
     const bool read = v->count != PORT_VIEW_UNKNOWN && port >= 1u
                       && port <= v->count && port <= LINK_PG_PORTS_MAX;
-    port_name_prog(port, read ? v->pin[port - 1u] : PORT_NAME_NO_PIN,
+    port_name_bench_port(port, read ? v->pin[port - 1u] : PORT_NAME_NO_PIN,
                    PORT_NAME_LONG, buf, cap);
 }
 
@@ -202,7 +286,7 @@ static void next_place(const outbind_roles_t *r, uint64_t *left,
 {
     for (unsigned k = 0u; k < r->conn_count; ++k) {
         const outbind_conn_t *c = &r->conns[k];
-        for (unsigned p = 0u; p < c->count; ++p) {
+        for (unsigned p = 0u; p < c->count && said(ui_board(), c); ++p) {
             const uint64_t bit = (uint64_t)1u << (c->gpio[p] & 63u);
             if ((*left & bit) == 0u) {
                 continue;

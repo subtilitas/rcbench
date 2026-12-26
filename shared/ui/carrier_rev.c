@@ -6,6 +6,7 @@
  */
 #include "carrier_rev.h"
 
+#include <stdatomic.h>
 #include <stddef.h>
 #include <stdio.h>
 
@@ -33,10 +34,20 @@ static struct {
     uint8_t          asked;    /**< the version tapped and not settled, or 0 */
 } s = { .live = true };     /**< the one row, on LAYOUT             */
 
+/** @brief carrier_rev_known(): the UI task writes it, any task reads it. */
+static atomic_bool s_known;
+
 void carrier_rev_feed(board_rev_view_t v, bool live)
 {
     s.v = v;
     s.live = live;
+    atomic_store(&s_known, v.rev != 0u && v.state != BOARD_REV_NONE
+                               && v.state != BOARD_REV_OLD);
+}
+
+bool carrier_rev_known(void)
+{
+    return atomic_load(&s_known);
 }
 
 bool carrier_rev_follow(ui_board_changed_fn changed)
@@ -68,8 +79,7 @@ void carrier_rev_set_ask(bool (*ask)(uint8_t rev))
  */
 static bool unread(void)
 {
-    return s.v.rev == 0u || s.v.state == BOARD_REV_NONE
-           || s.v.state == BOARD_REV_OLD;
+    return !carrier_rev_known();
 }
 
 /**

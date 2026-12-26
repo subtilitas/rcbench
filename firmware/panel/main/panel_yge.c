@@ -206,7 +206,7 @@ static void yge_not_back_alert(void)
         char line[UI_ALERT_MAX];
         char name[16];
 
-        port_name_prog((unsigned)port + 1u, PORT_NAME_NO_PIN, PORT_NAME_SHORT,
+        port_name_bench_port((unsigned)port + 1u, PORT_NAME_NO_PIN, PORT_NAME_SHORT,
                        name, sizeof(name));
         snprintf(line, sizeof(line), TR(ALERT_YGE_NOT_BACK), name);
         control_alert(line);

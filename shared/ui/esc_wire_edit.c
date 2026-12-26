@@ -585,12 +585,9 @@ static void target_text(uint16_t target, uint8_t gpio, char *out, size_t size)
     const unsigned n = (unsigned)(target & 0xFFu) + 1u;
 
     if ((target & LINK_EW_TARGET_PORT) != 0u) {
-        port_name_prog(n, gpio, PORT_NAME_LONG, out, size);
+        port_name_bench_port(n, gpio, PORT_NAME_LONG, out, size);
     } else {
-        char at[16];
-
-        (void)port_name_pin(gpio, at, sizeof(at));
-        snprintf(out, size, TR(EW_TARGET_SLOT), at, n);
+        port_name_slot(n, gpio, out, size);
     }
 }
 

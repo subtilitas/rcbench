@@ -118,6 +118,24 @@ static void esc_command(const esc_prog_cmd_t *c)
 }
 
 /**
+ * @brief The GPIO of output slot @p slot in the binding last read.
+ * @param slot from 0
+ * @return it; PORT_NAME_NO_PIN with no binding read or an empty slot
+ */
+static uint8_t slot_gpio(unsigned slot)
+{
+    /* Written by this task alone (panel_poll.c), so read without its lock. */
+    const bind_reading_t *r = &s_outputs_read;
+    if (r->state != BIND_READ_OK || slot >= (unsigned)LINK_OUT_SLOTS) {
+        return PORT_NAME_NO_PIN;
+    }
+    const uint16_t *s = &r->slots[(size_t)slot * LINK_OS_STRIDE];
+    return (s[LINK_OS_DRIVER] == (uint16_t)LINK_DRIVER_NONE
+            || s[LINK_OS_PIN] >= 64u) ? PORT_NAME_NO_PIN
+                                      : (uint8_t)s[LINK_OS_PIN];
+}
+
+/**
  * @brief The alert a pin that did not come back gets: it names the slot or port.
  *        The bank stays SAFE, ARM is refused, and the CLOSE goes again.
  */
@@ -129,14 +147,15 @@ static void esc_not_back_alert(void)
         char line[UI_ALERT_MAX];
         const unsigned number = (target & 0xFFu) + 1u;
 
-        if ((target & LINK_EW_TARGET_PORT) != 0u) {
-            char port[16];
+        char name[24];
 
-            port_name_prog(number, PORT_NAME_NO_PIN, PORT_NAME_SHORT, port,
-                           sizeof(port));
-            snprintf(line, sizeof(line), TR(ALERT_ESC_NOT_BACK_PORT), port);
+        if ((target & LINK_EW_TARGET_PORT) != 0u) {
+            port_name_bench_port(number, PORT_NAME_NO_PIN, PORT_NAME_SHORT, name,
+                                 sizeof(name));
+            snprintf(line, sizeof(line), TR(ALERT_ESC_NOT_BACK_PORT), name);
         } else {
-            snprintf(line, sizeof(line), TR(ALERT_ESC_NOT_BACK_SLOT), number);
+            port_name_slot(number, slot_gpio(number - 1u), name, sizeof(name));
+            snprintf(line, sizeof(line), TR(ALERT_ESC_NOT_BACK_SLOT), name);
         }
         control_alert(line);
     }

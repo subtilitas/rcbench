@@ -295,17 +295,18 @@ void kpn_stay_line(char *out, unsigned n)
  * port when the record holds no pin. */
 void kpn_journal_line(char *out, int text, unsigned arg)
 {
-    const unsigned port = arg & 0xFFu;
-    const unsigned pin1 = arg >> 8;
-
+    const unsigned pin1 = (arg >> 8) & 0xFFu;
+    const unsigned node = (arg >> 4) & 0xFu;
+    const port_place_t place = {
+        .node = (node == KST_PROG_ARG_NODE_OPEN) ? PORT_NAME_NODE_OPEN
+                                                 : (uint8_t)node,
+        /* The wire is the servo's: a pin known names a bench port. */
+        .port = (pin1 != 0u && node == 0u) ? 0u : (uint8_t)(arg & 0xFu),
+        .gpio = (pin1 != 0u) ? (uint8_t)(pin1 - 1u) : PORT_NAME_NO_PIN,
+    };
     char at[16];
 
-    if (pin1 != 0u) {
-        (void)port_name_pin((uint8_t)(pin1 - 1u), at, sizeof(at));
-    } else {
-        port_name_prog(port, PORT_NAME_NO_PIN, PORT_NAME_SHORT, at,
-                       sizeof(at));
-    }
+    port_name_session(place, PORT_NAME_SHORT, at, sizeof(at));
     snprintf(out, KST_PANEL_LINE,
              text == TX_KP_M_JOURNAL_ASK       ? TR(KP_M_JOURNAL_ASK)
              : text == TX_KP_M_JOURNAL_OTHER_2 ? TR(KP_M_JOURNAL_OTHER_2)

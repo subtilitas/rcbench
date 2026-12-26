@@ -536,7 +536,7 @@ const char *prog5v_box_text(int line, char *buf, size_t n)
     if (h != PROG5V_HELD_NONE) {
         if (h < 4u) {
             char port[24];
-            port_name_prog(h + 1u, PORT_NAME_NO_PIN, PORT_NAME_PORT, port,
+            port_name_bench_port(h + 1u, PORT_NAME_NO_PIN, PORT_NAME_PORT, port,
                            sizeof(port));
             snprintf(buf, n, TR(P5_HELD), port);
         } else {

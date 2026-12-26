@@ -244,6 +244,7 @@ static uint8_t board_rev_write(void *ctx, uint8_t off, uint8_t n,
 
 /* NOLINTNEXTLINE(bugprone-suspicious-include) */
 #include "../../firmware/iomcu/src/iomcu_board.c"
+#include "rbmod_told.h"
 
 /* The start of main.c with the record @p kept. */
 static void iomcu_start(const out_store_t *kept)
@@ -779,11 +780,13 @@ TEST_CASE(pwm04_refuses_the_port_on_gpio_0_whatever_its_number)
     char why[80];
     iomcu_new();
     panel_start("SERVO PWM");
+    rbmod_told();
     CHECK(prog_choice_refusal(1u, why, sizeof(why)));
     CHECK_STR_EQ(why, "J1-1 SHARES PWM SLICE 0 WITH J2-4 (GPIO 1)");
     CHECK(!prog_choice_refusal(2u, NULL, 0u));
     CHECK_EQ(set_rev(LINK_BR_V1), 0u);
     panel_start("SERVO PWM");
+    rbmod_told();
     CHECK(!prog_choice_refusal(1u, NULL, 0u));
     CHECK(prog_choice_refusal(2u, why, sizeof(why)));
     CHECK_STR_EQ(why, "J1-2 SHARES PWM SLICE 0 WITH J2-4 (GPIO 1)");

@@ -129,10 +129,10 @@ size_t port_ref_compact(const port_ref_t *r, char *out, size_t size)
         return written(snprintf(out, size, TR(PREF_NODE), (unsigned)r->index),
                        size);
     case PORT_KIND_PROG:
-        port_name_prog(r->index, PORT_NAME_NO_PIN, PORT_NAME_PORT, out, size);
+        port_name_bench_port(r->index, PORT_NAME_NO_PIN, PORT_NAME_PORT, out, size);
         return strlen(out);
     default:
-        return port_name_pin(r->index, out, size);
+        return port_name_bench_pin(r->index, out, size);
     }
 }
 
@@ -172,7 +172,7 @@ static size_t name_at(uint64_t pins, uint16_t node, unsigned i, char *out,
     unsigned seen = 0u;
     for (unsigned g = 0u; g < UI_PINLIST_PINS; ++g) {
         if (((pins >> g) & 1u) != 0u && seen++ == i) {
-            return port_name_pin((uint8_t)g, out, size);
+            return port_name_bench_pin((uint8_t)g, out, size);
         }
     }
     for (unsigned k = 1u; k <= PORT_REF_NODE_PORTS; ++k) {

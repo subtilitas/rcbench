@@ -142,9 +142,7 @@ static void state_line(char *out, size_t n)
     char ch[16];
     const kst_prog_state_t st = kst_prog_state(p);
 
-    port_name_prog((st == KST_PROG_PWM) ? kpn_port_no() + 1u
-                                        : kst_prog_port(p) + 1u,
-                   PORT_NAME_NO_PIN, PORT_NAME_SHORT, ch, sizeof(ch));
+    port_name_session(kpn_place(), PORT_NAME_SHORT, ch, sizeof(ch));
     if ((st == KST_PROG_ENTERING || st == KST_PROG_LEAVING)
         && p->f.rd.known && (p->f.rd.port == LINK_KST_RAIL_OFF
                              || p->f.rd.port == LINK_KST_RAIL_WAIT)) {

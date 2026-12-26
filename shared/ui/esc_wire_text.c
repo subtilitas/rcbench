@@ -13,6 +13,7 @@
 #include "ew_id.h"
 #include "ew_session.h"
 #include "link_pages.h"
+#include "esc_wire_node.h"
 #include "port_name.h"
 
 /** @brief A message with a number in it, formatted. */
@@ -358,7 +359,10 @@ void ewp_line_text(char *out, size_t size)
     } else {
         char at[16];
 
-        (void)port_name_pin((uint8_t)rd->gpio, at, sizeof(at));
+        port_name_session((port_place_t){
+                              .node = (uint8_t)esc_wire_node_k(false),
+                              .gpio = (uint8_t)rd->gpio },
+                          PORT_NAME_SHORT, at, sizeof(at));
         snprintf(out, size, "%s %s", at, word);
     }
 }

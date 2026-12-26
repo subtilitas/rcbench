@@ -129,8 +129,7 @@ void hpn_page_release(void)
     char line[HITEC_PANEL_LINE];
     char port[16];
 
-    port_name_prog((unsigned)hitec_prog_port(&hp.prog) + 1u, PORT_NAME_NO_PIN,
-                   PORT_NAME_SHORT, port, sizeof(port));
+    port_name_session(hpn_session_place(), PORT_NAME_SHORT, port, sizeof(port));
     hpn_page_open(W_RELEASE, false, TR(HP_RELEASE),  TR(HP_HOLD_RELEASE), TX_HOLD_HINT_RELEASE);
     snprintf(line, sizeof(line), TR(HP_RELEASE_1), port);
     hpn_page_add(HITEC_PROG_INFO, line);

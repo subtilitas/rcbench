@@ -72,6 +72,15 @@ bool prog_choice_rbmod(void);
 bool prog_choice_offered(void);
 
 /**
+ * @brief The GPIO of the carrier's programming port @p port as the linked
+ *        IOmcu numbers its ports: J1's positions of the version in force, or
+ *        the order before protocol 4.48 (prog_choice_old_order()).
+ * @param port 1 to 4
+ * @return it; PORT_NAME_NO_PIN on a module and for any other port
+ */
+uint8_t prog_choice_gpio(unsigned port);
+
+/**
  * @brief The port chosen: SET_SERVO_TARGET.
  * @return 1 to 4, or 0 for the servo outputs
  */

@@ -792,7 +792,7 @@ void hpn_port_list(void)
     for (uint8_t port = 1u; port <= LINK_PG_PORTS_MAX; ++port) {
         /* A port an output's slice holds says so in its entry. */
         if (!prog_choice_refusal(port, label, sizeof(label))) {
-            port_name_prog(port, PORT_NAME_NO_PIN, PORT_NAME_LONG, label,
+            port_name_bench_port(port, PORT_NAME_NO_PIN, PORT_NAME_LONG, label,
                            sizeof(label));
         }
         hpn_choice_add(label, (int)port);

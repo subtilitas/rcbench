@@ -1588,6 +1588,8 @@ FIT_ONLY = {
     "plane-delta": (None, "plane", "dark"),
     "plane-heli": (None, "plane", "dark"),
     "plane-motor": (None, "plane", "dark"),
+    "plane-rbmod": (None, "plane", "dark"),
+    "plane-rbmod-port": (None, "plane", "dark"),
     "plane-full": (None, "plane", "dark"),
     "plane-full-name": (None, "plane", "dark"),
     "plane-table": (None, "plane", "dark"),

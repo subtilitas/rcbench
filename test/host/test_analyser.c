@@ -23,6 +23,8 @@
 #include "ui_screen.h"
 #include "ui_theme.h"
 
+#include "rbmod_told.h"
+
 #define W UI_PANEL_W
 #define H UI_PANEL_H
 
@@ -975,6 +977,16 @@ TEST_CASE(a_pin_read_while_receiver_shows_is_in_the_port_face)
         moved += (was[i] != fb[i]) ? 1 : 0;
     }
     CHECK(moved > 0);
+    /* And the version of the carrier, read while RECEIVER shows. */
+    ui_board_set((uint16_t)OUTBIND_BOARD_RBMOD);
+    rbmod_untold(BOARD_REV_NONE);
+    scr->tick(0.025f);
+    scr->render(&cv, 0);
+    memcpy(was, fb, sizeof(was));
+    rbmod_told();
+    scr->tick(0.025f);
+    scr->render(&cv, 0);
+    CHECK(memcmp(was, fb, sizeof(was)) != 0);
     port_view_unknown(&v);
     port_view_set(&v);
     ui_board_set((uint16_t)OUTBIND_BOARD_UNKNOWN);

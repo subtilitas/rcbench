@@ -11,7 +11,10 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "port_name.h"
+#include "prog_choice.h"
 #include "settings.h"
+#include "ui_board.h"
 #include "ui_wrap.h"
 
 const char *pl_type_name(plane_type_t t)
@@ -240,6 +243,10 @@ const char *pl_port_text(const plane_t *p, unsigned port, char *buf,
                          size_t n)
 {
     buf[0] = '\0';
+    if (p->target != (uint8_t)PLANE_ON_NODE
+        && port_name_place(ui_board(), prog_choice_gpio(port), buf, n)) {
+        return buf;
+    }
     if (port != PLANE_PORT_NONE) {
         (void)snprintf(buf, n, "%c%u",
                        (p->target == (uint8_t)PLANE_ON_NODE) ? 'S' : 'P',

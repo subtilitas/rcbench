@@ -18,6 +18,7 @@
 #include "sense_map_link.h"
 #include "servo_node_target.h"
 #include "../../shared/ui/servo_ready_int.h"
+#include "rbmod_told.h"
 
 /** @brief J2-4, which shares PWM slice 0 with J1-1. */
 #define PWM04_PIN 1u
@@ -33,6 +34,7 @@ static void up(bool panel, bool iomcu)
     glue_out_iomcu = iomcu ? PWM04_PIN : 0xFFu;
     glue.on = false;
     bp_up();
+    rbmod_told();
     bp_open();
 }
 
@@ -262,7 +264,7 @@ TEST_CASE(the_port_list_names_a_taken_slice)
     const char *t = pl_row_text(1, buf, sizeof(buf), &chosen, &taken);
     (void)pl_pos_name(plane_ctl_plane(), PLANE_K_AILERON_L1, name,
                       sizeof(name));
-    CHECK(strncmp(t, "P1  ", 4u) == 0 && strncmp(t + 4, name, 6u) == 0);
+    CHECK(strncmp(t, "J1-1  ", 6u) == 0 && strncmp(t + 6, name, 6u) == 0);
     CHECK(chosen && !taken);
     pl_set_port(0u);
     pl_v.chosen = PLANE_K_ELEVATOR_1;
@@ -593,6 +595,20 @@ TEST_CASE(a_servo_in_the_wrong_slot_is_a_cause)
         }
     }
     ui_text_set_language(UI_LANG_EN);
+    /* The plane's own texts say the port the same way, a node's stays S3. */
+    plane_t p = *plane_ctl_plane();
+    p.target = (uint8_t)PLANE_ON_BENCH;
+    CHECK_STR_EQ(pl_port_text(&p, 3u, buf, sizeof(buf)), "J1-3");
+    p.target = (uint8_t)PLANE_ON_NODE;
+    CHECK_STR_EQ(pl_port_text(&p, 3u, buf, sizeof(buf)), "S3");
+    CHECK_STR_EQ(pl_port_text(&p, PLANE_PORT_NONE, buf, sizeof(buf)), "");
+    /* The version not known: the port's number, and no slot is named. */
+    p.target = (uint8_t)PLANE_ON_BENCH;
+    rbmod_untold(BOARD_REV_OLD);
+    CHECK_STR_EQ(pl_port_text(&p, 3u, buf, sizeof(buf)), "P3");
+    CHECK_STR_EQ(pb_why_check_at(k_code[0], 3u, false, buf, sizeof(buf)),
+                 pb_why_check(k_code[0]));
+    rbmod_told();
     CHECK_STR_EQ(pb_why_check_at(SERVO_RUN_C_STOP, 1u, false, buf,
                                  sizeof(buf)),
                  pb_why_check(SERVO_RUN_C_STOP));

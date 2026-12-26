@@ -35,6 +35,7 @@
 #include "settings_sensors.h"
 #include "prog_link.h"
 #include "ui_board.h"
+#include "rbmod_told.h"
 
 #define RBMOD ((uint16_t)OUTBIND_BOARD_RBMOD)
 
@@ -130,6 +131,7 @@ static void carrier(uint16_t minor)
     outbind_set_board(&b, RBMOD);
     outputs_screen_set_binding(&b);
     ui_board_set(RBMOD);
+    rbmod_told();
     outputs_screen_set_prog_ports(4u, k_pins);
     all_none();
     prog_choice_reset();
@@ -198,7 +200,7 @@ TEST_CASE(each_of_the_four_ports_is_chosen_and_kept_over_a_restart)
         settings_init();
         prog_choice_set_far_minor(LINK_MINOR_RBMOD_PORTS);
         CHECK_EQ(prog_choice_port(), port);
-        port_name_prog(port, PORT_NAME_NO_PIN, PORT_NAME_LONG, line,
+        port_name_bench_port(port, PORT_NAME_NO_PIN, PORT_NAME_LONG, line,
                        sizeof(line));
         char want[32];
         snprintf(want, sizeof(want), "J1-%u PROG PORT", (unsigned)port);
@@ -276,6 +278,7 @@ TEST_CASE(an_older_iomcu_and_a_board_whose_pins_are_chosen_are_unchanged)
         CHECK_EQ(prog_choice_text(TX_KP_NEED_TARGET_2), (int)TX_PC_OLD_IOMCU);
     }
     ui_board_set(RBMOD);
+    rbmod_told();
     prog_choice_set_far_minor(LINK_MINOR_RBMOD_PORTS);
 
     /* The module: the settings pass through, no ask, no refusal, no 5V. */
@@ -474,6 +477,12 @@ TEST_CASE(progp01_beside_a_bound_pwm04_is_refused_by_name)
     CHECK(prog_choice_refusal(1u, line, sizeof(line)));
     CHECK_STR_EQ(line, "J1-1 TEILT PWM-SLICE 0 MIT J2-4 (GPIO 1)");
     ui_text_set_language(UI_LANG_EN);
+    /* The order before 4.48: GPIO 0 is port 4, and the names say the GPIO. */
+    prog_choice_set_far_minor(LINK_MINOR_RBMOD_PORTS - 1u);
+    CHECK(!prog_choice_refusal(1u, line, sizeof(line)));
+    CHECK(prog_choice_refusal(4u, line, sizeof(line)));
+    CHECK_STR_EQ(line, "GPIO 0 SHARES PWM SLICE 0 WITH J2-4 (GPIO 1)");
+    prog_choice_set_far_minor(LINK_MINOR_RBMOD_PORTS);
     /* The other ports are free; J1-1 takes no choice, has no TARGET,
      * and is asked back to NONE. */
     for (uint8_t port = 2u; port <= 4u; ++port) {
@@ -626,6 +635,16 @@ TEST_CASE(no_pulse_without_the_prog_5v)
     char on[64];
     snprintf(on, sizeof(on), TR(OUT_PORT_TESTER_ON), "J1-1 PROG PORT");
     CHECK_STR_EQ(reason(), on);
+    /* The version not told: the port's GPIO. */
+    rbmod_untold(BOARD_REV_OLD);
+    CHECK_STR_EQ(reason(), "SERVO TESTER DRIVES GPIO 0 PROG PORT 1");
+    rbmod_told();
+    /* A servo node's port. */
+    settings_set(SET_SERVO_TARGET, 7.0f);
+    CHECK_STR_EQ(reason(), "SERVO TESTER DRIVES NODE S3");
+    settings_set(SET_SERVO_TARGET, 13.0f);
+    CHECK_STR_EQ(reason(), "SERVO TESTER DRIVES NODE S9");
+    settings_set(SET_SERVO_TARGET, 1.0f);
     tap(OU_SEG_X(1), OU_TESTER_Y);
     CHECK_EQ(prog_choice_port(), 2u);
     /* ARMED: the segment takes nothing and the line says why. */
@@ -744,6 +763,7 @@ TEST_CASE(a_store_in_the_old_port_order_lands_on_the_same_pin)
         CHECK_EQ(settings_get_int(SET_RBMOD_PORTS), 0);
         /* The carrier: the same GPIO under its position number. */
         ui_board_set(RBMOD);
+        rbmod_told();
         CHECK(ui_board_apply_pins(moved));
         const int now = settings_get_int(SET_SERVO_TARGET);
         CHECK(now >= 1 && now <= 4);
@@ -758,6 +778,7 @@ TEST_CASE(a_store_in_the_old_port_order_lands_on_the_same_pin)
         ui_board_set(OUTBIND_BOARD_UNKNOWN);
         (void)ui_board_apply_pins(NULL);
         ui_board_set(RBMOD);
+        rbmod_told();
         CHECK(ui_board_apply_pins(moved));
         CHECK_EQ(settings_get_int(SET_SERVO_TARGET), now);
         CHECK_EQ(g_moved_target, 1);
@@ -768,6 +789,7 @@ TEST_CASE(a_store_in_the_old_port_order_lands_on_the_same_pin)
     for (unsigned k = 0; k < 2u; ++k) {
         old_store(k_other[k]);
         ui_board_set(RBMOD);
+        rbmod_told();
         CHECK(ui_board_apply_pins(moved));
         CHECK_EQ(settings_get_int(SET_SERVO_TARGET), k_other[k]);
         CHECK_EQ(g_moved_target, 0);
@@ -788,6 +810,7 @@ TEST_CASE(a_board_whose_ports_did_not_move_keeps_the_numbers)
     CHECK_EQ(settings_get_int(SET_RBMOD_PORTS), 2);
     /* The carrier after it: the numbers are taken as they are. */
     ui_board_set(RBMOD);
+    rbmod_told();
     CHECK(ui_board_apply_pins(moved));
     CHECK_EQ(settings_get_int(SET_SERVO_TARGET), 3);
     CHECK_EQ(g_moved_target, 0);
@@ -796,6 +819,7 @@ TEST_CASE(a_board_whose_ports_did_not_move_keeps_the_numbers)
     old_store(2);
     settings_set(SET_RBMOD_PORTS, 1.0f);
     ui_board_set(RBMOD);
+    rbmod_told();
     CHECK(ui_board_apply_pins(moved));
     CHECK_EQ(settings_get_int(SET_SERVO_TARGET), 2);
     CHECK_EQ(g_moved_target, 0);
@@ -809,6 +833,7 @@ TEST_CASE(a_file_of_the_old_order_loaded_on_the_carrier_moves_once)
      * (GPIO 0), no rbmod_ports. */
     old_store(3);
     ui_board_set(RBMOD);
+    rbmod_told();
     CHECK(ui_board_apply_pins(moved));
     CHECK_EQ(settings_get_int(SET_RBMOD_PORTS), 1);
     static const char k_file[] =
@@ -858,6 +883,7 @@ TEST_CASE(an_older_carrier_iomcu_keeps_the_old_numbers_until_4_48)
     old_store(1);
     prog_choice_set_far_minor((uint16_t)(LINK_MINOR_RBMOD_PORTS - 1u));
     ui_board_set(RBMOD);
+    rbmod_told();
     (void)ui_board_apply_pins(moved);
     CHECK_EQ(settings_get_int(SET_SERVO_TARGET), 1);
     CHECK_EQ(settings_get_int(SET_INA_W(3)), SENS_W_PORT_1);

@@ -31,6 +31,7 @@
 #include "servo_spots.h"
 #include "ui_board.h"
 #include "ui_help.h"
+#include "rbmod_told.h"
 
 /* The PORT row's label, left of its CONNECT button. */
 static void tap_port_label(void)
@@ -45,6 +46,7 @@ TEST_CASE(on_the_carrier_the_port_row_chooses_the_port)
 {
     open_en();
     ui_board_set((uint16_t)OUTBIND_BOARD_RBMOD);
+    rbmod_told();
     prog_choice_set_far_minor(LINK_MINOR_RBMOD_PORTS);
     show();
     servo_screen_set_bench_armed(true);

@@ -164,11 +164,11 @@ servo_note_t servo_in_force_note(char *l1, char *l2, size_t size, uint16_t hz,
         port_name_outputs(name, sizeof(name));
         snprintf(l1, size, TR(SV_IN_FORCE_OUT), name, (unsigned)hz);
     } else if (gpio == SERVO_SCREEN_NO_PIN) {
-        port_name_prog(target, gpio, PORT_NAME_SHORT, name, sizeof(name));
+        port_name_bench_port(target, gpio, PORT_NAME_SHORT, name, sizeof(name));
         snprintf(l1, size, TR(SV_IN_FORCE_PORT), (unsigned)hz, name);
         warn = SERVO_NOTE_WARN_1;
     } else {
-        port_name_prog(target, gpio, PORT_NAME_LONG, name, sizeof(name));
+        port_name_bench_port(target, gpio, PORT_NAME_LONG, name, sizeof(name));
         snprintf(l1, size, TR(SV_IN_FORCE_NODE), name, (unsigned)hz);
     }
     if (other) {

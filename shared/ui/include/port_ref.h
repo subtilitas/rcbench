@@ -153,7 +153,7 @@ size_t port_ref_full(const port_ref_t *r, uint8_t board, char *out,
  * @brief `protocol pins node-ports` in at most @p cells characters: the
  *        local pins of @p pins ("GPIO 2"), then the node ports of @p node
  *        ("NODE S3"), as many as fit, then "+N" for the rest:
- *        `SERVO PWM GPIO 2 NODE S3`, `SERVO PWM GPIO 2 +2`.
+ *        `GPIO 2 NODE S3`, `GPIO 2 +2`.
  *
  * With nothing to list, or no room for one name and the count after the
  * protocol, the protocol alone; with a NULL or empty @p protocol, the

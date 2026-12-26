@@ -27,6 +27,7 @@
 #include "gfx.h"
 #include "kst_panel.h"
 #include "kst_prog.h"
+#include "port_name.h"
 #include "servo_orig_keep.h"
 #include "sprog.h"
 #include "touch_types.h"
@@ -351,6 +352,13 @@ bool kpn_field_hidden(unsigned id);
  * @return the text, static
  */
 const char *kpn_shown(const char *name);
+
+/**
+ * @brief The place of the session, or of the one CONNECT would begin: a
+ *        servo node's port, or the bench's port with its pin.
+ * @return for port_name_session()
+ */
+port_place_t kpn_place(void);
 
 /* kst_panel_text.c */
 

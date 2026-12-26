@@ -84,6 +84,17 @@ bool prog_choice_old_order(void)
            && s.minor < (uint16_t)LINK_MINOR_RBMOD_PORTS;
 }
 
+uint8_t prog_choice_gpio(unsigned port)
+{
+    /* The ports' pins on an IOmcu older than protocol 4.48. */
+    static const uint8_t k_old[OUTBIND_FIXED_PROGS] = { 13u, 14u, 15u, 0u };
+    const outbind_roles_t *r = ui_board_roles();
+    if (r == NULL || port < 1u || port > OUTBIND_FIXED_PROGS) {
+        return PORT_NAME_NO_PIN;
+    }
+    return prog_choice_old_order() ? k_old[port - 1u] : r->prog[port - 1u];
+}
+
 uint8_t prog_choice_port(void)
 {
     const int t = settings_get_int(SET_SERVO_TARGET);
@@ -99,7 +110,7 @@ bool prog_choice_refusal(uint8_t port, char *buf, size_t cap)
     if (r == NULL || port < 1u || port > LINK_PG_PORTS_MAX) {
         return false;
     }
-    const uint8_t gpio = r->prog[port - 1u];
+    const uint8_t gpio = prog_choice_gpio(port);
     const outbind_t *b = outputs_screen_binding();
     const outbind_proto_t *protos = outbind_protos();
     if (b == NULL || protos == NULL) {
@@ -115,8 +126,8 @@ bool prog_choice_refusal(uint8_t port, char *buf, size_t cap)
         if (buf != NULL && cap > 0u) {
             char name[12];
             char role[12];
-            (void)port_name_place(ui_board(), gpio, name, sizeof(name));
-            (void)port_name_place(ui_board(), out, role, sizeof(role));
+            (void)port_name_bench_pin(gpio, name, sizeof(name));
+            (void)port_name_bench_pin(out, role, sizeof(role));
             snprintf(buf, cap, TR(PC_SLICE), name,
                      (unsigned)out_pwm_slice_of(gpio), role, (unsigned)out);
         }
@@ -205,7 +216,7 @@ bool prog_choice_no_drive(uint8_t port, char *buf, size_t cap)
             return false;
         }
         char name[24];
-        port_name_prog(port, PORT_NAME_NO_PIN, PORT_NAME_PORT, name,
+        port_name_bench_port(port, PORT_NAME_NO_PIN, PORT_NAME_PORT, name,
                        sizeof(name));
         snprintf(text, sizeof(text), TR(PC_REFUSED), name);
     } else if (port > v->count || v->pin[i] == PORT_VIEW_NO_PIN

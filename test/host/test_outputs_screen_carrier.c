@@ -17,6 +17,7 @@
 
 #include "port_name.h"
 #include "ui_board.h"
+#include "rbmod_told.h"
 
 #define RBMOD ((uint16_t)OUTBIND_BOARD_RBMOD)
 
@@ -29,6 +30,7 @@ static void fresh_carrier(void)
     outbind_set_board(&b, RBMOD);
     outputs_screen_set_binding(&b);
     ui_board_set(RBMOD);
+    rbmod_told();
 }
 
 /* Center of the grid cell at position @p pos (J2-1 is 0). */

@@ -358,7 +358,9 @@ const char *pl_group_name(plane_group_t g, char *buf, size_t n);
  *  @return The text. */
 const char *pl_pair_name(const plane_t *p, plane_key_t key, char *buf,
                          size_t n);
-/** @brief A port's, "S4" or "P1"; "" for none.
+/** @brief A port's: "S4" on a servo node; of the bench "J1-1" on the rbmod
+ *         carrier once its version is known, else "P1", port 1; "" for none.
+ *         A plane's file keeps "P1".
  *  @param p The plane.
  *  @param port The port, 0 for none.
  *  @param buf Room for a text that is put together.

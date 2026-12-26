@@ -2,14 +2,17 @@
  * @file test_port_name.c
  * @brief The names of the bench's ports (port_name.h): connector and
  *        position on the rbmod carrier V1 and V2, the GPIO on a module, S1 to
- *        S9 on the servo node(9x)'s board, the port of an IOmcu older than
- *        protocol 4.48 by its GPIO, and the 25 and 20 cells the PORT button
+ *        S9 on the servo node(9x)'s board, a port of J1 by its GPIO while
+ *        the version is not known, and the 25 and 20 cells the PORT button
  *        and a READY card hold.
  *
  * Cases:
  * - a_pin_has_the_place_of_the_version_chosen
  * - port_n_is_position_n_of_j1_on_both_versions
- * - an_old_iomcus_port_is_named_by_its_gpio
+ * - without_the_version_a_port_is_named_by_its_gpio
+ * - a_session_on_a_node_is_named_by_the_node
+ * - an_esc_slot_is_named_with_its_place
+ * - what_renames_a_port_is_told_once
  * - a_module_names_the_gpio_and_then_the_port
  * - a_listed_port_has_the_pin_last_read
  * - the_outputs_are_j2_on_the_carrier
@@ -36,6 +39,8 @@
 #include "ui_board.h"
 #include "ui_text.h"
 
+#include "rbmod_told.h"
+
 #define PIN(n) ((uint64_t)1u << (n))
 
 /** @brief The bench on @p board, the carrier of version @p rev, its IOmcu
@@ -48,6 +53,7 @@ static void bench(uint16_t board, uint8_t rev, uint16_t minor)
     ui_board_set(board);
     outbind_rbmod_rev_set(rev);
     prog_choice_set_far_minor(minor);
+    rbmod_told();
 }
 
 /** @brief The carrier of version @p rev on an IOmcu of 4.61. */
@@ -66,7 +72,7 @@ static void module(void)
 static const char *prog(unsigned port, uint8_t gpio, port_name_form_t form)
 {
     static char b[40];
-    port_name_prog(port, gpio, form, b, sizeof(b));
+    port_name_bench_port(port, gpio, form, b, sizeof(b));
     return b;
 }
 
@@ -93,7 +99,7 @@ TEST_CASE(a_pin_has_the_place_of_the_version_chosen)
     char b[12];
     for (size_t i = 0; i < sizeof(k) / sizeof(k[0]); ++i) {
         carrier(OUTBIND_RBMOD_V2);
-        CHECK_EQ(port_name_pin(k[i].gpio, b, sizeof(b)), 4u);
+        CHECK_EQ(port_name_bench_pin(k[i].gpio, b, sizeof(b)), 4u);
         CHECK_STR_EQ(b, k[i].v2);
         carrier(OUTBIND_RBMOD_V1);
         CHECK(port_name_place(OUTBIND_BOARD_RBMOD, k[i].gpio, b, sizeof(b)));
@@ -102,7 +108,7 @@ TEST_CASE(a_pin_has_the_place_of_the_version_chosen)
     /* The tap is on no signal connector: its GPIO. */
     CHECK(!port_name_place(OUTBIND_BOARD_RBMOD, 22u, b, sizeof(b)));
     CHECK_STR_EQ(b, "");
-    CHECK_EQ(port_name_pin(22u, b, sizeof(b)), 7u);
+    CHECK_EQ(port_name_bench_pin(22u, b, sizeof(b)), 7u);
     CHECK_STR_EQ(b, "GPIO 22");
     /* A connector for each output is named alone: S3 is GPIO 18. */
     CHECK(port_name_place(OUTBIND_BOARD_RSN9, 18u, b, sizeof(b)));
@@ -114,48 +120,163 @@ TEST_CASE(port_n_is_position_n_of_j1_on_both_versions)
 {
     static const uint8_t revs[2] = { OUTBIND_RBMOD_V1, OUTBIND_RBMOD_V2 };
     for (unsigned r = 0u; r < 2u; ++r) {
-        /* Linked, and before the first read of the IOmcu's pages. */
-        for (unsigned linked = 0u; linked < 2u; ++linked) {
-            bench(OUTBIND_BOARD_RBMOD, revs[r], linked ? 61u : 0u);
-            for (unsigned n = 1u; n <= 4u; ++n) {
-                char want[40];
-                /* Whatever pin the page gives, and without one. */
-                snprintf(want, sizeof(want), "J1-%u", n);
-                CHECK_STR_EQ(prog(n, PORT_NAME_NO_PIN, PORT_NAME_SHORT), want);
-                CHECK_STR_EQ(prog(n, 13u, PORT_NAME_SHORT), want);
-                snprintf(want, sizeof(want), "J1-%u PROG PORT", n);
-                CHECK_STR_EQ(prog(n, PORT_NAME_NO_PIN, PORT_NAME_PORT), want);
-                CHECK_STR_EQ(prog(n, 13u, PORT_NAME_LONG), want);
-                snprintf(want, sizeof(want), "J1-%u PROG PORT PWM OFF", n);
-                CHECK_STR_EQ(prog(n, 13u, PORT_NAME_OFF), want);
-                snprintf(want, sizeof(want), "J1-%u PWM OFF", n);
-                CHECK_STR_EQ(prog(n, 13u, PORT_NAME_OFF_SHORT), want);
-            }
+        carrier(revs[r]);
+        for (unsigned n = 1u; n <= 4u; ++n) {
+            char want[40];
+            /* Whatever pin the page gives, and without one. */
+            snprintf(want, sizeof(want), "J1-%u", n);
+            CHECK_STR_EQ(prog(n, PORT_NAME_NO_PIN, PORT_NAME_SHORT), want);
+            CHECK_STR_EQ(prog(n, 13u, PORT_NAME_SHORT), want);
+            snprintf(want, sizeof(want), "J1-%u PROG PORT", n);
+            CHECK_STR_EQ(prog(n, PORT_NAME_NO_PIN, PORT_NAME_PORT), want);
+            CHECK_STR_EQ(prog(n, 13u, PORT_NAME_LONG), want);
+            snprintf(want, sizeof(want), "J1-%u PROG PORT PWM OFF", n);
+            CHECK_STR_EQ(prog(n, 13u, PORT_NAME_OFF), want);
+            snprintf(want, sizeof(want), "J1-%u PWM OFF", n);
+            CHECK_STR_EQ(prog(n, 13u, PORT_NAME_OFF_SHORT), want);
         }
     }
     outbind_rbmod_rev_set(OUTBIND_RBMOD_V2);
 }
 
-TEST_CASE(an_old_iomcus_port_is_named_by_its_gpio)
+/* An IOmcu of 4.48 to 4.60 cannot be told that the carrier is a V1, and one
+ * older than 4.48 has another order: J1's positions are not said, J2's are.
+ * The same before the page is read, on either version kept. */
+TEST_CASE(without_the_version_a_port_is_named_by_its_gpio)
 {
-    /* Ports 1 to 4 on GPIO 13, 14, 15 and 0. */
-    static const char *const v2[4] = { "J1-2", "J1-3", "J1-4", "J1-1" };
-    static const char *const v1[4] = { "J1-3", "J1-4", "J1-1", "J1-2" };
-    for (unsigned n = 1u; n <= 4u; ++n) {
-        bench(OUTBIND_BOARD_RBMOD, OUTBIND_RBMOD_V2,
-              LINK_MINOR_RBMOD_PORTS - 1u);
-        CHECK(prog_choice_old_order());
-        CHECK_STR_EQ(prog(n, PORT_NAME_NO_PIN, PORT_NAME_SHORT), v2[n - 1u]);
-        bench(OUTBIND_BOARD_RBMOD, OUTBIND_RBMOD_V1,
-              LINK_MINOR_RBMOD_PORTS - 1u);
-        CHECK_STR_EQ(prog(n, PORT_NAME_NO_PIN, PORT_NAME_SHORT), v1[n - 1u]);
+    static const struct {
+        board_rev_state_t st;
+        uint8_t  rev;
+        uint16_t minor;
+        uint8_t  gpio[4];
+    } k[] = {
+        { BOARD_REV_OLD, OUTBIND_RBMOD_V2, 48u, { 0u, 13u, 14u, 15u } },
+        { BOARD_REV_OLD, OUTBIND_RBMOD_V2, 60u, { 0u, 13u, 14u, 15u } },
+        { BOARD_REV_NONE, OUTBIND_RBMOD_V2, 61u, { 0u, 13u, 14u, 15u } },
+        { BOARD_REV_NONE, OUTBIND_RBMOD_V1, 61u, { 15u, 0u, 13u, 14u } },
+        { BOARD_REV_NONE, OUTBIND_RBMOD_V1, 0u, { 15u, 0u, 13u, 14u } },
+        { BOARD_REV_SILENT, OUTBIND_RBMOD_V1, 61u, { 15u, 0u, 13u, 14u } },
+        { BOARD_REV_OLD, OUTBIND_RBMOD_V2, 47u, { 13u, 14u, 15u, 0u } },
+    };
+    char b[40], want[40];
+    for (size_t i = 0; i < sizeof(k) / sizeof(k[0]); ++i) {
+        bench(OUTBIND_BOARD_RBMOD, k[i].rev, k[i].minor);
+        rbmod_untold(k[i].st);
+        for (unsigned n = 1u; n <= 4u; ++n) {
+            const unsigned g = k[i].gpio[n - 1u];
+            CHECK_EQ(prog_choice_gpio(n), g);
+            snprintf(want, sizeof(want), "GPIO %u", g);
+            CHECK_STR_EQ(prog(n, PORT_NAME_NO_PIN, PORT_NAME_SHORT), want);
+            CHECK_EQ(port_name_bench_pin((uint8_t)g, b, sizeof(b)),
+                     strlen(want));
+            CHECK_STR_EQ(b, want);
+            CHECK_STR_EQ(pins(PIN(g), 25u), want);
+            CHECK(!port_name_place(OUTBIND_BOARD_RBMOD, (uint8_t)g, b,
+                                   sizeof(b)));
+            snprintf(want, sizeof(want), "GPIO %u PROG PORT %u", g, n);
+            CHECK_STR_EQ(prog(n, PORT_NAME_NO_PIN, PORT_NAME_PORT), want);
+            CHECK_STR_EQ(prog(n, PORT_NAME_NO_PIN, PORT_NAME_LONG), want);
+            snprintf(want, sizeof(want), "GPIO %u PORT %u PWM OFF", g, n);
+            CHECK_STR_EQ(prog(n, PORT_NAME_NO_PIN, PORT_NAME_OFF), want);
+            snprintf(want, sizeof(want), "GPIO %u PWM OFF", g);
+            CHECK_STR_EQ(prog(n, PORT_NAME_NO_PIN, PORT_NAME_OFF_SHORT),
+                         want);
+        }
+        /* The pin the IOmcu says it drives comes before the table's. */
+        CHECK_STR_EQ(prog(1u, 9u, PORT_NAME_LONG), "GPIO 9 PROG PORT 1");
+        CHECK(port_name_place(OUTBIND_BOARD_RBMOD, 2u, b, sizeof(b)));
+        CHECK_STR_EQ(b, "J2-3");
+        CHECK_STR_EQ(pins(PIN(1) | PIN(5), 25u), "J2-1,4");
+        port_name_outputs(b, sizeof(b));
+        CHECK_STR_EQ(b, "J2 SERVO OUTPUTS");
+        /* A drawing labels the position it draws. */
+        CHECK(port_name_position(OUTBIND_BOARD_RBMOD, 13u, b, sizeof(b)));
+        CHECK_STR_EQ(b, k[i].rev == OUTBIND_RBMOD_V1 ? "J1-3" : "J1-2");
     }
-    bench(OUTBIND_BOARD_RBMOD, OUTBIND_RBMOD_V2, LINK_MINOR_RBMOD_PORTS);
+    /* An IOmcu of the old order, its version said by none: still the GPIO. */
+    bench(OUTBIND_BOARD_RBMOD, OUTBIND_RBMOD_V2, 47u);
+    CHECK_STR_EQ(prog(4u, PORT_NAME_NO_PIN, PORT_NAME_SHORT), "GPIO 0");
+    /* A board of one version, and a module, know their places without. */
+    bench(OUTBIND_BOARD_RSN9, OUTBIND_RBMOD_V2, 61u);
+    rbmod_untold(BOARD_REV_NONE);
+    CHECK_EQ(port_name_bench_pin(18u, b, sizeof(b)), 2u);
+    CHECK_STR_EQ(b, "S3");
+    module();
+    rbmod_untold(BOARD_REV_NONE);
+    CHECK_STR_EQ(prog(2u, 14u, PORT_NAME_SHORT), "PORT 2");
+    CHECK_EQ(prog_choice_gpio(2u), PORT_NAME_NO_PIN);
     CHECK(!prog_choice_old_order());
-    CHECK_STR_EQ(prog(1u, PORT_NAME_NO_PIN, PORT_NAME_SHORT), "J1-1");
-    /* A module's ports never moved. */
-    bench(OUTBIND_BOARD_PICO_HEADER, OUTBIND_RBMOD_V2, 36u);
-    CHECK(!prog_choice_old_order());
+}
+
+/** @brief The place of a session in the short form. */
+static const char *session(uint8_t node, uint8_t port, uint8_t gpio)
+{
+    static char b[40];
+    port_name_session((port_place_t){ node, port, gpio }, PORT_NAME_SHORT, b,
+                      sizeof(b));
+    return b;
+}
+
+/* The node drives its own GPIOs, whose numbers the bench has too: a session on
+ * the node is not named as a connector of the bench. */
+TEST_CASE(a_session_on_a_node_is_named_by_the_node)
+{
+    char b[40];
+    carrier(OUTBIND_RBMOD_V2);
+    CHECK_STR_EQ(session(0u, 3u, 14u), "J1-3");
+    CHECK_STR_EQ(session(0u, 0u, 14u), "J1-3");
+    CHECK_STR_EQ(session(3u, 1u, 14u), "NODE S3");
+    CHECK_STR_EQ(session(9u, 0u, PORT_NAME_NO_PIN), "NODE S9");
+    CHECK_STR_EQ(session(10u, 1u, 14u), "");
+    /* A record that does not say whose port it is. */
+    CHECK_STR_EQ(session(PORT_NAME_NODE_OPEN, 3u, 14u), "GPIO 14");
+    CHECK_STR_EQ(session(PORT_NAME_NODE_OPEN, 3u, PORT_NAME_NO_PIN),
+                 "PORT 3");
+    port_name_session((port_place_t){ 3u, 1u, 14u }, PORT_NAME_LONG, b,
+                      sizeof(b));
+    CHECK_STR_EQ(b, "NODE S3");
+    port_name_session((port_place_t){ 0u, 1u, 0u }, PORT_NAME_LONG, b,
+                      sizeof(b));
+    CHECK_STR_EQ(b, "J1-1 PROG PORT");
+    port_name_session((port_place_t){ 0u, 1u, 0u }, PORT_NAME_LONG, NULL, 8u);
+    port_name_session((port_place_t){ 0u, 1u, 0u }, PORT_NAME_LONG, b, 0u);
+    CHECK_STR_EQ(b, "J1-1 PROG PORT");
+}
+
+TEST_CASE(an_esc_slot_is_named_with_its_place)
+{
+    char b[24];
+    carrier(OUTBIND_RBMOD_V2);
+    port_name_slot(1u, 2u, b, sizeof(b));
+    CHECK_STR_EQ(b, "J2-3 SLOT 1");
+    port_name_slot(4u, PORT_NAME_NO_PIN, b, sizeof(b));
+    CHECK_STR_EQ(b, "SLOT 4");
+    module();
+    port_name_slot(1u, 2u, b, sizeof(b));
+    CHECK_STR_EQ(b, "GPIO 2 SLOT 1");
+    port_name_slot(1u, 2u, NULL, 8u);
+    port_name_slot(1u, 2u, b, 0u);
+    CHECK_STR_EQ(b, "GPIO 2 SLOT 1");
+}
+
+/* Each cause that renames a port asks for a repaint, once. */
+TEST_CASE(what_renames_a_port_is_told_once)
+{
+    unsigned seen = 0u;
+    carrier(OUTBIND_RBMOD_V2);
+    CHECK(port_name_moved(&seen));
+    CHECK(!port_name_moved(&seen));
+    rbmod_untold(BOARD_REV_NONE);
+    CHECK(port_name_moved(&seen));
+    CHECK(!port_name_moved(&seen));
+    outbind_rbmod_rev_set(OUTBIND_RBMOD_V1);
+    CHECK(port_name_moved(&seen));
+    prog_choice_set_far_minor(47u);
+    CHECK(port_name_moved(&seen));
+    ui_board_set(OUTBIND_BOARD_PICO_HEADER);
+    CHECK(port_name_moved(&seen));
+    CHECK(!port_name_moved(&seen));
+    outbind_rbmod_rev_set(OUTBIND_RBMOD_V2);
 }
 
 TEST_CASE(a_module_names_the_gpio_and_then_the_port)
@@ -294,15 +415,18 @@ TEST_CASE(the_servo_line_leads_with_the_place_on_every_board)
 TEST_CASE(every_name_fits_its_field_in_every_language)
 {
     for (int lang = 0; lang < (int)UI_LANG_COUNT; ++lang) {
-        for (unsigned m = 0u; m < 2u; ++m) {
+        for (unsigned m = 0u; m < 3u; ++m) {
             if (m == 0u) {
                 carrier(OUTBIND_RBMOD_V2);
-            } else {
+            } else if (m == 1u) {
                 module();
+            } else {
+                carrier(OUTBIND_RBMOD_V2);
+                rbmod_untold(BOARD_REV_NONE);
             }
             ui_text_set_language((ui_lang_t)lang);
             CHECK(strlen(prog(4u, 47u, PORT_NAME_SHORT)) <= 7u);
-            CHECK(strlen(prog(4u, 47u, PORT_NAME_PORT)) <= 14u);
+            CHECK(strlen(prog(4u, 47u, PORT_NAME_PORT)) <= 20u);
             CHECK(strlen(prog(4u, 47u, PORT_NAME_LONG)) <= 20u);
             CHECK(strlen(prog(4u, 47u, PORT_NAME_OFF)) <= 25u);
             CHECK(strlen(prog(4u, 47u, PORT_NAME_OFF_SHORT)) <= 20u);
@@ -325,8 +449,8 @@ TEST_CASE(no_buffer_and_no_such_port_write_nothing)
     CHECK(!port_name_place(OUTBIND_BOARD_RBMOD, 0u, NULL, 8u));
     CHECK(!port_name_place(OUTBIND_BOARD_RBMOD, 0u, b, 0u));
     CHECK_STR_EQ(b, "x");
-    port_name_prog(1u, 0u, PORT_NAME_LONG, NULL, 8u);
-    port_name_prog(1u, 0u, PORT_NAME_LONG, b, 0u);
+    port_name_bench_port(1u, 0u, PORT_NAME_LONG, NULL, 8u);
+    port_name_bench_port(1u, 0u, PORT_NAME_LONG, b, 0u);
     port_name_outputs(NULL, 8u);
     port_name_outputs(b, 0u);
     port_name_outputs_short(NULL, 8u);
@@ -334,12 +458,12 @@ TEST_CASE(no_buffer_and_no_such_port_write_nothing)
     CHECK_EQ(port_name_pins(NULL, 8u, 1u, 8u), 0u);
     CHECK_EQ(port_name_pins(b, 0u, 1u, 8u), 0u);
     CHECK_STR_EQ(b, "x");
-    port_name_prog(0u, 0u, PORT_NAME_LONG, b, sizeof(b));
+    port_name_bench_port(0u, 0u, PORT_NAME_LONG, b, sizeof(b));
     CHECK_STR_EQ(b, "");
     b[0] = 'x';
-    port_name_prog(5u, 0u, PORT_NAME_LONG, b, sizeof(b));
+    port_name_bench_port(5u, 0u, PORT_NAME_LONG, b, sizeof(b));
     CHECK_STR_EQ(b, "");
-    CHECK_EQ(port_name_pin(PORT_NAME_NO_PIN, b, sizeof(b)), 0u);
+    CHECK_EQ(port_name_bench_pin(PORT_NAME_NO_PIN, b, sizeof(b)), 0u);
     CHECK_STR_EQ(b, "");
 }
 
@@ -347,7 +471,10 @@ int main(void)
 {
     RUN(a_pin_has_the_place_of_the_version_chosen);
     RUN(port_n_is_position_n_of_j1_on_both_versions);
-    RUN(an_old_iomcus_port_is_named_by_its_gpio);
+    RUN(without_the_version_a_port_is_named_by_its_gpio);
+    RUN(a_session_on_a_node_is_named_by_the_node);
+    RUN(an_esc_slot_is_named_with_its_place);
+    RUN(what_renames_a_port_is_told_once);
     RUN(a_module_names_the_gpio_and_then_the_port);
     RUN(a_listed_port_has_the_pin_last_read);
     RUN(the_outputs_are_j2_on_the_carrier);

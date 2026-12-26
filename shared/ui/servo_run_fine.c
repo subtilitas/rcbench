@@ -78,12 +78,10 @@ const char *lim_journal_why(void)
     }
     static char why[160];
     char on[16];
-    if (c->node) {
-        (void)snprintf(on, sizeof(on), "S%u", (unsigned)(c->port % 10u));
-    } else {
-        port_name_prog((unsigned)c->port, PORT_NAME_NO_PIN, PORT_NAME_SHORT,
-                       on, sizeof(on));
-    }
+    port_name_session((port_place_t){ .node = c->node ? c->port : 0u,
+                                      .port = c->port,
+                                      .gpio = PORT_NAME_NO_PIN },
+                      PORT_NAME_SHORT, on, sizeof(on));
     (void)snprintf(why, sizeof(why), TR(SV_CUT_WRITE), on);
     return why;
 }

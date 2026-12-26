@@ -20,11 +20,15 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "link_pages.h"
 #include "plane_card_rig.h"
 #include "plane_file.h"
 #include "plane_screen.h"
+#include "prog_choice.h"
+#include "rbmod_told.h"
 #include "settings.h"
 #include "touch_types.h"
+#include "ui_board.h"
 #include "ui_layout.h"
 #include "ui_screen.h"
 #include "ui_text.h"
@@ -314,6 +318,16 @@ void render_plane_pose(const char *view)
     } else if (strncmp(what, "full", 4) == 0) {
         rplane_open("Prestige 3PK");
         rplane_tap(PLANE_C_DOT, (int)PLANE_K_OTHER_1);
+    } else if (strncmp(what, "rbmod", 5) == 0) {
+        /* The bench's ports on the carrier, by their places. */
+        ui_board_set((uint16_t)OUTBIND_BOARD_RBMOD);
+        rbmod_told();
+        prog_choice_set_far_minor(LINK_MINOR_BOARD_REV);
+        rplane_open("Bixler");
+        rplane_tap(PLANE_C_DOT, (int)PLANE_K_AILERON_R1);
+        if (strcmp(what, "rbmod-port") == 0) {
+            rplane_tap(PLANE_C_PORT, 0);
+        }
     } else if (strncmp(what, "edit", 4) == 0) {
         rplane_open(s_file != NULL ? s_file_name : "DISCUS 3m");
         rplane_tap(PLANE_C_DOT, (int)rplane_at(PLANE_K_AILERON_R1));

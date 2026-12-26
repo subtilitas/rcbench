@@ -540,8 +540,11 @@ bool yge_panel_target_text(char *out, size_t size)
                && port < LINK_PG_PORTS_MAX) {
         gpio = pv->pin[port];
     }
-    port_name_prog(port + 1u, (gpio < 64u) ? (uint8_t)gpio : PORT_NAME_NO_PIN,
-                   PORT_NAME_LONG, out, size);
+    port_name_session((port_place_t){
+                          .port = (uint8_t)(port + 1u),
+                          .gpio = (gpio < 64u) ? (uint8_t)gpio
+                                               : PORT_NAME_NO_PIN },
+                      PORT_NAME_LONG, out, size);
     return gpio >= 64u;
 }
 

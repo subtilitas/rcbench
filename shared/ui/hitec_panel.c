@@ -20,6 +20,7 @@
 
 #include "hitec_move.h"
 #include "hitec_reg.h"
+#include "prog_node.h"
 #include "servo_screen.h"
 #include "settings.h"
 #include "ui_tabs.h"
@@ -463,7 +464,9 @@ uint8_t hitec_panel_pin(void)
 {
     const uint8_t pin = hitec_prog_pin(&hp.prog);
 
-    return pin == HITEC_PROG_NO_PIN ? (uint8_t)PROG_REG_NO_PIN : pin;
+    /* A servo node port's GPIO is the node's, not one of this bench. */
+    return pin == HITEC_PROG_NO_PIN || prog_node_k() != 0u
+               ? (uint8_t)PROG_REG_NO_PIN : pin;
 }
 
 uint32_t hitec_panel_revision(void)
@@ -535,6 +538,9 @@ void hpn_moved(void)
     const hitec_prog_state_t st = hitec_prog_state(&hp.prog);
     uint32_t sig;
 
+    if (hp.prog.owned) {
+        hp.sess_node = (uint8_t)prog_node_k();
+    }
     if (st != hp.state_seen) {
         /* An editor asks for something of the state it was opened in. */
         hpn_close_editors();

@@ -119,7 +119,7 @@ bool layout_screen_pos(int conn, int pos, layout_pos_t *out)
     memset(out, 0, sizeof(*out));
     out->gpio = c->gpio[pos];
     out->rail = c->rail[pos];
-    (void)port_name_place(board, out->gpio, out->role, sizeof(out->role));
+    (void)port_name_position(board, out->gpio, out->role, sizeof(out->role));
     if (c->kind == (uint8_t)OUTBIND_CONN_PROG) {
         (void)snprintf(out->state, sizeof(out->state), "%s",
                        TR(OUT_PORT_FN_PROG));

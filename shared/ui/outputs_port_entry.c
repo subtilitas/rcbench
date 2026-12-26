@@ -38,6 +38,7 @@
 #include <string.h>
 
 #include "port_name.h"
+#include "port_ref.h"
 #include "prog_registry.h"
 #include "hitec_panel.h"
 #include "link_pages.h"
@@ -275,7 +276,7 @@ void outputs_port_name(uint8_t port, char *buf, size_t cap)
     if (outputs_screen_port_entries() == 1u && ui_board_roles() == NULL) {
         snprintf(buf, cap, "%s", TR(OUT_PROG_PORT));
     } else {
-        port_name_prog((unsigned)port + 1u, PORT_NAME_NO_PIN, PORT_NAME_PORT,
+        port_name_bench_port((unsigned)port + 1u, PORT_NAME_NO_PIN, PORT_NAME_PORT,
                        buf, cap);
     }
 }
@@ -377,7 +378,7 @@ static bool pwm_locked(void)
 static void sync_tabs(void)
 {
     port_name_outputs_short(p.tester_out, sizeof(p.tester_out));
-    port_name_prog((unsigned)p.port + 1u, PORT_NAME_NO_PIN, PORT_NAME_SHORT,
+    port_name_bench_port((unsigned)p.port + 1u, PORT_NAME_NO_PIN, PORT_NAME_SHORT,
                    p.tester_port, sizeof(p.tester_port));
     p.tester.selected = (target() == 0)            ? 0
                         : (target() == p.port + 1) ? 1 : -1;
@@ -391,9 +392,11 @@ static void sync_tabs(void)
  */
 static void tester_on(char *buf, size_t cap)
 {
-    char name[24];
-    port_name_prog((unsigned)target(), PORT_NAME_NO_PIN, PORT_NAME_PORT, name,
-                   sizeof(name));
+    char name[24] = "";
+    port_ref_t r;
+    if (port_ref_from_target(target(), &r)) {
+        (void)port_ref_compact(&r, name, sizeof(name));
+    }
     snprintf(buf, cap, TR(OUT_PORT_TESTER_ON), name);
 }
 
@@ -721,10 +724,13 @@ static void pin_label(char *buf, size_t cap)
         snprintf(buf, cap, TR(OUT_PORT_PIN_REFUSED), (unsigned)v->pin[port]);
     } else if (soldered()) {
         char role[8];
-        (void)port_name_place(ui_board(), (uint8_t)v->pin[port], role,
-                                sizeof(role));
-        snprintf(buf, cap, TR(OUT_PORT_PIN_ROLE), role,
-                 (unsigned)v->pin[port]);
+        if (port_name_place(ui_board(), (uint8_t)v->pin[port], role,
+                            sizeof(role))) {
+            snprintf(buf, cap, TR(OUT_PORT_PIN_ROLE), role,
+                     (unsigned)v->pin[port]);
+        } else {
+            snprintf(buf, cap, TR(OUT_PORT_PIN), (unsigned)v->pin[port]);
+        }
     } else {
         snprintf(buf, cap, TR(OUT_PORT_PIN), (unsigned)v->pin[port]);
     }

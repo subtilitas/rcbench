@@ -170,6 +170,7 @@ static struct {
     analyser_line_t line;  /**< the line counters RAW DATA lists apart */
     bool     list_open;  /**< a list shows */
     bool     list_port;  /**< it is the port list, else the bus list */
+    unsigned names;     /**< port_name_moved()'s number: what names it */
     uint32_t ports_rev; /**< port_view_revision() the port face shows */
     int      press;  /**< what a press is on, PR_* */
     uint8_t  press_id;  /**< its touch id */
@@ -1012,9 +1013,9 @@ static void leave(void)
  */
 static void tick(float dt_s)
 {
-    if (port_view_revision() != s.ports_rev) {
+    if (port_view_revision() != s.ports_rev || port_name_moved(&s.names)) {
         s.ports_rev = port_view_revision();
-        ++s.rev;                    /* the port face names the port's pin */
+        ++s.rev;                    /* the port face names the port */
     }
     if (analyser_supply_tick(dt_s,
                              s.status != (uint8_t)RX_LINK_S_NO_PAGE)) {

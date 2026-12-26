@@ -45,6 +45,7 @@
 #include "servo_screen.h"
 #include "srv_bond.h"
 #include "srvn_screen.h"
+#include "rbmod_told.h"
 #include "ui_board.h"
 
 /** @brief The batch's plane: a file's, or a motor plane with 5 servos on 4
@@ -982,7 +983,8 @@ void rplane_pose_batch(const char *what, const char *name)
     }
     if (strcmp(what, "runs-carrier") == 0) {
         ui_board_set(OUTBIND_BOARD_RBMOD);
-        prog_choice_set_far_minor(LINK_MINOR_RBMOD_PORTS);
+        rbmod_told();
+        prog_choice_set_far_minor(LINK_MINOR_BOARD_REV);
     }
     rplane_open(name);
     if (plane_ctl_plane()->target == (uint8_t)PLANE_ON_NODE) {

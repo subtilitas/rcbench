@@ -235,6 +235,19 @@ static const char *node_head_line(int i, char *line)
     return line;
 }
 
+port_place_t kpn_place(void)
+{
+    const uint8_t pin = kst_panel_pin();
+    const unsigned port = (kst_prog_state(&k.prog) == KST_PROG_PWM)
+                              ? kpn_port_no() : kst_prog_port(&k.prog);
+    return (port_place_t){
+        .node = (uint8_t)prog_node_k(),
+        .port = (uint8_t)(port + 1u),
+        .gpio = (pin == PROG_REG_NO_PIN || port != kpn_port_no())
+                    ? PORT_NAME_NO_PIN : pin,
+    };
+}
+
 const char *kpn_head_line(int i)
 {
     static char line[2][KST_PANEL_LINE];
@@ -244,15 +257,15 @@ const char *kpn_head_line(int i)
     }
     if (!kpn_on_port()) {
         if (i == 0 && prog_choice_wanted()) {
-            port_name_prog(prog_choice_port(), PORT_NAME_NO_PIN,
+            port_name_bench_port(prog_choice_port(), PORT_NAME_NO_PIN,
                            PORT_NAME_LONG, line[0], sizeof(line[0]));
             return line[0];
         }
         return i == 0 ? TR(HP_PORT_NONE) : NULL;
     }
     if (i == 0) {
-        port_name_prog(kpn_port_no() + 1u, kst_panel_pin(), PORT_NAME_LONG,
-                       line[0], sizeof(line[0]));
+        port_name_session(kpn_place(), PORT_NAME_LONG, line[0],
+                          sizeof(line[0]));
         return line[0];
     }
     if (prog_node_fixed_5v() >= 0) {

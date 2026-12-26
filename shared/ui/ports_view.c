@@ -157,7 +157,7 @@ uint8_t ports_view_lit_gpios(uint64_t gpios)
  */
 static void name_of(uint8_t gpio, char *buf, size_t cap)
 {
-    if (!port_name_place(ui_board(), gpio, buf, cap)) {
+    if (!port_name_position(ui_board(), gpio, buf, cap)) {
         (void)snprintf(buf, cap, "GPIO %u", (unsigned)gpio);
     }
 }

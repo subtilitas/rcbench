@@ -35,6 +35,7 @@
 #include "kst_panel_screen_rig.h"
 #include "band_rig.h"
 #include "ui_board.h"
+#include "rbmod_told.h"
 
 /* ------------------------------------------------------------ port and tabs */
 
@@ -209,6 +210,7 @@ TEST_CASE(the_carrier_shows_the_ports_5v_as_fixed)
         g_rig.rail = true;
         link_up();
         ui_board_set((uint16_t)OUTBIND_BOARD_RBMOD);
+        rbmod_told();
         snprintf(want, sizeof(want), TR(KP_STATE_PWM_5V), "J1-1",
                  21u);
         CHECK_STR_EQ(status(0), want);

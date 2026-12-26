@@ -414,11 +414,11 @@ bool svs_target_line(char *out, size_t size, uint8_t target, uint8_t gpio,
          * READY card says that. */
         const bool on = pwm || (gpio == SERVO_SCREEN_NO_PIN
                                 && settings_get_bool(SET_SERVO_PORT_PWM));
-        port_name_prog(target, gpio, on ? PORT_NAME_LONG : PORT_NAME_OFF, out,
+        port_name_bench_port(target, gpio, on ? PORT_NAME_LONG : PORT_NAME_OFF, out,
                        size);
         if (!on && gfx_text_cells(out) > (int)cells) {
             /* The port and its state stay, the rest goes. */
-            port_name_prog(target, gpio, PORT_NAME_OFF_SHORT, out, size);
+            port_name_bench_port(target, gpio, PORT_NAME_OFF_SHORT, out, size);
         }
         return true;
     }

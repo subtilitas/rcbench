@@ -16,6 +16,7 @@
 #include "link_pages.h"
 #include "esc_wire_panel.h"
 #include "prog_registry.h"
+#include "settings.h"
 #include "yge_panel.h"
 #include "ui_text.h"
 #include "ui_theme.h"
@@ -360,6 +361,16 @@ TEST_CASE(a_row_the_iomcu_lacks_is_dimmed_with_its_reason)
     CHECK(!prog_reg_detail(r, 1, 0, LINK_CAP_SERVO_PWM, out, sizeof(out)));
     CHECK_STR_EQ(out, "GPIO 13 PROG-PORT 1");
     ui_text_set_language(UI_LANG_EN);
+
+    /* The tester's port with a servo node's port chosen: the node's name,
+     * not the bench's port of the same number. */
+    const uint8_t port_was = r[0].port;
+    r[0].port = PROG_REG_TESTER_PORT;
+    settings_set(SET_SERVO_TARGET, 7.0f);
+    CHECK(!prog_reg_detail(r, 1, 0, LINK_CAP_SERVO_PWM, out, sizeof(out)));
+    CHECK_STR_EQ(out, "NODE S3");
+    settings_set(SET_SERVO_TARGET, 0.0f);
+    r[0].port = port_was;
 
     /* Two bits missing: the lower is named. */
     r[0].needs_capability = LINK_CAP_PROGRAM | LINK_CAP_ESC_TELEM;

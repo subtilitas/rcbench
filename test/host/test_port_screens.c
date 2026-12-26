@@ -47,6 +47,7 @@
 #include "ui_board.h"
 #include "ui_screen.h"
 #include "ui_theme.h"
+#include "rbmod_told.h"
 
 #define BOARD ((uint16_t)OUTBIND_BOARD_PICO_HEADER)
 /* outputs_spots.h: the PIN button, then the segments under their labels,
@@ -865,6 +866,7 @@ TEST_CASE(the_one_entry_before_the_ports_are_read_names_its_place)
     outputs_screen_set_prog_ports(OUTPUTS_PORTS_UNKNOWN, NULL);
     CHECK_EQ(outputs_screen_port_entries(), 1u);
     ui_board_set((uint16_t)OUTBIND_BOARD_RBMOD);
+    rbmod_told();
     outputs_port_name(0u, name, sizeof(name));
     CHECK_STR_EQ(name, "J1-1 PROG PORT");
     ui_board_set((uint16_t)OUTBIND_BOARD_PICO_HEADER);

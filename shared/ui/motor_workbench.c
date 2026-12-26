@@ -262,13 +262,13 @@ static void item_text(unsigned i, uint64_t pins, uint8_t ports, char *buf,
 {
     for (unsigned g = 0; g < UI_PINLIST_PINS; ++g) {
         if ((pins & ((uint64_t)1u << g)) != 0u && i-- == 0u) {
-            (void)port_name_pin((uint8_t)g, buf, cap);
+            (void)port_name_bench_pin((uint8_t)g, buf, cap);
             return;
         }
     }
     for (unsigned k = 0; k < LINK_PG_PORTS_MAX; ++k) {
         if ((ports & (1u << k)) != 0u && i-- == 0u) {
-            port_name_prog(k + 1u, PORT_NAME_NO_PIN, PORT_NAME_SHORT, buf,
+            port_name_bench_port(k + 1u, PORT_NAME_NO_PIN, PORT_NAME_SHORT, buf,
                            cap);
             return;
         }
@@ -316,14 +316,14 @@ static void target_with_ports(char *out, size_t size, const char *name,
         }
         const uint8_t pin = port_view_get()->pin[k];
         char full[32];
-        port_name_prog(k + 1u, pin, PORT_NAME_LONG, full, sizeof(full));
+        port_name_bench_port(k + 1u, pin, PORT_NAME_LONG, full, sizeof(full));
         bool put = put_item(out, size, &n, full, cells, tail);
         char at[UI_PIN_NAME_SIZE];
-        if (!put && port_name_pin(pin, at, sizeof(at)) > 0u) {
+        if (!put && port_name_bench_pin(pin, at, sizeof(at)) > 0u) {
             /* PORT n for PROG PORT n where the full name does not fit: the
              * CONTROL card's 25 cells hold "GPIO 14 PORT 2 DSHOT300". */
             char port[16];
-            port_name_prog(k + 1u, PORT_NAME_NO_PIN, PORT_NAME_SHORT, port,
+            port_name_bench_port(k + 1u, PORT_NAME_NO_PIN, PORT_NAME_SHORT, port,
                            sizeof(port));
             snprintf(full, sizeof(full), "%s %s", at, port);
             put = put_item(out, size, &n, full, cells, tail);

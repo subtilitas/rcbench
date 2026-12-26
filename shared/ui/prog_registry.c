@@ -20,6 +20,7 @@
 #include "link_pages.h"
 #include "port_name.h"
 #include "prog_hold.h"
+#include "prog_node.h"
 #include "ui_layout.h"
 #include "ui_pinlist.h"
 #include "ui_theme.h"
@@ -479,13 +480,15 @@ bool prog_reg_detail(const prog_reg_row_t *rows, size_t n, size_t i,
                             ? prog_ps_pin(r->page_set)
                             : PROG_REG_NO_PIN;
     const uint8_t port = prog_reg_port(r);
-    if (port != PROG_REG_NO_PORT) {
-        port_name_prog((unsigned)port + 1u, pin, PORT_NAME_LONG, out, size);
+    if (r->port == PROG_REG_TESTER_PORT && prog_node_k() != 0u) {
+        (void)prog_node_name(out, size);
+    } else if (port != PROG_REG_NO_PORT) {
+        port_name_bench_port((unsigned)port + 1u, pin, PORT_NAME_LONG, out, size);
     } else if (pin == PROG_REG_NO_PIN) {
         snprintf(out, size, "%s", ui_tr(r->transport));
     } else {
         char name[16];
-        (void)port_name_pin(pin, name, sizeof(name));
+        (void)port_name_bench_pin(pin, name, sizeof(name));
         snprintf(out, size, "%s %s", name, ui_tr(r->transport));
     }
     return false;
