@@ -5638,6 +5638,7 @@ static void pose_servo_views(ui_screen_id_t id, const char *view)
             for (int i = 0; i < 20; ++i) {
                 supply_sim_step(&sm, 0.05f, &sst);
                 servo_screen_supply(&sst);
+                supply_screen_push(&sst);   /* SUPPLY's, as on the panel */
             }
         }
         /*
