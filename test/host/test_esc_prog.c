@@ -777,6 +777,26 @@ TEST_CASE(an_off_after_the_first_read_is_not_the_connects)
     CHECK_EQ(esc_prog_message(&g_m, NULL), ESC_PROG_MSG_SUPPLY);
 }
 
+/* A page that stops answering under a READ: 10 failed reads end it, the link
+ * sends the STOP, and the flag that STOP raises does not replace the word. */
+TEST_CASE(a_page_gone_silent_keeps_its_word_over_the_links_own_stop)
+{
+    up_am_rig();
+    model_up();
+    connected();
+    CHECK_EQ(esc_prog_read(&g_m), ESC_PROG_MSG_NONE);
+    model_run(10u);
+    CHECK_EQ(esc_port_state(&g_p), LINK_ESC_RUN);
+    g_drop = (int)ESC_LINK_STATUS_FAILS;
+    model_run(100u);
+    CHECK_EQ(esc_prog_message(&g_m, NULL), ESC_PROG_MSG_NO_ANSWER);
+    CHECK_EQ(esc_link_faults(&g_l), 1u);
+    model_run(1000u);
+    CHECK(flag(LINK_EW_F_STOPPED));
+    CHECK_EQ(esc_prog_message(&g_m, NULL), ESC_PROG_MSG_NO_ANSWER);
+    CHECK(!g.v.asked_on);
+}
+
 /* CONNECT's port is another one by the time the control task carries it out:
  * the page names it, the port is free, and the next CONNECT goes. */
 TEST_CASE(a_connect_whose_port_moved_says_so_and_the_next_one_goes)
@@ -852,6 +872,7 @@ int main(void)
     RUN(a_second_session_has_its_own_backup);
     RUN(a_stop_between_the_steps_starts_no_entry);
     RUN(the_screenshot_waits_for_the_page);
+    RUN(a_page_gone_silent_keeps_its_word_over_the_links_own_stop);
     RUN(a_connect_whose_port_moved_says_so_and_the_next_one_goes);
     RUN(an_abort_not_handed_out_yet_is_not_written_over);
     return test_summary("esc_prog");

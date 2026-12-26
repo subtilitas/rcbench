@@ -10,6 +10,8 @@ history is in git.
   pressed ABORT sent `POWER IS ON` as it lifted, in the ABORT's place when both came in one frame. A new tap
   in the ABORT's own frame does not take its place either. The page with ABORT covers whatever the session has open
   ([Safety](docs/Safety.md)).
+- ESC wire: an IOmcu page that stops answering during a session keeps its own message. The message of a STOP by the
+  operator took its place, from the STOP the link itself sends.
 - KST: ABORT during a CONNECT ends its READ too. When the ENTER ended before the ABORT was sent, the READ went out all
   the same. ABORT also cancels a LEAVE the IOmcu refuses or does not know. LEAVE went on in another form after it.
 - The bus-fault screen's hold is the one of every other screen: an OFF pressed on the servo node ends it, and a report
