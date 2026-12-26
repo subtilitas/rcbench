@@ -16,6 +16,8 @@ PAGE = "# L\n\n<!-- glossary -->\nold\n<!-- /glossary -->\n\nend\n"
 def tree(tmp_path):
     """A glossary of 2 terms and both pages."""
     return git_tree(tmp_path, {
+        db.TABLE_PATH: 'UI_TEXT(A, 0, "a", "b")\n',
+        db.NODE_TABLE_PATH: 'UI_NODE_TEXT(NS_TX_A, "a", NULL)\n',
         db.GLOSSARY_PATH: COLUMNS + "node\tnode\tModul\ta device\tein Gerät"
         "\tE-STOP\tE-STOP; =Node; Node-*\nrun\trun\tLauf\n",
         "docs/Language.md": PAGE, "docs/Language-de.md": PAGE})

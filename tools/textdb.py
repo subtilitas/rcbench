@@ -2,7 +2,8 @@
 """The one reader of the texts that stand in English and German.
 
 `read_table()` reads the text table, shared/text/include/ui_text.def, and
-with its path the nodes' table beside it, node_text.def.
+with its path the nodes' table beside it, node_text.def; `read_tables()`
+reads both.  A table without a text is an error.
 `read_all()` reads the table and every other place that holds an English
 and a German text side by side (KINDS):
 
@@ -266,7 +267,8 @@ def parse_table(src: str, path: str = TABLE_PATH) -> tuple[Text, ...]:
 
     Raises:
         TextError: A line starts an entry that is not one of the table's
-            forms, or an ID stands twice.
+            forms, an ID stands twice, or the table has no text: a check
+            over no text passes whatever the texts say.
     """
     # The preprocessor's lines are blanked: a macro's empty default has the
     # name of an entry.
@@ -336,6 +338,9 @@ def parse_table(src: str, path: str = TABLE_PATH) -> tuple[Text, ...]:
                         tuple(en)))
     if group:
         raise TextError(f"{path}: the list {group} has no UI_OPTIONS_END")
+    if not out:
+        raise TextError(f"{path}: no text: the table is empty, or its "
+                        "entries stand in a file this reader does not know")
     return tuple(out)
 
 
@@ -351,6 +356,46 @@ def read_table(path: Path | None = None) -> tuple[Text, ...]:
     path = TABLE if path is None else path
     name = NODE_TABLE_PATH if path.name == NODE_TABLE.name else TABLE_PATH
     return parse_table(path.read_text(encoding="utf-8"), name)
+
+
+def read_tables(root: Path | None = None) -> tuple[Text, ...]:
+    """Reads the two text tables of a tree.
+
+    Args:
+        root: The tree's root; the repository when None.
+
+    Returns:
+        The entries of ui_text.def, then those of node_text.def.
+
+    Raises:
+        TextError: A table is missing, has no text or an entry of no known
+            form.
+    """
+    root = root or ROOT
+    out: list[Text] = []
+    for name in (TABLE_PATH, NODE_TABLE_PATH):
+        if not (root / name).is_file():
+            raise TextError(f"{name}: no such file")
+        out += read_table(root / name)
+    return tuple(out)
+
+
+def require_tables(root: Path | None = None) -> None:
+    """Ends a tool whose tree has a text table without a text.
+
+    For a check that finds its texts by another way than read_tables(): in
+    a tree whose tables it cannot read it would find nothing and pass.
+
+    Args:
+        root: The tree's root; the repository when None.
+
+    Raises:
+        SystemExit: read_tables() fails; the message says why.
+    """
+    try:
+        read_tables(root)
+    except TextError as err:
+        raise SystemExit(f"text tables: {err}") from None
 
 
 # ------------------------------------------------------- the other places
@@ -888,8 +933,7 @@ def read_all(root: Path | None = None) -> list[Text]:
     """
     root = root or ROOT
     rest = sorted(read_places(root), key=lambda t: KINDS.index(t.kind))
-    return [*read_table(root / TABLE_PATH),
-            *read_table(root / NODE_TABLE_PATH), *rest]
+    return [*read_tables(root), *rest]
 
 
 # ------------------------------------------------------------ the glossary

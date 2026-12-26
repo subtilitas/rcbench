@@ -107,6 +107,7 @@ def main(argv: list[str] | None = None, root: Path | None = None) -> int:
                     help="fail if a page's table differs from the glossary")
     args = ap.parse_args(argv)
     root = root or ROOT
+    textdb.require_tables(root)
     terms = textdb.glossary(root / textdb.GLOSSARY_PATH)
     stale = 0
     for name in PAGES:
