@@ -17,11 +17,11 @@
 bool render_srvn_view(const char *view);
 
 /**
- * @brief Pose @p view: the node's view handed to SERVO NODE, its tab and
+ * @brief Pose @p full: the node's view handed to SERVO NODE, its tab and
  *        level tapped.
- * @param view The view's name; another file's does nothing.
+ * @param full The view's name; another file's does nothing.
  */
-void render_srvn_pose(const char *view);
+void render_srvn_pose(const char *full);
 
 /**
  * @brief Pose a TEST view (render_srvn_test.c): snode-test,
