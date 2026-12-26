@@ -166,6 +166,31 @@ Ohne Host-Test ist sie ein Eintrag in `NO_HOST_TEST` von `tools/coverage.py`;
 eine Datei dieser Liste, die eine Suite übersetzt, lässt die Prüfung
 fehlschlagen.
 
+### Eine Datei in einem Unterordner
+
+`shared/ui`, `shared/bench`, `shared/outputs`, `firmware/node/main`,
+`firmware/iomcu/src` und `firmware/panel/main` können ihre Dateien in
+Unterordnern haben, benannt nach dem, was jemand sucht (`shared/ui/plane`). Eine
+C-Datei und ihr privater Header (`*_int.h`) liegen nebeneinander im Unterordner. Ein öffentlicher
+Header von `shared/` liegt im `include/` des Moduls oder in einem gleichnamigen
+Unterordner davon. Der Unterordner gehört zum Modul: Komponente, Bibliothek, Ebene
+und CMake-Kanten sind die des Moduls. Ein Unterordner eines Moduls von `shared/` mit
+Quellen hat einen `@dir`-Block in `tools/doxygen/modules_shared.dox`.
+
+`rcbench_header_dirs()` aus `shared/header_dirs.cmake` liest die Ordner mit einem
+Header aus dem Baum, für Panel, IOmcu, Funkmodule und Host-Suite;
+`header_dirs()` aus `tools/module_sources.py` liest sie für die Renderer und die
+Prüfungen. Ein neuer Header oder Unterordner ist kein Eintrag in einer
+CMake-Datei, und ein Include nennt den Header ohne seinen Ordner:
+`#include "plane_int.h"`.
+
+Liegen die Dateien eines Ordners in Unterordnern, steht der Ordner in `MOVED` von
+`tools/module_sources.py`, mit den Dateien, die in ihm bleiben.
+`tools/module_sources.py --check` schlägt dann bei jeder anderen C-Datei und jedem
+anderen Header im Ordner selbst fehl. `MOVED` ist leer.
+`tools/move_files.py` verschiebt Dateien und die Pfade, die sie nennen
+([Moving files](https://github.com/subtilitas/rcbench/blob/main/CONTRIBUTING.md#moving-files), auf Englisch).
+
 ### Zwei Verzeichnisse, drei Builds
 
 Jedes Modul unter `shared/` und `protocols/` bringt eine `CMakeLists.txt`
@@ -767,6 +792,7 @@ die Datei aus dem Release, das das Panel ausführt, oder liest sie aus
 | `tools/check_comment_only.py` | belegt, dass eine Änderung zwischen zwei Commits nur Kommentare und Docstrings berührt, indem es die C-Tokenströme und die Python-Syntaxbäume vergleicht: `tools/check_comment_only.py BASE [HEAD]` |
 | `tools/ui_sources.py` | die C-Quellen, die `render_ui.py` und `frame_cost.py` übersetzen: `shared/ui` und die Module, die die Bildschirme ganz benutzen, aus deren `CMakeLists.txt`, ohne `EXCLUDED`, und einzelne Dateien der übrigen Module; nur Daten |
 | `tools/module_sources.py` | liest die C-Dateien jedes Moduls unter `shared/` und `protocols/` aus dessen CMake-Dateien, für `coverage.py`, `ui_sources.py`, `check_holds.py` und `stack_check.py`; `--check` schlägt fehl bei einer C-Datei in beliebiger Tiefe, die keine CMake-Datei ihres Moduls nennt, bei einem Namen ohne Datei, bei einer Datei, die in einer Liste zweimal steht, und bei zwei C-Dateien mit einem Namen ([Eine neue C-Datei](#eine-neue-c-datei)) |
+| `tools/move_files.py` | verschiebt Dateien nach einer Tabelle (alter Pfad, TAB, neuer Pfad) in andere Ordner und schreibt jede Stelle um, die sie nennt ([Moving files](https://github.com/subtilitas/rcbench/blob/main/CONTRIBUTING.md#moving-files)); `--check BASE` beweist, dass der Arbeitsbaum das verschobene `BASE` ist und kein Code-Token sich geändert hat, `--left` nennt, was von Hand bleibt, `--objects` vergleicht die Objektdateien zweier Builds |
 | `tools/check_layers.py`, `tools/layers.txt` | hält die Includes zwischen den Modulen von `shared/`, `protocols/`, `firmware/`, dem Touch-Injector und den Web-Seiten an der Liste der Ebenen in `layers.txt`; `--check` schlägt fehl bei einem Include nach oben oder zur Seite, bei einem Zyklus, bei einer Benutzung, die die Liste nicht nennt oder die kein Include braucht, bei einem privaten Header außerhalb seines Moduls und bei einer veralteten Tabelle; `--update` schreibt die Tabellen von `docs/Building*.md` ([Ebenen](#ebenen)) |
 | `tools/install_arm_toolchain.sh` | installiert die Ubuntu-Pakete des IOmcu-Builds und legt die `.deb`-Dateien in einem Verzeichnis ab, das ein CI-Cache sichert: `cache-keys` oder `install ARCHIVE_DIR` |
 | `tools/jlc_stock.py` | liest den Bestand jedes Teils aus `hardware/docs/Parts.md` über die Schnittstellen von JLCPCB und Digi-Key; `--check N` endet mit 1 bei einem durchfallenden Teil für N Platinen |
