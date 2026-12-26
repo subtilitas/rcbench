@@ -144,6 +144,10 @@ TEST_CASE(leaving_servo_switches_off_an_on_a_run_or_the_hv_hold_asked)
     supply_screen_put(7.4f, 1.0f);
     bench.out = false;
     bench_frames(200u);
+    supply_state_t st;
+    memset(&st, 0, sizeof(st));
+    st.online = true;                       /* the PD mini answers */
+    supply_screen_push(&st);
     while (supply_cmd(&c)) { }
     tap(SV_RDY_X, SV_DRV_ROW_Y(2));
     CHECK(servo_screen_output_held());

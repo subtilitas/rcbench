@@ -416,7 +416,8 @@ static bool supply_out_of_range(const esc_prog_t *p, const esc_link_power_t *w)
                || (p->limit_ma != 0u && w->ma > p->limit_ma));
 }
 
-esc_prog_msg_t esc_prog_connect(esc_prog_t *p, const esc_prog_connect_t *c)
+esc_prog_msg_t esc_prog_connect_why(const esc_prog_t *p,
+                                      const esc_prog_connect_t *c)
 {
     if (p == NULL || c == NULL) {
         return ESC_PROG_MSG_RANGE;
@@ -429,6 +430,16 @@ esc_prog_msg_t esc_prog_connect(esc_prog_t *p, const esc_prog_connect_t *c)
     if (m == ESC_PROG_MSG_NONE && supply_out_of_range(p, &c->power)) {
         m = ESC_PROG_MSG_RANGE;
     }
+    return m;
+}
+
+esc_prog_msg_t esc_prog_connect(esc_prog_t *p, const esc_prog_connect_t *c)
+{
+    if (p == NULL || c == NULL) {
+        return ESC_PROG_MSG_RANGE;
+    }
+    const esc_prog_msg_t m = esc_prog_connect_why(p, c);
+
     if (m != ESC_PROG_MSG_NONE) {
         return esc_prog_say(p, m, 0u);
     }
@@ -464,7 +475,8 @@ esc_prog_msg_t esc_prog_powered(esc_prog_t *p)
     return ESC_PROG_MSG_NONE;
 }
 
-esc_prog_msg_t esc_prog_enter_again(esc_prog_t *p, const esc_prog_connect_t *c)
+esc_prog_msg_t esc_prog_again_why(const esc_prog_t *p,
+                                    const esc_prog_connect_t *c)
 {
     if (p == NULL || c == NULL) {
         return ESC_PROG_MSG_BUSY;
@@ -477,6 +489,16 @@ esc_prog_msg_t esc_prog_enter_again(esc_prog_t *p, const esc_prog_connect_t *c)
     if (m == ESC_PROG_MSG_NONE && supply_out_of_range(p, &c->power)) {
         m = ESC_PROG_MSG_RANGE;
     }
+    return m;
+}
+
+esc_prog_msg_t esc_prog_enter_again(esc_prog_t *p, const esc_prog_connect_t *c)
+{
+    if (p == NULL || c == NULL) {
+        return ESC_PROG_MSG_BUSY;
+    }
+    const esc_prog_msg_t m = esc_prog_again_why(p, c);
+
     if (m != ESC_PROG_MSG_NONE) {
         return esc_prog_say(p, m, 0u);
     }

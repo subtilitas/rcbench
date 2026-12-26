@@ -215,6 +215,13 @@ static ui_text_id_t plain(yge_prog_msg_t m)
     return k_plain[m];
 }
 
+const char *ygp_msg_text(yge_prog_msg_t m)
+{
+    const ui_text_id_t t = plain(m);
+
+    return t != TX_COUNT ? ui_tr(t) : "";
+}
+
 const char *ygp_message_text(void)
 {
     const yge_prog_t *p = &ygp_s.prog;

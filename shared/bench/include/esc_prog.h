@@ -267,6 +267,15 @@ bool esc_prog_next_cmd(esc_prog_t *p, esc_prog_cmd_t *out);
 esc_prog_msg_t esc_prog_connect(esc_prog_t *p, const esc_prog_connect_t *c);
 
 /**
+ * @brief Why esc_prog_connect() would refuse now; it asks nothing.
+ * @param p The model.
+ * @param c The values.
+ * @return ESC_PROG_MSG_NONE when it would go, else why not.
+ */
+esc_prog_msg_t esc_prog_connect_why(const esc_prog_t *p,
+                                      const esc_prog_connect_t *c);
+
+/**
  * @brief BY HAND: the ESC has its power.
  * @param p The model.
  * @return ESC_PROG_MSG_NONE when it goes, else why not.
@@ -288,6 +297,15 @@ esc_prog_msg_t esc_prog_read(esc_prog_t *p);
  * @return ESC_PROG_MSG_NONE when it goes, else why not.
  */
 esc_prog_msg_t esc_prog_enter_again(esc_prog_t *p, const esc_prog_connect_t *c);
+
+/**
+ * @brief Why esc_prog_enter_again() would refuse now; it asks nothing.
+ * @param p The model.
+ * @param c The values.
+ * @return ESC_PROG_MSG_NONE when it would go, else why not.
+ */
+esc_prog_msg_t esc_prog_again_why(const esc_prog_t *p,
+                                    const esc_prog_connect_t *c);
 
 /**
  * @brief WRITE a draft of the read copy.

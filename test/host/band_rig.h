@@ -5,6 +5,7 @@
  *        (ui_action_refused()).
  *
  * Used by:
+ * - test_analyser_pass_arm.c
  * - test_hitec_connect_grey.c
  * - test_hitec_panel.c
  * - test_hitec_panel_states.c
@@ -13,6 +14,7 @@
  * - test_kst_panel_leave.c
  * - test_kst_panel_ports.c
  * - test_kst_panel_screen.c
+ * - test_servo_hv_on.c
  * - test_supply_on_grey.c
  *
  * SPDX-License-Identifier: MIT

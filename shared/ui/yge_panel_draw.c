@@ -302,7 +302,8 @@ static bool s_hold_drawn;
 
 /**
  * @brief The 2s hold that switches the ESC's supply on, or writes the ESC
- *        from the session: an output action's colours.
+ *        from the session: an output action's colours, grey while
+ *        ygp_hold_why() has a reason.
  * @param c     The canvas.
  * @param label Its text.
  * @param next  What stands once it has fired.
@@ -311,7 +312,7 @@ static void action_hold_btn(gfx_canvas_t *c, const char *label, ui_action_t next
 {
     s_hold_drawn = true;
     ui_action_hold(c, yge_panel_hold_rect(), label, UI_ACTION_AVAILABLE, next,
-                   &ygp_s.hold, false, true, YGP_FONT);
+                   &ygp_s.hold, false, ygp_hold_why() == NULL, YGP_FONT);
 }
 
 /**

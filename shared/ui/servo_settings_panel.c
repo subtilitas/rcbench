@@ -226,6 +226,11 @@ static void set_point_typed(int target, float typed)
 
 /* ------------------------------------------------------------- the editors */
 
+const char *ask_hold_why(void)
+{
+    return s.ask.purpose == ASK_ON ? supply_screen_on_why() : NULL;
+}
+
 /*
  * OUTPUT ON with a set point past a standard servo's rating: the HV warning
  * and its two-second hold, in place of the ordinary hold.  A set point made
@@ -795,6 +800,10 @@ void ov_down(const touch_event_t *evt)
     const int x = evt->point.x, y = evt->point.y;
     if (s.ask.open) {
         if (gfx_rect_contains(warn_apply_rect(), x, y)) {
+            if (s.ask.hv && ask_hold_why() != NULL) {
+                ui_action_refused(ask_hold_why());  /* the button is grey */
+                return;
+            }
             ov_take(evt, OP_ASK_APPLY, -1);
             if (s.ask.hv) {
                 s.ask.down = true;

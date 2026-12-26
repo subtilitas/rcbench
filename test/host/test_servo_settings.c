@@ -1012,6 +1012,7 @@ static void pd_on_live(float v, bool on)
     st.output = on;
     st.set_v = v;
     st.set_i = 1.0f;
+    supply_screen_push(&st);    /* the panel hands it to both */
     servo_screen_supply(&st);
     scr->tick(0.025f);
     supply_cmd_t c;

@@ -1013,6 +1013,7 @@ foreach(suite
     servo_ready_tags
     servo_repaint
     servo_report_width
+    servo_hv_on
     servo_restore
     servo_rudder
     servo_rudder_flap

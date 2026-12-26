@@ -10,7 +10,8 @@ history is in git.
   is green and fades to the red or amber it turns to: on SERVO NODE ARM NODE, RAIL ON, a port's ON, ACTIVE PORTS
   ON, a raise of the set point, READ ALL 9 and ARM + START, and Arm node on WIRELESS, which were neutral; CONNECT and ENTER AGAIN of the
   ESC wire and YGE, WRITE n VALUES of YGE, HOLD 2s: RUN of ESC STICK and HOLD 2s: MOVE of HITEC, which were dark
-  with a red edge. The hold times and the refusals are as they were ([Button
+  with a red edge. The hold times are as they were. CONNECT and ENTER AGAIN of the ESC wire and YGE, ARM of RECEIVER and
+  the HV warning's OUTPUT ON are grey while a reason stands in the way, and a press names it; the hold ran 2s first ([Button
   colours](docs/Screens.md#button-colours)).
 - The label of such a hold says the gesture where it fits: `HOLD 2s: ARM`, `HOLD 2s: OUTPUT ON`, `HOLD 2s:
   CONNECT`, `HOLD 2s: DONE` before a stick run's power-up. They read `ARM`, `OUTPUT ON`, `CONNECT` and `DONE`, and `HOLD 2s TO CONNECT`, `TO RUN` and `TO MOVE`

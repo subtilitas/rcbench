@@ -927,6 +927,8 @@ uint32_t supply_screen_off_asks(void) { return s.own.off_asks; }
 
 void supply_screen_ask_on(supply_by_t by) { sup_post_on(by); }
 
+const char *supply_screen_on_why(void) { return sup_on_why(); }
+
 supply_by_t supply_screen_owner(void) { return s.own.owner; }
 
 bool supply_screen_off_owed(void) { return s.own.off_owed; }

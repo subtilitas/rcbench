@@ -158,6 +158,19 @@ static const char *map_mismatch(void)
     return NULL;
 }
 
+/**
+ * @brief Why ARM would do nothing now: what greys it, ends a hold under way
+ *        and shows on the press.
+ * @return The reason; NULL when the hold goes.
+ */
+static const char *arm_why(void)
+{
+    if (rxp_ui_state()->armed || !rxp_ui_editable()) {
+        return TR(RXP_REFUSE_ARMED);            /* from another screen */
+    }
+    return map_mismatch();
+}
+
 /** @brief How long an ARM may wait for the bench's answer, s. */
 #define ARM_WAIT_S 3.0f
 
@@ -255,8 +268,8 @@ static bool arm_event(const touch_event_t *evt)
         if (s_ask != 0u) {
             return true;                       /* an ARM is on its way */
         }
-        if (map_mismatch() != NULL) {
-            ui_action_refused(map_mismatch());
+        if (arm_why() != NULL) {
+            ui_action_refused(arm_why());
             return true;
         }
         ui_hold_begin(&s_arm_hold, (int)TX_HOLD_HINT_ARM);
@@ -474,14 +487,11 @@ static void watch(float dt_s)
 
 void analyser_pass_tick(float dt_s)
 {
-    const rx_pass_feed_t *f = rxp_ui_state();
-
     s_ticked = true;
     ui_hold_flash_step(&s_arm_hold, dt_s);
     if (s_arm_press >= 0) {
         /* The pass-through went, or the bench armed, under the finger. */
-        if (!arm_shown() || f->armed || !rxp_ui_editable()
-            || map_mismatch() != NULL) {
+        if (!arm_shown() || arm_why() != NULL) {
             (void)ui_hold_left(&s_arm_hold);
             s_arm_press = -1;
         } else if (ui_hold_tick(&s_arm_hold, dt_s)) {
@@ -613,7 +623,7 @@ void analyser_pass_draw_footer(gfx_canvas_t *c, uint8_t bus)
         ui_action_hold(c, st, waits ? "ARMING" : TR(SNODE_ARM_HOLD),
                        waits ? UI_ACTION_WAITING : UI_ACTION_AVAILABLE,
                        UI_ACTION_ACTIVE, &s_arm_hold, s_arm_press >= 0,
-                       rxp_ui_editable(), UI_FONT_BODY);
+                       waits || arm_why() == NULL, UI_FONT_BODY);
     }
 }
 

@@ -290,6 +290,13 @@ void ewp_card_ask(uint8_t op);
 void ewp_hold_apply(void);
 
 /**
+ * @brief Why CONNECT or ENTER AGAIN would do nothing now: what greys the
+ *        button, ends a hold under way and shows on the press.
+ * @return The reason; NULL when the hold goes, and on every other page.
+ */
+const char *ewp_hold_why(void);
+
+/**
  * @brief The list of files asked of the card.
  * @param restore A choice restores, on an erased AM32.
  */
@@ -510,6 +517,14 @@ void ewp_page_add(const char *s);
  * @return The text; "" for none.
  */
 const char *ewp_message_text(void);
+
+/**
+ * @brief A message of the model in words.
+ * @param m The message.
+ * @param d Its detail.
+ * @return The text; "" for none.
+ */
+const char *ewp_msg_text(esc_prog_msg_t m, uint16_t d);
 
 /**
  * @brief Whether the model's last message is an error.

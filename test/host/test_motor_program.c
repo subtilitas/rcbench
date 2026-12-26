@@ -580,6 +580,12 @@ TEST_CASE(the_wire_sessions_hold_and_press_reach_both_framebuffers)
     ui_router_set_status(&st);
     esc_wire_panel_set_targets(&pin, 1u, true);
     feed_tap(FEED_LONE, ROW_X, ROW_Y + 56);
+    /* An IOmcu whose page is read: CONNECT takes its hold. */
+    esc_prog_feed_t link;
+    memset(&link, 0, sizeof(link));
+    link.rd.phase = ESC_LINK_READY;
+    link.rd.known = true;
+    esc_wire_panel_feed(&link);
     gfx_canvas_t *const canv[2] = { &cv, &second };
     const gfx_color_t *const buf[2] = { fb, other };
     const gfx_rect_t rects[2] = { esc_wire_panel_hold_rect(),

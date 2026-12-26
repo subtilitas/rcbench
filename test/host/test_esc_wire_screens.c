@@ -119,6 +119,75 @@ TEST_CASE(the_connect_page_draws_its_green_hold_and_dims_what_by_hand_has_not)
     CHECK(has(ewp_row_rect(0), UI_C_WARN));
 }
 
+/* CONNECT and ENTER AGAIN are green only where the hold goes: grey with no
+ * target, with the bench ARMED and on a refused servo node port, the reason
+ * on the press and nothing sent; a reason that comes 1s into the hold ends
+ * it. */
+TEST_CASE(connect_and_enter_again_are_grey_with_the_reason_on_the_press)
+{
+    static esc_prog_cmd_t c;
+
+    session_up(up_am_rig);
+    esc_wire_panel_set_targets(NULL, 0u, true);
+    draw();
+    CHECK(!has(esc_wire_panel_hold_rect(), UI_C_OK));
+    ew_tap(esc_wire_panel_hold_rect());
+    CHECK_STR_EQ(esc_wire_panel_message(), TR(EW_NO_TARGET));
+
+    session_up(up_am_rig);
+    draw();
+    CHECK(has(esc_wire_panel_hold_rect(), UI_C_OK));
+    const gfx_rect_t r = esc_wire_panel_hold_rect();
+    touch_event_t e = { .type = TOUCH_EVENT_DOWN,
+                        .point = { .id = 1, .x = (int16_t)(r.x + 9),
+                                   .y = (int16_t)(r.y + 9), .strength = 40 } };
+    esc_wire_pages.event(&e);
+    bench_run(1000u);
+    g_armed = true;
+    bench_run(1500u);
+    e.type = TOUCH_EVENT_UP;
+    esc_wire_pages.event(&e);
+    draw();
+    CHECK(!has(esc_wire_panel_hold_rect(), UI_C_OK));
+    CHECK_STR_EQ(esc_wire_panel_message(), TR(EW_MSG_ARMED));
+    CHECK_EQ(esc_wire_panel_stage(), ESC_WIRE_CONNECT);
+    CHECK(!esc_wire_panel_holds_port());
+    g_armed = false;
+
+    fed(EW_FW_AM, 4u, 0u, 0u, LINK_ESC_OPEN);
+    CHECK_EQ(esc_wire_panel_stage(), ESC_WIRE_PIN_HELD);
+    draw();
+    CHECK(has(esc_wire_panel_hold_rect(), UI_C_OK));
+    while (esc_wire_panel_next_cmd(&c)) {
+    }
+    g_f.armed = true;
+    esc_wire_panel_feed(&g_f);
+    draw();
+    CHECK(!has(esc_wire_panel_hold_rect(), UI_C_OK));
+    ew_hold(2.2f);
+    CHECK_STR_EQ(esc_wire_panel_message(), TR(EW_MSG_ARMED));
+    CHECK(!esc_wire_panel_next_cmd(&c));
+}
+
+/* LEAVE asks about leaving: its no is STAY; every other page's is CANCEL. */
+TEST_CASE(the_leave_pages_no_is_stay)
+{
+    fed(EW_FW_AM, 4u, LINK_EW_F_WRITABLE, 0u, LINK_ESC_READY);
+    for (int k = 0; k < 2; ++k) {
+        ewp_page_open(k == 0 ? EWP_PAGE_LEAVE : EWP_PAGE_RELEASE);
+        draw();
+        const gfx_rect_t r = esc_wire_panel_cancel_rect();
+        gfx_color_t *was = malloc((size_t)W * H * sizeof(*was));
+        REQUIRE_ALLOC(was);
+        memcpy(was, g_fb, (size_t)W * H * sizeof(*was));
+        ui_button_font(&g_cv, r, k == 0 ? "STAY" : "CANCEL",
+                       ui_theme_color(UI_C_PANEL_HI), false, true,
+                       &gfx_font_10x20);
+        CHECK_EQ(memcmp(was, g_fb, (size_t)W * H * sizeof(*was)), 0);
+        free(was);
+    }
+}
+
 TEST_CASE(a_stage_under_way_draws_abort_in_red)
 {
     fed(EW_FW_AM, 4u, LINK_EW_F_WRITABLE, 0u, LINK_ESC_POWER_ON);
@@ -711,6 +780,8 @@ TEST_CASE(the_output_pages_name_what_can_be_programmed)
 int main(void)
 {
     RUN(the_connect_page_draws_its_green_hold_and_dims_what_by_hand_has_not);
+    RUN(connect_and_enter_again_are_grey_with_the_reason_on_the_press);
+    RUN(the_leave_pages_no_is_stay);
     RUN(a_stage_under_way_draws_abort_in_red);
     RUN(the_identity_tab_says_writable_or_read_only_for_every_firmware);
     RUN(an_erased_page_draws_restore_in_red_and_a_change_marks_its_row);

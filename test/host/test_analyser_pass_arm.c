@@ -33,6 +33,8 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "band_rig.h"
+#include "button_look.h"
 #include "greatest.h"
 
 #include "analyser_pass.h"
@@ -818,6 +820,45 @@ TEST_CASE(arm_waits_while_the_iomcus_map_is_not_the_panels_and_names_the_output)
     CHECK_EQ((int)c.kind, (int)SERVO_CMD_ARM);
 }
 
+/* ARM's colour goes with its press: green takes a hold; grey, with the bench
+ * ARMED from another screen or the IOmcu's map another, names the reason on
+ * the press and holds nothing.  Its own ARMED is DISARM, red. */
+TEST_CASE(arm_is_grey_with_its_reason_while_the_hold_would_do_nothing)
+{
+    const touch_event_t d = at(TOUCH_EVENT_DOWN, arm_slot(), 1u);
+    servo_cmd_t c;
+
+    for (int why = 0; why < 3; ++why) {
+        rx_pass_feed_t f = live_feed(false);
+
+        fresh();
+        band_live();
+        f.armed = why == 1;
+        f.map_diff = why == 2 ? 0x0001u : 0u;
+        rxp_ui_feed(&f);
+        analyser_pass_draw_footer(&cv, (uint8_t)RXBUS_SBUS);
+        CHECK(button_looks(fb, arm_slot(), "HOLD 2s: ARM",
+                           why == 0 ? UI_ACTION_AVAILABLE : UI_ACTION_REFUSED,
+                           UI_FONT_BODY));
+        CHECK(analyser_pass_event(&d, 0u, 0u));
+        CHECK_EQ(band()[0] != '\0', why != 0);
+        if (why == 1) {
+            CHECK_STR_EQ(band(), TR(RXP_REFUSE_ARMED));
+        }
+        for (int i = 0; i < 25; ++i) {
+            analyser_pass_tick(0.1f);
+        }
+        CHECK_EQ(servo_screen_rx_take(&c), why == 0);
+    }
+    rx_pass_feed_t f = live_feed(true);
+    fresh();
+    f.armed_own = true;
+    rxp_ui_feed(&f);
+    analyser_pass_draw_footer(&cv, (uint8_t)RXBUS_SBUS);
+    CHECK(button_looks(fb, arm_slot(), "DISARM", UI_ACTION_ACTIVE,
+                       UI_FONT_BODY));
+}
+
 TEST_CASE(off_by_a_second_finger_ends_a_hold_that_has_posted_nothing)
 {
     servo_cmd_t c;
@@ -1029,6 +1070,7 @@ int main(void)
     RUN(off_while_the_arm_settles_retires_it_and_a_later_motor_arm_is_left_alone);
     RUN(every_end_cancels_the_arms_posted_before_it_and_no_later_one);
     RUN(arm_waits_while_the_iomcus_map_is_not_the_panels_and_names_the_output);
+    RUN(arm_is_grey_with_its_reason_while_the_hold_would_do_nothing);
     RUN(off_by_a_second_finger_ends_a_hold_that_has_posted_nothing);
     RUN(leaving_takes_back_an_arm_this_screen_gave_and_no_other);
     RUN(a_touch_loss_after_the_hold_withdraws_an_arm_not_yet_collected);

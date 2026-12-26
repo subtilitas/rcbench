@@ -124,6 +124,70 @@ TEST_CASE(the_connect_page_draws_its_green_hold_and_dims_what_by_hand_has_not)
     CHECK(yge_panel_target_text(s, sizeof(s)));
 }
 
+/* CONNECT and ENTER AGAIN are green only where the hold goes: grey with the
+ * bench ARMED, the reason on the press and nothing sent. */
+TEST_CASE(connect_and_enter_again_are_grey_with_the_reason_on_the_press)
+{
+    static yge_prog_cmd_t c;
+
+    session_up();
+    for (int k = 0; k < 2; ++k) {
+        if (k == 1) {
+            poke(LINK_YGE_OPEN, 0u, true);
+            CHECK_EQ(yge_panel_stage(), YGE_PANEL_PIN_HELD);
+        }
+        draw();
+        CHECK(has(yge_panel_hold_rect(), UI_C_OK));
+        ygp_s.prog.f.armed = true;
+        draw();
+        CHECK(!has(yge_panel_hold_rect(), UI_C_OK));
+        while (yge_panel_next_cmd(&c)) {
+        }
+        const gfx_rect_t r = yge_panel_hold_rect();
+        touch_event_t e = { .type = TOUCH_EVENT_DOWN,
+                            .point = { .id = 1, .x = (int16_t)(r.x + 9),
+                                       .y = (int16_t)(r.y + 9),
+                                       .strength = 40 } };
+        yge_pages.event(&e);
+        CHECK_STR_EQ(yge_panel_message(), TR(EW_MSG_ARMED));
+        yge_pages.tick(2.5f);
+        CHECK(!yge_panel_next_cmd(&c));
+        e.type = TOUCH_EVENT_UP;
+        yge_pages.event(&e);
+        /* Armed 1s into the hold: it ends there. */
+        ygp_s.prog.f.armed = false;
+        e.type = TOUCH_EVENT_DOWN;
+        yge_pages.event(&e);
+        yge_pages.tick(1.0f);
+        ygp_s.prog.f.armed = true;
+        yge_pages.tick(1.5f);
+        CHECK(!yge_panel_next_cmd(&c));
+        e.type = TOUCH_EVENT_UP;
+        yge_pages.event(&e);
+        ygp_s.prog.f.armed = false;
+    }
+}
+
+/* The leave page's no is STAY, the read page's CANCEL. */
+TEST_CASE(the_leave_pages_no_is_stay)
+{
+    session_up();
+    for (int k = 0; k < 2; ++k) {
+        ygp_page_open(k == 0 ? YGP_PAGE_LEAVE : YGP_PAGE_READ);
+        draw();
+        const gfx_rect_t r = yge_panel_cancel_rect();
+        gfx_color_t *was = malloc((size_t)W * H * sizeof(*was));
+        REQUIRE_ALLOC(was);
+        memcpy(was, g_fb, (size_t)W * H * sizeof(*was));
+        ui_button_font(&g_cv, r, k == 0 ? "STAY" : "CANCEL",
+                       ui_theme_color(UI_C_PANEL_HI), false, true,
+                       &gfx_font_10x20);
+        CHECK_EQ(memcmp(was, g_fb, (size_t)W * H * sizeof(*was)), 0);
+        free(was);
+    }
+    ygp_s.page = YGP_PAGE_NONE;
+}
+
 TEST_CASE(a_stage_under_way_draws_abort_in_red_and_its_words)
 {
     static const uint8_t k_ses[] = { OY_ST_WAIT, OY_ST_LISTEN, OY_ST_TAKE,
@@ -426,6 +490,8 @@ TEST_CASE(the_cards_answers_have_their_words)
 int main(void)
 {
     RUN(the_connect_page_draws_its_green_hold_and_dims_what_by_hand_has_not);
+    RUN(connect_and_enter_again_are_grey_with_the_reason_on_the_press);
+    RUN(the_leave_pages_no_is_stay);
     RUN(a_stage_under_way_draws_abort_in_red_and_its_words);
     RUN(every_tab_editor_and_page_of_a_session_is_drawn);
     RUN(the_pages_of_a_held_pin_draw_their_ways_out);
