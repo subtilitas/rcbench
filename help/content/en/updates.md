@@ -245,7 +245,7 @@ The WIRELESS DEVICES entry on SINGLE UPDATES counts the devices that reported a 
 
 | Control | What it does |
 |---|---|
-| HOLD 2s TO UPDATE THE DIAL | fetches the M5Stack Dial's image of the release and sends it to the linked Dial over Bluetooth LE, see [The Dial](#the-dial) |
+| HOLD 2s TO UPDATE THE DIAL | fetches the release's image for the linked Dial's board, the M5Stack Dial's or the Guition K518's, and sends it to the Dial over Bluetooth LE, see [The Dial](#the-dial) |
 | HOLD 2s TO REINSTALL THE DIAL FIRMWARE | the same, while the Dial reports the release's version |
 | HOLD 2s TO UPDATE THE POWER NODE | sends the power node's image to the bound power node, see [The sensor nodes](#the-sensor-nodes) |
 | HOLD 2s TO REINSTALL THE POWER NODE | the same, while the node reports the release's version |
@@ -262,13 +262,13 @@ One update runs at a time; while one runs, the other holds are grey.
 The DIAL FIRMWARE row shows the linked Dial's version and the version of the release the panel runs: `Dial: 0.21.0. Release: 0.22.0.` The hold needs the bench SAFE, a linked Dial and no other update running. A tap on the grey hold shows the reason on the alert band, for example `Connect the device on WIRELESS first.`
 
 1. The hold ends the Dial's knob link; the button reads `DIAL UPDATE: CONNECTING`.
-2. The Dial shows the update's versions and asks for a press of its screen button for 30s; the button reads `PRESS THE DIAL TO ACCEPT: 27s`. A press accepts, a 1s hold on the Dial refuses, no press refuses. Nothing is erased before the answer.
+2. The Dial shows the update's versions and asks for a press of its screen button for 30s; the button reads `PRESS THE DIAL TO ACCEPT: 27s`. The Guition K518 has no button: a tap on its glass accepts, and the button reads `TAP THE DIAL TO ACCEPT: 27s`. A press accepts, a 1s hold on the Dial refuses, no press refuses. Nothing is erased before the answer.
 3. The Dial writes the image; the button reads `DIAL UPDATE 37%`.
 4. The Dial checks the image's SHA-256 (Secure Hash Algorithm, 256 bits), installs it and restarts. The band reads, in green for 30s, `Dial updated to 0.22.0. It connects again by itself.`
 
 Any other end reads `Dial update stopped: <reason>. Previous firmware is running.`, for example `not accepted in 30s, try again` or `arrived damaged, try again`; the Dial keeps the firmware it ran. When the link drops after the last byte, the Dial may be installing: the panel waits up to 60s for its version and reports what it finds, or `Dial did not report after its update. Check its version on UPDATES.` While the update runs, ARM is refused with `Cannot switch to ARMED: a wireless device is being updated. Wait for its end.` and the C6 radio's update waits. The supply's OUTPUT ON, PROG 5V ON and a programmer's start are refused with an alert that names the update, for example `Supply stays off: the Dial update is running. Wait for its end.` The knob does not drive the panel until its link connects again; that gap is no loss error.
 
-The image carries no signature: the Dial accepts any Dial image a nearby device sends once its screen button is pressed. It refuses another device's image before writing anything. A new image that restarts before its first connection goes back to the one before it; a Dial last flashed over USB before this firmware has no such rollback until it is flashed once over USB.
+The image carries no signature: the Dial accepts any Dial image a nearby device sends once its screen button is pressed or its glass tapped. It refuses another device's image before writing anything. A new image that restarts before its first connection goes back to the one before it; a Dial last flashed over USB before this firmware has no such rollback until it is flashed once over USB.
 
 ## The sensor nodes
 
@@ -287,7 +287,7 @@ A power node's readings and a balance node's reports stop from the hold until th
 
 ## Device images
 
-The panel image carries the IOmcu images only. The C6 radio's, the Dial's and the nodes' images are files of the release the panel runs: `rcbench-c6-2.13.0.bin` (the C6's esp_hosted version), `rcbench-dial-<version>.bin`, `rcbench-node-pwr-<version>.bin`, `rcbench-node-bal-<version>.bin`, `rcbench-node-display-<version>.bin`, `rcbench-node-ws185-<version>.bin` and `rcbench-node-ws169-<version>.bin`. A step's hold takes its image from one of three places, and the card names the file:
+The panel image carries the IOmcu images only. The C6 radio's, the Dial's and the nodes' images are files of the release the panel runs: `rcbench-c6-2.13.0.bin` (the C6's esp_hosted version), `rcbench-dial-<version>.bin`, `rcbench-dial-k518-<version>.bin`, `rcbench-node-pwr-<version>.bin`, `rcbench-node-bal-<version>.bin`, `rcbench-node-display-<version>.bin`, `rcbench-node-ws185-<version>.bin` and `rcbench-node-ws169-<version>.bin`. A step's hold takes its image from one of three places, and the card names the file:
 
 | Card line | Where the hold takes it |
 |---|---|

@@ -14,7 +14,7 @@
 # than one split by a space.  A row that matches no text fails --check.
 place	shared/link/include/rcbench_version.h	^/\*\* @brief "{V}", for anything that prints it	the header's own comment
 place	docs/BenchConsole.md docs/BenchConsole-de.md	`rcbench-iomcu: firmware {V}, protocol	the IOmcu's start line
-place	docs/*.md help/content/*.md	rcbench-dial-(?:merged-)?{V}\.bin	the Dial's image, by the name the release gives it
+place	docs/*.md help/content/*.md	rcbench-dial-(?:k518-)?(?:merged-)?{V}\.bin	the Dial's image, by the name the release gives it
 place	docs/*.md help/content/*.md	\b0\.23\.18\. Release: {V}\.	the rows of UPDATES that show the panel's release
 place	docs/Screens.md help/content/en/updates.md	; this release has {V}\.	the failed check V05
 place	docs/Screens-de.md help/content/de/updates.md	, dieses Release {V}\.	the failed check V05

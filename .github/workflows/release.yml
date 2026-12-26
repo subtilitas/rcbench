@@ -396,11 +396,14 @@ jobs:
           # so only its merged image is published.
           # test/tools/test_release_assets.py holds every devimg.c image
           # to a line here.
-          cp artifacts/dial-k518/rcbench-dial-k518-*.bin \
+          # The K518's build with the console's hooks stays a CI artifact.
+          cp artifacts/dial-k518/rcbench-dial-k518-[0-9]*.bin \
+             artifacts/dial-k518/rcbench-dial-k518-merged-*.bin \
              artifacts/node/rcbench-node-ws185-*.bin \
              artifacts/node/rcbench-node-ws169-*.bin \
              artifacts/node/rcbench-node-srv-merged-*.bin dist/
-          cp artifacts/dial-k518/rcbench-dial-k518-*.bin.sig \
+          cp artifacts/dial-k518/rcbench-dial-k518-[0-9]*.bin.sig \
+             artifacts/dial-k518/rcbench-dial-k518-merged-*.bin.sig \
              artifacts/node/rcbench-node-ws185-*.bin.sig \
              artifacts/node/rcbench-node-ws169-*.bin.sig \
              artifacts/node/rcbench-node-srv-merged-*.bin.sig dist/

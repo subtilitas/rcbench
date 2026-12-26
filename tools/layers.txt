@@ -83,8 +83,8 @@ shared/la_sr: shared/base shared/files shared/logfile shared/outputs
     shared/webaccess
 
 [code 5 | Services on the bench's model | Dienste auf dem Modell des Prüfstands]
-shared/devupd: protocols/bleota protocols/bleuart protocols/rcnode shared/base
-    shared/fwupdate
+shared/devupd: protocols/bleota protocols/bleuart protocols/dialknob
+    protocols/rcnode shared/base shared/fwupdate
 shared/prnfiles: protocols/prnengine shared/base shared/fwupdate
 shared/rsn9: protocols/tps55285 shared/link shared/mstime shared/outputs
 shared/settings: shared/base shared/link shared/outputs shared/servo

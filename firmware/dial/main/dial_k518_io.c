@@ -53,7 +53,7 @@
 /** @} */
 /** @brief The library of LRA effects. */
 #define DRV_LIB_LRA 6u
-/** @brief FEEDBACK's reset value 0x36 with N_ERM_LRA set. */
+/** @brief FEEDBACK's reset value 0x36 with bit 7, the LRA, set. */
 #define DRV_FEEDBACK_LRA 0xB6u
 /** @brief The wait after the enable goes high, ms. */
 #define HAPTIC_EN_MS 2u

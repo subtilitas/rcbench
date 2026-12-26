@@ -53,7 +53,7 @@ its pins as `NC_PIN_*`. `firmware/node/main/board/node_board.h` and
 | Waveshare ESP32-S3-Touch-LCD-1.85 | `nc_board_ws185.h` | board 3 | ESP32-S3, 16MB flash | ST77916, 360 × 360, QSPI (quad SPI) | CST816 at 0x15 | IO8, ADC1 channel 7, divider 3 | IO7 | `rcbench-node-ws185` (6) |
 | Waveshare ESP32-S3-Touch-LCD-1.69 | `nc_board_ws169.h` | board 5 | ESP32-S3, 16MB flash | ST7789V2, 280 × 240, SPI | CST816 at 0x15 | IO1, ADC1 channel 0, divider 3, 6dB | IO41 | `rcbench-node-ws169` (8) |
 | M5Stack Dial v1.1 | `nc_board_m5dial.h` | hardware 1 | ESP32-S3 | GC9A01, 240 × 240, SPI | FT3267 at 0x38 | none | GPIO46 | `rcbench-dial` (1) |
-| Guition JC3636K518C | `nc_board_k518.h` | hardware 2 | ESP32-S3, 16MB flash | ST77916, 360 × 360, QSPI | CST816S at 0x15 | GPIO1, divider 2 (10kΩ over 10kΩ); the Dial firmware does not read it | none | `rcbench-dial-k518` (5) |
+| Guition JC3636K518C | `nc_board_k518.h` | hardware 2 | ESP32-S3, 16MB flash | ST77916, 360 × 360, QSPI | CST816S at 0x15 | GPIO1, divider 2 (10kΩ over 10kΩ) | none | `rcbench-dial-k518` (5) |
 
 The divider is the number the pin's millivolts are multiplied by to give the
 cell's. The pins, the other devices on each board's buses and the sources of
@@ -89,7 +89,8 @@ strip that timed out is waited for, at most 200ms (`NC_LCD_LATE_MS`), before
 the buffer is written again. On the ILI9341V and the ST7789V2 the window
 commands before a strip wait for the strip before it to leave. The ST77916's
 set-up table is a parameter (`nc_lcd_cfg_t`); the 1.85 node and the K518
-pass their own. The GC9A01 (`esp_lcd_gc9a01` 2.0.4) and the ST77916
+pass their own. `nc_lcd_sleep()` switches the ST77916 off and into its sleep
+before the K518's deep sleep; the other drivers have none. The GC9A01 (`esp_lcd_gc9a01` 2.0.4) and the ST77916
 (`esp_lcd_st77916` 2.0.2) drivers come from the Espressif component registry
 (`firmware/nodecore/idf_component.yml`); an image links its own board's.
 
@@ -118,9 +119,11 @@ The 1.85 and the 1.69 use it with `touch_hold.c`: a failed read keeps the
 finger's last state for up to 3 reads (60ms), and the next one ends the
 finger without a tap. The ES3C28P takes a failed read as no finger.
 
-The Dials use `nc_touch_add()` and `nc_touch_read()`: the caller owns the
-bus, resets the part and maps its coordinates to the screen, and a failed
-read is no finger. The register decoders are pure C: `ft5x06.c` reads the
+The M5Stack Dial uses `nc_touch_add()` and `nc_touch_read()`: the caller
+owns the bus, resets the part and maps its coordinates to the screen, and a
+failed read is no finger. The K518 uses `nc_touch_reset()`,
+`nc_touch_start()` and `nc_touch_poll()`, which tells a failed read from no
+finger, and `nc_touch_sleep()` before its deep sleep. The register decoders are pure C: `ft5x06.c` reads the
 FT6336G and the FT3267 (the same registers), `cst816.c` the CST816S and
 CST816T.
 
