@@ -28,7 +28,7 @@ The ORGSTA S001 has a 96-dot head: 12mm at 8 dots/mm. A label under
 | Label | QR (Quick Response) code | Under the code |
 | --- | --- | --- |
 | at least 75 dots wide, under 15mm | 3 dots a module, centered, 4 dots from the top; version 1 is 75 dots with its quiet zone, version 2 (an id of 21 to 23 characters) 87 dots, version 3 99 dots | DUT NAME alone in the largest face that holds it in 1 or 2 lines, else the id's prefix and serial; the test label keeps `RCBENCH` and the version |
-| under 75 dots, or a code taller than the label less 28 dots | none: `LABEL TOO SMALL` | |
+| under 75 dots, or a code taller than the label less 28 dots | none: `LABEL TOO SMALL: PUT A LARGER ONE IN` | |
 
 On 12 x 30mm (96 x 232 dots) version 1 sits at x 10 and the text starts
 83 dots from the top: `KST_X10-` in 10x20 and `0000A` in 16x28, or `WING
@@ -51,7 +51,7 @@ file's print job:
 
 The S001 reports no open cover. With the cover open its status stops and
 it refuses the next write (ATT, attribute protocol, error 0x0E); the file
-maps both to `PRINTER NOT ANSWERING`. Not known for the S001: the ranges
+maps both to `NO ANSWER: SWITCH IT OFF AND ON`. Not known for the S001: the ranges
 of speed and density, the compressed raster type 0x07, more than one
 label a job, and the length and gap of its labels (the file offers one
 roll of 12 x 30mm with no gap).
@@ -98,7 +98,7 @@ Of the files of one id, one drives the printer:
 | a card file of the built-in's id, the same or a lower version | the built-in file |
 | a card file refused | the built-in file of that id, if there is one; the driver list shows the refusal |
 | a card file of an id the firmware does not carry | the card file |
-| `prn_drv` names an id no file loads | none: PRINT, Read printer and Test label end with `NO PRINTER FILE` and make no link |
+| `prn_drv` names an id no file loads | none: PRINT, Read printer and Test label end with `NO PRINTER FILE: SEE UPDATES` and make no link |
 
 So a fixed file reaches the bench without a firmware release: the card
 file with a higher `version` takes over, and removing it brings the
@@ -116,7 +116,7 @@ that hit. Equal scores go to the built-in file, then to the card file of
 the lower id in byte order.
 
 A device no file matches is not listed. A scan that heard devices and
-matched none reads `NO PRINTER FILE MATCHES (n HEARD)`.
+matched none reads `NO PRINTER FILE FITS (n HEARD): SEE UPDATES`.
 
 ## The Driver row
 
@@ -125,7 +125,7 @@ matched none reads `NO PRINTER FILE MATCHES (n HEARD)`.
 | `T50M PRO V1 BUILT IN` | the built-in file drives the printer |
 | `NIIMBOT B1 V2 CARD` | a card file drives it |
 | `FILE ERROR E07 LINE 12` | no file of `prn_drv`'s id loads, and its card file is refused at line 12 |
-| `NO PRINTER FILE` | no file of `prn_drv`'s id exists |
+| `NO PRINTER FILE: SEE UPDATES` | no file of `prn_drv`'s id exists |
 
 A tap opens the driver list ([Screens.md](Screens.md), WIRELESS: the label
 printer): the files in force, the one that matches the bound printer best
@@ -235,7 +235,7 @@ whole.
 E01 to E30 are the reader's ([protocols/printers/README.md](../protocols/printers/README.md),
 "Error codes"); E31 and E32 are the card folder's.
 
-A file the reader takes can still end a job with `FILE ERROR`: a value too
+A file the reader takes can still end a job with `PRINTER FILE BAD: LOAD IT AGAIN`: a value too
 large for its encoding, a checksum or length range outside the finished
 frame, or a job over 120s.
 
@@ -243,7 +243,7 @@ frame, or a job over 120s.
 
 - The driver of the bound printer is parsed again from the card when it is
   taken. A file changed on the card after the last read and refused at the
-  take leaves no driver: `NO PRINTER FILE` until RESCAN FILES.
+  take leaves no driver: `NO PRINTER FILE: SEE UPDATES` until RESCAN FILES.
 - The best-matching file in the driver list is judged from the bound
   printer's address and name only; a file that matches by an advertised
   service (`match svc`) is not put first.
@@ -251,5 +251,5 @@ frame, or a job over 120s.
   scan is refused.
 - A PRINT that ends SENT (no proof) reads PRINTED on the card, as one with
   proof does.
-- A label under 75 dots wide is refused (`LABEL TOO SMALL`); the T50M
+- A label under 75 dots wide is refused (`LABEL TOO SMALL: PUT A LARGER ONE IN`); the T50M
   Pro's file holds its rolls to 15mm and more.

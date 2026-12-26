@@ -98,7 +98,7 @@ AUTO LOGS off on [SETUP > SD CARD](setup.md) writes no file to `BENCH/LOGS` and 
 
 Choose different folders with Auto log folder and User log folder under [SETUP > SD CARD](setup.md#sd-card). A change applies to the next file, whose number follows the contents of the new folder. Files left in the previous folder reappear only when you select that folder again.
 
-The panel makes each folder the first time it writes there, one level at a time. A file named `BENCH` or `USER` in the root stops that: the band reads `Cannot make folder BENCH/LOGS. Run not recorded.`
+The panel makes each folder the first time it writes there, one level at a time. A file named `BENCH` or `USER` in the root stops that: the band reads `No folder BENCH/LOGS on the card: run not recorded. Check the card.`
 
 Each folder has its own sequence. A new run uses one above the highest number found there, regardless of filename prefix, including names from firmware 0.21.0. Deleted numbers are not reused. Once a folder contains number 999, it accepts no further run, even if lower numbers are free.
 
@@ -114,15 +114,15 @@ The band reports card errors affecting a run:
 
 | Message | Meaning |
 |---|---|
-| `No card. This run is not being recorded.` | nothing is mounted |
-| `Cannot make folder BENCH/LOGS. Run not recorded.` | a level of the folder cannot be made: a file holds its name, or the card takes no new folder |
-| `Cannot read the card. Run not recorded.` | the card does not list |
-| `Card full or not writable. Run not recorded.` | no run file could be created |
-| `Card too slow. Run not recorded.` | every row was dropped |
-| `The card was too slow. Some data is missing from the recording.` | some rows were dropped; the time column shows where |
-| `Data can no longer be saved to the card. Recording stopped here.` | a write failed mid-run |
-| `Data could no longer be saved to the card. Recording incomplete.` | the same, said again when the run closes |
-| `The last write to the card failed. Recording incomplete.` | the rows since the last commit are not in the file |
+| `No card: this run is not recorded. Insert one, then arm again.` | nothing is mounted |
+| `No folder BENCH/LOGS on the card: run not recorded. Check the card.` | a level of the folder cannot be made: a file holds its name, or the card takes no new folder |
+| `The card does not read: this run is not recorded. Insert it again.` | the card does not list |
+| `The card takes no file: run not recorded. Check its lock slider, or delete files in FILES.` | no run file could be created |
+| `The card is too slow: run not recorded. Use another card.` | every row was dropped |
+| `The card was too slow: the recording has gaps. Use another card.` | some rows were dropped; the time column shows where |
+| `The card takes no more data: the recording stopped here. Check the card.` | a write failed mid-run |
+| `The card stopped taking data: the end of this run is missing. Check the card.` | the same, said again when the run closes |
+| `The card failed at the last write: the end of the log is missing. Check the card.` | the rows since the last commit are not in the file |
 
 The first five leave no file. The last four leave a file that stops early.
 
@@ -316,7 +316,7 @@ The spread of these figures over three runs of one untouched servo is not known.
 
 ![The DELETE question](view:logs-delete)
 
-DELETE asks for confirmation and shows the filename and size. To remove the file, press and release DELETE within that dialog. CANCEL or leaving the screen keeps the file. A run still open for logging cannot be deleted. While the bench is ARMED or a run is being logged, DELETE is grey; a tap on it shows `Bench ARMED. The card is read-only.` or `A run is being logged. The card is read-only.`
+DELETE asks for confirmation and shows the filename and size. To remove the file, press and release DELETE within that dialog. CANCEL or leaving the screen keeps the file. A run still open for logging cannot be deleted. While the bench is ARMED or a run is being logged, DELETE is grey; a tap on it shows `The bench is ARMED, the card is read-only: DISARM first.` or `A run is being logged, the card is read-only: wait for its end.`
 
 ## Card formats
 
@@ -324,7 +324,7 @@ The panel reads cards formatted FAT12, FAT16, FAT32 or exFAT (extended File Allo
 
 - Not supported: GPT (GUID Partition Table; GUID: globally unique identifier) partitioning, volumes over 2TiB, NTFS, ext4, HFS+ and APFS. Such a card does not mount. The panel never formats a card.
 - To format a card, use the SD Association's SD Memory Card Formatter, or on a computer FAT32 or exFAT on an MBR (on macOS: Scheme `Master Boot Record`).
-- A file of 4GiB and more on an exFAT card is listed with its size, for example `8.00GB`. OPEN reads files up to 2GiB less 1 byte; a larger one stays on the list and OPEN says `BENCH001.CSV is 2GB or larger. Not opened.` The panel writes kB, MB and GB for multiples of 1,024: `2GB` is 2GiB. [Wi-Fi](wifi.md) downloads it.
+- A file of 4GiB and more on an exFAT card is listed with its size, for example `8.00GB`. OPEN reads files up to 2GiB less 1 byte; a larger one stays on the list and OPEN says `BENCH001.CSV is 2GB or more: open it on a computer.` The panel writes kB, MB and GB for multiples of 1,024: `2GB` is 2GiB. [Wi-Fi](wifi.md) downloads it.
 
 ## Related pages
 

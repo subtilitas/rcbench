@@ -359,7 +359,7 @@ bool analyser_supply_press(int x, int y)
     if (prog5v_box_shown()
         && gfx_rect_contains(prog5v_box_button(&s.p5), x, y)) {
         if (!prog5v_box_press(&s.p5)) {
-            ui_router_set_alert(TR(P5_LOCKED));
+            ui_router_set_alert(prog5v_box_locked_why());
         } else if (s.p5.pressed) {
             s.press = ON_P5;
         }

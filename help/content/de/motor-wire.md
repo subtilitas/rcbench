@@ -36,7 +36,7 @@ Ein Schreibvorgang auf BLHeli_S oder Bluejay dauert etwa 3848ms. Lass die Versor
 
 ## Dateien
 
-`DATEIEN` listet `ESCW001` bis `ESCW999` auf der Karte. Beim Laden werden die Werte in den Entwurf übernommen; Firmware und Layout müssen übereinstimmen. Eine abgelehnte Datei nennt den Grund mit Code und Zeile, zum Beispiel `Datei abgelehnt, Code 15, Zeile 4: kein Feld und keine Zeile hat diesen Namen.` Wird ein AM32 als gelöscht ausgelesen, ist nur `BACKUP ZURÜCKSPIELEN` verfügbar.
+`DATEIEN` listet `ESCW001` bis `ESCW999` auf der Karte. Beim Laden werden die Werte in den Entwurf übernommen; Firmware und Layout müssen übereinstimmen. Eine abgelehnte Datei nennt den Grund mit Code und Zeile, zum Beispiel `Zeile 4: keine Einstellung hat diesen Namen. Wähle eine andere (Code 15).` Wird ein AM32 als gelöscht ausgelesen, ist nur `BACKUP ZURÜCKSPIELEN` verfügbar.
 
 ## Verlassen
 

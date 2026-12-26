@@ -53,9 +53,9 @@ DURCHLEITUNG gibt Empfängerkanäle an die Servo-PWM-Ausgänge, die du auf dem R
 
 ![Die Liste eines Ausgangs](view:analyser-map-list)
 
-Die Wahl bleibt nach einem Neustart erhalten. Bei ARMED lässt sie sich nicht ändern: Schalte erst auf SAFE. Zeigt der Reiter `Kein Ausgang steht auf SERVO PWM.`, tippe OUTPUTS ÖFFNEN an und belege dort zuerst den Ausgang des Servos.
+Die Wahl bleibt nach einem Neustart erhalten. Bei ARMED lässt sie sich nicht ändern: Schalte erst auf SAFE. Zeigt der Reiter `Kein Ausgang steht auf SERVO PWM: Tippe auf OUTPUTS ÖFFNEN.`, tippe OUTPUTS ÖFFNEN an und belege dort zuerst den Ausgang des Servos.
 
-DURCHLEITUNG nimmt S.BUS, SUMD, CRSF und PPM. Bei AUTO nimmt sie den Bus, den AUTO gefunden hat; solange keiner gefunden ist, sagt die Fußzeile `AUTO: NOCH KEIN BUS GEFUNDEN`. CRSF braucht einen IOmcu ab Link 4.60; bei einem älteren sagt die Fußzeile `IOMCU ZU ALT: CRSF BRAUCHT 4.60`. Bei CRSF und PPM folgen die Ausgänge dem, was der Empfänger im Failsafe sendet. Stelle ihn so ein, dass er nichts sendet: der Puls endet dann bei CRSF 250ms und bei PPM 100ms nach dem letzten Frame.
+DURCHLEITUNG nimmt S.BUS, SUMD, CRSF und PPM. Bei AUTO nimmt sie den Bus, den AUTO gefunden hat; solange keiner gefunden ist, sagt die Fußzeile `AUTO FAND NICHTS: WÄHLE BUS`. CRSF braucht einen IOmcu ab Link 4.60; bei einem älteren sagt die Fußzeile `CRSF AB 4.60: AKTUALISIERE IHN`. Bei CRSF und PPM folgen die Ausgänge dem, was der Empfänger im Failsafe sendet. Stelle ihn so ein, dass er nichts sendet: der Puls endet dann bei CRSF 250ms und bei PPM 100ms nach dem letzten Frame.
 
 ## Servoversorgung
 
@@ -111,7 +111,7 @@ Ein Störimpuls ist eine Spitze in einer Spur. Ein Aussetzer ist eine Linie übe
 | LIVE | `Frames fehlen. IOmcu aktualisieren.` | Die Werte sind gültig, aber ein IOmcu vor Link 4.59 kommt mit diesem SUMD- oder CRSF-Empfänger nicht mit. Aktualisiere den IOmcu. |
 | FRAME LOST | `Ein fehlerhafter Frame wurde empfangen.` | Der Frame kam nicht unversehrt an. Häufige Fehler am Prüfstand deuten auf die Verdrahtung hin. |
 | FAILSAFE | `Dies sind Ersatzwerte.` | Der Empfänger hat die Verbindung zum Sender verloren und sendet seine Failsafe-Werte. |
-| KEIN SIGNAL | `Kein Signal auf der Leitung.` | Kein Frame kommt an. Prüfe die Versorgung des Empfängers, die Verdrahtung und den Pin. |
+| KEIN SIGNAL | `Kein Signal: Prüfe Kabel und Empfänger.` | Kein Frame kommt an. Prüfe die Versorgung des Empfängers, die Verdrahtung und den Pin. |
 
 ![Ein Empfänger im Failsafe: jede Spur rot](view:analyser-failsafe)
 
@@ -129,7 +129,7 @@ Empfänger unterscheiden sich darin, welcher Zählwert welche Pulsbreite ist. So
 | FRSKY (EdgeTX) | 992 ist 1500us | 0,625us je Zähler |
 | RADIOLINK | 171 ist 988us | 0,601us je Zähler |
 
-Der Zählwert, den eine Spur unter ihrem Puls zeigt, ist der des Empfängers. Ein Sender bei -100%, 0% und +100% gibt 205, 1024 und 1841 an einem Graupner GR-16, 171, 1023 und 1874 an einem Radiolink R8XM hinter einem MULTI-RadLink-Modul und 172, 992 und 1811 nach der FrSky-Konvention. Eine Skala gilt ab dem nächsten Frame. Bei einem IOmcu ab Link 4.56 decodiert auch RX>PWM in dieser Skala, genommen beim Einschalten von DURCHLEITUNG: eine Änderung der Skala, während sie an ist, schaltet sie aus (`SKALA GEÄNDERT: NEU TIPPEN`). Die S.BUS-Ausgabe hat eine eigene Zeile, S.BUS-SKALA, auf der SERVO-Liste. Ein älterer IOmcu nutzt für beides FUTABA, und die Fußzeile sagt `ALTER IOMCU LIEST NUR FUTABA`.
+Der Zählwert, den eine Spur unter ihrem Puls zeigt, ist der des Empfängers. Ein Sender bei -100%, 0% und +100% gibt 205, 1024 und 1841 an einem Graupner GR-16, 171, 1023 und 1874 an einem Radiolink R8XM hinter einem MULTI-RadLink-Modul und 172, 992 und 1811 nach der FrSky-Konvention. Eine Skala gilt ab dem nächsten Frame. Bei einem IOmcu ab Link 4.56 decodiert auch RX>PWM in dieser Skala, genommen beim Einschalten von DURCHLEITUNG: eine Änderung der Skala, während sie an ist, schaltet sie aus (`SKALA GEÄNDERT: NEU TIPPEN`). Die S.BUS-Ausgabe hat eine eigene Zeile, S.BUS-SKALA, auf der SERVO-Liste. Ein älterer IOmcu nutzt für beides FUTABA, und die Fußzeile sagt `NUR FUTABA: AKTUALISIERE IOMCU`.
 
 ## ROHDATEN
 

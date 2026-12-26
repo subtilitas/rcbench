@@ -36,7 +36,7 @@ Updates and reinstalls outside the order are on the page SINGLE UPDATES, see [Si
 | 5 POWER NODE | the connected power node runs another version | HOLD 2s TO UPDATE THE POWER NODE, see [The sensor nodes](#the-sensor-nodes) |
 | 6 BALANCE NODE | the connected balance node runs another version | HOLD 2s TO UPDATE THE BALANCE NODE |
 
-The panel image carries the IOmcu images; the C6 radio's and the devices' images are the release's files, fetched by their step's hold (see [Device images](#device-images)). A newer panel release brings newer ones, so PANEL comes first. A newer release found while a later step is current makes PANEL current again. A check that found nothing newer or failed never blocks, nor does a failed or stopped download or a failed install: CHECK FOR UPDATES is the way back. After a failed install the card shows `The installation failed. The panel firmware is unchanged.` and `CHECK FOR UPDATES offers the release again.` A check never takes the card from a running update: a device's request to accept and CANCEL UPDATE stay.
+The panel image carries the IOmcu images; the C6 radio's and the devices' images are the release's files, fetched by their step's hold (see [Device images](#device-images)). A newer panel release brings newer ones, so PANEL comes first. A newer release found while a later step is current makes PANEL current again. A check that found nothing newer or failed never blocks, nor does a failed or stopped download or a failed install: CHECK FOR UPDATES is the way back. After a failed install the card shows `The installation failed, the panel keeps its firmware: try again.` and `CHECK FOR UPDATES offers the release again.` A check never takes the card from a running update: a device's request to accept and CANCEL UPDATE stay.
 
 | Tag | Meaning |
 |---|---|
@@ -66,7 +66,7 @@ After a restart during an update run, the current step waits for its IOmcu or de
 
 ![The Dial's step waiting after a restart](view:updates-step-waiting)
 
-With no step left the card names the steps not connected, not updatable here and skipped under one of three headings: `All firmware is current.` when a check found nothing newer and every other step reads `CURRENT` or `NOT BOUND`; `Not checked for a panel release.` when PANEL reads `NOT CHECKED` or `FAILED` and the rest is current; `No step is open.` when a step was skipped or has no update here.
+With no step left the card names the steps not connected, not updatable here and skipped under one of three headings: `All firmware is current.` when a check found nothing newer and every other step reads `CURRENT` or `NOT BOUND`; `Not checked for a panel release: tap CHECK FOR UPDATES.` when PANEL reads `NOT CHECKED` or `FAILED` and the rest is current; `No step is open.` when a step was skipped or has no update here.
 
 ![The last card with the Dial skipped](view:updates-done)
 
@@ -86,7 +86,7 @@ A change applies at once. SAVE in the list's strip keeps it, as on [Setup](setup
 
 The card shows the running version and saved home network. Checking and downloading require:
 
-- A home network saved on [Wi-Fi](wifi.md#choosing-a-home-network). Without one, the card shows `No home network saved.`, and the last card holds the button `SAVE A NETWORK: OPEN WI-FI`. Open WI-FI to save a network, then use its home tag to return. CHECK FOR UPDATES remains grey until a network is saved.
+- A home network saved on [Wi-Fi](wifi.md#choosing-a-home-network). Without one, the card shows `No home network saved: tap CHOOSE HOME NETWORK on WI-FI.`, and the last card holds the button `SAVE A NETWORK: OPEN WI-FI`. Open WI-FI to save a network, then use its home tag to return. CHECK FOR UPDATES remains grey until a network is saved.
 - A SAFE bench, the supply output off and no open log run. Otherwise the button is grey and the card shows `Wi-Fi requires SAFE, the supply output off,`.
 - No IOmcu update or panel installation in progress.
 
@@ -116,15 +116,15 @@ On both settings a release is offered only when it is of the panel's release lin
 | `Version 0.22.1 is available.` | the newest release is newer than the running build; PANEL's step becomes current with the hold |
 | `Up to date. Panel version: 0.22.0.` | the newest release is the running version or older |
 | `No newer release for the ESP32-S3 panel. Panel version: 0.22.0.` | a panel held to the 0.22 line only: the newest release is newer than the running build and past the release line; it is not offered, and the reminder at start does not open for it |
-| `Could not connect. Password rejected.`, `Could not connect. Network not found.`, `Connection failed. No IP address within 15s.`, `Connection to the home network lost.` | the join failed, as on Files and update |
-| `No response within 30s.` | the 30s ran out |
-| `No connection to GitHub.` | the name lookup, the connection or the certificate check failed |
-| `GitHub rejected the request: HTTP 404.` | an answer other than a redirect, or with TESTING other than 200 |
+| `Not connected: the password is wrong. Type it again.`, `Not connected: the network was not found. Move closer to the router.`, `Not connected: the router gave no address in 15s. Restart the router.`, `The home network was lost. Move closer to the router, connect again.` | the join failed, as on Files and update |
+| `No answer within 30s. Check the internet connection, try again.` | the 30s ran out |
+| `No connection to GitHub. Check the internet connection, try again.` | the name lookup, the connection or the certificate check failed |
+| `GitHub refused the request (HTTP 404): try again later.` | an answer other than a redirect, or with TESTING other than 200 |
 | `GitHub's request limit is reached: HTTP 403.` | TESTING: GitHub answered 403 or 429; it takes 60 API requests an hour per address without an account |
-| `The panel's own version is not MAJOR.MINOR.PATCH: no update offered.` | the running build's version does not parse; nothing is offered |
-| `Unexpected response from GitHub.` | the `Location`, or with TESTING the answer, is missing or out of form; a second line says which |
+| `This firmware is no release, so no update is offered: load a release by hand.` | the running build's version does not parse; nothing is offered |
+| `GitHub sent an answer the panel cannot use: try again later.` | the `Location`, or with TESTING the answer, is missing or out of form; a second line says which |
 | `Wi-Fi switched off: bench ARMED.` and the like | ARMED, the supply output, a log run or STOP ended the check |
-| `Stopped: ...` | WI-FI, the IOmcu's update or CANCEL ended the check; `Stopped: the WI-FI screen is using Wi-Fi.` clears once WI-FI's session has ended and the radio is off |
+| `Stopped: ...` | WI-FI, the IOmcu's update or CANCEL ended the check; `Stopped, the WI-FI screen uses Wi-Fi: tap WI-FI OFF there.` clears once WI-FI's session has ended and the radio is off |
 
 ![A check that found no answer](view:updates-failed)
 
@@ -149,7 +149,7 @@ The ESP32-S3 panel accepts only 0.22.x. The first footer lines state this restri
 | `v0.22.1` | offered |
 | `v0.22.0` | up to date; an older release is never offered |
 | `v0.23.0`, `v0.24.0`, `v1.0.0` | `No newer release for the ESP32-S3 panel.` |
-| a tag out of form, such as `v0.22.1-rc1` | `Unexpected response from GitHub.` |
+| a tag out of form, such as `v0.22.1-rc1` | `GitHub sent an answer the panel cannot use: try again later.` |
 
 With TESTING, if the highest version among the 5 newest releases is beyond the panel's line, the highest compatible version in that list is offered instead, provided it is newer than the running build. With STABLE, if GitHub's latest release is beyond the line and newer than the running build, the panel requests that same 5-release list once and looks for a newer 0.22.x. If the request fails, it keeps the result from the initial check.
 
@@ -196,14 +196,14 @@ The hold has the same requirements as step 2: an IOmcu running a different build
 
 | Line | Condition |
 |---|---|
-| `This panel includes no IOmcu firmware.` | the panel was built without the IOmcu's image |
+| `This panel has no IOmcu firmware: install a panel release.` | the panel was built without the IOmcu's image |
 | `Waiting for the IOmcu update to finish.` | an update runs, or its START is not taken yet |
-| `No IOmcu is responding.` | no link; `Running: not known` |
+| `No IOmcu answers: check the CAN cable.` | no link; `Running: not known` |
 | `Waiting for the IOmcu's build check.` | an IOmcu answers; its build was not compared yet |
 | `Checking the IOmcu's build.` | the SHA-256 comparison runs |
-| `Build check failed. It runs again at the next link-up.` | the comparison ended without an answer |
+| `The version was not checked. The panel tries again when the IOmcu is back.` | the comparison ended without an answer |
 | `No update over CAN. Install firmware once via USB.` | the IOmcu has no update pages or no partition table |
-| `No IOmcu image for this board in this panel build.` | the IOmcu reports a board this panel build carries no image for; no update is offered |
+| `This panel has no IOmcu firmware for this board: install a panel release.` | the IOmcu reports a board this panel build carries no image for; no update is offered |
 | `IOmcu runs the build included on this panel.` | nothing to send |
 | `The update requires SAFE and the supply output off.` | ARMED, an arm waiting, or the supply output on |
 | `Waiting for the panel's Wi-Fi to switch off.` | a check, a download or [Wi-Fi](wifi.md) has the radio on |
@@ -217,7 +217,7 @@ With the hold live the line reads `Outputs stay off. ARMED is blocked until the 
 
 Under the heading, SINGLE UPDATES shows the board's ESP32-C6, which carries Wi-Fi and Bluetooth: `C6 radio: not reported. Release: 2.13.0b1.` The first version is the one the C6 named at the first start of its link since the panel started; the shipped C6 names none. `b1` is the rcbench build of the release's C6 image: the C6 shows it only when it runs that image. A C6 on the same esp_hosted version from an earlier release reads `C6 radio: 2.13.0.` and is offered the update. HOLD 2s TO UPDATE THE C6 RADIO fetches the release's image first ([Device images](#device-images)) and sends it over the board's SDIO (Secure Digital input/output) link; the button then reads `C6 UPDATE 37%`.
 
-The hold is live with the bench SAFE, no arm waiting, the supply output off, no open log run, no board drawing being fetched, no other update running, no servo or ESC programmer holding a port, and Wi-Fi off. On a C6 that reports the release's version and build it reads HOLD 2s TO REINSTALL THE C6 RADIO. A tap on the grey hold shows the reason on the alert band, for example `The C6 update waits for the panel's Wi-Fi to switch off.`
+The hold is live with the bench SAFE, no arm waiting, the supply output off, no open log run, no board drawing being fetched, no other update running, no servo or ESC programmer holding a port, and Wi-Fi off. On a C6 that reports the release's version and build it reads HOLD 2s TO REINSTALL THE C6 RADIO. A tap on the grey hold shows the reason on the alert band, for example `The C6 update waits until Wi-Fi is off: wait, or tap WI-FI OFF on WI-FI.`
 
 While the update runs, ARM, the supply's OUTPUT ON, PROG 5V ON and a programmer's start are refused, and Wi-Fi stays off. It ends with one alert:
 
@@ -226,14 +226,14 @@ While the update runs, ARM, the supply's OUTPUT ON, PROG 5V ON and a programmer'
 | `C6 radio updated to 2.13.0. The panel restarts.` | done; the panel restarts 3s later |
 | `C6 radio updated to 2.13.0. The panel restarts once SAFE with all outputs off.` | done; the restart waits until the bench is SAFE, the supply output and PROG 5V are off and no programmer holds a port |
 | `The C6 radio takes no update over SDIO. Flash it over header H4.` | the C6's firmware refused the update; the old firmware runs |
-| `The C6 radio did not answer. Wi-Fi is off until the panel restarts.` | the link to the C6 failed |
-| `C6 update stopped: no response. Previous firmware is running.` | a step went unanswered; `a write failed`, `the C6's image check failed` and `activation failed` read the same way |
+| `The C6 radio does not answer, so Wi-Fi is off. Restart the panel.` | the link to the C6 failed |
+| `C6 update stopped: no response. Previous firmware is running.` | a step went unanswered; `a write failed, try again`, `arrived damaged, try again` and `it did not start, try again` read the same way |
 
 After every end but the first, the C6 keeps the firmware it ran and Wi-Fi works as before (after a failed link only once the panel restarts).
 
-When the link to the C6 fails before Wi-Fi first ran, for example at Bluetooth's start, the panel restarts once with Bluetooth off. The alert reads `C6 radio failed at start. The panel restarts with Bluetooth off.`; the restart waits for SAFE with the supply output and PROG 5V off, and until no update, programmer session, log run, card write, settings backup or print runs. After it, Wi-Fi works, the row shows `Bluetooth off: C6 link failed at start.` under the versions, and HOLD 2s TO UPDATE THE C6 RADIO installs the release's image. A second failure in that start holds the C6 until the panel restarts. The next restart starts Bluetooth again.
+When the link to the C6 fails before Wi-Fi first ran, for example at Bluetooth's start, the panel restarts once with Bluetooth off. The alert reads `C6 radio failed at start. The panel restarts with Bluetooth off.`; the restart waits for SAFE with the supply output and PROG 5V off, and until no update, programmer session, log run, card write, settings backup or print runs. After it, Wi-Fi works, the row shows `Bluetooth is off, the C6 did not start: restart the panel.` under the versions, and HOLD 2s TO UPDATE THE C6 RADIO installs the release's image. A second failure in that start holds the C6 until the panel restarts. The next restart starts Bluetooth again.
 
-`C6 radio: NOT ENOUGH INTERNAL RAM.` on the row, `NO INTERNAL RAM` on step 3 and `Wi-Fi could not start: NOT ENOUGH INTERNAL RAM.` on WI-FI mean the panel had too little internal RAM to start the link to the C6, not that the C6 failed. Restart the panel; if it stays, send the console log from power-up ([The ESP32-C6 radio: Failures](https://github.com/subtilitas/rcbench/wiki/C6#failures)). The flash over header H4 with a USB-UART adapter is in [The ESP32-C6 radio](https://github.com/subtilitas/rcbench/wiki/C6#recovery-over-header-h4).
+`C6 radio: NOT ENOUGH INTERNAL RAM.` on the row, `NO INTERNAL RAM` on step 3 and `Wi-Fi could not start, too little memory is free. Restart the panel.` on WI-FI mean the panel had too little internal RAM to start the link to the C6, not that the C6 failed. Restart the panel; if it stays, send the console log from power-up ([The ESP32-C6 radio: Failures](https://github.com/subtilitas/rcbench/wiki/C6#failures)). The flash over header H4 with a USB-UART adapter is in [The ESP32-C6 radio](https://github.com/subtilitas/rcbench/wiki/C6#recovery-over-header-h4).
 
 ## Wireless devices
 
@@ -266,7 +266,7 @@ The DIAL FIRMWARE row shows the linked Dial's version and the version of the rel
 3. The Dial writes the image; the button reads `DIAL UPDATE 37%`.
 4. The Dial checks the image's SHA-256 (Secure Hash Algorithm, 256 bits), installs it and restarts. The band reads, in green for 30s, `Dial updated to 0.22.0. It connects again by itself.`
 
-Any other end reads `Dial update stopped: <reason>. Previous firmware is running.`, for example `not accepted within 30s` or `image arrived damaged`; the Dial keeps the firmware it ran. When the link drops after the last byte, the Dial may be installing: the panel waits up to 60s for its version and reports what it finds, or `Dial did not report after its update. Check its version on UPDATES.` While the update runs, ARM is refused with `Cannot switch to ARMED: a wireless device update is running.` and the C6 radio's update waits. The supply's OUTPUT ON, PROG 5V ON and a programmer's start are refused with an alert that names the update, for example `Supply output not switched on: the Dial update is running.` The knob does not drive the panel until its link connects again; that gap is no loss error.
+Any other end reads `Dial update stopped: <reason>. Previous firmware is running.`, for example `not accepted in 30s, try again` or `arrived damaged, try again`; the Dial keeps the firmware it ran. When the link drops after the last byte, the Dial may be installing: the panel waits up to 60s for its version and reports what it finds, or `Dial did not report after its update. Check its version on UPDATES.` While the update runs, ARM is refused with `Cannot switch to ARMED: a wireless device is being updated. Wait for its end.` and the C6 radio's update waits. The supply's OUTPUT ON, PROG 5V ON and a programmer's start are refused with an alert that names the update, for example `Supply stays off: the Dial update is running. Wait for its end.` The knob does not drive the panel until its link connects again; that gap is no loss error.
 
 The image carries no signature: the Dial accepts any Dial image a nearby device sends once its screen button is pressed. It refuses another device's image before writing anything. A new image that restarts before its first connection goes back to the one before it; a Dial last flashed over USB before this firmware has no such rollback until it is flashed once over USB.
 
@@ -283,7 +283,7 @@ The POWER NODE FIRMWARE and BALANCE NODE FIRMWARE rows show the node's version, 
 
 The power node's row sends the image of the board the node names in its INFO: `rcbench-node-pwr-<version>.bin` to an ESP32-C6-Zero, `rcbench-node-display-<version>.bin` to the ES3C28P display node, `rcbench-node-ws185-<version>.bin` to the round node on the Waveshare ESP32-S3-Touch-LCD-1.85 and `rcbench-node-ws169-<version>.bin` to the 1.69 node on the Waveshare ESP32-S3-Touch-LCD-1.69. For the display node the row reads DISPLAY NODE FIRMWARE, the hold HOLD 2s TO UPDATE THE DISPLAY NODE, the step DISPLAY NODE; its BOOT key is IO0. An image that does not fit the node's board ends before the first byte with `Display node update stopped: image for another board. Previous firmware is running.` For the round node the row reads 1.85 NODE FIRMWARE, the step 1.85 NODE, for the 1.69 node 1.69 NODE FIRMWARE, the step 1.69 NODE. 1.69 node: no cell under 2000mAh on the board while USB is connected, until its charge current is measured: three boards charge with an estimated 350mA at most, the schematic sets 2A. A board the release has no image for, such as the discontinued C6-1.47 node, reads NO FIRMWARE.
 
-A power node's readings and a balance node's reports stop from the hold until the node is back. That gap is no loss: the band shows no `POWER NODE LOST`. Any other end reads `Balance node update stopped: <reason>. Previous firmware is running.` with the Dial's reasons, and the node keeps the firmware it ran. A node refuses the other role's image before writing anything. As under the Dial's update, the supply's OUTPUT ON, PROG 5V ON and a programmer's start are refused, for example with `Programmer not started: the node update is running.`
+A power node's readings and a balance node's reports stop from the hold until the node is back. That gap is no loss: the band shows no `POWER NODE LOST: SWITCH IT ON, OR MOVE IT CLOSER`. Any other end reads `Balance node update stopped: <reason>. Previous firmware is running.` with the Dial's reasons, and the node keeps the firmware it ran. A node refuses the other role's image before writing anything. As under the Dial's update, the supply's OUTPUT ON, PROG 5V ON and a programmer's start are refused, for example with `Programmer not started: the node update is running. Wait for its end.`
 
 ## Device images
 
@@ -311,7 +311,7 @@ A failed attempt shows on the card with a code: `Download failed (D10): No conne
 - TESTING: GitHub answers 60 API requests an hour for each public address without an account, shared by every device behind it. The panel sends no retry.
 - TESTING reads the 5 newest releases by date. A release older by date than those is not seen, however high its version.
 - The release list holds the 5 newest releases by date (`per_page=5`). A 0.22.x patch release with 5 or more releases published after it is not found, on either setting.
-- Panels on 0.23.18 and older set to TESTING show `Unexpected response from GitHub.` while a release candidate (`v0.24.0-rc1`) is among the 5 newest releases, and are offered no release. Such a panel takes one release by hand: upload on the Wi-Fi page, or the web flasher over USB.
+- Panels on 0.23.18 and older set to TESTING show `GitHub sent an answer the panel cannot use: try again later.` while a release candidate (`v0.24.0-rc1`) is among the 5 newest releases, and are offered no release. Such a panel takes one release by hand: upload on the Wi-Fi page, or the web flasher over USB.
 - Panels on 0.21.0 to 0.23.18 ask for 10 releases and refuse an answer over 262,144 bytes. Whenever GitHub's answer for the 10 newest releases is over 262,144 bytes, TESTING ends with `The download is too large for the panel.` there. Such a panel then takes the next release once by hand: `rcbench-panel-p4-vX.Y.Z.bin` and its `.sig` uploaded on the Wi-Fi page, or the web flasher over USB.
 - No certificate's dates are checked: mbedTLS is built without its expiry check (`CONFIG_MBEDTLS_HAVE_TIME_DATE` off, ESP-IDF's default).
 - A release whose assets are not named `rcbench-panel-p4-vX.Y.Z.bin` and `SHA256SUMS` cannot be downloaded.

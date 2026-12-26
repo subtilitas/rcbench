@@ -90,7 +90,7 @@
  *
  * A restart by this watchdog reads as RESET_CAUSE_LOOP_WATCHDOG
  * (reset_cause.h) and sets STATUS fault bit 7, LINK_FAULT_WATCHDOG, until
- * a CLEAR is taken: the panel shows `IOMCU RESTARTED (WATCHDOG)`.
+ * a CLEAR is taken: the panel shows ALERT_IOMCU_WATCHDOG.
  *
  * Pure C, no pico-sdk.
  *

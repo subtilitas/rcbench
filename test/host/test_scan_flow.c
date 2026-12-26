@@ -134,7 +134,7 @@ TEST_CASE(no_card_is_named_in_the_notice)
     hook(SCAN_CARD_NONE, "");
     CHECK(scan_flow_line("KST_X10-0000A", false, t));
     CHECK_STR_EQ(active(), "KST_X10-0000A");
-    CHECK_STR_EQ(notice(), "SERVO KST_X10-0000A  NO CARD: RUNS ARE NOT FILED");
+    CHECK_STR_EQ(notice(), "SERVO KST_X10-0000A  NO CARD: INSERT ONE TO FILE ITS RUNS");
 }
 
 TEST_CASE(a_malformed_line_is_named_and_changes_nothing)
@@ -146,13 +146,14 @@ TEST_CASE(a_malformed_line_is_named_and_changes_nothing)
                          t + 10u));
     CHECK_EQ(scan_flow_last(), SERVO_SCAN_MALFORMED);
     /* The line's first 24 characters. */
-    CHECK_STR_EQ(notice(), "NOT A SERVO ID: https://example.com/a/ve");
+    CHECK_STR_EQ(notice(), "https://example.com/a/ve IS NO SERVO ID: "
+                           "SCAN A SERVO LABEL");
     CHECK_STR_EQ(active(), "KST_X10-0000A");
     CHECK(scan_flow_line("kst_x10-0000b", false, t + 20u));
-    CHECK_STR_EQ(notice(), "NOT A SERVO ID: kst_x10-0000b");
+    CHECK_STR_EQ(notice(), "kst_x10-0000b IS NO SERVO ID: SCAN A SERVO LABEL");
     CHECK(scan_flow_line("X", true, t + 30u));
     CHECK_EQ(scan_flow_last(), SERVO_SCAN_TOO_LONG);
-    CHECK_STR_EQ(notice(), "NOT A SERVO ID: CODE TOO LONG");
+    CHECK_STR_EQ(notice(), "NO SERVO ID, THE CODE IS TOO LONG: SCAN A SERVO LABEL");
     CHECK_STR_EQ(active(), "KST_X10-0000A");
     /* Refused lines ask the card nothing. */
     CHECK_EQ(s_looks, 1);

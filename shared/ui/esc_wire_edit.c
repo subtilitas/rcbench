@@ -564,7 +564,7 @@ static void ewp_node_choices(void)
 
     for (unsigned k = 1u; k <= 9u; ++k) {
         if ((pins & (1u << (k - 1u))) != 0u) {
-            char name[16] = "";
+            char name[32] = "";
 
             ewp_choice_add(esc_wire_node_name(k, name, sizeof(name)),
                            ESC_WIRE_NODE_CHOICE + (int)k);

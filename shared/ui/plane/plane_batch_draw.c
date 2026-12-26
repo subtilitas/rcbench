@@ -76,7 +76,13 @@ static void button(gfx_canvas_t *c, plane_ctl_id_t id, int arg, bool on,
 
 /* ------------------------------------------------------------------ RUNS */
 
-/** @brief The positions RUDDER AUTO leaves out, by name. */
+/**
+ * @brief The positions RUDDER AUTO leaves out, by name.
+ * @param buf Receives the names, separated by ", "; empty when none are left
+ *            out.
+ * @param n   Size of @p buf, bytes.
+ * @return true when at least one name was written
+ */
 static bool skipped_names(char *buf, size_t n)
 {
     const plane_t *p = plane_ctl_plane();
@@ -97,7 +103,11 @@ static bool skipped_names(char *buf, size_t n)
     return at > 0u;
 }
 
-/** @brief A kind of run's card. */
+/**
+ * @brief A kind of run's card.
+ * @param c   The canvas.
+ * @param run The run whose card is drawn.
+ */
 static void draw_kind(gfx_canvas_t *c, plane_run_t run)
 {
     static const ui_text_id_t k_why[PLANE_RUN_COUNT] = {
@@ -127,7 +137,13 @@ static void draw_kind(gfx_canvas_t *c, plane_run_t run)
                no != NULL ? UI_WARN : UI_TEXT_DIM);
 }
 
-/** @brief What the plane's last batch is. */
+/**
+ * @brief What the plane's last batch is.
+ * @param c The canvas.
+ * @param x Left edge, px.
+ * @param y Top edge, px.
+ * @param w Width, px.
+ */
 static void draw_last(gfx_canvas_t *c, int x, int y, int w)
 {
     const plane_t *p = plane_ctl_plane();
@@ -143,11 +159,12 @@ static void draw_last(gfx_canvas_t *c, int x, int y, int w)
         (void)snprintf(buf, sizeof(buf), TR(PB_BATCH_BAD),
                        (unsigned)p->batch);
         y = pb_para(c, x, y, w, 2, buf, UI_DANGER);
-        pb_line(c, x, y, w,
-                (pb.bad.err != PLANE_FILE_OK)
-                    ? pl_fault_line(pb.bad.err, pb.bad.line, buf, sizeof(buf))
-                    : pl_store_text((plane_st_t)pb.bad_st),
-                UI_FONT_BAND, UI_TEXT_DIM);
+        (void)pb_para(c, x, y, w, 4,
+                      (pb.bad.err != PLANE_FILE_OK)
+                          ? pl_fault_line(pb.bad.err, pb.bad.line, buf,
+                                          sizeof(buf))
+                          : pl_store_text((plane_st_t)pb.bad_st),
+                      UI_TEXT_DIM);
         return;
     }
     if (pb.file == (uint8_t)PB_FILE_MISSING) {
@@ -323,7 +340,10 @@ void pb_draw_head(gfx_canvas_t *c, const char *what, gfx_color_t ink)
     pb_line(c, CX, PL_Y + 66, CW, what, UI_FONT_BAND, ink);
 }
 
-/** @brief The hold in the footer's middle slot, or STOP RUN. */
+/**
+ * @brief The hold in the footer's middle slot, or STOP RUN.
+ * @param c The canvas.
+ */
 static void draw_hold(gfx_canvas_t *c)
 {
     char buf[48];
@@ -341,7 +361,10 @@ static void draw_hold(gfx_canvas_t *c)
                    pb.hold.down, pb_ready(), f);
 }
 
-/** @brief Whether the batch's run has the angle node on the surface. */
+/**
+ * @brief Whether the batch's run has the angle node on the surface.
+ * @return true when the run is RUDDER AUTO
+ */
 static bool with_node(void)
 {
     return plane_ctl_plane()->run == (uint8_t)PLANE_RUN_RUDDER_AUTO;
@@ -349,7 +372,9 @@ static bool with_node(void)
 
 /** @brief The first row that keeps the hold back, one that ends by itself
  *         after the others, else the first to be looked at; NULL without
- *         any. */
+ *         any.
+ * @return The row, or NULL when no row is bad, waits or warns
+ */
 static const pb_check_t *first_row(void)
 {
     const pb_check_t *warn = NULL, *waits = NULL;
@@ -364,7 +389,11 @@ static const pb_check_t *first_row(void)
 }
 
 /** @brief A row's reason under the rows, as far as @p floor.
- *  @return The y under it. */
+ * @param c     The canvas.
+ * @param r     The row whose reason is shown.
+ * @param floor Lowest y the text may reach, px.
+ *  @return The y under it.
+ */
 static int draw_why(gfx_canvas_t *c, const pb_check_t *r, int floor)
 {
     const int y = pb_check_rect(pb.rows).y + 6;
@@ -391,7 +420,10 @@ static const char *check_now(uint16_t code)
                            sizeof(buf));
 }
 
-/** @brief CENTER. */
+/**
+ * @brief CENTER.
+ * @param c The canvas.
+ */
 static void draw_center(gfx_canvas_t *c)
 {
     const bool all = pb.b.all, node = with_node();
@@ -438,7 +470,9 @@ static void draw_center(gfx_canvas_t *c)
 }
 
 /** @brief READY of RUDDER AUTO: how the node goes on, where the rows leave it
- *         room over the lowest button. */
+ *         room over the lowest button.
+ * @param c The canvas.
+ */
 static void draw_clip_how(gfx_canvas_t *c)
 {
     plane_pos_info_t i;
@@ -454,7 +488,10 @@ static void draw_clip_how(gfx_canvas_t *c)
     }
 }
 
-/** @brief READY. */
+/**
+ * @brief READY.
+ * @param c The canvas.
+ */
 static void draw_ready(gfx_canvas_t *c)
 {
     const plane_t *p = plane_ctl_plane();
@@ -490,7 +527,10 @@ static void draw_ready(gfx_canvas_t *c)
     draw_hold(c);
 }
 
-/** @brief The first move's question. */
+/**
+ * @brief The first move's question.
+ * @param c The canvas.
+ */
 static void draw_way(gfx_canvas_t *c)
 {
     char buf[48];
@@ -505,7 +545,10 @@ static void draw_way(gfx_canvas_t *c)
     pb_line(c, CX, PL_Y + 360, CW, buf, UI_FONT_BAND, UI_TEXT_DIM);
 }
 
-/** @brief The question on another servo. */
+/**
+ * @brief The question on another servo.
+ * @param c The canvas.
+ */
 static void draw_other(gfx_canvas_t *c)
 {
     static const struct {
@@ -533,7 +576,10 @@ static void draw_other(gfx_canvas_t *c)
     button(c, PLANE_C_END_RUN, 0, true, false);
 }
 
-/** @brief CENTERING and RUNNING: what is driven now. */
+/**
+ * @brief CENTERING and RUNNING: what is driven now.
+ * @param c The canvas.
+ */
 static void draw_running(gfx_canvas_t *c)
 {
     char buf[80], port[8];
@@ -584,7 +630,11 @@ static void draw_running(gfx_canvas_t *c)
 }
 
 /** @brief The throws measured, up and down: "UP 19.9° DOWN 12.1°"; left and
- *         right on a rudder. */
+ *         right on a rudder.
+ * @param key The position.
+ * @param buf Receives the text.
+ * @param n   Size of @p buf, bytes.
+ */
 static void throws_text(plane_key_t key, char *buf, size_t n)
 {
     const plane_row_t *r = &plane_ctl_batch()->row[key];
@@ -597,7 +647,11 @@ static void throws_text(plane_key_t key, char *buf, size_t n)
 }
 
 /** @brief A search's finding: "BINDS AT 1120us / 1890us", or the end that
- *         does. */
+ *         does.
+ * @param r   The position's row of the batch.
+ * @param buf Receives the text.
+ * @param n   Size of @p buf, bytes.
+ */
 static void found_text(const plane_row_t *r, char *buf, size_t n)
 {
     char at[24];
@@ -611,7 +665,11 @@ static void found_text(const plane_row_t *r, char *buf, size_t n)
     (void)snprintf(buf, n, TR(PB_BINDS_AT), at);
 }
 
-/** @brief The figures of a position's last run. @return The y under them. */
+/**
+ * @brief The figures of a position's last run. @return The y under them.
+ * @param c The canvas.
+ * @param y Top of the first line, px.
+ */
 static int draw_figures(gfx_canvas_t *c, int y)
 {
     const plane_row_t *r = &plane_ctl_batch()->row[pb.b.key];
@@ -625,7 +683,7 @@ static int draw_figures(gfx_canvas_t *c, int y)
         y += 46;
         if (pb_way_now()->known) {
             const unsigned low = pb_way_now()->at_1000us;
-            char a[16], b[16];
+            char a[32], b[32];
             (void)snprintf(buf, sizeof(buf), TR(PB_ENDS_GO),
                            (unsigned)pb_profile(plane_ctl_batch()->pulses)
                                .min_us,
@@ -659,7 +717,10 @@ static int draw_figures(gfx_canvas_t *c, int y)
 }
 
 /** @brief Where the angle node goes now; no line in a run without it.
- *  @return The y under it. */
+ * @param c The canvas.
+ * @param y Top of the line, px.
+ *  @return The y under it.
+ */
 static int draw_node(gfx_canvas_t *c, int y)
 {
     char name[48], buf[96];
@@ -704,7 +765,10 @@ static void draw_held(gfx_canvas_t *c, int y, uint16_t code)
     }
 }
 
-/** @brief RESULT. */
+/**
+ * @brief RESULT.
+ * @param c The canvas.
+ */
 static void draw_result(gfx_canvas_t *c)
 {
     static const ui_text_id_t k_head[] = {
@@ -760,7 +824,10 @@ static void draw_result(gfx_canvas_t *c)
     button(c, PLANE_C_GO_ON, 0, true, true);
 }
 
-/** @brief LOOK, PLUG and SIDE: what a person does by hand. */
+/**
+ * @brief LOOK, PLUG and SIDE: what a person does by hand.
+ * @param c The canvas.
+ */
 static void draw_by_hand(gfx_canvas_t *c)
 {
     const plane_step_t s = (plane_step_t)pb.b.step;
@@ -783,7 +850,7 @@ static void draw_by_hand(gfx_canvas_t *c)
              : pb.b.side ? ""
                          : TR(PB_SIDE_HOW), UI_TEXT);
     for (int i = 1; plug && i <= (int)pb.b.ports; ++i) {
-        char buf[8];
+        char buf[32];
         const plane_key_t who = pb.b.at[i - 1];
         const gfx_rect_t r = pl_rect(PLANE_C_PLUG, i);
         ui_button_font(c, r, pb_label(PLANE_C_PLUG, i, buf, sizeof(buf)),
@@ -805,7 +872,9 @@ static void draw_by_hand(gfx_canvas_t *c)
 }
 
 /** @brief WIRE: the ports on which another servo may be plugged in, each
- *         with the position the plane has there. */
+ *         with the position the plane has there.
+ * @param c The canvas.
+ */
 static void draw_wire(gfx_canvas_t *c)
 {
     const plane_t *p = plane_ctl_plane();
@@ -840,7 +909,12 @@ static void draw_wire(gfx_canvas_t *c)
 
 /* -------------------------------------------------------------- the end */
 
-/** @brief The verdict of a position in a word, and its colour. */
+/**
+ * @brief The verdict of a position in a word, and its colour.
+ * @param pos The position.
+ * @param ink Receives the word's color.
+ * @return The word, a text of the UI table
+ */
 static const char *verdict(const plane_pos_t *pos, gfx_color_t *ink)
 {
     *ink = UI_WARN;
@@ -860,7 +934,11 @@ static const char *verdict(const plane_pos_t *pos, gfx_color_t *ink)
 }
 
 /** @brief A row's second line: what was measured, or why there is no
- *         pass. */
+ *         pass.
+ * @param key The position.
+ * @param buf Receives the line; empty when the position has nothing to show.
+ * @param n   Size of @p buf, bytes.
+ */
 static void end_line(plane_key_t key, char *buf, size_t n)
 {
     const plane_t *p = plane_ctl_plane();
@@ -887,7 +965,12 @@ static void end_line(plane_key_t key, char *buf, size_t n)
     }
 }
 
-/** @brief A row of the END's list. */
+/**
+ * @brief A row of the END's list.
+ * @param c   The canvas.
+ * @param i   The row's index in the list, from 0.
+ * @param key The position.
+ */
 static void draw_end_row(gfx_canvas_t *c, int i, plane_key_t key)
 {
     const plane_t *p = plane_ctl_plane();
@@ -912,7 +995,9 @@ static void draw_end_row(gfx_canvas_t *c, int i, plane_key_t key)
 }
 
 /** @brief The END: the list, and the plane with its results beside it where
- *         the list leaves half the page. */
+ *         the list leaves half the page.
+ * @param c The canvas.
+ */
 static void draw_end(gfx_canvas_t *c)
 {
     const plane_t *p = plane_ctl_plane();
@@ -954,7 +1039,10 @@ static void draw_end(gfx_canvas_t *c)
     pb_line(c, PL_X + 4, PL_Y + 18, 700, head, UI_FONT_BAND, UI_TEXT);
 }
 
-/** @brief The footer's name: the plane, the batch and its run. */
+/**
+ * @brief The footer's name: the plane, the batch and its run.
+ * @param c The canvas.
+ */
 static void draw_foot(gfx_canvas_t *c)
 {
     char name[FM_NAME_BUF], line[48], buf[32];

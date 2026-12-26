@@ -267,17 +267,17 @@ Tippen auf die Zeile nennen den ganzen Text
 | ARM | `BERICHT WIRD NOCH GESCHRIEBEN` | `SCHREIBT BERICHT` | ein automatischer Test oder ein Endlagenlauf läuft, oder sein Bericht geht noch auf die Karte |
 | PORT | `KEIN SERVO-PWM-PIN`, `PINS NICHT AUSGELESEN` | der Text, `NICHT AUSGELESEN` | PORT auf den Ausgängen des Prüfstands, ohne einen SERVO PWM zugeordneten Ausgang oder mit noch nicht ausgelesener Zuordnung: die Worte der Taste PORT. Vor dem Messgerät genannt: auf dem rbmod-Carrier überwacht ein Kanal eine Schiene, und die Ausgänge liegen erst auf einer Schiene, wenn einer zugeordnet ist ([Carrier: Der Strommonitor](Carrier-de.md#der-strommonitor)) |
 | PORT | `J1-1 TEILT PWM-SLICE 0 MIT J2-4 (GPIO 1)` | `PWM-SLICE BELEGT` | PORT auf J1-1 des rbmod-Carriers, solange J2-4 einen PWM-Ausgang trägt: der IOmcu nimmt an diesem Port kein SERVO PWM an. ARM auf LIVE wird mit demselben Text abgelehnt |
-| PORT | `PROG-PORT 1 HAT KEINEN PIN: AUF OUTPUTS EINEN SETZEN`, `PROG-PORT 1 STEHT NICHT AUF SERVO PWM: SIEHE OUTPUTS`, `PROG-PORT 1: DER IOMCU LEHNT SERVO PWM DARAUF AB` | `PORT OHNE PIN`, `NICHT SERVO PWM`, `VOM IOMCU ABGELEHNT` | der Port, wie ihn die PROG-Page des IOmcu zeigt: kein Pin oder eine andere Funktion auf einem von Hand verdrahteten Board; auf dem Carrier ein SERVO PWM, das der IOmcu nicht annahm. Nicht, solange eine Änderung des Ports auf ihre Antwort wartet |
-| MESSGERÄT | `SERVOSTROMMESSER (INA3221) NICHT EINGERICHTET` | `NICHT EINGERICHTET` | kein Kanal eines bestückten INA3221 überwacht in SETUP > SENSORS das Ziel des Testers, an einem IOmcu älter als 4.25 überwacht CH2 oder CH3 es, ein IOmcu älter als Protokoll 4.11, oder eine SENSE-Page, die die Einrichtung nicht hält |
+| PORT | `PROG-PORT 1 HAT KEINEN PIN: SETZE EINEN AUF OUTPUTS`, `PROG-PORT 1 STEHT NICHT AUF SERVO PWM: SIEHE OUTPUTS`, `PROG-PORT 1 NIMMT KEIN SERVO PWM: WÄHLE EINEN ANDEREN` | `PORT OHNE PIN`, `NICHT SERVO PWM`, `VOM IOMCU ABGELEHNT` | der Port, wie ihn die PROG-Page des IOmcu zeigt: kein Pin oder eine andere Funktion auf einem von Hand verdrahteten Board; auf dem Carrier ein SERVO PWM, das der IOmcu nicht annahm. Nicht, solange eine Änderung des Ports auf ihre Antwort wartet |
+| MESSGERÄT | `KEIN SERVOSTROMMESSER: RICHTE DEN INA3221 AUF SENSORS EIN` | `NICHT EINGERICHTET` | kein Kanal eines bestückten INA3221 überwacht in SETUP > SENSORS das Ziel des Testers, an einem IOmcu älter als 4.25 überwacht CH2 oder CH3 es, ein IOmcu älter als Protokoll 4.11, oder eine SENSE-Page, die die Einrichtung nicht hält |
 | MESSGERÄT | `INA3221 NICHT ERREICHBAR` | `NICHT ERREICHBAR` | kein Link, das Bauteil antwortet nicht, oder sein Reset-Zähler hat sich geändert |
-| MESSGERÄT | `NOCH KEINE INA3221-MESSFENSTER` | `NOCH KEINE FENSTER` | der INA3221 ist noch nicht das Messgerät der Servoschiene: seine Einrichtung ist seit weniger als 1000ms bestätigt, oder kein Fenster mit Strom in den letzten 200ms |
+| MESSGERÄT | `NOCH KEIN MESSWERT VOM INA3221: WARTE KURZ` | `NOCH KEINE FENSTER` | der INA3221 ist noch nicht das Messgerät der Servoschiene: seine Einrichtung ist seit weniger als 1000ms bestätigt, oder kein Fenster mit Strom in den letzten 200ms |
 | MESSGERÄT | `DER INA3221 WIRD FÜR DIESEN PORT EINGESTELLT, HÖCHSTENS 3s` | `WIRD EINGESTELLT` | das Ziel wechselte vor weniger als 3s auf einen anderen Kanal des INA3221 (500ms Ruhe, bevor die Einrichtung geschrieben wird, 2500ms, bis der Baustein antwortet), und die Einrichtung ist nicht bestätigt, der Baustein antwortet nicht oder es gibt noch kein Fenster. Gelb, und das Halten bleibt grau. Nach den 3s ist die Zeile rot mit einem der Texte darüber |
-| SCHIENE | `SERVOVERSORGUNG UNTER 3.0V ODER OHNE MESSWERT` | `UNTER 3.0V` | das letzte INA3221-Fenster enthält keine Schienenspannung, oder ihr Mittel liegt unter 3,0V (`SERVO_LIMRUN_RAIL_MIN_MV`). An einem ausgeschalteten Ausgang werden 0V gemessen, und eine Suche dort fände zwei freie Enden an einem Servo, das sich nie bewegt hat. 3,0V liegen unter den 4,8V, für die Servos üblicherweise angegeben sind, so dass die Schiene einer einzelnen Lithiumzelle noch startet; die Spannung, bei der ein bestimmtes Servo stehen bleibt, ist nicht gemessen. Gelb bei SAFE, wo die Versorgung des Haltens die Schiene speist: PROG 5V am Port des Carriers, ein PD mini mit ausgeschaltetem Ausgang. Gelb auch in RÜCKMELDUNG, solange die Versorgung, die die Schritte eingeschaltet haben, die Schiene hochfährt |
-| PROGRAMMER | `GESPERRT: SERVOPROGRAMMIERUNG BELEGT DEN PORT` | `SERVOPROGRAMMIERUNG` | PORT auf PROG-PORT, und eine Sitzung eines Programmers hält den Port. Vor PORT-PWM genannt: die Sitzung ist der Grund, dass kein Puls läuft, gleich was PORT-PWM sagt |
+| SCHIENE | `SERVOVERSORGUNG UNTER 3.0V ODER UNBEKANNT: SCHALTE SIE EIN` | `UNTER 3.0V` | das letzte INA3221-Fenster enthält keine Schienenspannung, oder ihr Mittel liegt unter 3,0V (`SERVO_LIMRUN_RAIL_MIN_MV`). An einem ausgeschalteten Ausgang werden 0V gemessen, und eine Suche dort fände zwei freie Enden an einem Servo, das sich nie bewegt hat. 3,0V liegen unter den 4,8V, für die Servos üblicherweise angegeben sind, so dass die Schiene einer einzelnen Lithiumzelle noch startet; die Spannung, bei der ein bestimmtes Servo stehen bleibt, ist nicht gemessen. Gelb bei SAFE, wo die Versorgung des Haltens die Schiene speist: PROG 5V am Port des Carriers, ein PD mini mit ausgeschaltetem Ausgang. Gelb auch in RÜCKMELDUNG, solange die Versorgung, die die Schritte eingeschaltet haben, die Schiene hochfährt |
+| PROGRAMMER | `SERVOPROGRAMMIERUNG BELEGT DEN PORT: VERLASSE SIE ERST` | `SERVOPROGRAMMIERUNG` | PORT auf PROG-PORT, und eine Sitzung eines Programmers hält den Port. Vor PORT-PWM genannt: die Sitzung ist der Grund, dass kein Puls läuft, gleich was PORT-PWM sagt |
 | PORT-PWM | `PORT-PWM AUS: DISARM, SCHALTE ES IN OUTPUTS EIN` | `PORT-PWM AUS: DISARM` | PORT auf PROG-PORT mit PORT-PWM aus, der Prüfstand ARMED |
 | PORT-PWM | `PORT-PWM AUS: SCHALTE ES IN OUTPUTS EIN` | `PORT-PWM AUS` | dasselbe bei SAFE. Gelb: das Halten schaltet es ein und speichert es |
 | PORT-PWM | `PORT-PWM EIN, WARTET AUF SAFE: DISARM, DANN ARM` | `WARTET AUF SAFE` | PORT auf PROG-PORT mit PORT-PWM ein, kein Programmer hält den Port, und sein Puls ist noch aus. Ein Puls kommt nur bei SAFE, und das Panel des rbmod-Carriers fordert ihn nur mit PROG 5V ein an. Gelb bei SAFE: die Rückmeldung wartet auf ihn |
-| BEREICH | `MITTE MUSS ZWISCHEN PULS MIN UND PULS MAX LIEGEN` | `MITTE AUSSERHALB` | PULS MITTE liegt nicht zwischen PULS MIN und PULS MAX |
+| BEREICH | `STELLE PULS MITTE ZWISCHEN PULS MIN UND PULS MAX` | `MITTE AUSSERHALB` | PULS MITTE liegt nicht zwischen PULS MIN und PULS MAX |
 | PD MINI | `PD MINI: 5.0V AUSSERHALB SEINER GRENZEN` | `5.0V NICHT ERLAUBT` | ein PD mini speist das Servo, und der erlaubte Sollwertbereich von SUPPLY, eingeengt durch seine AUSGANGSGRENZEN, lässt 5,0V aus. Ein Tippen auf die Zeile öffnet die Einstellungen von SUPPLY bei AUSGANGSGRENZEN |
 
 ### Die Weggrenzen des Servos programmieren
@@ -298,9 +298,9 @@ und die erste Zustandszeile nennt sie.
 
 | Zeile | Text | Kurzform | Bedingung |
 | --- | --- | --- | --- |
-| PROGRAMMER | `PROGRAMMIEREN: PORT IST NICHT IM PWM-MODUS` | `NICHT IM PWM-MODUS` | der Programmierer hält den Port, oder der Port ist nicht für einen Lauf bereit |
+| PROGRAMMER | `EINE PROGRAMMIERUNG HÄLT DEN PORT: VERLASSE SIE ERST` | `NICHT IM PWM-MODUS` | der Programmierer hält den Port, oder der Port ist nicht für einen Lauf bereit |
 | PD MINI | `PROGRAMMIEREN: PD-MINI-AUSGANG AUS` | `PD MINI: AUSGANG AUS` | ein PD mini antwortet mit ausgeschaltetem Ausgang auf einer anderweitig gespeisten Schiene: die Lesesitzung schaltete ihn neben dem Netzteil ein, das die Schiene speist. Auf einer Schiene unter 3,0V steht er bei SAFE gelb, und das Halten schaltet das PD mini ein |
-| SCHIENE | `PROGRAMMIEREN: SERVOVERSORGUNG UNTER 4.8V` | `UNTER 4.8V` | kein PD mini antwortet, und die Servoschiene liegt im letzten Fenster des INA3221 unter 4,8V oder ist nicht gelesen |
+| SCHIENE | `ZU WENIG ZUM PROGRAMMIEREN: STELLE 4.8V ODER MEHR EIN` | `UNTER 4.8V` | kein PD mini antwortet, und die Servoschiene liegt im letzten Fenster des INA3221 unter 4,8V oder ist nicht gelesen |
 
 Ein KST- oder Chaservo-Servo übernimmt geschriebene Werte nach einem
 Aus- und Einschalten
@@ -309,7 +309,7 @@ Der Lauf kann dafür den PD mini oder die 5V-Versorgung der
 Programmierports auf dem Carrier schalten. Ohne beides sind SUCHEN +
 PROGRAMMIEREN und **SERVOPULSE** auf 1000-2000 nicht verfügbar. Bei ihrer
 Auswahl erscheint
-`PROGRAMMIEREN: KEIN PD MINI ZUM AUS- UND EINSCHALTEN`, auf seiner
+`KEIN PD MINI ZUM SCHALTEN: RICHTE EINEN AUF SUPPLY EIN`, auf seiner
 Zeile `KEIN PD MINI`; der Lauf liest
 das Servo nur aus und sucht. Hitec-Servos der D-Serie starten nach dem
 Schreiben selbst neu und brauchen für diesen Schritt keine schaltbare
@@ -344,14 +344,14 @@ Endlagenlauf und RUDER AUTO programmieren mit 5,0V
 - Der Schritt RÜCKMELDUNG wartet, bis der Messwert des PD mini 5,0V mit
   eingeschaltetem Ausgang zeigt. Ein PD mini, das nicht mit 5,0V
   antwortet, lässt ihn nach 1000ms fehlschlagen: `PD MINI FEHLGESCHLAGEN:
-  KEINE RÜCKMELDUNG IN 1000ms`, der Lauf startet nicht, und alle Ausgänge
+  KEINE ANTWORT IN 1000ms. PRÜFE CAN-KABEL, HALTE NEU`, der Lauf startet nicht, und alle Ausgänge
   gehen aus.
 - Das PD mini meldet seinen Ausgang EIN, bevor der Ausgang gestiegen ist:
   an einem D485HW las der INA3221 die Schiene danach mit 0,10V, 2,48V und
   4,99V in Bildern im Abstand von 100ms. Die Rückmeldung gibt der Schiene
   dieselben 1000ms, um 3,0V zu erreichen. Eine Schiene, die nach 1000ms
   noch unter 3,0V liegt, lässt den Schritt fehlschlagen: `PD MINI
-  FEHLGESCHLAGEN: SERVOVERSORGUNG UNTER 3.0V ODER OHNE MESSWERT`, und alle
+  FEHLGESCHLAGEN: SERVOVERSORGUNG UNTER 3.0V ODER UNBEKANNT: EINSCHALTEN`, und alle
   Ausgänge gehen aus.
 - Ein erlaubter Sollwertbereich ohne 5,0V (der von SUPPLY, eingeengt
   durch seine AUSGANGSGRENZEN) sperrt das Halten: PD MINI ist rot mit
@@ -360,7 +360,7 @@ Endlagenlauf und RUDER AUTO programmieren mit 5,0V
   eingeschaltetem Ausgang des PD mini öffnet SUPPLY seine Live-Ansicht,
   und sein Alarmband nennt, warum die Liste zu bleibt, wie bei der
   GRENZEN-Taste von TEST. Nimmt SUPPLY bei START keinen Sollwert an,
-  zeigt die erste Zustandszeile `PD MINI HAT 5.0V NICHT ÜBERNOMMEN`, und
+  zeigt die erste Zustandszeile `DER PD MINI NAHM 5.0V NICHT AN: PRÜFE SEINE KABEL`, und
   kein Schritt wird getan.
 - PROG 5V des Carriers ist fest 5V und hat keinen Sollwert.
 
@@ -391,7 +391,7 @@ Tests laufen mit SET A von SUPPLY, wo ein PD mini das Servo speist
   laufen, wie die anderen Zeilen von TEST dann keines nehmen; die Zeile
   PD MINI von TEST zeigt die Grenze, mit der der Lauf begann. Belegt ein
   Programmierport das Netzteil, lehnt das Tastenfeld mit
-  `Servoprogrammierung belegt das Netzteil: Sollwerte und EIN gesperrt.`
+  `Die Servoprogrammierung belegt das Netzteil: Tippe dort zuerst auf VERLASSEN.`
   ab, der Ablehnung von SUPPLY.
 
 Speist kein PD mini das Servo, begrenzt die eigene Grenze der externen
@@ -401,7 +401,7 @@ an, und der IOmcu speichert ihn und wendet nichts an: er schaltet keine
 Versorgung, die er nicht hält (`shared/outputs/kst_port.c`), und PROG 5V
 des Carriers nimmt keine Strombegrenzung
 (`firmware/iomcu/src/iomcu_kst.c`). STROM zeigt dann `--`, gesperrt mit
-`Kein PD mini speist das Servo: seine Versorgung begrenzt`, und die Zeile
+`Kein PD mini speist das Servo: stelle dessen Netzteil ein`, und die Zeile
 der Versorgung zeigt keinen Strom. Die KST- und die HITEC-Seite stellen
 den Programmierstrom für ihre eigenen Sitzungen.
 
@@ -696,14 +696,13 @@ Was anders ist:
   Tabelle, die nicht gemessen sind, und sucht bis zu ihnen: PULS MIN und
   PULS MAX müssen sie enthalten, sonst bleibt 2s HALTEN: ARM + START grau
   und BEREICH rot mit
-  `HITEC: PULS MIN/MAX MUSS 850-2150us ABDECKEN` (KLASSISCH: `900-2100us`),
+  `HITEC: STELLE PULS MIN/MAX AUF 850-2150us` (KLASSISCH: `900-2100us`),
   auf der Zeile `BRAUCHT 850-2150us`.
   Der TYP WEIT, 800 bis 2200us, enthält beide. SERVOPULSE wird nicht
   angezeigt.
 - KLASSISCH ohne PD mini oder PROG 5V hält das Halten grau und die
   Versorgungszeile rot mit
-  `Klassische Servos brauchen ein PD mini: Der Prüfstand schaltet die
-  Versorgung.`, auf der Zeile `BRAUCHT EIN PD MINI`.
+  `Klassische Servos brauchen einen schaltbaren PD mini: Richte ihn auf SUPPLY ein.`, auf der Zeile `BRAUCHT PD MINI`.
 - Die 2s Halten von ARM + START sind die Zustimmung, die ÄNDERUNG
   PRÜFEN verlangt: die Schreibvorgänge des Laufs zeigen keine Seite, und
   jeder öffnet die Schreibfreigabe für sich und schließt sie an seinem
@@ -808,7 +807,7 @@ Seite, und eine ihrer Zeilen sagt nach den Messwerten, ob das Servo Strom hat
 | `SERVO OHNE VERSORGUNG` | was das Servo speist, liest AUS |
 | `SERVOVERSORGUNG WIRD ABGESCHALTET` | eine Versorgung, die der Prüfstand schaltet, liest noch EIN, in den ersten 2000ms nach dem Ende |
 | `SERVO HAT NOCH STROM: SEINE VERSORGUNG AUSSCHALTEN`, in der Warnfarbe | es liest danach noch EIN, oder sofort, wo der Prüfstand nicht schaltet: eine fremde Versorgung, oder ein wieder eingeschalteter Ausgang |
-| `SERVOVERSORGUNG UNBEKANNT: EVENTUELL AN`, in der Warnfarbe | ein Messwert fehlt: kein INA3221-Fenster der Servoschiene in den letzten 1000ms, PROG 5V nicht gelesen, oder ein Servo Modul, das keine Daten sendet |
+| `SERVOVERSORGUNG UNBEKANNT, EVTL. AN: PRÜFE SENSORS`, in der Warnfarbe | ein Messwert fehlt: kein INA3221-Fenster der Servoschiene in den letzten 1000ms, PROG 5V nicht gelesen, oder ein Servo Modul, das keine Daten sendet |
 
 Ein PD mini und PROG 5V sind aus, wo ihr Ausgang AUS liest und der INA3221
 die Schiene unter 3,0V. Bei 3,0V oder mehr speist eine andere Versorgung das
@@ -895,7 +894,7 @@ der Prüfstand SAFE ist und die Versorgungen aus sind, weil ein Schreiben ins Fl
 Auslösung der Versorgung für einige zehn Millisekunden anhält. Ein Panel, das zwischen dem ersten
 Schreiben und diesem Moment seinen Strom verliert, hat keinen Eintrag: es bleibt die Backup-Datei auf der Karte,
 und ohne Karte sind die Werte verloren. Nimmt das Flash den Eintrag nicht an, meldet das Band
-`DIE SERVOWERTE VOR DEM LAUF SIND NOCH NICHT IM FLASH`, und nach 10s folgt der nächste Versuch.
+`DIE ALTEN SERVOWERTE WERDEN NOCH GESICHERT: WARTE KURZ`, und nach 10s folgt der nächste Versuch.
 
 ### Ergebnisse
 
@@ -1582,7 +1581,7 @@ Messwert ohne Magnet ist keine Lücke: der Baustein antwortet. Eine
 fehlte kein Lesen des Bausteins. Der Bericht hat die Zeile `AS5600-Aussetzer:
 N, längster Mms. ...`, wenn N größer als 0 ist, und die Spalte
 `angle gap (ms)` der CSV die Länge jeder Lücke, durch die der Lauf fuhr. Ein
-Lauf ohne AS5600 in Gebrauch hat keine Lücken. Das Band sagt `AS5600 antwortet nicht unter 0x36.`,
+Lauf ohne AS5600 in Gebrauch hat keine Lücken. Das Band sagt `Der AS5600 antwortet nicht unter 0x36. Prüfe die Kabel oder schalte ihn auf SENSORS aus.`,
 wenn der Baustein verstummt, und nimmt die Zeile mit dem ersten
 Lesen zurück, das ihn antwortend findet: ein Baustein, den seine Kontakte
 beim Einstecken noch einmal verlieren, hinterlässt kein "antwortet nicht"
@@ -1621,8 +1620,8 @@ Ihre Einträge, von oben, höchstens 10:
 | `AS5600: AUS IN SETUP` (verweigert, gelb) | öffnet SETUP > SENSORS am AS5600; das Home-Tag dort kehrt zurück |
 | der gebundene Sensor, `HC-06 00:0C:BF:08:19:29 P`, wenn die letzte Suche ihn nicht listete | IMU EIN, falls aus, WINKELQUELLE IMU, gespeichert; die Liste schließt |
 | jeder Sensor der letzten Suche, `HC-06 00:0C:BF:08:19:29 P -50dBm`: der Name (`OHNE NAMEN` ohne einen) auf 18 Zeichen gekürzt, die ganze Adresse, ihr Typ (`P` öffentlich, `R` zufällig), die RSSI (Empfangsfeldstärke) | bindet ihn, wenn er nicht der gebundene ist, IMU EIN, falls aus, WINKELQUELLE IMU, gespeichert; die Liste schließt. Solange keine Bindung angenommen wird (kein Sync mit dem C6, die Kalibrierung läuft, die IMU ist aus), ist jeder Sensor außer dem gebundenen verweigert: ein Tippen nennt den Grund im Alarmband und ändert nichts |
-| `KEINE IMU GEFUNDEN` (verweigert) nach einer Suche ohne Fund, oder `SUCHE FEHLGESCHLAGEN: n` | nennt `KEIN SENSOR GEFUNDEN: IST ER AN, KEIN HANDY DRAN?` oder den Code im Alarmband |
-| `KEINE ANDERE IMU GEFUNDEN` (verweigert) nach einer Suche ohne Fund, während der gebundene Sensor verbunden ist: ein verbundener Sensor sendet keine Advertisements, seine Zeile bleibt darüber | nennt `KEIN ANDERER SENSOR: DER GEBUNDENE IST VERBUNDEN` im Alarmband |
+| `KEINE IMU GEFUNDEN` (verweigert) nach einer Suche ohne Fund, oder `SUCHE FEHLGESCHLAGEN: n` | nennt `KEIN SENSOR: SCHALTE IHN EIN, SCHLIESSE DIE HANDY-APP` oder den Code im Alarmband |
+| `KEINE ANDERE IMU GEFUNDEN` (verweigert) nach einer Suche ohne Fund, während der gebundene Sensor verbunden ist: ein verbundener Sensor sendet keine Advertisements, seine Zeile bleibt darüber | nennt `KEIN ANDERER SENSOR: SCHALTE DEN ANDEREN EIN` im Alarmband |
 | `IMU SUCHEN` | IMU EIN, falls aus, gespeichert; die Suche startet, sobald Bluetooth LE läuft. Die Liste bleibt offen: der Eintrag zeigt `BLUETOOTH STARTET`, solange der Start läuft, `SUCHE: 10s`, solange die Suche läuft, danach stehen die gefundenen Sensoren oder `KEINE IMU GEFUNDEN` in der Liste. Ohne Sync mit dem C6 ist der Eintrag als `KEIN BLUETOOTH AM C6` verweigert, bei ausgefallenem C6 als `C6 AUSGEFALLEN: NEUSTART` |
 | das gebundene Winkelmodul, `RUDDER L`, wenn die letzte Modulsuche es nicht listete (nur bei WINKELMODUL EIN) | WINKELQUELLE NODE, gespeichert; die Liste schließt |
 | jedes Winkelmodul der letzten Suche, `rcbench-ang-3A10 -52dBm`: der Name (ohne einen die Adresse) auf 20 Zeichen gekürzt und die RSSI; höchstens 3, das gebundene zuerst, wo immer die Suche es listet (nur bei WINKELMODUL EIN) | bindet es, wenn es nicht das gebundene ist, WINKELQUELLE NODE, gespeichert; die Liste schließt. Solange eine Modulsuche läuft, ist jedes Modul außer dem gebundenen verweigert: ein Tippen nennt `SUCHE LÄUFT: DAS MODUL NACH DEM ENDE WÄHLEN` |
@@ -2112,11 +2111,11 @@ Alarmband:
 
 | Zeile | Text | Kurzform |
 | --- | --- | --- |
-| PROG 5V | `PROG-Ports 5V: von einem Programmierport belegt oder nicht ausgelesen.` | `GESPERRT` |
-| PD MINI | `Servoprogrammierung belegt das Netzteil: Sollwerte und EIN gesperrt.`, dasselbe für die ESC-Programmierung | `SERVOPROGRAMMIERUNG`, `ESC-PROGRAMMIERUNG` |
-| WINKEL | `WINKELQUELLE: KEIN MESSWERT` | `KEIN MESSWERT` |
+| PROG 5V | `Eine Programmierung belegt einen PROG-Port und dessen 5V. Tippe dort auf VERLASSEN.` | `GESPERRT` |
+| PD MINI | `Die Servoprogrammierung belegt das Netzteil: Tippe dort zuerst auf VERLASSEN.`, dasselbe für die ESC-Programmierung | `SERVOPROGRAMMIERUNG`, `ESC-PROGRAMMIERUNG` |
+| WINKEL | `KEIN WINKEL: PRÜFE KABEL ODER VERBINDUNG` | `KEIN MESSWERT` |
 | NULLPUNKT | `SETZE DEN NULLPUNKT MIT DEM RUDER IN NEUTRALLAGE` | `NICHT GESETZT` |
-| ARM | `ARMED gesperrt: Die Servoprogrammierung belegt einen Port.`, der Pin der ESC-Programmierung | `SERVOPROGRAMMIERUNG`, `ESC-PROGRAMMIERUNG` |
+| ARM | `ARMED gesperrt: Die Servoprogrammierung belegt einen Port. Öffne sie, tippe auf VERLASSEN.`, der Pin der ESC-Programmierung | `SERVOPROGRAMMIERUNG`, `ESC-PROGRAMMIERUNG` |
 | PORT | `PINS NICHT AUSGELESEN`, 21 Zellen | `NICHT AUSGELESEN` |
 
 ### SET V, SET A und die Grafik
@@ -2364,7 +2363,7 @@ authentifiziert (`SECURITY.md`, die Bluetooth-IMU und das Winkelmodul).
 - An einem Hitec-Servo (HITEC D-SERIE, HITEC KLASSISCH) ist RESERVE 0%:
   Das Servo hat keine Pulsregister, und der Lauf setzt nur LEFT END und
   RIGHT END. Mit SERVO auf einem Hitec-Eintrag zeigt RESERVE auf der Karte
-  `RESERVE 0%`, gedimmt; ein Tippen nennt `RESERVE: NUR KST/CHASERVO` im
+  `RESERVE 0%`, gedimmt; ein Tippen nennt `RESERVE NUR MIT KST/CHASERVO: STELLE SIE AUF 0` im
   Alarmband und öffnet kein Tastenfeld. Die Zeile RESERVE der OPTIONEN
   zeigt 0% und ist mit `Nur KST- und Chaservo-Servos` gesperrt. Das
   gespeicherte `rud_margin` bleibt wie gesetzt und gilt wieder mit SERVO
@@ -2376,7 +2375,7 @@ authentifiziert (`SECURITY.md`, die Bluetooth-IMU und das Winkelmodul).
   die TOLERANZ vom Nullpunkt entfernt und gibt seiner Seite eine Richtung.
   RESERVE zählt nicht. Bei einem kleineren Soll wird das Halten
   verweigert, bevor etwas geschaltet wird, die erste Zeile der linken Karte
-  und das Alarmband zeigen `SOLL MUSS ÜBER 2 x TOLERANZ LIEGEN`, und die erste
+  und das Alarmband zeigen `ERHÖHE DIE SOLLWINKEL ÜBER 2 x TOLERANZ`, und die erste
   Zeile von BEREIT `1 FEHLT: TOLERANZ ANTIPPEN`. Keine
   Zeile von BEREIT ist dafür rot. Ein Soll von 1,0° gegen TOLERANZ 0,5°
   wird bei jeder RESERVE verweigert; TOLERANZ 0,4° startet.
@@ -2385,14 +2384,13 @@ authentifiziert (`SECURITY.md`, die Bluetooth-IMU und das Winkelmodul).
   [Zeichen](Screens-de.md#die-zeichen-einer-ready-zeile), die Bezeichnung und
   der Zustand. Der Zustand einer Zeile fasst 20 Zellen: ein Text der
   Startprüfung, der länger ist, zeigt eine eigene Kurzform, `GIEREN
-  GESPERRT` für `IMU-GIEREN GESPERRT: SCHARNIER AUF X ODER Y`, und das
+  GESPERRT` für `IMU-GIEREN DRIFTET: DREHE SIE, ACHSE X ODER Y`, und das
   Alarmband und ein Tippen auf die Zeile nennen den ganzen Text. Die
   Kurzformen sind eine Tabelle, `k_tags` in `shared/ui/servo_ready_tag.c`, für
   jede Karte BEREIT; `test_servo_ready_tags` und `test_servo_node_tags`
   halten jeden Text, der eine Zeile erreichen kann, nach seiner Kurzform auf
   20 Zellen, auf Englisch und Deutsch. Am Port eines Servo Moduls lässt die
-  Kurzform den Namen des Ports weg: `MODUL NICHT SAFE` für `MODUL S1: DAS
-  SERVO MODUL IST NICHT SAFE`. Die Portzeile ist die der Taste PORT in 20
+  Kurzform den Namen des Ports weg: `MODUL NICHT SAFE` für `MODUL S1: DAS SERVO MODUL IST ARMED. TIPPE ERST AUF DISARM`. Die Portzeile ist die der Taste PORT in 20
   Zellen: `GPIO 13 PORT 1 PWM AUS` steht als `PROG-PORT 1 PWM AUS`, und
   Ausgänge mit SERVO PWM nennen die Pins, die passen, und die Zahl der
   übrigen. Die Zeile der Versorgung zeigt wie
@@ -2459,26 +2457,24 @@ Haltens:
 | FAILSAFE LÖSEN | CLEAR an den IOmcu, wenn STATUS beim Halten FEHLER 01 und nicht FEHLER 10 zeigt: das Schreiben, das ARM vor dem Schalten auf ARMED macht, bei SAFE ([Arm-Latch](Safety-de.md#arm-latch)). Nur dann als Schritt 1 gezeigt | FEHLER 01 erlischt innerhalb von 500ms; noch gesetzt nach 500ms lässt den Schritt fehlschlagen |
 | 1 PORT-PWM | PORT-PWM EIN, gespeichert, wenn das Ziel ein PROG-PORT ist und die Einstellung AUS | sofort |
 | 2 PROG 5V oder PD MINI | PROG 5V EIN am Port des rbmod-Carriers; AUSGANG EIN des PD mini, wo es das Servo speist, mit SET V und SET A von SUPPLY, SET V die 5,0V, die START gestellt hat | sofort |
-| 3 RÜCKMELDUNG | wartet, bis PROG 5V oder der Ausgang des PD mini EIN zurückmeldet, der Messwert des PD mini auf 5,0V, dann das PORT-PWM-Bit des IOmcu (das Panel setzt es nur bei SAFE; der Puls selbst läuft nur bei ARMED), dann auf ein INA3221-Messfenster, das nach beiden begann. Die Zeilen werden an diesem Fenster geprüft. Eine niedrige Schiene (`SERVOVERSORGUNG UNTER 3.0V ODER OHNE MESSWERT`, `PROGRAMMIEREN: SERVOVERSORGUNG UNTER 4.8V`) wird an jedem weiteren Fenster geprüft, bis die 1000ms um sind, da der Ausgang der Versorgung erst nach ihrer Rückmeldung EIN steigt; jede andere rote Zeile lässt den Schritt am ersten fehlschlagen | 1000ms ab Schritt 2 für alle drei; ein Teil ohne Rückmeldung lässt den Schritt fehlschlagen, ebenso eines, das erst nach den 1000ms zurückmeldet, oder eine Schiene, die nach 1000ms noch niedrig ist |
+| 3 RÜCKMELDUNG | wartet, bis PROG 5V oder der Ausgang des PD mini EIN zurückmeldet, der Messwert des PD mini auf 5,0V, dann das PORT-PWM-Bit des IOmcu (das Panel setzt es nur bei SAFE; der Puls selbst läuft nur bei ARMED), dann auf ein INA3221-Messfenster, das nach beiden begann. Die Zeilen werden an diesem Fenster geprüft. Eine niedrige Schiene (`SERVOVERSORGUNG UNTER 3.0V ODER UNBEKANNT: SCHALTE SIE EIN`, `ZU WENIG ZUM PROGRAMMIEREN: STELLE 4.8V ODER MEHR EIN`) wird an jedem weiteren Fenster geprüft, bis die 1000ms um sind, da der Ausgang der Versorgung erst nach ihrer Rückmeldung EIN steigt; jede andere rote Zeile lässt den Schritt am ersten fehlschlagen | 1000ms ab Schritt 2 für alle drei; ein Teil ohne Rückmeldung lässt den Schritt fehlschlagen, ebenso eines, das erst nach den 1000ms zurückmeldet, oder eine Schiene, die nach 1000ms noch niedrig ist |
 | 4 ARM | ARM, wenn der Prüfstand SAFE ist | ARMED innerhalb von 500ms; ein ARMED, das erst nach den 500ms kommt, lässt den Schritt fehlschlagen |
 | 5 START | der Lauf startet über die Prüfung der Tabelle unten | sofort |
 
 Ein Teil, das schon EIN meldet, wird nicht erneut angefragt: ein von Hand
 eingerichteter Prüfstand durchläuft dieselben Schritte. Ein fehlgeschlagener
 Schritt nennt sich im Alarmband und in der ersten Zeile, `PROG 5V
-FEHLGESCHLAGEN: KEINE RÜCKMELDUNG IN 1000ms`, `ARM FEHLGESCHLAGEN: NICHT
+FEHLGESCHLAGEN: KEINE ANTWORT IN 1000ms. PRÜFE CAN-KABEL, HALTE NEU`, `ARM FEHLGESCHLAGEN: NICHT
 ARMED IN 500ms`, `FAILSAFE LÖSEN FEHLGESCHLAGEN: NACH 500ms NOCH
-AUSGELÖST`, `Netzteil bleibt aus: IOmcu-Failsafe ausgelöst. Drücke STOP,
-dann halte STOP 2s.` sofort, wenn ein nach dem ON der Versorgung gelesenes
-FEHLER 01 PROG 5V oder den PD mini abweist, `Netzteil bleibt aus: kein
-Heartbeat (FEHLER 10). Prüfe STOP-Taster und Heartbeat-Leitung.` sofort,
+AUSGELÖST`, `Das Netzteil bleibt aus: Der IOmcu ist noch gestoppt. Drücke STOP, dann halte ihn 2s.` sofort, wenn ein nach dem ON der Versorgung gelesenes
+FEHLER 01 PROG 5V oder den PD mini abweist, `Das Netzteil bleibt aus: kein Heartbeat (FEHLER 10). Prüfe STOP-Taster und Heartbeat-Leitung.` sofort,
 wenn FEHLER 10 das tut, `<Schritt> FEHLGESCHLAGEN: <Grund>` für eine Zeile, die
 unterwegs rot wird, `<Schritt> FEHLGESCHLAGEN: ERROR LIMIT` für einen Fehler
 des Prüfstands mit seinem Ort, `<Schritt> FEHLGESCHLAGEN: STOP` für ein Tippen auf das
 Halten, ein STOP oder einen Touch-Verlust. Das Band des Fehlers geht,
 wenn der Bildschirm verlassen wird. Eine rote Zeile nennt den Schritt
 ihres Teils: eine Versorgungszeile nennt PROG 5V oder PD MINI, `PROG 5V
-FEHLGESCHLAGEN: PROGRAMMIEREN: SERVOVERSORGUNG UNTER 4.8V` für eine
+FEHLGESCHLAGEN: ZU WENIG ZUM PROGRAMMIEREN: STELLE 4.8V ODER MEHR EIN` für eine
 Schiene, die nach der Rückmeldung von 5V EIN die 1000ms der Rückmeldung lang niedrig bleibt; die Zeile
 PORT-PWM nennt PORT PWM; die Zeile ARM nennt ARM. Jeder Fehler fragt DISARM, PROG
 5V AUS und AUSGANG AUS des PD mini an: der Prüfstand endet SAFE mit allen
@@ -2508,17 +2504,17 @@ Halten grau, solange:
 | --- | --- | --- | --- |
 | PORT | PORT die Ausgänge des Prüfstands sind oder der Ausgang sonst nicht der Programmierport ist | `AUTO PROGRAMMIERT EIN SERVO AM PROG-PORT`. Vor dem Messgerät genannt: auf dem rbmod-Carrier überwacht kein Kanal die Ausgänge, bis einer als SERVO PWM zugeordnet ist | `KEIN PROG-PORT` |
 | MESSGERÄT | das Messgerät nicht für den Servostrom eingerichtet, nicht erreichbar oder ohne Messfenster ist | die Zeile des Endlagenlaufs | die Kurzform des Endlagenlaufs |
-| PROGRAMMER | eine Sitzung eines Programmierers den Port hält oder der Programmierer nicht im PWM-Modus ist | `GESPERRT: SERVOPROGRAMMIERUNG BELEGT DEN PORT`, `PROGRAMMIEREN: PORT IST NICHT IM PWM-MODUS` | `SERVOPROGRAMMIERUNG`, `NICHT IM PWM-MODUS` |
+| PROGRAMMER | eine Sitzung eines Programmierers den Port hält oder der Programmierer nicht im PWM-Modus ist | `SERVOPROGRAMMIERUNG BELEGT DEN PORT: VERLASSE SIE ERST`, `EINE PROGRAMMIERUNG HÄLT DEN PORT: VERLASSE SIE ERST` | `SERVOPROGRAMMIERUNG`, `NICHT IM PWM-MODUS` |
 | PROG 5V, PD MINI, VERSORGUNG | ARMED mit PROG 5V aus, ein Port hält es; eine Schiene unter 4.8V ohne PD mini; kein PD mini und kein PROG 5V, um die Versorgung eines KST/Chaservo- oder klassischen Hitec-Servos aus- und einzuschalten; ein erlaubter Bereich von SUPPLY ohne die 5.0V des Laufs | die Zeile des Endlagenlaufs; `PD MINI: 5.0V AUSSERHALB SEINER GRENZEN` für den Bereich, wobei ein Tippen auf die Zeile die Einstellungen von SUPPLY bei AUSGANGSGRENZEN öffnet. START stellt das PD mini auf 5.0V ([Die 5,0V des Laufs](#die-50v-des-laufs)). PROG 5V ist fest 5V und hat keinen Sollwert | die Kurzform des Endlagenlaufs; `5.0V NICHT ERLAUBT` |
 | PORT-PWM | ARMED mit dem Puls des Ports aus | `PORT-PWM AUS: DISARM, SCHALTE ES IN OUTPUTS EIN`, `PORT-PWM EIN, WARTET AUF SAFE: DISARM, DANN ARM` | `PORT-PWM AUS: DISARM`, `WARTET AUF SAFE` |
-| BEREICH | PULS MIN über 1000us, PULS MAX unter 2000us oder PULS MITTE nicht strikt zwischen 1000us und 2000us liegt | `PULS MIN BIS MAX MUSS 1000 BIS 2000us ABDECKEN` | `BRAUCHT 1000-2000us` |
+| BEREICH | PULS MIN über 1000us, PULS MAX unter 2000us oder PULS MITTE nicht strikt zwischen 1000us und 2000us liegt | `STELLE PULS MIN AUF 1000, PULS MAX AUF 2000us` | `BRAUCHT 1000-2000us` |
 | BEREICH | der Bereich, den die Befehle der Suche tragen, PULS MIN bis MAX auf den der Reserve für jedes NEUTRAL von 1360us bis 1640us geweitet und symmetrisch um PULS MITTE (`servo_rauto_cmd_range()`), reicht über 2500us oder unter 400us, die Grenzen, die ein Befehl nennen kann (LINK_CC_CEILING_US, LINK_CC_FLOOR_US). PULS MITTE 1750us bei RESERVE 10% ergibt 936-2564us | `RESERVE-BEREICH ÜBER 2500us`, `RESERVE-BEREICH UNTER 400us` | `ÜBER 2500us`, `UNTER 400us` |
-| BEREICH | die PULSRATE des Profils lässt nach dem höchsten Puls dieses Bereichs weniger als seine Pause: 1000us bei STANDARD PWM, NARROW 760 und WIDE, 500us bei den Heli-Profilen, die Regel, an die die PULSRATE gebunden ist (`max_rate_for()`). STANDARD PWM bei 333Hz und RESERVE 50%: 2320us bei einem NEUTRAL von 1360us, 301Hz oder weniger. Die Rate wird nicht geändert; der Lauf lässt sie, wie sie gesetzt ist | `RESERVE BRAUCHT 301Hz ODER WENIGER` | `BRAUCHT 301Hz` |
-| WINKEL | die IMU-Achse Z (Gieren) gewählt ist, in 6-AXIS und in 9-AXIS: an einer BWT901CL driftet das Gieren in 6-AXIS 2,4° in 100s und bleibt in 9-AXIS 38° daneben stehen, gegen 0,5° Toleranz. Ein Tippen öffnet die Liste IMU-GIEREN, `IMU-ACHSE X NEHMEN (ROLLEN)`, `IMU-ACHSE Y NEHMEN (NICKEN)`, für einen um 90° gedrehten Sensor, dessen Achse X oder Y das Scharnier ist; eine Wahl schreibt die Einstellung und speichert sie ([IMU](IMU-de.md#die-verbindung)) | `IMU-GIEREN GESPERRT: SCHARNIER AUF X ODER Y` | `GIEREN GESPERRT` |
+| BEREICH | die PULSRATE des Profils lässt nach dem höchsten Puls dieses Bereichs weniger als seine Pause: 1000us bei STANDARD PWM, NARROW 760 und WIDE, 500us bei den Heli-Profilen, die Regel, an die die PULSRATE gebunden ist (`max_rate_for()`). STANDARD PWM bei 333Hz und RESERVE 50%: 2320us bei einem NEUTRAL von 1360us, 301Hz oder weniger. Die Rate wird nicht geändert; der Lauf lässt sie, wie sie gesetzt ist | `RESERVE: SENKE PULSRATE AUF 301Hz ODER WENIGER` | `BRAUCHT 301Hz` |
+| WINKEL | die IMU-Achse Z (Gieren) gewählt ist, in 6-AXIS und in 9-AXIS: an einer BWT901CL driftet das Gieren in 6-AXIS 2,4° in 100s und bleibt in 9-AXIS 38° daneben stehen, gegen 0,5° Toleranz. Ein Tippen öffnet die Liste IMU-GIEREN, `IMU-ACHSE X NEHMEN (ROLLEN)`, `IMU-ACHSE Y NEHMEN (NICKEN)`, für einen um 90° gedrehten Sensor, dessen Achse X oder Y das Scharnier ist; eine Wahl schreibt die Einstellung und speichert sie ([IMU](IMU-de.md#die-verbindung)) | `IMU-GIEREN DRIFTET: DREHE SIE, ACHSE X ODER Y` | `GIEREN GESPERRT` |
 | WINKEL | bei WINKELQUELLE NODE WINKELMODUL AUS ist oder das Modul nicht gebunden, nicht verbunden oder seine Verbindung verloren ist | `MODUL GETRENNT: SCHALTE ES EIN UND BINDE ES` | `MODUL GETRENNT` |
 | WINKEL | bei WINKELQUELLE NODE das Modul das Scharnier der Modul-Achse als zu steil meldet, seine Schwerkraftkomponente unter 0,50g | `LEGE DAS MODELL MIT DEM SCHARNIER WAAGERECHT` | `SCHARNIER ZU STEIL` |
 | WINKEL | bei WINKELQUELLE NODE das Modul nicht kalibriert ist, ein Versatz bis 100mg | `MODUL UNKALIBRIERT: KALIBRIERE ES AM MODUL` | `MODUL UNKALIBRIERT` |
-| WINKEL | die Winkelquelle keinen Messwert liefert | `WINKELQUELLE: KEIN MESSWERT` | `KEIN MESSWERT` |
+| WINKEL | die Winkelquelle keinen Messwert liefert | `KEIN WINKEL: PRÜFE KABEL ODER VERBINDUNG` | `KEIN MESSWERT` |
 | NULLPUNKT | kein Nullpunkt gesetzt ist | `SETZE DEN NULLPUNKT MIT DEM RUDER IN NEUTRALLAGE` | `NICHT GESETZT` |
 | ARM | ein anderer Lauf läuft oder ein Bericht noch geschrieben wird | die Zeile des Laufs, wie auf TEST | `TEST LÄUFT`, `SCHREIBT BERICHT`; `LIMIT RUN LÄUFT` ganz |
 
@@ -2928,7 +2924,7 @@ einem S.BUS-Block:
 | --- | --- |
 | S.BUS | Rate der Leitung und die Zähler des IOmcu, `71Hz  1234 Rahmen  0 nicht gesendet`, etwa einmal je Sekunde gelesen, modulo 65536; `71Hz  Rahmen nicht gelesen`, solange sie fehlen |
 | S.BUS-Servo | S.BUS 1, S.BUS 2, S.BUS 3, S.BUS 4, S.BUS 5, S.BUS 6, S.BUS 7 oder S.BUS 8, S.BUS 1 voreingestellt: der Kanal, den die Seite ansteuert |
-| S.BUS-Skala | FUTABA, FRSKY oder RADIOLINK, FUTABA voreingestellt: wie der Puls jedes Kanals zum rohen Zählwert des Frames wird ([Skala](Receivers-de.md#skala)); mit den anderen Zeilen der Liste gespeichert, ab Link 4.56; die Zeile nimmt eine Änderung nur bei SAFE an (`Nur bei SAFE einstellbar` bei ARMED). Ein IOmcu vor 4.56 sendet FUTABA, was die Zeile auch hält, und die S.BUS-Zeile lautet dann `IOMCU VOR 4.56 SENDET NUR FUTABA` |
+| S.BUS-Skala | FUTABA, FRSKY oder RADIOLINK, FUTABA voreingestellt: wie der Puls jedes Kanals zum rohen Zählwert des Frames wird ([Skala](Receivers-de.md#skala)); mit den anderen Zeilen der Liste gespeichert, ab Link 4.56; die Zeile nimmt eine Änderung nur bei SAFE an (`Nur bei SAFE einstellbar` bei ARMED). Ein IOmcu vor 4.56 sendet FUTABA, was die Zeile auch hält, und die S.BUS-Zeile lautet dann `NUR FUTABA-SKALA: AKTUALISIERE DEN IOMCU (4.56) FÜR MEHR` |
 | S.BUS CH17, S.BUS CH18 | AN oder AUS; bei jedem Start AUS |
 
 ![Die Liste von LIVE mit einem S.BUS-FAST-Ausgang](img/de/servo-sbus-settings.png)
@@ -2953,8 +2949,7 @@ liefert, und ein früher gesendeter Sweep würde das Servo bewegen, das das IOmc
 noch hält. Bis dahin wartet der Befehl und
 wird alle 100ms erneut versucht. Kommt die Quittung nicht innerhalb von
 2.000ms, wird der Befehl verworfen, ein Sweep erscheint als abgelehnt und das
-Band zeigt `S.BUS-Servo vom IOmcu nicht innerhalb von 2s bestätigt. Befehl
-nicht gesendet.` Nach einem Neustart des IOmcu steht `SERVO` dort auf 0, und
+Band zeigt `Kein Befehl gesendet: IOmcu bestätigte das S.BUS-Servo nicht in 2s. Versuche es neu.` Nach einem Neustart des IOmcu steht `SERVO` dort auf 0, und
 Befehle warten, bis es wieder geschrieben ist. Ein Release geht sofort.
 
 Der Puls des Rads ist der S.BUS-Wert in der Skala, die die Zeile S.BUS-Skala
@@ -3055,7 +3050,7 @@ und RUDER AUTO) endet mit dem Block SERVO-ETIKETT:
   aktiv. Eine offene Liste behält die IDs, die sie zeigt, während der
   Durchgang der Karte sich erneuert: ein Tippen nimmt die gezeichnete ID,
   und eine ID, die die Karte beim Tippen nicht unter ihren 6 neuesten hat, wird
-  mit `NICHT MEHR AUF DER KARTE: neu wählen` abgelehnt.
+  mit `NICHT MEHR AUF DER KARTE: wähle neu` abgelehnt.
 - Die Zeilen zeichnen sich neu, wenn sich das Servo oder die IDs der Karte
   außerhalb der Liste ändern: die Antwort auf NEUE ID, ein Scan.
 - `ID TIPPEN` öffnet die Namenstastatur mit dem gespeicherten Präfix und
@@ -3068,10 +3063,10 @@ und RUDER AUTO) endet mit dem Block SERVO-ETIKETT:
 
   | Verletzte Regel | Zeile |
   | --- | --- |
-  | nichts vor dem letzten `-` | `Ein Präfix vor dem - fehlt` |
+  | nichts vor dem letzten `-` | `Gib vor dem - einen Präfix ein` |
   | nach dem letzten `-` nicht 5 Zeichen aus `0-9`, `A-Z` | `5 aus 0-9, A-Z nach dem letzten -` |
   | ein Zeichen außer `A-Z`, `0-9`, Leerzeichen, `-`, `_`, `.` | `Präfix: A-Z, 0-9, Leerzeichen, - _ .` |
-  | ein Leerzeichen am Rand, ein `.` vorn | `Kein Leerzeichen am Rand, kein . vorn` |
+  | ein Leerzeichen am Rand, ein `.` vorn | `Entferne Leerzeichen am Rand, . vorn` |
 
   Eine angenommene ID läuft genau wie eine gescannte Zeile (Screens-de.md,
   Servo-Chip): dieselben Hinweise, dieselbe Ablehnung während eines Laufs,
@@ -3082,11 +3077,10 @@ und RUDER AUTO) endet mit dem Block SERVO-ETIKETT:
 - SERVO-ID und NEUE ID sind gesperrt, solange ein Lauf das aktive Servo
   hält: `LAUF AKTIV: der Lauf behält sein Servo bis zum Ende`. NEUE ID ist
   von ihrem Tippen bis zur Antwort der Karte mit `NEUE ID LÄUFT: die Karte
-  antwortet` gesperrt, und gesperrt, ihr Wert leer, mit `KEINE KARTE: keine IDs zu zählen`
+  antwortet` gesperrt, und gesperrt, ihr Wert leer, mit `KEINE KARTE, keine ID zu zählen: lege eine ein`
   (keine Karte oder ein Durchgang durch `Servos`, der nicht bis zum Ende
-  las), `KEINE FREIE ID: diese Karte hat ZZZZZ`, `PRÄFIX BEGINNT MIT .:
-  ID-Präfix ändern` und `ID-Präfix ist kein Präfix: A-Z, 0-9, Leerzeichen,
-  - _ .` für ein Präfix mit einem anderen Zeichen.
+  las), `KEINE FREIE ID, ZZZZZ ist belegt: ändere den ID-Präfix`, `PRÄFIX BEGINNT MIT .:
+  ID-Präfix ändern` und `Dieser ID-Präfix geht nicht: nimm A-Z, 0-9, Leerz., - _ .` für ein Präfix mit einem anderen Zeichen.
 - DRUCKEN druckt das Etikett des aktiven Servos auf dem Drucker, der in
   SETUP > WIRELESS > DRUCKER gebunden ist (Screens-de.md, WIRELESS: der
   Etikettendrucker): den QR-Code der ID, die ID und DUT NAME, gesetzt für
@@ -3116,11 +3110,9 @@ und RUDER AUTO) endet mit dem Block SERVO-ETIKETT:
   es beim nächsten Öffnen. Im Leerlauf nennt der Wert den gebundenen
   Drucker.
 - DRUCKEN ist gesperrt, der Grund in seiner Hilfezeile: ohne aktives
-  Servo (`KEINE SERVO-ID: oben wählen, tippen oder neu`), ohne gebundenen
-  Drucker (`KEIN DRUCKER GEBUNDEN: in SETUP auf WIRELESS binden`), während
-  einer Anfrage oder Druckersuche (`DRUCKER BELEGT: die Anfrage läuft zu
-  Ende`), bei ARMED oder während ein Lauf das Servo hält (`NUR BEI SAFE:
-  kein Druck bei ARMED oder im Lauf`) und während eines Geräte-Updates
+  Servo (`KEINE SERVO-ID: wähle, tippe oder erstelle oben eine`), ohne gebundenen
+  Drucker (`KEIN DRUCKER GEBUNDEN: binde einen in SETUP auf WIRELESS`), während
+  einer Anfrage oder Druckersuche (`DRUCKER BELEGT: warte, bis die letzte Anfrage endet`), bei ARMED oder während ein Lauf das Servo hält (`KEIN DRUCK BEI ARMED ODER IM LAUF: tippe erst auf DISARM`) und während eines Geräte-Updates
   (`UPDATE LÄUFT: nach dem Update drucken`). Ein Auftrag wird nicht über
   die Zeile gestoppt; `print stop` auf der Konsole stoppt ihn.
 
@@ -3150,8 +3142,7 @@ und RUDER AUTO) endet mit dem Block SERVO-ETIKETT:
   Zelle `info` trägt den Schlüssel `id`, und jeder Bericht hat unter dem
   Prüfling die Zeile `Servo-ID:`.
 - Eine Art, die 999 enthält, nimmt keinen weiteren Lauf: der Lauf geht
-  ohne Aufzeichnung weiter, und das Band meldet `Servo-Ordner voll: LIMIT
-  RUN 999. Lauf nicht aufgezeichnet.` Die 3 anderen Arten dieses Servos
+  ohne Aufzeichnung weiter, und das Band meldet `Dieses Servo hat 999 Dateien, LIMIT RUN 999 ist die letzte: Lauf fehlt. Lösche welche in FILES.` Die 3 anderen Arten dieses Servos
   zählen weiter.
 - USER LOGS und AUTO LOGS entscheiden weiter, ob ein Test oder ein
   SERVO-Lauf eine Datei schreibt.
@@ -3277,9 +3268,9 @@ Das Modul nimmt ein EIN erst nach einem ARM, das auf dieser Verbindung an
 seinem eigenen Bildschirm gehalten wurde. Bis dahin sind SCHIENE EIN, das
 EIN eines Ports, AKTIVE PORTS EIN und das Erhöhen des Sollwerts grau, und
 ein Tippen zeigt
-`ERST DAS MODUL AUF ARMED: 2s AUF ARM MODUL, DANN 2s AM MODUL`. Mit gesetztem
-STOP des Panels zeigen sie `STOP AM PANEL GESETZT`, ohne Frame der
-letzten 500ms `NOCH KEIN ZUSTAND VOM MODUL`.
+`ERST DAS MODUL AUF ARMED: HALTE ARM MODUL 2s, WENN ES FRAGT, AUCH DORT`. Mit gesetztem
+STOP des Panels zeigen sie `GESTOPPT: DRÜCKE STOP, DANN HALTE IHN 2s`, ohne Frame der
+letzten 500ms `NOCH NICHTS VOM MODUL: SCHALTE ES EIN`.
 
 ### KANÄLE
 
@@ -3298,7 +3289,7 @@ Ein Tippen auf eine Zeile öffnet ihre Kanalansicht. Ein Tippen auf ihr
 linkes Ende, von CH bis zur Quelle, öffnet bei SAFE die Liste: OFF, PASS-THROUGH, BENCH und ALLE 9:
 PASS-THROUGH. Eine Quelle wechselt mit einem Tippen: das Modul treibt vor
 ARM keinen Ausgang. Bei ARMED zeigt ein Tippen
-`QUELLE: NUR BEI SAFE ÄNDERN`.
+`QUELLE ÄNDERN NUR BEI SAFE: TIPPE ERST AUF SAFE MODUL`.
 
 ![KANÄLE, SAFE, die Quellenliste von S6](img/de/snode-source.png)
 
@@ -3425,7 +3416,7 @@ nächste ARMED-Zeit startet eines. ARMED und SAFE stammen aus dem Zustand
 jedes Fensterpakets, so sind die ARMED-Fenster, die zusammen mit dem ersten
 SAFE-Fenster am Panel ankommen, alle Zeilen des Logs. Bei
 Testaufzeichnungen AUS sagt LOG STARTEN
-`TESTAUFZEICHNUNGEN AUS unter SD CARD: LOG STARTEN schreibt nichts.`
+`TESTAUFZEICHNUNGEN steht auf AUS, ohne Datei. Schalte es unter SD CARD EIN.`
 
 Die linke Karte nennt die Datei und ihren Ordner, was sie startete, ihre
 Zeit, ihre Zeilen und ihre Lücken, den Takt des Stroms,
@@ -3458,7 +3449,7 @@ geschätzt, nicht an einer Karte gemessen). LOGS öffnet die Datei über
 Die Karte wird wie bei der Datei eines Laufs behandelt: keine Karte, ein
 voller Ordner oder eine volle Karte, oder ein Ordner, den die Karte
 ablehnt, schreiben keine Datei, das Band sagt es, und das Log endet
-(`KEINE DATEI: KARTE VOLL`); ein fehlgeschlagenes Schreiben oder Schließen
+(`KARTE VOLL: SCHAFFE PLATZ`); ein fehlgeschlagenes Schreiben oder Schließen
 ist ein Kartenfehler des Panels, ein Fehler, der jeden Ausgang SAFE und aus
 schaltet.
 
@@ -3492,7 +3483,7 @@ bei HV-SERVO EIN.
 abgelehnt: kein Modul, kein Kanalstrom, der STOP des Panels, das Modul
 nicht SAFE, kein Kanal gewählt,
 `S3: KEIN SERVO-PWM-SLOT ODER EIN GAS: IN OUTPUTS BINDEN`,
-`S4: DER PORT HAT EINE EIGENE QUELLE (BEC)`, keine Stufe, der Sollwert nicht
+`S4: EINE ANDERE QUELLE (BEC) SPEIST DIESEN PORT. TRENNE DEREN PLUSADER`, keine Stufe, der Sollwert nicht
 gelesen, ein manuelles Log auf LOG läuft, oder die Dateien des letzten
 Laufs gehen noch auf die Karte. Der Lauf bindet keinen Slot: das macht
 OUTPUTS.
@@ -3513,15 +3504,13 @@ Ein Lauf, in seiner Reihenfolge:
 
 Das ARM des Laufs besteht dieselbe Prüfung wie ein lokales ARM: ein seit
 dem START-Halten verlorenes Berührungsereignis lehnt es ab, keine Karte
-öffnet, und der Lauf endet mit `BERÜHRUNG SEIT START VERLOREN: KEIN ARM`,
+öffnet, und der Lauf endet mit `BERÜHRUNG VERLOREN, KEIN ARM: STARTE NEU`,
 SAFE angefragt, kein Fehler. Ein ARM, das nicht zum Modul geht, weil nach START
-ein SAFE oder AUS kam oder eines aussteht, beendet den Lauf ebenso mit `ARM DES
-MODULS NICHT ANGENOMMEN`.
+ein SAFE oder AUS kam oder eines aussteht, beendet den Lauf ebenso mit `DAS MODUL NAHM DEN ARM NICHT AN: STARTE NEU`.
 
 Vom Halten, bis Schiene und Ports eingeschaltet sind, beendet eine verlorene
 Verbindung des Panels zu seinem eigenen IOmcu oder ein neuer Fehler im Band den Lauf,
-alle Ausgänge aus: `VERBINDUNG ZUM IOMCU DES PANELS VERLOREN` oder `FEHLER DES
-IOMCU AM PANEL`. Was vor dem Halten schon so war, beendet nichts: der Test startet auch an
+alle Ausgänge aus: `IOMCU DES PANELS VERLOREN: PRÜFE DAS CAN-KABEL` oder `FEHLER DES IOMCU AM PANEL: TIPPE OBEN AUF FEHLER`. Was vor dem Halten schon so war, beendet nichts: der Test startet auch an
 einem Panel ohne sein IOmcu.
 
 Das obere Ende ist die Mitte plus TEST RANGE des halben Wegs des Kanals
@@ -3579,9 +3568,9 @@ geht vor jedem anderen Schreiben an das Modul.
 | der STOP des Panels, DISARM, das Modul verlässt ARMED, SERVO MODUL verlassen | nein |
 | das Modul verloren (500ms kein Frame), sein Strom verloren (300ms kein Fenster), 450ms kein Befehl vom Modul angenommen, wenn ein Servo neben seiner Mitte steht (auch wenn die Render-Schleife so lange steht), oder 4000ms, wenn alle in der Mitte stehen, der Bond verloren, ein Auslösen der Schiene | der eigene Fehler des Moduls, einmal gezählt, wo er gefunden wird |
 | der Blockierstopp des Moduls: ein Kanal des Laufs 1000ms auf der Blockierschwelle: 20 der 50ms-Messfenster des Moduls, bei 20 oder 10 Paketen je Sekunde; das Modul sperrt STOP und nennt den Kanal | der STOP des Moduls ist der Fehler des Panels |
-| ein Kanal auf der Blockierschwelle 2 Fenster über die Regel des Moduls hinaus, während das Modul ARMED bleibt | ja: `TEST AM SERVO MODUL: BLOCKIERT: DAS MODUL HAT NICHT GESTOPPT` |
-| die Schiene 3000ms nach ihrem EIN oder dem Sollwert einer Stufe nicht auf der Stufe | ja: `TEST AM SERVO MODUL: SCHIENE NICHT IN 3000ms AUF DER STUFE` |
-| eine späte Fensterlücke, 2 Perioden plus 50ms (150ms bei 20 Fenstern je Sekunde, 250ms bei 10) bis unter 300ms, ein zweites Mal binnen 10s nach der ersten | ja: `TEST AM SERVO MODUL: ZWEITES SPÄTES FENSTER IN 10s` |
+| ein Kanal auf der Blockierschwelle 2 Fenster über die Regel des Moduls hinaus, während das Modul ARMED bleibt | ja: `TEST AM SERVO MODUL: SERVO BLOCKIERT, MODUL STOPPTE NICHT: MACHE HORN FREI` |
+| die Schiene 3000ms nach ihrem EIN oder dem Sollwert einer Stufe nicht auf der Stufe | ja: `TEST AM SERVO MODUL: SCHIENE IN 3000ms NICHT AUF STUFE: PRÜFE VERSORGUNG` |
+| eine späte Fensterlücke, 2 Perioden plus 50ms (150ms bei 20 Fenstern je Sekunde, 250ms bei 10) bis unter 300ms, ein zweites Mal binnen 10s nach der ersten | ja: `TEST AM SERVO MODUL: WERTE DES MODULS ZWEIMAL ZU SPÄT: STELLE ES NÄHER` |
 
 Der Render-Watchdog des Panels überwacht einen Lauf von seinem ARM, bis
 das Modul nach dem Ende SAFE liest: eine Render-Schleife, die 1000ms
@@ -3659,7 +3648,7 @@ Die Fußreihe wirkt auf die gewählte Zeile:
 | Bedienelement | Geste | Wirkung |
 | --- | --- | --- |
 | `KST`, `HITEC` | Tippen | das Ziel von SERVO auf `MODUL S<k>`, dann SERVO > KST oder SERVO > HITEC; abgelehnt mit dem Grund unter der TARGET-Sperre von SERVO oder ohne Modul mit Platine 4 |
-| `ESC WIRE`, `YGE` | Tippen | PORT der Seite auf `MODUL S<k>`, dann MOTOR & ESC > PROGRAM mit offener Seite; abgelehnt mit `MODUL S3: ESC WIRE BIETET DIESEN PORT NICHT AN`, wo die Seite den Port nicht listet |
+| `ESC WIRE`, `YGE` | Tippen | PORT der Seite auf `MODUL S<k>`, dann MOTOR & ESC > PROGRAM mit offener Seite; abgelehnt mit `MODUL S3: ESC WIRE KANN DIESEN PORT NICHT NUTZEN. ORDNE IHN AUF OUTPUTS ZU`, wo die Seite den Port nicht listet |
 | `2s HALTEN: ALLE 9 LESEN` | 2s halten | ALLE 9 LESEN; mit einem Modulport ein ist es `ALLE 9 LESEN`, ein Tippen, das zuerst fragt |
 | `VERLASSEN` | Drücken | solange ALLE 9 LESEN läuft: beendet es |
 
@@ -3672,26 +3661,26 @@ HITEC, S1 bis S9 der Reihe nach. Es schreibt nichts in ein Servo. Ein Port
 ist zur Zeit ein:
 
 1. Ein Port wird übersprungen, und seine Zeile sagt warum: ein BEC daran
-   (`ÜBERSPRUNGEN: EIN BEC SPEIST DEN PORT`), kein Schienenpaket in 500ms
-   (`ÜBERSPRUNGEN: BEC-ZUSTAND UNBEKANNT`), ein Gas daran
-   (`ÜBERSPRUNGEN: GAS AM PORT`: ein Slot der Rolle Gas, ein DShot-Treiber,
+   (`ÜBERSPRUNGEN: BEC, TRENNE DESSEN PLUSADER`), kein Schienenpaket in 500ms
+   (`ÜBERSPRUNGEN: BEC UNGEPRÜFT, LIES NEU`), ein Gas daran
+   (`ÜBERSPRUNGEN: GAS AM PORT, PRÜFE OUTPUTS`: ein Slot der Rolle Gas, ein DShot-Treiber,
    ein DShot-Programmierport), kein Schalter bestückt, oder kein
    Programmierport auf seinem Pin.
 2. Das Ziel von SERVO geht auf `MODUL S<k>`. Die Speisung des
    Programmierers nennt den Pin des Ports binnen 2000ms, sonst
-   `PROGRAMMIERER NICHT BEREIT IN 2s`. Eine Sitzung hält den Seitentunnel,
+   `PROGRAMMIERUNG IN 2s NICHT BEREIT: LIES NEU`. Eine Sitzung hält den Seitentunnel,
    daher wird der Schnappschuss der IOmcu des Moduls erst nach dem Ende der
    Sitzung davor erneuert (ein Durchgang alle 1000ms, veraltet nach
    2500ms): eine Ablehnung wegen eines noch nicht gelesenen Schnappschusses
    wird bis zu 3500ms ab dem Zug des Ports (und erneut ab dem von HITEC D)
    abgewartet, und erst eine, die dann noch steht, liest
-   `VERBINDEN ABGELEHNT`.
+   `VERBINDEN ABGELEHNT: LIES DEN PORT EINZELN`.
 3. VERBINDEN von KST mit seinem Lesen. Antwortet kein Servo: VERBINDEN von
    HITEC D mit seinem Lesen. Klassische Hitec-Servos werden nicht
    versucht; SERVO > HITEC programmiert sie an einem Modulport eines
    IOmcu ab Link-Protokoll 4.47. Die Zeile liest
    `KST V8 GELESEN`, `HITEC D485HW GELESEN` oder
-   `KEIN SERVO ANTWORTETE AUF KST ODER HITEC D`. Ein Port ohne Antwort ist
+   `KEIN KST, KEIN HITEC D: PRÜFE DEN STECKER`. Ein Port ohne Antwort ist
    kein Fehler, der nächste wird gelesen.
 4. VERLASSEN, dann das AUS des Ports. Der nächste Port beginnt, sobald
    dieser aus liest, binnen 1000ms.
@@ -3720,11 +3709,11 @@ ist, unter der TARGET-Sperre von SERVO, und ohne Schienenpaket.
 | `VERLASSEN`, beim Drücken, auch als zweiter oder dritter Finger | `ALLE 9 LESEN BEI S3 VERLASSEN` | die Sitzung verlassen, ein laufender Vorgang abgebrochen; der Port |
 | `SCHIENE AUS`, `ALLE PORTS AUS` oder das AUS eines Ports, auf jedem Tab, beim Drücken | `ALLE 9 LESEN BEI S3 VERLASSEN` | dasselbe, und was das AUS ausschaltet |
 | SERVO MODUL verlassen | keines | dasselbe |
-| der STOP des Panels oder ein Fehler | `ALLE 9 LESEN DURCH STOPP ABGEBROCHEN: ALLE MODULPORTS AUS` | der Vorgang abgebrochen, alle 9 Ports |
-| Verbindung oder Rahmen des Moduls weg | `ALLE 9 LESEN ABGEBROCHEN: MODULVERBINDUNG ENDETE, ALLE MODULPORTS AUS` | dasselbe |
-| ein Port nicht aus in 1000ms | `ALLE 9 LESEN ABGEBROCHEN: S3 NICHT AUS IN 1000ms, ALLE MODULPORTS AUS` | dasselbe |
-| ein VERBINDEN mit Lesen oder ein VERLASSEN ohne Ende in 30s | `ALLE 9 LESEN ABGEBROCHEN: S3 KEIN ENDE IN 30s, ALLE MODULPORTS AUS` | dasselbe |
-| ein zweiter Modulport liest ein neben dem gelesenen (etwa das EIN von VERSORGUNG) | `ALLE 9 LESEN ABGEBROCHEN: EIN ZWEITER MODULPORT GING EIN, ALLE MODULPORTS AUS` | dasselbe |
+| der STOP des Panels oder ein Fehler | `ALLE 9 LESEN DURCH STOPP AUS, ALLE MODULPORTS AUS. DRÜCKE STOP, HALTE IHN 2s, LIES NEU` | der Vorgang abgebrochen, alle 9 Ports |
+| Verbindung oder Rahmen des Moduls weg | `ALLE 9 LESEN ABGEBROCHEN, MODUL VERLOREN: HOLE ES NÄHER, DRÜCKE STOP, HALTE IHN 2s` | dasselbe |
+| ein Port nicht aus in 1000ms | `ALLE 9 LESEN ABGEBROCHEN, S3 IN 1000ms NICHT AUS: ALLE MODULPORTS AUS. LIES NEU` | dasselbe |
+| ein VERBINDEN mit Lesen oder ein VERLASSEN ohne Ende in 30s | `ALLE 9 LESEN ABGEBROCHEN, S3 IN 30s NICHT FERTIG: ALLE MODULPORTS AUS. LIES IHN EINZELN` | dasselbe |
+| ein zweiter Modulport liest ein neben dem gelesenen (etwa das EIN von VERSORGUNG) | `ALLE 9 LESEN ABGEBROCHEN, EIN ZWEITER PORT GING EIN: ALLE MODULPORTS AUS. LIES NEU` | dasselbe |
 
 ALLE 9 LESEN läuft weiter, während ein anderer Tab gezeigt wird; VERLASSEN
 liegt auf BUS, und SCHIENE AUS im Schienenstreifen beendet es von jedem Tab.
@@ -3752,7 +3741,7 @@ Verbindung endet, ein anderes Modul wird gebunden oder der Strom stockt
 Das Modul prüft jede Anfrage erneut. Eine Ablehnung kommt im Fensterpaket
 (Sollwert, Quelle, Reset) oder im Schienenpaket (EIN von Schiene und Port)
 zurück und erscheint als Hinweis, solange SERVO MODUL oben ist, etwa
-`SERVO MODUL LEHNT SOLLWERT AB: ERHÖHEN BEI EIN BRAUCHT 2s HALTEN`.
+`SERVO MODUL LEHNT SOLLWERT AB: SCHIENE IST EIN. ZUM ERHÖHEN 2s HALTEN`.
 
 ![Die Schiene hat an S4 ausgelöst](img/de/snode-fault.png)
 
@@ -3760,7 +3749,7 @@ Ein Frame, dessen TRIPPED auf dieser Verbindung von 0 wechselt, ist eine
 Auslösung der Schiene: das Panel sendet SAFE, das AUS der Schiene und ein
 AUS für jeden Port, den der IOmcu will oder treibt, und verwirft jedes
 offene EIN. Der Alarm lautet
-`SCHIENE DES SERVO MODULS AUSGELÖST: CRIT S4. SCHIENE AUS, ALLE PORTS AUS, SAFE`
+`SCHIENE DES SERVO MODULS AUS: CRIT S4. ALLES AUS, SAFE. PRÜFE SERVOS UND KABEL`
 auf jedem Bildschirm. Der Schienenstreifen zeigt SCHIENENFEHLER mit dem
 Grund, die Zeile des Ports KRIT mit der kritischen Grenze des Ports, ab
 Werk KRIT 4.0A ([Servo Modul: Kritische Grenzen](Nodes-servo-de.md#kritische-grenzen)). Eine Auslösung, die beim Aufbau der
@@ -3835,17 +3824,17 @@ im Band und rot in der Zeile PORT, solange:
 
 | Grund | Band |
 | --- | --- |
-| kein Seitentunnel zum Modul | `MODUL S3: KEIN SEITENTUNNEL ZUM SERVO MODUL` |
-| der IOmcu des Moduls nicht binnen 2500ms gelesen (das Modul nimmt Reads nur auf einer Verbindung, die ein Halten auf seiner Karte angenommen hat) | `MODUL S3: DER IOMCU DES MODULS IST NOCH NICHT GELESEN` |
-| der IOmcu des Moduls ist nicht Platine 4 | `MODUL S3: NUR AM SERVO MODUL(9x), DIESES MODUL HAT PLATINE 3` |
-| kein Programmierport des Moduls auf dem Pin des Ports | `MODUL S3: KEIN PROG-PORT AUF DEM PIN, AUF OUTPUTS ZUWEISEN` |
-| dieser Programmierport ist ein DShot-Gas | `MODUL S3: SEIN PROGRAMMIERPORT IST EIN DSHOT-GAS` |
-| der STOP des Panels gesetzt | `MODUL S3: STOP GESETZT` |
+| kein Seitentunnel zum Modul | `MODUL S3: SERVO MODUL NICHT BEREIT. SCHALTE ES EIN, AKTUALISIERE SEINE FIRMWARE` |
+| der IOmcu des Moduls nicht binnen 2500ms gelesen (das Modul nimmt Reads nur auf einer Verbindung, die ein Halten auf seiner Karte angenommen hat) | `MODUL S3: DER IOMCU DES MODULS WIRD NOCH AUSGELESEN. WARTE KURZ` |
+| der IOmcu des Moduls ist nicht Platine 4 | `MODUL S3: NUR AM SERVO MODUL(9x), DIESES HAT PLATINE 3. NIMM EINEN PROG-PORT` |
+| kein Programmierport des Moduls auf dem Pin des Ports | `MODUL S3: KEIN PROG-PORT AUF DEM PIN. ORDNE IHN AUF OUTPUTS ZU` |
+| dieser Programmierport ist ein DShot-Gas | `MODUL S3: SEIN PROGRAMMIERPORT IST EIN DSHOT-GAS. ÄNDERE IHN AUF OUTPUTS` |
+| der STOP des Panels gesetzt | `MODUL S3: GESTOPPT. DRÜCKE STOP, DANN HALTE IHN 2s` |
 | der Prüfstand ARMED | `MODUL S3: DER PRÜFSTAND IST ARMED, ERST DISARM` |
-| das Modul nicht SAFE (ARMED, beim Wechsel auf ARMED, seine ARM-Karte offen) | `MODUL S3: DAS SERVO MODUL IST NICHT SAFE` |
-| der andere Programmierer hält einen Modulport | `MODUL S3: DER ANDERE PROGRAMMIERER HÄLT EINEN MODULPORT` |
-| ein BEC speist den Port | `MODUL S3: EIN BEC SPEIST DIESEN PORT` |
-| HITEC mit der klassischen Serie (HS-5xxx, HS-7xxx), der IOmcu des Moduls unter Link-Protokoll 4.47 | `MODUL S3: KLASSISCHE HITEC NUR AN DEN PORTS DES PANELS, D-SERIE HIER` |
+| das Modul nicht SAFE (ARMED, beim Wechsel auf ARMED, seine ARM-Karte offen) | `MODUL S3: DAS SERVO MODUL IST ARMED. TIPPE ERST AUF DISARM` |
+| der andere Programmierer hält einen Modulport | `MODUL S3: EINE ANDERE PROGRAMMIERUNG BELEGT EINEN MODULPORT. TIPPE DORT AUF VERLASSEN` |
+| ein BEC speist den Port | `MODUL S3: EINE ANDERE QUELLE (BEC) SPEIST DIESEN PORT. TRENNE DEREN PLUSADER` |
+| HITEC mit der klassischen Serie (HS-5xxx, HS-7xxx), der IOmcu des Moduls unter Link-Protokoll 4.47 | `MODUL S3: KEINE KLASSISCHE HITEC AM MODUL. NIMM EINEN PROG-PORT ODER D-SERIE` |
 
 Der Einstieg eines klassischen Hitec-Servos wartet auf das zweite `+` des
 Servos, das 250 bis 267ms nach dem ersten kommt. Ab Link-Protokoll 4.47
@@ -3884,11 +3873,11 @@ des Bands:
 
 | Prüfung | Zeile |
 | --- | --- |
-| der Kanalstrom des Moduls läuft, sein letztes Paket jünger als 300ms | `MODUL S3: KEIN KANALSTROM VOM SERVO MODUL` |
-| OUTPUTS und CHAN_CFG der IOmcu des Moduls über den Seitentunnel binnen 2500ms gelesen | `MODUL S3: AUSGÄNGE DES MODULS NOCH NICHT GELESEN` |
+| der Kanalstrom des Moduls läuft, sein letztes Paket jünger als 300ms | `MODUL S3: DAS SERVO MODUL SENDET KEINE KANÄLE. SCHALTE ES AUS UND EIN` |
+| OUTPUTS und CHAN_CFG der IOmcu des Moduls über den Seitentunnel binnen 2500ms gelesen | `MODUL S3: AUSGÄNGE DES MODULS WERDEN NOCH AUSGELESEN. WARTE KURZ` |
 | ein PWM-Slot treibt den GPIO des Ports (S1 bis S9 = GPIO 20, 16, 18, 24, 22, 26, 28, 30, 32) | `MODUL S3: KEIN SERVO PWM ZUGEWIESEN, AUF OUTPUTS ZUWEISEN` |
 | kein Programmierport hält den Pin anstelle des Slots | `MODUL S3: PROG-PORT BELEGT DEN PIN, AUF OUTPUTS SERVO PWM ZUWEISEN` |
-| der erste Kanal des Slots ist eine Fläche (CHAN_CFG ROLE 1) | `MODUL S3: ALS GAS ZUGEWIESEN, NICHT ALS SERVO` |
+| der erste Kanal des Slots ist eine Fläche (CHAN_CFG ROLE 1) | `MODUL S3: ALS GAS ZUGEORDNET, NICHT ALS SERVO. ÄNDERE ES AUF OUTPUTS` |
 | seine QUELLE ist BENCH, wo die IOmcu PASS bedient | `MODUL S3: QUELLE IST NICHT BENCH, TIPPE DIE PORT-ZEILE FÜR BENCH` |
 | die Schiene des Moduls ist an | `MODUL S3: MODULSCHIENE AUS, TAB VERSORGUNG VON SERVO MODUL SCHALTET SIE EIN` |
 | der Port ist an, wo er einen Schalter hat | `MODUL S3: PORT AUS, TAB VERSORGUNG VON SERVO MODUL SCHALTET IHN EIN` |
@@ -3928,7 +3917,7 @@ dem letzten Schreiben loslässt, eine Position oder das Verweilen eines
 Sweeps hält; das Panel sendet
 keinen, der 150ms oder älter ist, und das Modul schreibt auch keinen. Eine
 Sweep-Kurve kürzer als 1000ms, eine Rate von SWEEP über 1.00Hz, wird
-abgelehnt mit `SWEEP AM MODULPORT: HÖCHSTENS 1.00Hz, 20 BEFEHLE JE SEKUNDE`.
+abgelehnt mit `SWEEP AM MODULPORT LÄUFT MIT HÖCHSTENS 1.00Hz: STELLE TEMPO NIEDRIGER`.
 Ein HOLD, RELEASE oder ein Befehl, der einen Sweep beendet, beendet den
 Lauf (SAFE an das Modul), wenn er den Befehlsring des Panels mit 8
 Einträgen voll findet, statt verloren zu gehen. Eine Render-Schleife,
@@ -3951,8 +3940,7 @@ nicht. Bis ein Befehl neben der Mitte verlangt ist, und nachdem einer der
 Mitte angenommen wurde, steht das Servo selbst in der Ruhe, und die Grenze
 ist 4000ms (`SRV_CMD_REST_MS`). Ein unter Befehlen verlorener Bond zählt
 sofort. Beides ist ein Fehler: STOP wird gesetzt, Modul und Prüfstand gehen
-auf SAFE mit allen Ausgängen aus, und das Band liest `SERVO MODUL NAHM KEINE
-BEFEHLE AN: AUF SAFE GESCHALTET, ALLE AUSGÄNGE AUS`. Danach geht kein
+auf SAFE mit allen Ausgängen aus, und das Band liest `SERVO MODUL NAHM KEINE BEFEHLE AN: HOLE ES NÄHER. DRÜCKE STOP, HALTE IHN 2s, DANN ARM`. Danach geht kein
 Befehl; einer, der bei den 450ms schon unterwegs ist, erreicht das Modul
 noch, also kann ein Servo, das seine Position verließ, dorthin zurückgehen,
 bis SAFE da ist. Ist noch kein Befehl verlangt, beendet ein verlorener Bond
@@ -4046,10 +4034,10 @@ START braucht, nach Kanalstrom und Seiten des Moduls wie bei LIVE:
 
 | Prüfung | Zeile PORT | Zeile im Band |
 | --- | --- | --- |
-| nichts hält den Pin des Ports | `KEIN PROG-PORT` | `MODUL S3: DER LAUF BRAUCHT PROG-PORT AUF DEM PIN, AUF OUTPUTS ZUWEISEN` |
+| nichts hält den Pin des Ports | `KEIN PROG-PORT` | `MODUL S3: DER LAUF BRAUCHT PROG-PORT AUF DEM PIN. ORDNE IHN AUF OUTPUTS ZU` |
 | ein OUTPUTS-Slot hält ihn | `AUSGANG BELEGT IHN` | `MODUL S3: EIN AUSGANG BELEGT DEN PIN, DER LAUF BRAUCHT PROG-PORT: AUF OUTPUTS ÄNDERN` |
 | der Programmierport hat FUNKTION KEINE | `FUNKTION KEINE` | `MODUL S3: SEIN PROG-PORT HAT FUNKTION KEINE, AUF OUTPUTS UNTER PROG-PORT ANTIPPEN` |
-| der Slot eines Gases oder ein DShot-Programmierport | `GAS` | `MODUL S3: ALS GAS ZUGEWIESEN, NICHT ALS SERVO` |
+| der Slot eines Gases oder ein DShot-Programmierport | `GAS` | `MODUL S3: ALS GAS ZUGEORDNET, NICHT ALS SERVO. ÄNDERE ES AUF OUTPUTS` |
 | QUELLE ist nicht BENCH | `TIPPEN: BENCH` | `MODUL S3: QUELLE IST NICHT BENCH, TIPPE DIE PORT-ZEILE FÜR BENCH` |
 
 LIMIT RUN und RUDER AUTO laufen an einem Modulport mit ihren eigenen
@@ -4080,8 +4068,7 @@ abweichen. Ein Port, der nicht binnen 1000ms eingerichtet ist oder einen
 Write ablehnt, lehnt das ARM ab: keine Karte öffnet, und der Pin bleibt
 ruhig. Nach dem Lauf geht der Puls des Ports wieder aus. TEST treibt einen
 OUTPUTS-Slot, dessen CHAN_CFG-SLEW der IOmcu des Moduls selbst anwendet: es
-lehnt START auf PORT bei einem SLEW ungleich 0 ab (`MODUL S3: KANAL-SLEW
-0.1%/s, DER LAUF BRAUCHT 0: CHAN_CFG IN OUTPUTS`, SLEW in Zehnteln eines
+lehnt START auf PORT bei einem SLEW ungleich 0 ab (`MODUL S3: DAS MODUL BEGRENZT DEN AUSGANG AUF 0.1%/s. ORDNE AUF OUTPUTS PROG-PORT ZU`, SLEW in Zehnteln eines
 Prozents der Spanne je Sekunde). Vom Start bis zum Ende hält ein Lauf den
 Port, wie START ihn fand: seine ARMs nach jeder Sitzung des Programmierers
 und seine Bereichsprüfung nehmen ihn, auch wenn die Sitzung das Abbild des

@@ -36,7 +36,7 @@ A write on BLHeli_S or Bluejay takes about 3848ms. Keep the power on.
 
 ## Files
 
-`FILES` lists `ESCW001` to `ESCW999` on the card. Loading a file copies its values into the draft and requires matching firmware and layout. A refused file says why, with a code and the line, for example `File refused, code 15, line 4: no field or line has this name.` If an AM32 reads as erased, only `RESTORE FROM BACKUP` is offered.
+`FILES` lists `ESCW001` to `ESCW999` on the card. Loading a file copies its values into the draft and requires matching firmware and layout. A refused file says why, with a code and the line, for example `Line 4: no setting has this name. Choose another file (code 15).` If an AM32 reads as erased, only `RESTORE FROM BACKUP` is offered.
 
 ## Leave
 

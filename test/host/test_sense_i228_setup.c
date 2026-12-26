@@ -305,7 +305,7 @@ TEST_CASE(the_rows_name_what_works_with_the_other_row)
     /* A good pair marked, a write that waits: the general line. */
     settings_set(SET_INA228_UOHM, 200.0f);
     CHECK_STR_EQ(settings_screen_help(SET_INA228_UOHM),
-                 "Not accepted by the IOmcu.");
+                 "The IOmcu did not take it: set it again.");
     settings_screen_set_unheld(0u, 0u);
     /* The ends of the rows. */
     settings_set(SET_INA228_UOHM, 20000.0f);

@@ -323,6 +323,13 @@ gfx_rect_t prog5v_box_button(const prog5v_box_t *b);
 bool prog5v_box_live(void);
 
 /**
+ * @brief Why the button takes no press while prog5v_box_live() is false.
+ * @return P5_LOCKED's text while a port holds the supply, P5_NOT_READ's
+ *         while the IOmcu's report of it is missing; the table's own string
+ */
+const char *prog5v_box_locked_why(void);
+
+/**
  * @brief A contact came down on the button (the screen routed it here):
  *        while the supply reads ON the press asks OFF at once, while it
  *        reads OFF the hold begins.

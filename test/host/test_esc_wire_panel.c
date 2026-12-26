@@ -744,17 +744,18 @@ TEST_CASE(a_refused_file_names_its_reason_and_its_line)
     CHECK_EQ(ewp_changed_count(), 0);
     CHECK_EQ(esc_prog_file_line(esc_wire_panel_model()), 4u);
     CHECK_STR_EQ(esc_wire_panel_message(),
-                 "File refused, code 15, line 4: no field or line has this name.");
+                 "Line 4: no setting has this name. "
+                 "Choose another file (code 15).");
     ui_text_set_language(UI_LANG_DE);
     CHECK_STR_EQ(esc_wire_panel_message(),
-                 "Datei abgelehnt, Code 15, Zeile 4: "
-                 "kein Feld und keine Zeile hat diesen Namen.");
+                 "Zeile 4: keine Einstellung hat diesen Namen. "
+                 "Wähle eine andere (Code 15).");
     ui_text_set_language(UI_LANG_EN);
     /* A value the field does not take, on line 5. */
     load_text("ESC settings backup, format 1\nFirmware: AM32\nLayout: 4\n"
               "POWER RAMP = 123\nREVERSED = SIDEWAYS\nedited\n");
     snprintf(want, sizeof(want), TR(EW_FILE_REFUSED_LINE),
-             (unsigned)EW_FILE_ERR_VALUE, 5u, TR(EW_FE_VALUE));
+             5u, TR(EW_FE_VALUE), (unsigned)EW_FILE_ERR_VALUE);
     CHECK_STR_EQ(esc_wire_panel_message(), want);
     CHECK_EQ(ewp_changed_count(), 0);
 }
@@ -777,7 +778,7 @@ TEST_CASE(every_file_and_restore_refusal_has_words)
             m->detail = (uint16_t)e;
             const char *s = esc_wire_panel_message();
 
-            snprintf(code, sizeof(code), "ode %u, ", e);
+            snprintf(code, sizeof(code), "ode %u)", e);
             CHECK(strstr(s, code) != NULL);
             CHECK(strstr(s, ": ") != NULL && strstr(s, ": ")[2] != '\0');
             CHECK(gfx_text_cells(s) <= EWP_LINE - 1);
@@ -789,7 +790,7 @@ TEST_CASE(every_file_and_restore_refusal_has_words)
             m->detail = (uint16_t)r;
             const char *s = esc_wire_panel_message();
 
-            snprintf(code, sizeof(code), "ode %u: ", r);
+            snprintf(code, sizeof(code), "ode %u)", r);
             CHECK(strstr(s, code) != NULL);
             CHECK(strstr(s, ": ")[2] != '\0');
             CHECK(gfx_text_cells(s) <= EWP_LINE - 1);
@@ -799,7 +800,8 @@ TEST_CASE(every_file_and_restore_refusal_has_words)
     /* A code this build has no words for keeps its number. */
     m->msg = ESC_PROG_MSG_RESTORE_REFUSED;
     m->detail = 99u;
-    CHECK_STR_EQ(esc_wire_panel_message(), "Restore refused: code 99.");
+    CHECK_STR_EQ(esc_wire_panel_message(), "This backup does not fit the ESC: "
+                 "choose another one (code 99).");
 }
 
 /* An erased AM32 offered the backup of a sister ESC: the restore is refused
@@ -834,7 +836,8 @@ TEST_CASE(a_restore_from_another_escs_backup_says_why)
     bench_run(50u);
     CHECK_EQ(esc.am[0], 0xFFu);
     CHECK_STR_EQ(esc_wire_panel_message(),
-                 "Restore refused, code 10: the file is for an ESC with another name.");
+                 "Not restored: the file is for another ESC. "
+                 "Choose this one's. (code 10)");
 }
 
 int main(void)

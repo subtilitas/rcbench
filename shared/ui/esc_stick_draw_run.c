@@ -927,7 +927,7 @@ DRAWER void sp_draw_hand(gfx_canvas_t *c)
                               ui_theme_color(UI_C_TEXT));
         y += 4;
     }
-    char why[64];
+    char why[128];
     const char *no = sp_model_why(p, t->hand_model, why, sizeof(why));
     if (t->shown && t->p == p && !sp_supply_reads_off()) {
         snprintf(line, sizeof(line), "%s", TR(SP_HAND_OVER_LIVE));

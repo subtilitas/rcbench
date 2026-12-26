@@ -441,7 +441,7 @@ TEST_CASE(a_tap_is_refused_while_armed_in_a_session_and_while_writing)
     /* A programmer session holds the tunnel. */
     outputs_node_set_session(true);
     CHECK(!outputs_node_tap(3u));
-    CHECK_STR_EQ(why_line(), "A PROGRAMMER SESSION HOLDS THE SERVO NODE");
+    CHECK_STR_EQ(why_line(), "A PROGRAMMER HOLDS THE SERVO NODE: TAP LEAVE THERE FIRST");
     outputs_node_set_session(false);
     /* A LIMIT RUN or RUDDER AUTO holds a node port's channel: no binding
      * changes its CHAN_CFG under the run, between its sessions too. */
@@ -449,14 +449,14 @@ TEST_CASE(a_tap_is_refused_while_armed_in_a_session_and_while_writing)
                               .max_us = 2050u, .rate_hz = 50u };
     servo_node_drive_hold(3u, &held);
     CHECK(!outputs_node_tap(3u));
-    CHECK_STR_EQ(why_line(), "A SERVO RUN HOLDS THE NODE PORT'S CHANNEL");
+    CHECK_STR_EQ(why_line(), "A SERVO RUN USES THE NODE PORT: END IT ON SERVO FIRST");
     CHECK(!outputs_node_tap(5u));
     servo_node_drive_hold(0u, NULL);
     CHECK_EQ(s_node_writes, 0);
     /* The hook takes nothing. */
     s_take = false;
     CHECK(!outputs_node_tap(3u));
-    CHECK_STR_EQ(why_line(), "NOT SENT: THE PANEL TOOK NO WRITE");
+    CHECK_STR_EQ(why_line(), "NOT SENT, THE NODE IS BUSY OR AWAY: TAP AGAIN");
     CHECK(!holds(outputs_node_binding(), 3u));
     s_take = true;
     /* One write at a time. */
@@ -470,7 +470,7 @@ TEST_CASE(a_tap_is_refused_while_armed_in_a_session_and_while_writing)
                           SRV_TUN_DONE, s_now };
     outputs_node_set_result(&ok);
     CHECK(!outputs_node_tap(4u));
-    CHECK_STR_EQ(why_line(), "NOT SENT: THE PANEL TOOK NO WRITE");
+    CHECK_STR_EQ(why_line(), "NOT SENT, THE NODE IS BUSY OR AWAY: TAP AGAIN");
     /* Out of range. */
     CHECK(!outputs_node_tap(0u));
     CHECK(!outputs_node_tap(10u));
@@ -510,7 +510,7 @@ TEST_CASE(a_write_lost_or_refused_leaves_nothing_assumed_bound)
     outputs_node_set_result(&res);
     CHECK_EQ(outputs_node_result(), OUTPUTS_REFUSED);
     CHECK(!holds(outputs_node_binding(), 4u));
-    CHECK_STR_EQ(why_line(), "REFUSED: NO PIO OR PWM SLICE FREE");
+    CHECK_STR_EQ(why_line(), "NO ROOM FOR ONE MORE PROTOCOL: SWITCH ONE OFF");
     frame();
 
     /* No result in 68999ms waits; at 69000ms it is NO LINK. */
@@ -608,7 +608,7 @@ TEST_CASE(a_slow_healthy_write_is_not_cut)
                            LINK_BW_SILICON, SRV_TUN_DONE, at + slow };
     outputs_node_set_result(&res);
     CHECK_EQ(outputs_node_result(), OUTPUTS_REFUSED);
-    CHECK_STR_EQ(why_line(), "REFUSED: NO PIO OR PWM SLICE FREE");
+    CHECK_STR_EQ(why_line(), "NO ROOM FOR ONE MORE PROTOCOL: SWITCH ONE OFF");
     /* Every exchange at its longest still returns within the bound. */
     on_node_pwm();
     const uint32_t at2 = s_snap.at_ms;
@@ -683,13 +683,13 @@ TEST_CASE(a_reading_is_taken_only_from_a_pass_after_the_write)
     s_snap.at_ms = 13000u;
     outputs_node_set_snapshot(&s_snap, 13000u);
     CHECK_EQ(outputs_node_read_state(), BIND_READ_ODD);
-    CHECK_STR_EQ(why_line(), "NO VALID ASSIGNMENT IN THE PAGES");
+    CHECK_STR_EQ(why_line(), "PINS DAMAGED: CLEAR ALL ON OUTPUTS, THEN SET THEM");
     CHECK(!outputs_node_tap(4u));
     s_snap.have_cfg = false;
     s_snap.at_ms = 14000u;
     outputs_node_set_snapshot(&s_snap, 14000u);
     CHECK_EQ(outputs_node_read_state(), BIND_READ_NONE);
-    CHECK_STR_EQ(why_line(), "ASSIGNMENT NOT READ. EDITING LOCKED.");
+    CHECK_STR_EQ(why_line(), "PINS NOT READ YET: CHECK THE LINK TO THE IOMCU");
 }
 
 TEST_CASE(a_board_3_node_takes_no_binding_and_says_why)
@@ -702,7 +702,7 @@ TEST_CASE(a_board_3_node_takes_no_binding_and_says_why)
     press(seg(1));
     CHECK(outputs_node_shown());
     outputs_node_select(proto_named("SERVO PWM"));
-    CHECK_STR_EQ(why_line(), "ONLY ON A SERVO NODE(9x): THIS NODE IS BOARD 3");
+    CHECK_STR_EQ(why_line(), "ONLY ON A SERVO NODE(9x), THIS IS BOARD 3: BIND ANOTHER");
     CHECK(!outputs_node_tap(4u));
     press(outputs_node_cell_rect(4u));
     CHECK_EQ(s_node_writes, 0);
@@ -862,7 +862,7 @@ TEST_CASE(a_port_write_not_taken_changes_nothing)
     frame();                                    /* cells free to a port */
     s_take = false;
     CHECK(!outputs_node_tap(5u));
-    CHECK_STR_EQ(why_line(), "NOT SENT: THE PANEL TOOK NO WRITE");
+    CHECK_STR_EQ(why_line(), "NOT SENT, THE NODE IS BUSY OR AWAY: TAP AGAIN");
     CHECK(!outputs_node_writing());
     CHECK_EQ(outputs_node_cell(5u, line, sizeof line), OUTPUTS_CELL_FREE);
     outputs_node_select(proto_named("SERVO PWM"));

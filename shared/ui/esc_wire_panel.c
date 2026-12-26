@@ -22,6 +22,7 @@
 #include "esc_wire_node.h"
 #include "port_view.h"
 #include "settings.h"
+#include "supply_refusal.h"
 #include "ui_theme.h"
 
 ewp_state_t ewp_s;
@@ -687,7 +688,7 @@ static uint32_t signature(void)
         rd->layout, rd->why, rd->result, rd->ses, rd->target, m->f.image.gen,
         (uint32_t)m->msg, m->detail, m->backup_state, ticks, m->f.stopped,
         m->f.armed, ewp_s.mv, ewp_s.ma, ewp_s.target_count, ewp_s.no_again,
-        ewp_s.held_stop,
+        ewp_s.held_stop, supply_refusal_no_beat(),
     };
     uint32_t h = 2166136261u;
 

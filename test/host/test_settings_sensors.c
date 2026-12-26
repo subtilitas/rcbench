@@ -520,7 +520,7 @@ TEST_CASE(a_part_the_iomcu_does_not_read_marks_its_rows)
     CHECK(!sensors_rows_unheld(SET_INA_FIT(1)));
     CHECK(!sensors_rows_unheld(SET_HITEC_RX));
     CHECK_STR_EQ(sensors_rows_why(SET_INA_W(3)),
-                 "IOmcu before 0.22.0: 1 chip, CH1 at 1kHz.");
+                 "CH1 only: update the IOmcu (0.22.0).");
     CHECK_STR_EQ(sensors_rows_why(SET_INA_W(6)),
                  "All channels off. None are measured.");
     CHECK_STR_EQ(sensors_rows_why(SET_INA_W(9)),
@@ -528,7 +528,7 @@ TEST_CASE(a_part_the_iomcu_does_not_read_marks_its_rows)
     sensors_rows_set_status((uint16_t)SENS_PART_REFUSED);
     CHECK(sensors_rows_unheld(SET_INA_W(0)));
     CHECK(settings_screen_unheld(SET_INA_W(0)));
-    CHECK_STR_EQ(sensors_rows_why(SET_INA_W(0)), "Not accepted by the IOmcu.");
+    CHECK_STR_EQ(sensors_rows_why(SET_INA_W(0)), "The IOmcu did not take it: set it again.");
     sensors_rows_set_status((uint16_t)SENS_PART_NO_BUS);
     CHECK(sensors_rows_unheld(SET_INA_SH(2)));
     CHECK_STR_EQ(sensors_rows_why(SET_INA_SH(2)),
@@ -550,16 +550,16 @@ TEST_CASE(a_limit_the_iomcu_does_not_hold_marks_its_row)
     CHECK(!sensors_rows_unheld(SET_INA_SH(1)));
     CHECK(!sensors_rows_unheld(SET_INA_W(2)));
     CHECK_STR_EQ(sensors_rows_why(SET_INA_LIM(1)),
-                 "Not accepted by the IOmcu.");
+                 "The IOmcu did not take it: set it again.");
     sensors_rows_set_limits((uint16_t)((SENSE_LIMIT_ST_OLD << 12)
                                        | (1u << 11)));
     CHECK(sensors_rows_unheld(SET_INA_LIM(11)));
     CHECK_STR_EQ(sensors_rows_why(SET_INA_LIM(11)),
-                 "IOmcu before 0.22.0: no limit is checked.");
+                 "No limit checked: update the IOmcu (0.22.0)");
     CHECK_STR_EQ(sensors_rows_why(SET_INA_W(11)),
-                 "Not accepted by the IOmcu.");
+                 "The IOmcu did not take it: set it again.");
     CHECK_STR_EQ(sensors_rows_why(SET_INA_FIT(0)),
-                 "Not accepted by the IOmcu.");
+                 "The IOmcu did not take it: set it again.");
     sensors_rows_set_status((uint16_t)(SENS_PART_DARK << 12));
     CHECK_STR_EQ(sensors_rows_why(SET_INA_LIM(11)),
                  "All channels off. None are measured.");
@@ -649,13 +649,13 @@ TEST_CASE(an_over_alert_names_its_channel_target_and_limit)
         unsigned ch; uint16_t ma; int watch; const char *en;
     } k[] = {
         { 0u, 10u, SENS_W_NONE,
-          "INA3221 0x40 CH1 over its 0.01A limit." },
+          "INA3221 0x40 CH1 went over its limit of 0.01A. Check the load." },
         { 4u, 990u, SENS_W_SUPPLY,
-          "INA3221 0x41 CH2 (SUPPLY) over its 0.99A limit." },
+          "INA3221 0x41 CH2 (SUPPLY) went over its limit of 0.99A. Check the load." },
         { 8u, 32760u, SENS_W_PORT_1,
-          "INA3221 0x42 CH3 (PORT 1) over its 32.76A limit." },
+          "INA3221 0x42 CH3 (PORT 1) went over its limit of 32.76A. Check the load." },
         { 11u, 32767u, SENS_W_OUT_1 + 7,
-          "INA3221 0x43 CH3 (OUT 8) over its 32.77A limit." },
+          "INA3221 0x43 CH3 (OUT 8) went over its limit of 32.77A. Check the load." },
     };
     char buf[UI_ALERT_MAX];
     for (size_t i = 0u; i < sizeof(k) / sizeof(k[0]); ++i) {
@@ -666,8 +666,8 @@ TEST_CASE(an_over_alert_names_its_channel_target_and_limit)
     }
     CHECK_STR_EQ(sensors_rows_alert(buf, sizeof(buf),
                                     SENSE_LIMIT_LINK_EV_LOST, 0u, 0u, 0),
-                 "An INA3221 channel exceeded its limit. Its channel number "
-                 "was lost on the link.");
+                 "An INA3221 channel went over its limit, which one is not "
+                 "known. Check the loads.");
     CHECK_STR_EQ(sensors_rows_alert(buf, sizeof(buf),
                                     SENSE_LIMIT_LINK_EV_REFUSED, 0u, 0u, 0),
                  "INA3221 limits rejected. Check SENSORS.");
@@ -683,23 +683,23 @@ TEST_CASE(an_over_alert_names_its_channel_target_and_limit)
     CHECK_STR_EQ(sensors_rows_alert(buf, sizeof(buf),
                                     SENSE_LIMIT_LINK_EV_OVER, 0u, 10u,
                                     SENS_W_NONE),
-                 "INA3221 0x40 CH1 \xc3\xbc"
-                 "ber der Grenze von 0.01A.");
+                 "INA3221 0x40 CH1 ging "
+                 "über seine Grenze von 0.01A. Prüfe die Last.");
     CHECK_STR_EQ(sensors_rows_alert(buf, sizeof(buf),
                                     SENSE_LIMIT_LINK_EV_OVER, 4u, 990u,
                                     SENS_W_SUPPLY),
-                 "INA3221 0x41 CH2 (NETZTEIL) \xc3\xbc"
-                 "ber der Grenze von 0.99A.");
+                 "INA3221 0x41 CH2 (NETZTEIL) ging "
+                 "über seine Grenze von 0.99A. Prüfe die Last.");
     CHECK_STR_EQ(sensors_rows_alert(buf, sizeof(buf),
                                     SENSE_LIMIT_LINK_EV_OVER, 8u, 32760u,
                                     SENS_W_PORT_1),
-                 "INA3221 0x42 CH3 (PORT 1) \xc3\xbc"
-                 "ber der Grenze von 32.76A.");
+                 "INA3221 0x42 CH3 (PORT 1) ging "
+                 "über seine Grenze von 32.76A. Prüfe die Last.");
     CHECK_STR_EQ(sensors_rows_alert(buf, sizeof(buf),
                                     SENSE_LIMIT_LINK_EV_OVER, 11u, 32767u,
                                     SENS_W_SUPPLY),
-                 "INA3221 0x43 CH3 (NETZTEIL) \xc3\xbc"
-                 "ber der Grenze von 32.77A.");
+                 "INA3221 0x43 CH3 (NETZTEIL) ging "
+                 "über seine Grenze von 32.77A. Prüfe die Last.");
     CHECK_STR_EQ(sensors_rows_alert(buf, sizeof(buf),
                                     SENSE_LIMIT_LINK_EV_REFUSED, 0u, 0u, 0),
                  "INA3221-Grenzen abgelehnt. Pr\xc3\xbc" "fe SENSORS.");

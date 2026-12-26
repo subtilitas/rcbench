@@ -139,7 +139,7 @@ ARMED is no error, and its keys work while ARMED.
    and the panel writes a row to
    `BENCH/BALANCE/BALANCE.CSV`. The line under it says what became of the
    row: `Row waiting for the card`, `Row written: BENCH/BALANCE/BALANCE.CSV`
-   or `Row NOT written: no card or write failed`; `WEAK 12% effect: row
+   or `Row NOT written: check the card`; `WEAK 12% effect: row
    written` carries the same with a weak result. BALANCE shows the same ADD
    and WHERE and marks the place on the rotor.
 

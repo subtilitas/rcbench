@@ -48,10 +48,10 @@ Nach dem Update kehrt das Panel zu [Updates](updates.md) zurück. Das Alarmband 
 | `IOmcu auf 0.22.0 aktualisiert.` | Das neue Image läuft und ist dauerhaft übernommen. |
 | `IOmcu-Update abgebrochen: keine Antwort. Vorherige Firmware läuft.` | Seit 4s kam keine Antwort. |
 | `IOmcu-Update abgebrochen: abgelehnt, Fehler 6. Vorherige Firmware läuft.` | Der IOmcu hat einen Schritt abgelehnt. |
-| `IOmcu-Update abgebrochen: Firmware-Prüfung fehlgeschlagen. Vorherige Firmware läuft.` | Die SHA-256-Prüfsumme des Slots stimmt nicht mit der des Images überein. |
+| `IOmcu-Update abgebrochen: kam beschädigt an, versuche es neu. Vorherige Firmware läuft.` | Die SHA-256-Prüfsumme des Slots stimmt nicht mit der des Images überein. |
 | `IOmcu-Update abgebrochen: Flash-Speicher blieb belegt. Vorherige Firmware läuft.` | Der Flash-Speicher blieb 10s belegt. |
 | `IOmcu-Update abgebrochen: IOmcu 3-mal neu gestartet. Vorherige Firmware läuft.` | Die Übertragung begann dreimal bei Block 0. |
-| `IOmcu-Update abgebrochen: neue Firmware ist nicht gestartet. Vorherige Firmware läuft.` | Das neue Image lieferte innerhalb von 12s keine Identität. |
+| `IOmcu-Update abgebrochen: startete nicht, versuche es neu. Vorherige Firmware läuft.` | Das neue Image lieferte innerhalb von 12s keine Identität. |
 | `IOmcu kann nicht über CAN aktualisiert werden. Installiere die Firmware einmal über USB.` | Dem IOmcu fehlen die Update-Pages oder die Partitionstabelle. Flashe ihn einmal über USB (Universal Serial Bus). |
 | `Neue IOmcu-Firmware dauerhaft übernommen.` | Ein beim Verbindungsaufbau auf Probe laufendes Image wurde dauerhaft übernommen. |
 

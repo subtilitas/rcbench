@@ -51,7 +51,7 @@ from 1 HS-5645MG, 1 HS-7955TG and 1 HS-5955TG (2026-10-18 to 2026-10-20)
 ## Constraints
 
 - The IOmcu runs protocol 4.23 or later. With an older one the SERVO tab
-  says `Unavailable: the IOmcu has no Hitec port.` and
+  says `This IOmcu cannot program a Hitec servo yet: update it.` and
   `Update the IOmcu to version 0.21.1 or later.`
 - SERVO TESTER on SETUP > OUTPUTS is set to a port, PORT 1, PORT 2,
   PORT 3 or PORT 4, and
@@ -64,16 +64,15 @@ from 1 HS-5645MG, 1 HS-7955TG and 1 HS-5955TG (2026-10-18 to 2026-10-20)
 - The bench is SAFE. CONNECT is refused on an ARMED bench, on one asked to
   arm and with a finger on ARM: `Tap DISARM first. The port cannot be taken
   over while ARMED.` A latched STOP refuses it too:
-  `STOP is latched: hold STOP 2s to reset it.`
+  `Stopped: press STOP, then hold it 2s.`
 - A classic servo enters programming mode only at power-up, so the bench
   must be able to switch its supply off and on. CONNECT for CLASSIC needs
   either a responding PD mini or the rbmod carrier's switchable fixed 5V
-  supply. Without either, it says `Classic servos need a PD mini: the bench cycles the supply.`
+  supply. Without either, it says `Classic servos need a PD mini, as the bench must switch their supply: set one up on SUPPLY.`
 - Hitec D receive under MORE selects the line mode for a D series servo:
   PULL-UP or PRECHARGE
   ([Receive mode](LinkHitec.md#receive-mode)). CONNECT waits until the
-  IOmcu holds that mode: `Receive mode not set on the IOmcu yet. Try
-  again.`
+  IOmcu holds that mode: `The IOmcu is still setting the receive mode: wait a moment, then CONNECT.`
 - When the PD mini supplies the servo, the programming voltage uses the
   KST programmer's setting (SET_SERVO_PROG_V, MORE > PROGRAMMING VOLTAGE).
   A Hitec session uses 4.8V to 6.0V: a higher setting is limited to 6.0V,
@@ -131,8 +130,7 @@ shows `Hold 2s to connect and switch the port's supply on.` RELEASE and
 LEAVE on the same button take a tap; ABORT acts on the press.
 
 With no PD mini and no PROG 5V, CONNECT of a CLASSIC servo is grey and
-takes no hold. A tap says `Classic servos need a PD mini: the bench cycles
-the supply.`, and the READY card's PD MINI row reads `NEEDS A PD MINI` in
+takes no hold. A tap says `Classic servos need a PD mini, as the bench must switch their supply: set one up on SUPPLY.`, and the READY card's PD MINI row reads `NEEDS A PD MINI` in
 red. The other reasons that grey it are in
 [Button colours](Screens.md#button-colours).
 
@@ -170,13 +168,12 @@ not measured.
 While the port is held:
 
 - ARM is drawn disabled. A press on it arms nothing and shows
-  `Cannot switch to ARMED: a port is in use by the servo programmer.` in
+  `Cannot switch to ARMED: the servo programmer holds a port. Open it on SERVO, tap LEAVE.` in
   the alert band, on SERVO's other screens and on MOTOR & ESC alike; HITEC
   itself has no ARM. STOP works. DISARM has
   nothing to end: the bench cannot be ARMED while the port is held.
 - When the PD mini supplies the programming ports, its set points and
-  OUTPUT ON on the SUPPLY screen are locked. A press says `Servo programming holds the supply: set
-  points and ON are locked.` OUTPUT OFF works, and so does a tap on the
+  OUTPUT ON on the SUPPLY screen are locked. A press says `Servo programming holds the supply: tap LEAVE there first.` OUTPUT OFF works, and so does a tap on the
   READY card's PD MINI row while it reads ON. From protocol 4.29 the IOmcu
   holds its SUPPLY page from OPEN to CLOSE as well
   ([The supply while a port is held](LinkHitec.md#the-supply-while-a-port-is-held)).
@@ -207,8 +204,7 @@ with the hint every servo programmer shows:
 | INFO | MODEL, ID, POSITION, and registers 0x04, 0x22, 0x8A, 0x8C, 0xD4 and 0xD6 raw | MODEL, VERSION, DATE, SERIAL, CHECKSUM |
 
 A classic image whose cells 0x00 to 0x1C do not sum to 0 modulo 256 shows
-CHECKSUM `WRONG` and the note `Checksum of stored values 0x00-0x1C is wrong. The
-servo may ignore PWM and draw current up to the supply limit.`
+CHECKSUM `WRONG` and the note `The checksum of 0x00-0x1C is wrong: the servo may ignore PWM or draw much current. Use REPAIR CHECKSUM.`
 An HS-7955TG with a wrong checksum drew 0.88 to 0.89A under ARM and SWEEP,
 at the PD mini's 1.00A limit, the supply falling to 4.0 to 4.2V; with a
 correct checksum it draws 0.12 to 0.28A (one servo, measured once).
@@ -248,7 +244,7 @@ marked twice: by `*` before it and by the accent fill.
 The ranges and steps come from `protocols/hitec/hitec_reg.c`. The keypad
 shows the range. It rejects values outside the allowed steps and D series
 positions in the wrong order, with the reason:
-`This value is not allowed for this setting.` or `LEFT END, NEUTRAL and RIGHT END must be in ascending order.`
+`This setting does not take that value: choose another one.` or `The three positions are out of order: set LEFT END below NEUTRAL below RIGHT END.`
 
 An edit also changes dependent values in the draft, as the vendor programmer
 does. D series DIRECTION mirrors NEUTRAL and both ends. Classic CENTER sets
@@ -367,7 +363,7 @@ keeps the record in RAM ([Without a card](#without-a-card)).
    series, the port and its GPIO. With a card mounted it goes to
    `BENCH/HITEC/CONF/HITEC.TXT` first, and the write waits for it: a card
    that does not take it within 3000ms ends the write with
-   `Could not save the file to the card. Nothing was written to the servo.`
+   `The card did not take the file, nothing written to the servo. Check the card.`
    Without a card the record stays in RAM. Completion of an older card
    request does not release this write, whether that request stores an
    aborted write's record or clears a record. This write waits until its
@@ -428,8 +424,8 @@ The state line reads `Second read before the write: 5 of 36.`, and
   edits stay, and the gate shuts. **WRITE n VALUES** held again compares a new
   second read with the same first read. **READ ALL** takes a new first read.
 - **ABORT**, a STOP or a read that fails during the second read ends the
-  write the same way, with `The operation was aborted.`, the STOP's line or
-  `Read failed at address 0x17. Tap READ ALL.`
+  write the same way, with `ABORT ended this step: tap READ ALL to go on.`, the STOP's line or
+  `The servo did not answer at 0x17: check the plug, then tap READ ALL.`
 
 The time the second read adds, measured in the host model
 (`test_hitec_prog_reread`) from the end of the hold to the end of the read:
@@ -452,7 +448,7 @@ measured.
 | `Writing was interrupted before the servo saved. Tap READ ALL.` | took the registers, unsaved |
 | `Writing was interrupted after the save, before the restart. Tap READ ALL.` | saved them; the restart is owed |
 | `All values were sent, but verification was interrupted. Tap READ ALL.` | took all of them; the read-back did not end |
-| `Writing was interrupted at stored value 0x06. Tap READ ALL.` and `The checksum may be wrong: the servo may ignore PWM and draw current up to the supply limit.` | may hold the new cell without its balance |
+| `Writing was interrupted at stored value 0x06. Tap READ ALL.` and `The servo may ignore PWM or draw much current. READ ALL shows it, REPAIR CHECKSUM corrects it.` | may hold the new cell without its balance |
 | `Stored value 0x06 is written, its checksum in 0x1C is not. Tap READ ALL.` and the same second line | holds the new cell and the old balance: the checksum is wrong |
 | `A write was not verified. Tap READ ALL before writing again.` | a write once a step went out leaves what the servo holds unknown; READ ALL comes before the next write |
 
@@ -481,7 +477,7 @@ balance leaves a third value there. RESTORE writes the values before the
 write back as a write of its own, with the hold page `RESTORE`
 and its read-back; the record stays until that ends verified. `Discard the
 record of the interrupted write.` removes it without a write. While a
-record stands WRITE n VALUES and REPAIR CHECKSUM are refused: `Writing and REPAIR CHECKSUM are blocked. Under RESTORE, restore the saved values or discard the record.` The file
+record stands WRITE n VALUES and REPAIR CHECKSUM are refused: `Writing and REPAIR CHECKSUM are blocked. Restore the saved values under RESTORE, or discard the record.` The file
 manager shows `HITEC.TXT` and `HITEC.NEW` with INFO only: a hand edit could
 send wrong values to a servo.
 
@@ -538,7 +534,7 @@ wider than a column on a line of its own. The files with a proposed name,
 highest number first. With more than 5 files the title counts them,
 `FILES 1 TO 5 OF 7`, and `Show more files.` turns the page, back to the
 first after the last. The panel asks the card for each page and waits at
-most 5000ms for it: `Cannot read the card.` otherwise.
+most 5000ms for it: `The card does not read: insert it again.` otherwise.
 
 ![The files on the card](img/servo-hitec-files.png)
 ![The second page of 7 files](img/servo-hitec-files-next.png)
@@ -559,12 +555,12 @@ case. A file with a longer name, up to 32 characters, is listed and loaded.
 | Result | Shown |
 | --- | --- |
 | Saved | `Servo settings saved to the card: WING-L.` |
-| A full stop at the start or the end, or a reserved name: `HITEC`, `CON`, `PRN`, `AUX`, `NUL`, `COM1` to `COM9`, `LPT1` to `LPT9`, alone or in front of a full stop | the keyboard opens again under `INVALID NAME`; `Invalid name: reserved name, or a dot at the start or end.` |
-| A file has the name | the keyboard opens again under `NAME IN USE. CHOOSE ANOTHER.`; `This file name is already in use. No file was replaced.` |
-| No card | `No card. Nothing saved or written to the servo.` |
-| Card full, or `HITEC001` to `HITEC999` all taken at the backup before a write | `Card full. Nothing saved or written to the servo.` |
-| The card is write protected, or `BENCH`, `BENCH/HITEC` or `BENCH/HITEC/CONF` on the card is a file and no folder | `Cannot save: card write-protected, or BENCH/HITEC/CONF is not a folder.` |
-| The card fails the write of the file, or does not answer within 5000ms | `Card write error. Nothing was written to the servo.` |
+| A full stop at the start or the end, or a reserved name: `HITEC`, `CON`, `PRN`, `AUX`, `NUL`, `COM1` to `COM9`, `LPT1` to `LPT9`, alone or in front of a full stop | the keyboard opens again under `INVALID NAME`; `This name is reserved, or has a dot at the start or end: type another one.` |
+| A file has the name | the keyboard opens again under `NAME IN USE. CHOOSE ANOTHER.`; `A file has this name already, and it stays: type another one.` |
+| No card | `No card, nothing written to the servo. Insert a card.` |
+| Card full, or `HITEC001` to `HITEC999` all taken at the backup before a write | `The card is full, nothing written to the servo. Delete files on it.` |
+| The card is write protected, or `BENCH`, `BENCH/HITEC` or `BENCH/HITEC/CONF` on the card is a file and no folder | `Not saved: take off the card's write protection. If it stays, check BENCH/HITEC/CONF on a computer.` |
+| The card fails the write of the file, or does not answer within 5000ms | `The card did not take the file, nothing written to the servo. Insert it again.` |
 
 If the card finishes saving after the 5000ms timeout, the file still
 exists. The displayed message stays unchanged.
@@ -639,23 +635,21 @@ editable setting ([Loading a backup file](#loading-a-backup-file)).
 #### Without a card
 
 With no card mounted the write is not blocked. While edits wait, the
-SERVO tab shows `No card. No backup file will be saved.` in the warning
+SERVO tab shows `No card, so no backup file. Insert a card to get one.` in the warning
 colour, and the 2s hold on **WRITE n VALUES** sends the write without a
 file. A card taken out during that hold stops the write once
 ([Writing](#writing)). The hold pages of the other writes carry three more lines:
 
 ```
-No card. No backup file will be saved.
+No card, so no backup file. Insert a card to get one.
 This session's backup is kept only in the bench's memory.
 It is lost when the session ends or the bench loses power.
 ```
 
-After the write the SERVO tab shows `No card, no backup file. Restore is
-available only within this session.` A card put in later in the session
+After the write the SERVO tab shows `No card, so no backup file: RESTORE works in this session only. Insert a card for a file.` A card put in later in the session
 gets the backup with the next write: the file holds the servo as the
 session found it, not as it stands. A card that leaves the slot after the
-backup file is saved lets later writes go; those hold pages then say `No
-card. The previous settings are kept in RAM only.` A card in the slot that
+backup file is saved lets later writes go; those hold pages then say `No card: the old settings are kept in the panel only. Insert a card to save them.` A card in the slot that
 does not mount counts as no card, and the lines name what the panel found
 in place of `No card`, as on the KST programmer
 ([Without a card](ServoProgrammer.md#without-a-card)).
@@ -678,14 +672,14 @@ servo before the 2s hold on **WRITE n VALUES**.
 | Holds the servo's editable values | `WING-L matches the servo settings. Nothing to write.`; the draft becomes the servo's values, and an edit made before the load is dropped with its confirmations |
 | Values outside the editable ones differ | a second line: `2 stored values outside the settings differ. They are not loaded.`, or `1 stored value outside the settings differs. It is not loaded.` |
 | A backup file of the servo read whose values outside the editable ones differ | CHECK THIS FILE with `Stored values outside the settings loaded too: 1.`; after the hold the same line under the loaded line ([Loading a backup file](#loading-a-backup-file)) |
-| Of the other series | `File is CLASSIC, servo is D SERIES. Not loaded.` |
-| Of the other classic layout | `File is for HS-7xxx servos, this servo is HS-5xxx. Not loaded.` |
+| Of the other series | `The file is for CLASSIC, this servo is D SERIES: choose another file.` |
+| Of the other classic layout | `The file is for HS-7xxx servos, this servo is HS-5xxx: choose another file.` |
 | Of another model of the same layout, or past a soft rule | CHECK THIS FILE, below; `Confirm the warnings before loading this file.` |
-| A wrong check | `File damaged: checksum mismatch. Not loaded.` `Manually edited files cannot be loaded.` |
-| Ends before its check line | `File damaged: it ends before its check line. Not loaded.` and the same second line |
-| A line that is not the one due | `Cannot read line 5. File not loaded.` and the same second line |
-| Not a servo file, or larger than 320 bytes | `Not a servo settings file. Not loaded.` |
-| The card does not read, or does not answer within 5000ms | `Cannot read the card.` |
+| A wrong check | `The file is damaged or was changed: choose another one.` `A file changed by hand cannot be loaded: choose one the bench saved.` |
+| Ends before its check line | `The file is damaged, its end is missing: choose another one.` and the same second line |
+| A line that is not the one due | `Line 5 of the file does not read: choose another file.` and the same second line |
+| Not a servo file, or larger than 320 bytes | `This is no servo settings file: choose another one.` |
+| The card does not read, or does not answer within 5000ms | `The card does not read: insert it again.` |
 
 ![A file of the other series](img/servo-hitec-file-series.png)
 ![A damaged file](img/servo-hitec-file-damaged.png)
@@ -825,7 +819,7 @@ backup file's lines. **HOLD
 and verified.` It needs no edit standing and no record. It is
 offered while any cell of 0x00 to 0x23 that a write sends differs from its
 factory cell, one no setting names included; a servo whose cells already
-hold the factory values gets `No values differ from the servo settings.`
+hold the factory values gets `Nothing to write: change a value first.`
 
 The programmer does not offer FACTORY DEFAULT for a D series servo. The
 servo's reset command (register 0x6E = 0x0F0F, as sent by the HFP-30) leaves
@@ -933,10 +927,10 @@ stays on. Left unanswered when SERVO is left, the question is gone, as NO.
 
 | Event | The port | What the operator does |
 | --- | --- | --- |
-| STOP, pressed or the bench's own | The IOmcu cuts the transaction after the frame on the wire, keeps the port with the pin released and sets STOPPED. The panel latches the stop and withholds the heartbeat | `Stopped. The pin is released. Hold STOP 2s to reset the STOP.`, and no line offers CLEAR. CLEAR and READ ALL are refused with the STOP latched: the IOmcu would refuse the CLEAR as UNSAFE. Hold STOP 2s and complete the reset; then CLEAR continues or LEAVE ends the session |
+| STOP, pressed or the bench's own | The IOmcu cuts the transaction after the frame on the wire, keeps the port with the pin released and sets STOPPED. The panel latches the stop and withholds the heartbeat | `Stopped. The pin is released. Press STOP, then hold it 2s.`, and no line offers CLEAR. CLEAR and READ ALL are refused with the STOP latched: the IOmcu would refuse the CLEAR as UNSAFE. Hold STOP 2s and complete the reset; then CLEAR continues or LEAVE ends the session |
 | A switch to SAFE at the bench alone | STOPPED, no latch | `Stopped. The pin is released. Tap CLEAR to go on, or LEAVE.` CLEAR goes on with the read |
 | ABORT | The operation ends; the port stays held | READ ALL again, or LEAVE |
-| The link goes silent | The IOmcu's failsafe latches and the port stays held; the panel's module does not count it as its own | Once the link is back the overlay says `Port held by another Hitec session.` and offers RELEASE PORT |
+| The link goes silent | The IOmcu's failsafe latches and the port stays held; the panel's module does not count it as its own | Once the link is back the overlay says `Another Hitec connection holds this port.` and offers RELEASE PORT |
 | The panel starts again | As a lost link | As a lost link |
 | An error of the bench ([Safety, Errors](Safety.md#errors)), or an operation that ends in a fault of the servo or the wire: no servo, a wrong entry answer, a failed read, a classic write without its answer, a read-back that differs, a step the decoder refused | A write under way ends first: the IOmcu keeps the supply on until its last step and 150ms after it, 10000ms at most. Then the controllable servo supply (PD mini or carrier fixed 5V) goes off, and the port stays held without power: a POWER's ON is refused. An IOmcu older than link 4.31 keeps the supply on ([A programming port's supply](Safety.md#a-programming-ports-supply)) | LEAVE, then CONNECT |
 
@@ -972,15 +966,15 @@ IOmcu's latched failsafe.
 | `No D series servo answers. Check plug, receive mode and series.` | no byte came on the last of 3 tries of a D series read |
 | `No classic servo answered after power-up. Check plug and series.` | no `+` came within 2s after the power-up |
 | `Unexpected reply when entering programming mode. Check the series.` | bytes came that do not fit the entry |
-| `Bad answer from the servo (code 14). Reading again.` | a try failed; the code is the decoder's (`hitec_rx_t`) |
-| `Read failed at address 0x32. Tap READ ALL.` | every try of one address failed |
+| `The servo's answer was damaged: the bench reads it again (code 14).` | a try failed; the code is the decoder's (`hitec_rx_t`) |
+| `The servo did not answer at 0x32: check the plug, then tap READ ALL.` | every try of one address failed |
 | `Two reads differ at 0x17: read again with READ ALL.` | the second read before a write differs from the read the plan is made from ([The second read](#the-second-read)) |
-| `The IOmcu refused: its failsafe is latched.` | OPEN or CLEAR refused UNSAFE; with FAULT 10 in the band the line names the stop button and the heartbeat wire. On a servo node port the second line names ARM on LIVE: the node writes CLEAR with an ARM alone |
-| `The IOmcu ended the session. The port is back in tester mode.` | the port went back to PWM with no command of this panel |
-| `No answer from the IOmcu in time. The operation ended.` | a command not taken within 2000ms, or a request without an outcome within 30,000ms |
+| `The IOmcu is still stopped from before and refused.` | OPEN or CLEAR refused UNSAFE; with FAULT 10 in the band the line names the stop button and the heartbeat wire. On a servo node port the second line names ARM on LIVE: the node writes CLEAR with an ARM alone |
+| `The IOmcu ended the programming, the port is back in tester mode: tap CONNECT.` | the port went back to PWM with no command of this panel |
+| `The IOmcu did not answer in time: check the CAN cable, then tap READ ALL.` | a command not taken within 2000ms, or a request without an outcome within 30,000ms |
 | `The supply did not execute the POWER request. Check the PD mini.` | POWER ended with SUPPLY |
-| `The IOmcu cannot drive the line of this port.` | OPEN found no free line |
-| `The IOmcu refused the request (code 7).` | a refusal with no message of its own |
+| `The IOmcu has no room for this port's line: switch a protocol off on OUTPUTS.` | OPEN found no free line |
+| `The IOmcu cannot do this step now: LEAVE and CONNECT again (code 7).` | a refusal with no message of its own |
 
 ![A classic CONNECT with no PD mini](img/servo-hitec-nopd.png)
 ![MORE](img/servo-hitec-more.png)
@@ -1002,7 +996,7 @@ it at its next OPEN of a D series line and changes nothing that runs. A session
 offers no change: MORE in a session does not list the row, the port line shows
 the mode (`RX PULL-UP`), and a list left open closes as a session starts.
 LEAVE, set the mode, CONNECT. CONNECT waits until the IOmcu holds the mode:
-`Receive mode not set on the IOmcu yet. Try again.` Classic servos (HS-5xxx,
+`The IOmcu is still setting the receive mode: wait a moment, then CONNECT.` Classic servos (HS-5xxx,
 HS-7xxx) need neither and ignore it. The setting reaches the lines this programmer
 opens and those the [bench console](BenchConsole.md) opens.
 
@@ -1010,9 +1004,9 @@ Under the two modes the list says what the IOmcu does not hold:
 
 | The line reads | While |
 | --- | --- |
-| `Not accepted by the IOmcu.` | the value is not acknowledged yet, or the IOmcu refused it |
-| `IOmcu older than 0.22.0: receives with PULL-UP.` | PRECHARGE is set and the IOmcu speaks protocol 4.23: it has no register for the mode |
-| `IOmcu older than 0.21.1: no Hitec line.` | PRECHARGE is set and the IOmcu speaks protocol 4.22 or older: it has no HITEC page |
+| `The IOmcu did not take it: set it again.` | the value is not acknowledged yet, or the IOmcu refused it |
+| `PULL-UP only: update the IOmcu (0.22.0).` | PRECHARGE is set and the IOmcu speaks protocol 4.23: it has no register for the mode |
+| `IOmcu too old for the Hitec line: update it (0.21.1).` | PRECHARGE is set and the IOmcu speaks protocol 4.22 or older: it has no HITEC page |
 
 No line shows while no IOmcu answers, and none for PULL-UP on an older IOmcu.
 

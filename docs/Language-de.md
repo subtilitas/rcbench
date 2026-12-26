@@ -96,6 +96,26 @@ passen.
   dazu PORT, BACKUP und Pairing. Die Zeilen derselben Art der
   Hitec-Programmierung: DEAD BAND, SOFT START, NEUTRAL und SMART SENSOR.
 
+## Ablehnungen
+
+Ein Text, der sagt, dass etwas abgelehnt, fehlgeschlagen oder nicht möglich
+ist, nennt, was geschah, und dann, was zu tun ist: `WAS: AUSWEG`. Der
+Ausweg ist eine Handlung im Imperativ und nennt ein Bedienelement mit den
+Wörtern des Bildschirms:
+`Kein ARM: Die Durchleitung ist aus. Schalte DURCHLEITUNG EIN.` Hätte ein Text
+Ursachen mit verschiedenen Auswegen, hat jede Ursache ihren eigenen Text. Ein
+Fehlercode oder ein Registername steht am Ende in Klammern oder im Log. Ein
+READY-Schild behält seine 20 Zellen; ein Tippen darauf zeigt die lange Zeile.
+
+`tools/check_texts.py --check` findet die Texte beider Texttabellen, die mit
+mehr als 30 Zeichen "refused", "cannot", "not saved" und Ähnliches sagen und
+keine Handlung nennen, auf Englisch oder auf Deutsch
+(`tools/refusal_texts.py`). Eine Handlung ist ein Imperativ am Anfang des
+Textes oder eines Satzteils nach ":" oder "."; auf Deutsch der ganze Imperativ
+("Lege", nicht "einlegen"). Ein Text ohne Handlung steht mit seinem Grund in
+`tools/check_texts_refusals.txt`: Das Panel handelt selbst, der Wert wird
+nicht geschrieben, oder der Text daneben hat den Ausweg.
+
 ## Glossar
 
 Ein deutsches Wort je englischem Begriff, auf jeder Seite und im Bericht.

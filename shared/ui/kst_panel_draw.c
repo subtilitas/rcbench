@@ -139,7 +139,7 @@ static int message_shown(char text[KST_PANEL_MSG_LINES][KST_PANEL_LINE])
 static void state_line(char *out, size_t n)
 {
     const kst_prog_t *p = &k.prog;
-    char ch[16];
+    char ch[32];
     const kst_prog_state_t st = kst_prog_state(p);
 
     port_name_session(kpn_place(), PORT_NAME_SHORT, ch, sizeof(ch));

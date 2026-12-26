@@ -179,7 +179,8 @@ static void apply(const pair_act_t *act, uint32_t now)
         }
     }
     if (act->error) {
-        ESP_LOGW(TAG, "error %d", (int)s_pair.err);
+        ESP_LOGW(TAG, "error %d, node arm_why %u", (int)s_pair.err,
+                 (unsigned)s_pair.err_why);
         atomic_store(&s_errors, bench_pair_errors(&s_pair));
     }
 }

@@ -187,8 +187,8 @@ TEST_CASE(a_text_that_fits_shows_itself)
                            sizeof(v)),
                  "ARM FIRST");
     CHECK_STR_EQ(ready_tag(TR(SV_TAP_HV), v, sizeof(v)), "TAP: HV WARNING");
-    CHECK_STR_EQ(ready_tag("IMU YAW REFUSED: HINGE ON X OR Y", v, sizeof(v)),
-                 "IMU YAW REFUSED: HINGE ON X OR Y");
+    CHECK_STR_EQ(ready_tag("IMU YAW DRIFTS: TURN IT, SET IMU AXIS X OR Y", v, sizeof(v)),
+                 "IMU YAW DRIFTS: TURN IT, SET IMU AXIS X OR Y");
     CHECK_STR_EQ(ready_tag(TR(RA_IMU_YAW), v, sizeof(v)), "YAW REFUSED");
     CHECK_STR_EQ(ready_tag(NULL, v, sizeof(v)), "");
     CHECK_STR_EQ(ready_tag(TR(RA_IMU_YAW), NULL, 0u), "");

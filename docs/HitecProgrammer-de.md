@@ -57,7 +57,7 @@ und von je 1 HS-5645MG, HS-7955TG und HS-5955TG (18.10. bis 20.10.2026)
 ## Voraussetzungen
 
 - Der IOmcu spricht Protokoll 4.23 oder neuer. Mit einem älteren sagt der
-  Reiter SERVO `Nicht verfügbar: Der IOmcu hat keinen Hitec-Port.` und
+  Reiter SERVO `Dieser IOmcu kann noch kein Hitec-Servo programmieren: Aktualisiere ihn.` und
   `Aktualisiere den IOmcu auf Version 0.21.1 oder neuer.`
 - SERVO-TESTER unter SETUP > OUTPUTS steht auf einem Port, PORT 1, PORT 2,
   PORT 3 oder PORT 4, und der Port nennt einen Pin. Mit OUTPUTS lautet der Kopf
@@ -69,17 +69,16 @@ und von je 1 HS-5645MG, HS-7955TG und HS-5955TG (18.10. bis 20.10.2026)
   rbmod-Carrier](ServoProgrammer-de.md#der-port-auf-dem-rbmod-carrier)).
 - Der Prüfstand ist SAFE. VERBINDEN wird abgelehnt bei ARMED, bei einem
   angeforderten Schalten auf ARMED und mit einem Finger auf ARM: `Tippe zuerst auf DISARM. Bei ARMED kann der Port nicht übernommen werden.` Ein
-  gesetzter STOP lehnt es ebenfalls ab: `STOP ist gesetzt: Halte STOP 2s, um ihn zu lösen.`
+  gesetzter STOP lehnt es ebenfalls ab: `Gestoppt: Drücke STOP, dann halte ihn 2s.`
 - Ein klassisches Servo geht nur beim Einschalten in den Programmiermodus.
   Der Prüfstand muss seine Versorgung deshalb aus- und einschalten können.
   VERBINDEN für KLASSISCH braucht entweder einen antwortenden PD mini oder
   die schaltbare feste 5V-Versorgung des rbmod-Carriers. Ohne beides erscheint
-  `Klassische Servos
-  brauchen ein PD mini: Der Prüfstand schaltet die Versorgung.`
+  `Klassische Servos brauchen einen schaltbaren PD mini: Richte ihn auf SUPPLY ein.`
 - Hitec-D-Empfang unter WEITERES legt den Empfangsmodus für die D-Serie
   fest: PULL-UP oder PRECHARGE
   ([Empfangsmodus](LinkHitec-de.md#empfangsmodus)). VERBINDEN wartet, bis
-  der IOmcu diesen Modus hält: `Empfangsart im IOmcu noch nicht gesetzt. Versuche es erneut.`
+  der IOmcu diesen Modus hält: `Der IOmcu stellt den Empfang noch ein: Warte kurz, dann VERBINDEN.`
 - Wenn der PD mini das Servo versorgt, gilt die Programmierspannung der
   KST-Servoprogrammierung (SET_SERVO_PROG_V, WEITERES >
   PROGRAMMIERSPANNUNG). Eine Hitec-Sitzung verwendet 4,8V bis 6,0V: Eine
@@ -137,8 +136,8 @@ unten beginnen mit dem vollständigen Halten; ein vom Bediener versorgtes Servo 
 vor 2s zeigt `Halte 2s, um zu verbinden und die Versorgung des Ports einzuschalten.` FREIGEBEN und VERLASSEN nehmen ein Tippen; ABBRECHEN wirkt beim Aufsetzen.
 
 Ohne PD mini und ohne PROG 5V ist VERBINDEN für ein KLASSISCH-Servo grau
-und nimmt kein Halten an. Ein Tippen sagt `Klassische Servos brauchen ein PD mini: Der Prüfstand schaltet die Versorgung.`,
-und die Zeile PD MINI der Karte BEREIT zeigt rot `BRAUCHT EIN PD MINI`. Die
+und nimmt kein Halten an. Ein Tippen sagt `Klassische Servos brauchen einen schaltbaren PD mini: Richte ihn auf SUPPLY ein.`,
+und die Zeile PD MINI der Karte BEREIT zeigt rot `BRAUCHT PD MINI`. Die
 anderen Gründe stehen unter [Tastenfarben](Screens-de.md#tastenfarben).
 
 1. OPEN: Der IOmcu beendet PWM am Port. Nach 50ms ohne Pulse übernimmt der
@@ -177,15 +176,14 @@ Am Prüfstand sind diese Zeiten nicht gemessen.
 Solange der Port gehalten ist:
 
 - ARM ist ausgegraut. Ein Druck darauf schaltet nichts und zeigt
-  `ARMED gesperrt: Die Servoprogrammierung belegt einen Port.` im
+  `ARMED gesperrt: Die Servoprogrammierung belegt einen Port. Öffne sie, tippe auf VERLASSEN.` im
   Alarmband, auf den anderen SERVO-Seiten wie auf MOTOR & ESC; HITEC
   selbst hat kein ARM. STOP wirkt. DISARM hat nichts
   zu beenden: der Prüfstand kann nicht ARMED sein, solange der Port
   gehalten ist.
 - Wenn der PD mini die Programmierports versorgt, sind seine Sollwerte und
   AUSGANG EIN auf der Seite SUPPLY gesperrt. Ein Tipp
-  darauf zeigt `Servoprogrammierung belegt das
-  Netzteil: Sollwerte und EIN gesperrt.` AUSGANG AUS wirkt, ebenso ein
+  darauf zeigt `Die Servoprogrammierung belegt das Netzteil: Tippe dort zuerst auf VERLASSEN.` AUSGANG AUS wirkt, ebenso ein
   Tippen auf die Zeile PD MINI der Karte BEREIT, solange sie EIN liest. Ab Protokoll
   4.29 hält der IOmcu seine SUPPLY-Page zusätzlich von OPEN bis CLOSE
   ([Die Versorgung, solange ein Port gehalten ist](LinkHitec-de.md#die-versorgung-solange-ein-port-gehalten-ist)).
@@ -219,7 +217,7 @@ Servoprogrammierung zeigt:
 | INFO | MODELL, ID, POSITION und die Register 0x04, 0x22, 0x8A, 0x8C, 0xD4 und 0xD6 roh | MODELL, VERSION, DATUM, SERIENNR., PRÜFSUMME |
 
 Ein klassisches Abbild, dessen Zellen 0x00 bis 0x1C modulo 256 nicht 0
-ergeben, zeigt PRÜFSUMME `FALSCH` und den Hinweis `Prüfsumme für 0x00-0x1C falsch. Das Servo kann PWM ignorieren und Strom bis zur Strombegrenzung ziehen.` Ein HS-7955TG mit falscher Prüfsumme
+ergeben, zeigt PRÜFSUMME `FALSCH` und den Hinweis `Prüfsumme von 0x00-0x1C falsch: Servo ignoriert evtl. PWM oder zieht viel Strom. Nutze PRÜFSUMME REPARIEREN.` Ein HS-7955TG mit falscher Prüfsumme
 zog unter ARM und SWEEP 0,88 bis 0,89A, an der Grenze des PD mini von
 1,00A, die Spannung fiel auf 4,0 bis 4,2V; mit richtiger Prüfsumme zieht es
 0,12 bis 0,28A (ein Servo, einmal gemessen). WEITERES > PRÜFSUMME
@@ -260,8 +258,8 @@ Akzentfüllung.
 Bereiche und Schritte sind in `protocols/hitec/hitec_reg.c` festgelegt.
 Das Tastenfeld zeigt den Bereich. Es lehnt Werte außerhalb der zulässigen
 Schritte und Positionen der D-Serie in falscher Reihenfolge mit einer
-Begründung ab: `Dieser Wert ist für diese Einstellung nicht zulässig.`
-oder `ENDE LINKS, NEUTRAL und ENDE RECHTS müssen in aufsteigender Reihenfolge liegen.`
+Begründung ab: `Diese Einstellung nimmt den Wert nicht an: Wähle einen anderen.`
+oder `Die Reihenfolge stimmt nicht: Setze ENDE LINKS unter NEUTRAL unter ENDE RECHTS.`
 
 Eine Änderung passt auch abhängige Werte im Entwurf an, wie die
 Programmiergeräte von Hitec. DREHRICHTUNG der D-Serie spiegelt NEUTRAL und
@@ -390,8 +388,7 @@ den Vermerk im RAM ([Ohne Karte](#ohne-karte)).
    hinterlassen soll, die Serie, der Port und sein GPIO. Mit eingelegter
    Karte geht er zuerst nach `BENCH/HITEC/CONF/HITEC.TXT`, und das
    Schreiben wartet darauf: eine Karte, die ihn nicht innerhalb von 3000ms
-   annimmt, beendet das Schreiben mit `Datei nicht auf Karte gespeichert.
-   Keine Werte ins Servo geschrieben.` Ohne Karte bleibt der Vermerk im
+   annimmt, beendet das Schreiben mit `Die Karte nahm die Datei nicht an, nichts ins Servo geschrieben. Prüfe die Karte.` Ohne Karte bleibt der Vermerk im
    Arbeitsspeicher. Der Abschluss einer älteren Kartenanfrage gibt diesen
    Schreibvorgang nicht frei. Das gilt auch für den Vermerk eines
    abgebrochenen Schreibvorgangs und für das Löschen eines Vermerks. Erst
@@ -456,8 +453,7 @@ zweimal gelesen. Die Statuszeile lautet `Zweites Auslesen vor dem Schreiben: 5 v
   zweites Ausleseergebnis mit demselben ersten. **ALLES AUSLESEN** ersetzt
   die Grundlage durch ein neues vollständiges Ausleseergebnis.
 - **ABBRECHEN**, ein STOP oder ein fehlgeschlagenes Lesen während des
-  zweiten Lesens beendet das Schreiben ebenso, mit `Der Vorgang wurde
-  abgebrochen.`, der Zeile des STOP oder `Auslesen bei Adresse 0x17 fehlgeschlagen. Tippe auf ALLES AUSLESEN.`
+  zweiten Lesens beendet das Schreiben ebenso, mit `ABBRECHEN beendete diesen Schritt: Tippe zum Fortsetzen auf ALLES AUSLESEN.`, der Zeile des STOP oder `Das Servo antwortete bei 0x17 nicht: Prüfe den Stecker, dann ALLES AUSLESEN.`
 
 Die Zeit, die das zweite Lesen hinzufügt, gemessen im Host-Modell
 (`test_hitec_prog_reread`) vom Ende des Haltens bis zum Ende des Lesens:
@@ -480,7 +476,7 @@ Zeiten nicht gemessen.
 | `Schreiben vor dem Speichern im Servo unterbrochen. Tippe auf ALLES AUSLESEN.` | hat die Register angenommen, ungespeichert |
 | `Schreiben nach dem Speichern, vor dem Neustart unterbrochen. Tippe auf ALLES AUSLESEN.` | hat sie gespeichert; der Neustart steht aus |
 | `Alle Werte gesendet. Ihre Prüfung wurde unterbrochen. Tippe auf ALLES AUSLESEN.` | hat alle angenommen; das Zurücklesen endete nicht |
-| `Schreiben bei gespeichertem Wert 0x06 unterbrochen. Tippe auf ALLES AUSLESEN.` und `Prüfsumme möglicherweise falsch. Das Servo kann PWM ignorieren und Strom bis zur Strombegrenzung ziehen.` | hält vielleicht die neue Zelle ohne ihren Ausgleich |
+| `Schreiben bei gespeichertem Wert 0x06 unterbrochen. Tippe auf ALLES AUSLESEN.` und `Das Servo ignoriert evtl. PWM oder zieht viel Strom. Nutze nach ALLES AUSLESEN PRÜFSUMME REPARIEREN.` | hält vielleicht die neue Zelle ohne ihren Ausgleich |
 | `Gespeicherter Wert 0x06 ist geschrieben, seine Prüfsumme in 0x1C nicht. Tippe auf ALLES AUSLESEN.` und dieselbe zweite Zeile | hält die neue Zelle und den alten Ausgleich: die Prüfsumme ist falsch |
 | `Ein Schreibvorgang ist ungeprüft. Tippe vor dem nächsten Schreiben auf ALLES AUSLESEN.` | ein Schreiben, bei dem ein Schritt hinausging, lässt offen, was das Servo hält; ALLES AUSLESEN kommt vor dem nächsten Schreiben |
 
@@ -573,7 +569,7 @@ Dateien mit einem vorgeschlagenen Namen, `HITEC` und 3 Ziffern, stehen
 zusammen an der Stelle von `HITEC000`, die höchste Nummer zuerst. Bei mehr
 als 5 Dateien zählt sie der Titel, `DATEIEN 1 BIS 5 VON 7`, und `Zeige weitere Dateien an.` blättert weiter, nach der letzten zurück zur ersten
 Seite. Das Panel fragt die Karte nach jeder Seite und wartet höchstens
-5000ms darauf: sonst `Die Karte lässt sich nicht lesen.`
+5000ms darauf: sonst `Die Karte lässt sich nicht lesen: Lege sie neu ein.`
 
 ![Die Dateien auf der Karte](img/de/servo-hitec-files.png)
 ![Die zweite Seite von 7 Dateien](img/de/servo-hitec-files-next.png)
@@ -596,12 +592,12 @@ nicht zwischen Groß- und Kleinschreibung. Dateien mit längeren Namen bis
 | Ergebnis | Angezeigt |
 | --- | --- |
 | Gespeichert | `Servowerte auf der Karte gespeichert: WING-L.` |
-| Ein Punkt am Anfang oder Ende, oder ein reservierter Name: `HITEC`, `CON`, `PRN`, `AUX`, `NUL`, `COM1` bis `COM9`, `LPT1` bis `LPT9`, allein oder vor einem Punkt | die Tastatur öffnet sich wieder unter `UNGÜLTIGER NAME`; `Ungültiger Name: reserviert oder mit einem Punkt am Anfang oder Ende.` |
-| Eine Datei hat den Namen | die Tastatur öffnet sich wieder unter `NAME VERGEBEN. WÄHLE EINEN ANDEREN.`; `Dieser Dateiname ist bereits vergeben. Keine Datei wurde ersetzt.` |
-| Keine Karte | `Keine Karte. Nichts gespeichert oder ins Servo geschrieben.` |
-| Karte voll, oder `HITEC001` bis `HITEC999` beim Backup vor einem Schreiben alle vergeben | `Karte voll. Nichts gespeichert oder ins Servo geschrieben.` |
-| Die Karte ist schreibgeschützt, oder `BENCH`, `BENCH/HITEC` oder `BENCH/HITEC/CONF` ist auf der Karte eine Datei und kein Ordner | `Speichern nicht möglich: Karte schreibgeschützt oder BENCH/HITEC/CONF kein Ordner.` |
-| Die Karte scheitert am Schreiben der Datei oder antwortet nicht innerhalb von 5000ms | `Schreibfehler auf der Karte. Keine Werte ins Servo geschrieben.` |
+| Ein Punkt am Anfang oder Ende, oder ein reservierter Name: `HITEC`, `CON`, `PRN`, `AUX`, `NUL`, `COM1` bis `COM9`, `LPT1` bis `LPT9`, allein oder vor einem Punkt | die Tastatur öffnet sich wieder unter `UNGÜLTIGER NAME`; `Dieser Name ist reserviert oder beginnt oder endet mit einem Punkt: Gib einen anderen ein.` |
+| Eine Datei hat den Namen | die Tastatur öffnet sich wieder unter `NAME VERGEBEN. WÄHLE EINEN ANDEREN.`; `Eine Datei hat diesen Namen schon und bleibt: Gib einen anderen ein.` |
+| Keine Karte | `Keine Karte, nichts ins Servo geschrieben. Lege eine Karte ein.` |
+| Karte voll, oder `HITEC001` bis `HITEC999` beim Backup vor einem Schreiben alle vergeben | `Die Karte ist voll, nichts ins Servo geschrieben. Lösche Dateien.` |
+| Die Karte ist schreibgeschützt, oder `BENCH`, `BENCH/HITEC` oder `BENCH/HITEC/CONF` ist auf der Karte eine Datei und kein Ordner | `Nicht gespeichert: Nimm den Schreibschutz weg. Hilft das nicht, prüfe BENCH/HITEC/CONF am Computer.` |
+| Die Karte scheitert am Schreiben der Datei oder antwortet nicht innerhalb von 5000ms | `Die Karte nahm die Datei nicht an, nichts ins Servo geschrieben. Lege sie neu ein.` |
 
 Schließt die Karte das Speichern erst nach dem Ablauf der 5000ms ab,
 bleibt die angelegte Datei erhalten. Die angezeigte Meldung bleibt
@@ -687,27 +683,23 @@ Speichern trägt `backup=0`. Eine passende klassische Backup-Datei kann auch ges
 #### Ohne Karte
 
 Ohne eingebundene Karte bleibt das Schreiben möglich. Solange Änderungen
-warten, zeigt der Reiter SERVO `Keine Karte. Es wird keine Backup-Datei
-gespeichert.` in der Warnfarbe, und 2s Halten auf **n WERTE SCHREIBEN** sendet
+warten, zeigt der Reiter SERVO `Keine Karte, also keine Backup-Datei. Lege für ein Backup eine Karte ein.` in der Warnfarbe, und 2s Halten auf **n WERTE SCHREIBEN** sendet
 das Schreiben ohne Datei. Eine Karte, die während dieses Haltens entnommen
 wird, hält das Schreiben einmal auf ([Schreiben](#schreiben)). Die Halteseiten der anderen Schreibvorgänge
 zeigen drei zusätzliche Zeilen:
 
 ```
-Keine Karte. Es wird keine Backup-Datei gespeichert.
+Keine Karte, also keine Backup-Datei. Lege für ein Backup eine Karte ein.
 Das Backup dieser Sitzung liegt nur im Speicher des Prüfstands.
 Es geht beim Sitzungsende oder bei Stromausfall am Prüfstand verloren.
 ```
 
-Nach dem Schreiben zeigt der Reiter SERVO `Keine Karte, keine
-Backup-Datei. Zurückspielen nur innerhalb dieser Sitzung möglich.` Eine
+Nach dem Schreiben zeigt der Reiter SERVO `Keine Karte, keine Backup-Datei: ZURÜCKSPIELEN geht nur in dieser Sitzung. Lege eine Karte ein.` Eine
 später in der Sitzung eingelegte Karte erhält das Backup mit dem nächsten
 Schreiben. Die Datei enthält die Werte vom Beginn der Sitzung. Wird die
 Karte nach dem Speichern der Backup-Datei entfernt, bleiben weitere
-Schreibvorgänge möglich. Diese Halteseiten zeigen dann `Keine Karte. Die bisherigen Werte bleiben nur im
-Arbeitsspeicher.` Eine eingelegte Karte, die sich nicht einbinden lässt,
-gilt als nicht vorhanden. Anstelle von `Keine
-Karte` nennt die Meldung die erkannte Ursache, wie bei der
+Schreibvorgänge möglich. Diese Halteseiten zeigen dann `Keine Karte: Die alten Werte bleiben nur im Panel. Lege eine Karte ein, um sie zu sichern.` Eine eingelegte Karte, die sich nicht einbinden lässt,
+gilt als nicht vorhanden. Anstelle von `Keine Karte: Lege eine ein` nennt die Meldung die erkannte Ursache, wie bei der
 KST-Servoprogrammierung ([Ohne
 Karte](ServoProgrammer-de.md#ohne-karte)).
 
@@ -730,14 +722,14 @@ Halten auf dieser Taste.
 | Hält die änderbaren Werte des Servos | `WING-L stimmt mit den Servowerten überein. Nichts zu schreiben.`; der Entwurf wird zu den Werten des Servos, und eine Änderung von vor dem Laden fällt samt ihren Bestätigungen weg |
 | Werte außerhalb der änderbaren weichen ab | eine zweite Zeile: `2 gespeicherte Werte außerhalb der Einstellungen weichen ab. Sie werden nicht geladen.` oder `1 gespeicherter Wert außerhalb der Einstellungen weicht ab. Er wird nicht geladen.` |
 | Eine Backup-Datei des gelesenen Servos, deren Werte außerhalb der änderbaren abweichen | DIESE DATEI PRÜFEN mit `Auch geladen: 1 Werte außerhalb der Einstellungen.`; nach dem Halten dieselbe Zeile unter der Zeile des Ladens ([Laden einer Backup-Datei](#laden-einer-backup-datei)) |
-| Von der anderen Serie | `Datei ist KLASSISCH, Servo ist D-SERIE. Nicht geladen.` |
-| Vom anderen klassischen Layout | `Datei ist für HS-7xxx-Servos, dieses Servo ist HS-5xxx. Nicht geladen.` |
+| Von der anderen Serie | `Die Datei ist für KLASSISCH, dieses Servo ist D-SERIE: Wähle eine andere Datei.` |
+| Vom anderen klassischen Layout | `Die Datei ist für HS-7xxx-Servos, dieses Servo ist HS-5xxx: Wähle eine andere Datei.` |
 | Von einem anderen Modell desselben Layouts, oder jenseits einer weichen Regel | DIESE DATEI PRÜFEN, unten; `Bestätige die Warnungen, bevor du diese Datei lädst.` |
-| Eine falsche Prüfsumme | `Datei beschädigt: Prüfsumme stimmt nicht. Nicht geladen.` `Eine von Hand bearbeitete Datei wird nicht geladen.` |
-| Endet vor ihrer Prüfzeile | `Datei beschädigt: Sie endet vor ihrer Prüfzeile. Nicht geladen.` und dieselbe zweite Zeile |
-| Eine Zeile, die nicht die fällige ist | `Zeile 5 ist nicht lesbar. Datei nicht geladen.` und dieselbe zweite Zeile |
-| Keine Servodatei, oder größer als 320 Bytes | `Keine Servodatei. Nicht geladen.` |
-| Die Karte lässt sich nicht lesen oder antwortet nicht innerhalb von 5000ms | `Die Karte lässt sich nicht lesen.` |
+| Eine falsche Prüfsumme | `Die Datei ist beschädigt oder geändert: Wähle eine andere.` `Von Hand geänderte Dateien gehen nicht: Wähle eine, die der Prüfstand gespeichert hat.` |
+| Endet vor ihrer Prüfzeile | `Die Datei ist beschädigt, ihr Ende fehlt: Wähle eine andere.` und dieselbe zweite Zeile |
+| Eine Zeile, die nicht die fällige ist | `Zeile 5 der Datei ist nicht lesbar: Wähle eine andere Datei.` und dieselbe zweite Zeile |
+| Keine Servodatei, oder größer als 320 Bytes | `Das ist keine Datei mit Servowerten: Wähle eine andere.` |
+| Die Karte lässt sich nicht lesen oder antwortet nicht innerhalb von 5000ms | `Die Karte lässt sich nicht lesen: Lege sie neu ein.` |
 
 ![Eine Datei der anderen Serie](img/de/servo-hitec-file-series.png)
 ![Eine beschädigte Datei](img/de/servo-hitec-file-damaged.png)
@@ -886,7 +878,7 @@ Schreiben und endet mit `Werkswerte geschrieben und geprüft.` Sie braucht
 keine offene Änderung und keinen Vermerk. Sie wird
 angeboten, solange eine Zelle von 0x00 bis 0x23, die ein Schreiben sendet,
 von ihrer Werkszelle abweicht, auch eine, die keine Einstellung nennt; ein
-Servo, dessen Zellen die Werkswerte schon halten, erhält `Keine Werte weichen von den Servowerten ab.`
+Servo, dessen Zellen die Werkswerte schon halten, erhält `Nichts zu schreiben: Ändere zuerst einen Wert.`
 
 Die Servoprogrammierung bietet WERKSEINSTELLUNG für die D-Serie nicht an.
 Der Rücksetzbefehl des Servos (Register 0x6E = 0x0F0F, wie vom HFP-30
@@ -1004,10 +996,10 @@ unbeantwortet, wenn SERVO verlassen wird, ist sie weg, wie bei NEIN.
 
 | Ereignis | Der Port | Was der Bediener tut |
 | --- | --- | --- |
-| STOP, gedrückt oder vom Prüfstand selbst | Der IOmcu bricht die Transaktion nach dem Frame auf der Leitung ab, behält den Port mit losgelassenem Pin und setzt STOPPED. Das Panel setzt den Stopp und hält den Heartbeat zurück | `Gestoppt. Der Pin ist frei. Halte STOP 2s, um den STOP zu lösen.`, und keine Zeile bietet LÖSEN an. LÖSEN und ALLES AUSLESEN werden bei gesetztem STOP abgelehnt: der IOmcu würde das CLEAR als UNSAFE ablehnen. Halte STOP 2s und schließe das Lösen ab. Danach setzt LÖSEN fort oder VERLASSEN beendet die Sitzung |
+| STOP, gedrückt oder vom Prüfstand selbst | Der IOmcu bricht die Transaktion nach dem Frame auf der Leitung ab, behält den Port mit losgelassenem Pin und setzt STOPPED. Das Panel setzt den Stopp und hält den Heartbeat zurück | `Gestoppt. Der Pin ist frei. Drücke STOP, dann halte ihn 2s.`, und keine Zeile bietet LÖSEN an. LÖSEN und ALLES AUSLESEN werden bei gesetztem STOP abgelehnt: der IOmcu würde das CLEAR als UNSAFE ablehnen. Halte STOP 2s und schließe das Lösen ab. Danach setzt LÖSEN fort oder VERLASSEN beendet die Sitzung |
 | Ein Schalten auf SAFE am Prüfstand allein | STOPPED, kein gesetzter Stopp | `Gestoppt. Der Pin ist frei. Tippe auf LÖSEN zum Fortsetzen oder auf VERLASSEN.` LÖSEN setzt das Auslesen fort |
 | ABBRECHEN | Der Vorgang endet; der Port bleibt gehalten | ALLES AUSLESEN erneut, oder VERLASSEN |
-| Die Verbindung verstummt | Der Failsafe des IOmcu löst aus, und der Port bleibt gehalten; das Modul des Panels zählt ihn nicht als seinen | Sobald die Verbindung zurück ist, sagt die Programmierung `Port von einer anderen Hitec-Sitzung belegt.` und bietet PORT FREIGEBEN an |
+| Die Verbindung verstummt | Der Failsafe des IOmcu löst aus, und der Port bleibt gehalten; das Modul des Panels zählt ihn nicht als seinen | Sobald die Verbindung zurück ist, sagt die Programmierung `Eine andere Hitec-Verbindung belegt diesen Port.` und bietet PORT FREIGEBEN an |
 | Das Panel startet neu | Wie bei einer verlorenen Verbindung | Wie bei einer verlorenen Verbindung |
 | Ein Fehler des Prüfstands ([Sicherheit, Fehler](Safety-de.md#fehler)) oder ein Vorgang, der in einer Störung des Servos oder der Leitung endet: kein Servo, eine falsche Antwort beim Einstieg, ein gescheitertes Lesen, ein klassisches Schreiben ohne Antwort, ein Zurücklesen mit Abweichung, ein Schritt, den der Decoder abwies | Ein laufendes Schreiben endet zuerst: der IOmcu hält die Versorgung bis zu seinem letzten Schritt und 150ms danach an, höchstens 10000ms. Dann wird die schaltbare Servoversorgung (PD mini oder feste 5V des Carriers) ausgeschaltet, und der Port bleibt ohne Versorgung gehalten: das ON eines POWER wird abgewiesen. Ein IOmcu älter als Link 4.31 lässt die Versorgung an ([Die Versorgung eines Programmierports](Safety-de.md#die-versorgung-eines-programmierports)) | VERLASSEN, dann VERBINDEN |
 
@@ -1044,15 +1036,15 @@ Schalten den ausgelösten Failsafe des IOmcu auf.
 | `Kein Servo der D-Serie antwortet. Prüfe Stecker, Empfangsart und Serie.` | beim letzten von 3 Versuchen eines Lesens der D-Serie kam kein Byte |
 | `Kein klassisches Servo hat nach dem Einschalten geantwortet. Prüfe Stecker und Serie.` | innerhalb von 2s nach dem Einschalten kam kein `+` |
 | `Unerwartete Antwort beim Einstieg in den Programmiermodus. Prüfe die Serie.` | es kamen Bytes, die nicht zum Einstieg passen |
-| `Fehlerhafte Antwort vom Servo (Code 14). Werte werden erneut ausgelesen.` | ein Versuch schlug fehl; der Code ist der des Decoders (`hitec_rx_t`) |
-| `Auslesen bei Adresse 0x32 fehlgeschlagen. Tippe auf ALLES AUSLESEN.` | jeder Versuch an einer Adresse schlug fehl |
+| `Die Antwort des Servos war beschädigt: Der Prüfstand liest erneut (Code 14).` | ein Versuch schlug fehl; der Code ist der des Decoders (`hitec_rx_t`) |
+| `Das Servo antwortete bei 0x32 nicht: Prüfe den Stecker, dann ALLES AUSLESEN.` | jeder Versuch an einer Adresse schlug fehl |
 | `Zwei Auslesevorgänge weichen bei 0x17 ab. Lies mit ALLES AUSLESEN erneut aus.` | das zweite Lesen vor einem Schreiben weicht vom Lesen ab, aus dem der Plan entsteht ([Das zweite Lesen](#das-zweite-lesen)) |
-| `Vom IOmcu abgelehnt: Sein Failsafe ist ausgelöst.` | OPEN oder CLEAR mit UNSAFE abgelehnt; bei FEHLER 10 im Band nennt die Zeile den STOP-Taster und die Heartbeat-Leitung. An einem Port des Servo Moduls nennt die zweite Zeile ARM auf LIVE: das Modul schreibt CLEAR nur bei einem ARM |
-| `Der IOmcu hat die Sitzung beendet. Der Port ist wieder im Testermodus.` | der Port ging ohne Befehl dieses Panels zurück in PWM |
-| `Keine rechtzeitige Antwort vom IOmcu. Der Vorgang ist beendet.` | ein Befehl wurde nicht innerhalb von 2000ms angenommen, oder eine Anfrage hatte nach 30.000ms kein Ergebnis |
+| `Der IOmcu ist noch von vorhin gestoppt und lehnte ab.` | OPEN oder CLEAR mit UNSAFE abgelehnt; bei FEHLER 10 im Band nennt die Zeile den STOP-Taster und die Heartbeat-Leitung. An einem Port des Servo Moduls nennt die zweite Zeile ARM auf LIVE: das Modul schreibt CLEAR nur bei einem ARM |
+| `Der IOmcu beendete das Programmieren, der Port ist im Testermodus: Tippe auf VERBINDEN.` | der Port ging ohne Befehl dieses Panels zurück in PWM |
+| `Der IOmcu antwortete nicht rechtzeitig: Prüfe das CAN-Kabel, dann ALLES AUSLESEN.` | ein Befehl wurde nicht innerhalb von 2000ms angenommen, oder eine Anfrage hatte nach 30.000ms kein Ergebnis |
 | `Das Netzteil hat den POWER-Befehl nicht ausgeführt. Prüfe den PD mini.` | POWER endete mit SUPPLY |
-| `Der IOmcu kann die Leitung dieses Ports nicht ansteuern.` | OPEN fand keine freie Leitung |
-| `Der IOmcu hat die Anfrage abgelehnt (Code 7).` | eine Ablehnung ohne eigene Meldung |
+| `Der IOmcu hat keinen Platz für die Leitung: Schalte auf OUTPUTS ein Protokoll aus.` | OPEN fand keine freie Leitung |
+| `Der IOmcu kann diesen Schritt gerade nicht: VERLASSEN, dann VERBINDEN (Code 7).` | eine Ablehnung ohne eigene Meldung |
 
 ![Klassisches VERBINDEN ohne PD mini](img/de/servo-hitec-nopd.png)
 ![WEITERES](img/de/servo-hitec-more.png)
@@ -1077,7 +1069,7 @@ Während einer Sitzung lässt sich der Modus nicht ändern: WEITERES zeigt
 die Zeile nicht, und die Portzeile nennt den aktiven Modus (`RX PULL-UP`).
 Eine beim Sitzungsstart noch offene Auswahlliste schließt sich. Wähle
 VERLASSEN, stelle den Modus ein und wähle erneut VERBINDEN. VERBINDEN wartet
-auf die Bestätigung des IOmcu: `Empfangsart im IOmcu noch nicht gesetzt. Versuche es erneut.`
+auf die Bestätigung des IOmcu: `Der IOmcu stellt den Empfang noch ein: Warte kurz, dann VERBINDEN.`
 Klassische Servos (HS-5xxx, HS-7xxx) benötigen keinen dieser Modi und
 ignorieren die Einstellung. Sie gilt sowohl für Leitungen dieser
 Servoprogrammierung als auch für die der [Prüfstandskonsole](BenchConsole-de.md).
@@ -1086,9 +1078,9 @@ Unter den beiden Modi sagt die Liste, was der IOmcu nicht hält:
 
 | Die Zeile lautet | Solange |
 | --- | --- |
-| `Vom IOmcu nicht übernommen.` | der Wert noch nicht bestätigt ist oder der IOmcu ihn abgewiesen hat |
-| `IOmcu älter als 0.22.0: empfängt mit PULL-UP.` | PRECHARGE eingestellt ist und der IOmcu Protokoll 4.23 spricht: er hat kein Register für den Modus |
-| `IOmcu älter als 0.21.1: keine Hitec-Leitung.` | PRECHARGE eingestellt ist und der IOmcu Protokoll 4.22 oder älter spricht: er hat keine HITEC-Seite |
+| `Der IOmcu nahm es nicht an: Stelle neu ein.` | der Wert noch nicht bestätigt ist oder der IOmcu ihn abgewiesen hat |
+| `Nur PULL-UP: Aktualisiere den IOmcu (0.22.0).` | PRECHARGE eingestellt ist und der IOmcu Protokoll 4.23 spricht: er hat kein Register für den Modus |
+| `IOmcu zu alt für Hitec: Aktualisiere ihn (0.21.1).` | PRECHARGE eingestellt ist und der IOmcu Protokoll 4.22 oder älter spricht: er hat keine HITEC-Seite |
 
 Keine Zeile, solange kein IOmcu antwortet, und keine für PULL-UP an einem älteren
 IOmcu.

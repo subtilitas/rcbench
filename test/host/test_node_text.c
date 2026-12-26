@@ -118,10 +118,10 @@ TEST_CASE(a_note_follows_the_language_of_each_call)
         uint8_t     lang;    /**< the call's language */
         const char *text;    /**< what it gives */
     } k_call[] = {
-        { RCNODE_LANG_EN, "REFUSED: NO ANSWER" },
-        { RCNODE_LANG_DE, "ABGELEHNT: KEINE ANTWORT" },
-        { RCNODE_LANG_EN, "REFUSED: NO ANSWER" },
-        { 7u, "REFUSED: NO ANSWER" },
+        { RCNODE_LANG_EN, "REFUSED: NO ANSWER, TRY AGAIN" },
+        { RCNODE_LANG_DE, "ABGELEHNT: KEINE ANTWORT, NOCHMAL" },
+        { RCNODE_LANG_EN, "REFUSED: NO ANSWER, TRY AGAIN" },
+        { 7u, "REFUSED: NO ANSWER, TRY AGAIN" },
     };
     node_srv_view_t v;
     memset(&v, 0, sizeof v);

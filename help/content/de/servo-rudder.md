@@ -80,9 +80,9 @@ Die gültige Quelle steht in der Akzentfarbe. Bei eingeschalteter IMU ohne gebun
 | `WINKEL: AS5600`, `WINKEL: IMU X+` | Quelle liefert Messwerte; bei der IMU stehen Achse und Vorzeichen dabei. |
 | `WINKEL: AS5600 AUS IN SETUP` | AS5600 unter SETUP > SENSORS ausgeschaltet. |
 | `WINKEL: AS5600 KEIN MESSWERT`, `WINKEL: IMU X+ KEIN MESSWERT` | Quelle eingeschaltet, aber ohne Messwert; bei der IMU auch ausgeschaltet oder nicht verbunden. |
-| `WINKEL: AS5600 SIEHT KEINEN MAGNETEN` | Sensor meldet keinen Magneten. |
+| `AS5600 OHNE MAGNET: PRÜFE IHN` | Sensor meldet keinen Magneten. |
 | `WINKEL: KEINE VERBINDUNG` | Keine Verbindung zum IOmcu, der RP2350-Platine. |
-| `KEIN NULLPUNKT: AB SENSORMITTE` | NULLPUNKT noch nicht gesetzt. |
+| `KEIN NULLPUNKT: SETZE IHN IN DER MITTE` | NULLPUNKT noch nicht gesetzt. |
 | `ZUERST ARM` | Prüfstand ist SAFE. |
 
 ## RUDER AUTO
@@ -96,8 +96,8 @@ Die linke Karte hält Anzeige, Sollwerte, RESERVE und TOLERANZ, NULLPUNKT und MA
 | Zeile | Einstellung |
 |---|---|
 | 1000us, 2000us | Soll-Ausschlag je Seite, 0,5 bis 90,0°, Vorgabe 20,0°. Bei gesetzter LÄNGE stehen daneben die mm an der Hinterkante. |
-| RESERVE | Nur KST und Chaservo, 0 bis 50%, Vorgabe 10%: Jede Seite des Pulsbereichs des Servos reicht um RESERVE % ihrer Spanne ab dem NEUTRAL des Servos weiter, PULSE LOWER 1000us - (NEUTRAL - 1000us) x RESERVE und PULSE UPPER 2000us + (2000us - NEUTRAL) x RESERVE: 950 bis 2050us bei NEUTRAL 1500us und 10%, 680 bis 2180us bei NEUTRAL 1640us und 50%. 1000us und 2000us erreichen weiter das Soll; nach der linearen Abbildung erreicht 2050us 22,0° bei 20,0°, so bewegt eine Trimmung des Senders über 2000us die Fläche noch. An einem Hitec-Servo zeigt es 0%, und ein Tippen zeigt `RESERVE: NUR KST/CHASERVO`; der gespeicherte Wert bleibt für KST. |
-| TOLERANZ | Zulässige Abweichung vom Soll, 0,1 bis 5,0°, Vorgabe 0,5°. Jedes Soll muss über 2 x TOLERANZ liegen; sonst wird das Halten verweigert, und die erste Statuszeile zeigt `SOLL MUSS ÜBER 2 x TOLERANZ LIEGEN`. |
+| RESERVE | Nur KST und Chaservo, 0 bis 50%, Vorgabe 10%: Jede Seite des Pulsbereichs des Servos reicht um RESERVE % ihrer Spanne ab dem NEUTRAL des Servos weiter, PULSE LOWER 1000us - (NEUTRAL - 1000us) x RESERVE und PULSE UPPER 2000us + (2000us - NEUTRAL) x RESERVE: 950 bis 2050us bei NEUTRAL 1500us und 10%, 680 bis 2180us bei NEUTRAL 1640us und 50%. 1000us und 2000us erreichen weiter das Soll; nach der linearen Abbildung erreicht 2050us 22,0° bei 20,0°, so bewegt eine Trimmung des Senders über 2000us die Fläche noch. An einem Hitec-Servo zeigt es 0%, und ein Tippen zeigt `RESERVE NUR MIT KST/CHASERVO: STELLE SIE AUF 0`; der gespeicherte Wert bleibt für KST. |
+| TOLERANZ | Zulässige Abweichung vom Soll, 0,1 bis 5,0°, Vorgabe 0,5°. Jedes Soll muss über 2 x TOLERANZ liegen; sonst wird das Halten verweigert, und die erste Statuszeile zeigt `ERHÖHE DIE SOLLWINKEL ÜBER 2 x TOLERANZ`. |
 
 Die erste Statuszeile zeigt den Pulsbereich, mit dem ein Lauf das Servo zurücklässt, und seine Enden nach der linearen Abbildung, etwa `PULS 950-2050us: 22.0°, 22.0°`, das Ende bei 950us zuerst. Nur die Endlagensuche fährt die erweiterten Enden an; jede Messung danach fährt 1000us, 2000us und die Mitte an. Was ein KST mit einem Puls über seinem PULSE UPPER macht, ist nicht dokumentiert und nicht gemessen.
 
@@ -115,7 +115,7 @@ Setze zuerst NULLPUNKT bei neutraler Ruderfläche. Halte dann 2s HALTEN: ARM + S
 
 ![Die Folge wartet auf die Rückmeldung von PROG 5V](view:servo-rudder-auto-start-rbmod)
 
-Ein fehlgeschlagener Schritt nennt sich im Alarmband und in der ersten Zeile, etwa `PROG 5V FEHLGESCHLAGEN: KEINE RÜCKMELDUNG IN 1000ms`, und schaltet alle Ausgänge aus: der Prüfstand ist SAFE, PROG 5V und der Ausgang des PD mini sind aus.
+Ein fehlgeschlagener Schritt nennt sich im Alarmband und in der ersten Zeile, etwa `PROG 5V FEHLGESCHLAGEN: KEINE ANTWORT IN 1000ms. PRÜFE CAN-KABEL, HALTE NEU`, und schaltet alle Ausgänge aus: der Prüfstand ist SAFE, PROG 5V und der Ausgang des PD mini sind aus.
 
 ![PROG 5V ohne Rückmeldung in 1000ms](view:servo-rudder-auto-failed-rbmod)
 
@@ -129,7 +129,7 @@ Nach einem Lauf, der geschrieben hat, misst der Lauf 1000us, 2000us und die Mitt
 
 Die zweite Zeile nennt das Ergebnis; nach BESTANDEN zeigt sie jeden Endpunkt vorher und nachher so, wie die Programmierseite ihn zeigt, mit Einheit: `Zählwerte` bei einem Hitec-Servo der D-Serie (8192 die Mitte, wie WEG auf der HITEC-Seite), `Rohwert` bei KST und einem Hitec-Classic-Servo. Die dritte nennt den Bericht RUDDRnnn.TXT; GRAFIK rechts von TOLERANZ öffnet dann RUDDRnnn.CSV als Grafik unter [Logs](logs.md), und das Home-Feld dort führt hierher zurück. Hat ein nicht bestandener Lauf Einstellungen geschrieben oder einen Schreibvorgang abgebrochen, steht dort stattdessen `ZURÜCKSPIELEN IN KST`, bei Hitec `HITEC001 IN DATEIEN LADEN`, bis ein Lesen oder Schreiben auf der KST- oder HITEC-Seite die Werte vor dem Lauf zeigt oder Werte, die der Lauf nicht hinterlassen hat.
 
-Mit der IMU als WINKELQUELLE auf Achse Z (Gieren) zeigt die Zeile WINKEL `IMU-GIEREN GESPERRT: SCHARNIER AUF X ODER Y` in Rot, und das Halten wird verweigert, in 6-AXIS und in 9-AXIS: das Gieren driftet in 6-AXIS etwa 2,4° in 100s und blieb in 9-AXIS am Prüfstand 38° daneben stehen, mehr als TOLERANZ. Rollen und Nicken halten sich an der Schwerkraft. Drehe den Sensor um 90°, sodass das Scharnier seine Achse X oder Y ist. Ein Tippen auf die Zeile bietet `IMU-ACHSE X NEHMEN (ROLLEN)` und `IMU-ACHSE Y NEHMEN (NICKEN)`; eine Wahl setzt und speichert sie. Eine andere Achse oder ein anderer Algorithmus benötigt einen neuen NULLPUNKT.
+Mit der IMU als WINKELQUELLE auf Achse Z (Gieren) zeigt die Zeile WINKEL `IMU-GIEREN DRIFTET: DREHE SIE, ACHSE X ODER Y` in Rot, und das Halten wird verweigert, in 6-AXIS und in 9-AXIS: das Gieren driftet in 6-AXIS etwa 2,4° in 100s und blieb in 9-AXIS am Prüfstand 38° daneben stehen, mehr als TOLERANZ. Rollen und Nicken halten sich an der Schwerkraft. Drehe den Sensor um 90°, sodass das Scharnier seine Achse X oder Y ist. Ein Tippen auf die Zeile bietet `IMU-ACHSE X NEHMEN (ROLLEN)` und `IMU-ACHSE Y NEHMEN (NICKEN)`; eine Wahl setzt und speichert sie. Eine andere Achse oder ein anderer Algorithmus benötigt einen neuen NULLPUNKT.
 
 Mit WINKELQUELLE NODE zeigt die Zeile WINKEL den Zustand des [Winkelmoduls](setup-wireless.md). `MODUL GETRENNT`, `SCHARNIER ZU STEIL` (`LEGE DAS MODELL MIT DEM SCHARNIER WAAGERECHT`: unter 0,50g Schwerkraft auf der Modul-Achse) und `MODUL UNKALIBRIERT` sind hier rot und verweigern das Halten. `MODULAKKU NIEDRIG` ist gelb. Auf TEST und LIMIT RUN ist nur `SCHARNIER ZU STEIL` rot; auf RUDER ist jeder Zustand gelb.
 

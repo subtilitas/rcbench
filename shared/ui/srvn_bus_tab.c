@@ -488,7 +488,7 @@ static void sn_bus_hold(srvn_part_t p, int k)
 static void open_prog(int i)
 {
     const unsigned k = (unsigned)bs.sel + 1u;
-    char t[96], name[16];
+    char t[96], name[32];
     (void)esc_wire_node_name(k, name, sizeof(name));
     if (i < 2) {
         if (!servo_node_target_pick(k, prog_choice_locked())) {

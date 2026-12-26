@@ -105,6 +105,7 @@ set(SRCS
     servo_run_error.c
     servo_run_power.c
     servo_run_held.c
+    servo_run_lend.c
     servo_run_result.c
     servo_run_watch.c
     servo_run_fine.c
@@ -161,6 +162,7 @@ set(SRCS
     analyser_screen.c
     analyser_lanes.c
     analyser_raw.c
+    analyser_why.c
     analyser_pass.c
     analyser_map.c
     prog_hold.c

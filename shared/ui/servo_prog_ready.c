@@ -395,7 +395,7 @@ void prog_ready_tap(int i)
             off_press_note();
             prog5v_box_ask_off(PROG5V_BY_SERVO);
         } else {
-            ui_router_set_alert(TR(P5_LOCKED));
+            ui_router_set_alert(prog5v_box_locked_why());
         }
         ++s.power_rev;
         return;

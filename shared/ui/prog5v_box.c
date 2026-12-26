@@ -201,6 +201,11 @@ bool prog5v_box_live(void)
     return (st() == ST_ON || st() == ST_OFF) && held() == PROG5V_HELD_NONE;
 }
 
+const char *prog5v_box_locked_why(void)
+{
+    return held() != PROG5V_HELD_NONE ? TR(P5_LOCKED) : TR(P5_NOT_READ);
+}
+
 void prog5v_box_plot_init(ui_plot_t *p)
 {
     /* SERVO's rail plot's series: a reading's colours are set as it is

@@ -17,7 +17,12 @@
 #include "ui_theme.h"
 #include "ui_wrap.h"
 
-/** @brief The list's title. */
+/**
+ * @brief The list's title.
+ * @param buf Receives the title where it is built from the position's name.
+ * @param n   Size of @p buf, bytes.
+ * @return The title: a table text for the target list, else @p buf
+ */
 static const char *title(char *buf, size_t n)
 {
     if (pl_v.pop == (uint8_t)PLANE_POP_TARGET) {
@@ -81,7 +86,10 @@ const char *pl_row_text(int i, char *buf, size_t n, bool *chosen, bool *taken)
     return id;
 }
 
-/** @brief A list. */
+/**
+ * @brief A list.
+ * @param c The canvas.
+ */
 static void draw_list(gfx_canvas_t *c)
 {
     const gfx_rect_t b = pl_pop_box();
@@ -154,7 +162,12 @@ typedef struct {
     ui_text_id_t keep;     /**< the right one          */
 } ask_t;
 
-/** @brief The words of the question that shows; @p why its sentence. */
+/**
+ * @brief The words of the question that shows; @p why its sentence.
+ * @param why Receives the question's sentence.
+ * @param n   Size of @p why, bytes.
+ * @return The title and the buttons' words
+ */
 static ask_t question(char *why, size_t n)
 {
     const plane_t *p = plane_ctl_plane();
@@ -193,7 +206,10 @@ static ask_t question(char *why, size_t n)
                     TX_SET_SAVE };
 }
 
-/** @brief A question over the whole body, in SETUP's look. */
+/**
+ * @brief A question over the whole body, in SETUP's look.
+ * @param c The canvas.
+ */
 static void draw_question(gfx_canvas_t *c)
 {
     const gfx_rect_t r = gfx_rect_make(PL_X, PL_Y, UI_PANEL_W - 2 * PL_X,

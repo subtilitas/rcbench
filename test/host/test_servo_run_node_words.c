@@ -99,7 +99,7 @@ TEST_CASE(a_port_that_cannot_be_had_is_refused_with_its_reason)
           "PORT" },
         { 0u, 2u, "S3: A BEC FEEDS THIS PORT" },
         { 0u, 3u, "NO PLACE FREE ON THE NODE: FREE A PIN ON OUTPUTS" },
-        { 0u, 4u, "THE BATCH NEEDS A SERVO NODE(9x): THIS NODE HAS ANOTHER BOARD" },
+        { 0u, 4u, "THE BATCH NEEDS A SERVO NODE(9x), THIS NODE IS ANOTHER BOARD. TAKE A PROG PORT" },
     };
     static const uint16_t dshot = LINK_PG_FN_DSHOT300;
     for (size_t i = 0u; i < sizeof(k) / sizeof(k[0]); ++i) {
@@ -152,17 +152,17 @@ TEST_CASE(a_preparation_that_fails_says_which_step)
         servo_run_code_t code;
         uint8_t          src;
     } k[] = {
-        { "THE NODE'S OUTPUTS DID NOT GO OFF", SERVO_RUN_C_NODE_PREP,
+        { "THE NODE'S OUTPUTS DID NOT GO OFF. PULL THE NODE'S SUPPLY", SERVO_RUN_C_NODE_PREP,
           RCNODE_SSRC_BENCH },
-        { "THE PANEL COULD NOT STORE WHAT S3 HAD: NOTHING CHANGED",
+        { "THE PANEL COULD NOT STORE WHAT S3 HAD: NOTHING CHANGED. TRY AGAIN",
           SERVO_RUN_C_NODE_PREP, RCNODE_SSRC_BENCH },
-        { "S3 DID NOT GO TO SOURCE BENCH", SERVO_RUN_C_NODE_PREP,
+        { "S3 DID NOT CHANGE TO SOURCE BENCH. SET IT ON SERVO NODE, TAB CHANNELS", SERVO_RUN_C_NODE_PREP,
           RCNODE_SSRC_PASS },
-        { "THE NODE DID NOT TAKE THE SETTINGS OF S3", SERVO_RUN_C_NODE_PREP,
+        { "THE NODE DID NOT TAKE THE SETTING OF S3. TRY AGAIN OR TAKE ANOTHER PORT", SERVO_RUN_C_NODE_PREP,
           RCNODE_SSRC_BENCH },
-        { "THE NODE DID NOT TAKE 5.00V", SERVO_RUN_C_NODE_PREP,
+        { "THE NODE DID NOT TAKE 5.00V. SET IT ON SERVO NODE, TAB POWER", SERVO_RUN_C_NODE_PREP,
           RCNODE_SSRC_BENCH },
-        { "S3 DID NOT COME ON", SERVO_RUN_C_NODE_RAIL, RCNODE_SSRC_BENCH },
+        { "S3 DID NOT COME ON. SEE THE REASON ON SERVO NODE, TAB POWER", SERVO_RUN_C_NODE_RAIL, RCNODE_SSRC_BENCH },
         { NULL, SERVO_RUN_C_NODE_LOST, RCNODE_SSRC_BENCH },
         { NULL, SERVO_RUN_C_NODE_TRIP, RCNODE_SSRC_BENCH },
     };
@@ -334,8 +334,8 @@ TEST_CASE(a_port_owed_by_another_node_names_it)
     settings_set_text(SET_TEXT_SNODE_ADDR, "A0:B1:C2:7F:3A:11 P");
     CHECK(!servo_run_node_here());
     CHECK_EQ(servo_run_node_need(SCREEN_PLANE), 0u);
-    static const char k_line[] = "S3 OF NODE A0:B1:C2:7F:3A:10 IS NOT BACK AS "
-                                 "IT WAS";
+    static const char k_line[] = "S3 OF NODE A0:B1:C2:7F:3A:10 IS NOT BACK "
+                                 "AS IT WAS. LINK THAT NODE";
     CHECK_STR_EQ(servo_run_node_owed(), k_line);
     const unsigned jobs = np.jobs, ons = np.ons;
     run_link(true);

@@ -202,6 +202,11 @@ void srv_pair_own(srv_node_t *c, srv_pair_seen_t *seen, const pair_act_t *act,
     seen->accept = c->accept_asks;
 }
 
+ui_text_id_t srv_pair_far_stop_text(bool node_live)
+{
+    return node_live ? TX_ALERT_COPRO_DISARMED_NODE : TX_ALERT_COPRO_DISARMED;
+}
+
 bool srv_pair_node_live(const pair_node_t *node, uint8_t pair_st)
 {
     if (node == NULL) {
@@ -283,8 +288,20 @@ static ui_text_id_t arm_why_text(uint8_t why)
 
 ui_text_id_t srv_pair_err_text_why(pair_err_t err, uint8_t why)
 {
-    const ui_text_id_t t = err == PAIR_ERR_ARM_FAILED ? arm_why_text(why) : TX_COUNT;
-    return t != TX_COUNT ? t : srv_pair_err_text(err);
+    if (err != PAIR_ERR_ARM_FAILED) {
+        return srv_pair_err_text(err);
+    }
+    switch (why) {
+    case RCNODE_ARMWHY_STOP:
+    case RCNODE_ARMWHY_NO_IOMCU:
+    case RCNODE_ARMWHY_ROLES:
+    case RCNODE_ARMWHY_NACK:
+        return arm_why_text(why);
+    default:
+        /* The other reasons' texts ask for the next ARM, which an error
+         * refuses: it latched the panel's STOP (error_sites_remote()). */
+        return srv_pair_err_text(err);
+    }
 }
 
 ui_text_id_t srv_pair_why_text_arm(pair_why_t why, uint8_t arm_why)

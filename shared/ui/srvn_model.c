@@ -284,6 +284,10 @@ const char *srvn_why_text(srvn_why_t why, unsigned k, const srv_view_t *v,
     return buf;
 }
 
+/** @brief Bytes of a reason's words: 58 cells of the table, every one of
+ *         them 2 bytes at most, and the end. */
+#define SRVN_REASON_MAX (2u * 58u + 1u)
+
 /**
  * @brief A node's reason (RCNODE_SOY_* and RCNODE_SPY_*'s first four
  *        share their values) in words.
@@ -307,7 +311,12 @@ static const char *soy_text(uint8_t why)
     case RCNODE_SOY_THR_AGED:
     case RCNODE_SOY_THR_FIRST: return TR(SVN_R_THR_0);
     case RCNODE_SOY_GRANT:    return TR(SVN_R_GRANT);
-    default:                  return "?";
+    case RCNODE_SOY_NO_CRIT:  return TR(SVN_R_NO_CRIT);
+    default: {
+        static char other[SRVN_REASON_MAX];
+        snprintf(other, sizeof(other), TR(SVN_R_OTHER), (unsigned)why);
+        return other;
+    }
     }
 }
 
@@ -322,6 +331,7 @@ static const char *op_name(uint8_t op)
     case RCNODE_OP_SRV_PEAKS:  return TR(SVN_OP_PEAKS);
     case RCNODE_OP_SRV_CMD:    return TR(SVN_OP_CMD);
     case RCNODE_OP_SRV_THR:    return TR(SVN_OP_THR);
+    case RCNODE_OP_SRV_TRIP:   return TR(SVN_OP_TRIP);
     default:                   return "?";
     }
 }
@@ -343,7 +353,7 @@ size_t srvn_op_text(const rcnode_srv_win_t *w, char *buf, size_t n)
         return 0u;
     }
     buf[0] = '\0';
-    char why[40];
+    char why[SRVN_REASON_MAX];
     switch (w->op_res) {
     case RCNODE_SOR_REFUSED:
         return refused(op_name(w->op), soy_text(w->op_why), buf, n);
@@ -377,7 +387,7 @@ size_t srvn_pw_text(const rcnode_srv_pw_t *p, char *buf, size_t n)
         return 0u;
     }
     buf[0] = '\0';
-    char what[24], why[40];
+    char what[24], why[SRVN_REASON_MAX];
     const uint16_t t = (uint16_t)(p->what & (RCNODE_SPT_RAIL | RCNODE_SPT_PORTS));
     if ((t & RCNODE_SPT_RAIL) != 0u) {
         snprintf(what, sizeof(what), "%s", TR(SVN_OP_RAIL));

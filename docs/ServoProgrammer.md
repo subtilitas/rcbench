@@ -37,7 +37,7 @@ before a write is relied on.
 ## Constraints
 
 - The IOmcu runs protocol 4.13 or later. With an older one the overlay
-  says `Unavailable: the IOmcu has no programming port.` and
+  says `This IOmcu cannot program a servo yet.` and
   `Update the IOmcu to version 0.17.0 or later.`, and every control is
   off; the home tag returns to the hub.
 - **LEAVE** with its wait needs protocol 4.15 on the IOmcu. An older
@@ -67,7 +67,7 @@ before a write is relied on.
   is held, from **CONNECT** until it reports PWM, no screen switches the bench to ARMED:
   **ARM** on SERVO's other screens and on MOTOR & ESC is drawn disabled; a press on it arms
   nothing and shows the alert
-  `Cannot switch to ARMED: a port is in use by the servo programmer.`. A
+  `Cannot switch to ARMED: the servo programmer holds a port. Open it on SERVO, tap LEAVE.`. A
   run of the ESC stick programmer does not start and says
   `Servo programmer is using a port. Tap LEAVE on SERVO first.` An arm that
   reaches the bench another way is refused with the same alert. **DISARM**
@@ -130,10 +130,10 @@ the accent, and the line under the two names the reason:
 
 | Line | Condition |
 | --- | --- |
-| `LOCKED: SERVO PROGRAMMING USES THE PORT` | the programmer has the port |
-| `LOCKED WHILE ARMED OR A TEST OR SWEEP RUNS` | the bench is ARMED or asked to arm, or a sweep or a test runs |
+| `SERVO PROGRAMMING HOLDS THE PORT: LEAVE IT FIRST` | the programmer has the port |
+| `LOCKED: DISARM, OR WAIT FOR THE TEST OR SWEEP TO END` | the bench is ARMED or asked to arm, or a sweep or a test runs |
 | `SERVO TESTER DRIVES PROG PORT 3` | another port's entry: the tester drives port 3 |
-| `PORT PWM NEEDS PROG PORT AS THE TESTER'S TARGET` | **PORT PWM** on an entry whose port is not the target |
+| `PORT PWM: CHOOSE A PROG PORT WITH PORT ON SERVO FIRST` | **PORT PWM** on an entry whose port is not the target |
 
 The PORT button on the right card opens no list while the bench is ARMED
 or asked to arm, or the programmer has the port; the alert band names the
@@ -184,7 +184,7 @@ as the PROG PORT entries of **OUTPUTS**, and persists across restarts.
   `Update the IOmcu to protocol 4.48 or later to choose a port.`
 - The list does not open while ARMED or asked to arm, during a test, a
   sweep or a limit run, or while a programmer holds a port. The state line
-  then says why: `LOCKED WHILE ARMED OR A TEST OR SWEEP RUNS`.
+  then says why: `LOCKED: DISARM, OR WAIT FOR THE TEST OR SWEEP TO END`.
 - While J2-4 carries a PWM output, the J1-1 entry reads
   `J1-1 SHARES PWM SLICE 0 WITH J2-4 (GPIO 1)` and is not taken;
   on V1 GPIO 0 is J1-2, and the line names it.
@@ -261,17 +261,17 @@ every other SERVO screen opens KST again until **LEAVE**.
 
 | **CONNECT** ends with | Meaning |
 | --- | --- |
-| `No pin assigned to the programming port. Nothing sent.` | the IOmcu has no pin for the port at the start of the session |
+| `This PROG PORT has no pin: give it one on OUTPUTS.` | the IOmcu has no pin for the port at the start of the session |
 | `PROG PORT 1 HAS NO PIN: SET ONE ON OUTPUTS`, on the press | the port has no pin, or a slot of OUTPUTS holds it; **CONNECT** is grey and the READY card's PORT row red with `PORT WITHOUT A PIN` |
-| `This programming port does not exist on the IOmcu.` | the IOmcu has fewer ports than the one asked for |
+| `The IOmcu does not have this port: tap PORT and pick another one.` | the IOmcu has fewer ports than the one asked for |
 | `Programming voltage or current exceeds the SUPPLY limits.` and `Lower the value under MORE, or raise the limit. Nothing was applied.` | PROGRAMMING VOLTAGE is above the SUPPLY screen's voltage limit, or CURRENT LIMIT above its current limit; nothing is sent |
 | `Tap DISARM first. The port cannot be taken over while ARMED.` | the bench is ARMED or asked to arm; the IOmcu refuses the same on its own with `Port busy. Try again.` |
-| `The supply cannot provide this voltage or current limit.` | the voltage is above 8.4V, the current limit outside 50 to 3000mA, or the voltage the session runs at less than 0.7V under the input voltage of the PD mini; the supply is not changed |
-| `Supply below 4.8V. Programming requires at least 4.8V.` | the programming voltage, or the voltage of an output that is on, is under 4.8V; the supply is not changed. With an output that is on and set under 4.8V the panel sends nothing to the IOmcu |
+| `The supply cannot give this voltage or current: lower the value under MORE.` | the voltage is above 8.4V, the current limit outside 50 to 3000mA, or the voltage the session runs at less than 0.7V under the input voltage of the PD mini; the supply is not changed |
+| `The supply is below 4.8V, too low to program: set 4.8V or more.` | the programming voltage, or the voltage of an output that is on, is under 4.8V; the supply is not changed. With an output that is on and set under 4.8V the panel sends nothing to the IOmcu |
 | `The supply did not switch within 3000ms. Check the supply.` | the PD mini did not read as asked; the port is back in PWM, and an output this **CONNECT** switched on is off again |
-| `The IOmcu refused: its failsafe is latched. Press STOP, then hold it 2s to clear it.` | the link was silent for 200ms and the failsafe latched (FAULT 01). A write of CLEAR lifts it, and the panel writes it in four places ([Arm latch](Safety.md#arm-latch)); STOP's reset is the one this screen has. An IOmcu restart can leave FAULT 01 latched |
-| `The servo node's IOmcu refused: its failsafe is latched. Hold ARM on LIVE, then DISARM, to clear it.` | the port is one of the servo node's, and the node's IOmcu has its failsafe latched or does not trust its heartbeat. The node writes CLEAR with an ARM alone; STOP's reset clears the bench's own IOmcu. The band's FAULT chip shows the bench's IOmcu, not the node's |
-| `The IOmcu refused: no heartbeat (FAULT 10). Check the stop button and the heartbeat wire.` | the IOmcu does not trust the heartbeat (the band shows FAULT 10). It clears when the heartbeat line edges again, not by STOP |
+| `The IOmcu is still stopped from before: press STOP, then hold it 2s.` | the link was silent for 200ms and the failsafe latched (FAULT 01). A write of CLEAR lifts it, and the panel writes it in four places ([Arm latch](Safety.md#arm-latch)); STOP's reset is the one this screen has. An IOmcu restart can leave FAULT 01 latched |
+| `The servo node's IOmcu is still stopped from before: hold ARM on LIVE, then tap DISARM.` | the port is one of the servo node's, and the node's IOmcu has its failsafe latched or does not trust its heartbeat. The node writes CLEAR with an ARM alone; STOP's reset clears the bench's own IOmcu. While the session holds the port the panel refuses ARM, and the line reads `The servo node's IOmcu is still stopped: tap LEAVE first, then hold ARM on LIVE, then tap DISARM.`; on the ESC WIRE and YGE pages `The node's IOmcu is still stopped: tap BACK or PIN BACK, hold ARM on LIVE, then tap DISARM.` The band's FAULT chip shows the bench's IOmcu, not the node's |
+| `The IOmcu gets no heartbeat (FAULT 10): check the stop button and the heartbeat wire.` | the IOmcu does not trust the heartbeat (the band shows FAULT 10). It clears when the heartbeat line edges again, not by STOP |
 
 ![A port without a pin](img/servo-kst-nopin.png)
 
@@ -326,10 +326,9 @@ a PD mini, the note again.
 
 **ABORT**, **STOP**, an arm or a change of **SERVO TESTER** in the 1000ms
 off ends **CONNECT** there: no entry follows, and the output stays off.
-**ABORT** says `The supply cycle was stopped. The PD mini output stays off.`,
-on the carrier's ports `The supply cycle was stopped. PROG 5V stays off.`, on
-a servo node's port `The supply cycle was stopped. The servo node's rail
-stays off.`;
+**ABORT** says `The supply cycle was stopped and the PD mini is off: switch it on on SUPPLY.`,
+on the carrier's ports `The supply cycle was stopped and PROG 5V is off: tap CONNECT to switch it on again.`, on
+a servo node's port `The supply cycle was stopped and the servo node's rail is off: tap CONNECT again.`;
 **STOP** says its own line. **OUTPUT OFF**, **PROG 5V OFF** or a servo node's
 **OFF** at any time of **CONNECT** ends it the same way: `The supply was
 switched off after CONNECT and stays off. Connect again.` A link lost in the
@@ -538,7 +537,7 @@ colour.
 
 The IOmcu compares the image with the layout of the known servo, its
 fingerprint. An image that fails is shown and never written: the edit rows
-and **WRITE n VALUES** are off and take no tap, the tab keeps `Read only. This servo type is unknown.`, and **RELEASE PAIRING** is refused. **READ ALL**, a save to a file and
+and **WRITE n VALUES** are off and take no tap, the tab keeps `Read only: the bench does not know this servo type.`, and **RELEASE PAIRING** is refused. **READ ALL**, a save to a file and
 **VERIFY** work. A file is not loaded.
 
 ![A servo that fails the fingerprint](img/servo-kst-readonly.png)
@@ -801,7 +800,7 @@ edited value is marked on its tab, and [LEAVE](#leaving) lists them.
 1. The first write of a session saves the servo's values to
    [a new file on the card](#the-backup-before-the-first-write). A card
    that is mounted and does not take the file ends the write. With no card
-   mounted the SERVO tab says `No card. No backup file will be saved.`
+   mounted the SERVO tab says `No card, so no backup file. Insert a card to get one.`
    while edits wait, and the write goes without a file. At the press the
    panel asks a mounted card whether it answers, one SEND_STATUS (CMD13)
    command, and sends nothing with no card mounted; with no card found it
@@ -814,7 +813,7 @@ edited value is marked on its tab, and [LEAVE](#leaving) lists them.
 2. The panel records the image the servo holds, the image the write is to
    leave and the port: with a card in `BENCH/KST/CONF/KST.TXT`, without one in
    memory. With a card that takes no file within 3s the write
-   is not sent: `Could not save the file to the card. Nothing was written to the servo.`
+   is not sent: `The card did not take the file, nothing written to the servo. Check the card.`
 3. The panel sends the target image. The IOmcu checks it against the
    same limits, plans the register writes and runs them.
 4. Every register written is read back. If a write does not take, the
@@ -835,7 +834,7 @@ refusal:
 | --- | --- |
 | the gate is shut | `Writing closed before the write went out. Hold the button 2s again.` |
 | the port reads PWM, or another port is held | `No servo connected. CONNECT first.` |
-| the port reports an operation running, or its status is not read yet | `Another operation is running.` |
+| the port reports an operation running, or its status is not read yet | `Another step is still running: wait for its end.` |
 | the bench is ARMED | `Tap DISARM first. The port cannot be taken over while ARMED.` |
 
 A **STOP** ends the write at once, as in [Stops and losses](#stops-and-losses).
@@ -856,14 +855,14 @@ written; register 1D is written by **RELEASE PAIRING** only.
 
 | Message | The servo |
 | --- | --- |
-| `These values cannot be written in a safe order.` | holds what it held; nothing was sent |
-| `Too many changes to plan at once. Nothing written.` `Split the changes. Write fewer values at a time.` | holds what it held; nothing was sent. The planner stops after 216,000 units of work without a verdict. The session goes on and the pending values stay |
-| `Write failed. No values were left partly written.` | holds what it held |
-| `Write failed. The previous value was restored.` | holds what it held |
+| `There is no safe order to write these values: write fewer at a time.` | holds what it held; nothing was sent |
+| `Too many changes at once, nothing written: change fewer values, then write again.` `Split the changes. Write fewer values at a time.` | holds what it held; nothing was sent. The planner stops after 216,000 units of work without a verdict. The session goes on and the pending values stay |
+| `Writing failed, the servo keeps its old values: check the plug, then write again.` | holds what it held |
+| `Writing failed and the old value is back: check the plug, then write again.` | holds what it held |
 | `Write failed. Earlier writes remain. Tap READ ALL.` | holds the registers written before the one that failed, and the old value in the others. The second line names the register and the count of writes done. **READ ALL** comes before the next write |
 | `Write failed and could not be undone.` | is in doubt: [restore](#an-interrupted-write) |
 | `A register changed without being written.` | is in doubt |
-| `Servo settings do not match the expected values.` | is in doubt |
+| `The servo does not hold the values written: read it again, then write again.` | is in doubt |
 
 A message about a failed write names the register and the count of writes
 done: `Register 03. 1 write completed.`
@@ -891,7 +890,7 @@ the node's then. The record counts for that node alone; one without `addr=` for 
 servo node. A record of version 2 or 1 does not say whose
 port it is: it counts for the bench's port of that number, and for the servo node's port
 that drives the GPIO in `pin=`. A file whose check fails is not
-used: `Cannot read KST.TXT on the card. The file will not be used.` The name `KST`
+used: `KST.TXT on the card does not read, so the panel leaves it aside. Delete it on a computer.` The name `KST`
 is the record's: no servo file takes it, and the list of files leaves it
 out.
 
@@ -979,12 +978,12 @@ loaded; a line that names it shows its start, `..` and its end, 16 characters.
 | Result | Shown |
 | --- | --- |
 | Saved | `Servo settings saved to the card: WING-R.` |
-| A full stop at the start or the end, or a reserved name: `KST`, `CON`, `PRN`, `AUX`, `NUL`, `COM1` to `COM9`, `LPT1` to `LPT9`, alone or in front of a full stop | the keyboard stays open under `INVALID NAME`; `Invalid name: reserved name, or a dot at the start or end.` |
-| A file has the name | the keyboard stays open under `NAME IN USE. CHOOSE ANOTHER.`; `This file name is already in use. No file was replaced.` |
-| No card | `No card. Nothing saved or written to the servo.` |
-| Card full, or `KST001` to `KST999` all taken at the backup before a write | `Card full. Nothing saved or written to the servo.` |
-| The card is write protected, or `BENCH`, `BENCH/KST` or `BENCH/KST/CONF` on the card is a file and no folder | `Cannot save: card write-protected, or BENCH/KST/CONF is not a folder.` |
-| The card fails the write of the file, or does not answer within 5s | `Card write error. Nothing was written to the servo.` |
+| A full stop at the start or the end, or a reserved name: `KST`, `CON`, `PRN`, `AUX`, `NUL`, `COM1` to `COM9`, `LPT1` to `LPT9`, alone or in front of a full stop | the keyboard stays open under `INVALID NAME`; `This name is reserved, or has a dot at the start or end: type another one.` |
+| A file has the name | the keyboard stays open under `NAME IN USE. CHOOSE ANOTHER.`; `A file has this name already, and it stays: type another one.` |
+| No card | `No card, nothing written to the servo. Insert a card.` |
+| Card full, or `KST001` to `KST999` all taken at the backup before a write | `The card is full, nothing written to the servo. Delete files on it.` |
+| The card is write protected, or `BENCH`, `BENCH/KST` or `BENCH/KST/CONF` on the card is a file and no folder | `Not saved: take off the card's write protection. If it stays, check BENCH/KST/CONF on a computer.` |
+| The card fails the write of the file, or does not answer within 5s | `The card did not take the file, nothing written to the servo. Insert it again.` |
 
 ![A name that exists](img/servo-kst-name-exists.png)
 ![A name that is not allowed](img/servo-kst-name-bad.png)
@@ -1023,12 +1022,12 @@ without first saving a file.
 #### Without a card
 
 With no card mounted the write, the restore and the pairing release are
-not blocked. While edits wait, the SERVO tab shows `No card. No backup file will be saved.` in the warning colour, and the 2s hold on **WRITE n
+not blocked. While edits wait, the SERVO tab shows `No card, so no backup file. Insert a card to get one.` in the warning colour, and the 2s hold on **WRITE n
 VALUES** sends the write without a file. The page whose hold sends a
 restore or a pairing release carries three more lines:
 
 ```
-No card. No backup file will be saved.
+No card, so no backup file. Insert a card to get one.
 The backup exists only in the bench's memory. Ending the session or losing power clears it.
 ```
 
@@ -1037,7 +1036,7 @@ hold released before 2s sends nothing.
 
 ![Edited values with no card](img/servo-kst-write-nocard.png)
 
-After such a write the SERVO tab shows `No card, no backup file. Restore is available only within this session.` in place of the file's name. The only copy of the servo as
+After such a write the SERVO tab shows `No card, so no backup file: RESTORE works in this session only. Insert a card for a file.` in place of the file's name. The only copy of the servo as
 found is the session's backup in the IOmcu: **LEAVE**, a restart of
 the IOmcu and a power loss of the bench end it, and the values the
 servo held before the write are then not recoverable from the bench.
@@ -1053,9 +1052,9 @@ servo held before the write are then not recoverable from the bench.
 | A save through **FILES** after a write without a card | saves the servo as it stands; it does not count as the backup file |
 | The card leaves the slot while a restore or release page that promises the file is open | the hold sends nothing and the page comes back with the three lines; its own hold of 2s sends the operation |
 | The card leaves the slot during the 2s hold on **WRITE n VALUES**, on the tab or in the footer | nothing is written and the edits stay; the band says `Card removed. Hold again to write without a backup.` The next 2s hold, its press without a card, writes without a file |
-| No card at the press on **WRITE n VALUES** | the SERVO tab says `No card. No backup file will be saved.` and the 2s hold writes without a file |
+| No card at the press on **WRITE n VALUES** | the SERVO tab says `No card, so no backup file. Insert a card to get one.` and the 2s hold writes without a file |
 | The card leaves the slot after the backup file is saved | later writes of the session are sent; the record of the write is kept in memory |
-| **FILES**, save and load without a card | refused: `No card. Nothing saved or written to the servo.` |
+| **FILES**, save and load without a card | refused: `No card, nothing written to the servo. Insert a card.` |
 | A card put in, taken out or swapped after the panel started | the panel looks at the slot when the programmer opens, at each **CONNECT** and at each tap on **READ ALL**, **FILES**, **RESTORE**, **MORE** and at each press on **WRITE n VALUES**: a card put in or swapped is mounted, and one taken out is let go. The look at a mounted card is one SEND_STATUS (CMD13) command. A file request (list, load, save) runs on the card it was asked of; with another card mounted in its place by then, it finds no card. The record of a write goes to the card whose record the programmer read last, never to one mounted in its place before the next look reads that card's record. The tap that finds a new card still reads the card state from before; the next one has it, and an open restore or release page changes to the page with the file |
 
 A card that cannot be mounted is treated as absent. Writing, restoring
@@ -1066,10 +1065,10 @@ lines name what the panel found in place of `No card`
 
 | Where | Card is neither FAT32 nor exFAT (FAT: file allocation table; exFAT: extended FAT): NTFS (New Technology File System), a GPT (GUID partition table) or not formatted | Card that cannot be read |
 | --- | --- | --- |
-| The SERVO tab with edits, and the page of a restore or a release | `Card is not FAT32 or exFAT. No backup file will be saved.` | `Cannot read the card. No backup file will be saved.` |
-| The page of a restore or a release, backup file saved | `Card is not FAT32 or exFAT. The previous settings are kept in RAM only.` | `Cannot read the card. The previous settings are kept in RAM only.` |
-| The SERVO tab | `Card is not FAT32 or exFAT. No backup file. Restore is available only within this session.` | `Cannot read the card. No backup file. Restore is available only within this session.` |
-| **FILES** | `Card is not FAT32 or exFAT. Nothing saved or written to the servo.` | `Cannot read the card. Nothing saved or written to the servo.` |
+| The SERVO tab with edits, and the page of a restore or a release | `The card is not FAT32 or exFAT, so no backup file. Use another card.` | `The card does not read, so no backup file. Insert it again.` |
+| The page of a restore or a release, backup file saved | `The card is not FAT32 or exFAT: the old settings are kept in the panel only. Use another card.` | `The card does not read: the old settings are kept in the panel only. Insert it again.` |
+| The SERVO tab | `The card is not FAT32 or exFAT: RESTORE works in this session only. Use another card.` | `The card does not read: RESTORE works in this session only. Insert it again.` |
+| **FILES** | `The card is not FAT32 or exFAT, nothing written to the servo. Use another card.` | `The card does not read, nothing written to the servo. Insert it again.` |
 
 ### Loading
 
@@ -1085,16 +1084,16 @@ counts them, and nothing reaches the servo before its 2s hold.
 | Edited, with a type line and no checksum line | the same, and `Edited file: 27 of 27 values, checked as manual entries.` |
 | Edited, without a type line | the same, and `Edited file, no servo type: 27 of 27 values, checked as manual entries.` |
 | Holds the servo's editable values | `KST001 matches the servo settings. Nothing to write.` |
-| Of another type than the one set on **TYPE** | `File is V8, TYPE is V6. Not loaded.` |
+| Of another type than the one set on **TYPE** | `The file is for V8, TYPE says V6: choose another file, or correct TYPE.` |
 | Tapped with no type set | the list `SELECT SERVO TYPE BEFORE LOADING`; the load follows the choice. The model's own refusal reads `Set the servo TYPE first: V6 or V8, as the servo's label states.` |
-| Checksum line present and wrong | `File damaged: checksum mismatch. Not loaded.` `Without the checksum line, it is treated as an edited file.` |
-| Not a servo file | `Not a servo settings file. Not loaded.` |
-| A line that does not read | `Cannot read line 12. File not loaded.` |
-| Written by a later format version | `This file needs a newer bench version. Not loaded.` |
-| A value outside its hard limit | `Line 9: MAX. DUTY is outside its allowed range. Not loaded.` |
-| Values that break a hard limit together | `File not loaded. It fails a limit check:` and the limit's line |
-| The card does not read, or does not answer within 5s | `Cannot read the card.` |
-| No servo file on the card | `No servo files on the card.` |
+| Checksum line present and wrong | `The file is damaged or was changed: choose another one.` `Without the checksum line, it is treated as an edited file.` |
+| Not a servo file | `This is no servo settings file: choose another one.` |
+| A line that does not read | `Line 12 of the file does not read: choose another file.` |
+| Written by a later format version | `A newer bench wrote this file: update the panel to load it.` |
+| A value outside its hard limit | `Not loaded, line 9: MAX. DUTY is out of its range. Correct it, or choose another file.` |
+| Values that break a hard limit together | `Not loaded. Correct this value in the file, or choose another file:` and the limit's line |
+| The card does not read, or does not answer within 5s | `The card does not read: insert it again.` |
+| No servo file on the card | `No servo files on the card: save one first.` |
 
 ![A file of the other type](img/servo-kst-file-type.png)
 ![A damaged file](img/servo-kst-file-damaged.png)
@@ -1263,7 +1262,7 @@ write does the same. On the rbmod carrier, the programming ports' fixed
 therefore searches the servo with the new values in effect. Without
 either controllable supply, SEARCH + PROGRAM and SERVO PULSES at
 1000-2000 are unavailable. LIMIT RUN's left card says
-`PROGRAMMING: NO PD MINI TO SWITCH THE SERVO OFF AND ON`, and the run
+`NO PD MINI TO SWITCH THE SERVO: SET ONE UP ON SUPPLY`, and the run
 only reads the servo and searches. The report gives the value of 20k_sel
 as read; it does not identify the servo type.
 
@@ -1443,7 +1442,7 @@ shown. The wait a servo needs is not measured.
 
 | During the wait | Effect |
 | --- | --- |
-| **ABORT** | the port stays in programming mode with the session as it was; `Leaving was interrupted before the waiting time ended.`; **LEAVE** is taken again at once |
+| **ABORT** | the port stays in programming mode with the session as it was; `LEAVE was interrupted before its wait ended: check the servo before you use it.`; **LEAVE** is taken again at once |
 | **STOP** or a switch of the bench to SAFE, no controllable servo supply | the same line; the port stays in programming mode and asks for **READ ALL** |
 | The servo supply reports off or is switched off: **STOP** with a controllable supply, or the supply's own protection | the same line; the supply stays off for 1000ms, then the port is in PWM |
 | The link goes | as [a loss of the link](#stops-and-losses) |
@@ -1454,9 +1453,9 @@ written values act from this power-up.
 
 | During the wait after the power cycle | Effect |
 | --- | --- |
-| **ABORT** | the port stays in programming mode with the line low and the output on; `Leaving was interrupted before the waiting time ended.` The servo is out of programming mode and the session holds no servo; **LEAVE** is taken again at once and leaves without a second cycle, after **WAIT BEFORE PWM** |
+| **ABORT** | the port stays in programming mode with the line low and the output on; `LEAVE was interrupted before its wait ended: check the servo before you use it.` The servo is out of programming mode and the session holds no servo; **LEAVE** is taken again at once and leaves without a second cycle, after **WAIT BEFORE PWM** |
 | **STOP** | the port releases the pin and is in PWM; the output is off; the STOP line |
-| The supply's output reads off or is switched off | the port is in PWM at once; `The supply cycle was stopped. The PD mini output stays off.`, with PROG 5V or the servo node's rail named where the port runs from it |
+| The supply's output reads off or is switched off | the port is in PWM at once; `The supply cycle was stopped and the PD mini is off: switch it on on SUPPLY.`, with PROG 5V or the servo node's rail named where the port runs from it |
 | The link goes | the port is in PWM, the output off |
 
 ### A port that is not left
@@ -1467,7 +1466,7 @@ write left in doubt.
 | The port | A controllable servo supply is available | Line | Way out |
 | --- | --- | --- | --- |
 | asks for a read after a stop or an abort | yes | `Read the servo settings first. Tap READ ALL.` | **READ ALL**, then **LEAVE**; or **STOP**, which switches the supply off |
-| holds a servo in doubt | yes | `Servo state uncertain. The session stays open. Use RESTORE first.` and `STOP ends the session and switches the supply off.` | **RESTORE**, then **LEAVE**; or **STOP** |
+| holds a servo in doubt | yes | `What the servo holds is not certain, so the port stays held. Use RESTORE first.` and `STOP ends the session and switches the supply off.` | **RESTORE**, then **LEAVE**; or **STOP** |
 | either | no | `The port is back in tester mode.` and `The session state was uncertain. PWM starts without a delay.` | none needed: the port is in PWM |
 
 Without a controllable servo supply, **STOP** cannot switch the servo
@@ -1483,7 +1482,7 @@ Link versions 4.13 and 4.14 have no LEAVE. The panel sends none to them.
 
 | A PD mini answers | The panel | Lines |
 | --- | --- | --- |
-| no | sends POWER_CYCLED, which changes the port's state only; the port is in PWM without a wait | `The port is back in tester mode.` and `IOmcu firmware older than 0.17.0. PWM starts without a delay.` |
+| no | sends POWER_CYCLED, which changes the port's state only; the port is in PWM without a wait | `The port is back in tester mode.` and `PWM starts without a wait: update the IOmcu (0.17.0) to get one.` |
 | yes | sends nothing: both operations these versions have for the step cycle the supply. The session stays | `Leaving with a PD mini requires IOmcu firmware 0.17.0 or later.` and `STOP ends the session and switches the supply off.` |
 
 With a PD mini on such an IOmcu, **STOP** or the supply's output
@@ -1497,25 +1496,25 @@ sends such an IOmcu the cycle without it: the port is in PWM 1000ms after
 the supply reads on, whatever **WAIT BEFORE PWM** holds. With **WAIT
 BEFORE PWM** above 0 the message after it reads
 `Supply switched off for 1s, then on. The written values take effect.` and
-`This IOmcu firmware applies no WAIT BEFORE PWM after the cycle.` With
+`WAIT BEFORE PWM did not act: update the IOmcu to use it.` With
 0ms it is the message of a 4.30 IOmcu.
 
 ## Stops and losses
 
 | Event | Effect |
 | --- | --- |
-| **STOP**, a latched stop of the bench | the running operation ends after the frame on the wire, at most 12ms; the write gate shuts; `STOP: the operation was aborted.`; the port asks for **READ ALL** before anything else. The controllable servo supply (PD mini or carrier 5V) is switched off; the port returns to PWM 1000ms after the supply reports off |
+| **STOP**, a latched stop of the bench | the running operation ends after the frame on the wire, at most 12ms; the write gate shuts; `Stopped: press STOP, then hold it 2s. Then CONNECT, or READ ALL if the port is still held.`; the port asks for **READ ALL** before anything else. The controllable servo supply (PD mini or carrier 5V) is switched off; the port returns to PWM 1000ms after the supply reports off |
 | **ABORT** | the same, without the latch |
 | The link goes | the write gate shuts, open pages close; a write under way is [interrupted](#an-interrupted-write) |
-| An error of the bench ([Safety, Errors](Safety.md#errors)), or an operation that ends in a fault of the servo or the wire: no servo, a failed read, a servo that changed, a write that failed, was rolled back or torn, a verify that differs, a driver fault | a write under way ends first, with its read-backs: the IOmcu keeps the supply on until then and 150ms after, 10,000ms at most; the full read after it is cut. Then the controllable servo supply goes off; the port detects this and keeps it off for 1000ms and is in PWM again: `The port ended the session: power off or restart.` An IOmcu older than link 4.31 keeps the supply on ([A programming port's supply](Safety.md#a-programming-ports-supply)) |
+| An error of the bench ([Safety, Errors](Safety.md#errors)), or an operation that ends in a fault of the servo or the wire: no servo, a failed read, a servo that changed, a write that failed, was rolled back or torn, a verify that differs, a driver fault | a write under way ends first, with its read-backs: the IOmcu keeps the supply on until then and 150ms after, 10,000ms at most; the full read after it is cut. Then the controllable servo supply goes off; the port detects this and keeps it off for 1000ms and is in PWM again: `The programming ended, the supply went off or the IOmcu restarted.` An IOmcu older than link 4.31 keeps the supply on ([A programming port's supply](Safety.md#a-programming-ports-supply)) |
 | The IOmcu starts again | its session and backup are gone; `IOmcu restarted. CONNECT, then READ ALL.` and `Switch the servo supply off and on first.`: the port is in PWM, and the servo was not led out of programming mode |
-| The port reads PWM with a servo read, a write done or a read asked for, and no command of the programmer put it there | the servo's values and the backup are gone on the panel; `The port ended the session: power off or restart.` and `Switch the servo supply off and on, then CONNECT.` An operation that ended in the same reading keeps its own line |
+| The port reads PWM with a servo read, a write done or a read asked for, and no command of the programmer put it there | the servo's values and the backup are gone on the panel; `The programming ended, the supply went off or the IOmcu restarted.` and `Switch the servo supply off and on, then CONNECT.` An operation that ended in the same reading keeps its own line |
 | The panel's control task takes no command for 2s | nothing is sent; `No result from the IOmcu. Tap READ ALL.` The command is withdrawn: the control task drops it when it leaves the queue, however late |
 | The IOmcu refuses an exchange of an operation it has taken | the line of the refusal; the values on the panel are not edited, saved or written before a **READ ALL** that ends |
 | 3 exchanges with the IOmcu in a row stay unanswered | `No response from the IOmcu. Tap READ ALL.`; after a read or a verify the values on the panel are not edited, saved or written before a **READ ALL** that ends |
 | No result of an operation for 30s, counted from the last time the port reported the operation running or planning, or for 120s from its start however long the port reports it running | the operation is aborted; `No result from the IOmcu. Tap READ ALL.`; the values on the panel are not edited, saved or written before a **READ ALL** that ends; a write is [interrupted](#an-interrupted-write) |
 | The result of an operation the programmer has stopped waiting for arrives | it ends no other operation: an outcome counts for the request whose number it carries. **ABORT** reaches an operation the port still reports running |
-| The IOmcu reports a result, a refusal or an outcome this panel has no line for | `The IOmcu reports code 255. This panel does not recognise it.`, with the code's number; a result is handled as a failed operation |
+| The IOmcu reports a result, a refusal or an outcome this panel has no line for | `This panel does not know the IOmcu's answer: update the panel (code 255).`, with the code's number; a result is handled as a failed operation |
 
 Every refusal of the port and every result of the session has its own
 line. [The link page](LinkKST.md) lists the codes.
@@ -1587,7 +1586,7 @@ line. [The link page](LinkKST.md) lists the codes.
 - The error code the card's file system gives for a write-protected card
   is not known. A code other than read-only file system, access denied
   and operation not permitted shows `Card write error.` in place of
-  `Cannot save: card write-protected, or BENCH/KST/CONF is not a folder.`
+  `Not saved: take off the card's write protection. If it stays, check BENCH/KST/CONF on a computer.`
 - The proposed names end at `KST999`. With that name taken the next free
   number is proposed, and the highest number is then not the latest file.
 - A page behind the first 64 files reads the directory once more per 64
@@ -1611,7 +1610,7 @@ line. [The link page](LinkKST.md) lists the codes.
 - A mounted card that does not take the record stops every write: a card
   taken out after the mount, a write-protected card, or a card on which
   `BENCH/KST/CONF/KST.TXT` or `BENCH/KST/CONF/KST.NEW` is a folder, or a
-  level of `BENCH/KST/CONF` is a file. Each attempt ends with `Could not save the file to the card. Nothing was written to the servo.` The panel keeps such a
+  level of `BENCH/KST/CONF` is a file. Each attempt ends with `The card did not take the file, nothing written to the servo. Check the card.` The panel keeps such a
   card mounted, except a card taken out, which the next look at the slot
   lets go ([Screens](Screens.md#the-sd-cards-format)). A panel started without a card holds the record in
   memory and writes.
