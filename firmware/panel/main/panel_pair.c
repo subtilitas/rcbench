@@ -25,10 +25,14 @@
 #include "outputs.h"
 #include "panel.h"
 #include "panel_band.h"
+#include "panel_bench.h"
+#include "panel_cmd.h"
 #include "panel_rio_prog.h"
+#include "panel_services.h"
 #include "panel_srv.h"
 #include "srv_accept.h"
 #include "srv_pair.h"
+#include "ui_screen.h"
 #include "ui_text.h"
 
 /** @brief The console lines' tag. */

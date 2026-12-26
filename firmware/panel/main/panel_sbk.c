@@ -29,7 +29,8 @@
 
 #include "card_tree.h"
 #include "esp_log.h"
-#include "panel.h"
+#include "panel_files.h"
+#include "panel_log.h"
 #include "sbk_ctl.h"
 #include "settings_backup.h"
 #include "storage.h"

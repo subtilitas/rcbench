@@ -27,7 +27,9 @@
 #include "log_name.h"
 #include "log_take.h"
 #include "motor_screen.h"
-#include "panel.h"
+#include "panel_files.h"
+#include "panel_log.h"
+#include "panel_log_rename.h"
 #include "storage.h"
 
 /** @brief The log's tag. */

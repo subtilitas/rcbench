@@ -17,10 +17,11 @@
 #include "esp_log.h"
 #include "freertos/FreeRTOS.h"
 
-#include "panel.h"
 #include "panel_rio.h"
 #include "panel_rio_prog.h"
 #include "panel_srv.h"
+#include "panel_time.h"
+#include "panel_touch.h"
 #include "rcnode.h"
 #include "servo_node_drive.h"
 #include "servo_node_link.h"

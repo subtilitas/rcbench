@@ -51,7 +51,8 @@
  * @dir firmware/panel
  * @brief The panel application on the ESP32-P4: start-up, the control task, the render loop, the logger and the radio services.
  *
- * `panel.h` lists what the files of `main` share. The drivers are the
+ * What a file of `main` shares with the others is in the header of its name;
+ * `panel.h` lists the ones of main.c and names the tasks. The drivers are the
  * components in `firmware/panel/components`.
  */
 

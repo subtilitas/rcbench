@@ -25,9 +25,10 @@
 #include "freertos/queue.h"
 #include "freertos/task.h"
 
-#include "panel.h"
+#include "dial_ctl.h"
 #include "panel_ble.h"
 #include "panel_blec.h"
+#include "settings.h"
 #include "ui_focus.h"
 #include "ui_screen.h"
 #include "ui_text.h"

@@ -171,11 +171,42 @@ void publish_throttle_ramp(void)
 #include "ui_text.h"
 #include "ui_theme.h"
 
-#include "panel_console.h"
+#include "bench_state.h"
+#include "hitec_record.h"
+#include "log_event.h"
 #include "panel.h"
-#include "panel_main.h"
+#include "panel_arm.h"
+#include "panel_art.h"
+#include "panel_bench.h"
+#include "panel_boot.h"
+#include "panel_card.h"
+#include "panel_cmd.h"
+#include "panel_console.h"
+#include "panel_control.h"
+#include "panel_esc.h"
+#include "panel_frame.h"
+#include "panel_hitec.h"
+#include "panel_kst.h"
+#include "panel_link.h"
+#include "panel_log.h"
+#include "panel_log_run.h"
+#include "panel_outputs.h"
+#include "panel_poll.h"
+#include "panel_ports.h"
+#include "panel_render.h"
+#include "panel_samples.h"
+#include "panel_services.h"
+#include "panel_settings.h"
 #include "panel_start.h"
+#include "panel_supply.h"
+#include "panel_supply_ask.h"
+#include "panel_touch.h"
 #include "panel_trial.h"
+#include "panel_yge.h"
+#include "prog_hold.h"
+#include "servo_test_io.h"
+#include "supply.h"
+#include "ui_alert_slot.h"
 
 static const char *TAG = "rcbench";  /**< ESP-IDF log tag. */
 
@@ -253,7 +284,7 @@ uint32_t s_recoveries_total;  /* since boot                       */
  * panel_update.c. */
 /* s_wifi_ok and s_update_back: panel_update.c. */
 
-/* A screen's command (panel_cmd_t): panel.h. */
+/* A screen's command (panel_cmd_t): panel_cmd.h. */
 
 /*
  * What became of the last output-page write.
@@ -317,7 +348,7 @@ QueueHandle_t     s_kst_q;     /**< app_main -> control task */
 QueueHandle_t     s_sample_q;  /**< control task -> app_main */
 /* The supply's samples, one entry each, for the same reason; each with the
  * servo rail's meter and its change count as last decided when the sample
- * was queued (servo_screen_supply_at()): supply_item_t, panel.h. */
+ * was queued (servo_screen_supply_at()): supply_item_t, panel_samples.h. */
 QueueHandle_t     s_supply_q;  /**< control task -> app_main */
 /* The output encoder's readings (servo_test_enc_t), each once. */
 QueueHandle_t     s_enc_q;     /**< control task -> app_main */
@@ -325,7 +356,7 @@ QueueHandle_t     s_win_q;     /**< control task -> app_main */
 QueueHandle_t     s_meter_q;   /**< control task -> app_main */
 SemaphoreHandle_t s_snap_lock;
 
-/* What the screen reads (panel_snap_t, panel.h). */
+/* What the screen reads (panel_snap_t, panel_snap.h). */
 panel_snap_t s_snap;
 
 
@@ -427,17 +458,20 @@ atomic_uint s_supply_trip_ms;
  */
 atomic_uint s_supply_ack;
 /** @brief The PROG 5V box's OFFs, counted as s_supply_offs counts the
- *         supply's (panel.h). */
+ *         supply's (panel_supply_ask.h). */
 atomic_uint s_prog5v_offs;
-/** @brief A PROG 5V OFF asked, as s_supply_off_request is (panel.h). */
+/** @brief A PROG 5V OFF asked, as s_supply_off_request is
+ *         (panel_supply_ask.h). */
 atomic_bool s_prog5v_off_request;
-/** @brief The PROG 5V ONs queued (panel.h). */
+/** @brief The PROG 5V ONs queued (panel_supply_ask.h). */
 atomic_uint s_psup_ons_sent;
-/** @brief The PROG 5V ONs the control task is done with (panel.h). */
+/** @brief The PROG 5V ONs the control task is done with
+ *         (panel_supply_ask.h). */
 atomic_uint s_psup_ons_taken;
-/** @brief The PROG 5V ONs applied, numbered (panel.h). */
+/** @brief The PROG 5V ONs applied, numbered (panel_supply_ask.h). */
 atomic_uint s_psup_gen;
-/** @brief The newest PROG 5V ON a whole frame has seen on (panel.h). */
+/** @brief The newest PROG 5V ON a whole frame has seen on
+ *         (panel_supply_ask.h). */
 atomic_uint s_psup_ack;
 /*
  * Whether the output is on, stored by the control task the moment it
@@ -448,9 +482,10 @@ atomic_uint s_psup_ack;
  * snapshot is a frame old, and an ON queued in this frame is in neither.
  * See supply_live_or_coming().
  */
-/** @brief The ARMs the control task is done with (panel.h). */
+/** @brief The ARMs the control task is done with (panel_cmd.h). */
 atomic_uint s_arms_taken;
-/** @brief A programmer holds a port, for the render side (panel.h). */
+/** @brief A programmer holds a port, for the render side
+ *         (panel_services.h). */
 atomic_bool s_prog_open;
 atomic_bool s_supply_live;
 atomic_uint s_supply_ons_taken;
@@ -499,14 +534,14 @@ atomic_uint           s_drv_gaps;
  * of the events that followed the gap; s_tq_tx.lost_notice is the number of
  * the latest such item, for the check on an arm (touch_loss.h,
  * arm_watch_take_ok()).  s_tq_tx is the control task's alone.  The item is
- * touch_item_t, in panel.h.
+ * touch_item_t, in panel_touch.h.
  */
 atomic_uint        s_tq_published;
 /** @brief s_touch_q's producer: the numbers offered and the last loss
  *         notice's (touch_loss.h); the control task's alone. */
 touch_seq_tx_t     s_tq_tx;
 /** @brief control_pump()'s drains ended, and the last loss notice's number
- *         then (panel.h). */
+ *         then (panel_touch.h). */
 atomic_uint        s_pumps;
 atomic_uint        s_pump_notice;
 
@@ -565,7 +600,7 @@ bool s_pump_live;
 
 /* The control task's side of the run log.  The logger task, which makes
  * every card call, is panel_log.c; the run's kinds, its row and the queue
- * sizes are in panel.h. */
+ * sizes are in panel_log.h. */
 
 /*
  * The run's rows, counted by the task that posts them.

@@ -1,4 +1,4 @@
-/* FreeRTOS's mutex calls panel.h makes: one task, nothing waits.
+/* FreeRTOS's mutex calls panel_snap.h makes: one task, nothing waits.
  * SPDX-License-Identifier: MIT */
 #pragma once
 #include "freertos/FreeRTOS.h"

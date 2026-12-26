@@ -1,127 +1,31 @@
 /**
  * @file panel.h
- * @brief The headers of the files of firmware/panel/main, in one.
+ * @brief The parts nearly every file of firmware/panel/main uses: the clock
+ *        and the snapshot with the band's alerts.
+ *
+ * Every other header here belongs to one file of the same name and holds what
+ * that file defines and another file uses; a file's own state stays static in
+ * that file.  What main.c defines is in panel_snap.h, panel_samples.h,
+ * panel_cmd.h, panel_touch.h, panel_bench.h, panel_outputs.h,
+ * panel_supply_ask.h and panel_log_run.h.  A file includes the headers it
+ * uses.
+ *
+ * Each variable names the task that writes it, the tasks that read it and
+ * what protects it.  The tasks:
+ * - the control task (core 1, panel_control.c);
+ * - the render loop, app_main after bring-up (panel_frame.c).  Bring-up runs
+ *   on the same task before the other tasks start (panel_boot.c);
+ * - the logger task `runlog`, the only one that writes the run log
+ *   (panel_log.c);
+ * - `blec`, the Bluetooth LE (Low Energy) clients (panel_blec.c), and the
+ *   Bluetooth host task (panel_ble.c);
+ * - `rio`, the servo node's IOmcu (panel_rio.c).
+ *
+ * Nothing in shared/ includes these headers.
  *
  * SPDX-License-Identifier: MIT
  */
 #pragma once
 
-#include <stdatomic.h>
-#include <stdbool.h>
-#include <stddef.h>
-#include <stdint.h>
-#include <stdio.h>
-
-#include "art_store.h"
-#include "esp_timer.h"
-#include "freertos/FreeRTOS.h"
-#include "freertos/queue.h"
-#include "freertos/semphr.h"
-
-#include "arming.h"
-#include "bench_loss.h"
-#include "fw_c6.h"
-#include "stop_latch.h"
-#include "bench_state.h"
-#include "dial_ctl.h"
-#include "log_cols.h"
-#include "log_event.h"
-#include "settings.h"
-#include "bind_link.h"
-#include "card_tree.h"
-#include "servo_take.h"
-#include "busfault_screen.h"
-#include "coproc_update_screen.h"
-#include "endpoints_link.h"
-#include "files_screen.h"
-#include "fm_logname.h"
-#include "esc_card.h"
-#include "yge_card.h"
-#include "esc_link.h"
-#include "esc_prog.h"
-#include "yge_link.h"
-#include "rx_link.h"
-#include "rx_pass_link.h"
-#include "rxbus_sbus.h"
-#include "hitec_link.h"
-#include "hitec_prog.h"
-#include "hitec_rx_link.h"
-#include "kst_link.h"
-#include "kst_prog.h"
-#include "link_bringup.h"
-#include "link_host.h"
-#include "link_pages.h"
-#include "link_port.h"
-#include "link_update_host.h"
-#include "log_cadence.h"
-#include "log_take.h"
-#include "log_writer.h"
-#include "log_viewer_screen.h"
-#include "motor_screen.h"
-#include "out_bind.h"
-#include "outputs.h"
-#include "prog_link.h"
-#include "prog5v_box.h"
-#include "prog_hold.h"
-#include "prog5v_lost.h"
-#include "prog_supply_link.h"
-#include "safety_gate.h"
-#include "shot_gate.h"
-#include "sense_link.h"
-#include "sense_map_link.h"
-#include "servo_link.h"
-#include "servo_page.h"
-#include "servo_screen.h"
-#include "servo_source.h"
-#include "servo_test_io.h"
-#include "supply.h"
-#include "supply_link.h"
-#include "supply_screen.h"
-#include "telemetry_sim.h"
-#include "tone_link.h"
-#include "touch_loss.h"
-#include "touch_types.h"
-#include "ui_alert_slot.h"
-#include "ui_screen.h"
-
-#include "hitec_files.h"
-#include "hitec_record.h"
-#include "panel_arm.h"
-#include "panel_art.h"
-#include "panel_bench.h"
-#include "panel_boot.h"
-#include "panel_c6.h"
-#include "panel_card.h"
-#include "panel_cmd.h"
-#include "panel_control.h"
-#include "panel_cu_images.h"
-#include "panel_esc.h"
-#include "panel_esc_card.h"
-#include "panel_files.h"
-#include "panel_frame.h"
-#include "panel_hitec.h"
-#include "panel_kst.h"
-#include "panel_limit.h"
-#include "panel_link.h"
-#include "panel_log.h"
-#include "panel_log_rename.h"
-#include "panel_log_run.h"
-#include "panel_outputs.h"
-#include "panel_poll.h"
-#include "panel_ports.h"
-#include "panel_render.h"
-#include "panel_rx.h"
-#include "panel_samples.h"
-#include "panel_sbus.h"
-#include "panel_sense.h"
-#include "panel_services.h"
-#include "panel_settings.h"
 #include "panel_snap.h"
-#include "panel_stop.h"
-#include "panel_supply.h"
-#include "panel_supply_ask.h"
 #include "panel_time.h"
-#include "panel_touch.h"
-#include "panel_update.h"
-#include "panel_updrun.h"
-#include "panel_yge.h"

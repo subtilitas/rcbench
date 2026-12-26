@@ -19,11 +19,30 @@
 
 #include "greatest.h"
 
+#include "arming.h"
+#include "esc_link.h"
+#include "esc_prog.h"
+#include "esp_timer.h"
+#include "freertos/queue.h"
+#include "hitec_link.h"
+#include "hitec_prog.h"
+#include "kst_link.h"
+#include "kst_prog.h"
+#include "link_pages.h"
+#include "outputs.h"
 #include "panel.h"
+#include "panel_bench.h"
+#include "panel_esc.h"
+#include "panel_hitec.h"
+#include "panel_kst.h"
 #include "panel_rio_prog.h"
+#include "panel_services.h"
+#include "panel_supply.h"
+#include "panel_yge.h"
 #include "port_ref.h"
 #include "servo_node_target.h"
 #include "settings.h"
+#include "yge_link.h"
 
 int64_t esp_timer_get_time(void) { return 5000000; }
 

@@ -20,14 +20,22 @@
 #include "freertos/queue.h"
 
 #include "arming.h"
+#include "bind_link.h"
 #include "esc_link.h"
 #include "esc_prog.h"
 #include "link_host.h"
 #include "link_pages.h"
 #include "outputs.h"
 #include "panel.h"
+#include "panel_bench.h"
+#include "panel_esc.h"
+#include "panel_link.h"
+#include "panel_outputs.h"
 #include "panel_rio_prog.h"
+#include "panel_services.h"
+#include "panel_supply.h"
 #include "port_name.h"
+#include "ui_screen.h"
 #include "ui_text.h"
 
 /** @brief The ESC_WIRE page's module (4.34).  Control task only. */

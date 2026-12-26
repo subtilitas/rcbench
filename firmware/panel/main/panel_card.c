@@ -27,7 +27,9 @@
 #include "log_select.h"
 #include "log_take.h"
 #include "log_viewer_screen.h"
-#include "panel.h"
+#include "panel_card.h"
+#include "panel_log.h"
+#include "panel_touch.h"
 #include "storage.h"
 
 static const char *TAG = "rcbench";  /**< ESP-IDF log tag. */

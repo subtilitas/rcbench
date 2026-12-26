@@ -1,4 +1,4 @@
-/* ESP-IDF's clock panel.h reads: the test's own.
+/* ESP-IDF's clock panel_time.h reads: the test's own.
  * SPDX-License-Identifier: MIT */
 #pragma once
 #include <stdint.h>

@@ -50,9 +50,9 @@ typedef enum {
  *    agf_prog_gate_init(), and its feed `agf` in the snapshot.
  * 4. Its session page (shared/ui): agf_panel_gate(),
  *    agf_panel_holds_port() and agf_panel_idle().
- * 5. Its glue (firmware/panel/main, declared in panel.h): agf_taken(),
- *    agf_taken_port(), agf_faults(), agf_commands(), agf_pass(),
- *    agf_publish(), agf_card_serve(), agf_card_busy() and
+ * 5. Its glue (firmware/panel/main, its own header as panel_kst.h is):
+ *    agf_taken(), agf_taken_port(), agf_faults(), agf_commands(),
+ *    agf_pass(), agf_publish(), agf_card_serve(), agf_card_busy() and
  *    agf_ui_service().  One with nothing to do says why in its body, as
  *    kst_pass() does, and stands in test/tools/test_prog_families.py.
  * 6. Its row in the PROGRAM list (prog_registry.h), and its line in the
