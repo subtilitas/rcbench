@@ -377,14 +377,14 @@ static void screen_button(uint32_t now)
         uint16_t nx = 0u;
         uint16_t ny = 0u;
         const dk518_read_t r = dial_k518_touch(&nx, &ny);
-        /* Only a read that worked and found no finger is an empty
-         * glass; a failed one says nothing (dk518_glass_read()). */
-        empty = r == DK518_READ_UP;
-        if (dk518_glass_read(&s_in.glass, r, nx, ny)) {
+        if (dk518_glass_read(&s_in.glass, r, nx, ny, now)) {
             ESP_LOGW(TAG, "touch: %u failed reads, the touch is cancelled",
                      (unsigned)DK518_READ_FAILS);
             dk518_still_lost(&s_in.still, now);
         }
+        /* Reads that worked and found no finger: a failed one says
+         * nothing (dk518_glass_read()). */
+        empty = r == DK518_READ_UP && dk518_glass_empty(&s_in.glass);
         s_in.touch_down = s_in.glass.down;
         if (s_in.touch_down) {
             s_in.tx = dk518_touch_scale(s_in.glass.x);
@@ -393,7 +393,9 @@ static void screen_button(uint32_t now)
     }
     const unsigned act = dk518_still_step(&s_in.still, s_in.touch_down,
                                           s_in.glass.x, s_in.glass.y,
-                                          s_in.local_turns, yield, now, &o);
+                                          s_in.local_turns, yield,
+                                          dk518_glass_ms(&s_in.glass, now),
+                                          &o);
     s_in.local_turns = 0;
     /* The update takes the still touch's events, never the raw touch:
      * a swipe, or a touch from before the offer, must not answer it. */

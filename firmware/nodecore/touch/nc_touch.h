@@ -89,7 +89,8 @@ bool nc_touch_start(i2c_master_bus_handle_t bus, const char *tag);
  * @param x receives the controller's x with TOUCH_RD_FINGER
  * @param y receives the controller's y with TOUCH_RD_FINGER
  * @return TOUCH_RD_FINGER, TOUCH_RD_NONE, or TOUCH_RD_FAILED without the
- *         controller or when the read failed
+ *         controller, when the read failed, or when a CST816 names a finger
+ *         count it never sends
  */
 touch_rd_t nc_touch_poll(uint16_t *x, uint16_t *y);
 

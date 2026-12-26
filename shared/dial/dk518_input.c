@@ -89,19 +89,33 @@ void dk518_glass_init(dk518_glass_t *g)
 }
 
 bool dk518_glass_read(dk518_glass_t *g, dk518_read_t r, uint16_t x,
-                      uint16_t y)
+                      uint16_t y, uint32_t now)
 {
-    if (r != DK518_READ_FAIL) {
+    g->lifted = false;
+    if (r == DK518_READ_DOWN) {
         g->fails = 0u;
-        if (r == DK518_READ_UP) {
-            g->lost = false;
-        }
+        g->ups = 0u;
         /* After a loss, the finger read again is the same touch: it
          * counts once the glass read empty. */
-        g->down = r == DK518_READ_DOWN && !g->lost;
+        g->down = !g->lost;
         if (g->down) {
             g->x = x;
             g->y = y;
+        }
+        return false;
+    }
+    if (r == DK518_READ_UP) {
+        g->fails = 0u;
+        if (g->ups == 0u) {
+            g->up_ms = now;
+        }
+        if (g->ups < DK518_UP_READS) {
+            ++g->ups;
+        }
+        if (g->ups == DK518_UP_READS) {
+            g->lost = false;
+            g->lifted = g->down;
+            g->down = false;
         }
         return false;
     }
@@ -113,9 +127,22 @@ bool dk518_glass_read(dk518_glass_t *g, dk518_read_t r, uint16_t x,
     if (g->fails == DK518_READ_FAILS && g->down) {
         g->down = false;
         g->lost = true;
+        g->ups = 0u;
         return true;
     }
     return false;
+}
+
+bool dk518_glass_empty(const dk518_glass_t *g)
+{
+    return g->ups == DK518_UP_READS;
+}
+
+uint32_t dk518_glass_ms(dk518_glass_t *g, uint32_t now)
+{
+    const bool lift = g->lifted;
+    g->lifted = false;
+    return lift || (g->down && g->ups > 0u) ? g->up_ms : now;
 }
 
 void dk518_still_lost(dk518_still_t *s, uint32_t now)

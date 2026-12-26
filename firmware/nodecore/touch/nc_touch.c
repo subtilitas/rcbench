@@ -36,6 +36,8 @@ _Static_assert(pdMS_TO_TICKS(NC_TOUCH_TIMEOUT_MS) >= 1,
 /** @} */
 /** @brief The decoder. */
 #define TP_DECODE ft5x06_decode
+/** @brief A read without a point says that no finger is there. */
+#define TP_LIFTED(d) true
 #else
 #include "cst816.h"
 /** @brief The address, the first register and the read's bytes. @{ */
@@ -45,6 +47,8 @@ _Static_assert(pdMS_TO_TICKS(NC_TOUCH_TIMEOUT_MS) >= 1,
 /** @} */
 /** @brief The decoder. */
 #define TP_DECODE cst816_decode
+/** @brief A read without a point says that no finger is there. */
+#define TP_LIFTED(d) cst816_lifted(d)
 #ifdef NC_TP_NO_SLEEP
 /** @brief The auto-sleep register; 1 keeps the part awake. */
 #define TP_REG_NO_SLEEP 0xFEu
@@ -165,7 +169,10 @@ touch_rd_t nc_touch_poll(uint16_t *x, uint16_t *y)
                                        s_timeout_ms) != ESP_OK) {
         return TOUCH_RD_FAILED;
     }
-    return TP_DECODE(d, x, y) ? TOUCH_RD_FINGER : TOUCH_RD_NONE;
+    if (TP_DECODE(d, x, y)) {
+        return TOUCH_RD_FINGER;
+    }
+    return TP_LIFTED(d) ? TOUCH_RD_NONE : TOUCH_RD_FAILED;
 }
 
 bool nc_touch_read(uint16_t *x, uint16_t *y)

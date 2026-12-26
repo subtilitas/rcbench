@@ -197,7 +197,13 @@ tap. Each question has its own number, and the update takes the key only
 for the question it was made in. While `BATTERY EMPTY` covers an open
 question, no touch answers it.
 
-A failed I2C (inter-integrated circuit) read of the glass keeps the last
+A finger is lifted, and the glass empty, after 2 reads in a row without a
+finger (`DK518_UP_READS`, 40ms); the lift counts from the first of them. One
+read that misses the finger neither ends its hold nor makes two presses of
+it.
+
+A failed I2C (inter-integrated circuit) read of the glass, or one with a
+finger count the part never sends, keeps the last
 state: it never ends a touch and never counts as an empty glass. The 5th
 failed read in a row (100ms) cancels the touch under way without PRESS,
 TAP or an answer to the question; the finger, read again, starts nothing

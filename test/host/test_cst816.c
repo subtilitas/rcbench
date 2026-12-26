@@ -36,10 +36,13 @@ TEST_CASE(a_cst816_report_without_one_finger_is_no_touch)
     uint16_t y = 9u;
     CHECK(!cst816_decode(d, &x, &y));     /* lifted: last place in the bytes */
     CHECK_EQ(x, 9u);
+    CHECK(cst816_lifted(d));
     d[0] = 0x02u;                         /* the part reports one finger */
     CHECK(!cst816_decode(d, &x, &y));
+    CHECK(!cst816_lifted(d));             /* a damaged read, no lift */
     d[0] = 0xFFu;
     CHECK(!cst816_decode(d, &x, &y));
+    CHECK(!cst816_lifted(d));
 }
 
 TEST_CASE(a_null_argument_is_no_touch)
@@ -49,6 +52,7 @@ TEST_CASE(a_null_argument_is_no_touch)
     CHECK(!cst816_decode(NULL, &v, &v));
     CHECK(!cst816_decode(d, NULL, &v));
     CHECK(!cst816_decode(d, &v, NULL));
+    CHECK(!cst816_lifted(NULL));
 }
 
 int main(void)

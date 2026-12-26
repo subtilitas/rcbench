@@ -60,7 +60,15 @@
  * 5th failed read in a row (DK518_READ_FAILS, 100ms at the 20ms reads)
  * cancels the touch under way: dk518_still_lost() ends it without PRESS,
  * TAP or the update's accept.  A finger read after that is the same
- * touch and starts nothing until a read finds the glass empty.
+ * touch and starts nothing until the glass reads empty.
+ *
+ * The glass is empty, and the finger lifted, after 2 reads in a row
+ * without a finger (DK518_UP_READS, 40ms); a failed read between them
+ * says nothing and leaves the count.  The lift happened at the first of
+ * them: dk518_glass_ms() holds that time while the second one is out and
+ * gives it to the step that lifts.  So one read that missed a finger
+ * neither ends its hold nor splits it into two presses, and a finger that
+ * lifted before 1,000ms never becomes a hold.
  *
  * Points are the panel's native 0 to 359; EVENT carries 0 to 239
  * (dk518_touch_scale()).
@@ -94,6 +102,8 @@ extern "C" {
 /** @brief Failed reads of the touch controller in a row that cancel the
  *         touch under way. */
 #define DK518_READ_FAILS 5u
+/** @brief Reads without a finger in a row that lift it. */
+#define DK518_UP_READS 2u
 /** @brief The panel's native size, px. */
 #define DK518_TOUCH_SIZE 360u
 
@@ -119,6 +129,10 @@ typedef struct {
     uint16_t x;     /**< its column, native px */
     uint16_t y;     /**< its row, native px */
     uint8_t  fails; /**< failed reads in a row */
+    uint8_t  ups;   /**< reads without a finger since the last one with
+                         one, up to DK518_UP_READS */
+    uint32_t up_ms; /**< when the first of them came */
+    bool     lifted; /**< the last read lifted the finger */
     bool     lost;  /**< a touch was lost and no read found the glass
                          empty since: a finger read now is still that
                          touch, not a new one */
@@ -171,7 +185,7 @@ void dk518_still_init(dk518_still_t *s);
  * @param turns  detents since the last step, for the switch-off's choice
  * @param yield  an update's offer has the screen: dial_button_yield()
  *               instead of dial_button_step()
- * @param now    the time, ms
+ * @param now    the time, ms (dk518_glass_ms())
  * @param out    the TAP and the still lift; may be NULL
  * @return DIAL_BTN_* bits, 0 for nothing (always 0 while @p yield)
  */
@@ -188,13 +202,31 @@ void dk518_glass_init(dk518_glass_t *g);
  * @param r the read's result
  * @param x the finger's column, native px; read for DK518_READ_DOWN
  * @param y its row, native px; read for DK518_READ_DOWN
+ * @param now the time, ms
  * @return true when this read is the DK518_READ_FAILS-th failure in a row
  *         while a finger was down: the touch is lost, g->down is false
  *         until a read finds the glass empty, and the caller ends the
  *         touch with dk518_still_lost()
  */
 bool dk518_glass_read(dk518_glass_t *g, dk518_read_t r, uint16_t x,
-                      uint16_t y);
+                      uint16_t y, uint32_t now);
+
+/**
+ * @brief Whether the glass is empty: DK518_UP_READS reads without a finger.
+ * @param g the glass
+ * @return true while it is
+ */
+bool dk518_glass_empty(const dk518_glass_t *g);
+
+/**
+ * @brief The time for the still touch's step: the first read without the
+ *        finger while the next one is out and in the step that lifts it,
+ *        else now.
+ * @param g   the glass
+ * @param now the time, ms
+ * @return the time for dk518_still_step()
+ */
+uint32_t dk518_glass_ms(dk518_glass_t *g, uint32_t now);
 
 /**
  * @brief End the touch under way without an answer: its lift, in the next
@@ -218,7 +250,7 @@ void dk518_key_init(dk518_key_t *k);
  * @param shown the face sent the question of offer @p id whole and no
  *              other face has covered it since, read with @p offer
  * @param empty this step read the touch controller, after @p offer, and
- *              found no finger
+ *              found the glass empty (dk518_glass_empty())
  * @param o     the still touch's events of this step
  * @param now   the time, ms
  * @return true when this step opened a press window: the accept's cue

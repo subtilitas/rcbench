@@ -39,3 +39,12 @@
  *         argument
  */
 bool cst816_decode(const uint8_t *d, uint16_t *x, uint16_t *y);
+
+/**
+ * @brief Whether a read says that no finger is on the glass: FingerNum 0.
+ *        A count over 1, which the part never sends, says nothing of the
+ *        finger: the read was damaged.
+ * @param d the CST816_READ_LEN bytes from CST816_REG_FINGERS
+ * @return true for FingerNum 0; false for a NULL argument
+ */
+bool cst816_lifted(const uint8_t *d);

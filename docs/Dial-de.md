@@ -206,8 +206,14 @@ also ein zweites Tippen. Jede Frage hat ihre eigene Nummer, und das
 Update nimmt die Taste nur für die Frage, in der sie entstand. Solange
 `AKKU LEER` eine offene Frage verdeckt, beantwortet keine Berührung sie.
 
-Ein fehlgeschlagenes I2C-Lesen (Inter-Integrated Circuit) des Glases
-behält den letzten Zustand: Es beendet keine Berührung und zählt nie als
+Ein Finger ist abgehoben und das Glas leer nach 2 Lesungen in Folge ohne
+Finger (`DK518_UP_READS`, 40ms); das Abheben zählt ab der ersten. Eine
+Lesung, die den Finger verpasst, beendet kein Halten und macht keine zwei
+Druckvorgänge daraus.
+
+Ein fehlgeschlagenes I2C-Lesen (Inter-Integrated Circuit) des Glases, oder
+eines mit einer Fingerzahl, die der Baustein nie sendet, behält den letzten
+Zustand: Es beendet keine Berührung und zählt nie als
 leeres Glas. Das 5. fehlgeschlagene Lesen in Folge (100ms) bricht die
 laufende Berührung ab, ohne PRESS, TAP oder Antwort auf die Frage; der
 Finger, wieder gelesen, startet nichts, bis das Glas leer gelesen wird.

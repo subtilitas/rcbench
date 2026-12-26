@@ -243,6 +243,9 @@ TEST_CASE(a_failed_touch_read_is_not_a_lifted_finger)
     g_i2c_err = ESP_OK;
     g_regs[0] = 0u;
     CHECK_EQ(nc_touch_poll(&x, &y), TOUCH_RD_NONE);
+    /* A finger count the part never sends is a damaged read. */
+    g_regs[0] = 0xFFu;
+    CHECK_EQ(nc_touch_poll(&x, &y), TOUCH_RD_FAILED);
 }
 
 TEST_CASE(the_touch_sleeps_by_its_register_and_a_failed_write_is_told)

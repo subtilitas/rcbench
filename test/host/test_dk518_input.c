@@ -214,6 +214,8 @@ typedef struct {
     uint32_t      key_offer; /**< the offer of the debounced key */
     uint32_t      t;   /**< the clock */
     int           cues; /**< accept cues */
+    int           press; /**< PRESS for the panel */
+    int           hold;  /**< HOLD for the panel */
     uint32_t      draw_at; /**< when the face draws the offer's question */
     bool          drawn;   /**< the face sent a question whole */
     uint32_t      drawn_id; /**< the offer whose question it sent */
@@ -265,15 +267,19 @@ static void input_read_at(offer_t *o, dk518_read_t r, uint16_t x,
     const bool open = bleota_dev_offer(&o->d, &id);
     const bool shown = o->drawn && o->drawn_id == id;
     const bool yield = o->d.st != BLEOTA_DEV_IDLE;
-    const bool empty = r == DK518_READ_UP;  /* the glass, read after */
-    if (dk518_glass_read(&o->g, r, x, y)) {
+    if (dk518_glass_read(&o->g, r, x, y, o->t)) {
         dk518_still_lost(&o->s, o->t);
     }
+    /* the glass, read after the offer */
+    const bool empty = r == DK518_READ_UP && dk518_glass_empty(&o->g);
     if (opens) {
         offer_open(o);
     }
-    (void)dk518_still_step(&o->s, o->g.down, o->g.x, o->g.y, 0, yield,
-                           o->t, &e);
+    const unsigned a = dk518_still_step(&o->s, o->g.down, o->g.x, o->g.y, 0,
+                                        yield, dk518_glass_ms(&o->g, o->t),
+                                        &e);
+    o->press += (a & DIAL_BTN_PRESS) != 0u;
+    o->hold += (a & DIAL_BTN_HOLD) != 0u;
     o->cues += dk518_key_step(&o->k, open, id, shown, empty, &e, o->t);
 }
 
@@ -509,6 +515,8 @@ TEST_CASE(a_key_of_an_ended_offer_answers_no_later_one_in_the_ota_task)
     offer_open(&o);                       /* offer A */
     offer_run(&o, false, 0, 0, 60);
     offer_run(&o, true, 180, 180, 100);
+    input_step(&o, false, 0, 0);
+    o.t += STEP;
     input_step(&o, false, 0, 0);          /* the lift: A's 50ms window */
     CHECK(dk518_key_down(&o.k, o.t));
     bleota_dev_lost(&o.d);
@@ -676,32 +684,94 @@ TEST_CASE(the_glass_counts_failed_reads_in_a_row)
 {
     dk518_glass_t g;
     dk518_glass_init(&g);
-    CHECK(!dk518_glass_read(&g, DK518_READ_DOWN, 100, 200));
+    CHECK(!dk518_glass_read(&g, DK518_READ_DOWN, 100, 200, 0u));
     for (unsigned i = 1u; i < DK518_READ_FAILS; ++i) {
-        CHECK(!dk518_glass_read(&g, DK518_READ_FAIL, 0, 0));
+        CHECK(!dk518_glass_read(&g, DK518_READ_FAIL, 0, 0, 0u));
         CHECK(g.down);
         CHECK_EQ(g.x, 100u);
         CHECK_EQ(g.y, 200u);
     }
-    CHECK(!dk518_glass_read(&g, DK518_READ_DOWN, 101, 201));
+    CHECK(!dk518_glass_read(&g, DK518_READ_DOWN, 101, 201, 0u));
     CHECK_EQ(g.fails, 0u);
     for (unsigned i = 1u; i < DK518_READ_FAILS; ++i) {
-        CHECK(!dk518_glass_read(&g, DK518_READ_FAIL, 0, 0));
+        CHECK(!dk518_glass_read(&g, DK518_READ_FAIL, 0, 0, 0u));
     }
-    CHECK(dk518_glass_read(&g, DK518_READ_FAIL, 0, 0));
+    CHECK(dk518_glass_read(&g, DK518_READ_FAIL, 0, 0, 0u));
     CHECK(!g.down);
-    CHECK(!dk518_glass_read(&g, DK518_READ_FAIL, 0, 0));
+    CHECK(!dk518_glass_read(&g, DK518_READ_FAIL, 0, 0, 0u));
     CHECK(!g.down);
-    CHECK(!dk518_glass_read(&g, DK518_READ_DOWN, 100, 200));
+    CHECK(!dk518_glass_read(&g, DK518_READ_DOWN, 100, 200, 0u));
     CHECK(!g.down);                       /* the lost touch, read again */
-    CHECK(!dk518_glass_read(&g, DK518_READ_UP, 0, 0));
-    CHECK(!dk518_glass_read(&g, DK518_READ_DOWN, 100, 200));
+    CHECK(!dk518_glass_read(&g, DK518_READ_UP, 0, 0, 0u));
+    CHECK(!dk518_glass_read(&g, DK518_READ_DOWN, 100, 200, 0u));
+    CHECK(!g.down);                       /* one empty read is a miss */
+    CHECK(!dk518_glass_read(&g, DK518_READ_UP, 0, 0, 0u));
+    CHECK(!dk518_glass_read(&g, DK518_READ_UP, 0, 0, 0u));
+    CHECK(!dk518_glass_read(&g, DK518_READ_DOWN, 100, 200, 0u));
     CHECK(g.down);                        /* a new touch */
-    CHECK(!dk518_glass_read(&g, DK518_READ_UP, 0, 0));
+    CHECK(!dk518_glass_read(&g, DK518_READ_UP, 0, 0, 0u));
+    CHECK(!dk518_glass_read(&g, DK518_READ_UP, 0, 0, 0u));
     for (unsigned i = 0u; i < 2u * DK518_READ_FAILS; ++i) {
-        CHECK(!dk518_glass_read(&g, DK518_READ_FAIL, 0, 0));
+        CHECK(!dk518_glass_read(&g, DK518_READ_FAIL, 0, 0, 0u));
         CHECK(!g.down);
     }
+}
+
+/* A lift is 2 reads in a row without a finger, at the first one's time; a
+ * failed read between them says nothing, a finger starts the count anew. */
+TEST_CASE(the_glass_lifts_at_the_first_of_two_empty_reads)
+{
+    dk518_glass_t g;
+    dk518_glass_init(&g);
+    CHECK(!dk518_glass_empty(&g));        /* nothing read yet */
+    CHECK_EQ(dk518_glass_ms(&g, 5u), 5u);
+    CHECK(!dk518_glass_read(&g, DK518_READ_DOWN, 100, 200, 20u));
+    CHECK(!dk518_glass_read(&g, DK518_READ_UP, 0, 0, 40u));
+    CHECK(g.down);
+    CHECK(!dk518_glass_empty(&g));
+    CHECK_EQ(dk518_glass_ms(&g, 45u), 40u);
+    CHECK(!dk518_glass_read(&g, DK518_READ_DOWN, 100, 200, 60u));
+    CHECK_EQ(dk518_glass_ms(&g, 60u), 60u);
+    CHECK(!dk518_glass_read(&g, DK518_READ_UP, 0, 0, 80u));
+    CHECK(!dk518_glass_read(&g, DK518_READ_FAIL, 0, 0, 100u));
+    CHECK(g.down);
+    CHECK_EQ(dk518_glass_ms(&g, 105u), 80u);
+    CHECK(!dk518_glass_read(&g, DK518_READ_UP, 0, 0, 120u));
+    CHECK(!g.down);
+    CHECK(dk518_glass_empty(&g));
+    CHECK_EQ(dk518_glass_ms(&g, 120u), 80u);  /* the lift's step */
+    CHECK_EQ(dk518_glass_ms(&g, 125u), 125u); /* and the next one */
+}
+
+/* One read that misses the finger: a hold stays the hold it is, for the
+ * update's refusal and for the panel's HOLD; a lift just before 1,000ms
+ * stays a press though its second read comes after. */
+TEST_CASE(one_missed_read_neither_accepts_nor_splits_a_hold)
+{
+    offer_t o;
+    offer_init(&o);
+    offer_open(&o);
+    offer_run(&o, false, 0, 0, 60);
+    offer_run(&o, true, 180, 180, 500);
+    offer_run(&o, false, 0, 0, STEP);
+    offer_run(&o, true, 180, 180, 1000);
+    offer_run(&o, false, 0, 0, 2000);
+    CHECK_EQ(o.d.code, BLEOTA_E_REFUSED);
+    CHECK_EQ(o.cues, 0);
+
+    offer_init(&o);
+    offer_run(&o, true, 180, 180, 900);
+    offer_run(&o, false, 0, 0, STEP);
+    offer_run(&o, true, 180, 180, 600);
+    offer_run(&o, false, 0, 0, 100);
+    CHECK_EQ(o.press, 0);
+    CHECK_EQ(o.hold, 1);
+
+    offer_init(&o);
+    offer_run(&o, true, 180, 180, DK_HOLD_MS - STEP);
+    offer_run(&o, false, 0, 0, 100);
+    CHECK_EQ(o.press, 1);
+    CHECK_EQ(o.hold, 0);
 }
 
 /* EMPTY covers the update's question while the offer stands: the key
@@ -760,5 +830,7 @@ int main(void)
     RUN(native_points_scale_to_0_to_239);
     RUN(a_failed_read_keeps_the_finger_and_five_cancel_it);
     RUN(the_glass_counts_failed_reads_in_a_row);
+    RUN(the_glass_lifts_at_the_first_of_two_empty_reads);
+    RUN(one_missed_read_neither_accepts_nor_splits_a_hold);
     return test_summary("dk518_input");
 }
