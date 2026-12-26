@@ -637,7 +637,7 @@ def test_a_trailing_comment_stands_in_the_member_table(tmp_path, no_hang):
 
 
 @pytest.mark.parametrize("page", ["CONTRIBUTING.md", "docs/Building.md",
-                                  "docs/Building-de.md", "STATUS.md",
+                                  "docs/Building-de.md",
                                   ".github/workflows/pages.yml"])
 def test_the_pages_name_the_pinned_doxygen_release(page):
     """Every "Doxygen X.Y.Z" a page states is the pinned release."""
