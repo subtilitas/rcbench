@@ -34,7 +34,7 @@ static const char *row_label(int row)
  */
 static const char *pop_label(int row, char *buf, size_t n)
 {
-    const int i = pl_v.pop_page * PL_POP_ROWS + row;
+    const int i = pl_v.pop_page * pl_pop_page() + row;
     switch ((plane_pop_t)pl_v.pop) {
     case PLANE_POP_PORTS:
         return (i == 0) ? TR(PL_NO_PORT)

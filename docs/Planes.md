@@ -267,6 +267,7 @@ The card on the right belongs to the chosen position:
 - TYPE starts with the prefix typed last. OK writes the empty folder `Servos/<id>` where there is none,
   so the id is in SELECT from then on. The folder of a scanned id comes with the servo's first run.
 - PORT lists the target's ports with the position that has each.
+- Both lists stand over the half of the drawing the chosen position is not in, so its dot stays in sight.
 - ANGLES opens the throws of the position's group. A servo that moves no surface
   has a name of up to 23 characters there instead; Ä, Ö, Ü and ß count 2.
 - NEXT stops at a position without a servo or without a port. With the one shown the only one left,

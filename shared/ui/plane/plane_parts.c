@@ -215,28 +215,54 @@ int pl_servo_row(int i)
     return (i <= 0) ? PL_ROW_NONE : (i == 1) ? PL_ROW_NEW : i - 2;
 }
 
-/**
- * @brief The columns of the list that covers the page.
- * @return 1 for the targets, else 2
- */
-static int pop_cols(void)
+_Static_assert(PL_X + 4 + PL_POP_W
+               <= PL_ART_X + PLANE_ART_W / 2 - PLANE_ART_DOT - 2,
+               "a list in the left half leaves the dots on the axis in sight");
+
+/** @brief Whether the list stands over one half of the drawing: the ports
+ *         and the servos, for the position chosen on it.
+ *  @return false for the targets */
+static bool pop_half(void)
 {
-    return (pl_v.pop == (uint8_t)PLANE_POP_TARGET) ? 1 : 2;
+    return pl_v.pop != (uint8_t)PLANE_POP_TARGET;
+}
+
+int pl_pop_cols(void)
+{
+    /* 9 ports of a node need two. */
+    return (pl_v.pop == (uint8_t)PLANE_POP_PORTS && pl_pop_count() > PL_POP_LINES)
+               ? 2 : 1;
+}
+
+int pl_pop_page(void)
+{
+    return pl_pop_cols() * PL_POP_LINES;
 }
 
 int pl_pop_rows(void)
 {
-    const int n = pl_pop_count();
-    return (n < PL_POP_ROWS) ? n : PL_POP_ROWS;
+    const int n = pl_pop_count(), page = pl_pop_page();
+    return (n < page) ? n : page;
 }
 
 gfx_rect_t pl_pop_box(void)
 {
-    const int cols = pop_cols();
+    const int cols = pl_pop_cols();
     const int lines = (pl_pop_rows() + cols - 1) / cols;
-    const int h = 40 + lines * UI_BTN_H + 8 + UI_BTN_H + 10;
-    const int w = (cols == 1) ? PL_SET_W - 20 : 2 * PL_POP_W + 20;
-    return gfx_rect_make(PL_X + 10, PL_Y + (PL_CH - h) / 2, w, h);
+    if (!pop_half()) {
+        const int h = 40 + lines * UI_BTN_H + 8 + UI_BTN_H + 10;
+        return gfx_rect_make(PL_X + 10, PL_Y + (PL_CH - h) / 2, PL_SET_W - 20,
+                             h);
+    }
+    /* The half the chosen dot is not in: it stays in sight, and so does the
+     * card with the button that opened the list, under the finger. */
+    plane_spot_t s;
+    const bool right = plane_art_spot(plane_ctl_plane(), pl_v.chosen, &s)
+                       && s.x < PLANE_ART_W / 2;
+    const int h = (pl_v.pop == (uint8_t)PLANE_POP_SERVOS)
+                      ? PL_CH - 10 : 40 + lines * UI_BTN_H + 8 + UI_BTN_H + 10;
+    return gfx_rect_make(right ? PL_X + PL_LW - 4 - PL_POP_W : PL_X + 4,
+                         PL_Y + (PL_CH - h) / 2, PL_POP_W, h);
 }
 
 /**
@@ -246,22 +272,23 @@ gfx_rect_t pl_pop_box(void)
 static void pop_parts(parts_t *p)
 {
     const gfx_rect_t b = pl_pop_box();
-    const int cols = pop_cols(), n = pl_pop_count();
+    const int cols = pl_pop_cols(), n = pl_pop_count(), page = pl_pop_page();
     const int rows = pl_pop_rows(), lines = (rows + cols - 1) / cols;
     const int w = (b.w - 20) / cols;
-    for (int i = 0; i < rows && pl_v.pop_page * PL_POP_ROWS + i < n; ++i) {
+    for (int i = 0; i < rows && pl_v.pop_page * page + i < n; ++i) {
         add(p, PLANE_C_POP_ROW, i,
             gfx_rect_make(b.x + 10 + (i / lines) * w,
                           b.y + 40 + (i % lines) * UI_BTN_H, w, UI_BTN_H));
     }
-    const int y = b.y + b.h - 10 - UI_BTN_H, bw = 150;
-    if (n > PL_POP_ROWS) {
+    const int y = b.y + b.h - 10 - UI_BTN_H, bw = PL_POP_TURN_W;
+    if (n > page) {
         add(p, PLANE_C_POP_PREV, 0, gfx_rect_make(b.x + 10, y, bw, UI_BTN_H));
         add(p, PLANE_C_POP_NEXT, 0,
             gfx_rect_make(b.x + 18 + bw, y, bw, UI_BTN_H));
     }
     add(p, PLANE_C_POP_CLOSE, 0,
-        gfx_rect_make(b.x + b.w - 10 - bw, y, bw, UI_BTN_H));
+        gfx_rect_make(b.x + b.w - 10 - PL_POP_CLOSE_W, y, PL_POP_CLOSE_W,
+                      UI_BTN_H));
 }
 
 /** @brief A question: its buttons in the footer's slots.

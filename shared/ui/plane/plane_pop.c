@@ -68,7 +68,7 @@ const char *pl_row_text(int i, char *buf, size_t n, bool *chosen, bool *taken)
         *taken = who != PLANE_K_NONE && who != pl_v.chosen;
         (void)pl_port_text(p, (unsigned)i, port, sizeof(port));
         ui_name_cut((who != PLANE_K_NONE)
-                        ? pl_pos_name(p, who, name, sizeof(name)) : "", 24,
+                        ? pl_pos_name(p, who, name, sizeof(name)) : "", 20,
                     cut, sizeof(cut));
         (void)snprintf(buf, n, "%s  %s", port, cut);
         return buf;
@@ -94,6 +94,76 @@ const char *pl_row_text(int i, char *buf, size_t n, bool *chosen, bool *taken)
     return id;
 }
 
+/** @brief Lines under the rows of SELECT's list: the card being read, no id
+ *         on it, or how many there are.
+ *  @param c The canvas. @param b The list's box. */
+static void draw_hint(gfx_canvas_t *c, gfx_rect_t b)
+{
+    char line[48];
+    const char *t = "";
+    gfx_color_t ink = UI_TEXT_DIM;
+    uint8_t have = 0u;
+    uint16_t total = 0u;
+    (void)plane_ctl_servos(&have, &total);
+    if (plane_ctl_servos_state() != PLANE_LIST_READY) {
+        t = TR(PL_READING);
+    } else if (have == 0u) {
+        t = TR(PL_NO_IDS);
+    } else if (total > have) {
+        (void)snprintf(line, sizeof(line), TR(PL_NEWEST), (unsigned)have,
+                       (unsigned)total);
+        t = line;
+        ink = UI_WARN;
+    }
+    int y = b.y + 45 + pl_pop_rows() * UI_BTN_H;
+    while (*t != '\0') {
+        const size_t len = ui_wrap_len(t, (b.w - 34) / 10);
+        char row[48];
+        (void)snprintf(row, sizeof(row), "%.*s", (int)len, t);
+        gfx_text(c, b.x + 22, y, row, UI_FONT_BAND, ink, 1);
+        t += len;
+        y += 22;
+    }
+}
+
+/** @brief A row of the list: its text, in two lines where a node's ports
+ *         stand in two columns, and why its port gives no pulse.
+ *  @param c The canvas. @param i The row on the page. */
+static void draw_pop_row(gfx_canvas_t *c, int i)
+{
+    char buf[96];
+    bool chosen = false, taken = false;
+    const int at = pl_v.pop_page * pl_pop_page() + i;
+    const char *t = pl_row_text(at, buf, sizeof(buf), &chosen, &taken);
+    const gfx_rect_t r = pl_rect(PLANE_C_POP_ROW, i);
+    const gfx_color_t ink = chosen  ? UI_TEXT_ON_LIGHT
+                            : taken ? UI_TEXT_FAINT : UI_TEXT;
+    ui_choice_row(c, r, "", chosen, pl_pressed(PLANE_C_POP_ROW, i));
+    /* A port that gives no pulse now, under whose it is: the plane is
+     * stored for a bench that does, so the row takes a tap. */
+    const char *why = pl_v.pop == (uint8_t)PLANE_POP_PORTS
+                          ? pl_port_refusal((unsigned)at) : NULL;
+    const char *who = pl_pop_cols() > 1 ? strstr(t, "  ") : NULL;
+    who = (who != NULL && who[2] != '\0') ? who + 2 : NULL;
+    const int h = (why != NULL || who != NULL) ? r.h / 2 : r.h;
+    const gfx_rect_t top = gfx_rect_make(r.x + 12, r.y, r.w - 18, h);
+    const gfx_rect_t low = gfx_rect_make(r.x + 12, r.y + h, r.w - 18, h);
+    if (who != NULL) {
+        char port[8], cut[40];
+        (void)snprintf(port, sizeof(port), "%.*s", (int)(who - 2 - t), t);
+        ui_name_cut(who, low.w / 8, cut, sizeof(cut));
+        gfx_text_in(c, top, port, UI_FONT_BAND, ink, 1, GFX_ALIGN_LEFT);
+        gfx_text_in(c, low, cut, UI_FONT_LABEL, ink, 1, GFX_ALIGN_LEFT);
+        return;                     /* a node's port has no reason */
+    }
+    gfx_text_in(c, top, t, UI_FONT_BAND, ink, 1, GFX_ALIGN_LEFT);
+    if (why != NULL) {
+        char tag[32];
+        gfx_text_in(c, low, ready_tag(why, tag, sizeof(tag)), UI_FONT_BAND,
+                    chosen ? UI_TEXT_ON_LIGHT : UI_WARN, 1, GFX_ALIGN_LEFT);
+    }
+}
+
 /**
  * @brief A list.
  * @param c The canvas.
@@ -103,62 +173,21 @@ static void draw_list(gfx_canvas_t *c)
     const gfx_rect_t b = pl_pop_box();
     char buf[96];
     ui_choice_list(c, b);
-    gfx_text_in(c, gfx_rect_make(b.x + 22, b.y + 10, b.w - 44, 20),
-                title(buf, sizeof(buf)), UI_FONT_BAND, UI_ACCENT, 1,
-                GFX_ALIGN_LEFT);
+    const char *head = title(buf, sizeof(buf));
+    gfx_text_in(c, gfx_rect_make(b.x + 14, b.y + 10, b.w - 24, 20), head,
+                gfx_text_width(UI_FONT_BAND, head, 1) <= b.w - 24
+                    ? UI_FONT_BAND : UI_FONT_LABEL,
+                UI_ACCENT, 1, GFX_ALIGN_LEFT);
     const int n = pl_pop_count();
-    if (pl_v.pop == (uint8_t)PLANE_POP_SERVOS) {
-        uint8_t have = 0u;
-        uint16_t total = 0u;
-        (void)plane_ctl_servos(&have, &total);
-        if (total > have) {
-            char line[48];
-            (void)snprintf(line, sizeof(line), TR(PL_NEWEST), (unsigned)have,
-                           (unsigned)total);
-            gfx_text_in(c, gfx_rect_make(b.x + b.w - 272, b.y, 260, 40), line,
-                        UI_FONT_BAND, UI_WARN, 1, GFX_ALIGN_RIGHT);
-        }
-    }
-    for (int i = 0; i < pl_pop_rows(); ++i) {
-        const int at = pl_v.pop_page * PL_POP_ROWS + i;
-        if (at >= n) {
-            break;
-        }
-        bool chosen = false, taken = false;
-        const char *t = pl_row_text(at, buf, sizeof(buf), &chosen, &taken);
-        const gfx_rect_t r = pl_rect(PLANE_C_POP_ROW, i);
-        ui_choice_row(c, r, "", chosen, pl_pressed(PLANE_C_POP_ROW, i));
-        /* A port that gives no pulse now, under whose it is: the plane is
-         * stored for a bench that does, so the row takes a tap. */
-        const char *why = pl_v.pop == (uint8_t)PLANE_POP_PORTS
-                              ? pl_port_refusal((unsigned)at) : NULL;
-        const int h = why != NULL ? r.h / 2 : r.h;
-        gfx_text_in(c, gfx_rect_make(r.x + 12, r.y, r.w - 18, h), t,
-                    UI_FONT_BAND, chosen  ? UI_TEXT_ON_LIGHT
-                                  : taken ? UI_TEXT_FAINT
-                                          : UI_TEXT, 1, GFX_ALIGN_LEFT);
-        if (why != NULL) {
-            char tag[32];
-            gfx_text_in(c, gfx_rect_make(r.x + 12, r.y + h, r.w - 18, h),
-                        ready_tag(why, tag, sizeof(tag)), UI_FONT_BAND,
-                        chosen ? UI_TEXT_ON_LIGHT : UI_WARN, 1,
-                        GFX_ALIGN_LEFT);
-        }
+    for (int i = 0; i < pl_pop_rows()
+                    && pl_v.pop_page * pl_pop_page() + i < n; ++i) {
+        draw_pop_row(c, i);
     }
     pl_button(c, PLANE_C_POP_PREV, 0, TR(LOG_PREV), true, false);
     pl_button(c, PLANE_C_POP_NEXT, 0, TR(LOG_NEXT), true, false);
     pl_button(c, PLANE_C_POP_CLOSE, 0, TR(EW_CANCEL), true, false);
-    if (pl_v.pop == (uint8_t)PLANE_POP_SERVOS && n <= PL_POP_ROWS) {
-        const gfx_rect_t r = pl_rect(PLANE_C_POP_CLOSE, 0);
-        const char *line = (plane_ctl_servos_state() != PLANE_LIST_READY)
-                               ? TR(PL_READING)
-                               : (n <= 2) ? TR(PL_NO_IDS) : "";
-        const size_t len = ui_wrap_len(line, 42);
-        char row[64];
-        (void)snprintf(row, sizeof(row), "%.*s", (int)len, line);
-        gfx_text(c, b.x + 22, r.y + 2, row, UI_FONT_BAND, UI_TEXT_DIM, 1);
-        gfx_text(c, b.x + 22, r.y + 24, line + len, UI_FONT_BAND,
-                 UI_TEXT_DIM, 1);
+    if (pl_v.pop == (uint8_t)PLANE_POP_SERVOS) {
+        draw_hint(c, b);
     }
 }
 

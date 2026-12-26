@@ -144,7 +144,7 @@ static void bind_open(void)
  */
 static void pop_row(int row)
 {
-    const int i = v.pop_page * PL_POP_ROWS + row;
+    const int i = v.pop_page * pl_pop_page() + row;
     switch ((plane_pop_t)v.pop) {
     case PLANE_POP_PORTS:
         pl_pop_close();
@@ -222,10 +222,10 @@ static bool act_pop(const plane_part_t *p)
         pop_row(p->arg);
         return true;
     case PLANE_C_POP_PREV:
-        turn(&v.pop_page, pl_pop_count(), PL_POP_ROWS, -1);
+        turn(&v.pop_page, pl_pop_count(), pl_pop_page(), -1);
         return true;
     case PLANE_C_POP_NEXT:
-        turn(&v.pop_page, pl_pop_count(), PL_POP_ROWS, 1);
+        turn(&v.pop_page, pl_pop_count(), pl_pop_page(), 1);
         return true;
     case PLANE_C_POP_CLOSE:
     case PLANE_C_STAY:

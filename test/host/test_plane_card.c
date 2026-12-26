@@ -580,13 +580,18 @@ TEST_CASE(a_list_past_a_page_turns_round)
     tap(PLANE_C_ROW, 0);
     CHECK_STR_EQ(plane_ctl_name(), "P05");
     tap(PLANE_C_SELECT, 0);
-    tap(PLANE_C_POP_NEXT, 0);
+    tap(PLANE_C_POP_NEXT, 0);                   /* 22 rows, 6 a page */
     draw();
-    CHECK(shows(PLANE_C_POP_ROW, 7));
-    CHECK(!shows(PLANE_C_POP_ROW, 8));
+    CHECK(shows(PLANE_C_POP_ROW, 5));
+    CHECK(!shows(PLANE_C_POP_ROW, 6));
     tap(PLANE_C_POP_PREV, 0);
     tap(PLANE_C_POP_NEXT, 0);
-    tap(PLANE_C_POP_ROW, 7);
+    tap(PLANE_C_POP_NEXT, 0);
+    tap(PLANE_C_POP_NEXT, 0);
+    draw();
+    CHECK(shows(PLANE_C_POP_ROW, 3));
+    CHECK(!shows(PLANE_C_POP_ROW, 4));
+    tap(PLANE_C_POP_ROW, 3);
     CHECK_STR_EQ(pos_at(PLANE_K_ELEVON_L1)->servo, id_of(1u));
 }
 

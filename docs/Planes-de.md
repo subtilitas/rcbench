@@ -278,6 +278,8 @@ Die Karte rechts gehört zur gewählten Position:
 - EINGEBEN beginnt mit dem zuletzt getippten Präfix. OK schreibt den leeren Ordner `Servos/<ID>`, wo keiner
   ist: ab dann steht die ID in AUSWÄHLEN. Der Ordner einer gescannten ID entsteht mit dem ersten Lauf.
 - PORT listet die Ports des Ziels mit der Position, die jeden hat.
+- Beide Listen stehen über der Hälfte der Zeichnung, in der die gewählte Position nicht liegt: Ihr Punkt
+  bleibt zu sehen.
 - AUSSCHLAG öffnet die Ausschläge der Gruppe. Ein Servo, das kein Ruder bewegt,
   hat dort stattdessen einen Namen von bis zu 23 Zeichen; Ä, Ö, Ü und ß zählen
   2.
@@ -367,7 +369,7 @@ Schiene, wie sie gemessen ist, wo der Prüfstand keine Versorgung schaltet. Tipp
 einen Punkt lässt dieses Servo aus, bevor es einen Puls bekommt; nochmal tippen nimmt es
 wieder dazu. Das geht hier auch bei einem Servo ohne Port. NUR EIN SERVO und dann ein
 Tipp auf einen Punkt lässt dieses Servo allein laufen, die anderen entfallen. Ist noch ein
-Servo übrig, gibt es den Knopf nicht mehr; ein Tipp auf einen anderen Punkt nimmt dessen
+Servo übrig, fehlt der Knopf; ein Tipp auf einen anderen Punkt nimmt dessen
 Servo wieder dazu. PORT schreibt die Ports eines Steckers des Carriers als `J1-1/2/3/4`.
 
 PORT ist rot und das Halten grau, solange einer seiner Ports keinen Puls gibt: J2-4 des

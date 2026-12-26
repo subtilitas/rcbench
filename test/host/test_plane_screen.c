@@ -660,6 +660,40 @@ TEST_CASE(a_lists_rows_say_what_is_taken_and_what_is_chosen)
     CHECK(chosen);
 }
 
+/* PORT and SELECT for every position: the list lies over neither its dot nor
+ * the button that opened it, where the second tap of a double tap lands. */
+TEST_CASE(a_list_leaves_the_chosen_position_in_sight)
+{
+    static const plane_ctl_id_t k_open[] = { PLANE_C_PORT, PLANE_C_SELECT };
+    with_glider();
+    tap(PLANE_C_ROW, 0);
+    for (int node = 0; node < 2; ++node) {
+        if (node == 1) {
+            settings_set(SET_SNODE_EN, 1.0f);
+            settings_set_text(SET_TEXT_SNODE_ADDR, "A0:B1:C2:7F:3A:10 P");
+            pl_target_pick(1);
+        }
+        plane_key_t keys[PLANE_SHOWN_MAX];
+        const size_t n = plane_list(plane_ctl_plane(), keys);
+        CHECK(n > 4u);
+        for (size_t i = 0u; i < n; ++i) {
+            tap(PLANE_C_DOT, (int)keys[i]);
+            const gfx_rect_t dot = plane_screen_part(PLANE_C_DOT, (int)keys[i]);
+            for (size_t o = 0u; o < 2u; ++o) {
+                const gfx_rect_t from = plane_screen_part(k_open[o], 0);
+                tap(k_open[o], 0);
+                draw();
+                const gfx_rect_t b = pl_pop_box();
+                gfx_rect_t both;
+                CHECK(b.w > 0 && b.y >= 0 && b.y + b.h <= PL_Y + PL_CH);
+                CHECK(!gfx_rect_intersect(b, dot, &both));
+                CHECK(!gfx_rect_intersect(b, from, &both));
+                tap(PLANE_C_POP_CLOSE, 0);
+            }
+        }
+    }
+}
+
 TEST_CASE(a_press_acts_on_its_release_there_and_only_once)
 {
     with_glider();
@@ -871,6 +905,7 @@ int main(void)
     RUN(scan_needs_the_scanner_on);
     RUN(what_the_page_shows_paints_it_again);
     RUN(a_lists_rows_say_what_is_taken_and_what_is_chosen);
+    RUN(a_list_leaves_the_chosen_position_in_sight);
     RUN(a_press_acts_on_its_release_there_and_only_once);
     RUN(the_home_tag_climbs_the_new_planes_pages);
     RUN(the_dots_show_what_a_position_has);

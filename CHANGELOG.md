@@ -314,6 +314,8 @@ history is in git.
   tail overlapped.
 - SERVO NODE: PORT OFF, and the hold that switches the port on, stand in the footer of a channel's view. They stood
   where the rows S8 and S9 of CHANNELS are, so the second tap of a double tap on such a row could switch the port off.
+- PLANE: the lists of PORT and SELECT stand over the half of the drawing the chosen position is not in, so its dot
+  stays in sight. They covered the middle of the drawing, or all of it. SELECT turns pages of 6 rows.
 
 ## 0.24.1-rc7 - 2026-12-25
 
