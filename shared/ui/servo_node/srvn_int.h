@@ -291,8 +291,16 @@ int sn_test_count(srvn_part_t p);
 gfx_rect_t sn_test_rect(srvn_part_t p, int k);
 
 /**
- * @brief Whether a TEST part acts on the press now: STOP TEST, HV SERVO's
- *        OFF.  @param p The part.  @param k Its index.  @return true then.
+ * @brief Whether a point is in the box of TEST's open list, its title and the
+ *        gaps between its rows included: what the box covers takes no press.
+ * @param x The point's x.  @param y Its y.  @return false with no list open.
+ */
+bool sn_test_list_at(int x, int y);
+
+/**
+ * @brief Whether a TEST part acts on the press now, with a list open as well:
+ *        STOP TEST, HV SERVO's OFF.
+ * @param p The part.  @param k Its index.  @return true then.
  */
 bool sn_test_is_off(srvn_part_t p, int k);
 

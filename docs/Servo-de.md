@@ -3479,7 +3479,8 @@ und Blockierschwelle. Der Tab fügt 4 Wahlen hinzu:
 Die Wahlen gelten bis zu einem Neustart. Sie ändern sich, solange kein
 Lauf geht; ein Tippen während eines Laufs sagt
 `DER TEST LÄUFT: ERST TEST BEENDEN`. Die Stufen 7.40V und 8.40V laufen nur
-bei HV-SERVO EIN.
+bei HV-SERVO EIN. HV-SERVO geht beim Aufsetzen auf AUS, auch neben einer
+offenen Liste; unter dem Feld der Liste gehört ein Druck der Liste.
 
 ![TEST, die Liste KANÄLE](img/de/snode-test-list.png)
 
