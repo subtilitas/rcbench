@@ -893,6 +893,11 @@ TEST_CASE(a_loss_of_the_link_changes_no_name)
         CHECK(names_move(&seen));
         CHECK(!names_move(&seen));
         CHECK(!carrier_rev_known());
+        /* The carrier's version names nothing there. */
+        carrier_rev_feed((board_rev_view_t){ BOARD_REV_READY, V1, true },
+                         false);
+        CHECK(!port_name_moved(&seen));
+        CHECK(!names_move(&seen));
     }
     /* Back on the carrier: an IOmcu without the page, one on the logic
      * analyser image, and one whose first read has no answer. */

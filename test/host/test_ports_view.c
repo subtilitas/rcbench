@@ -378,8 +378,12 @@ TEST_CASE(without_the_version_the_drawing_claims_nothing)
     /* LAYOUT's wall shows the version chosen there. */
     canvas();
     ports_view_band(&s_c, 0, 0, 340, true, 0u);
-    CHECK(inked(UI_DANGER, 0, W) > 0u);
+    const unsigned plus = inked(UI_DANGER, 0, W);
+    CHECK(plus > 0u);
     rbmod_told();
+    canvas();
+    ports_view_band(&s_c, 0, 0, 340, true, 0u);
+    CHECK_EQ(inked(UI_DANGER, 0, W), plus);
     canvas();
     (void)ports_view_conn(&s_c, 0, 0, true, 64, 0u);
     CHECK_EQ(inked(UI_WARN, 0, W), 0u);
