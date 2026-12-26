@@ -71,6 +71,8 @@ typedef enum {
     FM_ERR_CANCELLED,   /**< stopped by CANCEL                           */
     FM_ERR_CHANGED,     /**< the file differs from the copy a save was
                              asked to replace (fm_job_match())           */
+    FM_ERR_TWO_NAMES,   /**< a delete in a plane's folder that a cut
+                             rename may have left under two names        */
     FM_ERR_COUNT
 } fm_err_t;
 

@@ -4612,6 +4612,10 @@ UI_TEXT(FM_E_IO, 84,
 UI_TEXT(FM_E_NOT_EMPTY, 84,
     "%s is not empty: delete what is in it first.",
     "%s ist nicht leer: Lösche zuerst den Inhalt.")
+/* DELETE in a plane's folder with plane.ren in it (fm_job_delete()). */
+UI_TEXT(FM_E_TWO_NAMES, 84,
+    "This plane has two names: open PLANE. If both stay, use a computer, see the guide.",
+    "Modell mit zwei Namen: Öffne PLANE. Bleiben beide: am Computer ordnen (Anleitung).")
 UI_TEXT(FM_E_SAME, 84,
     "Both panes show this folder, or the target is inside it.",
     "Beide Seiten zeigen diesen Ordner, oder das Ziel liegt darin.")
@@ -17143,6 +17147,9 @@ UI_WEB_TEXT(P_API_IO,
 UI_WEB_TEXT(P_API_NOT_EMPTY,
     "The folder is not empty: delete what is in it first.",
     "Der Ordner ist nicht leer: Lösche zuerst den Inhalt.")
+UI_WEB_TEXT(P_API_TWO_NAMES,
+    "A RENAME of this plane was cut short, so its folder can have two names that share the files. Open PLANE on the panel. If both names stay, copy the folder to a computer, delete both names there and copy it back.",
+    "Ein UMBENENNEN dieses Modells brach ab: Sein Ordner kann zwei Namen haben, die sich die Dateien teilen. Öffne PLANE am Panel. Bleiben beide Namen, kopiere den Ordner auf einen Computer, lösche dort beide und kopiere ihn zurück.")
 UI_WEB_TEXT(P_API_SAME,
     "The target is this folder or in it: choose another one.",
     "Das Ziel ist dieser Ordner oder liegt darin: Wähle ein anderes.")

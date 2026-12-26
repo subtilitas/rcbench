@@ -7,7 +7,10 @@
 
 #include "fm_ops.h"
 
+#include <stdio.h>
 #include <string.h>
+
+#include "card_tree.h"
 
 /**
  * @brief The steps of a job, in the order they run.  A job without data
@@ -498,6 +501,29 @@ static fm_err_t empty_dir(const fm_io_t *io, const char *path)
 }
 
 /**
+ * @brief Whether @p path is a plane's folder with plane.ren in it, or lies in
+ *        one.
+ * @param io    the card, held
+ * @param path  the path
+ * @return FM_ERR_TWO_NAMES then, FM_OK, or the card's failure
+ */
+static fm_err_t two_names(const fm_io_t *io, const char *path)
+{
+    const size_t top = sizeof(CARD_PLANES) - 1u;
+    if (!fm_path_within(CARD_PLANES, path) || path[top] != '/') {
+        return FM_OK;
+    }
+    const size_t plane = top + 1u + strcspn(path + top + 1u, "/");
+    char note[FM_PATH_SIZE + sizeof(CARD_PLANE_REN)];
+    (void)snprintf(note, sizeof(note), "%.*s/" CARD_PLANE_REN, (int)plane,
+                   path);
+    fm_stat_t st;
+    const fm_err_t err = io->stat(io->ctx, note, &st);
+    return (err == FM_OK)              ? FM_ERR_TWO_NAMES
+           : (err == FM_ERR_NOT_FOUND) ? FM_OK : err;
+}
+
+/**
  * @brief The single calls of MOVE, RENAME, DELETE, MKDIR and CREATE, with
  *        their checks.
  * @param job  the job
@@ -532,6 +558,9 @@ static fm_err_t single(fm_job_t *job, const fm_io_t *io)
                               : err;
     case FM_JOB_DELETE:
         err = there(io, job->src, is_dir, &st);
+        if (err == FM_OK) {
+            err = two_names(io, job->src);
+        }
         if (err == FM_OK && is_dir) {
             err = empty_dir(io, job->src);
             return (err == FM_OK) ? io->rmdir(io->ctx, job->src) : err;

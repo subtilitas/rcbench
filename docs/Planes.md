@@ -754,10 +754,14 @@ as it was, or the new state:
   meanwhile. A power loss at that moment can leave one folder under both names, the
   old one perhaps short, such as `DISCUS~1`. Both lead to the same files.
   The list then shows the new name alone, and RENAME and DELETE PLANE are refused.
+  Where the power loss left one name, the list takes `plane.ren` out and the rename is
+  finished, or did not happen.
+- FILES and the panel's Wi-Fi page refuse DELETE in a folder with `plane.ren`, and of the folder:
+  a file deleted under one name is gone under the other. Open PLANE once. If the refusal stays, both
+  names are there.
 
 To get out of two names for one folder, do not remove one of them: the files of
-both go with it, in FILES too, where a file deleted under one name is gone under the
-other. Copy the folder to a computer first, before you accept any repair of the card
+both go with it. Copy the folder to a computer first, before you accept any repair of the card
 that the computer offers: a repair can empty one of the two names. Then delete both
 names on the card there. If the second one does not go, have the card checked first,
 then delete it. Have the computer check the card for errors, and copy the folder back

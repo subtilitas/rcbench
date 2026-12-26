@@ -194,6 +194,11 @@ const char *card_bench_dir(size_t i);
  */
 #define CARD_PLANES      "Planes"
 
+/** @brief In a plane's folder while it is renamed, with its old name and the
+ *         new one.  A power loss then can leave the folder under both names:
+ *         what is deleted under one is gone under the other. */
+#define CARD_PLANE_REN   "plane.ren"
+
 /**
  * @brief Room for the folder a run's file is in and its terminator: a log
  *        folder (CARD_DIR_MAX), or "Servos/" and an id of 23 characters,

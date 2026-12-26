@@ -77,6 +77,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "card_tree.h"
 #include "fm_io.h"
 #include "fm_name.h"
 #include "plane.h"
@@ -100,7 +101,7 @@ extern "C" {
 #define PLANE_FILE_DEL "plane.del"
 /** @brief In a folder while it is renamed: the old name and the new one, a
  *         line each. */
-#define PLANE_FILE_REN "plane.ren"
+#define PLANE_FILE_REN CARD_PLANE_REN
 /** @brief Files of a deleted plane one request takes off the card. */
 #define PLANE_SWEEP_FILES 16u
 

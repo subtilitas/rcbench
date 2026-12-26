@@ -5548,7 +5548,7 @@ above the row of buttons, using the 12 x 24 font.
 | COPY | copies the selected file into the other pane's folder; folders cannot be copied |
 | MOVE | moves the selected file or folder into the other pane's folder |
 | RENAME | opens the keyboard with the entry's name |
-| DELETE | asks for confirmation; deleting a run's CSV also deletes its report, in a servo's folder too; a folder must be empty |
+| DELETE | asks for confirmation; deleting a run's CSV also deletes its report, in a servo's folder too; a folder must be empty; nothing in a plane's folder with `plane.ren` ([The files](Planes.md#the-files)) |
 | NEW | offers FOLDER or TEXT FILE, then the name keyboard; a new text file is empty |
 | INFO | shows the entry's name, folder, kind, size or entry count, time and rule |
 | OPEN | enters a folder, opens a recognised log CSV in LOGS, or opens another file in the text viewer, subject to the limits below |
@@ -6439,7 +6439,7 @@ a successful write refreshes both panes.
 | NEW TEXT FILE | an empty file of the name typed there; a taken name is refused |
 | RENAME | the selected entry under the name typed, in its folder; a change of case alone is a rename |
 | MOVE | the selected entry into the other pane's folder under its name; a folder only when it is empty |
-| DELETE | asks `DELETE FROM CARD` with the name, `This deletes the file from the card.` or `This deletes the empty folder from the card.`, the report a run log takes along, and `This cannot be undone.`; a folder only when it is empty |
+| DELETE | asks `DELETE FROM CARD` with the name, `This deletes the file from the card.` or `This deletes the empty folder from the card.`, the report a run log takes along, and `This cannot be undone.`; a folder only when it is empty; nothing in a plane's folder with `plane.ren` ([The files](Planes.md#the-files)) |
 
 A name typed or uploaded follows the panel's keyboard without the German
 letters: 1 to 59 bytes of ASCII (American Standard Code for Information
@@ -6662,6 +6662,7 @@ in the panel's language:
 | `LOCKED` | 403 | the servo programmers' records, `KST.TXT` and `HITEC.TXT`: download them instead |
 | `NOT_FOUND` | 404 | no such entry, or one of another kind |
 | `EXISTS`, `NOT_EMPTY`, `SAME` | 409 | a name taken; a folder that holds entries; a move into the same folder or into itself |
+| `TWO_NAMES` | 409 | a DELETE of a plane's folder with `plane.ren` in it, or of a file there |
 | `ARMED`, `LOGGING` | 409 | the bench switched to ARMED, or a run is logged: the card is read-only |
 | `CHANGED` | 412 | a PUT with `If-Match` whose file's CRC-32 is not the ETag, or whose file is gone. The JSON adds `"etag":"xxxxxxxx"`, the CRC-32 of the file it found; none for a file that is gone |
 | `TOO_BIG` | 413 | a file over 1,048,576 bytes, refused before a byte is read |

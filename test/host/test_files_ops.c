@@ -426,6 +426,22 @@ TEST_CASE(a_folder_is_deleted_only_when_empty)
     CHECK(fk_get(&g_h.card, "EMPTY") == NULL);
 }
 
+TEST_CASE(a_planes_folder_with_two_names_says_what_to_do)
+{
+    fresh();
+    fk_file(&g_h.card, "Planes/Discus/plane.csv", NULL, 3u);
+    fk_file(&g_h.card, "Planes/Discus/plane.ren", NULL, 3u);
+    tap_foot(FS_SPOT_RESCAN);
+    CHECK(open_dir(0, "Planes"));
+    CHECK(pick(0, "Discus"));
+    tap_foot(FS_SPOT_DELETE);
+    draw();
+    tap(FS_SPOT_Q_DELETE_CX, FS_SPOT_BOX_CY);
+    CHECK(fk_get(&g_h.card, "Planes/Discus/plane.csv") != NULL);
+    CHECK_STR_EQ(files_screen_message(), "This plane has two names: open PLANE. If both stay, "
+                         "use a computer, see the guide.");
+}
+
 TEST_CASE(new_makes_a_folder_and_an_empty_text_file)
 {
     fresh();
@@ -797,6 +813,7 @@ int main(void)
     RUN(the_home_tag_climbs_every_box_and_then_leaves);
     RUN(a_quick_single_call_shows_no_box);
     RUN(an_existing_name_is_never_overwritten);
+    RUN(a_planes_folder_with_two_names_says_what_to_do);
     fh_free(&g_h);
     free(s_fb);
     return test_summary("files_ops");

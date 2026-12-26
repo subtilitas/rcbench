@@ -253,6 +253,12 @@ fm_err_t fm_job_rename(fm_job_t *job, const fm_bench_t *bench,
 
 /**
  * @brief Delete file or empty folder @p name of folder @p dir.
+ *
+ * The job ends with FM_ERR_TWO_NAMES for a plane's folder with plane.ren in
+ * it, and for everything in one: a rename cut short can have left the folder
+ * under a second name, whose files would go too.  PLANE's list takes
+ * plane.ren out where one name is left; where both stand, a computer sorts
+ * them (docs/Planes.md).  COPY, MOVE and RENAME go on.
  * @param job     the job
  * @param bench   the gate and the rules; may be NULL
  * @param mount   the mount the names were listed from

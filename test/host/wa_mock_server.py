@@ -1438,6 +1438,10 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if not found or found[1] != is_dir:
             raise Refused("NOT_FOUND")
         self.job_rules(found[0], is_dir, "delete")
+        parts = found[0].split("/")
+        if len(parts) > 1 and parts[0].upper() == "PLANES" \
+                and card.find("/".join(parts[:2]) + "/plane.ren"):
+            raise Refused("TWO_NAMES")
         if is_dir and card.children(found[0]):
             raise Refused("NOT_EMPTY")
         folder, _, name = found[0].rpartition("/")

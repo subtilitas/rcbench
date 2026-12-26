@@ -798,11 +798,14 @@ lässt das Modell, wie es war, oder den neuen Zustand:
   Namen darin. Ein Stromausfall in diesem Moment kann einen Ordner unter beiden Namen
   hinterlassen, der alte vielleicht kurz, etwa `DISCUS~1`. Beide führen zu denselben
   Dateien. Die Liste zeigt dann nur den neuen Namen, und UMBENENNEN und MODELL
-  LÖSCHEN werden abgelehnt.
+  LÖSCHEN werden abgelehnt. Ließ der Stromausfall einen Namen übrig, nimmt die Liste
+  `plane.ren` heraus: Das Umbenennen ist fertig oder fand nicht statt.
+- FILES und die WLAN-Seite des Panels lehnen LÖSCHEN in einem Ordner mit `plane.ren` ab, auch das
+  des Ordners: Eine unter dem einen Namen gelöschte Datei fehlt auch unter dem anderen. Öffne PLANE
+  einmal. Bleibt die Ablehnung, gibt es beide Namen.
 
 Bei zwei Namen für einen Ordner entferne nicht einen davon: Damit sind die Dateien
-von beiden weg, auch in FILES, wo eine unter dem einen Namen gelöschte Datei auch
-unter dem anderen fehlt. Kopiere den Ordner zuerst auf einen Computer, bevor du eine
+von beiden weg. Kopiere den Ordner zuerst auf einen Computer, bevor du eine
 Reparatur der Karte annimmst, die der Computer anbietet: Sie kann einen der beiden
 Namen leeren. Lösche dann dort beide Namen auf der Karte. Geht der zweite nicht weg,
 lass zuerst die Karte prüfen und lösche ihn danach. Lass den Computer die Karte auf
