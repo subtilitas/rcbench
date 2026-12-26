@@ -216,8 +216,8 @@ def test_the_table_totals_its_rows(monkeypatch):
     """The table totals its rows."""
     monkeypatch.setattr(cov, "TRACKED", list(RESULTS))
     table = cov.render(RESULTS)
-    assert "| `shared/a/a.c` | 1000 | 900 | 90.0% |\n" in table
-    assert "| **total** | **3345** | **3245** | **97.0%** |\n" in table
+    assert "| `shared/a/a.c` | 1000 | 900 | 90.0% | | |\n" in table
+    assert "| **total** | **3345** | **3245** | **97.0%** | | |\n" in table
     assert cov.total_percent(RESULTS) == pytest.approx(97.01, abs=0.01)
 
 
@@ -338,6 +338,7 @@ def scratch(tmp_path, monkeypatch, results, percent):
         raise AssertionError("--from-json builds nothing")
 
     monkeypatch.setattr(cov, "REPO", tmp_path)
+    monkeypatch.setattr(cov, "BRANCH_LOW", {})
     monkeypatch.setattr(cov, "READMES", readmes)
     monkeypatch.setattr(cov, "build_and_run", no_build)
     monkeypatch.setattr(cov, "measure", no_build)

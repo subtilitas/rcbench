@@ -6,6 +6,8 @@ history is in git.
 
 ## Unreleased
 
+- Developers: CI holds a floor of the branches in `shared/safety`, `shared/outputs` and the files that read input from
+  outside, for each group and each file (`BRANCH_FLOORS` in `tools/coverage.py`).
 - Developers: the tools list the files of the tree through `tools/lib/git.py`. `gen_sign_vectors.py` and `jlc_stock.py`
   have tests.
 - Developers: every workflow downloads artifacts with `actions/download-artifact@v8`. The first job of a release, the

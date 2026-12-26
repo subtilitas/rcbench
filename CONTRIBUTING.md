@@ -131,6 +131,10 @@ needed failed, was cancelled or was skipped.
 A change fails if:
 
 - coverage drops below 94% overall, or any single file below 85%;
+- the branches taken in `shared/safety`, in `shared/outputs` or in the files that
+  read input from outside drop below the group's floor, or those of one file
+  below the floor of a file (`BRANCH_FLOORS` and `BRANCH_LOW` in
+  `tools/coverage.py`). The message names the file and its value;
 - a C file under `shared/`, or under `protocols/` outside a module's
   `rp2350/` folder, is in no `CMakeLists.txt` of its module
   (`tools/module_sources.py --check`), lies in a folder whose files lie in
