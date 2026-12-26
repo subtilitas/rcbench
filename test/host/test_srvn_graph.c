@@ -1,6 +1,6 @@
 /**
  * @file test_srvn_graph.c
- * @brief SERVO NODE's traces (shared/ui/srvn_graph.c) and the stream's
+ * @brief SERVO NODE's traces (shared/ui/servo_node/srvn_graph.c) and the stream's
  *        packet ring (srv_win_next()).
  *
  * The failures this is about: a trace drawn across a window the radio

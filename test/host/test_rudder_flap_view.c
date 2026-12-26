@@ -25,7 +25,7 @@
 #include "servo_screen_rig.h"
 #include "ui_footer.h"
 
-#include "servo_rudder_auto_int.h"
+#include "servo_rudder_auto_panel_int.h"
 #include "servo_rudder_flap.h"
 #include "servo_rudder_int.h"
 

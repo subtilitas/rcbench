@@ -75,7 +75,7 @@ ENGLISH = {
 }
 #: Where a word of ENGLISH passes in some files only: the word, and the files
 #: or the folder.
-ONLY_IN = {"OFF": ("shared/ui/srvn_model.c",
+ONLY_IN = {"OFF": ("shared/ui/servo_node/srvn_model.c",
                    "firmware/node/main/node_light.c"),
            "POWER": ("firmware/node/main/node_light.c",),
            "SCALED": ("firmware/node/main/node_light.c",),

@@ -58,7 +58,7 @@ docs/Performance-de.md: stale-coprocessor: der Koprozessoren am oberen Ende
 docs/Performance-de.md: stale-coprocessor: Kontexte der Koprozessoren
 
 # The watermark drawn across a simulated bench reads SIMULATION
-# (shared/ui/ui_watermark.c).  The mark on a tile and the pill read
+# (shared/ui/frame/ui_watermark.c).  The mark on a tile and the pill read
 # SIMULATED (SIMULIERT).
 docs/Link.md: stale-simulation: bench, marked SIMULATION, only when no IOmcu answers
 docs/Link-de.md: stale-simulation: mit SIMULATION gekennzeichnete Modell nur, wenn kein IOmcu antwortet

@@ -30,9 +30,9 @@ NAMES = re.compile(
 ALLOWED = {
     "shared/webaccess/include/wa_session.h": "declares them",
     "shared/webaccess/wa_session.c": "the rule, the load and the code check",
-    "shared/ui/include/wifi_screen.h": "the view the screen draws",
-    "shared/ui/wifi_screen.c": "draws them; takes the typed value",
-    "shared/ui/wifi_kept.c": "draws them",
+    "shared/ui/include/setup/wifi_screen.h": "the view the screen draws",
+    "shared/ui/setup/wifi_screen.c": "draws them; takes the typed value",
+    "shared/ui/setup/wifi_kept.c": "draws them",
     "firmware/panel/main/panel_update.c": "hands them to the screen",
     "firmware/panel/components/wifi_access/wifi_access.c":
         "the store, the radio's configuration, the cookie",

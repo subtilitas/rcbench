@@ -1,6 +1,6 @@
 /*
  * The servo node's controller as the bench's one state sees it
- * (shared/ui/srv_pair.c with srv_node.c on the scripted node of
+ * (shared/ui/node_link/srv_pair.c with srv_node.c on the scripted node of
  * srv_rig.h): an ARM asked of the controller by another caller is
  * dropped before it goes and handed to the pair, the pair's own ARM goes
  * once with its roles, SRV_ACCEPT goes once and is dropped by a stop or a

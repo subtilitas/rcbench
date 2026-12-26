@@ -1,6 +1,6 @@
 /*
  * RESTORE of the session's backup in the Hitec programmer's overlay
- * (shared/ui/hitec_panel_file.c, hitec_panel_page.c) for a servo the bench
+ * (shared/ui/prog_servo/hitec_panel_file.c, hitec_panel_page.c) for a servo the bench
  * does not tie to the backup: a D series servo and a classic servo without
  * a serial.  The page says the bench cannot check the unit, names the
  * model with its ID 0x32 or its missing serial and the backup's age, and

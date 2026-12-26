@@ -1,6 +1,6 @@
 /*
  * The servo test report's tables against the text viewer's row: 92 cells
- * of the 10 x 20 face (TEXT_VIEW_CELLS_NORMAL in shared/ui/text_view.h).
+ * of the 10 x 20 face (TEXT_VIEW_CELLS_NORMAL in shared/ui/include/files/text_view.h).
  *
  * The failures under test: a step table line wider than the row, which the
  * viewer breaks so that the last column lands on a row of its own; a

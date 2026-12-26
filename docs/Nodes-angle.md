@@ -26,7 +26,7 @@ The panel applies only NODE SIGN.
 
 SETUP > WIRELESS > ANGLE NODE binds it, shows its angles, its cell and its
 calibration, and takes its ZERO ([Screens](Screens.md#wireless-the-angle-node)).
-The panel's controller is `shared/ui/ang_node.c` on the rcnode central,
+The panel's controller is `shared/ui/wireless/ang_node.c` on the rcnode central,
 its `blec` task glue `firmware/panel/main/panel_ang.c`.
 
 With ANGLE SOURCE NODE the servo test, the LIMIT RUN, RUDDER, RUDDER AUTO

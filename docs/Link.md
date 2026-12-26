@@ -2951,7 +2951,7 @@ subsequent STATUS read.
 MOTOR & ESC shows the count in its header strip, after the poll rate and the
 CAN error level, while the link is up and the count is above 0: `Rejected link frames: 37`, in German `Abgelehnte Verbindungsframes: 37`. No other screen shows
 it. The bring-up log line `iomcu  frames ... refused N` carries it as well.
-`ui_link_refused_label()` in `shared/ui/ui_band.c` builds the label.
+`ui_link_refused_label()` in `shared/ui/frame/ui_band.c` builds the label.
 
 | Panel | IOmcu | Behaviour |
 | --- | --- | --- |

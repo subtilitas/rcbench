@@ -18,7 +18,7 @@ rcbench/
     gfx/                  Rasterizer, acht Fonts und kantengeglättete Ring-Tabellen
     touch/                Koordinaten- und Event-Mapping; die Register-Decoder der Touch-Controller der Module (FT5x06, CST816)
     theme/                das Aussehen, das alle Anzeigen teilen: dunkle und helle Palette, Helligkeit und Kontrast · Geometrie und gemeinsame Maße des Panels
-    ui/                   Widgets · Icons · Router · Bildschirme; die von MODELL in ui/plane/
+    ui/                   die Bildschirme und Bedienelemente des Panels, je ein Ordner: frame · controls · servo · servo_run · prog_servo · prog_esc · motor · supply · receiver · outputs · logs · files · setup · update · wireless · node_link · servo_node · label · plane
     settings/             typisiertes Schema und Werte
     logfile/              Zahlen- und CSV-Parsing
     files/                Kern von Dateimanager und Editor: Textpuffer · Hervorhebung · Namen und Pfade · Kartentabelle · Fenster · Regeln · Aufträge
@@ -169,9 +169,10 @@ fehlschlagen.
 
 ### Eine Datei in einem Unterordner
 
-`shared/ui`, `shared/bench`, `shared/outputs`, `firmware/node/main`,
-`firmware/iomcu/src` und `firmware/panel/main` können ihre Dateien in
-Unterordnern haben, benannt nach dem, was jemand sucht (`shared/ui/plane`). Eine
+`shared/ui` hat seine Dateien in Unterordnern, einen für jeden Bildschirm oder Teil
+([Die Ordner von shared/ui](https://github.com/subtilitas/rcbench/blob/main/CONTRIBUTING.md#the-folders-of-sharedui), auf Englisch).
+`shared/bench`, `shared/outputs`, `firmware/node/main`, `firmware/iomcu/src` und
+`firmware/panel/main` können ebenfalls Unterordner haben. Eine
 C-Datei und ihr privater Header (`*_int.h`) liegen nebeneinander im Unterordner. Ein öffentlicher
 Header von `shared/` liegt im `include/` des Moduls oder in einem gleichnamigen
 Unterordner davon. Der Unterordner gehört zum Modul: Komponente, Bibliothek, Ebene
@@ -188,7 +189,7 @@ CMake-Datei, und ein Include nennt den Header ohne seinen Ordner:
 Liegen die Dateien eines Ordners in Unterordnern, steht der Ordner in `MOVED` von
 `tools/module_sources.py`, mit den Dateien, die in ihm bleiben.
 `tools/module_sources.py --check` schlägt dann bei jeder anderen C-Datei und jedem
-anderen Header im Ordner selbst fehl. `MOVED` ist leer.
+anderen Header im Ordner selbst fehl. `MOVED` nennt `shared/ui` und `shared/ui/include`.
 `tools/move_files.py` verschiebt Dateien und die Pfade, die sie nennen
 ([Moving files](https://github.com/subtilitas/rcbench/blob/main/CONTRIBUTING.md#moving-files), auf Englisch).
 

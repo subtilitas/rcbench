@@ -212,7 +212,7 @@ Not known: the ranges of speed and density, the compressed raster type
 a job, the S001's preferred connection parameters (the file takes the
 T50M Pro's), and the length and gap of its labels (the file's one roll,
 12 x 30mm with no gap, stands for them). A 12mm label takes the narrow
-layout of `shared/ui/label_layout.h`: the code at 3 dots a module, then
+layout of `shared/ui/include/label/label_layout.h`: the code at 3 dots a module, then
 DUT NAME or the id; it needs about 20mm of length.
 
 ## Release bundle

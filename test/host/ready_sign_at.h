@@ -18,7 +18,7 @@
 #include <string.h>
 
 #include "gfx.h"
-#include "../../shared/ui/ready_sign.h"
+#include "../../shared/ui/servo_run/ready_sign.h"
 
 /** @brief The side of the square compared, px. */
 #define RSA_SIDE (2 * READY_SIGN_R + 3)

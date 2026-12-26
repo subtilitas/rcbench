@@ -36,7 +36,7 @@ FILE_C = PLANE / "plane_file.c"
 BATCH_C = PLANE / "plane_batch_file.c"
 WHY_C = base.ROOT / "shared" / "ui" / "plane" / "plane_batch_why.c"
 # Where the reasons get their numbers.
-CODES = (base.ROOT / "shared" / "ui" / "include" / "servo_run.h",
+CODES = (base.ROOT / "shared" / "ui" / "include" / "servo_run" / "servo_run.h",
          PLANE / "include" / "plane_batch_file.h")
 GEN = base.ROOT / "viewer" / "src" / "gen"
 

@@ -135,9 +135,9 @@ Duration: the host test holds a full search against the modelled servo to under
 ![LIMIT RUN on a PROG PORT behind a PD mini, SAFE: PD MINI on, START arms, the hold offered](img/servo-limrun-ready.png)
 
 LIMIT RUN has a screen of its own, on the frame of every SERVO function
-screen. The screen is `shared/ui/servo_limit_panel.c`, its left card
-`shared/ui/servo_limit_card.c`, its READY card
-`shared/ui/servo_limit_ready.c` and `shared/ui/servo_ready.c`.
+screen. The screen is `shared/ui/servo_run/servo_limit_panel.c`, its left card
+`shared/ui/servo_run/servo_limit_card.c`, its READY card
+`shared/ui/servo_run/servo_limit_ready.c` and `shared/ui/servo_run/servo_ready.c`.
 
 - The left card holds the mode line, the output line, LOW END and HIGH
   END, and the state lines. The mode line reads `SEARCH + PROGRAM, SERVO
@@ -297,7 +297,7 @@ the write therefore checks the servo with the new values in effect.
 #### The run's 5.0V
 
 LIMIT RUN and RUDDER AUTO program at 5.0V (`SERVO_LIMRUN_SUPPLY_MV`,
-`shared/ui/servo_run_supply.c`).
+`shared/ui/servo_run/servo_run_supply.c`).
 
 - Every programmer session of a run asks 5000mV, KST/Chaservo and Hitec
   alike, with or without a PD mini. The KST and HITEC pages' Programming
@@ -332,7 +332,7 @@ LIMIT RUN and RUDDER AUTO program at 5.0V (`SERVO_LIMRUN_SUPPLY_MV`,
 
 A LIMIT RUN or RUDDER AUTO run, and every step of the automatic test, runs
 at SUPPLY's SET A where a PD mini feeds the servo
-(`shared/ui/servo_run_supply.c`).
+(`shared/ui/servo_run/servo_run_supply.c`).
 
 - The READY card's PD MINI row shows it after the voltage: `ON 5.0V 2.00A` on
   LIMIT RUN and RUDDER AUTO, `ON 2.00A` on TEST, `ON AT START 2.00A`
@@ -731,7 +731,7 @@ carrier's port, the PD mini's output, or a servo node's port and its rail. The P
 feeds all four programming ports of the carrier, a node's rail the servos on its other
 ports, and a PD mini may feed PASS-THROUGH's servos: they lose their power
 with it. The result stays on the page, and one line of it says whether the
-servo has power, from the readings (`shared/ui/servo_run_power.c`):
+servo has power, from the readings (`shared/ui/servo_run/servo_run_power.c`):
 
 | Line | When |
 | --- | --- |
@@ -1481,7 +1481,7 @@ The ANGLE SOURCE list opens over the left column from the READY row ANGLE
 of RUDDER, RUDDER AUTO, TEST and LIMIT RUN and from the ANGLE SOURCE row
 of RUDDER's and RUDDER AUTO's OPTIONS lists, on a SAFE bench only: ARMED, an ARM asked, a run or a press held
 refuses it, and a bench that leaves SAFE closes it. The code is
-`shared/ui/servo_angle_pick.c`. Its entries, top down, 10 at most:
+`shared/ui/servo_run/servo_angle_pick.c`. Its entries, top down, 10 at most:
 
 | Entry | What a tap does |
 | --- | --- |
@@ -1500,7 +1500,7 @@ refuses it, and a bench that leaves SAFE closes it. The code is
 The entry in force is in the accent colour: the AS5600, with ANGLE
 SOURCE IMU the bound sensor, with ANGLE SOURCE NODE the bound angle node.
 With ANGLE NODE ON the node entries follow `SEARCH FOR IMU`
-(`shared/ui/servo_angle_node.c`), and the IMU's sensors give up places
+(`shared/ui/servo_run/servo_angle_node.c`), and the IMU's sensors give up places
 for them: with 8 sensors and 8 nodes found the 10 entries are `AS5600`,
 4 sensors, `SEARCH FOR IMU`, 3 nodes and `SEARCH FOR NODE`. A bound
 sensor the cut would drop takes the last sensor place; the bound node
@@ -1576,7 +1576,7 @@ IMU model of the node's own (`shared/bench/imu.c` through
 `imu_feed_angles()`, the angle about X as roll, about Y as pitch, yaw
 0.0), so the filter, the still time, the rate and the 300ms stale time
 are the code the BWT901CL's angles go through, with the node's settings
-(`shared/ui/ang_node.c`, `firmware/panel/main/panel_ang.c`). A run reads
+(`shared/ui/wireless/ang_node.c`, `firmware/panel/main/panel_ang.c`). A run reads
 NODE AXIS with NODE SIGN of that model, in the AS5600 counts above, and
 the screens show its angle to 0.01°.
 
@@ -1611,7 +1611,7 @@ so no angle of the steep stretch reaches a run. The node's link is not
 authenticated, as the IMU's (`SECURITY.md`).
 
 The READY rows ANGLE show the node's state with ANGLE SOURCE NODE, the
-first that applies (`shared/ui/servo_angle_node.c`). Red refuses ARM +
+first that applies (`shared/ui/servo_run/servo_angle_node.c`). Red refuses ARM +
 START; amber refuses nothing. RUDDER has no ARM + START and drives
 without an angle, so its row is amber at most, a triangle.
 
@@ -1992,7 +1992,7 @@ is not measured.
 
 LIVE, SWEEP and RUDDER show READY rows in the output card's place: PORT,
 SUPPLY and ARM, on LIVE ZERO and on RUDDER ANGLE and ZERO between PORT and
-SUPPLY ([Screens](Screens.md#servo)). The rows are `shared/ui/servo_drive_ready.c`.
+SUPPLY ([Screens](Screens.md#servo)). The rows are `shared/ui/servo_run/servo_drive_ready.c`.
 A tap on RUDDER's ANGLE row opens the [ANGLE SOURCE list](#angle-source)
 on a SAFE bench, with a reading or without.
 ARM's 2s hold switches on what the servo needs and reads off, then arms,
@@ -2054,7 +2054,7 @@ RUDDER drives one servo and shows how far the surface it moves is
 deflected: in degrees from a zero and, with the surface's length entered,
 in mm at the trailing edge. It answers "how many mm does this rudder throw"
 without a ruler at the model. The geometry is `shared/servo/servo_rudder.c`;
-the screen is `shared/ui/servo_rudder_panel.c`.
+the screen is `shared/ui/servo_run/servo_rudder_panel.c`.
 
 ### Method
 
@@ -2098,7 +2098,7 @@ the screen is `shared/ui/servo_rudder_panel.c`.
   ±90°, dashed lines the MAX of each side and, in AUTO's box, the two
   targets in amber. A deflection beyond ±90° is drawn at ±90°; the
   numbers stay as they are. Without a reading the flap lies dim on the
-  neutral line. The drawing is `shared/ui/servo_rudder_flap.c`.
+  neutral line. The drawing is `shared/ui/servo_run/servo_rudder_flap.c`.
 - 1000us and 2000us command those pulses as angles of the type in force,
   held to TRAVEL and the type's pulse range; CENTER commands PULSE CENTER
   plus TRIM. All three and the rotary knob act only while the bench is
@@ -2149,9 +2149,9 @@ surface's angle in place of the throw a radio's end points are set to by
 eye. On a KST or Chaservo servo MARGIN lies in the pulse length: the
 servo's pulse range runs past 1000us and 2000us, so a radio at full stick
 plus trim, past 2000us, still moves the surface. The run is `shared/servo/servo_rudder_auto.c`,
-its step on the bench `shared/ui/servo_rudder_auto_run.c`; the screen is
-`shared/ui/servo_rudder_auto_panel.c`, its READY card
-`shared/ui/servo_rudder_auto_ready.c` and `shared/ui/servo_ready.c`. AUTO trusts the angle source: with
+its step on the bench `shared/ui/servo_run/servo_rudder_auto_run.c`; the screen is
+`shared/ui/servo_run/servo_rudder_auto_panel.c`, its READY card
+`shared/ui/servo_run/servo_rudder_auto_ready.c` and `shared/ui/servo_run/servo_ready.c`. AUTO trusts the angle source: with
 ANGLE SOURCE IMU or NODE it takes the angles the Bluetooth link delivers,
 and that link is not authenticated (`SECURITY.md`, the Bluetooth IMU and
 the angle node).
@@ -2262,7 +2262,7 @@ the angle node).
   gate text longer than that shows a tag of its own, `YAW REFUSED` for
   `IMU YAW DRIFTS: TURN IT, SET IMU AXIS X OR Y`, and the alert band and a tap on the
   row name the whole text. The tags are one table, `k_tags` in
-  `shared/ui/servo_ready_tag.c`, for every READY card; `test_servo_ready_tags`
+  `shared/ui/servo_run/servo_ready_tag.c`, for every READY card; `test_servo_ready_tags`
   and `test_servo_node_tags` hold every text that can reach a row to 20
   cells after its tag, in English and German. On a servo node port the tag
   leaves the port's name out: `NODE NOT SAFE` for `NODE S1: THE SERVO NODE IS ARMED. DISARM FIRST`. The port line is the PORT button's in 20 cells: `PORT 1
@@ -2354,7 +2354,7 @@ at 900ms leaves too little of the 1000ms for the port's bit and a 50ms
 window after it.
 
 The rows are the checks of the start gate, `rauto_blocked()`
-(`shared/ui/servo_rudder_auto_ready.c`), in the gate's order; each text
+(`shared/ui/servo_run/servo_rudder_auto_ready.c`), in the gate's order; each text
 belongs to one row (`test_servo_ready`). A row is red, and the hold grey,
 while:
 
@@ -3865,7 +3865,7 @@ Limits on a node port:
 
 ## Servo runs without a SERVO screen
 
-`shared/ui/include/servo_run.h` starts RUDDER AUTO, LIMIT RUN, TEST and
+`shared/ui/include/servo_run/servo_run.h` starts RUDDER AUTO, LIMIT RUN, TEST and
 CENTER for another screen of the panel: a configuration, a list of what keeps
 the start back, a 2s hold, the state, STOP and a result. The runs, their
 guards and their files are the ones of the SERVO screens; the settings of the

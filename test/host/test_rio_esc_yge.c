@@ -1,5 +1,5 @@
 /*
- * YGE programming on a servo node port (shared/ui/rio_esc.c) end to end:
+ * YGE programming on a servo node port (shared/ui/node_link/rio_esc.c) end to end:
  * the node half over the remote IOmcu context and its tunnel model
  * (rio_esc_rig.h), the node IOmcu's YGE_PROG and YGE_DATA pages
  * (shared/outputs/yge_port.c) and the simulated ESC of oy_sim.h.  The

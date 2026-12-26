@@ -616,7 +616,7 @@ SUPPLY zeigt ihren Zustand unter OUTPUT: `PROG-PORTS 5V, GPIO 21: EIN`,
 `AUS` oder `UNBEKANNT`, wenn das letzte Lesen ohne Antwort blieb. Der
 Kern liegt in `shared/outputs/prog_supply.c`, getestet in `test_prog_supply`.
 Die Panel-Seite liegt in `shared/bench/prog_supply_link.c`, getestet in
-`test_prog_supply_link`, das Feld `shared/ui/prog5v_box.c` unter
+`test_prog_supply_link`, das Feld `shared/ui/supply/prog5v_box.c` unter
 `test_prog5v_box`.
 
 Aktuelle Einschränkungen:

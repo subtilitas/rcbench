@@ -69,7 +69,7 @@ with no SPDX (Software Package Data Exchange) list identifier carries a
 <!-- gen_licenses: end -->
 
 `tools/gen_licenses.py` holds the list and writes both this table and the
-screen's rows (`shared/ui/about_gen.c`). `tools/gen_licenses.py --check`,
+screen's rows (`shared/ui/setup/about_gen.c`). `tools/gen_licenses.py --check`,
 run by CI (continuous integration), fails when either differs from the
 list. `tools/gen_licenses.py --sources` compares each stored licence text
 with the file it was copied from in the ESP-IDF tree, the toolchains and

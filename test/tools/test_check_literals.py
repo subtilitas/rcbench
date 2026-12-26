@@ -10,7 +10,7 @@ import pytest
 import check_literals as cl
 
 #: A file the rule reads.
-SCREEN = "shared/ui/srvn_tabs.c"
+SCREEN = "shared/ui/servo_node/srvn_tabs.c"
 
 
 @pytest.mark.parametrize("code", [
@@ -36,8 +36,8 @@ def test_a_term_a_unit_a_log_line_and_a_comment_pass(code):
 
 def test_a_word_of_one_file_fails_in_another():
     """OFF is the rail register's state in srvn_model.c alone."""
-    assert cl.find_literals("shared/ui/srvn_model.c", '"OFF"') == []
-    assert cl.find_literals("shared/ui/srvn_draw.c", '"OFF"') != []
+    assert cl.find_literals("shared/ui/servo_node/srvn_model.c", '"OFF"') == []
+    assert cl.find_literals("shared/ui/servo_node/srvn_draw.c", '"OFF"') != []
 
 
 def test_a_word_of_the_nodes_fails_on_the_panel():

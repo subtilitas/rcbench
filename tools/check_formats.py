@@ -62,7 +62,7 @@ THIRD_PARTY = ROOT / "third_party"
 DEF = SHARED / "text" / "include" / "ui_text.def"
 NODE_DEF = SHARED / "text" / "include" / "node_text.def"
 NODE_DIR = "firmware/node/main/"
-UI_TEXT_H = SHARED / "ui" / "include" / "ui_text.h"
+UI_TEXT_H = SHARED / "ui" / "include" / "frame" / "ui_text.h"
 # The files that look the servo test's words up, each with its macro: the
 # automatic test's report, the limit run's and AUTO end points'.
 LOOKUPS = ((SHARED / "servo" / "servo_report.c", "S"),
