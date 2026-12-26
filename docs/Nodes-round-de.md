@@ -44,22 +44,23 @@ Kachel-Hub des Panels für SETUP.
 ## Verdrahtung in der Rolle POWER
 
 Das Modul misst den Strom in der Akkuleitung des ESC. Ein 5V-Abwärtswandler am
-Akku versorgt das Modul und die INA228-Platine. Keine Stiftleiste des Boards
-führt 5V: J7 und J9 haben nur 3,3V, die 5V gehen also in die USB-C-Buchse.
+Akku versorgt das Modul, und das Modul versorgt die INA228-Platine über J7. Keine
+Stiftleiste des Boards führt 5V: J7 und J9 haben nur 3,3V, die 5V gehen also in die
+USB-C-Buchse.
 
 | Von | Nach | Hinweis |
 | --- | --- | --- |
 | Akku plus und minus, an seinem Stecker, vor dem Shunt | Eingang des Wandlers | zum Beispiel der MATEK mBEC12S, 6 bis 60V Eingang, 5V Ausgang ab Werk; sein eigener Strom wird nicht gemessen |
 | Wandler 5V | USB-C VBUS des Moduls | über ein USB-C-Kabelende mit Stecker |
 | Wandler GND | USB-C GND des Moduls | der Minuspol des Akkus |
-| Wandler 5V | MATEK I2C-INA-BM 5V | 4 bis 9V |
-| J7 Pin 4 (GND) | MATEK G | |
-| J7 Pin 2 (SDA, IO11) | MATEK SDA | das Board zieht SDA und SCL mit 10kΩ auf 3,3V |
-| J7 Pin 1 (SCL, IO10) | MATEK SCL | |
+| J7 Pin 3 (3,3V) | Versorgung der INA228-Platine | der INA228 nimmt 2,7 bis 5,5V |
+| J7 Pin 4 (GND) | GND der INA228-Platine | |
+| J7 Pin 2 (SDA, IO11) | SDA | das Board zieht SDA und SCL mit 10kΩ auf 3,3V |
+| J7 Pin 1 (SCL, IO10) | SCL | |
 
 Pin 1 von J7 ist das Ende an der USB-C-Buchse, Pin 4 das Ende zur Taste RST; das
-Board hat dafür keine Markierung. J7 Pin 3 (3,3V) bleibt frei: Er versorgt keine Platine, die 4 bis 9V braucht. Der
-Shunt sitzt nur in der Plusleitung, zwischen Akku und ESC.
+Board hat dafür keine Markierung. Der Hersteller der MATEK I2C-INA-BM nennt 4 bis 9V an
+ihrem 5V-Pad; ihr Messwert an 3,3V ist nicht gemessen. Der Shunt sitzt nur in der Plusleitung, zwischen Akku und ESC.
 
 Die Zelle an J1 ist in dieser Rolle nicht nötig. Mit 5V an der USB-C-Buchse läuft
 das Board von selbst an und davon weiter, und es lädt eine angeschlossene Zelle mit 0,5A. Ohne Zelle ist das
