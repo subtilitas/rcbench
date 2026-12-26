@@ -14,7 +14,8 @@ history is in git.
   ([The signs of a READY row](docs/Screens.md#the-signs-of-a-ready-row)).
 - Every reason that refuses START, ARM or CONNECT has its red row. These had none, or an amber one: a meter
   whose channel is being set; on KST and HITEC a latched STOP, an ARMED bench, no IOmcu link, a port held by
-  another programmer, SUPPLY's limits and a supply under 4.8V.
+  another programmer, SUPPLY's limits and a supply under 4.8V; ANGLE without a reading for the first
+  move of LIMIT RUN in a PLANE batch.
 - RAIL and SUPPLY on the READY cards show `--` while the INA3221 is silent. They stayed green with the
   last window's volts. START is refused by METER, as before.
 - A button that cannot work is grey, and a tap on it names the reason: SUPPLY's OUTPUT ON while the PD

@@ -2,8 +2,8 @@
  * @file ready_judge.h
  * @brief The READY card shown against the START beside it: START takes a
  *        press if and only if no row is red and the first line has no cross.
- *        servo_bench_rig.h and servo_rauto_kst_rig.h look at it after every
- *        wait, so each suite on them holds it for its own benches too.
+ *        servo_bench_rig.h and servo_rauto_kst_rig.h look at it after each
+ *        wait of 100ms or more, so each suite on them holds it for its own benches too.
  *
  * Used by:
  * - servo_bench_rig.h

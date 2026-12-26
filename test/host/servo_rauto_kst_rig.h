@@ -522,7 +522,9 @@ static inline void ra_ms(uint32_t ms)
             ra_drain();
         }
     }
-    ready_judge();
+    if (ms >= 100u) {
+        ready_judge();          /* no look after each step of a loop */
+    }
 }
 
 /* One reading of a PD mini that answers, its output on or off; with

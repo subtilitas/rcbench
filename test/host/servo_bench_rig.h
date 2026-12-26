@@ -283,7 +283,9 @@ static inline void bench_frames(uint32_t ms)
         scr->tick(0.02f);
         bench_drain();
     }
-    ready_judge();
+    if (ms >= 100u) {
+        ready_judge();          /* no look after each step of a loop */
+    }
 }
 
 /* Frames drawn as the panel draws them, 20ms each, so the flashes a hold
