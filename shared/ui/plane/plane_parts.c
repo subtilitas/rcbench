@@ -199,7 +199,8 @@ int pl_pop_count(void)
     case PLANE_POP_SERVOS: {
         uint8_t n = 0u;
         (void)plane_ctl_servos(&n, NULL);
-        return 1 + (int)n;
+        const bool read = plane_ctl_servos_state() == PLANE_LIST_READY;
+        return 1 + (read ? 1 : 0) + (int)n;
     }
     case PLANE_POP_TARGET:
         /* The bench, a node and, with none bound, the way to bind one. */
@@ -207,6 +208,11 @@ int pl_pop_count(void)
     default:
         return 0;
     }
+}
+
+int pl_servo_row(int i)
+{
+    return (i <= 0) ? PL_ROW_NONE : (i == 1) ? PL_ROW_NEW : i - 2;
 }
 
 /**

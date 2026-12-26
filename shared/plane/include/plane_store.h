@@ -59,6 +59,12 @@
  *   nothing out.
  * - PLANE_REQ_SERVOS: the ids of `Servos`, highest serial first,
  *   PLANE_SERVOS_MAX at most.
+ * - PLANE_REQ_SERVO_NEW: the next id under the prefix @c name, and its empty
+ *   folder in `Servos`.  Its serial is one over the highest of the card and
+ *   of @c serial, whatever the prefix, as NEW ID of SERVO counts.  The card
+ *   is walked anew with each request, so two of them give two ids.
+ * - PLANE_REQ_SERVO_DIR: the folder of the id @c name; one that is there
+ *   stays as it is.
  *
  * One caller at a time: the lists are too large for a task's stack and work
  * in the caller's plane_done_t and in static room here.
@@ -126,6 +132,8 @@ typedef enum {
                                that counts and does not say what it holds  */
     PLANE_ST_DAMAGED = 14, /**< the name leads to the card's root, not to a
                                folder of its own: nothing was written      */
+    PLANE_ST_NO_ID = 15,  /**< SERVO_NEW: serial ZZZZZ is taken, none is
+                               free                                        */
 } plane_st_t;
 
 /** @brief A request. */
@@ -140,6 +148,8 @@ typedef enum {
     PLANE_REQ_RENAME,     /**< one plane, another name   */
     PLANE_REQ_DELETE,     /**< one plane off the card    */
     PLANE_REQ_SWEEP,      /**< a deleted plane's files   */
+    PLANE_REQ_SERVO_NEW,  /**< the next servo id, made   */
+    PLANE_REQ_SERVO_DIR,  /**< a servo id's folder       */
 } plane_req_op_t;
 
 /** @brief What is asked. */
@@ -156,8 +166,11 @@ typedef struct {
                                        file as read                        */
     size_t   len;                 /**< SAVE, BATCH_SAVE: bytes of the text */
     uint16_t batch;               /**< BATCH_READ, BATCH_SAVE: its number  */
+    uint32_t serial;              /**< SERVO_NEW: the highest serial the plane
+                                       holds; SERVO_ID_NO_SERIAL for none  */
     char     name[FM_NAME_BUF];   /**< the plane; LIST: where to start, ""
-                                       for the end                         */
+                                       for the end; SERVO_NEW: the id's
+                                       prefix; SERVO_DIR: the id           */
     char     to[FM_NAME_BUF];     /**< RENAME: the new name                */
 } plane_req_t;
 
@@ -184,7 +197,8 @@ typedef struct {
     uint16_t batch;               /**< the request's                       */
     char     name[FM_NAME_BUF];   /**< READ, SAVE: the plane; LIST: the last
                                        folder looked into; RENAME: the name
-                                       the plane has now                   */
+                                       the plane has now; SERVO_NEW,
+                                       SERVO_DIR: the id                   */
     bool     end;                 /**< LIST: no folder is past @c name;
                                        DELETE, SWEEP: no file is left      */
     uint16_t total;               /**< SERVOS: how many the card has; LIST:

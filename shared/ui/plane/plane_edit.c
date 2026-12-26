@@ -58,6 +58,65 @@ bool pl_set_servo(const char *id)
     return true;
 }
 
+/** @brief The highest serial a servo of the plane has.
+ *  @return It; SERVO_ID_NO_SERIAL without a servo. */
+static uint32_t highest_serial(void)
+{
+    plane_key_t keys[PLANE_SHOWN_MAX];
+    const size_t n = plane_list(plane_ctl_plane(), keys);
+    uint32_t high = SERVO_ID_NO_SERIAL;
+    for (size_t i = 0u; i < n; ++i) {
+        const plane_pos_t *pos = plane_pos(plane_ctl_plane(), keys[i]);
+        servo_id_t id;
+        if (pos != NULL && servo_id_parse(pos->servo, &id)
+            && (high == SERVO_ID_NO_SERIAL || id.serial > high)) {
+            high = id.serial;
+        }
+    }
+    return high;
+}
+
+void pl_new_id(void)
+{
+    const char *prefix = settings_text(SET_TEXT_SERVO_PREFIX);
+    if (plane_ctl_new_id_busy()) {
+        ui_action_refused(TR(SVL_NEW_BUSY));
+    } else if (prefix[0] == '.') {
+        ui_action_refused(TR(SVL_PREFIX_DOT));
+    } else if (servo_id_prefix_check(prefix, NULL, 0u) != SERVO_ID_OK) {
+        ui_action_refused(TR(SVL_PREFIX_BAD));
+    } else {
+        pl_v.new_for = pl_v.chosen;
+        plane_ctl_ask_new_id(prefix, highest_serial());
+    }
+}
+
+void plane_screen_new_id(plane_st_t st, const char *id)
+{
+    ++pl_v.rev;
+    if (st == PLANE_ST_NO_ID) {
+        ui_action_refused(TR(SVL_NO_FREE_ID));
+        return;
+    }
+    if (st != PLANE_ST_OK) {
+        ui_action_refused((st == PLANE_ST_NO_CARD) ? TR(PL_NO_CARD)
+                          : (st == PLANE_ST_FULL)  ? TR(PL_NEW_FULL)
+                                                   : TR(PL_NEW_FAILED));
+        return;
+    }
+    /* For the servo it was asked for, whichever is chosen by now. */
+    const plane_key_t now = pl_v.chosen;
+    pl_v.chosen = pl_v.new_for;
+    if (pl_set_servo(id)) {
+        char name[48], buf[UI_ALERT_MAX];
+        (void)snprintf(buf, sizeof(buf), TR(PL_NEW_MADE), id,
+                       pl_pos_name(plane_ctl_plane(), pl_v.new_for, name,
+                                   sizeof(name)));
+        ui_router_set_success(buf);
+    }
+    pl_v.chosen = now;
+}
+
 void pl_set_port(unsigned port)
 {
     const plane_pos_t *pos = plane_pos(plane_ctl_plane(), pl_v.chosen);
@@ -296,6 +355,7 @@ void pl_keys_take(const char *text)
         if (servo_id_parse(text, &id) && pl_set_servo(id.text)) {
             (void)snprintf(pl_v.prefix, sizeof(pl_v.prefix), "%s-",
                            id.prefix);
+            plane_ctl_add_id(id.text);
         }
         return;
     }

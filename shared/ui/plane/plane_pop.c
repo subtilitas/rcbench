@@ -14,6 +14,7 @@
 
 #include "servo_ready_int.h"
 #include "servo_run.h"
+#include "settings.h"
 #include "ui_theme.h"
 #include "ui_wrap.h"
 
@@ -72,11 +73,18 @@ const char *pl_row_text(int i, char *buf, size_t n, bool *chosen, bool *taken)
         (void)snprintf(buf, n, "%s  %s", port, cut);
         return buf;
     }
-    if (i == 0) {
+    const int at = pl_servo_row(i);
+    if (at == PL_ROW_NONE) {
         *chosen = pos->servo[0] == '\0';
         return TR(PL_NO_SERVO);
     }
-    const char *id = plane_ctl_servos(NULL, NULL)[i - 1];
+    if (at == PL_ROW_NEW) {
+        (void)snprintf(buf, n, "%s: %.*s-...", TR(SVL_NEW_ID),
+                       (int)SERVO_ID_PREFIX_MAX,
+                       settings_text(SET_TEXT_SERVO_PREFIX));
+        return buf;
+    }
+    const char *id = plane_ctl_servos(NULL, NULL)[at];
     *chosen = strcmp(pos->servo, id) == 0;
     plane_key_t keys[PLANE_SHOWN_MAX];
     const size_t k = plane_list(p, keys);
@@ -144,7 +152,7 @@ static void draw_list(gfx_canvas_t *c)
         const gfx_rect_t r = pl_rect(PLANE_C_POP_CLOSE, 0);
         const char *line = (plane_ctl_servos_state() != PLANE_LIST_READY)
                                ? TR(PL_READING)
-                               : (n <= 1) ? TR(PL_NO_IDS) : "";
+                               : (n <= 2) ? TR(PL_NO_IDS) : "";
         const size_t len = ui_wrap_len(line, 42);
         char row[64];
         (void)snprintf(row, sizeof(row), "%.*s", (int)len, line);

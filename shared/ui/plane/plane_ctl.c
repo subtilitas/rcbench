@@ -12,6 +12,10 @@
 
 #include "plane_screen.h"
 
+/** @brief Typed ids whose folders wait for the card at most: one is typed in
+ *         seconds, a folder is made in milliseconds. */
+#define ADD_MAX 4u
+
 /** @brief The driver's state. */
 typedef struct {
     bool     busy;           /**< a request is under way                  */
@@ -29,6 +33,13 @@ typedef struct {
     bool     moving;         /**< a rename or a deletion is not answered   */
     char     to[FM_NAME_BUF];    /**< the new name                         */
     char     swept[FM_NAME_BUF]; /**< the plane deleted last               */
+    bool     owe_new;        /**< the next servo id is owed                */
+    bool     making;         /**< it is asked and not answered             */
+    char     prefix[SERVO_ID_PREFIX_MAX + 1u]; /**< its prefix             */
+    uint32_t serial;         /**< the highest serial the plane has         */
+    char     add[ADD_MAX][SERVO_ID_SIZE]; /**< typed ids without a folder,
+                                  the oldest first                         */
+    uint8_t  adds;           /**< entries of @c add                        */
     bool     owe_look;       /**< a batch is to be looked at               */
     bool     looking;        /**< the read under way is that               */
     uint16_t look;           /**< its number                               */
@@ -134,6 +145,13 @@ static void without_card(void)
         k.servos = (uint8_t)PLANE_LIST_READY;
         ++k.rev;
     }
+    k.adds = 0u;                /* the servo's first run makes its folder */
+    if (k.owe_new) {
+        k.owe_new = false;
+        k.making = false;
+        ++k.rev;
+        plane_screen_new_id(PLANE_ST_NO_CARD, "");
+    }
     if (k.owe_open) {
         k.owe_open = false;
         answer(PLANE_REQ_READ, PLANE_ST_NO_CARD, NULL);
@@ -221,6 +239,27 @@ static bool next_move(plane_req_t *req)
     return true;
 }
 
+/** @brief A servo's folder: a typed id's, or the next id's with the id.
+ *  @param req Takes it. @return Whether there is one. */
+static bool next_servo(plane_req_t *req)
+{
+    if (k.adds > 0u) {
+        req->op = (uint8_t)PLANE_REQ_SERVO_DIR;
+        (void)snprintf(req->name, sizeof(req->name), "%s", k.add[0]);
+        --k.adds;
+        memmove(k.add[0], k.add[1], k.adds * sizeof(k.add[0]));
+        return true;
+    }
+    if (!k.owe_new) {
+        return false;
+    }
+    k.owe_new = false;
+    req->op = (uint8_t)PLANE_REQ_SERVO_NEW;
+    req->serial = k.serial;
+    (void)snprintf(req->name, sizeof(req->name), "%s", k.prefix);
+    return true;
+}
+
 /**
  * @brief The next request into @p req; whether there is one.
  * @param req receives it; cleared first
@@ -233,7 +272,7 @@ static bool next(plane_req_t *req)
     k.looking = false;
     /* The batch's rows before the plane: a cut between the two leaves the
      * rows ahead, and plane_batch_catch_up() brings the plane after. */
-    if (next_batch(req) || next_move(req)) {
+    if (next_batch(req) || next_move(req) || next_servo(req)) {
         return true;
     }
     if (k.owe_save) {
@@ -561,6 +600,13 @@ void plane_ctl_done(const plane_done_t *d)
             answer(PLANE_REQ_BATCH_SAVE, (plane_st_t)d->result, NULL);
         }
         break;
+    case PLANE_REQ_SERVO_NEW:
+        if (k.asked == k.held) {
+            k.making = false;
+            plane_screen_new_id((plane_st_t)d->result, d->name);
+        }
+        break;
+    case PLANE_REQ_SERVO_DIR:   /* the id is the plane's with or without */
     case PLANE_REQ_NONE:
     default:
         break;
@@ -622,6 +668,25 @@ void plane_ctl_ask_servos(void)
     ++k.rev;
 }
 
+void plane_ctl_ask_new_id(const char *prefix, uint32_t serial)
+{
+    (void)snprintf(k.prefix, sizeof(k.prefix), "%s", prefix);
+    k.serial = serial;
+    k.owe_new = true;
+    k.making = true;
+    ++k.rev;
+}
+
+bool plane_ctl_new_id_busy(void) { return k.making; }
+
+void plane_ctl_add_id(const char *id)
+{
+    if (k.adds < ADD_MAX) {
+        (void)snprintf(k.add[k.adds], sizeof(k.add[0]), "%s", id);
+        ++k.adds;
+    }
+}
+
 plane_list_state_t plane_ctl_servos_state(void)
 {
     return (plane_list_state_t)k.servos;
@@ -663,6 +728,8 @@ static void other_plane(void)
     k.owe_rename = false;
     k.owe_delete = false;
     k.moving = false;
+    k.owe_new = false;
+    k.making = false;
     ++k.rev;
 }
 

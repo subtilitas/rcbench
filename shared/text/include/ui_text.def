@@ -5256,8 +5256,19 @@ UI_TEXT(PL_ID_TITLE, 0,
     "SERVO ID",
     "SERVO-ID")
 UI_TEXT(PL_NO_IDS, 84,
-    "No servo folder on this card. SCAN or TYPE the id.",
-    "Kein Servo-Ordner auf dieser Karte: SCANNE die ID oder gib sie ein.")
+    "No servo folder on this card. Tap NEW ID, or SCAN or TYPE an id.",
+    "Kein Servo-Ordner auf dieser Karte: Tippe auf NEUE ID, scanne eine oder gib sie ein.")
+/* NEW ID in SELECT's list: the id made and the position that has it now, a
+ * full card, and any other failure. */
+UI_TEXT(PL_NEW_MADE, 94,
+    "%s is new and belongs to %s. SAVE keeps it in the plane.",
+    "%s ist neu und gehört zu %s. SPEICHERN behält sie im Modell.")
+UI_TEXT(PL_NEW_FULL, 94,
+    "NO NEW ID, THE CARD IS FULL: DELETE FILES IN FILES",
+    "KEINE NEUE ID, DIE KARTE IST VOLL: LÖSCHE DATEIEN IN FILES")
+UI_TEXT(PL_NEW_FAILED, 94,
+    "NO NEW ID, THE CARD DOES NOT WRITE: MOVE ITS SLIDER OR INSERT IT AGAIN",
+    "KEINE NEUE ID, DIE KARTE SCHREIBT NICHT: SCHIEBE IHREN RIEGEL ODER LEGE SIE NEU EIN")
 UI_TEXT(PL_LEAVE_WHY, 0,
     "%s has changes the card does not have yet: save them or drop them.",
     "%s hat Änderungen, die nicht auf der Karte sind: Speichere oder verwirf sie.")

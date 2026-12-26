@@ -248,6 +248,14 @@ void plane_screen_answer(plane_req_op_t op, plane_st_t st,
  */
 void plane_screen_looked(plane_st_t st, const plane_file_res_t *file);
 
+/**
+ * @brief The driver's answer to plane_ctl_ask_new_id(): the servo that asked
+ *        for it takes the id.
+ * @param st How the card answered.
+ * @param id The id, its folder made; read with PLANE_ST_OK alone.
+ */
+void plane_screen_new_id(plane_st_t st, const char *id);
+
 /** @brief A list was read (plane_ctl.h): a press on a row of the one before
  *         is off, so its release takes no other row. */
 void plane_screen_listed(void);

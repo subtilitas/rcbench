@@ -153,10 +153,15 @@ static void pop_row(int row)
     case PLANE_POP_SERVOS: {
         uint8_t n = 0u;
         (void)plane_ctl_servos(&n, NULL);
-        if (i <= (int)n) {
+        const int at = pl_servo_row(i);
+        if (at < (int)n) {
             pl_pop_close();
-            (void)pl_set_servo((i == 0) ? ""
-                                        : plane_ctl_servos(NULL, NULL)[i - 1]);
+            if (at == PL_ROW_NEW) {
+                pl_new_id();
+            } else {
+                (void)pl_set_servo((at == PL_ROW_NONE)
+                                       ? "" : plane_ctl_servos(NULL, NULL)[at]);
+            }
         }
         break;
     }

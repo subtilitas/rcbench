@@ -49,7 +49,7 @@ there, in one of three ways:
 - SCAN reads the QR code on the servo's
   [label](Servo.md#labelled-servos-filing). The next dot without a servo is
   chosen by itself, so you go through the plane label by label.
-- SELECT shows the servos the card knows.
+- SELECT shows the servos the card knows. Its row NEW ID gives a servo without a label the next id.
 - TYPE opens the keyboard.
 
 ![SCAN waits for a label](img/plane-edit-scan.png)
@@ -260,7 +260,12 @@ The card on the right belongs to the chosen position:
 - SELECT lists the servos the card has a folder for, `Servos/<id>`, the highest
   serial first, at most 96; with more on the card the list says so. The first
   row takes the servo off.
-- TYPE starts with the prefix typed last.
+- NEW ID, the second row of that list, gives the chosen position the next id. Its prefix is ID
+  PREFIX of SERVO, its serial one over the highest that a folder in `Servos` or a servo of this
+  plane has, as [NEW ID of SERVO](Servo.md#labelled-servos-filing) counts. The tap writes the empty
+  folder `Servos/<id>`; SAVE writes the id into the plane. The active servo stays the one it was.
+- TYPE starts with the prefix typed last. OK writes the empty folder `Servos/<id>` where there is none,
+  so the id is in SELECT from then on. The folder of a scanned id comes with the servo's first run.
 - PORT lists the target's ports with the position that has each.
 - ANGLES opens the throws of the position's group. A servo that moves no surface
   has a name of up to 23 characters there instead; Ä, Ö, Ü and ß count 2.

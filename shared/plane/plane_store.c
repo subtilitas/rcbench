@@ -519,6 +519,47 @@ static void take_servo(void *ctx, const char *name, bool is_dir)
     d->count = (uint8_t)(held + 1u);
 }
 
+/** @brief The walk of `Servos` for the next id. @param ctx The servo_ids_t.
+ *  @param name The entry. @param is_dir Whether it is a folder. */
+static void count_servo(void *ctx, const char *name, bool is_dir)
+{
+    servo_ids_visit((servo_ids_t *)ctx, name, is_dir);
+}
+
+/** @brief The folder of an id in `Servos`, that one before it.
+ *  @param io The card. @param id The id. @return How it ended. */
+static plane_st_t servo_dir(const plane_io_t *io, const char *id)
+{
+    char dir[CARD_RUN_DIR_MAX];
+    if (!servo_id_folder(dir, sizeof(dir), id)) {
+        return PLANE_ST_ARG;
+    }
+    const plane_io_res_t r = io->make_dir(io->ctx, CARD_SERVOS);
+    return pst_from_io((r == PLANE_IO_OK) ? io->make_dir(io->ctx, dir) : r);
+}
+
+/** @brief SERVO_NEW. @param io The card. @param req The request.
+ *  @param id Receives the id, FM_NAME_BUF bytes. @return How it ended. */
+static plane_st_t servo_new(const plane_io_t *io, const plane_req_t *req,
+                            char *id)
+{
+    servo_ids_t ids;
+    servo_ids_begin(&ids);
+    if (!io->walk(io->ctx, CARD_SERVOS, count_servo, &ids)) {
+        return PLANE_ST_READ;
+    }
+    uint32_t next = 0u, own = 0u;
+    if (!servo_id_next(ids.highest, &next)
+        || !servo_id_next(req->serial, &own)) {
+        return PLANE_ST_NO_ID;
+    }
+    if (!servo_id_build(id, SERVO_ID_SIZE, req->name,
+                        (own > next) ? own : next)) {
+        return PLANE_ST_ARG;
+    }
+    return servo_dir(io, id);
+}
+
 void plane_store_run(const plane_io_t *io, const plane_req_t *req, char *text,
                      size_t cap, plane_done_t *done)
 {
@@ -573,6 +614,13 @@ void plane_store_run(const plane_io_t *io, const plane_req_t *req, char *text,
     case PLANE_REQ_SERVOS:
         st = io->walk(io->ctx, CARD_SERVOS, take_servo, done)
                  ? PLANE_ST_OK : PLANE_ST_READ;
+        break;
+    case PLANE_REQ_SERVO_NEW:
+        st = servo_new(io, req, done->name);
+        break;
+    case PLANE_REQ_SERVO_DIR:
+        (void)snprintf(done->name, sizeof(done->name), "%s", req->name);
+        st = servo_dir(io, req->name);
         break;
     case PLANE_REQ_NONE:
     default:

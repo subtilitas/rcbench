@@ -54,7 +54,8 @@ Servo, das dort sitzt. Dafür gibt es drei Wege:
   [Etikett](Servo-de.md#gelabelte-servos-ablage) des Servos. Danach ist von selbst
   der nächste Punkt ohne Servo gewählt, so gehst du Etikett für Etikett durch das
   Modell.
-- AUSWÄHLEN zeigt die Servos, die die Karte kennt.
+- AUSWÄHLEN zeigt die Servos, die die Karte kennt. Die Zeile NEUE ID gibt einem Servo ohne Etikett die
+  nächste ID.
 - EINGEBEN öffnet die Tastatur.
 
 ![SCANNEN wartet auf ein Etikett](img/de/plane-edit-scan.png)
@@ -269,7 +270,13 @@ Die Karte rechts gehört zur gewählten Position:
 - AUSWÄHLEN listet die Servos, für die die Karte einen Ordner hat,
   `Servos/<id>`, die höchste Seriennummer zuerst, höchstens 96; hat die Karte
   mehr, sagt es die Liste. Die erste Zeile nimmt das Servo weg.
-- EINGEBEN beginnt mit dem zuletzt getippten Präfix.
+- NEUE ID, die zweite Zeile dieser Liste, gibt der gewählten Position die nächste ID. Ihr Präfix ist der
+  ID-PRÄFIX von SERVO, ihre Nummer eins über der höchsten, die ein Ordner in `Servos` oder ein Servo
+  dieses Modells hat, wie [NEUE ID von SERVO](Servo-de.md#gelabelte-servos-ablage) zählt. Das Tippen
+  schreibt den leeren Ordner `Servos/<ID>`, SPEICHERN die ID in das Modell. Das aktive Servo bleibt,
+  welches es war.
+- EINGEBEN beginnt mit dem zuletzt getippten Präfix. OK schreibt den leeren Ordner `Servos/<ID>`, wo keiner
+  ist: ab dann steht die ID in AUSWÄHLEN. Der Ordner einer gescannten ID entsteht mit dem ersten Lauf.
 - PORT listet die Ports des Ziels mit der Position, die jeden hat.
 - AUSSCHLAG öffnet die Ausschläge der Gruppe. Ein Servo, das kein Ruder bewegt,
   hat dort stattdessen einen Namen von bis zu 23 Zeichen; Ä, Ö, Ü und ß zählen

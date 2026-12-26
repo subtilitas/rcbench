@@ -165,7 +165,7 @@ TEST_CASE(a_servo_is_typed_selected_and_taken_off)
     tap(PLANE_C_SELECT, 0);
     CHECK_EQ(plane_screen_pop(), PLANE_POP_SERVOS);
     draw();
-    tap(PLANE_C_POP_ROW, 1);
+    tap(PLANE_C_POP_ROW, 2);
     CHECK_STR_EQ(pos_at(PLANE_K_FLAP_L1)->servo, "KST_X10-00007");
     tap(PLANE_C_SELECT, 0);
     tap(PLANE_C_POP_CLOSE, 0);
