@@ -5,6 +5,7 @@ SPDX-License-Identifier: MIT
 
 import pathlib
 import re
+import shutil
 import time
 
 import pytest
@@ -749,7 +750,7 @@ def test_the_site(tree):
                      "de/servo.html",
                      "img/de/motor.png", "img/de/servo.png", "img/motor.png",
                      "img/servo.png", "index.html", "motor.html",
-                     "servo.html", "style.css"]
+                     "problems.json", "servo.html", "style.css"]
     en = (out / "servo.html").read_text()
     de = (out / "de" / "servo.html").read_text()
     assert 'href="de/servo.html" hreflang="de"' in en
@@ -770,6 +771,24 @@ def test_the_site(tree):
     assert 'href="motor.html#hold"' in (out / "index.html").read_text()
     assert 'href="de/index.html"' in index
     assert 'href="../index.html"' in (out / "de" / "index.html").read_text()
+
+
+def test_the_list_of_problems_is_copied_into_the_help(tree):
+    """help/problems.json is the help's problems.json, byte for byte.
+
+    A site folder with no such file beside it writes none.
+    """
+    full(tree)
+    pages, _ = run(tree)
+    hs.write(tree / "out", pages, VIEWS, tree / "img")
+    assert (tree / "out" / "problems.json").read_bytes() == (
+        hs.SITE.parent / "problems.json").read_bytes()
+    site = tree / "help" / "site"
+    site.mkdir(parents=True)
+    shutil.copyfile(hs.SITE / "page.html", site / "page.html")
+    shutil.copyfile(hs.SITE / "help.css", site / "help.css")
+    hs.write(tree / "bare", pages, VIEWS, tree / "img", site)
+    assert not (tree / "bare" / "problems.json").exists()
 
 
 def test_a_page_without_a_title_heading_gets_one(tree):
