@@ -115,8 +115,8 @@ IMAGE_TOOLS = (
 # What no image is built from, unless an area reads it by the rules above.
 # A folder ends in /.
 NO_IMAGE = (
-    "configurator/", "docs/", "flasher/", "hardware/", "help/", "inlay/",
-    "privacy/", "test/", "tools/", "viewer/",
+    "configurator/", "contributions/", "docs/", "flasher/", "hardware/",
+    "help/", "inlay/", "privacy/", "test/", "tools/", "viewer/",
     ".clang-tidy", ".cppcheck-suppress", ".gitignore", "CHANGELOG-0.9.md",
     "CHANGELOG.md", "CONTRIBUTING.md", "Doxyfile", "LICENSE", "NOTICE",
     "README-de.md", "README.md", "SECURITY.md", "STATUS.md", "codecov.yml",

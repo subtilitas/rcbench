@@ -31,6 +31,7 @@ Drei Wege führen weiter: [Aufbauen](#aufbauen), [Benutzen](#benutzen) und
 | Die beiden Platinen verkabeln und den Bus prüfen | [Den Link in Betrieb nehmen](Bringup-de.md) |
 | Ein Funkmodul bauen, flashen und binden | [Die Sensormodule](Nodes-de.md) |
 | Das Auswuchtmodul ohne Indexsensor bauen | [Das ADXL345-Auswuchtmodul](Nodes-adxl345-de.md) |
+| Ein Gehäuse oder Teil drucken, das ein Nutzer konstruiert hat | [Modelle von Nutzern](https://subtilitas.github.io/rcbench/contributions/de/) (Webseite: Bilder, Änderungen, STEP- und STL-Dateien) |
 | Die Einlage einer Transportbox entwerfen | [Der Inlay-Creator](Inlay-de.md) |
 | Die Ursache dessen finden, was das Panel zeigt oder was du am Prüfstand siehst | [Probleme und Lösungen](Problems-de.md) |
 

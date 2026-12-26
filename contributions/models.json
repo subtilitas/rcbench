@@ -1,0 +1,146 @@
+{
+  "models": [
+    {
+      "id": "rcbench-case-dschmibee",
+      "title": {
+        "en": "Bench case with the stop button on the left",
+        "de": "Prüfstandgehäuse mit dem Not-Aus-Taster links"
+      },
+      "by": "dschmibee",
+      "original": {
+        "name": "rcbench_case",
+        "author": "Julian Wingert",
+        "url": "https://github.com/subtilitas/rcbench/blob/main/hardware/mechanical/models/casing/rcbench_case.step"
+      },
+      "license": {
+        "name": "CC BY-NC-SA 4.0",
+        "url": {
+          "en": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+          "de": "https://creativecommons.org/licenses/by-nc-sa/4.0/deed.de"
+        }
+      },
+      "summary": {
+        "en": "The case of the bench for a small stop button, a turned PD mini whose screw terminals can be used, and M3 screws that cut their own thread. Printed and in use by dschmibee.",
+        "de": "Das Gehäuse des Prüfstands für einen kleinen Not-Aus-Taster, einen gedrehten PD mini mit nutzbarer Schraubleiste und M3-Schrauben, die ihr Gewinde selbst schneiden. Von dschmibee gedruckt und in Gebrauch."
+      },
+      "files": [
+        "hardware/mechanical/models/users/rcbench_case_dschmibee.step",
+        "hardware/mechanical/models/users/rcbench_case_dschmibee.stl"
+      ],
+      "pictures": [
+        {
+          "path": "hardware/mechanical/renders/users/rcbench_case_dschmibee.png",
+          "text": {
+            "en": "The case on its back, seen from the bottom left. Orange: the changed places.",
+            "de": "Das Gehäuse auf dem Rücken, von links unten gesehen. Orange: die geänderten Stellen."
+          }
+        },
+        {
+          "path": "hardware/mechanical/renders/users/rcbench_case_dschmibee_open.png",
+          "text": {
+            "en": "Seen from the front, without the display",
+            "de": "Von vorn, ohne Display"
+          }
+        },
+        {
+          "path": "hardware/mechanical/renders/users/rcbench_case_dschmibee_button.png",
+          "text": {
+            "en": "The hole for the stop button in the left wall",
+            "de": "Das Loch für den Not-Aus-Taster in der linken Wand"
+          }
+        },
+        {
+          "path": "hardware/mechanical/renders/users/rcbench_case_dschmibee_usb.png",
+          "text": {
+            "en": "The recess for a right-angle USB-C plug in the top wall and two posts of the PD mini",
+            "de": "Die Aussparung für einen USB-C-Winkelstecker in der oberen Wand und zwei Pfosten des PD mini"
+          }
+        },
+        {
+          "path": "hardware/mechanical/renders/users/rcbench_case_dschmibee_switch.png",
+          "text": {
+            "en": "The recess for the switch of the display board, open to the front edge",
+            "de": "Die Aussparung für den Schalter der Displayplatine, offen bis zur Vorderkante"
+          }
+        },
+        {
+          "path": "hardware/mechanical/renders/users/rcbench_case_dschmibee_xt60.png",
+          "text": {
+            "en": "The 2.5mm holes for M3 screws at the XT60 socket and the carrier, seen from inside",
+            "de": "Die 2,5mm-Löcher für M3-Schrauben an der XT60-Buchse und am Carrier, von innen gesehen"
+          }
+        }
+      ],
+      "changes": [
+        {
+          "en": "Stop button: the hole is in the left wall, 8.5mm across, for a button of 8mm. Its center is 20mm behind the front edge and 26mm above the bottom. The original has a 16.2mm hole with a collar in the top wall. Here the top wall is closed, and the case is 3.0mm less high: 171.3 x 106.2 x 37.3mm.",
+          "de": "Not-Aus-Taster: Das Loch sitzt in der linken Wand und misst 8,5mm, für einen Taster mit 8mm. Seine Mitte liegt 20mm hinter der Vorderkante und 26mm über der Unterseite. Das Original hat ein 16,2mm-Loch mit Kragen in der oberen Wand. Hier ist die obere Wand geschlossen und das Gehäuse 3,0mm niedriger: 171,3 x 106,2 x 37,3mm."
+        },
+        {
+          "en": "PD mini: its 4 posts are turned by 90 degrees, so that its screw terminals can be used.",
+          "de": "PD mini: Seine 4 Pfosten sind um 90 Grad gedreht, damit sich seine Schraubleiste nutzen lässt."
+        },
+        {
+          "en": "USB-C: the inside of the top wall has a recess for a right-angle plug, 51.6 x 11.6mm and 1.7mm deep.",
+          "de": "USB-C: Die obere Wand hat innen eine Aussparung für einen Winkelstecker, 51,6 x 11,6mm und 1,7mm tief."
+        },
+        {
+          "en": "Display: the opening is 0.3mm larger at the top and at the bottom, 99.8mm instead of 99.2mm. The display sits 0.2mm deeper and the front edge stands 0.5mm further out. The 4 screw posts sit 0.5mm lower.",
+          "de": "Display: Der Ausschnitt ist oben und unten je 0,3mm größer, 99,8mm statt 99,2mm. Das Display sitzt 0,2mm tiefer, und die Vorderkante steht 0,5mm weiter vor. Die 4 Schraubpfosten sitzen 0,5mm weiter unten."
+        },
+        {
+          "en": "Switch of the display board: its recess in the right wall reaches the front edge, 9.5mm wide and 1.0mm deep.",
+          "de": "Schalter der Displayplatine: Seine Aussparung in der rechten Wand reicht bis zur Vorderkante, 9,5mm breit und 1,0mm tief."
+        },
+        {
+          "en": "Screws: the 6 holes for the carrier and the 2 for the XT60 socket are 2.5mm instead of 4.0mm across. An M3 screw cuts its thread into them, so the case needs no threaded inserts.",
+          "de": "Schrauben: Die 6 Löcher für den Carrier und die 2 für die XT60-Buchse messen 2,5mm statt 4,0mm. Eine M3-Schraube schneidet ihr Gewinde hinein, das Gehäuse braucht also keine Gewindeeinsätze."
+        }
+      ],
+      "sections": [
+        {
+          "title": { "en": "What you need", "de": "Was du brauchst" },
+          "items": [
+            {
+              "en": "a latching emergency stop button for a hole of 8mm; dschmibee names [this one](https://www.amazon.de/dp/B0HHJCPNG9). Read the next section before you buy one",
+              "de": "einen rastenden Not-Aus-Taster für ein Loch von 8mm; dschmibee nennt [diesen](https://www.amazon.de/dp/B0HHJCPNG9). Lies den nächsten Abschnitt, bevor du einen kaufst"
+            },
+            {
+              "en": "8 M3 screws that cut their thread; the holes are 5.0mm deep",
+              "de": "8 M3-Schrauben, die ihr Gewinde schneiden; die Löcher sind 5,0mm tief"
+            },
+            {
+              "en": "a right-angle USB-C plug",
+              "de": "einen USB-C-Winkelstecker"
+            },
+            {
+              "en": "the other parts of the bench, from the [bench configurator](../)",
+              "de": "die übrigen Teile des Prüfstands, aus dem [Prüfstand-Configurator](../../)"
+            }
+          ]
+        },
+        {
+          "title": { "en": "The stop button: what to check", "de": "Der Not-Aus-Taster: was zu prüfen ist" },
+          "items": [
+            {
+              "en": "The same as in the original: the button latches and sits in the heartbeat wire, between IO28 of the panel and GPIO 3 of the IOmcu. Pressed, it opens the wire. After 150ms without a heartbeat edge the IOmcu switches its outputs to SAFE and the output of the PD mini off. The button breaks no power line.",
+              "de": "Wie beim Original: Der Taster rastet und sitzt in der Heartbeat-Leitung, zwischen IO28 des Panels und GPIO 3 des IOmcu. Gedrückt öffnet er die Leitung. Nach 150ms ohne Heartbeat-Flanke schaltet der IOmcu seine Ausgänge auf SAFE und den Ausgang des PD mini aus. Der Taster trennt keine Versorgungsleitung."
+            },
+            {
+              "en": "The button needs an NC (normally closed) contact: closed while released, open while pressed. A button with only an NO (normally open) contact does not fit. The contact of the button linked above is not known here. Measure it before you solder: near 0Ω released, open when pressed.",
+              "de": "Der Taster braucht einen Öffner (NC): geschlossen, solange er nicht gedrückt ist, offen, wenn er gedrückt ist. Ein Taster nur mit Schließer (NO) passt nicht. Der Kontakt des oben verlinkten Tasters ist hier nicht bekannt. Miss ihn vor dem Löten: nahe 0Ω in Ruhe, offen, wenn er gedrückt ist."
+            },
+            {
+              "en": "The wall is 3.0mm thick. The thread of the button has to be long enough for the wall and the nut.",
+              "de": "Die Wand ist 3,0mm dick. Das Gewinde des Tasters muss für die Wand und die Mutter reichen."
+            },
+            {
+              "en": "Check it once it is wired, at SAFE and with nothing on the outputs: switch SETUP > PANEL > Hardware stop ON and press the button. The band has to show HWSTOP, and ARM has to be refused. More: [Hardware stop button](https://github.com/subtilitas/rcbench/blob/main/docs/Safety.md#hardware-stop-button).",
+              "de": "Prüfe ihn nach dem Verdrahten, bei SAFE und ohne Last an den Ausgängen: Schalte SETUP > PANEL > Hardware-STOP auf EIN und drücke den Taster. Das Band muss HWSTOP zeigen, und ARM muss abgelehnt werden. Mehr dazu: [STOP-Taster am Prüfstand](https://github.com/subtilitas/rcbench/blob/main/docs/Safety-de.md#stop-taster-am-prüfstand)."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
