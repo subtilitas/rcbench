@@ -55,7 +55,8 @@ LiPo-Zelle an J1 und versorgt die INA228-Platine über J7. Vier Leitungen gehen 
 | GND der INA228-Platine | Minuspol des Akkus | der INA228 misst die Akkuspannung dagegen |
 
 Pin 1 von J7 ist das Ende an der USB-C-Buchse, Pin 4 das Ende zur Taste RST; das
-Board hat dafür keine Markierung. Bei der MATEK I2C-INA-BM gehen die 3,3V an das Pad mit der
+Board hat dafür keine Markierung. Nach den Namen verdrahten, nicht Stecker auf Stecker:
+Die MATEK-Platine hat ihre Pins in anderer Reihenfolge als J7. Bei der MATEK I2C-INA-BM gehen die 3,3V an das Pad mit der
 Aufschrift 5V. Ihr Hersteller nennt dort 4 bis 9V; ihr Messwert an 3,3V ist nicht gemessen. Der Shunt sitzt nur in der
 Plusleitung, zwischen Akku und ESC.
 

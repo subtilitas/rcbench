@@ -53,7 +53,8 @@ one-cell LiPo on J1 and feeds the INA228 board from J7. Four wires go to that bo
 | GND of the INA228 board | the pack's negative | the INA228 measures the pack's voltage against it |
 
 Pin 1 of J7 is the end nearest the USB-C socket, pin 4 the end toward the RST key; the
-board has no mark for it. On the MATEK I2C-INA-BM the 3.3V goes to the pad marked 5V.
+board has no mark for it. Wire by the names, not plug to plug: the MATEK board has its
+pins in another order than J7. On the MATEK I2C-INA-BM the 3.3V goes to the pad marked 5V.
 Its maker states 4 to 9V there; its reading on 3.3V is not measured. The shunt goes into the plus lead only,
 between the pack and the ESC.
 
