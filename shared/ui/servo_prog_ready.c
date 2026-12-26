@@ -121,7 +121,8 @@ static void supply_on(rdy_row_t *r)
 
 /**
  * @brief The supply row on OUTPUTS, where no session runs: it waits on
- *        PORT, but an output that is on is named.
+ *        PORT, but an output that is on is named, and a tap switches it
+ *        off as with a port chosen.
  * @param r the row
  */
 static void no_port_supply_row(rdy_row_t *r)
@@ -129,8 +130,10 @@ static void no_port_supply_row(rdy_row_t *r)
     const bool pd = pd_on(), p5 = !pd && prog5v_box_on();
     r->label = pd ? "PD MINI" : p5 ? "PROG 5V" : TR(RDY_SUPPLY);
     r->st = (uint8_t)RDY_IDLE;
-    r->on = pd || p5;
     snprintf(r->value, sizeof(r->value), "--");
+    if (pd || p5) {
+        supply_on(r);
+    }
 }
 
 /**
@@ -378,11 +381,14 @@ void prog_ready_tap(int i)
          * PROG 5V OFF do; the ports' 5V not while a port holds it. */
         prog_session_t ps;
         session_now(&ps);
+        /* On OUTPUTS no session names its supply: the one the row names. */
+        const bool p5 = (s.drive_target == 0u)
+                            ? !pd_on() : ps.supply == (uint8_t)PROG_SES_5V;
         if (prog_node_k() != 0u) {
             /* The node's port, as the SERVO NODE screen's OFF. */
             off_press_note();
             srvn_screen_port_off(prog_node_k());
-        } else if (ps.supply != (uint8_t)PROG_SES_5V) {
+        } else if (!p5) {
             off_press_note();
             supply_screen_ask_off();
         } else if (prog5v_box_live()) {

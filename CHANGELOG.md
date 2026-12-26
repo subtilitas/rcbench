@@ -18,7 +18,8 @@ history is in git.
   move of LIMIT RUN in a PLANE batch.
 - A supply that is on reads `ON` on every READY card and on a PLANE batch's, also where it is refused,
   `ON: BELOW 4.8V`, and while PORT is red. LIMIT RUN and RUDDER AUTO read `5.0V 2.00A`, or `--` with PORT
-  red; a PLANE batch read `5.0V` with the supply on.
+  red; a PLANE batch read `5.0V` with the supply on. On KST and HITEC a press on the row that reads `ON`
+  switches the output off with OUTPUTS chosen too.
 - RAIL and SUPPLY on the READY cards read `NO READING` in amber while the INA3221 is silent: a rail fed from
   elsewhere may be live. They stayed green with the last window's volts. START is refused by METER, as before.
 - A servo node(9x) that is not linked is one red row, PORT. LIVE, SWEEP and RUDDER had three for it.
