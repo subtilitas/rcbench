@@ -283,11 +283,14 @@ jobs:
 
       # The browser log viewer (viewer/) reads a run file by the panel's
       # rules; its presets, word lists and kind texts are generated from
-      # the C sources and checked in.
+      # the C sources and checked in.  Each check of this workflow has a step
+      # of its own (test_ci_pins.py): a runner that takes the one-line steps
+      # misses none, and the step's name says which one failed.
       - name: The log viewer's tables match the C sources
-        run: |
-          python3 tools/gen_log_presets.py --check
-          python3 tools/gen_plane_tables.py --check
+        run: python3 tools/gen_log_presets.py --check
+
+      - name: The log viewer's tables of a plane match the C sources
+        run: python3 tools/gen_plane_tables.py --check
 
       # The browser inlay creator (inlay/) draws a pocket for each device
       # from the device's outline; the outlines and heights are generated
