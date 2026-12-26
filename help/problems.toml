@@ -91,6 +91,8 @@ updates = { en = "UPDATES", de = "UPDATES" }
 nodes = { en = "nodes", de = "Module" }
 sdcard = { en = "SD card, LOGS, FILES", de = "SD-Karte, LOGS, FILES" }
 wifi = { en = "WI-FI", de = "WI-FI" }
+busfault = { en = "bus-fault screen", de = "Bus-Fehler-Bildschirm" }
+stop = { en = "STOP", de = "STOP" }
 
 [[section]]
 id = "building"
@@ -106,6 +108,11 @@ de = "Erster Start"
 id = "link"
 en = "Link to the IOmcu"
 de = "Verbindung zum IOmcu"
+
+[[section]]
+id = "safety"
+en = "STOP and safety stops"
+de = "STOP und Sicherheitsstopps"
 
 [[section]]
 id = "updates"
@@ -972,6 +979,335 @@ steps = [
 more = "[Der Bus-Fehler-Bildschirm](Bringup-de.md#der-bus-fehler-bildschirm)"
 
 [[problem]]
+id = "bus-fault-silent"
+section = "link"
+where = ["busfault"]
+texts = ["BF_TITLE_FAULT", "CAN_SILENT", "BF_SILENT_MEANS", "BF_SILENT_1", "BF_SILENT_2", "BF_SILENT_3"]
+
+[problem.en]
+title = "`No test frames returned.`"
+see = """\
+  the red bar `CAN BUS FAULT` before the menu. The heading is `No test \
+  frames returned.` WHAT THIS MEANS reads `No response on the bus. The two \
+  boards cannot communicate.`"""
+why = """\
+  no frame of the start-up test crossed the bus. The IOmcu has no power or \
+  runs another release, CANH and CANL are crossed, or a terminator is \
+  missing."""
+do = "check in the order of the list on the screen."
+steps = [
+  "Read the IOmcu's USB console: it prints CAN up.",
+  "Connect CANH to CANH and CANL to CANL. Do not cross them.",
+  "Both boards must use firmware from the same release.",
+  """\
+    With the bench off, measure about 60Ω between CANH and CANL. A reading \
+    of 120Ω means one terminator is missing.""",
+  "Restart the panel. The test runs again at every start-up.",
+]
+more = "[The bus-fault screen](Bringup.md#the-bus-fault-screen)"
+
+[problem.de]
+title = "`Kein Testframe kam zurück.`"
+see = """\
+  der rote Balken `CAN-BUS-FEHLER` vor dem Menü. Die Überschrift ist `Kein \
+  Testframe kam zurück.` WAS DAS BEDEUTET lautet `Keine Antwort am Bus. \
+  Die beiden Platinen können keine Daten austauschen.`"""
+why = """\
+  kein Frame des Starttests ist über den Bus gekommen. Der IOmcu hat \
+  keinen Strom oder läuft mit einem anderen Release, CANH und CANL sind \
+  vertauscht, oder ein Abschlusswiderstand fehlt."""
+do = "Prüfe in der Reihenfolge der Liste auf dem Bildschirm."
+steps = [
+  "Lies die USB-Konsole des IOmcu: Sie meldet CAN up.",
+  "Verbinde CANH mit CANH und CANL mit CANL. Vertausche sie nicht.",
+  "Beide Platinen müssen Firmware aus demselben Release nutzen.",
+  """\
+    Miss bei ausgeschaltetem Prüfstand den Widerstand zwischen CANH und \
+    CANL. Etwa 60Ω sind richtig. Bei 120Ω fehlt einer der beiden \
+    Abschlusswiderstände.""",
+  "Starte das Panel neu. Der Test läuft bei jedem Start erneut.",
+]
+more = "[Der Bus-Fehler-Bildschirm](Bringup-de.md#der-bus-fehler-bildschirm)"
+
+[[problem]]
+id = "bus-fault-altered"
+section = "link"
+where = ["busfault"]
+texts = ["CAN_CORRUPT", "BF_CORRUPT_MEANS", "BF_CORRUPT_1", "BF_CORRUPT_2", "BF_CORRUPT_3", "BF_TWISTED"]
+
+[problem.en]
+title = "`Test frames returned with changed data.`"
+see = """\
+  the red bar `CAN BUS FAULT` before the menu. The heading is `Test frames \
+  returned with changed data.` WHAT THIS MEANS reads `Frames arrive with \
+  changed data. Check the wiring and bit timing.`"""
+why = """\
+  frames cross the bus and arrive wrong. A missing terminator reflects \
+  them, and the sample point or the bit timing of the two ends can differ."""
+do = "check in the order of the list on the screen."
+steps = [
+  "With the bench off, expect about 60Ω between CANH and CANL.",
+  "A reading of 120Ω means one terminator is missing.",
+  "Keep the branch to each board under 30cm.",
+  "Twist CANH and CANL together. Keep them away from motor wires.",
+]
+more = "[The bus-fault screen](Bringup.md#the-bus-fault-screen)"
+
+[problem.de]
+title = "`Testframes kamen mit veränderten Daten zurück.`"
+see = """\
+  der rote Balken `CAN-BUS-FEHLER` vor dem Menü. Die Überschrift ist \
+  `Testframes kamen mit veränderten Daten zurück.` WAS DAS BEDEUTET lautet \
+  `Frames kommen mit veränderten Daten an. Prüfe Verkabelung und \
+  Bit-Timing.`"""
+why = """\
+  Frames kommen über den Bus und kommen falsch an. Ein fehlender \
+  Abschlusswiderstand spiegelt sie, und der Abtastzeitpunkt oder das \
+  Bit-Timing der beiden Enden kann abweichen."""
+do = "Prüfe in der Reihenfolge der Liste auf dem Bildschirm."
+steps = [
+  """\
+    Schalte den Prüfstand aus. Prüfe auf etwa 60Ω zwischen CANH und CANL.""",
+  "Bei 120Ω fehlt einer der beiden Abschlusswiderstände.",
+  "Halte die Stichleitung zu jeder Platine unter 30cm.",
+  "Verdrille CANH und CANL. Halte Abstand zu Motorleitungen.",
+]
+more = "[Der Bus-Fehler-Bildschirm](Bringup-de.md#der-bus-fehler-bildschirm)"
+
+[[problem]]
+id = "bus-fault-lossy"
+section = "link"
+where = ["busfault"]
+texts = ["CAN_LOSSY", "BF_LOSSY_MEANS", "BF_LOSSY_1", "BF_LOSSY_2", "BF_TWISTED", "BF_LOSSY_4"]
+
+[problem.en]
+title = "`Some test frames were lost.`"
+see = """\
+  the red bar `CAN BUS FAULT` before the menu. The heading is `Some test \
+  frames were lost.` WHAT THIS MEANS reads `Some frames are lost, and the \
+  bus reports errors.`"""
+why = """\
+  the bus is marginal. Frames lost with bus errors were corrupted on the \
+  wire: by the termination, the timing or the length."""
+do = "check in the order of the list on the screen."
+steps = [
+  "With the bench off, check for about 60Ω between CANH and CANL.",
+  "Keep the total bus below 5m and each branch below 30cm.",
+  "Twist CANH and CANL together. Keep them away from motor wires.",
+  "Check that every connector is fully seated.",
+]
+more = "[The bus-fault screen](Bringup.md#the-bus-fault-screen)"
+
+[problem.de]
+title = "`Einige Testframes gingen verloren.`"
+see = """\
+  der rote Balken `CAN-BUS-FEHLER` vor dem Menü. Die Überschrift ist \
+  `Einige Testframes gingen verloren.` WAS DAS BEDEUTET lautet `Einige \
+  Frames gehen verloren. Der Bus meldet Fehler.`"""
+why = """\
+  der Bus ist grenzwertig. Frames, die mit Busfehlern verloren gehen, \
+  wurden auf der Leitung verfälscht: durch den Abschluss, das Timing oder \
+  die Länge."""
+do = "Prüfe in der Reihenfolge der Liste auf dem Bildschirm."
+steps = [
+  """\
+    Schalte den Prüfstand aus. Prüfe auf etwa 60Ω zwischen CANH und CANL.""",
+  "Halte den gesamten Bus unter 5m und jede Stichleitung unter 30cm.",
+  "Verdrille CANH und CANL. Halte Abstand zu Motorleitungen.",
+  "Prüfe, ob alle Stecker richtig sitzen.",
+]
+more = "[Der Bus-Fehler-Bildschirm](Bringup-de.md#der-bus-fehler-bildschirm)"
+
+[[problem]]
+id = "bus-fault-dropped"
+section = "link"
+where = ["busfault"]
+texts = ["CAN_DROPPED", "BF_DROPPED_MEANS"]
+
+[problem.en]
+title = "`Test frames lost without a bus error. Test again.`"
+see = """\
+  the red bar `CAN BUS FAULT` before the menu. The heading is `Test frames \
+  lost without a bus error. Test again.` WHAT THIS MEANS reads `Frames \
+  arrived intact, then were discarded unread. Not a wiring fault.`"""
+why = """\
+  the frames arrived intact on the wire, and the panel did not read them \
+  in time: a receive buffer overran. The wiring is not the cause."""
+do = "report it with the numbers."
+steps = [
+  "Restart the panel. The test runs again at every start-up.",
+  """\
+    If it returns, take a photo of the numbers on the right of the screen \
+    and report the fault.""",
+]
+more = "[The bus-fault screen](Bringup.md#the-bus-fault-screen)"
+
+[problem.de]
+title = "`Testframes gingen verloren: Teste noch einmal.`"
+see = """\
+  der rote Balken `CAN-BUS-FEHLER` vor dem Menü. Die Überschrift ist \
+  `Testframes gingen verloren: Teste noch einmal.` WAS DAS BEDEUTET lautet \
+  `Frames kamen korrekt an, wurden aber ungelesen verworfen. Kein \
+  Verkabelungsfehler.`"""
+why = """\
+  die Frames kamen auf der Leitung korrekt an, und das Panel hat sie nicht \
+  rechtzeitig gelesen: Ein Empfangspuffer ist übergelaufen. Die \
+  Verkabelung ist nicht die Ursache."""
+do = "Melde es mit den Zahlen."
+steps = [
+  "Starte das Panel neu. Der Test läuft bei jedem Start erneut.",
+  """\
+    Kommt es wieder, fotografiere die Zahlen rechts auf dem Bildschirm und \
+    melde den Fehler.""",
+]
+more = "[Der Bus-Fehler-Bildschirm](Bringup-de.md#der-bus-fehler-bildschirm)"
+
+[[problem]]
+id = "link-lost-bus-off"
+section = "link"
+where = ["busfault"]
+texts = ["BF_TITLE_LOST", "BF_BUS_OFF_TEXT", "BF_BUS_REJOIN_TEXT", "BF_BUS_OFF_MEANS", "BF_BUS_REJOIN_MEANS", "BF_REJOIN_1", "BF_REJOIN_2", "BF_REJOIN_3"]
+
+[problem.en]
+title = "`Panel disconnected from the bus.` or `Panel is reconnecting.`"
+see = """\
+  the bus-fault screen opens when a link that worked has been lost for 4s. \
+  The bar reads `LINK LOST`, the heading `Panel disconnected from the \
+  bus.` or `Panel is reconnecting.` WHAT THIS MEANS reads `Too many frames \
+  were not confirmed. The controller stopped sending.` or `The controller \
+  is waiting for the bus to be quiet before reconnecting. Wait 3s.` The \
+  screen stays closed while the bench is ARMED; the alert band reports the \
+  lost link then."""
+why = """\
+  too many frames were not confirmed, so the panel's CAN controller \
+  stopped sending. It waits for the bus to be quiet before it reconnects. \
+  A missing confirmation has several causes, among them an IOmcu that lost \
+  its power and a cable that came off."""
+do = "wait. The panel reconnects by itself."
+steps = [
+  "Wait 3s. The panel tries to reconnect once a second.",
+  "If the connection returns on its own, this is not a defect.",
+  """\
+    If the problem remains, take a photo of this screen and report it. \
+    Check the IOmcu's power and the CAN wires as under [`NO IOMCU` before \
+    the menu](#no-iomcu-before-the-menu).""",
+]
+more = "[Bus off](Link.md#bus-off)"
+
+[problem.de]
+title = "`Panel vom Bus getrennt.` oder `Panel verbindet sich neu.`"
+see = """\
+  der Bus-Fehler-Bildschirm öffnet sich, wenn eine Verbindung, die lief, \
+  4s lang verloren war. Der Balken lautet `VERBINDUNG VERLOREN`, die \
+  Überschrift `Panel vom Bus getrennt.` oder `Panel verbindet sich neu.` \
+  WAS DAS BEDEUTET lautet `Zu viele Frames blieben unbestätigt. Der \
+  Controller sendet nicht mehr.` oder `Der Controller wartet vor dem \
+  Neuverbinden auf Busruhe. Warte 3s.` Bei ARMED bleibt der Bildschirm \
+  geschlossen; das Alarmband meldet dann die verlorene Verbindung."""
+why = """\
+  zu viele Frames blieben unbestätigt, darum hat der CAN-Controller des \
+  Panels das Senden eingestellt. Er wartet vor dem Neuverbinden auf \
+  Busruhe. Eine fehlende Bestätigung hat mehrere Ursachen, darunter ein \
+  IOmcu ohne Strom und ein abgezogenes Kabel."""
+do = "Warte. Das Panel verbindet sich von selbst neu."
+steps = [
+  "Warte 3s. Das Panel versucht jede Sekunde, sich neu zu verbinden.",
+  "Kommt die Verbindung von selbst zurück, liegt kein Defekt vor.",
+  """\
+    Bleibt das Problem, fotografiere diese Seite und melde den Fehler. \
+    Prüfe den Strom des IOmcu und die CAN-Leitungen wie unter [`KEIN \
+    IOMCU` vor dem Menü](#kein-iomcu-vor-dem-menü).""",
+]
+more = "[Bus off](Link-de.md#bus-off)"
+
+[[problem]]
+id = "link-lost-no-answer"
+section = "link"
+where = ["busfault"]
+texts = ["BF_BUS_RUNNING_TEXT", "BF_BUS_RUNNING_MEANS", "BF_RUNNING_1", "BF_RUNNING_2", "BF_RUNNING_3"]
+
+[problem.en]
+title = "`The link stopped responding.`"
+see = """\
+  the bus-fault screen with the bar `LINK LOST` and the heading `The link \
+  stopped responding.` WHAT THIS MEANS reads `The controller is connected \
+  to the bus, but no device confirms its frames.` The right column reads \
+  `running`."""
+why = """\
+  the panel's CAN controller is on the bus, and no device confirms its \
+  frames. The IOmcu is off or the wires do not reach it."""
+do = "check in the order of the list on the screen."
+steps = [
+  "Check the IOmcu's power LED. Is it still powered?",
+  "Check that every connector is fully seated.",
+  "If both are OK, take a photo of this screen.",
+]
+more = "[The bus-fault screen](Bringup.md#the-bus-fault-screen)"
+
+[problem.de]
+title = "`Verbindung antwortet nicht mehr.`"
+see = """\
+  der Bus-Fehler-Bildschirm mit dem Balken `VERBINDUNG VERLOREN` und der \
+  Überschrift `Verbindung antwortet nicht mehr.` WAS DAS BEDEUTET lautet \
+  `Der Controller ist am Bus, aber kein Gerät bestätigt seine Frames.` Die \
+  rechte Spalte lautet `läuft`."""
+why = """\
+  der CAN-Controller des Panels ist am Bus, und kein Gerät bestätigt seine \
+  Frames. Der IOmcu ist aus, oder die Leitungen erreichen ihn nicht."""
+do = "Prüfe in der Reihenfolge der Liste auf dem Bildschirm."
+steps = [
+  "Prüfe die LED am IOmcu. Hat er noch Strom?",
+  "Prüfe, ob alle Stecker richtig sitzen.",
+  "Ist beides in Ordnung, fotografiere diese Seite.",
+]
+more = "[Der Bus-Fehler-Bildschirm](Bringup-de.md#der-bus-fehler-bildschirm)"
+
+[[problem]]
+id = "can-controller-stopped"
+section = "link"
+where = ["busfault"]
+texts = ["BF_BUS_STOPPED_TEXT", "BF_BUS_STOPPED_MEANS", "BF_BUS_UNKNOWN_TEXT", "BF_BUS_UNKNOWN_MEANS", "BF_STOPPED_3"]
+
+[problem.en]
+title = """\
+  `The panel's CAN controller has stopped.` or `Cannot read the \
+  controller's state.`"""
+see = """\
+  the bus-fault screen with the bar `LINK LOST` and one of these headings. \
+  WHAT THIS MEANS reads `The controller stopped and was not restarted. \
+  This is a fault in the panel.` or `The driver is not running. No data \
+  can be sent.`"""
+why = """\
+  the controller stopped and was not restarted, or its driver is not \
+  running, so no data can be sent. This is a fault in the panel's \
+  firmware, not in the connected bench hardware."""
+do = "report it."
+steps = [
+  "Take a photo of this screen and report the fault.",
+]
+more = "[The bus-fault screen](Bringup.md#the-bus-fault-screen)"
+
+[problem.de]
+title = """\
+  `CAN-Controller des Panels ist gestoppt.` oder `Controller-Zustand nicht \
+  auslesbar.`"""
+see = """\
+  der Bus-Fehler-Bildschirm mit dem Balken `VERBINDUNG VERLOREN` und einer \
+  dieser Überschriften. WAS DAS BEDEUTET lautet `Der Controller wurde nach \
+  dem Stopp nicht neu gestartet. Das ist ein Fehler im Panel.` oder `Der \
+  Treiber läuft nicht. Es können keine Daten gesendet werden.`"""
+why = """\
+  der Controller wurde nach dem Stopp nicht neu gestartet, oder sein \
+  Treiber läuft nicht, darum können keine Daten gesendet werden. Der \
+  Fehler liegt in der Firmware des Panels, nicht an der angeschlossenen \
+  Prüfstand-Hardware."""
+do = "Melde es."
+steps = [
+  "Fotografiere diese Seite und melde den Fehler.",
+]
+more = "[Der Bus-Fehler-Bildschirm](Bringup-de.md#der-bus-fehler-bildschirm)"
+
+[[problem]]
 id = "arm-no-heartbeat"
 section = "link"
 where = ["band"]
@@ -1107,6 +1443,450 @@ steps = [
   "Halte EIN erneut 2s.",
 ]
 more = "[Der Heartbeat-Draht](FirstRun-de.md#3-der-heartbeat-draht)"
+
+[[problem]]
+id = "firmware-mismatch"
+section = "link"
+where = ["band"]
+texts = ["ALERT_MISMATCH"]
+
+[problem.en]
+title = """\
+  `Panel and IOmcu have firmware that does not fit, ARMED is blocked. \
+  Update on UPDATES.`"""
+see = """\
+  this line in the alert band. The splash marks the IOmcu step failed \
+  beside the version the IOmcu reported."""
+why = """\
+  the IOmcu reports another major version of the link protocol than the \
+  panel. The panel treats it as absent: the link stays down, no write \
+  reaches the IOmcu and its outputs stay off."""
+do = "bring both boards to one release."
+steps = [
+  "Open UPDATES.",
+  """\
+    Update the IOmcu or the panel, so that both run firmware of one \
+    release. If no update starts over CAN, load the install file over USB \
+    ([Which file belongs to my board](#which-file-belongs-to-my-board)).""",
+]
+more = "[Protocol](Link.md#protocol)"
+
+[problem.de]
+title = """\
+  `Firmware von Panel und IOmcu passt nicht zusammen, ARMED gesperrt. \
+  Aktualisiere über UPDATES.`"""
+see = """\
+  diese Zeile im Alarmband. Der Splash markiert den Schritt IOmcu als \
+  fehlgeschlagen, neben der Version, die der IOmcu gemeldet hat."""
+why = """\
+  der IOmcu meldet eine andere Hauptversion des Verbindungsprotokolls als \
+  das Panel. Das Panel behandelt ihn als abwesend: Die Verbindung bleibt \
+  unten, kein Schreibzugriff erreicht den IOmcu, und seine Ausgänge \
+  bleiben aus."""
+do = "Bringe beide Platinen auf ein Release."
+steps = [
+  "Öffne UPDATES.",
+  """\
+    Aktualisiere den IOmcu oder das Panel, so dass beide Firmware eines \
+    Releases nutzen. Startet kein Update über CAN, lade die \
+    Installationsdatei über USB ([Welche Datei zu meiner Platine \
+    gehört](#welche-datei-zu-meiner-platine-gehört)).""",
+]
+more = "[Protokoll](Link-de.md#protokoll)"
+
+[[problem]]
+id = "iomcu-watchdog"
+section = "link"
+where = ["band"]
+texts = ["ALERT_IOMCU_WATCHDOG"]
+
+[problem.en]
+title = """\
+  `THE IOMCU HUNG AND RESTARTED ITSELF. HOLD ARM TO GO ON; REPORT IT IF IT \
+  RETURNS`"""
+see = "this line in the alert band, with `FAULT 80` in the band."
+why = """\
+  the IOmcu's watchdog restarted it after its main loop stood still for \
+  500ms. Its outputs are off. The bench is SAFE and the supply's output is \
+  off. The IOmcu's console prints `reset LOOP_WATCHDOG`."""
+do = "hold ARM to go on."
+steps = [
+  """\
+    Hold ARM for 2s. The fault goes with the next ARM, with ARM + START's \
+    FAILSAFE CLEAR or with STOP's reset.""",
+  "If it returns, report it with the version of the IOmcu.",
+]
+more = "[IOmcu loop watchdog](Safety.md#iomcu-loop-watchdog)"
+
+[problem.de]
+title = """\
+  `DER IOMCU HING UND STARTETE NEU. HALTE ARM ZUM WEITERMACHEN; KOMMT ES \
+  WIEDER, MELDE ES`"""
+see = "diese Zeile im Alarmband, mit `FEHLER 80` im Band."
+why = """\
+  der Watchdog des IOmcu hat ihn neu gestartet, nachdem seine \
+  Hauptschleife 500ms stillstand. Seine Ausgänge sind aus. Der Prüfstand \
+  ist SAFE, und der Ausgang des Netzteils ist aus. Die Konsole des IOmcu \
+  schreibt `reset LOOP_WATCHDOG`."""
+do = "Halte ARM, um weiterzumachen."
+steps = [
+  """\
+    Halte ARM 2s. Der Fehler geht mit dem nächsten ARM, mit dem FAILSAFE \
+    CLEAR von ARM + START oder mit dem Lösen von STOP.""",
+  "Kommt es wieder, melde es mit der Version des IOmcu.",
+]
+more = """\
+  [Schleifen-Watchdog des \
+  IOmcu](Safety-de.md#schleifen-watchdog-des-iomcu)"""
+
+[[problem]]
+id = "stop-latched"
+section = "safety"
+where = ["band", "stop"]
+texts = ["ALERT_STOP_HELD"]
+
+[problem.en]
+title = "`STOP is latched: hold STOP 2s to reset it.`"
+see = """\
+  ARM, OUTPUT ON, PROG 5V ON or the start of a test is refused with this \
+  line. STOP stays red in a yellow frame and the arm chip reads STOP in \
+  place of SAFE or ARMED."""
+why = """\
+  a STOP latches: it stays when the finger lifts, when the screen changes \
+  and when the link comes back. An ARM does not clear it."""
+do = "reset the STOP."
+steps = [
+  """\
+    Hold STOP for 2s on one unbroken contact. The fill fades from red to \
+    yellow.""",
+  """\
+    Hold ARM, OUTPUT ON or PROG 5V ON for 2s again. The bench stays SAFE \
+    after the reset.""",
+]
+limit = """\
+  the IOmcu must report all outputs off within 2s, and no second touch may \
+  break the hold ([STOP not reset](#stop-not-reset-after-the-hold))."""
+more = "[STOP as an emergency stop](Stop.md)"
+
+[problem.de]
+title = "`STOP ist gesetzt: Halte STOP 2s, um ihn zu lösen.`"
+see = """\
+  ARM, OUTPUT ON, PROG 5V ON oder der Start eines Tests wird mit dieser \
+  Zeile abgelehnt. STOP bleibt rot in einem gelben Rahmen, und der Chip \
+  für den Zustand lautet STOP statt SAFE oder ARMED."""
+why = """\
+  ein STOP bleibt gesetzt, wenn der Finger abhebt, wenn der Bildschirm \
+  wechselt und wenn die Verbindung zurückkommt. Ein ARM löst ihn nicht."""
+do = "Löse den STOP."
+steps = [
+  """\
+    Halte STOP 2s in einer ununterbrochenen Berührung. Die Füllung geht \
+    von Rot nach Gelb.""",
+  """\
+    Halte ARM, OUTPUT ON oder PROG 5V ON erneut 2s. Der Prüfstand bleibt \
+    nach dem Lösen SAFE.""",
+]
+limit = """\
+  der IOmcu muss binnen 2s alle Ausgänge aus melden, und keine zweite \
+  Berührung darf das Halten stören ([STOP nicht \
+  gelöst](#stop-nicht-gelöst-nach-dem-halten))."""
+more = "[STOP als Not-Aus](Stop-de.md)"
+
+[[problem]]
+id = "stop-not-reset"
+section = "safety"
+where = ["band", "stop"]
+texts = ["ALERT_STOP_NO_CONFIRM", "ALERT_STOP_HOLD_BROKEN"]
+
+[problem.en]
+title = "STOP not reset after the hold"
+see = """\
+  the band reads `STOP not reset: the IOmcu did not report all outputs off \
+  in 2s. Hold STOP 2s again.` or `STOP not reset: a second touch or a \
+  touch dropout broke the hold. Hold STOP 2s again.`"""
+why = """\
+  the first line: the IOmcu did not read all outputs off within 2000ms, so \
+  the latch stands and the heartbeat stays withheld. The second line: a \
+  second contact, a lost touch or a touch controller that did not answer \
+  for 100ms broke the hold."""
+do = "hold STOP again."
+steps = [
+  """\
+    Hold STOP for 2s on one contact. Keep every other finger off the \
+    screen.""",
+  """\
+    If the first line returns, check that the supply output and the PROG \
+    5V are off and the link is up.""",
+]
+more = "[STOP as an emergency stop](Stop.md)"
+
+[problem.de]
+title = "STOP nicht gelöst nach dem Halten"
+see = """\
+  das Band zeigt `STOP nicht gelöst: IOmcu meldete nicht binnen 2s alles \
+  aus. Halte STOP noch einmal 2s.` oder `STOP nicht gelöst: Zweite \
+  Berührung oder Touch-Aussetzer im Halten. Halte STOP 2s erneut.`"""
+why = """\
+  erste Zeile: Der IOmcu hat nicht binnen 2000ms alle Ausgänge als aus \
+  gelesen, darum bleibt die Sperre, und der Heartbeat bleibt \
+  zurückgehalten. Zweite Zeile: Eine zweite Berührung, ein verlorenes \
+  Touch-Ereignis oder ein Touch-Controller, der 100ms nicht antwortete, \
+  hat das Halten gestört."""
+do = "Halte STOP noch einmal."
+steps = [
+  """\
+    Halte STOP 2s in einer Berührung. Halte jeden anderen Finger vom \
+    Bildschirm fern.""",
+  """\
+    Kommt die erste Zeile wieder, prüfe, ob der Ausgang des Netzteils und \
+    PROG 5V aus sind und die Verbindung steht.""",
+]
+more = "[STOP als Not-Aus](Stop-de.md)"
+
+[[problem]]
+id = "screen-stalled"
+section = "safety"
+where = ["band", "stop"]
+texts = ["ALERT_SCREEN_STALLED"]
+
+[problem.en]
+title = """\
+  `The screen stood still for 1s, so all is off. Hold ARM to go on; report \
+  it if it returns.`"""
+see = "this line in the alert band after the screen drew again."
+why = """\
+  the render loop did not move for 1000ms while the bench was ARMED, while \
+  the supply output was on, or while a run on a servo node was under way. \
+  The bench stopped itself as STOP does: the heartbeat dropped and the \
+  outputs switched off."""
+do = "hold ARM to go on."
+steps = [
+  """\
+    Hold ARM for 2s. A loop that recovers arms nothing and switches \
+    nothing on.""",
+  "If it returns, report it.",
+]
+more = "[Render-loop watchdog](Safety.md#render-loop-watchdog)"
+
+[problem.de]
+title = """\
+  `Das Bild stand 1s still, alles ist aus. Halte ARM zum Weitermachen; \
+  kommt es wieder, melde es.`"""
+see = "diese Zeile im Alarmband, nachdem der Bildschirm wieder zeichnet."
+why = """\
+  die Render-Schleife bewegte sich 1000ms nicht, während der Prüfstand \
+  ARMED war, der Ausgang des Netzteils an war oder ein Lauf an einem Servo \
+  Modul lief. Der Prüfstand hat sich selbst gestoppt wie bei STOP: Der \
+  Heartbeat fiel, und die Ausgänge schalteten ab."""
+do = "Halte ARM, um weiterzumachen."
+steps = [
+  "Halte ARM 2s. Eine Schleife, die sich erholt, schaltet nichts ein.",
+  "Kommt es wieder, melde es.",
+]
+more = """\
+  [Watchdog der \
+  Render-Schleife](Safety-de.md#watchdog-der-render-schleife)"""
+
+[[problem]]
+id = "touch-no-answer"
+section = "safety"
+where = ["band"]
+texts = ["ALERT_TOUCH_NO_ANSWER"]
+
+[problem.en]
+title = """\
+  `The touchscreen does not answer, ARMED is blocked. Switch the panel off \
+  and on.`"""
+see = "this line in the alert band after the start screen. It has no x."
+why = """\
+  the touch controller did not answer at the start. The alert stays until \
+  a restart because no touch is there to tap with. The bench starts SAFE \
+  and cannot switch to ARMED."""
+do = "restart the panel."
+steps = [
+  "Switch the panel off and on.",
+]
+more = "[The alert band](Screens.md#the-alert-band)"
+
+[problem.de]
+title = """\
+  `Der Touchscreen antwortet nicht, ARMED ist gesperrt. Schalte das Panel \
+  aus und ein.`"""
+see = "diese Zeile im Alarmband nach dem Startbildschirm. Sie hat kein x."
+why = """\
+  der Touch-Controller hat beim Start nicht geantwortet. Der Alarm bleibt \
+  bis zum Neustart, weil keine Berührung zum Antippen da ist. Der \
+  Prüfstand startet SAFE und kann nicht auf ARMED schalten."""
+do = "Starte das Panel neu."
+steps = [
+  "Schalte das Panel aus und ein.",
+]
+more = "[Das Alarmband](Screens-de.md#das-alarmband)"
+
+[[problem]]
+id = "panel-restarted"
+section = "safety"
+where = ["band"]
+texts = ["ALERT_START_FAULT", "ALERT_START_SUPPLY"]
+
+[problem.en]
+title = """\
+  The panel restarted after a fault, or after its supply voltage dropped"""
+see = """\
+  after the start screen the alert band reads `The panel restarted after a \
+  fault of its firmware. Report it (PANIC).` or `The panel restarted: its \
+  supply voltage dropped (BROWNOUT). Check cable and supply.`"""
+why = """\
+  the panel's last reset was a fault of its firmware (PANIC, INT_WATCHDOG, \
+  TASK_WATCHDOG, WATCHDOG or CPU_LOCKUP) or a drop of its supply voltage \
+  (BROWNOUT or POWER_GLITCH). The bench starts SAFE as at every start."""
+do = "act by the word in the brackets."
+steps = [
+  """\
+    After a fault of the firmware: report it with the word in the \
+    brackets.""",
+  """\
+    After a drop of the supply voltage: check the cable and the supply. \
+    Use a short cable and a charger as under [The IOmcu is found at one \
+    start and not at the \
+    next](#the-iomcu-is-found-at-one-start-and-not-at-the-next).""",
+]
+more = "[A start in the fault log](Screens.md#a-start-in-the-fault-log)"
+
+[problem.de]
+title = """\
+  Das Panel ist nach einem Fehler oder nach einem Einbruch der \
+  Versorgungsspannung neu gestartet"""
+see = """\
+  nach dem Startbildschirm zeigt das Alarmband `Das Panel startete nach \
+  einem Fehler seiner Firmware neu. Melde ihn (PANIC).` oder `Panel neu \
+  gestartet: Versorgungsspannung eingebrochen (BROWNOUT). Prüfe Kabel und \
+  Netzteil.`"""
+why = """\
+  der letzte Reset des Panels war ein Fehler seiner Firmware (PANIC, \
+  INT_WATCHDOG, TASK_WATCHDOG, WATCHDOG oder CPU_LOCKUP) oder ein Einbruch \
+  der Versorgungsspannung (BROWNOUT oder POWER_GLITCH). Der Prüfstand \
+  startet SAFE wie bei jedem Start."""
+do = "Richte dich nach dem Wort in der Klammer."
+steps = [
+  """\
+    Nach einem Fehler der Firmware: Melde ihn mit dem Wort in der Klammer.""",
+  """\
+    Nach einem Einbruch der Versorgungsspannung: Prüfe Kabel und Netzteil. \
+    Nimm ein kurzes Kabel und ein Ladegerät wie unter [Der IOmcu wird bei \
+    einem Start gefunden und beim nächsten \
+    nicht](#der-iomcu-wird-bei-einem-start-gefunden-und-beim-nächsten-nicht).""",
+]
+more = """\
+  [Ein Start im \
+  Fehlerprotokoll](Screens-de.md#ein-start-im-fehlerprotokoll)"""
+
+[[problem]]
+id = "arm-update-running"
+section = "safety"
+where = ["band", "updates"]
+texts = ["ALERT_ARM_C6", "ALERT_ARM_CU", "ALERT_ARM_DEVUPD", "ALERT_SUPPLY_UPD", "ALERT_P5_UPD", "ALERT_PROG_UPD"]
+
+[problem.en]
+title = """\
+  `Cannot switch to ARMED: the IOmcu update is running. Wait for its end.`"""
+see = """\
+  ARM, the supply's OUTPUT ON, PROG 5V ON or the start of a programmer is \
+  refused with a line of this kind. The IOmcu's update reads `Cannot \
+  switch to ARMED: the IOmcu update is running. Wait for its end.`, the C6 \
+  radio's `Cannot switch to ARMED: the C6 radio update is running. Wait \
+  for its end.`, and a wireless device's `Cannot switch to ARMED: a \
+  wireless device is being updated. Wait for its end.` The other three \
+  read `Supply stays off: the Dial update is running. Wait for its end.`, \
+  `PROG 5V stays off: the IOmcu update is running. Wait for its end.` and \
+  `Programmer not started: the node update is running. Wait for its end.`"""
+why = """\
+  an update runs: the one of the IOmcu, of the C6 radio, or of the Dial, \
+  the power node or the balance node. Wi-Fi does not start meanwhile. OFF, \
+  DISARM, STOP and a programmer's LEAVE are never refused."""
+do = "wait for the end of the update."
+steps = [
+  """\
+    Wait until the update ends. The panel shows its progress on UPDATES.""",
+  "Hold ARM, the ON or the programmer's start again.",
+]
+limit = "how long an update takes is not measured."
+more = "[The update over SDIO](C6.md#the-update-over-sdio)"
+
+[problem.de]
+title = "`ARMED gesperrt: Das IOmcu-Update läuft. Warte, bis es fertig ist.`"
+see = """\
+  ARM, ON des Netzteils, PROG 5V ON oder der Start einer Programmierung \
+  wird mit einer Zeile dieser Art abgelehnt. Das Update des IOmcu lautet \
+  `ARMED gesperrt: Das IOmcu-Update läuft. Warte, bis es fertig ist.`, das \
+  des C6-Funks `ARMED gesperrt: Das C6-Funk-Update läuft. Warte, bis es \
+  fertig ist.` und das eines Funkgeräts `ARMED gesperrt: Ein Funkgerät \
+  wird aktualisiert. Warte, bis es fertig ist.` Die anderen drei lauten \
+  `Netzteil bleibt aus: das Dial-Update läuft. Warte, bis es fertig ist.`, \
+  `PROG 5V bleibt aus: das IOmcu-Update läuft. Warte, bis es fertig ist.` \
+  und `Programmierung nicht gestartet: das Modul-Update läuft. Warte, bis \
+  es fertig ist.`"""
+why = """\
+  ein Update läuft: das des IOmcu, des C6-Funks oder des Dial, des \
+  Leistungsmoduls oder des Wuchtmoduls. Das WLAN startet währenddessen \
+  nicht. OFF, DISARM, STOP und das VERLASSEN einer Programmierung werden \
+  nie abgelehnt."""
+do = "Warte das Ende des Updates ab."
+steps = [
+  """\
+    Warte, bis das Update endet. Das Panel zeigt seinen Fortschritt auf \
+    UPDATES.""",
+  "Halte ARM, das ON oder den Start der Programmierung erneut.",
+]
+limit = "wie lange ein Update dauert, ist nicht gemessen."
+more = "[Das Update über SDIO](C6-de.md#das-update-über-sdio)"
+
+[[problem]]
+id = "programmer-holds-port"
+section = "safety"
+where = ["band", "servo"]
+texts = ["ALERT_ARM_PROG", "ALERT_P5_HELD"]
+
+[problem.en]
+title = """\
+  `Cannot switch to ARMED: the servo programmer holds a port. Open it on \
+  SERVO, tap LEAVE.`"""
+see = """\
+  this line when ARM is held, or `PROG 5V stays off: a programmer holds a \
+  port. Tap LEAVE there first.` when PROG 5V ON is held. The arm chip \
+  reads `SAFE PROG 2` in amber, with the number of the port."""
+why = """\
+  a servo programmer session holds a programming port and its 5V. ARM is \
+  off on the other SERVO screens and on MOTOR & ESC while it does. Leaving \
+  SERVO keeps the held port."""
+do = "leave the programmer."
+steps = [
+  "Open the programmer on SERVO.",
+  "Tap LEAVE.",
+  "Hold ARM or PROG 5V ON again.",
+]
+more = "[The programming port](Carrier.md#the-programming-port)"
+
+[problem.de]
+title = """\
+  `ARMED gesperrt: Die Servoprogrammierung belegt einen Port. Öffne sie, \
+  tippe auf VERLASSEN.`"""
+see = """\
+  diese Zeile, wenn ARM gehalten wird, oder `PROG 5V bleibt aus: Eine \
+  Programmierung belegt einen Port. Tippe dort auf VERLASSEN.`, wenn PROG \
+  5V ON gehalten wird. Der Chip für den Zustand lautet in Bernstein `SAFE \
+  PROG 2`, mit der Nummer des Ports."""
+why = """\
+  eine Sitzung der Servoprogrammierung belegt einen Programmierport und \
+  seine 5V. ARM ist auf den anderen SERVO-Seiten und auf MOTOR & ESC aus, \
+  solange das gilt. Das Verlassen von SERVO behält den belegten Port."""
+do = "Verlasse die Programmierung."
+steps = [
+  "Öffne die Programmierung auf SERVO.",
+  "Tippe auf VERLASSEN.",
+  "Halte ARM oder PROG 5V ON erneut.",
+]
+more = "[Der Programmierport](Carrier-de.md#der-programmierport)"
 
 [[problem]]
 id = "iomcu-no-can-update"
@@ -1528,6 +2308,62 @@ steps = [
 more = """\
   [Einen Empfänger \
   anschließen](Receivers-de.md#einen-empfänger-anschließen)"""
+
+[[problem]]
+id = "as5600-messages"
+section = "servo"
+where = ["band", "setup"]
+texts = ["ALERT_ENC_SILENT", "ALERT_ENC_NO_MAGNET", "ALERT_ENC_WEAK", "ALERT_ENC_STRONG"]
+
+[problem.en]
+title = "The band names the AS5600"
+see = "the band reads one of the four lines in the table, one at a time."
+why = """\
+  the output encoder AS5600 is enabled on SENSORS. The band names the \
+  state of its wires and of its magnet."""
+why_table = [
+  ["Message", "Cause"],
+  ["`The AS5600 does not answer at 0x36. Check its wires, or switch it off on SENSORS.`", "enabled, and not answering 2.5s after its set-up was taken, or it stopped answering"],
+  ["`AS5600 detects no magnet. Check the magnet on the servo horn shaft.`", "it answers, an angle has been read, and the magnet-detected bit is clear. MEASURED shows `---` and a run logs and judges no angle"],
+  ["`AS5600: magnetic field too weak. Move the magnet closer.`", "the magnet-detected bit and the too-weak bit are set. The angle is used"],
+  ["`AS5600: magnetic field too strong. Move the magnet farther away.`", "the magnet-detected bit and the too-strong bit are set. The angle is used"],
+]
+do = "do what the line says."
+steps = [
+  """\
+    For the first line: check the wires of the AS5600, or switch it off on \
+    SENSORS.""",
+  """\
+    For the other lines: move the magnet on the servo horn shaft closer or \
+    farther away until the line goes.""",
+]
+more = "[SENSORS: the output encoder](Screens.md#sensors-the-output-encoder)"
+
+[problem.de]
+title = "Das Band nennt den AS5600"
+see = "das Band zeigt eine der vier Zeilen der Tabelle, jeweils eine."
+why = """\
+  der Ausgangsencoder AS5600 ist auf SENSORS freigegeben. Das Band nennt \
+  den Zustand seiner Kabel und seines Magneten."""
+why_table = [
+  ["Meldung", "Ursache"],
+  ["`Der AS5600 antwortet nicht unter 0x36. Prüfe die Kabel oder schalte ihn auf SENSORS aus.`", "freigegeben und 2,5s nach der Übernahme seiner Einstellung ohne Antwort, oder er hat geantwortet und schweigt seitdem"],
+  ["`AS5600 erkennt keinen Magneten. Prüfe den Magneten an der Servoabtriebswelle.`", "er antwortet, ein Winkel wurde gelesen, und das Bit für den erkannten Magneten ist gelöscht. GEMESSEN zeigt `---`, und ein Lauf protokolliert und bewertet keinen Winkel"],
+  ["`AS5600: Magnetfeld zu schwach. Bringe den Magneten näher heran.`", "das Bit für den erkannten Magneten und das Bit für zu schwach sind gesetzt. Der Winkel wird benutzt"],
+  ["`AS5600: Magnetfeld zu stark. Vergrößere den Abstand zum Magneten.`", "das Bit für den erkannten Magneten und das Bit für zu stark sind gesetzt. Der Winkel wird benutzt"],
+]
+do = "Tue, was die Zeile sagt."
+steps = [
+  """\
+    Bei der ersten Zeile: Prüfe die Kabel des AS5600, oder schalte ihn auf \
+    SENSORS aus.""",
+  """\
+    Bei den anderen Zeilen: Rücke den Magneten an der Servoabtriebswelle \
+    näher heran oder weiter weg, bis die Zeile verschwindet.""",
+]
+more = """\
+  [SENSORS: der \
+  Ausgangsencoder](Screens-de.md#sensors-der-ausgangsencoder)"""
 
 [[problem]]
 id = "esc-beeps-safe"
@@ -1980,6 +2816,110 @@ steps = [
   "Stecke die Karte ein und tippe auf AKTUALISIEREN.",
 ]
 more = "[Das Format der SD-Karte](Screens-de.md#das-format-der-sd-karte)"
+
+[[problem]]
+id = "run-not-recorded"
+section = "sdcard"
+where = ["band", "sdcard"]
+texts = ["ALERT_NO_CARD_RUN", "ALERT_CARD_NO_FAT_RUN", "ALERT_CARD_UNREADABLE", "ALERT_CARD_FULL", "ALERT_CARD_SLOW"]
+
+[problem.en]
+title = "A run is not recorded"
+see = """\
+  the band names the card when a run starts, with one of the five messages \
+  in the table."""
+why = "no run file was created. The run itself goes on."
+do = "find the message in the table and do what its last column says."
+do_table = [
+  ["Message", "What happened", "What to do"],
+  ["`No card: this run is not recorded. Insert one, then arm again.`", "nothing is mounted, so the run was never opened", "Insert a card, then hold ARM again."],
+  ["`The card is not FAT32 or exFAT: run not recorded. Format it on a computer.`", "the card holds no FAT volume, so nothing is mounted", "Format the card on a computer."],
+  ["`The card does not read: this run is not recorded. Insert it again.`", "the card would not list or look up a name, or it does not mount", "Insert the card again."],
+  ["`The card takes no file: run not recorded. Check its lock slider, or delete files in FILES.`", "no run number could be created", "Check the lock slider, or delete files in FILES."],
+  ["`The card is too slow: run not recorded. Use another card.`", "every row was dropped, so there is no file for this run", "Use another card."],
+]
+more = """\
+  [The card's messages in a run](Screens.md#the-cards-messages-in-a-run)"""
+
+[problem.de]
+title = "Ein Lauf wird nicht aufgezeichnet"
+see = """\
+  das Band nennt die Karte, wenn ein Lauf startet, mit einer der fünf \
+  Meldungen der Tabelle."""
+why = "es wurde keine Laufdatei angelegt. Der Lauf selbst geht weiter."
+do = """\
+  Suche die Meldung in der Tabelle und tue, was die letzte Spalte sagt."""
+do_table = [
+  ["Meldung", "Was geschah", "Was du tust"],
+  ["`Keine Karte: Der Lauf wird nicht aufgezeichnet. Lege eine ein, dann halte ARM neu.`", "keine Karte ist eingebunden, der Lauf wurde nie geöffnet", "Lege eine Karte ein, dann halte ARM erneut."],
+  ["`Karte ohne FAT32 oder exFAT: Lauf nicht aufgezeichnet. Formatiere sie am Computer.`", "die Karte trägt kein FAT-Volume, darum ist nichts eingebunden", "Formatiere die Karte am Computer."],
+  ["`Karte nicht lesbar: Der Lauf wird nicht aufgezeichnet. Lege sie neu ein.`", "die Karte ließ sich nicht auflisten oder ein Name nicht suchen, oder sie wird nicht eingebunden", "Lege die Karte neu ein."],
+  ["`Karte nimmt keine Datei an: Lauf nicht aufgezeichnet. Prüfe den Riegel oder lösche in FILES.`", "es ließ sich keine Laufnummer anlegen", "Prüfe den Riegel, oder lösche Dateien in FILES."],
+  ["`Die Karte ist zu langsam: Lauf nicht aufgezeichnet. Nimm eine andere Karte.`", "jede Zeile wurde verworfen, darum gibt es keine Datei für diesen Lauf", "Nimm eine andere Karte."],
+]
+more = """\
+  [Die Meldungen der Karte in einem \
+  Lauf](Screens-de.md#die-meldungen-der-karte-in-einem-lauf)"""
+
+[[problem]]
+id = "recording-incomplete"
+section = "sdcard"
+where = ["band", "sdcard"]
+texts = ["ALERT_CARD_GAPS", "ALERT_CARD_ROWS_PAST", "ALERT_CARD_ROWS_SHORT", "ALERT_CARD_LAST_WRITE"]
+
+[problem.en]
+title = "A recording has gaps or ends early"
+see = """\
+  the band reads one of the four messages in the table while a run is \
+  recorded or when it ends."""
+why = """\
+  a run file exists, and rows are missing or the end is missing. A failed \
+  write or close is an error: the bench switches to SAFE and the supply \
+  off."""
+why_table = [
+  ["Message", "What happened"],
+  ["`The card was too slow: the recording has gaps. Use another card.`", "some rows were dropped; the file's time column shows where"],
+  ["`The card takes no more data: the recording stopped here. Check the card.`", "a write failed in the run; every later row is rejected. A card taken out during the run is found at this failure"],
+  ["`The card stopped taking data: the end of this run is missing. Check the card.`", "the same failure, said again when the run closes"],
+  ["`The card failed at the last write: the end of the log is missing. Check the card.`", "the close failed, so the rows since the last commit are not in the file"],
+]
+do = "check the card, then repeat the run."
+steps = [
+  """\
+    Check that the card sits fully in its slot and that its lock slider is \
+    open.""",
+  "Use another card if the same message returns.",
+  "Repeat the run.",
+]
+more = """\
+  [The card's messages in a run](Screens.md#the-cards-messages-in-a-run)"""
+
+[problem.de]
+title = "Eine Aufzeichnung hat Lücken oder endet früh"
+see = """\
+  das Band zeigt eine der vier Meldungen der Tabelle, während ein Lauf \
+  aufgezeichnet wird oder wenn er endet."""
+why = """\
+  es gibt eine Laufdatei, und Zeilen fehlen oder das Ende fehlt. Ein \
+  fehlgeschlagenes Schreiben oder Schließen ist ein Fehler: Der Prüfstand \
+  schaltet auf SAFE und das Netzteil aus."""
+why_table = [
+  ["Meldung", "Was geschah"],
+  ["`Die Karte war zu langsam: Die Aufzeichnung hat Lücken. Nimm eine andere Karte.`", "einige Zeilen wurden verworfen; die Zeitspalte der Datei zeigt, wo"],
+  ["`Die Karte nimmt keine Daten mehr an: Die Aufzeichnung endet hier. Prüfe die Karte.`", "ein Schreibzugriff im Lauf ist fehlgeschlagen; jede spätere Zeile wird abgewiesen. Eine Karte, die im Lauf gezogen wird, fällt an diesem Fehler auf"],
+  ["`Die Karte nahm keine Daten mehr an: Das Ende des Laufs fehlt. Prüfe die Karte.`", "derselbe Fehler, beim Schließen des Laufs noch einmal gemeldet"],
+  ["`Kartenfehler beim letzten Schreiben: Das Ende der Aufzeichnung fehlt. Prüfe die Karte.`", "das Schließen ist fehlgeschlagen, darum fehlen die Zeilen seit dem letzten Übertragen in der Datei"],
+]
+do = "Prüfe die Karte, dann wiederhole den Lauf."
+steps = [
+  """\
+    Prüfe, ob die Karte ganz im Steckplatz sitzt und ihr Riegel offen ist.""",
+  "Nimm eine andere Karte, wenn dieselbe Meldung wiederkommt.",
+  "Wiederhole den Lauf.",
+]
+more = """\
+  [Die Meldungen der Karte in einem \
+  Lauf](Screens-de.md#die-meldungen-der-karte-in-einem-lauf)"""
 
 [[problem]]
 id = "logs-folder"

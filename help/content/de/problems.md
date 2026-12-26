@@ -292,6 +292,105 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 
 **Mehr:** [Der Bus-Fehler-Bildschirm](https://github.com/subtilitas/rcbench/wiki/Bringup-de#der-bus-fehler-bildschirm)
 
+### `Kein Testframe kam zurück.`
+
+**Was du siehst:** der rote Balken `CAN-BUS-FEHLER` vor dem Menü. Die Überschrift ist `Kein Testframe kam zurück.` WAS DAS BEDEUTET lautet `Keine Antwort am Bus. Die beiden Platinen können keine Daten austauschen.`
+
+**Warum:** kein Frame des Starttests ist über den Bus gekommen. Der IOmcu hat keinen Strom oder läuft mit einem anderen Release, CANH und CANL sind vertauscht, oder ein Abschlusswiderstand fehlt.
+
+**Was du tust:** Prüfe in der Reihenfolge der Liste auf dem Bildschirm.
+
+1. Lies die USB-Konsole des IOmcu: Sie meldet CAN up.
+2. Verbinde CANH mit CANH und CANL mit CANL. Vertausche sie nicht.
+3. Beide Platinen müssen Firmware aus demselben Release nutzen.
+4. Miss bei ausgeschaltetem Prüfstand den Widerstand zwischen CANH und CANL. Etwa 60Ω sind richtig. Bei 120Ω fehlt einer der beiden Abschlusswiderstände.
+5. Starte das Panel neu. Der Test läuft bei jedem Start erneut.
+
+**Mehr:** [Der Bus-Fehler-Bildschirm](https://github.com/subtilitas/rcbench/wiki/Bringup-de#der-bus-fehler-bildschirm)
+
+### `Testframes kamen mit veränderten Daten zurück.`
+
+**Was du siehst:** der rote Balken `CAN-BUS-FEHLER` vor dem Menü. Die Überschrift ist `Testframes kamen mit veränderten Daten zurück.` WAS DAS BEDEUTET lautet `Frames kommen mit veränderten Daten an. Prüfe Verkabelung und Bit-Timing.`
+
+**Warum:** Frames kommen über den Bus und kommen falsch an. Ein fehlender Abschlusswiderstand spiegelt sie, und der Abtastzeitpunkt oder das Bit-Timing der beiden Enden kann abweichen.
+
+**Was du tust:** Prüfe in der Reihenfolge der Liste auf dem Bildschirm.
+
+1. Schalte den Prüfstand aus. Prüfe auf etwa 60Ω zwischen CANH und CANL.
+2. Bei 120Ω fehlt einer der beiden Abschlusswiderstände.
+3. Halte die Stichleitung zu jeder Platine unter 30cm.
+4. Verdrille CANH und CANL. Halte Abstand zu Motorleitungen.
+
+**Mehr:** [Der Bus-Fehler-Bildschirm](https://github.com/subtilitas/rcbench/wiki/Bringup-de#der-bus-fehler-bildschirm)
+
+### `Einige Testframes gingen verloren.`
+
+**Was du siehst:** der rote Balken `CAN-BUS-FEHLER` vor dem Menü. Die Überschrift ist `Einige Testframes gingen verloren.` WAS DAS BEDEUTET lautet `Einige Frames gehen verloren. Der Bus meldet Fehler.`
+
+**Warum:** der Bus ist grenzwertig. Frames, die mit Busfehlern verloren gehen, wurden auf der Leitung verfälscht: durch den Abschluss, das Timing oder die Länge.
+
+**Was du tust:** Prüfe in der Reihenfolge der Liste auf dem Bildschirm.
+
+1. Schalte den Prüfstand aus. Prüfe auf etwa 60Ω zwischen CANH und CANL.
+2. Halte den gesamten Bus unter 5m und jede Stichleitung unter 30cm.
+3. Verdrille CANH und CANL. Halte Abstand zu Motorleitungen.
+4. Prüfe, ob alle Stecker richtig sitzen.
+
+**Mehr:** [Der Bus-Fehler-Bildschirm](https://github.com/subtilitas/rcbench/wiki/Bringup-de#der-bus-fehler-bildschirm)
+
+### `Testframes gingen verloren: Teste noch einmal.`
+
+**Was du siehst:** der rote Balken `CAN-BUS-FEHLER` vor dem Menü. Die Überschrift ist `Testframes gingen verloren: Teste noch einmal.` WAS DAS BEDEUTET lautet `Frames kamen korrekt an, wurden aber ungelesen verworfen. Kein Verkabelungsfehler.`
+
+**Warum:** die Frames kamen auf der Leitung korrekt an, und das Panel hat sie nicht rechtzeitig gelesen: Ein Empfangspuffer ist übergelaufen. Die Verkabelung ist nicht die Ursache.
+
+**Was du tust:** Melde es mit den Zahlen.
+
+1. Starte das Panel neu. Der Test läuft bei jedem Start erneut.
+2. Kommt es wieder, fotografiere die Zahlen rechts auf dem Bildschirm und melde den Fehler.
+
+**Mehr:** [Der Bus-Fehler-Bildschirm](https://github.com/subtilitas/rcbench/wiki/Bringup-de#der-bus-fehler-bildschirm)
+
+### `Panel vom Bus getrennt.` oder `Panel verbindet sich neu.`
+
+**Was du siehst:** der Bus-Fehler-Bildschirm öffnet sich, wenn eine Verbindung, die lief, 4s lang verloren war. Der Balken lautet `VERBINDUNG VERLOREN`, die Überschrift `Panel vom Bus getrennt.` oder `Panel verbindet sich neu.` WAS DAS BEDEUTET lautet `Zu viele Frames blieben unbestätigt. Der Controller sendet nicht mehr.` oder `Der Controller wartet vor dem Neuverbinden auf Busruhe. Warte 3s.` Bei ARMED bleibt der Bildschirm geschlossen; das Alarmband meldet dann die verlorene Verbindung.
+
+**Warum:** zu viele Frames blieben unbestätigt, darum hat der CAN-Controller des Panels das Senden eingestellt. Er wartet vor dem Neuverbinden auf Busruhe. Eine fehlende Bestätigung hat mehrere Ursachen, darunter ein IOmcu ohne Strom und ein abgezogenes Kabel.
+
+**Was du tust:** Warte. Das Panel verbindet sich von selbst neu.
+
+1. Warte 3s. Das Panel versucht jede Sekunde, sich neu zu verbinden.
+2. Kommt die Verbindung von selbst zurück, liegt kein Defekt vor.
+3. Bleibt das Problem, fotografiere diese Seite und melde den Fehler. Prüfe den Strom des IOmcu und die CAN-Leitungen wie unter [`KEIN IOMCU` vor dem Menü](#kein-iomcu-vor-dem-menü).
+
+**Mehr:** [Bus off](https://github.com/subtilitas/rcbench/wiki/Link-de#bus-off)
+
+### `Verbindung antwortet nicht mehr.`
+
+**Was du siehst:** der Bus-Fehler-Bildschirm mit dem Balken `VERBINDUNG VERLOREN` und der Überschrift `Verbindung antwortet nicht mehr.` WAS DAS BEDEUTET lautet `Der Controller ist am Bus, aber kein Gerät bestätigt seine Frames.` Die rechte Spalte lautet `läuft`.
+
+**Warum:** der CAN-Controller des Panels ist am Bus, und kein Gerät bestätigt seine Frames. Der IOmcu ist aus, oder die Leitungen erreichen ihn nicht.
+
+**Was du tust:** Prüfe in der Reihenfolge der Liste auf dem Bildschirm.
+
+1. Prüfe die LED am IOmcu. Hat er noch Strom?
+2. Prüfe, ob alle Stecker richtig sitzen.
+3. Ist beides in Ordnung, fotografiere diese Seite.
+
+**Mehr:** [Der Bus-Fehler-Bildschirm](https://github.com/subtilitas/rcbench/wiki/Bringup-de#der-bus-fehler-bildschirm)
+
+### `CAN-Controller des Panels ist gestoppt.` oder `Controller-Zustand nicht auslesbar.`
+
+**Was du siehst:** der Bus-Fehler-Bildschirm mit dem Balken `VERBINDUNG VERLOREN` und einer dieser Überschriften. WAS DAS BEDEUTET lautet `Der Controller wurde nach dem Stopp nicht neu gestartet. Das ist ein Fehler im Panel.` oder `Der Treiber läuft nicht. Es können keine Daten gesendet werden.`
+
+**Warum:** der Controller wurde nach dem Stopp nicht neu gestartet, oder sein Treiber läuft nicht, darum können keine Daten gesendet werden. Der Fehler liegt in der Firmware des Panels, nicht an der angeschlossenen Prüfstand-Hardware.
+
+**Was du tust:** Melde es.
+
+1. Fotografiere diese Seite und melde den Fehler.
+
+**Mehr:** [Der Bus-Fehler-Bildschirm](https://github.com/subtilitas/rcbench/wiki/Bringup-de#der-bus-fehler-bildschirm)
+
 ### `ARM abgelehnt: IOmcu ohne Heartbeat.`
 
 **Was du siehst:** Die Zeile endet mit `Prüfe Leitung IO28-GPIO 3 oder STOP-Taster (FEHLER 10).` Mit der Einstellung für einen STOP-Taster lautet sie `ARM abgelehnt: HWSTOP. Löse den STOP-Taster oder prüfe seine Leitung, IO28 zu GPIO 3.`
@@ -333,6 +432,129 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 3. Halte EIN erneut 2s.
 
 **Mehr:** [Der Heartbeat-Draht](https://github.com/subtilitas/rcbench/wiki/FirstRun-de#3-der-heartbeat-draht)
+
+### `Firmware von Panel und IOmcu passt nicht zusammen, ARMED gesperrt. Aktualisiere über UPDATES.`
+
+**Was du siehst:** diese Zeile im Alarmband. Der Splash markiert den Schritt IOmcu als fehlgeschlagen, neben der Version, die der IOmcu gemeldet hat.
+
+**Warum:** der IOmcu meldet eine andere Hauptversion des Verbindungsprotokolls als das Panel. Das Panel behandelt ihn als abwesend: Die Verbindung bleibt unten, kein Schreibzugriff erreicht den IOmcu, und seine Ausgänge bleiben aus.
+
+**Was du tust:** Bringe beide Platinen auf ein Release.
+
+1. Öffne UPDATES.
+2. Aktualisiere den IOmcu oder das Panel, so dass beide Firmware eines Releases nutzen. Startet kein Update über CAN, lade die Installationsdatei über USB ([Welche Datei zu meiner Platine gehört](#welche-datei-zu-meiner-platine-gehört)).
+
+**Mehr:** [Protokoll](https://github.com/subtilitas/rcbench/wiki/Link-de#protokoll)
+
+### `DER IOMCU HING UND STARTETE NEU. HALTE ARM ZUM WEITERMACHEN; KOMMT ES WIEDER, MELDE ES`
+
+**Was du siehst:** diese Zeile im Alarmband, mit `FEHLER 80` im Band.
+
+**Warum:** der Watchdog des IOmcu hat ihn neu gestartet, nachdem seine Hauptschleife 500ms stillstand. Seine Ausgänge sind aus. Der Prüfstand ist SAFE, und der Ausgang des Netzteils ist aus. Die Konsole des IOmcu schreibt `reset LOOP_WATCHDOG`.
+
+**Was du tust:** Halte ARM, um weiterzumachen.
+
+1. Halte ARM 2s. Der Fehler geht mit dem nächsten ARM, mit dem FAILSAFE CLEAR von ARM + START oder mit dem Lösen von STOP.
+2. Kommt es wieder, melde es mit der Version des IOmcu.
+
+**Mehr:** [Schleifen-Watchdog des IOmcu](https://github.com/subtilitas/rcbench/wiki/Safety-de#schleifen-watchdog-des-iomcu)
+
+## STOP und Sicherheitsstopps
+
+### `STOP ist gesetzt: Halte STOP 2s, um ihn zu lösen.`
+
+**Was du siehst:** ARM, OUTPUT ON, PROG 5V ON oder der Start eines Tests wird mit dieser Zeile abgelehnt. STOP bleibt rot in einem gelben Rahmen, und der Chip für den Zustand lautet STOP statt SAFE oder ARMED.
+
+**Warum:** ein STOP bleibt gesetzt, wenn der Finger abhebt, wenn der Bildschirm wechselt und wenn die Verbindung zurückkommt. Ein ARM löst ihn nicht.
+
+**Was du tust:** Löse den STOP.
+
+1. Halte STOP 2s in einer ununterbrochenen Berührung. Die Füllung geht von Rot nach Gelb.
+2. Halte ARM, OUTPUT ON oder PROG 5V ON erneut 2s. Der Prüfstand bleibt nach dem Lösen SAFE.
+
+**Grenze:** der IOmcu muss binnen 2s alle Ausgänge aus melden, und keine zweite Berührung darf das Halten stören ([STOP nicht gelöst](#stop-nicht-gelöst-nach-dem-halten)).
+
+**Mehr:** [STOP als Not-Aus](https://github.com/subtilitas/rcbench/wiki/Stop-de)
+
+### STOP nicht gelöst nach dem Halten
+
+**Was du siehst:** das Band zeigt `STOP nicht gelöst: IOmcu meldete nicht binnen 2s alles aus. Halte STOP noch einmal 2s.` oder `STOP nicht gelöst: Zweite Berührung oder Touch-Aussetzer im Halten. Halte STOP 2s erneut.`
+
+**Warum:** erste Zeile: Der IOmcu hat nicht binnen 2000ms alle Ausgänge als aus gelesen, darum bleibt die Sperre, und der Heartbeat bleibt zurückgehalten. Zweite Zeile: Eine zweite Berührung, ein verlorenes Touch-Ereignis oder ein Touch-Controller, der 100ms nicht antwortete, hat das Halten gestört.
+
+**Was du tust:** Halte STOP noch einmal.
+
+1. Halte STOP 2s in einer Berührung. Halte jeden anderen Finger vom Bildschirm fern.
+2. Kommt die erste Zeile wieder, prüfe, ob der Ausgang des Netzteils und PROG 5V aus sind und die Verbindung steht.
+
+**Mehr:** [STOP als Not-Aus](https://github.com/subtilitas/rcbench/wiki/Stop-de)
+
+### `Das Bild stand 1s still, alles ist aus. Halte ARM zum Weitermachen; kommt es wieder, melde es.`
+
+**Was du siehst:** diese Zeile im Alarmband, nachdem der Bildschirm wieder zeichnet.
+
+**Warum:** die Render-Schleife bewegte sich 1000ms nicht, während der Prüfstand ARMED war, der Ausgang des Netzteils an war oder ein Lauf an einem Servo Modul lief. Der Prüfstand hat sich selbst gestoppt wie bei STOP: Der Heartbeat fiel, und die Ausgänge schalteten ab.
+
+**Was du tust:** Halte ARM, um weiterzumachen.
+
+1. Halte ARM 2s. Eine Schleife, die sich erholt, schaltet nichts ein.
+2. Kommt es wieder, melde es.
+
+**Mehr:** [Watchdog der Render-Schleife](https://github.com/subtilitas/rcbench/wiki/Safety-de#watchdog-der-render-schleife)
+
+### `Der Touchscreen antwortet nicht, ARMED ist gesperrt. Schalte das Panel aus und ein.`
+
+**Was du siehst:** diese Zeile im Alarmband nach dem Startbildschirm. Sie hat kein x.
+
+**Warum:** der Touch-Controller hat beim Start nicht geantwortet. Der Alarm bleibt bis zum Neustart, weil keine Berührung zum Antippen da ist. Der Prüfstand startet SAFE und kann nicht auf ARMED schalten.
+
+**Was du tust:** Starte das Panel neu.
+
+1. Schalte das Panel aus und ein.
+
+**Mehr:** [Das Alarmband](https://github.com/subtilitas/rcbench/wiki/Screens-de#das-alarmband)
+
+### Das Panel ist nach einem Fehler oder nach einem Einbruch der Versorgungsspannung neu gestartet
+
+**Was du siehst:** nach dem Startbildschirm zeigt das Alarmband `Das Panel startete nach einem Fehler seiner Firmware neu. Melde ihn (PANIC).` oder `Panel neu gestartet: Versorgungsspannung eingebrochen (BROWNOUT). Prüfe Kabel und Netzteil.`
+
+**Warum:** der letzte Reset des Panels war ein Fehler seiner Firmware (PANIC, INT\_WATCHDOG, TASK\_WATCHDOG, WATCHDOG oder CPU\_LOCKUP) oder ein Einbruch der Versorgungsspannung (BROWNOUT oder POWER\_GLITCH). Der Prüfstand startet SAFE wie bei jedem Start.
+
+**Was du tust:** Richte dich nach dem Wort in der Klammer.
+
+1. Nach einem Fehler der Firmware: Melde ihn mit dem Wort in der Klammer.
+2. Nach einem Einbruch der Versorgungsspannung: Prüfe Kabel und Netzteil. Nimm ein kurzes Kabel und ein Ladegerät wie unter [Der IOmcu wird bei einem Start gefunden und beim nächsten nicht](#der-iomcu-wird-bei-einem-start-gefunden-und-beim-nächsten-nicht).
+
+**Mehr:** [Ein Start im Fehlerprotokoll](https://github.com/subtilitas/rcbench/wiki/Screens-de#ein-start-im-fehlerprotokoll)
+
+### `ARMED gesperrt: Das IOmcu-Update läuft. Warte, bis es fertig ist.`
+
+**Was du siehst:** ARM, ON des Netzteils, PROG 5V ON oder der Start einer Programmierung wird mit einer Zeile dieser Art abgelehnt. Das Update des IOmcu lautet `ARMED gesperrt: Das IOmcu-Update läuft. Warte, bis es fertig ist.`, das des C6-Funks `ARMED gesperrt: Das C6-Funk-Update läuft. Warte, bis es fertig ist.` und das eines Funkgeräts `ARMED gesperrt: Ein Funkgerät wird aktualisiert. Warte, bis es fertig ist.` Die anderen drei lauten `Netzteil bleibt aus: das Dial-Update läuft. Warte, bis es fertig ist.`, `PROG 5V bleibt aus: das IOmcu-Update läuft. Warte, bis es fertig ist.` und `Programmierung nicht gestartet: das Modul-Update läuft. Warte, bis es fertig ist.`
+
+**Warum:** ein Update läuft: das des IOmcu, des C6-Funks oder des Dial, des Leistungsmoduls oder des Wuchtmoduls. Das WLAN startet währenddessen nicht. OFF, DISARM, STOP und das VERLASSEN einer Programmierung werden nie abgelehnt.
+
+**Was du tust:** Warte das Ende des Updates ab.
+
+1. Warte, bis das Update endet. Das Panel zeigt seinen Fortschritt auf UPDATES.
+2. Halte ARM, das ON oder den Start der Programmierung erneut.
+
+**Grenze:** wie lange ein Update dauert, ist nicht gemessen.
+
+**Mehr:** [Das Update über SDIO](https://github.com/subtilitas/rcbench/wiki/C6-de#das-update-über-sdio)
+
+### `ARMED gesperrt: Die Servoprogrammierung belegt einen Port. Öffne sie, tippe auf VERLASSEN.`
+
+**Was du siehst:** diese Zeile, wenn ARM gehalten wird, oder `PROG 5V bleibt aus: Eine Programmierung belegt einen Port. Tippe dort auf VERLASSEN.`, wenn PROG 5V ON gehalten wird. Der Chip für den Zustand lautet in Bernstein `SAFE PROG 2`, mit der Nummer des Ports.
+
+**Warum:** eine Sitzung der Servoprogrammierung belegt einen Programmierport und seine 5V. ARM ist auf den anderen SERVO-Seiten und auf MOTOR & ESC aus, solange das gilt. Das Verlassen von SERVO behält den belegten Port.
+
+**Was du tust:** Verlasse die Programmierung.
+
+1. Öffne die Programmierung auf SERVO.
+2. Tippe auf VERLASSEN.
+3. Halte ARM oder PROG 5V ON erneut.
+
+**Mehr:** [Der Programmierport](https://github.com/subtilitas/rcbench/wiki/Carrier-de#der-programmierport)
 
 ## Updates
 
@@ -480,6 +702,26 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 5. Lies die Zeile unter `KEIN SIGNAL`. Sie nennt den Grund.
 
 **Mehr:** [Einen Empfänger anschließen](https://github.com/subtilitas/rcbench/wiki/Receivers-de#einen-empfänger-anschließen)
+
+### Das Band nennt den AS5600
+
+**Was du siehst:** das Band zeigt eine der vier Zeilen der Tabelle, jeweils eine.
+
+**Warum:** der Ausgangsencoder AS5600 ist auf SENSORS freigegeben. Das Band nennt den Zustand seiner Kabel und seines Magneten.
+
+| Meldung | Ursache |
+|---|---|
+| `Der AS5600 antwortet nicht unter 0x36. Prüfe die Kabel oder schalte ihn auf SENSORS aus.` | freigegeben und 2,5s nach der Übernahme seiner Einstellung ohne Antwort, oder er hat geantwortet und schweigt seitdem |
+| `AS5600 erkennt keinen Magneten. Prüfe den Magneten an der Servoabtriebswelle.` | er antwortet, ein Winkel wurde gelesen, und das Bit für den erkannten Magneten ist gelöscht. GEMESSEN zeigt `---`, und ein Lauf protokolliert und bewertet keinen Winkel |
+| `AS5600: Magnetfeld zu schwach. Bringe den Magneten näher heran.` | das Bit für den erkannten Magneten und das Bit für zu schwach sind gesetzt. Der Winkel wird benutzt |
+| `AS5600: Magnetfeld zu stark. Vergrößere den Abstand zum Magneten.` | das Bit für den erkannten Magneten und das Bit für zu stark sind gesetzt. Der Winkel wird benutzt |
+
+**Was du tust:** Tue, was die Zeile sagt.
+
+1. Bei der ersten Zeile: Prüfe die Kabel des AS5600, oder schalte ihn auf SENSORS aus.
+2. Bei den anderen Zeilen: Rücke den Magneten an der Servoabtriebswelle näher heran oder weiter weg, bis die Zeile verschwindet.
+
+**Mehr:** [SENSORS: der Ausgangsencoder](https://github.com/subtilitas/rcbench/wiki/Screens-de#sensors-der-ausgangsencoder)
 
 ## Motor und ESC
 
@@ -643,6 +885,45 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 3. Stecke die Karte ein und tippe auf AKTUALISIEREN.
 
 **Mehr:** [Das Format der SD-Karte](https://github.com/subtilitas/rcbench/wiki/Screens-de#das-format-der-sd-karte)
+
+### Ein Lauf wird nicht aufgezeichnet
+
+**Was du siehst:** das Band nennt die Karte, wenn ein Lauf startet, mit einer der fünf Meldungen der Tabelle.
+
+**Warum:** es wurde keine Laufdatei angelegt. Der Lauf selbst geht weiter.
+
+**Was du tust:** Suche die Meldung in der Tabelle und tue, was die letzte Spalte sagt.
+
+| Meldung | Was geschah | Was du tust |
+|---|---|---|
+| `Keine Karte: Der Lauf wird nicht aufgezeichnet. Lege eine ein, dann halte ARM neu.` | keine Karte ist eingebunden, der Lauf wurde nie geöffnet | Lege eine Karte ein, dann halte ARM erneut. |
+| `Karte ohne FAT32 oder exFAT: Lauf nicht aufgezeichnet. Formatiere sie am Computer.` | die Karte trägt kein FAT-Volume, darum ist nichts eingebunden | Formatiere die Karte am Computer. |
+| `Karte nicht lesbar: Der Lauf wird nicht aufgezeichnet. Lege sie neu ein.` | die Karte ließ sich nicht auflisten oder ein Name nicht suchen, oder sie wird nicht eingebunden | Lege die Karte neu ein. |
+| `Karte nimmt keine Datei an: Lauf nicht aufgezeichnet. Prüfe den Riegel oder lösche in FILES.` | es ließ sich keine Laufnummer anlegen | Prüfe den Riegel, oder lösche Dateien in FILES. |
+| `Die Karte ist zu langsam: Lauf nicht aufgezeichnet. Nimm eine andere Karte.` | jede Zeile wurde verworfen, darum gibt es keine Datei für diesen Lauf | Nimm eine andere Karte. |
+
+**Mehr:** [Die Meldungen der Karte in einem Lauf](https://github.com/subtilitas/rcbench/wiki/Screens-de#die-meldungen-der-karte-in-einem-lauf)
+
+### Eine Aufzeichnung hat Lücken oder endet früh
+
+**Was du siehst:** das Band zeigt eine der vier Meldungen der Tabelle, während ein Lauf aufgezeichnet wird oder wenn er endet.
+
+**Warum:** es gibt eine Laufdatei, und Zeilen fehlen oder das Ende fehlt. Ein fehlgeschlagenes Schreiben oder Schließen ist ein Fehler: Der Prüfstand schaltet auf SAFE und das Netzteil aus.
+
+| Meldung | Was geschah |
+|---|---|
+| `Die Karte war zu langsam: Die Aufzeichnung hat Lücken. Nimm eine andere Karte.` | einige Zeilen wurden verworfen; die Zeitspalte der Datei zeigt, wo |
+| `Die Karte nimmt keine Daten mehr an: Die Aufzeichnung endet hier. Prüfe die Karte.` | ein Schreibzugriff im Lauf ist fehlgeschlagen; jede spätere Zeile wird abgewiesen. Eine Karte, die im Lauf gezogen wird, fällt an diesem Fehler auf |
+| `Die Karte nahm keine Daten mehr an: Das Ende des Laufs fehlt. Prüfe die Karte.` | derselbe Fehler, beim Schließen des Laufs noch einmal gemeldet |
+| `Kartenfehler beim letzten Schreiben: Das Ende der Aufzeichnung fehlt. Prüfe die Karte.` | das Schließen ist fehlgeschlagen, darum fehlen die Zeilen seit dem letzten Übertragen in der Datei |
+
+**Was du tust:** Prüfe die Karte, dann wiederhole den Lauf.
+
+1. Prüfe, ob die Karte ganz im Steckplatz sitzt und ihr Riegel offen ist.
+2. Nimm eine andere Karte, wenn dieselbe Meldung wiederkommt.
+3. Wiederhole den Lauf.
+
+**Mehr:** [Die Meldungen der Karte in einem Lauf](https://github.com/subtilitas/rcbench/wiki/Screens-de#die-meldungen-der-karte-in-einem-lauf)
 
 ### Die Browserseite zeigt die neuesten Aufzeichnungen nicht
 

@@ -5741,6 +5741,8 @@ Die Karte hat eine eigene Schreib-Task. Eine SD-Karte (Secure Digital)
 darf 250ms für einen Schreibvorgang benötigen, länger als die
 150ms-Grenze der Sicherheits-Heartbeat-Task.
 
+<a id="die-meldungen-der-karte-in-einem-lauf"></a>
+
 Neun Meldungen im Alarmband beschreiben Fehler bei der Aufzeichnung:
 
 | Meldung | Was passiert ist |

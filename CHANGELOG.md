@@ -12,6 +12,10 @@ history is in git.
   for a program. `tools/problems.py --check` fails when a quoted text is not the panel's word for word. Two quotes had
   changed on the panel and are corrected: the line for a missing power node reading (ARM on MOTOR & ESC or ESC STICK)
   and the line of a lost servo node. The German page had two more.
+- Problems and solutions: 19 more problems with cause and steps. The bus-fault screen's four start-up verdicts and
+  its three states of a lost link, the firmware that does not fit, the restart of the IOmcu by its watchdog, a latched
+  STOP and a reset that fails, a stalled screen, a touchscreen that does not answer, the restart of the panel, an update
+  that blocks ARM, a programmer that holds a port, the card's messages in a run, and the AS5600's four lines.
 - ESC wire and YGE: ABORT ends every other press with it. With `BY HAND`, a finger held on `POWER IS ON` while another
   pressed ABORT sent `POWER IS ON` as it lifted, in the ABORT's place when both came in one frame. A new tap
   in the ABORT's own frame does not take its place either. The page with ABORT covers whatever the session has open
