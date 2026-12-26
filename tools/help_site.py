@@ -71,7 +71,6 @@ COVERED_BY = {
     "SCREEN_ABOUT": "setup",
     "SCREEN_IOMCU": "setup",
     "SCREEN_BOARD_ASK": "setup",
-    "SCREEN_SERVO_NODE": "servo",
 }
 
 HEADER_KEYS = ("screen", "title", "order")

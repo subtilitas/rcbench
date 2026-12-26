@@ -343,7 +343,7 @@ anderen Bits so, wie das Band sie zeigt.
 "?" im Statusband öffnet die Hilfe zur aktuellen Seite. Nummerierte Marken
 kennzeichnen die Bedienelemente; ein Hilfefeld erklärt ihre Funktion.
 Das Menü, MOTOR & ESC mit ESC STICK, SUPPLY, SERVO mit KST und HITEC,
-OUTPUTS, SETUP, LOGS, FILES, IMU, WI-FI und UPDATES haben eine Hilfe, die anderen Seiten haben kein "?". Auch Tastenfelder, Tastaturen, offene
+RECEIVER, SERVO MODUL, OUTPUTS, SETUP, LOGS, FILES, IMU, WI-FI und UPDATES haben eine Hilfe, die anderen Seiten haben kein "?". Auch Tastenfelder, Tastaturen, offene
 Listen, Boxen, Warnungen und Bestätigungsdialoge zeigen kein "?".
 
 ![Die Hilfe des Menüs auf Seite 1](img/de/help-overview.png)
@@ -474,6 +474,25 @@ OUTPUTS offen ist, zeigt die Hilfe keine Seite, wie bei einer offenen Liste.
 
 Die Netzliste von WI-FI, eine Tastatur, die Ansicht eines festen Werts
 und die Rückfrage zu einem hochgeladenen Image zeigen keine Hilfeseite.
+
+### Die Hilfe von RECEIVER und SERVO MODUL
+
+![Die Hilfe von RECEIVER auf Seite 1](img/de/help-receiver.png)
+
+![Die Hilfe von SERVO MODUL auf Seite 1](img/de/help-servo-node.png)
+
+| Bildschirm, Zustand | Seiten | Markiert |
+| --- | --- | --- |
+| RECEIVER | 2 | ZUORDNEN, solange ein anderer Reiter offen ist, der Bus, der Inhalt des Reiters, PROG 5V auf einer Platine, die es schaltet; der Port oder ARM, der Zustand, die Zähler, SERVOVERSORGUNG, DURCHLEITUNG |
+| SERVO MODUL, jeder Reiter | 2 | die Bedienelemente der linken Hälfte, dann die der rechten mit ARM MODUL |
+| SERVO MODUL, TEST nach einem Lauf | 3 | dazu SCHIENE EIN, GRAFIK und BERICHT |
+| SERVO MODUL, ein Kanal | 2 | die Quelle, die Messwerte, die Tasten zu den Kanälen daneben, SPITZEN NULLEN; die letzten 10s, ZURÜCK ZU KANÄLEN, der Schalter des Ports, ARM MODUL |
+
+Eine Seite fehlt, solange ihr Hilfefeld ein Bedienelement verdeckt, das
+stoppt: DISARM, DURCHLEITUNG AUS, SCHIENE AUS oder das AUS eines Ports oder
+einer Versorgung. ALLE PORTS AUS auf VERSORGUNG von SERVO MODUL liegt unter
+dem Hilfefeld beider Seiten. VERSORGUNG hat daher nur dann eine Hilfe, wenn
+die Schiene, jeder Port und jede Anforderung zum Einschalten aus sind.
 
 ### Die Hilfe von SERVO und SUPPLY
 

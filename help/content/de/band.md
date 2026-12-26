@@ -130,7 +130,7 @@ Das Speicher-Popup wartet, bis der Prüfstand ruht: SAFE, Netzteilausgang und PR
 
 ![Die Hilfe des Menüs auf Seite 1](view:help-overview)
 
-"?", 8px links von STOP, öffnet die Hilfe zur aktuellen Seite. Das Menü, MOTOR & ESC mit ESC STICK, SUPPLY, SERVO mit KST und HITEC, OUTPUTS, SETUP, LOGS, FILES, WI-FI und UPDATES haben eine Hilfe; die anderen Seiten haben kein "?". Jede Hilfeseite markiert bis zu 5 Bedienelemente mit Nummern und Eckmarkierungen. Eine Nummer steht neben oder auf ihrem Bedienelement, wo sie keinen Text der Seite verdeckt. Ein Feld von 480 x 488px auf einer Bildschirmhälfte nennt ihre Namen und Funktionen, mit höchstens 3 Zeilen pro Bedienelement. Die andere Hälfte läuft weiter. In der letzten Zeile steht die Adresse dieser Hilfe.
+"?", 8px links von STOP, öffnet die Hilfe zur aktuellen Seite. Das Menü, MOTOR & ESC mit ESC STICK, SUPPLY, SERVO mit KST und HITEC, RECEIVER, SERVO MODUL, OUTPUTS, SETUP, LOGS, FILES, WI-FI und UPDATES haben eine Hilfe; die anderen Seiten haben kein "?". Jede Hilfeseite markiert bis zu 5 Bedienelemente mit Nummern und Eckmarkierungen. Eine Nummer steht neben oder auf ihrem Bedienelement, wo sie keinen Text der Seite verdeckt. Ein Feld von 480 x 488px auf einer Bildschirmhälfte nennt ihre Namen und Funktionen, mit höchstens 3 Zeilen pro Bedienelement. Die andere Hälfte läuft weiter. In der letzten Zeile steht die Adresse dieser Hilfe.
 
 - VORIGE und NÄCHSTE blättern durch die Hilfe. Sie ersetzen das Home-Feld im Band und bleiben auf jeder Seite an derselben Stelle. Wiederholtes Tippen auf dieselbe Position blättert weiter. SCHLIESSEN unten im Hilfefeld oder "?" schließt die Hilfe.
 - Ein Tipp an eine andere Stelle schließt die Hilfe, ohne die darunterliegende Bedienung auszulösen.
@@ -150,6 +150,11 @@ MOTOR & ESC hat eine Hilfeseite für LIVE oder die Liste von PROGRAMMIEREN mit d
 
 ![Die Hilfe von MOTOR & ESC auf Seite 1 in LIVE](view:help-motor)
 ![Die Hilfe von ESC STICK auf Seite 1 bei einem Profil](view:help-motor-stick)
+
+RECEIVER hat zwei Seiten zu jedem Reiter, SERVO MODUL zwei zu jedem Reiter und zu einem Kanal, drei auf TEST nach einem Lauf. Eine Seite fehlt, solange ihr Feld DISARM, DURCHLEITUNG AUS, SCHIENE AUS oder das AUS eines Ports verdeckt. VERSORGUNG von SERVO MODUL hat nur Seiten, solange die Schiene und jeder Port aus sind: ALLE PORTS AUS liegt unter jedem der beiden Felder.
+
+![Die Hilfe von RECEIVER auf Seite 1](view:help-receiver)
+![Die Hilfe von SERVO MODUL auf Seite 1](view:help-servo-node)
 
 OUTPUTS, SETUP, LOGS, FILES, WI-FI und UPDATES haben eigene Hilfeseiten für jeden Zustand: Kacheln, Liste und SENSORS auf SETUP, Platinenansicht, Eintrag PROG PORT und Rasteransicht auf OUTPUTS, Dateiliste, Importansicht und Grafik auf LOGS, die Spalten auf FILES, WLAN aus und an auf WI-FI, die Seite, ihre Optionsliste, EINZELNE UPDATES und die Seite der Funkgeräte auf UPDATES. Auf Hilfeseite 1 steht das Hilfefeld rechts. Ein Bedienelement, das das Hilfefeld zum Teil verdeckt, wird markiert, wo es sichtbar ist. Diese Seiten steuern keinen Ausgang an, daher bleiben alle ihre Hilfeseiten auch in ARMED sichtbar.
 

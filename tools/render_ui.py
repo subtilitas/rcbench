@@ -174,6 +174,10 @@ SCREENS = {
     # dock on the right over the READY card; WI-FI's with the radio off and
     # UPDATES', each at page 1.
     "help-servo-kst": ("help-servo-kst.png", "servo", "dark"),
+    # RECEIVER's guide on CHANNELS of the rbmod carrier, SERVO NODE's on
+    # CHANNELS with the node SAFE and its rail off.
+    "help-receiver": ("help-receiver.png", "analyser", "dark"),
+    "help-servo-node": ("help-servo-node.png", "servo-node", "dark"),
     "help-wifi": ("help-wifi.png", "wifi", "dark"),
     "help-updates": ("help-updates.png", "updates", "dark"),
     # MOTOR & ESC's guide at page 1 on LIVE after a run and ESC STICK's on a
@@ -1618,6 +1622,34 @@ FIT_ONLY = {
     "servo-hitec-portlist-rbmod": (None, "servo", "dark"),
     "servo-rudder-rbmod": (None, "servo", "dark"),
     "servo-rudder-angle-rbmod": (None, "servo", "dark"),
+    # RECEIVER's and SERVO NODE's guides, their other pages and states.
+    "help-receiver-2": (None, "analyser", "dark"),
+    "help-receiver-module": (None, "analyser", "dark"),
+    "help-receiver-module-2": (None, "analyser", "dark"),
+    "help-receiver-raw": (None, "analyser", "dark"),
+    "help-receiver-raw-2": (None, "analyser", "dark"),
+    "help-receiver-ppm": (None, "analyser", "dark"),
+    "help-receiver-map": (None, "analyser", "dark"),
+    "help-receiver-map-2": (None, "analyser", "dark"),
+    "help-receiver-none": (None, "analyser", "dark"),
+    "help-receiver-pass": (None, "analyser", "dark"),
+    "help-servo-node-2": (None, "servo-node", "dark"),
+    "help-servo-node-pass": (None, "servo-node", "dark"),
+    "help-servo-node-pass-2": (None, "servo-node", "dark"),
+    "help-servo-node-power": (None, "servo-node", "dark"),
+    "help-servo-node-power-2": (None, "servo-node", "dark"),
+    "help-servo-node-graph": (None, "servo-node", "dark"),
+    "help-servo-node-graph-2": (None, "servo-node", "dark"),
+    "help-servo-node-log": (None, "servo-node", "dark"),
+    "help-servo-node-log-2": (None, "servo-node", "dark"),
+    "help-servo-node-test": (None, "servo-node", "dark"),
+    "help-servo-node-test-2": (None, "servo-node", "dark"),
+    "help-servo-node-test-3": (None, "servo-node", "dark"),
+    "help-servo-node-bus": (None, "servo-node", "dark"),
+    "help-servo-node-bus-2": (None, "servo-node", "dark"),
+    "help-servo-node-rail": (None, "servo-node", "dark"),
+    "help-servo-node-channel": (None, "servo-node", "dark"),
+    "help-servo-node-channel-2": (None, "servo-node", "dark"),
     # The menu's guide at pages 2 to 4, and MOTOR & ESC's band with the
     # widest row of chips: a clock of 10 hours, ARMED MOTOR, FAULT 7F,
     # BENCH and LINK.
@@ -2117,17 +2149,17 @@ OVERLAY_VIEWS = {"plane-batch-near", "plane-batch-near-going",
     name for name in (*SCREENS, *FIT_ONLY) if name.startswith("band-")}
 
 # The screen guide's views over SETUP, OUTPUTS, LOGS, FILES, SERVO,
-# SUPPLY, MOTOR & ESC, WI-FI and UPDATES: the dock takes half the
-# body, so the screen's strings on the other half are cut at its edge and
-# the marks are drawn over them by design.  The fit check measures their
-# dock, band and marks; the screen's own strings are measured in the view
-# each opens over (render_help_base() in test/host/render_help.c).
+# SUPPLY, MOTOR & ESC, RECEIVER, SERVO NODE, WI-FI and UPDATES: the dock
+# takes half the body, so the screen's strings on the other half are cut at
+# its edge and the marks are drawn over them by design.  The fit check
+# measures their dock, band and marks; the screen's own strings are measured
+# in the view each opens over (render_help_base() in test/host/render_help.c).
 GUIDE_VIEWS = {name for name in (*SCREENS, *FIT_ONLY)
                if name.startswith(("help-setup", "help-outputs", "help-logs",
                                    "help-files", "help-servo", "help-supply",
                                    "help-plane",
                                    "help-motor", "help-wifi",
-                                   "help-updates"))}
+                                   "help-receiver", "help-updates"))}
 
 # English overflows the layout has for a time: (view, string, finding), word
 # for word as --fit prints them; none today.  Each is a defect of the

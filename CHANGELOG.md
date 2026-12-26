@@ -6,6 +6,10 @@ history is in git.
 
 ## Unreleased
 
+- RECEIVER and SERVO NODE have a screen guide: "?" in the band marks their controls and says what each does. A page is
+  left out while it would cover a control that stops ([The screen guide](docs/Screens.md#the-screen-guide)).
+- The web help has a page for SERVO NODE, with its 7 tabs, the way through them and its messages. The page for RECEIVER
+  has the way from the wire to servos that follow the receiver, and what each message asks for.
 - Every wiki page names the version it describes under its title and links to the pages of other versions.
 - The quick start flashes the panel and the IOmcu in the browser, with the [web
   flasher](https://subtilitas.github.io/rcbench/flash/), and has a table of which image goes on which board. The release

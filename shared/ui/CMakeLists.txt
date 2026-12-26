@@ -168,6 +168,7 @@ set(SRCS
     receiver/analyser_map.c
     supply/prog_hold.c
     receiver/analyser_supply.c
+    receiver/help_receiver.c
     receiver/rx_pass_map.c
     receiver/rx_pick.c
     receiver/rx_auto.c
@@ -315,6 +316,7 @@ set(SRCS
     servo_node/srvn_bus.c
     servo_node/srvn_bus_tab.c
     servo_node/srvn_bus_draw.c
+    servo_node/help_srvn.c
     node_link/srv_log.c
     wireless/nb_core.c
     wireless/node_balance.c
