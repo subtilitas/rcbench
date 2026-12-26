@@ -415,6 +415,10 @@ typedef struct {
     int      drawn_pulse[2];  /**< what each buffer drew as the grip's pulse */
 
     servo_cmd_t pending;  /**< the command waiting to be posted */
+    /** @brief The target a start hold, its steps or a run began on: what
+     *         their ARMs and drives are for (svs_order_at()). */
+    order_target_t order_at;
+    bool     order_on;    /**< order_at is one under way */
     /* The knob's position command waiting in `pending`: valid while
      * post_count is still knob_post, with what to put back if it is
      * withdrawn -- the commanded angle before the knob, and whether a

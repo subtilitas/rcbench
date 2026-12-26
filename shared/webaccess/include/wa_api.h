@@ -130,6 +130,8 @@ typedef enum {
     WA_API_ARG,            /**< 400: not possible for this entry         */
     WA_API_IO,             /**< 500: the card failed                     */
     WA_API_NOT_EMPTY,      /**< 409: the folder holds entries            */
+    WA_API_TWO_NAMES,      /**< 409: a delete in a plane's folder that
+                                stands under two names                   */
     WA_API_SAME,           /**< 409: the target is the folder or in it   */
     WA_API_TOO_BIG,        /**< 413: over the viewer's 1MiB              */
     WA_API_ARMED,          /**< 409: the bench is ARMED                  */

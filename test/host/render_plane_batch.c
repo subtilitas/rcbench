@@ -116,19 +116,15 @@ static void goals_text(char *out, size_t n)
 /** @brief The first row's ports: those CENTER ALL holds, or the one servo's. */
 static void ports_row(void)
 {
-    char *out = pb.row[0].value;
-    size_t n = 0u;
-    out[0] = '\0';
+    uint16_t ports = 0u;
     for (unsigned i = 0u; i < pb.b.ports; ++i) {
         const plane_key_t key = pb.b.at[i];
         if (key < PLANE_KEYS && (pb.b.all ? pb.b.waits[key]
                                           : key == pb.b.key)) {
-            char port[8];
-            (void)pl_port_text(plane_ctl_plane(), i + 1u, port, sizeof(port));
-            n += (size_t)snprintf(out + n, sizeof(pb.row[0].value) - n,
-                                  "%s%s", n > 0u ? " " : "", port);
+            ports |= (uint16_t)(1u << i);
         }
     }
+    pb_ports_text(ports, pb.row[0].value, sizeof(pb.row[0].value));
 }
 
 /** @brief The rows of a bench that is ready. */
@@ -983,11 +979,13 @@ void rplane_pose_batch(const char *what, const char *name)
         pose_node(what + 5, name);
         return;
     }
-    if (strcmp(what, "runs-carrier") == 0) {
+    const bool carrier = strcmp(what, "center-carrier") == 0;
+    if (carrier || strcmp(what, "runs-carrier") == 0) {
         ui_board_set(OUTBIND_BOARD_RBMOD);
         rbmod_told();
         prog_choice_set_far_minor(LINK_MINOR_BOARD_REV);
     }
+    what = carrier ? "center" : what;
     rplane_open(name);
     if (plane_ctl_plane()->target == (uint8_t)PLANE_ON_NODE) {
         node_view(true, true);

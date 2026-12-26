@@ -186,15 +186,24 @@ def cppcheck_options() -> list[str]:
     """Collect the options and include paths of the cppcheck run.
 
     Returns:
-        One or more options a line; every include/ folder of shared/ and
-        protocols/ is an include path.
+        One or more options a line.  Every folder of include/ with a
+        header in shared/ and protocols/ is an include path, then every
+        folder with a private header of a module of shared/ that has them
+        in subfolders.  A flat module needs none: its files lie beside
+        them, and two modules can have a private header of one name.
     """
     paths = tracked()
     out = list(CPPCHECK_OPTIONS)
     for root in ("shared/", "protocols/"):
-        out += sorted({"-I" + path.split("/include/")[0] + "/include"
-                       for path in paths
+        out += sorted({"-I" + path.rsplit("/", 1)[0] for path in paths
                        if path.startswith(root) and "/include/" in path})
+    private = {path.rsplit("/", 1)[0] for path in paths
+               if path.startswith("shared/") and path.endswith(".h")
+               and "/include/" not in path}
+    deep = {"/".join(folder.split("/")[:2]) for folder in private
+            if folder.count("/") > 1}
+    out += sorted(f"-I{folder}" for folder in private
+                  if "/".join(folder.split("/")[:2]) in deep)
     return out + list(CPPCHECK_LAST)
 
 

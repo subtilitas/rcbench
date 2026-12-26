@@ -184,7 +184,8 @@ static void draw_strip(gfx_canvas_t *c)
     }
 }
 
-/** @brief The footer: the name with the live line, ARM or DISARM.
+/** @brief The footer: the name with the live line, ARM or DISARM, and the
+ *         channel view's port.
  *  @param c The canvas. */
 static void draw_footer(gfx_canvas_t *c)
 {
@@ -219,6 +220,14 @@ static void draw_footer(gfx_canvas_t *c)
     } else {
         /* The node asks on its own screen first: amber, then DISARM. */
         sn_draw_hold(c, SRVN_P_ARM, 0, TR(SVN_ARM_HOLD), UI_ACTION_WAITING);
+    }
+    if (sn.chan < 0) {
+        return;
+    }
+    if (sn_is_off(SRVN_P_CH_PORT, 0)) {
+        draw_off(c, SRVN_P_CH_PORT, 0, TR(SVN_PORT_OFF_BTN));
+    } else {
+        sn_draw_hold(c, SRVN_P_CH_PORT, 0, TR(SVN_CV_PORT_ON), UI_ACTION_ACTIVE);
     }
 }
 

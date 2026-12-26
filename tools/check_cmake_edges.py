@@ -148,11 +148,13 @@ def variables(cmds: list[Command]) -> dict[str, list[str]]:
         cmds: The commands of a module.
 
     Returns:
-        Each name with the words of every set() and list(APPEND) of it.
+        Each name with the words of every set() and list(APPEND) of it, and
+        with the folder of its rcbench_header_dirs(), whose subfolders are
+        the same module's.
     """
     out: dict[str, list[str]] = collections.defaultdict(list)
     for c in cmds:
-        if c.name == "set" and c.words:
+        if c.name in ("set", "rcbench_header_dirs") and c.words:
             out[c.words[0]] += c.words[1:]
         elif c.name == "list" and c.words[:1] == ["APPEND"]:
             out[c.words[1]] += c.words[2:]

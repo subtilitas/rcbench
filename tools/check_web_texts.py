@@ -147,6 +147,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--check", action="store_true",
                         help="exit 1 on a finding")
     args = parser.parse_args(argv)
+    textdb.require_tables(ROOT)
     found = check()
     for line in found:
         print(line)

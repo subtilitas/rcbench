@@ -233,7 +233,7 @@ def define(header: str, name: str) -> str:
     """
     path = LOGFILE / "include" / header
     if header == "log_graph_int.h":
-        path = ROOT / "shared" / "ui" / header
+        path = next((ROOT / "shared" / "ui").rglob(header))
     src = path.read_text(encoding="utf-8")
     m = re.search(rf"^#define\s+{name}\s+(.+?)\s*(?:/\*.*)?$", src, re.M)
     if m is None:

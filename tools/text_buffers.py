@@ -17,6 +17,8 @@ file of shared/ and firmware/:
 A text can come through a local pointer, const char *t = TR(...): each of the
 values the function gives it before the call counts.  A field is looked up in
 the struct its variable has, so that two structs may have a field of one name.
+A module's state under the short name its header gives it, #define hp
+hitec_panel_h, is looked up too.
 A text that a function writes for some constants of a parameter alone,
 if (form == LONG) or case LONG:, counts for the calls that pass one of them.
 
@@ -299,6 +301,14 @@ class Structs:
         self.alias: dict[str, str] = {}
         self.flat: dict[str, str] = {}
         self.externs: list[str] = []
+        given: dict[str, set[str]] = {}
+        for path, src in sources.items():
+            if path.endswith(".h"):
+                for m in DEFINE.finditer(src):
+                    if re.fullmatch(r"[A-Za-z_]\w*", m[2]) and m[1] != m[2]:
+                        given.setdefault(m[1], set()).add(m[2])
+        # A name that two headers give away differently tells nothing.
+        self.names = {k: v.pop() for k, v in given.items() if len(v) == 1}
         for path, src in sources.items():
             src = re.sub(r"\benum\s*\w*\s*\{[^{}]*\}", "int", src)
             while (m := STRUCT.search(src)) is not None:
@@ -430,6 +440,10 @@ class Structs:
                       if parts[0][0] in line
                       for d in [self.declared(line, parts[0][0])] if d}
             got = next(iter(others.values())) if len(others) == 1 else None
+        if got is None and not param and parts[0][0] in self.names:
+            # A state that a header gives a short name: #define hp panel_h.
+            return self.size(f, at, self.names[parts[0][0]]
+                             + expr[len(parts[0][0]):])
         for name, _ in parts[1:]:
             key = self.of(got[0]) if got is not None else None
             got = self.fields[key].get(name) if key is not None else None

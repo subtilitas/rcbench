@@ -953,12 +953,18 @@ void servo_screen_sweep_refused(void)
     /* Nothing bound to sweep: no start comes, nothing moves, and nothing
      * is driven for a change of profile to say again. */
     if (s.sweeping || s.paused) {
-        stop_sweep();
-        s.paused  = false;
-        s.driving = false;
-        s.commanded_deg = clamp_travel(s.shown_deg);
-        ++s.ctrl_rev;
+        servo_screen_drive_refused();
     }
+}
+
+void servo_screen_drive_refused(void)
+{
+    s.toggle_live = false;
+    stop_sweep();
+    s.paused  = false;
+    s.driving = false;
+    s.commanded_deg = clamp_travel(s.shown_deg);
+    ++s.ctrl_rev;
 }
 
 void servo_screen_set_knob(bool answers)

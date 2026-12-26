@@ -67,7 +67,7 @@ wird mit dem ATT-Fehler 0x0E beantwortet, nicht mit Erfolg.
 
 ## Die Übersicht
 
-![Das Servo Modul mit 3 aktiven Ausgängen](img/de/node-srv-3.png)
+![Das Servo Modul mit 3 Ausgängen auf PASS-THROUGH](img/de/node-srv-3.png)
 
 | Teil | Feld | Inhalt |
 | --- | --- | --- |
@@ -90,7 +90,7 @@ Programmiersitzung oder der Puls des Ports; ein in FLAGS abgelehnter Port
 hält keinen). SOURCE BENCH, beim Start von
 Board 3 die jedes Kanals, ist für sich nicht aktiv; Board 4 startet seine
 freien Kanäle in PASS-THROUGH
-([Die Standardquelle auf Board 4](#die-standardquelle-auf-board-4)). Ein inaktiver Ausgang
+([Die Standardquelle auf Board 4](#die-standardquelle-auf-board-4)): ausgeliefert zeigt es alle 9 Kacheln. Ein inaktiver Ausgang
 hat keine Kachel und keine Kurve; die Kacheln rücken zusammen.
 
 Die Kurve ist der mittlere Strom des Messfensters, 200 Werte. Das Modul
@@ -689,6 +689,13 @@ offen. Jedes AUS geht ohne das Tor.
 | SRV_PEAKS 0x01 | immer | | keiner: der Bildschirm des Moduls setzt seine Spitzen zurück |
 | SRV_PEAKS 0x02 | das Tor, PASS | der Grund des Tors; NO PASS 8 | PASS_STAT RESET 1 |
 | SRV_CMD | das Tor; CHAN_CFG und CHAN_CFG_HI gelesen; ein CMD jünger als 150ms, wenn es an der Reihe ist | der Grund des Tors; NO BENCH 9: kein Kanal davon ist SOURCE BENCH mit einem gebundenen Slot, der kein Gas ist; STALE 10 | CHANNELS oder CHANNELS_HI, der erste Kanal des Slots, ein Link-Frame für bis zu 4 benachbarte Register |
+
+Ein abgelehntes SRV_THR bleibt für 3 Pakete die genannte Operation, bei 1
+Schritt 150ms. Von den Operationen, die inzwischen enden, wird die letzte
+danach genannt, unter dem nächsten op_seq; ein neueres Urteil über SRV_THR
+wird sofort genannt, und eine seither genannte Operation beendet die
+wartende. Die erste Ablehnung jedes Laufs wird genannt, auch wenn
+der Lauf davor mit derselben endete.
 
 Die Gründe des Tors: NO PANEL 1, STOP 2, NO IOMCU 3, OFF OWED 4. Der IOmcu
 nimmt SOURCE nur im Zustand SAFE: ein SOURCE OFF im Zustand ARMED erreicht

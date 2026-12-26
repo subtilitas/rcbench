@@ -19,7 +19,7 @@
 // SAVE writes only over the file the viewer read: it always sends
 // If-Match with the ETag of that read or of its own last save.  A file
 // changed on the card since, by FILES' editor on the panel, another
-// browser or an upload, is answered 412 CHANGED, and the editor asks STAY,
+// browser or an upload, is answered 412 CHANGED, and the editor asks CANCEL,
 // which keeps the text, READ AGAIN, which drops it and reads the file
 // anew, or OVERWRITE, held 2s.  The 412 carries the ETag of the file it
 // found, and OVERWRITE sends If-Match with that one: a change after the
@@ -514,7 +514,7 @@ var RcbEd = (function () {
     function ask(changed) {
       x.qtitle.textContent = TX.unsaved;
       x.codeIn.hidden = true;
-      x.stay.textContent = TX.stay;
+      x.stay.textContent = changed ? TX.cancel : TX.stay;
       x.qtext.textContent = F.fmt(changed ? TX.qchanged : TX.qleave,
         ed.name);
       x.go.textContent = changed ? TX.readagain : TX.discard;

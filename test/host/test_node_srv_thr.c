@@ -427,6 +427,24 @@ TEST_CASE(the_first_throttle_after_an_arm_is_taken_only_when_it_is_0)
     CHECK_EQ(feed(&t, &p, &v, a, 5u, 6000u, S3).why, RCNODE_SOY_THR_FIRST);
 }
 
+/* The same refusal in the next run is named again: the panel cleared its
+ * line when the first run ended. */
+TEST_CASE(a_refusal_of_the_last_run_is_named_again_in_the_next)
+{
+    node_srv_pol_t p;
+    node_srv_view_t v;
+    nthr_t t;
+    view_s3(&v);
+    nthr_init(&t);
+    uint32_t a = bare_armed_at(&p, 0u, LINK_ARM_THROTTLE);
+    CHECK(feed(&t, &p, &v, a, 1u, 6000u, S3).report);
+    CHECK(!feed(&t, &p, &v, a + 50u, 2u, 6000u, S3).report);
+    /* SAFE in between sends no THROTTLE.  A new run: named again, once. */
+    a = bare_armed_at(&p, 1000u, LINK_ARM_THROTTLE);
+    CHECK(feed(&t, &p, &v, a, 3u, 6000u, S3).report);
+    CHECK(!feed(&t, &p, &v, a + 50u, 4u, 6000u, S3).report);
+}
+
 TEST_CASE(a_throttle_for_channels_that_are_not_exactly_the_throttles_is_refused)
 {
     node_srv_pol_t p;
@@ -766,6 +784,7 @@ int main(void)
     RUN(a_dshot_programming_port_is_a_throttle_output);
     RUN(a_throttle_while_safe_or_armed_for_surfaces_only_is_refused);
     RUN(the_first_throttle_after_an_arm_is_taken_only_when_it_is_0);
+    RUN(a_refusal_of_the_last_run_is_named_again_in_the_next);
     RUN(a_throttle_for_channels_that_are_not_exactly_the_throttles_is_refused);
     RUN(an_arm_kept_across_a_disconnect_is_not_the_next_centrals);
     RUN(a_tunnel_write_to_a_binding_page_refuses_throttle_until_read_again);

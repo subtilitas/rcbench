@@ -28,6 +28,10 @@
 
 #include <stdbool.h>
 #include <stddef.h>
+#include <stdint.h>
+
+#include "order_target.h"
+#include "prog_link.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -55,6 +59,24 @@ bool servo_node_target_refusal(unsigned k, char *buf, size_t n);
  * @return 1 to 9; 0 for a local target
  */
 unsigned servo_node_target(void);
+
+/**
+ * @brief SERVO's target now, as an order names it: SET_SERVO_TARGET, lent
+ *        values included.  Any task: it reads the setting alone.
+ * @param board The board of the node's IOmcu, 0 not known; counts for a node
+ *              port only.
+ * @return The target, its pin not known.
+ */
+order_target_t servo_order_now(uint8_t board);
+
+/**
+ * @brief servo_order_now() for the bench, with the GPIO of a programming port
+ *        as its page reads.  Control task.
+ * @param prog The programming ports' page (prog_link_pin()).
+ * @return The target; its pin not known for the standard outputs, a servo
+ *         node's port and a port whose page is not read.
+ */
+order_target_t servo_order_bench(const prog_link_t *prog);
 
 /**
  * @brief Picks node port S @p k as SERVO's target, with a save asked.

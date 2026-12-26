@@ -24,6 +24,8 @@
 /** @brief A servo's dot: its radius, px at every size of the drawing that
  *         takes taps. */
 #define PLANE_ART_DOT 23
+/** @brief The least radius of one in a small drawing, px. */
+#define PLANE_ART_DOT_MIN 7
 /** @brief The label's width at most, units: 13 cells of 10px. */
 #define PLANE_ART_LABEL_W 130
 /** @brief The label's height, units. */

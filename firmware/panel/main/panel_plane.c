@@ -306,8 +306,10 @@ void panel_plane_card_serve(void)
         storage_release();
     }
     s_held = false;
-    /* Planes holds no log: the logs' numbering stays as it is. */
-    panel_files_unlock(false);
+    /* Planes holds no log: the logs' numbering stays as it is.  A servo's
+     * folder made has SERVO's list of ids read again. */
+    panel_files_unlock(s_req.op == (uint8_t)PLANE_REQ_SERVO_NEW
+                       || s_req.op == (uint8_t)PLANE_REQ_SERVO_DIR);
     if (s_done.result != PLANE_ST_OK) {
         ESP_LOGW(TAG, "plane: request %u ended %u", (unsigned)s_req.op,
                  (unsigned)s_done.result);

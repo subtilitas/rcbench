@@ -11,6 +11,7 @@
 
 #include <math.h>
 
+#include "order_stamp.h"
 #include "ready_judge.h"
 #include "kst_panel_rig.h"
 #include "hold_flash.h"
@@ -234,6 +235,7 @@ static inline void ra_commands(void)
     }
     servo_cmd_t c;
     while (servo_screen_take(&c)) {
+        order_unmoved(&c);
         ra.rng_lo = c.min_us;
         ra.rng_hi = c.max_us;
         ra.pos_held = c.kind == SERVO_CMD_POSITION;

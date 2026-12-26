@@ -6,7 +6,11 @@ table, and the glossary's file.  The last cases read the repository.
 SPDX-License-Identifier: MIT
 """
 
+import importlib
+import inspect
+import pathlib
 import subprocess
+import sys
 
 import pytest
 
@@ -70,6 +74,43 @@ def test_an_entry_of_no_known_form_is_an_error(entry, said):
     with pytest.raises(db.TextError) as err:
         db.parse_table(entry)
     assert said in str(err.value) and db.TABLE_PATH in str(err.value)
+
+
+@pytest.mark.parametrize("table", ["", HEAD, HEAD + '#include "a.def"\n',
+                                   "UI_OPTIONS(a)\nUI_OPTIONS_END(a)\n"])
+def test_a_table_without_a_text_is_an_error(table):
+    """A check over no text would pass whatever the texts say."""
+    with pytest.raises(db.TextError, match="ui_text.def: no text"):
+        db.parse_table(table)
+
+
+# The steps of ci.yml that hold texts of both tables, and of the first alone.
+BOTH = ("check_formats", "check_literals", "check_texts", "check_units",
+        "check_web_texts", "gen_glossary", "gen_panel_words")
+FIRST = ("check_docs", "gen_log_presets", "gen_plane_tables")
+
+
+@pytest.mark.parametrize("tool, table", [
+    *((tool, db.TABLE) for tool in BOTH + FIRST),
+    *((tool, db.NODE_TABLE) for tool in BOTH)])
+def test_every_reader_fails_on_a_table_without_a_text(
+        tool, table, monkeypatch, capsys):
+    """Each tool names the empty table instead of finding nothing in it."""
+    read = pathlib.Path.read_text
+
+    def read_text(path, *args, **kwargs):
+        return HEAD if path == table else read(path, *args, **kwargs)
+    monkeypatch.setattr(pathlib.Path, "read_text", read_text)
+    argv = [] if tool == "check_docs" else ["--check"]
+    monkeypatch.setattr(sys, "argv", [tool, *argv])
+    main = importlib.import_module(tool).main
+    said = f"{table.name}: no text"
+    try:
+        code = main(argv) if inspect.signature(main).parameters else main()
+    except (db.TextError, SystemExit) as err:
+        assert said in str(err)
+    else:
+        assert code and said in "".join(capsys.readouterr())
 
 
 C_SOURCE = r'''

@@ -64,7 +64,7 @@ success.
 
 ## The overview
 
-![The servo node with 3 active outputs](img/node-srv-3.png)
+![The servo node with 3 outputs on PASS-THROUGH](img/node-srv-3.png)
 
 | Part | Box | Content |
 | --- | --- | --- |
@@ -85,7 +85,7 @@ bound to its pin, or a programming port of PROG with a function other
 than NONE holds its pin (`S3 PG`, a programming session or the port's
 pulse; a port refused in FLAGS holds none). SOURCE BENCH, every channel's at board 3's start, is not active
 by itself; board 4 starts its free channels in PASS-THROUGH
-([The default source on board 4](#the-default-source-on-board-4). An inactive output has no tile and no trace; the tiles close
+([The default source on board 4](#the-default-source-on-board-4)): as delivered it shows all 9 tiles. An inactive output has no tile and no trace; the tiles close
 up.
 
 The trace is the sense window's mean current, 200 samples. The node reads
@@ -647,6 +647,13 @@ without it.
 | SRV_PEAKS 0x01 | always | | none: the node's screen resets its peaks |
 | SRV_PEAKS 0x02 | the gate, PASS | the gate's reason; NO PASS 8 | PASS_STAT RESET 1 |
 | SRV_CMD | the gate; CHAN_CFG and CHAN_CFG_HI read; a CMD younger than 150ms when its turn comes | the gate's reason; NO BENCH 9: no channel of it is SOURCE BENCH with a non-throttle slot bound; STALE 10 | CHANNELS or CHANNELS_HI, the slot's first channel, one link frame for up to 4 neighbouring registers |
+
+A refused SRV_THR stays the named operation for 3 packets, at 1 step 150ms.
+Of the operations that end meanwhile the last is named after them, under
+the next op_seq; a newer verdict on SRV_THR is named at once, and an
+operation named since then ends the one that waited. The first
+refusal of each run is named, also when the run before ended with the
+same one.
 
 The gate's reasons: NO PANEL 1, STOP 2, NO IOMCU 3, OFF OWED 4. The IOmcu
 takes SOURCE while SAFE only: a SOURCE OFF while ARMED reaches it and is

@@ -289,6 +289,14 @@ bool servo_link_take_release(void);
 void servo_link_ask_release(void);
 
 /**
+ * @brief A drive was refused as its target moved: a sweep said again until
+ *        now becomes a HOLD, which freezes the surfaces where they are.
+ *        The next servo_link_service() sends it.  Nothing without a sweep.
+ *        Control task.
+ */
+void servo_link_hold_sweep(void);
+
+/**
  * @brief From the screens' task: a HOLD, or a command that ends a sweep, asked
  *        for.
  *

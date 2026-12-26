@@ -90,6 +90,40 @@ def test_the_coverage_table_reaches_the_artifact_and_the_summary():
     assert "            coverage.json\n            coverage.md\n" in files
 
 
+def hidden_checks(workflow):
+    """List the checks of the tree that share a step with another command.
+
+    Args:
+        workflow: What rc_ci.load() gives.
+
+    Returns:
+        "step: command" of each `python3 tools/x.py --check` in a script of
+        several commands.  One that takes a variable needs what its step
+        prepared, and is left out.
+    """
+    out = []
+    for step in rc_ci.script_steps(workflow):
+        lines = rc_ci.commands(step.script)
+        out += [f"{step.name}: {line}" for line in lines
+                if len(lines) > 1 and "$" not in line
+                and re.search(r"python3 tools/\S+\.py\b.* --check\b", line)]
+    return out
+
+
+def test_every_check_of_the_tree_has_a_step_of_its_own(tmp_path):
+    """A local runner takes the one-line steps, and a name says what failed."""
+    assert hidden_checks(rc_ci.load("ci.yml")) == []
+    one = "        run: python3 tools/gen_log_presets.py --check\n"
+    assert one in CI
+    (tmp_path / "ci.yml").write_text(CI.replace(one, (
+        "        run: |\n"
+        "          python3 tools/gen_log_presets.py --check\n"
+        "          echo done\n")), encoding="utf-8")
+    assert hidden_checks(rc_ci.load("ci.yml", tmp_path)) == [
+        "The log viewer's tables match the C sources: "
+        "python3 tools/gen_log_presets.py --check"]
+
+
 def test_ctest_runs_the_whole_suite_in_parallel():
     """Every test, one job a processor; the limit is CMakeLists.txt's."""
     text = re.sub(r"\s*\\\n\s*", " ", job("host-build"))

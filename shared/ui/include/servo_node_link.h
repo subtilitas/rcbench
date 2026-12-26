@@ -243,15 +243,15 @@ bool snl_dial_live(bool local_live, bool node_run);
 
 /**
  * @brief Whether the servo counts as ARMED for the screen and the Dial: for
- *        a local target the local bench's servo outputs; for NODE S@p
- *        target a session ARMED on that port.
+ *        a local target the local bench's servo outputs; for every target
+ *        a session ARMED on any node port, so an output that is on is never
+ *        shown SAFE and DISARM is offered.
  * @param local  The local servo outputs are ARMED.
  * @param target 0 for local, else the node port, 1 to 9.
  * @param st     The session's snl_state_t.
- * @param port   Its port.
  * @return true when ARMED.
  */
-bool snl_target_armed(bool local, unsigned target, uint8_t st, uint8_t port);
+bool snl_servo_armed(bool local, unsigned target, uint8_t st);
 
 /**
  * @brief Whether a command handed over to the node session may be taken

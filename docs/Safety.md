@@ -244,7 +244,12 @@ carry the count from the hold that started the run (`run_span_on()`). The
 control task refuses a command whose count has moved (`cmd_on_judge()`,
 `cmd_judge()` in `shared/safety/cmd_judge.c`, under `test_cmd_judge`) and
 compares an ARM's counts again after the last drain of the touch queue. The
-error's own alert stands, and the screen reads SAFE.
+error's own alert stands, and the screen reads SAFE. An ARM or an ON
+refused because a pressed STOP, its reset, a DISARM, an OFF or a lost touch
+came after it names that in the band (`cmd_say_arm()`, `cmd_say_on()`). A stop
+the bench made itself, for a lost link or a refused ARM write, has an alert of
+its own, and that one stands. A target that changed since the press has its own words
+([An order goes to the target it was pressed for](#an-order-goes-to-the-target-it-was-pressed-for)).
 
 The IOmcu switches a programming port's supply on by itself once a session
 starts there, so a start carries the count too: CONNECT of KST, Hitec, ESC
@@ -944,6 +949,60 @@ SAFE until an answer, so a refusal from before the link-up lasts until the first
 poll after it, and then only if that poll is refused again. Host-tested in
 `test_endpoints_link` and `test_arming`. The panel's control task, which
 reads the state and shows the alert, is not in the coverage figure.
+
+## An order goes to the target it was pressed for
+
+What drives or powers a servo or an ESC is asked on the screen and carried
+out by another task of the panel, the control task for the bench and the
+Bluetooth task for a servo node's port. The target can change in between: a
+settings backup read late from a slow card, a port bound to another pin.
+The command carries its target (`shared/base/include/order_target.h`), and
+the task that carries it out compares it with the target of that moment.
+
+| Order | Target taken | Another target as it is carried out |
+| --- | --- | --- |
+| ARM of LIVE, SWEEP, RUDDER, and the ARM of a run | at the start of the 2s hold, for a run at its start | refused, SAFE, `REFUSED: THE SERVO PORT CHANGED SINCE THE PRESS. CHECK PORT, THEN PRESS AGAIN` |
+| A position, CENTER, a sweep | at the press, in a run the run's | nothing moves, the same words; a sweep that runs stops where it is (HOLD), on the bench and on the node |
+| CONNECT of KST and HITEC | at CONNECT | nothing is powered, `The port changed after CONNECT, nothing started. Check PORT, then connect again.` |
+| CONNECT of ESC WIRE and YGE | at CONNECT, the port picked on the page | nothing is powered; YGE says the same, ESC WIRE names its TARGET row |
+| STOP, DISARM, OUTPUT OFF, a release, a halt, an abort, LEAVE | none | carried out at once, never compared |
+
+What is compared:
+
+| Order | Compared |
+| --- | --- |
+| SERVO's orders on the bench | the output: OUTPUTS or PORT 1 to 4; for a port also its GPIO |
+| SERVO's orders on a servo node | the port S1 to S9 and the board of the node's IOmcu |
+| CONNECT of KST and HITEC on the bench | the port and its GPIO |
+| CONNECT of KST and HITEC on a servo node | the port S1 to S9; KST also its programming port on the node |
+| CONNECT of ESC WIRE and YGE | the servo node's port, or that it is the bench's. The bench's output goes by its number in the command; its GPIO is not compared |
+
+For OUTPUTS no GPIO is compared: the servo channels can have several. An
+error or an OFF of a supply since the press is named before a changed port.
+
+With the target unchanged an order is carried out in the pass that takes it,
+with no wait and no refusal. A board or a pin that one side does not know decides nothing.
+
+While a run on a servo node's port is ARMED, SERVO and the Dial show ARMED
+and offer DISARM whatever the target is. DISARM goes to the bench and, while
+such a run or an order for it lives, to the node as well; a HOLD and a RELEASE
+go to the node then, and to the bench as well when the target is the
+bench's. A position, CENTER or a sweep for another output than the ARMED port
+moves nothing and stops the sweep that runs: `REFUSED: ANOTHER PORT OF THE
+SERVO NODE IS ARMED. DISARM, THEN ARM THIS PORT`.
+ABORT and LEAVE of KST and HITEC go to the board that holds the session. A
+settings backup is not loaded while a run on a servo node's port is ARMED,
+as on an ARMED bench. The target stays as it is while a KST or HITEC session
+holds a port.
+
+The orders that carry their own port or have one output are not in the
+table: the PD mini's ON, PROG 5V, RECEIVER's ARM, the requests of the
+SERVO NODE screen. A servo node of the same board bound in place of another
+is not told apart.
+
+Host-tested in `test_order_target`, `test_cmd_judge`, `test_servo_order_at`,
+and with the panel's own tasks in `test_panel_arm_order`,
+`test_panel_prog_order` and `test_panel_snode`.
 
 ## Two IOmcus: the bench and the servo node
 

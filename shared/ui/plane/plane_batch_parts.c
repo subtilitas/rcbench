@@ -172,7 +172,7 @@ static void ready_parts(list_t *l)
         add(l, PLANE_C_SAVE_AGAIN, 0, way ? pb_low(1, 0) : pb_low(0, skip ? 2 : 0));
     } else if (pb_node_owes()) {
         add(l, PLANE_C_LEAVE_PORT, 0, pb_low(center && pb.b.all ? 0 : 1, 0));
-    } else if (center && pb.b.all
+    } else if (center && pb.b.all && (pb.only || !pb_center_one())
                && !(pb_on_node() && servo_run_node_returns() != NULL)) {
         add(l, PLANE_C_ONLY, 0, pb_low(0, 0));
     }

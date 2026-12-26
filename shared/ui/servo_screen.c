@@ -299,6 +299,7 @@ void post(servo_cmd_kind_t kind, uint16_t us)
         }
         s.posted_map = svs_map_now();
     }
+    s.pending.at = svs_order_at();
     s.pending.ask = 0u;
     if (kind == SERVO_CMD_ARM) {
         s.arm_profile_rev = s.profile_rev;
@@ -743,6 +744,7 @@ void svs_ask_disarm(void)
 
 void servo_screen_service(void)
 {
+    svs_order_follow();
     lim_leave_follow();
     rauto_leave_follow();
     test_tell();    /* a LEAVE over; no window need come after it */

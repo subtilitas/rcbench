@@ -64,6 +64,8 @@ import sys
 import tokenize
 from pathlib import Path
 
+import textdb
+
 ROOT = Path(__file__).resolve().parent.parent
 ALLOW = ROOT / "tools" / "check_units_allow.txt"
 
@@ -556,6 +558,7 @@ def main(argv: list) -> int:
     """
     check = "--check" in argv
     fix = "--fix" in argv
+    textdb.require_tables(ROOT)
     allow = parse_allow(ALLOW.read_text(encoding="utf-8")) \
         if ALLOW.exists() else []
     used = set()

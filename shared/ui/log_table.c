@@ -20,7 +20,7 @@
 #include "ui_text.h"
 #include "ui_theme.h"
 #include "ui_widgets.h"
-#include "ui_wrap.h"
+#include "log_label.h"
 
 /** @brief The conditions a line can show, from the files' `info` cells. */
 typedef enum {
@@ -643,28 +643,26 @@ static gfx_color_t file_color(int f)
 
 /**
  * @brief The head row: each file's number and swatch in its colour, and
- *        the servo's name and note, or the file's name without them.
+ *        its name (log_label()).
  * @param c  The canvas.
  */
 static void draw_head(gfx_canvas_t *c)
 {
+    log_label_file_t all[LOG_FIG_FILES];
+    for (int f = 0; f < lt.n_files; ++f) {
+        all[f].name = lt.name[f];
+        all[f].info = &lt.run[f].info;
+    }
     for (int f = 0; f < lt.n_files; ++f) {
         if (lt.name[f][0] == '\0') {
             continue;  /* a comparison's row left empty */
         }
         const int x = LT_COL_X(f);
-        char line[LOG_VIEWER_NAME_MAX + 2 * LOG_INFO_TEXT_MAX + 16];
+        char line[LOG_VIEWER_NAME_MAX + 16], name[LOG_VIEWER_NAME_MAX];
         gfx_fill_rect(c, x, LT_HEAD_Y + 8, 12, 12, file_color(f));
-        const log_info_t *in = &lt.run[f].info;
-        if (in->dut[0] != '\0') {
-            snprintf(line, sizeof(line), "%d %s%s%s", f + 1, in->dut,
-                     in->note[0] != '\0' ? " " : "", in->note);
-        } else {
-            char name[LOG_VIEWER_NAME_MAX + 4];
-            ui_name_cut(lt.name[f], (LT_COL_W - 20) / 10 - 2, name,
+        (void)log_label(all, lt.n_files, f, (LT_COL_W - 20) / 10 - 2, name,
                         sizeof(name));
-            snprintf(line, sizeof(line), "%d %s", f + 1, name);
-        }
+        snprintf(line, sizeof(line), "%d %s", f + 1, name);
         gfx_text_in(c, gfx_rect_make(x + 16, LT_HEAD_Y + 4, LT_COL_W - 20, 20),
                     line, LV_FONT_LABEL, file_color(f), 1, GFX_ALIGN_LEFT);
     }

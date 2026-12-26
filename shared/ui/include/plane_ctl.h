@@ -123,6 +123,26 @@ plane_list_state_t plane_ctl_servos_state(void);
  */
 const char (*plane_ctl_servos(uint8_t *count, uint16_t *total))[SERVO_ID_SIZE];
 
+/**
+ * @brief Make the next servo id and its folder on the card.  The answer goes
+ *        to plane_screen_new_id(); none comes when another plane is held by
+ *        then.
+ * @param prefix The id's prefix, one servo_id_prefix_check() takes.
+ * @param serial The highest serial the plane has, SERVO_ID_NO_SERIAL for
+ *               none: a servo of the plane need not have a folder yet.
+ */
+void plane_ctl_ask_new_id(const char *prefix, uint32_t serial);
+
+/** @brief Whether that is asked and not answered. @return true then. */
+bool plane_ctl_new_id_busy(void);
+
+/**
+ * @brief Make the folder of a typed id, so the lists have it.  Without a card
+ *        there is none: the servo's first run makes it then.
+ * @param id The id, whole and in upper case.
+ */
+void plane_ctl_add_id(const char *id);
+
 /* --------------------------------------------------------------- the plane */
 
 /**

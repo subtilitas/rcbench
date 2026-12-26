@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { POSITIONS, STATES } from '../src/gen/plane_tables.ts';
 import { readBatch, thenOf } from '../src/plane/batchfile.ts';
 import { readPlane } from '../src/plane/planefile.ts';
-import { planesIn, runFiles } from '../src/plane/folder.ts';
+import { planesIn, runFiles, standing } from '../src/plane/folder.ts';
 import type { Picked } from '../src/plane/picked.ts';
 import { PLANE_TEXTS, p, w } from '../src/page/plane_texts.ts';
 import { NEXT, type Side, type Sum, sumOf } from '../src/plane/sum.ts';
@@ -82,6 +82,30 @@ test('a card gives its planes with their batches, the last one first', () => {
   const found = planesIn(pick('CARD/Planes/Discus/batch_002.csv', 'CARD/Planes/Discus/batch_010.csv', 'CARD/Planes/Discus/plane.csv',
     'CARD/Planes/Extra/plane.csv', 'CARD/USER/LOGS/LIMIT007.CSV', 'CARD/Planes/Discus/notes.csv'));
   assert.deepEqual(found.map((p) => [p.name, p.plane !== null, p.batches.map((b) => b.number)]), [['Discus', true, [10, 2]], ['Extra', true, []]]);
+});
+
+test('what is left of a deleted plane is no plane, one the panel did not get to delete is', async () => {
+  const names = async (...paths: string[]): Promise<string[]> => planesIn(await standing(pick(...paths))).map((p) => p.name);
+  assert.deepEqual(await names('C/Planes/A/plane.del', 'C/Planes/A/batch_007.csv', 'C/Planes/B/plane.csv'), ['B']);
+  assert.deepEqual(await names('C/Planes/A/PLANE.DEL', 'C/Planes/A/plane.csv', 'C/Planes/A/batch_007.csv'), ['A']);
+  assert.deepEqual(await names('C/Planes/A/plane.del', 'C/Planes/A/plane.new', 'C/Planes/A/batch_007.csv'), ['A']);
+});
+
+test('one folder under two names is one plane, by its new name', async () => {
+  const card = (note: string, ...dirs: string[]): Picked[] => dirs.flatMap((d) => [
+    { path: `C/Planes/${d}/plane.csv`, get: () => Promise.reject(new Error('read')) },
+    { path: `C/Planes/${d}/plane.ren`, get: () => Promise.resolve(new File([note], 'plane.ren')) },
+  ]);
+  const names = async (files: Picked[]): Promise<string[]> => planesIn(await standing(files)).map((p) => p.name);
+  assert.deepEqual(await names(card('Discus\nVentus\n', 'Discus', 'Ventus')), ['Ventus']);
+  assert.deepEqual(await names(card('Discus 330\nVentus\n', 'DISCUS~1', 'VENTUS')), ['VENTUS']);
+  // A change of case alone.
+  assert.deepEqual(await names(card('discus\nDiscus\n', 'discus', 'Discus')), ['Discus']);
+  // The rename was cut before or after both names stood: one is there.
+  assert.deepEqual(await names(card('Discus\nVentus\n', 'Discus')), ['Discus']);
+  // Another rename's note, or a piece of one, hides nothing.
+  assert.deepEqual(await names([...card('Discus\nVentus\n', 'Discus'), ...card('Extra\nVentus\n', 'Ventus')]), ['Discus', 'Ventus']);
+  assert.deepEqual(await names(card('Discus\nVen', 'Discus', 'Ventus')), ['Discus', 'Ventus']);
 });
 
 test('two planes picked together are told by the file that is there twice', () => {

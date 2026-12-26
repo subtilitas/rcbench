@@ -9,6 +9,7 @@
 
 #include <math.h>
 
+#include "order_stamp.h"
 #include "shot_facts_rig.h"
 #include "kst_panel_rig.h"
 #include "ui_setlist.h"
@@ -109,6 +110,7 @@ static inline void lr_commands(void)
     servo_cmd_t c;
 
     while (servo_screen_take(&c)) {
+        order_unmoved(&c);
         if (c.kind == SERVO_CMD_POSITION) {
             lr.cmd = c.value_us;
         } else if (c.kind == SERVO_CMD_RELEASE) {

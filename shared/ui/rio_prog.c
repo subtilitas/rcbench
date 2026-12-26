@@ -245,8 +245,16 @@ void rio_prog_kst_cmd(rio_prog_t *p, const rio_t *r, const rio_prog_in_t *in,
                         && in->now - p->cycle_ms < RIO_PROG_CYCLE_MS;
     const uint8_t why = own ? why_node(r, in, true)
                             : why_start(p, r, in, second);
+    /* A session is for the port it was pressed for: another one picked, or
+     * S<k> on another programming port of the node, starts nothing. */
+    const bool moved = c->req.session
+                       && (c->at.node != in->k
+                           || (why == RIO_PROG_OK
+                               && c->req.port != target_port(r, in)));
     if (kst_prog_cmd_late(c, in->errors, in->offs)) {
         a = KST_LINK_START_ERROR;
+    } else if (moved) {
+        a = KST_LINK_START_MOVED;
     } else if (takes && why != RIO_PROG_OK) {
         a = KST_LINK_START_BUSY;
     } else if (c->req.port != target_port(r, in)) {
@@ -305,8 +313,13 @@ void rio_prog_hitec_cmd(rio_prog_t *p, const rio_t *r,
                       && (rio_prog_why(p, r, in) != RIO_PROG_OK || rx_owed(p, in));
     const bool power = c->kind == HITEC_PROG_CMD_STEP && in->off_late
                        && c->step.kind == HITEC_SES_STEP_POWER;
+    /* An OPEN is for the port it was pressed for, as KST's CONNECT. */
+    const bool moved = c->kind == HITEC_PROG_CMD_OPEN
+                       && (c->at.node != in->k || (!open && other));
     if (hitec_prog_cmd_late(c, in->errors, in->offs)) {
         a = HITEC_LINK_START_ERROR;
+    } else if (moved) {
+        a = HITEC_LINK_START_MOVED;
     } else if (open || power) {
         a = HITEC_LINK_START_BUSY;
     } else if (!other && !classic) {
@@ -501,9 +514,9 @@ void rio_prog_pass(rio_prog_t *p, rio_t *r, const rio_prog_in_t *in)
     p->held = held;
 }
 
-bool rio_prog_routes(uint8_t k, bool servo_held)
+bool rio_prog_routes(uint8_t k, bool servo_held, bool local)
 {
-    return k != 0u || servo_held;
+    return servo_held || (k != 0u && !local);
 }
 
 uint32_t rio_prog_errors(const rio_prog_t *p)
@@ -608,15 +621,39 @@ void rio_prog_hitec_feed(const rio_prog_pub_t *pub, hitec_prog_feed_t *f)
     f->outcomes = pub->ht_outcomes;
     f->outcome = pub->ht_outcome;
     feed_ports(pub, &f->target, f->port_pin, &f->port_pin_known);
+    f->node = pub->k;
     f->supply_read = false;
     f->fixed_on = pub->port_on;
 }
 
+/**
+ * @brief Whether an answer is newer than the one a feed carries.
+ * @param id   Its command's id; 0 none.
+ * @param have The feed's answer_id; 0 none.
+ * @return true then; the ids wrap at 2^32.
+ */
+static bool newer(uint32_t id, uint32_t have)
+{
+    return id != 0u && (have == 0u || (int32_t)(id - have) > 0);
+}
+
+void rio_prog_hitec_answer(hitec_prog_feed_t *f, uint32_t id, uint8_t answer)
+{
+    if (f != NULL && newer(id, f->answer_id)) {
+        f->answer_id = id;
+        f->answer = answer;
+    }
+}
+
+void rio_prog_kst_answer(kst_prog_feed_t *f, uint32_t id, uint8_t answer)
+{
+    if (f != NULL && newer(id, f->answer_id)) {
+        f->answer_id = id;
+        f->answer = (kst_link_start_t)answer;
+    }
+}
+
 void rio_prog_hitec_refusal(hitec_prog_feed_t *f, uint32_t id)
 {
-    if (f == NULL || id == 0u || (int32_t)(id - f->answer_id) <= 0) {
-        return;
-    }
-    f->answer_id = id;
-    f->answer = (uint8_t)HITEC_LINK_START_BUSY;
+    rio_prog_hitec_answer(f, id, (uint8_t)HITEC_LINK_START_BUSY);
 }

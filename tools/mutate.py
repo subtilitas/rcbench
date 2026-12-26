@@ -41,11 +41,12 @@ at the head of the list, several prefixes in the order given, so a budget
 that ends early has run those files first.
 
 The working tree is never written.  The tool copies shared/, protocols/,
-test/host, firmware/iomcu, firmware/panel/components/storage,
-firmware/node/main, firmware/nodecore, testbench/touch-injector/core and
-tools/gen_esc_profiles.py into a temporary directory,
-builds there, and removes the directory on every way out: the end of the
-run, an error, Ctrl-C and SIGTERM.
+test/host, firmware/iomcu, firmware/panel/main, the parts of
+firmware/panel/components the host suite reads, firmware/node/main,
+firmware/nodecore, testbench/touch-injector/core and
+tools/gen_esc_profiles.py into a temporary directory, builds there,
+and removes the directory on every way out: the end of the run, an
+error, Ctrl-C and SIGTERM.
 
 Run time is bounded.  The unmutated configure runs first, at most
 --timeout (300s), then the unmutated build and suite, which start from
@@ -97,7 +98,10 @@ REPO = pathlib.Path(__file__).resolve().parent.parent
 COPIED = ("shared", "protocols", "test/host", "firmware/iomcu",
           "firmware/panel/components/storage",
           "firmware/panel/components/settings_nvs",
-          "firmware/panel/main/keys",
+          "firmware/panel/components/board/include",
+          "firmware/panel/components/fw_ota/include",
+          "firmware/panel/components/wifi_access/include",
+          "firmware/panel/main",
           "firmware/node/main", "firmware/nodecore", "firmware/devota",
           "firmware/rpbb/core", "firmware/rpbb/include",
           "testbench/touch-injector/core", "tools/gen_esc_profiles.py",

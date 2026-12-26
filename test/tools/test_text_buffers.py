@@ -227,6 +227,33 @@ static void f(int k)
         assert len(cut(tmp_path / str(n), code)) == found
 
 
+def test_a_state_by_the_short_name_of_a_header_is_sized(tmp_path):
+    """#define hp panel_h: the struct of panel_h has the buffer."""
+    head = tmp_path / "shared/ui/a.h"
+    head.parent.mkdir(parents=True)
+    head.write_text("""typedef struct {
+    struct {
+        char apply[8];
+    } page;
+} state_t;
+extern state_t panel_h;
+#define hp panel_h
+""", encoding="utf-8")
+    code = """static void f(void)
+{
+    snprintf(hp.page.apply, sizeof(hp.page.apply), "%s", TR(WIDE));
+}
+"""
+    out, unseen = judged(tmp_path, code)
+    assert unseen == [] and len(out) == 1
+    assert "hp.page.apply[8] cuts WIDE" in out[0]
+    # Two headers that give the name away differently say nothing.
+    (tmp_path / "shared/ui/b.h").write_text("#define hp other_h\n",
+                                            encoding="utf-8")
+    out, unseen = judged(tmp_path, code)
+    assert out == [] and len(unseen) == 1
+
+
 def test_a_buffer_without_a_size_is_listed(tmp_path):
     """Neither cut nor passed over in silence."""
     out, unseen = judged(tmp_path, """static void f(who_t *w)

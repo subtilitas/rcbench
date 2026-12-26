@@ -636,6 +636,22 @@ static bool sbus_synced(const servo_cmd_t *sv, uint8_t port)
 }
 
 /**
+ * @brief The hold is over: the surfaces are owed their center, what was asked
+ *        during the pause is stale and the screen is told.
+ * @param sv The HOLD.
+ */
+static void hold_over(const servo_cmd_t *sv)
+{
+    s_link.pause_ended.on        = true;
+    s_link.pause_ended.pause_seq = servo_cmd_pause_root(sv);
+    s_link.holding               = false;
+    s_link.held.kind             = SERVO_CMD_NONE;
+    s_link.release_owed          = true;
+    atomic_store(&s_link.hold_lost_seq, (unsigned)servo_cmd_pause_root(sv));
+    atomic_store(&s_link.hold_lost, true);
+}
+
+/**
  * @brief One servo command, as configuration and pulse.
  *
  * A command for no surface returns true without a write, and a HOLD on an
@@ -653,11 +669,14 @@ static bool write_servo(const servo_cmd_t sv)
      * standard outputs or a programming port.  Nothing is sent before the
      * page is read, because whose pulse it would be is not known.  A release
      * goes to the target in force, which is where the position was written;
-     * every other command waits until that target is the one the screen
-     * asks for (servo_link_prog_service()).  An IOmcu without the page
-     * has the standard outputs.
+     * so does a HOLD while a sweep runs there or stands: it moves nothing,
+     * and an ARMED bench keeps the target in force, so a wait would let the
+     * surfaces go to their center.  Every other command waits until that
+     * target is the one the screen asks for (servo_link_prog_service()).
+     * An IOmcu without the page has the standard outputs.
      */
-    if (!prog_link_command(s_link.ctx->prog, sv.kind == SERVO_CMD_RELEASE)) {
+    const bool sweeps = s_link.sweeping || s_link.holding;
+    if (!prog_link_command(s_link.ctx->prog, servo_cmd_in_force(&sv, sweeps))) {
         return false;
     }
     const uint8_t port = prog_link_target(s_link.ctx->prog);
@@ -668,8 +687,7 @@ static bool write_servo(const servo_cmd_t sv)
         || ((s_link.sweeping || s_link.holding)
             && sv.kind != SERVO_CMD_SWEEP && sv.kind != SERVO_CMD_HOLD)) {
         const uint16_t stop = 0u;
-        if (!write_regs(LINK_PAGE_SERVO, LINK_SV_SWEEP, 1u, &stop,
-                        &reply)
+        if (!write_regs(LINK_PAGE_SERVO, LINK_SV_SWEEP, 1u, &stop, &reply)
             || reply.op != LINK_OP_ACK) {
             return false;
         }
@@ -696,14 +714,7 @@ static bool write_servo(const servo_cmd_t sv)
          */
         const uint32_t since = sl_now_ms() - s_link.hold_ms;
         if (s_link.holding && since > OUT_DEFAULT_TIMEOUT_MS) {
-            s_link.pause_ended.on        = true;
-            s_link.pause_ended.pause_seq = servo_cmd_pause_root(&sv);
-            s_link.holding               = false;
-            s_link.held.kind             = SERVO_CMD_NONE;
-            s_link.release_owed          = true;
-            atomic_store(&s_link.hold_lost_seq,
-                         (unsigned)servo_cmd_pause_root(&sv));
-            atomic_store(&s_link.hold_lost, true);
+            hold_over(&sv);
             /* Not taken as held: a caller that voids an owed release on
              * success would cancel the one just owed. */
             return false;
@@ -747,17 +758,10 @@ static bool write_servo(const servo_cmd_t sv)
                 || reply.op != LINK_OP_ACK) {
                 s_link.sweep_unknown = true;
             }
-            s_link.pause_ended.on        = true;
-            s_link.pause_ended.pause_seq = servo_cmd_pause_root(&sv);
-            s_link.hold_unanswered       = false;
-            s_link.sweeping              = false;
-            s_link.holding               = false;
+            s_link.hold_unanswered = false;
+            s_link.sweeping        = false;
             servo_phase_stopped(&s_link.far_phase);
-            s_link.held.kind             = SERVO_CMD_NONE;
-            s_link.release_owed          = true;
-            atomic_store(&s_link.hold_lost_seq,
-                         (unsigned)servo_cmd_pause_root(&sv));
-            atomic_store(&s_link.hold_lost, true);
+            hold_over(&sv);
             /* Not taken as held: a caller that voids an owed release on
              * success would cancel the one just owed. */
             return false;
@@ -1502,10 +1506,7 @@ void servo_link_apply(const servo_cmd_t sv, bool link_up, uint32_t stops)
          * said again either, and a position written out there is owed its
          * release, as servo_link_let_go() owes it.
          */
-        if (s_link.held.kind != SERVO_CMD_NONE || s_link.written != 0u) {
-            s_link.release_owed = true;
-        }
-        s_link.held.kind = SERVO_CMD_NONE;
+        servo_link_let_go();
         return;
     }
     /*
@@ -1540,6 +1541,14 @@ void servo_link_apply(const servo_cmd_t sv, bool link_up, uint32_t stops)
          * refresh.  A write that failed leaves the debt where it was.
          */
         s_link.release_owed = false;
+    }
+}
+
+void servo_link_hold_sweep(void)
+{
+    if (s_link.held.kind == SERVO_CMD_SWEEP) {
+        s_link.held.kind = SERVO_CMD_HOLD;
+        s_link.next_ms = sl_now_ms();
     }
 }
 

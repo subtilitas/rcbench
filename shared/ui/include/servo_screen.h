@@ -1046,6 +1046,13 @@ bool servo_screen_port_pwm_locked(void);
 void servo_screen_sweep_refused(void);
 
 /**
+ * @brief A position, CENTER or a sweep was refused as the target changed
+ *        since its press: the surfaces stand where they are, nothing is
+ *        driven for a change of profile to say again.
+ */
+void servo_screen_drive_refused(void);
+
+/**
  * @brief Whether a sweep is running, for the application and tests.
  *
  * @return true while a sweep runs

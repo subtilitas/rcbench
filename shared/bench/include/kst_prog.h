@@ -83,6 +83,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "order_target.h"
 #include "kst_limits.h"
 #include "kst_link.h"
 #include "kst_plan.h"
@@ -462,6 +463,8 @@ typedef struct {
                             hold that asked it (the feed's)                */
     uint32_t offs;     /**< supplies asked off, counted, as the CONNECT was
                             asked (the feed's)                             */
+    order_target_t at; /**< a session's start: the port it was pressed for,
+                            as the feed names it (node, port, pin)         */
 } kst_prog_cmd_t;
 
 /**
@@ -633,6 +636,7 @@ typedef struct {
     uint8_t port;                       /**< the programming port the session works on */
     uint8_t node;             /**< and the servo node's port it is, 1 to 9;
                                    0 the bench's                   */
+    order_target_t at;        /**< the port the CONNECT was pressed for */
     char node_addr[KST_PROG_ADDR_MAX]; /**< kst_prog_set_node()     */
     bool probe_next;          /**< kst_prog_probe()                  */
     bool probe;               /**< the CONNECT under way is a probe  */

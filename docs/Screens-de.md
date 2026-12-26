@@ -5159,8 +5159,10 @@ TABELLE ersetzt Chips und Grafik durch die Kennzahlen des Laufs
 (`shared/logfile/log_fig.c`, `log_fig_kinds.c`, `shared/ui/log_table.c`):
 
 - Eine Kopfreihe von 28px nennt jede Datei: ihre Nummer, ein Farbfeld von
-  12 x 12px in ihrer Farbe und den Namen des Servos und die Notiz des
-  Laufs aus der Zelle `info` der Datei, ohne sie den Namen der Datei.
+  12 x 12px in ihrer Farbe und einen Namen von 14 Zeichen. Das ist das erste davon, was
+  keine andere gezeigte Datei auch hat: der Name des Servos (DUT NAME) mit der Notiz des Laufs
+  (RUN NOTE), die Notiz, die ID des Servos, der Dateiname ohne `.csv`. `SERVO` ohne Notiz
+  zeigt sie nicht als Namen.
 - 14 Zeilen von 24px auf einmal in 10 x 20: eine Spalte der
   Beschriftungen von 256px und eine Spalte von 184px je Datei. Zuerst
   kommen die Bedingungen, die die Zelle `info` einer Datei nennt (NAME,
@@ -5295,8 +5297,8 @@ Mit einer Datei in Zeile 2, 3 oder 4 wird die Grafik zum Vergleich:
   Paar sind Weiß und Cyan, 28,8 für einen Protanopen im dunklen Thema.
 - Die Kopfzeile zählt die Dateien: `LIMIT009.CSV   4 DATEIEN   LIMIT RUN`.
 - Die 4 Chips sind die Legende der Dateien: Nummer, ein Stück der Linie,
-  Name des Servos und Notiz (der Dateiname, wo die Datei keins von beiden
-  hat), darunter der Dateiname in 8 x 16, auf 12 Zeichen gekürzt
+  der Name wie in der Kopfreihe von TABELLE und, wo das nicht der Dateiname ist,
+  darunter der Dateiname in 8 x 16, auf 12 Zeichen gekürzt
   (`lim..000.csv`), und der Wert am Cursor. Ein
   Schild `!` in der Warnfarbe kennzeichnet eine Datei mit abweichenden
   Bedingungen. Ein Tippen auf einen Chip schaltet die Linie seiner Datei
@@ -6019,7 +6021,7 @@ Meldungsfeld über der Tastenzeile, in der Schrift 12 x 24.
 | KOPIEREN | kopiert die gewählte Datei in den Ordner des anderen Bereichs; Ordner können nicht kopiert werden |
 | VERSCHIEBEN | verschiebt die gewählte Datei oder den gewählten Ordner in den anderen Bereich |
 | UMBENENNEN | öffnet die Tastatur mit dem Namen des Eintrags |
-| LÖSCHEN | fragt nach Bestätigung; mit der CSV-Datei eines Laufs wird auch ihr Bericht gelöscht, auch im Ordner eines Servos; ein Ordner muss leer sein |
+| LÖSCHEN | fragt nach Bestätigung; mit der CSV-Datei eines Laufs wird auch ihr Bericht gelöscht, auch im Ordner eines Servos; ein Ordner muss leer sein; nichts im Ordner eines Modells, den ein abgebrochenes UMBENENNEN unter zwei Namen ließ; auch dessen UMBENENNEN und VERSCHIEBEN werden abgelehnt ([Die Dateien](Planes-de.md#die-dateien)) |
 | NEU | bietet ORDNER oder TEXTDATEI an, danach die Tastatur für den Namen; eine neue Textdatei ist leer |
 | INFO | zeigt Name, Ordner, Art, Größe oder Anzahl der Einträge, Zeit und Regel |
 | ÖFFNEN | öffnet einen Ordner, eine erkannte Aufzeichnungs-CSV in LOGS oder eine andere Datei im Textbetrachter; dabei gelten die folgenden Grenzen |
@@ -6997,7 +6999,7 @@ Spalten neu eingelesen.
 | NEUE TEXTDATEI | eine leere Datei mit dem getippten Namen dort; ein vergebener Name wird abgelehnt |
 | UMBENENNEN | der gewählte Eintrag unter dem getippten Namen in seinem Ordner; nur eine andere Groß- und Kleinschreibung ist auch ein Umbenennen |
 | VERSCHIEBEN | der gewählte Eintrag in den Ordner der anderen Spalte, unter seinem Namen; ein Ordner nur, wenn er leer ist |
-| LÖSCHEN | fragt `VON KARTE LÖSCHEN` mit dem Namen, ob es die Datei oder den leeren Ordner löscht, den Bericht, den ein Lauf-Log mitnimmt, und dass es sich nicht rückgängig machen lässt; ein Ordner nur, wenn er leer ist |
+| LÖSCHEN | fragt `VON KARTE LÖSCHEN` mit dem Namen, ob es die Datei oder den leeren Ordner löscht, den Bericht, den ein Lauf-Log mitnimmt, und dass es sich nicht rückgängig machen lässt; ein Ordner nur, wenn er leer ist; nichts im Ordner eines Modells, den ein abgebrochenes UMBENENNEN unter zwei Namen ließ; auch dessen UMBENENNEN und VERSCHIEBEN werden abgelehnt ([Die Dateien](Planes-de.md#die-dateien)) |
 
 Ein getippter oder hochgeladener Name folgt der Tastatur des Panels ohne
 die deutschen Buchstaben: 1 bis 59 Bytes ASCII (American Standard Code
@@ -7075,7 +7077,7 @@ abgelehnt. Der Kopf zeigt dann
 `Die Daten auf der Karte haben sich seit dem Lesen geändert. Lies sie erneut ein.`, und das Feld
 UNGESPEICHERTE ÄNDERUNGEN fragt
 `<Name> wurde auf der Karte geändert. NEU LESEN verwirft deine ungespeicherten Änderungen.`
-mit BLEIBEN, NEU LESEN und ÜBERSCHREIBEN. BLEIBEN behält den Text; NEU LESEN
+mit ABBRECHEN, NEU LESEN und ÜBERSCHREIBEN. ABBRECHEN behält den Text; NEU LESEN
 verwirft ihn, liest die Datei neu von der Karte und zeigt sie. Halte ÜBERSCHREIBEN
 2s lang gedrückt; eine Füllung zeigt den Fortschritt. Auch eine gehaltene
 Leer- oder Eingabetaste zählt als Druck. Ein Loslassen vor 2s sendet
@@ -7243,6 +7245,7 @@ Der Text folgt der Sprache des Panels:
 | `LOCKED` | 403 | die Vermerke der Servoprogrammierung, `KST.TXT` und `HITEC.TXT`: stattdessen herunterladen |
 | `NOT_FOUND` | 404 | kein solcher Eintrag, oder einer anderer Art |
 | `EXISTS`, `NOT_EMPTY`, `SAME` | 409 | ein vergebener Name; ein Ordner mit Einträgen; ein Verschieben in denselben Ordner oder in sich selbst |
+| `TWO_NAMES` | 409 | ein DELETE, RENAME oder MOVE eines Modellordners, den ein abgebrochenes UMBENENNEN unter zwei Namen ließ, oder einer Datei dort |
 | `ARMED`, `LOGGING` | 409 | der Prüfstand wechselte zu ARMED, oder ein Lauf wird aufgezeichnet: Die Karte ist nur lesbar |
 | `CHANGED` | 412 | ein PUT mit `If-Match`, dessen Datei eine andere CRC-32 als das ETag hat oder fehlt. Das JSON ergänzt `"etag":"xxxxxxxx"`, die CRC-32 der gefundenen Datei; keins für eine fehlende Datei |
 | `TOO_BIG` | 413 | eine Datei über 1.048.576 Bytes, abgelehnt, bevor ein Byte gelesen ist |

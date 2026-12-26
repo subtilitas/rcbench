@@ -331,6 +331,23 @@ TEST_CASE(an_error_or_an_off_after_the_hold_switches_no_supply_on)
     }
 }
 
+/* CONNECT's port is another one by the time the control task carries it out:
+ * the page names it, the port is free, and the next CONNECT goes. */
+TEST_CASE(a_connect_whose_port_moved_says_so_and_the_next_one_goes)
+{
+    rig_up();
+    model_up();
+    g_moved = true;
+    CHECK_EQ(yge_prog_connect(&g_m, &k_conn), YGE_PROG_MSG_NONE);
+    model_run(2000u);
+    g_moved = false;
+    CHECK_EQ(yge_prog_message(&g_m, NULL), YGE_PROG_MSG_MOVED);
+    CHECK(!yge_prog_connecting(&g_m));
+    CHECK(!g.v.asked_on);
+    CHECK_EQ(yge_prog_connect(&g_m, &k_conn), YGE_PROG_MSG_NONE);
+    CHECK(yge_prog_connecting(&g_m));
+}
+
 int main(void)
 {
     RUN(an_error_or_an_off_after_the_hold_switches_no_supply_on);
@@ -342,5 +359,6 @@ int main(void)
     RUN(a_write_before_any_read_sends_nothing);
     RUN(the_link_state_stands_in_for_a_good_word);
     RUN(every_call_takes_null);
+    RUN(a_connect_whose_port_moved_says_so_and_the_next_one_goes);
     return test_summary("yge_prog_ends");
 }

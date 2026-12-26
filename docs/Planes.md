@@ -49,7 +49,7 @@ there, in one of three ways:
 - SCAN reads the QR code on the servo's
   [label](Servo.md#labelled-servos-filing). The next dot without a servo is
   chosen by itself, so you go through the plane label by label.
-- SELECT shows the servos the card knows.
+- SELECT shows the servos the card knows. Its row NEW ID gives a servo without a label the next id.
 - TYPE opens the keyboard.
 
 ![SCAN waits for a label](img/plane-edit-scan.png)
@@ -260,8 +260,15 @@ The card on the right belongs to the chosen position:
 - SELECT lists the servos the card has a folder for, `Servos/<id>`, the highest
   serial first, at most 96; with more on the card the list says so. The first
   row takes the servo off.
-- TYPE starts with the prefix typed last.
+- NEW ID, the second row of that list, gives the chosen position the next id. Its prefix is ID
+  PREFIX of SERVO, its serial one over the highest that a folder in `Servos` or a servo of this
+  plane has, as [NEW ID of SERVO](Servo.md#labelled-servos-filing) counts. The tap writes the empty
+  folder `Servos/<id>`, and BATCH is grey until the card has answered; SAVE writes the id into
+  the plane. The active servo stays the one it was.
+- TYPE starts with the prefix typed last. OK writes the empty folder `Servos/<id>` where there is none,
+  so the id is in SELECT from then on and no NEW ID repeats it. A scanned id gets its folder the same way.
 - PORT lists the target's ports with the position that has each.
+- Both lists stand over the half of the drawing the chosen position is not in, so its dot stays in sight.
 - ANGLES opens the throws of the position's group. A servo that moves no surface
   has a name of up to 23 characters there instead; Ä, Ö, Ü and ß count 2.
 - NEXT stops at a position without a servo or without a port. With the one shown the only one left,
@@ -345,7 +352,9 @@ runs starts from there. PORT names the ports of the hold and
 SUPPLY the voltage it switches on: 5.0V, or the rail as it is measured where the bench
 switches no supply. A tap on a dot leaves that servo out before it gets a pulse, a
 second tap takes it in again; a servo without a port can be left out here as well. ONLY
-ONE SERVO and then a tap on a dot runs that servo alone and leaves the others out.
+ONE SERVO and then a tap on a dot runs that servo alone and leaves the others out. With one
+servo left the button is gone; a tap on another dot takes that servo in again. PORT writes the
+ports of one connector of the carrier as `J1-1/2/3/4`.
 
 PORT is red, and the hold grey, while one of its ports gives no pulse: J2-4 of the
 carrier shares PWM slice 0 with J1-1, the IOmcu is older than protocol 4.48, or on a
@@ -749,14 +758,20 @@ as it was, or the new state:
   meanwhile. A power loss at that moment can leave one folder under both names, the
   old one perhaps short, such as `DISCUS~1`. Both lead to the same files.
   The list then shows the new name alone, and RENAME and DELETE PLANE are refused.
+  Where the power loss left one name, the list takes `plane.ren` out and the rename is
+  finished, or did not happen.
+- FILES and the panel's Wi-Fi page refuse DELETE, RENAME and MOVE of such a folder and of the files
+  in it while both names are on the card: a file deleted under one name is gone under the other, and
+  with one name changed the two would be two planes with the same files. Where one name is left, they
+  take `plane.ren` out and do what they were asked, also in a folder without `plane.csv`.
 
 To get out of two names for one folder, do not remove one of them: the files of
-both go with it, in FILES too, where a file deleted under one name is gone under the
-other. Copy the folder to a computer first, before you accept any repair of the card
+both go with it. Copy the folder to a computer first, before you accept any repair of the card
 that the computer offers: a repair can empty one of the two names. Then delete both
 names on the card there. If the second one does not go, have the card checked first,
-then delete it. Have the computer check the card for errors, and copy the folder back
-under one name.
+then delete it. Have the computer check the card for errors, delete `plane.ren` in the
+copy, and copy the folder back under one name only. Both names copied back with
+`plane.ren` in them are two folders the panel refuses as before.
 
 A repair without that copy can leave the plane under the short name alone. The list
 counts that folder with those no plane can be: give it a name in FILES, and the plane

@@ -74,7 +74,7 @@ def named(text: str, last: str, name: str) -> str:
 def uses() -> list[tuple[str, str]]:
     """Each use of the list: (file name, from its #define to its use)."""
     found = []
-    for path in sorted(MAIN.glob("*.c")) + sorted(UI.glob("*.c")):
+    for path in sorted(MAIN.rglob("*.c")) + sorted(UI.rglob("*.c")):
         text = path.read_text(encoding="utf-8")
         for m in re.finditer(
                 r"^#define (\w+)\(name, NAME, panel, kind, wait\)"
@@ -142,7 +142,7 @@ def test_the_list_is_used_wherever_it_is_named():
     count = sum(
         len(re.findall(r"^(?!#define).*\bPROG_FAMILIES\(",
                        p.read_text(encoding="utf-8"), re.MULTILINE))
-        for p in [*MAIN.glob("*.c"), *UI.glob("*.c")])
+        for p in [*MAIN.rglob("*.c"), *UI.rglob("*.c")])
     assert count == len(uses())
 
 
@@ -202,7 +202,7 @@ EMPTY = {"kst_pass"}
 def test_a_hook_that_does_nothing_says_why():
     """A hook left empty to make the list compile is not silent."""
     text = "\n".join(p.read_text(encoding="utf-8")
-                     for p in [*MAIN.glob("*.c"), *UI.glob("*.c")])
+                     for p in [*MAIN.rglob("*.c"), *UI.rglob("*.c")])
     empty = set()
     for name, page in FAMILIES.items():
         for hook in HOOKS:

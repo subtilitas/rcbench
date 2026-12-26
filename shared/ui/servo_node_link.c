@@ -274,12 +274,9 @@ bool snl_watched(uint8_t st)
     return st == (uint8_t)SNL_ASKED || st == (uint8_t)SNL_ARMED;
 }
 
-bool snl_target_armed(bool local, unsigned target, uint8_t st, uint8_t port)
+bool snl_servo_armed(bool local, unsigned target, uint8_t st)
 {
-    if (target == 0u) {
-        return local;
-    }
-    return st == (uint8_t)SNL_ARMED && port == target;
+    return st == (uint8_t)SNL_ARMED || (target == 0u && local);
 }
 
 bool snl_dial_live(bool local_live, bool node_run)

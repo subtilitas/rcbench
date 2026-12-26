@@ -1098,7 +1098,7 @@ const char *const wa_web_write_js[] = {
     NULL,
 };
 
-/** @brief edit.js, 14914 bytes. */
+/** @brief edit.js, 14936 bytes. */
 const char *const wa_web_edit_js[] = {
     "var RcbEd = (function () {\n"
     "'use strict';\n"
@@ -1484,7 +1484,7 @@ const char *const wa_web_edit_js[] = {
     "function ask(changed) {\n"
     "x.qtitle.textContent = TX.unsaved;\n"
     "x.codeIn.hidden = true;\n"
-    "x.stay.textContent = TX.stay;\n"
+    "x.stay.textContent = changed \? TX.cancel : TX.stay;\n"
     "x.qtext.textContent = F.fmt(changed \? TX.qchanged : TX.qleave,\n"
     "ed.name);\n"
     "x.go.textContent = changed \? TX.readagain : TX.discard;\n"

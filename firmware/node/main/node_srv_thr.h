@@ -43,6 +43,7 @@ typedef struct {
     bool     have_seq; /**< a seq judged on this link */
     uint8_t  seq;      /**< the last one */
     uint8_t  last_why; /**< the last verdict, RCNODE_SOY_* */
+    uint32_t run_ms;   /**< the run the last verdict was in: its ARM's time */
     uint32_t taken;    /**< THROTTLEs taken, modulo 2^32 */
     uint32_t refused;  /**< refused */
     uint32_t repeats;  /**< repeats of the last seq */
