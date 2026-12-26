@@ -479,7 +479,7 @@ TEST_CASE(the_page_draws_its_lines_at_the_widest_pitch)
 }
 
 /* A list whose wide entries would reach CANCEL takes no more: every entry
- * ends 8px above CANCEL (review of #996). */
+ * ends 8px above CANCEL. */
 TEST_CASE(a_list_of_wide_entries_stays_clear_of_cancel)
 {
     rig_start();
@@ -508,7 +508,7 @@ TEST_CASE(a_list_of_wide_entries_stays_clear_of_cancel)
 }
 
 /* A note taller than a page of notes goes on over the next pages: every
- * row of it shows on some page (review of #996). */
+ * row of it shows on some page. */
 TEST_CASE(a_note_taller_than_a_page_goes_on_over_pages)
 {
     rig_start();

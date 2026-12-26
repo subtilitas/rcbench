@@ -456,7 +456,7 @@ TEST_CASE(an_answer_at_29900ms_ends_the_hold_with_the_clock_set)
 {
     wa_t w;
     wall_ntp_t n;
-    /* The station log of #577: the answer 7200ms after the address, the
+    /* A bench log: the answer 7200ms after the address, the
      * check's end 380ms later. */
     check_ends_asking(&w, &n, 12181u, 19000u);
     CHECK_EQ(wall_ntp_hold_step(&n, false, true, false, 12181u + 29900u),

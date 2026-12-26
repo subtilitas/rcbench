@@ -1,6 +1,56 @@
 # Security policy
 
-## Scope
+## Reporting
+
+Use GitHub's private vulnerability reporting on this repository (Security →
+Report a vulnerability). If that is unavailable, open an issue that says only
+that you have something to report and asks for a contact route; do not put the
+details in a public issue.
+
+Include what you can: the input that triggers it, the file or function you
+believe is at fault, and what you expected instead.
+
+## In scope
+
+Two classes of report apply.
+
+- Unexpected output: any fault that can cause an unintended output or
+  defeat a stop, including bypassing a stop, disabling it or re-arming
+  silently. These reports receive priority. See
+  [Unexpected output](#unexpected-output).
+- Input parsing: a file, frame or network answer from outside that a
+  parser of the bench mishandles. See [Input parsing](#input-parsing) for
+  the parsers.
+
+The sections after Out of scope describe what the bench exposes and how it
+protects it: the network interfaces, the release signatures and the parser table.
+
+## Supported versions
+
+`main`. A fix reaches a bench with a later release, stable or testing
+([Releases](docs/Building.md#releases)). There are no maintained branches for
+older releases. 0.22 is the last release line of the ESP32-S3 panel: such a
+panel is offered 0.22.x patch releases only.
+
+## What to expect
+
+This is a hobby project maintained by one person. There is no service level, no
+bounty and no guaranteed response time.
+
+- A report is read and answered.
+- A confirmed bug is fixed in the open, with a test that pins it.
+- Credit in the commit and the release notes if you want it.
+
+## Out of scope
+
+- Physical safety of a bench you built. The design, the parts and the wiring
+  are yours; [Safety](docs/Safety.md) states what the design assumes,
+  particularly the monostable that gates the outputs.
+- Another vendor's device firmware. Bugs in an ESC, a servo or a receiver
+  belong to whoever made it. How this bench behaves when one of them sends
+  something unexpected is in scope.
+
+## What the bench exposes
 
 rcbench is a test bench with two microcontrollers, a touch panel and an
 SD (Secure Digital) card. It has no account system. It stores settings,
@@ -510,13 +560,11 @@ applies, after the warning on the band and the step's card. At 1 such an
 image is refused
 ([Screens: Device images](docs/Screens.md#device-images)).
 
-Two classes of report apply.
-
 ## Unexpected output
 
 Report any fault that can cause an unintended output or defeat a stop.
 This includes bypassing a stop, disabling it or re-arming silently. Use
-the security-reporting route below and identify the output or stop fault
+the reporting route above and identify the output or stop fault
 in the title. These reports receive priority.
 
 ## Input parsing
@@ -578,38 +626,3 @@ table. CI (continuous integration) runs this check.
 The test suite runs under AddressSanitizer and UBSan
 (UndefinedBehaviorSanitizer) in CI. A crash, a read past the end of a buffer or an infinite loop
 reachable from any of these inputs is a bug worth reporting.
-
-## Reporting
-
-Use GitHub's private vulnerability reporting on this repository (Security →
-Report a vulnerability). If that is unavailable, open an issue that says only
-that you have something to report and asks for a contact route; do not put the
-details in a public issue.
-
-Include what you can: the input that triggers it, the file or function you
-believe is at fault, and what you expected instead.
-
-## What to expect
-
-This is a hobby project maintained by one person. There is no service level, no
-bounty and no guaranteed response time.
-
-- A report is read and answered.
-- A confirmed bug is fixed in the open, with a test that pins it.
-- Credit in the commit and the release notes if you want it.
-
-## Supported versions
-
-`main`. A fix reaches a bench with a later release, stable or testing
-([Releases](docs/Building.md#releases)). There are no maintained branches for
-older releases. 0.22 is the last release line of the ESP32-S3 panel: such a
-panel is offered 0.22.x patch releases only.
-
-## Out of scope
-
-- Physical safety of a bench you built. The design, the parts and the wiring
-  are yours; [Safety](docs/Safety.md) states what the design assumes,
-  particularly the monostable that gates the outputs.
-- Another vendor's device firmware. Bugs in an ESC, a servo or a receiver
-  belong to whoever made it. How this bench behaves when one of them sends
-  something unexpected is in scope.

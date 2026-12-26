@@ -654,7 +654,7 @@ TEST_CASE(the_device_step_shows_connecting_the_ask_with_seconds_and_the_share)
 
 /* A failed C6 update whose retry waits for the supply output: the card
  * keeps the failure's reason in both languages and lets the restart note
- * go first when the card is full (Codex P2 on #874). */
+ * go first when the card is full. */
 TEST_CASE(a_held_c6_retry_keeps_the_failure_reason_on_the_card)
 {
     static char why[128];
