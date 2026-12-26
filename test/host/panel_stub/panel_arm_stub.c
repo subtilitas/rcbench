@@ -74,7 +74,6 @@ bool panel_srv_off_late(void) { return false; }
 bool panel_upd_refusal(fw_c6_ask_t ask, char *line) { (void)ask; (void)line; return false; }
 void post_no_reading(void) { }
 void prog5v_off_service(void) { }
-void publish_throttle_ramp(void) { }
 void read_outputs_binding(void) { }
 void rx_init(void) { }
 bool rx_pass_arm_ok(void) { return true; }

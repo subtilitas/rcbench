@@ -227,8 +227,23 @@ TEST_CASE(a_stops_alert_is_kept_by_its_own_number)
     }
 }
 
+/* The ramp the bank starts with is the one published before the task: the
+ * control task does not convert the setting itself (panel_arm_stub.c has no
+ * publish_throttle_ramp() for it). */
+TEST_CASE(the_bank_starts_on_the_ramp_published)
+{
+    static telemetry_sim_t sim;
+    static bench_state_t bench;
+    settings_init();
+    atomic_store(&s_throttle_ramp, 123u);
+    control_setup(&sim, &bench);
+    CHECK_EQ(s_out.channel[PANEL_CH_THROTTLE].slew_per_s, 123u);
+    atomic_store(&s_throttle_ramp, 0u);
+}
+
 int main(void)
 {
+    RUN(the_bank_starts_on_the_ramp_published);
     RUN(a_stops_alert_is_kept_by_its_own_number);
     RUN(what_overtook_an_arm_has_its_word_or_leaves_the_alert);
     RUN(an_arm_whose_target_moved_says_so_once);

@@ -165,7 +165,7 @@ void control_setup(telemetry_sim_t *sim, bench_state_t *bench)
      */
     outputs_init(&s_out, now_ms());
     (void)outputs_set_role(&s_out, PANEL_CH_THROTTLE, OUT_ROLE_THROTTLE);
-    publish_throttle_ramp();
+    /* As app_main published it before this task was made. */
     (void)outputs_set_slew(&s_out, PANEL_CH_THROTTLE, panel_throttle_ramp());
     arming_init(&s_arm, now_ms(), HEARTBEAT_SETTLE_MS);
     /* And past the settle an arm waits for the far end's own word on the

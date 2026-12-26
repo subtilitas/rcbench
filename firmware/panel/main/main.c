@@ -1142,9 +1142,10 @@ void app_main(void)
     panel_start_report();
     /* The settings are loaded now: the supply screen takes its limits and
      * starts its set points from them, and both reach the control task's
-     * levels before that task exists. */
+     * levels before that task exists, as the throttle's ramp does. */
     supply_screen_settings_loaded();
     publish_supply_levels();
+    publish_throttle_ramp();
     /* The servo programmer's record of a write that a restart cut
      * short. */
     kst_record_load(false);
