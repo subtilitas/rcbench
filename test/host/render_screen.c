@@ -3378,6 +3378,11 @@ static void pose_upd(const char *view)
     if (strcmp(view, "updates-dial") == 0) {
         dv[UPD_DEV_DIAL].phase = DEVUPD_CONFIRM;
         dv[UPD_DEV_DIAL].secs = 27u;
+    } else if (strcmp(view, "updates-dial-k518") == 0) {
+        /* The linked Dial is the Guition K518: its line and its tap. */
+        dv[UPD_DEV_DIAL].board = UPD_DEV_BOARD_K518;
+        dv[UPD_DEV_DIAL].phase = DEVUPD_CONFIRM;
+        dv[UPD_DEV_DIAL].secs = 27u;
     } else if (strcmp(view, "updates-dial-ready") == 0) {
         dv[UPD_DEV_DIAL].row = DEVUPD_ROW_READY;
         dv[UPD_DEV_PNODE].row = DEVUPD_ROW_NOT_LINKED;

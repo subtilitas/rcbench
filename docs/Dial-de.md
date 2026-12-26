@@ -377,8 +377,8 @@ Konsole, `rcbench-dial-hooks-merged-<version>.bin` und
 
 Die Partitionstabelle (`firmware/dial/partitions.csv`) enthält den NVS, zwei
 Anwendungsslots von 3.072kB und ihre otadata. Das Image hat
-850.864 Bytes, 27,0% eines Slots; die acht Fonts der Faces sind 250.716
-Bytes davon und die Ring-Tabellen 25.044. Sein statischer RAM: 216.550 von
+859.680 Bytes, 27,3% eines Slots; die acht Fonts der Faces sind 250.716
+Bytes davon und die Ring-Tabellen 25.044. Sein statischer RAM: 216.598 von
 341.760 Bytes internem DRAM und IRAM, darunter der Frame von 115.200 Bytes.
 Den Heap, den NimBLE zur Laufzeit nimmt, hat niemand gemessen; das Log beim
 Start und `status` nennen den freien internen Heap und seinen Tiefstwert

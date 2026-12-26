@@ -18,6 +18,7 @@ history is in git.
   image of its board, `rcbench-dial-k518-<version>.bin` for the JC3636K518C, whose accept reads TAP THE DIAL TO ACCEPT
   ([The panel](docs/Dial.md#the-panel)).
 - The web flasher's hint for the JC3636K518C names any USB-C cable, USB-C to USB-C too; it asked for USB-A to USB-C.
+  It offers no release before 0.24.1-rc8 for this board, whose image reads no turn.
 - ESC wire and YGE: ABORT ends every other press with it. With `BY HAND`, a finger held on `POWER IS ON` while another
   pressed ABORT sent `POWER IS ON` as it lifted, in the ABORT's place when both came in one frame. A new tap
   in the ABORT's own frame does not take its place either. The page with ABORT covers whatever the session has open

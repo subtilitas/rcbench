@@ -51,3 +51,6 @@ limit	docs/Nodes.md	A node built before 0.24.1-rc8 names	the first release whose
 limit	docs/Nodes-de.md	aus der Zeit vor 0.24.1-rc8 nennt	the first release whose nodes name their rc (DEVUPD_RC_SINCE)
 limit	help/content/en/updates.md	A node from before 0.24.1-rc8 names	the first release whose nodes name their rc (DEVUPD_RC_SINCE)
 limit	help/content/de/updates.md	aus der Zeit vor 0.24.1-rc8 nennt	the first release whose nodes name their rc (DEVUPD_RC_SINCE)
+limit	flasher/README.md	from release 0.24.1-rc8 on	the first release whose K518 image reads the encoder
+limit	flasher/README.md	A release before 0.24.1-rc8 counts	the first release whose K518 image reads the encoder
+limit	flasher/src/boards.ts	since: 'v0.24.1-rc8'	the first release whose K518 image reads the encoder

@@ -7,15 +7,20 @@
 // else the newest with one. Advanced writes the release the visitor picked
 // while it carries the board.
 
-import { defaultRelease } from './manifest.ts';
+import { boardById } from './boards.ts';
+import { compareTags, defaultRelease } from './manifest.ts';
 import type { Manifest, ReleaseEntry } from './manifest.ts';
 
 /** The board whose default release sets the release of the visit. */
 export const VISIT_BOARD = 'panel';
 
-/** Releases whose manifest carries an image for the board, in the order given (newest first). */
+/**
+ * Releases whose manifest carries an image for the board, in the order given
+ * (newest first). A release older than the board's `since` counts as without.
+ */
 export function releasesFor(board: string, releases: readonly ReleaseEntry[], manifests: ReadonlyMap<string, Manifest>): ReleaseEntry[] {
-  return releases.filter((r) => manifests.get(r.tag)?.images.some((i) => i.board === board));
+  const since = boardById(board)?.since;
+  return releases.filter((r) => (since === undefined || compareTags(r.tag, since) <= 0) && manifests.get(r.tag)?.images.some((i) => i.board === board));
 }
 
 /** The per-board rule: the newest stable release with an image for the board, else the newest with one. */

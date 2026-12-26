@@ -1899,6 +1899,7 @@ FIT_ONLY = {
     # The C6 RADIO row's update running, no image carried, a failed link.
     "updates-c6-progress": (None, "updates", "dark"),
     "updates-c6-reinstall": (None, "updates", "dark"),
+    "updates-dial-k518":   (None, "updates", "dark"),
     "updates-dial-ready":  (None, "updates", "dark"),
     "updates-dial-reinstall": (None, "updates", "dark"),
     "updates-dial-connecting": (None, "updates", "dark"),

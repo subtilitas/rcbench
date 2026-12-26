@@ -240,10 +240,13 @@ same site (see "How releases reach the page").
 | Round node, Waveshare ESP32-S3-Touch-LCD-1.85 | ESP32-S3 | Web Serial | `rcbench-node-ws185-merged-<version>.bin` | 0x0 |
 | 1.69 node, Waveshare ESP32-S3-Touch-LCD-1.69 | ESP32-S3 | Web Serial | `rcbench-node-ws169-merged-<version>.bin` | 0x0 |
 | M5Stack Dial | ESP32-S3 | Web Serial | `rcbench-dial-merged-<version>.bin` | 0x0 |
-| Dial on the Guition JC3636K518C (K518) | ESP32-S3 | Web Serial | `rcbench-dial-k518-merged-<version>.bin` | 0x0 |
+| Dial on the Guition JC3636K518C (K518) | ESP32-S3 | Web Serial | `rcbench-dial-k518-merged-<version>.bin`, from release 0.24.1-rc8 on | 0x0 |
 | Power node | ESP32-C6 | Web Serial | `rcbench-node-pwr-merged-<version>.bin` | 0x0 |
 | Balance node | ESP32-C6 | Web Serial | `rcbench-node-bal-merged-<version>.bin` | 0x0 |
 | C6 radio of the panel, over header H4 and a USB-to-UART adapter ([C6](../docs/C6.md)) | ESP32-C6 | Web Serial | `rcbench-c6-merged-<esp_hosted version>.bin` | 0x0 |
+
+A release before 0.24.1-rc8 counts as without an image for the K518: its image
+reads no turn of the knob. The floor is `since` in `src/boards.ts`.
 
 Every ESP image is a merged image: the bootloader, the partition table and
 the application, for 0x0, with 0xFF in every gap. Written whole, as
