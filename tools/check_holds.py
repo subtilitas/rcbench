@@ -30,8 +30,14 @@ A hold that switches an output on, arms or starts a run is drawn by
 ui_action_hold(), which gives it the fill and the fade of docs/Screens.md,
 "Button colours".  A call that gives a hold its own fill, ui_hold_button()
 or ui_hold_button_fill(), needs an entry in OWN_FILL below with what the
-hold does instead; an entry without such a call fails too, and so does a
-call that writes ui_action_fill() out by hand.
+hold does instead.  The entry names the file, the function and the hold, and
+counts the calls, so a second hold in a listed file fails.  Where the
+function draws what its caller hands it, a label or a hold, the entry names
+its callers too: a CONNECT handed to the question page's draw fails.
+ui_hold_ghost() draws the flash of a button that has gone, over whatever
+fill the button had: each call needs an entry in GHOSTS, or a plain button
+with a ghost over it would pass for a hold.  An entry the source does not
+have fails, and so does a call that writes ui_action_fill() out by hand.
 
     tools/check_holds.py            each hold, its draw, step and fill
     tools/check_holds.py --check    and exit 1 when one is wrong
@@ -45,6 +51,7 @@ import argparse
 import pathlib
 import re
 import sys
+from typing import NamedTuple
 
 import module_sources
 
@@ -62,38 +69,111 @@ EXCEPTIONS = {
 
 BEGINS = ("ui_hold_begin", "servo_run_press")
 
-#: Holds that switch nothing on, arm nothing and start no run, by (file of
-#: the draw, path of the hold): what they do.  They keep the neutral fill,
-#: or the sunk one of a question's page.
+class Own(NamedTuple):
+    """What a hold with a fill of its own does.
+
+    Attributes:
+        why: What it does in place of switching on, arming or starting.
+        calls: The calls that draw it, in that function.
+        callers: The functions that call a function drawing what it is
+            handed; None for one that draws its own hold and label.
+    """
+
+    why: str
+    calls: int = 1
+    callers: tuple[str, ...] | None = None
+
+
+#: Holds that switch nothing on, arm nothing and start no run, by (file,
+#: function, path of the hold).  They keep the neutral fill, or the sunk one
+#: of a question's page.
 OWN_FILL = {
-    ("esc_wire_draw.c", "hold"): "a question's page: write, read, leave, "
-                                 "release, delete, restore",
-    ("yge_panel_draw.c", "hold"): "a question's page: read, leave, release",
-    ("sprog_draw.c", "page.hold"): "a question's page that neither connects "
-                                   "nor moves the servo",
-    ("sprog_draw.c", "list.hold"): "takes a record off a list",
-    ("servo_settings_draw.c", "kx_hold"): "KST EXPERT MODE, a setting",
-    ("servo_settings_draw.c", "warn.hold"): "applies a servo type or rate",
-    ("servo_settings_draw.c", "ask.hold"): "applies a set point; ON and "
-                                           "START go through the action",
-    ("srvn_test_draw.c", "idle"): "HV SERVO, a choice of the run",
-    ("ui_setlist_hold.c", "hold"): "a row's calibration, pairing or forget; "
-                                   "an ARM row goes through the action",
-    ("wl_search_draw.c", "unbind"): "forgets a device",
-    ("plane_pop.c", "hold"): "OVERWRITE or DELETE of a plane's file",
-    ("plane_fine_draw.c", "h"): "the way back to the old center",
-    ("text_view_draw.c", "over"): "OVERWRITE of a file",
-    ("sbk_draw.c", "hold"): "loads a settings file",
-    ("scanner_code.c", "hold"): "the scanner's factory reset",
-    ("outputs_grid_draw.c", "clear"): "clears the pin assignments",
-    ("iomcu_screen.c", "hold"): "installs an image",
-    ("update_screen.c", "hold"): "installs an image",
-    ("upd_screen.c", "h"): "installs an image",
-    ("upd_wiz_view.c", "hold"): "installs an image",
-    ("upd_c6.c", "p.hold"): "installs an image",
-    ("upd_dev.c", "p.hold"): "installs an image",
-    ("upd_prn.c", "hold"): "fetches the printer files",
-    ("wifi_screen.c", "hold"): "installs an upload or allows browser writes",
+    ("esc_wire_draw.c", "hold_btn", "hold"): Own(
+        "a question's page: write, read, leave, release, delete, "
+        "restore",
+        callers=("draw_page",)),
+    ("iomcu_screen.c", "draw_install", "hold"): Own(
+        "installs an image"),
+    ("iomcu_screen.c", "draw_controls", "hold"): Own(
+        "installs an image"),
+    ("outputs_grid_draw.c", "outputs_unbind_draw", "clear"): Own(
+        "clears the pin assignments"),
+    ("plane_fine_draw.c", "hold_button", "h"): Own(
+        "the way back to the old center",
+        callers=("draw_check", "draw_linkage", "pf_draw",)),
+    ("plane_pop.c", "draw_question", "hold"): Own(
+        "OVERWRITE or DELETE of a plane's file"),
+    ("sbk_draw.c", "draw_side", "hold"): Own(
+        "loads a settings file"),
+    ("scanner_code.c", "draw_side", "hold"): Own(
+        "the scanner's factory reset"),
+    ("servo_settings_draw.c", "draw_kx_value", "kx_hold"): Own(
+        "KST EXPERT MODE, a setting"),
+    ("servo_settings_draw.c", "draw_warn_apply", "warn.hold"): Own(
+        "applies a servo type or rate"),
+    ("servo_settings_draw.c", "draw_ask_apply", "ask.hold"): Own(
+        "applies a set point; ON and START go through the action"),
+    ("sprog_draw.c", "draw_entry_two", "list.hold"): Own(
+        "takes a record off a list"),
+    ("sprog_draw.c", "draw_page", "page.hold"): Own(
+        "a question's page that neither connects nor moves the servo"),
+    ("srvn_test_draw.c", "hv_hold", "idle"): Own(
+        "HV SERVO, a choice of the run"),
+    ("text_view_draw.c", "draw_question", "over"): Own(
+        "OVERWRITE of a file"),
+    ("ui_setlist_hold.c", "hold_button", "hold"): Own(
+        "a row's calibration, pairing or forget; an ARM row goes "
+        "through the action",
+        callers=("sl_hold_draw",)),
+    ("upd_c6.c", "upd_c6_render", "p.hold"): Own(
+        "installs an image"),
+    ("upd_dev.c", "upd_dev_render_page", "p.hold"): Own(
+        "installs an image"),
+    ("upd_prn.c", "upd_prn_render", "hold"): Own(
+        "fetches the printer files"),
+    ("upd_screen.c", "upd_hold_fill", "h"): Own(
+        "installs an image",
+        callers=("r_render", "render_coproc",)),
+    ("upd_wiz_view.c", "controls_render", "hold"): Own(
+        "installs an image"),
+    ("update_screen.c", "u_render", "hold"): Own(
+        "installs an image"),
+    ("wifi_screen.c", "hold_fill", "hold"): Own(
+        "installs an upload or allows browser writes"),
+    ("wl_search_draw.c", "draw_card", "unbind"): Own(
+        "forgets a device"),
+    ("yge_panel_draw.c", "hold_btn", "hold"): Own(
+        "a question's page: read, leave, release",
+        callers=("draw_page",)),
+}
+
+#: Flashes drawn over a button that has gone as its hold fired, by (file,
+#: function, path of the hold): what went.
+GHOSTS = {
+    ("esc_stick_draw.c", "esc_stick_panel_render", "st.hold"):
+        "RUN, as the warning goes",
+    ("esc_stick_draw.c", "esc_stick_panel_render", "st.done"):
+        "DONE, as its prompt goes",
+    ("esc_wire_draw.c", "ewp_render", "hold"):
+        "CONNECT or a question's hold, as its page goes",
+    ("iomcu_screen.c", "render", "hold"):
+        "an install, as its page goes",
+    ("plane_batch_draw.c", "draw_hold", "hold"):
+        "the hold that began the run, as STOP takes its place",
+    ("plane_fine_draw.c", "pf_draw", "fine.hold"):
+        "the hold that began the adjustment",
+    ("sprog_draw.c", "sprog_render", "page.hold"):
+        "a question's hold, as its page goes",
+    ("sprog_draw.c", "sprog_render", "list.hold"):
+        "a record's hold, as its list goes",
+    ("srvn_screen.c", "render", "hold"):
+        "a hold whose button went as it fired",
+    ("text_view_draw.c", "text_view_render", "over"):
+        "OVERWRITE, as the question goes",
+    ("upd_wiz_view.c", "controls_render", "hold"):
+        "an install, as its step goes",
+    ("yge_panel_draw.c", "ygp_render", "hold"):
+        "CONNECT or a question's hold, as its page goes",
 }
 
 DRAWS = ("ui_action_hold", "ui_hold_button", "ui_hold_button_fill",
@@ -286,43 +366,144 @@ def split_args(args: str) -> list[str]:
     return [*out, cur.strip()]
 
 
+#: The start of a function's definition: its name, its parameters, its brace.
+DEFINITION = re.compile(r"^(?:[A-Za-z_][\w \t*]*?)\b(\w+)\s*"
+                        r"\(([^;{}]*)\)\s*\{", re.M)
+
+
+def functions(text: str) -> list[tuple[str, str, str]]:
+    """Returns the functions defined in @p text.
+
+    Args:
+        text: C source without comments.
+
+    Returns:
+        Each one's name, its parameters and its body.
+    """
+    found = []
+    for m in DEFINITION.finditer(text):
+        depth, i = 1, m.end()
+        while i < len(text) and depth:
+            depth += {"{": 1, "}": -1}.get(text[i], 0)
+            i += 1
+        found.append((m.group(1), m.group(2), text[m.end():i]))
+    return found
+
+
+def handed(params: str) -> bool:
+    """Returns whether a function draws what its caller hands it.
+
+    Args:
+        params: Its parameters as written.
+
+    Returns:
+        True for a `const char *label` or a `ui_hold_t *` among them.
+    """
+    return re.search(r"\bui_hold_t\s*\*|\bconst char\s*\*\s*label\b",
+                     params) is not None
+
+
+def tally(ui: pathlib.Path, names: dict[str, int]) -> dict[tuple, list]:
+    """Returns the calls of @p names by file, function and hold.
+
+    Args:
+        ui: The directory of the screens' sources.
+        names: The calls, and the place of the hold among their arguments.
+
+    Returns:
+        (file, function, path of the hold) to its calls: each one's name and
+        arguments, and the function's parameters.
+    """
+    found: dict[tuple, list] = {}
+    for p in sorted(ui.rglob("*.c")):
+        if p.name == "ui_widgets.c":
+            continue
+        text = strip_comments(p.read_text(encoding="utf-8"))
+        for fn, params, body in functions(text):
+            for name, at in names.items():
+                for args in calls(body, name):
+                    parts = split_args(args)
+                    if len(parts) <= at:
+                        continue
+                    # `mine ? &sn.hold : &idle` ends in the plain one's name.
+                    path = path_of(parts[at].rsplit(":", 1)[-1])
+                    found.setdefault((p.name, fn, path), []).append(
+                        (name, args, params))
+    return found
+
+
+def callers_of(ui: pathlib.Path, file: str, name: str) -> tuple[str, ...]:
+    """Returns the functions of @p file's module that call @p name.
+
+    Args:
+        ui: The directory of the screens' sources.
+        file: The file that defines it.
+        name: The function.
+
+    Returns:
+        Their names, sorted, each once.
+    """
+    found = set()
+    for p in ui.rglob("*.c"):
+        if module(p.name) == module(file):
+            text = strip_comments(p.read_text(encoding="utf-8"))
+            found |= {fn for fn, _, body in functions(text)
+                      if calls(body, name)}
+    return tuple(sorted(found))
+
+
 def check_fills(ui: pathlib.Path = UI,
-                own: dict[tuple[str, str], str] | None = None) -> list[str]:
+                own: dict[tuple[str, str, str], Own] | None = None,
+                ghosts: dict[tuple[str, str, str], str] | None = None,
+                ) -> list[str]:
     """Returns one line per hold whose fill is its caller's without a reason.
 
     Args:
         ui: The directory of the screens' sources.
         own: The holds that may have a fill of their own; None for OWN_FILL.
+        ghosts: The flashes drawn over a button that has gone; None for
+            GHOSTS.
 
     Returns:
         The problems, empty when every hold that switches on, arms or
         starts takes its fill from ui_action_hold().
     """
     own = OWN_FILL if own is None else own
-    problems, seen = [], set()
-    for p in sorted(ui.rglob("*.c")):
-        if p.name == "ui_widgets.c":
-            continue
-        text = strip_comments(p.read_text(encoding="utf-8"))
-        for name, at in FILLED.items():
-            for args in calls(text, name):
-                parts = split_args(args)
-                if len(parts) <= at:
-                    continue
-                # `mine ? &sn.hold : &idle` ends in the plain one's name.
-                path = path_of(parts[at].rsplit(":", 1)[-1])
-                seen.add((p.name, path))
-                if "ui_action_fill" in args:
-                    problems.append(f"{p.name}: {path} takes ui_action_fill() "
-                                    "by hand: draw it with ui_action_hold()")
-                elif (p.name, path) not in own:
-                    problems.append(
-                        f"{p.name}: {path} is drawn by {name}() with a fill "
-                        "of its own: a hold that switches on, arms or starts "
-                        "is drawn by ui_action_hold(), another needs its "
-                        "entry in OWN_FILL")
-    problems += [f"OWN_FILL: {f} draws no {h} with a fill of its own"
-                 for f, h in own if (f, h) not in seen]
+    ghosts = GHOSTS if ghosts is None else ghosts
+    problems = []
+    drawn = tally(ui, FILLED)
+    for (file, fn, path), found in drawn.items():
+        at = f"{file}: {fn}(): {path}"
+        entry = own.get((file, fn, path))
+        if any("ui_action_fill" in args for _, args, _ in found):
+            problems.append(f"{at} takes ui_action_fill() by hand: draw it "
+                            "with ui_action_hold()")
+        elif entry is None:
+            problems.append(
+                f"{at} is drawn by {found[0][0]}() with a fill of its own: a "
+                "hold that switches on, arms or starts is drawn by "
+                "ui_action_hold(), another needs its entry in OWN_FILL")
+        elif len(found) != entry.calls:
+            problems.append(f"{at} is drawn by {len(found)} calls with a "
+                            f"fill of its own, OWN_FILL has {entry.calls}")
+        elif handed(found[0][2]):
+            who = callers_of(ui, file, fn)
+            if who != tuple(sorted(entry.callers or ())):
+                problems.append(f"{at} is handed over by {', '.join(who)}: "
+                                "OWN_FILL names "
+                                f"{', '.join(entry.callers or ('none',))}")
+    problems += [f"OWN_FILL: {f}: {fn}() draws no {h} with a fill of its own"
+                 for f, fn, h in own if (f, fn, h) not in drawn]
+    flashes = tally(ui, {"ui_hold_ghost": 1})
+    for key, found in flashes.items():
+        if key not in ghosts or len(found) != 1:
+            problems.append(
+                f"{key[0]}: {key[1]}(): {key[2]} has {len(found)} "
+                "ui_hold_ghost(): the flash of a button that has gone needs "
+                "its entry in GHOSTS, a button that stands is drawn by "
+                "ui_action_hold()")
+    problems += [f"GHOSTS: {f}: {fn}() draws no ghost of {h}"
+                 for f, fn, h in ghosts if (f, fn, h) not in flashes]
     return problems
 
 

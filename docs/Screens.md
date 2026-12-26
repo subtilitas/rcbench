@@ -841,8 +841,12 @@ the available green to the colour the button holds next.
 
 One function draws every hold of the output action class,
 `ui_action_hold()` (`shared/ui/ui_widgets.c`). `tools/check_holds.py --check`
-fails on a hold with a fill of its own that its list does not name with what
-the hold does instead.
+fails on a hold with a fill of its own that its list does not name, by file,
+function and number of draws, with what the hold does instead.
+
+A hold that would do nothing is grey: one function per button gives the
+reason to the draw and to the press, which shows it and starts no hold. A
+reason that comes under the finger ends the hold.
 
 A word that says an output is on has the same red as its OFF button: `RAIL ON
 6.02V` and a port's `ON` on SERVO NODE. The band's supply chip stays amber on

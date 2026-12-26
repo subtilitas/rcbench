@@ -908,8 +908,13 @@ Halten läuft vom verfügbaren Grün zur Farbe, die die Taste danach hält.
 
 Eine Funktion zeichnet jedes Halten der Klasse Ausgangsaktion,
 `ui_action_hold()` (`shared/ui/ui_widgets.c`). `tools/check_holds.py --check`
-schlägt fehl bei einem Halten mit eigener Füllung, das seine Liste nicht mit
-dem nennt, was das Halten stattdessen tut.
+schlägt fehl bei einem Halten mit eigener Füllung, das seine Liste nicht nach
+Datei, Funktion und Zahl der Zeichenaufrufe mit dem nennt, was das Halten
+stattdessen tut.
+
+Ein Halten, das nichts täte, ist grau: Eine Funktion je Taste gibt den Grund
+an die Zeichnung und an den Druck, der ihn zeigt und kein Halten beginnt. Ein
+Grund, der unter dem Finger auftritt, beendet das Halten.
 
 Ein Wort, das einen eingeschalteten Ausgang nennt, hat dasselbe Rot wie seine
 AUS-Taste: `SCHIENE EIN 6.02V` und das `EIN` eines Ports auf SERVO MODUL. Der
