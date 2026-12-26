@@ -951,24 +951,40 @@ What drives or powers a servo or an ESC is asked on the screen and carried
 out by another task of the panel, the control task for the bench and the
 Bluetooth task for a servo node's port. The target can change in between: a
 settings backup read late from a slow card, a port bound to another pin.
-The command carries its target (`shared/base/include/order_target.h`): the
-servo node's port or the bench's output, the board of the IOmcu and the pin
-where they are known. The task that carries it out compares it with the
-target of that moment.
+The command carries its target (`shared/base/include/order_target.h`), and
+the task that carries it out compares it with the target of that moment.
 
 | Order | Target taken | Another target as it is carried out |
 | --- | --- | --- |
 | ARM of LIVE, SWEEP, RUDDER, and the ARM of a run | at the start of the 2s hold, for a run at its start | refused, SAFE, `REFUSED: THE SERVO PORT CHANGED SINCE THE PRESS. CHECK PORT, THEN PRESS AGAIN` |
-| A position, CENTER, a sweep | at the press, in a run the run's | nothing moves, the same words; a sweep that runs on the node's port stops |
+| A position, CENTER, a sweep | at the press, in a run the run's | nothing moves, the same words; a sweep that runs stops where it is (HOLD), on the bench and on the node |
 | CONNECT of KST and HITEC | at CONNECT | nothing is powered, `The port changed after CONNECT, nothing started. Check PORT, then connect again.` |
-| CONNECT of ESC WIRE and YGE | at CONNECT, the port picked on the page | the same |
+| CONNECT of ESC WIRE and YGE | at CONNECT, the port picked on the page | nothing is powered; YGE says the same, ESC WIRE names its TARGET row |
 | STOP, DISARM, OUTPUT OFF, a release, a halt, an abort, LEAVE | none | carried out at once, never compared |
+
+What is compared:
+
+| Order | Compared |
+| --- | --- |
+| SERVO's orders on the bench | the output: OUTPUTS or PORT 1 to 4; for a port also its GPIO |
+| SERVO's orders on a servo node | the port S1 to S9 and the board of the node's IOmcu |
+| CONNECT of KST and HITEC on the bench | the port and its GPIO |
+| CONNECT of KST and HITEC on a servo node | the port S1 to S9; KST also its programming port on the node |
+| CONNECT of ESC WIRE and YGE | the servo node's port, or that it is the bench's. The bench's output goes by its number in the command; its GPIO is not compared |
+
+For OUTPUTS no GPIO is compared: the servo channels can have several. An
+error or an OFF of a supply since the press is named before a changed port.
 
 With the target unchanged an order is carried out in the pass that takes it,
 with no wait and no refusal. A board or a pin that one side does not know decides nothing.
 
-DISARM goes to the bench and, while a run on a servo node's port is ARMED or
-an order for it is on its way, to the node as well, whatever the target is.
+While a run on a servo node's port is ARMED, SERVO and the Dial show ARMED
+and offer DISARM whatever the target is. DISARM goes to the bench and, while
+such a run or an order for it lives, to the node as well; a HOLD and a RELEASE
+go to the node then, and to the bench as well when the target is the
+bench's. A position, CENTER or a sweep for another output than the ARMED port
+moves nothing and stops the sweep that runs: `REFUSED: ANOTHER PORT OF THE
+SERVO NODE IS ARMED. DISARM, THEN ARM THIS PORT`.
 ABORT and LEAVE of KST and HITEC go to the board that holds the session. A
 settings backup is not loaded while a run on a servo node's port is ARMED,
 as on an ARMED bench. The target stays as it is while a KST or HITEC session

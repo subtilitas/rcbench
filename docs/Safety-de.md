@@ -1047,25 +1047,43 @@ Steuer-Task für den Prüfstand, von der Bluetooth-Task für einen Port des
 Servo Moduls. Dazwischen kann sich das Ziel ändern: durch eine
 Einstellungssicherung, die von einer langsamen Karte spät gelesen wird, oder
 einen Port, der an einen anderen Pin gebunden wird. Der Auftrag trägt sein
-Ziel (`shared/base/include/order_target.h`): den Port des Servo Moduls oder
-den Ausgang des Prüfstands, dazu Board des IOmcu und Pin, soweit bekannt.
-Die Task, die ihn ausführt, vergleicht es mit dem Ziel dieses Augenblicks.
+Ziel (`shared/base/include/order_target.h`), und die Task, die ihn ausführt,
+vergleicht es mit dem Ziel dieses Augenblicks.
 
 | Auftrag | Ziel genommen | Anderes Ziel bei der Ausführung |
 | --- | --- | --- |
 | ARM von LIVE, SWEEP, RUDDER und das ARM eines Laufs | am Beginn des 2s-Haltens, bei einem Lauf an seinem Start | abgelehnt, SAFE, `ABGELEHNT: SERVOPORT SEIT DEM DRUCK GEÄNDERT. PRÜFE PORT, DRÜCKE DANN NOCH EINMAL` |
-| Eine Position, CENTER, ein Sweep | beim Druck, in einem Lauf das des Laufs | nichts bewegt sich, dieselbe Meldung; ein Sweep, der am Port des Moduls läuft, hält an |
+| Eine Position, CENTER, ein Sweep | beim Druck, in einem Lauf das des Laufs | nichts bewegt sich, dieselbe Meldung; ein laufender Sweep bleibt stehen, wo er ist (HOLD), am Prüfstand und am Modul |
 | VERBINDEN von KST und HITEC | bei VERBINDEN | nichts wird versorgt, `Der Port hat sich nach VERBINDEN geändert, nichts startete. Prüfe PORT, verbinde neu.` |
-| VERBINDEN von ESC WIRE und YGE | bei VERBINDEN, der auf der Seite gewählte Port | dasselbe |
+| VERBINDEN von ESC WIRE und YGE | bei VERBINDEN, der auf der Seite gewählte Port | nichts wird versorgt; YGE meldet dasselbe, ESC WIRE nennt seine Zeile ZIEL |
 | STOP, DISARM, AUSGANG AUS, Loslassen, Anhalten, Abbrechen, VERLASSEN | keines | sofort ausgeführt, nie verglichen |
+
+Verglichen wird:
+
+| Auftrag | Verglichen |
+| --- | --- |
+| Aufträge von SERVO am Prüfstand | der Ausgang: OUTPUTS oder PORT 1 bis 4; bei einem Port auch sein GPIO |
+| Aufträge von SERVO am Servo Modul | der Port S1 bis S9 und das Board des IOmcu im Modul |
+| VERBINDEN von KST und HITEC am Prüfstand | der Port und sein GPIO |
+| VERBINDEN von KST und HITEC am Servo Modul | der Port S1 bis S9; bei KST auch sein Programmierport am Modul |
+| VERBINDEN von ESC WIRE und YGE | der Port des Servo Moduls, oder dass es einer des Prüfstands ist. Der Ausgang des Prüfstands steht mit seiner Nummer im Auftrag; sein GPIO wird nicht verglichen |
+
+Bei OUTPUTS wird kein GPIO verglichen: die Servokanäle können mehrere haben.
+Ein Fehler oder ein AUS einer Versorgung seit dem Druck wird vor einem
+geänderten Port genannt.
 
 Bei unverändertem Ziel wird ein Auftrag in dem Durchlauf ausgeführt, der ihn
 nimmt, ohne Warten und ohne Ablehnung. Ein Board oder Pin, den eine Seite nicht kennt, entscheidet
 nichts.
 
-DISARM geht an den Prüfstand und, solange ein Lauf an einem Port des Servo
-Moduls ARMED ist oder ein Auftrag dafür unterwegs ist, auch an das Modul,
-gleich welches Ziel gewählt ist. Abbrechen und VERLASSEN von KST und HITEC gehen an
+Solange ein Lauf an einem Port des Servo Moduls ARMED ist, zeigen SERVO und
+der Dial ARMED und bieten DISARM an, gleich welches Ziel gewählt ist. DISARM
+geht an den Prüfstand und, solange ein solcher Lauf oder ein Auftrag dafür
+besteht, auch an das Modul; Anhalten und Loslassen gehen dann an das Modul,
+und auch an den Prüfstand, wenn das Ziel einer seiner Ausgänge ist. Eine
+Position, CENTER oder ein Sweep für einen anderen Ausgang als den Port in
+ARMED bewegt nichts und hält den laufenden Sweep an: `ABGELEHNT: EIN ANDERER
+PORT DES SERVO MODULS IST ARMED. DISARM, DANN DIESEN ARMEN`. Abbrechen und VERLASSEN von KST und HITEC gehen an
 das Board, das die Sitzung hält. Eine Einstellungssicherung wird nicht
 geladen, solange ein Lauf an einem Port des Servo Moduls ARMED ist, wie bei
 einem Prüfstand in ARMED. Das Ziel bleibt, wie es ist, solange eine KST- oder

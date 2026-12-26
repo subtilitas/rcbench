@@ -10,7 +10,8 @@ history is in git.
   for. When SERVO's target or the page's port is another one by the time the command is carried out, nothing is
   driven or powered and the panel names the port as the reason; a settings backup read late sent them to the new port
   ([Safety](docs/Safety.md#an-order-goes-to-the-target-it-was-pressed-for)).
-- DISARM ends a run on a servo node's port also when SERVO's target has changed since its ARM. It went to the bench
+- SERVO and the Dial show ARMED and offer DISARM while any port of a servo node is ARMED, also when SERVO's target
+  has changed since the ARM; DISARM, HOLD and RELEASE reach that port. SERVO read SAFE, they went to the bench
   alone, and the node stayed ARMED. A settings backup is not loaded during such a run, nor over the target of a
   HITEC session.
 - ABORT and LEAVE of KST and HITEC go to the board that holds the session, whatever the target is by then.
