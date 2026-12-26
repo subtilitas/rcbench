@@ -164,6 +164,17 @@ typedef struct {
  */
 bool servo_cmd_targets(const servo_cmd_t *c);
 
+/**
+ * @brief Whether a command goes to the output in force, also when the screen
+ *        wants another one: a RELEASE, and a HOLD while a sweep runs or
+ *        stands there.  Neither moves the output away from rest.  Every
+ *        drive waits for the output that is wanted.
+ * @param c      The command. NULL is refused.
+ * @param sweeps A sweep runs on the output in force, or a HOLD keeps it.
+ * @return true when it goes there.
+ */
+bool servo_cmd_in_force(const servo_cmd_t *c, bool sweeps);
+
 /** @brief What became of a frame rate the panel wrote to the SERVO page. */
 typedef enum {
     SERVO_RATE_UNSENT = 0,  /**< not written yet: it goes with a position   */

@@ -47,6 +47,12 @@ bool servo_cmd_stale(servo_pause_end_t *e, const servo_cmd_t *c)
     return false;
 }
 
+bool servo_cmd_in_force(const servo_cmd_t *c, bool sweeps)
+{
+    return c != NULL && (c->kind == SERVO_CMD_RELEASE
+                         || (c->kind == SERVO_CMD_HOLD && sweeps));
+}
+
 bool servo_cmd_targets(const servo_cmd_t *c)
 {
     return c != NULL && !c->bank

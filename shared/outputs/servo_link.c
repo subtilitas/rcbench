@@ -669,11 +669,14 @@ static bool write_servo(const servo_cmd_t sv)
      * standard outputs or a programming port.  Nothing is sent before the
      * page is read, because whose pulse it would be is not known.  A release
      * goes to the target in force, which is where the position was written;
-     * every other command waits until that target is the one the screen
-     * asks for (servo_link_prog_service()).  An IOmcu without the page
-     * has the standard outputs.
+     * so does a HOLD while a sweep runs there or stands: it moves nothing,
+     * and an ARMED bench keeps the target in force, so a wait would let the
+     * surfaces go to their center.  Every other command waits until that
+     * target is the one the screen asks for (servo_link_prog_service()).
+     * An IOmcu without the page has the standard outputs.
      */
-    if (!prog_link_command(s_link.ctx->prog, sv.kind == SERVO_CMD_RELEASE)) {
+    const bool sweeps = s_link.sweeping || s_link.holding;
+    if (!prog_link_command(s_link.ctx->prog, servo_cmd_in_force(&sv, sweeps))) {
         return false;
     }
     const uint8_t port = prog_link_target(s_link.ctx->prog);
@@ -684,8 +687,7 @@ static bool write_servo(const servo_cmd_t sv)
         || ((s_link.sweeping || s_link.holding)
             && sv.kind != SERVO_CMD_SWEEP && sv.kind != SERVO_CMD_HOLD)) {
         const uint16_t stop = 0u;
-        if (!write_regs(LINK_PAGE_SERVO, LINK_SV_SWEEP, 1u, &stop,
-                        &reply)
+        if (!write_regs(LINK_PAGE_SERVO, LINK_SV_SWEEP, 1u, &stop, &reply)
             || reply.op != LINK_OP_ACK) {
             return false;
         }

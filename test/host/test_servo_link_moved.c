@@ -6,6 +6,7 @@
  * Cases:
  * - a_refused_drive_turns_the_sweep_into_a_hold
  * - without_a_sweep_nothing_goes_out
+ * - the_hold_reaches_the_output_in_force_and_no_drive_does
  *
  * SPDX-License-Identifier: MIT
  */
@@ -23,6 +24,7 @@ static uint32_t s_now;
 static unsigned s_frames;   /* exchanges                    */
 static unsigned s_curves;   /* SWEEP writes that start one  */
 static unsigned s_holds;    /* SWEEP writes of LINK_SV_HOLD */
+static unsigned s_drives;   /* writes to a channel or a port's CMD */
 
 static uint32_t port_now(void *ctx)
 {
@@ -42,6 +44,10 @@ static bool port_exchange(void *ctx, link_host_t *h, const link_msg_t *req,
         const uint16_t v = req->regs[LINK_SV_SWEEP - req->offset];
         s_holds += v == LINK_SV_HOLD ? 1u : 0u;
         s_curves += v != LINK_SV_HOLD && v != 0u ? 1u : 0u;
+    }
+    if (req->op == LINK_OP_WRITE
+        && (req->page == LINK_PAGE_CHANNELS || req->page == LINK_PAGE_PROG)) {
+        ++s_drives;
     }
     link_msg_t part;
     memset(&part, 0, sizeof(part));
@@ -77,7 +83,7 @@ static void up(void)
     servo_link_init(&k_ctx);
     servo_link_came_up(52u);
     servo_link_binding(0x01u, true);
-    s_frames = s_curves = s_holds = 0u;
+    s_frames = s_curves = s_holds = s_drives = 0u;
 }
 
 /* A second of the control task's passes, 5ms each. */
@@ -145,9 +151,82 @@ TEST_CASE(without_a_sweep_nothing_goes_out)
     CHECK_EQ(s_curves, 0u);
 }
 
+/* The PROG page as read: TARGET @p target in force, both ports bound. */
+static void page(uint16_t target)
+{
+    uint16_t regs[LINK_PG_REGS] = { 0u };
+    regs[LINK_PG_COUNT] = 2u;
+    regs[LINK_PG_FLAGS] = LINK_PG_F_BOUND(0u) | LINK_PG_F_BOUND(1u);
+    regs[LINK_PG_PWM] = 3u;
+    regs[LINK_PG_TARGET] = target;
+    regs[LINK_PG_REG(0u, LINK_PG_PIN)] = 4u;
+    regs[LINK_PG_REG(1u, LINK_PG_PIN)] = 5u;
+    prog_link_read(&prog, regs, s_now);
+}
+
+/* A pass with the PROG service of an ARMED bench: TARGET is not rewritten. */
+static void armed_passes(void)
+{
+    for (unsigned i = 0u; i < 200u; ++i) {
+        s_now += 5u;
+        servo_link_prog_service();
+        servo_link_service(true);
+    }
+}
+
+/* SERVO's target moves while a sweep runs ARMED: the HOLD goes to the output
+ * that sweeps, and is kept; a drive waits for the output that is wanted. */
+TEST_CASE(the_hold_reaches_the_output_in_force_and_no_drive_does)
+{
+    /* In force and wanted: 0 OUTPUTS, 1 PORT 1, 2 PORT 2. */
+    static const uint8_t k_rows[][2] = {
+        { 0u, 0u }, { 1u, 1u }, { 0u, 1u }, { 1u, 0u }, { 1u, 2u },
+    };
+    static const servo_cmd_kind_t k_drives[] = {
+        SERVO_CMD_POSITION, SERVO_CMD_CENTER, SERVO_CMD_SWEEP,
+    };
+    for (unsigned i = 0u; i < sizeof k_rows / sizeof k_rows[0]; ++i) {
+        up();
+        prog_link_came_up(&prog, 52u);
+        page(k_rows[i][0]);
+        prog_link_want(&prog, k_rows[i][0], true);
+        servo_link_apply(drive(SERVO_CMD_SWEEP), true, 0u);
+        CHECK(s_curves > 0u);
+        prog_link_want(&prog, k_rows[i][1], true);
+        s_curves = 0u;
+        servo_link_hold_sweep();
+        armed_passes();
+        CHECK(s_holds > 5u);
+        CHECK_EQ(s_curves, 0u);
+        uint16_t seq = 0u;
+        CHECK(!servo_link_take_hold_lost(&seq));
+        if (k_rows[i][0] == k_rows[i][1]) {
+            continue;
+        }
+        for (unsigned k = 0u; k < 3u; ++k) {
+            s_curves = s_drives = 0u;
+            servo_link_apply(drive(k_drives[k]), true, 0u);
+            armed_passes();
+            CHECK_EQ(s_drives, 0u);
+            CHECK_EQ(s_curves, 0u);
+        }
+    }
+    /* A HOLD with no sweep on the output in force waits as a drive does. */
+    up();
+    prog_link_came_up(&prog, 52u);
+    page(1u);
+    prog_link_want(&prog, 1u, true);
+    servo_link_apply(drive(SERVO_CMD_POSITION), true, 0u);
+    prog_link_want(&prog, 2u, true);
+    servo_link_apply(drive(SERVO_CMD_HOLD), true, 0u);
+    armed_passes();
+    CHECK_EQ(s_holds, 0u);
+}
+
 int main(void)
 {
     RUN(a_refused_drive_turns_the_sweep_into_a_hold);
     RUN(without_a_sweep_nothing_goes_out);
+    RUN(the_hold_reaches_the_output_in_force_and_no_drive_does);
     return test_summary("servo_link_moved");
 }
