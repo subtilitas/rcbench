@@ -66,7 +66,7 @@ static inline void pgr_read(bool answers)
     uint16_t r[LINK_PG_REGS];
 
     pg.ms += 250u;
-    for (int pass = 0; pass < 2; ++pass) {
+    for (int turn = 0; turn < 2; ++turn) {
         prog_link_want(&pg.link, prog_choice_want_target(), false);
         if (answers && !prog_link_settled(&pg.link)) {
             pgr_write(LINK_PG_TARGET, prog_link_wanted(&pg.link));

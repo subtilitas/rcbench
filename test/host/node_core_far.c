@@ -138,6 +138,19 @@ static void chan(const rcnode_ctl_t *c)
     }
 }
 
+static rcnode_ctl_t s_chan[8];  /**< its writes until the next turn */
+static unsigned     s_chans;
+
+/** @brief node_srv_chan.c's queue: judged after the pump took every event
+ *         that came before.  @param c The write. */
+static void chan_post(const rcnode_ctl_t *c)
+{
+    if (s_chans >= sizeof s_chan / sizeof s_chan[0]) {
+        abort();
+    }
+    s_chan[s_chans++] = *c;
+}
+
 /** @brief A write that belongs to parts this rig leaves out.  @param c It. */
 static void left_out(const rcnode_ctl_t *c) { (void)c; }
 
@@ -160,7 +173,7 @@ static const node_srv_sink_t k_sink = {
     .safe = node_srv_post_safe,
     .pwrep = node_srv_post_pwrep,
     .power = node_srv_post_power_ble,
-    .chan = chan,
+    .chan = chan_post,
     .accept = node_srv_post_accept_bonded,
     .tun = NULL,
     .thr = left_out,
@@ -297,6 +310,10 @@ static void turn(void)
         memset(&s_did, 0, sizeof s_did);
     }
     pump();
+    for (unsigned i = 0u; i < s_chans; ++i) {
+        chan(&s_chan[i]);
+    }
+    s_chans = 0u;
     if (!s_mum) {
         node_srv_pol_answer(&s_pol, s_ms);
     }
@@ -389,11 +406,14 @@ static ble_core_frame_t s_frame;    /**< the last frame built */
 static uint32_t         s_frame_at; /**< when it arrives */
 
 static bool s_mute; /**< the GRANT writes get lost */
+static bool s_no_end; /**< a run's end gets lost */
 static bool s_deaf; /**< the panel reads no count of the OFFs */
 
 static void core_write(const rcnode_ctl_t *w)
 {
-    if (s_mute && w->op == RCNODE_OP_SRV_GRANT) {
+    if ((s_mute && w->op == RCNODE_OP_SRV_GRANT)
+        || (s_no_end && w->op == RCNODE_OP_SRV_RUN
+            && w->run_on == RCNODE_RUN_END)) {
         return;
     }
     if (s_ways >= sizeof s_way / sizeof s_way[0]) {
@@ -438,7 +458,8 @@ static void core_ms(srv_node_t *c, uint32_t now, ble_core_frame_t *f)
     const ble_core_frame_t is = { .panel = o.panel, .arm = o.arm,
                                   .flags = s_deaf ? o.flags & (uint16_t)~RCNODE_SF_OFFS_MASK
                                                   : o.flags,
-                                  .events = o.events };
+                                  .events = o.events,
+                                  .set_mv = s_view.power[LINK_PW_RAIL_MV] };
     if (s_link_ms == 0u) {
         *f = is;
         return;
@@ -481,12 +502,14 @@ void core_up(uint16_t mv)
     s_bonded = true;
     s_mum = false;
     s_mute = false;
+    s_no_end = false;
     s_deaf = false;
     s_stop_at = 0u;
     s_off_here = 0u;
     s_link_ms = 0u;
     s_late_ms = 0u;
     s_ways = 0u;
+    s_chans = 0u;
     s_latched = false;
     s_anew = false;
     s_view.linked = true;
@@ -558,11 +581,13 @@ void core_iomcu_mum(void) { s_mum = true; }
 
 void core_mute(bool on) { s_mute = on; }
 
+void core_lose_end(bool on) { s_no_end = on; }
+
 void core_deaf(bool on) { s_deaf = on; }
 
 bool core_thr_ok(void) { return nsg_thr_ok(&s_grant); }
 
-uint8_t core_page(bool *next) { return nsg_shown(&s_grant, next); }
+uint8_t core_page(bool *next) { return nsg_shown(&s_grant, s_ms, next); }
 
 void core_count_from_stop(void) { s_anew = true; }
 

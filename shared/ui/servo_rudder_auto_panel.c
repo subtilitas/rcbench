@@ -700,7 +700,7 @@ uint32_t rauto_sig(void)
         (uint32_t)r->ends[0].done + 2u * (uint32_t)r->ends[1].done,
         r->sessions, (uint32_t)r->verdict, (uint32_t)r->why,
         (uint32_t)(s.ra.file + 2), s.ra.off ? 1u : 0u, s.ra.pressed,
-        servo_rauto_restore(r) ? 1u : 0u,
+        (servo_rauto_restore(r) ? 1u : 0u) | (srn_card_here() ? 2u : 0u),
         (uint32_t)(uintptr_t)rauto_hold_blocked(NULL),
         (uint32_t)(uintptr_t)s.ra.note,
         (uint32_t)(uintptr_t)svs_seq_failure(),

@@ -305,7 +305,7 @@ snt_why_t snt_start(snt_t *t, const snt_cfg_t *cfg, const srv_view_t *v,
         /* The start's 2s hold counts as the raise's while the rail is on. */
         const srvn_rail_t r = srvn_rail(v);
         ask(t, SRVN_REQ_SETMV, (uint8_t)(r == SRVN_RAIL_ON || r == SRVN_RAIL_STARTING),
-            mv, 0u);
+            mv, cfg->held);
     }
     t->files = cfg->files;
     t->files_end = false;

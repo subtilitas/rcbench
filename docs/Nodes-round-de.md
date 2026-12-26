@@ -41,6 +41,34 @@ Kachel-Hub des Panels für SETUP.
 | das Hochfahren des Boards, das Bild, die PWR-Taste | `firmware/node/main/node_ws185.c` |
 | die eingecheckten Bildschirme | `tools/render_rnode.py`, `docs/img/de/rnode-*.png` |
 
+## Verdrahtung in der Rolle POWER
+
+Das Modul misst den Strom in der Akkuleitung des ESC. Es läuft aus seiner eigenen
+LiPo-Zelle an J1 und versorgt die INA228-Platine über J7. Vier Leitungen gehen zu ihr.
+
+| Von | Nach | Hinweis |
+| --- | --- | --- |
+| J7 Pin 1 (SCL, IO10) | SCL | das Board zieht SDA und SCL mit 10kΩ auf 3,3V |
+| J7 Pin 2 (SDA, IO11) | SDA | |
+| J7 Pin 3 (3,3V) | VCC oder VIN der INA228-Platine | der Name des Pads ist je Platine verschieden; der INA228 nimmt 2,7 bis 5,5V |
+| J7 Pin 4 (GND) | GND der INA228-Platine | |
+| GND der INA228-Platine | Minuspol des Akkus | der INA228 misst die Akkuspannung dagegen |
+
+Pin 1 von J7 ist das Ende an der USB-C-Buchse, Pin 4 das Ende zur Taste RST; das
+Board hat dafür keine Markierung. Nach den Namen verdrahten, nicht Stecker auf Stecker:
+Die MATEK-Platine hat ihre Pins in anderer Reihenfolge als J7. Bei der MATEK I2C-INA-BM gehen die 3,3V an das Pad mit der
+Aufschrift 5V. Ihr Hersteller nennt dort 4 bis 9V; ihr Messwert an 3,3V ist nicht gemessen. Der Shunt sitzt nur in der
+Plusleitung, zwischen Akku und ESC.
+
+PWR, gehalten bis der Bildschirm leuchtet, schaltet das Modul ein: Die Firmware übernimmt
+die Versorgung als ersten Schritt, dann darf die Taste los.
+
+Die USB-C-Buchse lädt die Zelle mit 0,5A. Den Akku abziehen, bevor ein Kabel hineinkommt:
+Der Minuspol des Akkus ist GND des Moduls, und das Kabel verbindet ihn mit der Masse des
+Rechners oder Ladegeräts ([Die Masseregel](Nodes-de.md#die-masseregel)). Vor dem ersten
+Anschließen die Pull-up-Schiene der INA228-Platine prüfen wie beim Leistungsmodul
+([Verdrahtung](Nodes-de.md#verdrahtung)).
+
 ## Das Glas
 
 Das Glas misst 47,0mm für 360 Pixel: 7,66px/mm. Das kleinste Ziel des
