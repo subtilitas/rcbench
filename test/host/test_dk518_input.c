@@ -618,6 +618,62 @@ TEST_CASE(a_tap_before_the_question_is_drawn_answers_nothing)
     CHECK_EQ(o.d.st, BLEOTA_DEV_OPEN);
 }
 
+/* The key alone, without bleota's own check of the offer: a new offer, and
+ * a question that another face covers, need the glass read empty again. */
+TEST_CASE(the_key_needs_an_empty_glass_again_for_each_offer_and_question)
+{
+    dk518_key_t k;
+    dk518_still_out_t none;
+    dk518_still_out_t began;
+    dk518_still_out_t lift;
+    memset(&none, 0, sizeof none);
+    began = none;
+    began.began = true;
+    lift = none;
+    lift.lifted = true;
+    lift.still_lift = true;
+    dk518_key_init(&k);
+    CHECK(!dk518_key_step(&k, true, 1u, true, true, &none, 100u));
+    /* A touch of offer 1 that lifts in offer 2 is nobody's. */
+    CHECK(!dk518_key_step(&k, true, 1u, true, false, &began, 101u));
+    CHECK(!dk518_key_step(&k, true, 2u, true, false, &lift, 103u));
+    CHECK(!dk518_key_down(&k, 104u));
+    CHECK(!dk518_key_step(&k, true, 1u, true, true, &none, 104u));
+    /* Offer 2 with its question shown already; no empty read since. */
+    CHECK(!dk518_key_step(&k, true, 2u, true, false, &began, 105u));
+    CHECK(!dk518_key_step(&k, true, 2u, true, false, &lift, 200u));
+    CHECK(!dk518_key_down(&k, 205u));
+    /* Its question covered and shown again: the same. */
+    CHECK(!dk518_key_step(&k, true, 2u, true, true, &none, 210u));
+    CHECK(!dk518_key_step(&k, true, 2u, false, true, &none, 215u));
+    CHECK(!dk518_key_step(&k, true, 2u, true, false, &began, 220u));
+    CHECK(!dk518_key_step(&k, true, 2u, true, false, &lift, 300u));
+    CHECK(!dk518_key_down(&k, 305u));
+    /* Read empty with it: a tap accepts. */
+    CHECK(!dk518_key_step(&k, true, 2u, true, true, &none, 310u));
+    CHECK(!dk518_key_step(&k, true, 2u, true, false, &began, 315u));
+    CHECK(dk518_key_step(&k, true, 2u, true, false, &lift, 400u));
+    CHECK(dk518_key_down(&k, 405u));
+}
+
+/* A hold is told once, at 1,000ms: told at each step, the refusal's window
+ * would run from the lift instead. */
+TEST_CASE(a_still_hold_is_told_once)
+{
+    dk518_still_t s;
+    seen_t v;
+    int held = 0;
+    start(&s, &v);
+    for (uint32_t t = 0u; t < 3000u; t += STEP) {
+        dk518_still_out_t o;
+        (void)dk518_still_step(&s, true, 180, 180, 0, true, s_now, &o);
+        held += o.held;
+        CHECK_EQ(o.held, t == DK_HOLD_MS);
+        s_now += STEP;
+    }
+    CHECK_EQ(held, 1);
+}
+
 TEST_CASE(a_question_drawn_for_another_offer_arms_nothing)
 {
     offer_t o;
@@ -952,6 +1008,8 @@ int main(void)
     RUN(a_tap_before_the_question_is_drawn_answers_nothing);
     RUN(a_question_hidden_by_another_face_disarms_the_key);
     RUN(a_question_drawn_for_another_offer_arms_nothing);
+    RUN(the_key_needs_an_empty_glass_again_for_each_offer_and_question);
+    RUN(a_still_hold_is_told_once);
     RUN(bleota_takes_a_key_for_the_offer_standing_alone);
     RUN(no_offer_keeps_the_key_up);
     RUN(native_points_scale_to_0_to_239);
