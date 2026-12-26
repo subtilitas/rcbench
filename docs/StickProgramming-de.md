@@ -114,7 +114,8 @@ der Kartenleser lehnt eine Datei ohne ihn ab. Er lehnt auch eine Datei ab,
 die ihren Hersteller über 512 Modelle brächte, also führt ein Hersteller
 höchstens 512 Modelle.
 
-Unter der Liste steht, dass kein Profil geprüft ist. Die Anzahl rechts
+Unter der Liste steht, dass die Profile den Handbüchern folgen und die
+Pieptonzeiten Vorgaben sind. Die Anzahl rechts
 daneben bezieht sich auf die gezeigte Ebene: `1-7/21 Hersteller, 7 ausführbar` (die Hersteller mit einem laufenden Modell) oder `1-9 von 82, 40
 ausführbar` für die Modelle eines Herstellers.
 
@@ -238,7 +239,7 @@ ebenso. Ihre letzte Zeile nennt, woher der Lauf die Pieptöne zählt:
 `Die Pieptöne werden am Phasenabgriff gezählt.` oder
 `Die Pieptöne werden anhand des Stroms an INA 0x40 CH2 gezählt.` Darunter stehen das
 Profil, die Sollwerte des Netzteils mit der Zahl der Änderungen und die
-Zeile, dass das Profil ungeprüft und jede Pieptonzeit ein Vorgabewert ist.
+Zeile, dass das Profil dem Handbuch folgt und jede Pieptonzeit ein Vorgabewert ist.
 
 Halte 2s HALTEN: STARTEN für 2s, um den Lauf zu starten. Wie bei ARM
 wird das Halten abgebrochen, wenn dein Finger die Taste verlässt, ein

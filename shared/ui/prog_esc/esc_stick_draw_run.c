@@ -884,7 +884,7 @@ DRAWER void sp_draw_warning(gfx_canvas_t *c)
                  at,
                  SP_FONT, ui_theme_color(UI_C_WARN), 1);
     }
-    gfx_text(c, a.x + 20, top + 44, TR(SP_WARN_UNVERIFIED),
+    gfx_text(c, a.x + 20, top + 44, TR(SP_WARN_FROM_MANUAL),
              SP_FONT, ui_theme_color(UI_C_TEXT_DIM), 1);
     sp_draw_warning_hand(c, t->p, a, top + 66);
     ui_action_hold(c, t->hold_btn, TR(SP_HOLD_TO_RUN), UI_ACTION_AVAILABLE,

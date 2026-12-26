@@ -8394,9 +8394,9 @@ UI_TEXT(SP_TWO_STAGE, 0,
 UI_TEXT(SP_ONE_STAGE, 10,
     "ONE-STAGE",
     "EINSTUFIG")
-UI_TEXT(SP_UNVERIFIED_ALL, 0,
-    "No profiles are verified. No stick run has been recorded.",
-    "Kein Profil ist geprüft. Kein Stick-Lauf ist aufgezeichnet.")
+UI_TEXT(SP_FROM_MANUAL_ALL, 0,
+    "The profiles follow the manuals. Beep times are defaults.",
+    "Die Profile folgen den Handbüchern. Pieptonzeiten: Vorgaben.")
 UI_TEXT(SP_WHY_STOP, 96,
     "STOP was pressed.",
     "STOP wurde gedrückt.")
@@ -8746,9 +8746,9 @@ UI_TEXT(SP_DEFAULT_MARK, 0,
 UI_TEXT(SP_PICK_VALUE, 146,
     "Choose a value to change. KEEP leaves it unchanged.",
     "Wähle einen Wert zum Ändern. BEHALTEN lässt ihn unverändert.")
-UI_TEXT(SP_UNVERIFIED, 0,
-    "This profile has not been verified.",
-    "Dieses Profil ist noch nicht geprüft.")
+UI_TEXT(SP_FROM_MANUAL, 0,
+    "This profile follows the manual.",
+    "Dieses Profil folgt dem Handbuch.")
 UI_TEXT(SP_RUN_N, 0,
     "RUN %u",
     "START %u")
@@ -8815,9 +8815,9 @@ UI_TEXT(SP_WARN_SUPPLY, 96,
 UI_TEXT(SP_WARN_SUPPLY_N, 0,
     "SUPPLY %u.%02uV  %u.%02uA   %u CHANGES",
     "NETZTEIL %u.%02uV  %u.%02uA   %u ÄNDERUNGEN")
-UI_TEXT(SP_WARN_UNVERIFIED, 0,
-    "This profile is unverified. All beep times are defaults.",
-    "Dieses Profil ist ungeprüft. Alle Pieptonzeiten sind Vorgaben.")
+UI_TEXT(SP_WARN_FROM_MANUAL, 0,
+    "This profile follows the manual. All beep times are defaults.",
+    "Profil nach Handbuch. Alle Pieptonzeiten sind Vorgaben.")
 UI_TEXT(SP_HOLD_TO_RUN, 0,
     "HOLD 2s: RUN",
     "2s HALTEN: STARTEN")

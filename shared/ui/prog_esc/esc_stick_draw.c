@@ -376,7 +376,7 @@ static DRAWER void sp_draw_list(gfx_canvas_t *c)
         ui_textkey_render(&t->tk, c);
         return;
     }
-    gfx_text(c, SP_ROW_X, SP_FOOT_Y, TR(SP_UNVERIFIED_ALL), SP_FONT,
+    gfx_text(c, SP_ROW_X, SP_FOOT_Y, TR(SP_FROM_MANUAL_ALL), SP_FONT,
              ui_theme_color(UI_C_TEXT_FAINT), 1);
     gfx_text_in(c, (gfx_rect_t){ (int16_t)(W - SP_ROW_X - SP_COUNT_W),
                                  SP_FOOT_Y, SP_COUNT_W, 20 },
@@ -722,7 +722,7 @@ static DRAWER void sp_draw_items(gfx_canvas_t *c)
                 ui_theme_color(UI_C_WARN));
     } else {
         sp_note(c, PAD + 12, W - PAD - 12,
-                (picked == 0u) ? TR(SP_PICK_VALUE) : TR(SP_UNVERIFIED),
+                (picked == 0u) ? TR(SP_PICK_VALUE) : TR(SP_FROM_MANUAL),
                 ui_theme_color(UI_C_TEXT_FAINT));
     }
     char run[32];

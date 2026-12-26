@@ -56,7 +56,7 @@ Die Profilseite listet die Menüpunkte. Jeder beginnt mit BEHALTEN und bleibt da
 
 Die rechte Spalte enthält ÄNDERN, den angezeigten Bereich und die Blättertasten `^` und `v`. Dazu kommen gegebenenfalls MANUELLER EINGRIFF NÖTIG, Menüart, Netzteilspannung und Strom für den Lauf, Einstiegszeit sowie Werte und Vorgabe des gewählten Punkts. Nennt das Profil gemessene Pieptonlängen, zeigt sie auch PIEPTON MIN, LANG und PAUSE MIN mit "(Profil)": Der Lauf nimmt sie statt der Einstellungen. Die obere Karte eines Laufs zeigt PIEPTON MIN und LANG bei jedem Lauf, mit "(Profil)" oder "(Einstellung)". START zeigt die Anzahl gewählter Werte.
 
-Die Fußleiste lautet `[ESC STICK] [START n] [OPTIONEN]`; während eines Laufs steht in der Mitte ABBRECHEN, danach OK. Ein Hinweis über der Fußleiste sagt, warum START nicht starten kann, oder dass das Profil nicht geprüft ist.
+Die Fußleiste lautet `[ESC STICK] [START n] [OPTIONEN]`; während eines Laufs steht in der Mitte ABBRECHEN, danach OK. Ein Hinweis über der Fußleiste sagt, warum START nicht starten kann, oder dass das Profil dem Handbuch folgt.
 
 OPTIONEN öffnet die Liste mit den Netzteileinstellungen und den Pieptonzeiten. Es nimmt einen Druck bei SAFE und ohne laufenden Lauf an; ein Schalten auf ARMED unter der offenen Liste schließt sie.
 

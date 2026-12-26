@@ -56,7 +56,7 @@ A profile page lists its menu items, initially set to KEEP so they remain unchan
 
 The right column contains CHANGE, the visible item range and the `^` and `v` scroll buttons. It also shows MANUAL INTERVENTION REQUIRED when applicable, the menu type, run voltage and current, entry time, and the selected item's values and default. Where the profile states measured beep lengths, it also shows BEEP MIN, LONG and GAP MIN marked "(profile)": the run uses them instead of the settings. The run's top card shows BEEP MIN and LONG for every run, marked "(profile)" or "(setting)". RUN shows how many values you have selected.
 
-The footer reads `[ESC STICK] [RUN n] [OPTIONS]`; during a run the middle reads ABORT, after it OK. A note above the footer says why RUN cannot start, or that the profile is not verified.
+The footer reads `[ESC STICK] [RUN n] [OPTIONS]`; during a run the middle reads ABORT, after it OK. A note above the footer says why RUN cannot start, or that the profile follows the manual.
 
 OPTIONS opens the list of the supply settings and the beep timings. It takes a press on a SAFE bench with no run under way; an arm under the open list closes it.
 
