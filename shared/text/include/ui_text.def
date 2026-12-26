@@ -195,8 +195,8 @@ UI_TEXT(BH_LINK_UP, 0,
     "The IOmcu is responding on the CAN bus. The screens control its outputs and show its readings. The panel requests data every 50ms. If the IOmcu stops responding while ARMED, the bench switches to SAFE.",
     "Der IOmcu antwortet am CAN-Bus. Die Seiten steuern seine Ausgänge und zeigen seine Messwerte. Das Panel fragt alle 50ms Daten ab. Antwortet der IOmcu bei ARMED nicht mehr, schaltet der Prüfstand auf SAFE.")
 UI_TEXT(BH_NO_LINK, 0,
-    "No IOmcu is responding. The panel tries once a second. The screens show simulated data, and the IOmcu outputs stay off. Check the IOmcu's power supply and CAN cable. A different major protocol version also causes NO LINK. Install firmware from the same release on both boards.",
-    "Kein IOmcu antwortet. Das Panel versucht es einmal pro Sekunde. Die Seiten zeigen simulierte Daten. Die Ausgänge des IOmcu bleiben aus. Prüfe seine Versorgung und das CAN-Kabel. Eine andere Hauptversion des Protokolls führt ebenfalls zu KEINE VERBINDUNG. Installiere auf beiden Platinen Firmware aus demselben Release.")
+    "Check the IOmcu's power supply and the CAN cable. Install firmware from one release on both boards: another major protocol version gives NO LINK too. The screens show simulated data, and the IOmcu outputs stay off.",
+    "Prüfe die Versorgung des IOmcu und das CAN-Kabel. Installiere auf beiden Platinen Firmware aus einem Release: Eine andere Hauptversion des Protokolls führt ebenfalls zu KEINE VERBINDUNG. Die Seiten zeigen simulierte Daten, und die Ausgänge des IOmcu bleiben aus.")
 UI_TEXT(BH_MODE_BENCH, 0,
     "The IOmcu is responding. The screens control its outputs and show its data. If it stops responding, the mode changes to SIM.",
     "Der IOmcu antwortet. Die Seiten steuern seine Ausgänge und zeigen seine Daten. Antwortet er nicht mehr, wechselt der Modus zu SIM.")
