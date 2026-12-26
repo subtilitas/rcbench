@@ -393,8 +393,10 @@ int log_batch_number(const char *name);
  * a run does (log_name_number()), so LIMIT044.TXT, a limit run's only file,
  * ranks ahead of MOTOR043.CSV.  An operator opening a log is almost always
  * after a recent one, and a run is the only entry whose age is known.
- * A plane's batches (log_batch_number()) follow the runs, the latest first,
- * and everything else follows them by name, case folded.
+ * A plane's batches (log_batch_number()) follow the runs, the latest first.
+ * The runs of a servo's folder (servo_run_parse()) follow them, one kind after
+ * the other in servo_kind_t order, as each kind counts by itself, and the
+ * later run of a kind first.  Everything else follows by name, case folded.
  *
  * The order is strict: zero only for one name, compared with case folded
  * (log_name_case_cmp()).  Two names with one number, a run and its report

@@ -151,6 +151,40 @@ TEST_CASE(renamed_files_are_listed_and_compared)
     done();
 }
 
+/* A servo's folder: the runs of the reference's kind alone, the latest first,
+ * and a run log a person renamed. */
+TEST_CASE(a_servos_folder_offers_its_kind_newest_first)
+{
+    static const char *const k_want[] = {
+        "limit run_010.csv", "limit run_002.csv", "MYTEST.CSV",
+    };
+    make_card();
+    card_add("limit run_002.csv", g_b);
+    card_add("limit run_009.csv", g_a);
+    card_add("limit run_010.csv", g_c);
+    card_add("MYTEST.CSV", g_d);
+    card_add("rudder auto_011.csv", g_ruddr_a);
+    card_add("automatic test_012.csv", g_a);
+    card_add("servo run_013.csv", g_a);
+    for (int i = 0; i < g_n; ++i) {
+        if (log_name_number(g_card[i].name) >= 0) {
+            g_card[i].gone = true;      /* a servo's folder has none of them */
+        }
+    }
+    open_name("limit run_009.csv");
+    open_panel();
+    tap(LV_CMP_ROW_CX, LV_CMP_ROW_CY(1));
+    draw();
+    for (int i = 0; i < (int)(sizeof(k_want) / sizeof(k_want[0])); ++i) {
+        CHECK_EQ(pick_index(k_want[i]), 1 + i);     /* after NONE */
+    }
+    CHECK_EQ(log_compare_pick_count(), 4);
+    tap_pick(1);
+    CHECK_STR_EQ(log_compare_name(1), "limit run_010.csv");
+    done();
+    CHECK_EQ(log_compare_files(), 2);
+}
+
 /* A comparison has one cursor on the reference's rows and the whole range:
  * - + FIT A|B take no press, the readout under the plot is the comparison's
  * line, and the knob steps the cursor as < and > do. */
@@ -315,6 +349,7 @@ int main(void)
     RUN(set_voltages_0v1_apart_are_not_marked);
     RUN(a_bench_named_supply_run_is_listed_and_compared);
     RUN(renamed_files_are_listed_and_compared);
+    RUN(a_servos_folder_offers_its_kind_newest_first);
     RUN(a_comparison_has_one_cursor_the_knob_moves);
     RUN(the_knob_scrolls_table_before_the_comparison);
     RUN(a_comparison_draws_no_event_lines);

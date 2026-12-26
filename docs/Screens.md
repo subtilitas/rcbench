@@ -4788,7 +4788,8 @@ of 720px with rows of 56px, 7 at a time, scrolled by a drag:
 - NEWER FILES, when the folder holds a page of 48 entries before this one;
 - the files of the page whose name names the reference's kind (LIMITnnn,
   RUDDRnnn, ATESTnnn, SERVOnnn or BENCHnnn, MOTORnnn or ESCnnn, SUPPLnnn
-  or BENCHnnn; a BENCHnnn of firmware 0.21.0 and older is a SERVO or a
+  or BENCHnnn; in a servo's folder `limit run_nnn`, `rudder auto_nnn`,
+  `automatic test_nnn` or `servo run_nnn`; a BENCHnnn of firmware 0.21.0 and older is a SERVO or a
   SUPPLY run, which its header tells apart when it loads) and the CSV
   files whose name no kind knows (a run log renamed on a computer or in
   FILES, such as `MYTEST.CSV`; its header decides at load, and a file of
@@ -5074,8 +5075,10 @@ asks first. UP, the home tag or another tab leave the folder. DELETE removes a
 batch's file and is not offered for `plane.csv` or a folder.
 
 LOGS loads 48 entries per page from a folder of up to 999 runs. Numbered
-runs and reports come first, highest number first, followed by external
-files sorted by name. Within each page, the newest numbered run is on top.
+runs and reports come first, highest number first, then the runs of a
+servo's folder, kind by kind (`limit run`, `rudder auto`, `automatic test`,
+`servo run`), each kind's highest number first, followed by other files
+sorted by name. Within each page, the newest numbered run is on top.
 
 "Newest" refers to the filename number. Dates depend on the panel clock,
 which starts unset after power-on and is set by NTP (Network Time Protocol)

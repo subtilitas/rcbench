@@ -6,6 +6,7 @@
  */
 
 #include "log_name.h"
+#include "servo_name.h"
 
 #include <ctype.h>
 #include <stdbool.h>
@@ -410,6 +411,21 @@ int log_name_rank(const char *a, const char *b)
     const int bb = log_batch_number(b);
     if (ba != bb) {
         return bb - ba;         /* a batch, the later one, ahead of the rest */
+    }
+    /* A servo's folder counts each kind of run by itself: the kinds one
+     * after the other, the later run of a kind first. */
+    servo_kind_t ka = SERVO_KIND_COUNT;
+    servo_kind_t kb = SERVO_KIND_COUNT;
+    const int sa = servo_run_parse(a, &ka, NULL);
+    const int sb = servo_run_parse(b, &kb, NULL);
+    if (sa >= 0 && sb >= 0 && ka == kb && sa != sb) {
+        return sb - sa;
+    }
+    if (sa >= 0 && sb >= 0 && ka != kb) {
+        return (int)ka - (int)kb;
+    }
+    if ((sa >= 0) != (sb >= 0)) {
+        return (sa >= 0) ? -1 : 1;
     }
     return log_name_case_cmp(a, b);
 }

@@ -5187,7 +5187,8 @@ Zeilen von 56px, 7 auf einmal, durch Ziehen verschoben:
   Einträgen hat;
 - die Dateien der Seite, deren Name die Art der Referenz nennt (LIMITnnn,
   RUDDRnnn, ATESTnnn, SERVOnnn oder BENCHnnn, MOTORnnn oder ESCnnn,
-  SUPPLnnn oder BENCHnnn; ein BENCHnnn von Firmware 0.21.0 und älter ist
+  SUPPLnnn oder BENCHnnn; im Ordner eines Servos `limit run_nnn`,
+  `rudder auto_nnn`, `automatic test_nnn` oder `servo run_nnn`; ein BENCHnnn von Firmware 0.21.0 und älter ist
   ein SERVO- oder ein SUPPLY-Lauf, was sein Kopf beim Laden unterscheidet)
   und die CSV-Dateien, deren Name keine Art kennt (ein Lauf, der am Computer
   oder in FILES umbenannt wurde, etwa `MYTEST.CSV`; sein Kopf entscheidet
@@ -5503,7 +5504,9 @@ andere Registerkarte verlassen den Ordner. LÖSCHEN entfernt die Datei einer Ser
 
 LOGS lädt 48 Einträge pro Seite aus einem Ordner mit bis zu 999 Läufen.
 Zuerst stehen nummerierte Läufe und Berichte, höchste Nummer zuerst,
-danach andere Dateien nach Namen. Innerhalb einer Seite steht der neueste
+dann die Läufe im Ordner eines Servos nach ihrer Art (`limit run`,
+`rudder auto`, `automatic test`, `servo run`), je Art die höchste Nummer
+zuerst, danach andere Dateien nach Namen. Innerhalb einer Seite steht der neueste
 nummerierte Lauf oben.
 
 „Neuester“ bezieht sich auf die Nummer im Dateinamen. Das Datum hängt von

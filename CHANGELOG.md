@@ -6,6 +6,8 @@ history is in git.
 
 ## Unreleased
 
+- LOGS lists the runs of a servo's folder with the highest number of each kind first, and COMPARE offers the
+  runs of the open file's kind alone. It listed the oldest first, and files it then refused.
 - The bind question and the help of SETUP > WIRELESS say that a bind is saved by itself once the bench is
   SAFE. They asked for a save nobody has to make.
 - A servo test whose report found its name taken on the card says so and what to do, in place of
