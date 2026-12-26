@@ -19,11 +19,9 @@ static uint32_t stamp(uint32_t now_ms)
 
 void link_outage_begin(link_outage_t *o, uint32_t now_ms)
 {
-    uint32_t n = (uint32_t)atomic_load(&o->number) + 1u;
-    if (n == 0u) {
-        n = 1u;                         /* 0 is "none" */
-    }
-    atomic_store(&o->number, n);
+    const uint32_t last = (uint32_t)atomic_load(&o->number);
+    /* 0 is "none". */
+    atomic_store(&o->number, last == UINT32_MAX ? 1u : last + 1u);
     atomic_store(&o->since_ms, stamp(now_ms));
 }
 
