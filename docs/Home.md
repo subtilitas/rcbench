@@ -22,6 +22,7 @@ something does not work: [Problems and solutions](Problems.md).
 | Task | Page |
 | --- | --- |
 | Choose and wire the bench components | [Bench configurator](https://subtilitas.github.io/rcbench/) (web page: parts list, shopping list with manufacturer pages and web search links, wiring diagram and pin-to-pin table for the selected setup) |
+| Order boards that have a listing on Amazon.de | [Parts on Amazon.de](AmazonParts.md) (affiliate links, advertising) |
 | Set up the bench from release files without an instrument | [Quick start](FirstRun.md#quick-start-from-the-release-assets) |
 | Write the firmware of a release to the boards in the browser | [Web flasher](https://subtilitas.github.io/rcbench/flash/) (web page, Chrome or Edge on a desktop computer) |
 | Flash both boards and measure the bench at its first power-up | [First run on hardware](FirstRun.md) |
