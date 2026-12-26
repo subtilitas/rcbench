@@ -487,6 +487,59 @@ TEST_CASE(the_source_list_opens_while_safe_and_its_rows_are_taps)
     CHECK_EQ(next().kind, SRVN_REQ_NONE);
 }
 
+/** @brief A tap at panel x @p x on row @p k of the 9, @p y0 and @p pitch
+ *         the rows' top and pitch, body px. */
+static void tap_row(int x, int k, int y0, int pitch)
+{
+    tap(x, UI_BAND_H + y0 + k * pitch + pitch / 2);
+    ui_router_tick(DT);
+}
+
+/* PASS: the whole row opens the source list, from CH to FRAMES and in the
+ * gap under it.  CHANNELS: its left end does, to the source tag's right
+ * edge, and the rest opens the channel, as before. */
+TEST_CASE(a_row_takes_the_source_tap_beside_its_tag)
+{
+    srv_view_t v;
+    node(&v, false);
+    open(&v);
+    static const int k_pass_x[] = { 12, 30, 135, 400, 1010 };
+    for (size_t i = 0; i < sizeof(k_pass_x) / sizeof(k_pass_x[0]); ++i) {
+        tap_part(SRVN_P_TAB, SRVN_TAB_PASS);
+        tap_row(k_pass_x[i], 6, 120, 29);
+        CHECK_EQ(srvn_screen_list(), 6);
+        CHECK_EQ(srvn_screen_channel(), -1);
+        tap(1000, UI_BAND_H + 420);
+        CHECK_EQ(srvn_screen_list(), -1);
+    }
+    tap_part(SRVN_P_TAB, SRVN_TAB_CHANNELS);
+    tap_row(12, 3, 120, 35);
+    CHECK_EQ(srvn_screen_list(), 3);
+    tap(1000, UI_BAND_H + 420);
+    tap_row(208, 3, 120, 35);
+    CHECK_EQ(srvn_screen_list(), 3);
+    tap(1000, UI_BAND_H + 420);
+    tap_row(212, 3, 120, 35);
+    CHECK_EQ(srvn_screen_list(), -1);
+    CHECK_EQ(srvn_screen_channel(), 3);
+    CHECK_EQ(next().kind, SRVN_REQ_NONE);
+}
+
+/* The tabs take a press from the body's first row to the rail strip. */
+TEST_CASE(the_tabs_take_a_press_on_48px)
+{
+    srv_view_t v;
+    node(&v, false);
+    open(&v);
+    const gfx_rect_t r = srvn_part_rect(SRVN_P_TAB, SRVN_TAB_POWER);
+    tap(r.x + 20, UI_BAND_H);
+    ui_router_tick(DT);
+    CHECK_EQ(srvn_screen_tab(), SRVN_TAB_POWER);
+    tap(srvn_part_rect(SRVN_P_TAB, SRVN_TAB_PASS).x + 20, UI_BAND_H + 47);
+    ui_router_tick(DT);
+    CHECK_EQ(srvn_screen_tab(), SRVN_TAB_PASS);
+}
+
 TEST_CASE(a_source_while_armed_is_refused_with_its_reason)
 {
     srv_view_t v;
@@ -913,7 +966,7 @@ static const struct { srvn_part_t p; int n; } k_parts[] = {
     { SRVN_P_CH_SRC, 1 }, { SRVN_P_ROW, 9 }, { SRVN_P_LIST, SRVN_LIST_ROWS },
 };
 
-TEST_CASE(every_part_lies_in_the_body_and_the_buttons_are_a_finger_tall)
+TEST_CASE(every_part_lies_in_the_body)
 {
     srv_view_t v;
     node(&v, false);
@@ -925,15 +978,37 @@ TEST_CASE(every_part_lies_in_the_body_and_the_buttons_are_a_finger_tall)
             CHECK(r.x >= 0 && r.x + r.w <= UI_PANEL_W);
             const bool foot = k_parts[i].p == SRVN_P_ARM;
             CHECK(foot || r.y + r.h <= UI_FOOTER_FLOOR);
-            const srvn_part_t p = k_parts[i].p;
-            const bool row = p == SRVN_P_ROW || p == SRVN_P_SRC || p == SRVN_P_TAB
-                             || p == SRVN_P_CH_SRC;
-            if (!row && r.h < UI_TAP_MIN) {
-                T_FAIL("part %d/%d is %dpx tall", (int)p, k, r.h);
-            }
         }
     }
     CHECK(srvn_part_rect(SRVN_P_ROW, 9).w == 0);
+}
+
+/* The parts lower than a finger, UI_TAP_MIN, and what they have: rows of 9
+ * channels (docs/Screens.md, "Touch targets").  A new one fails. */
+TEST_CASE(only_the_listed_parts_are_under_48px)
+{
+    static const struct { srvn_part_t p; int h; } k_low[] = {
+        { SRVN_P_ROW, 35 }, { SRVN_P_SRC, 29 }, { SRVN_P_T_ROW, 30 },
+        { SRVN_P_T_LIST, 26 }, { SRVN_P_B_ROW, 27 },
+    };
+    srv_view_t v;
+    node(&v, false);
+    open(&v);
+    for (int t = 0; t < SRVN_TABS; ++t) {
+        tap_part(SRVN_P_TAB, t);
+        for (int p = SRVN_P_TAB; p < SRVN_P_COUNT; ++p) {
+            for (int k = 0; k < 9; ++k) {
+                const gfx_rect_t r = srvn_part_rect((srvn_part_t)p, k);
+                int least = UI_TAP_MIN;
+                for (size_t i = 0; i < sizeof(k_low) / sizeof(k_low[0]); ++i) {
+                    least = k_low[i].p == (srvn_part_t)p ? k_low[i].h : least;
+                }
+                if (r.w > 0 && (r.h < least || r.w < UI_TAP_MIN)) {
+                    T_FAIL("tab %d: part %d/%d is %d x %dpx", t, p, k, r.w, r.h);
+                }
+            }
+        }
+    }
 }
 
 TEST_CASE(no_two_parts_of_a_view_overlap)
@@ -997,6 +1072,9 @@ int main(void)
     RUN(a_set_point_out_is_followed_across_leaving_and_reopening);
     RUN(a_raise_with_the_rail_off_goes_at_once);
     RUN(the_source_list_opens_while_safe_and_its_rows_are_taps);
+    RUN(a_row_takes_the_source_tap_beside_its_tag);
+    RUN(the_tabs_take_a_press_on_48px);
+    RUN(only_the_listed_parts_are_under_48px);
     RUN(a_source_while_armed_is_refused_with_its_reason);
     RUN(a_refusal_shows_as_a_notice_and_a_trip_as_an_alert);
     RUN(the_queue_keeps_an_off_when_full);
@@ -1010,7 +1088,7 @@ int main(void)
     RUN(leaving_after_an_arm_not_yet_answered_sends_safe);
     RUN(the_traces_place_samples_by_age_at_either_stream_rate);
     RUN(the_traces_start_again_when_the_node_goes);
-    RUN(every_part_lies_in_the_body_and_the_buttons_are_a_finger_tall);
+    RUN(every_part_lies_in_the_body);
     RUN(no_two_parts_of_a_view_overlap);
     return test_summary("srvn_screen");
 }

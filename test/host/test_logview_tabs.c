@@ -294,6 +294,11 @@ TEST_CASE(the_tabs_stand_root_user_bench_from_the_left)
     CHECK(gfx_pixel_get(&s_c, TAB_EDGE(0), TAB_Y) != on);
     CHECK(gfx_pixel_get(&s_c, TAB_EDGE(1), TAB_Y) != on);
 
+    /* Their row is 48px tall, y 52 to 99, 4px more than they are drawn. */
+    tap(LV_TAB_CX(1), 52);
+    CHECK_EQ(log_viewer_tab(), LOG_TAB_USER);
+    tap(LV_TAB_CX(2), 99);
+    CHECK_EQ(log_viewer_tab(), LOG_TAB_BENCH);
     tap(LV_TAB_CX(0), TAB_Y);
     CHECK_EQ(log_viewer_tab(), LOG_TAB_ROOT);
     CHECK_STR_EQ(g_fc.dir, CARD_ROOT);

@@ -132,6 +132,9 @@ _Static_assert(PROG5V_Y + LINE_H <= CTL_Y + CTL_H - 4,
 #define TAB_X     (LEFT_X + INNER)        /**< PLOT | TABLE, px. */
 #define TAB_Y     (UP_Y + TITLE_H + 6)    /**< Their top: y 82. */
 #define TAB_H     40                      /**< Their height, px. */
+/** @brief What takes their press: 48px, from 2px under the card's title to
+ *         the legend. */
+#define TAB_HIT   gfx_rect_make(TAB_X, LEG_Y - UI_TAP_MIN, TAB_W, UI_TAP_MIN)
 #define TAB_W     200                     /**< The row: two of 100px. */
 #define LEG_Y     (TAB_Y + TAB_H + 4)     /**< The legend, px. */
 #define LEG_H     20                      /**< Its height, px. */
@@ -147,6 +150,8 @@ _Static_assert(PROG5V_Y + LINE_H <= CTL_Y + CTL_H - 4,
 #define P5_W      (LEFT_X + LEFT_W - INNER - P5_X)
 _Static_assert(P5_W >= PROG5V_BOX_MIN_W, "the PROG 5V box fits the head");
 _Static_assert(P5_Y >= UP_Y + TITLE_H, "the PROG 5V box is under the title");
+_Static_assert(LEG_Y - UI_TAP_MIN >= UP_Y + TITLE_H,
+               "the tabs' press is under the title");
 #define PLOT_X    (LEFT_X + INNER)        /**< The plot's left edge, px. */
 #define PLOT_W    (LEFT_W - 2 * INNER)    /**< Its width: 600px. */
 #define PLOT_Y    (LEG_Y + LEG_H + 4)     /**< Its top, px. */

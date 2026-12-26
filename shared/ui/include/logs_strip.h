@@ -29,6 +29,7 @@ extern "C" {
  * @brief The strip's row in the body: 1002 x 40px at (11, 5), two tabs of
  *        499px, the trough 3px round it, y 2 to 48.  It spans the screen, so
  *        it does not read as one row with LOGS' folder tabs of 110px under it.
+ *        A press counts on 48px, y 0 to 48.
  */
 #define LOGS_STRIP_X 11
 #define LOGS_STRIP_Y 5    /**< Its top. */
@@ -45,7 +46,8 @@ extern "C" {
 void logs_strip_render(gfx_canvas_t *c, ui_screen_id_t here);
 
 /**
- * @brief Where the tab of screen @p id lies, in the body's coordinates.
+ * @brief What takes the press of screen @p id's tab, in the body's
+ *        coordinates.
  * @param id SCREEN_LOGS or SCREEN_FILES.
  * @return The tab's rect; empty for another screen.
  */

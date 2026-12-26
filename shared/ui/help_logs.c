@@ -57,7 +57,8 @@ static void browse_page(int i, ui_help_page_t *p)
 {
     if (i == 0) {
         p->title = TX_HG_LOG_TITLE_LIST;
-        (void)ui_help_add(p, TR(HG_LOG_TABS_NAME), TX_HG_LOG_TABS, BR_TABS);
+        (void)ui_help_add(p, TR(HG_LOG_TABS_NAME), TX_HG_LOG_TABS,
+                          BR_TABS_HIT);
         if (s.scroll < s.n_files) {
             (void)ui_help_add(p, TR(HG_SET_ROW_NAME), TX_HG_LOG_ROW,
                               gfx_rect_make(BR_ROW_X, BR_LIST_Y + 30,
@@ -160,7 +161,7 @@ static void plot_page(int i, ui_help_page_t *p)
             (void)ui_help_add(p, TR(LOG_QUANTITY), TX_HG_LOG_CMP_QTY, LC_QTY);
             if (lt_tabs_on()) {
                 (void)ui_help_add_at(p, TR(HG_LOG_GT_NAME),
-                                     TX_HG_LOG_TABLE_TABS, LT_TABS_HIT,
+                                     TX_HG_LOG_TABLE_TABS, lt_tabs_tap(),
                                      UI_HELP_AT_RIGHT);
             }
         }
@@ -189,7 +190,7 @@ static void plot_page(int i, ui_help_page_t *p)
             /* The badge inside the row's right end, clear of the
              * legend's chip under the tabs. */
             (void)ui_help_add_at(p, TR(HG_LOG_GT_NAME), TX_HG_LOG_TABLE_TABS,
-                                 LT_TABS_HIT, UI_HELP_AT_RIGHT);
+                                 lt_tabs_tap(), UI_HELP_AT_RIGHT);
         }
         if (lg_on() && lg.tabbed) {
             (void)ui_help_add(p, TR(HG_LOG_PICTURE_NAME), TX_HG_LOG_GRAPH_TABS,

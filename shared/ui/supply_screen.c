@@ -447,6 +447,7 @@ static void reset(void)
     sup_list_reset();
     ui_tabs_init_text(&s.tabs, k_tab_labels, SUPPLY_PANE_COUNT,
                       (gfx_rect_t){ TAB_X, TAB_Y, TAB_W, TAB_H });
+    ui_tabs_reach(&s.tabs, TAB_HIT.y, TAB_HIT.h);
     /* Where the panel's model starts, so a screen and its model agree before
      * anything has been set. */
     s.cv = 6.0f;

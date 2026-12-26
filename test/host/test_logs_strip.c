@@ -212,6 +212,46 @@ TEST_CASE(each_tab_opens_its_screen_and_the_selected_tab_does_nothing)
     CHECK_EQ(ui_router_navigations(), nav);
 }
 
+/* Tabs drawn lower than a finger take their press on ui_tabs_reach()'s rows;
+ * the strip's own do on y 0 to 48. */
+TEST_CASE(tabs_take_their_press_on_the_rows_given)
+{
+    ui_tabs_t t;
+    static const char *const labels[] = { "PLOT", "TABLE", "RAW" };
+    ui_tabs_init(&t, labels, 3, (gfx_rect_t){ 10, 10, 400, 30 });
+    t.selected = 2;
+    /* The rows that take the press reach over the tabs' own 30px: 4 to 52,
+     * no row more, and the drawing stays. */
+    const gfx_rect_t drawn = t.rect[0];
+    ui_tabs_reach(&t, 4, 48);
+    CHECK_EQ(t.rect[0].h, drawn.h);
+    CHECK_EQ(ui_tabs_tap_rect(&t, 1).y, 4);
+    CHECK_EQ(ui_tabs_tap_rect(&t, 1).h, 48);
+    CHECK_EQ(ui_tabs_tap_rect(&t, 1).x, t.rect[1].x);
+    CHECK_EQ(ui_tabs_tap_rect(&t, 3).w, 0);
+    CHECK_EQ(ui_tabs_tap_rect(&t, -1).w, 0);
+    CHECK_EQ(ui_tabs_tap_rect(NULL, 0).w, 0);
+    static const struct { int16_t y; int sel; } k_y[] = {
+        { 3, 2 }, { 4, 0 }, { 52, 0 }, { 51, 1 },
+    };
+    static const int k_tab[] = { 0, 0, 1, 1 };
+    for (size_t i = 0; i < sizeof(k_y) / sizeof(k_y[0]); ++i) {
+        touch_event_t e = { .type = TOUCH_EVENT_DOWN,
+                            .point = { .id = 1, .strength = 1 } };
+        e.point.x = (int16_t)(t.rect[k_tab[i]].x + 5);
+        e.point.y = k_y[i].y;
+        (void)ui_tabs_event(&t, &e);
+        e.type = TOUCH_EVENT_UP;
+        (void)ui_tabs_event(&t, &e);
+        CHECK_EQ(t.selected, k_y[i].sel);
+    }
+    ui_tabs_reach(NULL, 0, 48);
+    ui_tabs_reach(&t, 0, 0);
+    CHECK_EQ(ui_tabs_tap_rect(&t, 0).h, drawn.h);
+    CHECK_EQ(logs_strip_tab_rect(SCREEN_FILES).y, 0);
+    CHECK_EQ(logs_strip_tab_rect(SCREEN_FILES).h, 48);
+}
+
 TEST_CASE(the_home_tag_of_each_tab_goes_to_the_menu_whichever_opened_it)
 {
     const ui_screen_id_t screens[] = { SCREEN_LOGS, SCREEN_FILES };
@@ -680,6 +720,7 @@ TEST_CASE(the_wifi_button_label_fits_in_both_languages)
 int main(void)
 {
     RUN(each_tab_opens_its_screen_and_the_selected_tab_does_nothing);
+    RUN(tabs_take_their_press_on_the_rows_given);
     RUN(the_home_tag_of_each_tab_goes_to_the_menu_whichever_opened_it);
     RUN(a_press_that_slid_off_lifted_for_the_finger_or_cancelled_is_no_tab);
     RUN(each_screen_drops_a_press_on_the_strip_when_events_are_lost);

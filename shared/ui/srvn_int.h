@@ -29,6 +29,7 @@
 #define SN_TAB_Y   4    /**< the tabs' top, px */
 #define SN_TAB_W   140  /**< a tab's width, px: 7 fill the row */
 #define SN_TAB_H   40   /**< their height, px */
+#define SN_TAB_TAP 48   /**< what takes a tab's press, px, from the body's top */
 #define SN_TAB_GAP 4    /**< between two tabs, px */
 #define SN_STRIP_Y 48   /**< the rail strip's top, px */
 #define SN_STRIP_H 48   /**< its height, px: the RAIL button's */

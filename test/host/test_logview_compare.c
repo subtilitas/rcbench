@@ -78,6 +78,15 @@ TEST_CASE(two_three_and_four_files_share_one_scale)
     const log_data_t *d = log_viewer_data();
     REQUIRE(d != NULL);
     CHECK_STR_EQ(d->field[log_compare_quantity()].name, "current");
+    /* The fourth chip stands under GRAPH and TABLE and keeps its press: 12px
+     * down it, the row that is the tabs' with fewer files. */
+    tap(LV_GR_CHIP_CX(3), 40);
+    draw();
+    CHECK(log_compare_off(3));
+    CHECK(!log_table_shown());
+    tap(LV_GR_CHIP_CX(3), 40);
+    draw();
+    CHECK(!log_compare_off(3));
     /* One scale: 0A on the foot (the pad stops at zero), the highest
      * current, file 4's 0.35A and its rows, under the top. */
     CHECK_EQ(log_compare_y_px(0.0f), PLOT_Y1);

@@ -364,15 +364,26 @@ void lt_cancel(void)
     }
 }
 
+gfx_rect_t lt_tabs_tap(void)
+{
+    gfx_rect_t r = LT_TABS_HIT;
+    /* The fourth slot's chip, or RUDDR's own two tabs in it, keep the press
+     * they have; the table draws no chips. */
+    if (!lt_shown() && (lc_shown() ? lc_slot_pressed(3) : lg_slot_pressed(3))) {
+        r.h = CHIP_Y;
+    }
+    return r;
+}
+
 bool lt_event(const touch_event_t *e)
 {
     if (!lt_tabs_on() || !lt.tabs_init) {
         return false;
     }
-    /* A press on the summary row's right end is a press on the tab under
-     * it: the row is 28px tall, the tabs 20px inside it. */
+    /* A press round the tabs is a press on the tab in its column: they are
+     * 20px tall, what takes their press 48px or 28px. */
     touch_event_t t = *e;
-    const gfx_rect_t hit = LT_TABS_HIT;
+    const gfx_rect_t hit = lt_tabs_tap();
     const bool on_tabs = gfx_rect_contains(hit, e->point.x, e->point.y);
     if (on_tabs) {
         t.point.y = (int16_t)(LT_TABS.y + LT_TABS.h / 2);
