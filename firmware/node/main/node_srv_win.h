@@ -52,6 +52,10 @@ extern "C" {
 /** @brief Operations waiting for the `srv` task. */
 #define NSW_FIFO 8u
 
+/** @brief Packets a refused THROTTLE stays named in before an operation that
+ *         ended after it takes its place. */
+#define NSW_THR_KEEP 3u
+
 /** @brief One operation waiting. */
 typedef struct {
     uint8_t  op;  /**< RCNODE_OP_SRV_SETMV, _SOURCE, _PEAKS or _TRIP */
@@ -74,6 +78,12 @@ typedef struct {
     uint8_t  op;        /**< the last */
     uint8_t  op_res;    /**< its RCNODE_SOR_* */
     uint8_t  op_why;    /**< its RCNODE_SOY_* or NACK code */
+    uint8_t  keep;      /**< packets the refused THROTTLE named is still
+                             owed; 0 for none */
+    bool     next;      /**< an operation ended meanwhile: next_* name it */
+    uint8_t  next_op;   /**< it, named once keep is 0 */
+    uint8_t  next_res;  /**< its RCNODE_SOR_* */
+    uint8_t  next_why;  /**< its RCNODE_SOY_* or NACK code */
     nsw_op_t fifo[NSW_FIFO]; /**< waiting, oldest first */
     uint8_t  n;         /**< in fifo */
     uint32_t cmd_late;  /**< the last CMD older than a STOP; 0 none */
@@ -173,6 +183,12 @@ bool nsw_waits(nsw_t *w, const node_srv_view_t *v);
 
 /**
  * @brief An operation ended: op_seq moves on and the packet names it.
+ *
+ * The packet names one operation, the last.  A refused THROTTLE is the
+ * panel's only word that its motor stands at 0, so it stays named for
+ * NSW_THR_KEEP (3) packets: another operation that ends meanwhile, the last
+ * of them, is named after them.  A newer verdict on the THROTTLE takes its
+ * place at once.
  * @param w   The state; NULL does nothing.
  * @param op  RCNODE_OP_SRV_*.
  * @param res RCNODE_SOR_*.

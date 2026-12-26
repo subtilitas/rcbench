@@ -34,6 +34,18 @@ void nsw_init(nsw_t *w)
     }
 }
 
+/**
+ * @brief Name the operation that waited behind a refused THROTTLE.
+ * @param w The state; nothing happens while the refusal is owed a packet.
+ */
+static void name_next(nsw_t *w)
+{
+    if (w->keep == 0u && w->next) {
+        w->next = false;
+        nsw_end(w, w->next_op, w->next_res, w->next_why);
+    }
+}
+
 void nsw_link_end(nsw_t *w)
 {
     if (w == NULL) {
@@ -42,6 +54,9 @@ void nsw_link_end(nsw_t *w)
     w->steps = 0u;
     w->ka_have = false;
     w->n = 0u;
+    /* No packet names the refusal on this link any more. */
+    w->keep = 0u;
+    name_next(w);
 }
 
 void nsw_winrep(nsw_t *w, uint8_t steps)
@@ -71,10 +86,32 @@ void nsw_end(nsw_t *w, uint8_t op, uint8_t res, uint8_t why)
     if (w == NULL) {
         return;
     }
+    if (w->keep != 0u && op != RCNODE_OP_SRV_THR) {
+        w->next = true;
+        w->next_op = op;
+        w->next_res = res;
+        w->next_why = why;
+        return;
+    }
     ++w->op_seq;
     w->op = op;
     w->op_res = res;
     w->op_why = why;
+    w->keep = op == RCNODE_OP_SRV_THR && res == RCNODE_SOR_REFUSED
+                  ? (uint8_t)NSW_THR_KEEP : (uint8_t)0u;
+}
+
+/**
+ * @brief A packet went: the refused THROTTLE it named is owed one less, and
+ *        the operation that waited behind the last one is named.
+ * @param w The state.
+ */
+static void keep_sent(nsw_t *w)
+{
+    if (w->keep != 0u) {
+        --w->keep;
+    }
+    name_next(w);
 }
 
 bool nsw_push(nsw_t *w, uint8_t op, uint8_t a, uint16_t b)
@@ -293,6 +330,7 @@ void nsw_sent(nsw_t *w, const rcnode_srv_win_t *p)
         return;
     }
     ++w->num;
+    keep_sent(w);
     w->swin_seen = (p->flags & RCNODE_SWF_SENSE) != 0u;
     w->swin = p->swin;
 }

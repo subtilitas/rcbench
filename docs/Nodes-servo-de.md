@@ -690,6 +690,12 @@ offen. Jedes AUS geht ohne das Tor.
 | SRV_PEAKS 0x02 | das Tor, PASS | der Grund des Tors; NO PASS 8 | PASS_STAT RESET 1 |
 | SRV_CMD | das Tor; CHAN_CFG und CHAN_CFG_HI gelesen; ein CMD jünger als 150ms, wenn es an der Reihe ist | der Grund des Tors; NO BENCH 9: kein Kanal davon ist SOURCE BENCH mit einem gebundenen Slot, der kein Gas ist; STALE 10 | CHANNELS oder CHANNELS_HI, der erste Kanal des Slots, ein Link-Frame für bis zu 4 benachbarte Register |
 
+Ein abgelehntes SRV_THR bleibt für 3 Pakete die genannte Operation, bei 1
+Schritt 150ms. Von den Operationen, die inzwischen enden, wird die letzte
+danach genannt, unter dem nächsten op_seq; ein neueres Urteil über SRV_THR
+wird sofort genannt. Die erste Ablehnung jedes Laufs wird genannt, auch wenn
+der Lauf davor mit derselben endete.
+
 Die Gründe des Tors: NO PANEL 1, STOP 2, NO IOMCU 3, OFF OWED 4. Der IOmcu
 nimmt SOURCE nur im Zustand SAFE: ein SOURCE OFF im Zustand ARMED erreicht
 ihn und wird dort abgelehnt (op_res NACK, BUSY). Auf einem IOmcu ohne PASS

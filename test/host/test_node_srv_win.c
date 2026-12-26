@@ -433,6 +433,74 @@ TEST_CASE(the_window_packet_holds_the_view)
     CHECK((p.flags & RCNODE_SWF_REPEAT) == 0u);
 }
 
+/** One packet filled and sent; what it names. */
+static rcnode_srv_win_t packet(nsw_t *w)
+{
+    node_srv_view_t v;
+    rcnode_srv_win_t p;
+    view(&v);
+    memset(&p, 0, sizeof p);
+    nsw_fill_win(&v, w, 1000u, &p);
+    nsw_sent(w, &p);
+    return p;
+}
+
+/* A refused THROTTLE is the panel's only word that its motor stands at 0:
+ * an operation that ends in the same pass does not cover it. */
+TEST_CASE(a_refused_throttle_stays_named_for_three_packets)
+{
+    nsw_t w;
+    nsw_init(&w);
+    nsw_end(&w, RCNODE_OP_SRV_THR, RCNODE_SOR_REFUSED, RCNODE_SOY_THR_FIRST);
+    nsw_end(&w, RCNODE_OP_SRV_SOURCE, RCNODE_SOR_TAKEN, 0u);
+    nsw_end(&w, RCNODE_OP_SRV_SETMV, RCNODE_SOR_REFUSED, RCNODE_SOY_HOLD);
+    const uint8_t seq = w.op_seq;
+    for (unsigned i = 0u; i < NSW_THR_KEEP; ++i) {
+        const rcnode_srv_win_t p = packet(&w);
+        CHECK_EQ(p.op, RCNODE_OP_SRV_THR);
+        CHECK_EQ(p.op_res, RCNODE_SOR_REFUSED);
+        CHECK_EQ(p.op_why, RCNODE_SOY_THR_FIRST);
+        CHECK_EQ(p.op_seq, seq);
+    }
+    /* The last of those that waited, under a number of its own. */
+    rcnode_srv_win_t p = packet(&w);
+    CHECK_EQ(p.op, RCNODE_OP_SRV_SETMV);
+    CHECK_EQ(p.op_why, RCNODE_SOY_HOLD);
+    CHECK_EQ(p.op_seq, (uint8_t)(seq + 1u));
+    p = packet(&w);
+    CHECK_EQ(p.op_seq, (uint8_t)(seq + 1u));
+}
+
+TEST_CASE(a_newer_verdict_on_the_throttle_is_named_at_once)
+{
+    nsw_t w;
+    nsw_init(&w);
+    nsw_end(&w, RCNODE_OP_SRV_THR, RCNODE_SOR_REFUSED, RCNODE_SOY_THR_FIRST);
+    (void)packet(&w);
+    nsw_end(&w, RCNODE_OP_SRV_THR, RCNODE_SOR_TAKEN, 0u);
+    CHECK_EQ(packet(&w).op_res, RCNODE_SOR_TAKEN);
+    /* A throttle taken is owed nothing: the next operation at once. */
+    nsw_end(&w, RCNODE_OP_SRV_SOURCE, RCNODE_SOR_TAKEN, 0u);
+    CHECK_EQ(packet(&w).op, RCNODE_OP_SRV_SOURCE);
+    /* And without a refused throttle nothing waits. */
+    nsw_init(&w);
+    nsw_end(&w, RCNODE_OP_SRV_SETMV, RCNODE_SOR_REFUSED, RCNODE_SOY_HOLD);
+    nsw_end(&w, RCNODE_OP_SRV_SOURCE, RCNODE_SOR_TAKEN, 0u);
+    CHECK_EQ(packet(&w).op, RCNODE_OP_SRV_SOURCE);
+}
+
+TEST_CASE(a_refused_throttle_ends_with_its_link)
+{
+    nsw_t w;
+    nsw_init(&w);
+    nsw_end(&w, RCNODE_OP_SRV_THR, RCNODE_SOR_REFUSED, RCNODE_SOY_THR_FIRST);
+    nsw_end(&w, RCNODE_OP_SRV_SOURCE, RCNODE_SOR_TAKEN, 0u);
+    nsw_link_end(&w);
+    CHECK_EQ(packet(&w).op, RCNODE_OP_SRV_SOURCE);
+    nsw_end(&w, RCNODE_OP_SRV_SETMV, RCNODE_SOR_TAKEN, 0u);
+    CHECK_EQ(packet(&w).op, RCNODE_OP_SRV_SETMV);
+}
+
 TEST_CASE(nothing_of_the_iomcu_before_identity_or_while_lost)
 {
     node_srv_view_t v;
@@ -768,6 +836,9 @@ int main(void)
     RUN(a_cmd_waits_for_both_chan_cfg_pages);
     RUN(a_source_after_an_untaken_one_waits_for_pass);
     RUN(the_window_packet_holds_the_view);
+    RUN(a_refused_throttle_stays_named_for_three_packets);
+    RUN(a_newer_verdict_on_the_throttle_is_named_at_once);
+    RUN(a_refused_throttle_ends_with_its_link);
     RUN(nothing_of_the_iomcu_before_identity_or_while_lost);
     RUN(board_4_before_4_46_sends_the_commanded_pulse_while_armed);
     RUN(the_queue_holds_eight_and_ends_the_ninth);
