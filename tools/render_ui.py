@@ -2107,7 +2107,8 @@ OVERLAY_VIEWS = {"plane-batch-near", "plane-batch-near-going",
                  "files-edit-unsaved", "files-edit-revert",
                  "files-edit-open", "files-edit-changed", "files-edit-see25",
                  "files-edit-see50", "printer-driver",
-                 "plane-new-target", "plane-edit-port", "plane-edit-saved",
+                 "plane-new-target", "plane-edit-port", "plane-rbmod-port",
+                 "plane-edit-saved",
                  "plane-edit-select", "plane-edit-keypad"} | {
     name for name in (*SCREENS, *FIT_ONLY) if name.startswith("band-")}
 
