@@ -438,7 +438,7 @@ static int sp_casecmp(const char *a, const char *b)
 
 bool sp_model_runs(const esc_profile_t *p, int model)
 {
-    char buf[40];
+    char buf[128];
     return sp_model_why(p, model, buf, sizeof(buf)) == NULL;
 }
 

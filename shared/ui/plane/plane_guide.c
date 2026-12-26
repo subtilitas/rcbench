@@ -223,7 +223,7 @@ static void page_step(ui_help_page_t *p)
             }
         }
         if (low >= 0) {
-            char buf[8];
+            char buf[32];
             item(p, pb_label(PLANE_C_AGAIN, low, buf, sizeof(buf)),
                  TX_HG_PB_END, PLANE_C_AGAIN, low);
         }

@@ -626,7 +626,7 @@ static int draw_figures(gfx_canvas_t *c, int y)
         y += 46;
         if (pb_way_now()->known) {
             const unsigned low = pb_way_now()->at_1000us;
-            char a[16], b[16];
+            char a[32], b[32];
             (void)snprintf(buf, sizeof(buf), TR(PB_ENDS_GO),
                            (unsigned)pb_profile(plane_ctl_batch()->pulses)
                                .min_us,
@@ -784,7 +784,7 @@ static void draw_by_hand(gfx_canvas_t *c)
              : pb.b.side ? ""
                          : TR(PB_SIDE_HOW), UI_TEXT);
     for (int i = 1; plug && i <= (int)pb.b.ports; ++i) {
-        char buf[8];
+        char buf[32];
         const plane_key_t who = pb.b.at[i - 1];
         const gfx_rect_t r = pl_rect(PLANE_C_PLUG, i);
         ui_button_font(c, r, pb_label(PLANE_C_PLUG, i, buf, sizeof(buf)),

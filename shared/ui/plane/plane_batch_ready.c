@@ -398,7 +398,7 @@ static void way_row(void)
         return;
     }
     const servo_run_profile_t f = pb_profile(plane_ctl_batch()->pulses);
-    char buf[16];
+    char buf[32];
     (void)snprintf(r->value, sizeof(r->value), "%uus: %s", (unsigned)f.min_us,
                    pb_label(PLANE_C_WAY, l->at_1000us, buf, sizeof(buf)));
 }
