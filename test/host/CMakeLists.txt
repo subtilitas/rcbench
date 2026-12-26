@@ -1258,7 +1258,15 @@ rcbench_suite(plane_batch_hitec)
 rcbench_suite(plane_batch_guard)
 rcbench_suite(plane_bench_pulse)
 rcbench_suite(plane_stop_fingers)
+# Three tests of plane_batch_fault_rauto take a third of the faults each: in
+# one, the coverage build is close to the time limit of a test.
 rcbench_suite(plane_batch_fault_rauto)
+foreach(share 1 2)
+    add_test(NAME plane_batch_fault_rauto_${share}
+             COMMAND test_plane_batch_fault_rauto ${share})
+    set_tests_properties(plane_batch_fault_rauto_${share} PROPERTIES
+        WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}")
+endforeach()
 rcbench_suite(plane_batch_fault_limit)
 foreach(t servo_run_row servo_node_line plane_batch_hitec plane_batch_guard plane_bench_pulse plane_stop_fingers plane_batch_run plane_batch_end plane_batch_fine plane_batch_ways plane_batch_axis plane_batch_sum plane_sum_page plane_batch_fault_rauto
           plane_batch_fault_limit)
