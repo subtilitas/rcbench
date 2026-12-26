@@ -902,8 +902,8 @@ SERVO NODE's, LOGS' and FILES', and PLOT and TABLE on SUPPLY. These are lower:
 | Control | Height | Why |
 | --- | --- | --- |
 | the READY rows of SERVO | 30px | up to 10 rows; a miss opens a neighbour's list and drives nothing |
-| the rows of SERVO NODE's CHANNELS, PASS, TEST and BUS | 35, 29, 32 and 29px | 9 channels at once; on PASS the whole row opens the source list, on CHANNELS its left end does and the rest opens the channel |
-| GRAPH and TABLE on a run's graph with 4 chips | 28px | the fourth chip stands under them; with fewer chips and on the table they take 48px |
+| the rows of SERVO NODE's CHANNELS, PASS, TEST and BUS | 35, 29, 32 and 29px | 9 channels at once; on PASS a row opens the source list from its left end to x 262, the left edge of that list, so a second tap picks nothing in it; on CHANNELS the source tag does and the rest of the row opens the channel |
+| GRAPH and TABLE of a run with 4 chips, on the graph and on the table | 28px | the fourth chip stands under them on the graph; with fewer chips they take 48px |
 | the band's chips and "?" | 44px | the band is 56px tall |
 | the rows of LOGS and FILES, the chips of a graph | 44px | 5 files and 4 chips at once |
 | SERVO's speed row, PLOT, TABLE and BALANCE and RENAME LOG on MOTOR & ESC | 40px | the card's height |

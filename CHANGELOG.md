@@ -25,7 +25,7 @@ history is in git.
   where it read BACK, and STAY for a PLANE result not saved; COMPARE's panel closes with CLOSE in place of DONE.
   BACK of the ESC wire and YGE pages stands at the top left, as on ESC STICK; it stood at the top right
   ([Leaving a page](docs/Screens.md#leaving-a-page)).
-- Larger touch targets: on SERVO NODE's PASS the whole row opens the source list, on CHANNELS its left end; the
+- Larger touch targets: on SERVO NODE's PASS a row opens the source list from its left end to the list's edge; the
   tabs of SERVO NODE, LOGS, FILES and SUPPLY and GRAPH and TABLE of a run take a press on 48px. They took it on 28 to
   40px ([Touch targets](docs/Screens.md#touch-targets)).
 - HITEC on a module names the port in the state line as in the line above it, `GPIO 13 PROG PORT 1`. It read

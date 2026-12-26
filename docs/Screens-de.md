@@ -972,8 +972,8 @@ TABELLE auf SUPPLY. Diese sind niedriger:
 | Bedienelement | Höhe | Grund |
 | --- | --- | --- |
 | die BEREIT-Zeilen von SERVO | 30px | bis zu 10 Zeilen; daneben getippt öffnet sich die Liste der Nachbarzeile, nichts wird angesteuert |
-| die Zeilen von KANÄLE, PASS, TEST und BUS auf SERVO MODUL | 35, 29, 32 und 29px | 9 Kanäle zugleich; auf PASS öffnet die ganze Zeile die Quellenliste, auf KANÄLE ihr linkes Ende, und der Rest öffnet den Kanal |
-| GRAFIK und TABELLE über der Grafik eines Laufs mit 4 Chips | 28px | der vierte Chip steht darunter; mit weniger Chips und auf der Tabelle nehmen sie 48px |
+| die Zeilen von KANÄLE, PASS, TEST und BUS auf SERVO MODUL | 35, 29, 32 und 29px | 9 Kanäle zugleich; auf PASS öffnet eine Zeile die Quellenliste von ihrem linken Ende bis x 262, der linken Kante dieser Liste; ein zweites Tippen wählt darin also nichts. Auf KANÄLE öffnet sie die Quelle, der Rest der Zeile den Kanal |
+| GRAFIK und TABELLE eines Laufs mit 4 Chips, auf der Grafik und auf der Tabelle | 28px | der vierte Chip steht auf der Grafik darunter; mit weniger Chips nehmen sie 48px |
 | die Chips im Band und "?" | 44px | das Band ist 56px hoch |
 | die Zeilen von LOGS und FILES, die Chips einer Grafik | 44px | 5 Dateien und 4 Chips zugleich |
 | die Tempozeile von SERVO, GRAFIK, TABELLE und AUSWUCHTEN und LOG UMBENENNEN auf MOTOR & ESC | 40px | die Höhe des Felds |

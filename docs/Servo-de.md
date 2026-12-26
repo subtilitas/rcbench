@@ -3288,8 +3288,8 @@ letzten 500ms `NOCH NICHTS VOM MODUL: SCHALTE ES EIN`.
 | SPITZE | der höchste Fenster-Höchstwert seit SPITZEN NULLEN oder dem Start des Stroms |
 | SPANN. | die mittlere Spannung des Ports im Fenster |
 
-Ein Tippen auf eine Zeile öffnet ihre Kanalansicht. Ein Tippen auf ihr
-linkes Ende, von CH bis zur Quelle, öffnet bei SAFE die Liste: OFF, PASS-THROUGH, BENCH und ALLE 9:
+Ein Tippen auf eine Zeile öffnet ihre Kanalansicht. Ein Tippen auf
+ihre Quelle öffnet bei SAFE die Liste: OFF, PASS-THROUGH, BENCH und ALLE 9:
 PASS-THROUGH. Eine Quelle wechselt mit einem Tippen: das Modul treibt vor
 ARM keinen Ausgang. Bei ARMED zeigt ein Tippen
 `QUELLE ÄNDERN NUR BEI SAFE: TIPPE ERST AUF SAFE MODUL`.
@@ -3320,7 +3320,7 @@ Eingänge und der Zustand der Erfassung.
 
 | Bedienelement | Geste | Wirkung |
 | --- | --- | --- |
-| eine Zeile, an jeder Stelle | Tippen, nur bei SAFE | die Quellenliste |
+| eine Zeile, von CH bis x 262 | Tippen, nur bei SAFE | die Quellenliste; sie öffnet rechts vom Finger |
 | ALLE PASS-THROUGH, ALLE BENCH | Tippen, nur bei SAFE | ein SRV_SOURCE für alle 9 |
 | ZÄHLER NULLEN | Tippen | SRV_PEAKS 0x02: VERPASST, FRAMES und GLITCHES des IOmcu |
 

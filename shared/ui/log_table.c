@@ -368,8 +368,9 @@ gfx_rect_t lt_tabs_tap(void)
 {
     gfx_rect_t r = LT_TABS_HIT;
     /* The fourth slot's chip, or RUDDR's own two tabs in it, keep the press
-     * they have; the table draws no chips. */
-    if (!lt_shown() && (lc_shown() ? lc_slot_pressed(3) : lg_slot_pressed(3))) {
+     * they have.  On the table as well, which draws none: GRAPH brings them
+     * back under the finger that tapped it. */
+    if ((lc_shown() ? lc_slot_pressed(3) : lg_slot_pressed(3))) {
         r.h = CHIP_Y;
     }
     return r;

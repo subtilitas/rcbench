@@ -3089,8 +3089,8 @@ of the last 500ms `NOTHING FROM THE NODE YET: SWITCH IT ON`.
 | PEAK | the highest window maximum since RESET PEAKS or the stream's start |
 | VOLT | the port's mean voltage in the window |
 
-A tap on a row opens its channel view. A tap on its left end, from CH to the
-source tag, opens the source list while the node is SAFE: OFF, PASS-THROUGH, BENCH, and ALL 9:
+A tap on a row opens its channel view. A tap on its source tag opens the
+source list while the node is SAFE: OFF, PASS-THROUGH, BENCH, and ALL 9:
 PASS-THROUGH. A source change is a tap: the node drives no output before
 ARM. While the node is ARMED a tap says `SOURCE CHANGES ON SAFE ONLY: TAP SAFE NODE FIRST`.
 
@@ -3120,7 +3120,7 @@ capture, a stall, a lapped ring, no capture).
 
 | Control | Gesture | Does |
 | --- | --- | --- |
-| a row, anywhere | tap, SAFE only | the source list |
+| a row, from CH to x 262 | tap, SAFE only | the source list, which opens right of the tap |
 | ALL PASS-THROUGH, ALL BENCH | tap, SAFE only | one SRV_SOURCE for all 9 |
 | RESET COUNTS | tap | SRV_PEAKS 0x02: the IOmcu's MISSED, FRAMES and GLITCHES |
 

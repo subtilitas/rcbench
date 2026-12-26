@@ -495,34 +495,62 @@ static void tap_row(int x, int k, int y0, int pitch)
     ui_router_tick(DT);
 }
 
-/* PASS: the whole row opens the source list, from CH to FRAMES and in the
- * gap under it.  CHANNELS: its left end does, to the source tag's right
- * edge, and the rest opens the channel, as before. */
+/* PASS: a row opens the source list from CH to the list's left edge and in
+ * the gap under it; a second tap at the same place picks nothing in the
+ * list.  Right of it the row takes nothing.  CHANNELS: the source tag opens
+ * the list, the channel's number and the rest of the row the channel. */
 TEST_CASE(a_row_takes_the_source_tap_beside_its_tag)
+{
+    static const struct { int tab, x, y0, pitch; bool list, chan; } k[] = {
+        { SRVN_TAB_PASS, 8, 120, 29, true, false },
+        { SRVN_TAB_PASS, 30, 120, 29, true, false },
+        { SRVN_TAB_PASS, 135, 120, 29, true, false },
+        { SRVN_TAB_PASS, 261, 120, 29, true, false },
+        { SRVN_TAB_PASS, 262, 120, 29, false, false },
+        { SRVN_TAB_PASS, 400, 120, 29, false, false },
+        { SRVN_TAB_PASS, 700, 120, 29, false, false },
+        { SRVN_TAB_PASS, 1010, 120, 29, false, false },
+        { SRVN_TAB_CHANNELS, 8, 120, 35, false, true },
+        { SRVN_TAB_CHANNELS, 59, 120, 35, false, true },
+        { SRVN_TAB_CHANNELS, 60, 120, 35, true, false },
+        { SRVN_TAB_CHANNELS, 209, 120, 35, true, false },
+        { SRVN_TAB_CHANNELS, 210, 120, 35, false, true },
+        { SRVN_TAB_CHANNELS, 700, 120, 35, false, true },
+        { SRVN_TAB_CHANNELS, 1010, 120, 35, false, true },
+    };
+    srv_view_t v;
+    for (size_t i = 0; i < sizeof(k) / sizeof(k[0]); ++i) {
+        for (int row = 0; row < 9; ++row) {
+            node(&v, false);
+            open(&v);
+            tap_part(SRVN_P_TAB, k[i].tab);
+            tap_row(k[i].x, row, k[i].y0, k[i].pitch);
+            CHECK_EQ(srvn_screen_list(), k[i].list ? row : -1);
+            CHECK_EQ(srvn_screen_channel(), k[i].chan ? row : -1);
+            tap_row(k[i].x, row, k[i].y0, k[i].pitch);  /* and again */
+            CHECK_EQ(next().kind, SRVN_REQ_NONE);
+        }
+    }
+}
+
+/* What a tap opens stands clear of the control that opened it: the source
+ * list of its row's target on PASS and CHANNELS and of the channel view's
+ * tag. */
+TEST_CASE(the_source_list_opens_beside_the_finger)
 {
     srv_view_t v;
     node(&v, false);
     open(&v);
-    static const int k_pass_x[] = { 12, 30, 135, 400, 1010 };
-    for (size_t i = 0; i < sizeof(k_pass_x) / sizeof(k_pass_x[0]); ++i) {
-        tap_part(SRVN_P_TAB, SRVN_TAB_PASS);
-        tap_row(k_pass_x[i], 6, 120, 29);
-        CHECK_EQ(srvn_screen_list(), 6);
-        CHECK_EQ(srvn_screen_channel(), -1);
-        tap(1000, UI_BAND_H + 420);
-        CHECK_EQ(srvn_screen_list(), -1);
+    const gfx_rect_t l = srvn_part_rect(SRVN_P_LIST, 0);
+    for (int tab = SRVN_TAB_CHANNELS; tab <= SRVN_TAB_PASS; ++tab) {
+        tap_part(SRVN_P_TAB, tab);
+        for (int row = 0; row < 9; ++row) {
+            const gfx_rect_t r = srvn_part_rect(SRVN_P_SRC, row);
+            CHECK(r.x + r.w <= l.x);
+        }
     }
-    tap_part(SRVN_P_TAB, SRVN_TAB_CHANNELS);
-    tap_row(12, 3, 120, 35);
-    CHECK_EQ(srvn_screen_list(), 3);
-    tap(1000, UI_BAND_H + 420);
-    tap_row(208, 3, 120, 35);
-    CHECK_EQ(srvn_screen_list(), 3);
-    tap(1000, UI_BAND_H + 420);
-    tap_row(212, 3, 120, 35);
-    CHECK_EQ(srvn_screen_list(), -1);
-    CHECK_EQ(srvn_screen_channel(), 3);
-    CHECK_EQ(next().kind, SRVN_REQ_NONE);
+    const gfx_rect_t c = srvn_part_rect(SRVN_P_CH_SRC, 0);
+    CHECK(c.x + c.w <= l.x);
 }
 
 /* The tabs take a press from the body's first row to the rail strip. */
@@ -1073,6 +1101,7 @@ int main(void)
     RUN(a_raise_with_the_rail_off_goes_at_once);
     RUN(the_source_list_opens_while_safe_and_its_rows_are_taps);
     RUN(a_row_takes_the_source_tap_beside_its_tag);
+    RUN(the_source_list_opens_beside_the_finger);
     RUN(the_tabs_take_a_press_on_48px);
     RUN(only_the_listed_parts_are_under_48px);
     RUN(a_source_while_armed_is_refused_with_its_reason);

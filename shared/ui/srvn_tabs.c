@@ -649,13 +649,13 @@ gfx_rect_t srvn_part_rect(srvn_part_t p, int k)
         if (k < 0 || k >= (int)RCNODE_SRV_CH) {
             return gfx_rect_make(0, 0, 0, 0);
         }
-        /* PASS: the whole row, no other control stands in it.  CHANNELS:
-         * the row from its left end to the PORT column; the rest of it
-         * opens the channel, which has the source too. */
+        /* PASS: the row up to the left edge of the list it opens, so that a
+         * second tap picks nothing in it.  CHANNELS: the tag's column; the
+         * rest of the row opens the channel, which has the source too. */
         return sn.tab == SRVN_TAB_PASS
-            ? gfx_rect_make(SN_X0, SN_ROW_Y + k * SN_PROW_P, SN_X1 - SN_X0, SN_PROW_P)
-            : gfx_rect_make(SN_X0, SN_ROW_Y + k * SN_ROW_P,
-                            SN_SRC_X + SN_SRC_W - SN_X0, SN_ROW_P);
+            ? gfx_rect_make(SN_X0, SN_ROW_Y + k * SN_PROW_P, SN_LIST_X - SN_X0,
+                            SN_PROW_P)
+            : gfx_rect_make(SN_SRC_X, SN_ROW_Y + k * SN_ROW_P, SN_SRC_W, SN_ROW_P);
     case SRVN_P_LIST:
         return (k >= 0 && k < SRVN_LIST_ROWS)
             ? gfx_rect_make(SN_LIST_X + 8, SN_LIST_Y + SN_LIST_HEAD + k * SN_LIST_RP,
