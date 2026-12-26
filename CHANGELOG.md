@@ -6,6 +6,8 @@ history is in git.
 
 ## Unreleased
 
+- `STOP is latched` goes from the band with the reset of the STOP, and no other alert goes in its place. An alert of the card
+  or of the C6 that came at the same moment was taken back instead, and one of two refusals close together stayed.
 - The link-lost screen opens for every new outage. When the IOmcu answered at the moment the screen opened and the link
   went again within 50ms, the new outage opened none.
 - ESC wire and YGE: ABORT ends every other press with it. With `BY HAND`, a finger held on `POWER IS ON` while another

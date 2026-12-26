@@ -991,7 +991,7 @@ static void arm_refused_say(cmd_verdict_t v, const char *line)
     case CMD_HELD:
         /* A pressed STOP stands: its reset releases it, not an arm, and
          * takes this alert back.  The latch stays as it is. */
-        s_stop_alert = control_alert_kept(TR(ALERT_STOP_HELD));
+        control_alert_keep(&s_stop_alert, TR(ALERT_STOP_HELD));
         break;
     case CMD_MOVED:
         /* Pressed for another output than SERVO's target is now: nothing
@@ -1059,7 +1059,7 @@ static __attribute__((noinline)) void arm_overtaken_say(
 {
     const ui_text_id_t say = cmd_say_arm(v, f, after);
     if (say == TX_ALERT_STOP_HELD) {
-        s_stop_alert = control_alert_kept(ui_tr(say));
+        control_alert_keep(&s_stop_alert, ui_tr(say));
     } else if (say != TX_COUNT) {
         control_alert(ui_tr(say));
     }

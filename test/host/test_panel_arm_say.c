@@ -22,11 +22,13 @@
 #include "panel_cmd.h"
 #include "panel_control.h"
 #include "panel_link.h"
+#include "panel_stop.h"
 #include "panel_supply.h"
 #include "panel_touch.h"
 #include "servo_node_target.h"
 #include "settings.h"
 #include "telemetry_sim.h"
+#include "ui_alert_slot.h"
 #include "ui_text.h"
 
 const link_port_t k_port = { 0 };
@@ -92,6 +94,16 @@ static void hit(hit_t h)
     case HIT_NOTHING:
     default:
         break;
+    }
+}
+
+/** @brief Another task's alert, posted as the lock is given back. */
+static bool g_other;
+void panel_stub_given(void)
+{
+    if (g_other) {
+        g_other = false;
+        (void)ui_alert_slot_post(&s_snap.alert, "C6 LINK");
     }
 }
 
@@ -192,8 +204,32 @@ TEST_CASE(an_arm_whose_target_moved_says_so_once)
     g_names_target = false;
 }
 
+/* The render loop posts an alert of its own the moment the STOP's is in the
+ * slot: the number kept is the STOP's, and the reset takes back that one and
+ * leaves the other. */
+TEST_CASE(a_stops_alert_is_kept_by_its_own_number)
+{
+    static const panel_cmd_kind_t k_kind[] = { PANEL_CMD_MOTOR,
+                                               PANEL_CMD_SERVO };
+    for (size_t k = 0u; k < 2u; ++k) {
+        for (int late = 0; late < 2; ++late) {
+            const uint32_t was = s_snap.alert.posted;
+            g_other = true;
+            CHECK(arm(k_kind[k], late ? HIT_NOTHING : HIT_PRESS,
+                      late ? HIT_PRESS : HIT_NOTHING));
+            CHECK(!g_other);
+            CHECK_EQ(s_snap.alert.posted, was + 2u);
+            CHECK_EQ(s_stop_alert, was + 1u);
+            CHECK(ui_alert_slot_withdraw_over(&s_snap.alert, &s_stop_alert,
+                                              false));
+            CHECK_STR_EQ(said(), "C6 LINK");
+        }
+    }
+}
+
 int main(void)
 {
+    RUN(a_stops_alert_is_kept_by_its_own_number);
     RUN(what_overtook_an_arm_has_its_word_or_leaves_the_alert);
     RUN(an_arm_whose_target_moved_says_so_once);
     return test_summary("panel_arm_say");

@@ -396,7 +396,7 @@ bool poles_service(void)
     memset(&pr, 0, sizeof(pr));
     if (!control_write_poles(&pr)) {
         if (pr.op == LINK_OP_NACK) {
-            s_poles_alert_gen = control_alert_numbered(TR(ALERT_POLES));
+            control_alert_keep(&s_poles_alert_gen, TR(ALERT_POLES));
             return false;
         }
         atomic_store(&s_poles_owed, true);
@@ -447,7 +447,7 @@ static endpoints_outcome_t endpoints_pay(uint16_t lo, uint16_t hi)
         /* Idle pulse and Full pulse overlap in their ranges (800 to 1600 and
          * 1400 to 2400us), so the pair can be inverted while it is being
          * edited.  Said, and the far end keeps the last pair it took. */
-        s_pulse_alert_gen = control_alert_numbered(TR(ALERT_PULSE_ORDER));
+        control_alert_keep(&s_pulse_alert_gen, TR(ALERT_PULSE_ORDER));
         return ENDPOINTS_ORDER;
     }
     if (memcmp(cfg, ccr.regs, sizeof(cfg)) == 0) {
@@ -459,7 +459,7 @@ static endpoints_outcome_t endpoints_pay(uint16_t lo, uint16_t hi)
         return ENDPOINTS_NO_ANSWER;
     }
     if (reply.op != LINK_OP_ACK) {
-        s_pulse_alert_gen = control_alert_numbered(TR(ALERT_PULSE_REFUSED));
+        control_alert_keep(&s_pulse_alert_gen, TR(ALERT_PULSE_REFUSED));
         return ENDPOINTS_WRITE_REFUSED;
     }
     /* The acknowledgement carries what the far end stored. */

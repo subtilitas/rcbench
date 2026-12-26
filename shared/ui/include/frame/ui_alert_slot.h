@@ -4,7 +4,7 @@
  *        it took from it.
  *
  * The control task never calls the router (ui_screen.h): it posts an alert
- * into a slot, and the render loop takes it into the band once a frame.
+ * into a slot, as the logger task does, and the render loop takes it into the band once a frame.
  * The slot holds one alert; a later one replaces it.  Every alert posted is
  * numbered, so the control task can tell an alert shown from one replaced
  * before a frame took it, and can take back one whose cause is over:
@@ -62,6 +62,21 @@ uint32_t ui_alert_slot_post(ui_alert_slot_t *s, const char *text);
  * @param number its number; 0 does nothing
  */
 void ui_alert_slot_withdraw(ui_alert_slot_t *s, uint32_t number);
+
+/**
+ * @brief Post @p text for a caller that takes it back once its cause is over,
+ *        and keep its number.  An alert the caller still keeps is taken back
+ *        first: the new one stands for its cause, and the older one, already
+ *        in the band, would outlast it when both are over before a frame.
+ *        Any task may post into the slot, so the number is this post's, taken
+ *        under the slot's lock, and not the slot's last one read afterwards.
+ * @param s      the slot
+ * @param text   the alert, cut to UI_ALERT_MAX - 1 bytes
+ * @param number the caller's record: the number of the alert it keeps, 0 for
+ *               none; takes the new one
+ */
+void ui_alert_slot_post_kept(ui_alert_slot_t *s, const char *text,
+                             uint32_t *number);
 
 /**
  * @brief Take back alert @p *number once its cause is over, and forget it:

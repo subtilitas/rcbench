@@ -207,6 +207,8 @@ static void map_alerts(void)
     }
     s_map_alert_gen = control_alert_numbered(line);
     if (ev == SENSE_MAP_LINK_EV_REFUSED || ev == SENSE_MAP_LINK_EV_DARK) {
+        /* An earlier one the band may still show goes with this one. */
+        control_alert_withdraw(s_map_setup_gen);
         s_map_setup_gen  = s_map_alert_gen;
         s_map_setup_ev   = ev;
         s_map_setup_part = part;
