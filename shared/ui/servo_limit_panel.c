@@ -307,12 +307,11 @@ static void lim_cfg(servo_limrun_cfg_t *c)
 }
 
 /**
- * @brief What the run asked for, done the way a finger does it here.  False when
- * the programmer refused a step: the run has ended and asks again.
+ * @brief What the run asked for, done the way a finger does it here.  False
+ * when the programmer refused a step or the PD mini's feed was refused: the
+ * run has ended and asks again.
  * @param d What the run's step asks for.
- * @return true when the step was taken; false when a step was refused (the
- *         programmer, or the PD mini's feed): the run has ended and asks
- *         again
+ * @return true when every step asked was taken; false when one was refused
  */
 static bool lim_apply(const servo_limrun_do_t *d)
 {
