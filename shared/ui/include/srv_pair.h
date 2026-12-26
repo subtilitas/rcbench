@@ -149,6 +149,16 @@ ui_text_id_t srv_pair_err_text_why(pair_err_t err, uint8_t why);
  */
 ui_text_id_t srv_pair_why_text_arm(pair_why_t why, uint8_t arm_why);
 
+/**
+ * @brief The band's line for a stop the panel's own IOmcu made
+ *        (arming_stop_from_far_end()).
+ * @param node_live A servo node is ARMED or its card waits
+ *                  (srv_pair_node_live()): bench_pair_arm() refuses while
+ *                  that stop is latched, and STOP's reset lifts it.
+ * @return The text; without a node the next local ARM lifts the latch.
+ */
+ui_text_id_t srv_pair_far_stop_text(bool node_live);
+
 /** @brief The node errors the panel counts, by their source. */
 typedef struct {
     uint32_t tunnel;   /**< the page tunnel's (rio_errors()) */

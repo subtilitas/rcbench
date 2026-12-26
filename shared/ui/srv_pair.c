@@ -202,6 +202,11 @@ void srv_pair_own(srv_node_t *c, srv_pair_seen_t *seen, const pair_act_t *act,
     seen->accept = c->accept_asks;
 }
 
+ui_text_id_t srv_pair_far_stop_text(bool node_live)
+{
+    return node_live ? TX_ALERT_COPRO_DISARMED_NODE : TX_ALERT_COPRO_DISARMED;
+}
+
 bool srv_pair_node_live(const pair_node_t *node, uint8_t pair_st)
 {
     if (node == NULL) {

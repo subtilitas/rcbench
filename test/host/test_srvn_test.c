@@ -492,7 +492,7 @@ TEST_CASE(a_view_with_no_window_for_300ms_ends_the_run)
 
 TEST_CASE(stop_link_trip_and_leaving_armed_end_the_run_with_every_off)
 {
-    CHECK_STR_EQ(snt_end_text(SNT_END_CMD), "NO COMMANDS TAKEN: MOVE IT CLOSER, PRESS STOP, HOLD 2s");
+    CHECK_STR_EQ(snt_end_text(SNT_END_CMD), "NO COMMANDS TAKEN: MOVE CLOSER, PRESS STOP, HOLD IT 2s");
     static const snt_end_t k_end[] = {
         SNT_END_STOP, SNT_END_LINK, SNT_END_TRIP, SNT_END_LEFT, SNT_END_USER, SNT_END_SCREEN,
         SNT_END_CMD, SNT_END_NSTOP,
