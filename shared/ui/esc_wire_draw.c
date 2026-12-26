@@ -38,14 +38,14 @@ static int act_y(void)
 
 gfx_rect_t ewp_tabs_rect(void)
 {
-    return (gfx_rect_t){ (int16_t)(ewp_s.area.x + 8),
+    return (gfx_rect_t){ (int16_t)(ewp_s.area.x + 8 + EWP_BACK_W + 8),
                          (int16_t)(ewp_s.area.y + EWP_TAB_DY),
                          (int16_t)(ewp_s.area.w - 16 - EWP_BACK_W - 8), EWP_TAB_H };
 }
 
 gfx_rect_t esc_wire_panel_back_rect(void)
 {
-    return (gfx_rect_t){ (int16_t)(ewp_s.area.x + ewp_s.area.w - 8 - EWP_BACK_W),
+    return (gfx_rect_t){ (int16_t)(ewp_s.area.x + 8),
                          (int16_t)(ewp_s.area.y + EWP_TAB_DY), EWP_BACK_W, EWP_TAB_H };
 }
 
@@ -451,7 +451,7 @@ static void draw_connect(gfx_canvas_t *c)
     const int x = ewp_s.area.x + 10 + CONNECT_W + 10;
     int y = ewp_row_rect(0).y;
 
-    line_at(c, ewp_s.area.x + 10, ewp_s.area.y + EWP_TAB_DY + 14,
+    line_at(c, ewp_s.area.x + 8 + EWP_BACK_W + 16, ewp_s.area.y + EWP_TAB_DY + 14,
             TR(EW_CONNECT_TITLE), UI_C_TEXT);
     back_btn(c);
     draw_values(c, true);

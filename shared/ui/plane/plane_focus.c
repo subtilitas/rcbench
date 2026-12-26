@@ -127,9 +127,8 @@ static const char *label_of(const plane_part_t *p, char *buf, size_t n)
     case PLANE_C_STAY:
         return (pl_v.pop == (uint8_t)PLANE_POP_LOSE
                 || pl_v.pop == (uint8_t)PLANE_POP_DELETE
-                || pl_v.pop == (uint8_t)PLANE_POP_UNPLUG
-                || pl_v.pop == (uint8_t)PLANE_POP_UNSAVED)
-                   ? TR(PL_BACK) : TR(SET_STAY);
+                || pl_v.pop == (uint8_t)PLANE_POP_UNPLUG)
+                   ? TR(CANCEL) : TR(SET_STAY);
     default: {
         const char *t = plain_label((plane_ctl_id_t)p->id);
         return (t[0] != '\0') ? t : pb_label((plane_ctl_id_t)p->id, p->arg,

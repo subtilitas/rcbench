@@ -502,7 +502,7 @@ TEST_CASE(the_dial_and_the_guide_name_both)
     memset(&f, 0, sizeof(f));
     CHECK(plane_screen_focus(&f));
     CHECK_EQ(f.count, 2);
-    CHECK_STR_EQ(f.item[0].label, "BACK");
+    CHECK_STR_EQ(f.item[0].label, "CANCEL");
     CHECK_STR_EQ(f.item[1].label, "DELETE PLANE");
 }
 

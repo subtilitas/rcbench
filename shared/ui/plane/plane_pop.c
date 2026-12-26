@@ -167,25 +167,25 @@ static ask_t question(char *why, size_t n)
     }
     if (pl_v.pop == (uint8_t)PLANE_POP_DELETE) {
         (void)snprintf(why, n, TR(PL_DELETE_WHY), name);
-        return (ask_t){ TX_PL_DELETE_TITLE, TX_PL_BACK, TX_COUNT,
+        return (ask_t){ TX_PL_DELETE_TITLE, TX_CANCEL, TX_COUNT,
                         TX_PL_HOLD_DELETE };
     }
     if (pl_v.pop == (uint8_t)PLANE_POP_UNSAVED) {
         (void)snprintf(why, n, "%s", TR(PB_UNSAVED_WHY));
-        return (ask_t){ TX_PB_UNSAVED_TITLE, TX_PL_BACK, TX_PB_LEAVE_IT,
+        return (ask_t){ TX_PB_UNSAVED_TITLE, TX_SET_STAY, TX_PB_LEAVE_IT,
                         TX_PB_SAVE_AGAIN };
     }
     if (pl_v.pop == (uint8_t)PLANE_POP_LOSE) {
         unsigned places = 0u, groups = 0u;
         (void)plane_hidden(p, &places, &groups);
         (void)snprintf(why, n, TR(PL_LOSE_WHY), places, groups);
-        return (ask_t){ TX_PL_LOSE_TITLE, TX_PL_BACK, TX_COUNT,
+        return (ask_t){ TX_PL_LOSE_TITLE, TX_CANCEL, TX_COUNT,
                         TX_PL_LOSE_KEEP };
     }
     if (pl_v.pop == (uint8_t)PLANE_POP_UNPLUG) {
         (void)snprintf(why, n, TR(PL_UNPLUG_WHY),
                        pl_target_row(pl_v.target, buf, sizeof(buf)));
-        return (ask_t){ TX_PL_UNPLUG_TITLE, TX_PL_BACK, TX_COUNT,
+        return (ask_t){ TX_PL_UNPLUG_TITLE, TX_CANCEL, TX_COUNT,
                         TX_PL_UNPLUG_KEEP };
     }
     (void)snprintf(why, n, TR(PL_LEAVE_WHY), name);

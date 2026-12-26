@@ -700,7 +700,7 @@ TEST_CASE(leave_with_edits_lists_them_and_back_keeps_them)
         CHECK(warns(TR(KP_LEAVE_1)));
         CHECK(warns(TR(KP_LEAVE_2)));
         CHECK_STR_EQ(kst_panel_apply_label(), TR(KP_HOLD_LEAVE_DROP));
-        CHECK_STR_EQ(kst_panel_cancel_label(), TR(KP_BACK));
+        CHECK_STR_EQ(kst_panel_cancel_label(), TR(CANCEL));
         /* The hold button reaches 20px left of BACK; both fit. */
         CHECK_EQ(kst_panel_apply_rect().x + kst_panel_apply_rect().w + 20,
                  kst_panel_cancel_rect().x);
@@ -719,7 +719,7 @@ TEST_CASE(leave_with_edits_lists_them_and_back_keeps_them)
         /* The home tag asks the same. */
         kst_panel_back();
         CHECK_EQ(kst_panel_editor(), 3);
-        CHECK_STR_EQ(kst_panel_cancel_label(), TR(KP_BACK));
+        CHECK_STR_EQ(kst_panel_cancel_label(), TR(CANCEL));
         tap(kst_panel_cancel_rect());
         CHECK_EQ(kst_prog_changes(M), 3);
     }

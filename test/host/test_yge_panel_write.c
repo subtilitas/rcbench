@@ -168,6 +168,11 @@ TEST_CASE(leave_with_no_edits_is_a_tap_and_with_edits_a_page_held_2s)
     CHECK_EQ(yge_panel_page(), YGP_PAGE_NONE);
     CHECK_EQ(yge_panel_changed(), 1);
     /* BACK at the top asks the same; 1999ms leaves nothing. */
+    /* The top right corner, across from BACK, asks nothing. */
+    gfx_rect_t far = yge_panel_back_rect();
+    far.x = (int16_t)(k_yg_area.x + k_yg_area.w - 8 - far.w);
+    yg_tap(far);
+    CHECK_EQ(yge_panel_page(), YGP_PAGE_NONE);
     yg_tap(yge_panel_back_rect());
     CHECK_EQ(yge_panel_page(), YGP_PAGE_LEAVE);
     write_held(1.999f);

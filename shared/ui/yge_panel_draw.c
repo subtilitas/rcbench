@@ -39,14 +39,14 @@ static int act_y(void)
 
 gfx_rect_t ygp_tabs_rect(void)
 {
-    return (gfx_rect_t){ (int16_t)(ygp_s.area.x + 8),
+    return (gfx_rect_t){ (int16_t)(ygp_s.area.x + 8 + YGP_BACK_W + 8),
                          (int16_t)(ygp_s.area.y + YGP_TAB_DY),
                          (int16_t)(ygp_s.area.w - 16 - YGP_BACK_W - 8), YGP_TAB_H };
 }
 
 gfx_rect_t yge_panel_back_rect(void)
 {
-    return (gfx_rect_t){ (int16_t)(ygp_s.area.x + ygp_s.area.w - 8 - YGP_BACK_W),
+    return (gfx_rect_t){ (int16_t)(ygp_s.area.x + 8),
                          (int16_t)(ygp_s.area.y + YGP_TAB_DY), YGP_BACK_W,
                          YGP_TAB_H };
 }
@@ -378,7 +378,7 @@ static void draw_connect(gfx_canvas_t *c)
     const int x = ygp_s.area.x + 10 + CONNECT_W + 10;
     int y = connect_value_rect(0).y;
 
-    line_at(c, ygp_s.area.x + 10, ygp_s.area.y + YGP_TAB_DY + 14,
+    line_at(c, ygp_s.area.x + 8 + YGP_BACK_W + 16, ygp_s.area.y + YGP_TAB_DY + 14,
             TR(YG_CONNECT_TITLE), UI_C_TEXT);
     back_btn(c);
     draw_values(c, true);
@@ -557,7 +557,7 @@ static void draw_session(gfx_canvas_t *c)
 }
 
 /**
- * @brief A hold page: its title, its lines, the red hold and BACK.
+ * @brief A hold page: its title, its lines, the red hold and CANCEL.
  * @param c The canvas.
  */
 static void draw_page(gfx_canvas_t *c)
@@ -580,7 +580,7 @@ static void draw_page(gfx_canvas_t *c)
         y += YGP_LINE_H;
     }
     hold_btn(c, apply);
-    ui_button_font(c, yge_panel_cancel_rect(), TR(EW_BACK),
+    ui_button_font(c, yge_panel_cancel_rect(), TR(EW_CANCEL),
                    ui_theme_color(UI_C_PANEL_HI), pressed(YGP_P_CANCEL, -1), true,
                    YGP_FONT);
 }

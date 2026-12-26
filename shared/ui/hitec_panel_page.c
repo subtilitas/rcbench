@@ -102,11 +102,11 @@ void hpn_page_leave(void)
     const bool drop = draft != NULL && hitec_prog_changes(p) != 0u;
 
     if (drop) {
-        /* The edits listed: the hold leaves without writing them, BACK
+        /* The edits listed: the hold leaves without writing them, CANCEL
          * keeps them. */
         hpn_close_editors();
         sprog_page_open(&hp.f, W_LEAVE, false, TR(KP_LEAVE_TITLE),
-                        TR(KP_HOLD_LEAVE_DROP), TR(KP_BACK),
+                        TR(KP_HOLD_LEAVE_DROP), TR(CANCEL),
                         TX_HOLD_HINT_LEAVE_DROP, true);
         hpn_page_add(HITEC_PROG_WARN, TR(KP_LEAVE_CHANGES));
         hpn_page_values(draft, HP_PAGE_VALUES);
