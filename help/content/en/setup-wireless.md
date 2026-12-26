@@ -316,11 +316,11 @@ SEARCH finds and binds the IMU, the Dial, the power node, the balance node or th
 
 ![The bind question](view:setup-wireless-search-bind)
 
-Tap a device to bind it: the question shows its name, address and signal, and the device it replaces. BIND binds it; SETUP keeps it and asks for a save, and SEARCH stays and lights it once it is bound. CANCEL, or the home tag, binds nothing. BIND binds nothing while a scan runs, `A SCAN IS RUNNING: PICK THE NODE WHEN IT ENDS`, or when a new scan changed the list under the question, `NODE NOT BOUND: THE LIST CHANGED, PICK IT AGAIN`; the Dial's texts name the Dial, the IMU's the sensor. The IMU's BIND binds nothing while its calibration runs or Bluetooth LE starts, `NO BIND NOW: THE CALIBRATION RUNS OR BLUETOOTH STARTS`. After a bind the panel connects to the sensor at once and again 1s after a lost link.
+Tap a device to bind it: the question shows its name, address and signal, and the device it replaces. BIND binds it, saved by itself once the bench is SAFE, and SEARCH stays and lights it once it is bound. CANCEL, or the home tag, binds nothing. BIND binds nothing while a scan runs, `A SCAN IS RUNNING: PICK THE NODE WHEN IT ENDS`, or when a new scan changed the list under the question, `NODE NOT BOUND: THE LIST CHANGED, PICK IT AGAIN`; the Dial's texts name the Dial, the IMU's the sensor. The IMU's BIND binds nothing while its calibration runs or Bluetooth LE starts, `NO BIND NOW: THE CALIBRATION RUNS OR BLUETOOTH STARTS`. After a bind the panel connects to the sensor at once and again 1s after a lost link.
 
 ### Unbind
 
-`HOLD 2s: UNBIND`, under SCAN AGAIN, forgets the bound device. Hold it 2s: the link ends, SETUP keeps no device and asks for a save, and the card reads `NONE`. Let go before 2s and nothing is unbound. With nothing bound the button is grey, and a tap reads `NOTHING IS BOUND: NOTHING TO UNBIND`. To use the device again, scan and bind it.
+`HOLD 2s: UNBIND`, under SCAN AGAIN, forgets the bound device. Hold it 2s: the link ends, SETUP keeps no device, saved by itself once the bench is SAFE, and the card reads `NONE`. Let go before 2s and nothing is unbound. With nothing bound the button is grey, and a tap reads `NOTHING IS BOUND: NOTHING TO UNBIND`. To use the device again, scan and bind it.
 
 ARMED does not refuse it. A run that uses the device meets it as a lost link:
 

@@ -8922,12 +8922,13 @@ Tippen auf ein gefundenes Gerät öffnet die Bindungsfrage anstelle der
 Liste, 700 x 280px bei x 162, y 100: `LEISTUNGSMODUL BINDEN?`
 (`IMU BINDEN?`, `DIAL BINDEN?`, `AUSWUCHTMODUL BINDEN?`), der Name des Geräts, seine
 Adresse und sein RSSI, das gebundene Gerät, das es ersetzt,
-`SETUP BEHÄLT DIE BINDUNG UND FORDERT SPEICHERN AN`, dann ABBRECHEN und
+`DIE BINDUNG WIRD BEI SAFE VON SELBST GESPEICHERT`, dann ABBRECHEN und
 BINDEN, je 300 x 56px. ABBRECHEN und das Home-Feld schließen sie und binden
 nichts. BINDEN fordert beim Controller die Bindung des Geräts an seinem
 Platz in der Liste an; die Frage schließt, und SEARCH bleibt. Karte und
 hervorgehobene Zeile folgen, sobald der Controller es gebunden hat, und
-das Panel behält Adresse und Name in SETUP und fordert Speichern an.
+das Panel behält Adresse und Name in SETUP und speichert sie bei SAFE von
+selbst, sonst, sobald der Prüfstand SAFE ist.
 
 BINDEN bindet nichts, schließt die Frage und nennt den Grund im Band:
 

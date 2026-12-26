@@ -6,6 +6,8 @@ history is in git.
 
 ## Unreleased
 
+- The bind question and the help of SETUP > WIRELESS say that a bind is saved by itself once the bench is
+  SAFE. They asked for a save nobody has to make.
 - A servo test whose report found its name taken on the card says so and what to do, in place of
   `Card error. Servo test files are incomplete.`
 - READY of RUDDER AUTO in a PLANE batch says what ANGLE counts from: `-1.0° FROM START`, from where the node

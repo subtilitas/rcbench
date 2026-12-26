@@ -316,11 +316,11 @@ SEARCH findet und bindet die IMU, das Dial, das Leistungsmodul, das Auswuchtmodu
 
 ![Die Bindungsfrage](view:setup-wireless-search-bind)
 
-Tippe auf ein Gerät, um es zu binden: Die Frage zeigt Name, Adresse und Signal und das Gerät, das es ersetzt. BINDEN bindet es; SETUP behält es und fordert Speichern an, und SEARCH bleibt und hebt es hervor, sobald es gebunden ist. ABBRECHEN oder das Home-Feld binden nichts. BINDEN bindet nichts, solange eine Suche läuft, `SUCHE LÄUFT: DAS MODUL NACH DEM ENDE WÄHLEN`, oder wenn eine neue Suche die Liste unter der Frage änderte, `MODUL NICHT GEBUNDEN: LISTE GEÄNDERT, ERNEUT WÄHLEN`; die Texte des Dials nennen das Dial, die der IMU den Sensor. BINDEN der IMU bindet nichts, während ihre Kalibrierung läuft oder Bluetooth LE startet, `JETZT KEINE BINDUNG: KALIBRIERUNG LÄUFT ODER BLUETOOTH STARTET`. Nach einem Binden verbindet sich das Panel sofort mit dem Sensor und nach einer verlorenen Verbindung nach 1s erneut.
+Tippe auf ein Gerät, um es zu binden: Die Frage zeigt Name, Adresse und Signal und das Gerät, das es ersetzt. BINDEN bindet es, bei SAFE von selbst gespeichert, und SEARCH bleibt und hebt es hervor, sobald es gebunden ist. ABBRECHEN oder das Home-Feld binden nichts. BINDEN bindet nichts, solange eine Suche läuft, `SUCHE LÄUFT: DAS MODUL NACH DEM ENDE WÄHLEN`, oder wenn eine neue Suche die Liste unter der Frage änderte, `MODUL NICHT GEBUNDEN: LISTE GEÄNDERT, ERNEUT WÄHLEN`; die Texte des Dials nennen das Dial, die der IMU den Sensor. BINDEN der IMU bindet nichts, während ihre Kalibrierung läuft oder Bluetooth LE startet, `JETZT KEINE BINDUNG: KALIBRIERUNG LÄUFT ODER BLUETOOTH STARTET`. Nach einem Binden verbindet sich das Panel sofort mit dem Sensor und nach einer verlorenen Verbindung nach 1s erneut.
 
 ### Bindung lösen
 
-`2s HALTEN: BINDUNG LÖSEN`, unter AKTUALISIEREN, vergisst das gebundene Gerät. Halte es 2s: Die Verbindung endet, SETUP behält kein Gerät und fordert Speichern an, und die Karte zeigt `KEINS`. Vor 2s losgelassen, löst es nichts. Ist nichts gebunden, ist der Knopf grau, und Tippen zeigt `NICHTS GEBUNDEN: KEINE BINDUNG ZU LÖSEN`. Um das Gerät wieder zu nutzen, suche und binde es.
+`2s HALTEN: BINDUNG LÖSEN`, unter AKTUALISIEREN, vergisst das gebundene Gerät. Halte es 2s: Die Verbindung endet, SETUP behält kein Gerät, bei SAFE von selbst gespeichert, und die Karte zeigt `KEINS`. Vor 2s losgelassen, löst es nichts. Ist nichts gebunden, ist der Knopf grau, und Tippen zeigt `NICHTS GEBUNDEN: KEINE BINDUNG ZU LÖSEN`. Um das Gerät wieder zu nutzen, suche und binde es.
 
 ARMED lehnt es nicht ab. Ein Lauf, der das Gerät nutzt, trifft es wie eine verlorene Verbindung:
 

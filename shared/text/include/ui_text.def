@@ -3565,8 +3565,8 @@ UI_TEXT(HG_WLS_LIST, 0,
     "The devices the last scan found, strongest first, with their signal in dBm. The bound one is lit. A tap asks whether to bind one.",
     "Die Geräte der letzten Suche, das stärkste zuerst, mit ihrem Signal in dBm. Das gebundene ist hervorgehoben. Tippen fragt, ob eines gebunden wird.")
 UI_TEXT(HG_WLS_CARD, 0,
-    "The device's kind, its link and the bound device. SETUP keeps a bind and asks for a save.",
-    "Art des Geräts, seine Verbindung und das gebundene Gerät. SETUP behält eine Bindung und fordert Speichern an.")
+    "The device's kind, its link and the bound device. A bind is saved by itself once the bench is SAFE.",
+    "Art des Geräts, seine Verbindung und das gebundene Gerät. Eine Bindung wird bei SAFE von selbst gespeichert.")
 UI_TEXT(HG_WLS_AGAIN, 0,
     "Scans 10s again. Refused while ARMED and while a scan runs; the band says why.",
     "Sucht erneut 10s. Abgelehnt bei ARMED und während einer Suche; das Band nennt den Grund.")
@@ -3574,8 +3574,8 @@ UI_TEXT(HG_WLS_UNBIND_NAME, 0,
     "UNBIND",
     "BINDUNG LÖSEN")
 UI_TEXT(HG_WLS_UNBIND, 0,
-    "Held 2s: forgets the bound device, ends its link and asks for a save. A run that uses it acts as on a lost link. Grey with nothing bound.",
-    "2s gehalten: vergisst das gebundene Gerät, trennt die Verbindung und fordert Speichern an. Ein Lauf, der es nutzt, reagiert wie auf eine verlorene Verbindung. Grau, wenn nichts gebunden ist.")
+    "Held 2s: forgets the bound device and ends its link; saved by itself once the bench is SAFE. A run that uses it acts as on a lost link. Grey with nothing bound.",
+    "2s gehalten: vergisst das gebundene Gerät und trennt die Verbindung; bei SAFE von selbst gespeichert. Ein Lauf, der es nutzt, reagiert wie auf eine verlorene Verbindung. Grau, wenn nichts gebunden ist.")
 
 /* ---------------------------------------------------------------- LOGS */
 UI_TEXT(LOG_NO_SOURCE, 36,
@@ -18545,8 +18545,8 @@ UI_TEXT(WLS_ASK_WAS, 0,
     "IN PLACE OF %s",
     "ANSTELLE VON %s")
 UI_TEXT(WLS_ASK_KEEP, 0,
-    "SETUP KEEPS THE BIND AND ASKS FOR A SAVE",
-    "SETUP BEHÄLT DIE BINDUNG UND FORDERT SPEICHERN AN")
+    "THE BIND IS SAVED BY ITSELF ONCE THE BENCH IS SAFE",
+    "DIE BINDUNG WIRD BEI SAFE VON SELBST GESPEICHERT")
 UI_TEXT(WLS_BIND, 0,
     "BIND",
     "BINDEN")

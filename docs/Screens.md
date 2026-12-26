@@ -8233,12 +8233,13 @@ tag returns to SETUP > WIRELESS on the device's entry.
 A tap on a found device opens the bind question in place of the list,
 700 x 280px at x 162, y 100: `BIND POWER NODE?` (`BIND IMU?`,
 `BIND DIAL?`, `BIND BALANCE NODE?`), the device's name, its address and RSSI, the bound
-device it takes the place of, `SETUP KEEPS THE BIND AND ASKS FOR A SAVE`,
+device it takes the place of, `THE BIND IS SAVED BY ITSELF ONCE THE BENCH IS SAFE`,
 then CANCEL and BIND, 300 x 56px each. CANCEL and the home tag close it
 and bind nothing. BIND asks the controller to bind the device by its
 place in the list; the question closes and SEARCH stays. The card and
 the lit row follow when the controller has bound it, and the panel keeps
-the address and the name in SETUP and asks for a save.
+the address and the name in SETUP and saves them by itself while the bench
+is SAFE, else as soon as it is.
 
 BIND binds nothing, closes the question and says why on the band:
 
