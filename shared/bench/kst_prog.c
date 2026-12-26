@@ -1019,6 +1019,9 @@ static void done_ok(kst_prog_t *p, unsigned op)
             p->chain_read = false;
             kst_prog_send(p, &r);
             p->connect_read = true;
+        } else if (!p->letting_go) {
+            /* ABORT came, and the ENTER ended before it was handed out. */
+            (void)kst_prog_say(p, KST_PROG_MSG_SES + KST_SES_ERR_ABORTED, 0);
         }
         break;
     case LINK_KST_OP_READ_ALL:
@@ -3101,6 +3104,7 @@ void kst_prog_take_up(kst_prog_t *p)
 
 void kst_prog_abort(kst_prog_t *p)
 {
+    p->chain_read = false;              /* no READ after a CONNECT's ENTER */
     if (p->cycle != CYCLE_NONE) {
         p->cycle_cut = true;
     }

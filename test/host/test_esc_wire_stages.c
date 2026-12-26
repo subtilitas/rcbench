@@ -583,6 +583,64 @@ TEST_CASE(abort_shows_and_acts_over_a_keypad_a_list_and_a_question)
     }
 }
 
+/* ABORT, and before the frame collects it another finger taps POWER IS ON,
+ * down and up: the ABORT is what goes, once however often it is pressed.  With
+ * it collected the next tap is taken. */
+TEST_CASE(a_tap_after_abort_in_the_same_frame_does_not_take_its_place)
+{
+    esc_prog_cmd_t went;
+
+    session_up(up_am_rig);
+    ewp_s.power = LINK_ESC_BY_HAND;
+    ew_hold(2.2f);
+    for (int i = 0; i < 400 && esc_wire_panel_stage() != ESC_WIRE_HAND; ++i) {
+        bench_run(5u);
+    }
+    CHECK_EQ(esc_wire_panel_stage(), ESC_WIRE_HAND);
+    for (int twice = 0; twice < 2; ++twice) {
+        finger(esc_wire_panel_action_rect(0), 3u, TOUCH_EVENT_DOWN);
+        finger(esc_wire_panel_action_rect(0), 3u, TOUCH_EVENT_UP);
+        finger(esc_wire_panel_action_rect(1), 2u, TOUCH_EVENT_DOWN);
+        finger(esc_wire_panel_action_rect(1), 2u, TOUCH_EVENT_UP);
+    }
+    CHECK_EQ(esc_prog_message(esc_wire_panel_model(), NULL), ESC_PROG_MSG_ABORTED);
+    CHECK(esc_wire_panel_next_cmd(&went));
+    CHECK_EQ(went.kind, ESC_PROG_CMD_ABORT);
+    CHECK(!esc_wire_panel_next_cmd(&went));
+    finger(esc_wire_panel_action_rect(1), 2u, TOUCH_EVENT_DOWN);
+    finger(esc_wire_panel_action_rect(1), 2u, TOUCH_EVENT_UP);
+    CHECK(esc_wire_panel_next_cmd(&went));
+    CHECK_EQ(went.kind, ESC_PROG_CMD_POWERED);
+}
+
+/* ENTER AGAIN on its way to the link, ABORT, and the page with the pin held is
+ * back at once: a tap on CLOSE THE PIN in the same frame does not take the
+ * ABORT's place, and is taken after it. */
+TEST_CASE(a_close_after_abort_in_the_same_frame_does_not_take_its_place)
+{
+    esc_prog_connect_t again;
+    esc_prog_cmd_t went;
+
+    session_up(up_am_rig);
+    up_to_pin_held();
+    ewp_connect_values(&again);
+    CHECK_EQ(esc_prog_enter_again(esc_wire_panel_model(), &again), ESC_PROG_MSG_NONE);
+    CHECK(esc_wire_panel_next_cmd(&went));
+    CHECK_EQ(went.kind, ESC_PROG_CMD_ENTER);
+    CHECK_EQ(esc_wire_panel_stage(), ESC_WIRE_ENTERING);
+    finger(esc_wire_panel_action_rect(0), 3u, TOUCH_EVENT_DOWN);
+    CHECK_EQ(esc_wire_panel_stage(), ESC_WIRE_PIN_HELD);
+    finger(esc_wire_panel_action_rect(2), 2u, TOUCH_EVENT_DOWN);
+    finger(esc_wire_panel_action_rect(2), 2u, TOUCH_EVENT_UP);
+    CHECK(esc_wire_panel_next_cmd(&went));
+    CHECK_EQ(went.kind, ESC_PROG_CMD_ABORT);
+    CHECK(!esc_wire_panel_next_cmd(&went));
+    finger(esc_wire_panel_action_rect(2), 2u, TOUCH_EVENT_DOWN);
+    finger(esc_wire_panel_action_rect(2), 2u, TOUCH_EVENT_UP);
+    CHECK(esc_wire_panel_next_cmd(&went));
+    CHECK_EQ(went.kind, ESC_PROG_CMD_CLOSE);
+}
+
 int main(void)
 {
     RUN(abort_in_an_entry_ends_on_the_pin_held_page_with_its_ways_out);
@@ -611,5 +669,7 @@ int main(void)
     RUN(an_esc_session_holds_supply_on_a_carrier_and_a_servo_port_does_not);
     RUN(abort_ends_the_press_another_finger_holds);
     RUN(abort_shows_and_acts_over_a_keypad_a_list_and_a_question);
+    RUN(a_tap_after_abort_in_the_same_frame_does_not_take_its_place);
+    RUN(a_close_after_abort_in_the_same_frame_does_not_take_its_place);
     return test_summary("esc_wire_stages");
 }

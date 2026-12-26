@@ -7,8 +7,11 @@ history is in git.
 ## Unreleased
 
 - ESC wire and YGE: ABORT ends every other press with it. With `BY HAND`, a finger held on `POWER IS ON` while another
-  pressed ABORT sent `POWER IS ON` as it lifted, in the ABORT's place when both came in one frame. The page with ABORT
-  covers whatever the session has open ([Safety](docs/Safety.md)).
+  pressed ABORT sent `POWER IS ON` as it lifted, in the ABORT's place when both came in one frame. A new tap
+  in the ABORT's own frame does not take its place either. The page with ABORT covers whatever the session has open
+  ([Safety](docs/Safety.md)).
+- KST: ABORT during a CONNECT ends its READ too. When the ENTER ended before the ABORT was sent, the READ went out all
+  the same.
 - The bus-fault screen's hold is the one of every other screen: an OFF pressed on the servo node ends it, and a report
   that arrives under the finger asks for a new press. The finger that held on for 2s acknowledged the new report too.
 - SERVO NODE > TEST: HV SERVO goes OFF on the press beside an open list as well. The press closed the list and left

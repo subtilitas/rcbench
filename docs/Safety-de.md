@@ -1507,7 +1507,8 @@ Aktuelle Einschränkungen:
   AUS zurückgemeldet ist.
 - ABBRECHEN der Sitzungen von ESC-Signalleitung und YGE beendet jeden
   anderen Druck mit: Ein Finger auf VERSORGUNG EIN sendet beim Abheben
-  nichts. Die Seite mit ABBRECHEN deckt ein offenes Tastenfeld, eine Liste
+  nichts. Bis ABBRECHEN an die Control-Task gegangen ist, wird kein anderer
+  Befehl angenommen. Die Seite mit ABBRECHEN deckt ein offenes Tastenfeld, eine Liste
   oder eine Rückfrage ab, und ABBRECHEN schließt sie. Eine Bedingung sagt für
   beide Sitzungen, wo ein Druck ABBRECHEN ist (`esc_abort_at()`). Auf HITEC deckt das Tastenfeld einer Position
   SERVO BEWEGEN und ANSCHLAG SUCHEN ab, während das Horn folgt: Dort wirkt

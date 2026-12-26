@@ -1353,7 +1353,8 @@ Current limitations:
   finger held on that Hitec row loses its tap, and a hold on OUTPUT ON or
   PROG 5V ON ends when the OFF reads back.
 - ABORT of the ESC wire and YGE sessions ends every other press with it: a
-  finger held on POWER IS ON sends nothing on its release. The page with ABORT
+  finger held on POWER IS ON sends nothing on its release. Until the ABORT has
+  gone to the control task, no other command is taken. The page with ABORT
   covers a keypad, a list or a question left open, and ABORT closes them.
   One condition says for both sessions where a press is ABORT
   (`esc_abort_at()`). On HITEC the keypad of a position covers MOVE SERVO and

@@ -307,6 +307,72 @@ TEST_CASE(abort_shows_and_acts_over_a_keypad_a_list_and_a_question)
     }
 }
 
+/* ABORT, and before the frame collects it another finger taps POWER IS ON,
+ * down and up: the ABORT is what goes, once however often it is pressed.  With
+ * it collected the next tap is taken. */
+TEST_CASE(a_tap_after_abort_in_the_same_frame_does_not_take_its_place)
+{
+    yge_prog_cmd_t went;
+
+    session_up();
+    yg_tap(yge_panel_value_rect(YGP_C_POWER));
+    choose("BY HAND");
+    yg_hold_ms(2100u);
+    for (int i = 0; i < 400 && yge_panel_stage() != YGE_PANEL_HAND; ++i) {
+        bench_run(5u);
+    }
+    CHECK_EQ(yge_panel_stage(), YGE_PANEL_HAND);
+    for (int twice = 0; twice < 2; ++twice) {
+        finger(yge_panel_action_rect(0), 3u, TOUCH_EVENT_DOWN);
+        finger(yge_panel_action_rect(0), 3u, TOUCH_EVENT_UP);
+        finger(yge_panel_action_rect(1), 2u, TOUCH_EVENT_DOWN);
+        finger(yge_panel_action_rect(1), 2u, TOUCH_EVENT_UP);
+    }
+    CHECK_EQ(yge_prog_message(yge_panel_model(), NULL), YGE_PROG_MSG_ABORTED);
+    CHECK(yge_panel_next_cmd(&went));
+    CHECK_EQ(went.kind, YGE_PROG_CMD_ABORT);
+    CHECK(!yge_panel_next_cmd(&went));
+    finger(yge_panel_action_rect(1), 2u, TOUCH_EVENT_DOWN);
+    finger(yge_panel_action_rect(1), 2u, TOUCH_EVENT_UP);
+    CHECK(yge_panel_next_cmd(&went));
+    CHECK_EQ(went.kind, YGE_PROG_CMD_HAND_DONE);
+}
+
+/* ENTER AGAIN on its way to the link, ABORT, and the page with the pin held is
+ * back at once: a tap on PIN BACK in the same frame does not take the
+ * ABORT's place, and is taken after it. */
+TEST_CASE(a_close_after_abort_in_the_same_frame_does_not_take_its_place)
+{
+    yge_prog_connect_t again;
+    yge_prog_cmd_t went;
+
+    session_up();
+    ygp_s.boot_ms = 20000u;
+    yg_hold_ms(2100u);
+    bench_run(10u);
+    CHECK_EQ(yge_panel_stage(), YGE_PANEL_ENTERING);
+    finger(yge_panel_action_rect(0), 3u, TOUCH_EVENT_DOWN);
+    finger(yge_panel_action_rect(0), 3u, TOUCH_EVENT_UP);
+    settle();
+    CHECK_EQ(yge_panel_stage(), YGE_PANEL_PIN_HELD);
+    ygp_connect_values(&again);
+    CHECK_EQ(yge_prog_enter_again(yge_panel_model(), &again), YGE_PROG_MSG_NONE);
+    CHECK(yge_panel_next_cmd(&went));
+    CHECK_EQ(went.kind, YGE_PROG_CMD_ENTER);
+    CHECK_EQ(yge_panel_stage(), YGE_PANEL_ENTERING);
+    finger(yge_panel_action_rect(0), 3u, TOUCH_EVENT_DOWN);
+    CHECK_EQ(yge_panel_stage(), YGE_PANEL_PIN_HELD);
+    finger(yge_panel_action_rect(2), 2u, TOUCH_EVENT_DOWN);
+    finger(yge_panel_action_rect(2), 2u, TOUCH_EVENT_UP);
+    CHECK(yge_panel_next_cmd(&went));
+    CHECK_EQ(went.kind, YGE_PROG_CMD_ABORT);
+    CHECK(!yge_panel_next_cmd(&went));
+    finger(yge_panel_action_rect(2), 2u, TOUCH_EVENT_DOWN);
+    finger(yge_panel_action_rect(2), 2u, TOUCH_EVENT_UP);
+    CHECK(yge_panel_next_cmd(&went));
+    CHECK_EQ(went.kind, YGE_PROG_CMD_CLOSE);
+}
+
 int main(void)
 {
     RUN(a_stop_parks_the_line_and_leaves_clear_and_pin_back);
@@ -319,5 +385,7 @@ int main(void)
     RUN(the_texts_fit_their_fields_in_english_and_german);
     RUN(abort_ends_the_press_another_finger_holds);
     RUN(abort_shows_and_acts_over_a_keypad_a_list_and_a_question);
+    RUN(a_tap_after_abort_in_the_same_frame_does_not_take_its_place);
+    RUN(a_close_after_abort_in_the_same_frame_does_not_take_its_place);
     return test_summary("yge_panel_stages");
 }

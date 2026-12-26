@@ -5779,6 +5779,35 @@ TEST_CASE(an_off_after_the_first_read_is_not_the_connects)
     CHECK_EQ(msg(), KST_PROG_MSG_SES + KST_SES_ERR_ABORTED);
 }
 
+/* ABORT during a CONNECT's ENTER, which ends before the frame collects the
+ * ABORT: the READ that would follow is not sent, and the message is the
+ * abort's. */
+TEST_CASE(an_abort_not_handed_out_yet_ends_the_connects_read)
+{
+    fresh_at(0u);
+    link_up();
+    CHECK_EQ(kst_prog_connect(&g_p, CH), KST_PROG_MSG_NONE);
+    for (unsigned i = 0; i < 60000u && !kst_prog_connecting(&g_p); ++i) {
+        frame();
+    }
+    frames(20);
+    CHECK_EQ(g_starts, 1u);
+    g_deaf = true;                      /* no frame collects a command */
+    kst_prog_abort(&g_p);
+    for (unsigned i = 0; i < 60000u && g_outcomes == 0u; ++i) {
+        frame();
+    }
+    CHECK_EQ(g_outcomes, 1u);
+    CHECK_EQ(g_outcome.result, KST_SES_OK);
+    g_deaf = false;
+    settle();
+    CHECK_EQ(g_starts, 1u);
+    CHECK_EQ(msg(), KST_PROG_MSG_SES + KST_SES_ERR_ABORTED);
+    CHECK_EQ(kst_prog_read(&g_p), KST_PROG_MSG_NONE);
+    settle();
+    CHECK_EQ(msg(), KST_PROG_MSG_READ);
+}
+
 int main(void)
 {
     RUN(an_off_after_the_first_read_is_not_the_connects);
@@ -5914,5 +5943,6 @@ int main(void)
     RUN(a_write_that_runs_is_no_interrupted_write);
     RUN(a_restore_counts_its_registers_where_its_order_is_checked);
     RUN(a_servo_that_breaks_a_hard_limit_is_written_once_the_value_is_mended);
+    RUN(an_abort_not_handed_out_yet_ends_the_connects_read);
     return test_summary("kst_prog");
 }

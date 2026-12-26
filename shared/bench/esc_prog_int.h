@@ -27,6 +27,19 @@ enum {
 esc_prog_msg_t esc_prog_say(esc_prog_t *p, esc_prog_msg_t m, uint16_t detail);
 
 /**
+ * @brief Whether the one command slot is free for the operator's next command:
+ *        every one asks here before esc_prog_issue(), which writes over what
+ *        the slot holds.  An ABORT not handed out yet stands in it until the
+ *        frame collects it (esc_prog_next_cmd()); only another ABORT takes
+ *        its place.
+ * @param p the model
+ * @return ESC_PROG_MSG_NONE; ESC_PROG_MSG_ABORTED while the ABORT stands, which
+ *         leaves its word as it is; ESC_PROG_MSG_BUSY with a command or a flow
+ *         under way, or the link not ready
+ */
+esc_prog_msg_t esc_prog_free_why(const esc_prog_t *p);
+
+/**
  * @brief A command made, its pass offered.
  * @param p    the model
  * @param kind what it asks

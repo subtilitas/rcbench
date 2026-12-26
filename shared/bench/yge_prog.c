@@ -76,6 +76,16 @@ yge_prog_cmd_t *yge_prog_issue(yge_prog_t *p, yge_prog_cmd_kind_t kind)
     return c;
 }
 
+yge_prog_msg_t yge_prog_free_why(const yge_prog_t *p)
+{
+    if (p->out_new != 0u && p->out.kind == (uint8_t)YGE_PROG_CMD_ABORT) {
+        return YGE_PROG_MSG_ABORTED;
+    }
+    return p->f.rd.phase == YGE_LINK_READY && p->wait_id == 0u
+                   && p->flow == YGE_PROG_FLOW_NONE
+               ? YGE_PROG_MSG_NONE : YGE_PROG_MSG_BUSY;
+}
+
 /**
  * @brief The gate of everything that goes to the wire.
  * @param p the model
@@ -97,11 +107,7 @@ static yge_prog_msg_t common_gate(const yge_prog_t *p)
     if (ph == YGE_LINK_NO_PAGE) {
         return YGE_PROG_MSG_NO_PAGE;
     }
-    if (ph != YGE_LINK_READY || p->wait_id != 0u
-        || p->flow != YGE_PROG_FLOW_NONE) {
-        return YGE_PROG_MSG_BUSY;
-    }
-    return YGE_PROG_MSG_NONE;
+    return yge_prog_free_why(p);
 }
 
 /**
@@ -663,9 +669,10 @@ yge_prog_msg_t yge_prog_leave(yge_prog_t *p)
     }
     /* STOP latched does not hold back a CLOSE; an ARM cannot stand under a
      * hold. */
-    if (p->f.rd.phase != YGE_LINK_READY || p->wait_id != 0u
-        || p->flow != YGE_PROG_FLOW_NONE) {
-        return yge_prog_say(p, YGE_PROG_MSG_BUSY, 0u);
+    const yge_prog_msg_t m = yge_prog_free_why(p);
+
+    if (m != YGE_PROG_MSG_NONE) {
+        return yge_prog_say(p, m, 0u);
     }
     p->flow = YGE_PROG_FLOW_LEAVE;
     (void)yge_prog_issue(p, p->f.rd.state == (uint8_t)LINK_YGE_READY
@@ -693,9 +700,10 @@ yge_prog_msg_t yge_prog_close(yge_prog_t *p)
     if (p == NULL) {
         return YGE_PROG_MSG_BUSY;
     }
-    if (p->f.rd.phase != YGE_LINK_READY || p->wait_id != 0u
-        || p->flow != YGE_PROG_FLOW_NONE) {
-        return yge_prog_say(p, YGE_PROG_MSG_BUSY, 0u);
+    const yge_prog_msg_t m = yge_prog_free_why(p);
+
+    if (m != YGE_PROG_MSG_NONE) {
+        return yge_prog_say(p, m, 0u);
     }
     p->flow = YGE_PROG_FLOW_ONE;
     (void)yge_prog_issue(p, YGE_PROG_CMD_CLOSE);

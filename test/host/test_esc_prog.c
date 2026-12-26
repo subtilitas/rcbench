@@ -794,6 +794,44 @@ TEST_CASE(a_connect_whose_port_moved_says_so_and_the_next_one_goes)
     CHECK(esc_prog_connecting(&g_m));
 }
 
+/* An ABORT not handed out yet: no command takes its place in the slot, each is
+ * refused with the ABORT's own word and starts no flow.  Handed out, the next
+ * command is taken. */
+TEST_CASE(an_abort_not_handed_out_yet_is_not_written_over)
+{
+    esc_prog_cmd_t c;
+
+    up_am_rig();
+    model_up();
+    connected();
+    const size_t n = esc_prog_backup_text(&g_m, g_text, sizeof(g_text));
+
+    CHECK(n != 0u);
+    for (int k = 0; k < 7; ++k) {
+        esc_prog_msg_t m = ESC_PROG_MSG_NONE;
+
+        esc_prog_abort(&g_m);
+        switch (k) {
+        case 0: m = esc_prog_read(&g_m); break;
+        case 1: m = esc_prog_leave(&g_m); break;
+        case 2: m = esc_prog_close(&g_m); break;
+        case 3: m = esc_prog_clear(&g_m); break;
+        case 4: m = esc_prog_enter_again(&g_m, &k_conn); break;
+        case 5: m = esc_prog_file_restore(&g_m, g_text, n); break;
+        default: m = ESC_PROG_MSG_ABORTED; esc_prog_abort(&g_m); break;
+        }
+        CHECK_EQ(m, ESC_PROG_MSG_ABORTED);
+        CHECK_EQ(esc_prog_message(&g_m, NULL), ESC_PROG_MSG_ABORTED);
+        CHECK(!esc_prog_busy(&g_m));
+        CHECK(esc_prog_next_cmd(&g_m, &c));
+        CHECK_EQ(c.kind, ESC_PROG_CMD_ABORT);
+        CHECK(!esc_prog_next_cmd(&g_m, &c));
+    }
+    CHECK_EQ(esc_prog_read(&g_m), ESC_PROG_MSG_NONE);
+    CHECK(esc_prog_next_cmd(&g_m, &c));
+    CHECK_EQ(c.kind, ESC_PROG_CMD_READ);
+}
+
 int main(void)
 {
     RUN(an_off_after_the_first_read_is_not_the_connects);
@@ -815,5 +853,6 @@ int main(void)
     RUN(a_stop_between_the_steps_starts_no_entry);
     RUN(the_screenshot_waits_for_the_page);
     RUN(a_connect_whose_port_moved_says_so_and_the_next_one_goes);
+    RUN(an_abort_not_handed_out_yet_is_not_written_over);
     return test_summary("esc_prog");
 }
