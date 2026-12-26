@@ -199,6 +199,13 @@ history is in git.
   state are wider than the tile. `VERBUNDEN, KEIN ZUSTAND` was cut beside the name.
 - German: CONNECTING reads WIRD VERBUNDEN, and the servo node's buttons of a port or a channel read
   `2s HALTEN: PORT EIN` and `2s HALTEN: SCHIENE EIN`.
+- `hardware/mechanical/models/casing/`: the front half of the 1.69 node's case is a solid ring,
+  round outside, in place of the rim with the dust lip. Its rim is level with the glass and
+  follows the glass's curved edge 0.10mm off it; the gap is open to dust. It prints rim down on
+  one closed ring, without support. It is printed and fits on the printed back half with the
+  slot, whose shape is unchanged; the closed back is not printed. The calibration plate
+  `lcd169_cal_plate` carries the node on that rim in recess 2, so a plate and a front half of
+  0.24.1-rc7 do not go with the new ones; the plate is not printed.
 
 ## 0.24.1-rc7 - 2026-12-25
 
@@ -587,8 +594,10 @@ the web flasher over USB.
   `lcd169_case_back_closed`, its calibration plate `lcd169_cal_plate`,
   142.7 x 152.0 x 20.0mm (`casing/`), and the cell Eastcell 502030 (`parts/`). The rim runs on
   from the glass's curved edge and ends in a dust lip that touches the glass; the bottom's edge
-  is rounded 5.0mm. The front, the back with the slot and the clips are printed and fit;
-  the back without the slot and the plate are not printed in this shape. No force is measured.
+  is rounded 5.0mm. The back with the slot is printed and fits. The front is
+  printed and does not print reliably: it lifts from the bed, its lip breaks and gaps remain in
+  the wall. The back without the slot and the plate are not printed in this shape. The clips are
+  not printed. No force is measured.
   The inlay creator does not list the board. The README of the models states the charger of its
   schematic V2.1, 2A, and that a cell of 380mAh is not charged on the board.
 - Angle node 1.85, clips: `lcd185_clip` has one flat jaw and one round nose with a felt pad,

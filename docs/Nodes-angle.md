@@ -78,10 +78,12 @@ The parts of the node on the 1.69:
 | calibration plate | `lcd169_cal_plate` ([The calibration plate](#the-calibration-plate)) |
 | firmware | `rcbench-node-ws169-merged-<version>.bin` at 0x0 over USB ([Building and flashing](Nodes-ws169.md#building-and-flashing)); it starts in the ANGLE role |
 
-The front, the back with the slot and the clips of the 1.69 are printed and
-fit. The back without the slot and the plate are not printed in this shape.
-Nothing is measured. Print the front with an outer and inner brim of 5mm: it
-starts on the bed as 4 strips 1.2mm wide.
+The front and the back with the slot of the 1.69 are printed and fit
+together. The back without the slot and the plate are not printed. Nothing is
+measured. Print the front with its flat rim on the bed: turn the file over in
+the slicer. Give it a brim of 5mm outside only, no support. Press the case
+shut by hand before you drive the screws: the rim lies 0.10mm over the
+glass's edge.
 
 The node's axes are engraved on the bottom of the case, the same on both
 boards:
