@@ -37,10 +37,10 @@
  * encoder is two lines, GPIO8 low once a detent clockwise and GPIO7
  * anticlockwise, with their pull-ups.  An interrupt on every edge reads
  * both levels and the time into a ring of ENC_RING edges; every 5ms the
- * task hands them to dk518_enc_edge() and calls dk518_enc_poll().  `enc`
- * prints the last ENC_HIST edges in every build.  The
- * CST816S is read every 20ms (dial_k518_io.c), and the
- * still touch as the screen button (dk518_still_step()), which sends
+ * task hands them to dk518_enc_edge().  `enc` prints the last ENC_HIST
+ * edges in every build.  The CST816S is read every 20ms (dial_k518_io.c).
+ * While it does not answer (dk518_watch_step()) the task resets it, counts
+ * no detents and sends no EVENT.  The still touch as the screen button (dk518_still_step()), which sends
  * DK_BTN_TOUCH alone, never DK_BTN_SCREEN or DK_BTN_STAMP.  The cues
  * vibrate: PRESS, HOLD, the warning, the forget, and a still lift while
  * an update waits for its accept.  It has no mark pin.

@@ -87,7 +87,7 @@ INFO names hardware 2 (`DK_HW_K518`); its image names update kind 5
 | Also on the board | an ESP32-U4WDH with its factory audio image, a DAC (digital-to-analog converter) to a 3.5mm jack, microSD, a microphone | not used by rcbench |
 
 The pins are in `firmware/nodecore/include/nc_board_k518.h`. The image is
-869,264 bytes, 27.6% of the 3,145,728-byte update slot. The upper 8MB of the
+870,736 bytes, 27.7% of the 3,145,728-byte update slot. The upper 8MB of the
 flash stay free. The cell's capacity, the TP4055's charge current and the board revision (V1.0 or V2.0) are unknown.
 
 ### Power and the cable
@@ -385,8 +385,8 @@ console's hooks, `rcbench-dial-hooks-merged-<version>.bin` and
 
 The partition table (`firmware/dial/partitions.csv`) holds NVS, two
 application slots of 3,072kB and their otadata. The image is
-859,680 bytes, 27.3% of a slot; the eight fonts of the faces are 250,716
-bytes of it and the ring tables 25,044. Its static RAM: 216,598 of 341,760
+860,160 bytes, 27.3% of a slot; the eight fonts of the faces are 250,716
+bytes of it and the ring tables 25,044. Its static RAM: 216,614 of 341,760
 bytes of internal DRAM and IRAM, the frame of 115,200 bytes among them. The
 heap that NimBLE takes at run time is not measured; the log at start and
 `status` give the internal heap free and its lowest since the start.
