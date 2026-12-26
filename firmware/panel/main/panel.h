@@ -713,20 +713,6 @@ void esc_profiles_load(void);
 /** @brief The log viewer's way to the card. */
 extern const log_viewer_io_t k_card_io;
 
-/* The runs the logger has open, held back from the viewer: the automatic
- * log's in AUTO LOG FOLDER, a test's CSV and report in USER LOG FOLDER,
- * each in the folder it was opened in (log_open_marks()). */
-/**
- * @brief The run of the automatic log open, in AUTO LOG FOLDER; 0 for none.
- */
-extern atomic_uint s_log_open_run;
-/** @brief The run of a test's CSV open, in USER LOG FOLDER; 0 for none. */
-extern atomic_uint s_test_open_run;
-/** @brief The run of a test's report open, in USER LOG FOLDER; 0 for none. */
-extern atomic_uint s_test_open_txt;
-/** @brief The run of the servo node's log open (panel_srvlog.c); 0 for
- *         none. */
-extern atomic_uint s_srv_open_run;
 /* The files the logger has created since the start, and the LOGS tab of
  * the last one (log_viewer_tab_t): stored by the logger, the tab first. */
 /** @brief Files the logger has created since the start. */
@@ -1089,8 +1075,6 @@ extern atomic_uint s_log_run_now;
 extern atomic_uint s_test_opens_sent;
 /** @brief OPENs the logger has answered (log_test_files()). */
 extern atomic_uint s_test_opens_done;
-/** @brief ENDs of a servo test the render loop queued. */
-extern unsigned    s_test_ends_sent;
 extern atomic_uint s_test_ends_done;  /**< ENDs the logger has taken. */
 /**
  * @brief The logger's answer to the last OPEN: where the run's file went
@@ -1717,8 +1701,6 @@ int yge_taken_port(void);
  *  @return the count, modulo 2^32 */
 uint32_t yge_faults(void);
 
-/** @brief The receiver pages' module (4.51); control task only. */
-extern rx_link_t       s_rx_link;
 /** @brief Starts the receiver module; control task, once. */
 void rx_init(void);
 /** @brief The first part of the receiver module's pass: the pass-through's
@@ -2144,10 +2126,6 @@ extern atomic_uint s_psup_gen;
 /** @brief The newest PROG 5V ON a whole frame has seen on; render side
  *         writes, see prog_supply_watch_service(). */
 extern atomic_uint s_psup_ack;
-/** @brief The ARMs the render side has queued, counted before each is
- *         queued; with s_arms_taken the flash gates count an ARM still in
- *         the queue (arm_live_or_coming()). */
-extern atomic_uint s_arms_sent;
 /** @brief The ARMs the control task has dealt with, taken or refused,
  *         counted after the snapshot that shows what became of them
  *         (arms_taken_publish()); send_cmd() counts an ARM a full queue
@@ -2200,8 +2178,6 @@ extern atomic_bool s_supply_live;
  *         s_supply_live is false already.  Control task writes, every
  *         pass. */
 extern atomic_bool s_supply_port_on;
-/** @brief ONs of the supply the render side has queued. */
-extern atomic_uint s_supply_ons_sent;
 /**
  * @brief ONs of the supply the control task has taken, applied or dropped.
  */
@@ -2285,15 +2261,6 @@ static inline void render_progress(void)
 {
     atomic_fetch_add(&s_render_progress, 1u);
 }
-/**
- * @brief The command's loss_gen when the arm in flight was taken; control
- *        task only.
- */
-extern uint32_t    s_arm_take_gen;
-/** @brief s_drv_gaps when the arm in flight was taken; control task only. */
-extern uint32_t    s_arm_take_drv;
-/** @brief The watch on the arm in flight; control task only. */
-extern arm_watch_t s_arm_watch;
 
 /* A supply run's row timestamp, and the log's run edges; see main.c. */
 extern float s_log_t;  /**< The time stamp of a supply run's next row, s. */
@@ -2514,9 +2481,6 @@ void control_setup(telemetry_sim_t *sim, bench_state_t *bench);
 extern bench_totals_t s_totals;  /**< The bench's totals. */
 /** @brief When the totals last counted, now_ms(). */
 extern uint32_t       s_totals_ms;
-/** @brief The supply's last reading for a SERVO run's rows (log_rail_t).
- *         Control task only. */
-extern log_rail_t     s_rail;
 /** @brief The run's totals of s_rail since the arm.  Control task only. */
 extern bench_totals_t s_rail_totals;
 /** @brief The SERVO screen's pulse and angle for a SERVO run's rows,

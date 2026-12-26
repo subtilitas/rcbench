@@ -84,6 +84,18 @@ static bool prog_or_node(void)
     return s_prog_taken || panel_rio_prog_held();
 }
 
+/*
+ * The arm in flight, control task only.  An arm's two stamps are kept from
+ * the moment it is taken, because the exchanges that apply it can take two
+ * seconds, and the watch starts once it is applied.
+ */
+/** @brief The command's loss_gen when the arm in flight was taken. */
+static uint32_t    s_arm_take_gen;
+/** @brief s_drv_gaps when the arm in flight was taken. */
+static uint32_t    s_arm_take_drv;
+/** @brief The watch on the arm in flight. */
+static arm_watch_t s_arm_watch;
+
 /**
  * @brief The stop count this task has already let go for; see
  *        service_arming().
@@ -169,12 +181,8 @@ void control_setup(telemetry_sim_t *sim, bench_state_t *bench)
  */
 bench_totals_t s_totals;
 uint32_t       s_totals_ms;
-/*
- * A SERVO run's voltage, current, power, charge and energy are the supply's:
- * its reading at each sample, and the run's totals of it counted here over
- * the same steps as s_totals.  Control task only.
- */
-log_rail_t     s_rail;
+/* The run's totals of the supply's readings (s_rail, panel_poll.c), counted
+ * over the same steps as s_totals.  Control task only. */
 bench_totals_t s_rail_totals;
 
 /**

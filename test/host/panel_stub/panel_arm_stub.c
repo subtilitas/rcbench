@@ -44,10 +44,7 @@ bool rx_pass_unconfirmed(void) { return false; }
 arming_t s_arm;
 atomic_uint s_arm_ack;
 uint32_t s_arm_gen;
-uint32_t s_arm_take_drv;
-uint32_t s_arm_take_gen;
 uint16_t s_arm_value;
-arm_watch_t s_arm_watch;
 atomic_uint s_arms_taken;
 bind_read_t s_bind_read;
 atomic_bool s_disarm_request;

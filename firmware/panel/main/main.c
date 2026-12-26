@@ -441,20 +441,18 @@ atomic_uint s_psup_gen;
 atomic_uint s_psup_ack;
 /*
  * Whether the output is on, stored by the control task the moment it
- * switches, and the ONs the render side has queued against the ones the
- * control task has taken (applied or dropped).  Together they say, at any
+ * switches, and the ONs the control task has taken (applied or dropped)
+ * against the ones the render side has queued (s_supply_ons_sent,
+ * panel_render.c).  Together they say, at any
  * moment of a frame, whether the output is live or about to be: the
  * snapshot is a frame old, and an ON queued in this frame is in neither.
  * See supply_live_or_coming().
  */
-/** @brief The ARMs queued (panel.h). */
-atomic_uint s_arms_sent;
 /** @brief The ARMs the control task is done with (panel.h). */
 atomic_uint s_arms_taken;
 /** @brief A programmer holds a port, for the render side (panel.h). */
 atomic_bool s_prog_open;
 atomic_bool s_supply_live;
-atomic_uint s_supply_ons_sent;
 atomic_uint s_supply_ons_taken;
 atomic_uint s_supply_ons_refused;
 /*
@@ -529,15 +527,7 @@ atomic_uint s_arm_ack;
  */
 atomic_uint s_render_progress;
 
-/*
- * The arm in flight, control task only.  An arm's two stamps are kept from
- * the moment it is taken, because the exchanges that apply it can take two
- * seconds, and the watch starts once it is applied.
- */
-uint32_t           s_arm_take_gen;
-uint32_t           s_arm_take_drv;
-uint32_t           s_arm_gen;
-arm_watch_t        s_arm_watch;
+uint32_t           s_arm_gen;   /* control task only */
 
 /*
  * The pole count the IOmcu holds, and whether it is current.

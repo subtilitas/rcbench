@@ -39,7 +39,7 @@
 #include "start_clear.h"
 
 /** @brief The receiver pages' module (4.51).  Control task only. */
-rx_link_t s_rx_link;
+static rx_link_t s_rx_link;
 
 /** @brief The RX_PASS page's module (4.55).  Control task only. */
 static rx_pass_link_t s_rxp_link;

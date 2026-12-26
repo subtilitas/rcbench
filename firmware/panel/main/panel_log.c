@@ -106,6 +106,44 @@ SemaphoreHandle_t s_note_mx;
  */
 atomic_uint s_log_run_now;
 
+/*
+ * The run the logger has open, as a run number, or 0 for none.
+ *
+ * Written by the runlog task and read by the task that renders.  A run whose
+ * file is still open is not a run this viewer can read: FAT keeps a file's
+ * length in its directory entry and f_close is what writes it, so the size
+ * the walk sees is the size at the last commit and the rows since then are
+ * not in it.  The viewer would show a run that is still growing as a
+ * finished one, and the operator has no way to tell the two apart.
+ *
+ * So it is left out of the list until the logger closes it, which is one
+ * pass of the logger after the queue drains.  A stalled card makes that
+ * window long, which is exactly when the difference matters.
+ */
+static atomic_uint s_log_open_run;
+
+/*
+ * The servo test's CSV while the logger writes it, as a run number, or 0:
+ * held back from the viewer for the reason s_log_open_run is.  A bench run
+ * and a test run are open at once, so it is a second marker.
+ */
+static atomic_uint s_test_open_run;
+
+/*
+ * The servo node's RSRVnnn.CSV while the logger writes it, as a run
+ * number, or 0 (panel_srvlog.c): held back from the viewer for the reason
+ * s_log_open_run is, in the folder log_open_marks() names.
+ */
+static atomic_uint s_srv_open_run;
+
+/*
+ * A test's report, ATESTnnn.TXT or LIMITnnn.TXT, from its open to its
+ * close, as a run number, or 0: the automatic test's after its CSV, and the
+ * limit run's, which has no CSV.  An open report is an open run
+ * (panel_run_open()).
+ */
+static atomic_uint s_test_open_txt;
+
 /* The logger task's own, from here down: nothing else reads or writes them. */
 /** @brief The open log file; NULL when no run is open or its open failed. */
 static FILE        *s_log_file;
@@ -973,9 +1011,9 @@ QueueHandle_t s_test_q;           /**< render loop -> logger */
  * s_test_files (log_test_files()). */
 atomic_uint s_test_opens_sent;
 atomic_uint s_test_opens_done;
-/* ENDs the render loop queued, and those this task has taken: a run's
- * file is closed and s_test_report set for it once they match. */
-unsigned    s_test_ends_sent;
+/* ENDs this task has taken: a run's file is closed and s_test_report set for
+ * it once they match the ENDs the render loop queued (s_test_ends_sent,
+ * panel_render.c). */
 atomic_uint s_test_ends_done;
 /* Whether the last run's report reached the card whole; set at its END. */
 atomic_bool s_test_report;

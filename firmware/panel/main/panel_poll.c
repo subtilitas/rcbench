@@ -983,6 +983,11 @@ bench_throttle_t s_bench_throttle;
  *         (log_servo_pack()), none until it does. */
 atomic_uint s_servo_log = 0x8000u;
 
+/** @brief The supply's reading at the last sample, for a SERVO run's rows
+ *         (log_rail_t): the run's voltage, current, power, charge and energy
+ *         are the supply's.  Control task only. */
+static log_rail_t s_rail;
+
 /**
  * @brief The servo rail's reading for a SERVO run's row, into s_rail, and
  *        the run's totals of it: the INA3221's newest window while an

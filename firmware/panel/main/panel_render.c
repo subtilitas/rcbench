@@ -58,6 +58,19 @@ static const char *TAG = "rcbench";  /**< ESP-IDF log tag. */
  *         only. */
 static cmd_asked_t s_prog_asked;
 
+/** @brief The ARMs queued, counted before each is queued; with s_arms_taken
+ *         the flash gates count an ARM still in the queue
+ *         (arm_live_or_coming()).  Written by the render loop, read by any
+ *         task that asks a gate; atomic. */
+static atomic_uint s_arms_sent;
+/** @brief ONs of the supply queued; with s_supply_ons_taken the gates count
+ *         an ON still in the queue as live (supply_live_or_coming()).
+ *         Written by the render loop, read by any task that asks a gate;
+ *         atomic. */
+static atomic_uint s_supply_ons_sent;
+/** @brief ENDs of a servo test queued to the logger.  Render loop only. */
+static unsigned    s_test_ends_sent;
+
 void prog_asked_frame(void)
 {
     cmd_asked_step(&s_prog_asked, atomic_load(&s_errors_found),
