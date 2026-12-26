@@ -1792,6 +1792,25 @@ target_sources(test_node_srv_tun PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_policy.c")
 target_include_directories(test_node_srv_tun PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main")
+# The tunnel's glue on the `srv` task (node_srv_tunq.c): the mailbox, the
+# gates, and what a session's ON tells the grant before it goes.
+rcbench_suite(node_srv_tunq)
+target_sources(test_node_srv_tunq PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_tunq.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_tun.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_bind.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_frame.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_grant.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_ask.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_poll.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_thr.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_win.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_policy.c")
+target_include_directories(test_node_srv_tunq PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/node_stub"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../shared/outputs/include"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/nodecore/include")
 # A central's THROTTLE on the servo node: its judgement (node_srv_thr.c),
 # the policy's age and latch, the frame's flag and the dispatch, and the
 # channel commands' rule for throttles (node_srv_win.c).
