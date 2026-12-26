@@ -57,14 +57,13 @@ static int cmd_status(int argc, char **argv)
            (unsigned)st.seq, (int)st.counter, (unsigned long)st.sent,
            (unsigned long)st.unsent, dial_input_sound_on() ? "on" : "off");
 #if CONFIG_RCBENCH_DIAL_BOARD_K518
-    {
-        char trace[96];
-        if (dial_input_enc_trace(trace, sizeof trace)) {
-            printf("encoder last detent %s\n", trace);
-        } else {
-            printf("encoder no detent yet\n");
-        }
-    }
+    dk518_enc_t enc;
+    dial_input_enc_counts(&enc);
+    printf("encoder CW %lu CCW %lu, bounces %lu and %lu\n",
+           (unsigned long)enc.line[DK518_LINE_CW].count,
+           (unsigned long)enc.line[DK518_LINE_CCW].count,
+           (unsigned long)enc.line[DK518_LINE_CW].bounce,
+           (unsigned long)enc.line[DK518_LINE_CCW].bounce);
 #endif
     if (sup.known) {
         printf("battery %umV\n", (unsigned)sup.mv);
@@ -104,7 +103,8 @@ static int cmd_forget(int argc, char **argv)
 
 #if CONFIG_RCBENCH_DIAL_BOARD_K518
 /** @brief `enc`: the K518 encoder's last 32 raw edges, each as the ms
- *         since the edge before and its A/B pairs, then both lines now.
+ *         since the edge before, both lines before and after it and
+ *         how long the level that ended lasted, then both lines now.
  *  @param argc unused @param argv unused @return 0 */
 static int cmd_enc(int argc, char **argv)
 {

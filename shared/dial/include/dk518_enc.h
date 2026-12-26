@@ -1,38 +1,26 @@
 /**
  * @file
- * @brief The Guition JC3636K518C's encoder, pure: the two lines GPIO8 (A)
- *        and GPIO7 (B) decoded as quadrature into detents.
+ * @brief The Guition JC3636K518C's encoder, pure: the edges of its two
+ *        lines in, detents out.
  *
- * One detent pulses both lines, one after the other, so the pair is a
- * quadrature A/B signal.  The firmware takes an interrupt on every edge of
- * either line, reads both levels and hands the pair to dk518_enc_edge();
- * the input task calls dk518_enc_poll() every 5ms.  A pair is
- * (A << 1) | B, 1 for a high line; both lines idle high on their
- * pull-ups.
+ * Both lines idle high on their pull-ups, and each belongs to one
+ * direction: a detent clockwise pulls GPIO8 low and lets it rise again, a
+ * detent anticlockwise GPIO7; the other line stays high.  They are no
+ * quadrature pair.  Measured at one detent a second: a line is low for more
+ * than 30ms and bounces at its fall, up to 9 edges within 6ms.
  *
- * - Direction: each change of one line is a quarter step of the gray code
- *   11 > 01 > 00 > 10 > 11, +1 that way (A falls first) and -1 the other
- *   way.  Clockwise is positive; which way A leads on the device is not
- *   run on the device yet.  A change of both lines at once (an edge the
- *   interrupt missed) moves no step and takes the new pair.
- * - The home rest: the first pair that stays DK518_REST_MS (30ms) without
- *   an edge.  Arriving at it with a nonzero sum of quarter steps counts
- *   the detents at once.
- * - Any other pair that stays DK518_REST_MS without an edge is a rest as
- *   well: a nonzero sum counts there, on the poll that finds it quiet.
- *   An encoder with 2 edges a detent rests at 11 and at 00; one with 4
- *   rests at 11 only.
- * - The count: one detent, the sum's sign.  The edges a detent has on
- *   this device are not measured yet: the firmware prints the trace of
- *   each detent (dk518_enc_last()) to measure them.
- * - Bounce and a half turn that goes back sum to 0 and count nothing.
- *   The trace runs from the last count or rest, through any return home
- *   with a sum of 0.
+ * Each line is debounced alone: it takes a level that lasted
+ * DK518_QUIET_US without an edge.  One detent counts when a line goes low
+ * that way, so it is felt while the knob is still in it; the rise counts
+ * nothing.
  *
- * Limits: a hand that holds the knob between two detents for 30ms or more
- * makes that pair a rest, so on a 4-edge encoder that detent counts twice.
- * On a 2-edge encoder a turn that passes its middle rest without a 30ms
- * pause counts its two detents as one.
+ * - A line that stays low counted its one detent.  The other line goes on.
+ * - Both lines low at once: each counts its own detent, so the two cancel.
+ * - A line that is low at the start counts from its next fall on.
+ *
+ * The firmware takes an interrupt on every edge, reads both levels and the
+ * time, and hands them to dk518_enc_edge(); dk518_enc_poll() counts a fall
+ * no edge follows.  A pair is (GPIO8 << 1) | GPIO7, 1 for a high line.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -46,70 +34,70 @@
 extern "C" {
 #endif
 
-/** @brief A pair quiet this long is a rest, ms. */
-#define DK518_REST_MS 30u
-/** @brief Pairs a detent's trace keeps; edges past them are counted. */
-#define DK518_TRACE_MAX 16u
+/** @brief A line's level counts once it lasted this long without an edge,
+ *         us.  Guition's firmware polls the lines at this period. */
+#define DK518_QUIET_US 3000u
 
-/** @brief One counted detent's trace. */
+/** @brief The encoder's lines. */
+typedef enum {
+    DK518_LINE_CCW = 0, /**< GPIO7, bit 0 of a pair: anticlockwise */
+    DK518_LINE_CW,      /**< GPIO8, bit 1 of a pair: clockwise */
+    DK518_LINES,        /**< their count */
+} dk518_line_t;
+
+/** @brief One line. */
 typedef struct {
-    int32_t  detents;                /**< what it counted, CW positive */
-    uint8_t  n;                      /**< pairs in @p pair */
-    uint16_t edges;                  /**< edges since the last rest */
-    uint8_t  pair[DK518_TRACE_MAX];  /**< the pairs, the start first */
-    uint32_t ms;                     /**< from the first edge to the count */
-} dk518_trace_t;
+    bool     raw;    /**< the level after its last edge, true for high */
+    bool     level;  /**< the debounced level */
+    uint64_t since;  /**< its last edge, us */
+    uint32_t count;  /**< its detents */
+    uint32_t bounce; /**< levels that ended before DK518_QUIET_US */
+} dk518_enc_line_t;
 
 /** @brief The decode. */
 typedef struct {
-    bool          primed;   /**< a first pair was taken */
-    uint8_t       pair;     /**< the pair now */
-    bool          home_ok;  /**< the home rest is known */
-    uint8_t       home;     /**< the home rest */
-    bool          quiet;    /**< the pair now was taken as a rest */
-    int32_t       sum;      /**< quarter steps since the last rest */
-    uint32_t      last_ms;  /**< the last edge */
-    uint32_t      first_ms; /**< the first edge since the last rest */
-    dk518_trace_t run;      /**< the trace under way */
-    dk518_trace_t last;     /**< the last counted detent's trace */
-    bool          fresh;    /**< @p last is new since dk518_enc_last() */
+    dk518_enc_line_t line[DK518_LINES]; /**< by dk518_line_t */
 } dk518_enc_t;
 
-/** @brief Start with no pair.  @param e the decode */
-void dk518_enc_init(dk518_enc_t *e);
-
 /**
- * @brief One edge: the pair both lines read after it.
+ * @brief Start at the levels the lines have, every count at 0.
  * @param e    the decode
- * @param pair (A << 1) | B, 0 to 3; higher bits are ignored
- * @param now  the time of the edge, ms
- * @return detents counted by this edge, clockwise positive
+ * @param pair the levels now; higher bits are ignored
+ * @param us   the time, us since the start of the firmware
  */
-int32_t dk518_enc_edge(dk518_enc_t *e, uint8_t pair, uint32_t now);
+void dk518_enc_init(dk518_enc_t *e, uint8_t pair, uint64_t us);
 
 /**
- * @brief The poll: a pair quiet for DK518_REST_MS becomes a rest.
- * @param e   the decode
- * @param now the time, ms
- * @return detents counted at that rest, clockwise positive
+ * @brief One edge.
+ * @param e    the decode
+ * @param pair both levels after it; higher bits are ignored
+ * @param us   its time, us
+ * @return the detents counted, clockwise positive: -1, 0 or 1
  */
-int32_t dk518_enc_poll(dk518_enc_t *e, uint32_t now);
+int dk518_enc_edge(dk518_enc_t *e, uint8_t pair, uint64_t us);
 
 /**
- * @brief The last counted detent's trace, once.
- * @param e   the decode
- * @param out the trace
- * @return true when a detent was counted since the last call
+ * @brief The time passed: a level that lasted DK518_QUIET_US counts.
+ * @param e  the decode
+ * @param us the time, us; one before the last edge changes nothing
+ * @return the detents counted, clockwise positive: -1, 0 or 1
  */
-bool dk518_enc_last(dk518_enc_t *e, dk518_trace_t *out);
+int dk518_enc_poll(dk518_enc_t *e, uint64_t us);
 
 /**
- * @brief A trace as text: "CW 4 edges 11>01>00>10>11".
- * @param t   the trace
- * @param out the text
- * @param n   its size
+ * @brief Go on after lost edges: the levels start to last now.
+ * @param e    the decode
+ * @param pair the levels now
+ * @param us   the time, us
  */
-void dk518_enc_text(const dk518_trace_t *t, char *out, unsigned n);
+void dk518_enc_resync(dk518_enc_t *e, uint8_t pair, uint64_t us);
+
+/**
+ * @brief The levels after the last edge.
+ * @param e the decode
+ * @return the pair, 0 to 3
+ */
+uint8_t dk518_enc_pair(const dk518_enc_t *e);
 
 #ifdef __cplusplus
 }

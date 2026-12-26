@@ -1,202 +1,263 @@
 /**
  * @file test_dk518_enc.c
- * @brief The Guition JC3636K518C's encoder decode (dk518_enc.h) over
- *        recorded pair sequences: a clockwise and an anticlockwise
- *        detent of 4 edges, a bounce, a half turn that goes back, an
- *        encoder of 2 edges a detent, a fast turn, a missed edge, the
- *        home rest, and the trace the firmware prints.
+ * @brief The Guition JC3636K518C's encoder decode (dk518_enc.h) over edges
+ *        in the text the console's `enc` prints.
+ *
+ * A recording goes in as it is printed: play() takes each edge as "+<ms
+ * since the edge before> <pair before>><pair after>", the ms with or
+ * without decimals, and skips every other word.  It polls every 5ms
+ * between the edges, as the input task does.  A pair is GPIO8 (clockwise),
+ * then GPIO7 (anticlockwise), 1 for high.
+ *
+ * The patterns are those measured on the device: one line alone, low for
+ * more than 30ms, with 1, 3, 5 or 9 edges at its fall within 6ms.  The
+ * widths at speed are not measured; the fast series are calculated ones.
+ *
+ * The failures this is about: a detent that counts back as its line rises,
+ * a detent that counts twice on bounce, one that waits for the next edge,
+ * and a line that counts while it only stays low.
  *
  * SPDX-License-Identifier: MIT
  */
+#include <stdlib.h>
 #include <string.h>
 
 #include "greatest.h"
 #include "dk518_enc.h"
 
-/** @brief The clock, ms, near its wrap. */
-static uint32_t s_now;
+/** @brief The input task's period, us. */
+#define POLL_US 5000u
+
+/** @brief The clock, us; past 32 bits. */
+static uint64_t s_us;
+/** @brief The next poll. */
+static uint64_t s_poll;
 
 /**
- * @brief Start a decode at rest on @p home: the first pair, then quiet.
+ * @brief Let time pass, polling as the input task does.
+ * @param e  the decode
+ * @param us how long
+ * @return the detents it counted
+ */
+static int pass(dk518_enc_t *e, uint64_t us)
+{
+    int d = 0;
+    s_us += us;
+    for (; s_poll < s_us; s_poll += POLL_US) {
+        d += dk518_enc_poll(e, s_poll);
+    }
+    return d;
+}
+
+/**
+ * @brief A pair's two digits.
+ * @param s the text
+ * @return 0 to 3, or -1 when it is no pair
+ */
+static int pair_of(const char *s)
+{
+    if ((s[0] != '0' && s[0] != '1') || (s[1] != '0' && s[1] != '1')) {
+        return -1;
+    }
+    return (s[0] - '0') * 2 + (s[1] - '0');
+}
+
+/**
+ * @brief Feed a recording; it goes on where the last one ended.
  * @param e    the decode
- * @param home the pair the lines rest at
+ * @param text the console's lines
+ * @return the detents it counted, clockwise positive
  */
-static void rest_at(dk518_enc_t *e, uint8_t home)
+static int play(dk518_enc_t *e, const char *text)
 {
-    s_now = 0xFFFFFF00u;
-    dk518_enc_init(e);
-    CHECK_EQ(0, dk518_enc_edge(e, home, s_now));
-    s_now += DK518_REST_MS;
-    CHECK_EQ(0, dk518_enc_poll(e, s_now));
-}
-
-/**
- * @brief Feed pairs 2ms apart, polling every edge.
- * @param e     the decode
- * @param pairs the pairs as a string of '0' to '3'
- * @return the detents they counted
- */
-static int32_t feed(dk518_enc_t *e, const char *pairs)
-{
-    int32_t d = 0;
-    for (const char *p = pairs; *p != '\0'; ++p) {
-        s_now += 2u;
-        d += dk518_enc_edge(e, (uint8_t)(*p - '0'), s_now);
-        d += dk518_enc_poll(e, s_now);
+    int d = 0;
+    unsigned edges = 0u;
+    for (const char *p = strchr(text, '+'); p != NULL; p = strchr(p, '+')) {
+        char *end = NULL;
+        const double ms = strtod(p + 1, &end);
+        const int from = *end == ' ' ? pair_of(end + 1) : -1;
+        const int to = from >= 0 && end[3] == '>' ? pair_of(end + 4) : -1;
+        CHECK(to >= 0);
+        if (to < 0) {
+            return 99;
+        }
+        CHECK_EQ(from, dk518_enc_pair(e)); /* no edge is missing */
+        d += pass(e, (uint64_t)(ms * 1000.0 + 0.5));
+        d += dk518_enc_edge(e, (uint8_t)to, s_us);
+        p = end + 6;
+        ++edges;
     }
+    CHECK(edges > 0u);
     return d;
 }
 
-/**
- * @brief Let the lines stay quiet past DK518_REST_MS, polling every 5ms.
- * @param e the decode
- * @return the detents the quiet counted
- */
-static int32_t settle(dk518_enc_t *e)
+/** @brief Start with a pair.  @param e the decode @param pair the levels */
+static void start(dk518_enc_t *e, uint8_t pair)
 {
-    int32_t d = 0;
-    for (unsigned t = 0; t <= DK518_REST_MS; t += 5u) {
-        s_now += 5u;
-        d += dk518_enc_poll(e, s_now);
+    s_us = 0xFFFFF000u;
+    s_poll = s_us;
+    dk518_enc_init(e, pair, s_us);
+}
+
+TEST_CASE(thirteen_clicks_right_count_thirteen_up)
+{
+    /* The bounces of the recording: 3 edges in one click, 5 in another. */
+    static const char *const k_fall[13] = {
+        "+960 11>01", "+960 11>01", "+960 11>01", "+960 11>01",
+        "+960 11>01 +0.5 01>11 +0.5 11>01", "+960 11>01", "+960 11>01",
+        "+960 11>01 +1 01>11 +1 11>01 +0.5 01>11 +0.5 11>01", "+960 11>01",
+        "+960 11>01", "+960 11>01", "+960 11>01", "+960 11>01",
+    };
+    dk518_enc_t e;
+    start(&e, 3u);
+    for (int i = 0; i < 13; ++i) {
+        int d = play(&e, k_fall[i]);
+        d += pass(&e, 20000u);
+        CHECK_EQ(1, d); /* before the line rises again */
+        CHECK_EQ(0, play(&e, "+20 01>11"));
+        CHECK_EQ(0, pass(&e, 20000u));
     }
-    return d;
+    CHECK_EQ(13u, e.line[DK518_LINE_CW].count);
+    CHECK_EQ(0u, e.line[DK518_LINE_CCW].count);
+    CHECK_EQ(6u, e.line[DK518_LINE_CW].bounce);
 }
 
-TEST_CASE(a_clockwise_detent_of_four_edges_counts_one)
+TEST_CASE(thirteen_clicks_left_count_thirteen_down)
 {
     dk518_enc_t e;
-    rest_at(&e, 3u);
-    /* A falls first: 11 > 01 > 00 > 10 > 11. */
-    CHECK_EQ(0, feed(&e, "100"));
-    CHECK_EQ(1, feed(&e, "23"));
-    CHECK_EQ(0, settle(&e));
-    CHECK_EQ(4, feed(&e, "1023102310231023"));
+    start(&e, 3u);
+    for (int i = 0; i < 13; ++i) {
+        /* The recording's 9 edges in 6ms, and its 3 edges. */
+        int d = play(&e, i == 2 ? "+960 11>10 +0.7 10>11 +0.7 11>10"
+                                  " +0.8 10>11 +0.8 11>10 +0.7 10>11"
+                                  " +0.8 11>10 +0.7 10>11 +0.8 11>10"
+                         : i == 3 ? "+960 11>10 +0.2 10>11 +0.2 11>10"
+                                  : "+960 11>10");
+        d += pass(&e, 20000u);
+        CHECK_EQ(-1, d);
+        CHECK_EQ(0, play(&e, "+20 10>11"));
+        CHECK_EQ(0, pass(&e, 20000u));
+    }
+    CHECK_EQ(0u, e.line[DK518_LINE_CW].count);
+    CHECK_EQ(13u, e.line[DK518_LINE_CCW].count);
 }
 
-TEST_CASE(an_anticlockwise_detent_of_four_edges_counts_minus_one)
+TEST_CASE(a_fall_counts_once_it_lasted_with_no_edge_after_it)
 {
     dk518_enc_t e;
-    rest_at(&e, 3u);
-    /* B falls first: 11 > 10 > 00 > 01 > 11. */
-    CHECK_EQ(-1, feed(&e, "2013"));
-    CHECK_EQ(0, settle(&e));
-    CHECK_EQ(-3, feed(&e, "201320132013"));
+    dk518_enc_init(&e, 3u, 1000u);
+    CHECK_EQ(0, dk518_enc_edge(&e, 1u, 50000u));
+    CHECK_EQ(0, dk518_enc_poll(&e, 49000u)); /* before the edge */
+    CHECK_EQ(0, dk518_enc_poll(&e, 50000u + DK518_QUIET_US - 1u));
+    CHECK_EQ(1, dk518_enc_poll(&e, 50000u + DK518_QUIET_US));
+    CHECK_EQ(0, dk518_enc_poll(&e, 50000u + 2u * DK518_QUIET_US));
+    /* Without a poll in between, the next edge counts it. */
+    CHECK_EQ(0, dk518_enc_edge(&e, 3u, 90000u));
+    CHECK_EQ(0, dk518_enc_edge(&e, 2u, 190000u));
+    CHECK_EQ(-1, dk518_enc_edge(&e, 3u, 230000u));
 }
 
-TEST_CASE(the_old_two_line_reading_of_one_detent_is_one_detent)
+TEST_CASE(bounce_and_short_dips_count_nothing_of_their_own)
 {
-    /* The sequence the bench showed: one detent pulses A, then B.  Read
-     * as two lines it gave +1 and -1; as quadrature it is one detent. */
     dk518_enc_t e;
-    rest_at(&e, 3u);
-    CHECK_EQ(1, feed(&e, "1023"));
-    CHECK_EQ(0, settle(&e));
+    start(&e, 3u);
+    /* A dip alone, and bounce at the rise. */
+    CHECK_EQ(0, play(&e, "+90 11>10 +2.9 10>11 +50 11>01 +1 01>11"));
+    CHECK_EQ(1, play(&e, "+90 11>01 +31 01>11 +0.5 11>01 +0.5 01>11"
+                         " +1 11>01 +0.2 01>11"));
+    /* A glitch in the middle of the low, and a dip of the other line. */
+    CHECK_EQ(1, play(&e, "+90 11>01 +15 01>11 +0.2 11>01 +15 01>11"));
+    CHECK_EQ(1, play(&e, "+90 11>01 +10 01>00 +2 00>01 +20 01>11"));
+    CHECK_EQ(0, pass(&e, 50000u));
 }
 
-TEST_CASE(a_bounce_counts_nothing)
+TEST_CASE(a_fast_turn_counts_every_detent)
 {
     dk518_enc_t e;
-    rest_at(&e, 3u);
-    /* A chatters at the start of a detent, then the detent completes. */
-    CHECK_EQ(0, feed(&e, "131313"));
-    CHECK_EQ(0, settle(&e));
-    CHECK_EQ(1, feed(&e, "1310102323"));
-    /* B chatters mid-way and the detent still counts once. */
-    CHECK_EQ(1, feed(&e, "101010023"));
-    CHECK_EQ(0, settle(&e));
+    int right = 0;
+    int left = 0;
+    start(&e, 3u);
+    for (int i = 0; i < 50; ++i) {
+        right += play(&e, "+8 11>01 +8 01>11");
+    }
+    CHECK_EQ(50, right);
+    for (int i = 0; i < 50; ++i) {
+        left += play(&e, "+8 11>10 +8 10>11");
+    }
+    CHECK_EQ(-50, left);
+    /* The shortest levels that count, with no poll on time. */
+    for (int i = 0; i < 10; ++i) {
+        right += play(&e, "+3 11>01 +3 01>11");
+    }
+    CHECK_EQ(60, right);
 }
 
-TEST_CASE(a_half_turn_that_goes_back_counts_nothing)
+TEST_CASE(a_line_stuck_low_counts_one_and_no_more)
 {
     dk518_enc_t e;
-    rest_at(&e, 3u);
-    CHECK_EQ(0, feed(&e, "1013"));
-    CHECK_EQ(0, settle(&e));
-    CHECK_EQ(0, feed(&e, "201023"));
-    CHECK_EQ(0, settle(&e));
+    start(&e, 3u);
+    int d = play(&e, "+90 11>10");
+    d += pass(&e, 10000000u);
+    CHECK_EQ(-1, d);
+    /* The other line goes on. */
+    CHECK_EQ(3, play(&e, "+50 10>00 +30 00>10 +50 10>00 +30 00>10"
+                         " +50 10>00 +30 00>10"));
+    CHECK_EQ(0, play(&e, "+500 10>11"));
+    CHECK_EQ(0, pass(&e, 50000u));
+    CHECK_EQ(-1, play(&e, "+90 11>10 +30 10>11"));
 }
 
-TEST_CASE(an_encoder_of_two_edges_a_detent_counts_each_rest)
+TEST_CASE(both_lines_low_at_once_cancel)
 {
-    /* Rests at 11 and at 00, each a detent away. */
     dk518_enc_t e;
-    rest_at(&e, 3u);
-    CHECK_EQ(0, feed(&e, "10"));
-    CHECK_EQ(1, settle(&e));
-    CHECK_EQ(1, feed(&e, "23"));
-    CHECK_EQ(0, settle(&e));
-    CHECK_EQ(0, feed(&e, "20"));
-    CHECK_EQ(-1, settle(&e));
-    CHECK_EQ(-1, feed(&e, "13"));
+    start(&e, 3u);
+    CHECK_EQ(0, play(&e, "+90 11>00 +30 00>11"));
+    CHECK_EQ(0, play(&e, "+90 11>01 +1 01>00 +30 00>10 +1 10>11"));
+    CHECK_EQ(2u, e.line[DK518_LINE_CW].count);
+    CHECK_EQ(2u, e.line[DK518_LINE_CCW].count);
+    CHECK_EQ(1, play(&e, "+90 11>01 +30 01>11"));
 }
 
-TEST_CASE(a_fast_turn_counts_every_full_cycle)
+TEST_CASE(a_line_low_at_the_start_counts_nothing_until_it_falls)
 {
-    /* Three detents without a pause: each passes home and counts. */
     dk518_enc_t e;
-    rest_at(&e, 3u);
-    dk518_enc_t f = e;
-    CHECK_EQ(3, feed(&e, "102310231023"));
-    /* Edges lost to a missed interrupt: the pair jumps, no step moves. */
-    CHECK_EQ(1, feed(&f, "10" "3"));
-    CHECK_EQ(0, settle(&f));
-    CHECK_EQ(0, feed(&f, "0"));
-    CHECK_EQ(0, settle(&f));
+    start(&e, 0xFDu); /* GPIO8 low; higher bits set */
+    CHECK_EQ(1, dk518_enc_pair(&e));
+    CHECK_EQ(0, pass(&e, 100000u));
+    CHECK_EQ(0, play(&e, "+30 01>11"));
+    CHECK_EQ(1, play(&e, "+90 11>01 +30 01>11"));
+    start(&e, 0u);
+    CHECK_EQ(0, pass(&e, 100000u));
+    CHECK_EQ(0, play(&e, "+30 00>11"));
 }
 
-TEST_CASE(the_home_rest_is_the_first_quiet_pair)
+TEST_CASE(lost_edges_keep_the_counts_and_start_the_levels_anew)
 {
     dk518_enc_t e;
-    s_now = 100u;
-    dk518_enc_init(&e);
-    /* Edges before the first rest count there. */
-    CHECK_EQ(0, dk518_enc_edge(&e, 0u, s_now));
-    CHECK_EQ(0, dk518_enc_poll(&e, s_now + DK518_REST_MS - 1u));
-    s_now += DK518_REST_MS;
-    CHECK_EQ(0, dk518_enc_poll(&e, s_now));
-    /* Home is 00: a detent from it counts on the return. */
-    CHECK_EQ(1, feed(&e, "2310"));
-    CHECK_EQ(0, settle(&e));
-    /* Bits above the pair are ignored. */
-    CHECK_EQ(1, feed(&e, "\x3a\x3b\x39\x38"));
-}
-
-TEST_CASE(the_trace_names_each_pair_once_and_its_edges)
-{
-    dk518_enc_t e;
-    dk518_trace_t t;
-    char text[96];
-    rest_at(&e, 3u);
-    CHECK(!dk518_enc_last(&e, &t));
-    CHECK_EQ(1, feed(&e, "1023"));
-    CHECK(dk518_enc_last(&e, &t));
-    CHECK(!dk518_enc_last(&e, &t));
-    CHECK_EQ(1, t.detents);
-    CHECK_EQ(4u, t.edges);
-    CHECK_EQ(5u, t.n);
-    CHECK_EQ(6u, t.ms);
-    dk518_enc_text(&t, text, sizeof text);
-    CHECK_STR_EQ(text, "CW 1, 4 edges, 6ms: 11>01>00>10>11");
-    /* A long chatter keeps the first pairs and counts every edge. */
-    CHECK_EQ(-1, feed(&e, "2323232323232323232013"));
-    CHECK(dk518_enc_last(&e, &t));
-    CHECK_EQ(-1, t.detents);
-    CHECK_EQ(22u, t.edges);
-    CHECK_EQ(DK518_TRACE_MAX, t.n);
-    dk518_enc_text(&t, text, 20u);
-    CHECK_EQ(19u, (unsigned)strlen(text));
+    dk518_enc_init(&e, 3u, 0u);
+    CHECK_EQ(0, dk518_enc_edge(&e, 1u, 100000u));
+    CHECK_EQ(1, dk518_enc_edge(&e, 3u, 130000u));
+    CHECK_EQ(0, dk518_enc_edge(&e, 2u, 200000u));
+    /* The low from 200ms on is no longer known to have lasted. */
+    dk518_enc_resync(&e, 3u, 220000u);
+    CHECK_EQ(0, dk518_enc_poll(&e, 300000u));
+    CHECK_EQ(1u, e.line[DK518_LINE_CW].count);
+    /* A line low now counts once that lasted. */
+    dk518_enc_resync(&e, 1u, 400000u);
+    CHECK_EQ(0, dk518_enc_poll(&e, 401000u));
+    CHECK_EQ(1, dk518_enc_poll(&e, 403000u));
 }
 
 int main(void)
 {
-    RUN(a_clockwise_detent_of_four_edges_counts_one);
-    RUN(an_anticlockwise_detent_of_four_edges_counts_minus_one);
-    RUN(the_old_two_line_reading_of_one_detent_is_one_detent);
-    RUN(a_bounce_counts_nothing);
-    RUN(a_half_turn_that_goes_back_counts_nothing);
-    RUN(an_encoder_of_two_edges_a_detent_counts_each_rest);
-    RUN(a_fast_turn_counts_every_full_cycle);
-    RUN(the_home_rest_is_the_first_quiet_pair);
-    RUN(the_trace_names_each_pair_once_and_its_edges);
+    RUN(thirteen_clicks_right_count_thirteen_up);
+    RUN(thirteen_clicks_left_count_thirteen_down);
+    RUN(a_fall_counts_once_it_lasted_with_no_edge_after_it);
+    RUN(bounce_and_short_dips_count_nothing_of_their_own);
+    RUN(a_fast_turn_counts_every_detent);
+    RUN(a_line_stuck_low_counts_one_and_no_more);
+    RUN(both_lines_low_at_once_cancel);
+    RUN(a_line_low_at_the_start_counts_nothing_until_it_falls);
+    RUN(lost_edges_keep_the_counts_and_start_the_levels_anew);
     return test_summary("dk518_enc");
 }

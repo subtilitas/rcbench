@@ -4,7 +4,7 @@
  *        glass that is the K518's button, and the vibration effects it
  *        plays.  The encoder's decode is dk518_enc.h.
  *
- * The still touch (owner's answer Q2): a finger held still on the glass
+ * The still touch: a finger held still on the glass
  * is the screen button of shared/dial/dial_button.c.
  * - Lifted before 1,000ms (DK_HOLD_MS) with no move over 20px
  *   (DK518_STILL_PX) from where it started: PRESS.

@@ -34,28 +34,28 @@ up, every string inside radius 150. The boot face with the BLE name and
 the firmware version stands until the first face. A change of a face
 draws and sends the whole frame of 259,200 bytes.
 
-The K518's encoder is quadrature: line A on GPIO8 and line B on GPIO7,
-both on pull-ups. One detent pulses both lines, one after the other. An
-interrupt on every edge of either line reads both levels; the input task
-decodes them every 5ms (`shared/dial/dk518_enc.c`). Each change of one
-line is a quarter step, and the line that falls first gives the
-direction. The first pair of levels that stays 30ms without an edge is
-the home rest: arriving there with quarter steps in one direction counts
-one detent. Any other pair quiet for 30ms is a rest as well and counts
-there, so an encoder with 2 edges a detent counts too. Bounce and a half
-turn that goes back count nothing; a change of both lines at once moves
-nothing. The edges a detent has, and which way A leads when turned
-clockwise, are not measured yet: the test build logs each detent's
-pairs and edges, for example `detent CW 1, 4 edges, 6ms:
-11>01>00>10>11`, and `status` shows the last one in every build. A hand
-that holds the knob between two detents for 30ms makes that pair a rest,
-so that detent counts twice. The K518 has no button: a finger held still on the glass is the
+The K518's encoder has two lines on pull-ups, one for each direction, and
+is no quadrature encoder. A detent clockwise pulls GPIO8 low and lets it
+rise again, a detent anticlockwise GPIO7; the other line stays high. At one
+detent a second the line is low for more than 30ms and bounces at its fall,
+up to 9 edges within 6ms. The widths of a fast turn are not measured. An
+interrupt on every edge reads both levels and the time; the input task
+decodes the edges every 5ms (`shared/dial/dk518_enc.c`). Each line is
+debounced alone: a level counts once it lasted 3ms (`DK518_QUIET_US`)
+without an edge. One detent counts when a line goes low, so the tick comes
+3ms to 8ms after the fall; its rise counts nothing. A line that stays low
+counted its one detent, and the other line goes on. Both lines low at once
+count one detent each way, which cancel. A line that is low at the start
+counts from its next fall on. `status` shows the detents of each direction,
+and `enc` the last 32 raw edges with the time each level lasted
+([The console](#the-console-1)).
+
+The K518 has no button: a finger held still on the glass is the
 screen button. Lifted before 1,000ms with no move over 20px it is PRESS;
 held 1,000ms it is HOLD; 5s and 10s are the switch-off's warning and the
 forget, as on the M5. A move over 20px before 1,000ms sends nothing. A
 lift within 500ms is also a TAP at its start, as the M5's glass sends one.
-The touch controller is a CST816S at 0x15 (0x2A when 0x15 does not
-answer), read every 20ms; EVENT carries its point scaled from 0-359 to
+The touch controller is a CST816S at 0x15, read every 20ms; EVENT carries its point scaled from 0-359 to
 0-239. The update's question reads TAP TO ACCEPT, the switch-off's choice
 TAP: SELECT. The update takes the still touch alone: a still lift before
 1,000ms accepts it, a still touch of 1,000ms refuses it, and a swipe does
@@ -77,9 +77,9 @@ effects for an LRA (library 6): a detent "Sharp Tick 3" (26), PRESS
 (1), the 5s warning "Buzz 1 100%" (47), the forget "Double Click 100%"
 (10) twice. SOUND off stops the detent's tick only. A DRV2605 that does
 not answer at 0x5A gets GPIO38 high (the enable of V1.0 boards) and a
-second probe; with no answer then, the K518 does not vibrate. The count
-of detents a turn (24 by Guition's demo code), the touch axes'
-orientation and the vibration strength are not run on the device yet.
+second probe; with no answer then, the K518 does not vibrate. The
+detents a turn (24 by Guition's demo code) and the vibration's strength are
+not measured.
 Its battery reading and the switch-off do nothing yet: its STATUS names
 the battery unknown, and OFF leaves it on. Its INFO names hardware 2 (`DK_HW_K518`); its image names
 update kind 5 (`BLEOTA_KIND_DIAL_K518`), so neither board takes the other's
@@ -143,9 +143,9 @@ The Guition JC3636K518C's parts, from `firmware/nodecore/include/nc_board_k518.h
 | --- | --- | --- |
 | Module | ESP32-S3R8, 16MB flash, 8MB octal PSRAM | |
 | Display | ST77916, 360 × 360, QSPI at 40MHz, through `nc_lcd` with `st77916.c` and the vendor's init table | SCLK GPIO13, CS GPIO14, D0 to D3 GPIO15 to GPIO18, reset GPIO21, backlight GPIO47 |
-| Touch | CST816S at I2C address 0x15; the firmware does not read it yet | SDA GPIO11, SCL GPIO12, interrupt GPIO9, reset GPIO10 |
-| Encoder | one low pulse per detent, one pin per direction | counter-clockwise GPIO7, clockwise GPIO8 |
-| Vibration driver | DRV2605 at 0x5A on the touch's bus; not driven yet | GPIO11, GPIO12 |
+| Touch | CST816S at I2C address 0x15, 400kHz, read every 20ms, through `nc_touch_poll()` with the CST816 decoder | SDA GPIO11, SCL GPIO12, interrupt GPIO9, reset GPIO10 |
+| Encoder | one low pulse a detent, one pin a direction; no push switch | counter-clockwise GPIO7, clockwise GPIO8 |
+| Vibration driver | DRV2605 at 0x5A on the touch's bus, with an LRA (linear resonant actuator) | GPIO11, GPIO12; enable GPIO38 on V1.0 boards |
 | Boot key | behind the pinhole beside the USB-C socket; held at reset, ROM download mode | GPIO0 |
 | Battery | the cell through a 10kΩ over 10kΩ divider (divider 2); not read yet | GPIO1 |
 
@@ -773,10 +773,10 @@ prompt `dial>` and the log on the same port.
 
 | Command | What it does |
 | --- | --- |
-| `status` | name, address, firmware and protocol version, the board, the bound panel, the link and its RSSI (received signal strength indication), the connections since the start, the last disconnect's reason and the parameter requests the host refused, the EVENT counts, the click setting, on the K518 the encoder's last detent, the battery reading, the internal heap free and its lowest since the start |
+| `status` | name, address, firmware and protocol version, the board, the bound panel, the link and its RSSI (received signal strength indication), the connections since the start, the last disconnect's reason and the parameter requests the host refused, the EVENT counts, the click setting, on the K518 the encoder's detents and bounces of each direction, the battery reading, the internal heap free and its lowest since the start |
 | `sound on` / `sound off` | the click per detent; the panel's SCREEN packet sets it as well, default ON |
 | `forget` | forget the bound panel, as the 10s hold |
-| `enc` | the K518 only: the encoder's last 32 raw edges, each as the ms since the previous edge and the A/B pair it went from and to (`+85 01>11`), the edges a full ring dropped, and both lines' levels at the call |
+| `enc` | the K518 only: the encoder's last 32 raw edges, each as the ms since the edge before, both lines before and after it (GPIO8 first, 1 for high) and how long the level that ended lasted (`+31.25 01>11  GPIO8 low for 31.25ms`), the edges a full ring dropped, and both lines' levels at the call |
 | `help` | the commands |
 
 The test build (`RCBENCH_DIAL_HOOKS=ON`) adds the hooks. Each injects as if

@@ -18,8 +18,7 @@
  * accepted and any tone "Strong Click 100%" (1); the 5s warning "Buzz 1
  * 100%" (47), whose length is the ROM's; the forget "Double Click 100%"
  * (10) twice.  No auto-calibration runs: the part's defaults drive the
- * LRA.  Its strength, the LRA's resonance and the touch axes' orientation
- * are not run on the device yet.
+ * LRA.  Its strength and the LRA's resonance are not measured.
  *
  * The bus is ESP-IDF's I2C master driver, which serialises the transfers
  * of the input task (touch, detent tick, cues), the face task and NimBLE's

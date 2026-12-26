@@ -35,31 +35,31 @@ String innerhalb von Radius 150. Das Start-Face mit dem BLE-Namen und der
 Firmware-Version steht bis zum ersten Face. Eine Änderung eines Face
 zeichnet und sendet den ganzen Frame von 259.200 Bytes.
 
-Der Encoder des K518 ist ein Quadratur-Encoder: Leitung A an GPIO8 und
-Leitung B an GPIO7, beide an Pull-ups. Eine Rastung pulst beide
-Leitungen nacheinander. Ein Interrupt auf jeder Flanke einer der beiden
-Leitungen liest beide Pegel; der Input-Task dekodiert sie alle 5ms
-(`shared/dial/dk518_enc.c`). Jeder Wechsel einer Leitung ist ein
-Viertelschritt, und die Leitung, die zuerst fällt, gibt die Richtung.
-Das erste Pegelpaar, das 30ms ohne Flanke bleibt, ist die Ruhelage:
-Kommen die Viertelschritte in einer Richtung dort an, zählt eine
-Rastung. Jedes andere Paar, das 30ms ruhig bleibt, ist ebenfalls eine
-Ruhelage und zählt dort, also zählt auch ein Encoder mit 2 Flanken je
-Rastung. Prellen und eine halbe Drehung, die zurückgeht, zählen nichts;
-ein Wechsel beider Leitungen zugleich bewegt nichts. Die Flanken je
-Rastung und welche Leitung im Uhrzeigersinn vorangeht, sind noch nicht
-gemessen: Der Test-Build protokolliert die Paare und Flanken jeder
-Rastung, zum Beispiel `detent CW 1, 4 edges, 6ms: 11>01>00>10>11`, und
-`status` zeigt die letzte in jedem Build. Hält eine Hand den Knopf 30ms
-zwischen zwei Rastungen, wird dieses Paar eine Ruhelage, und die Rastung
-zählt doppelt.
+Der Encoder des K518 hat zwei Leitungen an Pull-ups, eine für jede
+Richtung, und ist kein Quadratur-Encoder. Eine Rastung im Uhrzeigersinn
+zieht GPIO8 auf low und lässt ihn wieder steigen, eine Rastung gegen den
+Uhrzeigersinn GPIO7; die andere Leitung bleibt high. Bei einer Rastung in
+der Sekunde ist die Leitung mehr als 30ms low und prellt beim Fallen, bis
+zu 9 Flanken in 6ms. Die Breiten bei schnellem Drehen sind nicht gemessen.
+Ein Interrupt auf jeder Flanke liest beide Pegel und die Zeit; der
+Input-Task dekodiert die Flanken alle 5ms (`shared/dial/dk518_enc.c`). Jede
+Leitung wird für sich entprellt: Ein Pegel zählt, wenn er 3ms
+(`DK518_QUIET_US`) ohne Flanke gehalten hat. Eine Rastung zählt, wenn eine
+Leitung auf low geht; das Ticken kommt also 3ms bis 8ms nach dem Fallen.
+Das Steigen zählt nichts. Eine Leitung, die low bleibt, hat ihre eine
+Rastung gezählt, und die andere zählt weiter. Beide Leitungen zugleich low
+zählen eine Rastung in jede Richtung, die sich aufheben. Eine Leitung, die
+beim Start low ist, zählt ab dem nächsten Fallen. `status` zeigt die
+Rastungen jeder Richtung, `enc` die letzten 32 rohen Flanken mit der Dauer
+jedes Pegels ([Die Konsole](#die-konsole-1)).
+
 Der K518 hat keine Taste: Ein ruhig auf dem Glas liegender Finger ist die
 Bildschirmtaste. Vor 1.000ms abgehoben ohne Bewegung über 20px ist das
 PRESS; 1.000ms gehalten HOLD; 5s und 10s sind die Warnung zum Ausschalten
 und das Vergessen, wie beim M5. Eine Bewegung über 20px vor 1.000ms sendet
 nichts. Ein Abheben innerhalb von 500ms ist zusätzlich ein TAP an seinem
 Startpunkt, wie ihn das Glas des M5 sendet. Der Touch-Controller ist ein
-CST816S auf 0x15 (0x2A, wenn 0x15 nicht antwortet), alle 20ms gelesen;
+CST816S auf 0x15, alle 20ms gelesen;
 EVENT trägt seinen Punkt von 0-359 auf 0-239 skaliert. Die Update-Frage
 lautet TIPPEN: ANNEHMEN, die Ausschalt-Wahl TIPPEN: WÄHLEN. Das Update
 nimmt nur die ruhige Berührung: Ein ruhiges Abheben vor 1.000ms nimmt es
@@ -80,14 +80,13 @@ das Glas leer gelesen wird. Jede Frage hat ihre eigene Nummer,
 und das Update nimmt die Taste nur für die Frage, in der sie entstand. Statt eines
 Summers vibriert ein DRV2605 auf 0x5A mit seinen ROM-Effekten für einen
 LRA (Bibliothek 6): eine Rastung "Sharp Tick 3" (26), PRESS "Sharp Click
-100%" (4), HOLD und ein angenommenes Update "Strong Click 100%" (1), die
-5s-Warnung "Buzz 1 100%" (47), das Vergessen zweimal "Double Click 100%"
+100%" (4), HOLD und ein angenommenes Update "Strong Click 100%" (1), die 5s-Warnung "Buzz 1
+100%" (47), das Vergessen zweimal "Double Click 100%"
 (10). SOUND aus stoppt nur das Ticken der Rastung. Antwortet kein DRV2605
 auf 0x5A, geht GPIO38 auf high (der Enable der V1.0-Boards) und es folgt
-ein zweiter Versuch; ohne Antwort dann vibriert der K518 nicht. Die Zahl
-der Rastungen je Umdrehung (24 laut Guitions Demo-Code), die Ausrichtung
-der Touch-Achsen und die Stärke der Vibration sind noch nicht auf dem
-Gerät gelaufen. Akkumessung und Ausschalten tun noch nichts: Sein STATUS
+ein zweiter Versuch; ohne Antwort dann vibriert der K518 nicht. Die
+Rastungen je Umdrehung (24 laut Guitions Demo-Code) und die Stärke der
+Vibration sind nicht gemessen. Akkumessung und Ausschalten tun noch nichts: Sein STATUS
 nennt den Akku unbekannt, und AUS lässt ihn an. Sein INFO nennt Hardware 2 (`DK_HW_K518`); sein Image nennt die
 Update-Art 5 (`BLEOTA_KIND_DIAL_K518`), also nimmt keines der beiden Geräte
 das Image des anderen.
@@ -150,9 +149,9 @@ Die Teile des Guition JC3636K518C, aus `firmware/nodecore/include/nc_board_k518.
 | --- | --- | --- |
 | Modul | ESP32-S3R8, 16MB Flash, 8MB Octal-PSRAM | |
 | Display | ST77916, 360 × 360, QSPI mit 40MHz, über `nc_lcd` mit `st77916.c` und der Init-Tabelle des Herstellers | SCLK GPIO13, CS GPIO14, D0 bis D3 GPIO15 bis GPIO18, Reset GPIO21, Hintergrundlicht GPIO47 |
-| Touch | CST816S an der I2C-Adresse 0x15; die Firmware liest ihn noch nicht | SDA GPIO11, SCL GPIO12, Interrupt GPIO9, Reset GPIO10 |
-| Encoder | ein Low-Puls pro Rastung, ein Pin je Richtung | gegen den Uhrzeigersinn GPIO7, im Uhrzeigersinn GPIO8 |
-| Vibrationstreiber | DRV2605 an 0x5A am Bus des Touch; noch nicht angesteuert | GPIO11, GPIO12 |
+| Touch | CST816S an der I2C-Adresse 0x15, 400kHz, alle 20ms gelesen, über `nc_touch_poll()` mit dem CST816-Decoder | SDA GPIO11, SCL GPIO12, Interrupt GPIO9, Reset GPIO10 |
+| Encoder | ein Low-Puls pro Rastung, ein Pin je Richtung; kein Drucktaster | gegen den Uhrzeigersinn GPIO7, im Uhrzeigersinn GPIO8 |
+| Vibrationstreiber | DRV2605 an 0x5A am Bus des Touch, mit einem LRA (linearer Resonanzaktor) | GPIO11, GPIO12; Enable GPIO38 bei V1.0-Boards |
 | Boot-Taste | hinter dem Nadelloch neben der USB-C-Buchse; beim Reset gehalten startet sie den ROM-Download-Modus | GPIO0 |
 | Akku | die Zelle über einen Teiler 10kΩ zu 10kΩ (Teiler 2); noch nicht gelesen | GPIO1 |
 
@@ -825,10 +824,10 @@ Die Konsole ist der USB-Serial/JTAG-Port der USB-C-Buchse, mit dem Prompt
 
 | Befehl | Was er tut |
 | --- | --- |
-| `status` | Name, Adresse, Firmware- und Protokollversion, die Platine, das gebundene Panel, der Link und sein RSSI (Received Signal Strength Indication), die Verbindungen seit dem Start, der Grund der letzten Trennung und die vom Host abgelehnten Parameteranfragen, die EVENT-Zähler, die Klick-Einstellung, beim K518 die letzte Rastung des Encoders, der Akkuwert, der freie interne Heap und sein Tiefstwert seit dem Start |
+| `status` | Name, Adresse, Firmware- und Protokollversion, die Platine, das gebundene Panel, der Link und sein RSSI (Received Signal Strength Indication), die Verbindungen seit dem Start, der Grund der letzten Trennung und die vom Host abgelehnten Parameteranfragen, die EVENT-Zähler, die Klick-Einstellung, beim K518 die Rastungen und das Prellen des Encoders je Richtung, der Akkuwert, der freie interne Heap und sein Tiefstwert seit dem Start |
 | `sound on` / `sound off` | der Klick pro Rastung; das SCREEN-Paket des Panels setzt ihn ebenfalls, Standard ON |
 | `forget` | das gebundene Panel vergessen, wie das Halten von 10s |
-| `enc` | nur beim K518: die letzten 32 rohen Flanken des Encoders, jede mit den ms seit der vorigen Flanke und dem A/B-Paar, von dem und zu dem sie wechselte (`+85 01>11`), die Flanken, die ein voller Ring verworfen hat, und die Pegel beider Leitungen beim Aufruf |
+| `enc` | nur beim K518: die letzten 32 rohen Flanken des Encoders, jede mit den ms seit der vorigen Flanke, beiden Leitungen davor und danach (GPIO8 zuerst, 1 für high) und der Dauer des beendeten Pegels (`+31.25 01>11  GPIO8 low for 31.25ms`), die Flanken, die ein voller Ring verworfen hat, und die Pegel beider Leitungen beim Aufruf |
 | `help` | die Befehle |
 
 Der Test-Build (`RCBENCH_DIAL_HOOKS=ON`) fügt die Hooks hinzu. Jeder speist

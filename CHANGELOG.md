@@ -6,6 +6,12 @@ history is in git.
 
 ## Unreleased
 
+- The second Dial, the Guition JC3636K518C, takes input. A detent of its encoder counts once, as the line of its direction
+  goes low and stays low for 3ms. A finger held still on the glass is the screen button: PRESS before 1,000ms,
+  HOLD at 1,000ms, the warning before the switch-off at 5s and the forget at 10s; a tap within 500ms is also a TAP. Its
+  motor ticks at each detent and confirms PRESS and HOLD. The update's question reads TAP TO ACCEPT, and only a touch
+  that starts while the question shows answers it. The console has `enc`, the encoder's last 32 edges
+  ([The M5Stack Dial](docs/Dial.md)).
 - ESC wire and YGE: ABORT ends every other press with it. With `BY HAND`, a finger held on `POWER IS ON` while another
   pressed ABORT sent `POWER IS ON` as it lifted, in the ABORT's place when both came in one frame. A new tap
   in the ABORT's own frame does not take its place either. The page with ABORT covers whatever the session has open

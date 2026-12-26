@@ -26,6 +26,7 @@
 #include <stdint.h>
 
 #include "dial_face.h"
+#include "dk518_enc.h"
 #include "dk518_input.h"
 #include "dialknob.h"
 #include "gfx.h"
@@ -244,16 +245,14 @@ typedef struct {
 void dial_input_stats(dial_input_stats_t *out);
 #if CONFIG_RCBENCH_DIAL_BOARD_K518
 /**
- * @brief The K518 encoder's last detent: its direction, edges, time and
- *        the A/B pairs (dk518_enc_text()), for `status`.
- * @param out the text
- * @param n   its size
- * @return false before the first detent
+ * @brief The K518 encoder's decode with its counts, for `status`.
+ * @param out receives a copy
  */
-bool dial_input_enc_trace(char *out, unsigned n);
+void dial_input_enc_counts(dk518_enc_t *out);
 /** @brief Print the K518 encoder's last 32 raw edges, each as the ms since
- *         the edge before and the A/B pair before and after it, then both
- *         lines now: the console's `enc`. */
+ *         the edge before, both lines before and after it and how long the
+ *         level that ended lasted, then both lines now: the console's
+ *         `enc`. */
 void dial_input_enc_dump(void);
 #endif
 

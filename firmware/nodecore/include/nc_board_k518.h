@@ -10,6 +10,9 @@
  * demo_arduino/JC3636K518) and from community firmware for this board; no
  * schematic of Guition's was read for this file.
  *
+ * The encoder's lines are measured: a detent pulls the line of its
+ * direction low alone (shared/dial/include/dk518_enc.h).
+ *
  * Included through nc_board.h only.
  *
  * SPDX-License-Identifier: MIT
