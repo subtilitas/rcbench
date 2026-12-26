@@ -530,14 +530,12 @@ Keine Moduleinstellung ändert sich, solange der Prüfstand ARMED ist oder
 ein Wechsel zu ARMED wartet: Die Zeilen zeigen `Nur bei SAFE einstellbar`,
 ein Druck zeigt `KEINE MODULEINSTELLUNG BEI ARMED: ERST AUF SAFE
 SCHALTEN`, und ein bei SAFE erbetener Schreibzugriff wartet auf SAFE. Ein
-nicht verbundenes Modul zeigt `MODUL NICHT VERBUNDEN: EINSTELLUNGEN NUR
-ÜBER DIE VERBINDUNG`; ein Modul aus der Zeit vor diesen Einstellungen
+nicht verbundenes Modul zeigt `MODUL NICHT VERBUNDEN, EINSTELLUNGEN GESPERRT: SCHALTE ES EIN`; ein Modul aus der Zeit vor diesen Einstellungen
 zeigt `MODUL NIMMT KEINEN NAMEN UND KEINE ADRESSE: FIRMWARE
 AKTUALISIEREN` (`MODUL NIMMT KEINEN NAMEN: FIRMWARE AKTUALISIEREN` beim
 Auswuchtmodul). Dieselben Texte zeigen sich, wenn die Zeile die Anfrage
 durchlässt, die Steuerung sie aber ablehnt, etwa weil die Verbindung
-dazwischen abriss. Ein Schreibzugriff, den das Modul ablehnt, zeigt `DAS
-MODUL HAT DIE EINSTELLUNG ABGELEHNT`. Ein NAME oder eine INA228-ADRESSE,
+dazwischen abriss. Ein Schreibzugriff, den das Modul ablehnt, zeigt `DAS MODUL NAHM DIE EINSTELLUNG NICHT AN: STELLE SIE NEU EIN`. Ein NAME oder eine INA228-ADRESSE,
 die beim Abriss der Verbindung wartet oder unterwegs ist, geht auf der
 nächsten Verbindung nicht erneut: Das Band zeigt `VERBINDUNG GETRENNT:
 EINSTELLUNG NICHT GESCHRIEBEN, NEU SETZEN`.
@@ -565,10 +563,8 @@ dieselben Rollen):
 | 1.69 (5) | 8 `rcbench-node-ws169` | LEISTUNGSMODUL, WINKELMODUL |
 | C6-1.47 (4), [eingestellt](Nodes-de.md#das-eingestellte-c6-147-modul) | 7, ältere Releases | LEISTUNGSMODUL, WINKELMODUL |
 
-- Tippen ohne Liste nennt den Grund auf dem Band: `MODUL NICHT
-  VERBUNDEN: EINSTELLUNGEN NUR ÜBER DIE VERBINDUNG`, `ALTE FIRMWARE` für
-  ein Modul, dessen CONFIG keine Image-Art nennt, `DIE FIRMWARE DIESES
-  MODULS KENNT NUR EINE ROLLE`. Bei ARMED ist die Zeile gesperrt, wie die
+- Tippen ohne Liste nennt den Grund auf dem Band: `MODUL NICHT VERBUNDEN, EINSTELLUNGEN GESPERRT: SCHALTE ES EIN`, `ALTE FIRMWARE` für
+  ein Modul, dessen CONFIG keine Image-Art nennt, `DIE FIRMWARE DIESES MODULS KENNT NUR EINE ROLLE: AKTUALISIERE DAS MODUL`. Bei ARMED ist die Zeile gesperrt, wie die
   übrigen Moduleinstellungen.
 - Die Wahl einer anderen Rolle schreibt ROLE (0x0C) bei SAFE. Das Band
   zeigt `DAS MODUL STARTET ALS AUSWUCHTMODUL NEU UND WECHSELT DORTHIN`.

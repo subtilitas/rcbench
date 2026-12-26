@@ -101,7 +101,7 @@ KST and Chaservo servos enter programming mode after power-up. Written settings 
 | LEAVE after a write | the output off for 1s, on, the line low for 1s, then PWM | PWM; the values act after the servo's supply is switched off and on |
 | LEAVE with nothing written | PWM after WAIT BEFORE PWM, the supply as it is | the same |
 
-If the output is off, CONNECT switches it on and enters programming. ABORT or STOP during the 1s off period leaves it off: `The supply cycle was stopped. The PD mini output stays off.` The line names PROG 5V or the servo node's rail where the port runs from it.
+If the output is off, CONNECT switches it on and enters programming. ABORT or STOP during the 1s off period leaves it off: `The supply cycle was stopped and the PD mini is off: switch it on on SUPPLY.` The line names PROG 5V or the servo node's rail where the port runs from it.
 
 ![CONNECT with the output on](view:servo-kst-supply-on)
 ![The 1s off](view:servo-kst-cycling)
@@ -142,7 +142,7 @@ HITEC's notes flow and page as KST's. Each value tab ends its notes with `Tap a 
 
 ![A servo of unknown layout: read only](view:servo-kst-readonly)
 
-A servo whose registers do not fit the known layout is shown and never written: `Read only. This servo type is unknown.`
+A servo whose registers do not fit the known layout is shown and never written: `Read only: the bench does not know this servo type.`
 
 ## Editing
 
@@ -193,7 +193,7 @@ A file load or a RESTORE still writes the whole image. CHECK THIS FILE, the rest
 ![Three changed values](view:servo-kst-changes)
 ![The write hold at 1s](view:servo-kst-write)
 
-WRITE n VALUES, on the SERVO tab and in the footer, writes the changes after a 2s hold. The button fades from green to amber while held. A tap or a release before 2s sends nothing; a tap shows `Hold 2s to write.` A press the session refuses starts no hold and names the reason. No page lists the values first: each edited value is marked on its tab. With no card the SERVO tab says `No card. No backup file will be saved.` while edits wait. A card taken out during the hold stops the write: nothing is sent, and the alert band says `Card removed. Hold again to write without a backup.` The next hold writes without a backup file. On HITEC the SERVO tab also says, while edits wait, what the write does besides the values: `The servo saves and restarts. It ignores signals for 1s.` for a D series servo, `Each stored value is followed by a write of the checksum in 0x1C.` for a classic one, and `Stored values outside the settings written too: n.` where a loaded file brings such values.
+WRITE n VALUES, on the SERVO tab and in the footer, writes the changes after a 2s hold. The button fades from green to amber while held. A tap or a release before 2s sends nothing; a tap shows `Hold 2s to write.` A press the session refuses starts no hold and names the reason. No page lists the values first: each edited value is marked on its tab. With no card the SERVO tab says `No card, so no backup file. Insert a card to get one.` while edits wait. A card taken out during the hold stops the write: nothing is sent, and the alert band says `Card removed. Hold again to write without a backup.` The next hold writes without a backup file. On HITEC the SERVO tab also says, while edits wait, what the write does besides the values: `The servo saves and restarts. It ignores signals for 1s.` for a D series servo, `Each stored value is followed by a write of the checksum in 0x1C.` for a classic one, and `Stored values outside the settings written too: n.` where a loaded file brings such values.
 
 1. The first write of a session saves the servo's values to a new file on the SD (Secure Digital) card.
 2. The panel records the write in `BENCH/KST/CONF/KST.TXT`, or in memory without a card.
@@ -259,7 +259,7 @@ MORE offers Hitec D receive while the tester owns the port. The default PULL-UP 
 
 The setting applies at the next OPEN of a D-series line, so it cannot change during a session. Use LEAVE, change the setting, then CONNECT. Classic HS-5xxx and HS-7xxx servos require neither method and ignore the setting.
 
-IOmcu 0.21.1 and 0.21.2 (protocol 4.23) always receive with PULL-UP. If PRECHARGE is selected, the list shows `IOmcu older than 0.22.0: receives with PULL-UP.` Before 0.21.1, there is no Hitec line; selecting PRECHARGE shows `IOmcu older than 0.21.1: no Hitec line.`
+IOmcu 0.21.1 and 0.21.2 (protocol 4.23) always receive with PULL-UP. If PRECHARGE is selected, the list shows `IOmcu too old, PULL-UP only: update it.` Before 0.21.1, there is no Hitec line; selecting PRECHARGE shows `IOmcu too old for the Hitec line: update it (0.21.1).`
 
 ![Hitec D receive's list](view:servo-hitec-rx)
 
@@ -271,11 +271,11 @@ MOVE SERVO on the Hitec programmer's TRAVEL tab moves a D series servo's horn to
 ![MOVE SERVO on, LEFT END followed](view:servo-hitec-move-on)
 
 - Tap OFF, read the page and hold HOLD 2s TO MOVE for 2s. A shorter press shows `Hold 2s to move the servo.` and starts nothing.
-- It needs a PD mini answering with its output on: STOP switches the servo's supply off. Without one, the rbmod carrier's fixed 5V included, it says `Moving the servo needs a PD mini with its output on.`
+- It needs a PD mini answering with its output on: STOP switches the servo's supply off. Without one, the rbmod carrier's fixed 5V included, it says `Moving the servo needs power: switch the PD mini on on SUPPLY.`
 - DIRECTION is CW in the servo and in the draft; the CCW mapping is not measured.
 - NEUTRAL, LEFT END and RIGHT END get `-` and `+` keys of 8 counts, 0.11°, repeating while held. The horn follows the row last stepped, its label in the accent colour; it starts on NEUTRAL. A tap on the value opens the keypad.
 - The horn moves at most 2.0° per pass and stays within the stored endpoints. The factory range for the D485HW is 2606 to 13743.
-- A horn that lags more than 2.0° on 2 passes, a current at 80% of the current limit for 0.4s, or an AS5600 angle that does not follow moves the horn back 1.0° and ends the loop: `Servo blocked at 6000. Moved back to 6167.`
+- A horn that lags more than 2.0° on 2 passes, a current at 80% of the current limit for 0.4s, or an AS5600 angle that does not follow moves the horn back 1.0° and ends the loop: `Servo blocked at 6000, moved back to 6167: free the horn.`
 - While it is on, the band's arm chip reads `SAFE MOVE` in amber.
 - A press on ON, a tab change or the home tag ends it: target 3000, a restart of the servo, and a read held against the start, about 2.6s in the host model. `MOVE SERVO is OFF. The stored values read back unchanged.`
 - STOP, a switch to SAFE at the bench, a lost link, the supply going off and a failed read end it at once with every output off.

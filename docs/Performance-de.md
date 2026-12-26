@@ -979,7 +979,7 @@ I (…) rcbench: files: cardjob started; internal RAM <n>B free before, <n>B aft
 ```
 
 Ohne den RAM lautet die Zeile `W (…) rcbench: files: no internal RAM for
-cardjob`, und FILES meldet `Nicht genug Speicher.` Die Task bleibt bis
+cardjob`, und FILES meldet `Zu wenig Speicher: Öffne die Datei am Computer.` Die Task bleibt bis
 zum Neustart des Panels, also ist die Zahl von `wifi: radio up` nach der
 ersten Anfrage von FILES bei jedem Funkstart niedriger. Auf einem Panel
 fiel sie am 2026-10-29 um 23.456 Bytes, von 318.195 auf 294.739, zwischen

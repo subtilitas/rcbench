@@ -501,13 +501,11 @@ NODE ([Screens](Screens.md#wireless-the-power-node)).
 No node setting changes while the bench is ARMED or a switch to ARMED
 waits: the rows read `Set on a SAFE bench only`, a press reads `NO NODE
 SETTING CHANGE WHILE ARMED: SWITCH TO SAFE FIRST`, and a write asked while
-SAFE waits for SAFE. A node not linked reads `NODE NOT LINKED: ITS
-SETTINGS CHANGE ONLY OVER THE LINK`; a node built before these settings
+SAFE waits for SAFE. A node not linked reads `NODE NOT LINKED, ITS SETTINGS DO NOT CHANGE: SWITCH IT ON`; a node built before these settings
 reads `THE NODE TAKES NO NAME OR ADDRESS: UPDATE ITS FIRMWARE` (`THE NODE
 TAKES NO NAME: UPDATE ITS FIRMWARE` for a balance node). The same texts
 show when the request passes the row but the controller refuses it, the
-link having dropped in between, say. A write the node refuses reads `THE
-NODE REFUSED THE SETTING`. A NAME or INA228 ADDRESS that waits, or is in
+link having dropped in between, say. A write the node refuses reads `THE NODE DID NOT TAKE THE SETTING: SET IT AGAIN`. A NAME or INA228 ADDRESS that waits, or is in
 flight, when the link drops is not sent again on the next link: the band
 reads `THE LINK DROPPED: THE NODE SETTING WAS NOT WRITTEN, SET IT AGAIN`.
 
@@ -534,9 +532,8 @@ to the same roles for every board an image is built for):
 | 1.69 (5) | 8 `rcbench-node-ws169` | POWER NODE, ANGLE NODE |
 | C6-1.47 (4), [discontinued](Nodes.md#the-discontinued-c6-147-node) | 7, older releases | POWER NODE, ANGLE NODE |
 
-- A tap without a list says why on the band: `NODE NOT LINKED: ITS
-  SETTINGS CHANGE ONLY OVER THE LINK`, `OLD FIRMWARE` for a node whose
-  CONFIG names no image kind, `THIS NODE'S FIRMWARE RUNS ONE ROLE ONLY`.
+- A tap without a list says why on the band: `NODE NOT LINKED, ITS SETTINGS DO NOT CHANGE: SWITCH IT ON`, `OLD FIRMWARE` for a node whose
+  CONFIG names no image kind, `THIS NODE'S FIRMWARE HAS ONE ROLE ONLY: UPDATE THE NODE`.
   While ARMED the row is locked, as the other node settings are.
 - A pick of another role writes ROLE (0x0C) while SAFE. The band reads
   `THE NODE RESTARTS AS BALANCE NODE AND MOVES THERE`. The node keeps the

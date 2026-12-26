@@ -243,7 +243,7 @@ the screen. SETUP > PANEL > About rcbench shows the versions.
   3. If the start still differs, follow
      [`NO IOMCU` before the menu](#no-iomcu-before-the-menu).
 
-### `INA3221 is not responding at 0x40. A device responds at 0x41.`
+### `INA3221 does not answer at 0x40, but one does at 0x41. Set that address on SENSORS.`
 
 - **What you see:** this line in the alert band, sometimes only at some starts.
 - **Why:** the four A0 solder bridges of the DAOKAI module are open as shipped.
@@ -301,8 +301,7 @@ the screen. SETUP > PANEL > About rcbench shows the versions.
 ### A red screen with test frames before the menu
 
 - **What you see:** `No test frames returned.`, `Test frames returned with
-  changed data.`, `Some test frames were lost.` or `Test frames lost without a
-  bus error.`
+  changed data.`, `Some test frames were lost.` or `Test frames lost without a bus error: test again.`
 - **Why:** at every start the panel sends test frames over the CAN bus. They
   did not come back, or came back changed.
 - **What to do:**
@@ -326,11 +325,11 @@ the screen. SETUP > PANEL > About rcbench shows the versions.
   3. Hold ARM again.
 - **More:** [The heartbeat wire](FirstRun.md#3-the-heartbeat-wire)
 
-### `Supply refused to switch on: IOmcu failsafe latched. Press STOP, then hold it 2s.`
+### `The supply stays off: the IOmcu is still stopped from before. Press STOP, then hold it 2s.`
 
 - **What you see:** the band shows `FAULT 01`, and the supply does not switch
   on. For the 5V of the programming ports the line begins
-  `PROG ports 5V not switched on: IOmcu failsafe latched.`
+  `PROG 5V stays off: the IOmcu is still stopped from before.`
 - **Why:** the link was silent for 200ms, for example while the panel restarted.
   The IOmcu holds its failsafe until it is cleared. The 2s hold of the ON clears
   it, but only with the bench SAFE, FAULT 01 as the only fault and no
@@ -341,11 +340,11 @@ the screen. SETUP > PANEL > About rcbench shows the versions.
   3. Hold the ON again for 2s. A restart is not needed.
 - **More:** [Failure behaviour](Link.md#failure-behaviour)
 
-### `Supply refused to switch on: no heartbeat (FAULT 10). Check stop button and heartbeat wire.`
+### `The supply stays off: no heartbeat (FAULT 10). Check stop button and heartbeat wire.`
 
 - **What you see:** the band shows `FAULT 10`, and the supply does not switch
   on. For the 5V of the programming ports the line reads
-  `PROG ports 5V not switched on: the IOmcu has no heartbeat.`
+  `PROG 5V stays off: the IOmcu gets no heartbeat. Check stop button and heartbeat wire.`
 - **Why:** the IOmcu sees no edges on the heartbeat wire. The wire is open, or a
   stop button in it is pressed. STOP on the panel does not clear this.
 - **What to do:**
@@ -367,7 +366,7 @@ the screen. SETUP > PANEL > About rcbench shows the versions.
   2. Later updates come from the panel over CAN, on UPDATES.
 - **More:** [The IOmcu over CAN](FirstRun.md#the-iomcu-over-can)
 
-### `Unexpected response from GitHub.` on a panel of 0.23.18 or older
+### `GitHub sent an answer the panel cannot use: try again later.` on a panel of 0.23.18 or older
 
 - **What you see:** the check for updates ends with this line and one of the
   lines in the table. The panel is set to TESTING.
@@ -470,7 +469,7 @@ the screen. SETUP > PANEL > About rcbench shows the versions.
 
 - **More:** [The programming port](Carrier.md#the-programming-port)
 
-### `INA3221 0x40 CH2 clipped at 1.64A. Reading shows only the limit.`
+### `INA3221 0x40 CH2 shows 1.64A at most, the current is higher. Fit a smaller shunt.`
 
 - **What you see:** this line while a servo moves. The number after CH is the
   channel.
@@ -601,7 +600,7 @@ the screen. SETUP > PANEL > About rcbench shows the versions.
   1000ms. The panel switched every output of the bench off and repeats the OFF.
 - **What to do:**
   1. Keep away from the servos at the node. Pull the node's supply.
-  2. The band can then read `SERVO NODE LOST WITH AN OUTPUT ON`. This is the
+  2. The band can then read `SERVO NODE LOST: SWITCH IT ON, MOVE IT CLOSER WITH AN OUTPUT ON`. This is the
      lost link.
   3. Reset the STOP: hold it for 2s.
   4. Connect the node's supply again and wait until SETUP > WIRELESS shows its
@@ -611,7 +610,7 @@ the screen. SETUP > PANEL > About rcbench shows the versions.
 
 ### `NO FIRMWARE` for the power node on UPDATES
 
-- **What you see:** a tap reads `This release has no firmware for this device.`
+- **What you see:** a tap reads `This release has no firmware for this device: check for a newer one.`
 - **Why:** the node is a Waveshare ESP32-C6-Touch-LCD-1.47. This board is
   discontinued, and releases carry no image for it.
 - **What to do:** keep the node with the firmware it has. For a new node use the
@@ -689,7 +688,6 @@ the screen. SETUP > PANEL > About rcbench shows the versions.
 - **What to do:**
   1. Tap DISARM.
   2. Switch the supply's output off.
-  3. If the card reads `Wi-Fi stays off: the IOmcu or C6 radio update is
-     running.`, wait for the end of the update.
+  3. If the card reads `Wi-Fi stays off, the IOmcu or C6 radio update is running: wait for its end.`, wait for the end of the update.
   4. Start Wi-Fi again.
 - **More:** [Wi-Fi](Screens.md#wi-fi)

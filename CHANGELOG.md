@@ -6,6 +6,13 @@ history is in git.
 
 ## Unreleased
 
+- A refusal says what happened and what to do now, on the panel, on its web pages, in the alert band and on
+  the nodes' screens: `Wi-Fi could not start: NOT ENOUGH INTERNAL RAM.` reads `Wi-Fi could not start, too little
+  memory is free. Restart the panel.` 967 texts changed in English and German. Codes and register names stand
+  at the end in brackets. Three causes have a text of their own: PROG 5V that is not read, a pass-through with
+  an IOmcu before 4.55, and a full card at a servo test, each with its way out
+  ([Refusals](docs/Language.md#refusals)). `tools/check_texts.py --check` fails on a refusal without an action
+  in either language that has no reason in `tools/check_texts_refusals.txt`.
 - A button that cannot work is grey, and a tap on it names the reason: SUPPLY's OUTPUT ON while the PD
   mini does not answer, and CONNECT on KST and HITEC while the port has no pin, a classic servo has no PD
   mini, the bench is ARMED, STOP is latched or the supply's limits stand against it. They were green, and

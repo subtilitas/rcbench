@@ -350,21 +350,21 @@ die Ablehnung zeigt. Eine Ablehnung ersetzt 3s lang den Titel im Band:
 | STOP gesetzt | `ABGELEHNT: STOP GESETZT` |
 | IOmcu verloren oder anderes Board | `ABGELEHNT: KEIN IOMCU` |
 | Alles-aus-Schreibvorgänge oder das AUS des Bildschirms ausstehend | `ABGELEHNT: AUSGÄNGE GEHEN AUS` |
-| Board 3: SUPPLY nicht aktiv oder der PD mini schweigt | `ABGELEHNT: KEIN PD MINI` |
-| Board 3: SET_MV oder SET_MA 0 | `ABGELEHNT: PD MINI NICHT GESETZT` |
+| Board 3: SUPPLY nicht aktiv oder der PD mini schweigt | `ABGELEHNT: KEIN PD MINI, SIEHE KABEL` |
+| Board 3: SET_MV oder SET_MA 0 | `ABGELEHNT: PD MINI AM PANEL SETZEN` |
 | ein anderes EIN läuft | `ABGELEHNT: EIN LÄUFT` |
-| Board 3: SUPPLY NOT_ARMED bei laufendem Heartbeat | `ABGELEHNT: PD MINI NICHT GESPEICHERT` |
-| Board 3: SUPPLY BAD_VALUE (ein Programmierport hält ihn, die Seite aus) | `ABGELEHNT: PD MINI LEHNT EIN AB` |
+| Board 3: SUPPLY NOT_ARMED bei laufendem Heartbeat | `ABGELEHNT: PD MINI AM PANEL SICHERN` |
+| Board 3: SUPPLY BAD_VALUE (ein Programmierport hält ihn, die Seite aus) | `ABGELEHNT: PRÜFE PD-MINI-EINGANG` |
 | Board 3: die Wartezeit lief ab | `ABGELEHNT: PD MINI NICHT BEI <V>` |
 | Board 3: der PD mini ging während des Wartens aus | `ABGELEHNT: PD MINI GING AUS` |
-| NOT_ARMED | `ABGELEHNT: KEIN HEARTBEAT` |
-| BUSY, Board 3 RAIL | `ABGELEHNT: LIMITS NICHT GESETZT` |
-| BUSY, sonst | `ABGELEHNT: IOMCU BESCHÄFTIGT` |
+| NOT_ARMED | `ABGELEHNT: PRÜFE HEARTBEAT, STOP` |
+| BUSY, Board 3 RAIL | `ABGELEHNT: LIMITS AM PANEL SETZEN` |
+| BUSY, sonst | `ABGELEHNT: IOMCU BELEGT, NOCHMAL` |
 | BAD_VALUE, Board 4 RAIL mit gesetztem REASON | `ABGELEHNT: ` und der Name von REASON |
 | BAD_VALUE, RAIL ohne REASON | `ABGELEHNT: GAS ODER BEC AN EINEM PORT` |
 | BAD_VALUE, ein Port | `ABGELEHNT: GAS ODER BEC AN S<k>` |
 | BAD_PAGE oder ein anderes NACK | `ABGELEHNT: NICHT AUF DIESEM BOARD` |
-| keine Antwort | `ABGELEHNT: KEINE ANTWORT` |
+| keine Antwort | `ABGELEHNT: KEINE ANTWORT, NOCHMAL` |
 | das AUS eines Ports abgelehnt, PORT_WANT 0 an seiner Stelle geschrieben | `S<k> AUS ABGELEHNT: PORTS AUS` |
 | PORT_WANT 0, RAIL 0 oder SUPPLY OUTPUT 0 abgelehnt: die Alles-aus-Schreibvorgänge | `AUS ABGELEHNT: ALLES AUS` |
 
@@ -523,9 +523,7 @@ Die Konsole des Moduls gibt den Grund mit dem Ereignis aus, zum Beispiel
 `srv: ARM failed: SAFE, 7 ARM wait timed out`. Das Alarmband des Panels
 für ein gescheitertes ARM des Moduls, abgelehnt während seine ARM-Karte
 wartet oder verloren bei ARMED, nennt den Grund, zum Beispiel
-`ARM DES SERVO MODULS FEHLGESCHLAGEN, LEITUNG IN 300ms NICHT VERTRAUT:
-SAFE, ALLE AUSGÄNGE AUS`; bei Code 0 zeigt es `ARM DES SERVO MODULS
-FEHLGESCHLAGEN: AUF SAFE GESCHALTET, ALLE AUSGÄNGE AUS`.
+`KEIN ARM, SERVO MODUL 300ms OHNE SICHERE LEITUNG ZUM IOMCU: ALLES AUS. HALTE ARM NEU`; bei Code 0 zeigt es `ARM DES SERVO MODULS FEHLGESCHLAGEN: SAFE, ALLES AUS. HALTE ARM NOCH EINMAL`.
 
 ### Schaltvorgänge eines Centrals
 
@@ -1396,7 +1394,7 @@ kein einziger Stand der Seite. Jeder Austausch hat einen Modus:
 
 | Modus | Genutzt von | TIMEOUT, NO ANSWER, LINK END, BUSY | DROPPED, CLOSED, REFUSED, NOT SENT |
 | --- | --- | --- | --- |
-| Sitzung | eine Programmiersitzung, ein Bind-Write, ein Power-Write | ein Fehler des Panels: `SITZUNG AM SERVO MODUL ABGEBROCHEN: KEINE ANTWORT IN 1000ms. AUF SAFE, ALLE AUSGÄNGE AUS`, der STOP des Panels gesetzt, beide IOmcus SAFE und alle Ausgänge aus (`error_sites_remote()`); der IOmcu im Modul beendet einen laufenden Schreibvorgang nach seiner eigenen Regel | kein Fehler |
+| Sitzung | eine Programmiersitzung, ein Bind-Write, ein Power-Write | ein Fehler des Panels: `SERVO MODUL 1000ms OHNE ANTWORT: ALLES AUS. STELLE ES NÄHER, DANN NEU VERBINDEN`, der STOP des Panels gesetzt, beide IOmcus SAFE und alle Ausgänge aus (`error_sites_remote()`); der IOmcu im Modul beendet einen laufenden Schreibvorgang nach seiner eigenen Regel | kein Fehler |
 | Abbild | die Reads des Abbilds | kein Fehler; das Abbild veraltet | kein Fehler |
 
 Das Abbild: alle 1000ms, solange der Tunnel steht und keine Sitzung ihn
@@ -1426,8 +1424,7 @@ Sonst schaltet ARM MODUL allein nichts auf ARMED: das Modul öffnet seine
 ARM-Karte, und die Seite liest
 `AM MODUL HALTEN`, solange der Frame des Moduls `ARM ASK` liest. Das
 Band liest `AM SERVO MODUL BESTÄTIGEN: 2s AUF SEINEM BILDSCHIRM HALTEN,
-BINNEN 10s`, wenn die Karte öffnet, und `ARM AM SERVO MODUL NICHT
-BESTÄTIGT: ES BLEIBT SAFE`, wenn sie ohne Halten schließt. Das Modul
+BINNEN 10s`, wenn die Karte öffnet, und `ARM AM SERVO MODUL NICHT BESTÄTIGT: ES BLEIBT SAFE. HALTE ARM, DANN 2s AM MODUL`, wenn sie ohne Halten schließt. Das Modul
 nimmt die Verbindung des Panels erst mit einem auf seiner Karte
 gehaltenen ARM oder ACCEPT an, oder einem ARM ohne die Karte: bis dahin
 liest MODULVERBINDUNG `VERBUNDEN OHNE ARM`, und der Heartbeat bleibt aus.

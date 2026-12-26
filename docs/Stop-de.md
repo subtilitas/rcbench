@@ -70,8 +70,7 @@ und `shared/ui/stop_hold.c`, auf dem Host getestet in `test_stop_latch` und
   Halten. Ein Programmierport mit aktiver Sitzung bleibt auch nach dem Lösen
   belegt. LÖSEN oder VERLASSEN auf seiner Seite setzt den Ablauf fort.
 - **Keine Bestätigung.** STOP bleibt gesetzt, der Heartbeat bleibt
-  angehalten, und die Meldung lautet `STOP nicht gelöst: Der IOmcu meldete
-  nicht binnen 2s alle Ausgänge aus.` Das nächste Halten fragt erneut.
+  angehalten, und die Meldung lautet `STOP nicht gelöst: IOmcu meldete nicht binnen 2s alles aus. Halte STOP noch einmal 2s.` Das nächste Halten fragt erneut.
 - **Kein Link.** Antwortet kein IOmcu, prüft das Panel beim Lösen seine
   eigene Ausgangsbank und sein eigenes Modell. Es sendet kein CLEAR. Ein
   angeschlossener IOmcu, der nicht antwortet, ist wegen der ausbleibenden

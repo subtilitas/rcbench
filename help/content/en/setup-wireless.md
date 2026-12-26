@@ -25,16 +25,16 @@ With the IMU off the entry shows IMU and Angle source alone. With it on, these r
 
 | Row | Value | What it does |
 |---|---|---|
-| Scan for sensor | `SCAN`, `STARTING BLUETOOTH`, `SCANNING`, `FOUND n`, `NONE FOUND`, `STOPPED BY ARM` | a tap opens [Search](#search) and scans 10s for the sensors in range. While Bluetooth LE starts the scan waits for it, `STARTING BLUETOOTH`. Refused while ARMED, `NO IMU SCAN WHILE ARMED: SWITCH TO SAFE FIRST`; while a scan runs, `A SCAN IS RUNNING: IT ENDS WITHIN 10s`; and without Bluetooth on the C6, `BLUETOOTH IS NOT READY: NO SENSOR SCAN` |
+| Scan for sensor | `SCAN`, `STARTING BLUETOOTH`, `SCANNING`, `FOUND n`, `NONE FOUND`, `STOPPED BY ARM` | a tap opens [Search](#search) and scans 10s for the sensors in range. While Bluetooth LE starts the scan waits for it, `STARTING BLUETOOTH`. Refused while ARMED, `NO IMU SCAN WHILE ARMED: SWITCH TO SAFE FIRST`; while a scan runs, `A SCAN IS RUNNING: IT ENDS WITHIN 10s`; and without Bluetooth on the C6, `NO SENSOR SCAN, BLUETOOTH IS NOT READY: WAIT, OR RESTART THE PANEL` |
 | Bound sensor | the sensor's name, else its address, else `NONE` | a tap opens [Search](#search) on the last scan's list |
 | Last error | | shown only while the last scan, connect or write failed; its help line names the error (the table below) |
 | Angle X, Angle Y, Angle Z | `+12.30°` | the angles from the zero through IMU filter, 0.01°, `---` without a reading. The axis IMU axis names reads `Angle X: read by runs` |
 | Frames | `RATE 50.0Hz  AGE 20ms` | the angle frames of the last second and the time since the newest reached the panel; `RATE 0.0Hz  NO ANGLE` without a reading |
 | Sensor battery | `3.95V` | the sensor's battery from its 0x52 frame, `---` without one or above 6.0V |
 | C6 version | `2.13.0` | the ESP32-C6's firmware, `---` when the C6 reports none |
-| Zero | | a tap takes the current angles as 0°. With Angle source IMU it clears RUDDER's zero and MAX. Locked without a reading, `NO ANGLE FROM THE SENSOR YET` |
-| Clear zero | | a tap gives the angles from the sensor's own 0° again; it also clears RUDDER's zero and MAX on the IMU. Locked while no zero is set, `NO ZERO SET` |
-| Calibrate | `HOLD 2s: CALIBRATE` | a 2s hold on the button starts the accelerometer's calibration; keep the sensor still and level for the 3s it runs. A release before 2s starts nothing, and the band shows `Hold 2s to calibrate the accelerometer.`. Locked while the sensor sends no frames, `THE SENSOR SENDS NO FRAMES`, and while it runs, `KEEP IT STILL AND LEVEL FOR 3s` counting down. Its end shows in the band: `ACCELEROMETER CALIBRATED AND SAVED`, `CALIBRATION ENDED WITHOUT FRAMES: TRY AGAIN`, or `CALIBRATION NOT SAVED IN THE SENSOR: CALIBRATE AGAIN` when the link was lost or a write failed before the sensor had saved |
+| Zero | | a tap takes the current angles as 0°. With Angle source IMU it clears RUDDER's zero and MAX. Locked without a reading, `NO ANGLE YET: WAIT, OR SWITCH IT ON` |
+| Clear zero | | a tap gives the angles from the sensor's own 0° again; it also clears RUDDER's zero and MAX on the IMU. Locked while no zero is set, `NO ZERO: SET IT FIRST` |
+| Calibrate | `HOLD 2s: CALIBRATE` | a 2s hold on the button starts the accelerometer's calibration; keep the sensor still and level for the 3s it runs. A release before 2s starts nothing, and the band shows `Hold 2s to calibrate the accelerometer.`. Locked while the sensor sends no frames, `THE SENSOR IS SILENT: SWITCH IT OFF AND ON`, and while it runs, `KEEP IT STILL AND LEVEL FOR 3s` counting down. Its end shows in the band: `ACCELEROMETER CALIBRATED AND SAVED`, `CALIBRATION ENDED WITHOUT FRAMES: TRY AGAIN`, or `CALIBRATION NOT SAVED IN THE SENSOR: CALIBRATE AGAIN` when the link was lost or a write failed before the sensor had saved |
 
 A reading becomes stale 300ms after the last angle frame. With Angle source IMU, a servo run tolerates one gap of up to 300ms per 10s, as it does with the AS5600 ([Servo settings](servo-settings.md)). A longer gap ends the run with `IMU not answering`; a second gap within 10s ends it with `IMU dropped out twice in 10s`.
 
@@ -42,12 +42,12 @@ A reading becomes stale 300ms after the last angle frame. With Angle source IMU,
 
 | Last error | Meaning |
 |---|---|
-| `NO CONNECTION: SENSOR ON, IN RANGE, NO PHONE ON IT?` | a connect, its set-up or the link failed; the panel tries again every 1s. A phone connected to the sensor keeps the panel out |
-| `NOT A WITMOTION SENSOR: NO ISSC UART SERVICE` | the bound device lacks the sensor's service; no new try until another bind |
-| `THE SENSOR DID NOT TAKE THE COMMAND` | a write of a command was refused or not answered within 1s; the rest of its group was dropped and goes again at the next connection |
-| `NO SENSOR FOUND: IS IT ON, NO PHONE ON IT?` | the scan listed no sensor |
-| `NO OTHER SENSOR FOUND: THE BOUND ONE IS LINKED` | the scan listed no sensor while the bound one is connected; a connected sensor does not advertise |
-| `THE SCAN DID NOT START: CODE <n>` | Bluetooth refused the scan with that code |
+| `NOT CONNECTED: SENSOR ON? CLOSE THE PHONE'S APP` | a connect, its set-up or the link failed; the panel tries again every 1s. A phone connected to the sensor keeps the panel out |
+| `NO WITMOTION SENSOR: CHOOSE ANOTHER ONE` | the bound device lacks the sensor's service; no new try until another bind |
+| `THE SENSOR DID NOT TAKE THE COMMAND: TAP AGAIN` | a write of a command was refused or not answered within 1s; the rest of its group was dropped and goes again at the next connection |
+| `NO SENSOR FOUND: SWITCH IT ON, CLOSE THE PHONE'S APP` | the scan listed no sensor |
+| `NO OTHER SENSOR FOUND: SWITCH THE OTHER ONE ON` | the scan listed no sensor while the bound one is connected; a connected sensor does not advertise |
+| `THE SCAN DID NOT START: TRY AGAIN (CODE <n>)` | Bluetooth refused the scan with that code |
 
 The settings:
 
@@ -103,7 +103,7 @@ On the bench screens:
 
 - A turn moves nothing while the bench is SAFE, and turns made while SAFE are not kept for the ARM. The first EVENT after a connect, an EVENT more than 300ms after the last and a jump of more than 16 detents move nothing.
 - A press of the Dial's screen button while ARMED sets the throttle to 0% on MOTOR & ESC and the horn to CENTER on SERVO. A 1s hold DISARMs, also while an ARM is on its way, and ends an ESC STICK run as ABORT does. On SERVO it ends a test, a LIMIT RUN and a RUDDER AUTO run in every phase, also while the run holds the bench SAFE for its programmer session.
-- A Dial lost while ARMED is an error: 1000ms without an EVENT, or the disconnect, switches the bench to SAFE with all outputs off, and the band shows `DIAL LOST WHILE ARMED: SWITCHED TO SAFE, ALL OUTPUTS OFF`. 500ms without an EVENT shows `DIAL: NO EVENT FOR 500ms`. The clock starts at the first EVENT of a connection, so a connect that has sent none is no loss.
+- A Dial lost while ARMED is an error: 1000ms without an EVENT, or the disconnect, switches the bench to SAFE with all outputs off, and the band shows `DIAL LOST WHILE ARMED: SAFE, ALL OUTPUTS OFF. MOVE IT CLOSER, HOLD ARM AGAIN`. 500ms without an EVENT shows `NOTHING FROM THE DIAL FOR 500ms: MOVE IT CLOSER`. The clock starts at the first EVENT of a connection, so a connect that has sent none is no loss.
 - While SAFE the Dial navigates the menu, SETUP, the SERVO tiles with their SETTINGS, the OUTPUTS board and every choice list: a ring in the accent colour marks the focused item, a turn moves it, a press taps it and a 1s hold goes back as the home tag does. A press on a number opens its keypad; a turn then sets the value, a press is OK and a hold CANCEL. A press on an on/off or option row sets it by turning: a press keeps, a hold restores. No 2s hold on the panel completes from the Dial.
 - Other screens take no turn from the Dial. The Dial shows their title and the bench's state.
 
@@ -154,7 +154,7 @@ With INA228 source on NODE:
 - A reading older than 300ms is none.
 - With Power node ON and a node bound, the MOTOR & ESC tile on the [menu](overview.md#the-simulated-mark) carries no SIMULATED mark, also with the IOmcu's INA228 OFF and with the node not connected.
 - An ARM of MOTOR & ESC or ESC STICK is refused while Power node is OFF or no reading came in the last 100ms, with `Cannot switch to ARMED: no power node readings. Set INA228 source WIRED or connect the node.` in the band. SERVO and OUTPUTS arm whatever the node does.
-- In a MOTOR & ESC or ESC STICK run, a gap without a reading of up to 300ms rides, once in 10s. A longer gap, or a second one within 10s, switches the bench to SAFE with all outputs off, and the band shows `POWER NODE READINGS LOST WHILE ARMED: SWITCHED TO SAFE, ALL OUTPUTS OFF`. A SERVO or OUTPUTS run does not end on the node.
+- In a MOTOR & ESC or ESC STICK run, a gap without a reading of up to 300ms rides, once in 10s. A longer gap, or a second one within 10s, switches the bench to SAFE with all outputs off, and the band shows `POWER NODE LOST WHILE ARMED: SAFE, ALL OUTPUTS OFF. MOVE IT CLOSER, HOLD ARM AGAIN`. A SERVO or OUTPUTS run does not end on the node.
 - INA228 source, Node shunt, Node name, INA228 address and Node range do not change while ARMED: `NO NODE SETTING CHANGE WHILE ARMED: SWITCH TO SAFE FIRST`. A node whose firmware has no name: `THE NODE TAKES NO NAME OR ADDRESS: UPDATE ITS FIRMWARE`.
 - The node's readings feed no protection: the current limits and trips read their own sensors.
 
@@ -223,8 +223,8 @@ The angle node is a Waveshare ESP32-S3-Touch-LCD-1.85 or ESP32-S3-Touch-LCD-1.69
 | Angle X, Angle Y | `+12.34° q 0.98g`, `q 0.42g STEEP`, `--` | | the angle from the zero, 0.01°, and q, the gravity in the plane the angle is read in, 1.00g with the axis level. `STEEP`: q under 0.50g, the node reads no angle about that axis; lay the model so the hinge is level. `--`: no frame for 300ms |
 | Node battery | `3.87V`, `3.40V LOW`, `NO READING`, `--` | | the node's cell, from the STATUS the node sends beside its frames; LOW under 3.50V |
 | Calibration | `CALIBRATED`, `NOT CALIBRATED`, `--` | | the node's 6-position calibration, done on its own screen; without it the offset is up to 100mg and the scale off by up to 6% |
-| Zero | | | a tap takes the current angles as 0° and sets the node's screen to 0.00° too. Locked without an angle, `NO ANGLE FROM THE NODE YET`. Not saved: a bind, an unbind and Angle node OFF forget it. A node built before ZERO refuses it: the zero stays on the panel, the row reads `PANEL ONLY` and the band `ZERO NEEDS NEWER NODE FIRMWARE: THE ZERO IS THE PANEL'S ONLY` |
-| Clear zero | | | a tap gives the angles from the node's own 0° again; the node's screen keeps its zero. Locked while no zero is set, `NO ZERO SET` |
+| Zero | | | a tap takes the current angles as 0° and sets the node's screen to 0.00° too. Locked without an angle, `NO ANGLE YET: SWITCH THE NODE ON`. Not saved: a bind, an unbind and Angle node OFF forget it. A node built before ZERO refuses it: the zero stays on the panel, the row reads `PANEL ONLY` and the band `THE ZERO IS THE PANEL'S ONLY, THE NODE IS TOO OLD: UPDATE IT` |
+| Clear zero | | | a tap gives the angles from the node's own 0° again; the node's screen keeps its zero. Locked while no zero is set, `NO ZERO: SET IT FIRST` |
 | Node axis | X, Y | X | the axis Angle source NODE reads: the hinge along the node's X or Y axis. The node has no Z. The node's own screen follows its own setting: [Set the axis in two places](#set-the-axis-in-two-places) |
 | Node sign | +, - | + | `-` reverses the sign the runs read |
 | Node filter | 1 to 50 | 1 | the panel's low-pass on the node's angles, frames to 63% of a step; 1 is off |
@@ -241,7 +241,7 @@ The angle node is a Waveshare ESP32-S3-Touch-LCD-1.85 or ESP32-S3-Touch-LCD-1.69
 | `CONNECTED, NO ANGLE` | no angle frame for 300ms |
 | `SENDING ANGLES` | an angle frame within the last 300ms |
 
-The panel holds 8 Bluetooth LE links, one for each device: the IMU, the Dial, the four nodes, the label printer and a device update. A C6 radio image from an earlier release holds 5 or 6 and refuses the connect past that: a print then ends at once with `NO FREE RADIO CONNECTION`. The panel does not update its C6 on its own; HOLD 2s TO REINSTALL THE C6 RADIO on [Single updates](updates.md#single-updates) installs the 8-link image.
+The panel holds 8 Bluetooth LE links, one for each device: the IMU, the Dial, the four nodes, the label printer and a device update. A C6 radio image from an earlier release holds 5 or 6 and refuses the connect past that: a print then ends at once with `RADIO FULL: SWITCH A DEVICE OFF`. The panel does not update its C6 on its own; HOLD 2s TO REINSTALL THE C6 RADIO on [Single updates](updates.md#single-updates) installs the 8-link image.
 
 `OFF`, `STARTING BLUETOOTH`, `NO BLUETOOTH ON C6`, `C6 FAILED: RESTART`, `BLUETOOTH OFF: C6 FAILED`, `SCANNING` and `CONNECTING` read as for the Dial.
 
@@ -277,7 +277,7 @@ The servo node is a display board, an ES3C28P, beside its own IOmcu (board 3, th
 | Arm node | | | hold 2s: the node shows its ARM card; a 2s hold on the node's screen within 10s arms its IOmcu, which ends a STOP or PANEL LOST on the node. The band reads `CONFIRM ON THE SERVO NODE: HOLD 2s ON ITS SCREEN WITHIN 10s`. On a bonded link with the node's APP MODE on the node arms at once, without its card. Locked without a state from the node and while a STOP is latched on the panel |
 | Safe node | | | a tap: the node to SAFE |
 
-`--`: no state from the node for 500ms. The entry's word names what is on first: `ARMED` in red, `CONFIRM ON THE SERVO NODE`, `RAIL ON` and `PORTS ON` in amber, then `LINKED`, `STANDALONE`, `PANEL LOST` or `STOP`. A node lost while an output was on is an error: the bench goes to SAFE, every output off, `SERVO NODE LOST WITH AN OUTPUT ON: SWITCHED TO SAFE, ALL OUTPUTS OFF`. The node takes the panel's link only with an ARM held on its own screen; after a STOP the node's heartbeat runs again only after Arm node's hold and the hold on the node; Safe node then leaves it SAFE.
+`--`: no state from the node for 500ms. The entry's word names what is on first: `ARMED` in red, `CONFIRM ON THE SERVO NODE`, `RAIL ON` and `PORTS ON` in amber, then `LINKED`, `STANDALONE`, `PANEL LOST` or `STOP`. A node lost while an output was on is an error: the bench goes to SAFE, every output off, `SERVO NODE LOST WITH AN OUTPUT ON: SAFE, ALL OUTPUTS OFF. MOVE IT CLOSER, HOLD ARM AGAIN`. The node takes the panel's link only with an ARM held on its own screen; after a STOP the node's heartbeat runs again only after Arm node's hold and the hold on the node; Safe node then leaves it SAFE.
 
 ## The label printer
 
@@ -285,13 +285,13 @@ The servo node is a display board, an ES3C28P, beside its own IOmcu (board 3, th
 ![A label ended with COVER OPEN](view:printer-error)
 ![The driver list](view:printer-driver)
 
-The printer prints the servo labels of SERVO LABEL's PRINT ([Servo settings](servo-settings.md)). It has no switch: the panel links to it for a request and ends the link 30s after its last answer. A request is refused while a device update runs, and an update while a request or a scan for printers runs. A printer file describes each printer: the built-in `supvan-t50m-pro.prn`, and up to 16 files on the card in `BENCH/PRINTER/CONF`. A scan lists each device a file matches, with the file's name; the T50M Pro advertises no service, so its file lists the devices whose public address starts with `A4:93:40`. A scan that matched nothing reads `NO PRINTER FILE MATCHES (n HEARD)`. The release's printer bundle also holds `orgsta-s001.prn` for the ORGSTA S001: it matches a device named `S001` whose public address starts with `06:09:13`; its 12mm labels carry the code at 3 dots a module with DUT NAME, or the id, under it.
+The printer prints the servo labels of SERVO LABEL's PRINT ([Servo settings](servo-settings.md)). It has no switch: the panel links to it for a request and ends the link 30s after its last answer. A request is refused while a device update runs, and an update while a request or a scan for printers runs. A printer file describes each printer: the built-in `supvan-t50m-pro.prn`, and up to 16 files on the card in `BENCH/PRINTER/CONF`. A scan lists each device a file matches, with the file's name; the T50M Pro advertises no service, so its file lists the devices whose public address starts with `A4:93:40`. A scan that matched nothing reads `NO PRINTER FILE FITS (n HEARD): SEE UPDATES`. The release's printer bundle also holds `orgsta-s001.prn` for the ORGSTA S001: it matches a device named `S001` whose public address starts with `06:09:13`; its 12mm labels carry the code at 3 dots a module with DUT NAME, or the id, under it.
 
 | Row | What it shows or does |
 |---|---|
 | Scan for printer | `SCAN`, `SCANNING`, `FOUND n`, `NONE FOUND`, `STOPPED BY ARM`; a tap opens [Search](#search) and scans 10s. Refused while ARMED, while a print or a device update runs, and while a scan runs, the reason in the band |
 | Bound printer | its name, else its address, else `NONE`; a tap opens [Search](#search) on the last scan's list |
-| Driver | the printer file in use, `T50M PRO V1 BUILT IN` or `NIIMBOT B1 V2 CARD`; `NO PRINTER FILE`, or a refused file's `FILE ERROR E07 LINE 12`. A tap opens the driver list: the files in force, the best match for the bound printer first (a tap takes one), the refused files with code and line, RESCAN FILES last, which reads the card folder again |
+| Driver | the printer file in use, `T50M PRO V1 BUILT IN` or `NIIMBOT B1 V2 CARD`; `NO PRINTER FILE: SEE UPDATES`, or a refused file's `FILE ERROR E07 LINE 12`. A tap opens the driver list: the files in force, the best match for the bound printer first (a tap takes one), the refused files with code and line, RESCAN FILES last, which reads the card folder again |
 | Address | the bound address, `A4:93:40:30:FA:71 P` |
 | State | `NOT BOUND`, `IDLE`, `LINK UP`, the request's phase (`SENDING 3/5`) or its result (`PRINTED, 293 LEFT`, `COVER OPEN`) |
 | Roll | `40x30mm GAP 3mm` as the printer reports it, `NO LABEL`; for a file of fixed rolls a tap lists them |
@@ -299,7 +299,7 @@ The printer prints the servo labels of SERVO LABEL's PRINT ([Servo settings](ser
 | Read printer | reads the roll and the labels left |
 | Test label | prints the bench's test label; SAFE only |
 
-Read printer and Test label are locked with no printer bound, while a request runs and while an update runs; the help line names the reason. Opening the entry with a printer bound reads its roll once. A request that ends with an error puts its text in the band. RESET PRINTER keeps the bind. A card file with the built-in's id and a higher version replaces the built-in file; a refused one leaves it. With no file of the driver's id, a print ends with `NO PRINTER FILE` and makes no link.
+Read printer and Test label are locked with no printer bound, while a request runs and while an update runs; the help line names the reason. Opening the entry with a printer bound reads its roll once. A request that ends with an error puts its text in the band. RESET PRINTER keeps the bind. A card file with the built-in's id and a higher version replaces the built-in file; a refused one leaves it. With no file of the driver's id, a print ends with `NO PRINTER FILE: SEE UPDATES` and makes no link.
 
 ## Search
 
@@ -316,7 +316,7 @@ SEARCH finds and binds the IMU, the Dial, the power node, the balance node or th
 
 ![The bind question](view:setup-wireless-search-bind)
 
-Tap a device to bind it: the question shows its name, address and signal, and the device it replaces. BIND binds it; SETUP keeps it and asks for a save, and SEARCH stays and lights it once it is bound. CANCEL, or the home tag, binds nothing. BIND binds nothing while a scan runs, `A SCAN IS RUNNING: PICK THE NODE WHEN IT ENDS`, or when a new scan changed the list under the question, `NODE NOT BOUND: THE LIST CHANGED, PICK IT AGAIN`; the Dial's texts name the Dial, the IMU's the sensor. The IMU's BIND binds nothing while its calibration runs or Bluetooth LE starts, `NO BIND NOW: THE CALIBRATION RUNS OR BLUETOOTH STARTS`. After a bind the panel connects to the sensor at once and again 1s after a lost link.
+Tap a device to bind it: the question shows its name, address and signal, and the device it replaces. BIND binds it; SETUP keeps it and asks for a save, and SEARCH stays and lights it once it is bound. CANCEL, or the home tag, binds nothing. BIND binds nothing while a scan runs, `A SCAN IS RUNNING: PICK THE NODE WHEN IT ENDS`, or when a new scan changed the list under the question, `NODE NOT BOUND: THE LIST CHANGED, PICK IT AGAIN`; the Dial's texts name the Dial, the IMU's the sensor. The IMU's BIND binds nothing while its calibration runs or Bluetooth LE starts, `NO BIND NOW, THE CALIBRATION RUNS OR BLUETOOTH STARTS: WAIT`. After a bind the panel connects to the sensor at once and again 1s after a lost link.
 
 ### Unbind
 

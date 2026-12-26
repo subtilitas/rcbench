@@ -729,7 +729,7 @@ A C6-1.47 node in use, on the firmware it has:
 | Part | Behavior |
 | --- | --- |
 | the power role and the angle role | bound and read; NODE ROLE switches between the two |
-| UPDATES, POWER NODE's row | `NO FIRMWARE`; a tap reads `This release has no firmware for this device.` |
+| UPDATES, POWER NODE's row | `NO FIRMWARE`; a tap reads `This release has no firmware for this device: check for a newer one.` |
 | an update file of another board | refused by the panel before the first byte and by the node |
 | the web flasher's board check | `another device: C6-1.47 node (discontinued)` |
 
@@ -868,7 +868,7 @@ not before the run's start, and the next reading closes it. The rule is
 the one of every measurement sensor (`servo_gap.h`): a dropout of up to
 300ms rides, once in 10s; a longer one, or a second one that starts within
 10s of the first's start, is an error: SAFE and every output off, with
-`POWER NODE READINGS LOST WHILE ARMED: SWITCHED TO SAFE, ALL OUTPUTS OFF`
+`POWER NODE LOST WHILE ARMED: SAFE, ALL OUTPUTS OFF. MOVE IT CLOSER, HOLD ARM AGAIN`
 in the band. While WIRED the node's link ends nothing.
 
 The dropout times are the `blec` task's processing times: a window counts
@@ -906,7 +906,7 @@ and sends it from UPDATES' wireless devices' page: POWER NODE FIRMWARE and BALAN
 FIRMWARE ([Screens: The sensor nodes](Screens.md#the-sensor-nodes)). The
 row's 2s hold ends the node's own link (`pnode_ctl_hold()`,
 `bal_ctl_hold()`); that end and the link's return count as no loss, so the
-band shows no `POWER NODE LOST`. After the update the node's client
+band shows no `POWER NODE LOST: SWITCH IT ON, OR MOVE IT CLOSER`. After the update the node's client
 connects again from SETUP's values, and the row reads the node's version
 from its first STATUS packet on the new link. A balance node that
 installed is a restart for the balance runs: INFO's clock finds it and
@@ -923,7 +923,7 @@ The power node's row picks its image by the board the node's INFO names
 | 3, 1.85 round node | `rcbench-node-ws185-<version>.bin` | 6 | ESP32-S3, 0x0009 | 1.85 NODE FIRMWARE |
 | 5, 1.69 node | `rcbench-node-ws169-<version>.bin` | 8 | ESP32-S3, 0x0009 | 1.69 NODE FIRMWARE |
 | none read yet | `rcbench-node-pwr-<version>.bin` | 2 | ESP32-C6, 0x000D | POWER NODE FIRMWARE |
-| any other, the discontinued C6-1.47 node (4) among them | none: `NO FIRMWARE`, a tap reads `This release has no firmware for this device.` | | | POWER NODE FIRMWARE |
+| any other, the discontinued C6-1.47 node (4) among them | none: `NO FIRMWARE`, a tap reads `This release has no firmware for this device: check for a newer one.` | | | POWER NODE FIRMWARE |
 
 The panel keeps the board of the bound address over a link's end, the
 update's own hold on the link and a reconnect whose INFO is still unread,

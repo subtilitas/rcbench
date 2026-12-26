@@ -26,9 +26,9 @@ Es wird abgelehnt, und nichts wird gesendet:
 
 | Bedingung | Zeile |
 | --- | --- |
-| Kein PD mini antwortet der HITEC-Seite mit eingeschaltetem Ausgang und einem Messwert. Das gilt auch für den rbmod-Carrier: seine festen 5V haben keinen Strommesswert, und das PD mini versorgt dort nicht die Ports | `Bewegen braucht ein PD mini mit eingeschaltetem Ausgang.` |
+| Kein PD mini antwortet der HITEC-Seite mit eingeschaltetem Ausgang und einem Messwert. Das gilt auch für den rbmod-Carrier: seine festen 5V haben keinen Strommesswert, und das PD mini versorgt dort nicht die Ports | `Zum Bewegen braucht das Servo Strom: Schalte den PD mini auf SUPPLY ein.` |
 | DREHRICHTUNG ist im Servo oder im Entwurf nicht CW (im Uhrzeigersinn) | `Schreibe zuerst DREHRICHTUNG CW. SERVO BEWEGEN ist nur mit CW gemessen.` |
-| ENDE LINKS, NEUTRAL und ENDE RECHTS sind nicht aufsteigend gespeichert | `SERVO BEWEGEN braucht ein Servo der D-Serie mit ENDE LINKS, NEUTRAL und ENDE RECHTS aufsteigend gespeichert.` |
+| ENDE LINKS, NEUTRAL und ENDE RECHTS sind nicht aufsteigend gespeichert | `SERVO BEWEGEN braucht die D-Serie, Enden in Reihenfolge: Schreibe ENDE LINKS < NEUTRAL < ENDE RECHTS.` |
 | Ein ALLES AUSLESEN steht aus, ein Vermerk eines Schreibvorgangs steht, eine Anfrage an die Karte oder ein Lauf ist unterwegs, ein STOP ist gesetzt, der Port ist gestoppt | die Zeile des Grundes, wie beim Schreiben |
 
 ![Die Ablehnung ohne PD mini](img/de/servo-hitec-move-nopd.png)
@@ -43,7 +43,7 @@ Solange es an ist:
    des Servos weichen vom letzten Auslesen ab. Tippe auf ALLES AUSLESEN.` Eine Position mehr als 50
    Zählwerte außerhalb der Reichweite
    beendet es, ohne dass sich etwas bewegt hat:
-   `Das Servo steht bei 2555, außerhalb seiner Reichweite. SERVO BEWEGEN steht auf AUS.`
+   `Das Servo steht bei 2555, außerhalb: VERLASSEN, auf LIVE zentrieren, dann erneut VERBINDEN.`
 2. Jeder Durchlauf schreibt 0x1E, wartet 20ms und liest 0x0C. Die
    kommandierte Position ist der Wert der verfolgten Zeile im Entwurf, zu
    Beginn NEUTRAL. Sie ändert sich je Durchlauf höchstens um 150
@@ -82,9 +82,9 @@ an.
 
 | Blockierung | Zeile |
 | --- | --- |
-| Die Position hängt bei einem Kommando, das steht oder nach außen geht, 2 Durchläufe hintereinander mehr als 150 Zählwerte nach | `Servo bei 6000 blockiert. Zurück auf 6167 gefahren.` |
-| Der Strom des PD mini bleibt 400ms lang bei 80% der Stromgrenze der Sitzung oder darüber, 800mA bei den voreingestellten 1000mA | `Strom 0.4s lang bei 800mA oder mehr. Zurück auf 6167 gefahren.` |
-| Der AS5600-Winkel bewegt sich um weniger als die Hälfte einer kommandierten Änderung von 3° oder mehr | `Der AS5600-Winkel folgt nicht. Zurück auf 6167 gefahren.` |
+| Die Position hängt bei einem Kommando, das steht oder nach außen geht, 2 Durchläufe hintereinander mehr als 150 Zählwerte nach | `Servo bei 6000 blockiert, zurück auf 6167: Mache das Horn frei.` |
+| Der Strom des PD mini bleibt 400ms lang bei 80% der Stromgrenze der Sitzung oder darüber, 800mA bei den voreingestellten 1000mA | `0.4s lang 800mA oder mehr, zurück auf 6167: Mache das Ruderhorn frei oder bleibe darunter.` |
+| Der AS5600-Winkel bewegt sich um weniger als die Hälfte einer kommandierten Änderung von 3° oder mehr | `Der AS5600-Winkel folgt nicht, zurück auf 6167: Prüfe Magnet und Ruderhorn.` |
 
 ![Ein Ruderhorn an einem Anschlag](img/de/servo-hitec-move-blocked.png)
 
@@ -116,10 +116,10 @@ und mit ihr sein RAM eingeschlossen ([Sicherheit, Fehler](Safety-de.md#fehler)).
 | STOP, gedrückt oder vom Prüfstand selbst | `Gestoppt. Der Pin ist frei. Halte STOP 2s, um den STOP zu lösen.` |
 | Ein Schalten auf SAFE am Prüfstand | `Gestoppt. Der Pin ist frei. Tippe auf LÖSEN zum Fortsetzen oder auf VERLASSEN.` |
 | Die Verbindung verstummt | wie bei einer verlorenen Verbindung ([STOP, SAFE und eine verlorene Verbindung](HitecProgrammer-de.md#stop-safe-und-eine-verlorene-verbindung)) |
-| Der Ausgang des PD mini liest aus oder liefert keinen Messwert | `Die Servoversorgung ist aus. SERVO BEWEGEN ist beendet.` |
-| Ein AS5600-Messwert vom Start fehlt | `Der AS5600 liefert keinen Messwert mehr. SERVO BEWEGEN ist beendet.` |
-| Ein Positionslesen scheitert in 3 Versuchen | `Auslesen bei Adresse 0x0C fehlgeschlagen. Tippe auf ALLES AUSLESEN.` |
-| ABBRECHEN während des Endes | `Der Vorgang wurde abgebrochen.`, kein Fehler |
+| Der Ausgang des PD mini liest aus oder liefert keinen Messwert | `Die Servoversorgung ging aus, SERVO BEWEGEN ist beendet: Schalte sie ein, dann VERBINDEN.` |
+| Ein AS5600-Messwert vom Start fehlt | `Der AS5600 schweigt, SERVO BEWEGEN ist beendet: Prüfe seine Kabel und SENSORS.` |
+| Ein Positionslesen scheitert in 3 Versuchen | `Das Servo antwortete bei 0x0C nicht: Prüfe den Stecker, dann ALLES AUSLESEN.` |
+| ABBRECHEN während des Endes | `ABBRECHEN beendete diesen Schritt: Tippe zum Fortsetzen auf ALLES AUSLESEN.`, kein Fehler |
 
 ## ANSCHLAG SUCHEN
 
@@ -153,7 +153,7 @@ SERVO BEWEGEN weiter zur verfolgten Zeile.
 | Ende | Entwurf | Zeile |
 | --- | --- | --- |
 | Eine Blockierung jenseits von NEUTRAL | ENDE LINKS oder ENDE RECHTS = die letzte freie Position, 75 Zählwerte (1.0°) zu NEUTRAL hin, mit `*`; diese Zeile wird verfolgt | `Anschlag bei 4840. ENDE LINKS in den Änderungen auf 4915 gesetzt.` |
-| Eine Blockierung, deren Endlage nicht außerhalb von NEUTRAL läge | unverändert | `Anschlag bei 8152, zu nah an NEUTRAL. Die Änderungen sind unverändert.` |
+| Eine Blockierung, deren Endlage nicht außerhalb von NEUTRAL läge | unverändert | `Anschlag bei 8152, zu nah an NEUTRAL, nichts geändert: Prüfe Ruderhorn und Gestänge.` |
 | Der Rand der Reichweite ohne Blockierung | unverändert | `Kein Anschlag bis 2606 gefunden.` |
 | 40s nach dem Tippen, der Weg zu NEUTRAL eingeschlossen | unverändert | `In 40s kein Anschlag gefunden. Die Suche endete bei 3100.` |
 | Ein zweites Tippen auf die Taste | unverändert | `ANSCHLAG SUCHEN beendet. Die Änderungen sind unverändert.` |

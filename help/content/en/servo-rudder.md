@@ -80,9 +80,9 @@ The source in force is in the accent colour. With the IMU on and no sensor bound
 | `ANGLE: AS5600`, `ANGLE: IMU X+` | the source reads; the IMU is named with its AXIS and SIGN |
 | `ANGLE: AS5600 OFF IN SETUP` | the AS5600 is off on SETUP > SENSORS |
 | `ANGLE: AS5600 NO READING`, `ANGLE: IMU X+ NO READING` | on, and no reading arrives; the IMU also while it is off or not connected |
-| `ANGLE: AS5600 SEES NO MAGNET` | the sensor reports no magnet |
+| `AS5600 SEES NO MAGNET: CHECK IT` | the sensor reports no magnet |
 | `ANGLE: NO LINK` | no link to the IOmcu, the RP2350 board |
-| `NO ZERO: FROM THE SENSOR'S CENTER` | ZERO not taken yet |
+| `NO ZERO SET: HOLD SET ZERO AT CENTER` | ZERO not taken yet |
 | `ARM FIRST` | the bench is SAFE |
 
 ## RUDDER AUTO
@@ -96,8 +96,8 @@ The left card holds the readout, the targets, MARGIN and TOLERANCE, ZERO and RES
 | Row | Sets |
 |---|---|
 | 1000us, 2000us | the target deflection of that side, 0.5 to 90.0°, 20.0°; with LENGTH set the mm at the trailing edge beside it |
-| MARGIN | KST and Chaservo only, 0 to 50%, 10%: each side of the servo's pulse range extends by MARGIN's % of its span from the servo's NEUTRAL, PULSE LOWER 1000us - (NEUTRAL - 1000us) x MARGIN and PULSE UPPER 2000us + (2000us - NEUTRAL) x MARGIN: 950 to 2050us at NEUTRAL 1500us and 10%, 680 to 2180us at NEUTRAL 1640us and 50%. 1000us and 2000us still reach the target; by the linear map 2050us reaches 22.0° for 20.0°, so a radio's trim past 2000us still moves the surface. On a Hitec servo it reads 0% and a tap shows `MARGIN: KST/CHASERVO ONLY`; the stored value stays for KST |
-| TOLERANCE | how near the target a measure has to be, 0.1 to 5.0°, 0.5°. Each target must exceed 2 x TOLERANCE; otherwise the hold is refused and the first state line reads `TARGETS MUST EXCEED 2 x TOLERANCE` |
+| MARGIN | KST and Chaservo only, 0 to 50%, 10%: each side of the servo's pulse range extends by MARGIN's % of its span from the servo's NEUTRAL, PULSE LOWER 1000us - (NEUTRAL - 1000us) x MARGIN and PULSE UPPER 2000us + (2000us - NEUTRAL) x MARGIN: 950 to 2050us at NEUTRAL 1500us and 10%, 680 to 2180us at NEUTRAL 1640us and 50%. 1000us and 2000us still reach the target; by the linear map 2050us reaches 22.0° for 20.0°, so a radio's trim past 2000us still moves the surface. On a Hitec servo it reads 0% and a tap shows `MARGIN ONLY WITH KST/CHASERVO: SET IT TO 0`; the stored value stays for KST |
+| TOLERANCE | how near the target a measure has to be, 0.1 to 5.0°, 0.5°. Each target must exceed 2 x TOLERANCE; otherwise the hold is refused and the first state line reads `RAISE THE TARGETS ABOVE 2 x TOLERANCE` |
 
 The first state line shows the pulse range a run leaves the servo with and its ends by the linear map, for example `PULSES 950-2050us: 22.0°, 22.0°`, the 950us end first. Only the limit search drives the extended ends; every measure after it drives 1000us, 2000us and the center. What a KST does with a pulse past its PULSE UPPER is not documented and not measured.
 
@@ -115,7 +115,7 @@ First take ZERO with the surface at neutral. Then hold HOLD 2s: ARM + START in t
 
 ![The sequence waiting for the PROG 5V's read-back](view:servo-rudder-auto-start-rbmod)
 
-A step that fails names itself in the alert band and on the first line, for example `PROG 5V FAILED: NO READ-BACK IN 1000ms`, and switches every output off: the bench is SAFE, PROG 5V and the PD mini's output off.
+A step that fails names itself in the alert band and on the first line, for example `PROG 5V FAILED: NO ANSWER IN 1000ms. CHECK THE CAN CABLE, HOLD AGAIN`, and switches every output off: the bench is SAFE, PROG 5V and the PD mini's output off.
 
 ![PROG 5V not read back in 1000ms](view:servo-rudder-auto-failed-rbmod)
 
@@ -129,7 +129,7 @@ After a run that wrote, the run measures 1000us, 2000us and the center once more
 
 The second line shows the result; after a PASS it gives each end point before and after as the programming page shows it, with the unit: `counts` for a Hitec D series servo (8192 the center, as on the HITEC page's TRAVEL), `raw value` for KST and a classic Hitec servo. The third names the report, RUDDRnnn.TXT; GRAPH right of TOLERANCE then opens RUDDRnnn.CSV in the graph on [Logs](logs.md), and the home tag there returns here. If an unsuccessful run wrote settings or interrupted a write, it instead shows `RESTORE IN KST`, or `LOAD HITEC001 IN FILES` for a Hitec servo, until a read or write on the KST or HITEC page shows the values before the run or values the run did not leave.
 
-With the IMU as ANGLE SOURCE on AXIS Z (yaw), the ANGLE row reads `IMU YAW REFUSED: HINGE ON X OR Y` in red and the hold is refused, in 6-AXIS and in 9-AXIS: yaw drifts about 2.4° in 100s in 6-AXIS and settled 38° off in 9-AXIS on the bench, more than TOLERANCE. Roll and pitch hold to gravity. Turn the sensor 90° so the hinge is its X or Y axis. A tap on the row offers `USE IMU AXIS X (ROLL)` and `USE IMU AXIS Y (PITCH)`; a pick sets and saves it. Another axis or algorithm needs a new ZERO.
+With the IMU as ANGLE SOURCE on AXIS Z (yaw), the ANGLE row reads `IMU YAW DRIFTS: TURN IT, SET IMU AXIS X OR Y` in red and the hold is refused, in 6-AXIS and in 9-AXIS: yaw drifts about 2.4° in 100s in 6-AXIS and settled 38° off in 9-AXIS on the bench, more than TOLERANCE. Roll and pitch hold to gravity. Turn the sensor 90° so the hinge is its X or Y axis. A tap on the row offers `USE IMU AXIS X (ROLL)` and `USE IMU AXIS Y (PITCH)`; a pick sets and saves it. Another axis or algorithm needs a new ZERO.
 
 With ANGLE SOURCE NODE the ANGLE row shows the [angle node](setup-wireless.md)'s state. `NODE NOT LINKED`, `HINGE TOO STEEP` (`LAY THE MODEL SO THE HINGE IS LEVEL`: under 0.50g of gravity on NODE AXIS) and `NODE NOT CALIBRATED` are red here and refuse the hold. `NODE BATTERY LOW` is amber. On TEST and LIMIT RUN only `HINGE TOO STEEP` is red; on RUDDER every state is amber.
 

@@ -64,7 +64,7 @@ A pin is written with the word first, `GPIO 1`, in the keypad's entry, on the ro
 
 ![The keypad of Sensor SDA, GPIO 1 typed](view:setup-sda-keypad)
 
-The band reports one problem at a time, at most once every 5s. Examples include `Sensor SDA or SCL not set. Check SENSORS.`, `INA228 and INA3221 both use 0x40. Check SENSORS.`, `INA228 is not responding at 0x45.` and `INA3221 0x40 CH1 clipped at 1.64A. Reading shows only the limit.` Configuration messages, such as missing pins, an address conflict or a rejected value, clear when the corrected setting is active on the IOmcu.
+The band reports one problem at a time, at most once every 5s. Examples include `Sensor SDA or SCL not set. Check SENSORS.`, `INA228 and INA3221 both use 0x40. Check SENSORS.`, `INA228 does not answer at 0x45. Check its wires and SENSORS.` and `INA3221 0x40 CH1 shows 1.64A at most, the current is higher. Fit a smaller shunt.` Configuration messages, such as missing pins, an address conflict or a rejected value, clear when the corrected setting is active on the IOmcu.
 
 The INA228 uses the [part status messages](#what-a-part-is-doing). `NOT ACCEPTED BY THE IOMCU` also covers rejected pins or an IOmcu without a SENSE page. `SAME ADDRESS AS INA3221` means a fitted INA3221 shares its address; neither sensor is read.
 
@@ -104,7 +104,7 @@ On the [rbmod carrier](https://github.com/subtilitas/rcbench/wiki/Carrier), Sens
 - 0x41 to 0x43 are free for parts on the sensor bus's connector J5.
 - CH1 and CH2 draw J2 beside their names, positions 4 to 1, the rail's two framed and underlined in red. Sensor SDA and SCL draw J5, pins 1 to 4 3V3, SCL, SDA and GND, their own pin framed.
 - The channel read every millisecond is the rail of the lowest GPIO the servo tester drives as SERVO PWM: CH2 for PWM03 (GPIO 2) or PWM04 (GPIO 1), CH1 for PWM02 (GPIO 4) or PWM01 (GPIO 5). With a programming port as the target it is CH3.
-- SERVO names the meter by its rail, `INA RAIL A`; a limit line reads `INA3221 0x40 CH2 (SERVO RAIL A) over its 0.80A limit.`.
+- SERVO names the meter by its rail, `INA RAIL A`; a limit line reads `INA3221 0x40 CH2 (SERVO RAIL A) went over its limit of 0.80A. Check the load.`.
 
 ## Limits
 
@@ -114,11 +114,11 @@ For each enabled limit, the IOmcu evaluates the channel's 50ms windows. The pane
 
 | Band | Meaning |
 |---|---|
-| `INA3221 0x41 CH2 (PORT 1) over its 0.80A limit.` | a window passed the channel's limit; in brackets what the channel watches; the limit the window was judged by |
-| `An INA3221 channel exceeded its limit. Its channel number was lost on the link.` | the reply that named the channel was lost; said after the next link-up, not after an IOmcu restart |
+| `INA3221 0x41 CH2 (PORT 1) went over its limit of 0.80A. Check the load.` | a window passed the channel's limit; in brackets what the channel watches; the limit the window was judged by |
+| `An INA3221 channel went over its limit, which one is not known. Check the loads.` | the reply that named the channel was lost; said after the next link-up, not after an IOmcu restart |
 | `INA3221 limits rejected. Check SENSORS.` | the IOmcu refused the limits and keeps its own, or refused the page |
 
-A limit row uses the warning colour until the IOmcu has applied its value: while a write is pending, after rejection, or with an IOmcu older than 0.22.0 (protocol 4.27). Those older versions check no limits and show `IOmcu before 0.22.0: no limit is checked.`.
+A limit row uses the warning colour until the IOmcu has applied its value: while a write is pending, after rejection, or with an IOmcu older than 0.22.0 (protocol 4.27). Those older versions check no limits and show `IOmcu too old, no limit checked: update it.`.
 
 ![The keypad of 0x40 CH1 shunt, 44.4 typed](view:setup-sensors-keypad)
 
@@ -152,7 +152,7 @@ A panel updated from 0.21 takes its first set-up from the one INA3221 it had: th
 
 ![Rows the IOmcu has not taken](view:setup-unheld)
 
-A setting that differs from the value active on the IOmcu has a warning-coloured edge and value. Its help line reads `Not accepted by the IOmcu.` This applies:
+A setting that differs from the value active on the IOmcu has a warning-coloured edge and value. Its help line reads `The IOmcu did not take it: set it again.` This applies:
 
 - after an edit, until the write is taken: 500ms after the last edit, for the current monitors only once the bench is SAFE;
 - on a value the IOmcu refused, until it is changed to one it takes;

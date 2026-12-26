@@ -487,7 +487,7 @@ passes afterwards ends that.
 | ENDED BY AN ERROR, red | the bench ended the run; the position comes again at the end |
 | STOPPED, NOTHING WRITTEN, amber | no result; the position comes again at the end |
 
-After SEARCH ONLY the card says `The servo's values were not read: it does not answer.`
+After SEARCH ONLY the card says `The servo's values were not read: check its wire and power.`
 for a servo without programming, and SUMMARY has the line SERVO VALUES with `NOT READ`.
 In `batch_NNN.csv` its cells `family` and `model` are empty. The ends found hold all the
 same.

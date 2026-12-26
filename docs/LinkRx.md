@@ -54,7 +54,7 @@ receiver is not measured.
 
 OPEN and REFORMAT name the port and the bus. `BUS` is refused for a number past the table: 6 on an IOmcu before 4.57, 7 from 4.57.
 
-The panel changes the bus of a held port with REFORMAT: every step of AUTO, a choice of bus in the bus face and the restart of a stopped line. It closes the page only to leave the port or the screen. The panel uses the receiver pages of an IOmcu from 4.54 on and takes an older one, 4.51 to 4.53 included, for an IOmcu without the pages: RECEIVER reads NO SIGNAL with `This IOmcu has no receiver page. Update it.` and opens nothing. The panel sends an OPEN or REFORMAT only for an ask of the user or for a step of the bus search on a line that runs and is not parked; a page that reads STOPPED stays STOPPED until the user asks, whatever stopped it. A STOP still owed when an ask is made is not delivered.
+The panel changes the bus of a held port with REFORMAT: every step of AUTO, a choice of bus in the bus face and the restart of a stopped line. It closes the page only to leave the port or the screen. The panel uses the receiver pages of an IOmcu from 4.54 on and takes an older one, 4.51 to 4.53 included, for an IOmcu without the pages: RECEIVER reads NO SIGNAL with `The IOmcu is too old for this: update it.` and opens nothing. The panel sends an OPEN or REFORMAT only for an ask of the user or for a step of the bus search on a line that runs and is not parked; a page that reads STOPPED stays STOPPED until the user asks, whatever stopped it. A STOP still owed when an ask is made is not delivered.
 
 The panel sends bus 7 only to an IOmcu from 4.57 on (`rx_link_has_ppm()`: the receiver pages and a minor of 57 or more). With an older IOmcu it sends no OPEN and no REFORMAT for bus 7. The ask stays unopened, the link module reports it refused with the reason `BUS`, and the bytes a page of an older bus still carries are not decoded. The IOmcu does not read the panel's minor: it takes bus 7 from any panel that writes it.
 
@@ -664,15 +664,13 @@ and the OUTPUTS screen only post what the user taps.
 - An ON on bus 7 against an IOmcu with the page and a minor below 58 is
   refused at once, like an ON with no page: no ask stands, the line is not held
   for it, nothing is written to the IOmcu, and the reason is `RXP_R_PPM_OLD`
-  (`IOMCU TOO OLD: PPM NEEDS 4.58`; the tap on PASS-THROUGH answers
-  `Pass-through: PPM needs an IOmcu of 4.58 or later.`). S.BUS and SUMD on the
+  (`NO PPM YET: UPDATE IOMCU (4.58)`; the tap on PASS-THROUGH answers
+  `This IOmcu cannot pass PPM on: update it (4.58).`). S.BUS and SUMD on the
   same IOmcu are asked as before.
 - An ON on CRSF against an IOmcu with the page and a minor below 60 is refused
-  the same way, with the reason `RXP_R_CRSF_OLD` (`IOMCU TOO OLD: CRSF NEEDS
-  4.60`; the tap answers `Pass-through: CRSF needs an IOmcu of 4.60 or later.`).
+  the same way, with the reason `RXP_R_CRSF_OLD` (`NO CRSF YET: UPDATE IOMCU(4.60)`; the tap answers `This IOmcu cannot pass CRSF on: update it (4.60).`).
 - An ON names the bus the screen has chosen, with AUTO the bus the search has found.
-  With AUTO and none found it is refused with the reason `RXP_R_NO_BUS` (`AUTO: NO BUS
-  FOUND YET`). While the ask stands the search stands still on its find
+  With AUTO and none found it is refused with the reason `RXP_R_NO_BUS` (`AUTO FOUND NO BUS: PICK ONE`). While the ask stands the search stands still on its find
   (`rx_auto_pass_on()`), so the end of the ask leaves the line as it is.
 - A tap on PASS-THROUGH that the screen refuses (the bench ARMED, a bus the
   IOmcu does not decode, PPM on an IOmcu before 4.58, CRSF on one before 4.60, AUTO
@@ -692,7 +690,7 @@ and the OUTPUTS screen only post what the user taps.
   (`test_start_clear`).
 - The panel sends no scale bit to an IOmcu before 4.56: `ENABLE` is 1 and the
   IOmcu decodes FUTABA. While `sbus_in_scale` is not FUTABA, the footer of
-  RECEIVER says `OLD IOMCU DECODES FUTABA ONLY` in place of the idle line and
+  RECEIVER says `FUTABA ONLY: UPDATE THE IOMCU` in place of the idle line and
   while the pass-through runs.
 - The scale is part of the ask. A change of `sbus_in_scale` after ON, against
   an IOmcu of 4.56 or later, ends the ask in the same pass with the reason

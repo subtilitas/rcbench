@@ -89,9 +89,9 @@ Halte AUSGANG EIN 2s. Die Taste zeigt denselben Farbverlauf wie ARM. Früheres L
 
 Das Band nennt den Grund der Abschaltung.
 
-Nach einem Neustart des Panels zeigt das Band FEHLER 01: Der Link war 200ms still, und der IOmcu hat seinen Failsafe ausgelöst. Das 2s-Halten von AUSGANG EIN oder PROG 5V EIN hebt ihn zuerst auf und schaltet dann ein. Dazu muss der Prüfstand SAFE sein, FEHLER 01 der einzige Fehler und kein Programmierport belegt. Sonst endet das Halten mit `Netzteil bleibt aus: IOmcu-Failsafe ausgelöst. Drücke STOP, dann halte STOP 2s.` Das Lösen von STOP hebt den Failsafe auf und schaltet nichts ein. Halte anschließend AUSGANG EIN erneut.
+Nach einem Neustart des Panels zeigt das Band FEHLER 01: Der Link war 200ms still, und der IOmcu hat seinen Failsafe ausgelöst. Das 2s-Halten von AUSGANG EIN oder PROG 5V EIN hebt ihn zuerst auf und schaltet dann ein. Dazu muss der Prüfstand SAFE sein, FEHLER 01 der einzige Fehler und kein Programmierport belegt. Sonst endet das Halten mit `Das Netzteil bleibt aus: Der IOmcu ist noch gestoppt. Drücke STOP, dann halte ihn 2s.` Das Lösen von STOP hebt den Failsafe auf und schaltet nichts ein. Halte anschließend AUSGANG EIN erneut.
 
-Bei FEHLER 10 empfängt der IOmcu keinen Heartbeat: Ein STOP-Taster ist gedrückt oder die Leitung ist offen. Das Halten endet mit `Netzteil bleibt aus: kein Heartbeat (FEHLER 10). Prüfe STOP-Taster und Heartbeat-Leitung.` STOP hebt das nicht auf.
+Bei FEHLER 10 empfängt der IOmcu keinen Heartbeat: Ein STOP-Taster ist gedrückt oder die Leitung ist offen. Das Halten endet mit `Das Netzteil bleibt aus: kein Heartbeat (FEHLER 10). Prüfe STOP-Taster und Heartbeat-Leitung.` STOP hebt das nicht auf.
 
 Ein von einer anderen Seite eingeschalteter Ausgang bleibt beim Verlassen von SUPPLY unverändert. Nach jedem Neustart ist der Ausgang aus, unabhängig von den Startwerten.
 
@@ -105,7 +105,7 @@ Das Feld PROG 5V neben GRAFIK und TABELLE schaltet die Programmierschiene von Ha
 
 Belegt eine Servoprogrammierung einen Port, zeigt das Feld `BELEGT VON PROG-PORT n` und nimmt keinen Druck an. Beim Verlassen von SUPPLY schalten die über dieses Feld aktivierten 5V aus; solange ein Port sie belegt, mit der Portfreigabe. Auch jeder Fehler schaltet sie ab. Ein laufender Schreibvorgang im Servospeicher wird vorher beendet, mit höchstens 10000ms Wartezeit.
 
-Nach jedem ON, dem des Felds, von ARM oder einer Servoprogrammierung, müssen die 5V innerhalb von 200ms 4750mV oder mehr lesen. Sonst schalten alle Ausgänge aus, mit `PROG 5V FEHLT: 3.1V NACH 200ms. VERSORGUNGSSPANNUNG PRÜFEN`. Zwei Messfenster unter 3000mV danach gelten als Ausfall der 5V-Versorgung: `PROG 5V ausgefallen: INA3221 0x40 CH3 misst 0.12V trotz EIN. Alle Ausgänge aus.`
+Nach jedem ON, dem des Felds, von ARM oder einer Servoprogrammierung, müssen die 5V innerhalb von 200ms 4750mV oder mehr lesen. Sonst schalten alle Ausgänge aus, mit `PROG 5V FEHLT: 3.1V NACH 200ms. VERSORGUNGSSPANNUNG PRÜFEN`. Zwei Messfenster unter 3000mV danach gelten als Ausfall der 5V-Versorgung: `PROG 5V brach ein (INA3221 0x40 CH3: 0.12V), alles aus. Prüfe Servo und Kabel.`
 
 Die 5V der Programmierports kommen aus dem Eingang des Carriers, der 15V benötigt. Der PD mini läuft aus demselben Eingang und misst ihn. Solange dieser Messwert unter 13,5V liegt, zeigt die Kopfzeile `EINGANG 5.1V < 15V` in Rot, die zweite Zeile des Felds lautet `EINGANG 5.1V: BENÖTIGT 15V`, und PROG 5V EIN nimmt kein Halten an. Das Band zeigt `EINGANG 5.1V: BENÖTIGT 15V. VERSORGUNGSSPANNUNG PRÜFEN`. Ohne Messwert des PD mini gilt nur die Prüfung nach dem ON.
 
@@ -159,9 +159,9 @@ Unter der Überschrift PD MINI der Optionsliste stellst du die Modulverdrahtung 
 
 Verdrahtungsänderungen schalten einen aktiven Ausgang aus. Daher sind diese Einstellungen gesperrt, solange der Ausgang eingeschaltet ist, ein EIN-Befehl aussteht, ein Programmierport das Netzteil belegt oder der Prüfstand ARMED ist. Hilfezeile und Band nennen den Grund. Beginnt einer dieser Zustände bei offenem Pin-Tastenfeld, schließt es und verwirft die Eingabe.
 
-Die Tasten `-` und `+` für PD mini TX und RX überspringen den GPIO der jeweils anderen Zeile. Bei RX auf GPIO 18 springt TX beim Verringern von GPIO 19 auf GPIO 17. An der Bereichsgrenze stoppt die Taste: Bei RX auf GPIO 47 endet TX bei GPIO 46. Das Tastenfeld lehnt den anderen Pin mit `GPIO vom anderen PD-mini-Pin belegt` ab.
+Die Tasten `-` und `+` für PD mini TX und RX überspringen den GPIO der jeweils anderen Zeile. Bei RX auf GPIO 18 springt TX beim Verringern von GPIO 19 auf GPIO 17. An der Bereichsgrenze stoppt die Taste: Bei RX auf GPIO 47 endet TX bei GPIO 46. Das Tastenfeld lehnt den anderen Pin mit `Der andere PD-mini-Pin hat diesen GPIO: Wähle einen anderen` ab.
 
-Eine gespeicherte Konfiguration mit beiden Pins auf demselben GPIO wird unverändert geladen. Der PD mini bleibt aus; die Kopfzeile zeigt `PD MINI OHNE PINS`. Beide Zeilen melden `TX und RX auf einem Pin. PD mini bleibt aus.`, bis du eine änderst.
+Eine gespeicherte Konfiguration mit beiden Pins auf demselben GPIO wird unverändert geladen. Der PD mini bleibt aus; die Kopfzeile zeigt `PD MINI OHNE PINS`. Beide Zeilen melden `TX und RX auf einem Pin: Wähle neu.`, bis du eine änderst.
 
 Der IOmcu lehnt außerdem reservierte Pins sowie durch Ausgänge, Sensorbus, Phasenabgriff oder das andere PD-mini-Signal belegte Pins ab. RX auf GPIO 17 kollidiert beispielsweise mit Sensor-SCL auf GPIO 17. Nach Übernahme eines gültigen Pins verschwindet die Meldung.
 

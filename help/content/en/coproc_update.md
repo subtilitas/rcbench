@@ -48,10 +48,10 @@ When the update ends, the panel returns to [Updates](updates.md). The alert band
 | `IOmcu updated to 0.22.0.` | the new image runs and is kept |
 | `IOmcu update stopped: no response. Previous firmware is running.` | nothing answered for 4s |
 | `IOmcu update stopped: refused, error 6. Previous firmware is running.` | the IOmcu refused a step |
-| `IOmcu update stopped: firmware check failed. Previous firmware is running.` | the slot's SHA-256 is not the image's |
+| `IOmcu update stopped: arrived damaged, try again. Previous firmware is running.` | the slot's SHA-256 is not the image's |
 | `IOmcu update stopped: flash memory stayed busy. Previous firmware is running.` | the flash stayed busy for 10s |
 | `IOmcu update stopped: IOmcu restarted 3 times. Previous firmware is running.` | three starts from block 0 |
-| `IOmcu update stopped: new firmware did not start. Previous firmware is running.` | no identity from the new image within 12s |
+| `IOmcu update stopped: did not start, try again. Previous firmware is running.` | no identity from the new image within 12s |
 | `IOmcu cannot update over CAN. Install firmware once via USB.` | the IOmcu has no update pages or no partition table; flash it once over USB (Universal Serial Bus) |
 | `New IOmcu firmware kept.` | an image found on trial at link-up was kept |
 

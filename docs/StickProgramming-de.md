@@ -50,7 +50,7 @@ Was nicht bekannt oder geprüft ist:
    als Gasausgang zugeordnet ist. Ein Lauf steuert jeden Kanal mit dieser
    Rolle, ebenso wie MOTOR & ESC. START wird abgelehnt, solange kein Pin
    als Gasausgang zugeordnet ist (`Kein Gas-Pin zugeordnet. Ordne einen auf der Seite OUTPUTS zu.`) und solange das Panel
-   die Zuordnung noch nicht vom IOmcu ausgelesen hat (`Ausgangszuordnung nicht ausgelesen. Gas-Pin unbekannt.`).
+   die Zuordnung noch nicht vom IOmcu ausgelesen hat (`Der Gas-Pin ist noch nicht ausgelesen. Prüfe die Verbindung zum IOmcu.`).
 5. Schließe die Versorgungsleitungen des ESC an den Netzteil-Ausgang an.
    Als Netzteil dient der PD mini. Ist er auf SETUP abgeschaltet, verwendet
    das Panel seine Netzteilsimulation, die keine Hardware schaltet,
@@ -64,7 +64,7 @@ Was nicht bekannt oder geprüft ist:
    durch einen höchstens 1000ms alten Messwert (`ESC_STICK_STALE_MS`), in
    dem das Netzteil selbst seinen Ausgang als aus meldet, mit einem Strom
    von höchstens 20mA über 200ms. Kein Messwert, ein älterer oder ein
-   Netzteil, das nicht antwortet, lehnt START ab mit `Kein aktueller Messwert bestätigt, dass das Netzteil aus ist.`. Ein Lauf schaltet den Prüfstand auf
+   Netzteil, das nicht antwortet, lehnt START ab mit `Das Panel sieht nicht, ob das Netzteil aus ist. Prüfe die Kabel des PD mini oder schalte es auf SUPPLY aus.`. Ein Lauf schaltet den Prüfstand auf
    ARMED: solange die [Servoprogrammierung](ServoProgrammer-de.md) einen Port
    hält, wird START abgelehnt mit
    `Servoprogrammierung belegt einen Port. Tippe zuerst auf SERVO auf VERLASSEN.`
@@ -148,7 +148,7 @@ sobald sich die Suche ändert.
 - Eine leere Suche zeigt jeden Hersteller und jedes Modell. Die Suche
   fasst bis zu 16 Zeichen und gilt auf beiden Ebenen.
 - Die Zählung sagt, was gefunden wurde: `1-1/1 gefunden, 1 ausführbar`.
-  Ohne Treffer sagt die Liste `Keine passenden Profile gefunden.`
+  Ohne Treffer sagt die Liste `Nichts gefunden: Kürze die Suche.`
 
 OK schließt die Tastatur und übernimmt die Suche. ABBRECHEN stellt den
 Suchtext wieder her, mit dem du die Tastatur geöffnet hast. Mit CLR und
@@ -189,7 +189,7 @@ Nummer und Werte teilen (Jetis Cutoff mode an sechs kleinen 3P-Modellen
 und Switching frequency an den übrigen, beide Punkt 3), und der ESC gibt
 nur den aus, den er hat; eine Änderung am anderen würde diesen speichern.
 START lehnt als letzte Prüfung eine Änderung an einem Punkt ab, den das
-Modell nicht hat (`3 Cutoff mode ist bei diesem Modell nicht verfügbar.`). Eine
+Modell nicht hat (`3 Cutoff mode gibt es bei diesem Modell nicht: Wähle einen anderen Punkt.`). Eine
 Seite ohne gewähltes Modell, die nur ein Kartenprofil ohne Modelle öffnet,
 listet die Punkte, die jedes Modell hat.
 
@@ -827,8 +827,8 @@ Warnfarbe:
 
 | Sollwert | Die Zeile sagt | Der Hinweis sagt |
 | --- | --- | --- |
-| SPANNUNG von Hand | `Zulässige ESC-Spannung unbekannt.` | `SPANNUNG 7.4V: Prüfe die zulässige ESC-Spannung. Sie ist unbekannt.` |
-| SPANNUNG 0, das Modell nennt keine Zellenzahl: die niedrigste der Familie steht dafür | `Zulässige ESC-Spannung unbekannt.` | `7.6V aus der kleinsten Zellenzahl dieser Baureihe. Grenze dieses ESC unbekannt.` |
+| SPANNUNG von Hand | `Grenze unbekannt: Lies das Etikett des ESC.` | `SPANNUNG 7.4V: Prüfe die zulässige ESC-Spannung. Sie ist unbekannt.` |
+| SPANNUNG 0, das Modell nennt keine Zellenzahl: die niedrigste der Familie steht dafür | `Grenze unbekannt: Lies das Etikett des ESC.` | `7.6V gehört zur kleinsten Zellenzahl dieser Baureihe. Prüfe die Grenze auf dem Etikett des ESC.` |
 
 SPANNUNG 0 an einem Modell, das seine Zellenzahl, aber kein `v_max_mv`
 nennt, läuft mit dieser Zellenzahl ohne Warnung: der eigenen Angabe der
@@ -879,7 +879,7 @@ ruhte.
 | Melodie-Menü, Ja/Nein-Menü, Stickpositions-Menü, Menü eigener Art | `scheme.type` |
 | Pieptöne nach Tonhöhe getrennt | `scheme.announce.encoding` ist `melody` oder `yes_no` |
 | Punkt und Wert nutzen 1 Bewegung | `item_then_value` ohne `value_select`: welche Gruppe die Bewegung beantwortet, steht nicht fest |
-| 2 Bewegungen, aber keine Wert-Pieptöne | `value_select` ohne `item_then_value` |
+| 2 Bewegungen ohne Wert-Pieptöne: ändere das Profil | `value_select` ohne `item_then_value` |
 | mehrere Änderungen in einem einstufigen Menü | einstufig mit `"changes_per_entry": "many"` |
 | gezählte Punkte in einem einstufigen Menü | einstufig, `item` angesagt, mehrere Punkte |
 | Werte wiederholen sich bei mehreren Menüpunkten | einstufig, eine Wertnummer in zwei Punkten |

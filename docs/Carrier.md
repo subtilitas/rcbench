@@ -178,8 +178,7 @@ and its port settings on the same GPIO after the update:
 
 A panel taken back to a build before 4.48 reads the stored PORT n in the
 order where PORT 1 is GPIO 13. A panel of 4.48 beside an IOmcu older than
-4.48 reads a binding of two or more of GPIO 5, 4 and 2 as `NO VALID
-ASSIGNMENT IN THE PAGES` until the IOmcu runs the image the panel carries.
+4.48 reads a binding of two or more of GPIO 5, 4 and 2 as `PINS DAMAGED: CLEAR ALL ON OUTPUTS, THEN SET THEM` until the IOmcu runs the image the panel carries.
 
 ## The programming port
 
@@ -345,12 +344,12 @@ covers that case. V1 has no other reading of the input
 
 | An ON that does not take | Alert |
 | --- | --- |
-| no live heartbeat, FAULT 10 (NOT_ARMED) | `PROG ports 5V not switched on: the IOmcu has no heartbeat.` |
-| the IOmcu's failsafe, FAULT 01 (NOT_ARMED) | `PROG ports 5V not switched on: IOmcu failsafe latched. Press STOP, then hold it 2s.` |
-| a port holds the 5V (BAD_VALUE) | `PROG ports 5V not switched on: a programming port holds it.` |
-| no answer; the OFF follows | `PROG ports 5V ON not confirmed. Check the link.` |
-| taken across lost touch events; the bench goes SAFE | `Touch signal lost while switching on. PROG ports 5V off.` |
-| a press while a port holds the 5V or the page reads UNKNOWN | `PROG ports 5V: held by a programming port, or not read.` |
+| no live heartbeat, FAULT 10 (NOT_ARMED) | `PROG 5V stays off: the IOmcu gets no heartbeat. Check stop button and heartbeat wire.` |
+| the IOmcu's failsafe, FAULT 01 (NOT_ARMED) | `PROG 5V stays off: the IOmcu is still stopped from before. Press STOP, then hold it 2s.` |
+| a port holds the 5V (BAD_VALUE) | `PROG 5V stays off: a programmer holds a port. Tap LEAVE there first.` |
+| no answer; the OFF follows | `PROG 5V ON was not confirmed. Check the CAN cable, then try again.` |
+| taken across lost touch events; the bench goes SAFE | `A touch was lost while switching on, PROG 5V stays off. Hold the button again.` |
+| a press while a port holds the 5V or the page reads UNKNOWN | `A programmer holds a PROG port and its 5V. Tap LEAVE there first.` |
 
 ### The PROG 5V box
 
@@ -427,8 +426,7 @@ Either finding is a bench error:
   ([Safety, Errors](Safety.md#errors)). The next PROG 5V ON toggles EN and
   clears M7's latch.
 - The band, missing: `PROG 5V MISSING: 3.1V AFTER 200ms. CHECK THE SUPPLY
-  VOLTAGE`; lost: `PROG 5V lost: INA3221 0x40 CH3 read 0.12V while ON.
-  All outputs off.`
+  VOLTAGE`; lost: `PROG 5V dropped (INA3221 0x40 CH3: 0.12V), all off. Check servo and wiring.`
 - The console: `PROG 5V missing: INA3221 0x40 CH3 read 3.10V 200ms after
   ON. All outputs off.` or `PROG 5V lost: INA3221 0x40 CH3 read 0.12V,
   0.08V in 2 windows, 640ms after ON. All outputs off.`
@@ -529,7 +527,7 @@ SETUP > SENSORS shows these rows without editing keys:
   each READY card and over the rail's plot, `INA3221 RAIL A` on the METER
   row of the TEST, LIMIT RUN and RUDDER AUTO cards. The band names the rail of
   a channel over its limit:
-  `INA3221 0x40 CH2 (SERVO RAIL A) over its 0.80A limit.`. Each
+  `INA3221 0x40 CH2 (SERVO RAIL A) went over its limit of 0.80A. Check the load.`. Each
   programming port's WATCHED BY line names CH3, `INA3221 PROG 5V`. The run
   log's columns are `rail b`, `rail a` and `prog 5v`.
 - An IOmcu image older than protocol 4.33 refuses the carrier's map: 0x40
@@ -545,8 +543,7 @@ The INA3221 reads ±163.84mV across a shunt in 40µV steps. With the module's
 Measured with a KST X10 at 8.2V in a 388s sweep: the mean of rail A's 50ms
 windows ran from 0.13A to 0.47A, the window peak sat at the 1.638A full scale
 in 2805 of 7777 windows, and the rail dipped to 7.93V. Each
-new clip raises `INA3221 0x40 CH2 clipped at 1.64A. Reading shows only the
-limit.` on the band. The alert switches nothing off.
+new clip raises `INA3221 0x40 CH2 shows 1.64A at most, the current is higher. Fit a smaller shunt.` on the band. The alert switches nothing off.
 
 The change that moves the limit is 0.05Ω in place of 0.1Ω on CH1 and
 CH2. Two ways reach it:

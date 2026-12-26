@@ -182,7 +182,7 @@ hinzukommt, was ein älteres Panel ignorieren kann.
 Ein IOmcu, der eine andere Protokoll-Major meldet als das Panel, gilt
 als abwesend: Der Link wird nicht aufgebaut, der Startbildschirm markiert
 den IOmcu-Schritt neben der gemeldeten Version als fehlgeschlagen, und das
-Panel protokolliert beide Majors und meldet `Protokollversionen passen nicht zusammen. ARMED ist gesperrt.`, und kein Steuerbefehl erreicht den IOmcu. Seine Ausgänge bleiben aus,
+Panel protokolliert beide Majors und meldet `Firmware von Panel und IOmcu passt nicht zusammen, ARMED gesperrt. Aktualisiere über UPDATES.`, und kein Steuerbefehl erreicht den IOmcu. Seine Ausgänge bleiben aus,
 und das Panel läuft wie ohne angeschlossenen IOmcu. Panel und
 IOmcu auf verschiedenen Seiten eines Major-Sprungs werden deshalb
 zusammen geflasht.
@@ -470,7 +470,7 @@ bekommt Bit 2, und die Page wächst von 26 auf 32 Register, 26 bis 30 neu und
 | Panel | IOmcu | Der Encoder (SENSE Bit 2, Register 26 bis 31) |
 | --- | --- | --- |
 | 4.9 | 4.9 | bedient |
-| 4.9 | 4.8 oder 4.7 | das Panel schreibt ENABLE Bit 2 nicht und liest von SENSE nur die Register 12 bis 25; mit dem Encoder in SETUP freigegeben meldet es `IOmcu-Firmware älter als 0.15.0. AS5600 nicht ausgelesen.`, beim Link-up und wenn der Encoder freigegeben wird, während der IOmcu antwortet. Die Page eines 4.8-IOmcu hat 26 Register und weist ein Lesen darüber hinaus ab |
+| 4.9 | 4.8 oder 4.7 | das Panel schreibt ENABLE Bit 2 nicht und liest von SENSE nur die Register 12 bis 25; mit dem Encoder in SETUP freigegeben meldet es `Dieser IOmcu kann den AS5600 noch nicht lesen. Aktualisiere ihn über UPDATES (ab 0.15.0).`, beim Link-up und wenn der Encoder freigegeben wird, während der IOmcu antwortet. Die Page eines 4.8-IOmcu hat 26 Register und weist ein Lesen darüber hinaus ab |
 | 4.9 | 4.6 oder älter | an SENSE wird nichts gesendet; dieselbe Meldung |
 | 4.8 oder 4.7 | 4.9 | das Panel schreibt Bit 2 nie und liest die Register 26 bis 31 nie. Ein Encoder, den ein 4.9-Panel im Flash des IOmcu hinterlassen hat, bleibt freigegeben und wird gelesen; seine zwei Pins bleiben den Ausgängen entzogen |
 
@@ -733,8 +733,7 @@ Das Bindungsmodell des Panels hält die Slots 1 bis 8 für die Boards, die
 es heute gibt. Es sendet die Slots 9 bis 16 ungebunden und die Kanäle 9
 bis 16, wie CHAN_CFG_HI startet: Ruderflächen mit 1000 bis 2000µs. Ein
 Lesen von einem IOmcu ab 4.41 mit einem gebundenen Slot von 9 bis 16 sind
-Pages, die keine Bindung beschreibt (`KEINE GÜLTIGE ZUORDNUNG IN DEN
-PAGES`): das Panel zeigt sie und schreibt nichts darüber außer einer
+Pages, die keine Bindung beschreibt (`PINBELEGUNG DEFEKT: LÖSCHE SIE AUF OUTPUTS, DANN NEU`): das Panel zeigt sie und schreibt nichts darüber außer einer
 Bindung ohne Pin, die `COMMIT_ALL` in allen 16 Slots löscht.
 
 Der Ausgangsspeicher hält beide Hälften in Speichersatz-Version 9, 436
@@ -772,8 +771,7 @@ Geschriebenen abweicht, verbrauchen je einen; ein falscher Satz wird
 übersprungen, der nächste Versuch nimmt den nächsten Slot. Nach dem dritten:
 
 - setzt der IOmcu Fault-Bit 6 (`STORE_OFF`), und das Alarmband des Panels
-  zeigt `IOmcu-Speicher nicht verfügbar. Einstellungen gehen beim Neustart
-  verloren.`
+  zeigt `Der IOmcu kann nicht speichern, ein Neustart verwirft alles. Starte ihn neu, dann SPEICHERN.`
 - bleibt die laufende Bindung aus dem RAM in Kraft und der zuvor
   gespeicherte Satz der gültige im Flash: Ein Neustart bringt diesen zurück;
 - bleibt eine Verdrahtung des PD mini, die nicht im Flash steht, unverbunden
@@ -962,7 +960,7 @@ Konfigurationsregister ein zweites Mal gelesen wird, hat 742,5µs.
 | Panel | IOmcu | SERVO_WIN (0x31), `RESETS` und `CAP_HOLD_MA` |
 | --- | --- | --- |
 | 4.11 | 4.11 | bedient. Solange SENSE den INA3221 mit CH1 freigibt, liest das Panel dieses Builds SERVO_WIN bei jedem Poll und von SENSE die Register 12 bis 31, darunter `RESETS`. Es löst keine Messung per ARM aus |
-| 4.11 | 4.10 oder älter | der IOmcu beantwortet eine Anfrage an 0x31 mit BAD_PAGE; das Panel liest die Minor beim Link-up und sendet unter 11 nichts dorthin. Es nimmt die Fenster des INA3221 von SERVO_SENSE, das letzte je Lesen, liest den PD mini als Messgerät der Servo-Schiene und meldet einmal `IOmcu-Firmware älter als 0.16.0. Servostrom wird vom PD mini ausgelesen.`. Register 31 liest 0, und ein Bauteil, das sich zurückgesetzt hat, bleibt ONLINE mit seiner Einschalt-Konfiguration. Ein `CAP_HOLD_MA` von 32768 bis 65535 wird mit BAD_VALUE abgewiesen |
+| 4.11 | 4.10 oder älter | der IOmcu beantwortet eine Anfrage an 0x31 mit BAD_PAGE; das Panel liest die Minor beim Link-up und sendet unter 11 nichts dorthin. Es nimmt die Fenster des INA3221 von SERVO_SENSE, das letzte je Lesen, liest den PD mini als Messgerät der Servo-Schiene und meldet einmal `Der Servostrom kommt vom PD mini. Aktualisiere den IOmcu auf 0.16.0 für den INA3221.`. Register 31 liest 0, und ein Bauteil, das sich zurückgesetzt hat, bleibt ONLINE mit seiner Einschalt-Konfiguration. Ein `CAP_HOLD_MA` von 32768 bis 65535 wird mit BAD_VALUE abgewiesen |
 | 4.10 oder älter | 4.11 | das Panel liest 0x31 nie und liest Register 31 als reserviertes Register, das es übergeht. Ein Haltestrom, den es schreibt, 0 bis 32767mA, bedeutet dasselbe. Ein zurückgesetzt gefundenes Bauteil liest 1000ms lang offline und dann wieder online |
 
 **Die Lesezugriffe des Panels.** `shared/bench/sense_link.c` verarbeitet jede
@@ -1263,7 +1261,7 @@ genommen hat.
 | 4.13 | 4.13 | bedient |
 | 4.13 | 4.12 oder älter | der IOmcu beantwortet eine Anfrage an 0x33 mit BAD_PAGE; das Panel liest die Minor beim Link-up und sendet unter 13 nichts dorthin |
 | 4.12 oder älter | 4.13 | das Panel liest und schreibt 0x33 nie: kein Port gibt einen Puls aus, und Port 0 hält GPIO 13 |
-| 4.26 | 4.13 bis 4.25 | das Panel liest 24 Register und nimmt jeden Port als SERVO PWM; es erbittet keine `FUNC` und sagt `IOMCU ÄLTER ALS 0.22.0: NUR SERVO PWM` |
+| 4.26 | 4.13 bis 4.25 | das Panel liest 24 Register und nimmt jeden Port als SERVO PWM; es erbittet keine `FUNC` und sagt `NUR SERVO PWM: AKTUALISIERE DEN IOMCU (0.22.0) FÜR MEHR` |
 | 4.13 bis 4.25 | 4.26 | das Panel liest 24 Register und schreibt `FUNC` nie; ein Port, den es als Ziel setzt, muss SERVO PWM sein, sonst weist der IOmcu das `TARGET` ab |
 | 4.28 | 4.26 oder 4.27 | das Panel bietet nur SERVO PWM und NONE an und erbittet keine DShot-`FUNC` |
 | 4.26 oder 4.27 | 4.28 | das Panel zeigt einen DShot-Port als NONE und setzt ihn nie als Ziel; das Gas von MOTOR & ESC erreicht ihn trotzdem |
@@ -1448,7 +1446,7 @@ SCALE der S.BUS-Zeilen der SERVO-Liste, mit den anderen Zeilen der Liste
 gespeichert). Das Panel trägt sie bei einem IOmcu ab 4.56 in `FLAGS` Bit 2 bis 3
 ein und sendet einem älteren IOmcu nur die digitalen Kanäle, sodass kein
 Schreiben abgelehnt wird; ist eine andere Skala als FUTABA gehalten, lautet die
-S.BUS-Überschrift dieser Liste dann `IOMCU VOR 4.56 SENDET NUR FUTABA`. Eine
+S.BUS-Überschrift dieser Liste dann `NUR FUTABA-SKALA: AKTUALISIERE DEN IOMCU (4.56) FÜR MEHR`. Eine
 Änderung der Skala bewegt jedes Servo an der Leitung ohne Befehl, um 20us
 von FUTABA zu FRSKY und um bis zu 39us von FRSKY zu RADIOLINK (bei 2000us), und verlangt deshalb einen SAFE-Prüfstand.
 Der IOmcu beantwortet ein Schreiben von `FLAGS`, das Bit 2 bis 3 ändert,
@@ -1727,7 +1725,7 @@ benötigte PIO-State-Machine, den Instruktionsspeicher oder einen DMA-Kanal bele
 die geltenden Slots bleiben, und nichts wird gespeichert. Ab 4.38 liest
 das Register `WHY` von BIND die Ursache, 12 für einen Slot, den die Hardware
 nicht binden kann, und OUTPUTS zeigt sie in seiner Begründungszeile
-(`ABGELEHNT: KEIN PIO ODER PWM-SLICE FREI`). [DShot und die
+(`KEIN PLATZ FÜR NOCH EIN PROTOKOLL: SCHALTE EINS AUS`). [DShot und die
 Output-Treiber](DShot-de.md) hat den Rest.
 
 Einträge in CHAN_CFG und OUTPUTS werden ganz geschrieben, vier Register auf
@@ -2203,7 +2201,7 @@ des PD mini, und kein Port hält die Page SUPPLY.
 
 Das Panel bietet jedem IOmcu ein Image für dessen gemeldetes Board an. Das
 Release-Panel enthält beide Images. Fehlt das passende Image, wird kein
-Update angeboten, und UPDATES zeigt `Dieser Panel-Build enthält keine IOmcu-Firmware für diese Platine.`.
+Update angeboten, und UPDATES zeigt `Dieses Panel hat keine IOmcu-Firmware für diese Platine: Installiere ein Panel-Release.`.
 
 `test/host/test_board_fix.c` hält den Katalog des Carriers gegen seine
 Rollen, die Pins jeder Page am Pin der Rolle und an den Pins daneben, einen
@@ -3364,8 +3362,8 @@ Patch, 0.18.0 ist also Version 18.0.
 | ACTIVATED bei der Prüfung gefunden | startet innerhalb von 20ms neu | liest erneut bis zum Neustart, gibt nach 10s auf |
 | ein Neustart mitten in der Übertragung | die Sitzung ist weg | beginnt wieder bei Block 0, höchstens 3-mal |
 | 4s keine Antwort | | gibt auf: `keine Antwort` |
-| SHA-256 passt bei FINISH nicht | Zustand fehlgeschlagen, Fehler 7 | `Firmware-Prüfung fehlgeschlagen`, das alte Image läuft |
-| kein BUY innerhalb 16,7s nach dem Neustart | das Boot-ROM startet neu in den alten Slot | gibt nach 12s auf: `neue Firmware ist nicht gestartet` |
+| SHA-256 passt bei FINISH nicht | Zustand fehlgeschlagen, Fehler 7 | `kam beschädigt an, versuche es neu`, das alte Image läuft |
+| kein BUY innerhalb 16,7s nach dem Neustart | das Boot-ROM startet neu in den alten Slot | gibt nach 12s auf: `startete nicht, versuche es neu` |
 | Hash des laufenden Slots oder des Images | | gibt nach 10s auf |
 
 Nach einem gescheiterten oder abgebrochenen Update läuft das alte Image

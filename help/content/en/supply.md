@@ -89,9 +89,9 @@ OUTPUT ON is a 2s hold, with the fade ARM uses. A release before 2s switches not
 
 The band reports why the output switched off.
 
-After a restart of the panel the band shows FAULT 01: the link was silent for 200ms and the IOmcu latched its failsafe. The 2s hold of OUTPUT ON or PROG 5V ON clears it first and then switches on. It needs the bench SAFE, FAULT 01 as the only fault and no programming port held. Otherwise the hold ends with `Supply refused to switch on: IOmcu failsafe latched. Press STOP, then hold it 2s.` The reset of STOP clears the failsafe and switches nothing on. Then hold OUTPUT ON again.
+After a restart of the panel the band shows FAULT 01: the link was silent for 200ms and the IOmcu latched its failsafe. The 2s hold of OUTPUT ON or PROG 5V ON clears it first and then switches on. It needs the bench SAFE, FAULT 01 as the only fault and no programming port held. Otherwise the hold ends with `The supply stays off: the IOmcu is still stopped from before. Press STOP, then hold it 2s.` The reset of STOP clears the failsafe and switches nothing on. Then hold OUTPUT ON again.
 
-With FAULT 10 the IOmcu receives no heartbeat: a stop button is pressed or the wire is open. The hold ends with `Supply refused to switch on: no heartbeat (FAULT 10). Check stop button and heartbeat wire.` STOP does not clear this.
+With FAULT 10 the IOmcu receives no heartbeat: a stop button is pressed or the wire is open. The hold ends with `The supply stays off: no heartbeat (FAULT 10). Check stop button and heartbeat wire.` STOP does not clear this.
 
 An output another screen switched on stays as it is when SUPPLY is left. The output is off after every restart, whatever the start values.
 
@@ -105,7 +105,7 @@ The PROG 5V box beside PLOT and TABLE controls the programming rail manually, wh
 
 While a programmer holds a port, the box reads `HELD BY PROG PORT n` and accepts no press. Leaving SUPPLY switches off a 5V rail enabled by this box; while a port holds it, when the port is released. Errors switch it off too, after an active servo-memory write finishes, with a maximum wait of 10000ms.
 
-After every ON, the box's, ARM's or a programmer session's, the 5V must read 4750mV or more within 200ms. Otherwise every output goes off with `PROG 5V MISSING: 3.1V AFTER 200ms. CHECK THE SUPPLY VOLTAGE`. Two measurement windows below 3000mV after that count as a 5V failure: `PROG 5V lost: INA3221 0x40 CH3 read 0.12V while ON. All outputs off.`
+After every ON, the box's, ARM's or a programmer session's, the 5V must read 4750mV or more within 200ms. Otherwise every output goes off with `PROG 5V MISSING: 3.1V AFTER 200ms. CHECK THE SUPPLY VOLTAGE`. Two measurement windows below 3000mV after that count as a 5V failure: `PROG 5V dropped (INA3221 0x40 CH3: 0.12V), all off. Check servo and wiring.`
 
 The programming ports' 5V comes from the carrier's input, which needs 15V. The PD mini runs from the same input and reads it. While that reading is under 13.5V, the head line shows `INPUT 5.1V < 15V` in red, the box's second line reads `INPUT 5.1V: NEEDS 15V`, and PROG 5V ON takes no hold. The band reads `INPUT 5.1V: NEEDS 15V. CHECK THE SUPPLY VOLTAGE`. Without a PD mini reading, only the check after the ON applies.
 
@@ -159,9 +159,9 @@ Changes take effect immediately; SAVE keeps them, as for the other rows.
 
 Wiring changes switch an active output off. These settings are therefore locked while the output is on, an ON command is pending, a programming port holds the supply, or the bench is ARMED. The help line and band identify the condition. If one begins with a pin keypad open, the keypad closes and discards the entry.
 
-The `-` and `+` keys for PD mini TX and RX skip the other pin's GPIO. With RX on GPIO 18, decrementing TX jumps from GPIO 19 to GPIO 17. At a range boundary the key stops: with RX on GPIO 47, TX ends at GPIO 46. The keypad rejects the other pin's GPIO with `GPIO already used by the other PD mini pin`.
+The `-` and `+` keys for PD mini TX and RX skip the other pin's GPIO. With RX on GPIO 18, decrementing TX jumps from GPIO 19 to GPIO 17. At a range boundary the key stops: with RX on GPIO 47, TX ends at GPIO 46. The keypad rejects the other pin's GPIO with `The other PD mini pin has this GPIO: choose another`.
 
-A stored configuration with both pins on the same GPIO loads unchanged. The PD mini stays off, the header shows `PD MINI NO PINS`, and both rows show `TX and RX on one pin. The PD mini stays off.` until you change one.
+A stored configuration with both pins on the same GPIO loads unchanged. The PD mini stays off, the header shows `PD MINI NO PINS`, and both rows show `TX and RX on one pin: choose another one.` until you change one.
 
 The IOmcu also rejects reserved pins and pins used by an output, sensor bus, phase tap or the other PD mini signal. For example, RX on GPIO 17 conflicts with Sensor SCL on GPIO 17. The message clears when a valid pin is applied.
 

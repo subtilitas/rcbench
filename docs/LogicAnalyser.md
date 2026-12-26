@@ -460,11 +460,11 @@ SAVE TO CARD, or `la get` on the console of a panel built with
 | Refusal on the screen | Cause |
 |---|---|
 | `NO CARD` | no card is mounted |
-| `NO CAPTURE HELD` | LA_CTL reports no capture held |
-| `CARD OR BENCH/LA FULL` | the card is full, or LA999 exists |
-| `CONNECTION STAYED LOST` | the wait or the 9th loss above |
-| `CAPTURE CHANGED OR CRC WRONG` | the capture changed during the fetch, or its CRC-32 differs |
-| `NO MEMORY ON THE PANEL` | PSRAM for the capture, its edges or the deflate's 160KiB |
+| `NO CAPTURE HELD: START ONE FIRST` | LA_CTL reports no capture held |
+| `CARD OR BENCH/LA FULL: DELETE FILES IN FILES` | the card is full, or LA999 exists |
+| `IOMCU LOST: CHECK THE CAN CABLE, SAVE AGAIN` | the wait or the 9th loss above |
+| `THE CAPTURE CHANGED ON THE WAY: SAVE AGAIN` | the capture changed during the fetch, or its CRC-32 differs |
+| `NO MEMORY ON THE PANEL: RESTART IT` | PSRAM for the capture, its edges or the deflate's 160KiB |
 | `ENDED BY ARM` | ARM during the fetch |
 
 The sidecar, edge mode:

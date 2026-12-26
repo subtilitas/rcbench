@@ -365,7 +365,7 @@ das stärkste zuerst, mit Namen und RSSI; SEARCH zählt die verbleibenden
 Sekunden. Ist der Prüfstand ARMED oder wartet ein Arm, wird die Suche
 abgelehnt, und das Band zeigt
 `KEINE DIAL-SUCHE BEI ARMED: ERST AUF SAFE SCHALTEN`; bevor Bluetooth LE
-läuft, zeigt es `BLUETOOTH NICHT BEREIT: KEINE DIAL-SUCHE`. SEARCH öffnet
+läuft, zeigt es `KEINE DIAL-SUCHE, BLUETOOTH NICHT BEREIT: WARTE ODER STARTE DAS PANEL NEU`. SEARCH öffnet
 in jedem Fall, mit der letzten Liste. Eine bei SAFE gestartete Suche endet
 beim Schalten auf ARMED, und SEARCH und DIAL SUCHEN zeigen
 `DURCH ARM BEENDET`. GEBUNDENES DIAL öffnet SEARCH mit der Liste der
@@ -434,8 +434,8 @@ Supervision Timeout:
 | Zeit ohne EVENT | Zustand | Bei SAFE | Bei ARMED oder wartendem Arm |
 | --- | --- | --- | --- |
 | 0 bis 499ms | `VERBUNDEN` | | |
-| 500 bis 999ms | `GESTÖRT` | Band: `DIAL: 500ms KEIN EREIGNIS` | Band: `DIAL: 500ms KEIN EREIGNIS` |
-| 1.000ms, oder der Disconnect | `DIAL VERLOREN` | Band: `DIAL VERLOREN` | ein Fehler: SAFE, alle Ausgänge aus, Band: `DIAL BEI ARMED VERLOREN: AUF SAFE GESCHALTET, ALLE AUSGÄNGE AUS` |
+| 500 bis 999ms | `GESTÖRT` | Band: `500ms NICHTS VOM DIAL: HOLE ES NÄHER` | Band: `500ms NICHTS VOM DIAL: HOLE ES NÄHER` |
+| 1.000ms, oder der Disconnect | `DIAL VERLOREN` | Band: `DIAL VERLOREN: SCHALTE ES EIN ODER HOLE ES NÄHER` | ein Fehler: SAFE, alle Ausgänge aus, Band: `DIAL BEI ARMED VERLOREN: SAFE, ALLES AUS. STELLE ES NÄHER, DANN HALTE ARM` |
 
 Die Uhr startet mit dem ersten EVENT einer Verbindung; eine Verbindung,
 die noch keins gesendet hat, während das Panel den Dienst sucht, ist also

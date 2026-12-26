@@ -325,14 +325,14 @@ shows the refusal. A refusal replaces the band's title for 3s:
 | IOmcu lost or another board | `REFUSED: NO IOMCU` |
 | all-off writes or the screen's OFF owed | `REFUSED: OUTPUTS GOING OFF` |
 | board 3: SUPPLY not enabled or the PD mini silent | `REFUSED: NO PD MINI` |
-| board 3: SET_MV or SET_MA 0 | `REFUSED: PD MINI NOT SET` |
+| board 3: SET_MV or SET_MA 0 | `REFUSED: SET PD MINI ON PANEL` |
 | another ON under way | `REFUSED: ON UNDER WAY` |
-| board 3: SUPPLY NOT_ARMED with the heartbeat running | `REFUSED: PD MINI NOT SAVED` |
-| board 3: SUPPLY BAD_VALUE (a programming port holds it, the page off) | `REFUSED: PD MINI REFUSED ON` |
+| board 3: SUPPLY NOT_ARMED with the heartbeat running | `REFUSED: SAVE PD MINI ON PANEL` |
+| board 3: SUPPLY BAD_VALUE (a programming port holds it, the page off) | `REFUSED: CHECK PD MINI INPUT` |
 | board 3: the wait ran out | `REFUSED: PD MINI NOT AT <V>` |
 | board 3: the PD mini switched off during the wait | `REFUSED: PD MINI WENT OFF` |
-| NOT_ARMED | `REFUSED: NO HEARTBEAT` |
-| BUSY, board 3 RAIL | `REFUSED: LIMITS NOT SET` |
+| NOT_ARMED | `REFUSED: CHECK HEARTBEAT, STOP` |
+| BUSY, board 3 RAIL | `REFUSED: SET LIMITS ON PANEL` |
 | BUSY, otherwise | `REFUSED: IOMCU BUSY` |
 | BAD_VALUE, board 4 RAIL with REASON set | `REFUSED: ` and REASON's name |
 | BAD_VALUE, RAIL without a REASON | `REFUSED: THROTTLE OR BEC ON A PORT` |
@@ -485,9 +485,8 @@ release sends 0, which a central reads as no reason.
 The node's console prints the reason with the event, for example
 `srv: ARM failed: SAFE, 7 ARM wait timed out`. The panel's alert band for
 a failed ARM of the node, refused while its ARM card waits or lost while
-ARMED, names the reason, for example `SERVO NODE ARM
-FAILED, LINE NOT TRUSTED WITHIN 300ms: SAFE, ALL OUTPUTS OFF`; for code 0
-it shows `THE SERVO NODE'S ARM FAILED: SWITCHED TO SAFE, ALL OUTPUTS OFF`.
+ARMED, names the reason, for example `SERVO NODE ARM FAILED, NO SAFE LINE TO ITS IOMCU IN 300ms: ALL OUTPUTS OFF. HOLD ARM AGAIN`; for code 0
+it shows `THE SERVO NODE'S ARM FAILED: SAFE, ALL OUTPUTS OFF. HOLD ARM AGAIN`.
 
 ### A central's rail switches
 
@@ -1262,7 +1261,7 @@ answers it with a passing status: a full buffer (status 6) or ATT error
   its reset, as after every error. The next OFF has its own 1000ms.
 - A second OFF that turns 1000ms old while one is late adds no error.
 - The link's end drops the OFF. With an output live in the node's last frame
-  it is the error of a lost node, `SERVO NODE LOST WITH AN OUTPUT ON`, also
+  it is the error of a lost node, `SERVO NODE LOST: SWITCH IT ON, MOVE IT CLOSER WITH AN OUTPUT ON`, also
   after the supply is pulled. A node that runs switches its outputs off when
   it loses the link.
 - An OFF the node refuses for good before that has the error `SERVO NODE
@@ -1300,7 +1299,7 @@ Each exchange has a mode:
 
 | Mode | Used by | TIMEOUT, NO ANSWER, LINK END, BUSY | DROPPED, CLOSED, REFUSED, NOT SENT |
 | --- | --- | --- | --- |
-| session | a programmer session, a bind write, a power write | an error of the panel: `SERVO NODE SESSION CUT: NO ANSWER IN 1000ms. SWITCHED TO SAFE, ALL OUTPUTS OFF`, the panel's STOP latched, both IOmcus SAFE and every output off (`error_sites_remote()`); the node's IOmcu ends a running write by its own rule | no error |
+| session | a programmer session, a bind write, a power write | an error of the panel: `SERVO NODE SILENT FOR 1000ms: ALL OUTPUTS OFF. MOVE IT CLOSER, CONNECT AGAIN`, the panel's STOP latched, both IOmcus SAFE and every output off (`error_sites_remote()`); the node's IOmcu ends a running write by its own rule | no error |
 | snapshot | the snapshot reads | no error; the snapshot goes stale | no error |
 
 The snapshot: every 1000ms while the tunnel stands and no session holds
@@ -1326,7 +1325,7 @@ once ([The ARM card](#the-arm-card)). Otherwise ARM NODE arms nothing by
 itself: the node opens its ARM card, and the page reads `CONFIRM ON NODE`
 while the node's frame reads `ARM ASK`. The band reads
 `CONFIRM ON THE SERVO NODE: HOLD 2s ON ITS SCREEN WITHIN 10s` when the
-card opens and `ARM NOT CONFIRMED ON THE SERVO NODE: IT STAYS SAFE` when
+card opens and `ARM NOT CONFIRMED ON THE SERVO NODE: IT STAYS SAFE. HOLD ARM, THEN 2s ON THE NODE` when
 it closes without its hold. The node takes the panel's link only with an
 ARM or an ACCEPT held on its card, or an ARM taken without it: until then
 NODE LINK reads `LINKED, ARM FIRST` and the heartbeat stays low. The

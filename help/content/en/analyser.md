@@ -53,9 +53,9 @@ PASS-THROUGH sends receiver channels to the servo PWM outputs you choose on the 
 
 ![The list of an output](view:analyser-map-list)
 
-The choice is kept after a restart. On an ARMED bench it cannot be changed: switch to SAFE first. If the tab says `No output is set to SERVO PWM.`, tap OPEN OUTPUTS and bind the servo's output there first.
+The choice is kept after a restart. On an ARMED bench it cannot be changed: switch to SAFE first. If the tab says `No output is set to SERVO PWM: tap OPEN OUTPUTS.`, tap OPEN OUTPUTS and bind the servo's output there first.
 
-PASS-THROUGH takes S.BUS, SUMD, CRSF and PPM. With AUTO it takes the bus AUTO has found; while none is found the footer says `AUTO: NO BUS FOUND YET`. CRSF needs an IOmcu of link 4.60 or later; with an older one the footer says `IOMCU TOO OLD: CRSF NEEDS 4.60`. On CRSF and PPM the outputs follow whatever the receiver sends in its failsafe. Set the receiver to send nothing: the pulse then ends 250ms after the last frame on CRSF, 100ms on PPM.
+PASS-THROUGH takes S.BUS, SUMD, CRSF and PPM. With AUTO it takes the bus AUTO has found; while none is found the footer says `AUTO FOUND NO BUS: PICK ONE`. CRSF needs an IOmcu of link 4.60 or later; with an older one the footer says `NO CRSF YET: UPDATE IOMCU(4.60)`. On CRSF and PPM the outputs follow whatever the receiver sends in its failsafe. Set the receiver to send nothing: the pulse then ends 250ms after the last frame on CRSF, 100ms on PPM.
 
 ## Servo supply
 
@@ -111,7 +111,7 @@ A glitch is a spike in one lane. A dropout is a line over the lane's height in a
 | LIVE | `Frames are skipped. Update the IOmcu.` | the values are valid, but an IOmcu before link 4.59 does not keep up with this SUMD or CRSF receiver; update the IOmcu |
 | FRAME LOST | `A damaged frame was received.` | this frame did not arrive intact; frequent on the bench points to wiring |
 | FAILSAFE | `These are fallback values.` | the receiver lost the transmitter and sends its failsafe values |
-| NO SIGNAL | `No signal on the wire.` | no frame; check receiver power, wiring and pin |
+| NO SIGNAL | `No signal: check the wire and the receiver.` | no frame; check receiver power, wiring and pin |
 
 ![A receiver in failsafe: every trace red](view:analyser-failsafe)
 
@@ -129,7 +129,7 @@ Receivers differ in which count is which pulse width. While the bus is S.BUS, th
 | FRSKY (EdgeTX) | 992 is 1500us | 0.625us a count |
 | RADIOLINK | 171 is 988us | 0.601us a count |
 
-The count a lane shows under its pulse is the receiver's own. A transmitter at -100%, 0% and +100% gives 205, 1024 and 1841 on a Graupner GR-16, 171, 1023 and 1874 on a Radiolink R8XM behind a MULTI RadLink module, and 172, 992 and 1811 on the FrSky convention. A scale applies from the next frame. With an IOmcu of link 4.56 or later, RX>PWM decodes in this scale as well, taken when you switch PASS-THROUGH on: a change of the scale while it is on switches it off (`S.BUS SCALE CHANGED: TAP AGAIN`). The S.BUS output has its own row, S.BUS SCALE, on the SERVO list. An older IOmcu uses FUTABA for both and the footer says `OLD IOMCU DECODES FUTABA ONLY`.
+The count a lane shows under its pulse is the receiver's own. A transmitter at -100%, 0% and +100% gives 205, 1024 and 1841 on a Graupner GR-16, 171, 1023 and 1874 on a Radiolink R8XM behind a MULTI RadLink module, and 172, 992 and 1811 on the FrSky convention. A scale applies from the next frame. With an IOmcu of link 4.56 or later, RX>PWM decodes in this scale as well, taken when you switch PASS-THROUGH on: a change of the scale while it is on switches it off (`S.BUS SCALE CHANGED: TAP AGAIN`). The S.BUS output has its own row, S.BUS SCALE, on the SERVO list. An older IOmcu uses FUTABA for both and the footer says `FUTABA ONLY: UPDATE THE IOMCU`.
 
 ## RAW DATA
 

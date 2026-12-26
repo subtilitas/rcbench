@@ -24,9 +24,9 @@ It is refused, with nothing sent:
 
 | Condition | Line |
 | --- | --- |
-| No PD mini answers the HITEC page with its output on and a reading. This includes the rbmod carrier: its fixed 5V has no current reading, and the PD mini there does not feed the ports | `Moving the servo needs a PD mini with its output on.` |
+| No PD mini answers the HITEC page with its output on and a reading. This includes the rbmod carrier: its fixed 5V has no current reading, and the PD mini there does not feed the ports | `Moving the servo needs power: switch the PD mini on on SUPPLY.` |
 | DIRECTION is not CW (clockwise) in the servo, or not CW in the draft | `Write DIRECTION CW first. MOVE SERVO is measured on CW only.` |
-| LEFT END, NEUTRAL and RIGHT END as stored do not ascend | `MOVE SERVO needs a D series servo with LEFT END, NEUTRAL and RIGHT END stored in ascending order.` |
+| LEFT END, NEUTRAL and RIGHT END as stored do not ascend | `MOVE SERVO needs a D series servo whose ends stand in order: write LEFT END < NEUTRAL < RIGHT END.` |
 | A READ ALL is owed, a record of a write stands, a request of the card or a run is under way, STOP is latched, the port is stopped | the line of the reason, as for a write |
 
 ![The refusal with no PD mini](img/servo-hitec-move-nopd.png)
@@ -39,7 +39,7 @@ While it is on:
    it, ends it with nothing moved and owes READ ALL: `The servo's direction
    or end points differ from the last read. Tap READ ALL.` A position more than
    50 counts outside the reach ends it with nothing moved:
-   `The servo stands at 2555, outside its reach. MOVE SERVO is OFF.`
+   `The servo stands at 2555, outside its reach: LEAVE, center it on LIVE, then CONNECT again.`
 2. Each pass writes 0x1E, waits 20ms and reads 0x0C. The commanded
    position is the draft's value of the followed row, NEUTRAL at the
    start. It moves at most 150 counts (2.0°) per pass and stays inside the
@@ -73,9 +73,9 @@ error: the supply stays on.
 
 | Bind | Line |
 | --- | --- |
-| The position lags more than 150 counts behind a command standing still or moving outward on 2 passes in a row | `Servo blocked at 6000. Moved back to 6167.` |
-| The PD mini's current stays at 80% of the session's current limit or above for 400ms, 800mA of the default 1000mA | `Current at 800mA or more for 0.4s. Moved back to 6167.` |
-| The AS5600 angle moves less than half of a commanded change of 3° or more | `The AS5600 angle does not follow. Moved back to 6167.` |
+| The position lags more than 150 counts behind a command standing still or moving outward on 2 passes in a row | `Servo blocked at 6000, moved back to 6167: free the horn.` |
+| The PD mini's current stays at 80% of the session's current limit or above for 400ms, 800mA of the default 1000mA | `800mA or more for 0.4s, moved back to 6167: free the horn, or stay inside this value.` |
+| The AS5600 angle moves less than half of a commanded change of 3° or more | `The AS5600 angle does not follow, moved back to 6167: check the magnet and the horn.` |
 
 ![A horn held at a block](img/servo-hitec-move-blocked.png)
 
@@ -102,10 +102,10 @@ every output goes off, the servo's supply with its RAM included
 | STOP, pressed or the bench's own | `Stopped. The pin is released. Hold STOP 2s to reset the STOP.` |
 | A switch to SAFE at the bench | `Stopped. The pin is released. Tap CLEAR to go on, or LEAVE.` |
 | The link goes silent | as for a lost link ([STOP, SAFE and a lost link](HitecProgrammer.md#stop-safe-and-a-lost-link)) |
-| The PD mini's output reads off or gives no reading | `The servo supply went off. MOVE SERVO ended.` |
-| An AS5600 reading at the start is gone | `The AS5600 reading stopped. MOVE SERVO ended.` |
-| A position read fails on 3 tries | `Read failed at address 0x0C. Tap READ ALL.` |
-| ABORT during the end | `The operation was aborted.`, no error |
+| The PD mini's output reads off or gives no reading | `The servo supply went off, so MOVE SERVO ended: switch it on, then CONNECT.` |
+| An AS5600 reading at the start is gone | `The AS5600 went silent, so MOVE SERVO ended: check its wires on SENSORS.` |
+| A position read fails on 3 tries | `The servo did not answer at 0x0C: check the plug, then tap READ ALL.` |
+| ABORT during the end | `ABORT ended this step: tap READ ALL to go on.`, no error |
 
 ## FIND STOP
 
@@ -135,7 +135,7 @@ toward the followed row.
 | End | Draft | Line |
 | --- | --- | --- |
 | A bind past NEUTRAL | LEFT END or RIGHT END = the last free position, 75 counts (1.0°) toward NEUTRAL, marked `*`; that row is followed | `Stop at 4840. LEFT END set to 4915 in the edits.` |
-| A bind whose end point would not lie outside NEUTRAL | unchanged | `Stop at 8152, too close to NEUTRAL. The edits are unchanged.` |
+| A bind whose end point would not lie outside NEUTRAL | unchanged | `Stop at 8152, too close to NEUTRAL, edits unchanged: check the horn and the linkage.` |
 | The reach's edge with no bind | unchanged | `No stop found up to 2606.` |
 | 40s after the tap, the way to NEUTRAL included | unchanged | `No stop found in 40s. The search ended at 3100.` |
 | A second tap on the key | unchanged | `FIND STOP ended. The edits are unchanged.` |

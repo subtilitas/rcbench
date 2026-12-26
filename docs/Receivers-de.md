@@ -113,7 +113,7 @@ Solange die Leitung offen ist, darf die Bench auf ARMED schalten und ihre andere
 treiben. Nur die PWM des gehaltenen Ports ist blockiert. Ein STOP, eine
 Stopp-Flanke, ein verlorener Heartbeat und ein 200ms stiller Link parken die
 Leitung; das Zustandsfeld zeigt dann KEIN SIGNAL mit
-`Leitung nach Stopp geparkt. Tippen zum Hören.`, und ein Tipp auf das Zustandsfeld öffnet die
+`Gestoppt: Tippe zum Weiterhören.`, und ein Tipp auf das Zustandsfeld öffnet die
 Leitung neu.
 
 ## Zustände
@@ -311,7 +311,7 @@ zählt in der Einstellung `sbus_out_scale`, der Zeile S.BUS-Skala der
 SERVO-Liste ([Servo](Servo-de.md#sbus-servos)). Ein IOmcu vor 4.56 decodiert und
 sendet FUTABA, was die Einstellungen auch halten, und das Panel sendet ihm kein
 Skalabit: solange `sbus_in_scale` nicht FUTABA ist, lautet die Fußzeile von
-RECEIVER `ALTER IOMCU LIEST NUR FUTABA`.
+RECEIVER `NUR FUTABA: AKTUALISIERE IOMCU`.
 
 ## SUMD
 
@@ -439,11 +439,9 @@ hält die Zuordnung und den Schalter; der Puls läuft nicht durch das Panel.
 
 1. RECEIVER öffnen und den Bus und den Port wählen, an dem der Empfänger hängt.
    Ein anderer Bus als S.BUS, SUMD, CRSF oder PPM wird abgelehnt. PPM wird bei
-   einem IOmcu vor Link 4.58 abgelehnt (`Durchleitung: PPM braucht einen IOmcu
-   ab 4.58.`) und CRSF bei einem vor 4.60 (`Durchleitung: CRSF braucht einen
-   IOmcu ab 4.60.`); das Panel fragt diesen IOmcu nichts. Bei AUTO nimmt die
+   einem IOmcu vor Link 4.58 abgelehnt (`Dieser IOmcu leitet PPM nicht: Aktualisiere ihn (4.58).`) und CRSF bei einem vor 4.60 (`Dieser IOmcu leitet CRSF nicht: Aktualisiere ihn (4.60).`); das Panel fragt diesen IOmcu nichts. Bei AUTO nimmt die
    Durchleitung den Bus, den AUTO gefunden hat; vorher wird sie abgelehnt
-   (`Durchleitung: AUTO hat noch keinen Bus gefunden.`). Solange sie an ist, behält
+   (`AUTO fand keinen Bus: Empfänger einschalten oder Bus wählen.`). Solange sie an ist, behält
    AUTO diesen Bus und sucht nicht: ein Empfänger an einem anderen Bus wird gefunden,
    sobald DURCHLEITUNG aus ist. Bei S.BUS auch die
    Skala wählen ([Skala](#skala)); die Durchleitung decodiert in ihr.

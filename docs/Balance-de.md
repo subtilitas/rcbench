@@ -152,7 +152,7 @@ ARMED ist kein Fehler, und seine Tasten gehen auch bei ARMED.
    `FERTIG: TESTMASSE AB, 0.35g HINZU ZWISCHEN 1 UND 2`, und das Panel
    schreibt eine Zeile in `BENCH/BALANCE/BALANCE.CSV`. Die Zeile darunter sagt, was aus
    der Zeile wurde: `Zeile wartet auf die Karte`, `Geschrieben:
-   BENCH/BALANCE/BALANCE.CSV` oder `NICHT geschrieben: keine Karte/Fehler`;
+   BENCH/BALANCE/BALANCE.CSV` oder `NICHT geschrieben: Prüfe die Karte`;
    `SCHWACH 12% Wirkung: geschrieben` trägt dasselbe bei einem schwachen
    Ergebnis. BALANCE zeigt dasselbe HINZUFÜGEN und WO und markiert die
    Stelle am Rotor.

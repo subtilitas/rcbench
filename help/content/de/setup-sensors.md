@@ -64,7 +64,7 @@ Pins erscheinen mit dem Präfix GPIO, etwa `GPIO 1`: im Tastenfeld, in der Einst
 
 ![Das Tastenfeld von Sensor-SDA, GPIO 1 getippt](view:setup-sda-keypad)
 
-Das Band zeigt jeweils eine Fehlermeldung, höchstens alle 5s. Beispiele sind `SDA oder SCL der Sensoren nicht festgelegt. Prüfe SENSORS.`, `INA228 und INA3221 nutzen beide 0x40. Prüfe SENSORS.`, `INA228 antwortet nicht unter 0x45.` und `INA3221 0x40 CH1 bei 1.64A übersteuert. Anzeige zeigt nur den Grenzwert.` Konfigurationsmeldungen zu fehlenden Pins, Adresskonflikten oder abgelehnten Werten verschwinden, sobald die korrigierte Einstellung im IOmcu aktiv ist.
+Das Band zeigt jeweils eine Fehlermeldung, höchstens alle 5s. Beispiele sind `SDA oder SCL der Sensoren nicht festgelegt. Prüfe SENSORS.`, `INA228 und INA3221 nutzen beide 0x40. Prüfe SENSORS.`, `INA228 antwortet nicht unter 0x45. Prüfe Kabel und SENSORS.` und `INA3221 0x40 CH1 zeigt höchstens 1.64A, der Strom ist höher. Nimm kleineren Shunt.` Konfigurationsmeldungen zu fehlenden Pins, Adresskonflikten oder abgelehnten Werten verschwinden, sobald die korrigierte Einstellung im IOmcu aktiv ist.
 
 Der INA228 verwendet die [Statusmeldungen der Bausteine](#was-ein-baustein-tut). `VOM IOMCU ABGELEHNT` gilt auch bei abgelehnten Pins oder fehlender SENSE-Page. `ADRESSE WIE INA3221` bedeutet, dass ein bestückter INA3221 dieselbe Adresse nutzt; dann wird keiner der beiden Sensoren ausgelesen.
 
@@ -104,7 +104,7 @@ Auf dem [rbmod-Carrier](https://github.com/subtilitas/rcbench/wiki/Carrier-de) s
 - 0x41 bis 0x43 sind für Bausteine am Sensorbus-Stecker J5 frei.
 - CH1 und CH2 zeichnen J2 neben ihren Namen, Positionen 4 bis 1, die zwei der Schiene umrahmt und rot unterstrichen. Sensor SDA und SCL zeichnen J5, Pins 1 bis 4 3V3, SCL, SDA und GND, ihr eigener Pin umrahmt.
 - Jede Millisekunde wird die Schiene des niedrigsten als SERVO PWM angesteuerten GPIO gemessen: CH2 für PWM03 (GPIO 2) oder PWM04 (GPIO 1), CH1 für PWM02 (GPIO 4) oder PWM01 (GPIO 5). Bei einem Programmierport als Ziel wird CH3 gemessen.
-- SERVO benennt das Messgerät nach der Schiene, etwa `INA SCHIENE A`. Eine Grenzmeldung lautet `INA3221 0x40 CH2 (SCHIENE A) über der Grenze von 0.80A.`.
+- SERVO benennt das Messgerät nach der Schiene, etwa `INA SCHIENE A`. Eine Grenzmeldung lautet `INA3221 0x40 CH2 (SCHIENE A) ging über seine Grenze von 0.80A. Prüfe die Last.`.
 
 ## Grenzen
 
@@ -114,11 +114,11 @@ Bei gesetzter Grenze wertet der IOmcu jedes Messfenster von 50ms des Kanals aus.
 
 | Band | Bedeutung |
 |---|---|
-| `INA3221 0x41 CH2 (PORT 1) über der Grenze von 0.80A.` | Ein Messfenster überschritt die Kanalgrenze. In Klammern steht der überwachte Strompfad, danach die bei der Prüfung geltende Grenze. |
-| `Ein INA3221-Kanal überschritt seine Grenze. Die Kanalnummer ging bei der Übertragung verloren.` | Die Antwort mit der Kanalnummer ging verloren. Die Meldung folgt beim nächsten Verbindungsaufbau, nicht nach einem IOmcu-Neustart. |
+| `INA3221 0x41 CH2 (PORT 1) ging über seine Grenze von 0.80A. Prüfe die Last.` | Ein Messfenster überschritt die Kanalgrenze. In Klammern steht der überwachte Strompfad, danach die bei der Prüfung geltende Grenze. |
+| `Ein INA3221-Kanal ging über seine Grenze, welcher ist unbekannt. Prüfe die Lasten.` | Die Antwort mit der Kanalnummer ging verloren. Die Meldung folgt beim nächsten Verbindungsaufbau, nicht nach einem IOmcu-Neustart. |
 | `INA3221-Grenzen abgelehnt. Prüfe SENSORS.` | Der IOmcu hat die Grenzen abgelehnt und behält seine Werte, oder er hat die Page abgelehnt. |
 
-Eine noch nicht vom IOmcu angewendete Grenze erscheint in der Warnfarbe: bei ausstehendem Schreibvorgang, nach Ablehnung oder mit IOmcu-Versionen vor 0.22.0 (Protokoll 4.27). Diese prüfen keine Grenzen und zeigen `IOmcu vor 0.22.0: keine Grenze geprüft.`.
+Eine noch nicht vom IOmcu angewendete Grenze erscheint in der Warnfarbe: bei ausstehendem Schreibvorgang, nach Ablehnung oder mit IOmcu-Versionen vor 0.22.0 (Protokoll 4.27). Diese prüfen keine Grenzen und zeigen `IOmcu zu alt, keine Grenze: Aktualisieren.`.
 
 ![Das Tastenfeld von 0x40 CH1 Shunt, 44,4 getippt](view:setup-sensors-keypad)
 
@@ -152,7 +152,7 @@ Beim Update von 0.21 werden die bisherigen INA3221-Einstellungen übernommen: Di
 
 ![Zeilen, die der IOmcu nicht übernommen hat](view:setup-unheld)
 
-Weicht ein Einstellwert vom aktiven IOmcu-Wert ab, erscheinen Rand und Wert in der Warnfarbe. Die Hilfezeile lautet `Vom IOmcu nicht übernommen.` Das gilt:
+Weicht ein Einstellwert vom aktiven IOmcu-Wert ab, erscheinen Rand und Wert in der Warnfarbe. Die Hilfezeile lautet `Der IOmcu nahm es nicht an: Stelle neu ein.` Das gilt:
 
 - nach einer Änderung bis zur Übernahme: 500ms nach der letzten Eingabe, bei Strommonitoren erst bei SAFE;
 - nach einer Ablehnung bis zur Änderung auf einen zulässigen Wert;

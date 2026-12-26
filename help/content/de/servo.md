@@ -65,7 +65,7 @@ Punkt und Zustand einer Zeile von BEREIT sind grün, wenn erfüllt, gelb, wenn A
 |---|---|
 | PORT | die Portzeile. Auf einem Programmierport mit PORT-PWM aus gelb: ARM schaltet PORT-PWM ein |
 | VERSORGUNG | was das Servo speist: PROG 5V am Programmierport des Carriers, PD MINI, wo ein PD mini antwortet, VERSORGUNG, wo keiner antwortet. `ARM SCHALTET EIN` bei SAFE und aus; `EIN` oder `EIN 6.00V` in Rot, solange es das Servo speist; `FREMD GESPEIST`, wenn die Schiene bei PD mini aus 3,0V oder mehr hat; `EXTERN`, wenn kein PD mini antwortet; `TIPPEN: HV-WARNUNG` über 6,0V |
-| WINKEL, RUDER | die Winkelquelle; `WINKELQUELLE: KEIN MESSWERT` öffnet beim Tippen ihre Optionen |
+| WINKEL, RUDER | die Winkelquelle; `KEIN WINKEL: PRÜFE KABEL ODER VERBINDUNG` öffnet beim Tippen ihre Optionen |
 | NULLPUNKT, RUDER | `GESETZT`; `SETZE DEN NULLPUNKT MIT DEM RUDER IN NEUTRALLAGE` setzt beim Tippen den Nullpunkt |
 | ARM | `2s HALTEN`, `ARM ANGEFRAGT`, solange die Schritte von ARM laufen, `ARMED` in Rot; rot mit Grund, solange eine Programmierung oder ein Lauf ARM sperrt |
 
@@ -78,7 +78,7 @@ Punkt und Zustand einer Zeile von BEREIT sind grün, wenn erfüllt, gelb, wenn A
 3. Beim Loslassen bleibt die Position aktiv. Die Seite wiederholt den letzten Befehl; das Servo hält seine Stellung.
 4. Tippe auf DISARM, drücke STOP oder verlasse die Seite, um auf SAFE zu schalten. Auf LIVE, SWEEP und RUDER schalten DISARM und STOP auch PROG 5V und den Ausgang des PD mini aus. Ein Verlassen schaltet den PD mini aus; PROG 5V bleibt zwischen den SERVO-Seiten an.
 
-Solange die Schritte von ARM laufen, zeigt die Taste den Schritt in Gelb, etwa `START, SCHRITT 3 VON 5: RÜCKMELDUNG`. Ein Druck darauf beendet sie mit allen Ausgängen aus. Ein Schritt, der scheitert, schaltet alle Ausgänge aus und nennt sich im Band, etwa `PROG 5V FEHLGESCHLAGEN: KEINE RÜCKMELDUNG IN 1000ms`.
+Solange die Schritte von ARM laufen, zeigt die Taste den Schritt in Gelb, etwa `START, SCHRITT 3 VON 5: RÜCKMELDUNG`. Ein Druck darauf beendet sie mit allen Ausgängen aus. Ein Schritt, der scheitert, schaltet alle Ausgänge aus und nennt sich im Band, etwa `PROG 5V FEHLGESCHLAGEN: KEINE ANTWORT IN 1000ms. PRÜFE CAN-KABEL, HALTE NEU`.
 
 ARM schaltet den PD mini nie über 6,0V ein: die Zeile VERSORGUNG zeigt dann `TIPPEN: HV-WARNUNG` in Rot, und ein Tipp öffnet NUR HV-SERVOS. ARM lässt den PD mini auch aus, wenn ein INA3221 die Schiene bei PD mini aus mit 3,0V oder mehr misst. Ohne INA3221-Fenster auf der Schiene misst sie nichts, und ARM schaltet den PD mini ein.
 
@@ -131,7 +131,7 @@ Auf dem [rbmod-Carrier](https://github.com/subtilitas/rcbench/wiki/Carrier-de) h
 
 Solange ein Programmierport die 5V hält, schaltet das Tippen nichts, und das Band nennt die Sperre. Beim Verlassen von SERVO schaltet eine von ARM, vom Halten oder von VERBINDEN aktivierte Schiene aus, auch nach einer Sitzung, die sie aus- und eingeschaltet hat. Solange eine Sitzung den Port belegt, schaltet sie mit der Portfreigabe aus.
 
-Bei eingeschaltetem PROG 5V bedeuten zwei Fenster unter 3000mV einen Ausfall der 5V-Schiene. Ein möglicher Grund ist Rückspeisung eines bremsenden Servos, durch die M7 wegen Überspannung abschaltet. Der Prüfstand geht auf SAFE, alle Ausgänge schalten aus. Das Band zeigt `PROG 5V ausgefallen: INA3221 0x40 CH3 misst 0.12V trotz EIN. Alle Ausgänge aus.` ARM, das Halten oder PROG 5V EIN auf SUPPLY schaltet sie erneut ein. Ohne überwachenden INA3221-Kanal oder während eine Servoprogrammierung einen Port belegt, ist diese Überwachung inaktiv.
+Bei eingeschaltetem PROG 5V bedeuten zwei Fenster unter 3000mV einen Ausfall der 5V-Schiene. Ein möglicher Grund ist Rückspeisung eines bremsenden Servos, durch die M7 wegen Überspannung abschaltet. Der Prüfstand geht auf SAFE, alle Ausgänge schalten aus. Das Band zeigt `PROG 5V brach ein (INA3221 0x40 CH3: 0.12V), alles aus. Prüfe Servo und Kabel.` ARM, das Halten oder PROG 5V EIN auf SUPPLY schaltet sie erneut ein. Ohne überwachenden INA3221-Kanal oder während eine Servoprogrammierung einen Port belegt, ist diese Überwachung inaktiv.
 
 ### Die Strombegrenzung
 
@@ -212,23 +212,23 @@ Der Lauf verwendet ausschließlich den INA3221-Kanal für das Testerziel. Solang
 | ARM | `ZUERST ARM` | der Prüfstand ist SAFE. Gelb: das Halten schaltet ARM |
 | PORT | `KEIN SERVO-PWM-PIN`, `PINS NICHT AUSGELESEN` | PORT sind die Ausgänge des Prüfstands, und kein Ausgang ist als SERVO PWM zugeordnet, oder die Zuordnung ist noch nicht ausgelesen |
 | PORT | `PROGP01 TEILT PWM-SLICE 0 MIT PWM04 (GPIO 1)` | PORT ist PROGP01 des rbmod-Carriers, und PWM04 trägt einen PWM-Ausgang. Wähle einen anderen Port, oder löse PWM04 auf OUTPUTS |
-| PORT | `PROG-PORT 1 HAT KEINEN PIN: AUF OUTPUTS EINEN SETZEN`, `PROG-PORT 1 STEHT NICHT AUF SERVO PWM: SIEHE OUTPUTS` | von Hand verdrahtetes Board: der Port hat keinen Pin oder eine andere Funktion. Stelle es auf OUTPUTS ein |
-| MESSGERÄT | `SERVOSTROMMESSER (INA3221) NICHT EINGERICHTET` | kein Kanal eines bestückten INA3221 überwacht in SETUP > SENSORS das Ziel des Testers |
+| PORT | `PROG-PORT 1 HAT KEINEN PIN: SETZE EINEN AUF OUTPUTS`, `PROG-PORT 1 STEHT NICHT AUF SERVO PWM: SIEHE OUTPUTS` | von Hand verdrahtetes Board: der Port hat keinen Pin oder eine andere Funktion. Stelle es auf OUTPUTS ein |
+| MESSGERÄT | `KEIN SERVOSTROMMESSER: RICHTE DEN INA3221 AUF SENSORS EIN` | kein Kanal eines bestückten INA3221 überwacht in SETUP > SENSORS das Ziel des Testers |
 | MESSGERÄT | `INA3221 NICHT ERREICHBAR` | keine Verbindung, oder der INA3221 antwortet nicht |
-| MESSGERÄT | `NOCH KEINE INA3221-MESSFENSTER` | der INA3221 ist noch nicht das Messgerät |
+| MESSGERÄT | `NOCH KEIN MESSWERT VOM INA3221: WARTE KURZ` | der INA3221 ist noch nicht das Messgerät |
 | MESSGERÄT | `DER INA3221 WIRD FÜR DIESEN PORT EINGESTELLT, HÖCHSTENS 3s` | PORT wechselte auf einen anderen Kanal des INA3221. Gelb, das Halten bleibt grau, bis es vorbei ist |
-| SCHIENE | `SERVOVERSORGUNG UNTER 3.0V ODER OHNE MESSWERT` | das letzte INA3221-Fenster hat keine Schienenspannung oder weniger als 3,0V: ein ausgeschalteter Ausgang liest 0V. Gelb bei SAFE, wo die Versorgung des Haltens die Schiene speist |
+| SCHIENE | `SERVOVERSORGUNG UNTER 3.0V ODER UNBEKANNT: EINSCHALTEN` | das letzte INA3221-Fenster hat keine Schienenspannung oder weniger als 3,0V: ein ausgeschalteter Ausgang liest 0V. Gelb bei SAFE, wo die Versorgung des Haltens die Schiene speist |
 | PROGRAMMER | `GESPERRT: SERVOPROGRAMMIERUNG BELEGT DEN PORT` | PORT ist PROG-PORT, und eine Sitzung eines Programmers hält den Port; vor PORT-PWM genannt |
 | PORT-PWM | `PORT-PWM AUS: DISARM, SCHALTE ES IN OUTPUTS EIN` | PORT ist PROG-PORT mit PORT-PWM aus, der Prüfstand ARMED |
 | PORT-PWM | `PORT-PWM AUS: SCHALTE ES IN OUTPUTS EIN` | dasselbe bei SAFE. Gelb: das Halten schaltet es ein |
 | PORT-PWM | `PORT-PWM EIN, WARTET AUF SAFE: DISARM, DANN ARM` | PORT ist PROG-PORT mit PORT-PWM ein, und sein Puls ist noch aus. Gelb bei SAFE: die Rückmeldung wartet auf ihn |
-| BEREICH | `MITTE MUSS ZWISCHEN PULS MIN UND PULS MAX LIEGEN` | der Pulsbereich enthält PULS MITTE nicht |
+| BEREICH | `STELLE PULS MITTE ZWISCHEN PULS MIN UND PULS MAX` | der Pulsbereich enthält PULS MITTE nicht |
 | ARM | `BERICHT WIRD NOCH GESCHRIEBEN` | ein Test oder ein Lauf ist im Gang, oder sein Bericht geht noch auf die Karte |
 | PD MINI | `PD MINI: 5.0V AUSSERHALB SEINER GRENZEN` | ein PD mini speist das Servo, und die Grenzen von SUPPLY lassen 5,0V aus; ein Tippen öffnet die Grenzen in der Optionsliste von SUPPLY |
 
 ### Die Versorgung: 5,0V
 
-Endlagenlauf und RUDER AUTO programmieren mit 5,0V. Jede Programmiersitzung eines Laufs fordert 5,0V, KST/Chaservo wie Hitec, mit und ohne PD mini. Die Programmierspannung der KST- und HITEC-Seite gilt für keinen Lauf; die Seiten nutzen sie weiter. Speist ein PD mini das Servo, stellt das Halten es auf 5,0V, bevor etwas einschaltet, und es bleibt nach dem Lauf auf 5,0V eingestellt, sein Ausgang aus, wie der Lauf auch endet. Ein PD mini, das nicht mit 5,0V antwortet, lässt den Start fehlschlagen: `PD MINI FEHLGESCHLAGEN: KEINE RÜCKMELDUNG IN 1000ms`, und alle Ausgänge gehen aus.
+Endlagenlauf und RUDER AUTO programmieren mit 5,0V. Jede Programmiersitzung eines Laufs fordert 5,0V, KST/Chaservo wie Hitec, mit und ohne PD mini. Die Programmierspannung der KST- und HITEC-Seite gilt für keinen Lauf; die Seiten nutzen sie weiter. Speist ein PD mini das Servo, stellt das Halten es auf 5,0V, bevor etwas einschaltet, und es bleibt nach dem Lauf auf 5,0V eingestellt, sein Ausgang aus, wie der Lauf auch endet. Ein PD mini, das nicht mit 5,0V antwortet, lässt den Start fehlschlagen: `PD MINI FEHLGESCHLAGEN: KEINE ANTWORT IN 1000ms. PRÜFE CAN-KABEL, HALTE NEU`, und alle Ausgänge gehen aus.
 
 ### Die Suche
 
@@ -258,7 +258,7 @@ SERVOPULSE 1000-2000 schreibt während der Auslesesitzung PULSE LOWER 1000,0us u
 
 Für KST/Chaservo benötigt SUCHEN + PROGRAMMIEREN PORT auf PROG-PORT mit aktivem PWM und eine schaltbare Servoversorgung. Bei manueller Verdrahtung ist dies ein PD mini mit eingeschaltetem Ausgang; das Halten stellt es auf 5,0V. Geschriebene Werte gelten erst nach Aus- und Einschalten.
 
-Ohne PD mini sind SUCHEN + PROGRAMMIEREN und SERVOPULSE 1000-2000 gesperrt. Die linke Karte zeigt `PROGRAMMIEREN: KEIN PD MINI ZUM AUS- UND EINSCHALTEN`. NUR SUCHE ist bei mindestens 4,8V im letzten INA3221-Fenster möglich. Ist ein PD mini vorhanden, muss sein Ausgang eingeschaltet sein. Ein Port ohne PWM oder eine Schiene unter 4,8V ohne PD mini sperrt auch NUR SUCHE.
+Ohne PD mini sind SUCHEN + PROGRAMMIEREN und SERVOPULSE 1000-2000 gesperrt. Die linke Karte zeigt `KEIN PD MINI ZUM SCHALTEN: RICHTE EINEN AUF SUPPLY EIN`. NUR SUCHE ist bei mindestens 4,8V im letzten INA3221-Fenster möglich. Ist ein PD mini vorhanden, muss sein Ausgang eingeschaltet sein. Ein Port ohne PWM oder eine Schiene unter 4,8V ohne PD mini sperrt auch NUR SUCHE.
 
 Auf dem rbmod-Carrier übernimmt PROG 5V die Portversorgung und die Versorgungszyklen. Bei eingeschalteter Schiene sind SUCHEN + PROGRAMMIEREN und SERVOPULSE verfügbar. Andernfalls zeigt die Zeile PROG 5V bei SAFE `START SCHALTET EIN`: das Halten schaltet es ein. Der PD mini an den Servoschienen wird für diesen Portlauf weder verwendet noch überwacht.
 
@@ -298,10 +298,10 @@ Zum Schluss werden beide Enden erneut geprüft. Sind beide frei, lautet das Erge
 
 Bei SERVO auf HITEC D-SERIE oder HITEC KLASSISCH verwendet der Lauf die [Hitec-Servoprogrammierung](servo-programmer.md) in dieser Serie, gleich, was SERIE auf der HITEC-Seite zeigt. Mit HITEC D-SERIE zeigt die Liste unter SERVO den Hitec-D-Empfang, die Einstellung der HITEC-Seite. LEFT END und RIGHT END entsprechen bei D-Serie 0xB2 und 0xB0 in Zählschritten relativ zu NEUTRAL 0xC2. Classic-Servos verwenden die rohen Zellen 0x14 und 0x13, bei CCW vertauscht.
 
-Hitec hat keine Pulsregister; SERVOPULSE ist gesperrt. Der Lauf verwendet ein nicht gemessenes Pulsmodell: NEUTRAL 1500,0us, voller Weg bei 850,0us und 2150,0us für D-Serie beziehungsweise 900,0us und 2100,0us für Classic. PULS MIN und PULS MAX müssen diesen Bereich enthalten. Sonst ist BEREICH rot mit `HITEC: PULS MIN/MAX MUSS 850-2150us ABDECKEN`. TYP WIDE mit 800 bis 2200us deckt beide ab.
+Hitec hat keine Pulsregister; SERVOPULSE ist gesperrt. Der Lauf verwendet ein nicht gemessenes Pulsmodell: NEUTRAL 1500,0us, voller Weg bei 850,0us und 2150,0us für D-Serie beziehungsweise 900,0us und 2100,0us für Classic. PULS MIN und PULS MAX müssen diesen Bereich enthalten. Sonst ist BEREICH rot mit `HITEC: STELLE PULS MIN/MAX AUF 850-2150us`. TYP WIDE mit 800 bis 2200us deckt beide ab.
 
 - Bei D-Serie speichert der Schreibvorgang die Werte und startet das Servo innerhalb der Sitzung neu; ein PD mini ist nicht nötig.
-- Classic-Servos benötigen bei jeder Sitzung, auch zum Auslesen, einen PD mini oder PROG 5V auf dem rbmod-Carrier: `Klassische Servos brauchen ein PD mini: Der Prüfstand schaltet die Versorgung.`
+- Classic-Servos benötigen bei jeder Sitzung, auch zum Auslesen, einen PD mini oder PROG 5V auf dem rbmod-Carrier: `Klassische Servos brauchen einen schaltbaren PD mini: Richte ihn auf SUPPLY ein.`
 - Das Halten von 2s auf ARM + START bestätigt die in ÄNDERUNG PRÜFEN genannten Risiken. Jeder Schreibvorgang öffnet die Schreibfreigabe für sich und schließt sie danach.
 - Antwortet beim ersten VERBINDEN kein Servo, endet SUCHEN + PROGRAMMIEREN mit `kein Hitec-Servo ausgelesen`. NUR SUCHE geht von PULS MIN bis PULS MAX weiter.
 - Vor dem ersten Schreiben entsteht die Sicherungsdatei HITEC001 bis HITEC999. Lade und schreibe sie zum Wiederherstellen unter DATEIEN der Hitec-Servoprogrammierung. Die linke Karte fordert dazu mit `HITEC001 IN DATEIEN LADEN` auf.

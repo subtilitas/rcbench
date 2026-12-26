@@ -189,7 +189,7 @@ Porteinstellungen auf demselben GPIO:
 Ein Panel, das auf einen Build vor 4.48 zurückgesetzt wird, liest das
 gespeicherte PORT n in der Reihenfolge, in der PORT 1 GPIO 13 ist. Ein
 Panel ab 4.48 neben einem IOmcu vor 4.48 liest eine Zuordnung mit zwei
-oder mehr von GPIO 5, 4 und 2 als `KEINE GÜLTIGE ZUORDNUNG IN DEN PAGES`,
+oder mehr von GPIO 5, 4 und 2 als `PINBELEGUNG DEFEKT: LÖSCHE SIE AUF OUTPUTS, DANN NEU`,
 bis der IOmcu das Image läuft, das das Panel trägt.
 
 ## Der Programmierport
@@ -366,12 +366,12 @@ hat keinen anderen Messwert des Eingangs ([Nacharbeit Rev 1](#nacharbeit-rev-1))
 
 | Ein ON, das nicht greift | Warnung |
 | --- | --- |
-| kein lebender Heartbeat, FEHLER 10 (NOT_ARMED) | `PROG-Ports 5V nicht eingeschaltet: der IOmcu hat keinen Heartbeat.` |
-| der Failsafe des IOmcu, FEHLER 01 (NOT_ARMED) | `PROG-Ports 5V bleiben aus: IOmcu-Failsafe ausgelöst. Drücke STOP, dann halte STOP 2s.` |
-| ein Port hält die 5V (BAD_VALUE) | `PROG-Ports 5V nicht eingeschaltet: ein Programmierport belegt sie.` |
-| keine Antwort; das OFF folgt | `PROG-Ports 5V EIN nicht bestätigt. Prüfe die Verbindung.` |
-| über verlorene Touch-Ereignisse hinweg; der Prüfstand geht auf SAFE | `Touch-Signal beim Einschalten verloren. PROG-Ports 5V aus.` |
-| ein Druck, solange ein Port die 5V hält oder die Page UNBEKANNT liest | `PROG-Ports 5V: von einem Programmierport belegt oder nicht ausgelesen.` |
+| kein lebender Heartbeat, FEHLER 10 (NOT_ARMED) | `PROG 5V bleibt aus: kein Heartbeat am IOmcu. Prüfe STOP-Taster und Heartbeat-Leitung.` |
+| der Failsafe des IOmcu, FEHLER 01 (NOT_ARMED) | `PROG 5V bleibt aus: Der IOmcu ist noch gestoppt. Drücke STOP, dann halte ihn 2s.` |
+| ein Port hält die 5V (BAD_VALUE) | `PROG 5V bleibt aus: Eine Programmierung belegt einen Port. Tippe dort auf VERLASSEN.` |
+| keine Antwort; das OFF folgt | `PROG 5V EIN wurde nicht bestätigt. Prüfe das CAN-Kabel, dann versuche es neu.` |
+| über verlorene Touch-Ereignisse hinweg; der Prüfstand geht auf SAFE | `Beim Einschalten ging eine Berührung verloren, PROG 5V bleibt aus. Halte die Taste erneut.` |
+| ein Druck, solange ein Port die 5V hält oder die Page UNBEKANNT liest | `Eine Programmierung belegt einen PROG-Port und dessen 5V. Tippe dort auf VERLASSEN.` |
 
 ### Das Feld PROG 5V
 
@@ -455,7 +455,7 @@ Beides ist ein Prüfstandsfehler:
   ([Sicherheit, Fehler](Safety-de.md#fehler)). Das nächste PROG 5V EIN
   schaltet EN um und hebt die Abschaltung von M7 auf.
 - Das Band, fehlt: `PROG 5V FEHLT: 3.1V NACH 200ms. VERSORGUNGSSPANNUNG PRÜFEN`;
-  ausgefallen: `PROG 5V ausgefallen: INA3221 0x40 CH3 misst 0.12V trotz EIN. Alle Ausgänge aus.`
+  ausgefallen: `PROG 5V brach ein (INA3221 0x40 CH3: 0.12V), alles aus. Prüfe Servo und Kabel.`
 - Die Konsole, englisch: `PROG 5V missing: INA3221 0x40 CH3 read 3.10V
   200ms after ON. All outputs off.` oder `PROG 5V lost: INA3221 0x40 CH3
   read 0.12V, 0.08V in 2 windows, 640ms after ON. All outputs off.`
@@ -562,7 +562,7 @@ SETUP > SENSORS zeigt diese Zeilen ohne Tasten zum Bearbeiten:
   `INA3221 SCHIENE A` in der Zeile MESSGERÄT der Karten TEST, LIMIT RUN
   und RUDER AUTO.
   Das Band nennt die Schiene eines Kanals über seiner Grenze:
-  `INA3221 0x40 CH2 (SCHIENE A) über der Grenze von 0.80A.`. Die Zeile
+  `INA3221 0x40 CH2 (SCHIENE A) ging über seine Grenze von 0.80A. Prüfe die Last.`. Die Zeile
   ÜBERWACHT VON jedes Programmierports nennt CH3, `INA3221 PROG 5V`. Die
   Spalten der Laufaufzeichnung heißen `rail b`, `rail a` und `prog 5v`.
 - Ein IOmcu-Image älter als Protokoll 4.33 lehnt die Map des Carriers ab:
@@ -579,8 +579,7 @@ Spitzen von wenigen ms über 1,64A. Gemessen mit einem KST X10 an 8,2V in
 einem Sweep von 388s: der Mittelwert der 50ms-Fenster von Schiene A lief
 von 0,13A bis 0,47A, die Fensterspitze stand in 2805 von 7777 Fenstern am
 Vollausschlag von 1,638A, und die Schiene fiel auf 7,93V. Jede neue Übersteuerung löst auf
-dem Band `INA3221 0x40 CH2 bei 1.64A übersteuert. Anzeige zeigt nur den
-Grenzwert.` aus. Die Meldung schaltet nichts ab.
+dem Band `INA3221 0x40 CH2 zeigt höchstens 1.64A, der Strom ist höher. Nimm kleineren Shunt.` aus. Die Meldung schaltet nichts ab.
 
 Die Änderung, die die Grenze verschiebt, sind 0,05Ω statt 0,1Ω an CH1 und
 CH2. Zwei Wege führen dorthin:

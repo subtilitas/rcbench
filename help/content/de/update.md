@@ -20,7 +20,7 @@ Wie lange Löschen und Schreiben dauern, ist nicht gemessen.
 
 ![Schreiben eines Images ohne Signatur](view:panel-update-unsigned)
 
-Die letzte Zeile sagt, was der Release-Schlüssel zum Image sagt: `VOM RCBENCH-RELEASE-SCHLÜSSEL SIGNIERT`, oder `NICHT VOM RCBENCH-RELEASE-SCHLÜSSEL SIGNIERT.` mit dem Grund, `Das Image hat keine Signatur.` oder `Die Signatur passt nicht.` Ein Image ohne gültige Signatur wird mit dem einen Halten von 2s und dieser Warnung installiert, bis zum stabilen Release, das die Signatur erzwingt.
+Die letzte Zeile sagt, was der Release-Schlüssel zum Image sagt: `VOM RCBENCH-RELEASE-SCHLÜSSEL SIGNIERT`, oder `NICHT VOM RCBENCH-RELEASE-SCHLÜSSEL SIGNIERT.` mit dem Grund, `Keine Signatur: Lade das Release.` oder `Signatur falsch: Lade das Release.` Ein Image ohne gültige Signatur wird mit dem einen Halten von 2s und dieser Warnung installiert, bis zum stabilen Release, das die Signatur erzwingt.
 
 ![Ein Build, der die Signatur erzwingt](view:panel-update-anyway)
 
@@ -36,13 +36,13 @@ Der erste Start eines neuen Builds ist ein Probestart. Ist Touch nicht verfügba
 
 Nach 30s wird der Build übernommen, sobald die Anzeige läuft, auch wenn andere Komponenten fehlen. Die Übernahme wartet, solange der Prüfstand ARMED oder der Netzteilausgang eingeschaltet ist.
 
-Ein Fehler, Watchdog-Reset, Neustart oder Stromausfall vor der Übernahme stellt den vorigen Build wieder her. Das Band meldet dann `Panel-Firmware 0.22.1 ist nicht gestartet. Version 0.22.0 läuft wieder.`. Scheitert die Übernahme eines funktionierenden Builds, erscheint `Panel-Firmware 0.22.1 wurde nicht übernommen. Beim nächsten Start läuft wieder die vorherige Version.`. Vor dem Neustart speichert die Installation die geschriebene Version im NVS (nichtflüchtiger Speicher). Dadurch übersteht die Meldung `ist nicht gestartet` einen Neustart, Fehler oder Stromausfall während des Probestarts und erscheint einmal.
+Ein Fehler, Watchdog-Reset, Neustart oder Stromausfall vor der Übernahme stellt den vorigen Build wieder her. Das Band meldet dann `Panel-Firmware 0.22.1 startete nicht, 0.22.0 läuft wieder. Versuche das Update erneut.`. Scheitert die Übernahme eines funktionierenden Builds, erscheint `Panel-Firmware 0.22.1 wurde nicht übernommen: Nach dem Neustart läuft die Version davor. Installiere sie neu über UPDATES.`. Vor dem Neustart speichert die Installation die geschriebene Version im NVS (nichtflüchtiger Speicher). Dadurch übersteht die Meldung `ist nicht gestartet` einen Neustart, Fehler oder Stromausfall während des Probestarts und erscheint einmal.
 
 ## Das Schreiben schlug fehl
 
 ![Das Schreiben schlug fehl](view:panel-update-failed)
 
-Ein fehlgeschlagener Schreibvorgang ändert die Startauswahl nicht; die bestehende Firmware läuft weiter. Die Zeile unter `Schreiben fehlgeschlagen.` nennt den Grund wie die Konsole, zum Beispiel `WLAN ging nicht innerhalb von 20s aus.` oder `Löschen, Schreiben oder Prüfen des Flash ist fehlgeschlagen.` Nach einem Upload führt SCHLIESSEN zu der Seite zurück, die [WLAN](wifi.md) geöffnet hat: [SETUP](setup.md), [LOGS](logs.md) oder [Updates](updates.md). Nach einem Download führt es zu [Updates](updates.md) oder zum Menü.
+Ein fehlgeschlagener Schreibvorgang ändert die Startauswahl nicht; die bestehende Firmware läuft weiter. Die Zeile unter `Schreiben fehlgeschlagen.` nennt den Grund wie die Konsole, zum Beispiel `WLAN ging nicht in 20s aus: Starte das Panel neu.` oder `Der Flash des Panels nahm die Firmware nicht an: Versuche es neu.` Nach einem Upload führt SCHLIESSEN zu der Seite zurück, die [WLAN](wifi.md) geöffnet hat: [SETUP](setup.md), [LOGS](logs.md) oder [Updates](updates.md). Nach einem Download führt es zu [Updates](updates.md) oder zum Menü.
 
 ## Aktuelle Einschränkungen
 
