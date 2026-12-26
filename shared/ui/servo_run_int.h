@@ -160,6 +160,23 @@ void svs_row_amber_value(char *b, size_t n, bool arm, bool supply);
  */
 bool svs_row_supply_fix(uint8_t st, const char *why);
 
+/* --- the settings lent, servo_run_lend.c ------------------------------------ */
+
+/** @brief The settings a configuration lends. */
+typedef struct {
+    setting_id_t id[SETTINGS_LEND_MAX];   /**< the settings   */
+    float        v[SETTINGS_LEND_MAX];    /**< their values   */
+    unsigned     n;                       /**< how many       */
+} svs_run_lends_t;
+
+/**
+ * @brief The settings @p c lends, PORT PWM left out: the start's steps lend
+ *        it (svs_run_port_pwm()).
+ * @param c the configuration, checked
+ * @param l receives them
+ */
+void svs_run_lends_of(const servo_run_cfg_t *c, svs_run_lends_t *l);
+
 /* --- the asks, servo_run_ask.c --------------------------------------------- */
 
 /** @brief The family a run of @p c connects as first.

@@ -86,6 +86,7 @@
 #include "servo_fine.h"
 #include "servo_id.h"
 #include "servo_name.h"
+#include "settings.h"
 #include "srv_node.h"
 #include "ui_screen.h"
 #include "ui_widgets.h"
@@ -540,6 +541,13 @@ typedef struct {
  * @return SERVO_RUN_CFG_OK, or why nothing changed.
  */
 servo_run_cfg_err_t servo_run_configure(const servo_run_cfg_t *c);
+
+/**
+ * @brief The setting servo_run_configure() last refused with
+ *        SERVO_RUN_CFG_HELD.
+ * @return Its id; read it after that refusal alone.
+ */
+setting_id_t servo_run_cfg_held(void);
 
 /**
  * @brief Give the configuration back, at any time: a run under way ends,

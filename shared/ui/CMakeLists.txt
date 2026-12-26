@@ -104,6 +104,7 @@ set(SRCS
     servo_run_error.c
     servo_run_power.c
     servo_run_held.c
+    servo_run_lend.c
     servo_run_result.c
     servo_run_watch.c
     servo_run_fine.c

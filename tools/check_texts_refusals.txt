@@ -9,6 +9,7 @@ CU_Q_WHAT	with ALERT_ARM_CU: what the hold does; the refusal itself names the wa
 CU_P_NOTE_OFF	with ALERT_ARM_CU: the same during the update
 EW_FE_*	with EW_FILE_REFUSED_WHY: the cause inside its sentence
 HP_UNSAFE	with HP_UNSAFE_2: the message's second line
+KP_M_SESSION_ENDED	with KP_M_SESSION_ENDED_2: the message's second line
 KP_M_BACKUP_OTHER	with KP_M_BACKUP_OTHER_2: the message's second line
 KP_ST_NO_PAGE	with KP_NO_PAGE_2: the second line
 KP_M_READ_ONLY	with KP_M_READ_ONLY_2: the message's second line

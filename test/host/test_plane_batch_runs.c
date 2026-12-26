@@ -210,6 +210,18 @@ TEST_CASE(a_run_that_is_not_set_up_has_its_row)
             pg_draw();
             PG_PARA(r->why, 6, UI_DANGER);
         }
+        /* A setting another part holds: the row names it. */
+        pg_pose(PLANE_STEP_READY, PLANE_RUN_LIMIT_RUN, AIL);
+        pb.set_err = (uint8_t)SERVO_RUN_CFG_HELD;
+        pb_rows_tick();
+        const pb_check_t *h = &pb.row[pb.rows - 1u];
+        char want[PB_WHY_SIZE];
+        snprintf(want, sizeof(want), TR(PB_SET_HELD),
+                 ui_setting_label(servo_run_cfg_held()));
+        CHECK_STR_EQ(h->why, want);
+        CHECK(h->bad && !pb_ready());
+        pg_draw();
+        PG_PARA(h->why, 6, UI_DANGER);
     }
 }
 

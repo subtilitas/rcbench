@@ -552,7 +552,15 @@ static void refused_row(void)
 {
     const bool busy = pb.set_err == (uint8_t)SERVO_RUN_CFG_ARMED
                       || pb.set_err == (uint8_t)SERVO_RUN_CFG_BUSY;
-    pb_check_t *r = pb_check("RUN", busy ? TR(PB_BUSY) : TR(PB_HELD), true);
+    char why[PB_WHY_SIZE];
+    if (pb.set_err == (uint8_t)SERVO_RUN_CFG_HELD) {
+        (void)snprintf(why, sizeof(why), TR(PB_SET_HELD),
+                       ui_setting_label(servo_run_cfg_held()));
+    } else {
+        (void)snprintf(why, sizeof(why), "%s",
+                       busy ? TR(PB_BUSY) : TR(PB_HELD));
+    }
+    pb_check_t *r = pb_check("RUN", why, true);
     (void)snprintf(r->value, sizeof(r->value), TR(PB_T_REFUSED),
                    (unsigned)pb.set_err);
 }
