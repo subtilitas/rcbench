@@ -6,6 +6,8 @@ history is in git.
 
 ## Unreleased
 
+- Developers: a release starts at once when a CI run of its commit passed, and fails within 1min when each one failed or
+  none exists. It waited 10min for another run to appear. It still waits, at most 90min, for a run under way.
 - ESC wire and YGE: ABORT ends every other press with it. With `BY HAND`, a finger held on `POWER IS ON` while another
   pressed ABORT sent `POWER IS ON` as it lifted, in the ABORT's place when both came in one frame. A new tap
   in the ABORT's own frame does not take its place either. The page with ABORT covers whatever the session has open

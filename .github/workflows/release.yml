@@ -4,11 +4,14 @@ name: Release
 # versions disagree, so a release with one image is not runnable.
 #
 # A pushed tag starts this workflow and CI (continuous integration) at the
-# same moment.  The first job waits for the CI run on the tagged commit and
-# every other job needs it, so nothing is built or published until the host
-# suite, the sanitizer run, the coverage floors, the analysers and the
-# checks on the docs have passed on that commit, and nothing at all when
-# they fail.  A manual run for a tag is held to the same rule.
+# same moment.  The first job takes the result of the CI runs of the tagged
+# commit and every other job needs it, so nothing is built or published until
+# the host suite, the sanitizer run, the coverage floors, the analysers and
+# the checks on the docs have passed on that commit, and nothing at all when
+# they fail.  A run on main that passed the commit counts, and the job then
+# waits for nothing; it waits while a run is under way, and fails within 1min
+# when every run failed or there is none.  A manual run for a tag is held to
+# the same rule.
 #
 # The tag names the kind of release (tools/release_kind.py): a release
 # candidate, vMAJOR.MINOR.PATCH-rcN, and a tag of an odd minor number are
@@ -63,8 +66,8 @@ jobs:
   version:
     name: The tag matches the images
     runs-on: ubuntu-26.04
-    # ci_gate.py waits up to 5400s (90min) for CI; 100min leaves 10min
-    # for the checkouts and the version check.
+    # ci_gate.py waits up to 5400s (90min) for a CI run under way; 100min
+    # leaves 10min for the checkouts and the version check.
     timeout-minutes: 100
     # Resolved once, here, and every job below builds this SHA rather than
     # fetching the tag again.  A tag can be force-moved while a run is in
@@ -149,9 +152,11 @@ jobs:
           set -o pipefail
           python3 gate/tools/release_kind.py "$TAG" | tee -a "$GITHUB_OUTPUT"
 
-      # ci_gate.py waits up to 5400s for the CI run on the pinned commit
-      # and fails unless one passed.  The image jobs and the publish job
-      # need this job, so a failure here builds and publishes nothing.
+      # ci_gate.py goes on when a CI run on the pinned commit passed, waits up
+      # to 5400s for one under way, and fails at its second look, 30s after
+      # the first, when each one failed or none exists.  The image jobs and
+      # the publish job need this job, so a failure here builds and publishes
+      # nothing.
       - name: CI passed on this commit
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

@@ -48,8 +48,8 @@ jobs:
       group: docs
       cancel-in-progress: false
     runs-on: ubuntu-26.04
-    # On a manual run ci_gate.py waits up to 5400s (90min) for CI; 100min
-    # leaves 10min for the checkout, the clone and the push.
+    # On a manual run ci_gate.py waits up to 5400s (90min) for a CI run under
+    # way; 100min leaves 10min for the checkout, the clone and the push.
     timeout-minutes: 100
     env:
       # The commit CI ran on.  The run itself carries main's newest commit.
@@ -60,8 +60,9 @@ jobs:
           path: source
           ref: ${{ env.SHA }}
 
-      # Before anything is cloned or pushed.  ci_gate.py waits up to 5400s
-      # for the CI run on this commit and fails unless one passed.
+      # Before anything is cloned or pushed.  ci_gate.py goes on when a CI run
+      # on this commit passed, waits up to 5400s for one under way, and fails
+      # after 30s when each one failed or none exists.
       - name: CI passed on this commit
         if: github.event_name == 'workflow_dispatch'
         env:
