@@ -681,7 +681,8 @@ typedef struct {
                                    CYCLE_*: a CONNECT's before its
                                    ENTER, or a LEAVE's after a write  */
     bool cycle_cut;           /**< the operator's ABORT came during
-                                   it: no ENTER follows               */
+                                   it or a LEAVE: no ENTER and no
+                                   other form of the LEAVE follows    */
     bool cycle_off;           /**< the CONNECT's REBOOT was asked to
                                    end with the supply off            */
     bool cycle_old;           /**< the IOmcu is below link 4.30: the
