@@ -23,6 +23,7 @@ Drei Wege führen weiter: [Aufbauen](#aufbauen), [Benutzen](#benutzen) und
 | Aufgabe | Seite |
 | --- | --- |
 | Die Teile eines Prüfstands auswählen und verkabeln | [Bench configurator](https://subtilitas.github.io/rcbench/) (Webseite: Teileliste, Einkaufsliste mit Herstellerseiten und Links zur Websuche, Verdrahtungszeichnung und Pin-zu-Pin-Tabelle für den gewählten Aufbau) |
+| Platinen bestellen, die es bei Amazon.de gibt | [Teile bei Amazon.de](AmazonParts-de.md) (Affiliate-Links, Werbung) |
 | Mit den Release-Assets von den Teilen bis zum Menü, ohne Messgerät | [Schnellstart](FirstRun-de.md#schnellstart-aus-den-release-assets) |
 | Die Firmware eines Release im Browser auf die Platinen schreiben | [Web-Flasher](https://subtilitas.github.io/rcbench/flash/) (Webseite, Chrome oder Edge auf einem Desktop-Computer) |
 | Beide Platinen flashen und den Prüfstand beim ersten Einschalten nachmessen | [Erster Lauf auf der Hardware](FirstRun-de.md) |
