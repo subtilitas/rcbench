@@ -146,6 +146,7 @@ void port_name_bench_port(unsigned port, uint8_t gpio, port_name_form_t form,
     if (port_name_place(ui_board(), own, at, sizeof(at))) {
         switch (form) {
         case PORT_NAME_SHORT:
+        case PORT_NAME_LINE:
             (void)snprintf(buf, cap, "%s", at);
             break;
         case PORT_NAME_OFF:
@@ -166,7 +167,7 @@ void port_name_bench_port(unsigned port, uint8_t gpio, port_name_form_t form,
         /* The carrier, its version not known: the GPIO the wire is on. */
         gpio = (gpio < UI_PINLIST_PINS) ? gpio : own;
         (void)ui_pin_name(at, sizeof(at), gpio);
-        if (form == PORT_NAME_SHORT) {
+        if (form == PORT_NAME_SHORT || form == PORT_NAME_LINE) {
             (void)snprintf(buf, cap, "%s", at);
             return;
         }
@@ -177,6 +178,7 @@ void port_name_bench_port(unsigned port, uint8_t gpio, port_name_form_t form,
         form = (form == PORT_NAME_PORT) ? PORT_NAME_LONG : form;
     }
     const bool pin = gpio < UI_PINLIST_PINS;
+    form = (form == PORT_NAME_LINE) ? PORT_NAME_LONG : form;
     if (form == PORT_NAME_SHORT) {
         (void)snprintf(buf, cap, TR(OUT_TESTER_PORT), port);
     } else if (form == PORT_NAME_LONG && pin) {
