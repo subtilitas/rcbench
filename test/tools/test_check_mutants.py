@@ -141,7 +141,7 @@ def test_the_reach_the_pages_name_is_the_runs(tree, monkeypatch, capsys, run,
 def test_without_an_option_the_counts_are_printed(tree, capsys):
     """And no page is read."""
     root, want = tree
-    (root / "STATUS.md").unlink()
+    (root / "docs/Building.md").unlink()
     assert cm.main([], root) == 0
     assert f"{want['mutants']} mutants in 3 files" in capsys.readouterr().out
 
@@ -174,10 +174,10 @@ def test_a_phrase_that_is_gone_fails_both_modes(tree, capsys):
 def test_a_phrase_twice_is_refused(tree, capsys):
     """Two places for one phrase: the check cannot tell which it holds."""
     root, want = tree
-    path = root / "STATUS.md"
+    path = root / "docs/Building.md"
     path.write_text(path.read_text() * 2)
     assert cm.main(["--check"], root) == 1
-    assert "STATUS.md: 2 matches of" in capsys.readouterr().err
+    assert "docs/Building.md: 2 matches of" in capsys.readouterr().err
 
 
 def test_the_workflow_must_name_the_folders_and_the_call():
