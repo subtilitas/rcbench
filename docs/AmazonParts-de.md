@@ -35,7 +35,7 @@ Trägerplatine für die RP2350-CAN: [Den Carrier aufbauen](BuildCarrier-de.md).
 ## Drehknopf und Funkmodule
 
 Diese Platinen sind optional. Jede verbindet sich über Bluetooth LE (Low
-Energy) mit dem Panel. Ausnahmen sind die Core2350B und der ADXL345: Sie
+Energy) mit dem Panel. Ausnahmen sind die Core2350B, der ADXL345 und der Buck-Wandler: Sie
 werden an ein Modul verdrahtet.
 
 | Platine | Aufgabe | Vor der Bestellung prüfen | Bestellen |
@@ -43,7 +43,8 @@ werden an ein Modul verdrahtet.
 | M5Stack Dial v1.1 | Ein Funk-Drehknopf für das Panel; sein rundes Display zeigt, worauf der Knopf wirkt ([Das M5Stack Dial](Dial-de.md)) | Version 1.1 | [Amazon.de (Anzeige)](https://www.amazon.de/dp/B0FDK21R1P?tag=rcbench-21) |
 | Waveshare ESP32-S3-Touch-LCD-1.85 | Das runde Modul: misst die Leistung oder den Winkel eines Ruders ([Die Bildschirme des runden Moduls](Nodes-round-de.md)) | Die Version mit Touch. Für die Leistungsmessung kommt eine INA228-Platine dazu. | [Amazon.de (Anzeige)](https://www.amazon.de/dp/B0DK9FZ72X?tag=rcbench-21) |
 | Waveshare ESP32-S3-Touch-LCD-1.69 | Das 1.69-Modul: misst den Winkel eines Ruders oder die Leistung ([Das 1.69-Modul](Nodes-ws169-de.md)) | Die Version mit Touch. Schließe keine Zelle unter 2000mAh an, solange USB angeschlossen ist: Der Ladestrom ist nicht gemessen. Für die Leistungsmessung kommt eine INA228-Platine dazu. | [Amazon.de (Anzeige)](https://www.amazon.de/dp/B0D3GDH7VD?tag=rcbench-21) |
-| LCDWIKI ES3C28P, verkauft von Hosyond | Das Anzeigemodul und der Bildschirm des Servo Moduls ([Die Sensormodule](Nodes-de.md)) | 2,8 Zoll, ESP32-S3 mit 16MB Flash und kapazitivem Touch. Auf einer Platine mit ESP32-WROOM-32 oder resistivem Touchscreen läuft das Image nicht. | [Amazon.de (Anzeige)](https://www.amazon.de/dp/B0GL1HHQF4?tag=rcbench-21) |
+| LCDWIKI ES3C28P | Das Anzeigemodul und der Bildschirm des Servo Moduls ([Die Sensormodule](Nodes-de.md)) | 2,8 Zoll, ESP32-S3 mit 16MB Flash und kapazitivem Touch. Auf einer Platine mit ESP32-WROOM-32 oder resistivem Touchscreen läuft das Image nicht. | [Hosyond bei Amazon.de (Anzeige)](https://www.amazon.de/dp/B0GL1HHQF4?tag=rcbench-21), [Ulegqin bei Amazon.de (Anzeige)](https://www.amazon.de/dp/B0HJZ3S26Q?tag=rcbench-21) |
+| Matek mBEC12S, Buck-Wandler | Macht aus der Akkuspannung 5V für das Anzeigemodul ([Die Sensormodule](Nodes-de.md)) | Eingang 6V bis 60V. Der Ausgang liefert ab Werk 5V; Lötpads stellen ihn auf 9V oder 12V. Der Eingang hat keinen Verpolschutz. Matek warnt vor Fälschungen: Miss die 5V, bevor du eine Platine anschließt. | [Amazon.de (Anzeige)](https://www.amazon.de/dp/B0D459FGTY?tag=rcbench-21) |
 | Waveshare ESP32-C6-Zero, 2 Stück | Der Controller des Leistungsmoduls und des Auswuchtmoduls ([Die Sensormodule](Nodes-de.md)) | Das Angebot nennt den ESP32-C6FH8. Dokumentiert ist das Modul mit dem ESP32-C6FH4 (4MB Flash); auf dem FH8 ist das Image nicht getestet. | [Amazon.de (Anzeige)](https://www.amazon.de/dp/B0F12PRH9G?tag=rcbench-21) |
 | GY-291-Breakout mit ADXL345, 2 Stück | Der Vibrationssensor des ADXL345-Auswuchtmoduls ([Das ADXL345-Auswuchtmodul](Nodes-adxl345-de.md)) | CS und SDO müssen auf der Stiftleiste liegen: Das Modul liest den Sensor über SPI (Serial Peripheral Interface). | [Amazon.de (Anzeige)](https://www.amazon.de/dp/B07XL8JS9V?tag=rcbench-21) |
 | Waveshare Core2350B | Der IOmcu des Servo Moduls mit 9 Servoports ([Das Servo Modul in den Bildschirmen des Prüfstands](RemoteServo-de.md)) | Das Servo Modul braucht zusätzlich die Display-Platine ES3C28P aus dieser Tabelle. | [Amazon.de (Anzeige)](https://www.amazon.de/dp/B0FHHD3VRX?tag=rcbench-21) |

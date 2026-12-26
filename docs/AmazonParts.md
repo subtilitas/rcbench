@@ -34,14 +34,15 @@ for the RP2350-CAN: [Build the carrier](BuildCarrier.md).
 ## Wireless knob and nodes
 
 These boards are optional. Each one connects to the panel over Bluetooth LE
-(Low Energy), except the Core2350B and the ADXL345, which are wired to a node.
+(Low Energy), except the Core2350B, the ADXL345 and the buck converter, which are wired to a node.
 
 | Board | What it does | Check before you order | Link |
 | --- | --- | --- | --- |
 | M5Stack Dial v1.1 | A wireless knob for the panel; its round display shows what the knob acts on ([The M5Stack Dial](Dial.md)) | Version 1.1 | [Amazon.de (ad)](https://www.amazon.de/dp/B0FDK21R1P?tag=rcbench-21) |
 | Waveshare ESP32-S3-Touch-LCD-1.85 | The round node: measures power, or the angle of a control surface ([The round node's screens](Nodes-round.md)) | The version with touch. The power role also needs an INA228 board. | [Amazon.de (ad)](https://www.amazon.de/dp/B0DK9FZ72X?tag=rcbench-21) |
 | Waveshare ESP32-S3-Touch-LCD-1.69 | The 1.69 node: measures the angle of a control surface, or power ([The 1.69 node](Nodes-ws169.md)) | The version with touch. Connect no cell under 2000mAh while USB is connected: the charge current is not measured. The power role also needs an INA228 board. | [Amazon.de (ad)](https://www.amazon.de/dp/B0D3GDH7VD?tag=rcbench-21) |
-| LCDWIKI ES3C28P, sold by Hosyond | The display node, and the screen of the servo node ([The display node](Nodes.md#the-display-node)) | 2.8 inches, ESP32-S3 with 16MB flash and capacitive touch. The image does not run on a board with an ESP32-WROOM-32 or a resistive touch screen. | [Amazon.de (ad)](https://www.amazon.de/dp/B0GL1HHQF4?tag=rcbench-21) |
+| LCDWIKI ES3C28P | The display node, and the screen of the servo node ([The display node](Nodes.md#the-display-node)) | 2.8 inches, ESP32-S3 with 16MB flash and capacitive touch. The image does not run on a board with an ESP32-WROOM-32 or a resistive touch screen. | [Hosyond at Amazon.de (ad)](https://www.amazon.de/dp/B0GL1HHQF4?tag=rcbench-21), [Ulegqin at Amazon.de (ad)](https://www.amazon.de/dp/B0HJZ3S26Q?tag=rcbench-21) |
+| Matek mBEC12S buck converter | Makes 5V for the display node from the pack ([The display node](Nodes.md#the-display-node)) | Input 6V to 60V. The output is 5V as delivered; solder pads change it to 9V or 12V. The input has no protection against reversed polarity. Matek warns of counterfeits: measure 5V before you connect a board. | [Amazon.de (ad)](https://www.amazon.de/dp/B0D459FGTY?tag=rcbench-21) |
 | Waveshare ESP32-C6-Zero, 2 pieces | The controller of the power node and of the balance node ([The sensor nodes](Nodes.md)) | The listing names the ESP32-C6FH8. The node is documented with the ESP32-C6FH4 (4MB flash); the image is untested on the FH8. | [Amazon.de (ad)](https://www.amazon.de/dp/B0F12PRH9G?tag=rcbench-21) |
 | GY-291 breakout with ADXL345, 2 pieces | The vibration sensor of the ADXL345 balance node ([The ADXL345 balance node](Nodes-adxl345.md)) | CS and SDO must be on the header: the node reads the sensor over SPI (Serial Peripheral Interface). | [Amazon.de (ad)](https://www.amazon.de/dp/B07XL8JS9V?tag=rcbench-21) |
 | Waveshare Core2350B | The IOmcu of the servo node, with 9 servo ports ([The servo node](Nodes.md#the-servo-node)) | The servo node also needs the ES3C28P display board above. | [Amazon.de (ad)](https://www.amazon.de/dp/B0FHHD3VRX?tag=rcbench-21) |
