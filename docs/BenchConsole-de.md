@@ -650,7 +650,7 @@ ESP32-C6](C6-de.md#bluetooth-le-über-den-esp32-c6)).
 
 Eine Zeile, die mit dem Wort `print` beginnt, bleibt auf dem Panel; die
 Frame-Task führt sie aus. Der Drucker ist der in SETUP unter `prn_ble`
-gekoppelte (`shared/ui/include/print_ctl.h`).
+gekoppelte (`shared/ui/include/label/print_ctl.h`).
 
 | Eingabe | Wirkung |
 | --- | --- |

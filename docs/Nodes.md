@@ -48,7 +48,7 @@ the project's notice.
 | the display node's splash and SETUP, the I2C SCAN, under the host suite | `firmware/node/main/node_setup.c`, `firmware/node/main/node_setup_view.c`, `firmware/node/main/node_scan.c` |
 | the words on the nodes' own screens, under the host suite | `shared/text/include/node_text.def`, `firmware/node/main/node_text.c` |
 | the node's own settings (NAME, INA228 ADDRESS, SHUNT) and RCNODE_T_CONFIG, the rules under the host suite | `firmware/node/main/node_store.c`, `firmware/node/main/node_set.c` |
-| the panel's side of the node's own settings, under the host suite | `shared/ui/node_cfg_link.c` |
+| the panel's side of the node's own settings, under the host suite | `shared/ui/wireless/node_cfg_link.c` |
 | the display node's display and touch | `firmware/nodecore/lcd/nc_lcd.c` and `ili9341.c` (through `firmware/node/main/node_lcd.c`), `firmware/nodecore/touch/nc_touch.c`, `firmware/node/main/node_disp.c` |
 | the values its screens show | `firmware/node/main/node_vals.c` |
 | the code the nodes and the Dial share: boards, display, touch, cell and latch, store, BLE base, role rules | [The node core](Nodes-core.md): `firmware/nodecore`, `shared/ncore` |
@@ -57,9 +57,9 @@ the project's notice.
 | the servo role: the UART link to the Core2350B, the pump, the console's `srv`, the frames to the panel | `firmware/node/main/node_srv_link.c`, `firmware/node/main/node_srv_stream.c`, `firmware/node/main/node_srv.c` |
 | the servo node's safety decisions and its poll, under the host suite | `firmware/node/main/node_srv_policy.c`, `firmware/node/main/node_srv_poll.c` |
 | the servo node's heartbeat and RUN pins | `firmware/node/main/node_srv_hb.c` |
-| the panel's central for the power node: scan, bind, INFO's check, the RUN marker, the SHUNT write, under the host suite | `shared/ui/pnode_ctl.c` |
-| the panel's readings, totals, peaks and dropout rule, under the host suite | `shared/ui/pnode_meter.c` |
-| SETUP > WIRELESS' POWER NODE entry | `shared/ui/wireless_pnode.c` |
+| the panel's central for the power node: scan, bind, INFO's check, the RUN marker, the SHUNT write, under the host suite | `shared/ui/wireless/pnode_ctl.c` |
+| the panel's readings, totals, peaks and dropout rule, under the host suite | `shared/ui/wireless/pnode_meter.c` |
+| SETUP > WIRELESS' POWER NODE entry | `shared/ui/wireless/wireless_pnode.c` |
 | the panel's `blec` task client and the control task's glue | `firmware/panel/main/panel_pnode.c` |
 
 ## The power node's parts

@@ -151,7 +151,7 @@ TIMING, BALANCE's blade count and SERVO's TRIM (signed, with a `+/-` key) as on 
 SERVO, MOTOR & ESC and the servo programmer; its OK sets the value through `settings_set()`,
 the call the `-` and `+` keys end in, and refuses a value outside the range, naming the
 range, or one the keys never reach, naming the reason in place of the range until the next
-key (`shared/ui/ui_setting_keypad.c`, `test_settings_keypad`, `test_esc_stick_panel_keypad`,
+key (`shared/ui/controls/ui_setting_keypad.c`, `test_settings_keypad`, `test_esc_stick_panel_keypad`,
 `test_servo_trim_keypad`, `test_keypad_sign`, `test_balance`; `test_setting_keypad_eq` types
 every one of the 149,555 values `-` and `+` reach and finds each stored bit for bit as
 stepped).
@@ -173,7 +173,7 @@ Load settings opens BACKUP: the files with date and panel version, HOLD 2s TO LO
 lines listed with line number, key and code. A panel that starts on the defaults offers the
 newest file over the menu. The file is text format 1, every schema setting and every string
 (the IMU, Dial and node bindings among them), without the Wi-Fi secrets
-(`shared/settings/settings_file.c`, `settings_backup.c`, `shared/ui/sbk_ctl.c`;
+(`shared/settings/settings_file.c`, `settings_backup.c`, `shared/ui/setup/sbk_ctl.c`;
 `test_settings_file`, `test_settings_backup`, `test_sbk_screen`: every setting and string
 round trip, format versions, refused lines, rotation, the offer's conditions, no card, a full
 card, the hold at 1999 and 2000ms). [Reference](docs/Screens.md#sd-card-the-settings-backup).
@@ -183,10 +183,10 @@ card, the hold at 1999 and 2000ms). [Reference](docs/Screens.md#sd-card-the-sett
 Built and tested against the fixture corpus; every report, `ATESTnnn.TXT` beside its CSV or
 without it, `LIMITnnn.TXT` and the `SERVOnnn.TXT` of 0.21.0 and older, is listed by its
 number after its run's CSV and opens in the text viewer FILES hosts, by the rule FILES
-labels a report by (`log_select_lists()` in `shared/ui/log_select.c`,
+labels a report by (`log_select_lists()` in `shared/ui/logs/log_select.c`,
 `test_logview_report`); FILES' OPEN on each in ROOT, USER and BENCH opens it in the same
 viewer, a CSV file there on LOGS' tab (`test_files_open`); the viewer
-(`shared/ui/text_view.c`) shows a file of up to 1MiB with the bench's words in colour,
+(`shared/ui/files/text_view.c`) shows a file of up to 1MiB with the bench's words in colour,
 SMALL, the page keys, the drag and the scroll bar at their ends, and refuses a file over
 1MiB, with a NUL byte in its first 4KiB or over 65,536 line ends (`test_files_view`); a row
 shows the name, cut at 60 characters, the date as FILES INFO writes it in the zone in force,
@@ -266,7 +266,7 @@ RENAME LOG on MOTOR & ESC gives the MOTOR log closed since power-on a label behi
 number, a FILES rename (`fm_logname_run()` in `shared/files/fm_logname.c`, `test_fm_logname`:
 a taken name, a log renamed elsewhere, the card pulled or swapped, ARMED, a log open, a full
 or write-protected card, a label too long or with a mark FAT refuses). The button and its
-keyboard (`shared/ui/motor_logname.c`, `test_motor_logname`): dimmed with its reason, the
+keyboard (`shared/ui/motor/motor_logname.c`, `test_motor_logname`): dimmed with its reason, the
 keyboard over ARM, closed by the home tag and by the bench leaving SAFE, one request per OK.
 The panel's record of the log and the rename on the logger task under the card's job lock
 (`firmware/panel/main/panel_log.c`, `panel_log_rename.c`) are not host-tested; not run on a
@@ -274,7 +274,7 @@ panel.
 
 ### File manager: FILES
 
-Built and tested on the host (`shared/ui/files_screen.c`, `files_draw.c`, `files_events.c`,
+Built and tested on the host (`shared/ui/files/files_screen.c`, `files_draw.c`, `files_events.c`,
 `shared/files/fm_req.c`; `test_fm_req`, `test_files_screen`, `test_files_ops`,
 `test_files_open`, `test_files_layout`, `test_files_rescan`): two panes over the SD card,
 COPY, MOVE, RENAME, DELETE (a run's CSV with its report), NEW folder and empty text file,
@@ -284,7 +284,7 @@ the logger writes refused by `fm_rules.c`; a copy stops before its next 16KiB ch
 CANCEL, ARMED or a run that starts logging. Opens from LOGS and from SETUP; OPEN hands a CSV
 file in LOGS' three folders to LOGS and opens a text file, a report among them, in the
 read-only text viewer. The name keyboard of RENAME, NEW and the screenshot popup edits at a
-cursor (`shared/ui/ui_textkey_cursor.c`; `test_textkey_cursor`, `test_files_ops`): `<-` and
+cursor (`shared/ui/controls/ui_textkey_cursor.c`; `test_textkey_cursor`, `test_files_ops`): `<-` and
 `->`, a tap in the field, typing and DEL at the cursor, a window of 48 characters that
 follows it, RENAME of a file starting before the last full stop.
 
@@ -302,7 +302,7 @@ host-tested; after each job the logger forgets its folders' numbering
 (`log_series_forget_all()` in `shared/logfile/log_take.c`, `test_log_take`), so its next
 take walks the folder; not run on a panel: the copy rate (logged on the console after each
 copy), the stack left on `cardjob` and the times of files the panel writes are not measured.
-The text editor (`shared/ui/text_view_keys.c`, the keyboard's editor mode in `ui_textkey.c`;
+The text editor (`shared/ui/files/text_view_keys.c`, the keyboard's editor mode in `ui_textkey.c`;
 `test_files_edit`, `test_files_save`, `test_textkey_editor`, `test_textkey_see`) types into
 a file of up to 1MiB and 65,536 line ends and saves it through `<name>.NEW`
 (`fm_job_save()`), SAVE shut while ARMED or a run is logged; a changed KST file loses its
@@ -415,9 +415,9 @@ bytes and past it (`test_wa_fetch_size`), the check and the download with their 
 scripted HTTP client (`shared/webaccess/wa_fetch.c`, `test_wa_fetch`), RELEASES' two
 channels and GitHub's request limit (`test_wa_fetch_channel`), a job's task that outlives
 the radio in a name lookup (`test_wa_fetch_task`), UPDATES, the reminder and the
-download's screen (`shared/ui/upd_screen.c`, `shared/ui/upd_remind.c`, `test_upd_screen`),
+download's screen (`shared/ui/update/upd_screen.c`, `shared/ui/update/upd_remind.c`, `test_upd_screen`),
 and SINGLE UPDATES, opened from OPTIONS: BACK, the home tag, leaving, one press at a time
-and the rows' rectangles (`shared/ui/upd_single.c`, `test_upd_single`). The panel side is
+and the rows' rectangles (`shared/ui/update/upd_single.c`, `test_upd_single`). The panel side is
 `wifi_access_fetch_*()` over esp_http_client in `firmware/panel/components/wifi_access/`.
 Not run on a panel or against GitHub: the API request of RELEASES on TESTING, the TLS
 (transport layer security) handshakes, the durations of the check and the download, and the
@@ -447,11 +447,11 @@ and every frame over a simulated bench (`ui_band_key()`, `test_frame_work`).
 
 ### Screen guide
 
-Built and tested on the host (`shared/ui/ui_help.c`, the router's guide in `ui_router.c`;
+Built and tested on the host (`shared/ui/frame/ui_help.c`, the router's guide in `ui_router.c`;
 `test_help_router`, `test_help_pages`): "?" in the band opens numbered marks and a dock with
 up to 5 controls a page, 3 rows each. The menu has 4 pages. SERVO has 12 pages over its
-tasks and OPTIONS' pages with 47 items (`shared/ui/servo_guide.c`), SUPPLY 3 with 12 items
-on LIVE and the settings list's 2 with 7 (`shared/ui/supply_guide.c`, `ui_setlist.c`);
+tasks and OPTIONS' pages with 47 items (`shared/ui/servo/servo_guide.c`), SUPPLY 3 with 12 items
+on LIVE and the settings list's 2 with 7 (`shared/ui/supply/supply_guide.c`, `ui_setlist.c`);
 `test_help_guides` holds them. KST and HITEC add their session's pages before the READY
 card's: the SERVO tab's two with 5 items each and a tab of values' one with 2 to 4
 (`servo_guide.c`; `test_help_guides`, `test_kst_panel_screen`, `test_hitec_panel_move`).
@@ -463,16 +463,16 @@ LOGS and FILES have 20 pages over 11 states (`help_outputs.c`, `help_setup.c`, `
 WI-FI has 3 pages with the radio off and 1 or 2 with it on, UPDATES 2, its OPTIONS
 list's 2, SINGLE UPDATES 2 and the wireless devices' page 1 (`help_wifi.c`, `help_upd.c`; `test_help_net`). MOTOR & ESC has 2 pages on LIVE
 and 2 on PROGRAM's list with 9 items each, and the OPTIONS
-list's 2 (`shared/ui/motor_guide.c`; `test_help_motor`); none unless the bench is SAFE, as
+list's 2 (`shared/ui/motor/motor_guide.c`; `test_help_motor`); none unless the bench is SAFE, as
 either dock covers part of DISARM. ESC STICK has 2 pages on its list and 2 on a profile, the
-note that says why RUN does not start among them (`shared/ui/esc_stick_guide.c`;
+note that says why RUN does not start among them (`shared/ui/prog_esc/esc_stick_guide.c`;
 `test_help_stick`); none while a run is under way or its result shows. The other screens have
 none yet. PREV and NEXT stand in the band, in the home tag's place, the
 same on every page.
 
 ### Screenshot
 
-Built and tested on the host (`shared/ui/ui_shot.c`, `shot_gate.c`, `shot_hold.c`,
+Built and tested on the host (`shared/ui/frame/ui_shot.c`, `shot_gate.c`, `shot_hold.c`,
 `shared/files/png_enc.c`, `shot_file.c`; `test_shot`, `test_shot_popup`, `test_shot_file`,
 `test_png_enc`, `png_enc_check` decodes with Python's zlib);
 `firmware/panel/main/panel_shot.c` not host-tested. A 1000ms hold on the band's empty part
@@ -496,7 +496,7 @@ in CI.
 
 ### Dim after
 
-Built and tested on the host (`shared/ui/screen_dim.c`; `test_screen_dim`):
+Built and tested on the host (`shared/ui/frame/screen_dim.c`; `test_screen_dim`):
 SETUP > PANEL's Dim after drops the backlight's PWM duty from 100% to 20% after 5 to
 60min without a touch event, only while the screenshot gate finds the bench idle; a
 frame that does not finds it lit at once. A line on its way to the card's fault log, which
@@ -523,9 +523,9 @@ SAFE, the slider, its `-1` and `+1` steps and the rotary knob are refused and th
 (OFF, ARMING, LIVE, LEAVING) from `ui_value_gate.h` (`test_motor_arm`, `test_value_state`;
 host suite only).
 
-MOTOR & ESC and SUPPLY end in the common footer (`shared/ui/ui_footer.c`): the screen's name
+MOTOR & ESC and SUPPLY end in the common footer (`shared/ui/controls/ui_footer.c`): the screen's name
 with what it drives, the 2s hold, and OPTIONS, which opens the settings list
-(`shared/ui/ui_setlist.c`, SETUP's category list as a widget) only while the screen drives
+(`shared/ui/controls/ui_setlist.c`, SETUP's category list as a widget) only while the screen drives
 nothing; the list closes when its screen goes live. SETUP draws its own list through the same
 widget (`test_footer`, `test_setlist`, `test_motor_workbench`, `test_supply_pdmini`; host
 suite only).
@@ -675,7 +675,7 @@ sample, and WI-FI repaints nothing for an idle second inside the minute it shows
 and Hitec sessions count a PD mini reading as their state line writes it
 (`test_repaint_parts`: both buffers pixel for pixel the same as frames drawn whole).
 
-RUDDER (`shared/ui/servo_rudder_panel.c`, `shared/servo/servo_rudder.c`) shows the angle
+RUDDER (`shared/ui/servo_run/servo_rudder_panel.c`, `shared/servo/servo_rudder.c`) shows the angle
 source's angle, the AS5600's or the IMU's, as a control surface's deflection from ZERO in
 0.1°, with LENGTH (0 or 10 to 500mm, `rud_len_mm`) the trailing edge's travel L x sin in
 0.1mm, the largest deflection each side until ZERO or RESET MAX, and drives 1000us, CENTER
@@ -686,14 +686,14 @@ and +10us step the pulse 10us while ARMED, repeating while held at the programme
 held to TRAVEL and the pulse range (`test_servo_rudder_steps`; host suite only). Its
 side view draws the surface at the deflection shown, -90 to +90° with a fixed flap of 62px,
 beyond that at ±90°, dim on the neutral line without a reading, with the MAX and, in AUTO's
-box, the targets dashed (`shared/ui/servo_rudder_flap.c`; `test_servo_rudder_flap`,
+box, the targets dashed (`shared/ui/servo_run/servo_rudder_flap.c`; `test_servo_rudder_flap`,
 `test_rudder_flap_view`; host suite only).
 
 ANGLE SOURCE sets where the servo test, the LIMIT RUN and the run log take the angle from,
 the AS5600, or the IMU or the angle node in AS5600 counts from count 0
 (`shared/servo/servo_angle.c`, `test_servo_angle`, `test_servo_source_angle`,
 `test_servo_source_node`). RUDDER AUTO
-(`shared/servo/servo_rudder_auto.c`, `shared/ui/servo_rudder_auto_run.c`) programs a KST
+(`shared/servo/servo_rudder_auto.c`, `shared/ui/servo_run/servo_rudder_auto_run.c`) programs a KST
 or Chaservo servo's LEFT ANGLE and RIGHT ANGLE on the programming port until 1000us and
 2000us reach the target deflection within TOLERANCE on the angle source: the pulse range
 written to MARGIN's in the read session, 1000us - 5us x MARGIN to 2000us + 5us x MARGIN on the
@@ -720,20 +720,20 @@ of their final value 6.5s to 10.4s after the surface arrives, where the 500ms st
 alone took them 0.8° to 2.7° off (`test_servo_rauto_settle`). Every end is approached from
 PULSE CENTER, the verify pass's center from 2000us. A run that wrote verifies 1000us, 2000us and PULSE
 CENTER once more and fails on one outside the tolerance (`test_servo_rauto_verify`).
-Its READY card (`shared/ui/servo_rudder_auto_ready.c`, `shared/ui/servo_ready.c`) gives
+Its READY card (`shared/ui/servo_run/servo_rudder_auto_ready.c`, `shared/ui/servo_run/servo_ready.c`) gives
 each check of the start gate one row, and the footer's HOLD 2s: ARM + START runs
 `shared/servo/servo_start_seq.c`: PORT PWM, PROG 5V or the PD mini, the read-back within
 1000ms, ARM, ARMED within 500ms, the run; a failed step names itself in the alert band
 and switches every output off (`test_servo_start_seq`, `test_servo_ready`,
 `test_servo_rauto_seq`, `test_prog5v_servo`; host suite only).
-LIMIT RUN has the same READY card from `shared/ui/servo_limit_ready.c`, ten rows, nine from
+LIMIT RUN has the same READY card from `shared/ui/servo_run/servo_limit_ready.c`, ten rows, nine from
 `lim_blocked()`'s checks and ANGLE, which names the angle source and refuses nothing, and the same hold; the run ends SAFE, the PROG 5V kept
 (`test_servo_limrun_ready`, `test_servo_limrun_seq`; host suite only).
 LIVE, SWEEP and RUDDER show READY rows in the output card's place (PORT, SUPPLY, ARM; ZERO
 on LIVE, ANGLE and ZERO on RUDDER), and their ARM runs the same steps where PORT PWM, PROG 5V or the PD
 mini reads off: never the PD mini past 6.0V or beside a rail an INA3221 reads at 3.0V or
 more, DISARM and a failed step all off, PROG 5V kept between SERVO screens
-(`shared/ui/servo_drive_ready.c`, `test_servo_drive_ready`; host suite only).
+(`shared/ui/servo_run/servo_drive_ready.c`, `test_servo_drive_ready`; host suite only).
 LIVE's ZERO sets the zero MEASURED reads from, ARMED or SAFE with a reading on show: ENC
 CENTER from the AS5600's count, saved, or the IMU's own ZERO; LIVE's OPTIONS list holds ENC
 CENTER under the profile (`test_servo_live_zero`, `test_servo_lists_rows`; host suite only).
@@ -755,7 +755,7 @@ LIVE's OPTIONS, LIMIT RUN's and RUDDER AUTO's RANGE rows and TEST's OUTPUT row o
 servo profile in place on a SAFE bench; TEST's RANGE row opens TEST's list on Range, which
 SWEEP shares, as Dwell time; TEST's list holds DUT name and Report, LIMIT RUN's and RUDDER
 AUTO's DUT name and User logs; TEST's READY card switches User logs on its LOG row, refused
-under a run (`shared/ui/servo_lists.c`, `test_servo_settings_rows`; host suite only).
+under a run (`shared/ui/servo/servo_lists.c`, `test_servo_settings_rows`; host suite only).
 A bench that goes live under the profile a function opened closes it with its keypad,
 choice list and warning, nothing in them taken, and an OK, pick or hold completed in that
 frame is refused; LIMIT RUN's CURRENT keypad closes with its list; the hub's profile takes
@@ -763,15 +763,15 @@ an OK on an armed bench (`test_servo_profile_live`; host suite only).
 RUDDER's and RUDDER AUTO's ANGLE rows open the ANGLE SOURCE list on a SAFE bench: the
 AS5600, the IMUs of the last scan, NO IMU FOUND and SEARCH FOR IMU, which switches the IMU
 on and scans once Bluetooth LE runs; a pick sets the source and binds an IMU
-(`shared/ui/servo_angle_pick.c`, `test_servo_angle_pick`; host suite only).
+(`shared/ui/servo_run/servo_angle_pick.c`, `test_servo_angle_pick`; host suite only).
 
 AUTO and the LIMIT RUN program a Hitec servo through the Hitec programmer's run seam when
 the screen's own SERVO reads HITEC D SERIES or HITEC CLASSIC (KST/CHASERVO goes to the KST
 programmer), LEFT END and RIGHT END in
 counts from 0xC2 on a D series servo and the raw cells 0x14 and 0x13 on a classic one. Each
 screen's SERVO is a saved setting of its own, picked on its READY card or list and written
-by nothing else (`shared/ui/servo_pick.c`, `test_servo_family_pick`;
-`shared/ui/servo_limit_seam.c`, `shared/servo/servo_limrun_family.c`;
+by nothing else (`shared/ui/servo/servo_pick.c`, `test_servo_family_pick`;
+`shared/ui/servo_run/servo_limit_seam.c`, `shared/servo/servo_limrun_family.c`;
 `test_servo_limrun_hitec` on the core, `test_servo_limit_hitec`, `test_servo_limit_hitec_stop` and
 `test_servo_rauto_hitec`
 through the screen and the Hitec programmer on the modelled D485HW and HS-5645MG; host suite
@@ -853,7 +853,7 @@ raise and no ARM after it without a new hold; `test_plane_batch_node_off` does s
 
 ### One interface over the servo runs
 
-`shared/ui/include/servo_run.h` starts, watches and ends RUDDER AUTO, LIMIT RUN, TEST and
+`shared/ui/include/servo_run/servo_run.h` starts, watches and ends RUDDER AUTO, LIMIT RUN, TEST and
 CENTER for a caller with or without a SERVO screen. The SERVO screens' holds and STOP presses go through
 it; no caller without a SERVO screen exists yet.
 
@@ -866,7 +866,7 @@ it; no caller without a SERVO screen exists yet.
   without the brown-out walk, or the steps as set. On a servo node port TEST takes MOVE and
   SAG LIMIT, no angle source and no profile, and files in the servo's folder.
 - `servo_run_blocked()` gives every reason that keeps the start back with its READY row, up
-  to 22, and the warning of a TEST with the angle node as the source, from the same checks as the card and the hold (`shared/ui/servo_run_gate.c`).
+  to 22, and the warning of a TEST with the angle node as the source, from the same checks as the card and the hold (`shared/ui/servo_run/servo_run_gate.c`).
 - A start needs a 2s hold begun by `servo_run_press()` on the configuration in force, the
   finger still on it, once. A step past 6.0V needs it on a control that names HV servos.
 - RUDDER AUTO and LIMIT RUN can wait for an answer after a first move of 100us at most, and
@@ -943,11 +943,11 @@ The screen and the placement guides are built. The balance node's firmware is bu
 (`firmware/node`, `node_bal.c`); no node has run on hardware.
 
 Built and host-tested: the panel's side of the balance node. Its client on the Bluetooth
-LE hub (`shared/ui/bal_ctl.c`, `test_bal_ctl`, against a scripted host stack and node):
+LE hub (`shared/ui/wireless/bal_ctl.c`, `test_bal_ctl`, against a scripted host stack and node):
 the scan by the balance role in the manufacturer data, INFO checked, the battery from the
 STATUS on STREAM, a scan refused while ARMED and stopped at ARM, the no-index rpm after 2 reports without an edge, CONTROL writes
-250ms apart at the least. Its readings, runs and solution (`shared/ui/nb_core.c`, pure C
-with no panel header, and the panel's texts and instance in `shared/ui/node_balance.c`;
+250ms apart at the least. Its readings, runs and solution (`shared/ui/wireless/nb_core.c`, pure C
+with no panel header, and the panel's texts and instance in `shared/ui/wireless/node_balance.c`;
 `test_node_balance`, and the ctest `nb_core`, which builds `nb_core.c` alone): the stale rule at 999ms and 1000ms, the quality word's order, a run
 of 8 reports and its failures, and both methods end to end through the report's decode
 against known imbalances (within 0.01g and 1°). SETUP > WIRELESS's BALANCE NODE entry
@@ -1371,7 +1371,7 @@ written and read back through the LOGS reader). A SERVO or MOTOR run with a serv
 target adds the node's columns before `source`: `node window` and per node port its mean
 current, highest current and mean voltage, one row per node window, the stream at 20 packets
 a second during the run so a step of 2 marks a missing window (`shared/bench/log_node.c`,
-`shared/ui/srv_win_log.c`, `test_log_node_cols`; [the columns](docs/Screens.md#servo-node-columns-in-a-run-file)).
+`shared/ui/node_link/srv_win_log.c`, `test_log_node_cols`; [the columns](docs/Screens.md#servo-node-columns-in-a-run-file)).
 SETUP > SENSORS sets up to four INA3221
 parts at 0x40 to 0x43: per part FITTED, per channel its shunt (0 off, 5.0 to 1000.0mΩ) and
 what it watches (NONE, an output OUT 1 to OUT 8, one of the four programming ports, SUPPLY),
@@ -1511,12 +1511,12 @@ and the scan list (`test_bleuart_adv`), connect, discovery, subscribe, the 6DAA 
 write path, the retries and every timeout (`test_bleuart`, `test_bleuart_link` against
 `test/host/ble_sim.h` and the owner's capture of the sensor's notifications). The reading
 (`shared/bench/imu.c`, `test_imu`), the sensor's side: its commands, the calibration and the
-gaps (`shared/ui/imu_sensor.c`, `test_imu_sensor` without a radio), the BLE link
-(`shared/ui/imu_ble.c`), the controller that joins the two (`shared/ui/imu_ctl.c`,
+gaps (`shared/ui/wireless/imu_sensor.c`, `test_imu_sensor` without a radio), the BLE link
+(`shared/ui/wireless/imu_ble.c`), the controller that joins the two (`shared/ui/wireless/imu_ctl.c`,
 `test_imu_ctl` against `ble_sim.h`), SETUP > WIRELESS > IMU with its scan and bind through
 SEARCH, its live rows, ZERO, CLEAR ZERO and CALIBRATE's 2s hold on a hold row of the
-settings list (`shared/ui/imu_view.c`, `shared/ui/wireless_imu.c`,
-`shared/ui/ui_setlist_hold.c`; `test_wireless_imu`, `test_imu_pane`); SETUP has no IMU tile and the IMU's side of the panel's `blec` task
+settings list (`shared/ui/wireless/imu_view.c`, `shared/ui/wireless/wireless_imu.c`,
+`shared/ui/controls/ui_setlist_hold.c`; `test_wireless_imu`, `test_imu_pane`); SETUP has no IMU tile and the IMU's side of the panel's `blec` task
 (`firmware/panel/main/panel_imu.c`, `panel_blec.c`), which runs it through the hub of
 `protocols/bleuart` (`test_bleuart_hub`). The angle's low-pass, IMU filter, its seed, its wrap
 at ±180° and the still time that waits for it, kept per axis (`test_imu`, `test_imu_filter`),
@@ -1655,25 +1655,25 @@ glass, the click per detent, the GC9A01 display with the faces and its
 dirty-rectangle flush, the NimBLE peripheral with its bound panel, and the
 USB console with the test build's hooks ([The M5Stack Dial](docs/Dial.md)).
 Built and host-tested, not run with a Dial: the panel's side. The controller
-on the panel's Bluetooth LE hub (`shared/ui/dial_ctl.c`, `test_dial_ctl`
+on the panel's Bluetooth LE hub (`shared/ui/wireless/dial_ctl.c`, `test_dial_ctl`
 against a scripted host stack and Dial: the link, INFO's protocol, the loss
 at 999ms and 1,000ms, no loss without an EVENT or while SAFE, the scan
 refused while ARMED, the bind, a reconnect that moves nothing, held buttons
 that hand on nothing), the stream of the screen model with its rates and
-SCALE (`shared/ui/dial_stream.c`, `test_dial_stream`), the frame's paths
-into MOTOR & ESC and SERVO LIVE (`shared/ui/dial_panel.c`, `test_dial_motor`,
+SCALE (`shared/ui/wireless/dial_stream.c`, `test_dial_stream`), the frame's paths
+into MOTOR & ESC and SERVO LIVE (`shared/ui/wireless/dial_panel.c`, `test_dial_motor`,
 `test_dial_servo`: a 10s Dial press on ARM's place arms nothing, turns while
 SAFE move nothing, PRESS and HOLD; `test_servo_dial_runs`: the HOLD ends
 RUDDER AUTO and a limit run in each phase, the phases that hold the bench
 SAFE included, and takes back an ARM on its way), SETUP > WIRELESS > DIAL
-(`shared/ui/wireless_pane.c`, `test_wireless_pane`; `test_dial_bind` from
+(`shared/ui/wireless/wireless_pane.c`, `test_wireless_pane`; `test_dial_bind` from
 the tap on SCAN FOR DIAL and BOUND DIAL, SEARCH's found list, its bind
 question and SCAN AGAIN, through a model of the frame and `blec` glue, the
 controller and the hub
 to the link UP, with an IMU and a power node bound to absent peers: the
 pick's connect at most 5061ms after the tap; `test_wireless_pnode`,
 `test_wireless_bal` the nodes' rows alike; SEARCH, the screen the scan
-and bound rows of all three open, `shared/ui/wl_search.c`,
+and bound rows of all three open, `shared/ui/wireless/wl_search.c`,
 `wl_search_draw.c`, `test_wl_search`: each row opens it and the home tag
 returns to the entry, the state line in each state, the found rows and
 the bind question drawn where their taps land, BIND and CANCEL, a scan
@@ -1682,7 +1682,7 @@ after the list changed between the tap and BIND or under the finger, and
 40 view updates that keep the question and a held press), and the `blec` task's
 and the control task's side (`firmware/panel/main/panel_dial.c`,
 `panel_supply.c`). Built and host-tested, not run with a Dial: navigation
-and SET (`shared/ui/ui_focus.c`, `ui_focus_list.c`, `ui_focus_screens.c`,
+and SET (`shared/ui/frame/ui_focus.c`, `ui_focus_list.c`, `ui_focus_screens.c`,
 `test_dial_nav`, `test_dial_nav_hold`: the focus moves and wraps on the
 menu, SETUP, SERVO's tiles and OUTPUTS' board view; a SELECT opens what a
 tap opens; a SELECT on CLEAR ALL completes no hold; a number kept and
@@ -1699,8 +1699,8 @@ measured.
 
 Built and host-tested, not run with a node: the panel's side of the power
 node ([docs/Nodes.md](docs/Nodes.md), "The panel"). The controller on the
-panel's Bluetooth LE hub, owner 2 (`shared/ui/pnode_ctl.c`, the power
-role's handler on the rcnode central `shared/ui/rnode_ctl.c` that the
+panel's Bluetooth LE hub, owner 2 (`shared/ui/wireless/pnode_ctl.c`, the power
+role's handler on the rcnode central `shared/ui/wireless/rnode_ctl.c` that the
 balance node's controller runs on as well, `test_rnode_ctl` with a third
 handler; `test_pnode_ctl` against a scripted host stack and node: the profile's
 UUIDs, INFO's protocol, role and INA228 set-up, UP, STALE after 300ms and
@@ -1710,7 +1710,7 @@ balance nodes not, the bind, the RUN marker at the switch to ARMED, after a
 drop within the run and after a node restart under another tag; the LANG
 write once a link and once a language change, after a RUN write owed, and
 a node that refuses it keeping its link). The readings
-(`shared/ui/pnode_meter.c`, `test_pnode_meter`: the mean of the windows
+(`shared/ui/wireless/pnode_meter.c`, `test_pnode_meter`: the mean of the windows
 since the last read, stale after 300ms, a clipped window at the full scale
 of INFO's range and shunt, the run's peaks with the node's RUN extremes
 under its tag, the totals as differences of the 40-bit accumulators with
@@ -1720,7 +1720,7 @@ dropout rule of `servo_gap.h` at 299ms, 300ms and 301ms and a second gap
 the totals baseline at 500ms and 501ms, and the ARM refusal with the node
 OFF or without a reading in the last 100ms). SETUP > WIRELESS > POWER NODE with
 INA228 SOURCE, which keeps its value while ARMED and says so on the band
-at a press (`shared/ui/wireless_pnode.c`, `test_wireless_pnode`;
+at a press (`shared/ui/wireless/wireless_pnode.c`, `test_wireless_pnode`;
 `test_pnode_bind` from the tap on SCAN FOR NODE and BOUND NODE through
 SEARCH and a model of the frame and `blec` glue to the controller and a
 node: SEARCH's seconds left counted by the controller, a bind or
@@ -1997,7 +1997,7 @@ batch; a 100ms gap begun again, its reason shown 1s.
 
 Built and host-tested, has not run on hardware: ANGLE SOURCE NODE. Each
 frame of the bound angle node goes into an IMU model of the node's own
-(`shared/ui/ang_node.c`, `test_ang_source`: X as roll and Y as pitch,
+(`shared/ui/wireless/ang_node.c`, `test_ang_source`: X as roll and Y as pitch,
 yaw 0.0; the reading, still time and rate equal to a model fed the same
 angles through `imu_feed_angles()`; stale at 300ms with the gap timed at
 the stale point; the zero the frame's angles, across the ±180° wrap, its
@@ -2053,7 +2053,7 @@ page with the DIAL FIRMWARE, POWER NODE FIRMWARE and BALANCE NODE FIRMWARE
 rows: the entry opening the page, BACK and the home tag closing it, each
 row's hold at 1,999ms and 2,000ms, its reasons, its hints and its
 progress, the node rows' HOLD BOOT 1s ON THE NODE, one press at a time
-(`shared/ui/upd_dev.c`, `test_upd_dev`, the page's guide in
+(`shared/ui/update/upd_dev.c`, `test_upd_dev`, the page's guide in
 `test_help_net`); the gate naming the device it started
 (`test_devupd`), the 30s progress limit at 29.9s and 30.1s against a
 device that answers the gap mark at one offset, an abort in every phase
@@ -2067,7 +2067,7 @@ state, the current step as the lowest that blocks or the one whose update
 runs, a newer panel release making PANEL current again, ABSENT waiting
 only in a run, a bound device OFF on WIRELESS or ON while Bluetooth LE
 cannot link it never waiting, SKIP and a failed attempt
-(`shared/ui/upd_wizard.c`, `test_upd_wizard`, `test_upd_wizard_map`), fed
+(`shared/ui/update/upd_wizard.c`, `test_upd_wizard`, `test_upd_wizard_map`), fed
 `bound` apart from connected and Bluetooth LE's state by `panel_devupd.c`;
 the refusal of the supply's ON, PROG 5V's ON and a programmer's start under
 each update and the alert that names it (`fw_upd_refuses()`,
@@ -2083,7 +2083,7 @@ on the hold's face; a failed attempt on the card with the hold live; a
 failed or stopped download blocking nothing; the last card naming the
 steps not connected, without firmware and skipped; STOP and ARMED during
 each step; a second finger; every state inside its canvas in both
-languages (`shared/ui/upd_wiz_view.c`, `shared/ui/upd_wiz_card.c`,
+languages (`shared/ui/update/upd_wiz_view.c`, `shared/ui/update/upd_wiz_card.c`,
 `test_upd_wiz_view`); and each node client's hand-over and take-back: the
 update's hold ends the link with no STALE or LOST at any ms, keeps it
 ended through SETUP's values for 30s, takes no packet, and the take-back
@@ -2483,7 +2483,7 @@ against the same model with a servo that enters programming from a power-up only
 ports](docs/Link.md#the-programming-ports), [the protocol on a port](docs/LinkKST.md), [what
 a bench has to measure](protocols/kst/README.md#what-is-measured-and-what-is-not).
 
-The programmers' common frame (`shared/ui/include/sprog.h`, `shared/ui/sprog.c`,
+The programmers' common frame (`shared/ui/include/prog_servo/sprog.h`, `shared/ui/prog_servo/sprog.c`,
 `sprog_draw.c`, `sprog_page.c`): one page shape (tabs, a row grid of 5 lines at a 56px pitch,
 the SERVO head, notes with a pager, the bottom line), the presses (tap, 2s hold due on the
 next tick, STOP on the press from any contact, step keys with repeat), the keypad, the
@@ -2508,7 +2508,7 @@ against a servo model; the live loop's core (`protocols/hitec/hitec_live.c`: tar
 reach, slew, the judges of a pass, FIND STOP) is host-tested and drives MOVE SERVO; the
 panel's link half (`shared/bench/hitec_link.c`), which runs a session's steps on page 0x34,
 is host-tested against the page; the SERVO screen's Hitec programmer
-(`shared/bench/hitec_prog.c`, `shared/ui/hitec_panel*.c`,
+(`shared/bench/hitec_prog.c`, `shared/ui/prog_servo/hitec_panel*.c`,
 `firmware/panel/main/panel_hitec.c`) connects, enters, reads both series, edits, writes with
 a record of the values before each write (`shared/bench/hitec_prog_write.c`,
 `shared/bench/hitec_card.c`, `firmware/panel/main/hitec_record.c`), saves the session's
@@ -2534,12 +2534,12 @@ to it), by precharge and sample with no pull-up: the decoder host-tested, the re
 measured on one D485HW with the bench reader it is built from: [the
 page](docs/LinkHitec.md), [the
 receiver](protocols/hitec/README.md#receive-by-precharge-and-sample). A run's writes on a
-Hitec servo (`shared/bench/hitec_prog_run.c`, `shared/ui/hitec_panel_run.c`: LEFT END and
+Hitec servo (`shared/bench/hitec_prog_run.c`, `shared/ui/prog_servo/hitec_panel_run.c`: LEFT END and
 RIGHT END in travel units, the run's 2s start hold as the consent, the backup file before
 the run's first write) are host-tested against the same page and servo model
 (`test_hitec_prog_run`, `test_hitec_panel_run`) and used by LIMIT RUN and RUDDER AUTO
 through `servo_limit_seam.c`: [Runs](docs/HitecProgrammer.md#runs). MOVE SERVO on the D
-series TRAVEL tab (`shared/bench/hitec_move.c`, `shared/ui/hitec_panel_move.c`: the horn
+series TRAVEL tab (`shared/bench/hitec_move.c`, `shared/ui/prog_servo/hitec_panel_move.c`: the horn
 moved to the position edited while SAFE, `-`/`+` keys, the judges, the end with the servo's
 restart and a compare, every hard end an error) is host-tested against the page and a servo
 model whose horn follows its target (`test_hitec_move`, `test_hitec_panel_move`); its
@@ -2551,10 +2551,10 @@ nothing written) is host-tested against the same model with a horn held at a blo
 ### Servo label
 
 The label of a servo id for a Supvan T50M Pro label printer is built and host-tested; the
-debug console prints it, no screen does yet. `shared/ui/label_bitmap.c` holds the printer's column-major bitmap,
+debug console prints it, no screen does yet. `shared/ui/label/label_bitmap.c` holds the printer's column-major bitmap,
 48 bytes a column, least significant bit first; reading (0, 0) on a 40x30mm roll is column 0,
 head row 351, and (319, 223) is column 223, head row 32 (`test_label_bitmap`).
-`shared/ui/label_layout.c` places the QR (Quick Response) code from the vendored qrcodegen
+`shared/ui/label/label_layout.c` places the QR (Quick Response) code from the vendored qrcodegen
 1.8.0 (`third_party/qrcodegen`) at level M, versions 1 to 3, quiet zone 2 modules, beside or
 over the prefix, the serial and DUT NAME, for rolls of 15 to 48mm by 20 to 100mm
 (`test_label_layout`). Where the height drops a DUT NAME line, the id is joined in one line over DUT NAME in
@@ -2565,7 +2565,7 @@ suite compares 11 labels with `test/host/fixtures/label/`, and `test/tools/test_
 decodes their codes with OpenCV or zbarimg. Print quality and a scan of a printed label are
 not measured.
 
-`shared/ui/print_ctl.c` is the printer's Bluetooth LE client on the `blec` task
+`shared/ui/label/print_ctl.c` is the printer's Bluetooth LE client on the `blec` task
 (`firmware/panel/main/panel_print.c`): the bound address, a link made for a request and ended
 30s after the last answer, a QUERY for the roll, the layout and one print buffer encoded each
 5ms poll in one heap block, the PRINT job and the counter's verdict, 23 errors with EN and DE
@@ -2578,8 +2578,8 @@ on the station are step H1: the first link of a session took 4.94s, later ones 0
 0.8s, the MTU was 240, the build 37ms to 42ms, a 40x30mm label 4.2s to 6.7s from the request
 to its verdict, and an IMU at 100Hz with the Dial linked lost no frame during a job.
 
-The screens' side of printing is `shared/ui/print_req.c` (the requests and the view the frame
-task reads) and `shared/ui/wireless_printer.c`: SETUP > WIRELESS > PRINTER with 8 rows, SEARCH
+The screens' side of printing is `shared/ui/label/print_req.c` (the requests and the view the frame
+task reads) and `shared/ui/label/wireless_printer.c`: SETUP > WIRELESS > PRINTER with 8 rows, SEARCH
 fed by the controller's scan (`PRINT_REQ_SCAN`: public addresses `A4:93:40`, 10s, refused while
 ARMED, while a job, a scan or a device update runs, waiting up to 10s for Bluetooth LE), the
 bind into `prn_ble` and `prn_name`, and the frame-task tick that marks a printed servo and puts a
@@ -2615,7 +2615,7 @@ describes the ORGSTA S001 from the station's decode of 2026-12-02;
 labels take the narrow layout (`test_label_narrow`): the code at 3 dots a
 module. No S001 label has printed from the panel yet, and the reading of
 3-dot codes by a phone or scanner is a station check.
-`shared/ui/prn_ble.c` builds a `protocols/bleuart` profile from a spec
+`shared/ui/label/prn_ble.c` builds a `protocols/bleuart` profile from a spec
 (`prn_profile_of()`) and lists a scan's devices by `prn_match()` over
 several specs (`prn_ble_match()`), each with its spec's index and score
 (`test_prn_ble`). The central writes up to 244B without response as
@@ -2623,7 +2623,7 @@ several specs (`prn_ble_match()`), each with its spec's index and score
 for up to 1,000ms (`test_bleuart_ext`); a service in the Bluetooth base is
 searched in 16 bits (`test_bleuart_profile`).
 The panel reads up to 16 card files of `BENCH/PRINTER/CONF` beside the
-built-in file into an index (`shared/ui/prn_index.c`): each file's id,
+built-in file into an index (`shared/ui/label/prn_index.c`): each file's id,
 name, version and match lines, or its code and line; the 17th file on is
 counted (E31), an unreadable one is E32. One file drives the printer of an
 id: a card file of a higher version than the built-in's, else the
@@ -3076,7 +3076,7 @@ between OPEN and ENTER, a command never carried out taken back at 2000ms; a draf
 read refused on the panel and, sent past it, by the page as `STALE` with no frame to the ESC, and a
 loaded draft ended by the next read.
 `test_rio_esc` and `test_rio_esc_yge` run the ESC wire and YGE pages of a servo node's IOmcu
-through the page tunnel model (`test/host/rio_esc_rig.h`, `shared/ui/rio_esc.c`): the target
+through the page tunnel model (`test/host/rio_esc_rig.h`, `shared/ui/node_link/rio_esc.c`): the target
 of `NODE S<k>`, each gate of OPEN, a read and a block write, a tunnel failure in a session as
 an error followed by the page's STOP, the link's loss, `TORN`, a pin not given back and the
 32-bit clock's wrap. `test_esc_wire_node` and `test_yge_panel_node` run the PORT rows' node
@@ -3084,7 +3084,7 @@ entries and CONNECT's refusals on a node port.
 `test_yge_card` runs the card's side (`shared/bench/yge_card.c`): the backup saved as
 `YGE001-5712`, a list in pages of 12, a load at and past 4620B, each refusal of the card.
 `test_yge_panel`, `test_yge_panel_write`, `test_yge_panel_stages` and `test_yge_panel_screens`
-run the screens (`shared/ui/yge_panel*.c`, `test/host/yge_panel_rig.h`) on that bench: CONNECT
+run the screens (`shared/ui/prog_esc/yge_panel*.c`, `test/host/yge_panel_rig.h`) on that bench: CONNECT
 and WRITE released at 1999ms with nothing sent and held to 2000ms; WRITE greyed with no change,
 the backup before the first write, no card keeping RAM, a card silent 10000ms sending no write;
 a choice listing only its writable values and the keypad refusing outside them; the CHECK line;
@@ -3169,7 +3169,7 @@ refuses, a RELEASE the page refuses, a link back after a loss, a command unanswe
 on the loopback the session's failures, a CLEAR refused UNSAFE or entering again, and a port
 closed or taken under it.
 
-`test_hitec_panel` runs its overlay (`shared/ui/hitec_panel*.c`): SERIES kept in the
+`test_hitec_panel` runs its overlay (`shared/ui/prog_servo/hitec_panel*.c`): SERIES kept in the
 settings, a change of series dropping the other series' read, the rows a read fills, the
 PORT row in every state, LEAVE and RELEASE PORT by their 2s holds, the supply's lock, a
 card pulled under WRITE's hold on the tab and in the footer, which writes nothing until

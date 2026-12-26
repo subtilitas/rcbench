@@ -1,6 +1,6 @@
 /*
  * The programming ports on the screens (protocol 4.26): the view the
- * control task hands them (shared/ui/port_view.c), the OUTPUTS PROG PORT
+ * control task hands them (shared/ui/outputs/port_view.c), the OUTPUTS PROG PORT
  * entry (outputs_port_entry.c) and the board view with a port picked
  * (picker_port.c).
  *

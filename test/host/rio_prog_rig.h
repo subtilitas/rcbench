@@ -1,6 +1,6 @@
 /*
  * The bench the rio_prog suites run on: the servo programmers' node half
- * (shared/ui/rio_prog.c) over the remote IOmcu context (shared/ui/rio.c),
+ * (shared/ui/node_link/rio_prog.c) over the remote IOmcu context (shared/ui/node_link/rio.c),
  * whose tunnel is a model that runs each frame on the node IOmcu's link
  * dispatch (shared/link/link_dev.c) as the node runs it on its UART: in
  * order, to the first NACK, each job costing g_cost ms of the far end's

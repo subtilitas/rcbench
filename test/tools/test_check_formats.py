@@ -193,7 +193,7 @@ def test_a_format_that_is_no_literal_fails(tree, capsys):
 
 
 @pytest.mark.parametrize("file, old", [
-    ("ui/include/ui_text.h", "#define TR(id) ui_tr(TX_##id)"),
+    ("ui/include/frame/ui_text.h", "#define TR(id) ui_tr(TX_##id)"),
     ("servo/servo_report.c",
      "#define S(id) servo_str_in(c->text, SERVO_STR_##id)"),
     ("dial/dial_scene.c", "#define DF(id) dial_text(l, (id))"),

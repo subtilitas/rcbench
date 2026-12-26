@@ -90,7 +90,7 @@ DATA_ONLY = {
     # The LA's pin tables of the three IOmcu boards.
     "protocols/la/la_board.c",
     # The ABOUT screen's table and notices, written by tools/gen_licenses.py.
-    "shared/ui/about_gen.c",
+    "shared/ui/setup/about_gen.c",
     # Glyph bitmaps written by tools/gen_font.py.
     "shared/gfx/gfx_font8x16.c",
     "shared/gfx/gfx_font16x28.c",
@@ -107,7 +107,7 @@ DATA_ONLY = {
     # The Dial's ring tables written by tools/gen_dial_rings.py.
     "shared/dial/dial_rings.c",
     # The cats' drawings written by tools/gen_cats.py.
-    "shared/ui/ui_cats_art.c",
+    "shared/ui/frame/ui_cats_art.c",
     # The ESC profile tables written by tools/gen_esc_profiles.py.
     "shared/esc/esc_profiles_gen.c",
     # The built-in printer files written by tools/gen_printer_builtin.py.

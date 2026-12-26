@@ -1,6 +1,6 @@
 /*
  * The servo files and backups in the Hitec programmer's overlay
- * (shared/ui/hitec_panel_file.c): FILES in place of SERIES while the port
+ * (shared/ui/prog_servo/hitec_panel_file.c): FILES in place of SERIES while the port
  * is held, its pages of 5 and their turn back to the first, the keyboard of
  * a new file's name with the next proposed name and the names the card
  * refuses, a load into the draft, CHECK THIS FILE for a soft rule and for

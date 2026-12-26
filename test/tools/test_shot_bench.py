@@ -11,7 +11,7 @@ REPO = pathlib.Path(__file__).resolve().parent.parent.parent
 
 def fields():
     """Return the fields of shot_bench_t, from the header."""
-    text = (REPO / "shared/ui/include/shot_gate.h").read_text(encoding="utf-8")
+    text = (REPO / "shared/ui/include/frame/shot_gate.h").read_text(encoding="utf-8")
     start = text.index("} shot_facts_t;")
     body = text[start:text.index("} shot_bench_t;")]
     return re.findall(r"^\s*(?:bool|uint8_t|uint16_t)\s+(\w+);", body, re.M)

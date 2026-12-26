@@ -338,8 +338,8 @@ unter einer Bedingung fehl.
 
 | Datei | Liest |
 | --- | --- |
-| `shared/ui/include/ui_text.h` | die IDs `TX_` |
-| `shared/ui/ui_text.c` | Englisch und Zellen der Texte der Seiten, die Tabellen jeder anderen Sprache und die Suche: `TR(ID)`, `ui_setting_label()`, `ui_servo_str()` und die übrigen |
+| `shared/ui/include/frame/ui_text.h` | die IDs `TX_` |
+| `shared/ui/frame/ui_text.c` | Englisch und Zellen der Texte der Seiten, die Tabellen jeder anderen Sprache und die Suche: `TR(ID)`, `ui_setting_label()`, `ui_servo_str()` und die übrigen |
 | `shared/settings/settings_text.c`, `settings.c`, `settings_opts.h` | das Englisch der Einstellungen: Namen, Hilfetexte, Optionen, Kategorien |
 | `shared/servo/servo_str.c` | das Englisch des Servotests, das auch die CSV nutzt |
 | `shared/webaccess/wa_page.c` | Englisch und Deutsch der WLAN-Seite |
@@ -548,10 +548,10 @@ als 6.000 Einträge mit ID und mehr als 100 Optionen, einige davon mit leerem En
    (`ui_text.h`, `ui_text.c`, `settings.c`, `settings_text.c`,
    `settings_opts.h`, `servo_str.c`, `wa_page.c`, `dial_text.h`,
    `dial_text.c`). `NULL` zeigt das Englische.
-2. Trage `UI_LANG_xx` in `ui_lang_t` in `shared/ui/include/ui_text.h` ein
+2. Trage `UI_LANG_xx` in `ui_lang_t` in `shared/ui/include/frame/ui_text.h` ein
    und den Eigennamen der Sprache an derselben Stelle in die Optionsliste
    `language`.
-3. Kopiere den deutschen Block in `shared/ui/ui_text.c` (`DE()`, seine
+3. Kopiere den deutschen Block in `shared/ui/frame/ui_text.c` (`DE()`, seine
    Tabellen und `ui_lang_de`) für die neue Spalte. Trage `ui_lang_xx` in
    `k_langs` und seine Deklaration in `ui_text.h` ein.
 4. Ein Buchstabe, den die Text-Fonts nicht enthalten, kommt in die Liste in

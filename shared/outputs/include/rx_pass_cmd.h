@@ -2,7 +2,7 @@
  * @file
  * @brief The command a receiver's pulse is: the arithmetic the IOmcu's
  *        pass-through (rx_pass.c) feeds an output with, and the panel's list of
- *        driven outputs (shared/ui/rx_pass_map.c) shows.  A header of its own,
+ *        driven outputs (shared/ui/receiver/rx_pass_map.c) shows.  A header of its own,
  *        so the panel's screens take it without the pass-through.
  *
  * SPDX-License-Identifier: MIT

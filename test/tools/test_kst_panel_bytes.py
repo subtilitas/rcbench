@@ -1,6 +1,6 @@
 """The KST programmer overlay's texts against the host test of their bytes.
 
-Every text shared/ui/kst_panel*.c names is a KP_ or PC_ text or in k_routed
+Every text shared/ui/prog_servo/kst_panel*.c names is a KP_ or PC_ text or in k_routed
 of test/host/test_kst_panel_texts.c, so that test measures every text the
 overlay copies into a KST_PANEL_LINE buffer.
 
@@ -87,7 +87,7 @@ def test_every_text_the_overlay_names_is_measured():
     for path in sorted(UI.rglob("kst_panel*.[ch]")):
         named |= named_texts(path.read_text(encoding="utf-8"))
     routed = routed_list(HOST_TEST.read_text(encoding="utf-8"))
-    assert named, "no text named in shared/ui/kst_panel*"
+    assert named, "no text named in shared/ui/prog_servo/kst_panel*"
     assert unmeasured(named, routed) == [], (
         "add these to k_routed[] of test/host/test_kst_panel_texts.c")
 

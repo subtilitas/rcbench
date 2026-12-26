@@ -23,7 +23,7 @@ wiring and packets are on [The sensor nodes](Nodes.md).
 | the node's own settings and their rules, under the host suite | `firmware/node/main/node_store.c` |
 | the settings in NVS (non-volatile storage), the writes, CONFIG on STREAM | `firmware/node/main/node_set.c` |
 | the display task: the screens, the touch, the scan's bus calls | `firmware/node/main/node_disp.c`, `firmware/node/main/node_pwr.c` |
-| the panel's side: CONFIG, NAME and INA228 ADDRESS writes, under the host suite | `shared/ui/node_cfg_link.c` |
+| the panel's side: CONFIG, NAME and INA228 ADDRESS writes, under the host suite | `shared/ui/wireless/node_cfg_link.c` |
 | the shunt's sync rule, under the host suite | `protocols/rcnode/rcnode_cfg.c` (`rcnode_shunt_sync()`) |
 
 ## The boot splash

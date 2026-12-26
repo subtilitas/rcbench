@@ -7,7 +7,7 @@ list of it: each component with its version, its licence as an SPDX
 (Software Package Data Exchange) identifier, its copyright lines and the
 firmware it is linked into.  From the list it writes
 
-- shared/ui/about_gen.c: the table and the notice texts as rows of at most
+- shared/ui/setup/about_gen.c: the table and the notice texts as rows of at most
   CELLS (92) cells, which SETUP > PANEL > About rcbench shows
   (about_screen.h);
 - the table in docs/Licenses.md and docs/Licenses-de.md, between the
@@ -80,7 +80,7 @@ REFS_SECTION = "Design and protocol references"
 # The heading of NOTICE's section on the panel build's fetched components.
 PANEL_FETCHES = "Components the ESP32-P4 panel build fetches"
 NOTICES = REPO / "third_party" / "notices"
-OUT_C = REPO / "shared" / "ui" / "about_gen.c"
+OUT_C = REPO / "shared" / "ui" / "setup" / "about_gen.c"
 DOCS = {"en": REPO / "docs" / "Licenses.md",
         "de": REPO / "docs" / "Licenses-de.md"}
 BEGIN = "<!-- gen_licenses: begin -->"
@@ -555,7 +555,7 @@ def c_string(s: str) -> str:
 
 
 def render_c() -> str:
-    """The text of shared/ui/about_gen.c."""
+    """The text of shared/ui/setup/about_gen.c."""
     ps = parts()
     starts = [0]
     for p in ps:

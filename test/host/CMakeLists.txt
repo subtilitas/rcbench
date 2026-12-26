@@ -1601,9 +1601,9 @@ add_test(NAME fw_sig_enforce COMMAND test_fw_sig_enforce)
 # file fails this build.  nb_core.h is copied into a directory of its own;
 # shared/ui/include holds every panel header.
 set(NB_CORE_ALONE "${CMAKE_CURRENT_BINARY_DIR}/nb_core_alone")
-configure_file("${SHARED}/ui/include/nb_core.h" "${NB_CORE_ALONE}/nb_core.h"
+configure_file("${SHARED}/ui/include/wireless/nb_core.h" "${NB_CORE_ALONE}/nb_core.h"
                COPYONLY)
-add_executable(test_nb_core test_nb_core.c "${SHARED}/ui/nb_core.c")
+add_executable(test_nb_core test_nb_core.c "${SHARED}/ui/wireless/nb_core.c")
 target_include_directories(test_nb_core PRIVATE "${NB_CORE_ALONE}"
     "${CMAKE_CURRENT_SOURCE_DIR}")
 target_link_libraries(test_nb_core PRIVATE rcbench_vibe rcbench_rcnode m)

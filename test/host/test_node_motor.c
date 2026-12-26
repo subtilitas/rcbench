@@ -1,5 +1,5 @@
 /*
- * MOTOR & ESC on the servo node's outputs (shared/ui/node_motor.c): the
+ * MOTOR & ESC on the servo node's outputs (shared/ui/node_link/node_motor.c): the
  * node's throttle outputs read from the remote IOmcu's snapshot, held to
  * the node's own reading of the same pages (firmware/node/main/
  * node_srv_thr.c's nthr_bound()); where the run's motors are; ARM's

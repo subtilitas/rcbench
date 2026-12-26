@@ -1,5 +1,5 @@
 /*
- * The SERVO screen's limit run on a Hitec servo (shared/ui/servo_limit_seam.c,
+ * The SERVO screen's limit run on a Hitec servo (shared/ui/servo_run/servo_limit_seam.c,
  * servo_limit_panel.c, the Hitec run seam hitec_panel_run.h): the LIMIT RUN
  * settings' SERVO row, the card's lines, the refusals before a start, a D
  * series run that programs 0xB2 and 0xB0 through the seam, a STOP that

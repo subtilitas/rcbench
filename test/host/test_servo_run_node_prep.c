@@ -14,7 +14,7 @@
 #include "branch_rig.h"
 #include "servo_run_prep_rig.h"
 
-#include "../../shared/ui/servo_run_int.h"
+#include "../../shared/ui/servo_run/servo_run_int.h"
 
 /* servo_screen_core_int.h, whose layout macros the rig has too. */
 const char *nr_port_why(void);

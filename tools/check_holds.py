@@ -4,7 +4,7 @@
 A hold flashes as it fires: ui_hold_tick() starts the flash, the screen
 steps it with ui_hold_flash_step() every frame and draws the button with
 ui_action_hold(), ui_hold_button(), ui_hold_button_fill() or
-ui_hold_ghost() (shared/ui/ui_widgets.c).  A hold that is begun and never
+ui_hold_ghost() (shared/ui/controls/ui_widgets.c).  A hold that is begun and never
 stepped keeps its first phase, white, on the glass; one that is never drawn
 through those calls shows no flash at all.
 

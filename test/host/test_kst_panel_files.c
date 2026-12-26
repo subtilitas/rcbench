@@ -1,5 +1,5 @@
 /*
- * The servo files in the overlay of the programmer (shared/ui/kst_panel.c):
+ * The servo files in the overlay of the programmer (shared/ui/prog_servo/kst_panel.c):
  * FILES lists the card, a save asks for a name, a load becomes the pending
  * values, and the first write saves the servo to a file.  The bench is
  * kst_panel_rig.h.
