@@ -97,11 +97,11 @@ def tree(tmp_path, monkeypatch):
     if shutil.which("cc") is None and shutil.which("gcc") is None:
         skip_or_fail("no C compiler on PATH")
     shared = tmp_path / "shared"
-    for d in ("text/include", "ui/include", "ui", "servo", "dial"):
+    for d in ("text/include", "ui/include/frame", "servo", "dial"):
         (shared / d).mkdir(parents=True, exist_ok=True)
     (tmp_path / "protocols").mkdir()
     (shared / "text" / "include" / "ui_text.def").write_text(DEF)
-    (shared / "ui" / "include" / "ui_text.h").write_text(UI_TEXT_H)
+    (shared / "ui" / "include" / "frame" / "ui_text.h").write_text(UI_TEXT_H)
     (shared / "ui" / "screen.c").write_text(SCREEN_C)
     lookups = []
     for name, macro in (("servo_report.c", "S"),
@@ -126,7 +126,7 @@ def tree(tmp_path, monkeypatch):
     monkeypatch.setattr(cf, "DEF", shared / "text" / "include"
                         / "ui_text.def")
     monkeypatch.setattr(cf, "UI_TEXT_H", shared / "ui" / "include"
-                        / "ui_text.h")
+                        / "frame" / "ui_text.h")
     monkeypatch.setattr(cf, "LOOKUPS", tuple(lookups))
     monkeypatch.setattr(cf, "DIAL_LOOKUP", shared / "dial" / "dial_scene.c")
     return shared
