@@ -61,6 +61,27 @@ void ui_tabs_init_text(ui_tabs_t *t, const ui_text_id_t *ids, int count,
     }
 }
 
+void ui_tabs_reach(ui_tabs_t *t, int y, int h)
+{
+    if (t != NULL) {
+        t->tap_y = (int16_t)y;
+        t->tap_h = (int16_t)h;
+    }
+}
+
+gfx_rect_t ui_tabs_tap_rect(const ui_tabs_t *t, int i)
+{
+    if (t == NULL || i < 0 || i >= t->count) {
+        return gfx_rect_make(0, 0, 0, 0);
+    }
+    gfx_rect_t r = t->rect[i];
+    if (t->tap_h > 0) {
+        r.y = t->tap_y;
+        r.h = t->tap_h;
+    }
+    return r;
+}
+
 /**
  * @brief Tab @p i's label as it is drawn now: its text id's in the language in
  *        force, else the string it was set up with.
@@ -83,7 +104,8 @@ bool ui_tabs_event(ui_tabs_t *t, const touch_event_t *evt)
     }
     if (evt->type == TOUCH_EVENT_DOWN) {
         for (int i = 0; i < t->count; ++i) {
-            if (gfx_rect_contains(t->rect[i], evt->point.x, evt->point.y)) {
+            if (gfx_rect_contains(ui_tabs_tap_rect(t, i), evt->point.x,
+                                  evt->point.y)) {
                 t->pressed  = i;
                 t->press_id = evt->point.id;
                 return false;
@@ -98,7 +120,8 @@ bool ui_tabs_event(ui_tabs_t *t, const touch_event_t *evt)
         /* A press that slid off its tab is not a tap on that tab, and
          * neither is a release the finger did not make. */
         if (touch_event_is_tap_up(evt)
-            && gfx_rect_contains(t->rect[i], evt->point.x, evt->point.y)
+            && gfx_rect_contains(ui_tabs_tap_rect(t, i), evt->point.x,
+                                 evt->point.y)
             && t->selected != i) {
             t->selected = i;
             return true;

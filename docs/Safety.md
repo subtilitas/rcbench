@@ -90,7 +90,7 @@ console ([Bringing up the link](Bringup.md)) and sets STATUS fault bit 7
 (`LINK_FAULT_WATCHDOG`, link protocol 4.39) until a CLEAR. The panel treats
 the bit as an error at the read that first shows it: the bench goes to SAFE
 and the supply's output off, the band shows `FAULT 80` and the alert
-`IOMCU RESTARTED (WATCHDOG)`. The bit goes with the next ARM, ARM + START's
+`THE IOMCU HUNG AND RESTARTED ITSELF. HOLD ARM TO GO ON; REPORT IT IF IT RETURNS`. The bit goes with the next ARM, ARM + START's
 FAILSAFE CLEAR or STOP's reset. The boot ROM's own 16.7s timer on an update
 that is not bought, and a restart asked over USB, do not set it.
 
@@ -121,7 +121,7 @@ of the bench's own, through the path STOP takes:
 - the supply output switches off in the same pass;
 - a SERVO run on a servo node port ends with the STOP: no command goes to
   the node after it;
-- the alert `Screen stopped updating for 1s. Switched to SAFE, output off.`
+- the alert `The screen stood still for 1s, so all is off. Hold ARM to go on; report it if it returns.`
   shows when the render loop draws again. A loop that never draws again
   shows nothing new.
 
@@ -435,8 +435,7 @@ screen goes off as a screen of it is left (`supply_own_nobodys()`): after a
 restart of the panel alone the output can be on without a screen that
 switched it on. The rule holds for the PD mini's output as SUPPLY, SERVO,
 MOTOR & ESC (ESC STICK) or RECEIVER is left, and for PROG 5V on a board that
-switches it as SUPPLY, SERVO or RECEIVER is left. The band then reads `Supply
-output off: it was on, but no screen had switched it on.`, the same with
+switches it as SUPPLY, SERVO or RECEIVER is left. The band then reads `The supply was on without a screen asking, so it is off now. Report it if it returns.`, the same with
 `PROG 5V off`, or names both in one line. Either stays on while a run is under
 way (a test, CENTER, a batch, a stick run) or PASS-THROUGH is on; the next
 leave after them switches it off.
@@ -788,7 +787,9 @@ The latch is separate from the link failsafe. The supply's ON and the STATUS
 page read the failsafe and the heartbeat and not the latch: after a start
 STATUS reads idle with no fault bit, and a supply ON is taken before the
 first switch to ARMED. The latch is not on STATUS. A latched IOmcu shows as the
-refused ARM, which the panel reports as `IOmcu switched to SAFE. Hold ARM again.`.
+refused ARM, which the panel reports as `IOmcu switched to SAFE. Hold ARM again.`. With a servo node ARMED or its ARM card
+open it reads `IOmcu switched to SAFE, the servo node too. Press STOP, then hold it 2s, then ARM.`:
+an ARM of the node is refused until the reset of STOP.
 
 The panel has its own rule for the same events. When the IOmcu stops
 answering while the bench is ARMED, or while a switch to ARMED is waiting for the line,
@@ -891,15 +892,14 @@ the values it stored.
 | the page already holds the pair | cleared, nothing written | goes on |
 | the write is acknowledged and every throttle channel stored the pair | cleared | goes on |
 | the read or the write is not answered | pending, retried at the next poll | `Pulse range not yet sent to the IOmcu. Hold ARM again.` |
-| the read is refused | ended, `The IOmcu did not report its pulse range.` | `No pulse range from the IOmcu. Update the IOmcu firmware, then hold ARM again.` |
-| Idle pulse is less than 100us below Full pulse | ended, nothing sent, `Idle pulse must be at least 100us below Full pulse. Not sent.` | `Idle pulse less than 100us below Full pulse. Change one, then hold ARM again.` |
-| the write is refused | ended, `The IOmcu rejected the pulse range.` | `IOmcu rejected the pulse range. Change Idle pulse, Full pulse or TARGET.` |
+| the read is refused | ended, `The IOmcu does not tell its pulse range. Update it on UPDATES.` | `No pulse range from the IOmcu. Update the IOmcu firmware, then hold ARM again.` |
+| Idle pulse is less than 100us below Full pulse | ended, nothing sent, `Not sent: Idle pulse is less than 100us below Full pulse. Lower Idle pulse.` | `Idle pulse less than 100us below Full pulse. Change one, then hold ARM again.` |
+| the write is refused | ended, `The IOmcu does not take this pulse range. Change Idle pulse or Full pulse.` | `IOmcu rejected the pulse range. Change Idle pulse, Full pulse or TARGET.` |
 | the write is acknowledged and a throttle channel stored another pair | ended | `The IOmcu has a different pulse range. Change Idle pulse or Full pulse.` |
 
 The alert of a refused or an inverted pair leaves the band when a later
 synchronization attempt finds the requested pair on the page, or a write of it is
-acknowledged, before its 30s are up. The same holds for `The IOmcu
-rejected the pole count.`: it leaves the band when a later pole count is
+acknowledged, before its 30s are up. The same holds for `The IOmcu does not take the pole count. Change Motor poles in OPTIONS on MOTOR & ESC.`: it leaves the band when a later pole count is
 taken.
 
 The panel checks the pulse-range state before CLEAR, after the servo
@@ -924,8 +924,7 @@ automatically either. After an edit, binding change or link-up, the block
 remains until a synchronization attempt confirms the requested pair. A
 new refusal keeps the block and reports its reason.
 
-An operator with an IOmcu that refuses the page reads `The IOmcu did not
-report its pulse range.` at the link-up, and `No pulse range from the
+An operator with an IOmcu that refuses the page reads `The IOmcu does not tell its pulse range. Update it on UPDATES.` at the link-up, and `No pulse range from the
 IOmcu. Update the IOmcu firmware, then hold ARM again.` at every hold of
 ARM. The bench does not switch to ARMED with that IOmcu connected. The
 panel offers the IOmcu image it carries at the link-up, after its own 2s
@@ -959,7 +958,7 @@ arm is `arming.c`'s; with no node linked it runs alone.
 | Every ARM of the node | goes through the pair, whoever asks it (ARM NODE on SETUP > WIRELESS, the SERVO NODE screen, the SERVO screen's run on a node port): one SRV_ARM a 2s hold, none while the node's card waits, none while the node is ARMED for the roles the run needs |
 | One hold per run on the RUN card (LIMIT RUN, RUDDER AUTO on a node port without the panel's grant) | from the run's ARM + START sequence to its end every ARM goes as SRV_RUN: the first opens the node's RUN card, whose 2s hold grants the run to the panel and the run's roles; the ARMs after each programmer session take no card. The grant ends with the run (SRV_RUN end), a STOP, every error (the panel's STOP), a latch, PANEL LOST, the link, the IOmcu silent 1000ms, an ARM or ACCEPT outside the run, and 30000ms of SAFE. Every granted ARM is checked as an ARM; SAFE, the port OFF and the rail OFF on every end are unchanged ([The run grant](Nodes-servo.md#the-run-grant)) |
 | One hold for a run on a servo node(9x): a batch's, and SERVO's LIMIT RUN and RUDDER AUTO | the 2s hold on the panel alone, on a bonded link with APP MODE on: SRV_GRANT names one run, one port, its roles and its set points (without port switches the rail powers every servo plugged in), and the node refuses every other ON, raise and ARM while it stands. It ends with the run, a STOP on either side, every error, the link, APP MODE off, a restart of either side and 30000ms without a word from the run. After an end before the run's own the node refuses every ON, raise and THROTTLE of the panel until a new grant, ARM or card ([The panel's grant](Nodes-servo.md#the-panels-grant)) |
-| A servo programmer session | every ARM of the node refused while a session holds a local programming port or a node port (`panel_rio_prog_held()`), as a local ARM is: `Cannot switch to ARMED: a port is in use by the servo programmer.`, nothing written |
+| A servo programmer session | every ARM of the node refused while a session holds a local programming port or a node port (`panel_rio_prog_held()`), as a local ARM is: `Cannot switch to ARMED: the servo programmer holds a port. Open it on SERVO, tap LEAVE.`, nothing written |
 | The ARM's roles | the ones the asker names (`srv_pair_ask_need()`): ARM NODE every role (`LINK_ARM_ALL`), board 3 or 4; the SERVO screen's LIVE, SWEEP, RUDDER, LIMIT RUN and RUDDER AUTO on a node port and SERVO NODE's TEST surfaces only (`LINK_ARM_SURFACE`), board 4, so a channel bound as a motor or as PASS-through throttle is not armed by a servo run |
 | ARM readiness | the node's frame within 500ms, its channel packet within 300ms, its IOmcu taken and answering, board 3 or 4 (board 4 for a run of a bench screen), no STOP on the panel. A run that switches the node's rail or a port on also needs the set point the node reports: read, 6000mV or less, and the run's own. A refusal writes nothing to either IOmcu |
 | Order | the node first, then the local bench. The local arm starts only after the node's frame reads ARMED |

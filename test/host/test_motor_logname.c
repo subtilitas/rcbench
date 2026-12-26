@@ -360,6 +360,9 @@ TEST_CASE(ok_hands_one_request_over_and_the_answer_is_said)
     snprintf(want, sizeof(want), TR(FM_E_EXISTS), "MOTOR042_kv1200x.CSV");
     CHECK_STR_EQ(alert(), want);
     CHECK(!ui_router_alert_is_notice());    /* a refusal stays red */
+    /* No card: LOGS has no other file either. */
+    motor_screen_log_done(FM_ERR_NO_CARD, "MOTOR042_kv1200x.CSV");
+    CHECK_STR_EQ(alert(), TR(PL_NO_CARD));
     motor_screen_log_done(FM_ERR_CARD_GONE, "MOTOR042_kv1200x.CSV");
     snprintf(want, sizeof(want), TR(MO_LOG_MISSING), "MOTOR042_kv1200.CSV");
     CHECK_STR_EQ(alert(), want);

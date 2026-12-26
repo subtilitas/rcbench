@@ -322,16 +322,19 @@ static void draw_footer(gfx_canvas_t *c)
         [FS_INFO] = TX_FM_INFO,      [FS_OPEN] = TX_LOG_OPEN,
     };
     for (int b = 0; b < FOOT_N; ++b) {
-        const gfx_color_t fill = (b == FS_OPEN)     ? UI_ACCENT
-                                 : (b == FS_DELETE) ? UI_DANGER
-                                                    : UI_PANEL_HI;
         const gfx_rect_t r = FS_FOOT(b);
         const char *text = ui_tr(labels[b]);
         /* 4px each side of a label: a longer one takes the 8 x 16 face. */
-        ui_button_font(c, r, text, fill, s.press == b,
-                       fs_foot_live((fs_foot_t)b, NULL),
-                       ui_button_face(text, r.w, r.h, FOOT_PAD,
-                                      FS_FONT_LABEL, FS_FONT_FINE));
+        const bool live = fs_foot_live((fs_foot_t)b, NULL);
+        const gfx_font_t *f = ui_button_face(text, r.w, r.h, FOOT_PAD,
+                                             FS_FONT_LABEL, FS_FONT_FINE);
+        if (b == FS_DELETE) {
+            /* As on LOGS and in the question: neutral, the label red. */
+            ui_button_ink(c, r, text, UI_PANEL_HI, UI_DANGER, s.press == b,
+                          live, f);
+        } else {
+            ui_button_font(c, r, text, UI_PANEL_HI, s.press == b, live, f);
+        }
     }
 }
 

@@ -10,6 +10,7 @@
  *
  * SPDX-License-Identifier: MIT
  */
+#include "button_look.h"
 #include "hitec_panel_rig.h"
 
 #include <stdio.h>
@@ -111,6 +112,10 @@ TEST_CASE(the_page_names_the_risks_the_stall_level_and_the_holds_consent)
     CHECK_STR_EQ(hitec_panel_page_line(0), TR(HP_MOVE));
     CHECK_STR_EQ(hitec_panel_apply_label(), TR(HP_MOVE_HOLD));
     CHECK_EQ(hitec_panel_page_hint(), TX_HOLD_HINT_MOVE);
+    /* It drives the servo: an output action's green. */
+    show();
+    CHECK(button_looks(fb, hitec_panel_apply_rect(), TR(HP_MOVE_HOLD),
+                       UI_ACTION_AVAILABLE, &gfx_font_10x20));
     snprintf(want, sizeof(want), TR(HP_MOVE_5), 800u);
     for (int i = 1; hitec_panel_page_line(i) != NULL; ++i) {
         stall = stall || strcmp(hitec_panel_page_line(i), want) == 0;

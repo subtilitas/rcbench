@@ -1069,6 +1069,13 @@ TEST_CASE(one_servo_is_chosen_by_two_taps)
     bp_tap(PLANE_C_DOT, PLANE_K_RUDDER_1);
     CHECK_EQ(plane_batch_waiting(&pb.b), 1u);
     CHECK_EQ(pb.b.key, PLANE_K_RUDDER_1);
+    /* A hold let go early names that servo, not a row of them. */
+    CHECK(bp_ready());
+    band_clear();
+    bp_touch(PLANE_C_HOLD, 0, TOUCH_EVENT_DOWN);
+    bp_ms(500u);
+    bp_touch(PLANE_C_HOLD, 0, TOUCH_EVENT_UP);
+    CHECK_STR_EQ(ui_router_alert(), TR(PF_HINT_ON));
     bp_center();
     CHECK_EQ(pb.b.step, PLANE_STEP_READY);
     CHECK_EQ(pb.b.key, PLANE_K_RUDDER_1);

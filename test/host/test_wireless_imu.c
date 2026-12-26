@@ -614,7 +614,7 @@ TEST_CASE(last_error_shows_only_with_an_error_and_names_it)
     v.err_code = 13u;
     imu_view_set(&v);
     CHECK_STR_EQ(wireless_pane_imu_err_row.locked(),
-                 "THE SCAN DID NOT START: CODE 13");
+                 "THE SCAN DID NOT START: TRY AGAIN (CODE 13)");
     /* None found while the bound sensor holds the link: none other. */
     v.err = IMU_ERR_NONE_FOUND;
     imu_view_set(&v);

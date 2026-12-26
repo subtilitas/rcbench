@@ -23,6 +23,7 @@
 #include "prog_node.h"
 #include "servo_screen.h"
 #include "settings.h"
+#include "supply_refusal.h"
 #include "ui_tabs.h"
 #include "ui_text.h"
 
@@ -524,6 +525,9 @@ static uint32_t signature(void)
         /* MOVE SERVO's live line writes the current in 10mA. */
         hitec_prog_state(p) == HITEC_PROG_MOVING && p->f.supply_read
             ? (p->f.out_ma + 5u) / 10u : 0u,
+        /* What an UNSAFE refusal says follows the heartbeat fault. */
+        p->msg.id == (uint8_t)HITEC_PROG_MSG_UNSAFE
+            && supply_refusal_no_beat(),
     };
     uint32_t sig = 2166136261u;
 

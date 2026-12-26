@@ -371,6 +371,7 @@ TEST_CASE(center_says_what_it_moves)
                                             : PLANE_RUN_LIMIT_RUN, AIL);
             pb.b.all = all;
             pb.b.waits[AIL] = true;
+            pb.b.waits[PLANE_K_AILERON_R1] = all;
             pb.b.node_off = off;
             pb_rows_tick();
             pg_draw();
@@ -396,6 +397,116 @@ TEST_CASE(center_says_what_it_moves)
             CHECK_STR_EQ(pb_label(PLANE_C_HOLD, 0, buf, sizeof(buf)),
                          all ? TR(PB_HOLD_CENTER) : TR(PB_HOLD_ONE));
         }
+    }
+}
+
+/* One servo left in the row before the first one, by ONLY ONE SERVO or by the
+ * others left out: the page is about that servo, on the bench and on a node,
+ * and its place in the batch is the one its later pages have. */
+TEST_CASE(center_of_one_servo_names_that_servo)
+{
+    for (int node = 0; node < 2; ++node) {
+        pg_place(node != 0);
+        EACH_LANGUAGE {
+            char buf[48], port[8];
+            unsigned at = 0u;
+            pg_pose(PLANE_STEP_CENTER, PLANE_RUN_LIMIT_RUN, AIL);
+            pb.b.all = true;
+            pb.b.waits[AIL] = true;
+            pb_rows_tick();
+            pg_draw();
+            PG_PARA(TR(PB_CENTER_ONE_FREE), 3, UI_TEXT);
+            PG_LINE(TR(PB_BEFORE), UI_ACCENT, false);
+            CHECK(pg_says(PG_CARD, name_of(AIL), UI_FONT_BODY, UI_WARN));
+            CHECK_STR_EQ(pb_label(PLANE_C_HOLD, 0, buf, sizeof(buf)),
+                         TR(PB_HOLD_ONE));
+            CHECK(shows(PLANE_C_ONLY, 0));
+            (void)pl_port_text(plane_ctl_plane(), 1u, port, sizeof(port));
+            for (unsigned i = 0u; i < pb.rows; ++i) {
+                if (strcmp(pb.row[i].label, TR(PB_L_GOES_ON)) == 0) {
+                    CHECK(strstr(pb.row[i].value, port) != NULL);
+                }
+            }
+            /* While it runs the count is the batch's, not 1 of 1. */
+            pb.b.step = (uint8_t)PLANE_STEP_CENTERING;
+            pb.row_n = 1u;
+            const unsigned n = plane_batch_count(&pb.b, &at, NULL);
+            pg_draw();
+            CHECK(n > 1u);
+            PG_LINE(with(TR(PB_STEP_OF), at, n), UI_TEXT_DIM, true);
+            /* A second servo in the row: it is about all of them. */
+            pg_pose(PLANE_STEP_CENTER, PLANE_RUN_LIMIT_RUN, AIL);
+            pb.b.all = true;
+            pb.b.waits[AIL] = pb.b.waits[PLANE_K_AILERON_R1] = true;
+            CHECK_STR_EQ(pb_label(PLANE_C_HOLD, 0, buf, sizeof(buf)),
+                         TR(PB_HOLD_CENTER));
+        }
+    }
+}
+
+/* A run that is over and not back: how far the outputs are, no HANDS OFF and
+ * no STOP RUN.  In CENTER's row another servo comes without a hold, so both
+ * stay. */
+TEST_CASE(a_run_that_is_over_says_how_far_the_outputs_are)
+{
+    static const struct {
+        servo_run_power_t power;    /**< as they read */
+        ui_text_id_t      head;     /**< the title    */
+    } k[] = {
+        { SERVO_RUN_PW_GOING, TX_PF_GOES_OFF },
+        { SERVO_RUN_PW_OFF, TX_PF_OFF },
+        { SERVO_RUN_PW_ON, TX_PF_IS_ON },
+        { SERVO_RUN_PW_UNREAD, TX_PF_NOT_READ },
+    };
+    pg_place(false);
+    EACH_LANGUAGE {
+        for (size_t i = 0u; i < sizeof(k) / sizeof(k[0]); ++i) {
+            for (int row = 0; row < 3; ++row) {     /* run, one, two */
+                pg_pose(row == 0 ? PLANE_STEP_RUNNING : PLANE_STEP_CENTERING,
+                        PLANE_RUN_LIMIT_RUN, AIL);
+                pb.b.all = row != 0;
+                pb.b.waits[AIL] = true;
+                pb.b.waits[PLANE_K_AILERON_R1] = row == 2;
+                pb.row_n = (uint8_t)row;
+                pb.over = true;
+                pb.fine.power = (uint8_t)k[i].power;
+                pg_draw();
+                PG_LINE(ui_tr(k[i].head),
+                        k[i].power == SERVO_RUN_PW_OFF ? UI_OK : UI_WARN,
+                        true);
+                PG_LINE(TR(PB_RUNS), UI_DANGER, false);
+                CHECK_EQ(pg_para(TR(PB_FULL_SPEED), 3, UI_DANGER), row == 2);
+                CHECK_EQ(shows(PLANE_C_HOLD, 0), row == 2);
+            }
+        }
+    }
+}
+
+/* The set-up with one position left to fill, and that one shown: the button
+ * offers no other servo. */
+TEST_CASE(the_last_open_servo_is_not_named_as_the_next)
+{
+    plane_key_t keys[PLANE_SHOWN_MAX];
+    pg_place(false);
+    pl_go(PLANE_PAGE_PLANE);
+    const size_t n = plane_list(plane_ctl_plane(), keys);
+    for (size_t i = 0u; i < n; ++i) {
+        plane_ctl_edit()->pos[keys[i]].port = (uint8_t)(1u + i);
+    }
+    plane_ctl_edit()->pos[AIL].port = PLANE_PORT_NONE;
+    EACH_LANGUAGE {
+        char want[96];
+        (void)snprintf(pg_what, sizeof(pg_what), "set-up, lang %d", lang);
+        pl_v.chosen = AIL;
+        pg_draw();
+        CHECK(pg_says(PG_CARD, TR(PL_ONLY_THIS), UI_FONT_BODY, UI_TEXT_FAINT)
+              || pg_says(PG_CARD, TR(PL_ONLY_THIS), UI_FONT_BAND,
+                         UI_TEXT_FAINT));
+        pl_v.chosen = keys[0] == AIL ? keys[1] : keys[0];
+        pg_draw();
+        (void)snprintf(want, sizeof(want), TR(PL_NEXT_OPEN), name_of(AIL));
+        CHECK(pg_says(PG_CARD, want, UI_FONT_BODY, UI_TEXT)
+              || pg_says(PG_CARD, want, UI_FONT_BAND, UI_TEXT));
     }
 }
 
@@ -864,6 +975,9 @@ int main(void)
     RUN(another_servo_is_named_by_what_differs);
     RUN(a_run_shows_its_phase_and_its_angle);
     RUN(center_says_what_it_moves);
+    RUN(center_of_one_servo_names_that_servo);
+    RUN(a_run_that_is_over_says_how_far_the_outputs_are);
+    RUN(the_last_open_servo_is_not_named_as_the_next);
     RUN(center_names_the_end_before);
     RUN(the_first_row_that_holds_back_gives_the_reason);
     RUN(a_pressed_row_is_lit);

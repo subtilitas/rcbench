@@ -72,7 +72,7 @@ Die Vorgaben sind nicht gemessen. Nennt ein Profil seine Pieptonlängen, nimmt d
 
 ![PROPELLER AB? MOTOR GESICHERT?](view:motor-stick-warning)
 
-START öffnet die bildschirmfüllende Warnung PROPELLER AB? MOTOR GESICHERT? mit Profil, Netzteilsollwerten und Anzahl der Änderungen. Halte 2s HALTEN ZUM STARTEN wie ARM für 2s, um den Lauf zu beginnen. Verlässt der Finger die Taste oder wird während des Haltens STOP gedrückt, bricht das Halten ab. ABBRECHEN oder das Home-Feld schließt die Warnung.
+START öffnet die bildschirmfüllende Warnung PROPELLER AB? MOTOR GESICHERT? mit Profil, Netzteilsollwerten und Anzahl der Änderungen. Halte 2s HALTEN: STARTEN wie ARM für 2s, um den Lauf zu beginnen. Verlässt der Finger die Taste oder wird während des Haltens STOP gedrückt, bricht das Halten ab. ABBRECHEN oder das Home-Feld schließt die Warnung.
 
 ![Ein Lauf zählt Punktgruppen](view:motor-stick-run)
 
@@ -114,7 +114,7 @@ Manche ESCs benötigen einen Jumper oder einen Tastendruck am ESC, um den Progra
 ![Die Warnung mit einem Handgriff vor dem Einschalten](view:motor-stick-hand-warning)
 ![Vier Handgriffe vor dem Einschalten, unter ALLE HANDGRIFFE zu lesen](view:motor-stick-hand-steps)
 
-Die Warnung listet die Handgriffe vor dem Einschalten auf. Passen sie nicht vollständig, öffnet ALLE HANDGRIFFE die Liste. Erst nachdem du diese geöffnet und mit OK geschlossen hast, zählt das Halten von 2s HALTEN ZUM STARTEN.
+Die Warnung listet die Handgriffe vor dem Einschalten auf. Passen sie nicht vollständig, öffnet ALLE HANDGRIFFE die Liste. Erst nachdem du diese geöffnet und mit OK geschlossen hast, zählt das Halten von 2s HALTEN: STARTEN.
 
 ![Der Lauf wartet auf den Jumper](view:motor-stick-hand-prompt)
 

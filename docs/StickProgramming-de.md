@@ -50,7 +50,7 @@ Was nicht bekannt oder geprüft ist:
    als Gasausgang zugeordnet ist. Ein Lauf steuert jeden Kanal mit dieser
    Rolle, ebenso wie MOTOR & ESC. START wird abgelehnt, solange kein Pin
    als Gasausgang zugeordnet ist (`Kein Gas-Pin zugeordnet. Ordne einen auf der Seite OUTPUTS zu.`) und solange das Panel
-   die Zuordnung noch nicht vom IOmcu ausgelesen hat (`Ausgangszuordnung nicht ausgelesen. Gas-Pin unbekannt.`).
+   die Zuordnung noch nicht vom IOmcu ausgelesen hat (`Der Gas-Pin ist noch nicht ausgelesen. Prüfe die Verbindung zum IOmcu.`).
 5. Schließe die Versorgungsleitungen des ESC an den Netzteil-Ausgang an.
    Als Netzteil dient der PD mini. Ist er auf SETUP abgeschaltet, verwendet
    das Panel seine Netzteilsimulation, die keine Hardware schaltet,
@@ -64,7 +64,7 @@ Was nicht bekannt oder geprüft ist:
    durch einen höchstens 1000ms alten Messwert (`ESC_STICK_STALE_MS`), in
    dem das Netzteil selbst seinen Ausgang als aus meldet, mit einem Strom
    von höchstens 20mA über 200ms. Kein Messwert, ein älterer oder ein
-   Netzteil, das nicht antwortet, lehnt START ab mit `Kein aktueller Messwert bestätigt, dass das Netzteil aus ist.`. Ein Lauf schaltet den Prüfstand auf
+   Netzteil, das nicht antwortet, lehnt START ab mit `Das Panel sieht nicht, ob das Netzteil aus ist. Prüfe die Kabel des PD mini oder schalte es auf SUPPLY aus.`. Ein Lauf schaltet den Prüfstand auf
    ARMED: solange die [Servoprogrammierung](ServoProgrammer-de.md) einen Port
    hält, wird START abgelehnt mit
    `Servoprogrammierung belegt einen Port. Tippe zuerst auf SERVO auf VERLASSEN.`
@@ -148,7 +148,7 @@ sobald sich die Suche ändert.
 - Eine leere Suche zeigt jeden Hersteller und jedes Modell. Die Suche
   fasst bis zu 16 Zeichen und gilt auf beiden Ebenen.
 - Die Zählung sagt, was gefunden wurde: `1-1/1 gefunden, 1 ausführbar`.
-  Ohne Treffer sagt die Liste `Keine passenden Profile gefunden.`
+  Ohne Treffer sagt die Liste `Nichts gefunden: Kürze die Suche.`
 
 OK schließt die Tastatur und übernimmt die Suche. ABBRECHEN stellt den
 Suchtext wieder her, mit dem du die Tastatur geöffnet hast. Mit CLR und
@@ -189,7 +189,7 @@ Nummer und Werte teilen (Jetis Cutoff mode an sechs kleinen 3P-Modellen
 und Switching frequency an den übrigen, beide Punkt 3), und der ESC gibt
 nur den aus, den er hat; eine Änderung am anderen würde diesen speichern.
 START lehnt als letzte Prüfung eine Änderung an einem Punkt ab, den das
-Modell nicht hat (`3 Cutoff mode ist bei diesem Modell nicht verfügbar.`). Eine
+Modell nicht hat (`3 Cutoff mode gibt es bei diesem Modell nicht: Wähle einen anderen Punkt.`). Eine
 Seite ohne gewähltes Modell, die nur ein Kartenprofil ohne Modelle öffnet,
 listet die Punkte, die jedes Modell hat.
 
@@ -240,7 +240,7 @@ ebenso. Ihre letzte Zeile nennt, woher der Lauf die Pieptöne zählt:
 Profil, die Sollwerte des Netzteils mit der Zahl der Änderungen und die
 Zeile, dass das Profil ungeprüft und jede Pieptonzeit ein Vorgabewert ist.
 
-Halte 2s HALTEN ZUM STARTEN für 2s, um den Lauf zu starten. Wie bei ARM
+Halte 2s HALTEN: STARTEN für 2s, um den Lauf zu starten. Wie bei ARM
 wird das Halten abgebrochen, wenn dein Finger die Taste verlässt, ein
 Touch-Ereignis verloren geht oder währenddessen STOP ausgelöst wird;
 ABBRECHEN schließt die Warnung. Das ARM, das das Halten anfordert, verlässt den
@@ -302,7 +302,7 @@ mit dem Zeitpunkt, an dem er fällig ist:
 
 | Fällig | Der Lauf |
 | --- | --- |
-| `before_power` | nennt ihn in der Warnung; mit abgeschlossenem 2s HALTEN ZUM STARTEN bestätigst du, dass er erledigt ist. Ab dem zweiten Einschalten eines Laufs hält er vor jedem Einschalten an und fragt erneut |
+| `before_power` | nennt ihn in der Warnung; mit abgeschlossenem 2s HALTEN: STARTEN bestätigst du, dass er erledigt ist. Ab dem zweiten Einschalten eines Laufs hält er vor jedem Einschalten an und fragt erneut |
 | `at_power_up` | hält vor jedem Einschalten mit ausgeschaltetem Netzteil an und fragt; ERLEDIGT, 2s gehalten, schaltet das Netzteil ein, und der Lauf zählt das Halten herunter, das das Profil nennt |
 | `before_menu` | fragt nach Ablauf der Einstiegszeit, mit versorgtem ESC und dem Knüppel in der Einschaltstellung. Ein Schritt mit `starts_menu` ist die Handlung, die das Menü startet, und der Lauf zählt die Pieptöne ab dem Moment, in dem er fragt (siehe unten); jeder andere wartet auf ERLEDIGT |
 | `during_menu` | kann den Zeitpunkt nicht kennen: das Profil läuft nicht, `Handgriff` |
@@ -321,7 +321,7 @@ sie.
 
 Die Warnung vor dem Lauf nennt die Schritte vor dem Einschalten und die
 Zeitpunkte weiterer Unterbrechungen. Die Schritte erscheinen und
-2s HALTEN ZUM STARTEN zählt nur, solange AUS bestätigt ist: durch einen
+2s HALTEN: STARTEN zählt nur, solange AUS bestätigt ist: durch einen
 höchstens 1000ms alten Messwert (`ESC_STICK_STALE_MS`), in dem das Netzteil
 selbst seinen Ausgang als aus meldet, mit höchstens 20mA über 200ms. Bis
 dahin fordert die Warnung zum Ausschalten auf. Ein begonnenes Halten wird
@@ -335,9 +335,9 @@ weisen darauf hin, den ESC erst zu berühren, wenn das Netzteil AUS meldet.
 ![Die Warnung mit einem Schritt vor dem Einschalten](img/de/motor-stick-hand-warning.png)
 
 Schritte, die nicht alle ganz auf die Warnung passen (jeder auf zwei
-Zeilen umbrochen, über 2s HALTEN ZUM STARTEN), erscheinen nicht
+Zeilen umbrochen, über 2s HALTEN: STARTEN), erscheinen nicht
 abgeschnitten: die Warnung zählt sie und bietet ALLE HANDGRIFFE neben
-2s HALTEN ZUM STARTEN an. 2s HALTEN ZUM STARTEN zählt erst, wenn ALLE HANDGRIFFE
+2s HALTEN: STARTEN an. 2s HALTEN: STARTEN zählt erst, wenn ALLE HANDGRIFFE
 über dieser Warnung geöffnet und mit OK geschlossen wurde; das Halten
 bestätigt so jeden Schritt, und eine neue Warnung fragt wieder danach.
 
@@ -827,8 +827,8 @@ Warnfarbe:
 
 | Sollwert | Die Zeile sagt | Der Hinweis sagt |
 | --- | --- | --- |
-| SPANNUNG von Hand | `Zulässige ESC-Spannung unbekannt.` | `SPANNUNG 7.4V: Prüfe die zulässige ESC-Spannung. Sie ist unbekannt.` |
-| SPANNUNG 0, das Modell nennt keine Zellenzahl: die niedrigste der Familie steht dafür | `Zulässige ESC-Spannung unbekannt.` | `7.6V aus der kleinsten Zellenzahl dieser Baureihe. Grenze dieses ESC unbekannt.` |
+| SPANNUNG von Hand | `Grenze unbekannt: Lies das Etikett des ESC.` | `SPANNUNG 7.4V: Prüfe die zulässige ESC-Spannung. Sie ist unbekannt.` |
+| SPANNUNG 0, das Modell nennt keine Zellenzahl: die niedrigste der Familie steht dafür | `Grenze unbekannt: Lies das Etikett des ESC.` | `7.6V gehört zur kleinsten Zellenzahl dieser Baureihe. Prüfe die Grenze auf dem Etikett des ESC.` |
 
 SPANNUNG 0 an einem Modell, das seine Zellenzahl, aber kein `v_max_mv`
 nennt, läuft mit dieser Zellenzahl ohne Warnung: der eigenen Angabe der
@@ -879,7 +879,7 @@ ruhte.
 | Melodie-Menü, Ja/Nein-Menü, Stickpositions-Menü, Menü eigener Art | `scheme.type` |
 | Pieptöne nach Tonhöhe getrennt | `scheme.announce.encoding` ist `melody` oder `yes_no` |
 | Punkt und Wert nutzen 1 Bewegung | `item_then_value` ohne `value_select`: welche Gruppe die Bewegung beantwortet, steht nicht fest |
-| 2 Bewegungen, aber keine Wert-Pieptöne | `value_select` ohne `item_then_value` |
+| 2 Bewegungen ohne Wert-Pieptöne: ändere das Profil | `value_select` ohne `item_then_value` |
 | mehrere Änderungen in einem einstufigen Menü | einstufig mit `"changes_per_entry": "many"` |
 | gezählte Punkte in einem einstufigen Menü | einstufig, `item` angesagt, mehrere Punkte |
 | Werte wiederholen sich bei mehreren Menüpunkten | einstufig, eine Wertnummer in zwei Punkten |

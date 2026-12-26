@@ -61,6 +61,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "button_look.h"
 #include "greatest.h"
 #include "touch_feed.h"
 
@@ -348,6 +349,11 @@ TEST_CASE(a_step_past_6v_from_safe_starts_through_the_hv_warning)
     CHECK(!svs_seq_busy());
     scr->render(&cv, 0);
     CHECK_EQ(fb[UI_MARGIN * W + UI_MARGIN], ui_theme_color(UI_C_DANGER));
+    /* Its hold is ARM + START, drawn as that button, no OUTPUT ON. */
+    CHECK(button_looks(fb, (gfx_rect_t){ WARN_APPLY_X - 120, WARN_Y - 28, 240,
+                                         56 },
+                       "HOLD 2s: ARM + START", UI_ACTION_AVAILABLE,
+                       UI_FONT_BAND));
     ev(WARN_APPLY_X, WARN_Y, TOUCH_EVENT_DOWN, 1);
     bench_frames(2300u);
     ev(WARN_APPLY_X, WARN_Y, TOUCH_EVENT_UP, 1);

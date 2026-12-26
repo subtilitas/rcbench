@@ -9,6 +9,7 @@
 
 #include <stddef.h>
 
+#include "ui_layout.h"
 #include "ui_tabs.h"
 
 /** @brief The screens in the strip's order, left to right. */
@@ -42,6 +43,7 @@ static ui_tabs_t *tabs_made(void)
         ui_tabs_init(&strip.tabs, labels, STRIP_TABS,
                      gfx_rect_make(LOGS_STRIP_X, LOGS_STRIP_Y, LOGS_STRIP_W,
                                    LOGS_STRIP_H));
+        ui_tabs_reach(&strip.tabs, 0, UI_TAP_MIN);
         strip.made = true;
     }
     return &strip.tabs;
@@ -73,7 +75,7 @@ gfx_rect_t logs_strip_tab_rect(ui_screen_id_t id)
     const ui_tabs_t *t = tabs_made();
     for (int i = 0; i < STRIP_TABS; ++i) {
         if (k_screens[i] == id) {
-            return t->rect[i];
+            return ui_tabs_tap_rect(t, i);
         }
     }
     return gfx_rect_make(0, 0, 0, 0);

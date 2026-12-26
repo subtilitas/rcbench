@@ -217,7 +217,7 @@ says so, and a card put in is read at once.
 EDIT PLANE on the drawing opens the same page for a plane on the card. A surface
 taken away keeps its servo until SAVE and has it again when it comes back before
 that. The file has no place for it, so SAVE asks first and names how many
-positions and groups of angles go: BACK or SAVE WITHOUT THEM. A change between
+positions and groups of angles go: CANCEL or SAVE WITHOUT THEM. A change between
 the bench and a node clears the ports; with ports set, the panel asks before
 that.
 
@@ -264,7 +264,8 @@ The card on the right belongs to the chosen position:
 - PORT lists the target's ports with the position that has each.
 - ANGLES opens the throws of the position's group. A servo that moves no surface
   has a name of up to 23 characters there instead; Ä, Ö, Ü and ß count 2.
-- NEXT stops at a position without a servo or without a port.
+- NEXT stops at a position without a servo or without a port. With the one shown the only one left,
+  the button is grey and reads `ONLY THIS ONE IS OPEN`.
 
 ![The ports of the servo node](img/plane-edit-port.png)
 
@@ -461,6 +462,8 @@ the simulation its last check fails with reason 316 from about 16us on, at goals
   NODE SIGN of SETUP > WIRELESS > ANGLE NODE stay as they are.
 - A run whose first move shows no usable line ends before anything is written and says why:
   [where the node sits](#where-the-node-sits).
+- READY's ANGLE counts from where the node stood as the page opened, not from level:
+  `-1.0° FROM START`, from 10° on without a decimal. The run takes its own zero at PULSE CENTER.
 - When the servo read is not the one of the last batch, or not of the maker its
   label names, the run asks before the first write, with every output off.
 - When the label names no maker, a run that writes asks for it once: KST /
@@ -473,6 +476,10 @@ the simulation its last check fails with reason 316 from about 16us on, at goals
   run ends after 300s and the row stays open.
 
 ![An end near the center](img/plane-batch-near.png)
+
+From the end of a run, CENTER included, until its port is back the card reads SWITCHING OFF and
+EVERYTHING IS OFF, as in [FINE CENTER](#the-center-set-by-hand), and has no STOP RUN. While another
+servo of CENTER's row follows without a hold, HANDS OFF and STOP RUN stay under it.
 
 STOP RUN and STOP act on the press. A STOP, a FAIL and an error switch every
 output off, and the batch waits. The angle node comes off, and the servo goes to
@@ -492,7 +499,7 @@ passes afterwards ends that.
 | ENDED BY AN ERROR, red | the bench ended the run; the position comes again at the end |
 | STOPPED, NOTHING WRITTEN, amber | no result; the position comes again at the end |
 
-After SEARCH ONLY the card says `The servo's values were not read: it does not answer.`
+After SEARCH ONLY the card says `The servo's values were not read: check its wire and power.`
 for a servo without programming, and SUMMARY has the line SERVO VALUES with `NOT READ`.
 In `batch_NNN.csv` its cells `family` and `model` are empty. The ends found hold all the
 same.
@@ -693,7 +700,7 @@ reason. REPEAT runs one servo again. While a position is open, the page counts
 the open ones in amber: RUN is for one of them, CONTINUE for the next one.
 
 When the card did not take a result, leaving the batch asks: SAVE AGAIN, LEAVE
-WITHOUT IT or BACK. After LEAVE WITHOUT IT the result stays with the plane in the
+WITHOUT IT or STAY. After LEAVE WITHOUT IT the result stays with the plane in the
 panel, and SAVE on the drawing writes both files. A restart loses it. When the
 card holds another plane of this name, nothing is written before HOLD 2s:
 OVERWRITE.
@@ -716,7 +723,7 @@ The band names the plane in green for 4s once its file is on the card.
 - A full or a write-protected card is named in the band. The file on the card
   stays as it was.
 - A file that another hand changed on the card since it was read is not written
-  over at once: STAY, READ AGAIN, or a 2s hold on OVERWRITE. When READ AGAIN
+  over at once: CANCEL, READ AGAIN, or a 2s hold on OVERWRITE. When READ AGAIN
   fails, the plane and its changes stay.
 
 ## The files

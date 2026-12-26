@@ -157,7 +157,9 @@ static void rows_ok(bool ready)
         goals_text(goals, sizeof(goals));
         row_ok(TR(PL_ANGLES_ONE), goals);
         row_ok(TR(PB_L_WAY), l->known ? way : TR(PB_WAY_ASKS));
-        row_ok(TR(RDY_ANGLE), "0.3°");
+        row_ok(TR(RDY_ANGLE), "");
+        (void)snprintf(pb.row[pb.rows - 1u].value, sizeof(pb.row[0].value),
+                       TR(PB_T_ANGLE), 1, 0.3);
     }
 }
 

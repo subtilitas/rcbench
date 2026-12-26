@@ -96,7 +96,8 @@ static void page_live(ui_help_page_t *p)
     task_page(p, TX_HG_SU_TITLE_LIVE);
     /* Without PROG 5V beside them, 40px of the empty row more, where the
      * badge sits clear of PLOT and TABLE. */
-    gfx_rect_t tabs = both(s.tabs.rect[0], s.tabs.rect[s.tabs.count - 1]);
+    gfx_rect_t tabs = both(ui_tabs_tap_rect(&s.tabs, 0),
+                           ui_tabs_tap_rect(&s.tabs, s.tabs.count - 1));
     if (!sup_p5_shown()) {
         tabs.w = (int16_t)(tabs.w + 40);
     }

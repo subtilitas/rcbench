@@ -24,11 +24,11 @@
  * The access code: WA_SECRET_LEN characters shown on the panel, made fresh
  * at every start, which the page asks for before it lists a file or takes an
  * upload.  A switch on the screen turns it off; it is on by default.  A kept
- * WEB CODE of 8 to 63 characters takes its place and stays valid until changed,
+ * ACCESS CODE of 8 to 63 characters takes its place and stays valid until changed,
  * and a kept HOTSPOT PASSWORD takes the random password's (wa_kept_use()).
  *
  * What is kept: the home network's name and password, the code switch, HOTSPOT
- * PASSWORD and WEB CODE (wa_conf_t), in a store the caller passes (NVS,
+ * PASSWORD and ACCESS CODE (wa_conf_t), in a store the caller passes (NVS,
  * non-volatile storage, on the panel), in plain form.  Nothing else about Wi-Fi
  * is kept.
  *
@@ -143,7 +143,7 @@ typedef struct {
     char pass[WA_PASS_MAX + 1u];      /**< its passphrase, terminated   */
     bool code_on;                     /**< the page asks for the code   */
     char ap_pass[WA_PASS_MAX + 1u];   /**< HOTSPOT PASSWORD; "" RANDOM  */
-    char web_code[WA_PASS_MAX + 1u];  /**< WEB CODE; "" RANDOM          */
+    char web_code[WA_PASS_MAX + 1u];  /**< ACCESS CODE; "" RANDOM       */
 } wa_conf_t;
 
 /** @brief Why wa_conf_set_net() refused a home network. */
@@ -184,7 +184,7 @@ wa_conf_err_t wa_conf_set_net(wa_conf_t *c, const char *ssid, size_t ssid_len,
 /** @brief The two values the operator can keep. */
 typedef enum {
     WA_KEPT_PASS = 0,  /**< HOTSPOT PASSWORD: the access point's        */
-    WA_KEPT_CODE,      /**< WEB CODE: the page's access code            */
+    WA_KEPT_CODE,      /**< ACCESS CODE: the page's access code         */
 } wa_kept_t;
 
 /**

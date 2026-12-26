@@ -585,7 +585,7 @@ TEST_CASE(a_voltage_equal_to_the_supplys_cap_or_minimum_runs)
     supply_gives(7.61f, 21.0f);
     CHECK(!run_starts());
     CHECK_STR_EQ(esc_stick_panel_note(),
-                 "VOLTAGE is below the supply minimum of 7.61V.");
+                 "VOLTAGE is below what the supply can give: raise it to 7.61V or more.");
 }
 
 /* The list the same: a profile that needs 7.6V opens on a supply whose

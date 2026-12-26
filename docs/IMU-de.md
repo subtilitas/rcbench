@@ -99,8 +99,7 @@ den Namen `HC-06`.
 Sensor suchen steht, solange die IMU an ist. Startet Bluetooth LE noch,
 zeigt sein Wert `BLUETOOTH STARTET`, und die Suche geht hinaus, sobald
 Bluetooth LE läuft. Ohne Sync mit dem C6 (`KEIN BLUETOOTH AM C6`) und bei
-ausgefallenem C6 zeigt das Band `BLUETOOTH NICHT BEREIT: KEINE
-SENSORSUCHE`, und keine Suche startet. IMU SUCHEN auf SERVO schaltet in
+ausgefallenem C6 zeigt das Band `KEINE SENSORSUCHE, BLUETOOTH NICHT BEREIT: WARTE ODER STARTE DAS PANEL NEU`, und keine Suche startet. IMU SUCHEN auf SERVO schaltet in
 SETUP IMU EIN (gespeichert), wenn sie aus ist, und wartet ebenso. Eine
 Suche, die auf Bluetooth LE wartet, endet ohne Scan, wenn der Start in
 `KEIN BLUETOOTH AM C6` endet und wenn die Bench auf ARMED schaltet.
@@ -116,8 +115,7 @@ Scans des Dial und der Module folgen derselben Regel
 
 Ein Tippen auf eine Zeile von SEARCH öffnet seine Bindungsfrage, und
 BINDEN bindet diesen Sensor sofort; BINDEN bindet nichts, während die
-Kalibrierung läuft oder Bluetooth LE startet, `JETZT KEINE BINDUNG:
-KALIBRIERUNG LÄUFT ODER BLUETOOTH STARTET`. SETUP behält seine
+Kalibrierung läuft oder Bluetooth LE startet, `JETZT KEINE BINDUNG, KALIBRIERUNG LÄUFT ODER BLUETOOTH STARTET: WARTE`. SETUP behält seine
 Adresse mit dem Adresstyp, `00:0C:BF:08:19:29 P` (öffentlich) oder `... R`
 (zufällig), als `imu_ble` und seinen Namen als `imu_name`, 23 Zeichen, und
 fordert das Speichern an. Gespeichert wird in nvs im nächsten Frame mit
@@ -133,8 +131,7 @@ Eine Suche bei verbundenem Sensor behält die Verbindung; eine Suche während
 eines laufenden Verbindungsaufbaus bricht diesen ab, und die Versuche gehen
 nach der Suche weiter. Ein verbundener Sensor sendet keine Advertisements,
 also listet keine Suche den gebundenen, solange er verbunden ist (BOUND,
-CONNECTED oder NO FRAMES). Eine Suche ohne Fund zeigt dann `KEIN ANDERER
-SENSOR: DER GEBUNDENE IST VERBUNDEN` in der Zeile LETZTER FEHLER des IMU-Eintrags und `KEINE ANDERE IMU
+CONNECTED oder NO FRAMES). Eine Suche ohne Fund zeigt dann `KEIN ANDERER SENSOR: SCHALTE DEN ANDEREN EIN` in der Zeile LETZTER FEHLER des IMU-Eintrags und `KEINE ANDERE IMU
 GEFUNDEN` in der Liste WINKELQUELLE von SERVO, die Zeile des gebundenen
 Sensors darüber.
 
@@ -175,7 +172,7 @@ Verbindungsaufbau zur Zeit laufen:
 | Die IMU will | während ein anderer Client | Der Hub |
 | --- | --- | --- |
 | einen Scan | sich verbindet | bricht dessen Verbindungsaufbau ab und startet den Scan, sobald dessen Event kam, spätestens nach 2 000ms |
-| einen Scan | sucht | beendet den Scan der IMU sofort mit Status 0xFFFD (belegt): `DIE SUCHE STARTETE NICHT: CODE 65533` |
+| einen Scan | sucht | beendet den Scan der IMU sofort mit Status 0xFFFD (belegt): `DIE SUCHE STARTETE NICHT: NOCH EINMAL (CODE 65533)` |
 | eine Verbindung | sucht oder sich verbindet | reiht die IMU in die Warteschlange des Hubs ein, wer zuerst kommt, zuerst, und antwortet belegt, oder mit ihrem Zug (0xFFFC), sobald der nächste Zug der IMU gehört; die IMU versucht es nach 1 000ms erneut, mit ihrem Zug nach 20ms, ihr Fehler bleibt, und verbindet sich nach höchstens einem Versuch jedes anderen Clients |
 
 Mit der IMU allein läuft jede Aktion und jedes Event wie mit einer
@@ -195,8 +192,7 @@ Tippen, und die ersten Frames kamen 1,88s danach. Der Controller stellte
 die Verbindung danach auf Intervall 20ms und Supervision Timeout 5 120ms.
 Die MTU ergab 64.
 
-KEINE VERBINDUNG lautet `KEINE VERBINDUNG: SENSOR AN, NAH, KEIN HANDY
-DRAN?`: Ein mit dem Sensor verbundenes Handy sperrt das Panel aus, weil ein
+KEINE VERBINDUNG lautet `NICHT VERBUNDEN: SENSOR AN? SCHLIESSE DIE HANDY-APP`: Ein mit dem Sensor verbundenes Handy sperrt das Panel aus, weil ein
 verbundenes Peripheriegerät das Werben einstellt. Jede Central in Reichweite
 kann sich mit dem Sensor verbinden; er hat kein Pairing.
 
@@ -221,7 +217,7 @@ Achse X (Rollen) und Y (Nicken) halten sich an der Schwerkraft und
 bleiben in beiden Modi erlaubt. Montiere den Sensor so, dass das
 Scharnier seine Achse X oder Y ist: um 90° gedreht gegenüber einer
 Montage auf Gieren. Mit gespeicherter Achse Z zeigt die Zeile WINKEL der
-BEREIT-Karte `IMU-GIEREN GESPERRT: SCHARNIER AUF X ODER Y` in Rot, und
+BEREIT-Karte `IMU-GIEREN DRIFTET: DREHE SIE, ACHSE X ODER Y` in Rot, und
 ARM + START wird verweigert. Ein Tippen auf die Zeile öffnet die Liste
 IMU-GIEREN mit dem Titel `DREHE DIE IMU UM 90°, SCHARNIER AUF X ODER Y`
 und den zwei Achsen, die funktionieren, und keiner anderen: `IMU-ACHSE X
@@ -252,8 +248,7 @@ Messwerts (°C x 100), die kein Bildschirm und keine Konsolenzeile zeigt;
 Die Befehle gehen auf 8841, im Abstand von 50ms, einer zur Zeit, jeder
 binnen 1 000ms beantwortet. Hat 8841 WRITE, schreibt das Panel mit
 Antwort; hat es nur WRITE NO RESPONSE, ohne. Ein abgelehntes oder
-unbeantwortetes Schreiben verwirft den Rest seiner Gruppe und zeigt `DER
-SENSOR HAT DEN BEFEHL NICHT ANGENOMMEN`. Wofür die Gruppe war, steht
+unbeantwortetes Schreiben verwirft den Rest seiner Gruppe und zeigt `DER SENSOR NAHM DEN BEFEHL NICHT AN: TIPPE NEU`. Wofür die Gruppe war, steht
 bei der nächsten Verbindung wieder an: der Ausstieg aus einer
 Kalibrierung (Unlock, CALSW 0, SAVE), ein RSW, eine RATE oder ein
 ALGORITHMUS, mit den dann aktuellen Werten aus SETUP. IMU AUS lässt ein laufendes

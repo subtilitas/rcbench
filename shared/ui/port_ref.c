@@ -221,7 +221,7 @@ size_t port_ref_list(char *out, size_t size, const char *protocol,
     /* The most leading names whose text, plus " +N" for the rest, fits. */
     unsigned best = 0u;
     size_t width = len;
-    char name[16];
+    char name[32];
     for (unsigned i = 0u; i < total && i < LIST_NAMES; ++i) {
         width += ((width > 0u) ? 1u : 0u)
                  + name_at(pins, node, i, name, sizeof(name));

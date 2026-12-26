@@ -489,11 +489,11 @@ AUF KARTE SPEICHERN, oder `la get` auf der Konsole eines Panels mit
 | Ablehnung auf dem Screen | Ursache |
 |---|---|
 | `KEINE KARTE` | keine Karte eingebunden |
-| `KEIN CAPTURE GEHALTEN` | LA_CTL meldet keinen gehaltenen Capture |
-| `KARTE ODER BENCH/LA VOLL` | die Karte ist voll, oder LA999 existiert |
-| `VERBINDUNG BLIEB WEG` | das Warten oder der 9. Verlust oben |
-| `CAPTURE GEÄNDERT ODER CRC FALSCH` | der Capture änderte sich während des Abrufs, oder seine CRC-32 weicht ab |
-| `KEIN SPEICHER AUF DEM PANEL` | PSRAM für den Capture, seine Flanken oder die 160KiB des Komprimierers |
+| `KEIN CAPTURE DA: STARTE ZUERST EINES` | LA_CTL meldet keinen gehaltenen Capture |
+| `KARTE ODER BENCH/LA VOLL: LÖSCHE DATEIEN IN FILES` | die Karte ist voll, oder LA999 existiert |
+| `IOMCU VERLOREN: PRÜFE DAS CAN-KABEL, SPEICHERE NEU` | das Warten oder der 9. Verlust oben |
+| `CAPTURE ÄNDERTE SICH UNTERWEGS: SPEICHERE NEU` | der Capture änderte sich während des Abrufs, oder seine CRC-32 weicht ab |
+| `KEIN SPEICHER IM PANEL: STARTE ES NEU` | PSRAM für den Capture, seine Flanken oder die 160KiB des Komprimierers |
 | `DURCH ARM BEENDET` | ARM während des Abrufs |
 
 Die Begleitdatei bleibt englisch; Beispiel und Zeilen:

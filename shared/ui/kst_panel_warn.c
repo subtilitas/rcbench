@@ -30,7 +30,7 @@
 /**
  * @brief Opens the warning page of kind @p kind: its title, the label of
  *        its hold button and the hint a short release shows.  A drop page
- *        lists unwritten edits: its hold leaves without them and BACK
+ *        lists unwritten edits: its hold leaves without them and STAY
  *        keeps them.
  * @param kind   the page, W_*
  * @param danger true for a danger page
@@ -43,7 +43,8 @@ static void warn_open(int kind, bool danger, const char *title,
                       const char *apply, int hint, bool drop)
 {
     sprog_page_open(&k.f, (int16_t)kind, danger, title, apply,
-                    drop ? TR(KP_BACK) : TR(CANCEL), (int16_t)hint, drop);
+                    kind == W_LEAVE ? TR(SET_STAY) : TR(CANCEL),
+                    (int16_t)hint, drop);
     k.pg.no_file = false;
 }
 
@@ -484,7 +485,7 @@ void kpn_warn_leave(void)
     const kst_prog_t *p = &k.prog;
     const bool doubt = kst_prog_in_doubt(p);
     /* A servo in doubt has no image to list edits against: its page names
-     * the doubt and the restore, with CANCEL. */
+     * the doubt and the restore, with STAY. */
     const bool drop = !doubt && kst_prog_have_servo(p)
                       && kst_prog_changes(p) != 0u;
     const bool cycles = kst_prog_leave_cycles(p);
@@ -499,7 +500,7 @@ void kpn_warn_leave(void)
         + kst_panel_text_rows(TR(KP_LEAVE_2));
 
     if (drop) {
-        /* The edits listed: the hold leaves without writing them, BACK
+        /* The edits listed: the hold leaves without writing them, STAY
          * keeps them. */
         warn_open(W_LEAVE, false, TR(KP_LEAVE_TITLE), TR(KP_HOLD_LEAVE_DROP),
                   TX_HOLD_HINT_LEAVE_DROP, true);
@@ -556,6 +557,7 @@ bool kpn_warn_node(void)
     }
     warn_open(W_NODE, false, TR(PNP_ASK_TITLE), TR(PNP_HOLD_CONNECT),
               TX_HOLD_HINT_CONNECT, false);
+    sprog_page_action(&k.f);
     warn_text(KST_PROG_WARN, line);
     if (set != 0u) {
         snprintf(warn_line(KST_PROG_INFO), SPROG_LINE, TR(PNP_ASK_SET),

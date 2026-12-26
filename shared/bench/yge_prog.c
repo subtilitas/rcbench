@@ -434,7 +434,8 @@ static bool power_out_of_range(const yge_prog_t *p, const yge_link_power_t *w)
                || (p->limit_ma != 0u && w->ma > p->limit_ma));
 }
 
-yge_prog_msg_t yge_prog_connect(yge_prog_t *p, const yge_prog_connect_t *c)
+yge_prog_msg_t yge_prog_connect_why(const yge_prog_t *p,
+                                      const yge_prog_connect_t *c)
 {
     if (p == NULL || c == NULL) {
         return YGE_PROG_MSG_RANGE;
@@ -449,6 +450,16 @@ yge_prog_msg_t yge_prog_connect(yge_prog_t *p, const yge_prog_connect_t *c)
             || power_out_of_range(p, &c->power))) {
         m = YGE_PROG_MSG_RANGE;
     }
+    return m;
+}
+
+yge_prog_msg_t yge_prog_connect(yge_prog_t *p, const yge_prog_connect_t *c)
+{
+    if (p == NULL || c == NULL) {
+        return YGE_PROG_MSG_RANGE;
+    }
+    const yge_prog_msg_t m = yge_prog_connect_why(p, c);
+
     if (m != YGE_PROG_MSG_NONE) {
         return yge_prog_say(p, m, 0u);
     }
@@ -485,7 +496,8 @@ yge_prog_msg_t yge_prog_hand_done(yge_prog_t *p)
     return YGE_PROG_MSG_NONE;
 }
 
-yge_prog_msg_t yge_prog_enter_again(yge_prog_t *p, const yge_prog_connect_t *c)
+yge_prog_msg_t yge_prog_again_why(const yge_prog_t *p,
+                                    const yge_prog_connect_t *c)
 {
     if (p == NULL || c == NULL) {
         return YGE_PROG_MSG_BUSY;
@@ -498,6 +510,16 @@ yge_prog_msg_t yge_prog_enter_again(yge_prog_t *p, const yge_prog_connect_t *c)
     if (m == YGE_PROG_MSG_NONE && power_out_of_range(p, &c->power)) {
         m = YGE_PROG_MSG_RANGE;
     }
+    return m;
+}
+
+yge_prog_msg_t yge_prog_enter_again(yge_prog_t *p, const yge_prog_connect_t *c)
+{
+    if (p == NULL || c == NULL) {
+        return YGE_PROG_MSG_BUSY;
+    }
+    const yge_prog_msg_t m = yge_prog_again_why(p, c);
+
     if (m != YGE_PROG_MSG_NONE) {
         return yge_prog_say(p, m, 0u);
     }

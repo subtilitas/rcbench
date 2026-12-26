@@ -135,7 +135,7 @@
 #define TV_Q_STAY    gfx_rect_make(186, 304, 300, 56)  /**< STAY. */
 #define TV_Q_DISCARD gfx_rect_make(538, 304, 300, 56)  /**< DISCARD. */
 /* The CHANGED question's three buttons. */
-#define TV_Q3_STAY   gfx_rect_make(186, 304, 208, 56)  /**< STAY. */
+#define TV_Q3_STAY   gfx_rect_make(186, 304, 208, 56)  /**< CANCEL. */
 #define TV_Q3_READ   gfx_rect_make(408, 304, 208, 56)  /**< READ AGAIN. */
 #define TV_Q3_OVER   gfx_rect_make(630, 304, 208, 56)  /**< OVERWRITE. */
 

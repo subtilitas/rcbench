@@ -250,7 +250,7 @@ static const char *line_of(snd_why_t why, unsigned k, char *buf, size_t n)
         return why == SND_OK ? NULL : "";
     }
     port_ref_t r;
-    char name[16] = "";
+    char name[32] = "";
     if (port_ref_node(k, &r)) {
         (void)port_ref_compact(&r, name, sizeof(name));
     }

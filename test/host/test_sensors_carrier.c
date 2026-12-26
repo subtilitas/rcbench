@@ -231,13 +231,13 @@ TEST_CASE(the_screens_and_the_logs_name_the_rails)
     CHECK_STR_EQ(sensors_rows_alert(alert, sizeof(alert),
                                     SENSE_LIMIT_LINK_EV_OVER, 1u, 800u,
                                     SENS_W_RAIL_A),
-                 "INA3221 0x40 CH2 (SCHIENE A) \xc3\xbc"
-                 "ber der Grenze von 0.80A.");
+                 "INA3221 0x40 CH2 (SCHIENE A) ging "
+                 "über seine Grenze von 0.80A. Prüfe die Last.");
     ui_text_set_language(UI_LANG_EN);
     CHECK_STR_EQ(sensors_rows_alert(alert, sizeof(alert),
                                     SENSE_LIMIT_LINK_EV_OVER, 2u, 500u,
                                     SENS_W_PROG_5V),
-                 "INA3221 0x40 CH3 (PROG PORTS 5V) over its 0.50A limit.");
+                 "INA3221 0x40 CH3 (PROG PORTS 5V) went over its limit of 0.50A. Check the load.");
     (void)settings_sensors_set_tester_rail(LINK_SM_WATCH_NONE);
     CHECK_STR_EQ(sensors_rows_meter(buf, sizeof(buf)), "INA3221");
 

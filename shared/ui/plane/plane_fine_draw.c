@@ -121,11 +121,15 @@ static void hold_button(gfx_canvas_t *c, ui_hold_t *h, plane_ctl_id_t id,
     const char *t = pb_label(id, 0, buf, sizeof(buf));
     const gfx_rect_t r = pl_rect(id, 0);
     const bool back = id == PLANE_C_FINE_BACK;
-    ui_hold_button(c, r, t, back ? UI_PANEL_HI
-                                 : ui_action_fill(UI_ACTION_AVAILABLE),
-                   ui_action_fill(UI_ACTION_ACTIVE), h, h->down, on,
-                   ui_button_face(t, r.w, r.h, 6, UI_FONT_BODY,
-                                  UI_FONT_BAND));
+    const gfx_font_t *f = ui_button_face(t, r.w, r.h, 6, UI_FONT_BODY,
+                                         UI_FONT_BAND);
+    if (back) {
+        /* The way back stays neutral beside the action. */
+        ui_hold_button(c, r, t, UI_PANEL_HI, UI_DANGER, h, h->down, on, f);
+    } else {
+        ui_action_hold(c, r, t, UI_ACTION_AVAILABLE, UI_ACTION_ACTIVE, h,
+                       h->down, on, f);
+    }
 }
 
 /** @brief A button that takes a tap.  @param c The canvas.
@@ -331,8 +335,7 @@ static void draw_check(gfx_canvas_t *c, const plane_fine_view_t *f)
     tap_button(c, PLANE_C_FINE_OK, true, true);
 }
 
-/** @brief OVER.  @param c The canvas.  @param f What shows. */
-static void draw_over(gfx_canvas_t *c, const plane_fine_view_t *f)
+void pf_draw_over(gfx_canvas_t *c, const plane_fine_view_t *f)
 {
     const char *say;
     switch ((servo_run_power_t)f->power) {
@@ -358,7 +361,7 @@ void pf_draw(gfx_canvas_t *c, const plane_fine_view_t *f)
         hold_button(c, &pb.hold, PLANE_C_HOLD, pb_ready());
         return;
     case PLANE_FINE_OVER:
-        draw_over(c, f);
+        pf_draw_over(c, f);
         return;
     case PLANE_FINE_LINKAGE: draw_linkage(c, f); break;
     case PLANE_FINE_WRITE:

@@ -149,6 +149,9 @@ TEST_CASE(no_green_connect_whose_first_check_fails)
             }
             bench((why_t)w, rail != 0);
             CHECK_EQ(connect_holds(), rail != 0);
+            /* The label says the gesture where it is one. */
+            CHECK_STR_EQ(ui_tr(kst_panel_port_text()),
+                         rail != 0 ? "HOLD 2s: CONNECT" : "CONNECT");
             const unsigned starts = g_rig.starts;
             const gfx_rect_t r = val(PG_SERVO, 0, 0);
 

@@ -158,21 +158,35 @@ static const char *map_mismatch(void)
     return NULL;
 }
 
+/**
+ * @brief Why ARM would do nothing now: what greys it, ends a hold under way
+ *        and shows on the press.
+ * @return The reason; NULL when the hold goes.
+ */
+static const char *arm_why(void)
+{
+    if (rxp_ui_state()->armed || !rxp_ui_editable()) {
+        return TR(RXP_REFUSE_ARMED);            /* from another screen */
+    }
+    return map_mismatch();
+}
+
 /** @brief How long an ARM may wait for the bench's answer, s. */
 #define ARM_WAIT_S 3.0f
 
 /**
- * @brief The right slot: ARM, then DISARM, while the pass-through is
- *        enabled.  The state and its reason move to the name slot.
+ * @brief The middle slot, ARM's on every screen: ARM, then DISARM, while
+ *        the pass-through is enabled.  The state and its reason move to
+ *        the name slot.
  * @return The rectangle.
  */
 static gfx_rect_t arm_rect(void)
 {
-    return ui_footer_rect(UI_FOOTER_SETTINGS);
+    return ui_footer_rect(UI_FOOTER_HOLD);
 }
 
 /**
- * @brief Whether the right slot carries ARM or DISARM: the pass-through is
+ * @brief Whether the middle slot carries ARM or DISARM: the pass-through is
  *        enabled on a linked IOmcu.
  * @return true when it does.
  */
@@ -185,22 +199,25 @@ static bool arm_shown(void)
 
 gfx_rect_t analyser_pass_switch_rect(void)
 {
-    return ui_footer_rect(UI_FOOTER_HOLD);
+    return ui_footer_rect(UI_FOOTER_SETTINGS);
 }
 
 /**
  * @brief ON: the refusal that stands in the way, or 0.
  * @param bus The bus chosen, or found by AUTO; RXBUS_AUTO_ASK for none found.
- * @return 0 for none, 1 not linked, 2 armed, 3 a bus the IOmcu does not decode,
+ * @return 0 for none, 1 no IOmcu, 2 armed, 3 a bus the IOmcu does not decode,
  *         4 PPM with an IOmcu before 4.58, 5 CRSF with one before 4.60,
- *         6 AUTO chosen and no bus found.
+ *         6 AUTO chosen and no bus found, 7 an IOmcu without the page.
  */
 static int refusal(uint8_t bus)
 {
     const rx_pass_feed_t *f = rxp_ui_state();
 
-    if (!f->up || !f->has_page) {
+    if (!f->up) {
         return 1;
+    }
+    if (!f->has_page) {
+        return 7;
     }
     if (!rxp_ui_editable()) {
         return 2;
@@ -251,8 +268,8 @@ static bool arm_event(const touch_event_t *evt)
         if (s_ask != 0u) {
             return true;                       /* an ARM is on its way */
         }
-        if (map_mismatch() != NULL) {
-            ui_action_refused(map_mismatch());
+        if (arm_why() != NULL) {
+            ui_action_refused(arm_why());
             return true;
         }
         ui_hold_begin(&s_arm_hold, (int)TX_HOLD_HINT_ARM);
@@ -359,6 +376,9 @@ bool analyser_pass_event(const touch_event_t *evt, uint8_t port, uint8_t bus)
                 break;
             case 1:
                 ui_action_refused(TR(RXP_REFUSE_LINK));
+                break;
+            case 7:
+                ui_action_refused(TR(RXP_REFUSE_OLD));
                 break;
             case 2:
                 ui_action_refused(TR(RXP_REFUSE_ARMED));
@@ -467,14 +487,11 @@ static void watch(float dt_s)
 
 void analyser_pass_tick(float dt_s)
 {
-    const rx_pass_feed_t *f = rxp_ui_state();
-
     s_ticked = true;
     ui_hold_flash_step(&s_arm_hold, dt_s);
     if (s_arm_press >= 0) {
         /* The pass-through went, or the bench armed, under the finger. */
-        if (!arm_shown() || f->armed || !rxp_ui_editable()
-            || map_mismatch() != NULL) {
+        if (!arm_shown() || arm_why() != NULL) {
             (void)ui_hold_left(&s_arm_hold);
             s_arm_press = -1;
         } else if (ui_hold_tick(&s_arm_hold, dt_s)) {
@@ -557,12 +574,12 @@ bool analyser_pass_changed(void)
     return true;
 }
 
-void analyser_pass_draw_footer(gfx_canvas_t *c)
+void analyser_pass_draw_footer(gfx_canvas_t *c, uint8_t bus)
 {
     const rx_pass_feed_t *f = rxp_ui_state();
     const bool on = f->want_on || f->enabled;
     const gfx_rect_t r = analyser_pass_switch_rect();
-    const gfx_rect_t st = ui_footer_rect(UI_FOOTER_SETTINGS);
+    const gfx_rect_t st = arm_rect();
     char why[48];
     const bool has_why = rxp_reason_text(f, why, sizeof(why));
     const bool warn = f->enabled
@@ -571,9 +588,11 @@ void analyser_pass_draw_footer(gfx_canvas_t *c)
 
     gfx_fill_rect(c, r.x, r.y, r.w, r.h, ui_theme_color(UI_C_BG));
     gfx_fill_rect(c, st.x, st.y, st.w, st.h, ui_theme_color(UI_C_BG));
-    ui_button_font(c, r, ui_tr(on ? TX_RXP_SWITCH_ON : TX_RXP_SWITCH_OFF),
-                   on ? ui_theme_color(UI_C_OK) : ui_theme_color(UI_C_PANEL_HI),
-                   s_press >= 0, true, UI_FONT_BODY);
+    /* As OUTPUT ON and OFF: the label is what the press does, green ON,
+     * red OFF.  Grey while no press switches it on. */
+    ui_button_font(c, r, ui_tr(on ? TX_RXP_SWITCH_OFF : TX_RXP_SWITCH_ON),
+                   ui_action_fill(on ? UI_ACTION_ACTIVE : UI_ACTION_AVAILABLE),
+                   s_press >= 0, on || refusal(bus) == 0, UI_FONT_BODY);
     const gfx_rect_t nm = ui_footer_rect(UI_FOOTER_NAME);
 
     gfx_fill_rect(c, nm.x, nm.y, nm.w, nm.h, ui_theme_color(UI_C_BG));
@@ -584,7 +603,7 @@ void analyser_pass_draw_footer(gfx_canvas_t *c)
                        warn || (!f->enabled && has_why && f->reason != 0u));
         return;
     }
-    /* Enabled: ARM or DISARM in the right slot, and the state with its
+    /* Enabled: ARM or DISARM in the middle slot, and the state with its
      * reason under the screen's name. */
     char line[96];
     const char *word = rxp_state_text(f->state);
@@ -596,17 +615,15 @@ void analyser_pass_draw_footer(gfx_canvas_t *c)
     }
     ui_footer_name(c, nm, "RECEIVER", line, warn);
     if (f->armed_own) {
-        ui_hold_button(c, st, "DISARM", ui_action_fill(UI_ACTION_ACTIVE),
-                       ui_action_fill(UI_ACTION_ACTIVE), &s_arm_hold, false,
-                       true, UI_FONT_BODY);
+        ui_action_hold(c, st, "DISARM", UI_ACTION_ACTIVE, UI_ACTION_ACTIVE,
+                       &s_arm_hold, false, true, UI_FONT_BODY);
     } else {
         const bool waits = s_ask != 0u;
 
-        ui_hold_button(c, st, waits ? "ARMING" : "ARM",
-                       ui_action_fill(waits ? UI_ACTION_WAITING
-                                            : UI_ACTION_AVAILABLE),
-                       ui_action_fill(UI_ACTION_ACTIVE), &s_arm_hold,
-                       s_arm_press >= 0, rxp_ui_editable(), UI_FONT_BODY);
+        ui_action_hold(c, st, waits ? "ARMING" : TR(SNODE_ARM_HOLD),
+                       waits ? UI_ACTION_WAITING : UI_ACTION_AVAILABLE,
+                       UI_ACTION_ACTIVE, &s_arm_hold, s_arm_press >= 0,
+                       waits || arm_why() == NULL, UI_FONT_BODY);
     }
 }
 

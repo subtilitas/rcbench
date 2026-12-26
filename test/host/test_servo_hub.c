@@ -106,13 +106,13 @@ TEST_CASE(every_tile_name_and_line_fits_31_cells_in_both_languages)
 }
 
 /* A tap on each tile opens its function's screen through the router, its
- * title the function's name, KST's with SERVO before it; KST opens its
+ * title the function's name alone; KST opens its
  * session at once, and the hub closes it. */
 TEST_CASE(each_tile_opens_its_function_screen_under_its_title)
 {
     static const char *const k_title[SERVO_HUB_TILES] = {
         "LIVE", "SWEEP", "TEST", "LIMIT RUN", "RUDDER", "RUDDER AUTO",
-        "SERVO > KST", "HITEC",
+        "KST", "HITEC",
     };
     on_hub();
     for (int i = 0; i < SERVO_HUB_TILES; ++i) {

@@ -104,7 +104,7 @@ static void format_lines(void)
     (void)snprintf(s_fw, sizeof(s_fw), TR(ABOUT_FIRMWARE),
                    RCBENCH_VERSION_STRING);
     const upd_cu_view_t *cu = upd_screen_coproc();
-    char ver[24];
+    char ver[48];
     if (cu != NULL && cu->known) {
         (void)snprintf(ver, sizeof(ver), "%u.%u.%u",
                        (unsigned)cu->running.major,

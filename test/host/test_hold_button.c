@@ -205,6 +205,41 @@ TEST_CASE(the_hold_button_fades_and_flashes_where_it_is_drawn)
     CHECK(!ui_hold_flashing(NULL));
 }
 
+/* The one call of the output actions: the table's fill of what a press does
+ * now, the fade to what it holds next, the flash on that, grey while it
+ * takes no press; in both themes. */
+TEST_CASE(an_action_hold_has_the_tables_fill_and_fade)
+{
+    static const ui_theme_id_t k_th[] = { UI_THEME_DARK, UI_THEME_LIGHT };
+    const gfx_rect_t r = { 100, 100, 200, 60 };
+
+    for (size_t t = 0; t < sizeof(k_th) / sizeof(k_th[0]); ++t) {
+        canvas();
+        ui_theme_set(k_th[t]);
+        ui_hold_t h;
+        ui_hold_reset(&h);
+        for (int now = 0; now < (int)UI_ACTION_COUNT; ++now) {
+            ui_action_hold(&cv, r, "GO", (ui_action_t)now, UI_ACTION_ACTIVE,
+                           &h, false, true, UI_FONT_LABEL);
+            CHECK_EQ(body_px(r), ui_action_fill((ui_action_t)now));
+        }
+        ui_hold_begin(&h, TX_HOLD_HINT_ARM);
+        CHECK(!hold_advance(&h, UI_HOLD_S / 2.0f));
+        ui_action_hold(&cv, r, "GO", UI_ACTION_AVAILABLE, UI_ACTION_WAITING,
+                       &h, false, true, UI_FONT_LABEL);
+        CHECK_EQ(body_px(r), ui_hold_fill(ui_theme_color(UI_C_OK),
+                                          ui_theme_color(UI_C_WARN),
+                                          h.held_s));
+        CHECK(hold_advance(&h, UI_HOLD_S / 2.0f));
+        CHECK_EQ(h.drawn_target, ui_theme_color(UI_C_WARN));
+        ui_hold_reset(&h);
+        ui_action_hold(&cv, r, "GO", UI_ACTION_AVAILABLE, UI_ACTION_ACTIVE,
+                       &h, false, false, UI_FONT_LABEL);
+        CHECK_EQ(body_px(r), ui_button_off_fill());
+    }
+    ui_theme_set(UI_THEME_DARK);
+}
+
 /* A hold whose press is gone draws its base, whatever time it kept: a
  * screen that drops the press after the firing leaves no fade behind
  * (the KST EXPERT MODE value after an OFF tap). */
@@ -238,6 +273,7 @@ int main(void)
     RUN(every_hold_flashes_as_it_fires_without_a_reach);
     RUN(a_reach_flashes_once_a_press_and_restarts_nothing);
     RUN(the_hold_button_fades_and_flashes_where_it_is_drawn);
+    RUN(an_action_hold_has_the_tables_fill_and_fade);
     RUN(a_hold_no_finger_holds_draws_its_base);
     return test_summary("hold_button");
 }

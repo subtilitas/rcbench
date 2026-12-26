@@ -227,7 +227,7 @@ BEARBEITEN auf der Zeichnung öffnet dieselbe Seite für ein Modell auf der Kart
 Ein entferntes Ruder behält sein Servo bis zum Speichern und hat es wieder, wenn
 es vorher zurückkommt. Die Datei hat dafür keinen Platz, deshalb fragt SPEICHERN
 zuerst und nennt, wie viele Positionen und Gruppen mit Ausschlägen verloren
-gehen: ZURÜCK oder OHNE SIE SPEICHERN. Ein Wechsel zwischen Prüfstand und
+gehen: ABBRECHEN oder OHNE SIE SPEICHERN. Ein Wechsel zwischen Prüfstand und
 Servo Modul leert die Ports; sind Ports gesetzt, fragt das Panel vorher.
 
 ![BEARBEITEN bei einem Modell auf der Karte](img/de/plane-edit-page.png)
@@ -274,7 +274,8 @@ Die Karte rechts gehört zur gewählten Position:
 - AUSSCHLAG öffnet die Ausschläge der Gruppe. Ein Servo, das kein Ruder bewegt,
   hat dort stattdessen einen Namen von bis zu 23 Zeichen; Ä, Ö, Ü und ß zählen
   2.
-- WEITER hält an einer Position ohne Servo oder ohne Port.
+- WEITER hält an einer Position ohne Servo oder ohne Port. Ist nur noch die gezeigte offen, ist der
+  Knopf grau und sagt `NUR NOCH DIESES IST OFFEN`.
 
 ![Die Ports des Servo Moduls](img/de/plane-edit-port.png)
 
@@ -485,6 +486,9 @@ und 18° und einer Toleranz von 0.5°; an einem Servo ist das nicht gemessen. WI
   AXIS und NODE SIGN in SETUP bleiben, wie sie sind.
 - Zeigt die erste Bewegung keine brauchbare Linie, endet der Lauf, bevor etwas
   geschrieben ist, und sagt warum: [wie das Modul sitzt](#wie-das-modul-sitzt).
+- WINKEL auf der Karte vor dem Lauf zählt ab der Stellung, die das Modul beim Öffnen der Seite
+  hatte, nicht ab der Waagerechten: `-1.0° AB START`, ab 10° ohne Nachkommastelle. Der Lauf nimmt bei
+  PULS MITTE seinen eigenen Nullpunkt.
 - Ist das gelesene Servo nicht das der letzten Serie oder nicht vom Hersteller,
   den sein Etikett nennt, fragt der Lauf vor dem ersten Schreiben; dabei ist
   jeder Ausgang aus.
@@ -499,6 +503,10 @@ und 18° und einer Toleranz von 0.5°; an einem Servo ist das nicht gemessen. WI
   Ohne Antwort endet der Lauf nach 300s, und die Zeile bleibt offen.
 
 ![Ein Ende nahe der Mitte](img/de/plane-batch-near.png)
+
+Vom Ende eines Laufs an, auch von ZUR MITTE, bis sein Port zurück ist, sagt die Karte SCHALTET AUS und
+ALLES IST AUS wie bei [der Mitte von Hand](#die-mitte-von-hand-einstellen), und LAUF STOPPEN entfällt. Solange ein weiteres
+Servo der Reihe ohne neues Halten folgt, bleiben HÄNDE WEG und LAUF STOPPEN darunter stehen.
 
 LAUF STOPPEN und STOP wirken beim Drücken. Ein STOP, NICHT BESTANDEN und
 ein Fehler am Prüfstand schalten jeden Ausgang aus, und die Serie wartet. Das
@@ -518,8 +526,7 @@ und wie sie zurückkommen: `VOR EINEM NEUEN LAUF IN KST ZURÜCKSPIELEN`. Ein sp�
 | DURCH FEHLER BEENDET, rot | der Prüfstand hat den Lauf beendet; die Position kommt am Ende nochmal |
 | GESTOPPT, NICHTS GESCHRIEBEN, gelb | kein Ergebnis; die Position kommt am Ende nochmal |
 
-Nach NUR SUCHEN sagt die Karte bei einem Servo ohne Programmierung `Werte des Servos nicht
-ausgelesen: Es antwortet nicht.`, und in der ÜBERSICHT steht SERVOWERTE mit
+Nach NUR SUCHEN sagt die Karte bei einem Servo ohne Programmierung `Werte des Servos nicht ausgelesen: Prüfe Kabel und Strom.`, und in der ÜBERSICHT steht SERVOWERTE mit
 `NICHT AUSGELESEN`. In `batch_NNN.csv` sind seine Zellen `family` und `model` leer. Die
 gefundenen Enden gelten trotzdem.
 
@@ -731,7 +738,7 @@ Positionen offen sind, zählt die Seite sie in Gelb: LAUF ist für eine davon,
 FORTSETZEN für die nächste.
 
 Hat die Karte ein Ergebnis nicht angenommen, fragt das Verlassen der Serie: NEU
-SPEICHERN, TROTZDEM VERLASSEN oder ZURÜCK. Nach TROTZDEM VERLASSEN bleibt das
+SPEICHERN, TROTZDEM VERLASSEN oder BLEIBEN. Nach TROTZDEM VERLASSEN bleibt das
 Ergebnis mit dem Modell im Panel, und SPEICHERN in der Zeichnung schreibt beide
 Dateien. Ein Neustart verliert es. Liegt auf der Karte ein anderes Modell dieses
 Namens, wird vor 2s HALTEN: ÜBERSCHREIBEN nichts geschrieben.
@@ -755,7 +762,7 @@ Steht die Datei auf der Karte, nennt das Meldeband das Modell 4s lang in Grün.
 - Eine volle oder schreibgeschützte Karte nennt das Meldeband. Die Datei auf der
   Karte bleibt, wie sie war.
 - Eine Datei, die seit dem Lesen auf der Karte geändert wurde, wird nicht sofort
-  überschrieben: BLEIBEN, NEU LESEN oder 2s Halten auf ÜBERSCHREIBEN. Scheitert
+  überschrieben: ABBRECHEN, NEU LESEN oder 2s Halten auf ÜBERSCHREIBEN. Scheitert
   NEU LESEN, bleiben das Modell und seine Änderungen.
 
 ## Die Dateien

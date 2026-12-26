@@ -257,6 +257,14 @@ TEST_CASE(each_kind_is_matched_by_its_name_alone)
 TEST_CASE(a_report_and_a_name_that_is_no_run_match_no_preset)
 {
     CHECK_EQ(log_preset_by_name("LIMIT007.TXT"), LOG_PRESET_NONE);
+    /* The runs of a servo's folder, by their kind. */
+    CHECK_EQ(log_preset_by_name("limit run_000.csv"), LOG_PRESET_LIMIT);
+    CHECK_EQ(log_preset_by_name("rudder auto_001.csv"),
+             LOG_PRESET_RUDDR_SEARCH);
+    CHECK_EQ(log_preset_by_name("automatic test_002.csv"), LOG_PRESET_ATEST);
+    CHECK_EQ(log_preset_by_name("servo run_003.csv"), LOG_PRESET_SERVO);
+    CHECK_EQ(log_preset_by_name("limit run_000.txt"), LOG_PRESET_NONE);
+    CHECK_EQ(log_preset_by_name("limit run_00.csv"), LOG_PRESET_NONE);
     CHECK_EQ(log_preset_by_name("ATEST005.TXT"), LOG_PRESET_NONE);
     CHECK_EQ(log_preset_by_name("MOTOR14.CSV"), LOG_PRESET_NONE);
     CHECK_EQ(log_preset_by_name("MOTOR014x.CSV"), LOG_PRESET_NONE);

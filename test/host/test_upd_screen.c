@@ -284,17 +284,30 @@ TEST_CASE(every_result_has_a_text_in_both_languages)
     }
     ui_text_set_language(UI_LANG_EN);
 
+    /* A list too long for the panel stays so: no "try again later". */
+    base_view();
+    g_v.phase = UPD_PH_ENDED;
+    g_v.got = UPD_GOT_UNEXPECTED;
+    g_v.rel = UPD_REL_SCAN_LONG;
+    upd_result_text(&g_v, a, sizeof(a), b, sizeof(b));
+    CHECK_STR_EQ(a, TR(UPD_REL_SCAN_LONG));
+    CHECK_STR_EQ(b, "");
+    g_v.rel = UPD_REL_HOST;
+    upd_result_text(&g_v, a, sizeof(a), b, sizeof(b));
+    CHECK_STR_EQ(a, TR(UPD_FAIL_UNEXPECTED));
+    CHECK_STR_EQ(b, TR(UPD_REL_HOST));
+
     /* The numbers land where the operator reads them. */
     base_view();
     g_v.phase = UPD_PH_ENDED;
     g_v.got = UPD_GOT_TIMEOUT;
     g_v.budget_s = 30u;
     upd_result_text(&g_v, a, sizeof(a), b, sizeof(b));
-    CHECK_STR_EQ(a, "No response within 30s.");
+    CHECK_STR_EQ(a, "No answer within 30s. Check the internet connection, try again.");
     g_v.got = UPD_GOT_REFUSED;
     g_v.status = 503;
     upd_result_text(&g_v, a, sizeof(a), b, sizeof(b));
-    CHECK_STR_EQ(a, "GitHub rejected the request: HTTP 503.");
+    CHECK_STR_EQ(a, "GitHub refused the request (HTTP 503): try again later.");
     g_v.got = UPD_GOT_SUMS;
     g_v.rel = UPD_REL_STATUS;
     g_v.status = 404;
@@ -328,8 +341,8 @@ TEST_CASE(every_result_has_a_text_in_both_languages)
     g_v.got = UPD_GOT_UNVERSIONED;
     snprintf(g_v.found, sizeof(g_v.found), "%s", "0.21.0");
     upd_result_text(&g_v, a, sizeof(a), b, sizeof(b));
-    CHECK_STR_EQ(a, "The panel's own version is not MAJOR.MINOR.PATCH: "
-                    "no update offered.");
+    CHECK_STR_EQ(a, "This firmware is no release, so no update is offered: "
+                    "load a release by hand.");
     CHECK_STR_EQ(b, "Latest release on GitHub: 0.21.0.");
     g_v.got = UPD_GOT_PAST_LINE;     /* a release for the ESP32-P4 panel */
     upd_result_text(&g_v, a, sizeof(a), b, sizeof(b));
@@ -383,7 +396,7 @@ TEST_CASE(the_wait_names_the_c6_while_its_update_runs)
     cu.sec = CU_SEC_SAME;
     upd_screen_set_coproc(&cu);
     upd_result_text(&g_v, a, sizeof(a), b, sizeof(b));
-    CHECK_STR_EQ(a, "Waiting: a check or installation is already running.");
+    CHECK_STR_EQ(a, "Another check or installation runs: wait for its end.");
     upd_c6_drop();
 }
 
@@ -428,7 +441,7 @@ TEST_CASE(a_stop_for_wifi_clears_once_the_radio_is_free)
     g_v.got = UPD_GOT_ABORTED;
     g_v.why = UPD_WHY_FILES;
     upd_result_text(&g_v, a, sizeof(a), b, sizeof(b));
-    CHECK_STR_EQ(a, "Stopped: the WI-FI screen is using Wi-Fi.");
+    CHECK_STR_EQ(a, "Stopped, the WI-FI screen uses Wi-Fi: tap WI-FI OFF there.");
     g_v.radio_free = true;
     for (int lang = 0; lang < 2; ++lang) {
         ui_text_set_language(lang == 0 ? UI_LANG_EN : UI_LANG_DE);
@@ -450,7 +463,7 @@ TEST_CASE(a_stop_for_wifi_clears_once_the_radio_is_free)
     g_v.got = UPD_GOT_ABORTED;
     g_v.radio_free = false;
     upd_result_text(&g_v, a, sizeof(a), b, sizeof(b));
-    CHECK_STR_EQ(a, "Stopped: the WI-FI screen is using Wi-Fi.");
+    CHECK_STR_EQ(a, "Stopped, the WI-FI screen uses Wi-Fi: tap WI-FI OFF there.");
     /* Every other reason stays with the radio free. */
     g_v.radio_free = true;
     for (int why = 0; why <= UPD_WHY_DRAWING; ++why) {
@@ -473,7 +486,7 @@ TEST_CASE(a_stop_for_wifi_clears_once_the_radio_is_free)
     g_v.why = UPD_WHY_FILES;
     g_v.got = UPD_GOT_CONNECT;
     upd_result_text(&g_v, a, sizeof(a), b, sizeof(b));
-    CHECK_STR_EQ(a, "No connection to GitHub.");
+    CHECK_STR_EQ(a, "No connection to GitHub. Check the internet connection, try again.");
     /* A job under way says its step, the radio free or not. */
     g_v.got = UPD_GOT_NONE;
     g_v.phase = UPD_PH_JOINING;

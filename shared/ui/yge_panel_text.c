@@ -14,6 +14,7 @@
 #include "openyge_guard.h"
 #include "openyge_session.h"
 #include "port_name.h"
+#include "supply_refusal.h"
 #include "yge_panel_int.h"
 
 /** @brief A message with a number or a reason in it, formatted. */
@@ -36,7 +37,13 @@ static ui_text_id_t refusal(uint16_t ref)
     case LINK_YGE_REF_ARMED:
         return TX_EW_MSG_ARMED;
     case LINK_YGE_REF_UNSAFE:
-        return TX_EW_REF_UNSAFE;
+        /* A node port's IOmcu is the node's: the band's faults are not its
+         * own, and ARM's CLEAR reaches it, STOP's reset does not.  ARM is refused
+         * while the session holds the port. */
+        return esc_wire_node_k(true) != 0u
+                   ? (yge_panel_holds_port() ? TX_EW_REF_UNSAFE_NODE
+                                             : TX_KP_R_UNSAFE_NODE)
+               : supply_refusal_no_beat() ? TX_EW_REF_UNSAFE : TX_KP_R_UNSAFE;
     case LINK_YGE_REF_NOT_OPEN:
         return TX_EW_REF_NOT_OPEN;
     case LINK_YGE_REF_STOPPED:
@@ -208,6 +215,13 @@ static ui_text_id_t plain(yge_prog_msg_t m)
     return k_plain[m];
 }
 
+const char *ygp_msg_text(yge_prog_msg_t m)
+{
+    const ui_text_id_t t = plain(m);
+
+    return t != TX_COUNT ? ui_tr(t) : "";
+}
+
 const char *ygp_message_text(void)
 {
     const yge_prog_t *p = &ygp_s.prog;
@@ -337,7 +351,7 @@ void ygp_line_text(char *out, size_t size)
         snprintf(out, size, "%s", TR(EW_NO_PIN));
         return;
     }
-    char at[16];
+    char at[32];
     port_name_session((port_place_t){ .node = (uint8_t)esc_wire_node_k(true),
                                       .gpio = (uint8_t)rd->gpio },
                       PORT_NAME_SHORT, at, sizeof(at));

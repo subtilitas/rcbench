@@ -146,7 +146,7 @@ const char *esc_wire_node_why(bool yge)
     if (pg->k == 0u || pg->j.held) {
         return NULL;
     }
-    char name[16] = "";
+    char name[32] = "";
     (void)esc_wire_node_name(pg->k, name, sizeof(name));
     if (pg->j.why == RIO_ESC_NOT_BOARD) {
         snprintf(line, sizeof(line), TR(PREF_NOT_BOARD), name,

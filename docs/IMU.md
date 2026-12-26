@@ -92,7 +92,7 @@ not list, `4 OTHER DEVICES HIDDEN`. The sensor's radio advertises the name
 Scan for sensor stands while the IMU is on. While Bluetooth LE starts,
 its value reads `STARTING BLUETOOTH` and the scan goes out once Bluetooth
 LE runs. Without sync with the C6 (`NO BLUETOOTH ON C6`) and on a failed
-C6 the band reads `BLUETOOTH IS NOT READY: NO SENSOR SCAN` and no scan
+C6 the band reads `NO SENSOR SCAN, BLUETOOTH IS NOT READY: WAIT, OR RESTART THE PANEL` and no scan
 starts. SERVO's SEARCH FOR IMU switches IMU ON in SETUP (saved) when it is
 off and waits the same way. A scan that waits for Bluetooth LE ends
 without scanning when the start ends in `NO BLUETOOTH ON C6` and when the
@@ -108,8 +108,7 @@ follow the same rule ([Dial](Dial.md)).
 
 A tap on a row of SEARCH opens its bind question, and BIND binds that
 sensor at once; BIND binds nothing while the calibration runs or
-Bluetooth LE starts, `NO BIND NOW: THE CALIBRATION RUNS OR BLUETOOTH
-STARTS`. SETUP keeps its address with the
+Bluetooth LE starts, `NO BIND NOW, THE CALIBRATION RUNS OR BLUETOOTH STARTS: WAIT`. SETUP keeps its address with the
 address type, `00:0C:BF:08:19:29 P` (public) or `... R` (random), as
 `imu_ble`, and its name as `imu_name`, 23 characters, and asks for a save.
 The save goes to nvs at the next frame with the bench SAFE and no supply
@@ -123,8 +122,7 @@ Binding another sensor replaces the one before. A scan while a sensor is
 connected keeps the link; a scan while a connect is pending cancels it,
 and the connects go on after the scan. A connected sensor does not
 advertise, so no scan lists the bound one while it holds the link (BOUND,
-CONNECTED or NO FRAMES). A scan that lists nothing then reads `NO OTHER
-SENSOR FOUND: THE BOUND ONE IS LINKED` in the IMU entry's LAST ERROR row and `NO OTHER IMU
+CONNECTED or NO FRAMES). A scan that lists nothing then reads `NO OTHER SENSOR FOUND: SWITCH THE OTHER ONE ON` in the IMU entry's LAST ERROR row and `NO OTHER IMU
 FOUND` on SERVO's ANGLE SOURCE list, the bound sensor's row above it.
 
 SERVO's ANGLE SOURCE list, from RUDDER's and RUDDER AUTO's ANGLE rows,
@@ -161,7 +159,7 @@ the label printer and a device update. The IMU is the one client of this release
 | The IMU asks | While another client | The hub |
 | --- | --- | --- |
 | a scan | connects | cancels that connect and starts the scan once its event came, at most 2,000ms later |
-| a scan | scans | ends the IMU's scan at once with status 0xFFFD (busy): `THE SCAN DID NOT START: CODE 65533` |
+| a scan | scans | ends the IMU's scan at once with status 0xFFFD (busy): `THE SCAN DID NOT START: TRY AGAIN (CODE 65533)` |
 | a connect | scans or connects | puts the IMU in the hub's queue, first come first, and answers it busy, or with its turn (0xFFFC) once the next turn is the IMU's; the IMU tries again after 1,000ms, or 20ms with its turn, with its error unchanged, and connects after at most one attempt of each other client |
 
 With the IMU alone every action and event passes as it did with one link.
@@ -179,7 +177,7 @@ type the sync inferred (`ble_hs_id_infer_auto()`). On one panel (station,
 frames came 1.88s after it. The controller then moved the link to
 interval 20ms and supervision timeout 5,120ms. The MTU came out at 64.
 
-NO CONNECTION reads `NO CONNECTION: SENSOR ON, IN RANGE, NO PHONE ON IT?`:
+NO CONNECTION reads `NOT CONNECTED: SENSOR ON? CLOSE THE PHONE'S APP`:
 a phone connected to the sensor keeps the panel out, because a connected
 peripheral stops advertising. Any central in range can connect to the
 sensor; it has no pairing.
@@ -202,8 +200,7 @@ On a BWT901CL on the bench, against RUDDER AUTO's 0.5° tolerance:
 
 AXIS X (roll) and Y (pitch) hold to gravity and stay allowed in either
 mode. Mount the sensor so the hinge is its X or Y axis: turned 90° from a
-mount on yaw. With AXIS Z saved, the READY card's ANGLE row reads `IMU
-YAW REFUSED: HINGE ON X OR Y` in red and ARM + START is refused. A tap
+mount on yaw. With AXIS Z saved, the READY card's ANGLE row reads `IMU YAW DRIFTS: TURN IT, SET IMU AXIS X OR Y` in red and ARM + START is refused. A tap
 on the row opens the IMU YAW list, titled `TURN THE IMU 90° SO THE HINGE
 IS X OR Y`, with the two axes that work and no other: `USE IMU AXIS X
 (ROLL)`, `USE IMU AXIS Y (PITCH)`. A pick writes IMU axis and saves it,
@@ -232,8 +229,7 @@ reading valid.
 Commands go on 8841, 50ms apart, one write in flight, each answered
 within 1,000ms. With WRITE in 8841's properties the panel writes with a
 response; with WRITE NO RESPONSE only, without. A write that is refused or
-not answered drops the rest of its group and shows `THE SENSOR DID NOT
-TAKE THE COMMAND`. What the group was for is due again at the next
+not answered drops the rest of its group and shows `THE SENSOR DID NOT TAKE THE COMMAND: TAP AGAIN`. What the group was for is due again at the next
 connection: a calibration's exit (unlock, CALSW 0, SAVE), an RSW, a RATE
 or an ALGORITHM, with the SETUP values of then. IMU OFF fails a write in flight
 the same way, so a calibration ended by IMU OFF still sends CALSW 0 and

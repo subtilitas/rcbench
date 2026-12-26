@@ -27,7 +27,9 @@
 #include "outputs.h"
 #include "outputs_pages.h"
 #include "panel.h"
+#include "panel_pair.h"
 #include "settings.h"
+#include "srv_pair.h"
 #include "ui_text.h"
 
 static const char *TAG = "rcbench";  /**< ESP-IDF log tag. */
@@ -520,7 +522,7 @@ static void far_end_step(far_stop_step_t step, log_event_t e)
         servo_link_let_go();
         break;
     case FAR_STOP_STEP_ALERT:
-        control_alert(TR(ALERT_COPRO_DISARMED));
+        control_alert(ui_tr(srv_pair_far_stop_text(panel_pair_node_live())));
         break;
     case FAR_STOP_STEP_LOG:
         log_event_here((log_ev_kind_t)e.kind, (log_site_t)e.site);

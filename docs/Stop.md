@@ -67,8 +67,7 @@ host-tested in `test_stop_latch` and `test_stop_hold`.
   their own hold. A programming port the STOP caught in a session stays
   held across the reset; CLEAR or LEAVE on its page goes on from there.
 - **No confirmation.** The latch stands, the heartbeat stays withheld and
-  the alert says `STOP not reset: the IOmcu did not report every output off
-  within 2s.` The next hold asks again.
+  the alert says `STOP not reset: the IOmcu did not report all outputs off in 2s. Hold STOP 2s again.` The next hold asks again.
 - **No link.** If no IOmcu answers, the reset checks the panel's own output
   bank and model, and sends no CLEAR. A connected IOmcu that is not
   answering has entered failsafe because the link is silent. It needs a

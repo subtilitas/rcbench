@@ -9,12 +9,14 @@
 #include <string.h>
 
 #include "esc_wire_int.h"
+#include "esc_wire_node.h"
 #include "ew_file.h"
 #include "ew_id.h"
 #include "ew_session.h"
 #include "link_pages.h"
 #include "esc_wire_node.h"
 #include "port_name.h"
+#include "supply_refusal.h"
 
 /** @brief A message with a number in it, formatted. */
 static char s_msg[EWP_LINE];
@@ -36,7 +38,13 @@ static ui_text_id_t refusal(uint16_t ref)
     case LINK_ESC_REF_ARMED:
         return TX_EW_MSG_ARMED;
     case LINK_ESC_REF_UNSAFE:
-        return TX_EW_REF_UNSAFE;
+        /* A node port's IOmcu is the node's: the band's faults are not its
+         * own, and ARM's CLEAR reaches it, STOP's reset does not.  ARM is refused
+         * while the session holds the port. */
+        return esc_wire_node_k(false) != 0u
+                   ? (esc_wire_panel_holds_port() ? TX_EW_REF_UNSAFE_NODE
+                                                  : TX_KP_R_UNSAFE_NODE)
+               : supply_refusal_no_beat() ? TX_EW_REF_UNSAFE : TX_KP_R_UNSAFE;
     case LINK_ESC_REF_NOT_OPEN:
         return TX_EW_REF_NOT_OPEN;
     case LINK_ESC_REF_STOPPED:
@@ -144,7 +152,7 @@ static ui_text_id_t file_reason(uint16_t e)
 static ui_text_id_t restore_reason(uint16_t r)
 {
     static const ui_text_id_t k_why[] = {
-        [EW_RESTORE_ARG] = TX_EW_FE_ARG,
+        [EW_RESTORE_ARG] = TX_COUNT,
         [EW_RESTORE_NOT_VERIFIED] = TX_EW_RE_NOT_VERIFIED,
         [EW_RESTORE_FIRMWARE] = TX_EW_RE_FIRMWARE,
         [EW_RESTORE_NOT_ERASED] = TX_EW_RE_NOT_ERASED,
@@ -166,6 +174,11 @@ const char *ewp_message_text(void)
     uint16_t d = 0u;
     const esc_prog_msg_t m = esc_prog_message(&ewp_s.prog, &d);
 
+    return ewp_msg_text(m, d);
+}
+
+const char *ewp_msg_text(esc_prog_msg_t m, uint16_t d)
+{
     switch (m) {
     case ESC_PROG_MSG_NONE:
         return "";
@@ -244,11 +257,11 @@ const char *ewp_message_text(void)
         if (why == TX_COUNT) {
             snprintf(s_msg, sizeof(s_msg), TR(EW_MSG_FILE_REFUSED), (unsigned)d);
         } else if (line != 0u) {
-            snprintf(s_msg, sizeof(s_msg), TR(EW_FILE_REFUSED_LINE), (unsigned)d,
-                     line, ui_tr(why));
+            snprintf(s_msg, sizeof(s_msg), TR(EW_FILE_REFUSED_LINE), line,
+                     ui_tr(why), (unsigned)d);
         } else {
-            snprintf(s_msg, sizeof(s_msg), TR(EW_FILE_REFUSED_WHY), (unsigned)d,
-                     ui_tr(why));
+            snprintf(s_msg, sizeof(s_msg), TR(EW_FILE_REFUSED_WHY), ui_tr(why),
+                     (unsigned)d);
         }
         return s_msg;
     }
@@ -264,8 +277,8 @@ const char *ewp_message_text(void)
         if (why == TX_COUNT) {
             snprintf(s_msg, sizeof(s_msg), TR(EW_MSG_RESTORE_REFUSED), (unsigned)d);
         } else {
-            snprintf(s_msg, sizeof(s_msg), TR(EW_RESTORE_REFUSED_WHY), (unsigned)d,
-                     ui_tr(why));
+            snprintf(s_msg, sizeof(s_msg), TR(EW_RESTORE_REFUSED_WHY), ui_tr(why),
+                     (unsigned)d);
         }
         return s_msg;
     }
@@ -357,7 +370,7 @@ void ewp_line_text(char *out, size_t size)
     if (rd->gpio == 0xFFu) {
         snprintf(out, size, "%s", TR(EW_LINE_NONE));
     } else {
-        char at[16];
+        char at[32];
 
         port_name_session((port_place_t){
                               .node = (uint8_t)esc_wire_node_k(false),

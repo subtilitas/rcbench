@@ -62,14 +62,31 @@ _Static_assert(HP_CHOICE_MAX <= SPROG_LIST_MAX,
                "the frame's list holds HP_CHOICE_MAX entries");
 
 /** @brief What a row is. */
-enum { K_ACT = 0, K_SHOW };
+enum {
+    K_ACT = 0, /**< an action row: A_* in what */
+    K_SHOW /**< a parameter row: hitec_param_t in what; a tap edits it */
+};
 
 /** @brief The actions of the SERVO tab's rows. */
-enum { A_PORT = 0, A_SERIES, A_READ, A_MORE, A_CLEAR, A_RESTORE, A_WRITE,
-       A_FILES, A_MOVE, A_FIND };
+enum {
+    A_PORT = 0, /**< CONNECT, ABORT or LEAVE of the port, in the head */
+    A_SERIES, /**< the SERIES list, before CONNECT */
+    A_READ, /**< reads the servo */
+    A_MORE, /**< the MORE list */
+    A_CLEAR, /**< AFTER STOP: clears the page's STOPPED flag, then enters or reads */
+    A_RESTORE, /**< the RESTORE list */
+    A_WRITE, /**< WRITE n VALUES, a 2s hold */
+    A_FILES, /**< the FILES list */
+    A_MOVE, /**< MOVE SERVO: its page, or its end while it runs */
+    A_FIND /**< FIND STOP: LEFT END and RIGHT END while MOVE SERVO runs */
+};
 
 /** @brief The series a row is for. */
-enum { S_D = 1, S_C = 2, S_ANY = 3 };
+enum {
+    S_D = 1, /**< the D series only */
+    S_C = 2, /**< the CLASSIC series only */
+    S_ANY = 3 /**< both series */
+};
 
 /**
  * @brief The frame's show bits of the rows (sprog_row_t.show): the view's
@@ -106,26 +123,64 @@ extern const hpn_row_t hpn_rows[HP_ROW_COUNT];
 #define HP_RX_LINE (-1)
 
 /** @brief What a list was opened for. */
-enum { C_SERIES = 0, C_MORE, C_RESTORE, C_VALUE, C_FILES, C_RX, C_PORT,
-       C_RECORDS /**< the records of failed runs */ };
+enum {
+    C_SERIES = 0, /**< the series, D SERIES or CLASSIC */
+    C_MORE, /**< MORE, MORE_* */
+    C_RESTORE, /**< RESTORE, RS_* */
+    C_VALUE, /**< the values of one parameter, and the D series FAILSAFE's list */
+    C_FILES, /**< the files, FL_SAVE and FL_NEXT */
+    C_RX, /**< Hitec D receive, SET_HITEC_RX */
+    C_PORT, /**< the port to program through */
+    C_RECORDS /**< the records of failed runs */
+};
 /** @brief The entries of MORE: the supply's in PWM, the session's while
  *         held. */
-enum { MORE_VOLTAGE = 0, MORE_CURRENT, MORE_DISCARD, MORE_REPAIR,
-       MORE_FACTORY, MORE_FIXED, MORE_RX };
+enum {
+    MORE_VOLTAGE = 0, /**< PROGRAMMING VOLTAGE, a keypad */
+    MORE_CURRENT, /**< CURRENT LIMIT, a keypad */
+    MORE_DISCARD, /**< DISCARD EDITS, with an edit standing */
+    MORE_REPAIR, /**< REPAIR CHECKSUM, with a classic sum that is wrong */
+    MORE_FACTORY, /**< FACTORY DEFAULT, for a classic servo read */
+    MORE_FIXED, /**< the carrier's fixed 5V, a line to read */
+    MORE_RX /**< the list of Hitec D receive */
+};
 /** @brief The entries of RESTORE. */
-enum { RS_RESTORE = 0, RS_FORGET, RS_BACKUP,
-       RS_RUN,     /**< the values before the servo's own failed run */
-       RS_RECORDS  /**< the list of the records of failed runs */ };
+enum {
+    RS_RESTORE = 0, /**< the interrupted write's record */
+    RS_FORGET, /**< forgets that record */
+    RS_BACKUP, /**< the session's backup */
+    RS_RUN, /**< the values before the servo's own failed run */
+    RS_RECORDS /**< the list of the records of failed runs */
+};
 /** @brief FILES' entries besides the files, numbered from 0. */
-enum { FL_SAVE = -2, FL_NEXT = -3 };
+enum {
+    FL_SAVE = -2, /**< the entry that saves a new file */
+    FL_NEXT = -3 /**< the entry that pages on to the files behind these */
+};
 /** @brief A D series FAILSAFE list's POSITION: its keypad follows. */
 #define HP_FS_POSITION (-1)
 /** @brief The hold pages. */
-enum { W_LEAVE = 0, W_RELEASE, W_SOFT, W_REPAIR, W_RESTORE, W_LOAD,
-       W_FACTORY, W_BACKUP, W_LOAD_MORE, W_MOVE, W_NODE,
-       W_RECORD /**< RESTORE of a failed run's record */ };
+enum {
+    W_LEAVE = 0, /**< LEAVE PROGRAMMING */
+    W_RELEASE, /**< RELEASE PORT */
+    W_SOFT, /**< CHECK THIS CHANGE */
+    W_REPAIR, /**< REPAIR CHECKSUM */
+    W_RESTORE, /**< RESTORE of the interrupted write's record */
+    W_LOAD, /**< CHECK THIS FILE */
+    W_FACTORY, /**< FACTORY DEFAULT */
+    W_BACKUP, /**< RESTORE of the session's backup */
+    W_LOAD_MORE, /**< the next part of CHECK THIS FILE */
+    W_MOVE, /**< MOVE SERVO */
+    W_NODE, /**< CONNECT over a servo node's port */
+    W_RECORD /**< RESTORE of a failed run's record */
+};
 /** @brief What the keypad edits. */
-enum { KP_NONE = 0, KP_VOLTAGE, KP_CURRENT, KP_VALUE };
+enum {
+    KP_NONE = 0, /**< no keypad open */
+    KP_VOLTAGE, /**< the programming voltage */
+    KP_CURRENT, /**< the current limit */
+    KP_VALUE /**< a parameter's value */
+};
 
 /** @brief The overlay's state. */
 typedef struct {

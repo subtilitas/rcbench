@@ -252,7 +252,7 @@ GND at the bottom.
 | No LAYOUT tile, pins can be edited, PD mini TX and RX read -1 | the image for a module wired by hand runs | Answer YES to `IS THE MODULE ON THE RBMOD CARRIER?`, or load `rcbench-iomcu-rbmod-install.uf2` ([The generic image on the carrier](Carrier.md#the-generic-image-on-the-carrier)) |
 | `INPUT 5.1V: NEEDS 15V`, or a servo on J1 does not answer CONNECT | the carrier gets 5V | DIP switch of M6 to 15V, a source that offers 15V ([The input supply](Carrier.md#the-input-supply)) |
 | The PD mini stays offline | PD mini is OFF by default, or TX and RX are swapped | Switch it ON, baud AUTO, SAVE; check J6 pins 2 and 3 |
-| `INA3221 is not responding at 0x40. A device responds at 0x41.` | solder bridge A0 of M5 is open | Close A0 to GND |
+| `INA3221 does not answer at 0x40, but one does at 0x41. Set that address on SENSORS.` | solder bridge A0 of M5 is open | Close A0 to GND |
 | About 225kΩ between VCC PD and VIN3+ | as designed: channel 3 measures the output of M7 | none; measure VIN3+ against OUT+ of M7 |
 | About 1.9kΩ between +3.3V and GND | as designed | none |
 | 5V on J1 while PROG 5V is OFF | EN of M7 is open | Solder EN; measure 2.2kΩ or less to GND |

@@ -26,11 +26,11 @@ Eine Seite ohne Feldnamen zeigt ihre Bytes, 16 je Zeile. Bei einer Firmware oder
 
 ## Drücken und Halten
 
-Eine Taste bleibt vom Drücken bis zum Loslassen in der gedrückten Farbe. Dabei wird nur diese Taste neu gezeichnet. Beim Halten füllt sie sich innerhalb von 2s von ihrer dunklen Farbe zu Rot, in beiden Framebuffern. ABBRECHEN wirkt sofort beim Drücken.
+Eine Taste bleibt vom Drücken bis zum Loslassen in der gedrückten Farbe. Dabei wird nur diese Taste neu gezeichnet. Beim Halten füllt sie sich innerhalb von 2s zu Rot, in beiden Framebuffern: VERBINDEN und NEUSTART von Grün, das Halten einer Frage von seiner dunklen Farbe. VERBINDEN und NEUSTART sind grau, solange sie abgelehnt würden, und ein Druck nennt den Grund. ABBRECHEN wirkt sofort beim Drücken.
 
 ![Hold auf VERBINDEN bei 1s von 2s](img/de/motor-wire-fill-connect.png)
 
-![Hold auf NEU STARTEN bei 1s von 2s](img/de/motor-wire-fill-again.png)
+![Hold auf NEUSTART bei 1s von 2s](img/de/motor-wire-fill-again.png)
 
 ![Hold auf SCHREIBEN bei 1s von 2s](img/de/motor-wire-fill-write.png)
 
@@ -93,7 +93,7 @@ Nimm den Propeller ab. Schließe nur Signal und Masse an: Ein BEC (Battery Elimi
 
 ### An einem Port des Servo Moduls
 
-Ein Eintrag `MODUL S<k>` führt die Sitzung am IOmcu des Servo Moduls durch den Seitentunnel ([Servo Modul](Nodes-servo-de.md#esc-programmierung-an-den-ports-des-moduls)). Die Zeile zeigt `MODUL S3`, in der Warnfarbe, solange CONNECT dort abgewiesen wird. CONNECT sendet dann nichts und nennt den Grund, zum Beispiel `MODUL S3: DAS SERVO MODUL IST NICHT SAFE`. Gründe: kein Tunnel zum Modul, der IOmcu des Moduls in 2500ms nicht gelesen, eine andere Platine als 4, kein ESC-Ziel auf dem Pin, ein BEC am Port, der STOP, die Bank ARMED, das Modul nicht SAFE, ein anderer Programmierer an einem Modulport. An einem Modulport nimmt SPANNUNG 0.80V bis 8.40V, den Bereich des Sollwerts der Schiene, und STROMBEGRENZUNG 0.05A bis 3.00A ohne Strombegrenzung des Panels; die Grenzen von SUPPLY gelten nur für die eigenen Ports des Panels. Nicht eingegebene Werte für VOLTAGE und CURRENT LIMIT folgen auf einem Modul-Port nicht dem Sollwert des Bildschirms SUPPLY: sie behalten ihre Werte, gehalten in diesen Bereichen. SWITCHED nimmt die Versorgung aus der Schiene des Moduls: eine andere Spannung als der Sollwert der Schiene wird abgewiesen, solange ein anderer Modulport an ist (`ESC MIT 7.40V SCHALTET S1, S9 AUS. SCHALTE SIE ERST AUS, ODER NIMM BY HAND`). Ein Tunnelfehler in einer Sitzung ist ein Fehler: jeder Ausgang geht an beiden IOmcus aus.
+Ein Eintrag `MODUL S<k>` führt die Sitzung am IOmcu des Servo Moduls durch den Seitentunnel ([Servo Modul](Nodes-servo-de.md#esc-programmierung-an-den-ports-des-moduls)). Die Zeile zeigt `MODUL S3`, in der Warnfarbe, solange CONNECT dort abgewiesen wird. CONNECT ist dann grau, und ein Druck nennt den Grund, zum Beispiel `MODUL S3: DAS SERVO MODUL IST ARMED. TIPPE ERST AUF DISARM`. Gründe: kein Tunnel zum Modul, der IOmcu des Moduls in 2500ms nicht gelesen, eine andere Platine als 4, kein ESC-Ziel auf dem Pin, ein BEC am Port, der STOP, die Bank ARMED, das Modul nicht SAFE, ein anderer Programmierer an einem Modulport. An einem Modulport nimmt SPANNUNG 0.80V bis 8.40V, den Bereich des Sollwerts der Schiene, und STROMBEGRENZUNG 0.05A bis 3.00A ohne Strombegrenzung des Panels; die Grenzen von SUPPLY gelten nur für die eigenen Ports des Panels. Nicht eingegebene Werte für VOLTAGE und CURRENT LIMIT folgen auf einem Modul-Port nicht dem Sollwert des Bildschirms SUPPLY: sie behalten ihre Werte, gehalten in diesen Bereichen. SWITCHED nimmt die Versorgung aus der Schiene des Moduls: eine andere Spannung als der Sollwert der Schiene wird abgewiesen, solange ein anderer Modulport an ist (`ESC MIT 7.40V SCHALTET S1, S9 AUS. SCHALTE SIE ERST AUS, ODER NIMM BY HAND`). Ein Tunnelfehler in einer Sitzung ist ein Fehler: jeder Ausgang geht an beiden IOmcus aus.
 
 ## Die Einstellungen
 
@@ -186,8 +186,8 @@ DATEI LÖSCHEN schaltet die Liste in den Löschmodus. Ein Tipp auf eine Datei ö
 Eine Datei, die nicht geladen wird, und ein Zurückspielen, das nicht startet, nennen den Grund in der Meldungszeile, mit einem Code und bei einer Datei mit der Zeile der Ablehnung:
 
 ```
-Datei abgelehnt, Code 15, Zeile 4: kein Feld und keine Zeile hat diesen Namen.
-Zurückspielen abgelehnt, Code 10: die Datei gehört zu einem ESC mit anderem Namen.
+Zeile 4: keine Einstellung hat diesen Namen. Wähle eine andere (Code 15).
+Nicht zurückgespielt: die Datei gehört zu einem anderen ESC. Wähle seine eigene. (Code 10)
 ```
 
 Eine abgelehnte Datei ändert nichts am Entwurf. Ein abgelehntes Zurückspielen sendet nichts an den ESC. Die Zeilennummer zählt ab 1; eine Ablehnung, die zu keiner Zeile gehört, hat keine.
@@ -263,9 +263,9 @@ Nach einem Stopp oder Fehler bietet die Seite STOP LÖSEN und PIN ZURÜCK an. ST
 
 Nach einem Stopp oder Fehler bleibt SUPPLY OFF auf der Seite SUPPLY eingerastet, bis der Pin freigegeben ist. Solange die Sitzung den Pin hält, kann das Netzteil daher nicht wieder einschalten. Die Seite PIN GEHALTEN bietet dann nur PIN ZURÜCK an, mit `Ein Stopp oder Fehler beendete die Sitzung: PIN ZURÜCK, dann VERBINDEN.` ENTER wird in diesem Zustand mit `SUPPLY_OFF` abgelehnt, bevor sich etwas bewegt. Eine Ablehnung mit SUPPLY OFF unter PIN GEHALTEN ohne Stopp oder Fehler zeigt nur die Ablehnungsmeldung.
 
-Ein gehaltener Pin im Zustand `OPEN`, ohne Stopp und ohne laufenden Vorgang, hat eine eigene Seite. Sie erscheint nach ABBRECHEN, nach STOP LÖSEN oder nach einem abgelehnten ENTER. Der Ablehnungsgrund steht dort, etwa ein fehlender PD mini oder eine Spannung zu nah an der Quellspannung. VERSORGUNG, SPANNUNG, STROMBEGRENZUNG, EINSTIEGSZEIT und AUS-ZEIT sind nur lesbar. Die Seite bietet NEU STARTEN mit rotem 2s-Halten und PIN ZURÜCK an. Nach einem Stopp oder Fehler, auch nach STOP LÖSEN, steht jedoch nur PIN ZURÜCK zur Verfügung.
+Ein gehaltener Pin im Zustand `OPEN`, ohne Stopp und ohne laufenden Vorgang, hat eine eigene Seite. Sie erscheint nach ABBRECHEN, nach STOP LÖSEN oder nach einem abgelehnten ENTER. Der Ablehnungsgrund steht dort, etwa ein fehlender PD mini oder eine Spannung zu nah an der Quellspannung. VERSORGUNG, SPANNUNG, STROMBEGRENZUNG, EINSTIEGSZEIT und AUS-ZEIT sind nur lesbar. Die Seite bietet NEUSTART mit rotem 2s-Halten und PIN ZURÜCK an. Nach einem Stopp oder Fehler, auch nach STOP LÖSEN, steht jedoch nur PIN ZURÜCK zur Verfügung.
 
-NEU STARTEN sendet die aktuellen Werte der Sitzung. Diese folgen SUPPLY bis zu einer eigenen Eingabe; es sind nicht die Werte des letzten VERBINDEN. BY HAND zeigt weder Spannung noch Strombegrenzung. Ändert sich ein Wert während des Haltens, wird das Halten abgebrochen. Nach ABBRECHEN nennt die Meldung dies als Ursache. ZURÜCK nennt die Taste, die den jeweiligen Schritt beendet.
+NEUSTART sendet die aktuellen Werte der Sitzung. Diese folgen SUPPLY bis zu einer eigenen Eingabe; es sind nicht die Werte des letzten VERBINDEN. BY HAND zeigt weder Spannung noch Strombegrenzung. Ändert sich ein Wert während des Haltens, wird das Halten abgebrochen. Nach ABBRECHEN nennt die Meldung dies als Ursache. ZURÜCK nennt die Taste, die den jeweiligen Schritt beendet.
 
 Eine Meldung bleibt während des Schritts, in dem sie entstand, und auf der anschließenden Seite sichtbar. Der nächste Druck auf eine sichtbare Taste löscht sie; ein Druck auf eine leere Stelle tut dies nicht. Erscheint VERBINDEN mit freiem Pin und ohne laufenden Vorgang, werden alle Meldungen gelöscht, außer `LEFT`, dem Verbindungszustand und dem Fehler, der den Vorgang beendet hat. Dieser Fehler verschwindet beim nächsten Tastendruck. Ein Verbindungsverlust schließt in jedem Schritt offene Tastenfelder, Auswahllisten und Bestätigungsseiten. Seine Meldung ersetzt die Meldung zu ABBRECHEN.
 

@@ -155,7 +155,6 @@ NO_HOST_TEST = {
     "firmware/node/main/node_srv_stallq.c",
     "firmware/node/main/node_srv_stream.c",
     "firmware/node/main/node_srv_subq.c",
-    "firmware/node/main/node_srv_tunq.c",
     "firmware/node/main/node_strip_rmt.c",
     "firmware/node/main/node_ws169.c",
     "firmware/node/main/node_ws185.c",

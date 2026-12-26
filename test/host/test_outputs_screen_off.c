@@ -684,11 +684,11 @@ TEST_CASE(a_binding_that_did_not_read_is_kept_marked_and_not_edited)
     CHECK(!outputs_screen_editable());
     CHECK_EQ(outputs_screen_read_state(), BIND_READ_NONE);
     CHECK_STR_EQ(trace(), TRACE_SERVO);         /* GP4 is free again */
-    CHECK_STR_EQ(reason(), "ASSIGNMENT NOT READ. EDITING LOCKED.");
+    CHECK_STR_EQ(reason(), "PINS NOT READ YET: CHECK THE LINK TO THE IOMCU");
     scr()->render(&c, 0);
     CHECK(reason_ink(&c) != quiet);
     ui_text_set_language(UI_LANG_DE);
-    CHECK_STR_EQ(reason(), "ZUORDNUNG NICHT AUSGELESEN. ÄNDERN GESPERRT.");
+    CHECK_STR_EQ(reason(), "PINS NICHT AUSGELESEN: PRÜFE DIE VERBINDUNG");
     ui_text_set_language(UI_LANG_EN);
 
     /* Ticked, free, held or reserved: no tap acts. */
@@ -717,7 +717,7 @@ TEST_CASE(a_binding_that_did_not_read_is_kept_marked_and_not_edited)
     choose_named("MOTOR PWM");
     CHECK_EQ(s_applied, 1);
     CHECK_EQ(outputs_screen_cell(idx(1), NULL, 0), OUTPUTS_CELL_TICKED);
-    CHECK_STR_EQ(reason(), "ASSIGNMENT NOT READ. EDITING LOCKED.");
+    CHECK_STR_EQ(reason(), "PINS NOT READ YET: CHECK THE LINK TO THE IOMCU");
     choose_named("SERVO PWM");
 
     /* Pages no binding describes: the same, with its own reason. */
@@ -728,9 +728,9 @@ TEST_CASE(a_binding_that_did_not_read_is_kept_marked_and_not_edited)
     outputs_screen_set_reading(&odd);
     CHECK_EQ(outputs_screen_read_state(), BIND_READ_ODD);
     CHECK_STR_EQ(trace(), TRACE_SERVO);
-    CHECK_STR_EQ(reason(), "NO VALID ASSIGNMENT IN THE PAGES");
+    CHECK_STR_EQ(reason(), "PINS DAMAGED: CLEAR ALL ON OUTPUTS, THEN SET THEM");
     ui_text_set_language(UI_LANG_DE);
-    CHECK_STR_EQ(reason(), "KEINE GÜLTIGE ZUORDNUNG IN DEN PAGES");
+    CHECK_STR_EQ(reason(), "PINBELEGUNG DEFEKT: LÖSCHE SIE AUF OUTPUTS, DANN NEU");
     ui_text_set_language(UI_LANG_EN);
     tap_pin(4);
     tap_pin(2);

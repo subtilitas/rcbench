@@ -989,6 +989,7 @@ static unsigned s_test_lines;    /**< lines since the last commit */
 /** @brief Whether the test's files had a failed write or close. */
 static bool     s_test_failed;
 static bool     s_test_txt_bad;  /**< a write or the close of the report failed */
+static int      s_test_txt_err;  /**< errno of the report's open, 0 for none   */
 static char     s_test_dir[CARD_RUN_DIR_MAX];   /**< the folder of the run's files */
 /** @brief The servo the run files under, "" for none. */
 static char     s_test_id[SERVO_ID_SIZE];
@@ -1114,6 +1115,7 @@ static void test_open(bool txt, log_prefix_t prefix, const char *id)
     s_test_lines  = 0u;
     s_test_failed = false;
     s_test_txt_bad = false;
+    s_test_txt_err = 0;
     atomic_store(&s_test_report, false);
     int number = -1;
     s_test_id[0] = '\0';
@@ -1147,14 +1149,14 @@ static void test_open(bool txt, log_prefix_t prefix, const char *id)
         s_test_fp = NULL;
         ESP_LOGW(TAG, "no test file in %s (take %d); this test is not "
                       "recorded", s_test_dir, (int)r);
-        /* "Card missing or full" for every other way to no file. */
+        /* A card that takes no file, for every other way to none. */
         take_alert(r, s_test_dir,
                    (r == LOG_TAKE_NO_CARD)
                        ? ui_card_text(storage_card_state(), UI_CARD_AT_TEST)
                    : (r == LOG_TAKE_UNREADABLE) ? TR(ALERT_CARD_SERVO_UNREADABLE)
                    : (r == LOG_TAKE_FULL && s_test_id[0] != '\0')
                        ? servo_full_text(servo_kind_of_prefix(s_test_prefix))
-                       : TR(ALERT_CARD_SERVO));
+                       : TR(ALERT_CARD_SERVO_FULL));
     }
     taskENTER_CRITICAL(&s_dir_mux);
     s_test_files = f;
@@ -1185,8 +1187,10 @@ static void test_write(const test_line_t *l)
          * it failed: what the SERVO screen names, and only then. */
         atomic_store(&s_test_report,
                      s_test_num >= 0 && s_test_txt && !s_test_txt_bad);
-        if (s_test_num >= 0 && s_test_failed) {
-            control_alert(TR(ALERT_CARD_SERVO_SHORT));
+        const char *short_of = ui_card_test_end_text(s_test_failed,
+                                                     s_test_txt_err);
+        if (s_test_num >= 0 && short_of != NULL) {
+            control_alert(short_of);
         }
         if (s_test_num >= 0 && s_test_id[0] != '\0') {
             filed(s_test_id, servo_kind_of_prefix(s_test_prefix), s_test_num);
@@ -1210,15 +1214,14 @@ static void test_write(const test_line_t *l)
         s_test_file_bad = false;
         /* The CSV has the number.  A report of that number that came to the
          * card since stays as it is, and this one is not written: the END
-         * says the test's files are incomplete, and SERVO names no
-         * report. */
+         * says so (ui_card_test_end_text()), and SERVO names no report. */
         s_test_fp = storage_fopen_new(s_test_path);
         if (s_test_fp == NULL) {
-            s_test_failed  = true;
+            s_test_txt_err = (errno != 0) ? errno : EIO;
             s_test_txt_bad = true;
             atomic_store(&s_test_open_txt, 0u);
             ESP_LOGW(TAG, "cannot open %s: errno %d; the report is not "
-                          "recorded", s_test_path, errno);
+                          "recorded", s_test_path, s_test_txt_err);
         } else {
             ESP_LOGI(TAG, "logging to %s", s_test_path);
         }

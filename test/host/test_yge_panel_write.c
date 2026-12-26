@@ -132,7 +132,7 @@ TEST_CASE(a_card_that_does_not_answer_sends_no_write)
     bench_run(100u);
     CHECK_EQ(g_commands, before);
     CHECK_STR_EQ(yge_panel_message(),
-                 "The card did not answer within 10s: nothing written.");
+                 "The card did not answer within 10s, nothing written: insert it again.");
     CHECK_EQ(sim.table[OY_I_BEC], 74u);
 }
 
@@ -168,6 +168,11 @@ TEST_CASE(leave_with_no_edits_is_a_tap_and_with_edits_a_page_held_2s)
     CHECK_EQ(yge_panel_page(), YGP_PAGE_NONE);
     CHECK_EQ(yge_panel_changed(), 1);
     /* BACK at the top asks the same; 1999ms leaves nothing. */
+    /* The top right corner, across from BACK, asks nothing. */
+    gfx_rect_t far = yge_panel_back_rect();
+    far.x = (int16_t)(k_yg_area.x + k_yg_area.w - 8 - far.w);
+    yg_tap(far);
+    CHECK_EQ(yge_panel_page(), YGP_PAGE_NONE);
     yg_tap(yge_panel_back_rect());
     CHECK_EQ(yge_panel_page(), YGP_PAGE_LEAVE);
     write_held(1.999f);
@@ -254,7 +259,7 @@ TEST_CASE(a_file_loads_into_the_draft)
     bench_run(10u);
     CHECK_EQ(yge_panel_changed(), 0);
     CHECK_STR_EQ(yge_panel_message(),
-                 "File not loaded: the file is for another ESC type.");
+                 "File not loaded: it is for another ESC type. Choose another file.");
     /* An empty folder says so. */
     g_card_files = 0;
     yg_tap(yge_panel_action_rect(1));

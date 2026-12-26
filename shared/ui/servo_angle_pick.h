@@ -85,7 +85,7 @@ bool angle_pick_draw_entry(gfx_canvas_t *c, int k, gfx_color_t fill,
  * @brief Why RUDDER AUTO refuses the angle source: the IMU's AXIS Z, yaw,
  *        in 6-AXIS and in 9-AXIS alike; yaw does not follow the surface
  *        in either.
- * @return `IMU YAW REFUSED: HINGE ON X OR Y` for AXIS Z; NULL for the
+ * @return RA_IMU_YAW for AXIS Z; NULL for the
  *         AS5600, AXIS X or Y.
  */
 const char *angle_pick_yaw_why(void);

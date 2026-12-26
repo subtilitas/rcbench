@@ -306,6 +306,16 @@ TEST_CASE(the_tabs_take_the_summary_rows_whole_height)
     CHECK(log_table_shown());
     tap(TAB_GRAPH_CX, 27);
     CHECK(!log_table_shown());
+    /* And 48px down, over the chips' row where no fourth chip stands and on
+     * the table, which draws none; one row lower is not theirs. */
+    tap(TAB_TABLE_CX, 48);
+    CHECK(!log_table_shown());
+    tap(TAB_TABLE_CX, 47);
+    CHECK(log_table_shown());
+    tap(TAB_GRAPH_CX, 48);
+    CHECK(log_table_shown());
+    tap(TAB_GRAPH_CX, 47);
+    CHECK(!log_table_shown());
     /* Left of the tabs the summary row takes nothing. */
     tap(UI_PANEL_W - 8 - 3 - 234 - 20, TAB_CY);
     CHECK(!log_table_shown());

@@ -39,8 +39,8 @@ The radio switches off under the conditions below. The card displays the reason.
 | `Wi-Fi switched off: supply output on.` | the supply output came on |
 | `Wi-Fi switched off: a recording session started.` | a run started recording |
 | `Wi-Fi switched off after 10min without a request.` | no request for 10min |
-| `Wi-Fi switched off after 16 wrong access codes.` | 16 wrong codes on the page |
-| `Wi-Fi could not start.` | the radio failed to start |
+| `Wi-Fi is off after 16 wrong access codes. Switch it on again.` | 16 wrong codes on the page |
+| `Wi-Fi could not start. Try again, or restart the panel.` | the radio failed to start |
 
 Leaving the screen switches the radio off as well. The link to the IOmcu and the heartbeat run as on every other screen.
 
@@ -93,7 +93,7 @@ The panel can join a WPA2 or WPA3 personal network instead. CHOOSE HOME NETWORK 
 - HIDDEN NETWORK asks for the name of a network that does not announce itself, then for its password.
 - SCAN AGAIN scans again. CANCEL goes back.
 
-`No WPA2 or WPA3 network found.` means a scan completed without a network eligible for the list. Failed scans are retried, with at most 3 attempts within 10s. `Wi-Fi could not start.` in place of the list means no scan completed. Use SCAN AGAIN to retry.
+`No WPA2 or WPA3 network found. Move closer, then tap SCAN AGAIN.` means a scan completed without a network eligible for the list. Failed scans are retried, with at most 3 attempts within 10s. `Wi-Fi could not start. Try again, or restart the panel.` in place of the list means no scan completed. Use SCAN AGAIN to retry.
 
 ## The keyboard
 
@@ -122,10 +122,10 @@ JOIN HOME NETWORK connects to the saved network. Once connected, the screen show
 
 | Line | Condition |
 |---|---|
-| `Could not connect. Password rejected.` | the network refused the password 3 times in a row, or refused it last when 20s ran out |
-| `Could not connect. Network not found.` | no association within 20s, and the last drop of another kind, or none |
-| `Connection failed. No IP address within 15s.` | associated, and no address within 15s |
-| `Connection to the home network lost.` | joined, then the network dropped the panel |
+| `Not connected: the password is wrong. Type it again.` | the network refused the password 3 times in a row, or refused it last when 20s ran out |
+| `Not connected: the network was not found. Move closer to the router.` | no association within 20s, and the last drop of another kind, or none |
+| `Not connected: the router gave no address in 15s. Restart the router.` | associated, and no address within 15s |
+| `The home network was lost. Move closer to the router, connect again.` | joined, then the network dropped the panel |
 
 A failed join offers ACCESS POINT. WI-FI OFF switches the radio off.
 

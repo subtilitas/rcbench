@@ -77,7 +77,7 @@ const char *lim_journal_why(void)
         return NULL;    /* its center is whole: CENTER goes there */
     }
     static char why[160];
-    char on[16];
+    char on[32];
     port_name_session((port_place_t){ .node = c->node ? c->port : 0u,
                                       .port = c->port,
                                       .gpio = PORT_NAME_NO_PIN },

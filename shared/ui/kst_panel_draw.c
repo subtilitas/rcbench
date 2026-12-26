@@ -139,10 +139,10 @@ static int message_shown(char text[KST_PANEL_MSG_LINES][KST_PANEL_LINE])
 static void state_line(char *out, size_t n)
 {
     const kst_prog_t *p = &k.prog;
-    char ch[16];
+    char ch[PORT_NAME_SESSION_SIZE];
     const kst_prog_state_t st = kst_prog_state(p);
 
-    port_name_session(kpn_place(), PORT_NAME_SHORT, ch, sizeof(ch));
+    port_name_session(kpn_place(), PORT_NAME_LINE, ch, sizeof(ch));
     if ((st == KST_PROG_ENTERING || st == KST_PROG_LEAVING)
         && p->f.rd.known && (p->f.rd.port == LINK_KST_RAIL_OFF
                              || p->f.rd.port == LINK_KST_RAIL_WAIT)) {
@@ -308,8 +308,12 @@ ui_text_id_t kst_panel_port_text(void)
         || kpn_leave_waits(p)) {
         return TX_KP_ABORT;
     }
-    return st == KST_PROG_PROGRAMMING || st == KST_PROG_LEAVING
-               ? TX_KP_LEAVE : TX_KP_CONNECT;
+    if (st == KST_PROG_PROGRAMMING || st == KST_PROG_LEAVING) {
+        return TX_KP_LEAVE;
+    }
+    /* Named as the press it takes: act_press(). */
+    return st == KST_PROG_PWM && kpn_switches_supply() ? TX_PNP_HOLD_CONNECT
+                                                       : TX_KP_CONNECT;
 }
 
 /**

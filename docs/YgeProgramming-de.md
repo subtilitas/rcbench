@@ -41,7 +41,7 @@ SPANNUNG und STROMBEGRENZUNG folgen SUPPLY, bis ein Wert eingetippt wird. Mit `B
 
 Nimm den Propeller ab. Schließe nur Telemetriesignal und Masse an. Die mittlere Ader des Gaskabels (BEC, Battery Eliminator Circuit) bleibt vom Prüfstand getrennt. YGE erlaubt nur Akkus als Versorgung des ESC; `BY HAND` nutzt den eigenen Akku des ESC.
 
-`2s HALTEN ZUM VERBINDEN` ist ein rotes 2s-Halten. Loslassen bei 1999ms sendet nichts. Bei 2000ms sendet das Panel OPEN, dann ENTER mit dem Schlüssel, dann READ. `BY HAND` hält bei `WARTE AUF VERSORGUNG`: Schließe den Akku an und tippe innerhalb von 60s `VERSORGUNG EIN`.
+`2s HALTEN: VERBINDEN` ist ein 2s-Halten, grün mit Übergang zu Rot. Loslassen bei 1999ms sendet nichts. Bei 2000ms sendet das Panel OPEN, dann ENTER mit dem Schlüssel, dann READ. `BY HAND` hält bei `WARTE AUF VERSORGUNG`: Schließe den Akku an und tippe innerhalb von 60s `VERSORGUNG EIN`.
 
 ![Verbindungsseite](img/de/motor-yge-connect.png)
 
@@ -59,7 +59,7 @@ Nimm den Propeller ab. Schließe nur Telemetriesignal und Masse an. Die mittlere
 
 ### An einem Port des Servo Moduls
 
-Ein Eintrag `MODUL S<k>` führt die Sitzung am IOmcu des Servo Moduls durch den Seitentunnel ([Servo Modul](Nodes-servo-de.md#esc-programmierung-an-den-ports-des-moduls)). Die Zeile zeigt `MODUL S3`, in der Warnfarbe, solange CONNECT dort abgewiesen wird. CONNECT sendet dann nichts und nennt den Grund, zum Beispiel `MODUL S3: DAS SERVO MODUL IST NICHT SAFE`. Gründe: kein Tunnel zum Modul, der IOmcu des Moduls in 2500ms nicht gelesen, eine andere Platine als 4, kein Programmierport auf dem Pin, ein BEC am Port, der STOP, die Bank ARMED, das Modul nicht SAFE, ein anderer Programmierer an einem Modulport. An einem Modulport nimmt SPANNUNG 0.80V bis 8.40V, den Bereich des Sollwerts der Schiene, und STROMBEGRENZUNG 0.05A bis 3.00A ohne Strombegrenzung des Panels; die Grenzen von SUPPLY gelten nur für die eigenen Ports des Panels. Nicht eingegebene Werte für VOLTAGE und CURRENT LIMIT folgen auf einem Modul-Port nicht dem Sollwert des Bildschirms SUPPLY: sie behalten ihre Werte, gehalten in diesen Bereichen. SWITCHED nimmt die Versorgung aus der Schiene des Moduls: eine andere Spannung als der Sollwert der Schiene wird abgewiesen, solange ein anderer Modulport an ist (`YGE MIT 7.40V SCHALTET S1, S9 AUS. SCHALTE SIE ERST AUS, ODER NIMM BY HAND`). Ein Tunnelfehler in einer Sitzung ist ein Fehler: jeder Ausgang geht an beiden IOmcus aus.
+Ein Eintrag `MODUL S<k>` führt die Sitzung am IOmcu des Servo Moduls durch den Seitentunnel ([Servo Modul](Nodes-servo-de.md#esc-programmierung-an-den-ports-des-moduls)). Die Zeile zeigt `MODUL S3`, in der Warnfarbe, solange CONNECT dort abgewiesen wird. CONNECT ist dann grau, und ein Druck nennt den Grund, zum Beispiel `MODUL S3: DAS SERVO MODUL IST ARMED. TIPPE ERST AUF DISARM`. Gründe: kein Tunnel zum Modul, der IOmcu des Moduls in 2500ms nicht gelesen, eine andere Platine als 4, kein Programmierport auf dem Pin, ein BEC am Port, der STOP, die Bank ARMED, das Modul nicht SAFE, ein anderer Programmierer an einem Modulport. An einem Modulport nimmt SPANNUNG 0.80V bis 8.40V, den Bereich des Sollwerts der Schiene, und STROMBEGRENZUNG 0.05A bis 3.00A ohne Strombegrenzung des Panels; die Grenzen von SUPPLY gelten nur für die eigenen Ports des Panels. Nicht eingegebene Werte für VOLTAGE und CURRENT LIMIT folgen auf einem Modul-Port nicht dem Sollwert des Bildschirms SUPPLY: sie behalten ihre Werte, gehalten in diesen Bereichen. SWITCHED nimmt die Versorgung aus der Schiene des Moduls: eine andere Spannung als der Sollwert der Schiene wird abgewiesen, solange ein anderer Modulport an ist (`YGE MIT 7.40V SCHALTET S1, S9 AUS. SCHALTE SIE ERST AUS, ODER NIMM BY HAND`). Ein Tunnelfehler in einer Sitzung ist ein Fehler: jeder Ausgang geht an beiden IOmcus aus.
 
 ## Die Tabs
 
@@ -105,11 +105,11 @@ Ein geändertes CHECK-Feld steht über der Fußleiste mit seinem neuen Wert, zum
 
 Die Fußleiste trägt `NEU AUSLESEN`, `DATEIEN`, `n WERTE SCHREIBEN` und `VERLASSEN`. `n WERTE SCHREIBEN` zählt die geänderten Indizes; die vier Bits von Index 26 zählen als 1. Ohne Änderung oder während eine Anfrage läuft ist es grau, und ein Druck darauf tut nichts. Eine nicht schreibbare Tabelle hat kein WRITE.
 
-`n WERTE SCHREIBEN` ist ein rotes 2s-Halten ohne Bestätigungsseite. Loslassen bei 1999ms sendet nichts. Bei 2000ms speichert das erste Schreiben der Sitzung zuerst das Backup `BENCH/YGE/CONF/YGE001-<Typ>.TXT`, zum Beispiel `YGE001-5712` für Typcode 5712, und sendet das WRITE, wenn die Karte geantwortet hat. Ohne Karte, mit einer Karte, die weder FAT32 noch exFAT ist, oder wenn das Speichern scheitert, geht das WRITE, und die alten Werte bleiben nur im RAM; die Meldung sagt es. Antwortet die Karte 10s nicht, geht kein WRITE. Spätere Schreibvorgänge derselben Sitzung speichern kein Backup.
+`n WERTE SCHREIBEN` ist ein 2s-Halten, grün mit Übergang zu Bernstein, ohne Bestätigungsseite. Loslassen bei 1999ms sendet nichts. Bei 2000ms speichert das erste Schreiben der Sitzung zuerst das Backup `BENCH/YGE/CONF/YGE001-<Typ>.TXT`, zum Beispiel `YGE001-5712` für Typcode 5712, und sendet das WRITE, wenn die Karte geantwortet hat. Ohne Karte, mit einer Karte, die weder FAT32 noch exFAT ist, oder wenn das Speichern scheitert, geht das WRITE, und die alten Werte bleiben nur im RAM; die Meldung sagt es. Antwortet die Karte 10s nicht, geht kein WRITE. Spätere Schreibvorgänge derselben Sitzung speichern kein Backup.
 
 Der IOmcu liest die Tabelle vor dem Schreiben erneut und lehnt es ohne gesendeten Frame ab, wenn sie von dem Lesen abweicht, aus dem der Entwurf stammt. Nach dem Schreiben liest er die ganze Tabelle zurück und vergleicht sie mit dem Entwurf.
 
-`NEU AUSLESEN` liest ohne Änderungen sofort. Mit ungeschriebenen Änderungen öffnet es eine Seite, die sie auflistet; `2s HALTEN ZUM AUSLESEN` liest, `ZURÜCK` behält den Entwurf.
+`NEU AUSLESEN` liest ohne Änderungen sofort. Mit ungeschriebenen Änderungen öffnet es eine Seite, die sie auflistet; `2s HALTEN ZUM AUSLESEN` liest, `ABBRECHEN` behält den Entwurf.
 
 ![Änderungen mit der PRÜFE-Zeile](img/de/motor-yge-check.png)
 
@@ -127,7 +127,7 @@ Der IOmcu liest die Tabelle vor dem Schreiben erneut und lehnt es ohne gesendete
 
 ## Verlassen
 
-`VERLASSEN` ohne Änderungen ist ein Tipp: LEAVE, wenn der ESC antwortet, dann CLOSE. Der Pin geht an seinen Port zurück, und der PD mini geht aus. Mit ungeschriebenen Änderungen öffnen `VERLASSEN` und `ZURÜCK` eine Seite, die jede Änderung als `BEC VOLTAGE: 7.4V -> 8.0V` auflistet. `2s HALTEN: OHNE SCHREIBEN VERLASSEN` verlässt, `ZURÜCK` behält den Entwurf. Mit `BY HAND` trennst du den Akku des ESC selbst.
+`VERLASSEN` ohne Änderungen ist ein Tipp: LEAVE, wenn der ESC antwortet, dann CLOSE. Der Pin geht an seinen Port zurück, und der PD mini geht aus. Mit ungeschriebenen Änderungen öffnen `VERLASSEN` und `ZURÜCK` eine Seite, die jede Änderung als `BEC VOLTAGE: 7.4V -> 8.0V` auflistet. `2s HALTEN: OHNE SCHREIBEN VERLASSEN` verlässt, `BLEIBEN` behält den Entwurf. Mit `BY HAND` trennst du den Akku des ESC selbst.
 
 ![Seite Verlassen](img/de/motor-yge-leave.png)
 

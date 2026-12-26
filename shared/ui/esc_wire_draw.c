@@ -38,14 +38,14 @@ static int act_y(void)
 
 gfx_rect_t ewp_tabs_rect(void)
 {
-    return (gfx_rect_t){ (int16_t)(ewp_s.area.x + 8),
+    return (gfx_rect_t){ (int16_t)(ewp_s.area.x + 8 + EWP_BACK_W + 8),
                          (int16_t)(ewp_s.area.y + EWP_TAB_DY),
                          (int16_t)(ewp_s.area.w - 16 - EWP_BACK_W - 8), EWP_TAB_H };
 }
 
 gfx_rect_t esc_wire_panel_back_rect(void)
 {
-    return (gfx_rect_t){ (int16_t)(ewp_s.area.x + ewp_s.area.w - 8 - EWP_BACK_W),
+    return (gfx_rect_t){ (int16_t)(ewp_s.area.x + 8),
                          (int16_t)(ewp_s.area.y + EWP_TAB_DY), EWP_BACK_W, EWP_TAB_H };
 }
 
@@ -333,7 +333,22 @@ static void row_draw(gfx_canvas_t *c, int i, const char *name, const char *value
 static bool s_hold_drawn;
 
 /**
- * @brief The 2s hold's button, its fill the time held.
+ * @brief The 2s hold that switches the ESC's supply on, or writes the ESC
+ *        from the session: an output action's colours, grey while
+ *        ewp_hold_why() has a reason.
+ * @param c     The canvas.
+ * @param label Its text.
+ * @param next  What stands once it has fired.
+ */
+static void action_hold_btn(gfx_canvas_t *c, const char *label, ui_action_t next)
+{
+    s_hold_drawn = true;
+    ui_action_hold(c, esc_wire_panel_hold_rect(), label, UI_ACTION_AVAILABLE, next,
+                   &ewp_s.hold, false, ewp_hold_why() == NULL, EWP_FONT);
+}
+
+/**
+ * @brief A question page's 2s hold: sunk in a red edge, which fills it.
  * @param c     The canvas.
  * @param label Its text.
  */
@@ -428,8 +443,8 @@ static void draw_values(gfx_canvas_t *c, bool editable)
 }
 
 /**
- * @brief The connect page: the values on the left, the warnings on the right, a red
- *        hold under them.
+ * @brief The connect page: the values on the left, the warnings on the right,
+ *        the hold under them.
  * @param c The canvas.
  */
 static void draw_connect(gfx_canvas_t *c)
@@ -437,7 +452,7 @@ static void draw_connect(gfx_canvas_t *c)
     const int x = ewp_s.area.x + 10 + CONNECT_W + 10;
     int y = ewp_row_rect(0).y;
 
-    line_at(c, ewp_s.area.x + 10, ewp_s.area.y + EWP_TAB_DY + 14,
+    line_at(c, ewp_s.area.x + 8 + EWP_BACK_W + 16, ewp_s.area.y + EWP_TAB_DY + 14,
             TR(EW_CONNECT_TITLE), UI_C_TEXT);
     back_btn(c);
     draw_values(c, true);
@@ -454,7 +469,7 @@ static void draw_connect(gfx_canvas_t *c)
                                                               : UI_C_WARN)) + 8;
     }
     message_line(c);
-    hold_btn(c, TR(EW_HOLD_CONNECT_BTN));
+    action_hold_btn(c, TR(EW_HOLD_CONNECT_BTN), UI_ACTION_ACTIVE);
 }
 
 /**
@@ -713,7 +728,9 @@ static void draw_page(gfx_canvas_t *c)
                        ui_theme_color(UI_C_PANEL_HI), pressed(EWP_P_NEXT, -1),
                        ewp_s.w_page < pages - 1, EWP_FONT);
     }
-    ui_button_font(c, esc_wire_panel_cancel_rect(), TR(EW_CANCEL),
+    /* A question about leaving is answered STAY, any other CANCEL. */
+    ui_button_font(c, esc_wire_panel_cancel_rect(),
+                   ewp_s.page == EWP_PAGE_LEAVE ? TR(SET_STAY) : TR(EW_CANCEL),
                    ui_theme_color(UI_C_PANEL_HI), pressed(EWP_P_CANCEL, -1), true, EWP_FONT);
 }
 
@@ -801,7 +818,7 @@ static void draw_pin_held(gfx_canvas_t *c)
         ewp_line_text(s_text, sizeof(s_text));
         line_at(c, x, y + 40, s_text, UI_C_TEXT);
         line_at(c, x, y + 40 + EWP_LINE_H, TR(EW_HELD_1), UI_C_TEXT_DIM);
-        hold_btn(c, TR(EW_HOLD_ENTER_BTN));
+        action_hold_btn(c, TR(EW_HOLD_ENTER_BTN), UI_ACTION_ACTIVE);
     }
     message_line(c);
     action_btn(c, 2, TR(EW_CLOSE_PIN), false, true);

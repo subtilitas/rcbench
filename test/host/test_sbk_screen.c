@@ -302,7 +302,7 @@ TEST_CASE(a_copy_that_does_not_reach_the_card_is_said_once)
     CHECK(find("AUTO1.TXT") != NULL);
     ui_text_set_language(UI_LANG_DE);
     CHECK_STR_EQ(ui_tr(TX_ALERT_SB_FULL),
-                 "Einstellungskopie nicht geschrieben: Die Karte ist voll.");
+                 "Die Kopie der Einstellungen fehlt: Die Karte ist voll. Lösche Dateien in FILES.");
     ui_text_set_language(UI_LANG_EN);
 }
 

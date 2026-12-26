@@ -126,7 +126,11 @@ static const why_t k_why[] = {
     { PLANE_WHY_NODE_ASKEW, TX_PBW_W_NODE_ASKEW, TX_PBC_ASKEW },
 };
 
-/** @brief A number's row; NULL for one without words. */
+/**
+ * @brief A number's row; NULL for one without words.
+ * @param code The reason's number, a servo_run_code_t or plane_why_t.
+ * @return The row, or NULL for a number without words
+ */
 static const why_t *find(uint16_t code)
 {
     for (size_t i = 0u; i < sizeof(k_why) / sizeof(k_why[0]); ++i) {

@@ -817,7 +817,7 @@ void panel_frame_loop(void)
          * `scan <text>`), then the active servo on the band's chip. */
         panel_scan_frame(now_ms());
         /* SETUP > IOMCU's view and its command. */
-        panel_la_frame(link_up);
+        panel_la_frame(link_up, arm_wanted_now && !armed);
         (void)scan_flow_pull(panel_scan_has_line, panel_scan_take_line);
         scan_flow_tick(now_ms(), &status);
         scan_flow_status(&status);

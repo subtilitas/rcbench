@@ -326,6 +326,13 @@ void supply_screen_leave_done(supply_hold_t who);
 bool supply_screen_port_held(void);
 
 /**
+ * @brief Why an ON of the output would do nothing now: a programming port
+ *        holds the supply, or no reading of the PD mini arrives.
+ * @return The line; NULL when an ON goes.
+ */
+const char *supply_screen_on_why(void);
+
+/**
  * @brief The set points a programming port gave the supply, onto the screen:
  *        supply_screen_put() for the one caller that reports and does not
  *        ask.  The set points it replaces are kept as the operator's for

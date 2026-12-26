@@ -161,7 +161,7 @@ void wifi_access_forget(void);
 void wifi_access_set_code(bool on);
 
 /**
- * @brief Keep @p value as HOTSPOT PASSWORD or WEB CODE, or "" for RANDOM.
+ * @brief Keep @p value as HOTSPOT PASSWORD or ACCESS CODE, or "" for RANDOM.
  *        Radio sessions from the next start take it; the store is written on
  *        a frame that may write flash, as for the rest of what is kept.
  * @param which Which of the two.

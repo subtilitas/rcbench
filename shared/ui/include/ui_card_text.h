@@ -13,6 +13,8 @@
  */
 #pragma once
 
+#include <stdbool.h>
+
 #include "card_state.h"
 #include "ui_text.h"
 
@@ -49,3 +51,16 @@ ui_text_id_t ui_card_text_id(card_state_t state, ui_card_at_t at);
  * @return the text
  */
 const char *ui_card_text(card_state_t state, ui_card_at_t at);
+
+/**
+ * @brief The band's text at the END of a servo test's files.
+ *
+ * A report whose name came to the card since its CSV opened is no fault of
+ * the card: storage_fopen_new() leaves that file as it is and says EEXIST.
+ *
+ * @param failed     a write or a close of the run's files failed
+ * @param report_err the errno of the report's open, 0 for one that opened or
+ *                   was not asked
+ * @return the text; NULL when both files are whole
+ */
+const char *ui_card_test_end_text(bool failed, int report_err);

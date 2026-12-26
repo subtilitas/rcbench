@@ -9,6 +9,7 @@
  *
  * SPDX-License-Identifier: MIT
  */
+#include <errno.h>
 #include <stdbool.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -658,11 +659,11 @@ static const struct {
       TX_ESC_WHY_NO_TIMING },
     { ESC_STICK_WHY_NOTHING, "nothing to change",
       TX_ESC_WHY_NOTHING },
-    { ESC_STICK_WHY_TOO_MANY, "too many changes",
+    { ESC_STICK_WHY_TOO_MANY, "too many changes: make fewer at once",
       TX_ESC_WHY_TOO_MANY },
     { ESC_STICK_WHY_NO_ITEM, "no such item",
       TX_ESC_WHY_NO_ITEM },
-    { ESC_STICK_WHY_ACTIONS, "reset and exit are actions, not settings",
+    { ESC_STICK_WHY_ACTIONS, "reset and exit are actions: choose a setting",
       TX_ESC_WHY_ACTIONS },
     { ESC_STICK_WHY_NO_VALUE, "no such value",
       TX_ESC_WHY_NO_VALUE },
@@ -702,7 +703,7 @@ static const struct {
       TX_ESC_WHY_AFTER_NONE },
     { ESC_STICK_WHY_MENU_REST, "menu start, rest elsewhere",
       TX_ESC_WHY_MENU_REST },
-    { ESC_STICK_WHY_NO_SOURCE, "no beep source",
+    { ESC_STICK_WHY_NO_SOURCE, "no beep source: set one on SENSORS",
       TX_ESC_WHY_NO_SOURCE },
 };
 
@@ -748,11 +749,11 @@ TEST_CASE(every_stick_refusal_is_translated)
     ui_text_set_language(UI_LANG_DE);
     CHECK_STR_EQ(esc_stick_panel_why_text(ESC_STICK_WHY_NONE), "abgelehnt");
     CHECK_STR_EQ(esc_stick_panel_why_text(ESC_STICK_WHY_NO_SOURCE),
-                 "keine Pieptonquelle");
+                 "keine Pieptonquelle: stelle eine auf SENSORS ein");
     CHECK_STR_EQ(esc_stick_panel_why_text((esc_stick_why_t)n), "abgelehnt");
     ui_text_set_language(UI_LANG_EN);
     CHECK_STR_EQ(esc_stick_panel_why_text(ESC_STICK_WHY_NO_SOURCE),
-                 "no beep source");
+                 "no beep source: set one on SENSORS");
 }
 
 /* The bus-fault verdicts, as the screen heads them. */
@@ -870,6 +871,22 @@ TEST_CASE(the_card_slot_has_three_words_at_every_place)
     ui_text_set_language(UI_LANG_EN);
     CHECK_STR_EQ(ui_card_text(CARD_STATE_UNREADABLE, UI_CARD_AT_SPLASH),
                  "unreadable");
+}
+
+/* A report whose name was taken since the CSV opened is not called a card
+ * error, unless the run's files had one too. */
+TEST_CASE(a_taken_report_name_is_no_card_error)
+{
+    CHECK(ui_card_test_end_text(false, 0) == NULL);
+    CHECK_STR_EQ(ui_card_test_end_text(false, EEXIST),
+                 "Report not written: the card has a file of its name. "
+                 "Repeat the test for a report.");
+    CHECK_STR_EQ(ui_card_test_end_text(false, EIO),
+                 ui_tr(TX_ALERT_CARD_SERVO_SHORT));
+    CHECK_STR_EQ(ui_card_test_end_text(true, EEXIST),
+                 ui_tr(TX_ALERT_CARD_SERVO_SHORT));
+    CHECK_STR_EQ(ui_card_test_end_text(true, 0),
+                 ui_tr(TX_ALERT_CARD_SERVO_SHORT));
 }
 
 /* A unit symbol joins its number, a word keeps its space, and no unit
@@ -1073,6 +1090,7 @@ int main(void)
     RUN(a_makers_row_names_the_product);
     RUN(the_refused_frames_label_shows_only_a_count_above_zero);
     RUN(the_card_slot_has_three_words_at_every_place);
+    RUN(a_taken_report_name_is_no_card_error);
     RUN(a_number_joins_a_unit_symbol_and_spaces_a_word);
     RUN(every_text_names_a_pin_gpio_and_its_number);
     RUN(only_the_pin_word_leads_its_number);

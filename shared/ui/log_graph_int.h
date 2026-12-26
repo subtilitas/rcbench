@@ -196,6 +196,14 @@ bool lg_step(int dir);
 bool lg_event(const touch_event_t *e);
 
 /**
+ * @brief Whether a control of the graph takes a press in chip slot @p slot:
+ *        a series' chip, or RUDDR's tabs in the last one.
+ * @param slot The slot, 0 to 3.
+ * @return true when one stands there.
+ */
+bool lg_slot_pressed(int slot);
+
+/**
  * @brief The summary line of the graph: the file, its rows and its kind.
  * @param out  Takes the line.
  * @param n    Bytes at @p out.

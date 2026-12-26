@@ -96,6 +96,26 @@ passen.
   dazu PORT, BACKUP und Pairing. Die Zeilen derselben Art der
   Hitec-Programmierung: DEAD BAND, SOFT START, NEUTRAL und SMART SENSOR.
 
+## Ablehnungen
+
+Ein Text, der sagt, dass etwas abgelehnt, fehlgeschlagen oder nicht möglich
+ist, nennt, was geschah, und dann, was zu tun ist: `WAS: AUSWEG`. Der
+Ausweg ist eine Handlung im Imperativ und nennt ein Bedienelement mit den
+Wörtern des Bildschirms:
+`Kein ARM: Die Durchleitung ist aus. Schalte DURCHLEITUNG EIN.` Hätte ein Text
+Ursachen mit verschiedenen Auswegen, hat jede Ursache ihren eigenen Text. Ein
+Fehlercode oder ein Registername steht am Ende in Klammern oder im Log. Ein
+READY-Schild behält seine 20 Zellen; ein Tippen darauf zeigt die lange Zeile.
+
+`tools/check_texts.py --check` findet die Texte beider Texttabellen, die mit
+mehr als 30 Zeichen "refused", "cannot", "not saved" und Ähnliches sagen und
+keine Handlung nennen, auf Englisch oder auf Deutsch
+(`tools/refusal_texts.py`). Eine Handlung ist ein Imperativ am Anfang des
+Textes oder eines Satzteils nach ":" oder "."; auf Deutsch der ganze Imperativ
+("Lege", nicht "einlegen"). Ein Text ohne Handlung steht mit seinem Grund in
+`tools/check_texts_refusals.txt`: Das Panel handelt selbst, der Wert wird
+nicht geschrieben, oder der Text daneben hat den Ausweg.
+
 ## Glossar
 
 Ein deutsches Wort je englischem Begriff, auf jeder Seite und im Bericht.
@@ -123,7 +143,7 @@ entfernt, senkt `tools/check_texts.py --update` die Zahlen.
 | reset a STOP | STOP LÖSEN | 2s halten: `2s HALTEN ZUM LÖSEN` füllt die 19 Zellen der STOP-Taste | clear… STOP, clear… the STOP, clear… a STOP, clear… the latched STOP, clear… a latched STOP, STOP löschen, STOP gelöscht, löscht den STOP, löscht einen STOP, löscht STOP, STOP aufheben, STOP aufgehoben, hebt den STOP auf, Zurücksetzen von STOP, STOP zurückgesetzt, Stopp aufheben, Stopp aufgehoben |
 | emergency stop | Not-Aus | der Hardware-Taster in der Heartbeat-Leitung | E-STOP, ESTOP, kill switch, Notstopp, Not-Stopp, Notaus |
 | hold, hold to … | halten, … halten | der Druck über 2s; nie ein Zustand | gedrückt halten, gedrückt gehalten |
-| HOLD 2s TO … | 2s HALTEN ZUM … | die Beschriftung einer Halte-Taste, mit einem Verb (`2s HALTEN ZUM SCHREIBEN`); `2s HALTEN:` steht vor einer Wendung aus mehreren Wörtern (`2s HALTEN: OHNE SCHREIBEN VERLASSEN`) | |
+| HOLD 2s TO … | 2s HALTEN ZUM … | die Beschriftung eines Haltens, das bestätigt, mit einem Verb (`2s HALTEN ZUM SCHREIBEN`); `2s HALTEN: ` steht vor dem, was ein Halten einschaltet, auf ARMED schaltet oder startet (`2s HALTEN: AUSGANG EIN`), und vor einer Wendung aus mehreren Wörtern (`2s HALTEN: OHNE SCHREIBEN VERLASSEN`) | |
 | trip, current trip, voltage trip | Abschaltung, Überstrom, Überspannung | das Netzteil oder ein Port hat sich selbst abgeschaltet: als Zustand ABGESCHALTET | TRIPPED |
 | lost | VERLOREN | die Antworten einer Verbindung oder eines Geräts bleiben aus | LINK GONE, NODE GONE, IOMCU GONE, PANEL GONE, RX GONE, LINK WEG, MODUL WEG, IOMCU WEG, PANEL WEG, RX WEG |
 | bench | Prüfstand | das Panel, der IOmcu und was an ihnen angeschlossen ist | test stand, Bench, Teststand, Messplatz |

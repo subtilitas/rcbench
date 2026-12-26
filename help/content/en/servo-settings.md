@@ -50,7 +50,7 @@ OUTPUT's heading line reports the rate status, in the warning colour while the r
 | `Active: OUTPUTS run at 330Hz.` | the IOmcu runs the rate on the target it holds |
 | `The frame rate will be sent to the IOmcu with the next position command.` | not written yet |
 | `REFUSED: ...` | a pulse is longer than the frame, or a pin shares a PWM slice at another rate; the pins keep their rate |
-| `No link. The active frame rate is unknown.` | no IOmcu answers |
+| `Rate unknown, no IOmcu answers: check the CAN cable.` | no IOmcu answers |
 
 ## SWEEP's list
 
@@ -168,7 +168,7 @@ PRINT reads PRINT AGAIN for a servo whose label printed in this session, one of 
 |---|---|---|
 | ENC CENTER | LIVE's and RUDDER's lists | a tap takes the live AS5600 count, 0 to 4095, as the center, with the servo at neutral; with ANGLE SOURCE IMU it takes nothing |
 | ANGLE SOURCE | RUDDER's and RUDDER AUTO's lists | a tap opens the [ANGLE SOURCE list](servo-rudder.md#the-angle-source): the AS5600, the IMUs found and SEARCH FOR IMU |
-| KST EXPERT MODE | OPTIONS on SERVO > KST | whether the [KST and Chaservo programmer](servo-programmer.md#kst-expert-mode) shows DEAD BAND, BOOST, STRETCH, RELEASE PAIRING and the LOCKED tab; OFF by default, ON after a 2s hold, OFF with a tap |
+| KST EXPERT MODE | OPTIONS on KST | whether the [KST and Chaservo programmer](servo-programmer.md#kst-expert-mode) shows DEAD BAND, BOOST, STRETCH, RELEASE PAIRING and the LOCKED tab; OFF by default, ON after a 2s hold, OFF with a tap |
 
 ANGLE SOURCE selects the AS5600 or IMU for run angles. IMU angles use AS5600 counts of 0.088°. The test CSV identifies the source in its last column, `angle source`; both reports use an `Angle source:` line.
 

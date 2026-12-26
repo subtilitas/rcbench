@@ -166,6 +166,22 @@ static gfx_color_t level_color(unsigned level)
     }
 }
 
+/**
+ * @brief The output action's state @p fill stands for.
+ * @param fill the fill, a sprog_fill_t
+ * @return the state; UI_ACTION_REFUSED for a fill that is no output
+ *         action's
+ */
+static ui_action_t action_of(unsigned fill)
+{
+    switch (fill) {
+    case SPROG_F_GO:      return UI_ACTION_AVAILABLE;
+    case SPROG_F_ACTIVE:  return UI_ACTION_ACTIVE;
+    case SPROG_F_WAITING: return UI_ACTION_WAITING;
+    default:              return UI_ACTION_REFUSED;
+    }
+}
+
 /** @brief The colour of @p fill, a sprog_fill_t.
  * @param fill the fill
  * @return the colour */
@@ -174,9 +190,9 @@ static gfx_color_t fill_color(unsigned fill)
     switch (fill) {
     case SPROG_F_ACCENT:  return ui_theme_color(UI_C_ACCENT);
     case SPROG_F_WARN:    return ui_theme_color(UI_C_WARN);
-    case SPROG_F_GO:      return ui_action_fill(UI_ACTION_AVAILABLE);
-    case SPROG_F_ACTIVE:  return ui_action_fill(UI_ACTION_ACTIVE);
-    case SPROG_F_WAITING: return ui_action_fill(UI_ACTION_WAITING);
+    case SPROG_F_GO:
+    case SPROG_F_ACTIVE:
+    case SPROG_F_WAITING: return ui_action_fill(action_of(fill));
     case SPROG_F_HI:      return ui_theme_color(UI_C_PANEL_HI);
     default:              return ui_theme_color(UI_C_PANEL_SUNK);
     }
@@ -804,10 +820,11 @@ static void draw_cell(sprog_t *f, gfx_canvas_t *c, int i)
     switch (cl->kind) {
     case SPROG_K_HEAD:
     case SPROG_K_ACT:
-        if (row == f->hold_row) {
+        if (row == f->hold_row
+            && action_of(cl->fill) != UI_ACTION_REFUSED) {
             /* The row hold's control: its fade, and its flash after. */
-            ui_hold_button(c, vr, cl->value, fill_color(cl->fill),
-                           fill_color(cl->fill_to), &f->hold,
+            ui_action_hold(c, vr, cl->value, action_of(cl->fill),
+                           action_of(cl->fill_to), &f->hold,
                            pressed(f, row, 0), live, FONT);
         } else {
             control(c, vr, cl->value, cl->fill, cl->look, pressed(f, row, 0),
@@ -957,9 +974,15 @@ static void draw_page(sprog_t *f, gfx_canvas_t *c)
                       level_color(f->page.level[i]), a.y + a.h)
             + pitch - LINE_H;
     }
-    ui_hold_button(c, sprog_apply_rect(f), f->page.apply,
-                   fill_color(SPROG_F_SUNK), edge, &f->page.hold,
-                   f->page.down, true, FONT);
+    if (f->page.action) {
+        ui_action_hold(c, sprog_apply_rect(f), f->page.apply,
+                       UI_ACTION_AVAILABLE, UI_ACTION_ACTIVE, &f->page.hold,
+                       f->page.down, true, FONT);
+    } else {
+        ui_hold_button(c, sprog_apply_rect(f), f->page.apply,
+                       fill_color(SPROG_F_SUNK), edge, &f->page.hold,
+                       f->page.down, true, FONT);
+    }
     ui_button_font(c, sprog_page_cancel_rect(f), f->page.cancel,
                    fill_color(SPROG_F_SUNK),
                    f->have && f->on == SPROG_ON_CANCEL, true, FONT);

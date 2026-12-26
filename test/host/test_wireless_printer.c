@@ -222,17 +222,17 @@ TEST_CASE(the_rows_follow_the_view)
     v.h_mm = 0u;
     ++v.jobs;
     show(&v);
-    CHECK_STR_EQ(wbr_value(&wireless_printer_roll_row), "NO LABEL");
-    CHECK_STR_EQ(wbr_value(&wireless_printer_state_row), "NO LABEL");
-    CHECK_STR_EQ(wbr_band(), "NO LABEL");
+    CHECK_STR_EQ(wbr_value(&wireless_printer_roll_row), "NO LABEL: PUT A ROLL IN");
+    CHECK_STR_EQ(wbr_value(&wireless_printer_state_row), "NO LABEL: PUT A ROLL IN");
+    CHECK_STR_EQ(wbr_band(), "NO LABEL: PUT A ROLL IN");
     /* a bound printer out of range */
     v.err = PRINT_ERR_NOT_FOUND;
     v.linked = false;
     ++v.jobs;
     show(&v);
     CHECK_STR_EQ(wbr_value(&wireless_printer_state_row),
-                 "PRINTER NOT FOUND");
-    CHECK_STR_EQ(wbr_band(), "PRINTER NOT FOUND");
+                 "NOT FOUND: SWITCH THE PRINTER ON");
+    CHECK_STR_EQ(wbr_band(), "NOT FOUND: SWITCH THE PRINTER ON");
 }
 
 TEST_CASE(search_lists_only_the_ouis_printers_and_a_tap_binds)

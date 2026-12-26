@@ -56,7 +56,7 @@ Die Strombegrenzung der Versorgung für einen Empfänger ist nicht gemessen.
 OPEN und REFORMAT nennen den Port und den Bus. `BUS` wird für eine Nummer jenseits der Tabelle
 abgelehnt: 6 bei einem IOmcu vor 4.57, 7 ab 4.57.
 
-Das Panel wechselt den Bus eines gehaltenen Ports mit REFORMAT: jeder Schritt von AUTO, die Wahl eines Busses im Bus-Feld und der Neustart einer gestoppten Leitung. Die Page schließt es nur, um den Port oder den Screen zu verlassen. Das Panel nutzt die Empfänger-Pages eines IOmcu ab 4.54 und hält jeden IOmcu darunter, auch 4.51 bis 4.53, für einen ohne die Pages: RECEIVER zeigt KEIN SIGNAL mit `IOmcu ohne Empfänger-Page. Bitte updaten.` und öffnet nichts. Das Panel sendet ein OPEN oder REFORMAT nur für eine Anfrage des Nutzers oder für einen Schritt der Bus-Suche auf einer Leitung, die läuft und nicht geparkt ist; eine Page, die STOPPED meldet, bleibt STOPPED bis zur nächsten Anfrage des Nutzers, was auch immer sie gestoppt hat. Ein noch geschuldeter STOP wird bei einer Anfrage nicht zugestellt.
+Das Panel wechselt den Bus eines gehaltenen Ports mit REFORMAT: jeder Schritt von AUTO, die Wahl eines Busses im Bus-Feld und der Neustart einer gestoppten Leitung. Die Page schließt es nur, um den Port oder den Screen zu verlassen. Das Panel nutzt die Empfänger-Pages eines IOmcu ab 4.54 und hält jeden IOmcu darunter, auch 4.51 bis 4.53, für einen ohne die Pages: RECEIVER zeigt KEIN SIGNAL mit `IOmcu zu alt dafür: Aktualisiere ihn.` und öffnet nichts. Das Panel sendet ein OPEN oder REFORMAT nur für eine Anfrage des Nutzers oder für einen Schritt der Bus-Suche auf einer Leitung, die läuft und nicht geparkt ist; eine Page, die STOPPED meldet, bleibt STOPPED bis zur nächsten Anfrage des Nutzers, was auch immer sie gestoppt hat. Ein noch geschuldeter STOP wird bei einer Anfrage nicht zugestellt.
 
 Das Panel sendet Bus 7 nur an einen IOmcu ab 4.57 (`rx_link_has_ppm()`: die Empfänger-Pages und eine Minor ab 57). An einen älteren IOmcu sendet es für Bus 7 weder OPEN noch REFORMAT. Die Anfrage bleibt ungeöffnet, das Link-Modul meldet sie als abgelehnt mit dem Grund `BUS`, und die Bytes, die eine Page eines älteren Busses noch trägt, werden nicht decodiert. Der IOmcu liest die Minor des Panels nicht: Er nimmt Bus 7 von jedem Panel, das ihn schreibt.
 
@@ -714,15 +714,14 @@ RECEIVER-Bildschirm und der OUTPUTS-Bildschirm melden nur, was der Nutzer antipp
 - Ein EIN auf Bus 7 bei einem IOmcu mit der Page und einer Minor unter 58 wird
   sofort abgelehnt, wie ein EIN ohne Page: keine Anfrage steht, die Leitung wird
   dafür nicht gehalten, nichts geht an den IOmcu, und der Grund ist
-  `RXP_R_PPM_OLD` (`IOMCU ZU ALT: PPM BRAUCHT 4.58`; der Tipp auf DURCHLEITUNG
-  antwortet `Durchleitung: PPM braucht einen IOmcu ab 4.58.`). S.BUS und SUMD
+  `RXP_R_PPM_OLD` (`PPM AB 4.58: AKTUALISIERE IOMCU`; der Tipp auf DURCHLEITUNG
+  antwortet `Dieser IOmcu leitet PPM nicht: Aktualisiere ihn (4.58).`). S.BUS und SUMD
   am selben IOmcu werden wie zuvor angefragt.
 - Ein EIN auf CRSF bei einem IOmcu mit der Page und einer Minor unter 60 wird
-  ebenso abgelehnt, mit dem Grund `RXP_R_CRSF_OLD` (`IOMCU ZU ALT: CRSF BRAUCHT
-  4.60`; der Tipp antwortet `Durchleitung: CRSF braucht einen IOmcu ab 4.60.`).
+  ebenso abgelehnt, mit dem Grund `RXP_R_CRSF_OLD` (`CRSF AB 4.60: AKTUALISIERE IHN`; der Tipp antwortet `Dieser IOmcu leitet CRSF nicht: Aktualisiere ihn (4.60).`).
 - Ein EIN nennt den Bus, den der Bildschirm gewählt hat, bei AUTO den Bus, den die Suche
   gefunden hat. Bei AUTO ohne Fund wird es mit dem Grund `RXP_R_NO_BUS` abgelehnt
-  (`AUTO: NOCH KEIN BUS GEFUNDEN`). Solange die Anfrage steht, steht die Suche auf ihrem
+  (`AUTO FAND NICHTS: WÄHLE BUS`). Solange die Anfrage steht, steht die Suche auf ihrem
   Fund still (`rx_auto_pass_on()`); das Ende der Anfrage lässt die Leitung also, wie sie
   ist.
 - Ein Tipp auf DURCHLEITUNG, den der Bildschirm ablehnt (der Prüfstand ARMED,
@@ -744,7 +743,7 @@ RECEIVER-Bildschirm und der OUTPUTS-Bildschirm melden nur, was der Nutzer antipp
   dass jemand es verlangt (`test_start_clear`).
 - Das Panel sendet an einen IOmcu vor 4.56 kein Skalabit: `ENABLE` ist 1, und
   der IOmcu decodiert FUTABA. Solange `sbus_in_scale` nicht FUTABA ist, sagt die
-  Fußzeile von RECEIVER `ALTER IOMCU LIEST NUR FUTABA` statt der Leerlaufzeile
+  Fußzeile von RECEIVER `NUR FUTABA: AKTUALISIERE IOMCU` statt der Leerlaufzeile
   und solange die Durchleitung läuft.
 - Die Skala gehört zur Anfrage. Eine Änderung von `sbus_in_scale` nach EIN
   beendet die Anfrage bei einem IOmcu ab 4.56 im selben Durchlauf mit dem Grund

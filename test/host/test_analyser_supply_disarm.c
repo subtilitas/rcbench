@@ -16,7 +16,7 @@
 /* The bench ARMED from RECEIVER by the 2s hold, the finger lifted. */
 static void arm_here(void)
 {
-    const gfx_rect_t r = ui_footer_rect(UI_FOOTER_SETTINGS);
+    const gfx_rect_t r = ui_footer_rect(UI_FOOTER_HOLD);
 
     at_mid(TOUCH_EVENT_DOWN, r, 1u);
     frames(104u);
@@ -45,7 +45,7 @@ TEST_CASE(disarm_switches_the_servo_supply_off_whoever_switched_it_on)
             }
             arm_here();
             CHECK(pd.on);
-            at_mid(TOUCH_EVENT_DOWN, ui_footer_rect(UI_FOOTER_SETTINGS), 2u);
+            at_mid(TOUCH_EVENT_DOWN, ui_footer_rect(UI_FOOTER_HOLD), 2u);
             frame();
             CHECK_EQ(outputs_armed_roles(&g_o), 0u);
             CHECK(!pd.on);
@@ -54,7 +54,7 @@ TEST_CASE(disarm_switches_the_servo_supply_off_whoever_switched_it_on)
             CHECK(!pd.on);
             CHECK_EQ(outputs_armed_roles(&g_o), 0u);
             CHECK(g_enabled && rxp_ui_state()->enabled);
-            at_mid(TOUCH_EVENT_UP, ui_footer_rect(UI_FOOTER_SETTINGS), 2u);
+            at_mid(TOUCH_EVENT_UP, ui_footer_rect(UI_FOOTER_HOLD), 2u);
         }
     }
 }
@@ -114,14 +114,14 @@ TEST_CASE(disarm_takes_back_a_hold_and_an_on_on_its_way)
                 if (delay == 0 && at == 114u) {     /* it does switch on */
                     CHECK(p5 != 0 ? p5v.on : pd.on);
                 }
-                at_mid(TOUCH_EVENT_DOWN, ui_footer_rect(UI_FOOTER_SETTINGS),
+                at_mid(TOUCH_EVENT_DOWN, ui_footer_rect(UI_FOOTER_HOLD),
                        2u);
                 for (unsigned n = 0u; n < 120u; ++n) {
                     frame_p5();
                     CHECK(!pd.on && !p5v.on);
                 }
                 at_mid(TOUCH_EVENT_UP, r, 1u);
-                at_mid(TOUCH_EVENT_UP, ui_footer_rect(UI_FOOTER_SETTINGS), 2u);
+                at_mid(TOUCH_EVENT_UP, ui_footer_rect(UI_FOOTER_HOLD), 2u);
                 CHECK_EQ(outputs_armed_roles(&g_o), 0u);
             }
         }
@@ -133,7 +133,7 @@ TEST_CASE(disarm_takes_back_a_hold_and_an_on_on_its_way)
  * either supply. */
 TEST_CASE(disarm_switches_prog_5v_off_and_asks_nothing_of_what_is_off)
 {
-    const gfx_rect_t arm_r = ui_footer_rect(UI_FOOTER_SETTINGS);
+    const gfx_rect_t arm_r = ui_footer_rect(UI_FOOTER_HOLD);
     prog5v_cmd_t p5;
 
     for (int st = 0; st < 3; ++st) {

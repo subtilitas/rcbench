@@ -85,7 +85,7 @@ Selecting a protocol does not write anything. It highlights that protocol's assi
 
 ## Idle pulse and Full pulse
 
-A MOTOR PWM channel sends 0% throttle as Idle pulse and 100% as Full pulse, 1000us and 2000us by default. Both are on [MOTOR & ESC, OPTIONS](motor-settings.md), in steps of 10us: Idle pulse 800 to 1600us, Full pulse 1400 to 2400us. A SERVO PWM channel keeps 1000 to 2000us, or the range SERVO sends. A change reaches the IOmcu 300ms after the last edit while the bench is SAFE. An Idle pulse that is not 100us or more below Full pulse is not sent, and the band says `Idle pulse must be at least 100us below Full pulse. Not sent.`.
+A MOTOR PWM channel sends 0% throttle as Idle pulse and 100% as Full pulse, 1000us and 2000us by default. Both are on [MOTOR & ESC, OPTIONS](motor-settings.md), in steps of 10us: Idle pulse 800 to 1600us, Full pulse 1400 to 2400us. A SERVO PWM channel keeps 1000 to 2000us, or the range SERVO sends. A change reaches the IOmcu 300ms after the last edit while the bench is SAFE. An Idle pulse that is not 100us or more below Full pulse is not sent, and the band says `Not sent: Idle pulse is less than 100us below Full pulse. Lower Idle pulse.`.
 
 An ESC calibrated on a transmitter takes that transmitter's shortest pulse as zero. Set Idle pulse at or below that pulse and Full pulse at or above the longest one: for a transmitter that sends 985 to 2012us, 980us and 2020us.
 
@@ -104,7 +104,7 @@ Under the list, `4 OF 8 SLOTS IN USE` counts the pins over every protocol. Under
 | `SERVO PWM USES 8 PINS` | the selected protocol holds as many pins as it takes |
 | `CHOOSE A PROTOCOL, THEN TAP PINS` | OFF is selected |
 | `NOT READ` | the binding is not confirmed; every key is grey |
-| `NO VALID ASSIGNMENT IN THE PAGES` | the pages describe no binding; every key is grey |
+| `PINS DAMAGED: CLEAR ALL ON OUTPUTS, THEN SET THEM` | the pages describe no binding; every key is grey |
 | `GPIO 28: SHARES PWM SLICE WITH PROG PORT GPIO 13` | a tap on GPIO 28 under SERVO PWM or MOTOR PWM while the programming port holds GPIO 13: one PWM slice; the key is grey |
 | `GPIO 16: SAME PWM CHANNEL AS GPIO 0` | a tap on GPIO 16 under SERVO PWM or MOTOR PWM with GPIO 0 bound as PWM: one PWM compare register; the key is grey |
 | `GPIO 7: DSHOT600. PICK A PROTOCOL FIRST` | a tap on a bound pin with OFF selected |
@@ -169,7 +169,7 @@ The open protocol list has a second column with one PROG PORT entry for each rep
 
 | Row | Shows and does |
 |---|---|
-| PIN | `PIN GPIO 13` with its pad, `SET A PIN`, `PIN GPIO 14 REFUSED` or `NO PIN KNOWN`. The keys on the board set it: a free key asks the IOmcu for that pin, the port's own accented key asks for none |
+| PIN | `PIN GPIO 13` with its pad, `SET A PIN`, `GPIO 14 IN USE: TAKE ANOTHER` or `NO PIN KNOWN`. The keys on the board set it: a free key asks the IOmcu for that pin, the port's own accented key asks for none |
 | FUNCTION | what the pin carries while no programming session holds it; a tap on its face opens the list over the column. SERVO PWM is the servo pulse on a PWM pin; NONE leaves the pin an input with its pull-down, on any free pin; DSHOT150, DSHOT300 and DSHOT600 (IOmcu 0.22.0 or later) send DShot from MOTOR & ESC's throttle, a frame every 1ms while ARMED for the throttle, on any free pin |
 | WATCHED BY | the INA3221 channel that watches the port in SETUP > SENSORS, `WATCHED BY INA3221 0x41 CH2`; `WATCHED BY NO CURRENT CHANNEL` while none does |
 | SERVO TESTER | OUTPUTS or PORT n, on the rbmod carrier J2 or J1-n: what the [SERVO](servo.md) tester drives. SERVO's PORT button sets the same value |
@@ -183,16 +183,16 @@ The IOmcu stores each port's pin and function in flash alongside the output bind
 |---|---|
 | `GPIO 5: SHARES PWM SLICE WITH OUTPUT GPIO 4` | a key tapped on the PWM slice of a bound PWM output, on a SERVO PWM port; the key is grey |
 | `GPIO 28: SAME PWM CHANNEL AS GPIO 12` | a key tapped on the compare register of another SERVO PWM port; the key is grey |
-| `LOCKED: SERVO PROGRAMMING USES THE PORT` | the [servo programmer](servo-programmer.md) has a port |
-| `WAITING FOR SAFE, NO TEST, SWEEP OR SERVO PROGRAMMING` | an ask for this port waits for a bench at rest |
-| `REFUSED BY THE IOMCU` | the IOmcu refused the last ask, or did not answer it |
-| `LINK LOST BEFORE THE WRITE` | the link went down before the ask was written |
-| `PORTS NOT READ YET` | the IOmcu's ports not read since the link came up |
-| `LOCKED WHILE ARMED OR A TEST OR SWEEP RUNS` | the bench is ARMED, or a sweep or a test runs; PORT PWM still goes off |
+| `SERVO PROGRAMMING HOLDS THE PORT: LEAVE IT FIRST` | the [servo programmer](servo-programmer.md) has a port |
+| `WAITS: SWITCH TO SAFE, END TEST, SWEEP AND PROGRAMMING` | an ask for this port waits for a bench at rest |
+| `THE IOMCU DID NOT TAKE IT: TAP AGAIN OR CHOOSE ANOTHER` | the IOmcu refused the last ask, or did not answer it |
+| `IOMCU LOST, NOTHING WRITTEN: CHECK THE CAN CABLE, TAP AGAIN` | the link went down before the ask was written |
+| `PORTS NOT READ YET: WAIT A MOMENT` | the IOmcu's ports not read since the link came up |
+| `LOCKED: DISARM, OR WAIT FOR THE TEST OR SWEEP TO END` | the bench is ARMED, or a sweep or a test runs; PORT PWM still goes off |
 | `SERVO TESTER DRIVES PROG PORT 3` | the tester drives another port |
 | `THE SERVO TESTER REQUIRES FUNCTION SERVO PWM` | the port is NONE or DShot |
-| `IOMCU OLDER THAN 0.22.0: SERVO PWM ONLY` | the IOmcu has no FUNCTION |
-| `PORT PWM NEEDS PROG PORT AS THE TESTER'S TARGET` | PORT PWM on a port that is not the tester's target |
+| `SERVO PWM ONLY: UPDATE THE IOMCU (0.22.0) FOR MORE` | the IOmcu has no FUNCTION |
+| `PORT PWM: CHOOSE A PROG PORT WITH PORT ON SERVO FIRST` | PORT PWM on a port that is not the tester's target |
 | `PORT PWM ON: ARM ON SERVO SWITCHES PROG 5V AND PULSES ON` | the rbmod carrier, PORT PWM on and PROG 5V off: the pulse waits for PROG 5V, which ARM on SERVO switches on |
 
 Opening a port entry writes nothing, and the entry does not show LAST WRITE. The two tester settings are stored on the panel and sent to the IOmcu when the bench is at rest. When multiple ports are available, entries are named `PROG PORT 1` to `PROG PORT 4`.
@@ -238,7 +238,7 @@ A tap on an output another protocol holds asks to move it, as on the board. The 
 
 The entries `J1-1 PROG PORT` to `J1-4 PROG PORT` show their pin, for example `J1-1 ON GPIO 0`. PIN and FUNCTION cannot be edited directly. FUNCTION shows SERVO PWM when the port serves the tester, otherwise PROGRAMMING.
 
-With IOmcu protocol 4.48 or later, SERVO TESTER and PORT PWM are available. Selecting a port requests its servo-pulse function. A conflicting PWM output on the same slice blocks the choice. PORT PWM ON is taken with PROG 5V off; the pulse starts once PROG 5V reads ON. ARM on SERVO's LIVE, SWEEP and RUDDER switches PROG 5V and PORT PWM on itself. Leaving SERVO switches off a PROG 5V that SERVO switched on. Older protocols hide the tester rows and show `PIN FIXED. THE TESTER NEEDS IOMCU PROTOCOL 4.48`.
+With IOmcu protocol 4.48 or later, SERVO TESTER and PORT PWM are available. Selecting a port requests its servo-pulse function. A conflicting PWM output on the same slice blocks the choice. PORT PWM ON is taken with PROG 5V off; the pulse starts once PROG 5V reads ON. ARM on SERVO's LIVE, SWEEP and RUDDER switches PROG 5V and PORT PWM on itself. Leaving SERVO switches off a PROG 5V that SERVO switched on. Older protocols hide the tester rows and show `PIN FIXED. UPDATE THE IOMCU (4.48) TO USE THE TESTER`.
 
 ## The overview: OFF
 
@@ -263,17 +263,17 @@ An IOmcu with link protocol 4.38 or later gives the cause of a refused write. Th
 
 | Line | Cause |
 |---|---|
-| `REFUSED: NOT WHILE ARMED` | a role, a throttle channel or a slot changes while ARMED |
-| `REFUSED: NO PIO OR PWM SLICE FREE` | the IOmcu has no free PIO state machine, PIO instruction memory or PWM slice for an output, or its pin refused the driver |
-| `REFUSED: LEAVES THE PD MINI NO PIO` | the outputs would take the PIO block the PD mini's UART waits for |
-| `REFUSED: PIN OR PWM SLICE OF A PROG PORT` | a programming port holds the pin, its channel or its PWM slice |
-| `REFUSED: PIN OF THE PD MINI` | SUPPLY holds the pin; `REFUSED: PIN OF THE SENSOR BUS` and `REFUSED: PIN OF THE PHASE TAP` likewise for SENSORS |
-| `REFUSED: PWM SLICE AT ANOTHER FRAME RATE` | the output shares a PWM slice with a servo output at another frame rate |
-| `REFUSED: PULSE LONGER THAN ITS FRAME` | a channel's pulse endpoint is longer than the frame of its PWM output |
-| `REFUSED: NOT A SERVO OUTPUT OF THE BOARD` | on a board with soldered pins, a pin that is not one of its servo outputs |
-| `REFUSED: ESC PROGRAMMING HOLDS AN OUTPUT` | an ESC programming session holds an output |
-| `REFUSED: A VALUE OUT OF RANGE` | a register value outside its page's range |
-| `REFUSED: THE PAGES ARRIVED CHANGED` | the IOmcu holds other pages than the panel sent; the next write sends them again |
+| `NO PIN CHANGE WHILE ARMED: DISARM FIRST` | a role, a throttle channel or a slot changes while ARMED |
+| `NO ROOM FOR ONE MORE PROTOCOL: SWITCH ONE OFF` | the IOmcu has no free PIO state machine, PIO instruction memory or PWM slice for an output, or its pin refused the driver |
+| `THE PD MINI NEEDS THIS ROOM: SWITCH A PROTOCOL OFF` | the outputs would take the PIO block the PD mini's UART waits for |
+| `A PROG PORT USES THIS PIN: CHOOSE ANOTHER ONE` | a programming port holds the pin, its channel or its PWM slice |
+| `THE PD MINI USES THIS PIN: CHOOSE ANOTHER ONE` | SUPPLY holds the pin; `THE SENSOR BUS USES IT: CHOOSE ANOTHER PIN` and `THE PHASE TAP USES THIS PIN: CHOOSE ANOTHER ONE` likewise for SENSORS |
+| `NEIGHBOR PIN HAS ANOTHER RATE: CHOOSE ANOTHER` | the output shares a PWM slice with a servo output at another frame rate |
+| `THE PULSE DOES NOT FIT ITS FRAME: LOWER FRAME RATE` | a channel's pulse endpoint is longer than the frame of its PWM output |
+| `NO SERVO OUTPUT ON THIS PIN: CHOOSE ANOTHER` | on a board with soldered pins, a pin that is not one of its servo outputs |
+| `THE ESC PROGRAMMER HOLDS AN OUTPUT: LEAVE IT FIRST` | an ESC programming session holds an output |
+| `A VALUE IS OUT OF RANGE: SET THIS PIN AGAIN` | a register value outside its page's range |
+| `THE DATA ARRIVED DAMAGED: SET THIS PIN AGAIN` | the IOmcu holds other pages than the panel sent; the next write sends them again |
 
 An IOmcu of 0.15.0 or later takes the binding whole: `NO LINK` and `REFUSED` leave the binding in force as it was.
 
@@ -291,11 +291,11 @@ The drawing of the RP2350-CAN is 1,560 bytes, fetched in 26 blocks of 62 bytes. 
 
 ![The last binding read, after a read that failed](view:outputs-unread)
 
-Editing requires a confirmed read of the binding. After a failed page read, the screen retains the last known binding but greys every key and shows `NOT READ`, or `ASSIGNMENT NOT READ. EDITING LOCKED.` in grid view. Pin taps have no effect. The panel retries at every link-up and every 500ms.
+Editing requires a confirmed read of the binding. After a failed page read, the screen retains the last known binding but greys every key and shows `NOT READ`, or `PINS NOT READ YET: CHECK THE LINK TO THE IOMCU` in grid view. Pin taps have no effect. The panel retries at every link-up and every 500ms.
 
 ![Pages no binding describes](view:outputs-odd)
 
-If the pages are readable but contain an invalid binding, such as one pin in two slots, the screen shows `NO VALID ASSIGNMENT IN THE PAGES`. Under IN USE it offers `HOLD 2s TO CLEAR ALL PIN ASSIGNMENTS`. Completing the hold writes an empty binding and enables editing again. Sliding off, releasing before 2s or leaving the screen cancels the hold.
+If the pages are readable but contain an invalid binding, such as one pin in two slots, the screen shows `PINS DAMAGED: CLEAR ALL ON OUTPUTS, THEN SET THEM`. Under IN USE it offers `HOLD 2s TO CLEAR ALL PIN ASSIGNMENTS`. Completing the hold writes an empty binding and enables editing again. Sliding off, releasing before 2s or leaving the screen cancels the hold.
 
 ## The IOmcu keeps the binding
 

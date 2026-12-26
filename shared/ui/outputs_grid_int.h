@@ -21,7 +21,13 @@
 
 #include "outputs_grid_layout.h"
 
-enum { HIT_NONE = 0, HIT_DD, HIT_POP, HIT_CELL, HIT_CLEAR };
+enum {
+    HIT_NONE = 0, /**< no press */
+    HIT_DD, /**< the protocol drop-down */
+    HIT_POP, /**< a row of the protocol list */
+    HIT_CELL, /**< a pin's cell */
+    HIT_CLEAR /**< the hold on UNBIND ALL PINS */
+};
 
 
 /** @brief The grid view's state. */

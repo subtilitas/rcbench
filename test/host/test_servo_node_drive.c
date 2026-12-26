@@ -211,14 +211,14 @@ TEST_CASE(the_checks_refuse_in_their_order_and_name_the_port)
     CHECK_EQ(servo_node_drive_check(3u), SND_NOT_READ);
     servo_node_drive_set_snap(NULL, NOW);
     CHECK_EQ(servo_node_drive_check(3u), SND_NOT_READ);
-    CHECK(has(servo_node_drive_refusal(3u, b, sizeof(b)), "NOT READ"));
+    CHECK(has(servo_node_drive_refusal(3u, b, sizeof(b)), "STILL BEING READ"));
     v.win_age_ms = SRV_WIN_STALE_MS;
     push();
     CHECK_EQ(servo_node_drive_check(3u), SND_NO_STREAM);
     CHECK(has(servo_node_drive_refusal(3u, b, sizeof(b)),
-              "NODE S3: NO CHANNEL STREAM"));
+              "NODE S3: THE NODE SENDS NO CHANNELS"));
     /* The ARM refusal of LIVE is the port's. */
-    CHECK(has(servo_node_target_arm_refusal(), "NO CHANNEL STREAM"));
+    CHECK(has(servo_node_target_arm_refusal(), "SENDS NO CHANNELS"));
     /* Ports out of range; no buffer. */
     CHECK_EQ(servo_node_drive_check(0u), SND_NO_SLOT);
     CHECK_EQ(servo_node_drive_check(10u), SND_NO_SLOT);
@@ -462,7 +462,7 @@ TEST_CASE(the_sweep_floor_and_sync_across_boards)
     CHECK(servo_node_drive_sync_refusal(&a, &b) == NULL);
     CHECK(port_ref_from_target(1, &b));
     CHECK(has(servo_node_drive_sync_refusal(&a, &b),
-              "BOTH SERVOS MUST BE ON ONE BOARD"));
+              "BOTH SERVOS MUST BE ON ONE BOARD: CHOOSE ANOTHER PORT FOR ONE"));
     CHECK(servo_node_drive_sync_refusal(&a, NULL) != NULL);
     CHECK(port_ref_from_target(2, &a));
     CHECK(servo_node_drive_sync_refusal(&a, &b) == NULL);

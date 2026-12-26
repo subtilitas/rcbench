@@ -459,7 +459,7 @@ static void lines_now(lc_lines_t *L)
     /* SEARCH+PROG or SERVO PULSES chosen and not offered: why, in the
      * warning colour. */
     if ((s.lim_prog || (s.lim_pulses && !lim_hitec_now())) && lim_reads()) {
-        add(L, UI_C_WARN, lim_write_why_held());
+        add(L, UI_C_WARN, lim_write_note());
     }
     if (done) {
         result_lines(L, chosen);
@@ -681,9 +681,8 @@ void lim_draw_hold(gfx_canvas_t *c)
     }
     /* The fade runs from green to the amber of the sequence the hold
      * starts. */
-    ui_hold_button(c, ready_hold_rect(), label, ui_action_fill(now),
-                   ui_action_fill(UI_ACTION_WAITING), &s.lim_hold,
-                   s.ov_have && s.ov_pressed == OP_LIM_START,
+    ui_action_hold(c, ready_hold_rect(), label, now, UI_ACTION_WAITING,
+                   &s.lim_hold, s.ov_have && s.ov_pressed == OP_LIM_START,
                    running || seq || lim_hold_blocked(NULL) == NULL,
                    SV_FONT_LABEL);
 }

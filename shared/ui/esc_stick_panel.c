@@ -1098,7 +1098,7 @@ const esc_profile_t *esc_stick_panel_row(int i, int *model)
 
 const char *esc_stick_panel_row_why(int i)
 {
-    static char why[64];
+    static char why[128];
     int model = -1;
     const esc_profile_t *p = esc_stick_panel_row(i, &model);
     return (p != NULL) ? sp_model_why(p, model, why, sizeof(why)) : NULL;
@@ -1111,7 +1111,7 @@ int esc_stick_panel_item_at(int i)
 
 const char *esc_stick_panel_row_warn(int i)
 {
-    static char warn[64];
+    static char warn[128];
     int model = -1;
     const esc_profile_t *p = esc_stick_panel_row(i, &model);
     return (p != NULL && esc_stick_panel_row_why(i) == NULL)
@@ -1166,7 +1166,7 @@ bool esc_stick_panel_supply_reads_off(void)
 const char *esc_stick_panel_hand_why(void)
 {
     const stick_t *t = &s.st;
-    static char why[64];
+    static char why[128];
     if (!t->hand_open || t->hand_p == NULL) {
         return NULL;
     }

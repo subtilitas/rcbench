@@ -254,7 +254,7 @@ static void down(const touch_event_t *evt)
         return;
     }
     /* LIVE, nothing over the left column: its own controls. */
-    if (gfx_rect_contains((gfx_rect_t){ TAB_X, TAB_Y, TAB_W, TAB_H }, x, y)) {
+    if (gfx_rect_contains(TAB_HIT, x, y)) {
         sup_take(evt, P_TABS);
         (void)ui_tabs_event(&s.tabs, evt);
         return;

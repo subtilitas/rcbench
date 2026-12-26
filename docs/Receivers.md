@@ -107,7 +107,7 @@ before it is found; a bus chosen by hand has no turn.
 While the line is open, the bench may arm and drive its other outputs. Only
 the held port's PWM is blocked. A STOP, a stop edge, a lost heartbeat and a
 link silent for 200ms park the line; the state block then reads NO SIGNAL
-with `Line parked after a stop. Tap to listen again.`, and a tap on the state
+with `Stopped: tap to listen again.`, and a tap on the state
 block opens the line again.
 
 ## States
@@ -291,8 +291,7 @@ footer reads `S.BUS SCALE CHANGED: TAP AGAIN` (see
 the setting `sbus_out_scale`, the row S.BUS scale of the SERVO list
 ([Servo](Servo.md#sbus-servos)). An IOmcu before 4.56 decodes and sends FUTABA
 whatever the settings hold, and the panel sends it no scale bit: while
-`sbus_in_scale` is not FUTABA the footer of RECEIVER reads `OLD IOMCU DECODES
-FUTABA ONLY`.
+`sbus_in_scale` is not FUTABA the footer of RECEIVER reads `FUTABA ONLY: UPDATE THE IOMCU`.
 
 ## SUMD
 
@@ -410,11 +409,9 @@ the map and the switch; the pulse does not pass through the panel.
 
 1. Open RECEIVER and choose the bus and the port the receiver is on. A bus
    other than S.BUS, SUMD, CRSF or PPM is refused. PPM is refused with an IOmcu
-   before link 4.58 (`Pass-through: PPM needs an IOmcu of 4.58 or later.`) and
-   CRSF with one before 4.60 (`Pass-through: CRSF needs an IOmcu of 4.60 or
-   later.`); the panel asks that IOmcu nothing. With AUTO chosen the pass-through
-   takes the bus AUTO has found; before that it is refused (`Pass-through: AUTO has
-   found no bus yet.`). While it is on, AUTO keeps that bus and does not search: a
+   before link 4.58 (`This IOmcu cannot pass PPM on: update it (4.58).`) and
+   CRSF with one before 4.60 (`This IOmcu cannot pass CRSF on: update it (4.60).`); the panel asks that IOmcu nothing. With AUTO chosen the pass-through
+   takes the bus AUTO has found; before that it is refused (`AUTO found no bus: switch the receiver on, or pick the bus.`). While it is on, AUTO keeps that bus and does not search: a
    receiver on another bus is found once PASS-THROUGH is off. For S.BUS choose the scale too
    ([Scale](#scale)); the pass-through decodes in it.
 2. On RECEIVER, open the tab MAPPING and tap a servo PWM output. Its list
@@ -425,12 +422,12 @@ the map and the switch; the pulse does not pass through the panel.
    screen shows the grid, a tap on the output in the overview (protocol OFF)
    opens the same list. The map is kept in the panel's
    settings and stays after a restart.
-3. On RECEIVER, tap PASS-THROUGH. It reads ON in green once the IOmcu enables
-   it; the right slot shows the state and, where there is one, why it is not
+3. On RECEIVER, tap PASS-THROUGH ON. It turns to PASS-THROUGH OFF in red;
+   the footer shows the state and, where there is one, why it is not
    running. While the bench is ARMED the map and the switch take no change:
    switch to SAFE first.
-4. While the pass-through is enabled and the bench is SAFE, the right footer
-   slot holds ARM, a 2s hold. It arms the surface role through the same
+4. While the pass-through is enabled and the bench is SAFE, the middle footer
+   slot holds HOLD 2s: ARM. It arms the surface role through the same
    arming service as the ARM of SERVO, so ARMED, the band, STOP and every stop
    path behave as for any ARM; the mapped outputs pulse once they are LIVE
    or HOLD. The slot then reads DISARM, which acts on the press. Leaving
@@ -539,7 +536,7 @@ specification, gives no pulse, as its frames are 250ms apart.
 
 After FAILSAFE, SILENT or WAIT the output returns after 3 good frames in a
 row, with no new ARM. STOP, an error, a lost link, a lost heartbeat and a
-receiver line that stops switch the pass-through off; PASS-THROUGH reads OFF
+receiver line that stops switch the pass-through off; the button reads PASS-THROUGH ON
 and a tap switches it on again. The pass-through always starts OFF after a
 restart of the panel or the IOmcu. Arming is per role
 and bank-wide, so while any output is fed (the pass-through enabled with a

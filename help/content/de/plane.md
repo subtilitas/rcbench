@@ -66,7 +66,7 @@ Lass das Winkelmodul noch weg. Einmal 2s Halten bringt die Servos eins nach dem 
 
 ![Bereit für GO](view:plane-batch-ready)
 
-Die Karte nennt das Ruder. Bei RUDER AUTO klemmst du das Winkelmodul flach darauf, eine Kante parallel zum Scharnier. Eine rote Zeile sagt, was fehlt; tippe darauf für den Grund ([Die Zeichen von BEREIT](servo.md#die-zeichen-von-bereit)). `WIRD EINGESTELLT` am Messgerät endet von selbst, höchstens 3s. Halte GO 2s, dann Hände weg.
+Die Karte nennt das Ruder. Bei RUDER AUTO klemmst du das Winkelmodul flach darauf, eine Kante parallel zum Scharnier. Eine rote Zeile sagt, was fehlt; tippe darauf für den Grund ([Die Zeichen von BEREIT](servo.md#die-zeichen-von-bereit)). WINKEL zählt ab der Stellung, die das Modul beim Öffnen der Seite hatte, nicht ab der Waagerechten. `WIRD EINGESTELLT` am Messgerät endet von selbst, höchstens 3s. Halte GO 2s, dann Hände weg.
 
 ![Wohin hat es sich bewegt](view:plane-batch-way)
 

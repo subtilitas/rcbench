@@ -60,6 +60,13 @@ Die MATEK-Platine hat ihre Pins in anderer Reihenfolge als J7. Bei der MATEK I2C
 Aufschrift 5V. Ihr Hersteller nennt dort 4 bis 9V; ihr Messwert an 3,3V ist nicht gemessen. Der Shunt sitzt nur in der
 Plusleitung, zwischen Akku und ESC.
 
+Das Gehäuse `lcd185_case_power` ([STEP](../hardware/mechanical/models/casing/lcd185_case_power.step), [STL](../hardware/mechanical/models/casing/lcd185_case_power.stl)) führt die vier Leitungen
+an J7 nach außen: Die Öffnung misst 7,0 x 3,8mm und nimmt 4 Leitungen bis 1,5mm Durchmesser, 26 AWG in
+Silikon. Ein Kabelbinder bis 2,5mm Breite durch den Halter darunter hält sie fest, ein Zug kommt so
+nicht an J7 an. Sonst ist es das Gehäuse der Winkelrolle
+([Teile und Montage](Nodes-angle-de.md#teile-und-montage)), mit der Zelle darin. Es ist noch nicht
+gedruckt. Die Größe des Steckers von J7 ist nach der Buchse geschätzt, nicht gemessen.
+
 PWR, gehalten bis der Bildschirm leuchtet, schaltet das Modul ein: Die Firmware übernimmt
 die Versorgung als ersten Schritt, dann darf die Taste los.
 

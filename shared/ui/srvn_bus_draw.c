@@ -256,18 +256,6 @@ static void draw_row(gfx_canvas_t *c, const snb_in_t *in, unsigned i)
     cell(c, B_PORT_X, B_PORT_W, y, pw, UI_FONT_LABEL, pink, GFX_ALIGN_RIGHT);
 }
 
-/**
- * @brief A hold button, the screen's hold when it is this part's.
- * @param c The canvas.  @param p The part.  @param label Its label.
- */
-static void hold_button(gfx_canvas_t *c, srvn_part_t p, const char *label)
-{
-    static ui_hold_t idle;
-    const bool mine = sn.press_hold && sn_pressed(p, 0);
-    ui_hold_button(c, sn_bus_rect(p, 0), label, UI_PANEL_HI, UI_OK, mine ? &sn.hold : &idle,
-                   mine, sn_why(p, 0) == SRVN_WHY_OK, UI_FONT_LABEL);
-}
-
 /** @brief The foot row.  @param c The canvas. */
 static void draw_foot(gfx_canvas_t *c)
 {
@@ -296,7 +284,7 @@ static void draw_foot(gfx_canvas_t *c)
         ui_button_font(c, sn_bus_rect(SRVN_P_B_READ, 0), TR(SNB_LEAVE),
                        ui_action_fill(UI_ACTION_ACTIVE), false, true, UI_FONT_LABEL);
     } else if (sn_is_hold(SRVN_P_B_READ, 0)) {
-        hold_button(c, SRVN_P_B_READ, TR(SNB_HOLD_READ));
+        sn_draw_hold(c, SRVN_P_B_READ, 0, TR(SNB_HOLD_READ), UI_ACTION_ACTIVE);
     } else {
         ui_button_font(c, sn_bus_rect(SRVN_P_B_READ, 0), TR(SNB_READ_ALL), UI_PANEL_HI,
                        sn_pressed(SRVN_P_B_READ, 0), sn_why(SRVN_P_B_READ, 0) == SRVN_WHY_OK,
@@ -328,7 +316,7 @@ static void draw_ask(gfx_canvas_t *c)
             UI_FONT_LABEL, UI_TEXT_DIM, GFX_ALIGN_LEFT);
     ui_button_font(c, sn_bus_rect(SRVN_P_B_CANCEL, 0), TR(CANCEL), UI_PANEL_HI,
                    sn_pressed(SRVN_P_B_CANCEL, 0), true, UI_FONT_LABEL);
-    hold_button(c, SRVN_P_B_GO, TR(SNB_HOLD_READ));
+    sn_draw_hold(c, SRVN_P_B_GO, 0, TR(SNB_HOLD_READ), UI_ACTION_ACTIVE);
 }
 
 void sn_draw_bus(gfx_canvas_t *c)

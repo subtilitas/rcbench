@@ -201,6 +201,11 @@ bool prog5v_box_live(void)
     return (st() == ST_ON || st() == ST_OFF) && held() == PROG5V_HELD_NONE;
 }
 
+const char *prog5v_box_locked_why(void)
+{
+    return held() != PROG5V_HELD_NONE ? TR(P5_LOCKED) : TR(P5_NOT_READ);
+}
+
 void prog5v_box_plot_init(ui_plot_t *p)
 {
     /* SERVO's rail plot's series: a reading's colours are set as it is
@@ -605,12 +610,11 @@ void prog5v_box_render(const prog5v_box_t *b, gfx_canvas_t *c)
      * the hold.  The box stays where its host puts it, so a copy of the
      * hold draws it: nothing is kept for a ghost. */
     ui_hold_t hold = b->hold;
-    ui_hold_button(c, prog5v_box_button(b),
+    ui_action_hold(c, prog5v_box_button(b),
                    prog5v_box_stops() ? TR(P5_OFF) : TR(P5_ON),
-                   ui_action_fill(prog5v_box_stops() ? UI_ACTION_ACTIVE
-                                                     : UI_ACTION_AVAILABLE),
-                   ui_action_fill(UI_ACTION_ACTIVE), &hold, b->pressed,
-                   prog5v_box_live(), &gfx_font_10x20);
+                   prog5v_box_stops() ? UI_ACTION_ACTIVE : UI_ACTION_AVAILABLE,
+                   UI_ACTION_ACTIVE, &hold, b->pressed, prog5v_box_live(),
+                   &gfx_font_10x20);
 }
 
 void prog5v_box_entered(prog5v_by_t by)

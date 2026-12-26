@@ -47,7 +47,7 @@ Unavailable buttons are dimmed. Tap one to see the reason above the button row.
 
 The footer under the panes names the screen, FILES. OPTIONS at its right opens the SD CARD list of [SETUP](setup.md#sd-card). Its home tag returns here.
 
-An existing name is never overwritten: `NOTES.TXT already exists there.` A copy is written as `NAME.NEW` and renamed when it is complete.
+An existing name is never overwritten: `NOTES.TXT is there already: choose another name.` A copy is written as `NAME.NEW` and renamed when it is complete.
 
 ![NEW's choice](view:files-new)
 ![The keyboard for a new text file](view:files-name)
@@ -73,7 +73,7 @@ The viewer opens files read-only, up to 1MiB and 65,536 lines. While reading, it
 - Drag the text or scroll bar to scroll. PAGE UP and PAGE DOWN move by one screen; they are grey at the corresponding end.
 - Reports use colours for headings and labels such as `Result:`. PASS is green, FAIL red, and `not measured` and other unperformed-result words use the warning colour. Numbers with units use the unit's colour; `#` comments are faint. German reports use the same highlighting. `.JSON` files use JSON highlighting.
 - Files containing both LF and CR LF line endings show `MIXED LINE ENDS`.
-- A NUL byte in the first 4kB produces `Not a text file: a NUL byte in its first 4kB.` An empty file shows `The file is empty.`
+- A NUL byte in the first 4kB produces `This is no text file: open it on a computer.` An empty file shows `The file is empty.`
 
 ![The same report in SMALL](view:files-view-small)
 ![A servo file of the KST programmer](view:files-view-kst)
@@ -88,9 +88,9 @@ EDIT in the viewer opens the editor and its keyboard. The text changes in the pa
 - The header shows MODIFIED once the text differs from the card, and the cursor's line.
 - SAVE writes the text to `<name>.NEW`, deletes the old file and renames the new file. While the bench is ARMED or a run is being logged, SAVE is disabled and the editor keeps the draft. If the bench switches to ARMED during a save, the save stops and the original file is kept.
 - A KST file of the servo programmer loses its checksum line when it is saved changed, in every form the programmer reads as one (`checksum`, `CHECKSUM=`, `Checksum:`): the programmer then reads it as a file a person edited.
-- SAVE refuses a text with a NUL byte in its first 4kB, as FILES would not open the file again: `Not saved: a NUL byte in the first 4kB. FILES would not open the file again.`
+- SAVE refuses a text with a NUL byte in its first 4kB, as FILES would not open the file again: `Not saved: the text holds a character that is no text (NUL). Delete it first.`
 - An ESC profile in `BENCH/ESC/CONF` is read at the panel's next start.
-- SAVE writes only over the file as the editor opened it. A file changed on the card since, by the Wi-Fi page's editor or an upload, is not written: the note says `<name> changed on the card since it was read.`, and the question offers STAY, which keeps the text, READ AGAIN, which drops it and reads the file from the card, and OVERWRITE, held 2s, which saves the text over the file that the refused SAVE found. A further change during that time is refused the same way. A file that is gone cannot be overwritten: OVERWRITE is dimmed.
+- SAVE writes only over the file as the editor opened it. A file changed on the card since, by the Wi-Fi page's editor or an upload, is not written: the note says `<name> changed on the card since it was read.`, and the question offers CANCEL, which keeps the text, READ AGAIN, which drops it and reads the file from the card, and OVERWRITE, held 2s, which saves the text over the file that the refused SAVE found. A further change during that time is refused the same way. A file that is gone cannot be overwritten: OVERWRITE is dimmed.
 - REVERT reloads the file from the card after confirmation. The home tag also asks for confirmation if there are unsaved edits. STAY keeps the draft. DISCARD drops the edits.
 - The text holds up to 1MiB and 65,536 line ends. The keyboard types ASCII; there is no undo of single keys.
 - SETUP > PANEL > Keyboard transparency at 25% or 50% lets the rest of the text show through the keyboard; the cursor stays on the 8 rows over it.
@@ -102,7 +102,7 @@ EDIT in the viewer opens the editor and its keyboard. The text changes in the pa
 
 ![FILES while the bench is ARMED](view:files-armed)
 
-FILES writes only while the bench is SAFE and no run is being logged. During ARMED or logging, COPY, MOVE, RENAME, DELETE and NEW are dimmed. Browsing, reading files, INFO and RESCAN remain available, subject to the normal restrictions on locked files and files being written. The line above the buttons reads `Bench ARMED. The card is read-only.` or `A run is being logged. The card is read-only.` If either condition begins during a copy, the copy stops before its next 16KiB block.
+FILES writes only while the bench is SAFE and no run is being logged. During ARMED or logging, COPY, MOVE, RENAME, DELETE and NEW are dimmed. Browsing, reading files, INFO and RESCAN remain available, subject to the normal restrictions on locked files and files being written. The line above the buttons reads `The bench is ARMED, the card is read-only: DISARM first.` or `A run is being logged, the card is read-only: wait for its end.` If either condition begins during a copy, the copy stops before its next 16KiB block.
 
 ![FILES while a test is logged](view:files-logging)
 

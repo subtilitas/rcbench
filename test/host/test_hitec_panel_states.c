@@ -135,7 +135,8 @@ TEST_CASE(the_state_line_names_each_entry_and_the_read)
     CHECK(strstr(hitec_panel_port_line(1), TR(HP_SUPPLY_AS_IS)) != NULL);
     reach(HITEC_PROG_HELD);
     /* Held, no supply read: the port and PWM off. */
-    CHECK_EQ(strcmp(line(), fmt_port(TX_KP_STATE_PROGRAMMING, "PORT 1")), 0);
+    CHECK_EQ(strcmp(line(), fmt_port(TX_KP_STATE_PROGRAMMING,
+                                     "GPIO 13 PROG PORT 1")), 0);
 
     /* Classic. */
     open_en();
@@ -220,7 +221,8 @@ TEST_CASE(an_abort_in_the_entry_leaves_the_servo_out_of_programming)
     reach(HITEC_PROG_ENTERING);
     press_port();            /* ABORT */
     reach(HITEC_PROG_HELD);
-    CHECK_EQ(strcmp(line(), fmt_port(TX_HP_ST_NOT_IN_MODE, "PORT 1")), 0);
+    CHECK_EQ(strcmp(line(), fmt_port(TX_HP_ST_NOT_IN_MODE,
+                                     "GPIO 13 PROG PORT 1")), 0);
     CHECK(!hitec_panel_row_live(HITEC_PANEL_SERVO, 1, 0));
 }
 
@@ -697,6 +699,31 @@ TEST_CASE(a_note_that_does_not_fit_above_the_message_is_not_drawn)
     ui_router_set_status(&b);
 }
 
+/* An UNSAFE refusal on the page reads the heartbeat fault as it draws, so
+ * the page is drawn anew when that fault comes or goes.  With any other
+ * message the fault repaints nothing. */
+TEST_CASE(an_unsafe_refusal_follows_the_heartbeat_fault)
+{
+    open_en();
+    servo_d485();
+    ui_bench_status_t b = *ui_router_status();
+    for (int unsafe = 1; unsafe >= 0; --unsafe) {
+        hitec_panel_model()->msg.id = (uint8_t)(unsafe != 0
+            ? HITEC_PROG_MSG_UNSAFE : HITEC_PROG_MSG_NONE);
+        prun(100u);
+        for (int beat = 1; beat >= 0; --beat) {
+            const uint32_t rev = hitec_panel_revision();
+            b.faults = beat != 0 ? (uint16_t)LINK_FAULT_HEARTBEAT : 0u;
+            ui_router_set_status(&b);
+            prun(100u);
+            CHECK_EQ(hitec_panel_revision() != rev, unsafe != 0);
+            if (unsafe != 0) {
+                CHECK_EQ(strcmp(said(), TR(KP_R_NO_BEAT)) == 0, beat != 0);
+            }
+        }
+    }
+}
+
 int main(void)
 {
     RUN(the_state_line_follows_the_link);
@@ -719,6 +746,7 @@ int main(void)
     RUN(the_registry_hooks_count_what_a_render_shows);
     RUN(the_state_line_names_a_d_series_leave);
     RUN(a_note_that_does_not_fit_above_the_message_is_not_drawn);
+    RUN(an_unsafe_refusal_follows_the_heartbeat_fault);
     free(fb);
     return test_summary("hitec_panel_states");
 }

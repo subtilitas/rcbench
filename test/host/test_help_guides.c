@@ -435,7 +435,7 @@ TEST_CASE(the_labels_follow_what_the_controls_read)
     ui_help_page_t p;
     REQUIRE(ui_help_page(scr, false, 1, &p));
     CHECK_EQ(p.title, TX_HG_SV_TITLE_DRV_READY);
-    CHECK_STR_EQ(p.item[3].label, "ARM");
+    CHECK_STR_EQ(p.item[3].label, "HOLD 2s: ARM");
     CHECK_EQ(p.item[3].text, TX_HG_SV_DRV_ARM);
     go(SERVO_FN_KST);
     REQUIRE(ui_help_page(scr, false, 2, &p));

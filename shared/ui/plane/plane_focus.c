@@ -106,6 +106,8 @@ static const char *label_of(const plane_part_t *p, char *buf, size_t n)
         const plane_key_t next = pl_next_open(false);
         return (next == PLANE_K_NONE)
                    ? TR(PL_ALL_SET)
+               : (next == pl_v.chosen)
+                   ? TR(PL_ONLY_THIS)
                    : pl_pos_name(plane_ctl_plane(), next, buf, n);
     }
     case PLANE_C_GOAL:
@@ -125,11 +127,10 @@ static const char *label_of(const plane_part_t *p, char *buf, size_t n)
                : (pl_v.pop == (uint8_t)PLANE_POP_UNSAVED) ? TR(PB_SAVE_AGAIN)
                                                          : TR(SET_SAVE);
     case PLANE_C_STAY:
-        return (pl_v.pop == (uint8_t)PLANE_POP_LOSE
+        return (changed || pl_v.pop == (uint8_t)PLANE_POP_LOSE
                 || pl_v.pop == (uint8_t)PLANE_POP_DELETE
-                || pl_v.pop == (uint8_t)PLANE_POP_UNPLUG
-                || pl_v.pop == (uint8_t)PLANE_POP_UNSAVED)
-                   ? TR(PL_BACK) : TR(SET_STAY);
+                || pl_v.pop == (uint8_t)PLANE_POP_UNPLUG)
+                   ? TR(CANCEL) : TR(SET_STAY);
     default: {
         const char *t = plain_label((plane_ctl_id_t)p->id);
         return (t[0] != '\0') ? t : pb_label((plane_ctl_id_t)p->id, p->arg,
