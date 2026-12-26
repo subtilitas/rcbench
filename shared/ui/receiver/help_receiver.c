@@ -35,7 +35,7 @@
 #define STOPS 4
 
 /** @brief A page's builder: fills @p p, a zeroed page. */
-typedef void (*guide_fn)(ui_help_page_t *p, const analyser_help_view_t *v);
+typedef void (*guide_fn)(ui_help_page_t *p, const analyser_help_view_t *view);
 
 /**
  * @brief The button of the PROG 5V box, at the right end of the row's left
