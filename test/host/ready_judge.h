@@ -26,9 +26,6 @@
 #include "supply_screen.h"
 #include "ui_text.h"
 
-/* servo_run_int.h's; its other names meet the suites' own. */
-bool svs_pd_output_on(void);
-
 /** @brief How many rows of the card shown are red.  @return the count */
 static inline unsigned ready_reds(void)
 {

@@ -67,8 +67,6 @@ void rauto_why_text(char *b, size_t n);
 /** @brief The bench is SAFE and nothing arms it: the steps a hold switches
  *         are taken only then.  @return true then */
 bool svs_bench_safe(void);
-/** @brief The PD mini answers with its output on.  @return true then */
-bool svs_pd_output_on(void);
 
 /** @brief The first check of @p kind that is not met, in its order.
  *  @param kind the run  @return its text; NULL when every one is met */

@@ -391,6 +391,8 @@ bool svs_seq_rail_waits(const char *why);
 
 /* --- servo_run_gate.c: rows LIMIT RUN, RUDDER AUTO and TEST share -------- */
 
+/** @brief The PD mini answers with its output on.  @return true then */
+bool svs_pd_output_on(void);
 /**
  * @brief The supply row where its output is on, red, met or waiting on PORT:
  *        ready_say_on() with the voltage it is on at, 5.0V once START has set
