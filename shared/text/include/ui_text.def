@@ -556,8 +556,8 @@ UI_TEXT(KEYPAD_WHY_TAP, 0,
     "Allowed tap pins: %s",
     "Zulässige Abgriff-Pins: %s")
 UI_TEXT(KEYPAD_WHY_PDMINI, 0,
-    "GPIO already used by the other PD mini pin",
-    "GPIO vom anderen PD-mini-Pin belegt")
+    "The other PD mini pin has this GPIO: choose another",
+    "Der andere PD-mini-Pin hat diesen GPIO: Wähle einen anderen")
 /* The alert band's notice after a typed value between two steps of a
  * setting: its label, the value stored and the step, each with the unit. */
 UI_TEXT(KEYPAD_STORED, 0,
@@ -605,13 +605,13 @@ UI_TEXT(TEXTKEY_NAME_CHAR, 40,
     "Not allowed: \" * / : < > ? \\ |",
     "Nicht erlaubt: \" * / : < > ? \\ |")
 UI_TEXT(TEXTKEY_NAME_EDGE, 40,
-    "No space or full stop at either end",
-    "Kein Leerzeichen oder Punkt am Rand")
+    "Remove the space or full stop at the end",
+    "Entferne Leerzeichen oder Punkt am Rand")
 /* SERVO ID's keyboard (ui_textkey_open_servo_id()): why OK refused the
  * id typed, by servo_id_why()'s rule. */
 UI_TEXT(TEXTKEY_ID_EMPTY, 40,
-    "A prefix before the - is needed",
-    "Ein Präfix vor dem - fehlt")
+    "Type a prefix before the -",
+    "Gib vor dem - einen Präfix ein")
 UI_TEXT(TEXTKEY_ID_LONG, 40,
     "At most 17 + 1 + 5 characters",
     "Höchstens 17 + 1 + 5 Zeichen")
@@ -622,8 +622,8 @@ UI_TEXT(TEXTKEY_ID_CHAR, 40,
     "Prefix: A-Z, 0-9, space, - _ .",
     "Präfix: A-Z, 0-9, Leerzeichen, - _ .")
 UI_TEXT(TEXTKEY_ID_EDGE, 40,
-    "No space at an end, no . first",
-    "Kein Leerzeichen am Rand, kein . vorn")
+    "Remove the end space or the first .",
+    "Entferne Leerzeichen am Rand, . vorn")
 UI_TEXT(TK_SHOW, 0,
     "SHOW",
     "ANZEIGEN")
@@ -1149,11 +1149,11 @@ UI_TEXT(OUT_PORT_FN_PROG, 0,
     "PROGRAMMING",
     "PROGRAMMIERUNG")
 UI_TEXT(OUT_PORT_SOLDERED, 60,
-    "PIN FIXED. THE TESTER NEEDS IOMCU PROTOCOL 4.36",
-    "PIN FEST. DER TESTER BRAUCHT IOMCU-PROTOKOLL 4.36")
+    "PIN FIXED. UPDATE THE IOMCU (4.36) TO USE THE TESTER",
+    "PIN FEST. AKTUALISIERE DEN IOMCU (4.36) FÜR DEN TESTER")
 UI_TEXT(OUT_PORT_SOLDERED_RBMOD, 60,
-    "PIN FIXED. THE TESTER NEEDS IOMCU PROTOCOL 4.48",
-    "PIN FEST. DER TESTER BRAUCHT IOMCU-PROTOKOLL 4.48")
+    "PIN FIXED. UPDATE THE IOMCU (4.48) TO USE THE TESTER",
+    "PIN FEST. AKTUALISIERE DEN IOMCU (4.48) FÜR DEN TESTER")
 UI_TEXT(OUT_PORT_NO_PIN, 27,
     "NO PIN KNOWN",
     "KEIN PIN BEKANNT")
@@ -1161,8 +1161,8 @@ UI_TEXT(OUT_PORT_PIN_SET, 30,
     "SET A PIN",
     "PIN WÄHLEN")
 UI_TEXT(OUT_PORT_PIN_REFUSED, 30,
-    "PIN GPIO %u REFUSED",
-    "PIN GPIO %u ABGELEHNT")
+    "GPIO %u IN USE: TAKE ANOTHER",
+    "GPIO %u BELEGT: WÄHLE NEU")
 UI_TEXT(OUT_PORT_FUNCTION, 0,
     "FUNCTION",
     "FUNKTION")
@@ -1179,42 +1179,42 @@ UI_TEXT(OUT_PORT_WATCH_NONE, 0,
     "WATCHED BY NO CURRENT CHANNEL",
     "VON KEINEM STROMKANAL ÜBERWACHT")
 UI_TEXT(OUT_PORT_NOT_READ, 60,
-    "PORTS NOT READ YET",
-    "PORTS NOCH NICHT AUSGELESEN")
+    "PORTS NOT READ YET: WAIT A MOMENT",
+    "PORTS NOCH NICHT AUSGELESEN: WARTE KURZ")
 /* An IOmcu too old for a page is named by the first release whose IOmcu
  * speaks it, the number UPDATES shows: link protocol 4.6 is 0.13.0, 4.9
  * 0.15.0, 4.11 0.16.0, 4.13 and 4.15 0.17.0, 4.23 0.21.1, 4.24 to 4.27
  * 0.22.0 (LINK_PROTOCOL_MINOR at each release tag). */
 UI_TEXT(OUT_PORT_FN_OLD, 60,
-    "IOMCU OLDER THAN 0.22.0: SERVO PWM ONLY",
-    "IOMCU ÄLTER ALS 0.22.0: NUR SERVO PWM")
+    "SERVO PWM ONLY: UPDATE THE IOMCU (0.22.0) FOR MORE",
+    "NUR SERVO PWM: AKTUALISIERE DEN IOMCU (0.22.0) FÜR MEHR")
 UI_TEXT(OUT_PORT_ASK_WAIT, 60,
-    "WAITING FOR SAFE, NO TEST, SWEEP OR SERVO PROGRAMMING",
-    "WARTET AUF SAFE OHNE TEST, SWEEP ODER SERVOPROGRAMMIERUNG")
+    "WAITS: SWITCH TO SAFE, END TEST, SWEEP AND PROGRAMMING",
+    "WARTET: AUF SAFE, TEST, SWEEP UND PROGRAMMIERUNG BEENDEN")
 UI_TEXT(OUT_PORT_WAIT_READ, 60,
-    "WAITING: THE PORTS MUST BE READ FIRST",
-    "WARTET: PORTS MÜSSEN ZUERST AUSGELESEN WERDEN")
+    "WAITS UNTIL THE PORTS ARE READ",
+    "WARTET, BIS DIE PORTS AUSGELESEN SIND")
 UI_TEXT(OUT_PORT_WAIT_KST, 60,
-    "WAITING: SERVO PROGRAMMING USES A PORT",
-    "WARTET: SERVOPROGRAMMIERUNG BELEGT EINEN PORT")
+    "WAITS: LEAVE KST ON SERVO FIRST",
+    "WARTET: VERLASSE ZUERST KST AUF SERVO")
 UI_TEXT(OUT_PORT_WAIT_HITEC, 60,
-    "WAITING: HITEC PROGRAMMING USES A PORT",
-    "WARTET: HITEC-PROGRAMMIERUNG BELEGT EINEN PORT")
+    "WAITS: LEAVE HITEC ON SERVO FIRST",
+    "WARTET: VERLASSE ZUERST HITEC AUF SERVO")
 UI_TEXT(OUT_PORT_WAIT_ESC, 60,
-    "WAITING: ESC PROGRAMMING USES A PIN",
-    "WARTET: ESC-PROGRAMMIERUNG BELEGT EINEN PIN")
+    "WAITS: LEAVE THE ESC PROGRAMMER FIRST",
+    "WARTET: VERLASSE ZUERST DIE ESC-PROGRAMMIERUNG")
 UI_TEXT(OUT_PORT_WAIT_SAFE, 60,
     "WAITING FOR SAFE",
     "WARTET AUF SAFE")
 UI_TEXT(OUT_PORT_WAIT_TEST, 60,
-    "WAITING: A SERVO TEST OR SWEEP IS RUNNING",
-    "WARTET: EIN SERVOTEST ODER SWEEP LÄUFT")
+    "WAITS: END THE SERVO TEST OR SWEEP",
+    "WARTET: BEENDE SERVOTEST ODER SWEEP")
 UI_TEXT(OUT_PORT_ASK_REFUSED, 60,
-    "REFUSED BY THE IOMCU",
-    "VOM IOMCU ABGELEHNT")
+    "THE IOMCU DID NOT TAKE IT: TAP AGAIN OR CHOOSE ANOTHER",
+    "DER IOMCU NAHM ES NICHT AN: TIPPE NEU ODER WÄHLE ANDERS")
 UI_TEXT(OUT_PORT_ASK_LOST, 60,
-    "LINK LOST BEFORE THE WRITE",
-    "VERBINDUNG VOR DEM SCHREIBEN VERLOREN")
+    "IOMCU LOST, NOTHING WRITTEN: CHECK THE CAN CABLE, TAP AGAIN",
+    "IOMCU VERLOREN, NICHTS GESCHRIEBEN: PRÜFE DAS CAN-KABEL")
 UI_TEXT(OUT_PORT_TESTER_PWM, 60,
     "THE SERVO TESTER REQUIRES FUNCTION SERVO PWM",
     "DER SERVO-TESTER BRAUCHT DIE FUNKTION SERVO PWM")
@@ -1244,13 +1244,13 @@ UI_TEXT(PC_ROW, 30,
     "%s GPIO %u  5V FEST")
 UI_TEXT(PC_NO_PIN, 60,
     "PROG PORT %u HAS NO PIN: SET ONE ON OUTPUTS",
-    "PROG-PORT %u HAT KEINEN PIN: AUF OUTPUTS EINEN SETZEN")
+    "PROG-PORT %u HAT KEINEN PIN: SETZE EINEN AUF OUTPUTS")
 UI_TEXT(PC_NOT_PWM, 60,
     "PROG PORT %u IS NOT SET TO SERVO PWM: SEE OUTPUTS",
     "PROG-PORT %u STEHT NICHT AUF SERVO PWM: SIEHE OUTPUTS")
 UI_TEXT(PC_REFUSED, 60,
-    "PROG PORT %u: THE IOMCU REFUSES SERVO PWM ON IT",
-    "PROG-PORT %u: DER IOMCU LEHNT SERVO PWM DARAUF AB")
+    "PROG PORT %u TAKES NO SERVO PWM: CHOOSE ANOTHER PORT",
+    "PROG-PORT %u NIMMT KEIN SERVO PWM: WÄHLE EINEN ANDEREN")
 UI_TEXT(PC_SLICE, 60,
     "%s SHARES PWM SLICE %u WITH %s (GPIO %u)",
     "%s TEILT PWM-SLICE %u MIT %s (GPIO %u)")
@@ -1279,11 +1279,11 @@ UI_TEXT(OUT_PORT_HELD_HITEC, 60,
     "LOCKED: HITEC PROGRAMMING USES A PORT",
     "GESPERRT: HITEC-PROGRAMMIERUNG BELEGT EINEN PORT")
 UI_TEXT(OUT_PORT_LOCKED, 60,
-    "LOCKED WHILE ARMED OR A TEST OR SWEEP RUNS",
-    "GESPERRT, SOLANGE ARMED ODER EIN TEST ODER SWEEP LÄUFT")
+    "LOCKED: DISARM, OR WAIT FOR THE TEST OR SWEEP TO END",
+    "GESPERRT: DISARM ODER WARTE AUF DAS ENDE VON TEST, SWEEP")
 UI_TEXT(OUT_PORT_PWM_NEEDS, 60,
-    "PORT PWM NEEDS PROG PORT AS THE TESTER'S TARGET",
-    "PORT-PWM BRAUCHT PROG-PORT ALS ZIEL DES TESTERS")
+    "PORT PWM: CHOOSE A PROG PORT WITH PORT ON SERVO FIRST",
+    "PORT-PWM: WÄHLE ZUERST AUF SERVO MIT PORT EINEN PROG-PORT")
 UI_TEXT(OUT_SLICE_OF, 18,
     "SLICE OF GPIO %u",
     "SLICE VON GPIO %u")
@@ -1323,44 +1323,44 @@ UI_TEXT(OUT_REFUSED, 30,
  * line of both views: 35 cells and 17 on the board view, two lines of 30
  * on the grid (test_outputs_screen_draw holds each wrap). */
 UI_TEXT(OUT_WHY_VALUE, 52,
-    "REFUSED: A VALUE OUT OF RANGE",
-    "ABGELEHNT: WERT AUSSERHALB DES BEREICHS")
+    "A VALUE IS OUT OF RANGE: SET THIS PIN AGAIN",
+    "WERT AUSSERHALB: ORDNE DEN PIN NEU ZU")
 UI_TEXT(OUT_WHY_PREPARED, 52,
-    "REFUSED: THE PAGES ARRIVED CHANGED",
-    "ABGELEHNT: DIE PAGES KAMEN VERÄNDERT AN")
+    "THE DATA ARRIVED DAMAGED: SET THIS PIN AGAIN",
+    "DATEN KAMEN BESCHÄDIGT AN: ORDNE DEN PIN NEU ZU")
 UI_TEXT(OUT_WHY_ESC_WIRE, 52,
-    "REFUSED: ESC PROGRAMMING HOLDS AN OUTPUT",
-    "ABGELEHNT: ESC-PROGRAMMIERUNG HÄLT AUSGANG")
+    "THE ESC PROGRAMMER HOLDS AN OUTPUT: LEAVE IT FIRST",
+    "ESC-PROGRAMMIERUNG BELEGT AUSGANG: ERST VERLASSEN")
 UI_TEXT(OUT_WHY_ARMED, 52,
-    "REFUSED: NOT WHILE ARMED",
-    "ABGELEHNT: NICHT BEI ARMED")
+    "NO PIN CHANGE WHILE ARMED: DISARM FIRST",
+    "KEIN PINWECHSEL BEI ARMED: ERST DISARM")
 UI_TEXT(OUT_WHY_BOARD, 52,
-    "REFUSED: NOT A SERVO OUTPUT OF THE BOARD",
-    "ABGELEHNT: KEIN SERVOAUSGANG DER PLATINE")
+    "NO SERVO OUTPUT ON THIS PIN: CHOOSE ANOTHER",
+    "HIER KEIN SERVOAUSGANG: WÄHLE EINEN ANDEREN PIN")
 UI_TEXT(OUT_WHY_PORT, 52,
-    "REFUSED: PIN OR PWM SLICE OF A PROG PORT",
-    "ABGELEHNT: PIN ODER PWM-SLICE EINES PROG-PORTS")
+    "A PROG PORT USES THIS PIN: CHOOSE ANOTHER ONE",
+    "EIN PROG-PORT NUTZT DEN PIN: WÄHLE EINEN ANDEREN")
 UI_TEXT(OUT_WHY_SUPPLY, 52,
-    "REFUSED: PIN OF THE PD MINI",
-    "ABGELEHNT: PIN DES PD MINI")
+    "THE PD MINI USES THIS PIN: CHOOSE ANOTHER ONE",
+    "DER PD MINI NUTZT DEN PIN: WÄHLE EINEN ANDEREN")
 UI_TEXT(OUT_WHY_SENSE, 52,
-    "REFUSED: PIN OF THE SENSOR BUS",
-    "ABGELEHNT: PIN DES SENSORBUS")
+    "THE SENSOR BUS USES IT: CHOOSE ANOTHER PIN",
+    "DER SENSORBUS NUTZT DEN PIN: WÄHLE EINEN ANDEREN")
 UI_TEXT(OUT_WHY_TONE, 52,
-    "REFUSED: PIN OF THE PHASE TAP",
-    "ABGELEHNT: PIN DES PHASENABGRIFFS")
+    "THE PHASE TAP USES THIS PIN: CHOOSE ANOTHER ONE",
+    "PHASENABGRIFF NUTZT DEN PIN: WÄHLE EINEN ANDEREN")
 UI_TEXT(OUT_WHY_RATE, 52,
-    "REFUSED: PWM SLICE AT ANOTHER FRAME RATE",
-    "ABGELEHNT: PWM-SLICE MIT ANDERER PULSRATE")
+    "NEIGHBOR PIN HAS ANOTHER RATE: CHOOSE ANOTHER",
+    "NACHBARPIN MIT ANDERER PULSRATE: WÄHLE ANDEREN PIN")
 UI_TEXT(OUT_WHY_PULSE, 52,
-    "REFUSED: PULSE LONGER THAN ITS FRAME",
-    "ABGELEHNT: PULS LÄNGER ALS SEIN FRAME")
+    "THE PULSE DOES NOT FIT ITS FRAME: LOWER FRAME RATE",
+    "PULS PASST NICHT IN DEN FRAME: SENKE PULSRATE")
 UI_TEXT(OUT_WHY_SILICON, 52,
-    "REFUSED: NO PIO OR PWM SLICE FREE",
-    "ABGELEHNT: KEIN PIO ODER PWM-SLICE FREI")
+    "NO ROOM FOR ONE MORE PROTOCOL: SWITCH ONE OFF",
+    "KEIN PLATZ FÜR NOCH EIN PROTOKOLL: SCHALTE EINS AUS")
 UI_TEXT(OUT_WHY_PD_UART, 52,
-    "REFUSED: LEAVES THE PD MINI NO PIO",
-    "ABGELEHNT: LÄSST DEM PD MINI KEIN PIO")
+    "THE PD MINI NEEDS THIS ROOM: SWITCH A PROTOCOL OFF",
+    "DER PD MINI BRAUCHT PLATZ: SCHALTE EIN PROTOKOLL AUS")
 /* Under LAST WRITE: nothing written since the start, or a write not
  * sent. */
 UI_TEXT(OUT_NOT_WRITTEN, 30,
@@ -1373,11 +1373,11 @@ UI_TEXT(OUT_OFF_VIEW, 60,
     "CHOOSE A PROTOCOL, THEN TAP PINS",
     "WÄHLE EIN PROTOKOLL, DANN TIPPE AUF PINS")
 UI_TEXT(OUT_NOT_READ, 60,
-    "ASSIGNMENT NOT READ. EDITING LOCKED.",
-    "ZUORDNUNG NICHT AUSGELESEN. ÄNDERN GESPERRT.")
+    "PINS NOT READ YET: CHECK THE LINK TO THE IOMCU",
+    "PINS NICHT AUSGELESEN: PRÜFE DIE VERBINDUNG")
 UI_TEXT(OUT_NOT_MAPPED, 60,
-    "NO VALID ASSIGNMENT IN THE PAGES",
-    "KEINE GÜLTIGE ZUORDNUNG IN DEN PAGES")
+    "PINS DAMAGED: CLEAR ALL ON OUTPUTS, THEN SET THEM",
+    "PINBELEGUNG DEFEKT: LÖSCHE SIE AUF OUTPUTS, DANN NEU")
 /* What holds a reserved pin, under its GPIO in the grid view of OUTPUTS
  * (outputs_holder_name()), 14 cells as PROG PORT: the kinds of
  * outbind_holder_t.  HEARTBEAT,
@@ -1415,17 +1415,17 @@ UI_TEXT(OUT_SW_COUNT, 14,
     "%u OF %u PINS",
     "%u VON %u PINS")
 UI_TEXT(OUT_NODE_BOARD, 60,
-    "ONLY ON A SERVO NODE(9x): THIS NODE IS BOARD %u",
-    "NUR AM SERVO MODUL(9x): DIESES MODUL HAT PLATINE %u")
+    "ONLY ON A SERVO NODE(9x), THIS IS BOARD %u: BIND ANOTHER",
+    "NUR AM SERVO MODUL(9x), DIES IST PLATINE %u: BINDE EINES")
 UI_TEXT(OUT_NODE_ARMED, 60,
     "SERVO NODE ARMED: SWITCH IT TO SAFE TO BIND",
     "SERVO MODUL ARMED: ERST SAFE, DANN ZUORDNEN")
 UI_TEXT(OUT_NODE_RUN, 60,
-    "A SERVO RUN HOLDS THE NODE PORT'S CHANNEL",
-    "EIN SERVO-LAUF BELEGT DEN KANAL DES MODULPORTS")
+    "A SERVO RUN USES THE NODE PORT: END IT ON SERVO FIRST",
+    "EIN SERVO-LAUF NUTZT DEN MODULPORT: BEENDE IHN AUF SERVO")
 UI_TEXT(OUT_NODE_SESSION, 60,
-    "A PROGRAMMER SESSION HOLDS THE SERVO NODE",
-    "EINE PROGRAMMIER-SITZUNG BELEGT DAS SERVO MODUL")
+    "A PROGRAMMER HOLDS THE SERVO NODE: TAP LEAVE THERE FIRST",
+    "EINE PROGRAMMIERUNG BELEGT DAS SERVO MODUL: ERST VERLASSEN")
 UI_TEXT(OUT_NODE_WAIT, 60,
     "WAIT: THE LAST WRITE IS ON ITS WAY",
     "WARTE: DER LETZTE SCHREIBVORGANG LÄUFT")
@@ -1439,8 +1439,8 @@ UI_TEXT(OUT_NODE_PORTS, 60,
     "ALL %u PROG PORTS HAVE A PIN: UNTICK ONE",
     "ALLE %u PROG-PORTS HABEN EINEN PIN: EINEN ABWÄHLEN")
 UI_TEXT(OUT_NODE_NOT_SENT, 60,
-    "NOT SENT: THE PANEL TOOK NO WRITE",
-    "NICHT GESENDET: DAS PANEL NAHM KEINEN AUFTRAG")
+    "NOT SENT: THE NODE IS BUSY OR AWAY, TAP AGAIN",
+    "NICHT GESENDET: MODUL BESCHÄFTIGT ODER FORT, TIPPE NEU")
 UI_TEXT(OUT_NODE_WRITING, 30,
     "WRITING",
     "SCHREIBT")
@@ -1650,38 +1650,38 @@ UI_TEXT(RXP_WHY_OPENING, 31,
     "OPENING THE LINE",
     "LEITUNG WIRD GEÖFFNET")
 UI_TEXT(RXP_WHY_DOWN, 31,
-    "NO LINK TO THE IOMCU",
-    "KEIN LINK ZUM IOMCU")
+    "NO IOMCU: CHECK THE CAN CABLE",
+    "KEIN IOMCU: PRÜFE DAS CAN-KABEL")
 UI_TEXT(RXP_WHY_NO_PAGE, 31,
-    "IOMCU TOO OLD: NEEDS 4.55",
-    "IOMCU ZU ALT: BRAUCHT 4.55")
+    "IOMCU TOO OLD: UPDATE IT (4.55)",
+    "IOMCU ZU ALT: AKTUALISIERE IHN")
 UI_TEXT(RXP_WHY_LINE, 31,
-    "NO RECEIVER LINE IN 3s",
-    "KEINE EMPFÄNGERLEITUNG IN 3s")
+    "LINE NOT OPEN IN 3s: TAP AGAIN",
+    "LEITUNG NICHT OFFEN: NEU TIPPEN")
 UI_TEXT(RXP_WHY_ARMED, 31,
     "BENCH ARMED: SAFE FIRST",
     "PRÜFSTAND ARMED: ERST SAFE")
 UI_TEXT(RXP_WHY_REFUSED, 31,
-    "IOMCU REFUSED THE BUS",
-    "IOMCU LEHNT DEN BUS AB")
+    "IOMCU TOOK NO BUS: TAP AGAIN",
+    "BUS NICHT ANGENOMMEN: TIPPE NEU")
 UI_TEXT(RXP_WHY_MAP, 31,
-    "IOMCU REFUSED THE MAP",
-    "IOMCU LEHNT DIE ZUORDNUNG AB")
+    "MAP NOT TAKEN: CHECK MAPPING",
+    "ABGELEHNT: PRÜFE ZUORDNEN")
 UI_TEXT(RXP_WHY_CUT, 31,
-    "CUT BY STOP OR LINE LOSS",
-    "DURCH STOPP ODER LEITUNG AUS")
+    "CUT BY A STOP: TAP AGAIN",
+    "DURCH STOPP AUS: TIPPE NEU")
 UI_TEXT(RXP_WHY_STOP, 31,
-    "STOPPED",
-    "GESTOPPT")
+    "STOPPED: TAP TO START AGAIN",
+    "GESTOPPT: TIPPE FÜR NEUSTART")
 UI_TEXT(RXP_WHY_LINK, 31,
-    "LINK LOST",
-    "LINK VERLOREN")
+    "IOMCU LOST: CHECK CAN, TAP",
+    "IOMCU VERLOREN: PRÜFE DAS CAN")
 UI_TEXT(RXP_WHY_DROPPED, 31,
-    "AN OUTPUT WENT BACK TO BENCH",
-    "EIN AUSGANG ZURÜCK AN BENCH")
+    "AN OUTPUT LEFT: CHECK MAPPING",
+    "EIN AUSGANG FEHLT: ZUORDNEN")
 UI_TEXT(RXP_WHY_MISSING, 31,
-    "MAPPED CHANNEL NOT IN FRAME",
-    "KANAL FEHLT IM FRAME")
+    "CHANNEL MISSING: MAP IT AGAIN",
+    "KANAL FEHLT: ORDNE IHN NEU ZU")
 UI_TEXT(RXP_WHY_SCALE, 31,
     "S.BUS SCALE CHANGED: TAP AGAIN",
     "SKALA GEÄNDERT: NEU TIPPEN")
@@ -1689,20 +1689,20 @@ UI_TEXT(RXP_WHY_BUS, 31,
     "LINE CHANGED: TAP AGAIN",
     "LEITUNG GEÄNDERT: NEU TIPPEN")
 UI_TEXT(RXP_WHY_PPM_OLD, 31,
-    "IOMCU TOO OLD: PPM NEEDS 4.58",
-    "IOMCU ZU ALT: PPM BRAUCHT 4.58")
+    "NO PPM YET: UPDATE IOMCU (4.58)",
+    "PPM AB 4.58: AKTUALISIERE IOMCU")
 UI_TEXT(RXP_WHY_NO_BUS, 31,
-    "AUTO: NO BUS FOUND YET",
-    "AUTO: NOCH KEIN BUS GEFUNDEN")
+    "AUTO FOUND NO BUS: PICK ONE",
+    "AUTO FAND NICHTS: WÄHLE BUS")
 UI_TEXT(RXP_WHY_CLEAR, 31,
     "NOT TAKEN: TAP AGAIN",
     "NICHT ÜBERNOMMEN: NEU TIPPEN")
 UI_TEXT(RXP_WHY_CRSF_OLD, 31,
-    "IOMCU TOO OLD: CRSF NEEDS 4.60",
-    "IOMCU ZU ALT: CRSF BRAUCHT 4.60")
+    "NO CRSF YET: UPDATE IOMCU(4.60)",
+    "CRSF AB 4.60: AKTUALISIERE IHN")
 UI_TEXT(RXP_WHY_SCALE_OLD, 31,
-    "OLD IOMCU DECODES FUTABA ONLY",
-    "ALTER IOMCU LIEST NUR FUTABA")
+    "FUTABA ONLY: UPDATE THE IOMCU",
+    "NUR FUTABA: AKTUALISIERE IOMCU")
 UI_TEXT(RXP_REFUSE_ARMED, 80,
     "Pass-through: the bench is ARMED. Switch to SAFE first.",
     "Durchleitung: der Prüfstand ist ARMED. Erst auf SAFE schalten.")
@@ -1710,47 +1710,47 @@ UI_TEXT(RXP_REFUSE_SERVO, 80,
     "A SERVO run holds the outputs. End it first.",
     "Ein SERVO-Lauf hält die Ausgänge. Erst beenden.")
 UI_TEXT(RXP_ARM_TIMEOUT, 80,
-    "No answer to ARM in 3s: DISARM sent.",
-    "Keine Antwort auf ARM in 3s: DISARM gesendet.")
+    "No answer to ARM in 3s, the bench stays SAFE. Hold ARM again.",
+    "Keine Antwort auf ARM in 3s, der Prüfstand bleibt SAFE. Halte ARM neu.")
 UI_TEXT(RXP_ARM_OFF, 80,
-    "Pass-through is off: ARM refused.",
-    "Durchleitung ist aus: ARM abgelehnt.")
+    "No ARM: pass-through is off. Switch PASS-THROUGH ON first.",
+    "Kein ARM: Die Durchleitung ist aus. Schalte DURCHLEITUNG EIN.")
 UI_TEXT(RXP_SERVO_UNCONFIRMED, 100,
     "The pass-through state is being confirmed. Try again in a moment.",
     "Der Zustand der Durchleitung wird bestätigt. Gleich noch einmal.")
 UI_TEXT(RXP_SERVO_FED_CTRL, 80,
-    "A receiver feeds outputs: ARM refused.",
-    "Ein Empfänger speist Ausgänge: ARM abgelehnt.")
+    "No ARM: a receiver feeds outputs. Switch PASS-THROUGH OFF on RECEIVER.",
+    "Kein ARM: Ein Empfänger speist Ausgänge. Schalte DURCHLEITUNG AUS.")
 UI_TEXT(RXP_ARM_MAPDIFF, 100,
-    "%s: the IOmcu holds another map. ARM refused until it matches.",
-    "%s: der IOmcu hat eine andere Zuordnung. ARM bis zur Übereinstimmung abgelehnt.")
+    "No ARM: the IOmcu has another channel for %s. Switch PASS-THROUGH OFF and ON.",
+    "Kein ARM: Der IOmcu hat einen anderen Kanal für %s. Schalte DURCHLEITUNG AUS und EIN.")
 UI_TEXT(RXP_PRUNED, 100,
-    "%s left the receiver map: it is no servo PWM any more.",
-    "%s ist aus der Empfängerzuordnung: kein Servo-PWM mehr.")
+    "%s is no servo PWM any more, so it left the receiver map. Map it again if needed.",
+    "%s ist kein Servo-PWM mehr und nicht mehr zugeordnet. Ordne ihn bei Bedarf neu zu.")
 UI_TEXT(RXP_ARM_NOLINK, 80,
-    "No link to the IOmcu: ARM refused.",
-    "Kein Link zum IOmcu: ARM abgelehnt.")
+    "No ARM: the IOmcu does not answer. Check its power and the CAN cable.",
+    "Kein ARM: Der IOmcu antwortet nicht. Prüfe Versorgung und CAN-Kabel.")
 UI_TEXT(RXP_ARM_RATE, 80,
-    "The IOmcu took no frame rate: ARM refused.",
-    "Der IOmcu nahm keine Bildrate: ARM abgelehnt.")
+    "No ARM: the IOmcu did not take the frame rate. Lower FRAME RATE in OPTIONS.",
+    "Kein ARM: Der IOmcu nahm die Pulsrate nicht an. Senke PULSRATE in OPTIONEN.")
 UI_TEXT(RXP_ARM_CONFIG, 80,
-    "The IOmcu took no pulse range: ARM refused.",
-    "Der IOmcu nahm keinen Pulsbereich: ARM abgelehnt.")
+    "No ARM: the IOmcu did not take PULSE MIN and MAX. Change them in OPTIONS.",
+    "Kein ARM: Der IOmcu nahm PULS MIN und MAX nicht an. Ändere sie in OPTIONEN.")
 UI_TEXT(RXP_ARM_CENTER, 80,
-    "The IOmcu did not center the outputs: ARM refused.",
-    "Der IOmcu zentrierte die Ausgänge nicht: ARM abgelehnt.")
+    "No ARM: the IOmcu did not center the outputs. Hold ARM again.",
+    "Kein ARM: Der IOmcu zentrierte die Ausgänge nicht. Halte ARM noch einmal.")
 UI_TEXT(RXP_REFUSE_BUS, 60,
-    "Pass-through: S.BUS, SUMD, CRSF and PPM only.",
-    "Durchleitung: nur S.BUS, SUMD, CRSF und PPM.")
+    "Pass-through takes S.BUS, SUMD, CRSF or PPM: pick one.",
+    "Durchleitung nur mit S.BUS, SUMD, CRSF, PPM: Wähle eines.")
 UI_TEXT(RXP_REFUSE_PPM_OLD, 60,
-    "Pass-through: PPM needs an IOmcu of 4.58 or later.",
-    "Durchleitung: PPM braucht einen IOmcu ab 4.58.")
+    "This IOmcu cannot pass PPM on: update it (4.58).",
+    "Dieser IOmcu leitet PPM nicht: Aktualisiere ihn (4.58).")
 UI_TEXT(RXP_REFUSE_NO_BUS, 60,
-    "Pass-through: AUTO has found no bus yet.",
-    "Durchleitung: AUTO hat noch keinen Bus gefunden.")
+    "AUTO found no bus: switch the receiver on, or pick the bus.",
+    "AUTO fand keinen Bus: Empfänger einschalten oder Bus wählen.")
 UI_TEXT(RXP_REFUSE_CRSF_OLD, 60,
-    "Pass-through: CRSF needs an IOmcu of 4.60 or later.",
-    "Durchleitung: CRSF braucht einen IOmcu ab 4.60.")
+    "This IOmcu cannot pass CRSF on: update it (4.60).",
+    "Dieser IOmcu leitet CRSF nicht: Aktualisiere ihn (4.60).")
 UI_TEXT(RXP_REFUSE_LINK, 60,
     "The IOmcu does not answer: check power and CAN cable.",
     "Der IOmcu antwortet nicht: Prüfe Strom und CAN-Kabel.")
@@ -1770,14 +1770,14 @@ UI_TEXT(RXP_MAP_HINT, 70,
     "Tap an output to choose its receiver channel.",
     "Ausgang antippen und seinen Empfängerkanal wählen.")
 UI_TEXT(RXP_MAP_EMPTY, 70,
-    "No output is set to SERVO PWM.",
-    "Kein Ausgang steht auf SERVO PWM.")
+    "No output is set to SERVO PWM: tap OPEN OUTPUTS.",
+    "Kein Ausgang steht auf SERVO PWM: Tippe auf OUTPUTS ÖFFNEN.")
 UI_TEXT(RXP_MAP_OPEN, 16,
     "OPEN OUTPUTS",
     "OUTPUTS ÖFFNEN")
 UI_TEXT(RXP_MAP_UNREAD, 70,
-    "The outputs are not read from the IOmcu.",
-    "Die Ausgänge sind nicht vom IOmcu gelesen.")
+    "The outputs are not read yet: check the link to the IOmcu.",
+    "Ausgänge noch nicht ausgelesen: Prüfe die Verbindung zum IOmcu.")
 UI_TEXT(RXP_LIST_ROW, 28,
     "%s <- CH%u %s",
     "%s <- CH%u %s")
@@ -1839,11 +1839,11 @@ UI_TEXT(RXP_PICK_REMOVE, 12,
     "REMOVE",
     "ENTFERNEN")
 UI_TEXT(RXP_PICK_LOCKED, 34,
-    "ARMED: MAP CHANGES IN SAFE ONLY",
-    "ARMED: NUR IN SAFE ÄNDERN")
+    "ARMED: DISARM TO CHANGE THE MAP",
+    "ARMED: ZUM ÄNDERN ERST DISARM")
 UI_TEXT(RXP_PICK_ARMING, 34,
-    "ARMING: MAP CHANGES IN SAFE ONLY",
-    "ARMING: NUR IN SAFE ÄNDERN")
+    "ARMING: DISARM TO CHANGE THE MAP",
+    "ARMING: ZUM ÄNDERN ERST DISARM")
 UI_TEXT(RXP_SERVO_FED, 110,
     "%s is driven by the receiver pass-through. Switch it off first.",
     "%s wird von der Empfängerdurchleitung gesteuert. Erst ausschalten.")
@@ -1901,8 +1901,8 @@ UI_TEXT(AN_DIGITAL, 23,
     "DIGITAL",
     "DIGITAL")
 UI_TEXT(AN_WHY_SILENT, 0,
-    "No signal on the wire.",
-    "Kein Signal auf der Leitung.")
+    "No signal: check the wire and the receiver.",
+    "Kein Signal: Prüfe Kabel und Empfänger.")
 UI_TEXT(AN_WHY_FAILSAFE, 0,
     "These are fallback values.",
     "Dies sind Ersatzwerte.")
@@ -1915,23 +1915,23 @@ UI_TEXT(AN_WHY_LIVE, 0,
 /* The state's line while the line is not listening: it names what is
  * missing, or what to tap.  The line is drawn in three rows of 19 cells. */
 UI_TEXT(AN_WHY_DOWN, 57,
-    "The IOmcu does not answer.",
-    "Der IOmcu antwortet nicht.")
+    "No answer from the IOmcu: check the CAN cable.",
+    "IOmcu antwortet nicht: Prüfe das CAN-Kabel.")
 UI_TEXT(AN_WHY_NO_PAGE, 57,
-    "This IOmcu has no receiver page. Update it.",
-    "IOmcu ohne Empfänger-Page. Bitte updaten.")
+    "The IOmcu is too old for this: update it.",
+    "IOmcu zu alt dafür: Aktualisiere ihn.")
 UI_TEXT(AN_WHY_OPENING, 57,
     "Opening the line.",
     "Die Leitung wird geöffnet.")
 UI_TEXT(AN_WHY_HELD, 57,
-    "Another page holds the ports. Tap to retry.",
-    "Andere Page hält die Ports. Tippen für neuen Versuch.")
+    "A programmer holds the ports: leave it, then tap.",
+    "Programmierung hält die Ports: Verlasse sie.")
 UI_TEXT(AN_WHY_UNSAFE, 57,
-    "No heartbeat: line closed. Tap to retry.",
-    "Kein Heartbeat. Tippen für neuen Versuch.")
+    "No heartbeat: check the stop button, then tap.",
+    "Kein Heartbeat: Prüfe den STOP-Taster, tippe.")
 UI_TEXT(AN_WHY_NO_PIN, 57,
-    "This port has no pin to hand over.",
-    "Dieser Port hat keinen Pin.")
+    "No pin on this port: set one on OUTPUTS.",
+    "Port ohne Pin: Setze einen auf OUTPUTS.")
 UI_TEXT(AN_WHY_REFUSED, 57,
     "The IOmcu refused the line. Tap to retry.",
     "IOmcu lehnt die Leitung ab. Tippen für neuen Versuch.")
@@ -1939,8 +1939,8 @@ UI_TEXT(AN_WHY_NO_REPLY, 57,
     "The IOmcu did not answer. Tap to retry.",
     "IOmcu antwortet nicht. Tippen für neuen Versuch.")
 UI_TEXT(AN_WHY_STOPPED, 57,
-    "Line parked after a stop. Tap to listen again.",
-    "Leitung nach Stopp geparkt. Tippen zum Hören.")
+    "Stopped: tap to listen again.",
+    "Gestoppt: Tippe zum Weiterhören.")
 UI_TEXT(AN_WHY_NOT_BACK, 57,
     "Port kept its pin. Tap to try again.",
     "Pin nicht zurück. Tippen für neuen Versuch.")
@@ -2455,34 +2455,34 @@ UI_TEXT(CREV_WAITING, 66,
     "WRITING TO THE IOMCU",
     "WIRD IN DEN IOMCU GESCHRIEBEN")
 UI_TEXT(CREV_BUSY, 66,
-    "NOT CHANGED: ARMED, SUPPLY ON, PORT IN USE OR UPDATE RUNNING",
-    "NICHT GEÄNDERT: ARMED, VERSORGUNG EIN, PORT BELEGT ODER UPDATE")
+    "NOT CHANGED: DISARM, SUPPLIES OFF, LEAVE PORTS, WAIT FOR UPDATES",
+    "NICHT GEÄNDERT: DISARM, STROM AUS, PORTS FREI, UPDATES ABWARTEN")
 UI_TEXT(CREV_REFUSED, 66,
-    "NOT CHANGED: THE IOMCU REFUSED IT",
-    "NICHT GEÄNDERT: VOM IOMCU ABGELEHNT")
+    "NOT CHANGED, THE IOMCU SAID NO: TAP AGAIN",
+    "NICHT GEÄNDERT, DER IOMCU LEHNTE AB: TIPPE NEU")
 UI_TEXT(CREV_SILENT, 66,
-    "NOT CHANGED: THE IOMCU DID NOT ANSWER",
-    "NICHT GEÄNDERT: DER IOMCU HAT NICHT GEANTWORTET")
+    "NOT CHANGED, THE IOMCU IS SILENT: CHECK THE CAN CABLE, TAP AGAIN",
+    "NICHT GEÄNDERT, IOMCU SCHWEIGT: PRÜFE DAS CAN-KABEL, TIPPE NEU")
 UI_TEXT(CREV_UNREAD, 66,
-    "NOT READ FROM THE IOMCU. SHOWN IS THE VERSION THE PANEL KEPT",
-    "NICHT AUS DEM IOMCU AUSGELESEN. GEZEIGT: DIE GEMERKTE VERSION")
+    "SHOWN IS THE PANEL'S OWN NOTE: CHECK THE LINK TO THE IOMCU",
+    "DAS IST DIE NOTIZ DES PANELS: PRÜFE DIE VERBINDUNG ZUM IOMCU")
 UI_TEXT(CREV_UNREAD_OLD, 66,
-    "NOT READ: THE IOMCU IS OLDER THAN PROTOCOL 4.61",
-    "NICHT AUSGELESEN: DER IOMCU IST ÄLTER ALS PROTOKOLL 4.61")
+    "THIS IOMCU KEEPS NO CARRIER VERSION: UPDATE IT (4.61)",
+    "DIESER IOMCU MERKT KEINE CARRIER-VERSION: AKTUALISIERE IHN (4.61)")
 /* A notice in the band: the version read is another than the panel's port
  * numbers were of, at a link-up or after a settings file was loaded. */
 UI_TEXT(CREV_FOLLOWED, 0,
     "The port numbers now follow carrier V%u, each on its GPIO.",
     "Die Portnummern folgen jetzt Carrier V%u, jede auf ihrem GPIO.")
 UI_TEXT(CREV_WHY_LOCKED, 0,
-    "The carrier's version changes only at SAFE with every supply off.",
-    "Die Carrier-Version wechselt nur bei SAFE und mit allen Versorgungen aus.")
+    "The carrier's version changes on SAFE only: DISARM and switch every supply off.",
+    "Die Carrier-Version wechselt nur bei SAFE: DISARM und alle Versorgungen ausschalten.")
 UI_TEXT(CREV_WHY_OLD, 0,
     "The carrier's version needs an IOmcu of protocol 4.61 or later. Update it in UPDATES.",
     "Die Carrier-Version braucht einen IOmcu ab Protokoll 4.61. Aktualisiere ihn in UPDATES.")
 UI_TEXT(CREV_WHY_LINK, 0,
-    "The carrier's version is in the IOmcu, and it does not answer.",
-    "Die Carrier-Version steht im IOmcu, und er antwortet nicht.")
+    "The carrier's version is in the IOmcu, and it does not answer: check the CAN cable.",
+    "Die Carrier-Version steht im IOmcu, und er antwortet nicht: Prüfe das CAN-Kabel.")
 UI_TEXT(LAYOUT_NONE, 0,
     "THIS BOARD HAS NO SOLDERED PINS.",
     "DIESE PLATINE HAT KEINE VERLÖTETEN PINS.")
@@ -2796,11 +2796,11 @@ UI_TEXT(SENS_ST_NO_BUS, 25,
     "NO BUS PINS",
     "KEINE BUS-PINS")
 UI_TEXT(SET_SENS_OLD, 43,
-    "IOmcu before 0.22.0: 1 chip, CH1 at 1kHz.",
-    "IOmcu vor 0.22.0: 1 Baustein, CH1 mit 1kHz.")
+    "IOmcu too old: 1 chip, CH1. Update it.",
+    "IOmcu zu alt: nur CH1. Aktualisiere ihn.")
 UI_TEXT(SET_SENS_LIM_OLD, 43,
-    "IOmcu before 0.22.0: no limit is checked.",
-    "IOmcu vor 0.22.0: keine Grenze geprüft.")
+    "IOmcu too old, no limit checked: update it.",
+    "IOmcu zu alt, keine Grenze: Aktualisieren.")
 UI_TEXT(SET_SENS_DARK, 43,
     "All channels off. None are measured.",
     "Alle Kanäle aus. Keine Messung.")
@@ -2850,8 +2850,8 @@ UI_TEXT(SET_I228_SHUNT_LINE, 0,
     "Up to %uuΩ at %u.%uA (163.84mV)",
     "Bis %uuΩ bei %u.%uA (163.84mV)")
 UI_TEXT(SET_UNHELD, 0,
-    "Not accepted by the IOmcu.",
-    "Vom IOmcu nicht übernommen.")
+    "The IOmcu did not take it: set it again.",
+    "Der IOmcu nahm es nicht an: Stelle neu ein.")
 UI_TEXT(SET_HITEC_RX_OLD, 58,
     "IOmcu too old, PULL-UP only: update it.",
     "IOmcu zu alt, nur PULL-UP: Aktualisiere.")
@@ -2866,8 +2866,8 @@ UI_TEXT(SET_HITEC_RX_PRE, 0,
 /* In place of the help of PD mini TX and PD mini RX while both hold one
  * GPIO, a stored set-up: SETUP's help line, 65 cells of the label face. */
 UI_TEXT(SET_PD_SAME_PIN, 44,
-    "TX and RX on one pin. The PD mini stays off.",
-    "TX und RX auf einem Pin. PD mini bleibt aus.")
+    "TX and RX on one pin: choose another one.",
+    "TX und RX auf einem Pin: Wähle neu.")
 UI_TEXT(SET_LEAVE_TITLE, 0,
     "UNSAVED CHANGES",
     "UNGESPEICHERTE ÄNDERUNGEN")
@@ -3239,8 +3239,8 @@ UI_TEXT(SUP_LINE_CV, 0,
     "At the set voltage.",
     "Sollspannung erreicht.")
 UI_TEXT(SUP_HELD_REFUSED, 94,
-    "Servo programming holds the supply: set points and ON are locked.",
-    "Servoprogrammierung belegt das Netzteil: Sollwerte und EIN gesperrt.")
+    "Servo programming holds the supply: tap LEAVE there first.",
+    "Die Servoprogrammierung belegt das Netzteil: Tippe dort zuerst auf VERLASSEN.")
 UI_TEXT(SUP_BACK_V, 94,
     "Voltage stays at %.2fV until the output is off.",
     "Spannung bleibt bei %.2fV, bis der Ausgang aus ist.")
@@ -3251,14 +3251,14 @@ UI_TEXT(SUP_BACK_VI, 94,
     "Set points stay at %.2fV and %.2fA until the output is off.",
     "Sollwerte bleiben bei %.2fV und %.2fA, bis der Ausgang aus ist.")
 UI_TEXT(SUP_NOBODYS_OFF, 94,
-    "Supply output off: it was on, but no screen had switched it on.",
-    "Netzteilausgang aus: Er war an, aber kein Bildschirm hatte ihn eingeschaltet.")
+    "The supply was on without a screen asking, so it is off now. Report it if it returns.",
+    "Das Netzteil war an, ohne dass ein Bildschirm es wollte, jetzt aus. Kommt es wieder, melde es.")
 UI_TEXT(P5_NOBODYS_OFF, 94,
-    "PROG 5V off: it was on, but no screen had switched it on.",
-    "PROG 5V aus: Es war an, aber kein Bildschirm hatte es eingeschaltet.")
+    "PROG 5V was on without a screen asking, so it is off now. Report it if it returns.",
+    "PROG 5V war an, ohne dass ein Bildschirm es wollte, jetzt aus. Kommt es wieder, melde es.")
 UI_TEXT(SUP_P5_NOBODYS_OFF, 94,
-    "Supply output and PROG 5V off: they were on, but no screen had switched them on.",
-    "Netzteilausgang und PROG 5V aus: Sie waren an, kein Bildschirm hatte sie eingeschaltet.")
+    "Supply and PROG 5V were on without a screen asking, now off. Report it if it returns.",
+    "Netzteil und PROG 5V waren ungewollt an, jetzt aus. Kommt es wieder, melde es.")
 UI_TEXT(SUP_LINE_PORT, 0,
     "Servo programmer.",
     "Servoprogrammierung.")
@@ -5282,8 +5282,8 @@ UI_TEXT(PL_BIND_ARMED, 94,
     "SWITCH TO SAFE FIRST: BINDING OPENS SETUP ONLY ON A SAFE BENCH",
     "ERST AUF SAFE SCHALTEN: BINDEN ÖFFNET SETUP NUR BEI SAFE")
 UI_TEXT(SVH_PLANE_OPEN, 0,
-    "NOT SAVED: A PLANE HAS CHANGES",
-    "NICHT GESPEICHERT: EIN MODELL HAT ÄNDERUNGEN")
+    "NOT SAVED: SAVE THE PLANE FIRST",
+    "NICHT GESPEICHERT: SPEICHERE ERST DAS MODELL")
 UI_TEXT(PL_NOT_BOUND, 28,
     "THIS NODE IS NOT BOUND",
     "MODUL NICHT GEBUNDEN")
@@ -6849,8 +6849,8 @@ UI_TEXT(SP_ESC_HELD, 146,
     "ESC programmer is using a pin. Open PROGRAM and select LEAVE first.",
     "ESC-Programmierung belegt einen Pin. Öffne PROGRAMMIEREN und wähle VERLASSEN.")
 UI_TEXT(SUP_HELD_REFUSED_ESC, 94,
-    "ESC programming holds the supply: set points and ON are locked.",
-    "ESC-Programmierung belegt das Netzteil: Sollwerte und EIN gesperrt.")
+    "ESC programming holds the supply: tap LEAVE there first.",
+    "Die ESC-Programmierung belegt das Netzteil: Tippe dort zuerst auf VERLASSEN.")
 UI_TEXT(SUP_LINE_PORT_ESC, 30,
     "ESC programmer.",
     "ESC-Programmierung.")
@@ -9048,8 +9048,8 @@ UI_TEXT(SV_SBUS_LINE_NONE, 60,
     "%uHz  frames not read",
     "%uHz  Rahmen nicht gelesen")
 UI_TEXT(SV_SBUS_OLD, 60,
-    "IOMCU BEFORE 4.56 SENDS FUTABA ONLY",
-    "IOMCU VOR 4.56 SENDET NUR FUTABA")
+    "FUTABA SCALE ONLY: UPDATE THE IOMCU (4.56) FOR MORE",
+    "NUR FUTABA-SKALA: AKTUALISIERE DEN IOMCU (4.56) FÜR MEHR")
 UI_TEXT(SV_PG_DUT, 0,
     "DUT",
     "PRÜFLING")
@@ -9213,20 +9213,20 @@ UI_TEXT(SV_IN_FORCE_NODE_2, 58,
     "Das Modul gibt die Rate vor, nicht PULSRATE.")
 /* The rate, then the port's number. */
 UI_TEXT(SV_IN_FORCE_PORT, 58,
-    "Active: %uHz on PROG PORT %u. No pin is assigned to it.",
-    "Aktiv: %uHz am PROG-PORT %u. Ihm ist kein Pin zugeordnet.")
+    "%uHz on PROG PORT %u, but no pin: set one on OUTPUTS.",
+    "%uHz am PROG-PORT %u, kein Pin: Setze ihn auf OUTPUTS.")
 UI_TEXT(SV_IN_FORCE_UNKNOWN, 58,
     "Active rate: %uHz. Target unknown.",
     "Aktive Pulsrate: %uHz. Ziel unbekannt.")
 UI_TEXT(SV_IN_FORCE_NO_LINK, 58,
-    "No link. The active frame rate is unknown.",
-    "Keine Verbindung. Die aktive Pulsrate ist unbekannt.")
+    "Rate unknown, no IOmcu answers: check the CAN cable.",
+    "Pulsrate unbekannt, kein IOmcu: Prüfe das CAN-Kabel.")
 UI_TEXT(SV_IN_FORCE_NOT_SET, 58,
     "The PORT chosen is not active.",
     "Der gewählte PORT ist nicht aktiv.")
 UI_TEXT(SV_IN_FORCE_PWM_OFF, 58,
-    "PORT PWM is OFF. The port sends no pulses.",
-    "PORT-PWM ist AUS. Der Port gibt keine Pulse aus.")
+    "No pulses: switch PORT PWM ON.",
+    "Keine Pulse: Schalte PORT-PWM EIN.")
 UI_TEXT(SV_IN_FORCE_SURFACES_1, 58,
     "Active: all PWM control surfaces run at %uHz.",
     "Aktiv: Alle PWM-Ruder laufen mit %uHz.")
@@ -9237,11 +9237,11 @@ UI_TEXT(SV_REFUSED_1, 58,
     "Refused: a pulse is longer than the frame, or a pin",
     "Abgelehnt: Puls länger als die Periode oder ein Pin")
 UI_TEXT(SV_REFUSED_2, 58,
-    "shares a PWM slice at another rate. Settings unchanged.",
-    "teilt einen PWM-Slice mit anderer Pulsrate. Werte bleiben.")
+    "shares its clock with another rate: lower FRAME RATE.",
+    "teilt den Takt mit anderer Pulsrate: Senke PULSRATE.")
 UI_TEXT(SV_UNSUPPORTED_1, 0,
-    "This IOmcu cannot set the frame rate.",
-    "Dieser IOmcu unterstützt keine einstellbare Pulsrate.")
+    "This IOmcu has a fixed frame rate: update it.",
+    "Dieser IOmcu hat eine feste Pulsrate: Aktualisiere ihn.")
 UI_TEXT(SV_UNSUPPORTED_2, 58,
     "Each PWM output keeps its assigned rate of 50Hz.",
     "Jeder PWM-Ausgang behält seine Pulsrate von 50Hz.")
@@ -9284,14 +9284,14 @@ UI_TEXT(SV_LIM_LINE, 0,
     "OUTPUT %s, CURRENT %s",
     "AUSGANG %s, STROM %s")
 UI_TEXT(SV_LIM_INA_SETUP, 58,
-    "SERVO CURRENT METER (INA3221) NOT SET UP",
-    "SERVOSTROMMESSER (INA3221) NICHT EINGERICHTET")
+    "NO SERVO CURRENT METER: SET UP THE INA3221 ON SENSORS",
+    "KEIN SERVOSTROMMESSER: RICHTE DEN INA3221 AUF SENSORS EIN")
 UI_TEXT(SV_LIM_INA_OFFLINE, 58,
     "INA3221 OFFLINE",
     "INA3221 NICHT ERREICHBAR")
 UI_TEXT(SV_LIM_INA_NO_WIN, 58,
-    "NO INA3221 MEASUREMENT WINDOWS YET",
-    "NOCH KEINE INA3221-MESSFENSTER")
+    "NO READING FROM THE INA3221 YET: WAIT A MOMENT",
+    "NOCH KEIN MESSWERT VOM INA3221: WARTE KURZ")
 /* After the target changed: 3s at most, then one of the three above. */
 UI_TEXT(SV_LIM_INA_SETTLES, 58,
     "THE INA3221 IS BEING SET FOR THIS PORT, 3s AT MOST",
@@ -9308,11 +9308,11 @@ UI_TEXT(SV_LIM_PWM_SAFE, 58,
     "PORT PWM ON, WAITING FOR SAFE: DISARM, THEN ARM",
     "PORT-PWM EIN, WARTET AUF SAFE: DISARM, DANN ARM")
 UI_TEXT(SV_LIM_RAIL_LOW, 58,
-    "SERVO SUPPLY BELOW 3.0V OR NOT READ",
-    "SERVOVERSORGUNG UNTER 3.0V ODER OHNE MESSWERT")
+    "SERVO SUPPLY BELOW 3.0V OR NOT READ: SWITCH IT ON",
+    "SERVOVERSORGUNG UNTER 3.0V ODER UNBEKANNT: EINSCHALTEN")
 UI_TEXT(SV_LIM_REFUSED, 58,
-    "CENTER MUST BE BETWEEN PULSE MIN AND MAX",
-    "MITTE MUSS ZWISCHEN PULS MIN UND PULS MAX LIEGEN")
+    "SET PULSE CENTER BETWEEN PULSE MIN AND PULSE MAX",
+    "STELLE PULS MITTE ZWISCHEN PULS MIN UND PULS MAX")
 UI_TEXT(SV_LIM_SEARCH_NOTE, 58,
     "SEARCH ONLY: NO VALUES ARE WRITTEN TO THE SERVO",
     "NUR SUCHE: KEINE WERTE WERDEN INS SERVO GESCHRIEBEN")
@@ -9330,8 +9330,8 @@ UI_TEXT(SV_LIM_PROG_PORT, 58,
     "PROGRAMMING REQUIRES A SERVO ON THE PROG PORT",
     "PROGRAMMIEREN ERFORDERT EIN SERVO AM PROG-PORT")
 UI_TEXT(SV_LIM_PROG_BUSY, 58,
-    "PROGRAMMING: PORT IS NOT IN PWM MODE",
-    "PROGRAMMIEREN: PORT IST NICHT IM PWM-MODUS")
+    "A PROGRAMMER HOLDS THE PORT: TAP LEAVE THERE FIRST",
+    "EINE PROGRAMMIERUNG HÄLT DEN PORT: ERST VERLASSEN")
 /* LIMIT RUN and RUDDER AUTO program at 5.0V (servo_run_supply.c): a PD
  * mini whose limits leave 5.0V out refuses the hold, its supply row's
  * tap opens SUPPLY's LIMITS; one that took no 5.0V at START. */
@@ -9339,8 +9339,8 @@ UI_TEXT(SV_RUN_PD_5V, 58,
     "PD MINI: 5.0V OUTSIDE ITS LIMITS",
     "PD MINI: 5.0V AUSSERHALB SEINER GRENZEN")
 UI_TEXT(SV_RUN_PD_SET, 58,
-    "PD MINI DID NOT TAKE 5.0V",
-    "PD MINI HAT 5.0V NICHT ÜBERNOMMEN")
+    "THE PD MINI DID NOT TAKE 5.0V: CHECK ITS WIRES",
+    "DER PD MINI NAHM 5.0V NICHT AN: PRÜFE SEINE KABEL")
 /* servo_run_blocked()'s warning of a TEST with ANGLE SOURCE NODE: a caller
  * wraps it over 3 lines of 48 cells or more. */
 UI_TEXT(SV_RUN_WARN_NODE, 144,
@@ -9353,11 +9353,11 @@ UI_TEXT(SV_LIM_PROG_PD_OFF, 58,
     "PROGRAMMING: PD MINI OUTPUT OFF",
     "PROGRAMMIEREN: PD-MINI-AUSGANG AUS")
 UI_TEXT(SV_LIM_PROG_NO_PD, 58,
-    "PROGRAMMING: NO PD MINI TO SWITCH THE SERVO OFF AND ON",
-    "PROGRAMMIEREN: KEIN PD MINI ZUM AUS- UND EINSCHALTEN")
+    "NO PD MINI TO SWITCH THE SERVO: SET ONE UP ON SUPPLY",
+    "KEIN PD MINI ZUM SCHALTEN: RICHTE EINEN AUF SUPPLY EIN")
 UI_TEXT(SV_LIM_PROG_RAIL, 58,
-    "PROGRAMMING: SERVO RAIL BELOW 4.8V",
-    "PROGRAMMIEREN: SERVOVERSORGUNG UNTER 4.8V")
+    "TOO LITTLE TO PROGRAM: SET THE SERVO SUPPLY TO 4.8V+",
+    "ZU WENIG ZUM PROGRAMMIEREN: STELLE 4.8V ODER MEHR EIN")
 UI_TEXT(SV_LIM_TITLE, 31,
     "LIMIT SEARCH",
     "ENDLAGENSUCHE")
@@ -9390,8 +9390,8 @@ UI_TEXT(SRP_IS_ON, 58,
     "SERVO HAS POWER: SWITCH ITS SUPPLY OFF",
     "SERVO HAT NOCH STROM: SEINE VERSORGUNG AUSSCHALTEN")
 UI_TEXT(SRP_IS_UNREAD, 58,
-    "SERVO POWER NOT READ: IT MAY BE ON",
-    "SERVOVERSORGUNG UNBEKANNT: EVENTUELL AN")
+    "SERVO POWER NOT READ, IT MAY BE ON: CHECK SENSORS",
+    "SERVOVERSORGUNG UNBEKANNT, EVTL. AN: PRÜFE SENSORS")
 /* A run ended after its last measurement: LIMIT RUN's result card and
  * RUDDER AUTO's result, after the file. */
 UI_TEXT(SV_LIM_CUT, 31,
@@ -9914,17 +9914,17 @@ UI_TEXT(SVL_ID_GONE, 60,
     "NOT ON THE CARD NOW: pick again",
     "NICHT MEHR AUF DER KARTE: neu wählen")
 UI_TEXT(SVL_NO_CARD, 60,
-    "NO CARD: no ids to count",
-    "KEINE KARTE: keine IDs zu zählen")
+    "NO CARD, NO ID TO COUNT: insert one",
+    "KEINE KARTE, keine ID zu zählen: lege eine ein")
 UI_TEXT(SVL_NO_FREE_ID, 60,
-    "NO FREE ID: this card holds ZZZZZ",
-    "KEINE FREIE ID: diese Karte hat ZZZZZ")
+    "NO FREE ID, ZZZZZ is taken: change the ID prefix",
+    "KEINE FREIE ID, ZZZZZ ist belegt: ändere den ID-Präfix")
 UI_TEXT(SVL_PREFIX_DOT, 60,
     "PREFIX STARTS WITH .: change ID prefix",
     "PRÄFIX BEGINNT MIT .: ID-Präfix ändern")
 UI_TEXT(SVL_PREFIX_BAD, 60,
-    "ID prefix is no prefix: A-Z, 0-9, space, - _ .",
-    "ID-Präfix ist kein Präfix: A-Z, 0-9, Leerzeichen, - _ .")
+    "This ID prefix cannot be used: use A-Z, 0-9, space, - _ .",
+    "Dieser ID-Präfix geht nicht: nimm A-Z, 0-9, Leerz., - _ .")
 /* SERVO LABEL's PRINT row (servo_label_rows.c): its two names, its help
  * line and the lock with no servo active. */
 UI_TEXT(SVL_PRINT, 0,
@@ -10213,8 +10213,8 @@ UI_TEXT(SCAN_NEW, 94,
     "SERVO %s  NEW ON THIS CARD",
     "SERVO %s  NEU AUF DIESER KARTE")
 UI_TEXT(SCAN_NO_CARD, 94,
-    "SERVO %s  NO CARD: RUNS ARE NOT FILED",
-    "SERVO %s  KEINE KARTE: LÄUFE WERDEN NICHT ABGELEGT")
+    "SERVO %s  NO CARD: INSERT ONE TO FILE ITS RUNS",
+    "SERVO %s  KEINE KARTE: LEGE EINE EIN, UM LÄUFE ABZULEGEN")
 UI_TEXT(SCAN_SAME, 94,
     "SERVO %s  ALREADY ACTIVE",
     "SERVO %s  BEREITS AKTIV")
@@ -10225,40 +10225,40 @@ UI_TEXT(SCAN_RUN_NONE, 94,
     "RUN IN PROGRESS: SCAN AFTER THE RUN.",
     "LAUF AKTIV: NACH DEM LAUF SCANNEN.")
 UI_TEXT(SCAN_MALFORMED, 94,
-    "NOT A SERVO ID: %.24s",
-    "KEINE SERVO-ID: %.24s")
+    "NO SERVO ID, SCAN A SERVO LABEL: %.24s",
+    "KEINE SERVO-ID, SCANNE EIN SERVO-ETIKETT: %.24s")
 UI_TEXT(SCAN_TOO_LONG, 94,
-    "NOT A SERVO ID: CODE TOO LONG",
-    "KEINE SERVO-ID: CODE ZU LANG")
+    "NO SERVO ID, THE CODE IS TOO LONG: SCAN A SERVO LABEL",
+    "KEINE SERVO-ID, DER CODE IST ZU LANG: SCANNE EIN SERVO-ETIKETT")
 /* Why a label print ended without a label (print_ctl.h, print_err_t): the
  * PRINT row's value and the band's notice. */
 UI_TEXT(PRINT_ERR_NO_PRINTER, 36,
-    "NO PRINTER BOUND",
-    "KEIN DRUCKER GEKOPPELT")
+    "NO PRINTER BOUND: SEE WIRELESS",
+    "KEIN DRUCKER: BINDE IHN IN WIRELESS")
 UI_TEXT(PRINT_ERR_NOT_FOUND, 36,
-    "PRINTER NOT FOUND",
-    "DRUCKER NICHT GEFUNDEN")
+    "NOT FOUND: SWITCH THE PRINTER ON",
+    "NICHT DA: SCHALTE DEN DRUCKER EIN")
 UI_TEXT(PRINT_ERR_RADIO, 36,
-    "BLUETOOTH NOT READY",
-    "BLUETOOTH NICHT BEREIT")
+    "BLUETOOTH NOT READY: TRY AGAIN SOON",
+    "BLUETOOTH NICHT BEREIT: WARTE KURZ")
 UI_TEXT(PRINT_ERR_NO_LINK, 36,
-    "NO FREE RADIO CONNECTION",
-    "KEINE FREIE FUNKVERBINDUNG")
+    "RADIO FULL: SWITCH A DEVICE OFF",
+    "FUNK VOLL: SCHALTE EIN GERÄT AUS")
 UI_TEXT(PRINT_ERR_NOT_PRINTER, 36,
-    "NOT A LABEL PRINTER",
-    "KEIN ETIKETTENDRUCKER")
+    "NO LABEL PRINTER: BIND ANOTHER",
+    "KEIN ETIKETTENDRUCKER: BINDE ANDERS")
 UI_TEXT(PRINT_ERR_MTU, 36,
-    "PRINTER MTU TOO SMALL",
-    "DRUCKER-MTU ZU KLEIN")
+    "THIS PRINTER DOES NOT FIT: USE OTHER",
+    "DRUCKER PASST NICHT: NIMM ANDEREN")
 UI_TEXT(PRINT_ERR_COVER, 36,
     "COVER OPEN",
     "DECKEL OFFEN")
 UI_TEXT(PRINT_ERR_NO_LABEL, 36,
-    "NO LABEL",
-    "KEIN ETIKETT")
+    "NO LABEL: PUT A ROLL IN",
+    "KEIN ETIKETT: LEGE EINE ROLLE EIN")
 UI_TEXT(PRINT_ERR_LABEL, 36,
-    "LABEL ERROR",
-    "ETIKETTENFEHLER")
+    "LABEL ERROR: PUT THE ROLL IN AGAIN",
+    "ETIKETTENFEHLER: LEGE ROLLE NEU EIN")
 UI_TEXT(PRINT_ERR_BATTERY, 36,
     "PRINTER BATTERY LOW",
     "DRUCKERAKKU SCHWACH")
@@ -10266,32 +10266,32 @@ UI_TEXT(PRINT_ERR_HOT, 36,
     "PRINT HEAD HOT",
     "DRUCKKOPF HEISS")
 UI_TEXT(PRINT_ERR_BUSY, 36,
-    "PRINTER BUSY",
-    "DRUCKER BESCHÄFTIGT")
+    "PRINTER BUSY: WAIT, TRY AGAIN",
+    "DRUCKER BESCHÄFTIGT: WARTE KURZ")
 UI_TEXT(PRINT_ERR_SILENT, 36,
-    "PRINTER NOT ANSWERING",
-    "DRUCKER ANTWORTET NICHT")
+    "NO ANSWER: SWITCH IT OFF AND ON",
+    "KEINE ANTWORT: SCHALTE AUS UND EIN")
 UI_TEXT(PRINT_ERR_WRITE, 36,
-    "WRITE REFUSED",
-    "SCHREIBEN ABGELEHNT")
+    "PRINTER REFUSED: SWITCH IT OFF, ON",
+    "ABGELEHNT: SCHALTE IHN AUS UND EIN")
 UI_TEXT(PRINT_ERR_LINK, 36,
     "LINK LOST",
     "VERBINDUNG VERLOREN")
 UI_TEXT(PRINT_ERR_LINK_NOT_PRINTED, 36,
-    "LINK LOST, NOT PRINTED",
-    "VERBINDUNG WEG, NICHT GEDRUCKT")
+    "LINK LOST: MOVE CLOSER, PRINT AGAIN",
+    "VERBINDUNG VERLOREN: DRUCKE NEU")
 UI_TEXT(PRINT_ERR_NOT_PRINTED, 36,
-    "NOT PRINTED",
-    "NICHT GEDRUCKT")
+    "NOT PRINTED: TRY AGAIN",
+    "NICHT GEDRUCKT: VERSUCHE ES NEU")
 UI_TEXT(PRINT_ERR_ROLL, 36,
     "ROLL CHANGED",
     "ROLLE GEWECHSELT")
 UI_TEXT(PRINT_ERR_SMALL, 36,
-    "LABEL TOO SMALL",
-    "ETIKETT ZU KLEIN")
+    "LABEL TOO SMALL: PUT A LARGER ONE IN",
+    "ZU KLEIN: NIMM EIN GRÖSSERES ETIKETT")
 UI_TEXT(PRINT_ERR_LARGE, 36,
-    "LABEL TOO LARGE",
-    "ETIKETT ZU GROSS")
+    "LABEL TOO LARGE: PUT A SMALLER IN",
+    "ZU GROSS: NIMM KLEINERES ETIKETT")
 UI_TEXT(PRINT_ERR_ABORTED, 36,
     "PRINT STOPPED",
     "DRUCK GESTOPPT")
@@ -10299,17 +10299,17 @@ UI_TEXT(PRINT_ERR_UPDATE, 36,
     "UPDATE RUNNING",
     "UPDATE LÄUFT")
 UI_TEXT(PRINT_ERR_MEMORY, 36,
-    "NO MEMORY",
-    "KEIN SPEICHER")
+    "NO MEMORY: RESTART THE PANEL",
+    "KEIN SPEICHER: STARTE PANEL NEU")
 UI_TEXT(PRINT_ERR_ARMED, 36,
-    "SAFE ONLY",
-    "NUR BEI SAFE")
+    "NOT WHILE ARMED: DISARM FIRST",
+    "NICHT BEI ARMED: ERST DISARM")
 UI_TEXT(PRINT_ERR_NO_FILE, 36,
-    "NO PRINTER FILE",
-    "KEINE DRUCKERDATEI")
+    "NO PRINTER FILE: SEE UPDATES",
+    "KEINE DRUCKERDATEI: SIEHE UPDATES")
 UI_TEXT(PRINT_ERR_ENGINE, 36,
-    "FILE ERROR",
-    "DATEIFEHLER")
+    "PRINTER FILE BAD: LOAD IT AGAIN",
+    "DRUCKERDATEI FEHLERHAFT: LADE NEU")
 /* The supply's ON, the PROG ports' 5V ON and a programmer session's start
  * refused under an update (fw_upd_refuses()); %s names the update, one of
  * the UPD_RUNS_ entries (upd_refusal_line()). */
@@ -17507,8 +17507,8 @@ UI_TEXT(RA_WIDENED, 19,
     "MIN/MAX %u-%uus")
 /* A tap on MARGIN with SERVO at a Hitec entry: no pulse registers. */
 UI_TEXT(RA_MARGIN_KST, 48,
-    "MARGIN: KST/CHASERVO ONLY",
-    "RESERVE: NUR KST/CHASERVO")
+    "MARGIN ONLY WITH KST/CHASERVO: SET IT TO 0",
+    "RESERVE NUR MIT KST/CHASERVO: STELLE SIE AUF 0")
 UI_TEXT(RA_STEP, 50,
     "%s %uus: WRITE %u/%u, SESSIONS %u",
     "%s %uus: SCHREIBEN %u/%u, SITZUNGEN %u")
@@ -17541,11 +17541,11 @@ UI_TEXT(RA_BINDS_AT, 48,
     "surface binds at %s°",
     "Ruder klemmt bei %s°")
 UI_TEXT(RA_NO_ANGLE, 48,
-    "ANGLE SOURCE: NO READING",
-    "WINKELQUELLE: KEIN MESSWERT")
+    "NO ANGLE: CHECK THE SOURCE'S WIRES OR LINK",
+    "KEIN WINKEL: PRÜFE KABEL ODER VERBINDUNG")
 UI_TEXT(RA_IMU_YAW, 48,
-    "IMU YAW REFUSED: HINGE ON X OR Y",
-    "IMU-GIEREN GESPERRT: SCHARNIER AUF X ODER Y")
+    "IMU YAW DRIFTS: TURN IT, SET IMU AXIS X OR Y",
+    "IMU-GIEREN DRIFTET: STELLE IMU-ACHSE AUF X/Y")
 /* ANGLE SOURCE NODE's states on the READY rows ANGLE (servo_angle_pick.c):
  * the node not linked, its axis' hinge too steep (q under 0.50g), the
  * node not calibrated, its cell low. */
@@ -17577,8 +17577,8 @@ UI_TEXT(RA_NO_ZERO, 48,
     "SET ZERO WITH THE SURFACE AT NEUTRAL",
     "SETZE DEN NULLPUNKT MIT DEM RUDER IN NEUTRALLAGE")
 UI_TEXT(RA_RANGE, 48,
-    "PULSE MIN TO MAX MUST INCLUDE 1000 TO 2000us",
-    "PULS MIN BIS MAX MUSS 1000 BIS 2000us ABDECKEN")
+    "SET PULSE MIN TO 1000 AND PULSE MAX TO 2000us",
+    "STELLE PULS MIN AUF 1000, PULS MAX AUF 2000us")
 /* The range RUDDER AUTO's search commands would carry, PULSE MIN to MAX
  * widened to the margin's for every NEUTRAL, past what a command can name
  * (SERVO_RAUTO_CMD_CEILING_US, SERVO_RAUTO_CMD_FLOOR_US). */
@@ -17591,14 +17591,14 @@ UI_TEXT(RA_RANGE_LOW, 48,
 /* The profile's frame rate past the highest that leaves its pause after the
  * widest pulse the search's commands carry (max_rate_for()). */
 UI_TEXT(RA_RATE, 48,
-    "MARGIN NEEDS %uHz OR LESS",
-    "RESERVE BRAUCHT %uHz ODER WENIGER")
+    "MARGIN: LOWER FRAME RATE TO %uHz OR LESS",
+    "RESERVE: SENKE PULSRATE AUF %uHz ODER WENIGER")
 UI_TEXT(RA_PROG_PORT, 48,
     "AUTO PROGRAMS A SERVO ON THE PROG PORT",
     "AUTO PROGRAMMIERT EIN SERVO AM PROG-PORT")
 UI_TEXT(RA_GOALS_TOL, 48,
-    "TARGETS MUST EXCEED 2 x TOLERANCE",
-    "SOLL MUSS ÜBER 2 x TOLERANZ LIEGEN")
+    "RAISE THE TARGETS ABOVE 2 x TOLERANCE",
+    "ERHÖHE DIE SOLLWINKEL ÜBER 2 x TOLERANZ")
 UI_TEXT(RA_REFUSED, 48,
     "TARGET, MARGIN OR TOLERANCE OUT OF RANGE",
     "SOLL, RESERVE ODER TOLERANZ UNZULÄSSIG")
@@ -17671,17 +17671,17 @@ UI_TEXT(SQ_FAILED, 94,
     "%s FAILED: %s",
     "%s FEHLGESCHLAGEN: %s")
 UI_TEXT(SQ_NO_READBACK, 60,
-    "NO READ-BACK IN %ums",
-    "KEINE RÜCKMELDUNG IN %ums")
+    "NO ANSWER IN %ums. CHECK THE CAN CABLE, HOLD AGAIN",
+    "KEINE ANTWORT IN %ums. PRÜFE CAN-KABEL, HALTE NEU")
 UI_TEXT(SQ_NOT_ARMED, 60,
-    "NOT ARMED IN %ums",
-    "NICHT ARMED IN %ums")
+    "NOT ARMED IN %ums. HOLD AGAIN",
+    "NICHT ARMED IN %ums. HALTE NEU")
 UI_TEXT(SQ_CLEAR, 20,
     "FAILSAFE CLEAR",
     "FAILSAFE LÖSEN")
 UI_TEXT(SQ_STILL_LATCHED, 60,
-    "STILL LATCHED AFTER %ums",
-    "NACH %ums NOCH AUSGELÖST")
+    "STILL STOPPED AFTER %ums. PRESS STOP, THEN HOLD IT 2s",
+    "NACH %ums NOCH GESTOPPT. DRÜCKE STOP, DANN HALTE IHN 2s")
 /* LIMIT RUN's READY card and left card (servo_limit_ready.c,
  * servo_limit_card.c): the rail row's label (10 cells), the two ends'
  * names (27 cells of a 295px cell), the MODE row's help, the guide. */
@@ -17701,8 +17701,8 @@ UI_TEXT(SVL_CURRENT_HELP, 60,
     "SET A of SUPPLY: the PD mini's current limit in the run",
     "SET A von SUPPLY: Strombegrenzung des PD mini im Lauf")
 UI_TEXT(SVL_CURRENT_NO_PD, 60,
-    "No PD mini feeds the servo: its own supply limits it",
-    "Kein PD mini speist das Servo: seine Versorgung begrenzt")
+    "No PD mini feeds the servo: set the limit at its supply",
+    "Kein PD mini speist das Servo: stelle dessen Netzteil ein")
 UI_TEXT(HG_SV_LR_LINES_NAME, 0,
     "STATE LINES",
     "ZUSTANDSZEILEN")
@@ -17731,8 +17731,8 @@ UI_TEXT(RDY_EXTERNAL, 20,
     "EXTERNAL",
     "EXTERN")
 UI_TEXT(RDY_EXT_WHY, 94,
-    "No PD mini answers: the bench does not switch the servo's supply.",
-    "Kein PD mini antwortet: der Prüfstand schaltet die Servoversorgung nicht.")
+    "No PD mini answers, so you switch the servo's supply yourself. Or set one up on SUPPLY.",
+    "Kein PD mini antwortet: Schalte die Servoversorgung selbst. Oder richte einen auf SUPPLY ein.")
 UI_TEXT(RDY_FED, 20,
     "FED FROM ELSEWHERE",
     "FREMD GESPEIST")
@@ -18047,8 +18047,8 @@ UI_TEXT(RUD_MAX, 0,
     "MAX",
     "MAX")
 UI_TEXT(RUD_NOT_ZEROED, 40,
-    "NO ZERO: FROM THE SENSOR'S CENTER",
-    "KEIN NULLPUNKT: AB SENSORMITTE")
+    "NO ZERO SET: HOLD SET ZERO AT CENTER",
+    "KEIN NULLPUNKT: SETZE IHN IN DER MITTE")
 UI_TEXT(RUD_PULSE, 0,
     "PULSE %s",
     "PULS %s")
@@ -18059,11 +18059,11 @@ UI_TEXT(RUD_SRC_NO_LINK, 40,
     "ANGLE: NO LINK",
     "WINKEL: KEINE VERBINDUNG")
 UI_TEXT(RUD_SRC_NO_MAGNET, 36,
-    "ANGLE: %s SEES NO MAGNET",
-    "WINKEL: %s SIEHT KEINEN MAGNETEN")
+    "%s SEES NO MAGNET: CHECK IT",
+    "%s OHNE MAGNET: PRÜFE IHN")
 UI_TEXT(RUD_SRC_STALE, 36,
-    "ANGLE: %s NO READING",
-    "WINKEL: %s KEIN MESSWERT")
+    "%s SILENT: CHECK WIRE OR LINK",
+    "%s SCHWEIGT: PRÜFE KABEL, FUNK")
 UI_TEXT(RUD_SRC_LIVE, 0,
     "ANGLE: %s",
     "WINKEL: %s")
@@ -20468,11 +20468,11 @@ UI_TEXT(PRN_LOCK_UNBOUND_HERE, 60,
     "NO PRINTER BOUND: scan for one above",
     "KEIN DRUCKER GEBUNDEN: oben einen suchen")
 UI_TEXT(PRN_LOCK_BUSY, 60,
-    "PRINTER BUSY: the request runs to its end",
-    "DRUCKER BELEGT: die Anfrage läuft zu Ende")
+    "PRINTER BUSY: wait until the last request has ended",
+    "DRUCKER BELEGT: warte, bis die letzte Anfrage endet")
 UI_TEXT(PRN_LOCK_SAFE, 60,
-    "SAFE ONLY: no print while ARMED or in a run",
-    "NUR BEI SAFE: kein Druck bei ARMED oder im Lauf")
+    "NO PRINT WHILE ARMED OR IN A RUN: tap DISARM first",
+    "KEIN DRUCK BEI ARMED ODER IM LAUF: tippe erst auf DISARM")
 UI_TEXT(PRN_LOCK_UPDATE, 60,
     "UPDATE RUNNING: print after the update",
     "UPDATE LÄUFT: nach dem Update drucken")
@@ -20483,11 +20483,11 @@ UI_TEXT(PRN_SCAN_JOB, 94,
     "A PRINT IS RUNNING: SCAN WHEN IT ENDS",
     "DRUCK LÄUFT: NACH DEM ENDE SUCHEN")
 UI_TEXT(PRN_SCAN_UPD, 94,
-    "AN UPDATE IS RUNNING: NO PRINTER SCAN",
-    "UPDATE LÄUFT: KEINE DRUCKERSUCHE")
+    "NO PRINTER SCAN DURING AN UPDATE: WAIT FOR ITS END",
+    "KEINE DRUCKERSUCHE WÄHREND EINES UPDATES: WARTE SEIN ENDE AB")
 UI_TEXT(PRN_SCAN_OFF, 94,
-    "BLUETOOTH IS NOT READY: NO PRINTER SCAN",
-    "BLUETOOTH NICHT BEREIT: KEINE DRUCKERSUCHE")
+    "BLUETOOTH IS STILL STARTING: WAIT, THEN SCAN AGAIN",
+    "BLUETOOTH STARTET NOCH: WARTE, DANN SUCHE NEU")
 UI_TEXT(PRN_BIND_JOB, 94,
     "A PRINT IS RUNNING: CHANGE THE BIND WHEN IT ENDS",
     "DRUCK LÄUFT: BINDUNG NACH DEM ENDE ÄNDERN")
@@ -20839,8 +20839,8 @@ UI_TEXT(SV_LIM_PROG_NOTE_HITEC, 58,
     "REDUCES LEFT/RIGHT END ON A HITEC SERVO",
     "VERRINGERT ENDE LINKS/RECHTS BEI HITEC-SERVOS")
 UI_TEXT(SV_LIM_HITEC_RANGE, 58,
-    "HITEC: PULSE MIN/MAX MUST COVER %u-%uus",
-    "HITEC: PULS MIN/MAX MUSS %u-%uus ABDECKEN")
+    "HITEC: SET PULSE MIN/MAX TO COVER %u-%uus",
+    "HITEC: STELLE PULS MIN/MAX AUF %u-%uus")
 UI_TEXT(SV_SUM_LIM_HITEC, 58,
     "%s, HITEC %s",
     "%s, HITEC %s")
@@ -20880,8 +20880,8 @@ UI_TEXT(SV_LIM_RECORD, 31,
     "BEFORE: %s",
     "VORHER: %s")
 UI_TEXT(SOR_NO_FLASH, 80,
-    "THE SERVO'S VALUES BEFORE THE RUN ARE NOT IN THE FLASH YET",
-    "DIE SERVOWERTE VOR DEM LAUF SIND NOCH NICHT IM FLASH")
+    "THE SERVO'S OLD VALUES ARE STILL BEING STORED: WAIT A MOMENT",
+    "DIE ALTEN SERVOWERTE WERDEN NOCH GESICHERT: WARTE KURZ")
 UI_TEXT(RA_SERVO, 50,
     "SERVO %s",
     "SERVO %s")
