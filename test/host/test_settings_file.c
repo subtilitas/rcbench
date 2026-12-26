@@ -321,6 +321,20 @@ TEST_CASE(the_head_reads_from_the_first_bytes)
 
 /* ------------------------------------------------------- refused lines */
 
+/* A file of an older build holds `units`, a key no build reads now. */
+TEST_CASE(a_retired_key_is_skipped_without_a_refusal)
+{
+    fresh_store();
+    const size_t n = file_of("units = IMPERIAL\ntheme = LIGHT\n"
+                             "imu_addr = 1\nno_such_key = 1\n");
+    unsigned line = 0u;
+    CHECK_EQ(sf_parse(g_text, n, &g_l, &line), SF_OK);
+    CHECK_EQ(g_l.taken, 1);
+    CHECK_EQ(g_l.refused_n, 1);
+    CHECK_EQ(g_l.refused[0].code, SF_LINE_KEY);
+    CHECK_STR_EQ(g_l.refused[0].key, "no_such_key");
+}
+
 TEST_CASE(each_refused_line_is_skipped_and_listed_with_its_code_and_line)
 {
     fresh_store();
@@ -701,6 +715,7 @@ int main(void)
     RUN(the_header_decides_and_a_newer_format_is_refused_whole);
     RUN(a_file_without_end_is_cut_and_loads_nothing);
     RUN(the_head_reads_from_the_first_bytes);
+    RUN(a_retired_key_is_skipped_without_a_refusal);
     RUN(each_refused_line_is_skipped_and_listed_with_its_code_and_line);
     RUN(more_refused_lines_than_the_list_holds_are_counted);
     RUN(a_number_is_taken_at_its_limits_and_on_its_grid);

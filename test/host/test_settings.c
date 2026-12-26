@@ -37,10 +37,10 @@ TEST_CASE(every_schema_row_is_internally_consistent)
             T_FAIL("no definition for id %d", i);
             continue;
         }
-        /* In no category: the four INA3221 keys of 0.21, Units, the rbmod
+        /* In no category: the four INA3221 keys of 0.21, the rbmod
          * carrier's port order and stored NO, and the RECEIVER screen's bus and port, kept. */
         const bool kept = (i >= SET_INA3221_EN && i <= SET_INA3221_CH)
-                          || i == SET_UNITS || i == SET_RBMOD_PORTS
+                          || i == SET_RBMOD_PORTS
                           || i == SET_RBMOD_SAID || i == SET_RBMOD_REV || i == SET_RX_BUS
                           || i == SET_RX_PORT || i == SET_SBUS_IN_SCALE
                           || (i >= SET_RXP_MAP0 && i <= SET_RXP_MAP15);
@@ -308,10 +308,10 @@ TEST_CASE(categories_partition_every_setting)
         CHECK(settings_category_name((setting_cat_t)c)[0] != '\0');
         total += n;
     }
-    /* And the four INA3221 keys of 0.21 (settings_sensors.h), Units, the
+    /* And the four INA3221 keys of 0.21 (settings_sensors.h), the
      * rbmod carrier's port order, version and stored NO, the receiver's bus, port and S.BUS scale and the 16
      * keys of the pass-through's map, in none. */
-    CHECK_EQ(total + 27, SETTING_COUNT);
+    CHECK_EQ(total + 26, SETTING_COUNT);
 
     setting_id_t ids[96];
     int n = settings_in_category(SET_CAT_APP, ids, 96);
@@ -356,35 +356,6 @@ TEST_CASE(the_category_index_answers_as_a_pass_over_the_schema)
     CHECK_EQ(settings_in_category((setting_cat_t)-1, NULL, 0), 0);
     CHECK_EQ(settings_in_category((setting_cat_t)(SET_CAT_COUNT + 1), NULL,
                                   0), 0);
-}
-
-/*
- * Units: no screen reads it, so PANEL shows no row for it.  The key stays:
- * a stored value loads, is saved again, and RESET CATEGORY on PANEL leaves
- * it.
- */
-TEST_CASE(units_keep_their_stored_value_and_show_no_row)
-{
-    setting_id_t ids[96];
-    const int n = settings_in_category(SET_CAT_APP, ids, 96);
-    for (int i = 0; i < n; ++i) {
-        CHECK(ids[i] != SET_UNITS);
-    }
-    CHECK_EQ(settings_def(SET_UNITS)->cat, SET_CAT_COUNT);
-    CHECK_STR_EQ(settings_def(SET_UNITS)->key, "units");
-
-    fresh_model();
-    settings_set_store(&s_mem_store);
-    settings_set(SET_UNITS, 1.0f);
-    CHECK(settings_save());
-    settings_init();
-    CHECK_EQ(settings_get_int(SET_UNITS), 1);
-    settings_reset(SET_CAT_APP);
-    CHECK_EQ(settings_get_int(SET_UNITS), 1);
-    settings_set(SET_THEME, 1.0f);
-    CHECK(settings_save());
-    CHECK_FEQ(s_saved[SET_UNITS], 1.0f);
-    settings_set_store(NULL);
 }
 
 TEST_CASE(value_text_renders_every_type)
@@ -1224,22 +1195,25 @@ static bool fake_forget(const char *key)
     return false;
 }
 
-TEST_CASE(the_hc05_address_key_is_erased_once_and_no_live_key_is_retired)
+TEST_CASE(the_retired_keys_are_erased_once_and_no_live_key_is_retired)
 {
     memset(&g_forget, 0, sizeof g_forget);
     g_forget.held[0] = "imu_addr";
     g_forget.held[1] = "imu_ble";
-    g_forget.nheld = 2;
-    CHECK_EQ(settings_forget_retired(fake_forget), 1);
-    CHECK_EQ(g_forget.nasked, 1);
+    g_forget.held[2] = "units";
+    g_forget.nheld = 3;
+    CHECK_EQ(settings_forget_retired(fake_forget), 2);
+    CHECK_EQ(g_forget.nasked, 2);
     CHECK_STR_EQ(g_forget.asked[0], "imu_addr");
+    CHECK_STR_EQ(g_forget.asked[1], "units");
     CHECK(g_forget.held[0] == NULL);
     CHECK_STR_EQ(g_forget.held[1], "imu_ble");
+    CHECK(g_forget.held[2] == NULL);
     /* The next start finds nothing left to erase. */
     CHECK_EQ(settings_forget_retired(fake_forget), 0);
     CHECK_EQ(settings_forget_retired(NULL), 0);
     CHECK(settings_retired_key(-1) == NULL);
-    CHECK(settings_retired_key(1) == NULL);
+    CHECK(settings_retired_key(2) == NULL);
     for (int r = 0; settings_retired_key(r) != NULL; ++r) {
         const char *k = settings_retired_key(r);
         CHECK(strlen(k) <= 15u);
@@ -1265,7 +1239,6 @@ int main(void)
     RUN(steps_follow_the_schema);
     RUN(categories_partition_every_setting);
     RUN(the_category_index_answers_as_a_pass_over_the_schema);
-    RUN(units_keep_their_stored_value_and_show_no_row);
     RUN(value_text_renders_every_type);
     RUN(store_round_trips_and_coerces_stale_values);
     RUN(a_stored_usable_releases_setting_loads_as_stable);
@@ -1286,6 +1259,6 @@ int main(void)
     RUN(brightness_and_contrast_are_clamped_and_monotonic);
     RUN(the_card_switches_are_on_kept_and_on_after_an_update);
     RUN(the_log_folders_are_strings_kept_reset_and_observed);
-    RUN(the_hc05_address_key_is_erased_once_and_no_live_key_is_retired);
+    RUN(the_retired_keys_are_erased_once_and_no_live_key_is_retired);
     return test_summary("settings");
 }

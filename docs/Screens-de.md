@@ -7533,11 +7533,11 @@ standardmäßig AUS, zeigt den Heartbeat-Fehler als HWSTOP statt FEHLER 10
 
 ![PANEL bis zum Ende gescrollt: Hardware-STOP gespeichert EIN, Über rcbench](img/de/setup-hw-stop.png)
 
-Sieben Einstellungen werden gespeichert, ohne den Firmwarebetrieb zu
+Sechs Einstellungen werden gespeichert, ohne den Firmwarebetrieb zu
 beeinflussen. Zellen, Kapazität und Innenwiderstand erscheinen unter
-MOTOR & ESC. Einheiten hat einen gespeicherten Schlüssel, aber keine Zeile
-unter PANEL; ein früher gespeicherter Wert wird geladen und unverändert
-wieder gespeichert. Vibration, Optischer Tacho und Tacho-Pin haben
+MOTOR & ESC. Ein Schlüssel `units` im Speicher des Panels wird beim
+nächsten Start gelöscht; eine Einstellungsdatei, die ihn enthält, lädt, und
+die Zeile wird übersprungen. Vibration, Optischer Tacho und Tacho-Pin haben
 gespeicherte Schlüssel, aber keinen Eintrag unter SENSORS. Rampengrenze
 beeinflusst nur die Änderungsrate des simulierten Prüfstands.
 
@@ -9226,7 +9226,7 @@ dieser Karte gewählt zurück.
 
 **Was die Datei enthält.** Jede Einstellung des Schemas (die Listen von
 SETUP, MOTOR & ESC > SETTINGS, SUPPLY, SERVO, die vier INA3221-Schlüssel
-von 0.21, die keine Liste zeigt, und die Einheiten) und jeden Text: den
+von 0.21, die keine Liste zeigt) und jeden Text: den
 DUT-Namen, die beiden Aufzeichnungsordner und die Bindungen von IMU, Dial,
 Leistungsmodul und Balanciermodul, je eine Adresse und ein Name. Sensor
 SCL wird nicht geschrieben: Er folgt Sensor SDA.

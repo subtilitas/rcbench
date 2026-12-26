@@ -645,6 +645,13 @@ static void setting_in(sf_load_t *l, unsigned ln, span_t c)
         }
         return;
     }
+    /* A key an older build wrote and no build reads is not a fault of the
+     * file: the line is skipped without a refusal. */
+    for (int i = 0; settings_retired_key(i) != NULL; ++i) {
+        if (is_word(key, settings_retired_key(i))) {
+            return;
+        }
+    }
     refuse(l, ln, SF_LINE_KEY, key);
 }
 

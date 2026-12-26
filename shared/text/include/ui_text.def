@@ -14242,12 +14242,6 @@ UI_SETTING_LABEL(SET_LANGUAGE,
 UI_SETTING_HELP(SET_LANGUAGE,
     "",
     "")
-UI_SETTING_LABEL(SET_UNITS,
-    "Units",
-    "Einheiten")
-UI_SETTING_HELP(SET_UNITS,
-    "",
-    "")
 UI_SETTING_LABEL(SET_TIME_ZONE,
     "Time zone",
     "Zeitzone")
@@ -15144,11 +15138,6 @@ UI_OPTIONS(language)
 UI_OPTION("ENGLISH", NULL)
 UI_OPTION("DEUTSCH", NULL)
 UI_OPTIONS_END(language)
-
-UI_OPTIONS(units)
-UI_OPTION("METRIC", "METRISCH")
-UI_OPTION("IMPERIAL", "IMPERIAL")
-UI_OPTIONS_END(units)
 
 /* The time zones, in wall_clock.c's order of POSIX TZ strings
  * (wall_zone_posix()); Berlin is the default. */
