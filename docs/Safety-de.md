@@ -1364,7 +1364,10 @@ Aktuelle Einschränkungen:
   die Obergrenze schreibt ein einzelner verspäteter Frame einem Halten Zeit
   gut, das entstand, während derselbe Frame seine Touch-Events zustellte. Das
   Halten zum Schalten auf ARMED und die Quittierung des Bus-Fault nehmen beide
-  diese Obergrenze.
+  diese Obergrenze. Beide sind das eine Halten aller Bildschirme
+  (`ui_hold_t`): Ein Wechsel des Bildschirms und ein AUS am Servo Modul
+  beenden es, und eine neue Meldung auf dem Bus-Fault-Bildschirm verlangt
+  einen neuen Druck.
 - Ein Frame, der Touch-Events verloren hat, bricht die laufende Geste ab.
   Eine volle Touch-Queue verwirft ihren ältesten Eintrag, um den neuesten
   aufzunehmen. Keine Auswahl des zu verwerfenden Ereignisses ist für sich
@@ -1502,6 +1505,13 @@ Aktuelle Einschränkungen:
   ausgeschaltet hat: Ein Finger auf dieser Hitec-Zeile verliert sein
   Tippen, und ein Halten auf AUSGANG EIN oder PROG 5V EIN endet, sobald das
   AUS zurückgemeldet ist.
+- ABBRECHEN der Sitzungen von ESC-Signalleitung und YGE beendet jeden
+  anderen Druck mit: Ein Finger auf VERSORGUNG EIN sendet beim Abheben
+  nichts. Die Seite mit ABBRECHEN deckt ein offenes Tastenfeld, eine Liste
+  oder eine Rückfrage ab, und ABBRECHEN schließt sie. Eine Bedingung sagt für
+  beide Sitzungen, wo ein Druck ABBRECHEN ist (`esc_abort_at()`). Auf HITEC deckt das Tastenfeld einer Position
+  SERVO BEWEGEN und ANSCHLAG SUCHEN ab, während das Horn folgt: Dort wirkt
+  STOP im Band, oder die Zeile, sobald das Tastenfeld zu ist.
 - Die Control-Task prüft das Rechteck von STOP bei jedem Aufsetzen selbst,
   unabhängig von den Seiten und vom Frame, und stoppt den Prüfstand beim
   Aufsetzen: Der Heartbeat fällt im selben Durchlauf weg, und der IOmcu

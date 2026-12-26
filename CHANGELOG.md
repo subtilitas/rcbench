@@ -6,6 +6,15 @@ history is in git.
 
 ## Unreleased
 
+- ESC wire and YGE: ABORT ends every other press with it. With `BY HAND`, a finger held on `POWER IS ON` while another
+  pressed ABORT sent `POWER IS ON` as it lifted, in the ABORT's place when both came in one frame. The page with ABORT
+  covers whatever the session has open ([Safety](docs/Safety.md)).
+- The bus-fault screen's hold is the one of every other screen: an OFF pressed on the servo node ends it, and a report
+  that arrives under the finger asks for a new press. The finger that held on for 2s acknowledged the new report too.
+- SERVO NODE > TEST: HV SERVO goes OFF on the press beside an open list as well. The press closed the list and left
+  HV SERVO ON.
+- The panel restarts with an error when the memory for a board's drawing is missing at the start, as for every other
+  buffer. The drawing stayed away without a word.
 - Developers: the files of `shared/ui` lie in 19 folders, one for each screen or part, and its public headers in the
   folders of the same names below `shared/ui/include`; the files of `firmware/node/main` lie in 7 folders. An `#include`
   stays as it is. [A branch from before the folders](CONTRIBUTING.md#a-branch-from-before-the-folders) says what such a
