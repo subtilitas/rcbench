@@ -674,6 +674,42 @@ TEST_CASE(an_unsigned_image_in_memory_warns_on_the_card_and_the_band)
     CHECK(!upd_fetch_warn(&f));
 }
 
+/* The Dial's row while its Dial is the Guition K518: the line names it
+ * and the accept asks for a tap, in both languages and inside their
+ * fields; an M5Stack Dial's row stays as it was. */
+TEST_CASE(the_k518_names_its_row_and_asks_for_a_tap)
+{
+    char line[96];
+    upd_dev_view_t v = view_of(DEVUPD_ROW_READY);
+    v.board = UPD_DEV_BOARD_K518;
+    upd_dev_line(UPD_DEV_DIAL, &v, line, sizeof(line));
+    CHECK_STR_EQ(line, "K518: 0.24.0. Release: 0.25.0.");
+    v = view_of(DEVUPD_ROW_UPDATING);
+    v.board = UPD_DEV_BOARD_K518;
+    v.phase = DEVUPD_CONFIRM;
+    v.secs = 27u;
+    upd_dev_label(UPD_DEV_DIAL, &v, line, sizeof(line));
+    CHECK_STR_EQ(line, "TAP THE DIAL TO ACCEPT: 27s");
+    v.board = UPD_DEV_BOARD_ROW;
+    upd_dev_label(UPD_DEV_DIAL, &v, line, sizeof(line));
+    CHECK_STR_EQ(line, "PRESS THE DIAL TO ACCEPT: 27s");
+    v.board = UPD_DEV_BOARD_K518;
+    ui_text_set_language(UI_LANG_DE);
+    upd_dev_label(UPD_DEV_DIAL, &v, line, sizeof(line));
+    CHECK_STR_EQ(line, "AM DIAL TIPPEN ZUM ANNEHMEN: 27s");
+    for (int lang = 0; lang < 2; ++lang) {
+        ui_text_set_language(lang ? UI_LANG_DE : UI_LANG_EN);
+        v.running = (fw_version_t){ 255u, 255u, 255u, 0u };
+        v.carried = (fw_version_t){ 255u, 255u, 255u, 0u };
+        v.secs = 30u;
+        fits(UPD_DEV_DIAL, &v, &gfx_font_10x20);
+        v.row = DEVUPD_ROW_READY;
+        fits(UPD_DEV_DIAL, &v, &gfx_font_10x20);
+        v.row = DEVUPD_ROW_UPDATING;
+    }
+    ui_text_set_language(UI_LANG_EN);
+}
+
 /* The power node's row while its node is the ES3C28P display node: the
  * heading, the hold and UPDATES' step name it in both languages and fit
  * their fields; the line and the other rows stay as they are.  A
@@ -790,6 +826,7 @@ TEST_CASE(the_image_picks_the_board_name)
     CHECK(upd_dev_board_of(DEVIMG_PNODE) == UPD_DEV_BOARD_ROW);
     CHECK(upd_dev_board_of(DEVIMG_BAL) == UPD_DEV_BOARD_ROW);
     CHECK(upd_dev_board_of(DEVIMG_DIAL) == UPD_DEV_BOARD_ROW);
+    CHECK(upd_dev_board_of(DEVIMG_DIAL_K518) == UPD_DEV_BOARD_K518);
     CHECK(upd_dev_board_of(DEVIMG_COUNT) == UPD_DEV_BOARD_ROW);
     CHECK(upd_dev_board_of(255u) == UPD_DEV_BOARD_ROW);
     /* the INFO board byte, through the image the row sends */
@@ -894,5 +931,6 @@ int main(void)
     RUN(cancel_is_a_tap_before_end_and_grey_through_the_install);
     RUN(an_unsigned_image_in_memory_warns_on_the_card_and_the_band);
     RUN(the_display_node_names_its_row_and_its_step);
+    RUN(the_k518_names_its_row_and_asks_for_a_tap);
     return test_summary("upd_dev");
 }

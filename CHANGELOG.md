@@ -14,6 +14,9 @@ history is in git.
   below 3.35V; an empty cell shows BATTERY EMPTY for 3s and switches the knob off. OFF in the switch-off's choice puts
   it into deep sleep, and a turn wakes it. The console has `enc`, the encoder's last 32 edges
   ([The M5Stack Dial](docs/Dial.md)).
+- SETUP > WIRELESS > DIAL shows the linked Dial's model and its cell, read every 5s. The Dial's row on UPDATES offers the
+  image of its board, `rcbench-dial-k518-<version>.bin` for the JC3636K518C, whose accept reads TAP THE DIAL TO ACCEPT
+  ([The panel](docs/Dial.md#the-panel)).
 - ESC wire and YGE: ABORT ends every other press with it. With `BY HAND`, a finger held on `POWER IS ON` while another
   pressed ABORT sent `POWER IS ON` as it lifted, in the ABORT's place when both came in one frame. A new tap
   in the ABORT's own frame does not take its place either. The page with ABORT covers whatever the session has open

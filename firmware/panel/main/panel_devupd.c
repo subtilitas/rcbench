@@ -15,6 +15,9 @@
  * CONFIG gets that kind's image on either node row (devimg_node_image()): a C6
  * node switched to the other role (ncore_role.h) keeps the image it was built
  * as, and BLE OTA refuses any other kind.
+ * The Dial's row sends the M5Stack Dial's image (BLEOTA_KIND_DIAL) or the
+ * Guition JC3636K518C's (BLEOTA_KIND_DIAL_K518), by the board the Dial's INFO
+ * names (devimg_dial_image()), held to it by devimg_fits() as well.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -93,12 +96,13 @@ static carried_t s_img[DEVIMG_COUNT] = {
 };
 
 /**
- * @brief The image row @p dev sends: the power node's row the one of the
- *        board its INFO named (devimg_pnode_image()); either node row the
- *        one of the image kind the node's CONFIG named
- *        (devimg_node_image()).
+ * @brief The image row @p dev sends: the power node's and the Dial's rows
+ *        the one of the board their INFO named (devimg_pnode_image(),
+ *        devimg_dial_image()); either node row the one of the image kind
+ *        the node's CONFIG named (devimg_node_image()).
  * @param dev   the row, by BLEOTA_KIND_* - 1
- * @param board the power node's RCNODE_BOARD_*, 0 before INFO
+ * @param board the power node's RCNODE_BOARD_* or the Dial's DK_HW_*, 0
+ *              before INFO
  * @param kind  the node's image kind, 0 when it names none
  * @return the image; DEVIMG_COUNT for a board no release image is for
  */
@@ -106,7 +110,7 @@ static devimg_id_t row_img(unsigned dev, uint8_t board, uint8_t kind)
 {
     switch (dev) {
     case UPD_DEV_DIAL:
-        return DEVIMG_DIAL;
+        return devimg_dial_image(board);
     case UPD_DEV_PNODE:
         return devimg_node_image(devimg_pnode_image(board), kind);
     case UPD_DEV_BAL:
@@ -141,7 +145,8 @@ typedef struct {
 /** @brief The devices, by BLEOTA_KIND_* - 1, as s_img. */
 static const dev_hooks_t k_dev[DEV_N] = {
     { TX_ALERT_DIAL_ASK, panel_dial_blec_hold,
-      panel_dial_blec_target, true, NULL, NULL, panel_dial_blec_off },
+      panel_dial_blec_target, true, panel_dial_blec_board, NULL,
+      panel_dial_blec_off },
     { TX_ALERT_NODE_ASK, panel_pnode_blec_hold,
       panel_pnode_blec_target, false, panel_pnode_blec_board,
       panel_pnode_blec_kind, panel_pnode_blec_off },
@@ -456,12 +461,12 @@ static void begin(unsigned dev, const seen_t *t, uint32_t now)
         return;
     }
     const carried_t *c = &s_img[t->img];
-    if (dev == UPD_DEV_PNODE) {
+    if (dev == UPD_DEV_PNODE || dev == UPD_DEV_DIAL) {
         const devimg_err_t fit = devimg_fits((devimg_id_t)t->img, t->board,
                                              c->p, c->n);
         if (fit != DEVIMG_OK) {
             ESP_LOGW(TAG, "%s update refused: the image does not fit the "
-                          "node's board %u (check %u)", cur_word(),
+                          "device's board %u (check %u)", cur_word(),
                      (unsigned)t->board, (unsigned)fit);
             s_t0 = now;
             finish(false, DEVUPD_E_IMAGE, 0u, now);
@@ -817,7 +822,10 @@ void devupd_service(bool armed)
     }
     const unsigned dev = p.dev < DEV_N ? p.dev : 0u;
     if (busy && p.phase == DEVUPD_CONFIRM && s_seen_phase != DEVUPD_CONFIRM) {
-        ui_router_set_notice(ui_tr(k_dev[dev].ask));
+        /* The K518 has no button: its ask names the tap. */
+        const bool k518 = s_row_img[dev] == DEVIMG_DIAL_K518;
+        ui_router_set_notice(ui_tr(k518 ? TX_ALERT_DIAL_K518_ASK
+                                        : k_dev[dev].ask));
     }
     s_seen_phase = p.phase;
     if (upd_dev_take_cancel()) {
