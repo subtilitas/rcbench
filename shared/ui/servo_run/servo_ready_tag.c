@@ -17,10 +17,10 @@
 #include "prog_choice.h"
 #include "ui_text.h"
 
-/* Last: its layout macros have short names (W, H, PAD), which no header
+/* Last: its macros have short names (W, H, PAD), which no header
  * included after it may meet. */
-#include "servo_screen_core_int.h"
-#include "servo_run_int.h"
+#include "servo_ready_int.h"
+#include "servo_screen_layout_int.h"
 
 /* ------------------------------------------------------------- the tags */
 
