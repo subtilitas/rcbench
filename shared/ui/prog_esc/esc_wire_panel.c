@@ -59,7 +59,8 @@ static ewp_stage_t page_stage(void)
         }
         /* Not before the copy of this read is here: an edit would be lost to it. */
         if ((rd->flags & LINK_EW_F_HAVE_READ) != 0u
-            && (m->f.image.gen == 0u || m->f.image.reads != rd->reads)) {
+            && (m->f.image.gen == 0u || m->f.image.reads != rd->reads
+                || m->f.image.read_crc != rd->read_crc)) {
             return ESC_WIRE_RUNNING;
         }
         return ESC_WIRE_SESSION;

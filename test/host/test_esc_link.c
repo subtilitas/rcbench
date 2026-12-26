@@ -798,6 +798,41 @@ TEST_CASE(a_fetch_keeps_its_length_when_the_page_reports_another)
     CHECK(esc_link_phase(&g_l) != ESC_LINK_FETCHING);
 }
 
+/* A copy is named by its READS, its CRC and its LEN: with another LEN under the
+ * same two it is fetched again, and given up as one of its own. */
+TEST_CASE(a_copy_with_another_length_is_another_copy)
+{
+    esc_link_outcome_t o;
+    const esc_link_image_t *im = esc_link_image(&g_l);
+
+    up_am_rig();
+    link_up();
+    link_ready(2u);
+    CHECK_EQ(esc_link_read(&g_l, 5u), ESC_LINK_START_OK);
+    CHECK(link_wait(&o, 20000u));
+    link_run(300u);
+    const uint32_t gen = im->gen;
+
+    CHECK(gen != 0u);
+    CHECK_EQ(im->len, EW_MAP_LEN_AM);
+    /* The same copy is not fetched again. */
+    g_blocks = 0u;
+    link_run(500u);
+    CHECK_EQ(g_blocks, 0u);
+    /* Another LEN: its bytes do not have the CRC, so it is given up. */
+    g_len_over = 64u;
+    link_run(500u);
+    CHECK_EQ(g_blocks & 0xFu, 1u);
+    CHECK_EQ(im->gen, gen);
+    g_blocks = 0u;
+    link_run(500u);
+    CHECK_EQ(g_blocks, 0u);
+    /* The true LEN again: that is the copy held. */
+    g_len_over = 0u;
+    link_run(500u);
+    CHECK_EQ(memcmp(im->page, esc.am, EW_MAP_LEN_AM), 0);
+}
+
 /* A command frame lost, the read after the STOP lost as well: the STOP goes with
  * the command's SEQ and the page takes it.  The page took a SEQ once, so it never
  * saw the command, and the request ends as dropped, not as done. */
@@ -951,6 +986,7 @@ int main(void)
     RUN(a_stop_with_a_command_unanswered);
     RUN(the_copy_takes_the_page_blocks_and_stops_before_the_draft);
     RUN(a_fetch_keeps_its_length_when_the_page_reports_another);
+    RUN(a_copy_with_another_length_is_another_copy);
     RUN(a_stop_taken_in_place_of_a_lost_command_drops_the_request);
     RUN(a_free_read_ends_ours);
     RUN(the_readout_says_why_a_page_is_not_written);

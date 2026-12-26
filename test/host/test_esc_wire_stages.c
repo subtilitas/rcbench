@@ -163,6 +163,21 @@ TEST_CASE(a_stage_change_closes_an_editor_and_a_hold_page)
     CHECK_STR_EQ(esc_wire_panel_message(), TR(EW_MSG_SUPPLY));
 }
 
+/* The rows wait for the copy the page names, by its READS and its CRC: an edit
+ * on another copy would be lost to the one that comes. */
+TEST_CASE(the_rows_wait_for_the_copy_with_the_pages_crc)
+{
+    session_up(up_am_rig);
+    connected();
+    g_hand = true;
+    g_f.rd.read_crc ^= 1u;
+    bench_run(5u);
+    CHECK_EQ(esc_wire_panel_stage(), ESC_WIRE_RUNNING);
+    g_f.rd.read_crc ^= 1u;
+    bench_run(5u);
+    CHECK_EQ(esc_wire_panel_stage(), ESC_WIRE_SESSION);
+}
+
 TEST_CASE(a_stop_under_a_write_page_closes_it_and_its_hold_writes_nothing)
 {
     session_up(up_am_rig);
@@ -650,6 +665,7 @@ int main(void)
     RUN(a_voltage_too_close_to_the_source_says_so);
     RUN(back_names_an_action_that_acts_in_every_stage);
     RUN(a_stage_change_closes_an_editor_and_a_hold_page);
+    RUN(the_rows_wait_for_the_copy_with_the_pages_crc);
     RUN(a_stop_under_a_write_page_closes_it_and_its_hold_writes_nothing);
     RUN(a_lost_link_closes_the_page_and_says_the_link_is_gone);
     RUN(leave_on_an_erased_am32_says_it_stays_erased_and_closes);

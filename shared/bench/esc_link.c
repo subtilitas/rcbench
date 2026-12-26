@@ -39,6 +39,16 @@ _Static_assert(LINK_ED_NAME + 1u == LINK_ED_INFO
 /* --- the status ---------------------------------------------------------- */
 
 /**
+ * @brief The bytes a copy of @p len has: none for a length no page has.
+ * @param len LINK_EW_LEN
+ * @return the bytes, 0 to ESC_LINK_PAGE_MAX
+ */
+static uint16_t copy_len(uint16_t len)
+{
+    return len <= ESC_LINK_PAGE_MAX ? len : 0u;
+}
+
+/**
  * @brief A fetch of the read copy starts: its READS, CRC and LEN are taken
  *        from @p regs once, and every step of it uses them.
  * @param l    the module
@@ -174,16 +184,17 @@ static void absorb(esc_link_t *l, const uint16_t *regs)
         l->fetch_given_up = 0u;
         return;
     }
+    const bool other = l->fetch_reads != regs[LINK_EW_READS]
+                       || l->fetch_crc != regs[LINK_EW_READ_CRC]
+                       || l->fetch_len != regs[LINK_EW_LEN];
+
     if (state == (uint16_t)LINK_ESC_READY && !l->fetching
         && (l->image.gen == 0u || l->image.reads != regs[LINK_EW_READS]
-            || l->image.read_crc != regs[LINK_EW_READ_CRC])
-        && (!l->fetch_given_up || l->fetch_reads != regs[LINK_EW_READS]
-            || l->fetch_crc != regs[LINK_EW_READ_CRC])) {
+            || l->image.read_crc != regs[LINK_EW_READ_CRC]
+            || l->image.len != copy_len(regs[LINK_EW_LEN]))
+        && (!l->fetch_given_up || other)) {
         fetch_start(l, regs);
-    } else if (l->fetching
-               && (l->fetch_reads != regs[LINK_EW_READS]
-                   || l->fetch_crc != regs[LINK_EW_READ_CRC]
-                   || l->fetch_len != regs[LINK_EW_LEN])) {
+    } else if (l->fetching && other) {
         /* Another read copy under the fetch: the blocks taken so far belong
          * to no page.  From the first block again, or not at all. */
         if (state == (uint16_t)LINK_ESC_READY) {
@@ -644,7 +655,7 @@ static void fetch_took(esc_link_t *l, const uint16_t *regs)
         return;
     }
     /* The whole copy, as the page says it is. */
-    const uint16_t len = l->fetch_len <= ESC_LINK_PAGE_MAX ? l->fetch_len : 0u;
+    const uint16_t len = copy_len(l->fetch_len);
 
     im->name[sizeof(im->name) - 1u] = '\0';
     im->music[sizeof(im->music) - 1u] = '\0';
