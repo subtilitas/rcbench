@@ -18,6 +18,7 @@
  * - the_first_row_a_tap_mends_is_named_past_one_that_none_does
  * - a_line_that_says_running_repaints_over_the_same_rows
  * - what_is_on_reads_on_in_every_state
+ * - an_armed_bench_and_its_pulse_say_so_beside_a_reason
  * - every_reason_fits_behind_the_word_that_it_is_on
  *
  * SPDX-License-Identifier: MIT
@@ -442,6 +443,42 @@ TEST_CASE(what_is_on_reads_on_in_every_state)
     CHECK_STR_EQ(r.value, "--");
 }
 
+/* ARMED with a report on its way: ARM is red and still says ARMED, and the
+ * port's pulse, on now, stays a bolt whether PORT is met or red. */
+TEST_CASE(an_armed_bench_and_its_pulse_say_so_beside_a_reason)
+{
+    static const struct {
+        servo_fn_t fn;
+        int arm, pwm;
+    } k[] = {
+        { SERVO_FN_LIMRUN, LRR_ARM, LRR_PWM },
+        { SERVO_FN_RAUTO, RAR_ARM, RAR_PWM },
+        { SERVO_FN_TEST, TRR_ARM, -1 },
+    };
+    rdy_row_t r;
+    for (size_t i = 0; i < sizeof(k) / sizeof(k[0]); ++i) {
+        bench(k[i].fn, AGAINST_NONE, true);
+        servo_screen_test_logger_busy(true);
+        CHECK(ready_row(k[i].arm, &r));
+        CHECK_EQ(r.st, (uint8_t)RDY_BAD);
+        CHECK(r.why == ui_servo_str(SERVO_STR_START_BUSY));
+        CHECK_STR_EQ(r.value, "ARMED");
+        servo_screen_test_logger_busy(false);
+        CHECK(ready_row(k[i].arm, &r));
+        CHECK_EQ(r.st, (uint8_t)RDY_LIVE);
+        CHECK_STR_EQ(r.value, "ARMED");
+        for (int fed = 0; fed < 2 && k[i].pwm >= 0; ++fed) {
+            feed(fed != 0);                     /* PORT's reason */
+            CHECK(ready_row(0, &r));
+            CHECK_EQ(r.st == (uint8_t)RDY_BAD, fed != 0);
+            CHECK(ready_row(k[i].pwm, &r));
+            CHECK_EQ(r.st, (uint8_t)RDY_LIVE);
+            CHECK_STR_EQ(r.value, "ON");
+        }
+        feed(false);
+    }
+}
+
 /* A red row whose output is on: ON and the reason in 20 cells for every tag
  * the table has, or ON alone, never cut, and red throughout. */
 TEST_CASE(every_reason_fits_behind_the_word_that_it_is_on)
@@ -499,6 +536,7 @@ int main(void)
     RUN(the_first_row_a_tap_mends_is_named_past_one_that_none_does);
     RUN(a_line_that_says_running_repaints_over_the_same_rows);
     RUN(what_is_on_reads_on_in_every_state);
+    RUN(an_armed_bench_and_its_pulse_say_so_beside_a_reason);
     RUN(every_reason_fits_behind_the_word_that_it_is_on);
     return test_summary("servo_ready_line");
 }
