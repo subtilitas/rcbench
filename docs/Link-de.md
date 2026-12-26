@@ -200,204 +200,262 @@ eigenes IOmcu-Image an
 
 Für die Verbindung wird nur die Major verglichen. Unterschiedliche Minors
 verhindern weder den Link-Aufbau noch das Schalten auf ARMED. Das Panel liest
-die Minor des IOmcu beim Link-Aufbau und nutzt nur die dort verfügbaren Funktionen: die
-Pulsrate von SERVO ab 4.1, seinen Sweep ab 4.2, SUPPLY ab 4.3, RESUME des
-Sweeps ab 4.6, SENSE und SERVO_SENSE ab 4.7, TONE ab 4.8, den Ausgangsencoder von SENSE ab 4.9,
-BIND_CFG, BIND_OUT und BIND ab 4.10, SERVO_WIN, `RESETS` von SENSE und ein
-vorzeichenbehaftetes `CAP_HOLD_MA` ab 4.11, KST ab 4.12, PROG, die
-Programmierports der Servo-Programmier-Page (`KST`, 0x32), Flag-Bit 11 von SUPPLY und das Port-Bit von
-SERVO_SENSE ab 4.13. Ab 4.14 plant der Programmierport einen Schreibauftrag über mehrere
-Durchläufe und meldet die Ergebnisse 33 bis 35; das Panel schreibt dafür
-nichts anders. Die Operation LEAVE und das Schreibregister 28 dieser Page
-werden ab 4.15 gesendet. Ab 4.16 weist der IOmcu einen Slew über 3000
-und einen PWM-Endpunkt ab, der länger als sein Frame ist, und das Panel schreibt einem Programmierport
-seinen Bereich vor dem Schreiben, das den Puls des Ports einschaltet
-([Ein Puls nicht länger als sein Frame](#ein-puls-nicht-länger-als-sein-frame)). Ab 4.17 weist die TONE-Page einen belegten Pin mit
-BUSY statt BAD_VALUE ab, und das Panel bietet einen mit BUSY abgewiesenen
-Frame erneut an ([Ein belegter Pin am Phasenabgriff](#ein-belegter-pin-am-phasenabgriff)).
-Ab 4.18 nennt ARM des Panels die Rollen, die es auf ARMED schaltet
-([Ein Arm für eine Rolle](#ein-arm-für-eine-rolle)). Ab
-4.19 bestimmt die Pulsrate von SERVO nur die Rate des PWM-Ziels, und eine Änderung
-von TARGET setzt sie auf 0; das Panel zeigt die Rate dann als nicht
-gesendet, bis es sie wieder schreibt. Ab 4.20 liefert ARTWORK die Zeichnung
-der Platine mit einem Hash über sie in Register 7 und 8, und das Panel liest
-ARTWORK erst ab 4.20 ([Die Zeichnung der Platine](#die-zeichnung-der-platine)).
-Ab 4.21 zählt STATUS in Register 8 und 9 die Frames, die der IOmcu
-abgelehnt hat, und das Panel liest sie erst ab 4.21
-([Abgelehnte Frames](#abgelehnte-frames)). Ab 4.22 nehmen UPDATE_CTL und
-UPDATE_DATA ein neues IOmcu-Image über den Link an; ein älterer
-IOmcu lehnt beide mit BAD_PAGE ab, und das Panel sagt dann, dass ein
-Laden über USB (Universal Serial Bus) nötig ist
-([Firmware-Update über den Link](#firmware-update-über-den-link)).
-Ab 4.23 fährt HITEC (0x34) rohe Transaktionen der Hitec-Servoleitung auf
-einem Programmierport, und die KST-Page weist ENTER und ein REBOOT aus PWM
-mit BUSY ab, solange HITEC den Port hält; ein älterer IOmcu weist HITEC
-mit BAD_PAGE ab. Ab 4.24 nimmt HITEC den Empfangsmodus einer Leitung der
-D-Serie im Schreibregister 23; das Panel schreibt den Hitec-D-Empfang aus
-SETUP dorthin, und ein IOmcu mit 4.23 weist das Register mit READ_ONLY ab
-und empfängt mit dem Pull-up. Das Panel nutzt HITEC für die Transaktionen
-der Servoprogrammierung
-([Der Programmierport für Servos von Hitec](LinkHitec-de.md)). Ab 4.25
-richtet SENSE_MAP (0x35) bis zu 4 INA3221 mit einem Shunt und einem
-Beobachtungsziel je Kanal ein, und SENSE_WIN_A und SENSE_WIN_B (0x37, 0x38)
-tragen das letzte Fenster jedes Kanals; ein älterer IOmcu weist die drei mit
-BAD_PAGE ab. Das Panel dieses Builds schreibt SENSE_MAP aus SETUP > SENSORS
-und liest die Fenster-Pages für die bestückten Bausteine ([Die INA3221-Map und ihre Fenster](LinkSensors-de.md)).
-Ab 4.26 hat PROG 28 Register: die Register 24 bis 27 sind die FUNC jedes
-Ports, und der Build hat 4 Ports; das Panel liest 24 Register eines
-älteren IOmcu und bietet dessen Ports nur SERVO PWM an
-([Die Programmierports](#die-programmierports)). Ab 4.27 hält
-SENSE_LIMIT (0x36) eine Stromgrenze je Kanal und markiert jeden Kanal, dessen
-Fenster sie überschritten hat, was das Panel als Fehler behandelt
-([Sicherheit, Fehler](Safety-de.md#fehler)); ein älterer IOmcu weist die
-Page mit BAD_PAGE ab. Das Panel schreibt die Grenzen aus SETUP > SENSORS.
-Ab 4.28 nimmt die FUNC eines Ports auch DSHOT150, DSHOT300 und DSHOT600,
-und die FLAGS-Bits 12 bis 15 sagen, dass das DShot eines Ports seinen Pin
-hält; ein älterer IOmcu weist diese Werte mit BAD_VALUE ab, und das Panel
-bietet sie erst ab 4.28 an.
-Ab 4.29 hält HITEC die SUPPLY-Page vom OPEN, das einen Port nimmt, bis zum
-CLOSE, das ihn zurückgibt, so wie KST sie außerhalb von PWM hält; ein
-älterer IOmcu hält sie nur, solange ein POWER läuft. Das Panel liest das
-Flag-Bit 11 von SUPPLY in beiden Fällen und schreibt nichts anders
-([Die Versorgung, solange ein Port gehalten ist](LinkHitec-de.md#die-versorgung-solange-ein-port-gehalten-ist)).
-Ab 4.30 nimmt KST Bit 5 im Befehl eines REBOOT aus PROGRAMMING: nach dem
-Versorgungszyklus wartet der Port in LEAVING für die Zeit im
-Schreibregister 28, bevor PWM folgt. Ein älterer IOmcu weist das Bit mit
-BAD_VALUE ab; das Panel setzt es erst ab 4.30 und schickt einem älteren
-IOmcu den REBOOT ohne das Bit, dessen Zyklus in PWM endet
-([Die Wartezeit nach einem Versorgungszyklus](LinkKST-de.md#die-wartezeit-nach-einem-versorgungszyklus)).
-Ab 4.31 hält SUPPLY ein OFF, das das Panel schreibt, während ein
-Programmierport es hält, vom PD mini zurück, solange der Port in den
-Speicher des Servos schreibt, höchstens 10.000ms nach dem OFF, und weist
-danach das eigene ON des Ports ab, bis der Port loslässt; HITEC nimmt Bit 4
-im Kommando eines Schritts, weitere Schritte dieses Schreibens folgen. Ein
-älterer IOmcu schaltet den PD mini beim OFF aus und weist das Bit mit
-BAD_VALUE ab. Das Panel schaltet eine Versorgung, die ein Port hält, bei
-einem Fehler erst ab 4.31 aus und setzt das Bit erst ab 4.31
-([Sicherheit, Die Versorgung eines Programmierports](Safety-de.md#die-versorgung-eines-programmierports)).
-Ab 4.32 schaltet PROG_SUPPLY (0x39) die eigene Versorgung der
-Programmierports auf einem Board, das eine hat, GPIO 21 des
-rbmod-Carriers; ein älterer IOmcu lehnt die Page mit BAD_PAGE ab
-([Carrier, Versorgung](Carrier-de.md#versorgung)). Ab 4.33 nimmt
-SENSE_MAP die WATCH-Werte der eigenen Schienen eines Boards, 0x30
-Servoschiene A, 0x31 Servoschiene B und 0x32 die 5V der Programmierports,
-und hält auf dem rbmod-Carrier seinen INA3221 auf 0x40 mit seinen drei
-Kanälen darauf; ein älterer IOmcu lehnt eine Map mit ihnen mit BAD_VALUE ab
-([Carrier, Der Strommonitor](Carrier-de.md#der-strommonitor)). Ab
-4.34 lesen und schreiben ESC_WIRE (0x3A) und ESC_DATA (0x3B) die Einstellungen
-eines ESC über seinen Signaldraht, und der IOmcu meldet `LINK_CAP_PROGRAM`; ein
-älterer IOmcu lehnt beide mit BAD_PAGE ab ([Die Pages für
-ESC-Einstellungen](LinkEsc-de.md)). Ab 4.35 beantwortet der IOmcu die Op
-READ_HELD, den zweiten Teil eines Lesens von mehr als 16 Registern ([Lesen von
-höchstens 16 Registern](#lesen-von-höchstens-16-registern)); das Panel sendet
-sie keinem älteren IOmcu, der einen Frame mit einer unbekannten Op verwirft.
-Ab 4.36 nimmt der rbmod-Carrier FUNC SERVO PWM auf seinen Programmierports;
-ein älterer Carrier lehnt sie mit BAD_VALUE ab, und das Panel bietet ihm
-keine Wahl des Ports an. Ab 4.37 nimmt der IOmcu nummerierte Anfragen und
-beantwortet eine Wiederholung aus seiner Kopie ([Eine verlorene
-Antwort](#eine-verlorene-antwort)); das Panel nummeriert seine Anfragen nur
-an einen IOmcu ab 4.37, weil ein älterer einen nummerierten Frame abweist.
-Ab 4.38 hat BIND (0x30) Register 1, `WHY`: die Ursache des letzten
-abgelehnten Schreibens einer Zuordnung. Die BIND-Page eines älteren IOmcu
-hat 1 Register und lehnt ein Lesen von Register 1 mit BAD_RANGE ab; das
-Panel liest `WHY` nur von einem IOmcu ab 4.38 und zeigt sonst `ABGELEHNT`
-ohne Ursache. Ab 4.41 hat die Bank 16 Slots und 16 Kanäle: CHANNELS_HI,
-CHAN_CFG_HI und OUTPUTS_HI (0x3C bis 0x3E) tragen die Kanäle 9 bis 16 und
-die Slots 9 bis 16, BIND_CFG_HI und BIND_OUT_HI (0x3F, 0x40) bereiten sie
-vor, BIND-Register 2 `COMMIT_ALL` übernimmt alle vier vorbereiteten Pages,
-und WATCH von SENSE_MAP nennt die Ausgänge 9 bis 16 als 0x40 bis 0x47.
-Ein älterer IOmcu lehnt die fünf Pages mit BAD_PAGE und Register 2 mit
-BAD_RANGE ab; das Panel sendet sie nur an einen IOmcu ab 4.41
-([Slots und Kanäle 9 bis 16](#slots-und-kanäle-9-bis-16)). Ab 4.42
-programmieren YGE_PROG (0x44) und YGE_DATA (0x45) einen YGE-ESC über sein
-Telemetriekabel an einem Programmierport, und der IOmcu meldet
-`LINK_CAP_YGE`; ein älterer IOmcu lehnt beide mit BAD_PAGE ab
-([Programmierung für YGE-ESCs](LinkYge-de.md)). Ab 4.43 liefert das
-Logic-Analyser-Image, das `LINK_CAP_LA_IMAGE` meldet, LA_CTL (0x46) und
-LA_DATA (0x47): Sie steuern den Logic Analyser (LA) des Prüfstands und
-tragen seinen Capture. Die normalen Images und ein älterer IOmcu lehnen
-beide mit BAD_PAGE ab
-([Die Pages des Logic Analysers](#die-pages-des-logic-analysers)). Ab 4.44
-liefert Board 4 POWER (0x43) mit den Registern 6 bis 12, Sollwert und
-Bericht seines Schienen-Controllers; das Servo Modul liest sie von einem
-Board 4 ab 4.44 ([POWER auf Board 4](#power-auf-board-4)). Ab 4.45
-nehmen Board 3 und 4 die nur schreibbaren Register `PORT_SET` (13) und
-`PORT_CLR` (14) von POWER, die Bits von PORT_WANT in einem Schritt setzen
-und löschen; das Servo Modul nutzt sie bei einem IOmcu ab 4.45
-([Die Page POWER](#die-page-power)). Ab 4.46 liefert Board 4 PASS (0x41)
-und PASS_STAT (0x42) wie Board 3; das Servo Modul liest sie von einem
-Board 4 ab 4.46 ([Die Pages PASS und PASS_STAT](#die-pages-pass-und-pass_stat)).
-Ab 4.47 nimmt HITEC Dekoder 4 in `DECODE`: ein classic POWER oder LISTEN
-für 2 Bytes, das das erste beantwortet, nimmt beide `+` des
-classic-Einstiegs in einer Transaktion, und die Page prüft ihren Abstand.
-Ein älterer IOmcu weist den Dekoder mit RANGE ab; das Panel sendet ihn nur
-an einen IOmcu ab 4.47 und programmiert ein classic-Hitec-Servo nur dann
-an einem Port eines Servo Moduls
-([Der classic-Einstieg in einer Transaktion](LinkHitec-de.md#der-classic-einstieg-in-einer-transaktion)).
-Ab 4.48 nummeriert der rbmod-Carrier seine Programmierports und seine
-Ausgänge in der Positionsfolge ihrer Stecker: PROG-Port 0 ist J1 Position 1
-(GPIO 0; ab 4.61 bei V1 GPIO 15), Ausgangskanal 0 der niedrigste gebundene von J2 Positionen 1 bis
-4 (GPIO 5, 4, 2, 1); beim Start bringt er eine Zuordnung,
-Kanaleinstellungen und Messzuordnungen, die ein älteres Image gespeichert
-hat, in diese Reihenfolge. Ein Carrier mit 4.36 bis 4.47 nummeriert seine Ports
-GPIO 13, 14, 15, 0, und das Panel bietet ihm keine Wahl des Ports an
-([Carrier: Gespeicherte Portnummern](Carrier-de.md#gespeicherte-portnummern)).
-Ab 4.49 bedient Board 4 das nur lesbare `RAIL_MA` (15) von POWER, die
-Strombegrenzung des Wandlers, und `CRIT_MA` (16 bis 24), die kritische
-Grenze des INA3221 jedes Ports; das Servo Modul liest die ersten 16
-Register von POWER alle 10ms und `CRIT_MA` für ein Central, das danach
-fragt, von einem Board 4 ab 4.49 ([POWER auf Board 4](#power-auf-board-4)).
-Dasselbe Image startet die freien Kanäle von Board 4 in PASS-THROUGH
-([Die Pages PASS und PASS_STAT](#die-pages-pass-und-pass_stat)).
-Ab 4.50 hat IDENTITY 10 Register: Register 9 `FIRMWARE_RC` ist das N von
-`MAJOR.MINOR.PATCH-rcN` der Firmware, 1 bis 255, und 0 bei einem
-endgültigen Release. Das Panel liest es nach der Identity-Page von einem
-IOmcu seiner Major ab 4.50. Ein IOmcu vor 4.50 lehnt das Lesen von
-Register 9 mit BAD_RANGE ab; das Panel zählt den rc dann als unbekannt,
-zeigt die Version als `0.24.1-rc?` und bietet das IOmcu-Image seiner
-eigenen Version an.
-Ab 4.51 nehmen RX_CTL (0x48) und RX_DATA (0x49) den Bus eines Empfängers an
-einem Programmierport auf und tragen seine Bytes, und der IOmcu der Boards 1 und
-2 meldet `LINK_CAP_RECEIVER`; ein älterer IOmcu und die Boards 3 und 4 lehnen
-beide mit BAD_PAGE ab ([Empfängerbus an einem Programmierport](LinkRx-de.md)).
-Ab 4.52 kann ein OUTPUTS-Slot den Treiber 5 (S.BUS-Ausgang) haben, und
-SBUS_CTL (0x4A) hält die digitalen Kanäle seines Frames und seine Frame-Zähler;
-der IOmcu der Boards 1 und 2 meldet `LINK_CAP_SBUS_OUT` (Bit 11), und ein
-älterer IOmcu und die Boards 3 und 4 lehnen die Page mit BAD_PAGE und den
-Treiber mit BAD_VALUE ab ([S.BUS-Ausgang](#sbus-ausgang)).
-Ab 4.54 nimmt RX_CTL die Operation REFORMAT: die Leitung des gehaltenen Ports
-wechselt den Bus, und der Pin bleibt bei der Page ([Empfängerbus an einem Programmierport](LinkRx-de.md)); ein älterer IOmcu lehnt sie mit BAD_VALUE ab.
-Ab 4.55 decodiert RX_PASS (0x4B) S.BUS oder SUMD (ab 4.58 auch PPM, ab 4.60 auch CRSF) auf dem IOmcu und treibt PWM-Ausgänge
-aus den Kanälen des Empfängers; ein IOmcu vor 4.55 und die Boards 3 und 4 lehnen
-sie mit BAD_PAGE ab ([Bus-Empfänger auf den PWM-Ausgängen](LinkRx-de.md#bus-empfänger-auf-den-pwm-ausgängen-rx_pass)).
-Ab 4.56 erreicht die Skala von Zählwert zu Puls bei S.BUS ([Empfänger: Skala](Receivers-de.md#skala))
-den IOmcu: `RX_PASS` `ENABLE` Bit 1 bis 2 für das Decodieren und `SBUS_CTL`
-`FLAGS` Bit 2 bis 3 für den Ausgang. Ein IOmcu vor 4.56 lehnt ein Skalabit mit
-BAD_VALUE ab und arbeitet in der Skala FUTABA.
-Ab 4.57 nimmt RX_CTL den Bus 7, das PPM-Summensignal (Pulse-Position-Modulation):
-Die Leitung trägt die Flanken des Pins, je 2 Bytes ([Der PPM-Bus](LinkRx-de.md#der-ppm-bus-bus-7-ab-457)).
-Ein IOmcu vor 4.57 lehnt Bus 7 mit der Ablehnung `BUS` ab, und das Panel sendet
-ihm für diesen Bus weder OPEN noch REFORMAT.
-Ab 4.58 decodiert RX_PASS den Bus 7 und treibt die zugeordneten PWM-Ausgänge aus
-den Slots des Summensignals ([PPM auf den PWM-Ausgängen](LinkRx-de.md#ppm-auf-den-pwm-ausgängen-ab-458)).
-Ein IOmcu vor 4.58 lehnt `ENABLE` 1 auf Bus 7 mit BAD_VALUE ab, und das Panel
-fragt ihn nicht.
-Ab 4.59 nimmt RX_CTL Bit 8 von `BUS` mit SUMD und CRSF: der IOmcu decodiert die
-Frames der Leitung, und RX_FRAME (0x4E) und RX_FRAW (0x4F) halten den neuesten
-und die Zähler des Decoders. Der IOmcu der Boards 1 und 2 meldet
-`LINK_CAP_RX_FRAMES` (Bit 13). Ein IOmcu vor 4.59 lehnt das Bit mit der
-Ablehnung `BUS` und die Pages mit BAD_PAGE ab
-([Decodierte Frames](LinkRx-de.md#decodierte-frames-rx_frame-und-rx_fraw-ab-459)).
-Ab 4.60 decodiert RX_PASS CRSF, Bus 3, und treibt die zugeordneten PWM-Ausgänge aus
-seinen Kanälen ([CRSF auf den PWM-Ausgängen](LinkRx-de.md#crsf-auf-den-pwm-ausgängen-ab-460)).
-Ein IOmcu vor 4.60 lehnt `ENABLE` 1 darauf mit BAD_VALUE ab, und das Panel fragt ihn
-nicht.
-Ab 4.61 bedient der IOmcu des rbmod-Carriers (Board 2) [BOARD](#board) (0x50), die
-Version des Carriers, die den GPIO jedes Programmierports bestimmt. Ein IOmcu
-vor 4.61 und jedes andere Board lehnen die Page mit BAD_PAGE ab; das Panel
-fragt sie nicht und nimmt einen Carrier von 4.48 bis 4.60 als V2.
-Der IOmcu liest die Minor des Panels nicht. Ein älteres Panel schreibt
-keine Page, die es nicht kennt.
+die Minor des IOmcu beim Link-Aufbau und nutzt nur die dort verfügbaren Funktionen. Die Tabelle nennt
+jede Minor, die diese Seite beschreibt; die Liste darunter gibt die Einzelheiten. Die Minors 4.4, 4.5,
+4.39, 4.40 und 4.53 nennt diese Seite nicht.
+
+| Minor | Was sie bringt | Was ein älterer IOmcu tut |
+| --- | --- | --- |
+| 4.1 | Pulsrate von SERVO | das Panel nutzt sie nicht |
+| 4.2 | Sweep von SERVO | das Panel nutzt ihn nicht |
+| 4.3 | SUPPLY | das Panel nutzt sie nicht |
+| 4.6 | RESUME des Sweeps | das Panel nutzt es nicht |
+| 4.7 | SENSE (0x2B) und SERVO_SENSE (0x2C) | das Panel sendet an keine der beiden Pages; der IOmcu beantwortet beide mit BAD_PAGE |
+| 4.8 | TONE (0x2D) | der IOmcu beantwortet jedes Lesen und Schreiben mit BAD_PAGE; das Panel sendet nichts dorthin |
+| 4.9 | Ausgangsencoder von SENSE (ENABLE-Bit 2, Register 26 bis 31) | das Panel schreibt ENABLE-Bit 2 nicht und liest nur die Register 12 bis 25; mit freigegebenem Encoder meldet es `Dieser IOmcu kann den AS5600 noch nicht lesen. Aktualisiere ihn über UPDATES (ab 0.15.0).` |
+| 4.10 | BIND_CFG, BIND_OUT und BIND | das Panel nutzt sie nicht |
+| 4.11 | SERVO_WIN, `RESETS` von SENSE, ein vorzeichenbehaftetes `CAP_HOLD_MA` | `RESETS` liest 0; das Panel liest SERVO_WIN nicht |
+| 4.12 | KST | das Panel nutzt sie nicht |
+| 4.13 | PROG mit den Programmierports der KST-Page (0x32); Flag-Bit 11 von SUPPLY; Port-Bit von SERVO_SENSE | das Panel nutzt sie nicht |
+| 4.14 | Der Programmierport plant einen Schreibauftrag über mehrere Durchläufe und meldet die Ergebnisse 33 bis 35 | das Panel schreibt dafür nichts anders |
+| 4.15 | Operation LEAVE und Schreibregister 28 der KST-Page | das Panel sendet sie nicht |
+| 4.16 | Der IOmcu weist einen Slew über 3000 und einen PWM-Endpunkt ab, der länger als sein Frame ist; das Panel schreibt den Bereich eines Ports vor dem Schreiben, das den Puls einschaltet | nicht angegeben |
+| 4.17 | TONE weist einen belegten Pin mit BUSY ab | er weist mit BAD_VALUE ab |
+| 4.18 | ARM des Panels nennt die Rollen, die es auf ARMED schaltet | nicht angegeben |
+| 4.19 | Die Pulsrate von SERVO bestimmt nur die Rate des PWM-Ziels; eine Änderung von TARGET setzt sie auf 0 | nicht angegeben |
+| 4.20 | ARTWORK liefert die Zeichnung der Platine mit einem Hash in Register 7 und 8 | das Panel liest ARTWORK nicht |
+| 4.21 | STATUS zählt abgelehnte Frames in Register 8 und 9 | das Panel liest sie nicht |
+| 4.22 | UPDATE_CTL und UPDATE_DATA nehmen ein neues IOmcu-Image über den Link an | er lehnt beide mit BAD_PAGE ab; das Panel sagt, dass ein Laden über USB nötig ist |
+| 4.23 | HITEC (0x34): rohe Transaktionen der Hitec-Servoleitung; KST weist ENTER und ein REBOOT aus PWM mit BUSY ab, solange HITEC den Port hält | er weist HITEC mit BAD_PAGE ab |
+| 4.24 | HITEC nimmt den Empfangsmodus einer Leitung der D-Serie im Schreibregister 23 | ein IOmcu mit 4.23 weist das Register mit READ_ONLY ab und empfängt mit dem Pull-up |
+| 4.25 | SENSE_MAP (0x35), SENSE_WIN_A und SENSE_WIN_B (0x37, 0x38) | er weist die drei mit BAD_PAGE ab |
+| 4.26 | PROG hat 28 Register: Register 24 bis 27 sind die FUNC jedes Ports; der Build hat 4 Ports | das Panel liest 24 Register und bietet die Ports nur SERVO PWM an |
+| 4.27 | SENSE_LIMIT (0x36): eine Stromgrenze je Kanal; ein Kanal, dessen Fenster sie überschritten hat, wird markiert, und das Panel behandelt das als Fehler | er weist die Page mit BAD_PAGE ab |
+| 4.28 | Die FUNC eines Ports nimmt DSHOT150, DSHOT300 und DSHOT600; FLAGS-Bits 12 bis 15 | er weist diese Werte mit BAD_VALUE ab; das Panel bietet sie erst ab 4.28 an |
+| 4.29 | HITEC hält SUPPLY vom OPEN, das einen Port nimmt, bis zum CLOSE, das ihn zurückgibt | er hält SUPPLY nur, solange ein POWER läuft; das Panel liest Flag-Bit 11 in beiden Fällen |
+| 4.30 | KST nimmt Bit 5 des Kommandos eines REBOOT: nach dem Versorgungszyklus wartet der Port in LEAVING die Zeit aus Schreibregister 28 | er weist das Bit mit BAD_VALUE ab; das Panel sendet REBOOT ohne das Bit, und der Zyklus endet in PWM |
+| 4.31 | SUPPLY schiebt einen OFF des Panels auf, solange der Programmierport in den Speicher des Servos schreibt, höchstens 10000ms; HITEC nimmt Bit 4 des Kommandos eines Schritts | er schaltet den PD mini beim OFF aus und weist das Bit mit BAD_VALUE ab |
+| 4.32 | PROG_SUPPLY (0x39) schaltet die eigene Versorgung der Programmierports auf einem Board, das eine hat (rbmod-Carrier, GPIO 21) | er weist die Page mit BAD_PAGE ab |
+| 4.33 | SENSE_MAP nimmt WATCH-Werte 0x30, 0x31 und 0x32 der eigenen Schienen eines Boards; der rbmod-Carrier hält seinen INA3221 bei 0x40 | er weist eine Map mit ihnen mit BAD_VALUE ab |
+| 4.34 | ESC_WIRE (0x3A) und ESC_DATA (0x3B): die Einstellungen eines ESC über seine Signalleitung; `LINK_CAP_PROGRAM` | er weist beide mit BAD_PAGE ab |
+| 4.35 | Die Operation READ_HELD, der zweite Teil eines Lesens von mehr als 16 Registern | er verwirft einen Frame einer unbekannten Operation; das Panel sendet sie ihm nicht |
+| 4.36 | Der rbmod-Carrier nimmt FUNC SERVO PWM auf seinen Programmierports | der Carrier weist es mit BAD_VALUE ab; das Panel bietet ihm keine Portwahl an |
+| 4.37 | Nummerierte Anfragen; eine Wiederholung wird aus der Kopie des IOmcu beantwortet | er weist einen nummerierten Frame ab; das Panel nummeriert seine Anfragen an ihn nicht |
+| 4.38 | BIND-Register 1, `WHY`: die Ursache des letzten abgewiesenen Binding-Schreibens | BIND hat 1 Register und weist ein Lesen von Register 1 mit BAD_RANGE ab; das Panel zeigt `ABGELEHNT` ohne Ursache |
+| 4.41 | 16 Slots und 16 Kanäle: CHANNELS_HI, CHAN_CFG_HI, OUTPUTS_HI (0x3C bis 0x3E), BIND_CFG_HI, BIND_OUT_HI (0x3F, 0x40), BIND-Register 2 `COMMIT_ALL`, WATCH 0x40 bis 0x47 | er weist die fünf Pages mit BAD_PAGE und Register 2 mit BAD_RANGE ab; das Panel sendet sie erst ab 4.41 |
+| 4.42 | YGE_PROG (0x44) und YGE_DATA (0x45): ein YGE-ESC über seine Telemetrieleitung; `LINK_CAP_YGE` | er weist beide mit BAD_PAGE ab |
+| 4.43 | LA_CTL (0x46) und LA_DATA (0x47) im Logikanalysator-Image (`LINK_CAP_LA_IMAGE`) | die normalen Images und ein älterer IOmcu weisen beide mit BAD_PAGE ab |
+| 4.44 | Board 4 bedient POWER (0x43) Register 6 bis 12 | der Servoknoten liest sie nur von einem Board 4 ab 4.44 |
+| 4.45 | Boards 3 und 4 nehmen die nur schreibbaren `PORT_SET` (13) und `PORT_CLR` (14) von POWER | der Servoknoten nutzt sie nur ab 4.45 |
+| 4.46 | Board 4 bedient PASS (0x41) und PASS_STAT (0x42) | der Servoknoten liest sie nur von einem Board 4 ab 4.46 |
+| 4.47 | HITEC nimmt Decoder 4 in `DECODE` | er weist den Decoder mit RANGE ab; das Panel sendet ihn erst ab 4.47 und programmiert einen klassischen Hitec-Servo am Port eines Servoknotens erst dann |
+| 4.48 | Der rbmod-Carrier nummeriert Programmierports und Ausgänge in der Reihenfolge der Steckerpositionen | ein Carrier von 4.36 bis 4.47 nummeriert seine Ports GPIO 13, 14, 15, 0; das Panel bietet ihm keine Portwahl an |
+| 4.49 | Board 4 bedient die nur lesbaren `RAIL_MA` (15) und `CRIT_MA` (16 bis 24) von POWER; seine freien Kanäle starten in PASS-THROUGH | der Servoknoten liest sie nur von einem Board 4 ab 4.49 |
+| 4.50 | IDENTITY hat 10 Register; Register 9 `FIRMWARE_RC` ist die rc-Nummer der Firmware | er weist ein Lesen von Register 9 mit BAD_RANGE ab; das Panel zählt das rc als unbekannt, zeigt `0.24.1-rc?` und bietet das IOmcu-Image der eigenen Version an |
+| 4.51 | RX_CTL (0x48) und RX_DATA (0x49): der Bus eines Empfängers auf einem Programmierport; `LINK_CAP_RECEIVER` auf Board 1 und 2 | ein älterer IOmcu und Board 3 und 4 weisen beide mit BAD_PAGE ab |
+| 4.52 | Ein OUTPUTS-Slot kann den Treiber 5 (S.BUS out) haben; SBUS_CTL (0x4A); `LINK_CAP_SBUS_OUT` (Bit 11) auf Board 1 und 2 | ein älterer IOmcu und Board 3 und 4 weisen die Page mit BAD_PAGE und den Treiber mit BAD_VALUE ab |
+| 4.54 | RX_CTL nimmt die Operation REFORMAT | er weist sie mit BAD_VALUE ab |
+| 4.55 | RX_PASS (0x4B) dekodiert S.BUS oder SUMD und treibt PWM-Ausgänge | ein IOmcu vor 4.55 und Board 3 und 4 weisen sie mit BAD_PAGE ab |
+| 4.56 | Die S.BUS-Skala von Zählwert zu Puls erreicht den IOmcu: `RX_PASS` `ENABLE`-Bits 1 bis 2, `SBUS_CTL` `FLAGS`-Bits 2 bis 3 | er weist ein Skalenbit mit BAD_VALUE ab und arbeitet in der FUTABA-Skala |
+| 4.57 | RX_CTL nimmt Bus 7, das PPM-Summensignal | er weist Bus 7 mit der Ablehnung `BUS` ab; das Panel sendet dafür kein OPEN oder REFORMAT |
+| 4.58 | RX_PASS dekodiert Bus 7 und treibt die zugeordneten PWM-Ausgänge aus den Slots des Summensignals | er weist `ENABLE` 1 auf Bus 7 mit BAD_VALUE ab; das Panel fragt nicht |
+| 4.59 | RX_CTL nimmt Bit 8 von `BUS` mit SUMD und CRSF; RX_FRAME (0x4E) und RX_FRAW (0x4F); `LINK_CAP_RX_FRAMES` (Bit 13) auf Board 1 und 2 | er weist das Bit mit der Ablehnung `BUS` und die Pages mit BAD_PAGE ab |
+| 4.60 | RX_PASS dekodiert CRSF, Bus 3, und treibt die zugeordneten PWM-Ausgänge | er weist `ENABLE` 1 darauf mit BAD_VALUE ab; das Panel fragt nicht |
+| 4.61 | Der IOmcu des rbmod-Carriers (Board 2) bedient BOARD (0x50), die Version des Carriers, die den GPIO jedes Programmierports bestimmt | ein IOmcu vor 4.61 und jedes andere Board weisen die Page mit BAD_PAGE ab; das Panel nimmt einen Carrier von 4.48 bis 4.60 als V2 |
+
+#### Einzelheiten je Minor
+
+- Ab 4.1 nutzt das Panel die Pulsrate von SERVO.
+- Ab 4.2 nutzt das Panel den Sweep von SERVO.
+- Ab 4.3 nutzt das Panel SUPPLY.
+- Ab 4.6 nutzt das Panel RESUME des Sweeps.
+- Ab 4.7 nutzt das Panel SENSE und SERVO_SENSE.
+- Ab 4.8 nutzt das Panel TONE.
+- Ab 4.9 nutzt das Panel den Ausgangsencoder von SENSE.
+- Ab 4.10 nutzt das Panel BIND_CFG, BIND_OUT und BIND.
+- Ab 4.11 nutzt das Panel SERVO_WIN, `RESETS` von SENSE und ein vorzeichenbehaftetes
+  `CAP_HOLD_MA`.
+- Ab 4.12 nutzt das Panel KST.
+- Ab 4.13 nutzt das Panel PROG, die Programmierports der Servo-Programmier-Page (`KST`,
+  0x32), Flag-Bit 11 von SUPPLY und das Port-Bit von SERVO_SENSE.
+- Ab 4.14 plant der Programmierport einen Schreibauftrag über mehrere Durchläufe und meldet
+  die Ergebnisse 33 bis 35; das Panel schreibt dafür nichts anders.
+- Die Operation LEAVE und das Schreibregister 28 dieser Page werden ab 4.15 gesendet.
+- Ab 4.16 weist der IOmcu einen Slew über 3000 und einen PWM-Endpunkt ab, der länger als
+  sein Frame ist, und das Panel schreibt einem Programmierport seinen Bereich vor dem
+  Schreiben, das den Puls des Ports einschaltet ([Ein Puls nicht länger als sein
+  Frame](#ein-puls-nicht-länger-als-sein-frame)).
+- Ab 4.17 weist die TONE-Page einen belegten Pin mit BUSY statt BAD_VALUE ab, und das Panel
+  bietet einen mit BUSY abgewiesenen Frame erneut an ([Ein belegter Pin am
+  Phasenabgriff](#ein-belegter-pin-am-phasenabgriff)).
+- Ab 4.18 nennt ARM des Panels die Rollen, die es auf ARMED schaltet ([Ein Arm für eine
+  Rolle](#ein-arm-für-eine-rolle)).
+- Ab 4.19 bestimmt die Pulsrate von SERVO nur die Rate des PWM-Ziels, und eine Änderung von
+  TARGET setzt sie auf 0; das Panel zeigt die Rate dann als nicht gesendet, bis es sie
+  wieder schreibt.
+- Ab 4.20 liefert ARTWORK die Zeichnung der Platine mit einem Hash über sie in Register 7
+  und 8, und das Panel liest ARTWORK erst ab 4.20 ([Die Zeichnung der
+  Platine](#die-zeichnung-der-platine)).
+- Ab 4.21 zählt STATUS in Register 8 und 9 die Frames, die der IOmcu abgelehnt hat, und das
+  Panel liest sie erst ab 4.21 ([Abgelehnte Frames](#abgelehnte-frames)).
+- Ab 4.22 nehmen UPDATE_CTL und UPDATE_DATA ein neues IOmcu-Image über den Link an; ein
+  älterer IOmcu lehnt beide mit BAD_PAGE ab, und das Panel sagt dann, dass ein Laden über
+  USB (Universal Serial Bus) nötig ist ([Firmware-Update über den
+  Link](#firmware-update-über-den-link)).
+- Ab 4.23 fährt HITEC (0x34) rohe Transaktionen der Hitec-Servoleitung auf einem
+  Programmierport, und die KST-Page weist ENTER und ein REBOOT aus PWM mit BUSY ab, solange
+  HITEC den Port hält; ein älterer IOmcu weist HITEC mit BAD_PAGE ab.
+- Ab 4.24 nimmt HITEC den Empfangsmodus einer Leitung der D-Serie im Schreibregister 23; das
+  Panel schreibt den Hitec-D-Empfang aus SETUP dorthin, und ein IOmcu mit 4.23 weist das
+  Register mit READ_ONLY ab und empfängt mit dem Pull-up. Das Panel nutzt HITEC für die
+  Transaktionen der Servoprogrammierung ([Der Programmierport für Servos von
+  Hitec](LinkHitec-de.md)).
+- Ab 4.25 richtet SENSE_MAP (0x35) bis zu 4 INA3221 mit einem Shunt und einem
+  Beobachtungsziel je Kanal ein, und SENSE_WIN_A und SENSE_WIN_B (0x37, 0x38) tragen das
+  letzte Fenster jedes Kanals; ein älterer IOmcu weist die drei mit BAD_PAGE ab. Das Panel
+  dieses Builds schreibt SENSE_MAP aus SETUP > SENSORS und liest die Fenster-Pages für die
+  bestückten Bausteine ([Die INA3221-Map und ihre Fenster](LinkSensors-de.md)).
+- Ab 4.26 hat PROG 28 Register: die Register 24 bis 27 sind die FUNC jedes Ports, und der
+  Build hat 4 Ports; das Panel liest 24 Register eines älteren IOmcu und bietet dessen Ports
+  nur SERVO PWM an ([Die Programmierports](#die-programmierports)).
+- Ab 4.27 hält SENSE_LIMIT (0x36) eine Stromgrenze je Kanal und markiert jeden Kanal, dessen
+  Fenster sie überschritten hat, was das Panel als Fehler behandelt ([Sicherheit,
+  Fehler](Safety-de.md#fehler)); ein älterer IOmcu weist die Page mit BAD_PAGE ab. Das Panel
+  schreibt die Grenzen aus SETUP > SENSORS.
+- Ab 4.28 nimmt die FUNC eines Ports auch DSHOT150, DSHOT300 und DSHOT600, und die
+  FLAGS-Bits 12 bis 15 sagen, dass das DShot eines Ports seinen Pin hält; ein älterer IOmcu
+  weist diese Werte mit BAD_VALUE ab, und das Panel bietet sie erst ab 4.28 an.
+- Ab 4.29 hält HITEC die SUPPLY-Page vom OPEN, das einen Port nimmt, bis zum CLOSE, das ihn
+  zurückgibt, so wie KST sie außerhalb von PWM hält; ein älterer IOmcu hält sie nur, solange
+  ein POWER läuft. Das Panel liest das Flag-Bit 11 von SUPPLY in beiden Fällen und schreibt
+  nichts anders ([Die Versorgung, solange ein Port gehalten
+  ist](LinkHitec-de.md#die-versorgung-solange-ein-port-gehalten-ist)).
+- Ab 4.30 nimmt KST Bit 5 im Befehl eines REBOOT aus PROGRAMMING: nach dem Versorgungszyklus
+  wartet der Port in LEAVING für die Zeit im Schreibregister 28, bevor PWM folgt. Ein
+  älterer IOmcu weist das Bit mit BAD_VALUE ab; das Panel setzt es erst ab 4.30 und schickt
+  einem älteren IOmcu den REBOOT ohne das Bit, dessen Zyklus in PWM endet ([Die Wartezeit
+  nach einem Versorgungszyklus](LinkKST-de.md#die-wartezeit-nach-einem-versorgungszyklus)).
+- Ab 4.31 hält SUPPLY ein OFF, das das Panel schreibt, während ein Programmierport es hält,
+  vom PD mini zurück, solange der Port in den Speicher des Servos schreibt, höchstens
+  10.000ms nach dem OFF, und weist danach das eigene ON des Ports ab, bis der Port loslässt;
+  HITEC nimmt Bit 4 im Kommando eines Schritts, weitere Schritte dieses Schreibens folgen.
+  Ein älterer IOmcu schaltet den PD mini beim OFF aus und weist das Bit mit BAD_VALUE ab.
+  Das Panel schaltet eine Versorgung, die ein Port hält, bei einem Fehler erst ab 4.31 aus
+  und setzt das Bit erst ab 4.31 ([Sicherheit, Die Versorgung eines
+  Programmierports](Safety-de.md#die-versorgung-eines-programmierports)).
+- Ab 4.32 schaltet PROG_SUPPLY (0x39) die eigene Versorgung der Programmierports auf einem
+  Board, das eine hat, GPIO 21 des rbmod-Carriers; ein älterer IOmcu lehnt die Page mit
+  BAD_PAGE ab ([Carrier, Versorgung](Carrier-de.md#versorgung)).
+- Ab 4.33 nimmt SENSE_MAP die WATCH-Werte der eigenen Schienen eines Boards, 0x30
+  Servoschiene A, 0x31 Servoschiene B und 0x32 die 5V der Programmierports, und hält auf dem
+  rbmod-Carrier seinen INA3221 auf 0x40 mit seinen drei Kanälen darauf; ein älterer IOmcu
+  lehnt eine Map mit ihnen mit BAD_VALUE ab ([Carrier, Der
+  Strommonitor](Carrier-de.md#der-strommonitor)).
+- Ab 4.34 lesen und schreiben ESC_WIRE (0x3A) und ESC_DATA (0x3B) die Einstellungen eines
+  ESC über seinen Signaldraht, und der IOmcu meldet `LINK_CAP_PROGRAM`; ein älterer IOmcu
+  lehnt beide mit BAD_PAGE ab ([Die Pages für ESC-Einstellungen](LinkEsc-de.md)).
+- Ab 4.35 beantwortet der IOmcu die Op READ_HELD, den zweiten Teil eines Lesens von mehr als
+  16 Registern ([Lesen von höchstens 16 Registern](#lesen-von-höchstens-16-registern)); das
+  Panel sendet sie keinem älteren IOmcu, der einen Frame mit einer unbekannten Op verwirft.
+- Ab 4.36 nimmt der rbmod-Carrier FUNC SERVO PWM auf seinen Programmierports; ein älterer
+  Carrier lehnt sie mit BAD_VALUE ab, und das Panel bietet ihm keine Wahl des Ports an.
+- Ab 4.37 nimmt der IOmcu nummerierte Anfragen und beantwortet eine Wiederholung aus seiner
+  Kopie ([Eine verlorene Antwort](#eine-verlorene-antwort)); das Panel nummeriert seine
+  Anfragen nur an einen IOmcu ab 4.37, weil ein älterer einen nummerierten Frame abweist.
+- Ab 4.38 hat BIND (0x30) Register 1, `WHY`: die Ursache des letzten abgelehnten Schreibens
+  einer Zuordnung. Die BIND-Page eines älteren IOmcu hat 1 Register und lehnt ein Lesen von
+  Register 1 mit BAD_RANGE ab; das Panel liest `WHY` nur von einem IOmcu ab 4.38 und zeigt
+  sonst `ABGELEHNT` ohne Ursache.
+- Ab 4.41 hat die Bank 16 Slots und 16 Kanäle: CHANNELS_HI, CHAN_CFG_HI und OUTPUTS_HI (0x3C
+  bis 0x3E) tragen die Kanäle 9 bis 16 und die Slots 9 bis 16, BIND_CFG_HI und BIND_OUT_HI
+  (0x3F, 0x40) bereiten sie vor, BIND-Register 2 `COMMIT_ALL` übernimmt alle vier
+  vorbereiteten Pages, und WATCH von SENSE_MAP nennt die Ausgänge 9 bis 16 als 0x40 bis
+  0x47. Ein älterer IOmcu lehnt die fünf Pages mit BAD_PAGE und Register 2 mit BAD_RANGE ab;
+  das Panel sendet sie nur an einen IOmcu ab 4.41 ([Slots und Kanäle 9 bis
+  16](#slots-und-kanäle-9-bis-16)).
+- Ab 4.42 programmieren YGE_PROG (0x44) und YGE_DATA (0x45) einen YGE-ESC über sein
+  Telemetriekabel an einem Programmierport, und der IOmcu meldet `LINK_CAP_YGE`; ein älterer
+  IOmcu lehnt beide mit BAD_PAGE ab ([Programmierung für YGE-ESCs](LinkYge-de.md)).
+- Ab 4.43 liefert das Logic-Analyser-Image, das `LINK_CAP_LA_IMAGE` meldet, LA_CTL (0x46)
+  und LA_DATA (0x47): Sie steuern den Logic Analyser (LA) des Prüfstands und tragen seinen
+  Capture. Die normalen Images und ein älterer IOmcu lehnen beide mit BAD_PAGE ab ([Die
+  Pages des Logic Analysers](#die-pages-des-logic-analysers)).
+- Ab 4.44 liefert Board 4 POWER (0x43) mit den Registern 6 bis 12, Sollwert und Bericht
+  seines Schienen-Controllers; das Servo Modul liest sie von einem Board 4 ab 4.44 ([POWER
+  auf Board 4](#power-auf-board-4)).
+- Ab 4.45 nehmen Board 3 und 4 die nur schreibbaren Register `PORT_SET` (13) und `PORT_CLR`
+  (14) von POWER, die Bits von PORT_WANT in einem Schritt setzen und löschen; das Servo
+  Modul nutzt sie bei einem IOmcu ab 4.45 ([Die Page POWER](#die-page-power)).
+- Ab 4.46 liefert Board 4 PASS (0x41) und PASS_STAT (0x42) wie Board 3; das Servo Modul
+  liest sie von einem Board 4 ab 4.46 ([Die Pages PASS und
+  PASS_STAT](#die-pages-pass-und-pass_stat)).
+- Ab 4.47 nimmt HITEC Dekoder 4 in `DECODE`: ein classic POWER oder LISTEN für 2 Bytes, das
+  das erste beantwortet, nimmt beide `+` des classic-Einstiegs in einer Transaktion, und die
+  Page prüft ihren Abstand. Ein älterer IOmcu weist den Dekoder mit RANGE ab; das Panel
+  sendet ihn nur an einen IOmcu ab 4.47 und programmiert ein classic-Hitec-Servo nur dann an
+  einem Port eines Servo Moduls ([Der classic-Einstieg in einer
+  Transaktion](LinkHitec-de.md#der-classic-einstieg-in-einer-transaktion)).
+- Ab 4.48 nummeriert der rbmod-Carrier seine Programmierports und seine Ausgänge in der
+  Positionsfolge ihrer Stecker: PROG-Port 0 ist J1 Position 1 (GPIO 0; ab 4.61 bei V1 GPIO
+  15), Ausgangskanal 0 der niedrigste gebundene von J2 Positionen 1 bis 4 (GPIO 5, 4, 2, 1);
+  beim Start bringt er eine Zuordnung, Kanaleinstellungen und Messzuordnungen, die ein
+  älteres Image gespeichert hat, in diese Reihenfolge. Ein Carrier mit 4.36 bis 4.47
+  nummeriert seine Ports GPIO 13, 14, 15, 0, und das Panel bietet ihm keine Wahl des Ports
+  an ([Carrier: Gespeicherte Portnummern](Carrier-de.md#gespeicherte-portnummern)).
+- Ab 4.49 bedient Board 4 das nur lesbare `RAIL_MA` (15) von POWER, die Strombegrenzung des
+  Wandlers, und `CRIT_MA` (16 bis 24), die kritische Grenze des INA3221 jedes Ports; das
+  Servo Modul liest die ersten 16 Register von POWER alle 10ms und `CRIT_MA` für ein
+  Central, das danach fragt, von einem Board 4 ab 4.49 ([POWER auf Board
+  4](#power-auf-board-4)). Dasselbe Image startet die freien Kanäle von Board 4 in
+  PASS-THROUGH ([Die Pages PASS und PASS_STAT](#die-pages-pass-und-pass_stat)).
+- Ab 4.50 hat IDENTITY 10 Register: Register 9 `FIRMWARE_RC` ist das N von
+  `MAJOR.MINOR.PATCH-rcN` der Firmware, 1 bis 255, und 0 bei einem endgültigen Release. Das
+  Panel liest es nach der Identity-Page von einem IOmcu seiner Major ab 4.50. Ein IOmcu vor
+  4.50 lehnt das Lesen von Register 9 mit BAD_RANGE ab; das Panel zählt den rc dann als
+  unbekannt, zeigt die Version als `0.24.1-rc?` und bietet das IOmcu-Image seiner eigenen
+  Version an.
+- Ab 4.51 nehmen RX_CTL (0x48) und RX_DATA (0x49) den Bus eines Empfängers an einem
+  Programmierport auf und tragen seine Bytes, und der IOmcu der Boards 1 und 2 meldet
+  `LINK_CAP_RECEIVER`; ein älterer IOmcu und die Boards 3 und 4 lehnen beide mit BAD_PAGE ab
+  ([Empfängerbus an einem Programmierport](LinkRx-de.md)).
+- Ab 4.52 kann ein OUTPUTS-Slot den Treiber 5 (S.BUS-Ausgang) haben, und SBUS_CTL (0x4A)
+  hält die digitalen Kanäle seines Frames und seine Frame-Zähler; der IOmcu der Boards 1 und
+  2 meldet `LINK_CAP_SBUS_OUT` (Bit 11), und ein älterer IOmcu und die Boards 3 und 4 lehnen
+  die Page mit BAD_PAGE und den Treiber mit BAD_VALUE ab ([S.BUS-Ausgang](#sbus-ausgang)).
+- Ab 4.54 nimmt RX_CTL die Operation REFORMAT: die Leitung des gehaltenen Ports wechselt den
+  Bus, und der Pin bleibt bei der Page ([Empfängerbus an einem
+  Programmierport](LinkRx-de.md)); ein älterer IOmcu lehnt sie mit BAD_VALUE ab.
+- Ab 4.55 decodiert RX_PASS (0x4B) S.BUS oder SUMD (ab 4.58 auch PPM, ab 4.60 auch CRSF) auf
+  dem IOmcu und treibt PWM-Ausgänge aus den Kanälen des Empfängers; ein IOmcu vor 4.55 und
+  die Boards 3 und 4 lehnen sie mit BAD_PAGE ab ([Bus-Empfänger auf den
+  PWM-Ausgängen](LinkRx-de.md#bus-empfänger-auf-den-pwm-ausgängen-rx_pass)).
+- Ab 4.56 erreicht die Skala von Zählwert zu Puls bei S.BUS ([Empfänger:
+  Skala](Receivers-de.md#skala)) den IOmcu: `RX_PASS` `ENABLE` Bit 1 bis 2 für das
+  Decodieren und `SBUS_CTL` `FLAGS` Bit 2 bis 3 für den Ausgang. Ein IOmcu vor 4.56 lehnt
+  ein Skalabit mit BAD_VALUE ab und arbeitet in der Skala FUTABA.
+- Ab 4.57 nimmt RX_CTL den Bus 7, das PPM-Summensignal (Pulse-Position-Modulation): Die
+  Leitung trägt die Flanken des Pins, je 2 Bytes ([Der
+  PPM-Bus](LinkRx-de.md#der-ppm-bus-bus-7-ab-457)). Ein IOmcu vor 4.57 lehnt Bus 7 mit der
+  Ablehnung `BUS` ab, und das Panel sendet ihm für diesen Bus weder OPEN noch REFORMAT.
+- Ab 4.58 decodiert RX_PASS den Bus 7 und treibt die zugeordneten PWM-Ausgänge aus den Slots
+  des Summensignals ([PPM auf den
+  PWM-Ausgängen](LinkRx-de.md#ppm-auf-den-pwm-ausgängen-ab-458)). Ein IOmcu vor 4.58 lehnt
+  `ENABLE` 1 auf Bus 7 mit BAD_VALUE ab, und das Panel fragt ihn nicht.
+- Ab 4.59 nimmt RX_CTL Bit 8 von `BUS` mit SUMD und CRSF: der IOmcu decodiert die Frames der
+  Leitung, und RX_FRAME (0x4E) und RX_FRAW (0x4F) halten den neuesten und die Zähler des
+  Decoders. Der IOmcu der Boards 1 und 2 meldet `LINK_CAP_RX_FRAMES` (Bit 13). Ein IOmcu vor
+  4.59 lehnt das Bit mit der Ablehnung `BUS` und die Pages mit BAD_PAGE ab ([Decodierte
+  Frames](LinkRx-de.md#decodierte-frames-rx_frame-und-rx_fraw-ab-459)).
+- Ab 4.60 decodiert RX_PASS CRSF, Bus 3, und treibt die zugeordneten PWM-Ausgänge aus seinen
+  Kanälen ([CRSF auf den PWM-Ausgängen](LinkRx-de.md#crsf-auf-den-pwm-ausgängen-ab-460)).
+  Ein IOmcu vor 4.60 lehnt `ENABLE` 1 darauf mit BAD_VALUE ab, und das Panel fragt ihn
+  nicht.
+- Ab 4.61 bedient der IOmcu des rbmod-Carriers (Board 2) [BOARD](#board) (0x50), die Version
+  des Carriers, die den GPIO jedes Programmierports bestimmt. Ein IOmcu vor 4.61 und jedes
+  andere Board lehnen die Page mit BAD_PAGE ab; das Panel fragt sie nicht und nimmt einen
+  Carrier von 4.48 bis 4.60 als V2.
+
+Der IOmcu liest die Minor des Panels nicht. Ein älteres Panel schreibt keine Page, die es nicht kennt.
 
 | Panel | IOmcu | Link und Schalten auf ARMED | SENSE (0x2B) und SERVO_SENSE (0x2C) |
 | --- | --- | --- | --- |
