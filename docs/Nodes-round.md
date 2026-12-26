@@ -41,33 +41,27 @@ zone. The round glass keeps the panel's tile hub for SETUP.
 
 ## Wiring in the POWER role
 
-The node reads the current in the battery lead of the ESC. A 5V buck converter
-on the pack feeds the node, and the node feeds the INA228 board from J7. No header
-of the board carries 5V: J7 and J9 have 3.3V only, so the 5V goes in at the USB-C
-socket.
+The node reads the current in the battery lead of the ESC. It runs from its own
+one-cell LiPo on J1 and feeds the INA228 board from J7. Four wires go to that board.
 
 | From | To | Note |
 | --- | --- | --- |
-| pack plus and minus, at its connector, before the shunt | buck converter in | for example the MATEK mBEC12S, 6 to 60V in, 5V out as delivered; its own current is not measured |
-| buck 5V | USB-C VBUS of the node | through a USB-C pigtail |
-| buck GND | USB-C GND of the node | the pack's negative |
+| J7 pin 1 (SCL, IO10) | SCL | the board pulls SDA and SCL to 3.3V with 10kΩ |
+| J7 pin 2 (SDA, IO11) | SDA | |
 | J7 pin 3 (3.3V) | supply of the INA228 board | the INA228 takes 2.7 to 5.5V |
 | J7 pin 4 (GND) | GND of the INA228 board | |
-| J7 pin 2 (SDA, IO11) | SDA | the board pulls SDA and SCL to 3.3V with 10kΩ |
-| J7 pin 1 (SCL, IO10) | SCL | |
+| GND of the INA228 board | the pack's negative | the INA228 measures the pack's voltage against it |
 
 Pin 1 of J7 is the end nearest the USB-C socket, pin 4 the end toward the RST key; the
 board has no mark for it. The maker of the MATEK I2C-INA-BM states 4 to 9V at its 5V
-pad; its reading on 3.3V is not measured. The shunt goes into the plus lead only, between the pack and the ESC.
+pad; its reading on 3.3V is not measured. The shunt goes into the plus lead only,
+between the pack and the ESC.
 
-The cell on J1 is optional in this role. With 5V on the USB-C socket the board
-starts by itself, runs from it and charges a connected cell at 0.5A. Without a cell the node is
-off when the pack is off.
-
-Before a computer goes on the USB-C socket, take the pack off and the pigtail
-out: the pack's negative is the node's GND ([The ground
-rule](Nodes.md#the-ground-rule)). Before the first connect, check the MATEK's
-pull-up rail as for the power node ([Wiring](Nodes.md#wiring)).
+The USB-C socket charges the cell at 0.5A. Take the pack off before a cable goes in:
+the pack's negative is the node's GND, and the cable joins it to the ground of the
+computer or charger ([The ground rule](Nodes.md#the-ground-rule)). Before the first
+connect, check the INA228 board's pull-up rail as for the power node
+([Wiring](Nodes.md#wiring)).
 
 ## The glass
 

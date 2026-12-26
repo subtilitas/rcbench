@@ -43,33 +43,27 @@ Kachel-Hub des Panels für SETUP.
 
 ## Verdrahtung in der Rolle POWER
 
-Das Modul misst den Strom in der Akkuleitung des ESC. Ein 5V-Abwärtswandler am
-Akku versorgt das Modul, und das Modul versorgt die INA228-Platine über J7. Keine
-Stiftleiste des Boards führt 5V: J7 und J9 haben nur 3,3V, die 5V gehen also in die
-USB-C-Buchse.
+Das Modul misst den Strom in der Akkuleitung des ESC. Es läuft aus seiner eigenen
+LiPo-Zelle an J1 und versorgt die INA228-Platine über J7. Vier Leitungen gehen zu ihr.
 
 | Von | Nach | Hinweis |
 | --- | --- | --- |
-| Akku plus und minus, an seinem Stecker, vor dem Shunt | Eingang des Wandlers | zum Beispiel der MATEK mBEC12S, 6 bis 60V Eingang, 5V Ausgang ab Werk; sein eigener Strom wird nicht gemessen |
-| Wandler 5V | USB-C VBUS des Moduls | über ein USB-C-Kabelende mit Stecker |
-| Wandler GND | USB-C GND des Moduls | der Minuspol des Akkus |
+| J7 Pin 1 (SCL, IO10) | SCL | das Board zieht SDA und SCL mit 10kΩ auf 3,3V |
+| J7 Pin 2 (SDA, IO11) | SDA | |
 | J7 Pin 3 (3,3V) | Versorgung der INA228-Platine | der INA228 nimmt 2,7 bis 5,5V |
 | J7 Pin 4 (GND) | GND der INA228-Platine | |
-| J7 Pin 2 (SDA, IO11) | SDA | das Board zieht SDA und SCL mit 10kΩ auf 3,3V |
-| J7 Pin 1 (SCL, IO10) | SCL | |
+| GND der INA228-Platine | Minuspol des Akkus | der INA228 misst die Akkuspannung dagegen |
 
 Pin 1 von J7 ist das Ende an der USB-C-Buchse, Pin 4 das Ende zur Taste RST; das
 Board hat dafür keine Markierung. Der Hersteller der MATEK I2C-INA-BM nennt 4 bis 9V an
-ihrem 5V-Pad; ihr Messwert an 3,3V ist nicht gemessen. Der Shunt sitzt nur in der Plusleitung, zwischen Akku und ESC.
+ihrem 5V-Pad; ihr Messwert an 3,3V ist nicht gemessen. Der Shunt sitzt nur in der
+Plusleitung, zwischen Akku und ESC.
 
-Die Zelle an J1 ist in dieser Rolle nicht nötig. Mit 5V an der USB-C-Buchse läuft
-das Board von selbst an und davon weiter, und es lädt eine angeschlossene Zelle mit 0,5A. Ohne Zelle ist das
-Modul aus, wenn der Akku ab ist.
-
-Bevor ein Rechner an die USB-C-Buchse kommt, den Akku und das Kabelende
-abziehen: Der Minuspol des Akkus ist GND des Moduls ([Die
-Masseregel](Nodes-de.md#die-masseregel)). Vor dem ersten Anschließen die Pull-up-Schiene der
-MATEK prüfen wie beim Leistungsmodul ([Verdrahtung](Nodes-de.md#verdrahtung)).
+Die USB-C-Buchse lädt die Zelle mit 0,5A. Den Akku abziehen, bevor ein Kabel hineinkommt:
+Der Minuspol des Akkus ist GND des Moduls, und das Kabel verbindet ihn mit der Masse des
+Rechners oder Ladegeräts ([Die Masseregel](Nodes-de.md#die-masseregel)). Vor dem ersten
+Anschließen die Pull-up-Schiene der INA228-Platine prüfen wie beim Leistungsmodul
+([Verdrahtung](Nodes-de.md#verdrahtung)).
 
 ## Das Glas
 
