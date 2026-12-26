@@ -5538,6 +5538,9 @@ UI_TEXT(PB_CENTERING, 0,
 UI_TEXT(PB_FULL_SPEED, 0,
     "HANDS OFF: each servo moves at its own full speed.",
     "HÄNDE WEG: Jedes Servo fährt so schnell es kann.")
+UI_TEXT(PB_FULL_SPEED_ONE, 0,
+    "HANDS OFF: the servo moves at its own full speed.",
+    "HÄNDE WEG: Das Servo fährt so schnell es kann.")
 UI_TEXT(PB_LOOK, 0,
     "LOOK AT THIS SERVO",
     "SIEH DIR DIESES SERVO AN")

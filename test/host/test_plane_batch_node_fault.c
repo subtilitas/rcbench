@@ -418,7 +418,7 @@ TEST_CASE(an_owed_port_reads_the_same_in_every_frame)
 {
     uint8_t note[SNP_NOTE_MAX];
     snp_note_t o;
-    bn_up(1u, 60u, RCNODE_SSRC_BENCH);
+    bn_up(2u, 60u, RCNODE_SSRC_BENCH);
     memset(&o, 0, sizeof(o));
     o.k = 4u;
     o.src = RCNODE_SSRC_OFF;

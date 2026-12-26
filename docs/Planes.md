@@ -350,7 +350,9 @@ runs starts from there. PORT names the ports of the hold and
 SUPPLY the voltage it switches on: 5.0V, or the rail as it is measured where the bench
 switches no supply. A tap on a dot leaves that servo out before it gets a pulse, a
 second tap takes it in again; a servo without a port can be left out here as well. ONLY
-ONE SERVO and then a tap on a dot runs that servo alone and leaves the others out.
+ONE SERVO and then a tap on a dot runs that servo alone and leaves the others out. With one
+servo left the button is gone; a tap on another dot takes that servo in again. PORT writes the
+ports of one connector of the carrier as `J1-1/2/3/4`.
 
 PORT is red, and the hold grey, while one of its ports gives no pulse: J2-4 of the
 carrier shares PWM slice 0 with J1-1, the IOmcu is older than protocol 4.48, or on a

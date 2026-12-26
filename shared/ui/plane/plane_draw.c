@@ -69,6 +69,24 @@ bool pl_state_ink(uint8_t state, gfx_color_t *ink)
 }
 
 /**
+ * @brief The face of a dot's text: the largest that fits across it.
+ * @param text   the text
+ * @param radius the dot's radius, px
+ * @return NULL where none fits: the dot's colour stands alone
+ */
+static const gfx_font_t *dot_face(const char *text, int radius)
+{
+    const gfx_font_t *const face[] = { UI_FONT_BODY, UI_FONT_BAND,
+                                       &gfx_font_8x16, &gfx_font_6x12 };
+    for (size_t i = 0u; i < sizeof(face) / sizeof(face[0]); ++i) {
+        if (gfx_text_width(face[i], text, 1) <= 2 * radius) {
+            return face[i];
+        }
+    }
+    return NULL;
+}
+
+/**
  * @brief A position's dot at @p x, @p y: its result where it has one; else
  *        filled with a servo and a port, a ring with "--" with a servo only,
  *        a faint ring with "+" while it has none.  In a batch the port is
@@ -79,10 +97,11 @@ bool pl_state_ink(uint8_t state, gfx_color_t *ink)
  * @param key the position; the plane has it
  * @param x the center's column, body pixels
  * @param y the center's line, body pixels
+ * @param radius its radius, px: PLANE_ART_DOT, less in a small drawing
  * @param chosen the chosen position
  */
 static void dot(gfx_canvas_t *c, const plane_t *p, plane_key_t key, int x,
-                int y, plane_key_t chosen)
+                int y, int radius, plane_key_t chosen)
 {
     const plane_pos_t *pos = plane_pos(p, key);
     const bool servo = pos->servo[0] != '\0';
@@ -93,26 +112,28 @@ static void dot(gfx_canvas_t *c, const plane_t *p, plane_key_t key, int x,
     const bool out = batch && pos->state == (uint8_t)PLANE_SKIPPED;
     const bool ready = servo && at != PLANE_PORT_NONE && !out;
     if (key == chosen) {
-        gfx_fill_circle_aa(c, x, y, PLANE_ART_DOT + 5, UI_WARN);
-        gfx_fill_circle_aa(c, x, y, PLANE_ART_DOT + 2, UI_PANEL_SUNK);
+        gfx_fill_circle_aa(c, x, y, radius + 5, UI_WARN);
+        gfx_fill_circle_aa(c, x, y, radius + 2, UI_PANEL_SUNK);
     }
     gfx_color_t fill = ready ? UI_ACCENT : UI_PANEL;
     gfx_color_t ring = (servo && !out) ? UI_ACCENT : UI_TEXT_FAINT;
     if (pl_state_ink(pos->state, &fill)) {
         ring = fill;
     }
-    gfx_fill_circle_aa(c, x, y, PLANE_ART_DOT, ring);
+    gfx_fill_circle_aa(c, x, y, radius, ring);
     if (fill != ring) {
-        gfx_fill_circle_aa(c, x, y, PLANE_ART_DOT - 3, fill);
+        gfx_fill_circle_aa(c, x, y, radius - 3, fill);
     }
     char port[8];
     const char *text = (at != PLANE_PORT_NONE)
                            ? pl_port_text(p, at, port, sizeof(port))
                            : servo ? "--" : "+";
-    gfx_text_in(c, gfx_rect_make(x - PLANE_ART_DOT, y - 12, 2 * PLANE_ART_DOT,
-                                 24), text,
-                /* `J1-1` is 48px in the body face, the dot 46. */
-                (gfx_text_cells(text) > 3) ? UI_FONT_BAND : UI_FONT_BODY,
+    const gfx_font_t *face = dot_face(text, radius);
+    if (face == NULL) {
+        return;
+    }
+    gfx_text_in(c, gfx_rect_make(x - radius, y - 12, 2 * radius, 24), text,
+                face,
                 out                  ? UI_TEXT_DIM
                 : ui_is_light(fill) ? UI_TEXT_ON_LIGHT
                                      : UI_TEXT, 1, GFX_ALIGN_CENTER);
@@ -124,12 +145,30 @@ void pl_draw_small(gfx_canvas_t *c, gfx_rect_t box)
     plane_key_t keys[PLANE_SHOWN_MAX];
     const size_t n = plane_list(p, keys);
     plane_art_draw(c, p, box, PLANE_K_NONE);
+    int x[PLANE_SHOWN_MAX], y[PLANE_SHOWN_MAX];
+    bool at[PLANE_SHOWN_MAX];
+    int radius = PLANE_ART_DOT;
     for (size_t i = 0u; i < n; ++i) {
         plane_spot_t s;
-        if (plane_art_spot(p, keys[i], &s)) {
-            int x = s.x, y = s.y;
-            plane_art_map(box, &x, &y);
-            dot(c, p, keys[i], x, y, PLANE_K_NONE);
+        at[i] = plane_art_spot(p, keys[i], &s);
+        if (!at[i]) {
+            continue;
+        }
+        x[i] = s.x;
+        y[i] = s.y;
+        plane_art_map(box, &x[i], &y[i]);
+        /* The dots shrink until the two nearest stand 2px apart. */
+        for (size_t j = 0u; j < i; ++j) {
+            const int dx = x[i] - x[j], dy = y[i] - y[j];
+            while (at[j] && radius > PLANE_ART_DOT_MIN
+                   && dx * dx + dy * dy < 4 * (radius + 1) * (radius + 1)) {
+                --radius;
+            }
+        }
+    }
+    for (size_t i = 0u; i < n; ++i) {
+        if (at[i]) {
+            dot(c, p, keys[i], x[i], y[i], radius, PLANE_K_NONE);
         }
     }
 }
@@ -155,7 +194,7 @@ void pl_draw_art(gfx_canvas_t *c, plane_key_t chosen)
         if (!plane_art_spot(p, keys[i], &s)) {
             continue;
         }
-        dot(c, p, keys[i], PL_ART_X + s.x, PL_ART_Y + s.y, chosen);
+        dot(c, p, keys[i], PL_ART_X + s.x, PL_ART_Y + s.y, PLANE_ART_DOT, chosen);
         gfx_text_in(c, gfx_rect_make(PL_ART_X + s.label.x,
                                      PL_ART_Y + s.label.y, s.label.w,
                                      s.label.h),

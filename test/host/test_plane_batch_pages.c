@@ -384,7 +384,7 @@ TEST_CASE(center_says_what_it_moves)
             PG_LINE(TR(PB_BEFORE), UI_ACCENT, all);
             /* Beside the hold: hands off, at the servo's own speed. */
             char row[64];
-            const char *w = TR(PB_FULL_SPEED);
+            const char *w = all ? TR(PB_FULL_SPEED) : TR(PB_FULL_SPEED_ONE);
             (void)snprintf(row, sizeof(row), "%.*s",
                            (int)ui_wrap_len(w, 31), w);
             CHECK(pg_says(ui_footer_rect(UI_FOOTER_SETTINGS), row,
@@ -420,7 +420,15 @@ TEST_CASE(center_of_one_servo_names_that_servo)
             CHECK(pg_says(PG_CARD, name_of(AIL), UI_FONT_BODY, UI_WARN));
             CHECK_STR_EQ(pb_label(PLANE_C_HOLD, 0, buf, sizeof(buf)),
                          TR(PB_HOLD_ONE));
-            CHECK(shows(PLANE_C_ONLY, 0));
+            /* Nothing to choose from, and no "each servo". */
+            CHECK(!shows(PLANE_C_ONLY, 0));
+            CHECK(!pg_para(TR(PB_LEAVE_OUT), 2, UI_TEXT));
+            const char *w = TR(PB_FULL_SPEED_ONE);
+            char row[64];
+            (void)snprintf(row, sizeof(row), "%.*s",
+                           (int)ui_wrap_len(w, 31), w);
+            CHECK(pg_says(ui_footer_rect(UI_FOOTER_SETTINGS), row,
+                          UI_FONT_BAND, UI_WARN));
             (void)pl_port_text(plane_ctl_plane(), 1u, port, sizeof(port));
             for (unsigned i = 0u; i < pb.rows; ++i) {
                 if (strcmp(pb.row[i].label, TR(PB_L_GOES_ON)) == 0) {

@@ -366,7 +366,9 @@ Ports, für die das Halten gilt, und SPANNUNG, was es einschaltet: 5.0V, oder di
 Schiene, wie sie gemessen ist, wo der Prüfstand keine Versorgung schaltet. Tippen auf
 einen Punkt lässt dieses Servo aus, bevor es einen Puls bekommt; nochmal tippen nimmt es
 wieder dazu. Das geht hier auch bei einem Servo ohne Port. NUR EIN SERVO und dann ein
-Tipp auf einen Punkt lässt dieses Servo allein laufen, die anderen entfallen.
+Tipp auf einen Punkt lässt dieses Servo allein laufen, die anderen entfallen. Ist noch ein
+Servo übrig, gibt es den Knopf nicht mehr; ein Tipp auf einen anderen Punkt nimmt dessen
+Servo wieder dazu. PORT schreibt die Ports eines Steckers des Carriers als `J1-1/2/3/4`.
 
 PORT ist rot und das Halten grau, solange einer seiner Ports keinen Puls gibt: J2-4 des
 Carriers teilt sich PWM-Slice 0 mit J1-1, der IOmcu ist älter als Protokoll 4.48, oder

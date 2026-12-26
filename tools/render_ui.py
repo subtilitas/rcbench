@@ -1452,6 +1452,7 @@ FIT_ONLY = {
     "plane-batch-plane": (None, "plane", "dark"),
     "plane-batch-runs-limit": (None, "plane", "dark"),
     "plane-batch-runs-carrier": (None, "plane", "dark"),
+    "plane-batch-center-carrier": (None, "plane", "dark"),
     "plane-batch-again": (None, "plane", "dark"),
     "plane-batch-centering": (None, "plane", "dark"),
     "plane-edit-page-name": (None, "plane", "dark"),

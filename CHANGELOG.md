@@ -306,6 +306,12 @@ history is in git.
   says what to do ([The files](docs/Planes.md#the-files)).
 - The panel's Wi-Fi page: where a file changed on the card since the text editor read it, the button that keeps the
   text reads CANCEL, as on the panel. It read STAY.
+- PLANE, before the first servo with one left in the row: the line beside the hold reads
+  `HANDS OFF: the servo moves at its own full speed.`, and ONLY ONE SERVO and `Tap a servo to leave it out.` are gone.
+- PLANE writes the ports of one connector of the carrier in one word, `J1-1/2/3/4`. Four names pushed every value
+  of CENTER ALL's card into the smallest face, in German.
+- PLANE: the dots of the small drawing beside the results are as small as it takes to stand apart. The three at the
+  tail overlapped.
 
 ## 0.24.1-rc7 - 2026-12-25
 

@@ -287,6 +287,11 @@ bool pb_asks_maker(void);
 /** @brief Whether READY shows that question: not while LEAVE THAT PORT SO has
  *         its place.  @return true then */
 bool pb_shows_maker(void);
+/** @brief Ports in words: "P1 P2", "J1-1/2/4" for those of one connector of
+ *         the carrier, "S1-S4 S6" of a node.
+ *  @param ports Them, bit 0 port 1.
+ *  @param b     Receives the text.  @param n Its size. */
+void pb_ports_text(uint16_t ports, char *b, size_t n);
 /** @brief Whether a kind of run cannot run on this bench.
  *  @param run The kind.  @return why; NULL when it can */
 const char *pb_run_why(plane_run_t run);

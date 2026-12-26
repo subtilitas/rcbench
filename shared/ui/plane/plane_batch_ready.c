@@ -333,13 +333,20 @@ static void run_rows(void)
     }
 }
 
-/** @brief Ports as "P1 P2", or "S1-S4 S6" of a node.
- *  @param ports Them, bit 0 port 1.
- *  @param b     Receives the text.  @param n Its size. */
-static void ports_text(uint16_t ports, char *b, size_t n)
+/** @brief How many characters of a port's name are its connector: "J1-" of
+ *         "J1-4".
+ *  @param name The name.  @return 0 for one that names no connector. */
+static size_t connector(const char *name)
+{
+    const char *dash = strrchr(name, '-');
+    return dash != NULL ? (size_t)(dash - name) + 1u : 0u;
+}
+
+void pb_ports_text(uint16_t ports, char *b, size_t n)
 {
     size_t at = 0u;
     unsigned from = 0u;             /* the first of a run of ports, 0 none */
+    char last[8] = "";              /* the name written last */
     b[0] = '\0';
     for (unsigned port = 1u; port <= pb.b.ports + 1u; ++port) {
         const bool in = port <= pb.b.ports
@@ -355,8 +362,12 @@ static void ports_text(uint16_t ports, char *b, size_t n)
         char a[8], z[8];
         (void)pl_port_text(plane_ctl_plane(), from, a, sizeof(a));
         (void)pl_port_text(plane_ctl_plane(), to, z, sizeof(z));
+        const size_t same = pb_on_node() ? 0u : connector(a);
+        const bool on = same != 0u && strncmp(last, a, same) == 0;
         const int k = snprintf(b + at, n - at, to != from ? "%s%s-%s" : "%s%s",
-                               at > 0u ? " " : "", a, z);
+                               on ? "/" : at > 0u ? " " : "",
+                               on ? a + same : a, z);
+        memcpy(last, a, sizeof(last));
         at = (k > 0 && (size_t)k < n - at) ? at + (size_t)k : at;
         from = 0u;
     }
@@ -384,7 +395,7 @@ static void port_row(void)
     if (why != NULL) {
         (void)ready_tag(why, r->value, sizeof(r->value));
     } else {
-        ports_text(ports, r->value, sizeof(r->value));
+        pb_ports_text(ports, r->value, sizeof(r->value));
     }
 }
 
@@ -480,7 +491,7 @@ static bool supply_why(const servo_run_feed_t *f, char *why, size_t n)
     unsigned least = 0u;
     const uint16_t low = f->switched ? low_port(top, &least) : 0u;
     char ports[24];
-    ports_text(low != 0u ? low : ports_in(), ports, sizeof(ports));
+    pb_ports_text(low != 0u ? low : ports_in(), ports, sizeof(ports));
     why[0] = '\0';
     if (low != 0u) {
         const bool steps =
