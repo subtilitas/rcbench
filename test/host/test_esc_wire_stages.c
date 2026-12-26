@@ -512,6 +512,77 @@ TEST_CASE(an_esc_session_holds_supply_on_a_carrier_and_a_servo_port_does_not)
     supply_screen_set_held(SUPPLY_HOLD_PAGE, false);
 }
 
+/** @brief A touch of finger @p id at the middle of @p r. */
+static void finger(gfx_rect_t r, uint8_t id, touch_event_type_t type)
+{
+    const touch_event_t e = { .type = type,
+                              .point = { .id = id, .x = (int16_t)(r.x + r.w / 2),
+                                         .y = (int16_t)(r.y + r.h / 2), .strength = 40 } };
+
+    esc_wire_pages.event(&e);
+}
+
+/* POWER IS ON under one finger, ABORT pressed by another, the first lifts:
+ * the command that goes is the ABORT, and none after it. */
+TEST_CASE(abort_ends_the_press_another_finger_holds)
+{
+    session_up(up_am_rig);
+    ewp_s.power = LINK_ESC_BY_HAND;
+    ew_hold(2.2f);
+    for (int i = 0; i < 400 && esc_wire_panel_stage() != ESC_WIRE_HAND; ++i) {
+        bench_run(5u);
+    }
+    CHECK_EQ(esc_wire_panel_stage(), ESC_WIRE_HAND);
+    finger(esc_wire_panel_action_rect(1), 2u, TOUCH_EVENT_DOWN);
+    CHECK(esc_wire_pages.has_press(2u));
+    finger(esc_wire_panel_action_rect(0), 3u, TOUCH_EVENT_DOWN);
+    CHECK(!esc_wire_pages.has_press(2u));
+    finger(esc_wire_panel_action_rect(1), 2u, TOUCH_EVENT_UP);
+    esc_prog_cmd_t c;
+    CHECK(esc_wire_panel_next_cmd(&c));
+    CHECK_EQ(c.kind, ESC_PROG_CMD_ABORT);
+    CHECK(!esc_wire_panel_next_cmd(&c));
+}
+
+/* A stage that shows ABORT with a keypad, a list or a question left open:
+ * ABORT is drawn and acts on its press, and what was open is closed.  A
+ * press beside it reaches nothing of what is covered. */
+TEST_CASE(abort_shows_and_acts_over_a_keypad_a_list_and_a_question)
+{
+    static gfx_color_t px[1024 * 600];
+    static gfx_color_t bare[1024 * 600];
+    gfx_canvas_t c;
+
+    for (int open = 0; open < 4; ++open) {
+        session_up(up_am_rig);
+    ewp_s.hold_ms = 5000u;
+        ew_hold(2.2f);
+        bench_run(10u);
+        CHECK_EQ(esc_wire_panel_stage(), ESC_WIRE_ENTERING);
+        gfx_canvas_init(&c, bare, 1024, 600, 1024);
+        esc_wire_pages.render(&c);
+        ewp_s.kp.open = open == 1;
+        ewp_s.ch_what = open == 2 ? EWP_CH_FIELD : EWP_CH_NONE;
+        ewp_s.page = open == 3 ? EWP_PAGE_LEAVE : EWP_PAGE_NONE;
+        gfx_canvas_init(&c, px, 1024, 600, 1024);
+        esc_wire_pages.render(&c);
+        CHECK(memcmp(px, bare, sizeof(px)) == 0);
+        /* Right of ABORT, where a question has the end of its hold. */
+        const gfx_rect_t a = esc_wire_panel_action_rect(0);
+        const gfx_rect_t beside = { (int16_t)(a.x + a.w + 40), a.y, 40, a.h };
+        finger(beside, 2u, TOUCH_EVENT_DOWN);
+        CHECK(!esc_wire_pages.has_press(2u));
+        CHECK(esc_wire_pages.safe_at(a.x + 4, a.y + 4));
+        finger(a, 3u, TOUCH_EVENT_DOWN);
+        CHECK(!ewp_s.kp.open);
+        CHECK_EQ(ewp_s.ch_what, EWP_CH_NONE);
+        CHECK_EQ(ewp_s.page, EWP_PAGE_NONE);
+        esc_prog_cmd_t cmd;
+        CHECK(esc_wire_panel_next_cmd(&cmd));
+        CHECK_EQ(cmd.kind, ESC_PROG_CMD_ABORT);
+    }
+}
+
 int main(void)
 {
     RUN(abort_in_an_entry_ends_on_the_pin_held_page_with_its_ways_out);
@@ -538,5 +609,7 @@ int main(void)
     RUN(the_link_state_replaces_a_good_word_and_a_written_word_stays);
     RUN(a_failing_save_after_a_give_up_keeps_the_note_and_the_esc);
     RUN(an_esc_session_holds_supply_on_a_carrier_and_a_servo_port_does_not);
+    RUN(abort_ends_the_press_another_finger_holds);
+    RUN(abort_shows_and_acts_over_a_keypad_a_list_and_a_question);
     return test_summary("esc_wire_stages");
 }

@@ -831,7 +831,9 @@ void ewp_render(gfx_canvas_t *c)
     s_hold_drawn = false;
     gfx_fill_rect(c, 0, PROG_FULL_Y, ewp_s.area.w, ewp_s.area.h,
                   ui_theme_color(UI_C_BG));
-    if (ewp_s.kp.open) {
+    if (ewp_abort_shows()) {
+        draw_progress(c);       /* ABORT covers whatever is open */
+    } else if (ewp_s.kp.open) {
         if (ewp_s.kp_what == EWP_KP_ROW) {
             line_at(c, ewp_s.area.x + 10, ewp_s.area.y + 4,
                     ewp_help_text(&ewp_s.edit), UI_C_TEXT_DIM);
@@ -845,9 +847,6 @@ void ewp_render(gfx_canvas_t *c)
         draw_connect(c);
     } else if (st == ESC_WIRE_SESSION) {
         draw_session(c);
-    } else if (st == ESC_WIRE_ENTERING || st == ESC_WIRE_HAND
-               || st == ESC_WIRE_RUNNING) {
-        draw_progress(c);
     } else if (st == ESC_WIRE_PIN_HELD) {
         draw_pin_held(c);
     } else {

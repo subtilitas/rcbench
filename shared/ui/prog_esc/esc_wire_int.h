@@ -347,7 +347,13 @@ void ewp_cancel(void);
 void ewp_back(void);
 
 /**
- * @brief Whether a press at (x, y) lands on ABORT.
+ * @brief Whether the stage shows ABORT, which acts on the press.
+ * @return true then.
+ */
+bool ewp_abort_shows(void);
+
+/**
+ * @brief Whether a press at (x, y) lands on ABORT (esc_abort_at()).
  * @param x In body coordinates.
  * @param y In body coordinates.
  * @return true then.
