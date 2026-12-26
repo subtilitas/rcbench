@@ -208,6 +208,10 @@ the files to pick. Of a folder only the names are taken; the page reads
   an older batch says what was. The page writes nothing.
 - **Two planes.** Of files picked together, two `plane.csv` or two batches of
   one number are refused. Several planes open from a folder.
+- **Deleted and renamed planes.** A folder with `plane.del` and no
+  `plane.csv` is what is left of a deleted plane and is left out. Two folders
+  with the same `plane.ren` are one folder under two names, which a RENAME
+  cut short leaves: the new name alone shows, as on the panel.
 - **Size.** `plane.csv` over 4,096 bytes and `batch_NNN.csv` over 6,144 bytes are
   refused by their size, before they are read.
 - **Formats.** `plane.csv` format 1, `batch_NNN.csv` formats 1 and 2. A

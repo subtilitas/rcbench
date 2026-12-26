@@ -23,6 +23,34 @@ const BATCH_NAME = /^batch_(\d{3})\.csv$/i;
 /** Whether a name is one of a plane's files. */
 export const isPlaneName = (name: string): boolean => /^plane\.csv$/i.test(name) || BATCH_NAME.test(name);
 
+/** plane.ren of a folder: the old name and the new one, a line each (shared/plane/plane_store.h); null for a piece of one. */
+const noteOf = (text: string): { from: string; to: string } | null => {
+  const m = /^([^\n]+)\n([^\n]+)\n/.exec(text);
+  return m === null ? null : { from: m[1] as string, to: m[2] as string };
+};
+
+/**
+ * The files without the folders the panel does not list as planes either.  A folder with plane.del and neither plane.csv nor plane.new
+ * is what is left of a deleted plane.  Folders side by side with one plane.ren are one folder under two names, which a rename cut short
+ * leaves: the one under the new name stays.
+ */
+export async function standing(files: readonly Picked[]): Promise<Picked[]> {
+  const has = (dir: string, name: string): boolean => files.some((f) => dirOf(f.path) === dir && lower(baseName(f.path)) === name);
+  const out = new Set(files.filter((f) => lower(baseName(f.path)) === 'plane.del').map((f) => dirOf(f.path))
+    .filter((dir) => !has(dir, 'plane.csv') && !has(dir, 'plane.new')));
+  const noted: { dir: string; key: string; stays: boolean }[] = [];
+  for (const f of files) {
+    if (lower(baseName(f.path)) !== 'plane.ren') continue;
+    const note = noteOf(await (await f.get()).slice(0, 512).text());
+    const dir = dirOf(f.path);
+    if (note === null) continue;
+    const same = lower(note.from) === lower(note.to) ? (s: string): string => s : lower;
+    noted.push({ dir, key: `${dirOf(dir)}/\n${note.from}\n${note.to}`, stays: same(baseName(dir)) === same(note.to) });
+  }
+  for (const n of noted) if (!n.stays && noted.some((o) => o.stays && o.key === n.key)) out.add(n.dir);
+  return files.filter((f) => !out.has(dirOf(f.path)));
+}
+
 /** The planes in the files, by their name: a folder with plane.csv or a batch. */
 export function planesIn(files: readonly Picked[]): Found[] {
   const by = new Map<string, Found>();

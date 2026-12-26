@@ -20,7 +20,7 @@ async function children(dir: FileSystemDirectoryEntry): Promise<Entry[]> {
 export async function walk(entries: readonly Entry[], out: Picked[]): Promise<Picked[]> {
   for (const e of entries) {
     if (e.isDirectory) await walk(await children(e as FileSystemDirectoryEntry), out);
-    else if (/\.csv$/i.test(e.name)) {
+    else if (/\.csv$|^plane\.(del|ren|new)$/i.test(e.name)) {
       out.push({
         path: e.fullPath.replace(/^\//, ''), get: () => new Promise<File>((ok, bad) => { (e as FileSystemFileEntry).file(ok, bad); }),
       });
