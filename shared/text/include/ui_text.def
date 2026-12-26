@@ -2853,11 +2853,11 @@ UI_TEXT(SET_UNHELD, 0,
     "Not accepted by the IOmcu.",
     "Vom IOmcu nicht übernommen.")
 UI_TEXT(SET_HITEC_RX_OLD, 58,
-    "IOmcu older than 0.22.0: receives with PULL-UP.",
-    "IOmcu älter als 0.22.0: empfängt mit PULL-UP.")
+    "IOmcu too old, PULL-UP only: update it.",
+    "IOmcu zu alt, nur PULL-UP: Aktualisiere.")
 UI_TEXT(SET_HITEC_RX_NO_LINE, 58,
-    "IOmcu older than 0.21.1: no Hitec line.",
-    "IOmcu älter als 0.21.1: keine Hitec-Leitung.")
+    "IOmcu too old for the Hitec line: update it (0.21.1).",
+    "IOmcu zu alt für Hitec: Aktualisiere ihn (0.21.1).")
 /* Hitec D receive's help line at PRECHARGE, unmarked; PULL-UP keeps the
  * setting's help. */
 UI_TEXT(SET_HITEC_RX_PRE, 0,
@@ -11076,14 +11076,14 @@ UI_TEXT(KP_WRITE_CARD, 116,
     "The current settings are backed up to the card before writing.",
     "Vor dem Schreiben werden die bisherigen Werte auf der Karte gesichert.")
 UI_TEXT(KP_WRITE_NO_CARD, 116,
-    "No card. The previous settings are kept in RAM only.",
-    "Keine Karte. Die bisherigen Werte bleiben nur im Arbeitsspeicher.")
+    "No card: the old settings are kept in the panel only. Insert a card to save them.",
+    "Keine Karte: Die alten Werte bleiben nur im Panel. Lege eine Karte ein, um sie zu sichern.")
 UI_TEXT(KP_WRITE_NO_FAT, 116,
-    "Card is not FAT32 or exFAT. The previous settings are kept in RAM only.",
-    "Karte ohne FAT32 oder exFAT. Die bisherigen Werte bleiben nur im Arbeitsspeicher.")
+    "The card is not FAT32 or exFAT: the old settings are kept in the panel only. Use another card.",
+    "Karte ohne FAT32 oder exFAT: Die alten Werte bleiben nur im Panel. Nimm eine andere Karte.")
 UI_TEXT(KP_WRITE_UNREADABLE, 116,
-    "Cannot read the card. The previous settings are kept in RAM only.",
-    "Karte nicht lesbar. Die bisherigen Werte bleiben nur im Arbeitsspeicher.")
+    "The card does not read: the old settings are kept in the panel only. Insert it again.",
+    "Karte nicht lesbar: Die alten Werte bleiben nur im Panel. Lege sie neu ein.")
 UI_TEXT(KP_RESTORE_ALL, 116,
     "All registers that differ are restored.",
     "Alle abweichenden Register werden zurückgespielt.")
@@ -11566,11 +11566,11 @@ UI_TEXT(KP_M_READ, 116,
     "All 32 registers read.",
     "Alle 32 Register ausgelesen.")
 UI_TEXT(KP_M_READ_ONLY, 116,
-    "Read only. This servo type is unknown.",
-    "Nur Auslesen möglich. Dieser Servotyp ist unbekannt.")
+    "Read only: the bench does not know this servo type.",
+    "Nur Lesen: Der Prüfstand kennt diesen Servotyp nicht.")
 UI_TEXT(KP_M_READ_ONLY_2, 116,
-    "Its registers do not match the expected pattern. Writing is disabled.",
-    "Die Register passen nicht zum erwarteten Muster. Schreiben ist gesperrt.")
+    "Its values do not look like a known servo's. Change it with the maker's programmer.",
+    "Seine Werte passen zu keinem bekannten Servo. Ändere es mit dem Programmer des Herstellers.")
 UI_TEXT(KP_M_WRITTEN, 116,
     "%u values written and verified.",
     "%u Werte geschrieben und geprüft.")
@@ -11602,14 +11602,14 @@ UI_TEXT(KP_M_LEAVE_SUPPLY_2, 116,
     "STOP ends the session and switches the supply off.",
     "STOP beendet die Sitzung und schaltet die Versorgung aus.")
 UI_TEXT(KP_M_LEFT_NO_WAIT, 116,
-    "IOmcu firmware older than 0.17.0. PWM starts without a delay.",
-    "IOmcu-Firmware älter als 0.17.0. PWM startet ohne Wartezeit.")
+    "PWM starts without a wait: update the IOmcu (0.17.0) to get one.",
+    "PWM startet ohne Wartezeit: Aktualisiere den IOmcu (0.17.0) dafür.")
 UI_TEXT(KP_M_LEFT_DOUBT, 116,
     "The session state was uncertain. PWM starts without a delay.",
     "Sitzungszustand war unklar. PWM startet ohne Wartezeit.")
 UI_TEXT(KP_M_LEAVE_CUT, 116,
-    "Leaving was interrupted before the waiting time ended.",
-    "Verlassen wurde vor dem Ende der Wartezeit unterbrochen.")
+    "LEAVE was interrupted before its wait ended: check the servo before you use it.",
+    "VERLASSEN wurde vor dem Ende der Wartezeit unterbrochen: Prüfe das Servo vor dem Einsatz.")
 UI_TEXT(KP_M_NEED_DISARM, 116,
     "Tap DISARM first. The port cannot be taken over while ARMED.",
     "Tippe zuerst auf DISARM. Bei ARMED kann der Port nicht übernommen werden.")
@@ -11626,11 +11626,11 @@ UI_TEXT(KP_M_BACKUP_OTHER_2, 116,
     "LEAVE and CONNECT again to start a new session with its own backup.",
     "VERLASSEN und erneut VERBINDEN. So beginnt eine neue Sitzung mit eigenem Backup.")
 UI_TEXT(KP_M_STORE_FAILED, 116,
-    "Could not save the file to the card. Nothing was written to the servo.",
-    "Datei nicht auf Karte gespeichert. Keine Werte ins Servo geschrieben.")
+    "The card did not take the file, nothing written to the servo. Check the card.",
+    "Die Karte nahm die Datei nicht an, nichts ins Servo geschrieben. Prüfe die Karte.")
 UI_TEXT(KP_M_FILE_BAD, 116,
-    "Cannot read KST.TXT on the card. The file will not be used.",
-    "KST.TXT auf der Karte ist nicht lesbar. Die Datei wird nicht verwendet.")
+    "KST.TXT on the card does not read, so the panel leaves it aside. Delete it on a computer.",
+    "KST.TXT auf der Karte ist nicht lesbar, das Panel übergeht sie. Lösche sie am Computer.")
 UI_TEXT(KP_M_JOURNAL, 116,
     "Writing was interrupted. The settings may be incomplete.",
     "Schreiben wurde unterbrochen. Die Einstellungen können unvollständig sein.")
@@ -11683,20 +11683,20 @@ UI_TEXT(KP_M_NEED_TYPE, 116,
     "Set the servo TYPE first: V6 or V8, as the servo's label states.",
     "Wähle zuerst den Servotyp unter TYP: V6 oder V8, wie auf dem Servoetikett angegeben.")
 UI_TEXT(KP_M_CYCLE_CUT, 116,
-    "The supply cycle was stopped. The PD mini output stays off.",
-    "Der Versorgungszyklus wurde abgebrochen. Der Ausgang des PD mini bleibt aus.")
+    "The supply cycle was stopped and the PD mini is off: switch it on on SUPPLY.",
+    "Der Versorgungszyklus wurde gestoppt, der PD mini ist aus: Schalte ihn auf SUPPLY ein.")
 UI_TEXT(KP_M_CYCLE_CUT_5V, 116,
-    "The supply cycle was stopped. PROG 5V stays off.",
-    "Der Versorgungszyklus wurde abgebrochen. PROG 5V bleibt aus.")
+    "The supply cycle was stopped and PROG 5V is off: tap CONNECT to switch it on again.",
+    "Der Versorgungszyklus wurde gestoppt, PROG 5V ist aus: VERBINDEN schaltet sie wieder ein.")
 UI_TEXT(KP_M_CYCLE_CUT_NODE, 116,
-    "The supply cycle was stopped. The servo node's rail stays off.",
-    "Der Versorgungszyklus wurde abgebrochen. Die Schiene des Servo Moduls bleibt aus.")
+    "The supply cycle was stopped and the servo node's rail is off: tap CONNECT again.",
+    "Der Versorgungszyklus wurde gestoppt, die Schiene des Servo Moduls ist aus: Tippe auf VERBINDEN.")
 UI_TEXT(KP_M_LEFT_CYCLED, 116,
     "Supply switched off for 1s, then on. The written values take effect.",
     "Versorgung 1s aus- und eingeschaltet. Die geschriebenen Werte sind wirksam.")
 UI_TEXT(KP_M_CYCLED_NO_WAIT, 116,
-    "This IOmcu firmware applies no WAIT BEFORE PWM after the cycle.",
-    "Diese IOmcu-Firmware wendet nach dem Zyklus keine WARTEZEIT VOR PWM an.")
+    "WAIT BEFORE PWM did not act: update the IOmcu to use it.",
+    "WARTEN VOR PWM wirkte nicht: Aktualisiere den IOmcu, um es zu nutzen.")
 UI_TEXT(KP_M_LEFT_NOTE, 116,
     "The written values take effect after the servo supply is switched off and on.",
     "Die geschriebenen Werte werden erst nach Aus- und Einschalten der Servoversorgung wirksam.")
@@ -11761,8 +11761,8 @@ UI_TEXT(KP_FILE_UNTYPED_N, 116,
     "Edited file, no servo type: %u of %u values, checked as manual entries.",
     "Bearbeitete Datei ohne Servotyp: %u von %u Werten, wie manuelle Eingaben geprüft.")
 UI_TEXT(KP_FILE_DENIED, 116,
-    "Cannot save: card write-protected, or BENCH/KST/CONF is not a folder.",
-    "Speichern nicht möglich: Karte schreibgeschützt oder BENCH/KST/CONF kein Ordner.")
+    "Not saved: take off the card's write protection. If it stays, check BENCH/KST/CONF on a computer.",
+    "Nicht gespeichert: Nimm den Schreibschutz weg. Hilft das nicht, prüfe BENCH/KST/CONF am Computer.")
 UI_TEXT(KP_FILE_STAY, 116,
     "%u locked values differ. They will not be written.",
     "%u gesperrte Werte weichen ab. Sie werden nicht geschrieben.")
@@ -11773,14 +11773,14 @@ UI_TEXT(KP_WRITE_BACKUP, 116,
     "The current servo settings are saved to a new card file before writing.",
     "Die bisherigen Servowerte werden vor dem Schreiben in einer neuen Kartendatei gesichert.")
 UI_TEXT(KP_NO_FILE_1, 116,
-    "No card. No backup file will be saved.",
-    "Keine Karte. Es wird keine Backup-Datei gespeichert.")
+    "No card, so no backup file. Insert a card to get one.",
+    "Keine Karte, also keine Backup-Datei. Lege für ein Backup eine Karte ein.")
 UI_TEXT(KP_NO_FILE_1_NO_FAT, 116,
-    "Card is not FAT32 or exFAT. No backup file will be saved.",
-    "Karte ohne FAT32 oder exFAT. Es wird keine Backup-Datei gespeichert.")
+    "The card is not FAT32 or exFAT, so no backup file. Use another card.",
+    "Karte ohne FAT32 oder exFAT, also keine Backup-Datei. Nimm eine andere Karte.")
 UI_TEXT(KP_NO_FILE_1_UNREADABLE, 116,
-    "Cannot read the card. No backup file will be saved.",
-    "Karte nicht lesbar. Es wird keine Backup-Datei gespeichert.")
+    "The card does not read, so no backup file. Insert it again.",
+    "Karte nicht lesbar, also keine Backup-Datei. Lege sie neu ein.")
 UI_TEXT(KP_CARD_PULLED, 94,
     "Card removed. Hold again to write without a backup.",
     "Karte entnommen. Halte erneut, um ohne Backup zu schreiben.")
@@ -11791,71 +11791,71 @@ UI_TEXT(KP_NO_FILE_3, 116,
     "It is lost when the session ends or the bench loses power.",
     "Es geht beim Sitzungsende oder bei Stromausfall am Prüfstand verloren.")
 UI_TEXT(KP_NO_BACKUP_FILE, 116,
-    "No card, no backup file. Restore is available only within this session.",
-    "Keine Karte, keine Backup-Datei. Zurückspielen nur innerhalb dieser Sitzung möglich.")
+    "No card, so no backup file: RESTORE works in this session only. Insert a card for a file.",
+    "Keine Karte, keine Backup-Datei: ZURÜCKSPIELEN geht nur in dieser Sitzung. Lege eine Karte ein.")
 UI_TEXT(KP_NO_BACKUP_NO_FAT, 116,
-    "Card is not FAT32 or exFAT. No backup file. Restore is available only within this session.",
-    "Karte ohne FAT32 oder exFAT. Keine Backup-Datei. Zurückspielen ist nur in dieser Sitzung möglich.")
+    "The card is not FAT32 or exFAT: RESTORE works in this session only. Use another card.",
+    "Karte ohne FAT32 oder exFAT: ZURÜCKSPIELEN geht nur in dieser Sitzung. Nimm eine andere Karte.")
 UI_TEXT(KP_NO_BACKUP_UNREADABLE, 116,
-    "Cannot read the card. No backup file. Restore is available only within this session.",
-    "Karte nicht lesbar. Keine Backup-Datei. Zurückspielen ist nur in dieser Sitzung möglich.")
+    "The card does not read: RESTORE works in this session only. Insert it again.",
+    "Karte nicht lesbar: ZURÜCKSPIELEN geht nur in dieser Sitzung. Lege sie neu ein.")
 UI_TEXT(KP_M_SAVED, 116,
     "Servo settings saved to the card: %s.",
     "Servowerte auf der Karte gespeichert: %s.")
 UI_TEXT(KP_M_CARD_NONE, 116,
-    "No card. Nothing saved or written to the servo.",
-    "Keine Karte. Nichts gespeichert oder ins Servo geschrieben.")
+    "No card, nothing written to the servo. Insert a card.",
+    "Keine Karte, nichts ins Servo geschrieben. Lege eine Karte ein.")
 UI_TEXT(KP_M_CARD_NO_FAT, 116,
-    "Card is not FAT32 or exFAT. Nothing saved or written to the servo.",
-    "Karte ohne FAT32 oder exFAT. Nichts gespeichert oder ins Servo geschrieben.")
+    "The card is not FAT32 or exFAT, nothing written to the servo. Use another card.",
+    "Karte ohne FAT32 oder exFAT, nichts ins Servo geschrieben. Nimm eine andere Karte.")
 UI_TEXT(KP_M_CARD_UNREADABLE, 116,
-    "Cannot read the card. Nothing saved or written to the servo.",
-    "Karte nicht lesbar. Nichts gespeichert oder ins Servo geschrieben.")
+    "The card does not read, nothing written to the servo. Insert it again.",
+    "Karte nicht lesbar, nichts ins Servo geschrieben. Lege sie neu ein.")
 UI_TEXT(KP_M_CARD_FULL, 116,
-    "Card full. Nothing saved or written to the servo.",
-    "Karte voll. Nichts gespeichert oder ins Servo geschrieben.")
+    "The card is full, nothing written to the servo. Delete files on it.",
+    "Die Karte ist voll, nichts ins Servo geschrieben. Lösche Dateien.")
 UI_TEXT(KP_M_CARD_WRITE, 116,
-    "Card write error. Nothing was written to the servo.",
-    "Schreibfehler auf der Karte. Keine Werte ins Servo geschrieben.")
+    "The card did not take the file, nothing written to the servo. Insert it again.",
+    "Die Karte nahm die Datei nicht an, nichts ins Servo geschrieben. Lege sie neu ein.")
 UI_TEXT(KP_M_CARD_READ, 116,
-    "Cannot read the card.",
-    "Die Karte lässt sich nicht lesen.")
+    "The card does not read: insert it again.",
+    "Die Karte lässt sich nicht lesen: Lege sie neu ein.")
 UI_TEXT(KP_M_NO_FILES, 116,
-    "No servo files on the card.",
-    "Keine Servodateien auf der Karte.")
+    "No servo files on the card: save one first.",
+    "Keine Servodateien auf der Karte: Speichere zuerst eine.")
 UI_TEXT(KP_M_NAME_BAD, 116,
-    "Invalid name: reserved name, or a dot at the start or end.",
-    "Ungültiger Name: reserviert oder mit einem Punkt am Anfang oder Ende.")
+    "This name is reserved, or has a dot at the start or end: type another one.",
+    "Dieser Name ist reserviert oder beginnt oder endet mit einem Punkt: Gib einen anderen ein.")
 UI_TEXT(KP_M_NAME_EXISTS, 116,
-    "This file name is already in use. No file was replaced.",
-    "Dieser Dateiname ist bereits vergeben. Keine Datei wurde ersetzt.")
+    "A file has this name already, and it stays: type another one.",
+    "Eine Datei hat diesen Namen schon und bleibt: Gib einen anderen ein.")
 UI_TEXT(KP_M_LOAD_BAD, 116,
-    "Not a servo settings file. Not loaded.",
-    "Keine Servodatei. Nicht geladen.")
+    "This is no servo settings file: choose another one.",
+    "Das ist keine Datei mit Servowerten: Wähle eine andere.")
 UI_TEXT(KP_M_LOAD_LINE, 116,
-    "Cannot read line %u. File not loaded.",
-    "Zeile %u ist nicht lesbar. Datei nicht geladen.")
+    "Line %u of the file does not read: choose another file.",
+    "Zeile %u der Datei ist nicht lesbar: Wähle eine andere Datei.")
 UI_TEXT(KP_M_LOAD_CHECKSUM, 116,
-    "File damaged: checksum mismatch. Not loaded.",
-    "Datei beschädigt: Prüfsumme stimmt nicht. Nicht geladen.")
+    "The file is damaged or was changed: choose another one.",
+    "Die Datei ist beschädigt oder geändert: Wähle eine andere.")
 UI_TEXT(KP_M_LOAD_CHECKSUM_2, 116,
     "Without the checksum line, it is treated as an edited file.",
     "Ohne Prüfsummenzeile wird sie als bearbeitete Datei geladen.")
 UI_TEXT(KP_M_LOAD_NEWER, 116,
-    "This file needs a newer bench version. Not loaded.",
-    "Diese Datei braucht eine neuere Prüfstand-Version. Nicht geladen.")
+    "A newer bench wrote this file: update the panel to load it.",
+    "Ein neuerer Prüfstand schrieb diese Datei: Aktualisiere das Panel, um sie zu laden.")
 UI_TEXT(KP_M_LOAD_TYPE, 116,
-    "File is V%u, TYPE is V%u. Not loaded.",
-    "Datei ist V%u, TYP ist V%u. Nicht geladen.")
+    "The file is for V%u, TYPE says V%u: choose another file, or correct TYPE.",
+    "Die Datei ist für V%u, TYP sagt V%u: Wähle eine andere Datei oder korrigiere TYP.")
 UI_TEXT(KP_M_LOAD_VALUE, 116,
-    "Line %u: %s is outside its allowed range. Not loaded.",
-    "Zeile %u: %s liegt außerhalb des erlaubten Bereichs. Nicht geladen.")
+    "Not loaded, line %u: %s is out of its range. Correct it, or choose another file.",
+    "Nicht geladen, Zeile %u: %s liegt außerhalb. Korrigiere sie oder wähle eine andere Datei.")
 UI_TEXT(KP_M_LOAD_VALUE_ANY, 116,
-    "Line %u: a value is outside its allowed range. Not loaded.",
-    "Zeile %u: Ein Wert liegt außerhalb des erlaubten Bereichs. Nicht geladen.")
+    "Not loaded, line %u: a value is out of its range. Correct it, or choose another file.",
+    "Nicht geladen, Zeile %u: Ein Wert liegt außerhalb. Korrigiere ihn oder wähle eine andere Datei.")
 UI_TEXT(KP_M_LOAD_REFUSED, 116,
-    "File not loaded. It fails a limit check:",
-    "Datei nicht geladen. Grenzwertprüfung fehlgeschlagen:")
+    "Not loaded. Correct this value in the file, or choose another file:",
+    "Nicht geladen. Korrigiere diesen Wert in der Datei oder wähle eine andere:")
 UI_TEXT(KP_M_LOAD_SAME, 116,
     "%s matches the servo settings. Nothing to write.",
     "%s stimmt mit den Servowerten überein. Nichts zu schreiben.")
@@ -11893,11 +11893,11 @@ UI_TEXT(KP_M_OUTSIDE, 116,
     "The value is outside this field's allowed range.",
     "Der Wert liegt außerhalb des erlaubten Bereichs für dieses Feld.")
 UI_TEXT(KP_M_EDIT_LOCKED, 116,
-    "Display only. This value cannot be edited.",
-    "Nur Anzeige. Dieser Wert lässt sich nicht ändern.")
+    "This value is shown only: the bench does not write it.",
+    "Nur Anzeige: Der Prüfstand schreibt diesen Wert nicht.")
 UI_TEXT(KP_M_NO_CHANGES, 116,
-    "No settings changed.",
-    "Keine Werte geändert.")
+    "Nothing to write: change a value first.",
+    "Nichts zu schreiben: Ändere zuerst einen Wert.")
 UI_TEXT(KP_M_NEED_ENABLE, 116,
     "Writing closed before the write went out. Hold the button 2s again.",
     "Schreiben vor dem Senden gesperrt. Halte die Taste erneut 2s.")
@@ -11908,14 +11908,14 @@ UI_TEXT(KP_M_NEED_PORT, 116,
     "No servo connected. CONNECT first.",
     "Kein Servo verbunden. Zuerst VERBINDEN.")
 UI_TEXT(KP_M_NO_RESTORE, 116,
-    "The servo already contains these values.",
-    "Das Servo enthält diese Werte bereits.")
+    "Nothing to restore: the servo has these values already.",
+    "Nichts zurückzuspielen: Das Servo hat diese Werte schon.")
 UI_TEXT(KP_M_RESTORE_REFUSED, 116,
-    "Backup not written. It fails a limit check:",
-    "Backup nicht geschrieben. Grenzwertprüfung fehlgeschlagen:")
+    "Backup not written. Change this value with WRITE VALUES first:",
+    "Backup nicht geschrieben. Ändere zuerst diesen Wert mit WERTE SCHREIBEN:")
 UI_TEXT(KP_M_STOPPED, 116,
-    "STOP: the operation was aborted.",
-    "STOP: Der Vorgang wurde abgebrochen.")
+    "STOP ended this step: hold STOP 2s, then tap READ ALL.",
+    "STOP beendete diesen Schritt: Halte STOP 2s, dann tippe auf ALLES AUSLESEN.")
 UI_TEXT(KP_M_STOP_LATCHED, 116,
     "STOP is latched: hold STOP 2s to reset it.",
     "STOP ist gesetzt: Halte STOP 2s, um ihn zu lösen.")
@@ -11923,8 +11923,8 @@ UI_TEXT(KP_M_TIMEOUT, 116,
     "No result from the IOmcu. Tap READ ALL.",
     "Kein Ergebnis vom IOmcu. Tippe auf ALLES AUSLESEN.")
 UI_TEXT(KP_M_UNKNOWN, 116,
-    "Result %u.",
-    "Ergebnis %u.")
+    "The IOmcu gave an unknown answer: tap READ ALL (code %u).",
+    "Der IOmcu gab eine unbekannte Antwort: Tippe auf ALLES AUSLESEN (Code %u).")
 UI_TEXT(KP_AT_REG, 116,
     "Register %02X. %u writes completed.",
     "Register %02X. %u Schreibvorgänge abgeschlossen.")
@@ -11935,11 +11935,11 @@ UI_TEXT(KP_ST_OK, 116,
     "Started.",
     "Gestartet.")
 UI_TEXT(KP_ST_DOWN, 116,
-    "No connection to the IOmcu.",
-    "Keine Verbindung zum IOmcu.")
+    "The IOmcu does not answer: check its power and the CAN cable.",
+    "Der IOmcu antwortet nicht: Prüfe seine Versorgung und das CAN-Kabel.")
 UI_TEXT(KP_ST_NO_PAGE, 116,
-    "Unavailable: the IOmcu has no programming port.",
-    "Nicht verfügbar: Der IOmcu hat keinen Programmierport.")
+    "This IOmcu cannot program a servo yet.",
+    "Dieser IOmcu kann noch kein Servo programmieren.")
 UI_TEXT(PROG_ST_ERROR, 100,
     "An error switched the outputs off before the start. Try again.",
     "Ein Fehler hat vor dem Start alles ausgeschaltet. Noch einmal starten.")
@@ -11947,26 +11947,26 @@ UI_TEXT(PROG_ST_OFF, 100,
     "The supply was switched off after CONNECT and stays off. Connect again.",
     "Versorgung nach VERBINDEN ausgeschaltet, sie bleibt aus. Noch einmal verbinden.")
 UI_TEXT(KP_ST_BUSY, 116,
-    "Another operation is running.",
-    "Ein anderer Vorgang läuft.")
+    "Another step is still running: wait for its end.",
+    "Ein anderer Schritt läuft noch: Warte, bis er endet.")
 UI_TEXT(KP_ST_ARG, 116,
-    "Invalid request.",
-    "Ungültige Anfrage.")
+    "The panel sent a wrong request: tap READ ALL. If it stays, report it.",
+    "Das Panel fragte falsch: Tippe auf ALLES AUSLESEN. Bleibt es dabei, melde es.")
 UI_TEXT(KP_ST_NO_OP, 116,
-    "The IOmcu does not support this operation. Update its firmware.",
-    "Der IOmcu unterstützt diesen Vorgang nicht. Aktualisiere seine Firmware.")
+    "This IOmcu cannot do this step yet: update it.",
+    "Dieser IOmcu kann diesen Schritt noch nicht: Aktualisiere ihn.")
 UI_TEXT(KP_O_NONE, 116,
-    "No result.",
-    "Kein Ergebnis.")
+    "No result came: tap READ ALL.",
+    "Es kam kein Ergebnis: Tippe auf ALLES AUSLESEN.")
 UI_TEXT(KP_O_DONE, 116,
     "Done.",
     "Fertig.")
 UI_TEXT(KP_O_REFUSED, 116,
-    "The IOmcu refused the request.",
-    "Der IOmcu hat die Anfrage abgelehnt.")
+    "The IOmcu cannot do this step now: LEAVE and CONNECT again.",
+    "Der IOmcu kann diesen Schritt gerade nicht: VERLASSEN, dann erneut VERBINDEN.")
 UI_TEXT(KP_O_NACK, 116,
-    "The IOmcu rejected the frame. Reason: %u.",
-    "Der IOmcu hat den Frame abgelehnt. Grund: %u.")
+    "The IOmcu did not take the command: try again (code %u).",
+    "Der IOmcu nahm den Befehl nicht an: Versuche es erneut (Code %u).")
 UI_TEXT(KP_O_NO_ANSWER, 116,
     "No response from the IOmcu. Tap READ ALL.",
     "Keine Antwort vom IOmcu. Tippe auf ALLES AUSLESEN.")
@@ -11977,56 +11977,56 @@ UI_TEXT(KP_O_RESTARTED_2, 116,
     "Switch the servo supply off and on first.",
     "Schalte zuerst die Servoversorgung aus und wieder ein.")
 UI_TEXT(KP_M_SESSION_ENDED, 116,
-    "The port ended the session: power off or restart.",
-    "Der Port hat die Sitzung beendet: Versorgung aus oder Neustart.")
+    "The programming ended: the supply went off or the IOmcu restarted.",
+    "Das Programmieren ist beendet: Die Versorgung ging aus oder der IOmcu startete neu.")
 UI_TEXT(KP_M_SESSION_ENDED_2, 116,
     "Switch the servo supply off and on, then CONNECT.",
     "Schalte die Servoversorgung aus und ein, dann VERBINDEN.")
 UI_TEXT(KP_M_UNKNOWN_CODE, 116,
-    "The IOmcu reports code %u. This panel does not recognise it.",
-    "IOmcu meldet Code %u. Dieses Panel kennt ihn nicht.")
+    "This panel does not know the IOmcu's answer: update the panel (code %u).",
+    "Dieses Panel kennt die Antwort des IOmcu nicht: Aktualisiere das Panel (Code %u).")
 UI_TEXT(KP_O_DROPPED, 116,
     "Connection lost during the operation. Tap READ ALL.",
     "Verbindung während des Vorgangs verloren. Tippe auf ALLES AUSLESEN.")
 UI_TEXT(KP_R_BUSY, 116,
-    "Port busy, or a BEC, another active output or an IOmcu update blocks it. Try again later.",
-    "Port belegt oder gesperrt: ein BEC, ein anderer aktiver Ausgang oder ein IOmcu-Update. Versuche es später erneut.")
+    "The port is in use: end the other output, programmer or update, or unplug a BEC's plus wire.",
+    "Der Port ist belegt: Beende Ausgang, Programmierung oder Update, oder trenne die Plusader des BEC.")
 UI_TEXT(KP_R_PORT, 116,
-    "This programming port does not exist on the IOmcu.",
-    "Diesen Programmierport gibt es auf dem IOmcu nicht.")
+    "The IOmcu does not have this port: tap PORT and pick another one.",
+    "Diesen Port hat der IOmcu nicht: Tippe auf PORT und wähle einen anderen.")
 UI_TEXT(KP_R_NO_PIN, 116,
-    "No pin assigned to the programming port. Nothing sent.",
-    "Dem Programmierport ist kein Pin zugeordnet. Nichts gesendet.")
+    "This PROG PORT has no pin: give it one on OUTPUTS.",
+    "Dieser PROG-PORT hat keinen Pin: Gib ihm einen auf OUTPUTS.")
 UI_TEXT(KP_R_SUPPLY_RANGE, 116,
-    "The supply cannot provide this voltage or current limit.",
-    "Das Netzteil unterstützt diese Spannung oder Strombegrenzung nicht.")
+    "The supply cannot give this voltage or current: lower the value under MORE.",
+    "Das Netzteil kann diese Spannung oder diesen Strom nicht: Senke den Wert unter WEITERES.")
 UI_TEXT(KP_R_LEAVE_MS, 116,
-    "Wait before PWM is out of range. Allowed: 0 to 10000ms.",
-    "Wartezeit vor PWM außerhalb des Bereichs. Erlaubt: 0 bis 10000ms.")
+    "Wait before PWM is out of range: set 0 to 10000ms under MORE.",
+    "Warten vor PWM liegt außerhalb: Stelle unter WEITERES 0 bis 10000ms ein.")
 UI_TEXT(KP_R_SUPPLY_LOW, 116,
-    "Supply below 4.8V. Programming requires at least 4.8V.",
-    "Versorgung unter 4.8V. Programmieren benötigt mindestens 4.8V.")
+    "The supply is below 4.8V, too low to program: set 4.8V or more.",
+    "Die Versorgung liegt unter 4.8V, zu wenig zum Programmieren: Stelle mindestens 4.8V ein.")
 UI_TEXT(KP_R_LOCKED, 116,
-    "Servo state uncertain. The session stays open. Use RESTORE first.",
-    "Servozustand unklar. Sitzung bleibt offen. Nutze zuerst ZURÜCKSPIELEN.")
+    "What the servo holds is not certain, so the port stays held. Use RESTORE first.",
+    "Was im Servo steht, ist unklar, der Port bleibt belegt. Nutze zuerst ZURÜCKSPIELEN.")
 UI_TEXT(KP_R_NO_SUPPLY, 116,
-    "Cannot switch the supply. PD mini is not responding or is off.",
-    "Versorgung nicht schaltbar. PD mini antwortet nicht oder ist aus.")
+    "The PD mini does not answer or is off: check its wires and OPTIONS on SUPPLY.",
+    "Der PD mini antwortet nicht oder ist aus: Prüfe seine Kabel und OPTIONEN auf SUPPLY.")
 UI_TEXT(KP_R_UNSAFE, 116,
-    "The IOmcu refused: its failsafe is latched. Press STOP, then hold it 2s to clear it.",
-    "Vom IOmcu abgelehnt: Sein Failsafe ist ausgelöst. Drücke STOP, dann halte STOP 2s, um ihn aufzuheben.")
+    "The IOmcu is still stopped from before: press STOP, then hold it 2s.",
+    "Der IOmcu ist noch von vorhin gestoppt: Drücke STOP, dann halte ihn 2s.")
 UI_TEXT(KP_R_UNSAFE_NODE, 116,
-    "The servo node's IOmcu refused: its failsafe is latched. Hold ARM on LIVE, then DISARM, to clear it.",
-    "Vom IOmcu des Servo Moduls abgelehnt: Failsafe ausgelöst. Halte ARM auf LIVE, dann tippe auf DISARM.")
+    "The servo node's IOmcu is still stopped from before: hold ARM on LIVE, then tap DISARM.",
+    "Der IOmcu des Servo Moduls ist noch gestoppt: Halte ARM auf LIVE, dann tippe auf DISARM.")
 UI_TEXT(KP_R_NO_BEAT, 116,
-    "The IOmcu refused: no heartbeat (FAULT 10). Check the stop button and the heartbeat wire.",
-    "Vom IOmcu abgelehnt: kein Heartbeat (FEHLER 10). Prüfe den STOP-Taster und die Heartbeat-Leitung.")
+    "The IOmcu gets no heartbeat (FAULT 10): check the stop button and the heartbeat wire.",
+    "Der IOmcu bekommt keinen Heartbeat (FEHLER 10): Prüfe STOP-Taster und Heartbeat-Leitung.")
 UI_TEXT(KP_R_NOT_PROGRAMMING, 116,
-    "Port not in programming mode. CONNECT first.",
-    "Port nicht im Programmiermodus. Zuerst VERBINDEN.")
+    "The servo is not connected for programming: tap CONNECT.",
+    "Das Servo ist nicht zum Programmieren verbunden: Tippe auf VERBINDEN.")
 UI_TEXT(KP_R_STAGED, 116,
-    "Received values were damaged. Nothing was written.",
-    "Werte kamen fehlerhaft an. Nichts geschrieben.")
+    "The values arrived damaged, nothing was written: write them again.",
+    "Die Werte kamen beschädigt an, nichts geschrieben: Schreibe sie erneut.")
 UI_TEXT(KP_R_START, 116,
     "Servo settings changed since the read. Tap READ ALL.",
     "Servowerte haben sich seit dem Auslesen geändert. Tippe auf ALLES AUSLESEN.")
@@ -12034,23 +12034,23 @@ UI_TEXT(KP_R_MUST_READ, 116,
     "Read the servo settings first. Tap READ ALL.",
     "Lies zuerst das Servo aus. Tippe auf ALLES AUSLESEN.")
 UI_TEXT(KP_R_PLAN_RULES, 116,
-    "These values fail the IOmcu's limit checks.",
-    "Diese Werte verletzen die Grenzwerte des IOmcu.")
+    "The IOmcu does not allow these values: tap READ ALL, then change fewer of them.",
+    "Der IOmcu lässt diese Werte nicht zu: ALLES AUSLESEN, dann weniger davon ändern.")
 UI_TEXT(KP_R_PLAN_R00, 116,
-    "Register 00 differs. It is never written.",
-    "Register 00 weicht ab. Es wird nie geschrieben.")
+    "The servo's first value differs, and the bench never writes it: tap READ ALL.",
+    "Der erste Wert des Servos weicht ab, der Prüfstand schreibt ihn nie: ALLES AUSLESEN.")
 UI_TEXT(KP_R_PLAN_PAIRING, 116,
     "The pairing value differs. Use RELEASE PAIRING.",
     "Der Pairing-Wert weicht ab. Nutze PAIRING LÖSEN.")
 UI_TEXT(KP_R_PLAN_NO_PATH, 116,
-    "These values cannot be written in a safe order.",
-    "Für diese Werte gibt es keine sichere Schreibreihenfolge.")
+    "There is no safe order to write these values: write fewer at a time.",
+    "Für diese Werte gibt es keine sichere Reihenfolge: Schreibe weniger auf einmal.")
 UI_TEXT(KP_S_BUSY, 116,
-    "An operation is running in this session.",
-    "In dieser Sitzung läuft ein Vorgang.")
+    "Another step is still running: wait for its end.",
+    "Ein anderer Schritt läuft noch: Warte, bis er endet.")
 UI_TEXT(KP_S_ARG, 116,
-    "This session rejected the request.",
-    "Die Anfrage wurde in dieser Sitzung abgelehnt.")
+    "The IOmcu did not understand this step: tap READ ALL. If it stays, report it.",
+    "Der IOmcu verstand diesen Schritt nicht: ALLES AUSLESEN. Bleibt es dabei, melde es.")
 UI_TEXT(KP_S_NO_SERVO, 116,
     "No servo responds. Check the plug, supply and port.",
     "Kein Servo antwortet. Prüfe Stecker, Versorgung und Port.")
@@ -12064,26 +12064,26 @@ UI_TEXT(KP_S_NO_BACKUP, 116,
     "No backup for this session. Tap READ ALL first.",
     "Kein Backup dieser Sitzung. Tippe zuerst auf ALLES AUSLESEN.")
 UI_TEXT(KP_S_LOCKED, 116,
-    "Servo state uncertain after a write. Further writes are locked.",
-    "Servozustand nach dem Schreiben unklar. Weitere Schreibvorgänge gesperrt.")
+    "What the servo holds is not certain after a write, so WRITE is locked.",
+    "Was nach dem Schreiben im Servo steht, ist unklar, SCHREIBEN ist gesperrt.")
 UI_TEXT(KP_S_LOCKED_2, 116,
-    "Only this session's backup can be restored with RESTORE.",
-    "Nur das Backup dieser Sitzung kann mit ZURÜCKSPIELEN zurückgespielt werden.")
+    "Use RESTORE: it takes this session's backup.",
+    "Nutze ZURÜCKSPIELEN: Es nimmt das Backup dieser Sitzung.")
 UI_TEXT(KP_S_BAD_PLAN, 116,
-    "The write plan was rejected for this session.",
-    "Der Schreibplan wurde für diese Sitzung abgelehnt.")
+    "The IOmcu did not accept the order of the writes, nothing written: tap READ ALL.",
+    "Der IOmcu nahm die Schreibreihenfolge nicht an, nichts geschrieben: ALLES AUSLESEN.")
 UI_TEXT(KP_S_UNCONFIRMED, 116,
-    "Restore was not confirmed.",
-    "Zurückspielen wurde nicht bestätigt.")
+    "RESTORE was not confirmed: hold its button 2s.",
+    "ZURÜCKSPIELEN wurde nicht bestätigt: Halte seine Taste 2s.")
 UI_TEXT(KP_S_CHANGED, 116,
     "Servo settings differ from the values read earlier. Tap READ ALL.",
     "Servowerte weichen von den ausgelesenen Werten ab. Tippe auf ALLES AUSLESEN.")
 UI_TEXT(KP_S_WRITE_FAILED, 116,
-    "Write failed. No values were left partly written.",
-    "Schreiben fehlgeschlagen. Kein Wert wurde unvollständig geschrieben.")
+    "Writing failed, the servo keeps its old values: check the plug, then write again.",
+    "Schreiben gescheitert, das Servo behält die alten Werte: Prüfe den Stecker, schreibe neu.")
 UI_TEXT(KP_S_ROLLED_BACK, 116,
-    "Write failed. The previous value was restored.",
-    "Schreiben fehlgeschlagen. Der vorherige Wert wurde zurückgespielt.")
+    "Writing failed and the old value is back: check the plug, then write again.",
+    "Schreiben gescheitert, der alte Wert steht wieder: Prüfe den Stecker, schreibe neu.")
 UI_TEXT(KP_S_WRITE_PART, 116,
     "Write failed. Earlier writes remain. Tap READ ALL.",
     "Schreiben fehlgeschlagen. Zuvor geschriebene Werte bleiben. Tippe auf ALLES AUSLESEN.")
@@ -12094,8 +12094,8 @@ UI_TEXT(KP_S_UNINTENDED, 116,
     "A register changed without being written.",
     "Ein Register hat sich ohne Schreibzugriff geändert.")
 UI_TEXT(KP_S_VERIFY, 116,
-    "Servo settings do not match the expected values.",
-    "Das Servo enthält nicht die erwarteten Werte.")
+    "The servo does not hold the values written: read it again, then write again.",
+    "Das Servo enthält nicht die geschriebenen Werte: Lies es erneut aus, dann schreibe neu.")
 UI_TEXT(KP_S_DRIVER, 116,
     "Port driver failed. Tap READ ALL.",
     "Porttreiber ausgefallen. Tippe auf ALLES AUSLESEN.")
@@ -12106,83 +12106,83 @@ UI_TEXT(KP_S_SUPPLY, 116,
     "The supply did not switch within %ums. Check the supply.",
     "Die Versorgung hat nicht innerhalb von %ums geschaltet. Prüfe die Versorgung.")
 UI_TEXT(KP_S_TOO_COMPLEX, 116,
-    "Too many changes to plan at once. Nothing written.",
-    "Zu viele Änderungen für einen gemeinsamen Plan. Nichts geschrieben.")
+    "Too many changes at once, nothing written: change fewer values, then write again.",
+    "Zu viele Änderungen auf einmal, nichts geschrieben: Ändere weniger, dann schreibe neu.")
 UI_TEXT(KP_S_TOO_COMPLEX_2, 116,
     "Split the changes. Write fewer values at a time.",
     "Teile die Änderungen auf. Schreibe weniger Werte auf einmal.")
 UI_TEXT(KP_H_DUTY_HIGH, 116,
-    "MAX. DUTY exceeds its upper limit.",
-    "MAX. DUTY überschreitet die Obergrenze.")
+    "MAX. DUTY is above its highest value: lower it.",
+    "MAX. DUTY liegt über dem höchsten Wert: Senke ihn.")
 UI_TEXT(KP_H_DUTY_LOW, 116,
-    "MAX. DUTY is below its lower limit.",
-    "MAX. DUTY liegt unter der Untergrenze.")
+    "MAX. DUTY is below its lowest value: raise it.",
+    "MAX. DUTY liegt unter dem niedrigsten Wert: Erhöhe ihn.")
 UI_TEXT(KP_H_DUTY_COPY, 116,
-    "The two duty registers contain different values.",
-    "Die beiden Duty-Register enthalten unterschiedliche Werte.")
+    "The servo holds two different MAX. DUTY values: set MAX. DUTY again.",
+    "Im Servo stehen zwei verschiedene Werte für MAX. DUTY: Stelle MAX. DUTY neu ein.")
 UI_TEXT(KP_H_BOOST_HIGH, 116,
-    "BOOST exceeds its upper limit.",
-    "BOOST überschreitet die Obergrenze.")
+    "BOOST is above its highest value: lower it.",
+    "BOOST liegt über dem höchsten Wert: Senke ihn.")
 UI_TEXT(KP_H_STRETCH_INDEX, 116,
-    "This STRETCH value has not been confirmed.",
-    "Dieser STRETCH-Wert ist nicht bestätigt.")
+    "The bench does not know this STRETCH value: choose another one.",
+    "Der Prüfstand kennt diesen STRETCH-Wert nicht: Wähle einen anderen.")
 UI_TEXT(KP_H_SPD_HIGH, 116,
-    "SPEED exceeds its upper limit.",
-    "TEMPO überschreitet die Obergrenze.")
+    "SPEED is above its highest value: lower it.",
+    "TEMPO liegt über dem höchsten Wert: Senke es.")
 UI_TEXT(KP_H_SPD_SEL_LOW_SPD, 116,
-    "SPEED LIMIT requires SPEED to be above the minimum.",
-    "TEMPOGRENZE erfordert ein TEMPO über dem Mindestwert.")
+    "SPEED LIMIT needs a SPEED above the lowest: raise SPEED.",
+    "TEMPOGRENZE braucht ein TEMPO über dem niedrigsten: Erhöhe TEMPO.")
 UI_TEXT(KP_H_UNCONT_POS_LOW, 116,
-    "Failsafe position is below its lower limit.",
-    "Failsafe-Position liegt unter der Untergrenze.")
+    "The failsafe position is below its lowest value: raise it.",
+    "Die Failsafe-Position liegt unter dem niedrigsten Wert: Erhöhe sie.")
 UI_TEXT(KP_H_UNCONT_POS_HIGH, 116,
-    "Failsafe position exceeds its upper limit.",
-    "Failsafe-Position überschreitet die Obergrenze.")
+    "The failsafe position is above its highest value: lower it.",
+    "Die Failsafe-Position liegt über dem höchsten Wert: Senke sie.")
 UI_TEXT(KP_H_UNCONT_POS_SPAN, 116,
-    "Failsafe position must be between PULSE LOWER and PULSE UPPER.",
-    "Failsafe-Position muss zwischen PULSE LOWER und PULSE UPPER liegen.")
+    "The failsafe position lies outside: set it between PULSE LOWER and PULSE UPPER.",
+    "Die Failsafe-Position liegt außerhalb: Setze sie zwischen PULSE LOWER und PULSE UPPER.")
 UI_TEXT(KP_H_UNCONT_TIME_LOW, 116,
-    "Failsafe delay is below its lower limit.",
-    "Failsafe-Zeit liegt unter der Untergrenze.")
+    "The failsafe delay is below its lowest value: raise it.",
+    "Die Failsafe-Zeit liegt unter dem niedrigsten Wert: Erhöhe sie.")
 UI_TEXT(KP_H_UNCONT_TIME_HIGH, 116,
-    "Failsafe delay exceeds its upper limit.",
-    "Failsafe-Zeit überschreitet die Obergrenze.")
+    "The failsafe delay is above its highest value: lower it.",
+    "Die Failsafe-Zeit liegt über dem höchsten Wert: Senke sie.")
 UI_TEXT(KP_H_LOWER_LOW, 116,
-    "PULSE LOWER is below its lower limit.",
-    "PULSE LOWER liegt unter der Untergrenze.")
+    "PULSE LOWER is below its lowest value: raise it.",
+    "PULSE LOWER liegt unter dem niedrigsten Wert: Erhöhe ihn.")
 UI_TEXT(KP_H_LOWER_MARGIN, 116,
-    "PULSE LOWER is too close to NEUTRAL.",
-    "PULSE LOWER liegt zu nah an NEUTRAL.")
+    "PULSE LOWER is too close to NEUTRAL: lower it.",
+    "PULSE LOWER liegt zu nah an NEUTRAL: Senke ihn.")
 UI_TEXT(KP_H_UPPER_HIGH, 116,
-    "PULSE UPPER exceeds its upper limit.",
-    "PULSE UPPER überschreitet die Obergrenze.")
+    "PULSE UPPER is above its highest value: lower it.",
+    "PULSE UPPER liegt über dem höchsten Wert: Senke ihn.")
 UI_TEXT(KP_H_UPPER_MARGIN, 116,
-    "PULSE UPPER is too close to NEUTRAL.",
-    "PULSE UPPER liegt zu nah an NEUTRAL.")
+    "PULSE UPPER is too close to NEUTRAL: raise it.",
+    "PULSE UPPER liegt zu nah an NEUTRAL: Erhöhe ihn.")
 UI_TEXT(KP_H_SPAN, 116,
-    "PULSE LOWER and PULSE UPPER are too close together.",
-    "PULSE LOWER und PULSE UPPER liegen zu nah beieinander.")
+    "PULSE LOWER and PULSE UPPER are too close together: move them apart.",
+    "PULSE LOWER und PULSE UPPER liegen zu nah beieinander: Vergrößere den Abstand.")
 UI_TEXT(KP_H_NEUTRAL_LOW, 116,
-    "NEUTRAL is below its lower limit.",
-    "NEUTRAL liegt unter der Untergrenze.")
+    "NEUTRAL is below its lowest value: raise it.",
+    "NEUTRAL liegt unter dem niedrigsten Wert: Erhöhe ihn.")
 UI_TEXT(KP_H_NEUTRAL_HIGH, 116,
-    "NEUTRAL exceeds its upper limit.",
-    "NEUTRAL überschreitet die Obergrenze.")
+    "NEUTRAL is above its highest value: lower it.",
+    "NEUTRAL liegt über dem höchsten Wert: Senke ihn.")
 UI_TEXT(KP_H_LEFT_ZERO, 116,
-    "LEFT ANGLE must not be 0.",
-    "LEFT ANGLE darf nicht 0 sein.")
+    "LEFT ANGLE cannot be 0: set 1 or more.",
+    "LEFT ANGLE darf nicht 0 sein: Stelle 1 oder mehr ein.")
 UI_TEXT(KP_H_RIGHT_ZERO, 116,
-    "RIGHT ANGLE must not be 0.",
-    "RIGHT ANGLE darf nicht 0 sein.")
+    "RIGHT ANGLE cannot be 0: set 1 or more.",
+    "RIGHT ANGLE darf nicht 0 sein: Stelle 1 oder mehr ein.")
 UI_TEXT(KP_H_GYRO_MODE, 116,
-    "Gyro mode limits are unknown. Writing is blocked.",
-    "Grenzen im Gyro-Modus unbekannt. Schreiben ist gesperrt.")
+    "The bench does not know this gyro mode's limits: change it with the maker's programmer.",
+    "Der Prüfstand kennt die Grenzen dieses Gyro-Modus nicht: Ändere ihn mit dem Programmer des Herstellers.")
 UI_TEXT(KP_H_LOCKED, 116,
-    "A locked value differs. It will not be written.",
-    "Ein gesperrter Wert weicht ab. Er wird nicht geschrieben.")
+    "A value the bench never writes differs: it stays as it is in the servo.",
+    "Ein Wert weicht ab, den der Prüfstand nie schreibt: Er bleibt, wie er im Servo steht.")
 UI_TEXT(KP_H_NEVER, 116,
-    "A value that is never written differs.",
-    "Ein Wert, der nie geschrieben wird, weicht ab.")
+    "A value the bench never writes differs: it stays as it is in the servo.",
+    "Ein Wert weicht ab, den der Prüfstand nie schreibt: Er bleibt, wie er im Servo steht.")
 UI_TEXT(KP_W_DUTY_RAISED, 116,
     "A higher MAX. DUTY increases stall current and heat.",
     "Ein höherer Wert für MAX. DUTY erhöht Blockierstrom und Erwärmung.")
@@ -12417,20 +12417,20 @@ UI_TEXT(HP_ST_NOT_IN_MODE, 116,
     "Port %u is held. The servo is not in programming mode: LEAVE and CONNECT again.",
     "Port %u belegt. Servo nicht im Programmiermodus. VERLASSEN und erneut VERBINDEN.")
 UI_TEXT(HP_NO_PAGE, 116,
-    "Unavailable: the IOmcu has no Hitec port.",
-    "Nicht verfügbar: Der IOmcu hat keinen Hitec-Port.")
+    "This IOmcu cannot program a Hitec servo yet: update it.",
+    "Dieser IOmcu kann noch kein Hitec-Servo programmieren: Aktualisiere ihn.")
 UI_TEXT(HP_NO_PAGE_2, 116,
     "Update the IOmcu to version 0.21.1 or later.",
     "Aktualisiere den IOmcu auf Version 0.21.1 oder neuer.")
 UI_TEXT(HP_RX_PENDING, 116,
-    "Receive mode not set on the IOmcu yet. Try again.",
-    "Empfangsart im IOmcu noch nicht gesetzt. Versuche es erneut.")
+    "The IOmcu is still setting the receive mode: wait a moment, then CONNECT.",
+    "Der IOmcu stellt den Empfang noch ein: Warte kurz, dann VERBINDEN.")
 UI_TEXT(HP_HELD_KST, 116,
-    "Port blocked: KST, an ESC, the receiver, a firmware update, a BEC or another active output.",
-    "Port gesperrt: KST, ein ESC, der Empfänger, ein Firmware-Update, ein BEC oder ein anderer aktiver Ausgang.")
+    "The port is in use: end KST, ESC, receiver, output or update, or unplug a BEC's plus wire.",
+    "Der Port ist belegt: Beende KST, ESC, Empfänger, Ausgang oder Update, oder trenne einen BEC.")
 UI_TEXT(HP_HELD_OTHER, 116,
-    "Port held by another Hitec session.",
-    "Port von einer anderen Hitec-Sitzung belegt.")
+    "Another Hitec connection holds this port.",
+    "Eine andere Hitec-Verbindung belegt diesen Port.")
 UI_TEXT(HP_RELEASE_HINT, 116,
     "RELEASE PORT (hold 2s) gives it back to the tester. The supply stays as it is.",
     "PORT FREIGEBEN (2s halten) gibt ihn an den Tester zurück. Die Versorgung bleibt unverändert.")
@@ -12450,17 +12450,17 @@ UI_TEXT(HP_NO_D, 116,
     "No D series servo answers. Check plug, receive mode and series.",
     "Kein Servo der D-Serie antwortet. Prüfe Stecker, Empfangsart und Serie.")
 UI_TEXT(HP_NEED_PD_C, 116,
-    "Classic servos need a PD mini: the bench cycles the supply.",
-    "Klassische Servos brauchen ein PD mini: Der Prüfstand schaltet die Versorgung.")
+    "Classic servos need a PD mini, as the bench must switch their supply: set one up on SUPPLY.",
+    "Klassische Servos brauchen einen schaltbaren PD mini: Richte ihn auf SUPPLY ein.")
 UI_TEXT(HP_ENTRY_BAD, 116,
     "Unexpected reply when entering programming mode. Check the series.",
     "Unerwartete Antwort beim Einstieg in den Programmiermodus. Prüfe die Serie.")
 UI_TEXT(HP_BAD_ANSWER, 116,
-    "Bad answer from the servo (code %u). Reading again.",
-    "Fehlerhafte Antwort vom Servo (Code %u). Werte werden erneut ausgelesen.")
+    "The servo's answer was damaged: the bench reads it again (code %u).",
+    "Die Antwort des Servos war beschädigt: Der Prüfstand liest erneut (Code %u).")
 UI_TEXT(HP_READ_FAIL, 116,
-    "Read failed at address 0x%02X. Tap READ ALL.",
-    "Auslesen bei Adresse 0x%02X fehlgeschlagen. Tippe auf ALLES AUSLESEN.")
+    "The servo did not answer at 0x%02X: check the plug, then tap READ ALL.",
+    "Das Servo antwortete bei 0x%02X nicht: Prüfe den Stecker, dann ALLES AUSLESEN.")
 UI_TEXT(HP_READ_D, 116,
     "D series servo, model %u, ID %u.",
     "Servo der D-Serie, Modell %u, ID %u.")
@@ -12468,53 +12468,53 @@ UI_TEXT(HP_READ_C, 116,
     "Classic servo %s, version 0x%02X.",
     "Klassisches Servo %s, Version 0x%02X.")
 UI_TEXT(HP_ABORTED, 116,
-    "The operation was aborted.",
-    "Der Vorgang wurde abgebrochen.")
+    "ABORT ended this step: tap READ ALL to go on.",
+    "ABBRECHEN beendete diesen Schritt: Tippe zum Fortsetzen auf ALLES AUSLESEN.")
 UI_TEXT(HP_CLEARED, 116,
     "Stop cleared on the IOmcu.",
     "Stopp im IOmcu gelöst.")
 UI_TEXT(HP_UNSAFE, 116,
-    "The IOmcu refused: its failsafe is latched.",
-    "Vom IOmcu abgelehnt: Sein Failsafe ist ausgelöst.")
+    "The IOmcu is still stopped from before and refused.",
+    "Der IOmcu ist noch von vorhin gestoppt und lehnte ab.")
 UI_TEXT(HP_UNSAFE_2, 116,
-    "Press STOP, then hold it 2s to clear it. A held port stays held.",
-    "Drücke STOP, dann halte STOP 2s, um ihn aufzuheben. Ein belegter Port bleibt belegt.")
+    "Press STOP, then hold it 2s. A held port stays held.",
+    "Drücke STOP, dann halte ihn 2s. Ein belegter Port bleibt belegt.")
 UI_TEXT(HP_UNSAFE_2_NODE, 116,
-    "Leave a held port first. Then hold ARM on LIVE, then DISARM, to clear it.",
+    "Leave a held port first. Then hold ARM on LIVE, then tap DISARM.",
     "Verlasse zuerst einen belegten Port. Halte dann ARM auf LIVE und tippe auf DISARM.")
 UI_TEXT(HP_SESSION_ENDED, 116,
-    "The IOmcu ended the session. The port is back in tester mode.",
-    "Der IOmcu hat die Sitzung beendet. Der Port ist wieder im Testermodus.")
+    "The IOmcu ended the programming, the port is back in tester mode: tap CONNECT.",
+    "Der IOmcu beendete das Programmieren, der Port ist im Testermodus: Tippe auf VERBINDEN.")
 UI_TEXT(HP_TIMEOUT, 116,
-    "No answer from the IOmcu in time. The operation ended.",
-    "Keine rechtzeitige Antwort vom IOmcu. Der Vorgang ist beendet.")
+    "The IOmcu did not answer in time: check the CAN cable, then tap READ ALL.",
+    "Der IOmcu antwortete nicht rechtzeitig: Prüfe das CAN-Kabel, dann ALLES AUSLESEN.")
 UI_TEXT(HP_NO_ANSWER, 116,
-    "The IOmcu reports no result for the request.",
-    "Der IOmcu meldet kein Ergebnis für die Anfrage.")
+    "The IOmcu gave no result: tap READ ALL.",
+    "Der IOmcu gab kein Ergebnis: Tippe auf ALLES AUSLESEN.")
 UI_TEXT(HP_RESTARTED, 116,
-    "The IOmcu restarted during the request.",
-    "Der IOmcu wurde während der Anfrage neu gestartet.")
+    "The IOmcu restarted in this step: tap CONNECT.",
+    "Der IOmcu startete in diesem Schritt neu: Tippe auf VERBINDEN.")
 UI_TEXT(HP_NO_LINE, 116,
-    "The IOmcu cannot drive the line of this port.",
-    "Der IOmcu kann die Leitung dieses Ports nicht ansteuern.")
+    "The IOmcu has no room for this port's line: switch a protocol off on OUTPUTS.",
+    "Der IOmcu hat keinen Platz für die Leitung: Schalte auf OUTPUTS ein Protokoll aus.")
 UI_TEXT(HP_SUPPLY, 116,
     "The supply did not execute the POWER request. Check the PD mini.",
     "Das Netzteil hat den POWER-Befehl nicht ausgeführt. Prüfe den PD mini.")
 UI_TEXT(HP_REFUSED, 116,
-    "The IOmcu refused the request (code %u).",
-    "Der IOmcu hat die Anfrage abgelehnt (Code %u).")
+    "The IOmcu cannot do this step now: LEAVE and CONNECT again (code %u).",
+    "Der IOmcu kann diesen Schritt gerade nicht: VERLASSEN, dann VERBINDEN (Code %u).")
 UI_TEXT(HP_RELEASED, 116,
     "Port %u released. The tester uses it again.",
     "Port %u freigegeben. Der Tester nutzt ihn wieder.")
 UI_TEXT(HP_RELEASED_2, 116,
-    "The supply stays as it is. ARM now clears a latched failsafe.",
-    "Die Versorgung bleibt unverändert. ARM hebt einen ausgelösten Failsafe jetzt auf.")
+    "The supply stays as it is. If ARM was refused before, hold it again.",
+    "Die Versorgung bleibt, wie sie ist. Wurde ARM zuvor abgelehnt, halte es erneut.")
 UI_TEXT(HP_LAYOUT_GUESS, 116,
     "Unknown model. Fields are interpreted as for the %s.",
     "Modell unbekannt. Die Felder werden wie beim %s interpretiert.")
 UI_TEXT(HP_SUM_BAD, 116,
-    "Checksum of stored values 0x00-0x1C is wrong. The servo may ignore PWM and draw current up to the supply limit.",
-    "Prüfsumme für 0x00-0x1C falsch. Das Servo kann PWM ignorieren und Strom bis zur Strombegrenzung ziehen.")
+    "The checksum of 0x00-0x1C is wrong: the servo may ignore PWM or draw much current. Use REPAIR CHECKSUM.",
+    "Prüfsumme von 0x00-0x1C falsch: Servo ignoriert evtl. PWM oder zieht viel Strom. Nutze PRÜFSUMME REPARIEREN.")
 UI_TEXT(HP_NOT_READ, 116,
     "Not read yet. CONNECT reads every value.",
     "Noch nicht ausgelesen. VERBINDEN liest alle Werte aus.")
@@ -12549,8 +12549,8 @@ UI_TEXT(HP_RELEASE_2, 116,
     "The supply stays as it is.",
     "Die Versorgung bleibt unverändert.")
 UI_TEXT(HP_RELEASE_3, 116,
-    "Afterwards ARM clears a latched failsafe.",
-    "Danach hebt ARM einen ausgelösten Failsafe auf.")
+    "If ARM was refused before, hold it again afterwards.",
+    "Wurde ARM zuvor abgelehnt, halte es danach erneut.")
 UI_TEXT(HP_REPAIR, 27,
     "REPAIR CHECKSUM",
     "PRÜFSUMME REPARIEREN")
@@ -12597,20 +12597,20 @@ UI_TEXT(HP_MUST_READ, 116,
     "A write was not verified. Tap READ ALL before writing again.",
     "Ein Schreibvorgang ist ungeprüft. Tippe vor dem nächsten Schreiben auf ALLES AUSLESEN.")
 UI_TEXT(HP_NO_CHANGES, 116,
-    "No values differ from the servo settings.",
-    "Keine Werte weichen von den Servowerten ab.")
+    "Nothing to write: change a value first.",
+    "Nichts zu schreiben: Ändere zuerst einen Wert.")
 UI_TEXT(HP_EDITS_PENDING, 116,
     "Edited values are not written. Write them, or discard them under MORE, first.",
     "Geänderte Werte sind noch nicht geschrieben. Schreibe sie zuerst oder verwirf sie unter WEITERES.")
 UI_TEXT(HP_E_RANGE, 116,
-    "This value is not allowed for this setting.",
-    "Dieser Wert ist für diese Einstellung nicht zulässig.")
+    "This setting does not take that value: choose another one.",
+    "Diese Einstellung nimmt den Wert nicht an: Wähle einen anderen.")
 UI_TEXT(HP_E_RO, 116,
-    "This value is read only.",
-    "Nur Anzeige. Dieser Wert lässt sich nicht ändern.")
+    "This value is shown only: the bench does not write it.",
+    "Nur Anzeige: Der Prüfstand schreibt diesen Wert nicht.")
 UI_TEXT(HP_E_RAW, 116,
-    "A value needed for this edit cannot be encoded. Nothing changed.",
-    "Ein für diese Änderung benötigter Wert lässt sich nicht kodieren. Nichts geändert.")
+    "A value next to it does not fit, nothing changed: tap READ ALL, then try again.",
+    "Ein Nachbarwert passt nicht, nichts geändert: ALLES AUSLESEN, dann erneut versuchen.")
 UI_TEXT(HP_E_UNKNOWN, 116,
     "A value this edit needs was not read. Tap READ ALL.",
     "Ein benötigter Wert wurde nicht ausgelesen. Tippe auf ALLES AUSLESEN.")
@@ -12618,8 +12618,8 @@ UI_TEXT(HP_E_MIRROR, 116,
     "DIRECTION mirrors the positions. One would fall outside 1 to 16383.",
     "DREHRICHTUNG spiegelt die Positionen. Eine läge außerhalb von 1 bis 16383.")
 UI_TEXT(HP_E_ORDER, 116,
-    "LEFT END, NEUTRAL and RIGHT END must be in ascending order.",
-    "ENDE LINKS, NEUTRAL und ENDE RECHTS müssen in aufsteigender Reihenfolge liegen.")
+    "The three positions are out of order: set LEFT END below NEUTRAL below RIGHT END.",
+    "Die Reihenfolge stimmt nicht: Setze ENDE LINKS unter NEUTRAL unter ENDE RECHTS.")
 UI_TEXT(HP_CUT_REG, 116,
     "Writing was interrupted at register 0x%02X. Tap READ ALL.",
     "Schreiben bei Register 0x%02X unterbrochen. Tippe auf ALLES AUSLESEN.")
@@ -12639,8 +12639,8 @@ UI_TEXT(HP_CUT_SUM, 116,
     "Stored value 0x%02X is written, its checksum in 0x1C is not. Tap READ ALL.",
     "Gespeicherter Wert 0x%02X ist geschrieben, seine Prüfsumme in 0x1C nicht. Tippe auf ALLES AUSLESEN.")
 UI_TEXT(HP_CUT_SUM_2, 116,
-    "The checksum may be wrong: the servo may ignore PWM and draw current up to the supply limit.",
-    "Prüfsumme möglicherweise falsch. Das Servo kann PWM ignorieren und Strom bis zur Strombegrenzung ziehen.")
+    "The servo may ignore PWM or draw much current. READ ALL shows it, REPAIR CHECKSUM corrects it.",
+    "Das Servo ignoriert evtl. PWM oder zieht viel Strom. Nutze nach ALLES AUSLESEN PRÜFSUMME REPARIEREN.")
 UI_TEXT(HP_VERIFY_FAIL, 116,
     "Servo settings do not match after the write. Tap READ ALL.",
     "Servowerte stimmen nach dem Schreiben nicht überein. Tippe auf ALLES AUSLESEN.")
@@ -12651,8 +12651,8 @@ UI_TEXT(HP_RECORD_HELD, 116,
     "Writing and REPAIR CHECKSUM are blocked. Under RESTORE, restore the saved values or discard the record.",
     "Schreiben und PRÜFSUMME REPARIEREN gesperrt. Spiele unter ZURÜCKSPIELEN Werte zurück oder verwirf den Vermerk.")
 UI_TEXT(HP_RECORD_BAD, 116,
-    "Cannot read HITEC.TXT on the card. The file will not be used.",
-    "HITEC.TXT auf der Karte ist nicht lesbar. Die Datei wird nicht verwendet.")
+    "HITEC.TXT on the card does not read, so the panel leaves it aside. Delete it on a computer.",
+    "HITEC.TXT auf der Karte ist nicht lesbar, das Panel übergeht sie. Lösche sie am Computer.")
 UI_TEXT(HP_SUM_OK, 116,
     "Stored values 0x00-0x1C sum to 0: nothing to repair.",
     "Die Summe der gespeicherten Werte 0x00-0x1C ist 0. Nichts zu reparieren.")
@@ -12675,20 +12675,20 @@ UI_TEXT(HP_ST_BACKUP, 116,
     "Saving the backup file on the card.",
     "Backup-Datei wird auf der Karte gespeichert.")
 UI_TEXT(HP_FILE_DENIED, 116,
-    "Cannot save: card write-protected, or BENCH/HITEC/CONF is not a folder.",
-    "Speichern nicht möglich: Karte schreibgeschützt oder BENCH/HITEC/CONF kein Ordner.")
+    "Not saved: take off the card's write protection. If it stays, check BENCH/HITEC/CONF on a computer.",
+    "Nicht gespeichert: Nimm den Schreibschutz weg. Hilft das nicht, prüfe BENCH/HITEC/CONF am Computer.")
 UI_TEXT(HP_LOAD_END, 116,
-    "File damaged: it ends before its check line. Not loaded.",
-    "Datei beschädigt: Sie endet vor ihrer Prüfzeile. Nicht geladen.")
+    "The file is damaged, its end is missing: choose another one.",
+    "Die Datei ist beschädigt, ihr Ende fehlt: Wähle eine andere.")
 UI_TEXT(HP_LOAD_HAND, 116,
-    "Manually edited files cannot be loaded.",
-    "Eine von Hand bearbeitete Datei wird nicht geladen.")
+    "A file changed by hand cannot be loaded: choose one the bench saved.",
+    "Von Hand geänderte Dateien gehen nicht: Wähle eine, die der Prüfstand gespeichert hat.")
 UI_TEXT(HP_LOAD_SERIES, 116,
-    "File is %s, servo is %s. Not loaded.",
-    "Datei ist %s, Servo ist %s. Nicht geladen.")
+    "The file is for %s, this servo is %s: choose another file.",
+    "Die Datei ist für %s, dieses Servo ist %s: Wähle eine andere Datei.")
 UI_TEXT(HP_LOAD_LAYOUT, 116,
-    "File is for %s servos, this servo is %s. Not loaded.",
-    "Datei ist für %s-Servos, dieses Servo ist %s. Nicht geladen.")
+    "The file is for %s servos, this servo is %s: choose another file.",
+    "Die Datei ist für %s-Servos, dieses Servo ist %s: Wähle eine andere Datei.")
 UI_TEXT(HP_LOAD_SKIPPED, 116,
     "%u stored values outside the settings differ. They are not loaded.",
     "%u gespeicherte Werte außerhalb der Einstellungen weichen ab. Sie werden nicht geladen.")
@@ -12762,17 +12762,17 @@ UI_TEXT(HP_MOVE_6, 0,
     "The hold confirms CHECK THIS CHANGE for NEUTRAL and both ends while MOVE SERVO is ON:",
     "Das Halten bestätigt ÄNDERUNG PRÜFEN für NEUTRAL und beide Endlagen, solange SERVO BEWEGEN auf EIN steht:")
 UI_TEXT(HP_MOVE_NEED_PD, 0,
-    "Moving the servo needs a PD mini with its output on.",
-    "Bewegen braucht ein PD mini mit eingeschaltetem Ausgang.")
+    "Moving the servo needs power: switch the PD mini on on SUPPLY.",
+    "Zum Bewegen braucht das Servo Strom: Schalte den PD mini auf SUPPLY ein.")
 UI_TEXT(HP_MOVE_NEED_DIR, 116,
     "Write DIRECTION CW first. MOVE SERVO is measured on CW only.",
     "Schreibe zuerst DREHRICHTUNG CW. SERVO BEWEGEN ist nur mit CW gemessen.")
 UI_TEXT(HP_MOVE_NO_MAP, 116,
-    "MOVE SERVO needs a D series servo with LEFT END, NEUTRAL and RIGHT END stored in ascending order.",
-    "SERVO BEWEGEN braucht ein Servo der D-Serie mit ENDE LINKS, NEUTRAL und ENDE RECHTS aufsteigend gespeichert.")
+    "MOVE SERVO needs a D series servo whose ends stand in order: write LEFT END < NEUTRAL < RIGHT END.",
+    "SERVO BEWEGEN braucht die D-Serie, Enden in Reihenfolge: Schreibe ENDE LINKS < NEUTRAL < ENDE RECHTS.")
 UI_TEXT(HP_MOVE_OUTSIDE, 116,
-    "The servo stands at %u, outside its reach. MOVE SERVO is OFF.",
-    "Das Servo steht bei %u, außerhalb seiner Reichweite. SERVO BEWEGEN steht auf AUS.")
+    "The servo stands at %u, outside its reach: LEAVE, center it on LIVE, then CONNECT again.",
+    "Das Servo steht bei %u, außerhalb: VERLASSEN, auf LIVE zentrieren, dann erneut VERBINDEN.")
 UI_TEXT(HP_MOVE_SWAPPED, 116,
     "The servo's direction or end points differ from the last read. Tap READ ALL.",
     "Drehrichtung oder Endpunkte des Servos weichen vom letzten Auslesen ab. Tippe auf ALLES AUSLESEN.")
@@ -12792,23 +12792,23 @@ UI_TEXT(HP_LIVE_REACH, 116,
     "Reach without a write: %u to %u. The horn stops at its edge.",
     "Reichweite ohne Schreiben: %u bis %u. Das Ruderhorn hält an ihrem Rand.")
 UI_TEXT(HP_LIVE_BLOCKED, 0,
-    "Servo blocked at %u. Moved back to %u.",
-    "Servo bei %u blockiert. Zurück auf %u gefahren.")
+    "Servo blocked at %u, moved back to %u: free the horn.",
+    "Servo bei %u blockiert, zurück auf %u: Mache das Horn frei.")
 UI_TEXT(HP_LIVE_CURRENT, 116,
-    "Current at %umA or more for 0.4s. Moved back to %u.",
-    "Strom 0.4s lang bei %umA oder mehr. Zurück auf %u gefahren.")
+    "%umA or more for 0.4s, moved back to %u: free the horn, or stay inside this value.",
+    "0.4s lang %umA oder mehr, zurück auf %u: Mache das Ruderhorn frei oder bleibe darunter.")
 UI_TEXT(HP_LIVE_ENC, 116,
-    "The AS5600 angle does not follow. Moved back to %u.",
-    "Der AS5600-Winkel folgt nicht. Zurück auf %u gefahren.")
+    "The AS5600 angle does not follow, moved back to %u: check the magnet and the horn.",
+    "Der AS5600-Winkel folgt nicht, zurück auf %u: Prüfe Magnet und Ruderhorn.")
 UI_TEXT(HP_LIVE_CHANGED, 116,
     "Servo values changed during MOVE SERVO. Tap READ ALL.",
     "Servowerte haben sich bei SERVO BEWEGEN geändert. Tippe auf ALLES AUSLESEN.")
 UI_TEXT(HP_LIVE_SUPPLY, 116,
-    "The servo supply went off. MOVE SERVO ended.",
-    "Die Servoversorgung ist aus. SERVO BEWEGEN ist beendet.")
+    "The servo supply went off, so MOVE SERVO ended: switch it on, then CONNECT.",
+    "Die Servoversorgung ging aus, SERVO BEWEGEN ist beendet: Schalte sie ein, dann VERBINDEN.")
 UI_TEXT(HP_LIVE_ENC_LOST, 116,
-    "The AS5600 reading stopped. MOVE SERVO ended.",
-    "Der AS5600 liefert keinen Messwert mehr. SERVO BEWEGEN ist beendet.")
+    "The AS5600 went silent, so MOVE SERVO ended: check its wires on SENSORS.",
+    "Der AS5600 schweigt, SERVO BEWEGEN ist beendet: Prüfe seine Kabel und SENSORS.")
 UI_TEXT(HP_LIVE_OWED, 116,
     "After MOVE SERVO the servo's values are not known. Tap READ ALL before writing.",
     "Nach SERVO BEWEGEN sind die Servowerte nicht bekannt. Tippe vor dem Schreiben auf ALLES AUSLESEN.")
@@ -12836,11 +12836,11 @@ UI_TEXT(HP_FIND_HALT, 116,
     "FIND STOP ended. The edits are unchanged.",
     "ANSCHLAG SUCHEN beendet. Die Änderungen sind unverändert.")
 UI_TEXT(HP_FIND_NEAR, 116,
-    "Stop at %u, too close to NEUTRAL. The edits are unchanged.",
-    "Anschlag bei %u, zu nah an NEUTRAL. Die Änderungen sind unverändert.")
+    "Stop at %u, too close to NEUTRAL, edits unchanged: check the horn and the linkage.",
+    "Anschlag bei %u, zu nah an NEUTRAL, nichts geändert: Prüfe Ruderhorn und Gestänge.")
 UI_TEXT(HP_BACKUP_UNIT, 116,
-    "RESTORE not started: the servo is not confirmed as the backup's servo.",
-    "ZURÜCKSPIELEN nicht gestartet: Das Servo ist nicht als Servo des Backups bestätigt.")
+    "RESTORE not started, this is not surely the backup's servo: connect that one, read it.",
+    "Nicht gestartet, evtl. ist es nicht das Servo des Backups: Verbinde dieses, lies es aus.")
 UI_TEXT(HP_BACKUP_UNIT_2, 116,
     "Confirm it with the 2s hold on the RESTORE page.",
     "Bestätige es mit 2s Halten auf der Seite ZURÜCKSPIELEN.")
