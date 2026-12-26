@@ -45,7 +45,9 @@ void panel_trial_mark(uint32_t steps);
  */
 void panel_trial_frame(bool flushed, bool quiet);
 
-/** @brief The control task finished one pass; set by that task. */
+/** @brief The control task finished one pass.  Set by the control task, read
+ *         by the render loop; atomic. */
 extern atomic_bool s_trial_control_ran;
-/** @brief The logger task finished one pass; set by that task. */
+/** @brief The logger task finished one pass.  Set by the logger task, read by
+ *         the render loop; atomic. */
 extern atomic_bool s_trial_logger_ran;
