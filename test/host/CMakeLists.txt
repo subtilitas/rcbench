@@ -2039,7 +2039,7 @@ foreach(suite files_screen files_ops files_open files_layout files_view
         ${RCBENCH_UI_PRIVATE})
 endforeach()
 # RUDDER's suites reach the task's layout and state through
-# servo_rudder_int.h, AUTO's box through servo_rudder_auto_int.h; the menu
+# servo_rudder_int.h, AUTO's box through servo_rudder_auto_panel_int.h; the menu
 # openers' suite taps AUTO's READY rows by their enum (servo_ready_int.h).
 # SERVO's lists suite reads the supply's hold through esc_wire_int.h.  The
 # GRAPH key's suite poses the three servo runs' results in the screen's

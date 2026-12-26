@@ -20,7 +20,7 @@
 #include "servo_rig.h"
 
 #include "keypad_rows_rig.h"
-#include "servo_rudder_auto_int.h"
+#include "servo_rudder_auto_panel_int.h"
 #include "ui_text.h"
 
 /** @brief Where a row's keypad is opened from. */

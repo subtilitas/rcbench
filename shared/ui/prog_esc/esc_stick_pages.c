@@ -9,7 +9,7 @@
  * controls in their places, the tap walk every control but three acts
  * through, the way back one level at a time, and the hooks the host calls.
  * The pages themselves are esc_stick_panel.c's; the layout and the walk's
- * rules are esc_stick_int.h's.
+ * rules are esc_stick_pages_int.h's.
  *
  * The session draws from PROG_FULL_Y down; the host draws the output strip
  * above it.  It holds no programming port, so it never holds the host's
@@ -23,7 +23,7 @@
 
 #include <string.h>
 
-#include "esc_stick_int.h"
+#include "esc_stick_pages_int.h"
 #include "ui_text.h"
 #include "ui_theme.h"
 
@@ -37,7 +37,7 @@ int esc_stick_panel_stage(void) { return (int)pg.stage; }
 /**
  * @brief Start over: closed, nothing held, every control in its place.
  * @param area The body under the output strip; the pages' layout is fixed
- *        to it (esc_stick_int.h).
+ *        to it (esc_stick_pages_int.h).
  */
 static void esc_stick_ps_init(gfx_rect_t area)
 {

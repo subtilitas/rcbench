@@ -31,7 +31,7 @@
  *     x 428 to 618, y 292 to 436: no control, and no touch on it.
  *
  * RUDDER AUTO, a screen of its own, shows AUTO's box
- * (servo_rudder_auto_int.h) in the place of LENGTH, the three drive
+ * (servo_rudder_auto_panel_int.h) in the place of LENGTH, the three drive
  * buttons and the state lines.  The readout, the ZERO row and the side
  * view stay.
  *
