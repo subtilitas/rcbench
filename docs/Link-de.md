@@ -225,7 +225,7 @@ jede Minor, die diese Seite beschreibt; die Liste darunter gibt die Einzelheiten
 | 4.19 | Die Pulsrate von SERVO bestimmt nur die Rate des PWM-Ziels; eine Änderung von TARGET setzt sie auf 0 | nicht angegeben |
 | 4.20 | ARTWORK liefert die Zeichnung der Platine mit einem Hash in Register 7 und 8 | das Panel liest ARTWORK nicht |
 | 4.21 | STATUS zählt abgelehnte Frames in Register 8 und 9 | das Panel liest sie nicht |
-| 4.22 | UPDATE_CTL und UPDATE_DATA nehmen ein neues IOmcu-Image über den Link an | er lehnt beide mit BAD_PAGE ab; das Panel sagt, dass ein Laden über USB nötig ist |
+| 4.22 | UPDATE_CTL und UPDATE_DATA nehmen ein neues IOmcu-Image über die Verbindung an | er lehnt beide mit BAD_PAGE ab; das Panel sagt, dass ein Laden über USB nötig ist |
 | 4.23 | HITEC (0x34): rohe Transaktionen der Hitec-Servoleitung; KST weist ENTER und ein REBOOT aus PWM mit BUSY ab, solange HITEC den Port hält | er weist HITEC mit BAD_PAGE ab |
 | 4.24 | HITEC nimmt den Empfangsmodus einer Leitung der D-Serie im Schreibregister 23 | ein IOmcu mit 4.23 weist das Register mit READ_ONLY ab und empfängt mit dem Pull-up |
 | 4.25 | SENSE_MAP (0x35), SENSE_WIN_A und SENSE_WIN_B (0x37, 0x38) | er weist die drei mit BAD_PAGE ab |
