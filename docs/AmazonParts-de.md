@@ -20,12 +20,14 @@ mit dem Namen in der Tabelle. Preise und Verfügbarkeit stehen bei Amazon.de.
 
 ## Der Prüfstand
 
-Jeder Prüfstand braucht diese beiden Platinen.
+Jeder Prüfstand braucht das Panel und den IOmcu. Die INA3221-Platine gehört zum
+rbmod-Carrier und ist an einem Prüfstand ohne ihn optional.
 
 | Platine | Aufgabe | Vor der Bestellung prüfen | Bestellen |
 | --- | --- | --- | --- |
 | Waveshare ESP32-P4-WIFI6-Touch-LCD-7B | Das Panel: 7-Zoll-Touch-Display mit 1024 × 600 Pixeln, Bedienoberfläche, Einstellungen, SD-Karte und WLAN | Die Platine braucht einen ESP32-P4 mit Chip-Revision 3.2. Frage den Verkäufer nach der Revision: Ältere Ware kann eine frühere haben. Die Kamera wird nicht gebraucht. | [Amazon.de (Anzeige)](https://www.amazon.de/dp/B0FSXGK4TG?tag=rcbench-21) |
 | Waveshare RP2350-CAN | Der IOmcu (Input/Output-Mikrocontroller): Ausgänge für Servo und ESC (Electronic Speed Controller, Motorregler), Messungen, Protokolle und die CAN-Verbindung (Controller Area Network) zum Panel | Die Platine hat den CAN-Controller XL2515 und eine 3-polige Schraubklemme. Ein Pico mit CAN-Zusatzplatine ersetzt sie nicht. | [Amazon.de (Anzeige)](https://www.amazon.de/dp/B0F4JH65HY?tag=rcbench-21) |
+| DAOKAI INA3221, 3 Kanäle | Misst Spannung und Strom der Versorgung von Servos und Programmierports | Shunts mit 0,1Ω, Aufdruck R100, und eine Reihe mit 8 Löchern von VS bis TC. Der Prüfstand lehnt einen Chip mit der Die-ID 0x1408 statt 0x3220 ab. | [Amazon.de (Anzeige)](https://www.amazon.de/dp/B0B5D3PVFR?tag=rcbench-21) |
 
 Verdrahtung und erster Start: [Erster Lauf auf der Hardware](FirstRun-de.md).
 Trägerplatine für die RP2350-CAN: [Den Carrier aufbauen](BuildCarrier-de.md).
@@ -40,9 +42,11 @@ werden an ein Modul verdrahtet.
 | --- | --- | --- | --- |
 | M5Stack Dial v1.1 | Ein Funk-Drehknopf für das Panel; sein rundes Display zeigt, worauf der Knopf wirkt ([Das M5Stack Dial](Dial-de.md)) | Version 1.1 | [Amazon.de (Anzeige)](https://www.amazon.de/dp/B0FDK21R1P?tag=rcbench-21) |
 | Waveshare ESP32-S3-Touch-LCD-1.85 | Das runde Modul: misst die Leistung oder den Winkel eines Ruders ([Die Bildschirme des runden Moduls](Nodes-round-de.md)) | Die Version mit Touch. Für die Leistungsmessung kommt eine INA228-Platine dazu. | [Amazon.de (Anzeige)](https://www.amazon.de/dp/B0DK9FZ72X?tag=rcbench-21) |
+| Waveshare ESP32-S3-Touch-LCD-1.69 | Das 1.69-Modul: misst den Winkel eines Ruders oder die Leistung ([Das 1.69-Modul](Nodes-ws169-de.md)) | Die Version mit Touch. Schließe keine Zelle unter 2000mAh an, solange USB angeschlossen ist: Der Ladestrom ist nicht gemessen. Für die Leistungsmessung kommt eine INA228-Platine dazu. | [Amazon.de (Anzeige)](https://www.amazon.de/dp/B0D3GDH7VD?tag=rcbench-21) |
+| LCDWIKI ES3C28P, verkauft von Hosyond | Das Anzeigemodul und der Bildschirm des Servo Moduls ([Die Sensormodule](Nodes-de.md)) | 2,8 Zoll, ESP32-S3 mit 16MB Flash und kapazitivem Touch. Auf einer Platine mit ESP32-WROOM-32 oder resistivem Touchscreen läuft das Image nicht. | [Amazon.de (Anzeige)](https://www.amazon.de/dp/B0GL1HHQF4?tag=rcbench-21) |
 | Waveshare ESP32-C6-Zero, 2 Stück | Der Controller des Leistungsmoduls und des Auswuchtmoduls ([Die Sensormodule](Nodes-de.md)) | Das Angebot nennt den ESP32-C6FH8. Dokumentiert ist das Modul mit dem ESP32-C6FH4 (4MB Flash); auf dem FH8 ist das Image nicht getestet. | [Amazon.de (Anzeige)](https://www.amazon.de/dp/B0F12PRH9G?tag=rcbench-21) |
 | GY-291-Breakout mit ADXL345, 2 Stück | Der Vibrationssensor des ADXL345-Auswuchtmoduls ([Das ADXL345-Auswuchtmodul](Nodes-adxl345-de.md)) | CS und SDO müssen auf der Stiftleiste liegen: Das Modul liest den Sensor über SPI (Serial Peripheral Interface). | [Amazon.de (Anzeige)](https://www.amazon.de/dp/B07XL8JS9V?tag=rcbench-21) |
-| Waveshare Core2350B | Der IOmcu des Servo Moduls mit 9 Servoports ([Das Servo Modul in den Bildschirmen des Prüfstands](RemoteServo-de.md)) | Das Servo Modul braucht zusätzlich die Display-Platine LCDWIKI ES3C28P. | [Amazon.de (Anzeige)](https://www.amazon.de/dp/B0FHHD3VRX?tag=rcbench-21) |
+| Waveshare Core2350B | Der IOmcu des Servo Moduls mit 9 Servoports ([Das Servo Modul in den Bildschirmen des Prüfstands](RemoteServo-de.md)) | Das Servo Modul braucht zusätzlich die Display-Platine ES3C28P aus dieser Tabelle. | [Amazon.de (Anzeige)](https://www.amazon.de/dp/B0FHHD3VRX?tag=rcbench-21) |
 
 ## Teile ohne Angebot
 
@@ -51,11 +55,8 @@ Für diese Teile wurde bei Amazon.de kein Angebot gefunden. Der
 Herstellerseiten oder eine Websuche.
 
 - WeAct Studio PD Power Mini V1 Buck, die programmierbare Versorgung
-- DAOKAI-INA3221-Platine mit 3 Kanälen
-- Waveshare ESP32-S3-Touch-LCD-1.69
-- LCDWIKI ES3C28P
 - MATEK I2C-INA-BM
 
-Waveshare, M5Stack, WeAct Studio, DAOKAI, LCDWIKI, MATEK und Amazon sind Namen
+Waveshare, M5Stack, WeAct Studio, DAOKAI, LCDWIKI, Hosyond, MATEK und Amazon sind Namen
 ihrer Inhaber. rcbench ist unabhängig: nicht von ihnen unterstützt oder
 gesponsert. Die oben genannte Provision ist die einzige Verbindung zu Amazon.

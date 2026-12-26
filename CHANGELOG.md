@@ -7,7 +7,7 @@ history is in git.
 ## Unreleased
 
 - The docs have a page of the boards with a listing on Amazon.de, [Parts on Amazon.de](docs/AmazonParts.md), in English
-  and German. Its 7 links are affiliate links and marked as advertising.
+  and German. Its 10 links are affiliate links and marked as advertising.
 - The website has a page for models from users, [subtilitas.github.io/rcbench/contributions/](https://subtilitas.github.io/rcbench/contributions/), in English
   and German. Its first model is the bench case adapted by dschmibee: the stop button in the left wall, the PD mini
   turned by 90 degrees and M3 screws that cut their thread. STEP and STL are in `hardware/mechanical/models/users/`.

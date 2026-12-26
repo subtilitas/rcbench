@@ -19,12 +19,14 @@ order. Prices and availability are on Amazon.de.
 
 ## The bench
 
-Every bench needs these two boards.
+Every bench needs the panel and the IOmcu. The INA3221 board belongs to the
+rbmod carrier and is optional on a bench without it.
 
 | Board | What it does | Check before you order | Link |
 | --- | --- | --- | --- |
 | Waveshare ESP32-P4-WIFI6-Touch-LCD-7B | The panel: 7-inch touch display with 1024 × 600 pixels, user interface, settings, SD card and Wi-Fi | The board needs ESP32-P4 chip revision 3.2. Ask the seller for the revision: older stock can carry an earlier one. The camera is not needed. | [Amazon.de (ad)](https://www.amazon.de/dp/B0FSXGK4TG?tag=rcbench-21) |
 | Waveshare RP2350-CAN | The IOmcu (input/output microcontroller): servo and ESC (electronic speed controller) outputs, measurements, protocols, and the CAN (Controller Area Network) link to the panel | The board has the CAN controller XL2515 and a 3-pole screw terminal. A Pico with a CAN add-on board does not replace it. | [Amazon.de (ad)](https://www.amazon.de/dp/B0F4JH65HY?tag=rcbench-21) |
+| DAOKAI INA3221, 3 channels | Measures the voltage and current of the servo and programming port supplies | Shunts of 0.1Ω, marked R100, and a row of 8 holes from VS to TC. The bench rejects a chip that reports the die ID 0x1408 instead of 0x3220. | [Amazon.de (ad)](https://www.amazon.de/dp/B0B5D3PVFR?tag=rcbench-21) |
 
 Wiring and first start: [First run on hardware](FirstRun.md). Carrier board
 for the RP2350-CAN: [Build the carrier](BuildCarrier.md).
@@ -38,9 +40,11 @@ These boards are optional. Each one connects to the panel over Bluetooth LE
 | --- | --- | --- | --- |
 | M5Stack Dial v1.1 | A wireless knob for the panel; its round display shows what the knob acts on ([The M5Stack Dial](Dial.md)) | Version 1.1 | [Amazon.de (ad)](https://www.amazon.de/dp/B0FDK21R1P?tag=rcbench-21) |
 | Waveshare ESP32-S3-Touch-LCD-1.85 | The round node: measures power, or the angle of a control surface ([The round node's screens](Nodes-round.md)) | The version with touch. The power role also needs an INA228 board. | [Amazon.de (ad)](https://www.amazon.de/dp/B0DK9FZ72X?tag=rcbench-21) |
+| Waveshare ESP32-S3-Touch-LCD-1.69 | The 1.69 node: measures the angle of a control surface, or power ([The 1.69 node](Nodes-ws169.md)) | The version with touch. Connect no cell under 2000mAh while USB is connected: the charge current is not measured. The power role also needs an INA228 board. | [Amazon.de (ad)](https://www.amazon.de/dp/B0D3GDH7VD?tag=rcbench-21) |
+| LCDWIKI ES3C28P, sold by Hosyond | The display node, and the screen of the servo node ([The display node](Nodes.md#the-display-node)) | 2.8 inches, ESP32-S3 with 16MB flash and capacitive touch. The image does not run on a board with an ESP32-WROOM-32 or a resistive touch screen. | [Amazon.de (ad)](https://www.amazon.de/dp/B0GL1HHQF4?tag=rcbench-21) |
 | Waveshare ESP32-C6-Zero, 2 pieces | The controller of the power node and of the balance node ([The sensor nodes](Nodes.md)) | The listing names the ESP32-C6FH8. The node is documented with the ESP32-C6FH4 (4MB flash); the image is untested on the FH8. | [Amazon.de (ad)](https://www.amazon.de/dp/B0F12PRH9G?tag=rcbench-21) |
 | GY-291 breakout with ADXL345, 2 pieces | The vibration sensor of the ADXL345 balance node ([The ADXL345 balance node](Nodes-adxl345.md)) | CS and SDO must be on the header: the node reads the sensor over SPI (Serial Peripheral Interface). | [Amazon.de (ad)](https://www.amazon.de/dp/B07XL8JS9V?tag=rcbench-21) |
-| Waveshare Core2350B | The IOmcu of the servo node, with 9 servo ports ([The servo node](Nodes.md#the-servo-node)) | The servo node also needs an LCDWIKI ES3C28P display board. | [Amazon.de (ad)](https://www.amazon.de/dp/B0FHHD3VRX?tag=rcbench-21) |
+| Waveshare Core2350B | The IOmcu of the servo node, with 9 servo ports ([The servo node](Nodes.md#the-servo-node)) | The servo node also needs the ES3C28P display board above. | [Amazon.de (ad)](https://www.amazon.de/dp/B0FHHD3VRX?tag=rcbench-21) |
 
 ## Parts without a link
 
@@ -49,11 +53,8 @@ No listing on Amazon.de was found for these parts. The
 pages or web search links for them.
 
 - WeAct Studio PD Power Mini V1 Buck, the programmable supply
-- DAOKAI INA3221 board with 3 channels
-- Waveshare ESP32-S3-Touch-LCD-1.69
-- LCDWIKI ES3C28P
 - MATEK I2C-INA-BM
 
-Waveshare, M5Stack, WeAct Studio, DAOKAI, LCDWIKI, MATEK and Amazon are names
+Waveshare, M5Stack, WeAct Studio, DAOKAI, LCDWIKI, Hosyond, MATEK and Amazon are names
 of their owners. rcbench is independent: it is not endorsed or sponsored by
 them. The commission above is the only connection to Amazon.
