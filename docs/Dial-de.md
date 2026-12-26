@@ -71,7 +71,7 @@ runder Drehknopf mit einem ESP32-S3R8, einem Display von 360 x 360
 Pixeln, einem Touch-Glas, einem Encoder ohne Drucktaster, einem
 Vibrationsmotor und einem LiPo-Akku. Er führt die Firmware des Dial aus,
 gebaut mit `sdkconfig.k518`: dasselbe Protokoll, dieselbe Bindung,
-derselbe Link, dieselbe Navigation, dieselben Faces, dasselbe Ausschalten
+dieselbe Verbindung, dieselbe Navigation, dieselben Faces, dasselbe Ausschalten
 und Update wie beim M5Stack Dial. Sein INFO nennt Hardware 2
 (`DK_HW_K518`); sein Image nennt die Update-Art 5
 (`BLEOTA_KIND_DIAL_K518`), also nimmt keines der beiden Geräte das Image
@@ -124,7 +124,7 @@ Diode, nicht den Akku.
 | 3 Messungen in Folge unter 3.350mV, bis 3 ab 3.450mV | EMPTY, Bit5 | `LEER 3.30V` |
 
 EMPTY zeigt 3s lang `AKKU LEER`, dann schaltet sich der K518 selbst aus
-([Den K518 ausschalten](#den-k518-ausschalten)). Der Link bricht ab, und
+([Den K518 ausschalten](#den-k518-ausschalten)). Die Verbindung bricht ab, und
 die Verlustregel des Panels schaltet einen Prüfstand auf ARMED auf SAFE
 ([Sicherheit](#sicherheit)). Der Akku auf den Faces zeigt einen Anteil,
 linear von 3.300mV (0%) bis 4.200mV (100%). Kein Ladestatus-Pin ist
@@ -149,7 +149,7 @@ aus dem PSRAM, etwa 13ms auf der Leitung bei 40MHz.
 ![eine Liste auf dem K518](img/de/dial-k518-navigation.png)
 ![ein Wert beim Setzen auf dem K518](img/de/dial-k518-value-set.png)
 ![LINK LOST auf dem K518](img/de/dial-k518-link-lost.png)
-![der beendete Link auf dem K518](img/de/dial-k518-link-ended.png)
+![die beendete Verbindung auf dem K518](img/de/dial-k518-link-ended.png)
 ![warten auf das Panel auf dem K518](img/de/dial-k518-waiting.png)
 ![kein gebundenes Panel auf dem K518](img/de/dial-k518-bind.png)
 ![ein Bildschirm ohne Wirkung des Knopfs auf dem K518](img/de/dial-k518-other.png)
@@ -196,7 +196,7 @@ Das Update nimmt nur die ruhige Berührung: Ein ruhiges Abheben vor
 1.000ms nimmt es an, eine ruhige Berührung von 1.000ms lehnt es ab, und
 ein Wischen tut keins von beiden. Nur eine Berührung, die beginnt,
 während die Frage steht, beantwortet sie; eine Berührung von vorher, von
-vor einem verlorenen Link oder zu einer Frage, die eine andere ersetzt
+vor einer verlorenen Verbindung oder zu einer Frage, die eine andere ersetzt
 hat, beantwortet nichts, bis sie abhebt. Eine Berührung zählt nur, wenn
 ein Lesen des Glases, alle 20ms, keinen Finger fand, während die Frage
 dieses Angebots schon ganz auf dem Display stand, vom Face-Task gesendet
