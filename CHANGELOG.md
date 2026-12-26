@@ -312,6 +312,8 @@ history is in git.
   of CENTER ALL's card into the smallest face, in German.
 - PLANE: the dots of the small drawing beside the results are as small as it takes to stand apart. The three at the
   tail overlapped.
+- SERVO NODE: PORT OFF, and the hold that switches the port on, stand in the footer of a channel's view. They stood
+  where the rows S8 and S9 of CHANNELS are, so the second tap of a double tap on such a row could switch the port off.
 
 ## 0.24.1-rc7 - 2026-12-25
 

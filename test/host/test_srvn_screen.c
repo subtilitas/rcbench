@@ -1004,7 +1004,8 @@ TEST_CASE(every_part_lies_in_the_body)
             const gfx_rect_t r = srvn_part_rect(k_parts[i].p, k);
             CHECK(r.w > 0 && r.h > 0);
             CHECK(r.x >= 0 && r.x + r.w <= UI_PANEL_W);
-            const bool foot = k_parts[i].p == SRVN_P_ARM;
+            const bool foot = k_parts[i].p == SRVN_P_ARM
+                              || k_parts[i].p == SRVN_P_CH_PORT;
             CHECK(foot || r.y + r.h <= UI_FOOTER_FLOOR);
         }
     }
@@ -1083,6 +1084,19 @@ TEST_CASE(no_two_parts_of_a_view_overlap)
     }
 }
 
+/* A tap on a row opens its channel under the finger: the second tap of a
+ * double tap finds nothing there that acts on the press. */
+TEST_CASE(no_row_opens_a_port_off_under_the_finger)
+{
+    const gfx_rect_t off = srvn_part_rect(SRVN_P_CH_PORT, 0);
+    CHECK(!gfx_rect_empty(off));
+    for (int k = 0; k < (int)RCNODE_SRV_CH; ++k) {
+        const gfx_rect_t r = srvn_part_rect(SRVN_P_ROW, k);
+        CHECK(r.y + r.h <= off.y || off.y + off.h <= r.y
+              || r.x + r.w <= off.x || off.x + off.w <= r.x);
+    }
+}
+
 int main(void)
 {
     RUN(the_ninth_tile_opens_servo_node_and_home_returns);
@@ -1119,5 +1133,6 @@ int main(void)
     RUN(the_traces_start_again_when_the_node_goes);
     RUN(every_part_lies_in_the_body);
     RUN(no_two_parts_of_a_view_overlap);
+    RUN(no_row_opens_a_port_off_under_the_finger);
     return test_summary("srvn_screen");
 }

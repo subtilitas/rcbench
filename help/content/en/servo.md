@@ -369,7 +369,7 @@ SERVO NODE opens from the last tile; its line names the bound node and its link.
 - RAIL ON, a port's ON, ACTIVE PORTS ON, a raise of the set point while the rail is on, and ARM are 2s holds. ARM opens the node's card: hold 2s on the node within 10s. On a bonded link with the node's APP MODE on, ARM arms the node without its card.
 - RAIL OFF, PORT OFF, ALL PORTS OFF and DISARM act on the press, also as a second finger.
 - A source changes with a tap while the node is SAFE; the list holds OFF, PASS-THROUGH, BENCH and ALL 9: PASS-THROUGH.
-- A tap on a CHANNELS row opens its channel view with the last 10s of current and pulse.
+- A tap on a CHANNELS row opens its channel view with the last 10s of current and pulse. The port's OFF, or its 2s hold ON, is in the footer there.
 
 ![PASS](view:snode-pass)
 ![POWER](view:snode-power)

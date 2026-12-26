@@ -202,6 +202,10 @@ TEST_CASE(the_channel_view_draws_each_channel_and_state)
     tap_part(SRVN_P_TAB, SRVN_TAB_CHANNELS);
     tap_part(SRVN_P_ROW, 1);
     const uint64_t base = draw();
+    /* PORT OFF in the footer: red, over what the footer clears. */
+    const gfx_rect_t off = srvn_part_rect(SRVN_P_CH_PORT, 0);
+    CHECK_EQ(fb[(size_t)(UI_BAND_H + off.y + off.h / 2) * W + (size_t)off.x + 6u],
+             ui_action_fill(UI_ACTION_ACTIVE));
     srv_view_t v = posed();
     v.f.arm = RCNODE_SRV_SAFE;
     v.w.win.state = RCNODE_SRV_SAFE;
