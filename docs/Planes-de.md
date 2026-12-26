@@ -276,7 +276,8 @@ Die Karte rechts gehört zur gewählten Position:
   schreibt den leeren Ordner `Servos/<ID>`, SPEICHERN die ID in das Modell. Das aktive Servo bleibt,
   welches es war.
 - EINGEBEN beginnt mit dem zuletzt getippten Präfix. OK schreibt den leeren Ordner `Servos/<ID>`, wo keiner
-  ist: ab dann steht die ID in AUSWÄHLEN. Der Ordner einer gescannten ID entsteht mit dem ersten Lauf.
+  ist: ab dann steht die ID in AUSWÄHLEN, und keine NEUE ID wiederholt sie. Eine gescannte ID bekommt
+  ihren Ordner genauso.
 - PORT listet die Ports des Ziels mit der Position, die jeden hat.
 - Beide Listen stehen über der Hälfte der Zeichnung, in der die gewählte Position nicht liegt: Ihr Punkt
   bleibt zu sehen.

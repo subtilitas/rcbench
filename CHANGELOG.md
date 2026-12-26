@@ -297,8 +297,8 @@ history is in git.
   the wiring or a lost touch overtook, or that a programmer's port refuses. The screen went back to SAFE or off
   without a word. What an error or a stop of the bench's own overtakes says nothing of its own: that alert stands.
 - SERVO > PLANE: SELECT has the row NEW ID: the next id for the chosen position, with its folder on the card. On a
-  card without a servo's folder the list was empty and stayed so. A typed id gets its folder with OK, so SELECT
-  lists it; it was in no list before the servo's first run ([Servos and ports](docs/Planes.md#servos-and-ports)).
+  card without a servo's folder the list was empty and stayed so. A typed or scanned id gets its folder at once, so
+  SELECT lists it and NEW ID does not repeat it; it was in no list before the servo's first run ([Servos and ports](docs/Planes.md#servos-and-ports)).
 - Log viewer: the rest of a deleted plane is no plane any more, and a plane whose RENAME a power loss cut short
   shows once, by its new name, as on the panel.
 - FILES and the panel's Wi-Fi page refuse DELETE, RENAME and MOVE of a plane's folder, and of the files in it, that a

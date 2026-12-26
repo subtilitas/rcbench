@@ -363,6 +363,7 @@ void pl_draw_plane(gfx_canvas_t *c)
     draw_servo(c);
     pl_footer_name(c);
     pl_button(c, PLANE_C_BATCH, 0, TR(PB_BATCH),
-              !plane_ctl_dirty() && !pl_v.scan, false);
+              !plane_ctl_dirty() && !pl_v.scan && !plane_ctl_new_id_busy(),
+              false);
     pl_draw_save(c);
 }

@@ -265,7 +265,7 @@ The card on the right belongs to the chosen position:
   plane has, as [NEW ID of SERVO](Servo.md#labelled-servos-filing) counts. The tap writes the empty
   folder `Servos/<id>`; SAVE writes the id into the plane. The active servo stays the one it was.
 - TYPE starts with the prefix typed last. OK writes the empty folder `Servos/<id>` where there is none,
-  so the id is in SELECT from then on. The folder of a scanned id comes with the servo's first run.
+  so the id is in SELECT from then on and no NEW ID repeats it. A scanned id gets its folder the same way.
 - PORT lists the target's ports with the position that has each.
 - Both lists stand over the half of the drawing the chosen position is not in, so its dot stays in sight.
 - ANGLES opens the throws of the position's group. A servo that moves no surface

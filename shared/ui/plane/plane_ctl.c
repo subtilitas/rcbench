@@ -12,9 +12,9 @@
 
 #include "plane_screen.h"
 
-/** @brief Typed ids whose folders wait for the card at most: one is typed in
- *         seconds, a folder is made in milliseconds. */
-#define ADD_MAX 4u
+/** @brief Typed and scanned ids whose folders wait for the card at most: one
+ *         for each servo a plane can have. */
+#define ADD_MAX ((unsigned)PLANE_SHOWN_MAX)
 
 /** @brief The driver's state. */
 typedef struct {
@@ -37,7 +37,7 @@ typedef struct {
     bool     making;         /**< it is asked and not answered             */
     char     prefix[SERVO_ID_PREFIX_MAX + 1u]; /**< its prefix             */
     uint32_t serial;         /**< the highest serial the plane has         */
-    char     add[ADD_MAX][SERVO_ID_SIZE]; /**< typed ids without a folder,
+    char     add[ADD_MAX][SERVO_ID_SIZE]; /**< ids without a folder yet,
                                   the oldest first                         */
     uint8_t  adds;           /**< entries of @c add                        */
     bool     owe_look;       /**< a batch is to be looked at               */
@@ -239,7 +239,8 @@ static bool next_move(plane_req_t *req)
     return true;
 }
 
-/** @brief A servo's folder: a typed id's, or the next id's with the id.
+/** @brief A servo's folder: a typed or scanned id's, or
+ *         the next id's with the id.
  *  @param req Takes it. @return Whether there is one. */
 static bool next_servo(plane_req_t *req)
 {
@@ -681,6 +682,11 @@ bool plane_ctl_new_id_busy(void) { return k.making; }
 
 void plane_ctl_add_id(const char *id)
 {
+    for (uint8_t i = 0u; i < k.adds; ++i) {
+        if (strcmp(k.add[i], id) == 0) {
+            return;
+        }
+    }
     if (k.adds < ADD_MAX) {
         (void)snprintf(k.add[k.adds], sizeof(k.add[0]), "%s", id);
         ++k.adds;

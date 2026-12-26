@@ -694,6 +694,30 @@ TEST_CASE(a_list_leaves_the_chosen_position_in_sight)
     }
 }
 
+/* More servos on the card than the list holds: it says so under its rows. */
+TEST_CASE(select_says_that_it_holds_the_highest_ids_alone)
+{
+    static const unsigned k_have[] = { PLANE_SERVOS_MAX,
+                                       PLANE_SERVOS_MAX + 1u };
+    for (size_t i = 0u; i < 2u; ++i) {
+        with_glider();
+        for (unsigned n = 0u; n < k_have[i]; ++n) {
+            char dir[40];
+            (void)snprintf(dir, sizeof(dir), "Servos/%s", id_of(n + 1u));
+            pcard_dir(dir);
+        }
+        tap(PLANE_C_ROW, 0);
+        tap(PLANE_C_SELECT, 0);
+        frames(3);
+        draw();
+        const gfx_rect_t b = pl_pop_box();
+        const gfx_rect_t last = plane_screen_part(PLANE_C_POP_ROW, 5);
+        const gfx_rect_t hint = gfx_rect_make(b.x + 14, last.y + last.h,
+                                              b.w - 28, 28);
+        CHECK_EQ(ink_in(hint, UI_BAND_H, UI_WARN) > 100, i == 1u);
+    }
+}
+
 TEST_CASE(a_press_acts_on_its_release_there_and_only_once)
 {
     with_glider();
@@ -906,6 +930,7 @@ int main(void)
     RUN(what_the_page_shows_paints_it_again);
     RUN(a_lists_rows_say_what_is_taken_and_what_is_chosen);
     RUN(a_list_leaves_the_chosen_position_in_sight);
+    RUN(select_says_that_it_holds_the_highest_ids_alone);
     RUN(a_press_acts_on_its_release_there_and_only_once);
     RUN(the_home_tag_climbs_the_new_planes_pages);
     RUN(the_dots_show_what_a_position_has);

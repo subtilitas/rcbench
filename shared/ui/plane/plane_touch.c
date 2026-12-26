@@ -114,6 +114,9 @@ static void batch_tapped(void)
 {
     if (plane_ctl_moving()) {
         ui_action_refused(TR(PL_CREATING));
+    } else if (plane_ctl_new_id_busy()) {
+        /* Its answer sets a servo of the plane: not behind RUNS. */
+        ui_action_refused(TR(SVL_NEW_BUSY));
     } else if (plane_ctl_dirty() || plane_ctl_saving()) {
         ui_action_refused(TR(PB_SAVE_FIRST));
     } else if (plane_batch_order(plane_ctl_plane(), PLANE_RUN_LIMIT_RUN,
