@@ -752,6 +752,7 @@ void devupd_service(bool armed)
                      || (panel_devimg_busy() && !fetching)
                      || panel_prnfetch_busy(),
             .busy = mine || fetching,
+            .usb_first = devimg_usb_first(id, d->running),
         };
         /* The row shows the update under way while its start is still
          * owed, so no SKIP or other hold appears under the radio's wait;

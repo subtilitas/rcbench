@@ -253,6 +253,7 @@ const char *upd_dev_reason(const upd_dev_view_t *v)
     case DEVUPD_ROW_ARMED:      return TR(DEV_WHY_ARMED);
     case DEVUPD_ROW_BUSY:       return TR(DEV_WHY_BUSY);
     case DEVUPD_ROW_UPDATING:   return TR(DEV_WHY_UPDATING);
+    case DEVUPD_ROW_USB:        return TR(DEV_WHY_USB);
     case DEVUPD_ROW_READY:
     case DEVUPD_ROW_REINSTALL:
     default:
@@ -356,7 +357,9 @@ void upd_dev_line(upd_dev_id_t id, const upd_dev_view_t *v, char *out,
      * tools/check_formats.py holds it to its arguments.  The heading
      * names a node's board. */
     if (in_range(id) == UPD_DEV_DIAL) {
-        if (v->board == UPD_DEV_BOARD_K518) {
+        if (v->row == DEVUPD_ROW_USB) {
+            snprintf(out, n, TR(UPD_K518_USB), run);
+        } else if (v->board == UPD_DEV_BOARD_K518) {
             snprintf(out, n, TR(UPD_K518_LINE), run, car);
         } else {
             snprintf(out, n, TR(UPD_DIAL_LINE), run, car);

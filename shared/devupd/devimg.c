@@ -131,6 +131,12 @@ devimg_id_t devimg_dial_image(uint8_t hw)
     }
 }
 
+bool devimg_usb_first(devimg_id_t id, fw_version_t running)
+{
+    return id == DEVIMG_DIAL_K518
+           && fw_version_cmp_base(running, DEVIMG_K518_TOUCH_SINCE) < 0;
+}
+
 devimg_id_t devimg_follow(devimg_id_t *row, devimg_id_t now)
 {
     if (row == NULL || *row == now) {

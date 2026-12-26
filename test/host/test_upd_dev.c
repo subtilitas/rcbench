@@ -674,6 +674,25 @@ TEST_CASE(an_unsigned_image_in_memory_warns_on_the_card_and_the_band)
     CHECK(!upd_fetch_warn(&f));
 }
 
+/* A K518 that cannot accept: the row says so, names what helps, and its
+ * hold is dead. */
+TEST_CASE(a_k518_that_needs_usb_says_so_and_takes_no_hold)
+{
+    char line[96];
+    upd_dev_view_t v = view_of(DEVUPD_ROW_USB);
+    v.board = UPD_DEV_BOARD_K518;
+    upd_dev_line(UPD_DEV_DIAL, &v, line, sizeof(line));
+    CHECK_STR_EQ(line, "K518: 0.24.0. Flash it over USB once.");
+    CHECK_STR_EQ(upd_dev_reason(&v),
+                 "This K518's firmware reads no tap to accept: flash it over "
+                 "USB once.");
+    v.running = (fw_version_t){ 255u, 255u, 255u, 0u };
+    fits(UPD_DEV_DIAL, &v, &gfx_font_10x20);
+    ui_text_set_language(UI_LANG_DE);
+    fits(UPD_DEV_DIAL, &v, &gfx_font_10x20);
+    ui_text_set_language(UI_LANG_EN);
+}
+
 /* The Dial's row while its Dial is the Guition K518: the line names it
  * and the accept asks for a tap, in both languages and inside their
  * fields; an M5Stack Dial's row stays as it was. */
@@ -932,5 +951,6 @@ int main(void)
     RUN(an_unsigned_image_in_memory_warns_on_the_card_and_the_band);
     RUN(the_display_node_names_its_row_and_its_step);
     RUN(the_k518_names_its_row_and_asks_for_a_tap);
+    RUN(a_k518_that_needs_usb_says_so_and_takes_no_hold);
     return test_summary("upd_dev");
 }

@@ -19,7 +19,9 @@ history is in git.
   detents and sends nothing, so the panel switches an ARMED bench SAFE: the glass is the knob's only way to do that. Its
   face reads THE TOUCH DOES NOT ANSWER, and it comes back by itself.
 - SETUP > WIRELESS > DIAL shows the linked Dial's model and its cell, read every 5s. The Dial's row on UPDATES offers the
-  image of its board, `rcbench-dial-k518-<version>.bin` for the JC3636K518C, whose accept reads TAP THE DIAL TO ACCEPT
+  image of its board, `rcbench-dial-k518-<version>.bin` for the JC3636K518C, whose accept reads TAP THE DIAL TO ACCEPT.
+  A JC3636K518C on a release before 0.24.1-rc8 needs one flash over USB: its firmware reads no tap to accept. Below
+  0.24.1 its row says so; 0.24.1-rc3 to rc7 read as 0.24.1, and their update ends as `not accepted in 30s, try again`
   ([The panel](docs/Dial.md#the-panel)).
 - The web flasher's hint for the JC3636K518C names any USB-C cable, USB-C to USB-C too; it asked for USB-A to USB-C.
   It offers no release before 0.24.1-rc8 for this board, whose image reads no turn.

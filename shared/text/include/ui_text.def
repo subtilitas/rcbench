@@ -13775,6 +13775,9 @@ UI_TEXT(UPD_K518_PRESS, 0,
 UI_TEXT(UPD_K518_LINE, 0,
     "K518: %s. Release: %s.",
     "K518: %s. Release: %s.")
+UI_TEXT(UPD_K518_USB, 0,
+    "K518: %s. Flash it over USB once.",
+    "K518: %s. Einmal über USB flashen.")
 UI_TEXT(UPD_DIAL_PROGRESS, 0,
     "DIAL UPDATE %u%%",
     "DIAL-UPDATE %u%%")
@@ -13954,6 +13957,9 @@ UI_TEXT(DEV_WHY_NOT_LINKED, 94,
 UI_TEXT(DEV_WHY_ARMED, 94,
     "The device update requires SAFE.",
     "Das Geräte-Update erfordert SAFE.")
+UI_TEXT(DEV_WHY_USB, 94,
+    "This K518's firmware reads no tap to accept: flash it over USB once.",
+    "Die Firmware dieses K518 liest kein Tippen: Flashe es einmal über USB.")
 UI_TEXT(DEV_WHY_BUSY, 94,
     "The device update waits for the other update to finish.",
     "Das Geräte-Update wartet auf das Ende des anderen Updates.")

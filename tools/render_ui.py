@@ -1900,6 +1900,7 @@ FIT_ONLY = {
     "updates-c6-progress": (None, "updates", "dark"),
     "updates-c6-reinstall": (None, "updates", "dark"),
     "updates-dial-k518":   (None, "updates", "dark"),
+    "updates-dial-usb":    (None, "updates", "dark"),
     "updates-dial-ready":  (None, "updates", "dark"),
     "updates-dial-reinstall": (None, "updates", "dark"),
     "updates-dial-connecting": (None, "updates", "dark"),

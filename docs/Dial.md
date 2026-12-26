@@ -289,6 +289,15 @@ hardware its INFO names ([The panel](#the-panel)). The image is downloaded
 from the release or read from `BENCH/UPDATES` on the SD card, as the
 M5Stack Dial's is ([Update over Bluetooth LE](#update-over-bluetooth-le)).
 
+A K518 on a release before 0.24.1-rc8 needs one flash over USB
+([Flashing the K518](#flashing-the-k518)): its firmware reads no tap, so it
+never accepts an update.
+
+| The K518 runs | The panel's UPDATES |
+| --- | --- |
+| a version below 0.24.1 | the row reads `K518: 0.24.0. Flash it over USB once.` and takes no hold |
+| 0.24.1-rc3 to 0.24.1-rc7 | offers the update: INFO names 0.24.1 for every rc. The K518 shows the question and takes no answer, and after 30s the panel reads `Dial update stopped: not accepted in 30s, try again. Previous firmware is running.` |
+
 ![the update offered on the K518](img/dial-k518-update-ask.png)
 ![the update coming in on the K518](img/dial-k518-update-send.png)
 

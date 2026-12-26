@@ -10685,6 +10685,7 @@ den ersten Grund im Alarmband:
 | `Das Geräte-Update erfordert SAFE.` | ARMED, oder ein ARM wartet. |
 | `Das Geräte-Update wartet auf das Ende des anderen Updates.` | Das Update des C6 oder des IOmcu, oder Download oder Installation des Panels laufen. |
 | `Verbinde das Gerät zuerst auf WIRELESS.` | Kein Dial ist verbunden, oder seine INFO ist noch nicht gekommen. |
+| `Die Firmware dieses K518 liest kein Tippen: Flashe es einmal über USB.` | Das verbundene Dial ist ein Guition K518 mit einer Version unter 0.24.1; seine Zeile zeigt `K518: 0.24.0. Einmal über USB flashen.`, sein Schritt `NUR USB` ([Das Update des K518](Dial-de.md#das-update-des-k518)). |
 
 Das Alarmband sagt, wie ein Update endete:
 

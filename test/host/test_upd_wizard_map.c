@@ -215,9 +215,13 @@ TEST_CASE(every_devupd_row_maps_to_one_step_state)
         { DEVUPD_ROW_CHECKING,
           { k_unbound, k_away,
             { UPD_WIZ_PENDING, UPD_WIZ_TAG_CHECKING, UPD_WIZ_WHY_NONE } } },
+        { DEVUPD_ROW_USB,
+          { { UPD_WIZ_ABSENT, UPD_WIZ_TAG_USB_ONLY, UPD_WIZ_WHY_NONE },
+            { UPD_WIZ_ABSENT, UPD_WIZ_TAG_USB_ONLY, UPD_WIZ_WHY_NONE },
+            { UPD_WIZ_ABSENT, UPD_WIZ_TAG_USB_ONLY, UPD_WIZ_WHY_NONE } } },
     };
-    CHECK_EQ(sizeof(k) / sizeof(k[0]), 9);
-    CHECK_EQ(DEVUPD_ROW_CHECKING + 1, 9);
+    CHECK_EQ(sizeof(k) / sizeof(k[0]), 10);
+    CHECK_EQ(DEVUPD_ROW_USB + 1, 10);
     for (unsigned i = 0u; i < sizeof(k) / sizeof(k[0]); ++i) {
         CHECK_EQ(k[i].row, i);
         for (unsigned link = 0u; link < 3u; ++link) {

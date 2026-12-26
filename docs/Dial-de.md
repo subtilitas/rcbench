@@ -302,6 +302,15 @@ wird aus dem Release geladen oder aus `BENCH/UPDATES` der SD-Karte gelesen,
 wie das des M5Stack Dial ([Update über Bluetooth
 LE](#update-über-bluetooth-le)).
 
+Ein K518 mit einem Release vor 0.24.1-rc8 braucht einmal einen Flash über
+USB ([Den K518 flashen](#den-k518-flashen)): Seine Firmware liest kein
+Tippen, also nimmt er nie ein Update an.
+
+| Der K518 führt aus | UPDATES am Panel |
+| --- | --- |
+| eine Version unter 0.24.1 | die Zeile zeigt `K518: 0.24.0. Einmal über USB flashen.` und nimmt kein Halten |
+| 0.24.1-rc3 bis 0.24.1-rc7 | bietet das Update an: INFO nennt für jeden rc 0.24.1. Der K518 zeigt die Frage und nimmt keine Antwort, und nach 30s zeigt das Panel `Dial-Update abgebrochen: nicht in 30s angenommen, nochmal. Vorherige Firmware läuft.` |
+
 ![das angebotene Update auf dem K518](img/de/dial-k518-update-ask.png)
 ![das ankommende Update auf dem K518](img/de/dial-k518-update-send.png)
 

@@ -683,6 +683,20 @@ TEST_CASE(the_panels_roles_are_the_node_tables_for_every_board_and_kind)
     CHECK_EQ(rows, 6u);                 /* every image of node_roles.c */
 }
 
+TEST_CASE(a_k518_below_0_24_1_needs_usb_first)
+{
+    const fw_version_t v240 = { 0u, 24u, 0u, 0u };
+    const fw_version_t v241 = { 0u, 24u, 1u, 0u };
+    CHECK(devimg_usb_first(DEVIMG_DIAL_K518, v240));
+    CHECK(devimg_usb_first(DEVIMG_DIAL_K518, (fw_version_t){ 0u, 23u, 18u,
+                                                             0u }));
+    CHECK(!devimg_usb_first(DEVIMG_DIAL_K518, v241));
+    CHECK(!devimg_usb_first(DEVIMG_DIAL_K518, (fw_version_t){ 0u, 25u, 0u,
+                                                              0u }));
+    /* The M5Stack Dial has its button on every release. */
+    CHECK(!devimg_usb_first(DEVIMG_DIAL, v240));
+}
+
 int main(void)
 {
     g_img = malloc(DEVUPD_SLOT_DIAL);
@@ -712,6 +726,7 @@ int main(void)
     RUN(the_discontinued_c6147_takes_no_image);
     RUN(each_node_image_runs_the_roles_of_its_board_and_kind);
     RUN(the_panels_roles_are_the_node_tables_for_every_board_and_kind);
+    RUN(a_k518_below_0_24_1_needs_usb_first);
     free(g_img);
     return test_summary("devimg_board");
 }

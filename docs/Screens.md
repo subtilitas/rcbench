@@ -9882,6 +9882,7 @@ reason on the alert band:
 | `The device update requires SAFE.` | ARMED, or an arm waiting. |
 | `The device update waits for the other update to finish.` | The C6's or the IOmcu's update, or the panel's download or install, runs. |
 | `Connect the device on WIRELESS first.` | No Dial is linked, or its INFO has not come. |
+| `This K518's firmware reads no tap to accept: flash it over USB once.` | The linked Dial is a Guition K518 on a version below 0.24.1; its row reads `K518: 0.24.0. Flash it over USB once.`, its step `USB ONLY` ([The update of the K518](Dial.md#the-update-of-the-k518)). |
 
 The alert band says how an update ended:
 

@@ -201,6 +201,20 @@ uint8_t devimg_node_roles(uint8_t board, uint8_t kind);
  */
 devimg_id_t devimg_dial_image(uint8_t hw);
 
+/** @brief The first release whose K518 image reads its touch.  Its INFO has
+ *         no room for an rc, so the rcs of this number look alike. */
+#define DEVIMG_K518_TOUCH_SINCE ((fw_version_t){ 0u, 24u, 1u, 0u })
+
+/**
+ * @brief Whether a device cannot accept an update over Bluetooth LE before
+ *        one flash over USB: a Guition JC3636K518C on firmware that reads
+ *        no touch never answers the update's question.
+ * @param id      the image its row sends
+ * @param running the version its INFO names
+ * @return true for DEVIMG_DIAL_K518 below DEVIMG_K518_TOUCH_SINCE
+ */
+bool devimg_usb_first(devimg_id_t id, fw_version_t running);
+
 /**
  * @brief A row's image follows its node's board: @p row takes @p now.
  *        The board is pnode_ctl_board()'s, which a reconnect of the same

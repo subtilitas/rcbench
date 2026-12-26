@@ -54,3 +54,11 @@ limit	help/content/de/updates.md	aus der Zeit vor 0.24.1-rc8 nennt	the first rel
 limit	flasher/README.md	from release 0.24.1-rc8 on	the first release whose K518 image reads the encoder
 limit	flasher/README.md	A release before 0.24.1-rc8 counts	the first release whose K518 image reads the encoder
 limit	flasher/src/boards.ts	since: 'v0.24.1-rc8'	the first release whose K518 image reads the encoder
+limit	docs/Dial.md	A K518 on a release before 0.24.1-rc8 needs	the first release whose K518 image reads its touch
+limit	docs/Dial.md	| 0.24.1-rc3 to 0.24.1-rc7 |	the last release whose K518 image does not
+limit	docs/Dial-de.md	Ein K518 mit einem Release vor 0.24.1-rc8 braucht	the first release whose K518 image reads its touch
+limit	docs/Dial-de.md	| 0.24.1-rc3 bis 0.24.1-rc7 |	the last release whose K518 image does not
+limit	help/content/en/updates.md	on a release before 0.24.1-rc8 reads no tap	the first release whose K518 image reads its touch
+limit	help/content/en/updates.md	reports 0.24.1-rc3 to 0.24.1-rc7 as 0.24.1	the last release whose K518 image does not
+limit	help/content/de/updates.md	einem Release vor 0.24.1-rc8 liest kein Tippen	the first release whose K518 image reads its touch
+limit	help/content/de/updates.md	meldet 0.24.1-rc3 bis 0.24.1-rc7 als 0.24.1	the last release whose K518 image does not
