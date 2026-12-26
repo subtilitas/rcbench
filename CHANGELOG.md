@@ -21,6 +21,9 @@ history is in git.
 - The TEST tab of the servo node shows the reason a run ended with whole: the line ended after 47 bytes.
 - After the panel's own IOmcu refuses ARM in a run with a servo node, the band asks for STOP and its 2s hold
   first, without which the node's ARM is refused. A PLANE batch step held back by a setting in use names it.
+- The TEST tab of the servo node reads `ARMING THE SERVO NODE` while a paired node takes the panel's hold,
+  and asks for a hold on the node only while the node shows its card. After a stop, `RAIL ON` or a port's `ON`
+  is named as enough.
 - A port carries the name of the connector its plug goes into, the same on SERVO, KST, HITEC, ESC, RECEIVER,
   OUTPUTS, LAYOUT, the READY cards, the footer and the alerts. On the rbmod carrier that is the connector and
   the position the board prints: PORT's list reads `J2 SERVO OUTPUTS` and `J1-1 PROG PORT` to

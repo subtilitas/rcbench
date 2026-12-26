@@ -137,7 +137,7 @@ vor 2s zeigt `Halte 2s, um zu verbinden und die Versorgung des Ports einzuschalt
 
 Ohne PD mini und ohne PROG 5V ist VERBINDEN für ein KLASSISCH-Servo grau
 und nimmt kein Halten an. Ein Tippen sagt `Klassische Servos brauchen einen schaltbaren PD mini: Richte ihn auf SUPPLY ein.`,
-und die Zeile PD MINI der Karte BEREIT zeigt rot `BRAUCHT EIN PD MINI`. Die
+und die Zeile PD MINI der Karte BEREIT zeigt rot `BRAUCHT PD MINI`. Die
 anderen Gründe stehen unter [Tastenfarben](Screens-de.md#tastenfarben).
 
 1. OPEN: Der IOmcu beendet PWM am Port. Nach 50ms ohne Pulse übernimmt der

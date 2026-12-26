@@ -702,7 +702,7 @@ Was anders ist:
   angezeigt.
 - KLASSISCH ohne PD mini oder PROG 5V hält das Halten grau und die
   Versorgungszeile rot mit
-  `Klassische Servos brauchen einen schaltbaren PD mini: Richte ihn auf SUPPLY ein.`, auf der Zeile `BRAUCHT EIN PD MINI`.
+  `Klassische Servos brauchen einen schaltbaren PD mini: Richte ihn auf SUPPLY ein.`, auf der Zeile `BRAUCHT PD MINI`.
 - Die 2s Halten von ARM + START sind die Zustimmung, die ÄNDERUNG
   PRÜFEN verlangt: die Schreibvorgänge des Laufs zeigen keine Seite, und
   jeder öffnet die Schreibfreigabe für sich und schließt sie an seinem

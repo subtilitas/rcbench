@@ -196,6 +196,37 @@ static void f(void)
     assert out == ["shared/ui/a.c:9: f(): b[8] cuts WIDE, 16 bytes"]
 
 
+@pytest.mark.parametrize("arg, found", [
+    ("FORM_SHORT", 0), ("FORM_LONG", 1), ("FORM_PORT", 1), ("k", 1)])
+def test_a_text_of_one_constant_counts_for_that_one(tmp_path, arg, found):
+    """FORM_PORT becomes FORM_LONG in the function; k can be any."""
+    for n, body in enumerate(("""    if (form == FORM_LONG && on) {
+        snprintf(buf, cap, "%s", TR(WIDE));
+        return;
+    }
+""", """    switch (form) {
+    case FORM_LONG:
+        snprintf(buf, cap, "%s", TR(WIDE));
+        break;
+    default:
+        break;
+    }
+""")):
+        code = """static void low(int form, char *buf, size_t cap)
+{
+    form = (form == FORM_PORT) ? FORM_LONG : form;
+""" + body + """    snprintf(buf, cap, "%s", TR(SHORT));
+}
+
+static void f(int k)
+{
+    char s[8];
+    low(""" + arg + """, s, sizeof(s));
+}
+"""
+        assert len(cut(tmp_path / str(n), code)) == found
+
+
 def test_a_buffer_without_a_size_is_listed(tmp_path):
     """Neither cut nor passed over in silence."""
     out, unseen = judged(tmp_path, """static void f(who_t *w)
