@@ -10,6 +10,7 @@
  *
  * Cases:
  * - kst_supply_row_switches_the_5v_off_or_says_why
+ * - an_output_that_is_on_goes_off_at_the_press_with_outputs_chosen
  * - the_5v_rudder_autos_hold_asks_is_servos_and_goes_with_the_hub
  * - the_hub_names_prog_5v_on_in_its_footer
  *
@@ -21,6 +22,7 @@
 #include "out_bind.h"
 #include "prog5v_box.h"
 #include "servo_ready_int.h"
+#include "supply_screen.h"
 #include "ui_board.h"
 #include "ui_footer.h"
 
@@ -97,6 +99,63 @@ TEST_CASE(kst_supply_row_switches_the_5v_off_or_says_why)
     CHECK(!scr->safe_at(a.x + a.w / 2, a.y + a.h / 2));
     tap_kst_row((int)PRR_SUPPLY);
     CHECK(!prog5v_box_poll_cmd(NULL));
+    ui_board_set(OUTBIND_BOARD_PICO_HEADER);
+    prog5v_box_reset();
+}
+
+/**
+ * @brief A press on the supply row of @p fn with OUTPUTS chosen: what it
+ *        asks of the two outputs before the finger lifts, and that the
+ *        release asks nothing.
+ * @param pd_off whether the PD mini's OFF is asked
+ * @param p5_off whether PROG 5V's OFF is asked
+ */
+static void outputs_press(bool pd_off, bool p5_off)
+{
+    const gfx_rect_t a = ready_row_rect(prog_ready_at(PRR_SUPPLY));
+    const int x = a.x + a.w / 2, y = a.y + a.h / 2;
+    supply_cmd_t sc;
+
+    scr->tick(0.02f);
+    CHECK_EQ(scr->safe_at(x, y), pd_off || p5_off);
+    while (supply_screen_poll_cmd(NULL)) { }
+    while (prog5v_box_poll_cmd(NULL)) { }
+    ev(x, y, TOUCH_EVENT_DOWN, 1);
+    const bool got = supply_screen_poll_cmd(&sc);
+    CHECK_EQ(got, pd_off);
+    CHECK(!got || (sc.off && !sc.on));
+    CHECK_EQ(asked_off(), p5_off);
+    ev(x, y, TOUCH_EVENT_UP, 1);
+    CHECK(!supply_screen_poll_cmd(NULL));
+    CHECK(!prog5v_box_poll_cmd(NULL));
+}
+
+/* OUTPUTS chosen, no session: a supply row that reads ON switches the
+ * output it names off at the press, on KST and on HITEC, the PD mini first
+ * where both are on; one that is off is named in the band and switches
+ * nothing on. */
+TEST_CASE(an_output_that_is_on_goes_off_at_the_press_with_outputs_chosen)
+{
+    static const servo_fn_t k_fn[] = { SERVO_FN_KST, SERVO_FN_HITEC };
+
+    for (size_t i = 0; i < sizeof(k_fn) / sizeof(k_fn[0]); ++i) {
+        for (int on = 0; on < 4; ++on) {
+            const bool pd = (on & 1) != 0, p5 = (on & 2) != 0;
+            rdy_row_t r;
+
+            fresh_p5(p5 ? ST_ON : ST_OFF);
+            ui_board_set(OUTBIND_BOARD_RBMOD);
+            servo_screen_set_drive(0u, 0u, false);
+            go(k_fn[i]);
+            supply_screen_set_output(pd);
+            CHECK(ready_row(prog_ready_at(PRR_SUPPLY), &r));
+            CHECK_STR_EQ(r.label, pd ? "PD MINI" : p5 ? "PROG 5V" : "SUPPLY");
+            CHECK_EQ(r.on, on != 0);
+            outputs_press(pd, p5 && !pd);
+            CHECK_EQ(ui_router_alert() != NULL, on == 0);
+        }
+    }
+    supply_screen_set_output(false);
     ui_board_set(OUTBIND_BOARD_PICO_HEADER);
     prog5v_box_reset();
 }
@@ -193,6 +252,7 @@ TEST_CASE(the_hub_names_prog_5v_on_in_its_footer)
 int main(void)
 {
     RUN(kst_supply_row_switches_the_5v_off_or_says_why);
+    RUN(an_output_that_is_on_goes_off_at_the_press_with_outputs_chosen);
     RUN(the_5v_rudder_autos_hold_asks_is_servos_and_goes_with_the_hub);
     RUN(the_hub_names_prog_5v_on_in_its_footer);
     return test_summary("prog5v_servo");
