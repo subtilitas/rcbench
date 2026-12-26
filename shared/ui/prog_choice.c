@@ -30,6 +30,8 @@
 /** @brief The state behind the choice. */
 static struct {
     atomic_uint_least16_t minor; /**< the far end's minor, 0 with no link      */
+    atomic_uint_least16_t order; /**< the minor of the last link: the ports'
+                                      order stays through its loss         */
     uint8_t  asked_port;   /**< the port of the last ask made here, 1 to 4 */
     uint8_t  asked_fn;     /**< and its FUNC                              */
     uint8_t  refused_port; /**< the port of the last ask refused, 0 none  */
@@ -43,11 +45,15 @@ static struct {
 void prog_choice_set_far_minor(uint16_t minor)
 {
     s.minor = minor;
+    if (minor != 0u) {
+        s.order = minor;
+    }
 }
 
 void prog_choice_reset(void)
 {
     s.minor = 0u;
+    s.order = 0u;
     s.asked_port = 0u;
     s.asked_fn = 0u;
     s.refused_port = 0u;
@@ -80,8 +86,8 @@ bool prog_choice_offered(void)
 
 bool prog_choice_old_order(void)
 {
-    return prog_choice_rbmod() && s.minor != 0u
-           && s.minor < (uint16_t)LINK_MINOR_RBMOD_PORTS;
+    return prog_choice_rbmod() && s.order != 0u
+           && s.order < (uint16_t)LINK_MINOR_RBMOD_PORTS;
 }
 
 uint8_t prog_choice_gpio(unsigned port)

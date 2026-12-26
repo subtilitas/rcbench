@@ -45,6 +45,9 @@ extern "C" {
  *         the bench's or a servo node's. */
 #define PORT_NAME_NODE_OPEN 0xFFu
 
+/** @brief The bytes of the longest text of port_name_session(). */
+#define PORT_NAME_SESSION_SIZE 32u
+
 /** @brief Where a programmer's session or a record is. */
 typedef struct {
     uint8_t node; /**< 1 to 9 a servo node's S1 to S9; 0 a port of the bench;
@@ -92,6 +95,13 @@ bool port_name_place(uint16_t board, uint8_t gpio, char *buf, size_t cap);
 bool port_name_position(uint16_t board, uint8_t gpio, char *buf, size_t cap);
 
 /**
+ * @brief Whether the positions of J1 are known: what a drawing of the
+ *        carrier may claim of J1's GPIOs and of the order of S, + and GND.
+ * @return true off the rbmod carrier, and on it with the version told
+ */
+bool port_name_j1_known(void);
+
+/**
  * @brief What the names follow, as one number: the board, the carrier's
  *        version, whether it is known, and the IOmcu's port order.
  * @return it; another number when a name may have changed
@@ -129,11 +139,13 @@ void port_name_bench_port(unsigned port, uint8_t gpio, port_name_form_t form,
 
 /**
  * @brief The place of a programmer's session or record: `J1-1 PROG PORT` on
- *        the bench in the form asked for, `NODE S3` on a servo node.
+ *        the bench in the form asked for, `NODE S3` on a servo node.  With
+ *        PORT_NAME_NODE_OPEN the GPIO, `GPIO 13`; one that is no programming
+ *        port of the bench's board is `GPIO 18 of the servo node`.
  * @param at   the place
  * @param form how much of a bench port's name
  * @param buf  takes it
- * @param cap  its size
+ * @param cap  its size, PORT_NAME_SESSION_SIZE for every text
  */
 void port_name_session(port_place_t at, port_name_form_t form, char *buf,
                        size_t cap);

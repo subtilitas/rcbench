@@ -3855,14 +3855,23 @@ Die Version ist bekannt, sobald das Panel sie aus einem IOmcu ab Link-Protokoll
 IOmcu, steht die Position eines Ports von J1 nicht fest: Das Panel nennt den
 Port nach dem GPIO seiner Leitung, `GPIO 15 PROG-PORT 4`, in einer Textzeile
 `GPIO 15`. Die Namen von J2 bleiben, denn J2 ist bei beiden Versionen gleich.
-Die Zeichnungen zeigen die Version, die LAYOUT zeigt. Wird die Version gelesen,
-ändern sich die Namen auf dem offenen Bildschirm.
+Die Zeichnungen auf SERVO, KST, HITEC und OUTPUTS heben dann keine Position von J1
+hervor, nennen weder ihre GPIOs noch die Reihenfolge von S, + und - und melden
+`VERSION NICHT GELESEN: SIEHE LAYOUT`. Wird die Version gelesen, ändern sich die
+Namen auf dem offenen Bildschirm, und eine offene Portliste schließt.
+
+Die Version bleibt bekannt, wenn der Link abreißt. So ändert sich kein Name, während
+jemand mit dem Stecker in der Hand davorsteht. Unbekannt ist sie wieder, wenn ein
+Link zu einer anderen Platine, zu einem IOmcu vor Link-Protokoll 4.61 oder ohne
+gelesene Version zustande kommt.
 
 Eine Sitzung mit KST, HITEC, ESC oder YGE an einem Servo Modul nennt in jeder
 Zeile den Port des Moduls, `MODUL S3`. Der Eintrag eines unterbrochenen
 HITEC-Schreibvorgangs enthält nur den GPIO, nicht, ob er zum Prüfstand oder zu
 einem Modul gehört. Seine Zeilen nennen deshalb `GPIO 13`; ein KST-Eintrag aus
-der Zeit vor der Modulzeile ebenso.
+der Zeit vor der Modulzeile ebenso. Am Carrier ist ein anderer GPIO als 0, 13, 14
+und 15 kein Programmierport des Prüfstands: Die Zeile lautet
+`GPIO 18 des Servo Moduls`.
 
 PORT n bei SENSOREN MISST ist am Carrier J1-n; AUSGANG n dort und OUT n bei
 ZUORDNEN ist der n-te belegte Ausgang, nicht J2-n.

@@ -599,6 +599,7 @@ void ewp_connect_row(int row)
     switch (row) {
     case 0:
         ewp_s.ch_what = EWP_CH_TARGET;
+        (void)port_name_moved(&ewp_s.port_names);
         for (unsigned i = 0u; i < ewp_s.target_count; ++i) {
             char line[32];
             const esc_wire_target_t *t = &ewp_s.targets[i];

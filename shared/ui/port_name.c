@@ -58,6 +58,12 @@ static bool said(uint16_t board, const outbind_conn_t *c)
            || (carrier_rev_known() && !prog_choice_old_order());
 }
 
+bool port_name_j1_known(void)
+{
+    return !prog_choice_rbmod()
+           || (carrier_rev_known() && !prog_choice_old_order());
+}
+
 /**
  * @brief Writes connector and position.
  * @param c   the connector, NULL writes ""
@@ -108,7 +114,11 @@ size_t port_name_bench_pin(uint8_t gpio, char *buf, size_t cap)
 
 unsigned port_name_state(void)
 {
-    return ((unsigned)ui_board() << 4) | ((unsigned)outbind_rbmod_rev() << 2)
+    const unsigned board = (unsigned)ui_board() << 4;
+    if (!prog_choice_rbmod()) {
+        return board;           /* the version names nothing there */
+    }
+    return board | ((unsigned)outbind_rbmod_rev() << 2)
            | (carrier_rev_known() ? 2u : 0u)
            | (prog_choice_old_order() ? 1u : 0u);
 }
@@ -181,6 +191,23 @@ void port_name_bench_port(unsigned port, uint8_t gpio, port_name_form_t form,
     }
 }
 
+/**
+ * @brief Whether a programming port on @p gpio cannot be this bench's: its
+ *        board solders the ports to other pins.
+ * @param gpio the pin
+ * @return true then; false on a module, whose ports take any pin
+ */
+static bool other_board(uint8_t gpio)
+{
+    const outbind_roles_t *r = ui_board_roles();
+    for (unsigned n = 0u; r != NULL && n < OUTBIND_FIXED_PROGS; ++n) {
+        if (r->prog[n] == gpio) {
+            return false;
+        }
+    }
+    return r != NULL;
+}
+
 void port_name_session(port_place_t at, port_name_form_t form, char *buf,
                        size_t cap)
 {
@@ -192,7 +219,13 @@ void port_name_session(port_place_t at, port_name_form_t form, char *buf,
     if (at.node == PORT_NAME_NODE_OPEN) {
         /* The bench's or a node's, not said: only what holds for both. */
         if (at.gpio < UI_PINLIST_PINS) {
-            (void)ui_pin_name(buf, cap, at.gpio);
+            char pin[PLACE_SIZE];
+            (void)ui_pin_name(pin, sizeof(pin), at.gpio);
+            if (other_board(at.gpio)) {
+                (void)snprintf(buf, cap, TR(PNM_ON_NODE), pin);
+            } else {
+                (void)snprintf(buf, cap, "%s", pin);
+            }
         } else {
             (void)snprintf(buf, cap, TR(OUT_TESTER_PORT), (unsigned)at.port);
         }

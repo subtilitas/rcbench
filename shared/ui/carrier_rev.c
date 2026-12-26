@@ -41,8 +41,7 @@ void carrier_rev_feed(board_rev_view_t v, bool live)
 {
     s.v = v;
     s.live = live;
-    atomic_store(&s_known, v.rev != 0u && v.state != BOARD_REV_NONE
-                               && v.state != BOARD_REV_OLD);
+    atomic_store(&s_known, v.told);
 }
 
 bool carrier_rev_known(void)
@@ -79,7 +78,8 @@ void carrier_rev_set_ask(bool (*ask)(uint8_t rev))
  */
 static bool unread(void)
 {
-    return !carrier_rev_known();
+    return s.v.rev == 0u || s.v.state == BOARD_REV_NONE
+           || s.v.state == BOARD_REV_OLD;
 }
 
 /**

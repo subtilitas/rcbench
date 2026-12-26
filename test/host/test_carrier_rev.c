@@ -37,6 +37,7 @@
 #include "layout_screen.h"
 #include "link_msg.h"
 #include "link_pages.h"
+#include "port_name.h"
 #include "prog_choice.h"
 #include "rbmod_order.h"
 #include "settings.h"
@@ -593,7 +594,8 @@ static void layout(board_rev_state_t st, uint8_t rev, bool live)
     }
     g_take = true;
     carrier_rev_set_ask(on_ask);
-    carrier_rev_feed((board_rev_view_t){ st, rev }, live);
+    carrier_rev_feed((board_rev_view_t){ st, rev, rev != 0u && st != BOARD_REV_NONE
+                                             && st != BOARD_REV_OLD }, live);
     layout_screen()->reset();
     layout_screen()->enter();
     draw();
@@ -615,7 +617,7 @@ TEST_CASE(a_tap_asks_and_the_segment_waits_for_the_read_back)
     /* Read back: V1, and the picture is another one. */
     const unsigned was = carrier_rev_look();
     outbind_rbmod_rev_set(V1);
-    carrier_rev_feed((board_rev_view_t){ BOARD_REV_READY, V1 }, false);
+    carrier_rev_feed((board_rev_view_t){ BOARD_REV_READY, V1, true }, false);
     CHECK(carrier_rev_look() != was);
     draw();
     CHECK_EQ(gfx_pixel_get(&s_c, r1.x + 6, r1.y + r1.h / 2), UI_PANEL_HI);
@@ -716,9 +718,9 @@ TEST_CASE(a_refused_tap_does_not_hide_the_next_notice)
     layout(BOARD_REV_READY, V2, false);
     tap_rev(V1);
     CHECK_EQ(g_asked, V1);
-    carrier_rev_feed((board_rev_view_t){ BOARD_REV_REFUSED, V2 }, false);
+    carrier_rev_feed((board_rev_view_t){ BOARD_REV_REFUSED, V2, true }, false);
     CHECK(!carrier_rev_follow(NULL));
-    carrier_rev_feed((board_rev_view_t){ BOARD_REV_READY, V1 }, false);
+    carrier_rev_feed((board_rev_view_t){ BOARD_REV_READY, V1, true }, false);
     CHECK(carrier_rev_follow(NULL));
     (void)snprintf(want, sizeof(want), TR(CREV_FOLLOWED), 1u);
     const char *said = ui_router_alert();
@@ -758,9 +760,9 @@ TEST_CASE(a_version_not_read_is_told_and_drawn_dim)
         CHECK_EQ(line_has(1, UI_WARN), k[i].st != BOARD_REV_READY);
     }
     /* The read alone makes another picture. */
-    carrier_rev_feed((board_rev_view_t){ BOARD_REV_SILENT, 0u }, true);
+    carrier_rev_feed((board_rev_view_t){ BOARD_REV_SILENT, 0u, false }, true);
     const unsigned was = carrier_rev_look();
-    carrier_rev_feed((board_rev_view_t){ BOARD_REV_SILENT, V2 }, true);
+    carrier_rev_feed((board_rev_view_t){ BOARD_REV_SILENT, V2, true }, true);
     CHECK(carrier_rev_look() != was);
     carrier_rev_set_ask(NULL);
     panel_done();
@@ -775,11 +777,11 @@ TEST_CASE(numbers_that_follow_without_a_tap_say_so_once)
         /* A link-up reads V1: a notice, once. */
         layout(BOARD_REV_READY, V2, false);
         (void)carrier_rev_follow(NULL);
-        carrier_rev_feed((board_rev_view_t){ BOARD_REV_NONE, 0u }, false);
+        carrier_rev_feed((board_rev_view_t){ BOARD_REV_NONE, 0u, false }, false);
         ui_router_set_alert(NULL);
         CHECK(!carrier_rev_follow(NULL));
         CHECK(ui_router_alert() == NULL);
-        carrier_rev_feed((board_rev_view_t){ BOARD_REV_READY, V1 }, false);
+        carrier_rev_feed((board_rev_view_t){ BOARD_REV_READY, V1, true }, false);
         CHECK(carrier_rev_follow(NULL));
         (void)snprintf(want, sizeof(want), TR(CREV_FOLLOWED), 1u);
         CHECK_STR_EQ(ui_router_alert(), want);
@@ -795,18 +797,18 @@ TEST_CASE(numbers_that_follow_without_a_tap_say_so_once)
         draw();
         tap_rev(V2);
         CHECK_EQ(g_asked, V2);
-        carrier_rev_feed((board_rev_view_t){ BOARD_REV_WAITING, V1 }, false);
+        carrier_rev_feed((board_rev_view_t){ BOARD_REV_WAITING, V1, true }, false);
         CHECK(!carrier_rev_follow(NULL));
-        carrier_rev_feed((board_rev_view_t){ BOARD_REV_READY, V2 }, false);
+        carrier_rev_feed((board_rev_view_t){ BOARD_REV_READY, V2, true }, false);
         CHECK(carrier_rev_follow(NULL));
         CHECK_EQ(settings_get_int(SET_RBMOD_REV), V2);
         CHECK(ui_router_alert() == NULL);
         /* A tap refused, and V1 on a later link-up: told. */
         draw();
         tap_rev(V1);
-        carrier_rev_feed((board_rev_view_t){ BOARD_REV_BUSY, V2 }, false);
+        carrier_rev_feed((board_rev_view_t){ BOARD_REV_BUSY, V2, true }, false);
         CHECK(!carrier_rev_follow(NULL));
-        carrier_rev_feed((board_rev_view_t){ BOARD_REV_READY, V1 }, false);
+        carrier_rev_feed((board_rev_view_t){ BOARD_REV_READY, V1, true }, false);
         CHECK(carrier_rev_follow(NULL));
         CHECK_STR_EQ(ui_router_alert(), want);
         ui_router_set_alert(NULL);
@@ -835,6 +837,92 @@ TEST_CASE(a_touch_before_the_row_is_drawn_is_not_its_own)
     panel_done();
 }
 
+/** @brief The UI's frame after the control task's pass: the page fed.
+ *  @return whether a name of a port moved */
+static bool names_move(unsigned *seen)
+{
+    carrier_rev_feed(board_rev_link_view(&g_l), false);
+    return port_name_moved(seen);
+}
+
+/* A person stands there with the plug: the link goes and comes back, and no
+ * port changes its name on the way.  What makes the version doubtful does,
+ * once: another board, an IOmcu without the page, a first read without an
+ * answer. */
+TEST_CASE(a_loss_of_the_link_changes_no_name)
+{
+    static const uint8_t revs[2] = { V1, V2 };
+    unsigned seen = 0u;
+    char b[24];
+    bool w;
+    uint16_t v;
+    for (unsigned r = 0u; r < 2u; ++r) {
+        fresh();
+        settings_init();
+        board_rev_link_init(&g_l);
+        ui_board_set(RBMOD);
+        prog_choice_reset();
+        prog_choice_set_far_minor(LINK_PROTOCOL_MINOR);
+        outbind_rbmod_rev_set(revs[r]);
+        linked(revs[r]);
+        (void)names_move(&seen);
+        port_name_bench_port(4u, PORT_NAME_NO_PIN, PORT_NAME_LONG, b,
+                             sizeof(b));
+        CHECK_STR_EQ(b, "J1-4 PROG PORT");
+        /* Lost, for a while, and back; the page not read yet, and read. */
+        board_rev_link_lost(&g_l);
+        prog_choice_set_far_minor(0u);
+        CHECK(!names_move(&seen));
+        CHECK(!names_move(&seen));
+        board_rev_link_came_up(&g_l, RBMOD, LINK_PROTOCOL_MINOR, false);
+        prog_choice_set_far_minor(LINK_PROTOCOL_MINOR);
+        CHECK(!names_move(&seen));
+        CHECK(board_rev_link_next(&g_l, &w, &v) && !w);
+        CHECK(board_rev_link_read(&g_l, true, revs[r]));
+        CHECK(!names_move(&seen));
+        CHECK(carrier_rev_known());
+        /* A read of a later page that fails, the version known: no change. */
+        CHECK(!board_rev_link_read(&g_l, false, 0u));
+        CHECK(!names_move(&seen));
+        /* Another board. */
+        board_rev_link_lost(&g_l);
+        CHECK(!names_move(&seen));
+        board_rev_link_came_up(&g_l, OUTBIND_BOARD_PICO_HEADER,
+                               LINK_PROTOCOL_MINOR, false);
+        ui_board_set((uint16_t)OUTBIND_BOARD_PICO_HEADER);
+        CHECK(names_move(&seen));
+        CHECK(!names_move(&seen));
+        CHECK(!carrier_rev_known());
+    }
+    /* Back on the carrier: an IOmcu without the page, one on the logic
+     * analyser image, and one whose first read has no answer. */
+    for (unsigned k = 0u; k < 3u; ++k) {
+        ui_board_set(RBMOD);
+        linked(V2);
+        (void)names_move(&seen);
+        CHECK(carrier_rev_known());
+        board_rev_link_lost(&g_l);
+        board_rev_link_came_up(&g_l, RBMOD,
+                               k == 0u ? LINK_MINOR_BOARD_REV - 1u
+                                       : LINK_PROTOCOL_MINOR, k == 1u);
+        if (k == 2u) {
+            CHECK(!names_move(&seen));
+            CHECK(!board_rev_link_read(&g_l, false, 0u));
+        }
+        CHECK(names_move(&seen));
+        CHECK(!names_move(&seen));
+        CHECK(!carrier_rev_known());
+    }
+    /* The port order of an IOmcu before 4.48 stays through a loss too. */
+    prog_choice_set_far_minor(LINK_MINOR_RBMOD_PORTS - 1u);
+    CHECK_EQ(prog_choice_gpio(1u), 13u);
+    prog_choice_set_far_minor(0u);
+    CHECK_EQ(prog_choice_gpio(1u), 13u);
+    CHECK(!prog_choice_offered());
+    ui_board_set((uint16_t)OUTBIND_BOARD_UNKNOWN);
+    outbind_rbmod_rev_set(V2);
+}
+
 int main(void)
 {
     ui_text_set_language(UI_LANG_EN);
@@ -858,5 +946,6 @@ int main(void)
     RUN(a_refused_tap_does_not_hide_the_next_notice);
     RUN(a_version_not_read_is_told_and_drawn_dim);
     RUN(numbers_that_follow_without_a_tap_say_so_once);
+    RUN(a_loss_of_the_link_changes_no_name);
     return test_summary("carrier_rev");
 }

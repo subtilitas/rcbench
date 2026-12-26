@@ -17,6 +17,11 @@
  * headers sit in its two windows.  Only the rbmod carrier is drawn: on any
  * other board ports_view_on() is false and the screens draw as before.
  *
+ * While the carrier's version is not known (port_name_j1_known()), J1 lights
+ * nothing and has no GPIO and no name, neither connector says which row is S,
+ * + or GND, and a line sends to LAYOUT.  LAYOUT's own wall, drawn with its
+ * notes, shows the version chosen there.
+ *
  * Highlights are a mask: PORTS_J2(n) and PORTS_J1(n) for position n.
  *
  * SPDX-License-Identifier: MIT

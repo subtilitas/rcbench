@@ -618,6 +618,9 @@ typedef struct {
         int   pressed;  /**< the choice pressed, -1 for none */
         /** @brief Bit k: choice k is refused, its label the reason. */
         uint16_t refused;
+        /** @brief port_name_moved()'s number: what the PORT list's labels
+         *         were written from. */
+        unsigned names;
     } ch;  /**< The choice list open over the left column. */
     struct {
         bool      open;  /**< the warning is open */

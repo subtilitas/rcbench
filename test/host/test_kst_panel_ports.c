@@ -154,6 +154,19 @@ TEST_CASE(on_the_carrier_the_port_row_chooses_the_port)
     settle();
     CHECK_STR_EQ(kst_panel_label(PG_SERVO, 0, 0), "J1-2 PROG PORT");
     CHECK_STR_EQ(kst_panel_head_line(1), TR(HP_SUPPLY_5V_FIXED));
+    /* The version moves under the open list: it closes, and a finger on an
+     * entry chooses nothing. */
+    tap_port_label();
+    CHECK_EQ(kst_panel_editor(), 2);
+    const gfx_rect_t e = kst_panel_choice_rect(3);
+    ev(cx(e), cy(e), TOUCH_EVENT_DOWN, 1);
+    outbind_rbmod_rev_set(OUTBIND_RBMOD_V1);
+    rbmod_told();
+    kst_panel_tick(0.025f);
+    CHECK_EQ(kst_panel_editor(), 0);
+    ev(cx(e), cy(e), TOUCH_EVENT_UP, 1);
+    CHECK_EQ(settings_get_int(SET_SERVO_TARGET), 2);
+    outbind_rbmod_rev_set(OUTBIND_RBMOD_V2);
     prog_choice_reset();
     ui_board_set(OUTBIND_BOARD_PICO_HEADER);
 }

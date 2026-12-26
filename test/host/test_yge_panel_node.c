@@ -76,6 +76,22 @@ TEST_CASE(the_port_row_lists_node_ports_after_the_local_ports)
     esc_wire_node_pick(true, 0u);
 }
 
+/* The PORT list closes when what names a port moves. */
+TEST_CASE(the_port_list_closes_when_a_name_moves)
+{
+    session_up();
+    ui_board_set((uint16_t)OUTBIND_BOARD_RBMOD);
+    rbmod_told();
+    ygp_connect_row(YGP_C_PORT);
+    CHECK_STR_EQ(ygp_s.ch_labels[0], "J1-1 PROG PORT");
+    ygp_tick(0.025f);
+    CHECK_EQ(ygp_s.ch_what, YGP_CH_PORT);
+    rbmod_untold(BOARD_REV_NONE);
+    ygp_tick(0.025f);
+    CHECK_EQ(ygp_s.ch_what, YGP_CH_NONE);
+    ui_board_set((uint16_t)OUTBIND_BOARD_UNKNOWN);
+}
+
 TEST_CASE(connect_on_a_refused_node_port_sends_nothing)
 {
     char want[96];
@@ -117,6 +133,7 @@ TEST_CASE(a_node_port_session_does_not_follow_supply)
 int main(void)
 {
     RUN(the_port_row_lists_node_ports_after_the_local_ports);
+    RUN(the_port_list_closes_when_a_name_moves);
     RUN(connect_on_a_refused_node_port_sends_nothing);
     RUN(a_node_port_session_does_not_follow_supply);
     return test_summary("yge_panel_node");

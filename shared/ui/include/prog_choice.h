@@ -157,10 +157,10 @@ bool prog_choice_wanted(void);
 const char *prog_choice_no_session(void);
 
 /**
- * @brief Whether the linked IOmcu numbers the rbmod carrier's ports in the
+ * @brief Whether the IOmcu linked, or linked last, numbers the rbmod carrier's ports in the
  *        order before protocol 4.48: ports 1 to 4 on GPIO 13, 14, 15 and 0,
  *        not J1 positions 1 to 4.  Any task may ask.
- * @return true on the rbmod carrier with such an IOmcu linked
+ * @return true on the rbmod carrier with such an IOmcu
  */
 bool prog_choice_old_order(void);
 

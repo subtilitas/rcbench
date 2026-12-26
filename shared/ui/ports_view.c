@@ -83,10 +83,15 @@ static int row_kind(int row)
  * @brief A row's colour.
  * @param row the row, 0 on top
  * @param on lit
+ * @param known the order of the rows is known: without it every row is one
+ *        colour
  * @return the colour
  */
-static gfx_color_t row_color(int row, bool on)
+static gfx_color_t row_color(int row, bool on, bool known)
 {
+    if (!known) {
+        return on ? UI_ACCENT : UI_TEXT_DIM;
+    }
     const int kind = row_kind(row);
     if (kind == 0) {
         return on ? UI_ACCENT : UI_TEXT;
@@ -162,6 +167,17 @@ static void name_of(uint8_t gpio, char *buf, size_t cap)
     }
 }
 
+/**
+ * @brief The positions a connector may light: none of J1 while its version is
+ *        not known.
+ * @param lit the positions asked for
+ * @return those to light
+ */
+static uint8_t lit_known(uint8_t lit)
+{
+    return port_name_j1_known() ? lit : (uint8_t)(lit & PORTS_J2_ALL);
+}
+
 /* ------------------------------------------------------ the large pair */
 
 /** @brief The pair's geometry. */
@@ -187,6 +203,8 @@ static void pair_conn(gfx_canvas_t *c, int x, int y, bool j1, uint8_t lit)
     if (cn == NULL) {
         return;
     }
+    const bool known = port_name_j1_known();
+    lit = lit_known(lit);
     const int w = 4 * PAIR_PITCH;
     const int hw = gfx_text(c, x, y, cn->name, &gfx_font_16x28, UI_ACCENT, 1);
     (void)gfx_text(c, x + hw + 8, y + 8, j1 ? TR(LAYOUT_PROG) : TR(LAYOUT_OUT),
@@ -208,13 +226,16 @@ static void pair_conn(gfx_canvas_t *c, int x, int y, bool j1, uint8_t lit)
         }
         for (int row = 0; row < 3; ++row) {
             gfx_fill_rect(c, cx - 7, top + 9 + row * PAIR_ROWP, 14, 14,
-                          row_color(row, on));
+                          row_color(row, on, known));
         }
         char s[12];
         (void)snprintf(s, sizeof(s), "%d", pos);
         const int ny = top + PAIR_WIN + 6;
         (void)gfx_text(c, cx - gfx_text_width(&gfx_font_16x28, s, 1) / 2, ny,
                        s, &gfx_font_16x28, on ? UI_ACCENT : UI_TEXT, 1);
+        if (j1 && !known) {
+            continue;           /* its pin and so its name follow the version */
+        }
         /* A name wider than its position takes the 6 x 12 face. */
         name_of(cn->gpio[pos - 1], s, sizeof(s));
         const gfx_font_t *nf = &gfx_font_8x16;
@@ -264,9 +285,10 @@ void ports_view_card(gfx_canvas_t *c, gfx_rect_t r, uint8_t lit)
     const int x = r.x + 6;
     const int y = r.y + 8;
     const int top = y + PAIR_HEAD;
-    for (int row = 0; row < 3; ++row) {
+    const bool known = port_name_j1_known();
+    for (int row = 0; known && row < 3; ++row) {
         (void)gfx_text(c, x + 4, top + 4 + row * PAIR_ROWP, k_row_tag[row_kind(row)],
-                       &gfx_font_12x24, row_color(row, false), 1);
+                       &gfx_font_12x24, row_color(row, false, true), 1);
     }
     pair_conn(c, x + PAIR_TAGS, y, false, lit);
     pair_conn(c, x + PAIR_TAGS + 4 * PAIR_PITCH + PAIR_GAP, y, true, lit);
@@ -275,9 +297,11 @@ void ports_view_card(gfx_canvas_t *c, gfx_rect_t r, uint8_t lit)
     const int band_y = top + PAIR_WIN + 108;
     ports_view_band(c, r.x + (r.w - bw) / 2, band_y, 275, false, lit);
     const int ly = band_y + bh + 12;
-    const char *orient = ui_board_roles()->gnd_top ? TR(PV_ORIENT_V1)
-                                                   : TR(PV_ORIENT);
-    (void)gfx_text(c, x + 4, ly, orient, &gfx_font_8x16, UI_TEXT_DIM, 1);
+    const char *orient = !known                      ? TR(PV_UNREAD)
+                         : ui_board_roles()->gnd_top ? TR(PV_ORIENT_V1)
+                                                     : TR(PV_ORIENT);
+    (void)gfx_text(c, x + 4, ly, orient, &gfx_font_8x16,
+                   known ? UI_TEXT_DIM : UI_WARN, 1);
     (void)gfx_text(c, x + 4, ly + 20, TR(PV_WHERE), &gfx_font_8x16,
                    UI_TEXT_DIM, 1);
     (void)gfx_text(c, x + 4, ly + 40, TR(PV_RAILS), &gfx_font_8x16,
@@ -293,6 +317,8 @@ int ports_view_conn(gfx_canvas_t *c, int x, int y, bool j1, int pitch,
     if (cn == NULL || pitch < 44) {
         return y;
     }
+    const bool known = port_name_j1_known();
+    lit = lit_known(lit);
     const int hw = gfx_text(c, x, y, cn->name, &gfx_font_10x20, UI_ACCENT, 1);
     (void)gfx_text(c, x + hw + 8, y + 6, j1 ? TR(LAYOUT_PROG) : TR(LAYOUT_OUT),
                    &gfx_font_6x12, UI_TEXT_DIM, 1);
@@ -300,9 +326,9 @@ int ports_view_conn(gfx_canvas_t *c, int x, int y, bool j1, int pitch,
     const int top = y + 24;
     const int wh = 3 * 18 + 6;
     const bool any = (lit & (j1 ? PORTS_J1_ALL : PORTS_J2_ALL)) != 0u;
-    for (int row = 0; row < 3; ++row) {
+    for (int row = 0; known && row < 3; ++row) {
         (void)gfx_text(c, x + 2, top + 2 + row * 18, k_row_tag[row_kind(row)],
-                       &gfx_font_8x16, row_color(row, false), 1);
+                       &gfx_font_8x16, row_color(row, false, true), 1);
     }
     gfx_fill_round_rect(c, cx0, top - 2, 4 * pitch, wh, 3, UI_PANEL_SUNK);
     gfx_draw_round_rect(c, cx0, top - 2, 4 * pitch, wh, 3,
@@ -320,19 +346,27 @@ int ports_view_conn(gfx_canvas_t *c, int x, int y, bool j1, int pitch,
         }
         for (int row = 0; row < 3; ++row) {
             gfx_fill_rect(c, cx - 5, top + 5 + row * 18, 10, 10,
-                          row_color(row, on));
+                          row_color(row, on, known));
         }
         char s[12];
         (void)snprintf(s, sizeof(s), "%d", pos);
         const int ny = top + wh + 2;
         (void)gfx_text(c, cx - gfx_text_width(&gfx_font_10x20, s, 1) / 2, ny,
                        s, &gfx_font_10x20, on ? UI_ACCENT : UI_TEXT, 1);
+        if (j1 && !known) {
+            continue;
+        }
         name_of(cn->gpio[pos - 1], s, sizeof(s));
         (void)gfx_text(c, cx - gfx_text_width(&gfx_font_6x12, s, 1) / 2,
                        ny + 24, s, &gfx_font_6x12, on ? UI_ACCENT : UI_TEXT, 1);
         (void)snprintf(s, sizeof(s), "GPIO %u", (unsigned)cn->gpio[pos - 1]);
         (void)gfx_text(c, cx - gfx_text_width(&gfx_font_6x12, s, 1) / 2,
                        ny + 38, s, &gfx_font_6x12, UI_TEXT_DIM, 1);
+    }
+    if (j1 && !known) {
+        /* Where J1's names and GPIOs stand once the version is read. */
+        (void)ui_text_wrap(c, gfx_rect_make(cx0, top + wh + 24, 4 * pitch, 16),
+                           16, TR(PV_UNREAD), &gfx_font_8x16, UI_WARN);
     }
     return y + PORTS_CONN_H;
 }
@@ -398,8 +432,11 @@ static void hole(const band_t *b, int u, int z, int r)
  * @param j1 true for J1
  * @param notes the position numbers and the name
  * @param lit the positions to light
+ * @param known the order of the rows is known; LAYOUT, with @p notes, shows
+ *        the version chosen there
  */
-static void header(const band_t *b, bool j1, bool notes, uint8_t lit)
+static void header(const band_t *b, bool j1, bool notes, uint8_t lit,
+                   bool known)
 {
     const int u0 = j1 ? J1_U0 : J2_U0;
     const int u1 = j1 ? J1_U1 : J2_U1;
@@ -413,7 +450,7 @@ static void header(const band_t *b, bool j1, bool notes, uint8_t lit)
         const bool on = (lit & bit(j1, pos)) != 0u;
         for (int row = 0; row < 3; ++row) {
             gfx_fill_rect(b->c, bx(b, u) - pw / 2, by(b, k_row_z[row]) - pw / 2,
-                          pw, pw, row_color(row, on));
+                          pw, pw, row_color(row, on, known));
         }
         if (notes) {
             char s[4];
@@ -465,8 +502,10 @@ void ports_view_band(gfx_canvas_t *c, int x, int y, int px100, bool notes,
                         px100 / 100, UI_EDGE_HI);
     hole(&b, USB_H0, USB_HZ, USB_HR);
     hole(&b, USB_H1, USB_HZ, USB_HR);
-    header(&b, false, notes, lit);
-    header(&b, true, notes, lit);
+    const bool known = notes || port_name_j1_known();
+    lit = notes ? lit : lit_known(lit);
+    header(&b, false, notes, lit, known);
+    header(&b, true, notes, lit, known);
     if (!notes) {
         return;
     }
@@ -480,7 +519,7 @@ void ports_view_band(gfx_canvas_t *c, int x, int y, int px100, bool notes,
     const int tx = bx(&b, J1_U1) + 8;
     for (int row = 0; row < 3; ++row) {
         (void)gfx_text(c, tx, by(&b, k_row_z[row]) - 6, k_row_tag[row_kind(row)], f,
-                       row_color(row, false), 1);
+                       row_color(row, false, true), 1);
     }
     const int nx = bx(&b, 8100);
     (void)gfx_text(c, nx, y + 6, TR(PV_WALL), f, UI_TEXT_DIM, 1);

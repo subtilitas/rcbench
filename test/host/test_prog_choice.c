@@ -556,6 +556,28 @@ TEST_CASE(servos_port_button_offers_the_carriers_ports_and_their_refusals)
         CHECK_STR_EQ(servo_screen_port_choice(port, &refused), want);
         CHECK(!refused);
     }
+    /* The version moves under the open list, a finger on its last entry:
+     * the list closes and nothing is chosen. */
+    const int before = settings_get_int(SET_SERVO_TARGET);
+    sv->tick(0.025f);
+    CHECK_EQ(servo_screen_port_choices(), 5);
+    const gfx_rect_t last = servo_screen_port_choice_rect(4);
+    touch_event_t e = { .type = TOUCH_EVENT_DOWN,
+                        .point = { .id = 1,
+                                   .x = (int16_t)(last.x + last.w / 2),
+                                   .y = (int16_t)(last.y + last.h / 2),
+                                   .strength = 40 } };
+    sv->event(&e);
+    rbmod_untold(BOARD_REV_NONE);
+    sv->tick(0.025f);
+    CHECK_EQ(servo_screen_port_choices(), -1);
+    e.type = TOUCH_EVENT_UP;
+    sv->event(&e);
+    CHECK_EQ(settings_get_int(SET_SERVO_TARGET), before);
+    rbmod_told();
+    sv->tick(0.025f);
+    sv_tap(sv, SV_PORT_X, SV_PORT_Y);
+    CHECK_EQ(servo_screen_port_choices(), 5);
     /* Drawn: the refused entry's line in the warning colour, a free
      * entry's without it. */
     static gfx_color_t px[UI_PANEL_W * UI_PANEL_H];

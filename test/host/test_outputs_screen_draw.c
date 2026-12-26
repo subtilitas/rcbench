@@ -453,6 +453,10 @@ TEST_CASE(the_longest_protocol_name_fits_the_list_and_a_cell)
     /* "MOTOR PWM" and "PROG PORT 4" in the 20 x 36 face. */
     CHECK(ui_choice_text_font(DD_H, room, "PROG PORT 4") == UI_FONT_TAG);
     CHECK(ui_choice_text_font(DD_H, room, "DSHOT600 BIDIR") == UI_FONT_HEAD);
+    /* A port of the carrier whose version is not read. */
+    CHECK(ui_choice_text_font(DD_H, room, "GPIO 15 PROG-PORT 4")
+          == UI_FONT_BODY);
+    CHECK(gfx_text_width(UI_FONT_BODY, "GPIO 15 PROG-PORT 4", 1) <= room);
     /* A cell: 18 cells of 8 x 16 from x + 8, left of the chamfer at
      * x + w - 8. */
     CHECK(OU_CELL_PAD + 18 * 8 <= CELL_W - 8);

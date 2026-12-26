@@ -1505,7 +1505,8 @@ static void hub_view(const char *view)
  * on the rbmod carrier with an IOmcu of protocol 4.48: the PORT row names
  * J1-1 and the session switches PROG 5V.  The storyboard videos
  * draw from these; no page shows them.  Four states exist for them
- * only: -idle before CONNECT, -portlist with the READY card's PORT list
+ * only: -idle before CONNECT, -portlist and -portlist-unread, the carrier's
+ * version not read, with the READY card's PORT list
  * open, -typed with the type set as 20k_sel suggests, and -edited with
  * three values changed and the write switch off.
  */
@@ -1530,7 +1531,7 @@ static void kst_view_steps(const char *view)
     if (carrier) {
         vb[vl - 6u] = '\0';
     }
-    const bool portlist = carrier && strcmp(vb, "-portlist") == 0;
+    const bool portlist = carrier && strncmp(vb, "-portlist", 9) == 0;
 
     if (carrier && (portlist || strcmp(vb, "-idle") == 0)) {
         vb[0] = '\0';
@@ -5185,7 +5186,10 @@ static bool pose_carrier_views(ui_screen_id_t id, const char *view)
                          : strstr(view, "-old") != NULL  ? BOARD_REV_OLD
                          : strstr(view, "-link") != NULL ? BOARD_REV_NONE
                                                          : BOARD_REV_READY,
-                         rev },
+                         rev,
+                         strstr(view, "-old") == NULL
+                             && strstr(view, "-link") == NULL
+                             && strstr(view, "-unread") == NULL },
                      strstr(view, "-live") != NULL);
     outbind_t b;
     outbind_init(&b);
@@ -5235,7 +5239,8 @@ static bool pose_carrier_views(ui_screen_id_t id, const char *view)
     outputs_screen_set_prog_ports(4u, pins);
     outputs_screen_set_result(OUTPUTS_OK);
     if (strcmp(view, "outputs-rbmod-port") == 0
-        || strcmp(view, "outputs-rbmod-port-v1") == 0) {
+        || strcmp(view, "outputs-rbmod-port-v1") == 0
+        || strcmp(view, "outputs-rbmod-port-unread") == 0) {
         /* An IOmcu of 4.48: the tester on J1-1, SERVO PWM there, PORT
          * PWM ON waiting for the PROG 5V. */
         prog_choice_set_far_minor(LINK_MINOR_RBMOD_PORTS);

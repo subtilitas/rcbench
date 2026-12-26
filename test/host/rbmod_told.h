@@ -16,7 +16,7 @@
 static inline void rbmod_told(void)
 {
     carrier_rev_feed((board_rev_view_t){ BOARD_REV_READY,
-                                         outbind_rbmod_rev() }, false);
+                                         outbind_rbmod_rev(), true }, false);
 }
 
 /**
@@ -27,6 +27,6 @@ static inline void rbmod_told(void)
 static inline void rbmod_untold(board_rev_state_t st)
 {
     carrier_rev_feed((board_rev_view_t){
-                         st, st == BOARD_REV_OLD ? OUTBIND_RBMOD_V2 : 0u },
+                         st, st == BOARD_REV_OLD ? OUTBIND_RBMOD_V2 : 0u, false },
                      false);
 }

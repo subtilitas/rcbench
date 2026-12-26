@@ -232,6 +232,26 @@ TEST_CASE(a_session_on_a_node_is_named_by_the_node)
     CHECK_STR_EQ(session(PORT_NAME_NODE_OPEN, 3u, 14u), "GPIO 14");
     CHECK_STR_EQ(session(PORT_NAME_NODE_OPEN, 3u, PORT_NAME_NO_PIN),
                  "PORT 3");
+    /* One the carrier has no programming port on is the node's. */
+    CHECK_STR_EQ(session(PORT_NAME_NODE_OPEN, 1u, 18u),
+                 "GPIO 18 of the servo node");
+    CHECK_STR_EQ(session(PORT_NAME_NODE_OPEN, 1u, 5u),
+                 "GPIO 5 of the servo node");
+    ui_text_set_language(UI_LANG_DE);
+    CHECK_STR_EQ(session(PORT_NAME_NODE_OPEN, 1u, 18u),
+                 "GPIO 18 des Servo Moduls");
+    CHECK(strlen(session(PORT_NAME_NODE_OPEN, 1u, 18u))
+          < PORT_NAME_SESSION_SIZE);
+    ui_text_set_language(UI_LANG_EN);
+    for (unsigned n = 1u; n <= 4u; ++n) {
+        const uint8_t g = prog_choice_gpio(n);
+        snprintf(b, sizeof(b), "GPIO %u", (unsigned)g);
+        CHECK_STR_EQ(session(PORT_NAME_NODE_OPEN, (uint8_t)n, g), b);
+    }
+    /* A module's ports take any pin: it may be the bench's. */
+    module();
+    CHECK_STR_EQ(session(PORT_NAME_NODE_OPEN, 1u, 18u), "GPIO 18");
+    carrier(OUTBIND_RBMOD_V2);
     port_name_session((port_place_t){ 3u, 1u, 14u }, PORT_NAME_LONG, b,
                       sizeof(b));
     CHECK_STR_EQ(b, "NODE S3");

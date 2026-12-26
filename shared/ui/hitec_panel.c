@@ -538,7 +538,10 @@ void hpn_moved(void)
     const hitec_prog_state_t st = hitec_prog_state(&hp.prog);
     uint32_t sig;
 
-    if (hp.prog.owned) {
+    /* Another's session too: RELEASE PORT ends one the panel did not open,
+     * and the line after it names that port. */
+    if (hp.prog.owned || st == HITEC_PROG_OTHER
+        || st == HITEC_PROG_RELEASING) {
         hp.sess_node = (uint8_t)prog_node_k();
     }
     if (st != hp.state_seen) {

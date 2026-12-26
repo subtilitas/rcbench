@@ -3568,13 +3568,21 @@ The version is known once the panel has read it from an IOmcu of link protocol
 4.61 or later. Without it, before the first read and with an older IOmcu, the
 position of a port of J1 is not certain: the panel names the port by the GPIO
 its wire is on, `GPIO 15 PROG PORT 4`, in a line of text `GPIO 15`. The names of
-J2 stay, because both versions have the same J2. The drawings show the version
-LAYOUT shows. When the version is read, the names on the open screen change.
+J2 stay, because both versions have the same J2. The drawings on SERVO, KST,
+HITEC and OUTPUTS then light no position of J1, name none of its GPIOs and no
+order of S, + and -, and say `VERSION NOT READ: SEE LAYOUT`. When the version is
+read, the names on the open screen change, and an open PORT list closes.
+
+The version stays known while the link is lost, so no name changes under a
+person with the plug in hand. It is unknown again when a link comes up on another
+board, on an IOmcu older than link protocol 4.61, or without the version read.
 
 A KST, HITEC, ESC or YGE session on a servo node names the node's port,
 `NODE S3`, in every line. The record of an interrupted HITEC write holds the
 GPIO alone, without saying whether it is the bench's or a node's, so its lines
-name `GPIO 13`; a KST record older than its node line does the same.
+name `GPIO 13`; a KST record without its node line does the same. On the carrier a
+GPIO other than 0, 13, 14 and 15 is no programming port of the bench: the line
+reads `GPIO 18 of the servo node`.
 
 PORT n of SENSORS WATCHES is J1-n on the carrier; OUT n there and on MAPPING is
 the n-th bound output, not J2-n.

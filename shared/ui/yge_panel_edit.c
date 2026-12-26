@@ -557,6 +557,7 @@ void ygp_connect_row(int row)
                                ? pv->count : YGE_PANEL_PORTS;
 
         ygp_s.ch_what = YGP_CH_PORT;
+        (void)port_name_moved(&ygp_s.port_names);
         for (unsigned p = 0u; p < n; ++p) {
             char line[32];
 

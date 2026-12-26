@@ -410,6 +410,52 @@ TEST_CASE(a_node_session_on_the_carrier_names_the_node)
     ui_board_set((uint16_t)OUTBIND_BOARD_UNKNOWN);
 }
 
+/** @brief The node's S3 chosen, or the bench's port 1. */
+static void choose_board(bool node)
+{
+    if (node) {
+        on_node(0u, 5000u, RIO_PROG_OK);
+    } else {
+        settings_set(SET_SERVO_TARGET, 1.0f);
+    }
+}
+
+/* RELEASE PORT of another's session, by the page's hold: the line after it
+ * names the board that session was on, whatever the session before was on and
+ * whatever is chosen afterwards. */
+TEST_CASE(a_release_of_anothers_session_names_its_board)
+{
+    for (int node = 0; node < 2; ++node) {
+        open_en();
+        servo_d485();
+        ui_board_set((uint16_t)OUTBIND_BOARD_RBMOD);
+        prog_choice_set_far_minor(LINK_MINOR_BOARD_REV);
+        rbmod_told();
+        /* The panel's own last session was on the other board. */
+        choose_board(node == 0);
+        press_port();
+        settled();
+        CHECK_EQ(pstate(), HITEC_PROG_HELD);
+        CHECK_EQ(hitec_prog_leave(hitec_panel_model()), HITEC_PROG_MSG_NONE);
+        until(HITEC_PROG_PWM);
+        choose_board(node != 0);
+        show();
+        (void)open_as(CH, HITEC_D, HITEC_DRIVE_OPEN_DRAIN);
+        until(HITEC_PROG_OTHER);
+        show();
+        CHECK_EQ(hitec_prog_release(hitec_panel_model()), HITEC_PROG_MSG_NONE);
+        until(HITEC_PROG_PWM);
+        /* The other board's port is chosen afterwards. */
+        choose_board(node == 0);
+        show();
+        CHECK_EQ(msg(), HITEC_PROG_MSG_RELEASED);
+        char t[HITEC_PANEL_MSG_LINES][HITEC_PANEL_LINE];
+        CHECK_EQ(hitec_panel_message_lines(hitec_prog_message(model()), t), 2);
+        CHECK(strstr(t[0], node != 0 ? "NODE S3" : "J1-1") != NULL);
+    }
+    ui_board_set((uint16_t)OUTBIND_BOARD_UNKNOWN);
+}
+
 int main(void)
 {
     RUN(an_unsafe_refusal_names_the_nodes_way_out);
@@ -425,5 +471,6 @@ int main(void)
     RUN(servo_left_closes_a_connects_port_and_names_a_local_one);
     RUN(servo_left_reboots_a_servo_on_its_own_supply);
     RUN(a_node_session_on_the_carrier_names_the_node);
+    RUN(a_release_of_anothers_session_names_its_board);
     return test_summary("hitec_panel_node");
 }

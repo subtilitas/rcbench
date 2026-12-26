@@ -816,7 +816,7 @@ static void cut_line(char *out, unsigned kind, unsigned addr)
 static int write_lines(const hitec_prog_msg_t *m,
                        char out[HITEC_PANEL_MSG_LINES][HITEC_PANEL_LINE])
 {
-    char at[16];
+    char at[PORT_NAME_SESSION_SIZE];
 
     static const int16_t k_edit[] = {
         [HITEC_SET_ERR_RO] = TX_HP_E_RO,

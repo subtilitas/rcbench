@@ -304,7 +304,7 @@ void kpn_journal_line(char *out, int text, unsigned arg)
         .port = (pin1 != 0u && node == 0u) ? 0u : (uint8_t)(arg & 0xFu),
         .gpio = (pin1 != 0u) ? (uint8_t)(pin1 - 1u) : PORT_NAME_NO_PIN,
     };
-    char at[16];
+    char at[PORT_NAME_SESSION_SIZE];
 
     port_name_session(place, PORT_NAME_SHORT, at, sizeof(at));
     snprintf(out, KST_PANEL_LINE,
