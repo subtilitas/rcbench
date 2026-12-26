@@ -47,8 +47,8 @@ Edit the files, not the wiki.
 | --- | --- |
 | Choose the parts and get the wiring | [Bench configurator](https://subtilitas.github.io/rcbench/): web page with a parts list, a shopping list with manufacturer pages and web search links, a wiring diagram and a pin-to-pin table for the functions or parts you select |
 | Order boards that have a listing on Amazon.de | [Parts on Amazon.de](docs/AmazonParts.md) (affiliate links, advertising) |
-| Go from the parts to the menu without an instrument | [Quick start](docs/FirstRun.md#quick-start-from-the-release-assets) |
 | Write the firmware to the boards | [Web flasher](https://subtilitas.github.io/rcbench/flash/): web page for Chrome or Edge on a desktop computer; writes a release or a local file to the panel and the wireless devices over Web Serial and to the IOmcu over WebUSB, with a read-back check |
+| Go from the parts to the menu without an instrument | [Quick start](docs/FirstRun.md#quick-start): flashes both boards with the web flasher; release files with `sha256sum` where no Chrome or Edge is at hand |
 | Use the carrier board for the IOmcu | [The rbmod carrier](docs/Carrier.md) |
 | Connect the two boards and check the bus | [Bringing up the link](docs/Bringup.md) |
 | Measure the bench at its first power-up | [First run on hardware](docs/FirstRun.md) |

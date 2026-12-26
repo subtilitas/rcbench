@@ -6,8 +6,8 @@ Build
 
 - [Bench configurator](https://subtilitas.github.io/rcbench/)
 - [Parts on Amazon.de (ad)](AmazonParts.md)
-- [Quick start](FirstRun.md#quick-start-from-the-release-assets)
 - [Web flasher](https://subtilitas.github.io/rcbench/flash/)
+- [Quick start](FirstRun.md#quick-start)
 - [First run on hardware](FirstRun.md)
 - [Build the carrier](BuildCarrier.md)
 - [The rbmod carrier](Carrier.md)
@@ -76,8 +76,8 @@ Aufbauen
 
 - [Bench configurator](https://subtilitas.github.io/rcbench/)
 - [Teile bei Amazon.de (Anzeige)](AmazonParts-de.md)
-- [Schnellstart](FirstRun-de.md#schnellstart-aus-den-release-assets)
 - [Web-Flasher](https://subtilitas.github.io/rcbench/flash/)
+- [Schnellstart](FirstRun-de.md#schnellstart)
 - [Erster Lauf auf der Hardware](FirstRun-de.md)
 - [Den Carrier aufbauen](BuildCarrier-de.md)
 - [Der rbmod-Carrier](Carrier-de.md)

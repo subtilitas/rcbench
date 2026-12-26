@@ -2,12 +2,20 @@
 
 <sub>[English](FirstRun.md) · **Deutsch**</sub>
 
-## Schnellstart aus den Release-Assets
+## Schnellstart
 
 Diese Schritte bringen einen Prüfstand ohne Messgerät von den Teilen bis zum
 Menü. Die nummerierten Abschnitte unten sind das Inbetriebnahmeprotokoll: Sie
 messen nach, was der Schnellstart voraussetzt, und die Abschnitte 6 bis 8
 brauchen ein Oszilloskop.
+
+Welches Image auf welche Platine gehört:
+
+| Platine | Im Web-Flasher | Release-Datei |
+| --- | --- | --- |
+| Panel, Waveshare ESP32-P4, 7 Zoll | Panel installieren oder aktualisieren | `rcbench-panel-merged.bin` |
+| IOmcu auf dem Waveshare RP2350-CAN | IOmcu installieren, „IOmcu auf dem Waveshare RP2350-CAN“ | `rcbench-iomcu-install.uf2` |
+| IOmcu auf dem rbmod-Carrier | IOmcu installieren, „IOmcu auf dem rbmod-Träger“ | `rcbench-iomcu-rbmod-install.uf2` |
 
 1. **Teile.** Wähle die Funktionen im
    [Bench configurator](https://subtilitas.github.io/rcbench/). Seine
@@ -20,14 +28,19 @@ brauchen ein Oszilloskop.
    120Ω-Abschluss an beiden Enden ([Link: Verkabelung](Link-de.md#verkabelung)).
    Dann die Heartbeat-Leitung: IO28 des Steckers P3 am Panel an GPIO 3 des
    IOmcu ([§3](#3-der-heartbeat-draht)). Ohne sie lehnt der IOmcu ARMED ab.
-3. **Lade** die Assets eines Release von
-   [GitHub](https://github.com/subtilitas/rcbench/releases) herunter.
-   `sha256sum -c SHA256SUMS` gibt für jede Datei `OK` aus.
-4. **Flashe den IOmcu** über USB mit `rcbench-iomcu-install.uf2`, auf dem
-   rbmod-Carrier mit `rcbench-iomcu-rbmod-install.uf2`
-   ([§1 Schritt 2](#aus-den-release-assets)).
-5. **Flashe das Panel** über USB mit `rcbench-panel-merged.bin` an 0x0
-   ([§1 Schritt 3](#aus-den-release-assets)).
+3. **Flashe das Panel** im Browser: Öffne den
+   [Web-Flasher](https://subtilitas.github.io/rcbench/flash/) in Chrome oder
+   Edge auf einem Desktop-Computer, schließe eine USB-C-Buchse des Panels an
+   und wähle „Panel installieren oder aktualisieren“. Die Seite schreibt das
+   Release und liest es zurück.
+4. **Flashe den IOmcu** auf derselben Seite mit „IOmcu installieren“. Wähle
+   die Platine, auf der er sitzt; die Tabelle zeigt, welche. Ein Modul ohne
+   rcbench-Firmware verbindest du, indem du seine BOOT-Taste hältst, während
+   du das USB-Kabel einsteckst.
+5. **Ohne Chrome oder Edge** oder ohne Internet am Prüfstand nimmst du die
+   Release-Dateien. Schritt 3 ist dann `rcbench-panel-merged.bin` an 0x0,
+   Schritt 4 die Install-Datei der Tabelle, beide mit `sha256sum` geprüft
+   ([§1](#aus-den-release-assets)).
 6. **Schalte beide Platinen ein**, wie die Verdrahtung des Konfigurators es
    zeigt. Der Startbildschirm zeigt `VERBINDUNG  OK  CAN 1Mbit/s` und
    wechselt zum Menü ([§2](#2-der-link-vor-allem-anderen)). Erscheint statt
@@ -86,8 +99,9 @@ Ausgang die Begrenzung auslöst, bevor eine Leiterbahn verbrennt.
 
 Das Panel verwendet die 7-Zoll-Displayplatine mit ESP32-P4 von Waveshare
 (ESP32-P4-WIFI6-Touch-LCD-7B). Eine neue Platine enthält kein rcbench-Image.
-Installiere es beim ersten Mal über USB (Universal Serial Bus), wie in
-[Schritt 3](#aus-den-release-assets) beschrieben. Releases 0.22.1 und älter
+Installiere es beim ersten Mal über USB (Universal Serial Bus),
+[im Browser](#im-browser) oder [aus den
+Release-Dateien](#aus-den-release-assets). Releases 0.22.1 und älter
 laufen auf dem ESP32-S3-Panel und nicht auf dieser Platine
 ([README](../README-de.md#displaywechsel-esp32-p4-panel-ab-0230)). Der IOmcu
 ist an beiden Panels dieselbe Platine. Was er lädt, und wie, hängt vom
@@ -95,7 +109,7 @@ Release ab, das er hat:
 
 | IOmcu hat | IOmcu lädt |
 | --- | --- |
-| nichts (ein neues Modul), oder 0.18.0 und älter | über USB, [Schritt 2](#aus-den-release-assets) |
+| nichts (ein neues Modul), oder 0.18.0 und älter | über USB, [im Browser](#im-browser) oder [aus den Release-Dateien](#aus-den-release-assets) |
 | 0.19.0 oder neuer | über CAN (Controller Area Network) vom Panel, [Der IOmcu über CAN](#der-iomcu-über-can) |
 
 Läuft das Panel, installiert es ein späteres Release über WLAN
@@ -113,7 +127,30 @@ SD-Karte](Screens-de.md#das-format-der-sd-karte)). Eine Karte von einem
 Prüfstand mit 0.21.0 oder älter enthält Dateien in Ordnern, die das Panel
 nicht liest ([unten](#die-sd-karte-von-0210-und-älter)).
 
+### Im Browser
+
+Der [Web-Flasher](https://subtilitas.github.io/rcbench/flash/) braucht Chrome
+oder Edge auf einem Desktop-Computer. Er bietet die neuesten Releases an,
+prüft den Chip der angeschlossenen Platine, schreibt das Image und liest es
+zurück.
+
+| Aufgabe auf der Seite | Schreibt | Über |
+| --- | --- | --- |
+| Panel installieren oder aktualisieren | das zusammengeführte Image eines Release | Web Serial, eine USB-C-Buchse des Panels |
+| IOmcu installieren | das Install-Image für die gewählte Platine | WebUSB, die USB-Buchse des IOmcu |
+| Funkgerät einrichten | das Image des Dial oder eines Moduls | Web Serial |
+
+„Einstellungen behalten“ ist an: Die Seite lässt die NVS-Partition bei 0xD000
+aus, so behält das Panel seine Einstellungen wie mit `@flash_args` unten. Der
+Schalter für den erweiterten Modus bietet ältere Releases, eine lokale Datei
+und das Abschalten von „Einstellungen behalten“ an, das das ganze
+zusammengeführte Image schreibt. [flasher/README.md](../flasher/README.md)
+nennt jede Prüfung und Meldung. Mach danach mit Schritt 4
+[unten](#aus-den-release-assets) weiter.
+
 ### Aus den Release-Assets
+
+Dieser Weg braucht keinen Browser und geht ohne Internet am Prüfstand.
 
 | Asset | Enthält | Für |
 | --- | --- | --- |
@@ -166,15 +203,7 @@ diese Schreibweise ab, sodass `@flash_args` esptool 5 oder neuer braucht.
 
    Ein Browser-Flasher, der eine Datei an einen Offset schreibt, etwa das
    ESP Web Tool, nimmt `rcbench-panel-merged.bin` bei 0x0, mit derselben
-   Wirkung wie der erste Befehl. Der
-   [Web-Flasher](https://subtilitas.github.io/rcbench/flash/) von rcbench
-   schreibt das zusammengeführte Image eines Release auf das Panel und das
-   Install-Image über WebUSB auf die IOmcu, in Chrome oder Edge auf einem
-   Desktop-Computer ([flasher/README.md](../flasher/README.md)). Sein
-   Kästchen „Einstellungen behalten“, vorgegeben an, lässt die
-   NVS-Partition bei 0xD000 aus, so behält das Panel seine Einstellungen
-   wie mit `@flash_args`; ohne Haken schreibt er das ganze
-   zusammengeführte Image.
+   Wirkung wie der erste Befehl.
 4. Schalte beide Platinen mit verdrahtetem Link ein. Ein in Schritt 2
    geladener IOmcu hat den Build, den das Panel trägt, und das Panel
    bietet kein Update an. Das Panel lädt die Zeichnung der Platine
