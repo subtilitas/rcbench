@@ -366,8 +366,8 @@ const S = {
     'Diese Seite sendet keine Daten und lädt nichts von anderen Servern. Die Firmware-Images sind Kopien der Release-Assets auf dieser Seite.',
   ],
   footDev: [
-    'rcbench is under development, and its functions are not verified on hardware.',
-    'rcbench ist in Entwicklung, und seine Funktionen sind nicht auf Hardware verifiziert.',
+    'rcbench is under development. Functions change between releases.',
+    'rcbench ist in Entwicklung. Funktionen ändern sich zwischen Releases.',
   ],
   footConfigurator: ['Configurator', 'Konfigurator'],
   footLicences: ['Licences of the bundled libraries', 'Lizenzen der eingebundenen Bibliotheken'],

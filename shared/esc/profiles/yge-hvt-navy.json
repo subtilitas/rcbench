@@ -32,7 +32,7 @@
     }
   ],
   "automatable": "full",
-  "automatable_note": "Needs only throttle signal and power. The manuals forbid supply-only operation (battery only); bench behaviour untested.",
+  "automatable_note": "Needs only throttle signal and power. The manuals forbid supply-only operation (battery only); bench behaviour not measured.",
   "scheme": {
     "type": "count",
     "entry": {

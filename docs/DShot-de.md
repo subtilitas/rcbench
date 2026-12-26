@@ -532,7 +532,7 @@ ist über diesen einen ESC hinaus unbestätigt:
   Debug-Frames; nur die Spannung (0,25V je Zählwert) ist gegen einen Wert
   gelesen, den der Tester kannte;
 - ob ESCs mit anderer Firmware als AM32 Command 13 unter der wiederholten
-  Anfrage annehmen: ESCs mit Bluejay- und BLHeli_32-Firmware sind ungetestet;
+  Anfrage annehmen: ESCs mit Bluejay- und BLHeli_32-Firmware sind nicht gemessen;
 - ob der Hinweis "mindestens 35ms warten" in der Spezifikation zu Command 13
   oder zu Command 12 (Save Settings) gehört. Die Tabelle lässt beide Lesarten
   zu, und der Prüfstand wartet in keinem Fall: auf die zehnte Wiederholung

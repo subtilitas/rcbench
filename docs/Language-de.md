@@ -42,6 +42,11 @@ Dezimalkomma bräuchte ein anderes Feldtrennzeichen. Die deutschen Seiten
 dieser Dokumentation schreiben im Fließtext das deutsche Dezimalkomma
 (7,4V); ein Text, der vom Bildschirm zitiert wird, behält seinen Punkt
 (`seit 1.5s kein Messwert`).
+Die deutschen Seiten gruppieren die Tausender einer Zahl mit einem Punkt,
+wie es die deutschen Bildschirme tun: 10.000ms, 1.228.800 Bytes. Ein
+Leerzeichen oder ein Komma gruppiert dort keine Ziffern.
+`tools/check_prose.py` schlägt bei einer deutschen Seite fehl, die es tut
+(`thousands-de`); Code, Verweisziele und Adressen werden nicht gelesen.
 
 ## Begriffe, die Englisch bleiben
 

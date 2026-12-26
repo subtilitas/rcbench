@@ -77,8 +77,8 @@ wird mit dem ATT-Fehler 0x0E beantwortet, nicht mit Erfolg.
 | Kacheln, 1 bis 3 aktiv | eine Reihe, 62px hoch, 312px, 154px und 155px oder 102px breit | `S<k> PT` (PASS-THROUGH) oder `S<k> BN` (BENCH) und `>`, die Spannung, der Ausgangspuls, der Strom, `PK` und die Spitze |
 | Kacheln, 4 bis 9 aktiv | 3 je Reihe, 40px hoch, 102px breit, 3px Abstand | Beschriftung und `>`, Spannung, Ausgangspuls, Strom |
 
-Der Graph ist mit 0 bis 3 aktiven Ausgängen 144px hoch, mit 4 bis 6 123px
-und mit 7 bis 9 80px. Die Kacheln enden 4px über dem unteren Rand.
+Der Graph ist mit 0 bis 3 aktiven Ausgängen 144px hoch, mit 4 bis 6 Ausgängen 123px
+und mit 7 bis 9 Ausgängen 80px. Die Kacheln enden 4px über dem unteren Rand.
 
 ![Ein aktiver Ausgang: eine Kachel von 312px](img/de/node-srv-1.png)
 

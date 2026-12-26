@@ -5,8 +5,8 @@
 Diese Seite beschreibt, wie der Prüfstand anhält, welche externe Schaltung
 der Entwurf voraussetzt und welche Verhaltensweisen beabsichtigt sind.
 
-Das Projekt ist in Entwicklung, und seine Funktionen sind nicht auf Hardware
-verifiziert.
+Das Projekt ist in Entwicklung. Die Spalte Stand unten nennt, was gebaut
+ist.
 
 ## Stoppmechanismen
 
@@ -152,7 +152,7 @@ Render-Schleife auf einer Seite, die einen Ausgang steuert:
 
 | Aufruf im Durchlauf | Höchstens |
 | --- | --- |
-| Kopie der PPA (Pixel-Processing Accelerator) für `Bilddrehung` 180° | 50ms Budget (`GFX_TURN_BUDGET_US`), nach einer Zeitüberschreitung dann eine Kopie des Bildes mit 1 228 800 Bytes, nicht gemessen |
+| Kopie der PPA (Pixel-Processing Accelerator) für `Bilddrehung` 180° | 50ms Budget (`GFX_TURN_BUDGET_US`), nach einer Zeitüberschreitung dann eine Kopie des Bildes mit 1.228.800 Bytes, nicht gemessen |
 | Flip: das Warten auf das Frame-done-Ereignis | 200ms (`FLIP_WAIT_MS`) |
 | Zeichnen, ein ganzes Neuzeichnen eingeschlossen (ein Tastenfeld öffnet, ein Bildschirmwechsel) | auf dem ESP32-P4 nicht gemessen |
 | Ein Kommando an die Control-Task in eine volle Queue | 5ms pro Kommando |
@@ -1333,7 +1333,7 @@ Aktuelle Einschränkungen:
   `Nicht die gleiche Zahl` beendet das Koppeln beim Drücken. Der Host erreicht
   den Speicher nur durch dieses Tor (`flash_gate_keys()`,
   `srvb_holds_keys()`, unter `test_flash_gate` und `test_srv_bond`). Das Ablegen (2 Löschvorgänge zu 4kB
-  und 2 Schreibvorgänge für die 1 560 Bytes große Zeichnung des RP2350-CAN)
+  und 2 Schreibvorgänge für die 1.560 Bytes große Zeichnung des RP2350-CAN)
   läuft einen Sektor pro 5-ms-Durchlauf der Control-Task und hält zwischen
   zwei Sektoren an, wenn der Prüfstand ARMED ist oder das Netzteil
   einschaltet. Es macht beim ersten sicheren Durchlauf mit demselben Sektor

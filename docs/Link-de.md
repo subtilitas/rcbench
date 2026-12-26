@@ -2016,7 +2016,7 @@ Zeichnung seiner eigenen Platine: den Umriss, die Bauteile als flache Formen
 und jedes Pad mit dem, was es ist. OUTPUTS zeichnet die Platine daraus
 maßstäblich. Eine neue Platine bringt ihre Zeichnung im eigenen
 IOmcu-Image mit; das Panel braucht dafür keine Änderung. Die Zeichnung
-des RP2350-CAN hat 1 560 Bytes in 26 Blöcken: 40 Pads und 102 Formen auf
+des RP2350-CAN hat 1.560 Bytes in 26 Blöcken: 40 Pads und 102 Formen auf
 einem Umriss von 51,00 × 21,00mm.
 
 Die Nutzdaten sind Little-Endian, in 0,01mm, mit dem Ursprung in der linken
@@ -2029,7 +2029,7 @@ Pad-Reihen.
 | ein Pad | 8 | Pad-Nummer (1 bis 63, aufsteigend), Art (1 Masse, 2 eine Versorgung, 3 keines von beiden, 4 ein GPIO), Wert (die GPIO-Nummer eines GPIO-Pads, die Spannung einer Versorgung in 0,1V, sonst 0), Flags (Bit 0 ein quadratischer Ring), x und y der Mitte |
 | eine Form | 12 | Art (1 Rechteck, 2 abgerundetes Rechteck, 3 Kreisscheibe, 4 Linie), Eckenradius eines abgerundeten Rechtecks oder Breite einer Linie (sonst 0), Farbe in RGB565, dann vier Koordinaten: links, oben, Breite und Höhe eines Rechtecks; Mitte und Radius einer Kreisscheibe; beide Enden einer Linie |
 
-Die längsten Nutzdaten haben 5 328 Bytes, 86 Blöcke. Jeder Ring und jede
+Die längsten Nutzdaten haben 5.328 Bytes, 86 Blöcke. Jeder Ring und jede
 Form muss innerhalb des Umrisses liegen. Die Länge muss der Gesamtgröße von
 Kopf, Pads und Formen entsprechen. Andernfalls weist das Panel die gesamte
 Zeichnung ab und verwendet stattdessen SHAPE (0x25). Das Layout ist `LINK_DRAW_*` in

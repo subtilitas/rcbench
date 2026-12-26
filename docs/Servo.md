@@ -1857,7 +1857,7 @@ Late: moves with detected movement that did not arrive within 3300ms.
 Unseen: moves with no movement seen; not timed, not counted late.
 
 BROWN-OUT
-Movement seen at every step down to 3.00V; lower not tested.
+Movement seen at every step down to 3.00V; lower not measured.
 Movement seen: a current reading differs from the pre-move level by more than Thresh (0.023A at 3.00V).
 
 AGAINST THE PASS/FAIL LIMITS

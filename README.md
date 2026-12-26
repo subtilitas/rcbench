@@ -86,6 +86,30 @@ Edit the files, not the wiki.
 | Rendering budget | [Performance](docs/Performance.md) |
 | Boards, parts and models | [hardware/](hardware/README.md) |
 
+## Folders
+
+| Folder | Holds |
+| --- | --- |
+| `configurator/` | the bench configurator web page: parts list and wiring |
+| `contributions/` | the web page of models from users; `models.json` lists them |
+| `docs/` | the pages of the wiki, English and German |
+| `firmware/` | the firmware projects: the panel (`panel/`, ESP32-P4), the IOmcu (`iomcu/`, RP2350), the Dial (`dial/`), the nodes (`node/`, `nodecore/`, `devota/`), the C6 radio (`c6/`) and the converter firmware (`rpbb/`) |
+| `flasher/` | the web flasher |
+| `hardware/` | the IO board's design record, the KiCad library and the mechanical models |
+| `help/` | the panel help web pages, English and German |
+| `inlay/` | the inlay creator web page |
+| `privacy/` | the privacy policy page |
+| `protocols/` | one module per external interface: a pure C core and its RP2350 pin driver |
+| `shared/` | the pure C modules of the panel, the IOmcu, the nodes and the host suite: no ESP-IDF, no pico-sdk |
+| `test/` | the host suite (`host/`), the pytest cases of the tools (`tools/`) and the browser test of the Wi-Fi page (`web/`) |
+| `testbench/` | the measuring station: wiring, host scripts, decoders |
+| `third_party/` | licence texts and the QR code generator |
+| `tools/` | the checks, generators and measurements; `./rc help` lists the build, test and check commands |
+| `viewer/` | the log viewer web page |
+
+[Building](docs/Building.md#the-tree) lists the modules below `shared/` and
+`protocols/`.
+
 ## Safety
 
 This bench drives motors and servos. Keep clear of the propeller plane whenever

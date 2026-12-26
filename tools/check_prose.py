@@ -14,6 +14,10 @@ The rules, each a name in the output and in tools/check_prose_allow.txt:
 - history-de      bisher, jetzt, nicht mehr in a German page.  "nicht mehr
                   als" (no more than) is left out.  A word in capitals is a
                   label of the panel and is left out of both.
+- thousands-de    a number of 4 or more digits grouped by spaces or by
+                  commas in a German page.  The one form is the dot:
+                  10.000ms.  A single comma and three digits is a decimal
+                  comma (1,638A) and passes.
 - exclamation     "!" in prose.
 - emoji           an emoji, a pictograph or a check mark symbol in prose.
 - stale-esp32s3   ESP32-S3: the panel is an ESP32-P4.  The M5Stack Dial's
@@ -294,6 +298,13 @@ def skip_exclamation(view: str, m: re.Match) -> bool:
     return before in ("<", "[") or after in ("[", "=")
 
 
+# Digits of 1 to 3 and groups of 3 after a space, a no-break space or a
+# narrow no-break space; or two or more groups of 3 after a comma.
+THOUSANDS_DE = re.compile(
+    r"(?<![\w.,/:+\u2212-])\d{1,3}(?:[ \u00a0\u202f]\d{3})+(?!\d)"
+    r"|(?<![\w.,/:+\u2212-])\d{1,3}(?:,\d{3}){2,}(?![\d,])")
+
+
 # (name, language or None for both, pattern, skip function or None).
 RULES = (
     ("dash", None, re.compile(r"(?<=[ \t])--(?=[ \t])"), None),
@@ -310,6 +321,7 @@ RULES = (
     ("history-de", "de",
      re.compile(word("bisher", "jetzt", r"nicht\s+mehr"), re.I),
      skip_history_de),
+    ("thousands-de", "de", THOUSANDS_DE, None),
     ("exclamation", None, re.compile("!"), skip_exclamation),
     ("emoji", None, EMOJI, None),
     ("stale-esp32s3", None, re.compile(r"ESP32-?S3"), skip_esp32s3_dial),

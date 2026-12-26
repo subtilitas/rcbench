@@ -4046,9 +4046,8 @@ the same alert appears.
 
 One low reading does not switch off. A failed read neither increments
 nor clears the count. While the output is on, its set point is not reduced
-to follow falling input voltage. This rule has not been verified by bench
-measurement: whether an active module enters ERR on an input sag is
-unknown, so the rule may stop a run that would otherwise continue.
+to follow falling input voltage. No bench measurement covers this rule: whether an active module enters
+ERR on an input sag is unknown, so the rule may stop a run that would otherwise continue.
 
 OUTPUT ON and OFF, RESET PEAKS and the readings stay live under the
 keypad and the question. The settings list opens with the output off only,
@@ -6954,9 +6953,10 @@ shows the heartbeat fault as HWSTOP in place of FAULT 10
 
 ![PANEL scrolled to its end: Hardware stop stored ON, About rcbench](img/setup-hw-stop.png)
 
-Seven settings are stored without affecting firmware operation. Cells,
-Capacity and Internal R appear on MOTOR & ESC. Units has a stored key but no
-PANEL row; a value stored earlier is loaded and saved again unchanged.
+Six settings are stored without affecting firmware operation. Cells,
+Capacity and Internal R appear on MOTOR & ESC. A key `units`
+in the panel's memory is erased at the next start; a settings file that holds
+one loads, and the line is skipped.
 Vibration, Optical tacho and Tacho pin have stored keys but no SENSORS
 entry. Ramp limit affects only the modeled bench's slew rate.
 
@@ -8531,7 +8531,7 @@ card.` until then, and comes back with that card's newest file chosen.
 
 **What the file holds.** Every setting of the schema (the lists of SETUP,
 MOTOR & ESC > SETTINGS, SUPPLY, SERVO, the four INA3221 keys of 0.21 that
-no list shows, and Units) and every string: the DUT name, the two log
+no list shows) and every string: the DUT name, the two log
 folders, and the bindings of the IMU, the Dial, the power node and the
 balance node, each an address and a name. Sensor SCL is not written: it
 follows Sensor SDA.

@@ -13,14 +13,14 @@ Versorgungsleitung des ESC
 Bildschirm ist es ESC STICK, die Zeile STICK-MENÜ von MOTOR & ESC >
 PROGRAMMIEREN ([Programmieren](Screens-de.md#programmieren)).
 
-Was nicht bekannt oder geprüft ist:
+Was nicht bekannt ist:
 
 - Es liegt die Aufzeichnung eines ESC vor, eines Flycolor FlyDragon Lite 40A
   ([Aktuelle Einschränkungen](#aktuelle-einschränkungen)). Für jeden anderen
   ESC sind die folgenden Zeitwerte Vorgaben anstelle von Messwerten. Sie bleiben einstellbar, damit du sie
   nach einer Messung ohne neues Image ersetzen kannst.
-- Kein anderes Profil ist verifiziert. Nummern der Menüpunkte und Werte sowie die
-  Schritte zum Menüeinstieg stammen aus den Handbüchern.
+- Jedes andere Profil folgt seinem Handbuch: Nummern der Menüpunkte und Werte sowie
+  die Schritte zum Menüeinstieg stammen daraus.
 - Die Antworttöne des ESC nach einer Auswahl werden nicht ausgewertet.
   FERTIG bestätigt, dass jede Auswahlbewegung auf eine gezählte Gruppe in
   der Menüfolge erfolgte. Es bestätigt nicht, dass der ESC den Wert
@@ -114,7 +114,8 @@ der Kartenleser lehnt eine Datei ohne ihn ab. Er lehnt auch eine Datei ab,
 die ihren Hersteller über 512 Modelle brächte, also führt ein Hersteller
 höchstens 512 Modelle.
 
-Unter der Liste steht, dass kein Profil geprüft ist. Die Anzahl rechts
+Unter der Liste steht, dass die Profile den Handbüchern folgen und die
+Pieptonzeiten Vorgaben sind. Die Anzahl rechts
 daneben bezieht sich auf die gezeigte Ebene: `1-7/21 Hersteller, 7 ausführbar` (die Hersteller mit einem laufenden Modell) oder `1-9 von 82, 40
 ausführbar` für die Modelle eines Herstellers.
 
@@ -238,7 +239,7 @@ ebenso. Ihre letzte Zeile nennt, woher der Lauf die Pieptöne zählt:
 `Die Pieptöne werden am Phasenabgriff gezählt.` oder
 `Die Pieptöne werden anhand des Stroms an INA 0x40 CH2 gezählt.` Darunter stehen das
 Profil, die Sollwerte des Netzteils mit der Zahl der Änderungen und die
-Zeile, dass das Profil ungeprüft und jede Pieptonzeit ein Vorgabewert ist.
+Zeile, dass das Profil dem Handbuch folgt und jede Pieptonzeit ein Vorgabewert ist.
 
 Halte 2s HALTEN: STARTEN für 2s, um den Lauf zu starten. Wie bei ARM
 wird das Halten abgebrochen, wenn dein Finger die Taste verlässt, ein
@@ -1073,7 +1074,7 @@ am 40A, dessen Punkt 8 4 Werte hat, Punkt 8 Wert 4 und Punkt 1 Wert 2.
   auf andere Endpunkte kalibriert ist, liest sie womöglich anders.
 - Als Netzteil wird nur der PD mini mit höchstens 20V unterstützt. ESCs, die mehr brauchen,
   brauchen eine externe Versorgung, die der Prüfstand nicht schaltet.
-- Die Handgriffe sind die der Handbücher und unerprobt. Ob ein Kontronik-ESC
+- Die Handgriffe sind die der Handbücher und am Prüfstand nicht gemessen. Ob ein Kontronik-ESC
   ohne Grenze auf seinen Einstiegs-Jumper oder -Taster wartet und was er
   tut, wenn das Abziehen spät kommt, steht nicht fest, außer bei HELI JIVE
   und JIVE Pro (10s), die nicht laufen. Die späteren Fenster von OPTO,

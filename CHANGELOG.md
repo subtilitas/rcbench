@@ -29,6 +29,14 @@ history is in git.
 - The quick start flashes the panel and the IOmcu in the browser, with the [web
   flasher](https://subtilitas.github.io/rcbench/flash/), and has a table of which image goes on which board. The release
   files with `sha256sum` are the way for a computer without Chrome or Edge ([Quick start](docs/FirstRun.md#quick-start)).
+- Texts: the footers of the configurator and the flasher say that rcbench is under development and that functions
+  change between releases. The first check of the bus-fault list for a silent IOmcu is its USB console. The pairing
+  texts of the servo node name the steps in the order of the node's screens: restart, MENU, BOND, hold PAIR. The help
+  of the NO LINK chip starts with the checks. The servo test's brown-out line reads "lower not measured".
+- The Units setting is gone from the settings; it had no row and no effect. A key stored earlier is erased at the next
+  start, and a settings file that holds it loads.
+- The German pages group thousands with a dot (10.000ms), and `tools/check_prose.py` holds them to it. Both READMEs
+  have a table of the top-level folders.
 - Developers: the files of `shared/ui` lie in 19 folders, one for each screen or part, and its public headers in the
   folders of the same names below `shared/ui/include`; the files of `firmware/node/main` lie in 7 folders. An `#include`
   stays as it is. [A branch from before the folders](CONTRIBUTING.md#a-branch-from-before-the-folders) says what such a

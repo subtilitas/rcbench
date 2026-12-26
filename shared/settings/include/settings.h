@@ -28,8 +28,7 @@ extern "C" {
 /** @brief The groups SETUP lists settings in. */
 typedef enum {
     SET_CAT_APP = 0,     /**< theme, brightness, rotation, language,
-                              time zone, dimming, plot; units hold a
-                              key and show no row                      */
+                              time zone, dimming, plot                 */
     SET_CAT_CARD,        /**< the SD card: which logs are written, and
                               what a browser needs to write to it      */
     SET_CAT_SENSORS,     /**< what the IOmcu reads: the sensor bus, the
@@ -92,7 +91,6 @@ typedef enum {
     SET_CONTRAST,             /**< away from mid grey, 60 to 140% */
     SET_SCREEN_ROT,           /**< picture and touch turned */
     SET_LANGUAGE,             /**< English or German */
-    SET_UNITS,                /**< on no screen */
     SET_TIME_ZONE,            /**< local time for the files' dates */
     SET_DIM_AFTER,            /**< idle minutes until the backlight dims to
                                    20%; 0 never */

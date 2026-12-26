@@ -158,8 +158,8 @@ strikten Ausrichtungsanforderungen undefiniertes Verhalten haben.
 ### Skalierung von `rpm`
 
 Das Feld ist als „0.1eRPM“ beschrieben, der Referenzcode multipliziert aber
-mit zehn. Multiplizieren ist hier die Annahme: 65535 × 10 = 655 350eRPM ist
-eine plausible Obergrenze, 6 553 nicht. Messen (T1, Abschnitt 8).
+mit zehn. Multiplizieren ist hier die Annahme: 65535 × 10 = 655.350eRPM ist
+eine plausible Obergrenze, 6.553 nicht. Messen (T1, Abschnitt 8).
 
 Die mechanische Drehzahl in RPM (Umdrehungen pro Minute) braucht die Pole
 des Motors, Parameter 20. Eine Quelle liest Index 20 als Polpaare, die

@@ -195,8 +195,8 @@ UI_TEXT(BH_LINK_UP, 0,
     "The IOmcu is responding on the CAN bus. The screens control its outputs and show its readings. The panel requests data every 50ms. If the IOmcu stops responding while ARMED, the bench switches to SAFE.",
     "Der IOmcu antwortet am CAN-Bus. Die Seiten steuern seine Ausgänge und zeigen seine Messwerte. Das Panel fragt alle 50ms Daten ab. Antwortet der IOmcu bei ARMED nicht mehr, schaltet der Prüfstand auf SAFE.")
 UI_TEXT(BH_NO_LINK, 0,
-    "No IOmcu is responding. The panel tries once a second. The screens show simulated data, and the IOmcu outputs stay off. Check the IOmcu's power supply and CAN cable. A different major protocol version also causes NO LINK. Install firmware from the same release on both boards.",
-    "Kein IOmcu antwortet. Das Panel versucht es einmal pro Sekunde. Die Seiten zeigen simulierte Daten. Die Ausgänge des IOmcu bleiben aus. Prüfe seine Versorgung und das CAN-Kabel. Eine andere Hauptversion des Protokolls führt ebenfalls zu KEINE VERBINDUNG. Installiere auf beiden Platinen Firmware aus demselben Release.")
+    "Check the IOmcu's power supply and the CAN cable. Install firmware from one release on both boards: another major protocol version gives NO LINK too. The screens show simulated data, and the IOmcu outputs stay off.",
+    "Prüfe die Versorgung des IOmcu und das CAN-Kabel. Installiere auf beiden Platinen Firmware aus einem Release: Eine andere Hauptversion des Protokolls führt ebenfalls zu KEINE VERBINDUNG. Die Seiten zeigen simulierte Daten, und die Ausgänge des IOmcu bleiben aus.")
 UI_TEXT(BH_MODE_BENCH, 0,
     "The IOmcu is responding. The screens control its outputs and show its data. If it stops responding, the mode changes to SIM.",
     "Der IOmcu antwortet. Die Seiten steuern seine Ausgänge und zeigen seine Daten. Antwortet er nicht mehr, wechselt der Modus zu SIM.")
@@ -847,8 +847,8 @@ UI_TEXT(BF_DROPPED_MEANS, 0,
     "Frames arrived intact, then were discarded unread. Not a wiring fault.",
     "Frames kamen korrekt an, wurden aber ungelesen verworfen. Kein Verkabelungsfehler.")
 UI_TEXT(BF_SILENT_1, 0,
-    "Check the IOmcu's power LED, not the panel's.",
-    "Prüfe die Versorgungs-LED am IOmcu, nicht die am Panel.")
+    "Read the IOmcu's USB console: it prints CAN up.",
+    "Lies die USB-Konsole des IOmcu: Sie meldet CAN up.")
 UI_TEXT(BF_SILENT_2, 0,
     "Connect CANH to CANH and CANL to CANL. Do not cross them.",
     "Verbinde CANH mit CANH und CANL mit CANL. Vertausche sie nicht.")
@@ -1242,9 +1242,6 @@ UI_TEXT(OUT_PORT_PWM, 0,
 UI_TEXT(PC_TITLE, 44,
     "PROGRAMMING PORT",
     "PROGRAMMIERPORT")
-UI_TEXT(PC_ROW, 30,
-    "%s GPIO %u  5V FIXED",
-    "%s GPIO %u  5V FEST")
 UI_TEXT(PC_NO_PIN, 60,
     "PROG PORT %u HAS NO PIN: SET ONE ON OUTPUTS",
     "PROG-PORT %u HAT KEINEN PIN: SETZE EINEN AUF OUTPUTS")
@@ -6031,8 +6028,8 @@ UI_TEXT(PB_NODE_TAKEN, 94,
     "ANOTHER PANEL OR PHONE HAS THE SERVO NODE: END ITS LINK FIRST",
     "EIN ANDERES PANEL ODER TELEFON HAT DAS SERVO MODUL: ERST DORT TRENNEN")
 UI_TEXT(PB_NODE_BOND, 94,
-    "THE SERVO NODE IS NOT PAIRED: HOLD Pair node ON WIRELESS",
-    "SERVO MODUL NICHT GEKOPPELT: HALTE Modul koppeln AUF WIRELESS")
+    "SERVO NODE NOT PAIRED. ON IT: RESTART, MENU, BOND, HOLD PAIR. HERE: HOLD Pair node ON WIRELESS",
+    "SERVO MODUL NICHT GEKOPPELT. STARTE ES NEU: MENÜ, BOND, KOPPELN HALTEN. DANN Modul koppeln")
 UI_TEXT(PB_NODE_CARD, 0,
     "HOLD ON THE NODE TOO: first here, then 2s there.",
     "AUCH AM MODUL HALTEN: erst hier, dann dort 2s.")
@@ -8647,9 +8644,9 @@ UI_TEXT(SP_TWO_STAGE, 0,
 UI_TEXT(SP_ONE_STAGE, 10,
     "ONE-STAGE",
     "EINSTUFIG")
-UI_TEXT(SP_UNVERIFIED_ALL, 0,
-    "No profiles are verified. No stick run has been recorded.",
-    "Kein Profil ist geprüft. Kein Stick-Lauf ist aufgezeichnet.")
+UI_TEXT(SP_FROM_MANUAL_ALL, 0,
+    "The profiles follow the manuals. Beep times are defaults.",
+    "Die Profile folgen den Handbüchern. Pieptonzeiten: Vorgaben.")
 UI_TEXT(SP_WHY_STOP, 96,
     "STOP was pressed.",
     "STOP wurde gedrückt.")
@@ -8999,9 +8996,9 @@ UI_TEXT(SP_DEFAULT_MARK, 0,
 UI_TEXT(SP_PICK_VALUE, 146,
     "Choose a value to change. KEEP leaves it unchanged.",
     "Wähle einen Wert zum Ändern. BEHALTEN lässt ihn unverändert.")
-UI_TEXT(SP_UNVERIFIED, 0,
-    "This profile has not been verified.",
-    "Dieses Profil ist noch nicht geprüft.")
+UI_TEXT(SP_FROM_MANUAL, 0,
+    "This profile follows the manual.",
+    "Dieses Profil folgt dem Handbuch.")
 UI_TEXT(SP_RUN_N, 0,
     "RUN %u",
     "START %u")
@@ -9068,9 +9065,9 @@ UI_TEXT(SP_WARN_SUPPLY, 96,
 UI_TEXT(SP_WARN_SUPPLY_N, 0,
     "SUPPLY %u.%02uV  %u.%02uA   %u CHANGES",
     "NETZTEIL %u.%02uV  %u.%02uA   %u ÄNDERUNGEN")
-UI_TEXT(SP_WARN_UNVERIFIED, 0,
-    "This profile is unverified. All beep times are defaults.",
-    "Dieses Profil ist ungeprüft. Alle Pieptonzeiten sind Vorgaben.")
+UI_TEXT(SP_WARN_FROM_MANUAL, 0,
+    "This profile follows the manual. All beep times are defaults.",
+    "Profil nach Handbuch. Alle Pieptonzeiten sind Vorgaben.")
 UI_TEXT(SP_HOLD_TO_RUN, 0,
     "HOLD 2s: RUN",
     "2s HALTEN: STARTEN")
@@ -11447,18 +11444,12 @@ UI_TEXT(KP_HIDDEN_UNKNOWN, 116,
 UI_TEXT(KP_WRITING, 116,
     "Writing. Do not disconnect.",
     "Schreibvorgang läuft. Trenne die Verbindung nicht.")
-UI_TEXT(KP_PORT_5V_FIXED, 30,
-    "PORT  5V FIXED",
-    "PORT  5V FEST")
 UI_TEXT(KP_STATE_PWM_5V, 116,
     "Tester is using %s. CONNECT switches the ports' 5V on, GPIO %u.",
     "Tester nutzt %s. VERBINDEN schaltet die 5V der Ports ein, GPIO %u.")
 UI_TEXT(KP_SUPPLY_5V_FIXED, 58,
     "PROGRAMMING VOLTAGE: 5V FIXED, GPIO %u",
     "PROGRAMMIERSPANNUNG: 5V FEST, GPIO %u")
-UI_TEXT(KP_PORT_SUPPLY, 30,
-    "PORT  %u.%uV  %umA",
-    "PORT  %u.%uV  %umA")
 UI_TEXT(KP_ANGLE_NOTE, 116,
     "LEFT ANGLE, RIGHT ANGLE: raw servo values. The unit is unknown.",
     "LEFT ANGLE, RIGHT ANGLE: Rohwerte des Servos. Die Einheit ist unbekannt.")
@@ -14492,12 +14483,6 @@ UI_SETTING_LABEL(SET_LANGUAGE,
 UI_SETTING_HELP(SET_LANGUAGE,
     "",
     "")
-UI_SETTING_LABEL(SET_UNITS,
-    "Units",
-    "Einheiten")
-UI_SETTING_HELP(SET_UNITS,
-    "",
-    "")
 UI_SETTING_LABEL(SET_TIME_ZONE,
     "Time zone",
     "Zeitzone")
@@ -15394,11 +15379,6 @@ UI_OPTIONS(language)
 UI_OPTION("ENGLISH", NULL)
 UI_OPTION("DEUTSCH", NULL)
 UI_OPTIONS_END(language)
-
-UI_OPTIONS(units)
-UI_OPTION("METRIC", "METRISCH")
-UI_OPTION("IMPERIAL", "IMPERIAL")
-UI_OPTIONS_END(units)
 
 /* The time zones, in wall_clock.c's order of POSIX TZ strings
  * (wall_zone_posix()); Berlin is the default. */
@@ -16484,9 +16464,9 @@ UI_SERVO_TEXT(SERVO_STR_R_BO_STOPPED,
     "Bewegung erkannt bei %.2fV.")
 UI_SERVO_TEXT(SERVO_STR_R_BO_ALL,
     "Movement seen at every step down to "
-    "%.2fV; lower not tested.",
+    "%.2fV; lower not measured.",
     "Bewegung erkannt bei jeder Stufe bis "
-    "%.2fV; tiefer nicht getestet.")
+    "%.2fV; tiefer nicht gemessen.")
 UI_SERVO_TEXT(SERVO_STR_R_BO_NONE,
     "No movement seen at %.2fV, the first "
     "step: not measurable.",
@@ -19864,8 +19844,8 @@ UI_TEXT(SNODE_ROW_SAME, 31,
     "Same number",
     "Gleiche Zahl")
 UI_TEXT(SNODE_ROW_PAIR_HELP, 43,
-    "Hold 2s; open PAIR on the node first",
-    "2s halten; vorher KOPPELN am Modul öffnen")
+    "On node: restart, MENU, BOND, hold PAIR",
+    "Modul: Neustart, MENÜ, BOND, KOPPELN halten")
 UI_TEXT(SNODE_PAIR_HOLD, 18,
     "HOLD 2s: PAIR",
     "2s HALTEN: KOPPELN")
@@ -19909,8 +19889,8 @@ UI_TEXT(SNODE_BOND_ALERT_OK, 94,
     "SERVO NODE BONDED",
     "SERVO MODUL BONDED")
 UI_TEXT(SNODE_BOND_ALERT_FAIL, 94,
-    "PAIRING WITH THE SERVO NODE FAILED: OPEN PAIR ON THE NODE, HOLD PAIR NODE AGAIN",
-    "KOPPELN MIT DEM SERVO MODUL GESCHEITERT: ÖFFNE KOPPELN AM MODUL, HALTE MODUL KOPPELN")
+    "PAIRING FAILED. ON THE NODE: RESTART, MENU, BOND, HOLD PAIR. THEN HOLD Pair node AGAIN",
+    "KOPPELN GESCHEITERT. STARTE DAS MODUL NEU: MENÜ, BOND, KOPPELN HALTEN. DANN Modul koppeln")
 UI_TEXT(SNODE_BOND_ALERT_LOST, 94,
     "THE SERVO NODE REFUSED THE PANEL'S KEY: PAIR AGAIN",
     "SERVO MODUL LEHNT DEN SCHLÜSSEL DES PANELS AB: KOPPLE ES NEU")
@@ -21597,21 +21577,6 @@ UI_DIAL_TEXT(DIAL_N_NO_SENSOR,
 UI_DIAL_TEXT(DIAL_N_LENGTH_MM,
     "LENGTH %umm",
     "LÄNGE %umm")
-UI_DIAL_TEXT(DIAL_N_HOLD_ZERO,
-    "HOLD: ZERO",
-    "HALTEN: NULLPUNKT")
-UI_DIAL_TEXT(DIAL_N_SETUP_LENGTH,
-    "SETUP > LENGTH",
-    "SETUP > LÄNGE")
-UI_DIAL_TEXT(DIAL_N_HOLD_TO_ZERO,
-    "HOLD TO ZERO",
-    "ZUM NULLEN HALTEN")
-UI_DIAL_TEXT(DIAL_N_HOLD_SECS,
-    "%u.%us / 1.0s",
-    "%u.%us / 1.0s")
-UI_DIAL_TEXT(DIAL_N_RELEASE_CANCEL,
-    "RELEASE: CANCEL",
-    "LOSLASSEN: ABBRUCH")
 UI_DIAL_TEXT(DIAL_N_ZERO_SET,
     "ZERO SET",
     "NULLPUNKT GESETZT")
@@ -21675,9 +21640,6 @@ UI_DIAL_TEXT(DIAL_N_MOVED,
 UI_DIAL_TEXT(DIAL_N_NO_SAMPLES,
     "NO SAMPLES",
     "KEINE MESSWERTE")
-UI_DIAL_TEXT(DIAL_N_NEXT_AFTER,
-    "NEXT AFTER 2s STILL",
-    "WEITER NACH 2s STILL")
 UI_DIAL_TEXT(DIAL_N_TAKEN,
     "TAKEN %u.%03ug",
     "ERFASST %u.%03ug")
@@ -21687,12 +21649,6 @@ UI_DIAL_TEXT(DIAL_N_NEXT_FACE,
 UI_DIAL_TEXT(DIAL_N_RESULT,
     "RESULT",
     "ERGEBNIS")
-UI_DIAL_TEXT(DIAL_N_PRESS_NEXT,
-    "PRESS: NEXT",
-    "DRÜCKEN: WEITER")
-UI_DIAL_TEXT(DIAL_N_PRESS_DONE,
-    "PRESS: DONE",
-    "DRÜCKEN: FERTIG")
 UI_DIAL_TEXT(DIAL_N_G_PER_FACE,
     "|g| PER FACE",
     "|g| JE SEITE")
@@ -21861,9 +21817,6 @@ UI_DIAL_TEXT(DIAL_N_CHARGE_2,
 UI_DIAL_TEXT(DIAL_N_CHARGE_3,
     "WHILE USB IS CONNECTED",
     "SOLANGE USB ANGESTECKT IST")
-UI_DIAL_TEXT(DIAL_N_BOARD,
-    "BOARD",
-    "BOARD")
 UI_DIAL_TEXT(DIAL_N_ROLE,
     "ROLE",
     "ROLLE")

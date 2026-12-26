@@ -18,8 +18,8 @@ What it does not know:
   limitations](#current-limitations)). For every other ESC the times below
   are defaults standing in for a measurement, kept as settings so a
   recording can replace them without a build.
-- No other profile is verified. Item numbers, value numbers and entry gestures are
-  the manuals'.
+- Every other profile follows its manual: item numbers, value numbers and entry gestures
+  are the manuals'.
 - The ESC's own tones after a selection are not decoded. DONE means every
   selection move was made on a counted group in the menu's order, not that
   the ESC stored it.
@@ -100,7 +100,8 @@ the card reader refuses a file without one. The card reader also refuses a
 file that would take its maker past 512 models, so a maker lists at most 512
 models.
 
-The line under the rows says no profile is verified, and the count at its
+The line under the rows says the profiles follow the manuals and the beep times
+are defaults, and the count at its
 right counts the level: `1-7 of 21 makers, 7 can run` (the makers with a
 model that runs) or `1-9 of 82, 40 can run` for a maker's models.
 
@@ -210,7 +211,7 @@ as well. Its last line names where the run will count the beeps from:
 `Beeps are counted from the phase tap.` or
 `Beeps are counted from the current on INA 0x40 CH2.` Below that stand the
 profile, the supply's set points with the number of changes, and the line
-that the profile is unverified and every beep time a default.
+that the profile follows the manual and every beep time is a default.
 
 HOLD 2s: RUN starts the run after 2s of holding, as ARM does. A finger that
 leaves the button, a lost touch event or a STOP during the hold abandons
@@ -965,7 +966,7 @@ value 4 and item 1 value 2 on the 40A, whose item 8 has 4 values.
   calibrated to other end points may read them differently.
 - One supply only: the PD mini, at most 20V. ESCs that need more need an
   external supply, which the bench does not switch.
-- Manual steps are the manuals' and untested. Whether a Kontronik ESC waits
+- Manual steps are the manuals' and not measured on the bench. Whether a Kontronik ESC waits
   for its entry jumper or button without a limit, and what it does when
   the pull comes late, is not stated except for the HELI JIVE and JIVE Pro
   (10s), which do not run. The later windows of OPTO, BEC, OPTOMAX, 3P

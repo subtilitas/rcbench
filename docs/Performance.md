@@ -558,8 +558,8 @@ measured.
 
 The figure is FreeRTOS's high-water mark: the bytes at the bottom of the
 stack that no frame has written since the task started, the coprocessor
-contexts left out. It covers only executed paths and cannot bound the stack usage of untested
-paths. Comparing it with the deepest chain above reveals usage that the
+contexts left out. It covers only executed paths and cannot bound the stack usage of paths
+no run executed. Comparing it with the deepest chain above reveals usage that the
 tool does not follow.
 
 | Task | Stack (bytes) | Never used on the board (bytes) |

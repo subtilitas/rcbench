@@ -1092,6 +1092,7 @@ capture's filter length (`SENSE_CAP_FILTER_N`, 4) and arrival band
 | Heartbeat drops at the first link-up | **The drawing transfer or the flash keeper.** See §4. |
 | Display freezes briefly | Check for a flash write while the board drawing is saved: 4 operations for the RP2350-CAN's drawing. The display behavior during those writes is not measured. |
 | IOmcu does not boot after flashing | Cause not determined. Load `rcbench-iomcu-install.uf2` again ([step 2](#from-the-release-assets)) and read the size line of the build in §1: an image over one slot, 2,084,864 bytes, does not build. |
+| The bus-fault screen or `NO IOMCU` names a silent bus | Open the IOmcu's USB port in a serial terminal. It prints a report every 3s. `rcbench-iomcu: CAN up` means an image runs; no lines or no serial port means none does, so load the install file again ([step 2](#from-the-release-assets)). [`NO IOMCU` before the menu](Problems.md#no-iomcu-before-the-menu) reads the other lines |
 | Panel boots but no `boardart` partition | Flashed app-only over an old table. Merge-bin at offset 0. |
 | Output goes to mid-travel after 500ms | Not a fault: nothing wrote to that channel, so it went to its rest: mid-travel for a servo, zero for a motor. The pulses continue while the bench is ARMED |
 | Pulses stop altogether | Not the timeout. Something released the pin, switched the bench to SAFE, or stopped the bench |
