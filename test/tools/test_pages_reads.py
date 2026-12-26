@@ -23,6 +23,7 @@ import subprocess
 import pytest
 
 import pages_changes as pc
+import web_nav
 
 REPO = pathlib.Path(__file__).resolve().parent.parent.parent
 WORKFLOWS = REPO / ".github" / "workflows"
@@ -92,6 +93,8 @@ def app_reads(path, text, known):
         relative path leaves the app's folder.
     """
     app = path.split("/")[0]
+    # The links to the other pages of the site are addresses, not files.
+    text = web_nav.put(text, web_nav.HTML_MARKS, "") or text
     text = COMMENT.sub("", text)
     names = [next(g for g in m.groups() if g is not None)
              for m in STRING.finditer(text)]

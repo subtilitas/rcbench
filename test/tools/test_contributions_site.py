@@ -96,7 +96,11 @@ def test_the_page_is_whole_and_loads_nothing_from_elsewhere(tmp_path):
         for target in re.findall(r'src="([^"]+)"', text) + re.findall(
                 r'<link rel="stylesheet" href="([^"]+)"', text):
             assert (page.parent / target).is_file(), target
-        for target in re.findall(r'<a [^>]*href="([^"]+)"', text):
+        # The links to the other pages of the site are not in this build.
+        own = re.sub(r'<details class="sites">.*?</details>', "", text,
+                     flags=re.S)
+        assert own != text
+        for target in re.findall(r'<a [^>]*href="([^"]+)"', own):
             if target.startswith("https://"):
                 continue
             path = (page.parent / target).resolve()

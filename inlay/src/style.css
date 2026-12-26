@@ -128,6 +128,8 @@ html.compact #props .stp, html.compact #props .fld input, html.compact #props .n
 html.compact .page { padding: 8px max(10px, env(safe-area-inset-right)) 8px max(10px, env(safe-area-inset-left)); }
 html.compact .top { padding: 6px max(10px, env(safe-area-inset-right)) 6px max(10px, env(safe-area-inset-left)); }
 html.compact .top small { display: none; }
+/* While arranging, the plan takes the height the links have on the first screen. */
+html.compact:has(#arrange:not([hidden])) .sites { display: none; }
 html.compact .layout { grid-template-columns: minmax(0, 1fr); gap: 8px; }
 html.compact .layout .card { margin: 0; }
 html.compact .catalogue { grid-template-columns: minmax(0, 1fr); }
@@ -185,3 +187,22 @@ html.compact #prop-state:empty { display: none; }
 .fingers { margin: 6px 0; }
 .fingers summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: 600; }
 .fingerrow { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+/* web_nav.py */
+/* The links to the other pages: tools/web_nav.py writes this block. */
+.sites { background: var(--surface); border-bottom: 1px solid var(--hair); font-size: 15px; }
+.sites summary { font-weight: 400; min-height: 44px; padding: 10px 16px; cursor: pointer; }
+.sites ul { list-style: none; margin: 0; padding: 0 16px 8px; }
+.sites li { margin: 0; }
+.sites a { color: var(--accent); display: inline-flex; align-items: center; min-height: 44px; }
+.sites a[aria-current] { color: inherit; font-weight: 600; text-decoration: none; }
+html[lang="en"] .sites [lang="de"], html[lang="de"] .sites [lang="en"] { display: none; }
+@supports selector(::details-content) {
+  @media (min-width: 900px) {
+    .sites summary { display: none; }
+    .sites::details-content { display: block; content-visibility: visible; }
+    .sites ul { display: flex; flex-wrap: wrap; column-gap: 20px; padding: 0 16px; }
+  }
+}
+@media print { .sites { display: none; } }
+/* /web_nav.py */

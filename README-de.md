@@ -30,6 +30,7 @@ geplant ist.
 
 | Du willst | Weiter mit |
 | --- | --- |
+| Teile, Module und Webseiten auf einen Blick sehen | [Was zum Prüfstand gehört](https://subtilitas.github.io/rcbench/help/de/parts.html) |
 | einen Prüfstand bauen | [Aufbauen](#aufbauen) |
 | den Prüfstand benutzen | [Benutzen](#benutzen) |
 | am Code arbeiten | [Entwickeln](#entwickeln) |

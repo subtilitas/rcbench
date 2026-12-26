@@ -19,6 +19,7 @@ Build
 
 Use
 
+- [What belongs to the bench](https://subtilitas.github.io/rcbench/help/parts.html)
 - [Panel help](https://subtilitas.github.io/rcbench/help/)
 - [Problems and solutions](Problems.md)
 - [Safety](Safety.md)
@@ -89,6 +90,7 @@ Aufbauen
 
 Benutzen
 
+- [Was zum Prüfstand gehört](https://subtilitas.github.io/rcbench/help/de/parts.html)
 - [Panel-Hilfe](https://subtilitas.github.io/rcbench/help/de/index.html)
 - [Probleme und Lösungen](Problems-de.md)
 - [Sicherheit](Safety-de.md)

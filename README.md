@@ -30,6 +30,7 @@ implemented features, open work and features outside the project scope.
 
 | You want to | Go to |
 | --- | --- |
+| see the parts, the nodes and the web pages at a glance | [What belongs to the bench](https://subtilitas.github.io/rcbench/help/parts.html) |
 | build a bench | [Build](#build) |
 | use the bench | [Use](#use) |
 | work on the code | [Develop](#develop) |

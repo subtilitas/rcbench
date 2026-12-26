@@ -6,6 +6,9 @@ history is in git.
 
 ## Unreleased
 
+- The configurator, the web flasher, the log viewer, the inlay creator, the panel help and the models from users link to
+  each other under their headers. A new page, [What belongs to the
+  bench](https://subtilitas.github.io/rcbench/help/parts.html), lists the parts, the nodes and the web pages.
 - RECEIVER and SERVO NODE have a screen guide: "?" in the band marks their controls and says what each does. A page is
   left out while it would cover a control that stops ([The screen guide](docs/Screens.md#the-screen-guide)).
 - The web help has a page for SERVO NODE, with its 7 tabs, the way through them and its messages. The page for RECEIVER
