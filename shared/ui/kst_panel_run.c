@@ -17,7 +17,12 @@
 /* Last: k names the state, which no header included after it may meet. */
 #include "kst_panel_int.h"
 
-enum { RUN_OP_NONE = 0, /**< no step asked */ RUN_OP_CONNECT, /**< CONNECT, with its read */ RUN_OP_WRITE, /**< a write of two fields */ RUN_OP_LEAVE /**< LEAVE */ };
+enum {
+    RUN_OP_NONE = 0, /**< no step asked */
+    RUN_OP_CONNECT, /**< CONNECT, with its read */
+    RUN_OP_WRITE, /**< a write of two fields */
+    RUN_OP_LEAVE /**< LEAVE */
+};
 
 /* --- the limit run's sessions ---------------------------------------------- */
 

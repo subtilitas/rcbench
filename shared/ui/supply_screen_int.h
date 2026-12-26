@@ -225,20 +225,53 @@ _Static_assert(SET_CTRL_DY >= SET_TEXT_H + UI_SLIDER_OVERHANG + 1,
  * scales: a supply in CC (constant current) shows its voltage falling away
  * from the line it was set to.
  */
-enum { S_VOLT = 0, /**< the voltage reading, V */ S_CURR, /**< the current reading, A */ S_POWER, /**< the power reading, W */ S_READINGS, /**< the count of readings; also S_VSET's value */ S_VSET = S_READINGS, /**< the voltage set point */ S_ISET, /**< the current set point */
-       S_COUNT };
+enum {
+    S_VOLT = 0, /**< the voltage reading, V */
+    S_CURR, /**< the current reading, A */
+    S_POWER, /**< the power reading, W */
+    S_READINGS, /**< the count of readings; also S_VSET's value */
+    S_VSET = S_READINGS, /**< the voltage set point */
+    S_ISET, /**< the current set point */
+    S_COUNT
+};
 
 /* What a press is on.  One contact holds the screen at a time. */
-enum { P_NONE = 0, /**< no press */ P_OUTPUT, /**< OUTPUT ON, a hold, or OUTPUT OFF */ P_RESET, /**< RESET PEAKS */ P_V_DOWN, /**< the voltage step down, 0.1V */ P_V_UP, /**< the voltage step up, 0.1V */ P_I_DOWN, /**< the current step down, 0.1A */ P_I_UP, /**< the current step up, 0.1A */
-       P_V_SLIDER, /**< the voltage slider */ P_I_SLIDER, /**< the current slider */ P_TABS, /**< the tabs */ P_CARD_V, /**< the voltage card, which opens the keypad */ P_CARD_I, /**< the current card, which opens the keypad */ P_VALUE_V, /**< the voltage set value, which opens the keypad */
-       P_VALUE_I, /**< the current set value, which opens the keypad */ P_KEYPAD, /**< the keypad */ P_APPLY, /**< APPLY of the question on a set point */ P_DISCARD, /**< DISCARD of that question */ P_PROG5V, /**< the PROG 5V box */ P_MODEL_LINE, /**< the SIMULATED line, which opens the PD MINI list */
-       P_SETTINGS, /**< the footer's SETTINGS */ P_GRAPH /**< the graph's key */ };
+enum {
+    P_NONE = 0, /**< no press */
+    P_OUTPUT, /**< OUTPUT ON, a hold, or OUTPUT OFF */
+    P_RESET, /**< RESET PEAKS */
+    P_V_DOWN, /**< the voltage step down, 0.1V */
+    P_V_UP, /**< the voltage step up, 0.1V */
+    P_I_DOWN, /**< the current step down, 0.1A */
+    P_I_UP, /**< the current step up, 0.1A */
+    P_V_SLIDER, /**< the voltage slider */
+    P_I_SLIDER, /**< the current slider */
+    P_TABS, /**< the tabs */
+    P_CARD_V, /**< the voltage card, which opens the keypad */
+    P_CARD_I, /**< the current card, which opens the keypad */
+    P_VALUE_V, /**< the voltage set value, which opens the keypad */
+    P_VALUE_I, /**< the current set value, which opens the keypad */
+    P_KEYPAD, /**< the keypad */
+    P_APPLY, /**< APPLY of the question on a set point */
+    P_DISCARD, /**< DISCARD of that question */
+    P_PROG5V, /**< the PROG 5V box */
+    P_MODEL_LINE, /**< the SIMULATED line, which opens the PD MINI list */
+    P_SETTINGS, /**< the footer's SETTINGS */
+    P_GRAPH /**< the graph's key */
+};
 
 /* Where a set point change came from, for the question it may need. */
-enum { FROM_SLIDER = 0, /**< a slider or a step key */ FROM_KEYPAD /**< a value typed on the keypad */ };
+enum {
+    FROM_SLIDER = 0, /**< a slider or a step key */
+    FROM_KEYPAD /**< a value typed on the keypad */
+};
 
 /* What the keypad is typing. */
-enum { KP_NONE = 0, /**< no keypad open */ KP_SET_V, /**< the voltage set point */ KP_SET_I /**< the current set point */ };
+enum {
+    KP_NONE = 0, /**< no keypad open */
+    KP_SET_V, /**< the voltage set point */
+    KP_SET_I /**< the current set point */
+};
 
 /**
  * @brief A set point a lowered cap brought down, kept for DISCARD
