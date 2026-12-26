@@ -46,16 +46,16 @@
  *         size is the frame's (sprog.h). */
 #define WRITE_W  220
 
-enum { PG_SERVO = 0, PG_TUNE, PG_PULSE, PG_FAILSAFE, PG_LOCKED, PG_COUNT };
+enum { PG_SERVO = 0, /**< SERVO tab: PORT, SERVO, TYPE, FILES, MORE, RESTORE, WRITE */ PG_TUNE, /**< TUNE tab: DEAD BAND, MAX. DUTY, BOOST, STRETCH, SOFT START, speed */ PG_PULSE, /**< PULSE tab: NEUTRAL, pulse limits, angles, REVERSION */ PG_FAILSAFE, /**< FAILSAFE tab: move on signal loss, position, delay */ PG_LOCKED, /**< LOCKED tab: read-only rows, shown with KST EXPERT MODE ON */ PG_COUNT };
 
-enum { K_FIELD = 0, K_STEP, K_LOCKED, K_ACT };
+enum { K_FIELD = 0, /**< a servo field: a tap opens its editor */ K_STEP, /**< a field with -, the value and + */ K_LOCKED, /**< a field shown; it takes no press */ K_ACT /**< an action button, A_* in @c what */ };
 
 /** @brief The show bit of the rows and the tab KST EXPERT MODE ON shows:
  *         DEAD BAND, BOOST, STRETCH and the LOCKED tab (sprog_row_t.show). */
 #define KST_SHOW_EXPERT 0x01u
 
 enum {
-    A_PORT = 0, A_READ, A_FILES, A_RESTORE, A_MORE, A_WRITE, A_TYPE
+    A_PORT = 0, /**< CONNECT or LEAVE of the port, with its head */ A_READ, /**< reads the servo */ A_FILES, /**< the files list on the card */ A_RESTORE, /**< the restore sources */ A_MORE, /**< the list of supply and edit options */ A_WRITE, /**< WRITE n VALUES, a 2s hold */ A_TYPE /**< the servo type list */
 };
 
 /**
@@ -83,21 +83,21 @@ extern const int16_t kpn_rule[KST_RULE_COUNT];
 
 /* -------------------------------------------------------------------- state */
 
-enum { C_STRETCH = 0, C_RESTORE, C_MORE, C_FILES, C_TYPE, C_PORT,
+enum { C_STRETCH = 0, /**< the STRETCH choices */ C_RESTORE, /**< the restore sources, plus the forget and records entries */ C_MORE, /**< the MORE list, MORE_* */ C_FILES, /**< the files, FILES_SAVE and FILES_NEXT */ C_TYPE, /**< the servo types */ C_PORT, /**< the port to program through */
        C_RECORDS /**< the records of failed runs */ };
 #define FILES_SAVE (-1)                 /**< list entry value: the entry that saves a new file */
 /**
  * @brief List entry value: the entry that pages on to the files behind these
  */
 #define FILES_NEXT (-2)
-enum { MORE_VERIFY = 0, MORE_DISCARD, MORE_RELEASE, MORE_VOLTAGE,
-       MORE_CURRENT, MORE_WAIT, MORE_FIXED };
+enum { MORE_VERIFY = 0, /**< VERIFY: compare the servo with the values read */ MORE_DISCARD, /**< DISCARD EDITS */ MORE_RELEASE, /**< RELEASE PAIRING; KST EXPERT MODE ON only */ MORE_VOLTAGE, /**< PROGRAMMING VOLTAGE, a keypad */
+       MORE_CURRENT, /**< CURRENT LIMIT, a keypad */ MORE_WAIT, /**< WAIT BEFORE PWM, a keypad */ MORE_FIXED /**< the carrier's fixed 5V, a line to read */ };
 /** @brief List value of a restore's source list that forgets the restore. */
 #define RESTORE_FORGET ((int)KST_PROG_FROM_COUNT)
 /** @brief And the one that opens the list of failed runs' records. */
 #define RESTORE_RECORDS (RESTORE_FORGET + 1)
 
-enum { W_SOFT = 0, W_RESTORE, W_RELEASE, W_LEAVE, W_CHECK, W_HV, W_NODE };
+enum { W_SOFT = 0, /**< CHECK THIS CHANGE, also a file's soft-limit warnings */ W_RESTORE, /**< RESTORE */ W_RELEASE, /**< RELEASE PAIRING */ W_LEAVE, /**< LEAVE PROGRAMMING */ W_CHECK, /**< CHECK THIS BACKUP */ W_HV, /**< a programming voltage above a standard servo's */ W_NODE /**< CONNECT over a servo node's port */ };
 
 /* The keypad edits what an ENTER asks of the supply, not a row. */
 #define KP_VOLTAGE (-1)                 /**< keypad target: the supply voltage an ENTER asks for */

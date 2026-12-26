@@ -17,7 +17,7 @@
 /* Last: k names the state, which no header included after it may meet. */
 #include "kst_panel_int.h"
 
-enum { RUN_OP_NONE = 0, RUN_OP_CONNECT, RUN_OP_WRITE, RUN_OP_LEAVE };
+enum { RUN_OP_NONE = 0, /**< no step asked */ RUN_OP_CONNECT, /**< CONNECT, with its read */ RUN_OP_WRITE, /**< a write of two fields */ RUN_OP_LEAVE /**< LEAVE */ };
 
 /* --- the limit run's sessions ---------------------------------------------- */
 
@@ -65,6 +65,9 @@ kst_prog_msg_id_t kst_panel_run_connect(bool supply, uint16_t mv,
 
 /**
  * @brief A field set for the run's write; false where the model refuses it.
+ * @param id  The field.
+ * @param raw The raw value to set.
+ * @return true when the field holds @p raw afterwards
  */
 static bool run_edit(kst_field_id_t id, uint16_t raw)
 {
@@ -82,6 +85,11 @@ static bool run_edit(kst_field_id_t id, uint16_t raw)
 
 /**
  * @brief Write two fields, @p a to @p va and @p b to @p vb, and nothing else.
+ * @param a  The first field.
+ * @param va Its raw value.
+ * @param b  The second field.
+ * @param vb Its raw value.
+ * @return KST_PROG_MSG_NONE when the write is on its way, else the refusal
  */
 static kst_prog_msg_id_t run_write2(kst_field_id_t a, uint16_t va,
                                     kst_field_id_t b, uint16_t vb)

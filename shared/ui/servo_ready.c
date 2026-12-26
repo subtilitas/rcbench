@@ -116,7 +116,11 @@ typedef struct {
     void (*draw_hold)(gfx_canvas_t *c);      /**< the hold drawn      */
 } rdy_fn_t;
 
-/** @brief RUDDER AUTO's first refusal, as rdy_fn_t asks it. */
+/**
+ * @brief RUDDER AUTO's first refusal, as rdy_fn_t asks it.
+ * @param row Receives the card's row of the refusal, RAR_COUNT for none.
+ * @return The refusal's text; NULL when the hold may begin
+ */
 static const char *ra_blocked(int *row)
 {
     rauto_row_t r = RAR_COUNT;
@@ -125,7 +129,11 @@ static const char *ra_blocked(int *row)
     return why;
 }
 
-/** @brief What a text of RUDDER AUTO's gate names. */
+/**
+ * @brief What a text of RUDDER AUTO's gate names.
+ * @param why A text ra_blocked() returned.
+ * @return What the text names
+ */
 static rdy_kind_t ra_kind(const char *why)
 {
     switch (rauto_row_of(why)) {
@@ -136,7 +144,11 @@ static rdy_kind_t ra_kind(const char *why)
     }
 }
 
-/** @brief LIMIT RUN's first refusal, as rdy_fn_t asks it. */
+/**
+ * @brief LIMIT RUN's first refusal, as rdy_fn_t asks it.
+ * @param row Receives the card's row of the refusal, LRR_COUNT for none.
+ * @return The refusal's text; NULL when the hold may begin
+ */
 static const char *lr_blocked(int *row)
 {
     limrun_row_t r = LRR_COUNT;
@@ -145,7 +157,11 @@ static const char *lr_blocked(int *row)
     return why;
 }
 
-/** @brief TEST's first refusal, as rdy_fn_t asks it. */
+/**
+ * @brief TEST's first refusal, as rdy_fn_t asks it.
+ * @param row Receives the card's row of the refusal, TRR_COUNT for none.
+ * @return The refusal's text; NULL when the hold may begin
+ */
 static const char *te_blocked(int *row)
 {
     test_row_t r = TRR_COUNT;
@@ -155,7 +171,10 @@ static const char *te_blocked(int *row)
 }
 
 /** @brief What a text of TEST's gate names.  The steps switch the PD mini
- *         themselves, so its row names it whatever the hold switches. */
+ *         themselves, so its row names it whatever the hold switches.
+ * @param why A text te_blocked() returned.
+ * @return What the text names
+ */
 static rdy_kind_t te_kind(const char *why)
 {
     switch (test_row_of(why)) {
@@ -169,11 +188,20 @@ static rdy_kind_t te_kind(const char *why)
     }
 }
 
-/** @brief Whether RUDDER AUTO's run is under way. */
+/**
+ * @brief Whether RUDDER AUTO's run is under way.
+ * @return true while RUDDER AUTO's run is under way
+ */
 static bool ra_running(void) { return servo_rauto_running(&s.ra.run); }
-/** @brief Whether the limit run is under way. */
+/**
+ * @brief Whether the limit run is under way.
+ * @return true while the limit run is under way
+ */
 static bool lr_running(void) { return servo_limrun_running(&s.lim); }
-/** @brief Whether TEST's run is under way. */
+/**
+ * @brief Whether TEST's run is under way.
+ * @return true while TEST's run is under way
+ */
 static bool te_running(void) { return servo_test_running(&s.test); }
 
 /** @brief RUDDER AUTO's calls. */
@@ -694,7 +722,10 @@ static servo_seq_part_t part_of(const char *why)
     }
 }
 
-/** @brief The time the sequence runs on: the screen's clock. */
+/**
+ * @brief The time the sequence runs on: the screen's clock.
+ * @return The screen's clock, ms
+ */
 static uint32_t seq_now(void)
 {
     return s.now_ms;
@@ -731,7 +762,11 @@ void svs_supplies_off(void)
     }
 }
 
-/** @brief The step a failure names, as its text. */
+/**
+ * @brief The step a failure names, as its text.
+ * @param p The step that failed.
+ * @return Its name, shown as the failure's site
+ */
 static const char *part_name(servo_seq_part_t p)
 {
     switch (p) {
@@ -1011,7 +1046,11 @@ bool svs_seq_busy(void)
     return servo_seq_busy(&s.rdy.seq);
 }
 
-/** @brief The step under way, by name. */
+/**
+ * @brief The step under way, by name.
+ * @param st The step.
+ * @return Its name
+ */
 static const char *step_name(servo_seq_step_t st)
 {
     switch (st) {

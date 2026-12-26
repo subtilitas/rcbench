@@ -2,34 +2,3 @@
 # One count a line: the file, the kind (tools/doc_gaps.py) and the number,
 # split by tabs.  tools/doc_check.py --check fails on a file with more; a
 # change that closes some lowers the counts with tools/doc_check.py --update.
-firmware/node/main/node_bui.h	enumerator	1
-firmware/node/main/node_bui_page.c	enumerator	1
-shared/ui/hitec_panel_int.h	enumerator	49
-shared/ui/include/kst_panel.h	brief	7
-shared/ui/include/kst_panel.h	enumerator	1
-shared/ui/include/plane_screen.h	enumerator	2
-shared/ui/include/servo_screen.h	brief	9
-shared/ui/kst_panel_int.h	enumerator	36
-shared/ui/kst_panel_run.c	enumerator	4
-shared/ui/kst_panel_run.c	param	2
-shared/ui/kst_panel_run.c	return	2
-shared/ui/outputs_grid_int.h	enumerator	5
-shared/ui/plane/plane_batch_draw.c	param	23
-shared/ui/plane/plane_batch_draw.c	return	4
-shared/ui/plane/plane_batch_ready.c	param	4
-shared/ui/plane/plane_batch_ready.c	return	3
-shared/ui/plane/plane_batch_why.c	param	1
-shared/ui/plane/plane_batch_why.c	return	1
-shared/ui/plane/plane_edit.c	param	3
-shared/ui/plane/plane_edit.c	return	4
-shared/ui/plane/plane_pop.c	param	4
-shared/ui/plane/plane_pop.c	return	2
-shared/ui/servo_limit_panel.c	param	1
-shared/ui/servo_limit_panel.c	return	1
-shared/ui/servo_ready.c	param	7
-shared/ui/servo_ready.c	return	11
-shared/ui/servo_run.c	param	1
-shared/ui/servo_run.c	return	2
-shared/ui/servo_screen_int.h	brief	1
-shared/ui/servo_screen_int.h	enumerator	71
-shared/ui/supply_screen_int.h	enumerator	32
