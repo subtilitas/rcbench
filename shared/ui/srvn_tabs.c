@@ -452,7 +452,7 @@ static void port_tile(gfx_canvas_t *c, unsigned k)
     const bool bec = v->pw_fresh && (v->pw.bec & bit) != 0u;
     gfx_fill_round_rect(c, r.x, r.y, r.w, r.h, UI_R_CHIP, UI_PANEL);
     gfx_draw_round_rect(c, r.x, r.y, r.w, r.h, UI_R_CHIP,
-                        on ? UI_OK : bec ? UI_WARN : UI_EDGE);
+                        on ? UI_DANGER : bec ? UI_WARN : UI_EDGE);
     char t[24];
     snprintf(t, sizeof(t), "S%u", k + 1u);
     cell(c, r.x + 8, 40, r.y + 4, 26, t, &gfx_font_12x24, UI_TEXT, GFX_ALIGN_LEFT);

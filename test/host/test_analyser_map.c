@@ -377,7 +377,7 @@ static void fresh_live(void)
 
 TEST_CASE(an_arm_locks_the_map_from_its_press_until_the_bench_is_safe_again)
 {
-    const gfx_rect_t arm = ui_footer_rect(UI_FOOTER_SETTINGS);
+    const gfx_rect_t arm = ui_footer_rect(UI_FOOTER_HOLD);
     const int x = arm.x + arm.w / 2, y = arm.y + arm.h / 2;
     servo_cmd_t c;
 
@@ -407,7 +407,7 @@ TEST_CASE(an_arm_locks_the_map_from_its_press_until_the_bench_is_safe_again)
 
 TEST_CASE(a_refused_and_an_unanswered_arm_give_the_map_back)
 {
-    const gfx_rect_t arm = ui_footer_rect(UI_FOOTER_SETTINGS);
+    const gfx_rect_t arm = ui_footer_rect(UI_FOOTER_HOLD);
     const int x = arm.x + arm.w / 2, y = arm.y + arm.h / 2;
     servo_cmd_t c;
 
@@ -435,7 +435,7 @@ TEST_CASE(a_refused_and_an_unanswered_arm_give_the_map_back)
 
 TEST_CASE(an_arm_closes_an_open_list_and_prune_still_drops_an_entry)
 {
-    const gfx_rect_t arm = ui_footer_rect(UI_FOOTER_SETTINGS);
+    const gfx_rect_t arm = ui_footer_rect(UI_FOOTER_HOLD);
     outbind_t b;
 
     fresh_live();
@@ -499,6 +499,7 @@ TEST_CASE(a_list_opened_by_a_second_finger_ends_the_press_on_pass_through)
     for (int k = 0; k < 3; ++k) {
         fresh(2);
         (void)bind_servos(OUTBIND_BOARD_PICO_HEADER, 4u);
+        settings_set(SET_RX_BUS, (float)(RXBUS_SBUS + 1)); /* ON is live */
         const uint32_t rest = switch_px();
         const gfx_rect_t a = analyser_map_face(0u);
         /* The bus list, the port list, the receiver list. */

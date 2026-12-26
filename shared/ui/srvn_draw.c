@@ -117,7 +117,7 @@ static void draw_strip(gfx_canvas_t *c)
     const srvn_rail_t r = srvn_rail(v);
     char a[48], b[48];
     const gfx_color_t ink = !up ? UI_TEXT_DIM
-                            : r == SRVN_RAIL_ON       ? UI_OK
+                            : r == SRVN_RAIL_ON       ? UI_DANGER
                             : r == SRVN_RAIL_STARTING ? UI_WARN
                             : r == SRVN_RAIL_FAULT    ? UI_DANGER : UI_TEXT_DIM;
     if (!up) {

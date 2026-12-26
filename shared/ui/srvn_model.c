@@ -48,7 +48,8 @@ const char *srvn_port_tag(const srv_view_t *v, unsigned k, gfx_color_t *ink)
         return crit;
     }
     if ((v->f.port_on & bit) != 0u) {
-        *ink = UI_OK;
+        /* An output that is on is red, as its OFF button. */
+        *ink = UI_DANGER;
         return TR(SVN_PORT_ON);
     }
     if ((v->f.fitted & bit) == 0u) {

@@ -1617,11 +1617,11 @@ UI_TEXT(PK_TAKE_WHY_OFF, 52,
 
 /* ------------------------------------------------------------ analyser */
 UI_TEXT(RXP_SWITCH_OFF, 27,
-    "PASS-THROUGH: OFF",
-    "DURCHLEITUNG: AUS")
+    "PASS-THROUGH OFF",
+    "DURCHLEITUNG AUS")
 UI_TEXT(RXP_SWITCH_ON, 27,
-    "PASS-THROUGH: ON",
-    "DURCHLEITUNG: EIN")
+    "PASS-THROUGH ON",
+    "DURCHLEITUNG EIN")
 UI_TEXT(RXP_ST_OFF, 9,
     "OFF",
     "AUS")

@@ -5,7 +5,7 @@
  * DISARM on the press, the answer waited for, and what leaving does.
  *
  * Cases:
- * - the_right_slot_is_arm_only_while_the_pass_through_is_enabled
+ * - the_middle_slot_is_arm_only_while_the_pass_through_is_enabled
  * - a_hold_of_2s_asks_an_arm_with_the_servo_profiles_range
  * - a_tap_shorter_than_2s_arms_nothing
  * - a_finger_that_leaves_ends_the_hold
@@ -112,7 +112,7 @@ static touch_event_t at_ev(touch_event_type_t t, gfx_rect_t r, uint8_t id)
 
 static gfx_rect_t arm_slot(void)
 {
-    return ui_footer_rect(UI_FOOTER_SETTINGS);
+    return ui_footer_rect(UI_FOOTER_HOLD);
 }
 
 /** @brief Presses ARM, runs @p s seconds in 0.1s frames, lifts. */
@@ -128,7 +128,7 @@ static void hold_for(float s)
     (void)analyser_pass_event(&u, 0u, 0u);
 }
 
-TEST_CASE(the_right_slot_is_arm_only_while_the_pass_through_is_enabled)
+TEST_CASE(the_middle_slot_is_arm_only_while_the_pass_through_is_enabled)
 {
     rx_pass_feed_t f = live_feed(false);
     servo_cmd_t c;
@@ -945,6 +945,31 @@ static long ink(gfx_rect_t r)
     return n;
 }
 
+/* The right slot, where ARM stood, is the switch's: a hold there arms
+ * nothing, and what stops an ARMED bench from the middle slot is there. */
+TEST_CASE(the_right_slot_neither_arms_nor_disarms)
+{
+    const gfx_rect_t old = ui_footer_rect(UI_FOOTER_SETTINGS);
+    rx_pass_feed_t f = live_feed(false);
+    servo_cmd_t c;
+
+    fresh();
+    f.want_on = false;
+    rxp_ui_feed(&f);
+    const touch_event_t d = at(TOUCH_EVENT_DOWN, old, 1u);
+    (void)analyser_pass_event(&d, 0u, 0u);
+    for (int i = 0; i < 30; ++i) {
+        analyser_pass_tick(0.1f);
+    }
+    while (servo_screen_rx_take(&c)) {
+        CHECK(c.kind != SERVO_CMD_ARM);
+    }
+    f = live_feed(true);
+    rxp_ui_feed(&f);
+    CHECK(analyser_pass_safe_at(arm_slot().x + arm_slot().w / 2,
+                                arm_slot().y + 4));
+}
+
 TEST_CASE(the_footer_draws_arm_disarm_and_the_state_under_the_name)
 {
     rx_pass_feed_t f;
@@ -957,36 +982,37 @@ TEST_CASE(the_footer_draws_arm_disarm_and_the_state_under_the_name)
     for (int l = 0; l < 2; ++l) {
         ui_text_set_language(l == 0 ? UI_LANG_EN : UI_LANG_DE);
         memset(fb, 0, (size_t)W * H * sizeof(gfx_color_t));
-        analyser_pass_draw_footer(&cv);
+        analyser_pass_draw_footer(&cv, (uint8_t)RXBUS_SBUS);
         CHECK(ink(st) > 1000);
         CHECK(ink(nm) > 50);
     }
     ui_text_set_language(UI_LANG_EN);
     memset(fb, 0, (size_t)W * H * sizeof(gfx_color_t));
-    analyser_pass_draw_footer(&cv);
+    analyser_pass_draw_footer(&cv, (uint8_t)RXBUS_SBUS);
     CHECK(fb[(size_t)(st.y + 3) * W + (size_t)(st.x + 40)]
           == ui_theme_color(UI_C_OK));
     f = live_feed(true);
     rxp_ui_feed(&f);
     memset(fb, 0, (size_t)W * H * sizeof(gfx_color_t));
-    analyser_pass_draw_footer(&cv);
+    analyser_pass_draw_footer(&cv, (uint8_t)RXBUS_SBUS);
     CHECK(fb[(size_t)(st.y + 3) * W + (size_t)(st.x + 40)]
           == ui_theme_color(UI_C_DANGER));
-    /* The switch off: no ARM, the state in the right slot as before. */
+    /* The switch off: no ARM, the state in the middle slot. */
     f = live_feed(false);
     f.enabled = false;
     f.want_on = false;
     f.state = (uint8_t)LINK_RXP_OFF;
     rxp_ui_feed(&f);
     memset(fb, 0, (size_t)W * H * sizeof(gfx_color_t));
-    analyser_pass_draw_footer(&cv);
+    analyser_pass_draw_footer(&cv, (uint8_t)RXBUS_SBUS);
     CHECK(fb[(size_t)(st.y + 3) * W + (size_t)(st.x + 40)]
           == ui_theme_color(UI_C_BG));
 }
 
 int main(void)
 {
-    RUN(the_right_slot_is_arm_only_while_the_pass_through_is_enabled);
+    RUN(the_middle_slot_is_arm_only_while_the_pass_through_is_enabled);
+    RUN(the_right_slot_neither_arms_nor_disarms);
     RUN(a_hold_of_2s_asks_an_arm_with_the_servo_profiles_range);
     RUN(a_tap_shorter_than_2s_arms_nothing);
     RUN(a_finger_that_leaves_ends_the_hold);

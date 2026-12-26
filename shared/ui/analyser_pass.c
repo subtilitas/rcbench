@@ -162,17 +162,18 @@ static const char *map_mismatch(void)
 #define ARM_WAIT_S 3.0f
 
 /**
- * @brief The right slot: ARM, then DISARM, while the pass-through is
- *        enabled.  The state and its reason move to the name slot.
+ * @brief The middle slot, ARM's on every screen: ARM, then DISARM, while
+ *        the pass-through is enabled.  The state and its reason move to
+ *        the name slot.
  * @return The rectangle.
  */
 static gfx_rect_t arm_rect(void)
 {
-    return ui_footer_rect(UI_FOOTER_SETTINGS);
+    return ui_footer_rect(UI_FOOTER_HOLD);
 }
 
 /**
- * @brief Whether the right slot carries ARM or DISARM: the pass-through is
+ * @brief Whether the middle slot carries ARM or DISARM: the pass-through is
  *        enabled on a linked IOmcu.
  * @return true when it does.
  */
@@ -185,7 +186,7 @@ static bool arm_shown(void)
 
 gfx_rect_t analyser_pass_switch_rect(void)
 {
-    return ui_footer_rect(UI_FOOTER_HOLD);
+    return ui_footer_rect(UI_FOOTER_SETTINGS);
 }
 
 /**
@@ -557,12 +558,12 @@ bool analyser_pass_changed(void)
     return true;
 }
 
-void analyser_pass_draw_footer(gfx_canvas_t *c)
+void analyser_pass_draw_footer(gfx_canvas_t *c, uint8_t bus)
 {
     const rx_pass_feed_t *f = rxp_ui_state();
     const bool on = f->want_on || f->enabled;
     const gfx_rect_t r = analyser_pass_switch_rect();
-    const gfx_rect_t st = ui_footer_rect(UI_FOOTER_SETTINGS);
+    const gfx_rect_t st = arm_rect();
     char why[48];
     const bool has_why = rxp_reason_text(f, why, sizeof(why));
     const bool warn = f->enabled
@@ -571,9 +572,11 @@ void analyser_pass_draw_footer(gfx_canvas_t *c)
 
     gfx_fill_rect(c, r.x, r.y, r.w, r.h, ui_theme_color(UI_C_BG));
     gfx_fill_rect(c, st.x, st.y, st.w, st.h, ui_theme_color(UI_C_BG));
-    ui_button_font(c, r, ui_tr(on ? TX_RXP_SWITCH_ON : TX_RXP_SWITCH_OFF),
-                   on ? ui_theme_color(UI_C_OK) : ui_theme_color(UI_C_PANEL_HI),
-                   s_press >= 0, true, UI_FONT_BODY);
+    /* As OUTPUT ON and OFF: the label is what the press does, green ON,
+     * red OFF.  Grey while no press switches it on. */
+    ui_button_font(c, r, ui_tr(on ? TX_RXP_SWITCH_OFF : TX_RXP_SWITCH_ON),
+                   ui_action_fill(on ? UI_ACTION_ACTIVE : UI_ACTION_AVAILABLE),
+                   s_press >= 0, on || refusal(bus) == 0, UI_FONT_BODY);
     const gfx_rect_t nm = ui_footer_rect(UI_FOOTER_NAME);
 
     gfx_fill_rect(c, nm.x, nm.y, nm.w, nm.h, ui_theme_color(UI_C_BG));
@@ -584,7 +587,7 @@ void analyser_pass_draw_footer(gfx_canvas_t *c)
                        warn || (!f->enabled && has_why && f->reason != 0u));
         return;
     }
-    /* Enabled: ARM or DISARM in the right slot, and the state with its
+    /* Enabled: ARM or DISARM in the middle slot, and the state with its
      * reason under the screen's name. */
     char line[96];
     const char *word = rxp_state_text(f->state);
@@ -596,17 +599,15 @@ void analyser_pass_draw_footer(gfx_canvas_t *c)
     }
     ui_footer_name(c, nm, "RECEIVER", line, warn);
     if (f->armed_own) {
-        ui_hold_button(c, st, "DISARM", ui_action_fill(UI_ACTION_ACTIVE),
-                       ui_action_fill(UI_ACTION_ACTIVE), &s_arm_hold, false,
-                       true, UI_FONT_BODY);
+        ui_action_hold(c, st, "DISARM", UI_ACTION_ACTIVE, UI_ACTION_ACTIVE,
+                       &s_arm_hold, false, true, UI_FONT_BODY);
     } else {
         const bool waits = s_ask != 0u;
 
-        ui_hold_button(c, st, waits ? "ARMING" : "ARM",
-                       ui_action_fill(waits ? UI_ACTION_WAITING
-                                            : UI_ACTION_AVAILABLE),
-                       ui_action_fill(UI_ACTION_ACTIVE), &s_arm_hold,
-                       s_arm_press >= 0, rxp_ui_editable(), UI_FONT_BODY);
+        ui_action_hold(c, st, waits ? "ARMING" : TR(SNODE_ARM_HOLD),
+                       waits ? UI_ACTION_WAITING : UI_ACTION_AVAILABLE,
+                       UI_ACTION_ACTIVE, &s_arm_hold, s_arm_press >= 0,
+                       rxp_ui_editable(), UI_FONT_BODY);
     }
 }
 

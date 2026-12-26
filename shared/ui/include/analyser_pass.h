@@ -1,10 +1,10 @@
 /**
  * @file
  * @brief The RECEIVER screen's part for the pass-through of the receiver to the
- *        PWM outputs: the master switch in the footer's middle slot, the
- *        state and its reason in the right slot (under the screen's name
+ *        PWM outputs: the master switch in the footer's right slot, the
+ *        state and its reason in the middle slot (under the screen's name
  *        while the pass-through is enabled), ARM and DISARM of the outputs in
- *        the right slot while it is, and the list of the mapped outputs on
+ *        the middle slot while it is, and the list of the mapped outputs on
  *        RAW DATA.
  *
  * ARM is the 2s hold of the bench: it arms the surface role through the
@@ -35,7 +35,7 @@ extern "C" {
 #endif
 
 /**
- * @brief The switch's rectangle: the footer's middle slot.
+ * @brief The switch's rectangle: the footer's right slot.
  * @return The rectangle.
  */
 gfx_rect_t analyser_pass_switch_rect(void);
@@ -157,10 +157,14 @@ bool analyser_pass_changed(void);
 void analyser_pass_seed(void);
 
 /**
- * @brief Draws the footer's middle and right slots.
- * @param c The canvas.
+ * @brief Draws the footer: ARM or DISARM in the middle slot while the
+ *        pass-through is enabled, its state there while it is off, and
+ *        PASS-THROUGH ON or OFF in the right slot.
+ * @param c   The canvas.
+ * @param bus The bus an ON would take, as analyser_pass_event(): ON is grey
+ *            while its press would be refused.
  */
-void analyser_pass_draw_footer(gfx_canvas_t *c);
+void analyser_pass_draw_footer(gfx_canvas_t *c, uint8_t bus);
 
 /**
  * @brief The rectangle analyser_pass_draw_list() draws in: its head, and
