@@ -133,7 +133,9 @@ A change fails if:
 - coverage drops below 94% overall, or any single file below 85%;
 - a C file under `shared/`, or under `protocols/` outside a module's
   `rp2350/` folder, is in no `CMakeLists.txt` of its module
-  (`tools/module_sources.py --check`), is not compiled into the host suite, or
+  (`tools/module_sources.py --check`), lies in a folder whose files lie in
+  subfolders ([A file in a subfolder](docs/Building.md#a-file-in-a-subfolder)),
+  is not compiled into the host suite, or
   is linked by no test, or the coverage figure in `README.md` or `README-de.md` is more
   than 1 percentage point from the measurement;
 - a C file under `firmware/node/main`, `firmware/nodecore`, `firmware/devota` or
@@ -385,6 +387,38 @@ writes the shards, the budget and the mutants of a shard.
 - A module includes modules of lower levels only
   ([Layers](docs/Building.md#layers)). A new C file is one entry in its
   module's `CMakeLists.txt` ([A new C file](docs/Building.md#a-new-c-file)).
+
+### Moving files
+
+`tools/move_files.py` moves files by a table, one file a line: the old path, a
+TAB, the new path. The file name stays. It rewrites the paths in CMake files,
+tools, tests, comments, pages and the web sources; the change logs and
+`hardware/research/` keep theirs.
+
+```bash
+python3 tools/move_files.py moves.tsv            # what changes
+python3 tools/move_files.py moves.tsv --apply    # git mv and rewrite
+python3 tools/move_files.py moves.tsv --check HEAD
+git commit -m "Move the LOGS screens to shared/ui/logs"
+python3 tools/move_files.py moves.tsv --left     # what is by hand
+```
+
+- The commit holds the renames and the paths alone. `git log --follow` and
+  `git blame` follow a file through a rename when its text stays.
+- `--check BASE` moves the commit `BASE` in memory and compares every file with the
+  working tree. It fails on another file moved, added or changed, and
+  on a changed code token of a C file.
+- `--left` lists the tasks (`MOVED`, the `@dir` block) and each line that can still
+  mean the old place: a pattern, a `glob()`, a name joined to a folder at
+  run time, a folder, a Python line over 79 columns. They go into a commit of
+  their own. `--check BASE --hand FILE` takes them from a list, one
+  `path | reason` a line.
+- `--hashes BUILD FILE` before the move and `--objects FILE BUILD` after it compare
+  the objects of two builds without their debug information; `OBJCOPY` names the
+  `objcopy` of a cross compiler. An object whose code names its own path with `__FILE__`
+  differs, and so does one that names its build folder: build both in one folder.
+- An open branch merges the move. A file it adds in the old folder is no
+  conflict; `tools/module_sources.py --check` names it.
 
 ## The active output
 

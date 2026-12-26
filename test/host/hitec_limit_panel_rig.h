@@ -22,6 +22,7 @@
  */
 #pragma once
 
+#include "order_stamp.h"
 #include "servo_rig.h"
 /* hitec_sim.h has a fresh() of its own: the SERVO screen's keeps the name. */
 #define fresh hitec_sim_fresh
@@ -139,6 +140,7 @@ static inline void hl_commands(void)
     servo_cmd_t c;
 
     while (servo_screen_take(&c)) {
+        order_unmoved(&c);
         if (c.kind == SERVO_CMD_POSITION) {
             hlp.cmd = c.value_us;
         } else if (c.kind == SERVO_CMD_RELEASE) {

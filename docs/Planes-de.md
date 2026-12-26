@@ -54,7 +54,8 @@ Servo, das dort sitzt. Dafür gibt es drei Wege:
   [Etikett](Servo-de.md#gelabelte-servos-ablage) des Servos. Danach ist von selbst
   der nächste Punkt ohne Servo gewählt, so gehst du Etikett für Etikett durch das
   Modell.
-- AUSWÄHLEN zeigt die Servos, die die Karte kennt.
+- AUSWÄHLEN zeigt die Servos, die die Karte kennt. Die Zeile NEUE ID gibt einem Servo ohne Etikett die
+  nächste ID.
 - EINGEBEN öffnet die Tastatur.
 
 ![SCANNEN wartet auf ein Etikett](img/de/plane-edit-scan.png)
@@ -269,8 +270,17 @@ Die Karte rechts gehört zur gewählten Position:
 - AUSWÄHLEN listet die Servos, für die die Karte einen Ordner hat,
   `Servos/<id>`, die höchste Seriennummer zuerst, höchstens 96; hat die Karte
   mehr, sagt es die Liste. Die erste Zeile nimmt das Servo weg.
-- EINGEBEN beginnt mit dem zuletzt getippten Präfix.
+- NEUE ID, die zweite Zeile dieser Liste, gibt der gewählten Position die nächste ID. Ihr Präfix ist der
+  ID-PRÄFIX von SERVO, ihre Nummer eins über der höchsten, die ein Ordner in `Servos` oder ein Servo
+  dieses Modells hat, wie [NEUE ID von SERVO](Servo-de.md#gelabelte-servos-ablage) zählt. Das Tippen
+  schreibt den leeren Ordner `Servos/<ID>`, und SERIE ist grau, bis die Karte antwortet; SPEICHERN schreibt
+  die ID in das Modell. Das aktive Servo bleibt, welches es war.
+- EINGEBEN beginnt mit dem zuletzt getippten Präfix. OK schreibt den leeren Ordner `Servos/<ID>`, wo keiner
+  ist: ab dann steht die ID in AUSWÄHLEN, und keine NEUE ID wiederholt sie. Eine gescannte ID bekommt
+  ihren Ordner genauso.
 - PORT listet die Ports des Ziels mit der Position, die jeden hat.
+- Beide Listen stehen über der Hälfte der Zeichnung, in der die gewählte Position nicht liegt: Ihr Punkt
+  bleibt zu sehen.
 - AUSSCHLAG öffnet die Ausschläge der Gruppe. Ein Servo, das kein Ruder bewegt,
   hat dort stattdessen einen Namen von bis zu 23 Zeichen; Ä, Ö, Ü und ß zählen
   2.
@@ -359,7 +369,9 @@ Ports, für die das Halten gilt, und SPANNUNG, was es einschaltet: 5.0V, oder di
 Schiene, wie sie gemessen ist, wo der Prüfstand keine Versorgung schaltet. Tippen auf
 einen Punkt lässt dieses Servo aus, bevor es einen Puls bekommt; nochmal tippen nimmt es
 wieder dazu. Das geht hier auch bei einem Servo ohne Port. NUR EIN SERVO und dann ein
-Tipp auf einen Punkt lässt dieses Servo allein laufen, die anderen entfallen.
+Tipp auf einen Punkt lässt dieses Servo allein laufen, die anderen entfallen. Ist noch ein
+Servo übrig, fehlt der Knopf; ein Tipp auf einen anderen Punkt nimmt dessen
+Servo wieder dazu. PORT schreibt die Ports eines Steckers des Carriers als `J1-1/2/3/4`.
 
 PORT ist rot und das Halten grau, solange einer seiner Ports keinen Puls gibt: J2-4 des
 Carriers teilt sich PWM-Slice 0 mit J1-1, der IOmcu ist älter als Protokoll 4.48, oder
@@ -791,15 +803,22 @@ lässt das Modell, wie es war, oder den neuen Zustand:
   Namen darin. Ein Stromausfall in diesem Moment kann einen Ordner unter beiden Namen
   hinterlassen, der alte vielleicht kurz, etwa `DISCUS~1`. Beide führen zu denselben
   Dateien. Die Liste zeigt dann nur den neuen Namen, und UMBENENNEN und MODELL
-  LÖSCHEN werden abgelehnt.
+  LÖSCHEN werden abgelehnt. Ließ der Stromausfall einen Namen übrig, nimmt die Liste
+  `plane.ren` heraus: Das Umbenennen ist fertig oder fand nicht statt.
+- FILES und die WLAN-Seite des Panels lehnen LÖSCHEN, UMBENENNEN und VERSCHIEBEN eines solchen Ordners
+  und der Dateien darin ab, solange beide Namen auf der Karte sind: Eine unter dem einen Namen
+  gelöschte Datei fehlt auch unter dem anderen, und mit einem geänderten Namen wären es zwei Modelle
+  mit denselben Dateien. Ist ein Name übrig, nehmen sie `plane.ren` heraus und tun, was verlangt ist,
+  auch in einem Ordner ohne `plane.csv`.
 
 Bei zwei Namen für einen Ordner entferne nicht einen davon: Damit sind die Dateien
-von beiden weg, auch in FILES, wo eine unter dem einen Namen gelöschte Datei auch
-unter dem anderen fehlt. Kopiere den Ordner zuerst auf einen Computer, bevor du eine
+von beiden weg. Kopiere den Ordner zuerst auf einen Computer, bevor du eine
 Reparatur der Karte annimmst, die der Computer anbietet: Sie kann einen der beiden
 Namen leeren. Lösche dann dort beide Namen auf der Karte. Geht der zweite nicht weg,
 lass zuerst die Karte prüfen und lösche ihn danach. Lass den Computer die Karte auf
-Fehler prüfen und kopiere den Ordner unter einem Namen zurück.
+Fehler prüfen, lösche `plane.ren` in der Kopie und kopiere den Ordner unter nur einem
+Namen zurück. Kopierst du beide Namen mit `plane.ren` darin zurück, sind es zwei
+Ordner, die das Panel ablehnt wie zuvor.
 
 Eine Reparatur ohne diese Kopie kann das Modell unter dem kurzen Namen allein lassen.
 Die Liste zählt diesen Ordner zu denen, die kein Modell sein können: Gib ihm in FILES

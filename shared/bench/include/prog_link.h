@@ -482,7 +482,8 @@ bool prog_link_settled(const prog_link_t *p);
  * and the screen wants one that can be driven (prog_link_no_drive()).
  *
  * @param p       The link state.
- * @param release true for a release command.
+ * @param release true for a command that goes to the target in force: a
+ *                release, and the HOLD of a sweep that runs there.
  * @return true when the tester sends the command now.
  */
 bool prog_link_command(const prog_link_t *p, bool release);

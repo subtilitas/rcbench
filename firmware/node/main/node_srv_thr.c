@@ -83,6 +83,11 @@ nthr_verdict_t nthr_judge(nthr_t *t, const node_srv_pol_t *p,
     }
     t->have_seq = true;
     t->seq = c->thr_seq;
+    /* A new run: its first refusal is named, the last run's same one or not. */
+    const bool new_run = p->arm == NODE_SRV_ARMED && p->arm_ms != t->run_ms;
+    if (new_run) {
+        t->run_ms = p->arm_ms;
+    }
     bool known = false;
     const uint16_t bound = nthr_bound(v, &known);
     if (!armed_for_throttle(p)) {
@@ -102,7 +107,7 @@ nthr_verdict_t nthr_judge(nthr_t *t, const node_srv_pol_t *p,
         r.why = RCNODE_SOY_THR_FIRST;
     }
     r.take = r.why == RCNODE_SOY_OK;
-    r.report = r.why != t->last_why;
+    r.report = r.why != t->last_why || (new_run && !r.take);
     t->last_why = r.why;
     if (r.take) {
         ++t->taken;

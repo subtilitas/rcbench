@@ -14,7 +14,8 @@ Attributes:
         with the reason.
     SOURCES: The C sources both renderers compile, relative to the repo.
     INCLUDES: The include directories they compile with, relative to the
-        repo.
+        repo; of shared/ui, shared/bench and shared/outputs each folder
+        with headers.
 
 SPDX-License-Identifier: MIT
 """
@@ -171,6 +172,8 @@ SOURCES = [
     "shared/safety/bench_pair.c",
     # servo_node_link.c holds a node ARM to the touch-loss rule.
     "shared/safety/touch_loss.c",
+    # Which command is an ARM, for the band's words of one refused.
+    "shared/safety/cmd_judge.c",
     # servo_screen.c posts the RECEIVER screen's ARM and its cancellation.
     "shared/safety/rx_cancel.c",
     "protocols/prnengine/prn_match.c",
@@ -264,13 +267,13 @@ INCLUDES = [
     "shared/gfx/include",
     "shared/touch/include",
     "shared/theme/include",
-    "shared/ui/include",
-    "shared/ui",
+    *module_sources.header_dirs("shared/ui/include"),
+    *module_sources.private_dirs("shared/ui"),
     "shared/plane/include",
     "shared/text/include",
-    "shared/bench/include",
+    *module_sources.header_dirs("shared/bench/include"),
     "shared/rxbus/include",
-    "shared/outputs/include",
+    *module_sources.header_dirs("shared/outputs/include"),
     "shared/link/include",
     "shared/can/include",
     "shared/logfile/include",
@@ -304,4 +307,6 @@ INCLUDES = [
     "shared/scanner/include",
     "protocols/supvan/include",
     "protocols/prnengine/include",
+    *module_sources.private_dirs("shared/bench"),
+    *module_sources.private_dirs("shared/outputs"),
 ]

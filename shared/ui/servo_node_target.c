@@ -9,6 +9,7 @@
 
 #include <stdio.h>
 
+#include "link_pages.h"
 #include "out_bind.h"
 #include "port_ref.h"
 #include "servo_node_drive.h"
@@ -57,6 +58,27 @@ bool servo_node_target_refusal(unsigned k, char *buf, size_t n)
 unsigned servo_node_target(void)
 {
     return port_ref_target_node(settings_get_int(SET_SERVO_TARGET));
+}
+
+order_target_t servo_order_now(uint8_t board)
+{
+    const int t = settings_get_int(SET_SERVO_TARGET);
+    const unsigned k = port_ref_target_node(t);
+    order_target_t at = order_target((uint8_t)k,
+                                     (uint8_t)(t >= 0 && t <= (int)LINK_PG_PORTS_MAX
+                                                   ? t : 0));
+    at.board = k != 0u ? board : 0u;
+    return at;
+}
+
+order_target_t servo_order_bench(const prog_link_t *prog)
+{
+    order_target_t now = servo_order_now(0u);
+    if (now.node == 0u && now.port != 0u) {
+        const uint8_t pin = prog_link_pin(prog, (uint8_t)(now.port - 1u));
+        now.pin = pin == PROG_LINK_NO_PIN ? (uint8_t)ORDER_PIN_UNKNOWN : pin;
+    }
+    return now;
 }
 
 bool servo_node_target_pick(unsigned k, bool locked)

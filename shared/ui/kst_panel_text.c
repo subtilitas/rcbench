@@ -122,6 +122,7 @@ static const int16_t k_start[] = {
     [KST_LINK_START_NO_IMAGE]  = TX_KP_M_NEED_READ,
     [KST_LINK_START_NO_OP]     = TX_KP_ST_NO_OP,
     [KST_LINK_START_ERROR]     = TX_PROG_ST_ERROR,
+    [KST_LINK_START_MOVED]     = TX_PROG_ST_MOVED,
 };
 /** @brief The number of rows in k_start. */
 #define START_COUNT ((unsigned)(sizeof(k_start) / sizeof(k_start[0])))

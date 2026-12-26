@@ -142,6 +142,8 @@ typedef enum {
     YGE_LINK_START_ARG,     /**< a NULL, or a draft of no length that fits    */
     YGE_LINK_START_ERROR,   /**< an error since the hold that asked it: nothing
                                  starts                                       */
+    YGE_LINK_START_MOVED,   /**< the port the session was asked for is not the
+                                 one picked any more: nothing starts          */
 } yge_link_start_t;
 
 /** @brief How a request went. */

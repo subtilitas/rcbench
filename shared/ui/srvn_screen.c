@@ -96,7 +96,7 @@ bool srvn_screen_open(void)
 
 /**
  * @brief Whether a part is on the glass now: the tab's own, the frame's,
- *        the list's while it is open.
+ *        the list's while it is open, and an OFF beside it.
  * @param p The part.  @return true when it is.
  */
 static bool shown(srvn_part_t p)
@@ -105,7 +105,10 @@ static bool shown(srvn_part_t p)
         return true;
     }
     if (sn.list >= 0) {
-        return p == SRVN_P_LIST;
+        /* PORT OFF stands under the list, in the footer, and acts on the
+         * press; its hold ON waits for the list. */
+        return p == SRVN_P_LIST
+               || (p == SRVN_P_CH_PORT && sn.chan >= 0 && sn_is_off(p, 0));
     }
     if (sn.chan >= 0) {
         return p >= SRVN_P_CH_PREV && p <= SRVN_P_CH_SRC;

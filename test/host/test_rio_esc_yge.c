@@ -167,16 +167,16 @@ TEST_CASE(a_yge_open_needs_a_programming_port_on_the_pin)
     tr_in.bec = (uint16_t)(1u << 2);
     CHECK_EQ(command(YGE_PROG_CMD_OPEN), YGE_LINK_START_BUSY);
     tr_in.bec = 0u;
-    /* A local port's OPEN, or another node port's, is ARG. */
+    /* A local port's OPEN, or another node port's, is MOVED. */
     memset(&g_cmd, 0, sizeof g_cmd);
     g_cmd.kind = YGE_PROG_CMD_OPEN;
     g_cmd.id = ++g_id;
     g_cmd.port = 0u;
     rio_esc_yge_cmd(&tr_p, &tr_r, &tr_in, &g_cmd);
-    CHECK_EQ(tr_p.yge_answer, YGE_LINK_START_ARG);
+    CHECK_EQ(tr_p.yge_answer, YGE_LINK_START_MOVED);
     g_cmd.port = (uint8_t)(YGE_PROG_PORT_NODE + 4u);
     rio_esc_yge_cmd(&tr_p, &tr_r, &tr_in, &g_cmd);
-    CHECK_EQ(tr_p.yge_answer, YGE_LINK_START_ARG);
+    CHECK_EQ(tr_p.yge_answer, YGE_LINK_START_MOVED);
     tr_passes(20u);
     CHECK_EQ(g.takes, 0);
     CHECK_EQ(tr_pub.yge_pins, (uint16_t)(1u << 2));

@@ -12,6 +12,7 @@
  */
 #pragma once
 
+#include "order_stamp.h"
 #include "servo_screen_rig.h"
 #include "servo_spots.h"
 
@@ -281,6 +282,7 @@ static inline bool posted(servo_cmd_kind_t kind)
     bool seen = false;
     servo_cmd_t c;
     while (servo_screen_take(&c)) {
+        order_unmoved(&c);
         seen = seen || c.kind == kind;
     }
     return seen;

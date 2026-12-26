@@ -15,21 +15,26 @@ set(SRCS outputs.c outputs_pages.c out_bind.c out_bind_copy.c out_bind_regs.c ou
          la_page.c la_page_run.c la_xfer.c
          out_render.c)
 
+# The headers' folders: the public ones, and this folder's own, which the
+# files of a subfolder name.
+include("${CMAKE_CURRENT_LIST_DIR}/../header_dirs.cmake")
+rcbench_header_dirs(PUBLIC_DIRS "${CMAKE_CURRENT_LIST_DIR}/include")
+rcbench_header_dirs(PRIVATE_DIRS "${CMAKE_CURRENT_LIST_DIR}")
+
 if(ESP_PLATFORM)
-    idf_component_register(SRCS ${SRCS} INCLUDE_DIRS include
-                           REQUIRES link servo bench sense pdmini phase_tap kst
-                                    hitec escwire openyge rxuart rxbus dshot passthru la sbus
-                           PRIV_REQUIRES base)
+    idf_component_register(SRCS ${SRCS} INCLUDE_DIRS ${PUBLIC_DIRS}
+                           PRIV_INCLUDE_DIRS ${PRIVATE_DIRS}
+                           REQUIRES base link servo bench sense pdmini phase_tap kst
+                                    hitec escwire openyge rxuart rxbus dshot passthru la sbus)
 else()
     add_library(rcbench_outputs STATIC ${SRCS})
-    target_include_directories(rcbench_outputs PUBLIC include)
-    target_link_libraries(rcbench_outputs PUBLIC rcbench_link rcbench_servo rcbench_bench
+    target_include_directories(rcbench_outputs PUBLIC ${PUBLIC_DIRS} PRIVATE ${PRIVATE_DIRS})
+    target_link_libraries(rcbench_outputs PUBLIC rcbench_base rcbench_link rcbench_servo rcbench_bench
                                                  rcbench_sense rcbench_pdmini
                                                  rcbench_phase_tap rcbench_kst
                                                  rcbench_hitec rcbench_escwire
                                                  rcbench_openyge rcbench_rxuart
                                                  rcbench_rxbus
                                                  rcbench_dshot rcbench_passthru
-                                                 rcbench_la rcbench_sbus
-                          PRIVATE rcbench_base)
+                                                 rcbench_la rcbench_sbus)
 endif()

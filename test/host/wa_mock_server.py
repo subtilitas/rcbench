@@ -376,6 +376,37 @@ class Card:
                 return p, True
         return None
 
+    def two_names(self, path: str) -> None:
+        """What fm_ren_check() does for a path in a plane's folder.
+
+        A folder of `Planes` with the same note under another name is the same
+        folder; a note without one is stale and goes.
+
+        Args:
+            path: The path as the card spells it.
+
+        Raises:
+            Refused: TWO_NAMES, for a folder that stands under two names.
+        """
+        parts = path.split("/")
+        if len(parts) < 2 or fold(parts[0]) != fold("Planes"):
+            return
+        note = self.find("/".join(parts[:2]) + "/plane.ren")
+        if not note or note[1]:
+            return
+        text = self.files[note[0]]
+        names = [fold(n) for n in text.decode().split("\n")]
+        for path2, twin in self.files.items():
+            segs = [fold(p) for p in path2.split("/")]
+            if (len(segs) == 3 and segs[0] == fold(parts[0])
+                    and segs[2] == fold("plane.ren")
+                    and segs[1] != fold(parts[1]) and len(names) == 3
+                    and (segs[1] in names[:2] or "~" in segs[1])
+                    and twin == text):
+                raise Refused("TWO_NAMES")
+        if len(parts) != 3 or fold(parts[2]) != fold("plane.ren"):
+            self.remove(note[0])
+
     def children(self, dirpath: str) -> list[tuple[str, bool]]:
         """The entries of a folder, unsorted.
 
@@ -1397,6 +1428,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if not found or found[1] != is_dir:
             raise Refused("NOT_FOUND")
         self.job_rules(found[0], is_dir, op)
+        card.two_names(found[0])
         if op == "rename":
             if not name_ok(dname):
                 raise Refused("NAME")
@@ -1438,6 +1470,10 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if not found or found[1] != is_dir:
             raise Refused("NOT_FOUND")
         self.job_rules(found[0], is_dir, "delete")
+        card.two_names(found[0])
+        found = card.find(path)
+        if not found:
+            raise Refused("NOT_FOUND")
         if is_dir and card.children(found[0]):
             raise Refused("NOT_EMPTY")
         folder, _, name = found[0].rpartition("/")

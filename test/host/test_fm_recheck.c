@@ -56,6 +56,13 @@ static fm_job_state_t step(void)
     return fm_job_step(&g_job, &g_io, &g_bench, g_chunk, sizeof(g_chunk));
 }
 
+/** @brief Steps until the job ends. */
+static void run_out(void)
+{
+    for (int i = 0; i < 100 && step() == FM_JOB_RUNNING; ++i) {
+    }
+}
+
 /**
  * @brief Whether nothing is left open or held.
  * @return true for a clean card
@@ -457,6 +464,178 @@ TEST_CASE(names_differing_in_an_umlauts_case_are_one_name)
     CHECK(clean());
 }
 
+/** @brief A plane's folder @p name with a file and the note @p note, NULL
+ *         for none. */
+static void plane_dir_of(const char *name, const char *note)
+{
+    char path[FM_PATH_SIZE];
+    (void)snprintf(path, sizeof(path), "Planes/%s/plane.csv", name);
+    fk_file(&g_card, path, NULL, 1u);
+    if (note != NULL) {
+        (void)snprintf(path, sizeof(path), "Planes/%s/plane.ren", name);
+        fk_file(&g_card, path, (const uint8_t *)note, strlen(note));
+    }
+}
+
+/** @brief How a started job @p err ends. */
+static fm_err_t ends(fm_err_t err)
+{
+    CHECK_EQ(err, FM_OK);
+    run_out();
+    CHECK(clean());
+    return g_job.err;
+}
+
+/* A cut rename left one folder under two names, the old one whole or as its
+ * short name: nothing goes from it, and neither name becomes a third, which
+ * would make two planes of one folder. */
+TEST_CASE(nothing_changes_in_a_planes_folder_with_two_names)
+{
+    static const char *const k_old[] = { "Discus", "DISCUS~1" };
+    static const char k_note[] = "Discus\nVentus\n";
+    for (size_t o = 0u; o < 2u; ++o) {
+        for (size_t at = 0u; at < 2u; ++at) {
+            const char *const name = (at == 0u) ? k_old[o] : "Ventus";
+            char dir[64];
+            fresh();
+            plane_dir_of("Extra~1", "Extra\nOther\n");
+            plane_dir_of(k_old[o], k_note);
+            plane_dir_of("Ventus", k_note);
+            fk_dir(&g_card, "USER");
+            (void)snprintf(dir, sizeof(dir), "planes/%s", name);
+            CHECK_EQ(ends(fm_job_delete(&g_job, &g_bench, 1u, dir,
+                                        "PLANE.CSV", false)),
+                     FM_ERR_TWO_NAMES);
+            CHECK_EQ(ends(fm_job_delete(&g_job, &g_bench, 1u, dir,
+                                        "plane.ren", false)),
+                     FM_ERR_TWO_NAMES);
+            CHECK_EQ(ends(fm_job_delete(&g_job, &g_bench, 1u, "Planes", name,
+                                        true)), FM_ERR_TWO_NAMES);
+            CHECK_EQ(ends(fm_job_rename(&g_job, &g_bench, 1u, "Planes", name,
+                                        true, "Third")), FM_ERR_TWO_NAMES);
+            CHECK_EQ(ends(fm_job_rename(&g_job, &g_bench, 1u, dir,
+                                        "plane.ren", false, "x.txt")),
+                     FM_ERR_TWO_NAMES);
+            CHECK_EQ(ends(fm_job_move(&g_job, &g_bench, 1u, dir, "plane.csv",
+                                      false, "USER")), FM_ERR_TWO_NAMES);
+            CHECK_EQ(ends(fm_job_move(&g_job, &g_bench, 1u, "Planes", name,
+                                      true, "USER")), FM_ERR_TWO_NAMES);
+            (void)snprintf(dir, sizeof(dir), "Planes/%s/plane.ren", name);
+            CHECK(fk_get(&g_card, dir) != NULL);
+            /* Another plane beside it is not held. */
+            CHECK_EQ(ends(fm_job_delete(&g_job, &g_bench, 1u, "Planes/Extra~1",
+                                        "plane.csv", false)), FM_OK);
+        }
+    }
+}
+
+/* Both folders stand and the second one's note does not read: whether they
+ * are one folder is not known, so the job ends with the card's error. */
+TEST_CASE(a_second_note_that_does_not_read_ends_the_job)
+{
+    static const char k_note[] = "Discus\nVentus\n";
+    static const fk_call_t k_call[] = { FK_OPEN, FK_READ, FK_CLOSE };
+    for (size_t i = 0u; i < sizeof(k_call) / sizeof(k_call[0]); ++i) {
+        for (int job = 0; job < 4; ++job) {
+            fresh();
+            plane_dir_of("Discus", k_note);
+            plane_dir_of("Ventus", k_note);
+            const int nodes = g_card.count;
+            fk_fail(&g_card, k_call[i], 2, FM_ERR_IO);
+            const fm_err_t err =
+                job == 0   ? fm_job_delete(&g_job, &g_bench, 1u,
+                                           "Planes/Discus", "plane.csv", false)
+                : job == 1 ? fm_job_delete(&g_job, &g_bench, 1u, "Planes",
+                                           "Discus", true)
+                : job == 2 ? fm_job_rename(&g_job, &g_bench, 1u, "Planes",
+                                           "Discus", true, "Third")
+                           : fm_job_move(&g_job, &g_bench, 1u, "Planes/Discus",
+                                         "plane.csv", false, "");
+            CHECK_EQ(ends(err), FM_ERR_IO);
+            CHECK_EQ(g_card.count, nodes);
+            CHECK(fk_get(&g_card, "Planes/Discus/plane.csv") != NULL);
+            CHECK(fk_get(&g_card, "Planes/Discus/plane.ren") != NULL);
+            CHECK(fk_get(&g_card, "Planes/Ventus/plane.csv") != NULL);
+            CHECK(fk_get(&g_card, "Planes/Ventus/plane.ren") != NULL);
+        }
+    }
+}
+
+/* A rename to other letters of the same name, cut: both spellings stand. */
+TEST_CASE(one_name_in_two_cases_is_two_names)
+{
+    fresh();
+    plane_dir_of("Discus", "Discus\nDISCUS\n");
+    fk_dir(&g_card, "Planes/Second");
+    for (int i = 0; i < g_card.count; ++i) {
+        if (strcmp(g_card.n[i].path, "Planes/Second") == 0) {
+            memcpy(g_card.n[i].path, "Planes/DISCUS", sizeof("Planes/DISCUS"));
+        }
+    }
+    CHECK_EQ(ends(fm_job_delete(&g_job, &g_bench, 1u, "Planes/Discus",
+                                "plane.csv", false)), FM_ERR_TWO_NAMES);
+}
+
+/* One name: the note is stale, whatever is in the folder, and goes with the
+ * first change, which is done. */
+TEST_CASE(a_note_without_a_second_folder_goes_and_holds_nothing)
+{
+    static const char *const k_note[] = {
+        "Discus\nVentus\n", "Discus\nVen", "", "Discus\nDISCUS\n",
+    };
+    for (size_t i = 0u; i < sizeof(k_note) / sizeof(k_note[0]); ++i) {
+        for (int job = 0; job < 4; ++job) {
+            fresh();
+            plane_dir_of("Discus", k_note[i]);
+            /* The names of the note, but folders of their own. */
+            plane_dir_of("Ventus", NULL);
+            plane_dir_of("DISCUS~1", "Discus\nOther\n");
+            fk_file(&g_card, "Planes/Discus/a.txt", NULL, 1u);
+            const fm_err_t err =
+                job == 0   ? fm_job_delete(&g_job, &g_bench, 1u,
+                                           "Planes/Discus", "a.txt", false)
+                : job == 1 ? fm_job_rename(&g_job, &g_bench, 1u, "Planes",
+                                           "Discus", true, "Third")
+                : job == 2 ? fm_job_move(&g_job, &g_bench, 1u,
+                                         "Planes/Discus", "a.txt", false, "")
+                           : fm_job_delete(&g_job, &g_bench, 1u,
+                                           "Planes/Discus", "plane.ren",
+                                           false);
+            CHECK_EQ(ends(err), FM_OK);
+            CHECK(fk_get(&g_card, "Planes/Discus/plane.ren") == NULL);
+            CHECK(fk_get(&g_card, "Planes/Third/plane.ren") == NULL);
+            CHECK(fk_get(&g_card, "Planes/DISCUS~1/plane.ren") != NULL);
+        }
+    }
+    /* A folder that holds the note alone is empty without it. */
+    fresh();
+    fk_file(&g_card, "Planes/Discus/plane.ren", NULL, 1u);
+    CHECK_EQ(ends(fm_job_delete(&g_job, &g_bench, 1u, "Planes", "Discus",
+                                true)), FM_OK);
+    CHECK(fk_get(&g_card, "Planes/Discus") == NULL);
+}
+
+/* A card that does not say whether both names stand has nothing changed. */
+TEST_CASE(a_note_that_does_not_read_changes_nothing)
+{
+    static const fk_call_t k_call[] = { FK_WALK, FK_READ, FK_STAT, FK_OPEN,
+                                        FK_UNLINK };
+    for (size_t c = 0u; c < sizeof(k_call) / sizeof(k_call[0]); ++c) {
+        fresh();
+        plane_dir_of("Discus", "Discus\nVentus\n");
+        CHECK_EQ(fm_job_delete(&g_job, &g_bench, 1u, "Planes/Discus",
+                               "plane.csv", false), FM_OK);
+        g_card.fail_call = k_call[c];
+        g_card.fail_nth = g_card.calls[k_call[c]]
+                          + (k_call[c] == FK_STAT ? 2 : 1);
+        g_card.fail_err = FM_ERR_IO;
+        run_out();
+        CHECK_EQ(g_job.err, FM_ERR_IO);
+        CHECK(fk_get(&g_card, "Planes/Discus/plane.csv") != NULL);
+        CHECK(clean());
+    }
+}
+
 int main(void)
 {
     RUN(the_link_dropping_before_the_open_stops_a_fault_log_copy);
@@ -473,6 +652,11 @@ int main(void)
     RUN(a_folder_holding_only_a_hidden_file_is_not_empty);
     RUN(a_copy_or_a_save_whose_new_is_the_journal_is_locked);
     RUN(names_differing_in_an_umlauts_case_are_one_name);
+    RUN(nothing_changes_in_a_planes_folder_with_two_names);
+    RUN(a_second_note_that_does_not_read_ends_the_job);
+    RUN(one_name_in_two_cases_is_two_names);
+    RUN(a_note_without_a_second_folder_goes_and_holds_nothing);
+    RUN(a_note_that_does_not_read_changes_nothing);
     fk_free(&g_card);
     return test_summary("fm_recheck");
 }

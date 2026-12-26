@@ -360,6 +360,8 @@ static void follow_answer(yge_prog_t *p, const yge_prog_feed_t *f)
                                       ? YGE_PROG_MSG_NO_PAGE
                                       : f->answer == (uint8_t)YGE_LINK_START_ERROR
                                       ? start_cut(p)
+                                  : f->answer == (uint8_t)YGE_LINK_START_MOVED
+                                      ? YGE_PROG_MSG_MOVED
                                       : YGE_PROG_MSG_BUSY, 0u);
         }
     } else if ((uint32_t)(f->now_ms - p->wait_ms) >= YGE_PROG_CMD_WAIT_MS) {

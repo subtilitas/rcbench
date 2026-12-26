@@ -9,7 +9,7 @@ import type { Lang } from '../i18n.ts';
 import { byteString, shown } from '../reader/bytes.ts';
 import { readRun } from '../runs.ts';
 import { type Batch, type Row, readBatch, thenOf } from '../plane/batchfile.ts';
-import { type Found, baseName, planesIn, runFiles } from '../plane/folder.ts';
+import { type Found, baseName, planesIn, runFiles, standing } from '../plane/folder.ts';
 import type { Picked } from '../plane/picked.ts';
 import type { Result } from '../plane/lines.ts';
 import { type Plane, type Place, readPlane } from '../plane/planefile.ts';
@@ -384,6 +384,7 @@ async function choose(plane: number, batch: number): Promise<void> {
 
 /** Shows the planes of the files; `folder` for a folder's. */
 export async function openPlanes(files: Picked[], folder: boolean): Promise<void> {
-  view = { files, folder, planes: planesIn(files), plane: 0, batch: 0, now: null, read: null, runs: new Map() };
+  const planes = planesIn(await standing(files));
+  view = { files, folder, planes, plane: 0, batch: 0, now: null, read: null, runs: new Map() };
   await choose(0, 0);
 }

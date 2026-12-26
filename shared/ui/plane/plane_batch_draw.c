@@ -407,7 +407,7 @@ static int draw_why(gfx_canvas_t *c, const pb_check_t *r, int floor)
 static void draw_leave_out(gfx_canvas_t *c, int y)
 {
     const gfx_rect_t one = pl_rect(PLANE_C_ONLY, 0);
-    if (!pb.only && (gfx_rect_empty(one) || y + 44 <= one.y)) {
+    if (!pb.only && !pb_center_one() && (gfx_rect_empty(one) || y + 44 <= one.y)) {
         (void)pb_para(c, CX, y, CW, 2, TR(PB_LEAVE_OUT), UI_TEXT);
     }
 }
@@ -465,7 +465,8 @@ static void draw_center(gfx_canvas_t *c)
     button(c, PLANE_C_SAVE_AGAIN, 0, true, false);
     /* Beside the hold, whatever the card above says. */
     const gfx_rect_t warn = ui_footer_rect(UI_FOOTER_SETTINGS);
-    (void)pb_para(c, warn.x + 10, warn.y + 2, warn.w - 10, 2, TR(PB_FULL_SPEED),
+    (void)pb_para(c, warn.x + 10, warn.y + 2, warn.w - 10, 2,
+                  pb_center_one() ? TR(PB_FULL_SPEED_ONE) : TR(PB_FULL_SPEED),
                   UI_WARN);
     draw_hold(c);
 }

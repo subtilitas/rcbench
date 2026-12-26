@@ -615,6 +615,19 @@ TEST_CASE(a_servo_in_the_wrong_slot_is_a_cause)
     bp_down();
 }
 
+/* CENTER of a whole row on the carrier: the ports of one connector in one
+ * word, so the values keep the size they have on every other card. */
+TEST_CASE(the_ports_of_a_connector_are_one_word)
+{
+    up(false, false);
+    bp_start(PLANE_RUN_LIMIT_RUN, false);
+    CHECK(bp_ready());
+    const pb_check_t *r = row_of_label(TR(PL_PORT));
+    CHECK(r != NULL);
+    CHECK_STR_EQ(r != NULL ? r->value : "", "J1-1/2/3");
+    bp_down();
+}
+
 int main(void)
 {
     RUN(a_batch_drives_the_pin_of_its_port);
@@ -631,5 +644,6 @@ int main(void)
     RUN(the_meter_is_red_after_the_time);
     RUN(a_port_without_a_channel_is_red_at_once);
     RUN(a_servo_in_the_wrong_slot_is_a_cause);
+    RUN(the_ports_of_a_connector_are_one_word);
     return test_summary("plane_bench_pulse");
 }

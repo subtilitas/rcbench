@@ -245,16 +245,16 @@ TEST_CASE(an_open_is_judged_reason_by_reason_and_sends_nothing)
     /* Nothing went: the page never took a pin. */
     CHECK_EQ(g.takes, 0);
     CHECK_EQ(esc_port_state(&g_p), LINK_ESC_FREE);
-    /* Another target than the screen's node port is ARG. */
+    /* Another target than the screen's node port is MOVED. */
     memset(&g_cmd, 0, sizeof g_cmd);
     g_cmd.kind = ESC_PROG_CMD_OPEN;
     g_cmd.id = ++g_id;
     g_cmd.target = 2u;
     rio_esc_esc_cmd(&tr_p, &tr_r, &tr_in, &g_cmd);
-    CHECK_EQ(tr_p.esc_answer, ESC_LINK_START_ARG);
+    CHECK_EQ(tr_p.esc_answer, ESC_LINK_START_MOVED);
     g_cmd.target = (uint16_t)(ESC_PROG_TARGET_NODE | 4u);
     rio_esc_esc_cmd(&tr_p, &tr_r, &tr_in, &g_cmd);
-    CHECK_EQ(tr_p.esc_answer, ESC_LINK_START_ARG);
+    CHECK_EQ(tr_p.esc_answer, ESC_LINK_START_MOVED);
     CHECK_EQ(g.takes, 0);
 }
 
@@ -562,10 +562,10 @@ TEST_CASE(an_esc_session_on_the_node_does_not_route_the_servo_programmers)
     CHECK(tr_pub.esc_held);
     rio_prog_init(&servo);
     CHECK(!rio_prog_held(&servo));
-    CHECK(!rio_prog_routes(0u, rio_prog_held(&servo)));
-    CHECK(rio_prog_routes(3u, false));
-    CHECK(rio_prog_routes(0u, true));
-    CHECK(rio_prog_routes(9u, true));
+    CHECK(!rio_prog_routes(0u, rio_prog_held(&servo), false));
+    CHECK(rio_prog_routes(3u, false, false));
+    CHECK(rio_prog_routes(0u, true, false));
+    CHECK(rio_prog_routes(9u, true, false));
 }
 
 /* A command the control task's full queue lost is answered BUSY in the

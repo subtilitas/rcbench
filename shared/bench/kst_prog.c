@@ -508,6 +508,7 @@ void kst_prog_send(kst_prog_t *p, const kst_link_request_t *req)
     p->cmd.req.id = p->next_id;
     p->cmd.errors = p->errors;
     p->cmd.offs = p->offs;
+    p->cmd.at = p->at;
     p->cmd_ready = true;
     p->cmd_out = false;
     p->cmd_run = false;
@@ -2328,6 +2329,12 @@ kst_prog_msg_id_t kst_prog_connect(kst_prog_t *p, uint8_t port)
     p->wrote_known = true;
     p->port = port;
     p->node = p->f.node;
+    /* The port as the feed names it: the session starts there or nowhere,
+     * its ENTER after a power cycle too. */
+    p->at = order_target(p->f.node, (uint8_t)(port + 1u));
+    if (port < LINK_PG_PORTS_MAX && (p->f.port_pin_known & (1u << port)) != 0u) {
+        p->at.pin = p->f.port_pin[port];
+    }
     p->chain_read = true;
     p->cycle_cut = false;
     p->cycle_off = false;

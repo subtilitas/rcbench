@@ -52,6 +52,7 @@ import sys
 import tempfile
 from pathlib import Path
 
+import module_sources
 import textdb
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -276,9 +277,14 @@ def main() -> int:
 
         includes = []
         for d in sorted(tree.glob("*/include")):
-            includes += ["-I", str(d)]
-        # shared/ui's private headers, for the sources in its subfolders.
-        includes += ["-I", str(tree / "ui")]
+            for sub in module_sources.header_dirs(
+                    d.relative_to(tree).as_posix(), tree):
+                includes += ["-I", str(tree / sub)]
+        # The private headers of a module with subfolders, for its sources
+        # there.  They come last: a source's own folder is read first.
+        for d in sorted(tree.glob("*/")):
+            for sub in module_sources.private_dirs(d.name, tree):
+                includes += ["-I", str(tree / sub)]
         # The protocol modules' headers, which shared/ includes: read where
         # they are, since no lookup is swapped in them.
         for d in sorted(PROTOCOLS.glob("*/include")):

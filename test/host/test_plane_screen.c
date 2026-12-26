@@ -165,7 +165,7 @@ TEST_CASE(a_servo_is_typed_selected_and_taken_off)
     tap(PLANE_C_SELECT, 0);
     CHECK_EQ(plane_screen_pop(), PLANE_POP_SERVOS);
     draw();
-    tap(PLANE_C_POP_ROW, 1);
+    tap(PLANE_C_POP_ROW, 2);
     CHECK_STR_EQ(pos_at(PLANE_K_FLAP_L1)->servo, "KST_X10-00007");
     tap(PLANE_C_SELECT, 0);
     tap(PLANE_C_POP_CLOSE, 0);
@@ -660,6 +660,64 @@ TEST_CASE(a_lists_rows_say_what_is_taken_and_what_is_chosen)
     CHECK(chosen);
 }
 
+/* PORT and SELECT for every position: the list lies over neither its dot nor
+ * the button that opened it, where the second tap of a double tap lands. */
+TEST_CASE(a_list_leaves_the_chosen_position_in_sight)
+{
+    static const plane_ctl_id_t k_open[] = { PLANE_C_PORT, PLANE_C_SELECT };
+    with_glider();
+    tap(PLANE_C_ROW, 0);
+    for (int node = 0; node < 2; ++node) {
+        if (node == 1) {
+            settings_set(SET_SNODE_EN, 1.0f);
+            settings_set_text(SET_TEXT_SNODE_ADDR, "A0:B1:C2:7F:3A:10 P");
+            pl_target_pick(1);
+        }
+        plane_key_t keys[PLANE_SHOWN_MAX];
+        const size_t n = plane_list(plane_ctl_plane(), keys);
+        CHECK(n > 4u);
+        for (size_t i = 0u; i < n; ++i) {
+            tap(PLANE_C_DOT, (int)keys[i]);
+            const gfx_rect_t dot = plane_screen_part(PLANE_C_DOT, (int)keys[i]);
+            for (size_t o = 0u; o < 2u; ++o) {
+                const gfx_rect_t from = plane_screen_part(k_open[o], 0);
+                tap(k_open[o], 0);
+                draw();
+                const gfx_rect_t b = pl_pop_box();
+                gfx_rect_t both;
+                CHECK(b.w > 0 && b.y >= 0 && b.y + b.h <= PL_Y + PL_CH);
+                CHECK(!gfx_rect_intersect(b, dot, &both));
+                CHECK(!gfx_rect_intersect(b, from, &both));
+                tap(PLANE_C_POP_CLOSE, 0);
+            }
+        }
+    }
+}
+
+/* More servos on the card than the list holds: it says so under its rows. */
+TEST_CASE(select_says_that_it_holds_the_highest_ids_alone)
+{
+    static const unsigned k_have[] = { PLANE_SERVOS_MAX,
+                                       PLANE_SERVOS_MAX + 1u };
+    for (size_t i = 0u; i < 2u; ++i) {
+        with_glider();
+        for (unsigned n = 0u; n < k_have[i]; ++n) {
+            char dir[40];
+            (void)snprintf(dir, sizeof(dir), "Servos/%s", id_of(n + 1u));
+            pcard_dir(dir);
+        }
+        tap(PLANE_C_ROW, 0);
+        tap(PLANE_C_SELECT, 0);
+        frames(3);
+        draw();
+        const gfx_rect_t b = pl_pop_box();
+        const gfx_rect_t last = plane_screen_part(PLANE_C_POP_ROW, 5);
+        const gfx_rect_t hint = gfx_rect_make(b.x + 14, last.y + last.h,
+                                              b.w - 28, 28);
+        CHECK_EQ(ink_in(hint, UI_BAND_H, UI_WARN) > 100, i == 1u);
+    }
+}
+
 TEST_CASE(a_press_acts_on_its_release_there_and_only_once)
 {
     with_glider();
@@ -871,6 +929,8 @@ int main(void)
     RUN(scan_needs_the_scanner_on);
     RUN(what_the_page_shows_paints_it_again);
     RUN(a_lists_rows_say_what_is_taken_and_what_is_chosen);
+    RUN(a_list_leaves_the_chosen_position_in_sight);
+    RUN(select_says_that_it_holds_the_highest_ids_alone);
     RUN(a_press_acts_on_its_release_there_and_only_once);
     RUN(the_home_tag_climbs_the_new_planes_pages);
     RUN(the_dots_show_what_a_position_has);

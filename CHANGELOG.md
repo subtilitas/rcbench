@@ -6,6 +6,21 @@ history is in git.
 
 ## Unreleased
 
+- An ARM, a position, CENTER, a sweep and CONNECT of KST, HITEC, ESC WIRE and YGE go to the port they were pressed
+  for. When SERVO's target or the page's port is another one by the time the command is carried out, nothing is
+  driven or powered and the panel names the port as the reason; a settings backup read late sent them to the new port
+  ([Safety](docs/Safety.md#an-order-goes-to-the-target-it-was-pressed-for)).
+- An ARM that a STOP, its reset, a DISARM, a change of screen or a lost touch overtook, or that RECEIVER ended, names
+  the reason in the band and what to do. So does an ON of the PD mini or of PROG 5V that a STOP, an OFF, a change of
+  the wiring or a lost touch overtook, or that a programmer's port refuses. The screen went back to SAFE or off
+  without a word. What an error or a stop of the bench's own overtakes says nothing of its own: that alert stands.
+- SERVO and the Dial show ARMED and offer DISARM while any port of a servo node is ARMED, also when SERVO's target
+  has changed since the ARM; DISARM, HOLD and RELEASE reach that port. SERVO read SAFE, they went to the bench
+  alone, and the node stayed ARMED. A settings backup is not loaded during such a run, nor over the target of a
+  HITEC session.
+- ABORT and LEAVE of KST and HITEC go to the board that holds the session, whatever the target is by then.
+- Servo node: a refused throttle stays named in 3 packets, so an operation that ends right after it does not hide
+  it, and the first refusal of each run is named. The panel showed no reason for a motor that stood at 0.
 - The docs have a page of the boards with a listing on Amazon.de, [Parts on Amazon.de](docs/AmazonParts.md), in English
   and German. Its 12 links are affiliate links and marked as advertising.
 - The website has a page for models from users, [subtilitas.github.io/rcbench/contributions/](https://subtilitas.github.io/rcbench/contributions/), in English
@@ -57,7 +72,9 @@ history is in git.
 - PLANE's set-up no longer names the servo on screen as the next one: with no other open the button is grey
   and reads `ONLY THIS ONE IS OPEN`.
 - PLANE: with ONLY ONE SERVO, or one left in the row, the page before the first servo is about that one:
-  `HOLD 2s: CENTER`, its name, its port on a node, and its place in the batch in place of `1 OF 1`.
+  `HOLD 2s: CENTER`, its name, its port on a node, and its place in the batch in place of `1 OF 1`. The line beside
+  the hold reads `HANDS OFF: the servo moves at its own full speed.`, and with one left ONLY ONE SERVO and `Tap a
+  servo to leave it out.` are gone.
 - IOMCU: the holds for INSTALL LOGIC ANALYSER and BACK TO NORMAL IMAGE are grey while an ARM is on its way,
   with the reason under INSTALL. The update refused them after the hold.
 - MOTOR & ESC names the figure beside the poll rate as what it is, `CAN ERROR LEVEL 12`: the IOmcu's CAN
@@ -298,6 +315,28 @@ history is in git.
   POWER role. An opening of 7.0 x 3.8mm at J7 lets the 4 leads to the INA228 board out, a cable tie
   through the bracket under it takes the pull. `lcd185_case` is unchanged. Not printed yet; the size
   of J7's plug is estimated from the socket ([Wiring](docs/Nodes-round.md#wiring-in-the-power-role)).
+- SERVO > PLANE: SELECT has the row NEW ID: the next id for the chosen position, with its folder on the card. On a
+  card without a servo's folder the list was empty and stayed so. A typed or scanned id gets its folder at once, so
+  SELECT lists it and NEW ID does not repeat it; it was in no list before the servo's first run. BATCH waits until
+  the card has answered NEW ID ([Servos and ports](docs/Planes.md#servos-and-ports)).
+- Log viewer: the rest of a deleted plane is no plane any more, and a plane whose RENAME a power loss cut short
+  shows once, by its new name, as on the panel.
+- FILES and the panel's Wi-Fi page refuse DELETE, RENAME and MOVE of a plane's folder, and of the files in it, that a
+  power loss in a RENAME left under two names: what goes under one is gone under the other. The refusal says what to
+  do ([The files](docs/Planes.md#the-files)).
+- The panel's Wi-Fi page: where a file changed on the card since the text editor read it, the button that keeps the
+  text reads CANCEL, as on the panel. It read STAY.
+- PLANE writes the ports of one connector of the carrier in one word, `J1-1/2/3/4`. Four names pushed every value
+  of CENTER ALL's card into the smallest face, in German.
+- PLANE: the dots of the small drawing beside the results are as small as it takes to stand apart. The three at the
+  tail overlapped.
+- SERVO NODE: PORT OFF, and the hold that switches the port on, stand in the footer of a channel's view. They stood
+  where the rows S8 and S9 of CHANNELS are, so the second tap of a double tap on such a row could switch the port off.
+  PORT OFF acts on its press with the source list open too; that press only closed the list.
+- PLANE: the lists of PORT and SELECT stand over the half of the drawing the chosen position is not in, so its dot
+  stays in sight. They covered the middle of the drawing, or all of it. SELECT turns pages of 6 rows.
+- LOGS: the chips of a comparison and the heads of TABLE show what tells the files apart: DUT NAME with RUN NOTE, the
+  note, the servo's id, or the file's name. Runs of one servo all read `SERVO`.
 
 ## 0.24.1-rc7 - 2026-12-25
 

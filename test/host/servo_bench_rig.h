@@ -18,6 +18,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "order_stamp.h"
 #include "ready_judge.h"
 #include "servo_rig.h"
 
@@ -182,6 +183,7 @@ static inline void bench_frames(uint32_t ms)
         supply_screen_set_output(bench.out);
         servo_cmd_t sc;
         while (servo_screen_take(&sc)) {
+            order_unmoved(&sc);
             if (sc.kind == SERVO_CMD_POSITION) {
                 const uint16_t d = sc.value_us > bench.cmd
                                        ? (uint16_t)(sc.value_us - bench.cmd)
@@ -327,6 +329,7 @@ static inline void bench_answer_arm(void)
     }
     servo_cmd_t c;
     while (servo_screen_take(&c)) {
+        order_unmoved(&c);
     }
     ++bench.arms;
     servo_screen_set_armed(true);

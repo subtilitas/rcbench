@@ -59,8 +59,10 @@
 #define PL_GOAL_X   262   /**< the first cell's edge, px                  */
 #define PL_GOAL_W   144   /**< a cell's width, px                         */
 #define PL_GOAL_CP  152   /**< the cells' pitch, px                       */
-#define PL_POP_W    310   /**< a list's column's width, px                */
-#define PL_POP_ROWS 14    /**< rows of a list's page at most, 2 columns   */
+#define PL_POP_W    300   /**< PORT's and SELECT's list's width, px       */
+#define PL_POP_LINES 6    /**< rows of a list's column at most            */
+#define PL_POP_TURN_W 80  /**< PREV's and NEXT's width there, px          */
+#define PL_POP_CLOSE_W 104 /**< CANCEL's, px                              */
 
 _Static_assert(PL_ROWS == (int)PLANE_LIST_PAGE, "the driver reads a page");
 _Static_assert(PL_ROW_H >= UI_TAP_MIN, "a plane's row is a tap target");
@@ -70,6 +72,13 @@ _Static_assert(PL_ROW_Y + (PL_ROWS - 1) * PL_ROW_P + PL_ROW_H
                <= UI_FOOTER_FLOOR, "the rows end over the footer");
 _Static_assert(PL_GOAL_X + (PLANE_CELLS - 1) * PL_GOAL_CP + PL_GOAL_W
                <= UI_PANEL_W - PL_X, "a group's cells end inside the body");
+_Static_assert(2 * PL_POP_TURN_W + PL_POP_CLOSE_W + 16 <= PL_POP_W - 20,
+               "PREV, NEXT and CANCEL fit under a list");
+
+/** @brief pl_servo_row(): NO SERVO, SELECT's first row. */
+#define PL_ROW_NONE (-1)
+/** @brief pl_servo_row(): NEW ID, its second, once the card is read. */
+#define PL_ROW_NEW  (-2)
 
 /** @brief A control that shows. */
 typedef struct {
@@ -104,6 +113,7 @@ typedef struct {
     uint8_t      keys;       /**< a plane_keys_t                          */
     int8_t       target;     /**< the target's row UNPLUG asks about      */
     int16_t      goal;       /**< the cell the keypad is for              */
+    plane_key_t  new_for;    /**< the position NEW ID was tapped for      */
     uint32_t     save_alert;  /**< the band's number of the last save's
                                    refusal, 0 none                      */
     bool         leave_after; /**< the save under way leaves the plane    */
@@ -177,6 +187,15 @@ int pl_pop_count(void);
 /** @brief Rows of a page of it.
  *  @return How many. */
 int pl_pop_rows(void);
+/** @brief The columns of the list that covers the page.
+ *  @return 2 for the ports of a node, else 1 */
+int pl_pop_cols(void);
+/** @brief The rows of a full page of that list.  @return Them */
+int pl_pop_page(void);
+/** @brief What a row of SELECT's list is.
+ *  @param i The row, from 0 over all pages.
+ *  @return The servo in plane_ctl_servos(), PL_ROW_NONE or PL_ROW_NEW. */
+int pl_servo_row(int i);
 /** @brief The rows of SETUP: its label's box by its place, from 0.
  *  @param i From 0.
  *  @return The box, in the body. */
@@ -190,6 +209,9 @@ bool pl_set_servo(const char *id);
 /** @brief Give it a port, 0 for none; a refusal goes to the band.
  *  @param port The port, 0 for none. */
 void pl_set_port(unsigned port);
+/** @brief NEW ID: the next id for the chosen position; a refusal goes to the
+ *         band. */
+void pl_new_id(void);
 /** @brief The next position with no servo, or no port; from the chosen one
  *         on, round once.
  *  @param servo_only Only a missing servo counts.

@@ -1612,6 +1612,9 @@ bool sense_log_cols(log_cols_t *out);
 void tone_link_alerts(void);
 /** @brief Serve the TONE page, the phase tap; from poll_bench(). */
 void tone_link_service(void);
+/** @brief The PROG page left alone while a programmer has a port, by the link
+ *         modules as they stand now (prog_link_hold_by()).  Control task. */
+void prog_hold_look(void);
 void kst_commands(void);
 /** @brief One pass of the KST page's module; control task. */
 void kst_link_service(void);
@@ -1963,6 +1966,9 @@ typedef struct {
      * dropped.
      */
     uint32_t         stops;
+    /** @brief And how many of them an operator pressed, for the words of a
+     *  refusal (cmd_say.h). */
+    uint32_t         pressed;
     /** @brief And how many times it had been told to let go; see s_lets_go. */
     uint32_t         lets_go;
     /** @brief And how many STOP latches their reset had released
@@ -2088,6 +2094,9 @@ extern atomic_uint s_stop_resets;
 /** @brief s_stop_resets as the render task's frame began; the commands it
  *  flushes carry this.  Render task only. */
 extern uint32_t s_render_resets;
+/** @brief The snapshot's pressed STOPs as the render task's frame began; the
+ *  commands it flushes carry this.  Render task only. */
+extern uint32_t s_render_pressed;
 
 /* The supply's switch and set points, from the render side. */
 /**
@@ -2150,6 +2159,14 @@ extern atomic_uint s_arms_taken;
  *         side; control task writes, in kst_port_look() and
  *         prog_start_refused_upd(). */
 extern atomic_bool s_prog_open;
+/**
+ * @brief Whether the port a servo programmer's CONNECT was pressed for is no
+ *        longer SERVO's target: another port or board, or the bench's port on
+ *        another pin (order_target_moved()).  Control task.
+ * @param asked The CONNECT's port.
+ * @return true then: nothing is sent, the caller answers MOVED.
+ */
+bool prog_order_moved(const order_target_t *asked);
 /**
  * @brief A programmer session's start, judged against the updates: claims
  *        the start for the C6 radio update's gate, then refuses it with the
@@ -2526,6 +2543,10 @@ void service_arming(bool link_up);
  * @return true when a disarm was applied
  */
 bool disarm_here(bool link_up);
+/** @brief A drive the drain refused as its target moved, once: the SERVO
+ *         screen shows none then.  Render loop.
+ *  @return true once for each refusal */
+bool drive_moved_take(void);
 /**
  * @brief What the screens asked for, in the order they asked it.
  * @param link_up whether the link to the IOmcu answers

@@ -78,13 +78,17 @@ if(CONFIG_RCNODE_BOARD_ES3C28P AND NOT CONFIG_RCNODE_ROLE_SERVO)
                      node_strip_rmt.c)
 endif()
 
+# This folder and each one below it with a header.
+include("${CMAKE_CURRENT_LIST_DIR}/../../../shared/header_dirs.cmake")
+rcbench_header_dirs(MAIN_DIRS "${CMAKE_CURRENT_LIST_DIR}")
 idf_component_register(SRCS ${SRCS}
-                       INCLUDE_DIRS "."
+                       INCLUDE_DIRS ${MAIN_DIRS}
                        PRIV_REQUIRES ${REQS})
 # The servo outputs' GPIOs of boards 3 and 4 (rsn_pins.h, rsn9_pins.h):
 # headers alone, nothing of shared/outputs is compiled here.
-target_include_directories(${COMPONENT_LIB} PRIVATE
-                           "${CMAKE_CURRENT_LIST_DIR}/../../../shared/outputs/include")
+rcbench_header_dirs(OUTPUTS_DIRS
+                    "${CMAKE_CURRENT_LIST_DIR}/../../../shared/outputs/include")
+target_include_directories(${COMPONENT_LIB} PRIVATE ${OUTPUTS_DIRS})
 # Stricter than ESP-IDF's default.  -Wconversion on every file but
 # node_ble.c and node_srv_bsec.c: NimBLE's os_mbuf.h trips it in an inline
 # function each file that includes it compiles.

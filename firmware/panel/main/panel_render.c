@@ -682,6 +682,7 @@ void knob_apply(const knob_turn_t *turn, bool frame_lost,
  * compares both when it takes an arm; see arm_watch_take_ok().
  */
 uint32_t s_render_resets;
+uint32_t s_render_pressed;
 
 /** @brief The counts an ON, an ARM and a drive are held against, as the
  *         flush before they were asked left them: a hold that completes
@@ -703,6 +704,7 @@ void flush_screen_commands(uint32_t stops_now)
     while (motor_screen_poll_cmd(&mc)) {
         panel_cmd_t pc = { .kind = PANEL_CMD_MOTOR, .motor = mc,
                            .stops = stops_now,
+                           .pressed = s_render_pressed,
                            .lets_go = atomic_load(&s_lets_go),
                            .errors = before.errors,
                            .resets = s_render_resets,
@@ -715,6 +717,7 @@ void flush_screen_commands(uint32_t stops_now)
     while (esc_stick_panel_poll_cmd(&mc)) {
         panel_cmd_t pc = { .kind = PANEL_CMD_MOTOR, .motor = mc,
                            .stops = stops_now,
+                           .pressed = s_render_pressed,
                            .lets_go = atomic_load(&s_lets_go),
                            .errors = before.errors,
                            .resets = s_render_resets,
@@ -737,6 +740,7 @@ void flush_screen_commands(uint32_t stops_now)
                                                       before.seq)) {
         panel_cmd_t pc = { .kind = PANEL_CMD_SERVO, .servo = sv,
                            .stops = stops_now,
+                           .pressed = s_render_pressed,
                            .lets_go = atomic_load(&s_lets_go),
                            .errors = before.errors,
                            .resets = s_render_resets,
@@ -749,6 +753,7 @@ void flush_screen_commands(uint32_t stops_now)
     if (servo_screen_rx_take(&sv)) {
         panel_cmd_t pc = { .kind = PANEL_CMD_SERVO, .servo = sv,
                            .stops = stops_now,
+                           .pressed = s_render_pressed,
                            .lets_go = atomic_load(&s_lets_go),
                            .errors = before.errors,
                            .resets = s_render_resets,
@@ -762,6 +767,7 @@ void flush_screen_commands(uint32_t stops_now)
         panel_cmd_t pc = { .kind = PANEL_CMD_CLEAR,
                            .clear_withdrawn = start_clear_withdrawn(),
                            .stops = stops_now,
+                           .pressed = s_render_pressed,
                            .lets_go = atomic_load(&s_lets_go),
                            .errors = before.errors,
                            .resets = s_render_resets,
@@ -793,6 +799,7 @@ void flush_screen_commands(uint32_t stops_now)
         panel_cmd_t pc = { .kind = PANEL_CMD_CLEAR, .clear_alone = true,
                            .clear_withdrawn = start_clear_withdrawn(),
                            .stops = stops_now,
+                           .pressed = s_render_pressed,
                            .lets_go = atomic_load(&s_lets_go),
                            .errors = before.errors,
                            .resets = s_render_resets,
@@ -807,6 +814,7 @@ void flush_screen_commands(uint32_t stops_now)
         }
         panel_cmd_t pc = { .kind = PANEL_CMD_SUPPLY, .supply = sc,
                            .stops = stops_now,
+                           .pressed = s_render_pressed,
                            .supply_offs = atomic_load(&s_supply_offs),
                            .resets = s_render_resets,
                            .pdmini_edits = before.edits,
@@ -828,6 +836,7 @@ void flush_screen_commands(uint32_t stops_now)
         }
         panel_cmd_t pc = { .kind = PANEL_CMD_PROG5V, .prog5v = p5,
                            .stops = stops_now,
+                           .pressed = s_render_pressed,
                            .prog5v_offs = atomic_load(&s_prog5v_offs),
                            .errors = before.errors,
                            .resets = s_render_resets,

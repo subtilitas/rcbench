@@ -266,7 +266,14 @@ lehnt einen Befehl ab, dessen Zähler sich bewegt hat (`cmd_on_judge()`,
 `cmd_judge()` in `shared/safety/cmd_judge.c`, getestet in
 `test_cmd_judge`), und vergleicht die Zähler eines ARM nach dem letzten
 Leeren der Touch-Queue noch einmal. Die Meldung des Fehlers bleibt stehen,
-und der Bildschirm zeigt SAFE.
+und der Bildschirm zeigt SAFE. Ein ARM oder EIN, das abgelehnt wird, weil
+danach ein gedrückter STOP, dessen Lösen, ein DISARM, ein AUS oder eine
+verlorene Berührung kam, nennt das im Statusband (`cmd_say_arm()`,
+`cmd_say_on()`). Ein Stopp des Prüfstands selbst, wegen einer verlorenen
+Verbindung oder eines abgelehnten ARM-Schreibens, hat eine eigene Meldung, und
+die bleibt stehen.
+Ein Ziel, das sich seit dem Druck geändert hat, hat eigene Worte
+([Ein Auftrag gilt für das Ziel, für das er gedrückt wurde](#ein-auftrag-gilt-für-das-ziel-für-das-er-gedrückt-wurde)).
 
 Der IOmcu schaltet die Versorgung eines Programmierports selbst ein, sobald
 dort eine Sitzung beginnt. Deshalb trägt auch ein Start den Zähler: das
@@ -1038,6 +1045,65 @@ dauert also bis zum ersten Poll danach, und nur dann weiter, wenn dieser
 Poll erneut abgelehnt wird. Auf dem Host getestet in `test_endpoints_link`
 und `test_arming`. Die Control-Task des Panels, die den Zustand liest und
 den Hinweis zeigt, ist nicht in der Coverage-Zahl.
+
+## Ein Auftrag gilt für das Ziel, für das er gedrückt wurde
+
+Was ein Servo oder einen ESC antreibt oder versorgt, wird auf dem Bildschirm
+verlangt und von einer anderen Task des Panels ausgeführt: von der
+Steuer-Task für den Prüfstand, von der Bluetooth-Task für einen Port des
+Servo Moduls. Dazwischen kann sich das Ziel ändern: durch eine
+Einstellungssicherung, die von einer langsamen Karte spät gelesen wird, oder
+einen Port, der an einen anderen Pin gebunden wird. Der Auftrag trägt sein
+Ziel (`shared/base/include/order_target.h`), und die Task, die ihn ausführt,
+vergleicht es mit dem Ziel dieses Augenblicks.
+
+| Auftrag | Ziel genommen | Anderes Ziel bei der Ausführung |
+| --- | --- | --- |
+| ARM von LIVE, SWEEP, RUDDER und das ARM eines Laufs | am Beginn des 2s-Haltens, bei einem Lauf an seinem Start | abgelehnt, SAFE, `ABGELEHNT: SERVOPORT SEIT DEM DRUCK GEÄNDERT. PRÜFE PORT, DRÜCKE DANN NOCH EINMAL` |
+| Eine Position, CENTER, ein Sweep | beim Druck, in einem Lauf das des Laufs | nichts bewegt sich, dieselbe Meldung; ein laufender Sweep bleibt stehen, wo er ist (HOLD), am Prüfstand und am Modul |
+| VERBINDEN von KST und HITEC | bei VERBINDEN | nichts wird versorgt, `Der Port hat sich nach VERBINDEN geändert, nichts startete. Prüfe PORT, verbinde neu.` |
+| VERBINDEN von ESC WIRE und YGE | bei VERBINDEN, der auf der Seite gewählte Port | nichts wird versorgt; YGE meldet dasselbe, ESC WIRE nennt seine Zeile ZIEL |
+| STOP, DISARM, AUSGANG AUS, Loslassen, Anhalten, Abbrechen, VERLASSEN | keines | sofort ausgeführt, nie verglichen |
+
+Verglichen wird:
+
+| Auftrag | Verglichen |
+| --- | --- |
+| Aufträge von SERVO am Prüfstand | der Ausgang: OUTPUTS oder PORT 1 bis 4; bei einem Port auch sein GPIO |
+| Aufträge von SERVO am Servo Modul | der Port S1 bis S9 und das Board des IOmcu im Modul |
+| VERBINDEN von KST und HITEC am Prüfstand | der Port und sein GPIO |
+| VERBINDEN von KST und HITEC am Servo Modul | der Port S1 bis S9; bei KST auch sein Programmierport am Modul |
+| VERBINDEN von ESC WIRE und YGE | der Port des Servo Moduls, oder dass es einer des Prüfstands ist. Der Ausgang des Prüfstands steht mit seiner Nummer im Auftrag; sein GPIO wird nicht verglichen |
+
+Bei OUTPUTS wird kein GPIO verglichen: die Servokanäle können mehrere haben.
+Ein Fehler oder ein AUS einer Versorgung seit dem Druck wird vor einem
+geänderten Port genannt.
+
+Bei unverändertem Ziel wird ein Auftrag in dem Durchlauf ausgeführt, der ihn
+nimmt, ohne Warten und ohne Ablehnung. Ein Board oder Pin, den eine Seite nicht kennt, entscheidet
+nichts.
+
+Solange ein Lauf an einem Port des Servo Moduls ARMED ist, zeigen SERVO und
+der Dial ARMED und bieten DISARM an, gleich welches Ziel gewählt ist. DISARM
+geht an den Prüfstand und, solange ein solcher Lauf oder ein Auftrag dafür
+besteht, auch an das Modul; Anhalten und Loslassen gehen dann an das Modul,
+und auch an den Prüfstand, wenn das Ziel einer seiner Ausgänge ist. Eine
+Position, CENTER oder ein Sweep für einen anderen Ausgang als den Port in
+ARMED bewegt nichts und hält den laufenden Sweep an: `ABGELEHNT: EIN ANDERER
+PORT DES SERVO MODULS IST ARMED. DISARM, DANN HALTE ARM`. Abbrechen und VERLASSEN von KST und HITEC gehen an
+das Board, das die Sitzung hält. Eine Einstellungssicherung wird nicht
+geladen, solange ein Lauf an einem Port des Servo Moduls ARMED ist, wie bei
+einem Prüfstand in ARMED. Das Ziel bleibt, wie es ist, solange eine KST- oder
+HITEC-Sitzung einen Port hält.
+
+Nicht in der Tabelle stehen Aufträge, die ihren Port selbst tragen oder nur
+einen Ausgang haben: das EIN des PD mini, PROG 5V, das ARM von RECEIVER, die
+Anfragen des Bildschirms SERVO NODE. Ein Servo Modul mit demselben Board,
+das an die Stelle eines anderen gebunden wird, wird nicht unterschieden.
+
+Auf dem Host getestet in `test_order_target`, `test_cmd_judge`,
+`test_servo_order_at` und mit den Tasks des Panels selbst in
+`test_panel_arm_order`, `test_panel_prog_order` und `test_panel_snode`.
 
 ## Zwei IOmcus: Prüfstand und Servo Modul
 

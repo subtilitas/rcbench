@@ -796,6 +796,79 @@ TEST_CASE(no_output_stays_on_nobodys_or_behind_servo_after_a_session)
     CHECK_EQ(left_on, 0u);
 }
 
+/**
+ * @brief Every order of what can come during a session SERVO switched on:
+ *        the two words let go one after the other, the output read off and
+ *        on, the screens settled, the module polled.
+ *
+ * While either word stands the output stays SERVO's and no OFF goes out:
+ * an output that is on becomes nobody's in no order, and none ends the
+ * session under the person.
+ *
+ * @param at    the model before the step
+ * @param words bit 0 the programmer's word stands, bit 1 the page's
+ * @param depth steps still to take
+ * @return how many orders were walked
+ */
+static unsigned session_orders(const supply_own_t *at, unsigned words,
+                               unsigned depth)
+{
+    if (depth == 0u || words == 0u) {
+        return 1u;
+    }
+    unsigned n = 0u;
+    for (unsigned op = 0u; op < 6u; ++op) {
+        unsigned left = words;
+        o = *at;
+        switch (op) {
+        case 0u:
+            left &= ~1u;
+            (void)supply_own_hold(&o, SUPPLY_HOLD_HITEC, false);
+            break;
+        case 1u:
+            left &= ~2u;
+            (void)supply_own_hold(&o, SUPPLY_HOLD_PAGE, false);
+            break;
+        case 2u: (void)supply_own_reported(&o, false); break;
+        case 3u: (void)supply_own_reported(&o, true);  break;
+        case 4u: supply_own_settle(&o);                break;
+        default: break;                         /* polled alone */
+        }
+        CHECK(!taken().off);
+        if (left != 0u) {
+            CHECK_EQ(o.owner, SUPPLY_BY_SERVO);
+            CHECK(supply_own_port_held(&o));
+        }
+        const supply_own_t next = o;
+        n += session_orders(&next, left, depth - 1u);
+    }
+    return n;
+}
+
+TEST_CASE(no_order_of_a_sessions_words_and_readings_switches_it_off)
+{
+    on_by(SUPPLY_BY_SERVO);
+    (void)supply_own_hold(&o, SUPPLY_HOLD_HITEC, true);
+    (void)supply_own_hold(&o, SUPPLY_HOLD_PAGE, true);
+    const supply_own_t begun = o;
+    CHECK(session_orders(&begun, 3u, 7u) > 100000u);
+
+    /* The one order asked about: the programmer's word goes first, the page
+     * still holds the port, the output reads off from the power cycle, the
+     * page lets go, and the ON is read last.  Leaving SERVO switches it
+     * off. */
+    o = begun;
+    (void)supply_own_hold(&o, SUPPLY_HOLD_HITEC, false);
+    (void)supply_own_reported(&o, false);
+    CHECK_EQ(o.owner, SUPPLY_BY_SERVO);
+    (void)supply_own_hold(&o, SUPPLY_HOLD_PAGE, false);
+    (void)supply_own_reported(&o, true);
+    CHECK(!taken().off);
+    CHECK_EQ(o.owner, SUPPLY_BY_SERVO);
+    supply_own_left(&o, SUPPLY_BY_SERVO);
+    CHECK(taken().off);
+}
+
 /** @brief The words of a random walk as the walk knows them. */
 typedef struct {
     bool asked;     /**< an ON taken since the last stop, OFF or poll */
@@ -927,6 +1000,7 @@ int main(void)
     RUN(the_offer_ends_with_the_run_it_was_made_for);
     RUN(a_session_counts_until_the_last_word_lets_go);
     RUN(no_output_stays_on_nobodys_or_behind_servo_after_a_session);
+    RUN(no_order_of_a_sessions_words_and_readings_switches_it_off);
     RUN(the_rules_hold_after_any_order_of_events);
     return test_summary("supply_own");
 }

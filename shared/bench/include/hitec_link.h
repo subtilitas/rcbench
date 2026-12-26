@@ -127,6 +127,8 @@ typedef enum {
     HITEC_LINK_START_ARG,      /**< no such port, family, drive or step */
     HITEC_LINK_START_ERROR,    /**< an error since the tap or the hold that
                                     asked the session: nothing starts */
+    HITEC_LINK_START_MOVED,    /**< the port the session was asked for is
+                                    not the target any more: nothing starts */
 } hitec_link_start_t;
 
 /** @brief How a request went. */

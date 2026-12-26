@@ -20,6 +20,7 @@ static uint8_t g_answer;
 static uint32_t g_outcomes;
 static yge_link_outcome_t g_out;
 static bool g_stopped;
+static RIG_MAY_GO_UNUSED bool g_moved; /* the OPEN's port is another one by now */
 static uint32_t g_errors;     /* the panel's errors, counted */
 static uint32_t g_offs;       /* supplies asked off, counted */
 static bool g_armed;
@@ -47,7 +48,8 @@ static RIG_MAY_GO_UNUSED void carry_out(const yge_prog_cmd_t *c)
     }
     switch (c->kind) {
     case YGE_PROG_CMD_OPEN:
-        a = yge_link_open(&g_l, c->port, c->id);
+        a = g_moved ? YGE_LINK_START_MOVED
+                    : yge_link_open(&g_l, c->port, c->id);
         break;
     case YGE_PROG_CMD_ENTER:
         a = yge_link_enter(&g_l, &c->power, c->id);

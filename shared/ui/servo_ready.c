@@ -26,6 +26,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "kst_panel.h"
 #include "link_pages.h"
 #include "prog5v_box.h"
 #include "prog_choice.h"
@@ -41,6 +42,7 @@
 #include "ui_text.h"
 #include "ui_theme.h"
 #include "ui_widgets.h"
+#include "wireless_srv.h"
 
 /* Last: its layout macros have short names (W, H, PAD), which no header
  * included after it may meet. */
@@ -729,6 +731,42 @@ static servo_seq_part_t part_of(const char *why)
 static uint32_t seq_now(void)
 {
     return s.now_ms;
+}
+
+/**
+ * @brief The target as SERVO shows it now, with the node's board while its
+ *        frame is current, and a programming port's GPIO as the bench's feed
+ *        of the KST page names it.
+ * @return The target.
+ */
+static order_target_t shown_now(void)
+{
+    const srv_view_t *v = wireless_srv_view();
+    order_target_t at = servo_order_now(v != NULL && v->fresh ? v->f.board
+                                                              : (uint8_t)0u);
+    const kst_prog_feed_t *f = &kst_panel_model()->f;
+    if (at.port != 0u && f->node == 0u
+        && (f->port_pin_known & (1u << (at.port - 1u))) != 0u) {
+        at.pin = f->port_pin[at.port - 1u];
+    }
+    return at;
+}
+
+void svs_order_follow(void)
+{
+    const bool busy = s.arm_down || s.test_down || svs_start_pending()
+                      || servo_test_running(&s.test)
+                      || servo_limrun_running(&s.lim)
+                      || servo_rauto_running(&s.ra.run);
+    if (busy && !s.order_on) {
+        s.order_at = shown_now();
+    }
+    s.order_on = busy;
+}
+
+order_target_t svs_order_at(void)
+{
+    return s.order_on ? s.order_at : shown_now();
 }
 
 /* Every output the sequence may have switched, off; the bench to SAFE.

@@ -320,10 +320,9 @@ static bool same_box(int xa, int xb, int y0, int w, int h, gfx_color_t bg)
 
 /* A servo's runs, `limit run_000.csv` to `limit run_002.csv`, differ in the
  * number at the end alone, a bench's renamed runs in the one behind the
- * prefix: each chip shows it, on its first line without an
- * `info` cell and in the small line under the servo's name with one, and
- * TABLE's head row shows it where no `info` cell names the servo; in English
- * and German. */
+ * prefix: each chip shows it on its first line and TABLE's head row shows
+ * it, with an `info` cell that names one servo for all of them and without
+ * one; in English and German. */
 TEST_CASE(names_that_differ_at_the_end_stay_apart)
 {
     static const char *const k_info[] = { "", "dut=KST X10&meter=PD mini" };
@@ -333,12 +332,11 @@ TEST_CASE(names_that_differ_at_the_end_stay_apart)
           "LIMIT044_right side.CSV" },
     };
     for (int k = 0; k < 4; ++k) {
-        const int with = k & 1;
         const char *const *const names = k_names[k / 2];
         for (int lang = 0; lang < (int)UI_LANG_COUNT; ++lang) {
             ui_text_set_language((ui_lang_t)lang);
             make_card();
-            limit(g_a, sizeof(g_a), 1000, 2000, 0.050, k_info[with]);
+            limit(g_a, sizeof(g_a), 1000, 2000, 0.050, k_info[k & 1]);
             for (int f = 0; f < 3; ++f) {
                 card_add(names[f], g_a);
             }
@@ -347,22 +345,15 @@ TEST_CASE(names_that_differ_at_the_end_stay_apart)
             REQUIRE(choose(1, names[1]));
             REQUIRE(choose(2, names[2]));
             done();
-            /* The chips are 256px apart: the first line's name from x 54,
-             * the small one from x 10 at y 25. */
+            /* The chips are 256px apart: the first line's name from x 54. */
             const int left = LV_GR_CHIP_CX(0) - 120;
             const int top = LV_GR_CHIP_CY - 22;
-            const int x = left + (with ? 10 : 54);
-            const int y = top + (with ? 25 : 2);
-            const int w = with ? 96 : 146;
-            const int h = with ? 16 : 20;
+            const int x = left + 54, y = top + 2, w = 146, h = 20;
             for (int a = 0; a < 3; ++a) {
                 for (int b = a + 1; b < 3; ++b) {
                     CHECK(!same_box(x + a * 256, x + b * 256, y, w, h,
                                     UI_PANEL));
                 }
-            }
-            if (with) {
-                continue;   /* TABLE's head reads the servo's name */
             }
             tap(LV_TT_TAB_CX(1), LV_TT_TAB_CY);
             draw();

@@ -226,6 +226,7 @@ void panel_frame_loop(void)
          * carry this count, whatever the control task does meanwhile. */
         const uint32_t resets_now = atomic_load(&s_stop_resets);
         s_render_resets = resets_now;
+        s_render_pressed = pressed_now;
         /* Whether this frame found the touch stream broken; an arm is
          * acknowledged only by a frame that did not.  See the end of the
          * frame. */
@@ -451,6 +452,9 @@ void panel_frame_loop(void)
             sensors_rows_set_i228((sens_part_t)atomic_load(&s_sense_i228));
             sensors_rows_set_limits((uint16_t)atomic_load(&s_sense_limits));
             servo_screen_set_position_ms(servo_link_position_ms());
+            if (drive_moved_take()) {
+                servo_screen_drive_refused();
+            }
             if (servo_link_take_sweep_refused()) {
                 servo_screen_sweep_refused();
             }
@@ -834,7 +838,7 @@ void panel_frame_loop(void)
                                                            : DK_LANG_EN,
                 .armed = armed || arm_wanted_now,
                 .motor_armed = motor_armed_now,
-                /* The target's: a node session's ARMED, as the screen. */
+                /* A node session's ARMED too, as the screen. */
                 .servo_armed = panel_snode_armed(servo_armed_now),
                 .fault = faults != 0u,
                 .run_s = (uint16_t)(run_seconds > 0xFFFFu ? 0xFFFFu
@@ -1088,8 +1092,11 @@ void panel_frame_loop(void)
          * the card, by the logger task (panel_sbk.h).  ARMED as the flash
          * save's gate reads it, now: an ARM the router queued this frame,
          * or an arm waiting, refuses a load that arrives in it, which the
-         * ARMED of the frame's start would let through. */
-        panel_sbk_frame(committed, arm_live_or_coming());
+         * ARMED of the frame's start would let through.  A run on a servo
+         * node port counts as ARMED: a file's target would take the screen
+         * off the port that drives. */
+        panel_sbk_frame(committed,
+                        arm_live_or_coming() || panel_snode_watched());
         /* And PLANE's card requests, by the same task (panel_plane.h). */
         panel_plane_frame();
         /* A save the IOmcu's flash failed is asked for again with SAVE, and
