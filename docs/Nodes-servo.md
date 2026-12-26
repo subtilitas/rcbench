@@ -64,7 +64,7 @@ success.
 
 ## The overview
 
-![The servo node with 3 active outputs](img/node-srv-3.png)
+![The servo node with 3 outputs on PASS-THROUGH](img/node-srv-3.png)
 
 | Part | Box | Content |
 | --- | --- | --- |
@@ -85,7 +85,7 @@ bound to its pin, or a programming port of PROG with a function other
 than NONE holds its pin (`S3 PG`, a programming session or the port's
 pulse; a port refused in FLAGS holds none). SOURCE BENCH, every channel's at board 3's start, is not active
 by itself; board 4 starts its free channels in PASS-THROUGH
-([The default source on board 4](#the-default-source-on-board-4). An inactive output has no tile and no trace; the tiles close
+([The default source on board 4](#the-default-source-on-board-4)): as delivered it shows all 9 tiles. An inactive output has no tile and no trace; the tiles close
 up.
 
 The trace is the sense window's mean current, 200 samples. The node reads
