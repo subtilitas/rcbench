@@ -67,7 +67,7 @@ on one unbroken contact resets it once the IOmcu reports everything off;
 the bench stays SAFE. One state machine carries the reset out, host-tested
 on its own and over the wire with an IOmcu that confirms and one that never
 does ([STOP as an emergency stop](docs/Stop.md), `test_arming_owner`, `test_rx_cancel`, `test_stop_latch`,
-`test_stop_hold`, `test_safety_gate`). The RP2350's watchdog resets an
+`test_stop_latch_confirm`, `test_stop_hold`, `test_safety_gate`). The RP2350's watchdog resets an
 IOmcu whose core 0 does not pass its main loop for 500ms: the reset releases
 every pad, the start after it switches a PD mini left on off, and STATUS
 fault bit 7 reports it to the panel, which shows `IOMCU RESTARTED

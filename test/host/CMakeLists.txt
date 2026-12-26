@@ -1101,6 +1101,7 @@ foreach(suite
     start_reason
     stop_hold
     stop_latch
+    stop_latch_confirm
     storage
     storage_swap
     sumd
