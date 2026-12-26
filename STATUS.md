@@ -2320,8 +2320,8 @@ host in `test_yge_port`, `test_yge_port_stop`, `test_yge_port_gate` and `test_yg
 
 74 families, 462 models, from 155 manuals; compiled in from `shared/esc/profiles/*.json` and
 replaced or extended by `/BENCH/ESC/CONF/*.json` on the card at start-up. The reader and the
-registry are tested on the host. Every profile states what its manual says, without beep
-timing. The nine profiles for YGE ESCs name where the stick rests while the menu sounds
+registry are tested on the host. Every profile follows its manual; 2 give beep
+lengths, measured on one FlyDragon Lite 40A. The nine profiles for YGE ESCs name where the stick rests while the menu sounds
 (`scheme.listen`). [Reference](docs/EscProfiles.md).
 
 ### Stick programming
