@@ -6,6 +6,8 @@ history is in git.
 
 ## Unreleased
 
+- KST and HITEC: the reason an UNSAFE refusal gives on the page follows the heartbeat fault at once. It stayed as
+  drawn until something else on the page changed.
 - KST and HITEC on a module name the port in the state line as in the line above it, `GPIO 13 PROG PORT 1`. They
   read `PORT 1` there.
 - LOGS TABLE: a value's difference to file 1 ends 16px before the next file's value. It ended 4px before
