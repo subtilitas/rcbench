@@ -18,6 +18,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "ready_judge.h"
 #include "servo_rig.h"
 
 #include "sense_link.h"
@@ -281,6 +282,9 @@ static inline void bench_frames(uint32_t ms)
         servo_screen_service();
         scr->tick(0.02f);
         bench_drain();
+    }
+    if (ms >= 100u) {
+        ready_judge();          /* no look after each step of a loop */
     }
 }
 

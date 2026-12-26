@@ -567,13 +567,16 @@ void servo_run_tick(float dt_s);
 typedef struct {
     char     text[24];  /**< each voltage in the run's order, "5.0V" or
                              "4.8/6.0/5.0-3.0V" with the brown-out walk
-                             last; the rail as measured, "--" unread,
+                             last; the rail as measured, or NO READING,
                              where the bench switches no supply          */
     bool     switched;  /**< the run sets it; false: as measured         */
     uint16_t first_mv;  /**< the first voltage, mV                       */
     uint16_t top_mv;    /**< the highest, mV                             */
     uint16_t on_mv;     /**< the supply is on at another voltage than
                              the first, mV; 0 for off or the same        */
+    bool     on;        /**< the supply the run switches is on now, at
+                             any voltage                                 */
+    const char *silent; /**< why @c text is no reading; NULL for one     */
 } servo_run_feed_t;
 
 /**

@@ -13,6 +13,8 @@
  * - an_ask_for_the_ports_function_is_named_while_it_waits
  * - a_reason_that_comes_or_goes_repaints
  * - the_ready_cards_port_row_is_red_without_a_pin
+ * - a_session_that_cannot_answer_is_red_on_the_card
+ * - a_supply_that_is_on_says_so_though_it_is_refused
  *
  * SPDX-License-Identifier: MIT
  */
@@ -22,6 +24,8 @@
 #include "servo_ready_int.h"
 #include "band_rig.h"
 #include "prog_page_rig.h"
+#include "ready_judge.h"
+#include "servo_screen.h"
 
 /** @brief The fill of CONNECT, 3px in at its left edge.  @return the pixel */
 static gfx_color_t connect_px(void)
@@ -123,6 +127,16 @@ static void bench(why_t w, bool rail)
                                    || w == WHY_NO_PORT ? 0u : 1u);
 }
 
+/** @brief The READY card beside CONNECT: a red row where CONNECT refuses a
+ *         press and none where it takes one.  @param w the reason */
+static void card_judge(why_t w)
+{
+    servo_screen_show_fn(SERVO_FN_KST);
+    CHECK_EQ(ready_start_why() != NULL, w != WHY_NONE);
+    CHECK_EQ(ready_reds(), w == WHY_NONE ? 0u : 1u);
+    ready_judge();
+}
+
 /* Each reason, on a hold and on a tap: green goes with a press that starts,
  * grey with a reason in the band and nothing sent. */
 TEST_CASE(no_green_connect_whose_first_check_fails)
@@ -141,6 +155,7 @@ TEST_CASE(no_green_connect_whose_first_check_fails)
             CHECK_EQ(connect_px(),
                      w == WHY_NONE ? ui_action_fill(UI_ACTION_AVAILABLE)
                                    : ui_button_off_fill());
+            card_judge((why_t)w);
             ev(cx(r), cy(r), TOUCH_EVENT_DOWN, 1);
             CHECK_EQ(kst_panel_pressed(), w == WHY_NONE);
             if (w != WHY_NONE) {
@@ -220,6 +235,10 @@ TEST_CASE(an_unread_page_greys_connect_without_a_reason)
     const gfx_rect_t r = val(PG_SERVO, 0, 0);
 
     CHECK_EQ(connect_px(), ui_button_off_fill());
+    servo_screen_show_fn(SERVO_FN_KST);
+    CHECK_STR_EQ(ready_start_why(), TR(OUT_PORT_NOT_READ));
+    CHECK_EQ(ready_reds(), 1u);
+    ready_judge();
     ev(cx(r), cy(r), TOUCH_EVENT_DOWN, 1);
     CHECK(!kst_panel_pressed());
     CHECK_STR_EQ(band(), "");
@@ -315,6 +334,74 @@ TEST_CASE(the_ready_cards_port_row_is_red_without_a_pin)
     CHECK(r.why != NULL && strcmp(r.why, said_for(WHY_NO_PIN)) == 0);
 }
 
+/** @brief The card's SERVO row, red with @p why, and START's own word for
+ *         it.  @param why the text @param st the state behind it */
+static void servo_red(const char *why, kst_prog_state_t st)
+{
+    rdy_row_t r;
+
+    CHECK_EQ(kst_prog_state(M), st);
+    CHECK(ready_row(PRR_SERVO, &r));
+    CHECK_EQ(r.st, (uint8_t)RDY_BAD);
+    CHECK_STR_EQ(r.why, why);
+    CHECK_STR_EQ(ready_start_why(), why);
+    CHECK_EQ(ready_reds(), 1u);
+    ready_judge();
+}
+
+/* No link, the page not read yet and an IOmcu without the page: CONNECT is
+ * grey with each, so SERVO is red; on OUTPUTS PORT is red beside it. */
+TEST_CASE(a_session_that_cannot_answer_is_red_on_the_card)
+{
+    fresh();
+    pgr_up(RIG_PIN);
+    follow(true);
+    servo_screen_show_fn(SERVO_FN_KST);
+    servo_red(TR(KP_ST_DOWN), KST_PROG_DOWN);
+    kst_link_came_up(&g_rig.link, LINK_PROTOCOL_MINOR);
+    kst_prog_feed_t f;
+    rig_feed_now(&f);           /* before the first exchange */
+    kst_panel_feed(&f);
+    servo_red(TR(KP_STATE_SYNC), KST_PROG_SYNC);
+    fresh();
+    pgr_up(RIG_PIN);
+    CHECK(rig_link_up((uint16_t)(LINK_MINOR_KST - 1u)));
+    follow(true);
+    servo_screen_show_fn(SERVO_FN_KST);
+    servo_red(TR(KP_ST_NO_PAGE), KST_PROG_NO_PAGE);
+    settings_set(SET_SERVO_TARGET, 0.0f);
+    CHECK_STR_EQ(ready_start_why(), TR(KP_NEED_TARGET_2));
+    CHECK_EQ(ready_reds(), 2u);
+    ready_judge();
+}
+
+/* The PD mini on at 4.00V: red for CONNECT, and it says that it is on; a tap
+ * still switches it off.  On OUTPUTS the row waits on PORT and says so
+ * too. */
+TEST_CASE(a_supply_that_is_on_says_so_though_it_is_refused)
+{
+    rdy_row_t r;
+
+    bench(WHY_LOW_SUPPLY, true);
+    servo_screen_show_fn(SERVO_FN_KST);
+    supply_screen_set_output(true);
+    CHECK(ready_row(PRR_SUPPLY, &r));
+    CHECK_EQ(r.st, (uint8_t)RDY_BAD);
+    CHECK_STR_EQ(r.value, "ON: BELOW 4.8V");
+    CHECK(r.on);
+    CHECK(r.taps_off);
+    ready_judge();
+    settings_set(SET_SERVO_TARGET, 0.0f);
+    servo_screen_set_drive(0u, 0u, false);
+    CHECK(ready_row(PRR_SUPPLY, &r));
+    CHECK_STR_EQ(r.label, "PD MINI");
+    CHECK(strncmp(r.value, "ON", 2u) == 0);
+    CHECK(r.on);
+    supply_screen_set_output(false);
+    CHECK(ready_row(PRR_SUPPLY, &r));
+    CHECK(!r.on);
+}
+
 int main(void)
 {
     RUN(no_green_connect_whose_first_check_fails);
@@ -324,6 +411,8 @@ int main(void)
     RUN(an_ask_for_the_ports_function_is_named_while_it_waits);
     RUN(a_reason_that_comes_or_goes_repaints);
     RUN(the_ready_cards_port_row_is_red_without_a_pin);
+    RUN(a_session_that_cannot_answer_is_red_on_the_card);
+    RUN(a_supply_that_is_on_says_so_though_it_is_refused);
     free(fb);
     return test_summary("kst_connect_grey");
 }

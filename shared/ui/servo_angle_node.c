@@ -342,6 +342,11 @@ const char *angle_node_hold_why(bool hard)
     return angle_node_state(hard, &why) == RDY_BAD ? why : NULL;
 }
 
+bool angle_fixable(const char *why)
+{
+    return why != TR(RA_NODE_STEEP) && why != TR(RA_NODE_UNCAL);
+}
+
 void angle_node_row(rdy_row_t *r, bool hard)
 {
     const char *why = NULL;

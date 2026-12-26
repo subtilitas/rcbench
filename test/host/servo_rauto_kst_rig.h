@@ -11,6 +11,7 @@
 
 #include <math.h>
 
+#include "ready_judge.h"
 #include "kst_panel_rig.h"
 #include "hold_flash.h"
 #include "imu.h"
@@ -520,6 +521,9 @@ static inline void ra_ms(uint32_t ms)
             servo_screen_service();
             ra_drain();
         }
+    }
+    if (ms >= 100u) {
+        ready_judge();          /* no look after each step of a loop */
     }
 }
 

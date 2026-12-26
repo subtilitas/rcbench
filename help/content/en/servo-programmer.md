@@ -29,11 +29,11 @@ Register layout and timing were derived from 1 KST Tool Card #2 and 1 Chaservo s
 ![KST before CONNECT](view:servo-kst)
 ![HITEC's SERIES on the READY card](view:servo-hitec-card-series)
 
-The right card is the READY card, with three rows on KST, four on HITEC, and the rail line:
+The right card is the READY card, with three rows on KST, four on HITEC, and the rail line ([The READY signs](servo.md#the-ready-signs)):
 
 - PORT: the port the session works on. Red with `NO PROG PORT` while the tester drives OUTPUTS. A tap opens the PORT list; while the session holds the port, the list stays shut and the alert band names the lock.
 - SERIES, on HITEC only: D SERIES or CLASSIC, the series the next CONNECT enters. A tap opens the two over the left column; a pick is saved and is the SERVO tab's SERIES too. While the session holds the port the row shows the session's series, and a tap names `Tap LEAVE first: the session keeps its series.` in the alert band.
-- The supply CONNECT switches: PROG 5V on the rbmod carrier, PD MINI where one answers, SUPPLY otherwise. Amber `ON AT CONNECT` while off. A red dot and `ON` while on; a press then switches it off, as OUTPUT OFF does. Without a supply the bench switches: amber `OFF, ON BY HAND`.
+- The supply CONNECT switches: PROG 5V on the rbmod carrier, PD MINI where one answers, SUPPLY otherwise. `ON AT CONNECT` while off, `ON` behind a bolt while on; a press then switches it off, as OUTPUT OFF does. Without a supply the bench switches: `OFF, ON BY HAND`.
 - SERVO: `NOT CONNECTED` before CONNECT, `NOT READ` with the port held, then the servo's type, `V6?` while it is 20k_sel's guess.
 
 A tap on a row that is not met names it in the alert band. The footer's middle slot is the session's WRITE n VALUES from any tab, the same as the session's own button. It is grey before CONNECT and the read, with no value changed and while a page is open; a tap names why. KST has no ARM. OPTIONS opens KST EXPERT MODE's page; it is grey while the session holds the port.

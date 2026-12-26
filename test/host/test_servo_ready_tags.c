@@ -1,6 +1,6 @@
 /**
  * @file test_servo_ready_tags.c
- * @brief The READY rows' tags (servo_ready.c, k_tags): every text that
+ * @brief The READY rows' tags (servo_ready_tag.c, k_tags): every text that
  *        can reach a row's state fits the row's 20 cells after its tag, in
  *        English and in German; the table's tags fit, and it holds only
  *        texts longer than a row; a red row shows the tag and keeps the

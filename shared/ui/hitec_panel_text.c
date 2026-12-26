@@ -993,6 +993,70 @@ bool hpn_switches_supply(void)
            || hitec_prog_rail(p);
 }
 
+/**
+ * @brief Why CONNECT starts nothing, by the READY row it belongs to.  With
+ *        no port state from the IOmcu the choice and the node are looked at
+ *        too: each names a second row.
+ * @param p   the programmer
+ * @param st  its state
+ * @param out receives the reason and its part
+ */
+static void refusal(const hitec_prog_t *p, hitec_prog_state_t st,
+                    prog_session_t *out)
+{
+    switch (st) {
+    case HITEC_PROG_DOWN:
+        out->servo_why = TR(KP_ST_DOWN);
+        break;
+    case HITEC_PROG_NO_PAGE:
+        out->servo_why = TR(HP_NO_PAGE);
+        break;
+    case HITEC_PROG_SYNC:
+        out->servo_why = TR(KP_STATE_SYNC);
+        break;
+    case HITEC_PROG_OTHER:
+        out->servo_why = TR(HP_HELD_OTHER);
+        break;
+    case HITEC_PROG_PWM: {
+        const char *why = hpn_connect_why();
+        const hitec_prog_msg_id_t m = hitec_prog_connect_gate(p);
+        const bool input = why == prog_node_input_why();
+        const bool choice = hpn_node_why() != NULL
+                            || (!hitec_prog_on_port(p) && prog_node_k() == 0u);
+        if (hpn_connect_waits()) {
+            out->port_why = TR(OUT_PORT_NOT_READ);
+        } else if (why == NULL) {
+            break;
+        } else if (!input
+                   && (choice || m == HITEC_PROG_MSG_NO_PIN
+                       || m == HITEC_PROG_MSG_NEED_TARGET)) {
+            out->port_why = !choice && m == HITEC_PROG_MSG_NO_PIN
+                                ? TR(KP_R_NO_PIN) : why;
+        } else if (input || m == HITEC_PROG_MSG_NEED_PD_C
+                   || m == HITEC_PROG_MSG_SUPPLY_CAPS) {
+            out->supply_why = m == HITEC_PROG_MSG_NEED_PD_C && !input
+                                  ? TR(HP_NEED_PD_C) : why;
+        } else {
+            out->servo_why = why;
+        }
+        break;
+    }
+    default:
+        break;
+    }
+    if (out->servo_why != NULL && out->port_why == NULL) {
+        out->port_why = prog_node_k() != 0u        ? hpn_node_why()
+                        : !prog_choice_wanted() ? prog_choice_no_session()
+                                                : NULL;
+    }
+    if (prog_node_k() != 0u && out->port_why != NULL) {
+        out->servo_why = NULL;      /* the node's: one cause, PORT's row */
+    }
+    out->why = out->port_why != NULL     ? out->port_why
+               : out->supply_why != NULL ? out->supply_why
+                                         : out->servo_why;
+}
+
 void hitec_panel_session(prog_session_t *out)
 {
     const hitec_prog_t *p = &hp.prog;
@@ -1010,19 +1074,7 @@ void hitec_panel_session(prog_session_t *out)
         out->mv = hitec_prog_mv(p);
         out->ma = hitec_prog_ma(p);
     }
-    switch (hitec_prog_connect_gate(p)) {
-    case HITEC_PROG_MSG_NO_PIN:
-        out->port_why = TR(KP_R_NO_PIN);
-        break;
-    case HITEC_PROG_MSG_NEED_PD_C:
-        out->supply_why = TR(HP_NEED_PD_C);
-        break;
-    case HITEC_PROG_MSG_NEED_TARGET:
-        out->port_why = prog_node_k() == 0u ? prog_choice_no_session() : NULL;
-        break;
-    default:
-        break;
-    }
+    refusal(p, st, out);
     out->held = hitec_panel_holds_port();
     out->busy = st == HITEC_PROG_OPENING || st == HITEC_PROG_ENTERING
                 || st == HITEC_PROG_READING || st == HITEC_PROG_CLEARING

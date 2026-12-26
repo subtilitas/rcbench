@@ -24,6 +24,7 @@
  * - the_box_shows_the_input_and_refuses_its_on
  * - the_box_takes_its_on_at_15v_and_20v
  * - kst_supply_row_is_red_and_connect_is_refused
+ * - a_5v_that_is_on_says_so_with_the_input_low
  * - rudder_auto_start_is_refused_with_nothing_switched
  * - limit_run_start_is_refused_with_nothing_switched
  * - no_warning_off_the_carrier
@@ -220,6 +221,42 @@ TEST_CASE(kst_supply_row_is_red_and_connect_is_refused)
     CHECK(kst_prog_state(M) != KST_PROG_PWM);
     CHECK(strcmp(band(), WHY_EN) != 0);
     carrier_done();
+}
+
+/* The 5V is on and the input goes low: the row is red and says that it is on,
+ * on every card with the row, in both languages, inside its 20 cells. */
+TEST_CASE(a_5v_that_is_on_says_so_with_the_input_low)
+{
+    static const servo_fn_t k_fn[] = { SERVO_FN_KST, SERVO_FN_LIMRUN,
+                                       SERVO_FN_RAUTO };
+    for (size_t i = 0; i < sizeof(k_fn) / sizeof(k_fn[0]); ++i) {
+        carrier_port(false);
+        go(k_fn[i]);
+        ra_ms(100u);
+        prog5v_box_publish(ST_ON, 21u, PROG5V_HELD_NONE);
+        CHECK(prog5v_box_on());
+        prog5v_box_publish_input(5100u);
+        for (int lang = 0; lang < (int)UI_LANG_COUNT; ++lang) {
+            ui_text_set_language((ui_lang_t)lang);
+            bool seen = false;
+            for (int q = 0; q < ready_count(); ++q) {
+                rdy_row_t r;
+                CHECK(ready_row(q, &r));
+                if (strcmp(r.label, "PROG 5V") != 0) {
+                    continue;
+                }
+                seen = true;
+                CHECK_EQ(r.st, (uint8_t)RDY_BAD);
+                CHECK_STR_EQ(r.value, lang == (int)UI_LANG_DE
+                                          ? "EIN: EINGANG < 15V"
+                                          : "ON: INPUT < 15V");
+                CHECK(r.on);
+            }
+            CHECK(seen);
+        }
+        ui_text_set_language(UI_LANG_EN);
+        carrier_done();
+    }
 }
 
 TEST_CASE(rudder_auto_start_is_refused_with_nothing_switched)
@@ -501,6 +538,7 @@ int main(void)
     RUN(the_box_shows_the_input_and_refuses_its_on);
     RUN(the_box_takes_its_on_at_15v_and_20v);
     RUN(kst_supply_row_is_red_and_connect_is_refused);
+    RUN(a_5v_that_is_on_says_so_with_the_input_low);
     RUN(rudder_auto_start_is_refused_with_nothing_switched);
     RUN(limit_run_start_is_refused_with_nothing_switched);
     RUN(no_warning_off_the_carrier);

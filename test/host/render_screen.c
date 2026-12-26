@@ -1590,7 +1590,9 @@ static void kst_view_steps(const char *view)
     }
     if (carrier) {
         prog_choice_set_far_minor(LINK_MINOR_RBMOD_PORTS);
-        settings_set(SET_SERVO_TARGET, 1.0f);   /* J1-1, as the drive */
+    }
+    if (g_rig.target != 0u) {
+        settings_set(SET_SERVO_TARGET, 1.0f);   /* port 1, as the drive */
     }
     if (g_rig.no_pin) {
         /* The port chosen has no pin: the IOmcu's TARGET reads 0. */

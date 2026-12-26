@@ -915,9 +915,7 @@ static void hitec_view_steps(const char *view)
     g_fixed = carrier;
     /* J1-1 is GPIO 0 on the carrier. */
     g_pin_gp0 = carrier;
-    if (carrier) {
-        settings_set(SET_SERVO_TARGET, 1.0f);   /* J1-1, as the drive */
-    }
+    settings_set(SET_SERVO_TARGET, 1.0f);       /* port 1, as the drive */
     g_hw.pin[CH] = carrier ? 0u : PIN;
     /* MOVE SERVO on the carrier, which hitec_prog_move_gate() refuses: the
      * fixed 5V drawn with the reading the gate asks for, as INA3221 0x40
