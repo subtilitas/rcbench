@@ -15,8 +15,9 @@
 
 #include "endpoints_link.h"
 #include "outputs_node.h"
-#include "panel.h"
 #include "panel_rio.h"
+#include "panel_settings.h"
+#include "panel_time.h"
 #include "rio_bind.h"
 #include "srvn_bus.h"
 

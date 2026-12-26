@@ -29,17 +29,24 @@
 #include "arming.h"
 #include "link_host.h"
 #include "link_pages.h"
+#include "outputs.h"
 #include "panel.h"
+#include "panel_arm.h"
+#include "panel_bench.h"
+#include "panel_link.h"
+#include "panel_rx.h"
+#include "panel_supply.h"
 #include "rx_auto.h"
 #include "rx_cancel.h"
 #include "rx_link.h"
+#include "rx_pass_link.h"
 #include "rx_pass_map.h"
 #include "rxbus_set.h"
 #include "settings.h"
 #include "start_clear.h"
 
 /** @brief The receiver pages' module (4.51).  Control task only. */
-rx_link_t s_rx_link;
+static rx_link_t s_rx_link;
 
 /** @brief The RX_PASS page's module (4.55).  Control task only. */
 static rx_pass_link_t s_rxp_link;

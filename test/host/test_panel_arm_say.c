@@ -10,9 +10,23 @@
 
 #include "greatest.h"
 
+#include "arming.h"
+#include "bench_state.h"
+#include "esp_timer.h"
+#include "freertos/queue.h"
+#include "link_port.h"
+#include "motor_screen.h"
 #include "panel.h"
+#include "panel_arm.h"
+#include "panel_bench.h"
+#include "panel_cmd.h"
+#include "panel_control.h"
+#include "panel_link.h"
+#include "panel_supply.h"
+#include "panel_touch.h"
 #include "servo_node_target.h"
 #include "settings.h"
+#include "telemetry_sim.h"
 #include "ui_text.h"
 
 const link_port_t k_port = { 0 };

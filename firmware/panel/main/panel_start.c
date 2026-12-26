@@ -15,7 +15,7 @@
 
 #include "c6_link.h"
 #include "panel.h"
-#include "panel_main.h"
+#include "panel_boot.h"
 #include "rcbench_version.h"
 #include "start_reason.h"
 

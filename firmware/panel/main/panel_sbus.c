@@ -16,8 +16,15 @@
 #include "link_host.h"
 #include "link_pages.h"
 #include "out_bind.h"
-#include "panel.h"
+#include "outputs.h"
+#include "panel_bench.h"
+#include "panel_link.h"
+#include "panel_outputs.h"
+#include "panel_poll.h"
+#include "panel_sbus.h"
+#include "panel_time.h"
 #include "sbus_link.h"
+#include "servo_link.h"
 #include "settings.h"
 
 /** @brief The page's module (4.52).  Control task only. */

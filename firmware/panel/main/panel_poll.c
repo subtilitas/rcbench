@@ -17,28 +17,65 @@
 #include "freertos/semphr.h"
 
 #include "arming.h"
+#include "bench_loss.h"
+#include "bench_state.h"
 #include "bind_link.h"
 #include "can_twai.h"
+#include "endpoints_link.h"
+#include "hitec_rx_link.h"
 #include "link_bringup.h"
 #include "link_host.h"
 #include "link_pages.h"
+#include "link_update_host.h"
+#include "log_cadence.h"
+#include "log_event.h"
+#include "log_writer.h"
 #include "out_bind.h"
 #include "outputs.h"
 #include "outputs_screen.h"
 #include "outputs_pages.h"
 #include "panel.h"
+#include "panel_arm.h"
+#include "panel_art.h"
+#include "panel_bench.h"
+#include "panel_control.h"
+#include "panel_esc.h"
+#include "panel_hitec.h"
+#include "panel_kst.h"
 #include "panel_la.h"
+#include "panel_limit.h"
+#include "panel_link.h"
+#include "panel_log.h"
+#include "panel_log_run.h"
 #include "panel_node_motor.h"
+#include "panel_outputs.h"
 #include "panel_pnode.h"
+#include "panel_poll.h"
+#include "panel_ports.h"
+#include "panel_rx.h"
+#include "panel_samples.h"
+#include "panel_sbus.h"
+#include "panel_sense.h"
+#include "panel_services.h"
+#include "panel_settings.h"
 #include "panel_srv.h"
+#include "panel_stop.h"
+#include "panel_supply.h"
+#include "panel_supply_ask.h"
+#include "panel_update.h"
+#include "panel_yge.h"
+#include "prog_hold.h"
 #include "prog_link.h"
+#include "prog_supply_link.h"
 #include "sense_link.h"
+#include "servo_link.h"
 #include "servo_node_target.h"
 #include "servo_page.h"
 #include "servo_screen.h"
 #include "servo_source.h"
 #include "settings.h"
 #include "status_poll.h"
+#include "stop_latch.h"
 #include "supply_link.h"
 #include "telemetry_sim.h"
 #include "tone_link.h"
@@ -695,7 +732,7 @@ static bool read_status_counters(void)
     return false;
 }
 
-/** @brief STATUS and the counters read now (panel.h). */
+/** @brief STATUS and the counters read now (panel_poll.h). */
 bool far_end_status_now(void)
 {
     return read_status_counters();
@@ -982,6 +1019,11 @@ bench_throttle_t s_bench_throttle;
 /** @brief The pulse and the angle the render side last handed over
  *         (log_servo_pack()), none until it does. */
 atomic_uint s_servo_log = 0x8000u;
+
+/** @brief The supply's reading at the last sample, for a SERVO run's rows
+ *         (log_rail_t): the run's voltage, current, power, charge and energy
+ *         are the supply's.  Control task only. */
+static log_rail_t s_rail;
 
 /**
  * @brief The servo rail's reading for a SERVO run's row, into s_rail, and

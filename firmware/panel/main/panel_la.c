@@ -30,6 +30,7 @@
 
 #include "arming.h"
 #include "board_ask.h"
+#include "coproc_update_screen.h"
 #include "fm_ops.h"
 #include "iomcu_screen.h"
 #include "la_cfg.h"
@@ -40,6 +41,11 @@
 #include "out_bind.h"
 #include "outputs.h"
 #include "panel.h"
+#include "panel_bench.h"
+#include "panel_cu_images.h"
+#include "panel_files.h"
+#include "panel_link.h"
+#include "panel_update.h"
 #include "storage.h"
 #include "ui_board.h"
 

@@ -16,7 +16,32 @@
 #include "freertos/queue.h"
 
 #include "board.h"
+#include "dial_ctl.h"
+#include "esc_prog.h"
 #include "esc_wire_panel.h"
+#include "hitec_files.h"
+#include "hitec_prog.h"
+#include "hitec_record.h"
+#include "out_bind.h"
+#include "panel.h"
+#include "panel_arm.h"
+#include "panel_card.h"
+#include "panel_cmd.h"
+#include "panel_esc.h"
+#include "panel_esc_card.h"
+#include "panel_hitec.h"
+#include "panel_kst.h"
+#include "panel_log.h"
+#include "panel_render.h"
+#include "panel_supply.h"
+#include "panel_supply_ask.h"
+#include "panel_touch.h"
+#include "panel_yge.h"
+#include "prog5v_box.h"
+#include "servo_take.h"
+#include "servo_test_io.h"
+#include "shot_gate.h"
+#include "supply.h"
 #include "yge_panel.h"
 #include "analyser_pass.h"
 #include "cmd_judge.h"
@@ -37,7 +62,6 @@
 #include "kst_prog.h"
 #include "log_cursors.h"
 #include "motor_screen.h"
-#include "panel.h"
 #include "esc_stick_panel.h"
 #include "screen_dim.h"
 #include "servo_active.h"
@@ -57,6 +81,19 @@ static const char *TAG = "rcbench";  /**< ESP-IDF log tag. */
 /** @brief The stamp of the programmers' starts (cmd_judge.h); render loop
  *         only. */
 static cmd_asked_t s_prog_asked;
+
+/** @brief The ARMs queued, counted before each is queued; with s_arms_taken
+ *         the flash gates count an ARM still in the queue
+ *         (arm_live_or_coming()).  Written by the render loop, read by any
+ *         task that asks a gate; atomic. */
+static atomic_uint s_arms_sent;
+/** @brief ONs of the supply queued; with s_supply_ons_taken the gates count
+ *         an ON still in the queue as live (supply_live_or_coming()).
+ *         Written by the render loop, read by any task that asks a gate;
+ *         atomic. */
+static atomic_uint s_supply_ons_sent;
+/** @brief ENDs of a servo test queued to the logger.  Render loop only. */
+static unsigned    s_test_ends_sent;
 
 void prog_asked_frame(void)
 {

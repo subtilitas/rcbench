@@ -37,7 +37,7 @@
 
 /* ------------------------------------------- the panel around the module */
 
-/* panel.h declares these; the rig has a name of its own in there (s_arm).
+/* panel_touch.h declares these; the rig has a name of its own in there (s_arm).
  * NOLINTBEGIN(misc-use-internal-linkage) */
 atomic_uint s_loss_gen;
 atomic_uint s_pump_notice;

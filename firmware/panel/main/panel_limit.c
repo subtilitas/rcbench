@@ -20,7 +20,12 @@
 
 #include "link_host.h"
 #include "link_pages.h"
+#include "log_event.h"
 #include "panel.h"
+#include "panel_limit.h"
+#include "panel_link.h"
+#include "panel_sense.h"
+#include "panel_supply.h"
 #include "sense_limit_link.h"
 #include "sensors_rows.h"
 #include "settings.h"

@@ -17,8 +17,9 @@
 #include "host/ble_store.h"
 
 #include "flash_gate.h"
-#include "panel.h"
 #include "panel_pair.h"
+#include "panel_render.h"
+#include "panel_services.h"
 
 /** @brief NimBLE's NVS store (store/config); no header declares it. */
 void ble_store_config_init(void);

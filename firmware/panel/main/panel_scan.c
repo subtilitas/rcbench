@@ -21,8 +21,9 @@
 #include "freertos/queue.h"
 #include "freertos/task.h"
 
-#include "panel.h"
+#include "panel_time.h"
 #include "scanner_pane.h"
+#include "settings.h"
 
 /** @brief The console lines' tag. */
 static const char *TAG = "scan";

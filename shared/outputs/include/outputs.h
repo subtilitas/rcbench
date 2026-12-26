@@ -37,12 +37,12 @@
  *   binding on core 0, from its main loop, one pass at a time.
  *   firmware/iomcu/src/iomcu.h names the owner of each state.  The host
  *   suite runs the same code in the test's thread.
- * - The panel runs a bank of its own (`s_out`, firmware/panel/main/panel.h)
- *   and the panel's halves of the link pages (`bind_link.h`,
- *   `servo_link.h`, `sbus_link.h`, `la_xfer.h`) on the control task, the
- *   only task that puts anything on the wire.  The calls from the render
- *   task are listed in servo_link.h and cross over atomics.  The binding
- *   (`out_bind.h`) is read by both.
+ * - The panel runs a bank of its own (`s_out`,
+ *   firmware/panel/main/panel_bench.h) and the panel's halves of the link
+ *   pages (`bind_link.h`, `servo_link.h`, `sbus_link.h`, `la_xfer.h`) on the
+ *   control task, the only task that puts anything on the wire.  The calls
+ *   from the render task are listed in servo_link.h and cross over atomics.
+ *   The binding (`out_bind.h`) is read by both.
  *
  * File-scope state, each held by one caller at a time: `s_trial`
  * (outputs_pages.c), `s_held`, `s_prev`, `s_next_cfg` and `s_next_slots`

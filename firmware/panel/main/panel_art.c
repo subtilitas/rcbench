@@ -21,7 +21,11 @@
 #include "link_host.h"
 #include "link_pages.h"
 #include "outputs.h"
-#include "panel.h"
+#include "panel_art.h"
+#include "panel_bench.h"
+#include "panel_link.h"
+#include "panel_render.h"
+#include "panel_time.h"
 #include "picker_screen.h"
 
 static const char *TAG = "rcbench";  /**< ESP-IDF log tag. */

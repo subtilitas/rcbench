@@ -10,7 +10,19 @@
 
 #include "greatest.h"
 
+#include "arming.h"
+#include "esp_timer.h"
+#include "freertos/queue.h"
+#include "link_port.h"
 #include "panel.h"
+#include "panel_bench.h"
+#include "panel_cmd.h"
+#include "panel_control.h"
+#include "panel_link.h"
+#include "panel_services.h"
+#include "panel_supply.h"
+#include "panel_supply_ask.h"
+#include "panel_touch.h"
 #include "settings.h"
 #include "ui_text.h"
 

@@ -5,13 +5,52 @@
  *
  * SPDX-License-Identifier: MIT
  */
-#include "panel.h"
+#include "arming.h"
+#include "bind_link.h"
+#include "endpoints_link.h"
+#include "esc_link.h"
+#include "freertos/queue.h"
+#include "freertos/semphr.h"
+#include "fw_c6.h"
+#include "hitec_link.h"
+#include "kst_link.h"
+#include "link_host.h"
+#include "log_event.h"
+#include "motor_screen.h"
+#include "outputs.h"
+#include "panel_bench.h"
 #include "panel_ble_sec.h"
+#include "panel_cmd.h"
+#include "panel_control.h"
+#include "panel_esc.h"
+#include "panel_hitec.h"
+#include "panel_kst.h"
+#include "panel_link.h"
+#include "panel_log_run.h"
 #include "panel_node_motor.h"
+#include "panel_outputs.h"
 #include "panel_pair.h"
 #include "panel_pnode.h"
+#include "panel_poll.h"
 #include "panel_rio_prog.h"
+#include "panel_rx.h"
+#include "panel_services.h"
+#include "panel_settings.h"
+#include "panel_snap.h"
 #include "panel_srv.h"
+#include "panel_stop.h"
+#include "panel_supply.h"
+#include "panel_supply_ask.h"
+#include "panel_touch.h"
+#include "panel_yge.h"
+#include "prog_link.h"
+#include "sense_link.h"
+#include "servo_source.h"
+#include "supply.h"
+#include "supply_link.h"
+#include "tone_link.h"
+#include "touch_loss.h"
+#include "yge_link.h"
 
 void apply_prog5v_cmd(const panel_cmd_t *pc) { (void)pc; }
 void apply_supply_cmd(const panel_cmd_t *pc) { (void)pc; }
@@ -44,10 +83,7 @@ bool rx_pass_unconfirmed(void) { return false; }
 arming_t s_arm;
 atomic_uint s_arm_ack;
 uint32_t s_arm_gen;
-uint32_t s_arm_take_drv;
-uint32_t s_arm_take_gen;
 uint16_t s_arm_value;
-arm_watch_t s_arm_watch;
 atomic_uint s_arms_taken;
 bind_read_t s_bind_read;
 atomic_bool s_disarm_request;

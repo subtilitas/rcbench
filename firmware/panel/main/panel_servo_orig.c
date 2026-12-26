@@ -14,7 +14,7 @@
 #include "esp_log.h"
 #include "nvs.h"
 
-#include "panel.h"
+#include "panel_time.h"
 #include "servo_orig_keep.h"
 
 /** @brief The console lines' tag. */
