@@ -6,6 +6,8 @@ history is in git.
 
 ## Unreleased
 
+- PLANE's set-up no longer names the servo on screen as the next one: with no other open the button is grey
+  and reads `ONLY THIS ONE IS OPEN`.
 - PLANE: with ONLY ONE SERVO, or one left in the row, the page before the first servo is about that one:
   `HOLD 2s: CENTER`, its name, its port on a node, and its place in the batch in place of `1 OF 1`.
 - IOMCU: the holds for INSTALL LOGIC ANALYSER and BACK TO NORMAL IMAGE are grey while an ARM is on its way,

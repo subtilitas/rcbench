@@ -264,7 +264,8 @@ The card on the right belongs to the chosen position:
 - PORT lists the target's ports with the position that has each.
 - ANGLES opens the throws of the position's group. A servo that moves no surface
   has a name of up to 23 characters there instead; Ä, Ö, Ü and ß count 2.
-- NEXT stops at a position without a servo or without a port.
+- NEXT stops at a position without a servo or without a port. With the one shown the only one left,
+  the button is grey and reads `ONLY THIS ONE IS OPEN`.
 
 ![The ports of the servo node](img/plane-edit-port.png)
 

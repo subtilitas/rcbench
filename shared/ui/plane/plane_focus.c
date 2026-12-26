@@ -106,6 +106,8 @@ static const char *label_of(const plane_part_t *p, char *buf, size_t n)
         const plane_key_t next = pl_next_open(false);
         return (next == PLANE_K_NONE)
                    ? TR(PL_ALL_SET)
+               : (next == pl_v.chosen)
+                   ? TR(PL_ONLY_THIS)
                    : pl_pos_name(plane_ctl_plane(), next, buf, n);
     }
     case PLANE_C_GOAL:

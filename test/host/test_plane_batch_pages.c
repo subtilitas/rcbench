@@ -444,6 +444,34 @@ TEST_CASE(center_of_one_servo_names_that_servo)
     }
 }
 
+/* The set-up with one position left to fill, and that one shown: the button
+ * offers no other servo. */
+TEST_CASE(the_last_open_servo_is_not_named_as_the_next)
+{
+    plane_key_t keys[PLANE_SHOWN_MAX];
+    pg_place(false);
+    pl_go(PLANE_PAGE_PLANE);
+    const size_t n = plane_list(plane_ctl_plane(), keys);
+    for (size_t i = 0u; i < n; ++i) {
+        plane_ctl_edit()->pos[keys[i]].port = (uint8_t)(1u + i);
+    }
+    plane_ctl_edit()->pos[AIL].port = PLANE_PORT_NONE;
+    EACH_LANGUAGE {
+        char want[96];
+        (void)snprintf(pg_what, sizeof(pg_what), "set-up, lang %d", lang);
+        pl_v.chosen = AIL;
+        pg_draw();
+        CHECK(pg_says(PG_CARD, TR(PL_ONLY_THIS), UI_FONT_BODY, UI_TEXT_FAINT)
+              || pg_says(PG_CARD, TR(PL_ONLY_THIS), UI_FONT_BAND,
+                         UI_TEXT_FAINT));
+        pl_v.chosen = keys[0] == AIL ? keys[1] : keys[0];
+        pg_draw();
+        (void)snprintf(want, sizeof(want), TR(PL_NEXT_OPEN), name_of(AIL));
+        CHECK(pg_says(PG_CARD, want, UI_FONT_BODY, UI_TEXT)
+              || pg_says(PG_CARD, want, UI_FONT_BAND, UI_TEXT));
+    }
+}
+
 /* A row that ended before its last servo says why, until the next hold. */
 TEST_CASE(center_names_the_end_before)
 {
@@ -910,6 +938,7 @@ int main(void)
     RUN(a_run_shows_its_phase_and_its_angle);
     RUN(center_says_what_it_moves);
     RUN(center_of_one_servo_names_that_servo);
+    RUN(the_last_open_servo_is_not_named_as_the_next);
     RUN(center_names_the_end_before);
     RUN(the_first_row_that_holds_back_gives_the_reason);
     RUN(a_pressed_row_is_lit);

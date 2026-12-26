@@ -274,7 +274,8 @@ Die Karte rechts gehört zur gewählten Position:
 - AUSSCHLAG öffnet die Ausschläge der Gruppe. Ein Servo, das kein Ruder bewegt,
   hat dort stattdessen einen Namen von bis zu 23 Zeichen; Ä, Ö, Ü und ß zählen
   2.
-- WEITER hält an einer Position ohne Servo oder ohne Port.
+- WEITER hält an einer Position ohne Servo oder ohne Port. Ist nur noch die gezeigte offen, ist der
+  Knopf grau und sagt `NUR NOCH DIESES IST OFFEN`.
 
 ![Die Ports des Servo Moduls](img/de/plane-edit-port.png)
 
