@@ -462,7 +462,7 @@ jobs:
         run: |
           python3 -m pip install --quiet markdown-it-py==3.0.0
           cp -a docs /tmp/wikicheck
-          python3 tools/wiki_links.py /tmp/wikicheck
+          python3 tools/wiki_links.py --stamp /tmp/wikicheck
           python3 tools/wiki_links.py --verify /tmp/wikicheck
 
       # The screens are rendered by the code the panel runs, so a golden image

@@ -6,6 +6,7 @@ history is in git.
 
 ## Unreleased
 
+- Every wiki page names the version it describes under its title and links to the pages of other versions.
 - The quick start flashes the panel and the IOmcu in the browser, with the [web
   flasher](https://subtilitas.github.io/rcbench/flash/), and has a table of which image goes on which board. The release
   files with `sha256sum` are the way for a computer without Chrome or Edge ([Quick start](docs/FirstRun.md#quick-start)).
