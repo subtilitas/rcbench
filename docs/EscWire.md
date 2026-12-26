@@ -62,7 +62,7 @@ A button shows the pressed colour from press to release. A press on a button rep
 
 ## Connect
 
-The strip identifies the session target, for example `TARGET SLOT 1 GPIO 0`, followed by the supply and SAFE or ARMED. If no target pin is available, the target text uses the warning colour.
+The strip identifies the session target, for example `TARGET GPIO 0 SLOT 1`, on the rbmod carrier `TARGET J2-3 SLOT 1`, followed by the supply and SAFE or ARMED. If no target pin is available, the target text uses the warning colour.
 
 | Row | Range | Default |
 |---|---|---|

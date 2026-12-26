@@ -271,12 +271,17 @@ The card on the right belongs to the chosen position:
 A line under the target names what is not there: a servo node that is not the
 bound one, or a port the bench does not have.
 
+A port reads `S4` on a servo node and `J1-2` on the rbmod carrier. On a board
+whose pins are chosen it reads `P2`: PROG PORT 2, whose GPIO is on
+[OUTPUTS](Screens.md#port-names). The carrier's ports read `P2` too while its version is not
+known. The plane's file always holds the number, `P2`.
+
 An id and a port stand at one position at a time. One that is taken is refused,
 and the band names the position that has it.
 
 A port of the bench that cannot give the pulse has the reason in amber under it, and can be
 chosen all the same: the plane is stored, and a batch refuses to run on that port. On the
-rbmod carrier P1 reads `PWM SLICE IN USE` while J2-4 carries a PWM output, and every
+rbmod carrier J1-1 reads `PWM SLICE IN USE` while J2-4 carries a PWM output, and every
 port `IOMCU TOO OLD` with an IOmcu older than protocol 4.48. On a board wired by hand a
 port reads `PORT WITHOUT A PIN` or `NOT ON SERVO PWM`.
 

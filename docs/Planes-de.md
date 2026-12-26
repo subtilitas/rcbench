@@ -281,12 +281,17 @@ Die Karte rechts gehört zur gewählten Position:
 Eine Zeile unter dem Ziel nennt, was fehlt: ein Servo Modul, das nicht das
 gebundene ist, oder ein Port, den der Prüfstand nicht hat.
 
+Ein Port heißt an einem Servo Modul `S4` und am rbmod-Carrier `J1-2`. An einem
+Board mit wählbaren Pins heißt er `P2`: PROG-PORT 2, sein GPIO steht auf
+[OUTPUTS](Screens-de.md#portnamen). Am Carrier steht ebenfalls `P2`, solange seine Version
+nicht bekannt ist. Die Datei des Modells enthält immer die Nummer, `P2`.
+
 Eine ID und ein Port gehören immer nur zu einer Position. Ist sie oder er
 vergeben, wird die Eingabe abgelehnt, und das Meldeband nennt die Position.
 
 Gibt ein Port des Prüfstands gerade keinen Puls, steht der Grund in Gelb darunter. Er
 lässt sich trotzdem wählen: Das Modell wird gespeichert, und eine Serie läuft auf diesem
-Port nicht. Auf dem rbmod-Carrier steht an P1 `PWM-SLICE BELEGT`, solange J2-4 einen
+Port nicht. Auf dem rbmod-Carrier steht an J1-1 `PWM-SLICE BELEGT`, solange J2-4 einen
 PWM-Ausgang trägt, und mit einem IOmcu älter als Protokoll 4.48 an jedem Port
 `IOMCU ZU ALT`. Auf einem von Hand verdrahteten Board steht an einem Port `PORT OHNE PIN`
 oder `NICHT SERVO PWM`.

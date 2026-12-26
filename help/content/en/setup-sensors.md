@@ -82,6 +82,8 @@ Enabling a fitted part reveals three settings for each of its three channels. A 
 | 0x40 CH1 shunt | OFF, 5.0 to 1000.0mΩ, 0.1mΩ steps | 100.0 | OFF: the channel is not read; 100mΩ reads to 1.64A |
 | 0x40 CH1 limit | OFF, 10 to 32767mA, 10mA steps on the arrows | OFF | the band says when a 50ms window's highest current passes it, and the bench switches to SAFE with the supply output off |
 
+On the rbmod carrier PORT n is J1-n. OUT n is the n-th output bound on [OUTPUTS](outputs.md), not J2-n.
+
 - `+` changes a shunt from OFF to 5.0mΩ; `-` at 5.0mΩ returns to OFF.
 - Tap the shunt value to open its keypad. To change the 100.0mΩ default to 44.4mΩ, enter `4`, `4`, `.`, `4`, then OK; using `-` would require 556 steps. 0 means OFF. Values from 0.1 to 4.9 are refused, leaving the keypad open with `0 or 5.0 to 1000.0mΩ` until the next key.
 - The [SERVO](servo.md#the-servo-rail-s-meter) screen and test use the channel sampled every millisecond. This is the lowest channel with an enabled shunt on a fitted part that watches the tester's target: an output for OUTPUTS, or PORT n for programming port n.

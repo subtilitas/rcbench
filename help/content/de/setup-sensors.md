@@ -82,6 +82,8 @@ Ein als bestückt aktivierter Baustein zeigt für jeden seiner drei Kanäle drei
 | 0x40 CH1 Shunt | AUS, 5,0 bis 1000,0mΩ, Schritte von 0,1mΩ | 100,0 | AUS deaktiviert die Messung. Mit 100mΩ reicht der Messbereich bis 1,64A. |
 | 0x40 CH1 Grenze | AUS, 10 bis 32767mA, Pfeiltasten in Schritten von 10mA | AUS | Überschreitet der Spitzenstrom eines Fensters von 50ms die Grenze, meldet das Band dies. Der Prüfstand schaltet auf SAFE und den Netzteilausgang aus. |
 
+Am rbmod-Carrier ist PORT n J1-n. AUSGANG n ist der n-te auf [OUTPUTS](outputs.md) belegte Ausgang, nicht J2-n.
+
 - `+` schaltet den Shunt von AUS auf 5,0mΩ; `-` bei 5,0mΩ zurück auf AUS.
 - Tippe auf den Shuntwert, um das Tastenfeld zu öffnen. Für 44,4mΩ statt der Vorgabe 100,0mΩ gib `4`, `4`, `.`, `4` und OK ein. Mit `-` wären 556 Schritte nötig. 0 bedeutet AUS. Werte von 0,1 bis 4,9 werden abgelehnt; das Tastenfeld bleibt mit `0 oder 5.0 bis 1000.0mΩ` bis zur nächsten Eingabe offen.
 - [SERVO](servo.md#das-messgerät-der-servoschiene) und der Servotest verwenden den jede Millisekunde gemessenen Kanal. Gewählt wird der niedrigste Kanal mit eingeschaltetem Shunt auf einem bestückten Baustein, der das Testerziel überwacht: ein Ausgang bei OUTPUTS oder PORT n bei Programmierport n.

@@ -3553,6 +3553,7 @@ plug goes into, then by what the port does:
 | Board | Servo outputs | Programming port | Its pulse off |
 | --- | --- | --- | --- |
 | rbmod carrier V1 and V2 | `J2-1,2,4 SERVO PWM` | `J1-1 PROG PORT` | `J1-1 PROG PORT PWM OFF` |
+| rbmod carrier, version not known | `J2-1,2,4 SERVO PWM` | `GPIO 15 PROG PORT 4` | `GPIO 15 PORT 4 PWM OFF` |
 | a module, its pins chosen | `GPIO 2 GPIO 4 SERVO PWM` | `GPIO 13 PROG PORT 1` | `GPIO 13 PORT 1 PWM OFF` |
 | a module, the pin not known | `OUTPUTS` | `PROG PORT 1` | `PROG PORT 1 PWM OFF` |
 
@@ -3561,8 +3562,22 @@ position n on both versions; the GPIO behind it follows the version chosen on
 LAYOUT ([Carrier: V1 or V2](Carrier.md#v1-or-v2)). A line of text takes the
 place alone, `J1-1`, on a module `PORT 1`. A READY card's 20 characters take
 `J1-1 PWM OFF` and `PROG PORT 1 PWM OFF`. The GPIO stands in the drawings of J1
-and J2, on LAYOUT and on OUTPUTS. An IOmcu older than protocol 4.48 numbers the
-carrier's ports otherwise; its ports are named by the position they are on.
+and J2, on LAYOUT and on OUTPUTS.
+
+The version is known once the panel has read it from an IOmcu of link protocol
+4.61 or later. Without it, before the first read and with an older IOmcu, the
+position of a port of J1 is not certain: the panel names the port by the GPIO
+its wire is on, `GPIO 15 PROG PORT 4`, in a line of text `GPIO 15`. The names of
+J2 stay, because both versions have the same J2. The drawings show the version
+LAYOUT shows. When the version is read, the names on the open screen change.
+
+A KST, HITEC, ESC or YGE session on a servo node names the node's port,
+`NODE S3`, in every line. The record of an interrupted HITEC write holds the
+GPIO alone, without saying whether it is the bench's or a node's, so its lines
+name `GPIO 13`; a KST record older than its node line does the same.
+
+PORT n of SENSORS WATCHES is J1-n on the carrier; OUT n there and on MAPPING is
+the n-th bound output, not J2-n.
 
 A node port
 reads `NODE S3` (German `MODUL S3`, 8 characters at most) on the PORT

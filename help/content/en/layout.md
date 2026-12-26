@@ -33,7 +33,7 @@ Under the cards the bottom wall is drawn to scale, 4mm to 23mm behind the glass:
 
 ## V1 or V2
 
-CARRIER says which version of the board this is: V1 is rev 1, V2 is rev 2. The IOmcu keeps it, and V2 stands until you choose V1. `J1-1 PROG PORT` is J1 position 1 on either, in every place that names a port. If a servo on J1 has power and gets no pulse, check this choice first.
+CARRIER says which version of the board this is: V1 is rev 1, V2 is rev 2. The IOmcu keeps it, and V2 stands until you choose V1. `J1-1 PROG PORT` is J1 position 1 on either, in every place that names a port. Until the IOmcu has told its version, a port of J1 is named by its GPIO instead, `GPIO 15 PROG PORT 4`. If a servo on J1 has power and gets no pulse, check this choice first.
 
 1. Put the bench to SAFE and switch the PD mini and PROG 5V off.
 2. Tap V1 or V2. The line beside it reads `WRITING TO THE IOMCU` until the IOmcu has read it back.

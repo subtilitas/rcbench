@@ -3839,6 +3839,7 @@ der Port tut:
 | Platine | Servoausgänge | Programmierport | Sein Puls aus |
 | --- | --- | --- | --- |
 | rbmod-Carrier V1 und V2 | `J2-1,2,4 SERVO PWM` | `J1-1 PROG-PORT` | `J1-1 PROG-PORT PWM AUS` |
+| rbmod-Carrier, Version nicht bekannt | `J2-1,2,4 SERVO PWM` | `GPIO 15 PROG-PORT 4` | `GPIO 15 PORT 4 PWM AUS` |
 | ein Modul mit wählbaren Pins | `GPIO 2 GPIO 4 SERVO PWM` | `GPIO 13 PROG-PORT 1` | `GPIO 13 PORT 1 PWM AUS` |
 | ein Modul, Pin nicht bekannt | `OUTPUTS` | `PROG-PORT 1` | `PROG-PORT 1 PWM AUS` |
 
@@ -3847,9 +3848,24 @@ ist bei beiden Versionen J1 Position n; der GPIO dahinter folgt der Version, die
 auf LAYOUT gewählt ist ([Carrier: V1 oder V2](Carrier-de.md#v1-oder-v2)). Eine
 Textzeile nennt den Platz allein, `J1-1`, an einem Modul `PORT 1`. In die 20
 Zeichen einer Karte BEREIT passen `J1-1 PWM AUS` und `PROG-PORT 1 PWM AUS`. Der
-GPIO steht in den Zeichnungen von J1 und J2, auf LAYOUT und auf OUTPUTS. Ein
-IOmcu vor Protokoll 4.48 nummeriert die Ports des Carriers anders; seine Ports
-heißen nach der Position, an der sie liegen.
+GPIO steht in den Zeichnungen von J1 und J2, auf LAYOUT und auf OUTPUTS.
+
+Die Version ist bekannt, sobald das Panel sie aus einem IOmcu ab Link-Protokoll
+4.61 gelesen hat. Ohne sie, also vor dem ersten Lesen und mit einem älteren
+IOmcu, steht die Position eines Ports von J1 nicht fest: Das Panel nennt den
+Port nach dem GPIO seiner Leitung, `GPIO 15 PROG-PORT 4`, in einer Textzeile
+`GPIO 15`. Die Namen von J2 bleiben, denn J2 ist bei beiden Versionen gleich.
+Die Zeichnungen zeigen die Version, die LAYOUT zeigt. Wird die Version gelesen,
+ändern sich die Namen auf dem offenen Bildschirm.
+
+Eine Sitzung mit KST, HITEC, ESC oder YGE an einem Servo Modul nennt in jeder
+Zeile den Port des Moduls, `MODUL S3`. Der Eintrag eines unterbrochenen
+HITEC-Schreibvorgangs enthält nur den GPIO, nicht, ob er zum Prüfstand oder zu
+einem Modul gehört. Seine Zeilen nennen deshalb `GPIO 13`; ein KST-Eintrag aus
+der Zeit vor der Modulzeile ebenso.
+
+PORT n bei SENSOREN MISST ist am Carrier J1-n; AUSGANG n dort und OUT n bei
+ZUORDNEN ist der n-te belegte Ausgang, nicht J2-n.
 
 Ein Modulport heißt `MODUL S3` (höchstens 8 Zeichen) auf der Taste PORT, in
 der Fußleiste, in der Liste und im Alarmband, und

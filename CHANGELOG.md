@@ -11,11 +11,13 @@ history is in git.
   the position the board prints: PORT's list reads `J2 SERVO OUTPUTS` and `J1-1 PROG PORT` to
   `J1-4 PROG PORT`, the PORT button `J2-1,2 SERVO PWM`, MAPPING and the cells of OUTPUTS `J2-1` to `J2-4`. They
   read `OUTPUTS`, `PROG PORT 1 GPIO 13`, `PROGP01  GPIO 0`, `SERVO PWM GPIO 4 GPIO 5` and `PWM01`. V1 and V2 each
-  name their own pins. A module names the GPIO first, `GPIO 13 PROG PORT 1` and `GPIO 2 SERVO PWM`, and its list
+  name their own pins. Until the IOmcu has told the carrier's version, as with one older than link 4.61, a port of
+  J1 is named by its GPIO, `GPIO 15 PROG PORT 4`. A plane's ports read `J1-1` to `J1-4` there; its file keeps
+  `P1`. A programmer's session on a servo node names `NODE S3` in every line. A module names the GPIO first, `GPIO 13 PROG PORT 1` and `GPIO 2 SERVO PWM`, and its list
   has the pins in it. No pin, no choice and no order changed
   ([Port names](docs/Screens.md#port-names)).
-- The alert after an ESC wire or YGE session whose pin did not come back names the port or slot by its number
-  from 1. It counted from 0.
+- The alert after an ESC wire or YGE session whose pin did not come back names the port, or the slot with its
+  place, `J2-3 SLOT 1`, counted from 1. It counted from 0.
 - A button that cannot work is grey, and a tap on it names the reason: SUPPLY's OUTPUT ON while the PD
   mini does not answer, and CONNECT on KST and HITEC while the port has no pin, a classic servo has no PD
   mini, the bench is ARMED, STOP is latched or the supply's limits stand against it. They were green, and

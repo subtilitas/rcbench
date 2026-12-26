@@ -33,7 +33,7 @@ Unter den Karten steht die untere Wand maßstäblich, 4mm bis 23mm hinter dem Gl
 
 ## V1 oder V2
 
-CARRIER sagt, welche Version der Platine das ist: V1 ist Rev 1, V2 ist Rev 2. Der IOmcu speichert sie, und bis du V1 wählst, gilt V2. `J1-1 PROG-PORT` ist bei beiden J1 Position 1, überall, wo ein Port genannt wird. Hat ein Servo an J1 Spannung und bekommt keinen Puls, prüfe zuerst diese Wahl.
+CARRIER sagt, welche Version der Platine das ist: V1 ist Rev 1, V2 ist Rev 2. Der IOmcu speichert sie, und bis du V1 wählst, gilt V2. `J1-1 PROG-PORT` ist bei beiden J1 Position 1, überall, wo ein Port genannt wird. Solange der IOmcu seine Version nicht genannt hat, heißt ein Port von J1 stattdessen nach seinem GPIO, `GPIO 15 PROG-PORT 4`. Hat ein Servo an J1 Spannung und bekommt keinen Puls, prüfe zuerst diese Wahl.
 
 1. Stelle den Prüfstand auf SAFE und schalte den PD mini und PROG 5V aus.
 2. Tippe auf V1 oder V2. Die Zeile daneben zeigt `WIRD IN DEN IOMCU GESCHRIEBEN`, bis die Version aus dem IOmcu ausgelesen ist.
