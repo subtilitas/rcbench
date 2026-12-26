@@ -209,6 +209,18 @@ failed read in a row (100ms) cancels the touch under way without PRESS,
 TAP or an answer to the question; the finger, read again, starts nothing
 until the glass reads empty.
 
+The glass is the K518's only button: with a silent touch controller nothing
+on the knob switches an ARMED bench SAFE. So the knob goes off with it:
+
+| Touch controller | The K518 |
+| --- | --- |
+| no 5 reads in a row that worked for 500ms | resets it (GPIO10, 60ms) and writes its settings again |
+| still none 200ms after that reset, also at the start | shows `THE TOUCH DOES NOT ANSWER`, counts no detents and sends no EVENT: the panel's loss rule switches an ARMED bench SAFE 1,000ms after the last EVENT ([Safety](#safety)) |
+| still none | resets it every 1,000ms |
+| 5 reads in a row that worked | the knob works again, without a new connection |
+
+![the touch controller does not answer on the K518](img/dial-k518-touch-silent.png)
+
 ### Vibration
 
 The DRV2605 plays its ROM effects for an LRA (library 6) in place of the

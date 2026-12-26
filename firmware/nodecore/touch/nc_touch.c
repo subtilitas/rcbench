@@ -191,6 +191,15 @@ bool nc_touch_start(i2c_master_bus_handle_t bus, const char *tag)
     }
 }
 
+#if defined(NC_TP_RST_LOW_MS) && defined(NC_TP_NO_SLEEP)
+bool nc_touch_again(i2c_master_bus_handle_t bus, const char *tag)
+{
+    nc_touch_reset();
+    return s_dev != NULL ? settings(s_dev, s_timeout_ms)
+                         : nc_touch_start(bus, tag);
+}
+#endif
+
 touch_rd_t nc_touch_poll(uint16_t *x, uint16_t *y)
 {
     const uint8_t reg = TP_REG;

@@ -816,6 +816,90 @@ TEST_CASE(one_missed_read_neither_accepts_nor_splits_a_hold)
     CHECK_EQ(o.hold, 0);
 }
 
+/**
+ * @brief Read every 20ms, as the input task does.
+ * @param w      the watch
+ * @param ok     every read works
+ * @param ms     how long
+ * @param resets added to: the resets it asked for
+ */
+static void watch(dk518_watch_t *w, bool ok, uint32_t ms, int *resets)
+{
+    for (uint32_t t = 0u; t < ms; t += 20u) {
+        *resets += dk518_watch_step(w, ok, s_now);
+        s_now += 20u;
+    }
+}
+
+/* The touch is the knob's only way to SAFE.  A controller that stops
+ * answering is reset after 500ms, is silent 200ms later, is reset every
+ * 1,000ms from there, and comes back by itself. */
+TEST_CASE(a_silent_controller_is_reset_and_switches_the_knob_off)
+{
+    dk518_watch_t w;
+    int resets = 0;
+    s_now = 0xFFFFFE00u;
+    dk518_watch_init(&w, s_now);
+    watch(&w, true, 2000u, &resets);
+    CHECK_EQ(resets, 0);
+    /* 480ms of failures alone are none. */
+    watch(&w, false, 480u, &resets);
+    watch(&w, true, 200u, &resets);
+    CHECK_EQ(resets, 0);
+    watch(&w, false, 500u, &resets);
+    CHECK_EQ(resets, 1);
+    CHECK(!w.silent);
+    /* The reset helped. */
+    watch(&w, true, 200u, &resets);
+    CHECK_EQ(resets, 1);
+    CHECK(!w.silent);
+    /* It does not. */
+    watch(&w, false, 500u + 180u, &resets);
+    CHECK_EQ(resets, 2);
+    CHECK(!w.silent);
+    watch(&w, false, 20u, &resets);
+    CHECK(w.silent);
+    watch(&w, false, 3000u, &resets);
+    CHECK_EQ(resets, 5);
+    CHECK(w.silent);
+    watch(&w, true, 80u, &resets);        /* 4 reads: not yet */
+    CHECK(w.silent);
+    watch(&w, true, 20u, &resets);
+    CHECK(!w.silent);
+    watch(&w, true, 1000u, &resets);
+    CHECK_EQ(resets, 5);
+}
+
+TEST_CASE(a_controller_silent_from_the_start_or_mostly_failing_is_silent)
+{
+    dk518_watch_t w;
+    int resets = 0;
+    s_now = 1000u;
+    dk518_watch_init(&w, s_now);
+    watch(&w, false, 720u, &resets);
+    CHECK_EQ(resets, 1);
+    CHECK(w.silent);
+    /* 4 failed reads and one that works: no hold gets through. */
+    s_now = 1000u;
+    resets = 0;
+    dk518_watch_init(&w, s_now);
+    for (int i = 0; i < 10; ++i) {
+        watch(&w, false, 80u, &resets);
+        watch(&w, true, 20u, &resets);
+    }
+    CHECK(w.silent);
+    /* One failure in ten keeps it. */
+    s_now = 1000u;
+    resets = 0;
+    dk518_watch_init(&w, s_now);
+    for (int i = 0; i < 20; ++i) {
+        watch(&w, false, 20u, &resets);
+        watch(&w, true, 180u, &resets);
+    }
+    CHECK_EQ(resets, 0);
+    CHECK(!w.silent);
+}
+
 /* EMPTY covers the update's question while the offer stands: the key
  * disarms.  A finger already down, or one that comes down while EMPTY
  * shows, answers nothing; once the question shows again, the glass must
@@ -874,6 +958,8 @@ int main(void)
     RUN(a_failed_read_keeps_the_finger_and_five_cancel_it);
     RUN(the_glass_counts_failed_reads_in_a_row);
     RUN(the_glass_lifts_at_the_first_of_two_empty_reads);
+    RUN(a_silent_controller_is_reset_and_switches_the_knob_off);
+    RUN(a_controller_silent_from_the_start_or_mostly_failing_is_silent);
     RUN(one_missed_read_neither_accepts_nor_splits_a_hold);
     return test_summary("dk518_input");
 }

@@ -100,6 +100,8 @@ FACES = {
     "k518-off-ask": "the switch-off's choice, as the K518 draws it",
     "k518-batt-empty": "the cell is empty: BATTERY EMPTY for 3s, then the "
                        "K518 switches itself off",
+    "k518-touch-silent": "the touch controller does not answer: the knob is "
+                         "off, as the K518 draws it",
 }
 
 LANGS = {"en": ".", "de": "de"}

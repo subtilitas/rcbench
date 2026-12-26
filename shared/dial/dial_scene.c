@@ -577,6 +577,26 @@ void dial_scene_build(dial_scene_t *s, const dk_face_t *f,
               UI_C_TEXT, 1, DIAL_B_TEXT);
         return;
     }
+    if (v->touch_silent
+        && (v->upd == DIAL_UPD_NONE || v->upd == DIAL_UPD_ASK)) {
+        /* No touch reaches the knob, an update's question included; an
+         * image on its way needs none. */
+        s->face = DIAL_FACE_TOUCH;
+        s->deco = DIAL_DECO_DASHED;
+        s->has_title = name[0] != '\0';
+        dk_text_copy(s->title, sizeof s->title, name);
+        furniture(s, f, v, true);
+        block(s, 0, dial_text(l, DIAL_TOUCH_SILENT), 104, DIAL_FONT_MID,
+              UI_C_DANGER, 2, DIAL_B_TEXT);
+        block(s, 1, dial_text(l, DIAL_NO_TURN_SENT), 142, DIAL_FONT_SMALL,
+              UI_C_TEXT, 1, DIAL_B_TEXT);
+        if (v->ready) {
+            block(s, 2, dial_text(l, DIAL_BENCH_GOES_SAFE), 160,
+                  DIAL_FONT_SMALL, UI_C_TEXT, 1, DIAL_B_TEXT);
+        }
+        hints(s, dial_text(l, DIAL_TOUCH_RETRY), NULL, UI_C_WARN);
+        return;
+    }
     if (v->upd != DIAL_UPD_NONE) {
         dial_scene_update(s, l, v);
         furniture(s, f, v, true);

@@ -15,6 +15,9 @@ history is in git.
   empty cell shows BATTERY EMPTY for 3s and switches the knob off. OFF in the switch-off's choice puts it into deep
   sleep, and a turn wakes it. The console has `enc`, the encoder's last 32 edges ([The Guition
   K518](docs/Dial.md#the-guition-k518)).
+- The JC3636K518C whose touch controller does not answer resets it after 500ms. While it stays silent the knob counts no
+  detents and sends nothing, so the panel switches an ARMED bench SAFE: the glass is the knob's only way to do that. Its
+  face reads THE TOUCH DOES NOT ANSWER, and it comes back by itself.
 - SETUP > WIRELESS > DIAL shows the linked Dial's model and its cell, read every 5s. The Dial's row on UPDATES offers the
   image of its board, `rcbench-dial-k518-<version>.bin` for the JC3636K518C, whose accept reads TAP THE DIAL TO ACCEPT
   ([The panel](docs/Dial.md#the-panel)).

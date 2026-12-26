@@ -110,6 +110,9 @@ typedef struct {
     bool        touch_press; /**< the press is a still touch on the glass
                                   (the Guition JC3636K518C): the update
                                   and the switch-off's choice say TAP */
+    bool        touch_silent; /**< the touch controller of the Guition
+                                   JC3636K518C does not answer: the knob
+                                   turns and sends nothing */
 } dial_face_view_t;
 
 /** @brief Where a firmware update stands on the Dial. @{ */
@@ -142,6 +145,8 @@ typedef enum {
     DIAL_FACE_ANGLE,       /**< an ANGLE face: its body blocks as
                                 OTHER's */
     DIAL_FACE_EMPTY,       /**< the cell is empty: the Dial switches off */
+    DIAL_FACE_TOUCH,       /**< the touch controller does not answer: the
+                                knob is off */
 } dial_face_id_t;
 
 /** @brief Kinds of body block. @{ */

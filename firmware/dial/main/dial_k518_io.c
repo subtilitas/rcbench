@@ -7,7 +7,8 @@
  * Touch: the CST816S at 0x15 through the node core (nc_touch.h): its reset
  * (GPIO10), its auto sleep off, and one read of the finger and its point,
  * 0 to 359 on each axis.  A read that fails is told from an empty glass
- * (DK518_READ_FAIL).
+ * (DK518_READ_FAIL).  A part that stopped answering is reset and set up
+ * again (dial_k518_touch_again()), when dk518_watch_step() asks for it.
  *
  * Vibration: the DRV2605 at 0x5A drives an LRA (linear resonant actuator)
  * from its ROM library 6, internal trigger.  The probe goes to 0x5A; with
@@ -127,6 +128,11 @@ bool dial_touch_init(void)
     }
     nc_touch_reset();
     return nc_touch_start(s_bus, TAG);
+}
+
+bool dial_k518_touch_again(void)
+{
+    return bus() && nc_touch_again(s_bus, TAG);
 }
 
 dk518_read_t dial_k518_touch(uint16_t *x, uint16_t *y)

@@ -72,6 +72,7 @@ static void view_read(dial_face_view_t *v, char *addr, uint32_t now)
     v->batt_mv = sup.known ? sup.mv : 0u;
     v->usb = sup.usb;
     v->batt_empty = sup.empty;
+    v->touch_silent = dial_input_touch_silent();
     devota_view_t u;
     devota_view(&u);
     v->upd = u.st == BLEOTA_DEV_IDLE ? DIAL_UPD_NONE

@@ -218,6 +218,19 @@ leeres Glas. Das 5. fehlgeschlagene Lesen in Folge (100ms) bricht die
 laufende Berührung ab, ohne PRESS, TAP oder Antwort auf die Frage; der
 Finger, wieder gelesen, startet nichts, bis das Glas leer gelesen wird.
 
+Das Glas ist die einzige Taste des K518: Schweigt der Touch-Controller,
+schaltet nichts am Knopf einen Prüfstand auf ARMED auf SAFE. Also geht der
+Knopf mit ihm aus:
+
+| Touch-Controller | Der K518 |
+| --- | --- |
+| 500ms lang keine 5 gelungenen Lesungen in Folge | setzt ihn zurück (GPIO10, 60ms) und schreibt seine Einstellungen neu |
+| auch 200ms nach diesem Reset keine, ebenso beim Start | zeigt `TOUCH ANTWORTET NICHT`, zählt keine Rastungen und sendet kein EVENT: Die Verlustregel des Panels schaltet einen Prüfstand auf ARMED 1.000ms nach dem letzten EVENT auf SAFE ([Sicherheit](#sicherheit)) |
+| weiter keine | setzt ihn alle 1.000ms zurück |
+| 5 gelungene Lesungen in Folge | der Knopf arbeitet wieder, ohne neue Verbindung |
+
+![der Touch-Controller antwortet nicht auf dem K518](img/de/dial-k518-touch-silent.png)
+
 ### Vibration
 
 Der DRV2605 spielt statt des Summers des M5 seine ROM-Effekte für einen

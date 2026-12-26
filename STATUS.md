@@ -1637,7 +1637,7 @@ number shown in part), and the antialiased ring from a coverage table
 (`test_gfx_ring`, against a reference from the same formula; the Dial's
 six tables generated as const data by `tools/gen_dial_rings.py`, held to
 `gfx_ring_build()` by `test_dial_face`); `tools/render_dial.py --check`
-holds the 60 committed images. The Dial sends no EVENT while it shows LINK
+holds the 62 committed images. The Dial sends no EVENT while it shows LINK
 LOST (`dk_link_lost()`, `test_dialknob_face`). The screen button's gestures
 (`shared/dial/dial_button.c`): PRESS, HOLD, the switch-off's warning at
 5,000ms and its choice OFF / KEEP ON, and the forget at 10,000ms, with no

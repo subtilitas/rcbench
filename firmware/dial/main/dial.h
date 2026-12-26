@@ -187,6 +187,15 @@ bool dial_touch_read(uint8_t *x, uint8_t *y);
  */
 dk518_read_t dial_k518_touch(uint16_t *x, uint16_t *y);
 
+/** @brief Reset the K518's touch controller and write its settings again,
+ *         about 60ms.  @return true when it took them */
+bool dial_k518_touch_again(void);
+
+/** @brief Whether the K518's touch controller does not answer: the knob
+ *         counts no detents and sends no EVENT (dk518_watch_step()).
+ *  @return true while it does not; always false on the M5Stack Dial */
+bool dial_input_touch_silent(void);
+
 /* --- dial_input.c ---------------------------------------------------- */
 
 /** @brief Set up the encoder, the buttons and the mark pin, and start the

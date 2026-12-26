@@ -126,6 +126,7 @@ typedef struct {
     dk518_key_t   key;           /**< the update's confirming key */
     dk518_glass_t glass;         /**< the glass as the reads tell it: a
                                       failed read keeps the last state */
+    dk518_watch_t watch;         /**< whether the controller answers */
 #else
     pcnt_unit_handle_t pcnt;     /**< the encoder's unit */
     int32_t   detent;            /**< the last detent read from PCNT */
@@ -188,6 +189,10 @@ static dial_input_stats_t s_stats;
 static atomic_uint_least32_t s_off;
 /** @brief Whether a detent clicks; the face and console tasks set it. */
 static atomic_bool s_sound = true;
+/** @brief The K518's touch controller does not answer: the knob turns
+ *         nothing and sends no EVENT.  Always false on the M5Stack Dial,
+ *         whose screen button is a pin. */
+static atomic_bool s_touch_silent;
 /** @brief The face task's view of the link: a panel packet came on this
  *         connection, and the last one's arrival, ms.  dk_link_lost() of
  *         them mutes the EVENTs. @{ */
@@ -225,6 +230,11 @@ void dial_input_sound(bool on)
 bool dial_input_sound_on(void)
 {
     return atomic_load(&s_sound);
+}
+
+bool dial_input_touch_silent(void)
+{
+    return atomic_load(&s_touch_silent);
 }
 
 void dial_input_link(bool any, uint32_t last_ms)
@@ -282,12 +292,17 @@ static void gesture_pop(pending_t *out)
 /**
  * @brief Move the counter by detents that turned, with a click and the
  *        link's latency back to 0; while the switch-off's warning or
- *        choice is up, the detents go to the choice instead.
+ *        choice is up, the detents go to the choice instead.  With a
+ *        silent touch controller nothing counts and nothing clicks: the
+ *        knob must not turn what it cannot switch SAFE.
  * @param d   detents
  * @param now the time
  */
 static void turned(int32_t d, uint32_t now)
 {
+    if (atomic_load(&s_touch_silent)) {
+        return;
+    }
     if (atomic_load(&s_sound)) {
         dial_buzz_click();
     }
@@ -357,6 +372,31 @@ static void button_acts(unsigned act, uint32_t now)
 }
 
 #if CONFIG_RCBENCH_DIAL_BOARD_K518
+/** @brief The watch over the touch controller after a read: its reset,
+ *         which takes the task about 60ms, and the knob off while it is
+ *         silent.  @param ok the read worked  @param now the time */
+static void touch_watch(bool ok, uint32_t now)
+{
+    const bool was = s_in.watch.silent;
+    if (dk518_watch_step(&s_in.watch, ok, now)) {
+        if (!was) {
+            ESP_LOGW(TAG, "touch: no answer for %ums, reset",
+                     (unsigned)DK518_WATCH_MS);
+        }
+        (void)dial_k518_touch_again();
+    }
+    if (s_in.watch.silent != was) {
+        atomic_store(&s_touch_silent, !was);
+        if (was) {
+            ESP_LOGI(TAG, "touch: it answers again, the knob works");
+        } else {
+            ESP_LOGE(TAG, "touch: silent, the knob is off and sends "
+                          "nothing; a reset every %ums",
+                     (unsigned)DK518_WATCH_RETRY_MS);
+        }
+    }
+}
+
 /** @brief The touch, read every TOUCH_MS, stepped every DIAL_INPUT_MS as
  *         the still touch: the screen button, the TAP, and the update's
  *         accept.  @param now the time */
@@ -390,6 +430,7 @@ static void screen_button(uint32_t now)
             s_in.tx = dk518_touch_scale(s_in.glass.x);
             s_in.ty = dk518_touch_scale(s_in.glass.y);
         }
+        touch_watch(r != DK518_READ_FAIL, now);
     }
     const unsigned act = dk518_still_step(&s_in.still, s_in.touch_down,
                                           s_in.glass.x, s_in.glass.y,
@@ -576,8 +617,9 @@ static void send_poll(uint32_t now)
     const bool any = atomic_load(&s_link_any);
     const uint32_t heard_ms = (uint32_t)atomic_load(&s_link_ms);
     const bool lost = dk_link_lost(any, heard_ms, now_ms());
-    if (!dial_ble_ready() || lost || dk_evt_encode(&e, pkt) == 0u) {
-        /* No link, or LINK LOST: no EVENT and no keepalive, so the panel's
+    if (!dial_ble_ready() || lost || atomic_load(&s_touch_silent)
+        || dk_evt_encode(&e, pkt) == 0u) {
+        /* No link, LINK LOST or a silent touch controller: no EVENT and no keepalive, so the panel's
          * clock runs out as the Dial's did.  The gesture and the turn go
          * stale; the panel takes the next EVENT, more than 300ms later, as
          * a new reference (DK_STALE_MS). */
@@ -841,6 +883,7 @@ void dial_input_start(void)
     dk518_still_init(&s_in.still);
     dk518_key_init(&s_in.key);
     dk518_glass_init(&s_in.glass);
+    dk518_watch_init(&s_in.watch, now_ms());
     if (!encoder_init()) {
         ESP_LOGE(TAG, "the encoder's interrupts did not start");
     }

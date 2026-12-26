@@ -190,6 +190,47 @@ uint32_t dk518_glass_ms(dk518_glass_t *g, uint32_t now)
     return lift || (g->down && g->ups > 0u) ? g->up_ms : now;
 }
 
+void dk518_watch_init(dk518_watch_t *w, uint32_t now)
+{
+    memset(w, 0, sizeof *w);
+    w->good_ms = now;
+}
+
+bool dk518_watch_step(dk518_watch_t *w, bool ok, uint32_t now)
+{
+    if (!ok) {
+        w->good = 0u;
+    } else if (w->good < DK518_WATCH_GOOD) {
+        ++w->good;
+    }
+    if (w->good == DK518_WATCH_GOOD) {
+        w->good_ms = now;
+        w->reset = false;
+        w->silent = false;
+        return false;
+    }
+    if (ok) {
+        return false;     /* on its way: the next failure decides */
+    }
+    if (!w->reset) {
+        if (now - w->good_ms < DK518_WATCH_MS) {
+            return false;
+        }
+        w->reset = true;
+        w->reset_ms = now;
+        w->again_ms = now;
+        return true;
+    }
+    if (now - w->reset_ms >= DK518_WATCH_WAIT_MS) {
+        w->silent = true;
+    }
+    if (now - w->again_ms < DK518_WATCH_RETRY_MS) {
+        return false;
+    }
+    w->again_ms = now;
+    return true;
+}
+
 void dk518_still_lost(dk518_still_t *s, uint32_t now)
 {
     if (!s->down) {

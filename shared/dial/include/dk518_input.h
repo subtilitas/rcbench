@@ -73,6 +73,17 @@
  * neither ends its hold nor splits it into two presses, and a finger that
  * lifted before 1,000ms never becomes a hold.
  *
+ * The watch over the touch controller (dk518_watch_step()): the glass is
+ * the K518's only button, so with a silent controller nothing on the knob
+ * can switch an ARMED bench SAFE.  A controller answers once 5 reads in a
+ * row worked (DK518_WATCH_GOOD).  After 500ms without that
+ * (DK518_WATCH_MS) the caller resets the part and writes its settings
+ * again.  When it still does not answer 200ms after that reset
+ * (DK518_WATCH_WAIT_MS), or at the start of the firmware after the same
+ * times, it is silent: the caller counts no detents and sends no EVENT, so
+ * the panel's loss rule takes an ARMED bench to SAFE.  The reset repeats
+ * every 1,000ms (DK518_WATCH_RETRY_MS) until the controller answers.
+ *
  * Points are the panel's native 0 to 359; EVENT carries 0 to 239
  * (dk518_touch_scale()).
  *
@@ -107,6 +118,15 @@ extern "C" {
 #define DK518_READ_FAILS 5u
 /** @brief Reads without a finger in a row that lift it. */
 #define DK518_UP_READS 2u
+/** @brief Reads that worked in a row for a controller that answers. */
+#define DK518_WATCH_GOOD 5u
+/** @brief Without them for this long the part is reset, ms. */
+#define DK518_WATCH_MS 500u
+/** @brief Without them this long after the first reset the controller is
+ *         silent, ms: the reset's 60ms and 7 reads. */
+#define DK518_WATCH_WAIT_MS 200u
+/** @brief The next reset of a controller without them, ms. */
+#define DK518_WATCH_RETRY_MS 1000u
 /** @brief The panel's native size, px. */
 #define DK518_TOUCH_SIZE 360u
 
@@ -140,6 +160,17 @@ typedef struct {
                          empty since: a finger read now is still that
                          touch, not a new one */
 } dk518_glass_t;
+
+/** @brief The watch over the touch controller. */
+typedef struct {
+    uint8_t  good;     /**< reads that worked in a row, up to
+                            DK518_WATCH_GOOD */
+    uint32_t good_ms;  /**< the last read that made them DK518_WATCH_GOOD */
+    bool     reset;    /**< the part was reset since */
+    uint32_t reset_ms; /**< the first reset since */
+    uint32_t again_ms; /**< the last reset */
+    bool     silent;   /**< the controller does not answer */
+} dk518_watch_t;
 
 /** @brief The still touch: the button's state and the touch's. */
 typedef struct {
@@ -235,6 +266,22 @@ bool dk518_glass_empty(const dk518_glass_t *g);
  * @return the time for dk518_still_step()
  */
 uint32_t dk518_glass_ms(dk518_glass_t *g, uint32_t now);
+
+/**
+ * @brief Start with a controller taken to answer.
+ * @param w   the watch
+ * @param now the time, ms
+ */
+void dk518_watch_init(dk518_watch_t *w, uint32_t now);
+
+/**
+ * @brief One read of the touch controller.
+ * @param w   the watch; w->silent tells whether the knob is off
+ * @param ok  the read worked
+ * @param now the time, ms
+ * @return true when the caller resets the part now and writes its settings
+ */
+bool dk518_watch_step(dk518_watch_t *w, bool ok, uint32_t now);
 
 /**
  * @brief End the touch under way without an answer: its lift, in the next
