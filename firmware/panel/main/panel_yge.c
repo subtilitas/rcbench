@@ -133,8 +133,11 @@ static bool yge_node_command(const yge_prog_cmd_t *c)
     const bool node = open ? YGE_PROG_IS_NODE(c->port)
                            : panel_rio_prog_esc_routes(true, yge_taken());
     if (open && (node ? (uint8_t)(c->port - YGE_PROG_PORT_NODE) : 0u)
-                    != panel_rio_prog_esc_k(true)) {
-        /* Pressed for another port than the page's pick is now. */
+                    != panel_rio_prog_esc_k(true)
+        && !yge_prog_cmd_late(c, atomic_load(&s_errors_found),
+                              prog_offs_asked())) {
+        /* Pressed for another port than the page's pick is now; an error or
+         * an OFF since the press is named first. */
         s_moved_id = c->id;
         return true;
     }

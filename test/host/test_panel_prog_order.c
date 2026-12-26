@@ -207,7 +207,8 @@ bool panel_rio_prog_routes(bool local)
 {
     return rio_prog_routes((uint8_t)servo_node_target(), false, local);
 }
-void panel_rio_prog_pub(rio_prog_pub_t *out) { memset(out, 0, sizeof *out); }
+static rio_prog_pub_t g_pub;        /* what the node half published */
+void panel_rio_prog_pub(rio_prog_pub_t *out) { *out = g_pub; }
 void panel_rio_prog_esc_pub(rio_esc_pub_t *out)
 {
     memset(out, 0, sizeof *out);
@@ -260,6 +261,7 @@ static void bench(void)
     hitec_commands();
     memset(&g, 0, sizeof g);
     memset(&s_prog_link, 0, sizeof s_prog_link);
+    memset(&g_pub, 0, sizeof g_pub);
     target(1);
 }
 
@@ -404,6 +406,12 @@ TEST_CASE(an_abort_follows_the_session_and_not_the_target)
     hitec_commands();
     CHECK_EQ(g.aborts, 2u);
     CHECK_EQ(g.node_aborts, 0u);
+    /* The port given back: the next one is the node's. */
+    g.held = false;
+    hitec(HITEC_PROG_CMD_ABORT);
+    hitec_commands();
+    CHECK_EQ(g.aborts, 2u);
+    CHECK_EQ(g.node_aborts, 1u);
 }
 
 /* A CONNECT and a STOP in one pass: the module's abort drops it. */
@@ -422,6 +430,32 @@ TEST_CASE(a_stop_ends_a_session_whatever_the_target_is)
     }
 }
 
+/* CONNECT of the ESC wire's page pressed for the bench, or for S@p k. */
+static void esc_open(unsigned k)
+{
+    esc_prog_cmd_t e;
+    memset(&e, 0, sizeof e);
+    e.kind = ESC_PROG_CMD_OPEN;
+    e.id = ++g_id;
+    e.target = k == 0u ? 0u : (uint16_t)(ESC_PROG_TARGET_NODE | k);
+    atomic_store(&s_esc_gate.pass, e.id);
+    put(&g_esc, &e, sizeof e);
+    esc_commands();
+}
+
+/* The same on YGE's page. */
+static void yge_open(unsigned k)
+{
+    yge_prog_cmd_t y;
+    memset(&y, 0, sizeof y);
+    y.kind = YGE_PROG_CMD_OPEN;
+    y.id = ++g_id;
+    y.port = k == 0u ? 0u : (uint8_t)(YGE_PROG_PORT_NODE + k);
+    atomic_store(&s_yge_gate.pass, y.id);
+    put(&g_yge, &y, sizeof y);
+    yge_commands();
+}
+
 TEST_CASE(an_esc_wire_and_a_yge_open_go_to_the_port_picked)
 {
     for (unsigned asked = 0u; asked < 3u; ++asked) {
@@ -429,23 +463,10 @@ TEST_CASE(an_esc_wire_and_a_yge_open_go_to_the_port_picked)
             bench();
             g_esc_k = (uint8_t)now;
             g_yge_k = (uint8_t)now;
-            esc_prog_cmd_t e;
-            memset(&e, 0, sizeof e);
-            e.kind = ESC_PROG_CMD_OPEN;
-            e.id = ++g_id;
-            e.target = asked == 0u ? 0u
-                                   : (uint16_t)(ESC_PROG_TARGET_NODE | asked);
-            atomic_store(&s_esc_gate.pass, e.id);
-            put(&g_esc, &e, sizeof e);
-            esc_commands();
-            yge_prog_cmd_t y;
-            memset(&y, 0, sizeof y);
-            y.kind = YGE_PROG_CMD_OPEN;
-            y.id = ++g_id;
-            y.port = asked == 0u ? 0u : (uint8_t)(YGE_PROG_PORT_NODE + asked);
-            atomic_store(&s_yge_gate.pass, y.id);
-            put(&g_yge, &y, sizeof y);
-            yge_commands();
+            esc_open(asked);
+            const uint32_t e_id = g_id;
+            yge_open(asked);
+            const uint32_t y_id = g_id;
             CHECK_EQ(g.starts, asked == now && now == 0u ? 2u : 0u);
             CHECK_EQ(g.node, asked == now && now != 0u ? 2u : 0u);
             static esc_prog_feed_t ef;
@@ -455,18 +476,80 @@ TEST_CASE(an_esc_wire_and_a_yge_open_go_to_the_port_picked)
             esc_publish(&ef);
             yge_publish(&yf);
             if (asked != now) {
-                CHECK_EQ(ef.answer_id, e.id);
+                CHECK_EQ(ef.answer_id, e_id);
                 CHECK_EQ(ef.answer, ESC_LINK_START_MOVED);
-                CHECK_EQ(yf.answer_id, y.id);
+                CHECK_EQ(yf.answer_id, y_id);
                 CHECK_EQ(yf.answer, YGE_LINK_START_MOVED);
             } else {
-                CHECK(ef.answer_id != e.id
+                CHECK(ef.answer_id != e_id
                       || ef.answer != ESC_LINK_START_MOVED);
-                CHECK(yf.answer_id != y.id
+                CHECK(yf.answer_id != y_id
                       || yf.answer != YGE_LINK_START_MOVED);
             }
         }
     }
+}
+
+/* An error since the press and another port as well: the error is named. */
+TEST_CASE(an_error_is_named_before_a_moved_port)
+{
+    static esc_prog_feed_t ef;
+    static yge_prog_feed_t yf;
+    bench();
+    kst(true);
+    target(2);
+    atomic_store(&s_errors_found, 1u);
+    kst_commands();
+    CHECK_EQ(kst_fed()->answer_id, g_id);
+    CHECK_EQ(kst_fed()->answer, KST_LINK_START_ERROR);
+    target(1);
+    hitec(HITEC_PROG_CMD_OPEN);
+    target(2);
+    hitec_commands();
+    CHECK_EQ(hitec_fed()->answer_id, g_id);
+    CHECK_EQ(hitec_fed()->answer, HITEC_LINK_START_ERROR);
+    g_esc_k = g_yge_k = 2u;
+    esc_open(0u);
+    g_esc_k = 0u;                   /* the bench's page again, for the feed */
+    memset(&ef, 0, sizeof ef);
+    esc_publish(&ef);
+    CHECK_EQ(ef.answer_id, g_id);
+    CHECK_EQ(ef.answer, ESC_LINK_START_ERROR);
+    yge_open(0u);
+    g_yge_k = 0u;
+    memset(&yf, 0, sizeof yf);
+    yge_publish(&yf);
+    CHECK_EQ(yf.answer_id, g_id);
+    CHECK_EQ(yf.answer, YGE_LINK_START_ERROR);
+    CHECK_EQ(g.starts, 0u);
+    CHECK_EQ(g.node, 0u);
+    /* One for a node port goes to the node half, which names it. */
+    esc_open(1u);
+    yge_open(1u);
+    CHECK_EQ(g.node, 2u);
+    atomic_store(&s_errors_found, 0u);
+}
+
+/* The node half answered a CONNECT with the target back on the bench: the
+ * model reads that answer, and not one older than the bench's own. */
+TEST_CASE(the_nodes_answer_reaches_the_model_on_a_bench_target)
+{
+    bench();
+    kst(true);
+    kst_commands();
+    hitec(HITEC_PROG_CMD_OPEN);
+    hitec_commands();
+    g_pub.kst_answer_id = g_pub.ht_answer_id = g_id + 1u;
+    g_pub.kst_answer = (uint8_t)KST_LINK_START_MOVED;
+    g_pub.ht_answer = (uint8_t)HITEC_LINK_START_MOVED;
+    CHECK_EQ(kst_fed()->answer_id, g_id + 1u);
+    CHECK_EQ(kst_fed()->answer, KST_LINK_START_MOVED);
+    CHECK_EQ(hitec_fed()->answer_id, g_id + 1u);
+    CHECK_EQ(hitec_fed()->answer, HITEC_LINK_START_MOVED);
+    g_pub.kst_answer_id = g_pub.ht_answer_id = g_id - 2u;
+    CHECK_EQ(kst_fed()->answer, KST_LINK_START_OK);
+    CHECK_EQ(hitec_fed()->answer, HITEC_LINK_START_OK);
+    g_id += 2u;
 }
 
 int main(void)
@@ -477,5 +560,7 @@ int main(void)
     RUN(an_abort_follows_the_session_and_not_the_target);
     RUN(a_stop_ends_a_session_whatever_the_target_is);
     RUN(an_esc_wire_and_a_yge_open_go_to_the_port_picked);
+    RUN(an_error_is_named_before_a_moved_port);
+    RUN(the_nodes_answer_reaches_the_model_on_a_bench_target);
     return test_summary("panel_prog_order");
 }

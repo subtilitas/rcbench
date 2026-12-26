@@ -228,6 +228,7 @@ TEST_CASE(the_hitec_feed_names_the_node_port)
     rio_prog_hitec_feed(&g_pub, &f);
     CHECK_EQ(f.target, 1u);
     CHECK_EQ(f.port_pin[0], port_ref_node_gpio(4u, 3u));
+    CHECK_EQ(f.node, 3u);
     CHECK(f.rd.held);
     CHECK_EQ(f.answer_id, 1u);
     CHECK_EQ(f.outcomes, g_pub.ht_outcomes);

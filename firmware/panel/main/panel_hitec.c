@@ -153,7 +153,10 @@ __attribute__((noinline)) void hitec_commands(void)
              * and not answered. */
             continue;
         }
-        if (cmd.kind == HITEC_PROG_CMD_OPEN && prog_order_moved(&cmd.at)) {
+        /* An error or an OFF since the press is named before the port. */
+        if (cmd.kind == HITEC_PROG_CMD_OPEN && prog_order_moved(&cmd.at)
+            && !hitec_prog_cmd_late(&cmd, atomic_load(&s_errors_found),
+                                    prog_offs_asked())) {
             s_moved_id = cmd.id;
             continue;
         }

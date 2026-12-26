@@ -1061,6 +1061,24 @@ TEST_CASE(a_connect_whose_port_moved_says_so_and_the_next_one_goes)
     CHECK_EQ(msg(), KST_PROG_MSG_READ);
 }
 
+/* The session's start carries the port the feed names, with its pin where
+ * known. */
+TEST_CASE(a_connect_carries_the_port_it_was_pressed_for)
+{
+    for (uint8_t node = 0u; node <= 3u; node = (uint8_t)(node + 3u)) {
+        on_pd();
+        g_node = node;
+        frames(5);
+        CHECK_EQ(kst_prog_connect(&g_p, CH), KST_PROG_MSG_NONE);
+        settle();
+        CHECK_EQ(msg(), KST_PROG_MSG_READ);
+        CHECK_EQ(g_start_at.node, node);
+        CHECK_EQ(g_start_at.port, node != 0u ? 0u : CH + 1u);
+        CHECK_EQ(g_start_at.pin, hw_pin(NULL, CH));
+    }
+    g_node = 0u;
+}
+
 int main(void)
 {
     RUN(an_error_at_a_leave_after_a_write_still_gives_the_port_back);
@@ -1098,5 +1116,6 @@ int main(void)
     RUN(the_carriers_fixed_supply_cycles_at_connect_and_at_leave);
     RUN(only_a_leave_ended_in_pwm_is_counted);
     RUN(a_connect_whose_port_moved_says_so_and_the_next_one_goes);
+    RUN(a_connect_carries_the_port_it_was_pressed_for);
     return test_summary("kst_prog_cycle");
 }

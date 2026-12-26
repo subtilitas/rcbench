@@ -304,6 +304,10 @@ static inline void files_answer(void)
 
 /** @brief The control task answers an OPEN MOVED: its port is another one. */
 static bool g_moved;
+/** @brief The servo node's port the feed names, 0 the bench. */
+static uint8_t g_node;
+/** @brief The port the last OPEN was pressed for. */
+static order_target_t g_open_at;
 
 static inline void carry_out(const hitec_prog_cmd_t *c)
 {
@@ -311,6 +315,7 @@ static inline void carry_out(const hitec_prog_cmd_t *c)
 
     switch (c->kind) {
     case HITEC_PROG_CMD_OPEN:
+        g_open_at = c->at;
         a = hitec_prog_cmd_late(c, g_errors, g_offs) ? HITEC_LINK_START_ERROR
             : g_moved ? HITEC_LINK_START_MOVED
             : g_armed ? HITEC_LINK_START_BUSY
@@ -374,6 +379,7 @@ static inline void publish(hitec_prog_feed_t *f)
     f->offs = g_offs;
     f->armed = g_armed;
     f->target = g_target;
+    f->node = g_node;
     for (unsigned i = 0; i < LINK_PG_PORTS_MAX; ++i) {
         f->port_pin[i] = HITEC_PROG_NO_PIN;
     }

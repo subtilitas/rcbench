@@ -442,6 +442,22 @@ TEST_CASE(a_connect_whose_port_moved_says_so_and_the_next_one_goes)
     CHECK_EQ(msg(), HITEC_PROG_MSG_READ);
 }
 
+/* The OPEN carries the port the feed names, with its pin where known. */
+TEST_CASE(a_connect_carries_the_port_it_was_pressed_for)
+{
+    for (uint8_t node = 0u; node <= 3u; node = (uint8_t)(node + 3u)) {
+        rig_at(SUPPLY_READY, false);
+        servo_d485();
+        g_node = node;
+        prun(100u);
+        connected();
+        CHECK_EQ(g_open_at.node, node);
+        CHECK_EQ(g_open_at.port, node != 0u ? 0u : CH + 1u);
+        CHECK_EQ(g_open_at.pin, PIN);
+    }
+    g_node = 0u;
+}
+
 int main(void)
 {
     RUN(an_error_or_an_off_after_the_tap_opens_no_port);
@@ -460,5 +476,6 @@ int main(void)
     RUN(a_transaction_that_never_ends_is_ended_and_the_port_stays_held);
     RUN(only_a_leave_ended_in_pwm_is_counted);
     RUN(a_connect_whose_port_moved_says_so_and_the_next_one_goes);
+    RUN(a_connect_carries_the_port_it_was_pressed_for);
     return test_summary("hitec_prog_safe");
 }

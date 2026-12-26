@@ -186,8 +186,11 @@ static bool esc_node_command(const esc_prog_cmd_t *c)
     const bool node = open ? (c->target & ESC_PROG_TARGET_NODE) != 0u
                            : panel_rio_prog_esc_routes(false, esc_taken());
     if (open && (node ? (uint8_t)(c->target & 0xFFu) : 0u)
-                    != panel_rio_prog_esc_k(false)) {
-        /* Pressed for another port than the page's pick is now. */
+                    != panel_rio_prog_esc_k(false)
+        && !esc_prog_cmd_late(c, atomic_load(&s_errors_found),
+                              prog_offs_asked())) {
+        /* Pressed for another port than the page's pick is now; an error or
+         * an OFF since the press is named first. */
         s_moved_id = c->id;
         return true;
     }

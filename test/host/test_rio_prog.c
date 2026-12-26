@@ -875,8 +875,14 @@ TEST_CASE(a_session_pressed_for_another_node_port_powers_nothing)
         CHECK(!g_supply.on);
         CHECK(!g_pub.held);
     }
+    /* S3 now on another programming port of the node. */
     c.id = 3u;
     c.at = order_target(g_in.k, 0u);
+    c.req.port = 2u;
+    rio_prog_kst_cmd(&g_rp, &g_r, &g_in, &c);
+    CHECK_EQ(g_rp.kst_answer, KST_LINK_START_MOVED);
+    c.req.port = 0u;
+    c.id = 4u;
     rio_prog_kst_cmd(&g_rp, &g_r, &g_in, &c);
     CHECK_EQ(g_rp.kst_answer, KST_LINK_START_OK);
     CHECK_EQ(outcome().kind, KST_LINK_OUT_DONE);

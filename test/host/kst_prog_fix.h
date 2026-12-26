@@ -66,6 +66,7 @@ static kst_link_start_t g_answer;
 static bool g_stopped;
 static uint32_t g_errors;     /* the panel's errors, counted */
 static bool g_moved;          /* CONNECT's port is another one by now */
+static order_target_t g_start_at; /* the port the last START was pressed for */
 static uint32_t g_offs;       /* supplies asked off, counted */
 static bool g_armed;           /* the feed's armed                  */
 static bool g_deaf;            /* the screen's task hands no command over */
@@ -364,6 +365,7 @@ static inline void frame(void)
                 continue;
             }
             g_starts++;
+            g_start_at = cmd.req.session ? cmd.at : g_start_at;
             g_answer = kst_prog_cmd_late(&cmd, g_errors, g_offs)
                            ? KST_LINK_START_ERROR
                        : g_moved ? KST_LINK_START_MOVED

@@ -485,6 +485,9 @@ UI_TEXT(NMOT_MOVED, 94,
 UI_TEXT(ORDER_MOVED, 94,
     "REFUSED: THE SERVO PORT CHANGED SINCE THE PRESS. CHECK PORT, THEN PRESS AGAIN",
     "ABGELEHNT: SERVOPORT SEIT DEM DRUCK GEÄNDERT. PRÜFE PORT, DRÜCKE DANN NOCH EINMAL")
+UI_TEXT(ORDER_OTHER_PORT, 94,
+    "REFUSED: ANOTHER PORT OF THE SERVO NODE IS ARMED. DISARM, THEN ARM THIS PORT",
+    "ABGELEHNT: EIN ANDERER PORT DES SERVO MODULS IST ARMED. DISARM, DANN DIESEN ARMEN")
 UI_TEXT(NMOT_POLES, 94,
     "NO ARM YET: THE SERVO NODE HAS NOT TAKEN THE MOTOR'S POLE COUNT. WAIT, HOLD ARM AGAIN",
     "NOCH KEIN ARM: SERVO MODUL HAT DIE POLZAHL NICHT ÜBERNOMMEN. WARTE, DANN HALTE ARM")
@@ -11978,6 +11981,9 @@ UI_TEXT(PROG_ST_ERROR, 100,
 UI_TEXT(PROG_ST_OFF, 100,
     "The supply was switched off after CONNECT and stays off. Connect again.",
     "Versorgung nach VERBINDEN ausgeschaltet, sie bleibt aus. Verbinde noch einmal.")
+UI_TEXT(EW_MSG_MOVED, 100,
+    "The target changed after CONNECT, nothing started. Check TARGET, then connect again.",
+    "Das Ziel hat sich nach VERBINDEN geändert, nichts startete. Prüfe ZIEL, verbinde neu.")
 UI_TEXT(PROG_ST_MOVED, 100,
     "The port changed after CONNECT, nothing started. Check PORT, then connect again.",
     "Der Port hat sich nach VERBINDEN geändert, nichts startete. Prüfe PORT, verbinde neu.")

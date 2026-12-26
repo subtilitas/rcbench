@@ -3,8 +3,8 @@
  * @brief The link modules' services, one page of the IOmcu each: the current
  *        monitors (SENSE and SERVO_SENSE), the phase tap (TONE) and the
  *        programming ports (PROG); and what the programmers' modules (KST in
- *        panel_kst.c, HITEC in panel_hitec.c, ESC wire and YGE) share.  Each runs from the poll (panel_poll.c), on the control
- *        task.
+ *        panel_kst.c, HITEC in panel_hitec.c, ESC wire and YGE) share.  Each
+ *        runs from the poll (panel_poll.c), on the control task.
  *
  * SPDX-License-Identifier: MIT
  */
