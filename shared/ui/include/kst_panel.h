@@ -669,7 +669,7 @@ ui_text_id_t kst_panel_port_text(void);
 const char *kst_panel_label(int page, int row, int col);
 /**
  * @brief Line @p i of the SERVO tab's head, beside CONNECT: 0 the port
- *        and its GPIO (`PROG PORT 1 GPIO 13`, `NO PROG PORT SET` while
+ *        and its GPIO (`GPIO 13 PROG PORT 1`, `NO PROG PORT SET` while
  *        none is bound), 1 the supply CONNECT sets (`PD MINI  5.0V
  *        1000mA`, `5V FIXED` on the carrier, `SUPPLY AS IT IS` where the
  *        operator powers the servo).

@@ -153,9 +153,9 @@ SERVO-Funktionsbildschirms. Der Bildschirm steht in
 - Die linke Karte hält die Moduszeile, die Ausgangszeile, UNTERES ENDE
   und OBERES ENDE und die Zustandszeilen. Die Moduszeile lautet `SUCHEN +
   PROGRAMMIEREN, SERVOPULSE 1000-2000` oder `NUR SUCHE`. Die Ausgangszeile
-  nennt, was der Lauf treibt und liest: `AUSGANG PROG-PORT 1 GPIO 13,
+  nennt, was der Lauf treibt und liest: `AUSGANG GPIO 13 PROG-PORT 1,
   STROM INA3221 0x41 CH2`, oder an den Ausgängen des Prüfstands `AUSGANG
-  SERVO PWM GPIO 2, STROM INA3221 0x40 CH1`. Der Kanal ist der, der in
+  GPIO 2 SERVO PWM, STROM INA3221 0x40 CH1`. Der Kanal ist der, der in
   SETUP > SENSORS das Ziel des Testers überwacht, der niedrigste mit Shunt
   auf einem bestückten Baustein; `STROM INA3221`, solange keiner es tut.
 - UNTERES ENDE und OBERES ENDE, je 295 x 96px: das Ende, das der letzte
@@ -266,7 +266,7 @@ Tippen auf die Zeile nennen den ganzen Text
 | ARM | `ZUERST ARM` | der Text | der Prüfstand ist SAFE. Ein Pfeil: `START SCHALTET ARMED` |
 | ARM | `BERICHT WIRD NOCH GESCHRIEBEN` | `SCHREIBT BERICHT` | ein automatischer Test oder ein Endlagenlauf läuft, oder sein Bericht geht noch auf die Karte |
 | PORT | `KEIN SERVO-PWM-PIN`, `PINS NICHT AUSGELESEN` | der Text, `NICHT AUSGELESEN` | PORT auf den Ausgängen des Prüfstands, ohne einen SERVO PWM zugeordneten Ausgang oder mit noch nicht ausgelesener Zuordnung: die Worte der Taste PORT. Vor dem Messgerät genannt: auf dem rbmod-Carrier überwacht ein Kanal eine Schiene, und die Ausgänge liegen erst auf einer Schiene, wenn einer zugeordnet ist ([Carrier: Der Strommonitor](Carrier-de.md#der-strommonitor)) |
-| PORT | `PROGP01 TEILT PWM-SLICE 0 MIT PWM04 (GPIO 1)` | `PWM-SLICE BELEGT` | PORT auf PROGP01 des rbmod-Carriers, solange PWM04 einen PWM-Ausgang trägt: der IOmcu nimmt an diesem Port kein SERVO PWM an. ARM auf LIVE wird mit demselben Text abgelehnt |
+| PORT | `J1-1 TEILT PWM-SLICE 0 MIT J2-4 (GPIO 1)` | `PWM-SLICE BELEGT` | PORT auf J1-1 des rbmod-Carriers, solange J2-4 einen PWM-Ausgang trägt: der IOmcu nimmt an diesem Port kein SERVO PWM an. ARM auf LIVE wird mit demselben Text abgelehnt |
 | PORT | `PROG-PORT 1 HAT KEINEN PIN: AUF OUTPUTS EINEN SETZEN`, `PROG-PORT 1 STEHT NICHT AUF SERVO PWM: SIEHE OUTPUTS`, `PROG-PORT 1: DER IOMCU LEHNT SERVO PWM DARAUF AB` | `PORT OHNE PIN`, `NICHT SERVO PWM`, `VOM IOMCU ABGELEHNT` | der Port, wie ihn die PROG-Page des IOmcu zeigt: kein Pin oder eine andere Funktion auf einem von Hand verdrahteten Board; auf dem Carrier ein SERVO PWM, das der IOmcu nicht annahm. Nicht, solange eine Änderung des Ports auf ihre Antwort wartet |
 | MESSGERÄT | `SERVOSTROMMESSER (INA3221) NICHT EINGERICHTET` | `NICHT EINGERICHTET` | kein Kanal eines bestückten INA3221 überwacht in SETUP > SENSORS das Ziel des Testers, an einem IOmcu älter als 4.25 überwacht CH2 oder CH3 es, ein IOmcu älter als Protokoll 4.11, oder eine SENSE-Page, die die Einrichtung nicht hält |
 | MESSGERÄT | `INA3221 NICHT ERREICHBAR` | `NICHT ERREICHBAR` | kein Link, das Bauteil antwortet nicht, oder sein Reset-Zähler hat sich geändert |
@@ -969,7 +969,7 @@ Ergebnis:        BESTANDEN
 Prüfling:        SERVO
 Firmware:        rcbench 0.24.1-rc7
 Modus:           Suche, dann LEFT ANGLE und RIGHT ANGLE programmiert
-Ausgang:         PROG-PORT 1 GPIO 13, 50Hz
+Ausgang:         GPIO 13 PROG-PORT 1, 50Hz
 Pulsbereich:     Mitte 1500us, 1000-2000us
 Gesucht:         von 1500us bis 1000us und 2000us
 Strom:           INA3221 0x40 CH1, Fenster zu 50ms, Shunt 100.0mΩ
@@ -2393,7 +2393,7 @@ authentifiziert (`SECURITY.md`, die Bluetooth-IMU und das Winkelmodul).
   20 Zellen, auf Englisch und Deutsch. Am Port eines Servo Moduls lässt die
   Kurzform den Namen des Ports weg: `MODUL NICHT SAFE` für `MODUL S1: DAS
   SERVO MODUL IST NICHT SAFE`. Die Portzeile ist die der Taste PORT in 20
-  Zellen: `PORT 1 GPIO 13 PWM AUS` steht als `PROG-PORT 1 PWM AUS`, und
+  Zellen: `GPIO 13 PORT 1 PWM AUS` steht als `PROG-PORT 1 PWM AUS`, und
   Ausgänge mit SERVO PWM nennen die Pins, die passen, und die Zahl der
   übrigen. Die Zeile der Versorgung zeigt wie
   beim Endlagenlauf: PD MINI `EIN 5.0V 2.00A` mit SET A von SUPPLY, wo ein PD

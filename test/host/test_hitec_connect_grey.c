@@ -287,7 +287,7 @@ TEST_CASE(a_classic_servo_without_a_pd_mini_is_promised_no_voltage)
     CHECK(strstr(hitec_panel_note(0), "mA") != NULL);
     bench(WHY_NO_PD, (uint8_t)HITEC_CLASSIC);
     CHECK_STR_EQ(hitec_panel_port_line(1), TR(HP_SUPPLY_KEPT));
-    snprintf(want, sizeof(want), TR(KP_STATE_PWM_AS_IS), 1u);
+    snprintf(want, sizeof(want), TR(KP_STATE_PWM_AS_IS), "PORT 1");
     CHECK_STR_EQ(hitec_panel_note(0), want);
 }
 

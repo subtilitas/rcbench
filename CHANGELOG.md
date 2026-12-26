@@ -6,6 +6,19 @@ history is in git.
 
 ## Unreleased
 
+- A port carries the name of the connector its plug goes into, the same on SERVO, KST, HITEC, ESC, RECEIVER,
+  OUTPUTS, LAYOUT, the READY cards, the footer and the alerts. On the rbmod carrier that is the connector and
+  the position the board prints: PORT's list reads `J2 SERVO OUTPUTS` and `J1-1 PROG PORT` to
+  `J1-4 PROG PORT`, the PORT button `J2-1,2 SERVO PWM`, MAPPING and the cells of OUTPUTS `J2-1` to `J2-4`. They
+  read `OUTPUTS`, `PROG PORT 1 GPIO 13`, `PROGP01  GPIO 0`, `SERVO PWM GPIO 4 GPIO 5` and `PWM01`. V1 and V2 each
+  name their own pins. Until the IOmcu has told the carrier's version, as with one older than link 4.61, a port of
+  J1 is named by its GPIO, `GPIO 15 PROG PORT 4`, and the drawings light no position of J1:
+  `VERSION NOT READ: SEE LAYOUT`. A loss of the link changes no name. A plane's ports read `J1-1` to `J1-4` there; its file keeps
+  `P1`. A programmer's session on a servo node names `NODE S3` in every line. A module names the GPIO first, `GPIO 13 PROG PORT 1` and `GPIO 2 SERVO PWM`, and its list
+  has the pins in it. No pin, no choice and no order changed
+  ([Port names](docs/Screens.md#port-names)).
+- The alert after an ESC wire or YGE session whose pin did not come back names the port, or the slot with its
+  place, `J2-3 SLOT 1`, counted from 1. It counted from 0.
 - The rows of every READY card of SERVO and of a PLANE batch have six signs in place of the dots: a green
   check, a red cross for what is missing, a green arrow for what START, ARM or CONNECT does itself, an amber
   bolt for an output that is on, a grey dash and an amber triangle for a look. A red dot stood both for a
@@ -58,9 +71,9 @@ history is in git.
   the answer ([The read first](docs/Servo.md#the-read-first)).
 - Safety: a programming port that cannot give the pulse never reads back as pulsing. SERVO, its runs and
   a PLANE batch do not arm on it. The start switched PROG 5V on and armed with no pulse on any pin.
-- PROGP01 of the rbmod carrier while PWM04 carries a PWM output: PORT is red on the READY cards of SERVO
+- J1-1 of the rbmod carrier while J2-4 carries a PWM output: PORT is red on the READY cards of SERVO
   and of a PLANE batch before the hold, ARM is refused, and the port list of a plane has the reason under
-  the port. The cards name `PROGP01 SHARES PWM SLICE 0 WITH PWM04 (GPIO 1)`. The same holds for a port of a
+  the port. The cards name `J1-1 SHARES PWM SLICE 0 WITH J2-4 (GPIO 1)`. The same holds for a port of a
   board wired by hand that has no pin or is not on SERVO PWM: it was refused after the hold.
   On the rbmod carrier a port's switch to SERVO PWM that gets no answer, or that the IOmcu refuses as busy,
   is asked again after 2s; it was given up until the port or the choice changed
@@ -70,7 +83,7 @@ history is in git.
   `SERVO CURRENT METER (INA3221) NOT SET UP`, then `NO INA3221 MEASUREMENT WINDOWS YET`, on a bench with
   nothing wrong. After the 3s it reads these as before.
 - PLANE on the carrier: a servo that is not seen, does not answer or barely moves the angle node is asked
-  for by its slot first, `Is the servo in the right slot of J1, PROGP01`: every slot has the 5V, one the
+  for by its slot first, `Is the servo in the right slot, J1-1`: every slot has the 5V, one the
   pulse.
 - LIMIT RUN, RUDDER AUTO, the AUTOMATIC TEST and every run of a PLANE batch on the bench start no automatic
   log. With Auto logs ON each ARM inside one wrote a `servo run_NNN.csv` or `SERVOnnn.CSV` with no row of the

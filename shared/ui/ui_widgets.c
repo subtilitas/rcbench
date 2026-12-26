@@ -445,7 +445,11 @@ const gfx_font_t *ui_choice_font(int h)
 const gfx_font_t *ui_choice_text_font(int h, int w, const char *text)
 {
     const gfx_font_t *f = ui_choice_font(h);
-    return ui_text_fits(f, text, w, h, 0) ? f : UI_FONT_HEAD;
+    if (ui_text_fits(f, text, w, h, 0)) {
+        return f;
+    }
+    return ui_text_fits(UI_FONT_HEAD, text, w, h, 0) ? UI_FONT_HEAD
+                                                     : UI_FONT_BODY;
 }
 
 /**

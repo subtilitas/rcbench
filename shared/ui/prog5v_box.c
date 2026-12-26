@@ -16,6 +16,7 @@
 #include "nobodys_off.h"
 #include "off_press.h"
 #include "on_clear.h"
+#include "port_name.h"
 #include "supply_own.h"
 #include "ui_text.h"
 #include "ui_theme.h"
@@ -534,7 +535,10 @@ const char *prog5v_box_text(int line, char *buf, size_t n)
     const unsigned h = held();
     if (h != PROG5V_HELD_NONE) {
         if (h < 4u) {
-            snprintf(buf, n, TR(P5_HELD), h + 1u);
+            char port[24];
+            port_name_bench_port(h + 1u, PORT_NAME_NO_PIN, PORT_NAME_PORT, port,
+                           sizeof(port));
+            snprintf(buf, n, TR(P5_HELD), port);
         } else {
             snprintf(buf, n, "%s", TR(P5_HELD_SOME));
         }

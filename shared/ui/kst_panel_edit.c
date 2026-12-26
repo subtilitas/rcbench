@@ -19,6 +19,7 @@
 #include "kst_port.h"
 #include "kst_reg.h"
 #include "link_pages.h"
+#include "port_name.h"
 #include "prog_choice.h"
 #include "link_pages_power.h"
 #include "prog_node.h"
@@ -669,7 +670,8 @@ void kpn_port_list(void)
     for (uint8_t port = 1u; port <= LINK_PG_PORTS_MAX; ++port) {
         /* A port an output's slice holds says so in its entry. */
         if (!prog_choice_refusal(port, label, sizeof(label))) {
-            prog_choice_entry(port, label, sizeof(label));
+            port_name_bench_port(port, PORT_NAME_NO_PIN, PORT_NAME_LONG, label,
+                           sizeof(label));
         }
         choice_add(label, (int)port);
     }

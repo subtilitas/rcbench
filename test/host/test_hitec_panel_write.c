@@ -109,8 +109,10 @@ static int lines_saying(const char *s)
 static const char *with_pin(ui_text_id_t id)
 {
     static char t[HITEC_PANEL_LINE];
+    char at[16];
 
-    snprintf(t, sizeof(t), ui_tr(id), (unsigned)PIN);
+    snprintf(at, sizeof(at), "GPIO %u", (unsigned)PIN);
+    snprintf(t, sizeof(t), ui_tr(id), at);
     return t;
 }
 
@@ -644,7 +646,7 @@ TEST_CASE(the_notes_name_a_read_owed_another_servo_and_a_mix)
     /* Review round 2 on #613: the note says the message's first line;
      * the message's GPIO line stays. */
     CHECK_EQ(lines_saying(TR(KP_M_JOURNAL_OTHER)), 1);
-    CHECK(note_has(with_pin(TX_KP_M_JOURNAL_OTHER_2_PIN)));
+    CHECK(note_has(with_pin(TX_KP_M_JOURNAL_OTHER_2)));
     CHECK_EQ(hitec_prog_forget(model()), HITEC_PROG_MSG_FORGOTTEN);
     g_drv.dreg[0x4E] = dead_band;
     read_all();
@@ -856,7 +858,7 @@ TEST_CASE(every_write_message_names_its_step_and_its_servo)
         { HITEC_PROG_MSG_REC_SAME, 0, 13,
           "Is this the servo whose write was interrupted on GPIO 13?", 2 },
         { HITEC_PROG_MSG_REC_DONE, 2, 0xFF,
-          "Is this the servo whose write was interrupted on port 3?", 2 },
+          "Is this the servo whose write was interrupted on PORT 3?", 2 },
         { HITEC_PROG_MSG_REC_OTHER, 0, 13,
           "The interrupted write affected a different servo.", 2 },
         { HITEC_PROG_MSG_REC_OTHER, 2, 0xFF,
@@ -866,9 +868,9 @@ TEST_CASE(every_write_message_names_its_step_and_its_servo)
     };
     static const char *const k_second[] = {
         "Do not use the servo. Connect it to GPIO 13 and tap READ ALL.",
-        "Do not use the servo. Connect it to port 3 and tap READ ALL.",
+        "Do not use the servo. Connect it to PORT 3 and tap READ ALL.",
         "It was connected to GPIO 13. Discard the record under RESTORE.",
-        "It was connected to port 3. Discard the record under RESTORE.",
+        "It was connected to PORT 3. Discard the record under RESTORE.",
     };
     char lines[HITEC_PANEL_MSG_LINES][HITEC_PANEL_LINE];
 
@@ -914,7 +916,7 @@ TEST_CASE(a_record_loaded_at_the_start_keeps_its_gpio_line)
     show();
     CHECK_EQ(msg(), HITEC_PROG_MSG_RECORD);
     CHECK_EQ(lines_saying(TR(KP_M_JOURNAL)), 1);
-    CHECK(note_has(with_pin(TX_KP_M_JOURNAL_2_PIN)));
+    CHECK(note_has(with_pin(TX_KP_M_JOURNAL_2)));
 }
 
 int main(void)

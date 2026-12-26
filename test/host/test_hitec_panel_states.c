@@ -37,6 +37,14 @@ static const char *fmt1(ui_text_id_t id, unsigned a)
     return t;
 }
 
+static const char *fmt_port(ui_text_id_t id, const char *port)
+{
+    static char b[HITEC_PANEL_LINE];
+
+    snprintf(b, sizeof(b), ui_tr(id), port);
+    return b;
+}
+
 static const char *fmt2(ui_text_id_t id, unsigned a, unsigned b)
 {
     static char t[HITEC_PANEL_LINE];
@@ -127,7 +135,7 @@ TEST_CASE(the_state_line_names_each_entry_and_the_read)
     CHECK(strstr(hitec_panel_port_line(1), TR(HP_SUPPLY_AS_IS)) != NULL);
     reach(HITEC_PROG_HELD);
     /* Held, no supply read: the port and PWM off. */
-    CHECK_EQ(strcmp(line(), fmt1(TX_KP_STATE_PROGRAMMING, 1u)), 0);
+    CHECK_EQ(strcmp(line(), fmt_port(TX_KP_STATE_PROGRAMMING, "PORT 1")), 0);
 
     /* Classic. */
     open_en();
@@ -200,7 +208,7 @@ TEST_CASE(the_state_line_names_clear_leave_and_release)
     show();
     CHECK_EQ(strcmp(line(), TR(HP_ST_RELEASING)), 0);
     reach(HITEC_PROG_PWM);
-    snprintf(want, sizeof(want), TR(HP_RELEASED), 1u);
+    snprintf(want, sizeof(want), TR(HP_RELEASED), "PORT 1");
     CHECK_EQ(strcmp(said(), want), 0);
 }
 
@@ -212,7 +220,7 @@ TEST_CASE(an_abort_in_the_entry_leaves_the_servo_out_of_programming)
     reach(HITEC_PROG_ENTERING);
     press_port();            /* ABORT */
     reach(HITEC_PROG_HELD);
-    CHECK_EQ(strcmp(line(), fmt1(TX_HP_ST_NOT_IN_MODE, 1u)), 0);
+    CHECK_EQ(strcmp(line(), fmt_port(TX_HP_ST_NOT_IN_MODE, "PORT 1")), 0);
     CHECK(!hitec_panel_row_live(HITEC_PANEL_SERVO, 1, 0));
 }
 

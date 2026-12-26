@@ -26,13 +26,13 @@ EDIT PLANE on the drawing opens these questions again. RENAME there gives the pl
 
 ![A glider with its servos](view:plane-edit)
 
-Tap a dot on the drawing, then name its servo: SCAN reads its label, SELECT shows the servos the card knows, TYPE opens the keyboard. PORT says where it is plugged in. With more servos than ports, leave the rest without one.
+Tap a dot on the drawing, then name its servo: SCAN reads its label, SELECT shows the servos the card knows, TYPE opens the keyboard. PORT says where it is plugged in: `J1-2` on the rbmod carrier, `S4` on a servo node. On a board whose pins you choose, `P2` is PROG PORT 2; [OUTPUTS](outputs.md) shows its GPIO. With more servos than ports, leave the rest without one.
 
 | Dot | Meaning |
 | --- | --- |
 | `+`, grey ring | no servo |
 | `--`, cyan ring | a servo, no port |
-| `P2` or `S4`, filled cyan | a servo and its port |
+| `J1-2`, `S4` or `P2`, filled cyan | a servo and its port |
 | green, amber, red | passed or free, binds, failed |
 
 ## 3. Set the angles

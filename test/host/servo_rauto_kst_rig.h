@@ -636,7 +636,7 @@ static inline void ra_run_out(void)
 
 
 /**
- * @brief The rbmod carrier, TARGET on PROGP01 with PORT PWM on, the PROG 5V
+ * @brief The rbmod carrier, TARGET on J1-1 with PORT PWM on, the PROG 5V
  *        box off and the port's pulse as the panel's link holds it.
  * @param armed the bench ARMED at the start, else SAFE
  */

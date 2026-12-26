@@ -618,6 +618,9 @@ typedef struct {
         int   pressed;  /**< the choice pressed, -1 for none */
         /** @brief Bit k: choice k is refused, its label the reason. */
         uint16_t refused;
+        /** @brief port_name_moved()'s number: what the PORT list's labels
+         *         were written from. */
+        unsigned names;
     } ch;  /**< The choice list open over the left column. */
     struct {
         bool      open;  /**< the warning is open */
@@ -2520,7 +2523,7 @@ bool svs_target_line(char *out, size_t size, uint8_t target, uint8_t gpio,
                      bool pwm, uint64_t pins, uint8_t proto, bool known,
                      unsigned cells);
 /** @brief The port line: what the tester drives, servo_target_line()'s
- *         words, `SERVO PWM GPIO 2`, `PPM GPIO 20` or `PROG PORT 1 GPIO 13`, `NO SERVO
+ *         words, `GPIO 2 SERVO PWM`, `GPIO 20 PPM` or `GPIO 13 PROG PORT 1`, `NO SERVO
  *         PWM PIN` with none.
  * @param out takes it @param n its size
  * @return true in the warning colour: a port, no pin, no link */

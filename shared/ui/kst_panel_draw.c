@@ -22,6 +22,7 @@
 #include "kst_reg.h"
 #include "kst_session.h"
 #include "link_pages.h"
+#include "port_name.h"
 #include "prog_node.h"
 #include "prog_choice.h"
 #include "sprog.h"
@@ -138,9 +139,10 @@ static int message_shown(char text[KST_PANEL_MSG_LINES][KST_PANEL_LINE])
 static void state_line(char *out, size_t n)
 {
     const kst_prog_t *p = &k.prog;
-    const unsigned ch = (unsigned)kst_prog_port(p) + 1u;
+    char ch[16];
     const kst_prog_state_t st = kst_prog_state(p);
 
+    port_name_session(kpn_place(), PORT_NAME_SHORT, ch, sizeof(ch));
     if ((st == KST_PROG_ENTERING || st == KST_PROG_LEAVING)
         && p->f.rd.known && (p->f.rd.port == LINK_KST_RAIL_OFF
                              || p->f.rd.port == LINK_KST_RAIL_WAIT)) {
@@ -171,16 +173,15 @@ static void state_line(char *out, size_t n)
         } else if (!kpn_on_port()) {
             snprintf(out, n, "%s", TR(KP_NEED_TARGET));
         } else if (prog_node_fixed_5v() >= 0) {
-            snprintf(out, n, TR(KP_STATE_PWM_5V), (unsigned)kpn_port_no() + 1u,
+            snprintf(out, n, TR(KP_STATE_PWM_5V), ch,
                      (unsigned)prog_node_fixed_5v());
         } else if (kpn_flag(LINK_KS_F_RAIL)) {
-            snprintf(out, n, TR(KP_STATE_PWM), (unsigned)kpn_port_no() + 1u,
+            snprintf(out, n, TR(KP_STATE_PWM), ch,
                      (unsigned)(kst_prog_supply_mv(p) / 1000u),
                      (unsigned)(kst_prog_supply_mv(p) % 1000u / 100u),
                      (unsigned)kst_prog_supply_ma(p));
         } else {
-            snprintf(out, n, TR(KP_STATE_PWM_AS_IS),
-                     (unsigned)kpn_port_no() + 1u);
+            snprintf(out, n, TR(KP_STATE_PWM_AS_IS), ch);
         }
         break;
     case KST_PROG_ENTERING:

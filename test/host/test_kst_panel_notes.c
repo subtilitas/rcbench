@@ -118,7 +118,7 @@ static int journal_rows(ui_text_id_t id)
 {
     char line[KST_PANEL_LINE];
 
-    snprintf(line, sizeof(line), ui_tr(id), 255u);
+    snprintf(line, sizeof(line), ui_tr(id), "GPIO 255");
     return kst_panel_text_rows(line);
 }
 
@@ -148,19 +148,16 @@ TEST_CASE(every_message_fits_whole_under_the_servo_tab)
         held = max_int(held, kst_panel_text_rows(TR(KP_M_STOPPED)));
         held = max_int(held, kst_panel_text_rows(TR(KP_WRITING)));
         held = max_int(held, kst_panel_text_rows(TR(KP_JOURNAL_KEPT)));
-        held = max_int(held, max_int(journal_rows(TX_KP_M_JOURNAL_ASK),
-                                     journal_rows(TX_KP_M_JOURNAL_ASK_PIN))
+        held = max_int(held, journal_rows(TX_KP_M_JOURNAL_ASK)
                              + max_int(kst_panel_text_rows(
                                            TR(KP_M_JOURNAL_SAME)),
                                        kst_panel_text_rows(
                                            TR(KP_M_JOURNAL_DONE))));
         held = max_int(held, kst_panel_text_rows(TR(KP_M_JOURNAL))
-                             + max_int(journal_rows(TX_KP_M_JOURNAL_2),
-                                       journal_rows(TX_KP_M_JOURNAL_2_PIN)));
+                             + journal_rows(TX_KP_M_JOURNAL_2));
         held = max_int(held,
                        kst_panel_text_rows(TR(KP_M_JOURNAL_OTHER))
-                       + max_int(journal_rows(TX_KP_M_JOURNAL_OTHER_2),
-                                 journal_rows(TX_KP_M_JOURNAL_OTHER_2_PIN)));
+                       + journal_rows(TX_KP_M_JOURNAL_OTHER_2));
         held = max_int(held, kst_panel_text_rows(TR(KP_S_LOCKED))
                              + kst_panel_text_rows(TR(KP_S_LOCKED_2)));
         held = max_int(held, kst_panel_text_rows(TR(KP_DOUBT))

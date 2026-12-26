@@ -66,7 +66,7 @@ TEST_CASE(a_write_cut_on_its_port_keeps_center_from_starting)
                    KST_F_NEUTRAL);
         in_force(SERVO_RUN_CENTER, k[i].k);
         run_for(1000u);
-        if (hl_lists(cut_why(k[i].k == 3u ? "S3" : "S4")) != k[i].no) {
+        if (hl_lists(cut_why(k[i].k == 3u ? "NODE S3" : "NODE S4")) != k[i].no) {
             T_FAIL("record %u: node %u gpio %u", i, kst_panel_model()->journal_node,
                    kst_panel_model()->journal_pin);
         }
@@ -95,7 +95,7 @@ TEST_CASE(a_write_cut_on_another_node_does_not_keep_this_ones_port)
         cut_addr = "";
         in_force(SERVO_RUN_CENTER, 3u);
         run_for(1000u);
-        if (hl_lists(cut_why("S3")) != k[i].no) {
+        if (hl_lists(cut_why("NODE S3")) != k[i].no) {
             T_FAIL("record %u: of %s at %s", i, k[i].rec, k[i].at);
         }
         given_back();

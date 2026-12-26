@@ -28,6 +28,7 @@
 #include "gfx.h"
 #include "hitec_panel.h"
 #include "hitec_prog.h"
+#include "port_name.h"
 #include "servo_orig_keep.h"
 #include "sprog.h"
 #include "touch_types.h"
@@ -153,6 +154,8 @@ typedef struct {
                                      card slot                            */
 
     hitec_prog_state_t state_seen; /**< the state as last drawn           */
+    uint8_t      sess_node;     /**< the servo node port of the last session,
+                                     1 to 9; 0 a port of the bench        */
     uint32_t leaves_seen;          /**< hitec_prog_leaves() as last told
                                         to the supply screen              */
     uint32_t sig;               /**< signature of the last draw           */
@@ -176,6 +179,13 @@ typedef struct {
  * @return true when CONNECT switches a supply on
  */
 bool hpn_switches_supply(void);
+
+/**
+ * @brief The place of the session, or of the one CONNECT would begin: a
+ *        servo node's port, or the bench's port with its pin.
+ * @return for port_name_session()
+ */
+port_place_t hpn_session_place(void);
 
 /**
  * @brief Why CONNECT is refused on the target's servo node port:
@@ -349,7 +359,7 @@ bool hpn_row_edited(const hpn_row_t *r);
  */
 const hpn_row_t *hpn_port_pick_row(void);
 
-/** @brief Opens the list PROGP01 to PROGP04 (C_PORT); nothing while the
+/** @brief Opens the list J1-1 to J1-4 (C_PORT); nothing while the
  *         choice is locked. */
 void hpn_port_list(void);
 

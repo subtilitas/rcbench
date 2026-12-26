@@ -42,6 +42,16 @@ extern "C" {
 void carrier_rev_feed(board_rev_view_t v, bool live);
 
 /**
+ * @brief Whether the IOmcu has told the version in force.  Not before the
+ *        BOARD page is read, and not on an IOmcu older than link 4.61, which
+ *        has no such page: which position of J1 a port's pin is on is not
+ *        known then.  A loss of the link changes nothing
+ *        (board_rev_view_t::told).  Any task may ask.
+ * @return true with a version read
+ */
+bool carrier_rev_known(void);
+
+/**
  * @brief Once a frame after carrier_rev_feed(): the kept port numbers follow
  *        the version read (ui_board_rev_step()).  Where they move and no tap
  *        here asked for that version, one notice in the band names it: the

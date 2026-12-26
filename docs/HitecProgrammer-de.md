@@ -64,8 +64,8 @@ und von je 1 HS-5645MG, HS-7955TG und HS-5955TG (18.10. bis 20.10.2026)
   `KEIN PROG-PORT GESETZT`, und VERBINDEN sagt `Zum Programmieren muss das
   Servo am Programmierport angeschlossen sein.`
   Auf dem rbmod-Carrier mit einem IOmcu ab Protokoll 4.48 wählt die Zeile
-  PORT den Port: ein Tipp auf ihre Beschriftung öffnet PROGP01 bis
-  PROGP04, und VERBINDEN ohne Port sagt `Tippe auf die PORT-Zeile und wähle einen Programmierport.` ([Servo-Programmer: Der Port auf dem
+  PORT den Port: ein Tipp auf ihre Beschriftung öffnet J1-1 bis
+  J1-4, und VERBINDEN ohne Port sagt `Tippe auf die PORT-Zeile und wähle einen Programmierport.` ([Servo-Programmer: Der Port auf dem
   rbmod-Carrier](ServoProgrammer-de.md#der-port-auf-dem-rbmod-carrier)).
 - Der Prüfstand ist SAFE. VERBINDEN wird abgelehnt bei ARMED, bei einem
   angeforderten Schalten auf ARMED und mit einem Finger auf ARM: `Tippe zuerst auf DISARM. Bei ARMED kann der Port nicht übernommen werden.` Ein
@@ -106,7 +106,7 @@ ZURÜCKSPIELEN und n WERTE SCHREIBEN.
 
 | Zeile | Was sie tut |
 | --- | --- |
-| Kopf | Zwei Zeilen: der Port und sein GPIO mit der Serie, `PROG-PORT 1 GPIO 13  D-SERIE`, auf dem rbmod-Carrier öffnet ein Tipp darauf vor VERBINDEN die Liste der Programmierports, dann die Empfangsart und die Versorgung, die VERBINDEN einstellt, `RX PRECHARGE  5.0V 1000mA` (`VERSORGUNG BLEIBT` bei einem Servo der D-Serie ohne PD mini und ohne feste 5V-Versorgung des Carriers). Die erste Zeile steht in der Warnfarbe, solange kein Port gesetzt ist. Die 260px breite Taste lautet VERBINDEN, ABBRECHEN, während der Port in den Programmiermodus wechselt oder Werte ausgelesen werden, WARTEN, VERLASSEN, solange der Port gehalten ist, und PORT FREIGEBEN, solange eine andere Sitzung ihn hält |
+| Kopf | Zwei Zeilen: der Port und sein GPIO mit der Serie, `GPIO 13 PROG-PORT 1  D-SERIE`, auf dem rbmod-Carrier `J1-1 PROG-PORT  D-SERIE`; dort öffnet ein Tipp darauf vor VERBINDEN die Liste der Programmierports, dann die Empfangsart und die Versorgung, die VERBINDEN einstellt, `RX PRECHARGE  5.0V 1000mA` (`VERSORGUNG BLEIBT` bei einem Servo der D-Serie ohne PD mini und ohne feste 5V-Versorgung des Carriers). Die erste Zeile steht in der Warnfarbe, solange kein Port gesetzt ist. Die 260px breite Taste lautet VERBINDEN, ABBRECHEN, während der Port in den Programmiermodus wechselt oder Werte ausgelesen werden, WARTEN, VERLASSEN, solange der Port gehalten ist, und PORT FREIGEBEN, solange eine andere Sitzung ihn hält |
 | SERVO | ALLES AUSLESEN liest die Werte der Serie erneut aus. Das ausgelesene Modell, `D485HW` oder `HS-5645MG`, steht in der Zeile SERVO der Karte BEREIT und in der untersten Zeile |
 | SERIE | Vor VERBINDEN: D-SERIE oder KLASSISCH; in den SERVO-Einstellungen gespeichert (SET_HITEC_SERIES), derselbe Wert wie die Zeile SERIE der Karte BEREIT. Solange der Port gehalten ist, nennt der Kopf die Serie, und NACH STOP steht an dieser Stelle |
 | NACH STOP | Solange der Port gehalten ist: LÖSEN nach dem Schalten auf SAFE am Prüfstand: Der IOmcu löscht das Flag STOPPED des Ports. Das Auslesen geht weiter; war die Versorgung ausgeschaltet, beginnt der Einstieg erneut |
@@ -1025,7 +1025,7 @@ Ein Port, den die HITEC-Page hält und den dieses Panel nicht geöffnet hat,
 von der Prüfstandskonsole geöffnet oder über eine verlorene Verbindung oder
 einen Neustart des Panels gehalten, lässt die Hitec-Zeile aktiv: die
 Programmierung öffnet sich mit dem Kopf
-`PROG-PORT 1 GPIO 13  BELEGT` und `Andere Hitec-Sitzung belegt ihn.` PORT FREIGEBEN öffnet eine Seite; 2s Halten auf
+`GPIO 13 PROG-PORT 1  BELEGT` und `Andere Hitec-Sitzung belegt ihn.` PORT FREIGEBEN öffnet eine Seite; 2s Halten auf
 `2s HALTEN ZUM FREIGEBEN` sendet CLOSE, das der IOmcu annimmt, ob er dem
 Heartbeat traut oder nicht. Die Versorgung bleibt unverändert. Der Port
 muss freigegeben sein, bevor ARM möglich ist. Ist am Panel ein

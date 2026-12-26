@@ -10,10 +10,13 @@
 
 #include <stdlib.h>
 
+#include "esc_wire_node.h"
 #include "ew_id.h"
 #include "ew_session.h"
 #include "link_pages.h"
+#include "out_bind.h"
 #include "outputs_pages.h"
+#include "ui_board.h"
 #include "ui_theme.h"
 
 #include "esc_wire_rig.h"
@@ -324,6 +327,21 @@ static void all_messages(void)
         ewp_line_text(why, sizeof(why));
         CHECK(why[0] != '\0');
     }
+    /* The line's pin: of the bench by its place, of a servo node's port by
+     * the port, whatever the bench has on that number. */
+    const ui_lang_t lang = ui_text_language();
+    ui_text_set_language(UI_LANG_EN);
+    ui_board_set((uint16_t)OUTBIND_BOARD_RBMOD);
+    ewp_s.prog.f.rd.line = LINK_ESC_LINE_LOW;
+    ewp_s.prog.f.rd.gpio = 2u;
+    ewp_line_text(why, sizeof(why));
+    CHECK_STR_EQ(why, "J2-3 LOW");
+    esc_wire_node_pick(false, 5u);
+    ewp_line_text(why, sizeof(why));
+    CHECK_STR_EQ(why, "NODE S5 LOW");
+    esc_wire_node_pick(false, 0u);
+    ui_board_set((uint16_t)OUTBIND_BOARD_UNKNOWN);
+    ui_text_set_language(lang);
     m->msg = ESC_PROG_MSG_NONE;
     CHECK_STR_EQ(ewp_message_text(), "");
     CHECK(!ewp_message_warns());
@@ -352,8 +370,8 @@ TEST_CASE(the_connect_rows_open_their_editors_and_take_their_values)
     /* TARGET's list. */
     ew_tap(esc_wire_panel_value_rect(0));
     CHECK_EQ(ewp_s.ch_what, EWP_CH_TARGET);
-    CHECK_STR_EQ(esc_wire_panel_choice_label(0), "SLOT 3 GPIO 5");
-    CHECK_STR_EQ(esc_wire_panel_choice_label(1), "PORT 1 GPIO 13");
+    CHECK_STR_EQ(esc_wire_panel_choice_label(0), "GPIO 5 SLOT 3");
+    CHECK_STR_EQ(esc_wire_panel_choice_label(1), "GPIO 13 PROG PORT 1");
     ew_tap(esc_wire_panel_choice_rect(1));
     CHECK_EQ(ewp_s.target_at, 1u);
     /* POWER's. */

@@ -50,7 +50,7 @@ LIVE's right card, from the top:
 
 | Row | Shows |
 |---|---|
-| PORT button | what the tester drives, `protocol pins`: `SERVO PWM GPIO 2`, `PROG PORT 1 GPIO 13`, or a warning; a tap opens the list where it is picked ([the PORT button](servo-settings.md#the-port-button)) |
+| PORT button | what the tester drives, the place first: `J2-1 SERVO PWM`, `J1-1 PROG PORT`, on a module `GPIO 2 SERVO PWM`, `GPIO 13 PROG PORT 1`, or a warning; a tap opens the list where it is picked ([the PORT button](servo-settings.md#the-port-button)) |
 | READY | one row per check: PORT, ZERO, SUPPLY and ARM; SWEEP has no ZERO, RUDDER adds ANGLE. ZERO is the zero MEASURED reads from: a tap with a reading on show takes the AS5600's count as ENC CENTER, or the IMU's own ZERO with ANGLE SOURCE IMU, ARMED or SAFE |
 | SET V, SET A | the PD mini's set points; a tap opens SUPPLY's keypad. On the carrier's programming port `PROG 5V`, `5V FIXED` |
 | plot | volts, amps and watts of what feeds the servo over the last 9.0s, right of SET A, under a legend such as `5.02V  0.120A  0.60W` |
@@ -215,7 +215,7 @@ The limit run searches for mechanical binding at each end of an installed servo'
 5. Hold HOLD 2s: ARM + START in the footer. It sets a PD mini to 5.0V. From SAFE it switches PORT PWM on, then PROG 5V or the PD mini's output, waits up to 1000ms for them to read back ON, the PD mini at 5.0V, arms, waits up to 500ms for ARMED, and starts the run. A tap or a shorter hold starts nothing and shows `Hold 2s to switch the port and its supply on, ARM and start the limit run.` in the alert band. On a paired servo node with APP MODE on this hold is the only one. When the ARM row reads `2s HERE, 2s ON NODE`, hold 2s on the node's card as well.
 6. While the run runs, the hold reads STOP RUN. The state lines show the phase, the side and the pulse. After the run's last command the bench is SAFE again; PROG 5V or the PD mini's output is off, on a servo node its port and rail. The card says whether the servo has power: `SERVO POWER IS OFF`, or `SERVO HAS POWER: SWITCH ITS SUPPLY OFF` where a supply feeds it that the bench does not switch. Read that line before you reach for the linkage. The next run switches the supply on again with its own hold; on a servo node switch rail and port on at SERVO NODE > POWER first.
 
-The left card shows the mode, then the output and the meter: `OUTPUT PROG PORT 1 GPIO 13, CURRENT INA3221 0x41 CH2` or `OUTPUT SERVO PWM GPIO 2, CURRENT INA3221 0x40 CH1`. LOW END and HIGH END hold the ends the last run found, in us, or `FREE`. The state lines under them name the step under way, why the hold is refused, and the last result with its file.
+The left card shows the mode, then the output and the meter: `OUTPUT GPIO 13 PROG PORT 1, CURRENT INA3221 0x41 CH2` or `OUTPUT GPIO 2 SERVO PWM, CURRENT INA3221 0x40 CH1`. LOW END and HIGH END hold the ends the last run found, in us, or `FREE`. The state lines under them name the step under way, why the hold is refused, and the last result with its file.
 
 The READY card on the right lists what the start needs, one row each: PORT, SERVO, METER, ANGLE, RAIL, RANGE, PROGRAMMER, the supply (PROG 5V on the [rbmod carrier](https://github.com/subtilitas/rcbench/wiki/Carrier), PD MINI where the PD mini feeds the servo), PORT PWM and ARM. PROG 5V reads `ON 5.0V` and PD MINI, with SUPPLY's SET A, `ON 5.0V 2.00A`; a tap on a PD MINI that is not red opens SET A's keypad ([The current limit](#the-current-limit)). [The READY signs](#the-ready-signs) show each row's state. A tap on PORT opens the port choice, on SERVO the three programmers over the left column, on RANGE the [servo profile](servo-settings.md) on PULSE MIN, on ANGLE the [ANGLE SOURCE list](servo-rudder.md#the-angle-source), which refuses nothing, on a red METER [Sensors](setup-sensors.md) on the INA3221 that watches the target, on a red PD MINI with `PD MINI: 5.0V OUTSIDE ITS LIMITS` [SUPPLY](supply.md) > OPTIONS > LIMITS. A tap on another red row, or on the grey hold, names it in the alert band.
 
@@ -226,7 +226,7 @@ The run reads only the INA3221 channel that watches the tester's target. While o
 | PROG 5V | `PROG 5V OFF: START SWITCHES IT ON` | SAFE on the rbmod carrier with PORT on a programming port and PROG 5V off. An arrow: the hold switches it on |
 | ARM | `ARM FIRST` | the bench is SAFE. An arrow: the hold arms |
 | PORT | `NO SERVO PWM PIN`, `PINS NOT READ` | PORT is the bench's outputs, and no output is bound as SERVO PWM, or the binding is not read yet |
-| PORT | `PROGP01 SHARES PWM SLICE 0 WITH PWM04 (GPIO 1)` | PORT is PROGP01 of the rbmod carrier, and PWM04 carries a PWM output. Choose another port, or unbind PWM04 on OUTPUTS |
+| PORT | `J1-1 SHARES PWM SLICE 0 WITH J2-4 (GPIO 1)` | PORT is J1-1 of the rbmod carrier, and J2-4 carries a PWM output. Choose another port, or unbind J2-4 on OUTPUTS |
 | PORT | `PROG PORT 1 HAS NO PIN: SET ONE ON OUTPUTS`, `PROG PORT 1 IS NOT SET TO SERVO PWM: SEE OUTPUTS` | a board wired by hand: the port has no pin, or another function. Set it on OUTPUTS |
 | METER | `SERVO CURRENT METER (INA3221) NOT SET UP` | no channel of a fitted INA3221 watches the tester's target in SETUP > SENSORS |
 | METER | `INA3221 OFFLINE` | no link, or the INA3221 does not answer |

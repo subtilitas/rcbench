@@ -258,7 +258,7 @@ GND at the bottom.
 | 5V on J1 while PROG 5V is OFF | EN of M7 is open | Solder EN; measure 2.2kΩ or less to GND |
 | Signals of J1 or J2 at the wrong pad | M1 turned, or its pads counted from the solder side | Compare with the pictures above; pad 1 is the square one |
 | No 15V from a source that offers it | the 1500µF capacitor is fitted on the input | Remove it |
-| PROG PORT n is not at position n of J1 | an image of 0.24.0 or older numbers positions 1 to 4 as PROG PORT 4, 1, 2, 3 | Update, or read the numbers on SETUP > LAYOUT |
+| Port n is not at position n of J1 | an image of 0.24.0 or older numbers positions 1 to 4 as PROG PORT 4, 1, 2, 3 | Update, or read the numbers on SETUP > LAYOUT |
 
 ## Licence
 

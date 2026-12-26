@@ -110,7 +110,9 @@ static void dot(gfx_canvas_t *c, const plane_t *p, plane_key_t key, int x,
                            ? pl_port_text(p, at, port, sizeof(port))
                            : servo ? "--" : "+";
     gfx_text_in(c, gfx_rect_make(x - PLANE_ART_DOT, y - 12, 2 * PLANE_ART_DOT,
-                                 24), text, UI_FONT_BODY,
+                                 24), text,
+                /* `J1-1` is 48px in the body face, the dot 46. */
+                (gfx_text_cells(text) > 3) ? UI_FONT_BAND : UI_FONT_BODY,
                 out                  ? UI_TEXT_DIM
                 : ui_is_light(fill) ? UI_TEXT_ON_LIGHT
                                      : UI_TEXT, 1, GFX_ALIGN_CENTER);

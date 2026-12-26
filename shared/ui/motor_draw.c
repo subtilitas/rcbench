@@ -940,7 +940,7 @@ static void render_body(gfx_canvas_t *c, unsigned bit, int buf)
     ui_button_font(c, s.reset_rect, TR(MO_RESET_PEAKS),
                    ui_theme_color(UI_C_PANEL_SUNK), s.pressed == 2, true,
                    MO_FONT_LABEL);
-    /* What the throttle drives, on every task: `protocol pins`, in the
+    /* What the throttle drives, on every task: `pins protocol`, in the
      * warning colour while no pin is bound or the binding is not read. */
     char line[32];
     const bool warn = motor_throttle_target(line, sizeof(line), s.thr_proto,

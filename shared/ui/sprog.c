@@ -11,6 +11,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "port_name.h"
 #include "ports_view.h"
 #include "ui_layout.h"
 
@@ -801,6 +802,10 @@ sprog_result_t sprog_tick(sprog_t *f, float dt_s)
     sprog_result_t r = nothing();
 
     sig_follow(f);
+    if (f->list.open && f->list.named && port_name_moved(&f->list.names)) {
+        sprog_close_editors(f);
+        ++f->rev;
+    }
     if (f->hold_due) {
         /* A tick after the completion: the frame's drains ran between,
          * so a touch loss over the hold has cancelled it already. */
@@ -959,6 +964,7 @@ void sprog_list_open(sprog_t *f, int16_t what, const char *title,
     f->list.open = true;
     f->list.files = files;
     f->list.ports = false;
+    f->list.named = false;
     f->list.what = what;
     f->list.count = 0;
     f->list.current = SPROG_NO_VALUE;
@@ -1004,6 +1010,8 @@ bool sprog_list_add(sprog_t *f, const char *label, const char *sub,
 void sprog_list_ports(sprog_t *f)
 {
     f->list.ports = f->list.open && ports_view_on();
+    f->list.named = f->list.open;
+    (void)port_name_moved(&f->list.names);
     ++f->rev;
 }
 

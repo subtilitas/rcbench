@@ -158,7 +158,7 @@ TEST_CASE(a_heading_is_upper_case_before_its_parenthesis)
         /* NOLINTNEXTLINE(bugprone-suspicious-missing-comma) */
         "\xC3\x9C" "bersicht", "GR\xC3\x96\xC3\x9F" "E", "4.80 V 6.00 V",
         "OK", "  NOT MEASURED", "registers 32", "Ab",
-        "PROG PORT 1 GPIO 13, 333 Hz",
+        "GPIO 13 PROG PORT 1, 333 Hz",
     };
     for (size_t k = 0u; k < sizeof(k_no) / sizeof(k_no[0]); ++k) {
         n = hl_line(k_no[k], 5u, TEXT_HL_KIND_TEXT);

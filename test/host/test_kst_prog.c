@@ -14,6 +14,10 @@
  */
 #include "kst_prog_fix.h"
 
+/** @brief A record that does not say whose port it is, in the messages'
+ *         argument. */
+#define OPEN_ARG (KST_PROG_ARG_NODE_OPEN << 4)
+
 /* --------------------------------------------------- the chain, end to end */
 
 TEST_CASE(a_connect_enters_and_reads_the_servo)
@@ -1595,14 +1599,14 @@ TEST_CASE(a_journal_whose_servo_is_unchanged_or_complete_asks)
     CHECK(!g_p.journal);
     CHECK(kst_prog_file_load(&g_p, text, strlen(text)));
     CHECK_EQ(msg(), KST_PROG_MSG_JOURNAL);
-    CHECK_EQ(kst_prog_message(&g_p)->arg, CH + 1u);
+    CHECK_EQ(kst_prog_message(&g_p)->arg, (CH + 1u) | OPEN_ARG);
     CHECK_EQ(kst_prog_journal_port(&g_p), CH);
     frame();
     CHECK(kst_prog_in_doubt(&g_p));
     CHECK_EQ(kst_prog_read(&g_p), KST_PROG_MSG_NONE);
     settle();
     CHECK_EQ(msg(), KST_PROG_MSG_JOURNAL_SAME);
-    CHECK_EQ(kst_prog_message(&g_p)->arg, CH + 1u);
+    CHECK_EQ(kst_prog_message(&g_p)->arg, (CH + 1u) | OPEN_ARG);
     CHECK_EQ(kst_prog_journal_asks(&g_p), KST_PROG_MSG_JOURNAL_SAME);
     CHECK(kst_prog_journal_held(&g_p));
     CHECK(!kst_prog_journal_other(&g_p));
@@ -1617,7 +1621,7 @@ TEST_CASE(a_journal_whose_servo_is_unchanged_or_complete_asks)
 
         CHECK(!kst_prog_write_enabled(&g_p));
         CHECK_EQ(kst_prog_enable(&g_p, true), KST_PROG_MSG_JOURNAL_SAME);
-        CHECK_EQ(kst_prog_message(&g_p)->arg, CH + 1u);
+        CHECK_EQ(kst_prog_message(&g_p)->arg, (CH + 1u) | OPEN_ARG);
         CHECK(!kst_prog_write_enabled(&g_p));
         CHECK(!kst_prog_restore_offered(&g_p, KST_PROG_FROM_JOURNAL));
         CHECK(!kst_prog_restore_offered(&g_p, KST_PROG_FROM_SESSION));
@@ -1653,7 +1657,7 @@ TEST_CASE(a_journal_whose_servo_is_unchanged_or_complete_asks)
     CHECK_EQ(kst_prog_read(&g_p), KST_PROG_MSG_NONE);
     settle();
     CHECK_EQ(msg(), KST_PROG_MSG_JOURNAL_DONE);
-    CHECK_EQ(kst_prog_message(&g_p)->arg, CH + 1u);
+    CHECK_EQ(kst_prog_message(&g_p)->arg, (CH + 1u) | OPEN_ARG);
     CHECK_EQ(kst_prog_journal_asks(&g_p), KST_PROG_MSG_JOURNAL_DONE);
     CHECK(kst_prog_journal_held(&g_p));
     CHECK_EQ(kst_prog_enable(&g_p, true), KST_PROG_MSG_JOURNAL_DONE);
@@ -1757,12 +1761,12 @@ TEST_CASE(a_journal_of_another_port_is_not_this_servos)
     CHECK(kst_prog_file_text(&g_p, text, sizeof(text)) != 0u);
     prog_fresh();
     CHECK(kst_prog_file_load(&g_p, text, strlen(text)));
-    CHECK_EQ(kst_prog_message(&g_p)->arg, CH + 2u);
+    CHECK_EQ(kst_prog_message(&g_p)->arg, (CH + 2u) | OPEN_ARG);
     frame();
     CHECK_EQ(kst_prog_read(&g_p), KST_PROG_MSG_NONE);
     settle();
     CHECK_EQ(msg(), KST_PROG_MSG_JOURNAL_OTHER);
-    CHECK_EQ(kst_prog_message(&g_p)->arg, CH + 2u);
+    CHECK_EQ(kst_prog_message(&g_p)->arg, (CH + 2u) | OPEN_ARG);
     /* The record stands for the servo it names. */
     CHECK(kst_prog_journal(&g_p));
     CHECK(kst_prog_journal_other(&g_p));
@@ -3121,7 +3125,8 @@ TEST_CASE(the_file_text_is_read_back_as_it_was_written)
             CHECK_EQ(p.journal_port, LINK_PG_PORTS_MAX - 1u);
             CHECK_EQ(kst_prog_journal_pin(&p), KST_PROG_PIN_LAST);
             CHECK_EQ(kst_prog_message(&p)->arg,
-                     LINK_PG_PORTS_MAX | ((KST_PROG_PIN_LAST + 1u) << 8));
+                     LINK_PG_PORTS_MAX | OPEN_ARG
+                         | ((KST_PROG_PIN_LAST + 1u) << 8));
             CHECK_EQ(p.journal_img.r[0x05], 0xAB);
             CHECK_EQ(p.journal_target.r[0x1F], 0xCD);
         }
@@ -3156,8 +3161,8 @@ TEST_CASE(a_record_of_version_1_stands_and_names_its_port)
     CHECK_EQ(kst_prog_message(&p)->id, KST_PROG_MSG_JOURNAL);
     CHECK_EQ(kst_prog_journal_port(&p), 2u);
     CHECK_EQ(kst_prog_journal_pin(&p), KST_PROG_NO_PIN);
-    CHECK_EQ(kst_prog_message(&p)->arg, 3u);
-    CHECK_EQ(kst_prog_journal_arg(&p), 3u);
+    CHECK_EQ(kst_prog_message(&p)->arg, 3u | OPEN_ARG);
+    CHECK_EQ(kst_prog_journal_arg(&p), 3u | OPEN_ARG);
     /* Written again, it is a text of version 2 with no pin known. */
     CHECK(kst_prog_file_text(&p, again, sizeof(again)) != 0u);
     CHECK_STR_EQ(again, "RCBENCH KST 2\n" REC_IMAGES
@@ -3218,7 +3223,8 @@ TEST_CASE(the_record_names_a_pin_of_the_coprocessor_only)
         CHECK_EQ(kst_prog_journal_pin(&p), k[i].pin);
         CHECK_EQ(kst_prog_message(&p)->arg,
                  k[i].pin == KST_PROG_NO_PIN
-                     ? 3u : 3u | ((k[i].pin + 1u) << 8));
+                     ? 3u | OPEN_ARG
+                     : 3u | OPEN_ARG | ((k[i].pin + 1u) << 8));
     }
 }
 
@@ -4861,7 +4867,7 @@ TEST_CASE(a_record_of_a_servo_with_other_settings_is_not_restored)
     CHECK_EQ(kst_prog_read(&g_p), KST_PROG_MSG_NONE);
     settle();
     CHECK_EQ(msg(), KST_PROG_MSG_JOURNAL_OTHER);
-    CHECK_EQ(kst_prog_message(&g_p)->arg, CH + 1u);
+    CHECK_EQ(kst_prog_message(&g_p)->arg, (CH + 1u) | OPEN_ARG);
     CHECK(kst_prog_journal_other(&g_p));
     CHECK_EQ(kst_prog_journal_asks(&g_p), KST_PROG_MSG_NONE);
     CHECK(!kst_prog_restore_offered(&g_p, KST_PROG_FROM_JOURNAL));
@@ -5194,7 +5200,7 @@ TEST_CASE(a_record_is_held_against_the_servo_whenever_the_card_comes)
                 /* This servo's: what it holds now is not known to be what
                  * was read before the record came. */
                 CHECK_EQ(msg(), KST_PROG_MSG_JOURNAL);
-                CHECK_EQ(kst_prog_message(&g_p)->arg, CH + 1u);
+                CHECK_EQ(kst_prog_message(&g_p)->arg, (CH + 1u) | OPEN_ARG);
                 CHECK(kst_prog_in_doubt(&g_p));
                 CHECK(!kst_prog_editable(&g_p));
                 CHECK_EQ(kst_prog_edit(&g_p, KST_F_BOOST, 10),
@@ -5217,7 +5223,8 @@ TEST_CASE(a_record_is_held_against_the_servo_whenever_the_card_comes)
             continue;
         }
         CHECK_EQ(msg(), KST_PROG_MSG_JOURNAL_OTHER);
-        CHECK_EQ(kst_prog_message(&g_p)->arg, (who == 1u ? CH + 2u : CH + 1u));
+        CHECK_EQ(kst_prog_message(&g_p)->arg,
+                 (who == 1u ? CH + 2u : CH + 1u) | OPEN_ARG);
         CHECK_EQ(kst_prog_message(&g_p)->level, KST_PROG_DANGER);
         CHECK(kst_prog_journal(&g_p));
         CHECK(kst_prog_journal_other(&g_p));

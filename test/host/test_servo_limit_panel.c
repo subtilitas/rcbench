@@ -235,7 +235,7 @@ TEST_CASE(a_limit_run_starts_only_on_the_ina3221)
         /* The line names the output and the channel it reads. */
         char meter_line[96];
         snprintf(meter_line, sizeof(meter_line), TR(SV_LIM_LINE),
-                 "SERVO PWM GPIO 2", "INA3221 0x40 CH1");
+                 "GPIO 2 SERVO PWM", "INA3221 0x40 CH1");
         CHECK(lim_line_reads(0, meter_line, UI_C_TEXT_DIM));
         tap(LIM_START_X, LIM_START_Y);
         CHECK(!servo_screen_limit_running());
@@ -327,7 +327,7 @@ TEST_CASE(a_limit_run_needs_a_powered_rail_and_a_bound_output)
 /* On the rbmod carrier a channel watches a rail, and the bench's outputs
  * are on a rail once one is bound as SERVO PWM: with none bound no channel
  * watches the target, and the line names the TARGET row's words, not an
- * INA3221 that is not set up.  Bound on PWM03 (GPIO 2) the run reads CH2,
+ * INA3221 that is not set up.  Bound on J2-3 (GPIO 2) the run reads CH2,
  * RAIL A, and starts. */
 TEST_CASE(on_the_carrier_no_servo_pwm_output_is_named_as_such)
 {
@@ -505,10 +505,10 @@ TEST_CASE(a_search_only_limit_run_finds_both_ends_and_reports_them)
     CHECK(lim_card_reads(want, UI_C_ACCENT));
     CHECK(lim_end_reads(0, lo));
     CHECK(lim_end_reads(1, hi));
-    /* Under the verdict the output they were found on, SERVO PWM GPIO 2.
+    /* Under the verdict the output they were found on, GPIO 2 SERVO PWM.
      * It stays so when the bench is switched to SAFE and another output is
      * bound: the ends belong to the run, not to the target now. */
-    CHECK(lim_card_reads("SERVO PWM GPIO 2", UI_C_TEXT_DIM));
+    CHECK(lim_card_reads("GPIO 2 SERVO PWM", UI_C_TEXT_DIM));
     /* And under the output the report's name: until the logger answers,
      * WRITING; with its number, LIMITnnn.TXT -- the limit run's prefix,
      * whatever the arm covers -- and never SERVOnnn.TXT or BENCHnnn.TXT. */
@@ -525,7 +525,7 @@ TEST_CASE(a_search_only_limit_run_finds_both_ends_and_reports_them)
     servo_screen_set_armed(false);
     servo_screen_set_pins(PIN(5), true);
     bench_frames(100u);
-    CHECK(lim_card_reads("SERVO PWM GPIO 2", UI_C_TEXT_DIM));
+    CHECK(lim_card_reads("GPIO 2 SERVO PWM", UI_C_TEXT_DIM));
     servo_screen_set_pins(PIN(2), true);
     bench_frames(100u);
     /* The card names no reason first: it says how the run ended and
@@ -569,7 +569,7 @@ TEST_CASE(an_end_at_the_center_names_the_current_and_the_check)
                  (unsigned)(e->baseline_a * 100.0f + 0.5f));
         CHECK(lim_card_reads(want, UI_C_TEXT));
         CHECK(lim_card_reads(TR(SV_LIM_CENTER_CHECK), UI_C_WARN));
-        CHECK(!lim_card_reads("SERVO PWM GPIO 2", UI_C_TEXT_DIM));
+        CHECK(!lim_card_reads("GPIO 2 SERVO PWM", UI_C_TEXT_DIM));
         CHECK(lim_card_reads(TR(SV_WRITING), UI_C_TEXT_DIM));
     }
     ui_text_set_language(UI_LANG_EN);
@@ -649,7 +649,7 @@ TEST_CASE(ends_not_written_are_named_as_the_persons_choice)
                  ui_servo_str(late ? SERVO_STR_ABORTED : SERVO_STR_FAIL));
         CHECK(lim_card_reads(want, UI_C_WARN));
         CHECK(lim_card_reads(TR(SV_LIM_NEAR_CHECK), UI_C_TEXT));
-        CHECK(late || !lim_card_reads("SERVO PWM GPIO 2", UI_C_TEXT_DIM));
+        CHECK(late || !lim_card_reads("GPIO 2 SERVO PWM", UI_C_TEXT_DIM));
         snprintf(want, sizeof(want), TR(SV_LIM_HELD_PULSES), 900u, 2100u,
                  1000u, 2000u);
         CHECK_EQ(lim_card_reads(want, UI_C_TEXT), wrote);

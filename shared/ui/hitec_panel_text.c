@@ -17,6 +17,7 @@
 #include "hitec_move.h"
 #include "hitec_reg.h"
 #include "link_pages.h"
+#include "port_name.h"
 #include "prog_choice.h"
 #include "prog_node.h"
 #include "supply_refusal.h"
@@ -406,12 +407,20 @@ static void supply_text(char *out, size_t n)
     }
 }
 
+port_place_t hpn_session_place(void)
+{
+    const uint8_t pin = hitec_prog_pin(&hp.prog);
+    return (port_place_t){
+        .node = (uint8_t)prog_node_k(),
+        .port = (uint8_t)(hitec_prog_port(&hp.prog) + 1u),
+        .gpio = (pin == HITEC_PROG_NO_PIN) ? PORT_NAME_NO_PIN : pin,
+    };
+}
+
 bool hpn_port_line(int i, char *out, size_t n)
 {
     const hitec_prog_t *p = &hp.prog;
     const hitec_prog_state_t st = hitec_prog_state(p);
-    const unsigned port = (unsigned)hitec_prog_port(p) + 1u;
-    const uint8_t pin = hitec_prog_pin(p);
     char at[40];
 
     if (i < 0 || i > 1) {
@@ -430,19 +439,15 @@ bool hpn_port_line(int i, char *out, size_t n)
     }
     if (st != HITEC_PROG_OTHER && !p->owned && !hitec_prog_on_port(p)) {
         if (i == 0 && prog_choice_wanted()) {
-            snprintf(at, sizeof(at), TR(SV_TARGET_PN),
-                     (unsigned)prog_choice_port());
+            port_name_bench_port(prog_choice_port(), PORT_NAME_NO_PIN,
+                           PORT_NAME_LONG, at, sizeof(at));
             snprintf(out, n, "%s  %s", at, series_name(hitec_prog_series(p)));
         } else {
             snprintf(out, n, "%s", i == 0 ? TR(HP_PORT_NONE) : "");
         }
         return true;
     }
-    if (pin == HITEC_PROG_NO_PIN) {
-        snprintf(at, sizeof(at), TR(SV_TARGET_PN), port);
-    } else {
-        snprintf(at, sizeof(at), TR(SV_TARGET_PN_PIN), port, (unsigned)pin);
-    }
+    port_name_session(hpn_session_place(), PORT_NAME_LONG, at, sizeof(at));
     if (i == 0) {
         snprintf(out, n, "%s  %s", at,
                  st == HITEC_PROG_OTHER ? TR(HP_HELD)
@@ -471,6 +476,16 @@ bool hpn_port_line(int i, char *out, size_t n)
 /* ------------------------------------------------------------ state line */
 
 /**
+ * @brief The session's port in a line of text: `J1-1`, `PORT 1`.
+ * @param out the name
+ * @param n   bytes at @p out
+ */
+static void port_short(char *out, size_t n)
+{
+    port_name_session(hpn_session_place(), PORT_NAME_SHORT, out, n);
+}
+
+/**
  * @brief The state line while the tester has the port.
  * @param out the text
  * @param n   bytes at @p out
@@ -478,9 +493,10 @@ bool hpn_port_line(int i, char *out, size_t n)
 static void pwm_line(char *out, size_t n)
 {
     const hitec_prog_t *p = &hp.prog;
-    const unsigned port = (unsigned)hitec_prog_port(p) + 1u;
+    char port[16];
     const unsigned mv = hitec_prog_mv(p);
 
+    port_short(port, sizeof(port));
     if (prog_choice_offered() && prog_choice_lock_line(out, n)) {
         /* The carrier's PORT row is locked: why. */
     } else if (!hitec_prog_on_port(p) && prog_choice_wanted()) {
@@ -507,8 +523,9 @@ static void pwm_line(char *out, size_t n)
 static void held_line(char *out, size_t n)
 {
     const hitec_prog_t *p = &hp.prog;
-    const unsigned port = (unsigned)hitec_prog_port(p) + 1u;
+    char port[16];
 
+    port_short(port, sizeof(port));
     if (hitec_prog_stopped(p)) {
         snprintf(out, n, "%s", p->f.stopped ? TR(HP_ST_STOP_LATCHED)
                                             : TR(HP_ST_STOPPED));
@@ -555,6 +572,7 @@ void hpn_state_line(char *out, size_t n)
     const bool classic = hitec_prog_series(p) == (uint8_t)HITEC_CLASSIC;
     unsigned done = 0;
     unsigned total = 0;
+    char port[16];
 
     switch (hitec_prog_state(p)) {
     case HITEC_PROG_DOWN:
@@ -573,8 +591,8 @@ void hpn_state_line(char *out, size_t n)
         snprintf(out, n, "%s", TR(HP_HELD_OTHER));
         break;
     case HITEC_PROG_OPENING:
-        snprintf(out, n, TR(KP_STATE_ENTERING),
-                 (unsigned)hitec_prog_port(p) + 1u);
+        port_short(port, sizeof(port));
+        snprintf(out, n, TR(KP_STATE_ENTERING), port);
         break;
     case HITEC_PROG_ENTERING:
         snprintf(out, n, "%s",
@@ -742,14 +760,20 @@ static bool rec_by_pin(const hitec_prog_msg_t *m)
 }
 
 /**
- * @brief The number a record line names: the pin, or the port counted
- *        from 1.
- * @param m the message
- * @return the number
+ * @brief The place a record line names: the GPIO, or the port's number.  The
+ *        record does not say whether it is the bench's or a servo node's.
+ * @param m   the message
+ * @param out takes it
+ * @param n   bytes at @p out
  */
-static unsigned rec_num(const hitec_prog_msg_t *m)
+static void rec_place(const hitec_prog_msg_t *m, char *out, size_t n)
 {
-    return rec_by_pin(m) ? (unsigned)m->arg : (unsigned)m->reg + 1u;
+    const port_place_t at = {
+        .node = PORT_NAME_NODE_OPEN,
+        .port = (uint8_t)(m->reg + 1u),
+        .gpio = rec_by_pin(m) ? (uint8_t)m->arg : PORT_NAME_NO_PIN,
+    };
+    port_name_session(at, PORT_NAME_SHORT, out, n);
 }
 
 /**
@@ -792,6 +816,8 @@ static void cut_line(char *out, unsigned kind, unsigned addr)
 static int write_lines(const hitec_prog_msg_t *m,
                        char out[HITEC_PANEL_MSG_LINES][HITEC_PANEL_LINE])
 {
+    char at[PORT_NAME_SESSION_SIZE];
+
     static const int16_t k_edit[] = {
         [HITEC_SET_ERR_RO] = TX_HP_E_RO,
         [HITEC_SET_ERR_RANGE] = TX_HP_E_RANGE,
@@ -826,35 +852,21 @@ static int write_lines(const hitec_prog_msg_t *m,
         return 1;
     case HITEC_PROG_MSG_RECORD:
         snprintf(out[0], HITEC_PANEL_LINE, "%s", TR(KP_M_JOURNAL));
-        if (rec_by_pin(m)) {
-            snprintf(out[1], HITEC_PANEL_LINE, TR(KP_M_JOURNAL_2_PIN),
-                     rec_num(m));
-        } else {
-            snprintf(out[1], HITEC_PANEL_LINE, TR(KP_M_JOURNAL_2), rec_num(m));
-        }
+        rec_place(m, at, sizeof(at));
+        snprintf(out[1], HITEC_PANEL_LINE, TR(KP_M_JOURNAL_2), at);
         return 2;
     case HITEC_PROG_MSG_REC_SAME:
     case HITEC_PROG_MSG_REC_DONE:
-        if (rec_by_pin(m)) {
-            snprintf(out[0], HITEC_PANEL_LINE, TR(KP_M_JOURNAL_ASK_PIN),
-                     rec_num(m));
-        } else {
-            snprintf(out[0], HITEC_PANEL_LINE, TR(KP_M_JOURNAL_ASK),
-                     rec_num(m));
-        }
+        rec_place(m, at, sizeof(at));
+        snprintf(out[0], HITEC_PANEL_LINE, TR(KP_M_JOURNAL_ASK), at);
         snprintf(out[1], HITEC_PANEL_LINE, "%s",
                  m->id == HITEC_PROG_MSG_REC_SAME ? TR(KP_M_JOURNAL_SAME)
                                                   : TR(KP_M_JOURNAL_DONE));
         return 2;
     case HITEC_PROG_MSG_REC_OTHER:
         snprintf(out[0], HITEC_PANEL_LINE, "%s", TR(KP_M_JOURNAL_OTHER));
-        if (rec_by_pin(m)) {
-            snprintf(out[1], HITEC_PANEL_LINE, TR(KP_M_JOURNAL_OTHER_2_PIN),
-                     rec_num(m));
-        } else {
-            snprintf(out[1], HITEC_PANEL_LINE, TR(KP_M_JOURNAL_OTHER_2),
-                     rec_num(m));
-        }
+        rec_place(m, at, sizeof(at));
+        snprintf(out[1], HITEC_PANEL_LINE, TR(KP_M_JOURNAL_OTHER_2), at);
         return 2;
     default:
         return 0;
@@ -870,6 +882,7 @@ static int write_lines(const hitec_prog_msg_t *m,
 static int formatted(const hitec_prog_msg_t *m,
                      char out[HITEC_PANEL_MSG_LINES][HITEC_PANEL_LINE])
 {
+    char port[16];
     int w = write_lines(m, out);
 
     if (w == 0) {
@@ -903,8 +916,11 @@ static int formatted(const hitec_prog_msg_t *m,
                  (unsigned)(m->arg & 0xFFu));
         return 1;
     case HITEC_PROG_MSG_RELEASED:
-        snprintf(out[0], HITEC_PANEL_LINE, TR(HP_RELEASED),
-                 (unsigned)m->arg + 1u);
+        port_name_session((port_place_t){ .node = hp.sess_node,
+                                          .port = (uint8_t)(m->arg + 1u),
+                                          .gpio = PORT_NAME_NO_PIN },
+                          PORT_NAME_SHORT, port, sizeof(port));
+        snprintf(out[0], HITEC_PANEL_LINE, TR(HP_RELEASED), port);
         snprintf(out[1], HITEC_PANEL_LINE, "%s", TR(HP_RELEASED_2));
         return 2;
     case HITEC_PROG_MSG_NACK:

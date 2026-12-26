@@ -369,6 +369,9 @@ typedef struct {
         bool    ports;       /**< the carrier's port list: entries in the left
                                   column, J1 and J2 in the right
                                   (ports_view.h)                           */
+        bool    named;       /**< the entries name ports: the list closes when
+                                  a port's name moves                      */
+        unsigned names;      /**< port_name_moved()'s number at its opening */
         int16_t what;        /**< the brand's code of the list              */
         uint8_t count;       /**< entries                                   */
         int32_t current;     /**< the value marked, or SPROG_NO_VALUE       */
@@ -566,7 +569,9 @@ bool sprog_list_add(sprog_t *f, const char *label, const char *sub,
 /**
  * @brief Makes the open list the rbmod carrier's port list: its entries in
  *        the left column, J1 and J2 drawn in the right with the marked
- *        port's position lit.  Call after sprog_list_open().
+ *        port's position lit.  Call after sprog_list_open().  On every board
+ *        the list closes when what names a port moves (port_name_moved()):
+ *        its labels are written once.
  * @param f the frame
  */
 void sprog_list_ports(sprog_t *f);
