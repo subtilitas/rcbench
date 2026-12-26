@@ -4766,8 +4766,9 @@ replaces the chips and the plot with the run's figures
 (`shared/logfile/log_fig.c`, `log_fig_kinds.c`, `shared/ui/log_table.c`):
 
 - A head row of 28px names each file: its number, a 12 x 12px swatch of
-  its colour, and the servo's name and the run's note from the file's
-  `info` cell, or the file's name without one.
+  its colour, and a name of 14 characters. That is the first of these no other file
+  shown has too: the servo's name (DUT NAME) with the run's note (RUN NOTE), the note, the
+  servo's id, the file's name without `.csv`. A name of `SERVO` without a note is not shown.
 - 14 lines of 24px at a time in 10 x 20: a label column of 256px and a
   column of 184px a file. The conditions any file's `info` cell names come
   first (NAME, NOTE, DATE, FIRMWARE, SERVO, METER, ANGLE SOURCE), then the
@@ -4891,7 +4892,7 @@ With a file in row 2, 3 or 4 the graph is a comparison:
   is white and cyan, 28.8 for a protanope on the dark theme.
 - The summary line counts the files: `LIMIT009.CSV   4 FILES   LIMIT RUN`.
 - The 4 chips are the files' legend: the number, a sample of the line, the
-  servo's name and the note (the file's name where the file has neither),
+  file's name as in TABLE's head row, and where that is not the file's,
   the file's name in 8 x 16 under them, shortened to 12 characters
   (`lim..000.csv`), and the value at the cursor. A `!`
   tag in the warning colour marks a file whose conditions differ. A tap on a

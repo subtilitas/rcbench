@@ -20,6 +20,7 @@
 #include "ui_wrap.h"
 
 #include "log_compare_int.h"
+#include "log_label.h"
 
 /** @brief Per pixel column, a time file's lowest and highest row. */
 static int16_t g_span[PV_W][2];
@@ -104,25 +105,23 @@ static void swatch(gfx_canvas_t *c, int x, int y, int w, int f)
 }
 
 /**
- * @brief File @p f's name in the legend: the servo's name and the run's
- *        note from its `info` cell, else the file's name.
- * @param f    The file.
- * @param out  Takes the text.
- * @param n    Bytes at @p out.
- * @return true when it is the `info` cell's, the file's name then on the
- *         chip's second line.
+ * @brief File @p f's name in its chip (log_label()).
+ * @param f     The file.
+ * @param cells The cells it may take.
+ * @param out   Takes the text.
+ * @param n     Bytes at @p out.
+ * @return true when it is not the file's name, which is then on the chip's
+ *         second line.
  */
-static bool legend_name(int f, char *out, size_t n)
+static bool legend_name(int f, int cells, char *out, size_t n)
 {
-    const log_info_t *in = &lc.slot[f].info;
-    if (lc.slot[f].has_info && (in->dut[0] != '\0' || in->note[0] != '\0')) {
-        snprintf(out, n, "%s%s%s", in->dut,
-                 (in->dut[0] != '\0' && in->note[0] != '\0') ? " " : "",
-                 in->note);
-        return true;
+    log_label_file_t all[LC_FILES];
+    for (int i = 0; i < LC_FILES; ++i) {
+        const lc_slot_t *sl = &lc.slot[i];
+        all[i].name = sl->used ? sl->name : NULL;
+        all[i].info = sl->has_info ? &sl->info : NULL;
     }
-    snprintf(out, n, "%s", lc.slot[f].name);
-    return false;
+    return log_label(all, LC_FILES, f, cells, out, n);
 }
 
 /**
@@ -166,14 +165,10 @@ static void draw_chips(gfx_canvas_t *c)
         gfx_fill_rect(c, chip.x, chip.y, 5, chip.h, col);
         gfx_text(c, chip.x + 10, chip.y + 2, num, LV_FONT_LABEL, col, 1);
         swatch(c, chip.x + 24, chip.y + 12, 24, f);
-        const bool cell = legend_name(f, line, sizeof(line));
-        if (!cell) {
-            ui_name_cut(sl->name, (chip.w - 60 - LC_CHIP_FREE) / 10, line,
-                        sizeof(line));
-        }
         /* The chip's top right stays free: the "!" tag, or the guide's
          * badge (help_logs.c). */
-        cut_to(line, chip.w - 60 - LC_CHIP_FREE, LV_FONT_LABEL);
+        const bool cell = legend_name(f, (chip.w - 60 - LC_CHIP_FREE) / 10,
+                                      line, sizeof(line));
         gfx_text_in(c, gfx_rect_make(chip.x + 54, chip.y + 2,
                                      chip.w - 60 - LC_CHIP_FREE, 20),
                     line, LV_FONT_LABEL, sl->off ? UI_TEXT_FAINT : UI_TEXT, 1,

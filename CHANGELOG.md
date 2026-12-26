@@ -316,6 +316,8 @@ history is in git.
   where the rows S8 and S9 of CHANNELS are, so the second tap of a double tap on such a row could switch the port off.
 - PLANE: the lists of PORT and SELECT stand over the half of the drawing the chosen position is not in, so its dot
   stays in sight. They covered the middle of the drawing, or all of it. SELECT turns pages of 6 rows.
+- LOGS: the chips of a comparison and the heads of TABLE show what tells the files apart: DUT NAME with RUN NOTE, the
+  note, the servo's id, or the file's name. Runs of one servo all read `SERVO`.
 
 ## 0.24.1-rc7 - 2026-12-25
 

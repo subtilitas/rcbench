@@ -283,7 +283,7 @@ MEHR > VERGLEICH auf der Grafik eines Laufs legt bis zu 3 weitere Läufe derselb
 | 4 | Rot | Strich-Punkt |
 
 - Es zeigt eine Größe auf einmal, auf einer Skala für alle Dateien; GRÖSSE schaltet durch die Spalten. Ihr Name und ihre Skala stehen am linken Rand der Grafik.
-- Jeder Chip ist eine Datei: Nummer, Linie, Servo und Notiz, und ihr Wert am Cursor. Ein `!` kennzeichnet eine Datei mit abweichenden Bedingungen. Tippe auf einen Chip, um seine Datei auszuschalten, erneut, um sie einzuschalten.
+- Jeder Chip ist eine Datei: Nummer, Linie und Name, und ihr Wert am Cursor. Der Name ist, was die Datei von den anderen unterscheidet: Servo und Notiz, die Notiz, die ID des Servos oder der Dateiname. Ein `!` kennzeichnet eine Datei mit abweichenden Bedingungen. Tippe auf einen Chip, um seine Datei auszuschalten, erneut, um sie einzuschalten.
 - Der Balken unter der Grafik markiert den Bereich, den jede Datei abdeckt. Zeitläufe stehen an ihrer ersten Zeile übereinander.
 - Ein Finger und `<`, `>` bewegen den Cursor über die Zeilen von Datei 1; jede andere Datei zeigt ihren Wert an ihrem nächsten x. Zwei Finger zoomen keinen Vergleich.
 - Ein RUDER AUTO vergleicht bis zu 3 Dateien: seine Register SUCHE und SCHRITTE halten den Platz des vierten Chips.

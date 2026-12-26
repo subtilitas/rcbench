@@ -5159,8 +5159,10 @@ TABELLE ersetzt Chips und Grafik durch die Kennzahlen des Laufs
 (`shared/logfile/log_fig.c`, `log_fig_kinds.c`, `shared/ui/log_table.c`):
 
 - Eine Kopfreihe von 28px nennt jede Datei: ihre Nummer, ein Farbfeld von
-  12 x 12px in ihrer Farbe und den Namen des Servos und die Notiz des
-  Laufs aus der Zelle `info` der Datei, ohne sie den Namen der Datei.
+  12 x 12px in ihrer Farbe und einen Namen von 14 Zeichen. Das ist das erste davon, was
+  keine andere gezeigte Datei auch hat: der Name des Servos (DUT NAME) mit der Notiz des Laufs
+  (RUN NOTE), die Notiz, die ID des Servos, der Dateiname ohne `.csv`. `SERVO` ohne Notiz
+  zeigt sie nicht als Namen.
 - 14 Zeilen von 24px auf einmal in 10 x 20: eine Spalte der
   Beschriftungen von 256px und eine Spalte von 184px je Datei. Zuerst
   kommen die Bedingungen, die die Zelle `info` einer Datei nennt (NAME,
@@ -5295,8 +5297,8 @@ Mit einer Datei in Zeile 2, 3 oder 4 wird die Grafik zum Vergleich:
   Paar sind Weiß und Cyan, 28,8 für einen Protanopen im dunklen Thema.
 - Die Kopfzeile zählt die Dateien: `LIMIT009.CSV   4 DATEIEN   LIMIT RUN`.
 - Die 4 Chips sind die Legende der Dateien: Nummer, ein Stück der Linie,
-  Name des Servos und Notiz (der Dateiname, wo die Datei keins von beiden
-  hat), darunter der Dateiname in 8 x 16, auf 12 Zeichen gekürzt
+  der Name wie in der Kopfreihe von TABELLE und, wo das nicht der Dateiname ist,
+  darunter der Dateiname in 8 x 16, auf 12 Zeichen gekürzt
   (`lim..000.csv`), und der Wert am Cursor. Ein
   Schild `!` in der Warnfarbe kennzeichnet eine Datei mit abweichenden
   Bedingungen. Ein Tippen auf einen Chip schaltet die Linie seiner Datei

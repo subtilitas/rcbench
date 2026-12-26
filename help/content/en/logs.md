@@ -283,7 +283,7 @@ MORE > COMPARE on a run's graph lays up to 3 more runs of the same kind from the
 | 4 | red | dash-dot |
 
 - One quantity shows at a time on one scale for every file; QUANTITY steps through the columns. Its name and scale stand at the plot's left edge.
-- Each chip is a file: its number, line, servo and note, and its value at the cursor. A `!` marks a file whose conditions differ. Tap a chip to switch its file off, again to switch it on.
+- Each chip is a file: its number, line and name, and its value at the cursor. The name is what tells the file from the others: servo and note, the note, the servo's id, or the file's name. A `!` marks a file whose conditions differ. Tap a chip to switch its file off, again to switch it on.
 - The bar under the plot marks the range every file covers. Time runs are aligned at their first rows.
 - One finger and `<`, `>` move the cursor over file 1's rows; each other file shows its value at its nearest x. Two fingers do not zoom a comparison.
 - A RUDDER AUTO compares up to 3 files: its SEARCH and STEPS tabs keep the fourth chip's place.

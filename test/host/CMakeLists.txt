@@ -632,6 +632,7 @@ foreach(suite
     log_event
     log_fig
     log_info
+    log_label
     log_marks
     log_name
     log_numbers
