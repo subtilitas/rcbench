@@ -290,6 +290,10 @@ history is in git.
   slot, whose shape is unchanged; the closed back is not printed. The calibration plate
   `lcd169_cal_plate` carries the node on that rim in recess 2, so a plate and a front half of
   0.24.1-rc7 do not go with the new ones; the plate is not printed.
+- `hardware/mechanical/models/casing/lcd185_case_power.step`, `.stl`: the 1.85 node's case for the
+  POWER role. An opening of 7.0 x 3.8mm at J7 lets the 4 leads to the INA228 board out, a cable tie
+  through the bracket under it takes the pull. `lcd185_case` is unchanged. Not printed yet; the size
+  of J7's plug is estimated from the socket ([Wiring](docs/Nodes-round.md#wiring-in-the-power-role)).
 
 ## 0.24.1-rc7 - 2026-12-25
 
