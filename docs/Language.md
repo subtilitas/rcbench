@@ -40,6 +40,10 @@ own display. A CSV with a decimal comma would need a different field
 separator. The German pages of this
 documentation write the German decimal comma in their prose (7,4V); a
 string quoted from the screen keeps its point (`seit 1.5s kein Messwert`).
+The German pages group the thousands of a number with a dot, as the German
+screens do: 10.000ms, 1.228.800 Bytes. A space or a comma does not group
+digits there. `tools/check_prose.py` fails on a German page that does
+(`thousands-de`); code, link targets and addresses are not read.
 
 ## Terms that stay English
 

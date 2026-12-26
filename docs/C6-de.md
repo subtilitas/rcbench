@@ -69,7 +69,7 @@ Der C6 betreibt Espressifs esp_hosted-Co-Prozessor-Firmware. Mit welcher
 Version das Board ausgeliefert wird, ist nicht veröffentlicht und hier nicht
 bekannt. Beim ersten Wi-Fi-Start nach dem Einschalten setzt esp_hosted den C6
 zurück: GPIO54 (EN) geht für 10ms auf Low, dann wartet esp_hosted fest
-1 500ms (`CONFIG_ESP_HOSTED_SDIO_RESET_DELAY_MS`), startet den C6 als
+1.500ms (`CONFIG_ESP_HOSTED_SDIO_RESET_DELAY_MS`), startet den C6 als
 SDIO-Karte und fragt alle 200ms nach seinem Start-Event. Danach schreibt
 das Panel die Version des C6 auf die Konsole:
 
@@ -115,7 +115,7 @@ Target-Defaults an, setzt den Build, den der C6 meldet (unten), und schlägt
 fehl, wenn das Image keine ESP32-C6-Anwendung
 `network_adapter` der festgelegten Version mit angehängtem SHA-256 ist, wenn es
 nicht in den Anwendungs-Slot des C6 passt (`ota_0` und `ota_1` aus
-`slave/partitions.esp32c6.csv`, je 1 966 080 Bytes), wenn der sdkconfig eine
+`slave/partitions.esp32c6.csv`, je 1.966.080 Bytes), wenn der sdkconfig eine
 dieser Einstellungen fehlt, wenn die kopierte `slave_control.c` den
 rcbench-Build nicht meldet oder wenn der Build eine Festlegung der Lock-Datei
 verschoben hat.
@@ -139,9 +139,9 @@ ausgelieferte Firmware des Boards und die 2.13.0-Images der Releases bis
 
 | Punkt | Wert |
 | --- | --- |
-| `rcbench-c6-2.13.0.bin` (über SDIO gesendet) | 1 283 616 Bytes, 65,3% des C6-Slots, mit `CONFIG_BT_LE_MAX_CONNECTIONS=5` wie mit 3 gleich, mit 6 nicht gemessen; jede Verbindung belegt beim Start des Controllers etwa 1kB DRAM des C6 (Kconfig-Hilfe), der freie Heap ist nicht gemessen |
-| `rcbench-c6-merged-2.13.0.bin` (über H4 ab 0x0 geflasht) | 1 349 152 Bytes: Bootloader, Partitionstabelle, otadata und die Anwendung |
-| PSRAM des Panels, solange das Image gehalten wird | seine Länge, vom Download oder Lesen der Karte bis zum Neustart des Panels; 1 408 Bytes interner RAM für das Update (ein Puffer für einen Block von 1 400 Bytes) |
+| `rcbench-c6-2.13.0.bin` (über SDIO gesendet) | 1.283.616 Bytes, 65,3% des C6-Slots, mit `CONFIG_BT_LE_MAX_CONNECTIONS=5` wie mit 3 gleich, mit 6 nicht gemessen; jede Verbindung belegt beim Start des Controllers etwa 1kB DRAM des C6 (Kconfig-Hilfe), der freie Heap ist nicht gemessen |
+| `rcbench-c6-merged-2.13.0.bin` (über H4 ab 0x0 geflasht) | 1.349.152 Bytes: Bootloader, Partitionstabelle, otadata und die Anwendung |
+| PSRAM des Panels, solange das Image gehalten wird | seine Länge, vom Download oder Lesen der Karte bis zum Neustart des Panels; 1.408 Bytes interner RAM für das Update (ein Puffer für einen Block von 1.400 Bytes) |
 
 Das Panel-Image bringt es nicht mit. Das Release veröffentlicht es als
 `rcbench-c6-2.13.0.bin`, benannt nach der esp_hosted-Version, die die
@@ -192,15 +192,15 @@ von Bluetooth LE nicht läuft, kein Update eines Funkgeräts läuft und keine
 Servo- oder ESC-Programmierung einen Port belegt
 ([Bildschirme: Die Funkgeräte](Screens-de.md#die-funkgeräte)). Ein Tippen auf das graue Halten zeigt den Grund
 im Alarmband. Das Update läuft auf der Task `c6upd` (Kern 0, Priorität 2, Stack
-4 096 Bytes, beim ersten Update angelegt), ein Schritt nach dem anderen:
+4.096 Bytes, beim ersten Update angelegt), ein Schritt nach dem anderen:
 
 | Schritt | Aufruf | Grenze | Endet als |
 | --- | --- | ---: | --- |
-| Verbindung | `c6_link_up()`, dann die Version des C6 | 30 000ms | `Der C6-Funk antwortet nicht, WLAN ist aus. Starte das Panel neu.`; ein C6, der die Version des Release meldet, bekommt das Image trotzdem |
-| Beginn | `esp_hosted_slave_ota_begin()`: der C6 löscht den Slot, aus dem er nicht läuft | 20 000ms | ein Fehler: `Der C6-Funk nimmt kein Update über SDIO an. Flashe ihn über Header H4.` |
-| Schreiben | `esp_hosted_slave_ota_write()`, 1 400 Bytes je Aufruf, 4 Aufrufe je Schritt | 10 000ms je Schritt | ein Fehler: noch einmal der Ende-Aufruf, der das OTA-Handle des C6 freigibt, dann `C6-Update abgebrochen: Schreiben fehlgeschlagen. Vorherige Firmware läuft.` |
-| Ende | `esp_hosted_slave_ota_end()`: der C6 prüft den SHA-256 des Images | 10 000ms | `... kam beschädigt an, neu versuchen ...` |
-| Aktivieren | `esp_hosted_slave_ota_activate()`, nur bei einem C6, der 2.6.0 oder neuer gemeldet hat | 10 000ms | `... startete nicht, neu versuchen ...` |
+| Verbindung | `c6_link_up()`, dann die Version des C6 | 30.000ms | `Der C6-Funk antwortet nicht, WLAN ist aus. Starte das Panel neu.`; ein C6, der die Version des Release meldet, bekommt das Image trotzdem |
+| Beginn | `esp_hosted_slave_ota_begin()`: der C6 löscht den Slot, aus dem er nicht läuft | 20.000ms | ein Fehler: `Der C6-Funk nimmt kein Update über SDIO an. Flashe ihn über Header H4.` |
+| Schreiben | `esp_hosted_slave_ota_write()`, 1.400 Bytes je Aufruf, 4 Aufrufe je Schritt | 10.000ms je Schritt | ein Fehler: noch einmal der Ende-Aufruf, der das OTA-Handle des C6 freigibt, dann `C6-Update abgebrochen: Schreiben fehlgeschlagen. Vorherige Firmware läuft.` |
+| Ende | `esp_hosted_slave_ota_end()`: der C6 prüft den SHA-256 des Images | 10.000ms | `... kam beschädigt an, neu versuchen ...` |
+| Aktivieren | `esp_hosted_slave_ota_activate()`, nur bei einem C6, der 2.6.0 oder neuer gemeldet hat | 10.000ms | `... startete nicht, neu versuchen ...` |
 
 Ein Schritt über seiner Grenze beendet das Update mit `C6-Update
 abgebrochen: keine Antwort. Vorherige Firmware läuft.`; danach wird nichts
@@ -239,7 +239,7 @@ Halten ist grau mit `C6-Update erst ohne Programmierung: Tippe dort auf VERLASSE
 Halten des Updates im selben 5-ms-Durchlauf der Control-Task starten nie
 beide: Jede Task veröffentlicht ihr Flag, bevor sie das der anderen liest,
 also wird mindestens einer der beiden abgelehnt. Eine gestartete
-Programmierung zählt 2 000ms lang als belegter Port, oder bis der IOmcu den
+Programmierung zählt 2.000ms lang als belegter Port, oder bis der IOmcu den
 Port als belegt meldet. Die Dauer eines Updates ist nicht gemessen.
 
 Die anderen Updates lehnen dieselben drei Einschaltungen und Starts ab,
@@ -304,12 +304,12 @@ geschrieben; der C6 hält keine Einstellung, die das Panel braucht.
 `esp_hosted_connect_to_slave()` gibt `ESP_OK` zurück, ob der C6
 hochgekommen ist oder nicht (`esp_hosted_api.c` 177-192). Das Panel nimmt
 das Event `ESP_HOSTED_EVENT_TRANSPORT_UP` von esp_hosted als Antwort und
-wartet darauf höchstens 1 000ms, nachdem dieser Aufruf zurückgekehrt ist
+wartet darauf höchstens 1.000ms, nachdem dieser Aufruf zurückgekehrt ist
 (`c6_link.c`). Ein zweiter Aufrufer wartet am Mutex, bis der erste Aufruf
 endet, und bekommt dann dessen Ergebnis.
 
 - Ein C6, der nicht als SDIO-Karte startet: esp_hosted gibt nach dem Start
-  der Karte auf, mindestens 1 500ms nach dem Reset von 1 520ms; 1 Reset.
+  der Karte auf, mindestens 1.500ms nach dem Reset von 1.520ms; 1 Reset.
 - Ein C6, der als Karte startet und kein Start-Event schickt: esp_hosted
   fragt 100-mal im Abstand von 200ms und setzt den C6 nach 50 und nach 100
   Abfragen erneut zurück (`transport_drv.c` 227-252); 3 Resets, etwa 25s.
@@ -325,13 +325,13 @@ endet, und bekommt dann dessen Ergebnis.
   scheitern; auf einem Board ist das nicht gemessen. esp_hosted startet das
   Panel dafür nicht neu (`CONFIG_ESP_HOSTED_TRANSPORT_RESTART_ON_FAILURE=n`).
 
-Ein Start der Verbindung, der mit weniger als 4 096 Bytes DMA-fähigem
+Ein Start der Verbindung, der mit weniger als 4.096 Bytes DMA-fähigem
 internem RAM in einem Block scheitert (`FW_C6_LINK_RAM_MIN`,
 `fw_c6_link_judge()`), zählt als ZU WENIG INTERNER RAM, nicht als C6, der
 nicht antwortet. Der SDIO-Host belegt beim Start des C6 als Karte einen
 512-Byte-DMA-Puffer (`sdmmc_allocate_aligned_buf()` von ESP-IDF), esp_hosted
 danach einen DMA-Puffer je Paket. Auf einem Panel mit 0.24.1-rc2
-(Konsolenlog des Testers, 2026-12-15) waren bei laufenden Tasks 20 107 Bytes
+(Konsolenlog des Testers, 2026-12-15) waren bei laufenden Tasks 20.107 Bytes
 internes RAM frei, der Start der Karte fand 608 Bytes in einem Block, und 15
 Versuche endeten mit `sdmmc_allocate_aligned_buf: not enough mem`. Dann
 zeigt die Zeile C6 RADIO `C6-Funk: ZU WENIG INTERNER RAM.`, ihr graues
@@ -348,7 +348,7 @@ I (…) c6: C6: link up; internal RAM <n> B free, largest DMA block <n> B
 
 Der interne RAM des Images hat eine Obergrenze: `tools/psram_bss.py`
 lässt einen Build scheitern, dessen `.dram0.bss` und `.dram0.data` zusammen
-über 240 000 Bytes liegen (`DRAM_MAX`), und
+über 240.000 Bytes liegen (`DRAM_MAX`), und
 `firmware/panel/main/psram_bss.lf` legt den Zustand der Bildschirme ins
 PSRAM ([Leistung: Interner RAM](Performance-de.md#interner-ram)).
 
@@ -387,7 +387,7 @@ Start-Event geschickt hat.
   Funkteil ohne die zwei Anfragen an den C6 herunter, `esp_wifi_stop()` und
   `esp_wifi_deinit()`, die jeweils erst mit der Antwort-Zeitüberschreitung
   von esp_hosted nach 5s enden würden. Das Herunterfahren wartet bis zu
-  1 500ms auf eine laufende GitHub-Abfrage. Auf einen Task, der danach
+  1.500ms auf eine laufende GitHub-Abfrage. Auf einen Task, der danach
   noch in einer Namensauflösung steht, wartet es nicht: Er endet, wenn lwIP
   die Auflösung aufgibt, und bis dahin startet kein Abruf.
   Die Zeit auf einem Board ist nicht gemessen.
@@ -493,10 +493,10 @@ Speicher von esp_hosted, alles interner RAM:
 
 | Teil | Byte | Quelle |
 | --- | ---: | --- |
-| statische Daten | 1 637 | esp_hosted 1 576, esp_wifi_remote 61 (Map-Datei) |
-| Task-Stacks | 20 480 | 4 x 3 072 und 2 x 4 096 |
-| SDIO-Pufferpool | 47 680 | 31 Blöcke zu 1 536 Byte, auf 64 Byte ausgerichtet (`sdio_drv.c` 246-262) |
-| gemeinsamer Pufferpool | 38 464 | 25 Blöcke zu 1 536 Byte, auf 64 Byte ausgerichtet (`transport_drv.c` 298-316) |
+| statische Daten | 1.637 | esp_hosted 1.576, esp_wifi_remote 61 (Map-Datei) |
+| Task-Stacks | 20.480 | 4 x 3.072 und 2 x 4.096 |
+| SDIO-Pufferpool | 47.680 | 31 Blöcke zu 1.536 Byte, auf 64 Byte ausgerichtet (`sdio_drv.c` 246-262) |
+| gemeinsamer Pufferpool | 38.464 | 25 Blöcke zu 1.536 Byte, auf 64 Byte ausgerichtet (`transport_drv.c` 298-316) |
 
 Die beiden Pools belegen DMA-fähigen (Direct Memory Access) internen RAM
 (`port_esp_hosted_host_os.c` 130-147) und werden vor `app_main()` angelegt,
@@ -539,9 +539,9 @@ Zeilen auf der Konsole:
      2.5.2: keine Anfragen, und `ble: C6 firmware version not reported:
      older than 2.5.2, no controller requests; its controller runs from its
      own start` (oder `ble: C6 firmware <x.y.z>: older than 2.5.2, ...`).
-     Hat der Host dann binnen 3 000ms keinen Sync, schreibt der Start `ble:
+     Hat der Host dann binnen 3.000ms keinen Sync, schreibt der Start `ble:
      no sync within 3000ms without the controller requests: sending them`,
-     schickt sie und wartet weitere 3 000ms;
+     schickt sie und wartet weitere 3.000ms;
    - 2.5.2 oder neuer: die Anfragen gehen hinaus. esp_hosted beendet eine
      unbeantwortete Anfrage nach 5s, und der Start schreibt eine von
      `ble: C6 controller init and enable answered in <n>ms and <n>ms`,
@@ -552,11 +552,11 @@ Zeilen auf der Konsole:
 
    Die Versionsanfrage selbst kostet auf einem C6, der sie nicht
    beantwortet, einmal 1s (`c6_link_up()`). Auf dem C6 des Boards bleiben
-   die Controller-Anfragen unbeantwortet: gesendet kosten sie 5 003ms
+   die Controller-Anfragen unbeantwortet: gesendet kosten sie 5.003ms
    (Station, 2026-11-05).
 3. `nimble_port_init()` und der Host-Task `nimble_host`, dann das Warten auf
    den Sync des Hosts, seinen HCI-Reset und die Abfragen danach, die der C6
-   beantwortet, höchstens 3 000ms (`PANEL_BLE_SYNC_MS`):
+   beantwortet, höchstens 3.000ms (`PANEL_BLE_SYNC_MS`):
    - `ble: synced in <n>ms, own address type <n>`, die Zeit ab dem Start
      des Host-Tasks; oder
    - `ble: no sync within 3000ms: the C6 answers no HCI; the host keeps
@@ -580,14 +580,14 @@ wird nie benutzt. Der Bond mit dem Servo Modul ist
 
 Auf dem C6 des Boards (Firmware 0.0.0, `capabilities: 0xd`) hat die Station
 am 2026-11-05 gemessen: ein Sync 13ms nach dem Start des Host-Tasks,
-interner RAM 264 307 Bytes frei vor dem Start und 259 155 danach (5 152
-Bytes), PSRAM 25 994 264 und 25 969 088 (25 176 Bytes), zwei Scans mit 2
+interner RAM 264.307 Bytes frei vor dem Start und 259.155 danach (5.152
+Bytes), PSRAM 25.994.264 und 25.969.088 (25.176 Bytes), zwei Scans mit 2
 und 3 Berichten und keinem verworfenen Event, und der WLAN-Hotspot lief vor
-und nach den Scans, mit 251 103 Bytes freiem internem RAM bei laufendem
+und nach den Scans, mit 251.103 Bytes freiem internem RAM bei laufendem
 Hotspot nach dem Start des Hosts. Dieser Start schickte noch die
-Controller-Anfragen und wartete 5 003ms auf das unbeantwortete Init. Mit
+Controller-Anfragen und wartete 5.003ms auf das unbeantwortete Init. Mit
 eingeschaltetem BWT901CL erschien sein Advertising einmal je Scan von
-10 000ms, mit -82dBm: `ble: adv 00:0C:BF:08:19:29 type 0 rssi -82dBm
+10.000ms, mit -82dBm: `ble: adv 00:0C:BF:08:19:29 type 0 rssi -82dBm
 evtype 0 data 02010A0303F018170948432D3036...`, Flags 0x0A, der
 16-Bit-Dienst 0x18F0 und der Name `HC-06`. Der Sensor sendet etwa alle
 256ms (am Handy abgelesen), der Duplikatfilter des Controllers hält die

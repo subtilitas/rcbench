@@ -1077,8 +1077,8 @@ Zeile zu; das gemeinsame Bedienelement bestimmt Schrift und innere Abstände.
   Panel öffnet. DEL, CLR, ABBRECHEN, OK und `+/-` teilen eine Schrift: die
   größte dieser Schriften, höchstens so groß wie die Ziffernschrift, in der alle
   mit 6px Rand je Seite auf ihre Taste passen. Das englische Wort für
-  ABBRECHEN braucht für 20 x 36 eine Taste von 132px. `ABBRECHEN` braucht für 20 x 36 192px,
-  für 16 x 28 156px, für 12 x 24 120px und für 10 x 20 102px; die
+  ABBRECHEN braucht für 20 x 36 eine Taste von 132px. `ABBRECHEN` braucht bei 20 x 36 eine Taste von 192px,
+  bei 16 x 28 eine von 156px, bei 12 x 24 eine von 120px und bei 10 x 20 eine von 102px; die
   deutschen Tastenfelder von SERVO, SUPPLY und den OPTIONEN von
   MOTOR & ESC zeigen ihre Wörter darum in 12 x 24.
 - **Tastatur.** Eine Titelzeile von 32px, das Textfeld von 52px, dann 5
@@ -5892,7 +5892,7 @@ Die Größenangaben auf dem Panel und auf der WLAN-Seite verwenden binäre
 Einheiten: 1kB sind 1024 Bytes, 1MB sind 1024kB und 1GB sind 1024MB. Das
 gilt für die Größen in den Listen und für die Grenzen in den Meldungen:
 `1MB` dort ist 1MiB (1.048.576 Bytes), `2GB` sind 2GiB und `4kB` sind 4KiB
-(4 096 Bytes). [WLAN](#wlan) listet Dateien jeder
+(4.096 Bytes). [WLAN](#wlan) listet Dateien jeder
 Größe, die die Karte unterstützt, und lädt sie herunter.
 
 ### Log-Viewer im Browser
@@ -6994,7 +6994,7 @@ Spalten neu eingelesen.
 
 | Taste | Was sie tut |
 |---|---|
-| HOCHLADEN | sendet eine Datei bis 1.048.576 Bytes in den Ordner der aktiven Spalte, mit Fortschrittsbalken; eine größere wird abgelehnt, bevor ein Byte gesendet ist. Ein vergebener Name fragt `UP.TXT gibt es in diesem Ordner schon. Ersetzen?` mit ERSETZEN und ABBRECHEN. Vor der Frage fragt die Seite `/api/info` nach dem ETag der Datei dort, und ERSETZEN sendet `If-Match` mit ihm: Eine Änderung am Panel oder aus einem anderen Browser, während die Frage offen ist, wird mit `Die Daten auf der Karte haben sich seit dem Lesen geändert. Lies sie erneut ein.` abgelehnt. Eine Datei dort über 1.048.576 Bytes hat kein ETag und wird ohne den Vergleich ersetzt. Die Datei muss Text sein, wie der Betrachter ihn nimmt: kein NUL-Byte in den ersten 4 096 Bytes und höchstens 65.536 Zeilenenden |
+| HOCHLADEN | sendet eine Datei bis 1.048.576 Bytes in den Ordner der aktiven Spalte, mit Fortschrittsbalken; eine größere wird abgelehnt, bevor ein Byte gesendet ist. Ein vergebener Name fragt `UP.TXT gibt es in diesem Ordner schon. Ersetzen?` mit ERSETZEN und ABBRECHEN. Vor der Frage fragt die Seite `/api/info` nach dem ETag der Datei dort, und ERSETZEN sendet `If-Match` mit ihm: Eine Änderung am Panel oder aus einem anderen Browser, während die Frage offen ist, wird mit `Die Daten auf der Karte haben sich seit dem Lesen geändert. Lies sie erneut ein.` abgelehnt. Eine Datei dort über 1.048.576 Bytes hat kein ETag und wird ohne den Vergleich ersetzt. Die Datei muss Text sein, wie der Betrachter ihn nimmt: kein NUL-Byte in den ersten 4.096 Bytes und höchstens 65.536 Zeilenenden |
 | NEUER ORDNER | ein Ordner mit dem getippten Namen im Ordner der aktiven Spalte |
 | NEUE TEXTDATEI | eine leere Datei mit dem getippten Namen dort; ein vergebener Name wird abgelehnt |
 | UMBENENNEN | der gewählte Eintrag unter dem getippten Namen in seinem Ordner; nur eine andere Groß- und Kleinschreibung ist auch ein Umbenennen |
@@ -7251,7 +7251,7 @@ Der Text folgt der Sprache des Panels:
 | `TOO_BIG` | 413 | eine Datei über 1.048.576 Bytes, abgelehnt, bevor ein Byte gelesen ist |
 | `TOO_LARGE` | 413 | der Body eines PUT über 1.048.576 Bytes (die Prüfung oben) |
 | `FORM_TOO_LARGE` | 413 | das Formular eines POST über 1.024 Bytes (die Prüfung oben) |
-| `NOT_TEXT` | 415 | ein NUL-Byte in den ersten 4 096 Bytes |
+| `NOT_TEXT` | 415 | ein NUL-Byte in den ersten 4.096 Bytes |
 | `HOST` | 421 | ein `Host`, der nicht das Panel ist (die Prüfung oben) |
 | `TOO_MANY_LINES` | 422 | mehr als 65.536 Zeilenenden |
 | `BUSY` | 423 | eine Datei, die der Logger schreibt, oder ein Aufruf in `BENCH/PRINTER/CONF`, während ein Laden der Druckerdateien darin arbeitet |
@@ -8940,7 +8940,7 @@ Anfrage, die mit einem Fehler endet, zeigt seinen Text im Band:
 | `VERBINDUNG VERLOREN: DRUCKE NEU` | die Verbindung riss ab, kam wieder, und der Zähler blieb |
 | `NICHT GEDRUCKT: VERSUCHE ES NEU` | der Etikettenzähler blieb bei 3 Lesungen gleich |
 | `ROLLE GEWECHSELT` | die Rolle wechselte im Auftrag |
-| `ZU KLEIN: NIMM EIN GRÖSSERES ETIKETT`, `ZU GROSS: NIMM KLEINERES ETIKETT` | die Rolle liegt außerhalb der Grenzen der Druckerdatei (15 x 20mm bis 48 x 100mm beim T50M Pro) oder unter den 75 Punkten mal 20mm des Layouts; zu groß auch für ein Etikett, dessen Block 131 072B überschreiten würde |
+| `ZU KLEIN: NIMM EIN GRÖSSERES ETIKETT`, `ZU GROSS: NIMM KLEINERES ETIKETT` | die Rolle liegt außerhalb der Grenzen der Druckerdatei (15 x 20mm bis 48 x 100mm beim T50M Pro) oder unter den 75 Punkten mal 20mm des Layouts; zu groß auch für ein Etikett, dessen Block 131.072B überschreiten würde |
 | `DRUCK GESTOPPT` | `print stop` auf der Konsole |
 | `UPDATE LÄUFT` | ein Geräte-Update läuft |
 | `KEIN SPEICHER: STARTE PANEL NEU` | der Block von 100kB für das Etikett wurde verweigert |
@@ -10556,7 +10556,7 @@ es grau, und ein Tippen darauf zeigt den ersten Grund im Alarmband:
 | --- | --- |
 | `Das C6-Funk-Update läuft.` | Ein Update läuft, oder sein Image ist unterwegs. |
 | `Der C6-Funk hat nicht geantwortet. Starte das Panel neu.` | Die Verbindung zum C6 ist seit dem Panel-Start ausgefallen; der C6 wird im Reset gehalten. |
-| `ZU WENIG INTERNER RAM für die Verbindung zum C6-Funk. Starte das Panel neu.` | Der Start der Verbindung scheiterte mit weniger als 4 096 Bytes DMA-fähigem internem RAM in einem Block; die Zeile zeigt `C6-Funk: ZU WENIG INTERNER RAM.` und Schritt 3 von UPDATES `ZU WENIG RAM`. |
+| `ZU WENIG INTERNER RAM für die Verbindung zum C6-Funk. Starte das Panel neu.` | Der Start der Verbindung scheiterte mit weniger als 4.096 Bytes DMA-fähigem internem RAM in einem Block; die Zeile zeigt `C6-Funk: ZU WENIG INTERNER RAM.` und Schritt 3 von UPDATES `ZU WENIG RAM`. |
 | `Das C6-Update erfordert SAFE.` | ARMED, oder ein ARM wartet. |
 | `Das C6-Update erfordert einen ausgeschalteten Netzteilausgang.` | Der Netzteilausgang ist an oder schaltet ein. |
 | `Das C6-Update wartet: Ein Lauf wird aufgezeichnet. Beende ihn zuerst.` | Ein Log-Lauf ist offen. |

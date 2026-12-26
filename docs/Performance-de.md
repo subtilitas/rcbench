@@ -7,7 +7,7 @@ Das Zeichenbudget für alle, die einen Bildschirm hinzufügen oder ändern.
 ## Die Randbedingung
 
 Der ESP32-P4 zeichnet in einen von zwei DPI-Framebuffern (Display Pixel
-Interface) zu 1 228 800 Bytes im PSRAM (Pseudo-Static Random-Access Memory),
+Interface) zu 1.228.800 Bytes im PSRAM (Pseudo-Static Random-Access Memory),
 während die DPI den anderen ausgibt: 1024 x 600px in RGB565 mit 60,38Hz,
 74MB/s Lesezugriffe. Die CPU (Central Processing Unit) erreicht die Buffer
 über zwei Write-Back-Caches: den L1-Datencache (64KB, 2-fach assoziativ,
@@ -19,7 +19,7 @@ diese Fills, und die lassen sich auf dem Host exakt messen.
 Die Zeichenzeit eines Frames hängt vom PSRAM-Datenverkehr und den ausgeführten
 Instruktionen ab. Welcher Faktor sie auf diesem Board begrenzt, ist nicht gemessen.
 Der eine Bildschirm mit Zahlen von beiden Seiten deutet auf die
-Instruktionen: SERVO > LIVE während eines Sweeps hat 2 216 Fills in der
+Instruktionen: SERVO > LIVE während eines Sweeps hat 2.216 Fills in der
 Tabelle, 277KiB Traffic, und die Konsole las DRAW 13,8 bis 16,5ms ([Auf dem
 Board](#auf-dem-board)); als reiner Traffic wären das 17 bis 21MB/s. Die
 Fill-Zahl erfasst den Datenverkehr; `test_frame_work` begrenzt den
@@ -166,14 +166,14 @@ Werkzeugs abweicht.
 ## Regeln
 
 **Zeichne zeilenweise.** Siebzehn senkrechte Linien über die volle Höhe
-kosten 10 204 Fills; dieselbe Pixelzahl als waagerechte Linien kostet 180,
+kosten 10.204 Fills; dieselbe Pixelzahl als waagerechte Linien kostet 180,
 weil jede Line vom vorigen Pixel noch geladen ist. Die Oberfläche ist in
 waagerechte Bänder gegliedert, und eine senkrechte Trennlinie ist ein
 bewusst gewählter Mehraufwand.
 
-**Cache das Chrome.** Alles neu zu zeichnen kostet 22 000 bis 64 000 Fills,
+**Cache das Chrome.** Alles neu zu zeichnen kostet 22.000 bis 64.000 Fills,
 die `-chrome`-Modi, ein gecachter ruhiger Frame desselben Bildschirms keinen:
-61 108 Fills für das vollständige Neuzeichnen von RECEIVER gegen 0 für seinen
+61.108 Fills für das vollständige Neuzeichnen von RECEIVER gegen 0 für seinen
 ruhigen Frame. Jeder Bildschirm führt je Framebuffer eine
 Bitmaske dessen, was er schon gezeichnet hat; dafür ist das Argument
 `buffer_index` von `render()` da. Das Panel wechselt zwischen zwei Buffern;
@@ -185,14 +185,14 @@ jedem Frame gezeichnet, sobald die Prüfstandswerte `LINK_BN_SIMULATED` tragen,
 also auch bei einem IOmcu, der mit simulierten Werten antwortet.
 Gedrehter Text scannt seine gedrehte Bounding-Box, von Ecke zu Ecke also die
 ganze Canvas, und rotiert und dividiert je Pixel, um die Pixel zu
-schreiben, die das Watermark bedeckt: 3 439 auf einer Canvas von
-800 x 480px, 0,9% davon, und 5 377 auf 1024 x 600px. `ui_watermark` nimmt
-diese Punkte einmal auf, in eine Tabelle mit 6 144 Plätzen, und schreibt sie
-danach nur noch: bei 800 x 480px mit 144 721 Instruktionen je Frame statt
-8 412 078. Die Zahl bei 1024 x 600px ist nicht gemessen.
+schreiben, die das Watermark bedeckt: 3.439 auf einer Canvas von
+800 x 480px, 0,9% davon, und 5.377 auf 1024 x 600px. `ui_watermark` nimmt
+diese Punkte einmal auf, in eine Tabelle mit 6.144 Plätzen, und schreibt sie
+danach nur noch: bei 800 x 480px mit 144.721 Instruktionen je Frame statt
+8.412.078. Die Zahl bei 1024 x 600px ist nicht gemessen.
 
 **Eine Zahl von Fills ist keine Zahl von Zyklen.** Die Tabelle oben misst
-Cache-Line-Fills, und das Watermark kostet davon nur 3 698, `sim` gegen
+Cache-Line-Fills, und das Watermark kostet davon nur 3.698, `sim` gegen
 `frame`: seine Zeit entfällt auf Arithmetik je Pixel, die die Traffic-Tabelle
 nicht zeigt. Zähle die Instruktionen, bevor du der
 Schätzung vertraust, wenn die gemessene Frame-Zeit eines Modus
@@ -242,7 +242,7 @@ seinen Enden und seiner Blende. `test_gfx_clip` hält jede Abkürzung Pixel für
 Pixel an der Schleife über die ganze Box fest.
 
 **Das Band wird neu gezeichnet, wenn es sich ändert.** Ganz gezeichnet kostet
-das Band 102 288 Pixelbesuche SAFE und 114 281 ARMED, mit rotem Chip und
+das Band 102.288 Pixelbesuche SAFE und 114.281 ARMED, mit rotem Chip und
 Laufuhr. Der Router merkt sich je Framebuffer `ui_band_key()` des zuletzt
 gezeichneten Bands und zeichnet es nur neu, wenn sich der Schlüssel bewegt: die
 Laufuhr einmal je Sekunde, solange der Prüfstand ARMED ist, ein Chip, ein Druck
@@ -251,32 +251,32 @@ Frame gezeichnet, unter dem Watermark. `test_frame_work` zählt die Pixel, die
 der Rasterizer je Frame besucht (`gfx_work()`, nur in die Host-Suite gebaut),
 und hält ARMED in Ruhe bei SAFE in Ruhe plus dem Band einmal je Sekunde, eine
 gehaltene Position bei SAFE plus sechs Lagen der Box des Griffs, ein im Endlagenlauf bewegtes
-oder gezogenes Horn bei 140 000 Besuchen je Frame und MOTOR & ESC LIVE ARMED in
-Ruhe bei 300 000.
+oder gezogenes Horn bei 140.000 Besuchen je Frame und MOTOR & ESC LIVE ARMED in
+Ruhe bei 300.000.
 
 ## Obergrenzen
 
 CI hält jeden Modus unten an eine Obergrenze von
 Fills je Frame. Eine Obergrenze liegt 13 bis 29% über der größten Zahl ihrer
-Modi in der Tabelle oben, und ein Modus unter 700 Fills wird bei 1 000
+Modi in der Tabelle oben, und ein Modus unter 700 Fills wird bei 1.000
 gehalten. Eine Obergrenze erkennt zusätzlichen Zeichenaufwand
 im Modell. Sie erkennt nicht, ob ein Frame den nächsten Anzeigezeitpunkt verpasst:
 
 | Modi | Obergrenze (Fills) | Fängt |
 | --- | ---: | --- |
-| `overview`, `analyser`, `logs`, `settings`, `settings-list`, `balance`, `motor-wire`, `motor-wire-hold`, `picker`, `wifi` | 1 000 | einen Bildschirm mit gecachtem Chrome, der neu zu zeichnen begonnen hat |
-| `overview-guide` | 1 000 | Marken der Hilfe, die mehr als ihre Abzeichen und Winkel zeichnen |
-| `overview-focus` | 1 300 | einen Fokusschritt, der eine Kachel oder den Bildschirm neu zeichnet |
-| `servo` | 3 000 | ein Wachsen der Arm- und Griffzeichnung |
-| `servo-grip` | 1 000 | ein Atmen, das mehr als seine Box neu zeichnet |
-| `servo-current` | 4 000 | eine geänderte Ziffer des Stroms, die die ganze Karte neu zeichnet |
-| `servo-rudder` | 4 800 | ein neuer Winkel auf RUDER, der mehr als die Anzeige, die Zustandszeilen und die beiden Boxen des Ruders neu zeichnet |
-| `servo-test` | 1 000 | einen bewegten Arm oder einen neuen Messwert, der die TEST-Seite neu zeichnet |
-| `servo-kst`, `servo-hitec`, `wifi-idle`, `imu`, `imu-hold`, `balance-node` | 1 000 | einen Messwert des PD mini, den die Zustandszeile nicht zeigt und der die Sitzung neu zeichnet, eine Sekunde Leerlauf innerhalb der gezeigten Minute, die WI-FI neu zeichnet, einen Messwert oder die Füllung des Holds, die SETUP > WIRELESS > IMU ganz neu zeichnen, oder einen Bericht des Auswuchtmoduls, der BALANCE ganz neu zeichnet |
-| `motor-stick` | 2 000 | ein Wachsen des ruhigen Frames von ESC STICK, 1 713 Fills in der Tabelle oben |
-| die zwei `-sim`-Modi | 3 600 | ein Watermark, das über die volle Canvas hinauswächst |
-| die zehn `-chrome`-Modi | 72 000 | ein wachsendes vollständiges Neuzeichnen |
-| `wifi-keys` | 42 000 | eine Taste der WLAN-Tastatur, die mehr als den Bildschirm neu zeichnet |
+| `overview`, `analyser`, `logs`, `settings`, `settings-list`, `balance`, `motor-wire`, `motor-wire-hold`, `picker`, `wifi` | 1.000 | einen Bildschirm mit gecachtem Chrome, der neu zu zeichnen begonnen hat |
+| `overview-guide` | 1.000 | Marken der Hilfe, die mehr als ihre Abzeichen und Winkel zeichnen |
+| `overview-focus` | 1.300 | einen Fokusschritt, der eine Kachel oder den Bildschirm neu zeichnet |
+| `servo` | 3.000 | ein Wachsen der Arm- und Griffzeichnung |
+| `servo-grip` | 1.000 | ein Atmen, das mehr als seine Box neu zeichnet |
+| `servo-current` | 4.000 | eine geänderte Ziffer des Stroms, die die ganze Karte neu zeichnet |
+| `servo-rudder` | 4.800 | ein neuer Winkel auf RUDER, der mehr als die Anzeige, die Zustandszeilen und die beiden Boxen des Ruders neu zeichnet |
+| `servo-test` | 1.000 | einen bewegten Arm oder einen neuen Messwert, der die TEST-Seite neu zeichnet |
+| `servo-kst`, `servo-hitec`, `wifi-idle`, `imu`, `imu-hold`, `balance-node` | 1.000 | einen Messwert des PD mini, den die Zustandszeile nicht zeigt und der die Sitzung neu zeichnet, eine Sekunde Leerlauf innerhalb der gezeigten Minute, die WI-FI neu zeichnet, einen Messwert oder die Füllung des Holds, die SETUP > WIRELESS > IMU ganz neu zeichnen, oder einen Bericht des Auswuchtmoduls, der BALANCE ganz neu zeichnet |
+| `motor-stick` | 2.000 | ein Wachsen des ruhigen Frames von ESC STICK, 1.713 Fills in der Tabelle oben |
+| die zwei `-sim`-Modi | 3.600 | ein Watermark, das über die volle Canvas hinauswächst |
+| die zehn `-chrome`-Modi | 72.000 | ein wachsendes vollständiges Neuzeichnen |
+| `wifi-keys` | 42.000 | eine Taste der WLAN-Tastatur, die mehr als den Bildschirm neu zeichnet |
 
 `tools/check_docs.py` hält diese Tabelle an `CEILINGS` in
 `tools/frame_cost.py`, das CI mit `--check` ausführt: eine abweichende
@@ -317,7 +317,7 @@ Release-Image an die Einstellung: Es schlägt fehl, wenn das Image den Text
 der Messung beim Start, den Text des Stack-Scans oder das Symbol
 `scan_stacks` enthält.
 
-Die Konsole ist UART0 mit 115 200 Baud ohne installierten Treiber, neben dem
+Die Konsole ist UART0 mit 115.200 Baud ohne installierten Treiber, neben dem
 USB-Serial/JTAG-Port. Eine Zeile, die nicht in den 128-Byte-Sende-FIFO
 (First In, First Out) der UART passt, hält die Render-Schleife 87us für jedes
 Byte darüber auf, und 128 Bytes sind in 11,1ms gesendet, innerhalb eines
@@ -366,7 +366,7 @@ Buffer einmal ohne Zeitmessung. Danach misst es vier weitere Löschvorgänge:
 I (…) rcbench: PSRAM probe: 4 clears of 1228800B in <n> us, <n> us each
 ```
 
-Ein Löschen schreibt den Buffer einmal: 2 457 600 Bytes Traffic im Modell,
+Ein Löschen schreibt den Buffer einmal: 2.457.600 Bytes Traffic im Modell,
 ein Fill und ein Write-Back je Line. Die Zeit eines Löschens, gesetzt als
 `PROBE_CLEAR_US`, macht aus dem Traffic der Tabelle eine Zeit.
 
@@ -435,28 +435,28 @@ einer Task ihren Stack abzüglich 1024 Bytes überschreitet.
 
 | Task | Einstieg | Stack (Bytes) | Tiefste Kette (Bytes) | Reserve unter der Marge (Bytes) |
 | --- | --- | ---: | ---: | ---: |
-| `main` | `main_task`, ruft `app_main` und betreibt die UI | 8 192 | 6 592 | 560 |
-| `control` | `control_task` | 6 144 | 4 256 | 848 |
-| `runlog` | `log_task` | 6 656 | 4 400 | 1 216 |
-| `knob` | `knob_task`, der Leser des Drehknopfs | 3 072 | 1 168 | 864 |
-| `scan` | `scan_task`, UART1 des QR-Scanners und sein GM861-Ablauf (`panel_scan.c`) | 3 072 | 1 296 | 736 |
-| `blec` | `blec_task`, die Verbindung jedes Bluetooth-LE-Clients über den Hub: die Werte der IMU, des Dial und beider Sensormodule aus SETUP, die Events des Hosts und die Aktionen an NimBLE (`panel_blec.c`, die Seite der IMU in `panel_imu.c`, die des Dial in `panel_dial.c`, die des Leistungsmoduls in `panel_pnode.c`, die des Auswuchtmoduls in `panel_bal.c`, die des Winkelmoduls in `panel_ang.c`, die des Servo Moduls in `panel_srv.c`, das Update der Funkgeräte in `panel_devupd.c`, Verbindung, Job der Drucker-Engine (`prn_job`), Layout und Kodierung des Etikettendruckers in `panel_print.c`, 1 664 Byte tief, und sein langer Schreibzugriff über `panel_ble_write_long()`) | 4 096 | 2 048 | 1 008 |
-| `rio` | `rio_task`, der IOmcu des Servo Moduls durch den Seitentunnel: sein Abbild, die Anfragen der anderen Tasks und die KST- und HITEC-Sitzungen an Modulports (`panel_rio.c`, `shared/ui/node_link/rio.c`, `panel_rio_prog.c`, `shared/ui/node_link/rio_prog.c`, sein Dienst per Name verfolgt); die Tiefe zählt die Aufrufe des Link-Codes über den Port als den Austausch des Control-Tasks, den der Batch-Port von `rio` nicht erreicht | 5 120 | 3 376 | 704 |
-| `blestart` | `ble_start_task`, die Verbindung zum C6, seine Controller-Anfragen, der Start des Hosts und das Warten auf seinen Sync, dann weg (`panel_ble.c`) | 4 096 | 1 712 | 1 344 |
-| `nimble_host` | `ble_host_task`, der Host von NimBLE: HCI (Host Controller Interface) zum C6 und zurück, die Berichte des Scans, die Antworten der Verbindung und von GATT (`panel_ble.c`) | 5 120 | 2 032 | 2 048 |
-| `touch` | `touch_task`, der GT911-Leser (`components/gt911`) | 4 096 | 1 408 | 1 648 |
-| `wifi_ctl` | `worker`, startet und stoppt den Funk und den Server der Seite (`components/wifi_access`) | 6 912 | 2 912 | 2 960 |
-| `mdns` | `mdns_task`, der mDNS-Responder (Multicast Domain Name System), solange das Panel mit einem Heimnetz verbunden ist | 4 096 | 1 440 | 1 616 |
-| `wifi_get` | `fetch_task`, eine Release-Suche oder ein Download von GitHub, das Image des Panels oder eines Geräts (`components/wifi_access`) | 8 192 | 1 904 | 5 248 |
-| `cardjob` | `files_task`, die Kartenoperationen von FILES (`panel_files.c`) | 6 656 | 2 432 | 3 184 |
-| `c6upd` | `c6_task`, das Update des C6-Funks, ein Schritt nach dem anderen (`panel_c6.c`) | 4 096 | 1 280 | 1 776 |
-| `devimg` | `devimg_task`, das Lesen eines Geräte-Images von der SD-Karte, seine Prüfungen und seine Release-Signatur, danach beendet (`panel_devimg.c`) | 8 192 | 3 936 | 3 216 |
-| `prnfetch` | `prnfetch_task`, die Prüfungen des Pakets der Druckerdateien und seine Schreibvorgänge auf der Karte, danach beendet (`panel_prnfetch.c`) | 8 192 | 2 656 | 4 496 |
-| `shot` | `shot_task`, ein Screenshot-Auftrag, dann weg (`panel_shot.c`) | 7 168 | 2 432 | 3 696 |
-| `lasave` | `la_save_task`, ein Capture des Logic Analysers auf die Karte, dann weg (`panel_la.c`) | 8 192 | 4 640 | 2 512 |
+| `main` | `main_task`, ruft `app_main` und betreibt die UI | 8.192 | 6.592 | 560 |
+| `control` | `control_task` | 6.144 | 4.256 | 848 |
+| `runlog` | `log_task` | 6.656 | 4.400 | 1.216 |
+| `knob` | `knob_task`, der Leser des Drehknopfs | 3.072 | 1.168 | 864 |
+| `scan` | `scan_task`, UART1 des QR-Scanners und sein GM861-Ablauf (`panel_scan.c`) | 3.072 | 1.296 | 736 |
+| `blec` | `blec_task`, die Verbindung jedes Bluetooth-LE-Clients über den Hub: die Werte der IMU, des Dial und beider Sensormodule aus SETUP, die Events des Hosts und die Aktionen an NimBLE (`panel_blec.c`, die Seite der IMU in `panel_imu.c`, die des Dial in `panel_dial.c`, die des Leistungsmoduls in `panel_pnode.c`, die des Auswuchtmoduls in `panel_bal.c`, die des Winkelmoduls in `panel_ang.c`, die des Servo Moduls in `panel_srv.c`, das Update der Funkgeräte in `panel_devupd.c`, Verbindung, Job der Drucker-Engine (`prn_job`), Layout und Kodierung des Etikettendruckers in `panel_print.c`, 1.664 Byte tief, und sein langer Schreibzugriff über `panel_ble_write_long()`) | 4.096 | 2.048 | 1.008 |
+| `rio` | `rio_task`, der IOmcu des Servo Moduls durch den Seitentunnel: sein Abbild, die Anfragen der anderen Tasks und die KST- und HITEC-Sitzungen an Modulports (`panel_rio.c`, `shared/ui/node_link/rio.c`, `panel_rio_prog.c`, `shared/ui/node_link/rio_prog.c`, sein Dienst per Name verfolgt); die Tiefe zählt die Aufrufe des Link-Codes über den Port als den Austausch des Control-Tasks, den der Batch-Port von `rio` nicht erreicht | 5.120 | 3.376 | 704 |
+| `blestart` | `ble_start_task`, die Verbindung zum C6, seine Controller-Anfragen, der Start des Hosts und das Warten auf seinen Sync, dann weg (`panel_ble.c`) | 4.096 | 1.712 | 1.344 |
+| `nimble_host` | `ble_host_task`, der Host von NimBLE: HCI (Host Controller Interface) zum C6 und zurück, die Berichte des Scans, die Antworten der Verbindung und von GATT (`panel_ble.c`) | 5.120 | 2.032 | 2.048 |
+| `touch` | `touch_task`, der GT911-Leser (`components/gt911`) | 4.096 | 1.408 | 1.648 |
+| `wifi_ctl` | `worker`, startet und stoppt den Funk und den Server der Seite (`components/wifi_access`) | 6.912 | 2.912 | 2.960 |
+| `mdns` | `mdns_task`, der mDNS-Responder (Multicast Domain Name System), solange das Panel mit einem Heimnetz verbunden ist | 4.096 | 1.440 | 1.616 |
+| `wifi_get` | `fetch_task`, eine Release-Suche oder ein Download von GitHub, das Image des Panels oder eines Geräts (`components/wifi_access`) | 8.192 | 1.904 | 5.248 |
+| `cardjob` | `files_task`, die Kartenoperationen von FILES (`panel_files.c`) | 6.656 | 2.432 | 3.184 |
+| `c6upd` | `c6_task`, das Update des C6-Funks, ein Schritt nach dem anderen (`panel_c6.c`) | 4.096 | 1.280 | 1.776 |
+| `devimg` | `devimg_task`, das Lesen eines Geräte-Images von der SD-Karte, seine Prüfungen und seine Release-Signatur, danach beendet (`panel_devimg.c`) | 8.192 | 3.936 | 3.216 |
+| `prnfetch` | `prnfetch_task`, die Prüfungen des Pakets der Druckerdateien und seine Schreibvorgänge auf der Karte, danach beendet (`panel_prnfetch.c`) | 8.192 | 2.656 | 4.496 |
+| `shot` | `shot_task`, ein Screenshot-Auftrag, dann weg (`panel_shot.c`) | 7.168 | 2.432 | 3.696 |
+| `lasave` | `la_save_task`, ein Capture des Logic Analysers auf die Karte, dann weg (`panel_la.c`) | 8.192 | 4.640 | 2.512 |
 
 Der HTTP-Server (Hypertext Transfer Protocol) der Seite läuft in einem Task
-mit 8 192 Bytes, der TCP/IP-Stack (Transmission Control Protocol, Internet
+mit 8.192 Bytes, der TCP/IP-Stack (Transmission Control Protocol, Internet
 Protocol), die Event-Loop und die Verbindung von esp_hosted zum ESP32-C6 in
 eigenen Tasks. ESP-IDF und esp_hosted legen sie an, deshalb stehen sie nicht
 in der Tabelle: Ihre Tiefe ist nicht gemessen, und die Konsole meldet, was
@@ -480,7 +480,7 @@ NimBLE und dem Callback des IMU-Scans über ihre Namen (`NIMBLE_CALLS`); den
 Verbindung und von GATT, folgt sie nicht, die Ausgabe des Werkzeugs zählt
 sie. Das Koppeln mit dem Servo Modul durch den Security Manager, darunter
 sein P-256-Schlüsseltausch, läuft über solche Aufrufe: seine Tiefe ist
-nicht gemessen, und der Stack hat 5 120 Bytes, 1 024 über dem Standard.
+nicht gemessen, und der Stack hat 5.120 Bytes, 1.024 über dem Standard.
 `blestart` endet, sobald das Warten auf den Sync des Hosts vorbei ist.
 Die Tiefe des Tasks `blec` endet an den NimBLE-Aufrufen von
 `panel_ble_do()`, die über einen Zeiger gehen. Die tiefste Kette des
@@ -494,7 +494,7 @@ Prüfstandskonsole](BenchConsole-de.md)) hat einen Task mehr.
 
 | Task des Konsolen-Builds | Einstieg | Stack (Bytes) | Tiefste Kette (Bytes) | Reserve unter der Marge (Bytes) |
 | --- | --- | ---: | ---: | ---: |
-| `console` | `console_task`, die seriellen Ports zur Konsole des IOmcu, `ble scan`, `scan` mit den Zonen des QR-Scanners und `scan <text>` an den Scan-Ablauf, `la get` an den Control-Task (`panel_console.c`) | 4 096 | 1 616 | 1 440 |
+| `console` | `console_task`, die seriellen Ports zur Konsole des IOmcu, `ble scan`, `scan` mit den Zonen des QR-Scanners und `scan <text>` an den Scan-Ablauf, `la get` an den Control-Task (`panel_console.c`) | 4.096 | 1.616 | 1.440 |
 
 Die tiefste Kette von `runlog` bindet die SD-Karte ein: das RENAME eines
 Flugzeugs (`panel_plane_card_serve()`, `plane_store_run()`, `pst_rename()`,
@@ -504,15 +504,15 @@ und den Zeitstempel, den es schreibt (`get_fattime()`, `localtime_r()`, die
 Zeitzonen-Auswertung `_tzset_unlocked()` von picolibc und das `sscanf()`
 darunter). Das Werkzeug folgt jedem Aufruf, den das Einbinden machen kann,
 darunter `f_mkfs()`, das ein Einbinden ohne Formatieren nie erreicht. Der Start eines Laufs bindet die Karte ebenfalls auf diesem Task
-ein (`storage_check()`). Die Kette braucht 4 400 Bytes, darunter eine Zeile
+ein (`storage_check()`). Die Kette braucht 4.400 Bytes, darunter eine Zeile
 der Dateien eines Laufs von 576 Bytes (`TEST_LINE_MAX`) im Rahmen von
-`log_task()`; der Stack von 6 656 Bytes lässt 1 216 über der Marge von
-1 024 Bytes.
+`log_task()`; der Stack von 6.656 Bytes lässt 1.216 über der Marge von
+1.024 Bytes.
 
 Die tiefste Kette von `wifi_ctl` ist der Start des Netzwerk-Stacks in
 `worker()`: `esp_netif_init()` in `netif_add()` und `netif_set_addr()` von
 lwIP, der TCP-Code darunter bis `ip6_frag()` und `pbuf_alloc()`, und die
-Heap-Anforderung und der Log-Aufruf darunter. Sie lässt 2 960 Bytes über der
+Heap-Anforderung und der Log-Aufruf darunter. Sie lässt 2.960 Bytes über der
 Marge.
 
 Gemessen auf dem ESP32-P4-Build mit ESP-IDF v6.1 bei -O2. Von der Marge
@@ -605,22 +605,22 @@ zeigt Speicherbedarf, den das Werkzeug nicht verfolgt.
 
 | Task | Stack (Bytes) | Auf dem Board nie benutzt (Bytes) |
 | --- | ---: | ---: |
-| `main` | 8 192 | nicht gemessen |
-| `control` | 6 144 | nicht gemessen |
-| `runlog` | 6 656 | nicht gemessen |
-| `knob` | 3 072 | nicht gemessen |
-| `scan` | 3 072 | nicht gemessen |
-| 4 096 | 2 016 | 1 040 |
-| `touch` | 4 096 | nicht gemessen |
-| `wifi_ctl` | 6 912 | nicht gemessen |
-| `mdns` | 4 096 | nicht gemessen |
-| `wifi_get` | 8 192 | nicht gemessen |
-| `cardjob` | 6 656 | nicht gemessen |
-| `c6upd` | 4 096 | nicht gemessen |
-| `devimg` | 8 192 | nicht gemessen |
-| `prnfetch` | 8 192 | nicht gemessen |
-| `shot` | 7 168 | nicht gemessen |
-| `lasave` | 8 192 | nicht gemessen |
+| `main` | 8.192 | nicht gemessen |
+| `control` | 6.144 | nicht gemessen |
+| `runlog` | 6.656 | nicht gemessen |
+| `knob` | 3.072 | nicht gemessen |
+| `scan` | 3.072 | nicht gemessen |
+| 4.096 | 2.016 | 1.040 |
+| `touch` | 4.096 | nicht gemessen |
+| `wifi_ctl` | 6.912 | nicht gemessen |
+| `mdns` | 4.096 | nicht gemessen |
+| `wifi_get` | 8.192 | nicht gemessen |
+| `cardjob` | 6.656 | nicht gemessen |
+| `c6upd` | 4.096 | nicht gemessen |
+| `devimg` | 8.192 | nicht gemessen |
+| `prnfetch` | 8.192 | nicht gemessen |
+| `shot` | 7.168 | nicht gemessen |
+| `lasave` | 8.192 | nicht gemessen |
 
 Die Tasks von ESP-IDF und esp_hosted stehen nicht in der Tabelle: ihre Namen
 und Zahlen kommen aus der Konsole eines Musters, und keine ist aufgezeichnet.
@@ -628,7 +628,7 @@ und Zahlen kommen aus der Konsole eines Musters, und keine ist aufgezeichnet.
 ### Das Dial und die Sensormodule
 
 Das M5Stack Dial und beide Modulrollen führen die Geräteseite des
-Firmware-Updates im Task `ota` aus (`firmware/devota`): 8 192 Bytes Stack aus
+Firmware-Updates im Task `ota` aus (`firmware/devota`): 8.192 Bytes Stack aus
 dem Heap beim Start, der Größe der OTA-Beispiele von ESP-IDF, Priorität 3, ein Schritt alle 10ms. `esp_ota_end()`
 liest das geschriebene Image zurück und prüft es auf diesem Stack. Seine
 Tiefe ist nicht gemessen: Kein Werkzeug liest dafür das Xtensa-Image des
@@ -650,8 +650,8 @@ eine Marge von 256 Bytes den Stack eines Kerns überschreiten.
 
 | Kern | Einstieg | Stack (Bytes) | Tiefste Kette (Bytes) | Ein Interrupt (Bytes) | Reserve unter der Marge (Bytes) |
 | --- | --- | ---: | ---: | ---: | ---: |
-| Kern 0 | `main` | 4 096 | 1 748 | 528 | 1 564 |
-| Kern 1 | `core1_main` | 4 096 | 644 | 528 | 2 668 |
+| Kern 0 | `main` | 4.096 | 1.748 | 528 | 1.564 |
+| Kern 1 | `core1_main` | 4.096 | 644 | 528 | 2.668 |
 
 Gemessen am Image, das CI baut, pico-sdk 2.3.0 mit arm-none-eabi-gcc 14.2.1
 (Paket `gcc-arm-none-eabi` 15:14.2.rel1 von Ubuntu 26.04, derselbe Compiler
@@ -672,7 +672,7 @@ aufruft, 228 Bytes. Der tiefste Handler ist der Worker des USB-Stacks,
 `low_priority_worker_irq`, mit 420 Bytes; auch seine Kette endet in
 `panic()`.
 
-Ein Schreibkommando an den Programmierport für KST- und Chaservo-Servos erreicht 1 104 Bytes: `main`
+Ein Schreibkommando an den Programmierport für KST- und Chaservo-Servos erreicht 1.104 Bytes: `main`
 (264), `can_service` (344), `link_dev_dispatch` (32), `kst_write` (24),
 `kst_port_write` (88), `kst_session_edit` (40) und der Start eines
 Planer-Jobs, 312 Bytes ab `kst_plan_edit_begin`: `kst_plan_edit_begin`
@@ -687,10 +687,10 @@ Der Port plant einen Schreibauftrag in Slices. Das Schreibkommando prüft
 den Auftrag und startet den Job des Planers, 64us Planerarbeit. Jeder
 Durchlauf der Hauptschleife von Kern 0 fährt dann 1 Slice in
 `kst_session_step()`, 100 bis 109 Einheiten Arbeit: höchstens 892us, der
-längste gefundene 816us. Das Planen endet nach 216 000 Einheiten,
-höchstens 2 161 Durchläufen, mit einem Plan, ohne Plan oder mit dem
+längste gefundene 816us. Das Planen endet nach 216.000 Einheiten,
+höchstens 2.161 Durchläufen, mit einem Plan, ohne Plan oder mit dem
 Ergebnis "too complex", wenn die Einheiten vorher verbraucht sind. Der
-aufwendigste gefundene Auftrag benötigt 120 136 Einheiten, höchstens 1 202
+aufwendigste gefundene Auftrag benötigt 120.136 Einheiten, höchstens 1.202
 Durchläufe und 397 bis 647ms Planerzeit. Alle Zeiten gelten für 150MHz,
 sind in einem Emulator aus den ausgeführten Instruktionen mit ARM GNU 14.2
 bei -O3 berechnet und nicht auf Hardware gemessen. Die Zeit eines
@@ -700,7 +700,7 @@ Schleifenzeile des Konsolenberichts nennt sie auf dem Board
 Ausgänge abschaltet, beträgt 150ms. Der Konsolenbericht alle 3s wartet auf
 keinen USB-Host: Er gibt eine Zeile je Durchlauf aus, und nur, wenn der
 Sendepuffer Platz für 256 Bytes hat. Ein `printf()` an die
-USB-Konsole wartet höchstens 1000us auf Platz im Sendepuffer von 2 048 Bytes,
+USB-Konsole wartet höchstens 1000us auf Platz im Sendepuffer von 2.048 Bytes,
 gezählt ab dem Zeitpunkt, an dem der Host zuletzt Bytes abgeholt hat, und
 verwirft dann den Rest der Zeile; nur die Boot-Zeilen und die Zeilen des
 Speichers nutzen es, und ein Host, der den Port offen hält und nichts
@@ -837,13 +837,13 @@ I (…) rcbench: internal RAM: <n> B free at the lowest, <n> B free now, largest
 
 | Wann | Frei (Bytes) | Tiefster Stand seit dem Start (Bytes) |
 | --- | ---: | ---: |
-| Start, Funk aus | 20 107 mit 0.24.1-rc2 (größter Block 17 408; Panel eines Testers, 2026-12-15); dieser Stand nicht gemessen | nicht gemessen |
+| Start, Funk aus | 20.107 mit 0.24.1-rc2 (größter Block 17.408; Panel eines Testers, 2026-12-15); dieser Stand nicht gemessen | nicht gemessen |
 | Modus 0, WLAN-HOTSPOT | nicht gemessen | nicht gemessen |
 | Modus 1, mit einem Heimnetz verbunden | nicht gemessen | nicht gemessen |
 | Modus 2, eine Netzsuche | nicht gemessen | nicht gemessen |
 | Modus 3, eine Release-Suche | nicht gemessen | nicht gemessen |
 
-Freier PSRAM beim Start: 25 727 072 Bytes mit 0.24.1-rc2 (dasselbe Panel);
+Freier PSRAM beim Start: 25.727.072 Bytes mit 0.24.1-rc2 (dasselbe Panel);
 dieser Stand nicht gemessen.
 
 Auf diesem Panel mit 0.24.1-rc2 fand der Start der C6-Verbindung, der erste
@@ -855,25 +855,25 @@ Standard-Build):
 
 | Build | DIRAM belegt (Bytes) | .bss (Bytes) | .data (Bytes) | .bss und .data, `psram_bss.py` (Bytes) |
 | --- | ---: | ---: | ---: | ---: |
-| 0.24.0-rc5 | 334 752 | 238 648 | 20 708 | 259 356 |
-| 0.24.1-rc1 | 425 352 | 316 752 | 33 204 | 349 956 |
-| 0.24.1-rc2 | 425 688 | 317 088 | 33 204 | 350 292 |
-| dieser Stand | 298 272 | 189 656 | 33 212 | 222 868 |
+| 0.24.0-rc5 | 334.752 | 238.648 | 20.708 | 259.356 |
+| 0.24.1-rc1 | 425.352 | 316.752 | 33.204 | 349.956 |
+| 0.24.1-rc2 | 425.688 | 317.088 | 33.204 | 350.292 |
+| dieser Stand | 298.272 | 189.656 | 33.212 | 222.868 |
 
-Von 0.24.0-rc5 zu 0.24.1-rc1 wuchs `libui.a` um 56 730 Bytes DIRAM (44 310
-.bss, 12 420 .data) und `libmain.a` um 33 782; `libbt.a`, NimBLE, um 17. Die
+Von 0.24.0-rc5 zu 0.24.1-rc1 wuchs `libui.a` um 56.730 Bytes DIRAM (44.310
+.bss, 12.420 .data) und `libmain.a` um 33.782; `libbt.a`, NimBLE, um 17. Die
 größten neuen Objekte sind der Bildschirm des Servo Moduls, `srvn_screen.c`
-(36 600 Bytes .bss), sein Test-Tab, `srvn_test_tab.c` (12 276 Bytes .data),
-und `panel_srv.c` (15 156), `panel_rio_prog.c` (7 104), `wireless_srv.c`
-(3 848) und `panel_rio.c` (2 596). Die Pools von NimBLE liegen im PSRAM
+(36.600 Bytes .bss), sein Test-Tab, `srvn_test_tab.c` (12.276 Bytes .data),
+und `panel_srv.c` (15.156), `panel_rio_prog.c` (7.104), `wireless_srv.c`
+(3.848) und `panel_rio.c` (2.596). Die Pools von NimBLE liegen im PSRAM
 (`CONFIG_BT_NIMBLE_MEM_ALLOC_MODE_EXTERNAL`), und der Host startet nach der
 Verbindung. Dieser Stand legt die .bss von 8 Bildschirm-Objekten ins PSRAM
-(`psram_bss.lf`): `ui_focus.c` 42 832 Bytes, `srvn_screen.c` 36 600,
-`esc_wire_panel.c` 20 852, `prn_index.c` 8 766, `yge_panel.c` 8 652,
-`wireless_srv.c` 3 848, `log_graph_draw.c` 3 080 und `upd_wiz_card.c`
-2 836, zusammen 127 466 Bytes. Die Dateilisten von `esc_card.c` und `yge_card.c`, je
-2 368 Bytes, liegen ebenfalls im PSRAM. `tools/psram_bss.py` lässt einen Build mit
-mehr als 240 000 Bytes interner .bss und .data scheitern (`DRAM_MAX`). Der
+(`psram_bss.lf`): `ui_focus.c` 42.832 Bytes, `srvn_screen.c` 36.600,
+`esc_wire_panel.c` 20.852, `prn_index.c` 8.766, `yge_panel.c` 8.652,
+`wireless_srv.c` 3.848, `log_graph_draw.c` 3.080 und `upd_wiz_card.c`
+2.836, zusammen 127.466 Bytes. Die Dateilisten von `esc_card.c` und `yge_card.c`, je
+2.368 Bytes, liegen ebenfalls im PSRAM. `tools/psram_bss.py` lässt einen Build mit
+mehr als 240.000 Bytes interner .bss und .data scheitern (`DRAM_MAX`). Der
 Heap, den der Start des Funks zur Laufzeit auf diesem Stand vorfindet, ist
 nicht gemessen; die Konsolenzeile
 `c6: C6: link start; internal RAM <n> B free, largest DMA block <n> B`
@@ -890,23 +890,23 @@ Speicher davor und danach:
 I (…) ble: host started; internal RAM <n>B free before, <n>B after; PSRAM <n>B before, <n>B after
 ```
 
-Sein interner RAM: der Stack von `nimble_host` mit 5 120 Bytes auf Dauer,
-der Stack von `blestart` mit 4 096 Bytes, bis der Start vorbei ist, und in
-.bss die Event-Queue mit 64 x 64 = 4 096 Bytes, die 8 aufgehobenen
-DISCONNECTs mit 512 Bytes und der Hub der Clients (`bleu_hub_t`) mit 1 240
+Sein interner RAM: der Stack von `nimble_host` mit 5.120 Bytes auf Dauer,
+der Stack von `blestart` mit 4.096 Bytes, bis der Start vorbei ist, und in
+.bss die Event-Queue mit 64 x 64 = 4.096 Bytes, die 8 aufgehobenen
+DISCONNECTs mit 512 Bytes und der Hub der Clients (`bleu_hub_t`) mit 1.240
 Bytes. esp_hosted belegt je HCI-Paket einen Puffer; diese sind nicht
 gezählt. Die Pools und Puffer von NimBLE liegen im PSRAM
 (`CONFIG_BT_NIMBLE_MEM_ALLOC_MODE_EXTERNAL`); sie wachsen mit
 `CONFIG_BT_NIMBLE_MAX_CONNECTIONS`, 8, um einen nicht gemessenen Betrag;
 die Nachrichten- (MSYS) und ACL-Puffer für 8 Verbindungen sind nicht
-gemessen. Der statische interne RAM (DIRAM) des Builds ist mit 339 608
-Bytes belegt und 315 752 frei, gleich bei 6 und bei 8 Verbindungen. Der
+gemessen. Der statische interne RAM (DIRAM) des Builds ist mit 339.608
+Bytes belegt und 315.752 frei, gleich bei 6 und bei 8 Verbindungen. Der
 Pool der GATT-Client-Prozeduren fasst 16 zu je 60 Bytes, 960
 Bytes gegen 240 Bytes beim NimBLE-Standard von 4
 (`CONFIG_BT_NIMBLE_GATT_MAX_PROCS`).
 Auf einem Panel (Station, 2026-11-05, Konsolen-Build, 1 Verbindung) belegte
-der Start 5 152 Bytes internen RAM, 264 307 frei davor und 259 155 danach,
-und 25 176 Bytes PSRAM; mit dem Hotspot danach waren 251 103 Bytes interner
+der Start 5.152 Bytes internen RAM, 264.307 frei davor und 259.155 danach,
+und 25.176 Bytes PSRAM; mit dem Hotspot danach waren 251.103 Bytes interner
 RAM frei. Mit 8 Verbindungen sind diese Werte nicht gemessen.
 
 Der Bluetooth-LE-Teil des Images, aus der Linker-Map (`esp_idf_size`),
@@ -915,38 +915,38 @@ weil die IMU und das Dial ihn starten:
 
 | Build | Anwendungs-Image (Bytes) | Davon NimBLE, `libbt.a`, Flash (Bytes) | Davon die Central, `libbleuart.a`, Flash (Bytes) | Interner RAM des Images, DIRAM (Bytes) | Davon NimBLE (Bytes) |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Standard | 3 325 088 | 62 062 | 13 249 | 192 426 | 693 |
-| Konsole (`RCBENCH_PANEL_CONSOLE`) | 3 325 872 | 62 102 | 12 419 | 197 880 | 693 |
+| Standard | 3.325.088 | 62.062 | 13.249 | 192.426 | 693 |
+| Konsole (`RCBENCH_PANEL_CONSOLE`) | 3.325.872 | 62.102 | 12.419 | 197.880 | 693 |
 
 Die Zeile der Konsole ist ohne den Client des Dials gemessen (`panel_dial.c`,
 `dial_ctl.c`, `dial_stream.c`, `dial_panel.c` und `protocols/dialknob`); mit
-ihm nicht gemessen. Der Client des Dials fügt dem Standard-Build 4 376 Bytes
-DIRAM hinzu, davon 4 368 Bytes .bss, und 23 536 Bytes Image. Der Client
+ihm nicht gemessen. Der Client des Dials fügt dem Standard-Build 4.376 Bytes
+DIRAM hinzu, davon 4.368 Bytes .bss, und 23.536 Bytes Image. Der Client
 des Leistungsmoduls, nur seine Objekte (`panel_pnode.c`, `pnode_ctl.c`,
-`pnode_meter.c`, `wireless_pnode.c` und `protocols/rcnode`), fügt 3 869
-Bytes DIRAM hinzu, davon 3 861 Bytes .bss, und 11 748 Bytes Image
+`pnode_meter.c`, `wireless_pnode.c` und `protocols/rcnode`), fügt 3.869
+Bytes DIRAM hinzu, davon 3.861 Bytes .bss, und 11.748 Bytes Image
 (`esp_idf_size --files`); seine Texte und seine Aufrufe in anderen Dateien
 sind nicht gezählt.
 Das Update der Funkgeräte, aus der Linker-Map des Standard-Builds:
-`panel_devupd.c` hält 2 008 Bytes DIRAM (1 580 .bss, 428 .data) und 5 050
-Bytes Code; `upd_dev.c` 566 Bytes .bss und 3 926 Bytes Code;
-`shared/devupd` 3 540 Bytes Code und `protocols/bleota` 446. Das
+`panel_devupd.c` hält 2.008 Bytes DIRAM (1.580 .bss, 428 .data) und 5.050
+Bytes Code; `upd_dev.c` 566 Bytes .bss und 3.926 Bytes Code;
+`shared/devupd` 3.540 Bytes Code und `protocols/bleota` 446. Das
 Panel-Image bringt weder die Images dieser Geräte noch das des C6 mit: Ein
 Update lädt die Datei seines Geräts in den PSRAM
 ([Bildschirme: Geräte-Images](Screens-de.md#geräte-images)). Bei 0.23.16
-haben die vier Dateien 850 816 (Dial), 646 336 (Leistungsmodul), 642 768
-(Auswuchtmodul) und 1 283 616 (C6) Bytes. Der Release-Build des Panels
-bei 0.24.1-rc7 mit beiden IOmcu-Images hat 5 696 960 Bytes, 2 429 504
-(29,9%) unter dem Slot von 8 126 464.
-Die 4 096 Bytes der Ereignis-Warteschlange, die aufgehobenen DISCONNECTs
+haben die vier Dateien 850.816 (Dial), 646.336 (Leistungsmodul), 642.768
+(Auswuchtmodul) und 1.283.616 (C6) Bytes. Der Release-Build des Panels
+bei 0.24.1-rc7 mit beiden IOmcu-Images hat 5.696.960 Bytes, 2.429.504
+(29,9%) unter dem Slot von 8.126.464.
+Die 4.096 Bytes der Ereignis-Warteschlange, die aufgehobenen DISCONNECTs
 und der Hub stecken in der DIRAM-Zahl, außerhalb von `libbt.a`. Hub und 5
-Verbindungen fügen dem Standard-Build mit einer Verbindung 3 704 Bytes
-DIRAM und 3 570 Bytes in `libbleuart.a` hinzu; die Zahlen von `libbt.a`
-sind mit 1 und mit 5 Verbindungen gleich. esp_hosted (157 827 Bytes Flash,
-1 571 Bytes DIRAM) trägt WLAN und Bluetooth LE zusammen; sein
+Verbindungen fügen dem Standard-Build mit einer Verbindung 3.704 Bytes
+DIRAM und 3.570 Bytes in `libbleuart.a` hinzu; die Zahlen von `libbt.a`
+sind mit 1 und mit 5 Verbindungen gleich. esp_hosted (157.827 Bytes Flash,
+1.571 Bytes DIRAM) trägt WLAN und Bluetooth LE zusammen; sein
 Bluetooth-LE-Anteil ist nicht gemessen.
 
-Die .bss im PSRAM ist im Standard-Build 2 648 207 Bytes. Der Build ohne
+Die .bss im PSRAM ist im Standard-Build 2.648.207 Bytes. Der Build ohne
 Bluetooth LE ist in diesem Stand nicht gemessen.
 
 Ein WLAN-Start, der fehlschlägt, protokolliert den Schritt, den Namen des
@@ -1012,16 +1012,16 @@ Fragment, aus `idf.py size`; auf v6.1 nicht wiederholt:
 
 | Posten | Mit dem Fragment | Ohne es |
 | --- | ---: | ---: |
-| .bss im internen RAM (DIRAM) | 30 952 | 243 504 |
-| .bss im PSRAM (`.ext_ram.bss`) | 212 552 | 0 |
-| interner RAM, den das Image belegt: .text, .data und .bss im DIRAM, von 655 360 | 128 624 | 341 176 |
-| Anwendungs-Image, gebaut ohne `RCBENCH_IOMCU_BIN` (ohne IOmcu-Image) | 2 439 488 | 2 439 488 |
+| .bss im internen RAM (DIRAM) | 30.952 | 243.504 |
+| .bss im PSRAM (`.ext_ram.bss`) | 212.552 | 0 |
+| interner RAM, den das Image belegt: .text, .data und .bss im DIRAM, von 655.360 | 128.624 | 341.176 |
+| Anwendungs-Image, gebaut ohne `RCBENCH_IOMCU_BIN` (ohne IOmcu-Image) | 2.439.488 | 2.439.488 |
 
 Alle Zahlen sind Bytes. Die Spalte ohne Fragment zählt das .bss im PSRAM
 zu den internen Zahlen; sie ist kein eigener Build. Die PSRAM-Einträge von ESP-IDF für lwIP
 (Lightweight IP Stack) und wpa_supplicant nutzen ein Schema, das nur das
 Fragment von `esp_wifi` definiert, und der P4-Build bindet es nicht ein;
-die 3 774 Bytes .bss von lwIP bleiben im internen RAM.
+die 3.774 Bytes .bss von lwIP bleiben im internen RAM.
 
 ## WLAN-Downloads
 
@@ -1038,9 +1038,9 @@ während der Downloads 60fps. Faktoren, die die Übertragungsrate begrenzen:
 | Glied | Einstellung | Grenze |
 | --- | --- | --- |
 | Power Save | keiner, solange das Panel einem Heimnetz beigetreten ist (`esp_wifi_set_ps(WIFI_PS_NONE)`); ein Access Point schläft nicht | keine |
-| Sendepuffer | 11 520 Bytes, 8 Segmente zu 1 440 Bytes (`CONFIG_LWIP_TCP_SND_BUF_DEFAULT`) | 11 520 Bytes pro Umlauf: 1 152 000B/s bei 10ms Umlaufzeit, 576 000B/s bei 20ms |
-| Karte | SDMMC (der SD/MMC-Host), 4 Datenleitungen mit 20MHz (`BOARD_SD_FREQ_KHZ`), 10 000 000B/s auf der Leitung | nicht gemessen |
-| Funk | der ESP32-C6 über SDIO, 4 Datenleitungen mit 40MHz (`BOARD_C6_FREQ_KHZ`), 20 000 000B/s auf der Leitung, am SDMMC-Host, den auch die Karte nutzt | nicht gemessen |
+| Sendepuffer | 11.520 Bytes, 8 Segmente zu 1.440 Bytes (`CONFIG_LWIP_TCP_SND_BUF_DEFAULT`) | 11.520 Bytes pro Umlauf: 1.152.000B/s bei 10ms Umlaufzeit, 576.000B/s bei 20ms |
+| Karte | SDMMC (der SD/MMC-Host), 4 Datenleitungen mit 20MHz (`BOARD_SD_FREQ_KHZ`), 10.000.000B/s auf der Leitung | nicht gemessen |
+| Funk | der ESP32-C6 über SDIO, 4 Datenleitungen mit 40MHz (`BOARD_C6_FREQ_KHZ`), 20.000.000B/s auf der Leitung, am SDMMC-Host, den auch die Karte nutzt | nicht gemessen |
 | Prozessor | die Task des Servers mit Priorität 1 auf Kern 0, neben der UI-Schleife (User Interface) mit Priorität 1 | nicht gemessen |
 
 Der Power Save, den ESP-IDF vorgibt, `WIFI_PS_MIN_MODEM`, weckt das Funkteil
@@ -1048,17 +1048,17 @@ nur zu jedem DTIM-Beacon (Delivery Traffic Indication Message). Bis dahin
 hält der Access Point die Frames für das Panel zurück, die Bestätigungen
 von TCP darunter, also wartet jeder Sendepuffer bis zu einer DTIM-Periode:
 102,4ms beim üblichen Beacon-Intervall und einer DTIM-Periode von 1,
-307,2ms bei einer DTIM-Periode von 3. Mit dem Sendepuffer von 5 760 Bytes,
-den ESP-IDF vorgibt, sind das 18 750 bis 56 250B/s. Ohne Power Save
+307,2ms bei einer DTIM-Periode von 3. Mit dem Sendepuffer von 5.760 Bytes,
+den ESP-IDF vorgibt, sind das 18.750 bis 56.250B/s. Ohne Power Save
 braucht das Funkteil mehr Strom, solange es läuft; wie viel mehr am Panel,
 ist nicht gemessen.
 
-Der Stückpuffer der Seite, 4 096 Bytes, liegt im PSRAM. ESP-IDF v6.1
+Der Stückpuffer der Seite, 4.096 Bytes, liegt im PSRAM. ESP-IDF v6.1
 liest ein Stück per DMA (Direct Memory Access) hinein, wenn der Puffer auf
 eine Cache-Line ausgerichtet ist, sonst über einen eigenen Puffer; welchen
 der beiden Wege der Puffer der Seite nimmt, ist nicht gemessen. Bei der
 gemessenen Umlaufzeit von 14,6ms begrenzt der Sendepuffer einen Download auf
-789kB/s (11 520 Bytes je Umlauf, hergeleitet), über den gemessenen
+789kB/s (11.520 Bytes je Umlauf, hergeleitet), über den gemessenen
 688-757kB/s. Während ein Download läuft, nimmt die Task des Servers der
 UI-Schleife Prozessorzeit; das Panel zeichnete während der gemessenen
 Downloads 60fps.
@@ -1092,7 +1092,7 @@ Die weiteren Meldungen zum Übertragungsende lauten `nothing taken for 30 s`, `r
 Auf einem Rechner im selben Heimnetz wie das Panel, mit `curl` und, unter
 Linux, `iw`:
 
-1. Kopiere eine Datei von 16 777 216 Bytes ins Wurzelverzeichnis der Karte: `head -c 16777216 /dev/urandom > RATE16M.BIN`.
+1. Kopiere eine Datei von 16.777.216 Bytes ins Wurzelverzeichnis der Karte: `head -c 16777216 /dev/urandom > RATE16M.BIN`.
 2. Öffne WI-FI am Panel, verbinde es mit dem Heimnetz und schalte den Zugangscode
    aus. `<panel>` unten ist die Adresse, die WI-FI zeigt.
 3. Notiere die eigene Verbindung des Rechners und schalte seinen Power Save
@@ -1133,10 +1133,10 @@ Beide Builds enthalten kein `RCBENCH_IOMCU_BIN`:
 
 | Posten | Ohne exFAT | Mit exFAT | Wo |
 | --- | ---: | ---: | --- |
-| Anwendungs-Image | 2 425 520 | 2 434 880 | Flash, `ota_0` fasst 8 126 464 |
-| interner RAM, den das Image belegt: .text, .data und .bss im DIRAM, aus `idf.py size` | 128 576 | 128 576 | intern |
-| der Kontext des Mounts: `FATFS`, 4 offene Dateien (`FIL`) und der Zustand des VFS (Virtual File System) von ESP-IDF | 25 376 | 25 560 | Heap, zuerst PSRAM |
-| der Arbeitspuffer für lange Namen, für einen FatFs-Aufruf belegt | 512 | 1 120 | Heap, zuerst PSRAM |
+| Anwendungs-Image | 2.425.520 | 2.434.880 | Flash, `ota_0` fasst 8.126.464 |
+| interner RAM, den das Image belegt: .text, .data und .bss im DIRAM, aus `idf.py size` | 128.576 | 128.576 | intern |
+| der Kontext des Mounts: `FATFS`, 4 offene Dateien (`FIL`) und der Zustand des VFS (Virtual File System) von ESP-IDF | 25.376 | 25.560 | Heap, zuerst PSRAM |
+| der Arbeitspuffer für lange Namen, für einen FatFs-Aufruf belegt | 512 | 1.120 | Heap, zuerst PSRAM |
 | der Puffer eines Verzeichnisdurchlaufs (`storage_walk()`) | 328 | 368 | Heap, intern |
 | `FILINFO`, ein Eintrag, wie FatFs ihn liest, im Puffer von `storage_stat()` neben dem Pfad, für einen Aufruf | 280 | 288 | Heap, intern |
 
@@ -1152,5 +1152,5 @@ dem Panel; jede Größe, die das Panel verwendet, kommt deshalb aus
 
 `FF_LBA64` (64-Bit-Sektornummern) bleibt 0. Es ist nötig für eine Karte mit
 GPT-Partitionierung (GUID Partition Table; GUID: Globally Unique Identifier) und für ein Volume über 2TiB.
-Damit wächst das P4-Image um weitere 5 056 Bytes, `FATFS` von 4 160 auf
-4 184 Bytes und `FIL` von 4 176 auf 4 192 Bytes.
+Damit wächst das P4-Image um weitere 5.056 Bytes, `FATFS` von 4.160 auf
+4.184 Bytes und `FIL` von 4.176 auf 4.192 Bytes.

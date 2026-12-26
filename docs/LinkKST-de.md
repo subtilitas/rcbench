@@ -35,21 +35,21 @@ der Hauptschleife von Kern 0 bearbeitet dann einen Slice des Planers: 100 bis
 109 Einheiten Arbeit, höchstens 892us. Solange der Port plant, ist Bit 3
 von Register 0 gesetzt, das Low-Byte von `LINK_KS_RESULT` liest 35, der
 Frame-Zähler liest 0, und kein Frame geht an das Servo. Das Planen endet
-nach höchstens 216 000 Einheiten, 2 161 Durchläufen:
+nach höchstens 216.000 Einheiten, 2.161 Durchläufen:
 
 - mit einem Plan: `LINK_KS_RESULT` liest 1, und die Session liest das Servo
   und schreibt;
 - ohne eine Reihenfolge von Schreibzugriffen, die jedes Image dazwischen
   gültig hält: Ergebnis 33;
-- mit verbrauchten 216 000 Einheiten, bevor eines von beiden feststeht:
+- mit verbrauchten 216.000 Einheiten, bevor eines von beiden feststeht:
   Ergebnis 34. Ob der Auftrag einen Plan hat, ist dann nicht bekannt;
 - ein RESTORE, dessen Ergebnis sich nicht prüfen lässt, ohne die
   Bestätigung: Ergebnis 11.
 
 Bei den Ergebnissen 33, 34 und 11 wird nichts an das Servo gesendet, die
 Session ist nicht gesperrt, und das nächste WRITE wird ohne READ_ALL
-angenommen. Der aufwendigste gefundene Auftrag benötigt 120 136 Einheiten,
-höchstens 1 202 Durchläufe und 397 bis 647ms Planerzeit. Die Zeiten sind in
+angenommen. Der aufwendigste gefundene Auftrag benötigt 120.136 Einheiten,
+höchstens 1.202 Durchläufe und 397 bis 647ms Planerzeit. Die Zeiten sind in
 einem Emulator aus den ausgeführten Instruktionen für 150MHz berechnet
 ([Performance](Performance-de.md#der-iomcu)) und nicht auf Hardware
 gemessen. Die Zeit eines Durchlaufs mit dem Rest der Hauptschleife ist
@@ -226,10 +226,10 @@ dasselbe. POWER_CYCLED und REBOOT bleiben, wie sie sind.
 
 Ein angenommenes LEAVE setzt den Port in LEAVING. Der Leitungstreiber hält
 den Pin für die Wartezeit aus Schreibregister 28 (`LEAVE_MS`) auf Low, 0 bis
-10 000ms, gezählt ab dem Kommando. Die Wartezeit ist 100ms, bis ein Panel
+10.000ms, gezählt ab dem Kommando. Die Wartezeit ist 100ms, bis ein Panel
 das Register schreibt, und das Register behält das Geschriebene bis zum
 Neustart des IOmcu. Das Register nimmt jeden Wert an: ein LEAVE, das
-mehr als 10 000 darin findet, wird mit LEAVE_MS abgewiesen, der Port bleibt
+mehr als 10.000 darin findet, wird mit LEAVE_MS abgewiesen, der Port bleibt
 in PROGRAMMING, und der Wert wird nicht begrenzt. Ein Schreiben des
 Registers, während der Port wartet, gilt für das nächste LEAVE. Nach der
 Wartezeit hat der Generator den Pin, der Port steht in PWM mit gelöschten
@@ -255,7 +255,7 @@ verlassen hat.
 | PROGRAMMING, ein anderer Port genannt | abgewiesen mit PORT |
 | PROGRAMMING, Bit 5 gesetzt | abgewiesen mit MUST_READ: eine unterbrochene Session wird nicht verlassen, bevor ein READ_ALL gelungen ist |
 | PROGRAMMING, Bit 9 gesetzt | abgewiesen mit LOCKED: ein Servo, das ein Schreiben im Zweifel gelassen hat, wird mit RESTORE und dann LEAVE verlassen, oder durch Aus- und Einschalten der Versorgung |
-| PROGRAMMING, Register 28 über 10 000 | abgewiesen mit LEAVE_MS |
+| PROGRAMMING, Register 28 über 10.000 | abgewiesen mit LEAVE_MS |
 | PROGRAMMING, nichts davon | angenommen: LEAVING, Bit 3 gesetzt, Ergebnis 1 |
 
 Ein abgewiesenes LEAVE ändert nichts: kein Frame, kein Kommando an die
@@ -279,7 +279,7 @@ Port steht in PROGRAMMING.
 Ein REBOOT aus PROGRAMMING mit gesetztem `CMD`-Bit 5 (seit 4.30) schaltet
 die Versorgung aus und ein und wartet danach in LEAVING, bevor PWM folgt.
 Die Wartezeit ist Schreibregister 28, wie es beim Kommando steht, 0 bis
-10 000ms, gezählt ab dem Ende von RAIL_WAIT. Der Leitungstreiber hält den
+10.000ms, gezählt ab dem Ende von RAIL_WAIT. Der Leitungstreiber hält den
 Pin vom Kommando bis PWM auf Low: RAIL_OFF 1000ms, RAIL_WAIT 1000ms, dann
 die Wartezeit. Eine Wartezeit von 0 beendet den Zyklus am Ende von
 RAIL_WAIT in PWM, wie ein REBOOT ohne das Bit. Nach der Wartezeit steht der
@@ -294,7 +294,7 @@ PWM** in Register 28, und nur an einen IOmcu mit 4.30 oder neuer. Steht
 | Der Port beim Kommando | REBOOT mit `CMD`-Bit 5 |
 | --- | --- |
 | PWM | abgewiesen mit NOT_PROGRAMMING |
-| PROGRAMMING, Register 28 über 10 000 | abgewiesen mit LEAVE_MS; nichts wird geschaltet |
+| PROGRAMMING, Register 28 über 10.000 | abgewiesen mit LEAVE_MS; nichts wird geschaltet |
 | PROGRAMMING, jeder andere Fall | wie REBOOT ohne das Bit: abgewiesen oder mit dem Zyklus angenommen |
 | `CMD`-Bit 5 an einer anderen Operation oder `CMD`-Bit 4 gesetzt | der Frame mit BAD_VALUE abgewiesen |
 
@@ -351,7 +351,7 @@ Schreibzugriffe adressieren andere Register:
 | 25 | `VIEW` | 0: die Register 16 bis 31 des Lesens zeigen das zuletzt gelesene Image. 1: das Backup. Gilt ab dem Schreiben |
 | 26 | `SUPPLY_MV` | die Versorgungsspannung eines ENTER, mV (seit 4.13). Der Standard des Panels ist 5000 |
 | 27 | `SUPPLY_MA` | die Stromgrenze eines ENTER, das die Versorgung einschaltet, mA (seit 4.13) |
-| 28 | `LEAVE_MS` | die Wartezeit eines LEAVE mit der Leitung auf Low, 0 bis 10 000ms (seit 4.15), und eines REBOOT mit `CMD`-Bit 5 nach seinem Zyklus (seit 4.30). 100, bis es geschrieben wird |
+| 28 | `LEAVE_MS` | die Wartezeit eines LEAVE mit der Leitung auf Low, 0 bis 10.000ms (seit 4.15), und eines REBOOT mit `CMD`-Bit 5 nach seinem Zyklus (seit 4.30). 100, bis es geschrieben wird |
 
 Die Prüfsumme ist die CRC-16 (zyklische Redundanzprüfung) des Links,
 Startwert 0xFFFF, über das Low-Byte und dann das High-Byte jedes Registers
@@ -415,7 +415,7 @@ Plan ab, 18 der Leitungstreiber ist ausgefallen oder ließ sich nicht
 öffnen, 19 abgebrochen. 32 bis 35 sind die eigenen des Ports. 32 (seit
 4.13): die Versorgung hat nicht rechtzeitig geschaltet. 33 (seit 4.14):
 keine Reihenfolge von Schreibzugriffen hält jedes Image dazwischen gültig.
-34 (seit 4.14): der Planer hat 216 000 Einheiten Arbeit verbraucht, bevor er
+34 (seit 4.14): der Planer hat 216.000 Einheiten Arbeit verbraucht, bevor er
 einen Plan hatte oder wusste, dass es keinen gibt. 35 (seit 4.14): die
 Operation plant; es ist nie das Ergebnis einer beendeten Operation.
 
@@ -437,7 +437,7 @@ Operation plant; es ist nie das Ergebnis einer beendeten Operation.
 | NO_PIN | 16 | der Port keinen Pin hält oder seine FUNC DShot ist (seit 4.28), bei einem ENTER und bei einem REBOOT in PWM (seit 4.13) |
 | SUPPLY_RANGE | 17 | die bereitgestellte Versorgungsspannung oder der Strom außerhalb dessen liegt, was ENTER nimmt (seit 4.13) |
 | NO_SUPPLY | 18 | ein REBOOT, bei dem kein PD mini antwortet oder der PD mini aus angefordert ist (seit 4.13) |
-| LEAVE_MS | 19 | ein LEAVE mit mehr als 10 000ms in Register 28 (seit 4.15), und ein REBOOT mit `CMD`-Bit 5 (seit 4.30) |
+| LEAVE_MS | 19 | ein LEAVE mit mehr als 10.000ms in Register 28 (seit 4.15), und ein REBOOT mit `CMD`-Bit 5 (seit 4.30) |
 | LOCKED | 20 | ein LEAVE, während nur RESTORE angenommen wird (seit 4.15) |
 | SUPPLY_LOW | 21 | ein ENTER, dessen Versorgungsspannung, die bereitgestellte oder die niedrigere eines Ausgangs, der an ist, unter 4800mV liegt (seit 4.15) |
 
@@ -531,7 +531,7 @@ Das Panel schaltet die Versorgung auf SUPPLY wieder ein.
 `shared/bench/kst_link.c` ist die Hälfte des Panels. Eine Anfrage gibt den
 Port an, für ENTER Spannung und Strom der Versorgung und für LEAVE und einen
 REBOOT mit dem Bit (`then_leave`) die Wartezeit, die das Modul über
-10 000ms abweist, bevor etwas gesendet wird.
+10.000ms abweist, bevor etwas gesendet wird.
 Es stellt die
 Register bereit, sendet das Kommando mit der nächsten `SEQ`, liest die
 Register 0 bis 3 alle 50ms, solange eine Operation läuft oder der Port
@@ -574,11 +574,11 @@ geht, die Zähler an ihren Enden und jeden Timer über den Überlauf bei 2^32ms.
 Für LEAVE fahren sie das Kommando in jedem Zustand, mit einem PD mini, der
 an ist, vom Einstieg eingeschaltet ist, schweigt und fehlt, während eines
 Frames und während der Port plant, mit gesetztem Bit 5 und gesetztem Bit 9,
-Wartezeiten von 0, 1, 100 und 10 000ms, die Abweisung bei 10 001ms, und
+Wartezeiten von 0, 1, 100 und 10.000ms, die Abweisung bei 10.001ms, und
 ein ABORT, ein Schalten auf SAFE, einen verlorenen Heartbeat und eine
 abgeschaltete Versorgung in der Wartezeit. `test_kst_cycle_wait` fährt
 die Wartezeit nach dem Zyklus eines REBOOT: Wartezeiten von 0, 1, 300 und
-10 000ms, die Abweisung bei 10 001ms, das Bit an jeder anderen Operation
+10.000ms, die Abweisung bei 10.001ms, das Bit an jeder anderen Operation
 und aus PWM, Bit 4, einen REBOOT ohne das Bit nach einer geschriebenen
 Wartezeit, ABORT, ein Schalten auf SAFE, einen Prüfstand im unsicheren Zustand, die
 ausgeschaltete Versorgung und einen schweigenden PD mini in der Wartezeit,

@@ -2589,7 +2589,7 @@ angefragt ist).
   Die Schritte von 10us lassen wenig Kriechen, und der Winkel gilt nach
   derselben Regel als eingeschwungen wie bei jeder Messung: 500ms ruhig
   und an der IMU mit den Vorgaben innerhalb 0,10° über 3,0s, spätestens
-  16 000ms nach dem Befehl. Liegt PULS MITTE neben dem 10us-Raster, 1505us,
+  16.000ms nach dem Befehl. Liegt PULS MITTE neben dem 10us-Raster, 1505us,
   landen die Schritte auf 1005us und 995us; sobald 995us frei gefunden ist,
   fährt das Servo auf PULS MITTE, wartet dort nach der Regel der Messung
   und fährt dann für die erste Messung auf 1000us. 1000us wird so von der
@@ -2655,11 +2655,11 @@ angefragt ist).
   Einschwingregel unten). Mit dem Winkelmodul sind es die Ruhezeit der
   Modul-Achse, Modul-Genauigkeit und Modul-Einschwingzeit. Liegt bis zur Wartezeit der Messung kein Winkel
   vor, endet der Lauf mit `Ruder nicht rechtzeitig ruhig`. Die Wartezeit
-  ist 3 000ms nach dem Befehl; mit der IMU zusätzlich 10 000ms für das
+  ist 3.000ms nach dem Befehl; mit der IMU zusätzlich 10.000ms für das
   Kriechen des Sensors, die IMU-Einschwingzeit und das längste
-  Einschwingen des IMU-Filters: 16 000ms mit den Vorgaben. Mit dem
+  Einschwingen des IMU-Filters: 16.000ms mit den Vorgaben. Mit dem
   Winkelmodul dieselben Glieder mit den Einstellungen des Moduls:
-  13 500ms mit den Vorgaben.
+  13.500ms mit den Vorgaben.
 - Die Einschwingregel, an der IMU und am Winkelmodul (`shared/servo/servo_settle.c`). Die
   Messwerte seit dem Befehl liegen in 100ms-Fächern mit ihrem kleinsten
   und größten Winkel. Eine Messung nimmt den Winkel, sobald die Fächer,

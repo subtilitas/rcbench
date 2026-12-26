@@ -43,6 +43,10 @@ def test_a_number_is_read_as_its_language_writes_it():
     assert cd.doc_number("15,600", german=False) == 15600
     assert cd.doc_number("0.020", german=False) == pytest.approx(0.02)
     assert cd.doc_number("15 600", german=True) == 15600
+    assert cd.doc_number("15.600", german=True) == 15600
+    assert cd.doc_number("1.228.800", german=True) == 1228800
+    assert cd.doc_number("1.500,5", german=True) == pytest.approx(1500.5)
+    assert cd.doc_number("0.020", german=True) == pytest.approx(0.02)
     assert cd.doc_number("0,020", german=True) == pytest.approx(0.02)
     assert cd.doc_number("seven", german=False) == 7
     assert cd.doc_number("sieben", german=True) == 7

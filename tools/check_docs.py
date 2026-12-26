@@ -1258,9 +1258,13 @@ def constant(name: str, table: dict[str, str | None],
 def doc_number(text: str, german: bool) -> float | None:
     """A number as a page writes it.
 
-    15,600 and 0.020 in English, 15 600 and 0,020 in German.
+    15,600 and 0.020 in English, 15.600 and 0,020 in German.  A German
+    number of 1 to 3 digits, then groups of 3 after dots, is grouped
+    thousands: 1.500 is 1500.
     """
     text = re.sub(r"[\s  ]", "", text)
+    if german and re.fullmatch(r"[1-9]\d{0,2}(?:\.\d{3})+(?:,\d+)?", text):
+        text = text.replace(".", "")
     text = text.replace(",", ".") if german else text.replace(",", "")
     try:
         return float(text)
@@ -1287,9 +1291,9 @@ def python_constant(tool: str, name: str) -> float | None:
 # for a constant in another unit.  A pattern that matches nowhere fails: a
 # reworded sentence takes its check along.
 N = r"(\d[\d,.]*)"
-# A German number of five digits or more, 32 768: a space between the
-# groups of three.
-N_DE = r"(\d{1,3}(?: \d{3})*)"
+# A German number of four digits or more, 32.768: a dot between the groups
+# of three.
+N_DE = r"(\d{1,3}(?:\.\d{3})*)"
 FACTS = [
     # The link protocol's version.
     ("docs/Link.md", rf"Protocol version {N}\.{N}\.",

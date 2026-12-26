@@ -374,14 +374,14 @@ picotool load -v -x -p 0 firmware/iomcu/build/rcbench-iomcu.uf2
 
 ### Die Anwendungs-Slots des Panels
 
-Der Flash des Panels, 32MB, hat zwei Anwendungs-Slots mit je 8 126 464
+Der Flash des Panels, 32MB, hat zwei Anwendungs-Slots mit je 8.126.464
 Bytes (7936KiB), `ota_0` und `ota_1`, damit sich das Panel über WLAN selbst
 aktualisiert ([Bildschirme: WLAN](Screens-de.md#wlan)). Die Tabelle ist
 `firmware/panel/partitions.csv`:
 
 | Offset | Teil |
 | --- | --- |
-| 0x2000 | der Bootloader der zweiten Stufe, höchstens 40 960 Bytes |
+| 0x2000 | der Bootloader der zweiten Stufe, höchstens 40.960 Bytes |
 | 0xC000 | die Partitionstabelle |
 | 0xD000 | `nvs`, 24KiB: die Einstellungen |
 | 0x13000 | `phy_init`, 4KiB |
@@ -479,7 +479,7 @@ deshalb darf dort nichts Langes laufen.
 
 ## 4. Erster Link-Aufbau: die Zeichnung der Platine
 
-Der IOmcu trägt eine 1 560 Bytes große Zeichnung seiner eigenen
+Der IOmcu trägt eine 1.560 Bytes große Zeichnung seiner eigenen
 Platine. Das Panel holt sie beim ersten Link-Aufbau und behält sie im Flash.
 
 Auf der Panel-Konsole, in dieser Reihenfolge:
