@@ -257,7 +257,7 @@ static void run_card(gfx_canvas_t *c, const snt_t *t, uint16_t chans, uint8_t mo
 {
     const int x = SN_X0, y = SN_BODY_Y;
     gfx_fill_round_rect(c, x, y, SN_T_W, SN_FLOOR - y, UI_R_CARD, UI_PANEL);
-    char word[48];
+    char word[96];
     char line[96];
     const gfx_color_t ink = state_text(t, chans, word, line, sizeof(word));
     sn_text(c, gfx_rect_make(x + 14, y + 4, SN_T_W - 28, 18), word, UI_FONT_LABEL,

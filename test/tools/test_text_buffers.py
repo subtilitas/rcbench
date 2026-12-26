@@ -19,13 +19,18 @@ TABLE = (HEAD
          + 'UI_TEXT(CODE, 0, "Code %u for %s", "Code %u für %s")\n')
 
 
-def cut(tmp_path: Path, code: str) -> list[str]:
-    """The findings of a tree whose C file is @p code."""
+def judged(tmp_path: Path, code: str) -> tuple[list[str], list[str]]:
+    """What is cut and what is not followed where the C file is @p code."""
     root = git_tree(tmp_path, {
         db.TABLE_PATH: TABLE,
         db.NODE_TABLE_PATH: 'UI_NODE_TEXT(N, "x", "y")\n',
         "shared/ui/a.c": code})
-    return tb.problems(root, {t.key: t for t in db.read_all(root) if t.macro})
+    return tb.judge(root, {t.key: t for t in db.read_all(root) if t.macro})
+
+
+def cut(tmp_path: Path, code: str) -> list[str]:
+    """The texts a buffer cuts."""
+    return judged(tmp_path, code)[0]
 
 
 @pytest.mark.parametrize("size, found", [
@@ -116,6 +121,90 @@ static void f(st_t *st)
 }
 """)
     assert len(out) == 1 and "st->note[10] cuts WIDE" in out[0]
+
+
+def test_a_text_through_a_local_pointer_counts(tmp_path):
+    """Each value the pointer gets before the call, and none after it."""
+    out = cut(tmp_path, """static void f(bool on)
+{
+    char s[8];
+    const char *t = TR(SHORT);
+    snprintf(s, sizeof(s), "%s", t);
+    if (on) {
+        t = TR(WIDE);
+    }
+    snprintf(s, sizeof(s), "%s", t);
+}
+""")
+    assert out == ["shared/ui/a.c:9: f(): s[8] cuts WIDE, 16 bytes"]
+
+
+@pytest.mark.parametrize("size, found", [(19, 1), (20, 0)])
+def test_a_text_after_an_offset_adds_to_what_stands_there(tmp_path, size,
+                                                          found):
+    """SHORT is 3 bytes, a blank 1, WIDE 15 and the end 1."""
+    body = """static void f(void)
+{
+    char s[%d];
+    int k = snprintf(s, sizeof(s), "%%s ", TR(SHORT));
+    snprintf(s + k, sizeof(s) - (size_t)k, "%%s", TR(WIDE));
+}
+"""
+    assert len(cut(tmp_path, body % size)) == found
+
+
+def test_a_number_as_the_offset_counts(tmp_path):
+    """15 bytes and the end after 4."""
+    body = """static void f(void)
+{
+    char s[%d];
+    snprintf(&s[4], sizeof(s) - 4, "%%s", TR(WIDE));
+}
+"""
+    assert len(cut(tmp_path / "a", body % 19)) == 1
+    assert cut(tmp_path / "b", body % 20) == []
+
+
+def test_a_field_is_its_own_struct_s(tmp_path):
+    """Two structs with a field of one name: the short one is found."""
+    out = cut(tmp_path, """typedef struct { char note[64]; } long_t;
+typedef struct { struct { char note[10]; } in; long_t *far; } st_t;
+static st_t k;
+static void f(long_t *a, st_t *b)
+{
+    snprintf(a->note, sizeof(a->note), "%s", TR(WIDE));
+    snprintf(b->in.note, sizeof(b->in.note), "%s", TR(WIDE));
+    snprintf(k.far->note, sizeof(k.far->note), "%s", TR(WIDE));
+}
+""")
+    assert out == ["shared/ui/a.c:7: f(): b->in.note[10] cuts WIDE, 16 bytes"]
+
+
+def test_the_size_of_another_array_cuts_too(tmp_path):
+    """The smaller of the size passed and the array's own counts."""
+    out = cut(tmp_path, """static void low(char *a, char *b, size_t n)
+{
+    snprintf(b, n, "%s", TR(WIDE));
+}
+
+static void f(void)
+{
+    char a[8], b[64];
+    low(a, b, sizeof(a));
+}
+""")
+    assert out == ["shared/ui/a.c:9: f(): b[8] cuts WIDE, 16 bytes"]
+
+
+def test_a_buffer_without_a_size_is_listed(tmp_path):
+    """Neither cut nor passed over in silence."""
+    out, unseen = judged(tmp_path, """static void f(who_t *w)
+{
+    snprintf(w->note, sizeof(w->note), "%s", TR(WIDE));
+}
+""")
+    assert out == [] and len(unseen) == 1
+    assert unseen[0].startswith("shared/ui/a.c:3: f(): w->note")
 
 
 def test_the_tree_cuts_no_text():

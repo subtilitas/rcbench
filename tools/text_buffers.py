@@ -8,23 +8,39 @@ file of shared/ and firmware/:
 - a call snprintf(NAME, sizeof(NAME), ...) whose format or arguments are
   texts of the tables, with NAME an array of the function, the file or a
   struct;
+- snprintf(NAME + k, sizeof(NAME) - k, ...), with a number for k, or with
+  what k = snprintf(NAME, sizeof(NAME), ...) wrote before it;
 - the same inside a function that takes the buffer and its size as two
   parameters, held to the array each of its callers hands in, through any
   number of such functions.
 
+A text can come through a local pointer, const char *t = TR(...): each of the
+values the function gives it before the call counts.  A field is looked up in
+the struct its variable has, so that two structs may have a field of one name.
+
 A text counts with its shortest arguments: 1 digit for a number, nothing
 for a string that is no text of the tables.  What this finds is cut every
-time it is shown.  An array in a struct counts with the longest of its name.
-A size that is no number after the macros are read, and a call through a
-pointer, are not followed.
+time it is shown.
+
+What it does not see:
+
+- a text that comes in as a parameter, out of an array, or as the value of
+  another function, such as why_text(): it counts as 0 bytes;
+- an offset k that is no number and no such snprintf(): it counts as 0;
+- a call through a function pointer.
+
+Run by itself it lists the calls with a text whose buffer it cannot size: a
+size that is no number, or a struct it does not find.
 
 SPDX-License-Identifier: MIT
 """
 
 from __future__ import annotations
 
+import functools
 import re
 import sys
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -36,8 +52,10 @@ CONVERSION = re.compile(
     r"%(?:%|[-+ #0]*(\d*)(?:\.(\d+|\*))?(?:hh|h|ll|l|z|j|t)?([a-zA-Z]))")
 DEFINE = re.compile(r"^[ \t]*#[ \t]*define[ \t]+(\w+)[ \t]+(.+?)[ \t]*$",
                     re.M)
-ARRAY = re.compile(r"\bchar\s+(?:\w+(?:\[[^\]]*\])?\s*(?:=[^;,]*)?,\s*)*"
-                   r"(\w+)\[([^\]\[]+)\]")
+STRUCT = re.compile(r"\b(?:struct|union)\s*(\w*)\s*\{([^{}]*)\}")
+FIELD = re.compile(r"(\w+)((?:\[[^\]]*\])*)\s*(?::\s*\w+\s*)?$")
+NAME = r"\w+(?:\[[^\]]*\])?(?:(?:\.|->)\w+(?:\[[^\]]*\])?)*"
+ARRAYS = re.compile(r"\bchar\s+(?=\w+\s*[\[,=])([^;]*);")
 FUNCTION = re.compile(r"^(?!static_assert|_Static)[A-Za-z_][^;{}=#\n]*?"
                       r"\b(\w+)\(([^;{}]*?)\)\s*\n\{", re.M)
 
@@ -51,6 +69,7 @@ class Function:
     name: str
     params: list[str]
     body: str
+    head: str = ""  # its parameters as written
     # What it formats into parameter i: (bytes, the texts' keys).
     needs: dict[int, tuple[int, str]] = field(default_factory=dict)
 
@@ -98,6 +117,24 @@ def split_args(src: str, start: int) -> tuple[list[str], int]:
         i += 1
     out.append(src[at:i].strip())
     return out, i
+
+
+def char_arrays(src: str) -> list[tuple[str, str]]:
+    """Reads the arrays of char in some source.
+
+    Args:
+        src: The source.
+
+    Returns:
+        (the name, the words between its last brackets) of each.
+    """
+    out = []
+    for m in ARRAYS.finditer(src):
+        for d in split_args(m[1], 0)[0]:
+            a = re.match(r"(\w+)(?:\[[^\]]*\])*\[([^\]]+)\]", d)
+            if a is not None:
+                out.append((a[1], a[2]))
+    return out
 
 
 def size_of(expr: str, macros: dict[str, str], depth: int = 0) -> int | None:
@@ -220,7 +257,8 @@ def functions(path: str, src: str) -> list[Function]:
         params = [re.sub(r"\[[^\]]*\]", "", p).split()[-1].lstrip("*")
                   if p.strip() else "" for p in m[2].split(",")]
         out.append(Function(path, src.count("\n", 0, m.end()) + 1, m[1],
-                            params, src[m.end():end if end > 0 else None]))
+                            params, src[m.end():end if end > 0 else None],
+                            m[2]))
     return out
 
 
@@ -239,7 +277,227 @@ def calls(body: str) -> list[tuple[str, list[str], int]]:
                             "sizeof", "TR")]
 
 
-def problems(root: Path, texts: dict[str, textdb.Text]) -> list[str]:
+class Structs:
+    """The structs of the sources, and the variables that have them."""
+
+    def __init__(self, sources: dict[str, str]) -> None:
+        """Reads them.
+
+        Args:
+            sources: Each file's source without comments.
+        """
+        # A struct's fields: the type and the array sizes of each.
+        self.fields: dict[str, dict[str, tuple[str, list[str]]]] = {}
+        self.alias: dict[str, str] = {}
+        self.flat = {}
+        for path, src in sources.items():
+            src = re.sub(r"\benum\s*\w*\s*\{[^{}]*\}", "int", src)
+            while (m := STRUCT.search(src)) is not None:
+                key = m[1] or f"anon{len(self.fields)}_"
+                if key in self.fields:
+                    key = f"{key}_{len(self.fields)}_"
+                self.fields[key] = self.read(m[2])
+                src = f"{src[:m.start()]} {key} {src[m.end():]}"
+            self.flat[path] = src
+            for m in re.finditer(r"\btypedef\s+(?:struct\s+)?(\w+)\s+(\w+)"
+                                 r"\s*;", src):
+                self.alias.setdefault(m[2], m[1])
+
+    @staticmethod
+    def read(body: str) -> dict[str, tuple[str, list[str]]]:
+        """Reads a struct's fields.
+
+        Args:
+            body: The words between its braces.
+
+        Returns:
+            By name, (the type, the array sizes).
+        """
+        out = {}
+        for line in body.split(";"):
+            words = re.sub(r"\b(?:const|volatile|struct|unsigned|signed)\b",
+                           " ", line).split(None, 1)
+            if len(words) < 2:
+                continue
+            for d in split_args(words[1], 0)[0]:
+                m = FIELD.search(d.strip())
+                if m is not None:
+                    out[m[1]] = (words[0], re.findall(r"\[([^\]]*)\]", m[2]))
+        return out
+
+    def of(self, name: str) -> str | None:
+        """Follows a type's typedefs.
+
+        Args:
+            name: The type.
+
+        Returns:
+            The struct's key in fields, or None for no struct.
+        """
+        for _ in range(8):
+            if name in self.fields:
+                return name
+            name = self.alias.get(name, "")
+        return None
+
+    @functools.cache  # noqa: B019 - one instance a run
+    def outside(self, path: str) -> str:
+        """A file without its functions' bodies.
+
+        Args:
+            path: The file.
+
+        Returns:
+            Its source.
+        """
+        return re.sub(r"^\{.*?^\}", "", self.flat[path], flags=re.S | re.M)
+
+    def declared(self, src: str, name: str) -> tuple[str, list[str]] | None:
+        """The last declaration of a variable in some source.
+
+        Args:
+            src: The source.
+            name: The variable.
+
+        Returns:
+            (its type, its array sizes), or None.
+        """
+        last = None
+        for m in re.finditer(
+                rf"\b(\w+)[\s*]+(?:const\s+)?(?<!\w){name}\b"
+                r"((?:\[[^\]]*\])*)\s*(?=[;=,)]|$)", src):
+            if m[1] == "char" or self.of(m[1]) is not None:
+                last = (m[1], re.findall(r"\[([^\]]*)\]", m[2]))
+        return last
+
+    def sizes(self, f: Function, at: int, expr: str) -> str:
+        """Puts an array's size for each sizeof() in an expression.
+
+        Args:
+            f: The function it stands in.
+            at: Its offset in the body.
+            expr: The expression.
+
+        Returns:
+            It, with the sizeof() of what is no array left as it is.
+        """
+        for _ in range(4):
+            out = re.sub(
+                rf"\bsizeof\s*(?:\(\s*({NAME})\s*\)|({NAME}))",
+                lambda m: "(" + (self.size(f, at, m[1] or m[2]) or m[0]) + ")",
+                expr)
+            if out == expr:
+                break
+            expr = out
+        return expr
+
+    def size(self, f: Function, at: int, expr: str) -> str | None:
+        """The size of the array an expression names.
+
+        Args:
+            f: The function it stands in.
+            at: Its offset in the body.
+            expr: The expression: s->note, line, t[i], k.f.name.
+
+        Returns:
+            The words between the array's last brackets, or None.
+        """
+        parts = re.findall(r"(\w+)((?:\[[^\]]*\])*)",
+                           re.sub(r"->", ".", expr))
+        param = parts[0][0] in f.params
+        outside = "" if param else self.outside(f.path)
+        if len(parts) == 1 and not parts[0][1]:
+            for src in (f.body[:at], outside):
+                last = [size for name, size in char_arrays(src)
+                        if name == parts[0][0]]
+                if last:
+                    return last[-1]
+        got = (self.declared(f.body[:at], parts[0][0])
+               or self.declared(f.head, parts[0][0])
+               or self.declared(outside, parts[0][0]))
+        if got is None and not param:
+            others = {str(d): d for src in self.flat.values()
+                      for d in [self.declared("\n".join(re.findall(
+                          rf"^extern[^;]*\b{parts[0][0]}\b[^;]*;", src,
+                          re.M)), parts[0][0])] if d}
+            got = next(iter(others.values())) if len(others) == 1 else None
+        for name, _ in parts[1:]:
+            key = self.of(got[0]) if got is not None else None
+            got = self.fields[key].get(name) if key is not None else None
+        if got is None or got[0] != "char":
+            return None
+        index = parts[-1][1].count("[")
+        return got[1][-1] if len(got[1]) == index + 1 else None
+
+
+def through(f: Function, at: int, arg: str, texts: dict[str, textdb.Text]
+            ) -> str:
+    """Puts the texts a local pointer can hold in its place.
+
+    Args:
+        f: The function.
+        at: The call's offset in its body.
+        arg: The call's argument.
+        texts: The tables' entries by key.
+
+    Returns:
+        The argument, or for a pointer's name the values the function gives
+        it before the call that are texts.
+    """
+    if not re.fullmatch(r"[A-Za-z_]\w*", arg):
+        return arg
+    before = f.body[:at]
+    start = max((m.start() for m in re.finditer(
+        rf"\bchar\s*\*\s*(?:const\s+)?{arg}\b", before)), default=-1)
+    if start < 0:
+        return arg
+    given = [m[1] for m in re.finditer(rf"\b{arg}\s*=(?!=)([^;]*);",
+                                       before[start:])]
+    return " : ".join(g for g in given if ids_of(g, texts)) or arg
+
+
+def stands_for(f: Function, at: int, arg: str) -> str:
+    """Puts the value of a local pointer or size in its place.
+
+    Args:
+        f: The function.
+        at: The call's offset in its body.
+        arg: The argument.
+
+    Returns:
+        What b stands for after char *b = s.line, or n after
+        const size_t n = sizeof(s.line); else the argument.
+    """
+    if not re.fullmatch(r"[A-Za-z_]\w*", arg):
+        return arg
+    given = re.findall(rf"\b(?:char\s*\*\s*(?:const\s+)?|size_t\s+){arg}"
+                       rf"\s*=\s*([^;]*);", f.body[:at])
+    return given[-1].strip() if given and re.fullmatch(
+        rf"(?:sizeof\s*\(?\s*)?{NAME}\s*\)?", given[-1].strip()) else arg
+
+
+def split_offset(buf: str, size: str) -> tuple[str, str] | None:
+    """Takes a call's buffer and size apart.
+
+    Args:
+        buf: NAME or NAME + k.
+        size: sizeof(NAME) or sizeof(NAME) - k.
+
+    Returns:
+        (NAME, k), k "" for none; None for a size that is not the name's.
+    """
+    buf, size = (re.sub(r"\((?:size_t|unsigned|int)\)\s*", "", x)
+                 for x in (buf, size))
+    buf = re.sub(r"^&\s*(.+)\[([^\]]*)\]$", r"\1 + \2", buf)
+    b = re.fullmatch(rf"({NAME})(?:\s*\+\s*(.+))?", buf)
+    z = re.fullmatch(rf"sizeof\s*\(?\s*({NAME})\s*\)?(?:\s*-\s*(.+))?", size)
+    if b is None or z is None or b[1] != z[1] or (b[2] or "") != (z[2] or ""):
+        return None
+    return b[1], b[2] or ""
+
+
+def judge(root: Path, texts: dict[str, textdb.Text]
+          ) -> tuple[list[str], list[str]]:
     """Holds every buffer to the texts it takes.
 
     Args:
@@ -247,7 +505,8 @@ def problems(root: Path, texts: dict[str, textdb.Text]) -> list[str]:
         texts: The tables' entries by key.
 
     Returns:
-        One line for each text a buffer cuts.
+        (one line for each text a buffer cuts, one for each call with a text
+        whose buffer has no size here).
     """
     sources = {}
     macros: dict[str, str] = {}
@@ -262,13 +521,12 @@ def problems(root: Path, texts: dict[str, textdb.Text]) -> list[str]:
     by_name: dict[str, list[Function]] = {}
     for f in funcs:
         by_name.setdefault(f.name, []).append(f)
-    found_calls = {id(f): calls(f.body) for f in funcs}
-    fields: dict[str, int] = {}
-    for src in sources.values():
-        for m in ARRAY.finditer(src):
-            room = size_of(m[2], macros)
-            if room is not None:
-                fields[m[1]] = max(room, fields.get(m[1], 0))
+    found_calls = {id(f): [(name, args[:2] + [through(f, at, a, texts)
+                                              for a in args[2:]]
+                            if name == "snprintf" else args, at)
+                           for name, args, at in calls(f.body)]
+                   for f in funcs}
+    structs = Structs(sources)
     known: dict[tuple[str, ...], tuple[int, str]] = {}
 
     def wants(f: Function, name: str, args: list[str], i: int
@@ -300,31 +558,81 @@ def problems(root: Path, texts: dict[str, textdb.Text]) -> list[str]:
                     if n[0] > f.needs.get(k, (0, ""))[0]:
                         f.needs[k] = n
                         changed = True
-    out = []
+    out, unseen = [], []
     for f in funcs:
-        outside = {m[1]: m[2] for m in ARRAY.finditer(
-            re.sub(r"^\{.*?^\}", "", sources[f.path], flags=re.S | re.M))}
-        inside = [(m.start(), m[1], m[2]) for m in ARRAY.finditer(f.body)]
         for name, args, at in found_calls[id(f)]:
             for i in range(len(args) - 1):
-                m = re.fullmatch(r"sizeof\s*\(?\s*([\w.>-]+)\s*\)?",
-                                 args[i + 1])
-                if m is None or m[1] != args[i]:
-                    continue
-                if re.search(r"[.>]", args[i]):
-                    room = fields.get(re.split(r"\.|->", args[i])[-1])
-                else:
-                    # The declaration last seen before the call.
-                    size = next((e for start, who, e in reversed(inside)
-                                 if who == args[i] and start < at),
-                                outside.get(args[i]))
-                    room = size_of(size, macros) if size is not None else None
                 n, keys = wants(f, name, args, i)
-                if room is not None and n + 1 > room:
-                    line = f.line + f.body.count("\n", 0, at)
-                    out.append(f"{f.path}:{line}: {f.name}(): {args[i]}"
+                if n == 0 or args[i] == "NULL" or (
+                        args[i] in f.params and args[i + 1] in f.params):
+                    continue
+                where = f"{f.path}:{f.line + f.body.count(chr(10), 0, at)}: "
+                buf, cap = (stands_for(f, at, a) for a in args[i:i + 2])
+                took = split_offset(buf, cap) or (buf, "")
+                # The size passed and the array's own: the smaller one cuts.
+                own = structs.size(f, at, took[0])
+                rooms = [size_of(structs.sizes(f, at, x), macros)
+                         for x in (own or "", "" if took[1] else cap)]
+                room = min((x for x in rooms if x is not None), default=None)
+                if room is None:
+                    unseen.append(f"{where}{f.name}(): {args[i]}, "
+                                  f"{args[i + 1]}: {keys}")
+                    continue
+                n += offset(f, at, took, macros, found_calls[id(f)], wants)
+                if n + 1 > room:
+                    out.append(f"{where}{f.name}(): {took[0]}"
                                f"[{room}] cuts {keys}, {n + 1} bytes")
-    return sorted(set(out))
+    return sorted(set(out)), sorted(set(unseen))
+
+
+def offset(f: Function, at: int, took: tuple[str, str],
+           macros: dict[str, str], found: list[tuple[str, list[str], int]],
+           wants: Callable[..., tuple[int, str]]) -> int:
+    """The bytes that stand in the buffer before a call writes.
+
+    Args:
+        f: The function.
+        at: The call's offset in its body.
+        took: The buffer's name and the offset's expression.
+        macros: Every macro without parameters.
+        found: The function's calls.
+        wants: What a call writes at least.
+
+    Returns:
+        The number, what the snprintf() that gave the offset its value
+        writes at least, or 0 for an offset that is neither.
+    """
+    name, k = took
+    if not k:
+        return 0
+    k = re.sub(r"\(\s*\w+\s*\)\s*", "", k)
+    number = size_of(k, macros)
+    if number is not None:
+        return number
+    if not re.fullmatch(r"\w+", k):
+        return 0
+    last = None
+    for m in re.finditer(rf"\b{k}\s*(\+?=)(?!=)\s*(?:\(\w+\)\s*)?",
+                         f.body[:at]):
+        last = m
+    if last is None or last[1] != "=":
+        return 0
+    return next((wants(f, n, args, 0)[0] for n, args, start in found
+                 if start == last.end() and n == "snprintf"
+                 and args[0] == name), 0)
+
+
+def problems(root: Path, texts: dict[str, textdb.Text]) -> list[str]:
+    """The texts a buffer cuts.
+
+    Args:
+        root: The tree's root.
+        texts: The tables' entries by key.
+
+    Returns:
+        One line for each.
+    """
+    return judge(root, texts)[0]
 
 
 def check(texts: list[textdb.Text], root: Path) -> int:
@@ -337,12 +645,30 @@ def check(texts: list[textdb.Text], root: Path) -> int:
     Returns:
         1 when there are any, else 0.
     """
-    found = problems(root, {t.key: t for t in texts if t.macro})
+    found, unseen = judge(root, {t.key: t for t in texts if t.macro})
     for line in found:
         print(line, file=sys.stderr)
     if found:
         print("a buffer is shorter than the text it takes: make it larger",
               file=sys.stderr)
         return 1
-    print("every buffer holds the texts it takes")
+    print("every buffer holds the texts it takes; "
+          f"{len(unseen)} calls not followed, "
+          "tools/text_buffers.py lists them")
     return 0
+
+
+def main() -> int:
+    """Lists the cut texts and the calls it cannot follow.
+
+    Returns:
+        1 when a buffer cuts a text, else 0.
+    """
+    texts = textdb.read_all(textdb.ROOT)
+    for line in judge(textdb.ROOT, {t.key: t for t in texts if t.macro})[1]:
+        print(f"not followed: {line}")
+    return check(texts, textdb.ROOT)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
