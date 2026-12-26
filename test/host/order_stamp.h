@@ -29,6 +29,6 @@ static inline void order_unmoved(const servo_cmd_t *c)
     if (order_moves) {
         return;
     }
-    const order_target_t now = servo_order_now(0u);
-    CHECK(!servo_cmd_targets(c) || !order_target_moved(&c->at, &now));
+    const order_target_t shown = servo_order_now(0u);
+    CHECK(!servo_cmd_targets(c) || !order_target_moved(&c->at, &shown));
 }
