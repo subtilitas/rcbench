@@ -80,9 +80,6 @@
                                and the ES3C28P */
 /** @} */
 
-/** @brief The last line of BATTERY EMPTY: 1 shows DIAL_N_CHARGE_USB, 0
- *         shows DIAL_N_CELL_NOT_USB. */
-#define NC_USB_ANY_CELL 0
 /** @brief The cell through R3 200kΩ over R7 100kΩ: pin = cell / 3. */
 #define NC_BAT_DIVIDER 3
 /** @brief The ADC's attenuation on BAT_ADC: 6dB.  A cell of 4.2V puts 1.4V

@@ -61,8 +61,8 @@ Zwei Ströme gibt der ETA6098 fest vor; R25 ändert sie nicht:
 
 SETUP > AKKU zeigt die Spannung der Zelle in mV, alle 200ms einen neuen
 Mittelwert, mit USB und ohne USB gleich. Ein Mittelwert fasst etwa 10
-Messungen aus je 16 Abtastungen zusammen. Die Seite bleibt
-offen; die anderen Seiten von SETUP schließen nach 60s ohne Berührung.
+Messungen aus je 16 Abtastungen zusammen. Unter der Karte steht
+`ÜBER USB-C LADEN`. Die Seite bleibt offen; die anderen Seiten von SETUP schließen nach 60s ohne Berührung.
 DIMMEN NACH und AUTO-AUS zählen weiter.
 
 | Anteil am Fehler | Bei 4,2V |
@@ -211,7 +211,7 @@ Startbildschirms, 10s lang nach dem Start
 | ![Der ANGLE-Hub](img/de/ws169-setup-angle-hub.png) | der Hub der Rolle ANGLE |
 | ![Der Hub](img/de/ws169-setup-hub.png) | der Hub der Rolle POWER |
 | ![Der Hub mit einer Änderung](img/de/ws169-setup-hub-dirty.png) | SPEICHERN wählbar |
-| ![AKKU](img/de/ws169-setup-battery.png) | die Zelle in mV und die Grenze des Ladereglers |
+| ![AKKU](img/de/ws169-setup-battery.png) | die Zelle in mV und die Zeile ÜBER USB-C LADEN |
 | ![MODUL](img/de/ws169-setup-node.png) | ROLLE und NAME |
 | ![ROLLE](img/de/ws169-setup-role.png) | die Popup-Liste von ROLLE |
 | ![NAME](img/de/ws169-setup-name.png) | NAME: `F5B-` mit dem Cursor hinter dem Ende |
@@ -240,7 +240,7 @@ Startbildschirms, 10s lang nach dem Start
 | ![AUSSCHALTEN?](img/de/ws169-off-ask.png) | ab 5s losgelassen: AN LASSEN umrahmt |
 | ![AN USB](img/de/ws169-on-usb.png) | AUS, während USB angeschlossen ist |
 | ![SCHALTET AUS](img/de/ws169-switching-off.png) | das Ausschalten an der Zelle |
-| ![AKKU LEER](img/de/ws169-battery-empty.png) | dreimal in Folge unter 3,30V, auch an USB; die letzte Zeile nennt die Grenze des Ladereglers |
+| ![AKKU LEER](img/de/ws169-battery-empty.png) | dreimal in Folge unter 3,30V, auch an USB; die letzte Zeile lautet ÜBER USB-C LADEN |
 | ![Das Update](img/de/ws169-update-ask.png) | ein Firmware-Update: BOOT 1s gehalten nimmt es an |
 | ![Das laufende Update](img/de/ws169-update-send.png) | die Übertragung bei 42% |
 

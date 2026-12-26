@@ -60,7 +60,7 @@ The ETA6098 fixes two currents, which R25 does not change:
 
 SETUP > BATTERY shows the cell's voltage in mV, a new mean
 every 200ms, with and without USB alike. A mean holds about 10 readings of
-16 samples each. The page stays open; SETUP's other
+16 samples each. Under the card the page reads `CHARGE OVER USB-C`. The page stays open; SETUP's other
 pages close after 60s without a touch. DIM AFTER and AUTO OFF count on.
 
 | Part of the error | At 4.2V |
@@ -203,7 +203,7 @@ SETUP opens from the boot screen's button only, for 10s after the start
 | ![The ANGLE hub](img/ws169-setup-angle-hub.png) | the ANGLE role's hub |
 | ![The hub](img/ws169-setup-hub.png) | the POWER role's hub |
 | ![The hub with a change](img/ws169-setup-hub-dirty.png) | SAVE in force |
-| ![BATTERY](img/ws169-setup-battery.png) | the cell in mV and the charger's limit |
+| ![BATTERY](img/ws169-setup-battery.png) | the cell in mV, and the line CHARGE OVER USB-C |
 | ![NODE](img/ws169-setup-node.png) | ROLE and NAME |
 | ![ROLE](img/ws169-setup-role.png) | ROLE's popup list |
 | ![NAME](img/ws169-setup-name.png) | NAME: `F5B-` with the cursor past its end |
@@ -232,7 +232,7 @@ SETUP opens from the boot screen's button only, for 10s after the start
 | ![SWITCH OFF?](img/ws169-off-ask.png) | released from 5s: KEEP ON framed |
 | ![ON USB](img/ws169-on-usb.png) | OFF with USB connected |
 | ![SWITCHING OFF](img/ws169-switching-off.png) | the off on the cell |
-| ![BATTERY EMPTY](img/ws169-battery-empty.png) | under 3.30V three readings in a row, on USB too; the last line names the charger's limit |
+| ![BATTERY EMPTY](img/ws169-battery-empty.png) | under 3.30V three readings in a row, on USB too; the last line reads CHARGE OVER USB-C |
 | ![The update](img/ws169-update-ask.png) | a firmware update: BOOT held 1s accepts |
 | ![The update under way](img/ws169-update-send.png) | the transfer at 42% |
 

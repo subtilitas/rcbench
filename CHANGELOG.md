@@ -341,7 +341,9 @@ history is in git.
   charges over the USB-C socket. The configurator lists this cell for the node in both roles. The charger section states
   the currents by source: 324mA measured at the USB input with the cell at 4.062V, about 0.26A into the cell calculated
   from that, 350mA at most estimated from three boards. The schematic states 2A; the board's inductor is too small for
-  that ([The charger](docs/Nodes-ws169.md#the-charger)).
+  that ([The charger](docs/Nodes-ws169.md#the-charger)). The node's SETUP > BATTERY page and its BATTERY EMPTY popup
+  name no charger limit: the page shows the cell in mV with the line CHARGE OVER USB-C under it, and the popup ends on
+  the same line.
 
 ## 0.24.1-rc7 - 2026-12-25
 

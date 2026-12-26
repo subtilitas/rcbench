@@ -133,7 +133,7 @@ SCENES = {
     "setup-name": "NAME's keyboard, 4 characters in",
     "setup-name-digits": "NAME's keyboard on its digits page",
     "setup-scan": "I2C SCAN of the board's bus, its own parts named",
-    "setup-battery": "BATTERY: the cell in mV, the charger's limit",
+    "setup-battery": "BATTERY: the cell in mV, CHARGE OVER USB-C",
     "setup-leave": "UNSAVED CHANGES: STAY, DISCARD, SAVE",
     "cal-step": "CALIBRATE step 3 of 6, held still 1.2s of 2s",
     "cal-moved": "CALIBRATE begun again 0.3s ago: MOVED 11mg in amber",

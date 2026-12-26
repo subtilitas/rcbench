@@ -560,43 +560,39 @@ static bool page_has(const nui_page_t *p, const char *want)
     return false;
 }
 
-/** @brief No page of the 1.69 asks to charge over USB-C: its charger is set
- *  to 2A.  BATTERY EMPTY names the limit there, by the board and not by the
- *  frame's shape, and the 1.85 keeps its line. */
-TEST_CASE(the_169_never_asks_to_charge_over_usb)
+/** @brief No page names a charger limit, on either frame in either
+ *  language: no "2000mAh" and no "2A" in an item's text.  BATTERY EMPTY ends
+ *  on "CHARGE OVER USB-C" on both frames. */
+TEST_CASE(no_page_names_a_charger_limit_and_battery_empty_asks_for_usb)
 {
     static const char *const k_ask[2] = { "CHARGE OVER USB-C",
                                           "ÜBER USB-C LADEN" };
-    static const char *const k_limit[2] = {
-        "CELL UNDER 2000mAh: NOT ON USB", "ZELLE UNTER 2000mAh: KEIN USB",
-    };
     static bs_t b;
     static nui_page_t p;
     unsigned seen = 0u;
-    g_bs_geo = NUI_GEO_RECT;
-    for (size_t k = 0u; k < 2u * BS_N; ++k) {
-        const char *n = k_bs_names[k / 2u];
-        const uint8_t lang = (uint8_t)(k % 2u);
-        if (!bs_on_frame(n, g_bs_geo) || bs_scene(n, lang, &b) != 0) {
-            continue;
+    for (unsigned v = 0u; v < 2u; ++v) {
+        g_bs_geo = v == 0u ? NUI_GEO_RECT : NUI_GEO_ROUND;
+        for (size_t k = 0u; k < 2u * BS_N; ++k) {
+            const char *n = k_bs_names[k / 2u];
+            const uint8_t lang = (uint8_t)(k % 2u);
+            if (!bs_on_frame(n, g_bs_geo) || bs_scene(n, lang, &b) != 0) {
+                continue;
+            }
+            ++seen;
+            bs_page(&b, &p);
+            if (page_has(&p, "2000mAh") || page_has(&p, "UP TO 2A")
+                || page_has(&p, "BIS ZU 2A")) {
+                T_FAIL("%s/%u names a charger limit", n, lang);
+            }
         }
-        ++seen;
-        bs_page(&b, &p);
-        if (page_has(&p, k_ask[0]) || page_has(&p, k_ask[1])) {
-            T_FAIL("%s/%u asks to charge over USB-C", n, lang);
+        for (uint8_t lang = 0u; lang < 2u; ++lang) {
+            CHECK_EQ(bs_scene("battery-empty", lang, &b), 0);
+            bs_page(&b, &p);
+            CHECK(page_has(&p, k_ask[lang]));
+            check_page(&p, "battery-empty", lang);
         }
     }
-    CHECK(seen > 80u);
-    for (unsigned v = 0u; v < 8u; ++v) {   /* language, frame, board */
-        const uint8_t lang = (uint8_t)(v % 2u);
-        g_bs_geo = (v & 2u) != 0u ? NUI_GEO_RECT : NUI_GEO_ROUND;
-        CHECK_EQ(bs_scene("battery-empty", lang, &b), 0);
-        b.l.usb_any_cell = (v & 4u) != 0u;
-        bs_page(&b, &p);
-        CHECK_EQ(page_has(&p, k_ask[lang]), b.l.usb_any_cell);
-        CHECK_EQ(page_has(&p, k_limit[lang]), !b.l.usb_any_cell);
-        check_page(&p, "battery-empty", lang);
-    }
+    CHECK(seen > 160u);
     g_bs_geo = NUI_GEO_ROUND;
 }
 
@@ -610,6 +606,6 @@ int main(void)
     RUN(the_language_switch_reaches_the_pages);
     RUN(the_nodes_own_words_follow_a_switch_on_the_open_page);
     RUN(calibrate_fits_in_every_state);
-    RUN(the_169_never_asks_to_charge_over_usb);
+    RUN(no_page_names_a_charger_limit_and_battery_empty_asks_for_usb);
     return test_summary("node_bui");
 }
