@@ -273,11 +273,11 @@ void wa_page_upload_result(wa_out_t *o, bool de, fw_err_t e,
     case FW_ERR_BUSY:      t = P_UP_BUSY;      break;
     case FW_ERR_MEMORY:    t = P_UP_MEMORY;    break;
     case FW_ERR_DROPPED:   t = P_UP_DROPPED;   break;
-    case FW_ERR_RUNNING:
-    case FW_ERR_FLASH:
-    case FW_ERR_QUIET:
-    case FW_ERR_RADIO:
-    case FW_ERR_GATE:
+    case FW_ERR_RUNNING:   t = P_UP_RUNNING;   break;
+    case FW_ERR_FLASH:     t = P_UP_FLASH;     break;
+    case FW_ERR_QUIET:     t = P_UP_QUIET;     break;
+    case FW_ERR_RADIO:     t = P_UP_RADIO;     break;
+    case FW_ERR_GATE:      t = P_UP_GATE;      break;
     case FW_ERR_COUNT:
     default:               t = P_UP_OTHER;     break;
     }

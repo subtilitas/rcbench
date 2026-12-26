@@ -473,8 +473,10 @@ TEST_CASE(every_upload_answer_has_its_own_text_in_both_languages)
                               FW_ERR_NOT_IMAGE, FW_ERR_CHIP, FW_ERR_PROJECT,
                               FW_ERR_VERSION, FW_ERR_NO_HASH, FW_ERR_LENGTH,
                               FW_ERR_HASH, FW_ERR_READ, FW_ERR_BUSY,
-                              FW_ERR_MEMORY, FW_ERR_DROPPED };
-    static char seen[2][16][200];
+                              FW_ERR_MEMORY, FW_ERR_DROPPED,
+                              FW_ERR_RUNNING, FW_ERR_FLASH, FW_ERR_QUIET,
+                              FW_ERR_RADIO, FW_ERR_GATE, FW_ERR_COUNT };
+    static char seen[2][20][200];
     for (int de = 0; de < 2; ++de) {
         for (unsigned i = 0; i < sizeof(errs) / sizeof(errs[0]); ++i) {
             begin(-1);

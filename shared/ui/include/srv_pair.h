@@ -130,9 +130,11 @@ ui_text_id_t srv_pair_err_text(pair_err_t err);
  * @param err The error.
  * @param why The frame's arm_why when the error was raised
  *            (bench_pair_t's err_why).
- * @return For PAIR_ERR_ARM_FAILED and a why of RCNODE_ARMWHY_NO_PANEL to
- *         RCNODE_ARMWHY_GRANT, the text of that reason; otherwise
- *         srv_pair_err_text(err).
+ * @return For PAIR_ERR_ARM_FAILED and a why of RCNODE_ARMWHY_STOP,
+ *         RCNODE_ARMWHY_NO_IOMCU, RCNODE_ARMWHY_ROLES or RCNODE_ARMWHY_NACK,
+ *         the text of that reason; otherwise srv_pair_err_text(err).  The
+ *         other reasons' texts ask for the next ARM, which an error refuses
+ *         until its STOP is reset.
  */
 ui_text_id_t srv_pair_err_text_why(pair_err_t err, uint8_t why);
 

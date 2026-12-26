@@ -16,6 +16,7 @@
 #include "link_pw_names.h"
 #include "srvn_model.h"
 #include "srvn_req.h"
+#include "ui_screen.h"
 #include "ui_text.h"
 #include "ui_theme.h"
 
@@ -228,7 +229,7 @@ TEST_CASE(refusals_read_in_both_languages)
     w.op_res = RCNODE_SOR_NACK;
     w.op_why = 7u;
     (void)srvn_op_text(&w, b, sizeof(b));
-    CHECK_STR_EQ(b, "SERVO MODUL LEHNT SOLLWERT AB: SEIN IOMCU LEHNTE AB. VERSUCHE ES NEU (");
+    CHECK_STR_EQ(b, "SERVO MODUL LEHNT SOLLWERT AB: SEIN IOMCU LEHNTE AB. VERSUCHE ES NEU (CODE 7)");
     ui_text_set_language(UI_LANG_EN);
     rcnode_srv_pw_t p;
     memset(&p, 0, sizeof(p));
@@ -250,6 +251,51 @@ TEST_CASE(refusals_read_in_both_languages)
     p.what = 0x0001u;
     (void)srvn_pw_text(&p, b, sizeof(b));
     CHECK_STR_EQ(b, "SERVO NODE REFUSED S1 ON OFF: IT SWITCHED ALL PORTS OFF. SWITCH ON AGAIN WHAT YOU NEED");
+}
+
+/* Every reason and every operation of a node of this release has its words,
+ * a newer node's a number, and none is cut: the line ends with the reason's
+ * last word. */
+TEST_CASE(no_reason_is_a_question_mark_or_cut)
+{
+    static const uint8_t k_ops[] = {
+        RCNODE_OP_SRV_SETMV, RCNODE_OP_SRV_SOURCE, RCNODE_OP_SRV_PEAKS,
+        RCNODE_OP_SRV_CMD, RCNODE_OP_SRV_THR, RCNODE_OP_SRV_TRIP };
+    rcnode_srv_win_t w;
+    rcnode_srv_pw_t p;
+    memset(&w, 0, sizeof(w));
+    memset(&p, 0, sizeof(p));
+    char b[UI_ALERT_MAX];
+    char end[UI_ALERT_MAX];
+    for (int lang = 0; lang < 2; ++lang) {
+        ui_text_set_language(lang == 0 ? UI_LANG_EN : UI_LANG_DE);
+        for (size_t o = 0u; o < sizeof(k_ops); ++o) {
+            w.op = k_ops[o];
+            w.op_res = RCNODE_SOR_REFUSED;
+            for (unsigned why = RCNODE_SOY_NO_PANEL; why <= 255u; ++why) {
+                w.op_why = (uint8_t)why;
+                const size_t n = srvn_op_text(&w, b, sizeof(b));
+                CHECK_EQ(n, strlen(b));
+                CHECK(n + 1u < sizeof(b));
+                CHECK(strchr(b, '?') == NULL);
+            }
+            CHECK(strstr(b, lang == 0 ? "REASON 255" : "GRUND 255") != NULL);
+            w.op_why = RCNODE_SOY_NO_CRIT;
+            (void)srvn_op_text(&w, b, sizeof(b));
+            CHECK(strstr(b, TR(SVN_R_NO_CRIT)) != NULL);
+            w.op_res = RCNODE_SOR_NACK;
+            w.op_why = 255u;
+            (void)srvn_op_text(&w, b, sizeof(b));
+            snprintf(end, sizeof(end), TR(SVN_R_NACK), 255u);
+            CHECK(strstr(b, end) != NULL);
+        }
+        p.what = RCNODE_SPT_RAIL;
+        p.result = RCNODE_SPW_NACK;
+        p.nack = 255u;
+        (void)srvn_pw_text(&p, b, sizeof(b));
+        CHECK(strstr(b, end) != NULL);
+    }
+    ui_text_set_language(UI_LANG_EN);
 }
 
 TEST_CASE(the_fault_names_the_reason_and_its_port)
@@ -404,6 +450,7 @@ int main(void)
     RUN(the_stream_runs_at_20_a_second_while_open);
     RUN(a_safe_past_the_queue_voids_the_arms_posted_before_it);
     RUN(every_gate_has_words_in_both_languages);
+    RUN(no_reason_is_a_question_mark_or_cut);
     RUN(the_critical_limit_is_the_nodes_report_or_4000ma);
     return test_summary("srvn_model");
 }

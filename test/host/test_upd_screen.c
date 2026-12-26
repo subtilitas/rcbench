@@ -284,6 +284,19 @@ TEST_CASE(every_result_has_a_text_in_both_languages)
     }
     ui_text_set_language(UI_LANG_EN);
 
+    /* A list too long for the panel stays so: no "try again later". */
+    base_view();
+    g_v.phase = UPD_PH_ENDED;
+    g_v.got = UPD_GOT_UNEXPECTED;
+    g_v.rel = UPD_REL_SCAN_LONG;
+    upd_result_text(&g_v, a, sizeof(a), b, sizeof(b));
+    CHECK_STR_EQ(a, TR(UPD_REL_SCAN_LONG));
+    CHECK_STR_EQ(b, "");
+    g_v.rel = UPD_REL_HOST;
+    upd_result_text(&g_v, a, sizeof(a), b, sizeof(b));
+    CHECK_STR_EQ(a, TR(UPD_FAIL_UNEXPECTED));
+    CHECK_STR_EQ(b, TR(UPD_REL_HOST));
+
     /* The numbers land where the operator reads them. */
     base_view();
     g_v.phase = UPD_PH_ENDED;
@@ -428,7 +441,7 @@ TEST_CASE(a_stop_for_wifi_clears_once_the_radio_is_free)
     g_v.got = UPD_GOT_ABORTED;
     g_v.why = UPD_WHY_FILES;
     upd_result_text(&g_v, a, sizeof(a), b, sizeof(b));
-    CHECK_STR_EQ(a, "Stopped: the WI-FI screen is using Wi-Fi.");
+    CHECK_STR_EQ(a, "Stopped, the WI-FI screen uses Wi-Fi: tap WI-FI OFF there.");
     g_v.radio_free = true;
     for (int lang = 0; lang < 2; ++lang) {
         ui_text_set_language(lang == 0 ? UI_LANG_EN : UI_LANG_DE);
@@ -450,7 +463,7 @@ TEST_CASE(a_stop_for_wifi_clears_once_the_radio_is_free)
     g_v.got = UPD_GOT_ABORTED;
     g_v.radio_free = false;
     upd_result_text(&g_v, a, sizeof(a), b, sizeof(b));
-    CHECK_STR_EQ(a, "Stopped: the WI-FI screen is using Wi-Fi.");
+    CHECK_STR_EQ(a, "Stopped, the WI-FI screen uses Wi-Fi: tap WI-FI OFF there.");
     /* Every other reason stays with the radio free. */
     g_v.radio_free = true;
     for (int why = 0; why <= UPD_WHY_DRAWING; ++why) {
