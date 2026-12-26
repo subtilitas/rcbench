@@ -343,6 +343,7 @@ history is in git.
   note, the servo's id, or the file's name. Runs of one servo all read `SERVO`.
 - Angle node, German: the hinge hint reads `SCHARNIER WAAGERECHT LEGEN`, an instruction as in English; the old text
   read as a statement.
+- Log viewer: a folder opened after another one stays on the page when the older one's `plane.ren` is read late.
 
 ## 0.24.1-rc7 - 2026-12-25
 
