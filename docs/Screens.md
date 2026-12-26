@@ -842,7 +842,9 @@ the available green to the colour the button holds next.
 One function draws every hold of the output action class,
 `ui_action_hold()` (`shared/ui/controls/ui_widgets.c`). `tools/check_holds.py --check`
 fails on a hold with a fill of its own that its list does not name, by file,
-function and number of draws, with what the hold does instead.
+function and number of draws, with what the hold does instead. It fails too
+on a screen that counts, fades or flashes a hold itself instead of using
+`ui_hold_t`.
 
 A hold that would do nothing is grey: one function per button gives the
 reason to the draw and to the press, which shows it and starts no hold. A

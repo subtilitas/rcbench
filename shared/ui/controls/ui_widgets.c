@@ -559,8 +559,8 @@ float ui_hold_credit(float dt_s)
      * least UI_HOLD_S / UI_HOLD_MAX_CREDIT_S frames with the press standing.
      * A bench drawing at its ordinary rate is far below the cap.
      *
-     * Every hold in the tree goes through here, including the ones that keep
-     * their own timer rather than a ui_hold_t.
+     * Every hold of a ui_hold_t goes through here, and so do the timers
+     * that are none (HAND_MADE in tools/check_holds.py).
      */
     if (dt_s > UI_HOLD_MAX_CREDIT_S) {
         return UI_HOLD_MAX_CREDIT_S;

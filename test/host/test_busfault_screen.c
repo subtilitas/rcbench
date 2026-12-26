@@ -98,9 +98,8 @@ static int ack_cx(void) { return BF_ACK_X + 300; }
 static int ack_cy(void) { return BF_ACK_Y + BF_ACK_H / 2; }
 
 /*
- * This screen keeps its own hold timer rather than a ui_hold_t, so it takes
- * the per-frame credit cap through ui_hold_credit().  Without it a single
- * late frame -- one that dispatched the press it then credits -- would
+ * The hold takes the per-frame credit cap of ui_hold_tick().  Without it a
+ * single late frame -- one that dispatched the press it then credits -- would
  * acknowledge a fault from a touch milliseconds old, which is the gesture
  * this screen exists to refuse.
  */
@@ -627,6 +626,56 @@ TEST_CASE(no_iomcu_has_its_own_heading_and_an_amber_bar)
     CHECK_EQ(s_px[4 * SCREEN_W + SCREEN_W - 4], ui_theme_color(UI_C_DANGER));
 }
 
+/* A new report while the button is held asks for a new press: the finger on
+ * the glass answered the report before, however long it stays. */
+TEST_CASE(a_new_report_under_the_finger_asks_for_a_new_press)
+{
+    fresh();
+    down(ack_cx(), ack_cy());
+    hold((int)(UI_HOLD_S / 2.0f / TICK_S));
+    const busfault_report_t r = { .kind = BUSFAULT_LINK_LOST,
+                                  .bus = BUSFAULT_BUS_OFF, .down_s = 5 };
+    busfault_screen_set(&r);
+    hold(2 * HOLD_TICKS);
+    CHECK_EQ(busfault_screen_take_exit(), BUSFAULT_EXIT_NONE);
+    up(ack_cx(), ack_cy());
+    down(ack_cx(), ack_cy());
+    hold(HOLD_TICKS);
+    CHECK_EQ(busfault_screen_take_exit(), BUSFAULT_EXIT_SIMULATION);
+}
+
+/* The hold is the shared one (ui_hold_t): what ends every running hold ends
+ * this one.  An OFF pressed on the servo node, 1s into it. */
+TEST_CASE(an_off_on_the_servo_node_ends_this_hold_as_every_other)
+{
+    fresh();
+    down(ack_cx(), ack_cy());
+    hold((int)(UI_HOLD_S / 2.0f / TICK_S));
+    ui_hold_node_off();
+    hold(2 * HOLD_TICKS);
+    CHECK_EQ(busfault_screen_take_exit(), BUSFAULT_EXIT_NONE);
+    CHECK_EQ(ack_face(), ui_theme_color(UI_C_DANGER));
+    up(ack_cx(), ack_cy());
+    down(ack_cx(), ack_cy());
+    hold(HOLD_TICKS);
+    CHECK_EQ(busfault_screen_take_exit(), BUSFAULT_EXIT_SIMULATION);
+}
+
+/* The tap that leaves flashes as a hold does: white as it fires. */
+TEST_CASE(the_tap_that_leaves_flashes)
+{
+    fresh();
+    busfault_screen_set(&k_noio);
+    CHECK_EQ(ack_face(), ui_theme_color(UI_C_PANEL_HI));
+    down(ack_cx(), ack_cy());
+    up(ack_cx(), ack_cy());
+    CHECK_EQ(ack_face(), GFX_WHITE);
+    for (int i = 0; i < 20; ++i) {
+        scr()->tick(0.025f);
+    }
+    CHECK_EQ(ack_face(), ui_theme_color(UI_C_PANEL_HI));
+}
+
 int main(void)
 {
     RUN(a_tap_acknowledges_nothing);
@@ -653,5 +702,8 @@ int main(void)
     RUN(an_iomcu_that_answered_before_the_run_keeps_the_hold);
     RUN(reconnect_stays_a_hold_where_no_iomcu_answered);
     RUN(no_iomcu_has_its_own_heading_and_an_amber_bar);
+    RUN(a_new_report_under_the_finger_asks_for_a_new_press);
+    RUN(an_off_on_the_servo_node_ends_this_hold_as_every_other);
+    RUN(the_tap_that_leaves_flashes);
     return test_summary("busfault_screen");
 }

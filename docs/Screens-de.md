@@ -910,7 +910,8 @@ Eine Funktion zeichnet jedes Halten der Klasse Ausgangsaktion,
 `ui_action_hold()` (`shared/ui/controls/ui_widgets.c`). `tools/check_holds.py --check`
 schlägt fehl bei einem Halten mit eigener Füllung, das seine Liste nicht nach
 Datei, Funktion und Zahl der Zeichenaufrufe mit dem nennt, was das Halten
-stattdessen tut.
+stattdessen tut. Es schlägt auch fehl bei einem Bildschirm, der ein Halten
+selbst zählt, überblendet oder blitzen lässt, statt `ui_hold_t` zu nutzen.
 
 Ein Halten, das nichts täte, ist grau: Eine Funktion je Taste gibt den Grund
 an die Zeichnung und an den Druck, der ihn zeigt und kein Halten beginnt. Ein
