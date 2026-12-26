@@ -92,7 +92,7 @@ def fixture_tree(tmp_path):
 
 def files(root):
     """Give the bytes of every file git tracks."""
-    return {f: (root / f).read_bytes() for f in rel.tracked(root)}
+    return {f: (root / f).read_bytes() for f in rel.tree_files(root)}
 
 
 def bump(root, version, *flags):
@@ -277,8 +277,8 @@ def test_the_screenshots_are_drawn_in_both_languages(tree, monkeypatch):
         calls.append(args[1:])
         return subprocess.CompletedProcess(args, 0)
 
-    listed = rel.tracked(tree)
-    monkeypatch.setattr(rel, "tracked", lambda _root: listed)
+    listed = rel.tree_files(tree)
+    monkeypatch.setattr(rel, "tree_files", lambda _root: listed)
     monkeypatch.setattr(rel.subprocess, "run", run)
     assert rel.main(["bump", "0.24.1-rc7"], tree) == 0
     assert calls == [["tools/render_ui.py", "--lang", "all", "splash",

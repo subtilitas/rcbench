@@ -48,6 +48,7 @@ import re
 import sys
 
 import frame_cost
+from lib.git import tracked
 import textdb
 
 REPO = pathlib.Path(__file__).resolve().parent.parent
@@ -1836,10 +1837,7 @@ def top_folders() -> list[str]:
     Folders whose name starts with a dot (.github) hold the repository's own
     settings and are left out.
     """
-    import subprocess
-    out = subprocess.run(["git", "ls-files", "-z"], cwd=REPO, check=True,
-                         capture_output=True).stdout.decode()
-    return sorted({p.split("/", 1)[0] for p in out.split("\0") if "/" in p
+    return sorted({p.split("/", 1)[0] for p in tracked(root=REPO) if "/" in p
                    and not p.startswith(".")})
 
 

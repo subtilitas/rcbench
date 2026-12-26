@@ -198,7 +198,7 @@ def test_the_report_is_longest_first():
 def test_the_tree_agrees_with_the_list():
     """What CI runs: the repository's tree against tools/check_sizes.txt."""
     files = {}
-    for rel in cs.tracked():
+    for rel in cs.listed():
         path = cs.ROOT / rel
         if path.is_file():
             files[rel] = path.read_bytes()
@@ -219,7 +219,7 @@ def test_the_repositorys_generated_files_are_recognised():
 
 def test_check_exits_1_on_a_failure(monkeypatch, capsys):
     """Check exits 1 on a failure."""
-    monkeypatch.setattr(cs, "tracked", lambda: [])
+    monkeypatch.setattr(cs, "listed", lambda: [])
     monkeypatch.setattr(cs, "check",
                         lambda files, listing, ci: ([], ["broken"]))
     monkeypatch.setattr("sys.argv", ["check_sizes.py", "--check"])

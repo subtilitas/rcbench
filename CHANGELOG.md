@@ -6,6 +6,8 @@ history is in git.
 
 ## Unreleased
 
+- Developers: the tools list the files of the tree through `tools/lib/git.py`. `gen_sign_vectors.py` and `jlc_stock.py`
+  have tests.
 - Developers: every workflow downloads artifacts with `actions/download-artifact@v8`. The first job of a release, the
   wiki publish and the privacy page check out the files they read and not the whole tree.
 - Developers: a release starts at once when a CI run of its commit passed, and fails within 1min when each one failed or
