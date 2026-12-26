@@ -2,7 +2,7 @@
  * The Hitec programmer's model (shared/bench/hitec_prog.c) where the bench
  * stops: a STOP during READ ALL, a switch to SAFE at the bench alone, an
  * ABORT, a lost link, a panel that starts again with the port held (the
- * station's #606 finding: the IOmcu's failsafe latched, CLEAR refused
+ * IOmcu's failsafe latched, CLEAR refused
  * UNSAFE, ARM refused while the port is held), a port another session
  * opened, an IOmcu that does not trust the heartbeat, an arm asked while
  * the port is held, and a transaction that never ends.  ARM is refused
@@ -197,7 +197,7 @@ TEST_CASE(a_link_lost_during_read_all_leaves_a_port_to_release)
     arm_and_again();
 }
 
-/* The station's #606 finding: after a panel restart with the port held,
+/* After a panel restart with the port held,
  * the IOmcu's failsafe is latched; CLEAR is refused UNSAFE and ARM, which
  * clears the failsafe, is refused while the port is held.  RELEASE PORT
  * frees it, and the switch to ARMED works. */

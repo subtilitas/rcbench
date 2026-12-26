@@ -952,7 +952,7 @@ int hitec_panel_message_lines(const hitec_prog_msg_t *m,
     }
     if (m->id == HITEC_PROG_MSG_STOPPED && hp.prog.f.stopped) {
         /* With the STOP latched at this end CLEAR is refused: the latched
-         * path is the one said (station, #612). */
+         * path is the one said, and no line offers CLEAR. */
         snprintf(out[0], HITEC_PANEL_LINE, "%s", TR(HP_ST_STOP_LATCHED));
         return 1;
     }

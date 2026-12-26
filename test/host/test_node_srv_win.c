@@ -285,7 +285,7 @@ static uint8_t send_late(cmd_rig_t *r, uint32_t took, uint8_t *why)
 
 TEST_CASE(a_cmd_past_150ms_sends_no_further_request)
 {
-    /* Codex #1156: the deadline held at the first request only. */
+    /* The deadline held at the first request only. */
     cmd_rig_t r;
     uint8_t why;
     CHECK_EQ(send_late(&r, 5u, &why), RCNODE_SOR_TAKEN);
@@ -309,7 +309,7 @@ TEST_CASE(a_cmd_past_150ms_sends_no_further_request)
 
 TEST_CASE(a_cmd_waits_for_both_chan_cfg_pages)
 {
-    /* Codex #1156: a PWM slot whose ROLE is the throttle, CHAN_CFG_HI not
+    /* A PWM slot whose ROLE is the throttle, CHAN_CFG_HI not
      * read: without the role every PWM slot would pass as a servo. */
     node_srv_view_t v;
     view(&v);
@@ -334,7 +334,7 @@ TEST_CASE(a_cmd_waits_for_both_chan_cfg_pages)
 
 TEST_CASE(a_source_after_an_untaken_one_waits_for_pass)
 {
-    /* Codex #1156: an untaken SOURCE may stand in part on the IOmcu; the
+    /* An untaken SOURCE may stand in part on the IOmcu; the
      * next one must not build its other channels from the stale view. */
     node_srv_view_t v;
     view(&v);

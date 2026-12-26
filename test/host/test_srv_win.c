@@ -143,7 +143,7 @@ TEST_CASE(a_link_end_drops_the_part)
 
 TEST_CASE(slices_of_two_notifications_are_never_joined)
 {
-    /* Codex #1156: A's first slice kept, A's rest and B's first slice
+    /* A's first slice kept, A's rest and B's first slice
      * dropped, then B's 40, 40 and 4: the lengths would fit A. */
     uint8_t ba[RCNODE_SRV_WIN_LEN];
     uint8_t bb[RCNODE_SRV_WIN_LEN];

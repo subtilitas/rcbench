@@ -624,7 +624,7 @@ TEST_CASE(the_revision_follows_events_and_the_signature)
 }
 
 /* A step key held while its cell takes a why: the repeat ends with the
- * refusal, as a fresh press on it is refused (review of #996). */
+ * refusal, as a fresh press on it is refused. */
 TEST_CASE(a_why_ends_a_held_steps_repeat)
 {
     rig_start();
@@ -639,7 +639,7 @@ TEST_CASE(a_why_ends_a_held_steps_repeat)
 }
 
 /* A row's press held when the brand opens an overlay: its release taps
- * nothing under the page or the editor (review of #996). */
+ * nothing under the page or the editor. */
 TEST_CASE(an_overlay_opened_under_a_press_takes_its_tap)
 {
     rig_start();
@@ -667,7 +667,7 @@ TEST_CASE(an_overlay_opened_under_a_press_takes_its_tap)
 }
 
 /* The hold rectangle of a drop page that closed as its hold fired: the
- * 380px button its flash is drawn on (review of #996). */
+ * 380px button its flash is drawn on. */
 TEST_CASE(a_drop_pages_flash_keeps_its_hold_rect)
 {
     rig_start();
@@ -689,7 +689,7 @@ TEST_CASE(a_drop_pages_flash_keeps_its_hold_rect)
 
 /* A completed hold's due survives its release and a press on another
  * hold before the next tick: the due is the first row's, the second hold
- * counts its own 2s (review of #996). */
+ * counts its own 2s. */
 TEST_CASE(a_due_keeps_its_row_when_another_hold_begins)
 {
     rig_start();
@@ -719,7 +719,7 @@ TEST_CASE(a_due_keeps_its_row_when_another_hold_begins)
 }
 
 /* One overlay at a time: opening one closes the others, so the input goes
- * to the overlay that is drawn (review of #996). */
+ * to the overlay that is drawn. */
 TEST_CASE(one_overlay_at_a_time_takes_the_input)
 {
     rig_start();

@@ -89,7 +89,7 @@ TEST_CASE(an_older_node_keeps_ka_and_takes_no_channel_write)
     const uint16_t cmd[RCNODE_SRV_CH] = { 500u, 500u, 500u, 500u, 500u,
                                           500u, 500u, 500u, 500u };
     CHECK(!srv_node_cmd(&g.c, cmd, g.now));
-    /* The rail's switch is #1152's write: it goes either way. */
+    /* The rail's switch is no command: it goes either way. */
     CHECK(srv_node_rail(&g.c, false));
     /* And a stalled stream is no loss: there is none. */
     run_framed(&g, 1000u, RCNODE_SRV_ARMED);
@@ -140,7 +140,7 @@ TEST_CASE(a_stall_while_safe_is_no_error_and_refuses_arm)
 
 TEST_CASE(an_arm_owed_goes_no_more_once_the_stream_is_stale)
 {
-    /* Codex #1156: ARM asked with a fresh stream, held behind a slow write
+    /* ARM asked with a fresh stream, held behind a slow write
      * until the stream was 300ms old. */
     static rig_t g;
     up_streaming(&g, 50u, 1u);
@@ -201,7 +201,7 @@ TEST_CASE(an_arm_owed_goes_at_299ms_of_stream_age_and_not_at_300)
 
 TEST_CASE(a_timed_out_rate_change_goes_again)
 {
-    /* Codex #1156: a change 1 -> 2 that timed out was taken as sent. */
+    /* A change 1 -> 2 that timed out was taken as sent. */
     static rig_t g;
     up_streaming(&g, 50u, 1u);
     CHECK_EQ(g.c.win_sent, 1u);
@@ -253,7 +253,7 @@ static void send_pass(rig_t *g)
 
 TEST_CASE(frames_windows_and_pass_share_one_seq_and_lose_nothing)
 {
-    /* Codex #1156: SRV_WIN and SRV_PASS take the STREAM seq too, so each
+    /* SRV_WIN and SRV_PASS take the STREAM seq too, so each
      * counted as a lost frame. */
     static rig_t g;
     up_streaming(&g, 50u, 1u);
