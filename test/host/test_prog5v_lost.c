@@ -393,6 +393,9 @@ TEST_CASE(a_ports_missing_5v_waits_for_a_page_read_that_reads_on)
     CHECK(win(true, 3u, T_REACH + 120u, 8u, MV_SHORT));
     CHECK_EQ(prog5v_lost_kind(&d), PROG5V_TRIP_MISSING);
     CHECK_EQ(prog5v_lost_mv(&d), MV_SHORT);
+    /* One trip an ON: the next page read confirms nothing again. */
+    g_on.reads = 9u;
+    CHECK(!win(true, 3u, T_REACH + 160u, 9u, MV_SHORT));
 }
 
 /* The session switched the 5V off for its cycle: the next read shows it. */

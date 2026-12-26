@@ -139,7 +139,8 @@ TEST_CASE(a_second_refusal_publishes_the_number_of_an_item_not_kept)
 {
     touch_seq_tx_t tx;
     touch_seq_tx_init(&tx);
-    touch_put_t put;
+    /* As the offer before left it: a begin starts afresh. */
+    touch_put_t put = { .sent = true, .kept = true };
     (void)touch_put_begin(&tx, &put, false);
     CHECK_EQ(touch_put_next(&put, false), TOUCH_PUT_EVICT);
     CHECK_EQ(touch_put_next(&put, true), TOUCH_PUT_SEND);

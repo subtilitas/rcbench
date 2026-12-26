@@ -41,6 +41,10 @@
  * - the_heartbeat_fault_shows_again_for_good_after_the_grace
  * - a_refused_hold_is_reported_in_its_pass
  * - a_restart_comes_up_unlatched
+ * - the_counts_at_the_start_are_no_events
+ * - a_latch_released_some_other_way_is_no_latch
+ * - a_break_long_after_the_stop_refuses_the_hold_around_it
+ * - a_finger_leaving_as_the_hold_completes_lets_the_reset_go_on
  * - null_is_harmless
  * - the_confirmation_is_read_every_50ms_while_asking
  * - the_stop_alert_leaves_the_band_when_the_reset_completes
@@ -320,6 +324,7 @@ TEST_CASE(the_reset_walks_every_state_in_order)
     CHECK_EQ(w.clears, 0);
     (void)pass(2115u);
     CHECK_EQ(stop_latch_state(&l), STOP_LATCH_CLEAR_WRITTEN);
+    CHECK_EQ(stop_latch_faults(&l, w.t, false, LINK_FAULT_HEARTBEAT), 0u);
     CHECK_EQ(w.clears, 1);
     CHECK_EQ(pass(2120u), STOP_LATCH_DONE);
     CHECK_EQ(stop_latch_state(&l), STOP_LATCH_UNLATCHED);
@@ -935,6 +940,77 @@ TEST_CASE(a_restart_comes_up_unlatched)
     CHECK(a.arming);
 }
 
+/* A machine that starts on a bench with a STOP standing and events counted:
+ * LATCHED, the floor from the start, and what was counted before refuses no
+ * hold, though its stamps are 100ms and 50ms old. */
+TEST_CASE(the_counts_at_the_start_are_no_events)
+{
+    start(1000u);
+    arming_stop_pressed(&a);
+    arming_stop_pressed(&a);
+    w.press_ms = 900u;
+    w.breaks   = 2u;
+    w.break_ms = 950u;
+    stop_latch_in_t in = { 0 };
+    read_in(&in);
+    stop_latch_init(&l, &in);
+    CHECK_EQ(stop_latch_state(&l), STOP_LATCH_LATCHED);
+    CHECK_EQ(pass_hold(1010u, 1010u), STOP_LATCH_NONE);
+    CHECK_EQ(stop_latch_refused(&l), 0u);
+    CHECK_EQ(stop_latch_state(&l), STOP_LATCH_HOLD_DONE);
+    for (uint32_t t = 1020u; t < 1000u + STOP_LATCH_FLOOR_MS; t += 10u) {
+        (void)pass(t);
+        CHECK(stop_latch_state(&l) <= STOP_LATCH_ASKING);
+        CHECK(stop_latch_state(&l) != STOP_LATCH_LATCHED);
+    }
+    (void)pass(1000u + STOP_LATCH_FLOOR_MS);
+    CHECK_EQ(stop_latch_state(&l), STOP_LATCH_CONFIRMED);
+}
+
+/* The policy's latch gone without the machine's reset: UNLATCHED in the next
+ * pass, and nothing written. */
+TEST_CASE(a_latch_released_some_other_way_is_no_latch)
+{
+    start(1000u);
+    touch_stop(1010u);
+    CHECK_EQ(stop_latch_state(&l), STOP_LATCH_LATCHED);
+    arming_stop_release(&a);
+    CHECK_EQ(pass(1020u), STOP_LATCH_NONE);
+    CHECK_EQ(stop_latch_state(&l), STOP_LATCH_UNLATCHED);
+    CHECK_EQ(w.reads + w.clears + w.resumes, 0);
+}
+
+/* The STOP's own event is forgotten after 60s; a contact break 2s later is
+ * one by itself and refuses the hold it lies in. */
+TEST_CASE(a_break_long_after_the_stop_refuses_the_hold_around_it)
+{
+    start(0u);
+    touch_stop(1000u);
+    (void)pass(1000u + STOP_LATCH_EVENT_AGE_MS);
+    w.breaks   = 1u;
+    w.break_ms = 63000u;
+    (void)pass(63000u);
+    CHECK_EQ(pass_hold(63500u, 63500u), STOP_LATCH_REFUSED);
+    CHECK_EQ(stop_latch_state(&l), STOP_LATCH_LATCHED);
+}
+
+/* The contact went in the millisecond the hold completed: that is after the
+ * hold.  1ms earlier it lay inside. */
+TEST_CASE(a_finger_leaving_as_the_hold_completes_lets_the_reset_go_on)
+{
+    for (uint32_t early = 0u; early <= 1u; ++early) {
+        start(0u);
+        w.state = (uint16_t)LINK_STATE_ARMED;
+        (void)stop_and_hold(0u);
+        CHECK_EQ(run_to(2005u, STOP_LATCH_ASKING), 2100u);
+        w.breaks   = 1u;
+        w.break_ms = 2000u + STOP_LATCH_FRESH_MS - early;
+        (void)pass(2105u);
+        CHECK_EQ(stop_latch_state(&l),
+                 early != 0u ? STOP_LATCH_LATCHED : STOP_LATCH_ASKING);
+    }
+}
+
 TEST_CASE(null_is_harmless)
 {
     stop_latch_in_t in = { 0 };
@@ -1125,6 +1201,10 @@ int main(void)
     RUN(the_heartbeat_fault_shows_again_for_good_after_the_grace);
     RUN(a_refused_hold_is_reported_in_its_pass);
     RUN(a_restart_comes_up_unlatched);
+    RUN(the_counts_at_the_start_are_no_events);
+    RUN(a_latch_released_some_other_way_is_no_latch);
+    RUN(a_break_long_after_the_stop_refuses_the_hold_around_it);
+    RUN(a_finger_leaving_as_the_hold_completes_lets_the_reset_go_on);
     RUN(null_is_harmless);
     RUN(the_confirmation_is_read_every_50ms_while_asking);
     RUN(the_stop_alert_leaves_the_band_when_the_reset_completes);

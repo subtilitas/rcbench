@@ -1,0 +1,306 @@
+# The survivors of the weekly mutation run (.github/workflows/mutation.yml)
+# that are known, each line of code with the reason it is no news.  A new
+# survivor in shared/safety fails that run.  tools/mutation_accepted.py
+# describes the fields; --check holds the entries to the tree, --entries
+# prints new ones to complete.  CONTRIBUTING.md, "Accepted survivors", says
+# how to answer a survivor.
+
+[[accepted]]
+path = "shared/safety/arming.c"
+in = ""
+line = "_Static_assert(ARMING_STOP_WITHHOLD_MS >= 2u * HEARTBEAT_MAX_GAP_MS,"
+changes = ["2u -> 1u", "ARMING_STOP_WITHHOLD_MS -> (ARMING_STOP_WITHHOLD_MS + 1)"]
+reason = "A relation of constants checked at compile time: it holds with the changed figure as well."
+
+[[accepted]]
+path = "shared/safety/arming.c"
+in = "arming_request_arm_owner"
+line = "a->far_only = false;"
+changes = ["drop"]
+reason = "far_only is read while a stop stands. The arm ends the stop, and the next one sets far_only anew."
+
+[[accepted]]
+path = "shared/safety/arming.c"
+in = "arming_step"
+line = "a->arming = false;"
+changes = ["drop"]
+reason = "arming is false already: a stop and the outage of the touch each clear it, and no arm is taken while either stands."
+
+[[accepted]]
+path = "shared/safety/arming.c"
+in = "arming_stop_release"
+line = "a->far_only = false;"
+changes = ["drop"]
+reason = "far_only is read while a stop stands. The reset ends the stop, and the next one sets far_only anew."
+
+[[accepted]]
+path = "shared/safety/bench_pair.c"
+in = "bench_pair_ready"
+line = "|| need->rail_mv > PAIR_RAIL_MAX_MV"
+changes = ["PAIR_RAIL_MAX_MV -> (PAIR_RAIL_MAX_MV + 1)"]
+reason = "The run's rail equals the node's set point, which the line above holds to the same limit."
+
+[[accepted]]
+path = "shared/safety/bench_pair.c"
+in = "bench_pair_step"
+line = "p->last_arm = node->arm;"
+changes = ["drop"]
+reason = "last_arm is read while the pair holds the node ARMED; a newer frame has written it by then."
+
+[[accepted]]
+path = "shared/safety/bench_pair.c"
+in = "bench_pair_step"
+line = "p->last_faults = node->faults;"
+changes = ["drop"]
+reason = "last_faults is read while the pair holds the node ARMED; a newer frame has written it by then."
+
+[[accepted]]
+path = "shared/safety/bench_pair.c"
+in = "judge_frame"
+line = "p->stop_told = p->stop_told && stopped;"
+changes = ["drop"]
+reason = "stop_told is read together with stopped, and is written again below with stopped in it."
+
+[[accepted]]
+path = "shared/safety/boot_diag.c"
+in = ""
+line = "#define NAME_MAX_BYTES 8u"
+changes = ["8u -> 7u", "8u -> 9u"]
+reason = "Room for a name of at most 5 bytes: one more or less changes no text."
+
+[[accepted]]
+path = "shared/safety/boot_diag.c"
+in = "boot_diag_text"
+line = "return len < 0 ? 0u : (size_t)len;"
+changes = ["0 -> 1", "< -> <="]
+reason = "A length of 0 gives 0 on both sides."
+
+[[accepted]]
+path = "shared/safety/heartbeat.c"
+in = "heartbeat_mon_window"
+line = "if (window_ms > HEARTBEAT_MAX_GAP_MS) {"
+changes = ["> -> >=", "HEARTBEAT_MAX_GAP_MS -> (HEARTBEAT_MAX_GAP_MS - 1)"]
+reason = "At the limit both sides set the window to the limit."
+
+[[accepted]]
+path = "shared/safety/heartbeat.c"
+in = "heartbeat_mon_window"
+line = "if (window_ms > m->window_ms) {"
+changes = ["> -> >="]
+reason = "An equal window is written over itself."
+
+[[accepted]]
+path = "shared/safety/include/bench_pair.h"
+in = ""
+line = "#define PAIR_SRV_STALE_MS 500u"
+changes = ["500u -> 499u", "500u -> 501u"]
+reason = "No code reads the name: srv_node_link() judges the frame's age by SRV_STALE_MS."
+
+[[accepted]]
+path = "shared/safety/include/boot_diag.h"
+in = ""
+line = "#define BOOT_DIAG_TEXT_MAX 112u"
+changes = ["112u -> 111u", "112u -> 113u"]
+reason = "A buffer's size: the longest text is shorter than either figure."
+
+[[accepted]]
+path = "shared/safety/include/error_sites.h"
+in = ""
+line = "#define ERROR_STEPS_MAX 6u"
+changes = ["6u -> 5u", "6u -> 7u"]
+reason = "An array's size: the 6th step needs two OFFs of the supply in one act, which error_sites_cut() excludes."
+
+[[accepted]]
+path = "shared/safety/include/frame_watch.h"
+in = ""
+line = "#define FRAME_WATCH_MS 1000u"
+changes = ["1000u -> 1001u", "1000u -> 999u"]
+reason = "A chosen figure: the tests take it by its name, so they move with it."
+
+[[accepted]]
+path = "shared/safety/include/prog5v_lost.h"
+in = ""
+line = "#define PROG5V_LOST_MV 3000u"
+changes = ["3000u -> 2999u", "3000u -> 3001u"]
+reason = "A chosen figure: the tests take it by its name, so they move with it."
+
+[[accepted]]
+path = "shared/safety/include/prog5v_lost.h"
+in = ""
+line = "#define PROG5V_MIN_MV 4750u"
+changes = ["4750u -> 4749u", "4750u -> 4751u"]
+reason = "A chosen figure: the tests take it by its name, so they move with it."
+
+[[accepted]]
+path = "shared/safety/include/reset_cause.h"
+in = ""
+line = "#define RESET_BOOT_TYPE_BOOTSEL 0x02u"
+changes = ["0x02u -> 0x01u"]
+reason = "A value of the RP2350's boot ROM or its tools: the tests take it by its name."
+
+[[accepted]]
+path = "shared/safety/include/reset_cause.h"
+in = ""
+line = "#define RESET_BOOT_TYPE_PC_SP 0x0Du"
+changes = ["0x0Du -> 0x0Cu", "0x0Du -> 0x0Eu"]
+reason = "A value of the RP2350's boot ROM or its tools: the tests take it by its name."
+
+[[accepted]]
+path = "shared/safety/include/reset_cause.h"
+in = ""
+line = "#define RESET_CAUSE_FULL_MAX 144u"
+changes = ["144u -> 143u", "144u -> 145u"]
+reason = "A buffer's size: the longest text is shorter than either figure."
+
+[[accepted]]
+path = "shared/safety/include/reset_cause.h"
+in = ""
+line = "#define RESET_PICOTOOL_P0 0xFFFFFFFFu"
+changes = ["0xFFFFFFFFu -> 0xFFFFFFFEu"]
+reason = "A value of the RP2350's boot ROM or its tools: the tests take it by its name."
+
+[[accepted]]
+path = "shared/safety/include/reset_cause.h"
+in = ""
+line = "#define RESET_PICOTOOL_P1 0x00000000u"
+changes = ["0x00000000u -> 0x00000001u"]
+reason = "A value of the RP2350's boot ROM or its tools: the tests take it by its name."
+
+[[accepted]]
+path = "shared/safety/include/reset_cause.h"
+in = ""
+line = "#define RESET_WD_LOOP_MARK 0x4C4F4F50u"
+changes = ["0x4C4F4F50u -> 0x4C4F4F4Fu", "0x4C4F4F50u -> 0x4C4F4F51u"]
+reason = "The mark's writer and its reader take it by its name; no other program reads it."
+
+[[accepted]]
+path = "shared/safety/include/stop_latch.h"
+in = ""
+line = "#define STOP_LATCH_ASK_MS 50u"
+changes = ["50u -> 49u", "50u -> 51u"]
+reason = "A chosen figure: the tests take it by its name, so they move with it."
+
+[[accepted]]
+path = "shared/safety/include/stop_latch.h"
+in = ""
+line = "#define STOP_LATCH_FLOOR_MS 500u"
+changes = ["500u -> 499u", "500u -> 501u"]
+reason = "A chosen figure: the tests take it by its name, so they move with it."
+
+[[accepted]]
+path = "shared/safety/include/stop_latch.h"
+in = ""
+line = "#define STOP_LATCH_FRESH_MS 100u"
+changes = ["100u -> 99u"]
+reason = "A chosen figure: the tests take it by its name, so they move with it."
+
+[[accepted]]
+path = "shared/safety/loop_watch.c"
+in = ""
+line = "<= LOOP_WATCH_WINDOW_MAX_US,"
+changes = [
+    "<= -> <",
+    "LOOP_WATCH_WINDOW_MAX_US -> (LOOP_WATCH_WINDOW_MAX_US + 1)",
+    "LOOP_WATCH_WINDOW_MAX_US -> (LOOP_WATCH_WINDOW_MAX_US - 1)",
+]
+reason = "A relation of constants checked at compile time: it holds with the changed figure as well."
+
+[[accepted]]
+path = "shared/safety/loop_watch.c"
+in = ""
+line = "_Static_assert(2u * LOOP_WATCH_WORST_GAP_US < LOOP_WATCH_PERIOD_MS * 1000u,"
+changes = [
+    "< -> <=",
+    "LOOP_WATCH_PERIOD_MS -> (LOOP_WATCH_PERIOD_MS + 1)",
+    "LOOP_WATCH_PERIOD_MS -> (LOOP_WATCH_PERIOD_MS - 1)",
+    "LOOP_WATCH_WORST_GAP_US -> (LOOP_WATCH_WORST_GAP_US + 1)",
+    "LOOP_WATCH_WORST_GAP_US -> (LOOP_WATCH_WORST_GAP_US - 1)",
+]
+reason = "A relation of constants checked at compile time: it holds with the changed figure as well."
+
+[[accepted]]
+path = "shared/safety/loop_watch.c"
+in = ""
+line = "_Static_assert(LOOP_WATCH_WINDOWS_MAX <= 255u,"
+changes = [
+    "255u -> 254u",
+    "255u -> 256u",
+    "<= -> <",
+    "LOOP_WATCH_WINDOWS_MAX -> (LOOP_WATCH_WINDOWS_MAX + 1)",
+    "LOOP_WATCH_WINDOWS_MAX -> (LOOP_WATCH_WINDOWS_MAX - 1)",
+]
+reason = "A relation of constants checked at compile time: it holds with the changed figure as well."
+
+[[accepted]]
+path = "shared/safety/loop_watch.c"
+in = "loop_watch_init"
+line = "w->windows = 0u;"
+changes = ["drop"]
+reason = "loop_watch_pass() sets the count to 0 in the pass that enables the watchdog, and no window counts before it."
+
+[[accepted]]
+path = "shared/safety/prog5v_lost.c"
+in = "found"
+line = "d->low = 0u;"
+changes = ["drop"]
+reason = "After a finding no low window is counted until restart() or a good window has set the count to 0."
+
+[[accepted]]
+path = "shared/safety/prog5v_lost.c"
+in = "prog5v_lost_step"
+line = "d->kind = (uint8_t)PROG5V_TRIP_NONE;"
+changes = ["drop"]
+reason = "kind is read after a trip, and found() writes it with each trip."
+
+[[accepted]]
+path = "shared/safety/prog5v_lost.c"
+in = "prog5v_lost_step"
+line = "d->low = 0u;"
+changes = ["drop"]
+reason = "The count is 0 already: restart() clears it with settled, and it grows only once settled."
+
+[[accepted]]
+path = "shared/safety/reset_cause.c"
+in = "as_len"
+line = "return len < 0 ? 0u : (size_t)len;"
+changes = ["0 -> 1", "< -> <="]
+reason = "A length of 0 gives 0 on both sides."
+
+[[accepted]]
+path = "shared/safety/rx_cancel.c"
+in = "raise_to"
+line = "while (cur < v) {"
+changes = ["< -> <="]
+reason = "An equal number is written over itself."
+
+[[accepted]]
+path = "shared/safety/stop_latch.c"
+in = "ask"
+line = "l->read_any = true;"
+changes = ["drop"]
+reason = "Nothing reads read_any."
+
+[[accepted]]
+path = "shared/safety/stop_latch.c"
+in = "follow"
+line = "back = back || l->state != STOP_LATCH_LATCHED;"
+changes = [
+    "!= -> ==",
+    "STOP_LATCH_LATCHED -> (STOP_LATCH_LATCHED + 1)",
+    "STOP_LATCH_LATCHED -> (STOP_LATCH_LATCHED - 1)",
+]
+reason = "A read lands here with the machine past LATCHED. The STOP latches it whatever is returned, and the next hold reads anew."
+
+[[accepted]]
+path = "shared/safety/stop_latch.c"
+in = "take_hold"
+line = "l->read_any = false;"
+changes = ["drop"]
+reason = "Nothing reads read_any."
+
+[[accepted]]
+path = "shared/safety/stop_latch.c"
+in = "take_hold"
+line = "l->read_off = false;"
+changes = ["drop"]
+reason = "ask() writes read_off before ASKING reads it."

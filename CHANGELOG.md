@@ -6,6 +6,11 @@ history is in git.
 
 ## Unreleased
 
+- Developers: the weekly mutation run fails on a survivor in `shared/safety` that `test/mutation_accepted.toml` does not
+  list, and names the new ones in `shared/outputs`. It has 12 shards in place of 6, so every mutant of `shared/safety`
+  runs each week: at the measured 84s a mutant 6 shards left 105 of them. The part of `shared/outputs` starts a tenth
+  further with each run ([Accepted survivors](CONTRIBUTING.md#accepted-survivors)). New host cases kill 41 survivors of
+  `shared/safety`.
 - Developers: CI holds a floor of the branches in `shared/safety`, `shared/outputs` and the files that read input from
   outside, for each group and each file (`BRANCH_FLOORS` in `tools/coverage.py`).
 - Developers: the tools list the files of the tree through `tools/lib/git.py`. `gen_sign_vectors.py` and `jlc_stock.py`

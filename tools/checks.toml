@@ -51,7 +51,7 @@ prepare = [
 [workflows]
 docs = "publishes the wiki"
 release = "publishes a release"
-mutation = "mutates every file once a week; rc check names tools/mutate.py"
+mutation = "mutates shared/safety once a week; rc check names tools/mutate.py"
 
 # -- ci.yml ---------------------------------------------------------------
 

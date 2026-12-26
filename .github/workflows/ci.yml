@@ -345,6 +345,12 @@ jobs:
       - name: The mutation run's figures match the tree
         run: python3 tools/check_mutants.py --check
 
+      # Each accepted survivor of that run gives a reason and names a line of
+      # the tree (test/mutation_accepted.toml), so a change of the line takes
+      # its entry along.
+      - name: The accepted survivors are mutants of the tree
+        run: python3 tools/mutation_accepted.py --check
+
       # HOTSPOT PASSWORD and ACCESS CODE are named only in the sources the tool
       # lists, and no log or console call names one.
       - name: A kept Wi-Fi value stays out of logs and other sources
