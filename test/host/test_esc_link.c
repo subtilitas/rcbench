@@ -16,39 +16,39 @@
 
 TEST_CASE(an_older_iomcu_is_sent_nothing)
 {
-    esc_link_xfer_t x;
-    esc_link_outcome_t o;
+    page_req_xfer_t x;
+    page_req_outcome_t o;
     esc_link_readout_t r;
 
     up_am_rig();
     esc_link_init(&g_l);
-    CHECK(!esc_link_next(&g_l, 0u, &x));
-    CHECK_EQ(esc_link_open(&g_l, 2u, 1u), ESC_LINK_START_DOWN);
-    CHECK_EQ(esc_link_phase(&g_l), ESC_LINK_DOWN);
-    esc_link_came_up(&g_l, ESC_LINK_MINOR - 1u);
-    CHECK(!esc_link_has_page(&g_l));
-    CHECK(!esc_link_next(&g_l, 0u, &x));
-    CHECK_EQ(esc_link_open(&g_l, 2u, 1u), ESC_LINK_START_NO_PAGE);
-    CHECK_EQ(esc_link_phase(&g_l), ESC_LINK_NO_PAGE);
+    CHECK(!page_req_next(&g_l.req, 0u, &x));
+    CHECK_EQ(esc_link_open(&g_l, 2u, 1u), PAGE_REQ_START_DOWN);
+    CHECK_EQ(page_req_phase(&g_l.req), PAGE_REQ_DOWN);
+    esc_link_came_up(&g_l, LINK_MINOR_ESC_WIRE - 1u);
+    CHECK(!page_req_has_page(&g_l.req));
+    CHECK(!page_req_next(&g_l.req, 0u, &x));
+    CHECK_EQ(esc_link_open(&g_l, 2u, 1u), PAGE_REQ_START_NO_PAGE);
+    CHECK_EQ(page_req_phase(&g_l.req), PAGE_REQ_NO_PAGE);
     /* NULLs. */
     esc_link_init(NULL);
     esc_link_lost(NULL);
     esc_link_came_up(NULL, 34u);
-    esc_link_stop(NULL);
-    esc_link_abort(NULL);
+    page_req_stop(NULL);
+    page_req_abort(NULL);
     esc_link_done(NULL, 0, NULL);
     esc_link_readout(NULL, &r);
-    CHECK(!esc_link_has_page(NULL));
-    CHECK(!esc_link_next(NULL, 0u, &x));
-    CHECK(!esc_link_outcome(NULL, &o));
-    CHECK_EQ(esc_link_phase(NULL), ESC_LINK_DOWN);
-    CHECK_EQ(esc_link_open(NULL, 2u, 1u), ESC_LINK_START_ARG);
-    CHECK_EQ(esc_link_enter(&g_l, NULL, 1u), ESC_LINK_START_ARG);
-    CHECK_EQ(esc_link_write(&g_l, NULL, 1u, 0u, 0u, 1u), ESC_LINK_START_ARG);
+    CHECK(!page_req_has_page(NULL));
+    CHECK(!page_req_next(NULL, 0u, &x));
+    CHECK(!page_req_outcome(NULL, &o));
+    CHECK_EQ(page_req_phase(NULL), PAGE_REQ_DOWN);
+    CHECK_EQ(esc_link_open(NULL, 2u, 1u), PAGE_REQ_START_ARG);
+    CHECK_EQ(esc_link_enter(&g_l, NULL, 1u), PAGE_REQ_START_ARG);
+    CHECK_EQ(esc_link_write(&g_l, NULL, 1u, 0u, 0u, 1u), PAGE_REQ_START_ARG);
     CHECK_EQ(esc_link_restore(&g_l, esc.am, 1u, NULL, 0u, 0u, 1u),
-             ESC_LINK_START_ARG);
+             PAGE_REQ_START_ARG);
     CHECK(esc_link_image(NULL) == NULL);
-    CHECK_EQ(esc_link_faults(NULL), 0u);
+    CHECK_EQ(page_req_faults(NULL), 0u);
     CHECK_EQ(esc_link_service(&g_l, 0u, NULL, NULL), 0u);
 }
 
@@ -56,7 +56,7 @@ TEST_CASE(a_start_on_a_free_page_sends_no_command)
 {
     up_am_rig();
     link_up();
-    CHECK_EQ(esc_link_phase(&g_l), ESC_LINK_READY);
+    CHECK_EQ(page_req_phase(&g_l.req), PAGE_REQ_READY);
     CHECK_EQ(g_commands, 0);
     CHECK_EQ(reg(LINK_EW_SEQ), 0u);
     /* A free page is read every 500ms, a held one every 100ms. */
@@ -88,7 +88,7 @@ TEST_CASE(a_hold_ends_with_the_link_and_a_free_page_read_is_no_hold)
     esc_link_readout(&g_l, &r);
     CHECK(!r.known);
     CHECK(!esc_prog_port_taken(&r));
-    esc_link_came_up(&g_l, ESC_LINK_MINOR);
+    esc_link_came_up(&g_l, LINK_MINOR_ESC_WIRE);
     esc_link_readout(&g_l, &r);
     CHECK(!esc_prog_port_taken(&r));
     /* An IOmcu that started again: a free page. */
@@ -101,7 +101,7 @@ TEST_CASE(a_hold_ends_with_the_link_and_a_free_page_read_is_no_hold)
 
 TEST_CASE(a_restart_closes_what_the_first_read_finds)
 {
-    esc_link_outcome_t o;
+    page_req_outcome_t o;
     esc_link_readout_t r;
 
     up_am_rig();
@@ -110,16 +110,16 @@ TEST_CASE(a_restart_closes_what_the_first_read_finds)
     CHECK_EQ(g.gives, 0);
     /* The panel started: a request waits for the CLOSE. */
     esc_link_init(&g_l);
-    esc_link_came_up(&g_l, ESC_LINK_MINOR);
-    CHECK_EQ(esc_link_phase(&g_l), ESC_LINK_SYNC);
-    CHECK_EQ(esc_link_open(&g_l, 2u, 1u), ESC_LINK_START_BUSY);
+    esc_link_came_up(&g_l, LINK_MINOR_ESC_WIRE);
+    CHECK_EQ(page_req_phase(&g_l.req), PAGE_REQ_SYNC);
+    CHECK_EQ(esc_link_open(&g_l, 2u, 1u), PAGE_REQ_START_BUSY);
     link_run(20u);
     CHECK_EQ(esc_port_state(&g_p), LINK_ESC_FREE);
     CHECK_EQ(g.gives, 1);
     CHECK_EQ(reg(LINK_EW_OP), LINK_ESC_OP_CLOSE);
     /* Its own: no outcome for a model that asked nothing. */
-    CHECK(!esc_link_outcome(&g_l, &o));
-    CHECK_EQ(esc_link_phase(&g_l), ESC_LINK_READY);
+    CHECK(!page_req_outcome(&g_l.req, &o));
+    CHECK_EQ(page_req_phase(&g_l.req), PAGE_REQ_READY);
     esc_link_readout(&g_l, &r);
     CHECK(!r.held);
     /* Once. */
@@ -137,31 +137,31 @@ TEST_CASE(a_restart_with_a_pin_that_does_not_come_back)
     open_target(2u);
     g.give_refused = true;
     esc_link_init(&g_l);
-    esc_link_came_up(&g_l, ESC_LINK_MINOR);
+    esc_link_came_up(&g_l, LINK_MINOR_ESC_WIRE);
     g_commands = 0;
     link_run(20u);
     CHECK_EQ(esc_port_state(&g_p), LINK_ESC_NOT_BACK);
-    CHECK(esc_link_not_back(&g_l, &target));
+    CHECK(page_req_not_back(&g_l.req, &target));
     CHECK_EQ(target, 2u);
-    CHECK(!esc_link_not_back(&g_l, &target));
-    CHECK_EQ(esc_link_faults(&g_l), 1u);
+    CHECK(!page_req_not_back(&g_l.req, &target));
+    CHECK_EQ(page_req_faults(&g_l.req), 1u);
     CHECK_EQ(g_commands, 1);
     /* Again, 1000ms on. */
     link_run(900u);
     CHECK_EQ(g_commands, 1);
     link_run(200u);
     CHECK_EQ(g_commands, 2);
-    CHECK_EQ(esc_link_phase(&g_l), ESC_LINK_SYNC);
+    CHECK_EQ(page_req_phase(&g_l.req), PAGE_REQ_SYNC);
     /* And the output takes it. */
     g.give_refused = false;
     link_run(1100u);
     CHECK_EQ(esc_port_state(&g_p), LINK_ESC_FREE);
-    CHECK_EQ(esc_link_phase(&g_l), ESC_LINK_READY);
+    CHECK_EQ(page_req_phase(&g_l.req), PAGE_REQ_READY);
     /* NOT_BACK named once per arrival, and its count stands. */
-    CHECK(!esc_link_not_back(&g_l, &target));
-    CHECK_EQ(esc_link_faults(&g_l), 1u);
-    CHECK(!esc_link_not_back(NULL, &target));
-    CHECK(!esc_link_not_back(&g_l, NULL));
+    CHECK(!page_req_not_back(&g_l.req, &target));
+    CHECK_EQ(page_req_faults(&g_l.req), 1u);
+    CHECK(!page_req_not_back(NULL, &target));
+    CHECK(!page_req_not_back(&g_l.req, NULL));
 }
 
 TEST_CASE(a_port_that_does_not_come_back_names_the_port)
@@ -172,9 +172,9 @@ TEST_CASE(a_port_that_does_not_come_back_names_the_port)
     open_target(LINK_EW_TARGET_PORT);
     g.give_refused = true;
     esc_link_init(&g_l);
-    esc_link_came_up(&g_l, ESC_LINK_MINOR);
+    esc_link_came_up(&g_l, LINK_MINOR_ESC_WIRE);
     link_run(20u);
-    CHECK(esc_link_not_back(&g_l, &target));
+    CHECK(page_req_not_back(&g_l.req, &target));
     CHECK_EQ(target, LINK_EW_TARGET_PORT);
 }
 
@@ -188,8 +188,8 @@ TEST_CASE(a_link_that_came_back_closes_nothing)
     esc_link_readout(&g_l, &r);
     CHECK(r.ours);
     esc_link_lost(&g_l);
-    CHECK_EQ(esc_link_phase(&g_l), ESC_LINK_DOWN);
-    esc_link_came_up(&g_l, ESC_LINK_MINOR);
+    CHECK_EQ(page_req_phase(&g_l.req), PAGE_REQ_DOWN);
+    esc_link_came_up(&g_l, LINK_MINOR_ESC_WIRE);
     const int cmds = g_commands;
 
     link_run(100u);
@@ -198,39 +198,39 @@ TEST_CASE(a_link_that_came_back_closes_nothing)
     esc_link_readout(&g_l, &r);
     CHECK(r.held);
     CHECK(!r.ours);
-    CHECK_EQ(esc_link_phase(&g_l), ESC_LINK_READY);
+    CHECK_EQ(page_req_phase(&g_l.req), PAGE_REQ_READY);
 }
 
 TEST_CASE(a_stop_is_the_stop_operation)
 {
-    esc_link_outcome_t o;
+    page_req_outcome_t o;
 
     up_am_rig();
     link_up();
     link_ready(2u);
     const unsigned seq = reg(LINK_EW_SEQ);
 
-    esc_link_stop(&g_l);
+    page_req_stop(&g_l.req);
     link_run(5u);
     CHECK_EQ(reg(LINK_EW_SEQ), seq + 1u);
     CHECK_EQ(reg(LINK_EW_OP), LINK_ESC_OP_STOP);
     CHECK_EQ(esc_port_state(&g_p), LINK_ESC_OPEN);
     CHECK(flag(LINK_EW_F_STOPPED));
     /* No fault, and no outcome: no request ran. */
-    CHECK_EQ(esc_link_faults(&g_l), 0u);
-    CHECK(!esc_link_outcome(&g_l, &o));
+    CHECK_EQ(page_req_faults(&g_l.req), 0u);
+    CHECK(!page_req_outcome(&g_l.req, &o));
     /* On a free page nothing goes. */
-    CHECK_EQ(esc_link_close(&g_l, 9u), ESC_LINK_START_OK);
+    CHECK_EQ(page_req_plain(&g_l.req, LINK_ESC_OP_CLOSE, 9u), PAGE_REQ_START_OK);
     CHECK(link_wait(&o, 100u));
     const int cmds = g_commands;
 
-    esc_link_stop(&g_l);
+    page_req_stop(&g_l.req);
     link_run(600u);
     CHECK_EQ(g_commands, cmds);
     /* ABORT stands over a STOP owed. */
     link_ready(2u);
-    esc_link_stop(&g_l);
-    esc_link_abort(&g_l);
+    page_req_stop(&g_l.req);
+    page_req_abort(&g_l.req);
     link_run(5u);
     CHECK_EQ(reg(LINK_EW_OP), LINK_ESC_OP_ABORT);
 }
@@ -239,59 +239,59 @@ TEST_CASE(a_stop_is_the_stop_operation)
  * operation; an ENTER under way runs on. */
 TEST_CASE(an_error_drops_only_a_start_that_has_not_gone)
 {
-    esc_link_outcome_t o;
+    page_req_outcome_t o;
 
     up_am_rig();
     link_up();
-    CHECK_EQ(esc_link_open(&g_l, 2u, 7u), ESC_LINK_START_OK);
-    esc_link_error(&g_l);
-    CHECK(esc_link_outcome(&g_l, &o));
-    CHECK_EQ(o.kind, ESC_LINK_OUT_DROPPED);
+    CHECK_EQ(esc_link_open(&g_l, 2u, 7u), PAGE_REQ_START_OK);
+    page_req_error(&g_l.req);
+    CHECK(page_req_outcome(&g_l.req, &o));
+    CHECK_EQ(o.kind, PAGE_REQ_OUT_DROPPED);
     CHECK(o.error);
     link_run(20u);
     CHECK_EQ(esc_port_state(&g_p), LINK_ESC_FREE);
     /* One the page took runs on. */
-    CHECK_EQ(esc_link_open(&g_l, 2u, 8u), ESC_LINK_START_OK);
-    for (unsigned i = 0u; i < 20u && g_l.taken == 0u; ++i) {
-        esc_link_xfer_t x;
-        CHECK(esc_link_next(&g_l, esc.now / 1000u, &x));
+    CHECK_EQ(esc_link_open(&g_l, 2u, 8u), PAGE_REQ_START_OK);
+    for (unsigned i = 0u; i < 20u && g_l.req.taken == 0u; ++i) {
+        page_req_xfer_t x;
+        CHECK(page_req_next(&g_l.req, esc.now / 1000u, &x));
         uint16_t regs[LINK_MAX_REGS] = { 0 };
         const int r = link_xchg(NULL, &x, x.write ? NULL : regs);
         esc_link_done(&g_l, r, x.write ? NULL : regs);
     }
-    CHECK(g_l.taken != 0u);
-    CHECK(g_l.active != 0u);
-    esc_link_error(&g_l);
+    CHECK(g_l.req.taken != 0u);
+    CHECK(g_l.req.active != 0u);
+    page_req_error(&g_l.req);
     CHECK(link_wait(&o, 500u));
-    CHECK_EQ(o.kind, ESC_LINK_OUT_DONE);
+    CHECK_EQ(o.kind, PAGE_REQ_OUT_DONE);
     CHECK(!o.error);
-    CHECK(g_l.urgent == 0u);
+    CHECK(g_l.req.urgent == 0u);
     link_run(20u);
     CHECK_EQ(reg(LINK_EW_OP), LINK_ESC_OP_OPEN);     /* no ABORT */
     link_up();
-    CHECK_EQ(esc_link_close(&g_l, 9u), ESC_LINK_START_OK);
+    CHECK_EQ(page_req_plain(&g_l.req, LINK_ESC_OP_CLOSE, 9u), PAGE_REQ_START_OK);
     CHECK(link_wait(&o, 500u));
     link_ready(2u);
-    CHECK_EQ(esc_link_read(&g_l, 8u), ESC_LINK_START_OK);
-    esc_link_error(&g_l);
-    CHECK(!esc_link_outcome(&g_l, &o));
+    CHECK_EQ(page_req_plain(&g_l.req, LINK_ESC_OP_READ, 8u), PAGE_REQ_START_OK);
+    page_req_error(&g_l.req);
+    CHECK(!page_req_outcome(&g_l.req, &o));
     CHECK(link_wait(&o, 30000u));
-    CHECK_EQ(o.kind, ESC_LINK_OUT_DONE);
+    CHECK_EQ(o.kind, PAGE_REQ_OUT_DONE);
     CHECK_EQ(esc_port_state(&g_p), LINK_ESC_READY);
-    esc_link_error(NULL);
+    page_req_error(NULL);
 }
 
 TEST_CASE(a_stop_drops_a_request_that_has_not_gone)
 {
-    esc_link_outcome_t o;
+    page_req_outcome_t o;
 
     up_am_rig();
     link_up();
-    CHECK_EQ(esc_link_open(&g_l, 2u, 7u), ESC_LINK_START_OK);
-    CHECK_EQ(esc_link_phase(&g_l), ESC_LINK_SENDING);
-    esc_link_stop(&g_l);
-    CHECK(esc_link_outcome(&g_l, &o));
-    CHECK_EQ(o.kind, ESC_LINK_OUT_DROPPED);
+    CHECK_EQ(esc_link_open(&g_l, 2u, 7u), PAGE_REQ_START_OK);
+    CHECK_EQ(page_req_phase(&g_l.req), PAGE_REQ_SENDING);
+    page_req_stop(&g_l.req);
+    CHECK(page_req_outcome(&g_l.req, &o));
+    CHECK_EQ(o.kind, PAGE_REQ_OUT_DROPPED);
     CHECK_EQ(o.id, 7u);
     CHECK(!o.taken);
     link_run(20u);
@@ -304,7 +304,7 @@ TEST_CASE(a_stop_after_another_writers_seq_goes_again)
     up_am_rig();
     link_up();
     link_ready(2u);
-    esc_link_stop(&g_l);
+    page_req_stop(&g_l.req);
     /* The console takes a SEQ between the panel's read and its command. */
     (void)cmd(LINK_ESC_OP_READ);
     run_while(LINK_ESC_RUN, 20000u);
@@ -315,24 +315,24 @@ TEST_CASE(a_stop_after_another_writers_seq_goes_again)
 
 TEST_CASE(an_answer_lost_is_a_command_taken_once)
 {
-    esc_link_outcome_t o;
+    page_req_outcome_t o;
 
     up_am_rig();
     link_up();
     /* The answer lost, twice: the same frame, and the page's SEQ moves once. */
     g_drop_cmd = 2;
-    CHECK_EQ(esc_link_open(&g_l, 2u, 3u), ESC_LINK_START_OK);
+    CHECK_EQ(esc_link_open(&g_l, 2u, 3u), PAGE_REQ_START_OK);
     CHECK(link_wait(&o, 500u));
-    CHECK_EQ(o.kind, ESC_LINK_OUT_DONE);
+    CHECK_EQ(o.kind, PAGE_REQ_OUT_DONE);
     CHECK(o.taken);
     CHECK_EQ(reg(LINK_EW_SEQ), 1u);
     CHECK_EQ(g_commands, 3);
     /* All 3 answers lost: a read says it was taken. */
     g_drop_cmd = 3;
     g_commands = 0;
-    CHECK_EQ(esc_link_close(&g_l, 4u), ESC_LINK_START_OK);
+    CHECK_EQ(page_req_plain(&g_l.req, LINK_ESC_OP_CLOSE, 4u), PAGE_REQ_START_OK);
     CHECK(link_wait(&o, 500u));
-    CHECK_EQ(o.kind, ESC_LINK_OUT_DONE);
+    CHECK_EQ(o.kind, PAGE_REQ_OUT_DONE);
     CHECK_EQ(g_commands, 3);
     CHECK_EQ(reg(LINK_EW_SEQ), 2u);
     CHECK_EQ(esc_port_state(&g_p), LINK_ESC_FREE);
@@ -340,84 +340,84 @@ TEST_CASE(an_answer_lost_is_a_command_taken_once)
 
 TEST_CASE(no_answer_at_all_is_said_as_that)
 {
-    esc_link_outcome_t o;
+    page_req_outcome_t o;
 
     up_am_rig();
     link_up();
     /* In a staged frame. */
     g_drop = 3;
-    CHECK_EQ(esc_link_open(&g_l, 2u, 3u), ESC_LINK_START_OK);
+    CHECK_EQ(esc_link_open(&g_l, 2u, 3u), PAGE_REQ_START_OK);
     CHECK(link_wait(&o, 500u));
-    CHECK_EQ(o.kind, ESC_LINK_OUT_NO_ANSWER);
+    CHECK_EQ(o.kind, PAGE_REQ_OUT_NO_ANSWER);
     CHECK(!o.taken);
     /* In the command: 3 unanswered, and a read shows the page has not moved. */
     g_drop = 0;
-    CHECK_EQ(esc_link_clear(&g_l, 4u), ESC_LINK_START_OK);
+    CHECK_EQ(page_req_plain(&g_l.req, LINK_ESC_OP_CLEAR, 4u), PAGE_REQ_START_OK);
     g_drop = 3;
     CHECK(link_wait(&o, 500u));
-    CHECK_EQ(o.kind, ESC_LINK_OUT_NO_ANSWER);
+    CHECK_EQ(o.kind, PAGE_REQ_OUT_NO_ANSWER);
     CHECK(!o.taken);
     CHECK_EQ(reg(LINK_EW_SEQ), 0u);
     /* The link gone with a request on its way. */
-    CHECK_EQ(esc_link_read(&g_l, 5u), ESC_LINK_START_OK);
+    CHECK_EQ(page_req_plain(&g_l.req, LINK_ESC_OP_READ, 5u), PAGE_REQ_START_OK);
     esc_link_lost(&g_l);
-    CHECK(esc_link_outcome(&g_l, &o));
-    CHECK_EQ(o.kind, ESC_LINK_OUT_NO_ANSWER);
+    CHECK(page_req_outcome(&g_l.req, &o));
+    CHECK_EQ(o.kind, PAGE_REQ_OUT_NO_ANSWER);
     CHECK_EQ(o.id, 5u);
 }
 
 TEST_CASE(a_frame_refused_is_said_with_its_reason)
 {
-    esc_link_outcome_t o;
-    esc_link_xfer_t x;
+    page_req_outcome_t o;
+    page_req_xfer_t x;
 
     up_am_rig();
     link_up();
     /* The page answers BAD_VALUE: another writer's SEQ. */
-    CHECK_EQ(esc_link_clear(&g_l, 4u), ESC_LINK_START_OK);
-    CHECK(esc_link_next(&g_l, 1000u, &x));
+    CHECK_EQ(page_req_plain(&g_l.req, LINK_ESC_OP_CLEAR, 4u), PAGE_REQ_START_OK);
+    CHECK(page_req_next(&g_l.req, 1000u, &x));
     CHECK_EQ(x.off, 0u);
     esc_link_done(&g_l, LINK_NACK_BAD_VALUE, NULL);
-    CHECK(esc_link_outcome(&g_l, &o));
-    CHECK_EQ(o.kind, ESC_LINK_OUT_NACK);
+    CHECK(page_req_outcome(&g_l.req, &o));
+    CHECK_EQ(o.kind, PAGE_REQ_OUT_NACK);
     CHECK_EQ(o.nack, LINK_NACK_BAD_VALUE);
     /* In a staged frame. */
     link_run(5u);
-    CHECK_EQ(esc_link_open(&g_l, 2u, 6u), ESC_LINK_START_OK);
-    CHECK(esc_link_next(&g_l, 2000u, &x));
+    CHECK_EQ(esc_link_open(&g_l, 2u, 6u), PAGE_REQ_START_OK);
+    CHECK(page_req_next(&g_l.req, 2000u, &x));
     CHECK_EQ(x.off, LINK_EW_W_TARGET);
     esc_link_done(&g_l, LINK_NACK_BUSY, NULL);
-    CHECK(esc_link_outcome(&g_l, &o));
-    CHECK_EQ(o.kind, ESC_LINK_OUT_NACK);
+    CHECK(page_req_outcome(&g_l.req, &o));
+    CHECK_EQ(o.kind, PAGE_REQ_OUT_NACK);
     CHECK_EQ(o.nack, LINK_NACK_BUSY);
-    CHECK(!esc_link_outcome(&g_l, &o));
+    CHECK(!page_req_outcome(&g_l.req, &o));
 }
 
 TEST_CASE(a_page_that_moved_under_a_request_is_said)
 {
-    esc_link_outcome_t o;
+    page_req_outcome_t o;
 
     up_am_rig();
     link_up();
     link_ready(2u);
-    CHECK_EQ(esc_link_read(&g_l, 5u), ESC_LINK_START_OK);
+    CHECK_EQ(page_req_plain(&g_l.req, LINK_ESC_OP_READ, 5u), PAGE_REQ_START_OK);
     link_run(5u);
     /* An IOmcu that started again: its SEQ is 0. */
     rig_up();
     CHECK(link_wait(&o, 100u));
-    CHECK_EQ(o.kind, ESC_LINK_OUT_RESTARTED);
+    CHECK_EQ(o.kind, PAGE_REQ_OUT_RESTARTED);
     CHECK(o.taken);
 }
 
 TEST_CASE(a_refusal_is_said_as_the_page_says_it)
 {
-    esc_link_outcome_t o;
+    page_req_outcome_t o;
 
     up_am_rig();
     link_up();
-    CHECK_EQ(esc_link_read(&g_l, 5u), ESC_LINK_START_OK);
+    CHECK_EQ(page_req_plain(&g_l.req, LINK_ESC_OP_READ, 5u), PAGE_REQ_START_OK);
     CHECK(link_wait(&o, 100u));
-    CHECK_EQ(o.kind, ESC_LINK_OUT_REFUSED);
+    CHECK_EQ(o.kind, PAGE_REQ_OUT_REFUSED);
     CHECK_EQ(o.refusal, LINK_ESC_REF_NOT_OPEN);
     CHECK_EQ(o.id, 5u);
     CHECK(o.taken);
@@ -425,39 +425,39 @@ TEST_CASE(a_refusal_is_said_as_the_page_says_it)
 
 TEST_CASE(errors_count_on_their_edge)
 {
-    esc_link_outcome_t o;
+    page_req_outcome_t o;
 
     up_am_rig();
     link_up();
-    CHECK_EQ(esc_link_open(&g_l, 2u, 1u), ESC_LINK_START_OK);
+    CHECK_EQ(esc_link_open(&g_l, 2u, 1u), PAGE_REQ_START_OK);
     CHECK(link_wait(&o, 500u));
-    CHECK_EQ(esc_link_faults(&g_l), 0u);
+    CHECK_EQ(page_req_faults(&g_l.req), 0u);
     sim_script(&esc, F_DEAD, 0, 1, 0u);
-    CHECK_EQ(esc_link_enter(&g_l, &k_pw, 2u), ESC_LINK_START_OK);
+    CHECK_EQ(esc_link_enter(&g_l, &k_pw, 2u), PAGE_REQ_START_OK);
     CHECK(link_wait(&o, 30000u));
     CHECK_EQ(o.result, LINK_ESC_RESULT_SESSION);
-    CHECK_EQ(esc_link_faults(&g_l), 1u);
+    CHECK_EQ(page_req_faults(&g_l.req), 1u);
     link_run(500u);
-    CHECK_EQ(esc_link_faults(&g_l), 1u);
+    CHECK_EQ(page_req_faults(&g_l.req), 1u);
     /* One that stands over a link that came back is no new error. */
     esc_link_lost(&g_l);
-    esc_link_came_up(&g_l, ESC_LINK_MINOR);
+    esc_link_came_up(&g_l, LINK_MINOR_ESC_WIRE);
     link_run(100u);
-    CHECK_EQ(esc_link_faults(&g_l), 1u);
+    CHECK_EQ(page_req_faults(&g_l.req), 1u);
     CHECK(flag(LINK_EW_F_FAULT));
     /* Cleared, and a new one counts. */
-    CHECK_EQ(esc_link_clear(&g_l, 3u), ESC_LINK_START_OK);
+    CHECK_EQ(page_req_plain(&g_l.req, LINK_ESC_OP_CLEAR, 3u), PAGE_REQ_START_OK);
     CHECK(link_wait(&o, 100u));
     CHECK(!flag(LINK_EW_F_FAULT));
     sim_script(&esc, F_DEAD, 0, 1, 0u);
-    CHECK_EQ(esc_link_enter(&g_l, &k_pw, 4u), ESC_LINK_START_OK);
+    CHECK_EQ(esc_link_enter(&g_l, &k_pw, 4u), PAGE_REQ_START_OK);
     CHECK(link_wait(&o, 30000u));
-    CHECK_EQ(esc_link_faults(&g_l), 2u);
+    CHECK_EQ(page_req_faults(&g_l.req), 2u);
     /* One that stands at a panel's start: no new error, and the CLOSE frees it. */
     esc_link_init(&g_l);
-    esc_link_came_up(&g_l, ESC_LINK_MINOR);
+    esc_link_came_up(&g_l, LINK_MINOR_ESC_WIRE);
     link_run(20u);
-    CHECK_EQ(esc_link_faults(&g_l), 0u);
+    CHECK_EQ(page_req_faults(&g_l.req), 0u);
     CHECK_EQ(esc_port_state(&g_p), LINK_ESC_FREE);
 }
 
@@ -465,36 +465,36 @@ TEST_CASE(errors_count_on_their_edge)
  * dropped, and the command not sent again.  A read says whether it was taken. */
 TEST_CASE(a_stop_with_a_command_unanswered)
 {
-    esc_link_outcome_t o;
-    esc_link_xfer_t x;
+    page_req_outcome_t o;
+    page_req_xfer_t x;
 
     /* Not taken: nothing ran, and nothing goes. */
     up_am_rig();
     link_up();
-    CHECK_EQ(esc_link_open(&g_l, 2u, 1u), ESC_LINK_START_OK);
+    CHECK_EQ(esc_link_open(&g_l, 2u, 1u), PAGE_REQ_START_OK);
     for (int i = 0; i < 8; ++i) {
         const uint32_t t = esc.now / 1000u;
 
-        CHECK(esc_link_next(&g_l, t, &x));
+        CHECK(page_req_next(&g_l.req, t, &x));
         if (x.off == 0u) {
-            esc_link_done(&g_l, ESC_LINK_NO_ANSWER, NULL);
+            esc_link_done(&g_l, PAGE_REQ_NO_ANSWER, NULL);
             break;
         }
         esc_link_done(&g_l, link_xchg(NULL, &x, NULL), NULL);
     }
     const int cmds = g_commands;
 
-    esc_link_stop(&g_l);
+    page_req_stop(&g_l.req);
     CHECK(link_wait(&o, 100u));
-    CHECK_EQ(o.kind, ESC_LINK_OUT_DROPPED);
+    CHECK_EQ(o.kind, PAGE_REQ_OUT_DROPPED);
     CHECK_EQ(g_commands, cmds);
     CHECK_EQ(esc_port_state(&g_p), LINK_ESC_FREE);
     /* Taken, the answer lost: the STOP goes to what it took. */
     g_drop_cmd = 1;
-    CHECK_EQ(esc_link_open(&g_l, 2u, 2u), ESC_LINK_START_OK);
+    CHECK_EQ(esc_link_open(&g_l, 2u, 2u), PAGE_REQ_START_OK);
     link_run(5u);
     CHECK_EQ(esc_port_state(&g_p), LINK_ESC_STOPPING);
-    esc_link_stop(&g_l);
+    page_req_stop(&g_l.req);
     CHECK(link_wait(&o, 500u));
     CHECK_EQ(reg(LINK_EW_OP), LINK_ESC_OP_STOP);
     CHECK(o.taken);
@@ -504,11 +504,11 @@ TEST_CASE(a_stop_with_a_command_unanswered)
 /* @p n reads of the page answered with @p result, 5ms apart. */
 static void reads_fail(unsigned n, int result)
 {
-    esc_link_xfer_t x;
+    page_req_xfer_t x;
 
     for (unsigned i = 0u; i < n; ++i) {
         esc.now += 5000u;
-        CHECK(esc_link_next(&g_l, esc.now / 1000u, &x));
+        CHECK(page_req_next(&g_l.req, esc.now / 1000u, &x));
         CHECK(!x.write);
         esc_link_done(&g_l, result, NULL);
     }
@@ -518,23 +518,23 @@ static void reads_fail(unsigned n, int result)
  * the STOP.  It does not run on to READY with the supply on. */
 TEST_CASE(failed_reads_over_a_hold_are_an_error_and_a_stop)
 {
-    esc_link_outcome_t o;
+    page_req_outcome_t o;
 
     up_am_rig();
     link_up();
     link_ready(2u);
-    CHECK_EQ(esc_link_read(&g_l, 5u), ESC_LINK_START_OK);
+    CHECK_EQ(page_req_plain(&g_l.req, LINK_ESC_OP_READ, 5u), PAGE_REQ_START_OK);
     link_run(5u);
-    CHECK_EQ(esc_link_faults(&g_l), 0u);
-    reads_fail(ESC_LINK_STATUS_FAILS - 1u, LINK_NACK_BUSY);
-    CHECK(!esc_link_outcome(&g_l, &o));
+    CHECK_EQ(page_req_faults(&g_l.req), 0u);
+    reads_fail(PAGE_REQ_STATUS_FAILS - 1u, LINK_NACK_BUSY);
+    CHECK(!page_req_outcome(&g_l.req, &o));
     reads_fail(1u, LINK_NACK_BUSY);
-    CHECK(esc_link_outcome(&g_l, &o));
-    CHECK_EQ(o.kind, ESC_LINK_OUT_NO_ANSWER);
+    CHECK(page_req_outcome(&g_l.req, &o));
+    CHECK_EQ(o.kind, PAGE_REQ_OUT_NO_ANSWER);
     CHECK_EQ(o.nack, 0u);
-    CHECK_EQ(esc_link_faults(&g_l), 1u);
+    CHECK_EQ(page_req_faults(&g_l.req), 1u);
     /* A second request waits for the STOP. */
-    CHECK_EQ(esc_link_read(&g_l, 6u), ESC_LINK_START_BUSY);
+    CHECK_EQ(page_req_plain(&g_l.req, LINK_ESC_OP_READ, 6u), PAGE_REQ_START_BUSY);
     link_run(10u);
     CHECK_EQ(reg(LINK_EW_OP), LINK_ESC_OP_STOP);
     CHECK(flag(LINK_EW_F_STOPPED));
@@ -545,14 +545,14 @@ TEST_CASE(failed_reads_over_a_hold_are_an_error_and_a_stop)
 /* A write gets no exception, and the page takes the STOP at its read-back. */
 TEST_CASE(failed_reads_over_a_write_are_an_error_and_a_stop)
 {
-    esc_link_outcome_t o;
+    page_req_outcome_t o;
     static uint8_t pg[ESC_LINK_PAGE_MAX];
     const esc_link_image_t *im = esc_link_image(&g_l);
 
     up_am_rig();
     link_up();
     link_ready(2u);
-    CHECK_EQ(esc_link_read(&g_l, 5u), ESC_LINK_START_OK);
+    CHECK_EQ(page_req_plain(&g_l.req, LINK_ESC_OP_READ, 5u), PAGE_REQ_START_OK);
     CHECK(link_wait(&o, 20000u));
     link_run(100u);
     memcpy(pg, im->page, im->len);
@@ -560,7 +560,7 @@ TEST_CASE(failed_reads_over_a_write_are_an_error_and_a_stop)
     const int cmds = g_commands;
 
     CHECK_EQ(esc_link_write(&g_l, pg, im->len, im->reads, im->read_crc, 6u),
-             ESC_LINK_START_OK);
+             PAGE_REQ_START_OK);
     for (int i = 0; i < 400 && g_commands == cmds; ++i) {
         (void)esc_link_service(&g_l, esc.now / 1000u, link_xchg, NULL);
     }
@@ -572,12 +572,12 @@ TEST_CASE(failed_reads_over_a_write_are_an_error_and_a_stop)
 
     for (int ms = 0; ms < 5000 && !got; ms += 5) {
         link_run(5u);
-        got = esc_link_outcome(&g_l, &o);
+        got = page_req_outcome(&g_l.req, &o);
     }
     CHECK(got);
-    CHECK_EQ(o.kind, ESC_LINK_OUT_NO_ANSWER);
+    CHECK_EQ(o.kind, PAGE_REQ_OUT_NO_ANSWER);
     CHECK_EQ(o.op, LINK_ESC_OP_WRITE);
-    CHECK_EQ(esc_link_faults(&g_l), 1u);
+    CHECK_EQ(page_req_faults(&g_l.req), 1u);
     g_drop = 0;
     link_run(10000u);
     CHECK_EQ(reg(LINK_EW_OP), LINK_ESC_OP_STOP);
@@ -588,78 +588,78 @@ TEST_CASE(failed_reads_over_a_write_are_an_error_and_a_stop)
 /* With no hold in the last read: the request ends, and no error is said. */
 TEST_CASE(failed_reads_on_a_free_page_end_the_request)
 {
-    esc_link_outcome_t o;
-    esc_link_xfer_t x;
+    page_req_outcome_t o;
+    page_req_xfer_t x;
 
     up_am_rig();
     link_up();
     /* A CLEAR on a free page, its answer in: the reads fail. */
-    CHECK_EQ(esc_link_clear(&g_l, 4u), ESC_LINK_START_OK);
-    CHECK(esc_link_next(&g_l, esc.now / 1000u, &x));
-    esc_link_done(&g_l, ESC_LINK_ACK, NULL);
-    reads_fail(ESC_LINK_STATUS_FAILS, LINK_NACK_BUSY);
-    CHECK(esc_link_outcome(&g_l, &o));
-    CHECK_EQ(o.kind, ESC_LINK_OUT_NACK);
+    CHECK_EQ(page_req_plain(&g_l.req, LINK_ESC_OP_CLEAR, 4u), PAGE_REQ_START_OK);
+    CHECK(page_req_next(&g_l.req, esc.now / 1000u, &x));
+    esc_link_done(&g_l, PAGE_REQ_ACK, NULL);
+    reads_fail(PAGE_REQ_STATUS_FAILS, LINK_NACK_BUSY);
+    CHECK(page_req_outcome(&g_l.req, &o));
+    CHECK_EQ(o.kind, PAGE_REQ_OUT_NACK);
     CHECK_EQ(o.nack, LINK_NACK_BUSY);
-    CHECK_EQ(esc_link_faults(&g_l), 0u);
+    CHECK_EQ(page_req_faults(&g_l.req), 0u);
     link_run(500u);
     /* One read short of the limit, then a good one: the page answers the request. */
-    CHECK_EQ(esc_link_clear(&g_l, 5u), ESC_LINK_START_OK);
-    CHECK(esc_link_next(&g_l, esc.now / 1000u, &x));
+    CHECK_EQ(page_req_plain(&g_l.req, LINK_ESC_OP_CLEAR, 5u), PAGE_REQ_START_OK);
+    CHECK(page_req_next(&g_l.req, esc.now / 1000u, &x));
     esc_link_done(&g_l, link_xchg(NULL, &x, NULL), NULL);
-    reads_fail(ESC_LINK_STATUS_FAILS - 1u, ESC_LINK_NO_ANSWER);
-    CHECK(!esc_link_outcome(&g_l, &o));
+    reads_fail(PAGE_REQ_STATUS_FAILS - 1u, PAGE_REQ_NO_ANSWER);
+    CHECK(!page_req_outcome(&g_l.req, &o));
     link_run(100u);
-    CHECK(esc_link_outcome(&g_l, &o));
-    CHECK_EQ(o.kind, ESC_LINK_OUT_REFUSED);
-    CHECK_EQ(g_l.status_fails, 0u);
+    CHECK(page_req_outcome(&g_l.req, &o));
+    CHECK_EQ(o.kind, PAGE_REQ_OUT_REFUSED);
+    CHECK_EQ(g_l.req.status_fails, 0u);
 }
 
 /* OPEN taken with its answer lost, then reads that fail, and a stop: FREE in the old
  * read does not decide it.  The page's stop latch stands. */
 TEST_CASE(a_stop_is_decided_by_a_read_since_the_ask)
 {
-    esc_link_outcome_t o;
-    esc_link_xfer_t x;
+    page_req_outcome_t o;
+    page_req_xfer_t x;
 
     up_am_rig();
     link_up();
-    CHECK_EQ(esc_link_open(&g_l, 2u, 1u), ESC_LINK_START_OK);
+    CHECK_EQ(esc_link_open(&g_l, 2u, 1u), PAGE_REQ_START_OK);
     g_drop_cmd = 3;
     for (int i = 0; i < 40 && g_drop_cmd > 0; ++i) {
         (void)esc_link_service(&g_l, esc.now / 1000u, link_xchg, NULL);
     }
     CHECK_EQ(g_drop_cmd, 0);
-    CHECK(esc_link_next(&g_l, esc.now / 1000u, &x));
+    CHECK(page_req_next(&g_l.req, esc.now / 1000u, &x));
     CHECK(!x.write);
-    esc_link_done(&g_l, ESC_LINK_NO_ANSWER, NULL);
-    reads_fail(ESC_LINK_STATUS_FAILS - 1u, ESC_LINK_NO_ANSWER);
-    CHECK(esc_link_outcome(&g_l, &o));
-    CHECK_EQ(o.kind, ESC_LINK_OUT_NO_ANSWER);
+    esc_link_done(&g_l, PAGE_REQ_NO_ANSWER, NULL);
+    reads_fail(PAGE_REQ_STATUS_FAILS - 1u, PAGE_REQ_NO_ANSWER);
+    CHECK(page_req_outcome(&g_l.req, &o));
+    CHECK_EQ(o.kind, PAGE_REQ_OUT_NO_ANSWER);
     /* The last read said FREE: no error; the page runs its OPEN. */
-    CHECK_EQ(esc_link_faults(&g_l), 0u);
+    CHECK_EQ(page_req_faults(&g_l.req), 0u);
     run_ms(200u);
     CHECK_EQ(esc_port_state(&g_p), LINK_ESC_OPEN);
     /* The stop, with reads still failing: asked, kept. */
-    esc_link_stop(&g_l);
-    reads_fail(4u, ESC_LINK_NO_ANSWER);
-    CHECK_EQ(g_l.urgent, LINK_ESC_OP_STOP);
+    page_req_stop(&g_l.req);
+    reads_fail(4u, PAGE_REQ_NO_ANSWER);
+    CHECK_EQ(g_l.req.urgent, LINK_ESC_OP_STOP);
     CHECK(!flag(LINK_EW_F_STOPPED));
     /* The first read answered decides. */
     link_run(10u);
     CHECK_EQ(reg(LINK_EW_OP), LINK_ESC_OP_STOP);
     CHECK(flag(LINK_EW_F_STOPPED));
-    CHECK_EQ(g_l.urgent, 0u);
+    CHECK_EQ(g_l.req.urgent, 0u);
     /* On a page that is free indeed it goes unsent. */
     up_am_rig();
     link_up();
     const int cmds = g_commands;
 
-    esc_link_stop(&g_l);
-    reads_fail(2u, ESC_LINK_NO_ANSWER);
-    CHECK_EQ(g_l.urgent, LINK_ESC_OP_STOP);
+    page_req_stop(&g_l.req);
+    reads_fail(2u, PAGE_REQ_NO_ANSWER);
+    CHECK_EQ(g_l.req.urgent, LINK_ESC_OP_STOP);
     link_run(5u);
-    CHECK_EQ(g_l.urgent, 0u);
+    CHECK_EQ(g_l.req.urgent, 0u);
     CHECK_EQ(g_commands, cmds);
 }
 
@@ -669,42 +669,42 @@ TEST_CASE(a_stop_in_a_gap_of_the_link_reaches_the_page)
     up_am_rig();
     link_up();
     link_ready(2u);
-    esc_link_stop_follow(&g_l, 0u);
+    page_req_stop_follow(&g_l.req, 0u);
     run_ms(1u);
-    CHECK_EQ(g_l.urgent, 0u);
+    CHECK_EQ(g_l.req.urgent, 0u);
     esc_link_lost(&g_l);
-    esc_link_stop_follow(&g_l, 1u);
-    CHECK_EQ(g_l.urgent, 0u);
-    CHECK_EQ(g_l.stops_seen, 0u);
+    page_req_stop_follow(&g_l.req, 1u);
+    CHECK_EQ(g_l.req.urgent, 0u);
+    CHECK_EQ(g_l.req.stops_seen, 0u);
     run_ms(100u);
     CHECK(!flag(LINK_EW_F_STOPPED));
-    esc_link_came_up(&g_l, ESC_LINK_MINOR);
-    esc_link_stop_follow(&g_l, 1u);
-    CHECK_EQ(g_l.stops_seen, 1u);
+    esc_link_came_up(&g_l, LINK_MINOR_ESC_WIRE);
+    page_req_stop_follow(&g_l.req, 1u);
+    CHECK_EQ(g_l.req.stops_seen, 1u);
     link_run(10u);
     CHECK_EQ(reg(LINK_EW_OP), LINK_ESC_OP_STOP);
     CHECK(flag(LINK_EW_F_STOPPED));
     /* Once. */
     const int cmds = g_commands;
 
-    esc_link_stop_follow(&g_l, 1u);
+    page_req_stop_follow(&g_l.req, 1u);
     link_run(200u);
     CHECK_EQ(g_commands, cmds);
     /* One owed as the link went stays: the first read after decides. */
     up_am_rig();
     link_up();
     link_ready(2u);
-    esc_link_stop(&g_l);
+    page_req_stop(&g_l.req);
     esc_link_lost(&g_l);
-    esc_link_came_up(&g_l, ESC_LINK_MINOR);
+    esc_link_came_up(&g_l, LINK_MINOR_ESC_WIRE);
     link_run(10u);
     CHECK_EQ(reg(LINK_EW_OP), LINK_ESC_OP_STOP);
     /* To an IOmcu with no page it does not stand. */
-    esc_link_stop(&g_l);
+    page_req_stop(&g_l.req);
     esc_link_lost(&g_l);
-    esc_link_came_up(&g_l, ESC_LINK_MINOR - 1u);
-    CHECK_EQ(g_l.urgent, 0u);
-    esc_link_stop_follow(NULL, 1u);
+    esc_link_came_up(&g_l, LINK_MINOR_ESC_WIRE - 1u);
+    CHECK_EQ(g_l.req.urgent, 0u);
+    page_req_stop_follow(NULL, 1u);
 }
 
 /* The copy holds the page's blocks and no block from the draft on: the page's last
@@ -712,13 +712,13 @@ TEST_CASE(a_stop_in_a_gap_of_the_link_reaches_the_page)
  * page reports. */
 TEST_CASE(the_copy_takes_the_page_blocks_and_stops_before_the_draft)
 {
-    esc_link_outcome_t o;
+    page_req_outcome_t o;
 
     up_am_rig();
     link_up();
     link_ready(2u);
     g_blocks = 0u;
-    CHECK_EQ(esc_link_read(&g_l, 5u), ESC_LINK_START_OK);
+    CHECK_EQ(page_req_plain(&g_l.req, LINK_ESC_OP_READ, 5u), PAGE_REQ_START_OK);
     CHECK(link_wait(&o, 20000u));
     link_run(200u);
     const esc_link_image_t *im = esc_link_image(&g_l);
@@ -736,7 +736,7 @@ TEST_CASE(the_copy_takes_the_page_blocks_and_stops_before_the_draft)
     link_ready(2u);
     g_len_over = (uint16_t)(5u * LINK_ED_BLOCK_BYTES);
     g_blocks = 0u;
-    CHECK_EQ(esc_link_read(&g_l, 6u), ESC_LINK_START_OK);
+    CHECK_EQ(page_req_plain(&g_l.req, LINK_ESC_OP_READ, 6u), PAGE_REQ_START_OK);
     CHECK(link_wait(&o, 20000u));
     link_run(200u);
     CHECK((g_blocks & (1ul << LINK_ED_DRAFT)) == 0u);
@@ -745,17 +745,17 @@ TEST_CASE(the_copy_takes_the_page_blocks_and_stops_before_the_draft)
 
 /* One exchange of the link by hand: asked, made on the rig unless @p lose, and
  * its answer given.  Returns the exchange. */
-static esc_link_xfer_t one_exchange(bool lose)
+static page_req_xfer_t one_exchange(bool lose)
 {
-    esc_link_xfer_t x;
+    page_req_xfer_t x;
 
     memset(&x, 0, sizeof(x));
     run_ms(5u);
-    if (esc_link_next(&g_l, esc.now / 1000u, &x)) {
+    if (page_req_next(&g_l.req, esc.now / 1000u, &x)) {
         static uint16_t regs[LINK_MAX_REGS];
-        const int r = lose ? ESC_LINK_NO_ANSWER : link_xchg(NULL, &x, regs);
+        const int r = lose ? PAGE_REQ_NO_ANSWER : link_xchg(NULL, &x, regs);
 
-        esc_link_done(&g_l, r, (!x.write && r == ESC_LINK_ACK) ? regs : NULL);
+        esc_link_done(&g_l, r, (!x.write && r == PAGE_REQ_ACK) ? regs : NULL);
     }
     return x;
 }
@@ -766,49 +766,48 @@ static esc_link_xfer_t one_exchange(bool lose)
  * made up of two pages. */
 TEST_CASE(a_fetch_keeps_its_length_when_the_page_reports_another)
 {
-    static uint8_t tail[sizeof(g_l)];
-    const size_t behind = offsetof(esc_link_t, image) + sizeof(g_l.image);
-    esc_link_outcome_t o;
+    static uint8_t past[sizeof(g_box.past)];
+    page_req_outcome_t o;
     const esc_link_image_t *im = esc_link_image(&g_l);
 
     up_am_rig();
     link_up();
     link_ready(2u);
-    CHECK_EQ(esc_link_read(&g_l, 5u), ESC_LINK_START_OK);
+    CHECK_EQ(page_req_plain(&g_l.req, LINK_ESC_OP_READ, 5u), PAGE_REQ_START_OK);
     CHECK(link_wait(&o, 20000u));
     /* 3 page blocks, NAME, 2 INFO and 2 of MUSIC are in; the third is chosen. */
-    for (int i = 0; i < 400 && !(g_l.fetching && g_l.fetch_at == 8u
-                                 && g_l.block_set); ++i) {
+    for (int i = 0; i < 400 && !(g_l.req.fetching && g_l.req.fetch_at == 8u
+                                 && g_l.req.block_set); ++i) {
         (void)one_exchange(false);
     }
-    CHECK(g_l.fetching);
-    CHECK_EQ(g_l.fetch_at, 8u);
-    memcpy(tail, (const uint8_t *)&g_l + behind, sizeof(g_l) - behind);
+    CHECK(g_l.req.fetching);
+    CHECK_EQ(g_l.req.fetch_at, 8u);
+    memset(g_box.past, 0xA5, sizeof(g_box.past));
+    memcpy(past, g_box.past, sizeof(past));
     g_len_over = 10u;
     g_blocks = 0u;
-    esc_link_stop(&g_l);
+    page_req_stop(&g_l.req);
     for (int i = 0; i < 6; ++i) {
         (void)one_exchange(false);
-        CHECK_EQ(memcmp(tail, (const uint8_t *)&g_l + behind,
-                        sizeof(g_l) - behind), 0);
+        CHECK_EQ(memcmp(past, g_box.past, sizeof(past)), 0);
     }
     link_run(500u);
     CHECK_EQ(g_blocks >> LINK_ED_BACKUP, 0u);
     CHECK_EQ(im->gen, 0u);
-    CHECK(esc_link_phase(&g_l) != ESC_LINK_FETCHING);
+    CHECK(page_req_phase(&g_l.req) != PAGE_REQ_FETCHING);
 }
 
 /* A copy is named by its READS, its CRC and its LEN: with another LEN under the
  * same two it is fetched again, and given up as one of its own. */
 TEST_CASE(a_copy_with_another_length_is_another_copy)
 {
-    esc_link_outcome_t o;
+    page_req_outcome_t o;
     const esc_link_image_t *im = esc_link_image(&g_l);
 
     up_am_rig();
     link_up();
     link_ready(2u);
-    CHECK_EQ(esc_link_read(&g_l, 5u), ESC_LINK_START_OK);
+    CHECK_EQ(page_req_plain(&g_l.req, LINK_ESC_OP_READ, 5u), PAGE_REQ_START_OK);
     CHECK(link_wait(&o, 20000u));
     link_run(300u);
     const uint32_t gen = im->gen;
@@ -838,25 +837,25 @@ TEST_CASE(a_copy_with_another_length_is_another_copy)
  * saw the command, and the request ends as dropped, not as done. */
 TEST_CASE(a_stop_taken_in_place_of_a_lost_command_drops_the_request)
 {
-    esc_link_outcome_t o;
-    esc_link_xfer_t x;
+    page_req_outcome_t o;
+    page_req_xfer_t x;
 
     up_am_rig();
     link_up();
-    CHECK_EQ(esc_link_open(&g_l, 2u, 1u), ESC_LINK_START_OK);
+    CHECK_EQ(esc_link_open(&g_l, 2u, 1u), PAGE_REQ_START_OK);
     for (int i = 0; i < 8; ++i) {
         const uint32_t t = esc.now / 1000u;
 
-        CHECK(esc_link_next(&g_l, t, &x));
+        CHECK(page_req_next(&g_l.req, t, &x));
         if (x.off == 0u) {
-            esc_link_done(&g_l, ESC_LINK_NO_ANSWER, NULL);
+            esc_link_done(&g_l, PAGE_REQ_NO_ANSWER, NULL);
             break;
         }
         esc_link_done(&g_l, link_xchg(NULL, &x, NULL), NULL);
     }
     const int cmds = g_commands;
 
-    esc_link_stop(&g_l);
+    page_req_stop(&g_l.req);
     x = one_exchange(true);
     CHECK(!x.write);
     x = one_exchange(false);
@@ -864,7 +863,7 @@ TEST_CASE(a_stop_taken_in_place_of_a_lost_command_drops_the_request)
     CHECK_EQ(x.regs[LINK_EW_W_CMD], LINK_ESC_OP_STOP);
     CHECK_EQ(g_commands, cmds + 1);
     CHECK(link_wait(&o, 500u));
-    CHECK_EQ(o.kind, ESC_LINK_OUT_DROPPED);
+    CHECK_EQ(o.kind, PAGE_REQ_OUT_DROPPED);
     CHECK_EQ(o.op, LINK_ESC_OP_OPEN);
     CHECK(!o.taken);
     CHECK_EQ(esc_port_state(&g_p), LINK_ESC_FREE);
@@ -898,14 +897,14 @@ TEST_CASE(a_free_read_ends_ours)
 TEST_CASE(the_readout_says_why_a_page_is_not_written)
 {
     esc_link_readout_t rd;
-    esc_link_outcome_t o;
+    page_req_outcome_t o;
 
     sim_init_am(&esc, 3u, 2u);
     esc.am[1] = 5u;     /* a revision above any written here */
     rig_up();
     link_up();
     link_ready(2u);
-    CHECK_EQ(esc_link_read(&g_l, 5u), ESC_LINK_START_OK);
+    CHECK_EQ(page_req_plain(&g_l.req, LINK_ESC_OP_READ, 5u), PAGE_REQ_START_OK);
     (void)link_wait(&o, 20000u);
     link_run(100u);
     esc_link_readout(&g_l, &rd);
@@ -916,19 +915,19 @@ TEST_CASE(the_readout_says_why_a_page_is_not_written)
 /* NOT_BACK from any CLOSE, no restart: the text says CLOSE tries again. */
 TEST_CASE(not_back_tries_again_without_a_restart)
 {
-    esc_link_outcome_t o;
+    page_req_outcome_t o;
     uint16_t target = 0u;
 
     up_am_rig();
     link_up();
-    CHECK_EQ(esc_link_open(&g_l, 2u, 1u), ESC_LINK_START_OK);
+    CHECK_EQ(esc_link_open(&g_l, 2u, 1u), PAGE_REQ_START_OK);
     CHECK(link_wait(&o, 500u));
     g.give_refused = true;
-    CHECK_EQ(esc_link_close(&g_l, 2u), ESC_LINK_START_OK);
+    CHECK_EQ(page_req_plain(&g_l.req, LINK_ESC_OP_CLOSE, 2u), PAGE_REQ_START_OK);
     CHECK(link_wait(&o, 100u));
     CHECK_EQ(o.result, LINK_ESC_RESULT_NOT_BACK);
-    CHECK(esc_link_not_back(&g_l, &target));
-    CHECK_EQ(esc_link_phase(&g_l), ESC_LINK_SYNC);
+    CHECK(page_req_not_back(&g_l.req, &target));
+    CHECK_EQ(page_req_phase(&g_l.req), PAGE_REQ_SYNC);
     const int cmds = g_commands;
 
     link_run(900u);
@@ -938,27 +937,27 @@ TEST_CASE(not_back_tries_again_without_a_restart)
     g.give_refused = false;
     link_run(1100u);
     CHECK_EQ(esc_port_state(&g_p), LINK_ESC_FREE);
-    CHECK_EQ(esc_link_phase(&g_l), ESC_LINK_READY);
-    CHECK(!esc_link_outcome(&g_l, &o));
+    CHECK_EQ(page_req_phase(&g_l.req), PAGE_REQ_READY);
+    CHECK(!page_req_outcome(&g_l.req, &o));
 }
 
 /* A copy is its session's: gone when the page has no read, so an ESC with equal
  * bytes brings its own name. */
 TEST_CASE(the_read_copy_goes_with_its_session)
 {
-    esc_link_outcome_t o;
+    page_req_outcome_t o;
     const esc_link_image_t *im = esc_link_image(&g_l);
 
     up_am_rig();
     link_up();
     link_ready(2u);
-    CHECK_EQ(esc_link_read(&g_l, 3u), ESC_LINK_START_OK);
+    CHECK_EQ(page_req_plain(&g_l.req, LINK_ESC_OP_READ, 3u), PAGE_REQ_START_OK);
     CHECK(link_wait(&o, 20000u));
     link_run(100u);
     CHECK(im->gen != 0u);
-    CHECK_EQ(esc_link_leave(&g_l, 4u), ESC_LINK_START_OK);
+    CHECK_EQ(page_req_plain(&g_l.req, LINK_ESC_OP_LEAVE, 4u), PAGE_REQ_START_OK);
     CHECK(link_wait(&o, 5000u));
-    CHECK_EQ(esc_link_close(&g_l, 5u), ESC_LINK_START_OK);
+    CHECK_EQ(page_req_plain(&g_l.req, LINK_ESC_OP_CLOSE, 5u), PAGE_REQ_START_OK);
     CHECK(link_wait(&o, 100u));
     link_run(600u);
     CHECK_EQ(im->gen, 0u);

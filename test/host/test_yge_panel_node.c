@@ -47,7 +47,7 @@ TEST_CASE(the_port_row_lists_node_ports_after_the_local_ports)
     /* The model takes a node port's OPEN, and no other port above 3. */
     static yge_prog_t m;
     yge_prog_init(&m);
-    m.f.rd.phase = YGE_LINK_READY;
+    m.f.rd.phase = PAGE_REQ_READY;
     c.port = (uint8_t)(YGE_PROG_PORT_NODE + 10u);
     CHECK_EQ(yge_prog_connect(&m, &c), YGE_PROG_MSG_RANGE);
     c.port = (uint8_t)(YGE_PROG_PORT_NODE + 5u);

@@ -12,7 +12,12 @@
 #include "link_window.h"
 #include "esc_port_rig.h"
 
-static esc_link_t g_l;
+/* The module, and what a block placed behind it would land on. */
+static struct {
+    esc_link_t l;
+    uint8_t past[256];
+} g_box;
+#define g_l g_box.l
 static int g_drop;          /* exchanges not answered from now on */
 static int g_drop_cmd;      /* commands the page takes and does not answer */
 static int g_exchanges;
@@ -21,16 +26,16 @@ static uint8_t g_corrupt;   /* read-copy blocks come back with a wrong byte */
 static uint16_t g_len_over;  /* LINK_EW_LEN reads this, not 0 */
 static uint32_t g_blocks;    /* bit n: block n of the read copy was read */
 
-static int link_xchg(void *ctx, const esc_link_xfer_t *x, uint16_t *regs)
+static int link_xchg(void *ctx, const page_req_xfer_t *x, uint16_t *regs)
 {
     (void)ctx;
     ++g_exchanges;
     if (!link_window_ok(x->off, x->n)) {
-        return ESC_LINK_NO_ANSWER;
+        return PAGE_REQ_NO_ANSWER;
     }
     if (g_drop > 0) {
         --g_drop;
-        return ESC_LINK_NO_ANSWER;
+        return PAGE_REQ_NO_ANSWER;
     }
     const uint32_t now = esc.now / 1000u;
 
@@ -43,7 +48,7 @@ static int link_xchg(void *ctx, const esc_link_xfer_t *x, uint16_t *regs)
                 ++g_commands;
                 if (g_drop_cmd > 0) {
                     --g_drop_cmd;
-                    return ESC_LINK_NO_ANSWER;
+                    return PAGE_REQ_NO_ANSWER;
                 }
             }
         } else {
@@ -63,7 +68,7 @@ static int link_xchg(void *ctx, const esc_link_xfer_t *x, uint16_t *regs)
             regs[0] ^= 0x0101u;
         }
     }
-    return ESC_LINK_ACK;
+    return PAGE_REQ_ACK;
 }
 
 /* @p ms of the bench, the panel's task every 5ms. */
@@ -76,11 +81,11 @@ static void link_run(uint32_t ms)
 }
 
 /* Until an outcome comes, or @p ms have gone. */
-static bool link_wait(esc_link_outcome_t *o, uint32_t ms)
+static bool link_wait(page_req_outcome_t *o, uint32_t ms)
 {
     for (uint32_t i = 0u; i < ms; i += 5u) {
         link_run(5u);
-        if (esc_link_outcome(&g_l, o)) {
+        if (page_req_outcome(&g_l.req, o)) {
             return true;
         }
     }
@@ -91,7 +96,7 @@ static bool link_wait(esc_link_outcome_t *o, uint32_t ms)
 static void link_up(void)
 {
     esc_link_init(&g_l);
-    esc_link_came_up(&g_l, ESC_LINK_MINOR);
+    esc_link_came_up(&g_l, LINK_MINOR_ESC_WIRE);
     g_drop = 0;
     g_drop_cmd = 0;
     g_len_over = 0u;
@@ -109,13 +114,13 @@ static const esc_link_power_t k_pw = { LINK_ESC_SWITCHED, 7400u, 1000u, 3000u,
 /* OPEN and ENTER through the link, to an ESC that answered. */
 static void link_ready(uint16_t target)
 {
-    esc_link_outcome_t o;
+    page_req_outcome_t o;
 
-    CHECK_EQ(esc_link_open(&g_l, target, 1u), ESC_LINK_START_OK);
+    CHECK_EQ(esc_link_open(&g_l, target, 1u), PAGE_REQ_START_OK);
     CHECK(link_wait(&o, 500u));
-    CHECK_EQ(o.kind, ESC_LINK_OUT_DONE);
-    CHECK_EQ(esc_link_enter(&g_l, &k_pw, 2u), ESC_LINK_START_OK);
+    CHECK_EQ(o.kind, PAGE_REQ_OUT_DONE);
+    CHECK_EQ(esc_link_enter(&g_l, &k_pw, 2u), PAGE_REQ_START_OK);
     CHECK(link_wait(&o, 30000u));
-    CHECK_EQ(o.kind, ESC_LINK_OUT_DONE);
+    CHECK_EQ(o.kind, PAGE_REQ_OUT_DONE);
     CHECK_EQ(o.state, LINK_ESC_READY);
 }

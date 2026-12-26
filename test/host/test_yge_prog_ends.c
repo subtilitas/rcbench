@@ -51,14 +51,14 @@ TEST_CASE(each_way_a_request_ends_has_its_word)
     model_run(30000u);
     /* NO_ANSWER: 10 failed reads over a hold; an error, and the STOP the
      * link sends for it, which does not replace the word. */
-    const uint32_t faults = yge_link_faults(&g_l);
+    const uint32_t faults = page_req_faults(&g_l.req);
 
     CHECK_EQ(yge_prog_read(&g_m), YGE_PROG_MSG_NONE);
     model_run(10u);
     g_drop_status = 10;
     model_run(100u);
     CHECK_EQ(yge_prog_message(&g_m, NULL), YGE_PROG_MSG_NO_ANSWER);
-    CHECK_EQ(yge_link_faults(&g_l), faults + 1u);
+    CHECK_EQ(page_req_faults(&g_l.req), faults + 1u);
     model_run(100u);
     CHECK(flag(LINK_YP_F_STOPPED));
     CHECK_EQ(yge_prog_message(&g_m, NULL), YGE_PROG_MSG_NO_ANSWER);
@@ -73,7 +73,7 @@ TEST_CASE(each_way_a_request_ends_has_its_word)
     CHECK_EQ(yge_prog_connect(&g_m, &k_conn), YGE_PROG_MSG_NONE);
     CHECK(yge_prog_next_cmd(&g_m, &c));
     carry_out(&c);
-    yge_link_stop(&g_l);
+    page_req_stop(&g_l.req);
     model_run(600u);
     CHECK_EQ(yge_prog_message(&g_m, NULL), YGE_PROG_MSG_DROPPED);
     CHECK(!yge_prog_busy(&g_m));
@@ -233,11 +233,11 @@ TEST_CASE(the_link_state_stands_in_for_a_good_word)
     yge_link_lost(&g_l);
     model_run(5u);
     CHECK_EQ(yge_prog_message(&g_m, NULL), YGE_PROG_MSG_NO_LINK);
-    yge_link_came_up(&g_l, YGE_LINK_MINOR);
+    yge_link_came_up(&g_l, LINK_MINOR_YGE);
     model_run(100u);
     CHECK_EQ(yge_prog_message(&g_m, NULL), YGE_PROG_MSG_NONE);
     yge_link_lost(&g_l);
-    yge_link_came_up(&g_l, YGE_LINK_MINOR - 1u);
+    yge_link_came_up(&g_l, LINK_MINOR_YGE - 1u);
     model_run(5u);
     CHECK_EQ(yge_prog_message(&g_m, NULL), YGE_PROG_MSG_NO_PAGE);
 }
@@ -281,7 +281,7 @@ static void cut_by(int by)
 {
     g_errors += by != BY_OFF ? 1u : 0u;
     g_offs += by != BY_ERROR ? 1u : 0u;
-    yge_link_error(&g_l);
+    page_req_error(&g_l.req);
 }
 
 /* An error or an OFF after CONNECT's hold, at each 5ms until the page took the

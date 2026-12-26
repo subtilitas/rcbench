@@ -79,7 +79,7 @@ esc_prog_msg_t esc_prog_free_why(const esc_prog_t *p)
     if (p->out_new != 0u && p->out.kind == (uint8_t)ESC_PROG_CMD_ABORT) {
         return ESC_PROG_MSG_ABORTED;
     }
-    return p->f.rd.phase == ESC_LINK_READY && p->wait_id == 0u
+    return p->f.rd.phase == PAGE_REQ_READY && p->wait_id == 0u
                    && p->flow == ESC_PROG_FLOW_NONE
                ? ESC_PROG_MSG_NONE : ESC_PROG_MSG_BUSY;
 }
@@ -91,7 +91,7 @@ esc_prog_msg_t esc_prog_free_why(const esc_prog_t *p)
  */
 static esc_prog_msg_t common_gate(const esc_prog_t *p)
 {
-    const esc_link_phase_t ph = p->f.rd.phase;
+    const page_req_phase_t ph = p->f.rd.phase;
 
     if (p->f.armed) {
         return ESC_PROG_MSG_ARMED;
@@ -99,10 +99,10 @@ static esc_prog_msg_t common_gate(const esc_prog_t *p)
     if (p->f.stopped) {
         return ESC_PROG_MSG_STOPPED;
     }
-    if (ph == ESC_LINK_DOWN) {
+    if (ph == PAGE_REQ_DOWN) {
         return ESC_PROG_MSG_NO_LINK;
     }
-    if (ph == ESC_LINK_NO_PAGE) {
+    if (ph == PAGE_REQ_NO_PAGE) {
         return ESC_PROG_MSG_NO_PAGE;
     }
     return esc_prog_free_why(p);
@@ -150,7 +150,7 @@ static esc_prog_msg_t mode_gate(const esc_prog_t *p)
  * @param p the model
  * @param o the outcome
  */
-static void connect_goes_on(esc_prog_t *p, const esc_link_outcome_t *o)
+static void connect_goes_on(esc_prog_t *p, const page_req_outcome_t *o)
 {
     /* A stop between two steps ends the flow: no entry starts under it. */
     if (p->f.offs != p->offs) {
@@ -183,7 +183,7 @@ static void connect_goes_on(esc_prog_t *p, const esc_link_outcome_t *o)
  * @param p the model
  * @param o the outcome
  */
-static void ended_well(esc_prog_t *p, const esc_link_outcome_t *o)
+static void ended_well(esc_prog_t *p, const page_req_outcome_t *o)
 {
     switch (p->flow) {
     case ESC_PROG_FLOW_CONNECT:
@@ -264,29 +264,29 @@ static bool say_result(esc_prog_t *p, uint8_t result, uint8_t ses)
  * @param p the model
  * @param o the outcome
  */
-static void take_outcome(esc_prog_t *p, const esc_link_outcome_t *o)
+static void take_outcome(esc_prog_t *p, const page_req_outcome_t *o)
 {
     bool well = false;
 
     switch (o->kind) {
-    case ESC_LINK_OUT_DONE:
+    case PAGE_REQ_OUT_DONE:
         /* CLEAR moves no result: what stands there is what it cleared. */
         well = o->op == (uint8_t)LINK_ESC_OP_CLEAR
                || say_result(p, o->result, o->ses);
         break;
-    case ESC_LINK_OUT_REFUSED:
+    case PAGE_REQ_OUT_REFUSED:
         (void)esc_prog_say(p, ESC_PROG_MSG_REFUSED, o->refusal);
         break;
-    case ESC_LINK_OUT_NACK:
+    case PAGE_REQ_OUT_NACK:
         (void)esc_prog_say(p, ESC_PROG_MSG_NACK, o->nack);
         break;
-    case ESC_LINK_OUT_NO_ANSWER:
+    case PAGE_REQ_OUT_NO_ANSWER:
         (void)esc_prog_say(p, ESC_PROG_MSG_NO_ANSWER, 0u);
         break;
-    case ESC_LINK_OUT_RESTARTED:
+    case PAGE_REQ_OUT_RESTARTED:
         (void)esc_prog_say(p, ESC_PROG_MSG_RESTARTED, 0u);
         break;
-    case ESC_LINK_OUT_DROPPED:
+    case PAGE_REQ_OUT_DROPPED:
         (void)esc_prog_say(p, o->error ? start_cut(p)
                                        : ESC_PROG_MSG_DROPPED, 0u);
         break;
@@ -326,7 +326,7 @@ static void watch_flags(esc_prog_t *p)
     /* The STOP the link sends after a page that stopped answering is that
      * error's own: its word stays. */
     if (rose && p->flow == ESC_PROG_FLOW_NONE && p->wait_id == 0u
-        && rd->phase == ESC_LINK_READY && p->msg != ESC_PROG_MSG_NO_ANSWER) {
+        && rd->phase == PAGE_REQ_READY && p->msg != ESC_PROG_MSG_NO_ANSWER) {
         (void)say_result(p, rd->result, rd->ses);
     }
 }
@@ -356,15 +356,15 @@ void esc_prog_feed(esc_prog_t *p, const esc_prog_feed_t *f)
     if (p->wait_id != 0u) {
         if (f->answer_id == p->wait_id) {
             p->wait_id = 0u;
-            if (f->answer != (uint8_t)ESC_LINK_START_OK) {
+            if (f->answer != (uint8_t)PAGE_REQ_START_OK) {
                 p->flow = ESC_PROG_FLOW_NONE;
-                (void)esc_prog_say(p, f->answer == (uint8_t)ESC_LINK_START_DOWN
+                (void)esc_prog_say(p, f->answer == (uint8_t)PAGE_REQ_START_DOWN
                                  ? ESC_PROG_MSG_NO_LINK
-                             : f->answer == (uint8_t)ESC_LINK_START_NO_PAGE
+                             : f->answer == (uint8_t)PAGE_REQ_START_NO_PAGE
                                  ? ESC_PROG_MSG_NO_PAGE
-                                 : f->answer == (uint8_t)ESC_LINK_START_ERROR
+                                 : f->answer == (uint8_t)PAGE_REQ_START_ERROR
                                       ? start_cut(p)
-                                 : f->answer == (uint8_t)ESC_LINK_START_MOVED
+                                 : f->answer == (uint8_t)PAGE_REQ_START_MOVED
                                       ? ESC_PROG_MSG_MOVED
                                       : ESC_PROG_MSG_BUSY, 0u);
             }
@@ -390,11 +390,11 @@ void esc_prog_feed(esc_prog_t *p, const esc_prog_feed_t *f)
     watch_flags(p);
     /* The link's state stands in for a good word while it is gone, and goes when it
      * is back.  An error that said what ended a flow stays. */
-    if ((f->rd.phase == ESC_LINK_DOWN || f->rd.phase == ESC_LINK_NO_PAGE)
+    if ((f->rd.phase == PAGE_REQ_DOWN || f->rd.phase == PAGE_REQ_NO_PAGE)
         && msg_is_good_word(p->msg)) {
-        (void)esc_prog_say(p, f->rd.phase == ESC_LINK_DOWN ? ESC_PROG_MSG_NO_LINK
+        (void)esc_prog_say(p, f->rd.phase == PAGE_REQ_DOWN ? ESC_PROG_MSG_NO_LINK
                                                            : ESC_PROG_MSG_NO_PAGE, 0u);
-    } else if (f->rd.phase == ESC_LINK_READY
+    } else if (f->rd.phase == PAGE_REQ_READY
                && (p->msg == ESC_PROG_MSG_NO_LINK || p->msg == ESC_PROG_MSG_NO_PAGE)) {
         (void)esc_prog_say(p, ESC_PROG_MSG_NONE, 0u);
     }
@@ -712,10 +712,10 @@ bool esc_prog_idle(const esc_prog_t *p)
     if (p == NULL) {
         return false;
     }
-    if (p->f.rd.phase == ESC_LINK_DOWN || p->f.rd.phase == ESC_LINK_NO_PAGE) {
+    if (p->f.rd.phase == PAGE_REQ_DOWN || p->f.rd.phase == PAGE_REQ_NO_PAGE) {
         return true;
     }
-    return p->f.rd.phase == ESC_LINK_READY && !esc_prog_holds_port(p)
+    return p->f.rd.phase == PAGE_REQ_READY && !esc_prog_holds_port(p)
            && p->wait_id == 0u;
 }
 

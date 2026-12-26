@@ -469,8 +469,8 @@ static void stage_follow(void)
 {
     yge_prog_t *m = &ygp_s.prog;
     const yge_panel_stage_t now = page_stage();
-    const bool link_up = m->f.rd.phase != YGE_LINK_DOWN
-                         && m->f.rd.phase != YGE_LINK_NO_PAGE;
+    const bool link_up = m->f.rd.phase != PAGE_REQ_DOWN
+                         && m->f.rd.phase != PAGE_REQ_NO_PAGE;
 
     if (now != ygp_s.stage_seen || (ygp_s.link_seen && !link_up)) {
         ygp_s.stage_seen = now;

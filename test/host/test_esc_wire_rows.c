@@ -23,7 +23,7 @@ static void read_as(uint8_t fw, uint8_t layout)
     esc_wire_pages.init((gfx_rect_t){ 0, PROG_FULL_Y, UI_PANEL_W,
                                       (int16_t)(UI_BODY_H - PROG_FULL_Y) });
     memset(&f, 0, sizeof(f));
-    f.rd.phase = ESC_LINK_READY;
+    f.rd.phase = PAGE_REQ_READY;
     f.rd.known = true;
     f.rd.held = true;
     f.rd.ours = true;

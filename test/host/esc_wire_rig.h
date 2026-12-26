@@ -28,7 +28,7 @@ static esc_prog_feed_t g_f;
 static uint32_t g_answer_id;
 static uint8_t  g_answer;
 static uint32_t g_outcomes;
-static esc_link_outcome_t g_out;
+static page_req_outcome_t g_out;
 static bool     g_stopped;
 static bool     g_armed;
 static bool     g_hand;     /* g_f is the test's: no bench behind it */
@@ -175,7 +175,7 @@ static void card_serve(void)
 
 static void carry_out(const esc_prog_cmd_t *c)
 {
-    esc_link_start_t a = ESC_LINK_START_ARG;
+    page_req_start_t a = PAGE_REQ_START_ARG;
 
     if (c->kind != (uint8_t)ESC_PROG_CMD_ABORT
         && !esc_prog_gate_claim(&g_gate, c->id)) {
@@ -189,10 +189,10 @@ static void carry_out(const esc_prog_cmd_t *c)
         a = esc_link_enter(&g_l, &c->power, c->id);
         break;
     case ESC_PROG_CMD_POWERED:
-        a = esc_link_powered(&g_l, c->id);
+        a = page_req_plain(&g_l.req, LINK_ESC_OP_DONE, c->id);
         break;
     case ESC_PROG_CMD_READ:
-        a = esc_link_read(&g_l, c->id);
+        a = page_req_plain(&g_l.req, LINK_ESC_OP_READ, c->id);
         break;
     case ESC_PROG_CMD_WRITE:
         a = esc_link_write(&g_l, c->draft, c->len, c->reads, c->read_crc, c->id);
@@ -202,16 +202,16 @@ static void carry_out(const esc_prog_cmd_t *c)
                              c->read_crc, c->id);
         break;
     case ESC_PROG_CMD_LEAVE:
-        a = esc_link_leave(&g_l, c->id);
+        a = page_req_plain(&g_l.req, LINK_ESC_OP_LEAVE, c->id);
         break;
     case ESC_PROG_CMD_CLEAR:
-        a = esc_link_clear(&g_l, c->id);
+        a = page_req_plain(&g_l.req, LINK_ESC_OP_CLEAR, c->id);
         break;
     case ESC_PROG_CMD_CLOSE:
-        a = esc_link_close(&g_l, c->id);
+        a = page_req_plain(&g_l.req, LINK_ESC_OP_CLOSE, c->id);
         break;
     default:
-        esc_link_abort(&g_l);
+        page_req_abort(&g_l.req);
         return;
     }
     g_answer = (uint8_t)a;
@@ -232,9 +232,9 @@ static void bench_run(uint32_t ms)
             carry_out(&c);
         }
         link_run(5u);
-        esc_link_outcome_t o;
+        page_req_outcome_t o;
 
-        if (esc_link_outcome(&g_l, &o)) {
+        if (page_req_outcome(&g_l.req, &o)) {
             g_out = o;
             ++g_outcomes;
         }

@@ -34,17 +34,17 @@ static esc_prog_feed_t g_f;
 static uint32_t g_answer_id;
 static uint8_t g_answer;
 static uint32_t g_outcomes;
-static esc_link_outcome_t g_out;
+static page_req_outcome_t g_out;
 
 static void carry_out(const esc_prog_cmd_t *c)
 {
-    esc_link_start_t a = ESC_LINK_START_ARG;
+    page_req_start_t a = PAGE_REQ_START_ARG;
 
     if (!esc_prog_gate_claim(&g_gate, c->id)) {
         return;
     }
     if (esc_prog_cmd_late(c, 0u, sup.offs)) {
-        g_answer = (uint8_t)ESC_LINK_START_ERROR;
+        g_answer = (uint8_t)PAGE_REQ_START_ERROR;
         g_answer_id = c->id;
         return;
     }
@@ -56,19 +56,19 @@ static void carry_out(const esc_prog_cmd_t *c)
         a = esc_link_enter(&g_l, &c->power, c->id);
         break;
     case ESC_PROG_CMD_READ:
-        a = esc_link_read(&g_l, c->id);
+        a = page_req_plain(&g_l.req, LINK_ESC_OP_READ, c->id);
         break;
     case ESC_PROG_CMD_LEAVE:
-        a = esc_link_leave(&g_l, c->id);
+        a = page_req_plain(&g_l.req, LINK_ESC_OP_LEAVE, c->id);
         break;
     case ESC_PROG_CMD_CLEAR:
-        a = esc_link_clear(&g_l, c->id);
+        a = page_req_plain(&g_l.req, LINK_ESC_OP_CLEAR, c->id);
         break;
     case ESC_PROG_CMD_CLOSE:
-        a = esc_link_close(&g_l, c->id);
+        a = page_req_plain(&g_l.req, LINK_ESC_OP_CLOSE, c->id);
         break;
     default:
-        esc_link_abort(&g_l);
+        page_req_abort(&g_l.req);
         return;
     }
     g_answer = (uint8_t)a;
@@ -78,9 +78,9 @@ static void carry_out(const esc_prog_cmd_t *c)
 /* The feed as the control task publishes it. */
 static void feed_now(void)
 {
-    esc_link_outcome_t o;
+    page_req_outcome_t o;
 
-    if (esc_link_outcome(&g_l, &o)) {
+    if (page_req_outcome(&g_l.req, &o)) {
         g_out = o;
         ++g_outcomes;
     }
@@ -141,7 +141,7 @@ static void cyc_ms(uint32_t n)
                 carry_out(&c);
             }
             if (sup_off_seen()) {
-                esc_link_error(&g_l);
+                page_req_error(&g_l.req);
             }
             (void)esc_link_service(&g_l, now_ms(), link_xchg, NULL);
             feed_now();

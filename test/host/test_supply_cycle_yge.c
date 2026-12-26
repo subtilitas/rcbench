@@ -44,7 +44,7 @@ static void cyc_ms(uint32_t n)
                 carry_out(&c);
             }
             if (sup_off_seen()) {
-                yge_link_error(&g_l);
+                page_req_error(&g_l.req);
             }
             (void)yge_link_service(&g_l, now_ms(), link_xchg, NULL);
             feed_now();

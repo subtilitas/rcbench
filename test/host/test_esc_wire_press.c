@@ -186,7 +186,7 @@ TEST_CASE(every_button_of_a_stage_shows_its_press)
 {
     session_up(up_am_rig);
     connected();
-    esc_link_stop(&g_l);
+    page_req_stop(&g_l.req);
     bench_run(200u);
     CHECK_EQ(esc_wire_panel_stage(), ESC_WIRE_STOPPED);
     button_shows_its_press(esc_wire_panel_action_rect(0));

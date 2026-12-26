@@ -81,7 +81,7 @@ yge_prog_msg_t yge_prog_free_why(const yge_prog_t *p)
     if (p->out_new != 0u && p->out.kind == (uint8_t)YGE_PROG_CMD_ABORT) {
         return YGE_PROG_MSG_ABORTED;
     }
-    return p->f.rd.phase == YGE_LINK_READY && p->wait_id == 0u
+    return p->f.rd.phase == PAGE_REQ_READY && p->wait_id == 0u
                    && p->flow == YGE_PROG_FLOW_NONE
                ? YGE_PROG_MSG_NONE : YGE_PROG_MSG_BUSY;
 }
@@ -93,7 +93,7 @@ yge_prog_msg_t yge_prog_free_why(const yge_prog_t *p)
  */
 static yge_prog_msg_t common_gate(const yge_prog_t *p)
 {
-    const yge_link_phase_t ph = p->f.rd.phase;
+    const page_req_phase_t ph = p->f.rd.phase;
 
     if (p->f.armed) {
         return YGE_PROG_MSG_ARMED;
@@ -101,10 +101,10 @@ static yge_prog_msg_t common_gate(const yge_prog_t *p)
     if (p->f.stopped) {
         return YGE_PROG_MSG_STOPPED;
     }
-    if (ph == YGE_LINK_DOWN) {
+    if (ph == PAGE_REQ_DOWN) {
         return YGE_PROG_MSG_NO_LINK;
     }
-    if (ph == YGE_LINK_NO_PAGE) {
+    if (ph == PAGE_REQ_NO_PAGE) {
         return YGE_PROG_MSG_NO_PAGE;
     }
     return yge_prog_free_why(p);
@@ -152,7 +152,7 @@ static yge_prog_msg_t mode_gate(const yge_prog_t *p)
  * @param p the model
  * @param o the outcome
  */
-static void connect_goes_on(yge_prog_t *p, const yge_link_outcome_t *o)
+static void connect_goes_on(yge_prog_t *p, const page_req_outcome_t *o)
 {
     /* A stop between two steps ends the flow: no entry starts under it. */
     if (p->f.offs != p->offs) {
@@ -185,7 +185,7 @@ static void connect_goes_on(yge_prog_t *p, const yge_link_outcome_t *o)
  * @param p the model
  * @param o the outcome
  */
-static void ended_well(yge_prog_t *p, const yge_link_outcome_t *o)
+static void ended_well(yge_prog_t *p, const page_req_outcome_t *o)
 {
     switch (p->flow) {
     case YGE_PROG_FLOW_CONNECT:
@@ -263,29 +263,29 @@ static bool say_result(yge_prog_t *p, uint8_t result, uint8_t ses)
  * @param p the model
  * @param o the outcome
  */
-static void take_outcome(yge_prog_t *p, const yge_link_outcome_t *o)
+static void take_outcome(yge_prog_t *p, const page_req_outcome_t *o)
 {
     bool well = false;
 
     switch (o->kind) {
-    case YGE_LINK_OUT_DONE:
+    case PAGE_REQ_OUT_DONE:
         /* CLEAR moves no result: what stands there is what it cleared. */
         well = o->op == (uint8_t)LINK_YGE_OP_CLEAR
                || say_result(p, o->result, o->ses);
         break;
-    case YGE_LINK_OUT_REFUSED:
+    case PAGE_REQ_OUT_REFUSED:
         (void)yge_prog_say(p, YGE_PROG_MSG_REFUSED, o->refusal);
         break;
-    case YGE_LINK_OUT_NACK:
+    case PAGE_REQ_OUT_NACK:
         (void)yge_prog_say(p, YGE_PROG_MSG_NACK, o->nack);
         break;
-    case YGE_LINK_OUT_NO_ANSWER:
+    case PAGE_REQ_OUT_NO_ANSWER:
         (void)yge_prog_say(p, YGE_PROG_MSG_NO_ANSWER, 0u);
         break;
-    case YGE_LINK_OUT_RESTARTED:
+    case PAGE_REQ_OUT_RESTARTED:
         (void)yge_prog_say(p, YGE_PROG_MSG_RESTARTED, 0u);
         break;
-    case YGE_LINK_OUT_DROPPED:
+    case PAGE_REQ_OUT_DROPPED:
         (void)yge_prog_say(p, o->error ? start_cut(p)
                                        : YGE_PROG_MSG_DROPPED, 0u);
         break;
@@ -325,7 +325,7 @@ static void watch_flags(yge_prog_t *p)
     /* The STOP the link sends after a page that stopped answering is that
      * error's own: its word stays. */
     if (rose && p->flow == YGE_PROG_FLOW_NONE && p->wait_id == 0u
-        && rd->phase == YGE_LINK_READY && p->msg != YGE_PROG_MSG_NO_ANSWER) {
+        && rd->phase == PAGE_REQ_READY && p->msg != YGE_PROG_MSG_NO_ANSWER) {
         (void)say_result(p, rd->result, rd->ses);
     }
 }
@@ -358,15 +358,15 @@ static void follow_answer(yge_prog_t *p, const yge_prog_feed_t *f)
     }
     if (f->answer_id == p->wait_id) {
         p->wait_id = 0u;
-        if (f->answer != (uint8_t)YGE_LINK_START_OK) {
+        if (f->answer != (uint8_t)PAGE_REQ_START_OK) {
             p->flow = YGE_PROG_FLOW_NONE;
-            (void)yge_prog_say(p, f->answer == (uint8_t)YGE_LINK_START_DOWN
+            (void)yge_prog_say(p, f->answer == (uint8_t)PAGE_REQ_START_DOWN
                                       ? YGE_PROG_MSG_NO_LINK
-                                  : f->answer == (uint8_t)YGE_LINK_START_NO_PAGE
+                                  : f->answer == (uint8_t)PAGE_REQ_START_NO_PAGE
                                       ? YGE_PROG_MSG_NO_PAGE
-                                      : f->answer == (uint8_t)YGE_LINK_START_ERROR
+                                      : f->answer == (uint8_t)PAGE_REQ_START_ERROR
                                       ? start_cut(p)
-                                  : f->answer == (uint8_t)YGE_LINK_START_MOVED
+                                  : f->answer == (uint8_t)PAGE_REQ_START_MOVED
                                       ? YGE_PROG_MSG_MOVED
                                       : YGE_PROG_MSG_BUSY, 0u);
         }
@@ -398,12 +398,12 @@ void yge_prog_feed(yge_prog_t *p, const yge_prog_feed_t *f)
     watch_flags(p);
     /* The link's state stands in for a good word while it is gone, and goes
      * when it is back.  An error that said what ended a flow stays. */
-    if ((f->rd.phase == YGE_LINK_DOWN || f->rd.phase == YGE_LINK_NO_PAGE)
+    if ((f->rd.phase == PAGE_REQ_DOWN || f->rd.phase == PAGE_REQ_NO_PAGE)
         && msg_is_good_word(p->msg)) {
-        (void)yge_prog_say(p, f->rd.phase == YGE_LINK_DOWN
+        (void)yge_prog_say(p, f->rd.phase == PAGE_REQ_DOWN
                                   ? YGE_PROG_MSG_NO_LINK : YGE_PROG_MSG_NO_PAGE,
                            0u);
-    } else if (f->rd.phase == YGE_LINK_READY
+    } else if (f->rd.phase == PAGE_REQ_READY
                && (p->msg == YGE_PROG_MSG_NO_LINK
                    || p->msg == YGE_PROG_MSG_NO_PAGE)) {
         (void)yge_prog_say(p, YGE_PROG_MSG_NONE, 0u);
@@ -763,10 +763,10 @@ bool yge_prog_idle(const yge_prog_t *p)
     if (p == NULL) {
         return false;
     }
-    if (p->f.rd.phase == YGE_LINK_DOWN || p->f.rd.phase == YGE_LINK_NO_PAGE) {
+    if (p->f.rd.phase == PAGE_REQ_DOWN || p->f.rd.phase == PAGE_REQ_NO_PAGE) {
         return true;
     }
-    return p->f.rd.phase == YGE_LINK_READY && !yge_prog_holds_port(p)
+    return p->f.rd.phase == PAGE_REQ_READY && !yge_prog_holds_port(p)
            && p->wait_id == 0u;
 }
 

@@ -74,7 +74,7 @@ static void pending_write_follow(yge_prog_t *p)
         m = YGE_PROG_MSG_STOPPED;
     } else if (p->f.armed) {
         m = YGE_PROG_MSG_ARMED;
-    } else if (p->f.rd.phase != YGE_LINK_READY
+    } else if (p->f.rd.phase != PAGE_REQ_READY
                || p->f.rd.state != (uint8_t)LINK_YGE_READY) {
         m = YGE_PROG_MSG_NOT_READY;
     } else if ((uint32_t)(p->f.now_ms - p->card_ms) >= YGE_PROG_CARD_WAIT_MS) {
@@ -98,7 +98,7 @@ void yge_prog_backup_follow(yge_prog_t *p)
     pending_write_follow(p);
     /* HAVE_READ clears at the page's ENTER and at its free: a new session.
      * A link that is gone says nothing of the session. */
-    if (rd->phase == YGE_LINK_DOWN || rd->phase == YGE_LINK_NO_PAGE
+    if (rd->phase == PAGE_REQ_DOWN || rd->phase == PAGE_REQ_NO_PAGE
         || (rd->known && (!rd->held || (rd->flags & LINK_YP_F_HAVE_READ) == 0u))) {
         if (rd->known) {
             p->backup_state = (uint8_t)YGE_PROG_BACKUP_NONE;

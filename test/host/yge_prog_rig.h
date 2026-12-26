@@ -18,7 +18,7 @@ static yge_prog_feed_t g_f;
 static uint32_t g_answer_id;
 static uint8_t g_answer;
 static uint32_t g_outcomes;
-static yge_link_outcome_t g_out;
+static page_req_outcome_t g_out;
 static bool g_stopped;
 static RIG_MAY_GO_UNUSED bool g_moved; /* the OPEN's port is another one by now */
 static uint32_t g_errors;     /* the panel's errors, counted */
@@ -31,49 +31,49 @@ static RIG_MAY_GO_UNUSED uint32_t g_card_id;
 /* What the control task does with a command (firmware/panel/main/panel_yge.c). */
 static RIG_MAY_GO_UNUSED void carry_out(const yge_prog_cmd_t *c)
 {
-    yge_link_start_t a = YGE_LINK_START_ARG;
+    page_req_start_t a = PAGE_REQ_START_ARG;
 
     if (c->kind != YGE_PROG_CMD_ABORT && !yge_prog_gate_claim(&g_gate, c->id)) {
         return;
     }
     if (!yge_prog_cmd_allowed(c->kind, g_stopped)) {
-        g_answer = (uint8_t)YGE_LINK_START_BUSY;
+        g_answer = (uint8_t)PAGE_REQ_START_BUSY;
         g_answer_id = c->id;
         return;
     }
     if (yge_prog_cmd_late(c, g_errors, g_offs)) {
-        g_answer = (uint8_t)YGE_LINK_START_ERROR;
+        g_answer = (uint8_t)PAGE_REQ_START_ERROR;
         g_answer_id = c->id;
         return;
     }
     switch (c->kind) {
     case YGE_PROG_CMD_OPEN:
-        a = g_moved ? YGE_LINK_START_MOVED
+        a = g_moved ? PAGE_REQ_START_MOVED
                     : yge_link_open(&g_l, c->port, c->id);
         break;
     case YGE_PROG_CMD_ENTER:
         a = yge_link_enter(&g_l, &c->power, c->id);
         break;
     case YGE_PROG_CMD_HAND_DONE:
-        a = yge_link_hand_done(&g_l, c->id);
+        a = page_req_plain(&g_l.req, LINK_YGE_OP_HAND_DONE, c->id);
         break;
     case YGE_PROG_CMD_READ:
-        a = yge_link_read(&g_l, c->id);
+        a = page_req_plain(&g_l.req, LINK_YGE_OP_READ, c->id);
         break;
     case YGE_PROG_CMD_WRITE:
         a = yge_link_write(&g_l, c->draft, c->n, c->reads, c->read_crc, c->id);
         break;
     case YGE_PROG_CMD_LEAVE:
-        a = yge_link_leave(&g_l, c->id);
+        a = page_req_plain(&g_l.req, LINK_YGE_OP_LEAVE, c->id);
         break;
     case YGE_PROG_CMD_CLEAR:
-        a = yge_link_clear(&g_l, c->id);
+        a = page_req_plain(&g_l.req, LINK_YGE_OP_CLEAR, c->id);
         break;
     case YGE_PROG_CMD_CLOSE:
-        a = yge_link_close(&g_l, c->id);
+        a = page_req_plain(&g_l.req, LINK_YGE_OP_CLOSE, c->id);
         break;
     default:
-        yge_link_abort(&g_l);
+        page_req_abort(&g_l.req);
         return;
     }
     g_answer = (uint8_t)a;
@@ -83,9 +83,9 @@ static RIG_MAY_GO_UNUSED void carry_out(const yge_prog_cmd_t *c)
 /* The feed as the control task publishes it. */
 static RIG_MAY_GO_UNUSED void feed_now(void)
 {
-    yge_link_outcome_t o;
+    page_req_outcome_t o;
 
-    if (yge_link_outcome(&g_l, &o)) {
+    if (page_req_outcome(&g_l.req, &o)) {
         g_out = o;
         ++g_outcomes;
     }

@@ -1678,6 +1678,15 @@ void esc_commands(void);
 /** @brief One pass of the ESC_WIRE page's module; control task, every pass.
  *  @param link_up whether the IOmcu answers */
 void esc_pass(bool link_up);
+/**
+ * @brief One exchange with the bench's IOmcu for the modules of the ESC_WIRE
+ *        and the YGE_PROG page, as page_req_xchg_fn; control task.
+ * @param ctx  Unused.
+ * @param x    The exchange.
+ * @param regs Receives a read's registers.
+ * @return PAGE_REQ_ACK, a NACK's reason, or PAGE_REQ_NO_ANSWER.
+ */
+int esc_page_xchg(void *ctx, const page_req_xfer_t *x, uint16_t *regs);
 /** @brief Whether the ESC_WIRE page holds a pin.
  *  @return true while it does */
 bool esc_taken(void);

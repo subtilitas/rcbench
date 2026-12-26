@@ -107,7 +107,7 @@ TEST_CASE(abort_gives_up_a_write_that_waits_for_the_card)
 TEST_CASE(a_stop_under_a_write_that_waits_ends_it_and_the_late_answer_does_nothing)
 {
     hold_with_slow_card();
-    esc_link_stop(&g_l);
+    page_req_stop(&g_l.req);
     bench_run(300u);
     CHECK_EQ(esc_wire_panel_stage(), ESC_WIRE_STOPPED);
     CHECK_EQ(ewp_s.w_step, EWP_W_NONE);
@@ -168,7 +168,7 @@ TEST_CASE(a_late_card_answer_acts_on_nothing_of_a_new_session)
     static esc_card_req_t r;
 
     CHECK(esc_wire_panel_card_take(&r));
-    esc_link_stop(&g_l);
+    page_req_stop(&g_l.req);
     bench_run(300u);
     ew_tap(esc_wire_panel_action_rect(1));
     bench_run(500u);
@@ -387,7 +387,7 @@ TEST_CASE(a_page_of_ff_only_is_no_backup_without_the_flag)
     session_up(up_am_rig);
     g_hand = true;
     memset(&g_f, 0, sizeof(g_f));
-    g_f.rd.phase = ESC_LINK_READY;
+    g_f.rd.phase = PAGE_REQ_READY;
     g_f.rd.known = true;
     g_f.rd.held = true;
     g_f.rd.ours = true;
@@ -410,7 +410,7 @@ static void e32_with_music(const char *music)
     session_up(up_am_rig);
     g_hand = true;
     memset(&g_f, 0, sizeof(g_f));
-    g_f.rd.phase = ESC_LINK_READY;
+    g_f.rd.phase = PAGE_REQ_READY;
     g_f.rd.known = true;
     g_f.rd.held = true;
     g_f.rd.ours = true;

@@ -16,20 +16,20 @@ static uint8_t g_page[ESC_LINK_PAGE_MAX];
 
 TEST_CASE(the_read_copy_arrives_and_is_checked)
 {
-    esc_link_outcome_t o;
+    page_req_outcome_t o;
     const esc_link_image_t *im = esc_link_image(&g_l);
 
     up_am_rig();
     link_up();
     CHECK_EQ(im->gen, 0u);
     link_ready(2u);
-    CHECK_EQ(esc_link_read(&g_l, 5u), ESC_LINK_START_OK);
+    CHECK_EQ(page_req_plain(&g_l.req, LINK_ESC_OP_READ, 5u), PAGE_REQ_START_OK);
     CHECK(link_wait(&o, 20000u));
-    CHECK_EQ(o.kind, ESC_LINK_OUT_DONE);
+    CHECK_EQ(o.kind, PAGE_REQ_OUT_DONE);
     CHECK_EQ(o.op, LINK_ESC_OP_READ);
     CHECK_EQ(o.result, LINK_ESC_RESULT_DONE);
     link_run(100u);
-    CHECK_EQ(esc_link_phase(&g_l), ESC_LINK_READY);
+    CHECK_EQ(page_req_phase(&g_l.req), PAGE_REQ_READY);
     CHECK(im->gen != 0u);
     CHECK_EQ(im->len, EW_MAP_LEN_AM);
     CHECK_EQ(im->reads, reg(LINK_EW_READS));
@@ -44,7 +44,7 @@ TEST_CASE(the_read_copy_arrives_and_is_checked)
 
 TEST_CASE(a_read_copy_with_a_wrong_byte_is_fetched_again_and_given_up)
 {
-    esc_link_outcome_t o;
+    page_req_outcome_t o;
     const esc_link_image_t *im = esc_link_image(&g_l);
 
     up_am_rig();
@@ -52,26 +52,26 @@ TEST_CASE(a_read_copy_with_a_wrong_byte_is_fetched_again_and_given_up)
     g_corrupt = 1u;
     link_ready(2u);
     if (im->gen == 0u) {
-        CHECK_EQ(esc_link_read(&g_l, 5u), ESC_LINK_START_OK);
+        CHECK_EQ(page_req_plain(&g_l.req, LINK_ESC_OP_READ, 5u), PAGE_REQ_START_OK);
         CHECK(link_wait(&o, 20000u));
     }
     link_run(500u);
     CHECK_EQ(im->gen, 0u);
     /* Given up: requests go, and nothing spins on it. */
-    CHECK_EQ(esc_link_phase(&g_l), ESC_LINK_READY);
+    CHECK_EQ(page_req_phase(&g_l.req), PAGE_REQ_READY);
     const int before = g_exchanges;
 
     link_run(1000u);
     CHECK_EQ(g_exchanges - before, 10);
     /* A new read copy is another try. */
     g_corrupt = 0u;
-    CHECK_EQ(esc_link_read(&g_l, 6u), ESC_LINK_START_OK);
+    CHECK_EQ(page_req_plain(&g_l.req, LINK_ESC_OP_READ, 6u), PAGE_REQ_START_OK);
     CHECK(link_wait(&o, 20000u));
     link_run(100u);
     memcpy(g_page, esc.am, EW_MAP_LEN_AM);
     g_page[0x18] = 48u;
     CHECK_EQ(esc_link_write(&g_l, g_page, EW_MAP_LEN_AM, reg(LINK_EW_READS),
-                            reg(LINK_EW_READ_CRC), 7u), ESC_LINK_START_OK);
+                            reg(LINK_EW_READ_CRC), 7u), PAGE_REQ_START_OK);
     CHECK(link_wait(&o, 20000u));
     link_run(100u);
     CHECK(im->gen != 0u);
@@ -80,27 +80,27 @@ TEST_CASE(a_read_copy_with_a_wrong_byte_is_fetched_again_and_given_up)
 
 TEST_CASE(a_write_goes_with_its_blocks_and_its_key)
 {
-    esc_link_outcome_t o;
+    page_req_outcome_t o;
     const esc_link_image_t *im = esc_link_image(&g_l);
 
     up_am_rig();
     link_up();
     link_ready(2u);
-    CHECK_EQ(esc_link_read(&g_l, 5u), ESC_LINK_START_OK);
+    CHECK_EQ(page_req_plain(&g_l.req, LINK_ESC_OP_READ, 5u), PAGE_REQ_START_OK);
     CHECK(link_wait(&o, 20000u));
     link_run(100u);
     memcpy(g_page, im->page, im->len);
     g_page[0x18] = 48u;
     CHECK_EQ(esc_link_write(&g_l, g_page, 0u, im->reads, im->read_crc, 6u),
-             ESC_LINK_START_ARG);
+             PAGE_REQ_START_ARG);
     CHECK_EQ(esc_link_write(&g_l, g_page, ESC_LINK_PAGE_MAX + 1u, im->reads,
-                            im->read_crc, 6u), ESC_LINK_START_ARG);
+                            im->read_crc, 6u), PAGE_REQ_START_ARG);
     CHECK_EQ(esc_link_write(&g_l, g_page, im->len, im->reads, im->read_crc, 6u),
-             ESC_LINK_START_OK);
-    CHECK_EQ(esc_link_phase(&g_l), ESC_LINK_SENDING);
-    CHECK_EQ(esc_link_read(&g_l, 7u), ESC_LINK_START_BUSY);
+             PAGE_REQ_START_OK);
+    CHECK_EQ(page_req_phase(&g_l.req), PAGE_REQ_SENDING);
+    CHECK_EQ(page_req_plain(&g_l.req, LINK_ESC_OP_READ, 7u), PAGE_REQ_START_BUSY);
     CHECK(link_wait(&o, 20000u));
-    CHECK_EQ(o.kind, ESC_LINK_OUT_DONE);
+    CHECK_EQ(o.kind, PAGE_REQ_OUT_DONE);
     CHECK_EQ(o.op, LINK_ESC_OP_WRITE);
     CHECK_EQ(o.result, LINK_ESC_RESULT_DONE);
     CHECK_EQ(esc.am[0x18], 48u);
@@ -115,32 +115,32 @@ TEST_CASE(a_write_goes_with_its_blocks_and_its_key)
     /* A draft of the copy before it is refused by the page. */
     g_page[0x18] = 24u;
     CHECK_EQ(esc_link_write(&g_l, g_page, im->len, stale_reads, stale_crc, 8u),
-             ESC_LINK_START_OK);
+             PAGE_REQ_START_OK);
     CHECK(link_wait(&o, 500u));
-    CHECK_EQ(o.kind, ESC_LINK_OUT_REFUSED);
+    CHECK_EQ(o.kind, PAGE_REQ_OUT_REFUSED);
     CHECK_EQ(o.refusal, LINK_ESC_REF_STALE);
     CHECK_EQ(esc.programs, 1);
 }
 
 TEST_CASE(by_hand_waits_for_its_power)
 {
-    esc_link_outcome_t o;
+    page_req_outcome_t o;
     const esc_link_power_t hand = { LINK_ESC_BY_HAND, 0u, 0u, 500u, 0u };
 
     up_am_rig();
     link_up();
-    CHECK_EQ(esc_link_open(&g_l, 2u, 1u), ESC_LINK_START_OK);
+    CHECK_EQ(esc_link_open(&g_l, 2u, 1u), PAGE_REQ_START_OK);
     CHECK(link_wait(&o, 500u));
-    CHECK_EQ(esc_link_enter(&g_l, &hand, 2u), ESC_LINK_START_OK);
+    CHECK_EQ(esc_link_enter(&g_l, &hand, 2u), PAGE_REQ_START_OK);
     CHECK(link_wait(&o, 500u));
-    CHECK_EQ(o.kind, ESC_LINK_OUT_DONE);
+    CHECK_EQ(o.kind, PAGE_REQ_OUT_DONE);
     CHECK_EQ(o.state, LINK_ESC_HAND_WAIT);
     CHECK_EQ(g.ons, 0);
-    CHECK_EQ(esc_link_powered(&g_l, 3u), ESC_LINK_START_OK);
+    CHECK_EQ(page_req_plain(&g_l.req, LINK_ESC_OP_DONE, 3u), PAGE_REQ_START_OK);
     CHECK(link_wait(&o, 20000u));
     CHECK_EQ(o.state, LINK_ESC_READY);
     /* A leave. */
-    CHECK_EQ(esc_link_leave(&g_l, 4u), ESC_LINK_START_OK);
+    CHECK_EQ(page_req_plain(&g_l.req, LINK_ESC_OP_LEAVE, 4u), PAGE_REQ_START_OK);
     CHECK(link_wait(&o, 5000u));
     CHECK_EQ(o.op, LINK_ESC_OP_LEAVE);
     CHECK_EQ(o.result, LINK_ESC_RESULT_DONE);
@@ -148,7 +148,7 @@ TEST_CASE(by_hand_waits_for_its_power)
 
 TEST_CASE(a_restore_carries_the_backups_identity)
 {
-    esc_link_outcome_t o;
+    page_req_outcome_t o;
     uint8_t identity[LINK_ED_BLOCK_BYTES];
     uint8_t keep[EW_MAP_LEN_AM];
     const esc_link_image_t *im = esc_link_image(&g_l);
@@ -159,7 +159,7 @@ TEST_CASE(a_restore_carries_the_backups_identity)
     link_up();
     link_ready(2u);
     CHECK(flag(LINK_EW_F_ERASED));
-    CHECK_EQ(esc_link_read(&g_l, 5u), ESC_LINK_START_OK);
+    CHECK_EQ(page_req_plain(&g_l.req, LINK_ESC_OP_READ, 5u), PAGE_REQ_START_OK);
     CHECK(link_wait(&o, 20000u));
     link_run(100u);
     /* The identity the page reports; a backup of another ESC is refused. */
@@ -172,15 +172,15 @@ TEST_CASE(a_restore_carries_the_backups_identity)
     memcpy(&identity[4], im->name, sizeof(identity) - 4u);
     identity[0] ^= 0x01u;
     CHECK_EQ(esc_link_restore(&g_l, keep, sizeof(keep), identity, im->reads,
-                              im->read_crc, 6u), ESC_LINK_START_OK);
+                              im->read_crc, 6u), PAGE_REQ_START_OK);
     CHECK(link_wait(&o, 20000u));
-    CHECK_EQ(o.kind, ESC_LINK_OUT_REFUSED);
+    CHECK_EQ(o.kind, PAGE_REQ_OUT_REFUSED);
     CHECK_EQ(esc.programs, 0);
     identity[0] ^= 0x01u;
     CHECK_EQ(esc_link_restore(&g_l, keep, sizeof(keep), identity, im->reads,
-                              im->read_crc, 7u), ESC_LINK_START_OK);
+                              im->read_crc, 7u), PAGE_REQ_START_OK);
     CHECK(link_wait(&o, 20000u));
-    CHECK_EQ(o.kind, ESC_LINK_OUT_DONE);
+    CHECK_EQ(o.kind, PAGE_REQ_OUT_DONE);
     CHECK_EQ(o.op, LINK_ESC_OP_RESTORE);
     CHECK_EQ(o.result, LINK_ESC_RESULT_DONE);
     CHECK_EQ(esc.am[0], 0x01u);
@@ -192,17 +192,17 @@ TEST_CASE(a_restore_carries_the_backups_identity)
 
 /* One exchange of @p l by hand: asked, made on the rig, its answer given.
  * Returns the exchange. */
-static esc_link_xfer_t step(esc_link_t *l)
+static page_req_xfer_t step(esc_link_t *l)
 {
-    esc_link_xfer_t x;
+    page_req_xfer_t x;
 
     memset(&x, 0, sizeof(x));
     run_ms(5u);
-    if (esc_link_next(l, esc.now / 1000u, &x)) {
+    if (page_req_next(&l->req, esc.now / 1000u, &x)) {
         static uint16_t regs[LINK_MAX_REGS];
         const int r = link_xchg(NULL, &x, regs);
 
-        esc_link_done(l, r, (!x.write && r == ESC_LINK_ACK) ? regs : NULL);
+        esc_link_done(l, r, (!x.write && r == PAGE_REQ_ACK) ? regs : NULL);
     }
     return x;
 }
@@ -212,7 +212,7 @@ static esc_link_xfer_t step(esc_link_t *l)
  * is next. */
 static void fetch_to_music_third(void)
 {
-    esc_link_outcome_t o;
+    page_req_outcome_t o;
 
     up_am_rig();
     link_up();
@@ -221,15 +221,15 @@ static void fetch_to_music_third(void)
         g_p.ses.music[i] = (char)('a' + (char)(i % 26u));
     }
     g_p.ses.music[sizeof(g_p.ses.music) - 1u] = '\0';
-    CHECK_EQ(esc_link_read(&g_l, 5u), ESC_LINK_START_OK);
+    CHECK_EQ(page_req_plain(&g_l.req, LINK_ESC_OP_READ, 5u), PAGE_REQ_START_OK);
     CHECK(link_wait(&o, 20000u));
-    for (int i = 0; i < 400 && !(g_l.fetching && g_l.fetch_at == MUSIC_THIRD
-                                 && g_l.block_set); ++i) {
+    for (int i = 0; i < 400 && !(g_l.req.fetching && g_l.req.fetch_at == MUSIC_THIRD
+                                 && g_l.req.block_set); ++i) {
         (void)step(&g_l);
     }
-    CHECK(g_l.fetching);
-    CHECK_EQ(g_l.fetch_at, MUSIC_THIRD);
-    CHECK(g_l.block_set);
+    CHECK(g_l.req.fetching);
+    CHECK_EQ(g_l.req.fetch_at, MUSIC_THIRD);
+    CHECK(g_l.req.block_set);
 }
 
 /* The block count is the LEN the fetch started with, not the LEN of the status
@@ -241,14 +241,14 @@ TEST_CASE(a_fetch_counts_its_blocks_by_the_len_it_started_with)
     const esc_link_image_t *im = esc_link_image(&g_l);
 
     fetch_to_music_third();
-    g_l.status[LINK_EW_LEN] = 10u;          /* one block */
+    g_l.req.status[LINK_EW_LEN] = 10u;          /* one block */
     g_blocks = 0u;
-    for (int i = 0; i < 20 && g_l.fetching; ++i) {
-        const esc_link_xfer_t x = step(&g_l);
+    for (int i = 0; i < 20 && g_l.req.fetching; ++i) {
+        const page_req_xfer_t x = step(&g_l);
 
         CHECK(x.page == LINK_PAGE_ESC_DATA || x.write);
     }
-    CHECK(!g_l.fetching);
+    CHECK(!g_l.req.fetching);
     CHECK((g_blocks & (1ul << (LINK_ED_MUSIC + 3u))) != 0u);
     CHECK(im->gen != 0u);
     CHECK_EQ(im->len, EW_MAP_LEN_AM);
@@ -263,7 +263,7 @@ static struct {
 } s_w;
 
 /* A block number from LINK_ED_BACKUP on copies nothing into the copy, however
- * the count came to it: with a fetch_len of one block, fetch_at's block is
+ * the count came to it: with a fetch of one block, fetch_at's block is
  * NAME + 7, LINK_ED_BACKUP.  The bytes behind the copy stay as they were. */
 TEST_CASE(a_block_past_music_lands_nowhere)
 {
@@ -273,9 +273,9 @@ TEST_CASE(a_block_past_music_lands_nowhere)
     fetch_to_music_third();
     memcpy(&s_w.l, &g_l, sizeof(g_l));
     memset(s_w.past, 0xA5, sizeof(s_w.past));
-    s_w.l.fetch_len = 10u;                  /* one block */
+    s_w.l.req.fetch.amount = 10u;                  /* one block */
     memcpy(tail, (const uint8_t *)&s_w + behind, sizeof(s_w) - behind);
-    const esc_link_xfer_t x = step(&s_w.l);
+    const page_req_xfer_t x = step(&s_w.l);
 
     CHECK_EQ(x.page, LINK_PAGE_ESC_DATA);
     CHECK(!x.write);

@@ -80,7 +80,7 @@ static void fed(uint8_t fw, uint8_t layout, uint16_t flags, uint8_t why, uint8_t
 {
     session_up(up_am_rig);
     memset(&g_f, 0, sizeof(g_f));
-    g_f.rd.phase = ESC_LINK_READY;
+    g_f.rd.phase = PAGE_REQ_READY;
     g_f.rd.known = true;
     g_f.rd.held = true;
     g_f.rd.ours = true;

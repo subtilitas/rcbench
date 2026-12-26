@@ -770,8 +770,8 @@ void esc_wire_panel_feed(const esc_prog_feed_t *f)
     /* A stop, a supply or a link gone: what was open answers to a stage that is over.
      * A link that falls does so on any stage. */
     const ewp_stage_t now = page_stage();
-    const bool link_up = m->f.rd.phase != ESC_LINK_DOWN
-                         && m->f.rd.phase != ESC_LINK_NO_PAGE;
+    const bool link_up = m->f.rd.phase != PAGE_REQ_DOWN
+                         && m->f.rd.phase != PAGE_REQ_NO_PAGE;
 
     if (now != ewp_s.stage_seen || (ewp_s.link_seen && !link_up)) {
         const bool arrived = now != ewp_s.stage_seen;

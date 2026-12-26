@@ -25,7 +25,7 @@ TEST_CASE(a_stop_parks_the_line_and_leaves_clear_and_pin_back)
 {
     session_up();
     connected();
-    yge_link_stop(&g_l);
+    page_req_stop(&g_l.req);
     settle();
     CHECK_EQ(yge_panel_stage(), YGE_PANEL_STOPPED);
     CHECK_ALL_OFF();
@@ -49,7 +49,7 @@ TEST_CASE(the_panels_stop_leaves_pin_back_only)
     session_up();
     connected();
     g_stopped = true;
-    yge_link_stop(&g_l);
+    page_req_stop(&g_l.req);
     settle();
     CHECK_EQ(yge_panel_stage(), YGE_PANEL_STOPPED);
     /* CLEAR STOP is the page's: under the panel's stop it is not offered. */

@@ -108,7 +108,7 @@ TEST_CASE(every_refusal_of_a_connect_sends_nothing)
     model_run(5u);
     CHECK_EQ(yge_prog_connect(&g_m, &k_conn), YGE_PROG_MSG_NO_LINK);
     CHECK(yge_prog_idle(&g_m));
-    yge_link_came_up(&g_l, YGE_LINK_MINOR - 1u);
+    yge_link_came_up(&g_l, LINK_MINOR_YGE - 1u);
     model_run(5u);
     CHECK_EQ(yge_prog_connect(&g_m, &k_conn), YGE_PROG_MSG_NO_PAGE);
     CHECK_EQ(g_commands, 0);
@@ -523,7 +523,7 @@ TEST_CASE(an_abort_and_an_error_say_what_ended_it)
     g.v.off = true;
     model_run(300u);
     CHECK_EQ(yge_prog_message(&g_m, NULL), YGE_PROG_MSG_SUPPLY);
-    CHECK_EQ(yge_link_faults(&g_l), 1u);
+    CHECK_EQ(page_req_faults(&g_l.req), 1u);
     CHECK(yge_prog_holds_port(&g_m));
     CHECK_ALL_OFF();
 }

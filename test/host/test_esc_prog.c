@@ -18,7 +18,7 @@ static esc_prog_feed_t g_f;
 static uint32_t g_answer_id;
 static uint8_t g_answer;
 static uint32_t g_outcomes;
-static esc_link_outcome_t g_out;
+static page_req_outcome_t g_out;
 static bool g_stopped;
 static bool g_moved;           /* the OPEN's port is another one by now */
 static uint32_t g_errors;     /* the panel's errors, counted */
@@ -28,29 +28,29 @@ static char g_text[EW_FILE_MAX];
 
 static void carry_out(const esc_prog_cmd_t *c)
 {
-    esc_link_start_t a = ESC_LINK_START_ARG;
+    page_req_start_t a = PAGE_REQ_START_ARG;
 
     if (!esc_prog_gate_claim(&g_gate, c->id)) {
         return;
     }
     if (esc_prog_cmd_late(c, g_errors, g_offs)) {
-        g_answer = (uint8_t)ESC_LINK_START_ERROR;
+        g_answer = (uint8_t)PAGE_REQ_START_ERROR;
         g_answer_id = c->id;
         return;
     }
     switch (c->kind) {
     case ESC_PROG_CMD_OPEN:
-        a = g_moved ? ESC_LINK_START_MOVED
+        a = g_moved ? PAGE_REQ_START_MOVED
                     : esc_link_open(&g_l, c->target, c->id);
         break;
     case ESC_PROG_CMD_ENTER:
         a = esc_link_enter(&g_l, &c->power, c->id);
         break;
     case ESC_PROG_CMD_POWERED:
-        a = esc_link_powered(&g_l, c->id);
+        a = page_req_plain(&g_l.req, LINK_ESC_OP_DONE, c->id);
         break;
     case ESC_PROG_CMD_READ:
-        a = esc_link_read(&g_l, c->id);
+        a = page_req_plain(&g_l.req, LINK_ESC_OP_READ, c->id);
         break;
     case ESC_PROG_CMD_WRITE:
         a = esc_link_write(&g_l, c->draft, c->len, c->reads, c->read_crc, c->id);
@@ -60,16 +60,16 @@ static void carry_out(const esc_prog_cmd_t *c)
                              c->read_crc, c->id);
         break;
     case ESC_PROG_CMD_LEAVE:
-        a = esc_link_leave(&g_l, c->id);
+        a = page_req_plain(&g_l.req, LINK_ESC_OP_LEAVE, c->id);
         break;
     case ESC_PROG_CMD_CLEAR:
-        a = esc_link_clear(&g_l, c->id);
+        a = page_req_plain(&g_l.req, LINK_ESC_OP_CLEAR, c->id);
         break;
     case ESC_PROG_CMD_CLOSE:
-        a = esc_link_close(&g_l, c->id);
+        a = page_req_plain(&g_l.req, LINK_ESC_OP_CLOSE, c->id);
         break;
     default:
-        esc_link_abort(&g_l);
+        page_req_abort(&g_l.req);
         return;
     }
     g_answer = (uint8_t)a;
@@ -86,9 +86,9 @@ static void model_run(uint32_t ms)
             carry_out(&c);
         }
         link_run(5u);
-        esc_link_outcome_t o;
+        page_req_outcome_t o;
 
-        if (esc_link_outcome(&g_l, &o)) {
+        if (page_req_outcome(&g_l.req, &o)) {
             g_out = o;
             ++g_outcomes;
         }
@@ -196,7 +196,7 @@ TEST_CASE(what_a_connect_refuses_with_nothing_sent)
     esc_link_lost(&g_l);
     model_run(5u);
     CHECK_EQ(esc_prog_connect(&g_m, &c), ESC_PROG_MSG_NO_LINK);
-    esc_link_came_up(&g_l, ESC_LINK_MINOR - 1u);
+    esc_link_came_up(&g_l, LINK_MINOR_ESC_WIRE - 1u);
     model_run(5u);
     CHECK_EQ(esc_prog_connect(&g_m, &c), ESC_PROG_MSG_NO_PAGE);
     /* NULLs. */
@@ -245,7 +245,7 @@ TEST_CASE(a_failure_on_the_way_says_what_failed)
     CHECK_EQ(esc_prog_connect(&g_m, &k_conn), ESC_PROG_MSG_NONE);
     model_run(30000u);
     CHECK_EQ(esc_prog_message(&g_m, NULL), ESC_PROG_MSG_SUPPLY);
-    CHECK_EQ(esc_link_faults(&g_l), 1u);
+    CHECK_EQ(page_req_faults(&g_l.req), 1u);
     g.refuse_on = false;
     /* CLEAR moves no result, and comes back well. */
     CHECK_EQ(esc_prog_clear(&g_m), ESC_PROG_MSG_NONE);
@@ -456,7 +456,7 @@ TEST_CASE(a_stop_or_lost_link_ends_a_flow)
     CHECK_EQ(esc_prog_connect(&g_m, &k_conn), ESC_PROG_MSG_NONE);
     model_run(300u);
     /* The stop key: the link's own, as the control task has it. */
-    esc_link_stop(&g_l);
+    page_req_stop(&g_l.req);
     model_run(20000u);
     CHECK_EQ(esc_prog_message(&g_m, NULL), ESC_PROG_MSG_CUT);
     CHECK(flag(LINK_EW_F_STOPPED));
@@ -471,7 +471,7 @@ TEST_CASE(a_stop_or_lost_link_ends_a_flow)
     model_run(10u);
     CHECK_EQ(esc_prog_message(&g_m, NULL), ESC_PROG_MSG_NO_ANSWER);
     /* ABORT goes past whatever waits. */
-    esc_link_came_up(&g_l, ESC_LINK_MINOR);
+    esc_link_came_up(&g_l, LINK_MINOR_ESC_WIRE);
     model_run(20u);
     esc_prog_abort(&g_m);
     model_run(20u);
@@ -497,9 +497,9 @@ TEST_CASE(a_command_the_task_never_took_is_given_up)
     CHECK_EQ(esc_prog_connect(&g_m, &k_conn), ESC_PROG_MSG_NONE);
     CHECK(esc_prog_next_cmd(&g_m, &c));
     g_answer_id = c.id;
-    g_answer = ESC_LINK_START_BUSY;
+    g_answer = PAGE_REQ_START_BUSY;
     g_f.answer_id = c.id;
-    g_f.answer = ESC_LINK_START_BUSY;
+    g_f.answer = PAGE_REQ_START_BUSY;
     esc_prog_feed(&g_m, &g_f);
     CHECK_EQ(esc_prog_message(&g_m, NULL), ESC_PROG_MSG_BUSY);
     CHECK(!esc_prog_holds_port(&g_m));
@@ -534,7 +534,7 @@ TEST_CASE(no_backup_is_taken_before_this_sessions_read)
 
     esc_prog_init(&m);
     memset(&f, 0, sizeof(f));
-    f.rd.phase = ESC_LINK_READY;
+    f.rd.phase = PAGE_REQ_READY;
     f.rd.known = true;
     f.rd.held = true;
     f.rd.fw = EW_FW_AM;
@@ -569,7 +569,7 @@ TEST_CASE(a_new_session_on_a_held_pin_settles_its_own_backup)
 
     esc_prog_init(&m);
     memset(&f, 0, sizeof(f));
-    f.rd.phase = ESC_LINK_READY;
+    f.rd.phase = PAGE_REQ_READY;
     f.rd.known = true;
     f.rd.held = true;
     f.rd.fw = EW_FW_AM;
@@ -677,19 +677,19 @@ TEST_CASE(the_screenshot_waits_for_the_page)
     CHECK(!esc_prog_idle(NULL));
     memset(&f, 0, sizeof(f));
     /* No link, or an IOmcu with no page: none to wait for. */
-    f.rd.phase = ESC_LINK_NO_PAGE;
+    f.rd.phase = PAGE_REQ_NO_PAGE;
     esc_wire_panel_feed(&f);
     shot_facts_read(&b, &s);
     CHECK(s.port_free);
     CHECK(s.no_session);
     /* Not read yet. */
-    f.rd.phase = ESC_LINK_SYNC;
+    f.rd.phase = PAGE_REQ_SYNC;
     esc_wire_panel_feed(&f);
     shot_facts_read(&b, &s);
     CHECK(!s.port_free);
     CHECK(!s.no_session);
     /* Known free. */
-    f.rd.phase = ESC_LINK_READY;
+    f.rd.phase = PAGE_REQ_READY;
     f.rd.known = true;
     esc_wire_panel_feed(&f);
     shot_facts_read(&b, &s);
@@ -711,7 +711,7 @@ static void cut_by(int by)
 {
     g_errors += by != BY_OFF ? 1u : 0u;
     g_offs += by != BY_ERROR ? 1u : 0u;
-    esc_link_error(&g_l);
+    page_req_error(&g_l.req);
 }
 
 /* An error or an OFF after CONNECT's hold, at each 5ms until the page took the
@@ -787,10 +787,10 @@ TEST_CASE(a_page_gone_silent_keeps_its_word_over_the_links_own_stop)
     CHECK_EQ(esc_prog_read(&g_m), ESC_PROG_MSG_NONE);
     model_run(10u);
     CHECK_EQ(esc_port_state(&g_p), LINK_ESC_RUN);
-    g_drop = (int)ESC_LINK_STATUS_FAILS;
+    g_drop = (int)PAGE_REQ_STATUS_FAILS;
     model_run(100u);
     CHECK_EQ(esc_prog_message(&g_m, NULL), ESC_PROG_MSG_NO_ANSWER);
-    CHECK_EQ(esc_link_faults(&g_l), 1u);
+    CHECK_EQ(page_req_faults(&g_l.req), 1u);
     model_run(1000u);
     CHECK(flag(LINK_EW_F_STOPPED));
     CHECK_EQ(esc_prog_message(&g_m, NULL), ESC_PROG_MSG_NO_ANSWER);

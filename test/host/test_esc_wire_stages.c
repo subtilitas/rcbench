@@ -86,7 +86,7 @@ TEST_CASE(clear_stop_leaves_the_pin_held_page)
 {
     session_up(up_am_rig);
     connected();
-    esc_link_stop(&g_l);
+    page_req_stop(&g_l.req);
     bench_run(200u);
     CHECK_EQ(esc_wire_panel_stage(), ESC_WIRE_STOPPED);
     esc_wire_pages.back();
@@ -132,7 +132,7 @@ TEST_CASE(back_names_an_action_that_acts_in_every_stage)
     session_up(up_am_rig);
     g_hand = true;
     memset(&g_f, 0, sizeof(g_f));
-    g_f.rd.phase = ESC_LINK_READY;
+    g_f.rd.phase = PAGE_REQ_READY;
     g_f.rd.known = true;
     g_f.rd.held = true;
     g_f.rd.state = LINK_ESC_OPEN;
@@ -190,7 +190,7 @@ TEST_CASE(a_stop_under_a_write_page_closes_it_and_its_hold_writes_nothing)
     /* A finger on the hold when the stop comes. */
     press(esc_wire_panel_hold_rect(), 1u);
     bench_run(500u);
-    esc_link_stop(&g_l);
+    page_req_stop(&g_l.req);
     bench_run(2500u);
     CHECK_EQ(esc_wire_panel_stage(), ESC_WIRE_STOPPED);
     CHECK_EQ(esc_wire_panel_page(), EWP_PAGE_NONE);
@@ -301,7 +301,7 @@ TEST_CASE(the_identity_tab_shows_all_of_the_name)
     session_up(up_am_rig);
     g_hand = true;
     memset(&g_f, 0, sizeof(g_f));
-    g_f.rd.phase = ESC_LINK_READY;
+    g_f.rd.phase = PAGE_REQ_READY;
     g_f.image.gen = 1u;
     snprintf(g_f.image.name, sizeof(g_f.image.name), "ABCDEFGHIJKLMNOPQRSTUVWXYZ012");
     esc_wire_panel_feed(&g_f);
@@ -417,7 +417,7 @@ TEST_CASE(enter_again_by_hand_returns_to_hand_with_the_supply_off)
     CHECK_EQ(esc_wire_panel_stage(), ESC_WIRE_HAND);
     CHECK(!g.v.asked_on);
     /* A stop later is a stop: the old ABORT does not name it. */
-    esc_link_stop(&g_l);
+    page_req_stop(&g_l.req);
     bench_run(500u);
     CHECK_EQ(esc_wire_panel_stage(), ESC_WIRE_STOPPED);
     CHECK_STR_EQ(esc_wire_panel_message(), TR(EW_MSG_CUT));
@@ -433,7 +433,7 @@ TEST_CASE(an_abort_is_named_as_an_abort_and_a_stop_as_a_stop)
     CHECK(strcmp(esc_wire_panel_message(), TR(EW_MSG_ABORTED)) != 0);
     /* The band's STOP. */
     bench_run(50u);
-    esc_link_stop(&g_l);
+    page_req_stop(&g_l.req);
     bench_run(500u);
     CHECK_EQ(esc_wire_panel_stage(), ESC_WIRE_STOPPED);
     CHECK_STR_EQ(esc_wire_panel_message(), TR(EW_MSG_CUT));
@@ -446,7 +446,7 @@ TEST_CASE(the_link_state_replaces_a_good_word_and_a_written_word_stays)
 
     g_hand = true;
     memset(&g_f, 0, sizeof(g_f));
-    g_f.rd.phase = ESC_LINK_NO_PAGE;
+    g_f.rd.phase = PAGE_REQ_NO_PAGE;
     static const esc_prog_msg_t k_gives[] = { ESC_PROG_MSG_NONE, ESC_PROG_MSG_READ_DONE,
                                               ESC_PROG_MSG_CLEARED, ESC_PROG_MSG_LOADED,
                                               ESC_PROG_MSG_LEFT, ESC_PROG_MSG_HAND_WAIT };
@@ -457,14 +457,14 @@ TEST_CASE(the_link_state_replaces_a_good_word_and_a_written_word_stays)
         CHECK_STR_EQ(esc_wire_panel_message(), TR(EW_MSG_NO_PAGE));
     }
     /* Back: the link's word goes. */
-    g_f.rd.phase = ESC_LINK_READY;
+    g_f.rd.phase = PAGE_REQ_READY;
     esc_wire_panel_feed(&g_f);
     CHECK_STR_EQ(esc_wire_panel_message(), "");
     static const esc_prog_msg_t k_stays[] = { ESC_PROG_MSG_WRITE_DONE,
                                               ESC_PROG_MSG_RESTORE_DONE,
                                               ESC_PROG_MSG_NO_ANSWER };
 
-    g_f.rd.phase = ESC_LINK_DOWN;
+    g_f.rd.phase = PAGE_REQ_DOWN;
     for (size_t i = 0u; i < sizeof(k_stays) / sizeof(k_stays[0]); ++i) {
         m->msg = k_stays[i];
         esc_wire_panel_feed(&g_f);

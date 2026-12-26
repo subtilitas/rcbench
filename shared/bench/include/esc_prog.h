@@ -20,7 +20,7 @@
  *   - esc_prog_clear() clears a stop or a fault; esc_prog_close() gives the pin
  *     back, one another writer holds included.
  *
- * A stop reaches the page by the task that owns the link (esc_link_stop()), not
+ * A stop reaches the page by the task that owns the link (page_req_stop()), not
  * through this model; esc_prog_abort() is the operator's cut.
  *
  * Every refusal and outcome becomes one message (esc_prog_msg_t).  A screen has
@@ -100,7 +100,7 @@ typedef struct {
  * @param c      The command.
  * @param errors The panel's errors, counted.
  * @param offs   The supplies asked off at the panel, counted.
- * @return true: it is answered ESC_LINK_START_ERROR and not carried out.
+ * @return true: it is answered PAGE_REQ_START_ERROR and not carried out.
  */
 bool esc_prog_cmd_late(const esc_prog_cmd_t *c, uint32_t errors, uint32_t offs);
 
@@ -129,9 +129,9 @@ typedef struct {
     esc_link_readout_t rd; /**< the page                                      */
     esc_link_image_t image; /**< the read copy                                */
     uint32_t answer_id;   /**< the last command carried out; 0 none           */
-    uint8_t  answer;      /**< what the link said: an esc_link_start_t        */
+    uint8_t  answer;      /**< what the link said: an page_req_start_t        */
     uint32_t outcomes;    /**< counts the outcomes handed out                 */
-    esc_link_outcome_t outcome; /**< the last of them                         */
+    page_req_outcome_t outcome; /**< the last of them                         */
     bool     stopped;     /**< STOP is latched at the panel                   */
     bool     armed;       /**< the bench is ARMED or asked to arm             */
     uint32_t errors;     /**< the panel's errors, counted, that a tap or a

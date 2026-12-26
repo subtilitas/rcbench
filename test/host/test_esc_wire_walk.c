@@ -24,7 +24,7 @@ static void press(gfx_rect_t r)
 static void panel_stop(void)
 {
     g_stopped = true;
-    esc_link_stop(&g_l);
+    page_req_stop(&g_l.req);
     bench_run(200u);
     CHECK_EQ(esc_wire_panel_stage(), ESC_WIRE_STOPPED);
 }
@@ -34,7 +34,7 @@ static void held_after_page_stop(void)
 {
     session_up(up_am_rig);
     connected();
-    esc_link_stop(&g_l);
+    page_req_stop(&g_l.req);
     bench_run(200u);
     ew_tap(esc_wire_panel_action_rect(0));
     bench_run(500u);
@@ -279,7 +279,7 @@ TEST_CASE(a_return_with_the_pin_free_leaves_no_abort_word)
 {
     held_after_abort();
     link_cut();
-    g_f.rd.phase = ESC_LINK_READY;
+    g_f.rd.phase = PAGE_REQ_READY;
     g_f.rd.minor = LINK_MINOR_ESC_WIRE;
     g_f.rd.known = true;
     g_f.rd.held = false;
@@ -301,7 +301,7 @@ TEST_CASE(a_written_word_survives_a_link_gap_and_not_the_next_action)
     CHECK_STR_EQ(esc_wire_panel_message(), TR(EW_MSG_WRITE_DONE));
     esc_link_lost(&g_l);
     bench_run(50u);
-    esc_link_came_up(&g_l, ESC_LINK_MINOR);
+    esc_link_came_up(&g_l, LINK_MINOR_ESC_WIRE);
     bench_run(500u);
     CHECK_EQ(esc_wire_panel_model()->msg, ESC_PROG_MSG_WRITE_DONE);
     /* A panel that came up again reads the pin as another writer's. */
