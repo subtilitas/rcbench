@@ -1,0 +1,59 @@
+# Parts on Amazon.de
+
+<sub>**English** · [Deutsch](AmazonParts-de.md)</sub>
+
+> **Advertising.** The links to Amazon.de on this page are affiliate links,
+> marked *ad*. As an Amazon Associate I earn from qualifying purchases: the
+> project's author, Julian Wingert, receives a commission from Amazon when you
+> buy through one of them. The price for you is the same.
+
+This page lists the boards of rcbench that have a listing on Amazon.de, what
+each one does and what to check before you order. It is not the complete parts
+list: the [bench configurator](https://subtilitas.github.io/rcbench/) lists
+every part of the setup you select, with manufacturer pages. No part has to
+come from Amazon.
+
+The listings were found on 26 December 2026. A seller can change a listing.
+Compare the model name in the listing with the name in the table before you
+order. Prices and availability are on Amazon.de.
+
+## The bench
+
+Every bench needs these two boards.
+
+| Board | What it does | Check before you order | Link |
+| --- | --- | --- | --- |
+| Waveshare ESP32-P4-WIFI6-Touch-LCD-7B | The panel: 7-inch touch display with 1024 × 600 pixels, user interface, settings, SD card and Wi-Fi | The board needs ESP32-P4 chip revision 3.2. Ask the seller for the revision: older stock can carry an earlier one. The camera is not needed. | [Amazon.de (ad)](https://www.amazon.de/dp/B0FSXGK4TG?tag=rcbench-21) |
+| Waveshare RP2350-CAN | The IOmcu (input/output microcontroller): servo and ESC (electronic speed controller) outputs, measurements, protocols, and the CAN (Controller Area Network) link to the panel | The board has the CAN controller XL2515 and a 3-pole screw terminal. A Pico with a CAN add-on board does not replace it. | [Amazon.de (ad)](https://www.amazon.de/dp/B0F4JH65HY?tag=rcbench-21) |
+
+Wiring and first start: [First run on hardware](FirstRun.md). Carrier board
+for the RP2350-CAN: [Build the carrier](BuildCarrier.md).
+
+## Wireless knob and nodes
+
+These boards are optional. Each one connects to the panel over Bluetooth LE
+(Low Energy), except the Core2350B and the ADXL345, which are wired to a node.
+
+| Board | What it does | Check before you order | Link |
+| --- | --- | --- | --- |
+| M5Stack Dial v1.1 | A wireless knob for the panel; its round display shows what the knob acts on ([The M5Stack Dial](Dial.md)) | Version 1.1 | [Amazon.de (ad)](https://www.amazon.de/dp/B0FDK21R1P?tag=rcbench-21) |
+| Waveshare ESP32-S3-Touch-LCD-1.85 | The round node: measures power, or the angle of a control surface ([The round node's screens](Nodes-round.md)) | The version with touch. The power role also needs an INA228 board. | [Amazon.de (ad)](https://www.amazon.de/dp/B0DK9FZ72X?tag=rcbench-21) |
+| Waveshare ESP32-C6-Zero, 2 pieces | The controller of the power node and of the balance node ([The sensor nodes](Nodes.md)) | The listing names the ESP32-C6FH8. The node is documented with the ESP32-C6FH4 (4MB flash); the image is untested on the FH8. | [Amazon.de (ad)](https://www.amazon.de/dp/B0F12PRH9G?tag=rcbench-21) |
+| GY-291 breakout with ADXL345, 2 pieces | The vibration sensor of the ADXL345 balance node ([The ADXL345 balance node](Nodes-adxl345.md)) | CS and SDO must be on the header: the node reads the sensor over SPI (Serial Peripheral Interface). | [Amazon.de (ad)](https://www.amazon.de/dp/B07XL8JS9V?tag=rcbench-21) |
+| Waveshare Core2350B | The IOmcu of the servo node, with 9 servo ports ([The servo node](Nodes.md#the-servo-node)) | The servo node also needs an LCDWIKI ES3C28P display board. | [Amazon.de (ad)](https://www.amazon.de/dp/B0FHHD3VRX?tag=rcbench-21) |
+
+## Parts without a link
+
+No listing on Amazon.de was found for these parts. The
+[bench configurator](https://subtilitas.github.io/rcbench/) has manufacturer
+pages or web search links for them.
+
+- WeAct Studio PD Power Mini V1 Buck, the programmable supply
+- DAOKAI INA3221 board with 3 channels
+- Waveshare ESP32-S3-Touch-LCD-1.69
+- LCDWIKI ES3C28P
+- MATEK I2C-INA-BM
+
+Waveshare, M5Stack, WeAct Studio, DAOKAI, LCDWIKI, MATEK and Amazon are names
+of their owners. rcbench is independent: it is not endorsed or sponsored by
+them. The commission above is the only connection to Amazon.
