@@ -816,7 +816,9 @@ von beiden weg. Kopiere den Ordner zuerst auf einen Computer, bevor du eine
 Reparatur der Karte annimmst, die der Computer anbietet: Sie kann einen der beiden
 Namen leeren. Lösche dann dort beide Namen auf der Karte. Geht der zweite nicht weg,
 lass zuerst die Karte prüfen und lösche ihn danach. Lass den Computer die Karte auf
-Fehler prüfen und kopiere den Ordner unter einem Namen zurück.
+Fehler prüfen, lösche `plane.ren` in der Kopie und kopiere den Ordner unter nur einem
+Namen zurück. Kopierst du beide Namen mit `plane.ren` darin zurück, sind es zwei
+Ordner, die das Panel ablehnt wie zuvor.
 
 Eine Reparatur ohne diese Kopie kann das Modell unter dem kurzen Namen allein lassen.
 Die Liste zählt diesen Ordner zu denen, die kein Modell sein können: Gib ihm in FILES

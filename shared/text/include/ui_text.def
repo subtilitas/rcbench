@@ -4618,7 +4618,8 @@ UI_TEXT(FM_E_IO, 84,
 UI_TEXT(FM_E_NOT_EMPTY, 84,
     "%s is not empty: delete what is in it first.",
     "%s ist nicht leer: Lösche zuerst den Inhalt.")
-/* DELETE in a plane's folder with plane.ren in it (fm_job_delete()). */
+/* DELETE, RENAME and MOVE of a plane's folder, or in it, with both names of
+ * its plane.ren there (fm_ren_check()). */
 UI_TEXT(FM_E_TWO_NAMES, 84,
     "This plane has two names that share its files: sort it on a computer, see the guide.",
     "Dieses Modell hat zwei Namen für dieselben Dateien: am Computer ordnen (Anleitung).")

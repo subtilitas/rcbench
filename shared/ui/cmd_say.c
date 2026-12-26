@@ -35,6 +35,19 @@ static by_t overtaken_by(bool error, bool op, bool stop)
 }
 
 /**
+ * @brief What overtook an ON.
+ * @param c The ON.
+ * @return It, the one whose words count; BY_OTHER also for nothing.
+ */
+static by_t on_overtaken_by(const cmd_on_t *c)
+{
+    return overtaken_by(c->asked.errors != c->now.errors,
+                        c->asked.pressed != c->now.pressed
+                            || c->asked.resets != c->now.resets,
+                        c->asked.stops != c->now.stops);
+}
+
+/**
  * @brief The text for an ON that something overtook, the act that weighs
  *        most first.
  * @param c      The ON.
@@ -43,10 +56,7 @@ static by_t overtaken_by(bool error, bool op, bool stop)
  */
 static ui_text_id_t on_overtaken(const cmd_on_t *c, bool prog5v)
 {
-    switch (overtaken_by(c->asked.errors != c->now.errors,
-                         c->asked.pressed != c->now.pressed
-                             || c->asked.resets != c->now.resets,
-                         c->asked.stops != c->now.stops)) {
+    switch (on_overtaken_by(c)) {
     case BY_BENCH:
         return TX_COUNT;
     case BY_OPERATOR:
@@ -66,8 +76,8 @@ ui_text_id_t cmd_say_on(cmd_on_verdict_t v, const cmd_on_t *c, bool prog5v,
 {
     switch (v) {
     case CMD_ON_PORT:
-        /* An error ended the session, or stopped the bench under it. */
-        if (c != NULL && c->asked.errors != c->now.errors) {
+        /* An error or the bench's own stop came under the session. */
+        if (c != NULL && on_overtaken_by(c) == BY_BENCH) {
             return TX_COUNT;
         }
         if (prog5v) {

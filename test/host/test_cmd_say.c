@@ -66,6 +66,13 @@ TEST_CASE(an_on_under_a_port_or_across_a_lost_touch_says_so)
     CHECK_EQ(on_says(&c, false), TX_COUNT);
     CHECK_EQ(on_says(&c, true), TX_COUNT);
     c.now.errors = 0u;
+    /* So does the bench's own stop's; a pressed STOP leaves the port's. */
+    c.now.stops = 1u;
+    CHECK_EQ(on_says(&c, false), TX_COUNT);
+    CHECK_EQ(on_says(&c, true), TX_COUNT);
+    c.now.pressed = 1u;
+    CHECK_EQ(on_says(&c, false), TX_SUP_HELD_REFUSED);
+    CHECK_EQ(on_says(&c, true), TX_ALERT_P5_HELD);
     /* What panel_supply.c words itself has no text here. */
     c.held = true;
     CHECK_EQ(on_says(&c, false), TX_COUNT);

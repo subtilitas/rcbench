@@ -529,6 +529,38 @@ TEST_CASE(nothing_changes_in_a_planes_folder_with_two_names)
     }
 }
 
+/* Both folders stand and the second one's note does not read: whether they
+ * are one folder is not known, so the job ends with the card's error. */
+TEST_CASE(a_second_note_that_does_not_read_ends_the_job)
+{
+    static const char k_note[] = "Discus\nVentus\n";
+    static const fk_call_t k_call[] = { FK_OPEN, FK_READ, FK_CLOSE };
+    for (size_t i = 0u; i < sizeof(k_call) / sizeof(k_call[0]); ++i) {
+        for (int job = 0; job < 4; ++job) {
+            fresh();
+            plane_dir_of("Discus", k_note);
+            plane_dir_of("Ventus", k_note);
+            const int nodes = g_card.count;
+            fk_fail(&g_card, k_call[i], 2, FM_ERR_IO);
+            const fm_err_t err =
+                job == 0   ? fm_job_delete(&g_job, &g_bench, 1u,
+                                           "Planes/Discus", "plane.csv", false)
+                : job == 1 ? fm_job_delete(&g_job, &g_bench, 1u, "Planes",
+                                           "Discus", true)
+                : job == 2 ? fm_job_rename(&g_job, &g_bench, 1u, "Planes",
+                                           "Discus", true, "Third")
+                           : fm_job_move(&g_job, &g_bench, 1u, "Planes/Discus",
+                                         "plane.csv", false, "");
+            CHECK_EQ(ends(err), FM_ERR_IO);
+            CHECK_EQ(g_card.count, nodes);
+            CHECK(fk_get(&g_card, "Planes/Discus/plane.csv") != NULL);
+            CHECK(fk_get(&g_card, "Planes/Discus/plane.ren") != NULL);
+            CHECK(fk_get(&g_card, "Planes/Ventus/plane.csv") != NULL);
+            CHECK(fk_get(&g_card, "Planes/Ventus/plane.ren") != NULL);
+        }
+    }
+}
+
 /* A rename to other letters of the same name, cut: both spellings stand. */
 TEST_CASE(one_name_in_two_cases_is_two_names)
 {
@@ -621,6 +653,7 @@ int main(void)
     RUN(a_copy_or_a_save_whose_new_is_the_journal_is_locked);
     RUN(names_differing_in_an_umlauts_case_are_one_name);
     RUN(nothing_changes_in_a_planes_folder_with_two_names);
+    RUN(a_second_note_that_does_not_read_ends_the_job);
     RUN(one_name_in_two_cases_is_two_names);
     RUN(a_note_without_a_second_folder_goes_and_holds_nothing);
     RUN(a_note_that_does_not_read_changes_nothing);

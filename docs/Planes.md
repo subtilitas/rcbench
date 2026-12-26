@@ -769,8 +769,9 @@ To get out of two names for one folder, do not remove one of them: the files of
 both go with it. Copy the folder to a computer first, before you accept any repair of the card
 that the computer offers: a repair can empty one of the two names. Then delete both
 names on the card there. If the second one does not go, have the card checked first,
-then delete it. Have the computer check the card for errors, and copy the folder back
-under one name.
+then delete it. Have the computer check the card for errors, delete `plane.ren` in the
+copy, and copy the folder back under one name only. Both names copied back with
+`plane.ren` in them are two folders the panel refuses as before.
 
 A repair without that copy can leave the plane under the short name alone. The list
 counts that folder with those no plane can be: give it a name in FILES, and the plane
