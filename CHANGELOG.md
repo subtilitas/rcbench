@@ -153,12 +153,13 @@ history is in git.
 - WI-FI: an upload dropped by STOP or an ARM once it has arrived is answered with
   `The upload was dropped on the panel.` It read that another upload was active.
 - UPDATES > PRINTER FILES says so when the firmware's version gives no file name to fetch.
-- `hardware/mechanical/models/casing/`: the front half of the 1.69 node's case is a solid ring
-  with a slope of 45 degrees, 0.10mm round the glass, in place of the rim with the dust lip. It
-  prints rim down on one closed ring, without support, and fits the unchanged back halves. The
-  gap to the glass is open to dust; the glass stands 1.8mm proud of the rim. The calibration
-  plate `lcd169_cal_plate` carries the node on that rim in recess 2, so a plate and a front half
-  of 0.24.1-rc7 do not go with the new ones.
+- `hardware/mechanical/models/casing/`: the front half of the 1.69 node's case is a solid ring,
+  round outside, in place of the rim with the dust lip. Its rim is level with the glass and
+  follows the glass's curved edge 0.10mm off it; the gap is open to dust. It prints rim down on
+  one closed ring, without support. It is printed and fits on the printed back half with the
+  slot, whose shape is unchanged; the closed back is not printed. The calibration plate
+  `lcd169_cal_plate` carries the node on that rim in recess 2, so a plate and a front half of
+  0.24.1-rc7 do not go with the new ones; the plate is not printed.
 
 ## 0.24.1-rc7 - 2026-12-25
 
