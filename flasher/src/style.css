@@ -101,7 +101,7 @@ html[lang="en"] .sites [lang="de"], html[lang="de"] .sites [lang="en"] { display
 @supports selector(::details-content) {
   @media (min-width: 900px) {
     .sites summary { display: none; }
-    .sites::details-content { display: block; content-visibility: visible; }
+    .sites details::details-content { display: block; content-visibility: visible; }
     .sites ul { display: flex; flex-wrap: wrap; column-gap: 20px; padding: 0 16px; }
   }
 }

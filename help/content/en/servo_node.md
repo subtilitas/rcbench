@@ -49,7 +49,7 @@ A value older than 300ms reads `--`.
 
 ## CHANNELS
 
-One row a port: its source, its power, the pulse in from the receiver and the pulse out to the servo, both on one bar, then CURRENT, PEAK and VOLT. `RX LOST` stands in place of a pulse the receiver no longer sends.
+One row a port: its source, its power, the pulse in from the receiver and the pulse out to the servo, both on one bar, then CURRENT, PEAK and VOLT. `RX LOST` stands in place of a pulse that does not come in from the receiver.
 
 | Tap on | Does |
 |---|---|

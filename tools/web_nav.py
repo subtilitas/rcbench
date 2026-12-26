@@ -68,7 +68,7 @@ html[lang="en"] .sites [lang="de"], html[lang="de"] .sites [lang="en"] { display
 @supports selector(::details-content) {
   @media (min-width: 900px) {
     .sites summary { display: none; }
-    .sites::details-content { display: block; content-visibility: visible; }
+    .sites details::details-content { display: block; content-visibility: visible; }
     .sites ul { display: flex; flex-wrap: wrap; column-gap: 20px; padding: 0 16px; }
   }
 }
@@ -116,7 +116,7 @@ def render(current: str, root: str, langs: tuple[str, ...] = LANGS) -> str:
         langs: The languages it holds; two on a page that switches itself.
 
     Returns:
-        A <details> element, ending in a line end.
+        A <nav> element, ending in a line end.
     """
     both = len(langs) > 1
     names = "".join(
@@ -125,8 +125,9 @@ def render(current: str, root: str, langs: tuple[str, ...] = LANGS) -> str:
     rows = "\n".join(
         "  <li>" + "".join(link(p, la, root, current, both) for la in langs)
         + "</li>" for p in PAGES)
-    return (f'<details class="sites"><summary>{names}</summary><ul>\n'
-            f"{rows}\n</ul></details>\n")
+    return ('<nav class="sites"><details>'
+            f"<summary>{names}</summary><ul>\n{rows}\n"
+            "</ul></details></nav>\n")
 
 
 def put(text: str, marks: tuple[str, str], block: str) -> str | None:

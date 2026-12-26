@@ -49,7 +49,7 @@ Ein Wert, der älter als 300ms ist, zeigt `--`.
 
 ## KANÄLE
 
-Eine Zeile je Port: seine Quelle, seine Versorgung, der Puls vom Empfänger und der Puls zum Servo, beide auf einem Balken, dann STROM, SPITZE und SPANN. `KEIN RX` steht an der Stelle eines Pulses, den der Empfänger nicht mehr sendet.
+Eine Zeile je Port: seine Quelle, seine Versorgung, der Puls vom Empfänger und der Puls zum Servo, beide auf einem Balken, dann STROM, SPITZE und SPANN. `KEIN RX` steht an der Stelle eines Pulses, der nicht vom Empfänger kommt.
 
 | Tippen auf | Wirkung |
 |---|---|

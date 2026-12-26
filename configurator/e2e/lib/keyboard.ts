@@ -42,7 +42,9 @@ function mark(): string[] {
   const shown = (el: Element): boolean => {
     const style = getComputedStyle(el);
     if (style.visibility !== 'visible' || el.getClientRects().length === 0) return false;
-    // The content of a closed details element takes no focus; its summary does.
+    // The content of a closed details element takes no focus; its summary does. The links to the other pages are
+    // drawn all the same on a wide screen, and take it.
+    if (el.closest('.sites') !== null) return el.checkVisibility();
     for (let d = el.parentElement?.closest('details'); d; d = d.parentElement?.closest('details') ?? null) {
       if (!(d as HTMLDetailsElement).open && !(el.tagName === 'SUMMARY' && el.parentElement === d)) return false;
     }

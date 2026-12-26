@@ -224,6 +224,8 @@ test.describe('1280 px, keyboard and pointer', () => {
     await page.locator('.row:has(#f-servo)').evaluate((row) => {
       const c = document.getElementById('choose')!;
       c.scrollTop += row.getBoundingClientRect().top - (c.getBoundingClientRect().top + c.clientTop);
+      // The chooser at its sticky place, whole in the viewport.
+      window.scrollTo(0, window.scrollY + c.getBoundingClientRect().top - 8);
     });
     const chooseTop = (): Promise<number> => page.evaluate(() => document.getElementById('choose')!.scrollTop);
     const top = await chooseTop();
