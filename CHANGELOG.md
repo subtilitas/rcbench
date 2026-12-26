@@ -6,6 +6,16 @@ history is in git.
 
 ## Unreleased
 
+- An ARM, a position, CENTER, a sweep and CONNECT of KST, HITEC, ESC WIRE and YGE go to the port they were pressed
+  for. When SERVO's target or the page's port is another one by the time the command is carried out, nothing is
+  driven or powered and the panel names the port as the reason; a settings backup read late sent them to the new port
+  ([Safety](docs/Safety.md#an-order-goes-to-the-target-it-was-pressed-for)).
+- DISARM ends a run on a servo node's port also when SERVO's target has changed since its ARM. It went to the bench
+  alone, and the node stayed ARMED. A settings backup is not loaded during such a run, nor over the target of a
+  HITEC session.
+- ABORT and LEAVE of KST and HITEC go to the board that holds the session, whatever the target is by then.
+- Servo node: a refused throttle stays named in 3 packets, so an operation that ends right after it does not hide
+  it, and the first refusal of each run is named. The panel showed no reason for a motor that stood at 0.
 - LIMIT RUN without a PD mini says on its card `ONLY THE SEARCH RUNS: PROGRAMMING NEEDS A PD MINI`. It read
   `NO PD MINI TO SWITCH THE SERVO: SET ONE UP ON SUPPLY` beside a START that was enabled.
 - KST and HITEC: the reason an UNSAFE refusal gives on the page follows the heartbeat fault at once. It stayed as

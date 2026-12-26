@@ -1039,6 +1039,47 @@ Poll erneut abgelehnt wird. Auf dem Host getestet in `test_endpoints_link`
 und `test_arming`. Die Control-Task des Panels, die den Zustand liest und
 den Hinweis zeigt, ist nicht in der Coverage-Zahl.
 
+## Ein Auftrag gilt für das Ziel, für das er gedrückt wurde
+
+Was ein Servo oder einen ESC antreibt oder versorgt, wird auf dem Bildschirm
+verlangt und von einer anderen Task des Panels ausgeführt: von der
+Steuer-Task für den Prüfstand, von der Bluetooth-Task für einen Port des
+Servo Moduls. Dazwischen kann sich das Ziel ändern: durch eine
+Einstellungssicherung, die von einer langsamen Karte spät gelesen wird, oder
+einen Port, der an einen anderen Pin gebunden wird. Der Auftrag trägt sein
+Ziel (`shared/base/include/order_target.h`): den Port des Servo Moduls oder
+den Ausgang des Prüfstands, dazu Board des IOmcu und Pin, soweit bekannt.
+Die Task, die ihn ausführt, vergleicht es mit dem Ziel dieses Augenblicks.
+
+| Auftrag | Ziel genommen | Anderes Ziel bei der Ausführung |
+| --- | --- | --- |
+| ARM von LIVE, SWEEP, RUDDER und das ARM eines Laufs | am Beginn des 2s-Haltens, bei einem Lauf an seinem Start | abgelehnt, SAFE, `ABGELEHNT: SERVOPORT SEIT DEM DRUCK GEÄNDERT. PRÜFE PORT, DRÜCKE DANN NOCH EINMAL` |
+| Eine Position, CENTER, ein Sweep | beim Druck, in einem Lauf das des Laufs | nichts bewegt sich, dieselbe Meldung; ein Sweep, der am Port des Moduls läuft, hält an |
+| VERBINDEN von KST und HITEC | bei VERBINDEN | nichts wird versorgt, `Der Port hat sich nach VERBINDEN geändert, nichts startete. Prüfe PORT, verbinde neu.` |
+| VERBINDEN von ESC WIRE und YGE | bei VERBINDEN, der auf der Seite gewählte Port | dasselbe |
+| STOP, DISARM, AUSGANG AUS, Loslassen, Anhalten, Abbrechen, VERLASSEN | keines | sofort ausgeführt, nie verglichen |
+
+Bei unverändertem Ziel wird ein Auftrag in dem Durchlauf ausgeführt, der ihn
+nimmt, ohne Warten und ohne Ablehnung. Ein Board oder Pin, den eine Seite nicht kennt, entscheidet
+nichts.
+
+DISARM geht an den Prüfstand und, solange ein Lauf an einem Port des Servo
+Moduls ARMED ist oder ein Auftrag dafür unterwegs ist, auch an das Modul,
+gleich welches Ziel gewählt ist. Abbrechen und VERLASSEN von KST und HITEC gehen an
+das Board, das die Sitzung hält. Eine Einstellungssicherung wird nicht
+geladen, solange ein Lauf an einem Port des Servo Moduls ARMED ist, wie bei
+einem Prüfstand in ARMED. Das Ziel bleibt, wie es ist, solange eine KST- oder
+HITEC-Sitzung einen Port hält.
+
+Nicht in der Tabelle stehen Aufträge, die ihren Port selbst tragen oder nur
+einen Ausgang haben: das EIN des PD mini, PROG 5V, das ARM von RECEIVER, die
+Anfragen des Bildschirms SERVO NODE. Ein Servo Modul mit demselben Board,
+das an die Stelle eines anderen gebunden wird, wird nicht unterschieden.
+
+Auf dem Host getestet in `test_order_target`, `test_cmd_judge`,
+`test_servo_order_at` und mit den Tasks des Panels selbst in
+`test_panel_arm_order`, `test_panel_prog_order` und `test_panel_snode`.
+
 ## Zwei IOmcus: Prüfstand und Servo Modul
 
 Mit verbundenem Servo Modul (SETUP > WIRELESS > SERVO MODUL) steuert das

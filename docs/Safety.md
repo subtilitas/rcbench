@@ -945,6 +945,44 @@ poll after it, and then only if that poll is refused again. Host-tested in
 `test_endpoints_link` and `test_arming`. The panel's control task, which
 reads the state and shows the alert, is not in the coverage figure.
 
+## An order goes to the target it was pressed for
+
+What drives or powers a servo or an ESC is asked on the screen and carried
+out by another task of the panel, the control task for the bench and the
+Bluetooth task for a servo node's port. The target can change in between: a
+settings backup read late from a slow card, a port bound to another pin.
+The command carries its target (`shared/base/include/order_target.h`): the
+servo node's port or the bench's output, the board of the IOmcu and the pin
+where they are known. The task that carries it out compares it with the
+target of that moment.
+
+| Order | Target taken | Another target as it is carried out |
+| --- | --- | --- |
+| ARM of LIVE, SWEEP, RUDDER, and the ARM of a run | at the start of the 2s hold, for a run at its start | refused, SAFE, `REFUSED: THE SERVO PORT CHANGED SINCE THE PRESS. CHECK PORT, THEN PRESS AGAIN` |
+| A position, CENTER, a sweep | at the press, in a run the run's | nothing moves, the same words; a sweep that runs on the node's port stops |
+| CONNECT of KST and HITEC | at CONNECT | nothing is powered, `The port changed after CONNECT, nothing started. Check PORT, then connect again.` |
+| CONNECT of ESC WIRE and YGE | at CONNECT, the port picked on the page | the same |
+| STOP, DISARM, OUTPUT OFF, a release, a halt, an abort, LEAVE | none | carried out at once, never compared |
+
+With the target unchanged an order is carried out in the pass that takes it,
+with no wait and no refusal. A board or a pin that one side does not know decides nothing.
+
+DISARM goes to the bench and, while a run on a servo node's port is ARMED or
+an order for it is on its way, to the node as well, whatever the target is.
+ABORT and LEAVE of KST and HITEC go to the board that holds the session. A
+settings backup is not loaded while a run on a servo node's port is ARMED,
+as on an ARMED bench. The target stays as it is while a KST or HITEC session
+holds a port.
+
+The orders that carry their own port or have one output are not in the
+table: the PD mini's ON, PROG 5V, RECEIVER's ARM, the requests of the
+SERVO NODE screen. A servo node of the same board bound in place of another
+is not told apart.
+
+Host-tested in `test_order_target`, `test_cmd_judge`, `test_servo_order_at`,
+and with the panel's own tasks in `test_panel_arm_order`,
+`test_panel_prog_order` and `test_panel_snode`.
+
 ## Two IOmcus: the bench and the servo node
 
 With a servo node linked (SETUP > WIRELESS > SERVO NODE) the panel drives
