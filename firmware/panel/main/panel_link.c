@@ -692,6 +692,9 @@ static busfault_bus_t bus_state(void)
  * What the panel knows about a link that stopped, for the screen and for the
  * card.  Everything in it is read here rather than remembered, so a
  * photograph of the screen and a line in the file describe the same moment.
+ * The render loop reads the control task's three counters with no lock: each
+ * is one aligned 32-bit word with one writer, so a figure is never torn, and
+ * two of them can be a poll apart.
  */
 void link_lost_report(busfault_report_t *r)
 {
