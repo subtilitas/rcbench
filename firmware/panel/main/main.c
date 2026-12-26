@@ -1177,7 +1177,9 @@ void app_main(void)
                      && s_log_q != NULL && s_test_q != NULL
                      && s_note_q != NULL && s_note_mx != NULL
                      && s_console_q != NULL
-                     && s_snap_lock != NULL)
+                     && s_snap_lock != NULL
+                     && s_draw_lock != NULL && s_drawpub != NULL
+                     && s_drawshow != NULL)
                     ? ESP_OK : ESP_ERR_NO_MEM);
 
     if (!healthy) {
