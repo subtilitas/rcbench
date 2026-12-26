@@ -65,6 +65,8 @@ static void core_step(void)
         g.panel = f.panel;
         g.events = f.events;
         frame(&g, f.arm, (uint16_t)(f.flags | s_flags), s_ports);
+        g.c.have_pw = true;             /* RCNODE_T_SRV_PW, beside it */
+        g.c.pw.set_mv = f.set_mv;
         s_core->sent();
     }
     run(&g, 1u);

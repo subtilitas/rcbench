@@ -16,6 +16,7 @@
 #include "kst_limits.h"
 #include "kst_port.h"
 #include "link_pages.h"
+#include "port_name.h"
 #include "ui_card_text.h"
 #include "prog_choice.h"
 #include "prog_node.h"
@@ -290,31 +291,27 @@ void kpn_stay_line(char *out, unsigned n)
 }
 
 /* A line of the interrupted write's record, kst_prog_journal_arg() in
- * @p arg: it names the GPIO the write went through, and the port when the
- * record holds no pin. */
+ * @p arg: it names the place the write went through by its pin, and the
+ * port when the record holds no pin. */
 void kpn_journal_line(char *out, int text, unsigned arg)
 {
-    const unsigned port = arg & 0xFFu;
-    const unsigned pin1 = arg >> 8;
+    const unsigned pin1 = (arg >> 8) & 0xFFu;
+    const unsigned node = (arg >> 4) & 0xFu;
+    const port_place_t place = {
+        .node = (node == KST_PROG_ARG_NODE_OPEN) ? PORT_NAME_NODE_OPEN
+                                                 : (uint8_t)node,
+        /* The wire is the servo's: a pin known names a bench port. */
+        .port = (pin1 != 0u && node == 0u) ? 0u : (uint8_t)(arg & 0xFu),
+        .gpio = (pin1 != 0u) ? (uint8_t)(pin1 - 1u) : PORT_NAME_NO_PIN,
+    };
+    char at[PORT_NAME_SESSION_SIZE];
 
-    if (text == TX_KP_M_JOURNAL_ASK) {
-        if (pin1 != 0u) {
-            snprintf(out, KST_PANEL_LINE, TR(KP_M_JOURNAL_ASK_PIN), pin1 - 1u);
-        } else {
-            snprintf(out, KST_PANEL_LINE, TR(KP_M_JOURNAL_ASK), port);
-        }
-    } else if (text == TX_KP_M_JOURNAL_OTHER_2) {
-        if (pin1 != 0u) {
-            snprintf(out, KST_PANEL_LINE, TR(KP_M_JOURNAL_OTHER_2_PIN),
-                     pin1 - 1u);
-        } else {
-            snprintf(out, KST_PANEL_LINE, TR(KP_M_JOURNAL_OTHER_2), port);
-        }
-    } else if (pin1 != 0u) {
-        snprintf(out, KST_PANEL_LINE, TR(KP_M_JOURNAL_2_PIN), pin1 - 1u);
-    } else {
-        snprintf(out, KST_PANEL_LINE, TR(KP_M_JOURNAL_2), port);
-    }
+    port_name_session(place, PORT_NAME_SHORT, at, sizeof(at));
+    snprintf(out, KST_PANEL_LINE,
+             text == TX_KP_M_JOURNAL_ASK       ? TR(KP_M_JOURNAL_ASK)
+             : text == TX_KP_M_JOURNAL_OTHER_2 ? TR(KP_M_JOURNAL_OTHER_2)
+                                               : TR(KP_M_JOURNAL_2),
+             at);
 }
 
 /* What an edited file is, with the fields it gives a value for where the
@@ -549,6 +546,70 @@ bool kpn_switches_supply(void)
     return prog_node_fixed_5v() >= 0 || kpn_flag(LINK_KS_F_RAIL);
 }
 
+/**
+ * @brief Why CONNECT starts nothing, by the READY row it belongs to.  With
+ *        no port state from the IOmcu the choice and the node are looked at
+ *        too: each names a second row.
+ * @param p   the programmer
+ * @param st  its state
+ * @param out receives the reason and its part
+ */
+static void refusal(const kst_prog_t *p, kst_prog_state_t st,
+                    prog_session_t *out)
+{
+    switch (st) {
+    case KST_PROG_DOWN:
+        out->servo_why = TR(KP_ST_DOWN);
+        break;
+    case KST_PROG_NO_PAGE:
+        out->servo_why = TR(KP_ST_NO_PAGE);
+        break;
+    case KST_PROG_SYNC:
+        out->servo_why = TR(KP_STATE_SYNC);
+        break;
+    case KST_PROG_PWM: {
+        const char *why = kpn_connect_why();
+        const unsigned m = (unsigned)kst_prog_connect_gate(p, kpn_port_no());
+        const bool no_pin =
+            m == KST_PROG_MSG_REF + (unsigned)LINK_KST_REF_NO_PIN;
+        const bool input = why == prog_node_input_why();
+        const bool supply = input
+                            || m == (unsigned)KST_PROG_MSG_SUPPLY_CAPS
+                            || m == KST_PROG_MSG_REF
+                                        + (unsigned)LINK_KST_REF_SUPPLY_LOW;
+        const bool choice = prog_node_why() != NULL
+                            || (!kpn_on_port() && prog_node_k() == 0u);
+        if (kpn_connect_waits()) {
+            out->port_why = TR(OUT_PORT_NOT_READ);
+        } else if (why == NULL) {
+            break;
+        } else if (!input
+                   && (choice || no_pin
+                       || m == (unsigned)KST_PROG_MSG_NEED_TARGET)) {
+            out->port_why = !choice && no_pin ? TR(KP_R_NO_PIN) : why;
+        } else if (supply) {
+            out->supply_why = why;
+        } else {
+            out->servo_why = why;
+        }
+        break;
+    }
+    default:
+        break;
+    }
+    if (out->servo_why != NULL && out->port_why == NULL) {
+        out->port_why = prog_node_k() != 0u        ? prog_node_why()
+                        : !prog_choice_wanted() ? prog_choice_no_session()
+                                                : NULL;
+    }
+    if (prog_node_k() != 0u && out->port_why != NULL) {
+        out->servo_why = NULL;      /* the node's: one cause, PORT's row */
+    }
+    out->why = out->port_why != NULL     ? out->port_why
+               : out->supply_why != NULL ? out->supply_why
+                                         : out->servo_why;
+}
+
 void kst_panel_session(prog_session_t *out)
 {
     const kst_prog_t *p = &k.prog;
@@ -567,6 +628,7 @@ void kst_panel_session(prog_session_t *out)
         out->mv = kst_prog_supply_mv(p);
         out->ma = kst_prog_supply_ma(p);
     }
+    refusal(p, st, out);
     out->held = kst_panel_holds_port();
     out->busy = st == KST_PROG_ENTERING || st == KST_PROG_WORKING
                 || st == KST_PROG_LEAVING || kpn_leave_waits(p)

@@ -204,7 +204,10 @@ static void draw_face(gfx_canvas_t *c, int i, const tile_face_t *t)
                         : ui_theme_color(UI_C_TEXT), 1, GFX_ALIGN_LEFT);
     gfx_text_in(c, (gfx_rect_t){ inner.x, (int16_t)(r.y + HUB_LINE_DY),
                                  inner.w, 20 },
-                t->line, SV_FONT_LABEL, t->line_ink, 1, GFX_ALIGN_CENTER);
+                t->line,
+                gfx_text_width(SV_FONT_LABEL, t->line, 1) <= inner.w
+                    ? SV_FONT_LABEL : &gfx_font_8x16,
+                t->line_ink, 1, GFX_ALIGN_CENTER);
     c->clip = saved;
 }
 
@@ -263,7 +266,13 @@ const char *servo_hub_node_line(char *buf, size_t n, bool *grey,
     } else {
         char word[32];
         (void)wireless_pane_srv_word(srvn_screen_view(), word, sizeof(word), &col);
+        /* The name goes where both do not fit the tile in the small face:
+         * the word says what is wrong. */
         snprintf(buf, n, "%s %s", name[0] != '\0' ? name : "", word);
+        if (gfx_text_width(&gfx_font_8x16, buf, 1)
+            > servo_hub_tile_rect(SERVO_HUB_NODE_TILE).w - 16) {
+            snprintf(buf, n, "%s", word);
+        }
     }
     if (ink != NULL) {
         *ink = col;
@@ -279,7 +288,7 @@ const char *servo_hub_node_line(char *buf, size_t n, bool *grey,
 static void draw_node_tile(gfx_canvas_t *c)
 {
     char line[64];
-    tile_face_t t = { .icon = ui_icon_chart, .name = "SERVO NODE",
+    tile_face_t t = { .icon = ui_icon_chart, .name = srvn_screen_name(),
                       .grey = true };
     t.line = servo_hub_node_line(line, sizeof(line), &t.grey, &t.line_ink);
     draw_face(c, SERVO_HUB_NODE_TILE, &t);
@@ -487,7 +496,7 @@ bool servo_hub_focus(ui_focus_list_t *out)
                            svs_fn_name((servo_fn_t)(i + 1)));
     }
     (void)ui_focus_add(out, servo_hub_tile_rect(SERVO_HUB_NODE_TILE),
-                       "SERVO NODE");
+                       srvn_screen_name());
     (void)ui_focus_add(out, ui_footer_rect(UI_FOOTER_SETTINGS),
                        TR(FOOT_SETTINGS));
     return true;

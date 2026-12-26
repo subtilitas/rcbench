@@ -6,11 +6,11 @@ order: 62
 
 # Wireless
 
-WIRELESS auf [SETUP](setup.md) enthält die Bluetooth-LE-Geräte (Low Energy) des Panels: die IMU (Inertial Measurement Unit) WitMotion BWT901CL, das M5Stack Dial, einen Drehknopf ohne Kabel, das Leistungsmodul, einen INA228 am XT60 des ESC, das Auswuchtmodul, den Etikettendrucker, einen Supvan T50M Pro, das Winkelmodul und das Servomodul. Alle erreichen das Panel über den ESP32-C6 des Boards. Das erste IMU EIN, Dial EIN, Leistungsmodul EIN, Auswuchtmodul EIN, Winkelmodul EIN oder Servomodul EIN startet Bluetooth LE bis zum Neustart des Panels. Die Einstellungen gelten und werden gespeichert wie andere SETUP-Werte.
+WIRELESS auf [SETUP](setup.md) enthält die Bluetooth-LE-Geräte (Low Energy) des Panels: die IMU (Inertial Measurement Unit) WitMotion BWT901CL, das M5Stack Dial, einen Drehknopf ohne Kabel, das Leistungsmodul, einen INA228 am XT60 des ESC, das Auswuchtmodul, den Etikettendrucker, einen Supvan T50M Pro, das Winkelmodul und das Servo Modul. Alle erreichen das Panel über den ESP32-C6 des Boards. Das erste IMU EIN, Dial EIN, Leistungsmodul EIN, Auswuchtmodul EIN, Winkelmodul EIN oder Servo Modul EIN startet Bluetooth LE bis zum Neustart des Panels. Die Einstellungen gelten und werden gespeichert wie andere SETUP-Werte.
 
 ## Die linke Liste
 
-Die linke, 220px breite Liste hat 7 Einträge: IMU, DIAL, AUSWUCHTMODUL, DRUCKER, WINKELMODUL, SERVOMODUL und LEISTUNGSMODUL. Jeder zeigt seinen Namen und seinen Zustand. Tippe auf einen Eintrag, um seine Einstellungen im 754px breiten rechten Bereich zu sehen. Die Liste funktioniert wie unter [Sensoren](setup-sensors.md#die-linke-liste): ein ausgeschalteter Eintrag zeigt nur seine Einschaltzeile und den Zustand `AUS`, jeder Eintrag behält seine Scrollposition, und die Rücksetztaste nennt den Eintrag, `DIAL ZURÜCKSETZEN`.
+Die linke, 220px breite Liste hat 7 Einträge: IMU, DIAL, AUSWUCHTMODUL, DRUCKER, WINKELMODUL, SERVO MODUL und LEISTUNGSMODUL. Jeder zeigt seinen Namen und seinen Zustand. Tippe auf einen Eintrag, um seine Einstellungen im 754px breiten rechten Bereich zu sehen. Die Liste funktioniert wie unter [Sensoren](setup-sensors.md#die-linke-liste): ein ausgeschalteter Eintrag zeigt nur seine Einschaltzeile und den Zustand `AUS`, jeder Eintrag behält seine Scrollposition, und die Rücksetztaste nennt den Eintrag, `DIAL ZURÜCKSETZEN`.
 
 ## Die IMU
 
@@ -78,7 +78,7 @@ IMU-Einschwingzeit und IMU-Genauigkeit sind die Regel, die eine Messung von RUDE
 | `BLUETOOTH AUS: C6-FEHLER` | die Verbindung zum C6 schlug beim Start davor fehl: Das Panel startete einmal ohne Bluetooth neu, das WLAN arbeitet ([Der C6-Funk](updates.md#der-c6-funk)); der nächste Neustart startet Bluetooth wieder |
 | `KEIN SENSOR GEBUNDEN` | Bluetooth läuft; kein Sensor ist gebunden |
 | `SUCHE LÄUFT` | eine Suche läuft |
-| `VERBINDE` | das Panel verbindet sich mit dem gebundenen Sensor und richtet seinen Dienst ein |
+| `WIRD VERBUNDEN` | das Panel verbindet sich mit dem gebundenen Sensor und richtet seinen Dienst ein |
 | `GEBUNDEN` | abonniert, noch kein Winkel-Frame; oder das gebundene Gerät ist kein WitMotion-Sensor |
 | `VERBUNDEN 50Hz` | Winkel-Frames in den letzten 300ms, mit dieser Rate |
 | `KEINE FRAMES` | abonniert, Frames kamen, keiner in den letzten 300ms |
@@ -116,7 +116,7 @@ Auf den Prüfstandsbildschirmen:
 | `BLUETOOTH AUS: C6-FEHLER` | Bluetooth ist aus, nachdem die Verbindung zum C6 beim Start davor fehlschlug, bis zum Neustart des Panels |
 | `KEIN DIAL GEBUNDEN` | Bluetooth läuft; kein Dial ist gebunden |
 | `SUCHE LÄUFT` | eine Suche läuft |
-| `VERBINDE` | das Panel verbindet sich mit dem gebundenen Dial und richtet seinen Dienst ein |
+| `WIRD VERBUNDEN` | das Panel verbindet sich mit dem gebundenen Dial und richtet seinen Dienst ein |
 | `GEBUNDEN: KEIN DIAL` | das gebundene Gerät bietet keinen Dial-Dienst |
 | `VERBUNDEN, KEIN EREIGNIS` | die Verbindung steht; noch kein EVENT |
 | `ANDERES PROTOKOLL 2` | die Firmware des Dials spricht eine andere Protokollversion; nichts, was es sendet, wird genommen |
@@ -167,7 +167,7 @@ Mit INA228-Quelle auf NODE:
 | `BLUETOOTH AUS: C6-FEHLER` | Bluetooth ist aus, nachdem die Verbindung zum C6 beim Start davor fehlschlug, bis zum Neustart des Panels |
 | `KEIN MODUL GEBUNDEN` | Bluetooth läuft; kein Modul ist gebunden |
 | `SUCHE LÄUFT` | eine Suche läuft |
-| `VERBINDE` | das Panel verbindet sich mit dem gebundenen Modul und richtet seinen Dienst ein |
+| `WIRD VERBUNDEN` | das Panel verbindet sich mit dem gebundenen Modul und richtet seinen Dienst ein |
 | `KEIN LEISTUNGSMODUL` | das gebundene Gerät bietet keinen BLE-Service für Module, oder es ist ein Auswuchtmodul |
 | `VERBUNDEN, KEIN MESSWERT` | die Verbindung steht; noch kein Messwert |
 | `ANDERES PROTOKOLL 2` | die Firmware des Moduls spricht eine andere Protokollversion; nichts, was es sendet, wird genommen |
@@ -202,7 +202,7 @@ Das Auswuchtmodul misst Vibration und Index eines Rotors für [Balance](balance.
 | `VERBUNDEN, KEIN BERICHT` | seit 1000ms kein Bericht |
 | `BERICHTET` | ein Bericht in den letzten 1000ms |
 
-`AUS`, `BLUETOOTH STARTET`, `KEIN BLUETOOTH AM C6`, `C6 AUSGEFALLEN: NEUSTART`, `BLUETOOTH AUS: C6-FEHLER`, `SUCHE LÄUFT` und `VERBINDE` lesen sich wie beim Dial.
+`AUS`, `BLUETOOTH STARTET`, `KEIN BLUETOOTH AM C6`, `C6 AUSGEFALLEN: NEUSTART`, `BLUETOOTH AUS: C6-FEHLER`, `SUCHE LÄUFT` und `WIRD VERBUNDEN` lesen sich wie beim Dial.
 
 ## Das Winkelmodul
 
@@ -243,7 +243,7 @@ Das Winkelmodul ist ein Waveshare ESP32-S3-Touch-LCD-1.85 oder ESP32-S3-Touch-LC
 
 Das Panel hält 8 Bluetooth-LE-Verbindungen, eine je Gerät: IMU, Dial, die vier Module, den Etikettendrucker und ein Geräte-Update. Ein C6-Funk-Image aus einem früheren Release hält 5 oder 6 und lehnt den Verbindungsaufbau darüber hinaus ab: ein Druck endet dann sofort mit `KEINE FREIE FUNKVERBINDUNG`. Das Panel aktualisiert seinen C6 nicht selbst; 2s HALTEN: C6-FUNK NEU INSTALLIEREN auf [Einzelne Updates](updates.md#einzelne-updates) installiert das Image mit 8 Verbindungen.
 
-`AUS`, `BLUETOOTH STARTET`, `KEIN BLUETOOTH AM C6`, `C6 AUSGEFALLEN: NEUSTART`, `BLUETOOTH AUS: C6-FEHLER`, `SUCHE LÄUFT` und `VERBINDE` lesen sich wie beim Dial.
+`AUS`, `BLUETOOTH STARTET`, `KEIN BLUETOOTH AM C6`, `C6 AUSGEFALLEN: NEUSTART`, `BLUETOOTH AUS: C6-FEHLER`, `SUCHE LÄUFT` und `WIRD VERBUNDEN` lesen sich wie beim Dial.
 
 ### Die Achse an zwei Stellen einstellen
 
@@ -255,29 +255,29 @@ Das Modul hat für seinen eigenen Bildschirm eine eigene Achse, ab Werk X. Das P
 
 Modul-Vorzeichen `-` kehrt nur den Winkel der Läufe um, nicht den Bildschirm des Moduls.
 
-## Das Servomodul
+## Das Servo Modul
 
-![WIRELESS beim Eintrag SERVOMODUL: Board 4, ARMED, die Schiene ein](view:setup-wireless-srv)
+![WIRELESS beim Eintrag SERVO MODUL: Board 4, ARMED, die Schiene ein](view:setup-wireless-srv)
 ![Dasselbe Modul bei SAFE, bei ARM Modul und SAFE Modul](view:setup-wireless-srv-arm)
 
-Das Servomodul ist die Anzeigeplatine des abgesetzten Servomoduls, ein ES3C28P neben seinem IOmcu (Board 3, der Core2350B, oder Board 4, der rsn9-Träger). Das Panel sendet ihm alle 50ms ein Keep-alive, solange das Panel läuft und kein STOP gesetzt ist; dieses Keep-alive ist die Heartbeat-Leitung des Moduls. Ohne es lehnt der IOmcu des Moduls ARM, die Schiene und jeden Port ab. Das Modul beendet seinen Heartbeat 300ms nach dem letzten Keep-alive, und ein STOP am Panel erreicht es sofort: das Modul hält STOP und schaltet alle Ausgänge aus.
+Das Servo Modul ist eine Anzeigeplatine, ein ES3C28P, neben ihrem eigenen IOmcu (Board 3, der Core2350B, oder Board 4, das Servo Modul(9x)). Das Panel sendet ihm alle 50ms ein Keep-alive, solange das Panel läuft und kein STOP gesetzt ist; dieses Keep-alive ist die Heartbeat-Leitung des Moduls. Ohne es lehnt der IOmcu des Moduls ARM, die Schiene und jeden Port ab. Das Modul beendet seinen Heartbeat 300ms nach dem letzten Keep-alive, und ein STOP am Panel erreicht es sofort: das Modul hält STOP und schaltet alle Ausgänge aus.
 
 | Einstellung | Bereich | Vorgabe | Wirkung |
 |---|---|---|---|
-| Servomodul | EIN, AUS | AUS | Bluetooth LE und die Verbindung zum gebundenen Modul; AUS beendet sie, und das Modul hält PANEL WEG |
-| Modul suchen | `SUCHEN` | | Tippen öffnet [Search](#search) und sucht 10s nach Servomodulen in Reichweite, `rcbench-srv-XXXX`; abgelehnt bei ARMED oder solange das Modul einen Ausgang ein hat |
+| Servo Modul | EIN, AUS | AUS | Bluetooth LE und die Verbindung zum gebundenen Modul; AUS beendet sie, und das Modul hält PANEL WEG |
+| Modul suchen | `SUCHEN` | | Tippen öffnet [Search](#search) und sucht 10s nach Servo Modulen in Reichweite, `rcbench-srv-XXXX`; abgelehnt bei ARMED oder solange das Modul einen Ausgang ein hat |
 | Gebundenes Modul | `KEINS` oder der Name des Moduls | `KEINS` | Tippen öffnet [Search](#search) mit der Liste der letzten Suche. RESET behält das gebundene Modul |
 | Modulverbindung | `VERBUNDEN, HB EIN`, `VERBUNDEN OHNE ARM`, `PANEL WEG, HB AUS`, `STOP, HB AUS`, `--` | | die Sicht des Moduls auf das Panel und ob seine Heartbeat-Leitung läuft; `VERBUNDEN OHNE ARM`: das Modul nimmt die Verbindung erst mit einem auf seinem Bildschirm gehaltenen ARM an |
-| IOmcu-Board | `4 RSN9 4.47`, `3 CORE2350B 4.45`, `KEINER`, `IOMCU VERLOREN`, `--` | | das Board hinter dem Modul und sein Link-Protokoll |
+| IOmcu-Board | `4 SERVO MODUL(9x) 4.47`, `3 CORE2350B 4.45`, `KEINER`, `IOMCU VERLOREN`, `--` | | das Board hinter dem Modul und sein Link-Protokoll |
 | Modulzustand | `SAFE`, `AM MODUL HALTEN`, `ARM WARTET`, `ARM GESENDET`, `ARMED` | | das Schalten des Moduls auf ARMED; `AM MODUL HALTEN`, solange die ARM-Karte des Moduls wartet |
 | Schiene | `AUS`, `SCHIENE STARTET`, `EIN 6.02V`, `AUSGELÖST 0x1000` | | die Servoschiene und ihre Spannung |
 | Eingang | `14.95V`, `--` | | die Spannung, die die Schiene speist |
 | Ports ein | `S1 S3`, `KEINE` | | die eingeschalteten Ports |
 | Fehler | `KEINE`, `0x0004` | | die Fehler des IOmcu |
-| ARM Modul | | | 2s halten: das Modul zeigt seine ARM-Karte; 2s Halten auf dem Bildschirm des Moduls binnen 10s schaltet seinen IOmcu auf ARMED, das beendet STOP oder PANEL WEG am Modul. Das Band liest `AM SERVOMODUL BESTÄTIGEN: 2s AUF SEINEM BILDSCHIRM HALTEN, BINNEN 10s`. Auf einer gebundenen Verbindung bei APP MODE ein des Moduls schaltet das Modul sofort auf ARMED, ohne seine Karte. Gesperrt ohne Zustand vom Modul und solange am Panel ein STOP gesetzt ist |
+| ARM Modul | | | 2s halten: das Modul zeigt seine ARM-Karte; 2s Halten auf dem Bildschirm des Moduls binnen 10s schaltet seinen IOmcu auf ARMED, das beendet STOP oder PANEL WEG am Modul. Das Band liest `AM SERVO MODUL BESTÄTIGEN: 2s AUF SEINEM BILDSCHIRM HALTEN, BINNEN 10s`. Auf einer gebundenen Verbindung bei APP MODE ein des Moduls schaltet das Modul sofort auf ARMED, ohne seine Karte. Gesperrt ohne Zustand vom Modul und solange am Panel ein STOP gesetzt ist |
 | SAFE Modul | | | Tippen: das Modul auf SAFE |
 
-`--`: 500ms kein Zustand vom Modul. Das Wort des Eintrags nennt zuerst, was ein ist: `ARMED` in Rot, `AM SERVOMODUL BESTÄTIGEN`, `SCHIENE EIN` und `PORTS EIN` in Gelb, dann `VERBUNDEN`, `STANDALONE`, `PANEL WEG` oder `STOP`. Ein Modul, das verloren geht, während ein Ausgang ein war, ist ein Fehler: der Prüfstand geht auf SAFE, alle Ausgänge aus, `SERVOMODUL MIT EINGESCHALTETEM AUSGANG VERLOREN: AUF SAFE, ALLE AUSGÄNGE AUS`. Das Modul nimmt die Verbindung des Panels erst mit einem auf seinem eigenen Bildschirm gehaltenen ARM an; nach einem STOP läuft der Heartbeat des Moduls erst nach dem Halten von ARM Modul und dem Halten am Modul wieder; SAFE Modul lässt es danach bei SAFE.
+`--`: 500ms kein Zustand vom Modul. Das Wort des Eintrags nennt zuerst, was ein ist: `ARMED` in Rot, `AM SERVO MODUL BESTÄTIGEN`, `SCHIENE EIN` und `PORTS EIN` in Gelb, dann `VERBUNDEN`, `STANDALONE`, `PANEL WEG` oder `STOP`. Ein Modul, das verloren geht, während ein Ausgang ein war, ist ein Fehler: der Prüfstand geht auf SAFE, alle Ausgänge aus, `SERVO MODUL MIT EINGESCHALTETEM AUSGANG VERLOREN: AUF SAFE, ALLE AUSGÄNGE AUS`. Das Modul nimmt die Verbindung des Panels erst mit einem auf seinem eigenen Bildschirm gehaltenen ARM an; nach einem STOP läuft der Heartbeat des Moduls erst nach dem Halten von ARM Modul und dem Halten am Modul wieder; SAFE Modul lässt es danach bei SAFE.
 
 ## Der Etikettendrucker
 

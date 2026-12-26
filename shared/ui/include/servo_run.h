@@ -65,8 +65,8 @@
  *
  * What a run does is unchanged by the way it is started: the ARM + START
  * sequence (servo_start_seq.h), every guard, every error's "all outputs
- * off", and on a servo node port the 2s hold on the node's own card.  TEST
- * on a servo node port is SERVO NODE > TEST's run (srvn_test.h).
+ * off", and on a servo node port without the panel's grant the 2s hold on
+ * the node's own card (servo_run_node_go()).  TEST on a servo node port is SERVO NODE > TEST's run (srvn_test.h).
  *
  * State: the one configuration and the one hold noted, the frame task's.
  * No heap.
@@ -567,13 +567,16 @@ void servo_run_tick(float dt_s);
 typedef struct {
     char     text[24];  /**< each voltage in the run's order, "5.0V" or
                              "4.8/6.0/5.0-3.0V" with the brown-out walk
-                             last; the rail as measured, "--" unread,
+                             last; the rail as measured, or NO READING,
                              where the bench switches no supply          */
     bool     switched;  /**< the run sets it; false: as measured         */
     uint16_t first_mv;  /**< the first voltage, mV                       */
     uint16_t top_mv;    /**< the highest, mV                             */
     uint16_t on_mv;     /**< the supply is on at another voltage than
                              the first, mV; 0 for off or the same        */
+    bool     on;        /**< the supply the run switches is on now, at
+                             any voltage                                 */
+    const char *silent; /**< why @c text is no reading; NULL for one     */
 } servo_run_feed_t;
 
 /**
@@ -863,6 +866,9 @@ const char *servo_run_node_say(void);
  *         on the node (srv_node_run_go()).
  *  @param out Receives it; NULL to ask only.  @return false for none. */
 bool servo_run_node_go(srv_go_t *out);
+/** @brief A number for a completed 2s hold that starts no run
+ *         (srv_node_held()), of the runs' own counter.  @return it, not 0 */
+uint16_t servo_run_node_number(void);
 /** @brief The first run's number after a start of the panel, so that it is
  *         not the last one's of before.  @param n Any number. */
 void servo_run_node_go_seed(uint16_t n);

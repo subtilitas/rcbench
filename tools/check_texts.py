@@ -13,7 +13,8 @@ are not to be used for it.  This tool finds those forbidden words in
 
 English texts are held to the English list, German ones to the German list.
 On a page a word in capitals is not counted: it names a label, which the
-texts are held for, or a register.
+texts are held for, or a register.  A word the glossary writes with "!"
+(RSN9) is counted there in capitals too.
 
 The uses that stand in the tree are counted in
 tools/check_texts_baseline.txt, one count for each file, term and language.
@@ -89,6 +90,7 @@ def pattern(word: str) -> str:
     Returns:
         The expression.  A space matches any run of white space.
     """
+    word = word.removeprefix("!")
     exact = word.startswith("=")
     body = word[1:] if exact else word
     body = re.escape(body).replace(r"\*", r"[\w-]*")
@@ -99,7 +101,7 @@ def pattern(word: str) -> str:
 
 @functools.lru_cache(maxsize=8)
 def rules(terms: tuple[textdb.Term, ...],
-          lang: str) -> tuple[tuple[str, str, re.Pattern[str]], ...]:
+          lang: str) -> tuple[tuple[str, str, re.Pattern[str], bool], ...]:
     """Gives the expressions of the forbidden words.
 
     Args:
@@ -108,14 +110,15 @@ def rules(terms: tuple[textdb.Term, ...],
 
     Returns:
         (the term's key with the language, a part every match holds, in
-        lower case, the expression) per word.
+        lower case, the expression, whether a page's word in capitals is
+        a use) per word.
     """
     out = []
     for term in terms:
         for word in term.not_en if lang == "en" else term.not_de:
-            part = max(re.split(r"[\s*]+", word.lstrip("=")), key=len)
+            part = max(re.split(r"[\s*]+", word.lstrip("!=")), key=len)
             out.append((f"{term.key}.{lang}", part.lower(),
-                        re.compile(pattern(word))))
+                        re.compile(pattern(word)), word.startswith("!")))
     return tuple(out)
 
 
@@ -128,7 +131,8 @@ def hits(text: str, terms: tuple[textdb.Term, ...], lang: str,
         terms: The glossary.
         lang: "en" or "de".
         page: True for a Markdown page, where a word in capitals names a
-            label or a register and is no use.
+            label or a register and is no use, except for a word the
+            glossary writes with "!".
 
     Returns:
         (offset, term with language, word) per use, in order.  Where two
@@ -137,9 +141,9 @@ def hits(text: str, terms: tuple[textdb.Term, ...], lang: str,
     """
     low = text.lower()
     found = [(m.start(), -m.end(), key, m.group())
-             for key, part, rule in rules(terms, lang) if part in low
+             for key, part, rule, always in rules(terms, lang) if part in low
              for m in rule.finditer(text)
-             if not (page and m.group().isupper())]
+             if always or not (page and m.group().isupper())]
     out = []
     end = 0
     for start, stop, key, word in sorted(found):

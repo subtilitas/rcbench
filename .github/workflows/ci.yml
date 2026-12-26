@@ -145,11 +145,12 @@ jobs:
       - uses: ./.github/actions/host-deps
 
       # Fails on every event below the floors (94% in total, 85% in any
-      # file), when a source under shared/ or a core file under protocols/
-      # is not in the measurement, and when the whole percent in README.md
-      # or README-de.md is more than 1 percentage point from it.  The table
-      # per file goes into the `coverage` artifact and the job summary, also
-      # when the check fails.  No step commits a fixup.
+      # file), when a source under shared/, a core file under protocols/ or
+      # a node firmware file is neither in the measurement nor in the
+      # script's lists, and when the whole percent in README.md or
+      # README-de.md is more than 1 percentage point from it.  The table per
+      # file goes into the `coverage` artifact and the job summary, also when
+      # the check fails.  No step commits a fixup.
       - name: Coverage holds its floors and the README figure
         run: >-
           python3 tools/coverage.py --check --json coverage.json
@@ -168,11 +169,16 @@ jobs:
       # leaves an instrumented build behind, so nothing is rebuilt.
       # gcovr takes a count of 2^32 or more for gcov's overflow bug; the
       # suite's fills at 1024 x 600px run gfx.c's fill_span loop 4.3e9 times,
-      # so the line holds at 2^40 (1,099,511,627,776).
+      # so the line holds at 2^40 (1,099,511,627,776).  Several suites
+      # compile one node file, each for its board: gcovr joins their lines
+      # and keeps a function that starts on another line in one of them.
       - name: Coverage report for Codecov
         run: |
           pipx install gcovr==8.6 || python3 -m pip install --quiet gcovr==8.6
           gcovr --root . --filter 'shared/' --filter 'protocols/' \
+                --filter 'firmware/node/main/' --filter 'firmware/nodecore/' \
+                --filter 'firmware/rpbb/core/' \
+                --merge-mode-functions separate \
                 --exclude '.*font.*' \
                 --gcov-suspicious-hits-threshold 1099511627776 \
                 --cobertura coverage.xml --print-summary

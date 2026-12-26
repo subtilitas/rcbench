@@ -16,6 +16,7 @@
 #include "esc_wire_node.h"
 #include "link_pages.h"
 #include "openyge_session.h"
+#include "port_name.h"
 #include "port_view.h"
 #include "supply_screen.h"
 #include "yge_panel_int.h"
@@ -556,16 +557,11 @@ void ygp_connect_row(int row)
                                ? pv->count : YGE_PANEL_PORTS;
 
         ygp_s.ch_what = YGP_CH_PORT;
+        (void)port_name_moved(&ygp_s.port_names);
         for (unsigned p = 0u; p < n; ++p) {
             char line[32];
 
-            if (pv->count != PORT_VIEW_UNKNOWN && p < pv->count
-                && pv->pin[p] < 64u) {
-                snprintf(line, sizeof(line), TR(EW_TARGET_PORT), p + 1u,
-                         (unsigned)pv->pin[p]);
-            } else {
-                snprintf(line, sizeof(line), TR(YG_TARGET_PORT), p + 1u);
-            }
+            port_name_listed(p + 1u, line, sizeof(line));
             ygp_choice_add(line, (int)p);
         }
         ygp_node_choices();

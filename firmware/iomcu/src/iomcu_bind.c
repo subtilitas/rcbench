@@ -259,7 +259,7 @@ void artwork_read(void *ctx, uint8_t off, uint8_t n, uint16_t *out)
 {
     (void)ctx;
     uint16_t all[LINK_AW_COUNT];
-    /* The remote servo node and the rsn9 carrier carry no drawing: no
+    /* The servo node and the rsn9 carrier carry no drawing: no
      * two-row header, and the page reads 0 throughout. */
     if (IOMCU_BOARD_ID == (uint16_t)OUTBIND_BOARD_RSN
         || IOMCU_BOARD_ID == (uint16_t)OUTBIND_BOARD_RSN9) {

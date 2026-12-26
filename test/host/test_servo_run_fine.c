@@ -455,9 +455,9 @@ TEST_CASE(a_write_cut_in_the_middle_keeps_the_servo_out_of_use)
                 c.fine_sign = k == 0u ? c.fine_sign : 0u;
                 CHECK_EQ(servo_run_configure(&c), SERVO_RUN_CFG_OK);
                 ra_ms(200u);
-                CHECK(hl_lists(cut_why("P1")));
+                CHECK(hl_lists(cut_why("PORT 1")));
                 char tag[24];
-                CHECK_STR_EQ(ready_tag(cut_why("P1"), tag, sizeof(tag)),
+                CHECK_STR_EQ(ready_tag(cut_why("PORT 1"), tag, sizeof(tag)),
                              TR(RDY_TAG_CUT_WRITE));
                 const unsigned arms = ra.arms;
                 CHECK(hold_start() != SERVO_RUN_GO);
@@ -504,7 +504,7 @@ TEST_CASE(a_cut_write_is_of_its_port_and_of_its_field)
             CHECK_EQ(servo_run_configure(&c), SERVO_RUN_CFG_OK);
             ra_ms(200u);
             const bool no = fine != 0 ? k[i].fine : k[i].center;
-            if (hl_lists(cut_why("P1")) != no) {
+            if (hl_lists(cut_why("PORT 1")) != no) {
                 T_FAIL("record %u, fine %d", i, fine);
             }
             CHECK_EQ(hl_refusals(false) == 0, !no);

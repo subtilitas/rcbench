@@ -27,11 +27,11 @@ Führe vor der ersten Sitzung die Mode-Einstellung aus (MOTOR & ESC > PROGRAMMIE
 
 ## Verbinden
 
-Der Streifen auf jeder Seite nennt das Ziel, zum Beispiel `ZIEL PORT 1 GPIO 13`, danach das Netzteil und SAFE oder ARMED. Mit `BY HAND` zeigt das Netzteil `BY HAND`. Ein Port mit unbekanntem Pin zeigt `PORT 1` in der Warnfarbe.
+Der Streifen auf jeder Seite nennt das Ziel, zum Beispiel `ZIEL GPIO 13 PROG-PORT 1`, am rbmod-Carrier `ZIEL J1-1 PROG-PORT`, danach das Netzteil und SAFE oder ARMED. Mit `BY HAND` zeigt das Netzteil `BY HAND`. Ein Port mit unbekanntem Pin zeigt `PROG-PORT 1` in der Warnfarbe.
 
 | Zeile | Bereich | Vorgabe |
 |---|---|---|
-| PORT | Programmier-Ports 1 bis 4, dann die Ports des Servomoduls mit einem Programmierport (`MODUL S1` bis `MODUL S9`) | der erste |
+| PORT | Programmier-Ports 1 bis 4, dann die Ports des Servo Moduls mit einem Programmierport (`MODUL S1` bis `MODUL S9`) | der erste |
 | VERSORGUNG | SWITCHED, BY HAND | SWITCHED |
 | SPANNUNG | 3.00V, oder die untere Grenze von SUPPLY, wenn höher, bis zur oberen Grenze von SUPPLY für dieses Board, höchstens 20.00V | Sollwert von SUPPLY |
 | STROMBEGRENZUNG | 0.05A, oder die untere Grenze von SUPPLY, wenn höher, bis zur oberen Grenze von SUPPLY, höchstens 3.00A | Sollwert von SUPPLY |
@@ -57,9 +57,9 @@ Nimm den Propeller ab. Schließe nur Telemetriesignal und Masse an. Die mittlere
 
 ![Halten auf VERBINDEN bei 1s von 2s](img/de/motor-yge-fill-connect.png)
 
-### An einem Port des Servomoduls
+### An einem Port des Servo Moduls
 
-Ein Eintrag `MODUL S<k>` führt die Sitzung am IOmcu des Servomoduls durch den Seitentunnel ([Servomodul](Nodes-servo-de.md#esc-programmierung-an-den-ports-des-moduls)). Die Zeile zeigt `MODUL S3`, in der Warnfarbe, solange CONNECT dort abgewiesen wird. CONNECT sendet dann nichts und nennt den Grund, zum Beispiel `MODUL S3: DAS SERVOMODUL IST NICHT SAFE`. Gründe: kein Tunnel zum Modul, der IOmcu des Moduls in 2500ms nicht gelesen, eine andere Platine als 4, kein Programmierport auf dem Pin, ein BEC am Port, der STOP, die Bank ARMED, das Modul nicht SAFE, ein anderer Programmierer an einem Modulport. An einem Modulport nimmt SPANNUNG 0.80V bis 8.40V, den Bereich des Sollwerts der Schiene, und STROMBEGRENZUNG 0.05A bis 3.00A ohne Strombegrenzung des Panels; die Grenzen von SUPPLY gelten nur für die eigenen Ports des Panels. Nicht eingegebene Werte für VOLTAGE und CURRENT LIMIT folgen auf einem Modul-Port nicht dem Sollwert des Bildschirms SUPPLY: sie behalten ihre Werte, gehalten in diesen Bereichen. SWITCHED nimmt die Versorgung aus der Schiene des Moduls: eine andere Spannung als der Sollwert der Schiene wird abgewiesen, solange ein anderer Modulport an ist (`YGE MIT 7.40V SCHALTET S1, S9 AUS. SCHALTE SIE ERST AUS, ODER NIMM BY HAND`). Ein Tunnelfehler in einer Sitzung ist ein Fehler: jeder Ausgang geht an beiden IOmcus aus.
+Ein Eintrag `MODUL S<k>` führt die Sitzung am IOmcu des Servo Moduls durch den Seitentunnel ([Servo Modul](Nodes-servo-de.md#esc-programmierung-an-den-ports-des-moduls)). Die Zeile zeigt `MODUL S3`, in der Warnfarbe, solange CONNECT dort abgewiesen wird. CONNECT sendet dann nichts und nennt den Grund, zum Beispiel `MODUL S3: DAS SERVO MODUL IST NICHT SAFE`. Gründe: kein Tunnel zum Modul, der IOmcu des Moduls in 2500ms nicht gelesen, eine andere Platine als 4, kein Programmierport auf dem Pin, ein BEC am Port, der STOP, die Bank ARMED, das Modul nicht SAFE, ein anderer Programmierer an einem Modulport. An einem Modulport nimmt SPANNUNG 0.80V bis 8.40V, den Bereich des Sollwerts der Schiene, und STROMBEGRENZUNG 0.05A bis 3.00A ohne Strombegrenzung des Panels; die Grenzen von SUPPLY gelten nur für die eigenen Ports des Panels. Nicht eingegebene Werte für VOLTAGE und CURRENT LIMIT folgen auf einem Modul-Port nicht dem Sollwert des Bildschirms SUPPLY: sie behalten ihre Werte, gehalten in diesen Bereichen. SWITCHED nimmt die Versorgung aus der Schiene des Moduls: eine andere Spannung als der Sollwert der Schiene wird abgewiesen, solange ein anderer Modulport an ist (`YGE MIT 7.40V SCHALTET S1, S9 AUS. SCHALTE SIE ERST AUS, ODER NIMM BY HAND`). Ein Tunnelfehler in einer Sitzung ist ein Fehler: jeder Ausgang geht an beiden IOmcus aus.
 
 ## Die Tabs
 

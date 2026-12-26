@@ -1,7 +1,7 @@
 /**
  * @file
  * @brief The link on UART0 (universal asynchronous receiver-transmitter):
- * the transport of board 3, the remote servo node's Core2350B, beside the
+ * the transport of board 3, the servo node's Core2350B, beside the
  * CAN (Controller Area Network) transport of boards 1 and 2 (iomcu_link.h).
  *
  * UART0 runs at LINK_UART_BAUD (1,000,000 baud), 8N1, TX on GPIO 0 and RX

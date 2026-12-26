@@ -132,6 +132,7 @@ SCENES = {
     "srv-chan": "the channel view of S2, PASS-THROUGH",
     "srv-hold": "MENU's RESET PEAKS 1.2s into its hold: the bar at 60%",
     "srv-splash": "the servo node's splash 3.8s in: the bar at 62%, MENU",
+    "srv-bad-fw": "an image whose servo role has no write gate",
     "srv-menu": "MENU, SAFE with everything off: RESTART acts",
     "srv-menu-busy": "MENU, board 4 ARMED with the rail on: RESTART grey",
     "srv-info": "NODE INFO: name, firmware, board, address, IOmcu, link",

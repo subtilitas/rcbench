@@ -1,6 +1,6 @@
 /**
  * @file
- * @brief The remote servo node's own parts (IOMCU_BOARD=rsn): the chip's
+ * @brief The servo node's own parts (IOMCU_BOARD=rsn): the chip's
  *        stepping at boot, the POWER page, and the master rail switch and
  *        the 9 port switches it drives.
  *

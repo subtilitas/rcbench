@@ -113,20 +113,21 @@ stehen dafür zwei Bedienelemente:
 
 | Bedienelement | Werte | Wirkung |
 | --- | --- | --- |
-| SERVO-TESTER | **OUTPUTS**, **PORT n** (der Port des Eintrags) | was der Sweep, **ZENTRIEREN**, **FREIGEBEN**, das Halten einer Stellung und der automatische Test treiben |
+| SERVO-TESTER | **OUTPUTS**, **PORT n** (der Port des Eintrags); auf dem rbmod-Carrier **J2**, **J1-n** | was der Sweep, **ZENTRIEREN**, **FREIGEBEN**, das Halten einer Stellung und der automatische Test treiben |
 | PORT-PWM | **EIN**, **AUS** | ob der Programmierport den Puls des Testers ausgibt, solange er das Ziel ist |
 
 Die Taste PORT auf der rechten Karte jeder Funktionsseite von SERVO setzt
 SERVO-TESTER ebenso: ein Tippen öffnet über der linken Karte eine Liste mit
-OUTPUTS und PROG-PORT 1, PROG-PORT 2, PROG-PORT 3 und PROG-PORT 4. Das Verlassen von SERVO schaltet den Prüfstand auf SAFE
+den Servoausgängen und den 4 Programmierports
+([Bildschirme: Portnamen](Screens-de.md#portnamen)). Das Verlassen von SERVO schaltet den Prüfstand auf SAFE
 und beendet einen Sweep oder einen Test, wie jeder Weg aus dem Bildschirm.
 
 ![Der Eintrag PROG-PORT von OUTPUTS](img/de/outputs-port.png)
 
 Beide Werte werden mit den SERVO-Einstellungen gespeichert, SERVO-TESTER als
 OUTPUTS, PORT 1, PORT 2, PORT 3 oder PORT 4. Die Taste PORT nennt das
-aktive Ziel mit Protokoll und Pins: `PROG-PORT 1 GPIO 13` in der Warnfarbe
-oder `SERVO PWM GPIO 4` für die als SERVO PWM gebundenen Pins. Ein Port mit
+aktive Ziel: `GPIO 13 PROG-PORT 1` in der Warnfarbe
+oder `GPIO 4 SERVO PWM` für die als SERVO PWM gebundenen Pins. Ein Port mit
 FUNKTION KEINE ist kein Ziel: sein Eintrag sperrt **PORT n** und sagt
 `DER SERVO-TESTER BRAUCHT DIE FUNKTION SERVO PWM`. Ein gespeicherter Wert
 1, der PROG-PORT eines Panels mit einem Port, gilt als PORT 1. **SERVO-TESTER**
@@ -179,8 +180,8 @@ Auf dem [rbmod-Carrier](Carrier-de.md#der-programmierport) mit einem IOmcu
 ab Protokoll 4.48 kannst du den Port auch direkt in der Servoprogrammierung
 wählen. Vor **VERBINDEN** öffnet ein Tipp auf den Kopf des Reiters SERVO,
 links von **VERBINDEN**, **PROGRAMMIERPORT** mit
-`PROGP01  GPIO 0`, `PROGP02  GPIO 13`, `PROGP03  GPIO 14` und
-`PROGP04  GPIO 15`, J1 Positionen 1 bis 4 bei V2 (bei V1 GPIO 15, 0, 13 und 14,
+`J1-1 PROG-PORT`, `J1-2 PROG-PORT`, `J1-3 PROG-PORT` und
+`J1-4 PROG-PORT`, J1 Positionen 1 bis 4 (GPIO 0, 13, 14 und 15 bei V2, 15, 0, 13 und 14 bei V1,
 [Carrier: V1 oder V2](Carrier-de.md#v1-oder-v2)), und zeichnet J1 und J2 rechts
 der Einträge, wie die untere Wand des Gehäuses sie zeigt, die Position des
 gewählten Ports hervorgehoben
@@ -195,8 +196,8 @@ einen Neustart erhalten.
   beim Auslesen SERVO PWM meldet. Bis dahin sendet der Tester keinen Befehl: an Stelle
   des Ports erreicht nichts die Servoausgänge.
 - Der Kopf von KST nennt den Port über seiner Versorgung,
-  `PROG-PORT 2 GPIO 13` über `5V FEST`; die Zeile PORT von Hitec lautet
-  `PROG-PORT 2 GPIO 13  D-SERIE`. Ohne Port lauten beide
+  `J1-2 PROG-PORT` über `5V FEST`; die Zeile PORT von Hitec lautet
+  `J1-2 PROG-PORT  D-SERIE`. Ohne Port lauten beide
   `KEIN PROG-PORT GESETZT`.
 - **VERBINDEN** ohne Port sagt
   `Zum Programmieren muss das Servo am Programmierport angeschlossen sein.`
@@ -207,9 +208,9 @@ einen Neustart erhalten.
   während eines Tests, eines Sweeps oder eines Endlagenlaufs, oder solange
   eine Servoprogrammierung einen Port hält. Die Zustandszeile sagt dann warum:
   `GESPERRT, SOLANGE ARMED ODER EIN TEST ODER SWEEP LÄUFT`.
-- Solange PWM04 einen PWM-Ausgang trägt, lautet der Eintrag PROGP01
-  `PROGP01 TEILT PWM-SLICE 0 MIT PWM04 (GPIO 1)` und lässt sich nicht auswählen;
-  bei V1 ist GPIO 0 PROGP02, und die Zeile nennt ihn.
+- Solange J2-4 einen PWM-Ausgang trägt, lautet der Eintrag J1-1
+  `J1-1 TEILT PWM-SLICE 0 MIT J2-4 (GPIO 1)` und lässt sich nicht auswählen;
+  bei V1 ist GPIO 0 J1-2, und die Zeile nennt ihn.
 - Die Ports laufen an den festen 5V von M7 auf GPIO 21. Der Puls des
   Testers geht nur hinaus, solange PROG 5V EIN zeigt; ein
   Endlagenlauf und ein Servotest sagen
@@ -266,7 +267,9 @@ laufendes Halten, mit der Eingangsspannung im Text
 ([Carrier, Die Eingangsversorgung](Carrier-de.md#die-eingangsversorgung)).
 Für ein Servo, das der Bediener einschaltet, ohne PD mini, schaltet
 **VERBINDEN** nichts ein und nimmt ein Tippen, das den Einstieg sofort
-sendet. **VERLASSEN** nimmt ein Tippen; **ABBRECHEN** wirkt beim Aufsetzen.
+sendet. Die Taste ist grau, und ein Druck nennt den Grund im Alarmband und
+sendet nichts, solange der Port keinen Pin hat oder ein anderer Grund vor
+dem Start feststeht ([Tastenfarben](Screens-de.md#tastenfarben)). **VERLASSEN** nimmt ein Tippen; **ABBRECHEN** wirkt beim Aufsetzen.
 
 ![Ein laufender Vorgang](img/de/servo-kst-working.png)
 
@@ -289,7 +292,8 @@ wieder KST.
 
 | **VERBINDEN** endet mit | Bedeutung |
 | --- | --- |
-| `Dem Programmierport ist kein Pin zugeordnet. Nichts gesendet.` | ein Slot von OUTPUTS hält den Pin des Ports |
+| `Dem Programmierport ist kein Pin zugeordnet. Nichts gesendet.` | der IOmcu hat beim Start der Sitzung keinen Pin für den Port |
+| `PROG-PORT 1 HAT KEINEN PIN: AUF OUTPUTS EINEN SETZEN`, beim Drücken | der Port hat keinen Pin, oder ein Slot von OUTPUTS hält ihn; **VERBINDEN** ist grau und die Zeile PORT der Karte BEREIT rot mit `PORT OHNE PIN` |
 | `Diesen Programmierport gibt es auf dem IOmcu nicht.` | der IOmcu hat weniger Ports als den angefragten |
 | `Programmierspannung oder -strom überschreitet die SUPPLY-Grenzen.` und `Senke den Wert unter WEITERES oder erhöhe die Grenze. Es wurde nichts übernommen.` | PROGRAMMIERSPANNUNG liegt über der Spannungsgrenze des SUPPLY-Bildschirms oder STROMBEGRENZUNG über seiner Stromgrenze; nichts wird gesendet |
 | `Tippe zuerst auf DISARM. Bei ARMED kann der Port nicht übernommen werden.` | ARMED gilt oder ist angefragt; der IOmcu lehnt dasselbe von sich aus mit `Port belegt. Versuche es erneut.` ab |
@@ -297,7 +301,7 @@ wieder KST.
 | `Versorgung unter 4.8V. Programmieren benötigt mindestens 4.8V.` | die Programmierspannung oder die Spannung eines Ausgangs, der ein ist, liegt unter 4,8V; die Versorgung wird nicht geändert. Bei einem Ausgang, der ein ist und unter 4,8V gesetzt ist, sendet das Panel nichts an den IOmcu |
 | `Die Versorgung hat nicht innerhalb von 3000ms geschaltet. Prüfe die Versorgung.` | der PD mini las nicht wie angefragt; der Port ist wieder in PWM, und ein Ausgang, den dieses **VERBINDEN** eingeschaltet hat, ist wieder aus |
 | `Vom IOmcu abgelehnt: Sein Failsafe ist ausgelöst. Drücke STOP, dann halte STOP 2s, um ihn aufzuheben.` | der Link war 200ms still, und der Failsafe hat ausgelöst (FEHLER 01). Ein Schreiben von CLEAR hebt ihn auf, und das Panel schreibt es an vier Stellen ([Arm-Latch](Safety-de.md#arm-latch)); auf diesem Bildschirm ist es das Lösen von STOP. Ein Neustart des IOmcu kann FEHLER 01 ausgelöst lassen |
-| `Vom IOmcu des Servomoduls abgelehnt: Failsafe ausgelöst. Halte ARM auf LIVE, dann tippe auf DISARM.` | der Port gehört zum Servomodul, und der Failsafe des IOmcu im Modul ist ausgelöst, oder er vertraut seinem Heartbeat nicht. Das Modul schreibt CLEAR nur bei einem ARM; das Lösen von STOP löscht den Failsafe des eigenen IOmcu des Prüfstands. Der Chip FEHLER im Band zeigt den IOmcu des Prüfstands, nicht den des Moduls |
+| `Vom IOmcu des Servo Moduls abgelehnt: Failsafe ausgelöst. Halte ARM auf LIVE, dann tippe auf DISARM.` | der Port gehört zum Servo Modul, und der Failsafe des IOmcu im Modul ist ausgelöst, oder er vertraut seinem Heartbeat nicht. Das Modul schreibt CLEAR nur bei einem ARM; das Lösen von STOP löscht den Failsafe des eigenen IOmcu des Prüfstands. Der Chip FEHLER im Band zeigt den IOmcu des Prüfstands, nicht den des Moduls |
 | `Vom IOmcu abgelehnt: kein Heartbeat (FEHLER 10). Prüfe den STOP-Taster und die Heartbeat-Leitung.` | der IOmcu vertraut dem Heartbeat nicht (das Band zeigt FEHLER 10). Der Fehler endet, sobald die Heartbeat-Leitung wieder Flanken zeigt, nicht durch STOP |
 
 ![Ein Port ohne Pin](img/de/servo-kst-nopin.png)
@@ -359,10 +363,10 @@ Ausgang bleibt aus. **ABBRECHEN** sagt
 `Der Versorgungszyklus wurde abgebrochen. Der Ausgang des PD mini bleibt aus.`,
 an den Ports des Carriers
 `Der Versorgungszyklus wurde abgebrochen. PROG 5V bleibt aus.`, am Port eines
-Servomoduls
-`Der Versorgungszyklus wurde abgebrochen. Die Schiene des Servomoduls bleibt aus.`;
+Servo Moduls
+`Der Versorgungszyklus wurde abgebrochen. Die Schiene des Servo Moduls bleibt aus.`;
 **STOP** sagt seine eigene Zeile. **AUSGANG AUS**, **PROG 5V AUS** oder das
-**AUS** eines Servomoduls beendet **VERBINDEN** zu jeder Zeit genauso:
+**AUS** eines Servo Moduls beendet **VERBINDEN** zu jeder Zeit genauso:
 `Versorgung nach VERBINDEN ausgeschaltet, sie bleibt aus. Noch einmal verbinden.`
 Ein Link, der in den 1000ms aus verloren geht, sendet danach nichts, und der
 Ausgang bleibt aus.
@@ -551,7 +555,7 @@ Versorgungszyklus eines **VERLASSEN** einer ab 4.30.
 | (keine Beschriftung) | **n WERTE SCHREIBEN**, **1 WERT SCHREIBEN** | [schreibt die geänderten Werte nach 2s Halten](#schreiben) |
 
 Die erste Zeile des Kopfs nennt den Port und sein GPIO,
-`PROG-PORT 1 GPIO 13`; ohne Port lautet sie `KEIN PROG-PORT GESETZT` in
+`GPIO 13 PROG-PORT 1`; ohne Port lautet sie `KEIN PROG-PORT GESETZT` in
 der Warnfarbe. Die zweite Zeile ist die Versorgung: mit einem antwortenden
 PD mini `PD MINI  5.0V 1000mA`, die Spannung und die Stromgrenze, die
 **VERBINDEN** stellt; `5V FEST` an PROG 5V des Carriers;
@@ -964,12 +968,12 @@ Hexadezimalziffern: `0D` für GPIO 13, `FF`, wenn das Panel für den Port keinen
 Pin kannte. Ein Vermerk der Version 1 (`RCBENCH KST 1`, keine Zeile
 `pin=`) wird gelesen und nennt nur den Port. Ein Pin über GPIO 47 wird ebenso
 gelesen: der Vermerk bleibt, und seine Zeilen nennen den Port. Ein Schreiben am Port eines
-Servomoduls ergibt einen Vermerk der Version 3, `RCBENCH KST 3`, mit der Zeile `node=` nach
+Servo Moduls ergibt einen Vermerk der Version 3, `RCBENCH KST 3`, mit der Zeile `node=` nach
 `pin=`: 1 bis 9 für S1 bis S9, und der Zeile `addr=` mit der Bluetooth-Adresse des Moduls. `port=`
 und `pin=` sind dann die des Moduls. Der Vermerk gilt nur für dieses Modul, einer ohne `addr=` für
-diesen Port jedes Servomoduls. Ein Vermerk der
+diesen Port jedes Servo Moduls. Ein Vermerk der
 Version 2 oder 1 sagt nicht, wessen Port er meint: Er gilt für den Port des Prüfstands mit dieser
-Nummer und für den Port des Servomoduls, der den GPIO in `pin=` treibt. Eine Datei, deren Prüfsumme
+Nummer und für den Port des Servo Moduls, der den GPIO in `pin=` treibt. Eine Datei, deren Prüfsumme
 nicht stimmt, wird nicht benutzt:
 `KST.TXT auf der Karte ist nicht lesbar. Die Datei wird nicht verwendet.` Der Name `KST`
 gehört dem Vermerk: keine Servodatei bekommt ihn, und die Liste der Dateien
@@ -1371,7 +1375,7 @@ keine Datei: die erste Datei hält das Servo, wie der Lauf es vorfand. Eine
 Sitzung nach dem Ende des Laufs gehört dem Bediener: ihr erstes Schreiben
 sichert eine eigene Backup-Datei, wie das erste Schreiben jeder Sitzung. Nach einem Lauf, der nicht bestand, bringt
 ZURÜCKSPIELEN die Werte davor zurück ([Servo: Die Werte vor einem fehlgeschlagenen Lauf](Servo-de.md#die-werte-vor-einem-fehlgeschlagenen-lauf)). Solange der Lauf den Port hält, nennen die Taste PORT
-und das Feld des Laufs ihn: `PROG-PORT 1 GPIO 13`.
+und das Feld des Laufs ihn: `GPIO 13 PROG-PORT 1`.
 
 Jede Sitzung des Laufs fordert 5000mV, mit und ohne PD mini, was
 PROGRAMMIERSPANNUNG auch hält oder diese Seite beim Öffnen geladen hat
@@ -1463,7 +1467,7 @@ gesendet. Ist es das Servo des Schreibens, beendet `Verwirf den Vermerk zum unte
 nicht, behält **VERLASSEN** den Vermerk für das Servo des Schreibens.
 
 Der Vermerk gehört zu einem Servo. Ein Servo, das an einem anderen Port
-gelesen wird, auch an dem mit derselben Nummer eines Servomoduls oder des Prüfstands, ist nicht dieses Servo, und ebenso wenig eines mit einem
+gelesen wird, auch an dem mit derselben Nummer eines Servo Moduls oder des Prüfstands, ist nicht dieses Servo, und ebenso wenig eines mit einem
 Register, das weder den Wert des Abbilds vor dem Schreiben noch den Wert
 hält, den das Schreiben hinterlassen sollte: `Der unterbrochene Schreibvorgang betraf ein anderes Servo.` `Es war an GPIO 13 angeschlossen. Verwirf den Vermerk unter ZURÜCKSPIELEN.` Bei einem Vermerk ohne Pin nennt die Zeile den Port: `Es war an
 Port 1.` Solange das steht, wird nichts zurückgespielt, geändert oder
@@ -1510,7 +1514,7 @@ nicht gemessen.
 Wird SERVO verlassen, während ein **VERBINDEN** läuft, also sein
 Versorgungszyklus, sein Einstieg oder das folgende Lesen, wird es
 abgebrochen: Der Port geht zurück in Servo-PWM, und der Ausgang des PD mini
-oder PROG 5V des Carriers geht sofort aus. Am Port eines Servomoduls,
+oder PROG 5V des Carriers geht sofort aus. Am Port eines Servo Moduls,
 dessen Versorgung das Verlassen nicht schaltet, laufen ein begonnener
 Einstieg und ein begonnenes Lesen zu Ende, und der Port geht danach zurück in
 Servo-PWM: Nach einem abgebrochenen Lesen nimmt der IOmcu kein VERLASSEN an.
@@ -1609,7 +1613,7 @@ gelaufen: die geschriebenen Werte wirken ab diesem Einschalten.
 | --- | --- |
 | **ABBRECHEN** | der Port bleibt im Programmiermodus, die Leitung auf Low und der Ausgang an; `Verlassen wurde vor dem Ende der Wartezeit unterbrochen.` Das Servo ist außerhalb des Programmiermodus, und die Sitzung hält kein Servo; **VERLASSEN** wird sofort wieder angenommen und verlässt ohne zweiten Zyklus, nach **WARTEZEIT VOR PWM** |
 | **STOP** | der Port gibt den Pin frei und ist in PWM; der Ausgang ist aus; die Zeile von STOP |
-| Die Servoversorgung meldet ihren Ausgang als aus oder wird ausgeschaltet | der Port ist sofort in PWM; `Der Versorgungszyklus wurde abgebrochen. Der Ausgang des PD mini bleibt aus.`, mit PROG 5V oder der Schiene des Servomoduls, wo der Port daran hängt |
+| Die Servoversorgung meldet ihren Ausgang als aus oder wird ausgeschaltet | der Port ist sofort in PWM; `Der Versorgungszyklus wurde abgebrochen. Der Ausgang des PD mini bleibt aus.`, mit PROG 5V oder der Schiene des Servo Moduls, wo der Port daran hängt |
 | Der Link fällt aus | der Port ist in PWM, der Ausgang aus |
 
 ### Ein Port, der nicht verlassen wird

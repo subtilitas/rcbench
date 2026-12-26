@@ -176,11 +176,11 @@ why = "rc builds the image; its symbols are compared in CI"
 run = "never"
 why = "rc builds the image; its symbols are compared in CI"
 
-[iomcu.iomcu.steps."The rsn9 carrier's image"]
+[iomcu.iomcu.steps."The servo node(9x)'s image"]
 run = "never"
 why = "rc builds the image; its symbols are read in CI"
 
-[iomcu.iomcu.steps."The rsn9 console image"]
+[iomcu.iomcu.steps."The servo node(9x)'s console image"]
 run = "never"
 why = "rc builds the image; its symbols are read in CI"
 

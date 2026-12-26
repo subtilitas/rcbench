@@ -39,8 +39,6 @@
 #include <stdio.h>
 #include <string.h>
 
-#include "driver/gpio.h"
-#include "driver/i2c_master.h"
 #include "esp_heap_caps.h"
 #include "esp_log.h"
 #include "freertos/FreeRTOS.h"
@@ -67,18 +65,6 @@
 #define SDISP_STACK  4096u   /**< bytes */
 #define SDISP_PRIO      2    /**< under `srv` (10) and the BLE tasks */
 /** @} */
-/** @brief The touch controller's bus clock and one read's timeout. @{ */
-#define TP_HZ         400000u
-#define TP_TIMEOUT_MS 5        /**< one read's timeout, ms */
-/** @} */
-_Static_assert(pdMS_TO_TICKS(TP_TIMEOUT_MS) >= 1,
-               "an I2C timeout under one tick ends every read");
-/** @brief The controller's reset: low this long, then this long before the
- *         first read, as on the display node. @{ */
-#define TP_RST_LOW_MS  10u
-#define TP_RST_WAIT_MS 300u   /**< from the reset's end to the first read */
-/** @} */
-
 /** @brief The log's tag. */
 static const char *TAG = "sdisp";
 
@@ -107,60 +93,8 @@ void node_srv_disp_lang(uint8_t lang)
  */
 static bool touch_init(void)
 {
-    const gpio_config_t rst = {
-        .pin_bit_mask = 1ull << NODE_PIN_TP_RST,
-        .mode = GPIO_MODE_OUTPUT,
-    };
-    (void)gpio_config(&rst);
-    (void)gpio_set_level(NODE_PIN_TP_RST, 0);
-    vTaskDelay(pdMS_TO_TICKS(TP_RST_LOW_MS));
-    (void)gpio_set_level(NODE_PIN_TP_RST, 1);
-    vTaskDelay(pdMS_TO_TICKS(TP_RST_WAIT_MS));
-    i2c_master_bus_config_t bc;
-    memset(&bc, 0, sizeof bc);
-    bc.i2c_port = -1;
-    bc.sda_io_num = NODE_PIN_SDA;
-    bc.scl_io_num = NODE_PIN_SCL;
-    bc.clk_source = I2C_CLK_SRC_DEFAULT;
-    bc.glitch_ignore_cnt = 7;
-    bc.flags.enable_internal_pullup = 0;
-    i2c_master_bus_handle_t bus = NULL;
-    if (i2c_new_master_bus(&bc, &bus) != ESP_OK) {
-        ESP_LOGE(TAG, "touch: the I2C bus on IO%d/IO%d did not start",
-                 NODE_PIN_SDA, NODE_PIN_SCL);
-        return false;
-    }
-    switch (nc_touch_add(bus, TP_HZ, TP_TIMEOUT_MS)) {
-    case NC_TOUCH_OK:
-        return true;
-    case NC_TOUCH_SILENT:
-        ESP_LOGW(TAG, "touch: no answer at 0x%02X", (unsigned)NODE_TP_ADDR);
-        return true;
-    default:
-        ESP_LOGE(TAG, "touch: device not added");
-        return false;
-    }
-}
-
-/**
- * @brief One read of the first touch point.
- * @param x Receives the screen's x.
- * @param y Receives the screen's y.
- * @return true when a finger is on the glass.
- */
-static bool touch_read(int *x, int *y)
-{
-    uint16_t tx;
-    uint16_t ty;
-    if (!nc_touch_read(&tx, &ty)) {
-        return false;
-    }
-    nss_touch_map((int)tx, (int)ty, x, y);
-    if (NODE_LCD_TURN) {
-        *x = NSS_W - 1 - *x;
-        *y = NSS_H - 1 - *y;
-    }
-    return true;
+    nc_touch_reset();
+    return nc_touch_start(nc_touch_bus(TAG), TAG);
 }
 
 /**
@@ -331,21 +265,33 @@ static bool act(nss_ev_t ev, uint32_t now)
 }
 
 /**
+ * @brief The frame in PSRAM, its canvas and the display.
+ * @return false when one of them is not there, which is logged.
+ */
+static bool frame_init(void)
+{
+    s_fb = heap_caps_malloc((size_t)NSS_W * NSS_H * sizeof(gfx_color_t),
+                            MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+    if (s_fb == NULL || !nc_lcd_init(NULL)) {
+        ESP_LOGE(TAG, "no display: %s", s_fb == NULL ? "no PSRAM for the frame"
+                                                     : "the set-up failed");
+        return false;
+    }
+    gfx_canvas_init(&s_canvas, s_fb, NSS_W, NSS_H, 0);
+    return true;
+}
+
+/**
  * @brief `sdisp`: the display's set-up, then the touch and the frames.
  * @param arg Unused.
  */
 static void sdisp_task(void *arg)
 {
     (void)arg;
-    s_fb = heap_caps_malloc((size_t)NSS_W * NSS_H * sizeof(gfx_color_t),
-                            MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
-    if (s_fb == NULL || !nc_lcd_init(NULL)) {
-        ESP_LOGE(TAG, "no display: %s", s_fb == NULL ? "no PSRAM for the frame"
-                                                     : "the set-up failed");
+    if (!frame_init()) {
         vTaskDelete(NULL);
         return;
     }
-    gfx_canvas_init(&s_canvas, s_fb, NSS_W, NSS_H, 0);
     gfx_damage_init(&s_damage, &s_canvas);
     nss_trace_init(&s_trace);
     nss_view_init(&s_draw);
@@ -377,7 +323,7 @@ static void sdisp_task(void *arg)
         const uint32_t now = (uint32_t)(node_us() / 1000u);
         int x = 0;
         int y = 0;
-        const bool down = touch_read(&x, &y);
+        const bool down = nc_touch_point(&x, &y) == TOUCH_RD_FINGER;
         const nss_ev_t ev = nss_touch_step(&s_touch, down, x, y, now);
         node_srv_link_view(&s_v);
         node_srv_bsec_step(now);
@@ -429,6 +375,32 @@ static void sdisp_task(void *arg)
 void node_srv_disp_start(void)
 {
     if (xTaskCreate(sdisp_task, "sdisp", SDISP_STACK, NULL, SDISP_PRIO, NULL)
+        != pdPASS) {
+        ESP_LOGE(TAG, "the display task did not start");
+    }
+}
+
+/**
+ * @brief `sdisp` of an image that is not complete: one frame, then its end.
+ * @param arg Unused.
+ */
+static void refused_task(void *arg)
+{
+    (void)arg;
+    if (frame_init()) {
+        nsu_t u;
+        nsu_load(&nc_nvs, &u);
+        nsp_draw_refused(&s_canvas, nss_lang_pick(u.lang_set, false,
+                                                    RCNODE_LANG_EN));
+        (void)nc_lcd_flush_rect(s_fb, 0, 0, NSS_W, NSS_H);
+        nc_lcd_backlight(u.bright);
+    }
+    vTaskDelete(NULL);
+}
+
+void node_srv_disp_refused(void)
+{
+    if (xTaskCreate(refused_task, "sdisp", SDISP_STACK, NULL, SDISP_PRIO, NULL)
         != pdPASS) {
         ESP_LOGE(TAG, "the display task did not start");
     }

@@ -133,13 +133,13 @@ void node_link_end_post(void)
 }
 
 /** @brief The link's end in the `node` task: the link's CONFIG requests,
- *         the panel's LENGTH and the angle role's link state end. */
+ *         the panel's LENGTH and the role's link state end. */
 static void link_end(void)
 {
     node_set_link_end();
-#if NODE_HAS_ANG
-    node_ang_link_end();
-#endif
+    if (node_role->link_end != NULL) {
+        node_role->link_end();
+    }
 }
 
 /**
@@ -406,7 +406,9 @@ void app_main(void)
     if (e != ESP_OK) {
         ESP_LOGE(NODE_TAG, "nvs: %s", esp_err_to_name(e));
     }
-    node_role_start();
+    if (!node_role_start()) {
+        return;   /* no radio, no link, no console: the screen says why */
+    }
     node_bat_init();   /* once a start: a timer wake that stays up set it up */
     ESP_LOGI(NODE_TAG, "rcbench node %s, role %s, %lu timer wakes before this start",
              RCBENCH_VERSION_STRING, node_role->word, (unsigned long)s_wakes);

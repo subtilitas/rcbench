@@ -204,7 +204,7 @@ TEST_CASE(refusals_read_in_both_languages)
     CHECK_STR_EQ(b, "SERVO NODE REFUSED COMMAND: NO BENCH CHANNEL WITH A SERVO SLOT");
     ui_text_set_language(UI_LANG_DE);
     (void)srvn_op_text(&w, b, sizeof(b));
-    CHECK_STR_EQ(b, "SERVOMODUL LEHNT BEFEHL AB: KEIN BENCH-KANAL MIT SERVO-SLOT");
+    CHECK_STR_EQ(b, "SERVO MODUL LEHNT BEFEHL AB: KEIN BENCH-KANAL MIT SERVO-SLOT");
     ui_text_set_language(UI_LANG_EN);
     w.op = RCNODE_OP_SRV_SETMV;
     w.op_why = RCNODE_SOY_GRANT;        /* past the panel's grant */
@@ -228,7 +228,7 @@ TEST_CASE(refusals_read_in_both_languages)
     w.op_res = RCNODE_SOR_NACK;
     w.op_why = 7u;
     (void)srvn_op_text(&w, b, sizeof(b));
-    CHECK_STR_EQ(b, "SERVOMODUL LEHNT SOLLWERT AB: IOMCU NACK 7");
+    CHECK_STR_EQ(b, "SERVO MODUL LEHNT SOLLWERT AB: IOMCU NACK 7");
     ui_text_set_language(UI_LANG_EN);
     rcnode_srv_pw_t p;
     memset(&p, 0, sizeof(p));

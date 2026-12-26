@@ -257,6 +257,16 @@ bool node_srv_bsec_bonded(uint16_t conn)
     return sec_of(conn, &s) && nbd_bonded(&s);
 }
 
+bool node_srv_bsec_peer(uint16_t conn, uint8_t addr[6])
+{
+    struct ble_gap_conn_desc d;
+    if (ble_gap_conn_find(conn, &d) != 0) {
+        return false;
+    }
+    memcpy(addr, d.peer_id_addr.val, sizeof d.peer_id_addr.val);
+    return true;
+}
+
 bool node_srv_bsec_allows(uint16_t conn, uint8_t op, uint8_t arg)
 {
     return nbd_allows(op, arg, node_srv_bsec_bonded(conn),

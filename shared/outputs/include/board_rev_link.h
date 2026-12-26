@@ -15,7 +15,12 @@
  * next link unless that shows the version asked for, until the next ask or
  * the link-up after that one.
  *
- * Two atomic words cross between the tasks; every other field is the control
+ * board_rev_view_t::told says whether the version is known.  It stays true
+ * through a loss of the link: the wires have not moved.  It ends when a link
+ * comes up on another board or on an IOmcu without the page, and when the
+ * first read of the page has no answer.
+ *
+ * Three atomic words cross between the tasks; every other field is the control
  * task's.  Pure C, no ESP-IDF.
  *
  * SPDX-License-Identifier: MIT
@@ -48,12 +53,15 @@ typedef struct {
     board_rev_state_t state; /**< how it stands                            */
     uint8_t           rev;   /**< the version in force, OUTBIND_RBMOD_*;
                                   0 not known                              */
+    bool              told;  /**< a read has said the version, and no link
+                                  since has made it doubtful               */
 } board_rev_view_t;
 
 /** @brief The panel's half of the page. */
 typedef struct {
     atomic_uint view;    /**< state << 8 | rev                             */
     atomic_uint ask;     /**< the version the UI asks for, 0 for none      */
+    atomic_bool told;    /**< board_rev_view_t::told                       */
     bool        page;    /**< the IOmcu serves the page                    */
     bool        read;    /**< a read is owed                               */
     uint8_t     wrote;   /**< the version written and not read back, or 0  */

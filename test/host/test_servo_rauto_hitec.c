@@ -376,7 +376,7 @@ TEST_CASE(a_d_series_servo_on_an_external_rail_reads_the_rail_voltage)
     CHECK_STR_EQ(r.label, "PD MINI");
     CHECK_EQ(r.st, (uint8_t)RDY_LIVE);
     char want[24];
-    snprintf(want, sizeof(want), "5.0V %.2fA", (double)supply_screen_set_i());
+    snprintf(want, sizeof(want), "ON 6.0V %.2fA", (double)supply_screen_set_i());
     CHECK_STR_EQ(r.value, want);
 }
 

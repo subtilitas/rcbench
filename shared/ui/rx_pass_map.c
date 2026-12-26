@@ -13,8 +13,10 @@
 #include "link_pages.h"
 #include "outputs.h"
 #include "outputs_screen.h"
+#include "port_name.h"
 #include "rx_pass_cmd.h"
 #include "settings.h"
+#include "ui_pinlist.h"
 #include "ui_screen.h"
 #include "ui_text.h"
 
@@ -206,9 +208,8 @@ void rxp_out_name(unsigned k, char *buf, size_t cap)
             if (rxp_cell_channel(b, i) == (int)k) {
                 const outbind_pin_t *pin = &outbind_pins(b->board)[i];
 
-                if (!outputs_role_name(b->board, pin->gpio, buf, cap)) {
-                    (void)snprintf(buf, cap, "GPIO %u",
-                                   (unsigned)pin->gpio % 100u);
+                if (!port_name_place(b->board, pin->gpio, buf, cap)) {
+                    (void)ui_pin_name(buf, cap, pin->gpio);
                 }
                 return;
             }

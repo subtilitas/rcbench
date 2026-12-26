@@ -90,7 +90,7 @@ typedef enum {
  * @brief One look at the touch controller, every 20ms or so.
  * @param t      The touch; NULL gives nothing.
  * @param down   A finger is on the screen.
- * @param x      Where, screen px (nv_touch_map()).
+ * @param x      Where, screen px (nc_touch_point()).
  * @param y      Where, screen px.
  * @param now_ms The clock; wraps are handled.
  * @return NV_TOUCH_TAP when a press ends, NV_UP_MS after the last touch,
@@ -112,18 +112,6 @@ gfx_rect_t nv_reset_rect(void);
  * @return true on the button; false elsewhere, in the rows and the band.
  */
 bool nv_hit_reset(int x, int y);
-
-/**
- * @brief The touch controller's point on the screen.  The FT6336G reports
- *        the panel's portrait frame, x 0 to 239 and y 0 to 319; the screen
- *        is that frame turned for landscape.  The turn's direction is
- *        unconfirmed on the board (docs/Nodes.md, "The display node").
- * @param tx The controller's x.
- * @param ty The controller's y.
- * @param sx Receives the screen's x, 0 to NV_W - 1.
- * @param sy Receives the screen's y, 0 to NV_H - 1.
- */
-void nv_touch_map(int tx, int ty, int *sx, int *sy);
 
 /**
  * @brief The texts' words in @p lang.

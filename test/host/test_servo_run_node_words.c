@@ -99,7 +99,7 @@ TEST_CASE(a_port_that_cannot_be_had_is_refused_with_its_reason)
           "PORT" },
         { 0u, 2u, "S3: A BEC FEEDS THIS PORT" },
         { 0u, 3u, "NO PLACE FREE ON THE NODE: FREE A PIN ON OUTPUTS" },
-        { 0u, 4u, "THE BATCH NEEDS AN RSN9: THIS NODE HAS ANOTHER BOARD" },
+        { 0u, 4u, "THE BATCH NEEDS A SERVO NODE(9x): THIS NODE HAS ANOTHER BOARD" },
     };
     static const uint16_t dshot = LINK_PG_FN_DSHOT300;
     for (size_t i = 0u; i < sizeof(k) / sizeof(k[0]); ++i) {

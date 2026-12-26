@@ -10,8 +10,8 @@ points into them and shows left against right at the end.
 You need the bench with an SD card in the panel, the plane with its servos
 built in, and for the angles the [angle node](Nodes-angle.md): a small wireless
 display that lies on the surface and measures how far it turns. The servos plug
-into the bench, 4 at a time, or into a [servo node](RemoteServo.md) of the kind
-RSN9, 9 at a time. The bench writes end points into servos of KST, Chaservo and
+into the bench, 4 at a time, or into a
+[servo node(9x)](RemoteServo.md), 9 at a time. The bench writes end points into servos of KST, Chaservo and
 Hitec; it finds the stops of any servo.
 
 Before you plug a servo in:
@@ -112,7 +112,7 @@ surface stands here.
 Take a linkage off the servo arm first when the surface would press against a stop with
 the servo at its center. Put it back once the servo stands there.
 
-SUPPLY names the voltage that the hold switches on, 5.0V here. On an RSN9 paired with the
+SUPPLY names the voltage that the hold switches on, 5.0V here. On a servo node(9x) paired with the
 panel, APP MODE on, this hold is the only one, here and in the steps 7 and 8. The servos
 then move with nobody beside them: look at the plane before each hold. With APP MODE off or
 older firmware the node asks on its own screen too
@@ -271,12 +271,17 @@ The card on the right belongs to the chosen position:
 A line under the target names what is not there: a servo node that is not the
 bound one, or a port the bench does not have.
 
+A port reads `S4` on a servo node and `J1-2` on the rbmod carrier. On a board
+whose pins are chosen it reads `P2`: PROG PORT 2, whose GPIO is on
+[OUTPUTS](Screens.md#port-names). The carrier's ports read `P2` too while its version is not
+known. The plane's file always holds the number, `P2`.
+
 An id and a port stand at one position at a time. One that is taken is refused,
 and the band names the position that has it.
 
 A port of the bench that cannot give the pulse has the reason in amber under it, and can be
 chosen all the same: the plane is stored, and a batch refuses to run on that port. On the
-rbmod carrier P1 reads `PWM SLICE IN USE` while PWM04 carries a PWM output, and every
+rbmod carrier J1-1 reads `PWM SLICE IN USE` while J2-4 carries a PWM output, and every
 port `IOMCU TOO OLD` with an IOmcu older than protocol 4.48. On a board wired by hand a
 port reads `PORT WITHOUT A PIN` or `NOT ON SERVO PWM`.
 
@@ -341,16 +346,16 @@ switches no supply. A tap on a dot leaves that servo out before it gets a pulse,
 second tap takes it in again; a servo without a port can be left out here as well. ONLY
 ONE SERVO and then a tap on a dot runs that servo alone and leaves the others out.
 
-PORT is red, and the hold grey, while one of its ports gives no pulse: PWM04 of the
-carrier shares PWM slice 0 with PROGP01, the IOmcu is older than protocol 4.48, or on a
+PORT is red, and the hold grey, while one of its ports gives no pulse: J2-4 of the
+carrier shares PWM slice 0 with J1-1, the IOmcu is older than protocol 4.48, or on a
 board wired by hand the port has no pin or is not on SERVO PWM. After
-a change of the port the meter's row reads `BEING SET` in amber for 3s at most, while
+a change of the port the meter's row is red with `BEING SET` for 3s at most, while
 the INA3221's channel is set for it; the hold is grey until it is over.
 
 A servo that draws less than 20mA all the way, or more than 150mA at rest, is
 named: REPEAT, SKIP, or go on after a look at it. On the carrier the 5V reaches every
 slot of J1 and the pulse one of them, so the card asks for the slot first:
-`Is the servo in the right slot of J1, PROGP01, and the right way round?` The servos behind it wait for
+`Is the servo in the right slot, J1-1, and the right way round?` The servos behind it wait for
 a new hold.
 
 When the last batch had a servo plugged in at another port than the plane says,
@@ -542,7 +547,7 @@ node measures by gravity.
 
 ![One hold for the ports of the node](img/plane-batch-node-center.png)
 
-The batch runs on the RSN9 the plane is stored with. RAIL ON names all that the hold
+The batch runs on the servo node(9x) the plane is stored with. RAIL ON names all that the hold
 switches on: the rail with its voltage, the port, and ARM. The rail is 5.00V; SUPPLY has
 the voltages of an AUTOMATIC TEST.
 
@@ -606,7 +611,7 @@ Nothing starts, with the reason on the page:
 - when another node is bound than the plane's: the page names both. USE THIS NODE
   moves the plane over once the batch's file is read, and every port is to be
   looked at first;
-- when the node's firmware has no channel stream, or its board is not an RSN9;
+- when the node's firmware has no channel stream, or its board is not a servo node(9x);
 - when the port drives a throttle, PPM or S.BUS on OUTPUTS, or DSHOT on a
   programming port, or a BEC feeds it: the panel names it and does not move it;
 - when all 4 programming ports of the node are taken by something other than a

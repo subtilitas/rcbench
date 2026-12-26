@@ -28,7 +28,7 @@ static uint32_t  g_us;      /* the line's 1us timer, wrapping */
 static bool      g_line;    /* RX_CTL is RUN */
 static uint8_t   g_bus;     /* the bus RX_CTL opened */
 
-/* The PWM outputs PWM01 to PWM04: GPIO 2, 4, 5 and 1, bank channels 0 to 3. */
+/* The PWM outputs J2-1 to J2-4: GPIO 2, 4, 5 and 1, bank channels 0 to 3. */
 static const uint8_t k_pins[4] = { 2u, 4u, 5u, 1u };
 
 static RIG_MAY_GO_UNUSED void fresh_at(uint32_t ms)

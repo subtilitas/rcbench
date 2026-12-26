@@ -1,6 +1,6 @@
 /**
  * @file node_srv.h
- * @brief The servo role (CONFIG_RCNODE_ROLE_SERVO): the remote servo
+ * @brief The servo role (CONFIG_RCNODE_ROLE_SERVO): the servo
  *        node's ES3C28P.  How its parts meet.
  *
  * Task `srv` (node_srv_link.c) owns the UART link to the Core2350B, the
@@ -375,6 +375,10 @@ void node_srv_console_register(void);
 /** @brief Start the `sdisp` task: the display, the touch and the frames
  *         of the servo screen (node_srv_disp.c). */
 void node_srv_disp_start(void);
+
+/** @brief Show that the image is not complete (nsp_draw_refused()) in place
+ *         of the `sdisp` task's screens; no touch, no button. */
+void node_srv_disp_refused(void);
 
 /**
  * @brief The panel's LANG: the screen's language while a panel is linked.

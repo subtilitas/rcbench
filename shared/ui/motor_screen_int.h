@@ -204,12 +204,6 @@ bool mwb_select(ui_wb_task_t task);
  */
 mwb_ev_t mwb_event(const touch_event_t *evt, bool strip, bool locked);
 /**
- * @brief Whether the strip or the TARGET row owns a press under way.
- *
- * @return true while one does
- */
-bool mwb_pressed(void);
-/**
  * @brief Bumped when the strip's look changes.
  *
  * @return the count
@@ -298,12 +292,6 @@ bool mpp_event(const touch_event_t *evt);
  * @return false for a row that is not live or not PROGRAM's.
  */
 bool mpp_open(const prog_page_set_t *ps);
-/**
- * @brief Whether a press on the list is under way; drop it.
- *
- * @return true while one does
- */
-bool mpp_pressed(void);
 /** @brief Drops the press on the list. */
 void mpp_cancel_press(void);
 /**
@@ -408,7 +396,7 @@ void msp_render(gfx_canvas_t *c);
 
 /**
  * @brief What the throttle drives, as the footer's and the list's line
- *        under the name: `protocol pins`, 31 cells of the 10 x 20 face.
+ *        under the name: `pins protocol`, 31 cells of the 10 x 20 face.
  * @param out  Takes the text.
  * @param n    Bytes at @p out.
  * @param warn Takes whether it is the warning's: no pin, or not read.

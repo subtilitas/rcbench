@@ -3,7 +3,7 @@
  * @brief OUTPUTS on a board that solders its pins, the rbmod carrier.
  *
  * Cases:
- * - the_grid_is_pwm01_to_pwm04_named_by_their_role
+ * - the_grid_is_j2_1_to_j2_4_named_by_their_place
  * - a_tap_gives_a_servo_output_the_protocol
  * - a_throttle_beside_a_surface_on_slice_2_is_refused_by_name
  * - a_prog_port_entry_names_its_pin_and_offers_nothing
@@ -15,7 +15,9 @@
 
 #include "outputs_screen_rig.h"
 
+#include "port_name.h"
 #include "ui_board.h"
+#include "rbmod_told.h"
 
 #define RBMOD ((uint16_t)OUTBIND_BOARD_RBMOD)
 
@@ -28,9 +30,10 @@ static void fresh_carrier(void)
     outbind_set_board(&b, RBMOD);
     outputs_screen_set_binding(&b);
     ui_board_set(RBMOD);
+    rbmod_told();
 }
 
-/* Center of the grid cell at position @p pos (PWM01 is 0). */
+/* Center of the grid cell at position @p pos (J2-1 is 0). */
 static void cell_at_pos(int pos, int *x, int *y)
 {
     const int col = pos / GRID_ROWS, row = pos % GRID_ROWS;
@@ -61,7 +64,7 @@ static void draw_guarded(void)
     CHECK_EQ(guard_canvas_unpainted(&g), 0u);
 }
 
-TEST_CASE(the_grid_is_pwm01_to_pwm04_named_by_their_role)
+TEST_CASE(the_grid_is_j2_1_to_j2_4_named_by_their_place)
 {
     fresh_carrier();
     char label[32];
@@ -72,24 +75,23 @@ TEST_CASE(the_grid_is_pwm01_to_pwm04_named_by_their_role)
              OUTPUTS_CELL_FREE);
     CHECK_STR_EQ(label, "GPIO 1");
     char name[8];
-    /* Each name is its position: PWM0n J2 position n, PROGP0n J1
-     * position n. */
+    /* Each name is its connector and position: J2-n and J1-n. */
     static const uint8_t k_out[4]  = { 5u, 4u, 2u, 1u };
     static const uint8_t k_prog[4] = { 0u, 13u, 14u, 15u };
     for (unsigned n = 0; n < 4u; ++n) {
         char want[8];
-        CHECK(outputs_role_name(RBMOD, k_out[n], name, sizeof(name)));
-        snprintf(want, sizeof(want), "PWM%02u", n + 1u);
+        CHECK(port_name_place(RBMOD, k_out[n], name, sizeof(name)));
+        snprintf(want, sizeof(want), "J2-%u", n + 1u);
         CHECK_STR_EQ(name, want);
-        CHECK(outputs_role_name(RBMOD, k_prog[n], name, sizeof(name)));
-        snprintf(want, sizeof(want), "PROGP%02u", n + 1u);
+        CHECK(port_name_place(RBMOD, k_prog[n], name, sizeof(name)));
+        snprintf(want, sizeof(want), "J1-%u", n + 1u);
         CHECK_STR_EQ(name, want);
     }
-    CHECK(!outputs_role_name(RBMOD, 22u, name, sizeof(name)));
+    CHECK(!port_name_place(RBMOD, 22u, name, sizeof(name)));
     CHECK_STR_EQ(name, "");
-    CHECK(!outputs_role_name(OUTBIND_BOARD_PICO_HEADER, 2u, name,
-                             sizeof(name)));
-    CHECK(!outputs_role_name(RBMOD, 2u, NULL, 8u));
+    CHECK(!port_name_place(OUTBIND_BOARD_PICO_HEADER, 2u, name,
+                           sizeof(name)));
+    CHECK(!port_name_place(RBMOD, 2u, NULL, 8u));
     /* Drawn whole, and nothing outside the canvas. */
     draw_guarded();
 }
@@ -98,8 +100,8 @@ TEST_CASE(a_tap_gives_a_servo_output_the_protocol)
 {
     fresh_carrier();
     choose_named("SERVO PWM");
-    tap_pos(0);                      /* PWM01, GP5 */
-    tap_pos(3);                      /* PWM04, GP1 */
+    tap_pos(0);                      /* J2-1, GP5 */
+    tap_pos(3);                      /* J2-4, GP1 */
     CHECK_EQ(s_applied, 2);
     const uint8_t g = (uint8_t)proto_row("SERVO PWM");
     CHECK_EQ(s_last.pins[g], ((uint32_t)1u << at(5u)) | ((uint32_t)1u << at(1u)));
@@ -121,21 +123,21 @@ TEST_CASE(a_throttle_beside_a_surface_on_slice_2_is_refused_by_name)
 {
     fresh_carrier();
     choose_named("SERVO PWM");
-    tap_pos(1);                      /* PWM02, GP4 */
+    tap_pos(1);                      /* J2-2, GP4 */
     CHECK_EQ(s_applied, 1);
     choose_named("MOTOR PWM");
     char label[32];
     CHECK_EQ(outputs_screen_cell(at(5u), label, sizeof(label)),
              OUTPUTS_CELL_HELD);
-    CHECK_STR_EQ(label, "SLICE OF PWM02");
-    tap_pos(0);                      /* PWM01, GP5 */
+    CHECK_STR_EQ(label, "SLICE OF J2-2");
+    tap_pos(0);                      /* J2-1, GP5 */
     CHECK_EQ(s_applied, 1);
-    CHECK_STR_EQ(reason(), "PWM01 GPIO 5: SAME PWM SLICE AS PWM02 GPIO 4");
+    CHECK_STR_EQ(reason(), "J2-1 GPIO 5: SAME PWM SLICE AS J2-2 GPIO 4");
     ui_text_set_language(UI_LANG_DE);
     CHECK_STR_EQ(reason(),
-                 "PWM01 GPIO 5: GLEICHER PWM-SLICE WIE PWM02 GPIO 4");
+                 "J2-1 GPIO 5: GLEICHER PWM-SLICE WIE J2-2 GPIO 4");
     ui_text_set_language(UI_LANG_EN);
-    /* PWM03 is another slice: taken. */
+    /* J2-3 is another slice: taken. */
     tap_pos(2);
     CHECK_EQ(s_applied, 2);
 }
@@ -176,7 +178,7 @@ TEST_CASE(a_prog_port_entry_names_its_pin_and_offers_nothing)
 
 int main(void)
 {
-    RUN(the_grid_is_pwm01_to_pwm04_named_by_their_role);
+    RUN(the_grid_is_j2_1_to_j2_4_named_by_their_place);
     RUN(a_tap_gives_a_servo_output_the_protocol);
     RUN(a_throttle_beside_a_surface_on_slice_2_is_refused_by_name);
     RUN(a_prog_port_entry_names_its_pin_and_offers_nothing);

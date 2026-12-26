@@ -9,6 +9,7 @@
 
 #include "link_pages.h"
 #include "yge_panel_int.h"
+#include "port_name.h"
 
 /** @brief The places of the footer. */
 #define YGP_ACTIONS 4
@@ -490,6 +491,9 @@ void ygp_event(const touch_event_t *evt)
 
 void ygp_tick(float dt_s)
 {
+    if (ygp_s.ch_what == YGP_CH_PORT && port_name_moved(&ygp_s.port_names)) {
+        ygp_editors_close();    /* its labels name other ports now */
+    }
     if (ygp_s.hold_down) {
         if (ui_hold_tick(&ygp_s.hold, dt_s)) {
             ygp_hold_apply();

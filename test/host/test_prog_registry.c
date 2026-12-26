@@ -16,6 +16,7 @@
 #include "link_pages.h"
 #include "esc_wire_panel.h"
 #include "prog_registry.h"
+#include "settings.h"
 #include "yge_panel.h"
 #include "ui_text.h"
 #include "ui_theme.h"
@@ -355,11 +356,21 @@ TEST_CASE(a_row_the_iomcu_lacks_is_dimmed_with_its_reason)
     CHECK_STR_EQ(out, "PROG PORT 1");
     fa.pin = 13u;
     CHECK(!prog_reg_detail(r, 1, 0, LINK_CAP_SERVO_PWM, out, sizeof(out)));
-    CHECK_STR_EQ(out, "PROG PORT 1 GPIO 13");
+    CHECK_STR_EQ(out, "GPIO 13 PROG PORT 1");
     ui_text_set_language(UI_LANG_DE);
     CHECK(!prog_reg_detail(r, 1, 0, LINK_CAP_SERVO_PWM, out, sizeof(out)));
-    CHECK_STR_EQ(out, "PROG-PORT 1 GPIO 13");
+    CHECK_STR_EQ(out, "GPIO 13 PROG-PORT 1");
     ui_text_set_language(UI_LANG_EN);
+
+    /* The tester's port with a servo node's port chosen: the node's name,
+     * not the bench's port of the same number. */
+    const uint8_t port_was = r[0].port;
+    r[0].port = PROG_REG_TESTER_PORT;
+    settings_set(SET_SERVO_TARGET, 7.0f);
+    CHECK(!prog_reg_detail(r, 1, 0, LINK_CAP_SERVO_PWM, out, sizeof(out)));
+    CHECK_STR_EQ(out, "NODE S3");
+    settings_set(SET_SERVO_TARGET, 0.0f);
+    r[0].port = port_was;
 
     /* Two bits missing: the lower is named. */
     r[0].needs_capability = LINK_CAP_PROGRAM | LINK_CAP_ESC_TELEM;
@@ -402,7 +413,7 @@ TEST_CASE(a_row_the_iomcu_lacks_is_dimmed_with_its_reason)
     fa.pin = 13u;
     r[0].needs_capability = LINK_CAP_SERVO_PWM;
     CHECK(!prog_reg_detail(r, 1, 0, LINK_CAP_SERVO_PWM, out, 6));
-    CHECK_STR_EQ(out, "PROG ");
+    CHECK_STR_EQ(out, "GPIO ");
 }
 
 /* Two rows on one port are exclusive: while one session holds the port the
@@ -475,13 +486,13 @@ TEST_CASE(a_row_on_the_testers_port_follows_the_tester)
     CHECK_STR_EQ(out, "PROG PORT");
     fa.pin = 13u;
     CHECK(!prog_reg_detail(r, 2, 0, caps, out, sizeof(out)));
-    CHECK_STR_EQ(out, "PROG PORT GPIO 13");
+    CHECK_STR_EQ(out, "GPIO 13 PROG PORT");
     /* PORT 2: its number and pin. */
     prog_registry_set_ports(1u, 0u);
     CHECK_EQ(prog_reg_port(&r[0]), 1u);
     fa.pin = 14u;
     CHECK(!prog_reg_detail(r, 2, 0, caps, out, sizeof(out)));
-    CHECK_STR_EQ(out, "PROG PORT 2 GPIO 14");
+    CHECK_STR_EQ(out, "GPIO 14 PROG PORT 2");
     fa.pin = PROG_REG_NO_PIN;
     CHECK(!prog_reg_detail(r, 2, 0, caps, out, sizeof(out)));
     CHECK_STR_EQ(out, "PROG PORT 2");

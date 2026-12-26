@@ -33,6 +33,8 @@
 #include "ui_text.h"
 #include "ui_theme.h"
 
+#include "rbmod_told.h"
+
 #define W 600
 #define H 420
 
@@ -65,6 +67,7 @@ static void board(uint16_t b)
 {
     settings_init();
     ui_board_set(b);
+    rbmod_told();
     (void)ui_board_apply_pins(NULL);
 }
 
@@ -280,13 +283,13 @@ TEST_CASE(a_refusal_fits_the_half_width_entry)
     for (int lang = 0; lang < (int)UI_LANG_COUNT; ++lang) {
         ui_text_set_language((ui_lang_t)lang);
         char why[64];
-        (void)snprintf(why, sizeof(why), TR(PC_SLICE), "PROGP01", 0u,
-                       "PWM04", 1u);
+        (void)snprintf(why, sizeof(why), TR(PC_SLICE), "J1-1", 0u,
+                       "J2-4", 1u);
         const int lines = ports_view_entry(NULL, r, why, 0u, 0xFFFFu, false);
         CHECK(lines >= 2);
         CHECK(lines * 18 - 2 <= r.h - 8);
         /* The port's name opens the first line, whole. */
-        CHECK(gfx_text_width(&gfx_font_8x16, "PROGP01", 1) <= r.w - 20);
+        CHECK(gfx_text_width(&gfx_font_8x16, "J1-1", 1) <= r.w - 20);
         canvas();
         CHECK_EQ(ports_view_entry(&s_c, r, why, UI_PANEL_SUNK, UI_WARN,
                                   false), lines);
@@ -301,8 +304,90 @@ TEST_CASE(a_refusal_fits_the_half_width_entry)
     }
     ui_text_set_language(UI_LANG_EN);
     /* An entry that fits keeps the 10 x 20 face on one line. */
-    CHECK_EQ(ports_view_entry(NULL, r, "PROGP02  GPIO 13", 0u, 0u, false), 1);
+    CHECK_EQ(ports_view_entry(NULL, r, "J1-2 PROG PORT", 0u, 0u, false), 1);
     CHECK_EQ(ports_view_entry(NULL, r, NULL, 0u, 0u, false), 1);
+}
+
+/** @brief The canvas's pixels of colour @p col in columns @p x0 to @p x1. */
+static unsigned inked(gfx_color_t col, int x0, int x1)
+{
+    unsigned n = 0u;
+    for (int y = 0; y < H; ++y) {
+        for (int x = x0; x < x1; ++x) {
+            n += gfx_pixel_get(&s_c, x, y) == col ? 1u : 0u;
+        }
+    }
+    return n;
+}
+
+/* The version not read: J1 lights nothing, names no pin and no S, + or GND,
+ * and says so; J2 lights its positions, in no order of the rows either.  What
+ * is drawn does not depend on the version kept nor on the port asked for. */
+TEST_CASE(without_the_version_the_drawing_claims_nothing)
+{
+    static gfx_color_t was[W * H];
+    for (int lang = 0; lang < (int)UI_LANG_COUNT; ++lang) {
+        for (unsigned k = 0u; k < 3u; ++k) {    /* J1, the card, the band */
+            for (unsigned v = 0u; v < 4u; ++v) {
+                board((uint16_t)OUTBIND_BOARD_RBMOD);
+                ui_text_set_language((ui_lang_t)lang);
+                outbind_rbmod_rev_set((v & 1u) != 0u ? OUTBIND_RBMOD_V1
+                                                     : OUTBIND_RBMOD_V2);
+                rbmod_untold((v & 1u) != 0u ? BOARD_REV_NONE : BOARD_REV_OLD);
+                const uint8_t lit = (v & 2u) != 0u ? PORTS_J1(2) : 0u;
+                canvas();
+                if (k == 0u) {
+                    CHECK_EQ(ports_view_conn(&s_c, 0, 0, true, 64, lit),
+                             PORTS_CONN_H);
+                    CHECK(inked(UI_WARN, 0, W) > 0u);   /* the line */
+                    CHECK_EQ(conn_s_pin(3), UI_TEXT_DIM);
+                } else if (k == 1u) {
+                    ports_view_card(&s_c,
+                                    gfx_rect_make(0, 0, 512, PORTS_CARD_H),
+                                    lit);
+                    CHECK(inked(UI_WARN, 0, W) > 0u);
+                    for (int row = 0; row < 3; ++row) {
+                        CHECK_EQ(row_at(row), UI_TEXT_DIM);
+                    }
+                } else {
+                    ports_view_band(&s_c, 0, 0, 275, false, lit);
+                }
+                CHECK_EQ(guard_canvas_touched(&s_g), 0u);
+                for (int y = 0; y < H; ++y) {
+                    for (int x = 0; x < W; ++x) {
+                        const gfx_color_t p = gfx_pixel_get(&s_c, x, y);
+                        if (v == 0u) {
+                            was[y * W + x] = p;
+                        } else if (p != was[y * W + x]) {
+                            T_FAIL("drawing %u version %u: %d,%d differs", k,
+                                   v, x, y);
+                            y = H;
+                            break;
+                        }
+                    }
+                }
+            }
+        }
+    }
+    ui_text_set_language(UI_LANG_EN);
+    /* J2's positions are the same on both versions and light. */
+    canvas();
+    (void)ports_view_conn(&s_c, 0, 0, false, 64, PORTS_J2(3));
+    CHECK_EQ(conn_s_pin(3), UI_ACCENT);
+    CHECK_EQ(conn_s_pin(1), UI_TEXT_DIM);
+    /* LAYOUT's wall shows the version chosen there. */
+    canvas();
+    ports_view_band(&s_c, 0, 0, 340, true, 0u);
+    const unsigned plus = inked(UI_DANGER, 0, W);
+    CHECK(plus > 0u);
+    rbmod_told();
+    canvas();
+    ports_view_band(&s_c, 0, 0, 340, true, 0u);
+    CHECK_EQ(inked(UI_DANGER, 0, W), plus);
+    canvas();
+    (void)ports_view_conn(&s_c, 0, 0, true, 64, 0u);
+    CHECK_EQ(inked(UI_WARN, 0, W), 0u);
+    outbind_rbmod_rev_set(OUTBIND_RBMOD_V2);
 }
 
 int main(void)
@@ -317,6 +402,7 @@ int main(void)
     RUN(a_jst_row_frames_its_pin_and_refuses_a_narrow_box);
     RUN(a_row_draws_the_connector_it_names);
     RUN(a_refusal_fits_the_half_width_entry);
+    RUN(without_the_version_the_drawing_claims_nothing);
     ui_board_set((uint16_t)OUTBIND_BOARD_UNKNOWN);
     return test_summary("ports_view");
 }

@@ -35,6 +35,7 @@ set(SRCS
     shot_hold.c
     stop_hold.c
     ui_pinlist.c
+    port_name.c
     port_ref.c
     servo_node_target.c
     servo_node_drive.c
@@ -109,6 +110,9 @@ set(SRCS
     servo_run_fine.c
     servo_orig_keep.c
     servo_ready.c
+    servo_ready_line.c
+    servo_ready_tag.c
+    ready_sign.c
     servo_power_view.c
     servo_prog_ready.c
     servo_drive_ready.c
@@ -278,6 +282,7 @@ set(SRCS
     ang_node.c
     srv_node.c
     srv_node_chan.c
+    srv_node_go.c
     srv_node_view.c
     srv_win.c
     srv_win_log.c

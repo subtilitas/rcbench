@@ -377,28 +377,6 @@ void gfx_arc(gfx_canvas_t *c, int cx, int cy, int r, int thickness,
              float a0_deg, float a1_deg, gfx_color_t col);
 
 /**
- * @brief The same arc, with each end brought up out of @p into over
- * @p fade_deg and taken back down into it.
- *
- * An arc that stops dead has two bright full-width ends that read as
- * breakage; one that dissolves reads as an arc lit over part of its length.
- *
- * @param c          The canvas.
- * @param cx         Center, column.
- * @param cy         Center, row.
- * @param r          Radius of the arc's middle line, pixels.
- * @param thickness  Width of the arc, pixels.
- * @param a0_deg     Start angle, degrees.
- * @param a1_deg     End angle, degrees.
- * @param col        The color.
- * @param into       The color the ends fade into.
- * @param fade_deg   Length of each fade, degrees.
- */
-void gfx_arc_fade(gfx_canvas_t *c, int cx, int cy, int r, int thickness,
-                  float a0_deg, float a1_deg, gfx_color_t col,
-                  gfx_color_t into, float fade_deg);
-
-/**
  * @brief Draw a 1-pixel outline of a rounded rectangle.
  * @param c      The canvas.
  * @param x      Left edge.
@@ -504,19 +482,6 @@ void gfx_draw_chamfer_rect_ex(gfx_canvas_t *c, int x, int y, int w, int h,
 void gfx_fill_trapezoid(gfx_canvas_t *c, int y, int h, int xl_top, int xr_top,
                         int xl_bot, int xr_bot, gfx_color_t color);
 
-/**
- * @brief Vertical gradient fill, top colour @p a to bottom colour @p b.
- * @param c  The canvas.
- * @param x  Left edge.
- * @param y  Top edge.
- * @param w  Width.
- * @param h  Height.
- * @param a  The top row's color.
- * @param b  The bottom row's color.
- */
-void gfx_fill_rect_gradient(gfx_canvas_t *c, int x, int y, int w, int h,
-                            gfx_color_t a, gfx_color_t b);
-
 /* -------------------------------------------------------------------- blits */
 
 /**
@@ -531,32 +496,6 @@ void gfx_fill_rect_gradient(gfx_canvas_t *c, int x, int y, int w, int h,
  */
 void gfx_blit(gfx_canvas_t *c, int x, int y, const gfx_color_t *src,
               int w, int h, int32_t src_stride);
-/**
- * @brief As gfx_blit(), but pixels equal to @p key are left untouched.
- * @param c           The canvas.
- * @param x           Left edge of the destination.
- * @param y           Top edge of the destination.
- * @param src         The source pixels.
- * @param w           Width, pixels.
- * @param h           Height, pixels.
- * @param src_stride  Distance between the source's rows, pixels.
- * @param key         The color that is skipped.
- */
-void gfx_blit_key(gfx_canvas_t *c, int x, int y, const gfx_color_t *src,
-                  int w, int h, int32_t src_stride, gfx_color_t key);
-/**
- * @brief Expand a 1-bit-per-pixel mask (most significant bit first, rows
- * padded to whole bytes).
- * @param c     The canvas.
- * @param x     Left edge of the destination.
- * @param y     Top edge of the destination.
- * @param bits  The mask.
- * @param w     Width, pixels.
- * @param h     Height, pixels.
- * @param fg    The color of the set bits; the others are left untouched.
- */
-void gfx_blit_1bpp(gfx_canvas_t *c, int x, int y, const uint8_t *bits,
-                   int w, int h, gfx_color_t fg);
 
 /* --------------------------------------------------------------------- text */
 
@@ -703,23 +642,6 @@ int gfx_text_width(const gfx_font_t *font, const char *s, int scale);
 int gfx_text_height(const gfx_font_t *font, int scale);
 
 /**
- * @brief Draw one glyph, transparent background.
- *
- * @p ch is a single byte, so it reaches ASCII only; a string reaches the
- * rest of the font through gfx_text().
- *
- * @param c      The canvas.
- * @param x      Left edge.
- * @param y      Top edge.
- * @param ch     The character.
- * @param font   The font.
- * @param fg     The text color.
- * @param scale  The font's scale.
- * @return The advance, pixels.
- */
-int gfx_char(gfx_canvas_t *c, int x, int y, char ch, const gfx_font_t *font,
-             gfx_color_t fg, int scale);
-/**
  * @brief Draw a string, transparent background.
  * @param c      The canvas.
  * @param x      Left edge.
@@ -732,20 +654,6 @@ int gfx_char(gfx_canvas_t *c, int x, int y, char ch, const gfx_font_t *font,
  */
 int gfx_text(gfx_canvas_t *c, int x, int y, const char *s,
              const gfx_font_t *font, gfx_color_t fg, int scale);
-/**
- * @brief Draw a string over a solid background cell.
- * @param c      The canvas.
- * @param x      Left edge.
- * @param y      Top edge.
- * @param s      The text.
- * @param font   The font.
- * @param fg     The text color.
- * @param bg     The background color.
- * @param scale  The font's scale.
- * @return The advance, pixels.
- */
-int gfx_text_bg(gfx_canvas_t *c, int x, int y, const char *s,
-                const gfx_font_t *font, gfx_color_t fg, gfx_color_t bg, int scale);
 
 /**
  * @brief The pixels gfx_text_rotated() would cover, packed as

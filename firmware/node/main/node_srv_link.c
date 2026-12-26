@@ -391,7 +391,7 @@ static void pump(void)
     s_view.ask = s_ask;
     s_view.ask_left_s = (uint8_t)nsa_left_s(&s_ask, now);
     s_view.run_free = nsw_can_go(&s_view);
-    s_view.run_port = nsg_shown(&s_grant, &s_view.run_next);
+    s_view.run_port = nsg_shown(&s_grant, now, &s_view.run_next);
     memcpy(s_view.run_addr, s_grant.addr, sizeof s_view.run_addr);
     memcpy(s_view.who, who, sizeof s_view.who);
     s_view.beat = s_out.beat;
@@ -1058,6 +1058,11 @@ node_srv_pw_why_t node_srv_link_gate(uint32_t now)
 bool node_srv_link_off_keeps(uint16_t what)
 {
     return nsg_off_keeps(&s_grant, what);
+}
+
+void node_srv_link_powers(void)
+{
+    nsg_began(&s_grant);
 }
 
 bool node_srv_link_mv_ok(uint16_t mv)

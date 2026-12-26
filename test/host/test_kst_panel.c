@@ -33,7 +33,9 @@
  */
 
 #include "kst_panel_screen_rig.h"
+#include "band_rig.h"
 #include "ui_board.h"
+#include "rbmod_told.h"
 
 /* ------------------------------------------------------------ port and tabs */
 
@@ -84,6 +86,7 @@ TEST_CASE(programming_is_locked_until_the_port_is_the_testers_target)
     char want[KST_PANEL_LINE];
 
     for (int lang = 0; lang < (int)UI_LANG_COUNT; ++lang) {
+        band_live();
         fresh();
         ui_text_set_language((ui_lang_t)lang);
         g_rig.target = 0u;
@@ -104,19 +107,19 @@ TEST_CASE(programming_is_locked_until_the_port_is_the_testers_target)
         /* The model says the same to whoever asks it. */
         CHECK_EQ(kst_prog_connect(M, RIG_PORT), KST_PROG_MSG_NEED_TARGET);
         CHECK_STR_EQ(said(), TR(KP_NEED_TARGET));
-        /* Another port as the target is not this one. */
+        /* Another port as the target, one the IOmcu does not have: it has
+         * no pin, and nothing is sent. */
         g_rig.target = 2u + RIG_PORT;
         settle();
         press_port();
+        CHECK_STR_EQ(band(), TR(KP_R_NO_PIN));
         settle();
-        CHECK_EQ(g_rig.starts, 1);
-        CHECK_EQ(msg(), KST_PROG_MSG_REF + LINK_KST_REF_PORT);
-        CHECK_STR_EQ(said(), TR(KP_R_PORT));
+        CHECK_EQ(g_rig.starts, 0);
         CHECK_EQ(kst_prog_state(M), KST_PROG_PWM);
         /* The port as the target: the rows are live. */
         g_rig.target = 1u + RIG_PORT;
         settle();
-        snprintf(want, sizeof(want), TR(KP_STATE_PWM_AS_IS), RIG_PORT + 1u);
+        snprintf(want, sizeof(want), TR(KP_STATE_PWM_AS_IS), RIG_PORT_NAME);
         CHECK_STR_EQ(status(0), want);
         /* No PD mini: the servo powers up into the entry by the
          * operator's hand. */
@@ -127,7 +130,7 @@ TEST_CASE(programming_is_locked_until_the_port_is_the_testers_target)
         /* The target moves while the port is held: nothing is locked. */
         g_rig.target = 0u;
         settle();
-        snprintf(want, sizeof(want), TR(KP_STATE_PROGRAMMING), RIG_PORT + 1u);
+        snprintf(want, sizeof(want), TR(KP_STATE_PROGRAMMING), RIG_PORT_NAME);
         CHECK_STR_EQ(status(0), want);
         tap(val(PG_SERVO, 1, 0));
         settle();
@@ -144,13 +147,18 @@ TEST_CASE(programming_is_locked_until_the_port_is_the_testers_target)
 TEST_CASE(a_port_without_a_pin_is_refused_by_name)
 {
     for (int lang = 0; lang < (int)UI_LANG_COUNT; ++lang) {
+        band_live();
         fresh();
         ui_text_set_language((ui_lang_t)lang);
         g_rig.no_pin = true;
         link_up();
         press_port();
+        CHECK_STR_EQ(band(), TR(KP_R_NO_PIN));
         settle();
-        CHECK_EQ(g_rig.starts, 1);
+        CHECK_EQ(g_rig.starts, 0);
+        /* The IOmcu's own answer to an ENTER there reads the same. */
+        CHECK_EQ(kst_prog_connect(M, RIG_PORT), KST_PROG_MSG_NONE);
+        settle();
         CHECK_EQ(msg(), KST_PROG_MSG_REF + LINK_KST_REF_NO_PIN);
         CHECK_STR_EQ(said(), TR(KP_R_NO_PIN));
         CHECK_EQ(kst_prog_state(M), KST_PROG_PWM);
@@ -202,7 +210,8 @@ TEST_CASE(the_carrier_shows_the_ports_5v_as_fixed)
         g_rig.rail = true;
         link_up();
         ui_board_set((uint16_t)OUTBIND_BOARD_RBMOD);
-        snprintf(want, sizeof(want), TR(KP_STATE_PWM_5V), RIG_PORT + 1u,
+        rbmod_told();
+        snprintf(want, sizeof(want), TR(KP_STATE_PWM_5V), "J1-1",
                  21u);
         CHECK_STR_EQ(status(0), want);
         tap(val(PG_SERVO, 2, 1));
@@ -238,7 +247,7 @@ TEST_CASE(the_programming_voltage_is_typed_inside_1_to_6_v)
         g_rig.rail = true;
         link_up();
         /* 5.0V and 1000mA until they are set. */
-        snprintf(want, sizeof(want), TR(KP_STATE_PWM), RIG_PORT + 1u, 5u, 0u,
+        snprintf(want, sizeof(want), TR(KP_STATE_PWM), RIG_PORT_NAME, 5u, 0u,
                  1000u);
         CHECK_STR_EQ(status(0), want);
         tap(val(PG_SERVO, 2, 1));
@@ -280,7 +289,7 @@ TEST_CASE(the_programming_voltage_is_typed_inside_1_to_6_v)
         CHECK_EQ(kst_prog_supply_mv(M), 5500u);
         more_input(0);
         type_text("4.8");
-        snprintf(want, sizeof(want), TR(KP_STATE_PWM), RIG_PORT + 1u, 4u, 8u,
+        snprintf(want, sizeof(want), TR(KP_STATE_PWM), RIG_PORT_NAME, 4u, 8u,
                  1000u);
         CHECK_STR_EQ(status(0), want);
         CHECK_EQ(g_rig.sup_sets, 0);
@@ -292,7 +301,7 @@ TEST_CASE(the_programming_voltage_is_typed_inside_1_to_6_v)
         CHECK(g_rig.sup_on);
         CHECK_EQ(g_rig.sup_mv, 4800u);
         CHECK_EQ(g_rig.sup_ma, 1000u);
-        snprintf(want, sizeof(want), TR(KP_STATE_PROG_V), RIG_PORT + 1u, 4u,
+        snprintf(want, sizeof(want), TR(KP_STATE_PROG_V), RIG_PORT_NAME, 4u,
                  80u, 37u);
         CHECK_STR_EQ(status(0), want);
         /* In programming mode MORE is the servo's list. */

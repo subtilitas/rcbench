@@ -46,7 +46,7 @@ def avoided(term: textdb.Term) -> str:
         The English ones, then the German ones, the marks of the patterns
         taken out ("Node-*" is "Node-…"), each word once.
     """
-    words = [w.lstrip("=").replace("*", "…")
+    words = [w.lstrip("!=").replace("*", "…")
              for w in term.not_en + term.not_de]
     return ", ".join(dict.fromkeys(words))
 

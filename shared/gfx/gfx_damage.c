@@ -46,13 +46,6 @@ void gfx_damage_reset(gfx_damage_t *d)
     d->last_y = 0;
 }
 
-void gfx_damage_all(gfx_damage_t *d)
-{
-    if (d != NULL) {
-        d->all = true;
-    }
-}
-
 /**
  * @brief Where @p c's top-left pixel lies in @p d's buffer.
  * @param d the record

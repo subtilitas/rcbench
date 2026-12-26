@@ -436,7 +436,7 @@ TEST_CASE(the_log_row_switches_user_logs_and_saves)
     CHECK(settings_save_asked());
     CHECK(test_ready_row(TRR_LOG, &r));
     CHECK_STR_EQ(r.value, ui_on_off(0));
-    CHECK_EQ(r.st, (uint8_t)RDY_WARN);
+    CHECK_EQ(r.st, (uint8_t)RDY_OPT);
     /* Never a refusal: the hold is still offered. */
     CHECK(test_hold_blocked(NULL) == NULL);
 

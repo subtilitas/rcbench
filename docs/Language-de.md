@@ -59,9 +59,10 @@ passen.
   Bedienung und heißt PAUSIERT; PAUSE, die Bedienung, bleibt Englisch.
 - Die Seitentitel: MOTOR & ESC, SERVO, SUPPLY, RECEIVER, LOGS, SETUP,
   BALANCE, OUTPUTS, SENSORS, SD CARD, WI-FI, FILES, UPDATES, UPDATE,
-  PANEL UPDATE, SERVO NODE, ABOUT, BACKUP, LAYOUT, SEARCH, SETUP CODE,
+  PANEL UPDATE, ABOUT, BACKUP, LAYOUT, SEARCH, SETUP CODE,
   IOMCU, PLANE, KST, HITEC, und LIVE, SWEEP, TEST, LIMIT RUN und RUDDER
-  von SERVO; RUDDER AUTO heißt RUDER AUTO. Der Lauf selbst
+  von SERVO; RUDDER AUTO heißt RUDER AUTO,
+  SERVO NODE heißt SERVO MODUL. Der Lauf selbst
   heißt im deutschen Fließtext Endlagenlauf. Die Titel der Busfehler-Seite sind übersetzt: CAN BUS FAULT
   heißt CAN-BUS-FEHLER und LINK LOST heißt VERBINDUNG VERLOREN. Eine Kachel, ein Tab des Streifens von LOGS und das Band des
   Bildschirms, den sie öffnet, tragen dasselbe Wort. Ein Hinweis, der eine
@@ -74,7 +75,7 @@ passen.
 - Die Zustandswörter des Prüfstands, kurz genug für ihren Platz: SAFE und
   ARMED im Statusband. ARM und DISARM sind
   die Tasten, SAFE und ARMED die Zustände.
-- Die Tabs PASS, LOG, TEST und BUS von SERVO NODE, seine Quellen
+- Die Tabs PASS, LOG, TEST und BUS von SERVO MODUL, seine Quellen
   PASS-THROUGH und BENCH, die Spaltenköpfe CH, PORT, DIFF und FRAMES, VIN,
   GLITCHES, und die Zustände und Auslösegründe der Schiene, wie die Register
   des IOmcu sie nennen (RUN, RAMP, FAULT, CRIT S4). Die übrigen Tabs und
@@ -115,7 +116,7 @@ entfernt, senkt `tools/check_texts.py --update` die Zahlen.
 | --- | --- | --- | --- |
 | SAFE | SAFE | der Zustand des Prüfstands, in dem kein Ausgang bewegen oder antreiben kann | disarmed, entschärf…, Modul sicher |
 | ARMED | ARMED | der Zustand des Prüfstands, in dem die Ausgänge ihren Sollwerten folgen; die Handlung ist "schaltet auf ARMED" | scharf…, schärf…, geschärft…, ungeschärft…, armt, armen |
-| ARM, DISARM | ARM, DISARM | die beiden Tasten und die Befehle auf der Leitung; die des Servomoduls sind ARM MODUL und SAFE MODUL | |
+| ARM, DISARM | ARM, DISARM | die beiden Tasten und die Befehle auf der Leitung; die des Servo Moduls sind ARM MODUL und SAFE MODUL | |
 | STOP | STOP | die Taste und ihr Befehl | STOPP |
 | stop | Stopp | das Ereignis: ein Lauf oder die Ausgänge wurden gestoppt | |
 | STOP latched | STOP GESETZT | STOP hat gewirkt und bleibt, bis er gelöst wird; eine Ablehnung lautet `STOP ist gesetzt: Halte STOP 2s, um ihn zu lösen.` | STOP held, STOP is held, STOP active, STOP is active, STOP gehalten, STOP ist gehalten, STOPP gehalten, STOPP am Panel gehalten, STOP am Panel gehalten, STOP gesperrt, STOP am Panel gesperrt, STOP aktiv, STOP ist aktiv, STOP eingerastet, STOP ist eingerastet, eingerastete… STOP, gehaltene… STOP, Stopp eingerastet, STOP rastet, Stopp rastet, verriegelte… STOP, STOP verriegelt, gehaltene… Stopp, eingerastete… Stopp |
@@ -135,8 +136,9 @@ entfernt, senkt `tools/check_texts.py --update` die Zahlen.
 | rail | Schiene | die geschaltete Servospannung der IOmcu-Platine oder eines Moduls | Rail, Rails, Rail-…, …-Rail |
 | port | Port | ein Anschluss für ein Servo oder einen ESC | |
 | PROG PORT, programming port | PROG-PORT, Programmierport | einer der 2 Anschlüsse zum Programmieren: groß auf einer Seite, das Wort im Fließtext | programmer port, Programmieranschluss, Programmieranschlüsse |
-| node | Modul (das) | ein Gerät des Prüfstands mit Funkverbindung: Leistungsmodul (power), Auswuchtmodul (balance), Winkelmodul (angle), Servomodul (servo), Anzeigemodul (display) | Node, Nodes, Node-…, …-Node, …-Nodes |
-| servo node | Servomodul | das Modul, das Servos und Ports treibt | remote servo, remote servo node, Servo-Modul…, Servo-Fernmodul…, Servo-Node… |
+| node | Modul (das) | ein Gerät des Prüfstands mit Funkverbindung: Leistungsmodul (power), Auswuchtmodul (balance), Winkelmodul (angle), Servo Modul (servo), Anzeigemodul (display) | Node, Nodes, Node-…, …-Node, …-Nodes |
+| servo node | Servo Modul | das Modul, das Servos und Ports treibt, mit jeder Platine; Genitiv „des Servo Moduls“ | remote servo…, servo module, Servomodul…, Servo-Modul…, Servo-Fernmodul…, Remote-Servo…, Servo-Node… |
+| servo node(9x) | Servo Modul(9x) | das Servo Modul mit Platine 4, 9 Servoports und eigener Schiene; kein Leerzeichen vor der Klammer, der Name wird nicht gebeugt; rsn9 nur als Code: eine Datei, ein Befehl, ein Build-Ziel | rsn9… |
 | round node | rundes Modul | die Platine Waveshare 1.85 als Modul | Rundmodul… |
 | node scan | Modulsuche | | |
 | Dial | Dial (das) | der Funk-Drehknopf, wie sein Hersteller ihn nennt | |
@@ -159,13 +161,13 @@ entfernt, senkt `tools/check_texts.py --update` die Zahlen.
 | OPTIONS | OPTIONEN | die eigenen Einstellungen einer Seite | |
 | defaults | Vorgaben | | |
 | GRAPH, plot, table | GRAFIK, Grafik, Tabelle | Reiter und Spalten | GRAPH |
-| POWER, SOURCE | VERSORGUNG, QUELLE | der Reiter von SERVO NODE für die Versorgung der Ports, und die Quelle eines Kanals; POWER in Watt ist LEISTUNG | POWER, SOURCE |
+| POWER, SOURCE | VERSORGUNG, QUELLE | der Reiter von SERVO MODUL für die Versorgung der Ports, und die Quelle eines Kanals; POWER in Watt ist LEISTUNG | POWER, SOURCE |
 | separator, row, column | Trennzeichen, Zeile, Spalte | | |
 | ON, OFF | EIN, AUS | | |
 | NORMAL, REVERSED | NORMAL, UMGEKEHRT | eines Motors | REVERSED |
 | MISSED | VERPASST | Pulse | MISSED |
 | VOLT | SPANN. | ein Spaltenkopf | VOLT |
-| LINKED | VERBUNDEN | die Sicht des Servomoduls auf das Panel | LINKED |
+| LINKED | VERBUNDEN | die Sicht des Servo Moduls auf das Panel | LINKED |
 | FAULT | FEHLER | ein Zustand | |
 | refused | abgelehnt | | |
 | SILENT | KEIN SIGNAL | das Urteil des RECEIVER | |
@@ -332,8 +334,8 @@ und linkt keine.
 | Eintrag | Gelesen von | Seiten |
 | --- | --- | --- |
 | `UI_NODE_TEXT(NS_TX_..., en, de)` | `firmware/node/main/node_text.c`, `ns_text(lang, ID)` | das Anzeigemodul, das 1.85- und das 1.69-Modul |
-| `UI_NODE_SRV_TEXT(NSS_T_..., en, de)` | `firmware/node/main/node_srv_view.c`, `nss_text(ID, lang)` | das Servomodul |
-| `UI_NODE_NOTE(NSR_N_..., en, de)` | `firmware/node/main/node_srv_rail.c` | das abgelehnte Einschalten am Servomodul |
+| `UI_NODE_SRV_TEXT(NSS_T_..., en, de)` | `firmware/node/main/node_srv_view.c`, `nss_text(ID, lang)` | das Servo Modul |
+| `UI_NODE_NOTE(NSR_N_..., en, de)` | `firmware/node/main/node_srv_rail.c` | das abgelehnte Einschalten am Servo Modul |
 
 Ein deutsches `NULL` zeigt auch dort das Englische, und `tools/texts.py`
 kennzeichnet den Text mit `EN only`. `test_node_text` hält die Tabelle an die

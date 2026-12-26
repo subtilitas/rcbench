@@ -19,6 +19,7 @@
 #include "kst_port.h"
 #include "kst_reg.h"
 #include "link_pages.h"
+#include "port_name.h"
 #include "prog_choice.h"
 #include "link_pages_power.h"
 #include "prog_node.h"
@@ -52,6 +53,41 @@ void kpn_supply_limits(kst_prog_t *p)
     kst_prog_supply_caps(p, (uint16_t)lroundf(caps.v_max * 1000.0f),
                          (uint16_t)lroundf(caps.i_max * 1000.0f));
     kst_prog_supply_floor(p, (uint16_t)KST_PORT_SUPPLY_MIN_MV);
+}
+
+const char *kpn_connect_why(void)
+{
+    static char line[KST_PANEL_MSG_LINES][KST_PANEL_LINE];
+    kst_prog_t *p = &k.prog;
+
+    if (kst_prog_state(p) != KST_PROG_PWM) {
+        return NULL;
+    }
+    if (prog_node_input_why() != NULL) {
+        return prog_node_input_why();   /* M7 makes no 5V for the session */
+    }
+    if (prog_node_why() != NULL) {
+        return prog_node_why();
+    }
+    if (!kpn_on_port() && prog_node_k() == 0u) {
+        return prog_choice_no_session();
+    }
+    kpn_supply_limits(p);
+    const kst_prog_msg_id_t m = kst_prog_connect_gate(p, kpn_port_no());
+
+    if (m == KST_PROG_MSG_STOPPED) {
+        /* No operation ran: the latch and its reset are the reason. */
+        return TR(HP_STOP_LATCHED);
+    }
+    const kst_prog_msg_t msg = { .id = (uint8_t)m, .reg = 0xFFu };
+
+    return kst_panel_message_lines(&msg, line) > 0 ? line[0] : NULL;
+}
+
+bool kpn_connect_waits(void)
+{
+    return kst_prog_state(&k.prog) == KST_PROG_PWM && !kpn_on_port()
+           && kpn_connect_why() == NULL;
 }
 
 void kpn_close_editors(void)
@@ -420,12 +456,10 @@ void kpn_act(const row_t *r)
     k.card_look = k.card_look || p->fed;
     switch (r->what) {
     case A_PORT:
-        if (st == KST_PROG_PWM && prog_node_input_why() != NULL) {
-            /* The carrier's input low: M7 makes no 5V for the session. */
-            ui_action_refused(prog_node_input_why());
-        } else if (st == KST_PROG_PWM && prog_node_why() != NULL) {
-            /* A servo node port that takes no session now. */
-            ui_action_refused(prog_node_why());
+        if (st == KST_PROG_PWM && kpn_connect_why() != NULL) {
+            ui_action_refused(kpn_connect_why());
+        } else if (kpn_connect_waits()) {
+            ui_action_refused(TR(OUT_PORT_NOT_READ));
         } else if (st == KST_PROG_PWM) {
             kpn_supply_limits(p);
             if (!kpn_warn_node()) {
@@ -636,7 +670,8 @@ void kpn_port_list(void)
     for (uint8_t port = 1u; port <= LINK_PG_PORTS_MAX; ++port) {
         /* A port an output's slice holds says so in its entry. */
         if (!prog_choice_refusal(port, label, sizeof(label))) {
-            prog_choice_entry(port, label, sizeof(label));
+            port_name_bench_port(port, PORT_NAME_NO_PIN, PORT_NAME_LONG, label,
+                           sizeof(label));
         }
         choice_add(label, (int)port);
     }
@@ -776,8 +811,8 @@ bool kpn_row_live(const row_t *r)
     }
     switch (r->what) {
     case A_PORT:
-        return (st == KST_PROG_PWM && kpn_on_port())
-            || st == KST_PROG_PROGRAMMING
+        /* In PWM always: a press on the grey CONNECT names why. */
+        return st == KST_PROG_PWM || st == KST_PROG_PROGRAMMING
             || st == KST_PROG_ENTERING || st == KST_PROG_WORKING
             || kpn_leave_waits(p);
     case A_READ:

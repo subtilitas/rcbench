@@ -11,6 +11,7 @@
  * SPDX-License-Identifier: MIT
  */
 #include "plane_page_rig.h"
+#include "ready_sign_at.h"
 #include "../../shared/ui/plane/plane_sum_int.h"
 
 #define AIL PLANE_K_AILERON_L1
@@ -451,11 +452,21 @@ TEST_CASE(the_first_row_that_holds_back_gives_the_reason)
                 PG_LINE("THE FIRST REASON", UI_WARN, i == 1);
                 PG_LINE("THE SECOND REASON", UI_DANGER, (i & 2) != 0);
                 CHECK_EQ(pb_ready(), (i & 2) == 0);
-                /* The dot has the row's colour. */
+                /* The sign is the row's state's, in the state's colour. */
                 const gfx_rect_t a = pb_check_rect(1);
-                CHECK_EQ(g_cv.pixels[(a.y + a.h / 2) * g_cv.stride
-                                     + a.x + 6],
-                         (i & 2) != 0 ? UI_DANGER : UI_OK);
+                CHECK(ready_sign_at(&g_cv, a.x + 6, a.y + a.h / 2,
+                                    (i & 2) != 0 ? RDY_BAD : RDY_OK));
+                const gfx_rect_t f = pb_check_rect(0);
+                CHECK(ready_sign_at(&g_cv, f.x + 6, f.y + f.h / 2,
+                                    (i & 1) != 0 ? RDY_WARN : RDY_OK));
+                /* An output that is on: the bolt, but a cross stays. */
+                pb.row[0].live = pb.row[1].live = true;
+                pg_draw();
+                CHECK(ready_sign_at(&g_cv, f.x + 6, f.y + f.h / 2, RDY_LIVE));
+                CHECK(ready_sign_at(&g_cv, a.x + 6, a.y + a.h / 2,
+                                    (i & 2) != 0 ? RDY_BAD : RDY_LIVE));
+                pb.row[0].live = pb.row[1].live = false;
+                pg_draw();
                 /* A tap gives the whole reason to the band, and none for a
                  * row without one. */
                 (void)band_text();

@@ -21,7 +21,7 @@
  * The pad's input is switched off while the block drives it
  * (gpio_set_input_enabled()): nothing reads the frame back, and a pad with
  * its input on shows every edge to a state machine that samples the pins,
- * such as the remote servo node's capture.
+ * such as the servo node's capture.
  *
  * SPDX-License-Identifier: MIT
  */

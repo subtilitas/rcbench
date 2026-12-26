@@ -27,6 +27,7 @@
  */
 
 #include "nav_rig.h"
+#include "supply_screen.h"
 #include "supply_spots.h"
 
 #define SV_SHAFT_P_X SV_SHAFT_X
@@ -344,6 +345,7 @@ TEST_CASE(a_set_point_drag_that_leaves_by_the_band_ends_at_the_edge)
     static const int rows[] = { SU_V_P_Y, SU_I_P_Y };
     for (int r = 0; r < 2; ++r) {
         on_screen(SCREEN_SUPPLY);
+        supply_screen_push(&(supply_state_t){ .online = true });
         finger(FEED_LONE, SU_TRACK_P_X + 60, rows[r]);
         glide(FEED_LONE, SU_TRACK_P_X + 80, rows[r], 8);
         const float set_v = supply_screen_set_v();
@@ -429,6 +431,7 @@ TEST_CASE(leaving_or_a_touch_loss_ends_a_set_point_drag)
 {
     for (int how = 0; how < 2; ++how) {
         on_screen(SCREEN_SUPPLY);
+        supply_screen_push(&(supply_state_t){ .online = true });
         finger(0, SU_TRACK_P_X + 60, SU_V_P_Y);
         glide(0, SU_TRACK_P_X + 80, SU_V_P_Y, 8);
         if (how == 0) {

@@ -309,6 +309,7 @@ const char *srvn_screen_test_port(unsigned k, bool hv, bool start, char *buf,
         why = SNT_WHY_LOG;
     }
     if (why == SNT_WHY_OK && start) {
+        c.held = servo_run_node_number();   /* none under a run's grant */
         why = snt_start(run(), &c, &sn.view, drivable(), ts.view_ms);
     }
     if (why != SNT_WHY_OK) {
@@ -421,6 +422,7 @@ void sn_test_hold(srvn_part_t p, int k)
     unsigned bad = 0u;
     snt_why_t why = start_why(&bad);
     if (why == SNT_WHY_OK) {
+        c.held = servo_run_node_number();
         why = snt_start(run(), &c, &sn.view, drivable(), ts.view_ms);
     }
     if (why != SNT_WHY_OK) {

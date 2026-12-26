@@ -1,4 +1,4 @@
-# The remote servo node's ES3C28P: the servo role, appended after
+# The servo node's ES3C28P: the servo role, appended after
 # sdkconfig.s3_es3c28p:
 #   idf.py -D IDF_TARGET=esp32s3 -D SDKCONFIG_DEFAULTS=\
 #     "sdkconfig.defaults;sdkconfig.s3_es3c28p;sdkconfig.servo" build

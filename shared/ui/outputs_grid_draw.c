@@ -16,6 +16,7 @@
 #include "link_pages.h"
 #include "outputs_node.h"
 #include "pin_take.h"
+#include "port_name.h"
 #include "rx_pass_map.h"
 #include "rx_pick.h"
 #include "ports_view.h"
@@ -297,7 +298,7 @@ outputs_cell_t outputs_screen_cell(uint8_t index, char *label, size_t cap)
         /* A soldered output is named by its role, so the line under it is
          * its GPIO, the pin the lead is on. */
         char role[8];
-        if (outputs_role_name(s.bind.board, pin->gpio, role, sizeof(role))) {
+        if (port_name_place(s.bind.board, pin->gpio, role, sizeof(role))) {
             (void)ui_pin_name(label, cap, pin->gpio);
         } else {
             snprintf(label, cap, "PAD %u", (unsigned)pin->pad);
@@ -461,7 +462,7 @@ static void draw_cell(gfx_canvas_t *c, int i)
     }
 
     char name[UI_PIN_NAME_SIZE];
-    if (!outputs_role_name(s.bind.board, pin->gpio, name, sizeof(name))) {
+    if (!port_name_place(s.bind.board, pin->gpio, name, sizeof(name))) {
         (void)ui_pin_name(name, sizeof(name), pin->gpio);
     }
     gfx_color_t ink = reserved ? UI_TEXT_FAINT

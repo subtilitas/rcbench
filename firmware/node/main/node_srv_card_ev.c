@@ -183,6 +183,9 @@ void nce_power_on(const nce_t *c, const srv_ev_t *ev, uint32_t now)
             && !nsg_on_ok(c->grant, ev->value, c->view->power[LINK_PW_RAIL_MV])) {
             why = NODE_SRV_PW_GRANT;
         }
+        if (why == NODE_SRV_PW_OK) {
+            nsg_began(c->grant);        /* its page comes before the output */
+        }
     }
     ESP_LOGI(NODE_TAG, "srv: %s ON 0x%04X %s (%d)",
              ev->kind == EV_PW_ON ? "screen" : "central", (unsigned)ev->value,

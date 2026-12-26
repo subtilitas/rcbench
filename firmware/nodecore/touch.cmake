@@ -4,3 +4,4 @@
 list(APPEND NC_SRCS touch/nc_touch.c)
 list(APPEND NC_INCS touch)
 list(APPEND NC_REQS esp_driver_i2c touch)
+list(APPEND NC_PRIV_REQS esp_driver_gpio)

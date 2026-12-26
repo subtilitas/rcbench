@@ -12,9 +12,10 @@
 #   not_en, not_de    the forbidden words, split by "; ".  A word is found as
 #            a whole word in any case; "-" counts as a letter of a word.
 #            "=Word" is found in this case only, "Word*" and "*Word" also
-#            with letters after or before it.
+#            with letters after or before it.  "!Word" is found on a page in
+#            capitals too: a name no page shows a reader.
 # On a page a word in capitals is the name of a label or a register, so only
-# the texts are searched for those.
+# the texts are searched for those; "!" takes a word out of this rule.
 # Empty fields at the end of a line, and their tabs, are left out.
 # A forbidden word is one a reader can take for another concept, or a second
 # word for the same.  One that has a meaning of its own elsewhere stands in
@@ -25,7 +26,7 @@ key	en	de	note_en	note_de	not_en	not_de
 # The states and the controls of safety.
 safe	SAFE	SAFE	the bench state in which no output can move or drive	der Zustand des Prüfstands, in dem kein Ausgang bewegen oder antreiben kann	disarmed	entschärf*; Modul sicher
 armed	ARMED	ARMED	the bench state in which the outputs follow their set points; to arm is "schaltet auf ARMED"	der Zustand des Prüfstands, in dem die Ausgänge ihren Sollwerten folgen; die Handlung ist "schaltet auf ARMED"		scharf*; schärf*; geschärft*; ungeschärft*; armt; armen
-arm	ARM, DISARM	ARM, DISARM	the two buttons and the commands on the wire; the servo node's are ARM MODUL and SAFE MODUL	die beiden Tasten und die Befehle auf der Leitung; die des Servomoduls sind ARM MODUL und SAFE MODUL
+arm	ARM, DISARM	ARM, DISARM	the two buttons and the commands on the wire; the servo node's are ARM MODUL and SAFE MODUL	die beiden Tasten und die Befehle auf der Leitung; die des Servo Moduls sind ARM MODUL und SAFE MODUL
 stop	STOP	STOP	the control and its command	die Taste und ihr Befehl		=STOPP
 stop-event	stop	Stopp	the event: a run or the outputs were stopped	das Ereignis: ein Lauf oder die Ausgänge wurden gestoppt
 stop-latched	STOP latched	STOP GESETZT	STOP acted and holds until it is reset; a refusal reads `STOP ist gesetzt: Halte STOP 2s, um ihn zu lösen.`	STOP hat gewirkt und bleibt, bis er gelöst wird; eine Ablehnung lautet `STOP ist gesetzt: Halte STOP 2s, um ihn zu lösen.`	STOP held; STOP is held; STOP active; STOP is active	STOP gehalten; STOP ist gehalten; STOPP gehalten; STOPP am Panel gehalten; STOP am Panel gehalten; STOP gesperrt; STOP am Panel gesperrt; STOP aktiv; STOP ist aktiv; STOP eingerastet; STOP ist eingerastet; eingerastete* STOP; gehaltene* STOP; Stopp eingerastet; STOP rastet; Stopp rastet; verriegelte* STOP; STOP verriegelt; gehaltene* Stopp; eingerastete* Stopp
@@ -46,8 +47,9 @@ power	power, feed	Versorgung	what feeds a servo, an ESC or a board, whatever its
 rail	rail	Schiene	the switched servo voltage of the IOmcu board or of a node	die geschaltete Servospannung der IOmcu-Platine oder eines Moduls		Rail; Rails; Rail-*; *-Rail
 port	port	Port	one connector of a servo or an ESC	ein Anschluss für ein Servo oder einen ESC
 prog-port	PROG PORT, programming port	PROG-PORT, Programmierport	one of the 2 programming connectors: capitals on a screen, the word in prose	einer der 2 Anschlüsse zum Programmieren: groß auf einer Seite, das Wort im Fließtext	programmer port	Programmieranschluss; Programmieranschlüsse
-node	node	Modul (das)	a device of the bench with a radio link: Leistungsmodul (power), Auswuchtmodul (balance), Winkelmodul (angle), Servomodul (servo), Anzeigemodul (display)	ein Gerät des Prüfstands mit Funkverbindung: Leistungsmodul (power), Auswuchtmodul (balance), Winkelmodul (angle), Servomodul (servo), Anzeigemodul (display)		Node; Nodes; Node-*; *-Node; *-Nodes
-servo-node	servo node	Servomodul	the node that drives servos and ports	das Modul, das Servos und Ports treibt	remote servo; remote servo node	Servo-Modul*; Servo-Fernmodul*; Servo-Node*
+node	node	Modul (das)	a device of the bench with a radio link: Leistungsmodul (power), Auswuchtmodul (balance), Winkelmodul (angle), Servo Modul (servo), Anzeigemodul (display)	ein Gerät des Prüfstands mit Funkverbindung: Leistungsmodul (power), Auswuchtmodul (balance), Winkelmodul (angle), Servo Modul (servo), Anzeigemodul (display)		Node; Nodes; Node-*; *-Node; *-Nodes
+servo-node	servo node	Servo Modul	the node that drives servos and ports, whichever board it has; genitive "des Servo Moduls"	das Modul, das Servos und Ports treibt, mit jeder Platine; Genitiv „des Servo Moduls“	remote servo*; servo module	Servomodul*; Servo-Modul*; Servo-Fernmodul*; Remote-Servo*; Servo-Node*
+servo-node-9x	servo node(9x)	Servo Modul(9x)	the servo node with board 4, 9 servo ports and a rail of its own; no space before the bracket, the name is not inflected; rsn9 only as code: a file, a command, a build target	das Servo Modul mit Platine 4, 9 Servoports und eigener Schiene; kein Leerzeichen vor der Klammer, der Name wird nicht gebeugt; rsn9 nur als Code: eine Datei, ein Befehl, ein Build-Ziel	!rsn9*	!rsn9*
 round-node	round node	rundes Modul	the Waveshare 1.85 board as a node	die Platine Waveshare 1.85 als Modul		Rundmodul*
 node-scan	node scan	Modulsuche
 dial	Dial	Dial (das)	the wireless knob, as its maker names it	der Funk-Drehknopf, wie sein Hersteller ihn nennt
@@ -71,13 +73,13 @@ setting	setting	Einstellung	a SETUP entry	ein Eintrag in SETUP
 options	OPTIONS	OPTIONEN	a screen's own settings	die eigenen Einstellungen einer Seite
 defaults	defaults	Vorgaben
 graph	GRAPH, plot, table	GRAFIK, Grafik, Tabelle	tabs and columns	Reiter und Spalten		=GRAPH
-power-source	POWER, SOURCE	VERSORGUNG, QUELLE	SERVO NODE's tab for the ports' feed, and a channel's source; POWER in watts is LEISTUNG	der Reiter von SERVO NODE für die Versorgung der Ports, und die Quelle eines Kanals; POWER in Watt ist LEISTUNG		=POWER; =SOURCE
+power-source	POWER, SOURCE	VERSORGUNG, QUELLE	SERVO NODE's tab for the ports' feed, and a channel's source; POWER in watts is LEISTUNG	der Reiter von SERVO MODUL für die Versorgung der Ports, und die Quelle eines Kanals; POWER in Watt ist LEISTUNG		=POWER; =SOURCE
 columns	separator, row, column	Trennzeichen, Zeile, Spalte
 on-off	ON, OFF	EIN, AUS
 direction	NORMAL, REVERSED	NORMAL, UMGEKEHRT	of a motor	eines Motors		=REVERSED
 missed	MISSED	VERPASST	pulses	Pulse		=MISSED
 volt	VOLT	SPANN.	a column head	ein Spaltenkopf		=VOLT
-linked	LINKED	VERBUNDEN	the servo node's view of the panel	die Sicht des Servomoduls auf das Panel		=LINKED
+linked	LINKED	VERBUNDEN	the servo node's view of the panel	die Sicht des Servo Moduls auf das Panel		=LINKED
 fault	FAULT	FEHLER	a state	ein Zustand
 refused	refused	abgelehnt
 silent	SILENT	KEIN SIGNAL	the RECEIVER's verdict	das Urteil des RECEIVER

@@ -77,7 +77,7 @@ Eine Sollwertänderung bei eingeschaltetem Ausgang öffnet eine Rückfrage mit d
 
 ## AUSGANG EIN und AUS
 
-Halte AUSGANG EIN 2s. Die Taste zeigt denselben Farbverlauf wie ARM. Früheres Loslassen schaltet nichts und zeigt `Halte 2s, um den Ausgang einzuschalten.` im Alarmband. AUSGANG AUS wirkt beim Aufsetzen: Ein Finger, der von der Taste rutscht, hat ausgeschaltet. In folgenden Fällen schaltet der Ausgang ab und bleibt bis zum nächsten Halten aus:
+Halte AUSGANG EIN 2s. Die Taste zeigt denselben Farbverlauf wie ARM. Früheres Loslassen schaltet nichts und zeigt `Halte 2s, um den Ausgang einzuschalten.` im Alarmband. AUSGANG EIN ist grau und nimmt kein Halten an, solange die Kopfzeile `ANTWORTET NICHT` zeigt; ein Tippen nennt den Grund. AUSGANG AUS wirkt beim Aufsetzen: Ein Finger, der von der Taste rutscht, hat ausgeschaltet. In folgenden Fällen schaltet der Ausgang ab und bleibt bis zum nächsten Halten aus:
 
 - STOP auf jeder Seite;
 - Verlassen von SUPPLY, wenn diese Seite den Ausgang eingeschaltet hat;
@@ -103,7 +103,7 @@ Auf dem [rbmod-Carrier](https://github.com/subtilitas/rcbench/wiki/Carrier-de) v
 
 Das Feld PROG 5V neben GRAFIK und TABELLE schaltet die Programmierschiene von Hand, bei SAFE und ARMED. Halte PROG 5V EIN 2s zum Einschalten und drücke PROG 5V AUS zum Ausschalten; es wirkt beim Aufsetzen. Früheres Loslassen zeigt `Halte 2s, um die 5V der Programmierports einzuschalten.` Das Feld nennt den Pinstatus, etwa `PROG-PORTS 5V, GPIO 21: AUS`, und das letzte INA3221-Messfenster von 0x40 CH3 mit seiner Leistung, etwa `5.02V  0.120A  0.60W`. Rechts dieser Zeile zeigt eine Grafik von 72 x 20px dieselben Fenster über die letzten 30s.
 
-Belegt eine Servoprogrammierung einen Port, zeigt das Feld `BELEGT VON PROG-PORT n` und nimmt keinen Druck an. Beim Verlassen von SUPPLY schalten die über dieses Feld aktivierten 5V aus; solange ein Port sie belegt, mit der Portfreigabe. Auch jeder Fehler schaltet sie ab. Ein laufender Schreibvorgang im Servospeicher wird vorher beendet, mit höchstens 10000ms Wartezeit.
+Belegt eine Servoprogrammierung einen Port, zeigt das Feld `BELEGT VON J1-1 PROG-PORT` und nimmt keinen Druck an. Beim Verlassen von SUPPLY schalten die über dieses Feld aktivierten 5V aus; solange ein Port sie belegt, mit der Portfreigabe. Auch jeder Fehler schaltet sie ab. Ein laufender Schreibvorgang im Servospeicher wird vorher beendet, mit höchstens 10000ms Wartezeit.
 
 Nach jedem ON, dem des Felds, von ARM oder einer Servoprogrammierung, müssen die 5V innerhalb von 200ms 4750mV oder mehr lesen. Sonst schalten alle Ausgänge aus, mit `PROG 5V FEHLT: 3.1V NACH 200ms. VERSORGUNGSSPANNUNG PRÜFEN`. Zwei Messfenster unter 3000mV danach gelten als Ausfall der 5V-Versorgung: `PROG 5V ausgefallen: INA3221 0x40 CH3 misst 0.12V trotz EIN. Alle Ausgänge aus.`
 

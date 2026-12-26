@@ -449,7 +449,7 @@ TEST_CASE(the_box_hides_without_receiver_pages_and_never_with_the_output_on)
 }
 
 /* The whole run on the carrier: the supply on, ARM, the receiver's pulse on
- * PWM01, and the leave: SAFE, no pulse, the supply off. */
+ * J2-1, and the leave: SAFE, no pulse, the supply off. */
 TEST_CASE(supply_on_arm_pulses_and_leaving_switches_everything_off)
 {
     start(true);

@@ -37,7 +37,7 @@ ein Capture ihn als Eingang nimmt. Sein RAM geht an den Capture-Puffer:
 | 1, RP2350-CAN-Modul | `rcbench-iomcu-la` | 65.404B | 408KiB (417.792B) | 11.216B |
 | 2, rbmod-Carrier | `rcbench-iomcu-rbmod-la` | 65.404B | 408KiB (417.792B) | 11.216B |
 | 1, Konsolen-Build | `rcbench-iomcu-la` (`IOMCU_CONSOLE=ON`) | 85.476B | 384KiB (393.216B) | 11.516B |
-| 3, Remote Servo Node | keines | | | |
+| 3, Servo Modul | keines | | | |
 
 Die Größen gelten für ARM GNU Toolchain 14.2 mit pico-sdk 2.3.0. Der
 Build der Boards 1 und 2 (`firmware/iomcu/cmake/la_image.cmake`) erzeugt
@@ -113,11 +113,11 @@ etwa der Heartbeat an GPIO 3, werden mit aufgezeichnet.
 |---|---|---|
 | 1, RP2350-CAN-Modul | GPIO 0 bis 7, 13 bis 22 | 8 bis 12 CAN-SPI; 23 bis 25 nicht auf der Stiftleiste; 26 bis 29 ADC |
 | 2, rbmod-Carrier | J1 GPIO 0, 13, 14, 15 (V1: 15, 0, 13, 14); J2 GPIO 5, 4, 2, 1; J3 GPIO 3; J4 GPIO 18, 19; J6 GPIO 7, 6; J9 GPIO 22 | 20, 21 ohne Stecker; 8 bis 12 CAN-SPI; 16, 17 Sensorbus; 26 bis 29 ADC |
-| 3, Remote Servo Node | kein LA-Image | |
+| 3, Servo Modul | kein LA-Image | |
 
 Der Sensorbus des rbmod-Carriers (J5, GPIO 16 und 17) bleibt im LA-Image
 abgelehnt, das den Bus nicht betreibt. Die Pin-Tabelle hat auch eine
-Zeile für den Remote Servo Node, der den Ring des Pass-through-Captures
+Zeile für das Servo Modul, das den Ring des Pass-through-Captures
 liest (GPIO 16 bis 33, nur Modus edge); kein Image nutzt sie.
 
 ## Kapazität

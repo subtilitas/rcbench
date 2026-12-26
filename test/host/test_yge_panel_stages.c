@@ -138,7 +138,7 @@ TEST_CASE(another_writers_pin_is_released_by_a_page_held_2s)
     CHECK(yge_panel_holds_port());
     yg_tap(yge_panel_action_rect(0));
     CHECK_EQ(yge_panel_page(), YGP_PAGE_RELEASE);
-    CHECK_STR_EQ(yge_panel_page_line(1), "This pin: PORT 1 GPIO 13.");
+    CHECK_STR_EQ(yge_panel_page_line(1), "This pin: GPIO 13 PROG PORT 1.");
     yg_hold_ms(2100u);
     settle();
     CHECK_EQ(yge_panel_stage(), YGE_PANEL_CONNECT);
@@ -204,7 +204,7 @@ TEST_CASE(the_texts_fit_their_fields_in_english_and_german)
         { TX_YG_LEAVE, 243 },        { TX_YG_ROW_PORT, 265 },
         { TX_YG_ROW_BOOT, 265 },     { TX_YG_CONNECT_TITLE, 880 },
         { TX_KP_HOLD_LEAVE_DROP, 420 }, { TX_YG_HELD_1, 487 },
-        { TX_YG_STRIP_HAND, 300 },   { TX_YG_TARGET_PORT, 232 },
+        { TX_YG_STRIP_HAND, 300 },   { TX_SV_TARGET_PN, 232 },
         { TX_EW_WRITE_N, 243 },      { TX_EW_READ, 243 },
         { TX_EW_FILES, 243 },        { TX_EW_HOLD_CONNECT_BTN, 420 },
     };

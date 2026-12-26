@@ -2,8 +2,8 @@
 
 <sub>**English** · [Deutsch](RemoteServo-de.md)</sub>
 
-The remote servo node adds 9 servo ports, S1 to S9, to the bench. It is an
-ES3C28P display board beside a second IOmcu: board 4, the rsn9 carrier's
+The servo node adds 9 servo ports, S1 to S9, to the bench. It is an
+ES3C28P display board beside a second IOmcu: board 4, the servo node(9x)'s
 RP2354B, or board 3, the Core2350B. The panel reaches the node over
 Bluetooth LE (low energy); the node polls its IOmcu over a UART (universal
 asynchronous receiver-transmitter) at 1,000,000 baud. The panel then
@@ -54,14 +54,14 @@ without the ARM card.
 | Card | Opened by | Its 2s hold |
 | --- | --- | --- |
 | ARM card | every ARM of the node outside a LIMIT RUN or RUDDER AUTO, but one from a bonded link with APP MODE on: ARM NODE, LIVE, SWEEP or RUDDER on a node port, a SERVO NODE TEST run | arms the node's IOmcu for the roles asked, within 10s of the card's opening |
-| RUN card, `ARM FOR ONE RUN` | the first ARM of a LIMIT RUN or RUDDER AUTO on a node port (SRV_RUN) | arms as the ARM card does and grants the run: the run's later ARMs, after each programmer session, take no card ([The run grant](Nodes-servo.md#the-run-grant)) |
+| RUN card, `ARM FOR ONE RUN` | the first ARM of a LIMIT RUN or RUDDER AUTO on a node port (SRV_RUN) without [the panel's grant](Nodes-servo.md#the-panels-grant) | arms as the ARM card does and grants the run: the run's later ARMs, after each programmer session, take no card ([The run grant](Nodes-servo.md#the-run-grant)) |
 | ACCEPT card | the panel, once a screen needs the page tunnel ([The panel's ACCEPT](Nodes-servo.md#the-panels-accept)) | accepts the link and arms nothing |
 
 The page tunnel reads and writes the node IOmcu's pages. It answers
 reads on an accepted link, until the link ends. Its writes and every ON
 need the node's latch clear as well.
 
-An RSN9 accepts a paired panel by itself while APP MODE is on, on a new link and
+A servo node(9x) accepts a paired panel by itself while APP MODE is on, on a new link and
 after a STOP, once the panel's STOP is reset. With APP MODE off, and on an older
 node, a 2s hold on the node's ACCEPT card accepts the link and ends the latch.
 Accepting switches nothing on.
@@ -82,7 +82,7 @@ other tabs ask none.
 | SERVO NODE > BUS | what each of the 9 wires carries; opens the programmers on a port; `HOLD 2s: READ ALL 9` | [Servo, SERVO NODE](Servo.md#servo-node-the-servo-nodes-channels) |
 | SERVO's PORT list | `NODE S1` to `NODE S9` while Servo node is ON | [Screens, Servo](Screens.md#servo), [Servo](Servo.md#servo-node-ports-as-the-target) |
 | SERVO LIVE, SWEEP, RUDDER | drive a node port; a sweep 1.00Hz at most | [Servo](Servo.md#live-sweep-and-rudder-on-a-node-port) |
-| SERVO LIMIT RUN, RUDDER AUTO | run on a node port: the port's windows of the channel stream are the meter, the node's stall rule 1.00A for 400ms, one 2s hold on the RUN card for the whole run; travel time not judged | [Servo](Servo.md#test-limit-run-and-rudder-auto-on-a-node-port) |
+| SERVO LIMIT RUN, RUDDER AUTO | run on a node port: the port's windows of the channel stream are the meter, the node's stall rule 1.00A for 400ms, one 2s hold on the panel for the whole run, and one on the RUN card where the ARM row says so; travel time not judged | [Servo](Servo.md#test-limit-run-and-rudder-auto-on-a-node-port) |
 | SERVO TEST | its `HOLD 2s: ARM + START` on a node target starts SERVO NODE > TEST on that port | [Servo](Servo.md#test-limit-run-and-rudder-auto-on-a-node-port) |
 | SERVO > KST, SERVO > HITEC | sessions on a node port; classic Hitec from a node IOmcu of link protocol 4.47 on | [Servo](Servo.md#programmers-on-a-node-port), [Nodes-servo](Nodes-servo.md#programmers-on-the-nodes-ports) |
 | MOTOR & ESC > PROGRAM, ESC wire and YGE | program an ESC (electronic speed controller) on a node port | [Nodes-servo](Nodes-servo.md#esc-programming-on-the-nodes-ports) |
@@ -96,7 +96,7 @@ other tabs ask none.
 | --- | --- | --- |
 | Bind a node port | OUTPUTS, segment `SERVO NODE`, a tap on S1 to S9, the node SAFE | the ACCEPT card's hold with APP MODE off or on an older node |
 | LIVE, SWEEP or RUDDER | target `NODE S3`; the port's SOURCE BENCH (a tap on the PORT row); the node's rail and the port on (SERVO NODE > POWER, 2s holds); ARM's 2s hold | the ACCEPT card's hold with APP MODE off or on an older node, unless the link holds one; the ARM card's hold within 10s |
-| LIMIT RUN or RUDDER AUTO | target `NODE S3`; the port's SOURCE BENCH (SERVO NODE > CHANNELS); `PROG PORT` ticked for the port in place of SERVO PWM (OUTPUTS, segment `SERVO NODE`); the node's rail at 4.90 to 5.10V (SERVO NODE > POWER); `HOLD 2s: ARM + START` | the ACCEPT card's hold with APP MODE off or on an older node, unless the link holds one; one RUN card hold for the whole run |
+| LIMIT RUN or RUDDER AUTO | target `NODE S3`; the port's SOURCE BENCH (SERVO NODE > CHANNELS); `PROG PORT` ticked for the port in place of SERVO PWM (OUTPUTS, segment `SERVO NODE`); the node's rail at 4.90 to 5.10V (SERVO NODE > POWER); `HOLD 2s: ARM + START` | the ACCEPT card's hold with APP MODE off or on an older node, unless the link holds one; one RUN card hold for the whole run where the ARM row reads `2s HERE, 2s ON NODE` |
 | TEST of up to 9 servos | SERVO NODE > TEST, `HOLD 2s: ARM + START` | the ACCEPT card's hold with APP MODE off or on an older node, unless the link holds one; the ARM card's hold within 10s |
 | Read or write a KST or Hitec servo | `PROG PORT` ticked for the port (OUTPUTS, segment `SERVO NODE`); target `NODE S3`, CONNECT | the ACCEPT card's hold with APP MODE off or on an older node |
 | Program an ESC | PROGRAM's ESC wire or YGE page, PORT `NODE S3`, CONNECT's 2s hold | the ACCEPT card's hold with APP MODE off or on an older node |
@@ -135,7 +135,7 @@ has the rules and the table of both IOmcus side by side.
   not available yet.
 - On a node port no run judges travel time: the node's 50ms sense windows
   do not time a move.
-- The run grant ends after 30000ms of SAFE; a programmer session longer
+- The RUN card's grant ends after 30000ms of SAFE; a programmer session longer
   than that needs a second hold on the RUN card.
 - Classic Hitec servos (HS-5xxx, HS-7xxx) program on a node port only when
   the node's IOmcu speaks link protocol 4.47 or later; an older one refuses

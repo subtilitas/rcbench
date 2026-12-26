@@ -11,7 +11,7 @@
  * LEAVE and after no other end of the hold; every control a tap target above
  * the alert band, every label and value inside its field and every note
  * above the band, in English and German, for both series.  On the rbmod
- * carrier at 4.48 the PORT row's label opens PROGP01 to PROGP04, the entry
+ * carrier at 4.48 the PORT row's label opens J1-1 to J1-4, the entry
  * taken is SERVO TESTER, and the list stays shut while the bench is ARMED.
  * The SERVO screen's guide names SERIES or FILES as the row shows it, a
  * CONNECT on its way included, and gives the port's button the text of
@@ -24,13 +24,14 @@
  */
 #include "shot_facts_rig.h"
 #include "hitec_panel_rig.h"
+#include "band_rig.h"
 
 #include "prog_choice.h"
 #include "servo_screen.h"
 #include "servo_spots.h"
-#include "splash_screen.h"
 #include "ui_board.h"
 #include "ui_help.h"
+#include "rbmod_told.h"
 
 /* The PORT row's label, left of its CONNECT button. */
 static void tap_port_label(void)
@@ -45,6 +46,7 @@ TEST_CASE(on_the_carrier_the_port_row_chooses_the_port)
 {
     open_en();
     ui_board_set((uint16_t)OUTBIND_BOARD_RBMOD);
+    rbmod_told();
     prog_choice_set_far_minor(LINK_MINOR_RBMOD_PORTS);
     show();
     servo_screen_set_bench_armed(true);
@@ -53,7 +55,7 @@ TEST_CASE(on_the_carrier_the_port_row_chooses_the_port)
     servo_screen_set_bench_armed(false);
     tap_port_label();
     CHECK_EQ(hitec_panel_editor(), 2);
-    CHECK_STR_EQ(hitec_panel_choice_label(2), "PROGP03  GPIO 14");
+    CHECK_STR_EQ(hitec_panel_choice_label(2), "J1-3 PROG PORT");
     tap(hitec_panel_choice_rect(2));
     CHECK_EQ(hitec_panel_editor(), 0);
     CHECK_EQ(settings_get_int(SET_SERVO_TARGET), 3);
@@ -484,12 +486,12 @@ TEST_CASE(before_a_read_the_value_tabs_say_so)
 
 TEST_CASE(a_classic_connect_without_a_pd_mini_is_refused_with_its_reason)
 {
+    band_live();
     open_at(SUPPLY_NONE, UI_LANG_EN);
     tap(val(HITEC_PANEL_SERVO, 1, 1));
     tap(hitec_panel_choice_rect(1));
     press_port();
-    CHECK_EQ(msg(), HITEC_PROG_MSG_NEED_PD_C);
-    CHECK_EQ(strcmp(said(), TR(HP_NEED_PD_C)), 0);
+    CHECK_STR_EQ(band(), TR(HP_NEED_PD_C));
     CHECK_EQ(pstate(), HITEC_PROG_PWM);
     prun(100u);
     CHECK_EQ(g_cmds, 0u);
@@ -545,13 +547,13 @@ TEST_CASE(the_port_row_names_the_port_and_its_gpio_in_every_state)
     open_en();
     servo_d485();
     /* The tester has it. */
-    CHECK(strstr(hitec_panel_port_line(0), "PROG PORT 1 GPIO 13") != NULL);
+    CHECK(strstr(hitec_panel_port_line(0), "GPIO 13 PROG PORT 1") != NULL);
     CHECK(strstr(hitec_panel_port_line(0), TR(HP_SERIES_D)) != NULL);
     CHECK(strstr(hitec_panel_port_line(1), "5.0V 1000mA") != NULL);
     CHECK_EQ(hitec_panel_pin(), PIN);
     /* Held. */
     tap_connect();
-    CHECK(strstr(hitec_panel_port_line(0), "PROG PORT 1 GPIO 13") != NULL);
+    CHECK(strstr(hitec_panel_port_line(0), "GPIO 13 PROG PORT 1") != NULL);
     CHECK_EQ(hitec_panel_pin(), PIN);
     /* Held by another session after a panel restart. */
     hitec_panel_init(AREA);
@@ -559,7 +561,7 @@ TEST_CASE(the_port_row_names_the_port_and_its_gpio_in_every_state)
     panel_restart();
     until(HITEC_PROG_OTHER);
     show();
-    CHECK(strstr(hitec_panel_port_line(0), "PROG PORT 1 GPIO 13") != NULL);
+    CHECK(strstr(hitec_panel_port_line(0), "GPIO 13 PROG PORT 1") != NULL);
     CHECK(strstr(hitec_panel_port_line(0), TR(HP_HELD)) != NULL);
     CHECK_EQ(strcmp(hitec_panel_port_line(1), TR(HP_OTHER_LINE)), 0);
     CHECK_EQ(hitec_panel_pin(), PIN);
@@ -654,12 +656,12 @@ TEST_CASE(a_port_another_session_holds_offers_release_port)
     press_port();
     CHECK_EQ(hitec_panel_editor(), 3);
     CHECK_EQ(strcmp(hitec_panel_page_line(0), TR(HP_RELEASE)), 0);
-    snprintf(want, sizeof(want), TR(HP_RELEASE_1), 1u);
+    snprintf(want, sizeof(want), TR(HP_RELEASE_1), "PORT 1");
     CHECK_EQ(strcmp(hitec_panel_page_line(1), want), 0);
     hold(2.1f);
     until(HITEC_PROG_PWM);
     show();
-    snprintf(want, sizeof(want), TR(HP_RELEASED), 1u);
+    snprintf(want, sizeof(want), TR(HP_RELEASED), "PORT 1");
     CHECK_EQ(strcmp(said(), want), 0);
     CHECK(!hitec_panel_holds_port());
 }
@@ -1040,28 +1042,6 @@ TEST_CASE(the_footers_write_holds_and_writes_on_hitec)
     CHECK(!hitec_prog_write_on(model()));
 }
 
-/* The router on a screen with the band, where a refused press puts its
- * reason (ui_action_refused()). */
-static void band_on(void)
-{
-    ui_router_init();
-    for (int i = 0; i < SPLASH_STEP_COUNT; ++i) {
-        splash_screen_set((splash_step_t)i, SPLASH_OK, "");
-    }
-    ui_router_tick(2.0f);
-    ui_router_goto(SCREEN_OVERVIEW);
-    ui_router_goto(SCREEN_MOTOR);
-    ui_router_set_alert(NULL);
-}
-
-/* The band's text, "" for none. */
-static const char *band(void)
-{
-    const char *a = ui_router_alert();
-
-    return a != NULL ? a : "";
-}
-
 /* WRITE's hold on HITEC, on the footer and on the tab, with a card in the
  * slot at its press and none when it completes: nothing is written, the
  * edit stays and the band says so.  The next hold, its press without a
@@ -1078,7 +1058,7 @@ TEST_CASE(a_card_pulled_under_a_hitec_write_hold_writes_at_the_next_hold)
                             .point = { .id = 3, .x = (int16_t)x,
                                        .y = (int16_t)y, .strength = 40 } };
 
-        band_on();
+        band_live();
         sv->reset();
         open_at(SUPPLY_NONE, UI_LANG_EN);
         servo_d485();

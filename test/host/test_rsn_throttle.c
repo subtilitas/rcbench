@@ -1,5 +1,5 @@
 /*
- * Throttle outputs on the remote servo node's pins (board 3, PLAN 2.8):
+ * Throttle outputs on the servo node's pins (board 3, PLAN 2.8):
  * the IOmcu's output layer (firmware/iomcu/src/outputs_hw.c) over fake pin
  * drivers that keep every pin's state, run by a model of the main loop's
  * safety steps (safety_gate_step(), outputs_off(), outputs_arm_roles(),

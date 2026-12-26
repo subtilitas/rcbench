@@ -28,6 +28,7 @@
 #include "kst_panel.h"
 #include "out_bind.h"
 #include "outputs_screen.h"
+#include "port_name.h"
 #include "servo_limrun.h"
 #include "prog_registry.h"
 #include "sensors_pane.h"
@@ -409,20 +410,15 @@ bool svs_target_line(char *out, size_t size, uint8_t target, uint8_t gpio,
      * known: the commands go there and do not reach the SERVO PWM outputs.
      * With its pulse off the port renders none, and the line says so. */
     if (target != 0u) {
-        if (gpio == SERVO_SCREEN_NO_PIN) {
-            /* PORT PWM ON is not OFF for want of a pin: the PORT row of the
-             * READY card says that. */
-            snprintf(out, size, pwm || settings_get_bool(SET_SERVO_PORT_PWM)
-                                    ? TR(SV_TARGET_PN) : TR(SV_TARGET_PN_OFF),
-                     (unsigned)target);
-        } else {
-            snprintf(out, size,
-                     pwm ? TR(SV_TARGET_PN_PIN) : TR(SV_TARGET_PN_PIN_OFF),
-                     (unsigned)target, (unsigned)gpio);
-            if (gfx_text_cells(out) > (int)cells) {
-                /* The port and its state stay, the pin goes. */
-                snprintf(out, size, TR(SV_TARGET_PN_OFF), (unsigned)target);
-            }
+        /* PORT PWM ON is not OFF for want of a pin: the PORT row of the
+         * READY card says that. */
+        const bool on = pwm || (gpio == SERVO_SCREEN_NO_PIN
+                                && settings_get_bool(SET_SERVO_PORT_PWM));
+        port_name_bench_port(target, gpio, on ? PORT_NAME_LONG : PORT_NAME_OFF, out,
+                       size);
+        if (!on && gfx_text_cells(out) > (int)cells) {
+            /* The port and its state stay, the rest goes. */
+            port_name_bench_port(target, gpio, PORT_NAME_OFF_SHORT, out, size);
         }
         return true;
     }

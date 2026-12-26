@@ -549,6 +549,7 @@ static void supply_up(void)
 {
     router_on(SCREEN_SUPPLY);
     supply_screen_set_output(false);
+    supply_screen_push(&(supply_state_t){ .online = true });
     supply_cmd_t junk;
     while (supply_screen_poll_cmd(&junk)) { }
 }

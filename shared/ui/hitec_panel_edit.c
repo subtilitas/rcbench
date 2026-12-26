@@ -24,6 +24,7 @@
 #include "link_pages.h"
 #include "link_pages_power.h"
 #include "pdmini.h"
+#include "port_name.h"
 #include "prog_choice.h"
 #include "prog_node.h"
 #include "settings.h"
@@ -518,6 +519,35 @@ void hpn_supply_caps(void)
     }
 }
 
+const char *hpn_connect_why(void)
+{
+    static char line[HITEC_PANEL_MSG_LINES][HITEC_PANEL_LINE];
+    const hitec_prog_t *p = &hp.prog;
+
+    if (hitec_prog_state(p) != HITEC_PROG_PWM) {
+        return NULL;
+    }
+    if (prog_node_input_why() != NULL) {
+        return prog_node_input_why();   /* M7 makes no 5V for the session */
+    }
+    if (hpn_node_why() != NULL) {
+        return hpn_node_why();
+    }
+    if (!hitec_prog_on_port(p) && prog_node_k() == 0u) {
+        return prog_choice_no_session();
+    }
+    hpn_supply_caps();
+    const hitec_prog_msg_t msg = { .id = (uint8_t)hitec_prog_connect_gate(p) };
+
+    return hitec_panel_message_lines(&msg, line) > 0 ? line[0] : NULL;
+}
+
+bool hpn_connect_waits(void)
+{
+    return hitec_prog_state(&hp.prog) == HITEC_PROG_PWM
+           && !hitec_prog_on_port(&hp.prog) && hpn_connect_why() == NULL;
+}
+
 /**
  * @brief The action of the PORT row.
  * @param p the programmer
@@ -526,13 +556,10 @@ static void port_act(hitec_prog_t *p)
 {
     const hitec_prog_state_t st = hitec_prog_state(p);
 
-    if (st == HITEC_PROG_PWM && prog_node_input_why() != NULL) {
-        /* The carrier's input low: M7 makes no 5V for the session. */
-        ui_action_refused(prog_node_input_why());
-    } else if (st == HITEC_PROG_PWM && hpn_node_why() != NULL) {
-        /* A servo node port that takes no session now, or no classic
-         * one from its IOmcu below 4.47. */
-        ui_action_refused(hpn_node_why());
+    if (st == HITEC_PROG_PWM && hpn_connect_why() != NULL) {
+        ui_action_refused(hpn_connect_why());
+    } else if (hpn_connect_waits()) {
+        ui_action_refused(TR(OUT_PORT_NOT_READ));
     } else if (st == HITEC_PROG_PWM) {
         hpn_supply_caps();
         if (!hpn_page_node()) {
@@ -765,7 +792,8 @@ void hpn_port_list(void)
     for (uint8_t port = 1u; port <= LINK_PG_PORTS_MAX; ++port) {
         /* A port an output's slice holds says so in its entry. */
         if (!prog_choice_refusal(port, label, sizeof(label))) {
-            prog_choice_entry(port, label, sizeof(label));
+            port_name_bench_port(port, PORT_NAME_NO_PIN, PORT_NAME_LONG, label,
+                           sizeof(label));
         }
         hpn_choice_add(label, (int)port);
     }

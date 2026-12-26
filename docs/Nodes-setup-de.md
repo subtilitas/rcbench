@@ -20,7 +20,7 @@ stehen in [Die Sensormodule](Nodes-de.md).
 | Startbildschirm und SETUP: Bildschirme, Tippen, Zeiten, Änderungen, in der Host-Suite | `firmware/node/main/node_setup.c` |
 | ihr Zeichnen, in der Host-Suite | `firmware/node/main/node_setup_view.c` |
 | die Wörter auf Englisch und Deutsch, in der Host-Suite | `shared/text/include/node_text.def`, `firmware/node/main/node_text.c` |
-| die Farben, das Zeichnen des Startbildschirms und die Fußzeile der Tasten, geteilt mit dem [Servomodul](Nodes-servo-de.md#der-startbildschirm), in der Host-Suite | `firmware/node/main/node_ui.c` |
+| die Farben, das Zeichnen des Startbildschirms und die Fußzeile der Tasten, geteilt mit dem [Servo Modul](Nodes-servo-de.md#der-startbildschirm), in der Host-Suite | `firmware/node/main/node_ui.c` |
 | der I2C-SCAN (Inter-Integrated Circuit), in der Host-Suite | `firmware/node/main/node_scan.c` |
 | die eigenen Einstellungen des Moduls und ihre Regeln, in der Host-Suite | `firmware/node/main/node_store.c` |
 | die Einstellungen im NVS (nichtflüchtiger Speicher), die Schreibzugriffe, CONFIG auf STREAM | `firmware/node/main/node_set.c` |
@@ -429,8 +429,8 @@ Volles Weiß ohne Grenze sind 1.738.800µA.
 Sekunde (Entscheidung D3), mit Priorität 3: über `disp` (2), damit ein
 Bild der Anzeige mit bis zu 50,5ms SPI keine Erneuerung aufhält, und unter
 den BLE-Tasks (6) und `pwr`. Sein Stack ist 3.072B groß. Jede Erneuerung
-liest LICHT, holt die Eingänge unter der Sperre der Anzeige, baut und
-sendet ein Bild; `rmt_transmit()` reiht das Bild ein und kehrt zurück. Der
+liest LICHT, holt die Eingänge unter der Sperre der Werte
+(`node_vals_light()`), baut und sendet ein Bild; `rmt_transmit()` reiht das Bild ein und kehrt zurück. Der
 RMT-Kanal läuft mit 20MHz und DMA (Direct Memory Access) in einen Puffer
 von 1.024 Symbolen (4.096B); ohne DMA-Kanal nimmt er einen RMT-Block von
 48 Symbolen.

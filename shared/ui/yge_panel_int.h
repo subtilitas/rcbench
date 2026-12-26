@@ -171,6 +171,7 @@ typedef struct {
     int        kp_what;   /**< a YGP_KP_*                                     */
     ygp_row_t  edit;      /**< the row in an editor                           */
     int        ch_what;   /**< a YGP_CH_*                                     */
+    unsigned   port_names; /**< port_name_moved()'s number at the PORT list    */
     int        ch_count;  /**< entries                                        */
     int        ch_values[YGP_CHOICE_MAX]; /**< their values                   */
     char       ch_labels[YGP_CHOICE_MAX][YGE_CARD_NAME_MAX + 8]; /**< labels  */

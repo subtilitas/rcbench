@@ -176,7 +176,7 @@ TEST_CASE(a_line_under_the_name_takes_the_warning_colour_on_request)
     const gfx_rect_t name = { r.x, r.y, r.w, 27 };
 
     fresh(bg);
-    ui_footer_name(&cv, r, "MOTOR & ESC", "DSHOT300 GPIO 0", false);
+    ui_footer_name(&cv, r, "MOTOR & ESC", "GPIO 0 DSHOT300", false);
     CHECK_EQ(ink_outside(r, bg), 0);
     CHECK(count_in(line, ui_theme_color(UI_C_TEXT_DIM)) > 0);
     CHECK_EQ(count_in(line, ui_theme_color(UI_C_WARN)), 0);

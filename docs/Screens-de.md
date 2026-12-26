@@ -22,16 +22,16 @@ Der Arm-Chip nennt die Ausgänge, die beim Wechsel auf ARMED aktiv werden:
 | Chip | Angesteuerte Ausgänge |
 | --- | --- |
 | SAFE | keine |
-| SAFE PROG 2 (bernsteinfarben) | der Programmierport, den eine KST-, HITEC-, YGE- oder ESC-Leitungssitzung belegt, PROG-PORT 1 bis 4; `SAFE PROG`, solange eine Sitzung den Pin eines Ausgangs, einen Port des Servo-Nodes oder einen Port ohne bekannte Nummer belegt. Der Pin bleibt belegt, wenn der Bildschirm der Sitzung verlassen wird, und ARM ist bis VERLASSEN oder PIN ZURÜCK auf der Seite der Sitzung gesperrt; ein von einem anderen Schreiber belegter Pin hat dort PORT FREIGEBEN oder PIN FREIGEBEN |
+| SAFE PROG 2 (bernsteinfarben) | der Programmierport, den eine KST-, HITEC-, YGE- oder ESC-Leitungssitzung belegt, PROG-PORT 1 bis 4; `SAFE PROG`, solange eine Sitzung den Pin eines Ausgangs, einen Port des Servo Moduls oder einen Port ohne bekannte Nummer belegt. Der Pin bleibt belegt, wenn der Bildschirm der Sitzung verlassen wird, und ARM ist bis VERLASSEN oder PIN ZURÜCK auf der Seite der Sitzung gesperrt; ein von einem anderen Schreiber belegter Pin hat dort PORT FREIGEBEN oder PIN FREIGEBEN |
 | SAFE MOVE (bernsteinfarben) | das Servo, das SERVO BEWEGEN auf der HITEC-Seite am belegten Port bewegt, während der Prüfstand SAFE ist ([SERVO BEWEGEN](HitecMove-de.md)) |
 | ARMED MOTOR | die Gas-Ausgänge, durch ARM auf MOTOR & ESC oder einen Stick-Lauf unter PROGRAMMIEREN; kein Ruder und kein Programmierport |
 | ARMED SERVO | die Ruder und ein pulsender PROG-PORT, aktiviert auf SERVO; kein Gas-Ausgang |
 | ARMED | alle zugeordneten Ausgänge, bei einem IOmcu älter als Protokoll 4.18 |
-| ARMED MOTOR + MODUL | die lokalen Ausgänge wie oben und die des Servomoduls: sein Rahmen meldet ARMED oder den Wechsel dorthin |
-| ARMED MODUL | nur die Ausgänge des Servomoduls: ARM MODUL, der lokale Prüfstand SAFE |
-| AM MODUL HALTEN (gelb) | noch keine: die Karte des Servomoduls wartet auf ihr 2s Halten |
-| MODUL WEG | statt STOP, wenn der gesetzte STOP ein Fehler des Servomoduls ist |
-| MODUL SCHIENE EIN, MODUL PORT EIN (gelb) | der Prüfstand SAFE und Schiene oder nur ein Port des Servomoduls eingeschaltet |
+| ARMED MOTOR + MODUL | die lokalen Ausgänge wie oben und die des Servo Moduls: sein Rahmen meldet ARMED oder den Wechsel dorthin |
+| ARMED MODUL | nur die Ausgänge des Servo Moduls: ARM MODUL, der lokale Prüfstand SAFE |
+| AM MODUL HALTEN (gelb) | noch keine: die Karte des Servo Moduls wartet auf ihr 2s Halten |
+| MODUL WEG | statt STOP, wenn der gesetzte STOP ein Fehler des Servo Moduls ist |
+| MODUL SCHIENE EIN, MODUL PORT EIN (gelb) | der Prüfstand SAFE und Schiene oder nur ein Port des Servo Moduls eingeschaltet |
 
 STOP wirkt auf jeder Seite. Ein Druck schaltet den Prüfstand auf SAFE und
 bleibt gesetzt wie ein Not-Aus-Taster. STOP zeigt dann `GESTOPPT` über
@@ -219,17 +219,17 @@ der IOmcu meldet, nicht dem, was das Panel verlangt hat.
 | --- | --- |
 | `7.4V EIN` | ein Ausgang ist ein; die Spannung ist gemessen, in Schritten von 0,1V |
 | `7.4V+5V EIN` | zwei sind ein. Die `5V` der Programmierports sind die feste Spannung des Wandlers, kein Messwert |
-| `--V EIN` | ein, ohne Spannungswert: die Messwerte bleiben aus, oder die Platine des Servomoduls misst ihre Schiene nicht |
+| `--V EIN` | ein, ohne Spannungswert: die Messwerte bleiben aus, oder die Platine des Servo Moduls misst ihre Schiene nicht |
 | `--V ?` | ein Ausgang antwortet nicht; er kann ein sein |
 
 - Die Ausgänge sind der des PD mini, die 5V der Programmierports auf dem
-  rbmod-Carrier und die Schiene des Servomoduls. Der Ausgang des Modells von
+  rbmod-Carrier und die Schiene des Servo Moduls. Der Ausgang des Modells von
   SUPPLY erscheint nur in SIM.
 - Eine Lesung, die älter als ihre Grenze ist, zeigt `?`, nie aus: 1500ms beim
-  PD mini und bei den 5V der Ports, und ein Servomodul ohne Rahmen. Nach
+  PD mini und bei den 5V der Ports, und ein Servo Modul ohne Rahmen. Nach
   einer verlorenen Verbindung bleibt das `?`, bis eine Lesung den Ausgang aus
   zeigt.
-- Ein Servomodul, dessen Rahmen ausbleiben oder das seinen IOmcu verloren
+- Ein Servo Modul, dessen Rahmen ausbleiben oder das seinen IOmcu verloren
   hat, zeigt `?`, wenn seine Schiene ein war, und nichts, wenn sie es nie war.
   Das Modul schaltet die Schiene 300ms nach dem letzten KEEPALIVE des Panels
   selbst aus und sofort, wenn die Verbindung endet; ohne seinen Heartbeat tut
@@ -243,7 +243,7 @@ der IOmcu meldet, nicht dem, was das Panel verlangt hat.
   gezeigten abweicht.
 - Die Hilfe hat eine Zeile je Ausgang: was ein ist, seine Spannung und was
   ihn ausschaltet: AUSGANG AUS oder PROG 5V AUS auf SUPPLY, SCHIENE AUS
-  auf SERVO NODE. Solange diese Taste keinen Druck annimmt, nennt die Zeile
+  auf SERVO MODUL. Solange diese Taste keinen Druck annimmt, nennt die Zeile
   STOP. Das gilt für PROG 5V AUS von VERBINDEN bis zum Ende von VERLASSEN, für
   AUSGANG AUS, solange eine Sitzung den Ausgang kurz ausgeschaltet hat, und
   für einen Ausgang, der nicht antwortet.
@@ -630,7 +630,7 @@ Erst ABBRECHEN oder erfolgreiches Speichern verwirft das wartende Bild.
 | keine STOP-Anforderung wartet | `s_stop_request` |
 | das Netzteil aus ist, keine Einschaltanforderung unterwegs | `supply.output` des Snapshots, der Ausgang des neuesten Samples, `supply_live_or_coming()` |
 | PROG 5V aus ist, keine Einschaltanforderung unterwegs | `prog5v_box_on()`, `supplies_live_or_coming()` |
-| nichts am Servomodul an ist, angefragt ist oder läuft | `panel_pair_chip()`, `srv_node_frame_live()`, `panel_srv_off_late()`, `panel_srv_test_watched()`, `panel_rio_prog_held()`, `servo_node_runs_scope()`, `servo_node_runs_running()` |
+| nichts am Servo Modul an ist, angefragt ist oder läuft | `panel_pair_chip()`, `srv_node_frame_live()`, `panel_srv_off_late()`, `panel_srv_test_watched()`, `panel_rio_prog_held()`, `servo_node_runs_scope()`, `servo_node_runs_running()` |
 | kein Port gehalten wird | `supply_screen_port_held()`, `kst_panel_holds_port()`, `hitec_panel_holds_port()`, die Holds der HITEC-Seite in `s_drive` |
 | keine Programmiersitzung offen ist | `kst_panel_is_open()`, `hitec_panel_is_open()`, `esc_stick_panel_stage()` |
 | kein Kartenauftrag einer Servoprogrammierung läuft | die Datei- und Karten-Zähler von KST und Hitec |
@@ -732,7 +732,7 @@ Bedienelemente zum Anhalten des Prüfstands enden darüber.
   ihr Servo gegeben hat, ein umbenanntes Log, ein aufgenommener oder
   gespeicherter Screenshot, der kalibrierte Beschleunigungssensor des IMU, die
   Druckerdateien eines Release, wenn keine gescheitert oder abgelehnt ist, ein
-  Servomodul mit Bond. Ein Alarm und eine Mitteilung gehen vor: Solange eines
+  Servo Modul mit Bond. Ein Alarm und eine Mitteilung gehen vor: Solange eines
   davon steht, wartet die grüne Meldung, höchstens 30s. Ein neuerer Alarm und
   eine neuere Mitteilung verwerfen sie, ob sie wartet oder steht; Grün folgt
   also nie auf eine neuere Ablehnung. Was eine [Mitteilung](#halte-tasten)
@@ -899,6 +899,22 @@ Hinweis einer Halte-Taste: `PORT: AUTO PROGRAMMIERT EIN SERVO AM PROG-PORT`
 auf RUDER AUTO, `STUFEN: KEINE STUFE GEWÄHLT` auf TEST, `MESSGERÄT: SERVOSTROMMESSER
 (INA3221) NICHT EINGERICHTET` auf LIMIT RUN; die
 Zustandszeile der Karte sagt dasselbe.
+
+Zwei weitere Tasten sind grau, solange ihre erste Prüfung fehlschlägt. So
+endet kein grünes Halten in einer Ablehnung, die das Panel vorher kannte.
+Ein Tippen zeigt den Grund als dieselbe Mitteilung im Alarmband:
+
+| Taste | Grau, solange |
+| --- | --- |
+| AUSGANG EIN auf SUPPLY | die Kopfzeile `ANTWORTET NICHT` zeigt oder ein Programmierport die Versorgung hält |
+| VERBINDEN auf KST und HITEC | OUTPUTS das Ziel ist, STOP gesetzt ist, der Prüfstand ARMED ist, der Port keinen Pin oder eine andere Funktion als SERVO PWM hat oder auf eine wartet, PROGRAMMIERSPANNUNG oder STROMBEGRENZUNG über den SUPPLY-Grenzen liegt, der Eingang des Carriers zu niedrig ist oder der Port eines Servo Moduls keine Sitzung annimmt. KST auch bei eingeschaltetem Ausgang unter 4.8V; HITEC auch mit einem KLASSISCH-Servo ohne eine Versorgung, die der Prüfstand schaltet, und mit einem Empfangsmodus der D-Serie, den der IOmcu nicht übernommen hat |
+
+AUSGANG AUS, VERLASSEN und ABBRECHEN sind deswegen nie grau. Ein Grund, der
+während des Haltens auftritt, beendet es, und das Band nennt ihn. Solange das
+Panel die Ports des IOmcu nicht gelesen hat, auch nach einem Lesen ohne
+Antwort, ist VERBINDEN grau, und ein Tippen nennt nichts. Ein laufendes
+Halten geht dann weiter; an seinem Ende werden die Ports erneut geprüft, und
+sind sie noch ungelesen, sagt das Band `PORTS NOCH NICHT AUSGELESEN`.
 
 ## Marken im Menü
 
@@ -1079,7 +1095,7 @@ OUTPUTS haben keine Fußleiste.
 
 | Feld | Inhalt |
 | --- | --- |
-| links | der Name der Seite in 12 x 24 und darunter in 10 x 20, was sie gerade ansteuert: `DSHOT300 GPIO 0`, `PD MINI TX GPIO 12 RX GPIO 13`, `SIMULIERT`; in der Warnfarbe, solange sie nichts ansteuert, `KEIN MOTOR-PIN` |
+| links | der Name der Seite in 12 x 24 und darunter in 10 x 20, was sie gerade ansteuert: `GPIO 0 DSHOT300`, `PD MINI TX GPIO 12 RX GPIO 13`, `SIMULIERT`; in der Warnfarbe, solange sie nichts ansteuert, `KEIN MOTOR-PIN` |
 | Mitte | die eine 2s-Haltetaste der Seite: ARM / DISARM, AUSGANG EIN / AUS ([Halte-Tasten](#halte-tasten)) |
 | rechts | OPTIONEN, eine neutrale Taste mit dem Schieberegler-Symbol von SETUP |
 
@@ -1219,24 +1235,24 @@ Das Home-Feld führt eine Navigationsebene zurück:
 
 Das Feld STEUERUNG beginnt mit ZIEL: einer 88px breiten Beschriftung und
 einem Wertefeld für 25 Zeichen. Es nennt Protokoll und Pins der
-Gasansteuerung, etwa `DSHOT300 GPIO 0 GPIO 1`. Diese Pins sind MOTOR PWM
+Gasansteuerung, etwa `GPIO 0 GPIO 1 DSHOT300`, auf dem rbmod-Carrier `J2-1,2 DSHOT300`. Diese Pins sind MOTOR PWM
 oder einem DShot-Protokoll zugeordnet. Sie werden aus denselben Pages
 unter SETUP > OUTPUTS ausgelesen, die die Gas-Rolle des IOmcu verwendet.
 Die Pins erscheinen in ihrer Reihenfolge. Nicht passende Pins werden
 gezählt: GPIO 0 bis GPIO 7 mit DSHOT300 ergeben
-`DSHOT300 GPIO 0 GPIO 1 +6`.
+`GPIO 0 GPIO 1 +6 DSHOT300`.
 
 Ein Programmierport mit FUNKTION DSHOT150, DSHOT300 oder DSHOT600 folgt
 als `PORT n` auf die Pins und zählt mit, sofern der IOmcu seinen Pin hält.
 Ein einzelner Port wird je nach Platz vollständig oder gekürzt angezeigt:
-`DSHOT300 PROG-PORT 2 GPIO 14` (28 Zeichen), `DSHOT300 PORT 2 GPIO 14`
-(23 Zeichen) im 25-Zeichen-Feld von STEUERUNG oder `DSHOT300 PORT 2` in
+`GPIO 14 PROG-PORT 2 DSHOT300` (28 Zeichen), `GPIO 14 PORT 2 DSHOT300`
+(23 Zeichen) im 25-Zeichen-Feld von STEUERUNG oder `PORT 2 DSHOT300` in
 einem kürzeren Feld.
 
 | ZIEL lautet | Bedingung |
 | --- | --- |
-| `DSHOT300 GPIO 0 GPIO 1` | ein Protokoll treibt jeden Gas-Pin |
-| `GEMISCHT GPIO 0 GPIO 4` | die Gas-Pins laufen mit zwei oder mehr Protokollen, oder einer davon mit einer Rate, die kein Protokoll von OUTPUTS hat |
+| `GPIO 0 GPIO 1 DSHOT300` | ein Protokoll treibt jeden Gas-Pin |
+| `GPIO 0 GPIO 4 GEMISCHT` | die Gas-Pins laufen mit zwei oder mehr Protokollen, oder einer davon mit einer Rate, die kein Protokoll von OUTPUTS hat |
 | `GPIO 0 GPIO 1` | jeder Gas-Pin läuft mit einer Rate, die kein Protokoll von OUTPUTS hat |
 | `KEIN MOTOR-PIN` | die Zuordnung ist ausgelesen und weder ein Pin noch ein Programmierport ist als Motor zugeordnet; Warnfarbe |
 | `NICHT AUSGELESEN` | keine Zuordnung wurde ausgelesen: die Verbindung fehlt, die Pages ließen sich nicht lesen, oder für die Platine gibt es keine Pin-Belegung; Warnfarbe |
@@ -1245,9 +1261,9 @@ Mit DShot-Programmierports:
 
 | ZIEL lautet | Bedingung |
 | --- | --- |
-| `DSHOT300 PORT 2 GPIO 14` | ein DSHOT300-Programmierport an GPIO 14 treibt das Gas, und kein Pin ist als Motor zugeordnet |
-| `DSHOT300 GPIO 0 PORT 2` | GPIO 0 als DSHOT300 zugeordnet und ein DSHOT300-Port |
-| `GEMISCHT GPIO 0 PORT 2` | die Pins und die Ports laufen mit verschiedenen Raten, oder die Pins mit einer Rate, die kein Protokoll des Katalogs hat |
+| `GPIO 14 PORT 2 DSHOT300` | ein DSHOT300-Programmierport an GPIO 14 treibt das Gas, und kein Pin ist als Motor zugeordnet |
+| `GPIO 0 PORT 2 DSHOT300` | GPIO 0 als DSHOT300 zugeordnet und ein DSHOT300-Port |
+| `GPIO 0 PORT 2 GEMISCHT` | die Pins und die Ports laufen mit verschiedenen Raten, oder die Pins mit einer Rate, die kein Protokoll des Katalogs hat |
 
 ![ZIEL nennt PROG-PORT 2 als DSHOT300](img/de/motor-port.png)
 
@@ -1271,11 +1287,11 @@ in folgenden Fällen gesperrt und zeigt den gesperrten Rand:
 | ARM gehalten | der Druck gehört ARM |
 | die [Servoprogrammierung](ServoProgrammer-de.md) hält einen Port | ARM ist aus demselben Grund gesperrt |
 
-### MOTOR & ESC am Servomodul
+### MOTOR & ESC am Servo Modul
 
-Motoren können an den Ausgängen S1 bis S9 des Servomoduls auf einem
-rsn9-Träger (Platine 4) laufen. Ordne sie auf [OUTPUTS](#outputs), Platine
-`SERVOMODUL`, als DShot, bidirektionales DShot, MOTOR PWM oder einen
+Motoren können an den Ausgängen S1 bis S9 eines Servo Modul(9x)
+(Platine 4) laufen. Ordne sie auf [OUTPUTS](#outputs), Platine
+`SERVO MODUL`, als DShot, bidirektionales DShot, MOTOR PWM oder einen
 DShot-Programmierport zu. ZIEL nennt sie dann als `MODUL S3`, und ein
 Tippen auf ZIEL öffnet OUTPUTS auf der Platine des Moduls. Die Gasausgänge
 des Moduls liest das Panel aus den Pages OUTPUTS, CHAN_CFG und PROG seines
@@ -1289,7 +1305,7 @@ das Panel nennt, sind die, die das Modul nimmt.
 | `GPIO 0 MODUL S3` in Warnfarbe | Gasausgänge auf beiden Platinen: ARM wird abgelehnt |
 
 ARM schaltet zuerst das Modul auf ARMED, dann den IOmcu des Prüfstands, wie
-jeder Lauf mit dem Modul ([Sicherheit, Zwei IOmcus](Safety-de.md#zwei-iomcus-prüfstand-und-servomodul)):
+jeder Lauf mit dem Modul ([Sicherheit, Zwei IOmcus](Safety-de.md#zwei-iomcus-prüfstand-und-servo-modul)):
 das Band zeigt `AM MODUL HALTEN`, bis die Karte des Moduls 2s auf seinem
 Bildschirm gehalten wurde, binnen 10s, dann `ARMED MOTOR + MODUL`. Das
 Modul ist nur für die Gasrolle ARMED, der IOmcu des Prüfstands für seine
@@ -1319,14 +1335,14 @@ abgelehnt, in dieser Reihenfolge:
 | Bandzeile | Bedingung |
 | --- | --- |
 | `KEIN ARM: MOTORAUSGÄNGE SEIT DEM DRUCK GEÄNDERT, SIEHE ZIEL: ARM NEU HALTEN` | die geltenden Gasausgänge des Prüfstands oder des Moduls sind nicht die, die ZIEL beim Druck auf ARM zeigte; die des Moduls gelten als weg, wenn sein Snapshot 2500ms alt ist. Das ARM geht an keine Platine |
-| `KEIN ARM: DER LINK ZUM SERVOMODUL HAT KEINEN BOND: ERST DAS SERVOMODUL KOPPELN` | der Link zum Modul hat keinen Bond ([Nodes-servo, Bonding](Nodes-servo-de.md#bonding)) |
+| `KEIN ARM: DER LINK ZUM SERVO MODUL HAT KEINEN BOND: ERST DAS SERVO MODUL KOPPELN` | der Link zum Modul hat keinen Bond ([Nodes-servo, Bonding](Nodes-servo-de.md#bonding)) |
 | `KEIN ARM: MOTORAUSGÄNGE MÜSSEN AUF EINER PLATINE LIEGEN` | Gasausgänge am IOmcu des Prüfstands und am Modul |
-| `KEIN ARM DES SERVOMODULS: SEINE PLATINE NIMMT DIESEN LAUF NICHT` | der IOmcu des Moduls ist nicht Platine 4 |
-| `KEIN ARM: DAS SERVOMODUL HAT DIE POLZAHL DES MOTORS NOCH NICHT ÜBERNOMMEN` | der IOmcu des Moduls hat die Polzahl von MOTOR & ESC auf dieser Verbindung nicht bestätigt |
-| `KEIN ARM: DAS GAS DES SERVOMODULS HÄLT LEERLAUF- UND VOLLPULS NOCH NICHT` | der Snapshot zeigt einen Kanal mit Gasrolle im CHAN_CFG des Moduls (und CHAN_CFG_HI ab Protokoll 4.41), dessen Bereich nicht Leerlaufpuls bis Vollpuls ist |
-| `KEIN ARM: KEIN SCHIENENZUSTAND VOM SERVOMODUL, BEC-PRÜFUNG NICHT MÖGLICH` | kein Schienenpaket vom Modul binnen 500ms |
-| `KEIN ARM: EIN BEC SPEIST EINEN MOTORAUSGANG DES SERVOMODULS` | das Schienenpaket meldet ein BEC an einem Ausgang des Laufs |
-| `KEIN ARM: KEINE INA228-MESSUNG VOM SERVOMODUL BINNEN 100ms` | INA228-QUELLE ist SERVOMODUL, und die BENCH-Page des Moduls hat keine Spannungs- und Strommessung seines INA228 (`SENSED` gesetzt), die 99ms alt oder jünger ist; die Telemetrie des ESC zählt nicht |
+| `KEIN ARM DES SERVO MODULS: SEINE PLATINE NIMMT DIESEN LAUF NICHT` | der IOmcu des Moduls ist nicht Platine 4 |
+| `KEIN ARM: DAS SERVO MODUL HAT DIE POLZAHL DES MOTORS NOCH NICHT ÜBERNOMMEN` | der IOmcu des Moduls hat die Polzahl von MOTOR & ESC auf dieser Verbindung nicht bestätigt |
+| `KEIN ARM: DAS GAS DES SERVO MODULS HÄLT LEERLAUF- UND VOLLPULS NOCH NICHT` | der Snapshot zeigt einen Kanal mit Gasrolle im CHAN_CFG des Moduls (und CHAN_CFG_HI ab Protokoll 4.41), dessen Bereich nicht Leerlaufpuls bis Vollpuls ist |
+| `KEIN ARM: KEIN SCHIENENZUSTAND VOM SERVO MODUL, BEC-PRÜFUNG NICHT MÖGLICH` | kein Schienenpaket vom Modul binnen 500ms |
+| `KEIN ARM: EIN BEC SPEIST EINEN MOTORAUSGANG DES SERVO MODULS` | das Schienenpaket meldet ein BEC an einem Ausgang des Laufs |
+| `KEIN ARM: KEINE INA228-MESSUNG VOM SERVO MODUL BINNEN 100ms` | INA228-QUELLE ist SERVO MODUL, und die BENCH-Page des Moduls hat keine Spannungs- und Strommessung seines INA228 (`SENSED` gesetzt), die 99ms alt oder jünger ist; die Telemetrie des ESC zählt nicht |
 
 Vom angenommenen ARM bis zu seinem Ende behält der Lauf die Ausgänge, für
 die es angenommen wurde: ZIEL zeigt sie, und ein veralteter Snapshot des
@@ -1337,11 +1353,11 @@ Ein Lauf beginnt bei 0: das Gas zählt, sobald das Modul eine 0 genommen
 hat, die erste BENCH-Page des Laufs kam und der Regler nach beidem auf 0%
 stand. Ein Regler, der vorher angehoben wurde oder während 150ms lang kein
 Gas das Modul erreichte, startet keinen Motor; das Band zeigt `DER MOTOR
-BLEIBT BEI 0: DAS SERVOMODUL FOLGTE NICHT. ERST DAS GAS AUF 0 STELLEN`. Die
+BLEIBT BEI 0: DAS SERVO MODUL FOLGTE NICHT. ERST DAS GAS AUF 0 STELLEN`. Die
 Knüppelstellung von ESC STICK am Beginn des Laufs zählt ohne den Regler und
 ohne die Page: sie folgt der 0 des Moduls, und die Versorgung des Laufs ist
 noch aus. Nach einer Lücke von 150ms zeigt sein Band `ESC STICK: DER KNÜPPEL
-BLEIBT BEI 0, DAS SERVOMODUL FOLGTE NICHT: LAUF NEU STARTEN`. Ein
+BLEIBT BEI 0, DAS SERVO MODUL FOLGTE NICHT: LAUF NEU STARTEN`. Ein
 am Modul gedrücktes AUS, das den Ausgang des Motors betrifft, stellt das Gas bis
 zum nächsten ARM auf 0 ([Ein AUS am Modul](Nodes-servo-de.md#ein-aus-am-modul)).
 
@@ -1350,8 +1366,8 @@ aus, auch vor ARMED:
 
 | Bandzeile | Bedingung |
 | --- | --- |
-| `MOTORAUSGÄNGE DES SERVOMODULS BEI ARM WEG: AUF SAFE GESCHALTET, ALLE AUSGÄNGE AUS` | vor der ersten BENCH-Page des Laufs: die Ausgänge des Moduls lesen sich anders als die des Laufs; oder sie werden nicht gelesen (der Snapshot 2500ms alt, oder eine Page davon fehlt), sofort, solange das Modul ARMED ist, nach 1500ms, solange seine Karte wartet |
-| `DAS SERVOMODUL LEHNTE DAS GAS AB: AUF SAFE GESCHALTET, ALLE AUSGÄNGE AUS` | das Modul nennt ein abgelehntes SRV_THR des Laufs |
+| `MOTORAUSGÄNGE DES SERVO MODULS BEI ARM WEG: AUF SAFE GESCHALTET, ALLE AUSGÄNGE AUS` | vor der ersten BENCH-Page des Laufs: die Ausgänge des Moduls lesen sich anders als die des Laufs; oder sie werden nicht gelesen (der Snapshot 2500ms alt, oder eine Page davon fehlt), sofort, solange das Modul ARMED ist, nach 1500ms, solange seine Karte wartet |
+| `DAS SERVO MODUL LEHNTE DAS GAS AB: AUF SAFE GESCHALTET, ALLE AUSGÄNGE AUS` | das Modul nennt ein abgelehntes SRV_THR des Laufs |
 
 STOP sendet SRV_STOP und danach sofort THROTTLE 0. Ohne THROTTLE schreibt
 das Modul bei 150ms 0 und hält es; das Panel nimmt das Halten als Fehler.
@@ -1363,30 +1379,30 @@ SRV_THR, SRV_SUB und SRV_STALL von einem Link ohne Bond ab. Endet der
 Bond im Lauf, ab dem angenommenen ARM, ist das ein Fehler: ab diesem Durchlauf
 geht kein THROTTLE mehr, der STOP des Panels wird gesetzt, SRV_STOP geht
 und alle Ausgänge werden ausgeschaltet; das Band zeigt `BOND ZUM
-SERVOMODUL IM MOTORLAUF VERLOREN: AUF SAFE GESCHALTET, ALLE AUSGÄNGE AUS`.
+SERVO MODUL IM MOTORLAUF VERLOREN: AUF SAFE GESCHALTET, ALLE AUSGÄNGE AUS`.
 Die eigene Regel des Moduls schreibt 150ms nach dem letzten THROTTLE 0,
 innerhalb der 300ms des KEEPALIVE.
 
 Die BENCH-Page des Moduls kommt alle 50ms, solange die Motoren am Modul
 liegen. Sie liefert die Drehzahl, ihre Spitze und die Temperaturen des
-ESC; mit INA228-QUELLE `SERVOMODUL` (SETUP > WIRELESS, nur bei SAFE
+ESC; mit INA228-QUELLE `SERVO MODUL` (SETUP > WIRELESS, nur bei SAFE
 einstellbar) auch Spannung, Strom und Leistung, und die Quellspalte des
 Logs lautet `node`; ein Lauf am IOmcu des Prüfstands liest mit
-SERVOMODUL dessen INA228. Eine Page, die 200ms alt ist, zeigt Drehzahl, Spannung
+SERVO MODUL dessen INA228. Eine Page, die 200ms alt ist, zeigt Drehzahl, Spannung
 und Strom als `--`; ab 2000ms auch die Temperaturen. Mit QUELLE
-SERVOMODUL ist CLIPPED das des INA228 des Moduls, aus seinen SENSE-FLAGS
+SERVO MODUL ist CLIPPED das des INA228 des Moduls, aus seinen SENSE-FLAGS
 alle 50ms; ohne dieses Bit, 199ms alt oder jünger, zeigen Spannung, Strom
 und Leistung `--`. Während der Lauf
 treibt, kommt die erste Page binnen 1000ms nach dem ARMED des Moduls; eine Lücke von
 200ms wird einmal in 10s überbrückt; eine zweite Lücke binnen 10s oder
 eine Lücke von 300ms beendet den Lauf als Fehler mit der Bandzeile
-`MOTORMESSWERTE DES SERVOMODULS BLIEBEN AUS: AUF SAFE GESCHALTET, ALLE
+`MOTORMESSWERTE DES SERVO MODULS BLIEBEN AUS: AUF SAFE GESCHALTET, ALLE
 AUSGÄNGE AUS`.
 
 [ESC STICK](#esc-stick) an einem Ausgang des Moduls zählt die Pieptöne des
 ESC nur aus dem INA228 des Moduls, eine Strommessung je Page von 50ms;
 RUN wird mit `KEINE PIEPTONQUELLE` abgelehnt, solange INA228-QUELLE nicht
-SERVOMODUL ist oder binnen 200ms keine Page mit Spannung und Strom des
+SERVO MODUL ist oder binnen 200ms keine Page mit Spannung und Strom des
 INA228 des Moduls (`SENSED` gesetzt) kam. Solange die ARM-Karte des
 Moduls wartet, wartet ARMING auf die 11000ms des Paars; seine 3000ms
 zählen ab der Antwort der Karte, und eine aufgegebene oder abgelehnte
@@ -1397,7 +1413,7 @@ Aktuelle Einschränkungen: die Pages des Moduls werden nur auf einer
 Verbindung gelesen, die einen Halt auf der Karte des Moduls nahm (ARM
 oder seine Annahmekarte), und die BENCH-Page wird vorher abgelehnt: bis
 dahin nennt ZIEL keinen Ausgang des Moduls, und die INA228-Messung, die
-ARM mit QUELLE SERVOMODUL braucht, kann nicht kommen. Jeder Gasausgang des
+ARM mit QUELLE SERVO MODUL braucht, kann nicht kommen. Jeder Gasausgang des
 Moduls bekommt das eine THROTTLE.
 
 ### Der Plot zeigt einen Lauf
@@ -1710,8 +1726,8 @@ zusätzliche Spalten:
 `source` ist `measured` bei Zeilen mit Werten eines Messgeräts, `node` bei
 Zeilen, deren INA228-Werte vom Leistungsmodul kommen (INA228-Quelle NODE,
 [WIRELESS: das Leistungsmodul](#wireless-das-leistungsmodul)) oder vom
-Servomodul (INA228-Quelle SERVO NODE), und bei Zeilen mit einem Fenster des
-Servomoduls ([Spalten des Servomoduls](#spalten-des-servomoduls-in-einer-laufdatei)),
+Servo Modul (INA228-Quelle SERVO MODUL), und bei Zeilen mit einem Fenster des
+Servo Moduls ([Spalten des Servo Moduls](#spalten-des-servo-moduls-in-einer-laufdatei)),
 und `model` bei Zeilen aus dem Panelmodell (Markierung SIMULIERT). Netzteildateien
 haben dieselbe letzte Spalte, ohne `node`. Dateien ohne diese Spalte enden bei
 `ch3 voltage` oder `energy`. LOGS und die Werkzeuge lesen beide Formen;
@@ -1722,9 +1738,9 @@ Beschreibung des Laufs in der ersten Zeile: den Namen des Prüflings in
 einer SERVO-Datei, die Notiz zum Lauf, das Datum und die Firmware
 ([Logs](#logs)).
 
-#### Spalten des Servomoduls in einer Laufdatei
+#### Spalten des Servo Moduls in einer Laufdatei
 
-Eine SERVO- oder MOTOR-Datei, deren Lauf ein Ziel am Servomodul hat, trägt
+Eine SERVO- oder MOTOR-Datei, deren Lauf ein Ziel am Servo Modul hat, trägt
 vor `source` die Spalten des Moduls. Das Ziel ist der Port `MODUL S<k>` des
 SERVO-Laufs oder die Gas-Ausgänge des MOTOR-&-ESC-Laufs am Modul. Die Datei
 eines Laufs ohne Ziel am Modul hat keine dieser Spalten und das Format
@@ -2188,7 +2204,7 @@ Schrift 10 x 20 ab x 12, y 4:
 ![ESC STICK unter dem Ausgangsstreifen](img/de/motor-stick.png)
 
 ```
-ZIEL DSHOT300 GPIO 0 GPIO 1   NETZTEIL 7.60V  1.00A   SAFE
+ZIEL GPIO 0 GPIO 1 DSHOT300   NETZTEIL 7.60V  1.00A   SAFE
 ```
 
 | Teil | Zeigt |
@@ -2418,8 +2434,8 @@ SERVO aus, `4.8-8.4V, BROWN-OUT` mit HV SERVO an, `KEINE STUFE GEWÄHLT`
 ohne Stufe und ohne BROWN-OUT. Die Kacheln KST und HITEC sind grau, solange der IOmcu die
 Fähigkeit ihres Ports nicht meldet oder eine andere Sitzung den Port hält;
 ein Tippen auf eine graue Kachel nennt den Grund im Alarmband und öffnet
-nichts. Die letzte Kachel ist SERVO NODE
-([Servo](Servo-de.md#servo-node-die-kanäle-des-servomoduls)).
+nichts. Die letzte Kachel ist SERVO MODUL
+([Servo](Servo-de.md#servo-modul-die-kanäle-des-servo-moduls)).
 
 Mit den Ruder-Pins als S.BUS belegt enden die Listen von LIVE und SWEEP im
 S.BUS-Block, und ein Kommando trägt das S.BUS-Servo, für das es gilt
@@ -2458,7 +2474,7 @@ oder ein Lauf läuft, und nennt das beim Tippen im Alarmband. Auf LIVE
 ([Einstellungen](#einstellungen)).
 
 LIVE, SWEEP und RUDER zeigen BEREIT unter der Taste PORT: Zeilen von 30px
-ab y 96, jede mit Punkt, Bezeichnung von 10 Zellen und Zustand von 20.
+ab y 96, jede mit [Zeichen](#die-zeichen-einer-ready-zeile), Bezeichnung von 10 Zellen und Zustand von 20.
 LIVE hat PORT, NULLPUNKT, VERSORGUNG und ARM; SWEEP hat PORT, VERSORGUNG
 und ARM; RUDER hat PORT, WINKEL, NULLPUNKT, VERSORGUNG und ARM. 4px unter
 der letzten Zeile folgt die SET-Zeile, y 220 bis 268 auf LIVE, y 190 bis
@@ -3252,14 +3268,14 @@ Die linke Karte, x 18 bis 618 des Inhalts:
 | Teil | Ort | Zeigt |
 | --- | --- | --- |
 | Moduszeile | y 16, 10 x 20 | `NUR SUCHE` oder `SUCHEN + PROGRAMMIEREN`, und SERVOPULSE, während der Lauf den Port ausliest |
-| Ausgangszeile | y 40, 10 x 20 | Ausgang und Messgerät, etwa `AUSGANG PROG-PORT 1 GPIO 13, STROM INA3221 0x41 CH2` oder `AUSGANG SERVO PWM GPIO 2, STROM INA3221 0x40 CH1`; `STROM INA3221` ohne überwachenden Kanal |
+| Ausgangszeile | y 40, 10 x 20 | Ausgang und Messgerät, etwa `AUSGANG GPIO 13 PROG-PORT 1, STROM INA3221 0x41 CH2` oder `AUSGANG GPIO 2 SERVO PWM, STROM INA3221 0x40 CH1`; `STROM INA3221` ohne überwachenden Kanal |
 | UNTERES ENDE, OBERES ENDE | zwei Felder von 295 x 96px ab y 70, 10px Abstand | das Ende, das der letzte Lauf zuerst fand, in Ziffern von 32 x 44 mit `us`; `FREI` in Grün; `-` vor einem Lauf |
 | Zustandszeilen | ab y 178, 24px Abstand, 10 x 20 | Titel und Schritt des Laufs; sonst die Startschritte, ein Fehler oder warum das Halten gesperrt ist; warum der Modus nicht angeboten wird; Urteil, Werte oder Grund, ZURÜCKSPIELEN, die Bereiche oder der Ausgang, die Datei des Berichts; der Hinweis des Modus |
 
 Die zehn Zeilen der Karte BEREIT sind PORT, SERVO, MESSGERÄT, WINKEL,
 SCHIENE, BEREICH, PROGRAMMER, die Versorgung (PROG 5V, PD MINI oder
-VERSORGUNG), PORT-PWM und ARM. PROG 5V zeigt die `5.0V` des Laufs, PD
-MINI die `5.0V` des Laufs und SET A von SUPPLY, `5.0V 2.00A`, und ein
+VERSORGUNG), PORT-PWM und ARM. PROG 5V zeigt `EIN 5.0V`, PD
+MINI mit SET A von SUPPLY `EIN 5.0V 2.00A`, und ein
 Tipp auf PD MINI öffnet das Tastenfeld von SET A
 ([Servo: Die Strombegrenzung des Laufs](Servo-de.md#die-strombegrenzung-des-laufs)).
 2s HALTEN: ARM + START stellt ein PD mini auf 5,0V, schaltet
@@ -3289,6 +3305,42 @@ Ein Abbruch schaltet PROG 5V aus.
 ![Der Endlagenlauf beim Programmieren](img/de/servo-limrun.png)
 ![Ein programmiertes Servo](img/de/servo-limrun-pass.png)
 ![Die Pulse des Servos außerhalb von PULS MIN und PULS MAX](img/de/servo-limrun-range.png)
+
+### Die Zeichen einer READY-Zeile
+
+Jede Karte BEREIT von SERVO und die Karte einer
+[Serie von MODELL](Planes-de.md) zeigen den Zustand einer Zeile als Zeichen
+links neben ihrer Bezeichnung. Jedes Zeichen hat eine eigene Form, die Zeile
+ist also auch ohne Farbe lesbar. Eine Karte mit einem roten Kreuz nimmt
+kein START an, eine ohne nimmt es an.
+
+| Zeichen | Farbe | Zustand |
+| --- | --- | --- |
+| Haken | grün | erfüllt |
+| Kreuz auf einer Scheibe | rot | fehlt: sperrt START, ARM oder VERBINDEN; ein Ausgang, der an ist, sagt es, `EIN: UNTER 4.8V` |
+| Pfeil | grün | START, ARM oder VERBINDEN erledigt es selbst, `START SCHALTET EIN` |
+| Blitz | gelb | ein Ausgang ist über diese Zeile an, und eine Versorgung zeigt `EIN`: die Versorgung, der Puls, ARMED, ein Port, den eine Sitzung hält |
+| Strich | grau | nicht nötig: wartet auf PORT, oder der Teil ist aus |
+| Dreieck | gelb | sieh nach: es sperrt nichts; eine Schiene mit `KEIN MESSWERT` kann an sein |
+
+Die erste Zeile der Karte sagt, was als Nächstes kommt:
+
+| Zeile | Bedeutung |
+| --- | --- |
+| `BEREIT` | START, ARM oder VERBINDEN nimmt einen Druck an |
+| `1 FEHLT: MESSGERÄT ANTIPPEN` | ein Grund dagegen, und die Zeile, deren Tippen ihn beheben kann; bei mehreren die erste solche Zeile und die Anzahl, `2 FEHLEN: PORT ANTIPPEN` |
+| `1 FEHLT: ARM` | kein Tippen auf der Karte behebt es; ein Tippen auf die Zeile nennt den Grund im Alarmband |
+| `LÄUFT` | die Schritte des Starts, der Lauf oder ein Schritt der Sitzung laufen |
+| `ARMED` | der Prüfstand ist ARMED |
+
+Das Soll von RUDER AUTO hat keine Zeile. Liegt es innerhalb der doppelten
+Toleranz, steht dort `1 FEHLT: TOLERANZ ANTIPPEN`, das Feld auf der linken
+Karte. Eine Ursache ist ein Kreuz: Ist ein Servo Modul nicht verbunden,
+steht es bei PORT, und die Zeilen, die daraus folgen, haben einen Strich.
+Die Karte von MODELL hat die Zeichen und keine erste Zeile; ihr Halten wartet
+auch ohne Kreuz auf den Punkt von NUR EIN SERVO und auf ANNEHMEN am Modul. Die
+Tabelle der Zustände und Zeichen ist `shared/ui/ready_sign.c`, die Zeile
+`shared/ui/servo_ready_line.c`.
 
 ### Programmierer
 
@@ -3327,9 +3379,9 @@ Der Rahmen von KST und HITEC um die Sitzung:
 | Teil | Zeigt |
 | --- | --- |
 | Taste PORT | was der Tester ansteuert; ein Tippen öffnet die Liste PORT, gesperrt, solange die Sitzung den Port hält |
-| BEREIT, PORT | die Portzeile; rot mit `KEIN PROG-PORT` bei OUTPUTS, ein Tippen öffnet die Liste PORT; ein roter Punkt, solange die Sitzung den Port hält |
-| BEREIT, Versorgung | PROG 5V am rbmod-Carrier, PD MINI, wo einer antwortet, sonst VERSORGUNG. Gelb `EIN BEI VERBINDEN`, solange aus; ein roter Punkt und `EIN`, solange an, dann schaltet ein Druck sie aus wie AUSGANG AUS (PROG 5V nicht, solange ein Port sie hält). KST ohne Versorgung, die der Prüfstand schaltet: gelb `AUS, EIN VON HAND`. Hitec D-Serie ohne: `UNVERÄNDERT` |
-| BEREIT, SERVO | grau `NICHT VERBUNDEN` vor VERBINDEN, gelb `LÄUFT`, solange ein Schritt läuft, gelb `NICHT AUSGELESEN` bei gehaltenem Port ohne gelesenes Servo, nach dem Lesen das Modell (Hitec) oder der Typ (KST, `V6?` für die Vermutung aus 20k_sel) |
+| BEREIT, PORT | die Portzeile; rot mit `KEIN PROG-PORT` bei OUTPUTS und mit `PORT OHNE PIN` bei einem Port ohne Pin, ein Tippen öffnet die Liste PORT; ein Blitz, solange die Sitzung den Port hält |
+| BEREIT, Versorgung | PROG 5V am rbmod-Carrier, PD MINI, wo einer antwortet, sonst VERSORGUNG. `EIN BEI VERBINDEN` hinter einem Pfeil, solange aus; `EIN` hinter einem Blitz, solange an, dann schaltet ein Druck sie aus wie AUSGANG AUS (PROG 5V nicht, solange ein Port sie hält). KST ohne Versorgung, die der Prüfstand schaltet: `AUS, EIN VON HAND` hinter einem Dreieck. Hitec D-Serie ohne: `UNVERÄNDERT`. KLASSISCH ohne: rot `BRAUCHT EIN PD MINI`. Rot auch bei Grenzen von SUPPLY gegen die Sitzung, `ÜBER SUPPLY-GRENZE`, und unter 4.8V |
+| BEREIT, SERVO | grau `NICHT VERBUNDEN` vor VERBINDEN, rot mit einem Grund gegen VERBINDEN, der weder am Port noch an der Versorgung liegt (`STOP GESETZT`, `PRÜFSTAND ARMED`, `KEINE VERBINDUNG`), `LÄUFT` hinter einem Pfeil, solange ein Schritt läuft, `NICHT AUSGELESEN` hinter einem Dreieck bei gehaltenem Port ohne gelesenes Servo, nach dem Lesen das Modell (Hitec) oder der Typ (KST, `V6?` für die Vermutung aus 20k_sel) |
 | Schienenzeile | Volt und Ampere des Messgeräts, unter den Zeilen |
 | Fußleiste, Mitte | WERTE SCHREIBEN der Sitzung, von jeder Registerkarte aus: dasselbe 2s-Halten wie auf der Taste der Sitzung, von Grün nach Bernstein; ein Tippen zeigt `Halte 2s, um zu schreiben.` und sendet nichts. Solange ein Finger darauf liegt, nimmt die Sitzung keinen Druck an: `Ein Finger hält noch ein anderes Element. Lass es erst los.` Grau, ein Tippen nennt den Grund: vor VERBINDEN und Lesen, ohne geänderten Wert, solange ein Schritt läuft und solange eine Seite der Sitzung oder von SERVO offen ist |
 | Fußleiste, rechts | OPTIONEN: die Seite KST EXPERT MODE, bei HITEC Hitec-Serie und Hitec-D-Empfang; grau, solange die Sitzung den Port hält |
@@ -3354,7 +3406,7 @@ und `Tippe auf PORT und wähle einen PROG-PORT.`
 Am rbmod-Carrier mit IOmcu-Protokoll ab 4.48 kannst du vor VERBINDEN auf
 den Kopf des Reiters SERVO von KST (die Beschriftung PORT bei HITEC)
 tippen und einen Programmierport wählen. Die Pins
-sind fest: PROGP01 GPIO 0, PROGP02 GPIO 13, PROGP03 GPIO 14, PROGP04
+sind fest: J1-1 GPIO 0, J1-2 GPIO 13, J1-3 GPIO 14, J1-4
 GPIO 15, J1 Positionen 1 bis 4 bei V2; bei V1 GPIO 15, 0, 13 und 14
 ([Carrier: V1 oder V2](Carrier-de.md#v1-oder-v2)). Die Liste zeichnet J1 und J2 rechts ihrer
 Einträge ([Die Ports neben einem Pin](#die-ports-neben-einem-pin)).
@@ -3375,7 +3427,7 @@ STOP bleibt überall aktiv, ZENTRIEREN und FREIGEBEN auf LIVE. SOLL-PULSBREITE z
 weil der Tester keine Pulse an den gehaltenen Port sendet.
 
 Der Reiter SERVO von KST beginnt mit einem Kopf: Port und GPIO,
-`PROG-PORT 1 GPIO 13` (ohne Port `KEIN PROG-PORT GESETZT` in der
+`GPIO 13 PROG-PORT 1` (ohne Port `KEIN PROG-PORT GESETZT` in der
 Warnfarbe), über der Versorgung, die VERBINDEN stellt: `PD MINI  5.0V
 1000mA` mit antwortendem PD mini, `5V FEST` am Carrier oder
 `VERSORGUNG UNVERÄNDERT`. Während der
@@ -3755,12 +3807,14 @@ Lauf oder eine Programmierung, die den Port hält.
 ![Die Liste von PORT auf dem Carrier, J1 und J2 daneben](img/de/servo-port-rbmod.png)
 
 Die Taste PORT, x 636 bis 1016 und y 8 bis 56 über dem Ausgangsfeld, nennt
-das angesteuerte Protokoll mit Pins. Ein Tippen öffnet die Liste OUTPUTS
-und PROG-PORT 1, PROG-PORT 2, PROG-PORT 3 und PROG-PORT 4 über dem linken Feld; eine Wahl setzt
+die angesteuerten Pins und ihr Protokoll. Ein Tippen öffnet die Liste der
+SERVO-PWM-Pins (`OUTPUTS`, bis sie gelesen sind) und PROG-PORT 1 bis PROG-PORT 4 über dem linken Feld; eine Wahl setzt
 SERVO-TESTER, die im NVS (nichtflüchtiger Speicher) gespeicherte
 Einstellung ZIEL, wie es die Zeilen SERVO-TESTER von OUTPUTS tun, und
-fordert das Speichern an. Auf dem rbmod-Carrier nennen die Einträge den
-GPIO jedes Ports, und ein vom Carrier abgelehnter Port zeigt seine
+fordert das Speichern an. Ein Programmierport mit Pin steht mit ihm
+in der Liste, `GPIO 13 PROG-PORT 1`. Auf dem rbmod-Carrier heißen die Einträge
+`J2 SERVOAUSGÄNGE` und `J1-1 PROG-PORT` bis `J1-4 PROG-PORT`
+([Portnamen](#portnamen)), und ein vom Carrier abgelehnter Port zeigt seine
 Ablehnung und nimmt keine Wahl an. Die Einträge nehmen dort die linke
 Spalte, J1 und J2 stehen in der rechten
 ([Die Ports neben einem Pin](#die-ports-neben-einem-pin)). Ohne Carrier, mit gelesener Bindung
@@ -3783,19 +3837,19 @@ Servoprogrammierung sichtbar und zeigt den Pin auch bei verdecktem
 linken Feld. Die Portzeile der Fußleiste wiederholt ihn auf jedem
 SERVO-Bildschirm.
 
-![Die Liste von PORT mit den Ports des Servomoduls](img/de/servo-port-node.png)
+![Die Liste von PORT mit den Ports des Servo Moduls](img/de/servo-port-node.png)
 
-Ist SERVOMODUL in SETUP > WIRELESS eingeschaltet, ergänzt die Liste die
-Ports des Servomoduls `MODUL S1` bis `MODUL S9` als 3 x 3 Tasten von
+Ist SERVO MODUL in SETUP > WIRELESS eingeschaltet, ergänzt die Liste die
+Ports des Servo Moduls `MODUL S1` bis `MODUL S9` als 3 x 3 Tasten von
 93 x 48px rechts der lokalen Einträge, die dann die linke Hälfte der
 Liste einnehmen. Eine Wahl nimmt einen Modulport nur von einem Modul an,
 dessen letzter Rahmen jünger als 500ms ist und dessen IOmcu Platine 4
-ist (der rsn9-Carrier). Sie setzt SERVO-TESTER auf MODUL S1 bis MODUL S9,
+ist (das Servo Modul(9x)). Sie setzt SERVO-TESTER auf MODUL S1 bis MODUL S9,
 die Werte 5 bis 13 der Einstellung. Jede andere Modulport-Taste ist grau,
 ihr Name in der Warnfarbe, und ein Tippen nennt den Grund im Alarmband:
-`MODUL S3: KEIN SERVOMODUL VERBUNDEN` oder
-`MODUL S3: NUR AM SERVOMODUL MIT PLATINE 4, DIESES HAT PLATINE 3`. Ein
-Modul mit Platine 3 behält den Bildschirm SERVOMODUL und SETUP >
+`MODUL S3: KEIN SERVO MODUL VERBUNDEN` oder
+`MODUL S3: NUR AM SERVO MODUL(9x), DIESES MODUL HAT PLATINE 3`. Ein
+Modul mit Platine 3 behält den Bildschirm SERVO MODUL und SETUP >
 WIRELESS.
 
 Ein Modulziel bleibt das Ziel, was das Modul auch tut. Solange ARM darauf
@@ -3804,32 +3858,77 @@ Warnfarbe, und der Grund steht im Alarmband und auf der READY-Karte. Bei
 verbundenem Modul mit Platine 4 treiben LIVE, SWEEP und RUDDER den Port,
 sobald er Befehle nimmt
 ([Servo](Servo-de.md#live-sweep-und-rudder-an-einem-modulport)), ebenso
-LIMIT RUN und RUDER AUTO; das Halten von TEST startet SERVO NODE > TEST
+LIMIT RUN und RUDER AUTO; das Halten von TEST startet SERVO MODUL > TEST
 an dem Port
 ([Servo](Servo-de.md#test-limit-run-und-ruder-auto-an-einem-modulport)).
 Die anderen Funktionsbildschirme lehnen ab mit
-`MODUL S3: DIESER BILDSCHIRM TREIBT NUR LOKALE PORTS, NIMM SERVOMODUL`.
+`MODUL S3: DIESER BILDSCHIRM TREIBT NUR LOKALE PORTS, NIMM SERVO MODUL`.
 Ein Modulziel fällt nie auf die lokalen Ausgänge zurück. Ein Panel ohne
 Modulports liest ein gespeichertes MODUL S1 bis MODUL S9 als OUTPUTS.
 
-Portnamen. Ein lokaler Port heißt `GPIO 4` oder `PROG-PORT 1`. Ein
-Modulport heißt `MODUL S3` (höchstens 8 Zeichen) auf der Taste PORT, in
+#### Portnamen
+
+Jeder Bildschirm, jede Liste, die Fußleiste, die Karten BEREIT und das Alarmband
+nennen einen Port nach dem Platz, in den sein Stecker gehört, und danach, was
+der Port tut:
+
+| Platine | Servoausgänge | Programmierport | Sein Puls aus |
+| --- | --- | --- | --- |
+| rbmod-Carrier V1 und V2 | `J2-1,2,4 SERVO PWM` | `J1-1 PROG-PORT` | `J1-1 PROG-PORT PWM AUS` |
+| rbmod-Carrier, Version nicht bekannt | `J2-1,2,4 SERVO PWM` | `GPIO 15 PROG-PORT 4` | `GPIO 15 PORT 4 PWM AUS` |
+| ein Modul mit wählbaren Pins | `GPIO 2 GPIO 4 SERVO PWM` | `GPIO 13 PROG-PORT 1` | `GPIO 13 PORT 1 PWM AUS` |
+| ein Modul, Pin nicht bekannt | `OUTPUTS` | `PROG-PORT 1` | `PROG-PORT 1 PWM AUS` |
+
+`J1-1` ist Position 1 des Steckers, den die Platine mit J1 beschriftet. Port n
+ist bei beiden Versionen J1 Position n; der GPIO dahinter folgt der Version, die
+auf LAYOUT gewählt ist ([Carrier: V1 oder V2](Carrier-de.md#v1-oder-v2)). Eine
+Textzeile nennt den Platz allein, `J1-1`, an einem Modul `PORT 1`. In die 20
+Zeichen einer Karte BEREIT passen `J1-1 PWM AUS` und `PROG-PORT 1 PWM AUS`. Der
+GPIO steht in den Zeichnungen von J1 und J2, auf LAYOUT und auf OUTPUTS.
+
+Die Version ist bekannt, sobald das Panel sie aus einem IOmcu ab Link-Protokoll
+4.61 gelesen hat. Ohne sie, also vor dem ersten Lesen und mit einem älteren
+IOmcu, steht die Position eines Ports von J1 nicht fest: Das Panel nennt den
+Port nach dem GPIO seiner Leitung, `GPIO 15 PROG-PORT 4`, in einer Textzeile
+`GPIO 15`. Die Namen von J2 bleiben, denn J2 ist bei beiden Versionen gleich.
+Die Zeichnungen auf SERVO, KST, HITEC und OUTPUTS heben dann keine Position von J1
+hervor, nennen weder ihre GPIOs noch die Reihenfolge von S, + und - und melden
+`VERSION NICHT AUSGELESEN: SIEHE LAYOUT`. Wird die Version gelesen, ändern sich die
+Namen auf dem offenen Bildschirm, und eine offene Portliste schließt.
+
+Die Version bleibt bekannt, wenn die Verbindung abreißt. So ändert sich kein Name,
+während jemand mit dem Stecker in der Hand davorsteht. Unbekannt ist sie wieder,
+wenn eine Verbindung zu einer anderen Platine, zu einem IOmcu vor Link-Protokoll
+4.61 oder ohne ausgelesene Version zustande kommt.
+
+Eine Sitzung mit KST, HITEC, ESC oder YGE an einem Servo Modul nennt in jeder
+Zeile den Port des Moduls, `MODUL S3`. Der Eintrag eines unterbrochenen
+HITEC-Schreibvorgangs enthält nur den GPIO, nicht, ob er zum Prüfstand oder zu
+einem Modul gehört. Seine Zeilen nennen deshalb `GPIO 13`; ein KST-Eintrag aus
+der Zeit vor der Modulzeile ebenso. Am Carrier ist ein anderer GPIO als 0, 13, 14
+und 15 kein Programmierport des Prüfstands: Die Zeile lautet
+`GPIO 18 des Servo Moduls`.
+
+PORT n bei SENSOREN MISST ist am Carrier J1-n; AUSGANG n dort und OUT n bei
+ZUORDNEN ist der n-te belegte Ausgang, nicht J2-n.
+
+Ein Modulport heißt `MODUL S3` (höchstens 8 Zeichen) auf der Taste PORT, in
 der Fußleiste, in der Liste und im Alarmband, und
-`SERVOMODUL S3 GPIO 18` (höchstens 21 Zeichen), wo sein voller Name
+`SERVO MODUL S3 GPIO 18` (höchstens 21 Zeichen), wo sein voller Name
 steht, mit dem GPIO aus dem Katalog der Modulplatine. `MODUL` beginnt nie
 den Namen eines lokalen Pins. Eine Zeile mit beiden nennt zuerst die
 lokalen Pins, dann die Modulports, dann `+N` für die, die nicht in ihre
-25 Zeichen passen: `SERVO PWM GPIO 2 MODUL S3`, `SERVO PWM GPIO 2 +2`.
+25 Zeichen passen: `GPIO 2 MODUL S3`.
 
 SERVO-TESTER wählt OUTPUTS oder PORT 1, PORT 2, PORT 3 oder PORT 4. Bei OUTPUTS nennt die Taste PORT
-die der Rolle SERVO PWM zugeordneten GPIOs, etwa `SERVO PWM GPIO 4` oder
-`SERVO PWM GPIO 2 GPIO 4`. Es nutzt 25 Zeichen und zählt weitere Pins mit
-`+N`: 8 Pins ab GPIO 40 ergeben `SERVO PWM GPIO 40 +7`. Name und Wert
+die der Rolle SERVO PWM zugeordneten GPIOs, etwa `GPIO 4 SERVO PWM` oder
+`GPIO 2 GPIO 4 SERVO PWM`. Es nutzt 25 Zeichen und zählt weitere Pins mit
+`+N`: 8 Pins ab GPIO 40 ergeben `GPIO 40 +7 SERVO PWM`. Name und Wert
 stehen in Warnfarbe, wenn kein Pin zugeordnet ist (`KEIN SERVO-PWM-PIN`)
 oder keine Zuordnung ausgelesen wurde (`PINS NICHT AUSGELESEN`).
 
 Bei einem Programmierport nennt die Taste PORT in Warnfarbe dessen Nummer und den
-vom IOmcu gemeldeten GPIO, etwa `PROG-PORT 1 GPIO 13`. Testerbefehle
+vom IOmcu gemeldeten GPIO, etwa `GPIO 13 PROG-PORT 1`. Testerbefehle
 verändern dann die Standard-Servo-PWM-Ausgänge nicht. Diese halten bei
 ARMED ihre Ruhepulse in der Mitte zwischen den Endpunkten.
 
@@ -3839,7 +3938,7 @@ KEINE oder einem im IOmcu fehlenden Port. Der IOmcu behält dann die
 Standardausgänge als Ziel; der Tester sendet ihnen jedoch nur eine
 Freigabe. SWEEP bleibt abgeblendet, bis der Port einen SERVO-PWM-Pin hat
 oder SERVO-TESTER die Standardausgänge wählt. Bei PORT-PWM aus sendet der Port keinen
-Puls, und die Taste PORT zeigt `PORT 1 GPIO 13 PWM AUS` (22 Zeichen bei zweistelligem
+Puls, und die Taste PORT zeigt `GPIO 13 PORT 1 PWM AUS` (22 Zeichen bei zweistelligem
 Pin) oder `PROG-PORT 1 PWM AUS`.
 
 Zwei Warnzustände nennen kein Ziel und senden keine Testerbefehle:
@@ -3914,7 +4013,7 @@ langsameren Profils kombiniert. AUSGANG meldet das Ergebnis:
 
 | Hinweis | Bedeutung |
 | --- | --- |
-| Aktiv | die Rate läuft auf dem Ziel, das der IOmcu hält, benannt nach seiner PROG-Page: `Aktiv: Ausgänge laufen mit 330Hz.` oder `Aktiv: PROG-PORT 1 GPIO 13 läuft mit 330Hz.`, der Port mit der Nummer, die ZIEL nennt: PORT 1, PORT 2, PORT 3 oder PORT 4. Der Hinweis steht in der Warnfarbe, solange dieses Ziel vom gewählten ZIEL abweicht (zweite Zeile `Der gewählte PORT ist nicht aktiv.`; PROG-PORT ohne an den Port zugeordneten Pin lässt OUTPUTS das Ziel), solange das Port-Ziel keinen Pin hat, solange PORT-PWM AUS ist (`PORT-PWM ist AUS. Der Port gibt keine Pulse aus.`; auf dem rbmod-Carrier mit PORT-PWM EIN und PROG 5V aus `PROG 5V AUS: ARM SCHALTET ES EIN`, als Überschrift von AUSGANG) und solange das Ziel unbekannt ist. Mit einem IOmcu vor Protokoll 4.19 lautet der Hinweis "jedes PWM-Ruder läuft mit": ein solcher IOmcu fährt jede PWM-Ruder mit der Rate, gleich was ZIEL nennt. Ohne Verbindung lauten beide `Keine Verbindung. Die aktive Pulsrate ist unbekannt.` in der Warnfarbe: ein IOmcu, der bei unterbrochener Verbindung neu startet, fährt jeden Pin wieder mit seiner eigenen Rate. Mit einem gewählten Port eines Servomoduls steht dort `Aktiv: MODUL S1 läuft mit 50Hz.` und `Das Modul gibt die Rate vor, nicht PULSRATE.` oder `MODUL S1: seine Rate ist nicht bekannt.`, solange die Pages des Moduls keinen Ausgang am Pin des Ports enthalten |
+| Aktiv | die Rate läuft auf dem Ziel, das der IOmcu hält, benannt nach seiner PROG-Page: `Aktiv: OUTPUTS laufen mit 330Hz.` (`J2 SERVOAUSGÄNGE` auf dem Carrier) oder `Aktiv: GPIO 13 PROG-PORT 1 läuft mit 330Hz.`, der Port mit der Nummer, die ZIEL nennt: PORT 1, PORT 2, PORT 3 oder PORT 4. Der Hinweis steht in der Warnfarbe, solange dieses Ziel vom gewählten ZIEL abweicht (zweite Zeile `Der gewählte PORT ist nicht aktiv.`; PROG-PORT ohne an den Port zugeordneten Pin lässt OUTPUTS das Ziel), solange das Port-Ziel keinen Pin hat, solange PORT-PWM AUS ist (`PORT-PWM ist AUS. Der Port gibt keine Pulse aus.`; auf dem rbmod-Carrier mit PORT-PWM EIN und PROG 5V aus `PROG 5V AUS: ARM SCHALTET ES EIN`, als Überschrift von AUSGANG) und solange das Ziel unbekannt ist. Mit einem IOmcu vor Protokoll 4.19 lautet der Hinweis "jedes PWM-Ruder läuft mit": ein solcher IOmcu fährt jede PWM-Ruder mit der Rate, gleich was ZIEL nennt. Ohne Verbindung lauten beide `Keine Verbindung. Die aktive Pulsrate ist unbekannt.` in der Warnfarbe: ein IOmcu, der bei unterbrochener Verbindung neu startet, fährt jeden Pin wieder mit seiner eigenen Rate. Mit einem gewählten Port eines Servo Moduls steht dort `Aktiv: MODUL S1 läuft mit 50Hz.` und `Das Modul gibt die Rate vor, nicht PULSRATE.` oder `MODUL S1: seine Rate ist nicht bekannt.`, solange die Pages des Moduls keinen Ausgang am Pin des Ports enthalten |
 | Die Pulsrate wird mit der nächsten Position | noch nicht geschrieben |
 | ABGELEHNT | ein Puls des Ziels (eines Ruders, oder des Programmierports, solange sein Puls eingeschaltet ist) ist länger als der Frame bei dieser Rate, oder ein Pin des Ziels teilt sich einen PWM-Slice mit einem Ausgang auf einer anderen Rate; die Pins behalten ihre Rate |
 | Dieser IOmcu nimmt keine Pulsrate | Protokoll 4.0: jeder PWM-Ausgang läuft mit den 50Hz seiner Zuordnung |
@@ -4067,7 +4166,9 @@ Bestätigung für Regler und Tastenfeld getrennt ausschalten.
 ![Die Frage](img/de/supply-confirm.png)
 
 **AUSGANG EIN benötigt 2s Halten**, mit derselben Geste und demselben
-Farbwechsel wie ARM. AUSGANG AUS wirkt beim Aufsetzen: Ein Finger, der
+Farbwechsel wie ARM. Die Taste ist grau und nimmt kein Halten an, solange
+die Kopfzeile `ANTWORTET NICHT` zeigt: Ein Tippen sagt `PD mini antwortet
+nicht. Prüfe seine Pins in den OPTIONEN und die Kabel.` AUSGANG AUS wirkt beim Aufsetzen: Ein Finger, der
 von der Taste rutscht, oder ein verlorenes Touch-Signal hat ausgeschaltet. STOP schaltet
 den Ausgang auf jeder Seite aus. Dasselbe gilt für andere Stopps:
 einen nicht antwortenden Touch-Controller, verlorene Touch-Ereignisse
@@ -4504,7 +4605,7 @@ Zuordnung gesperrt, nach dem eigenen Arming-Zustand des Panels (ein bei ARMED ve
 den Prüfstand zurück.
 
 ROHDATEN listet jeden zugeordneten Ausgang rechts der Rohbytes, 8 Zeilen je
-Spalte im Abstand von 24px: `PWM02 <- CH1 1,512us`, bei einem umgekehrten mit
+Spalte im Abstand von 24px: `J2-2 <- CH1 1,512us`, bei einem umgekehrten mit
 `REV` dahinter. Die Breite ist der Puls, den der IOmcu am Ausgang treibt. Eine
 Zeile ohne Puls steht in der blassen Farbe und zeigt den Zustand (`AUS`,
 `WARTEN`, `HALTEN`, `FAILSAFE`, `SILENT`), `SAFE` bei LIVE mit dem Prüfstand auf
@@ -4566,8 +4667,8 @@ Bytes des letzten Frames, acht pro Zeile, bis zu 72 Bytes (bei PPM den Sync-Slot
 Die Felder enden bei Körper-y 436 auf der Fußleiste; sie nennt den Bildschirm und hat weder Halte-Taste noch OPTIONEN ([Die Fußleiste und die Optionsliste](#die-fußleiste-und-die-optionsliste)).
 
 Rechts der Reiter stehen zwei Auswahlfelder, 48px hoch: der Bus (eine Liste mit AUTO, S.BUS, SUMD, CRSF, EX125, EX250 und PPM) und der Programmierport,
-benannt wie auf der Seite SERVO, `PROGP02  GPIO 13` (`PROG-PORT 2` auf einem
-Board, dessen Pins nicht bekannt sind). Das Port-Feld öffnet eine
+benannt wie auf der Seite SERVO, `J1-2 PROG-PORT` (`GPIO 14 PROG-PORT 2` auf einem
+Modul, `PROG-PORT 2`, solange dessen Pin nicht bekannt ist). Das Port-Feld öffnet eine
 Liste der vier Ports; eine Zeile wählt den Port, ein Tipp daneben schließt die
 Liste. Unter den Spuren stehen auf jedem Reiter die Versorgungen, 48px
 hoch: am rbmod-Träger das Feld PROG 5V für den Empfänger an J1 und rechts davon
@@ -4784,7 +4885,7 @@ Jede andere fehlende Spalte entfällt, und keine andere rückt nach:
 | SUPPLY-Lauf | `set`, `limit`, `mode` | `SUPPLnnn` | `set`, `voltage`, `limit`, `current` |
 | MOTOR-Lauf | `rpm` und `throttle` | `MOTORnnn`, `ESCnnn` | `throttle`, `rpm`, `current`, `voltage` |
 | SERVO-Lauf | `pulse`, `angle`, `source` | `SERVOnnn`, `BENCHnnn` | `pulse`, `angle`, `current`, `voltage` |
-| Log von SERVO NODE | `window`, `s1 source`, `s1 out` | `RSRVnnn` | `s1 current`, `s2 current`, `s3 current`, `s4 current` |
+| Log von SERVO MODUL | `window`, `s1 source`, `s1 out` | `RSRVnnn` | `s1 current`, `s2 current`, `s3 current`, `s4 current` |
 
 Eine LIMIT-RUN- und eine RUDDER-AUTO-Datei öffnen in der Grafik: ihre
 Zeilen über dem Puls (bei RUDER AUTO auf SCHRITTE über dem Schritt), nicht
@@ -5227,12 +5328,12 @@ Ordner Auto-Aufzeichnungen und Ordner Testaufzeichnungen:
 | `BENCH/LOGS` | `SERVOnnn.CSV` | ein Schalten auf ARMED von LIVE, SWEEP oder RUDER auf SERVO; ein Lauf von SERVO oder MODELL beginnt keine ([Servo](Servo-de.md#gelabelte-servos-ablage)) |
 | `BENCH/LOGS` | `MOTORnnn.CSV` | ein Schalten auf ARMED von ARM auf MOTOR & ESC oder einem Stick-Lauf auf dessen PROGRAMMIEREN |
 | `BENCH/LOGS` | `SUPPLnnn.CSV` | ein Einschalten des SUPPLY-Ausgangs, solange der Prüfstand SAFE ist |
-| `BENCH/LOGS` | `RSRVnnn.CSV` | eine ARMED-Zeit des Servomoduls, eine Zeile je Fensterpaket, 57 Spalten ([Format](Servo-de.md#log)) |
+| `BENCH/LOGS` | `RSRVnnn.CSV` | eine ARMED-Zeit des Servo Moduls, eine Zeile je Fensterpaket, 57 Spalten ([Format](Servo-de.md#log)) |
 | `USER/LOGS` | `ATESTnnn.CSV` | ein AUTOMATISCHER TEST; sein Bericht ist `ATESTnnn.TXT` |
 | `USER/LOGS` | `LIMITnnn.CSV` | ein Lauf von LIMIT RUN, eine Zeile je bewerteter Stellung ([Format](Servo-de.md#eingebaute-mechanische-endlage)); sein Bericht ist `LIMITnnn.TXT`, allein bei einem Lauf, der keine Stellung bewertet hat, oder einem von Firmware 0.23.17 und älter |
 | `USER/LOGS` | `RUDDRnnn.CSV` | ein Lauf von RUDER AUTO, eine Zeile je Messung, 13 Spalten, `info` die letzte (9 von Firmware 0.23.17 und älter); sein Bericht ist `RUDDRnnn.TXT` |
-| `USER/LOGS` | `RSRVnnn.CSV` | ein manuelles Log von LOG auf SERVO NODE, LOG STARTEN bis LOG STOPPEN |
-| `USER/LOGS` | `NTESTnnn.CSV` | ein Lauf von TEST auf SERVO NODE, eine Zeile je Fenster, 8 Spalten und 4 je Kanal ([Format](Servo-de.md#test)); sein Bericht ist `NTESTnnn.TXT` |
+| `USER/LOGS` | `RSRVnnn.CSV` | ein manuelles Log von LOG auf SERVO MODUL, LOG STARTEN bis LOG STOPPEN |
+| `USER/LOGS` | `NTESTnnn.CSV` | ein Lauf von TEST auf SERVO MODUL, eine Zeile je Fenster, 8 Spalten und 4 je Kanal ([Format](Servo-de.md#test)); sein Bericht ist `NTESTnnn.TXT` |
 
 `RSRVnnn.CSV` und `NTESTnnn.CSV` haben keine Spalte `info`; Firmware
 0.24.0 und älter liest keine `RSRVnnn.CSV` (57 Spalten, sie nimmt 32 oder
@@ -5392,7 +5493,7 @@ MODELLE listet je Modell einen Ordner, `Planes/<Modell>`. ÖFFNEN geht hinein; o
 stehen seine Serien, die letzte zuerst. ÖFFNEN auf `batch_NNN.csv` zeigt die
 [Übersicht](Planes-de.md#das-ende) dieser Serie auf dem Bildschirm MODELL, ÖFFNEN auf
 `plane.csv` das Modell; beides braucht den Prüfstand auf SAFE. Es geht auch bei
-eingeschalteter Versorgung oder einem Servomodul auf ARMED: Die Übersicht steuert nichts an.
+eingeschalteter Versorgung oder einem Servo Modul auf ARMED: Die Übersicht steuert nichts an.
 Hält MODELL ein anderes
 Modell mit ungespeicherten Änderungen, fragt es zuerst. HOCH, das Home-Feld oder eine
 andere Registerkarte verlassen den Ordner. LÖSCHEN entfernt die Datei einer Serie; für
@@ -7622,7 +7723,7 @@ Panel berührt und der Prüfstand ruht.
   ist nicht gemessen.
 - Gedimmt wird nur, solange der Prüfstand ruht, nach denselben Bedingungen
   wie beim Popup des Screenshots ([Das Popup](#das-popup)): SAFE ohne
-  wartendes ARM, Netzteil und PROG 5V aus, nichts am Servomodul an, kein
+  wartendes ARM, Netzteil und PROG 5V aus, nichts am Servo Modul an, kein
   Port gehalten, keine
   Programmiersitzung, kein Kartenauftrag, kein Sweep, kein Test, kein
   LIMIT RUN, kein ESC-STICK-Lauf, kein Update, kein FAULT-Bit und keine
@@ -8442,17 +8543,17 @@ Ansicht wie SENSORS: links 6 Einträge, IMU, DIAL, AUSWUCHTMODUL,
 DRUCKER, WINKELMODUL und LEISTUNGSMODUL, jeder mit Namen und Zustand,
 rechts die Zeilen des gewählten Eintrags. Das erste IMU EIN, Dial EIN,
 Leistungsmodul EIN, Auswuchtmodul EIN, Winkelmodul EIN oder
-Servomodul EIN startet Bluetooth LE bis zum Neustart des Panels.
+Servo Modul EIN startet Bluetooth LE bis zum Neustart des Panels.
 
 | Eintrag | Zustand im Betrieb | Zeilen |
 | --- | --- | --- |
-| IMU | `BLUETOOTH STARTET`, `KEIN BLUETOOTH AM C6`, `C6 AUSGEFALLEN: NEUSTART`, `BLUETOOTH AUS: C6-FEHLER`, `KEIN SENSOR GEBUNDEN`, `SUCHE LÄUFT`, `VERBINDE`, `GEBUNDEN`, `VERBUNDEN 50Hz`, `KEINE FRAMES` ([Die Bluetooth-IMU](#die-bluetooth-imu)) | 2 bei AUS: IMU und WINKELQUELLE; 20 bei EIN, 21 mit LETZTER FEHLER |
-| DIAL | `BLUETOOTH STARTET`, `KEIN BLUETOOTH AM C6`, `C6 AUSGEFALLEN: NEUSTART`, `BLUETOOTH AUS: C6-FEHLER`, `KEIN DIAL GEBUNDEN`, `SUCHE LÄUFT`, `VERBINDE`, `GEBUNDEN: KEIN DIAL`, `VERBUNDEN, KEIN EREIGNIS`, `ANDERES PROTOKOLL n`, `VERBUNDEN`, `GESTÖRT`, `DIAL VERLOREN` | 1 bei AUS; 5 bei EIN |
-| AUSWUCHTMODUL | `BLUETOOTH STARTET`, `KEIN BLUETOOTH AM C6`, `C6 AUSGEFALLEN: NEUSTART`, `BLUETOOTH AUS: C6-FEHLER`, `KEIN MODUL GEBUNDEN`, `SUCHE LÄUFT`, `VERBINDE`, `GEBUNDEN: KEIN MODUL`, `VERBUNDEN, LIEST INFO`, `ROLLE r, PROTOKOLL p`, `VERBUNDEN, KEIN BERICHT`, `BERICHTET` | 1 bei AUS; 5 bei EIN |
+| IMU | `BLUETOOTH STARTET`, `KEIN BLUETOOTH AM C6`, `C6 AUSGEFALLEN: NEUSTART`, `BLUETOOTH AUS: C6-FEHLER`, `KEIN SENSOR GEBUNDEN`, `SUCHE LÄUFT`, `WIRD VERBUNDEN`, `GEBUNDEN`, `VERBUNDEN 50Hz`, `KEINE FRAMES` ([Die Bluetooth-IMU](#die-bluetooth-imu)) | 2 bei AUS: IMU und WINKELQUELLE; 20 bei EIN, 21 mit LETZTER FEHLER |
+| DIAL | `BLUETOOTH STARTET`, `KEIN BLUETOOTH AM C6`, `C6 AUSGEFALLEN: NEUSTART`, `BLUETOOTH AUS: C6-FEHLER`, `KEIN DIAL GEBUNDEN`, `SUCHE LÄUFT`, `WIRD VERBUNDEN`, `GEBUNDEN: KEIN DIAL`, `VERBUNDEN, KEIN EREIGNIS`, `ANDERES PROTOKOLL n`, `VERBUNDEN`, `GESTÖRT`, `DIAL VERLOREN` | 1 bei AUS; 5 bei EIN |
+| AUSWUCHTMODUL | `BLUETOOTH STARTET`, `KEIN BLUETOOTH AM C6`, `C6 AUSGEFALLEN: NEUSTART`, `BLUETOOTH AUS: C6-FEHLER`, `KEIN MODUL GEBUNDEN`, `SUCHE LÄUFT`, `WIRD VERBUNDEN`, `GEBUNDEN: KEIN MODUL`, `VERBUNDEN, LIEST INFO`, `ROLLE r, PROTOKOLL p`, `VERBUNDEN, KEIN BERICHT`, `BERICHTET` | 1 bei AUS; 5 bei EIN |
 | DRUCKER | `NICHT GEBUNDEN`, im Leerlauf der Name des gebundenen Druckers, `SUCHE LÄUFT`, `VERBUNDEN`, die Phase einer Anfrage oder ihr Ergebnis ([WIRELESS: der Etikettendrucker](#wireless-der-etikettendrucker)) | 8 |
-| WINKELMODUL | `BLUETOOTH STARTET`, `KEIN BLUETOOTH AM C6`, `C6 AUSGEFALLEN: NEUSTART`, `BLUETOOTH AUS: C6-FEHLER`, `KEIN MODUL GEBUNDEN`, `SUCHE LÄUFT`, `VERBINDE`, `GEBUNDEN: KEIN MODUL`, `VERBUNDEN, LIEST INFO`, `ROLLE r, PROTOKOLL p`, `PLATINE b: KEIN WINKEL`, `VERBUNDEN, KEIN WINKEL`, `SENDET WINKEL` ([WIRELESS: das Winkelmodul](#wireless-das-winkelmodul)) | 1 bei AUS; 17 bei EIN |
-| SERVOMODUL | `BLUETOOTH STARTET`, `KEIN BLUETOOTH AM C6`, `C6 AUSGEFALLEN: NEUSTART`, `BLUETOOTH AUS: C6-FEHLER`, `KEIN MODUL GEBUNDEN`, `SUCHE LÄUFT`, `VERBINDE`, `GEBUNDEN: KEIN MODUL`, `VERBUNDEN, LIEST INFO`, `ROLLE r, PROTOKOLL p`, `PLATINE b: KEIN SERVO`, `VERBUNDEN, KEIN ZUSTAND`, `ARMED`, `SCHIENE EIN`, `PORTS EIN`, `VERBUNDEN`, `STANDALONE`, `PANEL WEG`, `STOP` ([WIRELESS: das Servomodul](#wireless-das-servomodul)) | 1 bei AUS; 12 bei EIN |
-| LEISTUNGSMODUL | `BLUETOOTH STARTET`, `KEIN BLUETOOTH AM C6`, `C6 AUSGEFALLEN: NEUSTART`, `BLUETOOTH AUS: C6-FEHLER`, `KEIN MODUL GEBUNDEN`, `SUCHE LÄUFT`, `VERBINDE`, `KEIN LEISTUNGSMODUL`, `VERBUNDEN, KEIN MESSWERT`, `ANDERES PROTOKOLL n`, `INA228-SETUP ABGELEHNT`, `KEIN INA228 AM MODUL`, `VERBUNDEN`, `300ms KEIN MESSWERT`, `MODUL VERLOREN` ([WIRELESS: das Leistungsmodul](#wireless-das-leistungsmodul)) | 2 bei AUS: Leistungsmodul und INA228-QUELLE; 5 bei EIN |
+| WINKELMODUL | `BLUETOOTH STARTET`, `KEIN BLUETOOTH AM C6`, `C6 AUSGEFALLEN: NEUSTART`, `BLUETOOTH AUS: C6-FEHLER`, `KEIN MODUL GEBUNDEN`, `SUCHE LÄUFT`, `WIRD VERBUNDEN`, `GEBUNDEN: KEIN MODUL`, `VERBUNDEN, LIEST INFO`, `ROLLE r, PROTOKOLL p`, `PLATINE b: KEIN WINKEL`, `VERBUNDEN, KEIN WINKEL`, `SENDET WINKEL` ([WIRELESS: das Winkelmodul](#wireless-das-winkelmodul)) | 1 bei AUS; 17 bei EIN |
+| SERVO MODUL | `BLUETOOTH STARTET`, `KEIN BLUETOOTH AM C6`, `C6 AUSGEFALLEN: NEUSTART`, `BLUETOOTH AUS: C6-FEHLER`, `KEIN MODUL GEBUNDEN`, `SUCHE LÄUFT`, `WIRD VERBUNDEN`, `GEBUNDEN: KEIN MODUL`, `VERBUNDEN, LIEST INFO`, `ROLLE r, PROTOKOLL p`, `PLATINE b: KEIN SERVO`, `VERBUNDEN, KEIN ZUSTAND`, `ARMED`, `SCHIENE EIN`, `PORTS EIN`, `VERBUNDEN`, `STANDALONE`, `PANEL WEG`, `STOP` ([WIRELESS: das Servo Modul](#wireless-das-servo-modul)) | 1 bei AUS; 12 bei EIN |
+| LEISTUNGSMODUL | `BLUETOOTH STARTET`, `KEIN BLUETOOTH AM C6`, `C6 AUSGEFALLEN: NEUSTART`, `BLUETOOTH AUS: C6-FEHLER`, `KEIN MODUL GEBUNDEN`, `SUCHE LÄUFT`, `WIRD VERBUNDEN`, `KEIN LEISTUNGSMODUL`, `VERBUNDEN, KEIN MESSWERT`, `ANDERES PROTOKOLL n`, `INA228-SETUP ABGELEHNT`, `KEIN INA228 AM MODUL`, `VERBUNDEN`, `300ms KEIN MESSWERT`, `MODUL VERLOREN` ([WIRELESS: das Leistungsmodul](#wireless-das-leistungsmodul)) | 2 bei AUS: Leistungsmodul und INA228-QUELLE; 5 bei EIN |
 
 ![WIRELESS auf dem DIAL-Eintrag](img/de/setup-wireless-dial.png)
 
@@ -8606,7 +8707,7 @@ gespeichert ([Die Bildschirme des runden Moduls](Nodes-round-de.md#die-popups-de
 Der Bluetooth-Host des Panels und das C6-Funkmodul halten 8 Verbindungen
 (`CONFIG_BT_NIMBLE_MAX_CONNECTIONS=8`, `CONFIG_BT_LE_MAX_CONNECTIONS=8`),
 eine je Client: IMU, Dial, Leistungs-, Auswucht-, Winkel- und
-Servomodul, Etikettendrucker und ein Geräte-Update. Ein C6-Funk-Image
+Servo Modul, Etikettendrucker und ein Geräte-Update. Ein C6-Funk-Image
 für weniger Verbindungen (5 oder 6, aus früheren Releases) lehnt den
 Verbindungsaufbau über seine Zahl hinaus ab (HCI 0x09): eine Druckanfrage
 endet dann sofort mit `KEINE FREIE FUNKVERBINDUNG`, und der
@@ -8617,36 +8718,36 @@ und 6 Verbindungen melden keinen, also fragt Schritt 3 von UPDATES bei
 einem C6 aus einem früheren Release nach dem Update
 ([Der C6-Funk](#der-c6-funk)).
 
-### WIRELESS: das Servomodul
+### WIRELESS: das Servo Modul
 
-![WIRELESS beim Eintrag SERVOMODUL: Board 4, ARMED, die Schiene ein](img/de/setup-wireless-srv.png)
+![WIRELESS beim Eintrag SERVO MODUL: Board 4, ARMED, die Schiene ein](img/de/setup-wireless-srv.png)
 
-Der Eintrag SERVOMODUL verbindet das Servomodul, das ES3C28P des
-abgesetzten Servomoduls neben seinem IOmcu
-([Das Servomodul](Nodes-de.md#das-servomodul)). Das KEEPALIVE des
+Der Eintrag SERVO MODUL verbindet das Servo Modul, ein ES3C28P
+neben seinem eigenen IOmcu
+([Das Servo Modul](Nodes-de.md#das-servo-modul)). Das KEEPALIVE des
 Panels über diese Verbindung lässt die Heartbeat-Leitung des Moduls
 laufen: ohne verbundenes Panel lehnt sein IOmcu ARM, RAIL 1 und jedes
 Port-EIN ab
-([Das Panel und das Servomodul](Nodes-servo-de.md#das-panel-und-das-servomodul)).
+([Das Panel und das Servo Modul](Nodes-servo-de.md#das-panel-und-das-servo-modul)).
 
 | Zeile | Werte | Vorgabe | Wirkung |
 | --- | --- | --- | --- |
-| Servomodul | EIN, AUS | AUS | die Verbindung zum gebundenen Modul; AUS beendet sie, und das Modul hält PANEL WEG 300ms nach dem letzten KEEPALIVE |
+| Servo Modul | EIN, AUS | AUS | die Verbindung zum gebundenen Modul; AUS beendet sie, und das Modul hält PANEL WEG 300ms nach dem letzten KEEPALIVE |
 | Modul suchen | `SUCHEN`, `SUCHE LÄUFT`, `n GEFUNDEN`, `KEINS GEFUNDEN`, `DURCH ARM BEENDET` | | Tippen öffnet SEARCH ([WIRELESS: SEARCH](#wireless-search)) und sucht 10s nach Modulen, die die Servorolle (Rolle 3) senden; abgelehnt bei ARMED oder solange das Modul einen Ausgang ein zeigt |
 | Gebundenes Modul | der Name des gebundenen Moduls, sonst seine Adresse, sonst `KEINS` | `KEINS` | Tippen öffnet SEARCH mit der Liste der letzten Suche, ohne Suche |
 | Modulverbindung | `VERBUNDEN, HB EIN`, `VERBUNDEN OHNE ARM`, `STANDALONE, HB AUS`, `PANEL WEG, HB AUS`, `STOP, HB AUS`, `--` | | die Sicht des Moduls auf das Panel und ob seine Heartbeat-Leitung läuft; `VERBUNDEN OHNE ARM`: das Modul nimmt die Verbindung erst mit einem auf seinem Bildschirm gehaltenen ARM an |
-| IOmcu-Board | `4 RSN9 4.47`, `3 CORE2350B 4.45`, `KEINER`, `IOMCU VERLOREN`, `--` | | der IOmcu hinter dem Modul: Board 4 (der rsn9-Träger) oder 3 (der Core2350B), und sein Link-Protokoll; `KEINER` vor seiner IDENTITY, `IOMCU VERLOREN` nach 1000ms ohne Antwort |
+| IOmcu-Board | `4 SERVO MODUL(9x) 4.47`, `3 CORE2350B 4.45`, `KEINER`, `IOMCU VERLOREN`, `--` | | der IOmcu hinter dem Modul: Board 4 (das Servo Modul(9x)) oder 3 (der Core2350B), und sein Link-Protokoll; `KEINER` vor seiner IDENTITY, `IOMCU VERLOREN` nach 1000ms ohne Antwort |
 | Modulzustand | `SAFE`, `AM MODUL HALTEN`, `ARM WARTET`, `ARM GESENDET`, `ARMED` | | das Schalten auf ARMED, wie das Modul es führt; `AM MODUL HALTEN`, solange die ARM-Karte des Moduls auf ihr 2s-Halten wartet |
 | Schiene | `AUS`, `SCHIENE STARTET`, `EIN 6.02V`, `AUSGELÖST 0x1000` | | die Servoschiene laut POWER, mit ihrer Spannung (Board 4 RAIL_V_MV, Board 3 der Ausgang des PD mini); AUSGELÖST mit dem Register TRIPPED von POWER |
 | Eingang | `14.95V`, `--` | | die Spannung, die die Schiene speist: Board 4 VIN, Board 3 der Eingang des PD mini |
 | Ports ein | `S1 S3`, `KEINE` | | die Ports, die POWER als ein liest, S1 bis S9 |
 | Fehler | `KEINE`, `0x0004` | | STATUS FAULTS des IOmcu |
-| ARM Modul | `2s HALTEN: ARM`, `AM MODUL HALTEN` | | 2s Halten schreibt ARM an das Modul, das seine ARM-Karte öffnet ([Die ARM-Karte](Nodes-servo-de.md#die-arm-karte)); 2s Halten auf dem Bildschirm des Moduls binnen 10s schaltet seinen IOmcu nach den Regeln des Moduls auf ARMED und beendet damit einen gesetzten STOP oder PANEL WEG. Das Band liest `AM SERVOMODUL BESTÄTIGEN: 2s AUF SEINEM BILDSCHIRM HALTEN, BINNEN 10s`, und `ARM AM SERVOMODUL NICHT BESTÄTIGT: ES BLEIBT SAFE`, wenn die Karte ohne Halten schließt; gesperrt mit `NOCH KEIN ZUSTAND VOM MODUL` ohne Frame in den letzten 500ms und mit `STOP AM PANEL GESETZT`, solange der STOP des Panels gesetzt ist |
+| ARM Modul | `2s HALTEN: ARM`, `AM MODUL HALTEN` | | 2s Halten schreibt ARM an das Modul, das seine ARM-Karte öffnet ([Die ARM-Karte](Nodes-servo-de.md#die-arm-karte)); 2s Halten auf dem Bildschirm des Moduls binnen 10s schaltet seinen IOmcu nach den Regeln des Moduls auf ARMED und beendet damit einen gesetzten STOP oder PANEL WEG. Das Band liest `AM SERVO MODUL BESTÄTIGEN: 2s AUF SEINEM BILDSCHIRM HALTEN, BINNEN 10s`, und `ARM AM SERVO MODUL NICHT BESTÄTIGT: ES BLEIBT SAFE`, wenn die Karte ohne Halten schließt; gesperrt mit `NOCH KEIN ZUSTAND VOM MODUL` ohne Frame in den letzten 500ms und mit `STOP AM PANEL GESETZT`, solange der STOP des Panels gesetzt ist |
 | SAFE Modul | | | Tippen schreibt SAFE: ARM 0 sofort, kein Halten |
 
 Jede Live-Zeile liest `--` ohne Frame in den letzten 500ms. Das Wort des
 Eintrags in der linken Liste nennt zuerst, was ein ist: `ARMED` (oder
-`ARM WARTET`, `ARM GESENDET`) in Rot, dann `AM SERVOMODUL BESTÄTIGEN`,
+`ARM WARTET`, `ARM GESENDET`) in Rot, dann `AM SERVO MODUL BESTÄTIGEN`,
 `SCHIENE EIN` und `PORTS EIN` in Gelb, dann die Sicht des Moduls auf das Panel: `VERBUNDEN` in Grün,
 `STANDALONE`, `PANEL WEG` und `STOP` in Gelb. Die Wörter sind die
 des Moduls auf seinem eigenen Bildschirm.
@@ -8654,23 +8755,23 @@ des Moduls auf seinem eigenen Bildschirm.
 ![Dasselbe Modul bei SAFE, gezogen bis ARM MODUL und SAFE MODUL](img/de/setup-wireless-srv-arm.png)
 
 Ein am Panel abgelehntes ARM sagt im Band warum: `KEIN ARM DES
-SERVOMODULS BEI GESETZTEM STOP: ERST STOP LÖSEN` oder `KEIN ARM
-DES SERVOMODULS: KEIN AKTUELLER ZUSTAND VOM MODUL`. Ein Modul, das
+SERVO MODULS BEI GESETZTEM STOP: ERST STOP LÖSEN` oder `KEIN ARM
+DES SERVO MODULS: KEIN AKTUELLER ZUSTAND VOM MODUL`. Ein Modul, das
 verloren geht, während es einen Ausgang ein zeigte (ARMED oder das
 Schalten dorthin, die Schiene ein oder im Start, ein Port ein), ist ein
 Fehler des Panels: SAFE, alle Ausgänge aus, und das Band liest
-`SERVOMODUL MIT EINGESCHALTETEM AUSGANG VERLOREN: AUF SAFE, ALLE AUSGÄNGE
+`SERVO MODUL MIT EINGESCHALTETEM AUSGANG VERLOREN: AUF SAFE, ALLE AUSGÄNGE
 AUS`; ein Modul, ARMED unter einem Lauf, das 450ms keine Befehle
-annimmt oder dessen Bond verloren geht, liest `SERVOMODUL NAHM KEINE BEFEHLE
+annimmt oder dessen Bond verloren geht, liest `SERVO MODUL NAHM KEINE BEFEHLE
 AN: AUF SAFE GESCHALTET, ALLE AUSGÄNGE AUS`; ein Modul, das ein AUS ablehnt
-und den Ausgang weiter ein zeigt, liest `SERVOMODUL LEHNTE EIN AUS AB: AUF SAFE
+und den Ausgang weiter ein zeigt, liest `SERVO MODUL LEHNTE EIN AUS AB: AUF SAFE
 GESCHALTET, ALLE AUSGÄNGE AUS`; ein Modul, das ein AUS 1000ms nicht annimmt,
-liest `SERVOMODUL: SCHIENE EVTL. NOCH EIN. MODUL
+liest `SERVO MODUL: SCHIENE EVTL. NOCH EIN. MODUL
 STROMLOS MACHEN. PRÜFSTAND-AUSGÄNGE AUS` oder nennt seine Ports, und ARM Modul zeigt `AUS NICHT
 ANGENOMMEN: MODUL STROMLOS MACHEN`, bis es das AUS annimmt ([Ein AUS, das das
 Modul nicht annimmt](Nodes-servo-de.md#ein-aus-das-das-modul-nicht-annimmt));
-das Log des Laufs nennt es an der Stelle `NODE`. RESET SERVOMODUL
-setzt Servomodul auf AUS zurück; das gebundene Modul bleibt. Ein Modul,
+das Log des Laufs nennt es an der Stelle `NODE`. RESET SERVO MODUL
+setzt Servo Modul auf AUS zurück; das gebundene Modul bleibt. Ein Modul,
 dessen INFO eine andere Rolle oder ein anderes Protokoll nennt, liest
 `ROLLE r, PROTOKOLL p`, eines, das die Servorolle auf einer anderen
 Platine als dem ES3C28P (Platine 2) nennt, `PLATINE b: KEIN SERVO`, und
@@ -8891,7 +8992,7 @@ wie eine verlorene Verbindung:
 
 | Einstellung | Bereich | Vorgabe | Schreibt |
 | --- | --- | --- | --- |
-| Auto-Aufzeichnungen | AUS, EIN | EIN | `SERVOnnn.CSV`, `MOTORnnn.CSV` und `SUPPLnnn.CSV` in Ordner Auto-Aufzeichnungen: eine Aufzeichnung je ARMED- und Netzteil-Lauf; `RSRVnnn.CSV` je ARMED-Zeit des Servomoduls |
+| Auto-Aufzeichnungen | AUS, EIN | EIN | `SERVOnnn.CSV`, `MOTORnnn.CSV` und `SUPPLnnn.CSV` in Ordner Auto-Aufzeichnungen: eine Aufzeichnung je ARMED- und Netzteil-Lauf; `RSRVnnn.CSV` je ARMED-Zeit des Servo Moduls |
 | Testaufzeichnungen | AUS, EIN | EIN | `ATESTnnn.CSV` mit seiner `ATESTnnn.TXT`, `LIMITnnn.CSV` mit seiner `LIMITnnn.TXT` und `RUDDRnnn.CSV` mit seiner `RUDDRnnn.TXT` in Ordner Testaufzeichnungen: den AUTOMATISCHEN TEST, LIMIT RUN und RUDER AUTO, jeweils wie die Einstellung beim Start des Laufs steht |
 | Schreiben per Browser | OFFEN, ZUGANGSCODE, HALTEN, AUS | OFFEN | selbst nichts: was ein Browser braucht, um die Karte über die Seite von WI-FI zu ändern ([Schreiben per Browser](#schreiben-per-browser)) |
 | Ordner Auto-Aufzeichnungen | ein Ordner, siehe unten | `BENCH/LOGS` | wohin Auto-Aufzeichnungen schreibt |
@@ -10980,7 +11081,7 @@ Der gelbe Hinweis darunter nennt den ersten zutreffenden Grund:
 | `GESPERRT: ESC-PROGRAMMIERUNG BELEGT EINEN PIN` | eine Sitzung über die ESC-Signalleitung hält einen Pin |
 | `GESPERRT: HITEC-PROGRAMMIERUNG BELEGT EINEN PORT` | eine Hitec-Sitzung hält einen Port |
 | `GESPERRT, SOLANGE ARMED ODER EIN TEST ODER SWEEP LÄUFT` | ARMED, oder ein Test oder Sweep läuft |
-| `SERVO-TESTER STEUERT PROG-PORT n` | der Tester steuert einen anderen Port, Port n |
+| `SERVO-TESTER STEUERT PROG-PORT n`, auf dem Carrier `J1-n PROG-PORT` | der Tester steuert einen anderen Port, Port n |
 | `DER SERVO-TESTER BRAUCHT DIE FUNKTION SERVO PWM` | der Port ist KEINE oder DShot: der Tester nimmt ihn nicht als Ziel |
 | `IOMCU ÄLTER ALS 0.22.0: NUR SERVO PWM` | der IOmcu hat keine FUNKTION: jeder Port ist SERVO PWM, und die Zeile nimmt kein Tippen an |
 | `SERVO-TESTER STEUERT PROG-PORT n` | der Tester steuert diesen Port, Port n: FUNKTION nimmt kein Tippen an |
@@ -11100,34 +11201,34 @@ IDENTITY-Register 5 am Link des IOmcu (Board 2).
 
 ![OUTPUTS auf dem Carrier](img/de/outputs-rbmod.png)
 
-- Das Raster hat vier Zellen: PWM01 bis PWM04 auf GPIO 5, 4, 2 und 1,
+- Das Raster hat vier Zellen: J2-1 bis J2-4 auf GPIO 5, 4, 2 und 1,
   J2 Positionen 1 bis 4, oben der Name, darunter der GPIO. Ein Tipp gibt
   dem Ausgang das gewählte Protokoll. Die zugeordneten Ausgänge belegen
-  Slots und Kanäle in der Reihenfolge PWM01 bis PWM04, ein nicht
-  zugeordneter Ausgang belegt keinen: ist nur PWM03 zugeordnet, ist PWM03
+  Slots und Kanäle in der Reihenfolge J2-1 bis J2-4, ein nicht
+  zugeordneter Ausgang belegt keinen: ist nur J2-3 zugeordnet, ist J2-3
   Kanal 0.
 - Rechts vom Raster stehen J2 und J1, wie die untere Wand des Gehäuses sie
   zeigt ([Die Ports neben einem Pin](#die-ports-neben-einem-pin)).
 - Ein Protokoll belegt höchstens die 4 Ausgänge: `SERVO PWM BELEGT 4 PINS`.
-- PWM01 und PWM02 sind PWM-Slice 2 und teilen eine Framerate. Ein
+- J2-1 und J2-2 sind PWM-Slice 2 und teilen eine Framerate. Ein
   Flächenprotokoll und ein Gasprotokoll auf beiden zusammen werden
-  abgelehnt. Die Zelle zeigt `SLICE VON PWM02`, ein Tipp darauf
-  `PWM01 GPIO 5: GLEICHER PWM-SLICE WIE PWM02 GPIO 4`. DShot läuft auf
+  abgelehnt. Die Zelle zeigt `SLICE VON J2-2`, ein Tipp darauf
+  `J2-1 GPIO 5: GLEICHER PWM-SLICE WIE J2-2 GPIO 4`. DShot läuft auf
   einer Zustandsmaschine des PIO (Programmable Input/Output) und wird
   neben beiden angeboten.
 - Die Zeile unter dem Protokoll zählt gegen 4.
 - Ein Tippen auf einen Ausgang, den ein anderes Protokoll hält, fragt
   nach dem Verschieben, auf einer Karte über den Spalten 2 und 3; die
-  Karte nennt den Ausgang, `DIE LEITUNG AN PWM03 BEKOMMT AB DEM NÄCHSTEN
+  Karte nennt den Ausgang, `DIE LEITUNG AN J2-3 BEKOMMT AB DEM NÄCHSTEN
   ARM DSHOT300.`. Ein Verschieben, das die Regel für Slice 2 bricht, wird
   mit der Zeile oben abgelehnt.
 
-![PWM03 von SERVO PWM unter DSHOT300 angetippt](img/de/outputs-rbmod-take.png)
+![J2-3 von SERVO PWM unter DSHOT300 angetippt](img/de/outputs-rbmod-take.png)
 
 ![Die Empfängerliste an einem Servo-Ausgang](img/de/outputs-rbmod-rx.png)
 
 In der Übersicht (Protokoll OFF) öffnet ein Tipp auf einen Servo-PWM-Ausgang
-die Liste `PWM02 VOM EMPFÄNGER` unter seiner Zelle: K 1 bis K 16 in 4 Zeilen zu
+die Liste `J2-2 VOM EMPFÄNGER` unter seiner Zelle: K 1 bis K 16 in 4 Zeilen zu
 je 4, und UMKEHREN und ENTFERNEN in einer Zeile halber Breite, jede mindestens
 48px hoch. Ein Tipp ordnet den Bankkanal des Ausgangs diesem Empfängerkanal zu
 und schließt die Liste; UMKEHREN dreht einen zugeordneten Eintrag (die 1000us
@@ -11138,7 +11239,7 @@ schließt sie. Bei ARMED sind die Zeilen gedimmt und nehmen keinen Druck, und
 der Titel lautet `ARMED: NUR IN SAFE ÄNDERN`; ein Prüfstand, der zwischen Drücken und Loslassen einer Zeile auf ARMED geht, schreibt nichts. Ein Tipp innerhalb von 400ms nach
 dem Schließen der Liste wird verbraucht. Von hier aus werden die ersten 8
 Bankkanäle zugeordnet, die der ersten OUTPUTS-Seite. Die Liste und ROHDATEN nennen einen Ausgang nach dem Pin, der ihn trägt
-(`PWM02` auf dem Carrier, `GPIO 5` auf einem anderen Board); ein Bankkanal, den
+(`J2-2` auf dem Carrier, `GPIO 5` auf einem anderen Board); ein Bankkanal, den
 kein gebundener Pin trägt, heißt `OUT06`. Ein Gas-Pin (MOTOR PWM),
 ein DShot- und ein PPM-Pin öffnen keine Liste. Die Boardansicht hat keine
 Liste; dort wird die Zuordnung auf dem Reiter ZUORDNEN von RECEIVER bearbeitet, der auf
@@ -11148,12 +11249,12 @@ einem Neustart (jede Änderung fordert ein Speichern der Einstellungen an, und j
 
 ![Ein Eintrag PROG PORT auf dem Carrier](img/de/outputs-rbmod-port.png)
 
-- Jeder Eintrag PROG PORT nennt seinen Pin, `PROGP01 AUF GPIO 0`. PIN
+- Der Eintrag eines Programmierports heißt `J1-1 PROG-PORT` bis `J1-4 PROG-PORT` und nennt seinen Pin, `J1-1 AUF GPIO 0`. PIN
   nimmt keinen Tipp und öffnet keine Pin-Auswahl.
 - FUNKTION nimmt keinen Tipp. Sie zeigt `PROGRAMMIERUNG` für FUNC NONE und
   `SERVO PWM` auf dem Port, den der Servotester treibt.
 - Mit einem IOmcu ab Protokoll 4.48 erscheinen SERVO-TESTER und PORT-PWM
-  wie auf dem Modul. SERVO-TESTER PORT n wählt den Port für den Tester
+  wie auf dem Modul. SERVO-TESTER ist `J2` oder der Port, `J1-1`; der Port gilt für den Tester
   und die Programmierung. Es ist dieselbe Auswahl wie die Zeile PORT
   der Programmierbildschirme
   ([Servo-Programmer: Der Port auf dem rbmod-Carrier](ServoProgrammer-de.md#der-port-auf-dem-rbmod-carrier)).
@@ -11166,10 +11267,10 @@ einem Neustart (jede Änderung fordert ein Speichern der Einstellungen an, und j
   nennt den Grund:
   `GESPERRT, SOLANGE ARMED ODER EIN TEST ODER SWEEP LÄUFT` oder
   `GESPERRT: SERVOPROGRAMMIERUNG BELEGT DEN PORT`.
-- PROGP01 (GPIO 0; bei V1 ist das PROGP02) teilt PWM-Slice 0 mit PWM04 (GPIO 1). Solange PWM04
-  einen PWM-Ausgang trägt, wird PROGP01 nicht angeboten, und die Zeile
-  lautet `PROGP01 TEILT PWM-SLICE 0 MIT PWM04 (GPIO 1)`. Die Bindungen von PWM01 bis PWM04 werden für einen Programmierport nicht
-  geändert. Ein PWM-Protokoll auf PWM04 setzt PROGP01 auf FUNC NONE zurück.
+- J1-1 (GPIO 0; bei V1 ist das J1-2) teilt PWM-Slice 0 mit J2-4 (GPIO 1). Solange J2-4
+  einen PWM-Ausgang trägt, wird J1-1 nicht angeboten, und die Zeile
+  lautet `J1-1 TEILT PWM-SLICE 0 MIT J2-4 (GPIO 1)`. Die Bindungen von J2-1 bis J2-4 werden für einen Programmierport nicht
+  geändert. Ein PWM-Protokoll auf J2-4 setzt J1-1 auf FUNC NONE zurück.
 - Die Ports nutzen die festen 5V von M7, geschaltet über GPIO 21.
   PORT-PWM EIN wird bei ausgeschaltetem PROG 5V angenommen. Das Feld
   PROG 5V liegt auf SUPPLY, nicht hier. Auf SERVO schalten ARM und
@@ -11187,12 +11288,12 @@ einem Neustart (jede Änderung fordert ein Speichern der Einstellungen an, und j
   ([Carrier: Der Strommonitor](Carrier-de.md#der-strommonitor)). CH3 misst
   alle vier Ports zusammen.
 
-### Zwei Boards: das Servomodul
+### Zwei Boards: das Servo Modul
 
-Solange das Servomodul in SETUP > WIRELESS > SERVO NODE eingeschaltet ist,
+Solange das Servo Modul in SETUP > WIRELESS > SERVO MODUL eingeschaltet ist,
 seine Verbindung steht und sein IOmcu antwortet, zeigt OUTPUTS einen
 Board-Umschalter: `BENCH-IOMCU` für den eigenen IOmcu des Panels und
-`SERVOMODUL` für den des Moduls, jeweils mit den darauf gebundenen Pins
+`SERVO MODUL` für den des Moduls, jeweils mit den darauf gebundenen Pins
 (`4 VON 26 PINS`, `3 VON 9 PINS`), die Bench zuerst. Der IOmcu antwortet,
 solange ein Snapshot über den Seitentunnel
 ([Nodes-servo: Der Seitentunnel des Panels](Nodes-servo-de.md#der-seitentunnel-des-panels))
@@ -11219,7 +11320,7 @@ wählt sein Board und schreibt nichts.
 
 ![Der Umschalter am Fuß der Spalte BELEGT](img/de/outputs-node-board.png)
 
-SERVOMODUL zeigt die Bindung des Moduls:
+SERVO MODUL zeigt die Bindung des Moduls:
 
 ![Das Raster des Moduls: S4 als SERVO PWM geschrieben](img/de/outputs-node.png)
 
@@ -11228,7 +11329,7 @@ SERVOMODUL zeigt die Bindung des Moduls:
   Umschalter und LETZTER SCHREIBVORGANG.
 - S1 bis S9 stehen in 3 Reihen zu 3 Zellen, je 225 x 156px, 8px Abstand,
   ab x 324. Eine Zelle zeigt das Kästchen, den Namen des Ausgangs in
-  20 x 36, seinen GPIO, die Port-Spannung wie auf KANÄLE von SERVO NODE
+  20 x 36, seinen GPIO, die Port-Spannung wie auf KANÄLE von SERVO MODUL
   (`EIN`, `PORT AUS`, `KEIN SCHALT`, `BEC`, `KRIT 4.0A` mit der kritischen Grenze des Ports, oder `--` ohne Frame
   des Moduls in 500ms) und was ihn hält: den Namen eines anderen
   Protokolls, oder rot `PROG-PORT n` für einen Ausgang, den ein
@@ -11264,13 +11365,13 @@ solange:
 
 | Bedingung | Zeile |
 | --- | --- |
-| das Modul ARMED ist oder seine ARM-Karte wartet | `SERVOMODUL ARMED: ERST SAFE, DANN ZUORDNEN` |
-| eine Programmier-Sitzung den Tunnel des Moduls hält | `EINE PROGRAMMIER-SITZUNG BELEGT DAS SERVOMODUL` |
+| das Modul ARMED ist oder seine ARM-Karte wartet | `SERVO MODUL ARMED: ERST SAFE, DANN ZUORDNEN` |
+| eine Programmier-Sitzung den Tunnel des Moduls hält | `EINE PROGRAMMIER-SITZUNG BELEGT DAS SERVO MODUL` |
 | ein LIMIT RUN oder RUDER AUTO den Kanal eines Modulports hält, von seinem Start bis zu seinem Ende | `EIN SERVO-LAUF BELEGT DEN KANAL DES MODULPORTS` |
 | ein Schreiben unterwegs ist | `WARTE: DER LETZTE SCHREIBVORGANG LÄUFT` |
 | ein anderes Protokoll den Ausgang hält | `S3: DSHOT300. WÄHLE DSHOT300 ZUM ABWÄHLEN` |
 | ein Programmierport den Ausgang hält und ein Protokoll gewählt ist | `S4: PROG-PORT 1. WÄHLE PROG-PORT ZUM ABWÄHLEN` |
-| die QUELLE des Ausgangs nicht BENCH ist, PASS-THROUGH also seinen Pin hält | `S5: QUELLE NICHT BENCH, IM SERVOMODUL BEI KANÄLE SETZEN` |
+| die QUELLE des Ausgangs nicht BENCH ist, PASS-THROUGH also seinen Pin hält | `S5: QUELLE NICHT BENCH, IM SERVO MODUL BEI KANÄLE SETZEN` |
 | `PROG-PORT` gewählt ist und jeder Programmierport einen Pin hat | `ALLE 4 PROG-PORTS HABEN EINEN PIN: EINEN ABWÄHLEN` |
 | der Task `rio` des Panels kein Schreiben nahm | `NICHT GESENDET: DAS PANEL NAHM KEINEN AUFTRAG` |
 | die gelesenen Seiten keine Bindung beschreiben | `KEINE GÜLTIGE ZUORDNUNG IN DEN PAGES` |
@@ -11294,9 +11395,9 @@ Antwort, und 1000ms, bis das Ergebnis den Bildschirm erreicht. Ein
 Schreiben, das in diesen Grenzen in beliebigem Tempo antwortet, wird davon
 nie abgebrochen.
 
-Nur ein Modul auf Board 4 (dem rsn9-Carrier) nimmt hier eine Bindung. Ein
+Nur ein Modul auf Board 4 (dem Servo Modul(9x)) nimmt hier eine Bindung. Ein
 Modul auf Board 3 zeigt seine Ausgänge grau und die Zeile
-`NUR MODULE MIT PLATINE 4: DIESES HAT PLATINE 3`:
+`NUR AM SERVO MODUL(9x): DIESES MODUL HAT PLATINE 3`:
 
 ![Ein Modul auf Board 3](img/de/outputs-node-b3.png)
 
@@ -11662,7 +11763,7 @@ Zelle nie ab; deren Rand wird zur Akzentfarbe.
 | die Frage | 10 x 20, umbrochen | `GPIO 7 AUS DSHOT600 ENTFERNEN UND SERVO PWM ZUWEISEN?` |
 | was der Halter behält, gedimmt | 10 x 20 | `DSHOT600 BEHÄLT 1 PIN.`, `SERVO PWM BEHÄLT 2 PINS.`, `SERVO PWM BEHÄLT KEINEN PIN.` |
 | die neue Rolle des Kanals, nur wenn sie wechselt | 10 x 20 | `CH4 WIRD ZUM SERVOKANAL: IN RUHE MITTE.`, `CH0 WIRD ZUM MOTORKANAL: IN RUHE AUS.` |
-| die Leitung, in Bernstein | 10 x 20 | `DIE LEITUNG AN PAD 10 BEKOMMT AB DEM NÄCHSTEN ARM SERVO PWM.`; der Carrier nennt seinen Ausgang, `PWM01`; eine Platine ohne Pad-Nummern den GPIO |
+| die Leitung, in Bernstein | 10 x 20 | `DIE LEITUNG AN PAD 10 BEKOMMT AB DEM NÄCHSTEN ARM SERVO PWM.`; der Carrier nennt seinen Ausgang, `J2-1`; eine Platine ohne Pad-Nummern den GPIO |
 | PIN VERSCHIEBEN, ABBRECHEN | 12 x 24 | 240 x 56px nebeneinander auf der Karte der Platine; volle Breite und übereinander, ABBRECHEN unten, auf der Karte des Rasters |
 
 Der Text endet 6px über den Tasten. Wo 10 x 20 darüber hinausläuft, gehen
@@ -11732,7 +11833,7 @@ Zählung, warum, bis zur nächsten Wahl oder zum nächsten Tippen:
 | `SERVO PWM BELEGT 8 PINS`, `ALLE 8 SLOTS BELEGT` | das gewählte Protokoll nimmt keinen Pin mehr |
 | `GPIO 16: GLEICHER PWM-KANAL WIE GPIO 0` | SERVO PWM oder MOTOR PWM auf einem Pin, dessen Compare-Register ein PWM-Pin nutzt |
 | `GPIO 28: TEILT PWM-SLICE MIT PROG-PORT GPIO 13` | SERVO PWM oder MOTOR PWM auf dem PWM-Slice eines Programmierports |
-| `PWM01 GPIO 5: GLEICHER PWM-SLICE WIE PWM02 GPIO 4` | die Regel für Slice 2 des Carriers |
+| `J2-1 GPIO 5: GLEICHER PWM-SLICE WIE J2-2 GPIO 4` | die Regel für Slice 2 des Carriers |
 
 Ein Eintrag PROG-PORT fragt auf dem Pin eines Protokolls nichts; seine
 Taste bleibt grau mit ihrem Tag.
@@ -11813,8 +11914,8 @@ Positionen 4 bis 1 von links nach rechts.
 
 | Teil | Enthält | Jede Karte |
 | --- | --- | --- |
-| J2, `SERVOAUSGÄNGE` | Positionen 4 bis 1: PWM04, PWM03, PWM02, PWM01 | die Position, die Rolle, ihr GPIO und das auf dem Ausgang gebundene Protokoll, `AUS` für keines, `NICHT AUSGELESEN`, bis die Bindung dieses Boards gelesen ist; unter den Positionen 4 und 3 nennt eine rote Klammer VCC_SERVOPORT_A, unter 2 und 1 VCC_SERVOPORT_B |
-| J1, `PROGRAMMIERPORTS` | Positionen 4 bis 1: PROGP04, PROGP03, PROGP02, PROGP01 | dasselbe, `PROGRAMMIERUNG`; eine Klammer unter allen vier nennt VCC_PROGPORT |
+| J2, `SERVOAUSGÄNGE` | Positionen 4 bis 1: J2-4, J2-3, J2-2, J2-1 | die Position, die Rolle, ihr GPIO und das auf dem Ausgang gebundene Protokoll, `AUS` für keines, `NICHT AUSGELESEN`, bis die Bindung dieses Boards gelesen ist; unter den Positionen 4 und 3 nennt eine rote Klammer VCC_SERVOPORT_A, unter 2 und 1 VCC_SERVOPORT_B |
+| J1, `PROGRAMMIERPORTS` | Positionen 4 bis 1: J1-4, J1-3, J1-2, J1-1 | dasselbe, `PROGRAMMIERUNG`; eine Klammer unter allen vier nennt VCC_PROGPORT |
 | `WEITERE STECKER` | J3 HEARTBEAT, J5 SENSOR I2C, J4 I2C 2 (`NICHT ANGESTEUERT`), J6 PD MINI, J9 TAP, PROG 5V EN an keinem Stecker, in zwei Reihen zu drei | der Name, was er trägt, sein GPIO |
 | Die untere Wand | die untere Wand des Gehäuses von 4mm bis 23mm hinter dem Glas mit 5,6px/mm: XT60, `USB-C EINGANG`, J2 und J1 mit ihren Positionsnummern und den Reihen S, + und - der Pins; links ihrer Mitte `UNTERE WAND, VON VORN GESEHEN` und `OBERER RAND = DISPLAYSEITE` | |
 

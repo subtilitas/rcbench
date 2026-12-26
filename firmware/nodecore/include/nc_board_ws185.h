@@ -77,6 +77,16 @@
 #define NC_IMU_ADDR     0x6Bu /**< QMI8658, SA0 on GND */
 #define NC_RTC_ADDR     0x51u /**< PCF85063 */
 /** @} */
+/** @brief The touch bus runs on the chip's own pull-ups. */
+#define NC_TP_PULLUP 1
+/** @brief The CST816's auto sleep is switched off: a poll finds it awake. */
+#define NC_TP_NO_SLEEP 1
+/** @brief The CST816's points are taken as the display's, unturned; that
+ *         they match the glass is not measured. @{ */
+#define NC_TP_W 360  /**< the glass's width as it counts */
+#define NC_TP_H 360  /**< its height */
+#define NC_TP_ROTATION TOUCH_ROTATION_0  /**< the turn */
+/** @} */
 
 /** @brief The QMI8658's axes as the node frame's (node_ang.c): node axis
  *         k is chip axis |v|, negated for v < 0 (1 X, 2 Y, 3 Z).  The

@@ -82,6 +82,8 @@ Enabling a fitted part reveals three settings for each of its three channels. A 
 | 0x40 CH1 shunt | OFF, 5.0 to 1000.0mΩ, 0.1mΩ steps | 100.0 | OFF: the channel is not read; 100mΩ reads to 1.64A |
 | 0x40 CH1 limit | OFF, 10 to 32767mA, 10mA steps on the arrows | OFF | the band says when a 50ms window's highest current passes it, and the bench switches to SAFE with the supply output off |
 
+On the rbmod carrier PORT n is J1-n. OUT n is the n-th output bound on [OUTPUTS](outputs.md), not J2-n.
+
 - `+` changes a shunt from OFF to 5.0mΩ; `-` at 5.0mΩ returns to OFF.
 - Tap the shunt value to open its keypad. To change the 100.0mΩ default to 44.4mΩ, enter `4`, `4`, `.`, `4`, then OK; using `-` would require 556 steps. 0 means OFF. Values from 0.1 to 4.9 are refused, leaving the keypad open with `0 or 5.0 to 1000.0mΩ` until the next key.
 - The [SERVO](servo.md#the-servo-rail-s-meter) screen and test use the channel sampled every millisecond. This is the lowest channel with an enabled shunt on a fitted part that watches the tester's target: an output for OUTPUTS, or PORT n for programming port n.
@@ -96,14 +98,14 @@ On the [rbmod carrier](https://github.com/subtilitas/rcbench/wiki/Carrier), Sens
 | Row | Reads | Shunt between |
 |---|---|---|
 | 0x40 fitted | ON | |
-| 0x40 CH1 watches | SERVO RAIL B | the PD mini and servo rail B: PWM01, PWM02 |
-| 0x40 CH2 watches | SERVO RAIL A | the PD mini and servo rail A: PWM03, PWM04 |
+| 0x40 CH1 watches | SERVO RAIL B | the PD mini and servo rail B: J2-1, J2-2 |
+| 0x40 CH2 watches | SERVO RAIL A | the PD mini and servo rail A: J2-3, J2-4 |
 | 0x40 CH3 watches | PROG PORTS 5V | the 5V of GPIO 21 and the programming ports |
 
 - The shunts and the limits stay settings, with the ranges above.
 - 0x41 to 0x43 are free for parts on the sensor bus's connector J5.
 - CH1 and CH2 draw J2 beside their names, positions 4 to 1, the rail's two framed and underlined in red. Sensor SDA and SCL draw J5, pins 1 to 4 3V3, SCL, SDA and GND, their own pin framed.
-- The channel read every millisecond is the rail of the lowest GPIO the servo tester drives as SERVO PWM: CH2 for PWM03 (GPIO 2) or PWM04 (GPIO 1), CH1 for PWM02 (GPIO 4) or PWM01 (GPIO 5). With a programming port as the target it is CH3.
+- The channel read every millisecond is the rail of the lowest GPIO the servo tester drives as SERVO PWM: CH2 for J2-3 (GPIO 2) or J2-4 (GPIO 1), CH1 for J2-2 (GPIO 4) or J2-1 (GPIO 5). With a programming port as the target it is CH3.
 - SERVO names the meter by its rail, `INA RAIL A`; a limit line reads `INA3221 0x40 CH2 (SERVO RAIL A) over its 0.80A limit.`.
 
 ## Limits

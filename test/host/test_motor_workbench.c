@@ -444,7 +444,7 @@ TEST_CASE(the_footer_holds_the_name_arm_and_settings)
     char line[40];
     bool warn = true;
     (void)motor_throttle_target(line, sizeof(line), 4u, 3u, true, 31u);
-    CHECK_STR_EQ(line, "DSHOT300 GPIO 0 GPIO 1");
+    CHECK_STR_EQ(line, "GPIO 0 GPIO 1 DSHOT300");
     motor_screen_set_throttle_pins(0u, true);
     warn = motor_throttle_target(line, sizeof(line), 4u, 0u, true, 31u);
     CHECK(warn);
@@ -1013,66 +1013,66 @@ TEST_CASE(the_target_names_the_dshot_ports_the_throttle_drives)
     view_ports(d300, none, 0u);
     CHECK_EQ(motor_dshot_ports(), 2u);
     CHECK(!motor_throttle_target(line, sizeof(line), 0u, 0u, true, 29u));
-    CHECK_STR_EQ(line, "DSHOT300 PROG PORT 2 GPIO 14");
+    CHECK_STR_EQ(line, "GPIO 14 PROG PORT 2 DSHOT300");
     CHECK(!motor_throttle_target(line, sizeof(line), 0u, 0u, true, 28u));
-    CHECK_STR_EQ(line, "DSHOT300 PROG PORT 2 GPIO 14");
+    CHECK_STR_EQ(line, "GPIO 14 PROG PORT 2 DSHOT300");
     /* Shorter: PORT n and its pin, as in the CONTROL card's 25 cells. */
     CHECK(!motor_throttle_target(line, sizeof(line), 0u, 0u, true, 27u));
-    CHECK_STR_EQ(line, "DSHOT300 PORT 2 GPIO 14");
+    CHECK_STR_EQ(line, "GPIO 14 PORT 2 DSHOT300");
     CHECK(!motor_throttle_target(line, sizeof(line), 0u, 0u, true, 25u));
-    CHECK_STR_EQ(line, "DSHOT300 PORT 2 GPIO 14");
+    CHECK_STR_EQ(line, "GPIO 14 PORT 2 DSHOT300");
     CHECK(!motor_throttle_target(line, sizeof(line), 0u, 0u, true, 23u));
-    CHECK_STR_EQ(line, "DSHOT300 PORT 2 GPIO 14");
+    CHECK_STR_EQ(line, "GPIO 14 PORT 2 DSHOT300");
     CHECK(!motor_throttle_target(line, sizeof(line), 0u, 0u, true, 22u));
-    CHECK_STR_EQ(line, "DSHOT300 PORT 2");
+    CHECK_STR_EQ(line, "PORT 2 DSHOT300");
     CHECK(!motor_throttle_target(line, sizeof(line), 0u, 0u, true, 18u));
-    CHECK_STR_EQ(line, "DSHOT300 PORT 2");
+    CHECK_STR_EQ(line, "PORT 2 DSHOT300");
     /* Slots of the same rate first, then the port. */
     CHECK(!motor_throttle_target(line, sizeof(line), PROTO_DSHOT300, 1u,
                                  true, 18u));
-    CHECK_STR_EQ(line, "DSHOT300 GPIO 0 +1");
+    CHECK_STR_EQ(line, "GPIO 0 +1 DSHOT300");
     CHECK(!motor_throttle_target(line, sizeof(line), PROTO_DSHOT300, 1u,
                                  true, 26u));
-    CHECK_STR_EQ(line, "DSHOT300 GPIO 0 PORT 2");
+    CHECK_STR_EQ(line, "GPIO 0 PORT 2 DSHOT300");
     /* In the CONTROL card's 25 cells both are named. */
     CHECK(!motor_throttle_target(line, sizeof(line), PROTO_DSHOT300, 1u,
                                  true, 25u));
-    CHECK_STR_EQ(line, "DSHOT300 GPIO 0 PORT 2");
+    CHECK_STR_EQ(line, "GPIO 0 PORT 2 DSHOT300");
     /* Another rate: MIXED. */
     CHECK(!motor_throttle_target(line, sizeof(line), PROTO_DSHOT600, 1u,
                                  true, 25u));
-    CHECK_STR_EQ(line, "MIXED GPIO 0 PORT 2");
+    CHECK_STR_EQ(line, "GPIO 0 PORT 2 MIXED");
     CHECK(!motor_throttle_target(line, sizeof(line), PROTO_DSHOT600, 1u,
                                  true, 18u));
-    CHECK_STR_EQ(line, "MIXED GPIO 0 +1");
+    CHECK_STR_EQ(line, "GPIO 0 +1 MIXED");
     /* Slot pins at a rate no protocol has, beside a port: MIXED too. */
     CHECK(!motor_throttle_target(line, sizeof(line), 0u, 1u, true, 25u));
-    CHECK_STR_EQ(line, "MIXED GPIO 0 PORT 2");
+    CHECK_STR_EQ(line, "GPIO 0 PORT 2 MIXED");
     view_ports(d300, d600, 0u);
     CHECK_EQ(motor_dshot_ports(), 6u);
     CHECK(!motor_throttle_target(line, sizeof(line), 0u, 0u, true, 18u));
-    CHECK_STR_EQ(line, "MIXED PORT 2 +1");
+    CHECK_STR_EQ(line, "PORT 2 +1 MIXED");
     CHECK(!motor_throttle_target(line, sizeof(line), 0u, 0u, true, 19u));
-    CHECK_STR_EQ(line, "MIXED PORT 2 PORT 3");
+    CHECK_STR_EQ(line, "PORT 2 PORT 3 MIXED");
     ui_text_set_language(UI_LANG_DE);
     CHECK(!motor_throttle_target(line, sizeof(line), 0u, 0u, true, 18u));
-    CHECK_STR_EQ(line, "GEMISCHT PORT 2 +1");
+    CHECK_STR_EQ(line, "PORT 2 +1 GEMISCHT");
     view_ports(d300, none, 0u);
     CHECK(!motor_throttle_target(line, sizeof(line), 0u, 0u, true, 28u));
-    CHECK_STR_EQ(line, "DSHOT300 PROG-PORT 2 GPIO 14");
+    CHECK_STR_EQ(line, "GPIO 14 PROG-PORT 2 DSHOT300");
     CHECK(!motor_throttle_target(line, sizeof(line), 0u, 0u, true, 25u));
-    CHECK_STR_EQ(line, "DSHOT300 PORT 2 GPIO 14");
+    CHECK_STR_EQ(line, "GPIO 14 PORT 2 DSHOT300");
     ui_text_set_language(UI_LANG_EN);
     /* Eight slot pins and two ports in 18 cells: the count holds both. */
     view_ports(d300, d300, 0u);
     CHECK(!motor_throttle_target(line, sizeof(line), PROTO_DSHOT300, 0xFFu,
                                  true, 18u));
-    CHECK_STR_EQ(line, "DSHOT300 GPIO 0 +9");
+    CHECK_STR_EQ(line, "GPIO 0 +9 DSHOT300");
     /* A refused port drives nothing and is not named. */
     view_ports(d300, d600, 0x4u);
     CHECK_EQ(motor_dshot_ports(), 2u);
     CHECK(!motor_throttle_target(line, sizeof(line), 0u, 0u, true, 18u));
-    CHECK_STR_EQ(line, "DSHOT300 PORT 2");
+    CHECK_STR_EQ(line, "PORT 2 DSHOT300");
     view_ports(none, d600, 0x4u);
     CHECK(motor_throttle_target(line, sizeof(line), 0u, 0u, true, 18u));
     /* The binding not read still says so. */

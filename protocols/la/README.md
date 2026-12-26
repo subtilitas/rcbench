@@ -55,7 +55,7 @@ The module has two parts.
   pin to the highest, at most 8. A span that holds a CAN SPI, sensor bus or
   busy pin is refused, also when that pin is not selected. Unselected pins
   inside the span are recorded, such as the heartbeat on GPIO 3.
-- The remote servo node has no LA program. It reads the pass-through
+- The servo node has no LA program. It reads the pass-through
   capture's ring: GPIO 16 to 33, state bit k for GPIO 16 + k, edge mode
   only.
 - Raw rates are 150MHz / n for whole n from 6 to 65,535: 25MHz down to
@@ -72,11 +72,11 @@ The module has two parts.
   | Raw, span 1 to 4 pins | 4 bits a sample | 835,584 samples | 786,432 samples |
   | Raw, span 5 to 8 pins | 1B a sample | 417,792 samples | 393,216 samples |
 
-  The remote servo node's table: 4,096 events of 8B (32KiB). No image runs
-  the LA on the remote servo node.
+  The servo node's table: 4,096 events of 8B (32KiB). No image runs
+  the LA on the servo node.
 - The pre-trigger share is 0 to 90%. It applies to a capture that runs as
   a ring until the CPU sees the trigger: the UART trigger, and every
-  trigger on the remote servo node. A trigger the PIO program waits for
+  trigger on the servo node. A trigger the PIO program waits for
   starts the record, and nothing is kept before it.
 - The UART trigger: edge mode, 300 baud up to a bit of 4 stamp ticks
   (250,000 baud at 1us stamps), 1 to 8 bytes. A framing error clears the
@@ -183,7 +183,7 @@ void     la_con_pass(la_con_t *c);
 
 `la_run_read()` gives the finished capture as one byte stream, oldest
 event first: edge mode, the stamps (32 bits little-endian each), then the
-states (8 bits each, 32 bits little-endian on the remote servo node); raw
+states (8 bits each, 32 bits little-endian on the servo node); raw
 mode, the samples packed as `la_fmt.h` gives them. `la_status_t` holds its
 length in bytes and its CRC-32 (IEEE 802.3).
 
@@ -229,7 +229,7 @@ against a model of the pins, the bank and the engine: every refusal of
 `la arm` with every pad left as it was, a taken pin returned as found, a
 held pin watched and never written, an ARM request in each state, a pin
 found driving, the edge copy and its lap, the first-edge and UART
-triggers, raw samples, the timeout, STOP and the failsafe, the remote
+triggers, raw samples, the timeout, STOP and the failsafe, the
 servo node's running ring, `la pins` and `la dump` at the console's pace,
 and the CRC-32. The driver `rp2350/la_cap.c` compiles in the logic
 analyser image `rcbench-iomcu-la` only.

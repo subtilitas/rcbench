@@ -1,6 +1,6 @@
 /**
  * @file
- * @brief The rsn9 carrier's bring-up words in the IOMCU_CONSOLE build of
+ * @brief The servo node(9x)'s bring-up words in the IOMCU_CONSOLE build of
  *        IOMCU_BOARD=rsn9 (docs/BenchConsole.md, "The rsn9 carrier's
  *        bring-up"):
  *

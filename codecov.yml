@@ -36,8 +36,15 @@ comment:
 ignore:
   # Generated glyph tables: thousands of lines of data with no branches.
   - "shared/gfx/gfx_font*.c"
-  # Firmware is not built by the host suite and cannot be covered by it.
-  - "firmware/**"
+  # Firmware the host suite does not build.  It builds the tested files of
+  # the nodes (firmware/node, firmware/nodecore) and firmware/rpbb/core; the
+  # others there are not in its report.
+  - "firmware/c6/**"
+  - "firmware/dial/**"
+  - "firmware/devota/**"
+  - "firmware/iomcu/**"
+  - "firmware/panel/**"
+  - "firmware/rpbb/src/**"
   # A protocol module's pin driver is firmware too.
   - "protocols/*/rp2350/**"
   - "test/**"

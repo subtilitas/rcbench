@@ -15,7 +15,9 @@
 
 #include "link_pages.h"
 #include "plane_batch_int.h"
+#include "port_name.h"
 #include "prog_choice.h"
+#include "ui_board.h"
 
 /** @brief A reason's words. */
 typedef struct {
@@ -172,8 +174,8 @@ const char *pb_why_check_at(uint16_t code, unsigned port, bool node, char *buf,
 {
     /* A servo in another slot of J1 has the 5V of all of them, no pulse. */
     char name[12];
-    if (node || port > LINK_PG_PORTS_MAX
-        || !prog_choice_name((uint8_t)port, name, sizeof(name))) {
+    if (node || !port_name_place(ui_board(), prog_choice_gpio(port), name,
+                                 sizeof(name))) {
         return pb_why_check(code);
     }
     switch (code) {

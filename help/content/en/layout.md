@@ -12,14 +12,14 @@ LAYOUT shows the connectors and soldered pins of the [rbmod carrier](https://git
 
 ## J1 and J2
 
-The screen shows the bottom wall of the case as you see it from the front, display towards you: J2, then J1, positions 4 to 1 left to right. On a V2 carrier each position has signal on top (the display side), + in the middle and GND at the bottom. On a V1 GND is on top and signal at the bottom. Each name carries its position: PWM0n is J2 position n, PROGP0n is J1 position n. A card shows the position, the role, the GPIO (general-purpose input/output) and what it carries; a red bracket under the cards names the net on +.
+The screen shows the bottom wall of the case as you see it from the front, display towards you: J2, then J1, positions 4 to 1 left to right. On a V2 carrier each position has signal on top (the display side), + in the middle and GND at the bottom. On a V1 GND is on top and signal at the bottom. Each name carries its position: J2-1 is J2 position 1, J1-1 is J1 position 1. A card shows the position, its name, the GPIO (general-purpose input/output) and what it carries; a red bracket under the cards names the net on +.
 
 | Position | J1, programming ports | J2, servo outputs |
 |---|---|---|
-| 1 | PROGP01, GPIO 0 (V1: GPIO 15), VCC_PROGPORT | PWM01, GPIO 5, VCC_SERVOPORT_B |
-| 2 | PROGP02, GPIO 13 (V1: GPIO 0), VCC_PROGPORT | PWM02, GPIO 4, VCC_SERVOPORT_B |
-| 3 | PROGP03, GPIO 14 (V1: GPIO 13), VCC_PROGPORT | PWM03, GPIO 2, VCC_SERVOPORT_A |
-| 4 | PROGP04, GPIO 15 (V1: GPIO 14), VCC_PROGPORT | PWM04, GPIO 1, VCC_SERVOPORT_A |
+| 1 | J1-1, GPIO 0 (V1: GPIO 15), VCC_PROGPORT | J2-1, GPIO 5, VCC_SERVOPORT_B |
+| 2 | J1-2, GPIO 13 (V1: GPIO 0), VCC_PROGPORT | J2-2, GPIO 4, VCC_SERVOPORT_B |
+| 3 | J1-3, GPIO 14 (V1: GPIO 13), VCC_PROGPORT | J2-3, GPIO 2, VCC_SERVOPORT_A |
+| 4 | J1-4, GPIO 15 (V1: GPIO 14), VCC_PROGPORT | J2-4, GPIO 1, VCC_SERVOPORT_A |
 
 Each J1 card reads `PROGRAMMING`: these ports serve the KST and Hitec programmers. Each J2 card shows its output's assigned protocol, `OFF` if none is assigned, or `NOT READ` until the board's assignment has been read. Changes made on OUTPUTS appear here on the next frame.
 
@@ -33,13 +33,13 @@ Under the cards the bottom wall is drawn to scale, 4mm to 23mm behind the glass:
 
 ## V1 or V2
 
-CARRIER says which version of the board this is: V1 is rev 1, V2 is rev 2. The IOmcu keeps it, and V2 stands until you choose V1. PROG PORT n is J1 position n on either, in every place that names a port. If a servo on J1 has power and gets no pulse, check this choice first.
+CARRIER says which version of the board this is: V1 is rev 1, V2 is rev 2. The IOmcu keeps it, and V2 stands until you choose V1. `J1-1 PROG PORT` is J1 position 1 on either, in every place that names a port. Until the IOmcu has told its version, a port of J1 is named by its GPIO instead, `GPIO 15 PROG PORT 4`. If a servo on J1 has power and gets no pulse, check this choice first.
 
 1. Put the bench to SAFE and switch the PD mini and PROG 5V off.
 2. Tap V1 or V2. The line beside it reads `WRITING TO THE IOMCU` until the IOmcu has read it back.
-3. Choose the PROG PORT of your servo's position again.
+3. Choose the port of your servo's position again.
 
-Step 3 is needed because the wires do not move with the choice: a port chosen before keeps its GPIO and shows its new number. From V2 to V1, PROG PORT 1, 2, 3, 4 become 2, 3, 4, 1. The watches on SENSORS and the port of RECEIVER follow in the same way; the ports of a plane keep their numbers.
+Step 3 is needed because the wires do not move with the choice: a port chosen before keeps its GPIO and shows its new position. From V2 to V1, J1-1, 2, 3, 4 become J1-2, 3, 4, 1. The watches on SENSORS and the port of RECEIVER follow in the same way; the ports of a plane keep their numbers.
 
 While the choice is grey, a tap says why: the bench is not SAFE or a supply is on, the IOmcu is older than protocol 4.61, or it does not answer. A version drawn dimmed has not been read from the IOmcu; the line beside it says why. `NOT CHANGED` names what the IOmcu found in the way. If the port numbers follow a version you did not choose, a notice says so: look here whether it is your board's. A reset of the settings leaves the version.
 
@@ -49,5 +49,5 @@ With V1 chosen the line reads `V1 NEEDS THREE MANUAL CHANGES. THE HELP PAGE LIST
 
 ## Related pages
 
-- [Outputs](outputs.md): the protocols on PWM01 to PWM04.
+- [Outputs](outputs.md): the protocols on J2-1 to J2-4.
 - [Setup](setup.md)

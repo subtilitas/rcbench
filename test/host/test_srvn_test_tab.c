@@ -27,12 +27,14 @@ TEST_CASE(the_tab_starts_after_its_hold_and_stop_test_acts_on_the_press)
     hold_part(SRVN_P_T_RUN, 0, 0u);
     CHECK(srvn_screen_test_busy());
     srvn_req_t r;
-    bool bench = false;
+    bool bench = false, by_hold = false;
     while (srvn_screen_take(&r)) {
+        by_hold = by_hold || (r.kind == SRVN_REQ_SETMV && r.b != 0u);
         bench = bench || (r.kind == SRVN_REQ_SOURCE && r.on == RCNODE_SSRC_BENCH
                           && r.a == 0x01FFu);
     }
     CHECK(bench);
+    CHECK(by_hold);         /* the first step's set point is START's hold's */
     /* STOP TEST as a third contact while two others are down. */
     int x = 0, y = 0;
     center(SRVN_P_T_CHANS, 0, &x, &y);

@@ -35,7 +35,7 @@ firmware/iomcu: protocols/dshot protocols/escwire protocols/hitec
 firmware/node: firmware/devota firmware/nodecore protocols/bleota
     protocols/dialknob protocols/rcnode shared/bench shared/dial shared/gfx
     shared/ledstrip shared/link shared/mstime shared/ncore shared/outputs
-    shared/safety shared/sense shared/text shared/theme shared/touch
+    shared/safety shared/sense shared/text shared/theme
     shared/vibe
 firmware/dial: firmware/devota firmware/nodecore protocols/bleota
     protocols/dialknob shared/dial shared/gfx

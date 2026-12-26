@@ -30,7 +30,7 @@ its board number in the identity page.
 | Waveshare RP2350-CAN module, wired by hand | 1 | in use; a bought module | [Bench configurator](https://subtilitas.github.io/rcbench/) |
 | rbmod carrier for that module | 2 | in use, rev 1 and rev 2 | [The rbmod carrier](../docs/Carrier.md) |
 | Waveshare Core2350B of the servo node | 3 | a bought module | [The servo node in the bench's screens](../docs/RemoteServo.md) |
-| rsn9 carrier of the servo node | 4 | a project board with an RP2354B | [Link: The rsn9 carrier](../docs/Link.md#the-rsn9-carrier) |
+| Servo node(9x) | 4 | a project board with an RP2354B | [Link: The servo node(9x)](../docs/Link.md#the-servo-node9x) |
 | IO board | none | planned: specification and part selection, no schematic | [IO board](docs/IOBoard.md) |
 
 The wireless nodes run on bought boards: [Nodes](../README.md#nodes). The

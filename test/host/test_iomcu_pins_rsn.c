@@ -1,5 +1,5 @@
 /*
- * The pins the IOmcu image for the remote servo node (board 3) reserves at boot
+ * The pins the IOmcu image for the servo node (board 3) reserves at boot
  * (iomcu_pins.h) against that board's catalogue: iomcu_pins_check.h.
  *
  * SPDX-License-Identifier: MIT

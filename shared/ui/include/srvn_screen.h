@@ -148,6 +148,13 @@ typedef enum {
  */
 const ui_screen_t *srvn_screen(void);
 
+/**
+ * @brief The screen's name in the language showing: the title, the hub's
+ *        tile and the tile's name for the Dial.
+ * @return SERVO NODE, German SERVO MODUL.
+ */
+const char *srvn_screen_name(void);
+
 /** @brief Draw the screen whole on its next frames. */
 void srvn_screen_invalidate(void);
 

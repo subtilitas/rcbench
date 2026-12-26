@@ -179,7 +179,7 @@ Schalte den AS5600 an der Hornwelle unter [Sensoren](setup-sensors.md) ein oder 
 ![Die Taste PORT mit PROG-PORT](view:servo-target)
 ![Die Liste von PORT](view:servo-port)
 
-Die Taste PORT über der Ausgangskarte nennt die angesteuerten Ausgänge als `Protokoll Pins`; die Portzeile der Fußleiste wiederholt sie. Tippe darauf für die Liste OUTPUTS (als SERVO PWM zugeordnete Pins) und PROG-PORT 1 bis PROG-PORT 4. Eine Wahl setzt SERVO-TESTER wie der Eintrag PROG-PORT unter [Ausgänge](outputs.md#der-eintrag-prog-port) und wird gespeichert. Auf dem rbmod-Carrier nennt ein abgelehnter Port den Grund und nimmt keine Wahl an. Ohne Carrier und ohne als SERVO PWM gebundenen Pin lautet der erste Eintrag `OUTPUTS: KEIN PIN, OUTPUTS ÖFFNEN`: eine Wahl setzt OUTPUTS und öffnet [Ausgänge](outputs.md) auf dem Protokoll SERVO PWM, um einen zu binden. Das Home-Feld dort führt zum SERVO-Bildschirm zurück.
+Die Taste PORT über der Ausgangskarte nennt den angesteuerten Port, seinen Platz zuerst: am rbmod-Carrier Stecker und Position, an einem Modul den GPIO. Die Portzeile der Fußleiste wiederholt ihn. Tippe darauf für die Liste der Servoausgänge (als SERVO PWM zugeordnete Pins) und der 4 Programmierports. Eine Wahl setzt SERVO-TESTER wie der Eintrag PROG-PORT unter [Ausgänge](outputs.md#der-eintrag-prog-port) und wird gespeichert. Auf dem rbmod-Carrier nennt ein abgelehnter Port den Grund und nimmt keine Wahl an. Ohne Carrier und ohne als SERVO PWM gebundenen Pin lautet der erste Eintrag `OUTPUTS: KEIN PIN, OUTPUTS ÖFFNEN`: eine Wahl setzt OUTPUTS und öffnet [Ausgänge](outputs.md) auf dem Protokoll SERVO PWM, um einen zu binden. Das Home-Feld dort führt zum SERVO-Bildschirm zurück.
 
 Bei ARMED oder angefordertem ARM, während Sweep, automatischem Test oder Endlagenlauf und bei belegtem Programmierport ist die Taste grau und gesperrt; ein Tippen nennt die Sperre im Alarmband. Sie bleibt neben Listen, Seiten und Servoprogrammierung sichtbar.
 
@@ -187,9 +187,11 @@ Bei ARMED oder angefordertem ARM, während Sweep, automatischem Test oder Endlag
 
 | Zeile | Bedeutung |
 |---|---|
-| `SERVO PWM GPIO 4`, `SERVO PWM GPIO 2 GPIO 4` | Als SERVO PWM zugeordnete GPIOs (General-Purpose Inputs/Outputs). Weitere Pins werden als Anzahl wie `+2` angezeigt. |
-| `PROG-PORT 1 GPIO 13` | Programmierport 1 und sein Pin, in der Warnfarbe. |
-| `PORT 1 GPIO 13 PWM AUS` | Port ist das Ziel, gibt aber keinen Puls aus. |
+| `GPIO 4 SERVO PWM`, `GPIO 2 GPIO 4 SERVO PWM` | Als SERVO PWM zugeordnete GPIOs (General-Purpose Inputs/Outputs). Weitere Pins werden als Anzahl wie `+2` angezeigt. |
+| `J2-1,2,4 SERVO PWM` | Dasselbe am rbmod-Carrier: J2 Positionen 1, 2 und 4. |
+| `J1-1 PROG-PORT`, `J1-1 PROG-PORT PWM AUS` | J1 Position 1 des rbmod-Carriers, mit Puls und ohne. |
+| `GPIO 13 PROG-PORT 1` | Programmierport 1 und sein Pin, in der Warnfarbe. |
+| `GPIO 13 PORT 1 PWM AUS` | Port ist das Ziel, gibt aber keinen Puls aus. |
 | `KEIN SERVO-PWM-PIN` | Kein Pin ist als SERVO PWM zugeordnet. |
 | `PINS NICHT AUSGELESEN` | Zuordnung noch nicht ausgelesen. |
 | `UNBEKANNT` | Programmierport-Page des IOmcu noch nicht ausgelesen. |

@@ -19,6 +19,7 @@
 #include "log_viewer_screen.h"
 #include "off_press.h"
 #include "prog_node.h"
+#include "servo_run.h"
 #include "settings.h"
 #include "ui_footer.h"
 /* ui_text.h before ui_theme.h: ui_text.def ends by undefining UI_TEXT. */
@@ -397,17 +398,13 @@ static void drop_kind(srvn_req_kind_t kind)
     sn.qn = n;
 }
 
-/**
- * @brief Queue a request for the panel.  An OFF is kept apart as a flag or
- *        a mask, so it always fits and goes before every other request,
- *        and it drops the queued ONs it undoes; a set point replaces a queued one; a port ON of several ports
- *        keeps the ports the OFF leaves.  Another request that finds the
- *        queue full is dropped.
- * @param kind srvn_req_kind_t.  @param on Its on.  @param a Its a.
- */
-static void ask(srvn_req_kind_t kind, uint8_t on, uint16_t a)
+/* An OFF is kept apart as a flag or a mask, so it always fits and goes before
+ * every other request, and it drops the queued ONs it undoes; a set point
+ * replaces a queued one; a port ON of several ports keeps the ports the OFF
+ * leaves.  Another request that finds the queue full is dropped. */
+void sn_ask(srvn_req_kind_t kind, uint8_t on, uint16_t a, uint16_t b)
 {
-    const srvn_req_t r = { (uint8_t)kind, on, a, 0u };
+    const srvn_req_t r = { (uint8_t)kind, on, a, b };
     if (!srvn_req_is_off(&r)) {
         if (kind == SRVN_REQ_ARM || kind == SRVN_REQ_ARM_RUN) {
             sn.arm_asked = true;
@@ -449,13 +446,11 @@ static void ask(srvn_req_kind_t kind, uint8_t on, uint16_t a)
     }
 }
 
-void sn_ask(srvn_req_kind_t kind, uint8_t on, uint16_t a, uint16_t b)
+/** @brief sn_ask() by no hold.  @param kind srvn_req_kind_t.
+ *  @param on Its on.  @param a Its a. */
+static void ask(srvn_req_kind_t kind, uint8_t on, uint16_t a)
 {
-    if (kind != SRVN_REQ_STALL) {
-        ask(kind, on, a);
-    } else if (sn.qn < SN_QUEUE) {
-        sn.q[sn.qn++] = (srvn_req_t){ (uint8_t)kind, on, a, b };
-    }
+    sn_ask(kind, on, a, 0u);
 }
 
 void srvn_screen_port_off(unsigned k)
@@ -585,6 +580,13 @@ static void act_off(srvn_part_t p, int k)
     }
 }
 
+/** @brief An ON or a set point by its completed 2s hold, with the hold's
+ *         number.  @param kind RAIL, PORT or SETMV.  @param a Its a. */
+static void ask_held(srvn_req_kind_t kind, uint16_t a)
+{
+    sn_ask(kind, 1u, a, servo_run_node_number());
+}
+
 /**
  * @brief A hold that fired.
  * @param p The part.  @param k Its index.
@@ -593,20 +595,20 @@ static void act_hold(srvn_part_t p, int k)
 {
     switch (p) {
     case SRVN_P_RAIL:
-        ask(SRVN_REQ_RAIL, 1u, 0u);
+        ask_held(SRVN_REQ_RAIL, 0u);
         break;
     case SRVN_P_ARM:
         ask(SRVN_REQ_ARM, 0u, 0u);
         break;
     case SRVN_P_PORT:
     case SRVN_P_CH_PORT:
-        ask(SRVN_REQ_PORT, 1u, (uint16_t)(1u << port_of(p, k)));
+        ask_held(SRVN_REQ_PORT, (uint16_t)(1u << port_of(p, k)));
         break;
     case SRVN_P_ACTIVE_ON:
-        ask(SRVN_REQ_PORT, 1u, srvn_active_off(&sn.view));
+        ask_held(SRVN_REQ_PORT, srvn_active_off(&sn.view));
         break;
     case SRVN_P_MV_SET:
-        ask(SRVN_REQ_SETMV, 1u, sn.mv);
+        ask_held(SRVN_REQ_SETMV, sn.mv);
         sn.mv_raise = false;
         sn.mv_pend = true;
         sn.mv_pend_ms = sn.view_ms;
@@ -1232,9 +1234,12 @@ static void render(gfx_canvas_t *c, int buffer_index)
     }
 }
 
+const char *srvn_screen_name(void) { return TR(SVN_TITLE); }
+
 /** @brief The screen, for the router. */
 static const ui_screen_t k_screen = {
     .title   = "SERVO NODE",
+    .title_now = srvn_screen_name,
     .reset   = reset,
     .enter   = enter,
     .leave   = leave,

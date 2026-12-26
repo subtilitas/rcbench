@@ -1,8 +1,8 @@
 /**
  * @file
  * @brief The TARGET row of a workbench's output card: what the screen drives now,
- * read as `protocol pins` ("SERVO PWM GPIO 2 GPIO 4", "PROG PORT 1 GPIO
- * 13"), and the control that picks it.
+ * read as `pins protocol` ("GPIO 2 GPIO 4 SERVO PWM", "GPIO 13 PROG PORT
+ * 1"), and the control that picks it.
  *
  * The row is a label on the left and a value box on the right, the shape
  * of a settings row: a tap on the box asks the screen to open its choice
@@ -127,11 +127,11 @@ void ui_target_row_render(const ui_target_row_t *t, gfx_canvas_t *c,
                           bool locked);
 
 /**
- * @brief `protocol pins` into @p out: "SERVO PWM GPIO 2 GPIO 4", with as many
- *        pins as fit after the protocol and a space, then "+N"
- *        (ui_pinlist()).
+ * @brief `pins protocol` into @p out: "GPIO 2 GPIO 4 SERVO PWM", as many pins
+ *        as fit before a space and the protocol, then "+N"; on the rbmod
+ *        carrier "J2-1,2 SERVO PWM" (port_name_pins()).
  *
- * With no pin, or no room for one after the protocol, the protocol alone;
+ * With no pin, or no room for one beside the protocol, the protocol alone;
  * with a NULL or empty @p protocol, the pins alone.
  * @param out      Where the text goes; NULL writes nothing.
  * @param size     The bytes at @p out; 0 writes nothing.

@@ -76,7 +76,7 @@ des Panels im Reset: WLAN und Bluetooth sind aus.
 | C6 AUSGEFALLEN: NEUSTART | die Verbindung zum C6 schlug fehl |
 | KEIN SENSOR GEBUNDEN | Bluetooth läuft, kein Sensor ist gebunden |
 | SUCHE LÄUFT | eine Suche läuft |
-| VERBINDE | ein Verbindungsaufbau oder seine GATT-Schritte laufen, auch nach einem Abbruch |
+| WIRD VERBUNDEN | ein Verbindungsaufbau oder seine GATT-Schritte laufen, auch nach einem Abbruch |
 | GEBUNDEN | abonniert und noch kein Winkel-Frame; oder das gebundene Gerät ist kein WitMotion-Sensor |
 | VERBUNDEN 50Hz | Winkel-Frames binnen 300ms, mit der gezeigten Rate |
 | KEINE FRAMES | abonniert, die Frames blieben aus |

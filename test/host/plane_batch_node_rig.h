@@ -219,7 +219,7 @@ static inline void bn_up(unsigned n, uint32_t lat, uint8_t src)
     CHECK_EQ(plane_set_count(&p, PLANE_ASK_AIRBRAKES, 1u), PLANE_OK);
     CHECK_EQ(plane_set_count(&p, PLANE_ASK_TAIL, PLANE_TAIL_CROSS), PLANE_OK);
     CHECK_EQ(plane_set_count(&p, PLANE_ASK_OTHERS, 2u), PLANE_OK);
-    CHECK_EQ(plane_set_node(&p, BN_ADDR, "RSN9 DISCUS"), PLANE_OK);
+    CHECK_EQ(plane_set_node(&p, BN_ADDR, "rcbench-srv-3A10"), PLANE_OK);
     for (unsigned i = 0u; i < n; ++i) {
         char id[24];
         (void)snprintf(id, sizeof(id), "KST_X10-0010%u", i);

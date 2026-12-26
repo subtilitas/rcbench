@@ -1,6 +1,6 @@
 /**
  * @file
- * @brief The rsn9 carrier's catalogue and roles, for the board table in
+ * @brief The servo node(9x)'s catalogue and roles, for the board table in
  *        out_bind.c.
  *
  * Private to shared/outputs: everything else reaches the board through

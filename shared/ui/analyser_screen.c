@@ -20,6 +20,8 @@
 #include "analyser_pass.h"
 #include "analyser_raw_int.h"
 #include "analyser_supply_int.h"
+#include "port_name.h"
+#include "port_view.h"
 #include "prog_choice.h"
 #include "rx_link.h"
 #include "rx_pass_map.h"
@@ -127,7 +129,7 @@ _Static_assert(CHN_Y + CHN_H <= TEXT_FLOOR,
 _Static_assert(ANR_P5_Y + PROG5V_BOX_H <= TEXT_FLOOR,
                "the supplies end above the cards' foot");
 _Static_assert(LCARD_W == ANL_LCARD_W, "the lanes know the left card's width");
-_Static_assert(PORT_W >= 240, "the port face holds PROGP01  GPIO 13");
+_Static_assert(PORT_W >= 240, "the port face holds GPIO 13 PROG PORT 1");
 
 /** @brief The pane tabs' labels, CHANNELS, RAW DATA and MAPPING. */
 static const ui_text_id_t k_tab_labels[] = { TX_AN_TAB_CHANNELS,
@@ -168,6 +170,8 @@ static struct {
     analyser_line_t line;  /**< the line counters RAW DATA lists apart */
     bool     list_open;  /**< a list shows */
     bool     list_port;  /**< it is the port list, else the bus list */
+    unsigned names;     /**< port_name_moved()'s number: what names it */
+    uint32_t ports_rev; /**< port_view_revision() the port face shows */
     int      press;  /**< what a press is on, PR_* */
     uint8_t  press_id;  /**< its touch id */
     int      press_row;  /**< the list row under it, or -1 */
@@ -416,18 +420,15 @@ static void want_post(bool open)
 }
 
 /**
- * @brief A port's name as the SERVO page gives it, `PROGP02  GPIO 13`; a
- *        board whose pins are not known names it `PROG PORT n`.
+ * @brief A port's name as the SERVO page gives it, `J1-2 PROG PORT`; a
+ *        module `GPIO 14 PROG PORT 2`, `PROG PORT 2` while its pin is not known.
  * @param port 0 to LINK_PG_PORTS_MAX - 1
  * @param buf  Takes the name.
  * @param n    Its size.
  */
 static void port_text(uint8_t port, char *buf, size_t n)
 {
-    prog_choice_entry((uint8_t)(port + 1u), buf, n);
-    if (buf[0] == '\0') {
-        snprintf(buf, n, TR(OUT_PROG_PORT_N), (unsigned)port + 1u);
-    }
+    port_name_listed((unsigned)port + 1u, buf, n);
 }
 
 /**
@@ -1012,6 +1013,10 @@ static void leave(void)
  */
 static void tick(float dt_s)
 {
+    if (port_view_revision() != s.ports_rev || port_name_moved(&s.names)) {
+        s.ports_rev = port_view_revision();
+        ++s.rev;                    /* the port face names the port */
+    }
     if (analyser_supply_tick(dt_s,
                              s.status != (uint8_t)RX_LINK_S_NO_PAGE)) {
         ++s.rev;

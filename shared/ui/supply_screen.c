@@ -510,6 +510,9 @@ void supply_screen_push(const supply_state_t *st)
     if (st == NULL) {
         return;
     }
+    if (st->online != s.sup.online) {
+        ++s.out_rev;            /* OUTPUT ON goes grey, or green again */
+    }
     s.sup = *st;
     /* Only what arrived: a reading that did not is not drawn as the last
      * one that did, which would hide the gap.  The plot draws it at 0. */

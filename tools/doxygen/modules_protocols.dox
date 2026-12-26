@@ -87,7 +87,7 @@
 
 /**
  * @dir protocols/passthru
- * @brief The remote servo node's pass-through: up to 9 receiver signals to 9 servo outputs, with a pulse measurement on both sides.
+ * @brief The servo node's pass-through: up to 9 receiver signals to 9 servo outputs, with a pulse measurement on both sides.
  */
 
 /**
