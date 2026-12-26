@@ -694,7 +694,8 @@ void lt_render(gfx_canvas_t *c)
                                     : head ? UI_ACCENT : UI_TEXT;
             gfx_text_in(c, box, val, LV_FONT_LABEL, col, 1, GFX_ALIGN_LEFT);
             if (diff[0] != '\0') {
-                gfx_text_in(c, box, diff, LV_FONT_LABEL, UI_TEXT_DIM, 1,
+                gfx_text_in(c, gfx_rect_make(box.x, box.y, LT_CELL_W, box.h),
+                            diff, LV_FONT_LABEL, UI_TEXT_DIM, 1,
                             GFX_ALIGN_RIGHT);
             }
         }

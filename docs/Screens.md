@@ -4720,7 +4720,7 @@ replaces the chips and the plot with the run's figures
 - Column 1 holds the reference's values. Columns 2 to 4 hold the value and
   the difference to the reference: a current or a gain in % of the
   reference's value (`0.182A  -31%`), every other figure in its unit
-  (`212ms  -48ms`). A figure a file cannot give is `--`; a line no file
+  (`212ms  -48ms`), 16px clear of the next column. A figure a file cannot give is `--`; a line no file
   gives is left out. The table judges nothing: no colour says better or
   worse. A METER or an ANGLE SOURCE that differs from the reference's is
   in the warning colour.

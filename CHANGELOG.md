@@ -6,6 +6,8 @@ history is in git.
 
 ## Unreleased
 
+- LOGS TABLE: a value's difference to file 1 ends 16px before the next file's value. It ended 4px before
+  it.
 - LOGS lists the runs of a servo's folder with the highest number of each kind first, and COMPARE offers the
   runs of the open file's kind alone. It listed the oldest first, and files it then refused.
 - The bind question and the help of SETUP > WIRELESS say that a bind is saved by itself once the bench is

@@ -13,6 +13,8 @@
 
 #include "logview_cmp_rig.h"
 
+#include "../../shared/ui/log_table_int.h"
+
 /* ------------------------------------------------------------- the cases */
 
 /* Set voltages exactly 0.1V apart are the same condition: compared in
@@ -74,6 +76,36 @@ TEST_CASE(table_shows_the_compared_files_in_their_rows_columns)
     draw();
     CHECK(!log_table_shown());
     CHECK_EQ(log_compare_files(), 2);
+}
+
+/* Three files: a value's difference to file 1 ends clear of the next file's
+ * value, 12px at least on every line. */
+TEST_CASE(a_difference_stands_clear_of_the_next_files_value)
+{
+    int drawn = 0;
+    start("LIMIT001.CSV");
+    REQUIRE(choose(1, "LIMIT002.CSV"));
+    REQUIRE(choose(2, "LIMIT003.CSV"));
+    done();
+    tap(LV_TT_TAB_CX(1), LV_TT_TAB_CY);
+    draw();
+    REQUIRE(log_table_shown());
+    for (int i = 0; i < LT_ROWS; ++i) {
+        const gfx_color_t ground = px(LT_COL_X(2) - 1, LT_ROW_Y(i) + 1);
+        for (int y = LT_ROW_Y(i); y < LT_ROW_Y(i) + LT_ROW_H; ++y) {
+            for (int x = LT_COL_X(2) - 60; x < LT_COL_X(2); ++x) {
+                const bool ink = px(x, y) != ground;
+                drawn += ink ? 1 : 0;
+                if (ink && x >= LT_COL_X(2) - 12) {
+                    T_FAIL("line %d: ink %dpx before file 3", i,
+                           LT_COL_X(2) - x);
+                    return;
+                }
+            }
+        }
+    }
+    CHECK(drawn > 100);
+    tap(LV_TT_TAB_CX(0), LV_TT_TAB_CY);
 }
 
 /* A supply run of firmware 0.21.0 and older is named BENCHnnn: COMPARE
@@ -354,6 +386,7 @@ int main(void)
     RUN(the_knob_scrolls_table_before_the_comparison);
     RUN(a_comparison_draws_no_event_lines);
     RUN(table_shows_the_compared_files_in_their_rows_columns);
+    RUN(a_difference_stands_clear_of_the_next_files_value);
     RUN(unreadable_cells_stay_shown_and_name_their_file);
     RUN(a_press_held_across_graph_and_table_is_cancelled);
     RUN(names_that_differ_at_the_end_stay_apart);

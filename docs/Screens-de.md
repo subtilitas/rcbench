@@ -5111,7 +5111,7 @@ TABELLE ersetzt Chips und Grafik durch die Kennzahlen des Laufs
 - Spalte 1 hält die Werte der Referenz. Die Spalten 2 bis 4 halten den
   Wert und den Unterschied zur Referenz: einen Strom oder eine Steigung in
   % des Werts der Referenz (`0.182A  -31%`), jede andere Kennzahl in
-  ihrer Einheit (`212ms  -48ms`). Eine Kennzahl, die eine Datei nicht
+  ihrer Einheit (`212ms  -48ms`), 16px vor der nächsten Spalte. Eine Kennzahl, die eine Datei nicht
   liefert, ist `--`; eine Zeile, die keine Datei liefert, entfällt. Die
   Tabelle bewertet nichts: keine Farbe sagt besser oder schlechter. Ein
   MESSGERÄT oder eine WINKELQUELLE, die von der der Referenz abweicht,

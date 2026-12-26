@@ -60,6 +60,10 @@
 #define LT_COL_W   184
 /** @brief File @p f's column's left. */
 #define LT_COL_X(f) (LT_LABEL_X + LT_LABEL_W + (f) * LT_COL_W)
+/** @brief The width a value and its difference to file 1 share: 16 cells and
+ *         8px, so that the difference ends 16px, over a cell, before the next
+ *         file's value. */
+#define LT_CELL_W  (LT_COL_W - 16)
 /** @brief The line under the table: the matched range, 10 x 20. */
 #define LT_FOOT_Y  (LT_PANEL_Y + LT_ROWS * LT_ROW_H + 8 + 4)
 _Static_assert(LT_COL_X(LOG_FIG_FILES) <= LV_R,
