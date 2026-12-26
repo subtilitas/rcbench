@@ -250,10 +250,10 @@ TEST_CASE(one_cause_is_one_red_row_on_a_node_port)
                 node_in(k_fn[f], k_st[i]);
                 ui_text_set_language((ui_lang_t)lang);
                 /* A throttle's channel is no matter of a run's own port. */
-                const bool refuses = k_st[i] != ST_THROTTLE
-                                     || (k_fn[f] != SERVO_FN_LIMRUN
-                                         && k_fn[f] != SERVO_FN_RAUTO);
-                if (reds_now() != own + (refuses ? 1u : 0u)) {
+                const bool red = k_st[i] != ST_THROTTLE
+                                 || (k_fn[f] != SERVO_FN_LIMRUN
+                                     && k_fn[f] != SERVO_FN_RAUTO);
+                if (reds_now() != own + (red ? 1u : 0u)) {
                     T_FAIL("fn %d, state %d: %u red, %u without it",
                            (int)k_fn[f], k_st[i], reds_now(), own);
                 }
