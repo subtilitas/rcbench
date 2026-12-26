@@ -8,6 +8,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "button_look.h"
 #include "greatest.h"
 
 #include "analyser_pass.h"
@@ -117,6 +118,59 @@ TEST_CASE(the_switch_is_the_footers_right_slot)
     CHECK(!analyser_pass_event(&d, 2u, 0u));
     CHECK(!analyser_pass_event(&u, 2u, 0u));
     CHECK_EQ(rx_pass_cmd_poll(&port, &bus), 0u);
+}
+
+/* The switch in every state, its label, its colour and its press together:
+ * the label is what the press does, green ON, red OFF, grey for an ON that
+ * is refused.  An ON acts on the release, an OFF on the press. */
+TEST_CASE(the_switch_says_what_its_press_does_in_every_state)
+{
+    static const struct {
+        bool want, enabled, armed, down;
+        uint8_t state;
+        ui_action_t look;
+    } k[] = {
+        { false, false, false, false, LINK_RXP_OFF, UI_ACTION_AVAILABLE },
+        { false, false, true,  false, LINK_RXP_OFF, UI_ACTION_REFUSED },
+        { false, false, false, true,  LINK_RXP_OFF, UI_ACTION_REFUSED },
+        { true,  false, false, false, LINK_RXP_OFF, UI_ACTION_ACTIVE },
+        { true,  true,  false, false, LINK_RXP_WAIT, UI_ACTION_ACTIVE },
+        { true,  true,  false, false, LINK_RXP_LIVE, UI_ACTION_ACTIVE },
+        { true,  true,  true,  false, LINK_RXP_LIVE, UI_ACTION_ACTIVE },
+        { false, true,  false, false, LINK_RXP_LIVE, UI_ACTION_ACTIVE },
+        { true,  true,  false, false, LINK_RXP_FAILSAFE, UI_ACTION_ACTIVE },
+    };
+    const gfx_rect_t r = analyser_pass_switch_rect();
+    const touch_event_t d = at(TOUCH_EVENT_DOWN, r, 1u);
+    const touch_event_t u = at(TOUCH_EVENT_UP, r, 1u);
+
+    for (int lang = 0; lang < 2; ++lang) {
+        for (size_t i = 0; i < sizeof(k) / sizeof(k[0]); ++i) {
+            rx_pass_feed_t f = base();
+            const bool on = k[i].look == UI_ACTION_ACTIVE;
+
+            fresh();
+            ui_text_set_language(lang == 0 ? UI_LANG_EN : UI_LANG_DE);
+            f.want_on = k[i].want;
+            f.enabled = k[i].enabled;
+            f.armed = k[i].armed;
+            f.up = !k[i].down;
+            f.state = k[i].state;
+            rxp_ui_feed(&f);
+            analyser_pass_draw_footer(&cv, (uint8_t)RXBUS_SBUS);
+            CHECK(button_looks(fb, r, on ? TR(RXP_SWITCH_OFF)
+                                         : TR(RXP_SWITCH_ON),
+                               k[i].look, UI_FONT_BODY));
+            (void)rx_pass_cmd_poll(NULL, NULL);
+            CHECK(analyser_pass_event(&d, 0u, (uint8_t)RXBUS_SBUS));
+            CHECK_EQ(rx_pass_cmd_poll(NULL, NULL), on ? 2u : 0u);
+            (void)analyser_pass_event(&u, 0u, (uint8_t)RXBUS_SBUS);
+            if (k[i].look == UI_ACTION_AVAILABLE) {
+                CHECK_EQ(rx_pass_cmd_poll(NULL, NULL), 1u);
+            }
+        }
+    }
+    ui_text_set_language(UI_LANG_EN);
 }
 
 TEST_CASE(a_tap_on_the_switch_asks_for_on_on_the_chosen_port_and_bus)
@@ -897,6 +951,7 @@ TEST_CASE(the_first_tick_after_the_entry_asks_for_no_repaint_and_a_change_does)
 int main(void)
 {
     RUN(the_switch_is_the_footers_right_slot);
+    RUN(the_switch_says_what_its_press_does_in_every_state);
     RUN(a_tap_on_the_switch_asks_for_on_on_the_chosen_port_and_bus);
     RUN(on_acts_on_the_release_and_only_on_a_tap_that_ends_on_the_switch);
     RUN(a_press_outside_the_switch_is_not_its_event);
