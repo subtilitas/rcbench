@@ -388,6 +388,7 @@ typedef struct {
     } list;                  /**< the list                                  */
     struct {
         bool      open;      /**< the page shows                            */
+        bool      action;    /**< its hold connects or drives: green        */
         bool      danger;    /**< a danger page: its edge in UI_C_DANGER    */
         bool      drop;      /**< the 380px hold and BACK                   */
         bool      down;      /**< its hold button is held                   */
@@ -615,6 +616,14 @@ void sprog_name(sprog_t *f, const char *title, const char *preset);
 void sprog_page_open(sprog_t *f, int16_t what, bool danger,
                      const char *title, const char *apply,
                      const char *cancel, int16_t hint, bool drop);
+/**
+ * @brief The open page's hold switches a supply on or drives the servo: it
+ *        is drawn as an output action, green fading to red
+ *        (ui_action_hold()).  Any other page's hold is sunk and fades to
+ *        the page's edge.
+ * @param f the frame
+ */
+void sprog_page_action(sprog_t *f);
 /**
  * @brief Adds a line.
  * @param f     the frame

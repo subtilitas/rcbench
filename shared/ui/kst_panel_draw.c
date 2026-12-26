@@ -308,8 +308,12 @@ ui_text_id_t kst_panel_port_text(void)
         || kpn_leave_waits(p)) {
         return TX_KP_ABORT;
     }
-    return st == KST_PROG_PROGRAMMING || st == KST_PROG_LEAVING
-               ? TX_KP_LEAVE : TX_KP_CONNECT;
+    if (st == KST_PROG_PROGRAMMING || st == KST_PROG_LEAVING) {
+        return TX_KP_LEAVE;
+    }
+    /* Named as the press it takes: act_press(). */
+    return st == KST_PROG_PWM && kpn_switches_supply() ? TX_PNP_HOLD_CONNECT
+                                                       : TX_KP_CONNECT;
 }
 
 /**

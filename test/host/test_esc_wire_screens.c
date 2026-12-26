@@ -95,11 +95,15 @@ static void fed(uint8_t fw, uint8_t layout, uint16_t flags, uint8_t why, uint8_t
     esc_wire_panel_feed(&g_f);
 }
 
-TEST_CASE(the_connect_page_draws_its_red_hold_and_dims_what_by_hand_has_not)
+TEST_CASE(the_connect_page_draws_its_green_hold_and_dims_what_by_hand_has_not)
 {
     session_up(up_am_rig);
     draw();
-    CHECK(has(esc_wire_panel_hold_rect(), UI_C_DANGER));
+    /* As every hold that switches a supply on: green, no red edge. */
+    CHECK(has(esc_wire_panel_hold_rect(), UI_C_OK));
+    CHECK(!has(esc_wire_panel_hold_rect(), UI_C_DANGER));
+    /* BACK at the top left, before the page's name. */
+    CHECK_EQ(esc_wire_panel_back_rect().x, k_ew_area.x + 8);
     CHECK(has(lines_band(), UI_C_WARN));
     CHECK(!has(ewp_row_rect(2), UI_C_TEXT_FAINT));
     ewp_s.power = LINK_ESC_BY_HAND;
@@ -269,11 +273,11 @@ TEST_CASE(the_pages_of_a_held_pin_draw_their_ways_out)
     ew_tap(esc_wire_panel_action_rect(0));
     CHECK_EQ(esc_wire_panel_page(), EWP_PAGE_RELEASE);
     CHECK_STR_EQ(esc_wire_panel_page_line(0), TR(EW_RELEASE_1));
-    /* Held, nothing going on: the hold in red, PIN BACK beside it. */
+    /* Held, nothing going on: the hold in green, PIN BACK beside it. */
     fed(EW_FW_AM, 4u, 0u, 0u, LINK_ESC_OPEN);
     CHECK_EQ(esc_wire_panel_stage(), ESC_WIRE_PIN_HELD);
     draw();
-    CHECK(has(esc_wire_panel_hold_rect(), UI_C_DANGER));
+    CHECK(has(esc_wire_panel_hold_rect(), UI_C_OK));
     CHECK(has(esc_wire_panel_action_rect(2), UI_C_TEXT));
     /* Its values above the hold, read-only: their names dim, and a tap opens nothing. */
     for (int row = 1; row <= 5; ++row) {
@@ -654,7 +658,7 @@ TEST_CASE(the_output_pages_name_what_can_be_programmed)
 
 int main(void)
 {
-    RUN(the_connect_page_draws_its_red_hold_and_dims_what_by_hand_has_not);
+    RUN(the_connect_page_draws_its_green_hold_and_dims_what_by_hand_has_not);
     RUN(a_stage_under_way_draws_abort_in_red);
     RUN(the_identity_tab_says_writable_or_read_only_for_every_firmware);
     RUN(an_erased_page_draws_restore_in_red_and_a_change_marks_its_row);

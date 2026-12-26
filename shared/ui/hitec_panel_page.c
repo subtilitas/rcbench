@@ -64,6 +64,7 @@ bool hpn_page_node(void)
     }
     hpn_page_open(W_NODE, false, TR(PNP_ASK_TITLE), TR(PNP_HOLD_CONNECT),
                   TX_HOLD_HINT_CONNECT);
+    sprog_page_action(&hp.f);
     hpn_page_add(HITEC_PROG_WARN, line);
     if (set != 0u) {
         snprintf(line, sizeof(line), TR(PNP_ASK_SET), (unsigned)(set / 1000u),

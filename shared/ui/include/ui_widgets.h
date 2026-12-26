@@ -844,6 +844,31 @@ typedef enum {
 gfx_color_t ui_action_fill(ui_action_t a);
 
 /**
+ * @brief The hold button of an output action: every 2s hold that switches
+ *        an output on, arms or starts a run is drawn by this call, so the
+ *        same action has the same fill and the same fade on every screen
+ *        (docs/Screens.md, "Button colours").  ui_hold_button() with
+ *        ui_action_fill() of @p now, fading to that of @p next.
+ *
+ * tools/check_holds.py fails on a hold drawn another way unless its list
+ * names the hold and its class.
+ *
+ * @param c       the canvas
+ * @param r       the button
+ * @param label   its label
+ * @param now     what a press does now: the fill
+ * @param next    what the button holds once the hold has fired: the fade's
+ *                end and the flash's settled colour
+ * @param h       the hold; keeps what was drawn, for ui_hold_ghost()
+ * @param pressed a finger is on it
+ * @param enabled it takes a press; false draws it grey
+ * @param f       the label's face
+ */
+void ui_action_hold(gfx_canvas_t *c, gfx_rect_t r, const char *label,
+                    ui_action_t now, ui_action_t next, ui_hold_t *h,
+                    bool pressed, bool enabled, const gfx_font_t *f);
+
+/**
  * @brief A tap on a refused output-action button: its reason in the alert
  *        band as a notice (amber, UI_NOTICE_SHOW_S), as a hold's hint.
  *        An alert showing keeps the band; a screen without the band shows

@@ -916,21 +916,18 @@ void drive_draw_arm(gfx_canvas_t *c)
         /* The step under way, amber; a press stops it. */
         char label[40];
         (void)svs_seq_label(label, sizeof(label));
-        ui_hold_button(c, s.arm_btn, label,
-                       ui_action_fill(UI_ACTION_WAITING),
-                       ui_action_fill(UI_ACTION_WAITING), &s.arm, false, true,
-                       SV_FONT_LABEL);
+        ui_action_hold(c, s.arm_btn, label, UI_ACTION_WAITING,
+                       UI_ACTION_WAITING, &s.arm, false, true, SV_FONT_LABEL);
         return;
     }
     /* The fade runs to the red of ARMED, or to the amber of the steps
      * where the hold switches a part on first. */
     const bool armed = s.gate.armed || s.gate.arm_asked;
-    ui_hold_button(c, s.arm_btn, armed ? "DISARM" : "ARM",
-                   ui_action_fill(armed ? UI_ACTION_ACTIVE
-                                        : UI_ACTION_AVAILABLE),
-                   ui_action_fill(!armed && drive_switches()
-                                      ? UI_ACTION_WAITING
-                                      : UI_ACTION_ACTIVE),
+    ui_action_hold(c, s.arm_btn,
+                   armed ? "DISARM" : TR(SNODE_ARM_HOLD),
+                   armed ? UI_ACTION_ACTIVE : UI_ACTION_AVAILABLE,
+                   !armed && drive_switches() ? UI_ACTION_WAITING
+                                              : UI_ACTION_ACTIVE,
                    &s.arm, s.arm_down,
                    armed || (!svs_arm_locked()
                              && drive_hold_blocked(NULL) == NULL),

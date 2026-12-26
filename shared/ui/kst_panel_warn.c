@@ -43,7 +43,7 @@ static void warn_open(int kind, bool danger, const char *title,
                       const char *apply, int hint, bool drop)
 {
     sprog_page_open(&k.f, (int16_t)kind, danger, title, apply,
-                    drop ? TR(KP_BACK) : TR(CANCEL), (int16_t)hint, drop);
+                    TR(CANCEL), (int16_t)hint, drop);
     k.pg.no_file = false;
 }
 
@@ -556,6 +556,7 @@ bool kpn_warn_node(void)
     }
     warn_open(W_NODE, false, TR(PNP_ASK_TITLE), TR(PNP_HOLD_CONNECT),
               TX_HOLD_HINT_CONNECT, false);
+    sprog_page_action(&k.f);
     warn_text(KST_PROG_WARN, line);
     if (set != 0u) {
         snprintf(warn_line(KST_PROG_INFO), SPROG_LINE, TR(PNP_ASK_SET),

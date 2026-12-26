@@ -443,11 +443,23 @@ static void draw_warning(gfx_canvas_t *c)
 }
 
 /**
- * @brief The HV warning's HOLD TO APPLY.
+ * @brief The HV warning's hold: OUTPUT ON or ARM + START where it does
+ *        that, as those buttons are drawn; else HOLD TO APPLY of a set
+ *        point.
  * @param c the canvas
  */
 void draw_ask_apply(gfx_canvas_t *c)
 {
+    if (s.ask.purpose == ASK_ON || s.ask.purpose == ASK_TEST) {
+        const bool test = s.ask.purpose == ASK_TEST;
+
+        ui_action_hold(c, warn_apply_rect(),
+                       test ? TR(RA_START) : TR(SUP_OUTPUT_ON),
+                       UI_ACTION_AVAILABLE,
+                       test ? UI_ACTION_WAITING : UI_ACTION_ACTIVE,
+                       &s.ask.hold, s.ask.down, true, SV_FONT_LABEL);
+        return;
+    }
     ui_hold_button(c, warn_apply_rect(), TR(SV_HOLD_TO_APPLY),
                    ui_theme_color(UI_C_PANEL_SUNK),
                    ui_theme_color(UI_C_DANGER), &s.ask.hold, s.ask.down,

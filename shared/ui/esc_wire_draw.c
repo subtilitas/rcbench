@@ -333,7 +333,21 @@ static void row_draw(gfx_canvas_t *c, int i, const char *name, const char *value
 static bool s_hold_drawn;
 
 /**
- * @brief The 2s hold's button, its fill the time held.
+ * @brief The 2s hold that switches the ESC's supply on, or writes the ESC
+ *        from the session: an output action's colours.
+ * @param c     The canvas.
+ * @param label Its text.
+ * @param next  What stands once it has fired.
+ */
+static void action_hold_btn(gfx_canvas_t *c, const char *label, ui_action_t next)
+{
+    s_hold_drawn = true;
+    ui_action_hold(c, esc_wire_panel_hold_rect(), label, UI_ACTION_AVAILABLE, next,
+                   &ewp_s.hold, false, true, EWP_FONT);
+}
+
+/**
+ * @brief A question page's 2s hold: sunk in a red edge, which fills it.
  * @param c     The canvas.
  * @param label Its text.
  */
@@ -454,7 +468,7 @@ static void draw_connect(gfx_canvas_t *c)
                                                               : UI_C_WARN)) + 8;
     }
     message_line(c);
-    hold_btn(c, TR(EW_HOLD_CONNECT_BTN));
+    action_hold_btn(c, TR(EW_HOLD_CONNECT_BTN), UI_ACTION_ACTIVE);
 }
 
 /**
@@ -801,7 +815,7 @@ static void draw_pin_held(gfx_canvas_t *c)
         ewp_line_text(s_text, sizeof(s_text));
         line_at(c, x, y + 40, s_text, UI_C_TEXT);
         line_at(c, x, y + 40 + EWP_LINE_H, TR(EW_HELD_1), UI_C_TEXT_DIM);
-        hold_btn(c, TR(EW_HOLD_ENTER_BTN));
+        action_hold_btn(c, TR(EW_HOLD_ENTER_BTN), UI_ACTION_ACTIVE);
     }
     message_line(c);
     action_btn(c, 2, TR(EW_CLOSE_PIN), false, true);

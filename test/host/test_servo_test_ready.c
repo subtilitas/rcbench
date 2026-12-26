@@ -348,6 +348,8 @@ TEST_CASE(a_step_past_6v_from_safe_starts_through_the_hv_warning)
     CHECK(!svs_seq_busy());
     scr->render(&cv, 0);
     CHECK_EQ(fb[UI_MARGIN * W + UI_MARGIN], ui_theme_color(UI_C_DANGER));
+    /* Its hold is ARM + START, drawn as that button: green. */
+    CHECK_EQ(fb[WARN_Y * W + WARN_APPLY_X - 112], ui_theme_color(UI_C_OK));
     ev(WARN_APPLY_X, WARN_Y, TOUCH_EVENT_DOWN, 1);
     bench_frames(2300u);
     ev(WARN_APPLY_X, WARN_Y, TOUCH_EVENT_UP, 1);

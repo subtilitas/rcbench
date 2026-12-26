@@ -81,11 +81,13 @@ static void poke(uint8_t state, uint16_t flags, bool ours)
     ++ygp_s.rev;
 }
 
-TEST_CASE(the_connect_page_draws_its_red_hold_and_dims_what_by_hand_has_not)
+TEST_CASE(the_connect_page_draws_its_green_hold_and_dims_what_by_hand_has_not)
 {
     session_up();
     draw();
-    CHECK(has(yge_panel_hold_rect(), UI_C_DANGER));
+    CHECK(has(yge_panel_hold_rect(), UI_C_OK));
+    CHECK(!has(yge_panel_hold_rect(), UI_C_DANGER));
+    CHECK(yge_panel_back_rect().x < 40);
     CHECK(has(all(), UI_C_WARN));
     yg_tap(yge_panel_value_rect(YGP_C_POWER));
     draw();
@@ -186,14 +188,14 @@ TEST_CASE(every_tab_editor_and_page_of_a_session_is_drawn)
     tab(1);
     draw();
     CHECK(has(ygp_row_rect(0), UI_C_WARN));
-    /* WRITE greyed, then live in red. */
-    CHECK(!has(yge_panel_hold_rect(), UI_C_DANGER));
+    /* WRITE greyed, then live in green. */
+    CHECK(!has(yge_panel_hold_rect(), UI_C_OK));
     yg_tap(yge_panel_value_rect(1));
     draw();
     CHECK(yge_panel_keypad()->open);
     kp_type("8");
     draw();
-    CHECK(has(yge_panel_hold_rect(), UI_C_DANGER));
+    CHECK(has(yge_panel_hold_rect(), UI_C_OK));
     yg_tap(yge_panel_value_rect(0));
     draw();
     CHECK_EQ(ygp_s.ch_what, YGP_CH_FIELD);
@@ -260,7 +262,7 @@ TEST_CASE(the_pages_of_a_held_pin_draw_their_ways_out)
     draw();
     ygp_s.held_stop = false;
     draw();
-    CHECK(has(yge_panel_hold_rect(), UI_C_DANGER));
+    CHECK(has(yge_panel_hold_rect(), UI_C_OK));
     /* Another writer's pin, and its page. */
     poke(LINK_YGE_OPEN, 0u, false);
     CHECK_EQ(yge_panel_stage(), YGE_PANEL_OTHER);
@@ -369,7 +371,7 @@ TEST_CASE(the_cards_answers_have_their_words)
 
 int main(void)
 {
-    RUN(the_connect_page_draws_its_red_hold_and_dims_what_by_hand_has_not);
+    RUN(the_connect_page_draws_its_green_hold_and_dims_what_by_hand_has_not);
     RUN(a_stage_under_way_draws_abort_in_red_and_its_words);
     RUN(every_tab_editor_and_page_of_a_session_is_drawn);
     RUN(the_pages_of_a_held_pin_draw_their_ways_out);

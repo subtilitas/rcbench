@@ -235,16 +235,17 @@ static void tag(gfx_canvas_t *c, srvn_part_t p, const char *label, const char *v
 }
 
 /**
- * @brief A hold button: the screen's hold while the press is its own.
- * @param c The canvas.  @param p The part.  @param label Its label.
+ * @brief HV SERVO's hold: a choice the steps are read from, no output, so
+ *        it keeps the neutral fill beside the other choices.
+ * @param c The canvas.
  */
-static void hold(gfx_canvas_t *c, srvn_part_t p, const char *label)
+static void hv_hold(gfx_canvas_t *c)
 {
     static ui_hold_t idle;
-    const bool mine = sn.press_hold && sn_pressed(p, 0);
-    ui_hold_button(c, srvn_part_rect(p, 0), label, UI_PANEL_HI, UI_OK,
-                   mine ? &sn.hold : &idle, mine, sn_why(p, 0) == SRVN_WHY_OK,
-                   UI_FONT_LABEL);
+    const bool mine = sn.press_hold && sn_pressed(SRVN_P_T_HV, 0);
+    ui_hold_button(c, srvn_part_rect(SRVN_P_T_HV, 0), TR(SNT_HV_HOLD),
+                   UI_PANEL_HI, UI_WARN, mine ? &sn.hold : &idle, mine,
+                   sn_why(SRVN_P_T_HV, 0) == SRVN_WHY_OK, UI_FONT_LABEL);
 }
 
 /**
@@ -278,7 +279,7 @@ static void run_card(gfx_canvas_t *c, const snt_t *t, uint16_t chans, uint8_t mo
         sn_text(c, gfx_rect_make(SN_X0 + 14, SN_T_TAG_Y + 3 * SN_T_TAG_P,
                                  SN_T_TAG_X - SN_X0 - 20, 48),
                 TR(SV_ROW_HV), UI_FONT_LABEL, UI_TEXT_DIM, GFX_ALIGN_LEFT);
-        hold(c, SRVN_P_T_HV, TR(SNT_HV_HOLD));
+        hv_hold(c);
     }
     /* What SERVO > TEST sets, read at START. */
     char steps[64] = "";
@@ -304,7 +305,8 @@ static void run_card(gfx_canvas_t *c, const snt_t *t, uint16_t chans, uint8_t mo
                        ui_action_fill(UI_ACTION_ACTIVE), false, true, UI_FONT_LABEL);
         return;
     }
-    hold(c, SRVN_P_T_RUN, TR(SNT_START));
+    /* The node is armed first: amber, then STOP TEST. */
+    sn_draw_hold(c, SRVN_P_T_RUN, 0, TR(SNT_START), UI_ACTION_WAITING);
     if (t->end != (uint8_t)SNT_END_NONE) {
         ui_button_font(c, srvn_part_rect(SRVN_P_T_GRAPH, 0), TR(GK_KEY), UI_PANEL_HI,
                        sn_pressed(SRVN_P_T_GRAPH, 0),

@@ -178,9 +178,8 @@ static void draw_side(gfx_canvas_t *c, gfx_rect_t a, unsigned k)
                  SV_FONT_LABEL, ui_theme_color(UI_C_ACCENT), 1);
         return;
     }
-    ui_hold_button(c, ea_rect(a, EA_WRITE, k), TR(EA_WRITE_IT),
-                   ui_action_fill(UI_ACTION_AVAILABLE),
-                   ui_action_fill(UI_ACTION_WAITING), &ea.hold[k],
+    ui_action_hold(c, ea_rect(a, EA_WRITE, k), TR(EA_WRITE_IT),
+                   UI_ACTION_AVAILABLE, UI_ACTION_WAITING, &ea.hold[k],
                    pressed(EA_WRITE, k), true, SV_FONT_LABEL);
     ui_button_font(c, ea_rect(a, EA_LEAVE, k), TR(EA_LEAVE_IT),
                    ui_theme_color(UI_C_PANEL_HI), pressed(EA_LEAVE, k), true,
@@ -215,9 +214,8 @@ void ea_render(gfx_canvas_t *c, gfx_rect_t a)
         }
     }
     if (s.lim.go_due) {
-        ui_hold_button(c, ea_rect(a, EA_GO, 0u), TR(EA_GO_ON),
-                       ui_action_fill(UI_ACTION_AVAILABLE),
-                       ui_action_fill(UI_ACTION_WAITING), &ea.hold[2],
+        ui_action_hold(c, ea_rect(a, EA_GO, 0u), TR(EA_GO_ON),
+                       UI_ACTION_AVAILABLE, UI_ACTION_WAITING, &ea.hold[2],
                        pressed(EA_GO, 0u), true, SV_FONT_LABEL);
     }
 }

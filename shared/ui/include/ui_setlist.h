@@ -128,6 +128,10 @@ typedef struct ui_setlist_custom {
     /** @brief The band's hint for a hold let go early (a HOLD_HINT_
      *         text). */
     ui_text_id_t hold_hint;
+    /** @brief held() arms or switches an output on: its button has the
+     *         output action's colours (ui_action_hold()), not the neutral
+     *         fill of the other holds. */
+    bool action;
     /** @brief Its value changes on its own, a live reading: a host with
      *         parts repaints the value alone when it reads differently. */
     bool live;

@@ -282,7 +282,9 @@ ui_text_id_t hitec_panel_port_text(void)
            : st == HITEC_PROG_CLEARING || st == HITEC_PROG_LEAVING
                  || st == HITEC_PROG_RELEASING
                  || st == HITEC_PROG_MOVING ? TX_KP_WAIT
-                                            : TX_KP_CONNECT;
+           /* Named as the press it takes: head_cell(). */
+           : st == HITEC_PROG_PWM && hpn_switches_supply()
+                 ? TX_PNP_HOLD_CONNECT : TX_KP_CONNECT;
 }
 
 /**

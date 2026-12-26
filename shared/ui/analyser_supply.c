@@ -439,9 +439,8 @@ void analyser_supply_draw_button(gfx_canvas_t *c, const gfx_rect_t *covered)
     }
     /* OUTPUT ON's colours: green when off, fading to the red of on under
      * the hold. */
-    ui_hold_button(c, btn, analyser_supply_text(2, line, sizeof(line)),
-                   ui_action_fill(on ? UI_ACTION_ACTIVE : UI_ACTION_AVAILABLE),
-                   ui_action_fill(UI_ACTION_ACTIVE), &s.hold,
-                   s.press == ON_SERVO, on || !supply_screen_port_held(),
-                   &gfx_font_10x20);
+    ui_action_hold(c, btn, analyser_supply_text(2, line, sizeof(line)),
+                   on ? UI_ACTION_ACTIVE : UI_ACTION_AVAILABLE,
+                   UI_ACTION_ACTIVE, &s.hold, s.press == ON_SERVO,
+                   on || !supply_screen_port_held(), &gfx_font_10x20);
 }

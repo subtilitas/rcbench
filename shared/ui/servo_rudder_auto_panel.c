@@ -636,9 +636,8 @@ void rauto_draw_hold(gfx_canvas_t *c)
     }
     /* The fade runs from green to the amber of the sequence the hold
      * starts. */
-    ui_hold_button(c, rauto_rect(RA_C_START), label, ui_action_fill(now),
-                   ui_action_fill(UI_ACTION_WAITING), &s.ra.hold,
-                   s.ra.pressed == RA_C_START,
+    ui_action_hold(c, rauto_rect(RA_C_START), label, now, UI_ACTION_WAITING,
+                   &s.ra.hold, s.ra.pressed == RA_C_START,
                    running || seq || rauto_hold_blocked(NULL) == NULL,
                    SV_FONT_LABEL);
 }

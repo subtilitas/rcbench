@@ -234,6 +234,9 @@ TEST_CASE(arm_is_a_hold_and_safe_a_tap)
     CHECK(wireless_srv_arm_row.held != NULL);
     CHECK(wireless_srv_arm_row.tap == NULL);
     CHECK_EQ(wireless_srv_arm_row.hold_hint, TX_HOLD_HINT_ARM);
+    /* It arms: the output action's colours; pairing drives nothing. */
+    CHECK(wireless_srv_arm_row.action);
+    CHECK(!wireless_srv_pair_row.action && !wireless_srv_forget_row.action);
     CHECK(wireless_srv_arm_row.locked() == NULL);
     wireless_srv_arm_row.held();
     CHECK(wireless_pane_take_srv(&c));

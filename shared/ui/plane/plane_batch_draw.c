@@ -337,9 +337,8 @@ static void draw_hold(gfx_canvas_t *c)
         ui_hold_ghost(c, &pb.hold);
         return;
     }
-    ui_hold_button(c, r, t, ui_action_fill(UI_ACTION_AVAILABLE),
-                   ui_action_fill(UI_ACTION_ACTIVE), &pb.hold, pb.hold.down,
-                   pb_ready(), f);
+    ui_action_hold(c, r, t, UI_ACTION_AVAILABLE, UI_ACTION_ACTIVE, &pb.hold,
+                   pb.hold.down, pb_ready(), f);
 }
 
 /** @brief Whether the batch's run has the angle node on the surface. */

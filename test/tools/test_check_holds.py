@@ -140,3 +140,47 @@ def test_main_fails_only_with_check():
     """Without --check it lists; with it, the tree passes."""
     assert ch.main([]) == 0
     assert ch.main(["--check"]) == 0
+
+
+def test_every_hold_of_the_tree_has_its_fill_or_its_reason():
+    """The action holds use ui_action_hold(), the rest is listed."""
+    assert ch.check_fills() == []
+
+
+ACTION = ("void r(gfx_canvas_t *c) { ui_action_hold(c, r, \"ARM\", 0, 1,"
+          " &s.arm, false, true, f); }\n")
+
+
+def test_the_action_hold_counts_as_a_draw_and_passes_the_fill(tmp_path):
+    """ui_action_hold() draws the flash and needs no entry."""
+    ui = tree(tmp_path, {"servo_a.c": BEGIN + ACTION + STEP})
+    assert ch.check(ui) == []
+    assert ch.check_fills(ui, {}) == []
+
+
+def test_a_fill_of_its_own_needs_an_entry(tmp_path):
+    """An unlisted ui_hold_button() fails, a listed one passes."""
+    ui = tree(tmp_path, {"servo_a.c": DRAW})
+    assert "arm is drawn by ui_hold_button()" in ch.check_fills(ui, {})[0]
+    assert ch.check_fills(ui, {("servo_a.c", "arm"): "why"}) == []
+
+
+def test_a_fill_computed_for_a_hold_needs_an_entry(tmp_path):
+    """ui_hold_button_fill() is held to the list as well."""
+    ui = tree(tmp_path, {"upd_a.c": "int f(ui_hold_t *h) { return "
+                                    "ui_hold_button_fill(a, b, h); }\n"})
+    assert "h is drawn by ui_hold_button_fill()" in ch.check_fills(ui, {})[0]
+
+
+def test_an_action_fill_written_out_fails_even_when_listed(tmp_path):
+    """The table's colours come from the one call, not from its parts."""
+    by_hand = DRAW.replace(" a,", " ui_action_fill(0),")
+    ui = tree(tmp_path, {"servo_a.c": by_hand})
+    assert "by hand" in ch.check_fills(ui, {("servo_a.c", "arm"): "why"})[0]
+
+
+def test_an_entry_without_its_draw_fails(tmp_path):
+    """A hold that went takes its entry with it."""
+    ui = tree(tmp_path, {"servo_a.c": ACTION})
+    said = ch.check_fills(ui, {("servo_a.c", "arm"): "why"})[0]
+    assert "draws no arm" in said

@@ -301,7 +301,21 @@ static void row_draw(gfx_canvas_t *c, gfx_rect_t n, gfx_rect_t v, const char *na
 static bool s_hold_drawn;
 
 /**
- * @brief The 2s hold's button, its fill the time held, red before it fills.
+ * @brief The 2s hold that switches the ESC's supply on, or writes the ESC
+ *        from the session: an output action's colours.
+ * @param c     The canvas.
+ * @param label Its text.
+ * @param next  What stands once it has fired.
+ */
+static void action_hold_btn(gfx_canvas_t *c, const char *label, ui_action_t next)
+{
+    s_hold_drawn = true;
+    ui_action_hold(c, yge_panel_hold_rect(), label, UI_ACTION_AVAILABLE, next,
+                   &ygp_s.hold, false, true, YGP_FONT);
+}
+
+/**
+ * @brief A question page's 2s hold: sunk in a red edge, which fills it.
  * @param c     The canvas.
  * @param label Its text.
  */
@@ -378,7 +392,7 @@ static void draw_connect(gfx_canvas_t *c)
                                                               : UI_C_WARN)) + 8;
     }
     message_line(c);
-    hold_btn(c, TR(EW_HOLD_CONNECT_BTN));
+    action_hold_btn(c, TR(EW_HOLD_CONNECT_BTN), UI_ACTION_ACTIVE);
 }
 
 /**
@@ -531,11 +545,12 @@ static void draw_session(gfx_canvas_t *c)
         snprintf(s_text, sizeof(s_text), TR(EW_WRITE_N),
                  (unsigned)ygp_changed_count());
         if (yge_panel_hold_live()) {
-            hold_btn(c, s_text);
+            action_hold_btn(c, s_text, UI_ACTION_WAITING);
         } else {
             /* Greyed: no change, or a flow runs.  A press does nothing. */
             ui_button_font(c, ygp_action_rect(ACT_WRITE), s_text,
-                           ui_theme_color(UI_C_DANGER), false, false, YGP_FONT);
+                           ui_action_fill(UI_ACTION_REFUSED), false, false,
+                           YGP_FONT);
         }
     }
     action_btn(c, 3, TR(YG_LEAVE), false);
@@ -653,7 +668,7 @@ static void draw_pin_held(gfx_canvas_t *c)
         ygp_line_text(s_text, sizeof(s_text));
         line_at(c, x, y + 40, s_text, UI_C_TEXT);
         line_at(c, x, y + 40 + YGP_LINE_H, TR(YG_HELD_1), UI_C_TEXT_DIM);
-        hold_btn(c, TR(EW_HOLD_ENTER_BTN));
+        action_hold_btn(c, TR(EW_HOLD_ENTER_BTN), UI_ACTION_ACTIVE);
     }
     message_line(c);
     action_btn(c, 2, TR(EW_CLOSE_PIN), false);

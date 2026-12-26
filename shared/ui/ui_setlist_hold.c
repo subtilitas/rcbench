@@ -98,10 +98,17 @@ void sl_hold_tick(ui_setlist_t *sl, float dt_s)
  * @param hold  The hold it shows.
  * @param down  A press holds it.
  * @param live  It takes a press.
+ * @param action It arms or switches on.  The answer comes from the device,
+ *               so the fade runs to the amber of a request on its way.
  */
 static void hold_button(gfx_canvas_t *c, gfx_rect_t r, const char *label,
-                        ui_hold_t *hold, bool down, bool live)
+                        ui_hold_t *hold, bool down, bool live, bool action)
 {
+    if (action) {
+        ui_action_hold(c, r, label, UI_ACTION_AVAILABLE, UI_ACTION_WAITING,
+                       hold, down, live, SL_F_LABEL);
+        return;
+    }
     ui_hold_button(c, r, label, UI_PANEL_HI, UI_OK, hold, down, live,
                    SL_F_LABEL);
 }
@@ -112,14 +119,16 @@ void sl_hold_draw(ui_setlist_t *sl, gfx_canvas_t *c, int index,
     const bool down = sl->hit_kind == UI_SL_HIT_HOLD
                       && sl->hit_index == index;
     const gfx_rect_t r = ui_setlist_row_part(sl, index, UI_SL_PART_HOLD);
+    const ui_setlist_custom_t *cu = hold_row(sl, index);
+    const bool action = cu != NULL && cu->action;
     /* The hold's fill and flash belong to the row it took; another hold
      * row draws idle. */
     if (sl->hold_row == index) {
-        hold_button(c, r, label, &sl->hold, down, live);
+        hold_button(c, r, label, &sl->hold, down, live, action);
     } else {
         ui_hold_t idle;
         ui_hold_reset(&idle);
-        hold_button(c, r, label, &idle, down, live);
+        hold_button(c, r, label, &idle, down, live, action);
     }
 }
 

@@ -31,20 +31,14 @@ void sn_text(gfx_canvas_t *c, gfx_rect_t r, const char *t,
     gfx_text_in(c, r, t, f, ink, 1, align);
 }
 
-/**
- * @brief A hold button: the screen's hold drawn on it while the press is
- *        its own, an idle one else.
- * @param c The canvas.  @param p The part.  @param k Its index.
- * @param label Its label.  @param f Its face.
- */
-static void draw_hold(gfx_canvas_t *c, srvn_part_t p, int k, const char *label,
-                      const gfx_font_t *f)
+void sn_draw_hold(gfx_canvas_t *c, srvn_part_t p, int k, const char *label,
+                  ui_action_t next)
 {
     static ui_hold_t idle;
     const bool mine = sn.press_hold && sn_pressed(p, k);
-    const bool ok = sn_why(p, k) == SRVN_WHY_OK;
-    ui_hold_button(c, srvn_part_rect(p, k), label, UI_PANEL_HI, UI_OK,
-                   mine ? &sn.hold : &idle, mine, ok, f);
+    ui_action_hold(c, srvn_part_rect(p, k), label, UI_ACTION_AVAILABLE, next,
+                   mine ? &sn.hold : &idle, mine, sn_why(p, k) == SRVN_WHY_OK,
+                   UI_FONT_LABEL);
 }
 
 /**
@@ -117,7 +111,7 @@ static void draw_strip(gfx_canvas_t *c)
     if (sn_is_off(SRVN_P_RAIL, 0)) {
         draw_off(c, SRVN_P_RAIL, 0, TR(SVN_RAIL_OFF));
     } else {
-        draw_hold(c, SRVN_P_RAIL, 0, TR(SVN_RAIL_ON_HOLD), UI_FONT_LABEL);
+        sn_draw_hold(c, SRVN_P_RAIL, 0, TR(SVN_RAIL_ON_HOLD), UI_ACTION_ACTIVE);
     }
     const bool up = srvn_up(v);
     const srvn_rail_t r = srvn_rail(v);
@@ -223,7 +217,8 @@ static void draw_footer(gfx_canvas_t *c)
         ui_button_font(c, srvn_part_rect(SRVN_P_ARM, 0), TR(SVN_ARM_ASK),
                        ui_action_fill(UI_ACTION_WAITING), false, true, UI_FONT_LABEL);
     } else {
-        draw_hold(c, SRVN_P_ARM, 0, TR(SVN_ARM_HOLD), UI_FONT_LABEL);
+        /* The node asks on its own screen first: amber, then DISARM. */
+        sn_draw_hold(c, SRVN_P_ARM, 0, TR(SVN_ARM_HOLD), UI_ACTION_WAITING);
     }
 }
 

@@ -3209,8 +3209,8 @@ UI_TEXT(SUP_CURRENT_LIMIT, 0,
     "CURRENT LIMIT",
     "STROMBEGRENZUNG")
 UI_TEXT(SUP_OUTPUT_ON, 0,
-    "OUTPUT ON",
-    "AUSGANG EIN")
+    "HOLD 2s: OUTPUT ON",
+    "2s HALTEN: AUSGANG EIN")
 UI_TEXT(SUP_OUTPUT_OFF, 0,
     "OUTPUT OFF",
     "AUSGANG AUS")
@@ -3441,8 +3441,8 @@ UI_TEXT(HG_SU_RESET, 0,
     "Clears the lowest voltage, the peaks and the mAh and Wh beside CONTROL.",
     "Löscht Minimum, Spitzen sowie mAh und Wh neben STEUERUNG.")
 UI_TEXT(HG_SU_OUTPUT, 0,
-    "OUTPUT ON is a 2s hold, OUTPUT OFF a press. Leaving SUPPLY switches off an output it switched on.",
-    "AUSGANG EIN: 2s halten, AUSGANG AUS: Druck. Verlassen von SUPPLY schaltet einen hier eingeschalteten aus.")
+    "OUTPUT OFF acts on the press. Leaving SUPPLY switches off an output it switched on.",
+    "AUSGANG AUS wirkt beim Druck. Verlassen von SUPPLY schaltet einen hier eingeschalteten aus.")
 /* MOTOR & ESC's and ESC STICK's guides (motor_guide.c,
  * esc_stick_guide.c), as SERVO's. */
 UI_TEXT(HG_MO_TITLE_LIVE, 0,
@@ -6963,8 +6963,8 @@ UI_TEXT(EW_WARN_SIMONK, 0,
     "SimonK is not supported.",
     "SimonK wird nicht unterstützt.")
 UI_TEXT(EW_HOLD_CONNECT_BTN, 0,
-    "HOLD 2s TO CONNECT",
-    "2s HALTEN ZUM VERBINDEN")
+    "HOLD 2s: CONNECT",
+    "2s HALTEN: VERBINDEN")
 UI_TEXT(EW_HOLD_CONNECT, 94,
     "Hold 2s to connect.",
     "Halte 2s, um zu verbinden.")
@@ -7062,8 +7062,8 @@ UI_TEXT(EW_HELD_1, 49,
     "The pin remains held. No ESC session is running.",
     "Der Pin bleibt belegt. Keine ESC-Sitzung läuft.")
 UI_TEXT(EW_HOLD_ENTER_BTN, 0,
-    "HOLD 2s TO ENTER AGAIN",
-    "2s HALTEN ZUM NEUSTART")
+    "HOLD 2s: ENTER AGAIN",
+    "2s HALTEN: NEUSTART")
 UI_TEXT(EW_HOLD_ENTER, 94,
     "Hold 2s to enter again.",
     "Halte 2s, um neu zu starten.")
@@ -8773,11 +8773,11 @@ UI_TEXT(SP_WARN_UNVERIFIED, 0,
     "This profile is unverified. All beep times are defaults.",
     "Dieses Profil ist ungeprüft. Alle Pieptonzeiten sind Vorgaben.")
 UI_TEXT(SP_HOLD_TO_RUN, 0,
-    "HOLD 2s TO RUN",
-    "2s HALTEN ZUM STARTEN")
+    "HOLD 2s: RUN",
+    "2s HALTEN: STARTEN")
 UI_TEXT(SP_WARN_HAND, 0,
-    "AT THE ESC, BEFORE HOLD 2s TO RUN:",
-    "AM ESC, VOR 2s HALTEN ZUM STARTEN:")
+    "AT THE ESC, BEFORE HOLD 2s: RUN",
+    "AM ESC, VOR 2s HALTEN: STARTEN")
 UI_TEXT(SP_WARN_HAND_WAIT, 184,
     "Supply OFF is not confirmed. Switch it off. Manual steps appear once OFF is confirmed.",
     "Netzteil AUS ist nicht bestätigt. Schalte es aus. Die Handgriffe erscheinen, sobald AUS bestätigt ist.")
@@ -8785,8 +8785,8 @@ UI_TEXT(SP_WARN_HAND_LATER, 0,
     "The run pauses for each later manual step. Tap DONE to continue.",
     "Der Lauf pausiert bei jedem späteren Handgriff. Tippe danach auf ERLEDIGT.")
 UI_TEXT(SP_WARN_HAND_READ, 90,
-    "%u steps: read them all under ALL STEPS to enable HOLD 2s TO RUN.",
-    "%u Handgriffe: Lies alle unter ALLE HANDGRIFFE. Dann ist 2s HALTEN ZUM STARTEN verfügbar.")
+    "%u steps: read them all under ALL STEPS to enable HOLD 2s: RUN.",
+    "%u Handgriffe: Lies alle unter ALLE HANDGRIFFE. Dann ist 2s HALTEN: STARTEN verfügbar.")
 UI_TEXT(SP_STEPS_BTN, 30,
     "ALL STEPS",
     "ALLE HANDGRIFFE")
@@ -8874,6 +8874,9 @@ UI_TEXT(SP_PROMPT_LEFT_END, 0,
 UI_TEXT(SP_PROMPT_LEFT_CUT, 184,
     "Without DONE within %us, the run ends and power switches off. The mode may not be saved.",
     "Ohne ERLEDIGT in %us endet der Lauf. Das Netzteil schaltet aus. Der Modus ist eventuell nicht gespeichert.")
+UI_TEXT(SP_HAND_DONE_HOLD, 25,
+    "HOLD 2s: DONE",
+    "2s HALTEN: ERLEDIGT")
 UI_TEXT(SP_HAND_DONE, 0,
     "DONE",
     "ERLEDIGT")
@@ -11308,8 +11311,8 @@ UI_TEXT(HG_PRG_TABS, 0,
     "SERVO connects, reads and writes. Each other tab holds a group of the servo's values.",
     "SERVO verbindet, liest und schreibt. Jeder andere Reiter hält eine Gruppe der Servowerte.")
 UI_TEXT(HG_PRG_CONNECT, 0,
-    "Takes the port out of PWM to program the servo; a 2s hold where the bench powers it. LEAVE gives it back.",
-    "Nimmt den Port aus PWM; 2s Halten, wo der Prüfstand das Servo versorgt. VERLASSEN gibt ihn zurück.")
+    "Takes the port out of PWM to program the servo. LEAVE gives it back.",
+    "Nimmt den Port aus PWM. VERLASSEN gibt ihn zurück.")
 UI_TEXT(HG_PRG_READ, 0,
     "Reads the servo's settings into the tabs, once CONNECT holds the port.",
     "Liest die Werte des Servos in die Reiter, sobald VERBINDEN den Port hält.")
@@ -12732,8 +12735,8 @@ UI_TEXT(HP_MOVE, 0,
     "MOVE SERVO",
     "SERVO BEWEGEN")
 UI_TEXT(HP_MOVE_HOLD, 0,
-    "HOLD 2s TO MOVE",
-    "2s HALTEN ZUM BEWEGEN")
+    "HOLD 2s: MOVE",
+    "2s HALTEN: BEWEGEN")
 UI_TEXT(HP_MOVE_1, 0,
     "The horn moves to the value being edited: NEUTRAL first, then the row whose - or + you tap.",
     "Das Ruderhorn fährt auf den bearbeiteten Wert: zuerst NEUTRAL, dann die Zeile, deren - oder + du tippst.")
@@ -19961,7 +19964,7 @@ UI_TEXT(SNT_HV_ON, 34,
     "EIN: 7.40V UND 8.40V LAUFEN")
 UI_TEXT(SNT_HV_HOLD, 34,
     "HOLD 2s: HV SERVOS ONLY",
-    "2s: NUR HV-SERVOS")
+    "2s HALTEN: NUR HV-SERVOS")
 UI_TEXT(SNT_HINT_HV, 94,
     "HOLD 2s: HV SERVO ON, FOR HV SERVOS ONLY",
     "2s HALTEN: HV-SERVO EIN, NUR FÜR HV-SERVOS")
@@ -19970,7 +19973,7 @@ UI_TEXT(SNT_HINT_START, 94,
     "2s HALTEN: ARM UND TEST STARTEN")
 UI_TEXT(SNT_START, 28,
     "HOLD 2s: ARM + START",
-    "2s: ARM + START")
+    "2s HALTEN: ARM + START")
 UI_TEXT(SNT_FROM_SERVO, 58,
     "STEPS %s, BROWN-OUT %s, FROM SERVO TEST",
     "STUFEN %s, BROWN-OUT %s, AUS SERVO-TEST")
