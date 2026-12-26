@@ -87,7 +87,9 @@ jobs:
           # --verify-tag does not catch that: it only asks whether the tag
           # exists, not whether this is what was built.
           ref: ${{ inputs.tag && format('refs/tags/{0}', inputs.tag) || github.ref }}
-
+          # The one file this job reads of the tag, and the commit.
+          sparse-checkout: /shared/link/include/rcbench_version.h
+          sparse-checkout-cone-mode: false
       # Every expression in this file reaches a script through the environment
       # and none is interpolated into one.  A ref name is attacker-controlled
       # text and git allows $, ( and ) in one, so a tag substituted straight
@@ -272,7 +274,7 @@ jobs:
           sparse-checkout: tools/release_kind.py
           sparse-checkout-cone-mode: false
 
-      - uses: actions/download-artifact@v7
+      - uses: actions/download-artifact@v8
         with:
           path: artifacts
 

@@ -59,6 +59,12 @@ jobs:
         with:
           path: source
           ref: ${{ env.SHA }}
+          # The pages, the tools of the steps below and the version header
+          # wiki_links.py --stamp reads.
+          sparse-checkout: |
+            docs
+            shared/link/include
+            tools
 
       # Before anything is cloned or pushed.  ci_gate.py goes on when a CI run
       # on this commit passed, waits up to 5400s for one under way, and fails

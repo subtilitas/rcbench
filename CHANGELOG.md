@@ -6,6 +6,8 @@ history is in git.
 
 ## Unreleased
 
+- Developers: every workflow downloads artifacts with `actions/download-artifact@v8`. The first job of a release, the
+  wiki publish and the privacy page check out the files they read and not the whole tree.
 - Developers: a release starts at once when a CI run of its commit passed, and fails within 1min when each one failed or
   none exists. It waited 10min for another run to appear. It still waits, at most 90min, for a run under way.
 - ESC wire and YGE: ABORT ends every other press with it. With `BY HAND`, a finger held on `POWER IS ON` while another
