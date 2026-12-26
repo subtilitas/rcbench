@@ -199,10 +199,10 @@ bool sp_model_cols(const esc_profile_t *p, int model, int row_w,
                    sp_model_cols_t *out)
 {
     memset(out, 0, sizeof(*out));
-    char cap[64];
+    char cap[128];
     const char *why = sp_model_why(p, model, cap, sizeof(cap));
     const bool runs = why == NULL;
-    char warn[64];
+    char warn[128];
     out->unrated = runs
                    && sp_model_warn(p, model, warn, sizeof(warn)) != NULL;
     if (out->unrated) {

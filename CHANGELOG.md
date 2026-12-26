@@ -6,6 +6,75 @@ history is in git.
 
 ## Unreleased
 
+- LIMIT RUN without a PD mini says on its card `ONLY THE SEARCH RUNS: PROGRAMMING NEEDS A PD MINI`. It read
+  `NO PD MINI TO SWITCH THE SERVO: SET ONE UP ON SUPPLY` beside a START that was enabled.
+- KST and HITEC: the reason an UNSAFE refusal gives on the page follows the heartbeat fault at once. It stayed as
+  drawn until something else on the page changed.
+- KST and HITEC on a module name the port in the state line as in the line above it, `GPIO 13 PROG PORT 1`. They
+  read `PORT 1` there.
+- The same action looks the same on every screen. Every 2s hold that switches an output on, arms or starts a run
+  is green and fades to the red or amber it turns to: on SERVO NODE ARM NODE, RAIL ON, a port's ON, ACTIVE PORTS
+  ON, a raise of the set point, READ ALL 9 and ARM + START, and Arm node on WIRELESS, which were neutral; CONNECT and ENTER AGAIN of the
+  ESC wire and YGE, WRITE n VALUES of YGE, HOLD 2s: RUN of ESC STICK and HOLD 2s: MOVE of HITEC, which were dark
+  with a red edge. The hold times are as they were. CONNECT and ENTER AGAIN of the ESC wire and YGE, ARM of RECEIVER and
+  the HV warning's OUTPUT ON are grey while a reason stands in the way, and a press names it; the hold ran 2s first ([Button
+  colours](docs/Screens.md#button-colours)).
+- The label of such a hold says the gesture where it fits: `HOLD 2s: ARM`, `HOLD 2s: OUTPUT ON`, `HOLD 2s:
+  CONNECT`, `HOLD 2s: DONE` before a stick run's power-up. They read `ARM`, `OUTPUT ON`, `CONNECT` and `DONE`, and `HOLD 2s TO CONNECT`, `TO RUN` and `TO MOVE`
+  now have the same form. The HV warning's hold reads what it does, `HOLD 2s: OUTPUT ON` or `HOLD 2s: ARM + START`.
+- RECEIVER has ARM and DISARM in the footer's middle slot, as every screen, and the PASS-THROUGH switch in the
+  right one. They stood the other way round. The switch reads what a press does, `PASS-THROUGH ON` in green
+  and `PASS-THROUGH OFF` in red, and is grey while an ON would be refused; it read `PASS-THROUGH: ON` in green while it was on.
+- SERVO NODE writes `RAIL ON` and a port's `ON` in the red of their OFF buttons. They were green.
+- FILES has DELETE and OPEN neutral, DELETE with a red label, as LOGS. They were red and cyan.
+- KST's home tag reads `KST`, as `HITEC` and the other pages of SERVO. It read `SERVO > KST`.
+- BACK, CLOSE, CANCEL and LEAVE have one meaning each. A question's no is CANCEL, where KST, HITEC, YGE and PLANE
+  read BACK, and STAY where it asks about leaving: LEAVE PROGRAMMING, and a PLANE result not saved. CHANGED ON THE CARD of PLANE and of the text editor has CANCEL in place of STAY; COMPARE's panel closes with CLOSE in place of DONE.
+  BACK of the ESC wire and YGE pages stands at the top left, as on ESC STICK; it stood at the top right
+  ([Leaving a page](docs/Screens.md#leaving-a-page)).
+- Larger touch targets: on SERVO NODE's PASS a row opens the source list from its left end to the list's edge; the
+  tabs of SERVO NODE, LOGS, FILES and SUPPLY and GRAPH and TABLE of a run take a press on 48px. They took it on 28 to
+  40px ([Touch targets](docs/Screens.md#touch-targets)).
+- LOGS TABLE: a value's difference to file 1 ends 16px before the next file's value. It ended 4px before
+  it.
+- LOGS lists the runs of a servo's folder with the highest number of each kind first, and COMPARE offers the
+  runs of the open file's kind alone. It listed the oldest first, and files it then refused.
+- The bind question and the help of SETUP > WIRELESS say that a bind is saved by itself once the bench is
+  SAFE. They asked for a save nobody has to make.
+- A servo test whose report found its name taken on the card says so and what to do, in place of
+  `Card error. Servo test files are incomplete.`
+- READY of RUDDER AUTO in a PLANE batch says what ANGLE counts from: `-1.0° FROM START`, from where the node
+  stood as the page opened ([Servo by servo](docs/Planes.md#servo-by-servo)).
+- PLANE: after CENTER, LIMIT RUN, RUDDER AUTO and AUTOMATIC TEST the card reads SWITCHING OFF, then
+  EVERYTHING IS OFF, until the port is back, as in FINE CENTER. It read IT RUNS: HANDS OFF. STOP RUN is there
+  while another servo of CENTER's row follows by itself.
+- PLANE's set-up no longer names the servo on screen as the next one: with no other open the button is grey
+  and reads `ONLY THIS ONE IS OPEN`.
+- PLANE: with ONLY ONE SERVO, or one left in the row, the page before the first servo is about that one:
+  `HOLD 2s: CENTER`, its name, its port on a node, and its place in the batch in place of `1 OF 1`.
+- IOMCU: the holds for INSTALL LOGIC ANALYSER and BACK TO NORMAL IMAGE are grey while an ARM is on its way,
+  with the reason under INSTALL. The update refused them after the hold.
+- MOTOR & ESC names the figure beside the poll rate as what it is, `CAN ERROR LEVEL 12`: the IOmcu's CAN
+  receive and transmit error counters added together, which fall again with good frames. It read `ERR 12`,
+  like a count ([The plot covers one run](docs/Screens.md#the-plot-covers-one-run)).
+- A refusal says what happened and what to do now, on the panel, on its web pages, in the alert band and on
+  the nodes' screens: `Wi-Fi could not start: NOT ENOUGH INTERNAL RAM.` reads `Wi-Fi could not start, too little
+  memory is free. Restart the panel.` 1069 texts changed in English and German. Codes and register names stand
+  at the end in brackets. Three causes have a text of their own: PROG 5V that is not read, a pass-through with
+  an IOmcu before 4.55, and a full card at a servo test, each with its way out
+  ([Refusals](docs/Language.md#refusals)). An error of the servo node, which latches the panel's STOP, asks for
+  STOP and its 2s hold before ARM. An `UNSAFE` refusal on the receiver, ESC WIRE and YGE pages tells a missing
+  heartbeat from a stop that still stands, and a failed upload on the web page names its cause.
+  `tools/check_texts.py --check` fails on a refusal without an action in either language that has no reason in
+  `tools/check_texts_refusals.txt`, and on a buffer shorter than a text written into it.
+- ABOUT shows its line for an IOmcu that has not answered whole (it ended after 23 bytes), and so does the
+  UPDATES guide for the label of the C6 radio's key (31 bytes).
+- The TEST tab of the servo node shows the reason a run ended with whole: the line ended after 47 bytes.
+- After the panel's own IOmcu refuses ARM in a run with a servo node, the band asks for STOP and its 2s hold
+  first, without which the node's ARM is refused. A PLANE batch step held back by a setting in use names it.
+- The TEST tab of the servo node reads `ARMING THE SERVO NODE` while a paired node takes the panel's hold,
+  and asks for a hold on the node only while the node shows its card. After a stop, `RAIL ON` or a port's `ON`
+  is named as enough.
 - A port carries the name of the connector its plug goes into, the same on SERVO, KST, HITEC, ESC, RECEIVER,
   OUTPUTS, LAYOUT, the READY cards, the footer and the alerts. On the rbmod carrier that is the connector and
   the position the board prints: PORT's list reads `J2 SERVO OUTPUTS` and `J1-1 PROG PORT` to
@@ -219,6 +288,10 @@ history is in git.
   slot, whose shape is unchanged; the closed back is not printed. The calibration plate
   `lcd169_cal_plate` carries the node on that rim in recess 2, so a plate and a front half of
   0.24.1-rc7 do not go with the new ones; the plate is not printed.
+- `hardware/mechanical/models/casing/lcd185_case_power.step`, `.stl`: the 1.85 node's case for the
+  POWER role. An opening of 7.0 x 3.8mm at J7 lets the 4 leads to the INA228 board out, a cable tie
+  through the bracket under it takes the pull. `lcd185_case` is unchanged. Not printed yet; the size
+  of J7's plug is estimated from the socket ([Wiring](docs/Nodes-round.md#wiring-in-the-power-role)).
 
 ## 0.24.1-rc7 - 2026-12-25
 

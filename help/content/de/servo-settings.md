@@ -50,7 +50,7 @@ Die Kopfzeile von AUSGANG zeigt den Status der Pulsrate, in Warnfarbe, solange d
 | `Aktiv: Ausgänge laufen mit 330Hz.` | Der IOmcu verwendet die Rate am aktiven Ziel. |
 | `Die Pulsrate wird mit der nächsten Position an den IOmcu gesendet.` | Noch nicht geschrieben. |
 | `ABGELEHNT: ...` | Ein Puls ist länger als der Frame, oder ein Pin teilt einen PWM-Slice mit anderer Rate. Die Pins behalten ihre Rate. |
-| `Keine Verbindung. Die aktive Pulsrate ist unbekannt.` | Kein IOmcu antwortet. |
+| `Pulsrate unbekannt, kein IOmcu: Prüfe das CAN-Kabel.` | Kein IOmcu antwortet. |
 
 ## Die Liste von SWEEP
 
@@ -157,7 +157,7 @@ SERVO-ID und NEUE ID sind gesperrt, solange ein Lauf das aktive Servo hält, `LA
 ![DRUCKEN, der Drucker gebunden](view:servo-label-print)
 ![Das Etikett gedruckt: NOCHMAL DRUCKEN](view:servo-label-printed)
 
-DRUCKEN heißt NOCHMAL DRUCKEN für ein Servo, dessen Etikett in dieser Sitzung gedruckt wurde, eine der letzten 8 gedruckten IDs, und für ein Servo, dessen ID gescannt oder getippt wurde; das Tippen ist dasselbe. DRUCKEN ist gesperrt ohne aktives Servo, ohne gebundenen Drucker, während einer Anfrage, bei ARMED oder wenn ein Lauf das Servo hält (`NUR BEI SAFE`) und während eines Geräte-Updates. Ein Ergebnis bleibt bis zur nächsten Anfrage oder einem anderen Servo, auch nachdem die Liste verlassen wurde.
+DRUCKEN heißt NOCHMAL DRUCKEN für ein Servo, dessen Etikett in dieser Sitzung gedruckt wurde, eine der letzten 8 gedruckten IDs, und für ein Servo, dessen ID gescannt oder getippt wurde; das Tippen ist dasselbe. DRUCKEN ist gesperrt ohne aktives Servo, ohne gebundenen Drucker, während einer Anfrage, bei ARMED oder wenn ein Lauf das Servo hält (`NICHT BEI ARMED: ERST DISARM`) und während eines Geräte-Updates. Ein Ergebnis bleibt bis zur nächsten Anfrage oder einem anderen Servo, auch nachdem die Liste verlassen wurde.
 
 ## Die Liste von RUDER und die Seite von KST
 
@@ -168,7 +168,7 @@ DRUCKEN heißt NOCHMAL DRUCKEN für ein Servo, dessen Etikett in dieser Sitzung 
 |---|---|---|
 | SENSOR-MITTE | Listen von LIVE und RUDER | Übernimmt per Tipp den aktuellen AS5600-Zählwert von 0 bis 4095 als Mitte, während das Servo neutral steht. Bei WINKELQUELLE IMU ohne Wirkung. |
 | WINKELQUELLE | Listen von RUDER und RUDER AUTO | Ein Tippen öffnet die [Liste WINKELQUELLE](servo-rudder.md#die-winkelquelle): AS5600, die gefundenen IMUs und IMU SUCHEN. |
-| KST EXPERT MODE | OPTIONEN auf SERVO > KST | Ob der [Programmierer für KST- und Chaservo-Servos](servo-programmer.md#kst-expert-mode) DEAD BAND, BOOST, STRETCH, PAIRING LÖSEN und den Reiter GESPERRT zeigt; standardmäßig AUS, EIN nach 2s Halten, AUS mit einem Tipp. |
+| KST EXPERT MODE | OPTIONEN auf KST | Ob der [Programmierer für KST- und Chaservo-Servos](servo-programmer.md#kst-expert-mode) DEAD BAND, BOOST, STRETCH, PAIRING LÖSEN und den Reiter GESPERRT zeigt; standardmäßig AUS, EIN nach 2s Halten, AUS mit einem Tipp. |
 
 WINKELQUELLE wählt AS5600 oder IMU für die Laufwinkel. IMU-Winkel werden in AS5600-Zählschritten von 0,088° verwendet. Die Test-CSV nennt die Quelle in ihrer letzten Spalte `angle source`, beide Berichte in der Zeile `Winkelquelle:`.
 

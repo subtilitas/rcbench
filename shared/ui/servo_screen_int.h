@@ -261,15 +261,15 @@ extern const servo_type_t k_types[TYPE_COUNT];  /**< the profiles, in tab order 
  * (PG_OUTPUT, no page of its own) and KST's EXPERT MODE, from the
  * footer's SETTINGS on KST.  TEST's and LIMIT RUN's settings are lists
  * (servo_test_list.c, servo_lists.c). */
-enum { PG_OUTPUT = 0, PG_COUNT, PG_KST = PG_COUNT };
+enum { PG_OUTPUT = 0, /**< the servo profile's rows, which the hub's SETTINGS edits */ PG_COUNT, PG_KST = PG_COUNT /**< KST EXPERT MODE's page, from the footer's SETTINGS on KST */ };
 
 /* Which page of rows shows, one level down from its screen: KST's EXPERT
  * MODE.  The numbers are the ones servo_screen_run_settings() hands out. */
-enum { RL_NONE = 0, RL_KST = 1 };
+enum { RL_NONE = 0, /**< no page of rows over the screen */ RL_KST = 1 /**< KST EXPERT MODE's page */ };
 
 /* What a settings row edits. */
-enum { R_TYPE = 0, R_RATE, R_MIN, R_CENTER, R_MAX, R_TRIM, R_TRAVEL,
-       R_REVERSE, R_SETTING, R_TEXT, R_HV, R_ENC_CENTER, R_KST_EXPERT };
+enum { R_TYPE = 0, /**< the servo type */ R_RATE, /**< the PWM rate, Hz */ R_MIN, /**< the lowest pulse, us */ R_CENTER, /**< the center pulse, us */ R_MAX, /**< the highest pulse, us */ R_TRIM, /**< the trim, us */ R_TRAVEL, /**< the travel, degrees */
+       R_REVERSE, /**< the direction */ R_SETTING, /**< a setting of the settings table, by its id */ R_TEXT, /**< the DUT name, a text setting */ R_HV, /**< HV SERVO: the TEST steps of 7.4V and 8.4V */ R_KST_EXPERT /**< KST EXPERT MODE, ON with a 2s hold */ };
 
 /** @brief One row of the servo profile's pages. */
 typedef struct {
@@ -283,26 +283,26 @@ typedef struct {
 } ov_row_t;
 
 /* What a press is on, in the pages and the panels they open. */
-enum { OP_NONE = 0, OP_ROW, OP_TRIM_DN, OP_TRIM_UP, OP_KEYPAD,
-       OP_TEXT, OP_CHOICE, OP_CHOICE_CANCEL, OP_WARN_APPLY, OP_WARN_CANCEL,
-       OP_SUP_V, OP_SUP_I, OP_ASK_APPLY, OP_ASK_CANCEL, OP_TEST_START,
-       OP_LIM_START, OP_RUN_CLOSE, OP_OPEN_CAPS,
-       OP_KST_EXPERT, OP_GRAPH };
+enum { OP_NONE = 0, /**< no press taken */ OP_ROW, /**< a row of a page */ OP_KEYPAD, /**< the keypad */
+       OP_TEXT, /**< the text keyboard */ OP_CHOICE, /**< an entry of the list, by its index */ OP_CHOICE_CANCEL, /**< the list's CANCEL */ OP_WARN_APPLY, /**< the warning's APPLY, a 2s hold */ OP_WARN_CANCEL, /**< the warning's CANCEL */
+       OP_SUP_V, /**< the voltage set point of the READY card's supply */ OP_SUP_I, /**< the current set point of the READY card's supply */ OP_ASK_APPLY, /**< the question's APPLY */ OP_ASK_CANCEL, /**< the question's CANCEL */ OP_TEST_START, /**< TEST's ARM + START */
+       OP_LIM_START, /**< LIMIT RUN's start */ OP_RUN_CLOSE, /**< CLOSE of a page of rows, back to its screen */ OP_OPEN_CAPS, /**< the supply's limits on TEST's page */
+       OP_KST_EXPERT, /**< the KST EXPERT MODE row */ OP_GRAPH /**< the graph's key */ };
 
 /* What the list chooses -- the PORT button's port, the programmer family
  * (servo_pick.c) and the angle source (servo_angle_pick.c) among them --
  * and what the keypad types. */
-enum { CH_NONE = 0, CH_TYPE, CH_RATE, CH_ENUM, CH_PORT, CH_FAMILY,
-       CH_SERIES, CH_ANGLE, CH_ANGLE_FIX };
-enum { KT_NONE = 0, KT_MIN, KT_CENTER, KT_MAX, KT_TRAVEL, KT_RATE,
-       KT_SETTING, KT_SUP_V, KT_SUP_I, KT_TRIM };
+enum { CH_NONE = 0, /**< no target; never compared */ CH_TYPE, /**< the servo type */ CH_RATE, /**< the PWM rate */ CH_ENUM, /**< the value of an enumerated setting */ CH_PORT, /**< the PORT button's port */ CH_FAMILY, /**< the programmer family */
+       CH_SERIES, /**< the programmer's series */ CH_ANGLE, /**< the angle source */ CH_ANGLE_FIX /**< the fixed yaw axis, X or Y */ };
+enum { KT_NONE = 0, /**< no keypad open */ KT_MIN, /**< the lowest pulse, us */ KT_CENTER, /**< the center pulse, us */ KT_MAX, /**< the highest pulse, us */ KT_TRAVEL, /**< the travel, degrees */ KT_RATE, /**< a PWM rate typed, Hz */
+       KT_SETTING, /**< a setting's value */ KT_SUP_V, /**< the supply's voltage set point */ KT_SUP_I, /**< the supply's current set point */ KT_TRIM /**< the trim, us */ };
 
 /* What the question or the HV warning applies: a set point typed on the
  * SET row of LIVE, SWEEP or RUDDER, the supply's output switched on, the
  * automatic test started with steps above 6.0V, or the operator's set
  * points back onto the live output a programming port left on (both set
  * points). */
-enum { ASK_SET = 0, ASK_ON, ASK_TEST, ASK_RESTORE };
+enum { ASK_SET = 0, /**< a set point typed on the SET row of LIVE, SWEEP or RUDDER */ ASK_ON, /**< the supply's output switched on */ ASK_TEST, /**< the automatic test started with steps above 6.0V */ ASK_RESTORE /**< the operator's set points put back onto the live output */ };
 
 #define CHOICE_MAX 10  /**< how many choices a list holds at most */
 /** @brief The PORT list's most: OUTPUTS, PROG PORT 1 to 4 and the servo
@@ -376,7 +376,7 @@ typedef struct {
 
 /* The screen's state, the pages' with it. */
 /** @brief The outboxes servo_screen_test_peek() hands out, in its order. */
-enum { PEEK_TEST = 0, PEEK_LIM, PEEK_RAUTO };
+enum { PEEK_TEST = 0, /**< TEST's outbox */ PEEK_LIM, /**< LIMIT RUN's outbox */ PEEK_RAUTO /**< RUDDER AUTO's outbox */ };
 
 /** @brief The state of the SERVO screen and of the pages and panels on it. */
 typedef struct {
@@ -555,6 +555,7 @@ typedef struct {
     struct {
         bool      open;  /**< the question or the HV warning is open */
         bool      hv;  /**< the HV warning is up, not the question */
+        bool      grey;      /**< its hold as last drawn: refused */
         int       purpose;   /**< ASK_SET, ASK_ON, ASK_TEST or ASK_RESTORE */
         int       target;    /**< KT_SUP_V or KT_SUP_I: what was typed */
         uint32_t  off_count; /**< supply_screen_off_count() at asking  */
@@ -848,7 +849,7 @@ typedef struct {
     bool      lim_seen;      /**< it was running when last looked       */
     bool      lim_safe_due;  /**< it ended: SAFE once its last command
                                   is taken (lim_safe_follow())           */
-    /** The run ended in a session and its LEAVE is on its way: the box,
+    /** @brief The run ended in a session and its LEAVE is on its way: the box,
      *  not the programmer, stays on the left card, and the programmer's
      *  run ends once the LEAVE has (lim_end_due). */
     bool      lim_leaving;
@@ -1083,6 +1084,13 @@ bool target_locked(const ov_row_t *r);
  *         servo's rating.
  */
 void ask_hv_on(void);
+
+/**
+ * @brief Why the hold of the HV warning would do nothing now: its OUTPUT ON
+ *        while the PD mini does not answer or a port holds the supply.
+ * @return The reason; NULL when the hold goes.
+ */
+const char *ask_hold_why(void);
 /** @brief Applies what the question or the HV warning was about, once it is answered. */
 void ask_apply(void);
 /**
@@ -1183,7 +1191,7 @@ void draw_kx_value(gfx_canvas_t *c);
 /* The restore's stages: the OFF the run's end posted not yet taken; taken,
  * waiting for the next frame; waiting for a sample taken since; a sample
  * showed the output off. */
-enum { RS_OFF_POSTED = 0, RS_OFF_SENT, RS_SAMPLE, RS_OFF_SEEN };
+enum { RS_OFF_POSTED = 0, /**< the run's OFF is posted and not yet taken */ RS_OFF_SENT, /**< taken, waiting for the next frame */ RS_SAMPLE, /**< waiting for a sample taken since */ RS_OFF_SEEN /**< a sample showed the output off */ };
 
 /* The automatic test. */
 /** @brief Why a run cannot start now, the first check of TEST's gate
@@ -2366,7 +2374,7 @@ void svs_event(const touch_event_t *evt);
 bool svs_session_gone(void);
 
 /** @brief The footer's and the PORT button's presses (FP_*). */
-enum { FP_NONE = 0, FP_PORT, FP_SETTINGS, FP_TILE };
+enum { FP_NONE = 0, /**< no footer press */ FP_PORT, /**< the PORT button */ FP_SETTINGS, /**< the footer's SETTINGS */ FP_TILE /**< a tile of the hub */ };
 
 /* --- servo_test_list.c: TEST's SETTINGS list ------------------------------ */
 

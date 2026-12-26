@@ -5,7 +5,7 @@
  * DISARM on the press, the answer waited for, and what leaving does.
  *
  * Cases:
- * - the_right_slot_is_arm_only_while_the_pass_through_is_enabled
+ * - the_middle_slot_is_arm_only_while_the_pass_through_is_enabled
  * - a_hold_of_2s_asks_an_arm_with_the_servo_profiles_range
  * - a_tap_shorter_than_2s_arms_nothing
  * - a_finger_that_leaves_ends_the_hold
@@ -33,6 +33,8 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "band_rig.h"
+#include "button_look.h"
 #include "greatest.h"
 
 #include "analyser_pass.h"
@@ -112,7 +114,7 @@ static touch_event_t at_ev(touch_event_type_t t, gfx_rect_t r, uint8_t id)
 
 static gfx_rect_t arm_slot(void)
 {
-    return ui_footer_rect(UI_FOOTER_SETTINGS);
+    return ui_footer_rect(UI_FOOTER_HOLD);
 }
 
 /** @brief Presses ARM, runs @p s seconds in 0.1s frames, lifts. */
@@ -128,7 +130,7 @@ static void hold_for(float s)
     (void)analyser_pass_event(&u, 0u, 0u);
 }
 
-TEST_CASE(the_right_slot_is_arm_only_while_the_pass_through_is_enabled)
+TEST_CASE(the_middle_slot_is_arm_only_while_the_pass_through_is_enabled)
 {
     rx_pass_feed_t f = live_feed(false);
     servo_cmd_t c;
@@ -818,6 +820,45 @@ TEST_CASE(arm_waits_while_the_iomcus_map_is_not_the_panels_and_names_the_output)
     CHECK_EQ((int)c.kind, (int)SERVO_CMD_ARM);
 }
 
+/* ARM's colour goes with its press: green takes a hold; grey, with the bench
+ * ARMED from another screen or the IOmcu's map another, names the reason on
+ * the press and holds nothing.  Its own ARMED is DISARM, red. */
+TEST_CASE(arm_is_grey_with_its_reason_while_the_hold_would_do_nothing)
+{
+    const touch_event_t d = at(TOUCH_EVENT_DOWN, arm_slot(), 1u);
+    servo_cmd_t c;
+
+    for (int why = 0; why < 3; ++why) {
+        rx_pass_feed_t f = live_feed(false);
+
+        fresh();
+        band_live();
+        f.armed = why == 1;
+        f.map_diff = why == 2 ? 0x0001u : 0u;
+        rxp_ui_feed(&f);
+        analyser_pass_draw_footer(&cv, (uint8_t)RXBUS_SBUS);
+        CHECK(button_looks(fb, arm_slot(), "HOLD 2s: ARM",
+                           why == 0 ? UI_ACTION_AVAILABLE : UI_ACTION_REFUSED,
+                           UI_FONT_BODY));
+        CHECK(analyser_pass_event(&d, 0u, 0u));
+        CHECK_EQ(band()[0] != '\0', why != 0);
+        if (why == 1) {
+            CHECK_STR_EQ(band(), TR(RXP_REFUSE_ARMED));
+        }
+        for (int i = 0; i < 25; ++i) {
+            analyser_pass_tick(0.1f);
+        }
+        CHECK_EQ(servo_screen_rx_take(&c), why == 0);
+    }
+    rx_pass_feed_t f = live_feed(true);
+    fresh();
+    f.armed_own = true;
+    rxp_ui_feed(&f);
+    analyser_pass_draw_footer(&cv, (uint8_t)RXBUS_SBUS);
+    CHECK(button_looks(fb, arm_slot(), "DISARM", UI_ACTION_ACTIVE,
+                       UI_FONT_BODY));
+}
+
 TEST_CASE(off_by_a_second_finger_ends_a_hold_that_has_posted_nothing)
 {
     servo_cmd_t c;
@@ -945,6 +986,31 @@ static long ink(gfx_rect_t r)
     return n;
 }
 
+/* The right slot, where ARM stood, is the switch's: a hold there arms
+ * nothing, and what stops an ARMED bench from the middle slot is there. */
+TEST_CASE(the_right_slot_neither_arms_nor_disarms)
+{
+    const gfx_rect_t old = ui_footer_rect(UI_FOOTER_SETTINGS);
+    rx_pass_feed_t f = live_feed(false);
+    servo_cmd_t c;
+
+    fresh();
+    f.want_on = false;
+    rxp_ui_feed(&f);
+    const touch_event_t d = at(TOUCH_EVENT_DOWN, old, 1u);
+    (void)analyser_pass_event(&d, 0u, 0u);
+    for (int i = 0; i < 30; ++i) {
+        analyser_pass_tick(0.1f);
+    }
+    while (servo_screen_rx_take(&c)) {
+        CHECK(c.kind != SERVO_CMD_ARM);
+    }
+    f = live_feed(true);
+    rxp_ui_feed(&f);
+    CHECK(analyser_pass_safe_at(arm_slot().x + arm_slot().w / 2,
+                                arm_slot().y + 4));
+}
+
 TEST_CASE(the_footer_draws_arm_disarm_and_the_state_under_the_name)
 {
     rx_pass_feed_t f;
@@ -957,36 +1023,37 @@ TEST_CASE(the_footer_draws_arm_disarm_and_the_state_under_the_name)
     for (int l = 0; l < 2; ++l) {
         ui_text_set_language(l == 0 ? UI_LANG_EN : UI_LANG_DE);
         memset(fb, 0, (size_t)W * H * sizeof(gfx_color_t));
-        analyser_pass_draw_footer(&cv);
+        analyser_pass_draw_footer(&cv, (uint8_t)RXBUS_SBUS);
         CHECK(ink(st) > 1000);
         CHECK(ink(nm) > 50);
     }
     ui_text_set_language(UI_LANG_EN);
     memset(fb, 0, (size_t)W * H * sizeof(gfx_color_t));
-    analyser_pass_draw_footer(&cv);
+    analyser_pass_draw_footer(&cv, (uint8_t)RXBUS_SBUS);
     CHECK(fb[(size_t)(st.y + 3) * W + (size_t)(st.x + 40)]
           == ui_theme_color(UI_C_OK));
     f = live_feed(true);
     rxp_ui_feed(&f);
     memset(fb, 0, (size_t)W * H * sizeof(gfx_color_t));
-    analyser_pass_draw_footer(&cv);
+    analyser_pass_draw_footer(&cv, (uint8_t)RXBUS_SBUS);
     CHECK(fb[(size_t)(st.y + 3) * W + (size_t)(st.x + 40)]
           == ui_theme_color(UI_C_DANGER));
-    /* The switch off: no ARM, the state in the right slot as before. */
+    /* The switch off: no ARM, the state in the middle slot. */
     f = live_feed(false);
     f.enabled = false;
     f.want_on = false;
     f.state = (uint8_t)LINK_RXP_OFF;
     rxp_ui_feed(&f);
     memset(fb, 0, (size_t)W * H * sizeof(gfx_color_t));
-    analyser_pass_draw_footer(&cv);
+    analyser_pass_draw_footer(&cv, (uint8_t)RXBUS_SBUS);
     CHECK(fb[(size_t)(st.y + 3) * W + (size_t)(st.x + 40)]
           == ui_theme_color(UI_C_BG));
 }
 
 int main(void)
 {
-    RUN(the_right_slot_is_arm_only_while_the_pass_through_is_enabled);
+    RUN(the_middle_slot_is_arm_only_while_the_pass_through_is_enabled);
+    RUN(the_right_slot_neither_arms_nor_disarms);
     RUN(a_hold_of_2s_asks_an_arm_with_the_servo_profiles_range);
     RUN(a_tap_shorter_than_2s_arms_nothing);
     RUN(a_finger_that_leaves_ends_the_hold);
@@ -1003,6 +1070,7 @@ int main(void)
     RUN(off_while_the_arm_settles_retires_it_and_a_later_motor_arm_is_left_alone);
     RUN(every_end_cancels_the_arms_posted_before_it_and_no_later_one);
     RUN(arm_waits_while_the_iomcus_map_is_not_the_panels_and_names_the_output);
+    RUN(arm_is_grey_with_its_reason_while_the_hold_would_do_nothing);
     RUN(off_by_a_second_finger_ends_a_hold_that_has_posted_nothing);
     RUN(leaving_takes_back_an_arm_this_screen_gave_and_no_other);
     RUN(a_touch_loss_after_the_hold_withdraws_an_arm_not_yet_collected);

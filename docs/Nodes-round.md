@@ -58,6 +58,12 @@ pins in another order than J7. On the MATEK I2C-INA-BM the 3.3V goes to the pad 
 Its maker states 4 to 9V there; its reading on 3.3V is not measured. The shunt goes into the plus lead only,
 between the pack and the ESC.
 
+The case `lcd185_case_power` ([STEP](../hardware/mechanical/models/casing/lcd185_case_power.step), [STL](../hardware/mechanical/models/casing/lcd185_case_power.stl)) lets the four wires out at
+J7: the opening is 7.0 x 3.8mm and takes 4 wires up to 1.5mm across, 26 AWG in silicone. A cable tie
+up to 2.5mm wide through the bracket under it holds them, so a pull does not reach J7. The rest
+is the case of the angle role ([Parts and mounting](Nodes-angle.md#parts-and-mounting)), with the
+cell in it. It is not printed yet. The size of J7's plug is estimated from the socket, not measured.
+
 PWR, held until the screen lights, switches the node on: the firmware takes the power
 over as its first step, and the key may be let go.
 

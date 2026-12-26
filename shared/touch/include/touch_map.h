@@ -14,6 +14,10 @@
 extern "C" {
 #endif
 
+/**
+ * @brief How raw controller coordinates map into screen space: the native
+ *        range, two mirrors, then a rotation.  touch_map_apply() applies it.
+ */
 typedef struct {
     int16_t          src_w;    /**< controller's native X range              */
     int16_t          src_h;    /**< controller's native Y range              */

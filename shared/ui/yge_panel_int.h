@@ -114,7 +114,7 @@ enum {
 /** @brief Lines of a hold page at most. */
 #define YGP_PAGE_LINES 12
 /** @brief Cells of a line at most, with the terminator. */
-#define YGP_LINE 101
+#define YGP_LINE 121
 /** @brief A choice's value that goes to the next page of files. */
 #define YGP_CHOICE_NEXT 0x7FFE
 /** @brief Files a page of the list shows: NEXT fills the rest. */
@@ -234,6 +234,13 @@ void ygp_note(const char *s, bool warn);
  * @brief The hold reached its end: what it stands for goes.
  */
 void ygp_hold_apply(void);
+
+/**
+ * @brief Why CONNECT or ENTER AGAIN would do nothing now: what greys the
+ *        button, ends a hold under way and shows on the press.
+ * @return The reason; NULL when the hold goes, and on every other page.
+ */
+const char *ygp_hold_why(void);
 
 /**
  * @brief The list of files asked of the card, from @c files_first on.
@@ -470,6 +477,13 @@ void ygp_page_add(const char *s);
  * @return The text; "" for none.
  */
 const char *ygp_message_text(void);
+
+/**
+ * @brief A refusal of CONNECT or ENTER AGAIN in words.
+ * @param m The message.
+ * @return The text; "" for a message with no plain text.
+ */
+const char *ygp_msg_text(yge_prog_msg_t m);
 
 /**
  * @brief Whether the model's last message is an error.

@@ -117,13 +117,13 @@ TEST_CASE(a_file_gone_or_without_rows_cannot_be_opened)
     tap_pick(r);
     CHECK_STR_EQ(log_compare_name(1), "");
     CHECK_STR_EQ(log_compare_message(msg, sizeof(msg)),
-                 "Cannot open LIMIT002.CSV.");
+                 "Cannot open LIMIT002.CSV. Tap RESCAN.");
     CHECK_STR_EQ(try_choose(2, "LIMIT042.CSV"), "");
     CHECK_STR_EQ(log_compare_message(msg, sizeof(msg)),
-                 "Cannot open LIMIT042.CSV.");
+                 "Cannot open LIMIT042.CSV. Tap RESCAN.");
     ui_text_set_language(UI_LANG_DE);
     CHECK_STR_EQ(log_compare_message(msg, sizeof(msg)),
-                 "LIMIT042.CSV lässt sich nicht öffnen.");
+                 "LIMIT042.CSV öffnet nicht. Tippe auf AKTUALISIEREN.");
     ui_text_set_language(UI_LANG_EN);
     /* A file that loads clears the message. */
     CHECK_STR_EQ(try_choose(2, "LIMIT003.CSV"), "LIMIT003.CSV");

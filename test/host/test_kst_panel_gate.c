@@ -479,7 +479,7 @@ TEST_CASE(the_page_labels_are_null_with_no_page)
     CHECK(kst_panel_cancel_label() == NULL);
     kst_panel_back();
     CHECK_STR_EQ(kst_panel_apply_label(), TR(KP_HOLD_LEAVE));
-    CHECK_STR_EQ(kst_panel_cancel_label(), TR(CANCEL));
+    CHECK_STR_EQ(kst_panel_cancel_label(), TR(SET_STAY));
 }
 
 int main(void)

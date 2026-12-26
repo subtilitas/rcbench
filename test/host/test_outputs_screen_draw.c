@@ -796,11 +796,11 @@ TEST_CASE(a_refused_write_says_its_cause_on_the_reason_line)
     outputs_screen_set_why(LINK_BW_NONE);
     CHECK_STR_EQ(reason(), "");
     outputs_screen_set_why(LINK_BW_SILICON);
-    CHECK_STR_EQ(reason(), "REFUSED: NO PIO OR PWM SLICE FREE");
+    CHECK_STR_EQ(reason(), "NO ROOM FOR ONE MORE PROTOCOL: SWITCH ONE OFF");
     CHECK(picker_screen_reason(pk, sizeof(pk)));
-    CHECK_STR_EQ(pk, "REFUSED: NO PIO OR PWM SLICE FREE");
+    CHECK_STR_EQ(pk, "NO ROOM FOR ONE MORE PROTOCOL: SWITCH ONE OFF");
     ui_text_set_language(UI_LANG_DE);
-    CHECK_STR_EQ(reason(), "ABGELEHNT: KEIN PIO ODER PWM-SLICE FREI");
+    CHECK_STR_EQ(reason(), "KEIN PLATZ FÜR NOCH EIN PROTOKOLL: SCHALTE EINS AUS");
     ui_text_set_language(UI_LANG_EN);
 
     /* Another line stands first, and the cause goes with the result. */

@@ -146,11 +146,19 @@ TEST_CASE(no_green_connect_whose_first_check_fails)
     for (int n = 0; n < 2; ++n) {
         for (int w = WHY_NONE; w < WHY_COUNT; ++w) {
             if (w == WHY_NO_PD && k_series[n] == (uint8_t)HITEC_D) {
-                continue;       /* a D series servo takes a tap there */
+                /* A D series servo takes a tap there, and the label says
+                 * no hold. */
+                bench((why_t)w, k_series[n]);
+                CHECK_STR_EQ(hitec_panel_value(HITEC_PANEL_SERVO, 0, 0),
+                             "CONNECT");
+                continue;
             }
             bench((why_t)w, k_series[n]);
             const gfx_rect_t r = val(HITEC_PANEL_SERVO, 0, 0);
 
+            /* The label says the hold. */
+            CHECK_STR_EQ(hitec_panel_value(HITEC_PANEL_SERVO, 0, 0),
+                         "HOLD 2s: CONNECT");
             CHECK_EQ(connect_px(),
                      w == WHY_NONE ? ui_action_fill(UI_ACTION_AVAILABLE)
                                    : ui_button_off_fill());
@@ -287,7 +295,8 @@ TEST_CASE(a_classic_servo_without_a_pd_mini_is_promised_no_voltage)
     CHECK(strstr(hitec_panel_note(0), "mA") != NULL);
     bench(WHY_NO_PD, (uint8_t)HITEC_CLASSIC);
     CHECK_STR_EQ(hitec_panel_port_line(1), TR(HP_SUPPLY_KEPT));
-    snprintf(want, sizeof(want), TR(KP_STATE_PWM_AS_IS), "PORT 1");
+    snprintf(want, sizeof(want), TR(KP_STATE_PWM_AS_IS),
+             "GPIO 13 PROG PORT 1");
     CHECK_STR_EQ(hitec_panel_note(0), want);
 }
 

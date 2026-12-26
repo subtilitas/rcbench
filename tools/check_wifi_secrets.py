@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Hold HOTSPOT PASSWORD and WEB CODE to the code that may touch them.
+"""Hold HOTSPOT PASSWORD and ACCESS CODE to the code that may touch them.
 
 Both are kept in NVS (non-volatile storage) in plain form, and the panel never
 writes them to a log, the console, a file or an answer a browser can read.

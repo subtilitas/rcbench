@@ -326,8 +326,13 @@ static void down(const touch_event_t *evt)
         return;
     }
     if (gfx_rect_contains(yge_panel_hold_rect(), x, y)) {
-        /* WRITE n VALUES greyed takes no press. */
-        if (yge_panel_hold_live()) {
+        const char *why = ygp_hold_why();
+
+        /* CONNECT and ENTER AGAIN greyed name their reason; WRITE n VALUES
+         * greyed takes no press. */
+        if (why != NULL) {
+            ygp_note(why, true);
+        } else if (yge_panel_hold_live()) {
             take(evt, YGP_P_HOLD, -1);
             ygp_s.hold_down = true;
             ui_hold_begin(&ygp_s.hold, hold_hint());
@@ -495,7 +500,12 @@ void ygp_tick(float dt_s)
         ygp_editors_close();    /* its labels name other ports now */
     }
     if (ygp_s.hold_down) {
-        if (ui_hold_tick(&ygp_s.hold, dt_s)) {
+        const char *why = ygp_hold_why();
+
+        if (why != NULL) {
+            ygp_cancel();               /* a reason came under the finger */
+            ygp_note(why, true);
+        } else if (ui_hold_tick(&ygp_s.hold, dt_s)) {
             ygp_hold_apply();
         }
         ++ygp_s.hold_rev;

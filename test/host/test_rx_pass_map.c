@@ -598,10 +598,10 @@ TEST_CASE(the_reason_line_follows_the_report)
     fresh();
     memset(&f, 0, sizeof(f));
     CHECK(rxp_reason_text(&f, buf, sizeof(buf)));
-    CHECK_STR_EQ(buf, "NO LINK TO THE IOMCU");
+    CHECK_STR_EQ(buf, "NO IOMCU: CHECK THE CAN CABLE");
     f.up = true;
     CHECK(rxp_reason_text(&f, buf, sizeof(buf)));
-    CHECK_STR_EQ(buf, "IOMCU TOO OLD: NEEDS 4.55");
+    CHECK_STR_EQ(buf, "IOMCU TOO OLD: UPDATE IT (4.55)");
     f.has_page = true;
     CHECK(rxp_reason_text(&f, buf, sizeof(buf)));
     CHECK_STR_EQ(buf, "TAP TO SEND THE RECEIVER TO PWM");
@@ -611,13 +611,13 @@ TEST_CASE(the_reason_line_follows_the_report)
     f.want_on = false;
     {
         static const struct { uint8_t r; const char *t; } k[] = {
-            { RXP_R_LINE, "NO RECEIVER LINE IN 3s" },
+            { RXP_R_LINE, "LINE NOT OPEN IN 3s: TAP AGAIN" },
             { RXP_R_ARMED, "BENCH ARMED: SAFE FIRST" },
-            { RXP_R_REFUSED, "IOMCU REFUSED THE BUS" },
-            { RXP_R_MAP, "IOMCU REFUSED THE MAP" },
-            { RXP_R_CUT, "CUT BY STOP OR LINE LOSS" },
-            { RXP_R_STOP, "STOPPED" },
-            { RXP_R_LINK, "LINK LOST" },
+            { RXP_R_REFUSED, "IOMCU TOOK NO BUS: TAP AGAIN" },
+            { RXP_R_MAP, "MAP NOT TAKEN: CHECK MAPPING" },
+            { RXP_R_CUT, "CUT BY A STOP: TAP AGAIN" },
+            { RXP_R_STOP, "STOPPED: TAP TO START AGAIN" },
+            { RXP_R_LINK, "IOMCU LOST: CHECK CAN, TAP" },
             { RXP_R_SCALE, "S.BUS SCALE CHANGED: TAP AGAIN" },
             { RXP_R_NONE, "TAP TO SEND THE RECEIVER TO PWM" },
         };
@@ -632,10 +632,10 @@ TEST_CASE(the_reason_line_follows_the_report)
     f.reason = RXP_R_NONE;
     f.scale_old = true;
     CHECK(rxp_reason_text(&f, buf, sizeof(buf)));
-    CHECK_STR_EQ(buf, "OLD IOMCU DECODES FUTABA ONLY");
+    CHECK_STR_EQ(buf, "FUTABA ONLY: UPDATE THE IOMCU");
     ui_text_set_language(UI_LANG_DE);
     CHECK(rxp_reason_text(&f, buf, sizeof(buf)));
-    CHECK_STR_EQ(buf, "ALTER IOMCU LIEST NUR FUTABA");
+    CHECK_STR_EQ(buf, "NUR FUTABA: AKTUALISIERE IOMCU");
     f.reason = RXP_R_SCALE;
     CHECK(rxp_reason_text(&f, buf, sizeof(buf)));
     CHECK_STR_EQ(buf, "SKALA GEÄNDERT: NEU TIPPEN");
@@ -643,16 +643,16 @@ TEST_CASE(the_reason_line_follows_the_report)
     f.reason = RXP_R_NONE;
     f.enabled = true;
     CHECK(rxp_reason_text(&f, buf, sizeof(buf)));
-    CHECK_STR_EQ(buf, "OLD IOMCU DECODES FUTABA ONLY");
+    CHECK_STR_EQ(buf, "FUTABA ONLY: UPDATE THE IOMCU");
     f.scale_old = false;
     CHECK(!rxp_reason_text(&f, buf, sizeof(buf)));
     CHECK_STR_EQ(buf, "");
     f.flags = LINK_RP_F_MISSING;
     CHECK(rxp_reason_text(&f, buf, sizeof(buf)));
-    CHECK_STR_EQ(buf, "MAPPED CHANNEL NOT IN FRAME");
+    CHECK_STR_EQ(buf, "CHANNEL MISSING: MAP IT AGAIN");
     f.flags = LINK_RP_F_DROPPED;
     CHECK(rxp_reason_text(&f, buf, sizeof(buf)));
-    CHECK_STR_EQ(buf, "AN OUTPUT WENT BACK TO BENCH");
+    CHECK_STR_EQ(buf, "AN OUTPUT LEFT: CHECK MAPPING");
     CHECK(!rxp_reason_text(NULL, buf, sizeof(buf)));
     CHECK(!rxp_reason_text(&f, NULL, 0u));
 }

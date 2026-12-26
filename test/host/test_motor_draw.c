@@ -5,6 +5,7 @@
  *
  * Cases:
  * - the_tabs_switch_panes_and_both_render
+ * - the_can_error_counters_read_as_a_level
  * - each_framebuffer_is_updated_independently
  * - a_redraw_leaves_no_stale_pixels
  * - the_release_after_a_hold_does_not_disarm
@@ -68,6 +69,46 @@ TEST_CASE(the_tabs_switch_panes_and_both_render)
     scr->render(&cv, 0);
     CHECK_EQ(memcmp(plot, fb, (size_t)W * H * sizeof(gfx_color_t)), 0);
     free(plot);
+}
+
+/** @brief Whether the line right of the tabs reads @p text, pixel for pixel.
+ *  @param text the text  @return true when it does */
+static bool rate_line_reads(const char *text)
+{
+    static gfx_color_t want[MO_RATE_W * 20];
+    gfx_canvas_t w;
+    gfx_canvas_init(&w, want, MO_RATE_W, 20, MO_RATE_W);
+    gfx_fill_rect(&w, 0, 0, MO_RATE_W, 20, ui_theme_color(UI_C_PANEL));
+    gfx_text(&w, 0, 0, text, &gfx_font_10x20, ui_theme_color(UI_C_TEXT_DIM),
+             1);
+    for (int y = 0; y < 20; ++y) {
+        if (memcmp(&want[y * MO_RATE_W], &fb[(MO_RATE_Y + y) * W + MO_RATE_X],
+                   MO_RATE_W * sizeof(want[0])) != 0) {
+            return false;
+        }
+    }
+    return true;
+}
+
+/* The IOmcu's CAN error counters fall again with good frames: the line names
+ * their level, not a count of errors. */
+TEST_CASE(the_can_error_counters_read_as_a_level)
+{
+    ui_bench_status_t st;
+    memset(&st, 0, sizeof(st));
+    st.link_up = true;
+    st.link_errors = 510u;          /* the most: 255 each */
+    fresh();
+    ui_router_set_status(&st);
+    scr->render(&cv, 0);
+    CHECK(rate_line_reads("20Hz   CAN ERROR LEVEL 510"));
+    ui_text_set_language(UI_LANG_DE);
+    fresh();
+    scr->render(&cv, 0);
+    CHECK(rate_line_reads("20Hz   CAN-FEHLERSTAND 510"));
+    ui_text_set_language(UI_LANG_EN);
+    memset(&st, 0, sizeof(st));
+    ui_router_set_status(&st);
 }
 
 /*
@@ -625,6 +666,7 @@ TEST_CASE(a_cancel_keeps_a_disarm_already_posted)
 int main(void)
 {
     RUN(the_tabs_switch_panes_and_both_render);
+    RUN(the_can_error_counters_read_as_a_level);
     RUN(each_framebuffer_is_updated_independently);
     RUN(a_redraw_leaves_no_stale_pixels);
     RUN(the_release_after_a_hold_does_not_disarm);

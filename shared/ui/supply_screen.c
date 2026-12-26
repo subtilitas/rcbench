@@ -447,6 +447,7 @@ static void reset(void)
     sup_list_reset();
     ui_tabs_init_text(&s.tabs, k_tab_labels, SUPPLY_PANE_COUNT,
                       (gfx_rect_t){ TAB_X, TAB_Y, TAB_W, TAB_H });
+    ui_tabs_reach(&s.tabs, TAB_HIT.y, TAB_HIT.h);
     /* Where the panel's model starts, so a screen and its model agree before
      * anything has been set. */
     s.cv = 6.0f;
@@ -925,6 +926,8 @@ uint32_t supply_screen_off_count(void) { return s.own.off_count; }
 uint32_t supply_screen_off_asks(void) { return s.own.off_asks; }
 
 void supply_screen_ask_on(supply_by_t by) { sup_post_on(by); }
+
+const char *supply_screen_on_why(void) { return sup_on_why(); }
 
 supply_by_t supply_screen_owner(void) { return s.own.owner; }
 

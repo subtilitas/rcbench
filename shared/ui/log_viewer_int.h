@@ -102,6 +102,9 @@
 /** @brief ROOT, USER, BENCH, PLANES. */
 #define BR_TABS     gfx_rect_make(LV_L + 3, BR_PG_Y + 4, \
                                   4 * BR_TAB_W + 3 * 4, BR_TAB_H)
+/** @brief What takes their press: the row's whole 48px. */
+#define BR_TABS_HIT gfx_rect_make(LV_L + 3, BR_PG_Y, \
+                                  4 * BR_TAB_W + 3 * 4, BR_PG_H)
 #define BR_HEAD_X   368                       /**< The folder's left. */
 /** @brief UP: from a plane's batches to the planes. */
 #define BR_UP       gfx_rect_make(BR_HEAD_X, BR_PG_Y, 72, BR_PG_H)

@@ -35,7 +35,7 @@
 #include "ui_keypad.h"
 #include "ui_screen.h"
 
-/** Drop the cached chrome, so the next frame repaints it. */
+/** @brief Drop the cached chrome, so the next frame repaints it. */
 void servo_invalidate(void);
 
 /** @brief The SERVO hub and its function screens, one per tile. */
@@ -233,7 +233,7 @@ bool servo_screen_dial_press(void);
 bool servo_screen_dial_hold(void);
 
 /**
- * Start of a frame, before its touch events: forget that a finger owned the
+ * @brief Start of a frame, before its touch events: forget that a finger owned the
  * dial or that the dial was out of sight, a sweep or a test owned the horn.
  * The knob moves nothing in a frame in which a finger owned the dial at any
  * point, including a press and release inside it, or in which the dial was
@@ -244,7 +244,7 @@ bool servo_screen_dial_hold(void);
 void servo_screen_knob_frame(void);
 
 /**
- * Withdraw the knob's position command if it is still waiting to be taken:
+ * @brief Withdraw the knob's position command if it is still waiting to be taken:
  * the commanded angle returns to its value from before the knob, and a
  * position that was pending before the knob moved it is pending again with
  * that angle, and the output is held or idle as it was before the knob.  On
@@ -403,7 +403,7 @@ void servo_screen_set_bench_armed(bool armed);
 void servo_screen_node_frame(void);
 
 /**
- * Abandon a hold that is under way, because the bench has been stopped.
+ * @brief Abandon a hold that is under way, because the bench has been stopped.
  *
  * Separate from servo_screen_set_armed() because a stop on a bench that was
  * not armed changes nothing about whether it is armed, and the gesture must
@@ -829,12 +829,12 @@ void servo_screen_set_node_zero(uint32_t gen);
  */
 void servo_screen_set_node_settle(uint32_t ms);
 
-/** The pin servo_screen_set_drive() takes for a port without a known pin. */
+/** @brief The pin servo_screen_set_drive() takes for a port without a known pin. */
 #define SERVO_SCREEN_NO_PIN 0xFFu
-/** The target servo_screen_set_drive() takes while the IOmcu's page
+/** @brief The target servo_screen_set_drive() takes while the IOmcu's page
  *  is there and not known: the tester sends no command. */
 #define SERVO_SCREEN_TARGET_UNKNOWN 0xFEu
-/** The target servo_screen_set_drive() takes with no IOmcu
+/** @brief The target servo_screen_set_drive() takes with no IOmcu
  *  answering. */
 #define SERVO_SCREEN_TARGET_NO_LINK 0xFFu
 
@@ -1041,7 +1041,7 @@ bool servo_screen_tester_target_locked(void);
  */
 bool servo_screen_port_pwm_locked(void);
 
-/** A sweep command found no surface to sweep and was not sent: the screen
+/** @brief A sweep command found no surface to sweep and was not sent: the screen
  *  stops waiting for its start and ends the sweep. */
 void servo_screen_sweep_refused(void);
 
@@ -1348,7 +1348,7 @@ bool servo_screen_run_active(void);
 void servo_screen_test_logger_busy(bool busy);
 
 /**
- * Every frame, whichever screen is up: a run's end is seen, and SUPPLY's
+ * @brief Every frame, whichever screen is up: a run's end is seen, and SUPPLY's
  * set points go back to what they were before it once its OFF has gone, a
  * sample taken after that shows the output off, no ON is on its way and
  * OUTPUT ON is not being held, here or on SUPPLY -- unless they were set

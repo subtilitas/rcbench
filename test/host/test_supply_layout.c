@@ -13,6 +13,7 @@
  * - every_tapped_control_takes_a_finger_from_edge_to_edge
  * - a_finger_that_misses_output_off_changes_nothing
  * - no_text_lies_under_the_alert_band
+ * - plot_and_table_take_a_press_on_48px
  *
  * SPDX-License-Identifier: MIT
  */
@@ -286,11 +287,38 @@ TEST_CASE(no_text_lies_under_the_alert_band)
     ui_text_set_language(UI_LANG_EN);
 }
 
+/** @brief Whether TABLE is the selected tab, by its fill 6px in from its
+ *         left edge.
+ *  @return true when it is */
+static bool table_selected(void)
+{
+    scr->render(&cv, 0);
+    return fb[(size_t)SU_PANE_Y * W + (size_t)(SU_TABLE_TAB_X - 40)]
+           == UI_PANEL_HI;
+}
+
+/* PLOT and TABLE, drawn 40px tall: y 78 to 125 of the body select, the row
+ * over it and the legend's first row do not. */
+TEST_CASE(plot_and_table_take_a_press_on_48px)
+{
+    fresh();
+    CHECK(!table_selected());
+    tap(SU_TABLE_TAB_X, 77);
+    CHECK(!table_selected());
+    tap(SU_TABLE_TAB_X, 78);
+    CHECK(table_selected());
+    tap(SU_PLOT_TAB_X, 126);
+    CHECK(table_selected());
+    tap(SU_PLOT_TAB_X, 125);
+    CHECK(!table_selected());
+}
+
 int main(void)
 {
     RUN(output_off_acts_where_it_is_drawn_and_is_a_finger_tall);
     RUN(every_tapped_control_takes_a_finger_from_edge_to_edge);
     RUN(a_finger_that_misses_output_off_changes_nothing);
     RUN(no_text_lies_under_the_alert_band);
+    RUN(plot_and_table_take_a_press_on_48px);
     return test_summary("supply_layout");
 }

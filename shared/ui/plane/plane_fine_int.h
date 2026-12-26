@@ -82,6 +82,11 @@ const char *pf_label(plane_ctl_id_t id);
 /** @brief What the pages show, as one number: a change repaints.
  *  @param f What shows.  @return It; 0 for no page. */
 uint32_t pf_signature(const plane_fine_view_t *f);
+/** @brief The card of a run that is over: SWITCHING OFF, then EVERYTHING IS
+ *         OFF once it was read off, or what stays on.
+ *  @param c The canvas of the body.  @param f What shows: its power, and in
+ *         FINE CENTER why it is over. */
+void pf_draw_over(gfx_canvas_t *c, const plane_fine_view_t *f);
 /** @brief The page, in the batch's card and footer.
  *  @param c The canvas of the body.
  *  @param f What shows: the one of pb, whose hold is drawn. */

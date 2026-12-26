@@ -107,6 +107,71 @@ static bool __attribute__((unused)) same(gfx_rect_t a, gfx_rect_t b)
     return a.x == b.x && a.y == b.y && a.w == b.w && a.h == b.h;
 }
 
+/** @brief A guide's item under UI_TAP_MIN in height or width. */
+typedef struct {
+    int text;        /**< its TX_HG_ text                             */
+    int least;       /**< the smaller side it has, px; less fails     */
+    const char *why; /**< why it stays so                             */
+} small_item_t;
+
+/**
+ * @brief What a guide marks on less than UI_TAP_MIN, 48px: a reading that
+ *        takes no press, or a control its screen has no more room for
+ *        (docs/Screens.md, "Touch targets").  A new one fails.
+ */
+static const small_item_t __attribute__((unused)) k_small_items[] = {
+    /* The band, 56px with its controls 44px tall. */
+    { TX_HG_OV_ARM, 44, "a chip of the band" },
+    { TX_HG_OV_GUIDE, 40, "the band's ?" },
+    { TX_HG_OV_SHOT, -10, "the band's free part, as wide as the chips leave it" },
+    /* Rows and chips of 40px and more. */
+    { TX_HG_MO_TABS, 46, "LIVE and PROGRAM" },
+    { TX_HG_MO_PLOT, 40, "the telemetry card's tabs" },
+    { TX_HG_MO_LOG, 40, "RENAME LOG in the card's head" },
+    { TX_HG_LOG_ROW, 44, "a file's row" },
+    { TX_HG_FS_ROW, 44, "an entry's row" },
+    { TX_HG_LOG_CHIP, 44, "a series' chip" },
+    { TX_HG_LOG_GRAPH_CHIP, 44, "a series' chip" },
+    { TX_HG_LOG_CMP_CHIP, 44, "a file's chip" },
+    { TX_HG_SV_SPEED, 40, "the speed's row" },
+    { TX_HG_SV_TYPE, 32, "the profile's line on the output card" },
+    /* Readings: no press. */
+    { TX_HG_OV_MARK, 32, "a mark on a tile" },
+    { TX_HG_SU_RANGE, 40, "a reading" },
+    { TX_HG_ES_COUNT, 20, "a reading" },
+    { TX_HG_ES_NOTE, 40, "a reading" },
+    { TX_HG_LOG_GRAPH_LEGEND, 44, "a reading" },
+    { TX_HG_SV_ANGLE, 40, "a reading" },
+    { TX_HG_SV_RDY_RAIL, 28, "a reading" },
+    { TX_HG_SV_DRV_RAIL, 24, "a reading" },
+    { TX_HG_SV_PRG_RAIL, 28, "a reading" },
+    { TX_HG_PRG_NOTES, 20, "the session's lines, a tap on paged ones turns them" },
+};
+
+/**
+ * @brief Fail for an item on less than 48px that k_small_items does not
+ *        list, or one that got smaller than its entry.
+ * @param it   The item.
+ * @param what The state, for a failure.
+ */
+static void __attribute__((unused))
+check_tap(const ui_help_item_t *it, const char *what)
+{
+    const int side = it->rect.h < it->rect.w ? it->rect.h : it->rect.w;
+    if (side >= UI_TAP_MIN) {
+        return;
+    }
+    for (size_t i = 0; i < sizeof(k_small_items) / sizeof(k_small_items[0]);
+         ++i) {
+        if (k_small_items[i].text == (int)it->text
+            && side >= k_small_items[i].least) {
+            return;
+        }
+    }
+    T_FAIL("%s: %s (text %d) takes its press on %d x %dpx, under %d", what,
+           it->label, (int)it->text, it->rect.w, it->rect.h, UI_TAP_MIN);
+}
+
 /**
  * @brief Every page of @p sc, on top, as the bench is now: PREV and NEXT
  *        in one place over no chip, "?" or STOP; 1 to 5 items, each with a
@@ -196,6 +261,7 @@ check_pages(const ui_screen_t *sc, const char *what)
             char dock_text[512];
             snprintf(dock_text, sizeof(dock_text), "%s  %s",
                      it->label != NULL ? it->label : "", ui_tr(it->text));
+            check_tap(it, what);
             const char *split = split_name(dock_text);
             if (split != NULL) {
                 T_FAIL("%s: page %d item %d (%s) breaks %s across rows",

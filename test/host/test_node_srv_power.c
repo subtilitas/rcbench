@@ -322,7 +322,7 @@ TEST_CASE(a_refused_on_shows_why)
     } k_why[] = {
         { NODE_SRV_PW_NO_PANEL, "REFUSED: NO PANEL", "ABGELEHNT: KEIN PANEL" },
         { NODE_SRV_PW_STOP, "REFUSED: STOP LATCHED", "ABGELEHNT: STOP GESETZT" },
-        { NODE_SRV_PW_NO_IOMCU, "REFUSED: NO IOMCU", "ABGELEHNT: KEIN IOMCU" },
+        { NODE_SRV_PW_NO_IOMCU, "REFUSED: NO IOMCU, CHECK CABLE", "ABGELEHNT: KEIN IOMCU, PRÜFE KABEL" },
         { NODE_SRV_PW_OFF_OWED, "REFUSED: OUTPUTS GOING OFF",
           "ABGELEHNT: AUSGÄNGE GEHEN AUS" },
     };
@@ -336,7 +336,7 @@ TEST_CASE(a_refused_on_shows_why)
     v.pw_result = NODE_SRV_PWR_NACK;
     v.pw_nack = LINK_NACK_NOT_ARMED;
     (void)nsr_note_text(&v, RCNODE_LANG_EN, b, sizeof b);
-    CHECK_STR_EQ(b, "REFUSED: NO HEARTBEAT");
+    CHECK_STR_EQ(b, "REFUSED: CHECK HEARTBEAT, STOP");
     /* Board 4's RAIL 1 refused: REASON says why. */
     v.pw_nack = LINK_NACK_BAD_VALUE;
     v.power[LINK_PW_REASON] = LINK_PW_REASON_NO_SWITCHES;
@@ -352,7 +352,7 @@ TEST_CASE(a_refused_on_shows_why)
     v.power[LINK_PW_REASON] = LINK_PW_REASON_NO_SWITCHES;
     v.pw_nack = LINK_NACK_BUSY;
     (void)nsr_note_text(&v, RCNODE_LANG_EN, b, sizeof b);
-    CHECK_STR_EQ(b, "REFUSED: IOMCU BUSY");
+    CHECK_STR_EQ(b, "REFUSED: IOMCU BUSY, TRY AGAIN");
     v.pw_nack = LINK_NACK_BAD_PAGE;
     (void)nsr_note_text(&v, RCNODE_LANG_EN, b, sizeof b);
     CHECK_STR_EQ(b, "REFUSED: NOT ON THIS BOARD");
@@ -369,7 +369,7 @@ TEST_CASE(a_refused_on_shows_why)
     v.pw_what = NODE_SRV_PW_RAIL;
     v.pw_nack = LINK_NACK_BUSY;
     (void)nsr_note_text(&v, RCNODE_LANG_EN, b, sizeof b);
-    CHECK_STR_EQ(b, "REFUSED: LIMITS NOT SET");
+    CHECK_STR_EQ(b, "REFUSED: SET LIMITS ON PANEL");
     v.pw_nack = LINK_NACK_BAD_VALUE;
     (void)nsr_note_text(&v, RCNODE_LANG_EN, b, sizeof b);
     CHECK_STR_EQ(b, "REFUSED: THROTTLE OR BEC ON A PORT");
@@ -377,26 +377,26 @@ TEST_CASE(a_refused_on_shows_why)
     v.pw_what = NODE_SRV_PW_RAIL | NODE_SRV_PW_SUPPLY;
     v.pw_nack = LINK_NACK_BAD_VALUE;
     (void)nsr_note_text(&v, RCNODE_LANG_EN, b, sizeof b);
-    CHECK_STR_EQ(b, "REFUSED: PD MINI REFUSED ON");
+    CHECK_STR_EQ(b, "REFUSED: CHECK PD MINI INPUT");
     v.pw_nack = LINK_NACK_BUSY;
     (void)nsr_note_text(&v, RCNODE_LANG_EN, b, sizeof b);
-    CHECK_STR_EQ(b, "REFUSED: IOMCU BUSY");
+    CHECK_STR_EQ(b, "REFUSED: IOMCU BUSY, TRY AGAIN");
     v.pw_nack = LINK_NACK_NOT_ARMED;
     v.beat = true;                             /* the heartbeat runs: unsaved */
     (void)nsr_note_text(&v, RCNODE_LANG_EN, b, sizeof b);
-    CHECK_STR_EQ(b, "REFUSED: PD MINI NOT SAVED");
+    CHECK_STR_EQ(b, "REFUSED: SAVE PD MINI ON PANEL");
     (void)nsr_note_text(&v, RCNODE_LANG_DE, b, sizeof b);
-    CHECK_STR_EQ(b, "ABGELEHNT: PD MINI NICHT GESPEICHERT");
+    CHECK_STR_EQ(b, "ABGELEHNT: PD MINI AM PANEL SICHERN");
     v.beat = false;
     (void)nsr_note_text(&v, RCNODE_LANG_EN, b, sizeof b);
-    CHECK_STR_EQ(b, "REFUSED: NO HEARTBEAT");
+    CHECK_STR_EQ(b, "REFUSED: CHECK HEARTBEAT, STOP");
     v.pw_result = NODE_SRV_PWR_REFUSED;
     v.pw_why = NODE_SRV_PW_NO_SUPPLY;
     (void)nsr_note_text(&v, RCNODE_LANG_EN, b, sizeof b);
-    CHECK_STR_EQ(b, "REFUSED: NO PD MINI");
+    CHECK_STR_EQ(b, "REFUSED: NO PD MINI, CHECK WIRES");
     v.pw_why = NODE_SRV_PW_SUPPLY_UNSET;
     (void)nsr_note_text(&v, RCNODE_LANG_EN, b, sizeof b);
-    CHECK_STR_EQ(b, "REFUSED: PD MINI NOT SET");
+    CHECK_STR_EQ(b, "REFUSED: SET PD MINI ON PANEL");
     v.pw_result = NODE_SRV_PWR_TIMEOUT;
     v.supply[LINK_SP_SET_MV] = 6000u;
     (void)nsr_note_text(&v, RCNODE_LANG_EN, b, sizeof b);
@@ -408,7 +408,7 @@ TEST_CASE(a_refused_on_shows_why)
     CHECK_STR_EQ(b, "REFUSED: PD MINI WENT OFF");
     v.pw_result = NODE_SRV_PWR_NO_ANSWER;
     (void)nsr_note_text(&v, RCNODE_LANG_EN, b, sizeof b);
-    CHECK_STR_EQ(b, "REFUSED: NO ANSWER");
+    CHECK_STR_EQ(b, "REFUSED: NO ANSWER, TRY AGAIN");
     CHECK_EQ(nsr_note_text(&v, RCNODE_LANG_EN, b, 16u), 0u);
 }
 

@@ -85,7 +85,7 @@ Die Protokollauswahl schreibt nichts. Sie hebt die zugehörigen Pins hervor und 
 
 ## Leerlaufpuls und Vollgaspuls
 
-Ein MOTOR-PWM-Kanal bildet 0% Gas auf Leerlaufpuls und 100% auf Vollgaspuls ab, mit den Vorgaben 1000us und 2000us. Beide stehen unter [MOTOR & ESC, OPTIONEN](motor-settings.md): Leerlaufpuls von 800 bis 1600us, Vollgaspuls von 1400 bis 2400us, jeweils in Schritten von 10us. SERVO PWM verwendet weiterhin 1000 bis 2000us oder den von SERVO gesendeten Bereich. Änderungen erreichen den IOmcu bei SAFE 300ms nach der letzten Eingabe. Liegt Leerlaufpuls nicht mindestens 100us unter Vollgaspuls, wird nichts gesendet. Das Band zeigt `Leerlaufpuls muss mindestens 100us unter Vollgaspuls liegen. Nicht gesendet.`.
+Ein MOTOR-PWM-Kanal bildet 0% Gas auf Leerlaufpuls und 100% auf Vollgaspuls ab, mit den Vorgaben 1000us und 2000us. Beide stehen unter [MOTOR & ESC, OPTIONEN](motor-settings.md): Leerlaufpuls von 800 bis 1600us, Vollgaspuls von 1400 bis 2400us, jeweils in Schritten von 10us. SERVO PWM verwendet weiterhin 1000 bis 2000us oder den von SERVO gesendeten Bereich. Änderungen erreichen den IOmcu bei SAFE 300ms nach der letzten Eingabe. Liegt Leerlaufpuls nicht mindestens 100us unter Vollgaspuls, wird nichts gesendet. Das Band zeigt `Nicht gesendet: Leerlaufpuls weniger als 100us unter Vollgaspuls. Senke Leerlaufpuls.`.
 
 Ein am Sender kalibrierter ESC verwendet dessen kürzesten Puls als Nullgas. Stelle Leerlaufpuls höchstens auf diesen Wert und Vollgaspuls mindestens auf den längsten Puls. Für einen Sender mit 985 bis 2012us sind das beispielsweise 980us und 2020us.
 
@@ -104,7 +104,7 @@ Unter der Liste zählt `4 VON 8 SLOTS BELEGT` die belegten Slots aller Protokoll
 | `SERVO PWM BELEGT 8 PINS` | das gewählte Protokoll hält so viele Pins, wie es nimmt |
 | `WÄHLE EIN PROTOKOLL, DANN TIPPE AUF PINS` | AUS ist gewählt |
 | `NICHT AUSGELESEN` | die Zuordnung ist nicht bestätigt; jede Taste ist grau |
-| `KEINE GÜLTIGE ZUORDNUNG IN DEN PAGES` | die Pages enthalten keine Zuordnung; jede Taste ist grau |
+| `PINBELEGUNG DEFEKT: LÖSCHE SIE AUF OUTPUTS, DANN NEU` | die Pages enthalten keine Zuordnung; jede Taste ist grau |
 | `GPIO 28: TEILT PWM-SLICE MIT PROG-PORT GPIO 13` | ein Tipp auf GPIO 28 unter SERVO PWM oder MOTOR PWM, solange der Programmierport GPIO 13 hält: ein PWM-Slice; die Taste ist grau |
 | `GPIO 16: GLEICHER PWM-KANAL WIE GPIO 0` | ein Tipp auf GPIO 16 unter SERVO PWM oder MOTOR PWM bei GPIO 0 als PWM zugeordnet: ein PWM-Compare-Register; die Taste ist grau |
 | `GPIO 7: DSHOT600. WÄHLE ERST EIN PROTOKOLL` | ein Tipp auf einen zugeordneten Pin bei AUS |
@@ -169,7 +169,7 @@ Die offene Protokollliste enthält eine zweite Spalte mit einem PROG-PORT-Eintra
 
 | Zeile | Anzeige und Wirkung |
 |---|---|
-| PIN | `PIN GPIO 13` mit Pad, `PIN WÄHLEN`, `PIN GPIO 14 ABGELEHNT` oder `KEIN PIN BEKANNT`. Eine freie Taste fordert den Pin beim IOmcu an; die hervorgehobene Port-Taste fordert dessen Freigabe an. |
+| PIN | `PIN GPIO 13` mit Pad, `PIN WÄHLEN`, `GPIO 14 BELEGT: WÄHLE NEU` oder `KEIN PIN BEKANNT`. Eine freie Taste fordert den Pin beim IOmcu an; die hervorgehobene Port-Taste fordert dessen Freigabe an. |
 | FUNKTION | Signal außerhalb einer Programmiersitzung. Ein Tipp öffnet die Auswahl. SERVO PWM gibt Servopulse an einem PWM-Pin aus. KEINE setzt einen beliebigen freien Pin als Eingang mit Pull-down. DSHOT150, DSHOT300 und DSHOT600 ab IOmcu 0.22.0 senden Gas von MOTOR & ESC: alle 1ms ein Frame bei ARMED für Gas, an einem beliebigen freien Pin. |
 | ÜBERWACHT VON | INA3221-Kanal aus SETUP > SENSORS, etwa `ÜBERWACHT VON INA3221 0x41 CH2`, oder `VON KEINEM STROMKANAL ÜBERWACHT`. |
 | SERVO-TESTER | OUTPUTS oder PORT n, am rbmod-Carrier J2 oder J1-n, als Ziel von [SERVO](servo.md). Die Taste PORT auf SERVO setzt denselben Wert. |
@@ -183,16 +183,16 @@ Der IOmcu speichert Pin und Funktion jedes Ports zusammen mit den Ausgangszuordn
 |---|---|
 | `GPIO 5: TEILT PWM-SLICE MIT AUSGANG GPIO 4` | eine Taste getippt auf dem PWM-Slice eines zugeordneten PWM-Ausgangs, bei einem SERVO-PWM-Port; die Taste ist grau |
 | `GPIO 28: GLEICHER PWM-KANAL WIE GPIO 12` | eine Taste getippt auf dem Compare-Register eines anderen SERVO-PWM-Ports; die Taste ist grau |
-| `GESPERRT: SERVOPROGRAMMIERUNG BELEGT DEN PORT` | die [Servoprogrammierung](servo-programmer.md) hat einen Port |
-| `WARTET AUF SAFE OHNE TEST, SWEEP ODER SERVOPROGRAMMIERUNG` | eine Anfrage für diesen Port wartet auf einen Prüfstand in Ruhe |
-| `VOM IOMCU ABGELEHNT` | der IOmcu hat die letzte Anfrage abgelehnt oder nicht beantwortet |
-| `VERBINDUNG VOR DEM SCHREIBEN VERLOREN` | die Verbindung brach ab, bevor die Anfrage geschrieben war |
-| `PORTS NOCH NICHT AUSGELESEN` | die Ports des IOmcu seit dem Linkaufbau nicht gelesen |
-| `GESPERRT, SOLANGE ARMED ODER EIN TEST ODER SWEEP LÄUFT` | der Prüfstand ist ARMED, oder ein Sweep oder ein Test läuft; PORT-PWM geht trotzdem aus |
+| `SERVOPROGRAMMIERUNG BELEGT DEN PORT: VERLASSE SIE ERST` | die [Servoprogrammierung](servo-programmer.md) hat einen Port |
+| `WARTET: AUF SAFE, TEST, SWEEP UND PROGRAMMIERUNG BEENDEN` | eine Anfrage für diesen Port wartet auf einen Prüfstand in Ruhe |
+| `DER IOMCU NAHM ES NICHT AN: TIPPE NEU ODER WÄHLE ANDERS` | der IOmcu hat die letzte Anfrage abgelehnt oder nicht beantwortet |
+| `IOMCU VERLOREN, NICHTS GESCHRIEBEN: PRÜFE DAS CAN-KABEL` | die Verbindung brach ab, bevor die Anfrage geschrieben war |
+| `PORTS NOCH NICHT AUSGELESEN: WARTE KURZ` | die Ports des IOmcu seit dem Linkaufbau nicht gelesen |
+| `GESPERRT: DISARM ODER WARTE AUF DAS ENDE VON TEST, SWEEP` | der Prüfstand ist ARMED, oder ein Sweep oder ein Test läuft; PORT-PWM geht trotzdem aus |
 | `SERVO-TESTER STEUERT PROG-PORT 3` | der Tester steuert einen anderen Port |
 | `DER SERVO-TESTER BRAUCHT DIE FUNKTION SERVO PWM` | der Port ist KEINE oder DShot |
-| `IOMCU ÄLTER ALS 0.22.0: NUR SERVO PWM` | der IOmcu hat keine FUNKTION |
-| `PORT-PWM BRAUCHT PROG-PORT ALS ZIEL DES TESTERS` | PORT-PWM auf einem Port, der nicht das Ziel des Testers ist |
+| `NUR SERVO PWM: AKTUALISIERE DEN IOMCU (0.22.0) FÜR MEHR` | der IOmcu hat keine FUNKTION |
+| `PORT-PWM: WÄHLE ZUERST AUF SERVO MIT PORT EINEN PROG-PORT` | PORT-PWM auf einem Port, der nicht das Ziel des Testers ist |
 | `PORT-PWM EIN: ARM AUF SERVO SCHALTET PROG 5V UND PULSE EIN` | der rbmod-Carrier, PORT-PWM ein und PROG 5V aus: der Puls wartet auf PROG 5V, das ARM auf SERVO einschaltet |
 
 Das Öffnen eines Port-Eintrags schreibt nichts und zeigt keinen LETZTEN SCHREIBVORGANG. Die beiden Tester-Einstellungen bleiben im Panel gespeichert und werden bei ruhendem Prüfstand an den IOmcu gesendet. Bei mehreren Ports heißen die Einträge `PROG-PORT 1` bis `PROG-PORT 4`.
@@ -238,7 +238,7 @@ Ein Tipp auf einen Ausgang, den ein anderes Protokoll hält, fragt nach dem Vers
 
 Die Einträge `J1-1 PROG-PORT` bis `J1-4 PROG-PORT` nennen ihren Pin, etwa `J1-1 AUF GPIO 0`. PIN und FUNKTION lassen sich nicht direkt ändern. FUNKTION zeigt SERVO PWM, wenn der Port den Tester bedient, sonst PROGRAMMIERUNG.
 
-Ab IOmcu-Protokoll 4.48 sind SERVO-TESTER und PORT-PWM verfügbar. Die Portwahl fordert die Servopulsfunktion an. Ein PWM-Ausgang auf demselben Slice sperrt die Wahl. PORT-PWM EIN wird auch bei ausgeschaltetem PROG 5V angenommen; der Puls startet, sobald PROG 5V EIN zeigt. ARM auf LIVE, SWEEP und RUDER von SERVO schaltet PROG 5V und PORT-PWM selbst ein. Das Verlassen von SERVO schaltet ein dort eingeschaltetes PROG 5V aus. Ältere Protokolle blenden die Testerzeilen aus und zeigen `PIN FEST. DER TESTER BRAUCHT IOMCU-PROTOKOLL 4.48`.
+Ab IOmcu-Protokoll 4.48 sind SERVO-TESTER und PORT-PWM verfügbar. Die Portwahl fordert die Servopulsfunktion an. Ein PWM-Ausgang auf demselben Slice sperrt die Wahl. PORT-PWM EIN wird auch bei ausgeschaltetem PROG 5V angenommen; der Puls startet, sobald PROG 5V EIN zeigt. ARM auf LIVE, SWEEP und RUDER von SERVO schaltet PROG 5V und PORT-PWM selbst ein. Das Verlassen von SERVO schaltet ein dort eingeschaltetes PROG 5V aus. Ältere Protokolle blenden die Testerzeilen aus und zeigen `PIN FEST. AKTUALISIERE DEN IOMCU (4.48) FÜR DEN TESTER`.
 
 ## Die Übersicht: AUS
 
@@ -263,17 +263,17 @@ Ein IOmcu mit Link-Protokoll 4.38 oder neuer nennt die Ursache eines abgelehnten
 
 | Zeile | Ursache |
 |---|---|
-| `ABGELEHNT: NICHT BEI ARMED` | eine Rolle, ein Throttle-Kanal oder ein Slot ändert sich bei ARMED |
-| `ABGELEHNT: KEIN PIO ODER PWM-SLICE FREI` | der IOmcu hat für einen Ausgang keine freie PIO-State-Machine, keinen PIO-Instruktionsspeicher oder keinen PWM-Slice, oder der Pin hat den Treiber abgewiesen |
-| `ABGELEHNT: LÄSST DEM PD MINI KEIN PIO` | die Ausgänge würden den PIO-Block belegen, auf den der UART des PD mini wartet |
-| `ABGELEHNT: PIN ODER PWM-SLICE EINES PROG-PORTS` | ein Programmierport hält den Pin, dessen Kanal oder dessen PWM-Slice |
-| `ABGELEHNT: PIN DES PD MINI` | SUPPLY hält den Pin; `ABGELEHNT: PIN DES SENSORBUS` und `ABGELEHNT: PIN DES PHASENABGRIFFS` ebenso für SENSORS |
-| `ABGELEHNT: PWM-SLICE MIT ANDERER PULSRATE` | der Ausgang teilt einen PWM-Slice mit einem Servoausgang anderer Pulsrate |
-| `ABGELEHNT: PULS LÄNGER ALS SEIN FRAME` | der Puls-Endpunkt eines Kanals ist länger als der Frame seines PWM-Ausgangs |
-| `ABGELEHNT: KEIN SERVOAUSGANG DER PLATINE` | auf einer Platine mit gelöteten Pins ein Pin, der keiner ihrer Servoausgänge ist |
-| `ABGELEHNT: ESC-PROGRAMMIERUNG HÄLT AUSGANG` | eine ESC-Programmierung hält einen Ausgang |
-| `ABGELEHNT: WERT AUSSERHALB DES BEREICHS` | ein Registerwert außerhalb des Bereichs seiner Page |
-| `ABGELEHNT: DIE PAGES KAMEN VERÄNDERT AN` | der IOmcu hält andere Pages, als das Panel gesendet hat; das nächste Schreiben sendet sie erneut |
+| `KEIN PINWECHSEL BEI ARMED: ERST DISARM` | eine Rolle, ein Throttle-Kanal oder ein Slot ändert sich bei ARMED |
+| `KEIN PLATZ FÜR NOCH EIN PROTOKOLL: SCHALTE EINS AUS` | der IOmcu hat für einen Ausgang keine freie PIO-State-Machine, keinen PIO-Instruktionsspeicher oder keinen PWM-Slice, oder der Pin hat den Treiber abgewiesen |
+| `DER PD MINI BRAUCHT PLATZ: SCHALTE EIN PROTOKOLL AUS` | die Ausgänge würden den PIO-Block belegen, auf den der UART des PD mini wartet |
+| `EIN PROG-PORT NUTZT DEN PIN: WÄHLE EINEN ANDEREN` | ein Programmierport hält den Pin, dessen Kanal oder dessen PWM-Slice |
+| `DER PD MINI NUTZT DEN PIN: WÄHLE EINEN ANDEREN` | SUPPLY hält den Pin; `DER SENSORBUS NUTZT DEN PIN: WÄHLE EINEN ANDEREN` und `PHASENABGRIFF NUTZT DEN PIN: WÄHLE EINEN ANDEREN` ebenso für SENSORS |
+| `NACHBARPIN MIT ANDERER PULSRATE: WÄHLE ANDEREN PIN` | der Ausgang teilt einen PWM-Slice mit einem Servoausgang anderer Pulsrate |
+| `PULS PASST NICHT IN DEN FRAME: SENKE PULSRATE` | der Puls-Endpunkt eines Kanals ist länger als der Frame seines PWM-Ausgangs |
+| `HIER KEIN SERVOAUSGANG: WÄHLE EINEN ANDEREN PIN` | auf einer Platine mit gelöteten Pins ein Pin, der keiner ihrer Servoausgänge ist |
+| `ESC-PROGRAMMIERUNG BELEGT AUSGANG: ERST VERLASSEN` | eine ESC-Programmierung hält einen Ausgang |
+| `WERT AUSSERHALB: ORDNE DEN PIN NEU ZU` | ein Registerwert außerhalb des Bereichs seiner Page |
+| `DATEN KAMEN BESCHÄDIGT AN: ORDNE DEN PIN NEU ZU` | der IOmcu hält andere Pages, als das Panel gesendet hat; das nächste Schreiben sendet sie erneut |
 
 Ab Version 0.15.0 übernimmt der IOmcu die Zuordnung vollständig oder gar nicht. Bei `KEINE VERBINDUNG` oder `ABGELEHNT` bleibt die bisherige Zuordnung aktiv.
 
@@ -291,11 +291,11 @@ Die RP2350-CAN-Zeichnung umfasst 1.560 Bytes und wird in 26 Blöcken zu 62 Bytes
 
 ![Die zuletzt gelesene Bindung nach einem gescheiterten Lesen](view:outputs-unread)
 
-Eine Zuordnung lässt sich erst nach bestätigtem Auslesen ändern. Bei fehlgeschlagener Page-Abfrage bleibt die letzte bekannte Zuordnung sichtbar, aber alle Tasten sind grau. Die Meldung lautet `NICHT AUSGELESEN`, im Raster `ZUORDNUNG NICHT AUSGELESEN. ÄNDERN GESPERRT.` Pin-Tipps haben keine Wirkung. Das Panel liest bei jedem Verbindungsaufbau und alle 500ms erneut.
+Eine Zuordnung lässt sich erst nach bestätigtem Auslesen ändern. Bei fehlgeschlagener Page-Abfrage bleibt die letzte bekannte Zuordnung sichtbar, aber alle Tasten sind grau. Die Meldung lautet `NICHT AUSGELESEN`, im Raster `PINS NICHT AUSGELESEN: PRÜFE DIE VERBINDUNG` Pin-Tipps haben keine Wirkung. Das Panel liest bei jedem Verbindungsaufbau und alle 500ms erneut.
 
 ![Pages mit ungültiger Zuordnung](view:outputs-odd)
 
-Enthalten ausgelesene Pages eine ungültige Zuordnung, etwa denselben Pin in zwei Slots, erscheint `KEINE GÜLTIGE ZUORDNUNG IN DEN PAGES`. Unter BELEGT steht `2s HALTEN ZUM LÖSCHEN ALLER PIN-ZUORDNUNGEN`. Vollständiges Halten schreibt eine leere Zuordnung und gibt die Bearbeitung frei. Abrutschen, Loslassen vor 2s oder Verlassen der Seite bricht das Halten ab.
+Enthalten ausgelesene Pages eine ungültige Zuordnung, etwa denselben Pin in zwei Slots, erscheint `PINBELEGUNG DEFEKT: LÖSCHE SIE AUF OUTPUTS, DANN NEU`. Unter BELEGT steht `2s HALTEN ZUM LÖSCHEN ALLER PIN-ZUORDNUNGEN`. Vollständiges Halten schreibt eine leere Zuordnung und gibt die Bearbeitung frei. Abrutschen, Loslassen vor 2s oder Verlassen der Seite bricht das Halten ab.
 
 ## Der IOmcu behält die Bindung
 

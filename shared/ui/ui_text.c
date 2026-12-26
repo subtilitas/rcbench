@@ -13,6 +13,7 @@
 #include "ui_text.h"
 #include "ui_card_text.h"
 
+#include <errno.h>
 #include <math.h>
 #include <stdatomic.h>
 #include <stdio.h>
@@ -376,6 +377,14 @@ ui_text_id_t ui_card_text_id(card_state_t state, ui_card_at_t at)
 const char *ui_card_text(card_state_t state, ui_card_at_t at)
 {
     return ui_tr(ui_card_text_id(state, at));
+}
+
+const char *ui_card_test_end_text(bool failed, int report_err)
+{
+    if (!failed && report_err == EEXIST) {
+        return TR(ALERT_CARD_REPORT_TAKEN);
+    }
+    return (failed || report_err != 0) ? TR(ALERT_CARD_SERVO_SHORT) : NULL;
 }
 
 /* ---------------------------------------------------------------- units */

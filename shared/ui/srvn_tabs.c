@@ -197,7 +197,7 @@ void sn_draw_channels(gfx_canvas_t *c)
         const int y = SN_ROW_Y + (int)k * SN_ROW_P;
         const int h = SN_ROW_H;
         row_ground(c, y, h, k, &gfx_font_12x24);
-        sn_draw_src(c, srvn_part_rect(SRVN_P_SRC, (int)k), k, tap_src);
+        sn_draw_src(c, gfx_rect_make(SN_SRC_X, y + 3, SN_SRC_W, h - 6), k, tap_src);
         gfx_color_t ink;
         const char *pw = port_word(k, &ink);
         cell(c, C_PORT_X, C_PORT_W, y, h, pw, UI_FONT_LABEL, ink, GFX_ALIGN_LEFT);
@@ -303,7 +303,7 @@ void sn_draw_pass(gfx_canvas_t *c)
         const int y = SN_ROW_Y + (int)k * SN_PROW_P;
         const int h = SN_PROW_H;
         row_ground(c, y, h, k, &gfx_font_10x20);
-        sn_draw_src(c, srvn_part_rect(SRVN_P_SRC, (int)k), k, tap_src);
+        sn_draw_src(c, gfx_rect_make(SN_SRC_X, y, SN_SRC_W, h), k, tap_src);
         const rcnode_srv_ch_t *ch = &v->w.win.ch[k];
         const bool lost = win && (v->w.win.lost & (1u << k)) != 0u;
         const uint8_t src = srvn_src(v, k);
@@ -341,20 +341,6 @@ void sn_draw_pass(gfx_canvas_t *c)
     tap_button(c, SRVN_P_ALL_PASS, TR(SVN_ALL_PASS));
     tap_button(c, SRVN_P_ALL_BENCH, TR(SVN_ALL_BENCH));
     tap_button(c, SRVN_P_RESET_COUNTS, TR(SVN_RESET_COUNTS));
-}
-
-/**
- * @brief A hold button: the screen's hold while the press is its own.
- * @param c The canvas.  @param p The part.  @param k Its index.
- * @param label Its label.
- */
-static void hold_button(gfx_canvas_t *c, srvn_part_t p, int k, const char *label)
-{
-    static ui_hold_t idle;
-    const bool mine = sn.press_hold && sn_pressed(p, k);
-    ui_hold_button(c, srvn_part_rect(p, k), label, UI_PANEL_HI, UI_OK,
-                   mine ? &sn.hold : &idle, mine, sn_why(p, k) == SRVN_WHY_OK,
-                   UI_FONT_LABEL);
 }
 
 /**
@@ -411,7 +397,7 @@ static void rail_card(gfx_canvas_t *c)
     tap_button(c, SRVN_P_MV_UP, "+0.1");
     if (sn.mv_raise) {
         snprintf(t, sizeof(t), TR(SVN_MV_HOLD), srvn_fmt_v(sn.mv, u, sizeof(u)));
-        hold_button(c, SRVN_P_MV_SET, 0, t);
+        sn_draw_hold(c, SRVN_P_MV_SET, 0, t, UI_ACTION_ACTIVE);
     } else {
         const gfx_rect_t r = srvn_part_rect(SRVN_P_MV_SET, 0);
         gfx_fill_chamfer_rect(c, r.x, r.y, r.w, r.h, UI_CHAMFER_SM, UI_PANEL_SUNK);
@@ -466,7 +452,7 @@ static void port_tile(gfx_canvas_t *c, unsigned k)
     const bool bec = v->pw_fresh && (v->pw.bec & bit) != 0u;
     gfx_fill_round_rect(c, r.x, r.y, r.w, r.h, UI_R_CHIP, UI_PANEL);
     gfx_draw_round_rect(c, r.x, r.y, r.w, r.h, UI_R_CHIP,
-                        on ? UI_OK : bec ? UI_WARN : UI_EDGE);
+                        on ? UI_DANGER : bec ? UI_WARN : UI_EDGE);
     char t[24];
     snprintf(t, sizeof(t), "S%u", k + 1u);
     cell(c, r.x + 8, 40, r.y + 4, 26, t, &gfx_font_12x24, UI_TEXT, GFX_ALIGN_LEFT);
@@ -495,7 +481,7 @@ static void port_tile(gfx_canvas_t *c, unsigned k)
              UI_FONT_LABEL, why == SRVN_WHY_BEC ? UI_WARN : UI_TEXT_DIM,
              GFX_ALIGN_CENTER);
     } else {
-        hold_button(c, SRVN_P_PORT, (int)k, TR(SVN_PORT_ON_HOLD));
+        sn_draw_hold(c, SRVN_P_PORT, (int)k, TR(SVN_PORT_ON_HOLD), UI_ACTION_ACTIVE);
     }
 }
 
@@ -508,7 +494,7 @@ void sn_draw_power(gfx_canvas_t *c)
     ui_button_font(c, srvn_part_rect(SRVN_P_ALL_OFF, 0), TR(SVN_ALL_OFF),
                    ui_action_fill(UI_ACTION_ACTIVE), false, srvn_up(&sn.view),
                    UI_FONT_LABEL);
-    hold_button(c, SRVN_P_ACTIVE_ON, 0, TR(SVN_ACTIVE_ON));
+    sn_draw_hold(c, SRVN_P_ACTIVE_ON, 0, TR(SVN_ACTIVE_ON), UI_ACTION_ACTIVE);
 }
 
 /**
@@ -576,7 +562,7 @@ static void traces(gfx_canvas_t *c, unsigned k)
         ui_button_font(c, srvn_part_rect(SRVN_P_CH_PORT, 0), TR(SVN_PORT_OFF_BTN),
                        ui_action_fill(UI_ACTION_ACTIVE), false, true, UI_FONT_LABEL);
     } else {
-        hold_button(c, SRVN_P_CH_PORT, 0, TR(SVN_CV_PORT_ON));
+        sn_draw_hold(c, SRVN_P_CH_PORT, 0, TR(SVN_CV_PORT_ON), UI_ACTION_ACTIVE);
     }
 }
 
@@ -648,8 +634,8 @@ gfx_rect_t srvn_part_rect(srvn_part_t p, int k)
     switch (p) {
     case SRVN_P_TAB:
         return (k >= 0 && k < (int)SRVN_TABS)
-            ? gfx_rect_make(SN_TAB_X + k * (SN_TAB_W + SN_TAB_GAP), SN_TAB_Y,
-                            SN_TAB_W, SN_TAB_H)
+            ? gfx_rect_make(SN_TAB_X + k * (SN_TAB_W + SN_TAB_GAP), 0,
+                            SN_TAB_W, SN_TAB_TAP)
             : gfx_rect_make(0, 0, 0, 0);
     case SRVN_P_RAIL:
         return gfx_rect_make(SN_X0, SN_STRIP_Y, SN_RAIL_W, SN_STRIP_H);
@@ -657,16 +643,19 @@ gfx_rect_t srvn_part_rect(srvn_part_t p, int k)
         return ui_footer_rect(UI_FOOTER_HOLD);
     case SRVN_P_ROW:
         return (k >= 0 && k < (int)RCNODE_SRV_CH)
-            ? gfx_rect_make(SN_X0, SN_ROW_Y + k * SN_ROW_P, SN_X1 - SN_X0, SN_ROW_H)
+            ? gfx_rect_make(SN_X0, SN_ROW_Y + k * SN_ROW_P, SN_X1 - SN_X0, SN_ROW_P)
             : gfx_rect_make(0, 0, 0, 0);
     case SRVN_P_SRC:
         if (k < 0 || k >= (int)RCNODE_SRV_CH) {
             return gfx_rect_make(0, 0, 0, 0);
         }
+        /* PASS: the row up to the left edge of the list it opens, so that a
+         * second tap picks nothing in it.  CHANNELS: the tag's column; the
+         * rest of the row opens the channel, which has the source too. */
         return sn.tab == SRVN_TAB_PASS
-            ? gfx_rect_make(SN_SRC_X, SN_ROW_Y + k * SN_PROW_P, SN_SRC_W, SN_PROW_H)
-            : gfx_rect_make(SN_SRC_X, SN_ROW_Y + k * SN_ROW_P + 3, SN_SRC_W,
-                            SN_ROW_H - 6);
+            ? gfx_rect_make(SN_X0, SN_ROW_Y + k * SN_PROW_P, SN_LIST_X - SN_X0,
+                            SN_PROW_P)
+            : gfx_rect_make(SN_SRC_X, SN_ROW_Y + k * SN_ROW_P, SN_SRC_W, SN_ROW_P);
     case SRVN_P_LIST:
         return (k >= 0 && k < SRVN_LIST_ROWS)
             ? gfx_rect_make(SN_LIST_X + 8, SN_LIST_Y + SN_LIST_HEAD + k * SN_LIST_RP,
@@ -710,7 +699,7 @@ gfx_rect_t srvn_part_rect(srvn_part_t p, int k)
         return gfx_rect_make(SN_CV_RX + 252, SN_CV_BY, SN_X1 - SN_CV_RX - 260,
                              SN_BTN_H);
     case SRVN_P_CH_SRC:
-        return gfx_rect_make(SN_X0 + 64, SN_BODY_Y + 8, SN_SRC_W + 40, 40);
+        return gfx_rect_make(SN_X0 + 64, SN_BODY_Y + 4, SN_SRC_W + 40, 48);
     default:
         return sn_gl_rect(p, k);
     }

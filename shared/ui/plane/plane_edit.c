@@ -111,14 +111,26 @@ void pl_scan(bool on)
 
 /* ------------------------------------------------------------- the angles */
 
-/** @brief The group of a cell's argument. */
+/**
+ * @brief The group of a cell's argument.
+ * @param arg The cell's argument, plane_goal_arg().
+ * @return The group
+ */
 static plane_group_t arg_group(int arg) { return (plane_group_t)(arg / 8); }
 
-/** @brief The cell of a cell's argument. */
+/**
+ * @brief The cell of a cell's argument.
+ * @param arg The cell's argument, plane_goal_arg().
+ * @return The cell
+ */
 static plane_cell_t arg_cell(int arg) { return (plane_cell_t)(arg % 8); }
 
 /** @brief A group's goals, or what a group without starts with: TOLERANCE
- *         and MARGIN of RUDDER AUTO's settings, no throw, no length. */
+ *         and MARGIN of RUDDER AUTO's settings, no throw, no length.
+ * @param g The group.
+ * @return The group's goals; the settings' TOLERANCE and MARGIN where it has
+ *         none
+ */
 static plane_goals_t goals_of(plane_group_t g)
 {
     plane_goals_t o = {
@@ -370,7 +382,10 @@ void pl_create(void)
     }
 }
 
-/** @brief Ports set, those of hidden positions too. */
+/**
+ * @brief Ports set, those of hidden positions too.
+ * @return The number of positions with a port, 0 for none
+ */
 static unsigned ports_set(void)
 {
     unsigned n = 0u;

@@ -353,6 +353,11 @@ void upd_result_text(const upd_view_t *v, char *out, size_t n, char *second,
         snprintf(out, n, TR(UPD_FAIL_REFUSED), v->status);
         break;
     case UPD_GOT_UNEXPECTED:
+        if (v->rel == UPD_REL_SCAN_LONG) {
+            /* The list only grows: another try later ends the same. */
+            snprintf(out, n, "%s", TR(UPD_REL_SCAN_LONG));
+            break;
+        }
         snprintf(out, n, "%s", TR(UPD_FAIL_UNEXPECTED));
         snprintf(second, n2, "%s", rel_text(v));
         break;

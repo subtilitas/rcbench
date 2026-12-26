@@ -318,6 +318,15 @@ bool yge_prog_next_cmd(yge_prog_t *p, yge_prog_cmd_t *out);
 yge_prog_msg_t yge_prog_connect(yge_prog_t *p, const yge_prog_connect_t *c);
 
 /**
+ * @brief Why yge_prog_connect() would refuse now; it asks nothing.
+ * @param p The model.
+ * @param c The values.
+ * @return YGE_PROG_MSG_NONE when it would go, else why not.
+ */
+yge_prog_msg_t yge_prog_connect_why(const yge_prog_t *p,
+                                      const yge_prog_connect_t *c);
+
+/**
  * @brief BY HAND: the ESC has its power.
  * @param p The model.
  * @return YGE_PROG_MSG_NONE when it goes, else why not.
@@ -332,6 +341,15 @@ yge_prog_msg_t yge_prog_hand_done(yge_prog_t *p);
  * @return YGE_PROG_MSG_NONE when it goes, else why not.
  */
 yge_prog_msg_t yge_prog_enter_again(yge_prog_t *p, const yge_prog_connect_t *c);
+
+/**
+ * @brief Why yge_prog_enter_again() would refuse now; it asks nothing.
+ * @param p The model.
+ * @param c The values.
+ * @return YGE_PROG_MSG_NONE when it would go, else why not.
+ */
+yge_prog_msg_t yge_prog_again_why(const yge_prog_t *p,
+                                    const yge_prog_connect_t *c);
 
 /**
  * @brief READ the ESC's table again.

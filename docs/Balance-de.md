@@ -152,7 +152,7 @@ ARMED ist kein Fehler, und seine Tasten gehen auch bei ARMED.
    `FERTIG: TESTMASSE AB, 0.35g HINZU ZWISCHEN 1 UND 2`, und das Panel
    schreibt eine Zeile in `BENCH/BALANCE/BALANCE.CSV`. Die Zeile darunter sagt, was aus
    der Zeile wurde: `Zeile wartet auf die Karte`, `Geschrieben:
-   BENCH/BALANCE/BALANCE.CSV` oder `NICHT geschrieben: keine Karte/Fehler`;
+   BENCH/BALANCE/BALANCE.CSV` oder `NICHT geschrieben: Prüfe die Karte`;
    `SCHWACH 12% Wirkung: geschrieben` trägt dasselbe bei einem schwachen
    Ergebnis. BALANCE zeigt dasselbe HINZUFÜGEN und WO und markiert die
    Stelle am Rotor.
@@ -314,7 +314,7 @@ heißt: Der Streifen ist zu schwer, auf diesen Anteil kürzen.
 | Zeile | Bedeutet |
 | --- | --- |
 | `UNTER ZIEL: keine Korrektur nötig.` | 1x des Laufs ohne Streifen ist 0.03g oder weniger |
-| `STREIFEN ZU LEICHT: schwereren nehmen.` | die Wirkung des Streifens liegt innerhalb von 3 Standardfehlern des Rauschens der Läufe |
+| `STREIFEN ZU LEICHT: nimm schwereren.` | die Wirkung des Streifens liegt innerhalb von 3 Standardfehlern des Rauschens der Läufe |
 | `LÄUFE PASSEN NICHT: neu messen.` | kein Rotor ergibt diese drei Beträge über 3 Standardfehler hinaus |
 
 Ein Lauf, dessen mittlere Drehzahl mehr als 2% von der des Laufs ohne

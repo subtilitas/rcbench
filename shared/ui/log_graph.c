@@ -241,6 +241,12 @@ static int chip_at(int x, int y)
     return -1;
 }
 
+bool lg_slot_pressed(int slot)
+{
+    return (slot >= 0 && slot < s.data.n_fields - lg_k0())
+           || (lg.tabbed && slot == 3);
+}
+
 /**
  * @brief Show RUDDR's other picture: its preset's columns loaded, the
  *        graph set up again.

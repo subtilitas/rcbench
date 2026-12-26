@@ -919,9 +919,20 @@ void svs_tick_body(float dt_s)
 
     /* The HV warning's hold: the voltage goes to the supply when it
      * completes. */
+    const char *ask_no = s.ask.open && s.ask.hv ? ask_hold_why() : NULL;
+    if ((ask_no != NULL) != s.ask.grey) {
+        s.ask.grey = ask_no != NULL;
+        ++s.ask.rev;
+    }
     if (s.ask.open && s.ask.down) {
         ++s.ask.rev;
-        if (ui_hold_tick(&s.ask.hold, dt_s)) {
+        if (ask_no != NULL) {
+            /* The PD mini went quiet under the hold: no ON is asked. */
+            ui_hold_reset(&s.ask.hold);
+            s.ask.down = false;
+            ov_let_go();
+            ui_action_refused(ask_no);
+        } else if (ui_hold_tick(&s.ask.hold, dt_s)) {
             ov_let_go();
             ask_apply();
             ui_hold_spend(&s.ask.hold);     /* the press goes with it */

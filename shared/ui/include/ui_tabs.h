@@ -32,6 +32,8 @@ typedef struct {
     int         selected;           /**< the tab shown                 */
     int         pressed;    /**< index, or -1 */
     uint8_t     press_id;   /**< the touch id of that press */
+    int16_t     tap_y;      /**< top of the band that takes a tab's press */
+    int16_t     tap_h;      /**< its height, px; 0: the tab's own height  */
 } ui_tabs_t;
 
 /**
@@ -44,6 +46,25 @@ typedef struct {
  */
 void ui_tabs_init(ui_tabs_t *t, const char *const *labels, int count,
                   gfx_rect_t row);
+/**
+ * @brief The rows that take the tabs' press where they are drawn lower than
+ *        UI_TAP_MIN: from @p y, @p h tall, over the free space above and
+ *        under them.  The drawing keeps the tabs' own height.
+ * @param t The tabs; NULL does nothing.
+ * @param y The band's top, screen coordinates.
+ * @param h Its height, px; 0 for the tabs' own.
+ */
+void ui_tabs_reach(ui_tabs_t *t, int y, int h);
+
+/**
+ * @brief What of the screen takes tab @p i's press.
+ * @param t The tabs.
+ * @param i The tab.
+ * @return Its rectangle, ui_tabs_reach()'s rows high; an empty one for no
+ *         such tab.
+ */
+gfx_rect_t ui_tabs_tap_rect(const ui_tabs_t *t, int i);
+
 /**
  * @brief Tabs whose labels are looked up at every draw, so they follow the
  *        language.

@@ -125,7 +125,7 @@ TEST_CASE(rename_refuses_a_name_in_use_and_none_at_all)
     rename_to("OTHER");
     CHECK_STR_EQ(band_text(), "A PLANE OF THIS NAME IS ON THE CARD");
     rename_to("a~1");
-    CHECK_STR_EQ(band_text(), "THIS CHARACTER IS NOT ALLOWED IN A PLANE'S NAME");
+    CHECK_STR_EQ(band_text(), "A PLANE'S NAME DOES NOT TAKE THIS CHARACTER: USE ANOTHER");
     CHECK_STR_EQ(plane_ctl_name(), "Discus");
     CHECK(pcard_find("Planes/Discus/plane.csv") != NULL);
     const unsigned writes = g_card.writes;
@@ -298,8 +298,8 @@ TEST_CASE(a_rename_the_card_does_not_confirm_goes_back_to_the_list)
     on_edit();
     g_card.cut_rename = "Planes/DISCUS~1";
     rename_to("New");
-    CHECK_STR_EQ(band_text(), "THE CARD FAILED IN THE MIDDLE: THE LIST SHOWS WHAT "
-                         "IT HOLDS");
+    CHECK_STR_EQ(band_text(), "THE CARD FAILED IN THE MIDDLE: CHECK IN THE "
+                              "LIST WHAT IT HOLDS");
     CHECK_EQ(plane_screen_page(), PLANE_PAGE_LIST);
     CHECK_STR_EQ(plane_ctl_name(), "");
     g_card.cut_rename = NULL;
@@ -421,14 +421,14 @@ TEST_CASE(a_refusal_says_what_became_of_the_plane)
     tap(PLANE_C_DELETE, 0);
     hold_delete(2.2f);
     frames(3);
-    CHECK_STR_EQ(band_text(), "THE CARD OR A FILE IS WRITE-PROTECTED: THE "
-                         "PLANE IS AS IT WAS");
+    CHECK_STR_EQ(band_text(), "THE CARD OR A FILE IS WRITE-PROTECTED, THE "
+                              "PLANE IS AS BEFORE: MOVE THE CARD'S SLIDER");
     pcard_find("Planes/Discus/plane.csv")->locked = false;
     CHECK_EQ(plane_screen_page(), PLANE_PAGE_SETUP);
     const size_t room = g_card.room;
     g_card.room = pcard_used();
     rename_to("New");
-    CHECK_STR_EQ(band_text(), "THE CARD IS FULL: THE PLANE IS AS IT WAS");
+    CHECK_STR_EQ(band_text(), "THE CARD IS FULL, THE PLANE IS AS BEFORE: DELETE FILES IN FILES");
     g_card.room = room;
     g_card.fail_read = true;
     rename_to("New");
@@ -437,8 +437,8 @@ TEST_CASE(a_refusal_says_what_became_of_the_plane)
     g_card.fail_read = false;
     g_card.fail_rename = 1;
     rename_to("New");
-    CHECK_STR_EQ(band_text(), "THE CARD DOES NOT WRITE: THE PLANE IS AS IT "
-                         "WAS");
+    CHECK_STR_EQ(band_text(), "THE CARD DOES NOT WRITE, THE PLANE IS AS "
+                              "BEFORE: INSERT IT AGAIN");
     (void)snprintf(g_card.twin[0], sizeof(g_card.twin[0]), "Planes/Discus");
     (void)snprintf(g_card.twin[1], sizeof(g_card.twin[1]), "Planes/DISCUS~1");
     pcard_put("Planes/Discus/plane.ren", "Old\nDiscus\n", 11u);
@@ -502,7 +502,7 @@ TEST_CASE(the_dial_and_the_guide_name_both)
     memset(&f, 0, sizeof(f));
     CHECK(plane_screen_focus(&f));
     CHECK_EQ(f.count, 2);
-    CHECK_STR_EQ(f.item[0].label, "BACK");
+    CHECK_STR_EQ(f.item[0].label, "CANCEL");
     CHECK_STR_EQ(f.item[1].label, "DELETE PLANE");
 }
 

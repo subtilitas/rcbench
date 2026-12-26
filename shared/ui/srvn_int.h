@@ -29,6 +29,7 @@
 #define SN_TAB_Y   4    /**< the tabs' top, px */
 #define SN_TAB_W   140  /**< a tab's width, px: 7 fill the row */
 #define SN_TAB_H   40   /**< their height, px */
+#define SN_TAB_TAP 48   /**< what takes a tab's press, px, from the body's top */
 #define SN_TAB_GAP 4    /**< between two tabs, px */
 #define SN_STRIP_Y 48   /**< the rail strip's top, px */
 #define SN_STRIP_H 48   /**< its height, px: the RAIL button's */
@@ -198,6 +199,15 @@ bool sn_pressed(srvn_part_t p, int k);
 
 /** @brief The frame: tabs, rail strip, footer.  @param c The canvas. */
 void sn_draw_frame(gfx_canvas_t *c);
+
+/**
+ * @brief A hold that switches on, arms or starts: ui_action_hold() with the
+ *        screen's hold while the press is its own, an idle one else.
+ * @param c The canvas.  @param p The part.  @param k Its index.
+ * @param label Its label.  @param next What it holds once it has fired.
+ */
+void sn_draw_hold(gfx_canvas_t *c, srvn_part_t p, int k, const char *label,
+                  ui_action_t next);
 
 /** @brief The source list over the body.  @param c The canvas. */
 void sn_draw_list(gfx_canvas_t *c);

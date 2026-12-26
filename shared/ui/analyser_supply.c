@@ -359,7 +359,7 @@ bool analyser_supply_press(int x, int y)
     if (prog5v_box_shown()
         && gfx_rect_contains(prog5v_box_button(&s.p5), x, y)) {
         if (!prog5v_box_press(&s.p5)) {
-            ui_router_set_alert(TR(P5_LOCKED));
+            ui_router_set_alert(prog5v_box_locked_why());
         } else if (s.p5.pressed) {
             s.press = ON_P5;
         }
@@ -439,9 +439,8 @@ void analyser_supply_draw_button(gfx_canvas_t *c, const gfx_rect_t *covered)
     }
     /* OUTPUT ON's colours: green when off, fading to the red of on under
      * the hold. */
-    ui_hold_button(c, btn, analyser_supply_text(2, line, sizeof(line)),
-                   ui_action_fill(on ? UI_ACTION_ACTIVE : UI_ACTION_AVAILABLE),
-                   ui_action_fill(UI_ACTION_ACTIVE), &s.hold,
-                   s.press == ON_SERVO, on || !supply_screen_port_held(),
-                   &gfx_font_10x20);
+    ui_action_hold(c, btn, analyser_supply_text(2, line, sizeof(line)),
+                   on ? UI_ACTION_ACTIVE : UI_ACTION_AVAILABLE,
+                   UI_ACTION_ACTIVE, &s.hold, s.press == ON_SERVO,
+                   on || !supply_screen_port_held(), &gfx_font_10x20);
 }

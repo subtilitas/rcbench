@@ -72,6 +72,7 @@ void hpn_page_move(void)
 
     hpn_page_open(W_MOVE, true, TR(HP_MOVE), TR(HP_MOVE_HOLD),
                   TX_HOLD_HINT_MOVE);
+    sprog_page_action(&hp.f);
     hpn_page_add(HITEC_PROG_INFO, TR(HP_MOVE_1));
     hpn_page_add(HITEC_PROG_DANGER, TR(HP_MOVE_2));
     hpn_page_add(HITEC_PROG_WARN, TR(HP_MOVE_3));

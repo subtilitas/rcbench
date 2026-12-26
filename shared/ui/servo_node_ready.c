@@ -59,7 +59,7 @@ bool node_ready_port_row(rdy_row_t *r)
     r->label = TR(SVH_PORT);
     r->fix = true;
     port_ref_t ref;
-    char name[16] = "";
+    char name[32] = "";
     if (port_ref_node(k, &ref)) {
         (void)port_ref_compact(&ref, name, sizeof(name));
     }

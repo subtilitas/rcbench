@@ -245,6 +245,7 @@ TEST_CASE(a_configuration_is_refused_as_a_whole)
     CHECK(settings_lend(SET_RUDDER_TOL, 0.3f));
     run_probe(&person);
     REFUSED(A, (void)0, SERVO_RUN_CFG_HELD);
+    CHECK_EQ(servo_run_cfg_held(), SET_RUDDER_TOL);
     settings_lend_end();
     CHECK_EQ(ra.arms, 0u);
 }
@@ -584,6 +585,7 @@ TEST_CASE(a_limit_run_that_cannot_program_is_refused)
     ra_ms(200u);
     CHECK_EQ(hl_refusals(false), 1);
     CHECK(hl_lists(TR(SV_LIM_PROG_NO_PD)));
+    CHECK(!hl_lists(TR(SV_LIM_SEARCH_RUNS)));
     hl_press(false);
     ra_ms(2100u);
     hl_lift();

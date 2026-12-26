@@ -303,6 +303,8 @@ static void draw_servo(gfx_canvas_t *c)
     const plane_key_t next = pl_next_open(false);
     if (next == PLANE_K_NONE) {
         pl_button(c, PLANE_C_NEXT_OPEN, 0, TR(PL_ALL_SET), false, false);
+    } else if (next == pl_v.chosen) {
+        pl_button(c, PLANE_C_NEXT_OPEN, 0, TR(PL_ONLY_THIS), false, false);
     } else {
         (void)snprintf(buf, sizeof(buf), TR(PL_NEXT_OPEN),
                        pl_pos_name(p, next, name, sizeof(name)));

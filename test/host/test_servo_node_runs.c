@@ -159,7 +159,7 @@ TEST_CASE(limit_runs_gate_names_the_node_port_stream_and_rail)
     *pin = LINK_PG_PIN_NONE;
     servo_node_drive_set_snap(&snap, now);
     why = lim_hold_blocked(&row);
-    CHECK_STR_EQ(why, "NODE S3: THE RUN NEEDS PROG PORT ON ITS PIN, TICK IT ON OUTPUTS");
+    CHECK_STR_EQ(why, "NODE S3: THE RUN NEEDS PROG PORT ON ITS PIN. TICK IT ON OUTPUTS");
     CHECK_EQ(row, LRR_PORT);
     CHECK(lim_ready_row(LRR_PORT, &r));
     CHECK_STR_EQ(r.value, "NO PROG PORT");
@@ -186,7 +186,7 @@ TEST_CASE(limit_runs_gate_names_the_node_port_stream_and_rail)
     v.win_age_ms = SRV_WIN_STALE_MS;
     push();
     why = lim_hold_blocked(&row);
-    CHECK(has(why, "NO CHANNEL STREAM"));
+    CHECK(has(why, "SENDS NO CHANNELS"));
     CHECK_EQ(row, LRR_METER);
     v.win_age_ms = 20u;
     push();
@@ -258,7 +258,7 @@ TEST_CASE(rudder_autos_gate_names_the_node_port_and_rail)
     v.win_age_ms = SRV_WIN_STALE_MS;
     push();
     why = rauto_hold_blocked(&row);
-    CHECK(has(why, "NO CHANNEL STREAM"));
+    CHECK(has(why, "SENDS NO CHANNELS"));
     CHECK_EQ(row, RAR_METER);
     v.win_age_ms = 20u;
     push();
@@ -852,7 +852,8 @@ TEST_CASE(rudder_autos_rate_check_reads_the_programming_ports_rate)
 TEST_CASE(a_node_channel_that_slews_refuses_test)
 {
     static const char k_why[] =
-        "NODE S3: CHANNEL SLEW 0.1%/s, THE RUN NEEDS 0: SET CHAN_CFG ON OUTPUTS";
+        "NODE S3: THE NODE LIMITS THIS OUTPUT'S SPEED TO 0.1%/s. "
+        "TICK PROG PORT ON OUTPUTS";
     screen_on(SERVO_FN_TEST, 5000u);
     snap.cfg[5u * LINK_CC_STRIDE + LINK_CC_SLEW] = 1u;
     servo_node_drive_set_snap(&snap, now);

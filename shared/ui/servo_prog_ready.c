@@ -395,7 +395,7 @@ void prog_ready_tap(int i)
             off_press_note();
             prog5v_box_ask_off(PROG5V_BY_SERVO);
         } else {
-            ui_router_set_alert(TR(P5_LOCKED));
+            ui_router_set_alert(prog5v_box_locked_why());
         }
         ++s.power_rev;
         return;
@@ -448,11 +448,10 @@ void prog_draw_write(gfx_canvas_t *c)
     const bool live = write_why(&ps) == NULL;
     /* A 2s hold: green fading to the amber of the write's steps, flashing
      * as it fires. */
-    ui_hold_button(c, s.arm_btn, ps.write[0] != '\0' ? ps.write : "--",
-                   ui_action_fill(live ? UI_ACTION_AVAILABLE
-                                       : UI_ACTION_REFUSED),
-                   ui_action_fill(UI_ACTION_WAITING), &s_pr.write.hold,
-                   s_pr.write.down, live, SV_FONT_LABEL);
+    ui_action_hold(c, s.arm_btn, ps.write[0] != '\0' ? ps.write : "--",
+                   live ? UI_ACTION_AVAILABLE : UI_ACTION_REFUSED,
+                   UI_ACTION_WAITING, &s_pr.write.hold, s_pr.write.down, live,
+                   SV_FONT_LABEL);
 }
 
 uint32_t prog_write_sig(void)

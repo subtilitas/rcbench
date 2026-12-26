@@ -36,7 +36,7 @@ Updates und Neuinstallationen außerhalb der Reihe stehen auf der Seite EINZELNE
 | 5 LEISTUNGSMODUL | das verbundene Leistungsmodul eine andere Version ausführt | 2s HALTEN ZUM LEISTUNGSMODUL-UPDATE, siehe [Die Sensormodule](#die-sensormodule) |
 | 6 AUSWUCHTMODUL | das verbundene Auswuchtmodul eine andere Version ausführt | 2s HALTEN ZUM AUSWUCHTMODUL-UPDATE |
 
-Das Panel-Image bringt die IOmcu-Images mit; die Images des C6-Funks und der Geräte sind Dateien des Release, die das Halten ihres Schritts holt (siehe [Geräte-Images](#geräte-images)). Ein neueres Panel-Release bringt neuere, darum kommt PANEL zuerst. Ein neueres Release, das gefunden wird, während ein späterer Schritt aktuell ist, macht PANEL wieder aktuell. Eine Suche, die nichts Neueres fand oder fehlschlug, sperrt nie, ebenso wenig ein fehlgeschlagener oder gestoppter Download oder eine fehlgeschlagene Installation: NACH UPDATES SUCHEN ist der Weg zurück. Nach einer fehlgeschlagenen Installation zeigt die Karte `Installation fehlgeschlagen. Die Panel-Firmware ist unverändert.` und `NACH UPDATES SUCHEN bietet das Release erneut an.` Eine Suche nimmt einem laufenden Update nie die Karte: Die Aufforderung eines Geräts zum Annehmen und UPDATE ABBRECHEN bleiben.
+Das Panel-Image bringt die IOmcu-Images mit; die Images des C6-Funks und der Geräte sind Dateien des Release, die das Halten ihres Schritts holt (siehe [Geräte-Images](#geräte-images)). Ein neueres Panel-Release bringt neuere, darum kommt PANEL zuerst. Ein neueres Release, das gefunden wird, während ein späterer Schritt aktuell ist, macht PANEL wieder aktuell. Eine Suche, die nichts Neueres fand oder fehlschlug, sperrt nie, ebenso wenig ein fehlgeschlagener oder gestoppter Download oder eine fehlgeschlagene Installation: NACH UPDATES SUCHEN ist der Weg zurück. Nach einer fehlgeschlagenen Installation zeigt die Karte `Installation fehlgeschlagen, das Panel behält seine Firmware: Versuche es neu.` und `NACH UPDATES SUCHEN bietet das Release erneut an.` Eine Suche nimmt einem laufenden Update nie die Karte: Die Aufforderung eines Geräts zum Annehmen und UPDATE ABBRECHEN bleiben.
 
 | Etikett | Bedeutung |
 |---|---|
@@ -66,7 +66,7 @@ Nach einem Neustart in einem Update-Lauf wartet ein Schritt, dessen IOmcu oder G
 
 ![Der Schritt des Dial wartet nach einem Neustart](view:updates-step-waiting)
 
-Ist kein Schritt mehr übrig, nennt die Karte die Schritte, die nicht verbunden, hier nicht aktualisierbar oder übersprungen sind, unter einer von drei Überschriften: `Alle Firmware ist aktuell.`, wenn eine Suche nichts Neueres fand und jeder andere Schritt `AKTUELL` oder `NICHT GEBUNDEN` zeigt; `Nicht nach einem Panel-Release gesucht.`, wenn PANEL `NICHT GESUCHT` oder `FEHLGESCHLAGEN` zeigt und der Rest aktuell ist; `Kein Schritt offen.`, wenn ein Schritt übersprungen wurde oder hier kein Update hat.
+Ist kein Schritt mehr übrig, nennt die Karte die Schritte, die nicht verbunden, hier nicht aktualisierbar oder übersprungen sind, unter einer von drei Überschriften: `Alle Firmware ist aktuell.`, wenn eine Suche nichts Neueres fand und jeder andere Schritt `AKTUELL` oder `NICHT GEBUNDEN` zeigt; `Nicht nach einem Panel-Release gesucht: Tippe auf NACH UPDATES SUCHEN.`, wenn PANEL `NICHT GESUCHT` oder `FEHLGESCHLAGEN` zeigt und der Rest aktuell ist; `Kein Schritt offen.`, wenn ein Schritt übersprungen wurde oder hier kein Update hat.
 
 ![Die letzte Karte mit übersprungenem Dial](view:updates-done)
 
@@ -86,7 +86,7 @@ Eine Änderung gilt sofort. SPEICHERN in der Leiste der Liste behält sie, wie u
 
 Die Karte zeigt laufende Version und gespeichertes Heimnetz. Suche und Download benötigen:
 
-- Ein unter [WLAN](wifi.md#ein-heimnetz-wählen) gespeichertes Heimnetz. Ohne dieses erscheint `Kein Heimnetz gespeichert.`, und die letzte Karte trägt `NETZWERK SPEICHERN: WI-FI ÖFFNEN`. Öffne WI-FI zum Speichern eines Netzwerks und kehre über das Home-Feld zurück. NACH UPDATES SUCHEN bleibt bis dahin grau.
+- Ein unter [WLAN](wifi.md#ein-heimnetz-wählen) gespeichertes Heimnetz. Ohne dieses erscheint `Kein Heimnetz gespeichert: Tippe auf WI-FI auf HEIMNETZ WÄHLEN.`, und die letzte Karte trägt `NETZWERK SPEICHERN: WI-FI ÖFFNEN`. Öffne WI-FI zum Speichern eines Netzwerks und kehre über das Home-Feld zurück. NACH UPDATES SUCHEN bleibt bis dahin grau.
 - Einen Prüfstand in SAFE, ausgeschalteten Netzteilausgang und keine offene Aufzeichnung. Andernfalls ist die Taste grau; die Karte zeigt `WLAN benötigt SAFE und einen ausgeschalteten Netzteilausgang.`.
 - Kein laufendes IOmcu-Update und keine laufende Panel-Installation.
 
@@ -116,15 +116,15 @@ In beiden Einstellungen wird ein Release nur angeboten, wenn es zur Release-Lini
 | `Version 0.22.1 ist verfügbar.` | das neueste Release ist neuer als der laufende Build; der Schritt PANEL wird mit dem Halten aktuell |
 | `Aktuell. Panel-Version: 0.22.0.` | das neueste Release ist die laufende Version oder älter |
 | `Kein neueres Release für das ESP32-S3-Panel. Panel-Version: 0.22.0.` | nur auf einem Panel mit der Linie 0.22: das neueste Release ist neuer als der laufende Build und liegt hinter der Release-Linie; es wird nicht angeboten, und die Erinnerung beim Start öffnet sich dafür nicht |
-| `Verbindung fehlgeschlagen. Passwort abgelehnt.`, `Verbindung fehlgeschlagen. Netzwerk nicht gefunden.`, `Keine Verbindung. Nach 15s noch keine IP-Adresse.`, `Verbindung zum Heimnetz verloren.` | das Verbinden scheiterte, wie unter Dateien und Update |
-| `Keine Antwort innerhalb von 30s.` | die 30s sind abgelaufen |
-| `Keine Verbindung zu GitHub.` | Namensauflösung, Verbindung oder Zertifikatsprüfung scheiterten |
-| `GitHub hat die Anfrage abgelehnt: HTTP 404.` | eine andere Antwort als ein Redirect, oder mit TESTING eine andere als 200 |
+| `Nicht verbunden: Das Passwort ist falsch. Gib es neu ein.`, `Nicht verbunden: Das Netzwerk wurde nicht gefunden. Gehe näher an den Router.`, `Nicht verbunden: Der Router gab in 15s keine Adresse. Starte den Router neu.`, `Das Heimnetz ging verloren. Gehe näher an den Router, verbinde neu.` | das Verbinden scheiterte, wie unter Dateien und Update |
+| `Keine Antwort in 30s. Prüfe die Internetverbindung, versuche es neu.` | die 30s sind abgelaufen |
+| `Keine Verbindung zu GitHub. Prüfe die Internetverbindung.` | Namensauflösung, Verbindung oder Zertifikatsprüfung scheiterten |
+| `GitHub lehnte die Anfrage ab (HTTP 404): Versuche es später.` | eine andere Antwort als ein Redirect, oder mit TESTING eine andere als 200 |
 | `GitHub-Anfragelimit erreicht: HTTP 403.` | TESTING: GitHub antwortete mit 403 oder 429; ohne Konto nimmt es 60 API-Anfragen pro Stunde und Adresse an |
-| `Die eigene Version des Panels ist nicht MAJOR.MINOR.PATCH: kein Update angeboten.` | die Version des laufenden Builds ist nicht lesbar; nichts wird angeboten |
-| `Unerwartete Antwort von GitHub.` | der `Location`-Header, oder mit TESTING die Antwort, fehlt oder ist ungültig; eine zweite Zeile sagt, was |
+| `Diese Firmware ist kein Release, daher kein Update: Lade ein Release von Hand.` | die Version des laufenden Builds ist nicht lesbar; nichts wird angeboten |
+| `GitHub sandte eine Antwort, die das Panel nicht nutzen kann: Versuche es später.` | der `Location`-Header, oder mit TESTING die Antwort, fehlt oder ist ungültig; eine zweite Zeile sagt, was |
 | `WLAN ausgeschaltet: Prüfstand ARMED.` und ähnliche | ARMED, der Netzteilausgang, ein Log-Lauf oder STOP beendeten die Suche |
-| `Abgebrochen: ...` | WI-FI, das Update des IOmcu oder ABBRECHEN beendeten die Suche; `Abgebrochen: Die Seite WI-FI nutzt das WLAN.` verschwindet, sobald die Sitzung von WI-FI geendet hat und das Funkteil aus ist |
+| `Abgebrochen: ...` | WI-FI, das Update des IOmcu oder ABBRECHEN beendeten die Suche; `Abgebrochen, WI-FI nutzt das WLAN: Tippe dort auf WLAN AUS.` verschwindet, sobald die Sitzung von WI-FI geendet hat und das Funkteil aus ist |
 
 ![Eine Suche ohne Antwort](view:updates-failed)
 
@@ -149,7 +149,7 @@ Das ESP32-S3-Panel akzeptiert nur 0.22.x. Die ersten Zeilen im Kartenfuß nennen
 | `v0.22.1` | angeboten |
 | `v0.22.0` | aktuell; ein älteres Release wird nie angeboten |
 | `v0.23.0`, `v0.24.0`, `v1.0.0` | `Kein neueres Release für das ESP32-S3-Panel.` |
-| ein ungültiger Tag, etwa `v0.22.1-rc1` | `Unerwartete Antwort von GitHub.` |
+| ein ungültiger Tag, etwa `v0.22.1-rc1` | `GitHub sandte eine Antwort, die das Panel nicht nutzen kann: Versuche es später.` |
 
 Liegt unter TESTING die höchste Version der 5 neuesten Releases außerhalb der Panel-Linie, wird stattdessen die höchste passende Version aus dieser Liste angeboten, sofern sie neuer als der laufende Build ist. Liegt unter STABLE GitHubs Latest-Release außerhalb der Linie und über der laufenden Version, fragt das Panel einmal dieselbe Liste mit 10 Releases ab und sucht darin nach einem neueren 0.22.x. Scheitert die Anfrage, bleibt das Ergebnis der ersten Prüfung.
 
@@ -196,14 +196,14 @@ Für das Halten gelten dieselben Voraussetzungen wie für Schritt 2: ein IOmcu m
 
 | Zeile | Bedingung |
 |---|---|
-| `Dieses Panel enthält keine IOmcu-Firmware.` | das Panel ist ohne das Image des IOmcu gebaut |
+| `Dieses Panel hat keine IOmcu-Firmware: Installiere ein Panel-Release.` | das Panel ist ohne das Image des IOmcu gebaut |
 | `Wartet auf das Ende des IOmcu-Updates.` | ein Update läuft, oder sein START ist noch nicht angenommen |
-| `Kein IOmcu antwortet.` | keine Verbindung; `Läuft: unbekannt` |
+| `Kein IOmcu antwortet: Prüfe das CAN-Kabel.` | keine Verbindung; `Läuft: unbekannt` |
 | `Wartet auf die Build-Prüfung des IOmcu.` | ein IOmcu antwortet; sein Build ist noch nicht verglichen |
 | `Build des IOmcu wird geprüft.` | der SHA-256-Vergleich läuft |
-| `Build-Prüfung fehlgeschlagen. Sie läuft bei der nächsten Verbindung erneut.` | der Vergleich endete ohne Antwort |
+| `Version nicht geprüft. Das Panel versucht es neu, sobald der IOmcu wieder da ist.` | der Vergleich endete ohne Antwort |
 | `Kein Update über CAN. Installiere Firmware einmal über USB.` | der IOmcu hat keine Update-Pages oder keine Partitionstabelle |
-| `Dieser Panel-Build enthält keine IOmcu-Firmware für diese Platine.` | der IOmcu meldet ein Board, für das dieser Panel-Build kein Image trägt; kein Update wird angeboten |
+| `Dieses Panel hat keine IOmcu-Firmware für diese Platine: Installiere ein Panel-Release.` | der IOmcu meldet ein Board, für das dieser Panel-Build kein Image trägt; kein Update wird angeboten |
 | `Der IOmcu nutzt den im Panel enthaltenen Build.` | es gibt nichts zu senden |
 | `Für das Update muss SAFE aktiv und der Netzteilausgang aus sein.` | ARMED, ein wartendes Arm, oder der Netzteilausgang ist an |
 | `Wartet, bis das WLAN des Panels aus ist.` | eine Suche, ein Download oder [WLAN](wifi.md) hat den Funk an |
@@ -217,7 +217,7 @@ Bei verfügbarer Haltetaste steht `Ausgänge bleiben aus. ARMED ist bis zum Ende
 
 Unter der Überschrift zeigt EINZELNE UPDATES den ESP32-C6 des Boards, der Wi-Fi und Bluetooth trägt: `C6-Funk: nicht gemeldet. Release: 2.13.0b1.` Die erste Version ist die, die der C6 beim ersten Start seiner Verbindung seit dem Panel-Start genannt hat; der ausgelieferte C6 nennt keine. `b1` ist der rcbench-Build des C6-Images des Release: Der C6 zeigt ihn nur, wenn er dieses Image ausführt. Ein C6 mit derselben esp_hosted-Version aus einem früheren Release zeigt `C6-Funk: 2.13.0.` und bekommt das Update angeboten. 2s HALTEN ZUM C6-FUNK-UPDATE holt zuerst das Image des Release ([Geräte-Images](#geräte-images)) und sendet es über die SDIO-Verbindung (Secure Digital Input/Output) des Boards; die Taste zeigt dann `C6-UPDATE 37%`.
 
-Das Halten ist aktiv, wenn der Prüfstand SAFE ist, kein ARM wartet, der Netzteilausgang aus ist, kein Log-Lauf offen ist, keine Platinenzeichnung geholt wird, kein anderes Update läuft, keine Servo- oder ESC-Programmierung einen Port belegt und das WLAN aus ist. Bei einem C6, der Version und Build des Release meldet, heißt es 2s HALTEN: C6-FUNK NEU INSTALLIEREN. Ein Tippen auf das graue Halten zeigt den Grund im Alarmband, zum Beispiel `Das C6-Update wartet, bis das WLAN des Panels aus ist.`
+Das Halten ist aktiv, wenn der Prüfstand SAFE ist, kein ARM wartet, der Netzteilausgang aus ist, kein Log-Lauf offen ist, keine Platinenzeichnung geholt wird, kein anderes Update läuft, keine Servo- oder ESC-Programmierung einen Port belegt und das WLAN aus ist. Bei einem C6, der Version und Build des Release meldet, heißt es 2s HALTEN: C6-FUNK NEU INSTALLIEREN. Ein Tippen auf das graue Halten zeigt den Grund im Alarmband, zum Beispiel `Das C6-Update wartet, bis WLAN aus ist: Warte oder tippe auf WI-FI auf WLAN AUS.`
 
 Während das Update läuft, werden ARM, AUSGANG EIN des Netzteils, PROG 5V EIN und der Start einer Programmierung abgelehnt, und das WLAN bleibt aus. Es endet mit einem Alarm:
 
@@ -226,14 +226,14 @@ Während das Update läuft, werden ARM, AUSGANG EIN des Netzteils, PROG 5V EIN u
 | `C6-Funk auf 2.13.0 aktualisiert. Das Panel startet neu.` | fertig; das Panel startet 3s später neu |
 | `C6-Funk auf 2.13.0 aktualisiert. Neustart, sobald SAFE und alle Ausgänge aus sind.` | fertig; der Neustart wartet, bis der Prüfstand SAFE ist, Netzteilausgang und PROG 5V aus sind und keine Programmierung einen Port belegt |
 | `Der C6-Funk nimmt kein Update über SDIO an. Flashe ihn über Header H4.` | die Firmware des C6 hat das Update abgelehnt; die alte Firmware läuft |
-| `Der C6-Funk hat nicht geantwortet. WLAN ist bis zum Neustart des Panels aus.` | die Verbindung zum C6 ist ausgefallen |
-| `C6-Update abgebrochen: keine Antwort. Vorherige Firmware läuft.` | ein Schritt blieb ohne Antwort; `Schreiben fehlgeschlagen`, `Prüfung im C6 fehlgeschlagen` und `Aktivierung fehlgeschlagen` lauten ebenso |
+| `Der C6-Funk antwortet nicht, WLAN ist aus. Starte das Panel neu.` | die Verbindung zum C6 ist ausgefallen |
+| `C6-Update abgebrochen: keine Antwort. Vorherige Firmware läuft.` | ein Schritt blieb ohne Antwort; `Schreiben gescheitert, neu versuchen`, `kam beschädigt an, neu versuchen` und `startete nicht, neu versuchen` lauten ebenso |
 
 Nach jedem Ende außer dem ersten behält der C6 die Firmware, die er hatte, und das WLAN arbeitet wie zuvor (nach einer ausgefallenen Verbindung erst nach einem Neustart des Panels).
 
-Fällt die Verbindung zum C6 aus, bevor das WLAN zum ersten Mal lief, etwa beim Start von Bluetooth, startet das Panel einmal ohne Bluetooth neu. Der Alarm lautet `C6-Funk beim Start ausgefallen. Das Panel startet ohne Bluetooth neu.`; der Neustart wartet auf SAFE mit Netzteilausgang und PROG 5V aus und bis kein Update, keine Programmier-Sitzung, kein Aufzeichnungslauf, kein Schreiben auf die Karte, keine Einstellungssicherung und kein Druck mehr läuft. Danach arbeitet das WLAN, die Zeile zeigt unter den Versionen `Bluetooth aus: C6-Link beim Start ausgefallen.`, und 2s HALTEN ZUM C6-FUNK-UPDATE installiert das Image des Release. Ein zweiter Ausfall in diesem Start hält den C6 bis zum nächsten Neustart. Der nächste Neustart startet Bluetooth wieder.
+Fällt die Verbindung zum C6 aus, bevor das WLAN zum ersten Mal lief, etwa beim Start von Bluetooth, startet das Panel einmal ohne Bluetooth neu. Der Alarm lautet `C6-Funk beim Start ausgefallen. Das Panel startet ohne Bluetooth neu.`; der Neustart wartet auf SAFE mit Netzteilausgang und PROG 5V aus und bis kein Update, keine Programmier-Sitzung, kein Aufzeichnungslauf, kein Schreiben auf die Karte, keine Einstellungssicherung und kein Druck mehr läuft. Danach arbeitet das WLAN, die Zeile zeigt unter den Versionen `Bluetooth ist aus, der C6 startete nicht: Starte das Panel neu.`, und 2s HALTEN ZUM C6-FUNK-UPDATE installiert das Image des Release. Ein zweiter Ausfall in diesem Start hält den C6 bis zum nächsten Neustart. Der nächste Neustart startet Bluetooth wieder.
 
-`C6-Funk: ZU WENIG INTERNER RAM.` in der Zeile, `ZU WENIG RAM` bei Schritt 3 und `WLAN konnte nicht starten: ZU WENIG INTERNER RAM.` auf WI-FI heißen: Das Panel hatte zu wenig internen RAM, um die Verbindung zum C6 zu starten, nicht dass der C6 ausgefallen ist. Starte das Panel neu; bleibt es, schicke das Konsolenlog ab dem Einschalten ([Der Funk über den ESP32-C6: Fehler](https://github.com/subtilitas/rcbench/wiki/C6-de#fehler)). Das Flashen über Header H4 mit einem USB-UART-Adapter steht in [Der Funk über den ESP32-C6](https://github.com/subtilitas/rcbench/wiki/C6-de#wiederherstellung-über-header-h4).
+`C6-Funk: ZU WENIG INTERNER RAM.` in der Zeile, `ZU WENIG RAM` bei Schritt 3 und `WLAN konnte nicht starten, zu wenig Speicher ist frei. Starte das Panel neu.` auf WI-FI heißen: Das Panel hatte zu wenig internen RAM, um die Verbindung zum C6 zu starten, nicht dass der C6 ausgefallen ist. Starte das Panel neu; bleibt es, schicke das Konsolenlog ab dem Einschalten ([Der Funk über den ESP32-C6: Fehler](https://github.com/subtilitas/rcbench/wiki/C6-de#fehler)). Das Flashen über Header H4 mit einem USB-UART-Adapter steht in [Der Funk über den ESP32-C6](https://github.com/subtilitas/rcbench/wiki/C6-de#wiederherstellung-über-header-h4).
 
 ## Funkgeräte
 
@@ -266,7 +266,7 @@ Die Zeile DIAL-FIRMWARE zeigt die Version des verbundenen Dial und die Version d
 3. Das Dial schreibt das Image; die Taste zeigt `DIAL-UPDATE 37%`.
 4. Das Dial prüft den SHA-256 (Secure Hash Algorithm, 256 Bit) des Images, installiert es und startet neu. Das Band meldet 30s lang in Grün `Dial auf 0.22.0 aktualisiert. Verbindet sich von selbst neu.`
 
-Jedes andere Ende lautet `Dial-Update abgebrochen: <Grund>. Vorherige Firmware läuft.`, zum Beispiel `nicht innerhalb von 30s angenommen` oder `Image beschädigt angekommen`; das Dial behält die Firmware, mit der es lief. Bricht der Link nach dem letzten Byte ab, kann das Dial gerade installieren: Das Panel wartet bis zu 60s auf seine Version und meldet, was es findet, oder `Dial hat sich nach dem Update nicht gemeldet. Prüfe seine Version auf UPDATES.` Während das Update läuft, wird ARM mit `ARMED gesperrt: Ein Update eines Funkgeräts läuft.` abgelehnt, und das Update des C6-Funks wartet. AUSGANG EIN des Netzteils, PROG 5V EIN und der Start einer Programmierung werden mit einem Alarm abgelehnt, der das Update nennt, zum Beispiel `Netzteilausgang nicht eingeschaltet: Das Dial-Update läuft.` Der Knopf steuert das Panel nicht, bis sich sein Link wieder verbindet; diese Lücke ist kein Verlustfehler.
+Jedes andere Ende lautet `Dial-Update abgebrochen: <Grund>. Vorherige Firmware läuft.`, zum Beispiel `nicht in 30s angenommen, nochmal` oder `beschädigt angekommen, nochmal`; das Dial behält die Firmware, mit der es lief. Bricht der Link nach dem letzten Byte ab, kann das Dial gerade installieren: Das Panel wartet bis zu 60s auf seine Version und meldet, was es findet, oder `Dial hat sich nach dem Update nicht gemeldet. Prüfe seine Version auf UPDATES.` Während das Update läuft, wird ARM mit `ARMED gesperrt: Ein Funkgerät wird aktualisiert. Warte, bis es fertig ist.` abgelehnt, und das Update des C6-Funks wartet. AUSGANG EIN des Netzteils, PROG 5V EIN und der Start einer Programmierung werden mit einem Alarm abgelehnt, der das Update nennt, zum Beispiel `Netzteil bleibt aus: Das Dial-Update läuft. Warte, bis es fertig ist.` Der Knopf steuert das Panel nicht, bis sich sein Link wieder verbindet; diese Lücke ist kein Verlustfehler.
 
 Das Image trägt keine Signatur: Das Dial nimmt jedes Dial-Image an, das ein Gerät in der Nähe sendet, sobald seine Bildschirmtaste gedrückt wird. Das Image eines anderen Geräts lehnt es ab, bevor es etwas schreibt. Ein neues Image, das vor seiner ersten Verbindung neu startet, geht zum Image davor zurück; ein Dial, das zuletzt vor dieser Firmware über USB geflasht wurde, hat diesen Rollback erst nach einem USB-Flash.
 
@@ -283,7 +283,7 @@ Die Zeilen LEISTUNGSMODUL-FIRMWARE und AUSWUCHTMODUL-FIRMWARE zeigen die Version
 
 Die Zeile des Leistungsmoduls sendet das Image des Boards, das das Modul in seinem INFO nennt: `rcbench-node-pwr-<Version>.bin` an einen ESP32-C6-Zero, `rcbench-node-display-<Version>.bin` an das Anzeigemodul ES3C28P, `rcbench-node-ws185-<Version>.bin` an das runde Modul auf dem Waveshare ESP32-S3-Touch-LCD-1.85 und `rcbench-node-ws169-<Version>.bin` an das 1.69-Modul auf dem Waveshare ESP32-S3-Touch-LCD-1.69. Für das Anzeigemodul zeigt die Zeile ANZEIGEMODUL-FIRMWARE, das Halten 2s HALTEN ZUM ANZEIGEMODUL-UPDATE, der Schritt ANZEIGEMODUL; seine BOOT-Taste ist IO0. Ein Image, das nicht zum Board des Moduls passt, endet vor dem ersten Byte mit `Anzeigemodul-Update abgebrochen: Image für eine andere Platine. Vorherige Firmware läuft.` Für das runde Modul zeigt die Zeile 1.85-MODUL-FIRMWARE, der Schritt 1.85-MODUL, für das 1.69-Modul 1.69-MODUL-FIRMWARE, der Schritt 1.69-MODUL. 1.69-Modul: keine Zelle unter 2000mAh am Board, solange USB angeschlossen ist, bis sein Ladestrom gemessen ist: Drei Boards laden mit geschätzt höchstens 350mA, der Schaltplan stellt 2A ein. Ein Board, für das das Release kein Image hat, wie das eingestellte C6-1.47-Modul, zeigt KEINE FIRMWARE.
 
-Die Messwerte eines Leistungsmoduls und die Messungen eines Auswuchtmoduls ruhen vom Halten an, bis das Modul zurück ist. Diese Lücke ist kein Verlust: Das Band zeigt kein `LEISTUNGSMODUL VERLOREN`. Jedes andere Ende lautet `Auswuchtmodul-Update abgebrochen: <Grund>. Vorherige Firmware läuft.` mit den Gründen des Dial, und das Modul behält die Firmware, mit der es lief. Ein Modul lehnt das Image der anderen Rolle ab, bevor es etwas schreibt. Wie beim Update des Dial werden AUSGANG EIN des Netzteils, PROG 5V EIN und der Start einer Programmierung abgelehnt, zum Beispiel mit `Programmierung nicht gestartet: Das Modul-Update läuft.`
+Die Messwerte eines Leistungsmoduls und die Messungen eines Auswuchtmoduls ruhen vom Halten an, bis das Modul zurück ist. Diese Lücke ist kein Verlust: Das Band zeigt kein `LEISTUNGSMODUL VERLOREN: SCHALTE ES EIN ODER HOLE ES NÄHER`. Jedes andere Ende lautet `Auswuchtmodul-Update abgebrochen: <Grund>. Vorherige Firmware läuft.` mit den Gründen des Dial, und das Modul behält die Firmware, mit der es lief. Ein Modul lehnt das Image der anderen Rolle ab, bevor es etwas schreibt. Wie beim Update des Dial werden AUSGANG EIN des Netzteils, PROG 5V EIN und der Start einer Programmierung abgelehnt, zum Beispiel mit `Programmierung nicht gestartet: Das Modul-Update läuft. Warte, bis es fertig ist.`
 
 ## Geräte-Images
 
@@ -311,7 +311,7 @@ Ein fehlgeschlagener Versuch steht mit einem Code auf der Karte: `Download fehlg
 - Unter TESTING erlaubt GitHub ohne Konto 60 API-Anfragen pro Stunde und öffentlicher Adresse, gemeinsam für alle Geräte dahinter. Das Panel wiederholt keine Anfrage.
 - TESTING liest die 5 nach Datum neuesten Releases. Ältere Veröffentlichungen werden unabhängig von ihrer Versionsnummer nicht erfasst.
 - Die Liste ist auf diese 5 Releases begrenzt (`per_page=5`). Ein Patch-Release 0.22.x wird in keiner Einstellung gefunden, wenn danach mindestens 5 Releases veröffentlicht wurden.
-- Panels auf 0.23.18 und älter zeigen mit TESTING `Unerwartete Antwort von GitHub.`, solange ein Release Candidate (`v0.24.0-rc1`) unter den 5 neuesten Releases ist, und bekommen kein Release angeboten. Ein solches Panel bekommt ein Release einmal von Hand: Upload auf der WLAN-Seite oder der Web-Flasher über USB.
+- Panels auf 0.23.18 und älter zeigen mit TESTING `GitHub sandte eine Antwort, die das Panel nicht nutzen kann: Versuche es später.`, solange ein Release Candidate (`v0.24.0-rc1`) unter den 5 neuesten Releases ist, und bekommen kein Release angeboten. Ein solches Panel bekommt ein Release einmal von Hand: Upload auf der WLAN-Seite oder der Web-Flasher über USB.
 - Panels auf 0.21.0 bis 0.23.18 fragen nach 10 Releases und lehnen eine Antwort über 262.144 Bytes ab. Immer wenn GitHubs Antwort für die 10 neuesten Releases über 262.144 Bytes liegt, endet TESTING dort mit `Der Download ist zu groß für das Panel.`. Ein solches Panel bekommt dann das nächste Release einmal von Hand: `rcbench-panel-p4-vX.Y.Z.bin` und seine `.sig`, auf der WLAN-Seite hochgeladen, oder der Web-Flasher über USB.
 - Die zeitliche Gültigkeit von Zertifikaten wird nicht geprüft. mbedTLS ist ohne Ablaufprüfung gebaut (`CONFIG_MBEDTLS_HAVE_TIME_DATE` aus, die Vorgabe von ESP-IDF).
 - Zum Download müssen die Release-Dateien `rcbench-panel-p4-vX.Y.Z.bin` und `SHA256SUMS` heißen.

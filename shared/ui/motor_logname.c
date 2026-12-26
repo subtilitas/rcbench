@@ -451,8 +451,10 @@ void motor_screen_log_done(int err, const char *name)
         refusal_over();
         ui_router_set_success(line);
         return;
-    case FM_ERR_NOT_FOUND:
     case FM_ERR_NO_CARD:
+        snprintf(line, sizeof(line), "%s", TR(PL_NO_CARD));
+        break;
+    case FM_ERR_NOT_FOUND:
     case FM_ERR_CARD_GONE:
         snprintf(line, sizeof(line), TR(MO_LOG_MISSING), g.last);
         break;

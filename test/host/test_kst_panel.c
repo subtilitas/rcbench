@@ -663,6 +663,31 @@ TEST_CASE(the_start_gate_outlives_a_start_of_the_screens)
     CHECK(M->gate == &g_rig.gate);
 }
 
+/* An UNSAFE refusal on the page reads the heartbeat fault as it draws, so
+ * the page is drawn anew when that fault comes or goes.  With any other
+ * message the fault repaints nothing. */
+TEST_CASE(an_unsafe_refusal_follows_the_heartbeat_fault)
+{
+    fresh();
+    link_up();
+    ui_bench_status_t b = *ui_router_status();
+    for (int unsafe = 1; unsafe >= 0; --unsafe) {
+        kst_panel_model()->msg.id = (uint8_t)(unsafe != 0
+            ? KST_PROG_MSG_REF + LINK_KST_REF_UNSAFE : KST_PROG_MSG_NONE);
+        settle();
+        for (int beat = 1; beat >= 0; --beat) {
+            const uint32_t rev = kst_panel_revision();
+            b.faults = beat != 0 ? (uint16_t)LINK_FAULT_HEARTBEAT : 0u;
+            ui_router_set_status(&b);
+            settle();
+            CHECK_EQ(kst_panel_revision() != rev, unsafe != 0);
+            if (unsafe != 0) {
+                CHECK_EQ(strcmp(said(), TR(KP_R_NO_BEAT)) == 0, beat != 0);
+            }
+        }
+    }
+}
+
 int main(void)
 {
     RUN(without_a_link_nothing_on_the_servo_tab_takes_a_tap);
@@ -679,5 +704,6 @@ int main(void)
     RUN(a_locked_session_found_at_the_start_is_restored);
     RUN(a_read_under_a_locked_session_shows_the_servo_and_keeps_the_lock);
     RUN(the_start_gate_outlives_a_start_of_the_screens);
+    RUN(an_unsafe_refusal_follows_the_heartbeat_fault);
     return test_summary("kst_panel");
 }

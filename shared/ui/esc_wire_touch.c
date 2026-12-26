@@ -311,6 +311,12 @@ static void down(const touch_event_t *evt)
     }
     if (esc_wire_panel_hold_rect().w != 0
         && gfx_rect_contains(esc_wire_panel_hold_rect(), x, y)) {
+        const char *why = ewp_hold_why();
+
+        if (why != NULL) {
+            ewp_note(why, true);        /* the button is grey */
+            return;
+        }
         take(evt, EWP_P_HOLD, -1);
         ewp_s.hold_down = true;
         ui_hold_begin(&ewp_s.hold, hold_hint());
@@ -489,7 +495,12 @@ void ewp_tick(float dt_s)
         ewp_editors_close();    /* its labels name other ports now */
     }
     if (ewp_s.hold_down) {
-        if (ui_hold_tick(&ewp_s.hold, dt_s)) {
+        const char *why = ewp_hold_why();
+
+        if (why != NULL) {
+            ewp_cancel();               /* a reason came under the finger */
+            ewp_note(why, true);
+        } else if (ui_hold_tick(&ewp_s.hold, dt_s)) {
             ewp_hold_apply();
         }
         ++ewp_s.hold_rev;

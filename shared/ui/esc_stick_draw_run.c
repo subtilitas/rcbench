@@ -887,9 +887,9 @@ DRAWER void sp_draw_warning(gfx_canvas_t *c)
     gfx_text(c, a.x + 20, top + 44, TR(SP_WARN_UNVERIFIED),
              SP_FONT, ui_theme_color(UI_C_TEXT_DIM), 1);
     sp_draw_warning_hand(c, t->p, a, top + 66);
-    ui_hold_button(c, t->hold_btn, TR(SP_HOLD_TO_RUN),
-                   ui_theme_color(UI_C_PANEL_SUNK), red, &s.st.hold,
-                   t->warn_down, !sp_hold_blocked(), SP_FONT);
+    ui_action_hold(c, t->hold_btn, TR(SP_HOLD_TO_RUN), UI_ACTION_AVAILABLE,
+                   UI_ACTION_ACTIVE, &s.st.hold, t->warn_down,
+                   !sp_hold_blocked(), SP_FONT);
     if (!sp_warn_steps_fit(t->p)) {
         ui_button_font(c, t->steps_btn, TR(SP_STEPS_BTN),
                        t->warn_read ? ui_theme_color(UI_C_PANEL_HI) : red,
@@ -927,7 +927,7 @@ DRAWER void sp_draw_hand(gfx_canvas_t *c)
                               ui_theme_color(UI_C_TEXT));
         y += 4;
     }
-    char why[64];
+    char why[128];
     const char *no = sp_model_why(p, t->hand_model, why, sizeof(why));
     if (t->shown && t->p == p && !sp_supply_reads_off()) {
         snprintf(line, sizeof(line), "%s", TR(SP_HAND_OVER_LIVE));
@@ -1020,11 +1020,11 @@ DRAWER void sp_draw_prompt(gfx_canvas_t *c)
     const bool ready = esc_stick_hand_ready(e);
     /* DONE before the power-up is a 2s hold, green fading to the red of
      * the supply it switches on; the other steps' DONE takes a tap. */
-    ui_hold_button(c, t->hold_btn, TR(SP_HAND_DONE),
-                   ready ? ui_theme_color(UI_C_OK)
-                         : ui_theme_color(UI_C_PANEL_SUNK),
-                   ui_theme_color(UI_C_DANGER), &s.st.done, t->done_down,
-                   ready, SP_FONT);
+    ui_action_hold(c, t->hold_btn, sp_done_holds() ? TR(SP_HAND_DONE_HOLD)
+                                                : TR(SP_HAND_DONE),
+                   UI_ACTION_AVAILABLE,
+                   UI_ACTION_ACTIVE, &s.st.done, t->done_down, ready,
+                   SP_FONT);
     ui_button_font(c, t->cancel_btn, TR(SP_ABORT),
                    ui_theme_color(UI_C_DANGER), false, true, SP_FONT);
 }

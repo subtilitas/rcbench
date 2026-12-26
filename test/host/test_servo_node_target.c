@@ -242,7 +242,7 @@ TEST_CASE(a_stored_node_target_refuses_arm_and_never_falls_back_to_the_outputs)
         { false, 0u, "NO SERVO NODE LINKED" },
         { true, 0u, "NO SERVO NODE LINKED" },
         { true, OUTBIND_BOARD_RSN, "BOARD 3" },
-        { true, OUTBIND_BOARD_RSN9, "NO CHANNEL STREAM" },
+        { true, OUTBIND_BOARD_RSN9, "SENDS NO CHANNELS" },
     };
     static const servo_fn_t k_fn[] = { SERVO_FN_LIVE, SERVO_FN_SWEEP };
     for (size_t c = 0; c < sizeof(k_cases) / sizeof(k_cases[0]); ++c) {

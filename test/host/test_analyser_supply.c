@@ -407,15 +407,15 @@ TEST_CASE(a_pass_through_without_servo_supply_says_so_and_arms_all_the_same)
         g_leaving = true;
         publish();
         CHECK(strcmp(text(0), TR(RXS_OWN)) == 0);
-        /* The pass-through's own OFF is a stop as well. */
-        CHECK(analyser_screen()->safe_at(500, 470));
+        /* The pass-through's own OFF, in the right slot, is a stop as well. */
+        CHECK(analyser_screen()->safe_at(840, 470));
         g_leaving = false;
         publish();
         CHECK(warn_ink() > 0);
         /* ARM takes it as before. */
-        at_mid(TOUCH_EVENT_DOWN, ui_footer_rect(UI_FOOTER_SETTINGS), 1u);
+        at_mid(TOUCH_EVENT_DOWN, ui_footer_rect(UI_FOOTER_HOLD), 1u);
         frames(104u);
-        at_mid(TOUCH_EVENT_UP, ui_footer_rect(UI_FOOTER_SETTINGS), 1u);
+        at_mid(TOUCH_EVENT_UP, ui_footer_rect(UI_FOOTER_HOLD), 1u);
         CHECK(outputs_armed_roles(&g_o) != 0u);
         pd.online = true;
         frame();
@@ -455,9 +455,9 @@ TEST_CASE(supply_on_arm_pulses_and_leaving_switches_everything_off)
     start(true);
     pass_on();
     supply_on();
-    at_mid(TOUCH_EVENT_DOWN, ui_footer_rect(UI_FOOTER_SETTINGS), 1u);
+    at_mid(TOUCH_EVENT_DOWN, ui_footer_rect(UI_FOOTER_HOLD), 1u);
     frames(104u);
-    at_mid(TOUCH_EVENT_UP, ui_footer_rect(UI_FOOTER_SETTINGS), 1u);
+    at_mid(TOUCH_EVENT_UP, ui_footer_rect(UI_FOOTER_HOLD), 1u);
     frames(3u);
     g_rc[0] = 1700u;
     frames(5u);
@@ -616,7 +616,7 @@ TEST_CASE(off_acts_on_the_press_while_the_receiver_list_is_open)
 /* DISARM under the open receiver list acts on the press. */
 TEST_CASE(disarm_acts_on_the_press_while_the_receiver_list_is_open)
 {
-    const gfx_rect_t arm_r = ui_footer_rect(UI_FOOTER_SETTINGS);
+    const gfx_rect_t arm_r = ui_footer_rect(UI_FOOTER_HOLD);
 
     start(false);
     pass_on();

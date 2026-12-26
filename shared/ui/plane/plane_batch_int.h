@@ -62,11 +62,14 @@ typedef enum {
  *         plane_move_t: the run did not take the hinge line. */
 #define PB_MOVE_NO_LINE ((uint8_t)PLANE_MOVE_ASKEW_NODE + 1u)
 
+/** @brief The bytes of a READY row's reason with its end. */
+#define PB_WHY_SIZE 160
+
 /** @brief A READY row. */
 typedef struct {
     const char *label;     /**< the label                               */
     char        value[32]; /**< the tag's text                          */
-    char        why[128];  /**< the whole reason, "" for a row met      */
+    char        why[PB_WHY_SIZE]; /**< the whole reason, "" for a row met */
     bool        bad;       /**< it keeps the hold back                  */
     bool        warn;      /**< to be looked at: amber                  */
     bool        live;      /**< its output is on: the value says so     */
@@ -135,6 +138,9 @@ typedef struct {
     uint8_t       saving;   /**< a pb_save_t                             */
     uint8_t       failed;   /**< plane_st_t of the last failure; OK none */
     plane_fine_view_t fine; /**< FINE CENTER's page over the step's      */
+    bool          over;     /**< CENTERING or RUNNING: the run is over, its
+                                 outputs go off or are and the port goes back;
+                                 fine.power says how far                 */
 } pb_t;
 
 /** @brief The one instance, plane_batch_run.c's. */
@@ -147,6 +153,9 @@ plane_step_t pb_step(void);
 /** @brief The row of the position the step is about.  @return It; the first
  *         one's for none. */
 plane_row_t *pb_row_now(void);
+/** @brief Whether CENTER's hold is for one servo: the step's own, or the row
+ *         before the first servo with one left in it.  @return true then */
+bool pb_center_one(void);
 /** @brief A servo whose values are back in it (servo_run_put_back()) is no
  *         longer to be restored.  @return whether a row changed */
 bool pb_put_back(void);
@@ -218,6 +227,9 @@ void pb_fine_began(void);
 /** @brief The frame: its page, a held key and the page's hold.
  *  @param dt_s The frame's time, s. */
 void pb_fine_tick(float dt_s);
+/** @brief Whether the row of CENTER goes on by itself: another servo of it
+ *         comes after the one that is over.  @return true then */
+bool pb_row_goes_on(void);
 /** @brief A finger on the panel, anywhere: the time without one starts
  *         anew. */
 void pb_fine_touch(void);

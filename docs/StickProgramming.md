@@ -46,7 +46,7 @@ What it does not know:
    the OUTPUTS screen. A run commands every channel bound as a throttle, as
    MOTOR & ESC does. RUN is refused while the binding binds no pin as
    a throttle (`No throttle pin assigned. Assign one on OUTPUTS.`) and while the
-   panel has not read the binding from the IOmcu (`Output assignment not read. Throttle pin unknown.`).
+   panel has not read the binding from the IOmcu (`The throttle pin is not read yet. Check the link to the IOmcu.`).
 5. Connect the ESC's power leads to the supply output. The supply is the PD
    mini: with the PD mini disabled on SETUP the panel's supply model takes
    its place and switches nothing, and RUN is refused with `Supply is simulated. RUN needs a PD mini.`. A reason that arises while the warning
@@ -59,7 +59,7 @@ What it does not know:
    needs the supply known off: a reading no older than 1000ms
    (`ESC_STICK_STALE_MS`) in which the supply itself reports its output
    off with the current at or under 20mA for 200ms. No reading, an older
-   one, or a supply that does not answer refuses RUN with `No current reading confirms that the supply is off.`. A run switches the bench to ARMED: while the
+   one, or a supply that does not answer refuses RUN with `The panel cannot see that the supply is off. Check the PD mini's wires, or switch it off on SUPPLY.`. A run switches the bench to ARMED: while the
    [servo programmer](ServoProgrammer.md) holds a port, RUN is refused with
    `Servo programmer is using a port. Tap LEAVE on SERVO first.`
 
@@ -132,7 +132,7 @@ returns to its first row whenever the search changes.
 - An empty search shows every maker and every model. The search holds up
   to 16 characters, and is the same on both levels.
 - The count says what was found: `1-1 of 1 found, 1 can run`. With
-  nothing found the list says `No matching profiles found.`
+  nothing found the list says `Nothing found: shorten the search.`
 
 OK closes the keyboard with the search kept, CANCEL goes back to the search
 the keyboard opened on, and CLR then OK clears it. A row tapped while the
@@ -168,7 +168,7 @@ items may share a number and values on different models (Jeti's Cutoff
 mode on six small 3P models and Switching frequency on the rest, both
 item 3) and the ESC sounds only the one it has, so a change to the other
 would store this one. RUN refuses a change to an item not on the model as
-the last check (`3 Cutoff mode is not available on this model.`). A page with no model
+the last check (`3 Cutoff mode is not on this model: choose another item.`). A page with no model
 picked, which only a card profile without models opens, lists the items
 every model has.
 
@@ -212,7 +212,7 @@ as well. Its last line names where the run will count the beeps from:
 profile, the supply's set points with the number of changes, and the line
 that the profile is unverified and every beep time a default.
 
-HOLD 2s TO RUN starts the run after 2s of holding, as ARM does. A finger that
+HOLD 2s: RUN starts the run after 2s of holding, as ARM does. A finger that
 leaves the button, a lost touch event or a STOP during the hold abandons
 it; CANCEL closes the warning. The ARM the hold asks for leaves the screen
 with the next frame's commands; a STOP or a lost touch event before then
@@ -269,7 +269,7 @@ each with the moment it is due:
 
 | Due | The run |
 | --- | --- |
-| `before_power` | lists it on the warning; completing HOLD 2s TO RUN confirms that it is done. From the second power-up of a run on, it stops before each power-up and asks again |
+| `before_power` | lists it on the warning; completing HOLD 2s: RUN confirms that it is done. From the second power-up of a run on, it stops before each power-up and asks again |
 | `at_power_up` | stops before each power-up with the supply off and asks; DONE, a 2s hold, switches the supply on, and the run counts down the hold the profile gives |
 | `before_menu` | asks once the entry has had its time, with the ESC powered and the stick at the power-up position. A step marked `starts_menu` is the action that starts the menu, and the run counts the beeps from the moment it asks (see below); every other one waits for DONE |
 | `during_menu` | cannot know the moment: the profile does not run, `manual step` |
@@ -287,7 +287,7 @@ them.
 ![Its manual steps](img/motor-stick-hand-info.png)
 
 The warning before a run lists the steps due before the power-up, and says
-when the run will stop for more. It lists them, and HOLD 2s TO RUN counts, only
+when the run will stop for more. It lists them, and HOLD 2s: RUN counts, only
 while the supply reads off: a reading no older than 1000ms
 (`ESC_STICK_STALE_MS`) in which the supply itself reports its output off
 with the current at or under 20mA for 200ms. Until then it says to switch
@@ -300,8 +300,8 @@ does not read off.
 ![The warning with a step before power-up](img/motor-stick-hand-warning.png)
 
 Steps that do not all fit the warning whole (each wrapped to two lines,
-above HOLD 2s TO RUN) are not shown cut: the warning counts them and offers
-ALL STEPS beside HOLD 2s TO RUN. HOLD 2s TO RUN counts only once ALL STEPS has
+above HOLD 2s: RUN) are not shown cut: the warning counts them and offers
+ALL STEPS beside HOLD 2s: RUN. HOLD 2s: RUN counts only once ALL STEPS has
 been opened over this warning and closed with OK, so the hold attests to
 every step; a new warning asks for them again.
 
@@ -746,8 +746,8 @@ row's summary and as the note beside RUN, in the warning colour:
 
 | Set point | Row says | Note says |
 | --- | --- | --- |
-| VOLTAGE set by hand | `ESC voltage rating unknown.` | `VOLTAGE 7.4V: check the ESC's voltage rating. It is unknown.` |
-| VOLTAGE 0, the model stating no cell count: the family's lowest stands in | `ESC voltage rating unknown.` | `7.6V uses the family's lowest cell count. This ESC's rating is unknown.` |
+| VOLTAGE set by hand | `Rating unknown: read the ESC's label.` | `VOLTAGE 7.4V: check the ESC's voltage rating. It is unknown.` |
+| VOLTAGE 0, the model stating no cell count: the family's lowest stands in | `Rating unknown: read the ESC's label.` | `7.6V is this family's lowest cell count. This ESC's limit is unknown: check its label.` |
 
 VOLTAGE 0 on a model that states its cell count but no `v_max_mv` runs at
 that cell count with no warning: the data's own figure. A stated

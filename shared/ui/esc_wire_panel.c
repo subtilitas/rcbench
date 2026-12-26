@@ -22,6 +22,7 @@
 #include "esc_wire_node.h"
 #include "port_view.h"
 #include "settings.h"
+#include "supply_refusal.h"
 #include "ui_theme.h"
 
 ewp_state_t ewp_s;
@@ -561,25 +562,47 @@ void ewp_connect_values(esc_prog_connect_t *c)
     c->power.off_ms = ewp_s.off_ms;
 }
 
+const char *ewp_hold_why(void)
+{
+    const ewp_stage_t st = ewp_stage();
+    esc_prog_connect_t c;
+
+    if (ewp_s.page != EWP_PAGE_NONE
+        || (st != ESC_WIRE_CONNECT && st != ESC_WIRE_PIN_HELD)) {
+        return NULL;
+    }
+    ewp_connect_values(&c);
+    if (st == ESC_WIRE_CONNECT) {
+        if (esc_wire_node_k(false) == 0u && ewp_s.target_at >= ewp_s.target_count) {
+            return TR(EW_NO_TARGET);
+        }
+        /* A servo node port: nothing is sent while a reason holds. */
+        const char *why = esc_wire_node_refusal(
+            false, c.power.power != (uint8_t)LINK_ESC_BY_HAND, c.power.mv);
+        if (why != NULL) {
+            return why;
+        }
+    }
+    const esc_prog_msg_t m = st == ESC_WIRE_CONNECT
+                                 ? esc_prog_connect_why(&ewp_s.prog, &c)
+                                 : esc_prog_again_why(&ewp_s.prog, &c);
+
+    return m == ESC_PROG_MSG_NONE ? NULL : ewp_msg_text(m, 0u);
+}
+
 /**
  * @brief CONNECT: the target, the power and the values on the page.
  */
 static void connect_now(void)
 {
+    const char *why = ewp_hold_why();
     esc_prog_connect_t c;
 
-    if (esc_wire_node_k(false) == 0u && ewp_s.target_at >= ewp_s.target_count) {
-        ewp_note(TR(EW_NO_TARGET), true);
-        return;
-    }
-    ewp_connect_values(&c);
-    /* A servo node port: nothing is sent while a reason holds. */
-    const char *why = esc_wire_node_refusal(
-        false, c.power.power != (uint8_t)LINK_ESC_BY_HAND, c.power.mv);
     if (why != NULL) {
         ewp_note(why, true);
         return;
     }
+    ewp_connect_values(&c);
     ewp_s.note[0] = '\0';
     ewp_s.backup_unsaved = false;
     ewp_s.own_count = 0u;
@@ -687,7 +710,7 @@ static uint32_t signature(void)
         rd->layout, rd->why, rd->result, rd->ses, rd->target, m->f.image.gen,
         (uint32_t)m->msg, m->detail, m->backup_state, ticks, m->f.stopped,
         m->f.armed, ewp_s.mv, ewp_s.ma, ewp_s.target_count, ewp_s.no_again,
-        ewp_s.held_stop,
+        ewp_s.held_stop, supply_refusal_no_beat(), ewp_hold_why() != NULL,
     };
     uint32_t h = 2166136261u;
 

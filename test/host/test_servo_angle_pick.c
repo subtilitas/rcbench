@@ -443,7 +443,7 @@ TEST_CASE(rudder_autos_angle_row_and_list_row_open_the_list)
 }
 
 /* RUDDER AUTO on the IMU's yaw, AXIS Z, as SETUP saved it: the ANGLE row
- * reads `IMU YAW REFUSED: HINGE ON X OR Y` in red and refuses the hold in
+ * reads `IMU YAW DRIFTS: TURN IT, SET IMU AXIS X OR Y` in red and refuses the hold in
  * 6-AXIS and in 9-AXIS alike.  A tap opens the IMU YAW list, which offers
  * AXIS X and AXIS Y and nothing else: no AXIS Z, no ALGORITHM.  A pick of
  * AXIS X sets and saves it and the row no longer refuses on yaw; AXIS Y
@@ -462,7 +462,7 @@ TEST_CASE(rudder_auto_refuses_imu_yaw_in_either_algorithm_and_offers_x_or_y)
         CHECK(rauto_ready_row(RAR_ANGLE, &r));
         CHECK_EQ(r.st, (uint8_t)RDY_BAD);
         CHECK(r.why == TR(RA_IMU_YAW));
-        CHECK_STR_EQ(r.why, "IMU YAW REFUSED: HINGE ON X OR Y");
+        CHECK_STR_EQ(r.why, "IMU YAW DRIFTS: TURN IT, SET IMU AXIS X OR Y");
         CHECK_STR_EQ(r.value, "YAW REFUSED");          /* its tag */
         CHECK(r.fix);
         /* Red: no step of the hold fixes it, so it refuses ARM + START. */

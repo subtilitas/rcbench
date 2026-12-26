@@ -184,6 +184,49 @@ TEST_CASE(the_zero_of_ready_is_none_of_the_source_before)
     }
 }
 
+/* ANGLE counts from where the node stood as this READY opened: not from
+ * level, and not from the zero of the surface before, whatever source and
+ * axis a person has set. */
+TEST_CASE(the_angle_of_ready_says_what_it_counts_from)
+{
+    for (int own = 0; own < 2; ++own) {
+        bp_servo_t *s = to_ready(0u, 0.0f, 5.0f, 0.0f);
+        settings_set(SET_ANGLE_SOURCE,
+                     (float)(own != 0 ? SERVO_ANGLE_NODE
+                                      : SERVO_ANGLE_AS5600));
+        pb_drop_cfg();
+        bp_clip(PLANE_K_AILERON_L1);
+        CHECK(bp_ready());
+        const pb_check_t *r = angle_row();
+        CHECK(r != NULL && strcmp(r->value, "0.0° FROM START") == 0);
+        s->tilt[1] = 4.0f;              /* moved by hand, 1° */
+        bp_ms(500u);
+        r = angle_row();
+        CHECK(r != NULL && (strcmp(r->value, "-1.0° FROM START") == 0
+                            || strcmp(r->value, "1.0° FROM START") == 0));
+        s->tilt[1] = 24.0f;
+        bp_ms(500u);
+        r = angle_row();
+        CHECK(r != NULL && strstr(r->value, "19° FROM START") != NULL);
+        /* The next position's page: from its own first reading, after a run
+         * and after none. */
+        if (own != 0) {
+            s->tilt[1] = 5.0f;
+            CHECK(run_it());
+            CHECK_EQ(pb.b.ended, PLANE_ENDED_PASS);
+            bp_tap(PLANE_C_GO_ON, 0);
+        } else {
+            bp_tap(PLANE_C_SKIP, 0);
+        }
+        CHECK_EQ(pb.b.step, PLANE_STEP_READY);
+        CHECK(bp_ready());
+        r = angle_row();
+        CHECK(r != NULL && strcmp(r->value, "0.0° FROM START") == 0);
+        bp_down();
+        settings_set(SET_ANGLE_SOURCE, (float)SERVO_ANGLE_AS5600);
+    }
+}
+
 /* A heavy surface that comes up to its center in 4s, the node on the axis the
  * run does not read yet: the zero is where it came to rest. */
 TEST_CASE(the_zero_waits_for_the_axis_that_moves)
@@ -948,6 +991,7 @@ int main(void)
 {
     RUN(the_first_run_finds_the_axis);
     RUN(the_zero_of_ready_is_none_of_the_source_before);
+    RUN(the_angle_of_ready_says_what_it_counts_from);
     RUN(the_zero_waits_for_the_axis_that_moves);
     RUN(the_line_is_taken_once_a_run);
     RUN(the_first_move_has_the_sign_of_the_angle);

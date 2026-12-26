@@ -6,6 +6,7 @@
  *
  * SPDX-License-Identifier: MIT
  */
+#include "esc_wire_node.h"
 #include "esc_wire_int.h"
 
 #include <stdlib.h>
@@ -95,11 +96,15 @@ static void fed(uint8_t fw, uint8_t layout, uint16_t flags, uint8_t why, uint8_t
     esc_wire_panel_feed(&g_f);
 }
 
-TEST_CASE(the_connect_page_draws_its_red_hold_and_dims_what_by_hand_has_not)
+TEST_CASE(the_connect_page_draws_its_green_hold_and_dims_what_by_hand_has_not)
 {
     session_up(up_am_rig);
     draw();
-    CHECK(has(esc_wire_panel_hold_rect(), UI_C_DANGER));
+    /* As every hold that switches a supply on: green, no red edge. */
+    CHECK(has(esc_wire_panel_hold_rect(), UI_C_OK));
+    CHECK(!has(esc_wire_panel_hold_rect(), UI_C_DANGER));
+    /* BACK at the top left, before the page's name. */
+    CHECK_EQ(esc_wire_panel_back_rect().x, k_ew_area.x + 8);
     CHECK(has(lines_band(), UI_C_WARN));
     CHECK(!has(ewp_row_rect(2), UI_C_TEXT_FAINT));
     ewp_s.power = LINK_ESC_BY_HAND;
@@ -112,6 +117,75 @@ TEST_CASE(the_connect_page_draws_its_red_hold_and_dims_what_by_hand_has_not)
     draw();
     /* No pin: the row in the warning colour. */
     CHECK(has(ewp_row_rect(0), UI_C_WARN));
+}
+
+/* CONNECT and ENTER AGAIN are green only where the hold goes: grey with no
+ * target, with the bench ARMED and on a refused servo node port, the reason
+ * on the press and nothing sent; a reason that comes 1s into the hold ends
+ * it. */
+TEST_CASE(connect_and_enter_again_are_grey_with_the_reason_on_the_press)
+{
+    static esc_prog_cmd_t c;
+
+    session_up(up_am_rig);
+    esc_wire_panel_set_targets(NULL, 0u, true);
+    draw();
+    CHECK(!has(esc_wire_panel_hold_rect(), UI_C_OK));
+    ew_tap(esc_wire_panel_hold_rect());
+    CHECK_STR_EQ(esc_wire_panel_message(), TR(EW_NO_TARGET));
+
+    session_up(up_am_rig);
+    draw();
+    CHECK(has(esc_wire_panel_hold_rect(), UI_C_OK));
+    const gfx_rect_t r = esc_wire_panel_hold_rect();
+    touch_event_t e = { .type = TOUCH_EVENT_DOWN,
+                        .point = { .id = 1, .x = (int16_t)(r.x + 9),
+                                   .y = (int16_t)(r.y + 9), .strength = 40 } };
+    esc_wire_pages.event(&e);
+    bench_run(1000u);
+    g_armed = true;
+    bench_run(1500u);
+    e.type = TOUCH_EVENT_UP;
+    esc_wire_pages.event(&e);
+    draw();
+    CHECK(!has(esc_wire_panel_hold_rect(), UI_C_OK));
+    CHECK_STR_EQ(esc_wire_panel_message(), TR(EW_MSG_ARMED));
+    CHECK_EQ(esc_wire_panel_stage(), ESC_WIRE_CONNECT);
+    CHECK(!esc_wire_panel_holds_port());
+    g_armed = false;
+
+    fed(EW_FW_AM, 4u, 0u, 0u, LINK_ESC_OPEN);
+    CHECK_EQ(esc_wire_panel_stage(), ESC_WIRE_PIN_HELD);
+    draw();
+    CHECK(has(esc_wire_panel_hold_rect(), UI_C_OK));
+    while (esc_wire_panel_next_cmd(&c)) {
+    }
+    g_f.armed = true;
+    esc_wire_panel_feed(&g_f);
+    draw();
+    CHECK(!has(esc_wire_panel_hold_rect(), UI_C_OK));
+    ew_hold(2.2f);
+    CHECK_STR_EQ(esc_wire_panel_message(), TR(EW_MSG_ARMED));
+    CHECK(!esc_wire_panel_next_cmd(&c));
+}
+
+/* LEAVE asks about leaving: its no is STAY; every other page's is CANCEL. */
+TEST_CASE(the_leave_pages_no_is_stay)
+{
+    fed(EW_FW_AM, 4u, LINK_EW_F_WRITABLE, 0u, LINK_ESC_READY);
+    for (int k = 0; k < 2; ++k) {
+        ewp_page_open(k == 0 ? EWP_PAGE_LEAVE : EWP_PAGE_RELEASE);
+        draw();
+        const gfx_rect_t r = esc_wire_panel_cancel_rect();
+        gfx_color_t *was = malloc((size_t)W * H * sizeof(*was));
+        REQUIRE_ALLOC(was);
+        memcpy(was, g_fb, (size_t)W * H * sizeof(*was));
+        ui_button_font(&g_cv, r, k == 0 ? "STAY" : "CANCEL",
+                       ui_theme_color(UI_C_PANEL_HI), false, true,
+                       &gfx_font_10x20);
+        CHECK_EQ(memcmp(was, g_fb, (size_t)W * H * sizeof(*was)), 0);
+        free(was);
+    }
 }
 
 TEST_CASE(a_stage_under_way_draws_abort_in_red)
@@ -269,11 +343,11 @@ TEST_CASE(the_pages_of_a_held_pin_draw_their_ways_out)
     ew_tap(esc_wire_panel_action_rect(0));
     CHECK_EQ(esc_wire_panel_page(), EWP_PAGE_RELEASE);
     CHECK_STR_EQ(esc_wire_panel_page_line(0), TR(EW_RELEASE_1));
-    /* Held, nothing going on: the hold in red, PIN BACK beside it. */
+    /* Held, nothing going on: the hold in green, PIN BACK beside it. */
     fed(EW_FW_AM, 4u, 0u, 0u, LINK_ESC_OPEN);
     CHECK_EQ(esc_wire_panel_stage(), ESC_WIRE_PIN_HELD);
     draw();
-    CHECK(has(esc_wire_panel_hold_rect(), UI_C_DANGER));
+    CHECK(has(esc_wire_panel_hold_rect(), UI_C_OK));
     CHECK(has(esc_wire_panel_action_rect(2), UI_C_TEXT));
     /* Its values above the hold, read-only: their names dim, and a tap opens nothing. */
     for (int row = 1; row <= 5; ++row) {
@@ -362,6 +436,57 @@ TEST_CASE(every_message_refusal_and_result_has_its_words_in_both_languages)
     esc_wire_panel_model()->detail = LINK_ESC_REF_RANGE;
     CHECK_STR_EQ(ewp_message_text(), TR(EW_REF_RANGE));
     ui_text_set_language(UI_LANG_EN);
+}
+
+/* The page refuses with UNSAFE for two causes: no heartbeat (FAULT 10 in the
+ * band) wants the button and the wire, a latched failsafe STOP's reset; on a
+ * node port the faults of the band are not the node's. */
+TEST_CASE(unsafe_names_the_way_out_of_its_cause)
+{
+    session_up(up_am_rig);
+    esc_wire_panel_model()->msg = ESC_PROG_MSG_REFUSED;
+    esc_wire_panel_model()->detail = LINK_ESC_REF_UNSAFE;
+    ui_bench_status_t b = *ui_router_status();
+    b.faults = (uint16_t)(LINK_FAULT_HEARTBEAT | LINK_FAULT_LINK_SILENT);
+    ui_router_set_status(&b);
+    CHECK_STR_EQ(ewp_message_text(), TR(EW_REF_UNSAFE));
+    b.faults = (uint16_t)LINK_FAULT_LINK_SILENT;
+    ui_router_set_status(&b);
+    CHECK_STR_EQ(ewp_message_text(), TR(KP_R_UNSAFE));
+    b.faults = 0u;
+    ui_router_set_status(&b);
+    CHECK_STR_EQ(ewp_message_text(), TR(KP_R_UNSAFE));
+    /* The page draws again when the fault comes or goes, and only then. */
+    esc_wire_panel_feed(&g_f);
+    esc_wire_panel_feed(&g_f);
+    const uint32_t rev = ewp_s.rev;
+    esc_wire_panel_feed(&g_f);
+    CHECK_EQ(ewp_s.rev, rev);
+    b.faults = (uint16_t)LINK_FAULT_HEARTBEAT;
+    ui_router_set_status(&b);
+    esc_wire_panel_feed(&g_f);
+    CHECK(ewp_s.rev != rev);
+    b.faults = 0u;
+    ui_router_set_status(&b);
+}
+
+/* On a node port the way out is ARM on LIVE, and ARM is refused while the
+ * session holds the port: BACK or PIN BACK first. */
+TEST_CASE(unsafe_on_a_node_port_leaves_a_running_session_first)
+{
+    fed(EW_FW_AM, 4u, LINK_EW_F_WRITABLE, 0u, LINK_ESC_POWER_ON);
+    CHECK(esc_wire_panel_holds_port());
+    esc_wire_node_pick(false, 3u);
+    esc_wire_panel_model()->msg = ESC_PROG_MSG_REFUSED;
+    esc_wire_panel_model()->detail = LINK_ESC_REF_UNSAFE;
+    CHECK_STR_EQ(ewp_message_text(), TR(EW_REF_UNSAFE_NODE));
+    session_up(up_am_rig);
+    CHECK(!esc_wire_panel_holds_port());
+    esc_wire_node_pick(false, 3u);
+    esc_wire_panel_model()->msg = ESC_PROG_MSG_REFUSED;
+    esc_wire_panel_model()->detail = LINK_ESC_REF_UNSAFE;
+    CHECK_STR_EQ(ewp_message_text(), TR(KP_R_UNSAFE_NODE));
+    esc_wire_node_pick(false, 0u);
 }
 
 TEST_CASE(the_connect_rows_open_their_editors_and_take_their_values)
@@ -654,7 +779,9 @@ TEST_CASE(the_output_pages_name_what_can_be_programmed)
 
 int main(void)
 {
-    RUN(the_connect_page_draws_its_red_hold_and_dims_what_by_hand_has_not);
+    RUN(the_connect_page_draws_its_green_hold_and_dims_what_by_hand_has_not);
+    RUN(connect_and_enter_again_are_grey_with_the_reason_on_the_press);
+    RUN(the_leave_pages_no_is_stay);
     RUN(a_stage_under_way_draws_abort_in_red);
     RUN(the_identity_tab_says_writable_or_read_only_for_every_firmware);
     RUN(an_erased_page_draws_restore_in_red_and_a_change_marks_its_row);
@@ -664,6 +791,8 @@ int main(void)
     RUN(the_choice_list_and_the_keypad_draw_a_rows_help_line);
     RUN(the_pages_of_a_held_pin_draw_their_ways_out);
     RUN(every_message_refusal_and_result_has_its_words_in_both_languages);
+    RUN(unsafe_names_the_way_out_of_its_cause);
+    RUN(unsafe_on_a_node_port_leaves_a_running_session_first);
     RUN(the_connect_rows_open_their_editors_and_take_their_values);
     RUN(escape32s_rows_edit_by_list_by_off_and_by_a_signed_number);
     RUN(a_byte_field_refuses_a_value_outside_it);

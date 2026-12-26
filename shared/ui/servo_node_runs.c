@@ -363,7 +363,7 @@ const char *nr_slew_why(void)
     /* The node's IOmcu slews the channel itself: a run would judge the
      * pulse it commanded while the output is still on its way. */
     port_ref_t r;
-    char name[16] = "";
+    char name[32] = "";
     if (port_ref_node(k, &r)) {
         (void)port_ref_compact(&r, name, sizeof(name));
     }
@@ -435,7 +435,7 @@ const char *nr_rail_5v_why(void)
         return NULL;
     }
     port_ref_t r;
-    char name[16] = "";
+    char name[32] = "";
     if (port_ref_node(k, &r)) {
         (void)port_ref_compact(&r, name, sizeof(name));
     }
@@ -485,7 +485,7 @@ void nr_port_line(unsigned k, char *out, size_t on)
     /* Board 4: S<k> on its GPIO (rsn9_pins.h). */
     static const uint8_t k_gpio[RSN9_OUT_COUNT] = RSN9_OUT_PINS_INIT;
     port_ref_t r;
-    char name[16] = "";
+    char name[32] = "";
     if (port_ref_node(k, &r)) {
         (void)port_ref_compact(&r, name, sizeof(name));
     }
@@ -511,7 +511,7 @@ void nr_run_lines(char *out, size_t on, char *meter, size_t mn,
      * (rsn9_pins.h). */
     nr_port_line(k, out, on);
     port_ref_t r;
-    char name[16] = "";
+    char name[32] = "";
     if (port_ref_node(k, &r)) {
         (void)port_ref_compact(&r, name, sizeof(name));
     }
@@ -541,7 +541,7 @@ bool nr_value(nr_row_t row, char *b, size_t n)
         return false;
     }
     port_ref_t r;
-    char name[16] = "";
+    char name[32] = "";
     if (port_ref_node(k, &r)) {
         (void)port_ref_compact(&r, name, sizeof(name));
     }

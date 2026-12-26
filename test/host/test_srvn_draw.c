@@ -269,6 +269,60 @@ TEST_CASE(a_running_hold_draws_its_progress)
     (void)draw();
 }
 
+/** @brief A part's fill as drawn, 6px in from its left, at half height. */
+static gfx_color_t fill_of(srvn_part_t p, int k)
+{
+    const gfx_rect_t r = srvn_part_rect(p, k);
+    return fb[(size_t)(UI_BAND_H + r.y + r.h / 2) * W + (size_t)(r.x + 6)];
+}
+
+/** @brief The pixels of @p col in the body box @p r. */
+static int ink_of(gfx_rect_t r, gfx_color_t col)
+{
+    int n = 0;
+    for (int y = r.y; y < r.y + r.h; ++y) {
+        for (int x = r.x; x < r.x + r.w; ++x) {
+            n += fb[(size_t)(UI_BAND_H + y) * W + (size_t)x] == col ? 1 : 0;
+        }
+    }
+    return n;
+}
+
+/* ARM NODE, RAIL ON, a port's ON and ARM + START as ARM on every screen:
+ * green at rest, fading under the finger; HV SERVO, a choice, stays
+ * neutral.  What is on is red: the OFF buttons and the words. */
+TEST_CASE(the_holds_that_switch_on_are_green_and_what_is_on_is_red)
+{
+    pose("snode-test");
+    (void)draw();
+    CHECK_EQ(fill_of(SRVN_P_RAIL, 0), UI_OK);
+    CHECK_EQ(fill_of(SRVN_P_ARM, 0), UI_OK);
+    CHECK_EQ(fill_of(SRVN_P_T_RUN, 0), UI_OK);
+    CHECK_EQ(fill_of(SRVN_P_T_HV, 0), UI_PANEL_HI);
+    const gfx_rect_t r = srvn_part_rect(SRVN_P_ARM, 0);
+    touch(r.x + 20, UI_BAND_H + r.y + 20, TOUCH_EVENT_DOWN, 1);
+    for (int i = 0; i < 60; ++i) {
+        ui_router_tick(DT);
+    }
+    (void)draw();
+    CHECK(fill_of(SRVN_P_ARM, 0) != UI_OK);
+    CHECK(fill_of(SRVN_P_ARM, 0) != UI_WARN);
+    touch(r.x + 20, UI_BAND_H + r.y + 20, TOUCH_EVENT_UP, 1);
+
+    pose("snode-power");
+    (void)draw();
+    CHECK_EQ(fill_of(SRVN_P_RAIL, 0), UI_DANGER);
+    CHECK_EQ(fill_of(SRVN_P_PORT, 0), UI_DANGER);
+    CHECK_EQ(fill_of(SRVN_P_PORT, 6), UI_OK);
+    CHECK_EQ(fill_of(SRVN_P_ACTIVE_ON, 0), UI_OK);
+    /* The strip's RAIL ON 6.02V: red, no green word. */
+    const gfx_rect_t rail = srvn_part_rect(SRVN_P_RAIL, 0);
+    const gfx_rect_t word = gfx_rect_make(rail.x + rail.w + 10, rail.y + 8, 140,
+                                          rail.h - 16);
+    CHECK(ink_of(word, UI_DANGER) > 100);
+    CHECK_EQ(ink_of(word, UI_OK), 0);
+}
+
 TEST_CASE(the_light_theme_draws_every_tab)
 {
     pose("snode");
@@ -327,6 +381,7 @@ int main(void)
     RUN(the_channel_view_draws_each_channel_and_state);
     RUN(the_source_list_draws_for_each_channel);
     RUN(a_running_hold_draws_its_progress);
+    RUN(the_holds_that_switch_on_are_green_and_what_is_on_is_red);
     RUN(the_light_theme_draws_every_tab);
     RUN(test_draws_its_states_its_lists_and_its_refusals);
     return test_summary("srvn_draw");

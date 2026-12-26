@@ -117,11 +117,11 @@ inlay/src/i18n.ts	node.de	1
 inlay/src/state.ts	node.de	1
 shared/text/include/node_text.def	lost.de	3
 shared/text/include/ui_text.def	bench.de	1
-shared/text/include/ui_text.def	link.de	5
+shared/text/include/ui_text.def	link.de	3
 shared/text/include/ui_text.def	lost.de	3
 shared/text/include/ui_text.def	node.de	4
-shared/text/include/ui_text.def	not-read.de	5
+shared/text/include/ui_text.def	not-read.de	3
 shared/text/include/ui_text.def	power.de	3
-shared/text/include/ui_text.def	stop-reset.en	3
-shared/text/include/ui_text.def	stop.de	3
+shared/text/include/ui_text.def	stop-reset.en	5
+shared/text/include/ui_text.def	stop.de	2
 shared/text/include/ui_text.def	supply.en	2

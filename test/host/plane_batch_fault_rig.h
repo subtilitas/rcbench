@@ -135,6 +135,12 @@ static inline bool struck(plane_run_t run, bool centering, int phase, fault_t f)
         bp_down();                  /* SAFE for the programmer already */
         return true;
     }
+    if (f == F_TAP && pb.over && !pb_row_goes_on()) {
+        CHECK(!bp_shows(PLANE_C_HOLD, 0));      /* nothing is left to stop */
+        CHECK(!servo_run_stop());
+        bp_down();
+        return true;
+    }
     const bool back = strcmp(at, ui_servo_str(servo_rauto_phase_str(
                                      SERVO_RAUTO_PH_RETURN))) == 0;
     bool again = false;

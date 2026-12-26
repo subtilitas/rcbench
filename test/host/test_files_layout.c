@@ -15,6 +15,7 @@
  * - files_home_tag_goes_to_the_menu
  * - every_view_draws_in_both_languages_and_both_themes
  * - delete_is_neutral_with_a_red_label_in_both_themes
+ * - the_row_has_open_and_delete_neutral
  * - the_footer_runs_rescan_to_open_as_logs_does
  *
  * SPDX-License-Identifier: MIT
@@ -383,6 +384,22 @@ TEST_CASE(delete_is_neutral_with_a_red_label_in_both_themes)
     ui_theme_set(UI_THEME_DARK);
 }
 
+/* The row under the panes as LOGS': OPEN neutral, DELETE neutral with a red
+ * label, no cyan and no red button. */
+TEST_CASE(the_row_has_open_and_delete_neutral)
+{
+    fresh();
+    CHECK(pick(1, "ATEST005.CSV"));
+    files_screen_invalidate();
+    draw();
+    const gfx_rect_t del = FS_FOOT(FS_DELETE), open = FS_FOOT(FS_OPEN);
+    CHECK(pixels_in(del, UI_PANEL_HI) > del.w * del.h * 3 / 4);
+    CHECK(pixels_in(del, UI_DANGER) > 0);
+    CHECK(pixels_in(del, UI_DANGER) < del.w * del.h / 4);
+    CHECK(pixels_in(open, UI_PANEL_HI) > open.w * open.h * 3 / 4);
+    CHECK_EQ(pixels_in(open, UI_ACCENT), 0);
+}
+
 TEST_CASE(the_footer_runs_rescan_to_open_as_logs_does)
 {
     fresh();
@@ -436,6 +453,7 @@ int main(void)
     RUN(files_home_tag_goes_to_the_menu);
     RUN(every_view_draws_in_both_languages_and_both_themes);
     RUN(delete_is_neutral_with_a_red_label_in_both_themes);
+    RUN(the_row_has_open_and_delete_neutral);
     RUN(the_footer_runs_rescan_to_open_as_logs_does);
     fh_free(&g_h);
     free(s_fb);

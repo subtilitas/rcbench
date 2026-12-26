@@ -92,6 +92,24 @@ manual beside the bench.
   The Hitec programmer's rows of the same kind: DEAD BAND, SOFT START,
   NEUTRAL and SMART SENSOR.
 
+## Refusals
+
+A text that says something is refused, failed or not possible names what
+happened and then what to do: `WHAT: WAY OUT`. The way out is an action
+in the imperative and names a control by the words on the screen:
+`No ARM: pass-through is off. Switch PASS-THROUGH ON first.` Where one text would
+serve causes with different ways out, each cause has its own text. An error
+code or a register name stands at the end in brackets, or in the log. A
+READY tag keeps its 20 cells; a tap on it shows the long line.
+
+`tools/check_texts.py --check` finds the texts of both tables that say
+"refused", "cannot", "not saved" and the like in more than 30 characters
+and name no action, in English or in German (`tools/refusal_texts.py`). An
+action is an imperative at the start of the text or of a clause after ":" or
+"."; in German the whole imperative ("Lege", not "einlegen"). A text without an action stands in `tools/check_texts_refusals.txt` with its
+reason: the panel acts by itself, the value has no write, or the text shown
+with it has the way out.
+
 ## Glossary
 
 One German word per English concept, on every screen and in the report.
@@ -118,7 +136,7 @@ the counts.
 | reset a STOP | STOP LÖSEN | a 2s hold: `2s HALTEN ZUM LÖSEN` fills the 19 cells of the STOP button | clear… STOP, clear… the STOP, clear… a STOP, clear… the latched STOP, clear… a latched STOP, STOP löschen, STOP gelöscht, löscht den STOP, löscht einen STOP, löscht STOP, STOP aufheben, STOP aufgehoben, hebt den STOP auf, Zurücksetzen von STOP, STOP zurückgesetzt, Stopp aufheben, Stopp aufgehoben |
 | emergency stop | Not-Aus | the hardware button in the heartbeat wire | E-STOP, ESTOP, kill switch, Notstopp, Not-Stopp, Notaus |
 | hold, hold to … | halten, … halten | the 2s press; never a state | gedrückt halten, gedrückt gehalten |
-| HOLD 2s TO … | 2s HALTEN ZUM … | a hold button's label, with one verb (`2s HALTEN ZUM SCHREIBEN`); `2s HALTEN:` stands before a phrase of more than one word (`2s HALTEN: OHNE SCHREIBEN VERLASSEN`) | |
+| HOLD 2s TO … | 2s HALTEN ZUM … | the label of a hold that confirms, with one verb (`2s HALTEN ZUM SCHREIBEN`); `HOLD 2s: ` and `2s HALTEN: ` stand before what a hold switches on, arms or starts (`2s HALTEN: AUSGANG EIN`) and before a phrase of more than one word (`2s HALTEN: OHNE SCHREIBEN VERLASSEN`) | |
 | trip, current trip, voltage trip | Abschaltung, Überstrom, Überspannung | the supply or a port cut itself off: ABGESCHALTET as a state | TRIPPED |
 | lost | VERLOREN | a link or a device stopped answering | LINK GONE, NODE GONE, IOMCU GONE, PANEL GONE, RX GONE, LINK WEG, MODUL WEG, IOMCU WEG, PANEL WEG, RX WEG |
 | bench | Prüfstand | the panel, the IOmcu and what is wired to them | test stand, Bench, Teststand, Messplatz |

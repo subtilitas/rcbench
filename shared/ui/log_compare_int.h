@@ -231,6 +231,13 @@ gfx_rect_t lc_pick_box(void);
  * @return true while it does.
  */
 bool lc_shown(void);
+/**
+ * @brief Whether a chip of the comparison takes a press in chip slot
+ *        @p slot.
+ * @param slot The slot, 0 to 3.
+ * @return true when a file's chip stands there.
+ */
+bool lc_slot_pressed(int slot);
 
 /** @brief Every slot emptied and freed, the panel and the list shut. */
 void lc_clear(void);

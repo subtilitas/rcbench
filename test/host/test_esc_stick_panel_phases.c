@@ -317,7 +317,7 @@ TEST_CASE(a_run_that_cannot_start_says_why)
     }
     CHECK(esc_stick_panel_row_why(row) == NULL);
     const char *warn = esc_stick_panel_row_warn(row);
-    CHECK(warn != NULL && strcmp(warn, "ESC voltage rating unknown.") == 0);
+    CHECK(warn != NULL && strcmp(warn, "Rating unknown: read the ESC's label.") == 0);
     open_model("dualsky-xcontroller", NULL);
     CHECK(esc_stick_panel_page() != NULL);
     tap(STEP_UP_X, STEP_CY(0));

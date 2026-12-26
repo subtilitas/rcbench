@@ -123,7 +123,7 @@ const char *prog_node_why(void)
     if (k == 0u || s_pn.held) {
         return NULL;
     }
-    char name[16] = "";
+    char name[32] = "";
     (void)prog_node_name(name, sizeof(name));
     const srv_view_t *v = view();
     if (s_pn.why == RIO_PROG_NOT_BOARD) {
@@ -148,7 +148,7 @@ const char *prog_node_classic_why(void)
     if (prog_node_k() == 0u) {
         return NULL;
     }
-    char name[16] = "";
+    char name[32] = "";
     (void)prog_node_name(name, sizeof(name));
     snprintf(line, sizeof(line), TR(PNP_WHY_CLASSIC), name);
     return line;

@@ -488,6 +488,36 @@ TEST_CASE(without_a_pd_mini_a_limit_run_writes_nothing)
     ui_text_set_language(UI_LANG_EN);
 }
 
+/* SEARCH+PROG chosen with a PD mini, which then goes: START still takes the
+ * hold, so the card's line is no refusal.  It says that the search runs and
+ * the programming alone is left out, and so the run does. */
+TEST_CASE(a_pd_mini_that_goes_leaves_the_search_and_the_card_says_so)
+{
+    for (int lang = 0; lang < (int)UI_LANG_COUNT; ++lang) {
+        supply_state_t none;
+
+        ui_text_set_language((ui_lang_t)lang);
+        lr_fresh_ext(false);
+        lr_pd_reading(true);
+        lr_ms(100u);
+        lr_run_list();
+        lr_step(LR_MODE);
+        CHECK(scr->back());
+        CHECK(!lr_card_line(TR(SV_LIM_SEARCH_RUNS)));
+        memset(&none, 0, sizeof(none));
+        servo_screen_supply(&none);
+        lr_ms(400u);
+        CHECK(lr_card_line(TR(SV_LIM_SEARCH_RUNS)));
+        CHECK(!lr_card_line(TR(SV_LIM_PROG_NO_PD)));
+        lr_hold_start();
+        CHECK(servo_screen_limit_running());
+        lr_run_out();
+        CHECK(!servo_screen_limit_running());
+        CHECK_EQ(g_rig.sim.n_writes, 0u);
+    }
+    ui_text_set_language(UI_LANG_EN);
+}
+
 /* The rbmod carrier's port, fed from the PROG 5V box: the box stands for
  * the PD mini.  A PD mini on the servo rails with its output off refuses
  * nothing there, switched on and off during the run ends nothing, and
@@ -873,6 +903,7 @@ int main(void)
     RUN(a_run_on_the_programming_port_needs_4_8_v_on_the_rail);
     RUN(a_run_on_the_programming_port_needs_the_pd_mini_on);
     RUN(without_a_pd_mini_a_limit_run_writes_nothing);
+    RUN(a_pd_mini_that_goes_leaves_the_search_and_the_card_says_so);
     RUN(on_the_carrier_the_prog_5v_stands_for_the_pd_mini);
     RUN(a_pd_mini_heard_first_in_a_session_gets_no_connect);
     RUN(servo_pulses_is_not_offered_for_a_pwm_pin);

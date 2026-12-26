@@ -37,7 +37,7 @@
  *        progress while an update runs (upd_c6_label()).  Static: a page
  *        holds a pointer to its labels while the guide shows it.
  */
-static char s_c6_label[32];
+static char s_c6_label[48];
 
 /**
  * @brief The current step's control as the page names it: its label, its

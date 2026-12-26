@@ -170,6 +170,15 @@ TEST_CASE(install_is_grey_without_link_image_or_safe)
     CHECK(!iomcu_screen_ready(IOMCU_PART_INSTALL));
     status(false, false);
     CHECK(iomcu_screen_ready(IOMCU_PART_INSTALL));
+    /* SAFE still, but an ARM is on its way. */
+    v.arming = true;
+    iomcu_screen_set_view(&v);
+    CHECK(!iomcu_screen_ready(IOMCU_PART_INSTALL));
+    hold(IOMCU_PART_INSTALL, 2.5f);
+    CHECK(!iomcu_screen_take(&c));
+    v.arming = false;
+    iomcu_screen_set_view(&v);
+    CHECK(iomcu_screen_ready(IOMCU_PART_INSTALL));
     /* A hold that goes grey under the finger fires nothing. */
     int x = 0, y = 0;
     centre(IOMCU_PART_INSTALL, &x, &y);
@@ -292,6 +301,14 @@ TEST_CASE(save_takes_a_held_capture_and_back_is_a_hold)
     hold(IOMCU_PART_NORMAL, 2.2f);
     REQUIRE(iomcu_screen_take(&c));
     CHECK_EQ(c.op, IOMCU_CMD_NORMAL);
+    /* Nor while an ARM is on its way. */
+    CHECK(iomcu_screen_ready(IOMCU_PART_NORMAL));
+    v.arming = true;
+    iomcu_screen_set_view(&v);
+    CHECK(!iomcu_screen_ready(IOMCU_PART_NORMAL));
+    hold(IOMCU_PART_NORMAL, 2.2f);
+    CHECK(!iomcu_screen_take(&c));
+    v.arming = false;
     /* No normal image carried: no way back. */
     v.normal_carried = false;
     iomcu_screen_set_view(&v);

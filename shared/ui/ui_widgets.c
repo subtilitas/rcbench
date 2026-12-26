@@ -843,3 +843,11 @@ gfx_color_t ui_action_fill(ui_action_t a)
     default:                  return ui_button_off_fill();
     }
 }
+
+void ui_action_hold(gfx_canvas_t *c, gfx_rect_t r, const char *label,
+                    ui_action_t now, ui_action_t next, ui_hold_t *h,
+                    bool pressed, bool enabled, const gfx_font_t *f)
+{
+    ui_hold_button(c, r, label, ui_action_fill(now), ui_action_fill(next), h,
+                   pressed, enabled, f);
+}

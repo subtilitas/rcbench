@@ -550,8 +550,8 @@ TEST_CASE(the_refusal_has_two_lines_in_both_languages)
     char t[HITEC_PANEL_MSG_LINES][HITEC_PANEL_LINE];
 
     CHECK_EQ(hitec_panel_message_lines(&m, t), 2);
-    CHECK_STR_EQ(t[0], "RESTORE not started: the servo is not confirmed as "
-                       "the backup's servo.");
+    CHECK_STR_EQ(t[0], "RESTORE not started, this is not surely the "
+                       "backup's servo: connect that one, read it.");
     CHECK_STR_EQ(t[1], "Confirm it with the 2s hold on the RESTORE page.");
     ui_text_set_language(UI_LANG_DE);
     CHECK_EQ(hitec_panel_message_lines(&m, t), 2);
