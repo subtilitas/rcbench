@@ -252,7 +252,7 @@ Halte 2s HALTEN ZUM VERLASSEN für 2s. Der Port hält die Leitung für WARTEZEIT
 
 ![VERLASSEN mit ungeschriebenen Änderungen](view:servo-kst-leave)
 
-Mit ungeschriebenen Änderungen listet die Seite sie, `BOOST: 300.0 -> 262.5us`, und `und n weitere`, wo sie nicht passen. ABBRECHEN schließt die Seite und behält die Änderungen. 2s HALTEN: OHNE SCHREIBEN VERLASSEN verwirft sie und verlässt.
+Mit ungeschriebenen Änderungen listet die Seite sie, `BOOST: 300.0 -> 262.5us`, und `und n weitere`, wo sie nicht passen. BLEIBEN schließt die Seite und behält die Änderungen. 2s HALTEN: OHNE SCHREIBEN VERLASSEN verwirft sie und verlässt.
 
 ## Hitec-D-Empfang
 

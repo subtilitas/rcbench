@@ -723,7 +723,7 @@ The band names the plane in green for 4s once its file is on the card.
 - A full or a write-protected card is named in the band. The file on the card
   stays as it was.
 - A file that another hand changed on the card since it was read is not written
-  over at once: STAY, READ AGAIN, or a 2s hold on OVERWRITE. When READ AGAIN
+  over at once: CANCEL, READ AGAIN, or a 2s hold on OVERWRITE. When READ AGAIN
   fails, the plane and its changes stay.
 
 ## The files

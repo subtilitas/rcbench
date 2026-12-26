@@ -762,7 +762,7 @@ Steht die Datei auf der Karte, nennt das Meldeband das Modell 4s lang in Grün.
 - Eine volle oder schreibgeschützte Karte nennt das Meldeband. Die Datei auf der
   Karte bleibt, wie sie war.
 - Eine Datei, die seit dem Lesen auf der Karte geändert wurde, wird nicht sofort
-  überschrieben: BLEIBEN, NEU LESEN oder 2s Halten auf ÜBERSCHREIBEN. Scheitert
+  überschrieben: ABBRECHEN, NEU LESEN oder 2s Halten auf ÜBERSCHREIBEN. Scheitert
   NEU LESEN, bleiben das Modell und seine Änderungen.
 
 ## Die Dateien

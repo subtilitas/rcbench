@@ -45,7 +45,8 @@ void hpn_page_open(int kind, bool danger, const char *title,
                    const char *apply, int hint)
 {
     hpn_close_editors();
-    sprog_page_open(&hp.f, (int16_t)kind, danger, title, apply, TR(CANCEL),
+    sprog_page_open(&hp.f, (int16_t)kind, danger, title, apply,
+                    kind == W_LEAVE ? TR(SET_STAY) : TR(CANCEL),
                     (int16_t)hint, false);
 }
 
@@ -102,11 +103,11 @@ void hpn_page_leave(void)
     const bool drop = draft != NULL && hitec_prog_changes(p) != 0u;
 
     if (drop) {
-        /* The edits listed: the hold leaves without writing them, CANCEL
+        /* The edits listed: the hold leaves without writing them, STAY
          * keeps them. */
         hpn_close_editors();
         sprog_page_open(&hp.f, W_LEAVE, false, TR(KP_LEAVE_TITLE),
-                        TR(KP_HOLD_LEAVE_DROP), TR(CANCEL),
+                        TR(KP_HOLD_LEAVE_DROP), TR(SET_STAY),
                         TX_HOLD_HINT_LEAVE_DROP, true);
         hpn_page_add(HITEC_PROG_WARN, TR(KP_LEAVE_CHANGES));
         hpn_page_values(draft, HP_PAGE_VALUES);

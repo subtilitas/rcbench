@@ -243,7 +243,7 @@ An AM32 whose settings read 0xFF offers only RESTORE FROM BACKUP and saves no ba
 
 ## Leave
 
-BACK opens LEAVE, a 2s hold. The ESC leaves its bootloader, the line goes low, the supply goes off and the pin goes back to its output. Edits not written are lost.
+BACK opens LEAVE, a 2s hold; `STAY` closes it. The ESC leaves its bootloader, the line goes low, the supply goes off and the pin goes back to its output. Edits not written are lost.
 
 On an erased AM32 BACK's page says the ESC stays erased until RESTORE FROM BACKUP, that the pin goes back and that the supply goes off. Its hold sends CLOSE; with BY HAND the page says to disconnect the ESC's power.
 

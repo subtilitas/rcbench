@@ -22,8 +22,8 @@ history is in git.
 - SERVO NODE writes `RAIL ON` and a port's `ON` in the red of their OFF buttons. They were green.
 - FILES has DELETE and OPEN neutral, DELETE with a red label, as LOGS. They were red and cyan.
 - KST's home tag reads `KST`, as `HITEC` and the other pages of SERVO. It read `SERVO > KST`.
-- BACK, CLOSE, CANCEL and LEAVE have one meaning each. A question's no is CANCEL on KST, HITEC, YGE and PLANE,
-  where it read BACK, and STAY for a PLANE result not saved; COMPARE's panel closes with CLOSE in place of DONE.
+- BACK, CLOSE, CANCEL and LEAVE have one meaning each. A question's no is CANCEL, where KST, HITEC, YGE and PLANE
+  read BACK, and STAY where it asks about leaving: LEAVE PROGRAMMING, and a PLANE result not saved. CHANGED ON THE CARD of PLANE and of the text editor has CANCEL in place of STAY; COMPARE's panel closes with CLOSE in place of DONE.
   BACK of the ESC wire and YGE pages stands at the top left, as on ESC STICK; it stood at the top right
   ([Leaving a page](docs/Screens.md#leaving-a-page)).
 - Larger touch targets: on SERVO NODE's PASS a row opens the source list from its left end to the list's edge; the

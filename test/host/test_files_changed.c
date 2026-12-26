@@ -2,14 +2,14 @@
  * @file test_files_changed.c
  * @brief The editor's SAVE against a file changed on the card since it was
  *        read: the CRC-32 (cyclic redundancy check) the LOAD and each SAVE
- *        take, the compare before a byte is written, the question STAY,
+ *        take, the compare before a byte is written, the question CANCEL,
  *        READ AGAIN or OVERWRITE behind its 2s hold, and the sum the Wi-Fi
  *        page's ETag shares.
  *
  * Cases:
  * - the_sum_is_the_api_etag_crc32
  * - a_browser_write_between_open_and_save_fails_the_save
- * - stay_keeps_the_text_and_a_second_save_is_refused_again
+ * - cancel_keeps_the_text_and_a_second_save_is_refused_again
  * - read_again_reads_the_file_the_browser_wrote
  * - a_save_after_a_save_compares_with_what_it_wrote
  * - a_file_removed_since_the_open_fails_the_save
@@ -31,6 +31,7 @@
 #include "wa_zip.h"
 
 #include "files_edit_rig.h"
+#include "ui_widgets.h"
 #include "hold_flash.h"
 
 /** @brief A short text file. */
@@ -91,7 +92,7 @@ TEST_CASE(the_sum_is_the_api_etag_crc32)
 /*
  * The browser writes the file after the editor read it: SAVE writes
  * nothing, no ".NEW" is left, the browser's bytes stay, and the editor
- * says why and asks STAY or READ AGAIN with its text kept.
+ * says why and asks CANCEL or READ AGAIN with its text kept.
  */
 TEST_CASE(a_browser_write_between_open_and_save_fails_the_save)
 {
@@ -113,10 +114,10 @@ TEST_CASE(a_browser_write_between_open_and_save_fails_the_save)
 }
 
 /*
- * STAY closes the question and keeps the text; SAVE again is refused
+ * CANCEL closes the question and keeps the text; SAVE again is refused
  * again, the browser's file untouched.
  */
-TEST_CASE(stay_keeps_the_text_and_a_second_save_is_refused_again)
+TEST_CASE(cancel_keeps_the_text_and_a_second_save_is_refused_again)
 {
     open_text("NOTE.TXT", k_note);
     edit();
@@ -125,6 +126,15 @@ TEST_CASE(stay_keeps_the_text_and_a_second_save_is_refused_again)
     browser_writes("USER/LOGS/NOTE.TXT", k_web, strlen(k_web));
     save();
     NEED(text_view_ask() == TEXT_VIEW_ASK_CHANGED);
+    /* Its no is CANCEL: the question is not about leaving. */
+    draw();
+    gfx_color_t *was = malloc((size_t)W * H * sizeof(*was));
+    REQUIRE_ALLOC(was);
+    memcpy(was, s_fb, (size_t)W * H * sizeof(*was));
+    ui_button_font(&s_c, gfx_rect_make(186, 304, 208, 56), "CANCEL",
+                   UI_PANEL_HI, false, true, &gfx_font_10x20);
+    CHECK_EQ(memcmp(was, s_fb, (size_t)W * H * sizeof(*was)), 0);
+    free(was);
     tap(FS_SPOT_TV_STAY_CX, FS_SPOT_TV_Q_CY);
     CHECK_EQ(text_view_ask(), TEXT_VIEW_ASK_NONE);
     CHECK(text_view_dirty());
@@ -510,7 +520,7 @@ TEST_CASE(a_change_during_the_hold_is_refused_and_asked_again)
 /*
  * The third writer comes while the question waits, before the press: the
  * person answered about another file than the one on the card, and the
- * refusal comes again.  After STAY, a plain SAVE is refused as well.
+ * refusal comes again.  After CANCEL, a plain SAVE is refused as well.
  */
 TEST_CASE(a_change_before_the_hold_is_refused)
 {
@@ -607,7 +617,7 @@ int main(void)
 {
     RUN(the_sum_is_the_api_etag_crc32);
     RUN(a_browser_write_between_open_and_save_fails_the_save);
-    RUN(stay_keeps_the_text_and_a_second_save_is_refused_again);
+    RUN(cancel_keeps_the_text_and_a_second_save_is_refused_again);
     RUN(read_again_reads_the_file_the_browser_wrote);
     RUN(a_save_after_a_save_compares_with_what_it_wrote);
     RUN(a_file_removed_since_the_open_fails_the_save);

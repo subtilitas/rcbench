@@ -944,7 +944,7 @@ sind sie noch ungelesen, sagt das Band `PORTS NOCH NICHT AUSGELESEN: WARTE KURZ`
 
 ### Eine Seite verlassen
 
-Jedes Wort hat eine Bedeutung:
+Jedes Wort hat eine Bedeutung, außer ABBRECHEN: Es steht für zwei englische Tasten, CANCEL und ABORT. Die Farbe unterscheidet sie.
 
 | Taste | Ein Druck |
 | --- | --- |
@@ -953,7 +953,7 @@ Jedes Wort hat eine Bedeutung:
 | ABBRECHEN | verwirft eine Eingabe oder beantwortet eine Frage mit Nein: nichts wird übernommen, geschrieben oder gelöscht |
 | VERLASSEN | beendet eine Sitzung mit einem Servo oder ESC und gibt den Pin zurück |
 | FERTIG | beendet eine Eingabe und behält sie: eine Tastatur, eine Seite von PLANE |
-| BLEIBEN | beantwortet eine Frage nach dem Verlassen mit Nein |
+| BLEIBEN | beantwortet eine Frage nach dem Verlassen mit Nein: PROGRAMMIERMODUS VERLASSEN, ungesicherte Änderungen |
 | ABBRECHEN in Rot (ABORT auf Englisch) | stoppt beim Aufsetzen, was läuft |
 
 ZURÜCK steht dort, wo die Seite Platz dafür hat:
@@ -6260,9 +6260,9 @@ lehnt SPEICHERN den Schreibzugriff ab. Die Meldung lautet
 `<Name> wurde seit dem Lesen auf der Karte geändert.` Der Dialog
 UNGESPEICHERTE ÄNDERUNGEN zeigt
 `<Name> wurde auf der Karte geändert. NEU LESEN verwirft deine ungespeicherten Änderungen.`
-über BLEIBEN, NEU LESEN und ÜBERSCHREIBEN mit je 208 x 56px.
+über ABBRECHEN, NEU LESEN und ÜBERSCHREIBEN mit je 208 x 56px.
 
-BLEIBEN erhält die Änderungen; ein erneutes SPEICHERN wird wieder
+ABBRECHEN erhält die Änderungen; ein erneutes SPEICHERN wird wieder
 abgelehnt. NEU LESEN verwirft sie und lädt die Kartendatei in den
 Betrachter. Halte ÜBERSCHREIBEN 2s lang. Früheres Loslassen schreibt
 nichts und zeigt `Halte 2s, um zu überschreiben.` im Alarmband.

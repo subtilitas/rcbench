@@ -127,7 +127,7 @@ Der IOmcu liest die Tabelle vor dem Schreiben erneut und lehnt es ohne gesendete
 
 ## Verlassen
 
-`VERLASSEN` ohne Änderungen ist ein Tipp: LEAVE, wenn der ESC antwortet, dann CLOSE. Der Pin geht an seinen Port zurück, und der PD mini geht aus. Mit ungeschriebenen Änderungen öffnen `VERLASSEN` und `ZURÜCK` eine Seite, die jede Änderung als `BEC VOLTAGE: 7.4V -> 8.0V` auflistet. `2s HALTEN: OHNE SCHREIBEN VERLASSEN` verlässt, `ZURÜCK` behält den Entwurf. Mit `BY HAND` trennst du den Akku des ESC selbst.
+`VERLASSEN` ohne Änderungen ist ein Tipp: LEAVE, wenn der ESC antwortet, dann CLOSE. Der Pin geht an seinen Port zurück, und der PD mini geht aus. Mit ungeschriebenen Änderungen öffnen `VERLASSEN` und `ZURÜCK` eine Seite, die jede Änderung als `BEC VOLTAGE: 7.4V -> 8.0V` auflistet. `2s HALTEN: OHNE SCHREIBEN VERLASSEN` verlässt, `BLEIBEN` behält den Entwurf. Mit `BY HAND` trennst du den Akku des ESC selbst.
 
 ![Seite Verlassen](img/de/motor-yge-leave.png)
 

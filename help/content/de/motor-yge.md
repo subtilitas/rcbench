@@ -35,4 +35,4 @@ Die Tabs sind IDENTITÄT, MODE & BEC, SCHUTZ, START, GOVERNOR & RPM, STICK und R
 
 ## Verlassen
 
-`VERLASSEN` ohne Änderungen beendet die Sitzung sofort. Mit ungeschriebenen Änderungen listet eine Seite sie auf: 2s halten verlässt ohne Schreiben, `ZURÜCK` bleibt. Nach einem Stopp werden nur `PIN ZURÜCK` und, beim eigenen Stopp der Seite, `STOP LÖSEN` angeboten. Mit `BY HAND` trennst du den Akku des ESC selbst.
+`VERLASSEN` ohne Änderungen beendet die Sitzung sofort. Mit ungeschriebenen Änderungen listet eine Seite sie auf: 2s halten verlässt ohne Schreiben, `BLEIBEN` bleibt. Nach einem Stopp werden nur `PIN ZURÜCK` und, beim eigenen Stopp der Seite, `STOP LÖSEN` angeboten. Mit `BY HAND` trennst du den Akku des ESC selbst.

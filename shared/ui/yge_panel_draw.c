@@ -581,7 +581,9 @@ static void draw_page(gfx_canvas_t *c)
         y += YGP_LINE_H;
     }
     hold_btn(c, apply);
-    ui_button_font(c, yge_panel_cancel_rect(), TR(EW_CANCEL),
+    /* A question about leaving is answered STAY, any other CANCEL. */
+    ui_button_font(c, yge_panel_cancel_rect(),
+                   ygp_s.page == YGP_PAGE_LEAVE ? TR(SET_STAY) : TR(EW_CANCEL),
                    ui_theme_color(UI_C_PANEL_HI), pressed(YGP_P_CANCEL, -1), true,
                    YGP_FONT);
 }

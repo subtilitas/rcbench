@@ -87,7 +87,7 @@
  * file on the card first (fm_ops.h fm_job_match()).  A file changed or
  * removed since, by the Wi-Fi page's editor or an upload, fails the save
  * with FM_ERR_CHANGED and nothing written: the note says so, and the
- * question UNSAVED CHANGES offers STAY, which keeps the text, and READ
+ * question UNSAVED CHANGES offers CANCEL, which keeps the text, and READ
  * AGAIN, which drops it and reads the file from the card
  * (TEXT_VIEW_RELOAD).
  *
@@ -425,7 +425,7 @@ size_t text_view_fill(void *ctx, uint64_t at, uint8_t *dst, size_t cap);
  *        DISCARD shut meanwhile) closes after a save that wrote the text:
  *        the host's held open goes on, the home tag's leaves the editor.
  *        After a failed save it stays, DISCARD live again.  A save that
- *        found the file changed on the card (FM_ERR_CHANGED) asks STAY or
+ *        found the file changed on the card (FM_ERR_CHANGED) asks CANCEL or
  *        READ AGAIN when no other question shows.
  * @param err      FM_OK when the file is on the card; else why not, the
  *                 text still dirty

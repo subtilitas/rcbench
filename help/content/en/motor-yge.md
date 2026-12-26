@@ -35,4 +35,4 @@ The tabs are IDENTITY, MODE & BEC, PROTECTION, START, GOVERNOR & RPM, STICK and 
 
 ## Leave
 
-`LEAVE` with no edits ends the session at once. With edits not written, a page lists them: hold 2s to leave without writing, or `BACK`. After a stop only `PIN BACK` and, for the page's own stop, `CLEAR STOP` are offered. With `BY HAND`, disconnect the ESC's battery yourself.
+`LEAVE` with no edits ends the session at once. With edits not written, a page lists them: hold 2s to leave without writing, or `STAY`. After a stop only `PIN BACK` and, for the page's own stop, `CLEAR STOP` are offered. With `BY HAND`, disconnect the ESC's battery yourself.

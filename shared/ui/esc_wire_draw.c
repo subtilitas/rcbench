@@ -728,7 +728,9 @@ static void draw_page(gfx_canvas_t *c)
                        ui_theme_color(UI_C_PANEL_HI), pressed(EWP_P_NEXT, -1),
                        ewp_s.w_page < pages - 1, EWP_FONT);
     }
-    ui_button_font(c, esc_wire_panel_cancel_rect(), TR(EW_CANCEL),
+    /* A question about leaving is answered STAY, any other CANCEL. */
+    ui_button_font(c, esc_wire_panel_cancel_rect(),
+                   ewp_s.page == EWP_PAGE_LEAVE ? TR(SET_STAY) : TR(EW_CANCEL),
                    ui_theme_color(UI_C_PANEL_HI), pressed(EWP_P_CANCEL, -1), true, EWP_FONT);
 }
 

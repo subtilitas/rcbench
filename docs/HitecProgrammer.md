@@ -879,7 +879,7 @@ and lists each edit as the name, the servo's value and the draft's value,
 last of these lines counts the rest. Loaded cells of no setting are counted:
 `Stored values outside the settings not written: 1.` **HOLD 2s TO LEAVE
 WITHOUT WRITING** drops the edits, writes nothing and leaves as above;
-**CANCEL** closes the page and keeps them.
+**STAY** closes the page and keeps them.
 
 ![LEAVE PROGRAMMING with two unwritten edits](img/servo-hitec-leave-edits.png)
 ![The hold of LEAVE PROGRAMMING at 1s](img/servo-hitec-leave-hold.png)

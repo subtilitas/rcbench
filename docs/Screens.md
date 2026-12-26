@@ -883,7 +883,7 @@ Each word has one meaning:
 | CANCEL | drops an entry or answers a question with no: nothing is applied, written or deleted |
 | LEAVE | ends a session with a servo or an ESC and gives its pin back |
 | DONE | ends an entry and keeps it: a keyboard, a plane's page |
-| STAY | answers a question about leaving with no |
+| STAY | answers a question about leaving with no: LEAVE PROGRAMMING, unsaved changes |
 | ABORT | stops what runs, on the press |
 
 BACK stands where the page has room for it:
@@ -5768,9 +5768,9 @@ or an upload ([Browser writes](#browser-writes)), SAVE refuses to write.
 The note says `<name> changed on the card since it was read.` The
 UNSAVED CHANGES dialog shows
 `<name> changed on the card since it was read. READ AGAIN discards your unsaved edits.`
-above STAY, READ AGAIN and OVERWRITE (208 x 56px each).
+above CANCEL, READ AGAIN and OVERWRITE (208 x 56px each).
 
-STAY keeps the edits; another SAVE receives the same refusal. READ AGAIN
+CANCEL keeps the edits; another SAVE receives the same refusal. READ AGAIN
 discards the edits and loads the card's file into the viewer. OVERWRITE
 requires a 2s hold. Releasing early writes nothing and shows
 `Hold 2s to overwrite.` on the alert band. Sliding off the button, using

@@ -448,7 +448,7 @@ static void draw_cursor(gfx_canvas_t *c)
 
 /**
  * @brief The question: UNSAVED CHANGES, what is lost and how, STAY and
- *        DISCARD, or STAY, READ AGAIN and OVERWRITE after a save found the
+ *        DISCARD, or CANCEL, READ AGAIN and OVERWRITE after a save found the
  *        file changed on the card.  OVERWRITE fills while it is held, and
  *        is dimmed with nothing it can compare with.
  * @param c  the canvas
@@ -478,7 +478,7 @@ static void draw_question(gfx_canvas_t *c)
                                         24),
                        30, what, TV_FONT_BODY, UI_TEXT);
     if (tv.ask == TEXT_VIEW_ASK_CHANGED) {
-        ui_button_font(c, TV_Q3_STAY, TR(SET_STAY), UI_PANEL_HI,
+        ui_button_font(c, TV_Q3_STAY, TR(CANCEL), UI_PANEL_HI,
                        tv.press == TV_HIT_STAY, true, TV_FONT_LABEL);
         ui_button_font(c, TV_Q3_READ, TR(ED_READ_AGAIN), UI_PANEL_HI,
                        tv.press == TV_HIT_DISCARD, !tv.saving, TV_FONT_LABEL);

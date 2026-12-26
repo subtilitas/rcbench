@@ -1569,11 +1569,11 @@ ein weiches Limit verletzt, steht in der Warnfarbe. Bei
 [KST EXPERT MODE](#expertenmodus) AUS stehen die Werte, die die Reiter
 verbergen, zuerst. Bei mehr Werten als Zeilen zählt die letzte dieser
 Zeilen den Rest: `und 4 weitere`. Die Tasten heißen
-**2s HALTEN: OHNE SCHREIBEN VERLASSEN** und **ABBRECHEN**. **ABBRECHEN**
+**2s HALTEN: OHNE SCHREIBEN VERLASSEN** und **BLEIBEN**. **BLEIBEN**
 schließt die Seite und behält die Änderungen. Das Halten verwirft die
 Änderungen, schreibt nichts und verlässt wie oben. Bei einem unklaren
 Servo behält die Seite `Noch nicht geschriebene Änderungen gehen verloren.`
-ohne die Liste, und **ABBRECHEN**.
+ohne die Liste, und **BLEIBEN**.
 
 ![VERLASSEN mit drei ungeschriebenen Änderungen](img/de/servo-kst-leave.png)
 ![Das Halten von VERLASSEN nach 1s](img/de/servo-kst-leave-hold.png)

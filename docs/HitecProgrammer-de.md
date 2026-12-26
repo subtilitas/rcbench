@@ -943,7 +943,7 @@ und Wert des Entwurfs, `SOFT START: 20% -> 60%`, in der Reihenfolge der Reiter;
 bei mehr Änderungen als Zeilen zählt die letzte Zeile den Rest. Geladene Zellen
 ohne Einstellung zählt `Nicht geschrieben: 1 Werte außerhalb der Einstellungen.`
 **2s HALTEN: OHNE SCHREIBEN VERLASSEN** verwirft die Änderungen, schreibt nichts
-und verlässt wie oben; **ABBRECHEN** schließt die Seite und behält sie.
+und verlässt wie oben; **BLEIBEN** schließt die Seite und behält sie.
 
 ![PROGRAMMIERMODUS VERLASSEN mit zwei ungeschriebenen Änderungen](img/de/servo-hitec-leave-edits.png)
 ![Das Halten von PROGRAMMIERMODUS VERLASSEN nach 1s](img/de/servo-hitec-leave-hold.png)

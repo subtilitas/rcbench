@@ -175,7 +175,7 @@ static ask_t question(char *why, size_t n)
     ui_name_cut(plane_ctl_name(), 40, name, sizeof(name));
     if (pl_v.pop == (uint8_t)PLANE_POP_CHANGED) {
         (void)snprintf(why, n, TR(PL_CHANGED_WHY), name);
-        return (ask_t){ TX_PL_CHANGED_TITLE, TX_SET_STAY, TX_ED_READ_AGAIN,
+        return (ask_t){ TX_PL_CHANGED_TITLE, TX_CANCEL, TX_ED_READ_AGAIN,
                         TX_PL_HOLD_OVERWRITE };
     }
     if (pl_v.pop == (uint8_t)PLANE_POP_DELETE) {

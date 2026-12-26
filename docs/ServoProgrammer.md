@@ -1415,10 +1415,10 @@ and lists each edit as the name, the servo's value and the draft's value:
 a soft limit is in the warning colour. With [KST EXPERT MODE](#expert-mode)
 OFF the values the tabs hide come first. With more values than lines the
 last of these lines counts the rest: `and 4 more`. The buttons read
-**HOLD 2s TO LEAVE WITHOUT WRITING** and **CANCEL**. **CANCEL** closes the page
+**HOLD 2s TO LEAVE WITHOUT WRITING** and **STAY**. **STAY** closes the page
 and keeps the edits. The hold drops the edits, writes nothing and leaves
 as above. With a servo in doubt the page keeps `Unwritten changes will be
-lost.` without the list, and **CANCEL**.
+lost.` without the list, and **STAY**.
 
 ![LEAVE with three unwritten edits](img/servo-kst-leave.png)
 ![The hold of LEAVE at 1s](img/servo-kst-leave-hold.png)

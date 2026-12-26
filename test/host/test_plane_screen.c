@@ -770,6 +770,26 @@ TEST_CASE(the_guide_marks_what_shows)
     ui_text_set_language(UI_LANG_EN);
 }
 
+/** @brief Whether the button at @p r of the body is drawn as @p label.
+ *  @param r the button, body px  @param label its label
+ *  @return true when it is */
+static bool no_reads(gfx_rect_t r, const char *label)
+{
+    const size_t n = (size_t)UI_PANEL_W * UI_PANEL_H * sizeof(gfx_color_t);
+    gfx_color_t *was = malloc(n);
+    REQUIRE_ALLOC(was);
+    memcpy(was, g_fb, n);
+    gfx_canvas_t c;
+    gfx_canvas_init(&c, g_fb, UI_PANEL_W, UI_PANEL_H, UI_PANEL_W);
+    r.y = (int16_t)(r.y + UI_BAND_H);
+    ui_button_font(&c, r, label, UI_PANEL_HI, false, true,
+                   ui_button_face(label, r.w, r.h, 6, UI_FONT_BODY,
+                                  UI_FONT_BAND));
+    const bool same = memcmp(was, g_fb, n) == 0;
+    free(was);
+    return same;
+}
+
 TEST_CASE(the_dial_has_every_control_with_a_label)
 {
     static ui_focus_list_t f;
@@ -782,7 +802,28 @@ TEST_CASE(the_dial_has_every_control_with_a_label)
         PLANE_POP_LEAVE, PLANE_POP_CHANGED, PLANE_POP_LOSE,
         PLANE_POP_UNPLUG, PLANE_POP_UNSAVED,
     };
+    /* STAY answers a question about leaving, CANCEL any other. */
+    static const struct { plane_pop_t pop; const char *no; } k_no[] = {
+        { PLANE_POP_LEAVE, "STAY" },   { PLANE_POP_UNSAVED, "STAY" },
+        { PLANE_POP_CHANGED, "CANCEL" }, { PLANE_POP_LOSE, "CANCEL" },
+        { PLANE_POP_UNPLUG, "CANCEL" },
+    };
     with_glider();
+    for (size_t j = 0u; j < sizeof(k_no) / sizeof(k_no[0]); ++j) {
+        frames(3);
+        pl_v.pop = (uint8_t)k_no[j].pop;
+        memset(&f, 0, sizeof(f));
+        CHECK(ui_focus_collect(SCREEN_PLANE, &f));
+        CHECK_STR_EQ(f.item[0].label, k_no[j].no);
+        const gfx_rect_t b = pl_rect(PLANE_C_STAY, 0);
+        plane_screen_invalidate();
+        draw();
+        if (!no_reads(b, k_no[j].no)) {
+            T_FAIL("question %d does not read %s", (int)k_no[j].pop,
+                   k_no[j].no);
+        }
+    }
+    pl_v.pop = (uint8_t)PLANE_POP_NONE;
     tap(PLANE_C_ROW, 0);
     tap(PLANE_C_SELECT, 0);
     for (size_t i = 0u; i < sizeof(k_page) / sizeof(k_page[0]); ++i) {

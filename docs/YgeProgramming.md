@@ -127,7 +127,7 @@ The IOmcu reads the table again before the write and refuses it with nothing sen
 
 ## Leave
 
-`LEAVE` with no edits is a tap: LEAVE when the ESC answers, then CLOSE. The pin goes back to its port and the PD mini goes off. With edits not written, `LEAVE` and `BACK` open a page that lists each edit as `BEC VOLTAGE: 7.4V -> 8.0V`. `HOLD 2s: LEAVE WITHOUT WRITING` leaves, `BACK` keeps the draft. With `BY HAND`, disconnect the ESC's battery yourself.
+`LEAVE` with no edits is a tap: LEAVE when the ESC answers, then CLOSE. The pin goes back to its port and the PD mini goes off. With edits not written, `LEAVE` and `BACK` open a page that lists each edit as `BEC VOLTAGE: 7.4V -> 8.0V`. `HOLD 2s: LEAVE WITHOUT WRITING` leaves, `STAY` keeps the draft. With `BY HAND`, disconnect the ESC's battery yourself.
 
 ![Leave page](img/motor-yge-leave.png)
 

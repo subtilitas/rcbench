@@ -251,7 +251,7 @@ Hold HOLD 2s TO LEAVE for 2s. The port holds its line low for WAIT BEFORE PWM, t
 
 ![LEAVE with unwritten edits](view:servo-kst-leave)
 
-With unwritten edits the page lists them, `BOOST: 300.0 -> 262.5us`, and `and n more` where they do not fit. CANCEL closes the page and keeps the edits. HOLD 2s TO LEAVE WITHOUT WRITING drops them and leaves.
+With unwritten edits the page lists them, `BOOST: 300.0 -> 262.5us`, and `and n more` where they do not fit. STAY closes the page and keeps the edits. HOLD 2s TO LEAVE WITHOUT WRITING drops them and leaves.
 
 ## Hitec D receive
 
