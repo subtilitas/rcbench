@@ -437,7 +437,7 @@ einer Task ihren Stack abzüglich 1024 Bytes überschreitet.
 | --- | --- | ---: | ---: | ---: |
 | `main` | `main_task`, ruft `app_main` und betreibt die UI | 8 192 | 6 592 | 560 |
 | `control` | `control_task` | 6 144 | 4 256 | 848 |
-| `runlog` | `log_task` | 6 656 | 4 336 | 1 280 |
+| `runlog` | `log_task` | 6 656 | 4 400 | 1 216 |
 | `knob` | `knob_task`, der Leser des Drehknopfs | 3 072 | 1 168 | 864 |
 | `scan` | `scan_task`, UART1 des QR-Scanners und sein GM861-Ablauf (`panel_scan.c`) | 3 072 | 1 296 | 736 |
 | `blec` | `blec_task`, die Verbindung jedes Bluetooth-LE-Clients über den Hub: die Werte der IMU, des Dial und beider Sensormodule aus SETUP, die Events des Hosts und die Aktionen an NimBLE (`panel_blec.c`, die Seite der IMU in `panel_imu.c`, die des Dial in `panel_dial.c`, die des Leistungsmoduls in `panel_pnode.c`, die des Auswuchtmoduls in `panel_bal.c`, die des Winkelmoduls in `panel_ang.c`, die des Servo Moduls in `panel_srv.c`, das Update der Funkgeräte in `panel_devupd.c`, Verbindung, Job der Drucker-Engine (`prn_job`), Layout und Kodierung des Etikettendruckers in `panel_print.c`, 1 664 Byte tief, und sein langer Schreibzugriff über `panel_ble_write_long()`) | 4 096 | 2 048 | 1 008 |
@@ -448,7 +448,7 @@ einer Task ihren Stack abzüglich 1024 Bytes überschreitet.
 | `wifi_ctl` | `worker`, startet und stoppt den Funk und den Server der Seite (`components/wifi_access`) | 6 912 | 2 912 | 2 960 |
 | `mdns` | `mdns_task`, der mDNS-Responder (Multicast Domain Name System), solange das Panel mit einem Heimnetz verbunden ist | 4 096 | 1 440 | 1 616 |
 | `wifi_get` | `fetch_task`, eine Release-Suche oder ein Download von GitHub, das Image des Panels oder eines Geräts (`components/wifi_access`) | 8 192 | 1 904 | 5 248 |
-| `cardjob` | `files_task`, die Kartenoperationen von FILES (`panel_files.c`) | 6 656 | 2 080 | 3 536 |
+| `cardjob` | `files_task`, die Kartenoperationen von FILES (`panel_files.c`) | 6 656 | 2 432 | 3 184 |
 | `c6upd` | `c6_task`, das Update des C6-Funks, ein Schritt nach dem anderen (`panel_c6.c`) | 4 096 | 1 280 | 1 776 |
 | `devimg` | `devimg_task`, das Lesen eines Geräte-Images von der SD-Karte, seine Prüfungen und seine Release-Signatur, danach beendet (`panel_devimg.c`) | 8 192 | 3 936 | 3 216 |
 | `prnfetch` | `prnfetch_task`, die Prüfungen des Pakets der Druckerdateien und seine Schreibvorgänge auf der Karte, danach beendet (`panel_prnfetch.c`) | 8 192 | 2 656 | 4 496 |
@@ -496,17 +496,17 @@ Prüfstandskonsole](BenchConsole-de.md)) hat einen Task mehr.
 | --- | --- | ---: | ---: | ---: |
 | `console` | `console_task`, die seriellen Ports zur Konsole des IOmcu, `ble scan`, `scan` mit den Zonen des QR-Scanners und `scan <text>` an den Scan-Ablauf, `la get` an den Control-Task (`panel_console.c`) | 4 096 | 1 616 | 1 440 |
 
-Die tiefste Kette von `runlog` bindet die SD-Karte ein: die Liste der
-Servodateien, die die Karte bedient (`hitec_card_run()`, `list()`,
-`servo_store_preset()`, `io_walk()`, `storage_walk()`), das erneute Einbinden einer Karte, die aufgehört
+Die tiefste Kette von `runlog` bindet die SD-Karte ein: das RENAME eines
+Flugzeugs (`panel_plane_card_serve()`, `plane_store_run()`, `pst_rename()`,
+`io_walk()`, `storage_walk()`), das erneute Einbinden einer Karte, die aufgehört
 hat zu antworten (`storage_read_end()`, `mount_locked()`), `f_mkfs()` unter dem Einbinden
 und den Zeitstempel, den es schreibt (`get_fattime()`, `localtime_r()`, die
 Zeitzonen-Auswertung `_tzset_unlocked()` von picolibc und das `sscanf()`
 darunter). Das Werkzeug folgt jedem Aufruf, den das Einbinden machen kann,
 darunter `f_mkfs()`, das ein Einbinden ohne Formatieren nie erreicht. Der Start eines Laufs bindet die Karte ebenfalls auf diesem Task
-ein (`storage_check()`). Die Kette braucht 4 336 Bytes, darunter eine Zeile
+ein (`storage_check()`). Die Kette braucht 4 400 Bytes, darunter eine Zeile
 der Dateien eines Laufs von 576 Bytes (`TEST_LINE_MAX`) im Rahmen von
-`log_task()`; der Stack von 6 656 Bytes lässt 1 280 über der Marge von
+`log_task()`; der Stack von 6 656 Bytes lässt 1 216 über der Marge von
 1 024 Bytes.
 
 Die tiefste Kette von `wifi_ctl` ist der Start des Netzwerk-Stacks in

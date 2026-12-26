@@ -411,7 +411,7 @@ its stack less 1024 bytes.
 | --- | --- | ---: | ---: | ---: |
 | `main` | `main_task`, which calls `app_main` and runs the UI | 8,192 | 6,592 | 560 |
 | `control` | `control_task` | 6,144 | 4,256 | 848 |
-| `runlog` | `log_task` | 6,656 | 4,336 | 1,280 |
+| `runlog` | `log_task` | 6,656 | 4,400 | 1,216 |
 | `knob` | `knob_task`, the rotary knob's reader | 3,072 | 1,168 | 864 |
 | `scan` | `scan_task`, the QR scanner's UART1 and its GM861 sequence (`panel_scan.c`) | 3,072 | 1,296 | 736 |
 | `blec` | `blec_task`, every Bluetooth LE client's link through the hub: the IMU's, the Dial's and both sensor nodes' SETUP values, the host stack's events and the actions to NimBLE (`panel_blec.c`, the IMU's side in `panel_imu.c`, the Dial's in `panel_dial.c`, the power node's in `panel_pnode.c`, the balance node's in `panel_bal.c`, the angle node's in `panel_ang.c`, the servo node's in `panel_srv.c`, the wireless devices' update in `panel_devupd.c`, the label printer's link, the printer engine's job (`prn_job`), layout and encoding in `panel_print.c`, 1,664 bytes deep, and its long write through `panel_ble_write_long()`) | 4,096 | 2,048 | 1,008 |
@@ -422,7 +422,7 @@ its stack less 1024 bytes.
 | `wifi_ctl` | `worker`, which starts and stops the radio and the page's server (`components/wifi_access`) | 6,912 | 2,912 | 2,960 |
 | `mdns` | `mdns_task`, the mDNS (multicast domain name system) responder while the panel is joined to a home network | 4,096 | 1,440 | 1,616 |
 | `wifi_get` | `fetch_task`, one release check or download from GitHub, the panel's image or a device's (`components/wifi_access`) | 8,192 | 1,904 | 5,248 |
-| `cardjob` | `files_task`, FILES' card operations (`panel_files.c`) | 6,656 | 2,080 | 3,536 |
+| `cardjob` | `files_task`, FILES' card operations (`panel_files.c`) | 6,656 | 2,432 | 3,184 |
 | `c6upd` | `c6_task`, the C6 radio's update, one step at a time (`panel_c6.c`) | 4,096 | 1,280 | 1,776 |
 | `devimg` | `devimg_task`, a device image's read from the SD card, its checks and its release signature, then gone (`panel_devimg.c`) | 8,192 | 3,936 | 3,216 |
 | `prnfetch` | `prnfetch_task`, the printer files bundle's checks and its card writes, then gone (`panel_prnfetch.c`) | 8,192 | 2,656 | 4,496 |
@@ -467,17 +467,17 @@ console](BenchConsole.md)) has one task more.
 | --- | --- | ---: | ---: | ---: |
 | `console` | `console_task`, the serial ports to the IOmcu's console, `ble scan`, `scan` with the QR scanner's zones and `scan <text>` to the scan flow, `la get` to the control task (`panel_console.c`) | 4,096 | 1,616 | 1,440 |
 
-`runlog`'s deepest chain mounts the SD card: the listing of the servo
-files the card serves (`hitec_card_run()`, `list()`, `servo_store_preset()`,
+`runlog`'s deepest chain mounts the SD card: the RENAME of a plane
+(`panel_plane_card_serve()`, `plane_store_run()`, `pst_rename()`,
 `io_walk()`, `storage_walk()`), the mount again of a card found gone
 (`storage_read_end()`, `mount_locked()`), `f_mkfs()` under the mount and
 the time stamp it writes (`get_fattime()`, `localtime_r()`, picolibc's
 time-zone parse `_tzset_unlocked()` and the `sscanf()` under it). The tool
 follows every call the mount can make, `f_mkfs()` among them, which a
 mount that never formats does not reach. A run's start mounts the card on this task as well
-(`storage_check()`). The chain needs 4,336 bytes, a line of a run's files of
+(`storage_check()`). The chain needs 4,400 bytes, a line of a run's files of
 576 bytes (`TEST_LINE_MAX`) in `log_task()`'s frame among them; the
-stack of 6,656 bytes leaves 1,280 above the 1,024-byte margin.
+stack of 6,656 bytes leaves 1,216 above the 1,024-byte margin.
 
 `wifi_ctl`'s deepest chain is the start of the network stack in `worker()`:
 `esp_netif_init()` into lwIP's `netif_add()` and `netif_set_addr()`, the
