@@ -1911,7 +1911,10 @@ Laufaufzeichnung des Prüfstands in ARMED schreibt keine Zeile, solange ein Lauf
 läuft. Seine Zeitspalte springt über den Lauf, und seine Zeilen beginnen
 wieder, wenn der Lauf endet. Eine Nummer, die nur ein
 `ATESTnnn.TXT` trägt, dessen CSV am Computer gelöscht wurde, ist trotzdem
-vergeben, damit kein Bericht überschrieben wird, und LÖSCHEN in der
+vergeben, damit kein Bericht überschrieben wird. Ein Bericht, dessen Name während des
+Tests auf die Karte kam, wird nicht geschrieben; die Leiste sagt
+`Kein Bericht: Auf der Karte liegt eine Datei dieses Namens. Wiederhole den Test dafür.`
+Die CSV ist dann vollständig. LÖSCHEN in der
 Aufzeichnungsansicht löscht mit einem Lauf seinen Bericht. Ein Lauf, den die Karte nicht
 annimmt, sagt das in der Leiste und im Ergebnis, `NICHT AUFGEZEICHNET`. Zeilen, für
 die die Warteschlange zur Karte keinen Platz hatte, zählt der Bericht. Vom

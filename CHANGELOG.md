@@ -6,6 +6,8 @@ history is in git.
 
 ## Unreleased
 
+- A servo test whose report found its name taken on the card says so and what to do, in place of
+  `Card error. Servo test files are incomplete.`
 - READY of RUDDER AUTO in a PLANE batch says what ANGLE counts from: `-1.0° FROM START`, from where the node
   stood as the page opened ([Servo by servo](docs/Planes.md#servo-by-servo)).
 - PLANE: after CENTER, LIMIT RUN, RUDDER AUTO and AUTOMATIC TEST the card reads SWITCHING OFF, then

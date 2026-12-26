@@ -1759,7 +1759,10 @@ one CSV: the run log of a bench in ARMED writes no row while a run is under
 way. Its time column steps over the run and its rows start again when the
 run ends. A number carried by a
 `ATESTnnn.TXT` alone, its CSV deleted on a computer, is taken all the same,
-so no report is overwritten, and the log viewer's DELETE on a run removes its
+so no report is overwritten. A report whose name came to the card while its test
+ran is not written; the band says
+`Report not written: the card has a file of its name. Repeat the test for a report.`
+The CSV is whole then, and the log viewer's DELETE on a run removes its
 report with it. A run the card cannot
 take says so on the band and on the result, `NOT RECORDED`. Rows the queue to
 the card had no room for are counted in the report. From the run's start

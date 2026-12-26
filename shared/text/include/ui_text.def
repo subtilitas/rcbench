@@ -10058,6 +10058,10 @@ UI_TEXT(ALERT_CARD_SERVO_UNREADABLE, 94,
 UI_TEXT(ALERT_CARD_SERVO_SHORT, 94,
     "Card error. Servo test files are incomplete.",
     "Kartenfehler. Dateien des Servotests sind unvollständig.")
+/* A file came to the card under the report's name since the CSV opened. */
+UI_TEXT(ALERT_CARD_REPORT_TAKEN, 94,
+    "Report not written: the card has a file of its name. Repeat the test for a report.",
+    "Kein Bericht: Auf der Karte liegt eine Datei dieses Namens. Wiederhole den Test dafür.")
 UI_TEXT(ALERT_CARD_ROWS_PAST, 94,
     "Data can no longer be saved to the card. Recording stopped here.",
     "Daten können nicht mehr auf die Karte gespeichert werden. Aufzeichnung endet hier.")
