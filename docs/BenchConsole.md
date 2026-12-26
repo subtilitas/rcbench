@@ -699,7 +699,7 @@ but stops reading also holds back output.
 
 ## The angle node's raw samples: `ang raw`
 
-The node firmware in the ANGLE role (`firmware/node/main/node_ang.c`)
+The node firmware in the ANGLE role (`firmware/node/main/sensor/node_ang.c`)
 answers `ang raw` on its USB serial console. It prints the next 20
 batches, one 20ms frame each, as read from the QMI8658: FIFO_SMPL_CNT as
 words and bytes (2 bytes a word), FIFO_STATUS, the bytes read from

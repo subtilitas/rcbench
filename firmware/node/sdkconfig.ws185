@@ -1,6 +1,6 @@
 # The node on the Waveshare ESP32-S3-Touch-LCD-1.85 Rev2.1 (ESP32-S3R8 with
 # 8MB octal PSRAM in the package, 16MB QSPI flash): one image, the power or
-# the angle role, chosen at the start (main/node_role.c).
+# the angle role, chosen at the start (main/common/node_role.c).
 # Appended to sdkconfig.defaults:
 #   idf.py -D IDF_TARGET=esp32s3 \
 #     -D SDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.ws185" build

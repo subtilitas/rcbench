@@ -171,7 +171,7 @@ devimg_id_t devimg_node_image(devimg_id_t row, uint8_t kind);
  * @brief The roles a node image runs, by the board the node's INFO names
  *        and the image kind its CONFIG names: the roles SETUP > WIRELESS'
  *        NODE ROLE offers (RCNODE_OP_ROLE).  The node's own table
- *        (firmware/node/main/node_roles.c) holds the same masks for the
+ *        (firmware/node/main/common/node_roles.c) holds the same masks for the
  *        images it builds; test_devimg_board compares the two.  C6147 is
  *        the discontinued board: its nodes in use keep their role choice.
  *

@@ -11,7 +11,7 @@ und schreibt nur eine Registerseite: POWER, um die Servoschiene und die
 Versorgung jedes Ports zu schalten ([Die Schiene](#die-schiene)). Die
 Kanal-Writes eines Centrals kommen hinzu: POWER RAIL_MV, PASS SOURCE,
 PASS_STAT RESET und CHANNELS ([Der Kanalstrom](#der-kanalstrom)). Der Code
-ist `firmware/node/main/node_srv_view.c` (Modell, Aufteilung, Texte),
+ist `firmware/node/main/servo_screen/node_srv_view.c` (Modell, Aufteilung, Texte),
 `node_srv_draw.c` (Zeichnen), `node_srv_rail.c` (Zustand, Gründe und
 Ablehnungen der Schiene), `node_srv_touch.c` (Berührung),
 `node_srv_spl.c` (der Startbildschirm), `node_srv_menu.c` (MENÜ und seine

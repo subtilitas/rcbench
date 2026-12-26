@@ -47,6 +47,7 @@ PIN_DRIVER = "rp2350"
 MOVED: dict[str, tuple[str, ...]] = {
     "shared/ui": (),
     "shared/ui/include": (),
+    "firmware/node/main": (),
 }
 
 # A C file of the module: no path out of the folder, no CMake variable.

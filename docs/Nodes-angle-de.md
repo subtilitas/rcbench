@@ -276,7 +276,7 @@ Das Modul nimmt seinen Winkel allein aus dem Beschleunigungssensor, und
 dessen Offset wandert, während sich die Platine nach dem Einschalten
 erwärmt. Das Modul liest die Chiptemperatur des QMI8658 einmal pro
 Sekunde (256 LSB/°C, QMI8658A Tabelle 21) und beurteilt daraus das
-Aufwärmen (`nang_warm_add()` in `firmware/node/main/node_ang_policy.c`):
+Aufwärmen (`nang_warm_add()` in `firmware/node/main/sensor/node_ang_policy.c`):
 
 | Punkt | Wert |
 | --- | --- |

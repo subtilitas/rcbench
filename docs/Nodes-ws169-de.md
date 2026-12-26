@@ -31,11 +31,11 @@ derselben Stromlogik. Diese Seite enthält, was abweicht.
 | Teil | Wo |
 | --- | --- |
 | die Pins und Daten des Boards | `firmware/nodecore/include/nc_board_ws169.h` |
-| der Start des Boards: Selbsthaltung, Summer, I2C-Bus, Display, Bildspeicher | `firmware/node/main/node_ws169.c` |
+| der Start des Boards: Selbsthaltung, Summer, I2C-Bus, Display, Bildspeicher | `firmware/node/main/board/node_ws169.c` |
 | der ST7789V2-Treiber | `firmware/nodecore/lcd/st7789.c` |
 | die Teile der Bildschirme auf dem Rahmen 280 × 240, in der Host-Testsuite | `shared/dial/nui_frame.c`, `nui_draw.c`, `nui_build.c` |
-| Zustand und Seiten der Bildschirme (mit dem 1.85 geteilt) | `firmware/node/main/node_bui*.c`, `node_rdisp.c` |
-| Taste, Dimmen, AUTO-AUS, Abschaltung, Aus (mit dem 1.85 geteilt) | `firmware/node/main/node_ws185_pwr.c` |
+| Zustand und Seiten der Bildschirme (mit dem 1.85 geteilt) | `firmware/node/main/screen/node_bui*.c`, `node_rdisp.c` |
+| Taste, Dimmen, AUTO-AUS, Abschaltung, Aus (mit dem 1.85 geteilt) | `firmware/node/main/board/node_ws185_pwr.c` |
 | die eingecheckten Bildschirme | `tools/render_rnode.py --board ws169`, `docs/img/de/ws169-*.png` |
 
 ## Der Laderegler

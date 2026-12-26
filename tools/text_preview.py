@@ -43,9 +43,9 @@ DIAL_TEXT_C = "shared/dial/dial_text.c"
 # The source that reads the entries of a macro of the Dial or the nodes.
 READERS = {
     "UI_DIAL_TEXT": DIAL_TEXT_C,
-    "UI_NODE_TEXT": "firmware/node/main/node_text.c",
-    "UI_NODE_SRV_TEXT": "firmware/node/main/node_srv_view.c",
-    "UI_NODE_NOTE": "firmware/node/main/node_srv_rail.c",
+    "UI_NODE_TEXT": "firmware/node/main/screen/node_text.c",
+    "UI_NODE_SRV_TEXT": "firmware/node/main/servo_screen/node_srv_view.c",
+    "UI_NODE_NOTE": "firmware/node/main/servo_screen/node_srv_rail.c",
 }
 # The render tools of the Dial and the nodes.
 TOOLS = (render_dial, render_node, render_rnode)

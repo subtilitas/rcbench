@@ -338,9 +338,9 @@ has no screen and links none.
 
 | Entry | Read by | Screens |
 | --- | --- | --- |
-| `UI_NODE_TEXT(NS_TX_..., en, de)` | `firmware/node/main/node_text.c`, `ns_text(lang, ID)` | the display node, the 1.85 and the 1.69 node |
-| `UI_NODE_SRV_TEXT(NSS_T_..., en, de)` | `firmware/node/main/node_srv_view.c`, `nss_text(ID, lang)` | the servo node |
-| `UI_NODE_NOTE(NSR_N_..., en, de)` | `firmware/node/main/node_srv_rail.c` | the servo node's refused ON |
+| `UI_NODE_TEXT(NS_TX_..., en, de)` | `firmware/node/main/screen/node_text.c`, `ns_text(lang, ID)` | the display node, the 1.85 and the 1.69 node |
+| `UI_NODE_SRV_TEXT(NSS_T_..., en, de)` | `firmware/node/main/servo_screen/node_srv_view.c`, `nss_text(ID, lang)` | the servo node |
+| `UI_NODE_NOTE(NSR_N_..., en, de)` | `firmware/node/main/servo_screen/node_srv_rail.c` | the servo node's refused ON |
 
 A `NULL` German shows the English there too, and `tools/texts.py` marks the
 text `EN only`. `test_node_text` holds the table to the rules below, and the
