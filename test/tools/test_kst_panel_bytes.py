@@ -1,8 +1,8 @@
 """The KST programmer overlay's texts against the host test of their bytes.
 
-Every text shared/ui/prog_servo/kst_panel*.c names is a KP_ or PC_ text or in k_routed
-of test/host/test_kst_panel_texts.c, so that test measures every text the
-overlay copies into a KST_PANEL_LINE buffer.
+Every text shared/ui/prog_servo/kst_panel*.c names is a KP_ or PC_ text or in
+k_routed of test/host/test_kst_panel_texts.c, so that test measures every text
+the overlay copies into a KST_PANEL_LINE buffer.
 
 SPDX-License-Identifier: MIT
 """

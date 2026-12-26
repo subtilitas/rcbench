@@ -7,8 +7,8 @@ list of it: each component with its version, its licence as an SPDX
 (Software Package Data Exchange) identifier, its copyright lines and the
 firmware it is linked into.  From the list it writes
 
-- shared/ui/setup/about_gen.c: the table and the notice texts as rows of at most
-  CELLS (92) cells, which SETUP > PANEL > About rcbench shows
+- shared/ui/setup/about_gen.c: the table and the notice texts as rows of at
+  most CELLS (92) cells, which SETUP > PANEL > About rcbench shows
   (about_screen.h);
 - the table in docs/Licenses.md and docs/Licenses-de.md, between the
   marker lines `<!-- gen_licenses: begin -->` and `<!-- gen_licenses:

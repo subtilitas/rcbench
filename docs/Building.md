@@ -18,7 +18,7 @@ rcbench/
     gfx/                  rasteriser, eight fonts and antialiased ring tables
     touch/                coordinate and event mapping; the register decoders of the nodes' touch controllers (FT5x06, CST816)
     theme/                the look all displays share: dark and light palette, brightness and contrast · the panel's geometry and common sizes
-    ui/                   widgets · icons · router · screens; PLANE's in ui/plane/
+    ui/                   the panel's screens and controls, one folder each: frame · controls · servo · servo_run · prog_servo · prog_esc · motor · supply · receiver · outputs · logs · files · setup · update · wireless · node_link · servo_node · label · plane
     settings/             typed schema and values
     logfile/              number and CSV parsing
     files/                file manager and editor core: text buffer · highlighting · names and paths · card table · panes · rules · jobs
@@ -169,9 +169,10 @@ tree. Without a host test it is an entry in `NO_HOST_TEST` of
 
 ### A file in a subfolder
 
-`shared/ui`, `shared/bench`, `shared/outputs`, `firmware/node/main`,
-`firmware/iomcu/src` and `firmware/panel/main` can hold their files in
-subfolders, named after what a person looks for (`shared/ui/plane`). A C file and its private
+`shared/ui` holds its files in subfolders, one for each screen or part
+([the folders of shared/ui](https://github.com/subtilitas/rcbench/blob/main/CONTRIBUTING.md#the-folders-of-sharedui)).
+`shared/bench`, `shared/outputs`, `firmware/node/main`, `firmware/iomcu/src` and
+`firmware/panel/main` can have subfolders too. A C file and its private
 header (`*_int.h`) stand side by side in the subfolder. A public header of
 `shared/` stands in the module's `include/`, or in a subfolder of it with the same name.
 The subfolder belongs to the module: its component, library, level and
@@ -187,7 +188,7 @@ names the header without its folder: `#include "plane_int.h"`.
 When the files of a folder lie in subfolders, the folder is in `MOVED` of
 `tools/module_sources.py` with the files that stay in it.
 `tools/module_sources.py --check` then fails on any other C file or header in
-the folder itself. `MOVED` is empty.
+the folder itself. `MOVED` names `shared/ui` and `shared/ui/include`.
 `tools/move_files.py` moves files and the paths that name them
 ([Moving files](https://github.com/subtilitas/rcbench/blob/main/CONTRIBUTING.md#moving-files)).
 

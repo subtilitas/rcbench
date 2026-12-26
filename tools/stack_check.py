@@ -256,10 +256,11 @@ CU_CALLS = {
 }
 
 # The prog_page_set_t hooks of the programmers' registry
-# (shared/ui/include/supply/prog_registry.h): the sessions SERVO and MOTOR & ESC open from
-# their PROGRAM lists, on the main task.  Each hook is called from one
-# function of its own, in shared/ui/supply/prog_registry.c, and every page set's
-# function for that hook is named here.  The same checks as PORT_CALLS;
+# (shared/ui/include/supply/prog_registry.h): the sessions SERVO and
+# MOTOR & ESC open from their PROGRAM lists, on the main task.  Each hook is
+# called from one function of its own, in shared/ui/supply/prog_registry.c,
+# and every page set's function for that hook is named here.  The same checks
+# as PORT_CALLS;
 # test/tools/test_stack_check.py holds the table to those callers and to
 # every page set in shared/ui.
 PROG_CALLS = {

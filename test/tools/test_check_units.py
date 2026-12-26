@@ -172,7 +172,8 @@ def test_every_text_the_generator_compiles_is_held():
 
 def test_the_panels_unit_symbols_are_the_checkers():
     """ui_text.c's k_unit_symbols holds UNITS, "%%" as "%", once each."""
-    src = (cu.ROOT / "shared" / "ui" / "frame" / "ui_text.c").read_text(encoding="utf-8")
+    src = (cu.ROOT / "shared" / "ui" / "frame" / "ui_text.c").read_text(
+        encoding="utf-8")
     start = src.index("k_unit_symbols[] = {")
     body = src[start:src.index("};", start)]
     panel = re.findall(r'"([^"]*)"', body)

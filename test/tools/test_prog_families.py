@@ -1,9 +1,9 @@
 """The panel's programmer list: a family without a hook does not build.
 
-shared/ui/include/supply/prog_hold.h names the panel's programmer families once,
-PROG_FAMILIES(), and the panel runs its questions, its passes and its set-up
-over that list.  This suite adds a fifth family to a copy of the header and
-compiles every use of the list, as it stands in the sources, against
+shared/ui/include/supply/prog_hold.h names the panel's programmer families
+once, PROG_FAMILIES(), and the panel runs its questions, its passes and its
+set-up over that list.  This suite adds a fifth family to a copy of the header
+and compiles every use of the list, as it stands in the sources, against
 declarations of the hooks: with all of them it compiles, and with any one
 left out the compiler names it.  It also holds the functions that still name
 three families or more to the ones listed here, each with its reason, on the

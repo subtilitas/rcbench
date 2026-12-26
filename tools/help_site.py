@@ -14,9 +14,9 @@ standard library.  Anything outside the subset fails with file:line.
     python3 tools/help_site.py --page FILE --out DIR   # one page, a preview
 
 A build runs every check first and writes nothing when one fails, so a
-published help never links to a page or an image that is not there.  The
-checks: every SCREEN_* of shared/ui/include/frame/ui_screen.h but the splash has a
-page in both languages, every page has its counterpart, every view exists in
+published help never links to a page or an image that is not there. The checks:
+every SCREEN_* of shared/ui/include/frame/ui_screen.h but the splash has a page
+in both languages, every page has its counterpart, every view exists in
 render_ui.py and has a PNG (Portable Network Graphics) file in the page's
 language, the English and German page of one id have the same heading levels
 and the same views in the same order, and every link between pages lands.
