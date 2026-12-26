@@ -18,7 +18,8 @@ texts are held for, or a register.  A word the glossary writes with "!"
 
 --check also holds every text of the two tables that refuses something to
 naming a way out, or to a line in tools/check_texts_refusals.txt
-(tools/refusal_texts.py).
+(tools/refusal_texts.py), and every buffer of the C code to the texts it
+takes (tools/text_buffers.py).
 
 The uses that stand in the tree are counted in
 tools/check_texts_baseline.txt, one count for each file, term and language.
@@ -51,6 +52,7 @@ from pathlib import Path
 
 import check_prose
 import refusal_texts
+import text_buffers
 import textdb
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -350,7 +352,8 @@ def main(argv: list[str] | None = None, root: Path | None = None) -> int:
     base = read_baseline(root / BASELINE_PATH)
     if args.check:
         return max(check(found, base, terms),
-                   refusal_texts.check(textdb.read_all(root), root))
+                   refusal_texts.check(textdb.read_all(root), root),
+                   text_buffers.check(textdb.read_all(root), root))
     if args.update is not None:
         named = [Path(p).as_posix() for p in args.update]
         write_baseline(root / BASELINE_PATH,

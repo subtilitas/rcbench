@@ -9,7 +9,8 @@ English and in German.  tools/check_texts.py --check runs this rule.
   is a state or a tag: the long line beside it, or the one a tap shows, has
   the way out.
 - HELP are the keys of descriptions, which explain and refuse nothing.
-- An action is a verb of VERBS_EN or VERBS_DE at the start of a clause.
+- An action is a verb of VERBS_EN, or a whole German imperative of
+  VERBS_DE, at the start of the text or of a clause after ":" or ".".
 
 A text that names no action stands in tools/check_texts_refusals.txt: its
 key, or the start of keys with a "*", a tab and the reason.  A reason that
@@ -33,7 +34,8 @@ TABLES = (textdb.TABLE_PATH, textdb.NODE_TABLE_PATH)
 
 SAYS = re.compile(
     r"refus|reject|\bcannot\b|could not|fail|\berror\b|invalid|\bmissing\b"
-    r"|\blost\b|damaged|write-protected|blocked|\bbusy\b|\bwrong\b|\btoo \w+|unavailable"
+    r"|\blost\b|damaged|write-protected|blocked|\bbusy\b|\bwrong\b|\btoo \w+"
+    r"|unavailable"
     r"|(?:does|did|do) not\b"
     r"|\bnot (?:started|saved|switched|taken|written|read|recorded|sent"
     r"|loaded|found|answering|connected|linked|possible|changed|confirmed"
@@ -44,6 +46,7 @@ SAYS = re.compile(
     r"|servo|pin|port|pd mini|iomcu|arm|bind|node|sensor|supply|free|file"
     r"|room|change|connection|heartbeat|printer|label|current|pulse|space"
     r"|longer)\b"
+    r"|\block(?:s|ed)\b|\bwent (?:off|away)\b|\bended\b|\bstopped\b"
     r"|\bis full\b|\bin use\b|\blatched\b|\bholds (?:a|the)\b"
     r"|\bstays? (?:off|safe)\b|\bstill (?:stopped|being)", re.I)
 HELP = re.compile(r"^(?:HG_|BH_|SERVO_STR|HOLD_HINT|BF_|ABOUT|KP_W_|EW_H"
@@ -56,28 +59,31 @@ VERBS_EN = (
     "link load look lower make map measure move open pair pick plug press "
     "pull put raise read refresh reload remove rename repeat report reset "
     "restart restore retry run save scan see select send set shorten show "
-    "start switch take tap try turn type unbind unplug update upload use "
-    "wait write").split()
-# The starts of German verbs: the imperative and the infinitive.
+    "start switch take tap test try turn type unbind unplug update upload use "
+    "wait write correct release repair reinsert complete").split()
+# German imperatives in their whole form: an infinitive or "neu" alone tells
+# nobody what to do.
 VERBS_DE = (
-    "aktualisier änder bearbeit beende benenn benutz berühr beweg binde "
-    "bring drück entfern erhöh erlaub format füg geb geh gib halte hol "
-    "installier kalibrier kopier koppel kopple kürz lad lass leer leg les "
-    "lies lös mach meld miss nehm nimm nutz öffn ordne prüf richt schalt "
-    "scann schau schieb schließ schliess schreib senk setz sicher sieh "
-    "speicher starte steck stell stopp such tausch teil teste tipp trag "
-    "trenn verbind vergrößer verkleiner verlass verring verschieb versuch "
-    "verwend verwirf wähl warte wechsl weis wiederhol zeig zieh").split()
+    "aktualisiere ändere bearbeite beende benenne benutze berühre bewege "
+    "binde bringe drehe drücke drucke entferne erhöhe erlaube formatiere füge "
+    "gehe gib halte hänge hole installiere kalibriere klemme kopiere "
+    "kopple kürze lade lass leere lege lies löse lösche mache melde miss "
+    "nimm nutze öffne ordne prüfe richte scanne schalte schaue schiebe "
+    "schließe schliesse schreibe sende senke setze sichere sieh speichere "
+    "starte stecke stelle stoppe suche tausche teile teste tippe trage "
+    "trenne unterbrich verbinde vergrößere verkleinere verlasse "
+    "verringere verschiebe versuche verwende verwirf wähle warte wechsle "
+    "weise wiederhole zeige ziehe korrigiere spiele führe siehe disarm "
+    "repariere").split()
+# Where a clause that tells what to do begins: the text's start, or after
+# ":", "." or ";", with "%s" or a condition ("IF IT STAYS SO,") before it.
+START = r"(?:^\s*|[:.;?] ?)(?:%\w+[:.]? )?(?:(?:if|wenn|bleibt)\b[^,:.]*, ?)?"
 ACTION_EN = re.compile(
-    r"(?:^\s*|[.:;,?!)(>] ?|%s |\b(?:and|or|then|first|to|again) )(?:"
-    + "|".join(VERBS_EN) + r")\b(?! (?:refused|failed|error|data|state)\b)"
-    r"|\b(?:disarm|again)\b", re.I)
+    START + r"(?:(?:then|first|or|otherwise) )?(?:" + "|".join(VERBS_EN)
+    + r")\b(?! (?:refused|failed|error|data|state)\b)", re.I)
 ACTION_DE = re.compile(
-    r"(?:^\s*|[.:;,?!)(>] ?|%s |\b(?:und|oder|dann|erst|zuerst|neu|bei) )(?:"
-    + "|".join(VERBS_DE) + r")\w*"
-    r"|\b(?:nochmals?|noch einmal|disarm|neu|erneut)\b"
-    r"|\b(?:ab|an|auf|aus|ein|neu|um|zu)?(?:" + "|".join(VERBS_DE)
-    + r")\w*n(?=[.:,)]|$)", re.I)
+    START + r"(?:(?:dann|zuerst|erst|oder|sonst) )?(?:" + "|".join(VERBS_DE)
+    + r")\b", re.I)
 
 
 def refuses(text: textdb.Text) -> bool:

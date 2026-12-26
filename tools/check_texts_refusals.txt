@@ -11,6 +11,8 @@ EW_FE_*	with EW_FILE_REFUSED_WHY: the cause inside its sentence
 HP_UNSAFE	with HP_UNSAFE_2: the message's second line
 KP_M_BACKUP_OTHER	with KP_M_BACKUP_OTHER_2: the message's second line
 KP_ST_NO_PAGE	with KP_NO_PAGE_2: the second line
+KP_M_READ_ONLY	with KP_M_READ_ONLY_2: the message's second line
+KP_S_LOCKED	with KP_S_LOCKED_2: the message's second line
 KP_S_TORN	with KP_M_DO_NOT_USE: the message's second line
 SV_REFUSED_1	with SV_REFUSED_2: the first half of one sentence
 UPD_REL_*	with UPD_FAIL_UNEXPECTED: the cause on its second line, brackets for a developer
@@ -20,10 +22,13 @@ UPS_HEAD	with UPS_NONE: the dialog's title
 PB_UNSAVED_TITLE	with PB_LOST: the dialog's title over its two buttons
 #
 # The panel acts by itself; there is nothing to do.
-ALERT_C6_RETRY*	the panel restarts itself without Bluetooth
+ALERT_C6_RETRY	the panel restarts itself without Bluetooth
 ALERT_SWEEP_RESUME_*	the sweep starts from the beginning by itself
 IOM_SAVE_WAIT	the fetch goes on by itself when the IOmcu is back
 WF_Q_NOTE_2	the outputs come back with the link by themselves
+EW_CARD_BUSY	WRITE goes on by itself with the card's answer
+HP_BAD_ANSWER	the bench reads the value again by itself
+UPD_STOP_INSTALL	the installation goes on and restarts the panel
 #
 # Results and notes: what a run or a file holds, no refusal to answer.
 BA_WHAT_2	the question's reason; YES and NO are its answers
@@ -62,7 +67,23 @@ UPD_DEVS_NOTE	explains the update; the way is in it
 UPD_PRN_BAND_DONE	the counts of a download
 UPD_PRN_DONE	the counts of a download
 YG_LEAVE_EDITS	the head of the list of edits, over its buttons
+YG_NOTE_POLES	how a setting is shown
 YG_NOTE_RAW	how a setting is shown
+ALERT_CU_FAILED	the reason in its %s has the way out
+ALERT_C6_FAILED	the reason in its %s has the way out
+ALERT_DEV_FAILED	the reason in its %s has the way out
+SNR_ALERT	the reason in its %s has the way out
+EW_MSG_ABORTED	the result of the person's own ABORT
+HP_FIND_HALT	the result of the person's own tap
+HP_FIND_TIME	the result of a search
+IOM_ABOUT	explains the image, no refusal
+KP_FILE_STAY*	a count beside the loaded file
+KP_HIDDEN_UNKNOWN	names what a restore writes
+KP_LOCKED_SKIPPED*	a count beside the loaded file
+KP_STAY*	a count beside the values to write
+SET_KST_EXPERT	the help of a setting
+SET_SCREEN_ROT	the help of a setting
+SV_KST_EXPERT_NOTE	how the switch works
 #
 # Values of a servo the bench shows and does not write.
 HP_E_RO	the bench has no write for this value

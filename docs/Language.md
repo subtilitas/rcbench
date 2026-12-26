@@ -104,8 +104,9 @@ READY tag keeps its 20 cells; a tap on it shows the long line.
 
 `tools/check_texts.py --check` finds the texts of both tables that say
 "refused", "cannot", "not saved" and the like in more than 30 characters
-and name no action, in English or in German (`tools/refusal_texts.py`). A
-text without an action stands in `tools/check_texts_refusals.txt` with its
+and name no action, in English or in German (`tools/refusal_texts.py`). An
+action is an imperative at the start of the text or of a clause after ":" or
+"."; in German the whole imperative ("Lege", not "einlegen"). A text without an action stands in `tools/check_texts_refusals.txt` with its
 reason: the panel acts by itself, the value has no write, or the text shown
 with it has the way out.
 

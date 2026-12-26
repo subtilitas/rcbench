@@ -220,13 +220,34 @@ def test_a_refusal_without_a_way_out_fails(tree, capsys, en, de):
     ("NOT SAVED, THE CARD IS FULL: DELETE FILES",
      '"NICHT GESPEICHERT, KARTE VOLL: LÖSCHE DATEIEN"'),
     ("The card does not read. Insert it again.",
-     '"Die Karte ist nicht lesbar: neu einstecken."'),
+     '"Die Karte ist nicht lesbar: Lege sie neu ein."'),
+    ("%s: NO CHANNELS. SWITCH IT OFF AND ON; IF IT STAYS SO, UPDATE IT",
+     '"%s: KEINE KANÄLE. BLEIBT ES SO, AKTUALISIERE ES"'),
     ("NOT ARMED", '"NICHT ARMED"'),
     ("The outputs are off and stay so for 1s.", '"Alles ist 1s aus."'),
 ])
 def test_a_way_out_a_tag_and_a_statement_pass(tree, en, de):
     """An action in both languages, a short state, no refusal at all."""
     assert refusal(tree, en, de) == 0
+
+
+@pytest.mark.parametrize("en, de", [
+    ("The card is locked and nothing was saved.",
+     '"Karte gesperrt: Schiebe den Riegel."'),
+    ("The run ended after 3 of 4 steps, move on.",
+     '"Der Lauf endete: Starte neu."'),
+    ("The supply went off in the middle of it.",
+     '"Die Versorgung ging aus: Prüfe sie."'),
+    ("LIST CHANGED, PIN NOT KEPT, PICK IT AGAIN",
+     '"LISTE GEÄNDERT: WÄHLE NEU"'),
+    ("The card does not read. Insert it again.",
+     '"Karte nicht lesbar: neu einstecken."'),
+    ("The card does not read. Insert it again.",
+     '"Karte nicht lesbar, noch einmal."'),
+])
+def test_a_verb_counts_after_a_colon_or_a_full_stop_alone(tree, en, de):
+    """After a comma, as a German infinitive or as "neu" it is no action."""
+    assert refusal(tree, en, de) == 1
 
 
 def test_an_exception_needs_its_reason_and_its_text(tree, capsys):

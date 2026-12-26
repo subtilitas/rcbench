@@ -201,6 +201,7 @@ def test_a_string_drawn_only_where_no_view_looks_it_up_is_named():
     """The words of another string in another view do not count."""
     texts = {"UPD_KEEP_NET": "Save a network on WI-FI."}
     used = {"updates-nonet": {"UPD_KEEP_NET"}, "wifi": set()}
-    drawn = {"updates-nonet": "No home network saved: tap CHOOSE HOME NETWORK on WI-FI.",
+    drawn = {"updates-nonet": "No home network saved: tap CHOOSE HOME "
+                              "NETWORK on WI-FI.",
              "wifi": "Save a network on WI-FI."}
     assert ui.undrawn(texts, used, drawn) == ["UPD_KEEP_NET"]
