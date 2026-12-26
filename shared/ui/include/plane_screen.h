@@ -79,7 +79,7 @@ typedef enum {
 
 /** @brief The controls.  Those with an argument name it. */
 typedef enum {
-    PLANE_C_NONE = 0,
+    PLANE_C_NONE = 0,   /**< no control; the id of a press on none        */
     PLANE_C_ROW,        /**< LIST: a plane, by its row on the page        */
     PLANE_C_NEW,        /**< LIST: NEW PLANE                              */
     PLANE_C_PREV,       /**< LIST: the page before                        */
@@ -158,7 +158,7 @@ typedef enum {
     PLANE_CELL_TOL,      /**< the tolerance                             */
     PLANE_CELL_RESERVE,  /**< the reserve                               */
     PLANE_CELL_LENGTH,   /**< the surface's length                      */
-    PLANE_CELLS
+    PLANE_CELLS          /**< number of cells; not a cell               */
 } plane_cell_t;
 
 /** @brief PLANE_C_COUNT's argument. @param ask The count. @param value Its
