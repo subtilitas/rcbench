@@ -22,10 +22,11 @@ Drei Wege führen weiter: [Aufbauen](#aufbauen), [Benutzen](#benutzen) und
 
 | Aufgabe | Seite |
 | --- | --- |
+| Teile, Module und Webseiten auf einen Blick sehen | [Was zum Prüfstand gehört](https://subtilitas.github.io/rcbench/help/de/parts.html) (Webseite) |
 | Die Teile eines Prüfstands auswählen und verkabeln | [Bench configurator](https://subtilitas.github.io/rcbench/) (Webseite: Teileliste, Einkaufsliste mit Herstellerseiten und Links zur Websuche, Verdrahtungszeichnung und Pin-zu-Pin-Tabelle für den gewählten Aufbau) |
 | Platinen bestellen, die es bei Amazon.de gibt | [Teile bei Amazon.de](AmazonParts-de.md) (Affiliate-Links, Werbung) |
-| Mit den Release-Assets von den Teilen bis zum Menü, ohne Messgerät | [Schnellstart](FirstRun-de.md#schnellstart-aus-den-release-assets) |
 | Die Firmware eines Release im Browser auf die Platinen schreiben | [Web-Flasher](https://subtilitas.github.io/rcbench/flash/) (Webseite, Chrome oder Edge auf einem Desktop-Computer) |
+| Ohne Messgerät von den Teilen bis zum Menü | [Schnellstart](FirstRun-de.md#schnellstart) |
 | Beide Platinen flashen und den Prüfstand beim ersten Einschalten nachmessen | [Erster Lauf auf der Hardware](FirstRun-de.md) |
 | Den rbmod-Carrier löten, durchmessen und zum ersten Mal einschalten | [Den Carrier aufbauen](BuildCarrier-de.md) |
 | Pins, Stecker, Versorgung und Nacharbeit an Rev 1 der Trägerplatine nachschlagen | [Der rbmod-Carrier](Carrier-de.md) |

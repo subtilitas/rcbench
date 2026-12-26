@@ -484,6 +484,67 @@ bool sn_ext_back(void);
 /** @brief Whether a list or the question covers the body.  @return true then. */
 bool sn_ext_covered(void);
 
+/** @brief A column of CHANNELS, PASS or BUS that the guide marks. */
+typedef enum {
+    SN_COL_IN = 0,   /**< CHANNELS: IN us and OUT us                   */
+    SN_COL_CURRENT,  /**< CHANNELS: CURRENT, its bar and value         */
+    SN_COL_PEAK,     /**< CHANNELS: PEAK                               */
+    SN_COL_VOLT,     /**< CHANNELS: VOLT                               */
+    SN_COL_DIFF,     /**< PASS: DIFF                                   */
+    SN_COL_RATE,     /**< PASS: FRAME RATE                             */
+    SN_COL_MISSED,   /**< PASS: MISSED and FRAMES                      */
+    SN_COL_WIRE,     /**< BUS: ON THE WIRE                             */
+    SN_COL_SESSION,  /**< BUS: SESSION / SERVO                         */
+    SN_COL_BUS_PORT, /**< BUS: PORT                                    */
+} sn_col_t;
+
+/**
+ * @brief Where a column's 9 rows are (srvn_tabs.c).
+ * @param col The column.
+ * @return Their box, in body coordinates.
+ */
+gfx_rect_t sn_col_rect(sn_col_t col);
+
+/**
+ * @brief Where a column of BUS is (srvn_bus_draw.c).
+ * @param col SN_COL_WIRE, SN_COL_SESSION or SN_COL_BUS_PORT.
+ * @return Its 9 rows' box, in body coordinates.
+ */
+gfx_rect_t sn_bus_col_rect(sn_col_t col);
+
+/* --- help_srvn.c: the screen guide's pages (ui_help.h) ------------------ */
+
+struct ui_help_page;
+
+/**
+ * @brief Whether a part is on the glass now: the tab's own, the frame's,
+ *        the list's while it is open, and an OFF beside it.
+ * @param p The part.  @return true when it is (srvn_screen.c).
+ */
+bool sn_shown(srvn_part_t p);
+
+/**
+ * @brief How many of a part there are.
+ * @param p The part.  @return Its count (srvn_tabs.c).
+ */
+int sn_part_count(srvn_part_t p);
+
+/**
+ * @brief The guide's pages for the tab or the channel view shown: 0 while a
+ *        list or the question of BUS is open, and without a page whose dock
+ *        covers a part that stops.
+ * @return The count.
+ */
+int srvn_help_count(void);
+
+/**
+ * @brief Page @p i of those srvn_help_count() counts.
+ * @param i   The page, from 0.
+ * @param out The page, filled.
+ * @return False past the last page.
+ */
+bool srvn_help_page(int i, struct ui_help_page *out);
+
 /**
  * @brief A text left in a box, vertically centered.
  * @param c The canvas.  @param r The box.  @param t The text.

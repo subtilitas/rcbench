@@ -129,7 +129,7 @@ The save popup waits until the bench is idle: SAFE, supply output and PROG 5V of
 
 ![The menu's guide at page 1](view:help-overview)
 
-"?", 8px left of STOP, opens the guide for the current screen. The menu, MOTOR & ESC with ESC STICK, SUPPLY, SERVO with KST and HITEC, OUTPUTS, SETUP, LOGS, FILES, WI-FI and UPDATES have guides; the other screens have no "?" control. Each guide page marks up to 5 controls with numbered badges and corner brackets. A badge sits beside or on its control where it covers none of the screen's text. A 480 x 488px dock on one half of the screen lists their names and functions, using at most 3 rows per control. The other half continues running. The dock's last row gives the address of this help.
+"?", 8px left of STOP, opens the guide for the current screen. The menu, MOTOR & ESC with ESC STICK, SUPPLY, SERVO with KST and HITEC, RECEIVER, SERVO NODE, OUTPUTS, SETUP, LOGS, FILES, WI-FI and UPDATES have guides; the other screens have no "?" control. Each guide page marks up to 5 controls with numbered badges and corner brackets. A badge sits beside or on its control where it covers none of the screen's text. A 480 x 488px dock on one half of the screen lists their names and functions, using at most 3 rows per control. The other half continues running. The dock's last row gives the address of this help.
 
 - PREV and NEXT turn the guide pages. They replace the home tag in the band and stay in the same position on every page. Repeated taps at the same position keep turning pages. CLOSE at the bottom of the dock, or "?", closes the guide.
 - Tapping elsewhere closes the guide without acting on the screen below.
@@ -149,6 +149,11 @@ MOTOR & ESC has a page for LIVE or PROGRAM's list with the dock on the right, th
 
 ![MOTOR & ESC's guide at page 1 on LIVE](view:help-motor)
 ![ESC STICK's guide at page 1 on a profile](view:help-motor-stick)
+
+RECEIVER has two pages over each tab, SERVO NODE two over each tab and over one channel, three on TEST after a run. A page is left out while its dock covers DISARM, PASS-THROUGH OFF, RAIL OFF or a port's OFF. SERVO NODE's POWER has pages only while the rail and every port are off: ALL PORTS OFF lies under either dock.
+
+![RECEIVER's guide at page 1](view:help-receiver)
+![SERVO NODE's guide at page 1](view:help-servo-node)
 
 OUTPUTS, SETUP, LOGS, FILES, WI-FI and UPDATES have a set of pages for each state: the tiles, a list and SENSORS on SETUP, the board view, a PROG PORT entry and the grid view on OUTPUTS, the file list, the import view and the plot on LOGS, the panes on FILES, the radio off and on on WI-FI, the screen, its OPTIONS list, SINGLE UPDATES and the wireless devices' page on UPDATES. Their dock takes the right half on page 1. A control the dock covers in part is marked where it shows. These screens drive no output, so all their pages show while ARMED.
 

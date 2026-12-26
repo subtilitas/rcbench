@@ -315,9 +315,8 @@ last line read of the attempt, the other bits as the band shows them.
 
 "?" in the status band opens the current screen's guide. Numbered marks
 identify its controls, and a dock explains each one. The menu, MOTOR &
-ESC with ESC STICK, SUPPLY, SERVO with KST and HITEC, OUTPUTS, SETUP, LOGS,
-FILES, IMU, WI-FI and UPDATES
-have guides; the other screens have no "?". Keypads, keyboards, open lists, boxes, warnings and confirmation
+ESC with ESC STICK, SUPPLY, SERVO with KST and HITEC, RECEIVER, SERVO NODE,
+OUTPUTS, SETUP, LOGS, FILES, IMU, WI-FI and UPDATES have guides; the other screens have no "?". Keypads, keyboards, open lists, boxes, warnings and confirmation
 dialogs also have no "?".
 
 ![The menu's guide at page 1](img/help-overview.png)
@@ -442,6 +441,25 @@ the guide shows no page, as while a list is open.
 
 WI-FI's network list, a keyboard, a kept value's view and the question
 about an uploaded image leave no page.
+
+### RECEIVER's and SERVO NODE's guides
+
+![RECEIVER's guide at page 1](img/help-receiver.png)
+
+![SERVO NODE's guide at page 1](img/help-servo-node.png)
+
+| Screen, state | Pages | Marked |
+| --- | --- | --- |
+| RECEIVER | 2 | MAPPING while another tab shows, the bus, the pane's content, PROG 5V on a board that switches it; the port or ARM, the state, the counters, SERVO SUPPLY, PASS-THROUGH |
+| SERVO NODE, every tab | 2 | the tab's controls on the left half, then those on the right half with ARM NODE |
+| SERVO NODE, TEST after a run | 3 | RAIL ON, GRAPH and REPORT as well |
+| SERVO NODE, one channel | 2 | the source, the readings, the buttons to the channels beside it, RESET PEAKS; the last 10s, BACK TO CHANNELS, the port's switch, ARM NODE |
+
+A page is left out while its dock covers a control that stops: DISARM,
+PASS-THROUGH OFF, RAIL OFF or a port's or supply's OFF. ALL PORTS OFF on
+SERVO NODE's POWER lies under the dock of both pages, so POWER has a guide
+only while the rail, every port and every request to switch one on are
+off.
 
 ### SERVO's and SUPPLY's guides
 

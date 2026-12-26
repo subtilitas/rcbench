@@ -24,7 +24,7 @@ The hub holds ten tiles, PLANE across the top and nine under it. Each opens a sc
 | RUDDER | the control surface's deflection in ° and mm, LENGTH, the buttons 1000us, CENTER and 2000us, ZERO and RESET MAX ([Rudder deflection](servo-rudder.md)) |
 | RUDDER AUTO | AUTO's box, which programs KST, Chaservo or Hitec end points to the deflection entered |
 | KST, HITEC | the programmer for that make, over the left card ([Servo programmer](servo-programmer.md)) |
-| SERVO NODE | the servo node's 9 channels, its rail and its ports over Bluetooth LE (low energy) ([SERVO NODE](#servo-node)) |
+| SERVO NODE | the servo node's 9 channels, its rail and its ports over Bluetooth LE (low energy) ([SERVO NODE](servo_node.md)) |
 
 KST and HITEC are grey while the IOmcu lacks their capability or another session holds the port; a tap names the reason. The hub's footer shows SERVO with the port line and OPTIONS, which opens the servo profile every function uses ([Servo settings](servo-settings.md)). The hub drives nothing: the bench is SAFE there.
 
@@ -361,41 +361,13 @@ The run writes `LIMITnnn.CSV` and its report `LIMITnnn.TXT` in `USER/LOGS` regar
 
 ## SERVO NODE
 
-![SERVO NODE: CHANNELS](view:snode)
-
-SERVO NODE opens from the last tile; its line names the bound node and its link. The tile is grey with `NO SERVO NODE BOUND` while Servo node is OFF in SETUP's WIRELESS or no node is bound. The screen has six tabs: CHANNELS, PASS, POWER, GRAPH, LOG and TEST. The rail strip under them holds the RAIL button and the rail's state, set point, VIN, total current, ports on and the stream's packets a second with its gaps. The footer names the node's live outputs and holds ARM or DISARM.
-
-- A figure older than 300ms reads `--`.
-- RAIL ON, a port's ON, ACTIVE PORTS ON, a raise of the set point while the rail is on, and ARM are 2s holds. ARM opens the node's card: hold 2s on the node within 10s. On a bonded link with the node's APP MODE on, ARM arms the node without its card.
-- RAIL OFF, PORT OFF, ALL PORTS OFF and DISARM act on the press, also as a second finger.
-- A source changes with a tap while the node is SAFE; the list holds OFF, PASS-THROUGH, BENCH and ALL 9: PASS-THROUGH.
-- A tap on a CHANNELS row opens its channel view with the last 10s of current and pulse. The port's OFF, or its 2s hold ON, is in the footer there.
-
-![PASS](view:snode-pass)
-![POWER](view:snode-power)
-
-GRAPH draws one trace a channel in 9 tiles: current, pulse (in white, out in cyan) or port voltage over 10s or 60s, each tile on its own scale or all on one (SCALE). A window the radio lost breaks the trace; nothing is drawn across it. RESET PEAKS resets every peak, a tap on a tile opens its channel view.
-
-![GRAPH](view:snode-graph)
-
-LOG writes `RSRVnnn.CSV`, one row a window, 20 or 10 a second: time, window number, state, and for each channel its source, pulse out and in, mean and highest current and port voltage. While the node is ARMED and Auto logs is ON an auto log runs in Auto log folder; START LOG writes a manual log to User log folder, SAFE or ARMED, until STOP LOG. GAPS counts the window numbers missing. GRAPH opens the last log in LOGS.
-
-![LOG](view:snode-log)
-
-TEST runs the automatic test on up to 9 servos at once, the node's rail as the supply and each port's meter as its servo's. CHANNELS, MOVE, SAG LIMIT and HV SERVO are the tab's; the steps and limits are SERVO TEST's. HOLD 2s: ARM + START sets SOURCE BENCH, asks ARM (hold 2s on the node), then switches the rail and the run's ports on. Each step settles, measures idle current, moves each servo alone and then all together to the high end and back, and measures holding current. A verdict a channel: PASS, FAIL or NOT MEASURABLE; the run fails when a channel fails or the sag reaches SAG LIMIT. STOP TEST acts on the press. A stall, a second late window within 10s or a rail not at its step in 3000ms ends the run as an error: SAFE, every output off. With User logs ON the run writes `NTESTnnn.CSV` and `NTESTnnn.TXT`.
-
-![TEST](view:snode-test-done)
-
-A refusal of the node shows as a notice. A rail trip sends SAFE and every OFF and shows an alert on any screen. Leaving SERVO NODE switches the node to SAFE; the rail and the ports stay as they are. [Servo procedures](https://github.com/subtilitas/rcbench/blob/main/docs/Servo.md#servo-node-the-servo-nodes-channels) has the details.
+SERVO NODE opens from the last tile; its line names the bound node and its link. The tile is grey with `NO SERVO NODE BOUND` while Servo node is OFF in SETUP's WIRELESS or no node is bound. [Servo node](servo_node.md) describes its seven tabs, its messages and the way to a first servo.
 
 ## Current limitations
 
 - On the panel's supply model the test's currents are the model's load, not the servo's.
 - The unit of LEFT ANGLE and RIGHT ANGLE is not known. The limit run takes the travel as linear in the pulse; that is not measured.
 - Until the screen sends a position, the pins run at the rate the IOmcu holds, 50Hz after a restart.
-- The rows of SERVO NODE's CHANNELS (33px) and PASS (27px) are under the 48px of the other controls.
-- SERVO NODE sets no SENSE_LIMIT alert; the 4.00A critical limit is fixed.
-- The 20 rows a second of SERVO NODE's log are not measured on hardware.
 
 ## Related pages
 

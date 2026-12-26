@@ -88,3 +88,22 @@ summary { cursor: pointer; min-height: 32px; }
   .sigpick { margin-left: 0; }
 }
 .note ul { margin: 4px 0; padding-left: 20px; }
+
+/* web_nav.py */
+/* The links to the other pages: tools/web_nav.py writes this block. */
+.sites { background: var(--surface); border-bottom: 1px solid var(--hair); font-size: 15px; }
+.sites summary { font-weight: 400; min-height: 44px; padding: 10px 16px; cursor: pointer; }
+.sites ul { list-style: none; margin: 0; padding: 0 16px 8px; }
+.sites li { margin: 0; }
+.sites a { color: var(--accent); display: inline-flex; align-items: center; min-height: 44px; }
+.sites a[aria-current] { color: inherit; font-weight: 600; text-decoration: none; }
+html[lang="en"] .sites [lang="de"], html[lang="de"] .sites [lang="en"] { display: none; }
+@supports selector(::details-content) {
+  @media (min-width: 900px) {
+    .sites summary { display: none; }
+    .sites details::details-content { display: block; content-visibility: visible; }
+    .sites ul { display: flex; flex-wrap: wrap; column-gap: 20px; padding: 0 16px; }
+  }
+}
+@media print { .sites { display: none; } }
+/* /web_nav.py */

@@ -57,6 +57,13 @@ absolute path and a bare anchor are left as they are.
   a mirrored page has that title, and a link that shares a definition with
   an image may have the image's `/raw/main/` form.
 
+The wiki holds the pages of `main`, and a bench runs a release.  With
+`--stamp` each page with a title says so: the version of the tree, from
+shared/link/include/rcbench_version.h, which `tools/release.py bump` writes,
+and where the pages of another version are.  The line is German on a page
+named `-de`.  It comes after the comparison below, and a page that has the
+line gets it again in place of the old one.
+
 Every page is parsed before and after the rewrite with markdown-it-py
 3.0.0, a CommonMark parser, and the two token streams are compared token by
 token.  They match in kind, tag, text and attributes, except a link's href
@@ -92,6 +99,8 @@ rewrite, which is the case for a target that climbs above the repository.
 
     tools/wiki_links.py <dir>          rewrite in place, then compare each
                                        page with its original
+    tools/wiki_links.py --stamp <dir>  the same, then write the version line
+                                       under the title of each page
     tools/wiki_links.py --check <dir>  report what would change and run the
                                        comparison, change nothing
     tools/wiki_links.py --verify <dir> fail on an already rewritten page
@@ -100,7 +109,7 @@ rewrite, which is the case for a target that climbs above the repository.
                                        markdown-it-py, not by this script's
                                        scanner
 
-All three modes need markdown-it-py (`pip install markdown-it-py==3.0.0`)
+All modes need markdown-it-py (`pip install markdown-it-py==3.0.0`)
 and exit 2 without it.
 
 SPDX-License-Identifier: MIT
@@ -112,6 +121,9 @@ import string
 import sys
 from pathlib import Path
 from urllib.parse import unquote
+
+import release
+import release_kind
 
 REPO = "https://github.com/subtilitas/rcbench"
 # The repository this script belongs to, which holds docs/.  The wiki copy
@@ -674,6 +686,55 @@ def gate(before: str, after: str, reldir: str = "",
     return found
 
 
+# The version line under a page's title, by the page's language: the
+# version, the words for a testing and a stable release, the tags' address.
+STAMP = {
+    "en": ("<sub>These pages describe rcbench {v}, a {kind} release, as it "
+           "stands on `main`. For another version open `docs/` [at its "
+           "tag]({tags}).</sub>", "testing", "stable"),
+    "de": ("<sub>Diese Seiten beschreiben rcbench {v}, ein {kind}-Release, "
+           "nach dem Stand von `main`. Für eine andere Version öffne `docs/` "
+           "[bei ihrem Tag]({tags}).</sub>", "TESTING", "STABLE"),
+}
+STAMPED = re.compile(r"^<sub>(?:These pages describe|Diese Seiten "
+                     r"beschreiben) rcbench .*</sub>\n\n", re.M)
+
+
+def stamp_line(version: str, lang: str) -> str:
+    """The version line of a page.
+
+    Args:
+        version: The version of the tree, `1.2.3` or `1.2.3-rc4`.
+        lang: The page's language, `en` or `de`.
+
+    Returns:
+        The line, one paragraph of Markdown without its line end.
+    """
+    text, testing, stable = STAMP[lang]
+    kind = testing if release_kind.is_testing(f"v{version}") else stable
+    return text.format(v=version, kind=kind, tags=f"{REPO}/tags")
+
+
+def stamp(text: str, version: str, lang: str) -> str:
+    """The page with its version line under its title.
+
+    Args:
+        text: The page.
+        version: The version of the tree.
+        lang: The page's language, `en` or `de`.
+
+    Returns:
+        The page; unchanged without a `# ` title in its first 5 lines, as
+        the sidebar is.
+    """
+    lines = STAMPED.sub("", text, count=1).split("\n")
+    for i, line in enumerate(lines[:5]):
+        if line.startswith("# "):
+            lines[i + 1:i + 1] = ["", stamp_line(version, lang)]
+            break
+    return "\n".join(lines)
+
+
 def _need_parser() -> bool:
     """True when markdown-it-py can be imported; else say how to get it."""
     try:
@@ -729,6 +790,9 @@ def main(argv: list[str]) -> int:
     if not _need_parser():
         return 2
 
+    version = release.tree_version(
+        (ROOT / release.HEADER).read_text(encoding="utf-8")) \
+        if "--stamp" in argv else ""
     changed = 0
     bad = 0
     for page in sorted(root.rglob("*.md")):
@@ -745,14 +809,19 @@ def main(argv: list[str]) -> int:
             print(f"{name}:{line}: {what}: before {was!r}, after {now!r}",
                   file=sys.stderr)
         bad += len(diffs)
+        if version and not check and not diffs:
+            lang = "de" if page.stem.endswith("-de") else "en"
+            page.write_text(stamp(after, version, lang), encoding="utf-8")
         if after == before:
             continue
         changed += 1
         n = sum(1 for _ in targets(before))
         print(f"{name}: {n} link(s)")
-        if not check and not diffs:
+        if not check and not diffs and not version:
             page.write_text(after, encoding="utf-8")
 
+    if version and not check:
+        print(f"every page names version {version}")
     if changed == 0:
         print("no wiki links to rewrite")
     elif check:

@@ -464,8 +464,11 @@ and 2 on PROGRAM's list with 9 items each, and the OPTIONS
 list's 2 (`shared/ui/motor/motor_guide.c`; `test_help_motor`); none unless the bench is SAFE, as
 either dock covers part of DISARM. ESC STICK has 2 pages on its list and 2 on a profile, the
 note that says why RUN does not start among them (`shared/ui/prog_esc/esc_stick_guide.c`;
-`test_help_stick`); none while a run is under way or its result shows. The other screens have
-none yet.
+`test_help_stick`); none while a run is under way or its result shows. RECEIVER has 2
+pages over each of its tabs, SERVO NODE 2 over each of its 7 tabs and the channel view and 3 on
+TEST after a run (`shared/ui/receiver/help_receiver.c`, `shared/ui/servo_node/help_srvn.c`;
+`test_help_receiver`, `test_help_srvn`); POWER has them only while the rail and every port are
+off, as ALL PORTS OFF lies under either dock. The other screens have none yet.
 
 ### Screenshot
 

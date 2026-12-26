@@ -18,6 +18,17 @@ history is in git.
   HV SERVO ON.
 - The panel restarts with an error when the memory for a board's drawing is missing at the start, as for every other
   buffer. The drawing stayed away without a word.
+- The configurator, the web flasher, the log viewer, the inlay creator, the panel help and the models from users link to
+  each other under their headers. A new page, [What belongs to the
+  bench](https://subtilitas.github.io/rcbench/help/parts.html), lists the parts, the nodes and the web pages.
+- RECEIVER and SERVO NODE have a screen guide: "?" in the band marks their controls and says what each does. A page is
+  left out while it would cover a control that stops ([The screen guide](docs/Screens.md#the-screen-guide)).
+- The web help has a page for SERVO NODE, with its 7 tabs, the way through them and its messages. The page for RECEIVER
+  has the way from the wire to servos that follow the receiver, and what each message asks for.
+- Every wiki page names the version it describes under its title and links to the pages of other versions.
+- The quick start flashes the panel and the IOmcu in the browser, with the [web
+  flasher](https://subtilitas.github.io/rcbench/flash/), and has a table of which image goes on which board. The release
+  files with `sha256sum` are the way for a computer without Chrome or Edge ([Quick start](docs/FirstRun.md#quick-start)).
 - Developers: the files of `shared/ui` lie in 19 folders, one for each screen or part, and its public headers in the
   folders of the same names below `shared/ui/include`; the files of `firmware/node/main` lie in 7 folders. An `#include`
   stays as it is. [A branch from before the folders](CONTRIBUTING.md#a-branch-from-before-the-folders) says what such a

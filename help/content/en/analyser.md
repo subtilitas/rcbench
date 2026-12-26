@@ -8,6 +8,14 @@ order: 40
 
 RECEIVER displays the data from an S.BUS, SUMD, CRSF or JETI EX Bus receiver or a PPM sum signal: sixteen channels with their history, two digital channels, the frame rate and the decoder counters. Open it from the RECEIVER tile on the [menu](overview.md). The tile carries the SIMULATED mark while the IOmcu has no receiver pages (boards 3 and 4, and an IOmcu before link 4.51).
 
+## The way through it
+
+| Task | Steps |
+|---|---|
+| look at a receiver | wire it, choose the port and the bus, switch on its supply ([Connect a receiver](#connect-a-receiver)), read the state block ([What a fed screen shows](#what-a-fed-screen-shows)) |
+| find a wiring or bus fault | the line under the state ([Messages](#messages)), the counters, then [RAW DATA](#raw-data) |
+| let servos follow the receiver | map the outputs ([Choose the outputs](#choose-the-outputs)), switch on their supply ([Servo supply](#servo-supply)), PASS-THROUGH ON and ARM ([Servos on the receiver](#servos-on-the-receiver)) |
+
 ## Connect a receiver
 
 ![The receiver screen on the rbmod carrier](view:analyser-rbmod)
@@ -76,6 +84,30 @@ On a board whose programming ports have no supply of their own, one box, `SERVO 
 
 ![No PD mini set up](view:analyser-sup-none-safe-ch-rbmod)
 
+## Servos on the receiver
+
+![PASS-THROUGH on, LIVE](view:analyser-pass-rbmod)
+
+1. Map at least one output on MAPPING and give its servo power.
+2. Tap `PASS-THROUGH ON` in the footer. The bench must be SAFE. No servo moves yet: the footer reads the state and `HOLD 2s: ARM` appears beside it.
+3. Hold `HOLD 2s: ARM` for 2s. The mapped servos then follow the receiver, at the pulse range of the SERVO profile.
+4. `DISARM` and `PASS-THROUGH OFF` act as soon as you touch them. DISARM switches PROG 5V and the PD mini's output off as well.
+
+![The bench ARMED from RECEIVER](view:analyser-pass-disarm-rbmod)
+
+Leaving RECEIVER sends a DISARM for an ARM given here. The pass-through itself stays on.
+
+| State | The mapped outputs |
+|---|---|
+| OFF | are not driven by the receiver |
+| WAIT | give no pulse yet: 3 good frames in a row are needed |
+| LIVE | follow the receiver while ARMED |
+| HOLD | keep the last pulse: one frame was lost |
+| FAILSAFE | give no pulse: the receiver reports failsafe |
+| SILENT | give no pulse: no good frame for 100ms, on CRSF for 250ms |
+
+After WAIT, FAILSAFE or SILENT the servos move again after 3 good frames, with no new ARM. STOP, an error and a lost link switch PASS-THROUGH off; a tap switches it on again. It is off after every restart.
+
 ## NO SIGNAL
 
 ![The receiver screen with nothing on the wire](view:analyser-silent)
@@ -85,6 +117,37 @@ The state block reads NO SIGNAL while no frame has arrived for 100ms, and while 
 ![The line parked after a stop](view:analyser-rbmod-stopped)
 
 ![The line refused for a port another page holds](view:analyser-rbmod-held)
+
+## Messages
+
+The line under the state word says why no frame arrives:
+
+| Line | What to do |
+|---|---|
+| `No signal: check the wire and the receiver.` | check the receiver's power, signal wire, port and bus |
+| `No answer from the IOmcu: check the CAN cable.` | check the IOmcu's power and the CAN wires |
+| `The IOmcu is too old for this: update it.` | update the IOmcu on [Updates](updates.md) |
+| `A programmer holds the ports: leave it, then tap.` | end the KST, HITEC, YGE or ESC session with LEAVE, then tap the state block |
+| `No heartbeat: check the stop button, then tap.` | release the stop button or check its wire, then tap the state block |
+| `Still stopped from before: press STOP, then hold it 2s.` | reset STOP |
+| `Stopped: tap to listen again.` | tap the state block |
+| `No pin on this port: set one on OUTPUTS.` | give the programming port a pin on [Outputs](outputs.md) |
+| `The IOmcu refused the line. Tap to retry.`, `The IOmcu did not answer. Tap to retry.`, `Port kept its pin. Tap to try again.` | tap the state block |
+
+The line in the footer says why PASS-THROUGH is off or lacks an output:
+
+| Line | What to do |
+|---|---|
+| `BENCH ARMED: SAFE FIRST` | press DISARM on the screen that armed, then tap ON again |
+| `AUTO FOUND NO BUS: PICK ONE` | switch the receiver on, or choose its bus |
+| `IOMCU TOO OLD: UPDATE IT (4.55)`, `NO PPM YET: UPDATE IOMCU (4.58)`, `NO CRSF YET: UPDATE IOMCU(4.60)`, `FUTABA ONLY: UPDATE THE IOMCU` | update the IOmcu to the link protocol named or a later one |
+| `LINE NOT OPEN IN 3s: TAP AGAIN`, `IOMCU TOOK NO BUS: TAP AGAIN`, `NOT TAKEN: TAP AGAIN` | tap PASS-THROUGH ON again |
+| `STOPPED: TAP TO START AGAIN`, `CUT BY A STOP: TAP AGAIN` | reset STOP when it is latched, then tap ON |
+| `IOMCU LOST: CHECK CAN, TAP`, `NO IOMCU: CHECK THE CAN CABLE` | check the CAN wires and the IOmcu's power |
+| `MAP NOT TAKEN: CHECK MAPPING`, `AN OUTPUT LEFT: CHECK MAPPING`, `CHANNEL MISSING: MAP IT AGAIN` | open MAPPING: an output is no servo PWM any more, or the bus does not send its channel |
+| `S.BUS SCALE CHANGED: TAP AGAIN`, `LINE CHANGED: TAP AGAIN` | scale, bus or port changed while it was on: tap ON |
+
+ARM answers in the band. `No answer to ARM in 3s, the bench stays SAFE. Hold ARM again.` asks for the hold once more; after `No ARM: the IOmcu has another channel for GPIO 7. Switch PASS-THROUGH OFF and ON.` the switch sends the map again.
 
 ## What a fed screen shows
 

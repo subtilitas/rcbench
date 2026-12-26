@@ -419,6 +419,10 @@ jobs:
       - name: The web help covers every screen
         run: python3 tools/help_site.py --check
 
+      # The pages of the site link to each other from one list.
+      - name: The links between the web pages match the list
+        run: python3 tools/web_nav.py --check
+
       # A module under protocols/ is built in other pico-sdk projects, C
       # and C++, without the rest of this tree: no include leaves the
       # module, every public header compiles alone as C11 and as C++17, and
@@ -462,7 +466,7 @@ jobs:
         run: |
           python3 -m pip install --quiet markdown-it-py==3.0.0
           cp -a docs /tmp/wikicheck
-          python3 tools/wiki_links.py /tmp/wikicheck
+          python3 tools/wiki_links.py --stamp /tmp/wikicheck
           python3 tools/wiki_links.py --verify /tmp/wikicheck
 
       # The screens are rendered by the code the panel runs, so a golden image

@@ -2,11 +2,19 @@
 
 <sub>**English** · [Deutsch](FirstRun-de.md)</sub>
 
-## Quick start from the release assets
+## Quick start
 
 These steps take a bench from its parts to the menu with no instrument. The
 numbered sections below are the bring-up protocol: they measure what the
 quick start takes for granted, and sections 6 to 8 need an oscilloscope.
+
+Which image goes on which board:
+
+| Board | In the web flasher | Release file |
+| --- | --- | --- |
+| panel, Waveshare ESP32-P4 7-inch | Install or update the panel | `rcbench-panel-merged.bin` |
+| IOmcu on the Waveshare RP2350-CAN | Install the IOmcu, "IOmcu on the Waveshare RP2350-CAN" | `rcbench-iomcu-install.uf2` |
+| IOmcu on the rbmod carrier | Install the IOmcu, "IOmcu on the rbmod carrier" | `rcbench-iomcu-rbmod-install.uf2` |
 
 1. **Parts.** Choose the functions in the
    [bench configurator](https://subtilitas.github.io/rcbench/). Its parts
@@ -18,14 +26,18 @@ quick start takes for granted, and sections 6 to 8 need an oscilloscope.
    ends ([Link: Wiring](Link.md#wiring)). Then the heartbeat wire: IO28 of
    the panel's header P3 to the IOmcu's GPIO 3
    ([§3](#3-the-heartbeat-wire)). Without it the IOmcu refuses ARMED.
-3. **Download** the assets of a release from
-   [GitHub](https://github.com/subtilitas/rcbench/releases).
-   `sha256sum -c SHA256SUMS` prints `OK` for each file.
-4. **Flash the IOmcu** over USB with `rcbench-iomcu-install.uf2`, on the
-   rbmod carrier `rcbench-iomcu-rbmod-install.uf2`
-   ([§1 step 2](#from-the-release-assets)).
-5. **Flash the panel** over USB with `rcbench-panel-merged.bin` at 0x0
-   ([§1 step 3](#from-the-release-assets)).
+3. **Flash the panel** in the browser: open the
+   [web flasher](https://subtilitas.github.io/rcbench/flash/) in Chrome or
+   Edge on a desktop computer, connect a USB-C socket of the panel and take
+   "Install or update the panel". The page writes the release and reads it
+   back.
+4. **Flash the IOmcu** on the same page with "Install the IOmcu". Choose the
+   board it is on; the table shows which. To connect a module without
+   rcbench firmware, hold its BOOT button while you plug in the USB cable.
+5. **Without Chrome or Edge**, or without internet at the bench, take the
+   release files. Step 3 becomes `rcbench-panel-merged.bin` at 0x0, step 4 the
+   install file of the table, each checked with `sha256sum`
+   ([§1](#from-the-release-assets)).
 6. **Power both boards** as the configurator's wiring shows. The splash
    shows `LINK  OK  CAN 1Mbit/s` and hands over to the menu
    ([§2](#2-the-link-before-anything-else)). A bus-fault screen in its place
@@ -83,14 +95,15 @@ than burning a track.
 The panel is the 7-inch ESP32-P4 display board from Waveshare
 (ESP32-P4-WIFI6-Touch-LCD-7B). A new board holds no rcbench image, so the
 panel's first load is over USB (Universal Serial Bus),
-[step 3](#from-the-release-assets). Releases 0.22.1 and older run on the
+[in the browser](#in-the-browser) or [from the release
+files](#from-the-release-assets). Releases 0.22.1 and older run on the
 ESP32-S3 panel and not on this board ([README](../README.md#display-change-esp32-p4-panel-from-0230)). The IOmcu
 is the same board on both panels. What it loads, and how, depends on the
 release it runs:
 
 | IOmcu runs | IOmcu loads |
 | --- | --- |
-| nothing (a new module), or 0.18.0 and older | over USB, [step 2](#from-the-release-assets) |
+| nothing (a new module), or 0.18.0 and older | over USB, [in the browser](#in-the-browser) or [from the release files](#from-the-release-assets) |
 | 0.19.0 or later | over CAN (Controller Area Network) from the panel, [The IOmcu over CAN](#the-iomcu-over-can) |
 
 Once the panel runs, it installs a later release over Wi-Fi ([Screens:
@@ -107,7 +120,27 @@ card ([Screens: The SD card's format](Screens.md#the-sd-cards-format)). A
 card from a bench of 0.21.0 or older holds files in folders the panel does
 not read ([below](#the-sd-card-of-0210-and-older)).
 
+### In the browser
+
+The [web flasher](https://subtilitas.github.io/rcbench/flash/) needs Chrome or
+Edge on a desktop computer. It offers the newest releases, checks the chip of
+the board you connect, writes the image and reads it back.
+
+| Task on the page | Writes | Over |
+| --- | --- | --- |
+| Install or update the panel | the merged image of a release | Web Serial, a USB-C socket of the panel |
+| Install the IOmcu | the install image for the board you choose | WebUSB, the IOmcu's USB socket |
+| Set up a wireless device | the image of the Dial or a node | Web Serial |
+
+"Keep settings" is on: the page leaves out the NVS partition at 0xD000, so
+the panel keeps its settings as with `@flash_args` below. The Advanced switch
+offers older releases, a local file, and "Keep settings" off, which writes the
+whole merged image. [flasher/README.md](../flasher/README.md) lists every
+check and message. Then go on with step 4 [below](#from-the-release-assets).
+
 ### From the release assets
+
+This way needs no browser and works without internet at the bench.
 
 | Asset | Holds | For |
 | --- | --- | --- |
@@ -157,14 +190,7 @@ spelling, so `@flash_args` needs esptool 5 or later.
 
    A browser flasher that writes one file at an offset, such as the ESP Web
    Tool, takes `rcbench-panel-merged.bin` at 0x0, with the same effect as
-   the first command. The rcbench
-   [web flasher](https://subtilitas.github.io/rcbench/flash/) writes the
-   merged image of a release to the panel, and the install image to the
-   IOmcu over WebUSB, in Chrome or Edge on a desktop computer
-   ([flasher/README.md](../flasher/README.md)). Its "Keep settings" box,
-   on by default, leaves out the NVS partition at 0xD000, so the panel
-   keeps its settings as with `@flash_args`; unticked, it writes the whole
-   merged image.
+   the first command.
 4. Power both boards with the link wired. An IOmcu loaded in step 2 runs
    the build the panel carries, and the panel offers no update. The panel
    fetches the board drawing ([§4](#4-first-link-up-the-board-drawing)).

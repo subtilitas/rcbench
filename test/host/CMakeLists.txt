@@ -488,8 +488,10 @@ foreach(suite
     help_net
     help_outputs
     help_pages
+    help_receiver
     help_router
     help_setup
+    help_srvn
     help_stick
     hinge
     hitec_card
@@ -1387,7 +1389,9 @@ rcbench_suite(srvn_model)
 rcbench_suite(srvn_screen)
 # Its drawing, every tab and state, on the node render_srvn.c poses.
 rcbench_suite(srvn_draw)
-target_sources(test_srvn_draw PRIVATE render_srvn.c render_srvn_test.c render_srvn_bus.c)
+foreach(suite srvn_draw help_srvn)
+    target_sources(test_${suite} PRIVATE render_srvn.c render_srvn_test.c render_srvn_bus.c)
+endforeach()
 rcbench_suite(srvn_graph)
 rcbench_suite(srv_log)
 rcbench_suite(srvn_glog)
@@ -2117,7 +2121,7 @@ target_include_directories(test_analyser_map PRIVATE
 rcbench_suite(prog_hold)
 target_include_directories(test_on_clear PRIVATE
     ${RCBENCH_UI_PRIVATE})
-foreach(suite analyser_supply analyser_supply_disarm)
+foreach(suite analyser_supply analyser_supply_disarm help_receiver)
     target_include_directories(test_${suite} PRIVATE
         ${RCBENCH_UI_PRIVATE})
 endforeach()
