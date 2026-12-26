@@ -465,8 +465,8 @@ static void type_mismatch(bool servo_other, ui_lang_t lang)
     CHECK_EQ(t_file + t_servo, 14);
     if (lang == UI_LANG_EN) {
         CHECK_STR_EQ(said(), t_file == 6u
-                                 ? "File is V6, TYPE is V8. Not loaded."
-                                 : "File is V8, TYPE is V6. Not loaded.");
+                                 ? "The file is for V6, TYPE says V8: choose another file, or correct TYPE."
+                                 : "The file is for V8, TYPE says V6: choose another file, or correct TYPE.");
     } else {
         CHECK(strstr(said(), t_file == 6u ? "V6" : "V8") != NULL);
         CHECK(strstr(said(), t_servo == 6u ? "V6" : "V8") != NULL);

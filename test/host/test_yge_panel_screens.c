@@ -8,6 +8,7 @@
  */
 #include <stdlib.h>
 
+#include "esc_wire_node.h"
 #include "yge_panel_rig.h"
 
 #include "openyge_file.h"
@@ -320,10 +321,10 @@ TEST_CASE(every_message_refusal_and_result_has_its_words_in_both_languages)
     (void)yge_prog_say(p, YGE_PROG_MSG_SESSION, OY_SILENT);
     CHECK_STR_EQ(ygp_message_text(), TR(YG_SES_SILENT));
     (void)yge_prog_say(p, YGE_PROG_MSG_BACKUP_RAM, YGE_PROG_CARD_NO_CARD);
-    CHECK(strstr(ygp_message_text(), "RAM") != NULL);
+    CHECK(strstr(ygp_message_text(), "until it is off") != NULL);
     (void)yge_prog_say(p, YGE_PROG_MSG_LOAD_REFUSED, OY_LOAD_TYPE);
     CHECK_STR_EQ(ygp_message_text(),
-                 "File not loaded: the file is for another ESC type.");
+                 "File not loaded: it is for another ESC type. Choose another file.");
     CHECK_STR_EQ(ygp_ro_text(OY_REF_RO_FIRMWARE), TR(YG_RO_FIRMWARE));
     CHECK_STR_EQ(ygp_card_text(YGE_CARD_DONE_FULL), TR(YG_CARD_FULL));
     /* A message drawn in the session's footer band. */
@@ -333,6 +334,59 @@ TEST_CASE(every_message_refusal_and_result_has_its_words_in_both_languages)
     ++ygp_s.rev;
     draw();
     CHECK(has(all(), UI_C_WARN));
+}
+
+/* The page refuses with UNSAFE for two causes: no heartbeat (FAULT 10 in the
+ * band) wants the button and the wire, a latched failsafe STOP's reset. */
+TEST_CASE(unsafe_names_the_way_out_of_its_cause)
+{
+    session_up();
+    (void)yge_prog_say(yge_panel_model(), YGE_PROG_MSG_REFUSED,
+                       LINK_YGE_REF_UNSAFE);
+    ygp_s.says_hidden = false;
+    ui_bench_status_t b = *ui_router_status();
+    b.faults = (uint16_t)(LINK_FAULT_HEARTBEAT | LINK_FAULT_LINK_SILENT);
+    ui_router_set_status(&b);
+    CHECK_STR_EQ(ygp_message_text(), TR(EW_REF_UNSAFE));
+    b.faults = (uint16_t)LINK_FAULT_LINK_SILENT;
+    ui_router_set_status(&b);
+    CHECK_STR_EQ(ygp_message_text(), TR(KP_R_UNSAFE));
+    b.faults = 0u;
+    ui_router_set_status(&b);
+    /* The page draws again when the fault comes or goes, and only then. */
+    yge_panel_feed(&g_f);
+    yge_panel_feed(&g_f);
+    const uint32_t rev = ygp_s.rev;
+    yge_panel_feed(&g_f);
+    CHECK_EQ(ygp_s.rev, rev);
+    b.faults = (uint16_t)LINK_FAULT_HEARTBEAT;
+    ui_router_set_status(&b);
+    yge_panel_feed(&g_f);
+    CHECK(ygp_s.rev != rev);
+    b.faults = 0u;
+    ui_router_set_status(&b);
+}
+
+/* On a node port the way out is ARM on LIVE, and ARM is refused while the
+ * session holds the port: BACK or PIN BACK first. */
+TEST_CASE(unsafe_on_a_node_port_leaves_a_running_session_first)
+{
+    session_up();
+    connected();
+    CHECK(yge_panel_holds_port());
+    esc_wire_node_pick(true, 3u);
+    (void)yge_prog_say(yge_panel_model(), YGE_PROG_MSG_REFUSED,
+                       LINK_YGE_REF_UNSAFE);
+    ygp_s.says_hidden = false;
+    CHECK_STR_EQ(ygp_message_text(), TR(EW_REF_UNSAFE_NODE));
+    session_up();
+    CHECK(!yge_panel_holds_port());
+    esc_wire_node_pick(true, 3u);
+    (void)yge_prog_say(yge_panel_model(), YGE_PROG_MSG_REFUSED,
+                       LINK_YGE_REF_UNSAFE);
+    ygp_s.says_hidden = false;
+    CHECK_STR_EQ(ygp_message_text(), TR(KP_R_UNSAFE_NODE));
+    esc_wire_node_pick(true, 0u);
 }
 
 TEST_CASE(the_cards_answers_have_their_words)
@@ -374,6 +428,8 @@ int main(void)
     RUN(every_tab_editor_and_page_of_a_session_is_drawn);
     RUN(the_pages_of_a_held_pin_draw_their_ways_out);
     RUN(every_message_refusal_and_result_has_its_words_in_both_languages);
+    RUN(unsafe_names_the_way_out_of_its_cause);
+    RUN(unsafe_on_a_node_port_leaves_a_running_session_first);
     RUN(the_cards_answers_have_their_words);
     free(g_fb);
     return test_summary("yge_panel_screens");

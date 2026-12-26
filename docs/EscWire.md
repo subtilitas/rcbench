@@ -93,7 +93,7 @@ Take the propeller off. Connect signal and ground only: a BEC (battery eliminato
 
 ### On a servo node port
 
-A `NODE S<k>` entry runs the session on the servo node's IOmcu through the page tunnel ([Servo node](Nodes-servo.md#esc-programming-on-the-nodes-ports)). The row reads `NODE S3`, in the warning colour while CONNECT on it is refused. CONNECT then sends nothing and names the reason, for example `NODE S3: THE SERVO NODE IS NOT SAFE`. Reasons: no tunnel to the node, the node's IOmcu not read in 2500ms, a board other than 4, no ESC target on the pin, a BEC on the port, the STOP, the bench ARMED, the node not SAFE, another programmer on a node port. On a node port VOLTAGE takes 0.80V to 8.40V, the rail's set point range, and CURRENT LIMIT 0.05A to 3.00A with no current limit of the panel; the SUPPLY screen's limits apply to the panel's own ports only. Untyped VOLTAGE and CURRENT LIMIT do not follow the SUPPLY screen's set point on a node port: they keep their values, held inside these ranges. SWITCHED takes its supply from the node's rail: a voltage other than the rail's set point is refused while another node port is on (`ESC AT 7.40V SWITCHES S1, S9 OFF. SWITCH THEM OFF FIRST, OR USE BY HAND`). A tunnel failure in a session is an error: every output goes off on both IOmcus.
+A `NODE S<k>` entry runs the session on the servo node's IOmcu through the page tunnel ([Servo node](Nodes-servo.md#esc-programming-on-the-nodes-ports)). The row reads `NODE S3`, in the warning colour while CONNECT on it is refused. CONNECT then sends nothing and names the reason, for example `NODE S3: THE SERVO NODE IS ARMED. DISARM FIRST`. Reasons: no tunnel to the node, the node's IOmcu not read in 2500ms, a board other than 4, no ESC target on the pin, a BEC on the port, the STOP, the bench ARMED, the node not SAFE, another programmer on a node port. On a node port VOLTAGE takes 0.80V to 8.40V, the rail's set point range, and CURRENT LIMIT 0.05A to 3.00A with no current limit of the panel; the SUPPLY screen's limits apply to the panel's own ports only. Untyped VOLTAGE and CURRENT LIMIT do not follow the SUPPLY screen's set point on a node port: they keep their values, held inside these ranges. SWITCHED takes its supply from the node's rail: a voltage other than the rail's set point is refused while another node port is on (`ESC AT 7.40V SWITCHES S1, S9 OFF. SWITCH THEM OFF FIRST, OR USE BY HAND`). A tunnel failure in a session is an error: every output goes off on both IOmcus.
 
 ## The settings
 
@@ -186,8 +186,8 @@ DELETE A FILE switches the list to deletion mode. Tapping a file opens a confirm
 A file that is not loaded and a restore that does not start say why on the message line, with a code and, for a file, the line the refusal is at:
 
 ```
-File refused, code 15, line 4: no field or line has this name.
-Restore refused, code 10: the file is for an ESC with another name.
+Line 4: no setting has this name. Choose another file (code 15).
+Not restored: the file is for another ESC. Choose this one's. (code 10)
 ```
 
 A refused file changes nothing in the draft. A refused restore sends nothing to the ESC. The line number counts from 1; a refusal that belongs to no line has none.

@@ -346,11 +346,11 @@ typedef struct {
 void update_screen_set(const update_view_t *v);
 
 /**
- * @brief PANEL UPDATE's line under "Writing failed.": the reason the
+ * @brief PANEL UPDATE's line under UP_FAILED: the reason the
  *        install's console line names (fw_err_str()), in the operator's
  *        language.
  * @param e why the install failed; FW_OK and an unknown reason give
- *          "Reason not known."
+ *          UP_WHY_OTHER
  * @return the line
  */
 const char *update_fail_text(fw_err_t e);

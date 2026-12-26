@@ -188,7 +188,7 @@ TEST_CASE(classic_is_refused_on_a_node_port_below_4_47)
     CHECK(hitec_prog_series_set(hitec_panel_model(),
                                 (uint8_t)HITEC_CLASSIC));
     show();
-    CHECK(strstr(hitec_panel_port_line(0), "NODE S3: CLASSIC HITEC") != NULL);
+    CHECK(strstr(hitec_panel_port_line(0), "NODE S3: NO CLASSIC HITEC") != NULL);
     press_port();
     prun(500u);
     CHECK_EQ(pstate(), HITEC_PROG_PWM);

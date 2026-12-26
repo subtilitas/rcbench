@@ -117,7 +117,7 @@ static void dropped(void)
     CHECK(!g->have[0]);
     CHECK(!g->have[1]);
     CHECK_STR_EQ(rudder_line(2, line, sizeof(line)),
-                 "NO ZERO: FROM THE SENSOR'S CENTER");
+                 "NO ZERO SET: HOLD SET ZERO AT CENTER");
 }
 
 /* ZERO on the AS5600 is saved with its source and comes back after a

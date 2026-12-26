@@ -658,11 +658,11 @@ static const struct {
       TX_ESC_WHY_NO_TIMING },
     { ESC_STICK_WHY_NOTHING, "nothing to change",
       TX_ESC_WHY_NOTHING },
-    { ESC_STICK_WHY_TOO_MANY, "too many changes",
+    { ESC_STICK_WHY_TOO_MANY, "too many changes: make fewer at once",
       TX_ESC_WHY_TOO_MANY },
     { ESC_STICK_WHY_NO_ITEM, "no such item",
       TX_ESC_WHY_NO_ITEM },
-    { ESC_STICK_WHY_ACTIONS, "reset and exit are actions, not settings",
+    { ESC_STICK_WHY_ACTIONS, "reset and exit are actions: choose a setting",
       TX_ESC_WHY_ACTIONS },
     { ESC_STICK_WHY_NO_VALUE, "no such value",
       TX_ESC_WHY_NO_VALUE },
@@ -702,7 +702,7 @@ static const struct {
       TX_ESC_WHY_AFTER_NONE },
     { ESC_STICK_WHY_MENU_REST, "menu start, rest elsewhere",
       TX_ESC_WHY_MENU_REST },
-    { ESC_STICK_WHY_NO_SOURCE, "no beep source",
+    { ESC_STICK_WHY_NO_SOURCE, "no beep source: set one on SENSORS",
       TX_ESC_WHY_NO_SOURCE },
 };
 
@@ -748,11 +748,11 @@ TEST_CASE(every_stick_refusal_is_translated)
     ui_text_set_language(UI_LANG_DE);
     CHECK_STR_EQ(esc_stick_panel_why_text(ESC_STICK_WHY_NONE), "abgelehnt");
     CHECK_STR_EQ(esc_stick_panel_why_text(ESC_STICK_WHY_NO_SOURCE),
-                 "keine Pieptonquelle");
+                 "keine Pieptonquelle: stelle eine auf SENSORS ein");
     CHECK_STR_EQ(esc_stick_panel_why_text((esc_stick_why_t)n), "abgelehnt");
     ui_text_set_language(UI_LANG_EN);
     CHECK_STR_EQ(esc_stick_panel_why_text(ESC_STICK_WHY_NO_SOURCE),
-                 "no beep source");
+                 "no beep source: set one on SENSORS");
 }
 
 /* The bus-fault verdicts, as the screen heads them. */

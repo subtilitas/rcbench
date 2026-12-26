@@ -177,7 +177,11 @@ static gfx_color_t state_text(const snt_t *t, uint16_t chans, char *word, char *
         snprintf(word, n, "%s", TR(SNT_ST_RUN));
         switch ((snt_state_t)t->st) {
         case SNT_PREP:  snprintf(line, n, "%s", TR(SNT_ST_PREP)); break;
-        case SNT_ARM:   snprintf(line, n, "%s", TR(SNT_ST_CARD)); break;
+        case SNT_ARM:
+            /* A paired node arms by itself: the words only while it asks. */
+            snprintf(line, n, "%s",
+                     srvn_asking(&sn.view) ? TR(SNT_ST_CARD) : TR(SNT_ST_ARM));
+            break;
         case SNT_POWER: snprintf(line, n, "%s", TR(SNT_ST_POWER)); break;
         default: {
             const char *ph = phase_word(t);
@@ -191,7 +195,7 @@ static gfx_color_t state_text(const snt_t *t, uint16_t chans, char *word, char *
             break;
         }
         }
-        return t->st == (uint8_t)SNT_ARM ? UI_WARN : UI_TEXT;
+        return t->st == (uint8_t)SNT_ARM && srvn_asking(&sn.view) ? UI_WARN : UI_TEXT;
     }
     if (t->end == (uint8_t)SNT_END_NONE) {
         snprintf(word, n, "%s", TR(SNT_ST_READY));
@@ -257,7 +261,7 @@ static void run_card(gfx_canvas_t *c, const snt_t *t, uint16_t chans, uint8_t mo
 {
     const int x = SN_X0, y = SN_BODY_Y;
     gfx_fill_round_rect(c, x, y, SN_T_W, SN_FLOOR - y, UI_R_CARD, UI_PANEL);
-    char word[48];
+    char word[96];
     char line[96];
     const gfx_color_t ink = state_text(t, chans, word, line, sizeof(word));
     sn_text(c, gfx_rect_make(x + 14, y + 4, SN_T_W - 28, 18), word, UI_FONT_LABEL,

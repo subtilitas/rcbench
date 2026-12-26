@@ -39,8 +39,8 @@ Das Funkmodul schaltet in folgenden Fällen selbstständig aus; die Karte nennt 
 | `WLAN ausgeschaltet: Netzteilausgang ein.` | der Netzteilausgang wurde eingeschaltet |
 | `WLAN ausgeschaltet: Aufzeichnungslauf gestartet.` | ein Lauf begann aufzuzeichnen |
 | `WLAN nach 10min ohne Anfrage ausgeschaltet.` | 10min keine Anfrage |
-| `WLAN nach 16 falschen Zugangscodes ausgeschaltet.` | 16 falsche Codes auf der Seite |
-| `WLAN konnte nicht starten.` | das Funkmodul ließ sich nicht starten |
+| `WLAN ist nach 16 falschen Zugangscodes aus. Schalte es wieder ein.` | 16 falsche Codes auf der Seite |
+| `WLAN konnte nicht starten. Versuche es neu oder starte das Panel neu.` | das Funkmodul ließ sich nicht starten |
 
 Auch das Verlassen der Seite schaltet das Funkmodul aus. Verbindung zum IOmcu und Heartbeat laufen wie auf allen anderen Seiten weiter.
 
@@ -93,7 +93,7 @@ Das Panel kann sich auch mit einem WPA2- oder WPA3-Personal-Netzwerk verbinden. 
 - VERSTECKTES NETZWERK fragt zuerst nach dem Namen, dann nach dem Passwort eines nicht ausgesendeten Netzwerks.
 - AKTUALISIEREN sucht erneut, ABBRECHEN führt zurück.
 
-`Kein WPA2- oder WPA3-Netzwerk gefunden.` bedeutet, dass eine Suche ohne passendes Ergebnis abgeschlossen wurde. Fehlgeschlagene Suchen werden wiederholt, höchstens 3-mal innerhalb von 10s. Bei `WLAN konnte nicht starten.` statt der Liste wurde keine Suche abgeschlossen. Versuche es mit AKTUALISIEREN erneut.
+`Kein WPA2- oder WPA3-Netzwerk gefunden. Gehe näher, tippe auf AKTUALISIEREN.` bedeutet, dass eine Suche ohne passendes Ergebnis abgeschlossen wurde. Fehlgeschlagene Suchen werden wiederholt, höchstens 3-mal innerhalb von 10s. Bei `WLAN konnte nicht starten. Versuche es neu oder starte das Panel neu.` statt der Liste wurde keine Suche abgeschlossen. Versuche es mit AKTUALISIEREN erneut.
 
 ## Die Tastatur
 
@@ -122,10 +122,10 @@ MIT HEIMNETZ VERBINDEN öffnet die Verbindung zum gespeicherten Netzwerk. Danach
 
 | Zeile | Bedingung |
 |---|---|
-| `Verbindung fehlgeschlagen. Passwort abgelehnt.` | Passwort 3-mal in Folge abgelehnt oder zuletzt abgelehnt, als die Frist von 20s ablief. |
-| `Verbindung fehlgeschlagen. Netzwerk nicht gefunden.` | Innerhalb von 20s keine WLAN-Assoziierung; letzter Abbruch anderer Art oder kein Abbruchgrund vorhanden. |
-| `Keine Verbindung. Nach 15s noch keine IP-Adresse.` | WLAN-Verbindung aufgebaut, aber nach 15s keine Adresse erhalten. |
-| `Verbindung zum Heimnetz verloren.` | Bestehende Verbindung vom Netzwerk getrennt. |
+| `Nicht verbunden: Das Passwort ist falsch. Gib es neu ein.` | Passwort 3-mal in Folge abgelehnt oder zuletzt abgelehnt, als die Frist von 20s ablief. |
+| `Nicht verbunden: Das Netzwerk wurde nicht gefunden. Gehe näher an den Router.` | Innerhalb von 20s keine WLAN-Assoziierung; letzter Abbruch anderer Art oder kein Abbruchgrund vorhanden. |
+| `Nicht verbunden: Der Router gab in 15s keine Adresse. Starte den Router neu.` | WLAN-Verbindung aufgebaut, aber nach 15s keine Adresse erhalten. |
+| `Das Heimnetz ging verloren. Gehe näher an den Router, verbinde neu.` | Bestehende Verbindung vom Netzwerk getrennt. |
 
 Nach einem fehlgeschlagenen Verbindungsaufbau wird WLAN-HOTSPOT angeboten. WLAN AUS schaltet das Funkmodul aus.
 

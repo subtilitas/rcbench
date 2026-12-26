@@ -11,6 +11,7 @@ import re
 import pytest
 
 import check_texts as ct
+import refusal_texts as rt
 import textdb as db
 from test_textdb import COLUMNS, HEAD, git_tree
 
@@ -185,3 +186,87 @@ def test_no_word_of_the_glossary_is_forbidden_by_it():
         for lang, words in (("en", term.en), ("de", term.de)):
             found = [h for h in ct.hits(words, terms, lang)]
             assert found == [], (term.key, found)
+
+
+# ------------------------------------------------- a refusal's way out
+
+def refusal(tree, en, de, allowed=""):
+    """Puts one text in the table and the list, and runs the check."""
+    path = tree / db.TABLE_PATH
+    path.write_text(path.read_text(encoding="utf-8")
+                    + f'UI_TEXT(R, 94, "{en}", {de})\n',
+                    encoding="utf-8", newline="\n")
+    (tree / rt.ALLOW_PATH).parent.mkdir(exist_ok=True)
+    (tree / rt.ALLOW_PATH).write_text(allowed, encoding="utf-8",
+                                      newline="\n")
+    return ct.main(["--check"], tree)
+
+
+@pytest.mark.parametrize("en, de", [
+    ("The card is full: the run is not saved.", '"Die Karte ist voll."'),
+    ("NOT SAVED, THE CARD IS FULL: DELETE FILES",
+     '"NICHT GESPEICHERT, DIE KARTE IST VOLL"'),
+    ("The IOmcu could not hold the update now.", "NULL"),
+    ("The sensor did not answer the last read.", "NULL"),
+])
+def test_a_refusal_without_a_way_out_fails(tree, capsys, en, de):
+    """In English, or in German alone; the key and the list are named."""
+    assert refusal(tree, en, de) == 1
+    err = capsys.readouterr().err
+    assert f"{db.TABLE_PATH}:6: R refuses" in err and rt.ALLOW_PATH in err
+
+
+@pytest.mark.parametrize("en, de", [
+    ("NOT SAVED, THE CARD IS FULL: DELETE FILES",
+     '"NICHT GESPEICHERT, KARTE VOLL: LÖSCHE DATEIEN"'),
+    ("The card does not read. Insert it again.",
+     '"Die Karte ist nicht lesbar: Lege sie neu ein."'),
+    ("%s: NO CHANNELS. SWITCH IT OFF AND ON; IF IT STAYS SO, UPDATE IT",
+     '"%s: KEINE KANÄLE. BLEIBT ES SO, AKTUALISIERE ES"'),
+    ("NOT ARMED", '"NICHT ARMED"'),
+    ("The outputs are off and stay so for 1s.", '"Alles ist 1s aus."'),
+])
+def test_a_way_out_a_tag_and_a_statement_pass(tree, en, de):
+    """An action in both languages, a short state, no refusal at all."""
+    assert refusal(tree, en, de) == 0
+
+
+@pytest.mark.parametrize("en, de", [
+    ("The card is locked and nothing was saved.",
+     '"Karte gesperrt: Schiebe den Riegel."'),
+    ("The run ended after 3 of 4 steps, move on.",
+     '"Der Lauf endete: Starte neu."'),
+    ("The supply went off in the middle of it.",
+     '"Die Versorgung ging aus: Prüfe sie."'),
+    ("LIST CHANGED, PIN NOT KEPT, PICK IT AGAIN",
+     '"LISTE GEÄNDERT: WÄHLE NEU"'),
+    ("The card does not read. Insert it again.",
+     '"Karte nicht lesbar: neu einstecken."'),
+    ("The card does not read. Insert it again.",
+     '"Karte nicht lesbar, noch einmal."'),
+])
+def test_a_verb_counts_after_a_colon_or_a_full_stop_alone(tree, en, de):
+    """After a comma, as a German infinitive or as "neu" it is no action."""
+    assert refusal(tree, en, de) == 1
+
+
+def test_an_exception_needs_its_reason_and_its_text(tree, capsys):
+    """An entry stands with a reason while a text needs it."""
+    text = ("The sensor did not answer the last read.", "NULL")
+    assert refusal(tree, *text, "# why\nR\tthe panel asks again\n") == 0
+    (tree / rt.ALLOW_PATH).write_text("R*\ta\nOLD\tb\n", encoding="utf-8")
+    assert ct.main(["--check"], tree) == 1
+    assert "no text needs OLD" in capsys.readouterr().err
+    (tree / rt.ALLOW_PATH).write_text("R\n", encoding="utf-8")
+    with pytest.raises(SystemExit, match="refusals.txt:1: not one key"):
+        ct.main(["--check"], tree)
+
+
+def test_an_exception_with_a_text_that_has_no_way_out_fails(tree, capsys):
+    """"with KEY" names a text of the tables that has the way out."""
+    text = ("The sensor did not answer the last read.", "NULL")
+    assert refusal(tree, *text, "R\twith A: its second line\n") == 1
+    assert "A is no text that names a way out" in capsys.readouterr().err
+    swap(tree, db.TABLE_PATH, '"NODE", "MODUL"',
+         '"Check the node", "Prüfe das Modul"')
+    assert ct.main(["--check"], tree) == 0

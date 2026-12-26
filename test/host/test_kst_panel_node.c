@@ -146,6 +146,17 @@ TEST_CASE(connect_with_no_other_port_on_goes_at_once)
     CHECK(kst_panel_warning_line(0) == NULL);
     rig_frames(50u);
     CHECK_EQ(g_rig.starts, 1u);
+    /* ARM is refused while the port is held: an UNSAFE leaves it first. */
+    const kst_prog_msg_t m = {
+        .id = (uint8_t)(KST_PROG_MSG_REF + LINK_KST_REF_UNSAFE) };
+    char t[KST_PANEL_MSG_LINES][KST_PANEL_LINE];
+    CHECK(kst_panel_holds_port());
+    for (int l = 0; l < 2; ++l) {
+        ui_text_set_language(l == 0 ? UI_LANG_EN : UI_LANG_DE);
+        CHECK(kst_panel_message_lines(&m, t) >= 1);
+        CHECK_STR_EQ(t[0], TR(KP_R_UNSAFE_NODE_HELD));
+    }
+    ui_text_set_language(UI_LANG_EN);
 }
 
 /* The rbmod carrier's input low refuses a local target's CONNECT only:

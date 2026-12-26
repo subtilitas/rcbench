@@ -101,7 +101,7 @@ KST- und Chaservo-Servos öffnen den Programmiermodus nach dem Einschalten. Gesc
 | VERLASSEN nach einem Schreibvorgang | Ausgang 1s aus, dann ein; Leitung 1s Low, danach PWM. | PWM; die geschriebenen Werte gelten nach Aus- und Einschalten der Servoversorgung. |
 | VERLASSEN ohne Schreibvorgang | PWM nach WARTEZEIT VOR PWM; Versorgung unverändert. | ebenso |
 
-Bei ausgeschaltetem Ausgang schaltet VERBINDEN ihn ein und öffnet den Programmiermodus. ABBRECHEN oder STOP während der 1s langen Aus-Phase lässt ihn ausgeschaltet: `Der Versorgungszyklus wurde abgebrochen. Der Ausgang des PD mini bleibt aus.` Die Zeile nennt PROG 5V oder die Schiene des Servo Moduls, wo der Port daran hängt.
+Bei ausgeschaltetem Ausgang schaltet VERBINDEN ihn ein und öffnet den Programmiermodus. ABBRECHEN oder STOP während der 1s langen Aus-Phase lässt ihn ausgeschaltet: `Der Versorgungszyklus wurde gestoppt, der PD mini ist aus: Schalte ihn auf SUPPLY ein.` Die Zeile nennt PROG 5V oder die Schiene des Servo Moduls, wo der Port daran hängt.
 
 ![VERBINDEN mit eingeschaltetem Ausgang](view:servo-kst-supply-on)
 ![Die 1s aus](view:servo-kst-cycling)
@@ -142,7 +142,7 @@ Die Hinweise von HITEC folgen und blättern wie bei KST. Jeder Werte-Reiter schl
 
 ![Ein Servo unbekannter Belegung: nur lesen](view:servo-kst-readonly)
 
-Passt die Registerbelegung nicht zum bekannten Layout, bleibt das Servo schreibgeschützt: `Nur Auslesen möglich. Dieser Servotyp ist unbekannt.`
+Passt die Registerbelegung nicht zum bekannten Layout, bleibt das Servo schreibgeschützt: `Nur Lesen: Der Prüfstand kennt diesen Servotyp nicht.`
 
 ## Bearbeiten
 
@@ -193,7 +193,7 @@ Das Laden einer Datei und ZURÜCKSPIELEN schreiben weiter das ganze Abbild. DIES
 ![Drei geänderte Werte](view:servo-kst-changes)
 ![Das Halten zum Schreiben nach 1s](view:servo-kst-write)
 
-n WERTE SCHREIBEN, auf dem Reiter SERVO und in der Fußzeile, schreibt die Änderungen nach 2s Halten. Die Taste geht beim Halten von Grün nach Bernstein über. Ein Tipp oder ein Loslassen vor 2s sendet nichts; ein Tipp zeigt `Halte 2s, um zu schreiben.` Ein Druck, den die Sitzung ablehnt, startet kein Halten und nennt den Grund. Keine Seite listet die Werte vorher: jeder geänderte Wert ist auf seinem Reiter markiert. Ohne Karte sagt der Reiter SERVO `Keine Karte. Es wird keine Backup-Datei gespeichert.`, solange Änderungen warten. Eine während des Haltens entnommene Karte hält das Schreiben auf: nichts wird gesendet, und das Alarmband sagt `Karte entnommen. Halte erneut, um ohne Backup zu schreiben.` Das nächste Halten schreibt ohne Backup-Datei. Auf HITEC sagt der Reiter SERVO außerdem, solange Änderungen warten, was das Schreiben außer den Werten tut: `Das Servo speichert und startet neu. Es ignoriert Signale 1s lang.` für ein Servo der D-Serie, `Nach jedem gespeicherten Wert wird die Prüfsumme in 0x1C geschrieben.` für ein klassisches und `Auch geschrieben: n Werte außerhalb der Einstellungen.`, wo eine geladene Datei solche Werte bringt.
+n WERTE SCHREIBEN, auf dem Reiter SERVO und in der Fußzeile, schreibt die Änderungen nach 2s Halten. Die Taste geht beim Halten von Grün nach Bernstein über. Ein Tipp oder ein Loslassen vor 2s sendet nichts; ein Tipp zeigt `Halte 2s, um zu schreiben.` Ein Druck, den die Sitzung ablehnt, startet kein Halten und nennt den Grund. Keine Seite listet die Werte vorher: jeder geänderte Wert ist auf seinem Reiter markiert. Ohne Karte sagt der Reiter SERVO `Keine Karte, also keine Backup-Datei. Lege für ein Backup eine Karte ein.`, solange Änderungen warten. Eine während des Haltens entnommene Karte hält das Schreiben auf: nichts wird gesendet, und das Alarmband sagt `Karte entnommen. Halte erneut, um ohne Backup zu schreiben.` Das nächste Halten schreibt ohne Backup-Datei. Auf HITEC sagt der Reiter SERVO außerdem, solange Änderungen warten, was das Schreiben außer den Werten tut: `Das Servo speichert und startet neu. Es ignoriert Signale 1s lang.` für ein Servo der D-Serie, `Nach jedem gespeicherten Wert wird die Prüfsumme in 0x1C geschrieben.` für ein klassisches und `Auch geschrieben: n Werte außerhalb der Einstellungen.`, wo eine geladene Datei solche Werte bringt.
 
 1. Das erste Schreiben einer Sitzung speichert die Werte des Servos in eine neue Datei auf der SD-Karte (Secure Digital).
 2. Das Panel vermerkt das Schreiben in `BENCH/KST/CONF/KST.TXT`, oder ohne Karte im Speicher.
@@ -260,7 +260,7 @@ WEITERES bietet Hitec-D-Empfang an, solange der Tester den Port verwendet. PULL-
 
 Die Einstellung gilt ab dem nächsten OPEN einer D-Serie-Leitung und lässt sich während einer Sitzung nicht ändern. Wähle VERLASSEN, ändere die Einstellung und wähle danach VERBINDEN. Classic-Servos der Serien HS-5xxx und HS-7xxx benötigen keines der Verfahren und ignorieren die Einstellung.
 
-IOmcu 0.21.1 und 0.21.2 (Protokoll 4.23) empfangen immer mit PULL-UP. Bei gewähltem PRECHARGE steht `IOmcu älter als 0.22.0: empfängt mit PULL-UP.` in der Liste. Vor Version 0.21.1 fehlt die Hitec-Leitung; dann erscheint bei PRECHARGE `IOmcu älter als 0.21.1: keine Hitec-Leitung.`
+IOmcu 0.21.1 und 0.21.2 (Protokoll 4.23) empfangen immer mit PULL-UP. Bei gewähltem PRECHARGE steht `Nur PULL-UP: Aktualisiere den IOmcu (0.22.0).` in der Liste. Vor Version 0.21.1 fehlt die Hitec-Leitung; dann erscheint bei PRECHARGE `IOmcu zu alt für Hitec: Aktualisiere ihn (0.21.1).`
 
 ![Die Liste von Hitec-D-Empfang](view:servo-hitec-rx)
 
@@ -272,11 +272,11 @@ SERVO BEWEGEN auf dem Reiter WEG der Hitec-Programmierung fährt das Ruderhorn e
 ![SERVO BEWEGEN an, ENDE LINKS verfolgt](view:servo-hitec-move-on)
 
 - Tippe auf AUS, lies die Seite und halte 2s HALTEN ZUM BEWEGEN 2s lang. Ein kürzerer Druck zeigt `Halte 2s, um das Servo zu bewegen.` und startet nichts.
-- Es braucht ein antwortendes PD mini mit eingeschaltetem Ausgang: STOP schaltet die Versorgung des Servos aus. Ohne, auch an den festen 5V des rbmod-Carriers, meldet es `Bewegen braucht ein PD mini mit eingeschaltetem Ausgang.`
+- Es braucht ein antwortendes PD mini mit eingeschaltetem Ausgang: STOP schaltet die Versorgung des Servos aus. Ohne, auch an den festen 5V des rbmod-Carriers, meldet es `SERVO BEWEGEN braucht einen PD mini am Servo, eingeschaltet: Tippe auf VERLASSEN, prüfe SUPPLY, dann VERBINDEN.`
 - DREHRICHTUNG ist im Servo und im Entwurf CW; die Abbildung bei CCW ist nicht gemessen.
 - NEUTRAL, ENDE LINKS und ENDE RECHTS bekommen Tasten `-` und `+` mit 8 Zählwerten, 0.11°, die beim Halten wiederholen. Das Ruderhorn folgt der zuletzt geänderten Zeile, ihr Name steht in der Akzentfarbe; es beginnt mit NEUTRAL. Ein Tippen auf den Wert öffnet das Tastenfeld.
 - Das Ruderhorn fährt höchstens 2.0° je Durchlauf und bleibt in der Reichweite der gespeicherten Endlagen, 2606 bis 13743 bei einem D485HW im Werkszustand.
-- Ein Ruderhorn, das 2 Durchläufe lang mehr als 2.0° nachhängt, ein Strom von 80% der Stromgrenze für 0.4s oder ein AS5600-Winkel, der nicht folgt, fährt das Ruderhorn 1.0° zurück und beendet die Schleife: `Servo bei 6000 blockiert. Zurück auf 6167 gefahren.`
+- Ein Ruderhorn, das 2 Durchläufe lang mehr als 2.0° nachhängt, ein Strom von 80% der Stromgrenze für 0.4s oder ein AS5600-Winkel, der nicht folgt, fährt das Ruderhorn 1.0° zurück und beendet die Schleife: `Servo bei 6000 blockiert, zurück auf 6167: Mache das Horn frei.`
 - Solange es läuft, zeigt der Arm-Chip des Bands bernsteinfarben `SAFE MOVE`.
 - Ein Druck auf EIN, ein Reiterwechsel oder das Home-Feld beenden es: Ziel 3000, ein Neustart des Servos und ein Lesen, das mit dem Start verglichen wird, etwa 2.6s im Host-Modell. `SERVO BEWEGEN steht auf AUS. Die gespeicherten Werte sind unverändert zurückgelesen.`
 - STOP, ein Schalten auf SAFE am Prüfstand, eine verlorene Verbindung, eine ausgefallene Versorgung und ein gescheitertes Lesen beenden es sofort, mit allen Ausgängen aus.

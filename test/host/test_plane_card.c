@@ -115,7 +115,7 @@ TEST_CASE(a_save_asks_before_a_removed_surfaces_servo_goes)
     tap(PLANE_C_SAVE, 0);
     g_card.room = 1u;                           /* a save that fails */
     tap(PLANE_C_KEEP, 0);
-    CHECK_STR_EQ(band_text(), "THE CARD IS FULL: NOT SAVED");
+    CHECK_STR_EQ(band_text(), "NOT SAVED, THE CARD IS FULL: DELETE FILES IN FILES");
     CHECK(plane_hidden(plane_ctl_plane(), NULL, NULL));
     g_card.room = 1u << 20;
     tap(PLANE_C_SAVE, 0);
@@ -139,10 +139,10 @@ TEST_CASE(a_card_pulled_out_leaves_the_plane_and_a_later_save_works)
     CHECK_EQ(plane_screen_page(), PLANE_PAGE_PLANE);
     CHECK_EQ(pos_at(PLANE_K_AILERON_L1)->port, 3);
     tap(PLANE_C_SELECT, 0);
-    CHECK_STR_EQ(band_text(), "No SD card.");
+    CHECK_STR_EQ(band_text(), "No SD card: insert one.");
     tap(PLANE_C_SAVE, 0);
     CHECK_STR_EQ(band_text(),
-                 "NO SD CARD: THE PLANE STAYS HERE UNTIL IT IS SAVED");
+                 "NO SD CARD, THE PLANE IS NOT SAVED: INSERT ONE, SAVE AGAIN");
     CHECK(plane_ctl_dirty());
     g_card.mounted = true;
     ++g_card.mount;
@@ -184,12 +184,12 @@ TEST_CASE(a_full_card_is_said_and_the_changes_stay)
     tap(PLANE_C_POP_ROW, 1);
     g_card.room = pcard_used();
     tap(PLANE_C_SAVE, 0);
-    CHECK_STR_EQ(band_text(), "THE CARD IS FULL: NOT SAVED");
+    CHECK_STR_EQ(band_text(), "NOT SAVED, THE CARD IS FULL: DELETE FILES IN FILES");
     CHECK(plane_ctl_dirty());
     CHECK(ui_router_home());
     draw();
     tap(PLANE_C_KEEP, 0);           /* a save that fails does not leave */
-    CHECK_STR_EQ(band_text(), "THE CARD IS FULL: NOT SAVED");
+    CHECK_STR_EQ(band_text(), "NOT SAVED, THE CARD IS FULL: DELETE FILES IN FILES");
     CHECK_EQ(plane_screen_page(), PLANE_PAGE_PLANE);
     g_card.room = 1u << 20;
     tap(PLANE_C_SAVE, 0);
@@ -199,7 +199,7 @@ TEST_CASE(a_full_card_is_said_and_the_changes_stay)
     tap(PLANE_C_PORT, 0);
     tap(PLANE_C_POP_ROW, 2);
     tap(PLANE_C_SAVE, 0);
-    CHECK_STR_EQ(band_text(), "THE CARD IS WRITE-PROTECTED: NOT SAVED");
+    CHECK_STR_EQ(band_text(), "NOT SAVED, THE CARD IS LOCKED: MOVE ITS SLIDER, INSERT IT AGAIN");
 }
 
 /* The refusal of a save goes when the next one works, and does not hold
@@ -213,7 +213,7 @@ TEST_CASE(a_save_that_works_takes_back_the_refusal_before_it)
         tap(PLANE_C_POP_ROW, 1);
         g_card.room = pcard_used();
         tap(PLANE_C_SAVE, 0);
-        CHECK_STR_EQ(ui_router_alert(), "THE CARD IS FULL: NOT SAVED");
+        CHECK_STR_EQ(ui_router_alert(), "NOT SAVED, THE CARD IS FULL: DELETE FILES IN FILES");
         if (other != 0) {
             ui_router_set_alert("another alert");
         }
@@ -248,7 +248,7 @@ TEST_CASE(a_damaged_file_is_shown_and_not_opened)
     with_glider();
     pcard_find("Planes/Discus/plane.csv")->used = false;
     tap(PLANE_C_ROW, 0);
-    CHECK_STR_EQ(band_text(), "THE PLANE IS NOT ON THIS CARD");
+    CHECK_STR_EQ(band_text(), "THE PLANE IS NOT ON THIS CARD: INSERT ITS CARD");
 }
 
 /* Every reason a file is refused for has words, in both languages. */
@@ -371,7 +371,7 @@ TEST_CASE(read_again_that_fails_keeps_the_plane)
     CHECK_EQ(plane_screen_pop(), PLANE_POP_CHANGED);
     g_card.mounted = false;
     tap(PLANE_C_DISCARD, 0);
-    CHECK_STR_EQ(band_text(), "No SD card.");
+    CHECK_STR_EQ(band_text(), "No SD card: insert one.");
     CHECK_EQ(plane_screen_page(), PLANE_PAGE_PLANE);
     CHECK(plane_ctl_dirty());
     g_card.mounted = true;
@@ -697,7 +697,7 @@ TEST_CASE(a_request_not_sent_ends_with_its_card)
     frames(3);
     CHECK(!plane_ctl_opening());
     CHECK_EQ(plane_screen_page(), PLANE_PAGE_LIST);
-    CHECK_STR_EQ(band_text(), "No SD card.");
+    CHECK_STR_EQ(band_text(), "No SD card: insert one.");
     g_card.mounted = true;
     ++g_card.mount;
     frames(5);

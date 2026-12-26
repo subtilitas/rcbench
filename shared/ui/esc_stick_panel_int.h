@@ -485,7 +485,7 @@ const char *sp_model_why(const esc_profile_t *p, int model, char *buf,
 /** @brief How a model's row shares its width right of the voltage, the
  *         keyboard closed (sp_model_cols()). */
 typedef struct {
-    char right[80];  /**< what the profile is, or why it does not run, cut */
+    char right[128];  /**< what the profile is, or why it does not run, cut */
     int  rx;         /**< the right text's left edge from the row's, px   */
     int  rw;         /**< its width, px                                   */
     bool tag;        /**< the MANUAL tag is drawn left of it              */

@@ -165,7 +165,7 @@ register is added at the end, where an older panel can ignore it.
 An IOmcu reporting a protocol major other than the panel's is treated as
 absent: the link stays down, the splash screen marks the IOmcu step
 failed beside the version it reported, the panel logs both majors and raises
-the alert `Protocol versions do not match. ARMED is blocked.`, and no write reaches the
+the alert `Panel and IOmcu have firmware that does not fit, ARMED is blocked. Update on UPDATES.`, and no write reaches the
 IOmcu. Its outputs stay off, and the panel runs as it does with no
 IOmcu connected. Update both the panel and IOmcu
 when changing the major protocol version.
@@ -434,7 +434,7 @@ reserved.
 | Panel | IOmcu | The encoder (SENSE bit 2, registers 26 to 31) |
 | --- | --- | --- |
 | 4.9 | 4.9 | served |
-| 4.9 | 4.8 or 4.7 | the panel does not write ENABLE bit 2 and reads SENSE's registers 12 to 25 only; with the encoder enabled on SETUP it says `IOmcu firmware older than 0.15.0. AS5600 not read.`, at link-up and when the encoder is enabled while the IOmcu answers. A 4.8 IOmcu's page has 26 registers and refuses a read past them |
+| 4.9 | 4.8 or 4.7 | the panel does not write ENABLE bit 2 and reads SENSE's registers 12 to 25 only; with the encoder enabled on SETUP it says `This IOmcu cannot read the AS5600 yet. Update it on UPDATES (0.15.0 or later).`, at link-up and when the encoder is enabled while the IOmcu answers. A 4.8 IOmcu's page has 26 registers and refuses a read past them |
 | 4.9 | 4.6 or older | nothing is sent to SENSE; the same alert |
 | 4.8 or 4.7 | 4.9 | the panel never writes bit 2 and never reads registers 26 to 31. An encoder kept in the IOmcu's flash from a 4.9 panel stays enabled and is read; its two pins stay held from the outputs |
 
@@ -676,8 +676,7 @@ Rules:
 The panel's binding model holds slots 1 to 8 for the boards it has today.
 It sends slots 9 to 16 unbound and channels 9 to 16 as CHAN_CFG_HI starts,
 surfaces at 1000 to 2000µs. A reading from a 4.41 IOmcu with a slot from
-9 to 16 bound is a page no binding describes (`NO VALID ASSIGNMENT IN THE
-PAGES`): the panel shows it and writes nothing over it but a binding with
+9 to 16 bound is a page no binding describes (`PINS DAMAGED: CLEAR ALL ON OUTPUTS, THEN SET THEM`): the panel shows it and writes nothing over it but a binding with
 no pin, which `COMMIT_ALL` clears in all 16 slots.
 
 The output store keeps both halves in record version 9, 436 bytes in its
@@ -711,7 +710,7 @@ what was written each use one, and a wrong record is skipped for the next
 slot. After the third:
 
 - the IOmcu sets fault bit 6 (`STORE_OFF`), and the panel's alert band says
-  `IOmcu storage unavailable. Settings will be lost at restart.`
+  `The IOmcu cannot save its settings, a restart loses them. Restart it, then tap SAVE.`
 - the binding in use stays in force from RAM, and the record saved before
   stays the live one in flash: a restart brings that one back;
 - PD mini wiring that is not in flash stays unattached and its ON is
@@ -878,7 +877,7 @@ read a second time is 742.5µs.
 | Panel | IOmcu | SERVO_WIN (0x31), `RESETS` and `CAP_HOLD_MA` |
 | --- | --- | --- |
 | 4.11 | 4.11 | served. While SENSE enables the INA3221 with CH1, this build's panel reads SERVO_WIN every poll and SENSE's registers 12 to 31, `RESETS` among them. It arms no capture |
-| 4.11 | 4.10 or older | the IOmcu answers a request to 0x31 with BAD_PAGE; the panel reads the minor at link-up and sends nothing there below 11. It takes the INA3221's windows from SERVO_SENSE, the last one per read, reads the PD mini as the servo rail's meter and says once `IOmcu firmware older than 0.16.0. Servo current is read from the PD mini.`. Register 31 reads 0, and a part that reset itself stays ONLINE on its power-on set-up. A `CAP_HOLD_MA` of 32768 to 65535 is refused with BAD_VALUE |
+| 4.11 | 4.10 or older | the IOmcu answers a request to 0x31 with BAD_PAGE; the panel reads the minor at link-up and sends nothing there below 11. It takes the INA3221's windows from SERVO_SENSE, the last one per read, reads the PD mini as the servo rail's meter and says once `The servo current comes from the PD mini. Update the IOmcu to 0.16.0 for the INA3221.`. Register 31 reads 0, and a part that reset itself stays ONLINE on its power-on set-up. A `CAP_HOLD_MA` of 32768 to 65535 is refused with BAD_VALUE |
 | 4.10 or older | 4.11 | the panel never reads 0x31 and reads register 31 as a reserved register it ignores. A holding level it writes, 0 to 32767mA, means the same. A part found reset reads offline for 1000ms and then online again |
 
 **The panel's reads.** `shared/bench/sense_link.c` takes each CH1 window
@@ -1147,7 +1146,7 @@ that took the target.
 | 4.13 | 4.13 | served |
 | 4.13 | 4.12 or older | the IOmcu answers a request to 0x33 with BAD_PAGE; the panel reads the minor at link-up and sends nothing there below 13 |
 | 4.12 or older | 4.13 | the panel never reads or writes 0x33: no port renders a pulse, and port 0 holds GPIO 13 |
-| 4.26 | 4.13 to 4.25 | the panel reads 24 registers and takes every port as SERVO PWM; it asks no `FUNC` and says `IOMCU OLDER THAN 0.22.0: SERVO PWM ONLY` |
+| 4.26 | 4.13 to 4.25 | the panel reads 24 registers and takes every port as SERVO PWM; it asks no `FUNC` and says `SERVO PWM ONLY: UPDATE THE IOMCU (0.22.0) FOR MORE` |
 | 4.13 to 4.25 | 4.26 | the panel reads 24 registers and never writes `FUNC`; a port it sets as the target must be SERVO PWM, or the IOmcu refuses the `TARGET` |
 | 4.28 | 4.26 or 4.27 | the panel offers SERVO PWM and NONE only and asks no DShot `FUNC` |
 | 4.26 or 4.27 | 4.28 | the panel shows a DShot port as NONE and never sets it as the target; MOTOR & ESC's throttle reaches it all the same |
@@ -1322,7 +1321,7 @@ the SERVO list's S.BUS rows, kept with the list's other rows). The panel puts
 it into `FLAGS` bits 2 to 3 for an IOmcu of 4.56 or later and sends such an
 IOmcu the digital channels only otherwise, so no write is refused; with
 another scale than FUTABA held, the S.BUS heading of that list then reads
-`IOMCU BEFORE 4.56 SENDS FUTABA ONLY`. A scale change moves every servo on
+`FUTABA SCALE ONLY: UPDATE THE IOMCU (4.56) FOR MORE`. A scale change moves every servo on
 the line, without a command, by 20us from FUTABA to FRSKY and by up to 39us from FRSKY to RADIOLINK (at 2000us), so it
 takes a SAFE bench. The IOmcu answers a write of `FLAGS` that changes bits 2
 to 3 while the bank is ARMED with BUSY and stores nothing, and a write of the
@@ -1580,7 +1579,7 @@ machine, instruction memory or DMA channel that the phase tap or the supply's
 UART holds) is refused with BAD_VALUE, the slots in force stay, and nothing
 is saved. From 4.38 BIND's `WHY` register reads the cause, 12 for a slot the
 silicon cannot bind, and OUTPUTS shows it on its reason line
-(`REFUSED: NO PIO OR PWM SLICE FREE`). [DShot and the output drivers](DShot.md) has the rest.
+(`NO ROOM FOR ONE MORE PROTOCOL: SWITCH ONE OFF`). [DShot and the output drivers](DShot.md) has the rest.
 
 CHAN_CFG and OUTPUTS entries are written whole, four registers at a time. A
 channel's pulse range defaults to 1000..2000µs; endpoints outside 400..2500µs
@@ -2025,7 +2024,7 @@ page.
 
 The panel offers each IOmcu an image for its reported board. The release
 panel carries both images. If it has no image for a board, it offers no update,
-and UPDATES reads `No IOmcu image for this board in this panel build.`.
+and UPDATES reads `This panel has no IOmcu firmware for this board: install a panel release.`.
 
 `test/host/test_board_fix.c` holds the carrier's catalogue against its
 roles, each page's pins at the role pin and the pins either side of it, a
@@ -3094,8 +3093,8 @@ is 1000 x major + minor and patch, so 0.18.0 is version 18.0.
 | ACTIVATED found at the check | restarts within 20ms | reads again until the restart, gives up after 10s |
 | a restart mid-transfer | the session is gone | starts again from block 0, at most 3 times |
 | no answer for 4s | | gives up: `no response` |
-| SHA-256 mismatch at FINISH | state failed, error 7 | `firmware check failed`, the old image runs |
-| no BUY within 16.7s of the restart | the boot ROM restarts into the old slot | gives up at 12s: `new firmware did not start` |
+| SHA-256 mismatch at FINISH | state failed, error 7 | `arrived damaged, try again`, the old image runs |
+| no BUY within 16.7s of the restart | the boot ROM restarts into the old slot | gives up at 12s: `did not start, try again` |
 | hash of the running slot or the image | | gives up after 10s |
 
 A failed or abandoned update leaves the old image running and no bootable

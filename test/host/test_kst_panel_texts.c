@@ -379,7 +379,6 @@ TEST_CASE(the_german_refusal_of_a_latched_failsafe_is_a_whole_line)
 
     fresh();
     ui_text_set_language(UI_LANG_DE);
-    CHECK(strlen(TR(KP_R_UNSAFE)) > 96u);
     CHECK(kst_panel_message_lines(&m, t) >= 1);
     CHECK_STR_EQ(t[0], TR(KP_R_UNSAFE));
     /* With FAULT 10 in the band, which no CLEAR lifts: the wire. */

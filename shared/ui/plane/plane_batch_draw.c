@@ -143,11 +143,12 @@ static void draw_last(gfx_canvas_t *c, int x, int y, int w)
         (void)snprintf(buf, sizeof(buf), TR(PB_BATCH_BAD),
                        (unsigned)p->batch);
         y = pb_para(c, x, y, w, 2, buf, UI_DANGER);
-        pb_line(c, x, y, w,
-                (pb.bad.err != PLANE_FILE_OK)
-                    ? pl_fault_line(pb.bad.err, pb.bad.line, buf, sizeof(buf))
-                    : pl_store_text((plane_st_t)pb.bad_st),
-                UI_FONT_BAND, UI_TEXT_DIM);
+        (void)pb_para(c, x, y, w, 4,
+                      (pb.bad.err != PLANE_FILE_OK)
+                          ? pl_fault_line(pb.bad.err, pb.bad.line, buf,
+                                          sizeof(buf))
+                          : pl_store_text((plane_st_t)pb.bad_st),
+                      UI_TEXT_DIM);
         return;
     }
     if (pb.file == (uint8_t)PB_FILE_MISSING) {
@@ -626,7 +627,7 @@ static int draw_figures(gfx_canvas_t *c, int y)
         y += 46;
         if (pb_way_now()->known) {
             const unsigned low = pb_way_now()->at_1000us;
-            char a[16], b[16];
+            char a[32], b[32];
             (void)snprintf(buf, sizeof(buf), TR(PB_ENDS_GO),
                            (unsigned)pb_profile(plane_ctl_batch()->pulses)
                                .min_us,
@@ -784,7 +785,7 @@ static void draw_by_hand(gfx_canvas_t *c)
              : pb.b.side ? ""
                          : TR(PB_SIDE_HOW), UI_TEXT);
     for (int i = 1; plug && i <= (int)pb.b.ports; ++i) {
-        char buf[8];
+        char buf[32];
         const plane_key_t who = pb.b.at[i - 1];
         const gfx_rect_t r = pl_rect(PLANE_C_PLUG, i);
         ui_button_font(c, r, pb_label(PLANE_C_PLUG, i, buf, sizeof(buf)),

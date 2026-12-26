@@ -656,17 +656,17 @@ TEST_CASE(an_unsigned_image_in_memory_warns_on_the_card_and_the_band)
     f.nosig = true;
     upd_fetch_line(&f, out, sizeof(out));
     CHECK_STR_EQ(out, "rcbench-dial-0.23.16.bin: not signed by the rcbench "
-                      "release key. The image comes with no signature.");
+                      "release key. Not your own build? Take the release.");
     CHECK(upd_fetch_warn(&f));
     f.sigbad = true;
     upd_fetch_line(&f, out, sizeof(out));
     CHECK_STR_EQ(out, "rcbench-dial-0.23.16.bin: not signed by the rcbench "
-                      "release key. The signature does not match.");
+                      "release key. Bad signature: take the release's file.");
     upd_fetch_nosig_note(f.file, out, sizeof(out));
     CHECK_STR_EQ(out, "rcbench-dial-0.23.16.bin is not signed by the rcbench "
                       "release key.");
     upd_fetch_check_text(DEVIMG_E_SIG, NULL, NULL, out, sizeof(out));
-    CHECK_STR_EQ(out, "The file is not signed by the rcbench release key.");
+    CHECK_STR_EQ(out, "The file is not signed by the rcbench release key. Load the release's file.");
     /* the card's hold stays a warning; a download is not */
     f.src = DEVIMG_SRC_CARD;
     CHECK(upd_fetch_warn(&f));
@@ -721,7 +721,7 @@ TEST_CASE(the_display_node_names_its_row_and_its_step)
     upd_dev_line(UPD_DEV_PNODE, &v, line, sizeof(line));
     CHECK(strstr(line, "Node: 0.24.0.") == line);
     CHECK_STR_EQ(upd_dev_reason(&v),
-                 "This release has no firmware for this device.");
+                 "This release has no firmware for this device: check for a newer one.");
 }
 
 /* The power node's row names the Waveshare board the node's INFO names, by

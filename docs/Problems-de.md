@@ -258,7 +258,7 @@ dem Bildschirm. SETUP > PANEL > Über rcbench zeigt die Versionen.
   3. Startet der Prüfstand weiter unterschiedlich, gehe nach
      [`KEIN IOMCU` vor dem Menü](#kein-iomcu-vor-dem-menü) vor.
 
-### `INA3221 antwortet nicht unter 0x40. Ein Gerät antwortet unter 0x41.`
+### `INA3221 antwortet nicht unter 0x40, eines unter 0x41. Stelle diese Adresse auf SENSORS ein.`
 
 - **Was du siehst:** diese Zeile im Alarmband, manchmal nur bei einzelnen
   Starts.
@@ -321,7 +321,7 @@ dem Bildschirm. SETUP > PANEL > Über rcbench zeigt die Versionen.
 
 - **Was du siehst:** `Kein Testframe kam zurück.`, `Testframes kamen mit
   veränderten Daten zurück.`, `Einige Testframes gingen verloren.` oder
-  `Testframes gingen ohne Busfehler verloren.`
+  `Testframes gingen verloren: Teste noch einmal.`
 - **Warum:** Das Panel sendet bei jedem Start Testframes über den CAN-Bus. Sie
   kamen nicht oder verändert zurück.
 - **Was du tust:**
@@ -346,7 +346,7 @@ dem Bildschirm. SETUP > PANEL > Über rcbench zeigt die Versionen.
   3. Halte ARM erneut.
 - **Mehr:** [Der Heartbeat-Draht](FirstRun-de.md#3-der-heartbeat-draht)
 
-### `Netzteil bleibt aus: IOmcu-Failsafe ausgelöst. Drücke STOP, dann halte STOP 2s.`
+### `Das Netzteil bleibt aus: Der IOmcu ist noch gestoppt. Drücke STOP, dann halte ihn 2s.`
 
 - **Was du siehst:** Das Band zeigt `FEHLER 01`, und das Netzteil schaltet nicht
   ein. Bei den 5V der Programmierports beginnt die Zeile mit
@@ -361,11 +361,11 @@ dem Bildschirm. SETUP > PANEL > Über rcbench zeigt die Versionen.
   3. Halte EIN erneut 2s. Ein Neustart ist nicht nötig.
 - **Mehr:** [Verhalten bei Linkausfall](Link-de.md#verhalten-bei-linkausfall)
 
-### `Netzteil bleibt aus: kein Heartbeat (FEHLER 10). Prüfe STOP-Taster und Heartbeat-Leitung.`
+### `Das Netzteil bleibt aus: kein Heartbeat (FEHLER 10). Prüfe STOP-Taster und Heartbeat-Leitung.`
 
 - **Was du siehst:** Das Band zeigt `FEHLER 10`, und das Netzteil schaltet nicht
   ein. Bei den 5V der Programmierports lautet die Zeile
-  `PROG-Ports 5V nicht eingeschaltet: der IOmcu hat keinen Heartbeat.`
+  `PROG 5V bleibt aus: kein Heartbeat am IOmcu. Prüfe STOP-Taster und Heartbeat-Leitung.`
 - **Warum:** Der IOmcu sieht keine Flanken auf der Heartbeat-Leitung. Die Leitung
   ist offen, oder ein STOP-Taster darin ist gedrückt. STOP am Panel hebt das
   nicht auf.
@@ -389,7 +389,7 @@ dem Bildschirm. SETUP > PANEL > Über rcbench zeigt die Versionen.
   2. Spätere Updates kommen vom Panel über CAN, auf UPDATES.
 - **Mehr:** [Der IOmcu über CAN](FirstRun-de.md#der-iomcu-über-can)
 
-### `Unerwartete Antwort von GitHub.` auf einem Panel mit 0.23.18 oder älter
+### `GitHub sandte eine Antwort, die das Panel nicht nutzen kann: Versuche es später.` auf einem Panel mit 0.23.18 oder älter
 
 - **Was du siehst:** Die Suche nach Updates endet mit dieser Zeile und einer der
   Zeilen in der Tabelle. Das Panel steht auf TESTING.
@@ -492,7 +492,7 @@ dem Bildschirm. SETUP > PANEL > Über rcbench zeigt die Versionen.
 
 - **Mehr:** [Der Programmierport](Carrier-de.md#der-programmierport)
 
-### `INA3221 0x40 CH2 bei 1.64A übersteuert. Anzeige zeigt nur den Grenzwert.`
+### `INA3221 0x40 CH2 zeigt höchstens 1.64A, der Strom ist höher. Nimm kleineren Shunt.`
 
 - **Was du siehst:** diese Zeile, während sich ein Servo bewegt. Die Zahl nach CH
   ist der Kanal.
@@ -639,8 +639,7 @@ dem Bildschirm. SETUP > PANEL > Über rcbench zeigt die Versionen.
 
 ### `KEINE FIRMWARE` beim Leistungsmodul auf UPDATES
 
-- **Was du siehst:** Ein Tippen zeigt `Dieses Release enthält keine Firmware für
-  dieses Gerät.`
+- **Was du siehst:** Ein Tippen zeigt `Dieses Release hat keine Firmware für dieses Gerät: Suche nach einem neueren.`
 - **Warum:** Das Modul ist ein Waveshare ESP32-C6-Touch-LCD-1.47. Dieses Board
   ist eingestellt, und die Releases enthalten kein Image dafür.
 - **Was du tust:** Benutze das Modul mit der Firmware weiter, die es hat. Nimm
@@ -723,7 +722,6 @@ dem Bildschirm. SETUP > PANEL > Über rcbench zeigt die Versionen.
 - **Was du tust:**
   1. Tippe auf DISARM.
   2. Schalte den Ausgang des Netzteils aus.
-  3. Zeigt die Karte `WLAN bleibt aus: Das Update von IOmcu oder C6-Funk
-     läuft.`, warte das Ende des Updates ab.
+  3. Zeigt die Karte `WLAN bleibt aus, das Update von IOmcu oder C6-Funk läuft: Warte auf sein Ende.`, warte das Ende des Updates ab.
   4. Starte das WLAN erneut.
 - **Mehr:** [WLAN](Screens-de.md#wlan)

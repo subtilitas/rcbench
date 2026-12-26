@@ -314,7 +314,7 @@ TEST_CASE(a_frame_rate_the_margins_pulse_leaves_no_pause_for_is_refused)
     rate_to(7, NULL);                          /* 333Hz, the last */
     CHECK_EQ(servo_screen_frame_hz(), 333);
     rdy_row_t r = row_of(RAR_RANGE);
-    CHECK_STR_EQ(r.why != NULL ? r.why : "", "MARGIN NEEDS 301Hz OR LESS");
+    CHECK_STR_EQ(r.why != NULL ? r.why : "", "MARGIN: LOWER FRAME RATE TO 301Hz OR LESS");
     char tag[24];
     /* The row waits grey on this bench's red PORT; its tag when red: */
     CHECK_STR_EQ(ready_tag(r.why, tag, sizeof(tag)), "NEEDS 301Hz");
@@ -325,7 +325,7 @@ TEST_CASE(a_frame_rate_the_margins_pulse_leaves_no_pause_for_is_refused)
     ui_text_set_language(UI_LANG_DE);
     r = row_of(RAR_RANGE);
     CHECK_STR_EQ(r.why != NULL ? r.why : "",
-                 "RESERVE BRAUCHT 301Hz ODER WENIGER");
+                 "RESERVE: SENKE PULSRATE AUF 301Hz ODER WENIGER");
     CHECK_STR_EQ(ready_tag(r.why, tag, sizeof(tag)), "BRAUCHT 301Hz");
     ui_text_set_language(UI_LANG_EN);
     settings_set(SET_RUDDER_MARGIN, 0.0f);
@@ -1063,13 +1063,13 @@ TEST_CASE(a_tap_on_margin_on_hitec_names_the_lock)
         settings_set(SET_RAUTO_FAMILY, (float)f);
         ui_router_set_alert(NULL);
         tap(mr.x + mr.w / 2, mr.y + mr.h / 2);
-        CHECK_STR_EQ(alert(), "MARGIN: KST/CHASERVO ONLY");
+        CHECK_STR_EQ(alert(), "MARGIN ONLY WITH KST/CHASERVO: SET IT TO 0");
         CHECK(!servo_screen_keypad()->open);
     }
     ui_text_set_language(UI_LANG_DE);
     ui_router_set_alert(NULL);
     tap(mr.x + mr.w / 2, mr.y + mr.h / 2);
-    CHECK_STR_EQ(alert(), "RESERVE: NUR KST/CHASERVO");
+    CHECK_STR_EQ(alert(), "RESERVE NUR MIT KST/CHASERVO: STELLE SIE AUF 0");
     ui_text_set_language(UI_LANG_EN);
     settings_set(SET_RAUTO_FAMILY, (float)SERVO_RAUTO_FAM_KST);
     ui_router_set_alert(NULL);

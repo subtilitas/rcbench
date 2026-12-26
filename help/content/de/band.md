@@ -46,7 +46,7 @@ STOP wirkt auf jeder Seite mit Statusband. Ein Druck schaltet den Prüfstand sof
 
 - Ein gesetzter STOP bleibt rot mit gelbem Rahmen. Die Taste zeigt `GESTOPPT` über `2s HALTEN ZUM LÖSEN`, der Arm-Chip zeigt STOP. ARM, AUSGANG EIN, PROG 5V EIN, VERBINDEN und der Start eines Tests oder Laufs werden mit `STOP ist gesetzt: Halte STOP 2s, um ihn zu lösen.` abgelehnt. Diese Meldung verschwindet im Frame nach dem abgeschlossenen Lösen aus dem Band.
 - Halte STOP 2s, um ihn zu lösen. Die Füllung wechselt dabei von Rot nach Gelb. Das Panel wartet anschließend, bis der IOmcu SAFE und alle Ausgänge als aus meldet, frühestens 500ms nach dem letzten STOP. Dann sendet es wieder den Heartbeat. Der Prüfstand bleibt SAFE. Zum Einschalten jedes Ausgangs musst du dessen Taste erneut halten.
-- Antwortet der IOmcu nicht innerhalb von 2s, bleibt STOP gesetzt. Das Alarmband meldet `STOP nicht gelöst: Der IOmcu meldete nicht binnen 2s alle Ausgänge aus.` Halte STOP erneut.
+- Antwortet der IOmcu nicht innerhalb von 2s, bleibt STOP gesetzt. Das Alarmband meldet `STOP nicht gelöst: IOmcu meldete nicht binnen 2s alles aus. Halte STOP noch einmal 2s.` Halte STOP erneut.
 - Ein Halten, in das eine zweite Berührung von STOP oder ein Touch-Aussetzer fällt, löst nichts. Das Alarmband meldet `STOP nicht gelöst: Zweite Berührung oder Touch-Aussetzer im Halten. Halte STOP 2s erneut.`
 - Jeder Druck auf STOP stoppt erneut. Zum Lösen muss ein Finger die vollen 2s auf STOP bleiben. Loslassen vor 2s zeigt `Halte 2s, um den STOP zu lösen.`. Abgleiten von STOP, ein zweiter Finger auf dem Band, ein Seitenwechsel, verlorene Touch-Ereignisse oder ein 100ms lang nicht antwortender Touch-Controller verhindern das Lösen.
 - Ein Neustart des Panels löst den Stopp. Das Panel startet SAFE mit ausgeschalteten Ausgängen.
@@ -83,7 +83,7 @@ Das Hilfefeld von FEHLER ist 1008px breit und erstreckt sich über das Panel. Je
 | 10 | HEARTBEAT | die Sicherheitsleitung vom Panel steht, obwohl das Panel sie treibt: bei gedrücktem Not-Aus oder offener Heartbeat-Leitung; ein gesetzter STOP zeigt stattdessen STOP |
 | 20 | VERSION | nie |
 | 40 | STORE_OFF | der IOmcu kann in diesem Start nicht in seinen Flash schreiben, oder sein letztes Speichern ist gescheitert; Einstellungen, die er bekommt, gelten bis zu seinem Neustart. SPEICHERN auf SETUP speichert erneut |
-| 80 | WATCHDOG | der Watchdog des IOmcu hat ihn neu gestartet, nachdem seine Hauptschleife 500ms stand; alle Ausgänge des IOmcu sind aus, und das Alarmband zeigt `IOMCU NEU GESTARTET (WATCHDOG)`; bleibt bis zum nächsten ARM |
+| 80 | WATCHDOG | der Watchdog des IOmcu hat ihn neu gestartet, nachdem seine Hauptschleife 500ms stand; alle Ausgänge des IOmcu sind aus, und das Alarmband zeigt `DER IOMCU HING UND STARTETE NEU. HALTE ARM ZUM WEITERMACHEN; KOMMT ES WIEDER, MELDE ES`; bleibt bis zum nächsten ARM |
 
 Bei einem Bit, das dieses Release nicht setzt, fordert das Hilfefeld dazu auf, beide Platinen mit demselben Release zu flashen.
 
@@ -170,8 +170,8 @@ Eine Störung, die die geöffnete Seite nicht anzeigt, erscheint in einem roten,
 - Grün heißt 4s lang: Was du verlangt hast, hat geklappt, etwa `ASW 28 GESPEICHERT` auf [MODELL](plane.md). Ein Alarm und ein Hinweis gehen vor. Das Ende eines gelungenen Updates bleibt 30s lang grün.
 - Tippe auf das Band, um den Alarm vorzeitig zu löschen. Am rechten Rand steht ein `x`. Die Seite darunter erhält weder diesen Tipp noch die Berührung eines zweiten Fingers auf dem Band.
 - DISARM, AUSGANG AUS, ABBRECHEN eines Stick-Laufs, TEST BEENDEN und LAUF BEENDEN liegen oberhalb des Bands. Ein Druck darauf führt die Aktion aus; der Alarm bleibt. Das Band blockiert Berührungen von ARM und AUSGANG EIN, soweit sie darunterliegen.
-- Die beim Start angezeigte Meldung "Touchscreen antwortet nicht. ARMED ist gesperrt." bleibt bis zum Neustart und hat kein `x`.
-- "Panel nach einem Firmware-Fehler neu gestartet (PANIC)." oder "Panel neu gestartet: Versorgungsspannung eingebrochen (BROWNOUT). Prüfe Kabel und Netzteil." erscheint nach einem Start, dem ein Fehler vorausging. Der Grund jedes Starts steht in `BENCH/RCBENCH.LOG` auf der Karte.
+- Die beim Start angezeigte Meldung "Der Touchscreen antwortet nicht, ARMED ist gesperrt. Schalte das Panel aus und ein." bleibt bis zum Neustart und hat kein `x`.
+- "Das Panel startete nach einem Fehler seiner Firmware neu. Melde ihn (PANIC)." oder "Panel neu gestartet: Versorgungsspannung eingebrochen (BROWNOUT). Prüfe Kabel und Netzteil." erscheint nach einem Start, dem ein Fehler vorausging. Der Grund jedes Starts steht in `BENCH/RCBENCH.LOG` auf der Karte.
 
 ## Halte-Tasten
 

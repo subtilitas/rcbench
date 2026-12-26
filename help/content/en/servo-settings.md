@@ -50,7 +50,7 @@ OUTPUT's heading line reports the rate status, in the warning colour while the r
 | `Active: OUTPUTS run at 330Hz.` | the IOmcu runs the rate on the target it holds |
 | `The frame rate will be sent to the IOmcu with the next position command.` | not written yet |
 | `REFUSED: ...` | a pulse is longer than the frame, or a pin shares a PWM slice at another rate; the pins keep their rate |
-| `No link. The active frame rate is unknown.` | no IOmcu answers |
+| `Rate unknown, no IOmcu answers: check the CAN cable.` | no IOmcu answers |
 
 ## SWEEP's list
 

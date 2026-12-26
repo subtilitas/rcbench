@@ -34,7 +34,7 @@ bool servo_node_target_refusal(unsigned k, char *buf, size_t n)
     if (!port_ref_node(k, &r)) {
         return true;
     }
-    char name[16];
+    char name[32];
     (void)port_ref_compact(&r, name, sizeof(name));
     const srv_view_t *v = wireless_srv_view();
     const bool on = servo_node_target_listed();
@@ -99,7 +99,7 @@ const char *servo_node_target_arm_refusal(void)
         return NULL;
     }
     port_ref_t r;
-    char name[16];
+    char name[32];
     (void)port_ref_node(k, &r);
     (void)port_ref_compact(&r, name, sizeof(name));
     snprintf(line, sizeof(line), TR(PREF_NOT_HERE), name);

@@ -47,7 +47,7 @@ Nicht verfügbare Tasten sind gedimmt. Tippe darauf, um den Grund über der Tast
 
 Die Fußleiste unter den Spalten nennt den Bildschirm, FILES. OPTIONEN rechts öffnet die Liste SD CARD von [SETUP](setup.md#sd-card). Deren Home-Feld führt hierher zurück.
 
-Ein vorhandener Name wird nie überschrieben: `NOTES.TXT ist dort bereits vorhanden.` Eine Kopie wird als `NAME.NEW` geschrieben und umbenannt, wenn sie vollständig ist.
+Ein vorhandener Name wird nie überschrieben: `NOTES.TXT gibt es dort schon: Wähle einen anderen Namen.` Eine Kopie wird als `NAME.NEW` geschrieben und umbenannt, wenn sie vollständig ist.
 
 ![Die Auswahl von NEU](view:files-new)
 ![Die Tastatur für eine neue Textdatei](view:files-name)
@@ -73,7 +73,7 @@ Der Textbetrachter öffnet Dateien mit bis zu 1MiB und 65.536 Zeilen schreibgesc
 - Ziehe den Text oder den Rollbalken zum Scrollen. SEITE HOCH und SEITE RUNTER bewegen den Text um eine Bildschirmhöhe. Am jeweiligen Ende sind sie grau.
 - Berichte heben Überschriften und Bezeichnungen wie `Ergebnis:` farbig hervor. BESTANDEN erscheint grün, NICHT BESTANDEN rot. `nicht gemessen` und andere Angaben zu nicht ausgeführten Schritten erscheinen in der Warnfarbe. Zahlen mit Einheit erhalten die Farbe der Einheit, `#`-Kommentare sind blass. Englische Berichte verwenden dieselbe Hervorhebung. `.JSON`-Dateien erhalten JSON-Farben.
 - Dateien mit LF und CR LF als Zeilenenden zeigen `GEMISCHTE ZEILENENDEN`.
-- Ein NUL-Byte in den ersten 4kB führt zu `Keine Textdatei: ein NUL-Byte in den ersten 4kB.` Eine leere Datei zeigt `Die Datei ist leer.`
+- Ein NUL-Byte in den ersten 4kB führt zu `Das ist keine Textdatei: Öffne sie am Computer.` Eine leere Datei zeigt `Die Datei ist leer.`
 
 ![Derselbe Bericht mit KLEIN](view:files-view-small)
 ![Eine Servodatei des KST-Programmierers](view:files-view-kst)
@@ -88,7 +88,7 @@ BEARBEITEN im Textbetrachter öffnet den Editor und seine Tastatur. Der Text än
 - Die Kopfzeile zeigt die Cursorzeile und GEÄNDERT, sobald der Text vom Karteninhalt abweicht.
 - SPEICHERN schreibt den Text als `<Name>.NEW`, löscht die alte Datei und benennt die neue entsprechend um. Bei ARMED oder laufender Aufzeichnung ist SPEICHERN gesperrt; der Text bleibt erhalten. Ein Wechsel auf ARMED während des Speicherns bricht den Vorgang ab; die alte Datei bleibt erhalten.
 - Wird eine geänderte KST-Datei der Servoprogrammierung gespeichert, entfällt ihre Prüfsummenzeile. Das gilt für alle erkannten Formen (`checksum`, `CHECKSUM=`, `Checksum:`). Die Servoprogrammierung behandelt sie dadurch als manuell bearbeitete Datei.
-- SPEICHERN lehnt Text mit einem NUL-Byte in den ersten 4kB ab, da FILES ihn sonst nicht erneut öffnen könnte: `Nicht gespeichert: ein NUL-Byte in den ersten 4kB. FILES öffnet die Datei nicht wieder.`
+- SPEICHERN lehnt Text mit einem NUL-Byte in den ersten 4kB ab, da FILES ihn sonst nicht erneut öffnen könnte: `Nicht gespeichert: Der Text enthält ein Zeichen, das kein Text ist (NUL). Lösche es zuerst.`
 - Ein ESC-Profil in `BENCH/ESC/CONF` wird beim nächsten Panelstart eingelesen.
 - SPEICHERN überschreibt nur die Dateiversion, die der Editor geöffnet hat. Wurde sie auf der Karte durch den WLAN-Editor oder einen Upload verändert, erscheint `<Name> wurde seit dem Lesen auf der Karte geändert.` BLEIBEN behält den bearbeiteten Text. NEU LESEN verwirft ihn und liest die Datei von der Karte. Halte ÜBERSCHREIBEN 2s, um die beim abgelehnten Speicherversuch gefundene Version zu ersetzen. Ändert sich die Datei erneut, wird das Schreiben wieder abgelehnt. Fehlt sie, bleibt ÜBERSCHREIBEN gedimmt.
 - VERWERFEN setzt den Text auf den Karteninhalt zurück und fragt vorher nach. Das Home-Feld fragt bei ungespeicherten Änderungen ebenfalls: BLEIBEN behält den Text, VERWERFEN verwirft die Änderungen.
@@ -102,7 +102,7 @@ BEARBEITEN im Textbetrachter öffnet den Editor und seine Tastatur. Der Text än
 
 ![FILES, während der Prüfstand ARMED ist](view:files-armed)
 
-FILES schreibt nur bei SAFE und ohne laufende Aufzeichnung. Bei ARMED oder laufender Aufzeichnung sind KOPIEREN, VERSCHIEBEN, UMBENENNEN, LÖSCHEN und NEU gedimmt. Durchsehen, Lesen von Dateien, INFO und AKTUALISIEREN bleiben verfügbar; die normalen Beschränkungen für gesperrte Dateien und Dateien im Schreibzugriff gelten weiter. Darüber steht `Prüfstand ARMED. Die Karte ist nur lesbar.` oder `Ein Lauf wird aufgezeichnet. Die Karte ist nur lesbar.` Beginnt einer dieser Zustände während des Kopierens, stoppt die Kopie vor dem nächsten Block von 16KiB.
+FILES schreibt nur bei SAFE und ohne laufende Aufzeichnung. Bei ARMED oder laufender Aufzeichnung sind KOPIEREN, VERSCHIEBEN, UMBENENNEN, LÖSCHEN und NEU gedimmt. Durchsehen, Lesen von Dateien, INFO und AKTUALISIEREN bleiben verfügbar; die normalen Beschränkungen für gesperrte Dateien und Dateien im Schreibzugriff gelten weiter. Darüber steht `Der Prüfstand ist ARMED, die Karte nur lesbar: erst DISARM.` oder `Ein Lauf wird aufgezeichnet, die Karte ist nur lesbar: Warte auf sein Ende.` Beginnt einer dieser Zustände während des Kopierens, stoppt die Kopie vor dem nächsten Block von 16KiB.
 
 ![FILES, während ein Test aufgezeichnet wird](view:files-logging)
 

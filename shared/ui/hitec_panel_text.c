@@ -493,7 +493,7 @@ static void port_short(char *out, size_t n)
 static void pwm_line(char *out, size_t n)
 {
     const hitec_prog_t *p = &hp.prog;
-    char port[16];
+    char port[32];
     const unsigned mv = hitec_prog_mv(p);
 
     port_short(port, sizeof(port));
@@ -523,7 +523,7 @@ static void pwm_line(char *out, size_t n)
 static void held_line(char *out, size_t n)
 {
     const hitec_prog_t *p = &hp.prog;
-    char port[16];
+    char port[32];
 
     port_short(port, sizeof(port));
     if (hitec_prog_stopped(p)) {
@@ -572,7 +572,7 @@ void hpn_state_line(char *out, size_t n)
     const bool classic = hitec_prog_series(p) == (uint8_t)HITEC_CLASSIC;
     unsigned done = 0;
     unsigned total = 0;
-    char port[16];
+    char port[32];
 
     switch (hitec_prog_state(p)) {
     case HITEC_PROG_DOWN:
@@ -882,7 +882,7 @@ static int write_lines(const hitec_prog_msg_t *m,
 static int formatted(const hitec_prog_msg_t *m,
                      char out[HITEC_PANEL_MSG_LINES][HITEC_PANEL_LINE])
 {
-    char port[16];
+    char port[32];
     int w = write_lines(m, out);
 
     if (w == 0) {

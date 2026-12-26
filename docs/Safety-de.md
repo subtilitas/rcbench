@@ -94,7 +94,7 @@ das STATUS-Fault-Bit 7 (`LINK_FAULT_WATCHDOG`, Link-Protokoll 4.39) bis zu
 einem CLEAR. Das Panel behandelt das Bit beim ersten Lesen, das es zeigt,
 als Fehler: Der Prüfstand geht auf SAFE und der Ausgang des Netzteils aus,
 die Leiste zeigt `FEHLER 80` und das Alarmband
-`IOMCU NEU GESTARTET (WATCHDOG)`. Das Bit geht mit dem nächsten ARM, mit
+`DER IOMCU HING UND STARTETE NEU. HALTE ARM ZUM WEITERMACHEN; KOMMT ES WIEDER, MELDE ES`. Das Bit geht mit dem nächsten ARM, mit
 FAILSAFE LÖSEN von ARM + START oder mit dem Lösen von STOP. Der
 16,7s-Timer des Boot-ROM bei einem nicht gekauften Update und ein über USB
 angeforderter Neustart setzen es nicht.
@@ -128,8 +128,7 @@ Stopp des Prüfstands selbst, auf dem Weg, den STOP nimmt:
 - der Ausgang des Netzteils schaltet im selben Durchlauf ab;
 - ein Lauf von SERVO an einem Port des Servo Moduls endet mit dem Stopp: kein
   Befehl geht danach an das Modul;
-- der Hinweis `Anzeige 1s ohne Aktualisierung. Auf SAFE geschaltet,
-  Ausgang aus.` erscheint, sobald die Render-Schleife wieder zeichnet. Eine
+- der Hinweis `Das Bild stand 1s still, alles ist aus. Halte ARM zum Weitermachen; kommt es wieder, melde es.` erscheint, sobald die Render-Schleife wieder zeichnet. Eine
   Schleife, die nie wieder zeichnet, zeigt nichts Neues.
 
 Der Stopp bleibt gesetzt wie STOP. Eine Schleife, die wieder läuft, schaltet
@@ -279,8 +278,7 @@ und als ein Halten, auf das eine Seite ein Bild später reagiert. Ein Start mit
 älterem Zähler wird abgelehnt
 (`kst_prog_cmd_late()` und die drei Gegenstücke), einer, den der IOmcu oder das
 Modul noch nicht übernommen hat, wird beim Fehler verworfen
-(`kst_link_error()` und die Gegenstücke), und die Seite zeigt `Ein Fehler hat
-vor dem Start alles ausgeschaltet. Noch einmal starten.` Ein Vorgang einer
+(`kst_link_error()` und die Gegenstücke), und die Seite zeigt `Ein Fehler hat vor dem Start alles ausgeschaltet. Versuche es noch einmal.` Ein Vorgang einer
 offenen Sitzung läuft weiter, auch ein WRITE, und ebenso LEAVE.
 
 Ein KST- oder Hitec-VERBINDEN, das fragt, ob ein Servo da ist, nimmt ein
@@ -433,8 +431,7 @@ nächste Befehl eines VERBINDEN geht nicht hinaus, sobald sich der Zähler
 bewegt hat: das ENTER von KST nach seinem Versorgungszyklus, der Einstieg von
 Hitec, das ENTER der ESC-Signalleitung und von YGE nach ihrem OPEN. Ein Start,
 der noch unterwegs ist, wird wie bei einem Fehler verworfen (oben), und die
-Seite zeigt `Versorgung nach VERBINDEN ausgeschaltet, sie bleibt aus. Noch
-einmal verbinden.` Die Suiten `test_supply_cycle_kst`, `_hitec`, `_esc` und
+Seite zeigt `Versorgung nach VERBINDEN ausgeschaltet, sie bleibt aus. Verbinde noch einmal.` Die Suiten `test_supply_cycle_kst`, `_hitec`, `_esc` und
 `_yge` drücken OUTPUT OFF in jeder Phase eines VERBINDEN, die ersten zwei auch
 in jeder Phase eines VERLASSEN.
 
@@ -485,8 +482,7 @@ wird (`supply_own_nobodys()`): nach einem Neustart nur des Panels kann der
 Ausgang an sein, ohne dass ihn ein Bildschirm eingeschaltet hat. Die Regel gilt
 für den Ausgang des PD mini beim Verlassen von SUPPLY, SERVO, MOTOR & ESC
 (ESC STICK) oder RECEIVER und für PROG 5V auf einem Board, das es schaltet, beim
-Verlassen von SUPPLY, SERVO oder RECEIVER. Das Band zeigt dann `Netzteilausgang
-aus: Er war an, aber kein Bildschirm hatte ihn eingeschaltet.`, dasselbe mit
+Verlassen von SUPPLY, SERVO oder RECEIVER. Das Band zeigt dann `Das Netzteil war an, ohne dass ein Bildschirm es wollte, jetzt aus. Kommt es wieder, melde es.`, dasselbe mit
 `PROG 5V aus`, oder nennt beide in einer Zeile. Jeder von beiden bleibt an,
 solange ein Lauf arbeitet (ein Test, CENTER, ein Batch, ein Stick-Lauf) oder
 DURCHLEITUNG an ist; das nächste Verlassen danach schaltet ihn aus.
@@ -868,7 +864,10 @@ STATUS-Page lesen das Failsafe und den Heartbeat und nicht den Latch: nach
 einem Start meldet STATUS Idle ohne Fault-Bit, und ein ON der Versorgung wird
 vor dem ersten Schalten auf ARMED angenommen. Der Latch steht nicht auf STATUS. Ein
 IOmcu mit gesetztem Latch zeigt sich als abgewiesenes ARM, das das
-Panel als `IOmcu hat auf SAFE geschaltet. Halte ARM erneut.` meldet.
+Panel als `IOmcu hat auf SAFE geschaltet. Halte ARM erneut.` meldet. Ist ein Servo Modul
+ARMED oder seine ARM-Karte offen, lautet die Meldung
+`IOmcu hat auf SAFE geschaltet, das Servo Modul auch. Drücke STOP, halte ihn 2s, dann ARM.`:
+Ein ARM des Moduls wird abgelehnt, bis STOP gelöst ist.
 
 Das Panel hat für dieselben Ereignisse eine eigene Regel. Antwortet der
 IOmcu nicht, während der Prüfstand ARMED ist oder ein Schalten auf ARMED
@@ -980,15 +979,15 @@ Schreiben quittiert. Die Quittung enthält die gespeicherten Werte.
 | die Seite hält das Paar schon | erledigt, nichts geschrieben | geht weiter |
 | das Schreiben wird quittiert, und jeder Gaskanal hat das Paar gespeichert | erledigt | geht weiter |
 | das Lesen oder das Schreiben bleibt unbeantwortet | offen, beim nächsten Poll erneut gesendet | `Pulsbereich noch nicht an den IOmcu gesendet. Halte ARM erneut.` |
-| das Lesen wird abgelehnt | beendet, `Der IOmcu hat seinen Pulsbereich nicht gemeldet.` | `Kein Pulsbereich vom IOmcu. Aktualisiere die IOmcu-Firmware, dann halte ARM erneut.` |
-| der Leerlaufpuls liegt weniger als 100us unter dem Vollgaspuls | beendet, nichts gesendet, `Leerlaufpuls muss mindestens 100us unter Vollgaspuls liegen. Nicht gesendet.` | `Leerlaufpuls weniger als 100us unter Vollgaspuls. Ändere einen, dann halte ARM erneut.` |
-| das Schreiben wird abgelehnt | beendet, `Der IOmcu hat den Pulsbereich abgelehnt.` | `IOmcu hat den Pulsbereich abgelehnt. Ändere Leerlaufpuls, Vollgaspuls oder ZIEL.` |
+| das Lesen wird abgelehnt | beendet, `Der IOmcu nennt seinen Pulsbereich nicht. Aktualisiere ihn über UPDATES.` | `Kein Pulsbereich vom IOmcu. Aktualisiere die IOmcu-Firmware, dann halte ARM erneut.` |
+| der Leerlaufpuls liegt weniger als 100us unter dem Vollgaspuls | beendet, nichts gesendet, `Nicht gesendet: Leerlaufpuls weniger als 100us unter Vollgaspuls. Senke Leerlaufpuls.` | `Leerlaufpuls weniger als 100us unter Vollgaspuls. Ändere einen, dann halte ARM erneut.` |
+| das Schreiben wird abgelehnt | beendet, `Der IOmcu nimmt diesen Pulsbereich nicht an. Ändere Leerlaufpuls oder Vollgaspuls.` | `IOmcu hat den Pulsbereich abgelehnt. Ändere Leerlaufpuls, Vollgaspuls oder ZIEL.` |
 | das Schreiben wird quittiert, und ein Gaskanal hat ein anderes Paar gespeichert | beendet | `Der IOmcu hat einen anderen Pulsbereich. Ändere Leerlaufpuls oder Vollgaspuls.` |
 
 Die Warnung zu einem abgelehnten oder vertauschten Wertepaar verschwindet
 vor Ablauf ihrer 30s aus der Leiste, sobald ein späterer Abgleich das
 verlangte Paar auf der Seite findet oder das Schreiben bestätigt wird.
-Dasselbe gilt für `Der IOmcu hat die Polzahl abgelehnt.`: Diese Meldung
+Dasselbe gilt für `Der IOmcu nimmt die Polzahl nicht an. Ändere Motorpole in OPTIONEN auf MOTOR & ESC.`: Diese Meldung
 verschwindet, sobald eine spätere Polzahl übernommen wird.
 
 Das Panel prüft den Zustand des Pulsbereichs vor CLEAR, nach der Freigabe
@@ -1018,7 +1017,7 @@ bis ein Abgleich das verlangte Paar bestätigt. Eine erneute Ablehnung
 behält die Sperre bei und nennt den Grund.
 
 Wer einen IOmcu angeschlossen hat, der die Seite ablehnt, liest beim
-Link-up `Der IOmcu hat seinen Pulsbereich nicht gemeldet.` und bei jedem
+Link-up `Der IOmcu nennt seinen Pulsbereich nicht. Aktualisiere ihn über UPDATES.` und bei jedem
 Halten von ARM `Kein Pulsbereich vom IOmcu. Aktualisiere die IOmcu-Firmware, dann halte ARM erneut.`. Mit diesem IOmcu schaltet der Prüfstand nicht auf
 ARMED. Das Panel bietet beim Link-up das IOmcu-Image an, das es mitbringt,
 nach seinem eigenen Halten von 2s; der IOmcu startet nach dem Update neu,
@@ -1054,7 +1053,7 @@ Bluetooth LE (NODE). Beide teilen einen Zustand des Prüfstands
 | Jedes ARM des Moduls | läuft über das Paar, egal wer es anfordert (ARM MODUL in SETUP > WIRELESS, die Seite SERVO MODUL, der Lauf der Seite SERVO an einem Modulport): ein SRV_ARM pro 2s Halten, keins solange die Karte des Moduls wartet, keins solange das Modul für die Rollen des Laufs ARMED ist |
 | Einmal Halten je Lauf auf der RUN-Karte (LIMIT RUN, RUDER AUTO an einem Modulport ohne die Freigabe des Panels) | vom Ablauf ARM + START des Laufs bis zu seinem Ende geht jedes ARM als SRV_RUN: das erste öffnet die RUN-Karte des Moduls, deren 2s-Halten den Lauf für das Panel und die Rollen des Laufs freigibt; die ARMs nach jeder Sitzung des Programmierers brauchen keine Karte. Die Freigabe endet mit dem Lauf (SRV_RUN-Ende), einem STOP, jedem Fehler (dem STOP des Panels), einem Halten (Latch), PANEL LOST, der Verbindung, dem IOmcu 1000ms still, einem ARM oder ACCEPT außerhalb des Laufs und 30000ms SAFE. Jedes freigegebene ARM wird wie ein ARM geprüft; SAFE, Port AUS und Schiene AUS bei jedem Ende bleiben ([Die Laufreigabe](Nodes-servo-de.md#die-laufreigabe)) |
 | Einmal Halten für einen Lauf an einem Servo Modul(9x): den einer Serie sowie LIMIT RUN und RUDER AUTO von SERVO | allein das 2s-Halten am Panel, auf einer gebundenen Verbindung bei APP MODE ein: SRV_GRANT nennt einen Lauf, einen Port, seine Rollen und seine Sollwerte (ohne Portschalter versorgt die Schiene jedes eingesteckte Servo), und das Modul lehnt jedes andere EIN, jede andere Erhöhung und jedes andere ARM ab, solange die Freigabe steht. Sie endet mit dem Lauf, einem STOP auf einer der beiden Seiten, jedem Fehler, der Verbindung, APP MODE aus, einem Neustart auf einer der beiden Seiten und nach 30000ms ohne Wort des Laufs. Endet sie vor dem Lauf, lehnt das Modul jedes EIN, jede Erhöhung und jedes THROTTLE des Panels ab, bis zur nächsten Freigabe, einem ARM oder einer Karte ([Die Freigabe des Panels](Nodes-servo-de.md#die-freigabe-des-panels)) |
-| Eine Sitzung eines Servoprogrammierers | jedes ARM des Moduls abgelehnt, solange eine Sitzung einen lokalen Programmierport oder einen Modulport hält (`panel_rio_prog_held()`), wie ein lokales ARM: `ARMED gesperrt: Die Servoprogrammierung belegt einen Port.`, nichts geschrieben |
+| Eine Sitzung eines Servoprogrammierers | jedes ARM des Moduls abgelehnt, solange eine Sitzung einen lokalen Programmierport oder einen Modulport hält (`panel_rio_prog_held()`), wie ein lokales ARM: `ARMED gesperrt: Die Servoprogrammierung belegt einen Port. Öffne sie, tippe auf VERLASSEN.`, nichts geschrieben |
 | Die Rollen des ARM | die, die der Anfordernde nennt (`srv_pair_ask_need()`): ARM MODUL jede Rolle (`LINK_ARM_ALL`), Board 3 oder 4; LIVE, SWEEP, RUDDER, LIMIT RUN und RUDER AUTO der Seite SERVO an einem Modulport und TEST von SERVO MODUL nur Ruder (`LINK_ARM_SURFACE`), Board 4, so dass ein Lauf eines Servos keinen Kanal auf ARMED schaltet, der als Motor oder als PASS-through-Gas gebunden ist |
 | Bereitschaft für ARM | Rahmen des Moduls jünger als 500ms, Kanalpaket jünger als 300ms, sein IOmcu erkannt und antwortend, Platine 3 oder 4 (Platine 4 für einen Lauf einer Prüfstandsseite), kein STOP am Panel. Ein Lauf, der Schiene oder Port des Moduls einschaltet, braucht zudem den vom Modul gemeldeten Sollwert: gelesen, höchstens 6000mV und gleich dem des Laufs. Eine Ablehnung schreibt an keinen IOmcu |
 | Reihenfolge | erst das Modul, dann der lokale Prüfstand. Das lokale ARM beginnt erst, wenn der Rahmen des Moduls ARMED meldet |

@@ -8,7 +8,7 @@
  * servo_limit_ready.c, through one table of each function's calls) and
  * takes their taps.  A row's state holds 20 cells: a gate text longer
  * shows its tag (servo_ready_tag.c, ready_tag()), `YAW REFUSED` for
- * `IMU YAW REFUSED: HINGE ON X OR Y`, and keeps the whole text in the
+ * `IMU YAW DRIFTS: TURN IT, SET IMU AXIS X OR Y`, and keeps the whole text in the
  * row's `why` for the alert band and a tap.  The sequence is
  * servo_start_seq.h's steps done on the bench the way a finger does them:
  * PORT PWM on as OUTPUTS' segment sets it, PROG 5V on as its box's hold

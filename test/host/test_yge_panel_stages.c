@@ -123,7 +123,7 @@ TEST_CASE(link_loss_closes_the_editors_and_the_pages)
     g_link_down = true;
     bench_run(10u);
     CHECK_EQ(yge_panel_page(), YGP_PAGE_NONE);
-    CHECK_STR_EQ(yge_panel_message(), "No response from the IOmcu.");
+    CHECK_STR_EQ(yge_panel_message(), "The IOmcu does not answer: check its power and the CAN cable.");
     g_link_down = false;
 }
 

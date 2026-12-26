@@ -386,7 +386,7 @@ TEST_CASE(the_fourth_files_allocation_is_refused)
     CHECK(!took);
     CHECK_STR_EQ(log_compare_name(3), "");
     CHECK_STR_EQ(log_compare_message(msg, sizeof(msg)),
-                 "Too little memory for LIMIT004.CSV. The other files stay.");
+                 "Too little memory for LIMIT004.CSV: take another file out first.");
     done();
     CHECK_EQ(log_compare_files(), 3);
     CHECK(plot_count(UI_POWER) > 100);
