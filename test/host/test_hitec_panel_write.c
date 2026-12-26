@@ -1,5 +1,5 @@
 /*
- * The Hitec programmer's overlay writing (shared/ui/hitec_panel_edit.c,
+ * The Hitec programmer's overlay writing (shared/ui/prog_servo/hitec_panel_edit.c,
  * hitec_panel_page.c): a value edited by its list and its keypad, marked
  * `*`; CHECK THIS CHANGE held and cancelled; WRITE n VALUES by its 2s
  * hold; REPAIR CHECKSUM from MORE; RESTORE's

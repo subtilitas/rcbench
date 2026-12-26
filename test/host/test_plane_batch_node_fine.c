@@ -15,7 +15,7 @@
 #include "branch_rig.h"
 #include "plane_batch_core_rig.h"
 
-#include "../../shared/ui/servo_run_int.h"
+#include "../../shared/ui/servo_run/servo_run_int.h"
 
 /** @brief S1's NEUTRAL, 0.1us. */
 static int32_t neutral_now(void)

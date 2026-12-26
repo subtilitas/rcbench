@@ -166,7 +166,7 @@ typedef struct {
  * Written by outbind_learn_board(), outbind_learn_shape(),
  * outbind_learn_pads() and outbind_forget_learned(); the panel calls them
  * from the control task (panel_poll.c).  Read by outbind_board(), which the
- * control task and the screens (shared/ui/picker_screen.c,
+ * control task and the screens (shared/ui/outputs/picker_screen.c,
  * outputs_view.c, picker_geometry.c) call.  No lock or atomic guards it.
  */
 static learned_t s_learn;

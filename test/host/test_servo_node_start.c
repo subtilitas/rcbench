@@ -19,7 +19,7 @@
 #include "ui_setlist.h"
 #include "ui_text.h"
 
-#include "../../shared/ui/servo_run_int.h"
+#include "../../shared/ui/servo_run/servo_run_int.h"
 
 /* Of servo_screen_int.h, whose layout macros are the rig's too. */
 bool lim_node_asks(void);

@@ -7,7 +7,7 @@
  *
  * The host task's GAP events (ENC_CHANGE, PASSKEY_ACTION) go into a queue
  * of PANEL_BLE_SEC_QUEUE; the `blec` task takes them
- * (panel_ble_sec_get()) and runs the actions of shared/ui/srv_bond.h.
+ * (panel_ble_sec_get()) and runs the actions of shared/ui/include/node_link/srv_bond.h.
  *
  * A key stored or deleted is a write to the panel's flash, which stalls
  * both cores (flash_gate.h).  A pairing claims the store on a quiet bench

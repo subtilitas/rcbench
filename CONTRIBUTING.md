@@ -388,6 +388,48 @@ writes the shards, the budget and the mutants of a shard.
   ([Layers](docs/Building.md#layers)). A new C file is one entry in its
   module's `CMakeLists.txt` ([A new C file](docs/Building.md#a-new-c-file)).
 
+### The folders of shared/ui
+
+A C file and its private header lie in `shared/ui/<folder>`, a public header in
+`shared/ui/include/<folder>`.
+
+| Folder | Holds |
+| --- | --- |
+| `frame` | router, status band, alerts, STOP, guide, focus, screenshot, splash, home |
+| `controls` | buttons, icons, settings lists, tabs, sliders, keypad, keyboard, plot, footer |
+| `servo` | SERVO: hub, LIVE, SWEEP, TEST, settings lists |
+| `servo_run` | LIMIT RUN, RUDDER, RUDDER AUTO, the READY card, start and end of a run |
+| `prog_servo` | programming of KST and HITEC servos |
+| `prog_esc` | programming of an ESC (electronic speed controller): signal wire, throttle stick, YGE |
+| `motor` | MOTOR & ESC, BALANCE |
+| `supply` | SUPPLY, the supply chip, who holds a supply or a programming port |
+| `receiver` | RECEIVER |
+| `outputs` | OUTPUTS, LAYOUT, PICK A PIN, board drawing, names of pins and ports |
+| `logs` | LOGS: list, graph, table, comparison |
+| `files` | FILES, text viewer and editor |
+| `setup` | SETUP, settings backup, SENSORS, QR scanner, WI-FI, ABOUT |
+| `update` | UPDATES, PANEL UPDATE, IOMCU |
+| `wireless` | WIRELESS, SEARCH; IMU, Dial, power, balance and angle node |
+| `node_link` | the servo node's connection, its ports as targets, runs and programmers on them |
+| `servo_node` | the SERVO NODE screen |
+| `label` | label printer, servo label |
+| `plane` | PLANE |
+
+A branch from before these folders merges the main branch as usual: git carries its
+changes into the moved files. Then:
+
+1. A branch that added a C file has a conflict in `shared/ui/CMakeLists.txt`.
+   `git checkout --theirs shared/ui/CMakeLists.txt` takes the main branch's list;
+   add the new files to it with their folder (`logs/log_label.c`).
+2. `python3 tools/module_sources.py --check` names each file the branch added in the
+   old place. `git mv` it to its folder.
+3. ``git diff origin/main | grep -E '^\+.*shared/ui/(include/)?[a-z0-9_]+\.[ch]'``
+   prints the branch's lines that name an old path: correct them. An
+   `#include "x.h"` stays as it is, but for two private headers:
+   `servo_rudder_auto_int.h` of `shared/ui` is `servo_rudder_auto_panel_int.h`, and
+   its `esc_stick_int.h` is `esc_stick_pages_int.h`.
+4. Configure the builds again (`cmake`, `idf.py reconfigure`).
+
 ### Moving files
 
 `tools/move_files.py` moves files by a table, one file a line: the old path, a

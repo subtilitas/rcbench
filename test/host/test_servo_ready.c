@@ -38,7 +38,7 @@
 #include "servo_screen_rig.h"
 
 #include "hitec_wire.h"
-#include "servo_rudder_auto_int.h"
+#include "servo_rudder_auto_panel_int.h"
 #include "servo_ready_int.h"
 #include "servo_rudder_int.h"
 #include "splash_screen.h"

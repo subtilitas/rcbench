@@ -11,7 +11,7 @@ import { RP } from '../parts.ts';
 
 const OUT_BIND = readFileSync(new URL('../../../shared/outputs/out_bind.c', import.meta.url), 'utf8');
 const drawing = panelDrawing(CATALOGUE.pads);
-/** Shapes and pads of the payload: the limits of shared/ui/include/board_drawing.h. */
+/** Shapes and pads of the payload: the limits of shared/ui/include/outputs/board_drawing.h. */
 const MAX_SHAPES = 400, MAX_PADS = 64;
 
 type Box = { x0: number; y0: number; x1: number; y1: number };

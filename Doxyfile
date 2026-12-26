@@ -74,7 +74,7 @@ FULL_PATH_NAMES        = YES
 # default is the definition to read), ESP_IDF_VERSION and
 # CONFIG_ESP_HOSTED_DFLT_TASK_FROM_SPIRAM (#error guards only), and the
 # include guards.  ESP_PLATFORM hides the host-only code under
-# #ifndef ESP_PLATFORM: k_names in shared/ui/ui_text.c.
+# #ifndef ESP_PLATFORM: k_names in shared/ui/frame/ui_text.c.
 MACRO_EXPANSION        = YES
 EXPAND_ONLY_PREDEF     = YES
 PREDEFINED             = "__attribute__(x)=" \

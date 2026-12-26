@@ -57,7 +57,7 @@
 #include "servo_screen_int.h"
 #include "servo_run_int.h"
 #include "servo_ready_int.h"
-#include "servo_rudder_auto_int.h"
+#include "servo_rudder_auto_panel_int.h"
 
 /** @brief The guard, its io set once, and what the panel tells it. */
 static struct nr_state {

@@ -1248,7 +1248,7 @@ das Modul einen Bond hat, APP MODE ein ist und das Modul SRV_GRANT annimmt.
 
 ## Das Panel und das Servo Modul
 
-Der Client des Panels (`shared/ui/srv_node.c`,
+Der Client des Panels (`shared/ui/node_link/srv_node.c`,
 `firmware/panel/main/panel_srv.c`) läuft im Task `blec` als Owner 7 des
 Bluetooth-LE-Hubs, alle 5ms. SETUP > WIRELESS > SERVO MODUL bindet und
 zeigt das Modul
@@ -1306,7 +1306,7 @@ Kanal-Write. Ein Modul, das es annahm, streamt ab dem Write; das Panel
 setzt jedes `RCNODE_T_SRV_WIN` aus den 40-Byte-Ereignissen zusammen, in
 die sein Host eine Notification schneidet (40, 40, 40 und 4 Bytes), und
 hält das Modell, das die Bildschirme von SERVO MODUL lesen
-(`shared/ui/srv_win.c`):
+(`shared/ui/node_link/srv_win.c`):
 
 | Wert | Regel |
 | --- | --- |
@@ -1413,10 +1413,10 @@ der ATT-Fehler 0x09, 0x0E oder 0x11. Der Ausgang am Modul bleibt dann ein.
 
 Das Panel liest und schreibt die Seiten des IOmcu im Servo Modul durch
 [den Seitentunnel](#der-seitentunnel) mit dem Link-Code seines eigenen
-IOmcu, auf einem eigenen Task, `rio` (`shared/ui/rio.c`,
+IOmcu, auf einem eigenen Task, `rio` (`shared/ui/node_link/rio.c`,
 `firmware/panel/main/panel_rio.c`). Der Control-Task und sein Durchlauf
 von 5ms nehmen nicht teil: ein Austausch über Funk dauert 30 bis 100ms.
-Der Task `blec` sendet die Writes (`shared/ui/srv_tun.c`):
+Der Task `blec` sendet die Writes (`shared/ui/node_link/srv_tun.c`):
 
 | Regel | Wert |
 | --- | --- |
@@ -1495,14 +1495,14 @@ eine Sitzung nie einen PIN: ein PIN steht im Flash des IOmcu und wird auf
 OUTPUTS des Moduls gesetzt, Eintrag `PROG-PORT`
 ([Bildschirme](Screens-de.md#zwei-boards-das-servo-modul)). LIMIT RUN und
 RUDER AUTO von SERVO nehmen ihre Pulse vom selben Port
-(`shared/ui/rio_pulse.c`): Bereich, CMD und PWM-Bit von PROG, durch den Tunnel
+(`shared/ui/node_link/rio_pulse.c`): Bereich, CMD und PWM-Bit von PROG, durch den Tunnel
 geschrieben, das PWM-Bit des Ports an vom Einrichten vor dem ARM bis zum Ende
 des Laufs. Solange der Puls läuft, läuft kein Austausch eines Programmierers
 und kein Durchlauf des Abbilds. Ein PWM-Bit, das das Abbild bei SAFE und ohne
 Lauf zeigt, wird abgeschaltet. Für einen solchen Lauf geht kein SRV_CMD, und
 weder das Modul noch sein IOmcu braucht dafür eine Seite oder
 Protokollversion über PROG hinaus. Ein zweites KST-Linkmodul und ein zweites
-HITEC-Linkmodul laufen auf `rio` (`shared/ui/rio_prog.c`,
+HITEC-Linkmodul laufen auf `rio` (`shared/ui/node_link/rio_prog.c`,
 `firmware/panel/main/panel_rio_prog.c`); die lokalen Programmierer auf
 dem Control-Task bleiben unberührt. Die Modelle der Bildschirme geben ihre
 Befehle an den Control-Task, der sie an `rio` weitergibt,
@@ -1539,7 +1539,7 @@ Die Seiten ESC-Leitung und YGE von MOTOR & ESC > PROGRAM programmieren
 einen ESC (Fahrtregler) an `MODUL S1` bis `MODUL S9`. Ihre Zeile PORT
 listet zuerst die lokalen Ziele, dann jeden Modulport, an dem das Modul
 ein Ziel hat. Ein zweites Linkmodul für die ESC-Leitung und ein zweites
-YGE-Linkmodul laufen auf `rio` (`shared/ui/rio_esc.c`, im selben Dienst
+YGE-Linkmodul laufen auf `rio` (`shared/ui/node_link/rio_esc.c`, im selben Dienst
 wie die für KST und HITEC). Der IOmcu des Moduls führt die Sitzung wie
 der lokale ([LinkEsc](LinkEsc-de.md), [LinkYge](LinkYge-de.md)).
 

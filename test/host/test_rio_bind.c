@@ -1,6 +1,6 @@
 /*
  * OUTPUTS' binding written to the servo node's IOmcu through the remote
- * IOmcu context (shared/ui/rio_bind.c): the staged pages and their commit
+ * IOmcu context (shared/ui/node_link/rio_bind.c): the staged pages and their commit
  * without a SERVO write, the cause read after a refusal, the tunnel ending
  * mid-write as an error with nothing assumed, and every gate that sends
  * nothing.  The tunnel runs each frame on a link_dev as the node runs it

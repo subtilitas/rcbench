@@ -43,11 +43,11 @@ the project's notice.
 | the hub: the panel's BLE clients on one host, events routed to each, one scan or connect at a time | `protocols/bleuart/bleuart_hub.c` |
 | the sensor's frames and commands | `protocols/witmotion`, no pin driver |
 | the reading: angles, the low-pass filter, zero, still time, rate, battery, age | `shared/bench/imu.c` |
-| the sensor's side: the reading, its commands, the calibration, the gaps, the handout to SERVO; no radio | `shared/ui/imu_sensor.c` |
-| the BLE link: the central for the IMU, its devices, errors and the C6's version in the view's types | `shared/ui/imu_ble.c` |
-| the controller: joins the link and the sensor's side, the link state, the view | `shared/ui/imu_ctl.c` |
-| the view and the commands the screens share | `shared/ui/imu_view.c` |
-| SETUP > WIRELESS > IMU: the scan, the bind, the live rows, ZERO, CLEAR ZERO, CALIBRATE and the settings | `shared/ui/wireless_imu.c`, `shared/ui/wireless_pane.c` |
+| the sensor's side: the reading, its commands, the calibration, the gaps, the handout to SERVO; no radio | `shared/ui/wireless/imu_sensor.c` |
+| the BLE link: the central for the IMU, its devices, errors and the C6's version in the view's types | `shared/ui/wireless/imu_ble.c` |
+| the controller: joins the link and the sensor's side, the link state, the view | `shared/ui/wireless/imu_ctl.c` |
+| the view and the commands the screens share | `shared/ui/wireless/imu_view.c` |
+| SETUP > WIRELESS > IMU: the scan, the bind, the live rows, ZERO, CLEAR ZERO, CALIBRATE and the settings | `shared/ui/wireless/wireless_imu.c`, `shared/ui/wireless/wireless_pane.c` |
 | the `blec` task: every client's events in and actions out through the hub, every 5ms | `firmware/panel/main/panel_blec.c` |
 | the IMU's side of that task and the frame task's glue | `firmware/panel/main/panel_imu.c` |
 | NimBLE's start, its calls and its callbacks | `firmware/panel/main/panel_ble.c` |

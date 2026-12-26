@@ -30,7 +30,7 @@ Das Panel wendet nur das Modul-Vorzeichen an.
 SETUP > WIRELESS > WINKELMODUL bindet es, zeigt seine Winkel, seine
 Zelle und seine Kalibrierung und nimmt seinen NULLPUNKT
 ([Bildschirme](Screens-de.md#wireless-das-winkelmodul)). Der Controller
-des Panels ist `shared/ui/ang_node.c` auf der rcnode-Zentrale, die
+des Panels ist `shared/ui/wireless/ang_node.c` auf der rcnode-Zentrale, die
 Anbindung an die `blec`-Task `firmware/panel/main/panel_ang.c`.
 
 Mit WINKELQUELLE NODE lesen Servotest, LIMIT RUN, RUDER, RUDER AUTO und

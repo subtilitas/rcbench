@@ -324,8 +324,8 @@ fails on any other entry under a condition.
 
 | File | Reads |
 | --- | --- |
-| `shared/ui/include/ui_text.h` | the `TX_` IDs |
-| `shared/ui/ui_text.c` | the English and the cells of the screens' strings, every other language's tables, and the lookup: `TR(ID)`, `ui_setting_label()`, `ui_servo_str()` and the rest |
+| `shared/ui/include/frame/ui_text.h` | the `TX_` IDs |
+| `shared/ui/frame/ui_text.c` | the English and the cells of the screens' strings, every other language's tables, and the lookup: `TR(ID)`, `ui_setting_label()`, `ui_servo_str()` and the rest |
 | `shared/settings/settings_text.c`, `settings.c`, `settings_opts.h` | the settings' English: labels, help lines, options, categories |
 | `shared/servo/servo_str.c` | the servo test's English, which the CSV also uses |
 | `shared/webaccess/wa_page.c` | the Wi-Fi page's English and German |
@@ -517,9 +517,9 @@ entries with an ID and more than 100 options, some of them with an empty English
    `ui_text.c`, `settings.c`, `settings_text.c`, `settings_opts.h`,
    `servo_str.c`, `wa_page.c`, `dial_text.h`, `dial_text.c`). `NULL` shows
    the English.
-2. Add `UI_LANG_xx` to `ui_lang_t` in `shared/ui/include/ui_text.h`, and the
+2. Add `UI_LANG_xx` to `ui_lang_t` in `shared/ui/include/frame/ui_text.h`, and the
    language's own name to the `language` option list, in the same position.
-3. Copy the German block in `shared/ui/ui_text.c` (`DE()`, its tables and
+3. Copy the German block in `shared/ui/frame/ui_text.c` (`DE()`, its tables and
    `ui_lang_de`) for the new column, add `ui_lang_xx` to `k_langs` and its
    declaration to `ui_text.h`.
 4. A letter the text faces do not hold goes into the list in `FONTS` in

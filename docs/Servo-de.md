@@ -146,9 +146,9 @@ Servo auf unter 12s. Ein Lauf am Prüfstand ist nicht gemessen.
 
 Der Endlagenlauf hat einen eigenen Bildschirm im Rahmen jedes
 SERVO-Funktionsbildschirms. Der Bildschirm steht in
-`shared/ui/servo_limit_panel.c`, seine linke Karte in
-`shared/ui/servo_limit_card.c`, seine Karte BEREIT in
-`shared/ui/servo_limit_ready.c` und `shared/ui/servo_ready.c`.
+`shared/ui/servo_run/servo_limit_panel.c`, seine linke Karte in
+`shared/ui/servo_run/servo_limit_card.c`, seine Karte BEREIT in
+`shared/ui/servo_run/servo_limit_ready.c` und `shared/ui/servo_run/servo_ready.c`.
 
 - Die linke Karte hält die Moduszeile, die Ausgangszeile, UNTERES ENDE
   und OBERES ENDE und die Zustandszeilen. Die Moduszeile lautet `SUCHEN +
@@ -327,7 +327,7 @@ bereits wirksamen neuen Werten.
 #### Die 5,0V des Laufs
 
 Endlagenlauf und RUDER AUTO programmieren mit 5,0V
-(`SERVO_LIMRUN_SUPPLY_MV`, `shared/ui/servo_run_supply.c`).
+(`SERVO_LIMRUN_SUPPLY_MV`, `shared/ui/servo_run/servo_run_supply.c`).
 
 - Jede Programmiersitzung eines Laufs fordert 5000mV, KST/Chaservo wie
   Hitec, mit und ohne PD mini. Die Programmierspannung der KST- und
@@ -369,7 +369,7 @@ Endlagenlauf und RUDER AUTO programmieren mit 5,0V
 
 Ein Lauf von LIMIT RUN und RUDER AUTO und jede Stufe des automatischen
 Tests laufen mit SET A von SUPPLY, wo ein PD mini das Servo speist
-(`shared/ui/servo_run_supply.c`).
+(`shared/ui/servo_run/servo_run_supply.c`).
 
 - Die Zeile PD MINI der Karte BEREIT zeigt sie nach der Spannung:
   `EIN 5.0V 2.00A` auf LIMIT RUN und RUDER AUTO, `EIN 2.00A` auf TEST,
@@ -801,7 +801,7 @@ die Schiene eines Servo Moduls die Servos an seinen anderen Ports, und ein PD
 mini speist womöglich die Servos von PASS-THROUGH: sie verlieren damit ihren
 Strom. Das Ergebnis bleibt auf der
 Seite, und eine ihrer Zeilen sagt nach den Messwerten, ob das Servo Strom hat
-(`shared/ui/servo_run_power.c`):
+(`shared/ui/servo_run/servo_run_power.c`):
 
 | Zeile | Wann |
 | --- | --- |
@@ -1612,7 +1612,7 @@ Die Liste WINKELQUELLE öffnet sich über der linken Spalte, von der Zeile
 WINKEL der Karte BEREIT auf RUDER, RUDER AUTO, TEST und LIMIT RUN und
 von der Zeile WINKELQUELLE der OPTIONEN von RUDER und RUDER AUTO, nur bei SAFE: ARMED, ein angefordertes ARM,
 ein Lauf oder ein gehaltener Druck verweigern sie, und ein Prüfstand, der
-SAFE verlässt, schließt sie. Der Code ist `shared/ui/servo_angle_pick.c`.
+SAFE verlässt, schließt sie. Der Code ist `shared/ui/servo_run/servo_angle_pick.c`.
 Ihre Einträge, von oben, höchstens 10:
 
 | Eintrag | Was ein Tippen tut |
@@ -1632,7 +1632,7 @@ Ihre Einträge, von oben, höchstens 10:
 Der gültige Eintrag steht in der Akzentfarbe: der AS5600, bei WINKELQUELLE
 IMU der gebundene Sensor, bei WINKELQUELLE NODE das gebundene
 Winkelmodul. Bei WINKELMODUL EIN folgen die Moduleinträge auf `IMU
-SUCHEN` (`shared/ui/servo_angle_node.c`), und die Sensoren der IMU geben
+SUCHEN` (`shared/ui/servo_run/servo_angle_node.c`), und die Sensoren der IMU geben
 ihnen Plätze ab: mit 8 gefundenen Sensoren und 8 Modul sind die 10
 Einträge `AS5600`, 4 Sensoren, `IMU SUCHEN`, 3 Module und `MODUL
 SUCHEN`. Ein gebundener Sensor, den die Kürzung fallen ließe, nimmt
@@ -1712,7 +1712,7 @@ Panel gibt jeden Frame in ein eigenes IMU-Modell des Moduls
 (`shared/bench/imu.c` über `imu_feed_angles()`, der Winkel um X als Rollen,
 um Y als Nicken, Gieren 0.0). Filter, Ruhezeit, Rate und die 300ms
 Veraltungszeit sind so derselbe Code wie für die Winkel der BWT901CL, mit
-den Einstellungen des Moduls (`shared/ui/ang_node.c`,
+den Einstellungen des Moduls (`shared/ui/wireless/ang_node.c`,
 `firmware/panel/main/panel_ang.c`). Ein Lauf liest Modul-Achse mit
 Modul-Vorzeichen dieses Modells, in den AS5600-Zählschritten oben, und
 die Bildschirme zeigen seinen Winkel auf 0,01°.
@@ -1755,7 +1755,7 @@ einen Lauf erreicht. Die Verbindung des
 Moduls ist nicht authentifiziert, wie die der IMU (`SECURITY.md`).
 
 Die READY-Zeilen WINKEL zeigen bei WINKELQUELLE NODE den Zustand des
-Moduls, den ersten, der zutrifft (`shared/ui/servo_angle_node.c`). Rot
+Moduls, den ersten, der zutrifft (`shared/ui/servo_run/servo_angle_node.c`). Rot
 verweigert ARM + START; gelb verweigert nichts. RUDER hat kein ARM +
 START und fährt ohne Winkel, seine Zeile ist deshalb höchstens gelb, ein Dreieck.
 
@@ -2086,7 +2086,7 @@ LIVE, SWEEP und RUDER zeigen Zeilen von BEREIT an der Stelle der
 Ausgangskarte: PORT, VERSORGUNG und ARM, auf LIVE dazu NULLPUNKT und auf
 RUDER WINKEL und NULLPUNKT zwischen PORT und VERSORGUNG
 ([Bildschirme](Screens-de.md#servo)).
-Die Zeilen sind `shared/ui/servo_drive_ready.c`. Ein Tippen auf die Zeile
+Die Zeilen sind `shared/ui/servo_run/servo_drive_ready.c`. Ein Tippen auf die Zeile
 WINKEL von RUDER öffnet bei SAFE die [Liste WINKELQUELLE](#winkelquelle),
 mit Messwert oder ohne. Das 2s-Halten von ARM
 schaltet ein, was das Servo braucht und aus ist, und schaltet dann auf
@@ -2152,7 +2152,7 @@ bewegt: in Grad ab einem Nullpunkt und, mit eingegebener Länge der Fläche,
 in mm an der Hinterkante. Es beantwortet „wie viele mm schlägt dieses Ruder
 aus“ ohne Lineal am Modell. Die Geometrie steht in
 `shared/servo/servo_rudder.c`, die Seite in
-`shared/ui/servo_rudder_panel.c`.
+`shared/ui/servo_run/servo_rudder_panel.c`.
 
 ### Verfahren
 
@@ -2203,7 +2203,7 @@ aus“ ohne Lineal am Modell. Die Geometrie steht in
   Linien das MAX jeder Seite und im Kasten von AUTO die beiden Sollwerte
   in Bernstein. Ein Ausschlag über ±90° wird bei ±90° gezeichnet; die
   Zahlen bleiben, wie sie sind. Ohne Messwert liegt das Ruder gedimmt auf
-  der Neutrallinie. Die Zeichnung steht in `shared/ui/servo_rudder_flap.c`.
+  der Neutrallinie. Die Zeichnung steht in `shared/ui/servo_run/servo_rudder_flap.c`.
 - 1000us und 2000us befehlen diese Pulse als Winkel des eingestellten Typs,
   begrenzt auf WEG und den Pulsbereich des Typs; ZENTRIEREN befiehlt PULS
   MITTE plus TRIMMUNG. Alle drei und der Drehknopf wirken nur, solange der
@@ -2261,9 +2261,9 @@ liegt RESERVE in der Pulslänge: Der Pulsbereich des Servos reicht über
 1000us und 2000us hinaus, so dass ein Sender bei vollem Knüppel plus
 Trimmung, über 2000us, die Fläche noch bewegt. Der Lauf steht in
 `shared/servo/servo_rudder_auto.c`, sein Schritt am Prüfstand in
-`shared/ui/servo_rudder_auto_run.c`, der Bildschirm in
-`shared/ui/servo_rudder_auto_panel.c`, seine Karte BEREIT in
-`shared/ui/servo_rudder_auto_ready.c` und `shared/ui/servo_ready.c`. AUTO vertraut der Winkelquelle: Mit
+`shared/ui/servo_run/servo_rudder_auto_run.c`, der Bildschirm in
+`shared/ui/servo_run/servo_rudder_auto_panel.c`, seine Karte BEREIT in
+`shared/ui/servo_run/servo_rudder_auto_ready.c` und `shared/ui/servo_run/servo_ready.c`. AUTO vertraut der Winkelquelle: Mit
 WINKELQUELLE IMU oder NODE nimmt es die Winkel, die die
 Bluetooth-Verbindung liefert, und diese Verbindung ist nicht
 authentifiziert (`SECURITY.md`, die Bluetooth-IMU und das Winkelmodul).
@@ -2390,7 +2390,7 @@ authentifiziert (`SECURITY.md`, die Bluetooth-IMU und das Winkelmodul).
   Startprüfung, der länger ist, zeigt eine eigene Kurzform, `GIEREN
   GESPERRT` für `IMU-GIEREN DRIFTET: DREHE SIE, ACHSE X ODER Y`, und das
   Alarmband und ein Tippen auf die Zeile nennen den ganzen Text. Die
-  Kurzformen sind eine Tabelle, `k_tags` in `shared/ui/servo_ready_tag.c`, für
+  Kurzformen sind eine Tabelle, `k_tags` in `shared/ui/servo_run/servo_ready_tag.c`, für
   jede Karte BEREIT; `test_servo_ready_tags` und `test_servo_node_tags`
   halten jeden Text, der eine Zeile erreichen kann, nach seiner Kurzform auf
   20 Zellen, auf Englisch und Deutsch. Am Port eines Servo Moduls lässt die
@@ -2500,7 +2500,7 @@ nächsten ARM keinen Puls. Die 1000ms und 500ms sind Konstanten in
 zu wenig für das Bit des Ports und ein 50ms-Fenster danach.
 
 Die Zeilen sind die Prüfungen des Starts, `rauto_blocked()`
-(`shared/ui/servo_rudder_auto_ready.c`), in deren Reihenfolge; jeder Text
+(`shared/ui/servo_run/servo_rudder_auto_ready.c`), in deren Reihenfolge; jeder Text
 gehört zu genau einer Zeile (`test_servo_ready`). Eine Zeile ist rot und das
 Halten grau, solange:
 
@@ -4126,7 +4126,7 @@ Grenzen an einem Modulport:
 
 ## Servoläufe ohne SERVO-Seite
 
-`shared/ui/include/servo_run.h` startet RUDER AUTO, LIMIT RUN, TEST und
+`shared/ui/include/servo_run/servo_run.h` startet RUDER AUTO, LIMIT RUN, TEST und
 CENTER für eine andere Seite des Panels: eine Konfiguration, eine Liste
 dessen, was den Start zurückhält, 2s Halten, der Zustand, STOP und ein
 Ergebnis. Die Läufe, ihr Schutz und ihre Dateien sind die der SERVO-Seiten;

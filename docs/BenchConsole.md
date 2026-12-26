@@ -619,7 +619,7 @@ ESP32-C6](C6.md#bluetooth-le-through-the-esp32-c6)).
 
 A line that starts with the word `print` stays on the panel; the frame
 task runs it. The printer is the one bound in SETUP's `prn_ble`
-(`shared/ui/include/print_ctl.h`).
+(`shared/ui/include/label/print_ctl.h`).
 
 | Line typed | Does |
 | --- | --- |

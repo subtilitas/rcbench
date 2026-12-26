@@ -43,8 +43,11 @@ PIN_DRIVER = "rp2350"
 #: The folders whose files lie in subfolders, each with the C files and
 #: headers that stay in it: `"shared/ui": ()`.  A move adds its folder here
 #: (tools/move_files.py --left), so a branch from before it is told where its
-#: new file goes.  No folder has moved.
-MOVED: dict[str, tuple[str, ...]] = {}
+#: new file goes.
+MOVED: dict[str, tuple[str, ...]] = {
+    "shared/ui": (),
+    "shared/ui/include": (),
+}
 
 # A C file of the module: no path out of the folder, no CMake variable.
 _OWN = re.compile(r"(?:[\w-]+/)*[\w-][\w.-]*\.c")

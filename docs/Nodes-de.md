@@ -50,7 +50,7 @@ enthält den Hinweis des Projekts.
 | Startbildschirm und SETUP des Anzeigemoduls, der I2C-SCAN, in der Host-Suite getestet | `firmware/node/main/node_setup.c`, `firmware/node/main/node_setup_view.c`, `firmware/node/main/node_scan.c` |
 | die Wörter auf den eigenen Bildschirmen der Module, in der Host-Suite getestet | `shared/text/include/node_text.def`, `firmware/node/main/node_text.c` |
 | die eigenen Einstellungen des Moduls (NAME, INA228-ADRESSE, SHUNT) und RCNODE_T_CONFIG, die Regeln in der Host-Suite getestet | `firmware/node/main/node_store.c`, `firmware/node/main/node_set.c` |
-| die Seite des Panels für die eigenen Einstellungen des Moduls, in der Host-Suite getestet | `shared/ui/node_cfg_link.c` |
+| die Seite des Panels für die eigenen Einstellungen des Moduls, in der Host-Suite getestet | `shared/ui/wireless/node_cfg_link.c` |
 | Display und Touch des Anzeigemoduls | `firmware/nodecore/lcd/nc_lcd.c` und `ili9341.c` (über `firmware/node/main/node_lcd.c`), `firmware/nodecore/touch/nc_touch.c`, `firmware/node/main/node_disp.c` |
 | die Werte auf seinen Bildschirmen | `firmware/node/main/node_vals.c` |
 | der Code, den die Module und das Dial teilen: Boards, Display, Touch, Zelle und Latch, Speicher, BLE-Basis, Rollenregeln | [Der Node-Kern](Nodes-core-de.md): `firmware/nodecore`, `shared/ncore` |
@@ -59,9 +59,9 @@ enthält den Hinweis des Projekts.
 | die Servo-Rolle: die UART-Verbindung zum Core2350B, die Pumpe, `srv` auf der Konsole, die Frames zum Panel | `firmware/node/main/node_srv_link.c`, `firmware/node/main/node_srv_stream.c`, `firmware/node/main/node_srv.c` |
 | die Sicherheitsentscheidungen und die Abfrage des Servo Moduls, unter der Host-Testsuite | `firmware/node/main/node_srv_policy.c`, `firmware/node/main/node_srv_poll.c` |
 | die Heartbeat- und RUN-Pins des Servo Moduls | `firmware/node/main/node_srv_hb.c` |
-| die Central des Panels für das Leistungsmodul: Suche, Bindung, Prüfung von INFO, der RUN-Marker, der SHUNT-Write, in der Host-Suite getestet | `shared/ui/pnode_ctl.c` |
-| Messwerte, Summen, Spitzen und Aussetzerregel des Panels, in der Host-Suite getestet | `shared/ui/pnode_meter.c` |
-| der Eintrag LEISTUNGSMODUL unter SETUP > WIRELESS | `shared/ui/wireless_pnode.c` |
+| die Central des Panels für das Leistungsmodul: Suche, Bindung, Prüfung von INFO, der RUN-Marker, der SHUNT-Write, in der Host-Suite getestet | `shared/ui/wireless/pnode_ctl.c` |
+| Messwerte, Summen, Spitzen und Aussetzerregel des Panels, in der Host-Suite getestet | `shared/ui/wireless/pnode_meter.c` |
+| der Eintrag LEISTUNGSMODUL unter SETUP > WIRELESS | `shared/ui/wireless/wireless_pnode.c` |
 | der Client der `blec`-Task des Panels und die Anbindung an die Control-Task | `firmware/panel/main/panel_pnode.c` |
 
 ## Die Teile des Leistungsmoduls

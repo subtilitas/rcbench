@@ -7,7 +7,7 @@ stoppt den Prüfstand und setzt STOP. Halte STOP 2s, um das Lösen
 einzuleiten. [Sicherheit](Safety-de.md) beschreibt die weiteren
 Stoppmechanismen, die Heartbeat-Leitung und die eigene Sperre des IOmcu. Der Code ist
 `shared/safety/stop_latch.c`, `arming_held()` in `shared/safety/arming.c`
-und `shared/ui/stop_hold.c`, auf dem Host getestet in `test_stop_latch` und
+und `shared/ui/frame/stop_hold.c`, auf dem Host getestet in `test_stop_latch` und
 `test_stop_hold`.
 
 - **Berührung.** Ein Druck auf STOP auf einer beliebigen Seite schaltet den

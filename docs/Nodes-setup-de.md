@@ -25,7 +25,7 @@ stehen in [Die Sensormodule](Nodes-de.md).
 | die eigenen Einstellungen des Moduls und ihre Regeln, in der Host-Suite | `firmware/node/main/node_store.c` |
 | die Einstellungen im NVS (nichtflüchtiger Speicher), die Schreibzugriffe, CONFIG auf STREAM | `firmware/node/main/node_set.c` |
 | der Anzeige-Task: Bildschirme, Touch, die Buszugriffe des Scans | `firmware/node/main/node_disp.c`, `firmware/node/main/node_pwr.c` |
-| die Seite des Panels: CONFIG, NAME und INA228-ADRESSE, in der Host-Suite | `shared/ui/node_cfg_link.c` |
+| die Seite des Panels: CONFIG, NAME und INA228-ADRESSE, in der Host-Suite | `shared/ui/wireless/node_cfg_link.c` |
 | die Abgleichregel des Shunts, in der Host-Suite | `protocols/rcnode/rcnode_cfg.c` (`rcnode_shunt_sync()`) |
 
 ## Der Startbildschirm

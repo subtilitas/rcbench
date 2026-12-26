@@ -1,5 +1,5 @@
 /*
- * The overlay of the programmer with no card (shared/ui/kst_panel.c): a write,
+ * The overlay of the programmer with no card (shared/ui/prog_servo/kst_panel.c): a write,
  * a restore and a release whose card is missing, put in late or pulled, and
  * the record of an interrupted write read from the card.  The bench is
  * kst_panel_rig.h.

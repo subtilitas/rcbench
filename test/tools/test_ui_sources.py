@@ -23,7 +23,7 @@ def test_a_new_file_in_a_subfolder_is_compiled(monkeypatch):
     monkeypatch.setattr(
         module_sources, "sources",
         lambda module: [f"{module}/a.c", f"{module}/plane/new.c",
-                        "shared/ui/rio_prog.c"])
+                        "shared/ui/node_link/rio_prog.c"])
     assert ui_sources._module("shared/ui") == ["shared/ui/a.c",
                                                "shared/ui/plane/new.c"]
 

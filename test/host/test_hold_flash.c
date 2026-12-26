@@ -3,7 +3,7 @@
  * screen, flashes as it fires.
  *
  * The flash starts in ui_hold_tick() on the frame the hold completes, and
- * ui_hold_button() draws it (shared/ui/ui_widgets.c), so a button flashes
+ * ui_hold_button() draws it (shared/ui/controls/ui_widgets.c), so a button flashes
  * whatever its screen does with the firing: a label that changes, a
  * warning that closes on it, an answer that comes later or never.  Each
  * case presses the real button, runs the frames at 60Hz, draws each one,

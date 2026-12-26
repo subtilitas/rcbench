@@ -1,6 +1,6 @@
 /*
  * The programming ports between the panel's control task and its UI task
- * (shared/ui/port_mail.c).
+ * (shared/ui/node_link/port_mail.c).
  *
  * Under test: nothing known before the first read; the page as the view
  * draws it; a torn pair of view words keeps the last view; an ask handed

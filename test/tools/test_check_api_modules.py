@@ -276,6 +276,29 @@ def test_a_header_two_modules_own_fails_for_a_third(tmp_path, capsys):
         in capsys.readouterr().out
 
 
+def test_the_public_headers_of_a_folder_are_its_own(tmp_path):
+    """shared/ui with every file in a folder is the sum of its folders."""
+    sources = {
+        **SOURCES,
+        "shared/ui/logs/logs.c": '#include "logs.h"\n#include "sbus.h"\n',
+        "shared/ui/include/logs/logs.h": "int l;\n",
+        "shared/ui/home/home.c": '#include "logs.h"\n',
+        "firmware/panel/main/panel.c": '#include "logs.h"\n'}
+    dirs = [*MODULES, "shared/ui", "shared/ui/home", "shared/ui/logs"]
+    root = make_repo(tmp_path, sources, dirs)
+    assert cam.main(["--root", str(root), "--check"]) == 0
+    files = cam.sources(root)
+    assert files["shared/ui"] == []
+    assert files["shared/ui/logs"] == ["shared/ui/logs/logs.c",
+                                       "shared/ui/include/logs/logs.h"]
+    text = module_text(root)
+    logs = block_of(text, "shared/ui/logs")
+    assert "Used by: \\ref firmware/panel, \\ref shared/ui/home.\n" in logs
+    parent = block_of(text, "shared/ui")
+    assert "Uses: \\ref protocols/sbus.\n" in parent
+    assert "Used by: \\ref firmware/panel.\n" in parent
+
+
 def test_a_private_header_of_the_own_module_is_the_one_meant(tmp_path):
     """Two folders of shared/ui, and shared/servo with the same name."""
     sources = {
