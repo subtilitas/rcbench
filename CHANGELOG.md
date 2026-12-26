@@ -6,6 +6,8 @@ history is in git.
 
 ## Unreleased
 
+- IOMCU: the holds for INSTALL LOGIC ANALYSER and BACK TO NORMAL IMAGE are grey while an ARM is on its way,
+  with the reason under INSTALL. The update refused them after the hold.
 - MOTOR & ESC names the figure beside the poll rate as what it is, `CAN ERROR LEVEL 12`: the IOmcu's CAN
   receive and transmit error counters added together, which fall again with good frames. It read `ERR 12`,
   like a count ([The plot covers one run](docs/Screens.md#the-plot-covers-one-run)).

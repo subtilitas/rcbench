@@ -2639,6 +2639,9 @@ UI_TEXT(IOM_WHY_NOT_CARRIED, 102,
 UI_TEXT(IOM_WHY_ARMED, 102,
     "The bench is ARMED. Switch to SAFE first.",
     "Der Prüfstand ist ARMED. Erst auf SAFE schalten.")
+UI_TEXT(IOM_WHY_ARMING, 102,
+    "An ARM is on its way. DISARM first, then hold again.",
+    "Ein ARM ist unterwegs. Erst DISARM, dann wieder halten.")
 UI_TEXT(IOM_INSTALL, 0,
     "HOLD 2s: INSTALL LOGIC ANALYSER",
     "2s HALTEN: LOGIC ANALYSER INSTALLIEREN")

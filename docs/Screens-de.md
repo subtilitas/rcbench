@@ -9601,7 +9601,8 @@ Spalte, 408px breit ab x 600, enthält die Bedienelemente.
 Mit dem normalen Image enthält die rechte Spalte ein Bedienelement,
 `2s HALTEN: LOGIC ANALYSER INSTALLIEREN`. Darunter nennt eine Ablehnung
 ihren Grund in 2 Zeilen der Schrift 10 x 20px: ein laufendes Update, der
-Prüfstand ARMED oder kein Logic-Analyser-Image für das Board. Der Hold
+Prüfstand ARMED, ein ARM unterwegs (`Ein ARM ist unterwegs. Erst DISARM, dann wieder halten.`)
+oder kein Logic-Analyser-Image für das Board. Der Hold
 startet das IOmcu-Update mit dem Logic-Analyser-Image des Boards, das der
 IOmcu meldet. Ein IOmcu mit dem Logic-Analyser-Image wird gegen dieses
 Image geprüft: Es erscheint kein Update-Angebot zum normalen Image.

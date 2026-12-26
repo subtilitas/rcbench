@@ -8854,7 +8854,8 @@ state, count, trigger and end and the save's line. The right column,
 
 On the normal image the right column holds one control,
 `HOLD 2s: INSTALL LOGIC ANALYSER`. Under it, a refusal names its reason
-in 2 rows of the 10 x 20px face: an update that runs, the bench ARMED, or
+in 2 rows of the 10 x 20px face: an update that runs, the bench ARMED, an
+ARM on its way (`An ARM is on its way. DISARM first, then hold again.`), or
 no logic analyser image carried for the board. The hold starts the IOmcu
 update with the logic analyser image of the board the IOmcu reports. An
 IOmcu that runs the logic analyser image is checked against that image:

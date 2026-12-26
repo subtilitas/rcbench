@@ -12,8 +12,8 @@
  * RBMOD CARRIER with the answer to the question of board_ask.h and ASK
  * AGAIN, for an IOmcu the question is put about, and
  * HOLD 2s: INSTALL LOGIC ANALYSER, which takes a press while the link is
- * up, the bench is SAFE, no IOmcu update runs and the panel carries the LA
- * image of the board.  Under the LA image:
+ * up, the bench is SAFE, no ARM is on its way, no IOmcu update runs and the
+ * panel carries the LA image of the board.  Under the LA image:
  *
  * - PIN, the board's LA pins in GPIO order, stepped with "-" and "+";
  * - MODE, EDGE or RAW 1MHz, two tabs;
@@ -75,6 +75,7 @@ typedef struct {
     bool     la_carried;     /**< the panel carries the board's LA image */
     bool     normal_carried; /**< and its normal image                  */
     bool     switching;      /**< an IOmcu update runs                  */
+    bool     arming;         /**< an ARM is on its way: no update starts */
     uint8_t  carrier;        /**< RBMOD CARRIER, a board_ask_row_t      */
     bool     carrier_ready;  /**< ASK AGAIN takes a press               */
     uint8_t  state;          /**< LA_CTL STATE, a link_la_state_t       */
