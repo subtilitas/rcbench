@@ -1049,12 +1049,10 @@ static __attribute__((noinline)) cmd_verdict_t cmd_first(const panel_cmd_t *pc,
  * has since been stopped, disarmed or left, or asked again, finds a stamp
  * that is not its waiting one and changes nothing.
  *
- * @param pc      The command.
- * @param link_up Whether the link to the IOmcu answers.
+ * @param pc The command.
  * @return true to carry it out.
  */
-static __attribute__((noinline)) bool cmd_counts(const panel_cmd_t *pc,
-                                                 bool link_up)
+static __attribute__((noinline)) bool cmd_counts(const panel_cmd_t *pc)
 {
     cmd_facts_t f;
     cmd_verdict_t v = cmd_first(pc, &f);
@@ -1082,7 +1080,7 @@ static __attribute__((noinline)) bool cmd_counts(const panel_cmd_t *pc,
     }
     if (v == CMD_MOVED && !cmd_kind_arms(f.kind)) {
         /* The sweep it would have ended is not said again. */
-        servo_link_hold_sweep(link_up);
+        servo_link_hold_sweep();
         atomic_store(&s_drive_moved, true);
     }
     if (v != CMD_GO && cmd_kind_arms(f.kind)) {
@@ -1136,7 +1134,7 @@ void drain_commands(bool link_up, bench_state_t *bench)
          * Only what drives.  A disarm, a release or a binding asked for
          * before the stop still means what it meant.
          */
-        if (!cmd_counts(&pc, link_up)) {
+        if (!cmd_counts(&pc)) {
             continue;
         }
         if (pc.kind == PANEL_CMD_CLEAR) {

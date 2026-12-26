@@ -977,6 +977,7 @@ foreach(suite
     servo_limrun_seq
     servo_link
     servo_link_bank
+    servo_link_moved
     servo_link_restart
     servo_link_sbus
     servo_list_guards

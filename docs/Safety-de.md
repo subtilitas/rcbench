@@ -1083,7 +1083,7 @@ besteht, auch an das Modul; Anhalten und Loslassen gehen dann an das Modul,
 und auch an den Prüfstand, wenn das Ziel einer seiner Ausgänge ist. Eine
 Position, CENTER oder ein Sweep für einen anderen Ausgang als den Port in
 ARMED bewegt nichts und hält den laufenden Sweep an: `ABGELEHNT: EIN ANDERER
-PORT DES SERVO MODULS IST ARMED. DISARM, DANN DIESEN ARMEN`. Abbrechen und VERLASSEN von KST und HITEC gehen an
+PORT DES SERVO MODULS IST ARMED. DISARM, DANN HALTE ARM`. Abbrechen und VERLASSEN von KST und HITEC gehen an
 das Board, das die Sitzung hält. Eine Einstellungssicherung wird nicht
 geladen, solange ein Lauf an einem Port des Servo Moduls ARMED ist, wie bei
 einem Prüfstand in ARMED. Das Ziel bleibt, wie es ist, solange eine KST- oder

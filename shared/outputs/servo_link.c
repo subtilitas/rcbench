@@ -1542,12 +1542,11 @@ void servo_link_apply(const servo_cmd_t sv, bool link_up, uint32_t stops)
     }
 }
 
-void servo_link_hold_sweep(bool link_up)
+void servo_link_hold_sweep(void)
 {
     if (s_link.held.kind == SERVO_CMD_SWEEP) {
-        servo_cmd_t hold = s_link.held;
-        hold.kind = SERVO_CMD_HOLD;
-        servo_link_apply(hold, link_up, 0u);
+        s_link.held.kind = SERVO_CMD_HOLD;
+        s_link.next_ms = sl_now_ms();
     }
 }
 

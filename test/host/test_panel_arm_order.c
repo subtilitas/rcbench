@@ -63,12 +63,8 @@ void __wrap_servo_link_apply(servo_cmd_t c, bool link_up, uint32_t asked)
     (void)asked;
     ++g_applied[c.kind];
 }
-void __wrap_servo_link_hold_sweep(bool link_up);
-void __wrap_servo_link_hold_sweep(bool link_up)
-{
-    (void)link_up;
-    ++g_held;
-}
+void __wrap_servo_link_hold_sweep(void);
+void __wrap_servo_link_hold_sweep(void) { ++g_held; }
 /* NOLINTEND(bugprone-reserved-identifier,misc-use-internal-linkage) */
 
 static bench_state_t g_bench;
