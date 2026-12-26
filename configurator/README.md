@@ -437,7 +437,8 @@ are 2 boards.
 
 The footer holds the state of the project, a link to the panel help, a link
 to the web flasher at `flash/` beside the page
-([flasher/README.md](../flasher/README.md)) and the trademark notice.
+([flasher/README.md](../flasher/README.md)), a link to the models from users
+at `contributions/` beside the page and the trademark notice.
 
 ## Motor simulator
 

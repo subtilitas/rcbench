@@ -30,6 +30,7 @@ something does not work: [Problems and solutions](Problems.md).
 | Wire the two boards and verify the bus | [Bringing up the link](Bringup.md) |
 | Build, flash and bind a wireless node | [The sensor nodes](Nodes.md) |
 | Build the balance node without an index sensor | [The ADXL345 balance node](Nodes-adxl345.md) |
+| Print a case or a part that a user designed | [Models from users](https://subtilitas.github.io/rcbench/contributions/) (web page: pictures, changes, STEP and STL files) |
 | Design the inlay of a transport box | [The inlay creator](Inlay.md) |
 | Find the cause of what the panel shows or of what you see on the bench | [Problems and solutions](Problems.md) |
 

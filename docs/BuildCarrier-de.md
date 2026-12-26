@@ -194,6 +194,9 @@ Sieh dir vor dem Einschrauben in das Gehäuse das Loch zwischen J1 und J2 an,
 die Leiterbahn VCC_PROGPORT 2,0mm neben seiner Mitte. Miss bei eingesetzter
 Schraube von der Schraube zu den +-Pins von J1 und zu GND: Beide müssen offen
 sein. Eine isolierende Scheibe hält den Gewindeeinsatz von der Leiterbahn fern.
+Das [von dschmibee bearbeitete Gehäuse](https://subtilitas.github.io/rcbench/contributions/de/#rcbench-case-dschmibee)
+hat statt der Gewindeeinsätze Löcher von 2,5mm: Dort schneidet eine M3-Schraube
+ihr Gewinde.
 
 ## Das erste Image
 

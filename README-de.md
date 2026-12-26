@@ -51,7 +51,7 @@ Seitenleiste auf. Bearbeite die Dateien im Repository, nicht das Wiki.
 | Die Trägerplatine für den IOmcu verwenden | [Der rbmod-Carrier](docs/Carrier-de.md) |
 | Die beiden Platinen verbinden und den Bus prüfen | [Den Link in Betrieb nehmen](docs/Bringup-de.md) |
 | Den Prüfstand beim ersten Einschalten nachmessen | [Erster Lauf auf der Hardware](docs/FirstRun-de.md) |
-| Das Gehäuse drucken | [Mechanische Modelle](hardware/mechanical/README.md) (englisch) |
+| Das Gehäuse drucken | [Mechanische Modelle](hardware/mechanical/README.md) (englisch) oder eine Variante aus den [Modellen von Nutzern](https://subtilitas.github.io/rcbench/contributions/de/) |
 | Ein Funkmodul bauen | [Module](#module), [Die Sensormodule](docs/Nodes-de.md) |
 | Die Einlage einer Transportbox entwerfen | [Inlay-Creator](https://subtilitas.github.io/rcbench/inlay/): Webseite mit einem Plan zum Anordnen der Elemente, Prüfungen auf außerhalb, Überlappung und dünne Stege und STEP- und STL-Export; der Entwurf steht im Link |
 

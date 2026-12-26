@@ -7,7 +7,7 @@ import { benchParts, optionsOf, testObjectsOf } from '../src/names.ts';
 import { describe, sweep } from './geometry.ts';
 import { chooser, deselectText, groupId, reasonText, removalWarning, removeControl, statusText } from '../src/view/chooser.ts';
 import type { Pending, View } from '../src/view/chooser.ts';
-import { FLASH_URL, HELP_URL, NOTICE_URL, result, resultError } from '../src/view/result.ts';
+import { FLASH_URL, HELP_URL, MODELS_URL, NOTICE_URL, result, resultError } from '../src/view/result.ts';
 
 function view(part: Partial<Selection>, lang: Lang = 'en'): View {
   const selection: Selection = { functions: [], owned: [], options: { ...DEFAULT_OPTIONS }, ...part };
@@ -651,6 +651,18 @@ test('the footer links to the web flasher on the same site, after the panel help
       assert.equal(count(foot, 'id="flashlink"'), 1);
       assert.ok(foot.includes(`<p><a id="flashlink" href="flash/">${name[lang]}</a></p>`), foot);
       assert.ok(foot.indexOf('id="helplink"') < foot.indexOf('id="flashlink"'));
+    }
+  }
+});
+
+test('the footer links to the models from users in its language, on the same site', () => {
+  assert.deepEqual(MODELS_URL, { en: 'contributions/index.html', de: 'contributions/de/index.html' });
+  const name = { en: 'Models from users: cases and parts to print', de: 'Modelle von Nutzern: Gehäuse und Teile zum Drucken' };
+  for (const lang of LANGS) {
+    for (const html of [result(view({ functions: ['servo'] }, lang), URL, []), resultError(lang, CATALOGUE, URL)]) {
+      const foot = html.slice(html.indexOf('<footer>'));
+      assert.equal(count(foot, 'id="modelslink"'), 1);
+      assert.ok(foot.includes(`<p><a id="modelslink" href="${MODELS_URL[lang]}">${name[lang]}</a></p>`), foot);
     }
   }
 });

@@ -6,8 +6,9 @@ the video. Units are mm. STL files are for printing; each comes with the
 STEP file of the same name.
 
 The models are written by generators that are maintained outside this
-repository. The files here are the released output: edit them only
-through a new release of the generators.
+repository, except those [from users](#models-from-users-modelsusers). The
+files here are the released output: edit them only through a new release of
+the generators.
 
 ![Mechanical models](renders/all.png)
 
@@ -298,6 +299,18 @@ a smooth finish):
 
 The models of the discontinued Waveshare ESP32-C6-Touch-LCD-1.47 and its parts
 are in [discontinued/](discontinued/README.md).
+
+## Models from users (`models/users/`)
+
+The page [Models from users](https://subtilitas.github.io/rcbench/contributions/) shows them with
+their pictures, changes and downloads. `contributions/models.json` lists
+them; `tools/contributions_site.py` builds the page.
+
+| Files | Content | Box, mm |
+| --- | --- | --- |
+| `rcbench_case_dschmibee.step`, `rcbench_case_dschmibee.stl` | bench enclosure body, adapted by dschmibee from [`rcbench_case`](models/casing/rcbench_case.step) by Julian Wingert, [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/), printed and in use by dschmibee. One valid solid of 122.48cm3 in the original's frame. Changes: a hole of 8.5mm for the stop button in the left wall instead of 16.2mm with a collar in the top wall; the PD mini's 4 posts turned by 90 degrees; a recess for a right-angle USB-C plug in the top wall; the display's opening 99.8mm instead of 99.2mm high, its seat 0.2mm deeper, the front edge 0.5mm further out, its screw posts 0.5mm lower; the recess for the display board's switch open to the front edge; the holes at the carrier and the XT60 socket 2.5mm instead of 4.0mm, for M3 screws that cut their thread. The STL is binary, 99598 triangles, 5.0MB (linear deflection 0.02mm, angular 0.2rad) | 171.3 x 106.2 x 37.3 |
+
+![The bench enclosure adapted by dschmibee](renders/users/rcbench_case_dschmibee.png)
 
 ## Licence
 
