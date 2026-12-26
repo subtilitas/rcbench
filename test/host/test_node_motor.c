@@ -313,7 +313,7 @@ TEST_CASE(arm_is_refused_in_order_and_taken_at_the_limits)
     }
     CHECK_EQ(nmot_why_text(NMOT_OK), TX_COUNT);
     CHECK_STR_EQ(ui_tr(nmot_why_text(NMOT_TWO_BOARDS)),
-                 "NO ARM: MOTOR OUTPUTS MUST BE ON ONE BOARD");
+                 "NO ARM: MOTOR PINS ON THE BENCH AND THE SERVO NODE. LEAVE ONE BOARD'S ON OUTPUTS");
     CHECK_STR_EQ(ui_tr(nmot_why_text(NMOT_UNBONDED)),
                  "NO ARM: THE LINK TO THE SERVO NODE IS NOT BONDED: PAIR THE "
                  "SERVO NODE FIRST");
@@ -351,8 +351,8 @@ TEST_CASE(the_bond_s_end_in_an_armed_run_is_one_error)
     CHECK(nmot_bond_step(&b, true, false));
     CHECK_EQ(b.errors, 2u);
     CHECK_STR_EQ(ui_tr(TX_NMOT_ERR_BOND),
-                 "THE SERVO NODE'S BOND ENDED IN THE MOTOR RUN: SWITCHED TO "
-                 "SAFE, ALL OUTPUTS OFF");
+                 "THE SERVO NODE'S BOND ENDED IN THE RUN: SAFE, ALL "
+                 "OUTPUTS OFF. PAIR IT AGAIN");
 }
 
 TEST_CASE(a_run_on_the_node_arms_the_node_for_its_throttle_then_the_bench)

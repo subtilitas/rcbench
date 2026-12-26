@@ -246,27 +246,27 @@ TEST_CASE(read_all_is_refused_with_its_reason)
     hold_part(SRVN_P_B_READ, 0);
     CHECK(!reading());
     tap_part(SRVN_P_B_READ, 0);
-    CHECK(alert_has("A PROGRAMMER HOLDS A PORT OR IS NOT IDLE"));
+    CHECK(alert_has("PROGRAMMER HOLDS A PORT. LEAVE IT FIRST"));
     models(0u);
     /* No current snapshot. */
     srvn_bus_set_snap(NULL, g.now);
     ui_router_set_alert(NULL);
     tap_part(SRVN_P_B_READ, 0);
-    CHECK(alert_has("IOMCU IS NOT READ YET"));
+    CHECK(alert_has("IOMCU IS STILL BEING READ"));
     snap();
     /* No rail state from the node. */
     g.v.pw_fresh = false;
     tab_view();
     ui_router_set_alert(NULL);
     tap_part(SRVN_P_B_READ, 0);
-    CHECK(alert_has("NO RAIL STATE"));
+    CHECK(alert_has("RAIL IS STILL BEING READ"));
     g.v.pw_fresh = true;
     /* The node not SAFE. */
     g.v.f.arm = RCNODE_SRV_ARMED;
     tab_view();
     ui_router_set_alert(NULL);
     tap_part(SRVN_P_B_READ, 0);
-    CHECK(alert_has("THE SERVO NODE IS NOT SAFE"));
+    CHECK(alert_has("THE SERVO NODE IS ARMED. DISARM FIRST"));
     g.v.f.arm = RCNODE_SRV_SAFE;
     /* Board 3. */
     g.v.f.board = 3u;
@@ -280,7 +280,7 @@ TEST_CASE(read_all_is_refused_with_its_reason)
     tab_view();
     ui_router_set_alert(NULL);
     tap_part(SRVN_P_B_READ, 0);
-    CHECK(alert_has("STOP LATCHED"));
+    CHECK(alert_has("STOP IS LATCHED. HOLD STOP 2s"));
     g.v.stopped = false;
     /* No node. */
     g.v.fresh = false;
@@ -385,10 +385,10 @@ TEST_CASE(the_foot_row_opens_a_programmer_on_the_selected_port)
     /* ESC WIRE and YGE: the node does not offer the port here. */
     ui_router_set_alert(NULL);
     tap_part(SRVN_P_B_PROG, 2);
-    CHECK(alert_has("ESC WIRE DOES NOT OFFER THIS PORT"));
+    CHECK(alert_has("ESC WIRE CANNOT USE THIS PORT"));
     ui_router_set_alert(NULL);
     tap_part(SRVN_P_B_PROG, 3);
-    CHECK(alert_has("YGE DOES NOT OFFER THIS PORT"));
+    CHECK(alert_has("YGE CANNOT USE THIS PORT"));
     CHECK_EQ(ui_router_current(), SCREEN_SERVO_NODE);
     /* A node not on board 4 is no target. */
     g.v.f.board = 3u;
@@ -447,7 +447,7 @@ TEST_CASE(read_all_connects_the_kst_model_and_a_stop_aborts_it)
     prog_node_set(RIO_PROG_NODE_ARMED, false);
     frames(100u);
     CHECK_EQ(sn_bus_run()->res[0], SNB_RES_REFUSED);
-    CHECK(strstr(sn_bus_run()->why, "NOT SAFE") != NULL);
+    CHECK(strstr(sn_bus_run()->why, "ARMED") != NULL);
     ui_router_render(&cv, 0);
     prog_node_set(0u, false);
 }
@@ -491,7 +491,7 @@ TEST_CASE(every_cut_says_its_end_in_the_band)
     ui_router_set_alert(NULL);
     tab_view();
     CHECK_EQ(sn_bus_run()->end, SNB_END_SECOND);
-    CHECK(alert_has("A SECOND NODE PORT WENT ON"));
+    CHECK(alert_has("A SECOND PORT WENT ON"));
     /* A port held on past 1000ms after its OFF at the start. */
     open_tab();
     g.v.f.port_on = 0x0002u;
@@ -507,7 +507,7 @@ TEST_CASE(every_cut_says_its_end_in_the_band)
         tab_view();
     }
     CHECK_EQ(sn_bus_run()->end, SNB_END_OFF_LATE);
-    CHECK(alert_has("NOT OFF IN 1000ms"));
+    CHECK(alert_has("DID NOT GO OFF IN 1000ms"));
     /* A step without end in 30s. */
     open_tab();
     hold_part(SRVN_P_B_READ, 0);
@@ -518,7 +518,7 @@ TEST_CASE(every_cut_says_its_end_in_the_band)
     g.now += SNB_STEP_MS;
     tab_view();
     CHECK_EQ(sn_bus_run()->end, SNB_END_STEP_LATE);
-    CHECK(alert_has("NO END IN 30s"));
+    CHECK(alert_has("DID NOT FINISH IN 30s"));
 }
 
 /* READ ALL asks each port whether a servo is there: a port without one is
@@ -636,7 +636,7 @@ TEST_CASE(test_start_is_refused_while_read_all_runs_and_taken_after_it)
     tap_part(SRVN_P_TAB, SRVN_TAB_BUS);
     ui_router_set_alert(NULL);
     tap_part(SRVN_P_B_READ, 0);
-    CHECK(alert_has("A TEST RUN GOES ON"));
+    CHECK(alert_has("A TEST RUN IS UNDER WAY"));
 }
 
 TEST_CASE(an_off_of_the_rail_or_a_port_on_any_tab_ends_read_all)

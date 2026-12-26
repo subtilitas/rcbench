@@ -409,7 +409,7 @@ TEST_CASE(a_port_the_iomcu_cannot_drive_is_refused_once_settled)
     port_view_set_ask_state(port_view_ask_seq(), PROG_LINK_ASK_REFUSED);
     prog_choice_tick(g_ms);
     CHECK(prog_choice_no_drive(1u, b, sizeof(b)));
-    CHECK_STR_EQ(b, "PROG PORT 1: THE IOMCU REFUSES SERVO PWM ON IT");
+    CHECK_STR_EQ(b, "PROG PORT 1 TAKES NO SERVO PWM: CHOOSE ANOTHER PORT");
     CHECK(!prog_choice_no_drive(2u, b, sizeof(b)));
     CHECK_STR_EQ(b, "");
     view(pwm1);

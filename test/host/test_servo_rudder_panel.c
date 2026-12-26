@@ -460,10 +460,10 @@ TEST_CASE(length_takes_0_or_10_to_500mm_and_refuses_the_gap)
 TEST_CASE(the_state_line_names_no_source_stale_and_connected)
 {
     static const char *const want[2][5] = {
-        { "ANGLE: AS5600 OFF IN SETUP", "ANGLE: AS5600 NO READING",
-          "ANGLE: AS5600 SEES NO MAGNET", "ANGLE: AS5600", "ANGLE: NO LINK" },
-        { "WINKEL: AS5600 AUS IN SETUP", "WINKEL: AS5600 KEIN MESSWERT",
-          "WINKEL: AS5600 SIEHT KEINEN MAGNETEN", "WINKEL: AS5600",
+        { "ANGLE: AS5600 OFF IN SETUP", "AS5600 SILENT: CHECK WIRE OR LINK",
+          "AS5600 SEES NO MAGNET: CHECK IT", "ANGLE: AS5600", "ANGLE: NO LINK" },
+        { "WINKEL: AS5600 AUS IN SETUP", "AS5600 SCHWEIGT: PRÜFE KABEL, FUNK",
+          "AS5600 OHNE MAGNET: PRÜFE IHN", "WINKEL: AS5600",
           "WINKEL: KEINE VERBINDUNG" },
     };
     char line[64];
@@ -497,7 +497,7 @@ TEST_CASE(the_state_line_names_no_source_stale_and_connected)
     to_rudder();
     CHECK_STR_EQ(rudder_line(1, line, sizeof(line)), "PULSE 1500us");
     CHECK_STR_EQ(rudder_line(2, line, sizeof(line)),
-                 "NO ZERO: FROM THE SENSOR'S CENTER");
+                 "NO ZERO SET: HOLD SET ZERO AT CENTER");
     CHECK_STR_EQ(rudder_line(3, line, sizeof(line)), "ARM FIRST");
     CHECK_STR_EQ(rudder_line(4, line, sizeof(line)), "");
     CHECK_STR_EQ(rudder_line(-1, line, sizeof(line)), "");
@@ -524,7 +524,7 @@ TEST_CASE(the_imu_as_the_source_is_named_and_read)
     CHECK(!settings_get_bool(SET_ENC_EN));
     CHECK_EQ(rudder_source(), RUD_SRC_STALE);
     CHECK_STR_EQ(rudder_line(0, line, sizeof(line)),
-                 "ANGLE: IMU Y- NO READING");
+                 "IMU Y- SILENT: CHECK WIRE OR LINK");
     reading(0);
     CHECK_EQ(rudder_source(), RUD_SRC_LIVE);
     CHECK_STR_EQ(rudder_line(0, line, sizeof(line)), "ANGLE: IMU Y-");
@@ -642,7 +642,7 @@ static void dropped(void)
     CHECK(!g->have[0]);
     CHECK(!g->have[1]);
     CHECK_STR_EQ(rudder_line(2, line, sizeof(line)),
-                 "NO ZERO: FROM THE SENSOR'S CENTER");
+                 "NO ZERO SET: HOLD SET ZERO AT CENTER");
 }
 
 /* A zero and a MAX taken on the AS5600 are dropped when ANGLE SOURCE turns

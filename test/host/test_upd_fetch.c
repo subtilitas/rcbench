@@ -143,13 +143,13 @@ TEST_CASE(an_unsigned_image_warns_with_its_reason_and_a_signed_one_does_not)
     f.nosig = true;
     upd_fetch_line(&f, out, sizeof(out));
     CHECK_STR_EQ(out, DIAL ": not signed by the rcbench release key. "
-                      "The image comes with no signature.");
+                      "No signature: take the release's file.");
     CHECK(upd_fetch_warn(&f));
     /* A .sig that does not verify, or is out of form. */
     f.sigbad = true;
     upd_fetch_line(&f, out, sizeof(out));
     CHECK_STR_EQ(out, DIAL ": not signed by the rcbench release key. "
-                      "The signature does not match.");
+                      "Bad signature: take the release's file.");
     /* nosig belongs to the image in memory: a hold that downloads or
      * reads the card again shows its own line. */
     f.src = DEVIMG_SRC_NET;
@@ -163,29 +163,29 @@ TEST_CASE(an_unsigned_image_warns_with_its_reason_and_a_signed_one_does_not)
     CHECK_STR_EQ(out, " is not signed by the rcbench release key.");
     /* Refused while the build enforces it (V07). */
     upd_fetch_check_text(DEVIMG_E_SIG, NULL, NULL, out, sizeof(out));
-    CHECK_STR_EQ(out, "The file is not signed by the rcbench release key.");
+    CHECK_STR_EQ(out, "The file is not signed by the rcbench release key. Load the release's file.");
 }
 
 TEST_CASE(each_failure_line_carries_its_kind_and_code)
 {
     ui_text_set_language(UI_LANG_EN);
     char out[160];
-    upd_fetch_fail_line(UPD_FETCH_FAIL_NET, "D10", "No connection to GitHub.",
+    upd_fetch_fail_line(UPD_FETCH_FAIL_NET, "D10", "No connection to GitHub. Check the internet connection, try again.",
                         out, sizeof(out));
-    CHECK_STR_EQ(out, "Download failed (D10): No connection to GitHub.");
+    CHECK_STR_EQ(out, "Download failed (D10): No connection to GitHub. Check the internet connection, try again.");
     upd_fetch_fail_line(UPD_FETCH_FAIL_NET, "D14",
-                        "The SHA-256 checksum does not match SHA256SUMS.",
+                        "The download is damaged (SHA-256). Load it again.",
                         out, sizeof(out));
-    CHECK_STR_EQ(out, "Download failed (D14): The SHA-256 checksum does not "
-                      "match SHA256SUMS.");
+    CHECK_STR_EQ(out, "Download failed (D14): The download is damaged "
+                      "(SHA-256). Load it again.");
     upd_fetch_fail_line(UPD_FETCH_FAIL_CARD, "S02", "x is not on the SD card.",
                         out, sizeof(out));
     CHECK_STR_EQ(out, "SD card failed (S02): x is not on the SD card.");
     upd_fetch_fail_line(UPD_FETCH_FAIL_CHECK, "V07",
-                        "The file is not signed by the rcbench release key.",
+                        "The file is not signed by the rcbench release key. Load the release's file.",
                         out, sizeof(out));
     CHECK_STR_EQ(out, "Check failed (V07): The file is not signed by the "
-                      "rcbench release key.");
+                      "rcbench release key. Load the release's file.");
     /* A kind outside the enum is a download's; no code, no reason. */
     upd_fetch_fail_line((upd_fetch_fail_t)9, NULL, NULL, out, sizeof(out));
     CHECK_STR_EQ(out, "Download failed (): ");
@@ -201,17 +201,17 @@ TEST_CASE(each_card_answer_has_its_reason)
 {
     ui_text_set_language(UI_LANG_EN);
     static const struct { devimg_card_t e; const char *want; } k[] = {
-        { DEVIMG_CARD_NONE,    "No SD card." },
-        { DEVIMG_CARD_NO_FILE, CARD " is not on the SD card." },
-        { DEVIMG_CARD_READ,    "The SD card could not be read." },
+        { DEVIMG_CARD_NONE,    "No SD card. Insert one." },
+        { DEVIMG_CARD_NO_FILE, CARD " is not on the SD card. Copy it there." },
+        { DEVIMG_CARD_READ,    "The SD card does not read. Insert it again." },
         { DEVIMG_CARD_SIZE,
           "The file is empty or larger than the device's slot." },
-        { DEVIMG_CARD_MEMORY,  "No memory for the file." },
+        { DEVIMG_CARD_MEMORY,  "Too little memory for the file. Restart the panel." },
         { DEVIMG_CARD_SUMS,    "SHA256SUMS on the SD card is out of form." },
         /* OK reaches no failure line; it and any other value read as a
          * read that failed. */
-        { DEVIMG_CARD_OK,      "The SD card could not be read." },
-        { (devimg_card_t)42,   "The SD card could not be read." },
+        { DEVIMG_CARD_OK,      "The SD card does not read. Insert it again." },
+        { (devimg_card_t)42,   "The SD card does not read. Insert it again." },
     };
     char out[128];
     for (unsigned i = 0; i < sizeof(k) / sizeof(k[0]); ++i) {
@@ -219,7 +219,7 @@ TEST_CASE(each_card_answer_has_its_reason)
         CHECK_STR_EQ(out, k[i].want);
     }
     upd_fetch_card_text(DEVIMG_CARD_NO_FILE, NULL, out, sizeof(out));
-    CHECK_STR_EQ(out, " is not on the SD card.");
+    CHECK_STR_EQ(out, " is not on the SD card. Copy it there.");
 }
 
 TEST_CASE(each_check_refusal_has_its_reason)
@@ -228,14 +228,14 @@ TEST_CASE(each_check_refusal_has_its_reason)
     static const struct { devimg_err_t e; const char *want; } k[] = {
         { DEVIMG_E_SIZE,
           "The file is empty or larger than the device's slot." },
-        { DEVIMG_E_HASH, "The SHA-256 checksum does not match SHA256SUMS." },
+        { DEVIMG_E_HASH, "The download is damaged (SHA-256). Load it again." },
         { DEVIMG_E_ROLE, "The file is the firmware of another device." },
         { DEVIMG_E_VERSION,
           "The file is version 0.23.15; this release has 0.23.16." },
-        { DEVIMG_E_SIG, "The file is not signed by the rcbench release key." },
-        { DEVIMG_E_CHECK, "The file is no firmware for this device." },
-        { DEVIMG_E_ID, "The file is no firmware for this device." },
-        { DEVIMG_OK, "The file is no firmware for this device." },
+        { DEVIMG_E_SIG, "The file is not signed by the rcbench release key. Load the release's file." },
+        { DEVIMG_E_CHECK, "The file is no firmware for this device. Load its own file." },
+        { DEVIMG_E_ID, "The file is no firmware for this device. Load its own file." },
+        { DEVIMG_OK, "The file is no firmware for this device. Load its own file." },
     };
     char out[128];
     for (unsigned i = 0; i < sizeof(k) / sizeof(k[0]); ++i) {
@@ -263,10 +263,10 @@ TEST_CASE(the_words_follow_the_language)
     f.nosig = true;
     upd_fetch_line(&f, out, sizeof(out));
     CHECK_STR_EQ(out, DIAL ": nicht vom rcbench-Release-Schlüssel signiert. "
-                      "Das Image hat keine Signatur.");
-    upd_fetch_fail_line(UPD_FETCH_FAIL_CARD, "S01", "Keine SD-Karte.", out,
+                      "Keine Signatur: Lade das Release.");
+    upd_fetch_fail_line(UPD_FETCH_FAIL_CARD, "S01", "Keine SD-Karte. Lege eine ein.", out,
                         sizeof(out));
-    CHECK_STR_EQ(out, "SD-Karte fehlgeschlagen (S01): Keine SD-Karte.");
+    CHECK_STR_EQ(out, "SD-Karte fehlgeschlagen (S01): Keine SD-Karte. Lege eine ein.");
     upd_fetch_check_text(DEVIMG_E_VERSION, "0.23.15", "0.23.16", out,
                          sizeof(out));
     CHECK_STR_EQ(out, "Die Datei hat Version 0.23.15, dieses Release 0.23.16.");

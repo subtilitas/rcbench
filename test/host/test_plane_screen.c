@@ -102,7 +102,7 @@ TEST_CASE(a_new_plane_is_named_counted_and_saved_by_create)
     draw();
     type_text("Extra ~1");
     key(UI_TK_OK);
-    CHECK_STR_EQ(band_text(), "THIS CHARACTER IS NOT ALLOWED IN A PLANE'S NAME");
+    CHECK_STR_EQ(band_text(), "A PLANE'S NAME DOES NOT TAKE THIS CHARACTER: USE ANOTHER");
     CHECK_STR_EQ(plane_ctl_name(), "");
     tap(PLANE_C_NAME, 0);
     type_text("Extra 330");
@@ -160,7 +160,7 @@ TEST_CASE(a_servo_is_typed_selected_and_taken_off)
     CHECK_STR_EQ(pl_v.tk.text, "KST_X10-");     /* the prefix typed last */
     type_text("KST_X10-00001");
     key(UI_TK_OK);
-    CHECK_STR_EQ(band_text(), "KST_X10-00001 IS AT FLAP RIGHT ALREADY");
+    CHECK_STR_EQ(band_text(), "KST_X10-00001 IS AT FLAP RIGHT ALREADY: TAKE IT AWAY THERE FIRST");
     CHECK_STR_EQ(pos_at(PLANE_K_FLAP_L1)->servo, "");
     tap(PLANE_C_SELECT, 0);
     CHECK_EQ(plane_screen_pop(), PLANE_POP_SERVOS);
@@ -432,11 +432,11 @@ TEST_CASE(scan_fills_one_servo_after_the_other)
     CHECK_EQ(plane_screen_chosen(), PLANE_K_FLAP_L1);
     draw();
     CHECK(scan_flow_line("https://example.org", false, 14000u));
-    CHECK_STR_EQ(band_text(), "NO SERVO ID: https://example.org");
+    CHECK_STR_EQ(band_text(), "NO SERVO ID: https://example.org. SCAN A SERVO LABEL");
     CHECK(scan_flow_line("x", true, 14000u));
-    CHECK_STR_EQ(band_text(), "THE LABEL IS TOO LONG FOR A SERVO ID");
+    CHECK_STR_EQ(band_text(), "THE LABEL IS TOO LONG FOR A SERVO ID: SCAN A SERVO LABEL");
     CHECK(scan_flow_line("KST_X10-00001", false, 20000u));
-    CHECK_STR_EQ(band_text(), "KST_X10-00001 IS AT AILERON LEFT ALREADY");
+    CHECK_STR_EQ(band_text(), "KST_X10-00001 IS AT AILERON LEFT ALREADY: TAKE IT AWAY THERE FIRST");
     CHECK_EQ(plane_screen_chosen(), PLANE_K_FLAP_L1);
     tap(PLANE_C_SCAN_END, 0);
     CHECK(!plane_screen_scanning());
@@ -474,7 +474,7 @@ TEST_CASE(a_repeated_label_counts_once_over_the_clocks_wrap)
     CHECK_STR_EQ(band_text(), "");
     CHECK(plane_screen_scan("KST_X10-00001", false,
                             t0 + 2u * SERVO_SCAN_REPEAT_MS - 1u));
-    CHECK_STR_EQ(band_text(), "KST_X10-00001 IS AT AILERON LEFT ALREADY");
+    CHECK_STR_EQ(band_text(), "KST_X10-00001 IS AT AILERON LEFT ALREADY: TAKE IT AWAY THERE FIRST");
     CHECK(!plane_screen_scan(NULL, false, 0u));
 }
 

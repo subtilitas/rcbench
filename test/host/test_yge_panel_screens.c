@@ -320,10 +320,10 @@ TEST_CASE(every_message_refusal_and_result_has_its_words_in_both_languages)
     (void)yge_prog_say(p, YGE_PROG_MSG_SESSION, OY_SILENT);
     CHECK_STR_EQ(ygp_message_text(), TR(YG_SES_SILENT));
     (void)yge_prog_say(p, YGE_PROG_MSG_BACKUP_RAM, YGE_PROG_CARD_NO_CARD);
-    CHECK(strstr(ygp_message_text(), "RAM") != NULL);
+    CHECK(strstr(ygp_message_text(), "until it is off") != NULL);
     (void)yge_prog_say(p, YGE_PROG_MSG_LOAD_REFUSED, OY_LOAD_TYPE);
     CHECK_STR_EQ(ygp_message_text(),
-                 "File not loaded: the file is for another ESC type.");
+                 "File not loaded: it is for another ESC type. Choose another file.");
     CHECK_STR_EQ(ygp_ro_text(OY_REF_RO_FIRMWARE), TR(YG_RO_FIRMWARE));
     CHECK_STR_EQ(ygp_card_text(YGE_CARD_DONE_FULL), TR(YG_CARD_FULL));
     /* A message drawn in the session's footer band. */

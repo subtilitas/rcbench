@@ -159,7 +159,7 @@ TEST_CASE(a_prog_port_entry_names_its_pin_and_offers_nothing)
     CHECK_EQ(outputs_screen_port_shown(), 2);
     /* An IOmcu older than 4.48 numbers its ports otherwise or holds FUNC
      * at NONE: no tester rows. */
-    CHECK_STR_EQ(reason(), "PIN FIXED. THE TESTER NEEDS IOMCU PROTOCOL 4.48");
+    CHECK_STR_EQ(reason(), "PIN FIXED. UPDATE THE IOMCU (4.48) TO USE THE TESTER");
     /* PIN takes no tap: the screen stays. */
     tap(COL_X + 40, OU_PIN_Y);
     CHECK_EQ(outputs_screen_port_shown(), 2);
@@ -167,7 +167,7 @@ TEST_CASE(a_prog_port_entry_names_its_pin_and_offers_nothing)
 
     /* Back on the module the entry is the module's again. */
     ui_board_set(OUTBIND_BOARD_PICO_HEADER);
-    CHECK(strcmp(reason(), "PIN FIXED. THE TESTER NEEDS IOMCU PROTOCOL 4.48")
+    CHECK(strcmp(reason(), "PIN FIXED. UPDATE THE IOMCU (4.48) TO USE THE TESTER")
           != 0);
     port_view_unknown(&v);
     port_view_set(&v);

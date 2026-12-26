@@ -147,7 +147,7 @@ static const format_args_t k_args[] = {
     /* An image without a valid release signature: the longer reason of
      * UPS_NONE and UPS_BAD in either language. */
     { TX_UPD_FETCH_IN_RAM_NOSIG,
-      { "rcbench-node-pwr-0.23.16.bin", "The image comes with no signature." } },
+      { "rcbench-node-pwr-0.23.16.bin", "No signature: take the release's file." } },
     { TX_UPD_FETCH_NOSIG_NOTE, { "rcbench-node-pwr-0.23.16.bin" } },
     { TX_UPD_FETCH_FROM_CARD,
       { "BENCH/UPDATES/rcbench-node-pwr-0.23.16.bin" } },

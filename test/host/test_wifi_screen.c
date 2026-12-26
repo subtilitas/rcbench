@@ -278,7 +278,7 @@ TEST_CASE(unavailable_wifi_offers_nothing_and_says_so)
     CHECK(render_lit() > 2000);
     CHECK(strstr(ui_tr(TX_WF_UNAVAIL_1), "WLAN") != NULL);
     ui_text_set_language(UI_LANG_EN);
-    CHECK(strstr(ui_tr(TX_WF_UNAVAIL_1), "unavailable") != NULL);
+    CHECK(strstr(ui_tr(TX_WF_UNAVAIL_1), "Restart the panel") != NULL);
     /* A view handed in the same way draws the same. */
     const uint32_t direct = render_hash();
     memset(&v, 0, sizeof(v));

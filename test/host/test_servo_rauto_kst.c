@@ -960,7 +960,7 @@ TEST_CASE(auto_enters_at_5v_whatever_the_kst_page_loaded)
 }
 
 /* The IMU on the surface, everything else ready: its AXIS Z is the one
- * thing that refuses the hold, `IMU YAW REFUSED: HINGE ON X OR Y`, in
+ * thing that refuses the hold, `IMU YAW DRIFTS: TURN IT, SET IMU AXIS X OR Y`, in
  * 6-AXIS and in 9-AXIS, and a hold starts nothing in either; AXIS X takes
  * the refusal away. */
 TEST_CASE(imu_yaw_alone_refuses_auto_in_either_algorithm)

@@ -16,6 +16,25 @@
 
 /* ----------------------------------------------------------------- RUNS */
 
+/* Whether each row of a text broken at RUNS' width of the last batch
+ * stands on the page, in the dim ink. */
+static bool says_rows(const char *text, int rows)
+{
+    const int w = UI_PANEL_W - PL_SET_W - 30
+                  - (gfx_rect_empty(pl_rect(PLANE_C_SUMMARY, 0)) ? 28 : 184);
+    for (int i = 0; i < rows && *text != '\0'; ++i) {
+        char row[128];
+        const size_t n = ui_wrap_len(text, w / 10);
+        (void)snprintf(row, sizeof(row), "%.*s", (int)n, text);
+        if (!pg_says(PG_ALL, row, UI_FONT_BAND, UI_TEXT_DIM)) {
+            return false;
+        }
+        text += n;
+        text += (*text == ' ') ? 1 : 0;
+    }
+    return *text == '\0';
+}
+
 /* What the last batch is: read, gone, not to be read, or its open ones. */
 TEST_CASE(runs_says_what_the_last_batch_is)
 {
@@ -42,7 +61,7 @@ TEST_CASE(runs_says_what_the_last_batch_is)
             const char *fault =
                 i == 2 ? pl_fault_line(pb.bad.err, 12u, us, sizeof(us))
                        : pl_store_text(PLANE_ST_READ);
-            CHECK_EQ(pg_says(PG_ALL, fault, UI_FONT_BAND, UI_TEXT_DIM),
+            CHECK_EQ(says_rows(fault, 4),
                      i == 2 || i == 3);
             plane_key_t keys[PLANE_SHOWN_MAX];
             const unsigned n = (unsigned)plane_list(plane_ctl_plane(), keys);

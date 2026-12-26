@@ -223,19 +223,19 @@ TEST_CASE(each_reason_shows_its_own_tag)
         ui_lang_t   lang;
         const char *line, *tag;
     } k[] = {
-        { UI_LANG_EN, "NODE S1: STOP LATCHED", "STOP LATCHED" },
-        { UI_LANG_DE, "MODUL S1: STOP GESETZT", "STOP GESETZT" },
+        { UI_LANG_EN, "NODE S1: STOP LATCHED", "NODE S1: STOP LATCHED" },
+        { UI_LANG_DE, "MODUL S1: STOP GESETZT", "MODUL S1: STOP GESETZT" },
         { UI_LANG_EN, "NODE S1: THE BENCH IS ARMED, DISARM FIRST",
           "BENCH ARMED: DISARM" },
         { UI_LANG_DE, "MODUL S1: DER PRÜFSTAND IST ARMED, ERST DISARM",
           "PRÜFSTAND ARMED" },
-        { UI_LANG_EN, "NODE S1: THE SERVO NODE IS NOT SAFE",
+        { UI_LANG_EN, "NODE NOT SAFE",
           "NODE NOT SAFE" },
-        { UI_LANG_DE, "MODUL S1: DAS SERVO MODUL IST NICHT SAFE",
+        { UI_LANG_DE, "MODUL NICHT SAFE",
           "MODUL NICHT SAFE" },
-        { UI_LANG_EN, "NODE S1: A BEC FEEDS THIS PORT", "FED BY A BEC" },
+        { UI_LANG_EN, "NODE S1: A BEC FEEDS THIS PORT", "NODE S1: A BEC FEEDS THIS PORT" },
         { UI_LANG_DE, "MODUL S1: EIN BEC SPEIST DIESEN PORT",
-          "BEC SPEIST DEN PORT" },
+          "MODUL S1: EIN BEC SPEIST DIESEN PORT" },
         { UI_LANG_EN, "NODE S9: NODE RAIL OFF, SERVO NODE'S POWER TAB "
           "SWITCHES IT ON", "NODE RAIL OFF" },
         { UI_LANG_DE, "MODUL S9: MODULSCHIENE AUS, TAB VERSORGUNG VON "
@@ -249,9 +249,9 @@ TEST_CASE(each_reason_shows_its_own_tag)
         { UI_LANG_DE, "MODUL S9: MODULSCHIENE AUF 5.00V STELLEN, TAB "
           "VERSORGUNG VON SERVO MODUL", "BRAUCHT 5.00V" },
         { UI_LANG_EN, "NODE S2: ONLY ON A SERVO NODE(9x), THIS NODE "
-          "IS BOARD 3", "NEEDS SERVO NODE(9x)" },
+          "IS BOARD 3", "NODE S2: ONLY ON A SERVO NODE(9x), THIS NODE IS BOARD 3" },
         { UI_LANG_DE, "MODUL S2: NUR AM SERVO MODUL(9x), DIESES MODUL HAT "
-          "PLATINE 3", "NUR SERVO MODUL(9x)" },
+          "PLATINE 3", "MODUL S2: NUR AM SERVO MODUL(9x), DIESES MODUL HAT PLATINE 3" },
     };
     char tag[128], more[160];
     for (size_t i = 0; i < sizeof(k) / sizeof(k[0]); ++i) {

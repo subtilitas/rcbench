@@ -647,9 +647,9 @@ TEST_CASE(a_failed_write_names_its_reason)
     }
     ui_text_set_language(UI_LANG_EN);
     CHECK_STR_EQ(update_fail_text(FW_ERR_RADIO),
-                 "Wi-Fi did not switch off within 20s.");
+                 "Wi-Fi did not switch off within 20s: restart the panel.");
     CHECK_STR_EQ(update_fail_text(FW_ERR_QUIET),
-                 "The control task did not stand still within 1500ms.");
+                 "The panel's control did not stop within 1500ms: try again.");
 
     static gfx_color_t upd_px[UI_PANEL_W * UI_PANEL_H];
     gfx_canvas_t full;

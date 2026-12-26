@@ -574,7 +574,7 @@ TEST_CASE(a_pd_mini_that_does_not_answer_5v_fails_the_read_back)
     CHECK(!svs_seq_busy());
     CHECK(fabsf(ra.pd_sent_v - 8.4f) < 0.005f);
     CHECK_STR_EQ(rauto_line(0, b, sizeof(b)),
-                 "PD MINI FAILED: NO READ-BACK IN 1000ms");
+                 "PD MINI FAILED: NO ANSWER IN 1000ms. CHECK THE CAN CABLE, HOLD AGAIN");
     CHECK(!g_rig.sup_on);
     CHECK(!ra.armed);
     settings_set(SET_SUPPLY_V_START, settings_def(SET_SUPPLY_V_START)->def);
@@ -905,7 +905,7 @@ TEST_CASE(a_goal_under_twice_the_tolerance_refuses_the_hold_and_says_why)
     /* German: the same line. */
     ui_text_set_language(UI_LANG_DE);
     CHECK_STR_EQ(rauto_line(0, b, sizeof(b)),
-                 "SOLL MUSS ÜBER 2 x TOLERANZ LIEGEN");
+                 "ERHÖHE DIE SOLLWINKEL ÜBER 2 x TOLERANZ");
     ui_text_set_language(UI_LANG_EN);
     settings_set(SET_RUDDER_TOL, 0.2f);
     ra_ms(40u);

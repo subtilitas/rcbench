@@ -99,7 +99,7 @@ TEST_CASE(a_hitec_start_is_refused_before_a_drive_where_it_cannot_run)
     snprintf(want, sizeof(want), TR(SV_LIM_HITEC_RANGE), 850u, 2150u);
     CHECK(servo_screen_limit_blocked() != NULL);
     CHECK_STR_EQ(servo_screen_limit_blocked(), want);
-    CHECK_STR_EQ(want, "HITEC: PULSE MIN/MAX MUST COVER 850-2150us");
+    CHECK_STR_EQ(want, "HITEC: SET PULSE MIN/MAX TO COVER 850-2150us");
     /* The RANGE row shows its tag with the model's pulses; the band and a
      * tap keep the whole text. */
     rdy_row_t r;
@@ -110,7 +110,7 @@ TEST_CASE(a_hitec_start_is_refused_before_a_drive_where_it_cannot_run)
     ui_text_set_language(UI_LANG_DE);
     CHECK(lim_ready_row(LRR_RANGE, &r));
     CHECK_STR_EQ(r.value, "BRAUCHT 850-2150us");
-    CHECK_STR_EQ(r.why, "HITEC: PULS MIN/MAX MUSS 850-2150us ABDECKEN");
+    CHECK_STR_EQ(r.why, "HITEC: STELLE PULS MIN/MAX AUF 850-2150us");
     ui_text_set_language(UI_LANG_EN);
     hl_hold_start();
     CHECK(!servo_screen_limit_running());
@@ -151,10 +151,10 @@ TEST_CASE(pulse_min_850us_and_max_2150us_are_the_d_series_exact_limits)
     CHECK(servo_screen_limit_blocked() == NULL);
     hl_pulses("851", "2150");
     CHECK_STR_EQ(servo_screen_limit_blocked(),
-                 "HITEC: PULSE MIN/MAX MUST COVER 850-2150us");
+                 "HITEC: SET PULSE MIN/MAX TO COVER 850-2150us");
     hl_pulses("850", "2149");
     CHECK_STR_EQ(servo_screen_limit_blocked(),
-                 "HITEC: PULSE MIN/MAX MUST COVER 850-2150us");
+                 "HITEC: SET PULSE MIN/MAX TO COVER 850-2150us");
     hl_pulses("850", "2150");
     CHECK(servo_screen_limit_blocked() == NULL);
 }

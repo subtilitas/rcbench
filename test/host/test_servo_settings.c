@@ -683,7 +683,7 @@ typedef struct {
 
 #define PPM_LINE "PPM outputs keep their own frame rate."
 #define NOT_SET  "The PORT chosen is not active."
-#define PWM_OFF  "PORT PWM is OFF. The port sends no pulses."
+#define PWM_OFF  "No pulses: switch PORT PWM ON."
 static const note_state_t k_note[] = {
     { 0, 0u, SERVO_SCREEN_NO_PIN, false, SERVO_NOTE_NEWS,
       "Active: OUTPUTS run at 50Hz.", PPM_LINE },
@@ -696,18 +696,18 @@ static const note_state_t k_note[] = {
     { 0, 1u, 13u, true, SERVO_NOTE_WARN_2,
       "Active: PROG PORT 1 GPIO 13 runs at 50Hz.", NOT_SET },
     { 1, 1u, SERVO_SCREEN_NO_PIN, true, SERVO_NOTE_WARN_1,
-      "Active: 50Hz on PROG PORT 1. No pin is assigned to it.", PPM_LINE },
+      "50Hz on PROG PORT 1, but no pin: set one on OUTPUTS.", PPM_LINE },
     { 1, 1u, 63u, false, SERVO_NOTE_WARN_2,
       "Active: PROG PORT 1 GPIO 63 runs at 50Hz.", PWM_OFF },
     /* The port with no pin and its pulse off: the first line still says
      * there is no pin, the second that no pulse goes out. */
     { 1, 1u, SERVO_SCREEN_NO_PIN, false, SERVO_NOTE_WARN_2,
-      "Active: 50Hz on PROG PORT 1. No pin is assigned to it.", PWM_OFF },
+      "50Hz on PROG PORT 1, but no pin: set one on OUTPUTS.", PWM_OFF },
     { 1, SERVO_SCREEN_TARGET_UNKNOWN, 13u, true, SERVO_NOTE_WARN_1,
       "Active rate: 50Hz. Target unknown.", PPM_LINE },
     /* No link: the IOmcu may have restarted, so no rate is named. */
     { 0, SERVO_SCREEN_TARGET_NO_LINK, 13u, true, SERVO_NOTE_WARN_1,
-      "No link. The active frame rate is unknown.", PPM_LINE },
+      "Rate unknown, no IOmcu answers: check the CAN cable.", PPM_LINE },
 };
 #define NOTE_N ((int)(sizeof(k_note) / sizeof(k_note[0])))
 
@@ -763,15 +763,15 @@ TEST_CASE(the_in_force_note_names_the_target_the_coprocessor_holds)
           "Der gewählte PORT ist nicht aktiv." },
         { "Aktiv: PROG-PORT 1 GPIO 13 läuft mit 50Hz.",
           "Der gewählte PORT ist nicht aktiv." },
-        { "Aktiv: 50Hz am PROG-PORT 1. Ihm ist kein Pin zugeordnet.",
+        { "50Hz am PROG-PORT 1, kein Pin: Setze ihn auf OUTPUTS.",
           "PPM-Ausgänge behalten ihre eigene Pulsrate." },
         { "Aktiv: PROG-PORT 1 GPIO 63 läuft mit 50Hz.",
-          "PORT-PWM ist AUS. Der Port gibt keine Pulse aus." },
-        { "Aktiv: 50Hz am PROG-PORT 1. Ihm ist kein Pin zugeordnet.",
-          "PORT-PWM ist AUS. Der Port gibt keine Pulse aus." },
+          "Keine Pulse: Schalte PORT-PWM EIN." },
+        { "50Hz am PROG-PORT 1, kein Pin: Setze ihn auf OUTPUTS.",
+          "Keine Pulse: Schalte PORT-PWM EIN." },
         { "Aktive Pulsrate: 50Hz. Ziel unbekannt.",
           "PPM-Ausgänge behalten ihre eigene Pulsrate." },
-        { "Keine Verbindung. Die aktive Pulsrate ist unbekannt.",
+        { "Pulsrate unbekannt, kein IOmcu: Prüfe das CAN-Kabel.",
           "PPM-Ausgänge behalten ihre eigene Pulsrate." },
     };
     ui_text_set_language(UI_LANG_DE);
@@ -798,13 +798,13 @@ TEST_CASE(the_in_force_note_names_the_target_the_coprocessor_holds)
     CHECK_STR_EQ(a, "Active: PROG PORT 3 GPIO 26 runs at 333Hz.");
     CHECK(servo_in_force_note(a, b, sizeof(a), 50u, 4u, SERVO_SCREEN_NO_PIN,
                               true, 4));
-    CHECK_STR_EQ(a, "Active: 50Hz on PROG PORT 4. No pin is assigned to it.");
+    CHECK_STR_EQ(a, "50Hz on PROG PORT 4, but no pin: set one on OUTPUTS.");
     ui_text_set_language(UI_LANG_DE);
     CHECK(!servo_in_force_note(a, b, sizeof(a), 333u, 2u, 28u, true, 2));
     CHECK_STR_EQ(a, "Aktiv: PROG-PORT 2 GPIO 28 läuft mit 333Hz.");
     CHECK(servo_in_force_note(a, b, sizeof(a), 50u, 4u, SERVO_SCREEN_NO_PIN,
                               true, 4));
-    CHECK_STR_EQ(a, "Aktiv: 50Hz am PROG-PORT 4. Ihm ist kein Pin zugeordnet.");
+    CHECK_STR_EQ(a, "50Hz am PROG-PORT 4, kein Pin: Setze ihn auf OUTPUTS.");
     ui_text_set_language(UI_LANG_EN);
     memset(a, 'x', sizeof(a));
     memset(b, 'x', sizeof(b));
@@ -842,18 +842,18 @@ TEST_CASE(the_in_force_note_carries_the_rate_and_names_none_without_a_link)
     CHECK_STR_EQ(a, "Active rate: 560Hz. Target unknown.");
     CHECK(servo_in_force_note(a, b, sizeof(a), 560u, 1u, SERVO_SCREEN_NO_PIN,
                               true, 1));
-    CHECK_STR_EQ(a, "Active: 560Hz on PROG PORT 1. No pin is assigned to it.");
+    CHECK_STR_EQ(a, "560Hz on PROG PORT 1, but no pin: set one on OUTPUTS.");
 
     /* The link goes: the drawn note names no rate, in the warning colour. */
     servo_screen_set_drive(SERVO_SCREEN_TARGET_NO_LINK, SERVO_SCREEN_NO_PIN,
                            false);
     CHECK(both_whole());
-    CHECK(note_matches("No link. The active frame rate is unknown.", PPM_LINE,
+    CHECK(note_matches("Rate unknown, no IOmcu answers: check the CAN cable.", PPM_LINE,
                        true));
     /* A 4.1 to 4.18 IOmcu's "every PWM surface" line too. */
     servo_screen_rate(servo_rate_in_force(18u), 560u);
     CHECK(both_whole());
-    CHECK(note_matches("No link. The active frame rate is unknown.", PPM_LINE,
+    CHECK(note_matches("Rate unknown, no IOmcu answers: check the CAN cable.", PPM_LINE,
                        true));
     /* And back with the link: the surfaces at the rate again. */
     servo_screen_set_drive(SERVO_SCREEN_TARGET_UNKNOWN, SERVO_SCREEN_NO_PIN,
@@ -911,8 +911,8 @@ TEST_CASE(the_in_force_note_follows_the_prog_page_not_the_setting)
             CHECK(note_matches("Active: PROG PORT 1 GPIO 13 runs at 50Hz.",
                                PPM_LINE, false));
         } else {
-            CHECK(note_matches("Active: 50Hz on PROG PORT 1. No pin is "
-                               "assigned to it.", PPM_LINE, true));
+            CHECK(note_matches("50Hz on PROG PORT 1, but no pin: set one "
+                               "on OUTPUTS.", PPM_LINE, true));
         }
     }
 }
