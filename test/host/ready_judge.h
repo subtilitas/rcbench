@@ -10,6 +10,7 @@
  * - servo_rauto_kst_rig.h
  * - test_hitec_connect_grey.c
  * - test_kst_connect_grey.c
+ * - test_prog_node.c
  * - test_servo_ready_line.c
  *
  * SPDX-License-Identifier: MIT

@@ -13,6 +13,7 @@
  * - an_ask_for_the_ports_function_is_named_while_it_waits
  * - a_reason_that_comes_or_goes_repaints
  * - the_ready_cards_port_row_is_red_without_a_pin
+ * - a_session_that_cannot_answer_is_red_on_the_card
  *
  * SPDX-License-Identifier: MIT
  */
@@ -233,6 +234,10 @@ TEST_CASE(an_unread_page_greys_connect_without_a_reason)
     const gfx_rect_t r = val(PG_SERVO, 0, 0);
 
     CHECK_EQ(connect_px(), ui_button_off_fill());
+    servo_screen_show_fn(SERVO_FN_KST);
+    CHECK_STR_EQ(ready_start_why(), TR(OUT_PORT_NOT_READ));
+    CHECK_EQ(ready_reds(), 1u);
+    ready_judge();
     ev(cx(r), cy(r), TOUCH_EVENT_DOWN, 1);
     CHECK(!kst_panel_pressed());
     CHECK_STR_EQ(band(), "");
@@ -328,6 +333,47 @@ TEST_CASE(the_ready_cards_port_row_is_red_without_a_pin)
     CHECK(r.why != NULL && strcmp(r.why, said_for(WHY_NO_PIN)) == 0);
 }
 
+/** @brief The card's SERVO row, red with @p why, and START's own word for
+ *         it.  @param why the text @param st the state behind it */
+static void servo_red(const char *why, kst_prog_state_t st)
+{
+    rdy_row_t r;
+
+    CHECK_EQ(kst_prog_state(M), st);
+    CHECK(ready_row(PRR_SERVO, &r));
+    CHECK_EQ(r.st, (uint8_t)RDY_BAD);
+    CHECK_STR_EQ(r.why, why);
+    CHECK_STR_EQ(ready_start_why(), why);
+    CHECK_EQ(ready_reds(), 1u);
+    ready_judge();
+}
+
+/* No link, the page not read yet and an IOmcu without the page: CONNECT is
+ * grey with each, so SERVO is red; on OUTPUTS PORT is red beside it. */
+TEST_CASE(a_session_that_cannot_answer_is_red_on_the_card)
+{
+    fresh();
+    pgr_up(RIG_PIN);
+    follow(true);
+    servo_screen_show_fn(SERVO_FN_KST);
+    servo_red(TR(KP_ST_DOWN), KST_PROG_DOWN);
+    kst_link_came_up(&g_rig.link, LINK_PROTOCOL_MINOR);
+    kst_prog_feed_t f;
+    rig_feed_now(&f);           /* before the first exchange */
+    kst_panel_feed(&f);
+    servo_red(TR(KP_STATE_SYNC), KST_PROG_SYNC);
+    fresh();
+    pgr_up(RIG_PIN);
+    CHECK(rig_link_up((uint16_t)(LINK_MINOR_KST - 1u)));
+    follow(true);
+    servo_screen_show_fn(SERVO_FN_KST);
+    servo_red(TR(KP_ST_NO_PAGE), KST_PROG_NO_PAGE);
+    settings_set(SET_SERVO_TARGET, 0.0f);
+    CHECK_STR_EQ(ready_start_why(), TR(KP_NEED_TARGET_2));
+    CHECK_EQ(ready_reds(), 2u);
+    ready_judge();
+}
+
 int main(void)
 {
     RUN(no_green_connect_whose_first_check_fails);
@@ -337,6 +383,7 @@ int main(void)
     RUN(an_ask_for_the_ports_function_is_named_while_it_waits);
     RUN(a_reason_that_comes_or_goes_repaints);
     RUN(the_ready_cards_port_row_is_red_without_a_pin);
+    RUN(a_session_that_cannot_answer_is_red_on_the_card);
     free(fb);
     return test_summary("kst_connect_grey");
 }

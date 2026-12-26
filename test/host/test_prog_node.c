@@ -15,6 +15,7 @@
 #include "hitec_panel.h"
 #include "kst_panel.h"
 #include "port_ref.h"
+#include "ready_judge.h"
 #include "prog_node.h"
 #include "rio_prog.h"
 #include "servo_ready_int.h"
@@ -193,6 +194,9 @@ TEST_CASE(the_ready_card_on_a_node_port)
     r = row(PRR_PORT);
     CHECK_EQ(r.st, (uint8_t)RDY_BAD);
     CHECK(r.why != NULL && strstr(r.why, "NODE S3") != NULL);
+    CHECK(ready_start_why() != NULL
+          && strcmp(ready_start_why(), r.why) == 0);
+    ready_judge();
     /* The port on: a bolt, and a tap is its OFF. */
     prog_node_set(RIO_PROG_OK, false);
     g_v.f.port_on = 0x0004u;
