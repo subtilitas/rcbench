@@ -68,7 +68,7 @@ def candidates(root: pathlib.Path = REPO) -> set[str]:
 
 def table(text: str) -> set[str]:
     """Module paths in the first column of the 'Input parsing' table."""
-    m = re.search(r"^## Input parsing\n(.*?)(?=^## )", text, re.M | re.S)
+    m = re.search(r"^## Input parsing\n(.*?)(?=^## |\Z)", text, re.M | re.S)
     if not m:
         return set()
     rows = [ln for ln in m.group(1).splitlines() if ln.startswith("|")]
