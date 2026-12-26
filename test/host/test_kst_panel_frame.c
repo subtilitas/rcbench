@@ -544,7 +544,7 @@ TEST_CASE(a_finger_on_the_card_or_write_keeps_settings_and_port_shut)
     }
 }
 
-/* The PD mini's output on: the supply row's red dot reads ON, the router
+/* The PD mini's output on: the supply row's bolt reads ON, the router
  * hands a press there through the band, and the press asks OFF, as a stop
  * does, before the finger lifts or wherever it slides.  The OFF is taken
  * under a panel too: with the PORT list open over the session, a press on

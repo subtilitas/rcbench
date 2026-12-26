@@ -193,7 +193,7 @@ TEST_CASE(the_ready_card_on_a_node_port)
     r = row(PRR_PORT);
     CHECK_EQ(r.st, (uint8_t)RDY_BAD);
     CHECK(r.why != NULL && strstr(r.why, "NODE S3") != NULL);
-    /* The port on: a red dot, and a tap is its OFF. */
+    /* The port on: a bolt, and a tap is its OFF. */
     prog_node_set(RIO_PROG_OK, false);
     g_v.f.port_on = 0x0004u;
     srvn_screen_set_view(&g_v, 0u);

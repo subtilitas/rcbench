@@ -843,7 +843,7 @@ TEST_CASE(a_read_that_finds_no_servo_ends_with_the_pd_mini_off)
 }
 
 /* The run goes SAFE for the programmer's read session: the band reads
- * SAFE, and so does the ARM row, without the red dot of an output live
+ * SAFE, and so does the ARM row, without the bolt of an output live
  * through it. */
 TEST_CASE(the_arm_row_reads_safe_while_the_read_session_holds_the_bench_safe)
 {

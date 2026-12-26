@@ -648,7 +648,7 @@ TEST_CASE(a_failed_run_behind_a_pd_mini_switches_it_off)
 }
 
 /* The run goes SAFE for the programmer's session: while CONNECT reads the
- * servo the band reads SAFE, and so does the ARM row, without the red dot
+ * servo the band reads SAFE, and so does the ARM row, without the bolt
  * of an output live through it. */
 TEST_CASE(the_arm_row_reads_safe_while_the_session_holds_the_bench_safe)
 {
