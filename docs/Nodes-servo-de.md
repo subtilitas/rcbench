@@ -520,12 +520,14 @@ Central als keinen Grund liest.
 | 9 | NO GRANT | der Lauf eine Freigabe nannte, die beendet ist, nie angenommen wurde oder für einen anderen Port oder eine andere Spannung gilt ([Die Freigabe des Panels](#die-freigabe-des-panels)) |
 
 Die Konsole des Moduls gibt den Grund mit dem Ereignis aus, zum Beispiel
-`srv: ARM failed: SAFE, 7 ARM wait timed out`. Das Alarmband des Panels
-für ein gescheitertes ARM des Moduls, abgelehnt während seine ARM-Karte
-wartet oder verloren bei ARMED, setzt den STOP des Panels. Es nennt einen
-STOP, einen IOmcu, der nicht antwortet oder ablehnt, und eine Firmware, die
-den Lauf nicht kennt, zum Beispiel
-`KEIN ARM, IOMCU DES SERVO MODULS LEHNTE AB: ALLES AUS. LIES FEHLER UNTER WIRELESS`; bei jedem anderen Code zeigt es `ARM DES SERVO MODULS FEHLGESCHLAGEN: ALLES AUS. DRÜCKE STOP, HALTE IHN 2s, DANN ARM`.
+`srv: ARM failed: SAFE, 7 ARM wait timed out`. Ein ARM, das an einem Modul
+bei ARMED fehlschlägt, ist ein Fehler: Das Panel setzt seinen STOP, und das
+Alarmband nennt einen IOmcu, der nicht antwortet oder ablehnt, einen STOP oder
+eine Firmware, die den Lauf nicht kennt, zum Beispiel
+`MODUL-IOMCU LEHNTE ARM AB: LIES FEHLER UNTER WIRELESS. DRÜCKE STOP, HALTE IHN 2s, DANN ARM`; bei jedem anderen Code zeigt es `ARM DES SERVO MODULS FEHLGESCHLAGEN: ALLES AUS. DRÜCKE STOP, HALTE IHN 2s, DANN ARM`.
+Ein ARM, das abgelehnt wird, während die ARM-Karte wartet, setzt keinen STOP,
+und das Band verlangt das nächste, zum Beispiel
+`KEIN ARM, SERVO MODUL 300ms OHNE SICHERE LEITUNG ZUM IOMCU: ALLES AUS. HALTE ARM NEU`.
 
 ### Schaltvorgänge eines Centrals
 

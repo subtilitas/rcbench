@@ -864,7 +864,10 @@ STATUS-Page lesen das Failsafe und den Heartbeat und nicht den Latch: nach
 einem Start meldet STATUS Idle ohne Fault-Bit, und ein ON der Versorgung wird
 vor dem ersten Schalten auf ARMED angenommen. Der Latch steht nicht auf STATUS. Ein
 IOmcu mit gesetztem Latch zeigt sich als abgewiesenes ARM, das das
-Panel als `IOmcu hat auf SAFE geschaltet. Halte ARM erneut.` meldet.
+Panel als `IOmcu hat auf SAFE geschaltet. Halte ARM erneut.` meldet. Ist ein Servo Modul
+ARMED oder seine ARM-Karte offen, lautet die Meldung
+`IOmcu hat auf SAFE geschaltet, das Servo Modul auch. Drücke STOP, halte ihn 2s, dann ARM.`:
+Ein ARM des Moduls wird abgelehnt, bis STOP gelöst ist.
 
 Das Panel hat für dieselben Ereignisse eine eigene Regel. Antwortet der
 IOmcu nicht, während der Prüfstand ARMED ist oder ein Schalten auf ARMED

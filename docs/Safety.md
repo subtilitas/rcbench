@@ -787,7 +787,9 @@ The latch is separate from the link failsafe. The supply's ON and the STATUS
 page read the failsafe and the heartbeat and not the latch: after a start
 STATUS reads idle with no fault bit, and a supply ON is taken before the
 first switch to ARMED. The latch is not on STATUS. A latched IOmcu shows as the
-refused ARM, which the panel reports as `IOmcu switched to SAFE. Hold ARM again.`.
+refused ARM, which the panel reports as `IOmcu switched to SAFE. Hold ARM again.`. With a servo node ARMED or its ARM card
+open it reads `IOmcu switched to SAFE, the servo node too. Press STOP, then hold it 2s, then ARM.`:
+an ARM of the node is refused until the reset of STOP.
 
 The panel has its own rule for the same events. When the IOmcu stops
 answering while the bench is ARMED, or while a switch to ARMED is waiting for the line,

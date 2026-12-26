@@ -483,12 +483,15 @@ release sends 0, which a central reads as no reason.
 | 9 | NO GRANT | the run named a grant that ended, was never taken, or is for another port or voltage ([The panel's grant](#the-panels-grant)) |
 
 The node's console prints the reason with the event, for example
-`srv: ARM failed: SAFE, 7 ARM wait timed out`. The panel's alert band for
-a failed ARM of the node, refused while its ARM card waits or lost while
-ARMED, latches the panel's STOP. It names a STOP, an IOmcu that does not
-answer or refuses, and firmware that does not know the run, for example
-`SERVO NODE ARM FAILED, ITS IOMCU REFUSED: ALL OUTPUTS OFF. READ FAULTS ON WIRELESS`; for every other code
+`srv: ARM failed: SAFE, 7 ARM wait timed out`. An ARM that fails on a node
+that is ARMED is an error: the panel latches its STOP, and the alert band
+names an IOmcu that does not answer or refuses, a STOP, or firmware that does
+not know the run, for example
+`NODE'S IOMCU REFUSED ARM: READ FAULTS ON WIRELESS. PRESS STOP, HOLD IT 2s, THEN ARM`; for every other code
 it shows `THE SERVO NODE'S ARM FAILED: ALL OUTPUTS OFF. PRESS STOP, THEN HOLD IT 2s, THEN ARM`.
+An ARM refused while the ARM card waits latches nothing, and the band asks for
+the next one, for example
+`SERVO NODE ARM FAILED, NO SAFE LINE TO ITS IOMCU IN 300ms: ALL OUTPUTS OFF. HOLD ARM AGAIN`.
 
 ### A central's rail switches
 

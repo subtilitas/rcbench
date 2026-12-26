@@ -18,6 +18,9 @@ history is in git.
   `tools/check_texts_refusals.txt`, and on a buffer shorter than a text written into it.
 - ABOUT shows its line for an IOmcu that has not answered whole (it ended after 23 bytes), and so does the
   UPDATES guide for the label of the C6 radio's key (31 bytes).
+- The TEST tab of the servo node shows the reason a run ended with whole: the line ended after 47 bytes.
+- After the panel's own IOmcu refuses ARM in a run with a servo node, the band asks for STOP and its 2s hold
+  first, without which the node's ARM is refused. A PLANE batch step held back by a setting in use names it.
 - A button that cannot work is grey, and a tap on it names the reason: SUPPLY's OUTPUT ON while the PD
   mini does not answer, and CONNECT on KST and HITEC while the port has no pin, a classic servo has no PD
   mini, the bench is ARMED, STOP is latched or the supply's limits stand against it. They were green, and
