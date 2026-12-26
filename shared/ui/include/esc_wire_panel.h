@@ -122,7 +122,7 @@ void esc_wire_panel_read_binding(const uint16_t *slots, const uint16_t *cfg,
 
 /**
  * @brief The output this session drives or would drive, for the output strip.
- * @param out  Takes `SLOT 1 GPIO 0`, `PORT 1 GPIO 13`, or the word for none.
+ * @param out  Takes `GPIO 0 SLOT 1`, `GPIO 13 PROG PORT 1`, or the word for none.
  * @param size Bytes at @p out.
  * @return true for no output: in the warning colour.
  */

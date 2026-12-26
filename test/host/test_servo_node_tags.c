@@ -14,6 +14,8 @@
  */
 #include "servo_node_runs_rig.h"
 
+#include "ready_judge.h"
+
 /** @brief Whether @p t fits a row's state. */
 static bool fits(const char *t)
 {
@@ -195,6 +197,86 @@ TEST_CASE(every_row_on_a_node_port_fits)
     }
 }
 
+/** @brief The red rows of the card shown.  @return how many */
+static unsigned reds_now(void)
+{
+    unsigned n = 0u;
+    for (int i = 0; i < ready_count(); ++i) {
+        rdy_row_t r;
+        n += ready_row(i, &r) && r.st == (uint8_t)RDY_BAD ? 1u : 0u;
+    }
+    return n;
+}
+
+/** @brief NODE RAIL while the node reports its rail on: ON, behind a bolt or
+ *         a cross, and never else. */
+static void rail_judge(void)
+{
+    const bool on = v.fresh && (v.f.flags & RCNODE_SF_RAIL) != 0u;
+    for (int i = 0; i < ready_count(); ++i) {
+        rdy_row_t r;
+        if (!ready_row(i, &r) || strcmp(r.label, TR(SND_RAIL)) != 0) {
+            continue;
+        }
+        const char *word = ui_on_off(1);
+        const bool says = strncmp(r.value, word, strlen(word)) == 0;
+        if (says != on || (on && r.st != (uint8_t)RDY_LIVE
+                           && r.st != (uint8_t)RDY_BAD)) {
+            T_FAIL("fn %d: a rail %s reads \"%s\", state %u",
+                   (int)servo_screen_fn(), ui_on_off(on), r.value,
+                   (unsigned)r.st);
+        }
+    }
+}
+
+/* One cause, one red row, in both languages: PORT for a node that is not
+ * there, takes no commands or streams nothing on LIVE, SWEEP and RUDDER,
+ * NODE RAIL for its rail or its switch; what follows from PORT's has a
+ * dash, ARM's too.  A rail that is on reads ON beside any of them. */
+TEST_CASE(one_cause_is_one_red_row_on_a_node_port)
+{
+    static const servo_fn_t k_fn[] = { SERVO_FN_LIVE, SERVO_FN_SWEEP,
+                                       SERVO_FN_RUDDER, SERVO_FN_LIMRUN,
+                                       SERVO_FN_RAUTO };
+    static const int k_st[] = { ST_NO_NODE, ST_BOARD_3, ST_STALE, ST_UNREAD,
+                                ST_NO_PIN, ST_THROTTLE, ST_PASS, ST_RAIL_OFF,
+                                ST_PORT_OFF };
+    for (int lang = 0; lang < (int)UI_LANG_COUNT; ++lang) {
+        for (size_t f = 0; f < sizeof(k_fn) / sizeof(k_fn[0]); ++f) {
+            screen_on(k_fn[f], 5000u);
+            kst_in_pwm();
+            const unsigned own = reds_now();    /* the rig's, of no node */
+            for (size_t i = 0; i < sizeof(k_st) / sizeof(k_st[0]); ++i) {
+                node_in(k_fn[f], k_st[i]);
+                ui_text_set_language((ui_lang_t)lang);
+                /* A throttle's channel is no matter of a run's own port. */
+                const bool red = k_st[i] != ST_THROTTLE
+                                 || (k_fn[f] != SERVO_FN_LIMRUN
+                                     && k_fn[f] != SERVO_FN_RAUTO);
+                if (reds_now() != own + (red ? 1u : 0u)) {
+                    T_FAIL("fn %d, state %d: %u red, %u without it",
+                           (int)k_fn[f], k_st[i], reds_now(), own);
+                }
+                ready_judge();
+                rail_judge();
+                rdy_row_t r;
+                if (k_st[i] == ST_STALE && k_fn[f] == SERVO_FN_LIMRUN) {
+                    /* The node's meter: the panel's SENSORS mend nothing. */
+                    CHECK(ready_row(LRR_METER, &r));
+                    CHECK_EQ(r.st, (uint8_t)RDY_BAD);
+                    CHECK(!r.fix);
+                }
+                if (k_st[i] == ST_STALE && k_fn[f] == SERVO_FN_RAUTO) {
+                    CHECK(ready_row(RAR_METER, &r));
+                    CHECK_EQ(r.st, (uint8_t)RDY_BAD);
+                    CHECK(!r.fix);
+                }
+                ui_text_set_language(UI_LANG_EN);
+            }
+        }
+    }
+}
+
 /* LIMIT RUN with the node ARMED: PROGRAMMER's tag, the line in the band. */
 TEST_CASE(the_programmer_row_shows_node_not_safe)
 {
@@ -326,6 +408,7 @@ int main(void)
 {
     RUN(every_node_and_receiver_line_has_a_tag_that_fits);
     RUN(every_row_on_a_node_port_fits);
+    RUN(one_cause_is_one_red_row_on_a_node_port);
     RUN(the_programmer_row_shows_node_not_safe);
     RUN(each_reason_shows_its_own_tag);
     RUN(the_node_rail_row_is_live_only_with_the_rail_on);

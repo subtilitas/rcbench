@@ -194,15 +194,15 @@ void motor_screen_set_throttle_pins(uint64_t gpio_mask, bool known);
 void motor_screen_set_throttle_protocol(uint8_t proto);
 
 /**
- * @brief The TARGET row's value, `protocol pins` ("DSHOT300 GPIO 0 GPIO 1"),
+ * @brief The TARGET row's value, `pins protocol` ("GPIO 0 GPIO 1 DSHOT300"),
  *        in at most @p cells characters.
  *
  * The protocol's catalogue name for @p proto, MIXED for MOTOR_PROTO_MIXED,
  * the pins alone for a protocol not known, and as many pins as fit, then
- * "+N" (ui_target_text()).  The DShot programming ports the throttle
- * reaches (motor_dshot_ports()) follow the pins as PORT n.  A port alone is
- * `DSHOT300 PROG PORT 2 GPIO 14` where that fits, `DSHOT300 PORT 2 GPIO 14`
- * where that fits (the CONTROL card's 25 cells), and `DSHOT300 PORT 2`
+ * "+N" (ui_target_text()); on the rbmod carrier "J2-1,2 DSHOT300".  The
+ * DShot programming ports the throttle reaches (motor_dshot_ports()) follow the pins as PORT n.  A port alone is
+ * `GPIO 14 PROG PORT 2 DSHOT300` where that fits, `GPIO 14 PORT 2 DSHOT300`
+ * where that fits (the CONTROL card's 25 cells), and `PORT 2 DSHOT300`
  * where neither does; slots and ports of different rates read MIXED.
  *
  * @param out    takes the text

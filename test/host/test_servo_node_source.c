@@ -154,7 +154,7 @@ TEST_CASE(live_zero_on_the_node_asks_the_nodes_zero)
     wireless_pane_set_ang(&v);
     ra_ms(400u);
     rdy_row_t r = drow(LZ_ZERO);
-    CHECK_EQ(r.st, (uint8_t)RDY_WARN);
+    CHECK_EQ(r.st, (uint8_t)RDY_OPT);
     CHECK(r.fix);
     ev(SV_RDY_X, SV_DRV_ROW_Y(LZ_ZERO), TOUCH_EVENT_DOWN, 2);
     ev(SV_RDY_X, SV_DRV_ROW_Y(LZ_ZERO), TOUCH_EVENT_UP, 2);

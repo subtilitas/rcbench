@@ -17,6 +17,18 @@
 /* Last: the layout macros of the headers it includes have short names. */
 #include "servo_screen_core_int.h"
 
+/** @brief Which row has what keeps a node port from ARM: one row, whatever
+ *         follows from it. */
+typedef enum {
+    NODE_CAUSE_NONE = 0, /**< nothing does                               */
+    NODE_CAUSE_PORT,     /**< PORT: no node, no stream, no channel       */
+    NODE_CAUSE_RAIL,     /**< NODE RAIL: the rail or the port's switch off */
+} node_cause_t;
+
+/** @brief The cause on node port @p k now.  @param k the port, 1 to 9
+ *  @return it */
+node_cause_t node_ready_cause(unsigned k);
+
 /**
  * @brief The PORT row for a node target: the port's compact name and OUT
  *        (`NODE S3 1500us`, `NODE S3 --us` stale), or why it takes no

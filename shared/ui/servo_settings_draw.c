@@ -16,6 +16,7 @@
 #include <string.h>
 
 #include "port_ref.h"
+#include "port_name.h"
 #include "ports_view.h"
 #include "prog_choice.h"
 #include "servo_angle_pick.h"
@@ -158,15 +159,17 @@ servo_note_t servo_in_force_note(char *l1, char *l2, size_t size, uint16_t hz,
      * leaves the standard outputs the target. */
     const bool other = setting < 0 || (unsigned)setting != target;
     servo_note_t warn = SERVO_NOTE_NEWS;
+    char name[32];
     if (target == 0u) {
-        snprintf(l1, size, TR(SV_IN_FORCE_OUT), (unsigned)hz);
+        port_name_outputs(name, sizeof(name));
+        snprintf(l1, size, TR(SV_IN_FORCE_OUT), name, (unsigned)hz);
     } else if (gpio == SERVO_SCREEN_NO_PIN) {
-        snprintf(l1, size, TR(SV_IN_FORCE_PORT), (unsigned)hz,
-                 (unsigned)target);
+        port_name_bench_port(target, gpio, PORT_NAME_SHORT, name, sizeof(name));
+        snprintf(l1, size, TR(SV_IN_FORCE_PORT), (unsigned)hz, name);
         warn = SERVO_NOTE_WARN_1;
     } else {
-        snprintf(l1, size, TR(SV_IN_FORCE_PORT_PIN), (unsigned)target,
-                 (unsigned)gpio, (unsigned)hz);
+        port_name_bench_port(target, gpio, PORT_NAME_LONG, name, sizeof(name));
+        snprintf(l1, size, TR(SV_IN_FORCE_NODE), name, (unsigned)hz);
     }
     if (other) {
         snprintf(l2, size, "%s", TR(SV_IN_FORCE_NOT_SET));
@@ -193,7 +196,7 @@ servo_note_t svs_rate_note(char *l1, char *l2, size_t n)
     if (port_ref_node(servo_node_target(), &node)) {
         /* A node port runs at its own rate: the bench's outputs and the
          * setting say nothing of it. */
-        char name[16];
+        char name[32];
         const uint16_t hz = nr_rate_hz(0u);
         (void)port_ref_compact(&node, name, sizeof(name));
         if (hz != 0u) {

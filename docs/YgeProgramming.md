@@ -27,7 +27,7 @@ Run the mode setup (MOTOR & ESC > PROGRAM > `ESCs via throttle stick`) before th
 
 ## Connect
 
-The strip on every page names the target, for example `TARGET PORT 1 GPIO 13`, followed by the supply and SAFE or ARMED. With `BY HAND` the supply shows `BY HAND`. A port whose pin is not known shows `PORT 1` in the warning colour.
+The strip on every page names the target, for example `TARGET GPIO 13 PROG PORT 1`, on the rbmod carrier `TARGET J1-1 PROG PORT`, followed by the supply and SAFE or ARMED. With `BY HAND` the supply shows `BY HAND`. A port whose pin is not known shows `PROG PORT 1` in the warning colour.
 
 | Row | Range | Default |
 |---|---|---|

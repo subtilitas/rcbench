@@ -8,6 +8,7 @@
 #include <stdio.h>
 
 #include "esc_wire_int.h"
+#include "port_name.h"
 
 /**
  * @brief Where a press shows.
@@ -484,6 +485,9 @@ void ewp_event(const touch_event_t *evt)
 
 void ewp_tick(float dt_s)
 {
+    if (ewp_s.ch_what == EWP_CH_TARGET && port_name_moved(&ewp_s.port_names)) {
+        ewp_editors_close();    /* its labels name other ports now */
+    }
     if (ewp_s.hold_down) {
         if (ui_hold_tick(&ewp_s.hold, dt_s)) {
             ewp_hold_apply();

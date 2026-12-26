@@ -27,7 +27,7 @@ Führe vor der ersten Sitzung die Mode-Einstellung aus (MOTOR & ESC > PROGRAMMIE
 
 ## Verbinden
 
-Der Streifen auf jeder Seite nennt das Ziel, zum Beispiel `ZIEL PORT 1 GPIO 13`, danach das Netzteil und SAFE oder ARMED. Mit `BY HAND` zeigt das Netzteil `BY HAND`. Ein Port mit unbekanntem Pin zeigt `PORT 1` in der Warnfarbe.
+Der Streifen auf jeder Seite nennt das Ziel, zum Beispiel `ZIEL GPIO 13 PROG-PORT 1`, am rbmod-Carrier `ZIEL J1-1 PROG-PORT`, danach das Netzteil und SAFE oder ARMED. Mit `BY HAND` zeigt das Netzteil `BY HAND`. Ein Port mit unbekanntem Pin zeigt `PROG-PORT 1` in der Warnfarbe.
 
 | Zeile | Bereich | Vorgabe |
 |---|---|---|

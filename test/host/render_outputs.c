@@ -14,7 +14,7 @@
  * neither a shape nor a drawing, SERVO PWM on GPIO 0 to 2 and DSHOT300 on
  * GPIO 4 to 6, GPIO 5 tapped: the card over the grid's two right columns.
  * outputs-rbmod-take: the rbmod carrier as outputs-rbmod poses it,
- * DSHOT300 picked and PWM03 tapped.
+ * DSHOT300 picked and J2-3 tapped.
  *
  * With a servo node on board 4 (rsn9), protocol 4.46, ON and linked, its
  * IOmcu answering: S1 and S2 SERVO PWM, S3 DSHOT300, programming port 1
@@ -386,7 +386,7 @@ bool render_outputs_pose(const char *view)
         return true;
     }
     if (strcmp(view, "outputs-rbmod-take") == 0) {
-        /* The carrier as outputs-rbmod: DSHOT300 picked, PWM03 tapped. */
+        /* The carrier as outputs-rbmod: DSHOT300 picked, J2-3 tapped. */
         outputs_screen_select(proto("DSHOT300"));
         ui_router_tick(0.0f);
         tap(OU_CELL_X(2) + 60, OU_CELL_Y(2) + 30);

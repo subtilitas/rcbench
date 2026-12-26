@@ -138,9 +138,9 @@ TEST_CASE(the_output_heading_shows_the_line_that_warns)
         const char *shown;
     } k[] = {
         { 1, 1u, 13u, true, false,
-          "Active: PROG PORT 1 GPIO 13 runs at 50Hz." },
+          "Active: GPIO 13 PROG PORT 1 runs at 50Hz." },
         { 1, 1u, SERVO_SCREEN_NO_PIN, true, true,
-          "50Hz on PROG PORT 1, but no pin: set one on OUTPUTS." },
+          "50Hz on PORT 1, but no pin: set one on OUTPUTS." },
         { 0, 1u, 13u, true, true, "The PORT chosen is not active." },
         { 1, 1u, 13u, false, true,
           "No pulses: switch PORT PWM ON." },

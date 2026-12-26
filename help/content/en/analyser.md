@@ -12,7 +12,7 @@ RECEIVER displays the data from an S.BUS, SUMD, CRSF or JETI EX Bus receiver or 
 
 ![The receiver screen on the rbmod carrier](view:analyser-rbmod)
 
-Wire an S.BUS, SUMD, CRSF or EX Bus receiver to one position of J1: signal to the signal pin, ground to ground, its supply to the position's supply pin. Choose the position in the port face, `PROGP01  GPIO 0` to `PROGP04  GPIO 15` (on a V1 carrier GPIO 15 to GPIO 14), and switch the receiver's supply on with PROG 5V ON, a 2s hold in the left box under the lanes. On a board without PROG 5V the servo supply box feeds the receiver as well ([Servo supply](#servo-supply)). The screen asks the IOmcu for the line while it is on top. The bench may arm and drive its other outputs meanwhile; only the held port's PWM is blocked.
+Wire an S.BUS, SUMD, CRSF or EX Bus receiver to one position of J1: signal to the signal pin, ground to ground, its supply to the position's supply pin. Choose the position in the port face, `J1-1 PROG PORT` to `J1-4 PROG PORT` (on a V1 carrier GPIO 15 to GPIO 14), and switch the receiver's supply on with PROG 5V ON, a 2s hold in the left box under the lanes. On a board without PROG 5V the servo supply box feeds the receiver as well ([Servo supply](#servo-supply)). The screen asks the IOmcu for the line while it is on top. The bench may arm and drive its other outputs meanwhile; only the held port's PWM is blocked.
 
 ![The port list](view:analyser-rbmod-ports)
 

@@ -21,12 +21,53 @@ history is in git.
 - The TEST tab of the servo node shows the reason a run ended with whole: the line ended after 47 bytes.
 - After the panel's own IOmcu refuses ARM in a run with a servo node, the band asks for STOP and its 2s hold
   first, without which the node's ARM is refused. A PLANE batch step held back by a setting in use names it.
+- A port carries the name of the connector its plug goes into, the same on SERVO, KST, HITEC, ESC, RECEIVER,
+  OUTPUTS, LAYOUT, the READY cards, the footer and the alerts. On the rbmod carrier that is the connector and
+  the position the board prints: PORT's list reads `J2 SERVO OUTPUTS` and `J1-1 PROG PORT` to
+  `J1-4 PROG PORT`, the PORT button `J2-1,2 SERVO PWM`, MAPPING and the cells of OUTPUTS `J2-1` to `J2-4`. They
+  read `OUTPUTS`, `PROG PORT 1 GPIO 13`, `PROGP01  GPIO 0`, `SERVO PWM GPIO 4 GPIO 5` and `PWM01`. V1 and V2 each
+  name their own pins. Until the IOmcu has told the carrier's version, as with one older than link 4.61, a port of
+  J1 is named by its GPIO, `GPIO 15 PROG PORT 4`, and the drawings light no position of J1:
+  `VERSION NOT READ: SEE LAYOUT`. A loss of the link changes no name. A plane's ports read `J1-1` to `J1-4` there; its file keeps
+  `P1`. A programmer's session on a servo node names `NODE S3` in every line. A module names the GPIO first, `GPIO 13 PROG PORT 1` and `GPIO 2 SERVO PWM`, and its list
+  has the pins in it. No pin, no choice and no order changed
+  ([Port names](docs/Screens.md#port-names)).
+- The alert after an ESC wire or YGE session whose pin did not come back names the port, or the slot with its
+  place, `J2-3 SLOT 1`, counted from 1. It counted from 0.
+- The rows of every READY card of SERVO and of a PLANE batch have six signs in place of the dots: a green
+  check, a red cross for what is missing, a green arrow for what START, ARM or CONNECT does itself, an amber
+  bolt for an output that is on, a grey dash and an amber triangle for a look. A red dot stood both for a
+  missing part and for a supply that is on. The card's first line reads READY only where START takes a press,
+  else `1 MISSING: TAP METER` with the row a tap mends, RUNNING or ARMED
+  ([The signs of a READY row](docs/Screens.md#the-signs-of-a-ready-row)).
+- Every reason that refuses START, ARM or CONNECT has its red row. These had none, or an amber one: a meter
+  whose channel is being set; on KST and HITEC a latched STOP, an ARMED bench, no IOmcu link, a port held by
+  another programmer, SUPPLY's limits and a supply under 4.8V; ANGLE without a reading for the first
+  move of LIMIT RUN in a PLANE batch.
+- A supply that is on reads `ON` on every READY card and on a PLANE batch's, also where it is refused,
+  `ON: BELOW 4.8V`, and while PORT is red. LIMIT RUN and RUDDER AUTO read `5.0V 2.00A`, or `--` with PORT
+  red; a PLANE batch read `5.0V` with the supply on. On KST and HITEC a press on the row that reads `ON`
+  switches the output off with OUTPUTS chosen too.
+- RAIL and SUPPLY on the READY cards read `NO READING` in amber while the INA3221 is silent: a rail fed from
+  elsewhere may be live. They stayed green with the last window's volts. START is refused by METER, as before.
+- A servo node(9x) that is not linked is one red row, PORT. LIVE, SWEEP and RUDDER had three for it.
+- LIVE, SWEEP and RUDDER: a press on a grey ARM names the reason in the alert band where the receiver feeds
+  the output or the port gives no pulse. The press did nothing.
 - A button that cannot work is grey, and a tap on it names the reason: SUPPLY's OUTPUT ON while the PD
   mini does not answer, and CONNECT on KST and HITEC while the port has no pin, a classic servo has no PD
   mini, the bench is ARMED, STOP is latched or the supply's limits stand against it. They were green, and
   the 2s hold ended in a refusal, or in nothing on SUPPLY. The READY card's row is red with the same
   reason: PORT `PORT WITHOUT A PIN`, PD MINI `NEEDS A PD MINI`. OUTPUT OFF, LEAVE and ABORT stay as they were
   ([Button colours](docs/Screens.md#button-colours)).
+- LIMIT RUN and RUDDER AUTO started on SERVO on a port of a paired servo node with APP MODE on take one 2s hold,
+  on the panel: the node's card `ARM FOR ONE RUN` no longer opens for them. With another port on, or
+  the set point outside 4.90 to 5.10V the card asks as before, and the ARM row of READY says so before
+  the hold: `2s HERE, 2s ON NODE` ([The panel's grant](docs/Nodes-servo.md#the-panels-grant)).
+- SERVO NODE: after a run on a paired node that ended with STOP or an error, the 2s hold of RAIL ON or a port's
+  ON is enough. The node refused it until ARM NODE was held. With the rail off a higher set point stays refused
+  until RAIL ON was held.
+- Servo node: a run's end whose write to the node was lost goes again. The node kept the run's grant for up to
+  30s and then switched every output off.
 - READY of RUDDER AUTO in a PLANE batch takes the zero of its ANGLE row from the angle node alone. With the
   AS5600 or the IMU as ANGLE SOURCE, or NODE on its other AXIS, the row took it from that angle and read, for
   example, -178.6° on a surface at rest. The run was not affected: it takes its own zero.
@@ -45,19 +86,19 @@ history is in git.
   the answer ([The read first](docs/Servo.md#the-read-first)).
 - Safety: a programming port that cannot give the pulse never reads back as pulsing. SERVO, its runs and
   a PLANE batch do not arm on it. The start switched PROG 5V on and armed with no pulse on any pin.
-- PROGP01 of the rbmod carrier while PWM04 carries a PWM output: PORT is red on the READY cards of SERVO
+- J1-1 of the rbmod carrier while J2-4 carries a PWM output: PORT is red on the READY cards of SERVO
   and of a PLANE batch before the hold, ARM is refused, and the port list of a plane has the reason under
-  the port. The cards name `PROGP01 SHARES PWM SLICE 0 WITH PWM04 (GPIO 1)`. The same holds for a port of a
+  the port. The cards name `J1-1 SHARES PWM SLICE 0 WITH J2-4 (GPIO 1)`. The same holds for a port of a
   board wired by hand that has no pin or is not on SERVO PWM: it was refused after the hold.
   On the rbmod carrier a port's switch to SERVO PWM that gets no answer, or that the IOmcu refuses as busy,
   is asked again after 2s; it was given up until the port or the choice changed
   ([Servos and ports](docs/Planes.md#servos-and-ports)).
-- A target on another INA3221 channel: the meter's row is amber for 3s at most with
-  `THE INA3221 IS BEING SET FOR THIS PORT, 3s AT MOST`, and the hold stays grey. It was red with
+- A target on another INA3221 channel: the meter's row reads for 3s at most
+  `THE INA3221 IS BEING SET FOR THIS PORT, 3s AT MOST`, and the hold stays grey. It read
   `SERVO CURRENT METER (INA3221) NOT SET UP`, then `NO INA3221 MEASUREMENT WINDOWS YET`, on a bench with
-  nothing wrong. After the 3s these read red as before.
+  nothing wrong. After the 3s it reads these as before.
 - PLANE on the carrier: a servo that is not seen, does not answer or barely moves the angle node is asked
-  for by its slot first, `Is the servo in the right slot of J1, PROGP01`: every slot has the 5V, one the
+  for by its slot first, `Is the servo in the right slot, J1-1`: every slot has the 5V, one the
   pulse.
 - LIMIT RUN, RUDDER AUTO, the AUTOMATIC TEST and every run of a PLANE batch on the bench start no automatic
   log. With Auto logs ON each ARM inside one wrote a `servo run_NNN.csv` or `SERVOnnn.CSV` with no row of the
@@ -186,6 +227,13 @@ history is in git.
   state are wider than the tile. `VERBUNDEN, KEIN ZUSTAND` was cut beside the name.
 - German: CONNECTING reads WIRD VERBUNDEN, and the servo node's buttons of a port or a channel read
   `2s HALTEN: PORT EIN` and `2s HALTEN: SCHIENE EIN`.
+- `hardware/mechanical/models/casing/`: the front half of the 1.69 node's case is a solid ring,
+  round outside, in place of the rim with the dust lip. Its rim is level with the glass and
+  follows the glass's curved edge 0.10mm off it; the gap is open to dust. It prints rim down on
+  one closed ring, without support. It is printed and fits on the printed back half with the
+  slot, whose shape is unchanged; the closed back is not printed. The calibration plate
+  `lcd169_cal_plate` carries the node on that rim in recess 2, so a plate and a front half of
+  0.24.1-rc7 do not go with the new ones; the plate is not printed.
 
 ## 0.24.1-rc7 - 2026-12-25
 
@@ -574,8 +622,10 @@ the web flasher over USB.
   `lcd169_case_back_closed`, its calibration plate `lcd169_cal_plate`,
   142.7 x 152.0 x 20.0mm (`casing/`), and the cell Eastcell 502030 (`parts/`). The rim runs on
   from the glass's curved edge and ends in a dust lip that touches the glass; the bottom's edge
-  is rounded 5.0mm. The front, the back with the slot and the clips are printed and fit;
-  the back without the slot and the plate are not printed in this shape. No force is measured.
+  is rounded 5.0mm. The back with the slot is printed and fits. The front is
+  printed and does not print reliably: it lifts from the bed, its lip breaks and gaps remain in
+  the wall. The back without the slot and the plate are not printed in this shape. The clips are
+  not printed. No force is measured.
   The inlay creator does not list the board. The README of the models states the charger of its
   schematic V2.1, 2A, and that a cell of 380mAh is not charged on the board.
 - Angle node 1.85, clips: `lcd185_clip` has one flat jaw and one round nose with a felt pad,

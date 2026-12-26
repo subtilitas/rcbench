@@ -1981,7 +1981,7 @@ On board 2 the IOmcu holds every role to its pin:
 
 - CATALOGUE lists the module's 26 header pins. The role pins are free; every
   other pin is reserved and refused to every page.
-- OUTPUTS and BIND_OUT: a slot with a driver sits on PWM01 to PWM04
+- OUTPUTS and BIND_OUT: a slot with a driver sits on J2-1 to J2-4
   (GPIO 5, 4, 2 or 1). A page with a driven slot on any other pin is refused
   with BAD_VALUE. A slot with driver NONE is not judged.
 - PROG: each port's PIN is its own pin (port 0 GPIO 0, port 1 GPIO 13,
@@ -1992,7 +1992,7 @@ On board 2 the IOmcu holds every role to its pin:
   PIN write of another pin, `LINK_PG_PIN_NONE` included, and a FUNC write
   of a DShot rate are refused with BAD_VALUE; a 4.35 or older carrier
   refuses SERVO PWM as well. SERVO PWM on the port on GPIO 0 is refused while
-  PWM04 (GPIO 1, slice 0) carries a PWM slot, as on any board, and a PWM
+  J2-4 (GPIO 1, slice 0) carries a PWM slot, as on any board, and a PWM
   slot bound on that slice lets the port go first. An OUTPUTS write or a
   BIND commit that puts a PWM slot on a SERVO PWM port's slice is taken:
   the port goes back to FUNC NONE, its PWM bit to 0, and TARGET to 0 where

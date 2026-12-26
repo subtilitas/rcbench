@@ -89,10 +89,11 @@ servo rails follow the positions in both: SERVO RAIL B feeds J2 positions 1
 and 2, SERVO RAIL A positions 3 and 4.
 
 The position order is set for the layout. Each name carries its
-position: PROGP0n is J1 position n and PWM0n is J2 position n, and so are
-PROG PORT n and output n on the panel. The schematic's net labels name the
+position: PROGP0n is J1 position n and PWM0n is J2 position n. The panel names
+the positions themselves, `J1-1` to `J1-4` and `J2-1` to `J2-4`
+([Screens: Port names](Screens.md#port-names)). The schematic's net labels name the
 pins otherwise (GPIO 0 PROGP04, GPIO 13 to 15 PROGP01 to PROGP03, GPIO 2
-PWM01, GPIO 5 PWM03); the panel, the firmware and these pages use the
+PWM01, GPIO 5 PWM03); the firmware's sources and these pages use the
 position names.
 
 Seen from the front, with the display towards you, J1 and J2 are on the
@@ -102,8 +103,8 @@ in, J2 positions 4, 3, 2, 1, then J1 positions 4, 3, 2, 1.
 ### V1 or V2
 
 SETUP > LAYOUT holds the choice CARRIER, V1 or V2. The IOmcu keeps it in its
-flash, so it stays with the board; V2 stands until V1 is chosen. PROG PORT n
-is J1 position n on either: the pulse, the KST, Hitec and ESC (electronic
+flash, so it stays with the board; V2 stands until V1 is chosen. Port n,
+`J1-n` on the panel, is J1 position n on either: the pulse, the KST, Hitec and ESC (electronic
 speed controller) programmers, the receiver line and the watches at PORT n
 all take that position's GPIO.
 
@@ -125,9 +126,9 @@ The wires do not move with the choice, so every kept value stays on its GPIO:
 | The records of an interrupted write of a KST or Hitec servo | unchanged: each names the GPIO of its write and counts for the port on that GPIO, whatever its number. A record without the GPIO, of version 1, counts for the port of its number | unchanged |
 | The ports P1 to P4 of a plane on the card (SERVO > PLANE) | unchanged: P n is J1 position n | unchanged |
 
-A servo in position 1 of a V1 with PROG PORT 1 chosen under V2 gets the 5V and
-no pulse. After the change to V1 the panel shows PROG PORT 2, the same GPIO as
-before; choose PROG PORT 1 for that servo.
+A servo in position 1 of a V1 with J1-1 chosen under V2 gets the 5V and
+no pulse. After the change to V1 the panel shows J1-2, the same GPIO as
+before; choose J1-1 for that servo.
 
 The panel's key `rbmod_rev` says which version its numbers are of, 2 without
 the key. Its numbers move once, when the IOmcu reads back another version: at
@@ -188,12 +189,12 @@ tester. The panel stores the choice across restarts in SERVO TESTER
 outputs. Choose the port in either of these places:
 
 - the programmers' PORT row, before CONNECT: a tap on the row's label
-  opens PROGP01 to PROGP04 with their GPIO
+  opens `J1-1 PROG PORT` to `J1-4 PROG PORT`
   ([Servo programmer: The port on the rbmod carrier](ServoProgrammer.md#the-port-on-the-rbmod-carrier));
-- the PORT button on every SERVO function screen: a tap opens OUTPUTS and
-  PROG PORT 1, PROG PORT 2, PROG PORT 3 and PROG PORT 4 over the left card
+- the PORT button on every SERVO function screen: a tap opens
+  `J2 SERVO OUTPUTS` and `J1-1 PROG PORT` to `J1-4 PROG PORT` over the left card
   ([Screens: SERVO](Screens.md#servo));
-- a PROG PORT entry on SETUP > OUTPUTS, SERVO TESTER PORT n
+- a `J1-n PROG PORT` entry on SETUP > OUTPUTS, SERVO TESTER `J1-n`
   ([Screens: On the rbmod carrier](Screens.md#on-the-rbmod-carrier)).
 
 | Rule | Value |
@@ -203,7 +204,7 @@ outputs. Choose the port in either of these places:
 | FUNC taken by the IOmcu | NONE or SERVO PWM; DShot is refused with BAD_VALUE |
 | FUNC at an IOmcu start | NONE on every port; the panel asks for SERVO PWM again |
 | Locked | ARMED or asked to arm, a test, a sweep or a limit run, a programmer holding a port |
-| PROGP01 on V2, PROGP02 on V1 | not offered while PWM04 carries a PWM output: `PROGP01 SHARES PWM SLICE 0 WITH PWM04 (GPIO 1)`, on V1 with PROGP02. A run on it that was chosen before is refused with the same line, and so is ARM |
+| PROGP01 on V2, PROGP02 on V1 | not offered while PWM04 carries a PWM output: `J1-1 SHARES PWM SLICE 0 WITH J2-4 (GPIO 1)`, on V1 with J1-2. A run on it that was chosen before is refused with the same line, and so is ARM |
 | Pulse | only while PROG 5V reads ON. PORT PWM ON is taken with PROG 5V off, and OUTPUTS reads `PORT PWM ON: ARM ON SERVO SWITCHES PROG 5V AND PULSES ON`; OUTPUT in SERVO's settings reads `PROG 5V OFF: ARM SWITCHES IT ON`, and the READY card of a servo test, RUDDER AUTO and a limit run reads `PROG 5V OFF: START SWITCHES IT ON` |
 | Supply | M7's fixed 5V on GPIO 21; a servo test's voltage steps reach the servo rails, not the port, so a test there is refused with `PROG PORTS RUN AT 5V FIXED: NO STEPS` |
 | Current | INA3221 0x40 CH3 reads all four ports together |
@@ -296,7 +297,7 @@ and shows the last 50ms window of 0x40 CH3 with its power,
 `5.02V  0.120A  0.60W`, and right of it a 72 x 20px plot of the windows
 ([The current monitor](#the-current-monitor)). While a programmer's
 session holds the 5V the box takes no press and reads
-`HELD BY PROG PORT n`. SUPPLY also shows the state under OUTPUT:
+`HELD BY J1-n PROG PORT`. SUPPLY also shows the state under OUTPUT:
 `PROG PORTS 5V, GPIO 21: ON` or `OFF`.
 Every error, a lost heartbeat and a silent link switch it off; a write to
 the servo's memory keeps it on until the write ends, 10000ms at most
@@ -671,9 +672,9 @@ Without an answer, the panel offers the image when both parts answer:
 The panel reads board 2 from the IOmcu and shows the carrier's pins as
 fixed:
 
-- SETUP > OUTPUTS shows PWM01 to PWM04 as the four cells of the grid. A
-  surface and a throttle protocol on PWM01 and PWM02 together are refused
-  by name. The PROG PORT entries name PROGP01 to PROGP04 and their GPIO,
+- SETUP > OUTPUTS shows J2-1 to J2-4 as the four cells of the grid. A
+  surface and a throttle protocol on J2-1 and J2-2 together are refused
+  by name. The entries `J1-1 PROG PORT` to `J1-4 PROG PORT` name their GPIO,
   offer no pin and no function, and from protocol 4.48 offer SERVO TESTER
   and PORT PWM ([The programming port](#the-programming-port);
   [Screens: On the rbmod carrier](Screens.md#on-the-rbmod-carrier)).
@@ -684,7 +685,7 @@ fixed:
 - SUPPLY's PD mini settings shows PD mini TX and RX at the carrier's pins, with no
   keys and no keypad.
 - A LAYOUT tile opens LAYOUT: J2, then J1, positions 4 to 1 left to
-  right as the bottom wall shows them, with each position's role, GPIO,
+  right as the bottom wall shows them, with each position's name, GPIO,
   net on its + and the protocol bound on it, the other connectors, the
   choice CARRIER, V1 or V2, and
   the bottom wall drawn to scale at 5.6px/mm

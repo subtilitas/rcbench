@@ -18,7 +18,7 @@
  * - The second line is the INA3221 channel that watches the ports' 5V
  *   (the carrier's 0x40 CH3), its last 50ms window: volts, amps and their
  *   product in watts; `--V  --A` without one.  While a programming port
- *   holds the supply it reads `HELD BY PROG PORT n` instead.  Right of it,
+ *   holds the supply it reads `HELD BY J1-n PROG PORT` instead.  Right of it,
  *   from 22 cells in, or 8px past a longer line, to 8px before the button,
  *   the box's plot of the same windows (prog5v_box_set_plot()), 20px tall:
  *   grid and traces, no labels; none where under 48px remain.

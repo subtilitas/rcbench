@@ -20,6 +20,9 @@
 #include "analyser_pass.h"
 #include "analyser_raw_int.h"
 #include "analyser_supply_int.h"
+#include "analyser_why_int.h"
+#include "port_name.h"
+#include "port_view.h"
 #include "prog_choice.h"
 #include "rx_link.h"
 #include "rx_pass_map.h"
@@ -128,7 +131,7 @@ _Static_assert(CHN_Y + CHN_H <= TEXT_FLOOR,
 _Static_assert(ANR_P5_Y + PROG5V_BOX_H <= TEXT_FLOOR,
                "the supplies end above the cards' foot");
 _Static_assert(LCARD_W == ANL_LCARD_W, "the lanes know the left card's width");
-_Static_assert(PORT_W >= 240, "the port face holds PROGP01  GPIO 13");
+_Static_assert(PORT_W >= 240, "the port face holds GPIO 13 PROG PORT 1");
 
 /** @brief The pane tabs' labels, CHANNELS, RAW DATA and MAPPING. */
 static const ui_text_id_t k_tab_labels[] = { TX_AN_TAB_CHANNELS,
@@ -170,6 +173,8 @@ static struct {
     analyser_line_t line;  /**< the line counters RAW DATA lists apart */
     bool     list_open;  /**< a list shows */
     bool     list_port;  /**< it is the port list, else the bus list */
+    unsigned names;     /**< port_name_moved()'s number: what names it */
+    uint32_t ports_rev; /**< port_view_revision() the port face shows */
     int      press;  /**< what a press is on, PR_* */
     uint8_t  press_id;  /**< its touch id */
     int      press_row;  /**< the list row under it, or -1 */
@@ -418,18 +423,15 @@ static void want_post(bool open)
 }
 
 /**
- * @brief A port's name as the SERVO page gives it, `PROGP02  GPIO 13`; a
- *        board whose pins are not known names it `PROG PORT n`.
+ * @brief A port's name as the SERVO page gives it, `J1-2 PROG PORT`; a
+ *        module `GPIO 14 PROG PORT 2`, `PROG PORT 2` while its pin is not known.
  * @param port 0 to LINK_PG_PORTS_MAX - 1
  * @param buf  Takes the name.
  * @param n    Its size.
  */
 static void port_text(uint8_t port, char *buf, size_t n)
 {
-    prog_choice_entry((uint8_t)(port + 1u), buf, n);
-    if (buf[0] == '\0') {
-        snprintf(buf, n, TR(OUT_PROG_PORT_N), (unsigned)port + 1u);
-    }
+    port_name_listed((unsigned)port + 1u, buf, n);
 }
 
 /**
@@ -1016,6 +1018,10 @@ static void leave(void)
  */
 static void tick(float dt_s)
 {
+    if (port_view_revision() != s.ports_rev || port_name_moved(&s.names)) {
+        s.ports_rev = port_view_revision();
+        ++s.rev;                    /* the port face names the port */
+    }
     if (analyser_supply_tick(dt_s,
                              s.status != (uint8_t)RX_LINK_S_NO_PAGE)) {
         ++s.rev;
@@ -1088,30 +1094,9 @@ int analyser_screen_why_lines(const char *why)
  */
 static const char *why_text(void)
 {
-    switch ((rx_link_status_t)s.status) {
-    case RX_LINK_S_DOWN:     return TR(AN_WHY_DOWN);
-    case RX_LINK_S_NO_PAGE:  return TR(AN_WHY_NO_PAGE);
-    case RX_LINK_S_IDLE:
-    case RX_LINK_S_OPENING:  return TR(AN_WHY_OPENING);
-    case RX_LINK_S_STOPPED:  return TR(AN_WHY_STOPPED);
-    case RX_LINK_S_NOT_BACK: return TR(AN_WHY_NOT_BACK);
-    case RX_LINK_S_REFUSED:
-        if (s.refusal == RX_LINK_REF_NO_REPLY) {
-            return TR(AN_WHY_NO_REPLY);
-        }
-        switch ((link_rx_ref_t)s.refusal) {
-        case LINK_RX_REF_BUSY:
-        case LINK_RX_REF_HELD:   return TR(AN_WHY_HELD);
-        case LINK_RX_REF_UNSAFE:
-            /* The heartbeat or the latched failsafe: the way out differs. */
-            return s.no_beat ? TR(AN_WHY_UNSAFE) : TR(AN_WHY_STILL_STOPPED);
-        case LINK_RX_REF_NO_PIN: return TR(AN_WHY_NO_PIN);
-        case LINK_RX_REF_BUS:    return TR(AN_WHY_NO_PPM);
-        default:                 return TR(AN_WHY_REFUSED);
-        }
-    case RX_LINK_S_RUN:
-    default:
-        break;
+    const char *link = analyser_why_link(s.status, s.refusal, s.no_beat);
+    if (link != NULL) {
+        return link;
     }
     if (s.silent && s.auto_state == (uint8_t)RXBUS_AUTO_TRYING) {
         static char why[64];

@@ -534,7 +534,12 @@ TEST_CASE(the_column_holds_every_reason_and_meets_no_key)
         ui_text_set_language(lang == 0 ? UI_LANG_EN : UI_LANG_DE);
         for (unsigned i = 0; i < sizeof(k_why) / sizeof(k_why[0]); ++i) {
             char buf[96];
-            snprintf(buf, sizeof(buf), ui_tr(k_why[i]), 28u, 13u);
+            if (k_why[i] == TX_OUT_PORT_TESTER_ON) {
+                snprintf(buf, sizeof(buf), TR(OUT_PORT_TESTER_ON),
+                         "PROG-PORT 4");
+            } else {
+                snprintf(buf, sizeof(buf), ui_tr(k_why[i]), 28u, 13u);
+            }
             /* Five lines of 8 x 16 hold what the label face cannot. */
             CHECK(outputs_wrap(NULL, first, OB_WHY_FINE, buf, 9, OU_FONT_FINE,
                                0, false) <= 5);

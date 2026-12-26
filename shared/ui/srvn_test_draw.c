@@ -177,7 +177,11 @@ static gfx_color_t state_text(const snt_t *t, uint16_t chans, char *word, char *
         snprintf(word, n, "%s", TR(SNT_ST_RUN));
         switch ((snt_state_t)t->st) {
         case SNT_PREP:  snprintf(line, n, "%s", TR(SNT_ST_PREP)); break;
-        case SNT_ARM:   snprintf(line, n, "%s", TR(SNT_ST_CARD)); break;
+        case SNT_ARM:
+            /* A paired node arms by itself: the words only while it asks. */
+            snprintf(line, n, "%s",
+                     srvn_asking(&sn.view) ? TR(SNT_ST_CARD) : TR(SNT_ST_ARM));
+            break;
         case SNT_POWER: snprintf(line, n, "%s", TR(SNT_ST_POWER)); break;
         default: {
             const char *ph = phase_word(t);
@@ -191,7 +195,7 @@ static gfx_color_t state_text(const snt_t *t, uint16_t chans, char *word, char *
             break;
         }
         }
-        return t->st == (uint8_t)SNT_ARM ? UI_WARN : UI_TEXT;
+        return t->st == (uint8_t)SNT_ARM && srvn_asking(&sn.view) ? UI_WARN : UI_TEXT;
     }
     if (t->end == (uint8_t)SNT_END_NONE) {
         snprintf(word, n, "%s", TR(SNT_ST_READY));

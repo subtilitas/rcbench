@@ -71,9 +71,10 @@ static void on_port(servo_fn_t fn)
  *  @param k the family */
 static void card_pick(servo_fn_t fn, int k)
 {
+    /* One row for both functions. */
+    _Static_assert((int)RAR_SERVO == (int)LRR_SERVO, "SERVO's row");
     go(fn);
-    tap(SV_RDY_X, SV_RDY_ROW_Y(fn == SERVO_FN_RAUTO ? (int)RAR_SERVO
-                                                    : (int)LRR_SERVO));
+    tap(SV_RDY_X, SV_RDY_ROW_Y((int)LRR_SERVO));
     CHECK_EQ(servo_screen_family_choices(), (int)SERVO_LIMRUN_FAM_COUNT);
     ov_choose(k);
     CHECK_EQ(servo_screen_family_choices(), -1);

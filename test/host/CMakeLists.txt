@@ -814,6 +814,7 @@ foreach(suite
     rbmod_order
     rcnode
     rcnode_cfg
+    ready_sign
     repaint_parts
     report_lines
     report_steps
@@ -1008,6 +1009,7 @@ foreach(suite
     servo_rauto_settle
     servo_rauto_verify
     servo_ready
+    servo_ready_line
     servo_ready_tags
     servo_repaint
     servo_report_width
@@ -1312,6 +1314,9 @@ rcbench_suite(rcnode_sub)
 rcbench_suite(ang_node)
 # The servo node on the panel: its controller on the rcnode central.
 rcbench_suite(srv_node)
+# A completed 2s hold's number for an ON or a set point, and a run's end that
+# got lost (srv_node_go.c).
+rcbench_suite(srv_node_held)
 rcbench_suite(srv_win)
 # The servo node's columns in SERVO and MOTOR files.
 rcbench_suite(log_node_cols)
@@ -2007,10 +2012,10 @@ foreach(suite servo_rudder_panel servo_rudder_steps servo_rudder_zero rudder_lay
         servo_rauto_kst servo_rauto_panel servo_rauto_hitec servo_rudder_flap
         rudder_flap_view servo_ready servo_rauto_seq servo_limrun_ready
         servo_limrun_seq servo_dial_runs menu_openers servo_test_ready servo_drive_ready
-        servo_ready_tags servo_fed_gate servo_limit_hitec servo_drive_supply servo_power_view
+        servo_ready_line servo_ready_tags servo_fed_gate servo_limit_hitec servo_drive_supply servo_power_view
         servo_limit_hitec_stop servo_limit_panel servo_end_ask servo_run_power
         servo_family_pick hitec_series_row
-        kst_connect_grey kst_panel_frame kst_panel_limrun hitec_panel_frame prog5v_servo servo_supply prog5v_input prog5v_leave prog5v_leave_hitec servo_hub
+        hitec_connect_grey kst_connect_grey kst_panel_frame kst_panel_limrun hitec_panel_frame prog5v_servo servo_supply prog5v_input prog5v_leave prog5v_leave_hitec servo_hub
         servo_angle_pick servo_settings_rows servo_profile_live servo_lists_rows
         servo_live_zero graph_key servo_node_source servo_angle_pick_node
         prog_node)
@@ -2622,6 +2627,9 @@ set_tests_properties(la_sr_check PROPERTIES FIXTURES_REQUIRED la_sr_archives)
 # Port references: which IOmcu a port is on and its names (port_ref.h),
 # and the servo node's ports in SERVO's PORT list (servo_node_target.h).
 rcbench_suite(port_ref)
+# The names of the bench's ports on the carrier and on a module
+# (port_name.h).
+rcbench_suite(port_name)
 rcbench_suite(servo_node_target)
 # LIVE, SWEEP and RUDDER on a servo node port: the session on the node's
 # controller (servo_node_link.h) and the port's checks, readings and READY
@@ -2756,14 +2764,16 @@ endforeach()
 # tests of one suite take every eighth moment each.  plane_batch_node_off: an
 # OFF pressed on that node, four tests of a fourth each.  plane_batch_node_ask: the
 # question on an end near the center on the same node.  plane_batch_node_fine:
-# FINE CENTER there.
+# FINE CENTER there.  servo_node_free: LIMIT RUN and RUDDER AUTO of the SERVO
+# screen itself there.
 set(NODE_MAIN "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main")
 rcbench_suite(plane_batch_node_halt)
 rcbench_suite(plane_batch_node_off)
 rcbench_suite(plane_batch_node_ask)
 rcbench_suite(plane_batch_node_fine)
+rcbench_suite(servo_node_free)
 foreach(suite plane_batch_node_halt plane_batch_node_off plane_batch_node_ask
-        plane_batch_node_fine)
+        plane_batch_node_fine servo_node_free)
     target_sources(test_${suite} PRIVATE
         servo_run_probe.c
         node_ble_far.c

@@ -26,13 +26,13 @@ BEARBEITEN auf der Zeichnung öffnet diese Fragen noch einmal. UMBENENNEN gibt d
 
 ![Ein Segler mit seinen Servos](view:plane-edit)
 
-Tippe auf einen Punkt der Zeichnung und nenne sein Servo: SCANNEN liest das Etikett, AUSWÄHLEN zeigt die Servos, die die Karte kennt, EINGEBEN öffnet die Tastatur. PORT sagt, wo es steckt. Gibt es mehr Servos als Ports, lass die übrigen ohne.
+Tippe auf einen Punkt der Zeichnung und nenne sein Servo: SCANNEN liest das Etikett, AUSWÄHLEN zeigt die Servos, die die Karte kennt, EINGEBEN öffnet die Tastatur. PORT sagt, wo es steckt: `J1-2` am rbmod-Carrier, `S4` an einem Servo Modul. An einem Board mit wählbaren Pins ist `P2` der PROG-PORT 2; seinen GPIO zeigt [OUTPUTS](outputs.md). Gibt es mehr Servos als Ports, lass die übrigen ohne.
 
 | Punkt | Bedeutung |
 | --- | --- |
 | `+`, grauer Ring | kein Servo |
 | `--`, blauer Ring | ein Servo, kein Port |
-| `P2` oder `S4`, blau gefüllt | ein Servo und sein Port |
+| `J1-2`, `S4` oder `P2`, blau gefüllt | ein Servo und sein Port |
 | grün, gelb, rot | bestanden oder frei, blockiert, nicht bestanden |
 
 ## 3. Die Ausschläge einstellen
@@ -66,7 +66,7 @@ Lass das Winkelmodul noch weg. Einmal 2s Halten bringt die Servos eins nach dem 
 
 ![Bereit für GO](view:plane-batch-ready)
 
-Die Karte nennt das Ruder. Bei RUDER AUTO klemmst du das Winkelmodul flach darauf, eine Kante parallel zum Scharnier. Eine rote Zeile sagt, was fehlt; tippe darauf für den Grund. `WIRD EINGESTELLT` in Gelb am Messgerät endet von selbst, höchstens 3s. Halte GO 2s, dann Hände weg.
+Die Karte nennt das Ruder. Bei RUDER AUTO klemmst du das Winkelmodul flach darauf, eine Kante parallel zum Scharnier. Eine rote Zeile sagt, was fehlt; tippe darauf für den Grund ([Die Zeichen von BEREIT](servo.md#die-zeichen-von-bereit)). `WIRD EINGESTELLT` am Messgerät endet von selbst, höchstens 3s. Halte GO 2s, dann Hände weg.
 
 ![Wohin hat es sich bewegt](view:plane-batch-way)
 

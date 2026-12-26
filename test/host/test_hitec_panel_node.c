@@ -13,11 +13,14 @@
 
 #include "port_ref.h"
 #include "prog5v_box.h"
+#include "prog_choice.h"
 #include "prog_node.h"
 #include "prog_registry.h"
 #include "rio_prog.h"
 #include "srvn_screen.h"
 #include "ui_board.h"
+
+#include "rbmod_told.h"
 
 /** @brief The node's view, handed in whole. */
 static srv_view_t g_v;
@@ -347,6 +350,112 @@ TEST_CASE(servo_left_reboots_a_servo_on_its_own_supply)
     CHECK_EQ(g_drv.d_reboots, 1u);
 }
 
+/** @brief The state line, the SERVO tab's first note, contains @p s. */
+static bool stands(const char *s)
+{
+    const char *n = hitec_panel_note(0);
+    return n != NULL && strstr(n, s) != NULL;
+}
+
+/* On the rbmod carrier the page before CONNECT, the session, RELEASE PORT and
+ * the line after it name the node's port, never a connector of the bench; the
+ * line after it keeps that name when another port is chosen. */
+TEST_CASE(a_node_session_on_the_carrier_names_the_node)
+{
+    static const struct {
+        ui_lang_t   lang;
+        const char *node;
+    } k[] = { { UI_LANG_EN, "NODE S3" }, { UI_LANG_DE, "MODUL S3" } };
+
+    for (int l = 0; l < 2; ++l) {
+        open_en();
+        servo_d485();
+        ui_board_set((uint16_t)OUTBIND_BOARD_RBMOD);
+        prog_choice_set_far_minor(LINK_MINOR_BOARD_REV);
+        rbmod_told();
+        ui_text_set_language(k[l].lang);
+        settings_set(SET_SERVO_TARGET, 1.0f);
+        show();
+        CHECK(stands("J1-1"));
+        CHECK(strstr(hitec_panel_port_line(0), "J1-1") != NULL);
+        on_node(0u, 5000u, RIO_PROG_OK);
+        show();
+        CHECK(stands(k[l].node));
+        CHECK_EQ(hitec_panel_pin(), PROG_REG_NO_PIN);
+        press_port();
+        settled();
+        CHECK_EQ(pstate(), HITEC_PROG_HELD);
+        CHECK(stands(k[l].node));
+        CHECK(!stands("J1-"));
+        CHECK(!page_has("J1-"));
+        /* The line after the release, with the bench's port chosen. */
+        hitec_panel_model()->msg.id = (uint8_t)HITEC_PROG_MSG_RELEASED;
+        hitec_panel_model()->msg.arg = 0u;
+        settings_set(SET_SERVO_TARGET, 1.0f);
+        hitec_prog_msg_t m = *hitec_prog_message(model());
+        char t[HITEC_PANEL_MSG_LINES][HITEC_PANEL_LINE];
+        CHECK_EQ(hitec_panel_message_lines(&m, t), 2);
+        CHECK(strstr(t[0], k[l].node) != NULL);
+        /* A record does not say whose port it was: the GPIO. */
+        m.id = (uint8_t)HITEC_PROG_MSG_RECORD;
+        m.arg = 0u;
+        m.reg = 0u;
+        CHECK_EQ(hitec_panel_message_lines(&m, t), 2);
+        CHECK(strstr(t[1], "GPIO 0") != NULL);
+        m.arg = HITEC_PROG_NO_PIN;
+        CHECK_EQ(hitec_panel_message_lines(&m, t), 2);
+        CHECK(strstr(t[1], "PORT 1") != NULL);
+    }
+    ui_text_set_language(UI_LANG_EN);
+    ui_board_set((uint16_t)OUTBIND_BOARD_UNKNOWN);
+}
+
+/** @brief The node's S3 chosen, or the bench's port 1. */
+static void choose_board(bool node)
+{
+    if (node) {
+        on_node(0u, 5000u, RIO_PROG_OK);
+    } else {
+        settings_set(SET_SERVO_TARGET, 1.0f);
+    }
+}
+
+/* RELEASE PORT of another's session, by the page's hold: the line after it
+ * names the board that session was on, whatever the session before was on and
+ * whatever is chosen afterwards. */
+TEST_CASE(a_release_of_anothers_session_names_its_board)
+{
+    for (int node = 0; node < 2; ++node) {
+        open_en();
+        servo_d485();
+        ui_board_set((uint16_t)OUTBIND_BOARD_RBMOD);
+        prog_choice_set_far_minor(LINK_MINOR_BOARD_REV);
+        rbmod_told();
+        /* The panel's own last session was on the other board. */
+        choose_board(node == 0);
+        press_port();
+        settled();
+        CHECK_EQ(pstate(), HITEC_PROG_HELD);
+        CHECK_EQ(hitec_prog_leave(hitec_panel_model()), HITEC_PROG_MSG_NONE);
+        until(HITEC_PROG_PWM);
+        choose_board(node != 0);
+        show();
+        (void)open_as(CH, HITEC_D, HITEC_DRIVE_OPEN_DRAIN);
+        until(HITEC_PROG_OTHER);
+        show();
+        CHECK_EQ(hitec_prog_release(hitec_panel_model()), HITEC_PROG_MSG_NONE);
+        until(HITEC_PROG_PWM);
+        /* The other board's port is chosen afterwards. */
+        choose_board(node == 0);
+        show();
+        CHECK_EQ(msg(), HITEC_PROG_MSG_RELEASED);
+        char t[HITEC_PANEL_MSG_LINES][HITEC_PANEL_LINE];
+        CHECK_EQ(hitec_panel_message_lines(hitec_prog_message(model()), t), 2);
+        CHECK(strstr(t[0], node != 0 ? "NODE S3" : "J1-1") != NULL);
+    }
+    ui_board_set((uint16_t)OUTBIND_BOARD_UNKNOWN);
+}
+
 int main(void)
 {
     RUN(an_unsafe_refusal_names_the_nodes_way_out);
@@ -361,5 +470,7 @@ int main(void)
     RUN(a_node_port_on_a_fixed_5v_panel_takes_the_voltage_set);
     RUN(servo_left_closes_a_connects_port_and_names_a_local_one);
     RUN(servo_left_reboots_a_servo_on_its_own_supply);
+    RUN(a_node_session_on_the_carrier_names_the_node);
+    RUN(a_release_of_anothers_session_names_its_board);
     return test_summary("hitec_panel_node");
 }

@@ -17,6 +17,8 @@ file of shared/ and firmware/:
 A text can come through a local pointer, const char *t = TR(...): each of the
 values the function gives it before the call counts.  A field is looked up in
 the struct its variable has, so that two structs may have a field of one name.
+A text that a function writes for some constants of a parameter alone,
+if (form == LONG) or case LONG:, counts for the calls that pass one of them.
 
 A text counts with its shortest arguments: 1 digit for a number, nothing
 for a string that is no text of the tables.  What this finds is cut every
@@ -60,6 +62,10 @@ FUNCTION = re.compile(r"^(?!static_assert|_Static)[A-Za-z_][^;{}=#\n]*?"
                       r"\b(\w+)\(([^;{}]*?)\)\s*\n\{", re.M)
 
 
+# For a parameter by its place, the constants it may have.
+Guards = frozenset[tuple[int, frozenset[str]]]
+
+
 @dataclass
 class Function:
     """One C function."""
@@ -70,8 +76,10 @@ class Function:
     params: list[str]
     body: str
     head: str = ""  # its parameters as written
-    # What it formats into parameter i: (bytes, the texts' keys).
-    needs: dict[int, tuple[int, str]] = field(default_factory=dict)
+    # What it formats into parameter i, by the constants its other parameters
+    # must have for it: (bytes, the texts' keys).
+    needs: dict[int, dict[Guards, tuple[int, str]]] = field(
+        default_factory=dict)
 
 
 def blank_comments(src: str) -> str:
@@ -477,6 +485,52 @@ def stands_for(f: Function, at: int, arg: str) -> str:
         rf"(?:sizeof\s*\(?\s*)?{NAME}\s*\)?", given[-1].strip()) else arg
 
 
+def guards(f: Function, at: int) -> Guards:
+    """The constants a function's parameters must have at a call.
+
+    Args:
+        f: The function.
+        at: The call's offset in its body.
+
+    Returns:
+        For a parameter p, what the if (p == A) and the case A: around the
+        call name; nothing for one the function gives another value, except by
+        p = (p == A) ? B : p, after which A counts as B.
+    """
+    out = []
+    opened: list[int] = []
+    for m in re.finditer(r"[{}]", f.body[:at]):
+        if m[0] == "{":
+            opened.append(m.start())
+        elif opened:
+            opened.pop()
+    for k, p in enumerate(f.params):
+        given = re.findall(rf"\b{p}\s*=(?!=)\s*([^;]*);", f.body) if p else []
+        turns = [re.fullmatch(rf"\(?{p}\s*==\s*(\w+)\)?\s*\?\s*(\w+)"
+                              rf"\s*:\s*{p}", g) for g in given]
+        if not p or None in turns:
+            continue
+        for b in opened:
+            head = f.body[:b].rstrip()
+            cond = re.search(r"\bif\s*\(((?:[^(){};]|\([^(){};]*\))*)\)$",
+                             head)
+            names = None
+            if cond is not None:
+                every = cond[1].split("||")
+                each = [re.search(rf"(?:^|&&|\()\s*{p}\s*==\s*([A-Z]\w+)", t)
+                        for t in every]
+                names = {e[1] for e in each if e} if all(each) else None
+            elif re.search(rf"\bswitch\s*\(\s*{p}\s*\)$", head):
+                last = re.findall(r"((?:\b(?:case\s+\w+|default)\s*:\s*)+)",
+                                  f.body[b:at])
+                if last and "default" not in last[-1]:
+                    names = set(re.findall(r"case\s+(\w+)", last[-1]))
+            if names:
+                names |= {t[1] for t in turns if t[2] in names}
+                out.append((k, frozenset(names)))
+    return frozenset(out)
+
+
 def split_offset(buf: str, size: str) -> tuple[str, str] | None:
     """Takes a call's buffer and size apart.
 
@@ -530,35 +584,59 @@ def judge(root: Path, texts: dict[str, textdb.Text]
     structs = Structs(sources)
     known: dict[tuple[str, ...], tuple[int, str]] = {}
 
-    def wants(f: Function, name: str, args: list[str], i: int
-              ) -> tuple[int, str]:
-        """What the call writes into its argument i, with i + 1 its size."""
+    def wanted(f: Function, name: str, args: list[str], i: int
+               ) -> dict[Guards, tuple[int, str]]:
+        """What the call writes into its argument i, with i + 1 its size.
+
+        By the constants f's own parameters must have for it.
+        """
         if name == "snprintf":
             if i != 0 or len(args) < 3:
-                return 0, ""
+                return {}
             given = tuple(args[2:])
             if given not in known:
                 known[given] = need_of(args[2:], texts)
-            return known[given]
+            return {frozenset(): known[given]} if known[given][0] else {}
+        out: dict[Guards, tuple[int, str]] = {}
         here = [g for g in by_name.get(name, []) if g.path == f.path] \
             or by_name.get(name, [])
-        return max((g.needs.get(i, (0, "")) for g in here), default=(0, ""))
+        for g in here:
+            for held, n in g.needs.get(i, {}).items():
+                mine = []
+                for k, names in held:
+                    arg = args[k] if k < len(args) else ""
+                    if arg in f.params:
+                        mine.append((f.params.index(arg), names))
+                    elif re.fullmatch(r"[A-Z][A-Z0-9_]+", arg) \
+                            and arg not in names:
+                        break
+                else:
+                    key = frozenset(mine)
+                    out[key] = max(n, out.get(key, (0, "")))
+        return out
+
+    def wants(f: Function, name: str, args: list[str], i: int
+              ) -> tuple[int, str]:
+        """The most the call can write into its argument i."""
+        return max(wanted(f, name, args, i).values(), default=(0, ""))
 
     changed = True
     while changed:
         changed = False
         for f in funcs:
-            for name, args, _ in found_calls[id(f)]:
+            for name, args, at in found_calls[id(f)]:
                 for i in range(len(args) - 1):
                     if args[i] not in f.params:
                         continue
                     k = f.params.index(args[i])
                     if f.params[k + 1:k + 2] != [args[i + 1]]:
                         continue
-                    n = wants(f, name, args, i)
-                    if n[0] > f.needs.get(k, (0, ""))[0]:
-                        f.needs[k] = n
-                        changed = True
+                    for held, n in wanted(f, name, args, i).items():
+                        key = held | guards(f, at)
+                        mine = f.needs.setdefault(k, {})
+                        if n[0] > mine.get(key, (0, ""))[0]:
+                            mine[key] = n
+                            changed = True
     out, unseen = [], []
     for f in funcs:
         for name, args, at in found_calls[id(f)]:

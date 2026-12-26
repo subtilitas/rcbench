@@ -292,10 +292,10 @@ TEST_CASE(the_record_names_its_pin_and_its_port_without_one)
             CHECK(kst_panel_file_load(k[i].text, strlen(k[i].text)));
             CHECK_EQ(msg(), KST_PROG_MSG_JOURNAL);
             if (k[i].pin) {
-                snprintf(want, sizeof(want), TR(KP_M_JOURNAL_2_PIN), 13u);
+                snprintf(want, sizeof(want), TR(KP_M_JOURNAL_2), "GPIO 13");
                 CHECK(strstr(want, "13") != NULL);
             } else {
-                snprintf(want, sizeof(want), TR(KP_M_JOURNAL_2), 1u);
+                snprintf(want, sizeof(want), TR(KP_M_JOURNAL_2), "PORT 1");
             }
             CHECK_EQ(kst_panel_message_lines(kst_prog_message(M), t), 2);
             CHECK_STR_EQ(t[0], TR(KP_M_JOURNAL));
@@ -327,7 +327,7 @@ TEST_CASE(a_servo_that_is_not_the_one_of_the_interrupted_write_is_named)
     CHECK(kst_panel_file_load(file, len));
     CHECK_EQ(msg(), KST_PROG_MSG_JOURNAL);
     CHECK_EQ(kst_panel_message_lines(kst_prog_message(M), t), 2);
-    snprintf(second, sizeof(second), TR(KP_M_JOURNAL_2_PIN), (unsigned)RIG_PIN);
+    snprintf(second, sizeof(second), TR(KP_M_JOURNAL_2), "GPIO 13");
     CHECK_STR_EQ(t[1], second);
     /* The band's second line holds the record's own line first. */
     CHECK_STR_EQ(kst_panel_standing_line(1), second);
@@ -344,15 +344,15 @@ TEST_CASE(a_servo_that_is_not_the_one_of_the_interrupted_write_is_named)
     CHECK_EQ(msg(), KST_PROG_MSG_JOURNAL_OTHER);
     CHECK_STR_EQ(said(), TR(KP_M_JOURNAL_OTHER));
     CHECK_EQ(kst_panel_message_lines(kst_prog_message(M), t), 2);
-    snprintf(second, sizeof(second), TR(KP_M_JOURNAL_OTHER_2_PIN),
-             (unsigned)RIG_PIN);
+    snprintf(second, sizeof(second), TR(KP_M_JOURNAL_OTHER_2),
+             "GPIO 13");
     CHECK_STR_EQ(t[1], second);
     /* The band keeps the two lines after the message has gone, in each
      * language. */
     for (int lang = 0; lang < (int)UI_LANG_COUNT; ++lang) {
         ui_text_set_language((ui_lang_t)lang);
-        snprintf(second, sizeof(second), TR(KP_M_JOURNAL_OTHER_2_PIN),
-                 (unsigned)RIG_PIN);
+        snprintf(second, sizeof(second), TR(KP_M_JOURNAL_OTHER_2),
+                 "GPIO 13");
         CHECK_STR_EQ(kst_panel_standing_line(0), TR(KP_M_JOURNAL_OTHER));
         CHECK_STR_EQ(kst_panel_standing_line(1), second);
     }
@@ -407,8 +407,7 @@ TEST_CASE(a_servo_that_fits_the_record_is_asked_about)
         CHECK_EQ(kst_prog_state(M), KST_PROG_PROGRAMMING);
         CHECK_EQ(msg(), KST_PROG_MSG_JOURNAL_SAME);
         CHECK_EQ(kst_panel_message_lines(kst_prog_message(M), t), 2);
-        snprintf(first, sizeof(first), TR(KP_M_JOURNAL_ASK_PIN),
-                 (unsigned)RIG_PIN);
+        snprintf(first, sizeof(first), TR(KP_M_JOURNAL_ASK), "GPIO 13");
         CHECK_STR_EQ(t[0], first);
         CHECK_STR_EQ(t[1], TR(KP_M_JOURNAL_SAME));
         /* The band keeps the two lines after the message has gone. */

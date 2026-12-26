@@ -23,6 +23,7 @@
 #include "kst_port.h"
 #include "kst_reg.h"
 #include "link_pages.h"
+#include "port_name.h"
 #include "prog_choice.h"
 #include "prog_node.h"
 #include "ui_board.h"
@@ -234,6 +235,19 @@ static const char *node_head_line(int i, char *line)
     return line;
 }
 
+port_place_t kpn_place(void)
+{
+    const uint8_t pin = kst_panel_pin();
+    const unsigned port = (kst_prog_state(&k.prog) == KST_PROG_PWM)
+                              ? kpn_port_no() : kst_prog_port(&k.prog);
+    return (port_place_t){
+        .node = (uint8_t)prog_node_k(),
+        .port = (uint8_t)(port + 1u),
+        .gpio = (pin == PROG_REG_NO_PIN || port != kpn_port_no())
+                    ? PORT_NAME_NO_PIN : pin,
+    };
+}
+
 const char *kpn_head_line(int i)
 {
     static char line[2][KST_PANEL_LINE];
@@ -243,27 +257,15 @@ const char *kpn_head_line(int i)
     }
     if (!kpn_on_port()) {
         if (i == 0 && prog_choice_wanted()) {
-            snprintf(line[0], sizeof(line[0]), TR(SV_TARGET_PN),
-                     (unsigned)prog_choice_port());
+            port_name_bench_port(prog_choice_port(), PORT_NAME_NO_PIN,
+                           PORT_NAME_LONG, line[0], sizeof(line[0]));
             return line[0];
         }
         return i == 0 ? TR(HP_PORT_NONE) : NULL;
     }
     if (i == 0) {
-        /* The GPIO the port's feed names, else the carrier's. */
-        const outbind_roles_t *roles = ui_board_roles();
-        unsigned pin = kst_panel_pin();
-
-        if (pin == PROG_REG_NO_PIN && prog_choice_offered() && roles != NULL) {
-            pin = roles->prog[kpn_port_no()];
-        }
-        if (pin == PROG_REG_NO_PIN) {
-            snprintf(line[0], sizeof(line[0]), TR(SV_TARGET_PN),
-                     (unsigned)kpn_port_no() + 1u);
-        } else {
-            snprintf(line[0], sizeof(line[0]), TR(SV_TARGET_PN_PIN),
-                     (unsigned)kpn_port_no() + 1u, pin);
-        }
+        port_name_session(kpn_place(), PORT_NAME_LONG, line[0],
+                          sizeof(line[0]));
         return line[0];
     }
     if (prog_node_fixed_5v() >= 0) {

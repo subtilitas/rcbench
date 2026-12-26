@@ -72,7 +72,8 @@ typedef struct {
     char        why[PB_WHY_SIZE]; /**< the whole reason, "" for a row met */
     bool        bad;       /**< it keeps the hold back                  */
     bool        warn;      /**< to be looked at: amber                  */
-    bool        waits;     /**< with bad: it ends by itself, so amber   */
+    bool        live;      /**< its output is on: the value says so     */
+    bool        waits;     /**< with bad: it ends by itself, named last */
     bool        keep;      /**< it stays when the card is short of room */
 } pb_check_t;
 

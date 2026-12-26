@@ -1588,6 +1588,8 @@ FIT_ONLY = {
     "plane-delta": (None, "plane", "dark"),
     "plane-heli": (None, "plane", "dark"),
     "plane-motor": (None, "plane", "dark"),
+    "plane-rbmod": (None, "plane", "dark"),
+    "plane-rbmod-port": (None, "plane", "dark"),
     "plane-full": (None, "plane", "dark"),
     "plane-full-name": (None, "plane", "dark"),
     "plane-table": (None, "plane", "dark"),
@@ -1851,6 +1853,9 @@ FIT_ONLY = {
     "layout-rbmod-v1-followed": (None, "layout", "dark"),
     "outputs-rbmod-port-v1": (None, "outputs", "dark"),
     "servo-port-rbmod-v1": (None, "servo", "dark"),
+    "servo-port-rbmod-unread": (None, "servo", "dark"),
+    "servo-kst-portlist-unread-rbmod": (None, "servo", "dark"),
+    "outputs-rbmod-port-unread": (None, "outputs", "dark"),
     "updates-cu-unsafe":   (None, "updates", "dark"),
     "updates-cu-radio":    (None, "updates", "dark"),
     "updates-cu-install":  (None, "updates", "dark"),
@@ -2105,7 +2110,8 @@ OVERLAY_VIEWS = {"plane-batch-near", "plane-batch-near-going",
                  "files-edit-unsaved", "files-edit-revert",
                  "files-edit-open", "files-edit-changed", "files-edit-see25",
                  "files-edit-see50", "printer-driver",
-                 "plane-new-target", "plane-edit-port", "plane-edit-saved",
+                 "plane-new-target", "plane-edit-port", "plane-rbmod-port",
+                 "plane-edit-saved",
                  "plane-edit-select", "plane-edit-keypad"} | {
     name for name in (*SCREENS, *FIT_ONLY) if name.startswith("band-")}
 

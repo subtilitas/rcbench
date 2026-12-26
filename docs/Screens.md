@@ -1014,7 +1014,7 @@ footer.
 
 | Slot | What it holds |
 | --- | --- |
-| left | the screen's name in 12 x 24 and, under it in 10 x 20, what it drives: `DSHOT300 GPIO 0`, `PD MINI TX GPIO 12 RX GPIO 13`, `SIMULATED`; in the warning colour while it drives nothing, `NO MOTOR PIN` |
+| left | the screen's name in 12 x 24 and, under it in 10 x 20, what it drives: `GPIO 0 DSHOT300`, `PD MINI TX GPIO 12 RX GPIO 13`, `SIMULATED`; in the warning colour while it drives nothing, `NO MOTOR PIN` |
 | middle | the screen's one 2s hold: ARM / DISARM, OUTPUT ON / OFF ([Hold buttons](#hold-buttons)) |
 | right | OPTIONS (German `OPTIONEN`), a neutral button with SETUP's sliders icon |
 
@@ -1142,22 +1142,22 @@ The home tag moves up one navigation level:
 
 The CONTROL card begins with TARGET: an 88px label and a 25-character
 value field naming the protocol and pins driven by the throttle, for
-example `DSHOT300 GPIO 0 GPIO 1`. These are pins assigned to MOTOR PWM or a
+example `GPIO 0 GPIO 1 DSHOT300`, on the rbmod carrier `J2-1,2 DSHOT300`. These are pins assigned to MOTOR PWM or a
 DShot protocol, read from the same SETUP > OUTPUTS pages used by the
 IOmcu's throttle role. Pins appear in pin order. Any that do not fit are
 counted: GPIO 0 through GPIO 7 assigned to DSHOT300 appear as
-`DSHOT300 GPIO 0 GPIO 1 +6`.
+`GPIO 0 GPIO 1 +6 DSHOT300`.
 
 A programming port whose FUNCTION is DSHOT150, DSHOT300 or DSHOT600 and whose
 pin the IOmcu holds follows the pins as `PORT n`, and counts with them. A
-port alone is named in full where it fits, `DSHOT300 PROG PORT 2 GPIO 14` (28
-characters), as `DSHOT300 PORT 2 GPIO 14` (23 characters) in the CONTROL
-card's 25, and as `DSHOT300 PORT 2` in a shorter field.
+port alone is named in full where it fits, `GPIO 14 PROG PORT 2 DSHOT300` (28
+characters), as `GPIO 14 PORT 2 DSHOT300` (23 characters) in the CONTROL
+card's 25, and as `PORT 2 DSHOT300` in a shorter field.
 
 | TARGET reads | Condition |
 | --- | --- |
-| `DSHOT300 GPIO 0 GPIO 1` | one protocol drives every throttle pin |
-| `MIXED GPIO 0 GPIO 4` | the throttle pins run on two or more protocols, or one of them on a rate no OUTPUTS protocol has |
+| `GPIO 0 GPIO 1 DSHOT300` | one protocol drives every throttle pin |
+| `GPIO 0 GPIO 4 MIXED` | the throttle pins run on two or more protocols, or one of them on a rate no OUTPUTS protocol has |
 | `GPIO 0 GPIO 1` | every throttle pin runs on a rate no OUTPUTS protocol has |
 | `NO MOTOR PIN` | the binding is read and neither a pin nor a programming port is bound as a motor; warning colour |
 | `PINS NOT READ` | no binding was read: the link is down, the pages did not read, or no pin map exists for the board; warning colour |
@@ -1166,9 +1166,9 @@ With DShot programming ports:
 
 | TARGET reads | Condition |
 | --- | --- |
-| `DSHOT300 PORT 2 GPIO 14` | a DSHOT300 programming port on GPIO 14 drives the throttle and no pin is bound as a motor |
-| `DSHOT300 GPIO 0 PORT 2` | GPIO 0 bound as DSHOT300 and a DSHOT300 port |
-| `MIXED GPIO 0 PORT 2` | the pins and the ports run at different rates, or the pins at a rate no catalogue protocol has |
+| `GPIO 14 PORT 2 DSHOT300` | a DSHOT300 programming port on GPIO 14 drives the throttle and no pin is bound as a motor |
+| `GPIO 0 PORT 2 DSHOT300` | GPIO 0 bound as DSHOT300 and a DSHOT300 port |
+| `GPIO 0 PORT 2 MIXED` | the pins and the ports run at different rates, or the pins at a rate no catalogue protocol has |
 
 ![TARGET names PROG PORT 2 as DSHOT300](img/motor-port.png)
 
@@ -2036,7 +2036,7 @@ replaces the task tabs, with one line in the 10 x 20 font at x 12, y 4:
 ![ESC STICK under the output strip](img/motor-stick.png)
 
 ```
-TARGET DSHOT300 GPIO 0 GPIO 1   SUPPLY 7.60V  1.00A   SAFE
+TARGET GPIO 0 GPIO 1 DSHOT300   SUPPLY 7.60V  1.00A   SAFE
 ```
 
 | Part | Shows |
@@ -2289,7 +2289,7 @@ the alert band on a tap. On LIVE OPTIONS opens the servo profile, the
 hub's list ([Settings](#settings)).
 
 LIVE, SWEEP and RUDDER show READY under the PORT button: rows of 30px from
-y 96, each a dot, a label of 10 cells and a state of 20. LIVE has PORT,
+y 96, each a [sign](#the-signs-of-a-ready-row), a label of 10 cells and a state of 20. LIVE has PORT,
 ZERO, SUPPLY and ARM; SWEEP has PORT, SUPPLY and ARM; RUDDER has PORT,
 ANGLE, ZERO, SUPPLY and ARM. The SET row follows 4px under the last row,
 y 220 to 268 on LIVE, y 190 to 238 on SWEEP and y 250 to 298 on RUDDER:
@@ -2389,7 +2389,7 @@ the PD mini, and the steps arm.
 
 RUDDER AUTO and LIMIT RUN keep the PORT button and show a READY card in
 the output card's place: rows of 30px from y 96, ten on each, the most
-the card holds above the rail line at y 404, each a dot, a label of 10
+the card holds above the rail line at y 404, each a [sign](#the-signs-of-a-ready-row), a label of 10
 cells and a state of 20. Each state sits on a raised tag 24px high, its
 right end cut at 30° from vertical, and the tags of one card share the
 left edge the widest state shown needs: its text, 9px each side and the
@@ -2408,7 +2408,7 @@ METER, ANGLE, PD MINI, STEPS, RANGE, ARM and LOG, and the rail line at y
 404. ANGLE names the angle source, refuses nothing, and a tap on it opens
 the ANGLE SOURCE list ([Servo](Servo.md#angle-source)). A tap on RANGE
 opens TEST's OPTIONS list on its RANGE row. LOG reads USER LOGS: `ON`,
-or `OFF` in amber, where a run writes no file. A tap switches it and saves
+or `OFF` behind a dash, where a run writes no file. A tap switches it and saves
 it; under a run or its start steps the tap is refused with `LOG: The run
 keeps its setting. Switch it after the run.`, and the row reads the state
 the run started with. LOG refuses nothing. Its
@@ -2910,19 +2910,19 @@ result shows its reason in the warning colour, for example
 
 The READY card names what the hold needs, one row each:
 
-| Row | Green | Amber: the hold does it | Red: the hold is refused |
+| Row | Check, or bolt while on | Arrow: the hold does it | Cross: the hold is refused |
 | --- | --- | --- | --- |
 | PORT | the port that drives the servo | PORT PWM off on a SAFE bench | a port held by a programmer; PORT PWM off while ARMED; a programming port of the rbmod carrier, whose 5V is fixed: `PROG PORTS RUN AT 5V FIXED: NO STEPS` |
 | METER | the servo rail's meter | - | - |
 | PD MINI | the output and SUPPLY's SET A, the run's current limit: `ON 2.00A` | `ON AT START 2.00A`: the PD mini off, the run's steps switch it on | no supply answering; the PD mini off with the INA3221 reading 3.0V or more on the rail: `RAIL LIVE WITH THE PD MINI OFF: FED FROM ELSEWHERE` |
-| STEPS | the steps, `4.8-6.0V, BROWN-OUT` | a step above 6.0V: a tap opens HV SERVOS ONLY | no step chosen; a step outside SUPPLY's voltage caps |
+| STEPS | the steps, `4.8-6.0V, BROWN-OUT` | a step above 6.0V, behind a triangle: a tap opens HV SERVOS ONLY | no step chosen; a step outside SUPPLY's voltage caps |
 | RANGE | the two ends in us | - | RANGE and TRAVEL place both ends at PULSE CENTER |
 | ARM | ARMED | SAFE: the hold arms | a limit run or RUDDER AUTO runs; a report still being written |
 
-A row reads red whenever one of its texts refuses the hold, and the hold is
+A row has a cross whenever one of its texts refuses the hold, and the hold is
 then grey. A tap on PORT opens the port list; a tap on STEPS opens the
 automatic test's list, or HV SERVOS ONLY for a step above 6.0V. A tap on
-PD MINI, green or amber, opens SET A's keypad within SUPPLY's caps
+PD MINI without a cross opens SET A's keypad within SUPPLY's caps
 ([Servo: The run's current limit](Servo.md#the-runs-current-limit)). A tap
 on METER while it reads PD MINI opens SETUP > SENSORS on the INA3221 part
 whose channel watches the tester's target, else the first part fitted, and
@@ -3010,14 +3010,14 @@ The left card, x 18 to 618 of the body:
 | Part | Place | Shows |
 | --- | --- | --- |
 | Mode line | y 16, 10 x 20 | `SEARCH ONLY` or `SEARCH + PROGRAM`, and SERVO PULSES while the run reads the port |
-| Output line | y 40, 10 x 20 | the output and meter, such as `OUTPUT PROG PORT 1 GPIO 13, CURRENT INA3221 0x41 CH2` or `OUTPUT SERVO PWM GPIO 2, CURRENT INA3221 0x40 CH1`; `CURRENT INA3221` without a channel watching the target |
+| Output line | y 40, 10 x 20 | the output and meter, such as `OUTPUT GPIO 13 PROG PORT 1, CURRENT INA3221 0x41 CH2` or `OUTPUT GPIO 2 SERVO PWM, CURRENT INA3221 0x40 CH1`; `CURRENT INA3221` without a channel watching the target |
 | LOW END, HIGH END | two 295 x 96px cells from y 70, 10px apart | the end the last run found first, in 32 x 44 digits with `us`; `FREE` in green; `-` before a run |
 | State lines | from y 178, 24px apart, 10 x 20 | the run's title and step; else the start steps, a failure or why the hold is refused; why the mode is not offered; the verdict, its values or reason, RESTORE, the ranges or the output, the report's file; the mode's note |
 
 The READY card's ten rows are PORT, SERVO, METER, ANGLE, RAIL, RANGE,
 PROGRAMMER, the supply (PROG 5V, PD MINI or SUPPLY), PORT PWM and ARM.
-PROG 5V reads the run's `5.0V`, PD MINI the run's `5.0V` and SUPPLY's SET
-A, `5.0V 2.00A`, and a tap on PD MINI opens SET A's keypad
+PROG 5V reads `ON 5.0V` and PD MINI, with SUPPLY's SET A,
+`ON 5.0V 2.00A`, and a tap on PD MINI opens SET A's keypad
 ([Servo: The run's current limit](Servo.md#the-runs-current-limit)).
 HOLD 2s: ARM + START sets a
 PD mini to 5.0V, switches PORT PWM and the supply on, reads them back,
@@ -3044,6 +3044,39 @@ does not end the run; an abort switches PROG 5V off.
 ![The limit run, programming](img/servo-limrun.png)
 ![A programmed servo](img/servo-limrun-pass.png)
 ![The servo's pulses outside PULSE MIN and PULSE MAX](img/servo-limrun-range.png)
+
+### The signs of a READY row
+
+Every READY card of SERVO and the card of a [PLANE batch](Planes.md) show a
+row's state as a sign left of its label. Each sign has a shape of its own,
+so a row reads without its color. A card with a red cross takes no START;
+a card without one does.
+
+| Sign | Color | State |
+| --- | --- | --- |
+| check | green | met |
+| cross on a disc | red | missing: it refuses START, ARM or CONNECT; an output that is on says so, `ON: BELOW 4.8V` |
+| arrow | green | START, ARM or CONNECT does it itself, `START SWITCHES IT ON` |
+| lightning bolt | amber | an output is on through this row, and a supply reads `ON`: the supply, the pulse, ARMED, a port a session holds |
+| dash | grey | not needed: it waits on PORT, or its part is off |
+| triangle | amber | have a look: it refuses nothing; a rail with `NO READING` may be live |
+
+The card's first line says what comes next:
+
+| Line | Meaning |
+| --- | --- |
+| `READY` | START, ARM or CONNECT takes a press |
+| `1 MISSING: TAP METER` | one reason against it, and the row whose tap can mend it; with more, the first such row and the count, `2 MISSING: TAP PORT` |
+| `1 MISSING: ARM` | no tap on the card mends it; a tap on the row names the reason in the alert band |
+| `RUNNING` | the start's steps, the run, or a step of the session is under way |
+| `ARMED` | the bench is ARMED |
+
+RUDDER AUTO's targets have no row. Inside twice the tolerance the line
+reads `1 MISSING: TAP TOLERANCE`, the box on the left card. One cause is one cross: with a
+servo node that is not linked, PORT has it and the rows that follow have a
+dash. PLANE's card has the signs and no first line, and its hold waits without
+a cross for the dot of ONLY ONE SERVO and for a node's ACCEPT. The table of states and signs is
+`shared/ui/ready_sign.c`, the line `shared/ui/servo_ready_line.c`.
 
 ### Programmer
 
@@ -3080,9 +3113,9 @@ KST's and HITEC's frame around the session:
 | Part | Holds |
 | --- | --- |
 | PORT button | what the tester drives; a tap opens the PORT list, locked while the session holds the port |
-| READY card, PORT | the port line; red with `NO PROG PORT` on OUTPUTS and with `PORT WITHOUT A PIN` for a port without a pin, a tap opens the PORT list; a red dot while the session holds the port |
-| READY card, supply | PROG 5V on the rbmod carrier, PD MINI where one answers, SUPPLY otherwise. Amber `ON AT CONNECT` while off; a red dot and `ON` while on, and then a press switches it off as OUTPUT OFF does (PROG 5V not while a port holds it). KST with no supply the bench switches: amber `OFF, ON BY HAND`. Hitec D series with none: `UNCHANGED`. CLASSIC with none: red `NEEDS A PD MINI` |
-| READY card, SERVO | grey `NOT CONNECTED` before CONNECT, amber `IN PROGRESS` while a step runs, amber `NOT READ` with the port held and no servo read, the servo's model (Hitec) or type (KST, `V6?` for 20k_sel's guess) once read |
+| READY card, PORT | the port line; red with `NO PROG PORT` on OUTPUTS and with `PORT WITHOUT A PIN` for a port without a pin, a tap opens the PORT list; a bolt while the session holds the port |
+| READY card, supply | PROG 5V on the rbmod carrier, PD MINI where one answers, SUPPLY otherwise. `ON AT CONNECT` behind an arrow while off; `ON` behind a bolt while on, and then a press switches it off as OUTPUT OFF does (PROG 5V not while a port holds it). KST with no supply the bench switches: `OFF, ON BY HAND` behind a triangle. Hitec D series with none: `UNCHANGED`. CLASSIC with none: red `NEEDS A PD MINI`. Red too with SUPPLY's limits against the session, `ABOVE SUPPLY LIMITS`, and under 4.8V |
+| READY card, SERVO | grey `NOT CONNECTED` before CONNECT, red with a reason against CONNECT that is neither the port's nor the supply's (`STOP LATCHED`, `BENCH ARMED: DISARM`, `NO IOMCU LINK`), `IN PROGRESS` behind an arrow while a step runs, `NOT READ` behind a triangle with the port held and no servo read, the servo's model (Hitec) or type (KST, `V6?` for 20k_sel's guess) once read |
 | rail line | the meter's volts and amps, under the rows |
 | footer, middle | the session's WRITE n VALUES, from any tab: the same 2s hold as the session's own button, fading from green to amber; a tap shows `Hold 2s to write.` and sends nothing. While a finger is on it the session takes no press: `A finger is still on another control. Lift it first.` Grey, naming why on a tap, before CONNECT and the read, with no value changed, while a step runs, and while a page of the session or of SERVO is open |
 | footer, right | OPTIONS: KST's KST EXPERT MODE page, HITEC's Hitec series and Hitec D receive; grey while the session holds the port |
@@ -3107,7 +3140,7 @@ PROG PORT 4. With OUTPUTS picked, CONNECT is locked and the page says
 On an rbmod carrier with IOmcu protocol 4.48 or later, tap the head of
 KST's SERVO tab (HITEC's PORT label) before CONNECT to choose a
 programming port. The fixed pins
-are PROGP01 GPIO 0, PROGP02 GPIO 13, PROGP03 GPIO 14 and PROGP04 GPIO 15,
+are J1-1 GPIO 0, J1-2 GPIO 13, J1-3 GPIO 14 and J1-4 GPIO 15,
 J1 positions 1 to 4 on V2; on V1 GPIO 15, 0, 13 and 14
 ([Carrier: V1 or V2](Carrier.md#v1-or-v2)). The list draws J1 and J2 right of its entries
 ([The ports beside a pin](#the-ports-beside-a-pin)). The
@@ -3126,7 +3159,7 @@ STOP remains active everywhere, CENTER and RELEASE on LIVE. COMMANDED
 shows `---`, because the tester sends no pulse to the held port.
 
 KST's SERVO tab opens with a head: the port and its GPIO,
-`PROG PORT 1 GPIO 13` (`NO PROG PORT SET` in the warning colour without a
+`GPIO 13 PROG PORT 1` (`NO PROG PORT SET` in the warning colour without a
 port), over the supply CONNECT sets, `PD MINI  5.0V 1000mA` with a
 responding PD mini, `5V FIXED` on the carrier or `SUPPLY AS IT IS`. While the port is
 held, the set points and OUTPUT ON are locked on SUPPLY and on SERVO's
@@ -3479,11 +3512,14 @@ holding the port.
 ![PORT's list on the carrier, J1 and J2 beside it](img/servo-port-rbmod.png)
 
 The PORT button, x 636 to 1016 and y 8 to 56 over the output card, names
-the driven protocol and pins. A tap opens the list of OUTPUTS and PROG
-PORT 1, PROG PORT 2, PROG PORT 3 and PROG PORT 4 over the left card; a pick sets SERVO TESTER, the
+the pins driven and their protocol. A tap opens the list of the SERVO PWM
+pins (`OUTPUTS` until they are read) and PROG
+PORT 1 to PROG PORT 4 over the left card; a pick sets SERVO TESTER, the
 TARGET setting saved in NVS (non-volatile storage), as OUTPUTS' SERVO
-TESTER rows set it, and asks for a save. On the rbmod carrier the entries
-name each port's GPIO, and a port the carrier refuses shows its refusal
+TESTER rows set it, and asks for a save. A programming port with a pin is named with
+it, `GPIO 13 PROG PORT 1`. On the rbmod carrier the entries are
+`J2 SERVO OUTPUTS` and `J1-1 PROG PORT` to `J1-4 PROG PORT`
+([Port names](#port-names)), and a port the carrier refuses shows its refusal
 line and takes no pick. The entries take the left column there, and J1
 and J2 stand in the right
 ([The ports beside a pin](#the-ports-beside-a-pin)). Off the carrier, with the binding read and no
@@ -3530,26 +3566,67 @@ The other function screens refuse with
 target never falls back to the local outputs. A panel without node ports reads a
 stored NODE S1 to NODE S9 as OUTPUTS.
 
-Port names. A local port reads `GPIO 4` or `PROG PORT 1`. A node port
+#### Port names
+
+Every screen, list, footer, READY card and alert names a port by the place its
+plug goes into, then by what the port does:
+
+| Board | Servo outputs | Programming port | Its pulse off |
+| --- | --- | --- | --- |
+| rbmod carrier V1 and V2 | `J2-1,2,4 SERVO PWM` | `J1-1 PROG PORT` | `J1-1 PROG PORT PWM OFF` |
+| rbmod carrier, version not known | `J2-1,2,4 SERVO PWM` | `GPIO 15 PROG PORT 4` | `GPIO 15 PORT 4 PWM OFF` |
+| a module, its pins chosen | `GPIO 2 GPIO 4 SERVO PWM` | `GPIO 13 PROG PORT 1` | `GPIO 13 PORT 1 PWM OFF` |
+| a module, the pin not known | `OUTPUTS` | `PROG PORT 1` | `PROG PORT 1 PWM OFF` |
+
+`J1-1` is position 1 of the connector the board prints as J1. Port n is J1
+position n on both versions; the GPIO behind it follows the version chosen on
+LAYOUT ([Carrier: V1 or V2](Carrier.md#v1-or-v2)). A line of text takes the
+place alone, `J1-1`, on a module `PORT 1`. A READY card's 20 characters take
+`J1-1 PWM OFF` and `PROG PORT 1 PWM OFF`. The GPIO stands in the drawings of J1
+and J2, on LAYOUT and on OUTPUTS.
+
+The version is known once the panel has read it from an IOmcu of link protocol
+4.61 or later. Without it, before the first read and with an older IOmcu, the
+position of a port of J1 is not certain: the panel names the port by the GPIO
+its wire is on, `GPIO 15 PROG PORT 4`, in a line of text `GPIO 15`. The names of
+J2 stay, because both versions have the same J2. The drawings on SERVO, KST,
+HITEC and OUTPUTS then light no position of J1, name none of its GPIOs and no
+order of S, + and -, and say `VERSION NOT READ: SEE LAYOUT`. When the version is
+read, the names on the open screen change, and an open PORT list closes.
+
+The version stays known while the link is lost, so no name changes under a
+person with the plug in hand. It is unknown again when a link comes up on another
+board, on an IOmcu older than link protocol 4.61, or without the version read.
+
+A KST, HITEC, ESC or YGE session on a servo node names the node's port,
+`NODE S3`, in every line. The record of an interrupted HITEC write holds the
+GPIO alone, without saying whether it is the bench's or a node's, so its lines
+name `GPIO 13`; a KST record without its node line does the same. On the carrier a
+GPIO other than 0, 13, 14 and 15 is no programming port of the bench: the line
+reads `GPIO 18 of the servo node`.
+
+PORT n of SENSORS WATCHES is J1-n on the carrier; OUT n there and on MAPPING is
+the n-th bound output, not J2-n.
+
+A node port
 reads `NODE S3` (German `MODUL S3`, 8 characters at most) on the PORT
 button, in the footer, in the list and in the alert band, and
 `SERVO NODE S3 GPIO 18` (German `SERVO MODUL S3 GPIO 18`, 22 characters
 at most) where its full name shows, with the GPIO from the node board's
 catalogue. `NODE` never starts a local pin's name. A line of both lists
 the local pins first, then the node ports, then `+N` for those that do
-not fit its 25 characters: `SERVO PWM GPIO 2 NODE S3`,
-`SERVO PWM GPIO 2 +2`.
+not fit its 25 characters: `GPIO 2 NODE S3`.
 
 SERVO TESTER selects OUTPUTS or PORT 1, PORT 2, PORT 3 or PORT 4. With OUTPUTS,
 the PORT button names the GPIOs assigned to SERVO PWM in the active binding:
-`SERVO PWM GPIO 4` or `SERVO PWM GPIO 2 GPIO 4`. It fills the 25-character
+`GPIO 4 SERVO PWM` or `GPIO 2 GPIO 4 SERVO PWM`. It fills the 25-character
 value field and counts remaining pins as `+N`: 8 pins from GPIO 40 give
-`SERVO PWM GPIO 40 +7`. Both label and value use the warning colour when
+`GPIO 40 +7 SERVO PWM`. Both label and value use the warning colour when
 no pin is assigned (`NO SERVO PWM PIN`) or no binding has been read
 (`PINS NOT READ`).
 
 With a programming-port target, it shows the port number and GPIO reported
-by the IOmcu, such as `PROG PORT 1 GPIO 13`, in the warning colour. Tester
+by the IOmcu, such as `GPIO 13 PROG PORT 1`, in the warning colour. Tester
 commands then leave standard SERVO PWM outputs untouched; while ARMED,
 those outputs hold their rest pulses at the midpoint of their endpoints.
 
@@ -3558,7 +3635,7 @@ colour. This includes no pin, a pin refused at startup, FUNCTION NONE or
 a port absent from the IOmcu. The IOmcu then keeps standard outputs as its
 target, but the tester sends them only release. SWEEP stays dimmed until
 the port has a SERVO PWM pin or SERVO TESTER selects standard outputs. With PORT
-PWM off, the port sends no pulse, and the PORT button reads `PORT 1 GPIO 13 PWM OFF`
+PWM off, the port sends no pulse, and the PORT button reads `GPIO 13 PORT 1 PWM OFF`
 (22 characters with a two-digit pin) or `PROG PORT 1 PWM OFF`.
 
 Two warning states name no target and send no tester commands: `NO LINK`
@@ -3631,7 +3708,7 @@ OUTPUT reports the result:
 
 | Note | Meaning |
 | --- | --- |
-| In force | the rate runs on the target the IOmcu holds, named from its PROG page: `Active: OUTPUTS run at 330Hz.` or `Active: PROG PORT 1 GPIO 13 runs at 330Hz.`, the port numbered as TARGET names it: PORT 1, PORT 2, PORT 3 or PORT 4. The note is in the warning colour while that target differs from the TARGET chosen (second line `The PORT chosen is not active.`; PROG PORT with no pin bound to the port leaves OUTPUTS the target), while the port target has no pin, while PORT PWM is OFF (`No pulses: switch PORT PWM ON.`; on the rbmod carrier with PORT PWM ON and PROG 5V off `PROG 5V OFF: ARM SWITCHES IT ON`, as OUTPUT's heading) and while the target is not known. Against an IOmcu before protocol 4.19 the note reads "every PWM surface runs at": such an IOmcu runs every PWM surface at the rate, whatever the TARGET. With no link both read `Rate unknown, no IOmcu answers: check the CAN cable.` in the warning colour: an IOmcu restarted while the link is down runs every pin at its own rate again. With a servo node port chosen it reads `Active: NODE S1 runs at 50Hz.` and `The node sets the rate, not FRAME RATE.`, or `NODE S1: its rate is not known.` while the node's pages hold no output on the port's pin |
+| In force | the rate runs on the target the IOmcu holds, named from its PROG page: `Active: OUTPUTS run at 330Hz.` (`J2 SERVO OUTPUTS` on the carrier) or `Active: GPIO 13 PROG PORT 1 runs at 330Hz.`, the port numbered as TARGET names it: PORT 1, PORT 2, PORT 3 or PORT 4. The note is in the warning colour while that target differs from the TARGET chosen (second line `The PORT chosen is not active.`; PROG PORT with no pin bound to the port leaves OUTPUTS the target), while the port target has no pin, while PORT PWM is OFF (`No pulses: switch PORT PWM ON.`; on the rbmod carrier with PORT PWM ON and PROG 5V off `PROG 5V OFF: ARM SWITCHES IT ON`, as OUTPUT's heading) and while the target is not known. Against an IOmcu before protocol 4.19 the note reads "every PWM surface runs at": such an IOmcu runs every PWM surface at the rate, whatever the TARGET. With no link both read `Rate unknown, no IOmcu answers: check the CAN cable.` in the warning colour: an IOmcu restarted while the link is down runs every pin at its own rate again. With a servo node port chosen it reads `Active: NODE S1 runs at 50Hz.` and `The node sets the rate, not FRAME RATE.`, or `NODE S1: its rate is not known.` while the node's pages hold no output on the port's pin |
 | The rate goes with the next position | not written yet |
 | REFUSED | a pulse of the target (a surface, or the programming port while its pulse is on) is longer than the frame at that rate, or a target pin shares a PWM slice with an output at another rate; the pins keep the rate they had |
 | This IOmcu takes no frame rate | protocol 4.0: every PWM output runs at its binding's 50Hz |
@@ -4173,7 +4250,7 @@ left. While ARMED, ENABLE and the map are locked, by the panel's own arming stat
 mapped outputs back to the bench at rest.
 
 RAW DATA lists each mapped output right of the raw bytes, 8 rows to a column
-and 24px apart: `PWM02 <- CH1 1,512us`, followed by `REV` for a reversed
+and 24px apart: `J2-2 <- CH1 1,512us`, followed by `REV` for a reversed
 one. The width is the pulse the IOmcu drives on the output. A row without one
 stands in the faint colour and shows the state (`OFF`, `WAIT`, `HOLD`,
 `FAILSAFE`, `SILENT`), `SAFE` in LIVE with the bench SAFE, or `--`
@@ -4230,7 +4307,7 @@ the decoder counts and the line counts (PARITY, FRAMING, LOST, DROPPED, BYTES, B
 (below). The cards end at body y 436 on the footer, which names the screen and holds no hold and no OPTIONS ([The footer and the settings list](#the-footer-and-the-settings-list)).
 
 Right of the tabs are two choice faces, 48px tall: the bus (a list of AUTO, S.BUS, SUMD, CRSF, EX125, EX250 and PPM) and the programming port, named as the SERVO
-page names it, `PROGP02  GPIO 13` (`PROG PORT 2` on a board whose pins are not
+page names it, `J1-2 PROG PORT` (`GPIO 14 PROG PORT 2` on a module, `PROG PORT 2` while its pin is not
 known). The port face opens a list of the four
 ports; a row chooses the port, a tap outside closes the list. Under the lanes,
 on every tab, stand the supplies, 48px tall: on the rbmod carrier the PROG 5V
@@ -10144,7 +10221,7 @@ The amber line below the rows shows the first applicable reason:
 | `ESC PROGRAMMING HOLDS A PIN: TAP BACK OR PIN BACK THERE` | an ESC signal-wire session holds a pin |
 | `HITEC PROGRAMMING HOLDS A PORT: LEAVE HITEC FIRST` | a Hitec session holds a port |
 | `LOCKED: DISARM, OR WAIT FOR THE TEST OR SWEEP TO END` | ARMED, or a test or a sweep runs |
-| `SERVO TESTER DRIVES PROG PORT n` | the tester drives another port, port n |
+| `SERVO TESTER DRIVES PROG PORT n`, on the carrier `J1-n PROG PORT` | the tester drives another port, port n |
 | `THE SERVO TESTER REQUIRES FUNCTION SERVO PWM` | the port is NONE or DShot: the tester takes it as no target |
 | `SERVO PWM ONLY: UPDATE THE IOMCU (0.22.0) FOR MORE` | the IOmcu has no FUNCTION: every port is SERVO PWM and the row takes no tap |
 | `SERVO TESTER DRIVES PROG PORT n` | the tester drives this port, port n: FUNCTION takes no tap |
@@ -10259,31 +10336,31 @@ on the IOmcu's link (board 2).
 
 ![OUTPUTS on the carrier](img/outputs-rbmod.png)
 
-- The grid has four cells: PWM01 to PWM04 on GPIO 5, 4, 2 and 1, J2
+- The grid has four cells: J2-1 to J2-4 on GPIO 5, 4, 2 and 1, J2
   positions 1 to 4, the name on top and the GPIO under it. A tap gives
   the selected protocol to the output. The bound outputs take slots and
-  channels in the order PWM01 to PWM04, and an unbound output takes none:
-  with only PWM03 bound, PWM03 is channel 0.
+  channels in the order J2-1 to J2-4, and an unbound output takes none:
+  with only J2-3 bound, J2-3 is channel 0.
 - Right of the grid J2 and J1 stand as the case's bottom wall shows them
   ([The ports beside a pin](#the-ports-beside-a-pin)).
 - A protocol takes at most the 4 outputs: `SERVO PWM USES 4 PINS`.
-- PWM01 and PWM02 are PWM slice 2 and share one frame rate. A surface
+- J2-1 and J2-2 are PWM slice 2 and share one frame rate. A surface
   protocol and a throttle protocol on the two together are refused. The
-  cell reads `SLICE OF PWM02`, and a tap on it
-  `PWM01 GPIO 5: SAME PWM SLICE AS PWM02 GPIO 4`. DShot runs on a PIO
+  cell reads `SLICE OF J2-2`, and a tap on it
+  `J2-1 GPIO 5: SAME PWM SLICE AS J2-2 GPIO 4`. DShot runs on a PIO
   (programmable input/output) state machine and is offered beside either.
 - The line under the protocol counts against 4: `0 OF 4 PINS`.
 - A tap on an output another protocol holds asks to move it, on a card
-  over columns 2 and 3; the card names the output, `THE LEAD ON PWM03
+  over columns 2 and 3; the card names the output, `THE LEAD ON J2-3
   GETS DSHOT300 FROM THE NEXT ARM.`. A move that breaks the slice 2 rule
   is refused with the line above.
 
-![PWM03 of SERVO PWM tapped under DSHOT300](img/outputs-rbmod-take.png)
+![J2-3 of SERVO PWM tapped under DSHOT300](img/outputs-rbmod-take.png)
 
 ![The receiver's list on a servo output](img/outputs-rbmod-rx.png)
 
 In the overview (protocol OFF) a tap on a servo PWM output opens the list
-`PWM02 FROM THE RECEIVER` under its cell: CH 1 to CH 16 in 4 rows of 4, and
+`J2-2 FROM THE RECEIVER` under its cell: CH 1 to CH 16 in 4 rows of 4, and
 REVERSE and REMOVE in a half-width row, each at least 48px tall. A tap maps the
 output's bank channel to that receiver channel and closes the list; REVERSE
 flips a mapped entry (the receiver's 1000us to 2000us, mirrored over the
@@ -10292,7 +10369,7 @@ cell shows `RX CH5` or `RX CH5 R` in its sub-line. A press off the list
 closes it. While the bench is ARMED the rows are dim and take no press, and the
 title reads `ARMED: DISARM TO CHANGE THE MAP`; a bench that arms between the press and the lift of a row writes nothing. A tap within 400ms after the
 list closes is spent. The first 8 bank channels, those of the first OUTPUTS
-page, are mapped from here. The list and RAW DATA name an output by the pin that carries it (`PWM02` on
+page, are mapped from here. The list and RAW DATA name an output by the pin that carries it (`J2-2` on
 the carrier, `GPIO 5` on another board); a bank channel no bound pin carries
 reads `OUT06`. A throttle (MOTOR PWM), DShot and PPM pin opens no
 list. The board view has no list; there the map is edited on RECEIVER's tab MAPPING, which
@@ -10303,12 +10380,12 @@ at start).
 
 ![A PROG PORT entry on the carrier](img/outputs-rbmod-port.png)
 
-- Each PROG PORT entry names its pin, `PROGP01 ON GPIO 0`. PIN takes no
+- A programming port's entry is `J1-1 PROG PORT` to `J1-4 PROG PORT` and names its pin, `J1-1 ON GPIO 0`. PIN takes no
   tap and opens no picker.
 - FUNCTION takes no tap. It reads `PROGRAMMING` for FUNC NONE and
   `SERVO PWM` on the port the servo tester drives.
 - With an IOmcu of protocol 4.48 or later, SERVO TESTER and PORT PWM are
-  drawn as on the module. SERVO TESTER PORT n makes the port the tester's
+  drawn as on the module. SERVO TESTER is `J2` or the port, `J1-1`; the port makes it the tester's
   and the programmers' port, the same choice as the programmers' PORT row
   ([Servo programmer: The port on the rbmod carrier](ServoProgrammer.md#the-port-on-the-rbmod-carrier)).
   The panel then asks the IOmcu for FUNC SERVO PWM on that port and FUNC
@@ -10318,11 +10395,11 @@ at start).
   arm, a test, a sweep or a limit run, a programmer holding a port. The
   line under the rows says why: `LOCKED: DISARM, OR WAIT FOR THE TEST OR SWEEP TO END`
   or `SERVO PROGRAMMING HOLDS THE PORT: LEAVE IT FIRST`.
-- PROGP01 (GPIO 0; on V1 that is PROGP02) shares PWM slice 0 with PWM04 (GPIO 1). While PWM04
-  carries a PWM output, PROGP01 is not offered, and the line reads
-  `PROGP01 SHARES PWM SLICE 0 WITH PWM04 (GPIO 1)`. The binding of PWM01
-  to PWM04 is never changed for a programming port: a PWM protocol given
-  to PWM04 sets PROGP01 back to FUNC NONE.
+- J1-1 (GPIO 0; on V1 that is J1-2) shares PWM slice 0 with J2-4 (GPIO 1). While J2-4
+  carries a PWM output, J1-1 is not offered, and the line reads
+  `J1-1 SHARES PWM SLICE 0 WITH J2-4 (GPIO 1)`. The binding of J2-1
+  to J2-4 is never changed for a programming port: a PWM protocol given
+  to J2-4 sets J1-1 back to FUNC NONE.
 - The ports run from M7's fixed 5V on GPIO 21. PORT PWM ON is taken with
   PROG 5V off. The PROG 5V box is on SUPPLY, not here. On SERVO, ARM and
   ARM + START switch the 5V on, and leaving SERVO switches off a PROG 5V
@@ -10779,7 +10856,7 @@ cell, whose edge turns accent.
 | the question | 10 x 20, wrapped | `REMOVE GPIO 7 FROM DSHOT600 AND GIVE IT TO SERVO PWM?` |
 | what the holder keeps, dim | 10 x 20 | `DSHOT600 KEEPS 1 PIN.`, `SERVO PWM KEEPS 2 PINS.`, `SERVO PWM KEEPS NO PIN.` |
 | the channel's new role, only when it changes | 10 x 20 | `CH4 BECOMES A SERVO CHANNEL: IT CENTERS AT REST.`, `CH0 BECOMES A MOTOR CHANNEL: IT STOPS AT REST.` |
-| the lead, amber | 10 x 20 | `THE LEAD ON PAD 10 GETS SERVO PWM FROM THE NEXT ARM.`; the carrier names its output, `PWM01`; a board without pad numbers the GPIO |
+| the lead, amber | 10 x 20 | `THE LEAD ON PAD 10 GETS SERVO PWM FROM THE NEXT ARM.`; the carrier names its output, `J2-1`; a board without pad numbers the GPIO |
 | MOVE PIN, CANCEL | 12 x 24 | 240 x 56px side by side on the board card; full width and stacked, CANCEL at the foot, on the grid card |
 
 The text ends 6px above the buttons. Where 10 x 20 runs past that, the role
@@ -10841,7 +10918,7 @@ next pick or tap:
 | `SERVO PWM USES 8 PINS`, `ALL 8 SLOTS IN USE` | the protocol selected can take no more pins |
 | `GPIO 16: SAME PWM CHANNEL AS GPIO 0` | SERVO PWM or MOTOR PWM on a pin whose compare register a PWM pin uses |
 | `GPIO 28: SHARES PWM SLICE WITH PROG PORT GPIO 13` | SERVO PWM or MOTOR PWM on a programming port's PWM slice |
-| `PWM01 GPIO 5: SAME PWM SLICE AS PWM02 GPIO 4` | the carrier's slice 2 rule |
+| `J2-1 GPIO 5: SAME PWM SLICE AS J2-2 GPIO 4` | the carrier's slice 2 rule |
 
 A PROG PORT entry asks nothing on a protocol's pin; its key stays grey with
 its tag.
@@ -10922,8 +10999,8 @@ the display towards you: J2, then J1, each position a card of
 
 | Part | Holds | Each card |
 | --- | --- | --- |
-| J2, `SERVO OUTPUTS` | positions 4 to 1: PWM04, PWM03, PWM02, PWM01 | the position, the role, its GPIO, and the protocol bound on the output, `OFF` for none, `NOT READ` until the binding of this board is read; under positions 4 and 3 a red bracket names VCC_SERVOPORT_A, under 2 and 1 VCC_SERVOPORT_B |
-| J1, `PROGRAMMING PORTS` | positions 4 to 1: PROGP04, PROGP03, PROGP02, PROGP01 | the same, `PROGRAMMING`; one bracket under all four names VCC_PROGPORT |
+| J2, `SERVO OUTPUTS` | positions 4 to 1: J2-4, J2-3, J2-2, J2-1 | the position, the role, its GPIO, and the protocol bound on the output, `OFF` for none, `NOT READ` until the binding of this board is read; under positions 4 and 3 a red bracket names VCC_SERVOPORT_A, under 2 and 1 VCC_SERVOPORT_B |
+| J1, `PROGRAMMING PORTS` | positions 4 to 1: J1-4, J1-3, J1-2, J1-1 | the same, `PROGRAMMING`; one bracket under all four names VCC_PROGPORT |
 | `OTHER CONNECTORS` | J3 HEARTBEAT, J5 SENSOR I2C, J4 I2C 2 (`NOT DRIVEN`), J6 PD MINI, J9 TAP, PROG 5V EN on no connector, in two rows of three | the name, what it carries, its GPIO |
 | The bottom wall | the case's bottom wall from 4mm to 23mm behind the glass at 5.6px/mm: XT60, `USB-C IN`, J2 and J1 with their position numbers and the pins' rows S, + and -; at the left of its middle `BOTTOM WALL, SEEN FROM THE FRONT` and `UPPER EDGE = DISPLAY SIDE` | |
 

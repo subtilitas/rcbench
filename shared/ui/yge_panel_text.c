@@ -13,6 +13,7 @@
 #include "link_pages.h"
 #include "openyge_guard.h"
 #include "openyge_session.h"
+#include "port_name.h"
 #include "supply_refusal.h"
 #include "yge_panel_int.h"
 
@@ -343,8 +344,12 @@ void ygp_line_text(char *out, size_t size)
         snprintf(out, size, "%s", TR(EW_NO_PIN));
         return;
     }
+    char at[32];
+    port_name_session((port_place_t){ .node = (uint8_t)esc_wire_node_k(true),
+                                      .gpio = (uint8_t)rd->gpio },
+                      PORT_NAME_SHORT, at, sizeof(at));
     snprintf(out, size,
              rd->line == (uint8_t)LINK_YGE_LINE_LISTEN ? TR(YG_LINE_LISTEN)
                                                        : TR(YG_LINE_PARK),
-             (unsigned)rd->gpio);
+             at);
 }

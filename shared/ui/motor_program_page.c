@@ -12,7 +12,7 @@
  * covers the left column and the rail, one level down. The strip row above it holds the
  * output strip in place of the tabs and the card:
  *
- *     TARGET DSHOT300 GPIO 0 GPIO 1   SUPPLY 7.60V  1.00A   SAFE
+ *     TARGET GPIO 0 GPIO 1 DSHOT300   SUPPLY 7.60V  1.00A   SAFE
  *
  * what the throttle drives, the supply's output as it reads, and the bench.
  * The home tag climbs the session one level at a time (its back()); from

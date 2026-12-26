@@ -761,7 +761,7 @@ TEST_CASE(test_and_limit_run_show_the_angle_and_never_refuse_on_it)
         char want[64];
         snprintf(want, sizeof(want), TR(SV_ANG_RUN_OFF), "AS5600");
         CHECK_STR_EQ(r.value, want);
-        CHECK_EQ(r.st, (uint8_t)RDY_WARN);
+        CHECK_EQ(r.st, (uint8_t)RDY_OPT);
         CHECK(r.why == NULL);
         CHECK_STR_EQ(run_gate(test), gate);
 

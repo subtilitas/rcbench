@@ -24,7 +24,7 @@ receiver pages.
 ## Connect a receiver
 
 The receiver is wired to one position of J1 on the rbmod carrier. Positions 1
-to 4 are the programming ports PROGP01 to PROGP04 (GPIO 0, 13, 14 and 15 on V2,
+to 4 are the programming ports J1-1 to J1-4 (GPIO 0, 13, 14 and 15 on V2,
 GPIO 15, 0, 13 and 14 on V1, [Carrier: V1 or V2](Carrier.md#v1-or-v2)).
 
 | Receiver | J1, position n |
@@ -41,7 +41,7 @@ both ([The servo supply](#the-servo-supply)).
 1. Open RECEIVER from the menu. The IOmcu opens the line on the port chosen
    in the port face right of the tabs and holds it while the screen is on top.
 2. Choose the port in the port face. The face names it as the SERVO page does,
-   `PROGP02  GPIO 13`. A change of port closes the line and opens it again.
+   `J1-2 PROG PORT`. A change of port closes the line and opens it again.
 3. Switch the receiver's supply on with PROG 5V ON, a 2s hold in the left box
    under the lanes. PROG 5V OFF acts on the press. The box switches the supply of all
    four ports together; leaving RECEIVER switches it off if this screen
@@ -479,7 +479,7 @@ outputs run from the PD mini, switched in the servo supply box under the lanes, 
 The band shows the chip RX>PWM while the state is LIVE or HOLD, on every
 screen. A tap on the chip opens its box.
 
-RAW DATA lists each mapped output as `PWM02 <- CH1 1,512us`, with REV for a
+RAW DATA lists each mapped output as `J2-2 <- CH1 1,512us`, with REV for a
 reversed one. The width is the pulse the IOmcu drives on the output: the
 receiver's value clamped to 1000us to 2000us, reversed where the entry says so
 and scaled over the output's pulse endpoints. An output with a SPEED limit
@@ -561,7 +561,7 @@ from main 0e3e9444b.
 | Graupner GR-16 | S.BUS | 100Hz; DROPPED, PARITY and LOST 0 |
 | RadioLink R8XM | S.BUS | 124Hz; DROPPED, PARITY and LOST 0, FRAMING 1 |
 
-The GR-16 on PPM drove an 1102HB servo on PWM02 (J2) from channel 3: the servo
+The GR-16 on PPM drove an 1102HB servo on J2-2 from channel 3: the servo
 ran quietly, the widths on RAW DATA agreed with the stick, and the direction of
 travel was right. With the transmitter off the GR-16 goes on sending its
 failsafe values on PPM: the servo follows them and the state stays LIVE, as PPM

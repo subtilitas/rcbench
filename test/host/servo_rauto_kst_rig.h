@@ -11,6 +11,7 @@
 
 #include <math.h>
 
+#include "ready_judge.h"
 #include "kst_panel_rig.h"
 #include "hold_flash.h"
 #include "imu.h"
@@ -521,6 +522,9 @@ static inline void ra_ms(uint32_t ms)
             ra_drain();
         }
     }
+    if (ms >= 100u) {
+        ready_judge();          /* no look after each step of a loop */
+    }
 }
 
 /* One reading of a PD mini that answers, its output on or off; with
@@ -632,7 +636,7 @@ static inline void ra_run_out(void)
 
 
 /**
- * @brief The rbmod carrier, TARGET on PROGP01 with PORT PWM on, the PROG 5V
+ * @brief The rbmod carrier, TARGET on J1-1 with PORT PWM on, the PROG 5V
  *        box off and the port's pulse as the panel's link holds it.
  * @param armed the bench ARMED at the start, else SAFE
  */

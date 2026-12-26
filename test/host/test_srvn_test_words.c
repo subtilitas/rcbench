@@ -128,8 +128,15 @@ TEST_CASE(the_line_names_the_phase_the_voltage_and_the_port)
         step();
         const int w = word_of(t);
         if (t->st == (uint8_t)SNT_ARM) {
+            /* A paired node takes the ARM without a card: the hold there
+             * is asked for while its card is open, and only then. */
+            const uint8_t arm = sn.view.f.arm;
+            sn.view.f.arm = RCNODE_SRV_SAFE;
+            CHECK(line_reads("ARMING THE SERVO NODE", UI_TEXT));
+            sn.view.f.arm = RCNODE_SRV_ARM_ASK;
             CHECK(line_reads("CONFIRM ON THE NODE: HOLD 2s ON ITS SCREEN",
                              UI_WARN));
+            sn.view.f.arm = arm;
         } else if (t->st == (uint8_t)SNT_POWER) {
             CHECK(line_reads("RAIL AND PORTS ON", UI_TEXT));
         }

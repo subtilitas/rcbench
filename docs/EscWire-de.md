@@ -62,7 +62,7 @@ Eine Taste bleibt vom Drücken bis zum Loslassen in der gedrückten Farbe. Dabei
 
 ## Verbinden
 
-Der Streifen zeigt das Ziel der Sitzung, zum Beispiel `ZIEL SLOT 1 GPIO 0`, gefolgt vom Netzteil und SAFE oder ARMED. Fehlt ein Ziel-Pin, erscheint die Zielangabe in der Warnfarbe.
+Der Streifen zeigt das Ziel der Sitzung, zum Beispiel `ZIEL GPIO 0 SLOT 1`, am rbmod-Carrier `ZIEL J2-3 SLOT 1`, gefolgt vom Netzteil und SAFE oder ARMED. Fehlt ein Ziel-Pin, erscheint die Zielangabe in der Warnfarbe.
 
 | Zeile | Bereich | Vorgabe |
 |---|---|---|

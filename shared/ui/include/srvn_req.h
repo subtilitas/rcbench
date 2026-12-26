@@ -51,7 +51,9 @@ typedef struct {
     uint8_t  on;   /**< ON (1) or OFF (0); the hold flag; the source; the
                         peaks' bits */
     uint16_t a;    /**< the mask or the set point */
-    uint16_t b;    /**< STALL's threshold, mA; 0 for the others */
+    uint16_t b;    /**< STALL's threshold, mA; the rail's or a port's ON or a set
+                        point by a person's 2s hold: its number
+                        (srv_node_held()); 0 for the others */
 } srvn_req_t;
 
 /**
@@ -75,6 +77,15 @@ bool srvn_req_is_off(const srvn_req_t *r);
  * @return true for an ARM posted before the last SAFE.
  */
 bool srvn_req_void(const srvn_req_t *r, uint32_t stamp, uint32_t safes);
+
+/**
+ * @brief A request taken from the queue: a stop or an error after its post
+ *        takes the number of its hold, which is none any more.
+ * @param r     The request.
+ * @param stamp The stops and errors counted at its post.
+ * @param stops Those counted now; the counts wrap at 2^32.
+ */
+void srvn_req_stops(srvn_req_t *r, uint32_t stamp, uint32_t stops);
 
 /**
  * @brief Hand a request to the controller.

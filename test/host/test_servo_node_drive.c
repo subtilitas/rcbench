@@ -522,20 +522,23 @@ TEST_CASE(live_rows_name_the_node_rail_and_port_and_arm_posts_without_steps)
     v.f.port_on = 0u;
     push();
     r = drow(LV_SUPPLY);
-    CHECK_STR_EQ(r.value, "S3 OFF");
+    CHECK_STR_EQ(r.value, "ON: S3 OFF");      /* the rail is on */
     CHECK_EQ(r.st, RDY_BAD);
     v.f.flags &= (uint16_t)~RCNODE_SF_RAIL;
     push();
     r = drow(LV_SUPPLY);
     CHECK_STR_EQ(r.value, "OFF");
     CHECK(has(r.why, "NODE RAIL OFF"));
-    /* No stream: the dashes and the reason. */
+    /* No stream: PORT's reason, and the row it keeps waiting has it for a
+     * tap. */
     v.win_age_ms = SRV_WIN_STALE_MS;
     push();
     r = drow(LV_SUPPLY);
     CHECK_STR_EQ(r.value, "--");
-    CHECK_EQ(r.st, RDY_BAD);
+    CHECK_EQ(r.st, RDY_IDLE);
+    CHECK(r.why != NULL);
     CHECK_STR_EQ(drow(LV_PORT).value, "NO STREAM");
+    CHECK_EQ(drow(LV_PORT).st, RDY_BAD);
     /* German. */
     ui_text_set_language(UI_LANG_DE);
     CHECK_STR_EQ(drow(LV_SUPPLY).label, "MODULSCH.");

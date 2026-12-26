@@ -293,18 +293,18 @@ static const tgt_state_t k_tgt[] = {
 /* The exact text of each k_tgt state's value, in English and in German,
  * written out here and not taken from servo_target_line(). */
 static const char *const k_tgt_txt[2][TGT_N] = {
-    { "SERVO PWM GPIO 2", "SERVO PWM GPIO 4", "SERVO PWM GPIO 2 GPIO 4",
-      "SERVO PWM GPIO 2 +2", "SERVO PWM GPIO 12 +3",
-      "SERVO PWM GPIO 2 +5", "SERVO PWM GPIO 40 +7",
+    { "GPIO 2 SERVO PWM", "GPIO 4 SERVO PWM", "GPIO 2 GPIO 4 SERVO PWM",
+      "GPIO 2 +2 SERVO PWM", "GPIO 12 +3 SERVO PWM",
+      "GPIO 2 +5 SERVO PWM", "GPIO 40 +7 SERVO PWM",
       "NO SERVO PWM PIN",
-      "PINS NOT READ", "PROG PORT 1", "PROG PORT 1 GPIO 13",
-      "PORT 1 GPIO 63 PWM OFF", "PROG PORT 1 PWM OFF", "UNKNOWN", "NO LINK" },
-    { "SERVO PWM GPIO 2", "SERVO PWM GPIO 4", "SERVO PWM GPIO 2 GPIO 4",
-      "SERVO PWM GPIO 2 +2", "SERVO PWM GPIO 12 +3",
-      "SERVO PWM GPIO 2 +5", "SERVO PWM GPIO 40 +7",
+      "PINS NOT READ", "PROG PORT 1", "GPIO 13 PROG PORT 1",
+      "GPIO 63 PORT 1 PWM OFF", "PROG PORT 1 PWM OFF", "UNKNOWN", "NO LINK" },
+    { "GPIO 2 SERVO PWM", "GPIO 4 SERVO PWM", "GPIO 2 GPIO 4 SERVO PWM",
+      "GPIO 2 +2 SERVO PWM", "GPIO 12 +3 SERVO PWM",
+      "GPIO 2 +5 SERVO PWM", "GPIO 40 +7 SERVO PWM",
       "KEIN SERVO-PWM-PIN",
-      "PINS NICHT AUSGELESEN", "PROG-PORT 1", "PROG-PORT 1 GPIO 13",
-      "PORT 1 GPIO 63 PWM AUS", "PROG-PORT 1 PWM AUS", "UNBEKANNT",
+      "PINS NICHT AUSGELESEN", "PROG-PORT 1", "GPIO 13 PROG-PORT 1",
+      "GPIO 63 PORT 1 PWM AUS", "PROG-PORT 1 PWM AUS", "UNBEKANNT",
       "KEINE VERBINDUNG" },
 };
 
@@ -504,52 +504,52 @@ TEST_CASE(the_target_line_lists_the_pins_that_fit_and_counts_the_rest)
 {
     ui_text_set_language(UI_LANG_EN);
     check_line(0u, SERVO_SCREEN_NO_PIN, false, PIN(2), true,
-               "SERVO PWM GPIO 2", false);
+               "GPIO 2 SERVO PWM", false);
     check_line(0u, SERVO_SCREEN_NO_PIN, false, PIN(2) | PIN(4), true,
-               "SERVO PWM GPIO 2 GPIO 4", false);
+               "GPIO 2 GPIO 4 SERVO PWM", false);
     check_line(0u, SERVO_SCREEN_NO_PIN, false, PIN(2) | PIN(4) | PIN(5), true,
-               "SERVO PWM GPIO 2 +2", false);
+               "GPIO 2 +2 SERVO PWM", false);
     check_line(0u, SERVO_SCREEN_NO_PIN, false,
                PIN(12) | PIN(13) | PIN(14) | PIN(15), true,
-               "SERVO PWM GPIO 12 +3", false);
+               "GPIO 12 +3 SERVO PWM", false);
     check_line(0u, SERVO_SCREEN_NO_PIN, false,
                PIN(2) | PIN(4) | PIN(5) | PIN(6) | PIN(7), true,
-               "SERVO PWM GPIO 2 +4", false);
+               "GPIO 2 +4 SERVO PWM", false);
     /* The list ends exactly at the 25 cells, the protocol's 10 and 15 of
      * pins: no count. */
     check_line(0u, SERVO_SCREEN_NO_PIN, false, PIN(10) | PIN(11), true,
-               "SERVO PWM GPIO 10 GPIO 11", false);
+               "GPIO 10 GPIO 11 SERVO PWM", false);
     /* One pin more overflows it: 1 pin and " +2". */
     check_line(0u, SERVO_SCREEN_NO_PIN, false,
                PIN(10) | PIN(11) | PIN(12), true,
-               "SERVO PWM GPIO 10 +2", false);
+               "GPIO 10 +2 SERVO PWM", false);
     check_line(0u, SERVO_SCREEN_NO_PIN, false,
                PIN(1) | PIN(2) | PIN(3) | PIN(4) | PIN(5), true,
-               "SERVO PWM GPIO 1 +4", false);
+               "GPIO 1 +4 SERVO PWM", false);
     check_line(0u, SERVO_SCREEN_NO_PIN, false, PINS_40_47, true,
-               "SERVO PWM GPIO 40 +7", false);
+               "GPIO 40 +7 SERVO PWM", false);
     check_line(0u, SERVO_SCREEN_NO_PIN, false, ~0ull, true,
-               "SERVO PWM GPIO 0 +63", false);
+               "GPIO 0 +63 SERVO PWM", false);
     check_line(0u, SERVO_SCREEN_NO_PIN, false, PIN(63), true,
-               "SERVO PWM GPIO 63", false);
+               "GPIO 63 SERVO PWM", false);
     check_line(0u, SERVO_SCREEN_NO_PIN, false, 0u, true,
                "NO SERVO PWM PIN", true);
     check_line(0u, SERVO_SCREEN_NO_PIN, false, PIN(2), false,
                "PINS NOT READ", true);
     /* With the outputs as target a port pin names nothing. */
-    check_line(0u, 13u, false, PIN(2), true, "SERVO PWM GPIO 2", false);
+    check_line(0u, 13u, false, PIN(2), true, "GPIO 2 SERVO PWM", false);
     /* A port target is the port, its pin known or not, pins bound or not. */
-    check_line(1u, 13u, true, PIN(2), true, "PROG PORT 1 GPIO 13", true);
+    check_line(1u, 13u, true, PIN(2), true, "GPIO 13 PROG PORT 1", true);
     check_line(1u, SERVO_SCREEN_NO_PIN, true, PIN(2), true, "PROG PORT 1",
                true);
     check_line(2u, SERVO_SCREEN_NO_PIN, true, 0u, false, "PROG PORT 2", true);
-    check_line(4u, 47u, true, 0u, false, "PROG PORT 4 GPIO 47", true);
+    check_line(4u, 47u, true, 0u, false, "GPIO 47 PROG PORT 4", true);
     /* The pulse off: the port is still the target, and renders nothing.
      * Port 4 on GPIO 63 is the longest, 22 of the 25 cells the value
      * holds. */
-    check_line(1u, 13u, false, PIN(2), true, "PORT 1 GPIO 13 PWM OFF", true);
-    check_line(1u, 63u, false, PIN(2), true, "PORT 1 GPIO 63 PWM OFF", true);
-    check_line(4u, 63u, false, PIN(2), true, "PORT 4 GPIO 63 PWM OFF", true);
+    check_line(1u, 13u, false, PIN(2), true, "GPIO 13 PORT 1 PWM OFF", true);
+    check_line(1u, 63u, false, PIN(2), true, "GPIO 63 PORT 1 PWM OFF", true);
+    check_line(4u, 63u, false, PIN(2), true, "GPIO 63 PORT 4 PWM OFF", true);
     /* Without a pin the setting says whether PORT PWM is OFF. */
     settings_set(SET_SERVO_PORT_PWM, 0.0f);
     check_line(1u, SERVO_SCREEN_NO_PIN, false, PIN(2), true,
@@ -570,15 +570,15 @@ TEST_CASE(the_target_line_lists_the_pins_that_fit_and_counts_the_rest)
     ui_text_set_language(UI_LANG_DE);
     /* The protocol is a name: the same in German. */
     check_line(0u, SERVO_SCREEN_NO_PIN, false, PIN(2) | PIN(4) | PIN(5), true,
-               "SERVO PWM GPIO 2 +2", false);
+               "GPIO 2 +2 SERVO PWM", false);
     check_line(0u, SERVO_SCREEN_NO_PIN, false, PINS_40_47, true,
-               "SERVO PWM GPIO 40 +7", false);
+               "GPIO 40 +7 SERVO PWM", false);
     check_line(0u, SERVO_SCREEN_NO_PIN, false, 0u, true,
                "KEIN SERVO-PWM-PIN", true);
-    check_line(1u, 13u, true, PIN(2), true, "PROG-PORT 1 GPIO 13", true);
+    check_line(1u, 13u, true, PIN(2), true, "GPIO 13 PROG-PORT 1", true);
     check_line(1u, SERVO_SCREEN_NO_PIN, true, PIN(2), true, "PROG-PORT 1",
                true);
-    check_line(1u, 63u, false, PIN(2), true, "PORT 1 GPIO 63 PWM AUS", true);
+    check_line(1u, 63u, false, PIN(2), true, "GPIO 63 PORT 1 PWM AUS", true);
     settings_set(SET_SERVO_PORT_PWM, 0.0f);
     check_line(3u, SERVO_SCREEN_NO_PIN, false, PIN(2), true,
                "PROG-PORT 3 PWM AUS", true);
@@ -592,7 +592,7 @@ TEST_CASE(the_target_line_lists_the_pins_that_fit_and_counts_the_rest)
     memset(small, 'x', sizeof(small));
     CHECK(servo_target_line(small, sizeof(small), 1u, 13u, true, 0u, 0u,
                             true));
-    CHECK_STR_EQ(small, "PROG PO");
+    CHECK_STR_EQ(small, "GPIO 13");
     memset(small, 'x', sizeof(small));
     CHECK(!servo_target_line(small, sizeof(small), 0u, SERVO_SCREEN_NO_PIN,
                              false, PINS_40_47, 0u, true));
@@ -616,9 +616,9 @@ static uint8_t proto_index(const char *name)
 }
 
 /* The line names the function the pins are bound as, not always SERVO PWM:
- * PPM on GPIO 20 reads "PPM GPIO 20" on the PORT button and the footer in
+ * PPM on GPIO 20 reads "GPIO 20 PPM" on the PORT button and the footer in
  * both languages (the name is the catalogue's, the same in German), SERVO
- * PWM stays "SERVO PWM GPIO 20", pins bound as both read MIXED, and no
+ * PWM stays "GPIO 20 SERVO PWM", pins bound as both read MIXED, and no
  * protocol known keeps SERVO PWM.  Each fits the 25 cells of the line. */
 TEST_CASE(the_port_line_names_the_function_bound_on_the_pins)
 {
@@ -629,10 +629,10 @@ TEST_CASE(the_port_line_names_the_function_bound_on_the_pins)
         bool mixed;
         const char *en, *de;
     } k[] = {
-        { "PPM",       false, "PPM GPIO 20",       "PPM GPIO 20" },
-        { "SERVO PWM", false, "SERVO PWM GPIO 20", "SERVO PWM GPIO 20" },
-        { NULL,        true,  "MIXED GPIO 20",     "GEMISCHT GPIO 20" },
-        { NULL,        false, "SERVO PWM GPIO 20", "SERVO PWM GPIO 20" },
+        { "PPM",       false, "GPIO 20 PPM",       "GPIO 20 PPM" },
+        { "SERVO PWM", false, "GPIO 20 SERVO PWM", "GPIO 20 SERVO PWM" },
+        { NULL,        true,  "GPIO 20 MIXED",     "GPIO 20 GEMISCHT" },
+        { NULL,        false, "GPIO 20 SERVO PWM", "GPIO 20 SERVO PWM" },
     };
     CHECK(pwm != ppm);
     for (int lang = 0; lang < 2; ++lang) {

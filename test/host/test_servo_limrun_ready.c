@@ -491,7 +491,7 @@ TEST_CASE(the_supply_row_shows_set_a_where_the_pd_mini_feeds_and_types_it)
     CHECK(lim_ready_row(LRR_SUPPLY, &r));
     CHECK_STR_EQ(r.label, "PD MINI");
     char want[24];
-    snprintf(want, sizeof(want), "5.0V %.2fA", (double)supply_screen_set_i());
+    snprintf(want, sizeof(want), "ON 6.0V %.2fA", (double)supply_screen_set_i());
     CHECK_STR_EQ(r.value, want);
     CHECK(r.fix);
     tap(SV_RDY_X, SV_RDY_ROW_Y(LRR_SUPPLY));
@@ -501,7 +501,7 @@ TEST_CASE(the_supply_row_shows_set_a_where_the_pd_mini_feeds_and_types_it)
     tap(WARN_APPLY_X, WARN_Y);
     CHECK(fabsf(supply_screen_set_i() - 1.75f) < 0.001f);
     CHECK(lim_ready_row(LRR_SUPPLY, &r));
-    CHECK_STR_EQ(r.value, "5.0V 1.75A");
+    CHECK_STR_EQ(r.value, "ON 6.0V 1.75A");
 
     supply_state_t st;
     memset(&st, 0, sizeof(st));

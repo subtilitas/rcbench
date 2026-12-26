@@ -57,7 +57,7 @@ TEST_CASE(test_on_a_node_port_hands_its_hold_to_servo_node_test)
     CHECK_STR_EQ(r.value, "NODE S3");
     CHECK(test_ready_row(TRR_PD, &r));
     CHECK_STR_EQ(r.label, "NODE RAIL");
-    CHECK_STR_EQ(r.value, "5.00V");
+    CHECK_STR_EQ(r.value, "ON 5.00V");
     /* The stream at SERVO's 10 packets a second. */
     v.win_steps = 2u;
     push();

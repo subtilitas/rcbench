@@ -324,17 +324,17 @@ TEST_CASE(the_carrier_caps_a_taker_at_four_outputs)
     outbind_t b, after;
     outbind_take_info_t in;
     init(&b, CARRIER);
-    hold(&b, P_SERVO, 2u);                          /* PWM03 */
-    hold(&b, P_SERVO, 4u);                          /* PWM02 */
-    hold(&b, P_SERVO, 1u);                          /* PWM04 */
-    hold(&b, P_D600, 5u);                           /* PWM01 */
+    hold(&b, P_SERVO, 2u);                          /* J2-3 */
+    hold(&b, P_SERVO, 4u);                          /* J2-2 */
+    hold(&b, P_SERVO, 1u);                          /* J2-4 */
+    hold(&b, P_D600, 5u);                           /* J2-1 */
     CHECK_EQ(take(&b, 5u, P_SERVO, &after, &in), OUTBIND_TAKE_OK);
     CHECK_EQ(in.cap, 4u);
     CHECK_EQ(in.keeps, 0u);
-    CHECK_EQ(in.channel, 0u);                       /* PWM01: slot 0 */
+    CHECK_EQ(in.channel, 0u);                       /* J2-1: slot 0 */
     CHECK_EQ(outbind_chosen(&after), 4u);
 
-    /* And back: DSHOT600 takes PWM01 from a SERVO PWM at its cap. */
+    /* And back: DSHOT600 takes J2-1 from a SERVO PWM at its cap. */
     outbind_t back;
     CHECK_EQ(take(&after, 5u, P_D600, &back, &in), OUTBIND_TAKE_OK);
     CHECK(same_pins(&back, &b));
@@ -390,7 +390,7 @@ TEST_CASE(a_pwm_taker_on_a_ports_slice_is_refused_with_the_port_pin)
              OUTBIND_TAKE_OK);
 }
 
-/* PWM02 (GP4) and PWM03 (GP5) share slice 2: a surface beside a throttle
+/* J2-2 (GP4) and J2-3 (GP5) share slice 2: a surface beside a throttle
  * there is refused, a second throttle is not. */
 TEST_CASE(the_carrier_refuses_a_surface_beside_a_throttle_on_one_slice)
 {

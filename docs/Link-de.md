@@ -2153,7 +2153,7 @@ Auf Board 2 hält der IOmcu jede Rolle auf ihrem Pin:
 
 - CATALOGUE listet die 26 Header-Pins des Moduls. Die Pins der Rollen sind
   frei; jeder andere Pin ist reserviert und wird jeder Page verweigert.
-- OUTPUTS und BIND_OUT: ein Slot mit Treiber liegt auf PWM01 bis PWM04
+- OUTPUTS und BIND_OUT: ein Slot mit Treiber liegt auf J2-1 bis J2-4
   (GPIO 5, 4, 2 oder 1). Eine Page mit einem Slot mit Treiber auf einem
   anderen Pin wird mit BAD_VALUE abgelehnt. Ein Slot mit Treiber NONE wird
   nicht geprüft.
@@ -2165,7 +2165,7 @@ Auf Board 2 hält der IOmcu jede Rolle auf ihrem Pin:
   PIN-Schreiben eines anderen Pins, auch `LINK_PG_PIN_NONE`, und ein
   FUNC-Schreiben einer DShot-Rate werden mit BAD_VALUE abgelehnt; ein
   Carrier mit 4.35 oder älter lehnt auch SERVO PWM ab. SERVO PWM auf dem
-  Port an GPIO 0 wird abgelehnt, solange PWM04 (GPIO 1, Slice 0) einen PWM-Slot
+  Port an GPIO 0 wird abgelehnt, solange J2-4 (GPIO 1, Slice 0) einen PWM-Slot
   trägt, wie auf jedem Board, und ein auf diesem Slice gebundener PWM-Slot
   lässt den Port zuerst los. Ein OUTPUTS-Schreiben oder ein BIND-Commit,
   das einen PWM-Slot auf den Slice eines SERVO-PWM-Ports legt, wird

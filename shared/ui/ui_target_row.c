@@ -8,10 +8,9 @@
 
 #include "ui_target_row.h"
 
-#include <stdio.h>
 #include <string.h>
 
-#include "ui_pinlist.h"
+#include "port_name.h"
 #include "ui_theme.h"
 
 void ui_target_row_init(ui_target_row_t *t, gfx_rect_t row)
@@ -139,36 +138,25 @@ size_t ui_target_text(char *out, size_t size, const char *protocol,
     if (protocol == NULL) {
         protocol = "";
     }
-    size_t n = strlen(protocol);
-    if (n > cells) {
-        n = cells;
+    const size_t limit = (cells < size - 1u) ? cells : size - 1u;
+    size_t name = strlen(protocol);
+    if (name > limit) {
+        name = limit;
     }
-    if (n > size - 1u) {
-        n = size - 1u;
+    /* The places in what the protocol and its space leave of the cells;
+     * with no protocol, the places alone. */
+    const size_t tail = (name > 0u) ? name + 1u : 0u;
+    size_t n = 0u;
+    if (pins != 0u && tail < limit) {
+        n = port_name_pins(out, size, pins, (unsigned)(limit - tail));
     }
-    memcpy(out, protocol, n);
-    out[n] = '\0';
-    /* The pins after a space, in what the protocol leaves of the cells;
-     * with no protocol, the pins alone. */
-    const size_t sep = (n > 0u) ? 1u : 0u;
-    if (pins == 0u || n + sep + 1u > cells || n + sep + 1u > size - 1u) {
+    if (name == 0u) {
         return n;
     }
-    /* What is left: of the cells, and of @p size after the terminator. */
-    size_t room = cells - n - sep;
-    if (room > size - 1u - n - sep) {
-        room = size - 1u - n - sep;
+    if (n > 0u) {
+        out[n++] = ' ';
     }
-    /* Every pin named, "GPIO 63" and the space before it each. */
-    char list[UI_PINLIST_PINS * UI_PIN_NAME_SIZE];
-    const size_t k = ui_pinlist(list, sizeof(list), pins, (unsigned)room);
-    if (k == 0u || n + sep + k > size - 1u) {
-        return n;
-    }
-    if (sep != 0u) {
-        out[n] = ' ';
-    }
-    memcpy(out + n + sep, list, k);
-    out[n + sep + k] = '\0';
-    return n + sep + k;
+    memcpy(out + n, protocol, name);
+    out[n + name] = '\0';
+    return n + name;
 }

@@ -73,7 +73,7 @@ static bool     g_step_busy;            /* the link refuses each step    */
 static uint8_t  g_target;               /* 0 standard, 1 + n port n      */
 static bool     g_pin_known;            /* port CH names PIN             */
 static bool     g_pin_gp0;              /* ... or GPIO 0, the rbmod
-                                           carrier's PROGP01               */
+                                           carrier's J1-1               */
 static bool     g_fixed_reads;          /* with g_fixed: the fixed 5V comes
                                            with a reading, which no firmware
                                            gives (render_hitec.c's -move

@@ -797,8 +797,9 @@ void svs_run_service(void)
     svs_run_watch();            /* before the set-up asks an ON */
     svs_watch_tab();
     prep_follow();
-    srn_go_follow(taken.own && taken.cfg.node
-                  && (taken.wait || svs_seq_busy() || going(taken.cfg.kind)));
+    srn_go_follow(taken.wait || svs_seq_busy() || svs_run_going(SERVO_RUN_LIMIT)
+                  || svs_run_going(SERVO_RUN_RAUTO)
+                  || (taken.own && going(taken.cfg.kind)));
     if (!taken.own) {
         return;
     }
@@ -908,11 +909,11 @@ static servo_run_start_t begin(servo_run_kind_t kind)
     taken.watch = on_node() || kind == SERVO_RUN_CENTER
                   || kind == SERVO_RUN_FINE;
     svs_watch_hold();
-    if (taken.own && on_node()) {
-        srn_go_begin(&taken.cfg);
-    }
+    srn_go_begin();
     if (!taken.own || !taken.cfg.node_prep) {
-        return begin_now(kind);
+        const servo_run_start_t r = begin_now(kind);
+        srn_go_follow(r == SERVO_RUN_GO);
+        return r;
     }
     servo_run_why_t w[SERVO_RUN_WHY_MAX];
     const size_t n = servo_run_blocked(w, SERVO_RUN_WHY_MAX);
@@ -923,6 +924,7 @@ static servo_run_start_t begin(servo_run_kind_t kind)
     why = why != NULL ? why : srn_begin(&taken.cfg);
     if (why != NULL) {
         snprintf(taken.refused, sizeof(taken.refused), "%s", why);
+        srn_go_follow(false);
         return SERVO_RUN_REFUSED;
     }
     taken.wait = true;

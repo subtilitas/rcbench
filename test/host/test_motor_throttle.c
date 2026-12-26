@@ -447,10 +447,10 @@ TEST_CASE(the_target_row_names_the_protocol_and_the_pins)
         /* A protocol's name is the catalogue's, the same in both. */
         CHECK(!motor_throttle_target(line, sizeof(line), PROTO_DSHOT300,
                                      (1u << 0) | (1u << 1), true, 25u));
-        CHECK_STR_EQ(line, "DSHOT300 GPIO 0 GPIO 1");
+        CHECK_STR_EQ(line, "GPIO 0 GPIO 1 DSHOT300");
         CHECK(!motor_throttle_target(line, sizeof(line), PROTO_MOTOR_PWM,
                                      1u << 2, true, 25u));
-        CHECK_STR_EQ(line, "MOTOR PWM GPIO 2");
+        CHECK_STR_EQ(line, "GPIO 2 MOTOR PWM");
         /* No protocol known, or an index past the catalogue: the pins. */
         CHECK(!motor_throttle_target(line, sizeof(line), 0u, 3u, true, 25u));
         CHECK_STR_EQ(line, "GPIO 0 GPIO 1");
@@ -461,11 +461,11 @@ TEST_CASE(the_target_row_names_the_protocol_and_the_pins)
     ui_text_set_language(UI_LANG_EN);
     CHECK(!motor_throttle_target(line, sizeof(line), MOTOR_PROTO_MIXED,
                                  (1u << 0) | (1u << 2), true, 25u));
-    CHECK_STR_EQ(line, "MIXED GPIO 0 GPIO 2");
+    CHECK_STR_EQ(line, "GPIO 0 GPIO 2 MIXED");
     ui_text_set_language(UI_LANG_DE);
     CHECK(!motor_throttle_target(line, sizeof(line), MOTOR_PROTO_MIXED,
                                  (1u << 0) | (1u << 2), true, 25u));
-    CHECK_STR_EQ(line, "GEMISCHT GPIO 0 GPIO 2");
+    CHECK_STR_EQ(line, "GPIO 0 GPIO 2 GEMISCHT");
     ui_text_set_language(UI_LANG_EN);
 }
 
@@ -479,30 +479,30 @@ TEST_CASE(many_throttle_pins_end_in_a_count_within_the_box)
     /* The card's own 25 cells: two pins and the count of the rest. */
     CHECK(!motor_throttle_target(line, sizeof(line), PROTO_DSHOT300, 0xFFu,
                                  true, motor_target_cells()));
-    CHECK_STR_EQ(line, "DSHOT300 GPIO 0 GPIO 1 +6");
+    CHECK_STR_EQ(line, "GPIO 0 GPIO 1 +6 DSHOT300");
     CHECK(strlen(line) <= motor_target_cells());
     CHECK(!motor_throttle_target(line, sizeof(line), PROTO_DSHOT300, 0xFFu,
                                  true, 18u));
-    CHECK_STR_EQ(line, "DSHOT300 GPIO 0 +7");
+    CHECK_STR_EQ(line, "GPIO 0 +7 DSHOT300");
     CHECK(strlen(line) <= 18u);
-    /* Exactly fitting: "DSHOT300 GPIO 0 GPIO 1" is 22. */
+    /* Exactly fitting: "GPIO 0 GPIO 1 DSHOT300" is 22. */
     CHECK(!motor_throttle_target(line, sizeof(line), PROTO_DSHOT300, 3u, true,
                                  22u));
-    CHECK_STR_EQ(line, "DSHOT300 GPIO 0 GPIO 1");
+    CHECK_STR_EQ(line, "GPIO 0 GPIO 1 DSHOT300");
     CHECK(!motor_throttle_target(line, sizeof(line), PROTO_DSHOT300, 3u, true,
                                  21u));
-    CHECK_STR_EQ(line, "DSHOT300 GPIO 0 +1");
+    CHECK_STR_EQ(line, "GPIO 0 +1 DSHOT300");
     CHECK(!motor_throttle_target(line, sizeof(line), PROTO_DSHOT300, 3u, true,
                                  17u));
-    CHECK_STR_EQ(line, "DSHOT300 +2");
+    CHECK_STR_EQ(line, "+2 DSHOT300");
     /* The longest name leaves room for the count alone. */
     CHECK(!motor_throttle_target(line, sizeof(line), PROTO_DSHOT600_BIDIR, 3u,
                                  true, 18u));
-    CHECK_STR_EQ(line, "DSHOT600 BIDIR +2");
+    CHECK_STR_EQ(line, "+2 DSHOT600 BIDIR");
     /* GPIO 47 is the highest pin the boards have. */
     CHECK(!motor_throttle_target(line, sizeof(line), PROTO_MOTOR_PWM,
                                  (uint64_t)1u << 47, true, 18u));
-    CHECK_STR_EQ(line, "MOTOR PWM GPIO 47");
+    CHECK_STR_EQ(line, "GPIO 47 MOTOR PWM");
     /* A buffer too short cuts the line and ends it. */
     char tiny[6];
     (void)motor_throttle_target(tiny, sizeof(tiny), PROTO_DSHOT300, 3u, true,

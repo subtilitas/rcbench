@@ -51,8 +51,8 @@ TEST_CASE(the_head_names_the_port_and_the_programming_supply)
         fresh();
         ui_text_set_language((ui_lang_t)lang);
         link_up();
-        snprintf(want, sizeof(want), TR(SV_TARGET_PN_PIN), 1u,
-                 (unsigned)kst_panel_pin());
+        snprintf(want, sizeof(want), TR(SV_TARGET_PN_PIN),
+                 (unsigned)kst_panel_pin(), 1u);
         CHECK_STR_EQ(kst_panel_label(PG_SERVO, 0, 0), want);
         CHECK_STR_EQ(kst_panel_head_line(1), TR(HP_SUPPLY_AS_IS));
         f = M->f;
@@ -192,7 +192,7 @@ TEST_CASE(the_kst_row_names_the_ports_pin_from_the_feed)
     settle();
     CHECK_EQ(kst_panel_pin(), (uint8_t)RIG_PIN);
     CHECK(!prog_reg_detail(rows, n, 0, LINK_CAP_SERVO_PWM, out, sizeof(out)));
-    snprintf(want, sizeof(want), "PROG PORT GPIO %u", (unsigned)RIG_PIN);
+    snprintf(want, sizeof(want), "GPIO %u PROG PORT", (unsigned)RIG_PIN);
     CHECK_STR_EQ(out, want);
 
     fresh_screen();

@@ -11,7 +11,7 @@
  * LEAVE and after no other end of the hold; every control a tap target above
  * the alert band, every label and value inside its field and every note
  * above the band, in English and German, for both series.  On the rbmod
- * carrier at 4.48 the PORT row's label opens PROGP01 to PROGP04, the entry
+ * carrier at 4.48 the PORT row's label opens J1-1 to J1-4, the entry
  * taken is SERVO TESTER, and the list stays shut while the bench is ARMED.
  * The SERVO screen's guide names SERIES or FILES as the row shows it, a
  * CONNECT on its way included, and gives the port's button the text of
@@ -31,6 +31,7 @@
 #include "servo_spots.h"
 #include "ui_board.h"
 #include "ui_help.h"
+#include "rbmod_told.h"
 
 /* The PORT row's label, left of its CONNECT button. */
 static void tap_port_label(void)
@@ -45,6 +46,7 @@ TEST_CASE(on_the_carrier_the_port_row_chooses_the_port)
 {
     open_en();
     ui_board_set((uint16_t)OUTBIND_BOARD_RBMOD);
+    rbmod_told();
     prog_choice_set_far_minor(LINK_MINOR_RBMOD_PORTS);
     show();
     servo_screen_set_bench_armed(true);
@@ -53,7 +55,7 @@ TEST_CASE(on_the_carrier_the_port_row_chooses_the_port)
     servo_screen_set_bench_armed(false);
     tap_port_label();
     CHECK_EQ(hitec_panel_editor(), 2);
-    CHECK_STR_EQ(hitec_panel_choice_label(2), "PROGP03  GPIO 14");
+    CHECK_STR_EQ(hitec_panel_choice_label(2), "J1-3 PROG PORT");
     tap(hitec_panel_choice_rect(2));
     CHECK_EQ(hitec_panel_editor(), 0);
     CHECK_EQ(settings_get_int(SET_SERVO_TARGET), 3);
@@ -545,13 +547,13 @@ TEST_CASE(the_port_row_names_the_port_and_its_gpio_in_every_state)
     open_en();
     servo_d485();
     /* The tester has it. */
-    CHECK(strstr(hitec_panel_port_line(0), "PROG PORT 1 GPIO 13") != NULL);
+    CHECK(strstr(hitec_panel_port_line(0), "GPIO 13 PROG PORT 1") != NULL);
     CHECK(strstr(hitec_panel_port_line(0), TR(HP_SERIES_D)) != NULL);
     CHECK(strstr(hitec_panel_port_line(1), "5.0V 1000mA") != NULL);
     CHECK_EQ(hitec_panel_pin(), PIN);
     /* Held. */
     tap_connect();
-    CHECK(strstr(hitec_panel_port_line(0), "PROG PORT 1 GPIO 13") != NULL);
+    CHECK(strstr(hitec_panel_port_line(0), "GPIO 13 PROG PORT 1") != NULL);
     CHECK_EQ(hitec_panel_pin(), PIN);
     /* Held by another session after a panel restart. */
     hitec_panel_init(AREA);
@@ -559,7 +561,7 @@ TEST_CASE(the_port_row_names_the_port_and_its_gpio_in_every_state)
     panel_restart();
     until(HITEC_PROG_OTHER);
     show();
-    CHECK(strstr(hitec_panel_port_line(0), "PROG PORT 1 GPIO 13") != NULL);
+    CHECK(strstr(hitec_panel_port_line(0), "GPIO 13 PROG PORT 1") != NULL);
     CHECK(strstr(hitec_panel_port_line(0), TR(HP_HELD)) != NULL);
     CHECK_EQ(strcmp(hitec_panel_port_line(1), TR(HP_OTHER_LINE)), 0);
     CHECK_EQ(hitec_panel_pin(), PIN);
@@ -654,12 +656,12 @@ TEST_CASE(a_port_another_session_holds_offers_release_port)
     press_port();
     CHECK_EQ(hitec_panel_editor(), 3);
     CHECK_EQ(strcmp(hitec_panel_page_line(0), TR(HP_RELEASE)), 0);
-    snprintf(want, sizeof(want), TR(HP_RELEASE_1), 1u);
+    snprintf(want, sizeof(want), TR(HP_RELEASE_1), "PORT 1");
     CHECK_EQ(strcmp(hitec_panel_page_line(1), want), 0);
     hold(2.1f);
     until(HITEC_PROG_PWM);
     show();
-    snprintf(want, sizeof(want), TR(HP_RELEASED), 1u);
+    snprintf(want, sizeof(want), TR(HP_RELEASED), "PORT 1");
     CHECK_EQ(strcmp(said(), want), 0);
     CHECK(!hitec_panel_holds_port());
 }

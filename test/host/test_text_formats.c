@@ -30,6 +30,7 @@
 
 #include "gfx.h"
 #include "log_viewer_int.h"
+#include "port_name.h"
 #include "ui_text.h"
 #include "ui_widgets.h"
 
@@ -50,7 +51,7 @@ typedef struct {
             "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW"
 
 /* A pin is GPIO 0 to 47, a PROG PORT 1 to 9, a file an 8.3 name of 12
- * cells, an output's role name 7 cells (outputs_role_name()'s buffer). */
+ * cells, an output's place 4 cells (port_name_place()'s buffer). */
 static const format_args_t k_args[] = {
     { TX_BH_SUPPLY_MAIN,       { "20.0V", "AUSGANG AUS auf SUPPLY" } },
     { TX_BH_SUPPLY_PROG5V,     { "5V", "PROG 5V AUS auf SUPPLY" } },
@@ -189,9 +190,17 @@ static const format_args_t k_args[] = {
     /* Pins, ports and role names. */
     { TX_OUT_SLICE_OF,         { "47" } },
     { TX_OUT_COMPARE_OF,       { "47" } },
-    { TX_OUT_OUT_SLICE_WHY,    { "WWWWWWW", "47", "WWWWWWW", "47" } },
-    { TX_SV_TARGET_PN_PIN,     { "9", "47" } },
-    { TX_SV_TARGET_PN_PIN_OFF, { "9", "47" } },
+    { TX_OUT_OUT_SLICE_WHY,    { "J2-1", "47", "J2-2", "47" } },
+    { TX_SV_TARGET_PN_PIN,     { "47", "9" } },
+    { TX_SV_TARGET_PN_PIN_OFF, { "47", "9" } },
+    /* A place on the carrier, J1-1 (port_name.h), or in a line GPIO 47 or
+     * PORT 4; a port with what it does, J1-1 PROG PORT. */
+    { TX_PNM_PROG,             { "J1-1" } },
+    { TX_PNM_PROG_OFF,         { "J1-1" } },
+    { TX_PNM_OFF,              { "J1-1" } },
+    { TX_OUT_PORT_TESTER_ON,   { "WWWWWWWWWWWWWW" } },
+    { TX_PC_REFUSED,           { "WWWWWWWWWWWWWW" } },
+    { TX_P5_HELD,              { "WWWWWWWWWWWWWW" } },
     { TX_SUP_PD_PINS,          { "47", "47" } },
     /* RECEIVER's servo supply box (analyser_supply.c): ON or OFF, the set
      * points under the PD mini's caps, 21.00V and 5.00A. */
@@ -211,7 +220,7 @@ static const format_args_t k_args[] = {
     { TX_OUT_NEEDS_CHANNEL,    { "16", "16" } },
     { TX_OUT_NEEDS_CHANNELS,   { "16", "16" } },
     /* A frame rate of 3 digits on a port of 1. */
-    { TX_SV_IN_FORCE_PORT, { "999", "9" } },
+    { TX_SV_IN_FORCE_PORT, { "999", "PORT 4" } },
     /* Counts: a profile's steps, a maker's profiles, a page of files. */
     { TX_SP_WARN_HAND_READ, { "99" } },
     { TX_SP_MAKER_FOUND,    { "999", "999", "999" } },

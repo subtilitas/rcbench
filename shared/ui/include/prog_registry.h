@@ -29,7 +29,7 @@
  *     the right (SERVO's sessions).  Full width, it takes the whole body
  *     under the strip row, and the host draws a one-line output strip in
  *     that row in place of the card: what the session drives, `TARGET
- *     DSHOT300 GPIO 0 GPIO 1   SUPPLY 7.60V  1.00A   SAFE` (MOTOR & ESC's
+ *     GPIO 0 GPIO 1 DSHOT300   SUPPLY 7.60V  1.00A   SAFE` (MOTOR & ESC's
  *     sessions, ESC STICK).  The owner grants each full-width page set;
  *     prog_reg_check() holds each device to the one layout its host draws.
  *
@@ -209,11 +209,19 @@ typedef struct {
     bool     held;       /**< the session holds its port                    */
     bool     busy;       /**< CONNECT, a read, a write or LEAVE on its way  */
     bool     read;       /**< a servo is read                               */
-    /** @brief Why CONNECT is refused for the port, it has no pin; or NULL. */
+    /** @brief Why CONNECT starts nothing now, or NULL: where it takes a press
+     *         and while the session holds the port.  The first of the
+     *         three below. */
+    const char *why;
+    /** @brief The part of it that is the port's: no pin, no pulse, a node
+     *         port the node does not give; or NULL. */
     const char *port_why;
-    /** @brief Why CONNECT is refused for the supply, a classic servo without
-     *         a PD mini; or NULL. */
+    /** @brief The part of it that is the supply's: a classic servo without a
+     *         PD mini, SUPPLY's limits, the carrier's input low; or NULL. */
     const char *supply_why;
+    /** @brief The rest, the SERVO row's: STOP latched, ARMED, no IOmcu; or
+     *         NULL. */
+    const char *servo_why;
     char     servo[24];  /**< its model or type; "" where none is known     */
     char     write[32];  /**< WRITE n VALUES, as the session's button reads */
     bool     write_live; /**< a 2s hold on it writes                      */
@@ -544,9 +552,9 @@ const char *prog_reg_cap_name(uint16_t bit);
 
 /**
  * @brief The text right of row @p i's name: for a live row on a port its
- *        number and the session's pin ("PROG PORT 2 GPIO 14", "PROG PORT
- *        2" with the pin not known), its transport and the pin for any
- *        other ("PROG PORT GPIO 13", "PROG PORT" with the tester's port not
+ *        name (port_name.h: "GPIO 14 PROG PORT 2", "PROG PORT 2" with the
+ *        pin not known, "J1-2 PROG PORT" on the rbmod carrier), the pin and its transport for any
+ *        other ("GPIO 13 PROG PORT", "PROG PORT" with the tester's port not
  *        known); its reason for a dimmed one ("IOMCU HAS NO SERVO PWM",
  *        "PORT IN USE").
  * @param rows  the registry's rows

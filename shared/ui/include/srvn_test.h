@@ -179,6 +179,8 @@ typedef struct {
     uint8_t  move;        /**< snt_move_t */
     uint16_t sag_mv;      /**< SAG LIMIT, mV; 0 not checked */
     bool     hv;          /**< HV SERVO: 7.4V and 8.4V steps run */
+    uint16_t held;        /**< the number of START's 2s hold for its first set
+                               point (srv_node_held()); 0 for none */
     uint8_t  n_steps;     /**< steps chosen */
     uint16_t steps_mv[SNT_STEPS_MAX]; /**< their set points, mV, rising */
     uint32_t settle_ms;   /**< SETTLE */

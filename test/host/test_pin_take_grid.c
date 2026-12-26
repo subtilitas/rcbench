@@ -210,7 +210,7 @@ TEST_CASE(cancel_home_a_press_outside_and_a_failed_read_write_nothing)
 
 TEST_CASE(the_carrier_moves_an_output_between_esc_and_servo)
 {
-    /* SERVO PWM on PWM03 (GP2) and PWM02 (GP4), DSHOT300 on PWM04 (GP1). */
+    /* SERVO PWM on J2-3 (GP2) and J2-2 (GP4), DSHOT300 on J2-4 (GP1). */
     outbind_t b;
     outbind_init(&b);
     outbind_set_board(&b, RBMOD);
@@ -221,14 +221,14 @@ TEST_CASE(the_carrier_moves_an_output_between_esc_and_servo)
     CHECK(outbind_toggle(&b, outbind_index_of(RBMOD, 1u)));
     grid(&b, "DSHOT300");
     ui_board_set(RBMOD);
-    /* PWM03, the third cell: the card over columns 2 and 3. */
+    /* J2-3, the third cell: the card over columns 2 and 3. */
     tap(OU_CELL_X(2) + 60, OU_CELL_Y(2) + 30);
     CHECK(pin_take_open_in(PIN_TAKE_GRID));
     CHECK(pin_take_rect().x > OU_CELL_X(0) + CELL_W);
     CHECK_STR_EQ(line(PIN_TAKE_LINE_TITLE), "GPIO 2: SERVO PWM");
     CHECK_STR_EQ(line(PIN_TAKE_LINE_KEEPS), "SERVO PWM KEEPS 1 PIN.");
     CHECK_STR_EQ(line(PIN_TAKE_LINE_LEAD),
-                 "THE LEAD ON PWM03 GETS DSHOT300 FROM THE NEXT ARM.");
+                 "THE LEAD ON J2-3 GETS DSHOT300 FROM THE NEXT ARM.");
     tap_at(pin_take_button(PIN_TAKE_BTN_MOVE));
     CHECK_EQ(s_applied, 1);
     CHECK_EQ(outbind_group_of(&s_last, outbind_index_of(RBMOD, 2u)),
@@ -240,8 +240,8 @@ TEST_CASE(the_carrier_moves_an_output_between_esc_and_servo)
 
 TEST_CASE(the_carrier_refuses_a_move_that_breaks_slice_2)
 {
-    /* MOTOR PWM on PWM02 (GP4), DSHOT600 on PWM01 (GP5): SERVO PWM on
-     * PWM01 would put a surface beside a throttle on slice 2. */
+    /* MOTOR PWM on J2-2 (GP4), DSHOT600 on J2-1 (GP5): SERVO PWM on
+     * J2-1 would put a surface beside a throttle on slice 2. */
     outbind_t b;
     outbind_init(&b);
     outbind_set_board(&b, RBMOD);
@@ -253,10 +253,10 @@ TEST_CASE(the_carrier_refuses_a_move_that_breaks_slice_2)
     ui_board_set(RBMOD);
     tap(OU_CELL_X(0) + 60, OU_CELL_Y(0) + 30);
     CHECK(!pin_take_is_open());
-    CHECK_STR_EQ(reason(), "PWM01 GPIO 5: SAME PWM SLICE AS PWM02 GPIO 4");
+    CHECK_STR_EQ(reason(), "J2-1 GPIO 5: SAME PWM SLICE AS J2-2 GPIO 4");
     ui_text_set_language(UI_LANG_DE);
     CHECK_STR_EQ(reason(),
-                 "PWM01 GPIO 5: GLEICHER PWM-SLICE WIE PWM02 GPIO 4");
+                 "J2-1 GPIO 5: GLEICHER PWM-SLICE WIE J2-2 GPIO 4");
     ui_text_set_language(UI_LANG_EN);
     /* MOTOR PWM may: a second throttle on the slice. */
     choose_named("MOTOR PWM");

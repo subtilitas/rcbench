@@ -396,7 +396,7 @@ void msp_render(gfx_canvas_t *c);
 
 /**
  * @brief What the throttle drives, as the footer's and the list's line
- *        under the name: `protocol pins`, 31 cells of the 10 x 20 face.
+ *        under the name: `pins protocol`, 31 cells of the 10 x 20 face.
  * @param out  Takes the text.
  * @param n    Bytes at @p out.
  * @param warn Takes whether it is the warning's: no pin, or not read.

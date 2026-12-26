@@ -172,7 +172,7 @@ The open protocol list has a second column with one PROG PORT entry for each rep
 | PIN | `PIN GPIO 13` with its pad, `SET A PIN`, `GPIO 14 IN USE: TAKE ANOTHER` or `NO PIN KNOWN`. The keys on the board set it: a free key asks the IOmcu for that pin, the port's own accented key asks for none |
 | FUNCTION | what the pin carries while no programming session holds it; a tap on its face opens the list over the column. SERVO PWM is the servo pulse on a PWM pin; NONE leaves the pin an input with its pull-down, on any free pin; DSHOT150, DSHOT300 and DSHOT600 (IOmcu 0.22.0 or later) send DShot from MOTOR & ESC's throttle, a frame every 1ms while ARMED for the throttle, on any free pin |
 | WATCHED BY | the INA3221 channel that watches the port in SETUP > SENSORS, `WATCHED BY INA3221 0x41 CH2`; `WATCHED BY NO CURRENT CHANNEL` while none does |
-| SERVO TESTER | OUTPUTS or PORT n: what the [SERVO](servo.md) tester drives. SERVO's PORT button sets the same value |
+| SERVO TESTER | OUTPUTS or PORT n, on the rbmod carrier J2 or J1-n: what the [SERVO](servo.md) tester drives. SERVO's PORT button sets the same value |
 | PORT PWM | ON or OFF: the pulse of the port that is the tester's target. ON takes a tap; OFF acts on the press |
 
 The IOmcu stores each port's pin and function in flash alongside the output bindings, so they stay with the board. Port 1 defaults to SERVO PWM on GPIO 13; ports 2 to 4 default to NONE with no pin. Selecting a FUNCTION or pin requests a change. The panel writes it when the bench is at rest, and the amber line reports its status.
@@ -224,19 +224,19 @@ A stored binding that holds GPIO 13 keeps it: the programming port then has no p
 
 ## On the rbmod carrier
 
-![PWM01 to PWM04, PWM01 refused for slice 2](view:outputs-rbmod)
+![J2-1 to J2-4, J2-1 refused for slice 2](view:outputs-rbmod)
 
-The [rbmod carrier](https://github.com/subtilitas/rcbench/wiki/Carrier) has fixed wiring, so you choose protocols rather than pins. Its grid shows PWM01 to PWM04 on GPIO 5, 4, 2 and 1, J2 positions 1 to 4, with each GPIO below its connector name. Right of the grid J2 and J1 stand as the bottom wall of the case shows them: positions 4 to 1 left to right, signal on top on a V2 carrier and at the bottom on a V1 ([Layout](layout.md)), the outputs of the selected protocol lit. Tap an output to assign the selected protocol. The bound outputs take slots and channels in the order PWM01 to PWM04, and an unbound output takes none: PWM01 is channel 0 while it is bound, and with only PWM03 bound PWM03 is channel 0. Each protocol can use at most these 4 outputs: `SERVO PWM USES 4 PINS`.
+The [rbmod carrier](https://github.com/subtilitas/rcbench/wiki/Carrier) has fixed wiring, so you choose protocols rather than pins. Its grid shows J2-1 to J2-4 on GPIO 5, 4, 2 and 1, J2 positions 1 to 4, with each GPIO below its connector name. Right of the grid J2 and J1 stand as the bottom wall of the case shows them: positions 4 to 1 left to right, signal on top on a V2 carrier and at the bottom on a V1 ([Layout](layout.md)), the outputs of the selected protocol lit. Tap an output to assign the selected protocol. The bound outputs take slots and channels in the order J2-1 to J2-4, and an unbound output takes none: J2-1 is channel 0 while it is bound, and with only J2-3 bound J2-3 is channel 0. Each protocol can use at most these 4 outputs: `SERVO PWM USES 4 PINS`.
 
-PWM01 and PWM02 are one PWM slice and run at one frame rate. A surface protocol (SERVO PWM) and a throttle protocol (MOTOR PWM) are not offered on the two together: the cell reads `SLICE OF PWM02` and a tap on it `PWM01 GPIO 5: SAME PWM SLICE AS PWM02 GPIO 4`. DShot runs on its own state machine and is offered beside either.
+J2-1 and J2-2 are one PWM slice and run at one frame rate. A surface protocol (SERVO PWM) and a throttle protocol (MOTOR PWM) are not offered on the two together: the cell reads `SLICE OF J2-2` and a tap on it `J2-1 GPIO 5: SAME PWM SLICE AS J2-2 GPIO 4`. DShot runs on its own state machine and is offered beside either.
 
-![PWM03 tapped under DSHOT300](view:outputs-rbmod-take)
+![J2-3 tapped under DSHOT300](view:outputs-rbmod-take)
 
-A tap on an output another protocol holds asks to move it, as on the board. The card names the output, `THE LEAD ON PWM03 GETS DSHOT300 FROM THE NEXT ARM.`
+A tap on an output another protocol holds asks to move it, as on the board. The card names the output, `THE LEAD ON J2-3 GETS DSHOT300 FROM THE NEXT ARM.`
 
 ![PROG PORT 1 on the carrier](view:outputs-rbmod-port)
 
-PROG PORT entries show their fixed connector and pin, for example `PROGP01 ON GPIO 0`. PIN and FUNCTION cannot be edited directly. FUNCTION shows SERVO PWM when the port serves the tester, otherwise PROGRAMMING.
+The entries `J1-1 PROG PORT` to `J1-4 PROG PORT` show their pin, for example `J1-1 ON GPIO 0`. PIN and FUNCTION cannot be edited directly. FUNCTION shows SERVO PWM when the port serves the tester, otherwise PROGRAMMING.
 
 With IOmcu protocol 4.48 or later, SERVO TESTER and PORT PWM are available. Selecting a port requests its servo-pulse function. A conflicting PWM output on the same slice blocks the choice. PORT PWM ON is taken with PROG 5V off; the pulse starts once PROG 5V reads ON. ARM on SERVO's LIVE, SWEEP and RUDDER switches PROG 5V and PORT PWM on itself. Leaving SERVO switches off a PROG 5V that SERVO switched on. Older protocols hide the tester rows and show `PIN FIXED. UPDATE THE IOMCU (4.48) TO USE THE TESTER`.
 

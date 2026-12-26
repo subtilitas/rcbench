@@ -493,7 +493,8 @@ static void supply_row(void)
     char why[sizeof(pb.row[0].why)];
     const bool bad = supply_why(&f, why, sizeof(why));
     pb_check_t *r = pb_check(TR(PB_L_SUPPLY), why, bad);
-    r->warn = !bad && why[0] != '\0';
+    const bool hv = !bad && why[0] != '\0';
+    r->warn = hv;
     r->keep = true;
     (void)snprintf(r->value, sizeof(r->value), "%s", f.text);
     if (f.on_mv != 0u && servo_run_kind() != SERVO_RUN_TEST) {
@@ -501,9 +502,19 @@ static void supply_row(void)
         (void)snprintf(r->value, sizeof(r->value), TR(PB_T_ON_AT), f.text,
                        on / 10u, on % 10u);
     }
+    if (f.silent != NULL && !bad && !hv) {
+        /* What feeds the servos may be live: have a look. */
+        r->warn = true;
+        (void)snprintf(r->why, sizeof(r->why), "%s", f.silent);
+    }
     /* A measured rail moves by itself: over 6.0V or not is what counts. */
     (void)snprintf(pb.feed, sizeof(pb.feed), "%s",
-                   f.switched ? r->value : r->warn ? "HV" : "RAIL");
+                   f.switched ? r->value : hv ? "HV" : "RAIL");
+    r->live = f.on;
+    if (f.on && (f.on_mv == 0u || servo_run_kind() == SERVO_RUN_TEST)) {
+        (void)snprintf(r->value, sizeof(r->value), "%s %s", ui_on_off(1),
+                       f.text);
+    }
 }
 
 /** @brief READY's rows as many as its card has room for, over the maker's

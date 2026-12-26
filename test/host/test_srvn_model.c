@@ -222,7 +222,7 @@ TEST_CASE(refusals_read_in_both_languages)
         (void)srvn_op_text(&w, b, sizeof(b));
         CHECK(strchr(b, '?') == NULL);
         CHECK_EQ(strstr(b, "MOVE IT TO 0 FIRST") != NULL, i == 3u || i == 4u);
-        CHECK_EQ(strstr(b, "HOLD ARM NODE, OR") != NULL, i == 5u);
+        CHECK_EQ(strstr(b, "HOLD RAIL ON, OR ARM NODE") != NULL, i == 5u);
     }
     w.op = RCNODE_OP_SRV_SETMV;
     ui_text_set_language(UI_LANG_DE);
@@ -242,7 +242,7 @@ TEST_CASE(refusals_read_in_both_languages)
     p.why = RCNODE_SPY_GRANT;
     (void)srvn_pw_text(&p, b, sizeof(b));
     CHECK(strstr(b, TR(SVN_R_GRANT)) != NULL);
-    CHECK(strstr(b, "HOLD ARM NODE, OR") != NULL);     /* the way out */
+    CHECK(strstr(b, "HOLD RAIL ON, OR ARM NODE") != NULL);     /* the way out */
     p.what = RCNODE_SPT_RAIL;
     p.result = RCNODE_SPW_NO_ANSWER;
     (void)srvn_pw_text(&p, b, sizeof(b));

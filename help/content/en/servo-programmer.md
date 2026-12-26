@@ -12,7 +12,7 @@ Tap KST on the [SERVO](servo.md) hub. The KST screen opens the session over the 
 
 ![The SERVO hub](view:servo-hub)
 
-The hub's footer names the SERVO TESTER port and pin, for example `PROG PORT 1 GPIO 13`. The KST and HITEC tiles are grey and cannot open when the IOmcu, the RP2350 board, does not report servo-PWM support, including when no IOmcu responds. The tiles then show `IOMCU HAS NO SERVO PWM`; a tap names it in the alert band.
+The hub's footer names the SERVO TESTER port and pin, for example `GPIO 13 PROG PORT 1`. The KST and HITEC tiles are grey and cannot open when the IOmcu, the RP2350 board, does not report servo-PWM support, including when no IOmcu responds. The tiles then show `IOMCU HAS NO SERVO PWM`; a tap names it in the alert band.
 
 ![The tiles grey](view:servo-hub-nocap)
 
@@ -29,11 +29,11 @@ Register layout and timing were derived from 1 KST Tool Card #2 and 1 Chaservo s
 ![KST before CONNECT](view:servo-kst)
 ![HITEC's SERIES on the READY card](view:servo-hitec-card-series)
 
-The right card is the READY card, with three rows on KST, four on HITEC, and the rail line:
+The right card is the READY card, with three rows on KST, four on HITEC, and the rail line ([The READY signs](servo.md#the-ready-signs)):
 
 - PORT: the port the session works on. Red with `NO PROG PORT` while the tester drives OUTPUTS. A tap opens the PORT list; while the session holds the port, the list stays shut and the alert band names the lock.
 - SERIES, on HITEC only: D SERIES or CLASSIC, the series the next CONNECT enters. A tap opens the two over the left column; a pick is saved and is the SERVO tab's SERIES too. While the session holds the port the row shows the session's series, and a tap names `Tap LEAVE first: the session keeps its series.` in the alert band.
-- The supply CONNECT switches: PROG 5V on the rbmod carrier, PD MINI where one answers, SUPPLY otherwise. Amber `ON AT CONNECT` while off. A red dot and `ON` while on; a press then switches it off, as OUTPUT OFF does. Without a supply the bench switches: amber `OFF, ON BY HAND`.
+- The supply CONNECT switches: PROG 5V on the rbmod carrier, PD MINI where one answers, SUPPLY otherwise. `ON AT CONNECT` while off, `ON` behind a bolt while on; a press then switches it off, as OUTPUT OFF does. Without a supply the bench switches: `OFF, ON BY HAND`.
 - SERVO: `NOT CONNECTED` before CONNECT, `NOT READ` with the port held, then the servo's type, `V6?` while it is 20k_sel's guess.
 
 A tap on a row that is not met names it in the alert band. The footer's middle slot is the session's WRITE n VALUES from any tab, the same as the session's own button. It is grey before CONNECT and the read, with no value changed and while a page is open; a tap names why. KST has no ARM. OPTIONS opens KST EXPERT MODE's page; it is grey while the session holds the port.
@@ -83,7 +83,7 @@ Only LEAVE triggers this question. RELEASE PORT, STOP, an error, link loss, pane
 
 On the [rbmod carrier](https://github.com/subtilitas/rcbench/wiki/Carrier), programming ports use a separate fixed 5V supply switched by GPIO 21. MORE shows `PROGRAMMING VOLTAGE: 5V FIXED, GPIO 21`. The session switches this rail wherever the table below describes switching the PD mini output. During ownership, the PROG 5V box on SUPPLY reads `HELD BY PROG PORT n` and accepts no press. Outside a session, hold PROG 5V ON there for 2s or tap PROG 5V OFF to control it.
 
-With carrier protocol 4.48 or later, tap the SERVO tab's head, left of CONNECT, before CONNECT to choose PROGP01 (GPIO 0), PROGP02 (GPIO 13), PROGP03 (GPIO 14) or PROGP04 (GPIO 15), J1 positions 1 to 4; on a V1 carrier they are GPIO 15, 0, 13 and 14 ([Layout](layout.md)). J1 and J2 stand right of the entries as the bottom wall of the case shows them, the chosen port's position lit. This sets SERVO TESTER and requests SERVO PWM on that port, NONE on the other three. The tester waits for confirmation before sending commands. Port selection is locked while ARMED or arming, during a test, sweep or limit run, or while a programmer holds a port. A conflicting PWM output on the same slice also blocks the port choice.
+With carrier protocol 4.48 or later, tap the SERVO tab's head, left of CONNECT, before CONNECT to choose J1-1 (GPIO 0), J1-2 (GPIO 13), J1-3 (GPIO 14) or J1-4 (GPIO 15), J1 positions 1 to 4; on a V1 carrier they are GPIO 15, 0, 13 and 14 ([Layout](layout.md)). J1 and J2 stand right of the entries as the bottom wall of the case shows them, the chosen port's position lit. This sets SERVO TESTER and requests SERVO PWM on that port, NONE on the other three. The tester waits for confirmation before sending commands. Port selection is locked while ARMED or arming, during a test, sweep or limit run, or while a programmer holds a port. A conflicting PWM output on the same slice also blocks the port choice.
 
 ![The KST programmer holding the 5V](view:servo-kst-rbmod)
 
@@ -122,7 +122,7 @@ If the output is off, CONNECT switches it on and enters programming. ABORT or ST
 | RESTORE | CHOOSE | writes a backup back |
 | (no label) | WRITE n VALUES | writes the changed values after a 2s hold |
 
-The head names the port and its GPIO, `PROG PORT 1 GPIO 13`, or `NO PROG PORT SET` in the warning colour. Under it stands the supply CONNECT sets: `PD MINI  5.0V 1000mA`, `5V FIXED` on the carrier or `SUPPLY AS IT IS` where you power the servo.
+The head names the port, `J1-1 PROG PORT` on the rbmod carrier or `GPIO 13 PROG PORT 1` on a module, or `NO PROG PORT SET` in the warning colour. Under it stands the supply CONNECT sets: `PD MINI  5.0V 1000mA`, `5V FIXED` on the carrier or `SUPPLY AS IT IS` where you power the servo.
 
 The notes flow from under the rows: the port's state, the type or what the state needs, what stands until it is dealt with and the session's backup file. The last message stays on the bottom line. Notes that need more rows take more pages; the count, such as `1/2`, stands above the message, and a tap on the notes turns the page.
 
@@ -133,7 +133,7 @@ The type belongs to the session and is included in saved files. Loading requires
 ![The TYPE list](view:servo-kst-type)
 ![A type set](view:servo-kst-type-set)
 
-HITEC's SERVO tab has the same order. The head names the port, its GPIO and the series over the receive mode and the supply, `PROG PORT 1 GPIO 13  D SERIES` and `RX PULL-UP  5.0V 1000mA`, beside the 260px CONNECT button. READ ALL stands under it with the label SERVO; the model read is on the READY card's SERVO row and on the bottom line. Beside READ ALL stands SERIES before CONNECT, and AFTER STOP with CLEAR while the session holds the port. FILES and MORE follow, then RESTORE and WRITE n VALUES. FILES takes a press while the port is held.
+HITEC's SERVO tab has the same order. The head names the port, its GPIO and the series over the receive mode and the supply, `GPIO 13 PROG PORT 1  D SERIES` and `RX PULL-UP  5.0V 1000mA`, beside the 260px CONNECT button. READ ALL stands under it with the label SERVO; the model read is on the READY card's SERVO row and on the bottom line. Beside READ ALL stands SERIES before CONNECT, and AFTER STOP with CLEAR while the session holds the port. FILES and MORE follow, then RESTORE and WRITE n VALUES. FILES takes a press while the port is held.
 
 ![HITEC's SERVO tab before CONNECT](view:servo-hitec)
 ![A D485HW read](view:servo-hitec-read)

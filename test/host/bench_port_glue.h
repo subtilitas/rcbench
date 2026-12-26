@@ -63,7 +63,7 @@ static struct {
     unsigned     busy;           /* so many are refused as busy           */
 } glue;
 
-/** @brief The carrier's programming ports, PROGP01 to 04. */
+/** @brief The carrier's programming ports, J1-1 to J1-4. */
 static const uint8_t k_glue_pin[LINK_PG_PORTS_MAX] = { 0u, 13u, 14u, 15u };
 
 /** @brief The GPIO of a SERVO PWM output the panel's view of the binding

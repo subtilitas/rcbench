@@ -50,7 +50,7 @@ Die rechte Karte von LIVE, von oben:
 
 | Zeile | Inhalt |
 |---|---|
-| Taste PORT | Angesteuerter Ausgang als `Protokoll Pins`, etwa `SERVO PWM GPIO 2`, `PROG-PORT 1 GPIO 13`, oder eine Warnung. Ein Tipp öffnet die Liste, in der er gewählt wird ([die Taste PORT](servo-settings.md#die-taste-port)). |
+| Taste PORT | Angesteuerter Ausgang, der Platz zuerst: `J2-1 SERVO PWM`, `J1-1 PROG-PORT`, an einem Modul `GPIO 2 SERVO PWM`, `GPIO 13 PROG-PORT 1`, oder eine Warnung. Ein Tipp öffnet die Liste, in der er gewählt wird ([die Taste PORT](servo-settings.md#die-taste-port)). |
 | BEREIT | Eine Zeile je Prüfung: PORT, NULLPUNKT, VERSORGUNG und ARM; SWEEP hat keinen NULLPUNKT, RUDER zeigt dazu WINKEL. NULLPUNKT ist der Nullpunkt, von dem GEMESSEN misst: ein Tippen mit Messwert übernimmt den Zählerstand des AS5600 als SENSOR-MITTE, bei WINKELQUELLE IMU den NULLPUNKT der IMU, bei ARMED oder SAFE. |
 | SET V, SET A | Sollwerte des PD mini; ein Tipp öffnet das Tastenfeld von SUPPLY. Am Programmierport des Carriers `PROG 5V`, `5V FEST`. |
 | Grafik | Volt, Ampere und Watt dessen, was das Servo speist, über die letzten 9.0s, rechts von SET A, unter einer Legende wie `5.02V  0.120A  0.60W`. |
@@ -59,7 +59,7 @@ Die rechte Karte von LIVE, von oben:
 | ZENTRIEREN, FREIGEBEN | SWEEP zeigt SWEEP und FREIGEBEN. |
 | Schienenzeile | Messgerät dessen, was das Servo speist, links, Volt und Ampere rechts, etwa `6.00V  0.120A`. |
 
-Punkt und Zustand einer Zeile von BEREIT sind grün, wenn erfüllt, gelb, wenn ARM es erledigt oder ein Blick nötig ist, und rot, wenn sie ARM sperrt. Ein Tipp behebt die Zeile, wo das geht, oder nennt sie im Alarmband.
+Das Zeichen einer Zeile von BEREIT ist ihr Zustand ([Die Zeichen von BEREIT](#die-zeichen-von-bereit)). Ein Tipp behebt die Zeile, wo das geht, oder nennt sie im Alarmband.
 
 | Zeile | Zeigt |
 |---|---|
@@ -133,11 +133,26 @@ Solange ein Programmierport die 5V hält, schaltet das Tippen nichts, und das Ba
 
 Bei eingeschaltetem PROG 5V bedeuten zwei Fenster unter 3000mV einen Ausfall der 5V-Schiene. Ein möglicher Grund ist Rückspeisung eines bremsenden Servos, durch die M7 wegen Überspannung abschaltet. Der Prüfstand geht auf SAFE, alle Ausgänge schalten aus. Das Band zeigt `PROG 5V brach ein (INA3221 0x40 CH3: 0.12V), alles aus. Prüfe Servo und Kabel.` ARM, das Halten oder PROG 5V EIN auf SUPPLY schaltet sie erneut ein. Ohne überwachenden INA3221-Kanal oder während eine Servoprogrammierung einen Port belegt, ist diese Überwachung inaktiv.
 
+### Die Zeichen von BEREIT
+
+Jede Karte BEREIT und die Karte einer [Serie von MODELL](plane.md) zeigen den Zustand einer Zeile als Zeichen. Eine Karte mit einem roten Kreuz nimmt kein START an, eine ohne nimmt es an. Eine Serie von MODELL wartet auch ohne Kreuz: auf den Punkt von NUR EIN SERVO und auf ANNEHMEN am Servo Modul(9x).
+
+| Zeichen | Zustand |
+|---|---|
+| grüner Haken | erfüllt |
+| rotes Kreuz | fehlt: sperrt START, ARM oder VERBINDEN. Ein Ausgang, der an ist, sagt es: `EIN: UNTER 4.8V` |
+| grüner Pfeil | START, ARM oder VERBINDEN erledigt es selbst |
+| gelber Blitz | ein Ausgang ist über diese Zeile an |
+| grauer Strich | nicht nötig: wartet auf PORT, oder der Teil ist aus |
+| gelbes Dreieck | sieh nach; es sperrt nichts. Eine Schiene mit `KEIN MESSWERT` kann an sein |
+
+Die erste Zeile zeigt BEREIT, LÄUFT, ARMED oder was fehlt: `1 FEHLT: MESSGERÄT ANTIPPEN` nennt die Zeile, deren Tippen es beheben kann, `2 FEHLEN: PORT ANTIPPEN` die erste von zweien. Bei `1 FEHLT: ARM`, ohne ANTIPPEN, behebt es kein Tippen; ein Tippen auf die Zeile nennt den Grund im Alarmband.
+
 ### Die Strombegrenzung
 
-Der automatische Test, der Endlagenlauf und RUDER AUTO laufen mit SET A von SUPPLY, wo ein PD mini das Servo speist. Die Zeile PD MINI der Karte BEREIT zeigt sie nach der Spannung: `EIN 2.00A` auf TEST, `5.0V 2.00A` auf LIMIT RUN und RUDER AUTO, gelb `EIN BEI START 2.00A`, solange das Halten oder die Stufen den Ausgang einschalten. Die Listen von LIMIT RUN und RUDER AUTO führen sie als STROM, `SET A 2.00A`.
+Der automatische Test, der Endlagenlauf und RUDER AUTO laufen mit SET A von SUPPLY, wo ein PD mini das Servo speist. Die Zeile PD MINI der Karte BEREIT zeigt sie nach der Spannung: `EIN 2.00A` auf TEST, `EIN 5.0V 2.00A` auf LIMIT RUN und RUDER AUTO, `EIN BEI START 2.00A`, solange das Halten oder die Stufen den Ausgang einschalten. Die Listen von LIMIT RUN und RUDER AUTO führen sie als STROM, `SET A 2.00A`.
 
-- Ein Tippen auf die Zeile, grün oder gelb, oder auf STROM öffnet das Tastenfeld von SUPPLY: STROMBEGRENZUNG in A innerhalb der Grenzen und AUSGANGSGRENZEN von SUPPLY. OK setzt SET A; SET V bleibt.
+- Ein Tippen auf die Zeile, wenn sie nicht rot ist, oder auf STROM öffnet das Tastenfeld von SUPPLY: STROMBEGRENZUNG in A innerhalb der Grenzen und AUSGANGSGRENZEN von SUPPLY. OK setzt SET A; SET V bleibt.
 - Bei eingeschaltetem Ausgang kommt zuerst die Frage von SUPPLY, wie auf SUPPLY: `AUSGANG IST EINGESCHALTET`, ÜBERNEHMEN oder ABBRECHEN.
 - Kein Tastenfeld, solange ein Lauf oder seine Startschritte laufen oder ein Programmierport das Netzteil belegt.
 - Ohne PD mini begrenzt die eigene Versorgung des Servos den Strom: STROM zeigt `--`, gesperrt, und keine Zeile zeigt einen Strom. Der Programmierstrom der KST- und HITEC-Seite gilt nur für deren Sitzungen.
@@ -164,9 +179,9 @@ Berühren des Zifferblatts, ZENTRIEREN, FREIGEBEN, STOP, SAFE oder Verlassen der
 
 Halte 2s HALTEN: ARM + START in der Fußleiste von TEST 2s, um die gewählten Spannungsstufen auszuführen. Bei SAFE schaltet das Halten PORT-PWM ein, wo der Port es braucht, schaltet ARMED und startet den Lauf; die Stufen des Laufs schalten den PD mini bei der Spannung jeder Stufe ein. Jedes Ende eines Laufs, BESTANDEN eingeschlossen, schaltet den Prüfstand auf SAFE. Jede Stufe misst den Strom in Ruhe, Bewegung und Halten sowie die Stellzeit. Der Brown-out-Lauf sucht die Spannung, bei der die Bewegung aussetzt.
 
-Die Karte BEREIT an der Stelle des Ausgangsfelds nennt, was das Halten braucht: PORT, MESSGERÄT, WINKEL, PD MINI, STUFEN, BEREICH und ARM, zuletzt LOG. LOG zeigt die Testaufzeichnungen, `EIN` oder `AUS` in Gelb; ein Tippen schaltet und speichert sie und wird abgelehnt, solange ein Lauf oder seine Startschritte laufen. Ein Tippen auf BEREICH öffnet die Liste des Tests bei ihrer Zeile Bereich. WINKEL nennt die Winkelquelle, die der Test liest, gelb `AS5600 AUS` oder `IMU X+ KEIN MESSWERT`, wenn er keine liest; die Zeile verweigert nichts, und ein Tippen darauf öffnet die [Liste WINKELQUELLE](servo-rudder.md#die-winkelquelle). Grün ist erfüllt, Bernstein erledigt das Halten, Rot lehnt es ab und macht das Halten grau. Ein Tipp auf das graue Halten nennt die erste rote Zeile im Alarmband, etwa `STUFEN: KEINE STUFE GEWÄHLT`. Rote Gründe sind unter anderem `NETZTEIL ANTWORTET NICHT`, `BEREICH ZU KLEIN`, `STUFE AUSSERHALB DER GRENZEN`, `BERICHT WIRD NOCH GESCHRIEBEN` und `SCHIENE UNTER SPANNUNG BEI PD MINI AUS: FREMD GESPEIST`: Der INA3221 misst 3.0V oder mehr auf der Schiene bei ausgeschaltetem PD mini. Carrier-Programmierports haben feste 5V; Netzteilstufen erreichen sie nicht: `PROG-PORTS LAUFEN MIT FESTEN 5V: KEINE STUFEN`. Der Prüfstand hat 500ms, um ARMED zu melden; danach scheitert die Folge als `ARM: ...`, alle Ausgänge aus.
+Die Karte BEREIT an der Stelle des Ausgangsfelds nennt, was das Halten braucht: PORT, MESSGERÄT, WINKEL, PD MINI, STUFEN, BEREICH und ARM, zuletzt LOG. LOG zeigt die Testaufzeichnungen, `EIN` oder `AUS`; ein Tippen schaltet und speichert sie und wird abgelehnt, solange ein Lauf oder seine Startschritte laufen. Ein Tippen auf BEREICH öffnet die Liste des Tests bei ihrer Zeile Bereich. WINKEL nennt die Winkelquelle, die der Test liest, `AS5600 AUS` oder `IMU X+ KEIN MESSWERT`, wenn er keine liest; die Zeile verweigert nichts, und ein Tippen darauf öffnet die [Liste WINKELQUELLE](servo-rudder.md#die-winkelquelle). Eine rote Zeile macht das Halten grau ([Die Zeichen von BEREIT](#die-zeichen-von-bereit)). Ein Tipp auf das graue Halten nennt die erste rote Zeile im Alarmband, etwa `STUFEN: KEINE STUFE GEWÄHLT`. Rote Gründe sind unter anderem `NETZTEIL ANTWORTET NICHT`, `BEREICH ZU KLEIN`, `STUFE AUSSERHALB DER GRENZEN`, `BERICHT WIRD NOCH GESCHRIEBEN` und `SCHIENE UNTER SPANNUNG BEI PD MINI AUS: FREMD GESPEIST`: Der INA3221 misst 3.0V oder mehr auf der Schiene bei ausgeschaltetem PD mini. Carrier-Programmierports haben feste 5V; Netzteilstufen erreichen sie nicht: `PROG-PORTS LAUFEN MIT FESTEN 5V: KEINE STUFEN`. Der Prüfstand hat 500ms, um ARMED zu melden; danach scheitert die Folge als `ARM: ...`, alle Ausgänge aus.
 
-PD MINI zeigt den Ausgang und SET A von SUPPLY, die Strombegrenzung jeder Stufe: `EIN 2.00A`, gelb `EIN BEI START 2.00A`, solange die Stufen ihn einschalten. Ein Tippen darauf öffnet das Tastenfeld von SET A ([Die Strombegrenzung](#die-strombegrenzung)). MESSGERÄT nennt das Messgerät des Laufs; zeigt es PD MINI, öffnet ein Tippen [Sensoren](setup-sensors.md) am INA3221, der das Ziel überwacht, und der Home-Tag führt zurück zu TEST.
+PD MINI zeigt den Ausgang und SET A von SUPPLY, die Strombegrenzung jeder Stufe: `EIN 2.00A`, `EIN BEI START 2.00A`, solange die Stufen ihn einschalten. Ein Tippen darauf öffnet das Tastenfeld von SET A ([Die Strombegrenzung](#die-strombegrenzung)). MESSGERÄT nennt das Messgerät des Laufs; zeigt es PD MINI, öffnet ein Tippen [Sensoren](setup-sensors.md) am INA3221, der das Ziel überwacht, und der Home-Tag führt zurück zu TEST.
 
 ![TEST mit seiner Laufkarte](view:servo-test)
 
@@ -197,21 +212,21 @@ Der Endlagenlauf sucht mechanische Anschläge an beiden Enden des eingebauten Se
 2. Tippe bei PORT auf PROG-PORT auf SERVO in der Karte BEREIT und wähle KST/CHASERVO, HITEC D-SERIE oder HITEC KLASSISCH, den Programmierer der Sitzungen des Laufs. Die Wahl gehört dem Endlagenlauf und wird gespeichert; RUDER AUTO hat seine eigene. Bei KST/CHASERVO stelle SERVOPULSE auf BEHALTEN oder 1000-2000; die Vorgabe ist BEHALTEN.
 3. Tippe auf das Home-Feld, um zu LIMIT RUN zurückzukehren.
 4. Mit einem Winkelmodul: halte zuerst ARM auf LIVE, das Ruder noch frei. Das Servo fährt mit seiner eigenen Geschwindigkeit auf PULS MITTE. Klemme das Modul an, sobald das Servo dort steht, und öffne dann LIMIT RUN; das Servo bleibt stehen. Nimm das Modul nach STOP, NICHT BESTANDEN oder einem Fehler vor dem nächsten ARM ab und beginne diesen Schritt von vorn.
-5. Halte 2s HALTEN: ARM + START in der Fußleiste. Es stellt ein PD mini auf 5,0V. Bei SAFE schaltet es PORT-PWM ein, dann PROG 5V oder den Ausgang des PD mini, wartet bis zu 1000ms auf deren Rückmeldung EIN, das PD mini auf 5,0V, schaltet ARM, wartet bis zu 500ms auf ARMED und startet den Lauf. Ein Tipp oder kürzeres Halten startet nichts und zeigt `Halte 2s, um Port und Versorgung einzuschalten, ARM und den Endlagenlauf zu starten.` im Alarmband.
+5. Halte 2s HALTEN: ARM + START in der Fußleiste. Es stellt ein PD mini auf 5,0V. Bei SAFE schaltet es PORT-PWM ein, dann PROG 5V oder den Ausgang des PD mini, wartet bis zu 1000ms auf deren Rückmeldung EIN, das PD mini auf 5,0V, schaltet ARM, wartet bis zu 500ms auf ARMED und startet den Lauf. Ein Tipp oder kürzeres Halten startet nichts und zeigt `Halte 2s, um Port und Versorgung einzuschalten, ARM und den Endlagenlauf zu starten.` im Alarmband. An einem gekoppelten Servo Modul mit APP MODE ein ist das das einzige Halten. Zeigt die Zeile ARM `2s HIER, 2s AM MODUL`, halte auch 2s auf der Karte des Moduls.
 6. Während des Laufs zeigt das Halten LAUF BEENDEN. Die Zustandszeilen zeigen Phase, Seite und Puls. Nach dem letzten Befehl des Laufs ist der Prüfstand wieder SAFE; PROG 5V oder der Ausgang des PD mini ist aus, an einem Servo Modul sein Port und die Schiene. Die Karte sagt, ob das Servo Strom hat: `SERVO OHNE VERSORGUNG`, oder `SERVO HAT NOCH STROM: SEINE VERSORGUNG AUSSCHALTEN`, wo eine Versorgung es speist, die der Prüfstand nicht schaltet. Diese Zeile lesen, bevor eine Hand an die Anlenkung geht. Der nächste Lauf schaltet die Versorgung mit seinem eigenen Halten wieder ein; an einem Servo Modul Schiene und Port zuerst unter SERVO MODUL > VERSORGUNG einschalten.
 
-Die linke Karte zeigt den Modus, dann Ausgang und Messgerät: `AUSGANG PROG-PORT 1 GPIO 13, STROM INA3221 0x41 CH2` oder `AUSGANG SERVO PWM GPIO 2, STROM INA3221 0x40 CH1`. UNTERES ENDE und OBERES ENDE zeigen die Enden des letzten Laufs in us, oder `FREI`. Die Zustandszeilen darunter nennen den laufenden Schritt, warum das Halten gesperrt ist, und das letzte Ergebnis mit seiner Datei.
+Die linke Karte zeigt den Modus, dann Ausgang und Messgerät: `AUSGANG GPIO 13 PROG-PORT 1, STROM INA3221 0x41 CH2` oder `AUSGANG GPIO 2 SERVO PWM, STROM INA3221 0x40 CH1`. UNTERES ENDE und OBERES ENDE zeigen die Enden des letzten Laufs in us, oder `FREI`. Die Zustandszeilen darunter nennen den laufenden Schritt, warum das Halten gesperrt ist, und das letzte Ergebnis mit seiner Datei.
 
-Die Karte BEREIT rechts zeigt, was der Start braucht, eine Zeile je Punkt: PORT, SERVO, MESSGERÄT, WINKEL, SCHIENE, BEREICH, PROGRAMMER, die Versorgung (PROG 5V auf dem [rbmod-Carrier](https://github.com/subtilitas/rcbench/wiki/Carrier-de), PD MINI, wo das PD mini das Servo speist), PORT-PWM und ARM. PROG 5V zeigt die `5.0V` des Laufs, PD MINI die `5.0V` des Laufs und SET A von SUPPLY, `5.0V 2.00A`; ein Tippen auf ein grünes oder gelbes PD MINI öffnet das Tastenfeld von SET A ([Die Strombegrenzung](#die-strombegrenzung)). Ein grüner Punkt ist erfüllt. Ein roter Punkt sperrt das Halten oder zeigt einen über die Zeile aktiven Ausgang. Gelb zeigt `START SCHALTET EIN` oder `START SCHALTET ARMED`: das erledigt das Halten. Grau wartet auf PORT. Ein Tippen auf PORT öffnet die Port-Auswahl, auf SERVO die drei Programmierer über der linken Spalte, auf BEREICH das [Servoprofil](servo-settings.md) bei PULS MIN, auf WINKEL die [Liste WINKELQUELLE](servo-rudder.md#die-winkelquelle), die nichts verweigert, auf ein rotes MESSGERÄT [Sensoren](setup-sensors.md) am INA3221, auf ein rotes PD MINI mit `PD MINI: 5.0V AUSSERHALB SEINER GRENZEN` die Grenzen in der Optionsliste von [SUPPLY](supply.md). Ein Tippen auf eine andere rote Zeile oder auf das graue Halten nennt sie im Alarmband.
+Die Karte BEREIT rechts zeigt, was der Start braucht, eine Zeile je Punkt: PORT, SERVO, MESSGERÄT, WINKEL, SCHIENE, BEREICH, PROGRAMMER, die Versorgung (PROG 5V auf dem [rbmod-Carrier](https://github.com/subtilitas/rcbench/wiki/Carrier-de), PD MINI, wo das PD mini das Servo speist), PORT-PWM und ARM. PROG 5V zeigt `EIN 5.0V`, PD MINI mit SET A von SUPPLY `EIN 5.0V 2.00A`; ein Tippen auf ein PD MINI, das nicht rot ist, öffnet das Tastenfeld von SET A ([Die Strombegrenzung](#die-strombegrenzung)). [Die Zeichen von BEREIT](#die-zeichen-von-bereit) zeigen den Zustand jeder Zeile. Ein Tippen auf PORT öffnet die Port-Auswahl, auf SERVO die drei Programmierer über der linken Spalte, auf BEREICH das [Servoprofil](servo-settings.md) bei PULS MIN, auf WINKEL die [Liste WINKELQUELLE](servo-rudder.md#die-winkelquelle), die nichts verweigert, auf ein rotes MESSGERÄT [Sensoren](setup-sensors.md) am INA3221, auf ein rotes PD MINI mit `PD MINI: 5.0V AUSSERHALB SEINER GRENZEN` die Grenzen in der Optionsliste von [SUPPLY](supply.md). Ein Tippen auf eine andere rote Zeile oder auf das graue Halten nennt sie im Alarmband.
 
 Der Lauf verwendet ausschließlich den INA3221-Kanal für das Testerziel. Solange eine dieser Bedingungen gilt, ist ihre Zeile rot, das Halten grau, und die erste Zustandszeile nennt den Grund:
 
 | Zeile | Text | Bedingung |
 |---|---|---|
-| PROG 5V | `PROG 5V AUS: START SCHALTET ES EIN` | SAFE auf dem rbmod-Carrier mit PORT auf einem Programmierport und PROG 5V aus. Gelb: das Halten schaltet es ein |
-| ARM | `ZUERST ARM` | der Prüfstand ist SAFE. Gelb: das Halten schaltet ARM |
+| PROG 5V | `PROG 5V AUS: START SCHALTET ES EIN` | SAFE auf dem rbmod-Carrier mit PORT auf einem Programmierport und PROG 5V aus. Ein Pfeil: das Halten schaltet es ein |
+| ARM | `ZUERST ARM` | der Prüfstand ist SAFE. Ein Pfeil: das Halten schaltet ARM |
 | PORT | `KEIN SERVO-PWM-PIN`, `PINS NICHT AUSGELESEN` | PORT sind die Ausgänge des Prüfstands, und kein Ausgang ist als SERVO PWM zugeordnet, oder die Zuordnung ist noch nicht ausgelesen |
-| PORT | `PROGP01 TEILT PWM-SLICE 0 MIT PWM04 (GPIO 1)` | PORT ist PROGP01 des rbmod-Carriers, und PWM04 trägt einen PWM-Ausgang. Wähle einen anderen Port, oder löse PWM04 auf OUTPUTS |
+| PORT | `J1-1 TEILT PWM-SLICE 0 MIT J2-4 (GPIO 1)` | PORT ist J1-1 des rbmod-Carriers, und J2-4 trägt einen PWM-Ausgang. Wähle einen anderen Port, oder löse J2-4 auf OUTPUTS |
 | PORT | `PROG-PORT 1 HAT KEINEN PIN: SETZE EINEN AUF OUTPUTS`, `PROG-PORT 1 STEHT NICHT AUF SERVO PWM: SIEHE OUTPUTS` | von Hand verdrahtetes Board: der Port hat keinen Pin oder eine andere Funktion. Stelle es auf OUTPUTS ein |
 | MESSGERÄT | `KEIN SERVOSTROMMESSER: RICHTE DEN INA3221 AUF SENSORS EIN` | kein Kanal eines bestückten INA3221 überwacht in SETUP > SENSORS das Ziel des Testers |
 | MESSGERÄT | `INA3221 NICHT ERREICHBAR` | keine Verbindung, oder der INA3221 antwortet nicht |

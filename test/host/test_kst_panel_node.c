@@ -12,11 +12,14 @@
 
 #include "port_ref.h"
 #include "prog5v_box.h"
+#include "prog_choice.h"
 #include "prog_node.h"
 #include "prog_registry.h"
 #include "rio_prog.h"
 #include "srvn_screen.h"
 #include "ui_board.h"
+
+#include "rbmod_told.h"
 
 /** @brief The node's view, handed in whole by node_view(). */
 static srv_view_t g_v;
@@ -235,6 +238,71 @@ TEST_CASE(a_node_port_on_a_fixed_5v_panel_takes_the_voltage_set)
     settings_set(SET_SERVO_TARGET, 1.0f);
     kst_panel_session(&ses);
     CHECK_EQ(ses.supply, (uint8_t)PROG_SES_5V);
+    ui_board_set((uint16_t)OUTBIND_BOARD_UNKNOWN);
+}
+
+/** @brief The session's state line contains @p s. */
+static bool stands(const char *s)
+{
+    const char *l = kst_panel_status_line(0);
+    return l != NULL && strstr(l, s) != NULL;
+}
+
+/* On the rbmod carrier the page before CONNECT, the session and its record
+ * name the node's port, never a connector of the bench; the bench's own
+ * session names J1-1. */
+TEST_CASE(a_node_session_on_the_carrier_names_the_node)
+{
+    static const struct {
+        ui_lang_t   lang;
+        const char *node;
+    } k[] = { { UI_LANG_EN, "NODE S3" }, { UI_LANG_DE, "MODUL S3" } };
+    char t[KST_PANEL_MSG_LINES][KST_PANEL_LINE];
+    kst_prog_msg_t m = { .id = KST_PROG_MSG_JOURNAL };
+
+    for (int l = 0; l < 2; ++l) {
+        for (int node = 1; node >= 0; --node) {
+            fresh_screen();
+            g_rig.rail = true;
+            link_up();
+            program_open();
+            ui_board_set((uint16_t)OUTBIND_BOARD_RBMOD);
+            prog_choice_set_far_minor(LINK_MINOR_BOARD_REV);
+            rbmod_told();
+            ui_text_set_language(k[l].lang);
+            const char *want = node ? k[l].node : "J1-1";
+            if (node) {
+                on_node(0u, 5000u, RIO_PROG_OK);
+            } else {
+                settings_set(SET_SERVO_TARGET, 1.0f);
+            }
+            CHECK_EQ(kst_prog_state(M), KST_PROG_PWM);
+            CHECK(stands(want));
+            CHECK(strstr(kst_panel_head_line(0), want) != NULL);
+            CHECK((kst_panel_pin() == PROG_REG_NO_PIN) == (node != 0));
+            if (node) {
+                press_port();
+                settle();
+                CHECK_EQ(kst_prog_state(M), KST_PROG_PROGRAMMING);
+                CHECK(stands(want));
+                CHECK(!stands("J1-"));
+            }
+            /* The record of a write there, by its own node. */
+            kst_prog_t *p = kst_panel_model();
+            p->journal_port = 0u;
+            p->journal_pin = 0u;    /* GPIO 0: J1-1 of the bench */
+            p->journal_node = node ? 3u : 0u;
+            m.arg = (uint16_t)kst_prog_journal_arg(p);
+            CHECK_EQ(kst_panel_message_lines(&m, t), 2);
+            CHECK(strstr(t[1], want) != NULL);
+            /* A record that does not say whose port it is: the GPIO. */
+            p->journal_node = KST_PROG_NODE_OPEN;
+            m.arg = (uint16_t)kst_prog_journal_arg(p);
+            CHECK_EQ(kst_panel_message_lines(&m, t), 2);
+            CHECK(strstr(t[1], "GPIO 0") != NULL);
+        }
+    }
+    ui_text_set_language(UI_LANG_EN);
     ui_board_set((uint16_t)OUTBIND_BOARD_UNKNOWN);
 }
 
@@ -507,6 +575,7 @@ int main(void)
     RUN(a_node_port_is_not_held_to_the_panels_supply_limits);
     RUN(a_node_session_does_not_hold_the_panels_supply);
     RUN(a_node_port_on_a_fixed_5v_panel_takes_the_voltage_set);
+    RUN(a_node_session_on_the_carrier_names_the_node);
     RUN(servo_left_lets_a_node_connects_port_go);
     RUN(servo_left_names_a_local_connect);
     RUN(a_read_owed_goes_before_the_leave);

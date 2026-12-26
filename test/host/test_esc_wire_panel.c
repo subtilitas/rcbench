@@ -31,7 +31,7 @@ TEST_CASE(connect_shows_what_it_will_drive_and_takes_a_hold)
     session_up(up_am_rig);
     CHECK_EQ(esc_wire_panel_stage(), ESC_WIRE_CONNECT);
     CHECK(!esc_wire_panel_target_text(s, sizeof(s)));
-    CHECK_STR_EQ(s, "SLOT 3 GPIO 5");
+    CHECK_STR_EQ(s, "GPIO 5 SLOT 3");
     /* A release before 2s connects nothing. */
     ew_hold(1.0f);
     CHECK_EQ(esc_wire_panel_stage(), ESC_WIRE_CONNECT);
@@ -39,7 +39,7 @@ TEST_CASE(connect_shows_what_it_will_drive_and_takes_a_hold)
     connected();
     CHECK(esc_wire_panel_holds_port());
     CHECK(!esc_wire_panel_target_text(s, sizeof(s)));
-    CHECK_STR_EQ(s, "SLOT 3 GPIO 5");
+    CHECK_STR_EQ(s, "GPIO 5 SLOT 3");
     CHECK_EQ(esc_wire_pages.pin(), 5u);
 }
 

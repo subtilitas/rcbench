@@ -198,7 +198,7 @@ the screen. SETUP > PANEL > About rcbench shows the versions.
 ### On the rbmod carrier the pins can be edited, or PD mini TX and RX read -1
 
 - **What you see:** SETUP has no tile LAYOUT, and OUTPUTS shows a board in place
-  of the cells PWM01 to PWM04. The panel asks `IS THE MODULE ON THE RBMOD
+  of the cells J2-1 to J2-4. The panel asks `IS THE MODULE ON THE RBMOD
   CARRIER?`. It can also show `IOmcu has the generic
   image on the rbmod carrier. Install rcbench-iomcu-rbmod on UPDATES.`
 - **Why:** the IOmcu runs `rcbench-iomcu`, the image for a module wired by
@@ -390,14 +390,14 @@ the screen. SETUP > PANEL > About rcbench shows the versions.
 
 ### A servo on J2 of the rbmod carrier does not move
 
-- **What you see:** the list PORT on SERVO holds `OUTPUTS` and PROGP01 to
-  PROGP04. J2 is not named.
-- **Why:** `OUTPUTS` is J2, the servo outputs PWM01 to PWM04. PROGP01 to PROGP04
-  are J1.
+- **What you see:** the servo on J2 stands still while SERVO is ARMED.
+- **Why:** PORT is on a programming port of J1, the position on J2 is not bound
+  as SERVO PWM, or J2 has no supply. An image of 0.24.0 or older calls J2
+  `OUTPUTS` in the list PORT.
 - **What to do:**
   1. Open SETUP > OUTPUTS, choose SERVO PWM and tap the cell of the position,
-     PWM01 to PWM04.
-  2. Open SERVO, tap PORT and choose `OUTPUTS`.
+     J2-1 to J2-4.
+  2. Open SERVO, tap PORT and choose `J2 SERVO OUTPUTS`.
   3. J2 gets its power from the PD mini. Set it up
      ([`NOT ANSWERING`](#not-answering-or-simulated-switch-on-in-pd-mini-on-supply)).
   4. Hold ARM for 2s.
@@ -410,25 +410,25 @@ the screen. SETUP > PANEL > About rcbench shows the versions.
   port, never both. It keeps the choice over a restart.
 - **What to do:**
   1. Read the PORT button on SERVO. It names what is driven, for example
-     `SERVO PWM GPIO 2`.
+     `J2-1,2 SERVO PWM` on the rbmod carrier or `GPIO 2 SERVO PWM` on a module.
   2. Move the servo's plug to that connector, or tap PORT and choose the right
      one.
 - **More:** [The programming port](Carrier.md#the-programming-port)
 
-### PROG PORT 1 is not at the first position of J1
+### J1-1 is not at the first position of J1
 
-- **What you see:** the servo is on position 1, and the panel drives another
-  position.
+- **What you see:** the servo is on position 1 of J1, PORT reads `J1-1 PROG PORT`, and
+  another position moves.
 - **Why:** the carrier is a V1 and the panel counts it as a V2
   ([V1 or V2](Carrier.md#v1-or-v2)), or the numbers are those of an older
   release. They changed with `v0.24.1-rc1`; on a V2:
 
 | J1 position | GPIO | From `v0.24.1-rc1` | 0.24.0 and older |
 | --- | --- | --- | --- |
-| 1 | 0 | PROG PORT 1 | PROG PORT 4 |
-| 2 | 13 | PROG PORT 2 | PROG PORT 1 |
-| 3 | 14 | PROG PORT 3 | PROG PORT 2 |
-| 4 | 15 | PROG PORT 4 | PROG PORT 3 |
+| 1 | 0 | J1-1 | PROG PORT 4 |
+| 2 | 13 | J1-2 | PROG PORT 1 |
+| 3 | 14 | J1-3 | PROG PORT 2 |
+| 4 | 15 | J1-4 | PROG PORT 3 |
 
 - **What to do:** open SETUP > LAYOUT. It draws J1 and J2 with the names of the
   running firmware. Seen from the front, position 1 is on the right.

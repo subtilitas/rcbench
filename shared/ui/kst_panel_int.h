@@ -27,6 +27,7 @@
 #include "gfx.h"
 #include "kst_panel.h"
 #include "kst_prog.h"
+#include "port_name.h"
 #include "servo_orig_keep.h"
 #include "sprog.h"
 #include "touch_types.h"
@@ -303,7 +304,7 @@ const row_t *kpn_row_at(int page, int row, int col);
 uint8_t kpn_mask(void);
 /**
  * @brief Line @p i of the SERVO tab's head: 0 the port and its GPIO
- *        (`PROG PORT 1 GPIO 13`, or `NO PROG PORT SET`), 1 the supply
+ *        (`GPIO 13 PROG PORT 1`, or `NO PROG PORT SET`), 1 the supply
  *        CONNECT sets (`PD MINI  5.0V 1000mA`, `5V FIXED`, `SUPPLY AS IT
  *        IS`).
  * @param i the line, 0 or 1
@@ -351,6 +352,13 @@ bool kpn_field_hidden(unsigned id);
  * @return the text, static
  */
 const char *kpn_shown(const char *name);
+
+/**
+ * @brief The place of the session, or of the one CONNECT would begin: a
+ *        servo node's port, or the bench's port with its pin.
+ * @return for port_name_session()
+ */
+port_place_t kpn_place(void);
 
 /* kst_panel_text.c */
 
@@ -557,7 +565,7 @@ bool kpn_row_live(const row_t *r);
  */
 const row_t *kpn_port_pick_row(void);
 
-/** @brief Opens the list PROGP01 to PROGP04 (C_PORT); nothing while the
+/** @brief Opens the list J1-1 to J1-4 (C_PORT); nothing while the
  *         choice is locked. */
 void kpn_port_list(void);
 

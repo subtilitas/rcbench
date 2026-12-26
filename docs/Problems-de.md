@@ -208,7 +208,7 @@ dem Bildschirm. SETUP > PANEL > Über rcbench zeigt die Versionen.
 ### Auf dem rbmod-Carrier lassen sich Pins ändern, oder PD mini TX und RX zeigen -1
 
 - **Was du siehst:** SETUP hat keine Kachel LAYOUT, und OUTPUTS zeigt eine
-  Platine statt der Felder PWM01 bis PWM04. Das Panel fragt
+  Platine statt der Felder J2-1 bis J2-4. Das Panel fragt
   `SITZT DAS MODUL AUF DEM RBMOD-CARRIER?`. Es kann auch
   `Generisches IOmcu-Image auf dem rbmod-Carrier. Installiere rcbench-iomcu-rbmod auf UPDATES.`
   zeigen.
@@ -413,14 +413,14 @@ dem Bildschirm. SETUP > PANEL > Über rcbench zeigt die Versionen.
 
 ### Ein Servo an J2 des rbmod-Carriers bewegt sich nicht
 
-- **Was du siehst:** Die Liste PORT auf SERVO enthält `OUTPUTS` und PROGP01 bis
-  PROGP04. J2 ist nicht genannt.
-- **Warum:** `OUTPUTS` ist J2, die Servoausgänge PWM01 bis PWM04. PROGP01 bis
-  PROGP04 sind J1.
+- **Was du siehst:** Das Servo an J2 steht still, obwohl SERVO auf ARMED ist.
+- **Warum:** PORT steht auf einem Programmierport von J1, die Position an J2 ist
+  nicht als SERVO PWM zugeordnet, oder J2 hat keine Versorgung. Ein Image 0.24.0
+  oder älter nennt J2 in der Liste PORT `OUTPUTS`.
 - **Was du tust:**
   1. Öffne SETUP > OUTPUTS, wähle SERVO PWM und tippe auf das Feld der Position,
-     PWM01 bis PWM04.
-  2. Öffne SERVO, tippe auf PORT und wähle `OUTPUTS`.
+     J2-1 bis J2-4.
+  2. Öffne SERVO, tippe auf PORT und wähle `J2 SERVOAUSGÄNGE`.
   3. J2 bekommt seinen Strom vom PD mini. Richte ihn ein
      ([`ANTWORTET NICHT`](#antwortet-nicht-oder-simuliert-schalte-in-pd-mini-ein-auf-supply)).
   4. Halte ARM 2s.
@@ -433,25 +433,25 @@ dem Bildschirm. SETUP > PANEL > Über rcbench zeigt die Versionen.
   Programmierport an, nie beides. Er behält die Wahl über einen Neustart.
 - **Was du tust:**
   1. Lies die Taste PORT auf SERVO. Sie nennt, was angesteuert wird, zum Beispiel
-     `SERVO PWM GPIO 2`.
+     `J2-1,2 SERVO PWM` am rbmod-Carrier oder `GPIO 2 SERVO PWM` an einem Modul.
   2. Stecke das Servo an diesen Anschluss, oder tippe auf PORT und wähle den
      richtigen.
 - **Mehr:** [Der Programmierport](Carrier-de.md#der-programmierport)
 
-### PROG-PORT 1 liegt nicht an der ersten Position von J1
+### J1-1 liegt nicht an der ersten Position von J1
 
-- **Was du siehst:** Das Servo steckt an Position 1, und das Panel steuert eine
-  andere Position an.
+- **Was du siehst:** Das Servo steckt an Position 1 von J1, PORT zeigt `J1-1 PROG-PORT`,
+  und eine andere Position bewegt sich.
 - **Warum:** Der Carrier ist ein V1, und das Panel führt ihn als V2
   ([V1 oder V2](Carrier-de.md#v1-oder-v2)), oder die Nummern sind die eines
   älteren Release. Sie haben sich mit `v0.24.1-rc1` geändert; bei einem V2:
 
 | Position an J1 | GPIO | Ab `v0.24.1-rc1` | 0.24.0 und älter |
 | --- | --- | --- | --- |
-| 1 | 0 | PROG-PORT 1 | PROG-PORT 4 |
-| 2 | 13 | PROG-PORT 2 | PROG-PORT 1 |
-| 3 | 14 | PROG-PORT 3 | PROG-PORT 2 |
-| 4 | 15 | PROG-PORT 4 | PROG-PORT 3 |
+| 1 | 0 | J1-1 | PROG-PORT 4 |
+| 2 | 13 | J1-2 | PROG-PORT 1 |
+| 3 | 14 | J1-3 | PROG-PORT 2 |
+| 4 | 15 | J1-4 | PROG-PORT 3 |
 
 - **Was du tust:** Öffne SETUP > LAYOUT. Die Seite zeichnet J1 und J2 mit den
   Namen der laufenden Firmware. Von vorne gesehen liegt Position 1 rechts.

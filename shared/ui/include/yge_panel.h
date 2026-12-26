@@ -16,7 +16,7 @@
  * 2s.  FILES loads a settings file into the draft.
  *
  * Every page of the session draws under the output strip of MOTOR & ESC >
- * PROGRAM: `PORT 1 GPIO 13`, the supply or `BY HAND`, and SAFE
+ * PROGRAM: `GPIO 13 PROG PORT 1`, the supply or `BY HAND`, and SAFE
  * (yge_panel_target_text(), yge_panel_by_hand()).
  *
  * A held pin counts for ARM and the runs that arm the bench through
@@ -95,7 +95,7 @@ bool yge_panel_idle(void);
 
 /**
  * @brief The pin this session drives or would drive, for the output strip.
- * @param out  Takes `PORT 1 GPIO 13`, or `PORT 1` while the port's pin is
+ * @param out  Takes `GPIO 13 PROG PORT 1`, or `PROG PORT 1` while the port's pin is
  *             not read.
  * @param size Bytes at @p out.
  * @return true for a pin not known: in the warning colour.

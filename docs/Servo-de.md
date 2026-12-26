@@ -142,7 +142,7 @@ Servo auf unter 12s. Ein Lauf am Prüfstand ist nicht gemessen.
 
 ### Starten
 
-![LIMIT RUN an einem PROG-PORT hinter einem PD mini, SAFE: ARM gelb, das Halten angeboten](img/de/servo-limrun-ready.png)
+![LIMIT RUN an einem PROG-PORT hinter einem PD mini, SAFE: PD MINI an, START schaltet ARMED, das Halten angeboten](img/de/servo-limrun-ready.png)
 
 Der Endlagenlauf hat einen eigenen Bildschirm im Rahmen jedes
 SERVO-Funktionsbildschirms. Der Bildschirm steht in
@@ -153,9 +153,9 @@ SERVO-Funktionsbildschirms. Der Bildschirm steht in
 - Die linke Karte hält die Moduszeile, die Ausgangszeile, UNTERES ENDE
   und OBERES ENDE und die Zustandszeilen. Die Moduszeile lautet `SUCHEN +
   PROGRAMMIEREN, SERVOPULSE 1000-2000` oder `NUR SUCHE`. Die Ausgangszeile
-  nennt, was der Lauf treibt und liest: `AUSGANG PROG-PORT 1 GPIO 13,
+  nennt, was der Lauf treibt und liest: `AUSGANG GPIO 13 PROG-PORT 1,
   STROM INA3221 0x41 CH2`, oder an den Ausgängen des Prüfstands `AUSGANG
-  SERVO PWM GPIO 2, STROM INA3221 0x40 CH1`. Der Kanal ist der, der in
+  GPIO 2 SERVO PWM, STROM INA3221 0x40 CH1`. Der Kanal ist der, der in
   SETUP > SENSORS das Ziel des Testers überwacht, der niedrigste mit Shunt
   auf einem bestückten Baustein; `STROM INA3221`, solange keiner es tut.
 - UNTERES ENDE und OBERES ENDE, je 295 x 96px: das Ende, das der letzte
@@ -199,18 +199,18 @@ SERVO-Funktionsbildschirms. Der Bildschirm steht in
 - Die Karte BEREIT an der Stelle der Ausgangskarte, zehn Zeilen zu 30px
   von y 96 bis y 396, 4px über der Schienenzeile: PORT, SERVO, MESSGERÄT,
   WINKEL, SCHIENE, BEREICH, PROGRAMMER, die Versorgung, PORT-PWM und ARM,
-  je ein Punkt, die Bezeichnung und der Zustand. WINKEL nennt die
-  Winkelquelle und verweigert nichts: grün, solange der Lauf einen Winkel
-  liest, gelb `AS5600 AUS`, `IMU X+ KEIN MESSWERT` oder
-  `NODE X+ KEIN MESSWERT`, solange nicht. Die Versorgungszeile heißt PROG 5V am Programmierport des
+  je ein [Zeichen](Screens-de.md#die-zeichen-einer-ready-zeile), die
+  Bezeichnung und der Zustand. WINKEL nennt die Winkelquelle und verweigert
+  nichts: ein Haken, solange der Lauf einen Winkel liest, ein Strich und
+  `AS5600 AUS` bei ausgeschalteter Quelle, ein Dreieck und `IMU X+ KEIN
+  MESSWERT` oder `NODE X+ KEIN MESSWERT`, solange sie keinen liefert. Die Versorgungszeile heißt PROG 5V am Programmierport des
   rbmod-Carriers, PD MINI, wo ein PD mini das Servo speist, sonst
-  VERSORGUNG. PROG 5V zeigt die `5.0V` des Laufs, PD MINI die `5.0V` des
-  Laufs und SET A von SUPPLY, `5.0V 2.00A`, gelb `EIN BEI START 2.00A`,
-  solange das Halten es einschaltet, und VERSORGUNG die mittlere Spannung
-  der Schiene. Die Farben sind die von RUDER AUTO
-  ([AUTO-Endpoints](#auto-endpoints)): grün erfüllt, rot sperrt das Halten
-  oder ein Ausgang ist über sie aktiv, gelb erledigt das Halten selbst,
-  grau wartet auf die Zeile PORT. An den Ausgängen des Prüfstands zeigt
+  VERSORGUNG. PROG 5V zeigt `EIN 5.0V` und PD MINI `EIN 5.0V 2.00A`,
+  die 5.0V des Laufs und SET A von SUPPLY, `EIN BEI START 2.00A`, solange
+  das Halten es einschaltet; ist es mit einer anderen Spannung an,
+  steht diese da, `EIN 7.4V 2.00A`, und das Halten stellt 5.0V ein. VERSORGUNG zeigt die mittlere Spannung der Schiene.
+  SCHIENE und VERSORGUNG zeigen `KEIN MESSWERT` hinter einem Dreieck,
+  solange der INA3221 schweigt: was die Schiene speist, kann an sein. An den Ausgängen des Prüfstands zeigt
   SERVO `NUR SUCHE` in Grau, PROGRAMMER und PORT-PWM `--`.
 - Ein Tippen auf PORT öffnet die PORT-Auswahl; auf WINKEL die
   [Liste WINKELQUELLE](#winkelquelle); auf BEREICH das Servoprofil, die
@@ -222,7 +222,7 @@ SERVO-Funktionsbildschirms. Der Bildschirm steht in
   Testers überwacht, sonst am ersten bestückten, und das Home-Feld dort
   führt zu LIMIT RUN zurück; auf ein rotes PD MINI mit
   `PD MINI: 5.0V AUSSERHALB SEINER GRENZEN` öffnet es die Einstellungen von
-  SUPPLY bei AUSGANGSGRENZEN; auf ein grünes oder gelbes PD MINI öffnet es
+  SUPPLY bei AUSGANGSGRENZEN; auf ein PD MINI ohne Kreuz öffnet es
   das Tastenfeld von SET A
   ([Die Strombegrenzung des Laufs](#die-strombegrenzung-des-laufs)). Ein
   Tippen auf eine andere rote oder graue Zeile nennt sie im Alarmband,
@@ -245,7 +245,7 @@ SERVO-Funktionsbildschirms. Der Bildschirm steht in
   ([Die Servoversorgung nach einem Lauf](#die-servoversorgung-nach-einem-lauf),
   [Was einen Endlagenlauf beendet](#was-einen-endlagenlauf-beendet)).
 - Während des Laufs zeigt die Zeile ARM den Prüfstand, wie er ist: ARMED
-  mit dem roten Punkt, oder SAFE in Grün, solange eine Sitzung des
+  mit dem Blitz, oder SAFE mit einem Haken, solange eine Sitzung des
   Programmierers den Prüfstand SAFE hält, wie das Band.
 
 ![Der Endlagenlauf beim Programmieren](img/de/servo-limrun.png)
@@ -254,19 +254,19 @@ Der Lauf liest den INA3221 und sonst nichts. Die Messwerte des PD mini und
 das Modell des Panels werden abgelehnt, bevor etwas angesteuert wird. Der
 Text gehört zu einer Zeile der Karte BEREIT (`test_servo_limrun_ready`),
 die Zeile ist rot, das Halten grau, und die erste Zustandszeile nennt ihn.
-Bei SAFE stehen die Texte, die das Halten selbst erledigt, gelb auf ihrer
-Zeile und sperren nichts. Eine rote Zeile zeigt die Kurzform des Textes,
+Bei SAFE stehen die Texte, die das Halten selbst erledigt, mit einem Pfeil auf
+ihrer Zeile und sperren nichts. Eine rote Zeile zeigt die Kurzform des Textes,
 wo der Text länger als die 20 Zellen der Zeile ist; das Alarmband und ein
 Tippen auf die Zeile nennen den ganzen Text
 ([AUTO-Endpoints](#auto-endpoints)).
 
 | Zeile | Text | Kurzform | Bedingung |
 | --- | --- | --- | --- |
-| PROG 5V | `PROG 5V AUS: START SCHALTET ES EIN` | `PROG 5V AUS` | SAFE auf dem rbmod-Carrier mit PORT auf einem Programmierport und PROG 5V aus. Vor `ZUERST ARM` genannt: der Puls des Ports braucht PROG 5V und kommt nur bei SAFE ([Carrier](Carrier-de.md#der-programmierport)). Gelb: das Halten schaltet es ein |
-| ARM | `ZUERST ARM` | der Text | der Prüfstand ist SAFE. Gelb: `START SCHALTET ARMED` |
+| PROG 5V | `PROG 5V AUS: START SCHALTET ES EIN` | `PROG 5V AUS` | SAFE auf dem rbmod-Carrier mit PORT auf einem Programmierport und PROG 5V aus. Vor `ZUERST ARM` genannt: der Puls des Ports braucht PROG 5V und kommt nur bei SAFE ([Carrier](Carrier-de.md#der-programmierport)). Ein Pfeil: das Halten schaltet es ein |
+| ARM | `ZUERST ARM` | der Text | der Prüfstand ist SAFE. Ein Pfeil: `START SCHALTET ARMED` |
 | ARM | `BERICHT WIRD NOCH GESCHRIEBEN` | `SCHREIBT BERICHT` | ein automatischer Test oder ein Endlagenlauf läuft, oder sein Bericht geht noch auf die Karte |
 | PORT | `KEIN SERVO-PWM-PIN`, `PINS NICHT AUSGELESEN` | der Text, `NICHT AUSGELESEN` | PORT auf den Ausgängen des Prüfstands, ohne einen SERVO PWM zugeordneten Ausgang oder mit noch nicht ausgelesener Zuordnung: die Worte der Taste PORT. Vor dem Messgerät genannt: auf dem rbmod-Carrier überwacht ein Kanal eine Schiene, und die Ausgänge liegen erst auf einer Schiene, wenn einer zugeordnet ist ([Carrier: Der Strommonitor](Carrier-de.md#der-strommonitor)) |
-| PORT | `PROGP01 TEILT PWM-SLICE 0 MIT PWM04 (GPIO 1)` | `PWM-SLICE BELEGT` | PORT auf PROGP01 des rbmod-Carriers, solange PWM04 einen PWM-Ausgang trägt: der IOmcu nimmt an diesem Port kein SERVO PWM an. ARM auf LIVE wird mit demselben Text abgelehnt |
+| PORT | `J1-1 TEILT PWM-SLICE 0 MIT J2-4 (GPIO 1)` | `PWM-SLICE BELEGT` | PORT auf J1-1 des rbmod-Carriers, solange J2-4 einen PWM-Ausgang trägt: der IOmcu nimmt an diesem Port kein SERVO PWM an. ARM auf LIVE wird mit demselben Text abgelehnt |
 | PORT | `PROG-PORT 1 HAT KEINEN PIN: SETZE EINEN AUF OUTPUTS`, `PROG-PORT 1 STEHT NICHT AUF SERVO PWM: SIEHE OUTPUTS`, `PROG-PORT 1 NIMMT KEIN SERVO PWM: WÄHLE EINEN ANDEREN` | `PORT OHNE PIN`, `NICHT SERVO PWM`, `VOM IOMCU ABGELEHNT` | der Port, wie ihn die PROG-Page des IOmcu zeigt: kein Pin oder eine andere Funktion auf einem von Hand verdrahteten Board; auf dem Carrier ein SERVO PWM, das der IOmcu nicht annahm. Nicht, solange eine Änderung des Ports auf ihre Antwort wartet |
 | MESSGERÄT | `KEIN SERVOSTROMMESSER: RICHTE DEN INA3221 AUF SENSORS EIN` | `NICHT EINGERICHTET` | kein Kanal eines bestückten INA3221 überwacht in SETUP > SENSORS das Ziel des Testers, an einem IOmcu älter als 4.25 überwacht CH2 oder CH3 es, ein IOmcu älter als Protokoll 4.11, oder eine SENSE-Page, die die Einrichtung nicht hält |
 | MESSGERÄT | `INA3221 NICHT ERREICHBAR` | `NICHT ERREICHBAR` | kein Link, das Bauteil antwortet nicht, oder sein Reset-Zähler hat sich geändert |
@@ -371,13 +371,13 @@ Tests laufen mit SET A von SUPPLY, wo ein PD mini das Servo speist
 (`shared/ui/servo_run_supply.c`).
 
 - Die Zeile PD MINI der Karte BEREIT zeigt sie nach der Spannung:
-  `5.0V 2.00A` auf LIMIT RUN und RUDER AUTO, `EIN 2.00A` auf TEST, gelb
+  `EIN 5.0V 2.00A` auf LIMIT RUN und RUDER AUTO, `EIN 2.00A` auf TEST,
   `EIN BEI START 2.00A`, solange das Halten oder die Stufen den Ausgang
   einschalten. Der Zustand bleibt in Englisch und Deutsch in seinen 20
   Zellen, auch mit drei Stellen mA (`EIN BEI START 2.125A`).
 - Die Listen OPTIONEN von LIMIT RUN und RUDER AUTO führen sie als
   STROM, `SET A 2.00A`.
-- Ein Tippen auf die Zeile, grün oder gelb, oder auf STROM öffnet das
+- Ein Tippen auf die Zeile, wenn sie nicht rot ist, oder auf STROM öffnet das
   Tastenfeld von SUPPLY über der linken Spalte: STROMBEGRENZUNG in A, zwei
   Nachkommastellen, innerhalb der Grenzen von SUPPLY, eingeengt durch
   seine AUSGANGSGRENZEN. OK setzt SET A und behält SET V. Ein Wert
@@ -968,7 +968,7 @@ Ergebnis:        BESTANDEN
 Prüfling:        SERVO
 Firmware:        rcbench 0.24.1-rc7
 Modus:           Suche, dann LEFT ANGLE und RIGHT ANGLE programmiert
-Ausgang:         PROG-PORT 1 GPIO 13, 50Hz
+Ausgang:         GPIO 13 PROG-PORT 1, 50Hz
 Pulsbereich:     Mitte 1500us, 1000-2000us
 Gesucht:         von 1500us bis 1000us und 2000us
 Strom:           INA3221 0x40 CH1, Fenster zu 50ms, Shunt 100.0mΩ
@@ -1756,7 +1756,7 @@ Moduls ist nicht authentifiziert, wie die der IMU (`SECURITY.md`).
 Die READY-Zeilen WINKEL zeigen bei WINKELQUELLE NODE den Zustand des
 Moduls, den ersten, der zutrifft (`shared/ui/servo_angle_node.c`). Rot
 verweigert ARM + START; gelb verweigert nichts. RUDER hat kein ARM +
-START und fährt ohne Winkel, seine Zeile ist deshalb höchstens gelb.
+START und fährt ohne Winkel, seine Zeile ist deshalb höchstens gelb, ein Dreieck.
 
 | Zustand, Kurzform | RUDER AUTO | TEST, LIMIT RUN | RUDER |
 | --- | --- | --- | --- |
@@ -1903,7 +1903,7 @@ PRÜFLING) `ATESTnnn.TXT`. Die Nummer gehört zu einer Reihe mit den
 ([Logs](Screens-de.md#logs)). Mit Testaufzeichnungen AUS unter SETUP > SD CARD,
 gelesen beim Start des Laufs, schreibt der Lauf keine Datei, und das Ergebnis
 nennt `TESTAUFZEICHNUNGEN AUS`. Die Karte BEREIT von TEST zeigt sie in
-ihrer Zeile LOG, `EIN` oder `AUS` in Gelb; ein Tippen dort schaltet und
+ihrer Zeile LOG, `EIN`, oder `AUS` hinter einem Strich; ein Tippen dort schaltet und
 speichert sie wie SETUP > SD CARD und wird abgelehnt, solange ein Lauf
 oder seine Startschritte laufen. Ein Lauf ist eine CSV: das eigene
 Laufaufzeichnung des Prüfstands in ARMED schreibt keine Zeile, solange ein Lauf
@@ -2374,28 +2374,27 @@ authentifiziert (`SECURITY.md`, die Bluetooth-IMU und das Winkelmodul).
   Messwert innerhalb der TOLERANZ eines solchen Zielwerts liegt mindestens
   die TOLERANZ vom Nullpunkt entfernt und gibt seiner Seite eine Richtung.
   RESERVE zählt nicht. Bei einem kleineren Soll wird das Halten
-  verweigert, bevor etwas geschaltet wird, und die erste Zeile der Karte
-  und das Alarmband zeigen `ERHÖHE DIE SOLLWINKEL ÜBER 2 x TOLERANZ`. Keine
+  verweigert, bevor etwas geschaltet wird, die erste Zeile der linken Karte
+  und das Alarmband zeigen `ERHÖHE DIE SOLLWINKEL ÜBER 2 x TOLERANZ`, und die erste
+  Zeile von BEREIT `1 FEHLT: TOLERANZ ANTIPPEN`. Keine
   Zeile von BEREIT ist dafür rot. Ein Soll von 1,0° gegen TOLERANZ 0,5°
   wird bei jeder RESERVE verweigert; TOLERANZ 0,4° startet.
 - Die Karte BEREIT an der Stelle der Ausgangskarte, 380 x 374px: eine
-  Zeile je Prüfung des Starts, je 30px, ein Punkt, die Bezeichnung und der
-  Zustand. Grün: erfüllt. Rot: sperrt das Halten, oder ein Ausgang ist
-  über sie aktiv (PROG 5V EIN, ARMED). Gelb: das Halten erledigt es selbst
-  (`START SCHALTET EIN`, `START SCHALTET ARMED`). Grau: wartet auf die
-  Zeile PORT. Der Zustand einer Zeile fasst 20 Zellen: ein Text der
+  Zeile je Prüfung des Starts, je 30px, ein
+  [Zeichen](Screens-de.md#die-zeichen-einer-ready-zeile), die Bezeichnung und
+  der Zustand. Der Zustand einer Zeile fasst 20 Zellen: ein Text der
   Startprüfung, der länger ist, zeigt eine eigene Kurzform, `GIEREN
   GESPERRT` für `IMU-GIEREN DRIFTET: DREHE SIE, ACHSE X ODER Y`, und das
   Alarmband und ein Tippen auf die Zeile nennen den ganzen Text. Die
-  Kurzformen sind eine Tabelle, `k_tags` in `shared/ui/servo_ready.c`, für
+  Kurzformen sind eine Tabelle, `k_tags` in `shared/ui/servo_ready_tag.c`, für
   jede Karte BEREIT; `test_servo_ready_tags` und `test_servo_node_tags`
   halten jeden Text, der eine Zeile erreichen kann, nach seiner Kurzform auf
   20 Zellen, auf Englisch und Deutsch. Am Port eines Servo Moduls lässt die
   Kurzform den Namen des Ports weg: `MODUL NICHT SAFE` für `MODUL S1: DAS SERVO MODUL IST ARMED. TIPPE ERST AUF DISARM`. Die Portzeile ist die der Taste PORT in 20
-  Zellen: `PORT 1 GPIO 13 PWM AUS` steht als `PROG-PORT 1 PWM AUS`, und
+  Zellen: `GPIO 13 PORT 1 PWM AUS` steht als `PROG-PORT 1 PWM AUS`, und
   Ausgänge mit SERVO PWM nennen die Pins, die passen, und die Zahl der
   übrigen. Die Zeile der Versorgung zeigt wie
-  beim Endlagenlauf: PD MINI `5.0V 2.00A` mit SET A von SUPPLY, wo ein PD
+  beim Endlagenlauf: PD MINI `EIN 5.0V 2.00A` mit SET A von SUPPLY, wo ein PD
   mini das Servo speist. Die Schienenzeile unter den Zeilen nennt das
   Messgerät des Laufs mit Volt und Ampere.
 - Ein Tippen auf PORT öffnet die PORT-Auswahl; auf SERVO die Auswahl
@@ -3269,7 +3268,7 @@ Das Modul nimmt ein EIN erst nach einem ARM, das auf dieser Verbindung an
 seinem eigenen Bildschirm gehalten wurde. Bis dahin sind SCHIENE EIN, das
 EIN eines Ports, AKTIVE PORTS EIN und das Erhöhen des Sollwerts grau, und
 ein Tippen zeigt
-`ERST DAS MODUL AUF ARMED: 2s AUF ARM MODUL, DANN 2s AM MODUL`. Mit gesetztem
+`ERST DAS MODUL AUF ARMED: HALTE ARM MODUL 2s, WENN ES FRAGT, AUCH DORT`. Mit gesetztem
 STOP des Panels zeigen sie `GESTOPPT: DRÜCKE STOP, DANN HALTE IHN 2s`, ohne Frame der
 letzten 500ms `NOCH NICHTS VOM MODUL: SCHALTE ES EIN`.
 
@@ -3818,7 +3817,7 @@ und die Portnamen.
 KST und HITEC führen ihre Sitzungen an einem Modulziel. Die PORT-Zeile
 der Sitzung und die Zeile PORT der READY-Karte lesen `MODUL S3`; die
 Versorgungszeile liest MODULSCHIENE, `EIN BEI VERBINDEN` mit der Spannung
-der Sitzung, oder einen roten Punkt `EIN`, solange der Port an liest, und
+der Sitzung, oder `EIN` hinter einem Blitz, solange der Port an liest, und
 ein Tippen schaltet den Port dann aus wie das AUS des Bildschirms
 SERVO MODUL. CONNECT wird abgelehnt, mit dem Namen des Ports und dem Grund
 im Band und rot in der Zeile PORT, solange:
@@ -4022,8 +4021,8 @@ einen Lauf einrichten:
    zeigt `PROG-PORT 1`.
 4. SERVO MODUL > VERSORGUNG: die Schiene auf 5.00V und ein, S3 ein.
 5. SERVO, PORT `MODUL S3`, KST oder HITEC als Programmierer, LIMIT RUN oder
-   RUDER AUTO, `2s HALTEN: ARM + START`; dann das 2s-Halten der RUN-Karte
-   am Modul.
+   RUDER AUTO, `2s HALTEN: ARM + START`. Zeigt die Zeile ARM `2s HIER, 2s AM
+   MODUL`, dann das 2s-Halten der RUN-Karte am Modul.
 
 Der Port bleibt eingerichtet: er steht im Flash des IOmcu. LIVE, SWEEP,
 RUDDER und TEST brauchen stattdessen SERVO PWM auf dem Pin. Ein Servo ohne
@@ -4052,7 +4051,7 @@ Schritten:
 | Versorgung | die Schiene des Moduls über den Schalter des Ports; kein PD mini, kein PROG 5V, kein PORT PWM |
 | Schiene | 4.90 bis 5.10V vor START (`MODUL S3: MODULSCHIENE AUF 5.00V STELLEN, TAB VERSORGUNG VON SERVO MODUL`): die Sitzungen des Programmierers laufen mit 5.00V, und der Lauf schaltet weder Schiene noch Port |
 | Programmierer | KST und HITEC D-Serie über den Seitentunnel ([Programmierer an einem Modulport](#programmierer-an-einem-modulport)); der Schalter des Ports schaltet das Servo für jede Sitzung aus und ein |
-| ARM | einmal 2s Halten für den ganzen Lauf: der erste Wechsel nach ARMED öffnet die RUN-Karte des Moduls (`ARM FÜR EINEN LAUF`), und ihr Halten gibt die Freigabe für den Lauf ([Die Laufreigabe](Nodes-servo-de.md#die-laufreigabe)). Die Wechsel nach ARMED nach jeder Sitzung des Programmierers brauchen keine Karte. Ablauf und Lauf warten für jeden Wechsel bis zu 12000ms (die Karte schließt nach 10000ms, das Panel gibt nach 11000ms auf, eine Sekunde mehr für den Frame, der es liest). Die Freigabe endet mit dem Lauf, einem STOP, jedem Fehler, der Verbindung, dem Dial oder dem Verlassen des Bildschirms; der nächste Lauf braucht ein neues Halten |
+| ARM | das 2s-Halten am Panel für den ganzen Lauf, an einem gekoppelten Modul mit APP MODE ein, ohne anderen Port ein und mit dem Sollwert bei 4.90 bis 5.10V ([Die Freigabe des Panels](Nodes-servo-de.md#die-freigabe-des-panels)). Sonst zeigt die Zeile ARM `2s HIER, 2s AM MODUL`: Der erste Wechsel nach ARMED öffnet die RUN-Karte des Moduls (`ARM FÜR EINEN LAUF`), und ihr Halten gibt die Freigabe für den Lauf ([Die Laufreigabe](Nodes-servo-de.md#die-laufreigabe)). Ist das Modul vorher ARMED, wird START abgelehnt. Die Wechsel nach ARMED nach jeder Sitzung des Programmierers brauchen keine Karte. Ablauf und Lauf warten für jeden Wechsel bis zu 12000ms (die Karte schließt nach 10000ms, das Panel gibt nach 11000ms auf, eine Sekunde mehr für den Frame, der es liest). Die Freigabe endet mit dem Lauf, einem STOP, jedem Fehler, der Verbindung, dem Dial oder dem Verlassen des Bildschirms; der nächste Lauf braucht ein neues Halten |
 | Blockieren | die Blockierregel des Moduls am Port, 1.00A für 400ms: 8 der 50ms-Messfenster des Moduls, bei jeder Rate des Kanalstroms (20 oder 10 Pakete je Sekunde). Der Lauf fordert den Strom mit 20 Paketen je Sekunde an. Das Panel bewertet die empfangenen Fenster auch, jedes einmal, und stoppt 2 Fenster nach der Regel des Moduls; ein Fenster, das der Strom nicht trug (bei 10 Paketen je Sekunde jedes zweite), zählt nie, und die Zählung des Panels beginnt danach neu. Ein Fenster ohne Strommessung des Ports beginnt beide Zählungen neu |
 
 Jeder Wechsel nach ARMED richtet zuerst den Port ein, solange das Modul SAFE
@@ -4108,7 +4107,7 @@ ALLE AUSGÄNGE AUS`.
 
 Grenzen an einem Modulport:
 
-- Die Freigabe des Laufs endet nach 30000ms SAFE ohne Wechsel nach
+- Die Freigabe der RUN-Karte endet nach 30000ms SAFE ohne Wechsel nach
   ARMED; der nächste Wechsel öffnet dann wieder die RUN-Karte. Eine
   Sitzung des Programmierers, die länger dauert, braucht ein zweites
   Halten.

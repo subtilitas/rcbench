@@ -97,7 +97,7 @@ unsigned rxp_map_prune(const outbind_t *b);
 
 /**
  * @brief The name the screens give bank channel @p k's output: the role name
- *        of the pin that carries it (`PWM02` on the carrier), else its GPIO
+ *        of the pin that carries it (`J2-2` on the carrier), else its GPIO
  *        (`GPIO 5`), from the binding the OUTPUTS screen has read; without
  *        one `OUT` and the channel's number, `OUT01` for channel 0.
  * @param k   The channel, 0 to 15.

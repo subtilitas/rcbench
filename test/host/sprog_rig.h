@@ -140,7 +140,7 @@ static inline void rig_start(void)
     ui_theme_set(UI_THEME_DARK);
     ui_text_set_language(UI_LANG_EN);
     memset(&rig.cell, 0, sizeof(rig.cell));
-    rig.head[0] = "PROG PORT 1 GPIO 13";
+    rig.head[0] = "GPIO 13 PROG PORT 1";
     rig.head[1] = "PD MINI  5.0V 1000mA";
     rig.head_warn = false;
     rig.port_pick = false;

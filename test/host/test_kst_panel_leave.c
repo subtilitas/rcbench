@@ -51,7 +51,7 @@ TEST_CASE(the_current_limit_is_typed_inside_50_to_3000_ma)
     type_text("3000");
     CHECK_EQ(kst_prog_supply_ma(M), 3000u);
     CHECK_EQ(kst_prog_supply_mv(M), KST_PROG_SUPPLY_MV);
-    snprintf(want, sizeof(want), TR(KP_STATE_PWM), RIG_PORT + 1u, 5u, 0u,
+    snprintf(want, sizeof(want), TR(KP_STATE_PWM), RIG_PORT_NAME, 5u, 0u,
              3000u);
     CHECK_STR_EQ(status(0), want);
     press_port();

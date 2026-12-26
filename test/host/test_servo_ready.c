@@ -481,11 +481,8 @@ TEST_CASE(the_tags_share_the_left_edge_the_widest_state_needs)
     /* The text from 9px right of the left edge, none before it. */
     rdy_row_t r;
     CHECK(ready_row(RAR_PORT, &r));
-    const gfx_color_t ink = (r.st == RDY_BAD) ? ui_theme_color(UI_C_DANGER)
-                          : (r.st == RDY_IDLE) ? ui_theme_color(UI_C_TEXT_FAINT)
-                          : (r.st == RDY_SEQ || r.st == RDY_WARN)
-                              ? ui_theme_color(UI_C_WARN)
-                              : ui_theme_color(UI_C_TEXT);
+    const gfx_color_t ink =
+        ui_theme_color((ui_color_id_t)ready_look(r.st)->value);
     int first = -1;
     for (int x = left; x < right && first < 0; ++x) {
         for (int yy = y; yy <= b; ++yy) {
@@ -748,7 +745,7 @@ TEST_CASE(a_tap_on_a_red_zero_row_without_a_reading_names_it)
     CHECK_EQ(row_state(RAR_ZERO), (uint8_t)RDY_BAD);
     CHECK(rauto_ready_row(RAR_ZERO, &r));
     CHECK_STR_EQ(r.why, TR(RA_NO_ZERO));
-    CHECK(r.fix);
+    CHECK(!r.fix);
     snprintf(want, sizeof(want), TR(RDY_BAND), TR(RDY_ZERO), TR(RA_NO_ZERO));
     tap(SV_RDY_X, SV_RDY_ROW_Y(RAR_ZERO));
     CHECK_STR_EQ(alert(), want);

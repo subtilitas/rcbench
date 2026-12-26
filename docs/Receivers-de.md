@@ -24,7 +24,7 @@ und 4 bedienen die Empfänger-Pages nicht.
 ## Einen Empfänger anschließen
 
 Der Empfänger hängt an einer Position von J1 auf dem rbmod-Träger. Die
-Positionen 1 bis 4 sind die Programmierports PROGP01 bis PROGP04 (bei V2 GPIO 0,
+Positionen 1 bis 4 sind die Programmierports J1-1 bis J1-4 (bei V2 GPIO 0,
 13, 14 und 15, bei V1 GPIO 15, 0, 13 und 14, [Carrier: V1 oder V2](Carrier-de.md#v1-oder-v2)).
 
 | Empfänger | J1, Position n |
@@ -42,7 +42,7 @@ eingestellte Spannung muss für beide passen
 1. Öffne RECEIVER im Menü. Der IOmcu öffnet die Leitung auf dem Port, der im
    Port-Feld rechts der Reiter gewählt ist, und hält sie, solange die Seite oben ist.
 2. Wähle den Port im Port-Feld. Es nennt ihn wie die Seite SERVO,
-   `PROGP02  GPIO 13`. Ein Portwechsel schließt die Leitung und öffnet sie neu.
+   `J1-2 PROG-PORT`. Ein Portwechsel schließt die Leitung und öffnet sie neu.
 3. Schalte die Versorgung des Empfängers mit PROG 5V EIN ein, ein 2s-Halten im
    linken Feld unter den Spuren. PROG 5V AUS wirkt beim Drücken. Das Feld schaltet die
    Versorgung aller vier Ports gemeinsam; beim Verlassen von RECEIVER wird sie
@@ -513,7 +513,7 @@ Servoversorgung unter den Spuren, oder an einem eigenen BEC (battery eliminator 
 Das Band zeigt auf jedem Bildschirm den Chip RX>PWM, solange der Zustand LIVE
 oder HOLD ist. Ein Tipp auf den Chip öffnet seinen Kasten.
 
-ROHDATEN listet jeden zugeordneten Ausgang als `PWM02 <- CH1 1,512us`, einen
+ROHDATEN listet jeden zugeordneten Ausgang als `J2-2 <- CH1 1,512us`, einen
 umgekehrten mit REV. Die Breite ist der Puls, den der IOmcu am Ausgang treibt:
 der Wert des Empfängers, begrenzt auf 1000us bis 2000us, umgekehrt, wo der
 Eintrag es sagt, und über die Pulsgrenzen des Ausgangs skaliert. Ein Ausgang mit
@@ -600,7 +600,7 @@ und IOmcu aus main 0e3e9444b.
 | Graupner GR-16 | S.BUS | 100Hz; DROPPED, PARITY und LOST 0 |
 | RadioLink R8XM | S.BUS | 124Hz; DROPPED, PARITY und LOST 0, FRAMING 1 |
 
-Der GR-16 an PPM steuerte aus Kanal 3 ein Servo 1102HB an PWM02 (J2): das Servo
+Der GR-16 an PPM steuerte aus Kanal 3 ein Servo 1102HB an J2-2: das Servo
 lief ruhig, die Breiten in ROHDATEN stimmten mit dem Knüppel überein, und die
 Laufrichtung war richtig. Bei ausgeschaltetem Sender sendet der GR-16 an PPM
 seine Failsafe-Werte weiter: das Servo folgt ihnen, und der Zustand bleibt LIVE,

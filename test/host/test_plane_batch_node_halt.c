@@ -206,7 +206,8 @@ TEST_CASE(a_stop_anywhere_in_a_row_of_three_ports)
 }
 
 /* The page with STOP stands from the row's first port to its end, between the
- * ports with every output off, and goes with the row. */
+ * ports with every output off, and goes with the row.  No output is on without
+ * it. */
 TEST_CASE(the_nodes_page_stays_between_the_ports_of_a_row)
 {
     row_held(3u, PLANE_RUN_LIMIT_RUN);
@@ -219,10 +220,11 @@ TEST_CASE(the_nodes_page_stays_between_the_ports_of_a_row)
             T_FAIL("no page, ports %x done", seen >> 1);
             break;
         }
+        CHECK(page != 0u || (np_off() && ble_arm() == RCNODE_SRV_SAFE));
         seen |= page != 0u ? 1u << page : 0u;
         between += next ? 1u : 0u;
         CHECK(!next || (np_off() && ble_arm() == RCNODE_SRV_SAFE));
-        bn_ms(20u);
+        bn_ms(seen == 0u ? 1u : 20u);
     }
     CHECK_EQ(seen, 0x0Eu);                  /* S1 to S3 */
     CHECK(between > 0u);

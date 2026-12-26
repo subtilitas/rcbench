@@ -776,8 +776,8 @@ TEST_CASE(the_port_line_names_the_pin_the_buttons_drive)
         const char *text;
         bool warn;
     } k[] = {
-        { 1ull << 4, 0u, SERVO_SCREEN_NO_PIN, "SERVO PWM GPIO 4", false },
-        { 1ull << 4, 1u, 13u, "PROG PORT 1 GPIO 13", true },
+        { 1ull << 4, 0u, SERVO_SCREEN_NO_PIN, "GPIO 4 SERVO PWM", false },
+        { 1ull << 4, 1u, 13u, "GPIO 13 PROG PORT 1", true },
         { 1ull << 4, SERVO_SCREEN_TARGET_NO_LINK, 13u, "NO LINK", true },
     };
     for (size_t i = 0; i < sizeof(k) / sizeof(k[0]); ++i) {

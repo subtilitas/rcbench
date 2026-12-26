@@ -45,7 +45,7 @@ PROGRAM lists three ways to program an ESC. `ESCs via throttle stick`, under STI
 
 ESC STICK covers both columns and the footer. The tabs are replaced by a single output strip:
 
-`TARGET DSHOT300 GPIO 0 GPIO 1   SUPPLY 7.60V  1.00A   SAFE`
+`TARGET GPIO 0 GPIO 1 DSHOT300   SUPPLY 7.60V  1.00A   SAFE`
 
 - TARGET: the protocol and pins driven by the run. It uses the warning colour when no pin is bound or the binding has not been read.
 - SUPPLY: the PD mini's output readings, `SUPPLY ON` when readings are unavailable, `SUPPLY OFF`, or `SUPPLY --` when the supply does not answer.
@@ -64,12 +64,12 @@ ARM and the tabs cannot be pressed while ESC STICK is open. Opening it switches 
 
 ## TARGET
 
-TARGET, at the top of the CONTROL card, identifies the throttle outputs by protocol and pin: `DSHOT300 GPIO 0 GPIO 1`. These are the pins bound as MOTOR PWM or a DShot protocol on [Outputs](outputs.md). The value box holds 25 characters. If the pin list does not fit, a count replaces the remaining pins: `DSHOT300 GPIO 0 GPIO 1 +6`.
+TARGET, at the top of the CONTROL card, identifies the throttle outputs by pin and protocol: `GPIO 0 GPIO 1 DSHOT300`, on the rbmod carrier `J2-1,2 DSHOT300`. These are the pins bound as MOTOR PWM or a DShot protocol on [Outputs](outputs.md). The value box holds 25 characters. If the pin list does not fit, a count replaces the remaining pins: `GPIO 0 GPIO 1 +6 DSHOT300`.
 
 | TARGET reads | Condition |
 |---|---|
-| `DSHOT300 GPIO 0 GPIO 1` | the protocol and the pins the throttle drives, in pin order |
-| `MIXED GPIO 0 GPIO 4` | the throttle pins run on two or more protocols, or one of them on a rate no protocol of OUTPUTS has |
+| `GPIO 0 GPIO 1 DSHOT300` | the protocol and the pins the throttle drives, in pin order |
+| `GPIO 0 GPIO 4 MIXED` | the throttle pins run on two or more protocols, or one of them on a rate no protocol of OUTPUTS has |
 | `GPIO 0 GPIO 1` | every throttle pin runs on a pulse rate no protocol of OUTPUTS has |
 | `NO MOTOR PIN` | the binding is read and no pin is bound as a motor; warning colour |
 | `PINS NOT READ` | the link is down, the pages did not read, or the board has no pin map; warning colour |
