@@ -21,8 +21,8 @@ TEST_CASE(a_fault_in_rudder_auto_switches_all_off)
 
 int main(int argc, char **argv)
 {
-    s_parts = 3u;
-    s_part = argc > 1 ? (unsigned)strtoul(argv[1], NULL, 10) % s_parts : 0u;
+    s_parts = 3;
+    s_part = argc > 1 ? (int)(strtoul(argv[1], NULL, 10) % 3u) : 0;
     RUN(a_fault_in_rudder_auto_switches_all_off);
     return test_summary("plane_batch_fault_rauto");
 }

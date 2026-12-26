@@ -216,16 +216,13 @@ static inline bool struck(plane_run_t run, bool centering, int phase, fault_t f)
 }
 
 /** @brief The tests a suite is split into, each a share of the faults. */
-static unsigned s_parts = 1u;
+static int s_parts = 1;
 /** @brief This process's share, 0 to s_parts - 1. */
-static unsigned s_part;
+static int s_part;
 
 static inline void every_phase(plane_run_t run, bool centering)
 {
-    for (int f = 0; f < (int)F_COUNT; ++f) {
-        if ((unsigned)f % s_parts != s_part) {
-            continue;
-        }
+    for (int f = s_part; f < (int)F_COUNT; f += s_parts) {
         int phase = 0;
         while (phase < 32 && struck(run, centering, phase, (fault_t)f)) {
             ++phase;
