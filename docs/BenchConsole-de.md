@@ -650,7 +650,7 @@ ESP32-C6](C6-de.md#bluetooth-le-über-den-esp32-c6)).
 
 Eine Zeile, die mit dem Wort `print` beginnt, bleibt auf dem Panel; die
 Frame-Task führt sie aus. Der Drucker ist der in SETUP unter `prn_ble`
-gekoppelte (`shared/ui/include/print_ctl.h`).
+gekoppelte (`shared/ui/include/label/print_ctl.h`).
 
 | Eingabe | Wirkung |
 | --- | --- |
@@ -724,7 +724,7 @@ Ausgabe ebenfalls auf.
 
 ## Die Rohwerte des Winkelmoduls: `ang raw`
 
-Die Modul-Firmware in der Rolle ANGLE (`firmware/node/main/node_ang.c`)
+Die Modul-Firmware in der Rolle ANGLE (`firmware/node/main/sensor/node_ang.c`)
 beantwortet `ang raw` auf ihrer seriellen USB-Konsole. Sie gibt die
 nächsten 20 Stapel aus, je einen 20ms-Frame, so wie sie aus dem QMI8658
 gelesen wurden: FIFO_SMPL_CNT in Wörtern und Bytes (2 Byte je Wort),

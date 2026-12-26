@@ -2,7 +2,7 @@
  * @file
  * @brief Renders the display node's screen from a fixed model to a PPM
  *        (portable pixmap) image: the pixels the node's frame holds, drawn
- *        by the code the node runs (firmware/node/main/node_view.c).
+ *        by the code the node runs (firmware/node/main/screen/node_view.c).
  *        Driven by tools/render_node.py, whose committed images CI
  *        compares with the current render.
  *

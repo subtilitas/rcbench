@@ -1,7 +1,7 @@
 /**
  * @file
  * @brief The servo node's poll of the Core2350B
- *        (firmware/node/main/node_srv_poll.c).
+ *        (firmware/node/main/servo/node_srv_poll.c).
  *
  * The failures this is about: a CONTROL write that slips behind the reads
  * past the IOmcu's 200ms silence, a row read at the wrong period, STATUS not

@@ -109,7 +109,7 @@ jobs:
 
       # Each role's start-up text is in the images that carry the role and
       # in no other.  Both C6 images carry the power and the balance role
-      # (the role is chosen at the start, main/node_role.c); the servo
+      # (the role is chosen at the start, main/common/node_role.c); the servo
       # role's link is in the servo image and the angle role in the 1.85
       # and the 1.69 image only.
       - name: The image carries its roles and no other

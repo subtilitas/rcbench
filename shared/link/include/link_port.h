@@ -134,7 +134,7 @@ bool link_read_window(link_host_t *h, const link_port_t *port, uint8_t page,
 
 /**
  * @brief A transport that carries all frames of one request at once: the
- *        servo node's page tunnel (shared/ui/rio.h), where one exchange
+ *        servo node's page tunnel (shared/ui/include/node_link/rio.h), where one exchange
  *        costs 30 to 100ms of radio and the far end runs the frames on its
  *        own link, one after the other.
  *

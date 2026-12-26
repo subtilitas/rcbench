@@ -13,7 +13,7 @@
  */
 #include "plane_batch_core_rig.h"
 
-#include "../../shared/ui/servo_run_int.h"
+#include "../../shared/ui/servo_run/servo_run_int.h"
 
 static const servo_fn_t k_fn[2] = { SERVO_FN_LIMRUN, SERVO_FN_RAUTO };
 

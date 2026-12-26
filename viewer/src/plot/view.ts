@@ -1,6 +1,6 @@
 // The plot's window, cursor, scales and gaps: pure functions over a build,
 // the arithmetic the canvas draws by.  The gap rule and the scale padding
-// are those of the panel's graph (shared/ui/log_graph_time.c).
+// are those of the panel's graph (shared/ui/logs/log_graph_time.c).
 
 import { LG_GAP_MEDIANS, LG_GAP_MIN_S } from '../gen/tables.ts';
 import type { Data, Field } from '../reader/csv.ts';

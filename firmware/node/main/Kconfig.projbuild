@@ -5,7 +5,7 @@ menu "rcbench node"
         default RCNODE_ROLE_POWER
         help
             The image: its update kind and the role it starts in without a
-            stored one (main/node_board.h, main/node_roles.c).  The
+            stored one (main/board/node_board.h, main/common/node_roles.c).  The
             C6-Zero's power and balance images both carry the power and
             the balance role; the stored role (console `role`, CONTROL
             ROLE) picks one at the start.  The servo role is its own image.
@@ -25,7 +25,7 @@ menu "rcbench node"
         default RCNODE_BOARD_C6_ZERO
         help
             The board the image runs on: its pins and its update kind
-            (main/node_board.h).
+            (main/board/node_board.h).
 
         config RCNODE_BOARD_C6_ZERO
             bool "Waveshare ESP32-C6-Zero"

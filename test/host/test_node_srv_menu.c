@@ -1,7 +1,7 @@
 /**
  * @file
  * @brief The servo node's MENU, its pages and its own settings
- *        (firmware/node/main/node_srv_menu.c, node_srv_uiset.c): the
+ *        (firmware/node/main/servo_screen/node_srv_menu.c, node_srv_uiset.c): the
  *        band's button, every button's size, what each tap and hold does,
  *        RESTART's gate, the language rule and the settings' store.
  *

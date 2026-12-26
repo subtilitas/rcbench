@@ -16,7 +16,7 @@
 #include "kst_cut_record.h"
 #include "servo_run_prep_rig.h"
 
-#include "../../shared/ui/servo_run_int.h"
+#include "../../shared/ui/servo_run/servo_run_int.h"
 
 /** @brief @p kind on S@p k, set up by its start, in force. */
 static void in_force(servo_run_kind_t kind, unsigned k)

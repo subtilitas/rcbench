@@ -33,35 +33,35 @@ enthält den Hinweis des Projekts.
 | Teil | Wo |
 | --- | --- |
 | die Pakete, die UUIDs (Universally Unique Identifier), die Steuer-Writes, das Advertising, die 20ms-Fenster | `protocols/rcnode`, kein Pin-Treiber |
-| Start, der Schritt einmal je Sekunde, Schlafen und Aufwachen | `firmware/node/main/node_main.c` |
-| die Entscheidungen zu Akku und Schlaf, in der Host-Suite getestet | `firmware/node/main/node_policy.c` |
-| die Status-LED des C6-Zero: die Regeln in der Host-Suite getestet, die WS2812 am RMT | `shared/ncore/ncore_led.c`, `firmware/node/main/node_led.c` |
-| der GATT-Server (Generic Attribute Profile) und das Advertising auf NimBLE | `firmware/node/main/node_ble.c` auf dem Peripheral des Node-Kerns, `firmware/nodecore/ble/nc_ble.c` |
-| die Rolle Leistung: der INA228, die Fenster, die Akkumulatoren | `firmware/node/main/node_pwr.c` |
-| die Suche der Adresse des INA228 und die Shunt-Einstellung der Rolle Leistung, in der Host-Suite getestet | `firmware/node/main/node_pwr_sens.c` |
+| Start, der Schritt einmal je Sekunde, Schlafen und Aufwachen | `firmware/node/main/common/node_main.c` |
+| die Entscheidungen zu Akku und Schlaf, in der Host-Suite getestet | `firmware/node/main/common/node_policy.c` |
+| die Status-LED des C6-Zero: die Regeln in der Host-Suite getestet, die WS2812 am RMT | `shared/ncore/ncore_led.c`, `firmware/node/main/board/node_led.c` |
+| der GATT-Server (Generic Attribute Profile) und das Advertising auf NimBLE | `firmware/node/main/common/node_ble.c` auf dem Peripheral des Node-Kerns, `firmware/nodecore/ble/nc_ble.c` |
+| die Rolle Leistung: der INA228, die Fenster, die Akkumulatoren | `firmware/node/main/sensor/node_pwr.c` |
+| die Suche der Adresse des INA228 und die Shunt-Einstellung der Rolle Leistung, in der Host-Suite getestet | `firmware/node/main/sensor/node_pwr_sens.c` |
 | der INA228-Treiber, derselbe wie im IOmcu | `shared/sense/ina228.c`, `shared/sense/sense_bus.c` |
-| die Rolle Auswuchten: der ADC-Datenstrom, der Index, der Bericht, der Akku | `firmware/node/main/node_bal.c` |
+| die Rolle Auswuchten: der ADC-Datenstrom, der Index, der Bericht, der Akku | `firmware/node/main/sensor/node_bal.c` |
 | die ADC-Frames, die Skala, der Index und der Demodulator, in der Host-Suite getestet | `shared/vibe` |
-| die Akkumessung des Leistungsmoduls | `firmware/node/main/node_bat.c` |
-| Pins, INFO-Board-Byte und Update-Art jedes Boards | `firmware/nodecore/include/nc_board_*.h`, von `firmware/node/main/node_board.h` auf die Namen des Moduls abgebildet |
-| der Bildschirm des Anzeigemoduls: Werte, Höchst- und Tiefstwert, Touch, Formate, Zeichnen, in der Host-Suite getestet | `firmware/node/main/node_view.c` |
-| das Graph-Modell des Anzeigemoduls: Fenster, Spalten, Achsen, PEAK, Laufuhr, Wh und Ah, in der Host-Suite getestet | `firmware/node/main/node_graph.c` |
-| die 8 TMP1075-Temperatursensoren des Anzeigemoduls und ihr Codec, in der Host-Suite getestet | `firmware/node/main/node_temp.c`, `shared/sense/tmp1075.c` |
-| Startbildschirm und SETUP des Anzeigemoduls, der I2C-SCAN, in der Host-Suite getestet | `firmware/node/main/node_setup.c`, `firmware/node/main/node_setup_view.c`, `firmware/node/main/node_scan.c` |
-| die Wörter auf den eigenen Bildschirmen der Module, in der Host-Suite getestet | `shared/text/include/node_text.def`, `firmware/node/main/node_text.c` |
-| die eigenen Einstellungen des Moduls (NAME, INA228-ADRESSE, SHUNT) und RCNODE_T_CONFIG, die Regeln in der Host-Suite getestet | `firmware/node/main/node_store.c`, `firmware/node/main/node_set.c` |
-| die Seite des Panels für die eigenen Einstellungen des Moduls, in der Host-Suite getestet | `shared/ui/node_cfg_link.c` |
-| Display und Touch des Anzeigemoduls | `firmware/nodecore/lcd/nc_lcd.c` und `ili9341.c` (über `firmware/node/main/node_lcd.c`), `firmware/nodecore/touch/nc_touch.c`, `firmware/node/main/node_disp.c` |
-| die Werte auf seinen Bildschirmen | `firmware/node/main/node_vals.c` |
+| die Akkumessung des Leistungsmoduls | `firmware/node/main/common/node_bat.c` |
+| Pins, INFO-Board-Byte und Update-Art jedes Boards | `firmware/nodecore/include/nc_board_*.h`, von `firmware/node/main/board/node_board.h` auf die Namen des Moduls abgebildet |
+| der Bildschirm des Anzeigemoduls: Werte, Höchst- und Tiefstwert, Touch, Formate, Zeichnen, in der Host-Suite getestet | `firmware/node/main/screen/node_view.c` |
+| das Graph-Modell des Anzeigemoduls: Fenster, Spalten, Achsen, PEAK, Laufuhr, Wh und Ah, in der Host-Suite getestet | `firmware/node/main/screen/node_graph.c` |
+| die 8 TMP1075-Temperatursensoren des Anzeigemoduls und ihr Codec, in der Host-Suite getestet | `firmware/node/main/sensor/node_temp.c`, `shared/sense/tmp1075.c` |
+| Startbildschirm und SETUP des Anzeigemoduls, der I2C-SCAN, in der Host-Suite getestet | `firmware/node/main/screen/node_setup.c`, `firmware/node/main/screen/node_setup_view.c`, `firmware/node/main/common/node_scan.c` |
+| die Wörter auf den eigenen Bildschirmen der Module, in der Host-Suite getestet | `shared/text/include/node_text.def`, `firmware/node/main/screen/node_text.c` |
+| die eigenen Einstellungen des Moduls (NAME, INA228-ADRESSE, SHUNT) und RCNODE_T_CONFIG, die Regeln in der Host-Suite getestet | `firmware/node/main/common/node_store.c`, `firmware/node/main/common/node_set.c` |
+| die Seite des Panels für die eigenen Einstellungen des Moduls, in der Host-Suite getestet | `shared/ui/wireless/node_cfg_link.c` |
+| Display und Touch des Anzeigemoduls | `firmware/nodecore/lcd/nc_lcd.c` und `ili9341.c` (über `firmware/node/main/board/node_lcd.c`), `firmware/nodecore/touch/nc_touch.c`, `firmware/node/main/screen/node_disp.c` |
+| die Werte auf seinen Bildschirmen | `firmware/node/main/screen/node_vals.c` |
 | der Code, den die Module und das Dial teilen: Boards, Display, Touch, Zelle und Latch, Speicher, BLE-Basis, Rollenregeln | [Der Node-Kern](Nodes-core-de.md): `firmware/nodecore`, `shared/ncore` |
 | Gesichter, SETUP und Winkelrolle des runden Moduls und des 1.69-Moduls | [Die Bildschirme des runden Moduls](Nodes-round-de.md), [Das 1.69-Modul](Nodes-ws169-de.md) |
-| die Konsole | `firmware/node/main/node_console.c` |
-| die Servo-Rolle: die UART-Verbindung zum Core2350B, die Pumpe, `srv` auf der Konsole, die Frames zum Panel | `firmware/node/main/node_srv_link.c`, `firmware/node/main/node_srv_stream.c`, `firmware/node/main/node_srv.c` |
-| die Sicherheitsentscheidungen und die Abfrage des Servo Moduls, unter der Host-Testsuite | `firmware/node/main/node_srv_policy.c`, `firmware/node/main/node_srv_poll.c` |
-| die Heartbeat- und RUN-Pins des Servo Moduls | `firmware/node/main/node_srv_hb.c` |
-| die Central des Panels für das Leistungsmodul: Suche, Bindung, Prüfung von INFO, der RUN-Marker, der SHUNT-Write, in der Host-Suite getestet | `shared/ui/pnode_ctl.c` |
-| Messwerte, Summen, Spitzen und Aussetzerregel des Panels, in der Host-Suite getestet | `shared/ui/pnode_meter.c` |
-| der Eintrag LEISTUNGSMODUL unter SETUP > WIRELESS | `shared/ui/wireless_pnode.c` |
+| die Konsole | `firmware/node/main/common/node_console.c` |
+| die Servo-Rolle: die UART-Verbindung zum Core2350B, die Pumpe, `srv` auf der Konsole, die Frames zum Panel | `firmware/node/main/servo/node_srv_link.c`, `firmware/node/main/servo_ble/node_srv_stream.c`, `firmware/node/main/servo/node_srv.c` |
+| die Sicherheitsentscheidungen und die Abfrage des Servo Moduls, unter der Host-Testsuite | `firmware/node/main/servo/node_srv_policy.c`, `firmware/node/main/servo/node_srv_poll.c` |
+| die Heartbeat- und RUN-Pins des Servo Moduls | `firmware/node/main/servo/node_srv_hb.c` |
+| die Central des Panels für das Leistungsmodul: Suche, Bindung, Prüfung von INFO, der RUN-Marker, der SHUNT-Write, in der Host-Suite getestet | `shared/ui/wireless/pnode_ctl.c` |
+| Messwerte, Summen, Spitzen und Aussetzerregel des Panels, in der Host-Suite getestet | `shared/ui/wireless/pnode_meter.c` |
+| der Eintrag LEISTUNGSMODUL unter SETUP > WIRELESS | `shared/ui/wireless/wireless_pnode.c` |
 | der Client der `blec`-Task des Panels und die Anbindung an die Control-Task | `firmware/panel/main/panel_pnode.c` |
 
 ## Die Teile des Leistungsmoduls
@@ -1068,7 +1068,7 @@ Bytes, 41,1% eines Slots; das des Auswuchtmoduls 680.512 Bytes, 43,3%, mit dem P
 
 ## Bauen und Flashen
 
-Der Build wählt das Image (`main/Kconfig.projbuild`): seine Update-Art und die Rolle, in der es ohne gespeicherte Rolle startet (`main/node_role.c`, `main/node_roles.c`, im Node-Kern `shared/ncore/ncore_role.c`). `rcbench-node-pwr` (Art 2, Standard Power) und `rcbench-node-bal` (Art 3, Standard Balance) auf dem C6-Zero bieten beide Rollen an, `rcbench-node-display` (Art 4) nur Power, `rcbench-node-ws185` (Art 6, Standard Power) und `rcbench-node-ws169` (Art 8, Standard Angle) Power und Angle, das Servo Modul (Art 0, nur USB) nur Servo: Es treibt die Pins RUN und Heartbeat des Core2350B, für die nur sein Board verdrahtet ist. Jedes Image trägt den Rolleneintrag (`DEVOTA_ROLE`, Magic 0x52626372, Art, Protokoll 1) bei Byte 288 des Anwendungsimages, das des Servo Moduls mit Art 0; Leser wie der Web-Flasher und die Android-App unterscheiden das Image des Servo Moduls daran von dem des Anzeigemoduls (Art 4). Ein Image des Servo Moduls von v0.24.0-rc5 oder früher hat keinen Eintrag und gilt als Image des Anzeigemoduls.
+Der Build wählt das Image (`main/Kconfig.projbuild`): seine Update-Art und die Rolle, in der es ohne gespeicherte Rolle startet (`main/common/node_role.c`, `main/common/node_roles.c`, im Node-Kern `shared/ncore/ncore_role.c`). `rcbench-node-pwr` (Art 2, Standard Power) und `rcbench-node-bal` (Art 3, Standard Balance) auf dem C6-Zero bieten beide Rollen an, `rcbench-node-display` (Art 4) nur Power, `rcbench-node-ws185` (Art 6, Standard Power) und `rcbench-node-ws169` (Art 8, Standard Angle) Power und Angle, das Servo Modul (Art 0, nur USB) nur Servo: Es treibt die Pins RUN und Heartbeat des Core2350B, für die nur sein Board verdrahtet ist. Jedes Image trägt den Rolleneintrag (`DEVOTA_ROLE`, Magic 0x52626372, Art, Protokoll 1) bei Byte 288 des Anwendungsimages, das des Servo Moduls mit Art 0; Leser wie der Web-Flasher und die Android-App unterscheiden das Image des Servo Moduls daran von dem des Anzeigemoduls (Art 4). Ein Image des Servo Moduls von v0.24.0-rc5 oder früher hat keinen Eintrag und gilt als Image des Anzeigemoduls.
 Die Rolle liegt im NVS (Namensraum "node", Schlüssel "role"); `role pwr` oder `role bal` an der Konsole oder das CONTROL-Schreiben ROLE des Panels (0x0C, [protocols/rcnode](https://github.com/subtilitas/rcbench/blob/main/protocols/rcnode/README.md)) aus MODULROLLE in SETUP > WIRELESS ([Die Rolle](Nodes-setup-de.md#die-rolle)) setzt sie, und das Modul startet 200ms später in ihr neu. Abgelehnt wird eine Rolle, die das Image nicht anbietet, und ein Wechsel, solange die laufende Rolle das Modul belegt (ein Akku am XT60 des Power-Moduls) oder ein Firmware-Update läuft. Ohne gespeicherte Rolle startet die Standardrolle. [Der Node-Kern](Nodes-core-de.md#rollen) hält die Tabelle der Images und die Regeln. Ein C6-Modul nimmt weiter das Image seiner Update-Art, welche Rolle es auch fährt; CONFIG nennt die Art (Bits 4-7), und UPDATES am Panel sendet aus beiden Modulzeilen das Image dieser Art (`devimg_node_image()` in `shared/devupd/devimg.c`).
 
 ```sh

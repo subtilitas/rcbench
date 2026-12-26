@@ -32,7 +32,7 @@ same for `power`, `store` and `role`. A project names both folders in its
 `EXTRA_COMPONENT_DIRS` (`firmware/node/CMakeLists.txt`,
 `firmware/dial/CMakeLists.txt`) and lists `nodecore` and `ncore` in its
 `main` component's requirements. `role.cmake` of `firmware/nodecore` adds
-no source: the stored role is read by `firmware/node/main/node_role.c`
+no source: the stored role is read by `firmware/node/main/common/node_role.c`
 through the store.
 
 The display, touch and power headers of the core include `nc_board.h`,
@@ -41,7 +41,7 @@ in `firmware/node/main/Kconfig.projbuild`, `CONFIG_RCBENCH_DIAL_BOARD_*` in
 `firmware/dial/main/Kconfig.projbuild`). A board header defines the board's
 name, display (`NC_BOARD_LCD`), touch controller (`NC_BOARD_TOUCH`), latch
 (`NC_BOARD_LATCH`), cell pin and divider (`NC_PIN_BAT`, `NC_BAT_DIVIDER`) and
-its pins as `NC_PIN_*`. `firmware/node/main/node_board.h` and
+its pins as `NC_PIN_*`. `firmware/node/main/board/node_board.h` and
 `firmware/dial/main/dial_board.h` map them to the project's names.
 
 ## The boards
@@ -74,7 +74,7 @@ kind 7 are reserved for the
 | store and console | `store/nc_nvs.c`, `store/nc_console.c` | `shared/ncore/ncore_store.c` | `test_ncore_store`, `test_node_store` |
 | Bluetooth LE | `ble/nc_ble.c` | none | `test_rcnode_golden`, `test_dialknob_golden` hold the bytes it advertises |
 | role | none | `shared/ncore/ncore_role.c` | `test_ncore_role` |
-| status LED | none; the C6-Zero's WS2812 is driven by `firmware/node/main/node_led.c` | `shared/ncore/ncore_led.c` | `test_ncore_led` |
+| status LED | none; the C6-Zero's WS2812 is driven by `firmware/node/main/board/node_led.c` | `shared/ncore/ncore_led.c` | `test_ncore_led` |
 
 ### Display
 
@@ -162,12 +162,12 @@ wrong size and a text without its NUL before the backend sees it. The
 backend is `nc_nvs`, which commits every write. The records the core
 touches itself: namespace `node`, key `role` (one byte, the stored role), and
 namespace `dial`, key `panel` (7 bytes, the bound panel). The role's own
-settings (name, shunt, screen) are `firmware/node/main/node_set.c`'s table.
+settings (name, shunt, screen) are `firmware/node/main/common/node_set.c`'s table.
 
 `nc_console_begin()` makes the console's REPL (read-eval-print loop) on the
 chip's USB Serial/JTAG driver or on stdio; `nc_console_add()` registers a
 table of commands and `nc_console_run()` registers `help` and starts the
-task. The commands are the project's: `firmware/node/main/node_console.c`
+task. The commands are the project's: `firmware/node/main/common/node_console.c`
 ([The console](Nodes.md#the-console)) and `firmware/dial/main/dial_console.c`.
 
 ### Bluetooth LE
@@ -184,13 +184,13 @@ without it there is neither. Advertising runs
 whenever no link stands and `adv()` gives data: after the host's sync, after
 a failed connect, after a disconnect and when it ends. The update's device
 side (`firmware/devota`) hooks into the same GAP events. The rcnode GATT
-table, payloads and callbacks are `firmware/node/main/node_ble.c`; the Dial's
+table, payloads and callbacks are `firmware/node/main/common/node_ble.c`; the Dial's
 are `firmware/dial/main/dial_ble.c`.
 
 A node role adds its own part through the `ble` field of its `node_role_t`
-(`firmware/node/main/node.h`): CONTROL writes in a layout of its own, the
+(`firmware/node/main/common/node.h`): CONTROL writes in a layout of its own, the
 gate of the decoded ones, and a security manager. The servo role has one
-(`firmware/node/main/node_srv_ble.c`), and with it bonds with the panel;
+(`firmware/node/main/servo_ble/node_srv_ble.c`), and with it bonds with the panel;
 in the other roles the field is NULL. `NODE_PKT_MAX` and `NODE_CTL_MAX`
 (`node_board.h`) size the buffers for the longest packets of the image's
 roles.
@@ -199,8 +199,8 @@ roles.
 
 A node image offers one or more roles and starts in one. The rules are
 `shared/ncore/ncore_role.c`; the table of images is
-`firmware/node/main/node_roles.c`; the stored role and the change are
-`firmware/node/main/node_role.c`.
+`firmware/node/main/common/node_roles.c`; the stored role and the change are
+`firmware/node/main/common/node_role.c`.
 
 | Image | Board (INFO) | Update kind | Default role | Roles offered |
 | --- | --- | --- | --- | --- |

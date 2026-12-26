@@ -55,7 +55,7 @@ the mark does. That is against the direction of rotation.
   trial position and the correction are in the same sense.
 - Counted with the rotation instead, both the trial position and the
   correction come out mirrored. This is why the sense is fixed here.
-- The BALANCE screen (`shared/ui/balance_screen.c`) draws angles clockwise
+- The BALANCE screen (`shared/ui/wireless/balance_screen.c`) draws angles clockwise
   from the mark at the top and numbers the blades in the same sense; it
   takes the angle and the blade count only, so it fits either sense. Seen
   as drawn, the rotor turns counter-clockwise.

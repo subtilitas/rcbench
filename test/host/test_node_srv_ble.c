@@ -1,6 +1,6 @@
 /*
  * The servo role's part of the node's Bluetooth LE
- * (firmware/node/main/node_srv_ble.c) with the bond's rules
+ * (firmware/node/main/servo_ble/node_srv_ble.c) with the bond's rules
  * (node_srv_bond.c) as the firmware has them; the link's security and the
  * posts to `srv` are this suite's.
  *

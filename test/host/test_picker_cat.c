@@ -34,7 +34,7 @@
 
 #include "gfx_work.h"
 #include "outputs_screen.h"
-#include "../../shared/ui/outputs_screen_int.h"
+#include "../../shared/ui/outputs/outputs_screen_int.h"
 #include "port_view.h"
 #include "ui_cats.h"
 

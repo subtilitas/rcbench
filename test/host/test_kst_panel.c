@@ -1,7 +1,7 @@
 /**
  * @file test_kst_panel.c
  * @brief The overlay of the programmer for KST and Chaservo servos
- * (shared/ui/kst_panel.c): what a touch does in each state, what each page
+ * (shared/ui/prog_servo/kst_panel.c): what a touch does in each state, what each page
  * asks for, and what the operator is told.  The bench under it is
  * kst_panel_rig.h on kst_rig.h: the simulated servo, the IOmcu's port,
  * link dispatch and the panel's link module.  The servo files, the cases with

@@ -30,7 +30,7 @@ Das Panel wendet nur das Modul-Vorzeichen an.
 SETUP > WIRELESS > WINKELMODUL bindet es, zeigt seine Winkel, seine
 Zelle und seine Kalibrierung und nimmt seinen NULLPUNKT
 ([Bildschirme](Screens-de.md#wireless-das-winkelmodul)). Der Controller
-des Panels ist `shared/ui/ang_node.c` auf der rcnode-Zentrale, die
+des Panels ist `shared/ui/wireless/ang_node.c` auf der rcnode-Zentrale, die
 Anbindung an die `blec`-Task `firmware/panel/main/panel_ang.c`.
 
 Mit WINKELQUELLE NODE lesen Servotest, LIMIT RUN, RUDER, RUDER AUTO und
@@ -276,7 +276,7 @@ Das Modul nimmt seinen Winkel allein aus dem Beschleunigungssensor, und
 dessen Offset wandert, während sich die Platine nach dem Einschalten
 erwärmt. Das Modul liest die Chiptemperatur des QMI8658 einmal pro
 Sekunde (256 LSB/°C, QMI8658A Tabelle 21) und beurteilt daraus das
-Aufwärmen (`nang_warm_add()` in `firmware/node/main/node_ang_policy.c`):
+Aufwärmen (`nang_warm_add()` in `firmware/node/main/sensor/node_ang_policy.c`):
 
 | Punkt | Wert |
 | --- | --- |

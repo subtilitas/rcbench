@@ -3210,7 +3210,7 @@ MOTOR & ESC zeigt die Zahl in seiner Kopfzeile nach der Abfragerate und dem
 CAN-Fehlerstand, solange der Link steht und die Zahl über 0 liegt:
 `Abgelehnte Verbindungsframes: 37`. Kein anderer Bildschirm zeigt sie. Die Logzeile beim Link-up `iomcu  frames ...
 refused N` enthält sie ebenfalls. `ui_link_refused_label()` in
-`shared/ui/ui_band.c` baut das Label.
+`shared/ui/frame/ui_band.c` baut das Label.
 
 | Panel | IOmcu | Verhalten |
 | --- | --- | --- |

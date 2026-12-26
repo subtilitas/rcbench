@@ -38,7 +38,7 @@ extern const prog_page_set_t esc_stick_pages;
 
 /**
  * @brief Where the session is, for tests: closed, on the list, or on a
- *  profile's page (esc_stick_int.h's STAGE_*).
+ *  profile's page (esc_stick_pages_int.h's STAGE_*).
  *
  * @return STAGE_CLOSED, STAGE_LIST or STAGE_PAGE, as an int
  */

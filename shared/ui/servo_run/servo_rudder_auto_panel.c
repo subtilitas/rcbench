@@ -4,7 +4,7 @@
  *        TOLERANCE, the step, the last result and the report; and the
  *        footer's HOLD 2s: ARM + START.
  *
- * See servo_rudder_auto_int.h for the layout.  The hold and STOP RUN go
+ * See servo_rudder_auto_panel_int.h for the layout.  The hold and STOP RUN go
  * through servo_run.h; the run behind them is servo_rudder_auto_run.c's.
  * The gate and the READY card's rows are servo_rudder_auto_ready.c's.
  *

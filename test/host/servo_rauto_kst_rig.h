@@ -18,7 +18,7 @@
 #include "imu.h"
 #include "log_name.h"
 #include "servo_rudder_auto.h"
-#include "servo_rudder_auto_int.h"
+#include "servo_rudder_auto_panel_int.h"
 #include "servo_ready_int.h"
 #include "outputs_screen.h"
 #include "outputs_spots.h"

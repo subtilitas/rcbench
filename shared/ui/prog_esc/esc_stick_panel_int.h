@@ -10,7 +10,7 @@
  * drawn; and esc_stick_guide.c, the guide's pages.  The pages' own
  * layout, the state they read and write, and the functions one calls of
  * another, all prefixed sp_.  The seam with the
- * page set, esc_stick_pages.c, is esc_stick_int.h, which this header
+ * page set, esc_stick_pages.c, is esc_stick_pages_int.h, which this header
  * includes.  Nothing outside these six files includes this header; the
  * interface is esc_stick_panel.h.
  *
@@ -27,7 +27,7 @@
 #include "ui_keypad.h"
 #include "ui_textkey.h"
 
-#include "esc_stick_int.h"
+#include "esc_stick_pages_int.h"
 
 /* ------------------------------------------------------- the stick class */
 

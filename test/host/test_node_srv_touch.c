@@ -1,6 +1,6 @@
 /**
  * @file
- * @brief The servo node's touch (firmware/node/main/node_srv_touch.c): the
+ * @brief The servo node's touch (firmware/node/main/servo_screen/node_srv_touch.c): the
  *        press, the tap, the 2s hold and what each does on the screen.
  *
  * The failures this is about: a hold that fires a read early or late, fires

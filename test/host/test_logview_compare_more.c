@@ -13,7 +13,7 @@
 
 #include "logview_cmp_rig.h"
 
-#include "../../shared/ui/log_table_int.h"
+#include "../../shared/ui/logs/log_table_int.h"
 
 /* ------------------------------------------------------------- the cases */
 

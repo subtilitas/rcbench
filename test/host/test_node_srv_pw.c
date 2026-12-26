@@ -1,7 +1,7 @@
 /**
  * @file
  * @brief The screen's switch of the rail and the ports
- *        (firmware/node/main/node_srv_pw.c) against a fake IOmcu: board 3's
+ *        (firmware/node/main/servo/node_srv_pw.c) against a fake IOmcu: board 3's
  *        RAIL ON through the PD mini, the OFFs, the refusals and the drops.
  *
  * The failures this is about: a RAIL 1 before the PD mini is at its

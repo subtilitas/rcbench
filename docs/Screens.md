@@ -500,7 +500,7 @@ while that control shows:
 MOTOR & ESC's first page marks the left column with the dock on the
 right; its second marks the rail with the dock on the left and keeps
 TARGET in view. ESC STICK's pages replace them while the session is open
-(`shared/ui/esc_stick_guide.c`). IMU drives no output, so both its pages
+(`shared/ui/prog_esc/esc_stick_guide.c`). IMU drives no output, so both its pages
 show while ARMED.
 
 | Screen and state | Pages, items |
@@ -840,7 +840,7 @@ green, red and amber (`shared/theme/ui_theme.c`). A hold's fade runs from
 the available green to the colour the button holds next.
 
 One function draws every hold of the output action class,
-`ui_action_hold()` (`shared/ui/ui_widgets.c`). `tools/check_holds.py --check`
+`ui_action_hold()` (`shared/ui/controls/ui_widgets.c`). `tools/check_holds.py --check`
 fails on a hold with a fill of its own that its list does not name, by file,
 function and number of draws, with what the hold does instead.
 
@@ -928,7 +928,7 @@ SERVO and SUPPLY; the second contains the instruments RECEIVER
 and BALANCE. The last column has LOGS above SETUP.
 
 The 4-column layout rejects a fourth workbench or instrument at build time
-(`shared/ui/overview_screen.c`). Programming has no separate menu tile.
+(`shared/ui/frame/overview_screen.c`). Programming has no separate menu tile.
 ESCs: MOTOR & ESC > PROGRAM. Servos: the KST and HITEC tiles of SERVO.
 
 Below each tile name, the description uses up to 2 rows of 22 characters,
@@ -2072,7 +2072,7 @@ written with it. A refused write leaves all changes unsaved and SAVE reads
 ![PROGRAM's list](img/motor-program.png)
 
 PROGRAM shows three ESC-programming rows in the task area, using the same
-registry as SERVO (`shared/ui/prog_registry.c`,
+registry as SERVO (`shared/ui/supply/prog_registry.c`,
 [Programmer](#programmer)). `ESCs via throttle stick` (German
 `ESCs per Gasknüppel`) belongs to STICK MENU (`STICK-MENÜ`). Its right side
 reads `THROTTLE OUTPUT >`: it drives the throttle pins, uses no programming
@@ -3146,7 +3146,7 @@ reads `1 MISSING: TAP TOLERANCE`, the box on the left card. One cause is one cro
 servo node that is not linked, PORT has it and the rows that follow have a
 dash. PLANE's card has the signs and no first line, and its hold waits without
 a cross for the dot of ONLY ONE SERVO and for a node's ACCEPT. The table of states and signs is
-`shared/ui/ready_sign.c`, the line `shared/ui/servo_ready_line.c`.
+`shared/ui/servo_run/ready_sign.c`, the line `shared/ui/servo_run/servo_ready_line.c`.
 
 ### Programmer
 
@@ -3195,7 +3195,7 @@ example `SUPPLY: Switch the servo supply off and on, then tap CONNECT 1s later.`
 list shut, as every held press does.
 
 ![KST before CONNECT](img/servo-kst.png)
-The firmware registry `shared/ui/prog_registry.c` supplies the
+The firmware registry `shared/ui/supply/prog_registry.c` supplies the
 programmers and their capability rules. Modelled protocols without an
 IOmcu transport have no tile ([PROGRAM](#program) on MOTOR & ESC).
 
@@ -3341,7 +3341,7 @@ A stop found sets that end in the draft:
 
 #### Servo programmer frame
 
-KST and HITEC draw through one frame, `sprog` (`shared/ui/include/sprog.h`,
+KST and HITEC draw through one frame, `sprog` (`shared/ui/include/prog_servo/sprog.h`,
 `sprog.c`, `sprog_draw.c`, `sprog_page.c`). The frame owns the layout, the
 drawing, the presses, the 2s holds, the keypad, the keyboard, the lists and
 the hold pages. A brand owns its model, a const table of tabs and rows, a
@@ -3423,7 +3423,7 @@ of few rows; KST's measured figures are code lines counted by
 | Part | Where | Estimate, lines | KST, lines |
 | --- | --- | ---: | ---: |
 | the protocol and the session model: connect, read, edit with limits, write with verify, backup, files | `protocols/<brand>/`, `shared/bench/` | outside `shared/ui` | outside `shared/ui` |
-| the tab and row tables, the 18 page-set hooks, the state, the session for the footer and the READY card, a row in the registry | `<brand>_panel.c`, `<brand>_panel_int.h`, `include/<brand>_panel.h`, `shared/ui/prog_registry.c` | 140 to 180 | 901 |
+| the tab and row tables, the 18 page-set hooks, the state, the session for the footer and the READY card, a row in the registry | `<brand>_panel.c`, `<brand>_panel_int.h`, `include/<brand>_panel.h`, `shared/ui/supply/prog_registry.c` | 140 to 180 | 901 |
 | the view fill: values, fills, presses, refusals, head, notes, bottom line | `<brand>_panel_draw.c` | 150 to 250 | 506 |
 | the result switch | `<brand>_panel_touch.c` | 150 to 200 | 183 |
 | the editors' values into the draft, files and backup glue | `<brand>_panel_edit.c` | 150 to 250 | 554 |
@@ -4593,7 +4593,7 @@ under any other name as a MOTOR run. A file that matches no kind, a file
 named as a run that holds none of its kind's columns, and a file the
 reader refuses open in the import view.
 
-The graph (`shared/ui/log_graph*.c`, `shared/logfile/log_marks.c`) keeps
+The graph (`shared/ui/logs/log_graph*.c`, `shared/logfile/log_marks.c`) keeps
 the plot's geometry: the summary line names the file, its rows and its
 kind (`LIMIT006.CSV   116 ROWS   LIMIT RUN`); a chip of 240 x 44px a
 series; the plot 992 x 316px; the x labels in the x column's unit under
@@ -4627,7 +4627,7 @@ it; the cursors' line right-aligned beside them
   PLOT draws the picked columns by row number.
 
 An AUTOMATIC TEST, a SUPPLY, a MOTOR and a SERVO run open in the graph
-over their time (`shared/ui/log_graph_time.c`). The summary line adds the
+over their time (`shared/ui/logs/log_graph_time.c`). The summary line adds the
 kind to the duration and the rate
 (`ATEST012.CSV   1734 ROWS   186.20s   9Hz   AUTOMATIC TEST`); the chips
 are the four series' own, with their value at the cursor.
@@ -4708,8 +4708,8 @@ always opens a run over its time. Over its pulse it is an XY graph of
 ![A MOTOR run zoomed by +, cursor B 30 rows before A](img/logs-plot-cursors.png)
 ![Two cursors on a LIMIT RUN](img/logs-limit-cursors.png)
 
-The plot's keys and its two cursors (`shared/ui/log_graph_events.c`,
-`shared/ui/log_cursors.c`, `shared/logfile/log_span.c`) work on every
+The plot's keys and its two cursors (`shared/ui/logs/log_graph_events.c`,
+`shared/ui/logs/log_cursors.c`, `shared/logfile/log_span.c`) work on every
 plot: a run over its time, a file plotted by row number and an XY graph.
 
 | Key | Does | Held |
@@ -4763,7 +4763,7 @@ summary row's right end: GRAPH and TABLE (German `GRAFIK`, `TABELLE`),
 115 x 20px each in 8 x 16, the row from body x 779 to 1013. A press
 anywhere in the 28px of the summary row above a tab selects it. TABLE
 replaces the chips and the plot with the run's figures
-(`shared/logfile/log_fig.c`, `log_fig_kinds.c`, `shared/ui/log_table.c`):
+(`shared/logfile/log_fig.c`, `log_fig_kinds.c`, `shared/ui/logs/log_table.c`):
 
 - A head row of 28px names each file: its number, a 12 x 12px swatch of
   its colour, and a name of 14 characters. That is the first of these no other file
@@ -4831,7 +4831,7 @@ a difference in the table is a difference of two runs, not of two servos.
 ### Comparing up to 4 files
 
 MORE > COMPARE on a file's graph lays up to 3 more files of the same kind
-from the same folder over it (`shared/ui/log_compare*.c`): a servo
+from the same folder over it (`shared/ui/logs/log_compare*.c`): a servo
 before and after greasing, loaded and free, or two servos side by side.
 The open file is file 1, the reference.
 
@@ -7196,7 +7196,7 @@ bench is idle.
   again. On an idle bench the input that woke it does nothing else; on a
   bench that is not idle, and for a HOLD on MOTOR & ESC or a SERVO screen,
   it acts as well ([Navigation and SET](Dial.md#navigation-and-set)).
-- The rule is `shared/ui/screen_dim.c`, held by `test_screen_dim`; the
+- The rule is `shared/ui/frame/screen_dim.c`, held by `test_screen_dim`; the
   render loop sets the duty with `board_backlight_percent()` when it
   changes.
 - The console prints the rule's state every 300 frames, 5.0s at 60.4fps
@@ -7329,7 +7329,7 @@ press.
 
 ![ABOUT at its end: the last rows of the Apache License 2.0](img/setup-about-end.png)
 
-The table and the texts are `shared/ui/about_gen.c`, which
+The table and the texts are `shared/ui/setup/about_gen.c`, which
 `tools/gen_licenses.py` writes from one list; [Licences](Licenses.md)
 holds the same table, and `tools/gen_licenses.py --check` fails when the
 screen's rows and the page differ from that list.

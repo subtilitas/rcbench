@@ -47,11 +47,11 @@ enthält den Hinweis des Projekts.
 | der Hub: die BLE-Clients des Panels an einem Host, Events an den jeweiligen Client, ein Scan oder Verbindungsaufbau zur Zeit | `protocols/bleuart/bleuart_hub.c` |
 | Frames und Befehle des Sensors | `protocols/witmotion`, kein Pin-Treiber |
 | der Messwert: Winkel, der Tiefpass, Nullpunkt, Ruhezeit, Rate, Akku, Alter | `shared/bench/imu.c` |
-| die Seite des Sensors: der Messwert, seine Befehle, die Kalibrierung, die Lücken, die Übergabe an SERVO; ohne Funk | `shared/ui/imu_sensor.c` |
-| die BLE-Verbindung: die Central für die IMU, ihre Geräte, Fehler und die Version des C6 in den Typen der Ansicht | `shared/ui/imu_ble.c` |
-| die Steuerung: verbindet die Verbindung mit der Seite des Sensors, der Verbindungszustand, die Ansicht | `shared/ui/imu_ctl.c` |
-| die Sicht und die Befehle, die die Bildschirme teilen | `shared/ui/imu_view.c` |
-| SETUP > WIRELESS > IMU: Suche, Bindung, aktuelle Zeilen, NULLPUNKT, NULLPUNKT LÖSCHEN, KALIBRIEREN und die Einstellungen | `shared/ui/wireless_imu.c`, `shared/ui/wireless_pane.c` |
+| die Seite des Sensors: der Messwert, seine Befehle, die Kalibrierung, die Lücken, die Übergabe an SERVO; ohne Funk | `shared/ui/wireless/imu_sensor.c` |
+| die BLE-Verbindung: die Central für die IMU, ihre Geräte, Fehler und die Version des C6 in den Typen der Ansicht | `shared/ui/wireless/imu_ble.c` |
+| die Steuerung: verbindet die Verbindung mit der Seite des Sensors, der Verbindungszustand, die Ansicht | `shared/ui/wireless/imu_ctl.c` |
+| die Sicht und die Befehle, die die Bildschirme teilen | `shared/ui/wireless/imu_view.c` |
+| SETUP > WIRELESS > IMU: Suche, Bindung, aktuelle Zeilen, NULLPUNKT, NULLPUNKT LÖSCHEN, KALIBRIEREN und die Einstellungen | `shared/ui/wireless/wireless_imu.c`, `shared/ui/wireless/wireless_pane.c` |
 | der Task `blec`: Events hinein und Aktionen hinaus für jeden Client über den Hub, alle 5ms | `firmware/panel/main/panel_blec.c` |
 | die Seite der IMU in diesem Task und die Anbindung an den Frame-Task | `firmware/panel/main/panel_imu.c` |
 | der Start von NimBLE, seine Aufrufe und seine Callbacks | `firmware/panel/main/panel_ble.c` |

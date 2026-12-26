@@ -16,9 +16,9 @@ TypeScript, JavaScript) and resolves five kinds of reference:
   one: `pop_end` for `adxl345_marks_pop_end`.  A capital name may be any run
   of segments: `PORT_WANT` for `LINK_PW_PORT_WANT`, `SV_STEP` for
   `SV_STEP_START`;
-- a file with a path, `shared/ui/ui_screen.h` or `rp2350/out_sbus.c`: a
-  tracked path that ends with it, with or without the module's `include/`
-  folder;
+- a file with a path, `shared/ui/include/frame/ui_screen.h` or
+  `rp2350/out_sbus.c`: a tracked path that ends with it, with or without the
+  module's `include/` folder;
 - a file without a path, `sbus.c`, `sbus.h`, `doc_check.py`, `STATUS.md`: a
   tracked file of that name, or a header some file includes.
 

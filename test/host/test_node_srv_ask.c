@@ -1,5 +1,5 @@
 /*
- * The servo node's ARM card (firmware/node/main/node_srv_ask.c) with its
+ * The servo node's ARM card (firmware/node/main/servo/node_srv_ask.c) with its
  * policy (node_srv_policy.c).
  *
  * The failures this is about: an ARM over Bluetooth LE that arms without

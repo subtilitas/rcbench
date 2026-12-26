@@ -243,8 +243,73 @@
  *
  * `ui_screen.h` is the screen router: it owns the status band with STOP and
  * gives each screen a sub-canvas. The module is pure C with no ESP-IDF, so
- * the host suite renders every screen. File names start with the screen's
- * name (`servo_`, `log_`, `esc_`, `upd_`, `srvn_`, `motor_`, `hitec_`).
+ * the host suite renders every screen. Its files are in one folder for each
+ * screen or part (`logs`, `servo`, `controls`), the public headers in the
+ * folder of the same name below `include`.
+ */
+
+/**
+ * @dir shared/ui/controls
+ * @brief The controls the screens share: buttons, icons, settings lists, tabs, sliders, keypad, keyboard, plot and footer.
+ *
+ * `ui_widgets.h` has the buttons and the 2s hold, `ui_setlist.h` a list of settings,
+ * `ui_workbench.h` the task strip of a screen that drives an output.
+ */
+
+/**
+ * @dir shared/ui/files
+ * @brief The FILES screen, and the viewer and editor for text files.
+ *
+ * `files_screen.c` holds the state, `text_view.c` the viewer. The rules for names,
+ * paths and the text buffer are in `shared/files`.
+ */
+
+/**
+ * @dir shared/ui/frame
+ * @brief What stands around every screen: the router, the status band with STOP and the alerts, the guide, screenshot, splash and home.
+ *
+ * `ui_screen.h` is the screen router and `ui_router.c` its code. `ui_text.h` looks up
+ * the words, `ui_focus.h` lets the Dial navigate the lists, and `ui_cats.h` draws
+ * the cats.
+ */
+
+/**
+ * @dir shared/ui/label
+ * @brief The label printer: its connection, the printer files, the layout of a servo label, and the rows of SERVO LABEL.
+ *
+ * `print_ctl.h` is the controller, `label_layout.h` places the QR code and the text.
+ */
+
+/**
+ * @dir shared/ui/logs
+ * @brief The LOGS screen: the list of runs, the graph, the table and the comparison of runs.
+ *
+ * `log_viewer_screen.c` holds the state, `log_graph.h` the graph. The files are read
+ * and written by `shared/logfile`.
+ */
+
+/**
+ * @dir shared/ui/motor
+ * @brief The MOTOR & ESC screen: the throttle, the telemetry, the settings, the list of programmers, and the balancing runs.
+ *
+ * `motor_screen.c` holds the state; `motor_balance.c` is the pane BALANCE.
+ */
+
+/**
+ * @dir shared/ui/node_link
+ * @brief The servo node as a part of the bench: its connection, its ports as targets, and runs and programmers on them.
+ *
+ * `srv_node.h` is the controller, `srv_tun.h` the tunnel for the link pages,
+ * `rio.h` the node's IOmcu as the panel reads and writes it. The screen SERVO NODE
+ * is in `shared/ui/servo_node`.
+ */
+
+/**
+ * @dir shared/ui/outputs
+ * @brief The OUTPUTS and LAYOUT screens, PICK A PIN, the board drawing, and the names of the pins and ports.
+ *
+ * `outputs_view.c` is the screen as the router sees it, `picker_screen.c` the choice
+ * of a pin, `port_name.h` the one place that names a port.
  */
 
 /**
@@ -256,6 +321,84 @@
  * servo runs (`servo_run.h`). Both are private to the folder; the panel
  * includes `plane_screen.h` and `plane_ctl.h` of `shared/ui`. A run starts on
  * a completed 2s hold; PULSE CENTER takes every port of the batch on one.
+ */
+
+/**
+ * @dir shared/ui/prog_esc
+ * @brief The pages that program an ESC (electronic speed controller): over the signal wire, over the throttle stick, and YGE.
+ *
+ * `esc_wire_panel.h`, `esc_stick_panel.h` and `yge_panel.h` are the three page sets.
+ */
+
+/**
+ * @dir shared/ui/prog_servo
+ * @brief The pages that program KST and HITEC servos, and the frame both share.
+ *
+ * `sprog.h` is the shared frame: the page, the editors and the key presses. A new
+ * brand adds its page set beside `kst_panel.c` and `hitec_panel.c`.
+ */
+
+/**
+ * @dir shared/ui/receiver
+ * @brief The RECEIVER screen: the channels as lanes and as raw values, MAPPING, PASS-THROUGH and the search for the bus.
+ *
+ * `analyser_screen.c` holds the state. The decoders are in `shared/rxbus`.
+ */
+
+/**
+ * @dir shared/ui/servo
+ * @brief The SERVO screen: its hub of functions, LIVE, SWEEP and TEST, the settings lists and the servo they work on.
+ *
+ * `servo_fn.c` has the hub and the functions as the router sees them, `servo_screen.c`
+ * their common state. LIMIT RUN, RUDDER and RUDDER AUTO are in `shared/ui/servo_run`.
+ */
+
+/**
+ * @dir shared/ui/servo_node
+ * @brief The SERVO NODE screen: the channels, PASS, POWER, BUS, the graph, the log and the test of the servo node.
+ *
+ * `srvn_screen.c` holds the state, `srvn_model.h` what the screen reads from the
+ * node. The connection to the node is in `shared/ui/node_link`.
+ */
+
+/**
+ * @dir shared/ui/servo_run
+ * @brief The runs on a servo: LIMIT RUN, RUDDER and RUDDER AUTO, the READY card before a start, and what starts, watches and ends a run.
+ *
+ * `servo_run.h` is the interface for a caller with or without the SERVO screen;
+ * `servo_run_gate.c` is the one gate before each start.
+ */
+
+/**
+ * @dir shared/ui/setup
+ * @brief The SETUP screen: the settings and their backup, the sensors, the QR scanner, Wi-Fi and ABOUT.
+ *
+ * `settings_screen.c` draws the rows from the schema in `shared/settings`, so a new
+ * setting is a row of a table. `sbk_` files are the settings backup.
+ */
+
+/**
+ * @dir shared/ui/supply
+ * @brief The SUPPLY screen, the supply chip in the band, and the rules for who holds a supply or a programming port.
+ *
+ * `prog_hold.h` says which programmer holds a pin, `prog_registry.h` lists the
+ * programmers and runs, `supply_refusal.h` words an ON that did not take.
+ */
+
+/**
+ * @dir shared/ui/update
+ * @brief The UPDATES, PANEL UPDATE and IOMCU screens: every image the bench can write, step by step.
+ *
+ * `upd_wizard.h` is the model of the steps, `upd_screen.c` the screen. The transfers
+ * are in `shared/fwupdate` and `shared/devupd`.
+ */
+
+/**
+ * @dir shared/ui/wireless
+ * @brief The WIRELESS screen, its SEARCH, and the devices it binds: IMU, Dial, power node, balance node and angle node.
+ *
+ * `wireless_pane.h` is the screen, `rnode_ctl.h` the Bluetooth LE side of every
+ * node. The servo node is in `shared/ui/node_link` and `shared/ui/servo_node`.
  */
 
 /**

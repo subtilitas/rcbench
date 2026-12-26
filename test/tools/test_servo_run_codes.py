@@ -10,7 +10,7 @@ import pathlib
 import re
 
 REPO = pathlib.Path(__file__).resolve().parent.parent.parent
-HEADER = REPO / "shared/ui/include/servo_run.h"
+HEADER = REPO / "shared/ui/include/servo_run/servo_run.h"
 #: The number a person's end stays under; it names no reason itself.
 FIRST_FAULT = 100
 

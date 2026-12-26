@@ -1,5 +1,5 @@
 /*
- * The display node's LED strip (firmware/node/main/node_strip.c) over a
+ * The display node's LED strip (firmware/node/main/board/node_strip.c) over a
  * recording fake of its hardware (fake_strip_hw.c): every frame that
  * would go out on IO44 is recorded with its current estimate.
  *

@@ -30,7 +30,7 @@ this tool.
   `help/content/de/<id>.md`.
 - A screen page's `<id>` is its router screen name in lower case, without
   `SCREEN_`: `SCREEN_COPROC_UPDATE` becomes `coproc_update`.
-- Every `SCREEN_*` in `shared/ui/include/ui_screen.h`, except
+- Every `SCREEN_*` in `shared/ui/include/frame/ui_screen.h`, except
   `SCREEN_SPLASH` and `SCREEN_COUNT`, needs a page in both languages.
 - An extra page for part of a screen may use an id containing lower-case
   letters, digits, `-` and `_`, such as `servo-programmer`.

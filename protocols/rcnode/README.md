@@ -47,7 +47,7 @@ server on its own Bluetooth stack. The caller moves the bytes.
   into events of 40 bytes, each with its offset and the notification's
   number; every packet of `RCNODE_PKT_MAX` or less is one event, a longer
   one is joined again from one notification's events
-  (`shared/ui/srv_win.h`). The panel's joiner does not know
+  (`shared/ui/include/node_link/srv_win.h`). The panel's joiner does not know
   `RCNODE_T_SRV_PAGE` yet: the panel sends no SRV_SUB.
 - The service and characteristic UUIDs (universally unique identifiers)
   share the base `72636265-6E63-6800-XXXX-000000000000`. The first 7 bytes
@@ -133,7 +133,7 @@ types only.
   DC level travels as `RCNODE_BF_DC_OK` only. The encoder writes the phase
   modulo 3600 and refuses a quality over 100; the decoder refuses a phase
   of 3600 or more and a quality over 100. The balance node
-  (`firmware/node/main/node_bal.c`) sends it.
+  (`firmware/node/main/sensor/node_bal.c`) sends it.
 - **Status.** Flags in byte 6 (battery low under 3.5V, no battery, battery
   read failed, sensor online, pack present, held awake by the console, STREAM
   subscribed, unbind), the rc of the firmware version in byte 7, the cell
@@ -313,7 +313,7 @@ types only.
   FRAMES. The encoder and the decoder refuse a state past 4, a mask bit
   past channel 8 (also a clip bit), a source past BENCH (2) and a result
   past 3. The rules for the channel writes are
-  `firmware/node/main/node_srv_win.h`.
+  `firmware/node/main/servo_ble/node_srv_win.h`.
 
 ### Control
 
@@ -398,13 +398,13 @@ field reads SAFE meanwhile and `RCNODE_SF_ACCEPT_ASK` (0x0080) is set.
 SRV_ARM arms
 nothing by itself: it opens the node's ARM card, and only a 2s hold on the
 node's screen hands it to the policy, which then accepts the link
-(`firmware/node/main/node_srv_ask.h`). The frame's arm field reads 4,
+(`firmware/node/main/servo/node_srv_ask.h`). The frame's arm field reads 4,
 `RCNODE_SRV_ARM_ASK`, while the card waits. SRV_SAFE writes ARM 0 without
 a latch. SRV_POWER switches the rail or one port: an OFF is taken on any
 link, an ON only on an accepted one and under the rules of the node's own
 screen; the central sends it after a 2s hold on its own screen. SRV_PWREP
 starts the rail packet on the link. The node's policy is
-`firmware/node/main/node_srv_policy.h`. A node built before these refuses
+`firmware/node/main/servo/node_srv_policy.h`. A node built before these refuses
 them by their operation (ATT error 0x13), and a central built before them
 never links a servo node; a node built before SRV_PWREP and SRV_POWER
 refuses both the same way, and one built before SRV_WINREP refuses
@@ -439,7 +439,7 @@ link it goes on: `RCNODE_SF_BONDED` (0x0200) is set while the node counts
 that link as bonded, `RCNODE_SF_APP_MODE` (0x0400) while APP MODE is on. A
 central reads from them which ops the node takes from it before it writes
 one. The pairing and APP MODE are the node's
-(`firmware/node/main/node_srv_bond.h`, `docs/Nodes-servo.md`).
+(`firmware/node/main/servo_ble/node_srv_bond.h`, `docs/Nodes-servo.md`).
 
 **Remote CALIBRATE.** AXIS, ARC, OWNLEN and CAL let a central do what the
 node's screen and console do. A value out of range is refused by the

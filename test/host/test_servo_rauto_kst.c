@@ -1,6 +1,6 @@
 /*
  * AUTO on RUDDER through the SERVO screen and the programmer
- * (shared/ui/servo_rudder_auto_panel.c, shared/servo/servo_rudder_auto.c):
+ * (shared/ui/servo_run/servo_rudder_auto_panel.c, shared/servo/servo_rudder_auto.c):
  * a run on a KST servo on the programming port that programs both end
  * points to the target, the pulse write and the backup before the first
  * write, one session a write, a STOP ending it with every output off, and

@@ -159,7 +159,7 @@ OPTION_TASKS = {"console_task"}
 NIMBLE_INIT = "nimble_port_freertos_init"
 NIMBLE_TASK = "nimble_host"
 NIMBLE_STACK = "CONFIG_BT_NIMBLE_HOST_TASK_STACK_SIZE"
-SCREEN_H = ROOT / "shared" / "ui" / "include" / "ui_screen.h"
+SCREEN_H = ROOT / "shared" / "ui" / "include" / "frame" / "ui_screen.h"
 UI_DIR = ROOT / "shared" / "ui"
 ELF_NAME = "rcbench-panel.elf"
 # The ESP32-P4's mask ROM, where a call leaves the ELF
@@ -256,10 +256,11 @@ CU_CALLS = {
 }
 
 # The prog_page_set_t hooks of the programmers' registry
-# (shared/ui/prog_registry.h): the sessions SERVO and MOTOR & ESC open from
-# their PROGRAM lists, on the main task.  Each hook is called from one
-# function of its own, in shared/ui/prog_registry.c, and every page set's
-# function for that hook is named here.  The same checks as PORT_CALLS;
+# (shared/ui/include/supply/prog_registry.h): the sessions SERVO and
+# MOTOR & ESC open from their PROGRAM lists, on the main task.  Each hook is
+# called from one function of its own, in shared/ui/supply/prog_registry.c,
+# and every page set's function for that hook is named here.  The same checks
+# as PORT_CALLS;
 # test/tools/test_stack_check.py holds the table to those callers and to
 # every page set in shared/ui.
 PROG_CALLS = {
@@ -339,7 +340,7 @@ PROG_CALLS = {
 
 # The UI's hooks of one function each, on the main task: gfx's text watch,
 # which the screen guide sets to note_text() while a screen draws under it
-# (shared/gfx/gfx_text.c, shared/ui/ui_help.c), a screen's title_now(),
+# (shared/gfx/gfx_text.c, shared/ui/frame/ui_help.c), a screen's title_now(),
 # its band title in the language showing (ui_router.c, servo_fn.c), and
 # the servo programmers' look at the card slot at WRITE n VALUES' press and
 # hold, which the panel sets to card_mounted_now() (kst_panel_card_check(),

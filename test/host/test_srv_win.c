@@ -1,5 +1,5 @@
 /*
- * The servo node's channel stream on the panel (shared/ui/srv_win.c): the
+ * The servo node's channel stream on the panel (shared/ui/node_link/srv_win.c): the
  * slices of a long notification joined, and the model the SERVO NODE
  * screens read.
  *

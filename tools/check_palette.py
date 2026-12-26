@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Hold the 4 colours of LOGS' comparison apart for colour-blind eyes.
 
-LOGS' comparison of up to 4 files (shared/ui/log_compare_int.h) gives each
+LOGS' comparison of up to 4 files (shared/ui/logs/log_compare_int.h) gives each
 file a colour: UI_C_TEXT, UI_C_VOLT, UI_C_POWER and UI_C_CURR.  This tool
 reads the base palettes of both themes from shared/theme/ui_theme.c and
 measures every pair of the 4 as the eye sees them:

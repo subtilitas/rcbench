@@ -1,5 +1,5 @@
 /*
- * The panel's end of the servo node's page tunnel (shared/ui/srv_tun.c):
+ * The panel's end of the servo node's page tunnel (shared/ui/node_link/srv_tun.c):
  * writes of up to 18 frames, answers by tag, the 1000ms limits, BUSY,
  * DROPPED, CLOSED, a NACK, a STOP and the link's end.
  *

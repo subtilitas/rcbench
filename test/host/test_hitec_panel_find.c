@@ -1,5 +1,5 @@
 /*
- * FIND STOP on the Hitec programmer's overlay (shared/ui/hitec_panel_move.c):
+ * FIND STOP on the Hitec programmer's overlay (shared/ui/prog_servo/hitec_panel_move.c):
  * the row in DIRECTION's place while MOVE SERVO's loop runs, its two keys
  * of 48px and more, a tap that starts the search on one side and a second
  * that ends it, the other side's key taking no tap meanwhile, the note

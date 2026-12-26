@@ -1,6 +1,6 @@
 /**
  * @file test_srv_log.c
- * @brief The servo node's log (shared/ui/srv_log.c): when RSRVnnn.CSV
+ * @brief The servo node's log (shared/ui/node_link/srv_log.c): when RSRVnnn.CSV
  *        runs, its header and rows, its gaps, the logger's word, and LOGS
  *        reading the file back (shared/logfile).
  *

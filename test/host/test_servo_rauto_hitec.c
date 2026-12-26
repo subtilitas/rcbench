@@ -1,5 +1,5 @@
 /*
- * AUTO on RUDDER on a Hitec servo (shared/ui/servo_rudder_auto_panel.c
+ * AUTO on RUDDER on a Hitec servo (shared/ui/servo_run/servo_rudder_auto_panel.c
  * through servo_limit_seam.c and the Hitec run seam hitec_panel_run.h):
  * a D series servo landed within the tolerance, a D series side whose
  * writes do not move it ending the run after 2 writes, a classic servo's
@@ -17,7 +17,7 @@
 
 #include "servo_rudder_auto.h"
 #include "servo_ready_int.h"
-#include "servo_rudder_auto_int.h"
+#include "servo_rudder_auto_panel_int.h"
 #include "servo_str.h"
 
 /** @brief RUDDER's ZERO (servo_spots.h). */

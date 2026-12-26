@@ -10,10 +10,10 @@ out of the hand-written text:
 
 - the modules are the folders that hold the C sources Doxygen reads:
   `shared/<name>`, a folder with sources of its own in one of those
-  (`shared/ui/plane`), `protocols/<name>`, `firmware/<name>`,
-  `firmware/panel/components/<name>` and `testbench/touch-injector/core`.
-  A module with no `@dir` block fails, and so does a block for a folder that
-  is not a module or has no `@brief`;
+  (`shared/ui/plane`, with the headers of `shared/ui/include/plane`),
+  `protocols/<name>`, `firmware/<name>`, `firmware/panel/components/<name>` and
+  `testbench/touch-injector/core`. A module with no `@dir` block fails, and so
+  does a block for a folder that is not a module or has no `@brief`;
 - the lines "Entry points:", "Uses:", "Used by:" and "Documentation:" at the
   end of each block are written while Doxygen reads the file and are not in
   the tree.  They come from the `#include "x.h"` lines of the module's
@@ -136,7 +136,9 @@ def sources(root: pathlib.Path) -> dict[str, list[str]]:
         root: The repository root.
 
     Returns:
-        Each module's folder mapped to its files, relative to root.
+        Each module's folder mapped to its files, relative to root.  A
+        `shared/<name>` whose files all lie in folders of their own is a
+        module without a file.
     """
     settings = doc_check.read_doxyfile(root / "Doxyfile")
     found: dict[str, list[str]] = collections.defaultdict(list)
@@ -145,6 +147,14 @@ def sources(root: pathlib.Path) -> dict[str, list[str]]:
         module = module_of(rel)
         if module is not None:
             found[module].append(rel)
+    for parent in [m for m in found if m.startswith("shared/")
+                   and m.count("/") == 1]:
+        for rel in list(found[parent]):
+            folder = rel.removeprefix(f"{parent}/include/").split("/")
+            part = f"{parent}/{folder[0]}"
+            if len(folder) == 2 and part in found:
+                found[parent].remove(rel)
+                found[part].append(rel)
     return dict(found)
 
 
@@ -295,6 +305,23 @@ def brief_of(body: str) -> str:
     return " ".join(out)
 
 
+def whole(uses: dict[str, set[str]], files: dict[str, list[str]]) -> None:
+    """Give a module without a file the uses of the folders below it.
+
+    Args:
+        uses: The modules each module uses; changed in place.
+        files: The module's files, from sources().
+    """
+    for module in [m for m, names in files.items() if not names]:
+        below = [m for m in uses if m.startswith(f"{module}/")]
+        uses[module] = {name for m in below for name in uses[m]
+                        if name not in below}
+        for name in uses:
+            if name != module and name not in below \
+                    and uses[name].intersection(below):
+                uses[name].add(module)
+
+
 def generated_lines(module: str, uses: dict[str, set[str]],
                     used_by: dict[str, set[str]],
                     starts: list[str], layers: check_layers.Layers,
@@ -442,6 +469,7 @@ def render(root: pathlib.Path
     layers, wrong = check_layers.read_list(
         (root / check_layers.LIST).read_text(encoding="utf-8"))
     problems += wrong
+    whole(uses, files)
     starts = entry_points(root, files)
     used_by: dict[str, set[str]] = collections.defaultdict(set)
     for module, names in uses.items():

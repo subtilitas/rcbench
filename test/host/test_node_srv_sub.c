@@ -1,5 +1,5 @@
 /*
- * The servo node's page subscriptions (firmware/node/main/node_srv_sub.c):
+ * The servo node's page subscriptions (firmware/node/main/servo_ble/node_srv_sub.c):
  * up to 4 slots read at their period and pushed as RCNODE_T_SRV_PAGE.
  *
  * The failures this is about: a slot read on a link nobody accepted on the

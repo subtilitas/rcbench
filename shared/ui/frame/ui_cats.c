@@ -1,7 +1,7 @@
 /**
  * @file
  * @brief The pick of a cat among the poses that fit a screen's spots, its
- *        drawing, and the random source.  See include/ui_cats.h.
+ *        drawing, and the random source.  See include/frame/ui_cats.h.
  *
  * SPDX-License-Identifier: MIT
  */

@@ -45,8 +45,8 @@ from dataclasses import dataclass
 from typing import Callable
 
 REPO = pathlib.Path(__file__).resolve().parent.parent
-OUT_C = "shared/ui/ui_cats_art.c"
-OUT_H = "shared/ui/include/ui_cats_art.h"
+OUT_C = "shared/ui/frame/ui_cats_art.c"
+OUT_H = "shared/ui/include/frame/ui_cats_art.h"
 
 # The scale each cat is drawn at before it is scaled down.
 S = 4

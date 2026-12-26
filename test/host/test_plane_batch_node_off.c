@@ -17,7 +17,7 @@
 #include "branch_rig.h"
 #include "plane_batch_core_rig.h"
 
-#include "../../shared/ui/servo_run_int.h"
+#include "../../shared/ui/servo_run/servo_run_int.h"
 
 /** @brief The tests of this suite, each a share of the moments. */
 #define PARTS 4u

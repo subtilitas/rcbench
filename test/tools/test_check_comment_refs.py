@@ -125,16 +125,16 @@ def test_calls_are_judged_in_c_and_not_in_python(tmp_path):
 
 def test_a_test_that_is_gone_is_dead(tmp_path):
     """The review's `(test_node_ui)`: no file and no identifier."""
-    files = {"firmware/node/main/node_ui.h":
+    files = {"firmware/node/main/screen/node_ui.h":
              "/* Under the host suite (test_node_ui). */\n",
              "test/host/test_nui.c": "int main(void) { return 0; }\n"}
     assert dead(tmp_path, files) == [
-        ("firmware/node/main/node_ui.h", "test_node_ui", "test")]
+        ("firmware/node/main/screen/node_ui.h", "test_node_ui", "test")]
 
 
 def test_a_test_resolves_by_its_file_or_its_name(tmp_path):
     """A test is a file stem, a function of a file or a CMake target."""
-    files = {"firmware/node/main/node_ui.h":
+    files = {"firmware/node/main/screen/node_ui.h":
              "/* (test_nui, test_inner, test_target). */\n",
              "test/host/test_nui.c": "static void test_inner(void) {}\n",
              "test/host/CMakeLists.txt": "add_executable(test_target a.c)\n"}

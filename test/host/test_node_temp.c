@@ -1,5 +1,5 @@
 /*
- * The display node's 8 TMP1075s (firmware/node/main/node_temp.c), over
+ * The display node's 8 TMP1075s (firmware/node/main/sensor/node_temp.c), over
  * the modelled bus of fake_ina.h.
  *
  * The failures this is about: a tile fed by the wrong address, a part

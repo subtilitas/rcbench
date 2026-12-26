@@ -1,6 +1,6 @@
 /*
  * The pulses RAW DATA lists for the outputs a receiver feeds (rxp_rows(),
- * shared/ui/rx_pass_map.c), against the IOmcu that drives them: one line of
+ * shared/ui/receiver/rx_pass_map.c), against the IOmcu that drives them: one line of
  * bytes goes to the IOmcu's receiver page (rx_port.c), its pass-through
  * (rx_pass.c) and its output bank (outputs.c), and through the link's pages
  * to the panel's two modules (rx_link.c, rx_pass_link.c) and the list.  The

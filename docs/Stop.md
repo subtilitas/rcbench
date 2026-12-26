@@ -6,7 +6,7 @@ The panel's STOP behaves as an emergency stop button. One touch stops the
 bench and latches the stop; holding STOP for 2s starts the reset procedure.
 [Safety](Safety.md) describes the other stop mechanisms, the heartbeat line
 and the IOmcu's own latch. The code is `shared/safety/stop_latch.c`,
-`arming_held()` in `shared/safety/arming.c` and `shared/ui/stop_hold.c`,
+`arming_held()` in `shared/safety/arming.c` and `shared/ui/frame/stop_hold.c`,
 host-tested in `test_stop_latch` and `test_stop_hold`.
 
 - **Touch.** Pressing STOP on any screen puts the bench in SAFE, switches

@@ -1,5 +1,5 @@
 /*
- * The values the nodes' screens show (firmware/node/main/node_vals.c), on the
+ * The values the nodes' screens show (firmware/node/main/screen/node_vals.c), on the
  * critical sections of nc_stub/, which this suite counts.
  *
  * Under test: what `pwr` hands over reaches the frame, the graph's copy, the

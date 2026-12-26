@@ -1,7 +1,7 @@
 /**
  * @file
  * @brief The servo node's boot splash and the pages that follow it
- *        (firmware/node/main/node_srv_spl.c, node_ui.c): the 10s timer,
+ *        (firmware/node/main/servo_screen/node_srv_spl.c, node_ui.c): the 10s timer,
  *        what ends it, the MENU button, an open page staying open while a
  *        central connects, and the splash's drawing.
  *

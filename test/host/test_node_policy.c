@@ -1,5 +1,5 @@
 /*
- * The node's battery and sleep decisions (firmware/node/main/node_policy.c).
+ * The node's battery and sleep decisions (firmware/node/main/common/node_policy.c).
  *
  * The failures this is about: a node that sleeps while the panel holds a
  * link or a pack is on the XT60, one that never sleeps, a single low reading

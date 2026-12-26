@@ -1,5 +1,5 @@
 /*
- * The servo node's run grant (firmware/node/main/node_srv_grant.c) with
+ * The servo node's run grant (firmware/node/main/servo/node_srv_grant.c) with
  * its card (node_srv_ask.c) and policy (node_srv_policy.c): one 2s hold on
  * the RUN card arms a LIMIT RUN or RUDDER AUTO on a node port for its
  * whole run.

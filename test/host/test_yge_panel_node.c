@@ -1,6 +1,6 @@
 /*
  * MOTOR & ESC > PROGRAM's YGE page on a servo node port (the hooks of
- * shared/ui/esc_wire_node.c in yge_panel.c and yge_panel_edit.c): the
+ * shared/ui/prog_esc/esc_wire_node.c in yge_panel.c and yge_panel_edit.c): the
  * PORT row's node entries after the local ports, the pick, the OPEN's
  * node port the model takes, and a CONNECT that sends nothing while a
  * reason holds.

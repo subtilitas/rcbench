@@ -1,5 +1,5 @@
 /*
- * The node SETUP's I2C SCAN (firmware/node/main/node_scan.c), over fake
+ * The node SETUP's I2C SCAN (firmware/node/main/common/node_scan.c), over fake
  * parts.
  *
  * The failures this is about: an address of 0x08 to 0x77 skipped (the

@@ -1,6 +1,6 @@
 /*
  * The servo node's screen while a paired panel holds it: the RUN page, and
- * the panel's name in the band (firmware/node/main/node_srv_draw.c).
+ * the panel's name in the band (firmware/node/main/servo_screen/node_srv_draw.c).
  *
  * The failures this is about: a port that runs from a panel without the
  * node's screen saying so; a page over the RUN page's STOP; a string past

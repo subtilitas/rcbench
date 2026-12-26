@@ -23,7 +23,7 @@
 #include "out_bind.h"
 #include "prog5v_box.h"
 #include "servo_ready_int.h"
-#include "servo_rudder_auto_int.h"
+#include "servo_rudder_auto_panel_int.h"
 #include "ui_board.h"
 #include "ui_footer.h"
 

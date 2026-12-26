@@ -154,7 +154,7 @@ current step's control, such as `HOLD 2s TO UPDATE THE IOMCU`, has its
 center at panel (750, 384) and SKIP THIS STEP at panel (750, 452). Their
 body coordinates, panel y minus 60px, are (750, 324) and (750, 392), the
 centers of the rectangles at `UPD_WIZ_ACT_Y` and `UPD_WIZ_SKIP_Y` in
-`shared/ui/upd_wiz_view.h` (500x64px and 500x56px). A tap at y 324 lands at
+`shared/ui/update/upd_wiz_view.h` (500x64px and 500x56px). A tap at y 324 lands at
 body y 264, on the card's text above the control, and misses both.
 
 The panel takes injected points as pixels of its 1024 x 600 UI (user

@@ -17,7 +17,7 @@
 #include "prog_choice.h"
 #include "sense_map_link.h"
 #include "servo_node_target.h"
-#include "../../shared/ui/servo_ready_int.h"
+#include "../../shared/ui/servo_run/servo_ready_int.h"
 #include "rbmod_told.h"
 
 /** @brief J2-4, which shares PWM slice 0 with J1-1. */

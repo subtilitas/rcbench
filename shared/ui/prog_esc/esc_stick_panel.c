@@ -27,7 +27,7 @@
  *
  * The pages draw on the session's layout, the body under MOTOR & ESC's
  * output strip, and take their controls through the session's tap walk
- * (esc_stick_int.h, esc_stick_pages.c).  The interface is
+ * (esc_stick_pages_int.h, esc_stick_pages.c).  The interface is
  * esc_stick_panel.h.
  *
  * This file is the state, a run and the application's side.  The profile

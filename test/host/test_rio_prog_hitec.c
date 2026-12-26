@@ -1,5 +1,5 @@
 /*
- * The HITEC programmer on a servo node port (shared/ui/rio_prog.c) end to
+ * The HITEC programmer on a servo node port (shared/ui/node_link/rio_prog.c) end to
  * end: the node half over the remote IOmcu context and its tunnel model
  * (rio_prog_rig.h), the node IOmcu's HITEC page
  * (shared/outputs/hitec_port.c) and the servo model of hitec_sim.h.  An

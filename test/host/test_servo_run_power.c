@@ -1,6 +1,6 @@
 /**
  * @file test_servo_run_power.c
- * @brief The servo's power after LIMIT RUN (shared/ui/servo_run_power.c): the
+ * @brief The servo's power after LIMIT RUN (shared/ui/servo_run/servo_run_power.c): the
  *        OFF a run asks however it ends, what the page says of it by the
  *        readings, and the next start, whose own hold switches it on again.
  *        The bench is kst_limrun_rig.h with a PD mini or a supply from
@@ -12,7 +12,7 @@
  */
 #include "kst_limrun_rig.h"
 
-#include "../../shared/ui/servo_run_int.h"
+#include "../../shared/ui/servo_run/servo_run_int.h"
 
 uint32_t lim_signature(void);       /* servo_screen_int.h */
 

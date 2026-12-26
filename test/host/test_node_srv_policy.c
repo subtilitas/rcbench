@@ -1,7 +1,7 @@
 /**
  * @file
  * @brief The servo node's safety decisions
- *        (firmware/node/main/node_srv_policy.c).
+ *        (firmware/node/main/servo/node_srv_policy.c).
  *
  * The failures this is about: a heartbeat that edges without a panel, one
  * that keeps edging past the keep-alive timeout, a STOP or a BLE disconnect

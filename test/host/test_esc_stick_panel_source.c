@@ -21,7 +21,7 @@
 #include "esc_stick_panel_rig.h"
 
 /* Where the screen draws the lines these cases read, in body coordinates,
- * mirrored from esc_stick_int.h. */
+ * mirrored from esc_stick_pages_int.h. */
 #define LINE_P     20                    /**< a line's pitch                 */
 #define SIDE_IN    688                   /**< the side column's text's left  */
 #define SIDE_R     (W - UI_MARGIN)       /**< the side column's right edge   */

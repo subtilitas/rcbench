@@ -1,6 +1,6 @@
 /*
  * ANGLE SOURCE NODE on the SERVO screens: the angle node's reading takes
- * the IMU's place in the runs (shared/ui/servo_screen_int.h enc_src()),
+ * the IMU's place in the runs (shared/ui/servo/servo_screen_int.h enc_src()),
  * with the node's own AXIS, SIGN, zero, filter settle and settle rule.
  * The bench is servo_rauto_kst_rig.h; the surface's angle comes in as the
  * IMU's path hands it, which is the path the panel takes for the node too

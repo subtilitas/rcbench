@@ -1,7 +1,7 @@
 /**
  * @file
  * @brief The servo node's screen without hardware: the bindings
- *        (firmware/node/main/node_srv_bind.c), the model, traces, layout
+ *        (firmware/node/main/servo/node_srv_bind.c), the model, traces, layout
  *        and texts (node_srv_view.c) and the drawing (node_srv_draw.c).
  *
  * The failures this is about: a tile or the graph off the mock-up's

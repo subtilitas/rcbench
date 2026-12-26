@@ -1,7 +1,7 @@
 /**
  * @file
  * @brief Where a finger lands on ESC STICK, in the session's body
- *        coordinates (under the band), mirrored from esc_stick_int.h,
+ *        coordinates (under the band), mirrored from esc_stick_pages_int.h,
  *        esc_stick_panel_int.h, esc_stick_pages.c and esc_stick_panel.c.
  *
  * If the layout moves these move with it.  Taken by stick_rig.h,

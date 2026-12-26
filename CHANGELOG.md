@@ -6,6 +6,10 @@ history is in git.
 
 ## Unreleased
 
+- Developers: the files of `shared/ui` lie in 19 folders, one for each screen or part, and its public headers in the
+  folders of the same names below `shared/ui/include`; the files of `firmware/node/main` lie in 7 folders. An `#include`
+  stays as it is. [A branch from before the folders](CONTRIBUTING.md#a-branch-from-before-the-folders) says what such a
+  branch does after it merges.
 - An ARM, a position, CENTER, a sweep and CONNECT of KST, HITEC, ESC WIRE and YGE go to the port they were pressed
   for. When SERVO's target or the page's port is another one by the time the command is carried out, nothing is
   driven or powered and the panel names the port as the reason; a settings backup read late sent them to the new port
@@ -344,6 +348,9 @@ history is in git.
   that ([The charger](docs/Nodes-ws169.md#the-charger)). The node's SETUP > BATTERY page and its BATTERY EMPTY popup
   name no charger limit: the page shows the cell in mV with the line CHARGE OVER USB-C under it, and the popup ends on
   the same line.
+  that ([The charger](docs/Nodes-ws169.md#the-charger)).
+- Angle node, German: the hinge hint reads `SCHARNIER WAAGERECHT LEGEN`, an instruction as in English; the old text
+  read as a statement.
 
 ## 0.24.1-rc7 - 2026-12-25
 

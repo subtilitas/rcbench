@@ -9,7 +9,7 @@
 #   store.cmake  NVS (non-volatile storage) and the USB console's base
 #   ble.cmake    the NimBLE peripheral base
 #   role.cmake   no source: the role's NVS record is read by
-#                firmware/node/main/node_role.c through store/nc_nvs.h
+#                firmware/node/main/common/node_role.c through store/nc_nvs.h
 # The pure C half the host suite tests is shared/ncore.
 set(NC_SRCS)
 set(NC_INCS include)

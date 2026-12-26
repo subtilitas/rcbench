@@ -36,7 +36,7 @@ Blinken im Mittel 0,16% des vollen Stroms eines Kanals. Der volle Strom
 eines Kanals auf diesem Board ist nicht gemessen, also auch der Strom der
 LED in mA nicht.
 
-Der Task `led` (`firmware/node/main/node_led.c`) rechnet die Regeln
+Der Task `led` (`firmware/node/main/board/node_led.c`) rechnet die Regeln
 (`shared/ncore/ncore_led.c`, in der Host-Suite getestet) alle 25ms mit
 Priorität 1 und sendet einen Frame nur, wenn sich die Farbe ändert. Ein
 Frame hat 24 Bit, 30µs auf der Leitung, gesendet vom RMT (Remote Control

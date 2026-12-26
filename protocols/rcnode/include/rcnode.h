@@ -1432,7 +1432,7 @@ rcnode_err_t rcnode_dec_ctl(const uint8_t *b, size_t n, rcnode_ctl_t *out);
 bool rcnode_ctl_for_role(uint8_t role, uint8_t op);
 
 /** @brief Who may send a servo node's CONTROL op, by the link's bond
- *         (firmware/node/main/node_srv_bond.h).  Both ends judge by it:
+ *         (firmware/node/main/servo_ble/node_srv_bond.h).  Both ends judge by it:
  *         the node what it takes, the panel what it sends unbonded. */
 typedef enum {
     RCNODE_BOND_ALWAYS = 0, /**< every central: reads, keep-alives, STOP and the writes that only switch off */

@@ -18,7 +18,7 @@ rcbench/
     gfx/                  rasteriser, eight fonts and antialiased ring tables
     touch/                coordinate and event mapping; the register decoders of the nodes' touch controllers (FT5x06, CST816)
     theme/                the look all displays share: dark and light palette, brightness and contrast · the panel's geometry and common sizes
-    ui/                   widgets · icons · router · screens; PLANE's in ui/plane/
+    ui/                   the panel's screens and controls, one folder each: frame · controls · servo · servo_run · prog_servo · prog_esc · motor · supply · receiver · outputs · logs · files · setup · update · wireless · node_link · servo_node · label · plane
     settings/             typed schema and values
     logfile/              number and CSV parsing
     files/                file manager and editor core: text buffer · highlighting · names and paths · card table · panes · rules · jobs
@@ -82,7 +82,7 @@ rcbench/
     iomcu/                pico-sdk project (RP2350)
     dial/                 ESP-IDF project (ESP32-S3): the M5Stack Dial, and the Guition JC3636K518C with sdkconfig.k518 ([The M5Stack Dial](Dial.md))
     c6/                   configuration and lock file of the C6 radio's image, built from esp_hosted ([The ESP32-C6 radio](C6.md))
-    node/                 ESP-IDF project (ESP32-C6 and ESP32-S3): the sensor nodes, 5 images ([The sensor nodes](Nodes.md))
+    node/                 ESP-IDF project (ESP32-C6 and ESP32-S3): the sensor nodes and the servo node, 6 images ([The sensor nodes](Nodes.md)); main/ has one folder each: common · board · sensor · screen · servo · servo_ble · servo_screen
     devota/               ESP-IDF component: the update's device side on the Dial and the nodes
     nodecore/             ESP-IDF component: the node core the sensor nodes and the Dial share ([The node core](Nodes-core.md)); include/nc_board_*.h holds each board's pins and facts; one list file per subsystem: lcd, touch, power, store, ble, role (no source)
     rpbb/                 pico-sdk project (RP2354B): the rpbb converter firmware, two converters answering as two TPS55285; core/ is its control core and the integration (register map, core 0 supervision, core 1 tick), host-tested; src/ the hardware layer (PWM, ADC, ADS131M08, limit DAC, core 1 tick, watchdog); include/rpbb_pins.h its GPIO map
@@ -169,9 +169,12 @@ tree. Without a host test it is an entry in `NO_HOST_TEST` of
 
 ### A file in a subfolder
 
-`shared/ui`, `shared/bench`, `shared/outputs`, `firmware/node/main`,
-`firmware/iomcu/src` and `firmware/panel/main` can hold their files in
-subfolders, named after what a person looks for (`shared/ui/plane`). A C file and its private
+`shared/ui` holds its files in subfolders, one for each screen or part
+([the folders of shared/ui](https://github.com/subtilitas/rcbench/blob/main/CONTRIBUTING.md#the-folders-of-sharedui)),
+and `firmware/node/main` one for each part of the nodes
+([the folders of firmware/node/main](https://github.com/subtilitas/rcbench/blob/main/CONTRIBUTING.md#the-folders-of-firmwarenodemain)).
+`shared/bench`, `shared/outputs`, `firmware/iomcu/src` and
+`firmware/panel/main` can have subfolders too. A C file and its private
 header (`*_int.h`) stand side by side in the subfolder. A public header of
 `shared/` stands in the module's `include/`, or in a subfolder of it with the same name.
 The subfolder belongs to the module: its component, library, level and
@@ -187,7 +190,8 @@ names the header without its folder: `#include "plane_int.h"`.
 When the files of a folder lie in subfolders, the folder is in `MOVED` of
 `tools/module_sources.py` with the files that stay in it.
 `tools/module_sources.py --check` then fails on any other C file or header in
-the folder itself. `MOVED` is empty.
+the folder itself. `MOVED` names `shared/ui`,
+`shared/ui/include` and `firmware/node/main`.
 `tools/move_files.py` moves files and the paths that name them
 ([Moving files](https://github.com/subtilitas/rcbench/blob/main/CONTRIBUTING.md#moving-files)).
 
@@ -855,7 +859,7 @@ update and recovery, failures and the Bluetooth LE service.
 | `mutation.yml` | Sunday 03:17 UTC, manual | the mutants of the lines of `shared/safety` and `shared/outputs` (more than 10,000 mutants) in 6 parallel shards, no mutant limit; `shared/safety` leads the list, `arming.c`, `heartbeat.c`, `stop_latch.c`, `touch_loss.c` and `prog5v_lost.c` at its head, and shard i takes every 6th mutant from place i; no mutant is started after 18000s in a shard, about 428 mutants at 42s each, so every mutant of `shared/safety` runs every week and a part of those of `shared/outputs`; a shard that leaves mutants unrun says so in a warning annotation and in its summary, with the count for each file; does not fail on a survivor or on mutants left; the result is the artifacts `mutation-full-0` to `mutation-full-5` and the job summaries |
 | `iomcu.yml` | called by `ci.yml` and `release.yml` | the IOmcu's images on pico-sdk 2.3.0 in three parallel jobs (`module`, `carriers`, `rsn9`) with their stack and SRAM checks; a release leaves out the trace, console and `rsn` builds |
 | `panel.yml` | called by `ci.yml` and `release.yml` | the panel's image, one job a variant: `release` (`-D RCBENCH_PERF_LOG=OFF`), `default`, `noinject` and `console`; a release builds `release` alone, with the steps and checks CI runs; artifacts `panel-release` and `panel` (the default build) |
-| `node.yml`, `dial.yml` | called by `ci.yml` and `release.yml` | the five node images, one job each, and the Dial's images; artifacts `node`, `dial` and `dial-k518` |
+| `node.yml`, `dial.yml` | called by `ci.yml` and `release.yml` | the six node images, one job each, and the Dial's images; artifacts `node`, `dial` and `dial-k518` |
 | `c6.yml` | called by `ci.yml` and `release.yml` | the C6 radio's image and its checks (`tools/c6_image.py`); artifact `c6` |
 | `release.yml` | tag `v*`, manual for a tag | waits for the CI run on the tagged commit and, when it passed, builds the images with `iomcu.yml`, `panel.yml`, `c6.yml`, `node.yml` and `dial.yml`, the panel's carrying the IOmcu images, packages them with checksums and creates a release, a pre-release for a release candidate or an odd minor number ([Releases](#releases)), then starts `pages.yml` on `main` so the web flasher offers the release; beside that, without holding the release back, runs the configurator data check (`configurator/core/tools/check-annotate.sh --warn-only`) and shows each warning, such as a release tag newer than the configurator data, as an annotation and in the run summary |
 | `pages.yml` | the label `ci` added to a pull request, whatever it changes; a push to `main` touching `configurator/`, `flasher/`, `viewer/`, `inlay/`, `help/`, `docs/img/`, the help generator, `tools/flash_manifest.py`, the `Doxyfile` or `tools/install_doxygen.sh` (a push to a pull request starts no run); a push to `main` touching the C sources as well; a manual run on `main`, which `release.yml` starts after a release | type check, tests, data check, size budget and browser tests of the configurator; type check, tests, licence file check, size budget and browser tests of the web flasher; the table check, type check, tests, size budget and browser tests of the log viewer; the catalogue check, type check, tests, size budget, single-file build and browser tests of the inlay creator, and in a job of its own the STEP files it writes read by Open CASCADE (`tools/inlay_step_check.py`); the firmware images of the 6 newest releases and the newest stable one for the flasher (`tools/flash_manifest.py`); the web help build of `tools/help_site.py`; the page of the models from users (`tools/contributions_site.py`); the C API reference built by Doxygen 1.18.0; on a push to `main` or a manual run on `main` it publishes the built page to GitHub Pages, with the web help under `help/`, the API reference under `api/`, the flasher under `flash/`, the log viewer under `logs/`, the inlay creator under `inlay/` and the models from users under `contributions/`. A run that changes only the C sources, the `Doxyfile` or `tools/install_doxygen.sh` builds the configurator page without its checks and runs no browser test. A pull request that touches none of these paths runs no job but `Web apps`. That check reports on every run: it passes when each needed job succeeded or none is needed, and fails when a needed job failed, was cancelled or was skipped |

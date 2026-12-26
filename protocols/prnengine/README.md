@@ -20,9 +20,9 @@ The module has no pin driver and no PIO (programmable input/output)
 program. The caller owns the GATT (Generic Attribute Profile) client,
 writes what `prn_job_tx()` hands out and feeds the notifications to
 `prn_job_rx()`. On the panel that caller is `print_ctl`
-(`shared/ui/print_ctl.c`): it reads the built-in T50M Pro file at start
+(`shared/ui/label/print_ctl.c`): it reads the built-in T50M Pro file at start
 with `prn_parse()`, builds its Bluetooth LE profile and scan match
-(`shared/ui/prn_ble.c`) and its label geometry (`shared/ui/print_spec.c`)
+(`shared/ui/label/prn_ble.c`) and its label geometry (`shared/ui/label/print_spec.c`)
 and runs `prn_job`. `protocols/supvan`'s
 `sv_job` stays in the tree as the test oracle of `test_prn_job_vs_sv`;
 the panel links `protocols/supvan` for `lzlit` only.
@@ -62,7 +62,7 @@ if (prn_job_ended(&job)) { /* job.err: prn_err_t */ }
   the stream.
 - `prn_match()` scores an advertisement against a spec: oui 4, name or
   iname 2, svc 1, 0 for no match.
-- The engine includes no Bluetooth code. `shared/ui/prn_ble.c` turns a
+- The engine includes no Bluetooth code. `shared/ui/label/prn_ble.c` turns a
   spec into a `protocols/bleuart` profile (`prn_profile_of()`: `rx` the
   STREAM, `cmd` the CMD, `other` a NONE entry, a 16-bit service in the
   Bluetooth base) and runs `prn_match()` over a list of specs as a scan's

@@ -5,7 +5,7 @@
 # kind and default role, choice RCNODE_ROLE) are chosen at build time by
 # the sdkconfig files named in SDKCONFIG_DEFAULTS.  An image offers one or
 # more roles and starts in the stored one, else in its default
-# (main/node_roles.c, main/node_role.c, shared/ncore/ncore_role.c):
+# (main/common/node_roles.c, main/common/node_role.c, shared/ncore/ncore_role.c):
 #   board             image (update kind)            default  roles offered
 #   ESP32-C6-Zero     pwr (2)                        power    power, balance
 #   ESP32-C6-Zero     bal (3)                        balance  power, balance

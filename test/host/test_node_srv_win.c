@@ -1,6 +1,6 @@
 /*
  * The servo node's channel stream and the central's channel operations
- * (firmware/node/main/node_srv_win.c): RCNODE_T_SRV_WIN and
+ * (firmware/node/main/servo_ble/node_srv_win.c): RCNODE_T_SRV_WIN and
  * RCNODE_T_SRV_PASS from the node's view, and the rules that take or
  * refuse SETMV, SOURCE, PEAKS and CMD.
  *

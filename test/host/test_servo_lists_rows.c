@@ -40,7 +40,7 @@
 #include "servo_limrun.h"
 #include "servo_ready_int.h"
 #include "servo_rudder_auto.h"
-#include "servo_rudder_auto_int.h"
+#include "servo_rudder_auto_panel_int.h"
 
 /* servo_screen_int.h's current-limit helpers, which this suite does not
  * take in whole. */

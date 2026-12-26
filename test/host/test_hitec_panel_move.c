@@ -1,5 +1,5 @@
 /*
- * MOVE SERVO on the Hitec programmer's overlay (shared/ui/hitec_panel_move.c):
+ * MOVE SERVO on the Hitec programmer's overlay (shared/ui/prog_servo/hitec_panel_move.c):
  * the row on the D series TRAVEL tab, its page with the risks and the hold,
  * the band's hint of a short release, the refusal said where the gate
  * refuses, the -/+ keys of the positions with their repeat, the keypad

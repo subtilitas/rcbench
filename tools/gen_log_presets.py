@@ -33,7 +33,7 @@ Tables read, each with its source and use:
   files, UI_C_TEXT, UI_C_VOLT, UI_C_POWER and UI_C_CURR, in both themes;
 
 and the ceilings of log_csv.h, log_numbers.h and log_name.h, and the gap
-rule of shared/ui/log_graph_int.h.  Strings are written as byte strings:
+rule of shared/ui/logs/log_graph_int.h.  Strings are written as byte strings:
 each byte of the C literal is one UTF-16 code unit below 0x100, as the
 viewer's reader handles a file.
 

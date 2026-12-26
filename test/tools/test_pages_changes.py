@@ -37,7 +37,7 @@ firmware/iomcu/src/main.c firmware/panel/CMakeLists.txt
 firmware/panel/main/knob_task.c protocols/dshot/README.md
 protocols/dshot/include/dshot.h protocols/kst/README.md
 shared/servo/include/servo_limit.h shared/servo/include/servo_sync.h
-shared/ui/include/ui_plot.h testbench/README.md
+shared/ui/include/controls/ui_plot.h testbench/README.md
 """.split()
 PR_239 = """
 CHANGELOG.md STATUS.md docs/Link-de.md docs/Link.md docs/Screens-de.md
@@ -75,7 +75,7 @@ test/host/test_supply_page.c tools/coverage.py
     ("docs/img/de/x.png", True),
     ("help/content/en/home.md", True),
     (".github/workflows/pages.yml", True),
-    ("shared/ui/include/ui_screen.h", True),
+    ("shared/ui/include/frame/ui_screen.h", True),
     ("shared/link/include/rcbench_version.h", True),
     ("tools/render_ui.py", True),
     ("viewer/src/main.ts", True),

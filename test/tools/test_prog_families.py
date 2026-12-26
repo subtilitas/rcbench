@@ -1,9 +1,9 @@
 """The panel's programmer list: a family without a hook does not build.
 
-shared/ui/include/prog_hold.h names the panel's programmer families once,
-PROG_FAMILIES(), and the panel runs its questions, its passes and its set-up
-over that list.  This suite adds a fifth family to a copy of the header and
-compiles every use of the list, as it stands in the sources, against
+shared/ui/include/supply/prog_hold.h names the panel's programmer families
+once, PROG_FAMILIES(), and the panel runs its questions, its passes and its
+set-up over that list.  This suite adds a fifth family to a copy of the header
+and compiles every use of the list, as it stands in the sources, against
 declarations of the hooks: with all of them it compiles, and with any one
 left out the compiler names it.  It also holds the functions that still name
 three families or more to the ones listed here, each with its reason, on the
@@ -20,7 +20,7 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
-HEADER = ROOT / "shared" / "ui" / "include" / "prog_hold.h"
+HEADER = ROOT / "shared" / "ui" / "include" / "supply" / "prog_hold.h"
 WIRE_SET = ROOT / "shared" / "outputs" / "include" / "wire_set.h"
 MAIN = ROOT / "firmware" / "panel" / "main"
 UI = ROOT / "shared" / "ui"

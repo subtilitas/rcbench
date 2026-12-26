@@ -19,7 +19,7 @@
 
 #include <string.h>
 
-#include "../../shared/ui/servo_ready_int.h"
+#include "../../shared/ui/servo_run/servo_ready_int.h"
 #include "greatest.h"
 #include "prog5v_box.h"
 #include "servo_screen.h"

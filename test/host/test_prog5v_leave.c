@@ -10,7 +10,7 @@
  */
 #include "prog5v_page_rig.h"
 
-#include "../../shared/ui/servo_run_int.h"
+#include "../../shared/ui/servo_run/servo_run_int.h"
 
 /* The hold in the footer's middle slot: ARM + START. */
 static void hold_start(void)

@@ -49,7 +49,7 @@
 
 /* Last: its layout macros have short names (W, H, PAD).  The GRAPH view
  * poses a run's result in the screen's state. */
-#include "../../shared/ui/servo_screen_core_int.h"
+#include "../../shared/ui/servo/servo_screen_core_int.h"
 
 /**
  * @brief A tap of contact 1 at (@p x, @p y) of the body, through the

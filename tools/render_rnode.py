@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Render the touch nodes' screens on the host and save them as PNG images.
 
-The screens are the bench-style pages of firmware/node/main/node_bui*.c
+The screens are the bench-style pages of firmware/node/main/screen/node_bui*.c
 from the fixed states in test/host/bui_scenes.h (test/host/render_bnode.c),
 drawn by nui_draw(): on the Waveshare ESP32-S3-Touch-LCD-1.85 at 360 x 360
 and on the Waveshare ESP32-S3-Touch-LCD-1.69 at 280 x 240.  A PNG (Portable
@@ -45,17 +45,17 @@ FP_FLAGS = ["-ffp-contract=off"]
 
 SOURCES = [
     "test/host/render_bnode.c",
-    "firmware/node/main/node_bui.c",
-    "firmware/node/main/node_bui_set.c",
-    "firmware/node/main/node_bui_page.c",
-    "firmware/node/main/node_bui_ang.c",
-    "firmware/node/main/node_bui_keys.c",
-    "firmware/node/main/node_rface.c",
-    "firmware/node/main/node_aface.c",
-    "firmware/node/main/node_setup.c",
-    "firmware/node/main/node_text.c",
-    "firmware/node/main/node_scan.c",
-    "firmware/node/main/node_vmodel.c",
+    "firmware/node/main/screen/node_bui.c",
+    "firmware/node/main/screen/node_bui_set.c",
+    "firmware/node/main/screen/node_bui_page.c",
+    "firmware/node/main/screen/node_bui_ang.c",
+    "firmware/node/main/screen/node_bui_keys.c",
+    "firmware/node/main/screen/node_rface.c",
+    "firmware/node/main/screen/node_aface.c",
+    "firmware/node/main/screen/node_setup.c",
+    "firmware/node/main/screen/node_text.c",
+    "firmware/node/main/common/node_scan.c",
+    "firmware/node/main/screen/node_vmodel.c",
     "shared/dial/nui_frame.c",
     "shared/dial/nui_draw.c",
     "shared/dial/nui_build.c",

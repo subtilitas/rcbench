@@ -57,7 +57,7 @@ FULL_PATHS = (
     "docs/img/",
     "tools/help_site.py",
     "tools/render_ui.py",
-    "shared/ui/include/ui_screen.h",
+    "shared/ui/include/frame/ui_screen.h",
     "flasher/",
     "tools/flash_manifest.py",
     "test/tools/test_flash_manifest.py",

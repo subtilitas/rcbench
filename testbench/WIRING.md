@@ -402,7 +402,7 @@ termination and the 1Mbit/s rate.
 together over their whole run, each board's branch off the bus stays under
 30cm, and the bus as a whole stays under 5m. Those are the three the panel
 itself prints when its self-test comes back corrupt or lossy
-(`shared/ui/busfault_screen.c`), and a bench built from loose jumper leads
+(`shared/ui/frame/busfault_screen.c`), and a bench built from loose jumper leads
 meets none of them by default: 60Ω across the pair says both terminators are
 fitted and says nothing about reflections or about a servo lead run beside the
 pair. A bus that is marginal this way passes every check in this section and
@@ -618,8 +618,8 @@ Firmware is being told the panel is alive, and so is the interlock, until the
 capture is running and the branch comes out.
 
 **Assign the output before arming.** Pin assignment is under SETUP → OUTPUTS, and both bench
-screens switch to SAFE as they are left (`shared/ui/motor_screen.c`,
-`shared/ui/servo_screen.c`), so switching to ARMED and then walking to OUTPUTS to bind
+screens switch to SAFE as they are left (`shared/ui/motor/motor_screen.c`,
+`shared/ui/servo/servo_screen.c`), so switching to ARMED and then walking to OUTPUTS to bind
 undoes it on the way. In order:
 
 1. **SETUP → OUTPUTS**: assign the output watched by the capture, GPIO 0 on

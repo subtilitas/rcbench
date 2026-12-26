@@ -8,7 +8,7 @@
  * LE Secure Connections with Numeric Comparison: the panel and the node
  * show the same 6-digit number, and the operator confirms on both.  The
  * node takes a pairing only while its own window is open
- * (firmware/node/main/node_srv_bond.h).
+ * (firmware/node/main/servo_ble/node_srv_bond.h).
  *
  * | State | Event | Next, action |
  * | --- | --- | --- |

@@ -16,7 +16,7 @@ import pytest
 import render_ui
 
 REPO = pathlib.Path(__file__).resolve().parent.parent.parent
-SRC = REPO / "shared" / "ui" / "overview_screen.c"
+SRC = REPO / "shared" / "ui" / "frame" / "overview_screen.c"
 # The renderer's include path, which builds this file with every screen.
 INCLUDES = render_ui.INCLUDES
 

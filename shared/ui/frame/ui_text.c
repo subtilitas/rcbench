@@ -1,6 +1,6 @@
 /**
  * @file
- * @brief The string tables and the lookup.  See include/ui_text.h.
+ * @brief The string tables and the lookup.  See include/frame/ui_text.h.
  *
  * A lookup is two loads and a test: the language's entry, else the
  * English.  The language is an atomic int, read once per string, so the

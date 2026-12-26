@@ -33,8 +33,8 @@
 
 /* Last: PLANE's own state, posed for the steps of a batch. */
 #include "../../shared/ui/plane/plane_batch_int.h"
-#include "../../shared/ui/servo_run_int.h"
-#include "../../shared/ui/servo_screen_int.h"
+#include "../../shared/ui/servo_run/servo_run_int.h"
+#include "../../shared/ui/servo/servo_screen_int.h"
 #include "outputs.h"
 #include "prog_choice.h"
 #include "servo_rudder_auto.h"

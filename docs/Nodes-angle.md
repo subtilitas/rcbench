@@ -26,7 +26,7 @@ The panel applies only NODE SIGN.
 
 SETUP > WIRELESS > ANGLE NODE binds it, shows its angles, its cell and its
 calibration, and takes its ZERO ([Screens](Screens.md#wireless-the-angle-node)).
-The panel's controller is `shared/ui/ang_node.c` on the rcnode central,
+The panel's controller is `shared/ui/wireless/ang_node.c` on the rcnode central,
 its `blec` task glue `firmware/panel/main/panel_ang.c`.
 
 With ANGLE SOURCE NODE the servo test, the LIMIT RUN, RUDDER, RUDDER AUTO
@@ -263,7 +263,7 @@ The node takes its angle from the accelerometer alone, and the
 accelerometer's offset moves while the board warms after power-up. The
 node reads the QMI8658's die temperature once a second (256 LSB/°C,
 QMI8658A Table 21) and judges the warm-up from it
-(`nang_warm_add()` in `firmware/node/main/node_ang_policy.c`):
+(`nang_warm_add()` in `firmware/node/main/sensor/node_ang_policy.c`):
 
 | Item | Value |
 | --- | --- |

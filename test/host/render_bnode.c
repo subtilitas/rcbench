@@ -3,7 +3,7 @@
  * @brief Renders the round node's bench-style screens from fixed states
  *        (bui_scenes.h) to a PPM (portable pixmap) image: the pixels the
  *        Waveshare ESP32-S3-Touch-LCD-1.85's frame holds, built by the code
- *        the node runs (firmware/node/main/node_bui*.c) and drawn by
+ *        the node runs (firmware/node/main/screen/node_bui*.c) and drawn by
  *        nui_draw() (shared/dial).  Driven by tools/render_rnode.py, whose
  *        committed images CI compares with the current render.
  *

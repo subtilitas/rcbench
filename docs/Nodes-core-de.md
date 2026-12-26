@@ -37,7 +37,7 @@ Ein Projekt nennt beide Ordner in seinen `EXTRA_COMPONENT_DIRS`
 (`firmware/node/CMakeLists.txt`, `firmware/dial/CMakeLists.txt`) und führt
 `nodecore` und `ncore` in den Anforderungen seiner Komponente `main` auf.
 `role.cmake` von `firmware/nodecore` fügt keine Quelle hinzu: Die
-gespeicherte Rolle liest `firmware/node/main/node_role.c` über den Speicher.
+gespeicherte Rolle liest `firmware/node/main/common/node_role.c` über den Speicher.
 
 Die Header des Kerns für Display, Touch und Strom binden `nc_board.h` ein,
 der aus der Kconfig-Wahl des Projekts (`CONFIG_RCNODE_BOARD_*` in
@@ -46,7 +46,7 @@ der aus der Kconfig-Wahl des Projekts (`CONFIG_RCNODE_BOARD_*` in
 Board-Header legt den Namen des Boards, das Display (`NC_BOARD_LCD`), den
 Touch-Controller (`NC_BOARD_TOUCH`), den Latch (`NC_BOARD_LATCH`), Zellen-Pin
 und Teiler (`NC_PIN_BAT`, `NC_BAT_DIVIDER`) und seine Pins als `NC_PIN_*`
-fest. `firmware/node/main/node_board.h` und `firmware/dial/main/dial_board.h`
+fest. `firmware/node/main/board/node_board.h` und `firmware/dial/main/dial_board.h`
 bilden sie auf die Namen des Projekts ab.
 
 ## Die Boards
@@ -81,7 +81,7 @@ reserviert.
 | Speicher und Konsole | `store/nc_nvs.c`, `store/nc_console.c` | `shared/ncore/ncore_store.c` | `test_ncore_store`, `test_node_store` |
 | Bluetooth LE | `ble/nc_ble.c` | keine | `test_rcnode_golden`, `test_dialknob_golden` halten die Bytes fest, die er als Advertising sendet |
 | Rolle | keine | `shared/ncore/ncore_role.c` | `test_ncore_role` |
-| Status-LED | keine; die WS2812 des C6-Zero steuert `firmware/node/main/node_led.c` | `shared/ncore/ncore_led.c` | `test_ncore_led` |
+| Status-LED | keine; die WS2812 des C6-Zero steuert `firmware/node/main/board/node_led.c` | `shared/ncore/ncore_led.c` | `test_ncore_led` |
 
 ### Display
 
@@ -180,13 +180,13 @@ Schreibzugriff festschreibt. Die Sätze, die der Kern selbst anfasst:
 Namensraum `node`, Schlüssel `role` (ein Byte, die gespeicherte Rolle), und
 Namensraum `dial`, Schlüssel `panel` (7 Bytes, das gebundene Panel). Die
 eigenen Einstellungen der Rolle (Name, Shunt, Bildschirm) stehen in der
-Tabelle von `firmware/node/main/node_set.c`.
+Tabelle von `firmware/node/main/common/node_set.c`.
 
 `nc_console_begin()` erzeugt die REPL (Read-Eval-Print Loop) der Konsole am
 USB-Serial/JTAG-Treiber des Chips oder an stdio; `nc_console_add()`
 registriert eine Befehlstabelle und `nc_console_run()` registriert `help` und
 startet die Task. Die Befehle gehören dem Projekt:
-`firmware/node/main/node_console.c` ([Die Konsole](Nodes-de.md#die-konsole))
+`firmware/node/main/common/node_console.c` ([Die Konsole](Nodes-de.md#die-konsole))
 und `firmware/dial/main/dial_console.c`.
 
 ### Bluetooth LE
@@ -204,13 +204,13 @@ Advertising läuft, solange keine Verbindung steht und `adv()` Daten gibt: nach
 dem Sync des Hosts, nach einem fehlgeschlagenen Verbinden, nach einem
 Trennen und wenn sie endet. Die Geräteseite des Updates (`firmware/devota`)
 hängt sich an dieselben GAP-Ereignisse. GATT-Tabelle, Nutzdaten und Rückrufe
-von rcnode sind `firmware/node/main/node_ble.c`; die des Dial sind
+von rcnode sind `firmware/node/main/common/node_ble.c`; die des Dial sind
 `firmware/dial/main/dial_ble.c`.
 
 Eine Rolle eines Moduls fügt ihren eigenen Teil über das Feld `ble` ihres
-`node_role_t` (`firmware/node/main/node.h`) hinzu: CONTROL-Writes in eigenem
+`node_role_t` (`firmware/node/main/common/node.h`) hinzu: CONTROL-Writes in eigenem
 Aufbau, die Prüfung der dekodierten und einen Security Manager. Die
-Servorolle hat einen (`firmware/node/main/node_srv_ble.c`) und damit das
+Servorolle hat einen (`firmware/node/main/servo_ble/node_srv_ble.c`) und damit das
 Bonding mit dem Panel; bei den anderen Rollen ist das Feld NULL.
 `NODE_PKT_MAX` und `NODE_CTL_MAX` (`node_board.h`) bemessen die Puffer nach
 den längsten Paketen der Rollen des Images.
@@ -219,8 +219,8 @@ den längsten Paketen der Rollen des Images.
 
 Ein Modul-Image fährt eine oder mehrere Rollen und startet in einer. Die
 Regeln sind `shared/ncore/ncore_role.c`; die Tabelle der Images ist
-`firmware/node/main/node_roles.c`; die gespeicherte Rolle und der Wechsel
-sind `firmware/node/main/node_role.c`.
+`firmware/node/main/common/node_roles.c`; die gespeicherte Rolle und der Wechsel
+sind `firmware/node/main/common/node_role.c`.
 
 | Image | Board (INFO) | Update-Art | Vorgabe-Rolle | Gefahrene Rollen |
 | --- | --- | --- | --- | --- |

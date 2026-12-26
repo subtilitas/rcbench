@@ -538,7 +538,7 @@ Die erste Hilfeseite von MOTOR & ESC markiert die linke Spalte, mit dem
 Hilfefeld rechts; die zweite markiert die rechte Spalte, mit dem
 Hilfefeld links, und lässt ZIEL sichtbar. Die Hilfeseiten von ESC STICK
 ersetzen sie, solange die Sitzung offen ist
-(`shared/ui/esc_stick_guide.c`). IMU steuert keinen Ausgang an, daher
+(`shared/ui/prog_esc/esc_stick_guide.c`). IMU steuert keinen Ausgang an, daher
 erscheinen beide Hilfeseiten auch bei ARMED.
 
 | Seite und Zustand | Hilfeseiten, Einträge |
@@ -907,7 +907,7 @@ Grün, Rot und Bernstein (`shared/theme/ui_theme.c`). Die Überblendung beim
 Halten läuft vom verfügbaren Grün zur Farbe, die die Taste danach hält.
 
 Eine Funktion zeichnet jedes Halten der Klasse Ausgangsaktion,
-`ui_action_hold()` (`shared/ui/ui_widgets.c`). `tools/check_holds.py --check`
+`ui_action_hold()` (`shared/ui/controls/ui_widgets.c`). `tools/check_holds.py --check`
 schlägt fehl bei einem Halten mit eigener Füllung, das seine Liste nicht nach
 Datei, Funktion und Zahl der Zeichenaufrufe mit dem nennt, was das Halten
 stattdessen tut.
@@ -999,7 +999,7 @@ Instrumente RECEIVER und BALANCE. Die letzte Spalte enthält LOGS
 über SETUP.
 
 Eine vierte Prüfstandsseite oder ein viertes Instrument lässt den Build
-für dieses Raster mit 4 Spalten scheitern (`shared/ui/overview_screen.c`).
+für dieses Raster mit 4 Spalten scheitern (`shared/ui/frame/overview_screen.c`).
 Die Programmierung hat keine eigene Kachel. ESCs: MOTOR & ESC >
 PROGRAMMIEREN. Servos: die Kacheln KST und HITEC auf SERVO.
 
@@ -2235,7 +2235,7 @@ abgelehnt, bleiben alle Änderungen ungespeichert, und SPEICHERN zeigt
 ![Die Liste von PROGRAMMIEREN](img/de/motor-program.png)
 
 PROGRAMMIEREN zeigt drei Verfahren zur ESC-Programmierung aus derselben
-Tabelle wie SERVO (`shared/ui/prog_registry.c`,
+Tabelle wie SERVO (`shared/ui/supply/prog_registry.c`,
 [Programmierer](#programmierer)). `ESCs per Gasknüppel` gehört zur Gruppe
 STICK-MENÜ. Rechts steht `GASAUSGANG >`: Das Verfahren verwendet die
 Gas-Pins, keinen Programmierport, und benötigt keine Fähigkeit des IOmcu.
@@ -3401,8 +3401,8 @@ Karte. Eine Ursache ist ein Kreuz: Ist ein Servo Modul nicht verbunden,
 steht es bei PORT, und die Zeilen, die daraus folgen, haben einen Strich.
 Die Karte von MODELL hat die Zeichen und keine erste Zeile; ihr Halten wartet
 auch ohne Kreuz auf den Punkt von NUR EIN SERVO und auf ANNEHMEN am Modul. Die
-Tabelle der Zustände und Zeichen ist `shared/ui/ready_sign.c`, die Zeile
-`shared/ui/servo_ready_line.c`.
+Tabelle der Zustände und Zeichen ist `shared/ui/servo_run/ready_sign.c`, die Zeile
+`shared/ui/servo_run/servo_ready_line.c`.
 
 ### Programmierer
 
@@ -3453,7 +3453,7 @@ Alarmband, zum Beispiel `VERSORGUNG: Schalte die Servoversorgung aus und ein, ti
 BEREIT oder auf WERTE SCHREIBEN hält OPTIONEN und die Liste PORT zu, wie
 jeder gehaltene Druck.
 
-![KST vor VERBINDEN](img/de/servo-kst.png) Die Registry `shared/ui/prog_registry.c` liefert die
+![KST vor VERBINDEN](img/de/servo-kst.png) Die Registry `shared/ui/supply/prog_registry.c` liefert die
 Programmierungen und ihre Regeln. Modellierte Protokolle ohne
 IOmcu-Transport haben keine Kachel.
 
@@ -3617,7 +3617,7 @@ Ein gefundener Anschlag setzt diese Endlage im Entwurf:
 #### Rahmen der Servoprogrammierung
 
 KST und HITEC zeichnen über einen Rahmen, `sprog`
-(`shared/ui/include/sprog.h`, `sprog.c`, `sprog_draw.c`, `sprog_page.c`).
+(`shared/ui/include/prog_servo/sprog.h`, `sprog.c`, `sprog_draw.c`, `sprog_page.c`).
 Der Rahmen besitzt das Layout, das Zeichnen, die Drücke, das 2s Halten,
 das Tastenfeld, die Tastatur, die Listen und die Halteseiten. Eine Marke
 besitzt ihr Modell, eine feste Tabelle der Registerkarten und Zeilen, eine
@@ -3705,7 +3705,7 @@ gezählt von `tools/check_sizes.py`:
 | Teil | Wo | Schätzung, Zeilen | KST, Zeilen |
 | --- | --- | ---: | ---: |
 | das Protokoll und das Sitzungsmodell: verbinden, lesen, ändern mit Grenzen, schreiben mit Prüfung, Backup, Dateien | `protocols/<brand>/`, `shared/bench/` | außerhalb von `shared/ui` | außerhalb von `shared/ui` |
-| die Tabellen der Registerkarten und Zeilen, die 18 Funktionen des Page-Sets, der Zustand, die Sitzung für Fußleiste und Karte BEREIT, eine Zeile im Register | `<brand>_panel.c`, `<brand>_panel_int.h`, `include/<brand>_panel.h`, `shared/ui/prog_registry.c` | 140 bis 180 | 901 |
+| die Tabellen der Registerkarten und Zeilen, die 18 Funktionen des Page-Sets, der Zustand, die Sitzung für Fußleiste und Karte BEREIT, eine Zeile im Register | `<brand>_panel.c`, `<brand>_panel_int.h`, `include/<brand>_panel.h`, `shared/ui/supply/prog_registry.c` | 140 bis 180 | 901 |
 | die Ansichtsfüllung: Werte, Füllungen, Drücke, Ablehnungen, Kopf, Hinweise, untere Zeile | `<brand>_panel_draw.c` | 150 bis 250 | 506 |
 | der Switch über das Ergebnis | `<brand>_panel_touch.c` | 150 bis 200 | 183 |
 | die Werte der Editoren in den Entwurf, Dateien und Backup | `<brand>_panel_edit.c` | 150 bis 250 | 554 |
@@ -4964,7 +4964,7 @@ MOTOR-Lauf. Eine Datei keiner Art, eine Datei mit dem Namen eines Laufs
 ohne eine Spalte ihrer Art und eine Datei, die der Leser ablehnt, öffnen
 die Importansicht.
 
-Die Grafik (`shared/ui/log_graph*.c`, `shared/logfile/log_marks.c`)
+Die Grafik (`shared/ui/logs/log_graph*.c`, `shared/logfile/log_marks.c`)
 behält die Maße der Kurvenansicht: die Kopfzeile nennt Datei, Zeilen und
 Art (`LIMIT006.CSV   116 ZEILEN   LIMIT RUN`); ein Chip von 240 x 44px je
 Reihe; die Grafik 992 x 316px; darunter die x-Beschriftung in der Einheit
@@ -5000,7 +5000,7 @@ der x-Spalte; die Cursorzeile rechtsbündig daneben
   deren GRAFIK die gewählten Spalten nach Zeilennummer zeichnet.
 
 Ein AUTOMATIC TEST, ein SUPPLY-, ein MOTOR- und ein SERVO-Lauf öffnen in
-der Grafik über ihrer Zeit (`shared/ui/log_graph_time.c`). Die Kopfzeile
+der Grafik über ihrer Zeit (`shared/ui/logs/log_graph_time.c`). Die Kopfzeile
 nennt nach Dauer und Rate die Art
 (`ATEST012.CSV   1734 ZEILEN   186.20s   9Hz   AUTOMATISCHER TEST`); die
 Chips gehören den vier Reihen, mit ihrem Wert am Cursor.
@@ -5094,8 +5094,8 @@ von INA3221-Kanal 1, wie über der Zeit.
 ![Ein MOTOR-Lauf, mit + vergrößert, Cursor B 30 Zeilen vor A](img/de/logs-plot-cursors.png)
 ![Zwei Cursor auf einem LIMIT RUN](img/de/logs-limit-cursors.png)
 
-Die Tasten der Grafik und ihre zwei Cursor (`shared/ui/log_graph_events.c`,
-`shared/ui/log_cursors.c`, `shared/logfile/log_span.c`) wirken in jeder
+Die Tasten der Grafik und ihre zwei Cursor (`shared/ui/logs/log_graph_events.c`,
+`shared/ui/logs/log_cursors.c`, `shared/logfile/log_span.c`) wirken in jeder
 Grafik: einem Lauf über seiner Zeit, einer Datei nach Zeilennummer und
 einer XY-Grafik.
 
@@ -5156,7 +5156,7 @@ Ein LIMIT RUN, ein AUTOMATIC TEST und ein SERVO-Lauf zeigen am rechten
 Ende der Kopfzeile zwei Reiter, GRAFIK und TABELLE, je 115 x 20px in 8 x 16, die Reihe von Body-x 779 bis 1013. Ein
 Druck irgendwo in den 28px der Kopfzeile über einem Reiter wählt ihn.
 TABELLE ersetzt Chips und Grafik durch die Kennzahlen des Laufs
-(`shared/logfile/log_fig.c`, `log_fig_kinds.c`, `shared/ui/log_table.c`):
+(`shared/logfile/log_fig.c`, `log_fig_kinds.c`, `shared/ui/logs/log_table.c`):
 
 - Eine Kopfreihe von 28px nennt jede Datei: ihre Nummer, ein Farbfeld von
   12 x 12px in ihrer Farbe und einen Namen von 14 Zeichen. Das ist das erste davon, was
@@ -5233,7 +5233,7 @@ Läufe, nicht zweier Servos.
 ### Bis zu 4 Dateien vergleichen
 
 MEHR > VERGLEICH auf der Grafik einer Datei legt bis zu 3 weitere Dateien
-derselben Art aus demselben Ordner darüber (`shared/ui/log_compare*.c`):
+derselben Art aus demselben Ordner darüber (`shared/ui/logs/log_compare*.c`):
 ein Servo vor und nach dem Fetten, belastet und frei, oder zwei Servos
 nebeneinander. Die offene Datei ist Datei 1, die Referenz.
 
@@ -7823,7 +7823,7 @@ Panel berührt und der Prüfstand ruht.
   die es geweckt hat, sonst nichts; auf einem Prüfstand, der nicht ruht,
   und bei einem HOLD auf MOTOR & ESC oder einem SERVO-Bildschirm wirkt sie
   auch ([Navigation und SET](Dial-de.md#navigation-und-set)).
-- Die Regel ist `shared/ui/screen_dim.c`, gehalten von `test_screen_dim`;
+- Die Regel ist `shared/ui/frame/screen_dim.c`, gehalten von `test_screen_dim`;
   die Render-Schleife setzt das Tastverhältnis mit
   `board_backlight_percent()`, wenn es sich ändert.
 - Die Konsole gibt den Zustand der Regel alle 300 Frames aus, 5,0s bei
@@ -7965,7 +7965,7 @@ Tippens innerhalb von 8px um den Druckpunkt.
 
 ![ABOUT am Ende: die letzten Zeilen der Apache License 2.0](img/de/setup-about-end.png)
 
-Tabelle und Texte stehen in `shared/ui/about_gen.c`, das
+Tabelle und Texte stehen in `shared/ui/setup/about_gen.c`, das
 `tools/gen_licenses.py` aus einer Liste schreibt; [Lizenzen](Licenses-de.md)
 enthält dieselbe Tabelle, und `tools/gen_licenses.py --check` schlägt fehl,
 wenn die Zeilen des Bildschirms oder die Seite von dieser Liste abweichen.
