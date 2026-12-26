@@ -57,11 +57,12 @@ führt 5V: J7 und J9 haben nur 3,3V, die 5V gehen also in die USB-C-Buchse.
 | J7 Pin 2 (SDA, IO11) | MATEK SDA | das Board zieht SDA und SCL mit 10kΩ auf 3,3V |
 | J7 Pin 1 (SCL, IO10) | MATEK SCL | |
 
-J7 Pin 3 (3,3V) bleibt frei: Er versorgt keine Platine, die 4 bis 9V braucht. Der
+Pin 1 von J7 ist das Ende an der USB-C-Buchse, Pin 4 das Ende zur Taste RST; das
+Board hat dafür keine Markierung. J7 Pin 3 (3,3V) bleibt frei: Er versorgt keine Platine, die 4 bis 9V braucht. Der
 Shunt sitzt nur in der Plusleitung, zwischen Akku und ESC.
 
 Die Zelle an J1 ist in dieser Rolle nicht nötig. Mit 5V an der USB-C-Buchse läuft
-das Board davon und lädt eine angeschlossene Zelle mit 0,5A. Ohne Zelle ist das
+das Board von selbst an und davon weiter, und es lädt eine angeschlossene Zelle mit 0,5A. Ohne Zelle ist das
 Modul aus, wenn der Akku ab ist.
 
 Bevor ein Rechner an die USB-C-Buchse kommt, den Akku und das Kabelende

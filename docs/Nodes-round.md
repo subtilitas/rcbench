@@ -55,11 +55,12 @@ on the pack feeds the node and the INA228 board. No header of the board carries
 | J7 pin 2 (SDA, IO11) | MATEK SDA | the board pulls SDA and SCL to 3.3V with 10kΩ |
 | J7 pin 1 (SCL, IO10) | MATEK SCL | |
 
-J7 pin 3 (3.3V) stays free: it does not feed a board that needs 4 to 9V. The
+Pin 1 of J7 is the end nearest the USB-C socket, pin 4 the end toward the RST key; the
+board has no mark for it. J7 pin 3 (3.3V) stays free: it does not feed a board that needs 4 to 9V. The
 shunt goes into the plus lead only, between the pack and the ESC.
 
 The cell on J1 is optional in this role. With 5V on the USB-C socket the board
-runs from it and charges a connected cell at 0.5A. Without a cell the node is
+starts by itself, runs from it and charges a connected cell at 0.5A. Without a cell the node is
 off when the pack is off.
 
 Before a computer goes on the USB-C socket, take the pack off and the pigtail
