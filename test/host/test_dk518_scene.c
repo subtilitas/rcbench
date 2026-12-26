@@ -53,6 +53,7 @@ TEST_CASE(a_scene_draws_the_same_pixels_as_its_model)
             gfx_canvas_init(&ca, s_a, DK518_SIZE, DK518_SIZE, 0);
             gfx_canvas_init(&cb, s_b, DK518_SIZE, DK518_SIZE, 0);
             CHECK_EQ(dk518_render(&ra, &ca, &m.face, &m.view), DK518_DRAWN);
+            m.view.touch_press = true; /* the K518's press is a touch */
             dial_scene_build(&s, &m.face, &m.view, rb.lang);
             CHECK_EQ(dk518_render_scene(&rb, &cb, &s), DK518_DRAWN);
             CHECK(memcmp(s_a, s_b, sizeof s_a) == 0);

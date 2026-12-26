@@ -10,17 +10,18 @@
  * nc_touch_point() then reads in the frame's pixels.  What differs between
  * the boards stands in nc_board_*.h:
  *
- * | | ES3C28P | Waveshare 1.85 | Waveshare 1.69 |
- * | --- | --- | --- | --- |
- * | NC_TP_RST_LOW_MS, _WAIT_MS | 10ms, 300ms | none: the reset is on the I/O expander | 10ms, 50ms |
- * | NC_TP_PULLUP, for nc_touch_bus() | 0 | 1 | none: node_ws169.c opens the shared bus |
- * | NC_TP_NO_SLEEP | none: no such register | 1 | 1 |
- * | NC_TP_W, NC_TP_H | 240, 320 | 360, 360 | 240, 280 |
- * | NC_TP_ROTATION | 270 degrees, 90 with NC_LCD_TURN | 0 | 270 degrees |
+ * | | ES3C28P | Waveshare 1.85 | Waveshare 1.69 | K518 |
+ * | --- | --- | --- | --- | --- |
+ * | NC_TP_RST_LOW_MS, _WAIT_MS | 10ms, 300ms | none: the reset is on the I/O expander | 10ms, 50ms | 10ms, 50ms |
+ * | NC_TP_PULLUP, for nc_touch_bus() | 0 | 1 | none: node_ws169.c opens the shared bus | none: dial_k518_io.c opens it |
+ * | NC_TP_NO_SLEEP | none: no such register | 1 | 1 | 1 |
+ * | NC_TP_W, NC_TP_H | 240, 320 | 360, 360 | 240, 280 | none: 360 x 360, as the frame |
+ * | NC_TP_ROTATION | 270 degrees, 90 with NC_LCD_TURN | 0 | 270 degrees | none |
  *
- * The Dials use nc_touch_add() and nc_touch_read(): their controller's
- * reset is the display's, a controller that does not answer is no touch
- * there, and one read may take 10ms.
+ * The M5Stack Dial uses nc_touch_add() and nc_touch_read(): its
+ * controller's reset is the display's, a controller that does not answer
+ * is no touch there, and one read may take 10ms.  The K518 uses
+ * nc_touch_reset(), nc_touch_start() and nc_touch_poll().
  *
  * SPDX-License-Identifier: MIT
  */

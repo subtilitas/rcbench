@@ -366,7 +366,9 @@ foreach(suite
     dialknob_face
     dialknob_track
     dk518_boot
+    dk518_enc
     dk518_face
+    dk518_input
     dshot_cadence
     dshot_edt
     dshot_frame
