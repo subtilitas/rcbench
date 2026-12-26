@@ -285,9 +285,8 @@ einem unterbrochenen Schreibvorgang angeboten werden kann.
 
 Das Waveshare ESP32-S3-Touch-LCD-1.69 V2.x nimmt
 `rcbench-node-ws169-merged-<version>.bin` bei 0x0 aus dem
-[Web-Flasher](../flasher/README.md). Nimm eine Zelle unter 2000mAh vom Board,
-bevor das Kabel eingesteckt wird, außer der Ladestrom des Boards ist gemessen
-und der Hersteller der Zelle erlaubt ihn
+[Web-Flasher](../flasher/README.md). Die Zelle des gedruckten Gehäuses,
+Typ 702030 (380mAh), bleibt im Modul und lädt über dieselbe Buchse
 ([Der Laderegler](Nodes-ws169-de.md#der-laderegler)).
 
 1. Halte BOOT, während du das USB-C-Kabel einsteckst, schreibe das Image,

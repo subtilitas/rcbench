@@ -175,7 +175,7 @@ test('the power node has a row to buy for every board, with maker and name from 
   assert.deepEqual(rows('c6zero').map((r) => r.qty ?? 1), [1, 1, 1, 2, 1, 2]);
   assert.deepEqual(rows('es3c28p').map((r) => [r.maker, r.order.en]), [['LCDWIKI', 'ES3C28P'], [null, '5V buck converter'], [null, 'USB-C pigtail']]);
   assert.deepEqual(rows('ws185').map((r) => [r.maker, r.order.en]), [['Waveshare', 'ESP32-S3-Touch-LCD-1.85'], [null, 'LiPo cell, 1S, type 102540']]);
-  assert.deepEqual(rows('ws169').map((r) => [r.maker, r.order.en]), [['Waveshare', 'ESP32-S3-Touch-LCD-1.69'], [null, 'LiPo cell, 1S, 2000mAh or more']]);
+  assert.deepEqual(rows('ws169').map((r) => [r.maker, r.order.en]), [['Waveshare', 'ESP32-S3-Touch-LCD-1.69'], [null, 'LiPo cell, 1S, type 702030']]);
   assert.match(rows('es3c28p')[0]!.check.en, /Hosyond/);
   assert.ok(rows('ws169')[0]!.page?.startsWith('https://docs.waveshare.com/'));
 });

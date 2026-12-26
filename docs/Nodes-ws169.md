@@ -16,11 +16,8 @@ the [angle node](Nodes-angle.md). In the POWER role it reads an INA228 on
 the pads SDA and SCL and serves the panel as the power node does
 ([The sensor nodes](Nodes.md)).
 
-> **Charger: measure before a small cell stays on USB.** No cell under
-> 2000mAh on the board while USB is connected, until the charge current of
-> that board is measured and the cell's maker allows it. Three boards charge
-> with an estimated 350mA at most; the schematic sets 2A, and a board of
-> another batch may do so ([The charger](#the-charger)).
+The cell of the printed case, type 702030 (380mAh), stays in the node and
+charges over the USB-C socket ([The charger](#the-charger)).
 
 The node runs the round node's screens ([The round node's
 screens](Nodes-round.md)) on a rectangle, with the same settings, CALIBRATE
@@ -38,37 +35,23 @@ steps, power popups and power logic. This page holds what differs.
 
 ## The charger
 
-The board's charger is an ETA6098. No pin sets its current, so no firmware
-changes it.
+The board's charger is an ETA6098. It charges the cell over the USB-C
+socket. The cell of the printed case, type 702030 (380mAh), stays in the
+node. No pin sets the current, so no firmware changes it.
 
 | Source | Current |
 | --- | --- |
 | measured on one board, at its USB input | 84mA without a cell, 320mA with a cell of 250mAh |
-| estimated on three boards, into the cell | 350mA at most, not the schematic's 2A. The cell's voltage during the measurement is not known; near 4.2V the charger lowers the current by itself |
-| schematic V2.1 | 2A, set by the resistor R25, 82kΩ |
+| measured on one board, cell at 4.062V, at its USB input | 324mA at 4.924V |
+| calculated from the 324mA, into the cell | 0.26A, 0.29A at most: the board itself is assumed to take the 84mA measured without a cell; 0.26A assumes a charger efficiency of 90%, 0.29A no losses |
+| estimated on three boards, into the cell | 350mA at most, 0.92C for a cell of 380mAh. The cell's voltage for this estimate is not known; near 4.2V the charger lowers the current by itself |
 
-The current in the lead to the cell is not measured on any board. A board of
-another batch may carry the schematic's part and charge with 2A.
+The schematic V2.1 states 2A, set by the resistor R25, 82kΩ. The board does
+not carry that: its inductor, 2.5 x 2.2 x 1.0mm, is too small for 2A
+sustained. The board has no pin that tells of USB or of the charger's
+status.
 
-| Cell | On the board while USB is connected |
-| --- | --- |
-| 2000mAh or more, rated for a charge current of 2A | yes |
-| under 2000mAh, the type 702030 (380mAh) of the printed case among them | no, until the charge current of this board is measured and the cell's maker allows it |
-
-A cell under 2000mAh runs the node with USB unplugged; charge it on a
-separate charger. The board has no pin that tells of USB or of the
-charger's status.
-
-To measure the charge current:
-
-1. Take a cell that is rated for 2A, with a voltage between 3.3V and 3.9V.
-   There the charger gives its full set current.
-2. Put an ammeter for 2A or more into one lead from the board to the cell.
-3. Connect USB-C to a supply for 2A or more at 5V: a weaker one lowers the
-   current. Read the current.
-
-A cell stays on the board with USB only when its maker allows that current,
-and the two currents the ETA6098 fixes, which R25 does not change:
+The ETA6098 fixes two currents, which R25 does not change:
 
 | Phase | Current | For a cell of 380mAh |
 | --- | --- | --- |
@@ -277,10 +260,10 @@ python -m esptool --chip esp32s3 -b 460800 write-flash 0x0 \
   build-ws169/rcbench-node-ws169-merged.bin
 ```
 
-Take a cell under 2000mAh off the board first ([The
-charger](#the-charger)). The merged image goes to 0x0 over the USB-C
-socket. A board without rcbench firmware enters the ROM's download mode with
-BOOT held while the cable goes in. A release carries
+The cell stays on the board ([The charger](#the-charger)). The merged image
+goes to 0x0 over the USB-C socket. A board without rcbench firmware enters
+the ROM's download mode with BOOT held while the cable goes in. A release
+carries
 `rcbench-node-ws169-merged-<version>.bin` for USB, which the
 [web flasher](../flasher/README.md) lists as the 1.69 node, and
 `rcbench-node-ws169-<version>.bin` for the update over Bluetooth LE, each
@@ -288,9 +271,6 @@ with its `.sig` file.
 
 ## Current limitations
 
-- Three boards charge with an estimated 350mA at most; a board of another
-  batch may charge with the schematic's 2A. No cell under 2000mAh on the board
-  while USB is connected, until its charge current is measured.
 - SETUP > BATTERY does not show a cell under 3.30V: the cutoff switches the
   node off, with USB connected too.
 - The picture's and the touch's direction, the corner radius and the IMU's
