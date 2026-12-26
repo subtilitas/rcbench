@@ -12,6 +12,7 @@
  * - a_sweep_whose_target_moved_holds_and_the_screen_is_told
  * - a_disarm_reaches_the_node_whatever_the_target_is
  * - a_disarm_in_the_same_pass_wins_over_an_arm
+ * - a_disarm_between_the_taking_and_the_frame_reaches_the_node
  * - a_release_goes_to_the_port_it_was_pressed_for
  *
  * SPDX-License-Identifier: MIT
@@ -36,17 +37,28 @@
 
 /* ------------------------------------------- the panel around the module */
 
+/* panel.h declares these; the rig has a name of its own in there (s_arm).
+ * NOLINTBEGIN(misc-use-internal-linkage) */
 atomic_uint s_loss_gen;
 atomic_uint s_pump_notice;
 atomic_uint s_pumps;
 
 int64_t esp_timer_get_time(void) { return (int64_t)g.now * 1000; }
+/* NOLINTEND(misc-use-internal-linkage) */
 uint32_t panel_srv_stop_seq(void) { return 0u; }
 bool panel_srv_test_watched(void) { return false; }
 void panel_rio_snapshot(rio_snap_t *out) { memset(out, 0, sizeof *out); }
 void panel_rio_prog_pulse(const rio_pulse_ask_t *ask) { (void)ask; }
+/* Runs in the `blec` task's poll between an order taken and the session
+ * published: where the frame task can preempt it. */
+static void (*g_between)(void);
 uint8_t panel_rio_prog_pulse_state(uint32_t *seq)
 {
+    void (*const f)(void) = g_between;
+    g_between = NULL;
+    if (f != NULL) {
+        f();
+    }
     *seq = 0u;
     return 0u;
 }
@@ -55,6 +67,8 @@ static uint32_t    g_refused;       /* the last ARM stamp the screen was told */
 static unsigned    g_sweeps_refused;
 static const char *g_alert;
 
+/* The names are the linker's (ld, --wrap=symbol), and it needs them external.
+ * NOLINTBEGIN(bugprone-reserved-identifier,misc-use-internal-linkage) */
 void __wrap_servo_screen_arm_refused(uint32_t ask);
 snd_why_t __wrap_servo_node_runs_chan(unsigned k, snd_chan_t *out);
 void __wrap_servo_screen_sweep_refused(void);
@@ -74,6 +88,7 @@ void __wrap_servo_screen_arm_refused(uint32_t ask) { g_refused = ask; }
 void __wrap_servo_screen_sweep_refused(void) { ++g_sweeps_refused; }
 void __wrap_servo_screen_node_frame(void) { }
 void __wrap_ui_router_set_alert(const char *text) { g_alert = text; }
+/* NOLINTEND(bugprone-reserved-identifier,misc-use-internal-linkage) */
 
 /* ------------------------------------------------------------- the driver */
 
@@ -302,6 +317,29 @@ TEST_CASE(a_disarm_in_the_same_pass_wins_over_an_arm)
     }
 }
 
+/* The target moves off the node and DISARM is pressed. */
+static void off_and_disarm(void)
+{
+    settings_set(SET_SERVO_TARGET, 0.0f);
+    const servo_cmd_t off = pressed(SERVO_CMD_DISARM);
+    CHECK(!route(&off));
+}
+
+/* The ARM is off the ring and the session not published yet. */
+TEST_CASE(a_disarm_between_the_taking_and_the_frame_reaches_the_node)
+{
+    bench();
+    const servo_cmd_t c = pressed(SERVO_CMD_ARM);
+    CHECK(route(&c));
+    atomic_fetch_add(&s_pumps, 2u);     /* the touch queue was drained */
+    g_between = off_and_disarm;
+    panel_snode_blec(&g.c, g.now);
+    CHECK(g_between == NULL);
+    pass(300u);
+    CHECK(!panel_snode_watched());
+    CHECK(ops(0u, RCNODE_OP_SRV_SAFE) > 0u || ops(0u, RCNODE_OP_SRV_ARM) == 0u);
+}
+
 TEST_CASE(a_release_goes_to_the_port_it_was_pressed_for)
 {
     armed();
@@ -328,6 +366,7 @@ int main(void)
     RUN(a_sweep_whose_target_moved_holds_and_the_screen_is_told);
     RUN(a_disarm_reaches_the_node_whatever_the_target_is);
     RUN(a_disarm_in_the_same_pass_wins_over_an_arm);
+    RUN(a_disarm_between_the_taking_and_the_frame_reaches_the_node);
     RUN(a_release_goes_to_the_port_it_was_pressed_for);
     return test_summary("panel_snode");
 }

@@ -66,6 +66,8 @@ static struct {
     bool     held;              /* the bench's page holds a port */
 } g;
 
+/* The names are the linker's (ld, --wrap=symbol), and it needs them external.
+ * NOLINTBEGIN(bugprone-reserved-identifier,misc-use-internal-linkage) */
 kst_link_start_t __wrap_kst_link_start(kst_link_t *k,
                                        const kst_link_request_t *r);
 void __wrap_kst_link_abort(kst_link_t *k);
@@ -164,6 +166,7 @@ yge_link_start_t __wrap_yge_link_open(yge_link_t *l, uint8_t port, uint32_t id)
     ++g.starts;
     return YGE_LINK_START_OK;
 }
+/* NOLINTEND(bugprone-reserved-identifier,misc-use-internal-linkage) */
 
 /* ---------------------------------------------------- the node half, counted */
 

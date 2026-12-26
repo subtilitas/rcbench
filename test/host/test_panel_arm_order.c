@@ -53,6 +53,8 @@ void control_pump(void)
     }
 }
 
+/* The names are the linker's (ld, --wrap=symbol), and it needs them external.
+ * NOLINTBEGIN(bugprone-reserved-identifier,misc-use-internal-linkage) */
 void __wrap_servo_link_apply(servo_cmd_t c, bool link_up, uint32_t asked);
 void __wrap_servo_link_apply(servo_cmd_t c, bool link_up, uint32_t asked)
 {
@@ -60,6 +62,7 @@ void __wrap_servo_link_apply(servo_cmd_t c, bool link_up, uint32_t asked)
     (void)asked;
     ++g_applied[c.kind];
 }
+/* NOLINTEND(bugprone-reserved-identifier,misc-use-internal-linkage) */
 
 static bench_state_t g_bench;
 

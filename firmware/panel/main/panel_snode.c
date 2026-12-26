@@ -70,6 +70,7 @@ static portMUX_TYPE  s_mux = portMUX_INITIALIZER_UNLOCKED; /**< guards the hand-
 static snode_item_t  s_q[SNODE_Q];  /**< the ring */
 static unsigned      s_head;        /**< the next to take */
 static unsigned      s_n;           /**< held */
+static bool          s_taken;       /**< one was taken since s_pub was published */
 static bool          s_disarm_owed; /**< a DISARM the ring had no room for */
 static uint8_t       s_disarm_port; /**< its port */
 static uint16_t      s_source;      /**< SOURCE BENCH owed: bit k-1 port k */
@@ -101,7 +102,8 @@ static unsigned port_for(const servo_cmd_t *sv)
         return sv->at.node;
     }
     taskENTER_CRITICAL(&s_mux);
-    const bool live = s_pub.st != (uint8_t)SNL_IDLE || s_n > 0u;
+    const bool live = s_pub.st != (uint8_t)SNL_IDLE || s_n > 0u
+                      || s_taken;
     const uint8_t port = s_pub.port;
     taskEXIT_CRITICAL(&s_mux);
     if (live) {
@@ -171,7 +173,7 @@ bool panel_snode_watched(void)
 {
     taskENTER_CRITICAL(&s_mux);
     const uint8_t st = s_pub.st;
-    const bool owed = s_disarm_owed || s_n > 0u;
+    const bool owed = s_disarm_owed || s_n > 0u || s_taken;
     taskEXIT_CRITICAL(&s_mux);
     return snl_watched(st) || owed || panel_srv_test_watched();
 }
@@ -272,6 +274,7 @@ static bool ring_take(snode_item_t *out, arm_pump_t *judge)
     taskENTER_CRITICAL(&s_mux);
     s_head = (s_head + 1u) % SNODE_Q;
     --s_n;
+    s_taken = true;
     taskEXIT_CRITICAL(&s_mux);
     return true;
 }
@@ -370,5 +373,6 @@ void panel_snode_blec(srv_node_t *c, uint32_t now)
     };
     taskENTER_CRITICAL(&s_mux);
     s_pub = p;
+    s_taken = false;
     taskEXIT_CRITICAL(&s_mux);
 }
