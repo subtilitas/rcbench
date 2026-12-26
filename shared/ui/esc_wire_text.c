@@ -37,8 +37,11 @@ static ui_text_id_t refusal(uint16_t ref)
         return TX_EW_MSG_ARMED;
     case LINK_ESC_REF_UNSAFE:
         /* A node port's IOmcu is the node's: the band's faults are not its
-         * own, and ARM's CLEAR reaches it, STOP's reset does not. */
-        return esc_wire_node_k(false) != 0u ? TX_KP_R_UNSAFE_NODE
+         * own, and ARM's CLEAR reaches it, STOP's reset does not.  ARM is refused
+         * while the session holds the port. */
+        return esc_wire_node_k(false) != 0u
+                   ? (esc_wire_panel_holds_port() ? TX_EW_REF_UNSAFE_NODE
+                                                  : TX_KP_R_UNSAFE_NODE)
                : supply_refusal_no_beat() ? TX_EW_REF_UNSAFE : TX_KP_R_UNSAFE;
     case LINK_ESC_REF_NOT_OPEN:
         return TX_EW_REF_NOT_OPEN;

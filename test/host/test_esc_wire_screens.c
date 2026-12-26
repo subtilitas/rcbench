@@ -6,6 +6,7 @@
  *
  * SPDX-License-Identifier: MIT
  */
+#include "esc_wire_node.h"
 #include "esc_wire_int.h"
 
 #include <stdlib.h>
@@ -378,6 +379,25 @@ TEST_CASE(unsafe_names_the_way_out_of_its_cause)
     ui_router_set_status(&b);
 }
 
+/* On a node port the way out is ARM on LIVE, and ARM is refused while the
+ * session holds the port: BACK or PIN BACK first. */
+TEST_CASE(unsafe_on_a_node_port_leaves_a_running_session_first)
+{
+    fed(EW_FW_AM, 4u, LINK_EW_F_WRITABLE, 0u, LINK_ESC_POWER_ON);
+    CHECK(esc_wire_panel_holds_port());
+    esc_wire_node_pick(false, 3u);
+    esc_wire_panel_model()->msg = ESC_PROG_MSG_REFUSED;
+    esc_wire_panel_model()->detail = LINK_ESC_REF_UNSAFE;
+    CHECK_STR_EQ(ewp_message_text(), TR(EW_REF_UNSAFE_NODE));
+    session_up(up_am_rig);
+    CHECK(!esc_wire_panel_holds_port());
+    esc_wire_node_pick(false, 3u);
+    esc_wire_panel_model()->msg = ESC_PROG_MSG_REFUSED;
+    esc_wire_panel_model()->detail = LINK_ESC_REF_UNSAFE;
+    CHECK_STR_EQ(ewp_message_text(), TR(KP_R_UNSAFE_NODE));
+    esc_wire_node_pick(false, 0u);
+}
+
 TEST_CASE(the_connect_rows_open_their_editors_and_take_their_values)
 {
     session_up(up_am_rig);
@@ -679,6 +699,7 @@ int main(void)
     RUN(the_pages_of_a_held_pin_draw_their_ways_out);
     RUN(every_message_refusal_and_result_has_its_words_in_both_languages);
     RUN(unsafe_names_the_way_out_of_its_cause);
+    RUN(unsafe_on_a_node_port_leaves_a_running_session_first);
     RUN(the_connect_rows_open_their_editors_and_take_their_values);
     RUN(escape32s_rows_edit_by_list_by_off_and_by_a_signed_number);
     RUN(a_byte_field_refuses_a_value_outside_it);

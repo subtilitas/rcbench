@@ -418,8 +418,12 @@ int kst_panel_message_lines(const kst_prog_msg_t *m,
         if (id == KST_PROG_MSG_REF + (unsigned)LINK_KST_REF_UNSAFE) {
             /* A node port's IOmcu is the node's: the band's faults are not
              * its own, STOP's reset does not reach it, ARM's CLEAR does.
-             * No CLEAR lifts this bench's FAULT 10. */
-            first = prog_node_k() != 0u ? (int16_t)TX_KP_R_UNSAFE_NODE
+             * No CLEAR lifts this bench's FAULT 10.  ARM is refused while
+             * the session holds the port: it is left first. */
+            first = prog_node_k() != 0u
+                      ? (int16_t)(kst_panel_holds_port()
+                                      ? TX_KP_R_UNSAFE_NODE_HELD
+                                      : TX_KP_R_UNSAFE_NODE)
                   : supply_refusal_no_beat() ? (int16_t)TX_KP_R_NO_BEAT
                                              : first;
         }

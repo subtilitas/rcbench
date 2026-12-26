@@ -8,6 +8,7 @@
  */
 #include <stdlib.h>
 
+#include "esc_wire_node.h"
 #include "yge_panel_rig.h"
 
 #include "openyge_file.h"
@@ -366,6 +367,28 @@ TEST_CASE(unsafe_names_the_way_out_of_its_cause)
     ui_router_set_status(&b);
 }
 
+/* On a node port the way out is ARM on LIVE, and ARM is refused while the
+ * session holds the port: BACK or PIN BACK first. */
+TEST_CASE(unsafe_on_a_node_port_leaves_a_running_session_first)
+{
+    session_up();
+    connected();
+    CHECK(yge_panel_holds_port());
+    esc_wire_node_pick(true, 3u);
+    (void)yge_prog_say(yge_panel_model(), YGE_PROG_MSG_REFUSED,
+                       LINK_YGE_REF_UNSAFE);
+    ygp_s.says_hidden = false;
+    CHECK_STR_EQ(ygp_message_text(), TR(EW_REF_UNSAFE_NODE));
+    session_up();
+    CHECK(!yge_panel_holds_port());
+    esc_wire_node_pick(true, 3u);
+    (void)yge_prog_say(yge_panel_model(), YGE_PROG_MSG_REFUSED,
+                       LINK_YGE_REF_UNSAFE);
+    ygp_s.says_hidden = false;
+    CHECK_STR_EQ(ygp_message_text(), TR(KP_R_UNSAFE_NODE));
+    esc_wire_node_pick(true, 0u);
+}
+
 TEST_CASE(the_cards_answers_have_their_words)
 {
     static const uint8_t k_r[] = {
@@ -406,6 +429,7 @@ int main(void)
     RUN(the_pages_of_a_held_pin_draw_their_ways_out);
     RUN(every_message_refusal_and_result_has_its_words_in_both_languages);
     RUN(unsafe_names_the_way_out_of_its_cause);
+    RUN(unsafe_on_a_node_port_leaves_a_running_session_first);
     RUN(the_cards_answers_have_their_words);
     free(g_fb);
     return test_summary("yge_panel_screens");
