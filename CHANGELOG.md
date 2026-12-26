@@ -7,7 +7,7 @@ history is in git.
 ## Unreleased
 
 - The second Dial, the Guition JC3636K518C, takes input. A detent of its encoder counts once, as the line of its direction
-  goes low and stays low for 3ms. A finger held still on the glass is the screen button: PRESS before 1,000ms,
+  goes low; the next one counts once the line was high for 3ms. A finger held still on the glass is the screen button: PRESS before 1,000ms,
   HOLD at 1,000ms, the warning before the switch-off at 5s and the forget at 10s; a tap within 500ms is also a TAP. Its
   motor ticks at each detent and confirms PRESS and HOLD. The update's question reads TAP TO ACCEPT, and only a touch
   that starts while the question shows answers it. It reads its cell once a second and reports LOW below 3.50V and EMPTY

@@ -164,10 +164,11 @@ der Sekunde ist die Leitung mehr als 30ms low und prellt beim Fallen, bis
 zu 9 Flanken in 6ms. Die Breiten bei schnellem Drehen sind nicht gemessen.
 Ein Interrupt auf jeder Flanke liest beide Pegel und die Zeit; der
 Input-Task dekodiert die Flanken alle 5ms (`shared/dial/dk518_enc.c`). Jede
-Leitung wird für sich entprellt: Ein Pegel zählt, wenn er 3ms
-(`DK518_QUIET_US`) ohne Flanke gehalten hat. Eine Rastung zählt, wenn eine
-Leitung auf low geht; das Ticken kommt also 3ms bis 8ms nach dem Fallen.
-Das Steigen zählt nichts. Eine Leitung, die low bleibt, hat ihre eine
+Leitung wird für sich dekodiert. Eine Rastung zählt beim ersten Fallen,
+nachdem die Leitung 3ms (`DK518_HIGH_US`) ohne Flanke high war; das Ticken
+kommt also höchstens 5ms nach dem Fallen. Jedes weitere Fallen zählt nichts,
+bis die Leitung wieder 3ms high war: Prellen zählt nichts, und eine Rastung
+von wenigen ms zählt auch. Eine Leitung, die low bleibt, hat ihre eine
 Rastung gezählt, und die andere zählt weiter. Beide Leitungen zugleich low
 zählen eine Rastung in jede Richtung, die sich aufheben. Eine Leitung, die
 beim Start low ist, zählt ab dem nächsten Fallen. `status` zeigt die

@@ -9,18 +9,20 @@
  * quadrature pair.  Measured at one detent a second: a line is low for more
  * than 30ms and bounces at its fall, up to 9 edges within 6ms.
  *
- * Each line is debounced alone: it takes a level that lasted
- * DK518_QUIET_US without an edge.  One detent counts when a line goes low
- * that way, so it is felt while the knob is still in it; the rise counts
- * nothing.
+ * Each line is decoded alone.  One detent counts at the first fall after
+ * the line was high for DK518_HIGH_US without an edge, so it is felt as it
+ * happens; every later fall counts nothing until the line was high that
+ * long again.  Bounce at the fall and at the rise is shorter than that,
+ * and how long the line stays low does not matter.
  *
  * - A line that stays low counted its one detent.  The other line goes on.
  * - Both lines low at once: each counts its own detent, so the two cancel.
- * - A line that is low at the start counts from its next fall on.
+ * - A line that is low at the start counts from its first fall after
+ *   DK518_HIGH_US high.
  *
  * The firmware takes an interrupt on every edge, reads both levels and the
- * time, and hands them to dk518_enc_edge(); dk518_enc_poll() counts a fall
- * no edge follows.  A pair is (GPIO8 << 1) | GPIO7, 1 for a high line.
+ * time, and hands them to dk518_enc_edge().  A pair is (GPIO8 << 1) |
+ * GPIO7, 1 for a high line.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -34,9 +36,9 @@
 extern "C" {
 #endif
 
-/** @brief A line's level counts once it lasted this long without an edge,
- *         us.  Guition's firmware polls the lines at this period. */
-#define DK518_QUIET_US 3000u
+/** @brief A line counts its next fall once it was high this long without
+ *         an edge, us. */
+#define DK518_HIGH_US 3000u
 
 /** @brief The encoder's lines. */
 typedef enum {
@@ -48,10 +50,9 @@ typedef enum {
 /** @brief One line. */
 typedef struct {
     bool     raw;    /**< the level after its last edge, true for high */
-    bool     level;  /**< the debounced level */
     uint64_t since;  /**< its last edge, us */
     uint32_t count;  /**< its detents */
-    uint32_t bounce; /**< levels that ended before DK518_QUIET_US */
+    uint32_t bounce; /**< falls that counted nothing */
 } dk518_enc_line_t;
 
 /** @brief The decode. */
@@ -75,14 +76,6 @@ void dk518_enc_init(dk518_enc_t *e, uint8_t pair, uint64_t us);
  * @return the detents counted, clockwise positive: -1, 0 or 1
  */
 int dk518_enc_edge(dk518_enc_t *e, uint8_t pair, uint64_t us);
-
-/**
- * @brief The time passed: a level that lasted DK518_QUIET_US counts.
- * @param e  the decode
- * @param us the time, us; one before the last edge changes nothing
- * @return the detents counted, clockwise positive: -1, 0 or 1
- */
-int dk518_enc_poll(dk518_enc_t *e, uint64_t us);
 
 /**
  * @brief Go on after lost edges: the levels start to last now.

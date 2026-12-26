@@ -23,9 +23,6 @@ void dk518_enc_init(dk518_enc_t *e, uint8_t pair, uint64_t us)
 {
     memset(e, 0, sizeof *e);
     dk518_enc_resync(e, pair, us);
-    for (unsigned i = 0; i < DK518_LINES; ++i) {
-        e->line[i].level = e->line[i].raw;
-    }
 }
 
 void dk518_enc_resync(dk518_enc_t *e, uint8_t pair, uint64_t us)
@@ -36,37 +33,27 @@ void dk518_enc_resync(dk518_enc_t *e, uint8_t pair, uint64_t us)
     }
 }
 
-int dk518_enc_poll(dk518_enc_t *e, uint64_t us)
-{
-    int d = 0;
-    for (unsigned i = 0; i < DK518_LINES; ++i) {
-        dk518_enc_line_t *l = &e->line[i];
-        if (l->raw == l->level || us < l->since
-            || us - l->since < DK518_QUIET_US) {
-            continue;
-        }
-        l->level = l->raw;
-        if (!l->level) {
-            ++l->count;
-            d += i == DK518_LINE_CW ? 1 : -1;
-        }
-    }
-    return d;
-}
-
 int dk518_enc_edge(dk518_enc_t *e, uint8_t pair, uint64_t us)
 {
-    const int d = dk518_enc_poll(e, us); /* the levels up to this edge */
+    int d = 0;
     for (unsigned i = 0; i < DK518_LINES; ++i) {
         dk518_enc_line_t *l = &e->line[i];
         if (level_of(pair, i) == l->raw) {
             continue;
         }
-        if (us - l->since < DK518_QUIET_US) {
+        const bool fell = l->raw;
+        const bool high_long = us - l->since >= DK518_HIGH_US;
+        l->raw = !fell;
+        l->since = us;
+        if (!fell) {
+            continue;
+        }
+        if (high_long) {
+            ++l->count;
+            d += i == DK518_LINE_CW ? 1 : -1;
+        } else {
             ++l->bounce;
         }
-        l->raw = !l->raw;
-        l->since = us;
     }
     return d;
 }

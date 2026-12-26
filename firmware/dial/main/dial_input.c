@@ -694,13 +694,11 @@ static int enc_take(const enc_edge_t *g)
     return d;
 }
 
-/** @brief Hand the ring's edges to the decode, poll it, and turn by the
- *         detents they give.  A full ring takes both lines anew.
+/** @brief Hand the ring's edges to the decode, and turn by the detents
+ *         they give.  A full ring takes both lines anew.
  *  @param now the time */
 static void encoder_poll(uint32_t now)
 {
-    /* The time first: an edge that comes from here on is later than it. */
-    const uint64_t us = (uint64_t)esp_timer_get_time();
     unsigned t = atomic_load_explicit(&s_ring_tail, memory_order_relaxed);
     const unsigned h = atomic_load_explicit(&s_ring_head,
                                             memory_order_acquire);
@@ -713,14 +711,13 @@ static void encoder_poll(uint32_t now)
     atomic_store_explicit(&s_ring_tail, t, memory_order_release);
     const unsigned lost = atomic_exchange_explicit(&s_ring_lost, 0u,
                                                    memory_order_relaxed);
-    portENTER_CRITICAL(&s_enc_lock);
     if (lost != 0u) {
+        portENTER_CRITICAL(&s_enc_lock);
         s_lost_total += lost;
         dk518_enc_resync(&s_in.enc, enc_pair(),
                          (uint64_t)esp_timer_get_time());
+        portEXIT_CRITICAL(&s_enc_lock);
     }
-    d += dk518_enc_poll(&s_in.enc, us);
-    portEXIT_CRITICAL(&s_enc_lock);
     if (d != 0) {
 #if RCBENCH_DIAL_HOOKS
         ESP_LOGI(TAG, "detents %+ld", (long)d);
