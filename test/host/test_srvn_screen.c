@@ -1004,7 +1004,8 @@ TEST_CASE(every_part_lies_in_the_body)
             const gfx_rect_t r = srvn_part_rect(k_parts[i].p, k);
             CHECK(r.w > 0 && r.h > 0);
             CHECK(r.x >= 0 && r.x + r.w <= UI_PANEL_W);
-            const bool foot = k_parts[i].p == SRVN_P_ARM;
+            const bool foot = k_parts[i].p == SRVN_P_ARM
+                              || k_parts[i].p == SRVN_P_CH_PORT;
             CHECK(foot || r.y + r.h <= UI_FOOTER_FLOOR);
         }
     }

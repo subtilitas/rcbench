@@ -7,7 +7,11 @@
 
 #include "fm_ops.h"
 
+#include <stdio.h>
 #include <string.h>
+
+#include "card_tree.h"
+#include "fm_ren.h"
 
 /**
  * @brief The steps of a job, in the order they run.  A job without data
@@ -521,6 +525,12 @@ static fm_err_t single(fm_job_t *job, const fm_io_t *io)
         if (st.is_dir != is_dir) {
             return FM_ERR_ARG;
         }
+        /* A folder under two names would be a plane of its own under each
+         * once one of them is another: the note names neither then. */
+        err = fm_ren_check(io, job->src);
+        if (err != FM_OK) {
+            return err;
+        }
         /* A change of case is the entry itself, not another one. */
         if (!fm_same_path(job->src, job->dst)) {
             err = free_name(io, job->dst);
@@ -532,6 +542,9 @@ static fm_err_t single(fm_job_t *job, const fm_io_t *io)
                               : err;
     case FM_JOB_DELETE:
         err = there(io, job->src, is_dir, &st);
+        if (err == FM_OK) {
+            err = fm_ren_check(io, job->src);
+        }
         if (err == FM_OK && is_dir) {
             err = empty_dir(io, job->src);
             return (err == FM_OK) ? io->rmdir(io->ctx, job->src) : err;

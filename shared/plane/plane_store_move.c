@@ -13,6 +13,7 @@
 
 #include "base_crc32.h"
 #include "card_tree.h"
+#include "fm_ren.h"
 #include "fm_rules.h"
 
 /**
@@ -258,36 +259,13 @@ plane_st_t pst_clear(const plane_io_t *io, const char *name)
 
 /* ---------------------------------------------------------------- RENAME */
 
-/** @brief The note of a rename: the two names, a line each. */
-typedef struct {
-    char from[FM_NAME_BUF];  /**< the old name */
-    char to[FM_NAME_BUF];    /**< the new one  */
-} note_t;
-
-/** @brief Bytes of a note at most. */
-#define NOTE_MAX (2u * FM_NAME_BUF)
-
-/** @brief A note's line. @param at The text; moved behind the line.
- *  @param end Its end. @param out Receives it. @return false without one. */
-static bool note_line(const char **at, const char *end, char *out)
-{
-    const char *nl = memchr(*at, '\n', (size_t)(end - *at));
-    if (nl == NULL || nl == *at || (size_t)(nl - *at) >= FM_NAME_BUF) {
-        return false;
-    }
-    memcpy(out, *at, (size_t)(nl - *at));
-    out[nl - *at] = '\0';
-    *at = nl + 1;
-    return true;
-}
-
 /** @brief The note in a folder of `Planes`, whatever the folder's name.
  *  @param io The card. @param name The folder. @param out Receives it, ""
  *         for a piece of one.
  *  @return OK for a folder with one, else MISSING, READ or ARG. */
-static plane_st_t read_note(const plane_io_t *io, const char *name, note_t *out)
+static plane_st_t read_note(const plane_io_t *io, const char *name, fm_ren_note_t *out)
 {
-    static char path[PLANE_PATH_SIZE], buf[NOTE_MAX];
+    static char path[PLANE_PATH_SIZE], buf[FM_REN_MAX];
     memset(out, 0, sizeof(*out));
     const int len = snprintf(path, sizeof(path), CARD_PLANES "/%s/"
                              PLANE_FILE_REN, name);
@@ -298,16 +276,13 @@ static plane_st_t read_note(const plane_io_t *io, const char *name, note_t *out)
     if (n < 0) {
         return (n == -1) ? PLANE_ST_MISSING : PLANE_ST_READ;
     }
-    const char *at = buf, *end = buf + n;
-    if (!note_line(&at, end, out->from) || !note_line(&at, end, out->to)) {
-        memset(out, 0, sizeof(*out));
-    }
+    fm_ren_parse(buf, (size_t)n, out);
     return PLANE_ST_OK;
 }
 
 /** @brief Whether two notes are of one rename.
  *  @param a One, with a new name. @param b The other. @return true then. */
-static bool same_note(const note_t *a, const note_t *b)
+static bool same_note(const fm_ren_note_t *a, const fm_ren_note_t *b)
 {
     return a->to[0] != '\0' && strcmp(a->from, b->from) == 0
            && strcmp(a->to, b->to) == 0;
@@ -315,8 +290,8 @@ static bool same_note(const note_t *a, const note_t *b)
 
 /** @brief Folders of `Planes` that may be another name of one: the nth. */
 typedef struct {
-    const char   *not;       /**< the folder itself                        */
-    const note_t *note;      /**< its note; NULL for short names alone     */
+    const char   *not;       /**< the folder itself, with a note           */
+    const fm_ren_note_t *note;      /**< its note; NULL for short names alone     */
     unsigned      nth;       /**< which, from 0                            */
     unsigned      seen;      /**< how many the walk met                    */
     char          name[FM_NAME_BUF]; /**< it; "" for none                  */
@@ -328,13 +303,12 @@ typedef struct {
 static void take_other(void *ctx, const char *name, bool is_dir)
 {
     other_t *o = (other_t *)ctx;
-    if (!is_dir || strlen(name) > FM_NAME_MAX
-        || (o->not != NULL && fm_same_path(name, o->not))) {
+    if (!is_dir || strlen(name) > FM_NAME_MAX) {
         return;
     }
-    const bool named = o->note != NULL && (fm_same_path(name, o->note->from)
-                                           || fm_same_path(name, o->note->to));
-    if ((named || strchr(name, '~') != NULL) && o->seen++ == o->nth) {
+    const bool may = (o->note != NULL) ? fm_ren_other(name, o->not, o->note)
+                                       : strchr(name, '~') != NULL;
+    if (may && o->seen++ == o->nth) {
         (void)snprintf(o->name, sizeof(o->name), "%s", name);
     }
 }
@@ -345,9 +319,9 @@ static void take_other(void *ctx, const char *name, bool is_dir)
  *  @param io The card. @param name The folder. @param note Its note.
  *  @return TWICE then, OK for one name, READ. */
 static plane_st_t both_names(const plane_io_t *io, const char *name,
-                             const note_t *note)
+                             const fm_ren_note_t *note)
 {
-    static note_t twin;
+    static fm_ren_note_t twin;
     static other_t o;
     static pst_seek_t s;
     s.name = name;
@@ -380,7 +354,7 @@ static plane_st_t both_names(const plane_io_t *io, const char *name,
 
 bool pst_listed(const plane_io_t *io, const char *name)
 {
-    static note_t note;
+    static fm_ren_note_t note;
     const bool mark = there(io, name, PLANE_FILE_DEL) == PLANE_ST_OK;
     const bool noted = read_note(io, name, &note) == PLANE_ST_OK;
     if ((!mark && !noted) || own_folder(io, name) != PLANE_ST_OK) {
@@ -406,7 +380,7 @@ bool pst_listed(const plane_io_t *io, const char *name)
 
 unsigned pst_short_names(const plane_io_t *io)
 {
-    static note_t note, twin;
+    static fm_ren_note_t note, twin;
     static other_t o;
     char path[sizeof(CARD_PLANES) + FM_NAME_BUF], dir[PLANE_DIR_SIZE];
     unsigned known = 0u;
@@ -451,7 +425,7 @@ unsigned pst_short_names(const plane_io_t *io)
 static plane_st_t stands_once(const plane_io_t *io, const char *name)
 {
     pst_seek_t s = { .name = name };
-    static note_t note;
+    static fm_ren_note_t note;
     if (!pst_seek(io, &s)) {
         return PLANE_ST_READ;
     }
@@ -559,8 +533,8 @@ static plane_st_t make_free(const plane_io_t *io, const char *name, char *buf)
 
 plane_st_t pst_rename(const plane_io_t *io, const plane_req_t *req, char *buf)
 {
-    static char from[PLANE_DIR_SIZE], to[PLANE_DIR_SIZE], text[NOTE_MAX];
-    static note_t note;
+    static char from[PLANE_DIR_SIZE], to[PLANE_DIR_SIZE], text[FM_REN_MAX];
+    static fm_ren_note_t note;
     char path[PLANE_PATH_SIZE];
     if (plane_dir(from, sizeof(from), req->name) != FM_NAME_OK
         || plane_dir(to, sizeof(to), req->to) != FM_NAME_OK

@@ -73,6 +73,8 @@ typedef struct {
     uint32_t edits;  /**< edits of the PD (USB Power Delivery) mini's
                           wiring; equal in both for the ports' 5V            */
     uint32_t errors; /**< errors found                                       */
+    uint32_t pressed; /**< of the stops, those an operator pressed: for
+                          the words of a refusal, not judged                */
 } cmd_on_counts_t;
 
 /** @brief An ON of the PD mini or of the programming ports' 5V, and the
@@ -132,6 +134,8 @@ typedef struct {
     uint32_t lets_go; /**< disarms and releases asked                        */
     uint32_t resets;  /**< STOP latches their reset released                 */
     uint32_t errors;  /**< errors found                                      */
+    uint32_t pressed; /**< of the stops, those an operator pressed: for
+                           the words of a refusal, not judged               */
 } cmd_counts_t;
 
 /**
@@ -171,6 +175,8 @@ typedef struct {
     cmd_counts_t now;       /**< the counts after the drain                  */
     cmd_touch_t  touch;     /**< the touch stream                            */
     bool         moved;     /**< the target is another one than at the press */
+    bool         held;      /**< a pressed STOP stands; for the words of a
+                                 refusal                                     */
     bool         cancelled; /**< the receiver ended this ARM while it waited
                                  (rx_cancelled())                            */
 } cmd_after_t;

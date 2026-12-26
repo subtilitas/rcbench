@@ -558,12 +558,6 @@ static void traces(gfx_canvas_t *c, unsigned k)
     sn_draw_trace(c, rp, SRVN_SPAN_10S, k, SRVN_Q_IN, US_LO, US_HI, UI_TEXT);
     sn_draw_trace(c, rp, SRVN_SPAN_10S, k, SRVN_Q_OUT, US_LO, US_HI, UI_ACCENT);
     tap_button(c, SRVN_P_CH_BACK, TR(SVN_CV_BACK));
-    if (sn_is_off(SRVN_P_CH_PORT, 0)) {
-        ui_button_font(c, srvn_part_rect(SRVN_P_CH_PORT, 0), TR(SVN_PORT_OFF_BTN),
-                       ui_action_fill(UI_ACTION_ACTIVE), false, true, UI_FONT_LABEL);
-    } else {
-        sn_draw_hold(c, SRVN_P_CH_PORT, 0, TR(SVN_CV_PORT_ON), UI_ACTION_ACTIVE);
-    }
 }
 
 void sn_draw_channel(gfx_canvas_t *c)
@@ -694,10 +688,11 @@ gfx_rect_t srvn_part_rect(srvn_part_t p, int k)
     case SRVN_P_CH_PEAKS:
         return gfx_rect_make(SN_X0 + 316, SN_CV_BY, SN_CV_W - 324, SN_BTN_H);
     case SRVN_P_CH_BACK:
-        return gfx_rect_make(SN_CV_RX + 8, SN_CV_BY, 240, SN_BTN_H);
+        return gfx_rect_make(SN_CV_RX + 8, SN_CV_BY, SN_X1 - SN_CV_RX - 16, SN_BTN_H);
     case SRVN_P_CH_PORT:
-        return gfx_rect_make(SN_CV_RX + 252, SN_CV_BY, SN_X1 - SN_CV_RX - 260,
-                             SN_BTN_H);
+        /* Under the rows of CHANNELS: PORT OFF acts on the press, and the
+         * second tap of a double tap on a row lands where the row was. */
+        return ui_footer_rect(UI_FOOTER_SETTINGS);
     case SRVN_P_CH_SRC:
         return gfx_rect_make(SN_X0 + 64, SN_BODY_Y + 4, SN_SRC_W + 40, 48);
     default:

@@ -20,7 +20,7 @@ const IDS = [
   'FM_INFO', 'FM_RENAME', 'FM_RENAMED', 'FM_MOVE', 'FM_MOVED', 'FM_NEW',
   'FM_MADE', 'FM_TK_FOLDER', 'FM_TK_RENAME', 'FM_CLOSE', 'ED_EDIT',
   'ED_SAVED', 'ED_Q_CHANGED', 'ED_READ_AGAIN', 'ED_OVERWRITE', 'SET_SAVE',
-  'SET_LEAVE_TITLE', 'SET_STAY', 'P_FM_UPLOAD', 'P_FM_REPLACE',
+  'SET_LEAVE_TITLE', 'CANCEL', 'P_FM_UPLOAD', 'P_FM_REPLACE',
   'P_FM_REPLACE_Q', 'P_FM_DOWNLOAD', 'P_API_CHANGED', 'P_API_NOT_EMPTY',
   'P_API_ARMED', 'P_API_WRITES_OFF', 'P_API_WRITES_HOLD', 'FM_DELETE_REPORT',
   'P_UPLOAD', 'P_SIG_SIZE',
@@ -268,8 +268,8 @@ for (const lang of LANGS) {
       expect(puts.map((p) => p.status)).toEqual([412]);
       expect(puts[0].if_match).toBe(`"${crc32('Hello from the card.\n').toString(16).padStart(8, '0')}"`);
       expect(await fm.read('HELLO.TXT')).toBe('changed on the panel\n');
-      // STAY keeps the edit.
-      await ask.getByRole('button', { name: fm.t('SET_STAY'), exact: true }).click();
+      // CANCEL keeps the edit.
+      await ask.getByRole('button', { name: fm.t('CANCEL'), exact: true }).click();
       await expect(ask).toBeHidden();
       await expect(ta).toHaveValue('my edit\n');
       // READ AGAIN drops it and shows the panel's file.

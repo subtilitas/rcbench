@@ -266,7 +266,14 @@ lehnt einen Befehl ab, dessen Zähler sich bewegt hat (`cmd_on_judge()`,
 `cmd_judge()` in `shared/safety/cmd_judge.c`, getestet in
 `test_cmd_judge`), und vergleicht die Zähler eines ARM nach dem letzten
 Leeren der Touch-Queue noch einmal. Die Meldung des Fehlers bleibt stehen,
-und der Bildschirm zeigt SAFE.
+und der Bildschirm zeigt SAFE. Ein ARM oder EIN, das abgelehnt wird, weil
+danach ein gedrückter STOP, dessen Lösen, ein DISARM, ein AUS oder eine
+verlorene Berührung kam, nennt das im Statusband (`cmd_say_arm()`,
+`cmd_say_on()`). Ein Stopp des Prüfstands selbst, wegen einer verlorenen
+Verbindung oder eines abgelehnten ARM-Schreibens, hat eine eigene Meldung, und
+die bleibt stehen.
+Ein Ziel, das sich seit dem Druck geändert hat, hat eigene Worte
+([Ein Auftrag gilt für das Ziel, für das er gedrückt wurde](#ein-auftrag-gilt-für-das-ziel-für-das-er-gedrückt-wurde)).
 
 Der IOmcu schaltet die Versorgung eines Programmierports selbst ein, sobald
 dort eine Sitzung beginnt. Deshalb trägt auch ein Start den Zähler: das

@@ -1966,6 +1966,9 @@ typedef struct {
      * dropped.
      */
     uint32_t         stops;
+    /** @brief And how many of them an operator pressed, for the words of a
+     *  refusal (cmd_say.h). */
+    uint32_t         pressed;
     /** @brief And how many times it had been told to let go; see s_lets_go. */
     uint32_t         lets_go;
     /** @brief And how many STOP latches their reset had released
@@ -2091,6 +2094,9 @@ extern atomic_uint s_stop_resets;
 /** @brief s_stop_resets as the render task's frame began; the commands it
  *  flushes carry this.  Render task only. */
 extern uint32_t s_render_resets;
+/** @brief The snapshot's pressed STOPs as the render task's frame began; the
+ *  commands it flushes carry this.  Render task only. */
+extern uint32_t s_render_pressed;
 
 /* The supply's switch and set points, from the render side. */
 /**

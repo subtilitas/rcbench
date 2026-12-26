@@ -580,13 +580,18 @@ TEST_CASE(a_list_past_a_page_turns_round)
     tap(PLANE_C_ROW, 0);
     CHECK_STR_EQ(plane_ctl_name(), "P05");
     tap(PLANE_C_SELECT, 0);
-    tap(PLANE_C_POP_NEXT, 0);
+    tap(PLANE_C_POP_NEXT, 0);                   /* 22 rows, 6 a page */
     draw();
-    CHECK(shows(PLANE_C_POP_ROW, 6));
-    CHECK(!shows(PLANE_C_POP_ROW, 7));
+    CHECK(shows(PLANE_C_POP_ROW, 5));
+    CHECK(!shows(PLANE_C_POP_ROW, 6));
     tap(PLANE_C_POP_PREV, 0);
     tap(PLANE_C_POP_NEXT, 0);
-    tap(PLANE_C_POP_ROW, 6);
+    tap(PLANE_C_POP_NEXT, 0);
+    tap(PLANE_C_POP_NEXT, 0);
+    draw();
+    CHECK(shows(PLANE_C_POP_ROW, 3));
+    CHECK(!shows(PLANE_C_POP_ROW, 4));
+    tap(PLANE_C_POP_ROW, 3);
     CHECK_STR_EQ(pos_at(PLANE_K_ELEVON_L1)->servo, id_of(1u));
 }
 
@@ -622,7 +627,7 @@ TEST_CASE(a_press_on_a_row_takes_no_row_of_the_next_list)
     pcard_dir("Servos/KST_X10-00003");
     tap(PLANE_C_ROW, 0);
     tap(PLANE_C_SELECT, 0);
-    const gfx_rect_t r = plane_screen_part(PLANE_C_POP_ROW, 1);
+    const gfx_rect_t r = plane_screen_part(PLANE_C_POP_ROW, 2);
     CHECK(!gfx_rect_empty(r));
     touch_at(r.x + 20, r.y + 20, TOUCH_EVENT_DOWN);
     memset(&done, 0, sizeof(done));
@@ -705,6 +710,216 @@ TEST_CASE(a_request_not_sent_ends_with_its_card)
     CHECK(shows(PLANE_C_ROW, 0));
 }
 
+/** @brief A tap on row @p row of SELECT's list for the chosen servo. */
+static void select_row(int row)
+{
+    tap(PLANE_C_SELECT, 0);
+    frames(3);
+    draw();
+    tap(PLANE_C_POP_ROW, row);
+}
+
+/* A card without a servo's folder: NEW ID makes the ids of a plane one after
+ * the other, each with its folder, and the list has them. */
+TEST_CASE(select_on_an_empty_card_makes_the_ids)
+{
+    with_glider();
+    settings_set_text(SET_TEXT_SERVO_PREFIX, "KST_X10");
+    tap(PLANE_C_ROW, 0);
+    tap(PLANE_C_DOT, PLANE_K_AILERON_L1);
+    tap(PLANE_C_SELECT, 0);
+    frames(3);
+    draw();
+    CHECK(shows(PLANE_C_POP_ROW, 1));
+    CHECK(!shows(PLANE_C_POP_ROW, 2));
+    tap(PLANE_C_POP_ROW, 1);
+    CHECK_EQ(plane_screen_pop(), PLANE_POP_NONE);
+    tap(PLANE_C_DOT, PLANE_K_AILERON_R1);   /* another is chosen meanwhile */
+    frames(3);
+    CHECK_STR_EQ(pos_at(PLANE_K_AILERON_L1)->servo, "KST_X10-00000");
+    CHECK_STR_EQ(pos_at(PLANE_K_AILERON_R1)->servo, "");
+    CHECK_STR_EQ(band_text(), "KST_X10-00000 is new and belongs to AILERON "
+                              "LEFT. SAVE keeps it in the plane.");
+    CHECK(pcard_find("Servos/KST_X10-00000") != NULL);
+    CHECK(plane_ctl_dirty());
+    select_row(1);
+    frames(3);
+    CHECK_STR_EQ(pos_at(PLANE_K_AILERON_R1)->servo, "KST_X10-00001");
+    tap(PLANE_C_SELECT, 0);
+    frames(3);
+    CHECK(shows(PLANE_C_POP_ROW, 3));
+}
+
+TEST_CASE(a_new_id_that_is_not_made_says_why)
+{
+    with_glider();
+    tap(PLANE_C_ROW, 0);
+    settings_set_text(SET_TEXT_SERVO_PREFIX, "KST_X10");
+    g_card.deny = true;
+    select_row(1);
+    frames(3);
+    CHECK_STR_EQ(pos_at(PLANE_K_AILERON_L1)->servo, "");
+    CHECK_STR_EQ(band_text(), "NO NEW ID, THE CARD DOES NOT WRITE: MOVE ITS "
+                              "SLIDER OR INSERT IT AGAIN");
+    plane_screen_new_id(PLANE_ST_FULL, "");
+    CHECK_STR_EQ(band_text(),
+                 "NO NEW ID, THE CARD IS FULL: DELETE FILES IN FILES");
+    plane_screen_new_id(PLANE_ST_NO_ID, "");
+    CHECK_STR_EQ(band_text(), TR(SVL_NO_FREE_ID));
+    settings_set_text(SET_TEXT_SERVO_PREFIX, ".A");
+    pl_new_id();
+    CHECK_STR_EQ(band_text(), TR(SVL_PREFIX_DOT));
+    settings_set_text(SET_TEXT_SERVO_PREFIX, "");
+    pl_new_id();
+    CHECK_STR_EQ(band_text(), TR(SVL_PREFIX_BAD));
+    CHECK(!plane_ctl_new_id_busy());
+    /* One at a time; the card out before it is made. */
+    settings_set_text(SET_TEXT_SERVO_PREFIX, "KST_X10");
+    pl_new_id();
+    CHECK(plane_ctl_new_id_busy());
+    pl_new_id();
+    CHECK_STR_EQ(band_text(), TR(SVL_NEW_BUSY));
+    g_card.mounted = false;
+    frames(3);
+    CHECK_STR_EQ(band_text(), TR(PL_NO_CARD));
+    CHECK(!plane_ctl_new_id_busy());
+}
+
+/* A typed id has its folder at once, so SELECT lists it for the next plane. */
+TEST_CASE(a_typed_id_is_in_the_list)
+{
+    with_glider();
+    tap(PLANE_C_ROW, 0);
+    tap(PLANE_C_TYPE_ID, 0);
+    type_text("HV-0000A");
+    key(UI_TK_OK);
+    frames(3);
+    CHECK(pcard_find("Servos/HV-0000A") != NULL);
+    tap(PLANE_C_DOT, PLANE_K_AILERON_R1);
+    tap(PLANE_C_SELECT, 0);
+    frames(3);
+    bool chosen = false, taken = false;
+    char buf[96];
+    CHECK_STR_EQ(pl_row_text(2, buf, sizeof(buf), &chosen, &taken),
+                 "HV-0000A");
+    CHECK(taken);
+}
+
+/* A scanned id has its folder at once: NEW ID of another plane, whose servos
+ * do not have it, passes it over. */
+TEST_CASE(a_scanned_id_is_not_given_again)
+{
+    with_glider();
+    settings_set_text(SET_TEXT_SERVO_PREFIX, "KST_X10");
+    scan_flow_reset();
+    tap(PLANE_C_ROW, 0);
+    tap(PLANE_C_SCAN, 0);
+    char line[SERVO_ID_SIZE];
+    size_t n = 0u;
+    for (; n < PLANE_SHOWN_MAX && plane_screen_scanning(); ++n) {
+        /* Faster than the card takes them. */
+        (void)snprintf(line, sizeof(line), "%s", id_of(10u + (unsigned)n));
+        CHECK(scan_flow_line(line, false, (uint32_t)n * 100u));
+    }
+    CHECK(n > 4u);
+    frames((int)n + 4);
+    for (size_t i = 0u; i < n; ++i) {
+        char dir[40];
+        (void)snprintf(dir, sizeof(dir), "Servos/%s", id_of(10u + (unsigned)i));
+        CHECK(pcard_find(dir) != NULL);
+    }
+    plane_ctl_new(PLANE_DELTA);
+    pl_v.chosen = PLANE_K_ELEVON_L1;
+    pl_new_id();
+    frames(3);
+    CHECK_STR_EQ(pos_at(PLANE_K_ELEVON_L1)->servo, id_of(10u + (unsigned)n));
+}
+
+/* BATCH waits for NEW ID: its answer changes a servo. */
+TEST_CASE(a_batch_does_not_open_before_the_new_id_is_there)
+{
+    with_glider();
+    settings_set_text(SET_TEXT_SERVO_PREFIX, "KST_X10");
+    tap(PLANE_C_ROW, 0);
+    pl_set_port(1u);
+    plane_ctl_ask_save(false);
+    frames(4);
+    CHECK(!plane_ctl_dirty());
+    const gfx_rect_t b = plane_screen_part(PLANE_C_BATCH, 0);
+    pl_new_id();
+    CHECK(plane_ctl_new_id_busy());
+    touch_at(b.x + 20, b.y + 20, TOUCH_EVENT_DOWN);
+    touch_at(b.x + 20, b.y + 20, TOUCH_EVENT_UP);
+    CHECK_EQ(plane_screen_page(), PLANE_PAGE_PLANE);
+    CHECK_STR_EQ(band_text(), TR(SVL_NEW_BUSY));
+    frames(3);
+    CHECK(!plane_ctl_new_id_busy());
+    CHECK_STR_EQ(pos_at(PLANE_K_AILERON_L1)->servo, "KST_X10-00000");
+}
+
+/* NEW ID asked for one plane sets no servo of the next one, owed or with the
+ * card at work on it. */
+TEST_CASE(a_new_id_of_the_plane_before_changes_nothing)
+{
+    static plane_done_t done;
+    for (int running = 0; running < 2; ++running) {
+        with_glider();
+        settings_set_text(SET_TEXT_SERVO_PREFIX, "KST_X10");
+        tap(PLANE_C_ROW, 0);
+        plane_feed_t feed = { true, g_card.mount };
+        plane_req_t req = { 0 };
+        pl_new_id();
+        if (running == 1) {
+            CHECK(plane_ctl_tick(&feed, &req));
+            CHECK_EQ(req.op, PLANE_REQ_SERVO_NEW);
+            plane_store_run(&k_card_io, &req, plane_ctl_buffer(),
+                            plane_ctl_buffer_size(), &done);
+        }
+        plane_ctl_new(PLANE_DELTA);
+        pl_v.chosen = PLANE_K_ELEVON_L1;
+        pl_v.new_for = PLANE_K_ELEVON_L1;
+        CHECK(!plane_ctl_new_id_busy());
+        if (running == 1) {
+            plane_ctl_done(&done);
+        }
+        frames(4);
+        CHECK_STR_EQ(pos_at(PLANE_K_ELEVON_L1)->servo, "");
+        CHECK_EQ(pcard_find("Servos/KST_X10-00000") != NULL, running == 1);
+    }
+}
+
+/* The next id is over the plane's own servos too, and over the card's. */
+TEST_CASE(a_new_id_is_over_the_planes_servos)
+{
+    with_glider();
+    settings_set_text(SET_TEXT_SERVO_PREFIX, "KST_X10");
+    tap(PLANE_C_ROW, 0);
+    pl_v.chosen = PLANE_K_FLAP_R1;
+    CHECK(pl_set_servo("HV-00020"));
+    pl_v.chosen = PLANE_K_FLAP_L1;
+    CHECK(pl_set_servo("HV-0000A"));
+    CHECK(pcard_find("Servos/HV-00020") == NULL);
+    pl_v.chosen = PLANE_K_AILERON_L1;
+    pl_new_id();
+    frames(3);
+    CHECK_STR_EQ(pos_at(PLANE_K_AILERON_L1)->servo, "KST_X10-00021");
+}
+
+/* An id typed with no card in makes no folder on the card put in next. */
+TEST_CASE(a_typed_id_without_a_card_owes_no_folder)
+{
+    with_glider();
+    tap(PLANE_C_ROW, 0);
+    g_card.mounted = false;
+    frames(2);
+    plane_ctl_add_id("HV-0000A");
+    frames(2);
+    g_card.mounted = true;
+    ++g_card.mount;
+    frames(6);
+    CHECK(pcard_find("Servos/HV-0000A") == NULL);
+}
+
 int main(void)
 {
     RUN(a_save_asks_before_a_removed_surfaces_servo_goes);
@@ -727,5 +942,13 @@ int main(void)
     RUN(a_press_on_a_row_takes_no_row_of_the_next_list);
     RUN(an_answer_is_for_the_plane_it_was_asked_for);
     RUN(a_request_not_sent_ends_with_its_card);
+    RUN(select_on_an_empty_card_makes_the_ids);
+    RUN(a_new_id_that_is_not_made_says_why);
+    RUN(a_typed_id_is_in_the_list);
+    RUN(a_scanned_id_is_not_given_again);
+    RUN(a_batch_does_not_open_before_the_new_id_is_there);
+    RUN(a_new_id_of_the_plane_before_changes_nothing);
+    RUN(a_new_id_is_over_the_planes_servos);
+    RUN(a_typed_id_without_a_card_owes_no_folder);
     return test_summary("plane_card");
 }

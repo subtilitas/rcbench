@@ -421,6 +421,8 @@ bool plane_screen_scan(const char *line, bool too_long, uint32_t now_ms)
     v.scan_at = now_ms;
     memcpy(v.scan_line, id.text, sizeof(v.scan_line));
     if (pl_set_servo(id.text)) {
+        /* Its folder now: NEW ID for another plane passes it over. */
+        plane_ctl_add_id(id.text);
         const plane_key_t next = pl_next_open(true);
         if (next == PLANE_K_NONE) {
             v.scan = false;

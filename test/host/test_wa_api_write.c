@@ -728,6 +728,15 @@ TEST_CASE(delete_refusals)
     CHECK_EQ(wa_api_delete(&g_api, "path=USER/HID&dir=1"),
              WA_API_NOT_EMPTY);
     CHECK_EQ(wa_api_delete(&g_api, "path=USER&dir=1"), WA_API_NOT_EMPTY);
+    fk_file(&g_card, "Planes/Discus/plane.ren",
+            (const uint8_t *)"Wing\nDiscus\n", 12u);
+    fk_file(&g_card, "Planes/Wing/plane.ren",
+            (const uint8_t *)"Wing\nDiscus\n", 12u);
+    CHECK_EQ(wa_api_rename(&g_api, "from=Planes/Discus&to=Planes/Third&dir=1"),
+             WA_API_TWO_NAMES);
+    CHECK_EQ(wa_api_delete(&g_api, "path=Planes/Discus/plane.ren"),
+             WA_API_TWO_NAMES);
+    CHECK_EQ(wa_api_http(WA_API_TWO_NAMES), 409u);
     CHECK_EQ(wa_api_delete(&g_api, "path=USER/NONE.TXT"),
              WA_API_NOT_FOUND);
     CHECK_EQ(wa_api_delete(&g_api, "path=USER/FULL"), WA_API_ARG);

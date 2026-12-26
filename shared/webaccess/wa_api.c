@@ -64,6 +64,7 @@ static const why_t k_why[WA_API_COUNT] = {
     [WA_API_ARG] = { "ARG", 400u, P_API_ARG },
     [WA_API_IO] = { "IO", 500u, P_API_IO },
     [WA_API_NOT_EMPTY] = { "NOT_EMPTY", 409u, P_API_NOT_EMPTY },
+    [WA_API_TWO_NAMES] = { "TWO_NAMES", 409u, P_API_TWO_NAMES },
     [WA_API_SAME] = { "SAME", 409u, P_API_SAME },
     [WA_API_TOO_BIG] = { "TOO_BIG", 413u, P_API_TOO_BIG },
     [WA_API_ARMED] = { "ARMED", 409u, P_API_ARMED },
@@ -109,6 +110,7 @@ static const wa_api_err_t k_of[FM_ERR_COUNT] = {
     [FM_ERR_LOGGING] = WA_API_LOGGING,
     [FM_ERR_CANCELLED] = WA_API_CANCELLED,
     [FM_ERR_CHANGED] = WA_API_CHANGED,
+    [FM_ERR_TWO_NAMES] = WA_API_TWO_NAMES,
 };
 
 /** @brief The kind words of fm_kind_t, as the list carries them. */

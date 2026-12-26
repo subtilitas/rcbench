@@ -19,6 +19,7 @@
 #include "bench_state.h"
 #include "bind_link.h"
 #include "cmd_judge.h"
+#include "cmd_say.h"
 #include "cmd_queue.h"
 #include "fw_c6.h"
 #include "heartbeat.h"
@@ -888,6 +889,7 @@ static cmd_counts_t cmd_counts_now(void)
 {
     cmd_counts_t c;
     c.stops = arming_stop_count(&s_arm);
+    c.pressed = arming_pressed_count(&s_arm);
     c.lets_go = atomic_load(&s_lets_go);
     c.resets = atomic_load(&s_stop_resets);
     c.errors = atomic_load(&s_errors_found);
@@ -931,7 +933,8 @@ static cmd_facts_t cmd_facts(const panel_cmd_t *pc, char *line)
     cmd_facts_t f = { .kind = cmd_kind(pc) };
     f.owner = arming_owner(&s_arm);
     f.asked = (cmd_counts_t){ .stops = pc->stops, .lets_go = pc->lets_go,
-                              .resets = pc->resets, .errors = pc->errors };
+                              .resets = pc->resets, .errors = pc->errors,
+                              .pressed = pc->pressed };
     f.now = cmd_counts_now();
     f.moved = servo_order_moved(pc);
     if (cmd_kind_arms(f.kind)) {
@@ -948,8 +951,8 @@ static cmd_facts_t cmd_facts(const panel_cmd_t *pc, char *line)
 }
 
 /**
- * @brief The alert of an ARM refused, or of a command whose target moved, where
- *        it has one.
+ * @brief The alert of an ARM the bench refuses, or of a command whose target
+ *        moved; what overtook an ARM has its words in arm_overtaken_say().
  * @param v    The refusal.
  * @param line The alert that names the update, for CMD_UPDATE.
  */
@@ -1016,6 +1019,24 @@ static void arm_refused_say(cmd_verdict_t v, const char *line)
 }
 
 /**
+ * @brief The alert of an ARM that something overtook, before the drain or in
+ *        it (cmd_say_arm()).
+ * @param v     The verdict.
+ * @param f     The facts it was judged on.
+ * @param after The bench after the drain; NULL before it.
+ */
+static __attribute__((noinline)) void arm_overtaken_say(
+    cmd_verdict_t v, const cmd_facts_t *f, const cmd_after_t *after)
+{
+    const ui_text_id_t say = cmd_say_arm(v, f, after);
+    if (say == TX_ALERT_STOP_HELD) {
+        s_stop_alert = control_alert_kept(ui_tr(say));
+    } else if (say != TX_COUNT) {
+        control_alert(ui_tr(say));
+    }
+}
+
+/**
  * @brief cmd_judge()'s first answer for a command, a refusal's alert posted.
  *        Out of line, so the alert's text stays off the frame that pumps and
  *        that carries the command out.
@@ -1030,6 +1051,7 @@ static __attribute__((noinline)) cmd_verdict_t cmd_first(const panel_cmd_t *pc,
     *f = cmd_facts(pc, line);
     const cmd_verdict_t v = cmd_judge(f, NULL);
     arm_refused_say(v, line);
+    arm_overtaken_say(v, f, NULL);
     return v;
 }
 
@@ -1060,6 +1082,7 @@ static __attribute__((noinline)) bool cmd_counts(const panel_cmd_t *pc)
         control_pump();
         cmd_after_t after;
         after.now = cmd_counts_now();
+        after.held = arming_held(&s_arm);
         after.touch.asked_gen = pc->loss_gen;
         after.touch.now_gen = atomic_load(&s_loss_gen);
         after.touch.notice = s_tq_tx.lost_notice;
@@ -1071,6 +1094,7 @@ static __attribute__((noinline)) bool cmd_counts(const panel_cmd_t *pc)
         if (v == CMD_MOVED) {
             arm_refused_say(v, "");
         }
+        arm_overtaken_say(v, &f, &after);
         if (v == CMD_GO) {
             /* What the watch on the applied arm starts from
              * (arm_applied()); a refused ARM leaves an earlier one's. */

@@ -275,11 +275,30 @@ static int graph_scene(const char *scene, uint8_t lang, bool linked)
 }
 
 /**
- * @brief A servo node's view of board 3 from the IOmcu's start state
- *        (every SOURCE BENCH): linked, every page read, the rail on at
- *        6.00V from the PD mini, the first @p n outputs active, S2
- *        PASS-THROUGH, the rest bound as servo PWM slots, each with a
- *        window of its own.
+ * @brief Give an output to the panel: SOURCE BENCH and a servo PWM slot.
+ * @param v The view.
+ * @param k The output, 0 for S1.
+ */
+static void srv_bench(node_srv_view_t *v, unsigned k)
+{
+    uint16_t *r = &v->outputs[k * LINK_OS_STRIDE];
+    r[LINK_OS_DRIVER] = LINK_DRIVER_PWM;
+    r[LINK_OS_PIN] = nsb_pin((uint8_t)v->board, k);
+    r[LINK_OS_RANGE] = LINK_OS_RANGE_OF(k, 1u);
+    r[LINK_OS_RATE_HZ] = 50u;
+    v->pass[LINK_PA_SOURCE(k)] = LINK_PA_SRC_BENCH;
+    v->pass[LINK_PA_IN_US(k)] = 0u;
+    v->pass_stat[LINK_PT_PERIOD0 + k] = 0u;
+    v->pass_stat[LINK_PT_MISSED0 + k] = 0u;
+}
+
+/**
+ * @brief A servo node's view of board 3: linked, every page read, the rail
+ *        on at 6.00V from the PD mini, none of its outputs bound.  The first
+ *        @p n are on PASS-THROUGH with a receiver on them, each with a window
+ *        of its own; the rest on BENCH, as board 3 starts, and so not active.
+ *        Board 4 (srv_board4()) starts with all nine on PASS-THROUGH
+ *        (thru_default()), so its scenes have n = 9.
  * @param v Receives it.
  * @param n Active outputs.
  */
@@ -308,22 +327,13 @@ static void srv_view(node_srv_view_t *v, unsigned n)
         v->prog[LINK_PG_FUNC(q)] = LINK_PG_FN_NONE;
     }
     for (unsigned k = 0; k < 9u; ++k) {
-        v->pass[LINK_PA_SOURCE(k)] = LINK_PA_SRC_BENCH;   /* the IOmcu's start */
+        v->pass[LINK_PA_SOURCE(k)] = k < n ? LINK_PA_SRC_PASS : LINK_PA_SRC_BENCH;
         v->chan_cfg[k * LINK_CC_STRIDE + LINK_CC_ROLE] = LINK_CC_ROLE_SURFACE;
     }
     for (unsigned k = 0; k < n; ++k) {
-        if (k == 1u) {
-            v->pass[LINK_PA_SOURCE(k)] = LINK_PA_SRC_PASS;
-        } else {
-            uint16_t *r = &v->outputs[k * LINK_OS_STRIDE];
-            r[LINK_OS_DRIVER] = LINK_DRIVER_PWM;
-            r[LINK_OS_PIN] = (uint16_t)(16u + 2u * k);
-            r[LINK_OS_RANGE] = LINK_OS_RANGE_OF(k, 1u);
-            r[LINK_OS_RATE_HZ] = 50u;
-        }
         v->pass[LINK_PA_OUT_US(k)] = k_us[k];
-        v->pass[LINK_PA_IN_US(k)] = k == 1u ? k_us[k] : 0u;
-        v->pass_stat[LINK_PT_PERIOD0 + k] = k == 1u ? 20000u : 0u;
+        v->pass[LINK_PA_IN_US(k)] = k_us[k];
+        v->pass_stat[LINK_PT_PERIOD0 + k] = 20000u;
         v->pass_stat[LINK_PT_MISSED0 + k] = k == 1u ? 3u : 0u;
         uint16_t *page = k < 6u ? v->win_a : v->win_b;
         const unsigned e = k % 6u;
@@ -366,11 +376,10 @@ static void srv_traces(nss_trace_t *t, const node_srv_view_t *v)
 /**
  * @brief Turn a board 3 view into board 4's: the servo node(9x) at protocol
  *        4.44, its rail controller running at 5.02V from VIN 15.02V,
- *        every port switch found, the active outputs PWM slots.
+ *        every port switch found.
  * @param v The view.
- * @param n Its active outputs.
  */
-static void srv_board4(node_srv_view_t *v, unsigned n)
+static void srv_board4(node_srv_view_t *v)
 {
     v->board = 4u;
     v->identity[LINK_ID_HARDWARE] = 4u;
@@ -382,12 +391,7 @@ static void srv_board4(node_srv_view_t *v, unsigned n)
     v->power[LINK_PW_PORT_WANT] = LINK_PW_PORT_ALL;
     v->power[LINK_PW_CHECK] = (uint16_t)(LINK_PW_CK_CHECKED | LINK_PW_CK_TESTED
                                          | LINK_PW_PORT_ALL);
-    for (unsigned k = 0; k < n; ++k) {
-        uint16_t *r = &v->outputs[k * LINK_OS_STRIDE];
-        r[LINK_OS_DRIVER] = LINK_DRIVER_PWM;
-        r[LINK_OS_PIN] = nsb_pin(4u, k);
-        r[LINK_OS_RANGE] = LINK_OS_RANGE_OF(k, 1u);
-        r[LINK_OS_RATE_HZ] = 50u;
+    for (unsigned k = 0; k < NSB_OUTS; ++k) {
         v->chan_cfg[k * LINK_CC_STRIDE + LINK_CC_ROLE] = LINK_CC_ROLE_SURFACE;
         v->chan_cfg[k * LINK_CC_STRIDE + LINK_CC_MIN_US] = 1000u;
         v->chan_cfg[k * LINK_CC_STRIDE + LINK_CC_MAX_US] = 2000u;
@@ -411,37 +415,36 @@ static int srv_scene(const char *scene, uint8_t lang)
     nss_model_t m;
     memset(&m, 0, sizeof m);
     m.view = -1;
-    unsigned n;
+    unsigned n = NSB_OUTS;
     if (strcmp(scene, "srv-1") == 0) {
         n = 1u;
-    } else if (strcmp(scene, "srv-3") == 0 || strcmp(scene, "srv-hold") == 0
-               || strcmp(scene, "srv-splash") == 0 || strcmp(scene, "srv-menu") == 0
-               || strcmp(scene, "srv-bad-fw") == 0
-               || strcmp(scene, "srv-info") == 0 || strcmp(scene, "srv-lang") == 0
-               || strcmp(scene, "srv-bright") == 0) {
+    } else if (strcmp(scene, "srv-3") == 0) {
         n = 3u;
-    } else if (strcmp(scene, "srv-6") == 0 || strcmp(scene, "srv-chan") == 0) {
+    } else if (strcmp(scene, "srv-6") == 0) {
         n = 6u;
-    } else if (strcmp(scene, "srv-9") == 0) {
-        n = 9u;
     } else if (strcmp(scene, "srv-none") == 0) {
         n = 0u;
-    } else if (strncmp(scene, "srv-bond", 8) == 0) {
-        n = 3u;
-    } else if (strcmp(scene, "srv-rail-on") == 0 || strcmp(scene, "srv-rail-fault") == 0
-               || strcmp(scene, "srv-refused") == 0 || strcmp(scene, "srv-port") == 0
-               || strcmp(scene, "srv-ask") == 0 || strncmp(scene, "srv-run", 7u) == 0
-               || strcmp(scene, "srv-free") == 0 || strcmp(scene, "srv-menu-busy") == 0) {
-        n = 4u;
     } else {
-        return 1;
+        static const char *const k_nine[] = {
+            "srv-9", "srv-chan", "srv-hold", "srv-splash", "srv-bad-fw", "srv-menu",
+            "srv-menu-busy", "srv-info", "srv-lang", "srv-bright", "srv-rail-on",
+            "srv-rail-fault", "srv-refused", "srv-port", "srv-ask", "srv-free", "srv-run",
+            "srv-run-all", "srv-run-next", "srv-bond", "srv-bond-open", "srv-bond-cmp",
+        };
+        size_t i = 0u;
+        while (i < sizeof k_nine / sizeof k_nine[0] && strcmp(scene, k_nine[i]) != 0) {
+            ++i;
+        }
+        if (i == sizeof k_nine / sizeof k_nine[0]) {
+            return 1;
+        }
     }
     srv_view(&v, n);
     if (strncmp(scene, "srv-rail", 8) == 0 || strcmp(scene, "srv-port") == 0
         || strcmp(scene, "srv-refused") == 0 || strcmp(scene, "srv-ask") == 0 || strncmp(scene, "srv-run", 7u) == 0
         || strcmp(scene, "srv-free") == 0
         || strcmp(scene, "srv-menu-busy") == 0 || strcmp(scene, "srv-bond") == 0) {
-        srv_board4(&v, n);
+        srv_board4(&v);
     }
     if (strcmp(scene, "srv-6") == 0) {
         /* ARMED; S6's port switched off. */
@@ -453,6 +456,7 @@ static int srv_scene(const char *scene, uint8_t lang)
          * receiver lost. */
         v.pol.arm = NODE_SRV_ARMED;
         v.status[LINK_ST_STATE] = LINK_STATE_ARMED;
+        srv_bench(&v, 2u);
         uint16_t *r = &v.outputs[2u * LINK_OS_STRIDE];
         r[LINK_OS_DRIVER] = LINK_DRIVER_DSHOT;
         r[LINK_OS_RATE_HZ] = 600u;
@@ -537,6 +541,7 @@ static int srv_scene(const char *scene, uint8_t lang)
         m.bond.link = NODE_BOND_LINK_BONDED;
     } else if (strcmp(scene, "srv-run") == 0 || strcmp(scene, "srv-run-all") == 0) {
         /* A paired panel's hold runs S3 at 5.02V: STOP at hand. */
+        srv_bench(&v, 2u);
         v.pol.arm = NODE_SRV_ARMED;
         v.status[LINK_ST_STATE] = LINK_STATE_ARMED;
         v.power[LINK_PW_RAIL] = 1u;
@@ -550,6 +555,7 @@ static int srv_scene(const char *scene, uint8_t lang)
         }
     } else if (strcmp(scene, "srv-run-next") == 0) {
         /* Between two ports of a row: nothing on, STOP at hand. */
+        srv_bench(&v, 2u);
         v.power[LINK_PW_RAIL] = 0u;
         v.power[LINK_PW_STATE] = LINK_PW_STATE_OFF;
         v.power[LINK_PW_PORT_ON] = 0u;

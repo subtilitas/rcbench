@@ -226,6 +226,7 @@ void panel_frame_loop(void)
          * carry this count, whatever the control task does meanwhile. */
         const uint32_t resets_now = atomic_load(&s_stop_resets);
         s_render_resets = resets_now;
+        s_render_pressed = pressed_now;
         /* Whether this frame found the touch stream broken; an arm is
          * acknowledged only by a frame that did not.  See the end of the
          * frame. */

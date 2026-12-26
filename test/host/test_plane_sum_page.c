@@ -10,6 +10,7 @@
  */
 #include "plane_batch_run_rig.h"
 
+#include "../../shared/ui/plane/plane_art.h"
 #include "../../shared/ui/plane/plane_sum_int.h"
 
 #include "text_mask.h"
@@ -555,6 +556,70 @@ TEST_CASE(what_comes_next_has_room_for_every_name)
     ui_text_set_language(UI_LANG_EN);
 }
 
+/** @brief Clear the blob of @p ink at a pixel of the canvas.
+ *  @param at Pixels still to look at.  @param n How many.  @param ink It.
+ *  @return its pixels */
+static unsigned blob_clear(int *at, unsigned n, gfx_color_t ink)
+{
+    unsigned size = 0u;
+    while (n > 0u) {
+        const int i = at[--n];
+        if (fb[i] != ink) {
+            continue;
+        }
+        fb[i] = (gfx_color_t)~ink;
+        ++size;
+        at[n++] = i - 1;
+        at[n++] = i + 1;
+        at[n++] = i - UI_PANEL_W;
+        at[n++] = i + UI_PANEL_W;
+    }
+    return size;
+}
+
+/* SUMMARY's drawing under a few rows is a quarter of the plane's page: each
+ * dot stands by itself, those of the tail too. */
+TEST_CASE(the_small_drawing_keeps_its_dots_apart)
+{
+    static int at[4 * UI_PANEL_W * UI_PANEL_H];
+    static const uint8_t k_tail[] = { PLANE_TAIL_CROSS, PLANE_TAIL_V };
+    static const int k_h[] = { 426, 260, 200, 150 };
+    for (size_t t = 0u; t < 2u; ++t) {
+        for (size_t h = 0u; h < sizeof(k_h) / sizeof(k_h[0]); ++h) {
+            bp_up();
+            glider(false);
+            plane_t *p = plane_ctl_edit();
+            CHECK_EQ(plane_set_count(p, PLANE_ASK_TAIL, k_tail[t]), PLANE_OK);
+            plane_key_t keys[PLANE_SHOWN_MAX];
+            const size_t n = plane_list(p, keys);
+            unsigned want = 0u, have = 0u;
+            for (size_t i = 0u; i < n; ++i) {
+                plane_spot_t s;
+                char id[SERVO_ID_SIZE];
+                (void)snprintf(id, sizeof(id), "KST_X11-%05u", (unsigned)i);
+                (void)plane_set_servo(p, keys[i], id, NULL);
+                p->pos[keys[i]].state = (uint8_t)PLANE_PASSED;
+                want += plane_art_spot(p, keys[i], &s) ? 1u : 0u;
+            }
+            gfx_canvas_t c;
+            gfx_canvas_init(&c, fb, UI_PANEL_W, UI_PANEL_H, UI_PANEL_W);
+            gfx_clear(&c, UI_BG);
+            pl_draw_small(&c, gfx_rect_make(20, 20, 980, k_h[h]));
+            for (int i = UI_PANEL_W; i < UI_PANEL_W * (UI_PANEL_H - 1); ++i) {
+                if (fb[i] == UI_OK) {
+                    at[0] = i;
+                    have += blob_clear(at, 1u, UI_OK) >= 40u ? 1u : 0u;
+                }
+            }
+            if (have != want) {
+                T_FAIL("tail %u, %dpx high: %u of %u dots stand alone",
+                       (unsigned)t, k_h[h], have, want);
+            }
+            bp_down();
+        }
+    }
+}
+
 int main(void)
 {
     RUN(rudder_auto_in_words);
@@ -566,5 +631,6 @@ int main(void)
     RUN(all_passed_on_another_plane_is_amber);
     RUN(an_axis_not_known_in_words);
     RUN(what_comes_next_has_room_for_every_name);
+    RUN(the_small_drawing_keeps_its_dots_apart);
     return test_summary("plane_sum_page");
 }

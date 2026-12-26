@@ -72,7 +72,7 @@ static cmd_on_t on_good(uint32_t at)
 {
     cmd_on_t c;
     memset(&c, 0, sizeof(c));
-    c.asked = (cmd_on_counts_t){ at, at + 1u, at + 2u, at + 3u, at + 4u };
+    c.asked = (cmd_on_counts_t){ at, at + 1u, at + 2u, at + 3u, at + 4u, at };
     c.now = c.asked;
     c.touch = (cmd_touch_t){ at, at, at, at };
     return c;
@@ -256,11 +256,11 @@ TEST_CASE(both_supplies_judge_an_on_as_the_reference)
         c.port = (bits & 8u) != 0u;
         c.low_mv = p5 && (bits & 16u) != 0u ? 1u + pick(9000u) : 0u;
         c.asked = (cmd_on_counts_t){ count(), count(), count(),
-                                     p5 ? 0u : count(), count() };
+                                     p5 ? 0u : count(), count(), count() };
         c.now = (cmd_on_counts_t){ moved(c.asked.stops), moved(c.asked.resets),
                                    moved(c.asked.offs),
                                    p5 ? 0u : moved(c.asked.edits),
-                                   moved(c.asked.errors) };
+                                   moved(c.asked.errors), count() };
         c.touch = touch_any();
         const ref_on_t want = p5 ? ref_prog5v_on(&c) : ref_supply_on(&c);
         CHECK_EQ(on_as_ref(cmd_on_judge(&c)), want);
@@ -293,7 +293,7 @@ static cmd_t cmd_good(cmd_kind_t kind, uint32_t at)
     cmd_t c;
     memset(&c, 0, sizeof(c));
     c.f.kind = kind;
-    c.f.asked = (cmd_counts_t){ at, at + 1u, at + 2u, at + 3u };
+    c.f.asked = (cmd_counts_t){ at, at + 1u, at + 2u, at + 3u, at };
     c.f.now = c.f.asked;
     c.f.pass_ok = true;
     c.after.now = c.f.asked;
@@ -483,7 +483,7 @@ static bool arms_with(comes_t what, uint32_t errors)
     if (what == COMES_ERROR_QUEUED) {
         ++errors;           /* a SAFE bench: a supply goes off, no DISARM */
     }
-    f.now = (cmd_counts_t){ arming_stop_count(&a), 0u, 0u, errors };
+    f.now = (cmd_counts_t){ arming_stop_count(&a), 0u, 0u, errors, 0u };
     cmd_verdict_t v = cmd_judge(&f, NULL);
     if (v == CMD_PUMP) {
         if (what == COMES_ERROR_DRAIN) {
@@ -493,7 +493,7 @@ static bool arms_with(comes_t what, uint32_t errors)
         }
         cmd_after_t after;
         memset(&after, 0, sizeof(after));
-        after.now = (cmd_counts_t){ arming_stop_count(&a), 0u, 0u, errors };
+        after.now = (cmd_counts_t){ arming_stop_count(&a), 0u, 0u, errors, 0u };
         v = cmd_judge(&f, &after);
     }
     if (v == CMD_GO) {
@@ -632,10 +632,10 @@ TEST_CASE(a_command_is_judged_as_the_reference_judges_it)
         memset(&f, 0, sizeof(f));
         f.kind = k_kinds[(n >> 1) % KINDS];
         f.owner = (arming_owner_t)pick(5u);
-        f.asked = (cmd_counts_t){ count(), count(), count(), count() };
+        f.asked = (cmd_counts_t){ count(), count(), count(), count(), count() };
         f.now = (cmd_counts_t){ moved(f.asked.stops), moved(f.asked.lets_go),
                                 moved(f.asked.resets),
-                                moved(f.asked.errors) };
+                                moved(f.asked.errors), count() };
         f.held = (bits & 1u) != 0u;
         f.node_off_late = (bits & 2u) != 0u;
         f.programming = (bits & 4u) != 0u;
@@ -651,7 +651,7 @@ TEST_CASE(a_command_is_judged_as_the_reference_judges_it)
         if (one_in(8u)) {
             a.now = (cmd_counts_t){ moved(f.now.stops), moved(f.now.lets_go),
                                     moved(f.now.resets),
-                                    moved(f.now.errors) };
+                                    moved(f.now.errors), count() };
         }
         a.touch = touch_any();
         a.cancelled = one_in(4u);

@@ -114,6 +114,9 @@ static void batch_tapped(void)
 {
     if (plane_ctl_moving()) {
         ui_action_refused(TR(PL_CREATING));
+    } else if (plane_ctl_new_id_busy()) {
+        /* Its answer sets a servo of the plane: not behind RUNS. */
+        ui_action_refused(TR(SVL_NEW_BUSY));
     } else if (plane_ctl_dirty() || plane_ctl_saving()) {
         ui_action_refused(TR(PB_SAVE_FIRST));
     } else if (plane_batch_order(plane_ctl_plane(), PLANE_RUN_LIMIT_RUN,
@@ -144,7 +147,7 @@ static void bind_open(void)
  */
 static void pop_row(int row)
 {
-    const int i = v.pop_page * PL_POP_ROWS + row;
+    const int i = v.pop_page * pl_pop_page() + row;
     switch ((plane_pop_t)v.pop) {
     case PLANE_POP_PORTS:
         pl_pop_close();
@@ -153,10 +156,15 @@ static void pop_row(int row)
     case PLANE_POP_SERVOS: {
         uint8_t n = 0u;
         (void)plane_ctl_servos(&n, NULL);
-        if (i <= (int)n) {
+        const int at = pl_servo_row(i);
+        if (at < (int)n) {
             pl_pop_close();
-            (void)pl_set_servo((i == 0) ? ""
-                                        : plane_ctl_servos(NULL, NULL)[i - 1]);
+            if (at == PL_ROW_NEW) {
+                pl_new_id();
+            } else {
+                (void)pl_set_servo((at == PL_ROW_NONE)
+                                       ? "" : plane_ctl_servos(NULL, NULL)[at]);
+            }
         }
         break;
     }
@@ -217,10 +225,10 @@ static bool act_pop(const plane_part_t *p)
         pop_row(p->arg);
         return true;
     case PLANE_C_POP_PREV:
-        turn(&v.pop_page, pl_pop_count(), PL_POP_ROWS, -1);
+        turn(&v.pop_page, pl_pop_count(), pl_pop_page(), -1);
         return true;
     case PLANE_C_POP_NEXT:
-        turn(&v.pop_page, pl_pop_count(), PL_POP_ROWS, 1);
+        turn(&v.pop_page, pl_pop_count(), pl_pop_page(), 1);
         return true;
     case PLANE_C_POP_CLOSE:
     case PLANE_C_STAY:

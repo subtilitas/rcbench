@@ -34,7 +34,7 @@ static const char *row_label(int row)
  */
 static const char *pop_label(int row, char *buf, size_t n)
 {
-    const int i = pl_v.pop_page * PL_POP_ROWS + row;
+    const int i = pl_v.pop_page * pl_pop_page() + row;
     switch ((plane_pop_t)pl_v.pop) {
     case PLANE_POP_PORTS:
         return (i == 0) ? TR(PL_NO_PORT)
@@ -42,7 +42,11 @@ static const char *pop_label(int row, char *buf, size_t n)
     case PLANE_POP_SERVOS: {
         uint8_t count = 0u;
         const char (*id)[SERVO_ID_SIZE] = plane_ctl_servos(&count, NULL);
-        return (i == 0) ? TR(PL_NO_SERVO) : (i <= (int)count) ? id[i - 1] : "";
+        const int at = pl_servo_row(i);
+        return (at == PL_ROW_NONE)  ? TR(PL_NO_SERVO)
+               : (at == PL_ROW_NEW) ? TR(SVL_NEW_ID)
+               : (at < (int)count)  ? id[at]
+                                    : "";
     }
     default:
         return pl_target_row(i, buf, n);

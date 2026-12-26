@@ -4618,6 +4618,10 @@ UI_TEXT(FM_E_IO, 84,
 UI_TEXT(FM_E_NOT_EMPTY, 84,
     "%s is not empty: delete what is in it first.",
     "%s ist nicht leer: Lösche zuerst den Inhalt.")
+/* DELETE in a plane's folder with plane.ren in it (fm_job_delete()). */
+UI_TEXT(FM_E_TWO_NAMES, 84,
+    "This plane has two names that share its files: sort it on a computer, see the guide.",
+    "Dieses Modell hat zwei Namen für dieselben Dateien: am Computer ordnen (Anleitung).")
 UI_TEXT(FM_E_SAME, 84,
     "Both panes show this folder, or the target is inside it.",
     "Beide Seiten zeigen diesen Ordner, oder das Ziel liegt darin.")
@@ -5262,8 +5266,19 @@ UI_TEXT(PL_ID_TITLE, 0,
     "SERVO ID",
     "SERVO-ID")
 UI_TEXT(PL_NO_IDS, 84,
-    "No servo folder on this card. SCAN or TYPE the id.",
-    "Kein Servo-Ordner auf dieser Karte: SCANNE die ID oder gib sie ein.")
+    "No servo folder on this card. Tap NEW ID, or SCAN or TYPE an id.",
+    "Kein Servo-Ordner auf dieser Karte: Tippe auf NEUE ID, scanne eine oder gib sie ein.")
+/* NEW ID in SELECT's list: the id made and the position that has it now, a
+ * full card, and any other failure. */
+UI_TEXT(PL_NEW_MADE, 94,
+    "%s is new and belongs to %s. SAVE keeps it in the plane.",
+    "%s ist neu und gehört zu %s. SPEICHERN behält sie im Modell.")
+UI_TEXT(PL_NEW_FULL, 94,
+    "NO NEW ID, THE CARD IS FULL: DELETE FILES IN FILES",
+    "KEINE NEUE ID, DIE KARTE IST VOLL: LÖSCHE DATEIEN IN FILES")
+UI_TEXT(PL_NEW_FAILED, 94,
+    "NO NEW ID, THE CARD DOES NOT WRITE: MOVE ITS SLIDER OR INSERT IT AGAIN",
+    "KEINE NEUE ID, DIE KARTE SCHREIBT NICHT: SCHIEBE IHREN RIEGEL ODER LEGE SIE NEU EIN")
 UI_TEXT(PL_LEAVE_WHY, 0,
     "%s has changes the card does not have yet: save them or drop them.",
     "%s hat Änderungen, die nicht auf der Karte sind: Speichere oder verwirf sie.")
@@ -5529,6 +5544,9 @@ UI_TEXT(PB_CENTERING, 0,
 UI_TEXT(PB_FULL_SPEED, 0,
     "HANDS OFF: each servo moves at its own full speed.",
     "HÄNDE WEG: Jedes Servo fährt so schnell es kann.")
+UI_TEXT(PB_FULL_SPEED_ONE, 0,
+    "HANDS OFF: the servo moves at its own full speed.",
+    "HÄNDE WEG: Das Servo fährt so schnell es kann.")
 UI_TEXT(PB_LOOK, 0,
     "LOOK AT THIS SERVO",
     "SIEH DIR DIESES SERVO AN")
@@ -10187,6 +10205,29 @@ UI_TEXT(ALERT_TOUCH_STOPPED, 94,
 UI_TEXT(ALERT_STOP_HELD, 94,
     "STOP is latched: hold STOP 2s to reset it.",
     "STOP ist gesetzt: Halte STOP 2s, um ihn zu lösen.")
+/* An ARM or an ON that something overtook between its hold and the control
+ * task (cmd_say.c).  An error has an alert of its own and none here. */
+UI_TEXT(ALERT_ARM_AFTER_STOP, 94,
+    "No ARM: a STOP or its reset came after the hold. Hold ARM again.",
+    "Kein ARM: Nach dem Halten kam ein STOP oder sein Lösen. Halte ARM noch einmal.")
+UI_TEXT(ALERT_ARM_AFTER_DISARM, 94,
+    "No ARM: a DISARM or a change of screen came after the hold. Hold ARM again.",
+    "Kein ARM: Nach dem Halten kam ein DISARM oder Seitenwechsel. Halte ARM noch einmal.")
+UI_TEXT(ALERT_ARM_CANCELLED, 94,
+    "No ARM: RECEIVER ended it before the bench took it. Hold ARM on RECEIVER again.",
+    "Kein ARM: RECEIVER beendete es, bevor es ankam. Halte ARM auf RECEIVER noch einmal.")
+UI_TEXT(ALERT_ON_AFTER_STOP, 94,
+    "The output stays off: a STOP or its reset came after the hold. Hold the button again.",
+    "Der Ausgang bleibt aus: Nach dem Halten kam ein STOP oder sein Lösen. Halte die Taste neu.")
+UI_TEXT(ALERT_ON_AFTER_OFF, 94,
+    "The output stays off: an OFF came after the hold. Hold the button again.",
+    "Der Ausgang bleibt aus: Nach dem Halten kam ein AUS. Halte die Taste noch einmal.")
+UI_TEXT(ALERT_P5_AFTER_OFF, 94,
+    "PROG 5V stays off: an OFF came after the hold. Hold the button again.",
+    "PROG 5V bleibt aus: Nach dem Halten kam ein AUS. Halte die Taste noch einmal.")
+UI_TEXT(ALERT_ON_AFTER_EDIT, 94,
+    "The output stays off: the PD mini's wiring changed after the hold. Hold the button again.",
+    "Der Ausgang bleibt aus: Die PD-mini-Anschlüsse änderten sich. Halte die Taste noch einmal.")
 /* The reset's hold completed and the IOmcu did not confirm within
  * STOP_LATCH_CONFIRM_MS (stop_latch.h): the latch stands. */
 UI_TEXT(ALERT_STOP_NO_CONFIRM, 94,
@@ -17121,6 +17162,9 @@ UI_WEB_TEXT(P_API_IO,
 UI_WEB_TEXT(P_API_NOT_EMPTY,
     "The folder is not empty: delete what is in it first.",
     "Der Ordner ist nicht leer: Lösche zuerst den Inhalt.")
+UI_WEB_TEXT(P_API_TWO_NAMES,
+    "A RENAME of this plane was cut short: its folder has two names that share the files. Put the card in a computer, copy the folder there, delete both names on the card and copy the folder back.",
+    "Ein UMBENENNEN dieses Modells brach ab: Sein Ordner hat zwei Namen, die sich die Dateien teilen. Stecke die Karte in einen Computer, kopiere den Ordner dorthin, lösche auf der Karte beide Namen und kopiere den Ordner zurück.")
 UI_WEB_TEXT(P_API_SAME,
     "The target is this folder or in it: choose another one.",
     "Das Ziel ist dieser Ordner oder liegt darin: Wähle ein anderes.")

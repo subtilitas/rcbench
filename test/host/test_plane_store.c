@@ -383,6 +383,53 @@ TEST_CASE(the_servo_ids_are_by_serial_and_counted)
     CHECK_EQ(run(&q), PLANE_ST_NO_CARD);
 }
 
+TEST_CASE(the_next_servo_id_has_a_folder_and_two_give_two)
+{
+    pcard_fresh();
+    plane_req_t q = request(PLANE_REQ_SERVO_NEW, "KST_X10");
+    q.serial = SERVO_ID_NO_SERIAL;
+    CHECK_EQ(run(&q), PLANE_ST_OK);
+    CHECK_STR_EQ(g_done.name, "KST_X10-00000");
+    CHECK(pcard_find("Servos/KST_X10-00000") != NULL);
+    /* One over the highest of the card, whatever its prefix. */
+    pcard_dir("Servos/HV-0000Z");
+    CHECK_EQ(run(&q), PLANE_ST_OK);
+    CHECK_STR_EQ(g_done.name, "KST_X10-00010");
+    CHECK_EQ(run(&q), PLANE_ST_OK);
+    CHECK_STR_EQ(g_done.name, "KST_X10-00011");
+    /* And of the plane, whose servo need not have a folder. */
+    q.serial = servo_id_serial_parse("00020");
+    CHECK_EQ(run(&q), PLANE_ST_OK);
+    CHECK_STR_EQ(g_done.name, "KST_X10-00021");
+    q.serial = SERVO_ID_SERIALS - 1u;
+    CHECK_EQ(run(&q), PLANE_ST_NO_ID);
+    q.serial = SERVO_ID_NO_SERIAL;
+    (void)snprintf(q.name, sizeof(q.name), "%s", "a/b");
+    CHECK_EQ(run(&q), PLANE_ST_ARG);
+    g_card.deny = true;
+    (void)snprintf(q.name, sizeof(q.name), "%s", "KST_X10");
+    CHECK_EQ(run(&q), PLANE_ST_DENIED);
+    g_card.fail_walk = true;
+    CHECK_EQ(run(&q), PLANE_ST_READ);
+    pcard_dir("Servos/HV-ZZZZZ");
+    g_card.fail_walk = false;
+    CHECK_EQ(run(&q), PLANE_ST_NO_ID);
+}
+
+TEST_CASE(a_typed_ids_folder_is_made_once)
+{
+    pcard_fresh();
+    plane_req_t q = request(PLANE_REQ_SERVO_DIR, "KST_X10-00007");
+    CHECK_EQ(run(&q), PLANE_ST_OK);
+    CHECK_EQ(run(&q), PLANE_ST_OK);
+    CHECK(pcard_find("Servos/KST_X10-00007") != NULL);
+    q = request(PLANE_REQ_SERVO_DIR, "../x");
+    CHECK_EQ(run(&q), PLANE_ST_ARG);
+    g_card.mounted = false;
+    q = request(PLANE_REQ_SERVO_DIR, "KST_X10-00008");
+    CHECK_EQ(run(&q), PLANE_ST_NO_CARD);
+}
+
 int main(void)
 {
     RUN(a_missing_part_of_the_call_is_refused);
@@ -396,5 +443,7 @@ int main(void)
     RUN(a_card_pulled_at_any_call_holds_one_whole_plane);
     RUN(a_plane_under_its_first_name_only_is_kept);
     RUN(the_servo_ids_are_by_serial_and_counted);
+    RUN(the_next_servo_id_has_a_folder_and_two_give_two);
+    RUN(a_typed_ids_folder_is_made_once);
     return test_summary("plane_store");
 }

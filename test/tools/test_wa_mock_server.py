@@ -102,10 +102,10 @@ def etag(data):
 
 
 def test_the_reason_table_is_wa_api_cs_and_every_sentence_exists():
-    """34 reasons are read, each with the status and sentence of the source."""
+    """35 reasons are read, each with the status and sentence of the source."""
     why = m.read_reasons()
     texts = m.read_texts()
-    assert len(why) == 34
+    assert len(why) == 35
     assert why["CHANGED"] == (412, "P_API_CHANGED")
     assert why["FORM_TOO_LARGE"][0] == 413
     assert why["HOST"][0] == 421
@@ -327,6 +327,34 @@ def test_a_folder_is_made_renamed_moved_and_deleted_by_the_panels_rules(api):
     assert api.form("delete", path="TRIPS2", dir=1)[2]["error"] == "NOT_FOUND"
     assert api.form("delete", path="BENCH/KST/CONF/KST.TXT", dir=0)[2][
         "error"] == "LOCKED"
+
+
+def test_a_planes_folder_with_two_names_is_changed_by_no_request(api):
+    """DELETE, RENAME and MOVE answer TWO_NAMES; a stale note goes."""
+    def put(path, text):
+        api.call("POST", "/__mock/put", json.dumps(
+            {"path": path, "text": text}).encode())
+    for name in ("", "/Wing", "/Tail", "/Own"):
+        assert api.form("mkdir", path=f"Planes{name}")[0] == 201
+    for name in ("Wing", "Tail"):
+        put(f"Planes/{name}/plane.csv", "x")
+        put(f"Planes/{name}/plane.ren", "Wing\nTail\n")
+    put("Planes/Own/plane.csv", "x")
+    put("Planes/Own/plane.ren", "Own\nNext\n")
+    for name in ("Wing", "Tail"):
+        assert api.form("delete", path=f"Planes/{name}/plane.csv", dir=0)[2][
+            "error"] == "TWO_NAMES"
+        assert api.form("rename", **{"from": f"Planes/{name}",
+                                     "to": "Planes/Third", "dir": 1})[2][
+                                         "error"] == "TWO_NAMES"
+        assert api.form("rename", **{"from": f"Planes/{name}/plane.csv",
+                                     "to": "plane.csv", "dir": 0})[2][
+                                         "error"] == "TWO_NAMES"
+    assert api.form("rename", **{"from": "Planes/Own", "to": "Planes/Third",
+                                 "dir": 1})[0] == 200
+    files = api.json("GET", "/__mock/tree")[2]["files"]
+    assert "Planes/Third/plane.csv" in files
+    assert "Planes/Third/plane.ren" not in files
 
 
 def test_deleting_a_run_log_takes_its_report_along(api):
