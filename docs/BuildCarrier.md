@@ -188,7 +188,9 @@ Before the carrier is screwed into the case, look at the hole between J1
 and J2, 75mm from the left and 23mm from the upper edge. On the bottom side the
 VCC_PROGPORT track starts 2.0mm from its center. With the screw fitted,
 measure from the screw to the + pins of J1 and to GND: both must be open. An
-insulating washer keeps the threaded insert off the track.
+insulating washer keeps the threaded insert off the track. The
+[case adapted by dschmibee](https://subtilitas.github.io/rcbench/contributions/#rcbench-case-dschmibee)
+has holes of 2.5mm in place of the inserts: an M3 screw cuts its thread there.
 
 ## The first image
 

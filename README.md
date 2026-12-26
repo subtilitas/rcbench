@@ -51,7 +51,7 @@ Edit the files, not the wiki.
 | Use the carrier board for the IOmcu | [The rbmod carrier](docs/Carrier.md) |
 | Connect the two boards and check the bus | [Bringing up the link](docs/Bringup.md) |
 | Measure the bench at its first power-up | [First run on hardware](docs/FirstRun.md) |
-| Print the case | [Mechanical models](hardware/mechanical/README.md) |
+| Print the case | [Mechanical models](hardware/mechanical/README.md), or a variant from the [models from users](https://subtilitas.github.io/rcbench/contributions/) |
 | Build a wireless node | [Nodes](#nodes), [The sensor nodes](docs/Nodes.md) |
 | Design the inlay of a transport box | [Inlay creator](https://subtilitas.github.io/rcbench/inlay/): web page with a plan to arrange the elements, checks for outside, overlap and thin walls, and STEP and STL export; the design is in the link |
 

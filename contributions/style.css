@@ -1,0 +1,16 @@
+/* What the contributions page adds to the web help's stylesheet. */
+
+.model { border-top: 1px solid var(--line); margin-top: 2rem; }
+.model > figure { margin: 1rem 0 1.5rem; }
+
+.files { display: flex; flex-wrap: wrap; gap: 0.75rem; list-style: none; padding: 0; }
+.files li + li { margin-top: 0; }
+.files a {
+  display: inline-block;
+  min-height: 44px;
+  padding: 0.6rem 1rem;
+  border: 1px solid var(--link);
+  border-radius: 6px;
+  font-weight: 600;
+  text-decoration: none;
+}

@@ -6,6 +6,10 @@ history is in git.
 
 ## Unreleased
 
+- The website has a page for models from users, [subtilitas.github.io/rcbench/contributions/](https://subtilitas.github.io/rcbench/contributions/), in English
+  and German. Its first model is the bench case adapted by dschmibee: the stop button in the left wall, the PD mini
+  turned by 90 degrees and M3 screws that cut their thread. STEP and STL are in `hardware/mechanical/models/users/`.
+  The configurator, the docs and the README link to the page.
 - LIMIT RUN without a PD mini says on its card `ONLY THE SEARCH RUNS: PROGRAMMING NEEDS A PD MINI`. It read
   `NO PD MINI TO SWITCH THE SERVO: SET ONE UP ON SUPPLY` beside a START that was enabled.
 - KST and HITEC: the reason an UNSAFE refusal gives on the page follows the heartbeat fault at once. It stayed as

@@ -69,6 +69,10 @@ name: Configurator
 # - privacy: the check of the Android app's privacy policy page under
 #   privacy/ (tools/check_privacy_page.py), and the page file as an artifact
 #   of every run. The page has no build step and no dependency.
+# - contributions: builds the page of the models from users with
+#   tools/contributions_site.py from contributions/models.json, the model
+#   files and their pictures. The build checks the list first and fails on a
+#   missing file or language. The built page is an artifact of every run.
 # - flash-fw: the firmware images the flasher offers. Picks the 6 newest
 #   published releases and the newest stable release when it is older
 #   (tools/flash_manifest.py select), downloads their assets with
@@ -130,6 +134,9 @@ on:
       - 'test/tools/test_inlay_catalogue.py'
       - 'test/tools/test_inlay_assembly_stl.py'
       - 'privacy/**'
+      - 'contributions/**'
+      - 'tools/contributions_site.py'
+      - 'hardware/mechanical/renders/users/**'
       # What the web tests and checks read or run outside those folders.
       # Entries under a folder of the list below are not repeated here.
       - 'test/host/fixtures/**'
@@ -873,6 +880,26 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+  contributions:
+    name: Models from users
+    needs: changes
+    if: needs.changes.outputs.web == 'true'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Build the page
+        run: python3 tools/contributions_site.py --out contributions-site
+
+      - name: Keep the built page
+        uses: actions/upload-artifact@v7
+        with:
+          name: contributions-site
+          path: contributions-site
+          if-no-files-found: error
+          retention-days: 14
+
   flash-fw:
     name: Firmware images for the flasher
     needs: changes
@@ -958,7 +985,7 @@ jobs:
     name: Web apps
     needs: [changes, core, build, smoke, matrix, help, api, flasher,
             flasher-e2e, viewer, viewer-e2e, inlay, inlay-e2e, inlay-step,
-            privacy, flash-fw]
+            privacy, contributions, flash-fw]
     # Also when a job above failed, was cancelled or was skipped: a skipped
     # required check counts as passed, so this job runs and decides.
     if: ${{ always() }}
@@ -1005,10 +1032,12 @@ jobs:
       needs.inlay.result == 'success' &&
       needs.inlay-e2e.result == 'success' &&
       needs.privacy.result == 'success' &&
+      needs.contributions.result == 'success' &&
       !contains(needs.*.result, 'failure') &&
       !contains(needs.*.result, 'cancelled')
     needs: [changes, core, build, smoke, matrix, help, api, flasher,
-            flasher-e2e, flash-fw, viewer, viewer-e2e, inlay, inlay-e2e, privacy]
+            flasher-e2e, flash-fw, viewer, viewer-e2e, inlay, inlay-e2e, privacy,
+            contributions]
     runs-on: ubuntu-26.04
     timeout-minutes: 10
     permissions:
@@ -1085,6 +1114,16 @@ jobs:
         with:
           name: privacy-site
           path: dist/privacy
+
+      # The models from users go into contributions/, a folder no other
+      # build has.
+      - name: The configurator has no contributions folder
+        run: test ! -e dist/contributions
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: contributions-site
+          path: dist/contributions
 
       - uses: actions/upload-pages-artifact@v5
         with:

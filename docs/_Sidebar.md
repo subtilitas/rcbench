@@ -14,6 +14,7 @@ Build
 - [The sensor nodes](Nodes.md)
 - [The ADXL345 balance node](Nodes-adxl345.md)
 - [The inlay creator](Inlay.md)
+- [Models from users](https://subtilitas.github.io/rcbench/contributions/)
 
 Use
 
@@ -82,6 +83,7 @@ Aufbauen
 - [Die Sensormodule](Nodes-de.md)
 - [Das ADXL345-Auswuchtmodul](Nodes-adxl345-de.md)
 - [Der Inlay-Creator](Inlay-de.md)
+- [Modelle von Nutzern](https://subtilitas.github.io/rcbench/contributions/de/)
 
 Benutzen
 
