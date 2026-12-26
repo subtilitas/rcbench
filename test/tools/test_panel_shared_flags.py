@@ -345,6 +345,17 @@ def test_a_command_is_offered_and_dropped_by_cmd_queue():
         assert act in part.split("break;")[0], bit
 
 
+def test_every_command_carries_the_pressed_stops_with_the_stops():
+    """A command's words tell an operator's STOP from one of the bench's."""
+    flush = _function("flush_screen_commands", "panel_render.c")
+    assert flush.count(".stops = stops_now,") >= 8
+    assert len(re.findall(r"\.stops = stops_now,\s*"
+                          r"\.pressed = s_render_pressed,", flush)) \
+        == flush.count(".stops = stops_now,")
+    frame = _code(MAIN / "panel_frame.c")
+    assert "s_render_pressed = pressed_now;" in frame
+
+
 def test_a_pd_mini_switched_off_in_setup_is_read_until_it_is_off():
     """The status band's voltage of an output outlasts the switch in SETUP."""
     body = _function("supply_link_service", "panel_supply.c")

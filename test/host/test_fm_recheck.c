@@ -529,6 +529,21 @@ TEST_CASE(nothing_changes_in_a_planes_folder_with_two_names)
     }
 }
 
+/* A rename to other letters of the same name, cut: both spellings stand. */
+TEST_CASE(one_name_in_two_cases_is_two_names)
+{
+    fresh();
+    plane_dir_of("Discus", "Discus\nDISCUS\n");
+    fk_dir(&g_card, "Planes/Second");
+    for (int i = 0; i < g_card.count; ++i) {
+        if (strcmp(g_card.n[i].path, "Planes/Second") == 0) {
+            memcpy(g_card.n[i].path, "Planes/DISCUS", sizeof("Planes/DISCUS"));
+        }
+    }
+    CHECK_EQ(ends(fm_job_delete(&g_job, &g_bench, 1u, "Planes/Discus",
+                                "plane.csv", false)), FM_ERR_TWO_NAMES);
+}
+
 /* One name: the note is stale, whatever is in the folder, and goes with the
  * first change, which is done. */
 TEST_CASE(a_note_without_a_second_folder_goes_and_holds_nothing)
@@ -606,6 +621,7 @@ int main(void)
     RUN(a_copy_or_a_save_whose_new_is_the_journal_is_locked);
     RUN(names_differing_in_an_umlauts_case_are_one_name);
     RUN(nothing_changes_in_a_planes_folder_with_two_names);
+    RUN(one_name_in_two_cases_is_two_names);
     RUN(a_note_without_a_second_folder_goes_and_holds_nothing);
     RUN(a_note_that_does_not_read_changes_nothing);
     fk_free(&g_card);
