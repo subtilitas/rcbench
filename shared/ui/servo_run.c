@@ -179,14 +179,20 @@ static bool anything_left(void)
 
 /* ----------------------------------------------- CENTER's row of ports */
 
-/** @brief The port of the configuration in force as a bit of the row. */
+/**
+ * @brief The port of the configuration in force as a bit of the row.
+ * @return Bit n-1 for the port n of the configuration (1 to 9); 0 for
+ *         OUTPUTS, port 0
+ */
 static uint16_t row_bit(void)
 {
     return (uint16_t)(taken.cfg.port > 0u ? 1u << (taken.cfg.port - 1u) : 0u);
 }
 
 /** @brief A CENTER went by a hold (@p held) or by the row: its port is in
- *         the row, which waits for its end. */
+ *         the row, which waits for its end.
+ * @param held true: the CENTER began by a hold, false: by the row.
+ */
 static void row_went(bool held)
 {
     if (!taken.own || taken.cfg.kind != SERVO_RUN_CENTER) {
@@ -959,7 +965,9 @@ static void prep_follow(void)
 
 /** @brief Whether the servo's supply still reads on: the OFF of the CENTER
  *         before is on its way.  A start now would take that ON for its
- *         own. */
+ *         own.
+ * @return true while the supply reads on
+ */
 static bool feed_reads_on(void)
 {
     if (nr_on()) {

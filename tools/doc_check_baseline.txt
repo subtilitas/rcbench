@@ -3,4 +3,3 @@
 # after a tab, the text of the line the warning names.
 # Written by tools/doc_check.py --update with Doxygen 1.18.0; a fixed gap
 # leaves a stale line, which fails --check until the file is rewritten.
-shared/touch/include/touch_map.h: warning: Compound touch_map_t is not documented.	typedef struct {
