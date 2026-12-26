@@ -43,6 +43,10 @@ extern "C" {
 #define DK518_EMPTY_MV    3350u /**< below: EMPTY counts */
 #define DK518_EMPTY_OK_MV 3450u /**< from here: EMPTY's end counts */
 /** @} */
+/** @brief How long BATTERY EMPTY stands before the Dial switches itself
+ *         off, ms: the panel reads EMPTY meanwhile, from a STATUS up to
+ *         1,000ms old, every 2,000ms once it read LOW. */
+#define DIAL_EMPTY_SHOW_MS 6000u
 /** @brief Readings in a row that set or end LOW and EMPTY. */
 #define DK518_BATT_RUN 3u
 

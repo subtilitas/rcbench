@@ -18860,8 +18860,8 @@ UI_TEXT(DIAL_ROW_BATT, 43,
     "Dial battery",
     "Dial-Akku")
 UI_TEXT(DIAL_ROW_BATT_HELP, 43,
-    "The cell the Dial reports, read every 5s",
-    "Die Zelle, die das Dial meldet, alle 5s")
+    "The cell the Dial reports",
+    "Die Zelle, die das Dial meldet")
 UI_TEXT(DIAL_BAT_V, 18,
     "%u.%02uV",
     "%u.%02uV")

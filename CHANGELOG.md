@@ -12,13 +12,14 @@ history is in git.
   before the switch-off at 5s and the forget at 10s; a tap within 500ms is also a TAP. Its motor ticks at each detent
   and confirms PRESS and HOLD. The update's question reads TAP TO ACCEPT, and only a touch that starts while the
   question shows answers it. It reads its cell once a second and reports LOW below 3.50V and EMPTY below 3.35V; an
-  empty cell shows BATTERY EMPTY for 3s and switches the knob off. OFF in the switch-off's choice puts it into deep
+  empty cell shows BATTERY EMPTY for 6s and switches the knob off. OFF in the switch-off's choice puts it into deep
   sleep, and a turn wakes it. The console has `enc`, the encoder's last 32 edges ([The Guition
   K518](docs/Dial.md#the-guition-k518)).
 - The JC3636K518C whose touch controller does not answer resets it after 500ms. While it stays silent the knob counts no
   detents and sends nothing, so the panel switches an ARMED bench SAFE: the glass is the knob's only way to do that. Its
   face reads THE TOUCH DOES NOT ANSWER, and it comes back by itself.
-- SETUP > WIRELESS > DIAL shows the linked Dial's model and its cell, read every 5s. The Dial's row on UPDATES offers the
+- SETUP > WIRELESS > DIAL shows the linked Dial's model and its cell, read every 5s, and every 2s once
+  it is low. The Dial's row on UPDATES offers the
   image of its board, `rcbench-dial-k518-<version>.bin` for the JC3636K518C, whose accept reads TAP THE DIAL TO ACCEPT.
   A JC3636K518C on a release before 0.24.1-rc8 needs one flash over USB: its firmware reads no tap to accept. Below
   0.24.1 its row says so; 0.24.1-rc3 to rc7 read as 0.24.1, and their update ends as `not accepted in 30s, try again`

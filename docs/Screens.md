@@ -7979,7 +7979,7 @@ The DIAL entry's rows ([The M5Stack Dial](Dial.md#the-panel)):
 | Scan for Dial | `SCAN`, `SCANNING`, `FOUND n`, `NONE FOUND`, `STOPPED BY ARM` | | a tap opens SEARCH ([WIRELESS: SEARCH](#wireless-search)) and scans 10s; a switch to ARMED stops the scan; while ARMED it scans nothing and the band reads `NO DIAL SCAN WHILE ARMED: SWITCH TO SAFE FIRST`; while a scan runs it starts none and the band reads `A SCAN IS RUNNING: IT ENDS WITHIN 10s`; before Bluetooth LE runs, `NO DIAL SCAN, BLUETOOTH IS NOT READY: WAIT, OR RESTART THE PANEL`. SEARCH opens in each case |
 | Bound Dial | the bound Dial's name, else its address, else `NONE` | `NONE` | a tap opens SEARCH on the last scan's list, without a scan |
 | Dial model | `M5STACK DIAL`, `GUITION K518`, `NOT LINKED` | | the board the linked Dial's INFO names; read only |
-| Dial battery | `3.92V`, `LOW 3.45V` (STATUS bit4), `EMPTY 3.33V` (bit5), `USB`, `NOT MEASURED`, `NOT LINKED` | | the cell from the Dial's STATUS, read after INFO and every 5s while linked; `USB` while USB powers it, `NOT MEASURED` for a Dial that has no reading (the M5Stack Dial); read only |
+| Dial battery | `3.92V`, `LOW 3.45V` (STATUS bit4), `EMPTY 3.33V` (bit5), `USB`, `NOT MEASURED`, `NOT LINKED` | | the cell from the Dial's STATUS, read after INFO and every 5s while linked, every 2s on a low cell; `USB` while USB powers it, `NOT MEASURED` for a Dial that has no reading (the M5Stack Dial); read only |
 | Dial step, throttle | 0.5%, 1%, 2%, 5% | 1% | the throttle a detent moves on MOTOR & ESC |
 | Dial step, servo | 0.5°, 1°, 2°, 5° | 1° | the horn angle a detent moves on SERVO |
 

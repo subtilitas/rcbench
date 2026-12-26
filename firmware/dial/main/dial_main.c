@@ -18,6 +18,7 @@
 #include <string.h>
 
 #include "dial.h"
+#include "dial_batt.h"
 
 #include "devota.h"
 #include "esp_app_desc.h"
@@ -33,9 +34,6 @@
 #define TOUCH_START_MS 300u
 /** @brief The whole frame is drawn and sent at least this often, ms. */
 #define FACE_REFRESH_MS 10000u
-/** @brief How long BATTERY EMPTY stands before the Dial switches itself
- *         off, ms. */
-#define DIAL_EMPTY_SHOW_MS 3000u
 
 /** @brief The log's tag. */
 static const char *TAG = "dial";

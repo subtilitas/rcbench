@@ -123,7 +123,7 @@ Diode, nicht den Akku.
 | 3 Messungen in Folge unter 3.500mV, bis 3 ab 3.600mV | LOW, Bit4 | `SCHWACH 3.45V` |
 | 3 Messungen in Folge unter 3.350mV, bis 3 ab 3.450mV | EMPTY, Bit5 | `LEER 3.30V` |
 
-EMPTY zeigt 3s lang `AKKU LEER`, dann schaltet sich der K518 selbst aus
+EMPTY zeigt 6s lang `AKKU LEER`, dann schaltet sich der K518 selbst aus
 ([Den K518 ausschalten](#den-k518-ausschalten)). Die Verbindung bricht ab, und
 die Verlustregel des Panels schaltet einen Prüfstand auf ARMED auf SAFE
 ([Sicherheit](#sicherheit)). Der Akku auf den Faces zeigt einen Anteil,
@@ -564,7 +564,8 @@ Schritte einer Rastung, 0.5%, 1%, 2% oder 5% Gas (ab Werk 1%) und 0.5°, 1°,
 2° oder 5° Hornwinkel (ab Werk 1°). DIAL-MODELL nennt das Board, das das
 INFO des verbundenen Dials nennt, `M5STACK DIAL` (Hardware 1) oder
 `GUITION K518` (Hardware 2). DIAL-AKKU liest den STATUS des Dials, nach
-INFO und alle 5.000ms, solange es verbunden ist: die Spannung der Zelle,
+INFO und alle 5.000ms, solange es verbunden ist, bei LOW oder EMPTY alle
+2.000ms: die Spannung der Zelle,
 davor `SCHWACH` (Bit4) oder `LEER` (Bit5), `USB`, solange USB es versorgt,
 `NICHT GEMESSEN` bei einem Dial ohne Messung (dem M5Stack Dial). Ein
 STATUS-Lesen wartet auf das PARAM-Lesen der Verbindung und hält die Pakete

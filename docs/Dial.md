@@ -118,7 +118,7 @@ the cell.
 | 3 readings in a row below 3,500mV, until 3 at 3,600mV or more | LOW, bit4 | `LOW 3.45V` |
 | 3 readings in a row below 3,350mV, until 3 at 3,450mV or more | EMPTY, bit5 | `EMPTY 3.30V` |
 
-EMPTY shows `BATTERY EMPTY` for 3s, then the K518 switches itself off
+EMPTY shows `BATTERY EMPTY` for 6s, then the K518 switches itself off
 ([Switching off the K518](#switching-off-the-k518)). The link drops, and
 the panel's loss rule switches an ARMED bench SAFE ([Safety](#safety)).
 The battery on the faces shows a share, linear from 3,300mV (0%) to
@@ -535,7 +535,8 @@ steps of a detent, 0.5%, 1%, 2% or 5% of throttle (1% by default) and 0.5°,
 1°, 2° or 5° of horn angle (1° by default). DIAL MODEL names the board the
 linked Dial's INFO names, `M5STACK DIAL` (hardware 1) or `GUITION K518`
 (hardware 2). DIAL BATTERY reads the Dial's STATUS, after INFO and every
-5,000ms while linked: the cell's volts, `LOW` (bit4) or `EMPTY` (bit5)
+5,000ms while linked, every 2,000ms on a LOW or EMPTY cell: the cell's
+volts, `LOW` (bit4) or `EMPTY` (bit5)
 before them, `USB` while USB powers it, `NOT MEASURED` for a Dial without
 a reading (the M5Stack Dial). A STATUS read waits for the link's PARAM
 read and holds the panel's packets to the Dial for its round trip; a read

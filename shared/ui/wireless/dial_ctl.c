@@ -139,7 +139,8 @@ static void follow_link(dial_ctl_t *c, uint32_t now_ms)
 
 /**
  * @brief STATUS: the last read taken once it ended, and the next one
- *        asked every DIAL_STATUS_READ_MS while INFO named DK_PROTOCOL.
+ *        asked every DIAL_STATUS_READ_MS, or DIAL_STATUS_LOW_MS on a
+ *        cell that is LOW or EMPTY, while INFO named DK_PROTOCOL.
  *        A read waits for the PARAM's and holds the stream for its round
  *        trip.  A Dial of an older release sends flags bit0 to bit3 alone,
  *        which decode as they did.
@@ -161,8 +162,12 @@ static void follow_status(dial_ctl_t *c, uint32_t now_ms)
             ++c->status_bad;
         }
     }
+    const bool low = c->status_ok
+                     && (c->status.flags & (DK_ST_BATT_LOW | DK_ST_BATT_EMPTY))
+                            != 0u;
+    const uint32_t every = low ? DIAL_STATUS_LOW_MS : DIAL_STATUS_READ_MS;
     if (c->info_ok && bleu_link_up(&c->b)
-        && (!c->status_asked || now_ms - c->status_ms >= DIAL_STATUS_READ_MS)
+        && (!c->status_asked || now_ms - c->status_ms >= every)
         && bleu_read_entry(&c->b, DIAL_CHR_STATUS)) {
         c->status_asked = true;
         c->status_ms = now_ms;

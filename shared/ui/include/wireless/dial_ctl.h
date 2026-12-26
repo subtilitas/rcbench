@@ -70,6 +70,9 @@ extern const bleu_profile_t dial_profile;
 /** @brief STATUS is read every this long while the link stands, ms; the
  *         first read follows INFO's. */
 #define DIAL_STATUS_READ_MS 5000u
+/** @brief The same once STATUS said LOW or EMPTY, ms: a Dial switches
+ *         itself off DIAL_EMPTY_SHOW_MS after EMPTY (dial_batt.h). */
+#define DIAL_STATUS_LOW_MS 2000u
 /** @brief STATUS's entry in dial_profile. */
 #define DIAL_CHR_STATUS 3u
 

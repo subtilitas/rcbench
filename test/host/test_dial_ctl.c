@@ -21,6 +21,7 @@
 #include "greatest.h"
 
 #include "bleuart.h"
+#include "dial_batt.h"
 #include "dial_rig.h"
 #include "error_sites.h"
 #include "servo_node_link.h"
@@ -668,6 +669,36 @@ TEST_CASE(a_dial_loss_during_a_node_run_is_an_error_with_a_stop)
     }
 }
 
+/* A cell that is LOW is read every 2,000ms, so EMPTY is seen before the
+ * Dial that shows it switches itself off. */
+TEST_CASE(a_low_cell_is_read_every_2000ms_and_empty_is_seen_in_time)
+{
+    drig_t r;
+    dial_view_t v;
+    drig_init(&r);
+    r.st.flags = DK_ST_BATT_LOW;
+    r.st.batt_mv = 3450u;
+    drig_run(&r, 50u);
+    const unsigned n = r.st_reads;
+    drig_run(&r, r.c.status_ms + DIAL_STATUS_LOW_MS + 1u - r.now);
+    CHECK_EQ(r.st_reads, n + 1u);
+    /* EMPTY just after a read, and the Dial's STATUS 1,000ms later. */
+    drig_run(&r, 1000u);
+    r.st.flags = DK_ST_BATT_LOW | DK_ST_BATT_EMPTY;
+    r.st.batt_mv = 3330u;
+    drig_run(&r, DIAL_EMPTY_SHOW_MS - 1000u);
+    dial_ctl_view(&r.c, r.now, &v);
+    CHECK_EQ(v.st_flags, DK_ST_BATT_LOW | DK_ST_BATT_EMPTY);
+    CHECK(DIAL_EMPTY_SHOW_MS >= DK_STATUS_MS + 2u * DIAL_STATUS_LOW_MS);
+    /* Charged again: every 5,000ms. */
+    r.st.flags = 0u;
+    r.st.batt_mv = 3900u;
+    drig_run(&r, 2u * DIAL_STATUS_LOW_MS);
+    const unsigned m = r.st_reads;
+    drig_run(&r, r.c.status_ms + DIAL_STATUS_READ_MS - 1u - r.now);
+    CHECK_EQ(r.st_reads, m);
+}
+
 /* STATUS: read after INFO, then every 5,000ms while the link stands, into
  * the view with INFO's board; an M5Stack Dial of an older release, which
  * sends USB and an unknown cell, reads as before; a K518's LOW and EMPTY
@@ -695,7 +726,7 @@ TEST_CASE(status_is_read_every_5000ms_and_shows_the_board_and_the_cell)
     CHECK_EQ(v.batt_mv, 3450u);
     CHECK_EQ(v.st_flags, DK_ST_BATT_LOW);
     r.fail_status = 1u;
-    drig_run(&r, DIAL_STATUS_READ_MS);
+    drig_run(&r, DIAL_STATUS_LOW_MS);       /* LOW: the shorter period */
     CHECK_EQ(r.st_reads, 3u);
     CHECK_EQ(r.c.status_bad, 1u);
     dial_ctl_view(&r.c, r.now, &v);
@@ -875,6 +906,7 @@ int main(void)
     RUN(input_is_taken_only_while_the_link_is_up_or_degraded);
     RUN(the_panel_streams_before_an_event_and_never_pauses_500ms);
     RUN(status_is_read_every_5000ms_and_shows_the_board_and_the_cell);
+    RUN(a_low_cell_is_read_every_2000ms_and_empty_is_seen_in_time);
     RUN(a_k518_names_its_board_and_its_empty_cell);
     RUN(a_bind_or_an_unbind_forgets_the_last_dials_board);
     RUN(dial_off_drops_the_last_status);
