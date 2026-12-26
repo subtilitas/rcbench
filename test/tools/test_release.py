@@ -415,3 +415,11 @@ def test_the_screens_exist_in_the_renderer():
     text = pathlib.Path(render_ui.__file__).read_text(encoding="utf-8")
     for name in rel.SCREENS:
         assert f'"{name}"' in text
+
+
+def test_a_limit_text_matches_across_a_line_break():
+    """A page a tool wraps puts the break where a space of the row is."""
+    row = rel.Row("limit", ("docs/A.md",), "up to v0.24.1-rc6 have", "r", 1)
+    assert row.pattern().search("Releases up to\nv0.24.1-rc6   have none.")
+    assert row.pattern().search("up to v0.24.1-rc6 have")
+    assert not row.pattern().search("up to v0.24.1-rc6 has")

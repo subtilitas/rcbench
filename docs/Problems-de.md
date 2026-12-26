@@ -3,13 +3,14 @@
 <sub>[English](Problems.md) · **Deutsch**</sub>
 
 Jeder Eintrag beginnt mit dem, was das Panel zeigt oder was du am Prüfstand
-siehst. Danach folgen die Ursache und die Schritte. Die Abschnitte stehen in der
-Reihenfolge, in der man beim Aufbau auf sie trifft. Texte in `code` stehen so
-auf dem Panel.
+siehst. Danach folgen die Ursache und die Schritte. Die Abschnitte stehen in
+der Reihenfolge, in der man beim Aufbau auf sie trifft. Texte in `code` stehen
+so auf dem Panel. Suche auf der Seite nach dem Text auf dem Bildschirm, um dein
+Problem zu finden.
 
 Der IOmcu (Input/Output-Mikrocontroller) ist das Modul RP2350-CAN. Der
-rbmod-Carrier ist die Platine, die dieses Modul trägt
-([Der rbmod-Carrier](Carrier-de.md)).
+rbmod-Carrier ist die Platine, die dieses Modul trägt ([Der
+rbmod-Carrier](Carrier-de.md)).
 
 Steht dein Problem nicht hier, eröffne ein
 [Issue](https://github.com/subtilitas/rcbench/issues). Nenne die Platine, die
@@ -56,23 +57,23 @@ dem Bildschirm. SETUP > PANEL > Über rcbench zeigt die Versionen.
 
 - **Was du siehst:** Nach dem Aufbau bleibt ein Filterkondensator übrig.
 - **Warum:** Einige ältere Teilelisten nennen ihn. Der rbmod-Carrier verwendet
-  ihn nicht. Ein Kondensator dieser Größe am Versorgungseingang verhindert, dass
-  USB-C PD (Power Delivery) 15V aushandelt.
+  ihn nicht. Ein Kondensator dieser Größe am Versorgungseingang verhindert,
+  dass USB-C PD (Power Delivery) 15V aushandelt.
 - **Was du tust:** Lass ihn weg. Entferne ihn, falls er am Eingang sitzt.
 
 ### Die großen Löcher der INA3221-Platine und des USB-C-Triggers brauchen einen Draht
 
-- **Was du siehst:** Zwei Gruppen von Löchern auf dem rbmod-Carrier sind zu groß
-  für eine Stiftleiste.
-- **Warum:** Durch sie fließen der Versorgungsstrom des Prüfstands und der Strom
-  der Servos.
+- **Was du siehst:** Zwei Gruppen von Löchern auf dem rbmod-Carrier sind zu
+  groß für eine Stiftleiste.
+- **Warum:** Durch sie fließen der Versorgungsstrom des Prüfstands und der
+  Strom der Servos.
 - **Was du tust:** Nimm Litze mit 1mm² bis 1,5mm².
 
 ### Das Gehäuse hat neben dem USB-C-Eingang eine XT60-Buchse
 
 - **Was du siehst:** zwei Stecker für Strom an der unteren Wand des Gehäuses.
-- **Warum:** Nur USB-C ist ein Eingang. Die XT60-Buchse führt den Ausgang des PD
-  mini, des einstellbaren Netzteils des Prüfstands.
+- **Warum:** Nur USB-C ist ein Eingang. Die XT60-Buchse führt den Ausgang des
+  PD mini, des einstellbaren Netzteils des Prüfstands.
 - **Was du tust:**
   1. Versorge den Prüfstand über USB-C.
   2. Versorge über die XT60-Buchse einen ESC (Electronic Speed Controller,
@@ -110,8 +111,8 @@ dem Bildschirm. SETUP > PANEL > Über rcbench zeigt die Versionen.
 - **Was du siehst:** Kanal 1 und 2 zeigen eine direkte Verbindung, Kanal 3
   nicht.
 - **Warum:** Das ist so vorgesehen. Kanal 1 und 2 messen die Servoschienen, die
-  der PD mini speist. Kanal 3 misst die 5V der Programmierports, die ein eigener
-  Wandler liefert, M7.
+  der PD mini speist. Kanal 3 misst die 5V der Programmierports, die ein
+  eigener Wandler liefert, M7.
 - **Was du tust:** Miss VIN3+ gegen den Ausgang von M7. Das ist eine direkte
   Verbindung. Die Messleitungen selbst haben 0,1Ω bis 0,2Ω.
 - **Mehr:** [Der Strommonitor](Carrier-de.md#der-strommonitor)
@@ -132,18 +133,18 @@ dem Bildschirm. SETUP > PANEL > Über rcbench zeigt die Versionen.
 
 ### `ANTWORTET NICHT` oder `SIMULIERT: SCHALTE IN PD MINI EIN` auf SUPPLY
 
-- **Was du siehst:** Die Kopfzeile von SUPPLY zeigt einen dieser Texte oder
-  `PD MINI OHNE PINS`. RECEIVER zeigt `PD MINI ANTWORTET NICHT` oder
-  `KEIN PD MINI EINGERICHTET`.
-- **Warum:** Der PD mini steht in den Einstellungen auf AUS (die Vorgabe), seine
-  Pins sind nicht gesetzt, seine beiden Signalleitungen sind vertauscht, oder
-  die Baudraten sind verschieden.
+- **Was du siehst:** Die Kopfzeile von SUPPLY zeigt einen dieser Texte oder `PD
+  MINI OHNE PINS`. RECEIVER zeigt `PD MINI ANTWORTET NICHT` oder `KEIN PD MINI
+  EINGERICHTET`.
+- **Warum:** Der PD mini steht in den Einstellungen auf AUS (die Vorgabe),
+  seine Pins sind nicht gesetzt, seine beiden Signalleitungen sind vertauscht,
+  oder die Baudraten sind verschieden.
 - **Was du tust:**
   1. Öffne SUPPLY > OPTIONEN und scrolle zu PD MINI.
   2. Stelle PD mini auf EIN.
   3. Stelle PD mini TX auf den IOmcu-Pin, der mit DM des Moduls verbunden ist,
-     und PD mini RX auf den Pin an DP. Auf dem rbmod-Carrier sind beide fest: TX
-     GPIO 7, RX GPIO 6.
+     und PD mini RX auf den Pin an DP. Auf dem rbmod-Carrier sind beide fest:
+     TX GPIO 7, RX GPIO 6.
   4. Stelle PD mini Baud auf AUTO.
   5. Tippe auf SPEICHERN.
 - **Prüfung:** Die Kopfzeile von SUPPLY zeigt `ONLINE` und die Baudrate. Der
@@ -166,8 +167,8 @@ dem Bildschirm. SETUP > PANEL > Über rcbench zeigt die Versionen.
 - **Was du siehst:** Ein Release enthält mehrere Dateien für den IOmcu.
 - **Warum:** Die Pins der Platinen sind verschieden belegt. Jede Platine hat
   deshalb ihr eigenes Image.
-- **Was du tust:** Nimm die Datei für deine Platine. Sie ist für das erste Laden
-  über USB.
+- **Was du tust:** Nimm die Datei für deine Platine. Sie ist für das erste
+  Laden über USB.
 
 | Platine | Datei | Im Archiv |
 | --- | --- | --- |
@@ -183,8 +184,8 @@ dem Bildschirm. SETUP > PANEL > Über rcbench zeigt die Versionen.
 
 - **Was du siehst:** `Dieser Browser hat weder Web Serial noch WebUSB.` oder
   eine der beiden Zeilen, die nur eines davon nennen.
-- **Warum:** Der Web-Flasher schreibt über diese beiden Schnittstellen. Er läuft
-  in Chrome oder Edge auf einem Desktop-Computer.
+- **Warum:** Der Web-Flasher schreibt über diese beiden Schnittstellen. Er
+  läuft in Chrome oder Edge auf einem Desktop-Computer.
 - **Was du tust:** Öffne die Seite in Chrome oder Edge, oder flashe ohne
   Browser:
   1. IOmcu: Halte BOOTSEL, während du seine USB-Buchse verbindest. Das Modul
@@ -200,18 +201,17 @@ dem Bildschirm. SETUP > PANEL > Über rcbench zeigt die Versionen.
 - **Warum:** Das ist das normale Ende des Ladens. Das Modul startet in sein
   neues Image.
 - **Was du tust:** Nichts weiter. Zur Prüfung öffne den USB-Port des IOmcu in
-  einem seriellen Terminal: Er schreibt alle 3s
-  `rcbench-iomcu: running from slot A`.
+  einem seriellen Terminal: Er schreibt alle 3s `rcbench-iomcu: running from
+  slot A`.
 - **Mehr:** [Die Partitionstabelle des
   IOmcu](FirstRun-de.md#die-partitionstabelle-des-iomcu)
 
 ### Auf dem rbmod-Carrier lassen sich Pins ändern, oder PD mini TX und RX zeigen -1
 
 - **Was du siehst:** SETUP hat keine Kachel LAYOUT, und OUTPUTS zeigt eine
-  Platine statt der Felder J2-1 bis J2-4. Das Panel fragt
-  `SITZT DAS MODUL AUF DEM RBMOD-CARRIER?`. Es kann auch
-  `Generisches IOmcu-Image auf dem rbmod-Carrier. Installiere rcbench-iomcu-rbmod auf UPDATES.`
-  zeigen.
+  Platine statt der Felder J2-1 bis J2-4. Das Panel fragt `SITZT DAS MODUL AUF
+  DEM RBMOD-CARRIER?`. Es kann auch `Generisches IOmcu-Image auf dem
+  rbmod-Carrier. Installiere rcbench-iomcu-rbmod auf UPDATES.` zeigen.
 - **Warum:** Auf dem IOmcu läuft `rcbench-iomcu`, das Image für ein von Hand
   verdrahtetes Modul. Mit dem Image des Carriers sind die Pins fest.
 - **Was du tust:** Antworte mit JA, ohne das Gehäuse zu öffnen:
@@ -236,8 +236,8 @@ dem Bildschirm. SETUP > PANEL > Über rcbench zeigt die Versionen.
 - **Was du tust:**
   1. Liegt eine Sicherung auf der Karte, öffne SETUP > SD CARD > Einstellungen
      laden.
-  2. Nimm beim nächsten Mal den Web-Flasher. Er behält die Einstellungen, solange
-     „Einstellungen behalten“ unter Erweitert nicht abgewählt ist. Mit
+  2. Nimm beim nächsten Mal den Web-Flasher. Er behält die Einstellungen,
+     solange „Einstellungen behalten“ unter Erweitert nicht abgewählt ist. Mit
      `esptool.py` nimm `@flash_args`.
   3. Tippe vor dem Flashen auf SETUP > SD CARD > Einstellungen sichern. Ein
      Update über WLAN behält die Einstellungen.
@@ -249,14 +249,15 @@ dem Bildschirm. SETUP > PANEL > Über rcbench zeigt die Versionen.
 - **Was du siehst:** `KEIN IOMCU` bei manchen Starts, mit derselben
   Verdrahtung.
 - **Warum:** Die Versorgung kann zu schwach sein. Am USB-Port eines Computers
-  oder an einem dünnen Kabel bricht die Spannung ein, während das Panel startet.
+  oder an einem dünnen Kabel bricht die Spannung ein, während das Panel
+  startet.
 - **Was du tust:**
   1. Nimm bei einem von Hand verdrahteten Prüfstand für das Panel ein Ladegerät
      mit mindestens 3A bei 5V und ein kurzes Kabel.
-  2. Stelle beim rbmod-Carrier den USB-C-Trigger auf 15V und nimm ein USB-C-PD-Ladegerät
-     mit mindestens 45W, das 15V bei 3A anbietet.
-  3. Startet der Prüfstand weiter unterschiedlich, gehe nach
-     [`KEIN IOMCU` vor dem Menü](#kein-iomcu-vor-dem-menü) vor.
+  2. Stelle beim rbmod-Carrier den USB-C-Trigger auf 15V und nimm ein
+     USB-C-PD-Ladegerät mit mindestens 45W, das 15V bei 3A anbietet.
+  3. Startet der Prüfstand weiter unterschiedlich, gehe nach [`KEIN IOMCU` vor
+     dem Menü](#kein-iomcu-vor-dem-menü) vor.
 
 ### `INA3221 antwortet nicht unter 0x40, eines unter 0x41. Stelle diese Adresse auf SENSORS ein.`
 
@@ -264,8 +265,8 @@ dem Bildschirm. SETUP > PANEL > Über rcbench zeigt die Versionen.
   Starts.
 - **Warum:** Die vier Lötbrücken A0 des Moduls von DAOKAI sind im Lieferzustand
   offen. Seine Adresse wechselt dann zwischen 0x40 und 0x41.
-- **Was du tust:** Schließe auf dem Modul die Brücke A0 nach GND. Die Adresse ist
-  dann 0x40.
+- **Was du tust:** Schließe auf dem Modul die Brücke A0 nach GND. Die Adresse
+  ist dann 0x40.
 - **Mehr:** [Strommonitore](FirstRun-de.md#8-strommonitore-ina228-ina3221)
 
 ### Eine Kachel im Menü zeigt `SIMULIERT`
@@ -291,17 +292,17 @@ dem Bildschirm. SETUP > PANEL > Über rcbench zeigt die Versionen.
 
 ### `KEIN IOMCU` vor dem Menü
 
-- **Was du siehst:** einen bernsteinfarbenen Balken mit `KEIN IOMCU` und
-  `Kein IOmcu hat geantwortet.` Die Taste TIPPEN ZUM FORTFAHREN führt in das
-  Menü in Simulation.
+- **Was du siehst:** einen bernsteinfarbenen Balken mit `KEIN IOMCU` und `Kein
+  IOmcu hat geantwortet.` Die Taste TIPPEN ZUM FORTFAHREN führt in das Menü in
+  Simulation.
 - **Warum:** Am CAN-Bus (Controller Area Network) antwortet kein IOmcu. Er hat
   keine Versorgung, trägt kein rcbench-Image, oder die Leitungen erreichen ihn
   nicht.
 - **Was du tust:**
-  1. Schalte beide Platinen aus und miss zwischen CAN H und CAN L. Etwa 60Ω sind
-     richtig. Bei 120Ω fehlt ein Abschluss.
-  2. Prüfe CAN H an CAN H, CAN L an CAN L und GND an GND. Pin 1 des Steckers H11
-     am Panel führt 5V, kein Signal.
+  1. Schalte beide Platinen aus und miss zwischen CAN H und CAN L. Etwa 60Ω
+     sind richtig. Bei 120Ω fehlt ein Abschluss.
+  2. Prüfe CAN H an CAN H, CAN L an CAN L und GND an GND. Pin 1 des Steckers
+     H11 am Panel führt 5V, kein Signal.
   3. Öffne den USB-Port des IOmcu in einem seriellen Terminal. Er schreibt alle
      3s einen Bericht. Auf dem rbmod-Carrier sind die USB-Buchse des Moduls und
      die +5V des Carriers ein Netz: Trenne vorher die eigene Versorgung des
@@ -315,7 +316,7 @@ dem Bildschirm. SETUP > PANEL > Über rcbench zeigt die Versionen.
 | `rcbench-iomcu: CAN up`, `requests served` bleibt bei 0 | es kommt nichts an: Prüfe die drei Leitungen |
 | `rcbench-iomcu: CAN up`, `requests served` steigt | die Anfragen kommen an, die Antworten kommen nicht zurück |
 
-- **Mehr:** [Den Link in Betrieb nehmen](Bringup-de.md#iomcu)
+- **Mehr:** [Die Verbindung in Betrieb nehmen](Bringup-de.md#iomcu)
 
 ### Ein roter Bildschirm mit Testframes vor dem Menü
 
@@ -335,26 +336,27 @@ dem Bildschirm. SETUP > PANEL > Über rcbench zeigt die Versionen.
 ### `ARM abgelehnt: IOmcu ohne Heartbeat.`
 
 - **Was du siehst:** Die Zeile endet mit `Prüfe Leitung IO28-GPIO 3 oder
-  STOP-Taster (FEHLER 10).` Mit der Einstellung für einen STOP-Taster lautet sie
-  `ARM abgelehnt: HWSTOP. Löse den STOP-Taster oder prüfe seine Leitung, IO28 zu GPIO 3.`
-- **Warum:** Der IOmcu sieht keine Flanken auf der Heartbeat-Leitung. Die Leitung
-  ist offen, oder ein STOP-Taster darin ist gedrückt.
+  STOP-Taster (FEHLER 10).` Mit der Einstellung für einen STOP-Taster lautet
+  sie `ARM abgelehnt: HWSTOP. Löse den STOP-Taster oder prüfe seine Leitung,
+  IO28 zu GPIO 3.`
+- **Warum:** Der IOmcu sieht keine Flanken auf der Heartbeat-Leitung. Die
+  Leitung ist offen, oder ein STOP-Taster darin ist gedrückt.
 - **Was du tust:**
   1. Löse den STOP-Taster.
-  2. Prüfe die Leitung von IO28 am Stecker P3 des Panels zu GPIO 3 des IOmcu. Auf
-     dem rbmod-Carrier liegt GPIO 3 an J3.
+  2. Prüfe die Leitung von IO28 am Stecker P3 des Panels zu GPIO 3 des IOmcu.
+     Auf dem rbmod-Carrier liegt GPIO 3 an J3.
   3. Halte ARM erneut.
 - **Mehr:** [Der Heartbeat-Draht](FirstRun-de.md#3-der-heartbeat-draht)
 
 ### `Das Netzteil bleibt aus: Der IOmcu ist noch gestoppt. Drücke STOP, dann halte ihn 2s.`
 
-- **Was du siehst:** Das Band zeigt `FEHLER 01`, und das Netzteil schaltet nicht
-  ein. Bei den 5V der Programmierports beginnt die Zeile mit
-  `PROG-Ports 5V bleiben aus: IOmcu-Failsafe ausgelöst.`
-- **Warum:** Der Link war 200ms still, zum Beispiel bei einem Neustart des
-  Panels. Der IOmcu hält seinen Failsafe, bis er gelöscht wird. Das 2s-Halten
-  von EIN löscht ihn, aber nur bei SAFE, mit FEHLER 01 als einzigem Fehler und
-  ohne gehaltenen Programmierport.
+- **Was du siehst:** Das Band zeigt `FEHLER 01`, und das Netzteil schaltet
+  nicht ein. Bei den 5V der Programmierports beginnt die Zeile mit `PROG 5V
+  bleibt aus: Der IOmcu ist noch gestoppt.`
+- **Warum:** Die Verbindung war 200ms still, zum Beispiel bei einem Neustart
+  des Panels. Der IOmcu hält seinen Failsafe, bis er gelöscht wird. Das
+  2s-Halten von EIN löscht ihn, aber nur bei SAFE, mit FEHLER 01 als einzigem
+  Fehler und ohne gehaltenen Programmierport.
 - **Was du tust:**
   1. Drücke STOP. Der Prüfstand bleibt SAFE, und kein Ausgang schaltet ein.
   2. Halte STOP 2s. Das Lösen löscht den Failsafe.
@@ -363,12 +365,12 @@ dem Bildschirm. SETUP > PANEL > Über rcbench zeigt die Versionen.
 
 ### `Das Netzteil bleibt aus: kein Heartbeat (FEHLER 10). Prüfe STOP-Taster und Heartbeat-Leitung.`
 
-- **Was du siehst:** Das Band zeigt `FEHLER 10`, und das Netzteil schaltet nicht
-  ein. Bei den 5V der Programmierports lautet die Zeile
-  `PROG 5V bleibt aus: kein Heartbeat am IOmcu. Prüfe STOP-Taster und Heartbeat-Leitung.`
-- **Warum:** Der IOmcu sieht keine Flanken auf der Heartbeat-Leitung. Die Leitung
-  ist offen, oder ein STOP-Taster darin ist gedrückt. STOP am Panel hebt das
-  nicht auf.
+- **Was du siehst:** Das Band zeigt `FEHLER 10`, und das Netzteil schaltet
+  nicht ein. Bei den 5V der Programmierports lautet die Zeile `PROG 5V bleibt
+  aus: kein Heartbeat am IOmcu. Prüfe STOP-Taster und Heartbeat-Leitung.`
+- **Warum:** Der IOmcu sieht keine Flanken auf der Heartbeat-Leitung. Die
+  Leitung ist offen, oder ein STOP-Taster darin ist gedrückt. STOP am Panel
+  hebt das nicht auf.
 - **Was du tust:**
   1. Löse den STOP-Taster.
   2. Prüfe die Leitung von IO28 am Stecker P3 des Panels zu GPIO 3 des IOmcu.
@@ -380,19 +382,19 @@ dem Bildschirm. SETUP > PANEL > Über rcbench zeigt die Versionen.
 ### `IOmcu kann nicht über CAN aktualisiert werden. Installiere die Firmware einmal über USB.`
 
 - **Was du siehst:** diese Zeile im Alarmband nach einem Start.
-- **Warum:** Der Flash des IOmcu hat keine Partitionstabelle. Das ist bei 0.18.0
-  und älter so, und bei einem Image, das ohne seine Installationsdatei geladen
-  wurde.
+- **Warum:** Der Flash des IOmcu hat keine Partitionstabelle. Das ist bei
+  0.18.0 und älter so, und bei einem Image, das ohne seine Installationsdatei
+  geladen wurde.
 - **Was du tust:**
-  1. Lade die Installationsdatei für deine Platine einmal über USB
-     ([Welche Datei zu meiner Platine gehört](#welche-datei-zu-meiner-platine-gehört)).
+  1. Lade die Installationsdatei für deine Platine einmal über USB ([Welche
+     Datei zu meiner Platine gehört](#welche-datei-zu-meiner-platine-gehört)).
   2. Spätere Updates kommen vom Panel über CAN, auf UPDATES.
 - **Mehr:** [Der IOmcu über CAN](FirstRun-de.md#der-iomcu-über-can)
 
 ### `GitHub sandte eine Antwort, die das Panel nicht nutzen kann: Versuche es später.` auf einem Panel mit 0.23.18 oder älter
 
-- **Was du siehst:** Die Suche nach Updates endet mit dieser Zeile und einer der
-  Zeilen in der Tabelle. Das Panel steht auf TESTING.
+- **Was du siehst:** Die Suche nach Updates endet mit dieser Zeile und einer
+  der Zeilen in der Tabelle. Das Panel steht auf TESTING.
 - **Warum:** Diese Panels können die Liste der Releases nicht lesen:
 
 | Zweite Zeile | Ursache |
@@ -403,8 +405,8 @@ dem Bildschirm. SETUP > PANEL > Über rcbench zeigt die Versionen.
 - **Was du tust:** Installiere ein neueres Release von Hand:
   1. Lade `rcbench-panel-p4-vX.Y.Z.bin` und `rcbench-panel-p4-vX.Y.Z.bin.sig`
      aus dem Release herunter.
-  2. Lade beide auf der WLAN-Seite des Panels hoch. Oder flashe das Panel mit dem
-     [Web-Flasher](https://subtilitas.github.io/rcbench/flash/).
+  2. Lade beide auf der WLAN-Seite des Panels hoch. Oder flashe das Panel mit
+     dem [Web-Flasher](https://subtilitas.github.io/rcbench/flash/).
   3. Danach findet das Panel neue Releases selbst. Die Einstellung STABLE ist
      nicht betroffen.
 - **Mehr:** [Updates](Screens-de.md#updates)
@@ -414,15 +416,15 @@ dem Bildschirm. SETUP > PANEL > Über rcbench zeigt die Versionen.
 ### Ein Servo an J2 des rbmod-Carriers bewegt sich nicht
 
 - **Was du siehst:** Das Servo an J2 steht still, obwohl SERVO auf ARMED ist.
-- **Warum:** PORT steht auf einem Programmierport von J1, die Position an J2 ist
-  nicht als SERVO PWM zugeordnet, oder J2 hat keine Versorgung. Ein Image 0.24.0
-  oder älter nennt J2 in der Liste PORT `OUTPUTS`.
+- **Warum:** PORT steht auf einem Programmierport von J1, die Position an J2
+  ist nicht als SERVO PWM zugeordnet, oder J2 hat keine Versorgung. Ein Image
+  0.24.0 oder älter nennt J2 in der Liste PORT `OUTPUTS`.
 - **Was du tust:**
-  1. Öffne SETUP > OUTPUTS, wähle SERVO PWM und tippe auf das Feld der Position,
-     J2-1 bis J2-4.
+  1. Öffne SETUP > OUTPUTS, wähle SERVO PWM und tippe auf das Feld der
+     Position, J2-1 bis J2-4.
   2. Öffne SERVO, tippe auf PORT und wähle `J2 SERVOAUSGÄNGE`.
-  3. J2 bekommt seinen Strom vom PD mini. Richte ihn ein
-     ([`ANTWORTET NICHT`](#antwortet-nicht-oder-simuliert-schalte-in-pd-mini-ein-auf-supply)).
+  3. J2 bekommt seinen Strom vom PD mini. Richte ihn ein ([`ANTWORTET
+     NICHT`](#antwortet-nicht-oder-simuliert-schalte-in-pd-mini-ein-auf-supply)).
   4. Halte ARM 2s.
 - **Mehr:** [Carrier: Am Panel](Carrier-de.md#am-panel)
 
@@ -432,19 +434,20 @@ dem Bildschirm. SETUP > PANEL > Über rcbench zeigt die Versionen.
 - **Warum:** Der Servotester steuert entweder die Servoausgänge oder einen
   Programmierport an, nie beides. Er behält die Wahl über einen Neustart.
 - **Was du tust:**
-  1. Lies die Taste PORT auf SERVO. Sie nennt, was angesteuert wird, zum Beispiel
-     `J2-1,2 SERVO PWM` am rbmod-Carrier oder `GPIO 2 SERVO PWM` an einem Modul.
+  1. Lies die Taste PORT auf SERVO. Sie nennt, was angesteuert wird, zum
+     Beispiel `J2-1,2 SERVO PWM` am rbmod-Carrier oder `GPIO 2 SERVO PWM` an
+     einem Modul.
   2. Stecke das Servo an diesen Anschluss, oder tippe auf PORT und wähle den
      richtigen.
 - **Mehr:** [Der Programmierport](Carrier-de.md#der-programmierport)
 
 ### J1-1 liegt nicht an der ersten Position von J1
 
-- **Was du siehst:** Das Servo steckt an Position 1 von J1, PORT zeigt `J1-1 PROG-PORT`,
-  und eine andere Position bewegt sich.
-- **Warum:** Der Carrier ist ein V1, und das Panel führt ihn als V2
-  ([V1 oder V2](Carrier-de.md#v1-oder-v2)), oder die Nummern sind die eines
-  älteren Release. Sie haben sich mit `v0.24.1-rc1` geändert; bei einem V2:
+- **Was du siehst:** Das Servo steckt an Position 1 von J1, PORT zeigt `J1-1
+  PROG-PORT`, und eine andere Position bewegt sich.
+- **Warum:** Der Carrier ist ein V1, und das Panel führt ihn als V2 ([V1 oder
+  V2](Carrier-de.md#v1-oder-v2)), oder die Nummern sind die eines älteren
+  Release. Sie haben sich mit `v0.24.1-rc1` geändert; bei einem V2:
 
 | Position an J1 | GPIO | Ab `v0.24.1-rc1` | 0.24.0 und älter |
 | --- | --- | --- | --- |
@@ -494,16 +497,16 @@ dem Bildschirm. SETUP > PANEL > Über rcbench zeigt die Versionen.
 
 ### `INA3221 0x40 CH2 zeigt höchstens 1.64A, der Strom ist höher. Nimm kleineren Shunt.`
 
-- **Was du siehst:** diese Zeile, während sich ein Servo bewegt. Die Zahl nach CH
-  ist der Kanal.
+- **Was du siehst:** diese Zeile, während sich ein Servo bewegt. Die Zahl nach
+  CH ist der Kanal.
 - **Warum:** Der Shunt des Moduls mit 0,1Ω misst bis 1,638A. Ein größeres Servo
   zieht zu Beginn einer Bewegung für einige ms mehr. Der Wert ist eine
   Untergrenze. Der Prüfstand bleibt eingeschaltet.
 - **Was du tust:** Um höhere Ströme der Servoschienen zu messen:
-  1. Schalte die Versorgung aus und löte je einen zweiten Shunt mit 0,1Ω auf den
-     von CH1 und den von CH2.
-  2. Stelle auf SETUP > SENSORS 0x40 CH1 Shunt und 0x40 CH2 Shunt auf 50.0mΩ. Der
-     Messbereich reicht dann bis 3,28A.
+  1. Schalte die Versorgung aus und löte je einen zweiten Shunt mit 0,1Ω auf
+     den von CH1 und den von CH2.
+  2. Stelle auf SETUP > SENSORS 0x40 CH1 Shunt und 0x40 CH2 Shunt auf 50.0mΩ.
+     Der Messbereich reicht dann bis 3,28A.
   3. Um nur die Zeile auszublenden, stelle Messbereichswarnung auf SETUP >
      SENSORS > SENSORBUS auf AUS.
 - **Mehr:** [Vollausschlag der
@@ -512,10 +515,10 @@ dem Bildschirm. SETUP > PANEL > Über rcbench zeigt die Versionen.
 ### RECEIVER zeigt `KEIN SIGNAL`
 
 - **Was du siehst:** Die Spuren bleiben mit angeschlossenem Empfänger leer.
-- **Warum:** Es kommen keine Frames an. Der Empfänger hat keinen Strom, steckt an
-  einem anderen Port oder sendet einen Bus, auf den die Seite nicht hört.
-  Releases bis `v0.24.1-rc6` haben keinen Empfängereingang: Sie zeigen bei jedem
-  Empfänger `KEIN SIGNAL`.
+- **Warum:** Es kommen keine Frames an. Der Empfänger hat keinen Strom, steckt
+  an einem anderen Port oder sendet einen Bus, auf den die Seite nicht hört.
+  Releases bis `v0.24.1-rc6` haben keinen Empfängereingang: Sie zeigen bei
+  jedem Empfänger `KEIN SIGNAL`.
 - **Was du tust:**
   1. Schließe den Empfänger an eine Position von J1 an.
   2. Wähle auf RECEIVER diesen Port und den Bus `AUTO`.
@@ -534,9 +537,9 @@ dem Bildschirm. SETUP > PANEL > Über rcbench zeigt die Versionen.
   fehlende Signal. Das ist kein Fehler.
 - **Was du tust:**
   1. Halte ARM 2s. Der Prüfstand sendet dann das Signal.
-  2. Soll der ESC leiser werden, ändere auf MOTOR & ESC > PROGRAMMIEREN bei AM32
-     die Pieptonlautstärke, bei BLHeli_S und Bluejay die Pieptonstärke und die
-     Beacon-Stärke.
+  2. Soll der ESC leiser werden, ändere auf MOTOR & ESC > PROGRAMMIEREN bei
+     AM32 die Pieptonlautstärke, bei BLHeli_S und Bluejay die Pieptonstärke und
+     die Beacon-Stärke.
 - **Mehr:** [Ein gestoppter Pin wird low
   getrieben](DShot-de.md#ein-gestoppter-pin-wird-low-getrieben)
 
@@ -544,13 +547,13 @@ dem Bildschirm. SETUP > PANEL > Über rcbench zeigt die Versionen.
 
 - **Was du siehst:** Der Prüfstand steht mit MOTOR PWM auf ARMED, und der ESC
   nimmt das Gas 0 nicht an.
-- **Warum:** Der ESC ist auf einen Sender kalibriert, dessen kürzester Puls unter
-  den 1000us des Prüfstands liegt.
+- **Warum:** Der ESC ist auf einen Sender kalibriert, dessen kürzester Puls
+  unter den 1000us des Prüfstands liegt.
 - **Was du tust:**
   1. Öffne MOTOR & ESC > OPTIONEN.
   2. Stelle Leerlaufpuls auf den kürzesten Puls des Senders oder darunter.
-  3. Stelle Vollgaspuls auf den längsten Puls oder darüber. Beispiel: Ein Sender
-     mit 985us bis 2012us braucht 980us und 2020us.
+  3. Stelle Vollgaspuls auf den längsten Puls oder darüber. Beispiel: Ein
+     Sender mit 985us bis 2012us braucht 980us und 2020us.
   4. Tippe auf SPEICHERN und halte ARM erneut.
 - **Mehr:** [Hilfe:
   Motoreinstellungen](https://subtilitas.github.io/rcbench/help/de/motor-settings.html)
@@ -572,8 +575,8 @@ dem Bildschirm. SETUP > PANEL > Über rcbench zeigt die Versionen.
 - **Was du siehst:** Die Drehzahl weicht bei jeder Geschwindigkeit um denselben
   Faktor von einem Drehzahlmesser ab.
 - **Warum:** Motorpole passt nicht zum Motor. Die Vorgabe ist 14.
-- **Was du tust:** Zähle die Magnete der Glocke und stelle Motorpole auf MOTOR &
-  ESC > OPTIONEN ein.
+- **Was du tust:** Zähle die Magnete der Glocke und stelle Motorpole auf MOTOR
+  & ESC > OPTIONEN ein.
 - **Mehr:** [Polzahl](DShot-de.md#polzahl)
 
 ### Ein ESC mit BLHeli_32 lässt sich nicht programmieren
@@ -590,9 +593,10 @@ dem Bildschirm. SETUP > PANEL > Über rcbench zeigt die Versionen.
 ### Welches Modul ich brauche
 
 - **Was du siehst:** Die Dokumentation nennt mehrere Funkplatinen.
-- **Warum:** Jedes Modul hat eine Aufgabe. Der Prüfstand läuft ohne jedes davon.
-- **Was du tust:** Wähle nach der Aufgabe. Die Tabelle mit den Platinen steht in
-  der [README](../README-de.md#module).
+- **Warum:** Jedes Modul hat eine Aufgabe. Der Prüfstand läuft ohne jedes
+  davon.
+- **Was du tust:** Wähle nach der Aufgabe. Die Tabelle mit den Platinen steht
+  in der [README](../README-de.md#module).
 
 | Aufgabe | Modul |
 | --- | --- |
@@ -604,10 +608,10 @@ dem Bildschirm. SETUP > PANEL > Über rcbench zeigt die Versionen.
 
 - **Mehr:** [Die Sensormodule](Nodes-de.md)
 
-### `ARMED gesperrt: Leistungsmodul sendet nicht.`
+### `Kein ARM: Leistungsmodul sendet nicht. Verbinde es oder stelle INA228-Quelle auf WIRED.`
 
-- **Was du siehst:** Die Zeile endet mit `INA228-Quelle WIRED oder Modul
-  verbinden.`
+- **Was du siehst:** Diese Zeile im Warnband, wenn du ARM auf MOTOR & ESC oder
+  ESC STICK hältst.
 - **Warum:** INA228-Quelle steht auf NODE, und in den letzten 100ms kam kein
   Messwert des Leistungsmoduls.
 - **Was du tust:**
@@ -623,14 +627,15 @@ dem Bildschirm. SETUP > PANEL > Über rcbench zeigt die Versionen.
 
 - **Was du siehst:** Die Zeile endet mit `PRÜFSTAND-AUSGÄNGE AUS`. Statt der
   Schiene kann sie Ports nennen, zum Beispiel `S3` oder `S1-S3`. Jedes ARM wird
-  abgelehnt mit `KEIN ARM: DAS SERVO MODUL HAT EIN AUS NICHT ANGENOMMEN.`
+  abgelehnt mit `KEIN ARM: SERVO MODUL HAT EIN AUS NICHT ANGENOMMEN.`
 - **Warum:** Das Panel hat ein AUS gesendet, und das Servo Modul hat es 1000ms
   lang nicht angenommen. Das Panel hat alle Ausgänge des Prüfstands
   ausgeschaltet und wiederholt das AUS.
 - **Was du tust:**
   1. Bleib von den Servos am Modul weg. Trenne die Versorgung des Moduls.
-  2. Danach kann das Band `SERVO MODUL MIT EINGESCHALTETEM AUSGANG VERLOREN`
-     zeigen. Das ist die verlorene Verbindung.
+  2. Danach kann das Band `SERVO MODUL BEI AUSGANG EIN VERLOREN: HOLE ES NÄHER.
+     DRÜCKE STOP, HALTE IHN 2s, DANN ARM` zeigen. Das ist die verlorene
+     Verbindung.
   3. Löse den STOP: Halte ihn 2s.
   4. Schließe die Versorgung des Moduls wieder an und warte, bis SETUP >
      WIRELESS seine Verbindung zeigt.
@@ -639,7 +644,8 @@ dem Bildschirm. SETUP > PANEL > Über rcbench zeigt die Versionen.
 
 ### `KEINE FIRMWARE` beim Leistungsmodul auf UPDATES
 
-- **Was du siehst:** Ein Tippen zeigt `Dieses Release hat keine Firmware für dieses Gerät: Suche nach einem neueren.`
+- **Was du siehst:** Ein Tippen zeigt `Dieses Release hat keine Firmware für
+  dieses Gerät: Suche nach einem neueren.`
 - **Warum:** Das Modul ist ein Waveshare ESP32-C6-Touch-LCD-1.47. Dieses Board
   ist eingestellt, und die Releases enthalten kein Image dafür.
 - **Was du tust:** Benutze das Modul mit der Firmware weiter, die es hat. Nimm
@@ -655,8 +661,8 @@ dem Bildschirm. SETUP > PANEL > Über rcbench zeigt die Versionen.
   Strom geben, als die Zelle verträgt. Drei Boards laden mit geschätzt
   höchstens 350mA, der Schaltplan stellt 2A ein. Keine Firmware ändert ihn.
 - **Was du tust:**
-  1. Ziehe USB-C ab, dann nimm die Zelle vom Board. Benutze diese Zelle
-     nie wieder.
+  1. Ziehe USB-C ab, dann nimm die Zelle vom Board. Benutze diese Zelle nie
+     wieder.
   2. Schließe USB-C nur ohne Zelle an, oder mit einer Zelle ab 2000mAh, die für
      2A zugelassen ist.
   3. Lade eine kleinere Zelle an einem eigenen Ladegerät, bis der Ladestrom des
@@ -680,8 +686,8 @@ dem Bildschirm. SETUP > PANEL > Über rcbench zeigt die Versionen.
 - **Warum:** Die Karte ist mit NTFS oder einem anderen Dateisystem formatiert,
   oder sie hat eine GPT-Partitionstabelle.
 - **Was du tust:**
-  1. Kopiere die Dateien, die du brauchst, von der Karte. Das Formatieren löscht
-     sie.
+  1. Kopiere die Dateien, die du brauchst, von der Karte. Das Formatieren
+     löscht sie.
   2. Formatiere die Karte am Computer mit FAT32 oder exFAT und einer
      MBR-Partitionstabelle. Das Panel formatiert keine Karte.
   3. Stecke die Karte ein und tippe auf AKTUALISIEREN.
@@ -691,8 +697,8 @@ dem Bildschirm. SETUP > PANEL > Über rcbench zeigt die Versionen.
 
 - **Was du siehst:** Die rechte Spalte zeigt `USER/LOGS` ohne den Lauf, den du
   suchst.
-- **Warum:** `USER/LOGS` enthält die Berichte des automatischen Tests, von LIMIT
-  RUN und von RUDER AUTO. Die Aufzeichnungen der Läufe in ARMED und des
+- **Warum:** `USER/LOGS` enthält die Berichte des automatischen Tests, von
+  LIMIT RUN und von RUDER AUTO. Die Aufzeichnungen der Läufe in ARMED und des
   Netzteils liegen in `BENCH/LOGS`.
 - **Was du tust:**
   1. Öffne in der linken Spalte `BENCH`, dann `LOGS`. Das erste Tippen wählt
@@ -722,6 +728,7 @@ dem Bildschirm. SETUP > PANEL > Über rcbench zeigt die Versionen.
 - **Was du tust:**
   1. Tippe auf DISARM.
   2. Schalte den Ausgang des Netzteils aus.
-  3. Zeigt die Karte `WLAN bleibt aus, das Update von IOmcu oder C6-Funk läuft: Warte auf sein Ende.`, warte das Ende des Updates ab.
+  3. Zeigt die Karte `WLAN bleibt aus, das Update von IOmcu oder C6-Funk läuft:
+     Warte auf sein Ende.`, warte das Ende des Updates ab.
   4. Starte das WLAN erneut.
 - **Mehr:** [WLAN](Screens-de.md#wlan)

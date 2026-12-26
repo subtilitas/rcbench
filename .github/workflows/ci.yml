@@ -419,6 +419,13 @@ jobs:
       - name: The web help covers every screen
         run: python3 tools/help_site.py --check
 
+      # help/problems.toml holds every problem once, in English and German.
+      # docs/Problems*.md, the help's page and help/problems.json are
+      # written from it; a text ID is in the text tables and quoted word for
+      # word, English and German have one shape, every link lands.
+      - name: The problems pages agree with their source
+        run: python3 tools/problems.py --check
+
       # The pages of the site link to each other from one list.
       - name: The links between the web pages match the list
         run: python3 tools/web_nav.py --check
