@@ -256,7 +256,7 @@ static void series_row(const prog_session_t *ps, rdy_row_t *r)
  * @param r the row, filled in
  * @param why the row's part; NULL leaves the row as it is
  */
-static void refused(rdy_row_t *r, const char *why)
+static void row_refused(rdy_row_t *r, const char *why)
 {
     if (why != NULL) {
         r->st = (uint8_t)RDY_BAD;
@@ -299,7 +299,7 @@ bool prog_ready_row(int i, rdy_row_t *r)
             r->st = (uint8_t)(ps.held ? RDY_LIVE : RDY_OK);
             (void)ready_port_line(r->value, sizeof(r->value));
         }
-        refused(r, ps.port_why);
+        row_refused(r, ps.port_why);
         r->fix = ps.port_why == NULL || ready_port_fix(ps.port_why);
         return true;
     case PRR_SERIES:
@@ -315,7 +315,7 @@ bool prog_ready_row(int i, rdy_row_t *r)
         } else {
             supply_row(&ps, r);
         }
-        refused(r, ps.supply_why);  /* one that is on keeps its tap, OFF */
+        row_refused(r, ps.supply_why);  /* one that is on keeps its tap, OFF */
         return true;
     default:
         r->label = TR(SVH_SERVO);
@@ -337,7 +337,7 @@ bool prog_ready_row(int i, rdy_row_t *r)
                          ? TR(PRR_CONN_WHY) : TR(PRR_CONN_HOLD_WHY);
             snprintf(r->value, sizeof(r->value), "%s", TR(PRR_NOT_CONN));
         }
-        refused(r, ps.servo_why);
+        row_refused(r, ps.servo_why);
         return true;
     }
 }
