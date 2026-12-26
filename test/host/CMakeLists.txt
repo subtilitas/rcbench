@@ -1350,7 +1350,7 @@ rcbench_suite(srv_node_win)
 rcbench_suite(srv_node_off)
 # The node's own 300ms rule on the KEEPALIVE judges the panel's writes.
 target_sources(test_srv_node_off PRIVATE
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_policy.c")
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/servo/node_srv_policy.c")
 target_include_directories(test_srv_node_off PRIVATE
     ${RCBENCH_NODE_MAIN})
 # The panel's end of the page tunnel, the tunnel in the write scheduler,
@@ -1438,26 +1438,26 @@ rcbench_suite(ncore_latch)
 rcbench_suite(ncore_led)
 rcbench_suite(ncore_store)
 rcbench_suite(ncore_role)
-# The node images' role table (firmware/node/main/node_roles.c).
+# The node images' role table (firmware/node/main/common/node_roles.c).
 target_sources(test_ncore_role PRIVATE
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_roles.c")
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/common/node_roles.c")
 target_include_directories(test_ncore_role PRIVATE
     ${RCBENCH_NODE_MAIN})
 # NODE ROLE's roles of an image (devimg_node_roles()) against that table.
 target_sources(test_devimg_board PRIVATE
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_roles.c")
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/common/node_roles.c")
 target_include_directories(test_devimg_board PRIVATE
     ${RCBENCH_NODE_MAIN})
 rcbench_suite(node_ang_policy)
 target_sources(test_node_ang_policy PRIVATE
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_ang_policy.c")
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/sensor/node_ang_policy.c")
 target_include_directories(test_node_ang_policy PRIVATE
     ${RCBENCH_NODE_MAIN})
 # The angle node's remote CALIBRATE (RCNODE_OP_CAL, RCNODE_T_ANG_SET).
 rcbench_suite(node_ang_rcal)
 target_sources(test_node_ang_rcal PRIVATE
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_ang_policy.c"
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_ang_rcal.c")
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/sensor/node_ang_policy.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/sensor/node_ang_rcal.c")
 target_include_directories(test_node_ang_rcal PRIVATE
     ${RCBENCH_NODE_MAIN})
 # The round GUI for nodes: scenes a node builds drawn at 360 x 360.
@@ -1468,7 +1468,7 @@ rcbench_suite(dk518_scene)
 # sdkconfig.h.
 rcbench_suite(nc_board_ws169)
 target_sources(test_nc_board_ws169 PRIVATE
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_ang_policy.c")
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/sensor/node_ang_policy.c")
 target_include_directories(test_nc_board_ws169 PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/stub/ws169"
     ${RCBENCH_NODE_MAIN}
@@ -1501,47 +1501,47 @@ endforeach()
 # What the screens of the power and the angle role show, behind its lock.
 rcbench_suite(node_vals)
 target_sources(test_node_vals PRIVATE
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_vals.c"
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_vmodel.c"
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_graph.c"
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_light.c"
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_text.c")
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/screen/node_vals.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/screen/node_vmodel.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/screen/node_graph.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/board/node_light.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/screen/node_text.c")
 target_include_directories(test_node_vals PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/nc_stub"
     ${RCBENCH_NODE_MAIN})
 rcbench_suite(node_vmodel)
 target_sources(test_node_vmodel PRIVATE
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_vmodel.c")
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/screen/node_vmodel.c")
 target_include_directories(test_node_vmodel PRIVATE
     ${RCBENCH_NODE_MAIN})
 # The angle role's settings, travel and CALIBRATE's names (node_aface.c)
 # and the INA228's full scale and I2C SCAN line (node_rface.c).
 rcbench_suite(node_aface)
 target_sources(test_node_aface PRIVATE
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_aface.c"
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_rface.c"
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_scan.c")
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/screen/node_aface.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/screen/node_rface.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/common/node_scan.c")
 target_include_directories(test_node_aface PRIVATE
     ${RCBENCH_NODE_MAIN})
 rcbench_suite(nui)
 # The palette is node_ui.h's: its colours are compared (macros only).
 target_include_directories(test_nui PRIVATE
     ${RCBENCH_NODE_MAIN})
-# The round node's bench-style screens (firmware/node/main/node_bui*.c) on
+# The round node's bench-style screens (firmware/node/main/screen/node_bui*.c) on
 # the glass and their navigation, with the scenes the docs show
 # (bui_scenes.h).
 set(NODE_BUI_SRCS
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_bui.c"
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_bui_set.c"
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_bui_page.c"
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_bui_ang.c"
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_bui_keys.c"
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_rface.c"
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_aface.c"
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_setup.c"
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_text.c"
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_scan.c"
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_vmodel.c")
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/screen/node_bui.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/screen/node_bui_set.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/screen/node_bui_page.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/screen/node_bui_ang.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/screen/node_bui_keys.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/screen/node_rface.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/screen/node_aface.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/screen/node_setup.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/screen/node_text.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/common/node_scan.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/screen/node_vmodel.c")
 rcbench_suite(node_bui)
 target_sources(test_node_bui PRIVATE ${NODE_BUI_SRCS})
 target_include_directories(test_node_bui PRIVATE
@@ -1659,25 +1659,25 @@ target_sources(test_rpbb_e2e PRIVATE rpbb_plant.c)
 # The rpbb GPIO map (firmware/rpbb/include/rpbb_pins.h), a header only.
 target_include_directories(test_rpbb_pins PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/rpbb/include")
-# The node firmware's pure decisions (firmware/node/main/node_policy.c):
+# The node firmware's pure decisions (firmware/node/main/common/node_policy.c):
 # battery and sleep, compiled from the node's own folder.
 target_sources(test_node_policy PRIVATE
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_policy.c")
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/common/node_policy.c")
 target_include_directories(test_node_policy PRIVATE
     ${RCBENCH_NODE_MAIN})
 # The power node's search of the INA228 and its shunt setting
-# (firmware/node/main/node_pwr_sens.c), over a fake bus.
+# (firmware/node/main/sensor/node_pwr_sens.c), over a fake bus.
 target_sources(test_node_pwr_sens PRIVATE
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_pwr_sens.c")
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/sensor/node_pwr_sens.c")
 target_include_directories(test_node_pwr_sens PRIVATE
     ${RCBENCH_NODE_MAIN})
 # The servo node's safety decisions and its poll of the Core2350B
-# (firmware/node/main/node_srv_policy.c, node_srv_poll.c).
+# (firmware/node/main/servo/node_srv_policy.c, node_srv_poll.c).
 target_sources(test_node_srv_policy PRIVATE
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_policy.c"
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_frame.c")
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/servo/node_srv_policy.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/servo_ble/node_srv_frame.c")
 target_sources(test_node_srv_poll PRIVATE
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_poll.c")
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/servo/node_srv_poll.c")
 foreach(suite node_srv_policy node_srv_poll)
     target_include_directories(test_${suite} PRIVATE
         ${RCBENCH_NODE_MAIN})
@@ -1686,31 +1686,31 @@ endforeach()
 # posts and the view into RCNODE_T_SRV (node_srv_frame.c).
 rcbench_suite(node_srv_frame)
 target_sources(test_node_srv_frame PRIVATE
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_frame.c")
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/servo_ble/node_srv_frame.c")
 target_include_directories(test_node_srv_frame PRIVATE
     ${RCBENCH_NODE_MAIN})
 # The servo node's ARM card: an ARM over Bluetooth LE arms only after the
 # 2s hold on the node's screen (node_srv_ask.c, with the policy).
 rcbench_suite(node_srv_ask)
 target_sources(test_node_srv_ask PRIVATE
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_ask.c"
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_policy.c")
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/servo/node_srv_ask.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/servo/node_srv_policy.c")
 target_include_directories(test_node_srv_ask PRIVATE
     ${RCBENCH_NODE_MAIN})
 # The servo node's bond: which writes a central sends by its link's
 # security and APP MODE, and the pairing window (node_srv_bond.c).
 rcbench_suite(node_srv_bond)
 target_sources(test_node_srv_bond PRIVATE
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_bond.c")
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/servo_ble/node_srv_bond.c")
 target_include_directories(test_node_srv_bond PRIVATE
     ${RCBENCH_NODE_MAIN})
 # The servo role's part of the node's Bluetooth LE: the gate of its CONTROL
 # writes by the link's bond, and what each carries on (node_srv_ble.c).
 rcbench_suite(node_srv_ble)
 target_sources(test_node_srv_ble PRIVATE
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_ble.c"
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_bond.c"
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_frame.c")
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/servo_ble/node_srv_ble.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/servo_ble/node_srv_bond.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/servo_ble/node_srv_frame.c")
 target_include_directories(test_node_srv_ble PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/stub/es3c28p_srv"
     "${CMAKE_CURRENT_SOURCE_DIR}/nc_stub"
@@ -1723,24 +1723,24 @@ target_include_directories(test_node_srv_ble PRIVATE
 # not start (test_node_role_refused, with a table of its own).
 rcbench_suite(node_srv_role)
 target_sources(test_node_srv_role PRIVATE
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_ble.c"
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_role.c"
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_roles.c"
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv.c"
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_ble.c"
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_bond.c"
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_frame.c")
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/common/node_ble.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/common/node_role.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/common/node_roles.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/servo/node_srv.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/servo_ble/node_srv_ble.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/servo_ble/node_srv_bond.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/servo_ble/node_srv_frame.c")
 rcbench_suite(node_role_refused)
 target_sources(test_node_role_refused PRIVATE
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_role.c"
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_roles.c")
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/common/node_role.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/common/node_roles.c")
 # test_log_open makes fdopen() fail once.
 target_link_options(test_log_open PRIVATE -Wl,--wrap=fdopen)
 # The role a node starts in and its change, in the C6-Zero's power image.
 rcbench_suite(node_role)
 target_sources(test_node_role PRIVATE
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_role.c"
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_roles.c")
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/common/node_role.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/common/node_roles.c")
 target_include_directories(test_node_role PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/stub/c6zero")
 target_include_directories(test_node_srv_role PRIVATE
@@ -1763,18 +1763,18 @@ endforeach()
 # (node_srv_grant.c, with the card, the policy and the bond).
 rcbench_suite(node_srv_grant)
 target_sources(test_node_srv_grant PRIVATE
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_grant.c"
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_ask.c"
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_bond.c"
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_policy.c")
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/servo/node_srv_grant.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/servo/node_srv_ask.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/servo_ble/node_srv_bond.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/servo/node_srv_policy.c")
 target_include_directories(test_node_srv_grant PRIVATE
     ${RCBENCH_NODE_MAIN})
 # An OFF pressed on the node against what a central sends after it.
 rcbench_suite(node_srv_grant_off)
 target_sources(test_node_srv_grant_off PRIVATE
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_grant.c"
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_ask.c"
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_policy.c")
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/servo/node_srv_grant.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/servo/node_srv_ask.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/servo/node_srv_policy.c")
 target_include_directories(test_node_srv_grant_off PRIVATE
     ${RCBENCH_NODE_MAIN})
 # The order in which the servo node's pump takes the panel's operations: a
@@ -1783,18 +1783,18 @@ target_include_directories(test_node_srv_grant_off PRIVATE
 # the policy, the card, the grant and the switch.
 rcbench_suite(node_srv_pump)
 target_sources(test_node_srv_pump PRIVATE
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_pump.c"
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_frame.c"
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_evq.c"
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_card_ev.c"
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_win.c"
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_bind.c"
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_thr.c"
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_poll.c"
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_grant.c"
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_ask.c"
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_pw.c"
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_policy.c")
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/servo/node_srv_pump.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/servo_ble/node_srv_frame.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/servo/node_srv_evq.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/servo/node_srv_card_ev.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/servo_ble/node_srv_win.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/servo/node_srv_bind.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/servo_ble/node_srv_thr.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/servo/node_srv_poll.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/servo/node_srv_grant.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/servo/node_srv_ask.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/servo/node_srv_pw.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/servo/node_srv_policy.c")
 target_include_directories(test_node_srv_pump PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/node_stub"
     ${RCBENCH_OUTPUTS_PUBLIC}
@@ -1804,9 +1804,9 @@ target_include_directories(test_node_srv_pump PRIVATE
 # (node_srv_win.c, with the bindings and the poll's rules).
 rcbench_suite(node_srv_win)
 target_sources(test_node_srv_win PRIVATE
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_win.c"
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_bind.c"
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_poll.c")
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/servo_ble/node_srv_win.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/servo/node_srv_bind.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/servo/node_srv_poll.c")
 target_include_directories(test_node_srv_win PRIVATE
     ${RCBENCH_NODE_MAIN}
     ${RCBENCH_OUTPUTS_PUBLIC})
@@ -1814,25 +1814,25 @@ target_include_directories(test_node_srv_win PRIVATE
 # with the dispatch of SRV_TUN (node_srv_frame.c) and the policy.
 rcbench_suite(node_srv_tun)
 target_sources(test_node_srv_tun PRIVATE
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_tun.c"
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_frame.c"
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_policy.c")
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/servo_ble/node_srv_tun.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/servo_ble/node_srv_frame.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/servo/node_srv_policy.c")
 target_include_directories(test_node_srv_tun PRIVATE
     ${RCBENCH_NODE_MAIN})
 # The tunnel's glue on the `srv` task (node_srv_tunq.c): the mailbox, the
 # gates, and what a session's ON tells the grant before it goes.
 rcbench_suite(node_srv_tunq)
 target_sources(test_node_srv_tunq PRIVATE
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_tunq.c"
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_tun.c"
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_bind.c"
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_frame.c"
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_grant.c"
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_ask.c"
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_poll.c"
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_thr.c"
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_win.c"
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_policy.c")
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/servo_ble/node_srv_tunq.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/servo_ble/node_srv_tun.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/servo/node_srv_bind.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/servo_ble/node_srv_frame.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/servo/node_srv_grant.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/servo/node_srv_ask.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/servo/node_srv_poll.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/servo_ble/node_srv_thr.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/servo_ble/node_srv_win.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/servo/node_srv_policy.c")
 target_include_directories(test_node_srv_tunq PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/node_stub"
     ${RCBENCH_OUTPUTS_PUBLIC}
@@ -1843,12 +1843,12 @@ target_include_directories(test_node_srv_tunq PRIVATE
 # channel commands' rule for throttles (node_srv_win.c).
 rcbench_suite(node_srv_thr)
 target_sources(test_node_srv_thr PRIVATE
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_thr.c"
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_policy.c"
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_frame.c"
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_win.c"
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_bind.c"
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_poll.c")
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/servo_ble/node_srv_thr.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/servo/node_srv_policy.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/servo_ble/node_srv_frame.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/servo_ble/node_srv_win.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/servo/node_srv_bind.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/servo/node_srv_poll.c")
 target_include_directories(test_node_srv_thr PRIVATE
     ${RCBENCH_NODE_MAIN}
     ${RCBENCH_OUTPUTS_PUBLIC})
@@ -1861,10 +1861,10 @@ rcbench_suite(motor_node_target)
 rcbench_suite(node_motor)
 foreach(suite srv_thr node_motor)
     target_sources(test_${suite} PRIVATE
-        "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_thr.c"
-        "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_policy.c"
-        "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_bind.c"
-        "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_poll.c")
+        "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/servo_ble/node_srv_thr.c"
+        "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/servo/node_srv_policy.c"
+        "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/servo/node_srv_bind.c"
+        "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/servo/node_srv_poll.c")
     target_include_directories(test_${suite} PRIVATE
         ${RCBENCH_NODE_MAIN}
         ${RCBENCH_OUTPUTS_PUBLIC})
@@ -1873,7 +1873,7 @@ endforeach()
 # (node_srv_sub.c).
 rcbench_suite(node_srv_sub)
 target_sources(test_node_srv_sub PRIVATE
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_sub.c")
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/servo_ble/node_srv_sub.c")
 target_include_directories(test_node_srv_sub PRIVATE
     ${RCBENCH_NODE_MAIN})
 # The servo node's stall stop: its rule over the sense windows
@@ -1881,10 +1881,10 @@ target_include_directories(test_node_srv_sub PRIVATE
 # (node_srv_ask.c) and the frame's event.
 rcbench_suite(node_srv_stall)
 target_sources(test_node_srv_stall PRIVATE
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_stall.c"
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_policy.c"
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_ask.c"
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_frame.c")
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/servo/node_srv_stall.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/servo/node_srv_policy.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/servo/node_srv_ask.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/servo_ble/node_srv_frame.c")
 target_include_directories(test_node_srv_stall PRIVATE
     ${RCBENCH_NODE_MAIN})
 # The servo node's screen: the bindings, the model, traces, layout and
@@ -1900,18 +1900,18 @@ rcbench_suite(node_srv_bscr)
 rcbench_suite(node_srv_menu)
 foreach(suite node_srv_view node_srv_view_menu node_srv_view_run node_srv_touch node_srv_bscr node_srv_menu)
     target_sources(test_${suite} PRIVATE
-        "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_bind.c"
-        "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_poll.c"
-        "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_view.c"
-        "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_draw.c"
-        "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_bscr.c"
-        "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_menu.c"
-        "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_uiset.c"
-        "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_rst.c"
-        "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_rail.c"
-        "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_spl.c"
-        "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_ui.c"
-        "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_touch.c")
+        "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/servo/node_srv_bind.c"
+        "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/servo/node_srv_poll.c"
+        "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/servo_screen/node_srv_view.c"
+        "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/servo_screen/node_srv_draw.c"
+        "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/servo_screen/node_srv_bscr.c"
+        "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/servo_screen/node_srv_menu.c"
+        "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/servo_screen/node_srv_uiset.c"
+        "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/servo/node_srv_rst.c"
+        "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/servo_screen/node_srv_rail.c"
+        "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/servo_screen/node_srv_spl.c"
+        "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/screen/node_ui.c"
+        "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/servo_screen/node_srv_touch.c")
     target_include_directories(test_${suite} PRIVATE
         ${RCBENCH_NODE_MAIN}
         ${RCBENCH_OUTPUTS_PUBLIC})
@@ -1921,16 +1921,16 @@ endforeach()
 # (node_srv_rail.c); the POWER page's names (shared/link/link_pw_names.c).
 rcbench_suite(node_srv_power)
 target_sources(test_node_srv_power PRIVATE
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_policy.c"
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_rail.c")
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/servo/node_srv_policy.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/servo_screen/node_srv_rail.c")
 target_include_directories(test_node_srv_power PRIVATE
     ${RCBENCH_NODE_MAIN})
 # The screen's switch as a sequence over a fake IOmcu (node_srv_pw.c), with
 # the real policy's keep() and gate (node_srv_policy.c) where a case attaches it.
 rcbench_suite(node_srv_pw)
 target_sources(test_node_srv_pw PRIVATE
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_pw.c"
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_policy.c")
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/servo/node_srv_pw.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/servo/node_srv_policy.c")
 target_include_directories(test_node_srv_pw PRIVATE
     ${RCBENCH_NODE_MAIN})
 rcbench_suite(link_pw_names)
@@ -1938,15 +1938,15 @@ rcbench_suite(link_pw_names)
 # the display node's boot splash and SETUP (node_setup.c,
 # node_setup_view.c), from the node's own folder.
 target_sources(test_node_store PRIVATE
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_store.c")
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/common/node_store.c")
 target_sources(test_node_scan PRIVATE
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_scan.c")
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/common/node_scan.c")
 target_sources(test_node_setup PRIVATE
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_setup.c"
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_text.c"
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_setup_view.c"
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_ui.c"
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_scan.c")
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/screen/node_setup.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/screen/node_text.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/screen/node_setup_view.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/screen/node_ui.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/common/node_scan.c")
 foreach(suite node_store node_scan node_setup)
     target_include_directories(test_${suite} PRIVATE
         ${RCBENCH_NODE_MAIN})
@@ -1955,11 +1955,11 @@ endforeach()
 # against its English, and what each reader gives where there is none.
 rcbench_suite(node_text)
 target_sources(test_node_text PRIVATE
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_text.c"
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_view.c"
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_bind.c"
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_poll.c"
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_rail.c")
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/screen/node_text.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/servo_screen/node_srv_view.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/servo/node_srv_bind.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/servo/node_srv_poll.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/servo_screen/node_srv_rail.c")
 target_include_directories(test_node_text PRIVATE
     ${RCBENCH_NODE_MAIN}
     ${RCBENCH_OUTPUTS_PUBLIC})
@@ -1968,55 +1968,55 @@ target_include_directories(test_node_text PRIVATE
 # goes to the library, which keeps the build's flags (-O0 in Debug and in
 # the coverage build).
 target_compile_options(test_ledstrip_cap PRIVATE -O2)
-# The display node's screen (firmware/node/main/node_view.c) and its
+# The display node's screen (firmware/node/main/screen/node_view.c) and its
 # values' model (node_vmodel.c): the values, the touch, the formats and the
 # drawing, from the node's own folder.
 target_sources(test_node_view PRIVATE
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_text.c"
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_view.c"
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_ui.c"
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_vmodel.c")
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/screen/node_text.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/screen/node_view.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/screen/node_ui.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/screen/node_vmodel.c")
 target_include_directories(test_node_view PRIVATE
     ${RCBENCH_NODE_MAIN})
-# The display node's graph model (firmware/node/main/node_graph.c), fed
+# The display node's graph model (firmware/node/main/screen/node_graph.c), fed
 # by the F5B replay (f5b_replay.c).
 target_sources(test_node_graph PRIVATE
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_graph.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/screen/node_graph.c"
     "${CMAKE_CURRENT_SOURCE_DIR}/f5b_replay.c")
 target_include_directories(test_node_graph PRIVATE
     ${RCBENCH_NODE_MAIN})
-# The display node's graph screen (firmware/node/main/node_gview.c) over the
+# The display node's graph screen (firmware/node/main/screen/node_gview.c) over the
 # graph model and the F5B replay.
 target_sources(test_node_gview PRIVATE
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_text.c"
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_gview.c"
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_view.c"
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_vmodel.c"
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_ui.c"
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_graph.c"
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_temp.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/screen/node_text.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/screen/node_gview.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/screen/node_view.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/screen/node_vmodel.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/screen/node_ui.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/screen/node_graph.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/sensor/node_temp.c"
     "${CMAKE_CURRENT_SOURCE_DIR}/f5b_replay.c")
 target_include_directories(test_node_gview PRIVATE
     ${RCBENCH_NODE_MAIN})
-# The display node's TMP1075s (firmware/node/main/node_temp.c) over the
+# The display node's TMP1075s (firmware/node/main/sensor/node_temp.c) over the
 # modelled bus of fake_ina.h.
 target_sources(test_node_temp PRIVATE
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_text.c"
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_temp.c")
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/screen/node_text.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/sensor/node_temp.c")
 target_include_directories(test_node_temp PRIVATE
     ${RCBENCH_NODE_MAIN})
 # The display node's strip inputs and LIGHT chip (node_light.c), and the
 # strip's frames and cap before every send (node_strip.c) over a recording
 # fake of its hardware (fake_strip_hw.c).
 target_sources(test_node_light PRIVATE
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_text.c"
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_light.c"
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_graph.c")
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/screen/node_text.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/board/node_light.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/screen/node_graph.c")
 target_sources(test_node_strip PRIVATE
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_text.c"
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_strip.c"
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_light.c"
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_graph.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/screen/node_text.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/board/node_strip.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/board/node_light.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/screen/node_graph.c"
     "${CMAKE_CURRENT_SOURCE_DIR}/fake_strip_hw.c")
 foreach(suite node_light node_strip)
     target_include_directories(test_${suite} PRIVATE
@@ -2690,17 +2690,17 @@ rcbench_suite(servo_node_limrun)
 # A node port set up for one run and given back.
 rcbench_suite(servo_node_prep)
 target_sources(test_servo_node_prep PRIVATE
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_tun.c")
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/servo_ble/node_srv_tun.c")
 target_include_directories(test_servo_node_prep PRIVATE
     ${RCBENCH_NODE_MAIN})
 rcbench_suite(servo_node_prep_back)
 target_sources(test_servo_node_prep_back PRIVATE
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_tun.c")
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/servo_ble/node_srv_tun.c")
 target_include_directories(test_servo_node_prep_back PRIVATE
     ${RCBENCH_NODE_MAIN})
 rcbench_suite(servo_node_prep_cut)
 target_sources(test_servo_node_prep_cut PRIVATE
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_tun.c")
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/servo_ble/node_srv_tun.c")
 target_include_directories(test_servo_node_prep_cut PRIVATE
     ${RCBENCH_NODE_MAIN})
 rcbench_suite(servo_node_runs)
@@ -2713,7 +2713,7 @@ target_include_directories(test_servo_node_tags PRIVATE
 # The run's pulse on the node's programming port.
 rcbench_suite(rio_pulse)
 target_sources(test_rio_pulse PRIVATE
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_tun.c")
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/servo_ble/node_srv_tun.c")
 target_include_directories(test_rio_pulse PRIVATE
     ${RCBENCH_NODE_MAIN})
 # SERVO NODE's TEST engine through the panel's controller, by the time a
@@ -2725,17 +2725,17 @@ target_include_directories(test_srvn_test_link PRIVATE
 # The commands of a run on a node slot absent while the node stays ARMED.
 rcbench_suite(servo_node_gap)
 target_sources(test_servo_node_gap PRIVATE
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_policy.c"
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_win.c"
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_bind.c"
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_poll.c")
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/servo/node_srv_policy.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/servo_ble/node_srv_win.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/servo/node_srv_bind.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/servo/node_srv_poll.c")
 target_include_directories(test_servo_node_gap PRIVATE
     ${RCBENCH_NODE_MAIN})
 # LIMIT RUN and RUDDER AUTO on a node set up through the writes OUTPUTS makes.
 rcbench_suite(servo_node_start)
 target_sources(test_servo_node_start PRIVATE
     node_ble_far.c
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_tun.c")
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/servo_ble/node_srv_tun.c")
 target_include_directories(test_servo_node_start PRIVATE
     ${RCBENCH_UI_PRIVATE}
     ${RCBENCH_NODE_MAIN})
@@ -2800,7 +2800,7 @@ foreach(suite servo_run_node servo_run_node_end servo_run_node_stop
     target_sources(test_${suite} PRIVATE
         servo_run_probe.c
         node_ble_far.c
-        "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_tun.c")
+        "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/servo_ble/node_srv_tun.c")
     target_include_directories(test_${suite} PRIVATE
         ${RCBENCH_UI_PRIVATE}
         ${RCBENCH_NODE_MAIN})
@@ -2824,19 +2824,19 @@ foreach(suite plane_batch_node_halt plane_batch_node_off plane_batch_node_ask
         servo_run_probe.c
         node_ble_far.c
         node_core_far.c
-        "${NODE_MAIN}/node_srv_tun.c"
-        "${NODE_MAIN}/node_srv_frame.c"
-        "${NODE_MAIN}/node_srv_pump.c"
-        "${NODE_MAIN}/node_srv_evq.c"
-        "${NODE_MAIN}/node_srv_card_ev.c"
-        "${NODE_MAIN}/node_srv_win.c"
-        "${NODE_MAIN}/node_srv_bind.c"
-        "${NODE_MAIN}/node_srv_thr.c"
-        "${NODE_MAIN}/node_srv_poll.c"
-        "${NODE_MAIN}/node_srv_grant.c"
-        "${NODE_MAIN}/node_srv_ask.c"
-        "${NODE_MAIN}/node_srv_pw.c"
-        "${NODE_MAIN}/node_srv_policy.c")
+        "${NODE_MAIN}/servo_ble/node_srv_tun.c"
+        "${NODE_MAIN}/servo_ble/node_srv_frame.c"
+        "${NODE_MAIN}/servo/node_srv_pump.c"
+        "${NODE_MAIN}/servo/node_srv_evq.c"
+        "${NODE_MAIN}/servo/node_srv_card_ev.c"
+        "${NODE_MAIN}/servo_ble/node_srv_win.c"
+        "${NODE_MAIN}/servo/node_srv_bind.c"
+        "${NODE_MAIN}/servo_ble/node_srv_thr.c"
+        "${NODE_MAIN}/servo/node_srv_poll.c"
+        "${NODE_MAIN}/servo/node_srv_grant.c"
+        "${NODE_MAIN}/servo/node_srv_ask.c"
+        "${NODE_MAIN}/servo/node_srv_pw.c"
+        "${NODE_MAIN}/servo/node_srv_policy.c")
     target_include_directories(test_${suite} PRIVATE
         "${CMAKE_CURRENT_SOURCE_DIR}/node_stub"
         ${RCBENCH_UI_PRIVATE}

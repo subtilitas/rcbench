@@ -276,16 +276,16 @@ ASSERTED = {
     "rcnode": {
         # The link's axes and faces are the angle node's own (node_aface.h,
         # acc_cal.h): AXIS and CAL FACE pass straight through.
-        "firmware/node/main/node_ang.c": (
+        "firmware/node/main/sensor/node_ang.c": (
             "RCNODE_AXIS_X == NAF_AXIS_X && RCNODE_AXIS_Y == NAF_AXIS_Y",
             "RCNODE_FACE_XP == (unsigned)ACC_CAL_X_UP"
             " && RCNODE_FACE_ZN == (unsigned)ACC_CAL_Z_DN",
         ),
-        "firmware/node/main/node_ang_rcal.c": (
+        "firmware/node/main/sensor/node_ang_rcal.c": (
             "ACC_CAL_FACES == RCNODE_FACES",
         ),
         # The node's battery thresholds are the node core's (ncore_policy.h).
-        "firmware/node/main/node_policy.c": (
+        "firmware/node/main/common/node_policy.c": (
             "RCNODE_BAT_OFF_MV == NCORE_BAT_OFF_MV",
             "RCNODE_BAT_LOW_MV == NCORE_BAT_LOW_MV",
         ),
@@ -371,7 +371,7 @@ ASSERTED = {
         # The servo node's channel stream and writes: its channels are the
         # node's outputs and PASS's, its sources PASS SOURCE's, SETMV's
         # range RAIL_MV's, and the write reasons 1 to 4 the gate's.
-        "firmware/node/main/node_srv_win.c": (
+        "firmware/node/main/servo_ble/node_srv_win.c": (
             "RCNODE_SRV_CH == NSB_OUTS && RCNODE_SRV_CH == LINK_PA_CHANNELS",
             "(int)RCNODE_SOY_NO_PANEL == (int)NODE_SRV_PW_NO_PANEL"
             " && (int)RCNODE_SOY_STOP == (int)NODE_SRV_PW_STOP"
@@ -387,11 +387,11 @@ ASSERTED = {
         # smallest shunt runs at ADCRANGE 1 within the INA228 driver's
         # limit, and the first shunt at ADCRANGE 0, 82uOhm, is within it
         # too (rcnode_adcrange()); COARSE's 2000A is the driver's limit.
-        "firmware/node/main/node_aface.c": (
+        "firmware/node/main/screen/node_aface.c": (
             "NAF_LEN_MIN == RCNODE_LEN_MIN_MM"
             " && NAF_LEN_MAX == RCNODE_LEN_MAX_MM",
         ),
-        "firmware/node/main/node_pwr_sens.c": (
+        "firmware/node/main/sensor/node_pwr_sens.c": (
             "RCNODE_SHUNT_MAX_UOHM <= UINT16_MAX",
             "(uint64_t)RCNODE_FS_NARROW_NV "
             "<= (uint64_t)INA228_FS_MA_LIMIT * RCNODE_SHUNT_MIN_UOHM",
@@ -406,7 +406,7 @@ ASSERTED = {
         ),
         # The servo frame's panel and arm fields and its events are the
         # node's policy's values (node_srv_policy.h).
-        "firmware/node/main/node_srv_frame.c": (
+        "firmware/node/main/servo_ble/node_srv_frame.c": (
             "(int)NODE_SRV_LINKED == (int)RCNODE_SRV_LINKED"
             " && (int)NODE_SRV_PANEL_LOST == (int)RCNODE_SRV_LOST"
             " && (int)NODE_SRV_STOPPED == (int)RCNODE_SRV_STOPPED",
@@ -458,7 +458,7 @@ ASSERTED = {
             "LINK_PW_STATE_FAULT == RCNODE_SPS_MAX",
         ),
         # The balance report's flags are shared/vibe's, bit for bit.
-        "firmware/node/main/node_bal.c": (
+        "firmware/node/main/sensor/node_bal.c": (
             "RCNODE_BF_VALID == VIBE_F_VALID",
             "RCNODE_BF_INDEX_SEEN == VIBE_F_INDEX_SEEN",
             "RCNODE_BF_INDEX_STEADY == VIBE_F_INDEX_STEADY",

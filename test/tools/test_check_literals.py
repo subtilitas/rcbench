@@ -42,7 +42,7 @@ def test_a_word_of_one_file_fails_in_another():
 
 def test_a_word_of_the_nodes_fails_on_the_panel():
     """The keyboards' DEL passes in every source of the nodes."""
-    assert cl.find_literals("firmware/node/main/node_setup.c", '"DEL"') == []
+    assert cl.find_literals("firmware/node/main/screen/node_setup.c", '"DEL"') == []
     assert cl.find_literals(SCREEN, '"DEL"') != []
 
 

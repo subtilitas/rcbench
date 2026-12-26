@@ -1,5 +1,5 @@
 /*
- * The servo node's page tunnel (firmware/node/main/node_srv_tun.c), with
+ * The servo node's page tunnel (firmware/node/main/servo_ble/node_srv_tun.c), with
  * the dispatch of RCNODE_OP_SRV_TUN (node_srv_frame.c) and the policy's
  * KEEPALIVE and STOP (node_srv_policy.c).
  *

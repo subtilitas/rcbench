@@ -1,6 +1,6 @@
 /*
  * The node's own settings and their store
- * (firmware/node/main/node_store.c), over a store in memory.
+ * (firmware/node/main/common/node_store.c), over a store in memory.
  *
  * The failures this is about: a stored name or address out of range taken
  * as it is, a shunt changed on the node's SETUP that a later link reads as

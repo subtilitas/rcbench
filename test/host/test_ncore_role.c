@@ -1,6 +1,6 @@
 /*
  * The node core's role rules (shared/ncore/ncore_role.c), the node images'
- * table (firmware/node/main/node_roles.c) and rcnode's ROLE write and
+ * table (firmware/node/main/common/node_roles.c) and rcnode's ROLE write and
  * CONFIG kind (protocols/rcnode).
  *
  * The failures this is about: a node that takes a new image and starts in

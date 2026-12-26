@@ -1,6 +1,6 @@
 /*
  * The touch nodes' bench-style screens on the glass
- * (firmware/node/main/node_bui*.c): every scene the docs show, in English
+ * (firmware/node/main/screen/node_bui*.c): every scene the docs show, in English
  * and German, lies inside the safe circle (radius 174 about the middle,
  * 6px inside the glass's edge) on the round 1.85 and inside the rounded
  * outline, 3px off the edge, on the 1.69; every target is 56px (7.3mm) or

@@ -1,6 +1,6 @@
 /*
  * The display node's strip inputs and LIGHT chip
- * (firmware/node/main/node_light.c).
+ * (firmware/node/main/board/node_light.c).
  *
  * The failures this is about: a stored LIGHT value read as the wrong mode,
  * the strip's power taken from an old window or its peak from no run, a

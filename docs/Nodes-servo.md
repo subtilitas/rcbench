@@ -10,7 +10,7 @@ and writes one register page only: POWER, to switch the servo rail and
 each port's power ([The rail](#the-rail)). A central's channel writes add
 POWER RAIL_MV, PASS SOURCE, PASS_STAT RESET and CHANNELS
 ([The channel stream](#the-channel-stream)). The code is
-`firmware/node/main/node_srv_view.c` (model, layout, texts),
+`firmware/node/main/servo_screen/node_srv_view.c` (model, layout, texts),
 `node_srv_draw.c` (drawing), `node_srv_rail.c` (the rail's state, reasons
 and refusals), `node_srv_touch.c` (touch), `node_srv_spl.c` (the boot splash),
 `node_srv_menu.c` (MENU and its pages), `node_srv_uiset.c` (the screen's
