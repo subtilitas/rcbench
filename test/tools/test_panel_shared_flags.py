@@ -87,6 +87,18 @@ def test_a_variable_without_an_owner_is_found():
                     "extern atomic_uint s_d;\n") == ["s_a", "s_b"]
 
 
+def test_an_outage_is_begun_and_ended_by_the_control_task():
+    """The render loop reads the outage and marks its own number alone."""
+    writers = {p.name for p in _sources() if re.search(
+        r"link_outage_(begin|end|restart)\(&s_link_outage", _code(p))}
+    assert writers == {"panel_poll.c", "panel_update.c"}
+    for p in _sources():
+        assert not re.search(r"s_link_outage\s*\.", _code(p)), p.name
+    frame = _code(MAIN / "panel_frame.c")
+    assert re.findall(r"outage_shown = (\S+);", frame) \
+        == ["0", "out.number", "outage.number"]
+
+
 def _function(name: str, file: str) -> str:
     """The body of a function in a file of the panel, without comments."""
     code = _code(MAIN / file)

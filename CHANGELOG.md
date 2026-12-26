@@ -6,6 +6,8 @@ history is in git.
 
 ## Unreleased
 
+- The link-lost screen opens for every new outage. When the IOmcu answered at the moment the screen opened and the link
+  went again within 50ms, the new outage opened none.
 - ESC wire and YGE: ABORT ends every other press with it. With `BY HAND`, a finger held on `POWER IS ON` while another
   pressed ABORT sent `POWER IS ON` as it lifted, in the ABORT's place when both came in one frame. A new tap
   in the ABORT's own frame does not take its place either. The page with ABORT covers whatever the session has open

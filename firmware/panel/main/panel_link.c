@@ -704,10 +704,8 @@ void link_lost_report(busfault_report_t *r)
      * zero would make this now_ms() / 1000 -- the uptime, printed as how
      * long the link has been down.
      */
-    const uint32_t lost_ms = atomic_load(&s_link_lost_ms);
-    r->down_s     = lost_ms == 0u
-                        ? 0u
-                        : (uint32_t)(now_ms() - lost_ms) / 1000u;
+    const link_outage_view_t out = link_outage_read(&s_link_outage);
+    r->down_s     = link_outage_down_ms(&out, now_ms()) / 1000u;
     r->recoveries = s_recoveries;
     r->polls      = s_host.polls;
     r->timeouts   = s_host.timeouts;
@@ -820,12 +818,11 @@ void link_report(void)
      */
     /* Read once, like every other reader of it: the control task can clear
      * it between the test and the subtraction. */
-    const uint32_t lost_ms = atomic_load(&s_link_lost_ms);
+    const link_outage_view_t out = link_outage_read(&s_link_outage);
     const link_card_in_t card = {
         .link_up       = s_link_is_up,
         .up_s          = now_ms() / 1000u,
-        .down_s        = (lost_ms == 0u)
-                             ? 0u : (uint32_t)(now_ms() - lost_ms) / 1000u,
+        .down_s        = link_outage_down_ms(&out, now_ms()) / 1000u,
         .rejoins       = s_recoveries,
         .rejoins_total = s_recoveries_total,
     };

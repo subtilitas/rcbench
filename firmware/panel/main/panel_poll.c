@@ -813,12 +813,11 @@ bool poll_far_end(bool *link_up, bench_state_t *bench,
          * only shown from there.
          */
         if (answered) {
-            atomic_store(&s_link_lost_ms, 0u);
-            s_link_lost_shown = false;
+            link_outage_end(&s_link_outage);
             s_recoveries      = 0;   /* the next outage counts its own */
         } else if (*link_up) {
             /* The edge: it was up until this poll. */
-            atomic_store(&s_link_lost_ms, now_ms());
+            link_outage_begin(&s_link_outage, now_ms());
             /* The far end fails safe on its own silence. */
             bench_throttle_reset(&s_bench_throttle);
             /* The identity probes go unnumbered: whoever answers next may

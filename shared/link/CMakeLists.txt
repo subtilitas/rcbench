@@ -11,6 +11,7 @@
 # link_pw_names.c holds the POWER page's REASON names and TRIPPED words
 # for the rsn9 console and the servo node's screen.
 set(SRCS link_crc.c link_can.c link_dev.c link_gate.c link_host.c link_bringup.c
+        link_outage.c
         link_artxfer.c link_drawing.c link_control.c link_port.c
         link_update_image.c link_update_dev.c
         link_update_host.c console_relay.c link_uart.c link_uart_dev.c

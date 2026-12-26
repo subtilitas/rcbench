@@ -630,6 +630,7 @@ foreach(suite
     link_crc
     link_drawing
     link_loopback
+    link_outage
     link_pages
     link_read_split
     link_reply_order
