@@ -301,6 +301,11 @@ history is in git.
   lists it; it was in no list before the servo's first run ([Servos and ports](docs/Planes.md#servos-and-ports)).
 - Log viewer: the rest of a deleted plane is no plane any more, and a plane whose RENAME a power loss cut short
   shows once, by its new name, as on the panel.
+- FILES and the panel's Wi-Fi page refuse DELETE in a plane's folder with `plane.ren`, and of the folder: a power
+  loss in a RENAME can leave it under two names, and what goes under one is gone under the other. The refusal
+  says what to do ([The files](docs/Planes.md#the-files)).
+- The panel's Wi-Fi page: where a file changed on the card since the text editor read it, the button that keeps the
+  text reads CANCEL, as on the panel. It read STAY.
 
 ## 0.24.1-rc7 - 2026-12-25
 

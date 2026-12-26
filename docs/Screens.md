@@ -6509,7 +6509,7 @@ refused 412 `CHANGED`. The header then shows
 `Changed on the card since it was read. Read it again.`, and the box
 UNSAVED CHANGES asks
 `<name> changed on the card since it was read. READ AGAIN discards your unsaved edits.`
-with STAY, READ AGAIN and OVERWRITE. STAY keeps the text; READ AGAIN drops
+with CANCEL, READ AGAIN and OVERWRITE. CANCEL keeps the text; READ AGAIN drops
 it, reads the file from the card again and shows it. OVERWRITE takes a
 press of 2s, with a fill across the button; Space or Enter held count as
 the press. A release before 2s sends nothing and shows

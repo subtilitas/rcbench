@@ -7075,7 +7075,7 @@ abgelehnt. Der Kopf zeigt dann
 `Die Daten auf der Karte haben sich seit dem Lesen geändert. Lies sie erneut ein.`, und das Feld
 UNGESPEICHERTE ÄNDERUNGEN fragt
 `<Name> wurde auf der Karte geändert. NEU LESEN verwirft deine ungespeicherten Änderungen.`
-mit BLEIBEN, NEU LESEN und ÜBERSCHREIBEN. BLEIBEN behält den Text; NEU LESEN
+mit ABBRECHEN, NEU LESEN und ÜBERSCHREIBEN. ABBRECHEN behält den Text; NEU LESEN
 verwirft ihn, liest die Datei neu von der Karte und zeigt sie. Halte ÜBERSCHREIBEN
 2s lang gedrückt; eine Füllung zeigt den Fortschritt. Auch eine gehaltene
 Leer- oder Eingabetaste zählt als Druck. Ein Loslassen vor 2s sendet
