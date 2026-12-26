@@ -418,13 +418,17 @@ A C file and its private header lie in `shared/ui/<folder>`, a public header in
 A branch from before these folders merges the main branch as usual: git carries its
 changes into the moved files. Then:
 
-1. `python3 tools/module_sources.py --check` names each file the branch added in the
-   old place. `git mv` it to its folder, and write the folder before its name in
-   `shared/ui/CMakeLists.txt` (`logs/log_label.c`).
-2. ``git diff origin/main | grep -E '^\+.*shared/ui/(include/)?[a-z0-9_]+\.[ch]'``
+1. A branch that added a C file has a conflict in `shared/ui/CMakeLists.txt`.
+   `git checkout --theirs shared/ui/CMakeLists.txt` takes the main branch's list;
+   add the new files to it with their folder (`logs/log_label.c`).
+2. `python3 tools/module_sources.py --check` names each file the branch added in the
+   old place. `git mv` it to its folder.
+3. ``git diff origin/main | grep -E '^\+.*shared/ui/(include/)?[a-z0-9_]+\.[ch]'``
    prints the branch's lines that name an old path: correct them. An
-   `#include "x.h"` stays as it is.
-3. Configure the builds again (`cmake`, `idf.py reconfigure`).
+   `#include "x.h"` stays as it is, but for two private headers:
+   `servo_rudder_auto_int.h` of `shared/ui` is `servo_rudder_auto_panel_int.h`, and
+   its `esc_stick_int.h` is `esc_stick_pages_int.h`.
+4. Configure the builds again (`cmake`, `idf.py reconfigure`).
 
 ### Moving files
 
