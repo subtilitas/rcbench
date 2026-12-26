@@ -48,6 +48,16 @@ def test_matching_table_passes(tmp_path, monkeypatch):
     assert sp.problems(root) == []
 
 
+def test_a_header_in_a_subfolder_is_read(tmp_path, monkeypatch):
+    """The module is the folder above include/, at any depth."""
+    empty_exclusions(monkeypatch)
+    root = tree(tmp_path, {
+        "shared/a/include/log/a.h": "bool a_frame_parse(int x);\n"},
+        ["shared/a"])
+    assert sp.candidates(root) == {"shared/a"}
+    assert sp.problems(root) == []
+
+
 def test_missing_row_is_reported(tmp_path, monkeypatch):
     """Missing row is reported."""
     empty_exclusions(monkeypatch)

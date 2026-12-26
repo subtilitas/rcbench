@@ -61,6 +61,12 @@ set(SRCS
     panel_i2c.c
 )
 
+# The headers' folders: the public ones, and this folder's own, which the
+# files of a subfolder name.
+include("${CMAKE_CURRENT_LIST_DIR}/../header_dirs.cmake")
+rcbench_header_dirs(PUBLIC_DIRS "${CMAKE_CURRENT_LIST_DIR}/include")
+rcbench_header_dirs(PRIVATE_DIRS "${CMAKE_CURRENT_LIST_DIR}")
+
 # kst_card.c, hitec_card_run.c, esc_card.c and yge_card.c stand between the programmers and the
 # card layer in shared/logfile.  It is built where that layer is: on the panel and on the
 # host, which adds shared/logfile before this directory.  The IOmcu has
@@ -71,7 +77,8 @@ set(SRCS
 if(ESP_PLATFORM)
     idf_component_register(SRCS ${SRCS} kst_card.c hitec_card_run.c esc_card.c yge_card.c imu.c
                                 far_stop.c hinge.c acc_cal.c
-                           INCLUDE_DIRS include
+                           INCLUDE_DIRS ${PUBLIC_DIRS}
+                           PRIV_INCLUDE_DIRS ${PRIVATE_DIRS}
                            REQUIRES link kst hitec escwire openyge dshot rxbus logfile witmotion
                            PRIV_REQUIRES sbus base)
 else()
@@ -80,7 +87,7 @@ else()
     # plane's hinge line from the node's angles, build them, and the 1.85
     # node compiles them (firmware/node/components/angmath).
     add_library(rcbench_bench STATIC ${SRCS} hinge.c acc_cal.c)
-    target_include_directories(rcbench_bench PUBLIC include)
+    target_include_directories(rcbench_bench PUBLIC ${PUBLIC_DIRS} PRIVATE ${PRIVATE_DIRS})
     target_link_libraries(rcbench_bench PUBLIC rcbench_link rcbench_kst
                           rcbench_hitec rcbench_escwire rcbench_openyge
                           rcbench_dshot rcbench_rxbus m

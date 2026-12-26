@@ -3,5 +3,7 @@
 # calibration (acc_cal.c).  Only these two files: the rest of shared/bench
 # is the panel's.
 set(BENCH "${CMAKE_CURRENT_LIST_DIR}/../../../../shared/bench")
+include("${BENCH}/../header_dirs.cmake")
+rcbench_header_dirs(BENCH_DIRS "${BENCH}/include")
 idf_component_register(SRCS "${BENCH}/hinge.c" "${BENCH}/acc_cal.c"
-                       INCLUDE_DIRS "${BENCH}/include")
+                       INCLUDE_DIRS ${BENCH_DIRS})

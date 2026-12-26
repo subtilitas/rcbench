@@ -510,11 +510,11 @@ def test_ui_hook_calls_name_every_text_watch_and_title_now():
              "hitec_panel_edit.c")):
         given = re.findall(setter + r"\((\w+)\);", main)
         assert set(sc.UI_HOOK_CALLS[caller]) == set(given), setter
-        edit = (sc.UI_DIR / src).read_text(encoding="utf-8")
+        edit = next(sc.UI_DIR.rglob(src)).read_text(encoding="utf-8")
         assert re.search(r"noinline\)\) bool " + caller + r"\(", edit)
     gfx = (sc.ROOT / "shared/gfx/gfx_text.c").read_text(encoding="utf-8")
     assert re.search(r"noinline\)\) void\s+watch_text\(", gfx)
-    router = (sc.UI_DIR / "ui_router.c").read_text(encoding="utf-8")
+    router = next(sc.UI_DIR.rglob("ui_router.c")).read_text(encoding="utf-8")
     assert re.search(r"noinline\)\) const char \*ui_router_title\(", router)
 
 

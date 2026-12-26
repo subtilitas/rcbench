@@ -27,7 +27,7 @@ add_executable(rcbench-iomcu-la
     src/out_store.c
     src/update_hw.c
 )
-target_include_directories(rcbench-iomcu-la PRIVATE include src)
+target_include_directories(rcbench-iomcu-la PRIVATE include ${IOMCU_SRC_DIRS})
 set_target_properties(rcbench-iomcu-la PROPERTIES OUTPUT_NAME ${iomcu_la_out})
 
 get_target_property(iomcu_la_defs rcbench-iomcu COMPILE_DEFINITIONS)

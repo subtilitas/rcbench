@@ -244,7 +244,7 @@ def test_a_hold_handed_to_a_listed_draw_fails(tmp_path):
 def test_connect_of_the_esc_pages_back_on_the_question_draw_fails(tmp_path):
     """The two pages as they are, their CONNECT on hold_btn()."""
     for name in ("esc_wire_draw.c", "yge_panel_draw.c"):
-        src = (ch.UI / name).read_text(encoding="utf-8")
+        src = next(ch.UI.rglob(name)).read_text(encoding="utf-8")
         hit = "action_hold_btn(c, TR(EW_HOLD_CONNECT_BTN), UI_ACTION_ACTIVE)"
         assert src.count(hit) == 1
         own = {k: v for k, v in ch.OWN_FILL.items() if k[0] == name}

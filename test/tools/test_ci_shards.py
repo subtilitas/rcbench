@@ -83,6 +83,22 @@ def test_a_wrong_matrix_is_named(old, new, said):
     assert any(said in line for line in out)
 
 
+def test_every_folder_with_a_header_is_an_include_path(monkeypatch):
+    """A header in a subfolder is read, a private one too.
+
+    The private headers of a flat module are found beside its files.
+    """
+    monkeypatch.setattr(ci_shards, "tracked", lambda: [
+        "shared/ui/include/u.h", "shared/ui/include/logs/l.h",
+        "shared/ui/logs/l_int.h", "shared/ui/logs/l.c", "shared/ui/x_int.h",
+        "shared/servo/x_int.h", "shared/servo/x.c",
+        "protocols/kst/include/k.h", "protocols/kst/rp2350/pin.h"])
+    assert [o for o in ci_shards.cppcheck_options()
+            if o.startswith("-Ishared") or o.startswith("-Iprotocols")] == [
+        "-Ishared/ui/include", "-Ishared/ui/include/logs",
+        "-Iprotocols/kst/include", "-Ishared/ui", "-Ishared/ui/logs"]
+
+
 def test_a_c_file_in_a_new_folder_is_named():
     """A folder no analyser reads is a fault, not a gap."""
     out = ci_shards.problems(CI, ci_shards.tracked() + ["newlib/x.c"])

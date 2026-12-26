@@ -276,6 +276,26 @@ def test_a_header_two_modules_own_fails_for_a_third(tmp_path, capsys):
         in capsys.readouterr().out
 
 
+def test_a_private_header_of_the_own_module_is_the_one_meant(tmp_path):
+    """Two folders of shared/ui, and shared/servo with the same name."""
+    sources = {
+        **SOURCES, "shared/ui/ui.c": "int u;\n",
+        "shared/ui/run/run_int.h": "int r;\n",
+        "shared/ui/run/run.c": '#include "run_int.h"\n',
+        "shared/ui/home/home.c": '#include "run_int.h"\n',
+        "shared/servo/run_int.h": "int s;\n"}
+    files = {}
+    for path in sources:
+        files.setdefault(cam.module_of(path), []).append(path)
+    root = make_repo(tmp_path, sources, MODULES)
+    uses, problems = cam.dependencies(root, files)
+    assert problems == []
+    assert uses["shared/ui/home"] == {"shared/ui/run"}
+    assert uses["shared/ui/run"] == set()
+    assert cam.nearest({"shared/ui/run", "shared/servo"}, "shared/uix") \
+        == {"shared/ui/run", "shared/servo"}
+
+
 def test_the_entry_points_are_main_and_the_headers_others_include(tmp_path):
     """main() first, then the header with the most modules that use it."""
     sources = dict(SOURCES)

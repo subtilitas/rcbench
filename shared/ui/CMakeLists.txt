@@ -366,8 +366,15 @@ set(SRCS
     plane/plane_touch.c
 )
 
+# The headers' folders: the public ones, and this folder's own, which the
+# files of every subfolder name.
+include("${CMAKE_CURRENT_LIST_DIR}/../header_dirs.cmake")
+rcbench_header_dirs(PUBLIC_DIRS "${CMAKE_CURRENT_LIST_DIR}/include")
+rcbench_header_dirs(PRIVATE_DIRS "${CMAKE_CURRENT_LIST_DIR}")
+
 if(ESP_PLATFORM)
-    idf_component_register(SRCS ${SRCS} INCLUDE_DIRS include PRIV_INCLUDE_DIRS .
+    idf_component_register(SRCS ${SRCS} INCLUDE_DIRS ${PUBLIC_DIRS}
+                           PRIV_INCLUDE_DIRS ${PRIVATE_DIRS}
                            REQUIRES gfx theme touch bench logfile settings rxbus sbus link outputs servo can esc
                                     text files clock bleuart witmotion dialknob rcnode sense fwupdate vibe devupd supvan prnengine scanner
                                     safety plane
@@ -375,9 +382,8 @@ if(ESP_PLATFORM)
     # RCBENCH_TOUCH_INJECTOR comes with component text (shared/text).
 else()
     add_library(rcbench_ui STATIC ${SRCS})
-    target_include_directories(rcbench_ui PUBLIC include)
-    # The PLANE screen's files (plane/) name this folder's private headers.
-    target_include_directories(rcbench_ui PRIVATE "${CMAKE_CURRENT_LIST_DIR}")
+    target_include_directories(rcbench_ui PUBLIC ${PUBLIC_DIRS})
+    target_include_directories(rcbench_ui PRIVATE ${PRIVATE_DIRS})
     # RCBENCH_TOUCH_INJECTOR comes with rcbench_text (shared/text).
     target_link_libraries(rcbench_ui PUBLIC rcbench_gfx rcbench_theme rcbench_touch rcbench_bench rcbench_logfile rcbench_settings rcbench_rxbus rcbench_sbus rcbench_link rcbench_outputs rcbench_can rcbench_esc rcbench_servo rcbench_text rcbench_files rcbench_clock rcbench_bleuart rcbench_witmotion rcbench_dialknob rcbench_rcnode rcbench_sense rcbench_fwupdate rcbench_vibe rcbench_devupd rcbench_supvan rcbench_prnengine rcbench_scanner
                           rcbench_safety rcbench_plane

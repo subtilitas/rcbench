@@ -773,10 +773,11 @@ jobs:
             --check-level=exhaustive \
             $(git ls-files 'shared/**/include/*' 'protocols/**/include/*' \
                 'firmware/**/include/*' \
-                | sed 's|/include/.*|/include|; s|^|-I|' | sort -u) \
-            $(git ls-files 'protocols/*/rp2350/*.h' \
                 | sed 's|/[^/]*$||; s|^|-I|' | sort -u) \
-            -Ifirmware/iomcu/src -Ifirmware/panel/main \
+            $(git ls-files 'protocols/*/rp2350/*.h' \
+                'firmware/iomcu/src/*.h' 'firmware/node/main/*.h' \
+                'firmware/panel/main/*.h' \
+                | sed 's|/[^/]*$||; s|^|-I|' | sort -u) \
             -Itestbench/touch-injector/core/include \
             $(git ls-files 'firmware/**/*.c' 'protocols/*/rp2350/*.c' \
                 'testbench/touch-injector/rp2350/*.c' \
@@ -789,8 +790,9 @@ jobs:
             -DCONFIG_ESP_MAIN_TASK_STACK_SIZE=8192 \
             $(git ls-files 'shared/**/include/*' 'protocols/**/include/*' \
                 'firmware/**/include/*' \
-                | sed 's|/include/.*|/include|; s|^|-I|' | sort -u) \
-            -Ifirmware/panel/main \
+                | sed 's|/[^/]*$||; s|^|-I|' | sort -u) \
+            $(git ls-files 'firmware/panel/main/*.h' \
+                | sed 's|/[^/]*$||; s|^|-I|' | sort -u) \
             firmware/panel/main/main.c
 
       - name: Save the cppcheck build directory

@@ -12,6 +12,10 @@ if(RCBENCH_PANEL_CONSOLE)
     set(rcbench_console_src "panel_console.c")
 endif()
 
+# This folder and each one below it with a header.
+include("${CMAKE_CURRENT_LIST_DIR}/../../../shared/header_dirs.cmake")
+rcbench_header_dirs(MAIN_DIRS "${CMAKE_CURRENT_LIST_DIR}")
+
 idf_component_register(
     SRCS "main.c" "panel_card.c" "panel_log.c" "panel_link.c" "panel_poll.c"
          "panel_services.c" "panel_hitec.c" "panel_esc.c" "panel_esc_card.c" "panel_yge.c" "panel_rx.c" "panel_sbus.c" "panel_log_rename.c" "panel_ports.c" "panel_sense.c" "panel_limit.c" "panel_supply.c" "panel_arm.c" "panel_stop.c"
@@ -25,6 +29,7 @@ idf_component_register(
              fwupdate webaccess la_sr fw_ota wifi_access c6_link clock bleuart
              la openyge pdmini prnengine rcnode devupd prnfiles scanner plane base bt espressif__esp_hosted
              esp_mm esp_driver_gpio esp_driver_i2c esp_driver_tsens esp_driver_uart esp_timer
+    PRIV_INCLUDE_DIRS ${MAIN_DIRS}
     LDFRAGMENTS "psram_bss.lf"
 )
 # The Bluetooth key store's writes go through the flash gate

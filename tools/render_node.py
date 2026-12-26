@@ -34,6 +34,8 @@ import subprocess
 import sys
 import tempfile
 
+import module_sources
+
 REPO = pathlib.Path(__file__).resolve().parent.parent
 
 # The flags of the libraries in test/host/CMakeLists.txt, with -Werror.
@@ -89,14 +91,14 @@ SOURCES = [
 
 INCLUDES = [
     "test/host",
-    "firmware/node/main",
+    *module_sources.header_dirs("firmware/node/main"),
     "shared/gfx/include",
     "shared/text/include",
     "protocols/rcnode/include",
     "shared/sense/include",
     "shared/ledstrip/include",
     "shared/link/include",
-    "shared/outputs/include",
+    *module_sources.header_dirs("shared/outputs/include"),
     "shared/mstime/include",
     "shared/base/include",
     "shared/ncore/include",

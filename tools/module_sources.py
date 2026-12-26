@@ -10,6 +10,9 @@ tool that needs the files of a module asks this one: `ui_sources.py`
 A new C file is one entry there, in a subfolder with the subfolder's name:
 `plane/plane_art.c`.
 
+header_dirs() lists the include folders below a folder, as the CMake
+function of that job does (`shared/header_dirs.cmake`).
+
     python3 tools/module_sources.py --check    exit 1 on a difference
 
 `--check` fails on
@@ -18,7 +21,8 @@ A new C file is one entry there, in a subfolder with the subfolder's name:
   module names: no build compiles it;
 - a name in a CMake file with no file behind it;
 - a file named twice in one `set()` or in one `list()`;
-- two C files of one name: the coverage counters are found by that name.
+- two C files of one name: the coverage counters are found by that name;
+- a C file or a header in a folder of MOVED, whose files lie in subfolders.
 
 SPDX-License-Identifier: MIT
 """
@@ -36,6 +40,11 @@ ROOTS = ("shared", "protocols")
 #: The folder of a protocol module that holds its pin driver, which the
 #: IOmcu's build alone compiles.
 PIN_DRIVER = "rp2350"
+#: The folders whose files lie in subfolders, each with the C files and
+#: headers that stay in it: `"shared/ui": ()`.  A move adds its folder here
+#: (tools/move_files.py --left), so a branch from before it is told where its
+#: new file goes.  No folder has moved.
+MOVED: dict[str, tuple[str, ...]] = {}
 
 # A C file of the module: no path out of the folder, no CMake variable.
 _OWN = re.compile(r"(?:[\w-]+/)*[\w-][\w.-]*\.c")
@@ -142,6 +151,69 @@ def on_disk(module: str, root: pathlib.Path = REPO) -> list[str]:
                   for p in (root / module).rglob("*.c"))
 
 
+def header_dirs(folder: str, root: pathlib.Path = REPO) -> list[str]:
+    """List the include folders of a folder's headers, at any depth.
+
+    What rcbench_header_dirs() of shared/header_dirs.cmake gives a build.
+
+    Args:
+        folder: A folder of the tree, a module's `include` as well.
+        root: The repository root.
+
+    Returns:
+        The folder, then each folder below it with a *.h or *.def file, in
+        the order of the paths; its own `include` is left out.
+    """
+    top = root / folder
+    found = sorted(p.relative_to(root).as_posix() for p in top.rglob("*")
+                   if p.suffix in (".h", ".def"))
+    dirs = [folder, *(path.rsplit("/", 1)[0] for path in found
+                      if not path.startswith(f"{folder}/include/"))]
+    return list(dict.fromkeys(dirs))
+
+
+def private_dirs(module: str, root: pathlib.Path = REPO) -> list[str]:
+    """List the include folders of a module's private headers.
+
+    Args:
+        module: The module's folder.
+        root: The repository root.
+
+    Returns:
+        header_dirs() of a module that has headers in subfolders.  None of
+        a flat module: its files lie beside its headers, and two modules
+        can have a private header of one name.
+    """
+    dirs = header_dirs(module, root)
+    return dirs if len(dirs) > 1 else []
+
+
+def old_places(root: pathlib.Path = REPO,
+               moved: dict[str, tuple[str, ...]] | None = None) -> list[str]:
+    """Name the files in a folder whose files lie in subfolders.
+
+    Args:
+        root: The repository root.
+        moved: The folders with what stays in each; MOVED when None.
+
+    Returns:
+        One sentence a file, and one a name of the list with no file.
+    """
+    out = []
+    for folder, stay in (MOVED if moved is None else moved).items():
+        here = {p.name for p in (root / folder).glob("*.[ch]")}
+        below = sorted(p.name for p in (root / folder).glob("*/")
+                       if p.name != "include")
+        out += [f"{folder}/{name} lies in {folder} itself, whose files lie "
+                f"in its subfolders: git mv it to one of {', '.join(below)}"
+                + (" and its entry in the CMake file with it"
+                   if name.endswith(".c") else "")
+                for name in sorted(here - set(stay))]
+        out += [f"tools/module_sources.py: MOVED names {folder}/{name}, and "
+                "there is no such file" for name in sorted(set(stay) - here)]
+    return out
+
+
 def host_sources(root: pathlib.Path = REPO) -> list[str]:
     """List the C files of every module the host suite can compile.
 
@@ -211,7 +283,7 @@ def problems(root: pathlib.Path = REPO) -> list[str]:
                 out.append(f"{path} and {owner[base]} have one name, and the "
                            "coverage counters are found by it: rename one")
             owner.setdefault(base, path)
-    return out
+    return out + old_places(root)
 
 
 def main(argv: list[str] | None = None) -> int:

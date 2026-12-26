@@ -3,9 +3,12 @@
 SPDX-License-Identifier: MIT
 """
 
+import subprocess
+
 import pytest
 
 import module_sources as ms
+from conftest import REPO, skip_or_fail
 
 
 def tree(root, files):
@@ -34,6 +37,13 @@ GOOD = {
     "protocols/kst/rp2350/pin.c": "",
     "protocols/printers/x.prn": "",
 }
+
+
+@pytest.fixture(autouse=True)
+def nothing_moved(monkeypatch, request):
+    """The small trees have files in the old places of the real one."""
+    if request.node.name != "test_the_tree_has_every_file_in_its_list":
+        monkeypatch.setattr(ms, "MOVED", {})
 
 
 def test_the_files_come_in_the_order_of_the_list(tmp_path):
@@ -112,6 +122,67 @@ def test_a_file_a_check_skips_is_named(tmp_path):
     assert ms.unread("shared/ui", list(ui.rglob("*.c")), root) == []
     assert ms.unread("shared/ui", list(ui.glob("*.c")), root) == [
         "shared/ui/plane/p.c is built and was not read by this check"]
+
+
+HEADERS = {
+    "m/a.h": "", "m/z.c": "", "m/log/b_int.h": "", "m/log/deep/c.h": "",
+    "m/art/d.def": "", "m/empty/e.c": "", "m/include/m.h": "",
+    "m/include/log/l.h": "", "m/include/log/k.h": "",
+    "m/log/include/n.h": "", "none/x.c": "",
+}
+
+
+@pytest.mark.parametrize("folder, dirs", [
+    ("m", ["m", "m/art", "m/log", "m/log/deep", "m/log/include"]),
+    ("m/include", ["m/include", "m/include/log"]),
+    ("none", ["none"])])
+def test_the_build_and_the_tools_read_the_same_header_folders(
+        tmp_path, folder, dirs):
+    """header_dirs() and rcbench_header_dirs() give one list."""
+    root = tree(tmp_path, HEADERS)
+    assert ms.header_dirs(folder, root) == dirs
+    script = tmp_path / "s.cmake"
+    script.write_text(f'include("{REPO}/shared/header_dirs.cmake")\n'
+                      f'rcbench_header_dirs(OUT "{root}/none/../{folder}")\n'
+                      'message("${OUT}")\n')
+    try:
+        out = subprocess.run(["cmake", "-P", script], check=True, text=True,
+                             capture_output=True).stderr
+    except FileNotFoundError:
+        skip_or_fail("cmake is not on the PATH")
+    assert out.strip().split(";") == [f"{root}/{d}" for d in dirs]
+
+
+def test_a_flat_module_shows_no_private_header(tmp_path):
+    """Two modules can have a private header of one name."""
+    root = tree(tmp_path, HEADERS)
+    assert ms.private_dirs("m/art", root) == []
+    assert ms.private_dirs("m/log", root) == ["m/log", "m/log/deep"]
+
+
+def test_a_file_in_the_old_place_is_named(tmp_path):
+    """Once the files of a folder lie in subfolders, a new one does too."""
+    root = tree(tmp_path, {
+        **GOOD, "shared/ui/new_int.h": "", "shared/ui/README.md": "",
+        "shared/ui/logs/l.c": "", "shared/ui/include/u.h": ""})
+    assert ms.old_places(root, {}) == []
+    assert ms.old_places(root, {"shared/ui": ("a.c",)}) == [
+        "shared/ui/new_int.h lies in shared/ui itself, whose files lie in "
+        "its subfolders: git mv it to one of logs, plane"]
+    assert ms.old_places(root, {"shared/ui": ("new_int.h", "gone.c")}) == [
+        "shared/ui/a.c lies in shared/ui itself, whose files lie in its "
+        "subfolders: git mv it to one of logs, plane and its entry in the "
+        "CMake file with it",
+        "tools/module_sources.py: MOVED names shared/ui/gone.c, and there "
+        "is no such file"]
+
+
+def test_the_check_holds_the_old_places(tmp_path, monkeypatch):
+    """problems() reads MOVED."""
+    root = tree(tmp_path, GOOD)
+    monkeypatch.setattr(ms, "MOVED", {"shared/ui": ()})
+    [said] = ms.problems(root)
+    assert said.startswith("shared/ui/a.c lies in shared/ui itself")
 
 
 def test_the_tree_has_every_file_in_its_list():

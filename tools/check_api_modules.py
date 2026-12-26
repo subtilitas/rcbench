@@ -28,7 +28,9 @@ out of the hand-written text:
 
 An include is resolved by the header's file name among the headers Doxygen
 reads.  A name that two modules own resolves to the module of the file that
-includes it, and fails when that module is not one of them.
+includes it, then to the one below the same folder of `shared/`
+(`shared/ui/servo` and `shared/ui/plane`), and fails when neither is one of
+them.
 
 The Doxyfile names this tool as the filter of the *.dox files
 (FILTER_PATTERNS), so every run of Doxygen gets the lines of its tree.  Two
@@ -146,6 +148,24 @@ def sources(root: pathlib.Path) -> dict[str, list[str]]:
     return dict(found)
 
 
+def nearest(found: set[str], module: str) -> set[str]:
+    """Pick the module an include of a name with several owners means.
+
+    Args:
+        found: The modules that own a header of the name.
+        module: The module of the file that includes it.
+
+    Returns:
+        The owners below the module's own `shared/<name>` when there is one,
+        else found: a private header there is on the include path of every
+        file of that component, another component's is not.
+    """
+    if len(found) < 2 or not module.startswith("shared/"):
+        return found
+    own = "/".join(module.split("/")[:2])
+    return {m for m in found if f"{m}/".startswith(f"{own}/")} or found
+
+
 def dependencies(root: pathlib.Path, files: dict[str, list[str]]
                  ) -> tuple[dict[str, set[str]], list[str]]:
     """Read which module includes which.
@@ -172,6 +192,7 @@ def dependencies(root: pathlib.Path, files: dict[str, list[str]]
                 found = owners.get(inc.rsplit("/", 1)[-1], set())
                 if not found or module in found:
                     continue
+                found = nearest(found, module)
                 if len(found) > 1:
                     problems.append(f"{rel}: #include \"{inc}\" is in "
                                     f"{', '.join(sorted(found))}")

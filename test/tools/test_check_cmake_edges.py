@@ -102,6 +102,18 @@ def test_a_tree_that_names_what_it_includes_passes(tmp_path):
     assert problems(tmp_path) == []
 
 
+def test_the_header_folders_of_a_module_name_it(tmp_path):
+    """rcbench_header_dirs() reads them from the tree."""
+    path = "firmware/iomcu/CMakeLists.txt"
+    folder = '"${CMAKE_CURRENT_LIST_DIR}/../../shared/bench/include"'
+    text = TREE[path].replace(folder, "${DIRS}")
+    assert text != TREE[path]
+    assert problems(tmp_path, {
+        path: f"rcbench_header_dirs(DIRS {folder})\n{text}"}) == []
+    [out] = problems(tmp_path, {path: text})
+    assert "does not name shared/bench" in out
+
+
 def test_an_included_module_not_named_fails_in_its_branch(tmp_path):
     """The plain branch names it, the ESP-IDF one does not."""
     out = problems(tmp_path, {"shared/ui/CMakeLists.txt": module(

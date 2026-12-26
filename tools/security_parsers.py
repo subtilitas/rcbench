@@ -2,7 +2,7 @@
 """Hold the parser table in SECURITY.md to the code tree.
 
 A module under shared/ or protocols/ parses input somebody else produced when
-its public header (include/*.h) declares a function whose name ends in
+a public header (below include/) declares a function whose name ends in
 `parse`, `decode`, `unpack`, `_rx`, `_feed`, `_write`, `_read`, `_done` or
 `_utf8_next` (also with a suffix after `parse`, `decode` or `unpack`).  The
 `_write`, `_read` and `_done` names find the page handlers that take link
@@ -60,9 +60,9 @@ def candidates(root: pathlib.Path = REPO) -> set[str]:
     """Modules whose public headers declare a parse-like function."""
     found = set()
     for top in ROOTS:
-        for header in sorted((root / top).glob("*/include/*.h")):
+        for header in sorted((root / top).glob("*/include/**/*.h")):
             if NAME.search(header.read_text(errors="replace")):
-                found.add(f"{top}/{header.parent.parent.name}")
+                found.add(f"{top}/{header.relative_to(root / top).parts[0]}")
     return found
 
 
