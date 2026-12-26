@@ -6954,8 +6954,8 @@ UI_TEXT(EW_NOT_READ_YET, 23,
     "NOT READ",
     "NICHT AUSGELESEN")
 UI_TEXT(EW_NO_TARGET, 100,
-    "No throttle slot or DShot port to program.",
-    "Kein Gas-Slot und kein DShot-Port zum Programmieren.")
+    "No motor output to program: set one to a throttle on OUTPUTS.",
+    "Kein Motorausgang zum Programmieren: Stelle auf OUTPUTS einen auf Gas.")
 UI_TEXT(EW_WARN_PROP, 0,
     "Remove the propeller.",
     "Nimm den Propeller ab.")
@@ -6966,8 +6966,8 @@ UI_TEXT(EW_WARN_SERVOS, 0,
     "Unplug the servos.",
     "Stecke die Servos ab.")
 UI_TEXT(EW_WARN_SIMONK, 0,
-    "SimonK is not supported.",
-    "SimonK wird nicht unterstützt.")
+    "SimonK cannot be programmed here: use its own tool.",
+    "SimonK geht hier nicht: Nimm dessen eigenes Programm.")
 UI_TEXT(EW_HOLD_CONNECT_BTN, 0,
     "HOLD 2s TO CONNECT",
     "2s HALTEN ZUM VERBINDEN")
@@ -7029,8 +7029,8 @@ UI_TEXT(EW_CARD_BUSY, 100,
     "The card is busy: WRITE waits for its answer.",
     "Karte beschäftigt: SCHREIBEN wartet auf ihre Antwort.")
 UI_TEXT(EW_CARD_LATE, 100,
-    "Card reply no longer matches the current screen state. Nothing loaded.",
-    "Die Kartenantwort passt nicht mehr zum aktuellen Zustand. Nichts geladen.")
+    "The card answered too late, nothing was loaded. Try again.",
+    "Die Karte antwortete zu spät, nichts geladen. Versuche es erneut.")
 UI_TEXT(EW_CARD_WAIT, 96,
     "The backup and write record are saved to the card before writing starts.",
     "Backup und Schreibvermerk werden vor dem Schreiben auf der Karte gespeichert.")
@@ -7077,11 +7077,11 @@ UI_TEXT(EW_ERASED_NO_BACKUP, 100,
     "AM32 settings erased. An erased page is no backup: RESTORE FROM BACKUP.",
     "AM32-Einstellungen gelöscht. Eine leere Seite ist kein Backup: BACKUP ZURÜCKSPIELEN.")
 UI_TEXT(EW_MUSIC_NO_BACKUP, 100,
-    "`music` contains a byte the settings file cannot store: no backup, nothing written.",
-    "Byte in `music` passt nicht in die Einstellungsdatei: kein Backup, nichts geschrieben.")
+    "The tune (`music`) does not fit a backup file: nothing written. Set another tune, READ AGAIN.",
+    "Die Melodie (`music`) passt in kein Backup: nichts geschrieben. Ändere sie, dann NEU AUSLESEN.")
 UI_TEXT(EW_FORMAT_NO_BACKUP, 100,
-    "The read data cannot form a settings file: no backup, nothing written.",
-    "Ausgelesene Daten ergeben keine Einstellungsdatei: kein Backup, nichts geschrieben.")
+    "What was read makes no backup file: nothing written. READ AGAIN first.",
+    "Ausgelesenes ergibt kein Backup: nichts geschrieben. Tippe zuerst auf NEU AUSLESEN.")
 UI_TEXT(EW_LEAVE_ERASED_1, 100,
     "The ESC stays erased until RESTORE FROM BACKUP.",
     "Der ESC bleibt gelöscht bis BACKUP ZURÜCKSPIELEN.")
@@ -7272,35 +7272,35 @@ UI_TEXT(EW_READ_ONLY, 0,
     "READ ONLY",
     "NUR LESEN")
 UI_TEXT(EW_WHY_LAYOUT, 100,
-    "WRITING LAYOUT %u IS NOT SUPPORTED",
-    "SCHREIBEN VON LAYOUT %u NICHT UNTERSTÜTZT")
+    "READ ONLY: THE BENCH CANNOT WRITE LAYOUT %u. UPDATE THE BENCH",
+    "NUR LESEN: DER PRÜFSTAND SCHREIBT LAYOUT %u NICHT. AKTUALISIERE IHN")
 UI_TEXT(EW_WHY_RESET, 100,
-    "Settings area was reset. Tags lost.",
-    "Einstellungsbereich wurde zurückgesetzt. Tags verloren.")
+    "Read only: the ESC's settings were reset and are not complete. Flash its firmware again.",
+    "Nur lesen: Die Einstellungen des ESC sind unvollständig. Flashe seine Firmware neu.")
 UI_TEXT(EW_WHY_MARKER_T, 100,
-    "The settings marker is wrong.",
-    "Die Einstellungsmarke stimmt nicht.")
+    "Read only: the settings are not marked as valid. Flash the ESC's firmware again.",
+    "Nur lesen: Die Einstellungen sind nicht als gültig markiert. Flashe die Firmware des ESC neu.")
 UI_TEXT(EW_WHY_REVISION, 100,
-    "WRITING REVISION %u IS NOT SUPPORTED",
-    "SCHREIBEN VON REVISION %u NICHT UNTERSTÜTZT")
+    "READ ONLY: THE BENCH CANNOT WRITE REVISION %u. UPDATE THE BENCH",
+    "NUR LESEN: DER PRÜFSTAND SCHREIBT REVISION %u NICHT. AKTUALISIERE IHN")
 UI_TEXT(EW_WHY_CAN, 100,
-    "Built for CAN boards.",
-    "Für CAN-Platinen gebaut.")
+    "Read only: firmware built for CAN boards. Use the maker's tool.",
+    "Nur lesen: Firmware für CAN-Platinen. Nimm das Programm des Herstellers.")
 UI_TEXT(EW_WHY_KEYS, 100,
-    "`show` has missing or unexpected keys.",
-    "In `show` fehlen Schlüssel oder stehen unerwartete Schlüssel.")
+    "Read only: the ESC lists settings the bench does not know. Update the bench.",
+    "Nur lesen: Der ESC nennt Einstellungen, die der Prüfstand nicht kennt. Aktualisiere ihn.")
 UI_TEXT(EW_WHY_CODE, 100,
-    "NOT ACCEPTED, CODE %u",
-    "ABGELEHNT, CODE %u")
+    "READ ONLY: THE BENCH DOES NOT KNOW THIS ESC. UPDATE THE BENCH (CODE %u)",
+    "NUR LESEN: DER PRÜFSTAND KENNT DIESEN ESC NICHT. AKTUALISIERE IHN (CODE %u)")
 UI_TEXT(EW_NO_CHANGE, 100,
-    "Nothing to write: no value changed.",
-    "Nichts zu schreiben: kein Wert geändert.")
+    "Nothing to write: change a value first.",
+    "Nichts zu schreiben: Ändere zuerst einen Wert.")
 UI_TEXT(EW_NOT_READ, 100,
-    "The ESC was not read.",
-    "Der ESC wurde nicht ausgelesen.")
+    "The ESC was not read: tap READ AGAIN.",
+    "Der ESC wurde nicht ausgelesen: Tippe auf NEU AUSLESEN.")
 UI_TEXT(EW_RECORD_FAILED, 100,
-    "The write record could not be saved: nothing written.",
-    "Schreibvermerk konnte nicht gespeichert werden: nichts geschrieben.")
+    "The card did not take the write record: nothing written. Check the card, then WRITE again.",
+    "Die Karte nahm den Schreibvermerk nicht an: nichts geschrieben. Prüfe sie, dann SCHREIBEN.")
 UI_TEXT(EW_BACKUP_SAVED, 100,
     "Backup saved as %s.",
     "Backup gespeichert als %s.")
@@ -7323,32 +7323,32 @@ UI_TEXT(EW_FILES_NEXT, 49,
     "NEXT FILES",
     "WEITERE DATEIEN")
 UI_TEXT(EW_CARD_NONE, 100,
-    "No card.",
-    "Keine Karte.")
+    "No card: insert one.",
+    "Keine Karte: Lege eine ein.")
 UI_TEXT(EW_CARD_FULL, 100,
-    "The card is full, or ESCW001 to ESCW999 are taken.",
-    "Die Karte ist voll, oder ESCW001 bis ESCW999 sind belegt.")
+    "The card is full, or ESCW001 to ESCW999 are taken: delete files.",
+    "Die Karte ist voll oder ESCW001 bis ESCW999 sind belegt: Lösche Dateien.")
 UI_TEXT(EW_CARD_DENIED, 100,
-    "The card cannot accept the file.",
-    "Die Karte nimmt die Datei nicht an.")
+    "The card does not take the file: check its write protection.",
+    "Die Karte nimmt die Datei nicht an: Prüfe ihren Schreibschutz.")
 UI_TEXT(EW_CARD_WRITE, 100,
-    "The write to the card failed.",
-    "Das Schreiben auf die Karte schlug fehl.")
+    "Writing to the card failed: insert it again.",
+    "Schreiben auf die Karte gescheitert: Lege sie neu ein.")
 UI_TEXT(EW_CARD_READ, 100,
-    "Reading the card failed.",
-    "Das Lesen der Karte schlug fehl.")
+    "Reading the card failed: insert it again.",
+    "Lesen der Karte gescheitert: Lege sie neu ein.")
 UI_TEXT(EW_CARD_MISSING, 100,
-    "The file no longer exists.",
-    "Die Datei ist nicht mehr vorhanden.")
+    "The file is no longer on the card: choose another one.",
+    "Die Datei ist nicht mehr auf der Karte: Wähle eine andere.")
 UI_TEXT(EW_CARD_DELETE, 100,
-    "The card refused to delete the file.",
-    "Die Karte lehnte das Löschen ab.")
+    "The card did not delete the file: check its write protection.",
+    "Die Karte löschte die Datei nicht: Prüfe ihren Schreibschutz.")
 UI_TEXT(EW_CARD_CHANGED, 100,
-    "The card was changed after the list was read.",
-    "Die Karte wurde seit dem Einlesen der Liste gewechselt.")
+    "The card was changed after the list was read: open the list again.",
+    "Die Karte wurde seit dem Lesen der Liste gewechselt: Öffne die Liste neu.")
 UI_TEXT(EW_CARD_LARGE, 100,
-    "The file is over 5280B: not an ESC file.",
-    "Die Datei hat über 5280B: keine ESC-Datei.")
+    "Over 5280B, no ESC file: choose another one.",
+    "Über 5280B, keine ESC-Datei: Wähle eine andere.")
 UI_TEXT(EW_MSG_ARMED, 100,
     "The bench is ARMED: DISARM first.",
     "Der Prüfstand ist ARMED: zuerst DISARM.")
@@ -7356,59 +7356,59 @@ UI_TEXT(EW_MSG_STOPPED, 100,
     "STOP is latched: hold STOP 2s to reset it.",
     "STOP ist gesetzt: Halte STOP 2s, um ihn zu lösen.")
 UI_TEXT(EW_MSG_NO_LINK, 100,
-    "No response from the IOmcu.",
-    "Kein IOmcu antwortet.")
+    "The IOmcu does not answer: check its power and the CAN cable.",
+    "Der IOmcu antwortet nicht: Prüfe seine Versorgung und das CAN-Kabel.")
 UI_TEXT(EW_MSG_NO_PAGE, 100,
-    "This IOmcu has no ESC_WIRE page: update it.",
-    "Dieser IOmcu hat keine ESC_WIRE-Page: Aktualisiere ihn.")
+    "This IOmcu cannot program an ESC yet: update it.",
+    "Dieser IOmcu kann noch keinen ESC programmieren: Aktualisiere ihn.")
 UI_TEXT(EW_MSG_BUSY, 100,
-    "Another operation is running.",
-    "Ein anderer Vorgang läuft.")
+    "Another step is still running: wait for its end.",
+    "Ein anderer Schritt läuft noch: Warte, bis er endet.")
 UI_TEXT(EW_MSG_HELD, 100,
-    "A pin is already held.",
-    "Ein Pin ist bereits belegt.")
+    "A pin is held already: tap PIN BACK first.",
+    "Ein Pin ist schon belegt: Tippe zuerst auf PIN ZURÜCK.")
 UI_TEXT(EW_MSG_RANGE, 100,
     "Set voltage and current limit within the SUPPLY range. Minimum voltage: 3.00V.",
     "Wähle Spannung und Strombegrenzung im Netzteilbereich. Mindestspannung: 3.00V.")
 UI_TEXT(EW_MSG_READ_ONLY, 100,
-    "This page is read-only.",
-    "Diese Seite ist nur lesbar.")
+    "This ESC is read-only here: change it with the maker's tool.",
+    "Dieser ESC ist hier nur lesbar: Ändere ihn mit dem Programm des Herstellers.")
 UI_TEXT(EW_MSG_ERASED, 100,
-    "Settings erased: only RESTORE FROM BACKUP is offered.",
-    "Einstellungen gelöscht: Nur BACKUP ZURÜCKSPIELEN ist möglich.")
+    "The ESC's settings are erased: tap RESTORE FROM BACKUP.",
+    "Die Einstellungen des ESC sind gelöscht: Tippe auf BACKUP ZURÜCKSPIELEN.")
 UI_TEXT(EW_MSG_STALE, 100,
-    "The read copy has changed. Read it again.",
-    "Die ausgelesene Kopie hat sich geändert. Lies erneut aus.")
+    "The ESC was read anew meanwhile: READ AGAIN, then change the values.",
+    "Der ESC wurde inzwischen neu gelesen: NEU AUSLESEN, dann die Werte ändern.")
 UI_TEXT(EW_MSG_BACKUP_FIRST, 100,
     "Complete the backup step first.",
     "Schließe zuerst den Backup-Schritt ab.")
 UI_TEXT(EW_MSG_NO_LINE, 100,
-    "The IOmcu has no resources for the line.",
-    "Der IOmcu hat keine Ressourcen für die Leitung.")
+    "The IOmcu has no room for this line: switch a protocol off on OUTPUTS.",
+    "Der IOmcu hat keinen Platz für diese Leitung: Schalte auf OUTPUTS ein Protokoll aus.")
 UI_TEXT(EW_MSG_SUPPLY, 100,
-    "The supply failed: all outputs off.",
-    "Das Netzteil ist ausgefallen: Alle Ausgänge aus.")
+    "The supply failed, all outputs are off: check it, then PIN BACK and CONNECT.",
+    "Das Netzteil fiel aus, alles ist aus: Prüfe es, dann PIN ZURÜCK und VERBINDEN.")
 UI_TEXT(EW_MSG_TIMEOUT, 100,
-    "Power not confirmed within 60s: line parked.",
-    "Versorgung nicht innerhalb von 60s bestätigt: Leitung geparkt.")
+    "No power confirmed within 60s: tap PIN BACK, then CONNECT.",
+    "60s ohne bestätigte Versorgung: Tippe auf PIN ZURÜCK, dann VERBINDEN.")
 UI_TEXT(EW_MSG_CUT, 100,
-    "A stop ended the operation.",
-    "Ein Stopp hat den Vorgang beendet.")
+    "A stop ended this step: hold STOP 2s, then PIN BACK and CONNECT.",
+    "Ein Stopp beendete den Schritt: Halte STOP 2s, dann PIN ZURÜCK und VERBINDEN.")
 UI_TEXT(EW_MSG_NOT_BACK, 100,
-    "The output did not take the pin back. ARM stays refused.",
-    "Der Ausgang nahm den Pin nicht zurück. ARM bleibt abgelehnt.")
+    "The output did not take the pin back, so ARM stays refused: tap TRY PIN AGAIN.",
+    "Der Ausgang nahm den Pin nicht zurück, ARM bleibt gesperrt: Tippe auf PIN NOCHMALS.")
 UI_TEXT(EW_MSG_NO_ANSWER, 100,
-    "The IOmcu did not answer.",
-    "Der IOmcu antwortete nicht.")
+    "The IOmcu did not answer: check the CAN cable, then try again.",
+    "Der IOmcu antwortete nicht: Prüfe das CAN-Kabel, dann versuche es erneut.")
 UI_TEXT(EW_MSG_RESTARTED, 100,
-    "The IOmcu restarted or another writer intervened.",
-    "Der IOmcu startete neu oder ein anderer Zugriff kam dazwischen.")
+    "The IOmcu restarted or was used from elsewhere: tap PIN BACK, then CONNECT.",
+    "Der IOmcu startete neu oder wurde anders benutzt: Tippe auf PIN ZURÜCK, dann VERBINDEN.")
 UI_TEXT(EW_MSG_NACK, 100,
-    "The IOmcu refused a frame.",
-    "Der IOmcu lehnte einen Frame ab.")
+    "The IOmcu did not take the command: tap PIN BACK, then CONNECT.",
+    "Der IOmcu nahm den Befehl nicht an: Tippe auf PIN ZURÜCK, dann VERBINDEN.")
 UI_TEXT(EW_MSG_DROPPED, 100,
-    "A stop occurred before the command was sent.",
-    "Ein Stopp trat auf, bevor der Befehl gesendet wurde.")
+    "A stop came first, nothing was sent: hold STOP 2s, then start again.",
+    "Ein Stopp kam zuvor, nichts gesendet: Halte STOP 2s, dann starte neu.")
 UI_TEXT(EW_MSG_READ_DONE, 100,
     "Read complete.",
     "Ausgelesen.")
@@ -7425,146 +7425,146 @@ UI_TEXT(EW_MSG_CLEARED, 100,
     "STOP reset.",
     "STOP gelöst.")
 UI_TEXT(EW_MSG_FILE_REFUSED, 100,
-    "File refused: code %u.",
-    "Datei abgelehnt: Code %u.")
+    "This is no ESC file the bench can read: choose another one (code %u).",
+    "Diese ESC-Datei kann der Prüfstand nicht lesen: Wähle eine andere (Code %u).")
 UI_TEXT(EW_MSG_RESTORE_REFUSED, 100,
-    "Restore refused: code %u.",
-    "Zurückspielen abgelehnt: Code %u.")
+    "This backup does not fit the ESC: choose another one (code %u).",
+    "Dieses Backup passt nicht zum ESC: Wähle ein anderes (Code %u).")
 UI_TEXT(EW_FILE_REFUSED_WHY, 100,
-    "File refused, code %u: %s",
-    "Datei abgelehnt, Code %u: %s")
+    "Not loaded: %s Choose another file (code %u).",
+    "Nicht geladen: %s Wähle eine andere (Code %u).")
 UI_TEXT(EW_FILE_REFUSED_LINE, 100,
-    "File refused, code %u, line %u: %s",
-    "Datei abgelehnt, Code %u, Zeile %u: %s")
+    "Line %u: %s Choose another file (code %u).",
+    "Zeile %u: %s Wähle eine andere (Code %u).")
 UI_TEXT(EW_RESTORE_REFUSED_WHY, 100,
-    "Restore refused, code %u: %s",
-    "Zurückspielen abgelehnt, Code %u: %s")
+    "Not restored: %s (code %u)",
+    "Nicht zurückgespielt: %s (Code %u)")
 UI_TEXT(EW_FE_ARG, 64,
-    "no file text was given.",
-    "es wurde kein Dateitext übergeben.")
+    "the file is empty.",
+    "die Datei ist leer.")
 UI_TEXT(EW_FE_OVERSIZED, 64,
     "the file is larger than 5280 bytes.",
     "die Datei ist größer als 5280 Bytes.")
 UI_TEXT(EW_FE_NOT_ESC, 64,
-    "line 1 is not the header of an ESC settings file.",
-    "Zeile 1 ist nicht der Kopf einer ESC-Einstellungsdatei.")
+    "this is no ESC settings file.",
+    "das ist keine ESC-Einstellungsdatei.")
 UI_TEXT(EW_FE_VERSION, 64,
-    "the format version is not a number from 1 to 999.",
-    "die Formatversion ist keine Zahl von 1 bis 999.")
+    "the file's version is no number from 1 to 999.",
+    "die Version der Datei ist keine Zahl von 1 bis 999.")
 UI_TEXT(EW_FE_NEWER, 64,
-    "the format version is above 1, the one this bench reads.",
-    "die Formatversion liegt über 1; der Prüfstand liest Version 1.")
+    "a newer bench wrote this file.",
+    "ein neuerer Prüfstand schrieb diese Datei.")
 UI_TEXT(EW_FE_TRUNCATED, 64,
-    "the last line is neither checksum nor edited.",
-    "die letzte Zeile ist weder checksum noch edited.")
+    "the file ends too early.",
+    "die Datei endet zu früh.")
 UI_TEXT(EW_FE_LINE_END, 64,
-    "LF and CR LF line ends are mixed.",
-    "LF- und CR-LF-Zeilenenden sind gemischt.")
+    "the file mixes two kinds of line end.",
+    "die Datei mischt zwei Arten von Zeilenenden.")
 UI_TEXT(EW_FE_MALFORMED, 64,
-    "the line is not what the format has at this place.",
-    "die Zeile passt an dieser Stelle nicht zum Format.")
+    "this line does not belong here.",
+    "diese Zeile gehört nicht hierher.")
 UI_TEXT(EW_FE_FIRMWARE, 64,
-    "the format does not know this firmware name.",
-    "das Format kennt diesen Firmware-Namen nicht.")
+    "the bench does not know this firmware name.",
+    "der Prüfstand kennt diesen Firmware-Namen nicht.")
 UI_TEXT(EW_FE_LENGTH, 64,
-    "the byte count does not fit the firmware.",
-    "die Byte-Anzahl passt nicht zur Firmware.")
+    "the file does not have the length its firmware needs.",
+    "die Datei hat nicht die Länge, die ihre Firmware braucht.")
 UI_TEXT(EW_FE_CHECKSUM, 64,
-    "the checksum does not fit: file damaged or changed.",
-    "die Prüfsumme passt nicht: Datei beschädigt oder geändert.")
+    "the file is damaged or was changed.",
+    "die Datei ist beschädigt oder wurde geändert.")
 UI_TEXT(EW_FE_TRAILING, 64,
-    "text follows the checksum line.",
-    "nach der checksum-Zeile folgt Text.")
+    "text follows after the file's last line.",
+    "nach der letzten Zeile folgt noch Text.")
 UI_TEXT(EW_FE_MISMATCH, 64,
-    "the header lines contradict the page or each other.",
-    "die Kopfzeilen widersprechen der Seite oder einander.")
+    "the file's first lines contradict its values.",
+    "die ersten Zeilen widersprechen den Werten.")
 UI_TEXT(EW_FE_NAME_LONG, 64,
     "the name is longer than 29 characters.",
     "der Name ist länger als 29 Zeichen.")
 UI_TEXT(EW_FE_FIELD, 64,
-    "no field or line has this name.",
-    "kein Feld und keine Zeile hat diesen Namen.")
+    "no setting has this name.",
+    "keine Einstellung hat diesen Namen.")
 UI_TEXT(EW_FE_DUPLICATE, 64,
     "this line is in the file twice.",
     "diese Zeile steht doppelt in der Datei.")
 UI_TEXT(EW_FE_VALUE, 64,
-    "the field has no value that reads so.",
-    "das Feld hat keinen Wert, der so lautet.")
+    "this setting has no such value.",
+    "diese Einstellung hat keinen solchen Wert.")
 UI_TEXT(EW_FE_NO_TARGET, 64,
-    "Firmware and Layout must stand before the fields.",
-    "Firmware und Layout müssen vor den Feldern stehen.")
+    "the lines Firmware and Layout must come first.",
+    "die Zeilen Firmware und Layout müssen zuerst stehen.")
 UI_TEXT(EW_RE_NOT_VERIFIED, 64,
-    "an edited file has no checksum.",
-    "eine bearbeitete Datei hat keine Prüfsumme.")
+    "the file was edited. Choose one the bench saved.",
+    "die Datei wurde bearbeitet. Wähle eine vom Prüfstand.")
 UI_TEXT(EW_RE_FIRMWARE, 64,
-    "the file or the ESC is not AM32.",
-    "die Datei oder der ESC ist nicht AM32.")
+    "the file or the ESC is not AM32. Choose another file.",
+    "Datei oder ESC ist nicht AM32. Wähle eine andere.")
 UI_TEXT(EW_RE_NOT_ERASED, 64,
-    "the settings of the ESC are not erased.",
-    "die Einstellungen des ESC sind nicht gelöscht.")
+    "the ESC still has its settings. Load the file, then WRITE.",
+    "der ESC hat noch Einstellungen. Lade die Datei, dann SCHREIBEN.")
 UI_TEXT(EW_RE_CAN_BUILD, 64,
-    "the firmware of the ESC is a CAN build.",
-    "die Firmware des ESC ist ein CAN-Build.")
+    "the ESC runs a CAN build. Use the maker's tool.",
+    "der ESC hat einen CAN-Build. Nimm das Hersteller-Programm.")
 UI_TEXT(EW_RE_BAD_PAGE, 64,
-    "the page in the file is not a revision 3 or 4 page.",
-    "die Seite in der Datei ist keine Seite der Revision 3 oder 4.")
+    "the file holds no revision 3 or 4. Choose another one.",
+    "die Datei hat nicht Revision 3 oder 4. Wähle eine andere.")
 UI_TEXT(EW_RE_PIN_CODE, 64,
-    "the file is for another pin code.",
-    "die Datei gehört zu einem anderen Pin-Code.")
+    "the file is for another pin code. Choose another one.",
+    "die Datei hat einen anderen Pin-Code. Wähle eine andere.")
 UI_TEXT(EW_RE_FLASH_CODE, 64,
-    "the file is for another flash code.",
-    "die Datei gehört zu einem anderen Flash-Code.")
+    "the file is for another flash code. Choose another one.",
+    "die Datei hat einen anderen Flash-Code. Wähle eine andere.")
 UI_TEXT(EW_RE_PROTOCOL, 64,
-    "the file is for another bootloader protocol.",
-    "die Datei gehört zu einem anderen Bootloader-Protokoll.")
+    "the file is for another bootloader. Choose another one.",
+    "die Datei hat einen anderen Bootloader. Wähle eine andere.")
 UI_TEXT(EW_RE_NAME, 64,
-    "the file is for an ESC with another name.",
-    "die Datei gehört zu einem ESC mit anderem Namen.")
+    "the file is for another ESC. Choose this one's.",
+    "die Datei gehört zu einem anderen ESC. Wähle seine eigene.")
 UI_TEXT(EW_RE_NO_NAME, 64,
-    "the file holds no name to compare.",
-    "die Datei enthält keinen Namen zum Vergleichen.")
+    "the file does not name its ESC. Choose another one.",
+    "die Datei nennt ihren ESC nicht. Wähle eine andere.")
 UI_TEXT(EW_MSG_LOADED, 100,
     "%u values loaded from the file into the draft. WRITE sends them.",
     "%u Werte aus der Datei in den Entwurf geladen. SCHREIBEN sendet sie.")
 UI_TEXT(EW_LOAD_FIRMWARE, 100,
-    "This file is for different firmware.",
-    "Diese Datei gehört zu einer anderen Firmware.")
+    "This file is for other ESC firmware: choose another one.",
+    "Diese Datei gehört zu einer anderen ESC-Firmware: Wähle eine andere.")
 UI_TEXT(EW_LOAD_LAYOUT, 100,
-    "This file is for a different layout or revision.",
-    "Diese Datei gehört zu einem anderen Layout oder einer anderen Revision.")
+    "This file is for another layout or revision: choose another one.",
+    "Diese Datei gehört zu einem anderen Layout oder einer anderen Revision: Wähle eine andere.")
 UI_TEXT(EW_LOAD_VALUE, 100,
-    "A value in the file is not valid for its field.",
-    "Ein Wert in der Datei ist für sein Feld ungültig.")
+    "The file holds a value its field does not take: correct it or choose another file.",
+    "Ein Wert der Datei passt nicht in sein Feld: Korrigiere ihn oder wähle eine andere Datei.")
 UI_TEXT(EW_REF_BUSY, 100,
-    "The page holds a pin or another operation is running.",
-    "Die Page belegt einen Pin oder ein anderer Vorgang läuft.")
+    "A pin is held or another step is running: wait, or tap PIN BACK.",
+    "Ein Pin ist belegt oder ein anderer Schritt läuft: Warte oder tippe auf PIN ZURÜCK.")
 UI_TEXT(EW_REF_TARGET, 100,
-    "The selected slot or port does not exist.",
-    "Der gewählte Slot oder Port ist nicht vorhanden.")
+    "This output does not exist on the IOmcu: choose another TARGET.",
+    "Diesen Ausgang hat der IOmcu nicht: Wähle ein anderes ZIEL.")
 UI_TEXT(EW_REF_HELD, 100,
-    "KST, HITEC or a firmware update is using the bench.",
-    "KST, HITEC oder ein Firmware-Update belegt den Prüfstand.")
+    "KST, HITEC or a firmware update uses the bench: LEAVE there, or wait for the update.",
+    "KST, HITEC oder ein Firmware-Update belegt den Prüfstand: Verlasse es oder warte ab.")
 UI_TEXT(EW_REF_UNSAFE, 100,
-    "Heartbeat not trusted or no link response.",
-    "Heartbeat nicht vertrauenswürdig oder keine Antwort über die Verbindung.")
+    "The IOmcu gets no heartbeat: check the stop button and the heartbeat wire, then try again.",
+    "Der IOmcu bekommt keinen Heartbeat: Prüfe STOP-Taster und Heartbeat-Leitung.")
 UI_TEXT(EW_REF_NOT_OPEN, 100,
-    "No ESC has answered.",
-    "Kein ESC hat geantwortet.")
+    "No ESC has answered yet: check the plug and its power, then CONNECT.",
+    "Noch kein ESC hat geantwortet: Prüfe Stecker und Versorgung, dann VERBINDEN.")
 UI_TEXT(EW_REF_STOPPED, 100,
-    "A stop or fault is latched: use CLEAR STOP first.",
-    "Ein Stopp oder Fehler ist gesetzt: zuerst STOP LÖSEN.")
+    "A stop or a fault came before: tap CLEAR STOP first.",
+    "Vorher kam ein Stopp oder Fehler: Tippe zuerst auf STOP LÖSEN.")
 UI_TEXT(EW_REF_NO_PIN, 100,
-    "No throttle slot or DShot port there.",
-    "Kein Gas-Slot oder DShot-Port dort.")
+    "This output has no pin: give it one on OUTPUTS.",
+    "Dieser Ausgang hat keinen Pin: Gib ihm einen auf OUTPUTS.")
 UI_TEXT(EW_REF_RANGE, 100,
-    "Refused: a value is out of range or the voltage is too close to the source voltage.",
-    "Abgelehnt: Wert außerhalb des Bereichs oder Spannung zu nah an der Eingangsspannung.")
+    "A value is out of range, or VOLTAGE is too close to the input's: lower VOLTAGE.",
+    "Ein Wert passt nicht, oder SPANNUNG liegt zu nah am Eingang: Senke SPANNUNG.")
 UI_TEXT(EW_REF_SUPPLY_OFF, 100,
     "The bench switched the supply off while the pin was held: PIN BACK, then CONNECT.",
     "Das Netzteil wurde bei belegtem Pin ausgeschaltet: PIN ZURÜCK, dann VERBINDEN.")
 UI_TEXT(EW_REF_NO_SUPPLY, 100,
-    "SWITCHED: no PD mini answers.",
-    "SWITCHED: kein PD mini antwortet.")
+    "SWITCHED needs a PD mini, and none answers: check its wires, or set POWER to BY HAND.",
+    "SWITCHED braucht einen PD mini, keiner antwortet: Prüfe seine Kabel oder nimm BY HAND.")
 UI_TEXT(EW_REF_WRITING, 100,
     "Writing is in progress. Wait for it to finish.",
     "Schreiben läuft. Warte, bis es abgeschlossen ist.")
@@ -7578,38 +7578,38 @@ UI_TEXT(EW_SES_CONTACT, 100,
     "Unexpected first response. Check the wiring.",
     "Unerwartete erste Antwort. Prüfe die Verkabelung.")
 UI_TEXT(EW_SES_NOT_KNOWN, 100,
-    "This ESC is not supported by the bench.",
-    "Der Prüfstand unterstützt diesen ESC nicht.")
+    "The bench does not know this ESC: use the maker's tool.",
+    "Der Prüfstand kennt diesen ESC nicht: Nimm das Programm des Herstellers.")
 UI_TEXT(EW_SES_READ, 100,
-    "The read failed. Nothing was erased.",
-    "Auslesen fehlgeschlagen. Nichts wurde gelöscht.")
+    "Reading failed, nothing was changed: check the plug, then READ AGAIN.",
+    "Auslesen gescheitert, nichts geändert: Prüfe den Stecker, dann NEU AUSLESEN.")
 UI_TEXT(EW_SES_CHANGED, 100,
-    "The page differs from the read copy. Nothing was erased.",
-    "Die Seite weicht von der ausgelesenen Kopie ab. Nichts wurde gelöscht.")
+    "The ESC holds other values than were read, nothing written: READ AGAIN first.",
+    "Der ESC hat andere Werte als gelesen, nichts geschrieben: Zuerst NEU AUSLESEN.")
 UI_TEXT(EW_SES_WRITE_FAILED, 100,
-    "Writing failed. The page still matches the read copy.",
-    "Schreiben fehlgeschlagen. Die Seite entspricht weiter der ausgelesenen Kopie.")
+    "Writing failed, the ESC keeps its old values: WRITE again.",
+    "Schreiben gescheitert, der ESC behält die alten Werte: Tippe erneut auf SCHREIBEN.")
 UI_TEXT(EW_SES_TORN, 100,
-    "TORN: the page matches neither the read copy nor the intended values. All outputs off.",
-    "TORN: Die Seite entspricht weder der ausgelesenen Kopie noch den Sollwerten. Alle Ausgänge aus.")
+    "TORN: the ESC's settings are half written, all outputs off. PIN BACK, CONNECT, then restore.",
+    "TORN: Einstellungen halb geschrieben, alles aus. PIN ZURÜCK, VERBINDEN, dann zurückspielen.")
 UI_TEXT(EW_SES_LOST, 100,
-    "LOST: the ESC stopped responding while writing. All outputs off.",
-    "LOST: Der ESC antwortet beim Schreiben nicht mehr. Alle Ausgänge aus.")
+    "LOST: the ESC went silent while writing, all outputs off. PIN BACK, then CONNECT and read.",
+    "LOST: Der ESC verstummte beim Schreiben, alles aus. PIN ZURÜCK, dann VERBINDEN und auslesen.")
 UI_TEXT(EW_SES_CLIPPED, 100,
-    "The ESC stored a different value. No `save` command was sent.",
-    "Der ESC speicherte einen anderen Wert. Kein `save`-Befehl gesendet.")
+    "The ESC changed a value and nothing was saved: READ AGAIN, then use its value.",
+    "Der ESC änderte einen Wert, nichts gespeichert: NEU AUSLESEN, dann dessen Wert nehmen.")
 UI_TEXT(EW_SES_ESC_ERROR, 100,
-    "The ESC returned ERROR.",
-    "Der ESC antwortete mit ERROR.")
+    "The ESC answered ERROR: READ AGAIN, then try the value again.",
+    "Der ESC antwortete mit ERROR: NEU AUSLESEN, dann den Wert erneut versuchen.")
 UI_TEXT(EW_SES_REFUSED, 100,
-    "The safety check refused a frame. Nothing was sent.",
-    "Die Schutzprüfung lehnte einen Frame ab. Nichts gesendet.")
+    "The bench's own safety check stopped this write, nothing was sent: READ AGAIN.",
+    "Die Schutzprüfung des Prüfstands hielt das Schreiben an, nichts gesendet: NEU AUSLESEN.")
 UI_TEXT(EW_SES_DIRTY, 100,
-    "A page is partly written. Only writing that page is allowed.",
-    "Eine Seite ist teilweise geschrieben. Nur diese Seite darf weitergeschrieben werden.")
+    "The settings are half written: WRITE the same page again first.",
+    "Die Einstellungen sind halb geschrieben: Schreibe zuerst dieselbe Seite noch einmal.")
 UI_TEXT(EW_SES_BACKUP, 100,
-    "This backup belongs to another ESC.",
-    "Dieses Backup gehört zu einem anderen ESC.")
+    "This backup belongs to another ESC: choose this one's.",
+    "Dieses Backup gehört zu einem anderen ESC: Wähle das dieses ESC.")
 UI_TEXT(EW_SES_OTHER, 100,
     "The session ended with an error: PIN BACK, then CONNECT.",
     "Die Sitzung endete mit einem Fehler: PIN ZURÜCK, dann VERBINDEN.")
@@ -8013,8 +8013,8 @@ UI_TEXT(YG_CHECK_MORE, 100,
     "CHECK %s %s, +%u MORE",
     "PRÜFE %s %s, +%u WEITERE")
 UI_TEXT(YG_ID_NOT_READ, 98,
-    "No table read. READ AGAIN reads it.",
-    "Keine Tabelle gelesen. NEU AUSLESEN liest sie.")
+    "No settings read: tap READ AGAIN.",
+    "Keine Einstellungen gelesen: Tippe auf NEU AUSLESEN.")
 UI_TEXT(YG_ID_TYPE_NAME, 98,
     "ESC TYPE %s (%u)",
     "ESC-TYP %s (%u)")
@@ -8052,8 +8052,8 @@ UI_TEXT(YG_CARD_BUSY, 100,
     "The card is busy. Try again.",
     "Die Karte ist belegt. Versuche es erneut.")
 UI_TEXT(YG_CARD_LATE, 100,
-    "Card reply no longer matches the current screen state. Nothing loaded.",
-    "Kartenantwort passt nicht mehr zum Bildschirm. Nichts geladen.")
+    "The card answered too late, nothing was loaded. Try again.",
+    "Die Karte antwortete zu spät, nichts geladen. Versuche es erneut.")
 UI_TEXT(YG_FILES_NONE, 100,
     "No YGE files in BENCH/YGE/CONF.",
     "Keine YGE-Dateien in BENCH/YGE/CONF.")
@@ -8061,17 +8061,17 @@ UI_TEXT(YG_BACKUP_SAVED, 100,
     "Backup saved as %s. Writing.",
     "Backup als %s gespeichert. Schreiben läuft.")
 UI_TEXT(YG_CARD_FULL, 100,
-    "The card is full, or YGE001 to YGE999 are taken.",
-    "Die Karte ist voll, oder YGE001 bis YGE999 sind vergeben.")
+    "The card is full, or YGE001 to YGE999 are taken: delete files.",
+    "Die Karte ist voll oder YGE001 bis YGE999 sind belegt: Lösche Dateien.")
 UI_TEXT(YG_CARD_LARGE, 100,
-    "The file is over 4620B: not a YGE file.",
-    "Die Datei ist größer als 4620B: keine YGE-Datei.")
+    "Over 4620B, no YGE file: choose another one.",
+    "Über 4620B, keine YGE-Datei: Wähle eine andere.")
 UI_TEXT(YG_CARD_FORMAT, 100,
-    "The table gives no file.",
-    "Aus der Tabelle entsteht keine Datei.")
+    "What was read makes no file: tap READ AGAIN.",
+    "Ausgelesenes ergibt keine Datei: Tippe auf NEU AUSLESEN.")
 UI_TEXT(YG_CARD_SILENT, 100,
-    "The card did not answer within 10s: nothing written.",
-    "Die Karte antwortete nicht innerhalb von 10s: nichts geschrieben.")
+    "The card did not answer within 10s, nothing written: insert it again.",
+    "Die Karte antwortete 10s nicht, nichts geschrieben: Lege sie neu ein.")
 UI_TEXT(YG_STRIP_HAND, 30,
     "BY HAND",
     "BY HAND")
@@ -8130,23 +8130,23 @@ UI_TEXT(YG_LINE_LISTEN, 98,
     "GPIO %u LISTENING",
     "GPIO %u EMPFANGSBEREIT")
 UI_TEXT(YG_MSG_NO_PAGE, 100,
-    "This IOmcu has no YGE_PROG page: update it.",
-    "Dieser IOmcu hat keine YGE_PROG-Seite: aktualisiere ihn.")
+    "This IOmcu cannot program a YGE ESC yet: update it.",
+    "Dieser IOmcu kann noch keinen YGE-ESC programmieren: Aktualisiere ihn.")
 UI_TEXT(YG_MSG_NOT_READY, 100,
-    "No ESC has answered.",
-    "Kein ESC hat geantwortet.")
+    "No ESC has answered yet: check the plug and its power, then CONNECT.",
+    "Noch kein ESC hat geantwortet: Prüfe Stecker und Versorgung, dann VERBINDEN.")
 UI_TEXT(YG_MSG_NOT_READ, 100,
-    "No whole table read in this session: READ AGAIN first.",
-    "Keine ganze Tabelle in dieser Sitzung gelesen: zuerst NEU AUSLESEN.")
+    "The settings were not read completely: tap READ AGAIN first.",
+    "Die Einstellungen sind nicht vollständig gelesen: Tippe zuerst auf NEU AUSLESEN.")
 UI_TEXT(YG_MSG_READ_ONLY, 100,
     "Read-only: %s",
     "Nur lesen: %s")
 UI_TEXT(YG_MSG_NO_CHANGE, 100,
-    "The draft equals the ESC's table: nothing to write.",
-    "Der Entwurf gleicht der Tabelle des ESC: nichts zu schreiben.")
+    "Nothing to write: change a value first.",
+    "Nichts zu schreiben: Ändere zuerst einen Wert.")
 UI_TEXT(YG_MSG_GUARD, 100,
-    "Write refused before any frame: %s (index %u), code %u.",
-    "Schreiben vor jedem Frame abgelehnt: %s (Index %u), Code %u.")
+    "Not written: %s does not take this value. Change it (index %u, code %u).",
+    "Nicht geschrieben: %s nimmt diesen Wert nicht an. Ändere ihn (Index %u, Code %u).")
 UI_TEXT(YG_MSG_HAND_WAIT, 100,
     "Connect the ESC's battery, then tap POWER IS ON.",
     "Schließe den Akku des ESC an. Tippe dann auf VERSORGUNG EIN.")
@@ -8154,11 +8154,11 @@ UI_TEXT(YG_MSG_LEFT, 100,
     "YGE session closed. The pin is back on its port.",
     "YGE-Sitzung beendet. Der Pin ist zurück an seinem Port.")
 UI_TEXT(YG_MSG_BACKUP_RAM, 100,
-    "%s The old values are kept in RAM only.",
-    "%s Die alten Werte bleiben nur im RAM.")
+    "%s The old values stay in the panel until it is off.",
+    "%s Die alten Werte bleiben im Panel, bis es aus ist.")
 UI_TEXT(YG_MSG_FILE_REFUSED, 100,
-    "File refused, code %u, line %u.",
-    "Datei abgelehnt, Code %u, Zeile %u.")
+    "This is no YGE file the bench can read: choose another one (code %u, line %u).",
+    "Diese YGE-Datei kann der Prüfstand nicht lesen: Wähle eine andere (Code %u, Zeile %u).")
 UI_TEXT(YG_MSG_LOAD_REFUSED, 100,
     "File not loaded: %s",
     "Datei nicht geladen: %s")
@@ -8166,29 +8166,29 @@ UI_TEXT(YG_MSG_LOADED, 100,
     "%u values loaded from the file into the draft. WRITE sends them.",
     "%u Werte aus der Datei in den Entwurf geladen. SCHREIBEN sendet sie.")
 UI_TEXT(YG_SES_SILENT, 100,
-    "The ESC did not answer: all outputs off.",
-    "Der ESC antwortete nicht: alle Ausgänge aus.")
+    "The ESC did not answer, all outputs are off: check the plug, PIN BACK, then CONNECT.",
+    "Der ESC antwortete nicht, alles ist aus: Prüfe den Stecker, PIN ZURÜCK, dann VERBINDEN.")
 UI_TEXT(YG_SES_NO_TABLE, 100,
-    "No whole table came: all outputs off.",
-    "Keine ganze Tabelle kam an: alle Ausgänge aus.")
+    "The ESC did not send all its settings, all outputs off: PIN BACK, then CONNECT.",
+    "Der ESC sandte nicht alle Einstellungen, alles ist aus: PIN ZURÜCK, dann VERBINDEN.")
 UI_TEXT(YG_SES_NOT_KNOWN, 100,
-    "The table is read-only: nothing written.",
-    "Die Tabelle ist nur lesbar: nichts geschrieben.")
+    "This ESC is read-only here, nothing written: use the maker's tool.",
+    "Dieser ESC ist hier nur lesbar, nichts geschrieben: Nimm das Programm des Herstellers.")
 UI_TEXT(YG_SES_CHANGED, 100,
-    "The ESC's table changed since it was read: nothing written.",
-    "Die Tabelle des ESC änderte sich seit dem Lesen: nichts geschrieben.")
+    "The ESC holds other values than were read, nothing written: READ AGAIN first.",
+    "Der ESC hat andere Werte als gelesen, nichts geschrieben: Zuerst NEU AUSLESEN.")
 UI_TEXT(YG_SES_NOT_TAKEN, 100,
-    "The ESC kept its values: the table reads as before.",
-    "Der ESC behielt seine Werte: die Tabelle liest sich wie vorher.")
+    "The ESC kept its old values: READ AGAIN, then WRITE again.",
+    "Der ESC behielt seine alten Werte: NEU AUSLESEN, dann erneut SCHREIBEN.")
 UI_TEXT(YG_SES_PARTIAL, 100,
     "The table read back differs from the draft: READ AGAIN and check it.",
     "Die zurückgelesene Tabelle weicht vom Entwurf ab: NEU AUSLESEN und prüfen.")
 UI_TEXT(YG_SES_GUARD, 100,
-    "The IOmcu's guard refused a frame: nothing of it sent.",
-    "Der Wächter des IOmcu lehnte einen Frame ab: nichts davon gesendet.")
+    "The IOmcu's safety check stopped this write, nothing was sent: READ AGAIN.",
+    "Die Schutzprüfung des IOmcu hielt das Schreiben an, nichts gesendet: NEU AUSLESEN.")
 UI_TEXT(YG_SES_OTHER, 100,
-    "The session ended with an error: all outputs off.",
-    "Die Sitzung endete mit einem Fehler: alle Ausgänge aus.")
+    "The connection ended with an error, all outputs off: PIN BACK, then CONNECT.",
+    "Die Verbindung endete mit einem Fehler, alles ist aus: PIN ZURÜCK, dann VERBINDEN.")
 UI_TEXT(YG_RO_LEGACY, 100,
     "the ESC sends legacy headers.",
     "Der ESC sendet alte Kopfzeilen.")
@@ -8202,26 +8202,26 @@ UI_TEXT(YG_RO_OTHER, 100,
     "no table is written.",
     "Keine Tabelle wird geschrieben.")
 UI_TEXT(YG_REF_TARGET, 100,
-    "No such programming port.",
-    "Diesen Programmier-Port gibt es nicht.")
+    "The IOmcu does not have this port: choose another PORT.",
+    "Diesen Port hat der IOmcu nicht: Wähle einen anderen PORT.")
 UI_TEXT(YG_REF_HELD, 100,
-    "KST, HITEC, the ESC signal wire or a firmware update is using the bench.",
-    "KST, HITEC, die ESC-Signalleitung oder ein Firmware-Update belegt den Prüfstand.")
+    "KST, HITEC, the ESC wire or an update uses the bench: LEAVE there, or wait.",
+    "KST, HITEC, die ESC-Leitung oder ein Update belegt den Prüfstand: Verlasse es oder warte.")
 UI_TEXT(YG_REF_NO_PIN, 100,
-    "This programming port has no pin.",
-    "Dieser Programmier-Port hat keinen Pin.")
+    "This port has no pin: give it one on OUTPUTS.",
+    "Dieser Port hat keinen Pin: Gib ihm einen auf OUTPUTS.")
 UI_TEXT(YG_REF_SESSION, 100,
-    "The session refused the request.",
-    "Die Sitzung lehnte die Anfrage ab.")
+    "The IOmcu cannot do this step now: tap PIN BACK, then CONNECT.",
+    "Der IOmcu kann diesen Schritt gerade nicht: Tippe auf PIN ZURÜCK, dann VERBINDEN.")
 UI_TEXT(YG_LOAD_TYPE, 100,
-    "the file is for another ESC type.",
-    "Die Datei gehört zu einem anderen ESC-Typ.")
+    "it is for another ESC type. Choose another file.",
+    "Sie gehört zu einem anderen ESC-Typ. Wähle eine andere.")
 UI_TEXT(YG_LOAD_COUNT, 100,
-    "the file has another parameter count.",
-    "Die Datei hat eine andere Parameterzahl.")
+    "it has another number of settings. Choose another file.",
+    "Sie hat eine andere Zahl von Einstellungen. Wähle eine andere.")
 UI_TEXT(YG_LOAD_GUARD, 100,
-    "a value is outside its writable set, or the table is read-only.",
-    "Ein Wert liegt außerhalb seines Bereichs, oder die Tabelle ist nur lesbar.")
+    "it holds a value this ESC does not take. Choose another file.",
+    "Sie hält einen Wert, den dieser ESC nicht nimmt. Wähle eine andere.")
 /* A count of a page of rows: ESC STICK's list. */
 UI_TEXT(PG_RANGE_OF, 0,
     "%d-%d of %d",
@@ -8241,11 +8241,11 @@ UI_TEXT(SP_ABOVE_CAP, 146,
     "%u.%02uV exceeds the SUPPLY limit of %u.%02uV.",
     "%u.%02uV liegt über der SUPPLY-Grenze von %u.%02uV.")
 UI_TEXT(SP_BELOW_MIN, 146,
-    "VOLTAGE is below the supply minimum of %u.%02uV.",
-    "SPANNUNG liegt unter der Netzteil-Untergrenze von %u.%02uV.")
+    "VOLTAGE is below what the supply can give: raise it to %u.%02uV or more.",
+    "SPANNUNG liegt unter dem, was das Netzteil kann: Erhöhe sie auf mindestens %u.%02uV.")
 UI_TEXT(SP_ITEM_NOT_HERE, 146,
-    "%u %s is not available on this model.",
-    "%u %s ist bei diesem Modell nicht verfügbar.")
+    "%u %s is not on this model: choose another item.",
+    "%u %s gibt es bei diesem Modell nicht: Wähle einen anderen Punkt.")
 UI_TEXT(SP_V_OVER_ESC, 51,
     "%u.%uV; ESC maximum %u.%uV",
     "%u.%uV; ESC höchstens %u.%uV")
@@ -8256,11 +8256,11 @@ UI_TEXT(SP_V_CELLS_OVER_ESC_NOTE, 146,
     "The selected cell count gives %u.%uV, above the ESC limit of %u.%uV.",
     "Die gewählte Zellenzahl ergibt %u.%uV, über der ESC-Grenze von %u.%uV.")
 UI_TEXT(SP_V_UNRATED, 51,
-    "ESC voltage rating unknown.",
-    "Zulässige ESC-Spannung unbekannt.")
+    "Rating unknown: read the ESC's label.",
+    "Grenze unbekannt: Lies das Etikett des ESC.")
 UI_TEXT(SP_V_UNRATED_CELLS_NOTE, 146,
-    "%u.%uV uses the family's lowest cell count. This ESC's rating is unknown.",
-    "%u.%uV aus der kleinsten Zellenzahl dieser Baureihe. Grenze dieses ESC unbekannt.")
+    "%u.%uV is this family's lowest cell count. This ESC's limit is unknown: check its label.",
+    "%u.%uV gehört zur kleinsten Zellenzahl dieser Baureihe. Prüfe die Grenze auf dem Etikett des ESC.")
 UI_TEXT(SP_V_UNRATED_NOTE, 146,
     "VOLTAGE %u.%uV: check the ESC's voltage rating. It is unknown.",
     "SPANNUNG %u.%uV: Prüfe die zulässige ESC-Spannung. Sie ist unbekannt.")
@@ -8280,8 +8280,8 @@ UI_TEXT(SP_I_ABOVE_CAP, 146,
     "CURRENT LIMIT exceeds the SUPPLY limit of %u.%02uA.",
     "STROMBEGRENZUNG liegt über der SUPPLY-Grenze von %u.%02uA.")
 UI_TEXT(SP_SUPPLY_NOT_OFF, 146,
-    "No current reading confirms that the supply is off.",
-    "Kein aktueller Messwert bestätigt, dass das Netzteil aus ist.")
+    "The panel cannot see that the supply is off. Check the PD mini's wires, or switch it off on SUPPLY.",
+    "Das Panel sieht nicht, ob das Netzteil aus ist. Prüfe die Kabel des PD mini oder schalte es auf SUPPLY aus.")
 UI_TEXT(SP_OUTPUT_LIVE, 146,
     "Switch the supply output off first.",
     "Schalte zuerst den Netzteilausgang aus.")
@@ -8292,8 +8292,8 @@ UI_TEXT(SP_SUPPLY_MODEL, 146,
     "Supply is simulated. RUN needs a PD mini.",
     "Netzteil ist simuliert. START benötigt einen PD mini.")
 UI_TEXT(SP_BIND_NOT_READ, 146,
-    "Output assignment not read. Throttle pin unknown.",
-    "Ausgangszuordnung nicht ausgelesen. Gas-Pin unbekannt.")
+    "The throttle pin is not read yet. Check the link to the IOmcu.",
+    "Der Gas-Pin ist noch nicht ausgelesen. Prüfe die Verbindung zum IOmcu.")
 UI_TEXT(SP_NO_THROTTLE, 146,
     "No throttle pin assigned. Assign one on OUTPUTS.",
     "Kein Gas-Pin zugeordnet. Ordne einen auf der Seite OUTPUTS zu.")
@@ -8340,8 +8340,8 @@ UI_TEXT(SP_FIND_TITLE, 0,
     "SEARCH  * = any text",
     "SUCHE  * = beliebiger Text")
 UI_TEXT(SP_FIND_NONE, 40,
-    "No matching profiles found.",
-    "Keine passenden Profile gefunden.")
+    "Nothing found: shorten the search.",
+    "Nichts gefunden: Kürze die Suche.")
 UI_TEXT(SP_CARD, 6,
     "CARD",
     "KARTE")
@@ -8373,41 +8373,41 @@ UI_TEXT(SP_WHY_LINK, 96,
     "The IOmcu stopped responding.",
     "Der IOmcu antwortet nicht mehr.")
 UI_TEXT(SP_WHY_SUPPLY_OFF, 96,
-    "The supply output switched off: a protection trip or a lost ON state.",
-    "Netzteilausgang ausgeschaltet: Schutzabschaltung oder EIN-Zustand verloren.")
+    "The supply went off, by itself or by a trip. Check SUPPLY, then start again.",
+    "Das Netzteil ging aus, von selbst oder per Abschaltung. Prüfe SUPPLY, dann starte neu.")
 UI_TEXT(SP_WHY_SUPPLY_LOST, 96,
     "The supply stopped responding.",
     "Das Netzteil antwortet nicht mehr.")
 UI_TEXT(SP_WHY_STALE, 96,
-    "No new supply reading for 1000ms.",
-    "Seit 1000ms kein neuer Messwert vom Netzteil.")
+    "No supply reading for 1000ms. Check the PD mini's wires, then start again.",
+    "1000ms kein Messwert vom Netzteil. Prüfe die Kabel des PD mini, dann starte neu.")
 UI_TEXT(SP_WHY_RATE, 96,
-    "3 readings in a row arrived too late for BEEP MIN or GAP MIN.",
-    "3 Messwerte in Folge kamen zu spät für PIEPTON MIN oder PAUSE MIN.")
+    "Readings came too slowly for BEEP MIN or GAP MIN. Raise them in OPTIONS.",
+    "Messwerte kamen zu langsam für PIEPTON MIN oder PAUSE MIN. Erhöhe sie in OPTIONEN.")
 UI_TEXT(SP_WHY_NOT_ARMED, 96,
-    "The bench did not reach ARMED within 3000ms, or the servo node's card was not held.",
-    "ARMED nicht binnen 3000ms erreicht, oder die Karte des Servo Moduls nicht gehalten.")
+    "No ARMED within 3000ms. Look at the band, on a servo node hold 2s there, then start again.",
+    "Kein ARMED in 3000ms. Sieh ins Statusband, halte am Servo Modul 2s, dann starte neu.")
 UI_TEXT(SP_WHY_NO_POWER, 96,
-    "The supply did not confirm output ON within 3000ms.",
-    "Das Netzteil hat den Ausgang nicht innerhalb von 3000ms als EIN bestätigt.")
+    "The supply did not come on in 3000ms. Check its input on SUPPLY, then start again.",
+    "Das Netzteil ging in 3000ms nicht an. Prüfe seinen Eingang auf SUPPLY, dann starte neu.")
 UI_TEXT(SP_WHY_NO_BEEPS, 96,
     "No beep during SILENCE. Check the load and THRESHOLD.",
     "Kein Piepton während STILLE. Prüfe Last und SCHWELLE.")
 UI_TEXT(SP_WHY_HIGH, 96,
-    "Current stayed above THRESHOLD. The motor may be running, or THRESHOLD may be too low.",
-    "Strom blieb über SCHWELLE. Der Motor läuft möglicherweise, oder SCHWELLE ist zu niedrig.")
+    "Current stayed high: stop the motor from turning, or raise THRESHOLD in OPTIONS.",
+    "Der Strom blieb hoch: Halte den Motor vom Drehen ab oder erhöhe SCHWELLE in OPTIONEN.")
 UI_TEXT(SP_WHY_TIMEOUT, 96,
-    "The expected beep sequence was not detected within TIMEOUT.",
-    "Die erwartete Pieptonfolge wurde nicht innerhalb von ZEITLIMIT erkannt.")
+    "The beeps expected did not come. Check the profile, or raise TIMEOUT in OPTIONS.",
+    "Die erwarteten Pieptöne kamen nicht. Prüfe das Profil oder erhöhe ZEITLIMIT in OPTIONEN.")
 UI_TEXT(SP_WHY_HAND, 96,
-    "The manual step was not confirmed with DONE within %us.",
-    "Der Handgriff wurde nicht innerhalb von %us mit ERLEDIGT bestätigt.")
+    "DONE was not tapped within %us. Start again and tap it after the step.",
+    "ERLEDIGT kam nicht innerhalb von %us. Starte neu und tippe es nach dem Handgriff.")
 UI_TEXT(SP_WHY_SUPPLY_ON, 96,
-    "The supply did not confirm output OFF within 3000ms.",
-    "Das Netzteil hat den Ausgang nicht innerhalb von 3000ms als AUS bestätigt.")
+    "The supply did not confirm OFF in 3000ms. Pull its input if it is still on.",
+    "Das Netzteil bestätigte AUS nicht in 3000ms. Trenne seinen Eingang, wenn es noch an ist.")
 UI_TEXT(SP_WHY_TOUCH, 96,
-    "Touch events were lost before the bench reached ARMED.",
-    "Touch-Ereignisse gingen vor dem Wechsel zu ARMED verloren.")
+    "A touch was lost before the bench was ARMED. Start again.",
+    "Eine Berührung ging verloren, bevor der Prüfstand ARMED war. Starte neu.")
 UI_TEXT(SP_WHY_USER, 96,
     "ABORT was pressed.",
     "ABBRECHEN wurde gedrückt.")
@@ -8415,14 +8415,14 @@ UI_TEXT(SP_WHY_LEFT, 96,
     "The screen was left during the run.",
     "Die Seite wurde während des Laufs verlassen.")
 UI_TEXT(SP_WHY_TAP_LOST, 96,
-    "The phase tap lost a beep, or a beep did not reach the panel.",
-    "Der Phasenabgriff hat einen Piepton verloren, oder einer kam nicht am Panel an.")
+    "A beep was lost on its way to the panel. Start again.",
+    "Ein Piepton ging auf dem Weg zum Panel verloren. Starte neu.")
 UI_TEXT(SP_WHY_TAP_STOP, 96,
     "The phase tap capture stopped during the run.",
     "Die Erfassung des Phasenabgriffs hat während des Laufs angehalten.")
 UI_TEXT(SP_WHY_METER, 96,
-    "No new INA3221 window for 1000ms.",
-    "Seit 1000ms kein neues INA3221-Fenster.")
+    "The INA3221 went silent for 1000ms. Check its wires, then start again.",
+    "Der INA3221 schwieg 1000ms. Prüfe seine Kabel, dann starte neu.")
 UI_TEXT(SP_PH_READY, 34,
     "READY",
     "BEREIT")
@@ -8830,8 +8830,8 @@ UI_TEXT(SP_HAND_ASKS, 0,
     "Each manual step is shown when needed. The run waits for DONE.",
     "Jeder Handgriff wird zur passenden Zeit angezeigt. Der Lauf wartet auf ERLEDIGT.")
 UI_TEXT(SP_HAND_NOT_RUN, 70,
-    "The bench cannot run this profile: %s.",
-    "Der Prüfstand kann dieses Profil nicht ausführen: %s.")
+    "The bench cannot run this profile (%s): do it by hand.",
+    "Der Prüfstand kann dieses Profil nicht (%s): Mache es von Hand.")
 UI_TEXT(SP_HAND_OVER, 0,
     "The run has ended. Complete the steps listed for after programming.",
     "Der Lauf ist beendet. Führe die abschließenden Handgriffe aus.")
@@ -8848,8 +8848,8 @@ UI_TEXT(SP_HAND_LOCK, 0,
     "Power went off before the ESC confirmed. It may be locked. Check it.",
     "Versorgung aus, bevor der ESC bestätigt hat. Er kann gesperrt sein. Prüfe ihn.")
 UI_TEXT(SP_HAND_CUT, 96,
-    "Power went off before the ESC confirmed. The mode may not have been saved.",
-    "Versorgung aus, bevor der ESC bestätigt hat. Der Modus wurde möglicherweise nicht gespeichert.")
+    "Power went off before the ESC confirmed. Check whether it kept the mode.",
+    "Der Strom ging aus, bevor der ESC bestätigte. Prüfe, ob er den Modus behielt.")
 UI_TEXT(SP_PROMPT_TITLE, 0,
     "MANUAL STEP REQUIRED NOW",
     "JETZT HANDGRIFF AUSFÜHREN")
@@ -8931,8 +8931,8 @@ UI_TEXT(ESC_WHY_STORE_TWO, 51,
     "save movement with a two-stage menu",
     "Speicherbewegung bei zweistufigem Menü")
 UI_TEXT(ESC_WHY_TWO_MOVES, 51,
-    "two movements, but no value beeps",
-    "2 Bewegungen, aber keine Wert-Pieptöne")
+    "two movements, but no value beeps: fix the profile",
+    "2 Bewegungen ohne Wert-Pieptöne: ändere das Profil")
 UI_TEXT(ESC_WHY_SELECT_REST, 51,
     "selection position equals rest position",
     "Auswahlstellung entspricht der Ruhestellung")
@@ -8961,41 +8961,41 @@ UI_TEXT(ESC_WHY_NOTHING, 146,
     "nothing to change",
     "nichts zu ändern")
 UI_TEXT(ESC_WHY_TOO_MANY, 146,
-    "too many changes",
-    "zu viele Änderungen")
+    "too many changes: make fewer at once",
+    "zu viele Änderungen: nimm weniger auf einmal")
 UI_TEXT(ESC_WHY_NO_ITEM, 146,
-    "menu item does not exist",
-    "Menüpunkt nicht vorhanden")
+    "this menu item does not exist: choose another one",
+    "diesen Menüpunkt gibt es nicht: wähle einen anderen")
 UI_TEXT(ESC_WHY_ACTIONS, 146,
-    "reset and exit are actions, not settings",
-    "Zurücksetzen und Beenden sind Aktionen, keine Einstellungen")
+    "reset and exit are actions: choose a setting",
+    "Reset und Exit sind Aktionen: wähle eine Einstellung")
 UI_TEXT(ESC_WHY_NO_VALUE, 146,
-    "value does not exist",
-    "Wert nicht vorhanden")
+    "this value does not exist: choose another one",
+    "diesen Wert gibt es nicht: wähle einen anderen")
 UI_TEXT(ESC_WHY_ZERO, 146,
-    "value 0 has no beep code",
-    "Wert 0 hat keinen Pieptoncode")
+    "value 0 has no beeps: choose another value",
+    "Wert 0 hat keine Pieptöne: wähle einen anderen")
 UI_TEXT(ESC_WHY_ONE_PER_ITEM, 146,
-    "only one change per menu item",
-    "nur eine Änderung pro Menüpunkt")
+    "one change per menu item at a time: take one back",
+    "nur eine Änderung je Menüpunkt: nimm eine zurück")
 UI_TEXT(ESC_WHY_BEEP_GAP, 146,
-    "BEEP MIN and GAP MIN must be above 0",
-    "PIEPTON MIN und PAUSE MIN müssen über 0 liegen")
+    "BEEP MIN and GAP MIN are 0: set both above 0 in OPTIONS",
+    "PIEPTON MIN und PAUSE MIN sind 0: setze beide in OPTIONEN über 0")
 UI_TEXT(ESC_WHY_LONG, 146,
-    "LONG must be above BEEP MIN",
-    "LANG muss über PIEPTON MIN liegen")
+    "LONG is not above BEEP MIN: raise LONG in OPTIONS",
+    "LANG liegt nicht über PIEPTON MIN: erhöhe LANG in OPTIONEN")
 UI_TEXT(ESC_WHY_LONG_MAX, 146,
-    "LONG MAX must be above LONG",
-    "LANG MAX muss über LANG liegen")
+    "LONG MAX is not above LONG: raise LONG MAX in OPTIONS",
+    "LANG MAX liegt nicht über LANG: erhöhe LANG MAX in OPTIONEN")
 UI_TEXT(ESC_WHY_GROUP_GAP, 146,
-    "GROUP GAP must be above GAP MIN",
-    "GRUPPENPAUSE muss über PAUSE MIN liegen")
+    "GROUP GAP is not above GAP MIN: raise GROUP GAP in OPTIONS",
+    "GRUPPENPAUSE liegt nicht über PAUSE MIN: erhöhe GRUPPENPAUSE in OPTIONEN")
 UI_TEXT(ESC_WHY_THRESHOLD, 146,
-    "THRESHOLD must be above HYSTERESIS",
-    "SCHWELLE muss über HYSTERESE liegen")
+    "THRESHOLD is not above HYSTERESIS: raise THRESHOLD in OPTIONS",
+    "SCHWELLE liegt nicht über HYSTERESE: erhöhe SCHWELLE in OPTIONEN")
 UI_TEXT(ESC_WHY_ENTRY, 146,
-    "ENTRY must be above 500ms",
-    "EINSTIEG muss über 500ms liegen")
+    "ENTRY is 500ms or less: raise ENTRY in OPTIONS",
+    "EINSTIEG ist 500ms oder weniger: erhöhe EINSTIEG in OPTIONEN")
 UI_TEXT(ESC_WHY_SELECT_WINDOW, 146,
     "GROUP GAP is outside the selection window",
     "GRUPPENPAUSE liegt außerhalb des Auswahlfensters")
@@ -9006,8 +9006,8 @@ UI_TEXT(ESC_WHY_NO_RUN, 146,
     "no run",
     "kein Lauf")
 UI_TEXT(ESC_WHY_ONE_VALUE, 146,
-    "only one value, so no choice available",
-    "nur ein Wert, keine Auswahl möglich")
+    "this item has one value only: choose another item",
+    "dieser Punkt hat nur einen Wert: wähle einen anderen")
 UI_TEXT(ESC_WHY_HAND, 51,
     "manual step",
     "Handgriff")
@@ -9021,14 +9021,14 @@ UI_TEXT(ESC_WHY_MENU_REST, 146,
     "menu starts at a position other than rest",
     "Menü startet außerhalb der Ruhestellung")
 UI_TEXT(ESC_WHY_AFTER_NONE, 146,
-    "post-value movement does not change position",
-    "Bewegung nach dem Wert ändert die Position nicht")
+    "post-value movement does not change position: fix the profile",
+    "Bewegung nach dem Wert ändert die Position nicht: ändere das Profil")
 UI_TEXT(ESC_WHY_AFTER_TWO, 146,
     "post-value movements with a two-stage menu",
     "Bewegungen nach dem Wert bei zweistufigem Menü")
 UI_TEXT(ESC_WHY_NO_SOURCE, 146,
-    "no beep source",
-    "keine Pieptonquelle")
+    "no beep source: set one on SENSORS",
+    "keine Pieptonquelle: stelle eine auf SENSORS ein")
 
 /* --------------------------------------------------------------- SERVO */
 UI_TEXT(SV_PG_OUTPUT, 0,

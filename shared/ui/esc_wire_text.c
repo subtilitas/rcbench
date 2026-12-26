@@ -142,7 +142,7 @@ static ui_text_id_t file_reason(uint16_t e)
 static ui_text_id_t restore_reason(uint16_t r)
 {
     static const ui_text_id_t k_why[] = {
-        [EW_RESTORE_ARG] = TX_EW_FE_ARG,
+        [EW_RESTORE_ARG] = TX_COUNT,
         [EW_RESTORE_NOT_VERIFIED] = TX_EW_RE_NOT_VERIFIED,
         [EW_RESTORE_FIRMWARE] = TX_EW_RE_FIRMWARE,
         [EW_RESTORE_NOT_ERASED] = TX_EW_RE_NOT_ERASED,
@@ -242,11 +242,11 @@ const char *ewp_message_text(void)
         if (why == TX_COUNT) {
             snprintf(s_msg, sizeof(s_msg), TR(EW_MSG_FILE_REFUSED), (unsigned)d);
         } else if (line != 0u) {
-            snprintf(s_msg, sizeof(s_msg), TR(EW_FILE_REFUSED_LINE), (unsigned)d,
-                     line, ui_tr(why));
+            snprintf(s_msg, sizeof(s_msg), TR(EW_FILE_REFUSED_LINE), line,
+                     ui_tr(why), (unsigned)d);
         } else {
-            snprintf(s_msg, sizeof(s_msg), TR(EW_FILE_REFUSED_WHY), (unsigned)d,
-                     ui_tr(why));
+            snprintf(s_msg, sizeof(s_msg), TR(EW_FILE_REFUSED_WHY), ui_tr(why),
+                     (unsigned)d);
         }
         return s_msg;
     }
@@ -262,8 +262,8 @@ const char *ewp_message_text(void)
         if (why == TX_COUNT) {
             snprintf(s_msg, sizeof(s_msg), TR(EW_MSG_RESTORE_REFUSED), (unsigned)d);
         } else {
-            snprintf(s_msg, sizeof(s_msg), TR(EW_RESTORE_REFUSED_WHY), (unsigned)d,
-                     ui_tr(why));
+            snprintf(s_msg, sizeof(s_msg), TR(EW_RESTORE_REFUSED_WHY), ui_tr(why),
+                     (unsigned)d);
         }
         return s_msg;
     }

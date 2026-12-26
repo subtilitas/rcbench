@@ -114,7 +114,7 @@ enum {
 /** @brief Lines of a hold page at most. */
 #define YGP_PAGE_LINES 12
 /** @brief Cells of a line at most, with the terminator. */
-#define YGP_LINE 101
+#define YGP_LINE 121
 /** @brief A choice's value that goes to the next page of files. */
 #define YGP_CHOICE_NEXT 0x7FFE
 /** @brief Files a page of the list shows: NEXT fills the rest. */

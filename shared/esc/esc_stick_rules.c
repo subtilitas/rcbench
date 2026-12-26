@@ -546,11 +546,11 @@ const char *esc_stick_why_text(esc_stick_why_t why)
     case ESC_STICK_WHY_NOTHING:
         return "nothing to change";
     case ESC_STICK_WHY_TOO_MANY:
-        return "too many changes";
+        return "too many changes: make fewer at once";
     case ESC_STICK_WHY_NO_ITEM:
         return "no such item";
     case ESC_STICK_WHY_ACTIONS:
-        return "reset and exit are actions, not settings";
+        return "reset and exit are actions: choose a setting";
     case ESC_STICK_WHY_NO_VALUE:
         return "no such value";
     case ESC_STICK_WHY_ZERO:
@@ -590,7 +590,7 @@ const char *esc_stick_why_text(esc_stick_why_t why)
     case ESC_STICK_WHY_MENU_REST:
         return "menu start, rest elsewhere";
     case ESC_STICK_WHY_NO_SOURCE:
-        return "no beep source";
+        return "no beep source: set one on SENSORS";
     }
     return "?";
 }
