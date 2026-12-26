@@ -2728,17 +2728,17 @@ UI_TEXT(ALERT_LA_OFF, 94,
     "IOmcu runs its normal image again.",
     "IOmcu läuft wieder mit dem normalen Image.")
 UI_TEXT(ALERT_LA_NO_LINK, 94,
-    "IOmcu image not switched: no IOmcu is responding.",
-    "IOmcu-Image nicht gewechselt: kein IOmcu antwortet.")
+    "IOmcu image not switched: the IOmcu does not answer. Check its power and the CAN cable.",
+    "IOmcu-Image nicht gewechselt: Der IOmcu antwortet nicht. Prüfe Versorgung und CAN-Kabel.")
 UI_TEXT(ALERT_LA_ARMED, 94,
-    "IOmcu image not switched: the bench is ARMED.",
-    "IOmcu-Image nicht gewechselt: der Prüfstand ist ARMED.")
+    "IOmcu image not switched: the bench is ARMED. Tap DISARM first.",
+    "IOmcu-Image nicht gewechselt: Der Prüfstand ist ARMED. Tippe zuerst auf DISARM.")
 UI_TEXT(ALERT_LA_NO_IMAGE, 94,
-    "IOmcu image not switched: this panel carries none for the board.",
-    "IOmcu-Image nicht gewechselt: dieses Panel enthält keines für das Board.")
+    "This panel has no such image for the IOmcu's board. Install a panel release from UPDATES.",
+    "Dieses Panel hat kein Image für die IOmcu-Platine. Installiere ein Release über UPDATES.")
 UI_TEXT(ALERT_LA_BUSY, 94,
-    "IOmcu image not switched: the radio is on or the panel installs.",
-    "IOmcu-Image nicht gewechselt: Funk an oder das Panel installiert.")
+    "IOmcu image not switched: Wi-Fi is on or an update runs. Switch Wi-Fi off, or wait.",
+    "IOmcu-Image nicht gewechselt: WLAN an oder Update läuft. Schalte WLAN aus oder warte.")
 UI_TEXT(SET_HUB_SENSORS, 0,
     "CURRENT, ANGLE, PHASE TAP",
     "STROM, WINKEL, PHASENABGRIFF")
@@ -6843,8 +6843,8 @@ UI_TEXT(HG_PL_UP, 0,
 
 /* ------------------------------------------------- the ESC signal wire */
 UI_TEXT(ALERT_ARM_ESC, 94,
-    "Cannot switch to ARMED: a pin is in use by the ESC programmer.",
-    "ARMED gesperrt: Die ESC-Programmierung belegt einen Pin.")
+    "Cannot switch to ARMED: the ESC programmer holds a pin. Open PROGRAM and tap LEAVE.",
+    "ARMED gesperrt: Die ESC-Programmierung belegt einen Pin. Öffne sie, tippe auf VERLASSEN.")
 UI_TEXT(SP_ESC_HELD, 146,
     "ESC programmer is using a pin. Open PROGRAM and select LEAVE first.",
     "ESC-Programmierung belegt einen Pin. Öffne PROGRAMMIEREN und wähle VERLASSEN.")
@@ -9996,33 +9996,33 @@ UI_TEXT(SV_KST_EXPERT_NOTE, 0,
 
 /* --------------- the alert band: the panel's control task raises these */
 UI_TEXT(ALERT_TOUCH_LOST_ARMING, 94,
-    "Touch signal lost while switching to ARMED. Stopped.",
-    "Touch-Signal beim Wechsel zu ARMED verloren. Gestoppt.")
+    "A touch was lost while switching to ARMED, the bench stays SAFE. Hold ARM again.",
+    "Beim Wechsel zu ARMED ging eine Berührung verloren, es bleibt SAFE. Halte ARM noch einmal.")
 /* Screen rotation 180° fell back: the copy into the frame buffer timed out
  * or failed (gfx_turn.h).  Raised by the render loop. */
 UI_TEXT(ALERT_ROTATION_OFF, 94,
-    "Screen rotation 180° failed. NORMAL until restart.",
-    "Bilddrehung 180° fehlgeschlagen. NORMAL bis zum Neustart.")
+    "Screen rotation 180° failed, NORMAL is on. Restart the panel to try again.",
+    "Bilddrehung 180° gescheitert, NORMAL ist an. Starte das Panel für einen neuen Versuch neu.")
 UI_TEXT(ALERT_NO_CARD_RUN, 94,
-    "No card. This run is not being recorded.",
-    "Keine Karte. Dieser Lauf wird nicht aufgezeichnet.")
+    "No card: this run is not recorded. Insert one, then arm again.",
+    "Keine Karte: Der Lauf wird nicht aufgezeichnet. Lege eine ein, dann halte ARM neu.")
 UI_TEXT(ALERT_CARD_UNREADABLE, 94,
-    "Cannot read the card. Run not recorded.",
-    "Karte nicht lesbar. Lauf nicht aufgezeichnet.")
+    "The card does not read: this run is not recorded. Insert it again.",
+    "Karte nicht lesbar: Der Lauf wird nicht aufgezeichnet. Lege sie neu ein.")
 UI_TEXT(ALERT_CARD_FULL, 94,
-    "Card full or not writable. Run not recorded.",
-    "Karte voll oder nicht beschreibbar. Lauf nicht aufgezeichnet.")
+    "The card is full or locked: this run is not recorded. Delete files in FILES.",
+    "Karte voll oder schreibgeschützt: Lauf nicht aufgezeichnet. Lösche Dateien in FILES.")
 /* A level of the log's folder cannot be made: a file holds its name, or
  * the card takes no new folder.  The folder's path from the root. */
 UI_TEXT(ALERT_CARD_NO_FOLDER, 94,
-    "Cannot make folder %s. Run not recorded.",
-    "Ordner %s nicht anlegbar. Lauf nicht aufgezeichnet.")
+    "No folder %s on the card: run not recorded. Check the card.",
+    "Kein Ordner %s auf der Karte: Lauf nicht aufgezeichnet. Prüfe die Karte.")
 UI_TEXT(ALERT_CARD_ROWS_SHORT, 94,
-    "Data could no longer be saved to the card. Recording incomplete.",
-    "Daten konnten nicht mehr auf die Karte geschrieben werden. Aufzeichnung unvollständig.")
+    "The card stopped taking data: the end of this run is missing. Check the card.",
+    "Die Karte nahm keine Daten mehr an: Das Ende des Laufs fehlt. Prüfe die Karte.")
 UI_TEXT(ALERT_CARD_LAST_WRITE, 94,
-    "The last write to the card failed. Recording incomplete.",
-    "Letzter Schreibvorgang auf die Karte fehlgeschlagen. Aufzeichnung unvollständig.")
+    "The card failed at the last write: the end of the log is missing. Check the card.",
+    "Die Karte versagte beim letzten Schreiben: Das Ende fehlt. Prüfe die Karte.")
 UI_TEXT(ALERT_CARD_SERVO, 94,
     "No card: the servo test is not recorded. Insert one, then start again.",
     "Keine Karte: Der Servotest wird nicht aufgezeichnet. Lege eine ein, dann starte neu.")
@@ -10032,29 +10032,29 @@ UI_TEXT(ALERT_CARD_SERVO_FULL, 94,
 /* A labelled servo's folder holds run 999 of the run's kind: the kind's
  * name (LOG_KIND_*).  The other kinds of that servo keep counting. */
 UI_TEXT(ALERT_SERVO_FULL, 94,
-    "Servo folder full: %s 999. Run not recorded.",
-    "Servo-Ordner voll: %s 999. Lauf nicht aufgezeichnet.")
+    "This servo has 999 files, %s 999 is the last: run not recorded. Delete some in FILES.",
+    "Dieses Servo hat 999 Dateien, %s 999 ist die letzte: Lauf fehlt. Lösche welche in FILES.")
 UI_TEXT(ALERT_CARD_NO_FAT_RUN, 94,
-    "Card is neither FAT32 nor exFAT. Run not recorded.",
-    "Karte ist weder FAT32 noch exFAT. Lauf nicht aufgezeichnet.")
+    "The card is not FAT32 or exFAT: run not recorded. Format it on a computer.",
+    "Karte ohne FAT32 oder exFAT: Lauf nicht aufgezeichnet. Formatiere sie am Computer.")
 UI_TEXT(ALERT_CARD_SERVO_NO_FAT, 94,
-    "Card is neither FAT32 nor exFAT. Servo test not recorded.",
-    "Karte ist weder FAT32 noch exFAT. Servotest nicht aufgezeichnet.")
+    "The card is not FAT32 or exFAT: test not recorded. Format it on a computer.",
+    "Karte ohne FAT32 oder exFAT: Test nicht aufgezeichnet. Formatiere sie am Computer.")
 UI_TEXT(ALERT_CARD_SERVO_UNREADABLE, 94,
-    "Cannot read the card. Servo test not recorded.",
-    "Karte nicht lesbar. Servotest nicht aufgezeichnet.")
+    "The card does not read: the servo test is not recorded. Insert it again.",
+    "Karte nicht lesbar: Der Servotest wird nicht aufgezeichnet. Lege sie neu ein.")
 UI_TEXT(ALERT_CARD_SERVO_SHORT, 94,
-    "Card error. Servo test files are incomplete.",
-    "Kartenfehler. Dateien des Servotests sind unvollständig.")
+    "The card failed: the servo test's files are not complete. Check the card, test again.",
+    "Die Karte versagte: Dateien des Servotests unvollständig. Prüfe sie, dann neu testen.")
 UI_TEXT(ALERT_CARD_ROWS_PAST, 94,
-    "Data can no longer be saved to the card. Recording stopped here.",
-    "Daten können nicht mehr auf die Karte gespeichert werden. Aufzeichnung endet hier.")
+    "The card takes no more data: the recording stopped here. Check the card.",
+    "Die Karte nimmt keine Daten mehr an: Die Aufzeichnung endet hier. Prüfe die Karte.")
 UI_TEXT(ALERT_SB_FULL, 94,
-    "Settings copy not written: the card is full.",
-    "Einstellungskopie nicht geschrieben: Die Karte ist voll.")
+    "The copy of the settings was not written: the card is full. Delete files in FILES.",
+    "Die Kopie der Einstellungen fehlt: Die Karte ist voll. Lösche Dateien in FILES.")
 UI_TEXT(ALERT_SB_FAILED, 94,
-    "Settings copy not written: card code %u.",
-    "Einstellungskopie nicht geschrieben: Karten-Code %u.")
+    "The copy of the settings was not written. Insert the card again (code %u).",
+    "Die Kopie der Einstellungen wurde nicht geschrieben. Lege die Karte neu ein (Code %u).")
 UI_TEXT(ALERT_SB_CHANGED, 94,
     "The settings file changed on the card: choose again.",
     "Einstellungsdatei auf der Karte geändert: neu wählen.")
@@ -10062,82 +10062,82 @@ UI_TEXT(ALERT_FW_UPDATED, 94,
     "Panel firmware %s installed.",
     "Panel-Firmware %s installiert.")
 UI_TEXT(ALERT_FW_ROLLED_BACK, 94,
-    "Panel firmware %s failed to start. Version %s is running again.",
-    "Panel-Firmware %s ist nicht gestartet. Version %s läuft wieder.")
+    "Panel firmware %s did not start, %s runs again. Try the update again.",
+    "Panel-Firmware %s startete nicht, %s läuft wieder. Versuche das Update erneut.")
 UI_TEXT(ALERT_FW_UNCONFIRMED, 188,
-    "Panel firmware %s was not kept. The next restart restores the previous version.",
-    "Panel-Firmware %s wurde nicht übernommen. Beim nächsten Start läuft wieder die vorherige Version.")
+    "Panel firmware %s was not kept: the next restart brings back the version before. Install it again on UPDATES.",
+    "Panel-Firmware %s wurde nicht übernommen: Nach dem Neustart läuft die Version davor. Installiere sie neu über UPDATES.")
 /* The panel's own reset reason at its start (start_reason.h); %s is its
  * word, PANIC or BROWNOUT for example. */
 UI_TEXT(ALERT_START_FAULT, 94,
-    "The panel restarted after a firmware fault (%s).",
-    "Panel nach einem Firmware-Fehler neu gestartet (%s).")
+    "The panel restarted after a fault of its firmware. Report it (%s).",
+    "Das Panel startete nach einem Fehler seiner Firmware neu. Melde ihn (%s).")
 UI_TEXT(ALERT_START_SUPPLY, 188,
     "The panel restarted: its supply voltage dropped (%s). Check cable and supply.",
     "Panel neu gestartet: Versorgungsspannung eingebrochen (%s). Prüfe Kabel und Netzteil.")
 UI_TEXT(ALERT_POLES, 94,
-    "The IOmcu rejected the pole count.",
-    "Der IOmcu hat die Polzahl abgelehnt.")
+    "The IOmcu does not take the pole count. Change Motor poles in OPTIONS on MOTOR & ESC.",
+    "Der IOmcu nimmt die Polzahl nicht an. Ändere Motorpole in OPTIONEN auf MOTOR & ESC.")
 UI_TEXT(ALERT_PULSE_RANGE_UNKNOWN, 94,
-    "The IOmcu did not report its pulse range.",
-    "Der IOmcu hat seinen Pulsbereich nicht gemeldet.")
+    "The IOmcu does not tell its pulse range. Update it on UPDATES.",
+    "Der IOmcu nennt seinen Pulsbereich nicht. Aktualisiere ihn über UPDATES.")
 UI_TEXT(ALERT_PULSE_ORDER, 94,
-    "Idle pulse must be at least 100us below Full pulse. Not sent.",
-    "Leerlaufpuls muss mindestens 100us unter Vollgaspuls liegen. Nicht gesendet.")
+    "Not sent: Idle pulse is less than 100us below Full pulse. Lower Idle pulse.",
+    "Nicht gesendet: Leerlaufpuls weniger als 100us unter Vollgaspuls. Senke Leerlaufpuls.")
 UI_TEXT(ALERT_PULSE_REFUSED, 94,
-    "The IOmcu rejected the pulse range.",
-    "Der IOmcu hat den Pulsbereich abgelehnt.")
+    "The IOmcu does not take this pulse range. Change Idle pulse or Full pulse.",
+    "Der IOmcu nimmt diesen Pulsbereich nicht an. Ändere Leerlaufpuls oder Vollgaspuls.")
 UI_TEXT(ALERT_ESC_NOT_BACK_SLOT, 94,
-    "ESC wire: slot %u did not take its pin back. ARM stays refused; CLOSE tries again.",
-    "ESC-Leitung: Slot %u nahm seinen Pin nicht zurück. ARM bleibt gesperrt; CLOSE läuft erneut.")
+    "ESC wire: slot %u did not take its pin back, no ARM. Tap TRY PIN AGAIN on PROGRAM.",
+    "ESC-Leitung: Slot %u nahm den Pin nicht zurück, kein ARM. Tippe dort auf PIN NOCHMALS.")
 UI_TEXT(ALERT_ESC_NOT_BACK_PORT, 94,
-    "ESC wire: port %u did not take its pin back. ARM stays refused; CLOSE tries again.",
-    "ESC-Leitung: Port %u nahm seinen Pin nicht zurück. ARM bleibt gesperrt; CLOSE läuft erneut.")
+    "ESC wire: port %u did not take its pin back, no ARM. Tap TRY PIN AGAIN on PROGRAM.",
+    "ESC-Leitung: Port %u nahm den Pin nicht zurück, kein ARM. Tippe dort auf PIN NOCHMALS.")
 UI_TEXT(ALERT_YGE_NOT_BACK, 94,
-    "YGE ESC: port %u did not take its pin back. ARM stays refused; CLOSE tries again.",
-    "YGE-ESC: Port %u nahm seinen Pin nicht zurück. ARM bleibt gesperrt; CLOSE läuft erneut.")
+    "YGE ESC: port %u did not take its pin back, no ARM. Tap TRY PIN AGAIN there.",
+    "YGE-ESC: Port %u nahm den Pin nicht zurück, kein ARM. Tippe dort auf PIN NOCHMALS.")
 UI_TEXT(ALERT_PDMINI_OLD, 94,
-    "IOmcu firmware too old to reset the PD mini.",
-    "IOmcu-Firmware zu alt, um den PD mini zurückzusetzen.")
+    "This IOmcu cannot reset the PD mini. Update it, or unplug the PD mini shortly.",
+    "Dieser IOmcu kann den PD mini nicht zurücksetzen. Aktualisiere ihn oder trenne den PD mini.")
 UI_TEXT(ALERT_PDMINI_WIRING, 94,
-    "PD mini wiring changed. Output off.",
-    "PD-mini-Anschlüsse geändert. Ausgang aus.")
+    "The PD mini's wiring changed, its output is off. Switch it on again on SUPPLY.",
+    "Die Anschlüsse des PD mini änderten sich, er ist aus. Schalte ihn auf SUPPLY wieder ein.")
 UI_TEXT(ALERT_P5_NO_BEAT, 94,
-    "PROG ports 5V not switched on: the IOmcu has no heartbeat.",
-    "PROG-Ports 5V nicht eingeschaltet: der IOmcu hat keinen Heartbeat.")
+    "PROG 5V stays off: the IOmcu gets no heartbeat. Check stop button and heartbeat wire.",
+    "PROG 5V bleibt aus: kein Heartbeat am IOmcu. Prüfe STOP-Taster und Heartbeat-Leitung.")
 UI_TEXT(ALERT_P5_FAILSAFE, 94,
-    "PROG ports 5V not switched on: IOmcu failsafe latched. Press STOP, then hold it 2s.",
-    "PROG-Ports 5V bleiben aus: IOmcu-Failsafe ausgelöst. Drücke STOP, dann halte STOP 2s.")
+    "PROG 5V stays off: the IOmcu is still stopped from before. Press STOP, then hold it 2s.",
+    "PROG 5V bleibt aus: Der IOmcu ist noch gestoppt. Drücke STOP, dann halte ihn 2s.")
 UI_TEXT(ALERT_P5_HELD, 94,
-    "PROG ports 5V not switched on: a programming port holds it.",
-    "PROG-Ports 5V nicht eingeschaltet: ein Programmierport belegt sie.")
+    "PROG 5V stays off: a programmer holds a port. Tap LEAVE there first.",
+    "PROG 5V bleibt aus: Eine Programmierung belegt einen Port. Tippe dort auf VERLASSEN.")
 UI_TEXT(ALERT_P5_NO_ANSWER, 94,
-    "PROG ports 5V ON not confirmed. Check the link.",
-    "PROG-Ports 5V EIN nicht bestätigt. Prüfe die Verbindung.")
+    "PROG 5V ON was not confirmed. Check the CAN cable, then try again.",
+    "PROG 5V EIN wurde nicht bestätigt. Prüfe das CAN-Kabel, dann versuche es neu.")
 UI_TEXT(ALERT_P5_TOUCH, 94,
-    "Touch signal lost while switching on. PROG ports 5V off.",
-    "Touch-Signal beim Einschalten verloren. PROG-Ports 5V aus.")
+    "A touch was lost while switching on, PROG 5V stays off. Hold the button again.",
+    "Beim Einschalten ging eine Berührung verloren, PROG 5V bleibt aus. Halte die Taste erneut.")
 UI_TEXT(ALERT_P5_LOST, 94,
-    "PROG 5V lost: INA3221 0x%02X CH%u read %u.%02uV while ON. All outputs off.",
-    "PROG 5V ausgefallen: INA3221 0x%02X CH%u misst %u.%02uV trotz EIN. Alle Ausgänge aus.")
+    "PROG 5V dropped (INA3221 0x%02X CH%u: %u.%02uV), all off. Check servo and wiring.",
+    "PROG 5V brach ein (INA3221 0x%02X CH%u: %u.%02uV), alles aus. Prüfe Servo und Kabel.")
 UI_TEXT(ALERT_P5_MISSING, 94,
     "PROG 5V MISSING: %u.%uV AFTER %lums. CHECK THE SUPPLY VOLTAGE",
     "PROG 5V FEHLT: %u.%uV NACH %lums. VERSORGUNGSSPANNUNG PRÜFEN")
 UI_TEXT(ALERT_SUPPLY_CHANGED, 94,
-    "Supply changed in SETUP. Output off.",
-    "Netzteil in SETUP geändert. Ausgang aus.")
+    "The supply was changed in SETUP, its output is off. Switch it on again on SUPPLY.",
+    "Das Netzteil wurde im SETUP geändert, es ist aus. Schalte es auf SUPPLY wieder ein.")
 UI_TEXT(ALERT_SUPPLY_SILENT, 94,
-    "Supply not responding. Output off.",
-    "Netzteil antwortet nicht. Ausgang aus.")
+    "The supply does not answer, its output is off. Check its wires, then switch it on.",
+    "Das Netzteil antwortet nicht, es ist aus. Prüfe seine Kabel, dann schalte es ein.")
 UI_TEXT(ALERT_SUPPLY_NO_READING, 94,
-    "No readings from the supply. Output off.",
-    "Keine Messwerte vom Netzteil. Ausgang aus.")
+    "No values from the supply, its output is off. Check its wires, then switch it on.",
+    "Keine Werte vom Netzteil, es ist aus. Prüfe seine Kabel, dann schalte es ein.")
 UI_TEXT(ALERT_SUPPLY_TRIP, 94,
-    "Supply exceeded %u.%02u%s. Output off.",
-    "Netzteil hat %u.%02u%s überschritten. Ausgang aus.")
+    "The supply passed your limit of %u.%02u%s, it is off. Check the load.",
+    "Das Netzteil überschritt die Grenze %u.%02u%s, es ist aus. Prüfe die Last.")
 UI_TEXT(ALERT_TOUCH_STOPPED, 94,
-    "Touchscreen stopped responding. Switched to SAFE.",
-    "Touchscreen antwortet nicht mehr. Auf SAFE geschaltet.")
+    "The touchscreen went silent, the bench is SAFE. Restart the panel if it stays so.",
+    "Der Touchscreen schweigt, der Prüfstand ist SAFE. Bleibt es so, starte das Panel neu.")
 /* An ARM or an ON refused while a STOP an operator pressed stands, in place
  * of the action's own reason (panel_arm.c, panel_supply.c). */
 UI_TEXT(ALERT_STOP_HELD, 94,
@@ -10146,8 +10146,8 @@ UI_TEXT(ALERT_STOP_HELD, 94,
 /* The reset's hold completed and the IOmcu did not confirm within
  * STOP_LATCH_CONFIRM_MS (stop_latch.h): the latch stands. */
 UI_TEXT(ALERT_STOP_NO_CONFIRM, 94,
-    "STOP not reset: the IOmcu did not report every output off within 2s.",
-    "STOP nicht gelöst: Der IOmcu meldete nicht binnen 2s alle Ausgänge aus.")
+    "STOP not reset: the IOmcu did not report all outputs off in 2s. Hold STOP 2s again.",
+    "STOP nicht gelöst: IOmcu meldete nicht binnen 2s alles aus. Halte STOP noch einmal 2s.")
 /* The reset's hold completed and was refused: a STOP or a contact break lay
  * inside it (stop_latch.h, STOP_LATCH_REFUSED): the latch stands. */
 UI_TEXT(ALERT_STOP_HOLD_BROKEN, 94,
@@ -10156,8 +10156,8 @@ UI_TEXT(ALERT_STOP_HOLD_BROKEN, 94,
 /* The render loop stood still for FRAME_WATCH_MS (frame_watch.h) on an
  * ARMED bench or under a live supply output; shown once it draws again. */
 UI_TEXT(ALERT_SCREEN_STALLED, 94,
-    "Screen stopped updating for 1s. Switched to SAFE, output off.",
-    "Anzeige 1s ohne Aktualisierung. Auf SAFE geschaltet, Ausgang aus.")
+    "The screen stood still for 1s, so all is off. Hold ARM to go on; report it if it returns.",
+    "Das Bild stand 1s still, alles ist aus. Halte ARM zum Weitermachen; kommt es wieder, melde es.")
 UI_TEXT(ALERT_SERVO_NOT_RELEASED, 94,
     "Servo output not released. Hold ARM again.",
     "Servoausgang nicht freigegeben. Halte ARM erneut.")
@@ -10180,11 +10180,11 @@ UI_TEXT(ALERT_ARM_RANGE_DIFFERS, 94,
     "The IOmcu has a different pulse range. Change Idle pulse or Full pulse.",
     "Der IOmcu hat einen anderen Pulsbereich. Ändere Leerlaufpuls oder Vollgaspuls.")
 UI_TEXT(ALERT_ARM_REFUSED, 94,
-    "The IOmcu refused to switch to ARMED.",
-    "Der IOmcu hat den Wechsel zu ARMED abgelehnt.")
+    "The IOmcu did not switch to ARMED. Hold ARM again.",
+    "Der IOmcu ging nicht auf ARMED. Halte ARM noch einmal.")
 UI_TEXT(ALERT_ARM_REFUSED_FAULT, 94,
-    "The IOmcu refused to switch to ARMED. Tap FAULT for the reason.",
-    "Der IOmcu hat den Wechsel zu ARMED abgelehnt. Tippe auf FEHLER für den Grund.")
+    "The IOmcu did not switch to ARMED. Tap FAULT in the band for the reason.",
+    "Der IOmcu ging nicht auf ARMED. Tippe für den Grund im Statusband auf FEHLER.")
 UI_TEXT(ALERT_ARM_HEARTBEAT, 94,
     "ARM refused: IOmcu gets no heartbeat. Check wire IO28 to GPIO 3 or stop button (FAULT 10).",
     "ARM abgelehnt: IOmcu ohne Heartbeat. Prüfe Leitung IO28-GPIO 3 oder STOP-Taster (FEHLER 10).")
@@ -10192,14 +10192,14 @@ UI_TEXT(ALERT_ARM_HWSTOP, 94,
     "ARM refused: HWSTOP. Release the stop button or check its wire, IO28 to GPIO 3.",
     "ARM abgelehnt: HWSTOP. Löse den STOP-Taster oder prüfe seine Leitung, IO28 zu GPIO 3.")
 UI_TEXT(ALERT_ARM_PROG, 94,
-    "Cannot switch to ARMED: a port is in use by the servo programmer.",
-    "ARMED gesperrt: Die Servoprogrammierung belegt einen Port.")
+    "Cannot switch to ARMED: the servo programmer holds a port. Open it on SERVO, tap LEAVE.",
+    "ARMED gesperrt: Die Servoprogrammierung belegt einen Port. Öffne sie, tippe auf VERLASSEN.")
 UI_TEXT(ALERT_ARM_C6, 94,
-    "Cannot switch to ARMED: the C6 radio update is running.",
-    "ARMED gesperrt: Das C6-Funk-Update läuft.")
+    "Cannot switch to ARMED: the C6 radio update is running. Wait for its end.",
+    "ARMED gesperrt: Das C6-Funk-Update läuft. Warte, bis es fertig ist.")
 UI_TEXT(ALERT_ARM_CU, 94,
-    "Cannot switch to ARMED: the IOmcu update is running.",
-    "ARMED gesperrt: Das IOmcu-Update läuft.")
+    "Cannot switch to ARMED: the IOmcu update is running. Wait for its end.",
+    "ARMED gesperrt: Das IOmcu-Update läuft. Warte, bis es fertig ist.")
 /* A scanned line's notice in the alert band (scan_flow.c, PLAN-B 3.3):
  * the id of 23 characters at most, a name of 23, a refused line's first
  * 24 characters. */
@@ -10314,14 +10314,14 @@ UI_TEXT(PRINT_ERR_ENGINE, 36,
  * refused under an update (fw_upd_refuses()); %s names the update, one of
  * the UPD_RUNS_ entries (upd_refusal_line()). */
 UI_TEXT(ALERT_SUPPLY_UPD, 94,
-    "Supply output not switched on: %s is running.",
-    "Netzteilausgang nicht eingeschaltet: %s läuft.")
+    "Supply stays off: %s is running. Wait for its end.",
+    "Netzteil bleibt aus: %s läuft. Warte, bis es fertig ist.")
 UI_TEXT(ALERT_P5_UPD, 94,
-    "PROG ports 5V not switched on: %s is running.",
-    "PROG-Ports 5V nicht eingeschaltet: %s läuft.")
+    "PROG 5V stays off: %s is running. Wait for its end.",
+    "PROG 5V bleibt aus: %s läuft. Warte, bis es fertig ist.")
 UI_TEXT(ALERT_PROG_UPD, 94,
-    "Programmer not started: %s is running.",
-    "Programmierung nicht gestartet: %s läuft.")
+    "Programmer not started: %s is running. Wait for its end.",
+    "Programmierung nicht gestartet: %s läuft. Warte, bis es fertig ist.")
 UI_TEXT(UPD_RUNS_C6, 30,
     "the C6 radio update",
     "Das C6-Funk-Update")
@@ -10338,17 +10338,17 @@ UI_TEXT(UPD_RUNS_BAL, 30,
     "the balance node update",
     "Das Auswuchtmodul-Update")
 UI_TEXT(ALERT_ARM_DEVUPD, 94,
-    "Cannot switch to ARMED: a wireless device update is running.",
-    "ARMED gesperrt: Ein Update eines Funkgeräts läuft.")
+    "Cannot switch to ARMED: a wireless device is being updated. Wait for its end.",
+    "ARMED gesperrt: Ein Funkgerät wird aktualisiert. Warte, bis es fertig ist.")
 UI_TEXT(ALERT_ARM_PAIRING, 94,
-    "Cannot switch to ARMED: a Bluetooth pairing is running.",
-    "ARMED gesperrt: Ein Bluetooth-Koppeln läuft.")
+    "Cannot switch to ARMED: a Bluetooth pairing is running. Finish it first.",
+    "ARMED gesperrt: Ein Bluetooth-Koppeln läuft. Schließe es zuerst ab.")
 UI_TEXT(ALERT_PROG_PAIRING, 94,
-    "Programmer not started: a Bluetooth pairing is running.",
-    "Programmierung nicht gestartet: Ein Bluetooth-Koppeln läuft.")
+    "Programmer not started: a Bluetooth pairing is running. Finish it first.",
+    "Programmierung nicht gestartet: Ein Bluetooth-Koppeln läuft. Schließe es zuerst ab.")
 UI_TEXT(ALERT_ON_PAIRING, 94,
-    "No supply ON: a Bluetooth pairing is running.",
-    "Kein ON des Netzteils: Ein Bluetooth-Koppeln läuft.")
+    "The supply stays off: a Bluetooth pairing is running. Finish it first.",
+    "Das Netzteil bleibt aus: Ein Bluetooth-Koppeln läuft. Schließe es zuerst ab.")
 UI_TEXT(ALERT_ARM_PNODE, 94,
     "Cannot switch to ARMED: no power node readings. Set INA228 source WIRED or connect the node.",
     "ARMED gesperrt: Leistungsmodul sendet nicht. INA228-Quelle WIRED oder Modul verbinden.")
@@ -10356,8 +10356,8 @@ UI_TEXT(ALERT_ARM_NO_PIN, 94,
     "Cannot switch to ARMED: no motor pin. Tap TARGET to choose one.",
     "ARMED gesperrt: kein Motor-Pin. Tippe auf ZIEL und wähle einen.")
 UI_TEXT(ALERT_SWEEP_RESUME_OLD, 94,
-    "IOmcu firmware older than 0.13.0. Sweep starts again.",
-    "IOmcu-Firmware älter als 0.13.0. Sweep beginnt von vorn.")
+    "The IOmcu cannot resume a sweep, so it starts from the beginning. Update the IOmcu.",
+    "Der IOmcu kann keinen Sweep fortsetzen, er beginnt von vorn. Aktualisiere den IOmcu.")
 UI_TEXT(ALERT_SWEEP_RESUME_REFUSED, 94,
     "IOmcu could not resume. Sweep starts again.",
     "IOmcu hat das Fortsetzen abgelehnt. Sweep beginnt von vorn.")
@@ -10365,62 +10365,62 @@ UI_TEXT(ALERT_SWEEP_RESUME_UNTIMED, 94,
     "Pause was not confirmed. Sweep starts again.",
     "Pause wurde nicht bestätigt. Sweep beginnt von vorn.")
 UI_TEXT(ALERT_SBUS_SERVO, 94,
-    "S.BUS servo not confirmed by the IOmcu within 2s. Command not sent.",
-    "S.BUS-Servo vom IOmcu nicht innerhalb von 2s bestätigt. Befehl nicht gesendet.")
+    "No command sent: the IOmcu did not confirm the S.BUS servo in 2s. Try again.",
+    "Kein Befehl gesendet: IOmcu bestätigte das S.BUS-Servo nicht in 2s. Versuche es neu.")
 UI_TEXT(ALERT_CARD_SLOW, 94,
-    "Card too slow. Run not recorded.",
-    "Karte zu langsam. Lauf nicht aufgezeichnet.")
+    "The card is too slow: run not recorded. Use another card.",
+    "Die Karte ist zu langsam: Lauf nicht aufgezeichnet. Nimm eine andere Karte.")
 UI_TEXT(ALERT_CARD_GAPS, 94,
-    "The card was too slow. Some data is missing from the recording.",
-    "Die Karte war zu langsam. In der Aufzeichnung fehlen Daten.")
+    "The card was too slow: the recording has gaps. Use another card.",
+    "Die Karte war zu langsam: Die Aufzeichnung hat Lücken. Nimm eine andere Karte.")
 UI_TEXT(ALERT_TOUCH_SWITCH_ON, 94,
-    "Touch signal lost while switching on. Output off.",
-    "Touch-Signal beim Einschalten verloren. Ausgang aus.")
+    "A touch was lost while switching on, the output stays off. Hold the button again.",
+    "Beim Einschalten ging eine Berührung verloren, es bleibt aus. Halte die Taste erneut.")
 UI_TEXT(ALERT_PDMINI_OFF, 94,
-    "PD mini switched its output off. Output off.",
-    "PD mini hat seinen Ausgang abgeschaltet. Ausgang aus.")
+    "The PD mini switched itself off. Check the load and its input, then switch it on.",
+    "Der PD mini schaltete sich selbst ab. Prüfe Last und Eingang, dann schalte ihn ein.")
 UI_TEXT(ALERT_SUPPLY_OFF_REMOTE, 94,
-    "Supply switched off by the IOmcu.",
-    "Netzteil vom IOmcu ausgeschaltet.")
+    "The IOmcu switched the supply off. Look at the band, then switch it on again.",
+    "Der IOmcu schaltete das Netzteil aus. Sieh ins Statusband, dann schalte es wieder ein.")
 UI_TEXT(ALERT_SUPPLY_REFUSED_ON, 94,
-    "Supply refused to switch on. Output off.",
-    "Netzteil ließ sich nicht einschalten. Ausgang aus.")
+    "The supply did not switch on. Check the PD mini's input and wires, then try again.",
+    "Das Netzteil ging nicht an. Prüfe Eingang und Kabel des PD mini, dann versuche es neu.")
 UI_TEXT(ALERT_SUPPLY_REFUSED_FAILSAFE, 94,
-    "Supply refused to switch on: IOmcu failsafe latched. Press STOP, then hold it 2s.",
-    "Netzteil bleibt aus: IOmcu-Failsafe ausgelöst. Drücke STOP, dann halte STOP 2s.")
+    "The supply stays off: the IOmcu is still stopped from before. Press STOP, then hold it 2s.",
+    "Das Netzteil bleibt aus: Der IOmcu ist noch gestoppt. Drücke STOP, dann halte ihn 2s.")
 UI_TEXT(ALERT_SUPPLY_REFUSED_BEAT, 94,
-    "Supply refused to switch on: no heartbeat (FAULT 10). Check stop button and heartbeat wire.",
-    "Netzteil bleibt aus: kein Heartbeat (FEHLER 10). Prüfe STOP-Taster und Heartbeat-Leitung.")
+    "The supply stays off: no heartbeat (FAULT 10). Check stop button and heartbeat wire.",
+    "Das Netzteil bleibt aus: kein Heartbeat (FEHLER 10). Prüfe STOP-Taster und Heartbeat-Leitung.")
 UI_TEXT(ALERT_PDMINI_PINS, 94,
     "PD mini pins rejected. Check them in SUPPLY's OPTIONS.",
     "PD-mini-Pins abgelehnt. Prüfe sie in den OPTIONEN von SUPPLY.")
 UI_TEXT(ALERT_PDMINI_SWITCH, 94,
-    "PD mini output could not be switched.",
-    "PD-mini-Ausgang ließ sich nicht schalten.")
+    "The PD mini did not switch. Pull its input if it stays on, then check its wires.",
+    "Der PD mini schaltete nicht. Bleibt er an, trenne seinen Eingang. Prüfe die Kabel.")
 UI_TEXT(ALERT_PDMINI_SET, 94,
-    "PD mini did not accept the set values.",
-    "PD mini hat die Sollwerte nicht übernommen.")
+    "The PD mini did not take the voltage or current. Check its wires, then set it again.",
+    "Der PD mini nahm Spannung oder Strom nicht an. Prüfe seine Kabel, dann stelle neu ein.")
 UI_TEXT(ALERT_PDMINI_SAG, 94,
-    "PD mini input %u.%02uV is below the required %u.%02uV + 0.5V. Output off.",
-    "PD-mini-Eingang %u.%02uV liegt unter den nötigen %u.%02uV + 0.5V. Ausgang aus.")
+    "PD mini off: input %u.%02uV, it needs %u.%02uV + 0.5V. Lower the voltage.",
+    "PD mini aus: Eingang %u.%02uV, nötig %u.%02uV + 0.5V. Senke die Spannung.")
 UI_TEXT(ALERT_PDMINI_WIRING_LIVE, 94,
-    "PD mini wiring rejected. Its output may still be on.",
-    "PD-mini-Anschlüsse abgelehnt. Sein Ausgang kann noch eingeschaltet sein.")
+    "The IOmcu did not take the PD mini's new pins, it may still be on. Pull its input.",
+    "Der IOmcu nahm die neuen Pins nicht an, der PD mini ist evtl. noch an. Trenne ihn.")
 UI_TEXT(ALERT_COPRO_DISARMED, 94,
     "IOmcu switched to SAFE. Hold ARM again.",
     "IOmcu hat auf SAFE geschaltet. Halte ARM erneut.")
 UI_TEXT(ALERT_MISMATCH, 94,
-    "Protocol versions do not match. ARMED is blocked.",
-    "Protokollversionen passen nicht zusammen. ARMED ist gesperrt.")
+    "Panel and IOmcu have firmware that does not fit, ARMED is blocked. Update on UPDATES.",
+    "Firmware von Panel und IOmcu passt nicht zusammen, ARMED gesperrt. Aktualisiere über UPDATES.")
 UI_TEXT(ALERT_NO_SUPPLY_PAGE, 94,
-    "IOmcu has no SUPPLY page. PD mini cannot be controlled.",
-    "IOmcu hat keine SUPPLY-Page. PD mini wird nicht angesteuert.")
+    "This IOmcu cannot drive the PD mini yet. Update it on UPDATES.",
+    "Dieser IOmcu kann den PD mini noch nicht steuern. Aktualisiere ihn über UPDATES.")
 UI_TEXT(ALERT_TOUCH_NO_ANSWER, 94,
-    "Touchscreen not responding. ARMED is blocked.",
-    "Touchscreen antwortet nicht. ARMED ist gesperrt.")
+    "The touchscreen does not answer, ARMED is blocked. Switch the panel off and on.",
+    "Der Touchscreen antwortet nicht, ARMED ist gesperrt. Schalte das Panel aus und ein.")
 UI_TEXT(ALERT_NO_SENSE_PAGE, 94,
-    "IOmcu has no SENSE page. Current monitors cannot be read.",
-    "IOmcu hat keine SENSE-Page. Stromsensoren werden nicht ausgelesen.")
+    "This IOmcu cannot read the current sensors yet. Update it on UPDATES.",
+    "Dieser IOmcu kann die Stromsensoren noch nicht lesen. Aktualisiere ihn über UPDATES.")
 UI_TEXT(ALERT_SENSE_PINS_UNSET, 94,
     "Sensor SDA or SCL not set. Check SENSORS.",
     "SDA oder SCL der Sensoren nicht festgelegt. Prüfe SENSORS.")
@@ -10446,44 +10446,44 @@ UI_TEXT(ALERT_SENSE_DARK, 94,
     "INA3221 0x%02X has every channel off. Check SENSORS.",
     "INA3221 0x%02X hat alle Kanäle aus. Prüfe SENSORS.")
 UI_TEXT(ALERT_SENSE_SILENT, 94,
-    "%s is not responding at 0x%02X.",
-    "%s antwortet nicht unter 0x%02X.")
+    "%s does not answer at 0x%02X. Check its wires and SENSORS.",
+    "%s antwortet nicht unter 0x%02X. Prüfe Kabel und SENSORS.")
 UI_TEXT(ALERT_SENSE_SILENT_FOUND, 94,
-    "%s is not responding at 0x%02X. A device responds at 0x%02X.",
-    "%s antwortet nicht unter 0x%02X. Ein Gerät antwortet unter 0x%02X.")
+    "%s does not answer at 0x%02X, but one does at 0x%02X. Set that address on SENSORS.",
+    "%s antwortet nicht unter 0x%02X, eines unter 0x%02X. Stelle diese Adresse auf SENSORS ein.")
 UI_TEXT(ALERT_SENSE_WRONG, 94,
-    "0x%02X reports %04Xh, not an %s. Device not used.",
-    "0x%02X meldet %04Xh, kein %s. Gerät wird nicht verwendet.")
+    "The device at 0x%02X (%04Xh) is no %s and is not used. Check the address on SENSORS.",
+    "Gerät an 0x%02X (%04Xh) ist kein %s und bleibt ungenutzt. Prüfe die Adresse auf SENSORS.")
 UI_TEXT(ALERT_SENSE_STUCK, 94,
-    "Sensor bus blocked: SDA low. Trying clock pulses to release it.",
-    "Sensorbus blockiert: SDA auf Low. Freitakten wird versucht.")
+    "The sensor bus is blocked, the panel tries to free it. If it stays, check the sensor wires.",
+    "Sensorbus blockiert, das Panel versucht ihn zu lösen. Bleibt es dabei, prüfe die Sensorkabel.")
 UI_TEXT(ALERT_SENSE_I228_CLIPPED, 94,
-    "INA228 current at its range limit. Reading shows only the limit.",
-    "INA228-Strom am Messbereichsende. Anzeige zeigt nur den Grenzwert.")
+    "More current than the INA228 can show. Raise INA228 max current on SENSORS.",
+    "Mehr Strom, als der INA228 zeigen kann. Erhöhe INA228-Höchststrom auf SENSORS.")
 UI_TEXT(ALERT_SENSE_I3221_CLIPPED, 94,
-    "INA3221 0x%02X CH%u clipped at %u.%02uA. Reading shows only the limit.",
-    "INA3221 0x%02X CH%u bei %u.%02uA übersteuert. Anzeige zeigt nur den Grenzwert.")
+    "INA3221 0x%02X CH%u shows %u.%02uA at most, the current is higher. Fit a smaller shunt.",
+    "INA3221 0x%02X CH%u zeigt höchstens %u.%02uA, der Strom ist höher. Nimm kleineren Shunt.")
 UI_TEXT(ALERT_SENSE_OVER, 94,
-    "INA3221 0x%02X CH%u%s over its %u.%02uA limit.",
-    "INA3221 0x%02X CH%u%s über der Grenze von %u.%02uA.")
+    "INA3221 0x%02X CH%u%s went over its limit of %u.%02uA. Check the load.",
+    "INA3221 0x%02X CH%u%s ging über seine Grenze von %u.%02uA. Prüfe die Last.")
 UI_TEXT(ALERT_SENSE_OVER_LOST, 94,
-    "An INA3221 channel exceeded its limit. Its channel number was lost on the link.",
-    "Ein INA3221-Kanal überschritt seine Grenze. Die Kanalnummer ging bei der Übertragung verloren.")
+    "An INA3221 channel went over its limit, which one is not known. Check the loads.",
+    "Ein INA3221-Kanal ging über seine Grenze, welcher ist unbekannt. Prüfe die Lasten.")
 UI_TEXT(ALERT_SENSE_LIMITS, 94,
     "INA3221 limits rejected. Check SENSORS.",
     "INA3221-Grenzen abgelehnt. Prüfe SENSORS.")
 UI_TEXT(ALERT_ENC_OLD, 94,
-    "IOmcu firmware older than 0.15.0. AS5600 not read.",
-    "IOmcu-Firmware älter als 0.15.0. AS5600 nicht ausgelesen.")
+    "This IOmcu cannot read the AS5600 yet. Update it on UPDATES (0.15.0 or later).",
+    "Dieser IOmcu kann den AS5600 noch nicht lesen. Aktualisiere ihn über UPDATES (ab 0.15.0).")
 UI_TEXT(ALERT_SERVO_METER_OLD, 94,
-    "IOmcu firmware older than 0.16.0. Servo current is read from the PD mini.",
-    "IOmcu-Firmware älter als 0.16.0. Servostrom wird vom PD mini ausgelesen.")
+    "The servo current comes from the PD mini. Update the IOmcu to 0.16.0 for the INA3221.",
+    "Der Servostrom kommt vom PD mini. Aktualisiere den IOmcu auf 0.16.0 für den INA3221.")
 UI_TEXT(ALERT_I3221_RESET, 94,
     "INA3221 has reset. Check its power supply.",
     "INA3221 hat sich zurückgesetzt. Prüfe seine Stromversorgung.")
 UI_TEXT(ALERT_ENC_SILENT, 94,
-    "AS5600 is not responding at 0x36.",
-    "AS5600 antwortet nicht unter 0x36.")
+    "The AS5600 does not answer at 0x36. Check its wires, or switch it off on SENSORS.",
+    "Der AS5600 antwortet nicht unter 0x36. Prüfe die Kabel oder schalte ihn auf SENSORS aus.")
 UI_TEXT(ALERT_ENC_NO_MAGNET, 94,
     "AS5600 detects no magnet. Check the magnet on the servo horn shaft.",
     "AS5600 erkennt keinen Magneten. Prüfe den Magneten an der Servoabtriebswelle.")
@@ -10494,17 +10494,17 @@ UI_TEXT(ALERT_ENC_STRONG, 94,
     "AS5600: magnetic field too strong. Move the magnet farther away.",
     "AS5600: Magnetfeld zu stark. Vergrößere den Abstand zum Magneten.")
 UI_TEXT(ALERT_STORE_OFF, 94,
-    "IOmcu storage unavailable. Settings will be lost at restart.",
-    "IOmcu-Speicher nicht verfügbar. Einstellungen gehen beim Neustart verloren.")
+    "The IOmcu cannot save its settings, a restart loses them. Restart it, then tap SAVE.",
+    "Der IOmcu kann nicht speichern, ein Neustart verwirft alles. Starte ihn neu, dann SPEICHERN.")
 /* STATUS fault bit 7 (LINK_FAULT_WATCHDOG), once per link-up: the IOmcu's
  * own watchdog restarted it (loop_watch.h).  The band's FAULT box has the
  * rest (BH_F_WATCHDOG). */
 UI_TEXT(ALERT_IOMCU_WATCHDOG, 94,
-    "IOMCU RESTARTED (WATCHDOG)",
-    "IOMCU NEU GESTARTET (WATCHDOG)")
+    "THE IOMCU HUNG AND RESTARTED ITSELF. HOLD ARM TO GO ON; REPORT IT IF IT RETURNS",
+    "DER IOMCU HING UND STARTETE NEU. HALTE ARM ZUM WEITERMACHEN; KOMMT ES WIEDER, MELDE ES")
 UI_TEXT(ALERT_NO_TONE_PAGE, 94,
-    "Phase tap not read: the IOmcu has no TONE page.",
-    "Phasenabgriff nicht ausgelesen: Der IOmcu hat keine TONE-Page.")
+    "This IOmcu cannot read the phase tap yet. Update it on UPDATES.",
+    "Dieser IOmcu kann den Phasenabgriff noch nicht lesen. Aktualisiere ihn über UPDATES.")
 UI_TEXT(ALERT_TONE_PIN, 94,
     "Phase tap on GPIO %u, %u to %uHz rejected. Check SENSORS.",
     "Phasenabgriff an GPIO %u, %u bis %uHz abgelehnt. Prüfe SENSORS.")
@@ -10512,11 +10512,11 @@ UI_TEXT(ALERT_TONE_SETUP, 94,
     "Phase tap split, gap or periods rejected. Check SENSORS.",
     "Phasenabgriff: Sprung, Pause oder Perioden abgelehnt. Prüfe SENSORS.")
 UI_TEXT(ALERT_TONE_BUSY, 94,
-    "Phase tap pin GPIO %u is in use. Capture not running.",
-    "Pin GPIO %u für den Phasenabgriff ist belegt. Erfassung läuft nicht.")
+    "The phase tap does not run: GPIO %u is in use. Choose another Tap pin on SENSORS.",
+    "Der Phasenabgriff läuft nicht: GPIO %u ist belegt. Wähle einen anderen Abgriff-Pin.")
 UI_TEXT(ALERT_TONE_OVERRUN, 94,
-    "Phase tap capture overflow. Beeps are incomplete.",
-    "Phasenabgriff: Erfassung übergelaufen. Pieptöne unvollständig.")
+    "The phase tap got too many edges, beeps are missing. Check its wire and Tap gap.",
+    "Der Phasenabgriff bekam zu viele Flanken, Pieptöne fehlen. Prüfe Kabel und Abgriff-Pause.")
 UI_TEXT(ALERT_CU_OFFER, 94,
     "IOmcu runs a different build. Update it on UPDATES.",
     "IOmcu nutzt einen anderen Build. Aktualisiere ihn auf UPDATES.")
@@ -10587,8 +10587,8 @@ UI_TEXT(ALERT_C6_NO_OTA, 94,
     "The C6 radio takes no update over SDIO. Flash it over header H4.",
     "Der C6-Funk nimmt kein Update über SDIO an. Flashe ihn über Header H4.")
 UI_TEXT(ALERT_C6_NO_LINK, 94,
-    "The C6 radio did not answer. Wi-Fi is off until the panel restarts.",
-    "Der C6-Funk hat nicht geantwortet. WLAN ist bis zum Neustart des Panels aus.")
+    "The C6 radio does not answer, so Wi-Fi is off. Restart the panel.",
+    "Der C6-Funk antwortet nicht, WLAN ist aus. Starte das Panel neu.")
 /* A C6 link that failed before Wi-Fi first came up owes one restart with
  * Bluetooth off (c6_link.h, fw_c6_on_link_fail()); the restart waits for a
  * bench SAFE with all outputs off. */
@@ -15554,11 +15554,11 @@ UI_TEXT(EWN_ASK_REFUSED, 94,
     "%s. SWITCH THEM OFF FIRST, OR USE BY HAND",
     "%s. SCHALTE SIE ERST AUS, ODER NIMM BY HAND")
 UI_TEXT(ALERT_ESC_NOT_BACK_NODE, 94,
-    "ESC wire: NODE S%u did not take its pin back. ARM stays refused; CLOSE tries again.",
-    "ESC-Leitung: MODUL S%u nahm den Pin nicht zurück. ARM bleibt gesperrt; CLOSE läuft erneut.")
+    "ESC wire: NODE S%u did not take its pin back, no ARM. Tap TRY PIN AGAIN on PROGRAM.",
+    "ESC-Leitung: MODUL S%u nahm den Pin nicht zurück, kein ARM. Tippe dort auf PIN NOCHMALS.")
 UI_TEXT(ALERT_YGE_NOT_BACK_NODE, 94,
-    "YGE ESC: NODE S%u did not take its pin back. ARM stays refused; CLOSE tries again.",
-    "YGE-ESC: MODUL S%u nahm den Pin nicht zurück. ARM bleibt gesperrt; CLOSE läuft erneut.")
+    "YGE ESC: NODE S%u did not take its pin back, no ARM. Tap TRY PIN AGAIN there.",
+    "YGE-ESC: MODUL S%u nahm den Pin nicht zurück, kein ARM. Tippe dort auf PIN NOCHMALS.")
 
 /* The S.BUS servo the tester drives, by its S.BUS channel. */
 UI_OPTIONS(sbus_id)
