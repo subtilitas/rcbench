@@ -2844,7 +2844,6 @@ target_include_directories(test_servo_run_node_test PRIVATE
 # panel_yge.c).  FreeRTOS and ESP-IDF are node_stub/ and panel_stub/; the
 # linker's --wrap takes the call each suite counts.
 set(PANEL_MAIN "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/panel/main")
-set(PANEL_PARTS "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/panel/components")
 foreach(suite panel_arm_order panel_prog_order panel_snode)
     rcbench_suite(${suite})
     target_include_directories(test_${suite} PRIVATE
@@ -2852,10 +2851,10 @@ foreach(suite panel_arm_order panel_prog_order panel_snode)
         "${CMAKE_CURRENT_SOURCE_DIR}/node_stub"
         "${CMAKE_CURRENT_SOURCE_DIR}/../../shared/ui"
         "${PANEL_MAIN}"
-        "${PANEL_PARTS}/board/include"
-        "${PANEL_PARTS}/fw_ota/include"
-        "${PANEL_PARTS}/storage/include"
-        "${PANEL_PARTS}/wifi_access/include")
+        "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/panel/components/board/include"
+        "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/panel/components/fw_ota/include"
+        "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/panel/components/storage/include"
+        "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/panel/components/wifi_access/include")
 endforeach()
 target_sources(test_panel_arm_order PRIVATE
     "${PANEL_MAIN}/panel_arm.c" panel_stub/panel_arm_stub.c)

@@ -178,7 +178,7 @@ def test_the_quiet_bench_asks_everything_that_drives():
 
 def test_every_session_start_asks():
     """Each programmer's start, on a port of the bench and on a node's."""
-    for file, starts in (("panel_services.c", 2), ("panel_hitec.c", 2),
+    for file, starts in (("panel_kst.c", 2), ("panel_hitec.c", 2),
                          ("panel_esc.c", 2), ("panel_yge.c", 2)):
         calls = _code(MAIN / file).count("prog_start_refused_upd()")
         assert calls == starts, file
@@ -259,13 +259,13 @@ def test_a_programmers_start_goes_back_to_its_tap():
         "PROG_FAMILIES(PROG_UI)", "flush_screen_commands(stops_now);")]
     assert order == sorted(order)
     # KST's page is written last in a pass: asked again before each exchange.
-    kst = _function("kst_link_service", "panel_services.c")
+    kst = _function("kst_link_service", "panel_kst.c")
     assert kst.index("for (") < kst.index("kst_cuts_follow();") \
         < kst.index("kst_link_next(")
     assert "kst_cuts_follow();" in _function("kst_commands",
-                                             "panel_services.c")
+                                             "panel_kst.c")
     for m, ui, name, src, take in (
-            ("kst", "kst_ui_service", "kst_commands", "panel_services.c", ""),
+            ("kst", "kst_ui_service", "kst_commands", "panel_kst.c", ""),
             ("hitec", "hitec_ui_service", "hitec_commands", "panel_hitec.c",
              "hitec_command"),
             ("esc", "esc_ui_service", "esc_commands", "panel_esc.c",

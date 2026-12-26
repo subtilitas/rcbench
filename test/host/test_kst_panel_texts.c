@@ -302,7 +302,8 @@ static const ui_text_id_t k_routed[] = {
     TX_SV_HV_3,         TX_SV_HV_4,           TX_SV_HV_5,
     TX_PNP_ASK_SET,     TX_PNP_ASK_STAY,      TX_PNP_ASK_TITLE,
     TX_PNP_ASK_UNSET,    TX_PNP_HOLD_CONNECT, TX_PNP_RAIL_V,
-    TX_PROG_ST_ERROR,    TX_PROG_ST_OFF,      TX_SOR_LIST,
+    TX_PROG_ST_ERROR,    TX_PROG_ST_OFF,      TX_PROG_ST_MOVED,
+    TX_SOR_LIST,
 };
 
 /* Whether the overlay copies text @p id into one of its buffers. */
