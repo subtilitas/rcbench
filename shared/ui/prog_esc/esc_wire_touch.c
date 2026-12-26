@@ -98,7 +98,7 @@ static void action(int i)
     switch (ewp_stage()) {
     case ESC_WIRE_HAND:
         if (i == 1) {
-            (void)esc_prog_powered(m);
+            (void)esc_prog_hand_done(m);
         }
         break;
     case ESC_WIRE_SESSION:

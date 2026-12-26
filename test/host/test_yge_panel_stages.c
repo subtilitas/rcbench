@@ -15,7 +15,7 @@
 /* The bench run until no flow is out. */
 static void settle(void)
 {
-    for (int i = 0; i < 8000 && yge_prog_busy(yge_panel_model()); ++i) {
+    for (int i = 0; i < 8000 && prog_slot_busy(&yge_panel_model()->s); ++i) {
         bench_run(5u);
     }
     bench_run(300u);
@@ -264,7 +264,7 @@ TEST_CASE(abort_ends_the_press_another_finger_holds)
     finger(yge_panel_action_rect(1), 2u, TOUCH_EVENT_UP);
     yge_prog_cmd_t c;
     CHECK(yge_panel_next_cmd(&c));
-    CHECK_EQ(c.kind, YGE_PROG_CMD_ABORT);
+    CHECK_EQ(c.h.kind, PROG_CMD_ABORT);
     CHECK(!yge_panel_next_cmd(&c));
 }
 
@@ -303,7 +303,7 @@ TEST_CASE(abort_shows_and_acts_over_a_keypad_a_list_and_a_question)
         CHECK_EQ(ygp_s.page, YGP_PAGE_NONE);
         yge_prog_cmd_t went;
         CHECK(yge_panel_next_cmd(&went));
-        CHECK_EQ(went.kind, YGE_PROG_CMD_ABORT);
+        CHECK_EQ(went.h.kind, PROG_CMD_ABORT);
     }
 }
 
@@ -328,14 +328,14 @@ TEST_CASE(a_tap_after_abort_in_the_same_frame_does_not_take_its_place)
         finger(yge_panel_action_rect(1), 2u, TOUCH_EVENT_DOWN);
         finger(yge_panel_action_rect(1), 2u, TOUCH_EVENT_UP);
     }
-    CHECK_EQ(yge_prog_message(yge_panel_model(), NULL), YGE_PROG_MSG_ABORTED);
+    CHECK_EQ(prog_slot_message(&yge_panel_model()->s, NULL), PROG_MSG_ABORTED);
     CHECK(yge_panel_next_cmd(&went));
-    CHECK_EQ(went.kind, YGE_PROG_CMD_ABORT);
+    CHECK_EQ(went.h.kind, PROG_CMD_ABORT);
     CHECK(!yge_panel_next_cmd(&went));
     finger(yge_panel_action_rect(1), 2u, TOUCH_EVENT_DOWN);
     finger(yge_panel_action_rect(1), 2u, TOUCH_EVENT_UP);
     CHECK(yge_panel_next_cmd(&went));
-    CHECK_EQ(went.kind, YGE_PROG_CMD_HAND_DONE);
+    CHECK_EQ(went.h.kind, PROG_CMD_HAND_DONE);
 }
 
 /* ENTER AGAIN on its way to the link, ABORT, and the page with the pin held is
@@ -356,21 +356,21 @@ TEST_CASE(a_close_after_abort_in_the_same_frame_does_not_take_its_place)
     settle();
     CHECK_EQ(yge_panel_stage(), YGE_PANEL_PIN_HELD);
     ygp_connect_values(&again);
-    CHECK_EQ(yge_prog_enter_again(yge_panel_model(), &again), YGE_PROG_MSG_NONE);
+    CHECK_EQ(yge_prog_enter_again(yge_panel_model(), &again), PROG_MSG_NONE);
     CHECK(yge_panel_next_cmd(&went));
-    CHECK_EQ(went.kind, YGE_PROG_CMD_ENTER);
+    CHECK_EQ(went.h.kind, PROG_CMD_ENTER);
     CHECK_EQ(yge_panel_stage(), YGE_PANEL_ENTERING);
     finger(yge_panel_action_rect(0), 3u, TOUCH_EVENT_DOWN);
     CHECK_EQ(yge_panel_stage(), YGE_PANEL_PIN_HELD);
     finger(yge_panel_action_rect(2), 2u, TOUCH_EVENT_DOWN);
     finger(yge_panel_action_rect(2), 2u, TOUCH_EVENT_UP);
     CHECK(yge_panel_next_cmd(&went));
-    CHECK_EQ(went.kind, YGE_PROG_CMD_ABORT);
+    CHECK_EQ(went.h.kind, PROG_CMD_ABORT);
     CHECK(!yge_panel_next_cmd(&went));
     finger(yge_panel_action_rect(2), 2u, TOUCH_EVENT_DOWN);
     finger(yge_panel_action_rect(2), 2u, TOUCH_EVENT_UP);
     CHECK(yge_panel_next_cmd(&went));
-    CHECK_EQ(went.kind, YGE_PROG_CMD_CLOSE);
+    CHECK_EQ(went.h.kind, PROG_CMD_CLOSE);
 }
 
 int main(void)

@@ -175,48 +175,48 @@ static const char *load_why(uint16_t l)
  * @param m The message.
  * @return The text; TX_COUNT for one that carries a detail.
  */
-static ui_text_id_t plain(yge_prog_msg_t m)
+static ui_text_id_t plain(prog_msg_t m)
 {
     static const ui_text_id_t k_plain[] = {
-        [YGE_PROG_MSG_ARMED] = TX_EW_MSG_ARMED,
-        [YGE_PROG_MSG_STOPPED] = TX_EW_MSG_STOPPED,
-        [YGE_PROG_MSG_NO_LINK] = TX_EW_MSG_NO_LINK,
-        [YGE_PROG_MSG_NO_PAGE] = TX_YG_MSG_NO_PAGE,
-        [YGE_PROG_MSG_BUSY] = TX_EW_MSG_BUSY,
-        [YGE_PROG_MSG_ERROR] = TX_PROG_ST_ERROR,
-        [YGE_PROG_MSG_OFF_ASKED] = TX_PROG_ST_OFF,
-        [YGE_PROG_MSG_MOVED] = TX_PROG_ST_MOVED,
-        [YGE_PROG_MSG_HELD] = TX_EW_MSG_HELD,
-        [YGE_PROG_MSG_RANGE] = TX_EW_MSG_RANGE,
-        [YGE_PROG_MSG_NOT_READY] = TX_YG_MSG_NOT_READY,
-        [YGE_PROG_MSG_NOT_READ] = TX_YG_MSG_NOT_READ,
-        [YGE_PROG_MSG_STALE] = TX_EW_MSG_STALE,
-        [YGE_PROG_MSG_NO_CHANGE] = TX_YG_MSG_NO_CHANGE,
-        [YGE_PROG_MSG_NO_LINE] = TX_EW_MSG_NO_LINE,
-        [YGE_PROG_MSG_SUPPLY] = TX_EW_MSG_SUPPLY,
-        [YGE_PROG_MSG_TIMEOUT] = TX_EW_MSG_TIMEOUT,
-        [YGE_PROG_MSG_CUT] = TX_EW_MSG_CUT,
-        [YGE_PROG_MSG_NOT_BACK] = TX_EW_MSG_NOT_BACK,
-        [YGE_PROG_MSG_NO_ANSWER] = TX_EW_MSG_NO_ANSWER,
-        [YGE_PROG_MSG_RESTARTED] = TX_EW_MSG_RESTARTED,
-        [YGE_PROG_MSG_NACK] = TX_EW_MSG_NACK,
-        [YGE_PROG_MSG_DROPPED] = TX_EW_MSG_DROPPED,
-        [YGE_PROG_MSG_ABORTED] = TX_EW_MSG_ABORTED,
-        [YGE_PROG_MSG_HAND_WAIT] = TX_YG_MSG_HAND_WAIT,
-        [YGE_PROG_MSG_READ_DONE] = TX_EW_MSG_READ_DONE,
-        [YGE_PROG_MSG_WRITE_DONE] = TX_EW_MSG_WRITE_DONE,
-        [YGE_PROG_MSG_LEFT] = TX_YG_MSG_LEFT,
-        [YGE_PROG_MSG_CLEARED] = TX_EW_MSG_CLEARED,
+        [PROG_MSG_ARMED] = TX_EW_MSG_ARMED,
+        [PROG_MSG_STOPPED] = TX_EW_MSG_STOPPED,
+        [PROG_MSG_NO_LINK] = TX_EW_MSG_NO_LINK,
+        [PROG_MSG_NO_PAGE] = TX_YG_MSG_NO_PAGE,
+        [PROG_MSG_BUSY] = TX_EW_MSG_BUSY,
+        [PROG_MSG_ERROR] = TX_PROG_ST_ERROR,
+        [PROG_MSG_OFF_ASKED] = TX_PROG_ST_OFF,
+        [PROG_MSG_MOVED] = TX_PROG_ST_MOVED,
+        [PROG_MSG_HELD] = TX_EW_MSG_HELD,
+        [PROG_MSG_RANGE] = TX_EW_MSG_RANGE,
+        [PROG_MSG_NOT_READY] = TX_YG_MSG_NOT_READY,
+        [PROG_MSG_NOT_READ] = TX_YG_MSG_NOT_READ,
+        [PROG_MSG_STALE] = TX_EW_MSG_STALE,
+        [PROG_MSG_NO_CHANGE] = TX_YG_MSG_NO_CHANGE,
+        [PROG_MSG_NO_LINE] = TX_EW_MSG_NO_LINE,
+        [PROG_MSG_SUPPLY] = TX_EW_MSG_SUPPLY,
+        [PROG_MSG_TIMEOUT] = TX_EW_MSG_TIMEOUT,
+        [PROG_MSG_CUT] = TX_EW_MSG_CUT,
+        [PROG_MSG_NOT_BACK] = TX_EW_MSG_NOT_BACK,
+        [PROG_MSG_NO_ANSWER] = TX_EW_MSG_NO_ANSWER,
+        [PROG_MSG_RESTARTED] = TX_EW_MSG_RESTARTED,
+        [PROG_MSG_NACK] = TX_EW_MSG_NACK,
+        [PROG_MSG_DROPPED] = TX_EW_MSG_DROPPED,
+        [PROG_MSG_ABORTED] = TX_EW_MSG_ABORTED,
+        [PROG_MSG_HAND_WAIT] = TX_YG_MSG_HAND_WAIT,
+        [PROG_MSG_READ_DONE] = TX_EW_MSG_READ_DONE,
+        [PROG_MSG_WRITE_DONE] = TX_EW_MSG_WRITE_DONE,
+        [PROG_MSG_LEFT] = TX_YG_MSG_LEFT,
+        [PROG_MSG_CLEARED] = TX_EW_MSG_CLEARED,
     };
 
-    if ((size_t)m >= sizeof(k_plain) / sizeof(k_plain[0]) || m == YGE_PROG_MSG_NONE
+    if ((size_t)m >= sizeof(k_plain) / sizeof(k_plain[0]) || m == PROG_MSG_NONE
         || k_plain[m] == (ui_text_id_t)0) {
         return TX_COUNT;
     }
     return k_plain[m];
 }
 
-const char *ygp_msg_text(yge_prog_msg_t m)
+const char *ygp_msg_text(prog_msg_t m)
 {
     const ui_text_id_t t = plain(m);
 
@@ -227,45 +227,45 @@ const char *ygp_message_text(void)
 {
     const yge_prog_t *p = &ygp_s.prog;
     uint16_t d = 0u;
-    const yge_prog_msg_t m = yge_prog_message(p, &d);
+    const prog_msg_t m = prog_slot_message(&p->s, &d);
     const ui_text_id_t t = plain(m);
 
     /* The IOmcu's silence and the card's share a message: a backup still
      * out names the card. */
-    if (m == YGE_PROG_MSG_NO_ANSWER && ygp_s.backup_id != 0u) {
+    if (m == PROG_MSG_NO_ANSWER && ygp_s.backup_id != 0u) {
         return TR(YG_CARD_SILENT);
     }
     if (t != TX_COUNT) {
         return ui_tr(t);
     }
     switch (m) {
-    case YGE_PROG_MSG_READ_ONLY:
+    case PROG_MSG_READ_ONLY:
         snprintf(s_msg, sizeof(s_msg), TR(YG_MSG_READ_ONLY), ygp_ro_text((uint8_t)d));
         break;
-    case YGE_PROG_MSG_GUARD: {
+    case PROG_MSG_GUARD: {
         const ygp_row_t r = { (uint8_t)yge_prog_bad(p), 0u };
 
         snprintf(s_msg, sizeof(s_msg), TR(YG_MSG_GUARD), ygp_row_name(&r),
                  (unsigned)yge_prog_bad(p), (unsigned)d);
         break;
     }
-    case YGE_PROG_MSG_REFUSED:
+    case PROG_MSG_REFUSED:
         snprintf(s_msg, sizeof(s_msg), "%s", ui_tr(refusal(d)));
         break;
-    case YGE_PROG_MSG_SESSION:
+    case PROG_MSG_SESSION:
         snprintf(s_msg, sizeof(s_msg), "%s", ui_tr(session_result(d)));
         break;
-    case YGE_PROG_MSG_BACKUP_RAM:
+    case PROG_MSG_BACKUP_RAM:
         snprintf(s_msg, sizeof(s_msg), TR(YG_MSG_BACKUP_RAM), backup_why(d));
         break;
-    case YGE_PROG_MSG_FILE_REFUSED:
+    case PROG_MSG_FILE_REFUSED:
         snprintf(s_msg, sizeof(s_msg), TR(YG_MSG_FILE_REFUSED), (unsigned)d,
                  (unsigned)p->file_line);
         break;
-    case YGE_PROG_MSG_LOAD_REFUSED:
+    case PROG_MSG_LOAD_REFUSED:
         snprintf(s_msg, sizeof(s_msg), TR(YG_MSG_LOAD_REFUSED), load_why(d));
         break;
-    case YGE_PROG_MSG_LOADED:
+    case PROG_MSG_LOADED:
         snprintf(s_msg, sizeof(s_msg), TR(YG_MSG_LOADED), (unsigned)d);
         break;
     default:
@@ -276,14 +276,14 @@ const char *ygp_message_text(void)
 
 bool ygp_message_warns(void)
 {
-    switch (yge_prog_message(&ygp_s.prog, NULL)) {
-    case YGE_PROG_MSG_NONE:
-    case YGE_PROG_MSG_HAND_WAIT:
-    case YGE_PROG_MSG_READ_DONE:
-    case YGE_PROG_MSG_WRITE_DONE:
-    case YGE_PROG_MSG_LEFT:
-    case YGE_PROG_MSG_CLEARED:
-    case YGE_PROG_MSG_LOADED:
+    switch (prog_slot_message(&ygp_s.prog.s, NULL)) {
+    case PROG_MSG_NONE:
+    case PROG_MSG_HAND_WAIT:
+    case PROG_MSG_READ_DONE:
+    case PROG_MSG_WRITE_DONE:
+    case PROG_MSG_LEFT:
+    case PROG_MSG_CLEARED:
+    case PROG_MSG_LOADED:
         return false;
     default:
         return true;

@@ -302,7 +302,7 @@ TEST_CASE(every_tab_editor_and_page_of_a_session_is_drawn)
         ygp_s.prog.f.rd.flags |= LINK_YP_F_WRITING;
         draw();
     }
-    for (int i = 0; i < 8000 && yge_prog_busy(yge_panel_model()); ++i) {
+    for (int i = 0; i < 8000 && prog_slot_busy(&yge_panel_model()->s); ++i) {
         bench_run(5u);
     }
 }
@@ -353,14 +353,17 @@ static void all_messages(void)
 {
     yge_prog_t *p = yge_panel_model();
 
-    for (int m = 0; m <= (int)YGE_PROG_MSG_LOADED; ++m) {
+    for (int m = 0; m < (int)PROG_MSG_END; ++m) {
+        if (m >= (int)PROG_MSG_COUNT_BOTH && m < (int)PROG_MSG_END_ESC) {
+            continue;       /* the ESC wire's alone */
+        }
         for (uint16_t d = 0u; d < 40u; ++d) {
-            (void)yge_prog_say(p, (yge_prog_msg_t)m, d);
+            (void)prog_slot_say(&p->s, (prog_msg_t)m, d);
             ygp_s.says_hidden = false;
             const char *s = ygp_message_text();
 
             CHECK(s != NULL);
-            if (m != (int)YGE_PROG_MSG_NONE) {
+            if (m != (int)PROG_MSG_NONE) {
                 CHECK(s[0] != '\0');
             }
             (void)ygp_message_warns();
@@ -381,21 +384,21 @@ TEST_CASE(every_message_refusal_and_result_has_its_words_in_both_languages)
     ui_text_set_language(UI_LANG_EN);
     yge_prog_t *p = yge_panel_model();
 
-    (void)yge_prog_say(p, YGE_PROG_MSG_REFUSED, LINK_YGE_REF_HELD);
+    (void)prog_slot_say(&p->s, PROG_MSG_REFUSED, LINK_YGE_REF_HELD);
     ygp_s.says_hidden = false;
     CHECK_STR_EQ(ygp_message_text(), TR(YG_REF_HELD));
-    (void)yge_prog_say(p, YGE_PROG_MSG_SESSION, OY_SILENT);
+    (void)prog_slot_say(&p->s, PROG_MSG_SESSION, OY_SILENT);
     CHECK_STR_EQ(ygp_message_text(), TR(YG_SES_SILENT));
-    (void)yge_prog_say(p, YGE_PROG_MSG_BACKUP_RAM, YGE_PROG_CARD_NO_CARD);
+    (void)prog_slot_say(&p->s, PROG_MSG_BACKUP_RAM, YGE_PROG_CARD_NO_CARD);
     CHECK(strstr(ygp_message_text(), "until it is off") != NULL);
-    (void)yge_prog_say(p, YGE_PROG_MSG_LOAD_REFUSED, OY_LOAD_TYPE);
+    (void)prog_slot_say(&p->s, PROG_MSG_LOAD_REFUSED, OY_LOAD_TYPE);
     CHECK_STR_EQ(ygp_message_text(),
                  "File not loaded: it is for another ESC type. Choose another file.");
     CHECK_STR_EQ(ygp_ro_text(OY_REF_RO_FIRMWARE), TR(YG_RO_FIRMWARE));
     CHECK_STR_EQ(ygp_card_text(YGE_CARD_DONE_FULL), TR(YG_CARD_FULL));
     /* A message drawn in the session's footer band. */
     connected();
-    (void)yge_prog_say(p, YGE_PROG_MSG_REFUSED, LINK_YGE_REF_ARMED);
+    (void)prog_slot_say(&p->s, PROG_MSG_REFUSED, LINK_YGE_REF_ARMED);
     ygp_s.says_hidden = false;
     ++ygp_s.rev;
     draw();
@@ -407,7 +410,7 @@ TEST_CASE(every_message_refusal_and_result_has_its_words_in_both_languages)
 TEST_CASE(unsafe_names_the_way_out_of_its_cause)
 {
     session_up();
-    (void)yge_prog_say(yge_panel_model(), YGE_PROG_MSG_REFUSED,
+    (void)prog_slot_say(&yge_panel_model()->s, PROG_MSG_REFUSED,
                        LINK_YGE_REF_UNSAFE);
     ygp_s.says_hidden = false;
     ui_bench_status_t b = *ui_router_status();
@@ -441,14 +444,14 @@ TEST_CASE(unsafe_on_a_node_port_leaves_a_running_session_first)
     connected();
     CHECK(yge_panel_holds_port());
     esc_wire_node_pick(true, 3u);
-    (void)yge_prog_say(yge_panel_model(), YGE_PROG_MSG_REFUSED,
+    (void)prog_slot_say(&yge_panel_model()->s, PROG_MSG_REFUSED,
                        LINK_YGE_REF_UNSAFE);
     ygp_s.says_hidden = false;
     CHECK_STR_EQ(ygp_message_text(), TR(EW_REF_UNSAFE_NODE));
     session_up();
     CHECK(!yge_panel_holds_port());
     esc_wire_node_pick(true, 3u);
-    (void)yge_prog_say(yge_panel_model(), YGE_PROG_MSG_REFUSED,
+    (void)prog_slot_say(&yge_panel_model()->s, PROG_MSG_REFUSED,
                        LINK_YGE_REF_UNSAFE);
     ygp_s.says_hidden = false;
     CHECK_STR_EQ(ygp_message_text(), TR(KP_R_UNSAFE_NODE));

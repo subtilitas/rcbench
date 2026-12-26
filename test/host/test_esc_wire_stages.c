@@ -355,8 +355,8 @@ TEST_CASE(the_model_sends_only_the_power_it_is_handed)
     /* A voltage out of range goes nowhere, whatever the last connect held. */
     ewp_connect_values(&c);
     c.power.mv = 0u;
-    CHECK_EQ(esc_prog_enter_again(esc_wire_panel_model(), &c), ESC_PROG_MSG_RANGE);
-    CHECK_EQ(esc_prog_enter_again(esc_wire_panel_model(), NULL), ESC_PROG_MSG_BUSY);
+    CHECK_EQ(esc_prog_enter_again(esc_wire_panel_model(), &c), PROG_MSG_RANGE);
+    CHECK_EQ(esc_prog_enter_again(esc_wire_panel_model(), NULL), PROG_MSG_BUSY);
     bench_run(200u);
     CHECK_EQ(esc_wire_panel_stage(), ESC_WIRE_PIN_HELD);
     CHECK(!g.v.asked_on);
@@ -365,7 +365,7 @@ TEST_CASE(the_model_sends_only_the_power_it_is_handed)
     g_hand = true;
     g_f.rd.state = LINK_ESC_READY;
     esc_wire_panel_feed(&g_f);
-    CHECK_EQ(esc_prog_enter_again(esc_wire_panel_model(), &c), ESC_PROG_MSG_NOT_IN_MODE);
+    CHECK_EQ(esc_prog_enter_again(esc_wire_panel_model(), &c), PROG_MSG_NOT_READY);
     g_hand = false;
 }
 
@@ -410,9 +410,9 @@ TEST_CASE(enter_again_by_hand_returns_to_hand_with_the_supply_off)
     /* The abort's word, not the wait's. */
     CHECK_STR_EQ(esc_wire_panel_message(), TR(EW_MSG_ABORTED));
     /* No outcome came for that ABORT: the next command ends its claim on one. */
-    CHECK_EQ(esc_wire_panel_model()->aborted, 1u);
+    CHECK_EQ(esc_wire_panel_model()->s.aborted, 1u);
     ew_hold(2.2f);
-    CHECK_EQ(esc_wire_panel_model()->aborted, 0u);
+    CHECK_EQ(esc_wire_panel_model()->s.aborted, 0u);
     bench_run(100u);
     CHECK_EQ(esc_wire_panel_stage(), ESC_WIRE_HAND);
     CHECK(!g.v.asked_on);
@@ -447,12 +447,12 @@ TEST_CASE(the_link_state_replaces_a_good_word_and_a_written_word_stays)
     g_hand = true;
     memset(&g_f, 0, sizeof(g_f));
     g_f.rd.phase = PAGE_REQ_NO_PAGE;
-    static const esc_prog_msg_t k_gives[] = { ESC_PROG_MSG_NONE, ESC_PROG_MSG_READ_DONE,
-                                              ESC_PROG_MSG_CLEARED, ESC_PROG_MSG_LOADED,
-                                              ESC_PROG_MSG_LEFT, ESC_PROG_MSG_HAND_WAIT };
+    static const prog_msg_t k_gives[] = { PROG_MSG_NONE, PROG_MSG_READ_DONE,
+                                              PROG_MSG_CLEARED, PROG_MSG_LOADED,
+                                              PROG_MSG_LEFT, PROG_MSG_HAND_WAIT };
 
     for (size_t i = 0u; i < sizeof(k_gives) / sizeof(k_gives[0]); ++i) {
-        m->msg = k_gives[i];
+        m->s.msg = k_gives[i];
         esc_wire_panel_feed(&g_f);
         CHECK_STR_EQ(esc_wire_panel_message(), TR(EW_MSG_NO_PAGE));
     }
@@ -460,17 +460,17 @@ TEST_CASE(the_link_state_replaces_a_good_word_and_a_written_word_stays)
     g_f.rd.phase = PAGE_REQ_READY;
     esc_wire_panel_feed(&g_f);
     CHECK_STR_EQ(esc_wire_panel_message(), "");
-    static const esc_prog_msg_t k_stays[] = { ESC_PROG_MSG_WRITE_DONE,
-                                              ESC_PROG_MSG_RESTORE_DONE,
-                                              ESC_PROG_MSG_NO_ANSWER };
+    static const prog_msg_t k_stays[] = { PROG_MSG_WRITE_DONE,
+                                              PROG_MSG_RESTORE_DONE,
+                                              PROG_MSG_NO_ANSWER };
 
     g_f.rd.phase = PAGE_REQ_DOWN;
     for (size_t i = 0u; i < sizeof(k_stays) / sizeof(k_stays[0]); ++i) {
-        m->msg = k_stays[i];
+        m->s.msg = k_stays[i];
         esc_wire_panel_feed(&g_f);
-        CHECK_EQ(esc_prog_message(m, NULL), k_stays[i]);
+        CHECK_EQ(prog_slot_message(&m->s, NULL), k_stays[i]);
     }
-    m->msg = ESC_PROG_MSG_NONE;
+    m->s.msg = PROG_MSG_NONE;
     esc_wire_panel_feed(&g_f);
     CHECK_STR_EQ(esc_wire_panel_message(), TR(EW_MSG_NO_LINK));
 }
@@ -555,7 +555,7 @@ TEST_CASE(abort_ends_the_press_another_finger_holds)
     finger(esc_wire_panel_action_rect(1), 2u, TOUCH_EVENT_UP);
     esc_prog_cmd_t c;
     CHECK(esc_wire_panel_next_cmd(&c));
-    CHECK_EQ(c.kind, ESC_PROG_CMD_ABORT);
+    CHECK_EQ(c.h.kind, PROG_CMD_ABORT);
     CHECK(!esc_wire_panel_next_cmd(&c));
 }
 
@@ -594,7 +594,7 @@ TEST_CASE(abort_shows_and_acts_over_a_keypad_a_list_and_a_question)
         CHECK_EQ(ewp_s.page, EWP_PAGE_NONE);
         esc_prog_cmd_t went;
         CHECK(esc_wire_panel_next_cmd(&went));
-        CHECK_EQ(went.kind, ESC_PROG_CMD_ABORT);
+        CHECK_EQ(went.h.kind, PROG_CMD_ABORT);
     }
 }
 
@@ -618,14 +618,14 @@ TEST_CASE(a_tap_after_abort_in_the_same_frame_does_not_take_its_place)
         finger(esc_wire_panel_action_rect(1), 2u, TOUCH_EVENT_DOWN);
         finger(esc_wire_panel_action_rect(1), 2u, TOUCH_EVENT_UP);
     }
-    CHECK_EQ(esc_prog_message(esc_wire_panel_model(), NULL), ESC_PROG_MSG_ABORTED);
+    CHECK_EQ(prog_slot_message(&esc_wire_panel_model()->s, NULL), PROG_MSG_ABORTED);
     CHECK(esc_wire_panel_next_cmd(&went));
-    CHECK_EQ(went.kind, ESC_PROG_CMD_ABORT);
+    CHECK_EQ(went.h.kind, PROG_CMD_ABORT);
     CHECK(!esc_wire_panel_next_cmd(&went));
     finger(esc_wire_panel_action_rect(1), 2u, TOUCH_EVENT_DOWN);
     finger(esc_wire_panel_action_rect(1), 2u, TOUCH_EVENT_UP);
     CHECK(esc_wire_panel_next_cmd(&went));
-    CHECK_EQ(went.kind, ESC_PROG_CMD_POWERED);
+    CHECK_EQ(went.h.kind, PROG_CMD_HAND_DONE);
 }
 
 /* ENTER AGAIN on its way to the link, ABORT, and the page with the pin held is
@@ -639,21 +639,21 @@ TEST_CASE(a_close_after_abort_in_the_same_frame_does_not_take_its_place)
     session_up(up_am_rig);
     up_to_pin_held();
     ewp_connect_values(&again);
-    CHECK_EQ(esc_prog_enter_again(esc_wire_panel_model(), &again), ESC_PROG_MSG_NONE);
+    CHECK_EQ(esc_prog_enter_again(esc_wire_panel_model(), &again), PROG_MSG_NONE);
     CHECK(esc_wire_panel_next_cmd(&went));
-    CHECK_EQ(went.kind, ESC_PROG_CMD_ENTER);
+    CHECK_EQ(went.h.kind, PROG_CMD_ENTER);
     CHECK_EQ(esc_wire_panel_stage(), ESC_WIRE_ENTERING);
     finger(esc_wire_panel_action_rect(0), 3u, TOUCH_EVENT_DOWN);
     CHECK_EQ(esc_wire_panel_stage(), ESC_WIRE_PIN_HELD);
     finger(esc_wire_panel_action_rect(2), 2u, TOUCH_EVENT_DOWN);
     finger(esc_wire_panel_action_rect(2), 2u, TOUCH_EVENT_UP);
     CHECK(esc_wire_panel_next_cmd(&went));
-    CHECK_EQ(went.kind, ESC_PROG_CMD_ABORT);
+    CHECK_EQ(went.h.kind, PROG_CMD_ABORT);
     CHECK(!esc_wire_panel_next_cmd(&went));
     finger(esc_wire_panel_action_rect(2), 2u, TOUCH_EVENT_DOWN);
     finger(esc_wire_panel_action_rect(2), 2u, TOUCH_EVENT_UP);
     CHECK(esc_wire_panel_next_cmd(&went));
-    CHECK_EQ(went.kind, ESC_PROG_CMD_CLOSE);
+    CHECK_EQ(went.h.kind, PROG_CMD_CLOSE);
 }
 
 int main(void)

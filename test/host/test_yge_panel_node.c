@@ -49,9 +49,9 @@ TEST_CASE(the_port_row_lists_node_ports_after_the_local_ports)
     yge_prog_init(&m);
     m.f.rd.phase = PAGE_REQ_READY;
     c.port = (uint8_t)(YGE_PROG_PORT_NODE + 10u);
-    CHECK_EQ(yge_prog_connect(&m, &c), YGE_PROG_MSG_RANGE);
+    CHECK_EQ(yge_prog_connect(&m, &c), PROG_MSG_RANGE);
     c.port = (uint8_t)(YGE_PROG_PORT_NODE + 5u);
-    CHECK_EQ(yge_prog_connect(&m, &c), YGE_PROG_MSG_NONE);
+    CHECK_EQ(yge_prog_connect(&m, &c), PROG_MSG_NONE);
     /* The line of the session names the node's port, not its GPIO, whatever
      * the bench has on that number. */
     ui_board_set((uint16_t)OUTBIND_BOARD_RBMOD);

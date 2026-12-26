@@ -40,39 +40,39 @@ static void carry_out(const esc_prog_cmd_t *c)
 {
     page_req_start_t a = PAGE_REQ_START_ARG;
 
-    if (!esc_prog_gate_claim(&g_gate, c->id)) {
+    if (!prog_gate_claim(&g_gate, c->h.id)) {
         return;
     }
-    if (esc_prog_cmd_late(c, 0u, sup.offs)) {
+    if (prog_cmd_late(&c->h, 0u, sup.offs)) {
         g_answer = (uint8_t)PAGE_REQ_START_ERROR;
-        g_answer_id = c->id;
+        g_answer_id = c->h.id;
         return;
     }
-    switch (c->kind) {
-    case ESC_PROG_CMD_OPEN:
-        a = esc_link_open(&g_l, c->target, c->id);
+    switch (c->h.kind) {
+    case PROG_CMD_OPEN:
+        a = esc_link_open(&g_l, c->target, c->h.id);
         break;
-    case ESC_PROG_CMD_ENTER:
-        a = esc_link_enter(&g_l, &c->power, c->id);
+    case PROG_CMD_ENTER:
+        a = esc_link_enter(&g_l, &c->power, c->h.id);
         break;
-    case ESC_PROG_CMD_READ:
-        a = page_req_plain(&g_l.req, LINK_ESC_OP_READ, c->id);
+    case PROG_CMD_READ:
+        a = page_req_plain(&g_l.req, LINK_ESC_OP_READ, c->h.id);
         break;
-    case ESC_PROG_CMD_LEAVE:
-        a = page_req_plain(&g_l.req, LINK_ESC_OP_LEAVE, c->id);
+    case PROG_CMD_LEAVE:
+        a = page_req_plain(&g_l.req, LINK_ESC_OP_LEAVE, c->h.id);
         break;
-    case ESC_PROG_CMD_CLEAR:
-        a = page_req_plain(&g_l.req, LINK_ESC_OP_CLEAR, c->id);
+    case PROG_CMD_CLEAR:
+        a = page_req_plain(&g_l.req, LINK_ESC_OP_CLEAR, c->h.id);
         break;
-    case ESC_PROG_CMD_CLOSE:
-        a = page_req_plain(&g_l.req, LINK_ESC_OP_CLOSE, c->id);
+    case PROG_CMD_CLOSE:
+        a = page_req_plain(&g_l.req, LINK_ESC_OP_CLOSE, c->h.id);
         break;
     default:
         page_req_abort(&g_l.req);
         return;
     }
     g_answer = (uint8_t)a;
-    g_answer_id = c->id;
+    g_answer_id = c->h.id;
 }
 
 /* The feed as the control task publishes it. */
@@ -168,7 +168,7 @@ static void connect_from(supply_by_t by, uint32_t read_at, uint32_t sample_at)
     sup_start(now_ms(), by, 7400u, 1000u, read_at, sample_at);
     supply_page_port_view(&sup.pg, &g.v);
     feed_now();
-    CHECK_EQ(esc_prog_connect(&g_m, &k_conn), ESC_PROG_MSG_NONE);
+    CHECK_EQ(esc_prog_connect(&g_m, &k_conn), PROG_MSG_NONE);
 }
 
 /* LEAVE until the port is free, 20s at most. */
@@ -176,7 +176,7 @@ static void leave_now(void)
 {
     for (unsigned i = 0u; i < 400u
                           && esc_port_state(&g_p) != LINK_ESC_FREE; ++i) {
-        if (!esc_prog_busy(&g_m)) {
+        if (!prog_slot_busy(&g_m.s)) {
             (void)esc_prog_leave(&g_m);
         }
         cyc_ms(50u);
@@ -224,7 +224,7 @@ static unsigned cuts_from(supply_by_t by, bool left)
             if (left) {
                 supply_screen_left(SUPPLY_BY_STICK);
             }
-            read = esc_prog_message(&g_m, NULL) == ESC_PROG_MSG_READ_DONE;
+            read = prog_slot_message(&g_m.s, NULL) == PROG_MSG_READ_DONE;
             if (!read) {
                 esc_prog_abort(&g_m);
                 cyc_ms(20u);
@@ -262,11 +262,11 @@ static sup_off_tally_t off_during(supply_by_t by)
         for (uint32_t at = 1u + r * 7u; !read; at += at < 100u ? 7u : 173u) {
             connect_from(by, r * 5u, (r % 5u) * 10u);
             cyc_ms(at);
-            read = esc_prog_message(&g_m, NULL) == ESC_PROG_MSG_READ_DONE;
+            read = prog_slot_message(&g_m.s, NULL) == PROG_MSG_READ_DONE;
             sup_person_off(&t, cyc_ms);
             /* One in the ms the read ended in is the session's. */
-            if (!read && !g_m.was_read && esc_prog_message(&g_m, NULL)
-                             != ESC_PROG_MSG_OFF_ASKED) {
+            if (!read && !g_m.s.was_read && prog_slot_message(&g_m.s, NULL)
+                             != PROG_MSG_OFF_ASKED) {
                 ++t.unsaid;
             }
             CHECK(at < 60000u);

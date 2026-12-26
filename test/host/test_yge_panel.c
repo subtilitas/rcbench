@@ -50,7 +50,7 @@ TEST_CASE(connect_names_the_port_and_takes_a_hold_of_2000ms)
     hold_frames(0.250f);
     CHECK(yge_panel_holds_port());
     CHECK(yge_panel_next_cmd(&c));
-    CHECK_EQ(c.kind, YGE_PROG_CMD_OPEN);
+    CHECK_EQ(c.h.kind, PROG_CMD_OPEN);
     CHECK_EQ(c.port, 0u);
     carry_out(&c);
     for (int i = 0; i < 6000 && yge_panel_stage() != YGE_PANEL_SESSION; ++i) {

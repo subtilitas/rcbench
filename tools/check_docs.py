@@ -510,7 +510,7 @@ ENGLISH_QUOTES = {
     ("LinkRx-de.md", "STATE"),
     ("LinkYge-de.md", "STATE"),
     ("Link-de.md", "TARGET"),
-    # The state of an ESC wire message, ESC_PROG_MSG_LEFT.
+    # The state of an ESC wire message, PROG_MSG_LEFT.
     ("EscWire-de.md", "LEFT"),
     # The RX_PASS page's registers and states, named as the wire names them.
     ("LinkRx-de.md", "CHANNELS"),

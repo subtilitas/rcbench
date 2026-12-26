@@ -117,7 +117,9 @@ panel, which follows it to the bench's SAFE state.
 ## The panel's half
 
 `shared/bench/esc_link.c` sends requests and tracks their progress on
-every panel. [ESC signal wire](EscWire.md) describes the programming
+every panel. The request, ABORT, the fetch and the error count are
+`shared/bench/page_req.c`, and the session's one command is
+`shared/bench/prog_slot.c`; YGE_PROG uses both too. [ESC signal wire](EscWire.md) describes the programming
 screen; the alert described below can appear on any screen.
 
 | Event | What the panel does |
@@ -129,7 +131,7 @@ screen; the alert described below can appear on any screen.
 | `FAULT` rises, or the state reaches `NOT_BACK` | an error: all outputs off (`prog_faults_follow()`). A `FAULT` standing on the first read after a link came up is not counted. |
 | The state reaches `NOT_BACK` | an alert naming the slot or port |
 | A pin held, any writer's | ARM on MOTOR and SERVO, the motor's TARGET row, ESC STICK, the limit run and the screenshot wait; an ARM asked and refused is dropped on MOTOR and SERVO |
-| A stop latched | no command but CLOSE, LEAVE and ABORT goes (`esc_prog_cmd_allowed()`) |
+| A stop latched | no command but CLOSE, LEAVE and ABORT goes (`prog_cmd_allowed()`) |
 | 10 reads of the page failed in a row, in a request | the request ends. With a hold in the last read: an error, and `STOP` |
 | A read copy with a new `READS` or `READ_CRC` | fetched in blocks and checked against `READ_CRC`, 3 tries |
 

@@ -53,54 +53,28 @@ static page_req_outcome_t s_yge_outcome;
  *        is answered BUSY and nothing is sent.  While an update runs (the C6
  *        radio's, the IOmcu's or a wireless device's) an OPEN and an ENTER,
  *        which powers the ESC, are answered BUSY.  With a stop latched only
- *        what gives the pin back or cuts goes (yge_prog_cmd_allowed()).
+ *        what gives the pin back or cuts goes (prog_cmd_allowed()).
  * @param c The command.
  */
 static void yge_command(const yge_prog_cmd_t *c)
 {
-    page_req_start_t a = PAGE_REQ_START_ARG;
+    page_req_start_t a = PAGE_REQ_START_BUSY;   /* an OPEN on an armed bench */
 
-    s_yge_answer_id = c->id;
-    if (yge_prog_cmd_late(c, atomic_load(&s_errors_found),
-                          prog_offs_asked())) {
+    s_yge_answer_id = c->h.id;
+    if (prog_cmd_late(&c->h, atomic_load(&s_errors_found), prog_offs_asked())) {
         s_yge_answer = (uint8_t)PAGE_REQ_START_ERROR;
         return;
     }
-    if (!yge_prog_cmd_allowed(c->kind, arming_stopped(&s_arm))
-        || ((c->kind == YGE_PROG_CMD_OPEN || c->kind == YGE_PROG_CMD_ENTER)
+    if (!prog_cmd_allowed(c->h.kind, arming_stopped(&s_arm))
+        || ((c->h.kind == PROG_CMD_OPEN || c->h.kind == PROG_CMD_ENTER)
             && prog_start_refused_upd())) {
         s_yge_answer = (uint8_t)PAGE_REQ_START_BUSY;
         return;
     }
-    switch (c->kind) {
-    case YGE_PROG_CMD_OPEN:
-        a = outputs_armed(&s_out) ? PAGE_REQ_START_BUSY
-                                  : yge_link_open(&s_yge_link, c->port, c->id);
-        break;
-    case YGE_PROG_CMD_ENTER:
-        a = yge_link_enter(&s_yge_link, &c->power, c->id);
-        break;
-    case YGE_PROG_CMD_HAND_DONE:
-        a = page_req_plain(&s_yge_link.req, LINK_YGE_OP_HAND_DONE, c->id);
-        break;
-    case YGE_PROG_CMD_READ:
-        a = page_req_plain(&s_yge_link.req, LINK_YGE_OP_READ, c->id);
-        break;
-    case YGE_PROG_CMD_WRITE:
-        a = yge_link_write(&s_yge_link, c->draft, c->n, c->reads, c->read_crc,
-                           c->id);
-        break;
-    case YGE_PROG_CMD_LEAVE:
-        a = page_req_plain(&s_yge_link.req, LINK_YGE_OP_LEAVE, c->id);
-        break;
-    case YGE_PROG_CMD_CLEAR:
-        a = page_req_plain(&s_yge_link.req, LINK_YGE_OP_CLEAR, c->id);
-        break;
-    case YGE_PROG_CMD_CLOSE:
-        a = page_req_plain(&s_yge_link.req, LINK_YGE_OP_CLOSE, c->id);
-        break;
-    default:
-        page_req_abort(&s_yge_link.req);
+    if (c->h.kind != PROG_CMD_OPEN || !outputs_armed(&s_out)) {
+        a = yge_prog_cmd_send(c, &s_yge_link);
+    }
+    if (c->h.kind == PROG_CMD_ABORT) {
         return;
     }
     s_yge_answer = (uint8_t)a;
@@ -127,29 +101,29 @@ static uint32_t s_moved_id;
  */
 static bool yge_node_command(const yge_prog_cmd_t *c)
 {
-    const bool open = c->kind == YGE_PROG_CMD_OPEN;
+    const bool open = c->h.kind == PROG_CMD_OPEN;
     const bool node = open ? YGE_PROG_IS_NODE(c->port)
                            : panel_rio_prog_esc_routes(true, yge_taken());
     if (open && (node ? (uint8_t)(c->port - YGE_PROG_PORT_NODE) : 0u)
                     != panel_rio_prog_esc_k(true)
-        && !yge_prog_cmd_late(c, atomic_load(&s_errors_found),
-                              prog_offs_asked())) {
+        && !prog_cmd_late(&c->h, atomic_load(&s_errors_found),
+                          prog_offs_asked())) {
         /* Pressed for another port than the page's pick is now; an error or
          * an OFF since the press is named first. */
-        s_moved_id = c->id;
+        s_moved_id = c->h.id;
         return true;
     }
     if (!node) {
         return false;
     }
     const bool busy =
-        !yge_prog_cmd_allowed(c->kind, arming_stopped(&s_arm))
-        || ((open || c->kind == YGE_PROG_CMD_ENTER) && prog_start_refused_upd())
+        !prog_cmd_allowed(c->h.kind, arming_stopped(&s_arm))
+        || ((open || c->h.kind == PROG_CMD_ENTER) && prog_start_refused_upd())
         || (open && outputs_armed(&s_out));
     if (!panel_rio_prog_yge(c, busy)) {
         /* The queue is full: answered BUSY in the node feed, as the
          * model's gate claim is spent. */
-        s_node_refused = c->id;
+        s_node_refused = c->h.id;
     }
     return true;
 }
@@ -165,8 +139,8 @@ __attribute__((noinline)) void yge_commands(void)
     static yge_prog_cmd_t cmd;
 
     while (xQueueReceive(s_yge_q, &cmd, 0) == pdTRUE) {
-        if (cmd.kind != YGE_PROG_CMD_ABORT
-            && !yge_prog_gate_claim(&s_yge_gate, cmd.id)) {
+        if (cmd.h.kind != PROG_CMD_ABORT
+            && !prog_gate_claim(&s_yge_gate, cmd.h.id)) {
             /* Given up by the model while it waited here. */
             continue;
         }

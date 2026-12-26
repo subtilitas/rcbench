@@ -138,7 +138,7 @@ bool yge_panel_hold_live(void)
     }
     /* WRITE n VALUES: a change to write, the table written, the model free. */
     return yge_panel_hold_rect().w != 0 && ygp_changed_count() > 0
-           && !yge_prog_busy(&ygp_s.prog);
+           && !prog_slot_busy(&ygp_s.prog.s);
 }
 
 gfx_rect_t yge_panel_value_rect(int i)

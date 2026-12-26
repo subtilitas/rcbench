@@ -43,7 +43,7 @@ static void write_held(float total_s)
 /* The bench run until no flow is out. */
 static void settle(void)
 {
-    for (int i = 0; i < 8000 && yge_prog_busy(yge_panel_model()); ++i) {
+    for (int i = 0; i < 8000 && prog_slot_busy(&yge_panel_model()->s); ++i) {
         bench_run(5u);
     }
     bench_run(300u);

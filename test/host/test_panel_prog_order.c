@@ -435,10 +435,10 @@ static void esc_open(unsigned k)
 {
     esc_prog_cmd_t e;
     memset(&e, 0, sizeof e);
-    e.kind = ESC_PROG_CMD_OPEN;
-    e.id = ++g_id;
+    e.h.kind = PROG_CMD_OPEN;
+    e.h.id = ++g_id;
     e.target = k == 0u ? 0u : (uint16_t)(ESC_PROG_TARGET_NODE | k);
-    atomic_store(&s_esc_gate.pass, e.id);
+    atomic_store(&s_esc_gate.pass, e.h.id);
     put(&g_esc, &e, sizeof e);
     esc_commands();
 }
@@ -448,10 +448,10 @@ static void yge_open(unsigned k)
 {
     yge_prog_cmd_t y;
     memset(&y, 0, sizeof y);
-    y.kind = YGE_PROG_CMD_OPEN;
-    y.id = ++g_id;
+    y.h.kind = PROG_CMD_OPEN;
+    y.h.id = ++g_id;
     y.port = k == 0u ? 0u : (uint8_t)(YGE_PROG_PORT_NODE + k);
-    atomic_store(&s_yge_gate.pass, y.id);
+    atomic_store(&s_yge_gate.pass, y.h.id);
     put(&g_yge, &y, sizeof y);
     yge_commands();
 }

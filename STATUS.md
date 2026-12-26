@@ -2303,7 +2303,8 @@ Built and tested against a modelled servo.
 
 Built and tested on the host; the IOmcu runs the session behind the link pages YGE_PROG and
 YGE_DATA (protocol 4.42, [docs/LinkYge.md](docs/LinkYge.md), `shared/outputs/yge_port.c`).
-The panel's half (`shared/bench/yge_link.c`, `yge_prog.c`, `yge_prog_file.c`) follows the page
+The panel's half (`shared/bench/yge_link.c`, `yge_prog.c`, `yge_prog_file.c`, over `page_req.c`
+and `prog_slot.c`, which the ESC wire's half uses too) follows the page
 on every panel: CLOSE at the first read after a restart, ARM refused and the band's SAFE chip
 while a pin is held, the page's errors followed to all outputs off; no screen yet.
 `protocols/openyge/` holds the frame codec, the

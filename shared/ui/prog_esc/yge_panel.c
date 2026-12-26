@@ -34,7 +34,7 @@ static yge_panel_stage_t page_stage(void)
 {
     const yge_prog_t *m = &ygp_s.prog;
     const yge_link_readout_t *rd = &m->f.rd;
-    const bool busy = yge_prog_busy(m);
+    const bool busy = prog_slot_busy(&m->s);
     const bool stood = (rd->flags & (LINK_YP_F_STOPPED | LINK_YP_F_FAULT)) != 0u;
     const bool have = (rd->flags & LINK_YP_F_HAVE_READ) != 0u;
 
@@ -92,11 +92,11 @@ void ygp_note(const char *s, bool warn)
 
 void ygp_words_clear(void)
 {
-    if (ygp_s.note[0] != '\0' || ygp_s.says_hidden != ygp_s.prog.says) {
+    if (ygp_s.note[0] != '\0' || ygp_s.says_hidden != ygp_s.prog.s.says) {
         ++ygp_s.rev;
     }
     ygp_s.note[0] = '\0';
-    ygp_s.says_hidden = ygp_s.prog.says;
+    ygp_s.says_hidden = ygp_s.prog.s.says;
 }
 
 /* -------------------------------------------------------------------- card */
@@ -225,7 +225,7 @@ static void loaded(const yge_card_done_t *d)
     }
     unsigned line = 0u;
 
-    if (yge_prog_file_load(m, d->text, d->len, &line) == YGE_PROG_MSG_LOADED) {
+    if (yge_prog_file_load(m, d->text, d->len, &line) == PROG_MSG_LOADED) {
         uint16_t n = 0u;
         uint16_t reads = 0u;
         uint16_t crc = 0u;
@@ -329,11 +329,11 @@ const char *ygp_hold_why(void)
             return why;
         }
     }
-    const yge_prog_msg_t m = st == YGE_PANEL_CONNECT
+    const prog_msg_t m = st == YGE_PANEL_CONNECT
                                  ? yge_prog_connect_why(&ygp_s.prog, &c)
                                  : yge_prog_again_why(&ygp_s.prog, &c);
 
-    return m == YGE_PROG_MSG_NONE ? NULL : ygp_msg_text(m);
+    return m == PROG_MSG_NONE ? NULL : ygp_msg_text(m);
 }
 
 /**
@@ -416,7 +416,7 @@ static uint32_t signature(void)
     const uint32_t v[] = {
         (uint32_t)st, rd->known, rd->state, rd->flags, rd->line, rd->gpio,
         rd->port, rd->result, rd->ses, rd->ses_state, rd->seen, rd->writing,
-        rd->ro_why, m->f.image.gen, m->says, m->backup_state, ticks,
+        rd->ro_why, m->f.image.gen, m->s.says, m->backup_state, ticks,
         m->f.stopped, m->f.armed, ygp_s.mv, ygp_s.ma, ygp_s.no_again,
         ygp_s.held_stop, pv->count, ygp_s.port < LINK_PG_PORTS_MAX
                                         ? pv->pin[ygp_s.port] : 0u,
@@ -489,8 +489,8 @@ static void stage_follow(void)
                || m->f.stopped) {
         ygp_s.no_again = true;
         ygp_s.held_stop = true;
-    } else if (m->msg == YGE_PROG_MSG_REFUSED
-               && m->detail == (uint16_t)LINK_YGE_REF_SUPPLY_OFF) {
+    } else if (m->s.msg == PROG_MSG_REFUSED
+               && m->s.detail == (uint16_t)LINK_YGE_REF_SUPPLY_OFF) {
         ygp_s.no_again = true;
     }
 }
@@ -501,11 +501,11 @@ void yge_panel_feed(const yge_prog_feed_t *f)
     uint16_t lim_mv, lim_ma;
 
     esc_wire_node_limits(true, &lim_mv, &lim_ma);
-    yge_prog_limits(m, lim_mv, lim_ma);
+    prog_slot_limits(&m->s, lim_mv, lim_ma);
     yge_prog_feed(m, f);
     /* What the model says newer than the note is what shows. */
-    if (m->says != ygp_s.says_seen) {
-        ygp_s.says_seen = m->says;
+    if (m->s.says != ygp_s.says_seen) {
+        ygp_s.says_seen = m->s.says;
         ygp_s.note[0] = '\0';
     }
     ygp_draft_follow();
@@ -725,7 +725,7 @@ const char *yge_panel_message(void)
     if (ygp_s.note[0] != '\0') {
         return ygp_s.note;
     }
-    return ygp_s.says_hidden != ygp_s.prog.says ? ygp_message_text() : "";
+    return ygp_s.says_hidden != ygp_s.prog.s.says ? ygp_message_text() : "";
 }
 
 int yge_panel_changed(void)

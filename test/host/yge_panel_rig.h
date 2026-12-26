@@ -143,45 +143,45 @@ static void carry_out(const yge_prog_cmd_t *c)
 {
     page_req_start_t a = PAGE_REQ_START_ARG;
 
-    if (c->kind != YGE_PROG_CMD_ABORT && !yge_prog_gate_claim(&g_gate, c->id)) {
+    if (c->h.kind != PROG_CMD_ABORT && !prog_gate_claim(&g_gate, c->h.id)) {
         return;
     }
-    if (!yge_prog_cmd_allowed(c->kind, g_stopped)) {
+    if (!prog_cmd_allowed(c->h.kind, g_stopped)) {
         g_answer = (uint8_t)PAGE_REQ_START_BUSY;
-        g_answer_id = c->id;
+        g_answer_id = c->h.id;
         return;
     }
-    switch (c->kind) {
-    case YGE_PROG_CMD_OPEN:
-        a = yge_link_open(&g_l, c->port, c->id);
+    switch (c->h.kind) {
+    case PROG_CMD_OPEN:
+        a = yge_link_open(&g_l, c->port, c->h.id);
         break;
-    case YGE_PROG_CMD_ENTER:
-        a = yge_link_enter(&g_l, &c->power, c->id);
+    case PROG_CMD_ENTER:
+        a = yge_link_enter(&g_l, &c->power, c->h.id);
         break;
-    case YGE_PROG_CMD_HAND_DONE:
-        a = page_req_plain(&g_l.req, LINK_YGE_OP_HAND_DONE, c->id);
+    case PROG_CMD_HAND_DONE:
+        a = page_req_plain(&g_l.req, LINK_YGE_OP_HAND_DONE, c->h.id);
         break;
-    case YGE_PROG_CMD_READ:
-        a = page_req_plain(&g_l.req, LINK_YGE_OP_READ, c->id);
+    case PROG_CMD_READ:
+        a = page_req_plain(&g_l.req, LINK_YGE_OP_READ, c->h.id);
         break;
-    case YGE_PROG_CMD_WRITE:
-        a = yge_link_write(&g_l, c->draft, c->n, c->reads, c->read_crc, c->id);
+    case PROG_CMD_WRITE:
+        a = yge_link_write(&g_l, c->draft, c->n, c->reads, c->read_crc, c->h.id);
         break;
-    case YGE_PROG_CMD_LEAVE:
-        a = page_req_plain(&g_l.req, LINK_YGE_OP_LEAVE, c->id);
+    case PROG_CMD_LEAVE:
+        a = page_req_plain(&g_l.req, LINK_YGE_OP_LEAVE, c->h.id);
         break;
-    case YGE_PROG_CMD_CLEAR:
-        a = page_req_plain(&g_l.req, LINK_YGE_OP_CLEAR, c->id);
+    case PROG_CMD_CLEAR:
+        a = page_req_plain(&g_l.req, LINK_YGE_OP_CLEAR, c->h.id);
         break;
-    case YGE_PROG_CMD_CLOSE:
-        a = page_req_plain(&g_l.req, LINK_YGE_OP_CLOSE, c->id);
+    case PROG_CMD_CLOSE:
+        a = page_req_plain(&g_l.req, LINK_YGE_OP_CLOSE, c->h.id);
         break;
     default:
         page_req_abort(&g_l.req);
         return;
     }
     g_answer = (uint8_t)a;
-    g_answer_id = c->id;
+    g_answer_id = c->h.id;
 }
 
 /* One frame's feed, as the control task publishes it. */

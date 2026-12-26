@@ -370,20 +370,20 @@ static void all_messages(void)
     esc_prog_t *m = esc_wire_panel_model();
     char why[EWP_LINE];
 
-    for (int k = (int)ESC_PROG_MSG_ARMED; k <= (int)ESC_PROG_MSG_LOADED; ++k) {
-        m->msg = (esc_prog_msg_t)k;
-        m->detail = 0u;
+    for (int k = (int)PROG_MSG_ARMED; k < (int)PROG_MSG_END_ESC; ++k) {
+        m->s.msg = (prog_msg_t)k;
+        m->s.detail = 0u;
         CHECK(ewp_message_text()[0] != '\0');
     }
     for (uint16_t d = 0u; d < 40u; ++d) {
-        m->msg = ESC_PROG_MSG_SESSION;
-        m->detail = d;
+        m->s.msg = PROG_MSG_SESSION;
+        m->s.detail = d;
         CHECK(ewp_message_text()[0] != '\0');
         CHECK(ewp_message_warns());
-        m->msg = ESC_PROG_MSG_REFUSED;
+        m->s.msg = PROG_MSG_REFUSED;
         CHECK(ewp_message_text()[0] != '\0');
         CHECK(ewp_message_warns());
-        m->msg = ESC_PROG_MSG_LOAD_REFUSED;
+        m->s.msg = PROG_MSG_LOAD_REFUSED;
         CHECK(ewp_message_text()[0] != '\0');
     }
     for (uint8_t w = 0u; w < 24u; ++w) {
@@ -416,12 +416,12 @@ static void all_messages(void)
     esc_wire_node_pick(false, 0u);
     ui_board_set((uint16_t)OUTBIND_BOARD_UNKNOWN);
     ui_text_set_language(lang);
-    m->msg = ESC_PROG_MSG_NONE;
+    m->s.msg = PROG_MSG_NONE;
     CHECK_STR_EQ(ewp_message_text(), "");
     CHECK(!ewp_message_warns());
-    m->msg = ESC_PROG_MSG_WRITE_DONE;
+    m->s.msg = PROG_MSG_WRITE_DONE;
     CHECK(!ewp_message_warns());
-    m->msg = ESC_PROG_MSG_NO_LINK;
+    m->s.msg = PROG_MSG_NO_LINK;
     CHECK(ewp_message_warns());
 }
 
@@ -432,8 +432,8 @@ TEST_CASE(every_message_refusal_and_result_has_its_words_in_both_languages)
     ui_text_set_language(UI_LANG_DE);
     all_messages();
     /* The refusal a screen most needs. */
-    esc_wire_panel_model()->msg = ESC_PROG_MSG_REFUSED;
-    esc_wire_panel_model()->detail = LINK_ESC_REF_RANGE;
+    esc_wire_panel_model()->s.msg = PROG_MSG_REFUSED;
+    esc_wire_panel_model()->s.detail = LINK_ESC_REF_RANGE;
     CHECK_STR_EQ(ewp_message_text(), TR(EW_REF_RANGE));
     ui_text_set_language(UI_LANG_EN);
 }
@@ -444,8 +444,8 @@ TEST_CASE(every_message_refusal_and_result_has_its_words_in_both_languages)
 TEST_CASE(unsafe_names_the_way_out_of_its_cause)
 {
     session_up(up_am_rig);
-    esc_wire_panel_model()->msg = ESC_PROG_MSG_REFUSED;
-    esc_wire_panel_model()->detail = LINK_ESC_REF_UNSAFE;
+    esc_wire_panel_model()->s.msg = PROG_MSG_REFUSED;
+    esc_wire_panel_model()->s.detail = LINK_ESC_REF_UNSAFE;
     ui_bench_status_t b = *ui_router_status();
     b.faults = (uint16_t)(LINK_FAULT_HEARTBEAT | LINK_FAULT_LINK_SILENT);
     ui_router_set_status(&b);
@@ -477,14 +477,14 @@ TEST_CASE(unsafe_on_a_node_port_leaves_a_running_session_first)
     fed(EW_FW_AM, 4u, LINK_EW_F_WRITABLE, 0u, LINK_ESC_POWER_ON);
     CHECK(esc_wire_panel_holds_port());
     esc_wire_node_pick(false, 3u);
-    esc_wire_panel_model()->msg = ESC_PROG_MSG_REFUSED;
-    esc_wire_panel_model()->detail = LINK_ESC_REF_UNSAFE;
+    esc_wire_panel_model()->s.msg = PROG_MSG_REFUSED;
+    esc_wire_panel_model()->s.detail = LINK_ESC_REF_UNSAFE;
     CHECK_STR_EQ(ewp_message_text(), TR(EW_REF_UNSAFE_NODE));
     session_up(up_am_rig);
     CHECK(!esc_wire_panel_holds_port());
     esc_wire_node_pick(false, 3u);
-    esc_wire_panel_model()->msg = ESC_PROG_MSG_REFUSED;
-    esc_wire_panel_model()->detail = LINK_ESC_REF_UNSAFE;
+    esc_wire_panel_model()->s.msg = PROG_MSG_REFUSED;
+    esc_wire_panel_model()->s.detail = LINK_ESC_REF_UNSAFE;
     CHECK_STR_EQ(ewp_message_text(), TR(KP_R_UNSAFE_NODE));
     esc_wire_node_pick(false, 0u);
 }
@@ -694,7 +694,7 @@ TEST_CASE(a_file_that_is_refused_says_why_and_leaves_the_draft)
     ew_tap(esc_wire_panel_choice_rect(2));
     bench_run(10u);
     CHECK_EQ(ewp_s.draft[0x11], was);
-    CHECK_EQ(esc_prog_message(esc_wire_panel_model(), NULL), ESC_PROG_MSG_FILE_REFUSED);
+    CHECK_EQ(prog_slot_message(&esc_wire_panel_model()->s, NULL), PROG_MSG_FILE_REFUSED);
     CHECK(esc_wire_panel_message()[0] != '\0');
 }
 

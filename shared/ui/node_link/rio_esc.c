@@ -174,57 +174,37 @@ void rio_esc_esc_cmd(rio_esc_t *p, const rio_t *r, const rio_esc_in_t *in,
     }
     page_req_start_t a = PAGE_REQ_START_ARG;
     esc_link_t *l = &p->esc;
-    if (esc_prog_cmd_late(c, in->errors, in->offs)) {
+    if (prog_cmd_late(&c->h, in->errors, in->offs)) {
         p->esc_answer = (uint8_t)PAGE_REQ_START_ERROR;
-        p->esc_answer_id = c->id;
+        p->esc_answer_id = c->h.id;
         return;
     }
-    switch (c->kind) {
-    case ESC_PROG_CMD_OPEN:
+    switch (c->h.kind) {
+    case PROG_CMD_OPEN:
         if (c->target != (uint16_t)(ESC_PROG_TARGET_NODE | in->esc_k)) {
             a = PAGE_REQ_START_MOVED;   /* another port picked since */
         } else if (rio_esc_why(p, r, in, false) != RIO_ESC_OK) {
             a = PAGE_REQ_START_BUSY;
         } else {
             a = esc_link_open(l, rio_esc_target_of(&r->snap, in->board,
-                                                   in->esc_k), c->id);
+                                                   in->esc_k), c->h.id);
             if (a == PAGE_REQ_START_OK) {
                 p->esc_k = in->esc_k;
             }
         }
         break;
-    case ESC_PROG_CMD_ENTER:
-        a = in->off_late ? PAGE_REQ_START_BUSY
-                         : esc_link_enter(l, &c->power, c->id);
-        break;
-    case ESC_PROG_CMD_POWERED:
-        a = page_req_plain(&l->req, LINK_ESC_OP_DONE, c->id);
-        break;
-    case ESC_PROG_CMD_READ:
-        a = page_req_plain(&l->req, LINK_ESC_OP_READ, c->id);
-        break;
-    case ESC_PROG_CMD_WRITE:
-        a = esc_link_write(l, c->draft, c->len, c->reads, c->read_crc, c->id);
-        break;
-    case ESC_PROG_CMD_RESTORE:
-        a = esc_link_restore(l, c->draft, c->len, c->identity, c->reads,
-                             c->read_crc, c->id);
-        break;
-    case ESC_PROG_CMD_LEAVE:
-        a = page_req_plain(&l->req, LINK_ESC_OP_LEAVE, c->id);
-        break;
-    case ESC_PROG_CMD_CLEAR:
-        a = page_req_plain(&l->req, LINK_ESC_OP_CLEAR, c->id);
-        break;
-    case ESC_PROG_CMD_CLOSE:
-        a = page_req_plain(&l->req, LINK_ESC_OP_CLOSE, c->id);
+    case PROG_CMD_ENTER:
+        a = in->off_late ? PAGE_REQ_START_BUSY : esc_prog_cmd_send(c, l);
         break;
     default:
-        page_req_abort(&l->req);
+        a = esc_prog_cmd_send(c, l);
+        break;
+    }
+    if (c->h.kind == PROG_CMD_ABORT) {
         return;
     }
     p->esc_answer = (uint8_t)a;
-    p->esc_answer_id = c->id;
+    p->esc_answer_id = c->h.id;
 }
 
 void rio_esc_yge_cmd(rio_esc_t *p, const rio_t *r, const rio_esc_in_t *in,
@@ -235,53 +215,37 @@ void rio_esc_yge_cmd(rio_esc_t *p, const rio_t *r, const rio_esc_in_t *in,
     }
     page_req_start_t a = PAGE_REQ_START_ARG;
     yge_link_t *l = &p->yge;
-    if (yge_prog_cmd_late(c, in->errors, in->offs)) {
+    if (prog_cmd_late(&c->h, in->errors, in->offs)) {
         p->yge_answer = (uint8_t)PAGE_REQ_START_ERROR;
-        p->yge_answer_id = c->id;
+        p->yge_answer_id = c->h.id;
         return;
     }
-    switch (c->kind) {
-    case YGE_PROG_CMD_OPEN:
+    switch (c->h.kind) {
+    case PROG_CMD_OPEN:
         if (c->port != (uint8_t)(YGE_PROG_PORT_NODE + in->yge_k)) {
             a = PAGE_REQ_START_MOVED;   /* another port picked since */
         } else if (rio_esc_why(p, r, in, true) != RIO_ESC_OK) {
             a = PAGE_REQ_START_BUSY;
         } else {
             a = yge_link_open(l, rio_esc_yge_port_of(&r->snap, in->board,
-                                                     in->yge_k), c->id);
+                                                     in->yge_k), c->h.id);
             if (a == PAGE_REQ_START_OK) {
                 p->yge_k = in->yge_k;
             }
         }
         break;
-    case YGE_PROG_CMD_ENTER:
-        a = in->off_late ? PAGE_REQ_START_BUSY
-                         : yge_link_enter(l, &c->power, c->id);
-        break;
-    case YGE_PROG_CMD_HAND_DONE:
-        a = page_req_plain(&l->req, LINK_YGE_OP_HAND_DONE, c->id);
-        break;
-    case YGE_PROG_CMD_READ:
-        a = page_req_plain(&l->req, LINK_YGE_OP_READ, c->id);
-        break;
-    case YGE_PROG_CMD_WRITE:
-        a = yge_link_write(l, c->draft, c->n, c->reads, c->read_crc, c->id);
-        break;
-    case YGE_PROG_CMD_LEAVE:
-        a = page_req_plain(&l->req, LINK_YGE_OP_LEAVE, c->id);
-        break;
-    case YGE_PROG_CMD_CLEAR:
-        a = page_req_plain(&l->req, LINK_YGE_OP_CLEAR, c->id);
-        break;
-    case YGE_PROG_CMD_CLOSE:
-        a = page_req_plain(&l->req, LINK_YGE_OP_CLOSE, c->id);
+    case PROG_CMD_ENTER:
+        a = in->off_late ? PAGE_REQ_START_BUSY : yge_prog_cmd_send(c, l);
         break;
     default:
-        page_req_abort(&l->req);
+        a = yge_prog_cmd_send(c, l);
+        break;
+    }
+    if (c->h.kind == PROG_CMD_ABORT) {
         return;
     }
     p->yge_answer = (uint8_t)a;
-    p->yge_answer_id = c->id;
+    p->yge_answer_id = c->h.id;
 }
 
 void rio_esc_busy(rio_esc_t *p, bool yge, uint32_t id)

@@ -130,7 +130,9 @@ des Prüfstands folgt.
 
 `shared/bench/yge_link.c` sendet die Anfragen und verfolgt sie auf jedem
 Panel; `shared/bench/yge_prog.c` und `yge_prog_file.c` halten den Ablauf der
-Sitzung, ihre Ablehnungen und ihre Sicherung. Die Seiten sind
+Sitzung, ihre Ablehnungen und ihre Sicherung. Die Anfrage und der eine Befehl der
+Sitzung liegen in `shared/bench/page_req.c` und `prog_slot.c`, die auch
+die ESC_WIRE-Page nutzt. Die Seiten sind
 [YGE-ESC-Programmierung](YgeProgramming-de.md) unter MOTOR & ESC >
 PROGRAMMIEREN.
 
@@ -143,7 +145,7 @@ PROGRAMMIEREN.
 | `FAULT` steigt, oder der Zustand erreicht `NOT_BACK` | ein Fehler: alle Ausgänge aus (`prog_faults_follow()`). Ein `FAULT`, der beim ersten Lesen nach Link-Aufbau schon steht, zählt nicht. |
 | Der Zustand erreicht `NOT_BACK` | ein Alarm, der den Port nennt |
 | Ein Pin gehalten, von wem auch immer | ARM abgelehnt, mit dem Alarm der ESC-Programmierung; der SAFE-Chip des Bands nennt den Port; die PROG-Page wird nicht geschrieben |
-| Ein Stopp gesetzt | kein Befehl außer CLOSE, LEAVE und ABORT geht (`yge_prog_cmd_allowed()`) |
+| Ein Stopp gesetzt | kein Befehl außer CLOSE, LEAVE und ABORT geht (`prog_cmd_allowed()`) |
 | 10 Lesezugriffe der Page in Folge fehlgeschlagen, in einer Anfrage | die Anfrage endet. Mit einem Halten im letzten Lesen: ein Fehler, und `STOP` |
 | Eine Anfrage läuft 90000ms, nachdem die Page sie nahm | ABORT |
 | Eine Lesekopie mit neuem `READS`, `READ_CRC` oder `ENTRIES` | aus Block 0 und, bei mehr als 32 Einträgen, Block 1 geholt und gegen `oy_guard_table_crc()` = `READ_CRC` geprüft; 3 Abrufe, dann aufgegeben, bis die Page eine andere Kopie nennt. Keine Anfrage, solange sie kommt. |

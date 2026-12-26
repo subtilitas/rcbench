@@ -625,7 +625,7 @@ void ewp_connect_row(int row)
     }
     case 3: {
         const supply_caps_t lim = esc_wire_node_caps(false);
-        const float lo = (float)ESC_PROG_MIN_MA / 1000.0f;
+        const float lo = (float)PROG_SUPPLY_MIN_MA / 1000.0f;
 
         ewp_s.kp_what = EWP_KP_AMP;
         ui_keypad_open(&ewp_s.kp, area, TR(EW_ROW_AMP), "A", (float)ewp_s.ma / 1000.0f,

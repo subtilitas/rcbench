@@ -33,6 +33,7 @@ set(SRCS
     endpoints_link.c
     esc_link.c
     page_req.c
+    prog_slot.c
     esc_prog.c
     esc_prog_file.c
     yge_link.c

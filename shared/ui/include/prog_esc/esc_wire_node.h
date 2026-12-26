@@ -129,9 +129,9 @@ const char *esc_wire_node_refusal(bool yge, bool switched, uint16_t mv);
 supply_caps_t esc_wire_node_caps(bool yge);
 
 /**
- * @brief The model's upper limits for a page (esc_prog_limits(),
- *        yge_prog_limits()): the SUPPLY screen's for a local target; for a
- *        node port LINK_PW_MV_MAX and no current limit.
+ * @brief The model's upper limits for a page (prog_slot_limits()):
+ *        the SUPPLY screen's for a local target; for a node port
+ *        LINK_PW_MV_MAX and no current limit.
  * @param yge YGE's page, else ESC wire's.
  * @param mv  Receives the voltage, mV; 0 none.
  * @param ma  Receives the current limit, mA; 0 none.

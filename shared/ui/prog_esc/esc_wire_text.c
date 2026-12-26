@@ -172,87 +172,87 @@ static ui_text_id_t restore_reason(uint16_t r)
 const char *ewp_message_text(void)
 {
     uint16_t d = 0u;
-    const esc_prog_msg_t m = esc_prog_message(&ewp_s.prog, &d);
+    const prog_msg_t m = prog_slot_message(&ewp_s.prog.s, &d);
 
     return ewp_msg_text(m, d);
 }
 
-const char *ewp_msg_text(esc_prog_msg_t m, uint16_t d)
+const char *ewp_msg_text(prog_msg_t m, uint16_t d)
 {
     switch (m) {
-    case ESC_PROG_MSG_NONE:
+    case PROG_MSG_NONE:
         return "";
-    case ESC_PROG_MSG_ARMED:
+    case PROG_MSG_ARMED:
         return TR(EW_MSG_ARMED);
-    case ESC_PROG_MSG_STOPPED:
+    case PROG_MSG_STOPPED:
         return TR(EW_MSG_STOPPED);
-    case ESC_PROG_MSG_NO_LINK:
+    case PROG_MSG_NO_LINK:
         return TR(EW_MSG_NO_LINK);
-    case ESC_PROG_MSG_NO_PAGE:
+    case PROG_MSG_NO_PAGE:
         return TR(EW_MSG_NO_PAGE);
-    case ESC_PROG_MSG_BUSY:
+    case PROG_MSG_BUSY:
         return TR(EW_MSG_BUSY);
-    case ESC_PROG_MSG_ERROR:
+    case PROG_MSG_ERROR:
         return TR(PROG_ST_ERROR);
-    case ESC_PROG_MSG_OFF_ASKED:
+    case PROG_MSG_OFF_ASKED:
         return TR(PROG_ST_OFF);
-    case ESC_PROG_MSG_MOVED:
+    case PROG_MSG_MOVED:
         return TR(EW_MSG_MOVED);
-    case ESC_PROG_MSG_HELD:
+    case PROG_MSG_HELD:
         return TR(EW_MSG_HELD);
-    case ESC_PROG_MSG_RANGE:
+    case PROG_MSG_RANGE:
         return TR(EW_MSG_RANGE);
-    case ESC_PROG_MSG_NOT_IN_MODE:
-    case ESC_PROG_MSG_NOT_READ:
+    case PROG_MSG_NOT_READY:
+    case PROG_MSG_NOT_READ:
         return TR(EW_NOT_READ);
-    case ESC_PROG_MSG_READ_ONLY:
+    case PROG_MSG_READ_ONLY:
         return TR(EW_MSG_READ_ONLY);
-    case ESC_PROG_MSG_ERASED:
+    case PROG_MSG_ERASED:
         return TR(EW_MSG_ERASED);
-    case ESC_PROG_MSG_STALE:
+    case PROG_MSG_STALE:
         return TR(EW_MSG_STALE);
-    case ESC_PROG_MSG_NO_CHANGE:
+    case PROG_MSG_NO_CHANGE:
         return TR(EW_NO_CHANGE);
-    case ESC_PROG_MSG_BACKUP_FIRST:
+    case PROG_MSG_BACKUP_FIRST:
         return TR(EW_MSG_BACKUP_FIRST);
-    case ESC_PROG_MSG_REFUSED:
+    case PROG_MSG_REFUSED:
         return ui_tr(refusal(d));
-    case ESC_PROG_MSG_NO_LINE:
+    case PROG_MSG_NO_LINE:
         return TR(EW_MSG_NO_LINE);
-    case ESC_PROG_MSG_SUPPLY:
+    case PROG_MSG_SUPPLY:
         return TR(EW_MSG_SUPPLY);
-    case ESC_PROG_MSG_TIMEOUT:
+    case PROG_MSG_TIMEOUT:
         return TR(EW_MSG_TIMEOUT);
-    case ESC_PROG_MSG_CUT:
+    case PROG_MSG_CUT:
         return TR(EW_MSG_CUT);
-    case ESC_PROG_MSG_SESSION:
+    case PROG_MSG_SESSION:
         return ui_tr(session_result(d));
-    case ESC_PROG_MSG_NOT_BACK:
+    case PROG_MSG_NOT_BACK:
         return TR(EW_MSG_NOT_BACK);
-    case ESC_PROG_MSG_NO_ANSWER:
+    case PROG_MSG_NO_ANSWER:
         return TR(EW_MSG_NO_ANSWER);
-    case ESC_PROG_MSG_RESTARTED:
+    case PROG_MSG_RESTARTED:
         return TR(EW_MSG_RESTARTED);
-    case ESC_PROG_MSG_NACK:
+    case PROG_MSG_NACK:
         return TR(EW_MSG_NACK);
-    case ESC_PROG_MSG_DROPPED:
+    case PROG_MSG_DROPPED:
         return TR(EW_MSG_DROPPED);
-    case ESC_PROG_MSG_ABORTED:
+    case PROG_MSG_ABORTED:
         return TR(EW_MSG_ABORTED);
-    case ESC_PROG_MSG_HAND_WAIT:
+    case PROG_MSG_HAND_WAIT:
         return TR(EW_HAND_NOW);
-    case ESC_PROG_MSG_READ_DONE:
+    case PROG_MSG_READ_DONE:
         return (ewp_s.prog.f.rd.flags & LINK_EW_F_ERASED) != 0u ? TR(EW_ERASED_NO_BACKUP)
                                                                 : TR(EW_MSG_READ_DONE);
-    case ESC_PROG_MSG_WRITE_DONE:
+    case PROG_MSG_WRITE_DONE:
         return TR(EW_MSG_WRITE_DONE);
-    case ESC_PROG_MSG_RESTORE_DONE:
+    case PROG_MSG_RESTORE_DONE:
         return TR(EW_MSG_RESTORE_DONE);
-    case ESC_PROG_MSG_LEFT:
+    case PROG_MSG_LEFT:
         return TR(EW_MSG_LEFT);
-    case ESC_PROG_MSG_CLEARED:
+    case PROG_MSG_CLEARED:
         return TR(EW_MSG_CLEARED);
-    case ESC_PROG_MSG_FILE_REFUSED: {
+    case PROG_MSG_FILE_REFUSED: {
         const ui_text_id_t why = file_reason(d);
         const unsigned line = esc_prog_file_line(&ewp_s.prog);
 
@@ -267,13 +267,13 @@ const char *ewp_msg_text(esc_prog_msg_t m, uint16_t d)
         }
         return s_msg;
     }
-    case ESC_PROG_MSG_LOAD_REFUSED:
+    case PROG_MSG_LOAD_REFUSED:
         return d == (uint16_t)EW_LOAD_FIRMWARE ? TR(EW_LOAD_FIRMWARE)
              : d == (uint16_t)EW_LOAD_LAYOUT   ? TR(EW_LOAD_LAYOUT)
              : d == (uint16_t)EW_LOAD_ERASED   ? TR(EW_MSG_ERASED)
              : d == (uint16_t)EW_LOAD_READ_ONLY ? TR(EW_MSG_READ_ONLY)
                                                 : TR(EW_LOAD_VALUE);
-    case ESC_PROG_MSG_RESTORE_REFUSED: {
+    case PROG_MSG_RESTORE_REFUSED: {
         const ui_text_id_t why = restore_reason(d);
 
         if (why == TX_COUNT) {
@@ -284,7 +284,7 @@ const char *ewp_msg_text(esc_prog_msg_t m, uint16_t d)
         }
         return s_msg;
     }
-    case ESC_PROG_MSG_LOADED:
+    case PROG_MSG_LOADED:
         snprintf(s_msg, sizeof(s_msg), TR(EW_MSG_LOADED), (unsigned)d);
         return s_msg;
     default:
@@ -296,17 +296,17 @@ bool ewp_message_warns(void)
 {
     uint16_t d = 0u;
 
-    switch (esc_prog_message(&ewp_s.prog, &d)) {
-    case ESC_PROG_MSG_READ_DONE:
+    switch (prog_slot_message(&ewp_s.prog.s, &d)) {
+    case PROG_MSG_READ_DONE:
         return (ewp_s.prog.f.rd.flags & LINK_EW_F_ERASED) != 0u;
-    case ESC_PROG_MSG_NONE:
-    case ESC_PROG_MSG_WRITE_DONE:
-    case ESC_PROG_MSG_RESTORE_DONE:
-    case ESC_PROG_MSG_LEFT:
-    case ESC_PROG_MSG_CLEARED:
-    case ESC_PROG_MSG_LOADED:
-    case ESC_PROG_MSG_HAND_WAIT:
-    case ESC_PROG_MSG_NO_CHANGE:
+    case PROG_MSG_NONE:
+    case PROG_MSG_WRITE_DONE:
+    case PROG_MSG_RESTORE_DONE:
+    case PROG_MSG_LEFT:
+    case PROG_MSG_CLEARED:
+    case PROG_MSG_LOADED:
+    case PROG_MSG_HAND_WAIT:
+    case PROG_MSG_NO_CHANGE:
         return false;
     default:
         return true;

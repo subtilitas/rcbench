@@ -37,7 +37,7 @@ static ewp_stage_t page_stage(void)
 {
     const esc_prog_t *m = &ewp_s.prog;
     const esc_link_readout_t *rd = &m->f.rd;
-    const bool busy = esc_prog_busy(m);
+    const bool busy = prog_slot_busy(&m->s);
     const bool stood = (rd->flags & (LINK_EW_F_STOPPED | LINK_EW_F_FAULT)) != 0u;
 
     if (!rd->known || rd->state == (uint8_t)LINK_ESC_FREE) {
@@ -161,11 +161,11 @@ void ewp_abort(void)
 
 void ewp_words_clear(void)
 {
-    if (ewp_s.prog.msg != ESC_PROG_MSG_NONE || ewp_s.note[0] != '\0') {
+    if (ewp_s.prog.s.msg != PROG_MSG_NONE || ewp_s.note[0] != '\0') {
         ++ewp_s.rev;
     }
     esc_prog_word_clear(&ewp_s.prog);
-    ewp_s.msg_seen = ESC_PROG_MSG_NONE;
+    ewp_s.msg_seen = PROG_MSG_NONE;
     ewp_s.detail_seen = 0u;
     ewp_s.note[0] = '\0';
 }
@@ -440,7 +440,7 @@ static void loaded(const esc_card_done_t *d)
     unsigned line = 0u;
 
     if (esc_prog_file_load(m, ewp_s.file_text, ewp_s.file_len, &line)
-        == ESC_PROG_MSG_LOADED) {
+        == PROG_MSG_LOADED) {
         uint16_t len = 0u;
         const uint8_t *draft = esc_prog_file_draft(m, &len);
 
@@ -584,11 +584,11 @@ const char *ewp_hold_why(void)
             return why;
         }
     }
-    const esc_prog_msg_t m = st == ESC_WIRE_CONNECT
+    const prog_msg_t m = st == ESC_WIRE_CONNECT
                                  ? esc_prog_connect_why(&ewp_s.prog, &c)
                                  : esc_prog_again_why(&ewp_s.prog, &c);
 
-    return m == ESC_PROG_MSG_NONE ? NULL : ewp_msg_text(m, 0u);
+    return m == PROG_MSG_NONE ? NULL : ewp_msg_text(m, 0u);
 }
 
 /**
@@ -709,7 +709,7 @@ static uint32_t signature(void)
     const uint32_t v[] = {
         (uint32_t)st, rd->known, rd->state, rd->flags, rd->line, rd->gpio, rd->fw,
         rd->layout, rd->why, rd->result, rd->ses, rd->target, m->f.image.gen,
-        (uint32_t)m->msg, m->detail, m->backup_state, ticks, m->f.stopped,
+        (uint32_t)m->s.msg, m->s.detail, m->backup_state, ticks, m->f.stopped,
         m->f.armed, ewp_s.mv, ewp_s.ma, ewp_s.target_count, ewp_s.no_again,
         ewp_s.held_stop, supply_refusal_no_beat(), ewp_hold_why() != NULL,
     };
@@ -735,12 +735,12 @@ void esc_wire_panel_feed(const esc_prog_feed_t *f)
     uint16_t lim_mv, lim_ma;
 
     esc_wire_node_limits(false, &lim_mv, &lim_ma);
-    esc_prog_limits(m, lim_mv, lim_ma);
+    prog_slot_limits(&m->s, lim_mv, lim_ma);
     esc_prog_feed(m, f);
     /* What the model says newer than the note is what shows. */
-    if (m->msg != ewp_s.msg_seen || m->detail != ewp_s.detail_seen) {
-        ewp_s.msg_seen = m->msg;
-        ewp_s.detail_seen = m->detail;
+    if (m->s.msg != ewp_s.msg_seen || m->s.detail != ewp_s.detail_seen) {
+        ewp_s.msg_seen = m->s.msg;
+        ewp_s.detail_seen = m->s.detail;
         ewp_s.note[0] = '\0';
     }
     if (m->f.image.gen != ewp_s.draft_gen) {
@@ -786,10 +786,10 @@ void esc_wire_panel_feed(const esc_prog_feed_t *f)
         /* On CONNECT with the pin free: nothing of the last session stands, but
          * what ended it. */
         if (arrived && now == ESC_WIRE_CONNECT && m->f.rd.known && !m->f.rd.held
-            && !esc_prog_busy(m)) {
+            && !prog_slot_busy(&m->s)) {
             esc_prog_word_on_free(m);
-            ewp_s.msg_seen = m->msg;
-            ewp_s.detail_seen = m->detail;
+            ewp_s.msg_seen = m->s.msg;
+            ewp_s.detail_seen = m->s.detail;
             ewp_s.note[0] = '\0';
         }
     }
@@ -803,8 +803,8 @@ void esc_wire_panel_feed(const esc_prog_feed_t *f)
                || m->f.stopped) {
         ewp_s.no_again = true;
         ewp_s.held_stop = true;
-    } else if (m->msg == ESC_PROG_MSG_REFUSED
-               && m->detail == (uint16_t)LINK_ESC_REF_SUPPLY_OFF) {
+    } else if (m->s.msg == PROG_MSG_REFUSED
+               && m->s.detail == (uint16_t)LINK_ESC_REF_SUPPLY_OFF) {
         ewp_s.no_again = true;
     }
     const uint32_t sig = signature();

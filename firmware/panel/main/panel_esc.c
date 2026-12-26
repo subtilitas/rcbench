@@ -54,67 +54,37 @@ static page_req_outcome_t s_esc_outcome;
  *        answered BUSY and nothing is sent.  While an update runs (the C6
  *        radio's, the IOmcu's or a wireless device's) an OPEN and an ENTER,
  *        which powers the ESC, are answered BUSY.  With a stop latched only
- *        what gives the pin back or cuts goes (esc_prog_cmd_allowed()).
+ *        what gives the pin back or cuts goes (prog_cmd_allowed()).
  * @param c The command.
  */
 static void esc_command(const esc_prog_cmd_t *c)
 {
-    page_req_start_t a = PAGE_REQ_START_ARG;
+    page_req_start_t a = PAGE_REQ_START_BUSY;   /* an OPEN on an armed bench */
 
-    if (esc_prog_cmd_late(c, atomic_load(&s_errors_found),
-                          prog_offs_asked())) {
+    if (prog_cmd_late(&c->h, atomic_load(&s_errors_found), prog_offs_asked())) {
         s_esc_answer = (uint8_t)PAGE_REQ_START_ERROR;
-        s_esc_answer_id = c->id;
+        s_esc_answer_id = c->h.id;
         return;
     }
-    if (!esc_prog_cmd_allowed(c->kind, arming_stopped(&s_arm))) {
+    if (!prog_cmd_allowed(c->h.kind, arming_stopped(&s_arm))) {
         s_esc_answer = (uint8_t)PAGE_REQ_START_BUSY;
-        s_esc_answer_id = c->id;
+        s_esc_answer_id = c->h.id;
         return;
     }
-    if ((c->kind == ESC_PROG_CMD_OPEN || c->kind == ESC_PROG_CMD_ENTER)
+    if ((c->h.kind == PROG_CMD_OPEN || c->h.kind == PROG_CMD_ENTER)
         && prog_start_refused_upd()) {
         s_esc_answer = (uint8_t)PAGE_REQ_START_BUSY;
-        s_esc_answer_id = c->id;
+        s_esc_answer_id = c->h.id;
         return;
     }
-    switch (c->kind) {
-    case ESC_PROG_CMD_OPEN:
-        a = outputs_armed(&s_out) ? PAGE_REQ_START_BUSY
-                                  : esc_link_open(&s_esc_link, c->target, c->id);
-        break;
-    case ESC_PROG_CMD_ENTER:
-        a = esc_link_enter(&s_esc_link, &c->power, c->id);
-        break;
-    case ESC_PROG_CMD_POWERED:
-        a = page_req_plain(&s_esc_link.req, LINK_ESC_OP_DONE, c->id);
-        break;
-    case ESC_PROG_CMD_READ:
-        a = page_req_plain(&s_esc_link.req, LINK_ESC_OP_READ, c->id);
-        break;
-    case ESC_PROG_CMD_WRITE:
-        a = esc_link_write(&s_esc_link, c->draft, c->len, c->reads, c->read_crc,
-                           c->id);
-        break;
-    case ESC_PROG_CMD_RESTORE:
-        a = esc_link_restore(&s_esc_link, c->draft, c->len, c->identity, c->reads,
-                             c->read_crc, c->id);
-        break;
-    case ESC_PROG_CMD_LEAVE:
-        a = page_req_plain(&s_esc_link.req, LINK_ESC_OP_LEAVE, c->id);
-        break;
-    case ESC_PROG_CMD_CLEAR:
-        a = page_req_plain(&s_esc_link.req, LINK_ESC_OP_CLEAR, c->id);
-        break;
-    case ESC_PROG_CMD_CLOSE:
-        a = page_req_plain(&s_esc_link.req, LINK_ESC_OP_CLOSE, c->id);
-        break;
-    default:
-        page_req_abort(&s_esc_link.req);
+    if (c->h.kind != PROG_CMD_OPEN || !outputs_armed(&s_out)) {
+        a = esc_prog_cmd_send(c, &s_esc_link);
+    }
+    if (c->h.kind == PROG_CMD_ABORT) {
         return;
     }
     s_esc_answer = (uint8_t)a;
-    s_esc_answer_id = c->id;
+    s_esc_answer_id = c->h.id;
 }
 
 /**
@@ -182,29 +152,29 @@ static uint32_t s_moved_id;
  */
 static bool esc_node_command(const esc_prog_cmd_t *c)
 {
-    const bool open = c->kind == ESC_PROG_CMD_OPEN;
+    const bool open = c->h.kind == PROG_CMD_OPEN;
     const bool node = open ? (c->target & ESC_PROG_TARGET_NODE) != 0u
                            : panel_rio_prog_esc_routes(false, esc_taken());
     if (open && (node ? (uint8_t)(c->target & 0xFFu) : 0u)
                     != panel_rio_prog_esc_k(false)
-        && !esc_prog_cmd_late(c, atomic_load(&s_errors_found),
-                              prog_offs_asked())) {
+        && !prog_cmd_late(&c->h, atomic_load(&s_errors_found),
+                          prog_offs_asked())) {
         /* Pressed for another port than the page's pick is now; an error or
          * an OFF since the press is named first. */
-        s_moved_id = c->id;
+        s_moved_id = c->h.id;
         return true;
     }
     if (!node) {
         return false;
     }
     const bool busy =
-        !esc_prog_cmd_allowed(c->kind, arming_stopped(&s_arm))
-        || ((open || c->kind == ESC_PROG_CMD_ENTER) && prog_start_refused_upd())
+        !prog_cmd_allowed(c->h.kind, arming_stopped(&s_arm))
+        || ((open || c->h.kind == PROG_CMD_ENTER) && prog_start_refused_upd())
         || (open && outputs_armed(&s_out));
     if (!panel_rio_prog_esc(c, busy)) {
         /* The queue is full: answered BUSY in the node feed, as the
          * model's gate claim is spent. */
-        s_node_refused = c->id;
+        s_node_refused = c->h.id;
     }
     return true;
 }
@@ -224,8 +194,8 @@ __attribute__((noinline)) void esc_commands(void)
     static esc_prog_cmd_t cmd;
 
     while (xQueueReceive(s_esc_q, &cmd, 0) == pdTRUE) {
-        if (cmd.kind != ESC_PROG_CMD_ABORT
-            && !esc_prog_gate_claim(&s_esc_gate, cmd.id)) {
+        if (cmd.h.kind != PROG_CMD_ABORT
+            && !prog_gate_claim(&s_esc_gate, cmd.h.id)) {
             /* Given up by the model while it waited here. */
             continue;
         }

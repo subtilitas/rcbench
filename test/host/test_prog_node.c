@@ -316,7 +316,7 @@ TEST_CASE(an_off_on_the_node_asks_the_off_of_the_connects_port)
     esc_prog_init(e);
     esc_prog_feed(e, &ef);
     CHECK_EQ(off_on_node(), 0u);
-    CHECK_EQ(esc_prog_connect(e, &k_esc), ESC_PROG_MSG_NONE);
+    CHECK_EQ(esc_prog_connect(e, &k_esc), PROG_MSG_NONE);
     CHECK_EQ(off_on_node(), 1u << 1);
     esc_prog_init(e);
 
@@ -329,7 +329,7 @@ TEST_CASE(an_off_on_the_node_asks_the_off_of_the_connects_port)
     yge_prog_init(y);
     yge_prog_feed(y, &yf);
     CHECK_EQ(off_on_node(), 0u);
-    CHECK_EQ(yge_prog_connect(y, &k_yge), YGE_PROG_MSG_NONE);
+    CHECK_EQ(yge_prog_connect(y, &k_yge), PROG_MSG_NONE);
     CHECK_EQ(off_on_node(), 1u << 6);
     yge_prog_init(y);
     esc_wire_node_pick(false, 0u);

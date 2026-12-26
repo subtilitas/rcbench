@@ -241,11 +241,11 @@ void esc_prog_backup_settled(esc_prog_t *p)
     }
 }
 
-esc_prog_msg_t esc_prog_file_load(esc_prog_t *p, const char *text, size_t len,
-                                  unsigned *line)
+prog_msg_t esc_prog_file_load(esc_prog_t *p, const char *text, size_t len,
+                              unsigned *line)
 {
     if (p == NULL || text == NULL) {
-        return ESC_PROG_MSG_FILE_REFUSED;
+        return PROG_MSG_FILE_REFUSED;
     }
     unsigned at = 0u;
 
@@ -257,10 +257,10 @@ esc_prog_msg_t esc_prog_file_load(esc_prog_t *p, const char *text, size_t len,
     }
     if (e != EW_FILE_OK) {
         p->file_line = (uint16_t)at;
-        return esc_prog_say(p, ESC_PROG_MSG_FILE_REFUSED, (uint16_t)e);
+        return prog_slot_say(&p->s, PROG_MSG_FILE_REFUSED, (uint16_t)e);
     }
     if (p->f.image.gen == 0u || p->f.image.reads != p->f.rd.reads) {
-        return esc_prog_say(p, ESC_PROG_MSG_NOT_READ, 0u);
+        return prog_slot_say(&p->s, PROG_MSG_NOT_READ, 0u);
     }
     ew_ident_t id;
 
@@ -269,9 +269,9 @@ esc_prog_msg_t esc_prog_file_load(esc_prog_t *p, const char *text, size_t len,
 
     if (l != EW_LOAD_OK) {
         p->load.len = 0u;
-        return esc_prog_say(p, ESC_PROG_MSG_LOAD_REFUSED, (uint16_t)l);
+        return prog_slot_say(&p->s, PROG_MSG_LOAD_REFUSED, (uint16_t)l);
     }
-    return esc_prog_say(p, ESC_PROG_MSG_LOADED, p->load.changed);
+    return prog_slot_say(&p->s, PROG_MSG_LOADED, p->load.changed);
 }
 
 unsigned esc_prog_file_line(const esc_prog_t *p)
@@ -290,28 +290,28 @@ const uint8_t *esc_prog_file_draft(const esc_prog_t *p, uint16_t *len)
     return p->load.target;
 }
 
-esc_prog_msg_t esc_prog_file_restore(esc_prog_t *p, const char *text, size_t len)
+prog_msg_t esc_prog_file_restore(esc_prog_t *p, const char *text, size_t len)
 {
     if (p == NULL || text == NULL) {
-        return ESC_PROG_MSG_FILE_REFUSED;
+        return PROG_MSG_FILE_REFUSED;
     }
     unsigned at = 0u;
     const ew_file_err_t e = ew_file_parse(text, len, &p->loaded, &at);
 
     if (e != EW_FILE_OK) {
         p->file_line = (uint16_t)at;
-        return esc_prog_say(p, ESC_PROG_MSG_FILE_REFUSED, (uint16_t)e);
+        return prog_slot_say(&p->s, PROG_MSG_FILE_REFUSED, (uint16_t)e);
     }
-    const esc_prog_msg_t why = esc_prog_free_why(p);
+    const prog_msg_t why = esc_prog_free_why(p);
 
-    if (why != ESC_PROG_MSG_NONE) {
-        return esc_prog_say(p, why, 0u);
+    if (why != PROG_MSG_NONE) {
+        return prog_slot_say(&p->s, why, 0u);
     }
     if (p->f.armed || p->f.stopped || p->f.rd.state != (uint8_t)LINK_ESC_READY) {
-        return esc_prog_say(p, ESC_PROG_MSG_BUSY, 0u);
+        return prog_slot_say(&p->s, PROG_MSG_BUSY, 0u);
     }
     if (p->f.image.gen == 0u || p->f.image.reads != p->f.rd.reads) {
-        return esc_prog_say(p, ESC_PROG_MSG_NOT_READ, 0u);
+        return prog_slot_say(&p->s, PROG_MSG_NOT_READ, 0u);
     }
     ew_ident_t id;
     ew_backup_id_t here;
@@ -327,10 +327,9 @@ esc_prog_msg_t esc_prog_file_restore(esc_prog_t *p, const char *text, size_t len
         ew_file_restore_check(&p->loaded, &id, &here, p->f.image.page, &from);
 
     if (r != EW_RESTORE_OK) {
-        return esc_prog_say(p, ESC_PROG_MSG_RESTORE_REFUSED, (uint16_t)r);
+        return prog_slot_say(&p->s, PROG_MSG_RESTORE_REFUSED, (uint16_t)r);
     }
-    p->flow = ESC_PROG_FLOW_ONE;
-    esc_prog_cmd_t *c = esc_prog_issue(p, ESC_PROG_CMD_RESTORE);
+    esc_prog_cmd_t *c = esc_prog_go(p, PROG_MSG_NONE, PROG_FLOW_ONE, PROG_CMD_RESTORE);
 
     c->reads = p->f.rd.reads;
     c->read_crc = p->f.rd.read_crc;
@@ -340,5 +339,5 @@ esc_prog_msg_t esc_prog_file_restore(esc_prog_t *p, const char *text, size_t len
     c->identity[1] = from.flash_code;
     c->identity[2] = from.protocol;
     memcpy(&c->identity[4], from.name, sizeof(from.name) - 1u);
-    return esc_prog_say(p, ESC_PROG_MSG_NONE, 0u);
+    return prog_slot_say(&p->s, PROG_MSG_NONE, 0u);
 }

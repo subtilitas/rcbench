@@ -483,7 +483,7 @@ const char *ygp_message_text(void);
  * @param m The message.
  * @return The text; "" for a message with no plain text.
  */
-const char *ygp_msg_text(yge_prog_msg_t m);
+const char *ygp_msg_text(prog_msg_t m);
 
 /**
  * @brief Whether the model's last message is an error.

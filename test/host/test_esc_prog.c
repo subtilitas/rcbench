@@ -30,50 +30,50 @@ static void carry_out(const esc_prog_cmd_t *c)
 {
     page_req_start_t a = PAGE_REQ_START_ARG;
 
-    if (!esc_prog_gate_claim(&g_gate, c->id)) {
+    if (!prog_gate_claim(&g_gate, c->h.id)) {
         return;
     }
-    if (esc_prog_cmd_late(c, g_errors, g_offs)) {
+    if (prog_cmd_late(&c->h, g_errors, g_offs)) {
         g_answer = (uint8_t)PAGE_REQ_START_ERROR;
-        g_answer_id = c->id;
+        g_answer_id = c->h.id;
         return;
     }
-    switch (c->kind) {
-    case ESC_PROG_CMD_OPEN:
+    switch (c->h.kind) {
+    case PROG_CMD_OPEN:
         a = g_moved ? PAGE_REQ_START_MOVED
-                    : esc_link_open(&g_l, c->target, c->id);
+                    : esc_link_open(&g_l, c->target, c->h.id);
         break;
-    case ESC_PROG_CMD_ENTER:
-        a = esc_link_enter(&g_l, &c->power, c->id);
+    case PROG_CMD_ENTER:
+        a = esc_link_enter(&g_l, &c->power, c->h.id);
         break;
-    case ESC_PROG_CMD_POWERED:
-        a = page_req_plain(&g_l.req, LINK_ESC_OP_DONE, c->id);
+    case PROG_CMD_HAND_DONE:
+        a = page_req_plain(&g_l.req, LINK_ESC_OP_DONE, c->h.id);
         break;
-    case ESC_PROG_CMD_READ:
-        a = page_req_plain(&g_l.req, LINK_ESC_OP_READ, c->id);
+    case PROG_CMD_READ:
+        a = page_req_plain(&g_l.req, LINK_ESC_OP_READ, c->h.id);
         break;
-    case ESC_PROG_CMD_WRITE:
-        a = esc_link_write(&g_l, c->draft, c->len, c->reads, c->read_crc, c->id);
+    case PROG_CMD_WRITE:
+        a = esc_link_write(&g_l, c->draft, c->len, c->reads, c->read_crc, c->h.id);
         break;
-    case ESC_PROG_CMD_RESTORE:
+    case PROG_CMD_RESTORE:
         a = esc_link_restore(&g_l, c->draft, c->len, c->identity, c->reads,
-                             c->read_crc, c->id);
+                             c->read_crc, c->h.id);
         break;
-    case ESC_PROG_CMD_LEAVE:
-        a = page_req_plain(&g_l.req, LINK_ESC_OP_LEAVE, c->id);
+    case PROG_CMD_LEAVE:
+        a = page_req_plain(&g_l.req, LINK_ESC_OP_LEAVE, c->h.id);
         break;
-    case ESC_PROG_CMD_CLEAR:
-        a = page_req_plain(&g_l.req, LINK_ESC_OP_CLEAR, c->id);
+    case PROG_CMD_CLEAR:
+        a = page_req_plain(&g_l.req, LINK_ESC_OP_CLEAR, c->h.id);
         break;
-    case ESC_PROG_CMD_CLOSE:
-        a = page_req_plain(&g_l.req, LINK_ESC_OP_CLOSE, c->id);
+    case PROG_CMD_CLOSE:
+        a = page_req_plain(&g_l.req, LINK_ESC_OP_CLOSE, c->h.id);
         break;
     default:
         page_req_abort(&g_l.req);
         return;
     }
     g_answer = (uint8_t)a;
-    g_answer_id = c->id;
+    g_answer_id = c->h.id;
 }
 
 /* @p ms of the bench: the link's task and the frame every 5ms. */
@@ -130,9 +130,9 @@ static const esc_prog_connect_t k_conn = {
 
 static void connected(void)
 {
-    CHECK_EQ(esc_prog_connect(&g_m, &k_conn), ESC_PROG_MSG_NONE);
+    CHECK_EQ(esc_prog_connect(&g_m, &k_conn), PROG_MSG_NONE);
     model_run(30000u);
-    CHECK_EQ(esc_prog_message(&g_m, NULL), ESC_PROG_MSG_READ_DONE);
+    CHECK_EQ(prog_slot_message(&g_m.s, NULL), PROG_MSG_READ_DONE);
     CHECK_EQ(esc_port_state(&g_p), LINK_ESC_READY);
     CHECK(g_f.image.gen != 0u);
 }
@@ -142,12 +142,12 @@ TEST_CASE(connect_is_open_enter_read)
     up_am_rig();
     model_up();
     CHECK(!esc_prog_holds_port(&g_m));
-    CHECK_EQ(esc_prog_connect(&g_m, &k_conn), ESC_PROG_MSG_NONE);
+    CHECK_EQ(esc_prog_connect(&g_m, &k_conn), PROG_MSG_NONE);
     /* From the ask on, ARM and the runs wait. */
     CHECK(esc_prog_holds_port(&g_m));
-    CHECK_EQ(esc_prog_connect(&g_m, &k_conn), ESC_PROG_MSG_BUSY);
+    CHECK_EQ(esc_prog_connect(&g_m, &k_conn), PROG_MSG_BUSY);
     model_run(30000u);
-    CHECK_EQ(esc_prog_message(&g_m, NULL), ESC_PROG_MSG_READ_DONE);
+    CHECK_EQ(prog_slot_message(&g_m.s, NULL), PROG_MSG_READ_DONE);
     CHECK_EQ(g.on_mv, 7400u);
     CHECK_EQ(g.on_ma, 1000u);
     CHECK_EQ(reg(LINK_EW_OP), LINK_ESC_OP_READ);
@@ -163,25 +163,25 @@ TEST_CASE(what_a_connect_refuses_with_nothing_sent)
     model_up();
     g_armed = true;
     model_run(5u);
-    CHECK_EQ(esc_prog_connect(&g_m, &c), ESC_PROG_MSG_ARMED);
+    CHECK_EQ(esc_prog_connect(&g_m, &c), PROG_MSG_ARMED);
     g_armed = false;
     g_stopped = true;
     model_run(5u);
-    CHECK_EQ(esc_prog_connect(&g_m, &c), ESC_PROG_MSG_STOPPED);
+    CHECK_EQ(esc_prog_connect(&g_m, &c), PROG_MSG_STOPPED);
     g_stopped = false;
     model_run(5u);
     /* No voltage or limit of its own: a value out of range does not go. */
     c.power.mv = 0u;
-    CHECK_EQ(esc_prog_connect(&g_m, &c), ESC_PROG_MSG_RANGE);
+    CHECK_EQ(esc_prog_connect(&g_m, &c), PROG_MSG_RANGE);
     c.power.mv = LINK_ESC_SUPPLY_MIN_MV - 1u;
-    CHECK_EQ(esc_prog_connect(&g_m, &c), ESC_PROG_MSG_RANGE);
+    CHECK_EQ(esc_prog_connect(&g_m, &c), PROG_MSG_RANGE);
     c.power.mv = 20001u;
-    CHECK_EQ(esc_prog_connect(&g_m, &c), ESC_PROG_MSG_RANGE);
+    CHECK_EQ(esc_prog_connect(&g_m, &c), PROG_MSG_RANGE);
     c.power.mv = 7400u;
     c.power.ma = 49u;
-    CHECK_EQ(esc_prog_connect(&g_m, &c), ESC_PROG_MSG_RANGE);
+    CHECK_EQ(esc_prog_connect(&g_m, &c), PROG_MSG_RANGE);
     c.power.ma = 3001u;
-    CHECK_EQ(esc_prog_connect(&g_m, &c), ESC_PROG_MSG_RANGE);
+    CHECK_EQ(esc_prog_connect(&g_m, &c), PROG_MSG_RANGE);
     /* BY HAND switches none. */
     c.power.power = LINK_ESC_BY_HAND;
     c.power.mv = 0u;
@@ -190,30 +190,30 @@ TEST_CASE(what_a_connect_refuses_with_nothing_sent)
     /* A pin another writer holds. */
     open_target(2u);
     model_run(600u);
-    CHECK_EQ(esc_prog_connect(&g_m, &c), ESC_PROG_MSG_HELD);
+    CHECK_EQ(esc_prog_connect(&g_m, &c), PROG_MSG_HELD);
     CHECK(esc_prog_holds_port(&g_m));
     /* The link. */
     esc_link_lost(&g_l);
     model_run(5u);
-    CHECK_EQ(esc_prog_connect(&g_m, &c), ESC_PROG_MSG_NO_LINK);
+    CHECK_EQ(esc_prog_connect(&g_m, &c), PROG_MSG_NO_LINK);
     esc_link_came_up(&g_l, LINK_MINOR_ESC_WIRE - 1u);
     model_run(5u);
-    CHECK_EQ(esc_prog_connect(&g_m, &c), ESC_PROG_MSG_NO_PAGE);
+    CHECK_EQ(esc_prog_connect(&g_m, &c), PROG_MSG_NO_PAGE);
     /* NULLs. */
     esc_prog_init(NULL);
     esc_prog_gate_set(NULL, NULL);
     esc_prog_feed(NULL, &g_f);
     esc_prog_feed(&g_m, NULL);
-    CHECK_EQ(esc_prog_connect(NULL, &c), ESC_PROG_MSG_RANGE);
-    CHECK_EQ(esc_prog_connect(&g_m, NULL), ESC_PROG_MSG_RANGE);
-    CHECK_EQ(esc_prog_powered(NULL), ESC_PROG_MSG_BUSY);
-    CHECK_EQ(esc_prog_read(NULL), ESC_PROG_MSG_BUSY);
-    CHECK_EQ(esc_prog_write(NULL, g_f.image.page, 1u), ESC_PROG_MSG_BUSY);
-    CHECK_EQ(esc_prog_leave(NULL), ESC_PROG_MSG_BUSY);
-    CHECK_EQ(esc_prog_clear(NULL), ESC_PROG_MSG_BUSY);
-    CHECK_EQ(esc_prog_close(NULL), ESC_PROG_MSG_BUSY);
+    CHECK_EQ(esc_prog_connect(NULL, &c), PROG_MSG_RANGE);
+    CHECK_EQ(esc_prog_connect(&g_m, NULL), PROG_MSG_RANGE);
+    CHECK_EQ(esc_prog_hand_done(NULL), PROG_MSG_BUSY);
+    CHECK_EQ(esc_prog_read(NULL), PROG_MSG_BUSY);
+    CHECK_EQ(esc_prog_write(NULL, g_f.image.page, 1u), PROG_MSG_BUSY);
+    CHECK_EQ(esc_prog_leave(NULL), PROG_MSG_BUSY);
+    CHECK_EQ(esc_prog_clear(NULL), PROG_MSG_BUSY);
+    CHECK_EQ(esc_prog_close(NULL), PROG_MSG_BUSY);
     esc_prog_abort(NULL);
-    CHECK_EQ(esc_prog_message(NULL, NULL), ESC_PROG_MSG_NONE);
+    CHECK_EQ(prog_slot_message(NULL, NULL), PROG_MSG_NONE);
     CHECK(!esc_prog_holds_port(NULL));
     CHECK(!esc_prog_port_taken(NULL));
     CHECK(!esc_prog_next_cmd(NULL, NULL));
@@ -229,39 +229,39 @@ TEST_CASE(a_failure_on_the_way_says_what_failed)
     esc_prog_connect_t c = k_conn;
 
     c.target = 3u;
-    CHECK_EQ(esc_prog_connect(&g_m, &c), ESC_PROG_MSG_NONE);
+    CHECK_EQ(esc_prog_connect(&g_m, &c), PROG_MSG_NONE);
     model_run(100u);
-    CHECK_EQ(esc_prog_message(&g_m, &detail), ESC_PROG_MSG_REFUSED);
+    CHECK_EQ(prog_slot_message(&g_m.s, &detail), PROG_MSG_REFUSED);
     CHECK_EQ(detail, LINK_ESC_REF_NO_PIN);
     CHECK(!esc_prog_holds_port(&g_m));
     /* No line. */
     g.take_ok = false;
-    CHECK_EQ(esc_prog_connect(&g_m, &k_conn), ESC_PROG_MSG_NONE);
+    CHECK_EQ(esc_prog_connect(&g_m, &k_conn), PROG_MSG_NONE);
     model_run(200u);
-    CHECK_EQ(esc_prog_message(&g_m, NULL), ESC_PROG_MSG_NO_LINE);
+    CHECK_EQ(prog_slot_message(&g_m.s, NULL), PROG_MSG_NO_LINE);
     g.take_ok = true;
     /* The supply refuses ON. */
     g.refuse_on = true;
-    CHECK_EQ(esc_prog_connect(&g_m, &k_conn), ESC_PROG_MSG_NONE);
+    CHECK_EQ(esc_prog_connect(&g_m, &k_conn), PROG_MSG_NONE);
     model_run(30000u);
-    CHECK_EQ(esc_prog_message(&g_m, NULL), ESC_PROG_MSG_SUPPLY);
+    CHECK_EQ(prog_slot_message(&g_m.s, NULL), PROG_MSG_SUPPLY);
     CHECK_EQ(page_req_faults(&g_l.req), 1u);
     g.refuse_on = false;
     /* CLEAR moves no result, and comes back well. */
-    CHECK_EQ(esc_prog_clear(&g_m), ESC_PROG_MSG_NONE);
+    CHECK_EQ(esc_prog_clear(&g_m), PROG_MSG_NONE);
     model_run(50u);
-    CHECK_EQ(esc_prog_message(&g_m, NULL), ESC_PROG_MSG_CLEARED);
+    CHECK_EQ(prog_slot_message(&g_m.s, NULL), PROG_MSG_CLEARED);
     CHECK(!flag(LINK_EW_F_FAULT));
     /* The session: no answer. */
     sim_script(&esc, F_DEAD, 0, 1, 0u);
     esc_prog_connect_t again = k_conn;
 
-    CHECK_EQ(esc_prog_close(&g_m), ESC_PROG_MSG_NONE);
+    CHECK_EQ(esc_prog_close(&g_m), PROG_MSG_NONE);
     model_run(50u);
-    CHECK_EQ(esc_prog_message(&g_m, NULL), ESC_PROG_MSG_LEFT);
-    CHECK_EQ(esc_prog_connect(&g_m, &again), ESC_PROG_MSG_NONE);
+    CHECK_EQ(prog_slot_message(&g_m.s, NULL), PROG_MSG_LEFT);
+    CHECK_EQ(esc_prog_connect(&g_m, &again), PROG_MSG_NONE);
     model_run(30000u);
-    CHECK_EQ(esc_prog_message(&g_m, &detail), ESC_PROG_MSG_SESSION);
+    CHECK_EQ(prog_slot_message(&g_m.s, &detail), PROG_MSG_SESSION);
     CHECK(detail != 0u);
 }
 
@@ -275,20 +275,20 @@ TEST_CASE(by_hand_stops_for_the_operator)
     c.power.mv = 0u;
     c.power.ma = 0u;
     c.power.hold_ms = 500u;
-    CHECK_EQ(esc_prog_powered(&g_m), ESC_PROG_MSG_NOT_IN_MODE);
-    CHECK_EQ(esc_prog_connect(&g_m, &c), ESC_PROG_MSG_NONE);
+    CHECK_EQ(esc_prog_hand_done(&g_m), PROG_MSG_NOT_READY);
+    CHECK_EQ(esc_prog_connect(&g_m, &c), PROG_MSG_NONE);
     model_run(500u);
-    CHECK_EQ(esc_prog_message(&g_m, NULL), ESC_PROG_MSG_HAND_WAIT);
+    CHECK_EQ(prog_slot_message(&g_m.s, NULL), PROG_MSG_HAND_WAIT);
     CHECK_EQ(g.ons, 0);
-    CHECK_EQ(esc_prog_powered(&g_m), ESC_PROG_MSG_NONE);
+    CHECK_EQ(esc_prog_hand_done(&g_m), PROG_MSG_NONE);
     model_run(20000u);
-    CHECK_EQ(esc_prog_message(&g_m, NULL), ESC_PROG_MSG_READ_DONE);
+    CHECK_EQ(prog_slot_message(&g_m.s, NULL), PROG_MSG_READ_DONE);
     /* No DONE in time. */
-    CHECK_EQ(esc_prog_leave(&g_m), ESC_PROG_MSG_NONE);
+    CHECK_EQ(esc_prog_leave(&g_m), PROG_MSG_NONE);
     model_run(2000u);
-    CHECK_EQ(esc_prog_connect(&g_m, &c), ESC_PROG_MSG_NONE);
+    CHECK_EQ(esc_prog_connect(&g_m, &c), PROG_MSG_NONE);
     model_run(61000u);
-    CHECK_EQ(esc_prog_message(&g_m, NULL), ESC_PROG_MSG_TIMEOUT);
+    CHECK_EQ(prog_slot_message(&g_m.s, NULL), PROG_MSG_TIMEOUT);
 }
 
 TEST_CASE(a_write_needs_a_read_a_change_and_the_backup)
@@ -297,16 +297,16 @@ TEST_CASE(a_write_needs_a_read_a_change_and_the_backup)
 
     up_am_rig();
     model_up();
-    CHECK_EQ(esc_prog_read(&g_m), ESC_PROG_MSG_NOT_IN_MODE);
-    CHECK_EQ(esc_prog_write(&g_m, draft, 1u), ESC_PROG_MSG_NOT_IN_MODE);
+    CHECK_EQ(esc_prog_read(&g_m), PROG_MSG_NOT_READY);
+    CHECK_EQ(esc_prog_write(&g_m, draft, 1u), PROG_MSG_NOT_READY);
     connected();
     memcpy(draft, g_f.image.page, g_f.image.len);
-    CHECK_EQ(esc_prog_write(&g_m, draft, g_f.image.len), ESC_PROG_MSG_NO_CHANGE);
+    CHECK_EQ(esc_prog_write(&g_m, draft, g_f.image.len), PROG_MSG_NO_CHANGE);
     draft[0x18] = 48u;
     /* The backup: captured by the read, and it goes first. */
     CHECK_EQ(esc_prog_backup_state(&g_m), ESC_PROG_BACKUP_OWED);
     CHECK_EQ(esc_prog_write(&g_m, draft, g_f.image.len),
-             ESC_PROG_MSG_BACKUP_FIRST);
+             PROG_MSG_BACKUP_FIRST);
     CHECK_EQ(esc.programs, 0);
     const size_t n = esc_prog_backup_text(&g_m, g_text, sizeof(g_text));
 
@@ -314,28 +314,28 @@ TEST_CASE(a_write_needs_a_read_a_change_and_the_backup)
     CHECK(strncmp(g_text, "ESC settings backup, format 1", 29u) == 0);
     esc_prog_backup_settled(&g_m);
     CHECK_EQ(esc_prog_backup_state(&g_m), ESC_PROG_BACKUP_SETTLED);
-    CHECK_EQ(esc_prog_write(&g_m, draft, (uint16_t)(g_f.image.len - 1u)), ESC_PROG_MSG_STALE);
+    CHECK_EQ(esc_prog_write(&g_m, draft, (uint16_t)(g_f.image.len - 1u)), PROG_MSG_STALE);
     g_armed = true;
     model_run(5u);
-    CHECK_EQ(esc_prog_write(&g_m, draft, g_f.image.len), ESC_PROG_MSG_ARMED);
+    CHECK_EQ(esc_prog_write(&g_m, draft, g_f.image.len), PROG_MSG_ARMED);
     g_armed = false;
     model_run(5u);
-    CHECK_EQ(esc_prog_write(&g_m, draft, g_f.image.len), ESC_PROG_MSG_NONE);
-    CHECK_EQ(esc_prog_write(&g_m, draft, g_f.image.len), ESC_PROG_MSG_BUSY);
+    CHECK_EQ(esc_prog_write(&g_m, draft, g_f.image.len), PROG_MSG_NONE);
+    CHECK_EQ(esc_prog_write(&g_m, draft, g_f.image.len), PROG_MSG_BUSY);
     model_run(20000u);
-    CHECK_EQ(esc_prog_message(&g_m, NULL), ESC_PROG_MSG_WRITE_DONE);
+    CHECK_EQ(prog_slot_message(&g_m.s, NULL), PROG_MSG_WRITE_DONE);
     CHECK_EQ(esc.am[0x18], 48u);
     /* The backup stays the first read's, and stays settled in the session. */
     CHECK_EQ(esc_prog_backup_state(&g_m), ESC_PROG_BACKUP_SETTLED);
     CHECK(g_m.file.page[0x18] != 48u);
     /* A read again. */
-    CHECK_EQ(esc_prog_read(&g_m), ESC_PROG_MSG_NONE);
+    CHECK_EQ(esc_prog_read(&g_m), PROG_MSG_NONE);
     model_run(20000u);
-    CHECK_EQ(esc_prog_message(&g_m, NULL), ESC_PROG_MSG_READ_DONE);
+    CHECK_EQ(prog_slot_message(&g_m.s, NULL), PROG_MSG_READ_DONE);
     /* Leave: to the application, the pin back, and no backup is left. */
-    CHECK_EQ(esc_prog_leave(&g_m), ESC_PROG_MSG_NONE);
+    CHECK_EQ(esc_prog_leave(&g_m), PROG_MSG_NONE);
     model_run(2000u);
-    CHECK_EQ(esc_prog_message(&g_m, NULL), ESC_PROG_MSG_LEFT);
+    CHECK_EQ(prog_slot_message(&g_m.s, NULL), PROG_MSG_LEFT);
     CHECK_EQ(esc_port_state(&g_p), LINK_ESC_FREE);
     CHECK_EQ(esc_prog_backup_state(&g_m), ESC_PROG_BACKUP_NONE);
     CHECK_EQ(esc_prog_backup_text(&g_m, g_text, sizeof(g_text)), 0u);
@@ -348,7 +348,7 @@ TEST_CASE(a_page_that_is_not_written_says_so)
     sim_init_am(&esc, 5u, 2u);
     rig_up();
     model_up();
-    CHECK_EQ(esc_prog_connect(&g_m, &k_conn), ESC_PROG_MSG_NONE);
+    CHECK_EQ(esc_prog_connect(&g_m, &k_conn), PROG_MSG_NONE);
     model_run(30000u);
     if (esc_port_state(&g_p) == LINK_ESC_READY) {
         static uint8_t draft[ESC_LINK_PAGE_MAX];
@@ -356,7 +356,7 @@ TEST_CASE(a_page_that_is_not_written_says_so)
         memcpy(draft, g_f.image.page, g_f.image.len);
         draft[0x18] ^= 1u;
         CHECK_EQ(esc_prog_write(&g_m, draft, g_f.image.len),
-                 ESC_PROG_MSG_READ_ONLY);
+                 PROG_MSG_READ_ONLY);
     }
     CHECK_EQ(esc.programs, 0);
 }
@@ -375,8 +375,8 @@ TEST_CASE(a_file_loads_into_a_draft_or_says_why_not)
 
     CHECK(n != 0u);
     /* Its own file changes nothing, and is a draft. */
-    CHECK_EQ(esc_prog_file_load(&g_m, g_text, n, &line), ESC_PROG_MSG_LOADED);
-    CHECK_EQ(esc_prog_message(&g_m, &detail), ESC_PROG_MSG_LOADED);
+    CHECK_EQ(esc_prog_file_load(&g_m, g_text, n, &line), PROG_MSG_LOADED);
+    CHECK_EQ(prog_slot_message(&g_m.s, &detail), PROG_MSG_LOADED);
     CHECK_EQ(detail, 0u);
     const uint8_t *d = esc_prog_file_draft(&g_m, &len);
 
@@ -385,8 +385,8 @@ TEST_CASE(a_file_loads_into_a_draft_or_says_why_not)
     CHECK(memcmp(d, esc.am, len) == 0);
     /* Cut: refused, and no draft. */
     CHECK_EQ(esc_prog_file_load(&g_m, g_text, n / 2u, &line),
-             ESC_PROG_MSG_FILE_REFUSED);
-    CHECK_EQ(esc_prog_message(&g_m, &detail), ESC_PROG_MSG_FILE_REFUSED);
+             PROG_MSG_FILE_REFUSED);
+    CHECK_EQ(prog_slot_message(&g_m.s, &detail), PROG_MSG_FILE_REFUSED);
     CHECK_EQ(detail, EW_FILE_ERR_TRUNCATED);
     CHECK(esc_prog_file_draft(&g_m, &len) == NULL);
     /* Another layout: refused by the load. */
@@ -398,14 +398,14 @@ TEST_CASE(a_file_loads_into_a_draft_or_says_why_not)
     n = ew_file_format(&other, g_text, sizeof(g_text));
     CHECK(n != 0u);
     CHECK_EQ(esc_prog_file_load(&g_m, g_text, n, NULL),
-             ESC_PROG_MSG_LOAD_REFUSED);
-    CHECK_EQ(esc_prog_message(&g_m, &detail), ESC_PROG_MSG_LOAD_REFUSED);
+             PROG_MSG_LOAD_REFUSED);
+    CHECK_EQ(prog_slot_message(&g_m.s, &detail), PROG_MSG_LOAD_REFUSED);
     CHECK_EQ(detail, EW_LOAD_LAYOUT);
     /* NULLs. */
-    CHECK_EQ(esc_prog_file_load(NULL, g_text, 1u, NULL), ESC_PROG_MSG_FILE_REFUSED);
-    CHECK_EQ(esc_prog_file_load(&g_m, NULL, 1u, NULL), ESC_PROG_MSG_FILE_REFUSED);
-    CHECK_EQ(esc_prog_file_restore(NULL, g_text, 1u), ESC_PROG_MSG_FILE_REFUSED);
-    CHECK_EQ(esc_prog_file_restore(&g_m, NULL, 1u), ESC_PROG_MSG_FILE_REFUSED);
+    CHECK_EQ(esc_prog_file_load(NULL, g_text, 1u, NULL), PROG_MSG_FILE_REFUSED);
+    CHECK_EQ(esc_prog_file_load(&g_m, NULL, 1u, NULL), PROG_MSG_FILE_REFUSED);
+    CHECK_EQ(esc_prog_file_restore(NULL, g_text, 1u), PROG_MSG_FILE_REFUSED);
+    CHECK_EQ(esc_prog_file_restore(&g_m, NULL, 1u), PROG_MSG_FILE_REFUSED);
     CHECK(esc_prog_file_draft(NULL, &len) == NULL);
     CHECK_EQ(esc_prog_backup_state(NULL), ESC_PROG_BACKUP_NONE);
     CHECK_EQ(esc_prog_backup_text(NULL, g_text, 1u), 0u);
@@ -428,24 +428,24 @@ TEST_CASE(an_erased_am32_takes_only_a_restore)
     CHECK(n != 0u);
     /* Not erased: a restore is refused. */
     CHECK_EQ(esc_prog_file_restore(&g_m, g_text, n),
-             ESC_PROG_MSG_RESTORE_REFUSED);
-    CHECK_EQ(esc_prog_message(&g_m, &detail), ESC_PROG_MSG_RESTORE_REFUSED);
+             PROG_MSG_RESTORE_REFUSED);
+    CHECK_EQ(prog_slot_message(&g_m.s, &detail), PROG_MSG_RESTORE_REFUSED);
     CHECK_EQ(detail, EW_RESTORE_NOT_ERASED);
     /* Erased, next session. */
-    CHECK_EQ(esc_prog_leave(&g_m), ESC_PROG_MSG_NONE);
+    CHECK_EQ(esc_prog_leave(&g_m), PROG_MSG_NONE);
     model_run(2000u);
     memset(esc.am, 0xFF, sizeof(good));
     connected();
     CHECK(flag(LINK_EW_F_ERASED));
     memset(draft, 0x11, sizeof(draft));
-    CHECK_EQ(esc_prog_write(&g_m, draft, EW_MAP_LEN_AM), ESC_PROG_MSG_ERASED);
+    CHECK_EQ(esc_prog_write(&g_m, draft, EW_MAP_LEN_AM), PROG_MSG_ERASED);
     /* The cut file is refused, the whole one goes. */
     CHECK_EQ(esc_prog_file_restore(&g_m, g_text, n / 2u),
-             ESC_PROG_MSG_FILE_REFUSED);
-    CHECK_EQ(esc_prog_file_restore(&g_m, g_text, n), ESC_PROG_MSG_NONE);
-    CHECK_EQ(esc_prog_file_restore(&g_m, g_text, n), ESC_PROG_MSG_BUSY);
+             PROG_MSG_FILE_REFUSED);
+    CHECK_EQ(esc_prog_file_restore(&g_m, g_text, n), PROG_MSG_NONE);
+    CHECK_EQ(esc_prog_file_restore(&g_m, g_text, n), PROG_MSG_BUSY);
     model_run(20000u);
-    CHECK_EQ(esc_prog_message(&g_m, NULL), ESC_PROG_MSG_RESTORE_DONE);
+    CHECK_EQ(prog_slot_message(&g_m.s, NULL), PROG_MSG_RESTORE_DONE);
     CHECK_EQ(esc.am[0], 0x01u);
 }
 
@@ -453,23 +453,23 @@ TEST_CASE(a_stop_or_lost_link_ends_a_flow)
 {
     up_am_rig();
     model_up();
-    CHECK_EQ(esc_prog_connect(&g_m, &k_conn), ESC_PROG_MSG_NONE);
+    CHECK_EQ(esc_prog_connect(&g_m, &k_conn), PROG_MSG_NONE);
     model_run(300u);
     /* The stop key: the link's own, as the control task has it. */
     page_req_stop(&g_l.req);
     model_run(20000u);
-    CHECK_EQ(esc_prog_message(&g_m, NULL), ESC_PROG_MSG_CUT);
+    CHECK_EQ(prog_slot_message(&g_m.s, NULL), PROG_MSG_CUT);
     CHECK(flag(LINK_EW_F_STOPPED));
     /* The way back: CLEAR, or a close. */
-    CHECK_EQ(esc_prog_close(&g_m), ESC_PROG_MSG_NONE);
+    CHECK_EQ(esc_prog_close(&g_m), PROG_MSG_NONE);
     model_run(50u);
     CHECK_EQ(esc_port_state(&g_p), LINK_ESC_FREE);
     /* The link goes in a flow. */
-    CHECK_EQ(esc_prog_connect(&g_m, &k_conn), ESC_PROG_MSG_NONE);
+    CHECK_EQ(esc_prog_connect(&g_m, &k_conn), PROG_MSG_NONE);
     model_run(300u);
     esc_link_lost(&g_l);
     model_run(10u);
-    CHECK_EQ(esc_prog_message(&g_m, NULL), ESC_PROG_MSG_NO_ANSWER);
+    CHECK_EQ(prog_slot_message(&g_m.s, NULL), PROG_MSG_NO_ANSWER);
     /* ABORT goes past whatever waits. */
     esc_link_came_up(&g_l, LINK_MINOR_ESC_WIRE);
     model_run(20u);
@@ -484,24 +484,24 @@ TEST_CASE(a_command_the_task_never_took_is_given_up)
 
     up_am_rig();
     model_up();
-    CHECK_EQ(esc_prog_connect(&g_m, &k_conn), ESC_PROG_MSG_NONE);
+    CHECK_EQ(esc_prog_connect(&g_m, &k_conn), PROG_MSG_NONE);
     CHECK(esc_prog_next_cmd(&g_m, &c));
     CHECK(!esc_prog_next_cmd(&g_m, &c));
     /* It lies in the queue past its time: taken back, and not carried out. */
-    g_f.now_ms += ESC_PROG_CMD_WAIT_MS;
+    g_f.now_ms += PROG_CMD_WAIT_MS;
     esc_prog_feed(&g_m, &g_f);
-    CHECK_EQ(esc_prog_message(&g_m, NULL), ESC_PROG_MSG_NO_ANSWER);
-    CHECK(!esc_prog_gate_claim(&g_gate, c.id));
-    CHECK(!esc_prog_gate_claim(&g_gate, 0u));
+    CHECK_EQ(prog_slot_message(&g_m.s, NULL), PROG_MSG_NO_ANSWER);
+    CHECK(!prog_gate_claim(&g_gate, c.h.id));
+    CHECK(!prog_gate_claim(&g_gate, 0u));
     /* The link's answer to one it could not take. */
-    CHECK_EQ(esc_prog_connect(&g_m, &k_conn), ESC_PROG_MSG_NONE);
+    CHECK_EQ(esc_prog_connect(&g_m, &k_conn), PROG_MSG_NONE);
     CHECK(esc_prog_next_cmd(&g_m, &c));
-    g_answer_id = c.id;
+    g_answer_id = c.h.id;
     g_answer = PAGE_REQ_START_BUSY;
-    g_f.answer_id = c.id;
+    g_f.answer_id = c.h.id;
     g_f.answer = PAGE_REQ_START_BUSY;
     esc_prog_feed(&g_m, &g_f);
-    CHECK_EQ(esc_prog_message(&g_m, NULL), ESC_PROG_MSG_BUSY);
+    CHECK_EQ(prog_slot_message(&g_m.s, NULL), PROG_MSG_BUSY);
     CHECK(!esc_prog_holds_port(&g_m));
 }
 
@@ -616,7 +616,7 @@ TEST_CASE(a_new_session_on_a_held_pin_settles_its_own_backup)
     CHECK_EQ(m.file.page[2], 13u);
     memcpy(d, f.image.page, sizeof(d));
     d[0x20] ^= 1u;
-    CHECK_EQ(esc_prog_write(&m, d, EW_MAP_LEN_AM), ESC_PROG_MSG_BACKUP_FIRST);
+    CHECK_EQ(esc_prog_write(&m, d, EW_MAP_LEN_AM), PROG_MSG_BACKUP_FIRST);
 }
 
 /* A second CONNECT holds the first session's backup for nothing: the session's own
@@ -629,7 +629,7 @@ TEST_CASE(a_second_session_has_its_own_backup)
     const uint8_t first = esc.am[0x18];
 
     CHECK_EQ(g_m.file.page[0x18], first);
-    CHECK_EQ(esc_prog_leave(&g_m), ESC_PROG_MSG_NONE);
+    CHECK_EQ(esc_prog_leave(&g_m), PROG_MSG_NONE);
     model_run(2000u);
     esc.am[0x18] = (uint8_t)(first == 48u ? 24u : 48u);
     connected();
@@ -642,26 +642,26 @@ TEST_CASE(a_stop_between_the_steps_starts_no_entry)
 {
     up_am_rig();
     model_up();
-    CHECK_EQ(esc_prog_connect(&g_m, &k_conn), ESC_PROG_MSG_NONE);
+    CHECK_EQ(esc_prog_connect(&g_m, &k_conn), PROG_MSG_NONE);
     model_run(10u);
     g_stopped = true;
     model_run(200u);
-    CHECK_EQ(esc_prog_message(&g_m, NULL), ESC_PROG_MSG_STOPPED);
+    CHECK_EQ(prog_slot_message(&g_m.s, NULL), PROG_MSG_STOPPED);
     CHECK_EQ(g.ons, 0);
     CHECK(esc_port_state(&g_p) == LINK_ESC_OPEN
           || esc_port_state(&g_p) == LINK_ESC_STOPPING);
     /* What the control task lets through under a stop. */
-    CHECK(esc_prog_cmd_allowed(ESC_PROG_CMD_ENTER, false));
-    CHECK(esc_prog_cmd_allowed(ESC_PROG_CMD_CLOSE, true));
-    CHECK(esc_prog_cmd_allowed(ESC_PROG_CMD_LEAVE, true));
-    CHECK(esc_prog_cmd_allowed(ESC_PROG_CMD_ABORT, true));
-    CHECK(!esc_prog_cmd_allowed(ESC_PROG_CMD_OPEN, true));
-    CHECK(!esc_prog_cmd_allowed(ESC_PROG_CMD_ENTER, true));
-    CHECK(!esc_prog_cmd_allowed(ESC_PROG_CMD_POWERED, true));
-    CHECK(!esc_prog_cmd_allowed(ESC_PROG_CMD_READ, true));
-    CHECK(!esc_prog_cmd_allowed(ESC_PROG_CMD_WRITE, true));
-    CHECK(!esc_prog_cmd_allowed(ESC_PROG_CMD_RESTORE, true));
-    CHECK(!esc_prog_cmd_allowed(ESC_PROG_CMD_CLEAR, true));
+    CHECK(prog_cmd_allowed(PROG_CMD_ENTER, false));
+    CHECK(prog_cmd_allowed(PROG_CMD_CLOSE, true));
+    CHECK(prog_cmd_allowed(PROG_CMD_LEAVE, true));
+    CHECK(prog_cmd_allowed(PROG_CMD_ABORT, true));
+    CHECK(!prog_cmd_allowed(PROG_CMD_OPEN, true));
+    CHECK(!prog_cmd_allowed(PROG_CMD_ENTER, true));
+    CHECK(!prog_cmd_allowed(PROG_CMD_HAND_DONE, true));
+    CHECK(!prog_cmd_allowed(PROG_CMD_READ, true));
+    CHECK(!prog_cmd_allowed(PROG_CMD_WRITE, true));
+    CHECK(!prog_cmd_allowed(PROG_CMD_RESTORE, true));
+    CHECK(!prog_cmd_allowed(PROG_CMD_CLEAR, true));
 }
 
 /* What the screenshot's gate reads: closed on anything not known free. */
@@ -724,32 +724,32 @@ static unsigned cut_after_the_hold(int by)
     for (unsigned at = 0u;; at += 5u) {
         up_am_rig();
         model_up();
-        CHECK_EQ(esc_prog_connect(&g_m, &k_conn), ESC_PROG_MSG_NONE);
-        CHECK(esc_prog_connecting(&g_m));
+        CHECK_EQ(esc_prog_connect(&g_m, &k_conn), PROG_MSG_NONE);
+        CHECK(prog_slot_connecting(&g_m.s));
         model_run(at);
         if (reg(LINK_EW_OP) == LINK_ESC_OP_ENTER) {
             break;
         }
         cut_by(by);
-        const uint32_t id = g_m.next_id;
+        const uint32_t id = g_m.s.next_id;
         bool on = false;
         for (unsigned i = 0u; i < 400u; ++i) {
             model_run(5u);
             on = on || g.v.asked_on;
         }
-        if (on || esc_prog_message(&g_m, NULL)
-                      != (by == BY_OFF ? ESC_PROG_MSG_OFF_ASKED
-                                       : ESC_PROG_MSG_ERROR)
-            || (by == BY_OFF && g_m.next_id != id)) {
+        if (on || prog_slot_message(&g_m.s, NULL)
+                      != (by == BY_OFF ? PROG_MSG_OFF_ASKED
+                                       : PROG_MSG_ERROR)
+            || (by == BY_OFF && g_m.s.next_id != id)) {
             T_FAIL("at %ums: supply %d, message %u", at, on,
-                   (unsigned)esc_prog_message(&g_m, NULL));
+                   (unsigned)prog_slot_message(&g_m.s, NULL));
         }
         ++n;
         CHECK_EQ(g_f.rd.held ? esc_prog_enter_again(&g_m, &k_conn)
                              : esc_prog_connect(&g_m, &k_conn),
-                 ESC_PROG_MSG_NONE);
+                 PROG_MSG_NONE);
         model_run(30000u);
-        CHECK_EQ(esc_prog_message(&g_m, NULL), ESC_PROG_MSG_READ_DONE);
+        CHECK_EQ(prog_slot_message(&g_m.s, NULL), PROG_MSG_READ_DONE);
     }
     return n;
 }
@@ -768,13 +768,13 @@ TEST_CASE(an_off_after_the_first_read_is_not_the_connects)
     up_am_rig();
     model_up();
     connected();
-    CHECK(!esc_prog_connecting(&g_m) && !esc_prog_connecting(NULL));
+    CHECK(!prog_slot_connecting(&g_m.s) && !prog_slot_connecting(NULL));
     ++g_offs;
     g.v.asked_on = false;
     g.v.on = false;
     g.v.off = true;
     model_run(300u);
-    CHECK_EQ(esc_prog_message(&g_m, NULL), ESC_PROG_MSG_SUPPLY);
+    CHECK_EQ(prog_slot_message(&g_m.s, NULL), PROG_MSG_SUPPLY);
 }
 
 /* A page that stops answering under a READ: 10 failed reads end it, the link
@@ -784,16 +784,16 @@ TEST_CASE(a_page_gone_silent_keeps_its_word_over_the_links_own_stop)
     up_am_rig();
     model_up();
     connected();
-    CHECK_EQ(esc_prog_read(&g_m), ESC_PROG_MSG_NONE);
+    CHECK_EQ(esc_prog_read(&g_m), PROG_MSG_NONE);
     model_run(10u);
     CHECK_EQ(esc_port_state(&g_p), LINK_ESC_RUN);
     g_drop = (int)PAGE_REQ_STATUS_FAILS;
     model_run(100u);
-    CHECK_EQ(esc_prog_message(&g_m, NULL), ESC_PROG_MSG_NO_ANSWER);
+    CHECK_EQ(prog_slot_message(&g_m.s, NULL), PROG_MSG_NO_ANSWER);
     CHECK_EQ(page_req_faults(&g_l.req), 1u);
     model_run(1000u);
     CHECK(flag(LINK_EW_F_STOPPED));
-    CHECK_EQ(esc_prog_message(&g_m, NULL), ESC_PROG_MSG_NO_ANSWER);
+    CHECK_EQ(prog_slot_message(&g_m.s, NULL), PROG_MSG_NO_ANSWER);
     CHECK(!g.v.asked_on);
 }
 
@@ -804,14 +804,14 @@ TEST_CASE(a_connect_whose_port_moved_says_so_and_the_next_one_goes)
     rig_up();
     model_up();
     g_moved = true;
-    CHECK_EQ(esc_prog_connect(&g_m, &k_conn), ESC_PROG_MSG_NONE);
+    CHECK_EQ(esc_prog_connect(&g_m, &k_conn), PROG_MSG_NONE);
     model_run(2000u);
     g_moved = false;
-    CHECK_EQ(esc_prog_message(&g_m, NULL), ESC_PROG_MSG_MOVED);
-    CHECK(!esc_prog_connecting(&g_m));
+    CHECK_EQ(prog_slot_message(&g_m.s, NULL), PROG_MSG_MOVED);
+    CHECK(!prog_slot_connecting(&g_m.s));
     CHECK(!g.v.asked_on);
-    CHECK_EQ(esc_prog_connect(&g_m, &k_conn), ESC_PROG_MSG_NONE);
-    CHECK(esc_prog_connecting(&g_m));
+    CHECK_EQ(esc_prog_connect(&g_m, &k_conn), PROG_MSG_NONE);
+    CHECK(prog_slot_connecting(&g_m.s));
 }
 
 /* An ABORT not handed out yet: no command takes its place in the slot, each is
@@ -828,7 +828,7 @@ TEST_CASE(an_abort_not_handed_out_yet_is_not_written_over)
 
     CHECK(n != 0u);
     for (int k = 0; k < 7; ++k) {
-        esc_prog_msg_t m = ESC_PROG_MSG_NONE;
+        prog_msg_t m = PROG_MSG_NONE;
 
         esc_prog_abort(&g_m);
         switch (k) {
@@ -838,18 +838,18 @@ TEST_CASE(an_abort_not_handed_out_yet_is_not_written_over)
         case 3: m = esc_prog_clear(&g_m); break;
         case 4: m = esc_prog_enter_again(&g_m, &k_conn); break;
         case 5: m = esc_prog_file_restore(&g_m, g_text, n); break;
-        default: m = ESC_PROG_MSG_ABORTED; esc_prog_abort(&g_m); break;
+        default: m = PROG_MSG_ABORTED; esc_prog_abort(&g_m); break;
         }
-        CHECK_EQ(m, ESC_PROG_MSG_ABORTED);
-        CHECK_EQ(esc_prog_message(&g_m, NULL), ESC_PROG_MSG_ABORTED);
-        CHECK(!esc_prog_busy(&g_m));
+        CHECK_EQ(m, PROG_MSG_ABORTED);
+        CHECK_EQ(prog_slot_message(&g_m.s, NULL), PROG_MSG_ABORTED);
+        CHECK(!prog_slot_busy(&g_m.s));
         CHECK(esc_prog_next_cmd(&g_m, &c));
-        CHECK_EQ(c.kind, ESC_PROG_CMD_ABORT);
+        CHECK_EQ(c.h.kind, PROG_CMD_ABORT);
         CHECK(!esc_prog_next_cmd(&g_m, &c));
     }
-    CHECK_EQ(esc_prog_read(&g_m), ESC_PROG_MSG_NONE);
+    CHECK_EQ(esc_prog_read(&g_m), PROG_MSG_NONE);
     CHECK(esc_prog_next_cmd(&g_m, &c));
-    CHECK_EQ(c.kind, ESC_PROG_CMD_READ);
+    CHECK_EQ(c.h.kind, PROG_CMD_READ);
 }
 
 int main(void)

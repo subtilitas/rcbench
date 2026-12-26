@@ -226,7 +226,7 @@ typedef struct {
     size_t     file_len;  /**< its bytes                                      */
     /* The session's own word. */
     char       note[EWP_LINE]; /**< what the card or the editor said          */
-    esc_prog_msg_t msg_seen; /**< the model's message at the last feed        */
+    prog_msg_t msg_seen; /**< the model's message at the last feed        */
     uint16_t   detail_seen; /**< its code                                     */
     bool       note_warn; /**< in the warning colour                          */
 } ewp_state_t;
@@ -530,7 +530,7 @@ const char *ewp_message_text(void);
  * @param d Its detail.
  * @return The text; "" for none.
  */
-const char *ewp_msg_text(esc_prog_msg_t m, uint16_t d);
+const char *ewp_msg_text(prog_msg_t m, uint16_t d);
 
 /**
  * @brief Whether the model's last message is an error.

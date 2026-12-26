@@ -114,6 +114,7 @@ SOURCES = [
     "protocols/kst/kst_reg.c",
     "protocols/kst/kst_limits.c",
     "protocols/kst/kst_plan.c",
+    "shared/bench/prog_slot.c",
     "shared/bench/esc_prog.c",
     "shared/bench/esc_prog_file.c",
     "shared/bench/esc_card.c",

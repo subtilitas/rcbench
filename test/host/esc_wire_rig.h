@@ -177,45 +177,45 @@ static void carry_out(const esc_prog_cmd_t *c)
 {
     page_req_start_t a = PAGE_REQ_START_ARG;
 
-    if (c->kind != (uint8_t)ESC_PROG_CMD_ABORT
-        && !esc_prog_gate_claim(&g_gate, c->id)) {
+    if (c->h.kind != (uint8_t)PROG_CMD_ABORT
+        && !prog_gate_claim(&g_gate, c->h.id)) {
         return;
     }
-    switch (c->kind) {
-    case ESC_PROG_CMD_OPEN:
-        a = esc_link_open(&g_l, c->target, c->id);
+    switch (c->h.kind) {
+    case PROG_CMD_OPEN:
+        a = esc_link_open(&g_l, c->target, c->h.id);
         break;
-    case ESC_PROG_CMD_ENTER:
-        a = esc_link_enter(&g_l, &c->power, c->id);
+    case PROG_CMD_ENTER:
+        a = esc_link_enter(&g_l, &c->power, c->h.id);
         break;
-    case ESC_PROG_CMD_POWERED:
-        a = page_req_plain(&g_l.req, LINK_ESC_OP_DONE, c->id);
+    case PROG_CMD_HAND_DONE:
+        a = page_req_plain(&g_l.req, LINK_ESC_OP_DONE, c->h.id);
         break;
-    case ESC_PROG_CMD_READ:
-        a = page_req_plain(&g_l.req, LINK_ESC_OP_READ, c->id);
+    case PROG_CMD_READ:
+        a = page_req_plain(&g_l.req, LINK_ESC_OP_READ, c->h.id);
         break;
-    case ESC_PROG_CMD_WRITE:
-        a = esc_link_write(&g_l, c->draft, c->len, c->reads, c->read_crc, c->id);
+    case PROG_CMD_WRITE:
+        a = esc_link_write(&g_l, c->draft, c->len, c->reads, c->read_crc, c->h.id);
         break;
-    case ESC_PROG_CMD_RESTORE:
+    case PROG_CMD_RESTORE:
         a = esc_link_restore(&g_l, c->draft, c->len, c->identity, c->reads,
-                             c->read_crc, c->id);
+                             c->read_crc, c->h.id);
         break;
-    case ESC_PROG_CMD_LEAVE:
-        a = page_req_plain(&g_l.req, LINK_ESC_OP_LEAVE, c->id);
+    case PROG_CMD_LEAVE:
+        a = page_req_plain(&g_l.req, LINK_ESC_OP_LEAVE, c->h.id);
         break;
-    case ESC_PROG_CMD_CLEAR:
-        a = page_req_plain(&g_l.req, LINK_ESC_OP_CLEAR, c->id);
+    case PROG_CMD_CLEAR:
+        a = page_req_plain(&g_l.req, LINK_ESC_OP_CLEAR, c->h.id);
         break;
-    case ESC_PROG_CMD_CLOSE:
-        a = page_req_plain(&g_l.req, LINK_ESC_OP_CLOSE, c->id);
+    case PROG_CMD_CLOSE:
+        a = page_req_plain(&g_l.req, LINK_ESC_OP_CLOSE, c->h.id);
         break;
     default:
         page_req_abort(&g_l.req);
         return;
     }
     g_answer = (uint8_t)a;
-    g_answer_id = c->id;
+    g_answer_id = c->h.id;
 }
 
 /** @brief @p ms of the bench: the link's task, the frame and the card every 5ms. */

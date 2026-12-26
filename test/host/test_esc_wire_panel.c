@@ -708,14 +708,14 @@ TEST_CASE(the_gate_outlives_a_start_of_the_screens)
 
     esc_prog_gate_init(&boot);
     esc_wire_panel_gate(&boot);
-    CHECK(esc_wire_panel_model()->gate == &boot);
+    CHECK(esc_wire_panel_model()->s.gate == &boot);
     esc_wire_pages.init(k_ew_area);
-    CHECK(esc_wire_panel_model()->gate == &boot);
+    CHECK(esc_wire_panel_model()->s.gate == &boot);
     esc_wire_pages.init(k_ew_area);
-    CHECK(esc_wire_panel_model()->gate == &boot);
+    CHECK(esc_wire_panel_model()->s.gate == &boot);
     esc_wire_panel_gate(&g_gate);
     esc_wire_pages.init(k_ew_area);
-    CHECK(esc_wire_panel_model()->gate == &g_gate);
+    CHECK(esc_wire_panel_model()->s.gate == &g_gate);
 }
 
 /** @brief The card's one file, chosen from FILES. */
@@ -774,8 +774,8 @@ TEST_CASE(every_file_and_restore_refusal_has_words)
             char code[16];
 
             m->file_line = 80u;
-            m->msg = ESC_PROG_MSG_FILE_REFUSED;
-            m->detail = (uint16_t)e;
+            m->s.msg = PROG_MSG_FILE_REFUSED;
+            m->s.detail = (uint16_t)e;
             const char *s = esc_wire_panel_message();
 
             snprintf(code, sizeof(code), "ode %u)", e);
@@ -786,8 +786,8 @@ TEST_CASE(every_file_and_restore_refusal_has_words)
         for (unsigned r = EW_RESTORE_ARG; r <= EW_RESTORE_NO_NAME; ++r) {
             char code[16];
 
-            m->msg = ESC_PROG_MSG_RESTORE_REFUSED;
-            m->detail = (uint16_t)r;
+            m->s.msg = PROG_MSG_RESTORE_REFUSED;
+            m->s.detail = (uint16_t)r;
             const char *s = esc_wire_panel_message();
 
             snprintf(code, sizeof(code), "ode %u)", r);
@@ -798,8 +798,8 @@ TEST_CASE(every_file_and_restore_refusal_has_words)
     }
     ui_text_set_language(UI_LANG_EN);
     /* A code this build has no words for keeps its number. */
-    m->msg = ESC_PROG_MSG_RESTORE_REFUSED;
-    m->detail = 99u;
+    m->s.msg = PROG_MSG_RESTORE_REFUSED;
+    m->s.detail = 99u;
     CHECK_STR_EQ(esc_wire_panel_message(), "This backup does not fit the ESC: "
                  "choose another one (code 99).");
 }

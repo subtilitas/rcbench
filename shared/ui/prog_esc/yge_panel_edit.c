@@ -577,14 +577,14 @@ void ygp_connect_row(int row)
         ui_keypad_open(&ygp_s.kp, area, TR(EW_ROW_VOLT), "V",
                        (float)ygp_s.mv / 1000.0f,
                        hi_of(lim.v_min, (float)LINK_YGE_SUPPLY_MIN_MV / 1000.0f),
-                       lo_of(lim.v_max, (float)YGE_PROG_MAX_MV / 1000.0f), 2);
+                       lo_of(lim.v_max, (float)PROG_SUPPLY_MAX_MV / 1000.0f), 2);
         break;
     case YGP_C_AMP:
         ygp_s.kp_what = YGP_KP_AMP;
         ui_keypad_open(&ygp_s.kp, area, TR(EW_ROW_AMP), "A",
                        (float)ygp_s.ma / 1000.0f,
-                       hi_of(lim.i_min, (float)YGE_PROG_MIN_MA / 1000.0f),
-                       lo_of(lim.i_max, (float)YGE_PROG_MAX_MA / 1000.0f), 2);
+                       hi_of(lim.i_min, (float)PROG_SUPPLY_MIN_MA / 1000.0f),
+                       lo_of(lim.i_max, (float)PROG_SUPPLY_MAX_MA / 1000.0f), 2);
         break;
     case YGP_C_BOOT:
         ygp_s.kp_what = YGP_KP_BOOT;

@@ -237,7 +237,7 @@ TEST_CASE(connect_on_a_refused_node_port_sends_nothing)
     judge(RIO_ESC_OK, false, (uint16_t)(1u << 2));
     hold_hand(2.2f);
     CHECK(esc_wire_panel_next_cmd(&c));
-    CHECK_EQ(c.kind, ESC_PROG_CMD_OPEN);
+    CHECK_EQ(c.h.kind, PROG_CMD_OPEN);
     CHECK_EQ(c.target, (uint16_t)(ESC_PROG_TARGET_NODE | 3u));
     g_hand = false;
     node_clear();
@@ -316,8 +316,8 @@ TEST_CASE(a_node_port_takes_the_node_rails_limits)
     CHECK(esc_wire_node_caps(true).i_max > 2.99f);
     /* The feed hands the model the node's limits: 7.40V is in range. */
     esc_wire_panel_feed(&g_f);
-    CHECK_EQ(ewp_s.prog.limit_mv, 8400u);
-    CHECK_EQ(ewp_s.prog.limit_ma, 0u);
+    CHECK_EQ(ewp_s.prog.s.limit_mv, 8400u);
+    CHECK_EQ(ewp_s.prog.s.limit_ma, 0u);
     /* The VOLTAGE row's keypad opens on the node's range. */
     ewp_connect_row(2);
     CHECK_EQ(ewp_s.kp_what, EWP_KP_VOLT);
@@ -355,7 +355,7 @@ TEST_CASE(a_node_port_session_does_not_follow_supply)
     esc_wire_node_pick(true, 3u);
     esc_wire_node_untyped(true, &mv, &ma);
     CHECK_EQ(mv, (uint16_t)LINK_PW_MV_MIN);
-    CHECK_EQ(ma, (uint16_t)ESC_PROG_MIN_MA);
+    CHECK_EQ(ma, (uint16_t)PROG_SUPPLY_MIN_MA);
     esc_wire_node_untyped(true, NULL, &ma);
     node_clear();
 }
