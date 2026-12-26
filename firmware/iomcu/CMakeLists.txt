@@ -149,7 +149,10 @@ add_executable(rcbench-iomcu
     # drawing, and checked in so this build needs no Python and no Node.js.
     src/board_drawing_rp2350_can.c
 )
-target_include_directories(rcbench-iomcu PRIVATE include src)
+# src/ and each folder below it with a header.
+include("${CMAKE_CURRENT_LIST_DIR}/../../shared/header_dirs.cmake")
+rcbench_header_dirs(IOMCU_SRC_DIRS "${CMAKE_CURRENT_LIST_DIR}/src")
+target_include_directories(rcbench-iomcu PRIVATE include ${IOMCU_SRC_DIRS})
 
 # Which board the image is for (include/iomcu_pins.h): rp2350_can, the
 # module wired by hand; rbmod, the carrier whose pins are soldered

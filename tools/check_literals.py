@@ -184,6 +184,7 @@ def main() -> int:
     ap.add_argument("--check", action="store_true",
                     help="exit 1 when there is a hit")
     args = ap.parse_args()
+    textdb.require_tables(ROOT)
     problems = check()
     for line in problems:
         print(line)

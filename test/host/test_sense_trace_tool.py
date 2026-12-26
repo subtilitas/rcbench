@@ -797,8 +797,10 @@ def a_loaded_channel_with_no_command_in_the_log() -> None:
           "channel(s) 5", r.stdout.splitlines()[1])
     # No move: the trace's noise is of all its samples, and nothing is
     # replayed or summed.
-    check("noise of the whole trace, 2660 samples:" in r.stdout
-          and "move" not in r.stdout and "all traces" not in r.stdout,
+    # Below the first line, which names the log by its path.
+    said = r.stdout.split("\n", 1)[1]
+    check("noise of the whole trace, 2660 samples:" in said
+          and "move" not in said and "all traces" not in said,
           r.stdout[-600:])
     # One of three named is in the log: its moves, and the others said.
     r = tool(log, "--no-csv", LOADED, "2", LOADED, "65535", LOADED, "0")

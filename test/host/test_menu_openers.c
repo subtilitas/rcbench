@@ -464,8 +464,14 @@ TEST_CASE(tests_meter_row_on_the_pd_mini_opens_sensors_and_the_tag_returns)
  * LIMIT RUN and RUDDER AUTO alike. */
 TEST_CASE(the_meter_row_opens_the_part_that_watches_the_target)
 {
-    static const servo_fn_t k_fn[] = { SERVO_FN_LIMRUN, SERVO_FN_RAUTO };
-    for (size_t f = 0; f < sizeof(k_fn) / sizeof(k_fn[0]); ++f) {
+    static const struct {
+        servo_fn_t fn;
+        int row;
+    } k_run[] = {
+        { SERVO_FN_LIMRUN, LRR_METER },
+        { SERVO_FN_RAUTO, RAR_METER },
+    };
+    for (size_t f = 0; f < sizeof(k_run) / sizeof(k_run[0]); ++f) {
         for (int watch = 0; watch < 2; ++watch) {
             start();
             settings_set(SET_INA_FIT(0), 1.0f);
@@ -474,18 +480,16 @@ TEST_CASE(the_meter_row_opens_the_part_that_watches_the_target)
             settings_set(SET_INA_W(3),
                          (float)(watch ? SENS_W_OUT_1 : SENS_W_NONE));
             (void)settings_save();
-            if (k_fn[f] == SERVO_FN_LIMRUN) {
+            if (k_run[f].fn == SERVO_FN_LIMRUN) {
                 servo_on_limrun();
             } else {
                 servo_on_auto();
             }
-            const int row = (k_fn[f] == SERVO_FN_LIMRUN) ? (int)LRR_METER
-                                                         : (int)RAR_METER;
-            tap(SV_RDY_X, UI_BAND_H + SV_RDY_ROW_Y(row));
+            tap(SV_RDY_X, UI_BAND_H + SV_RDY_ROW_Y(k_run[f].row));
             CHECK_EQ(ui_router_current(), SCREEN_SETUP);
             CHECK_EQ(sensors_pane_selected(), SENS_ENTRY_INA3221_0 + watch);
             tap_home();
-            CHECK_EQ(ui_router_current(), servo_fn_screen_id(k_fn[f]));
+            CHECK_EQ(ui_router_current(), servo_fn_screen_id(k_run[f].fn));
         }
     }
 }

@@ -167,6 +167,30 @@ A C file under `firmware/node/main`, `firmware/nodecore`, `firmware/devota` or
 tree. Without a host test it is an entry in `NO_HOST_TEST` of
 `tools/coverage.py`; a file in that list that a suite compiles fails the check.
 
+### A file in a subfolder
+
+`shared/ui`, `shared/bench`, `shared/outputs`, `firmware/node/main`,
+`firmware/iomcu/src` and `firmware/panel/main` can hold their files in
+subfolders, named after what a person looks for (`shared/ui/plane`). A C file and its private
+header (`*_int.h`) stand side by side in the subfolder. A public header of
+`shared/` stands in the module's `include/`, or in a subfolder of it with the same name.
+The subfolder belongs to the module: its component, library, level and
+CMake edges are the module's. A subfolder of a `shared/` module with sources has a `@dir`
+block in `tools/doxygen/modules_shared.dox`.
+
+`rcbench_header_dirs()` of `shared/header_dirs.cmake` reads the folders with a
+header from the tree, for the panel, the IOmcu, the nodes and the host suite, and
+`header_dirs()` of `tools/module_sources.py` reads them for the renderers and
+checks. A new header or subfolder is no entry in a CMake file, and an include
+names the header without its folder: `#include "plane_int.h"`.
+
+When the files of a folder lie in subfolders, the folder is in `MOVED` of
+`tools/module_sources.py` with the files that stay in it.
+`tools/module_sources.py --check` then fails on any other C file or header in
+the folder itself. `MOVED` is empty.
+`tools/move_files.py` moves files and the paths that name them
+([Moving files](https://github.com/subtilitas/rcbench/blob/main/CONTRIBUTING.md#moving-files)).
+
 ### Two directories, three builds
 
 Each module under `shared/` and `protocols/` carries a `CMakeLists.txt`
@@ -711,7 +735,7 @@ from the SD card's `BENCH/UPDATES`, and checks it again before it sends it
 | `tools/check_units.py` | holds a number and its unit to no space between (`40s`, `6.00V`, `%ums`, a cell count `6S`) in the docs, the interface's texts and reports (`ui_text.def` and the string literals of `shared/ui/` and the report writers) and the code's comments; `--check` fails on a number, a space and a unit symbol, on a unit in capitals after a number in the texts the panel shows (`500MS`, `50 HZ`; S alone is the cell count) and on an entry of `tools/check_units_allow.txt` that matches nothing, `--fix` removes the space; log and console lines, CSV headers, data files other than the ESC profiles' panel texts and released CHANGELOG sections are not covered |
 | `tools/check_twins.py` | compares each English page with its German twin by structure: `docs/X.md` with `docs/X-de.md`, `README.md` with `README-de.md`, `help/content/en/X.md` with `help/content/de/X.md`; `--check` fails on a heading level that differs in the sequence of headings and on a table under a heading whose number of rows differs; text inside a fenced code block is skipped; words, numbers, images and links are not compared |
 | `tools/texts.py`, `tools/text_preview.py` | find, show, preview and check a text of the interface ([Interface language](Language.md#adding-a-text)); `text_preview.py` finds the views that draw it: on the panel by the trace of `render_ui.py`, on the Dial and the nodes by the pictures that differ when its letters do |
-| `tools/textdb.py` | the one reader of the texts in English and German for the Python tools: the tables `ui_text.def` and `node_text.def`, the ESC profiles, the sources of the web pages and `shared/text/glossary.tsv`; an entry of the table in an unknown form is an error with its line |
+| `tools/textdb.py` | the one reader of the texts in English and German for the Python tools: the tables `ui_text.def` and `node_text.def`, the ESC profiles, the sources of the web pages and `shared/text/glossary.tsv`; an entry of the table in an unknown form is an error with its line, and a table without a text is one too |
 | `tools/gen_glossary.py` | writes the glossary's table of `docs/Language.md` and `docs/Language-de.md` from `shared/text/glossary.tsv`; `--check` fails when a page differs |
 | `tools/check_texts.py` | finds the words `shared/text/glossary.tsv` forbids in the texts `textdb.py` reads and in the prose of the Markdown pages; `--check` fails when a file holds more uses of a term than `tools/check_texts_baseline.txt` counts, or when a text of the two tables refuses something, names no action and does not stand in `tools/check_texts_refusals.txt` (`tools/refusal_texts.py`), or when a buffer of the C code is shorter than a text formatted into it, in either language (`tools/text_buffers.py`); `--list TERM` names every use, `--update` lowers the counts, `--update PATH` or `--update TERM` writes the present ones; the console, log lines and CSV headers are not covered |
 | `tools/merge_texts.py`, `tools/old_texts.py`, `tools/c_tables.py` | move the interface's words from the per-file form (English in `ui_text.def` and the schema, German in `ui_text_de.c`) into the one table, `shared/text/include/ui_text.def`; `merge BASE THEIRS` carries the text changes of a branch still in the per-file form into the table during a merge ([Interface language](Language.md#adding-a-text)) |
@@ -742,6 +766,7 @@ from the SD card's `BENCH/UPDATES`, and checks it again before it sends it
 | `tools/check_comment_only.py` | proves that a change between two commits touches comments and docstrings only, by comparing the C token streams and the Python syntax trees: `tools/check_comment_only.py BASE [HEAD]` |
 | `tools/ui_sources.py` | the C sources that `render_ui.py` and `frame_cost.py` compile: `shared/ui` and the modules the screens use whole from their `CMakeLists.txt`, less `EXCLUDED`, and single files of the other modules; data only |
 | `tools/module_sources.py` | reads the C files of each module under `shared/` and `protocols/` from its CMake files, for `coverage.py`, `ui_sources.py`, `check_holds.py` and `stack_check.py`; `--check` fails on a C file at any depth that no CMake file of its module names, on a name without a file, on a file named twice in one list and on two C files of one name ([A new C file](#a-new-c-file)) |
+| `tools/move_files.py` | moves files to other folders by a table (old path, TAB, new path) and rewrites every place that names them ([Moving files](https://github.com/subtilitas/rcbench/blob/main/CONTRIBUTING.md#moving-files)); `--check BASE` proves that the working tree is `BASE` moved and that no code token changed, `--left` lists what is by hand, `--objects` compares the objects of two builds |
 | `tools/check_layers.py`, `tools/layers.txt` | holds the includes between the modules of `shared/`, `protocols/`, `firmware/`, the touch injector and the web pages to the list of levels in `layers.txt`; `--check` fails on an upward or sideways include, a cycle, a use the list does not name or no include needs, a private header outside its module and a stale table; `--update` writes the tables of `docs/Building*.md` ([Layers](#layers)) |
 | `tools/install_arm_toolchain.sh` | installs the Ubuntu packages of the IOmcu build, keeping the `.deb` files in a directory a CI cache saves: `cache-keys` or `install ARCHIVE_DIR` |
 | `tools/jlc_stock.py` | reads the stock of every part in `hardware/docs/Parts.md` from JLCPCB's and Digi-Key's interfaces; `--check N` exits 1 on a failing part for a build of N boards |
