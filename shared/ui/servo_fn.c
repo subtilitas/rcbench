@@ -200,10 +200,10 @@ FN_ENTER(enter_hitec, SERVO_FN_HITEC)
 /*
  * The tables, one each and written out, so tools/stack_check.py finds
  * every callback by the table's name.  The titles are the band's home tag:
- * SERVO on the hub, "SERVO > name" on a function screen where the tag ends
- * left of the band's first chip in every state (KST alone), the
- * function's name alone where it would not (test_nav_bubble and
- * test_servo_hub measure them).
+ * SERVO on the hub, the function's name alone on a function screen.  With
+ * `SERVO > ` before it the tag would end left of the band's first chip in
+ * every state for KST alone (test_nav_bubble and test_servo_hub measure
+ * them); the name fits for all.
  */
 /** @brief the hub's screen table. */
 static const ui_screen_t k_hub = {
@@ -343,7 +343,7 @@ static const ui_screen_t k_rauto = {
 /** @brief KST's screen table. */
 static const ui_screen_t k_kst = {
     .covered = fn_covered,
-    .title  = "SERVO > KST",
+    .title  = "KST",
     .reset  = svs_reset,
     .enter  = enter_kst,
     .leave  = svs_leave,
