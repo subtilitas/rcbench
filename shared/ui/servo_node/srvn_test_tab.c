@@ -183,7 +183,8 @@ static void cfg_now(snt_cfg_t *c)
 bool sn_test_shown(srvn_part_t p)
 {
     if (ts.list != (uint8_t)TL_NONE) {
-        return p == SRVN_P_T_LIST;
+        /* An OFF beside the list acts on its press (sn_test_list_at()). */
+        return p == SRVN_P_T_LIST || sn_test_is_off(p, 0);
     }
     if (p == SRVN_P_T_GRAPH || p == SRVN_P_T_REPORT) {
         return !snt_running(&ts.run) && ts.run.end != (uint8_t)SNT_END_NONE;
@@ -207,7 +208,7 @@ int sn_test_count(srvn_part_t p)
 bool sn_test_is_off(srvn_part_t p, int k)
 {
     (void)k;
-    return sn.tab == SRVN_TAB_TEST && ts.list == (uint8_t)TL_NONE
+    return sn.tab == SRVN_TAB_TEST
            && ((p == SRVN_P_T_RUN && snt_running(&ts.run))
                || (p == SRVN_P_T_HV && ts.hv && !snt_running(&ts.run)));
 }

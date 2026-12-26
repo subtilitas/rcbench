@@ -348,6 +348,41 @@ TEST_CASE(a_connect_whose_port_moved_says_so_and_the_next_one_goes)
     CHECK(yge_prog_connecting(&g_m));
 }
 
+/* An ABORT not handed out yet: no command takes its place in the slot, each is
+ * refused with the ABORT's own word and starts no flow.  Handed out, the next
+ * command is taken. */
+TEST_CASE(an_abort_not_handed_out_yet_is_not_written_over)
+{
+    yge_prog_cmd_t c;
+
+    rig_up();
+    model_up();
+    connected();
+    for (int k = 0; k < 7; ++k) {
+        yge_prog_msg_t m = YGE_PROG_MSG_NONE;
+
+        yge_prog_abort(&g_m);
+        switch (k) {
+        case 0: m = yge_prog_read(&g_m); break;
+        case 1: m = yge_prog_leave(&g_m); break;
+        case 2: m = yge_prog_close(&g_m); break;
+        case 3: m = yge_prog_clear(&g_m); break;
+        case 4: m = yge_prog_enter_again(&g_m, &k_conn); break;
+        case 5: m = yge_prog_hand_done(&g_m); break;
+        default: m = YGE_PROG_MSG_ABORTED; yge_prog_abort(&g_m); break;
+        }
+        CHECK_EQ(m, YGE_PROG_MSG_ABORTED);
+        CHECK_EQ(yge_prog_message(&g_m, NULL), YGE_PROG_MSG_ABORTED);
+        CHECK(!yge_prog_busy(&g_m));
+        CHECK(yge_prog_next_cmd(&g_m, &c));
+        CHECK_EQ(c.kind, YGE_PROG_CMD_ABORT);
+        CHECK(!yge_prog_next_cmd(&g_m, &c));
+    }
+    CHECK_EQ(yge_prog_read(&g_m), YGE_PROG_MSG_NONE);
+    CHECK(yge_prog_next_cmd(&g_m, &c));
+    CHECK_EQ(c.kind, YGE_PROG_CMD_READ);
+}
+
 int main(void)
 {
     RUN(an_error_or_an_off_after_the_hold_switches_no_supply_on);
@@ -360,5 +395,6 @@ int main(void)
     RUN(the_link_state_stands_in_for_a_good_word);
     RUN(every_call_takes_null);
     RUN(a_connect_whose_port_moved_says_so_and_the_next_one_goes);
+    RUN(an_abort_not_handed_out_yet_is_not_written_over);
     return test_summary("yge_prog_ends");
 }

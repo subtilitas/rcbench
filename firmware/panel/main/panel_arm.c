@@ -1147,9 +1147,9 @@ void drain_commands(bool link_up, bench_state_t *bench)
          * The count of stops the sender had seen is no longer current, so
          * something stopped the bench between the asking and the arriving.
          * An arm would clear that stop's own latch; a position or a throttle
-         * would put back what the stop had just let go of -- and a stop from
-         * touch dying or from the far end has no queued STOP behind it to
-         * settle the surfaces a second time.
+         * would put back what the stop had just let go of, and nothing
+         * queued behind it settles the surfaces a second time: no STOP
+         * comes through this queue.
          *
          * The same for a STOP latch released between the asking and the
          * arriving: an arm queued while the STOP stood is one the latch
@@ -1163,17 +1163,6 @@ void drain_commands(bool link_up, bench_state_t *bench)
         }
         if (pc.kind == PANEL_CMD_CLEAR) {
             apply_clear_cmd(&pc, link_up);
-            continue;
-        }
-        if (pc.kind == PANEL_CMD_STOP) {
-            stop_pressed_here();            /* a screen's STOP, pressed */
-            outputs_arm(&s_out, false, now_ms());
-            throttle_to_zero();
-            servo_link_let_go();
-            if (link_up) {
-                link_msg_t ack = { 0 };
-                (void)control_write(false, &ack);
-            }
             continue;
         }
         if (pc.kind == PANEL_CMD_OUTPUTS) {

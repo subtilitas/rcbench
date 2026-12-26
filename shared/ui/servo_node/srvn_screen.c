@@ -155,7 +155,9 @@ static srvn_part_t part_at(int x, int y, int *k)
     };
     for (size_t i = 0; i < sizeof(k_order) / sizeof(k_order[0]); ++i) {
         const srvn_part_t p = k_order[i];
-        if (!shown(p)) {
+        /* TEST's list covers what its box has under it. */
+        if (!shown(p)
+            || (p != SRVN_P_T_LIST && p >= SRVN_P_T_FIRST && sn_test_list_at(x, y))) {
             continue;
         }
         const int n = (p == SRVN_P_TAB) ? (int)SRVN_TABS

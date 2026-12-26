@@ -270,6 +270,13 @@ typedef enum {
  */
 #define LINK_MINOR_FW_RC 50u
 
+/** @brief The first minor that serves SUPPLY. */
+#define LINK_MINOR_SUPPLY 3u
+
+/** @brief The first minor whose SUPPLY finds the module's rate itself, BAUD
+ *         7, and has BAUD_FOUND and RESET. */
+#define LINK_MINOR_SUPPLY_BAUD 4u
+
 /** @brief The first minor that serves BIND_CFG, BIND_OUT and BIND. */
 #define LINK_MINOR_BIND 10u
 /**

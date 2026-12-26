@@ -583,6 +583,93 @@ TEST_CASE(an_off_pressed_on_the_node_ends_the_tabs_run)
     tab_frame();
 }
 
+/** @brief HV SERVO as TEST has it now, and the list open. */
+static bool hv_now(uint8_t *list)
+{
+    uint16_t chans, sag;
+    uint8_t move;
+    bool hv;
+    int of;
+    (void)sn_test_state(&chans, &move, &sag, &hv, list, &of);
+    return hv;
+}
+
+/* HV SERVO ON and a list open: the part of its OFF left of the list's box
+ * switches it off on the press, and the list stays.  Under the box a press is
+ * the list's: in its title it closes the list and leaves HV SERVO ON. */
+TEST_CASE(hv_servo_goes_off_on_the_press_beside_an_open_list)
+{
+    static const srvn_part_t k_open[] = { SRVN_P_T_CHANS, SRVN_P_T_MOVE,
+                                          SRVN_P_T_SAG };
+    uint8_t list = 0u;
+    for (size_t i = 0; i < sizeof(k_open) / sizeof(k_open[0]); ++i) {
+        open_tab();
+        hold_part(SRVN_P_T_HV, 0, 0u);
+        CHECK(hv_now(&list));
+        tap_part(k_open[i], 0);
+        CHECK(hv_now(&list));
+        CHECK_EQ(list, (uint8_t)(i + 1u));
+        const gfx_rect_t r = srvn_part_rect(SRVN_P_T_HV, 0);
+        const int y = UI_BAND_H + r.y + r.h / 2;
+        CHECK(srvn_screen()->safe_at(r.x + 10, r.y + r.h / 2));
+        touch(r.x + 10, y, TOUCH_EVENT_DOWN, 0u);
+        CHECK(!hv_now(&list));
+        CHECK_EQ(list, (uint8_t)(i + 1u));
+        touch(r.x + 10, y, TOUCH_EVENT_UP, 0u);
+        ui_router_tick(DT);
+        /* It reads OFF now: its hold ON waits for the list. */
+        CHECK(!srvn_screen()->safe_at(r.x + 10, r.y + r.h / 2));
+
+        tap(r.x + 10, y);
+        CHECK(!hv_now(&list));
+        CHECK_EQ(list, 0u);
+        hold_part(SRVN_P_T_HV, 0, 0u);
+        tap_part(k_open[i], 0);
+        const gfx_rect_t row = srvn_part_rect(SRVN_P_T_LIST, 0);
+        tap(row.x + 60, UI_BAND_H + row.y - 20);    /* the title */
+        CHECK(hv_now(&list));
+        CHECK_EQ(list, 0u);
+        ui_router_goto(SCREEN_OVERVIEW);
+        ui_router_tick(DT);
+    }
+}
+
+/* A tab left with its list open: no box stands on the next one. */
+TEST_CASE(the_box_of_a_list_is_on_test_only)
+{
+    open_tab();
+    tap_part(SRVN_P_T_CHANS, 0);
+    const gfx_rect_t row = srvn_part_rect(SRVN_P_T_LIST, 0);
+    CHECK(sn_test_list_at(row.x, row.y));
+    tap_part(SRVN_P_TAB, SRVN_TAB_BUS);
+    CHECK_EQ(srvn_screen_tab(), SRVN_TAB_BUS);
+    CHECK(!sn_test_list_at(row.x, row.y));
+    ui_router_goto(SCREEN_OVERVIEW);
+    ui_router_tick(DT);
+}
+
+/* Every point of the list's box is the list's: no OFF under it acts. */
+TEST_CASE(no_off_acts_through_the_box_of_an_open_list)
+{
+    open_tab();
+    hold_part(SRVN_P_T_HV, 0, 0u);
+    tap_part(SRVN_P_T_CHANS, 0);
+    const gfx_rect_t r = srvn_part_rect(SRVN_P_T_HV, 0);
+    int in = 0, beside = 0;
+    for (int y = r.y; y < r.y + r.h; ++y) {
+        for (int x = r.x; x < r.x + r.w; ++x) {
+            const bool under = sn_test_list_at(x, y);
+            CHECK_EQ(srvn_screen()->safe_at(x, y), !under);
+            in += under ? 1 : 0;
+            beside += under ? 0 : 1;
+        }
+    }
+    CHECK(in > 0);
+    CHECK(beside >= 48 * UI_TAP_MIN);
+    ui_router_goto(SCREEN_OVERVIEW);
+    ui_router_tick(DT);
+}
+
 int main(void)
 {
     RUN(an_off_pressed_on_the_node_ends_the_tabs_run);
@@ -598,5 +685,8 @@ int main(void)
     RUN(an_arm_the_node_does_not_get_ends_the_run_with_its_own_reason);
     RUN(a_loss_ends_the_tabs_start_until_its_outputs_are_on);
     RUN(what_stood_before_the_tabs_hold_ends_nothing);
+    RUN(hv_servo_goes_off_on_the_press_beside_an_open_list);
+    RUN(the_box_of_a_list_is_on_test_only);
+    RUN(no_off_acts_through_the_box_of_an_open_list);
     return test_summary("srvn_test_tab");
 }

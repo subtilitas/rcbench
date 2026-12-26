@@ -1934,7 +1934,6 @@ static inline uint16_t panel_throttle_ramp(void)
 typedef enum {
     PANEL_CMD_MOTOR = 0,  /**< MOTOR & ESC: an arm, a disarm, a throttle */
     PANEL_CMD_SERVO,      /**< SERVO: an arm, a disarm, a position       */
-    PANEL_CMD_STOP,       /**< STOP, told to the IOmcu as well           */
     PANEL_CMD_OUTPUTS,    /**< OUTPUTS: the protocols and their pins     */
     PANEL_CMD_SUPPLY,     /**< the supply's set points and its switch    */
     PANEL_CMD_PROG5V,     /**< the programming ports' 5V switch          */

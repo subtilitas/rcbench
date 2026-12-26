@@ -1240,6 +1240,9 @@ Current limitations:
   and applied at its end, and without the cap one late frame credits a hold
   that began while that same frame was dispatching its touch events. Both
   the ARM hold and the bus-fault acknowledgement take the cap.
+  Both are the one hold every screen uses (`ui_hold_t`): a change of screen
+  and an OFF pressed on the servo node end it, and a new report on the
+  bus-fault screen asks for a new press.
 - A frame that lost touch events cancels the gesture in progress. A full
   touch queue drops its oldest entry to take the newest, and no choice there
   is safe on its own: a release that never arrives leaves a screen holding a
@@ -1349,6 +1352,14 @@ Current limitations:
   and a press takes it back. A release never switches on what a stop switched off: a
   finger held on that Hitec row loses its tap, and a hold on OUTPUT ON or
   PROG 5V ON ends when the OFF reads back.
+- ABORT of the ESC wire and YGE sessions ends every other press with it: a
+  finger held on POWER IS ON sends nothing on its release. Until the ABORT has
+  gone to the control task, no other command is taken. The page with ABORT
+  covers a keypad, a list or a question left open, and ABORT closes them.
+  One condition says for both sessions where a press is ABORT
+  (`esc_abort_at()`). On HITEC the keypad of a position covers MOVE SERVO and
+  FIND STOP while the horn follows: there STOP in the band acts, or the row
+  once the keypad is closed.
 - The control task tests STOP's rectangle on every press itself,
   independently of the screens and of the frame, and stops the bench at the
   press: the heartbeat drops in the same pass and the IOmcu fails safe within
