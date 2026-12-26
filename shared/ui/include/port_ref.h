@@ -27,7 +27,8 @@
  * S1 to S9 = GPIO 20, 16, 18, 24, 22, 26, 28, 30, 32; board 3 J1 to J9 =
  * GPIO 16 to 32 in steps of 2.  `NODE` never starts a local pin's name.
  *
- * Pure functions: no state, no drawing.
+ * No state of its own, no drawing; a local port takes its name from the
+ * bench's board (port_name.h).
  *
  * SPDX-License-Identifier: MIT
  */
@@ -124,7 +125,8 @@ uint8_t port_ref_node_gpio(uint8_t board, unsigned k);
 
 /**
  * @brief The compact name of @p r in the language in force: `NODE S3`
- *        (`MODUL S3`), `PROG PORT 2`, `GPIO 4`; "" for an invalid one or
+ *        (`MODUL S3`), `PROG PORT 2` or `J1-2 PROG PORT`, `GPIO 4` or `J2-2`
+ *        (port_name.h); "" for an invalid one or
  *        the SERVO PWM pins as a set.
  * @param r    The reference.
  * @param out  Receives the text; NULL writes nothing.

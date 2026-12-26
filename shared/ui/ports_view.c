@@ -18,6 +18,7 @@
 
 #include "out_bind.h"
 #include "outputs_screen.h"
+#include "port_name.h"
 #include "settings_sensors.h"
 #include "ui_board.h"
 #include "ui_text.h"
@@ -149,14 +150,14 @@ uint8_t ports_view_lit_gpios(uint64_t gpios)
 }
 
 /**
- * @brief A position's signal name, "PWM01", or "GPIO 5" without one.
+ * @brief A position's name, "J2-1", or "GPIO 5" without one.
  * @param gpio its pin
  * @param buf at least 12 bytes
  * @param cap its size
  */
 static void name_of(uint8_t gpio, char *buf, size_t cap)
 {
-    if (!outputs_role_name(ui_board(), gpio, buf, cap)) {
+    if (!port_name_place(ui_board(), gpio, buf, cap)) {
         (void)snprintf(buf, cap, "GPIO %u", (unsigned)gpio);
     }
 }
@@ -214,7 +215,7 @@ static void pair_conn(gfx_canvas_t *c, int x, int y, bool j1, uint8_t lit)
         const int ny = top + PAIR_WIN + 6;
         (void)gfx_text(c, cx - gfx_text_width(&gfx_font_16x28, s, 1) / 2, ny,
                        s, &gfx_font_16x28, on ? UI_ACCENT : UI_TEXT, 1);
-        /* A name wider than its position, PROGP01, takes the 6 x 12 face. */
+        /* A name wider than its position takes the 6 x 12 face. */
         name_of(cn->gpio[pos - 1], s, sizeof(s));
         const gfx_font_t *nf = &gfx_font_8x16;
         if (gfx_text_width(nf, s, 1) > PAIR_PITCH - 6) {

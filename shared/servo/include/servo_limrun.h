@@ -441,7 +441,7 @@ typedef struct {
     char     servo_id[24];  /**< the labelled servo's id; "" for none */
     char     type[20];  /**< the servo's type, for the report */
     uint16_t frame_hz;  /**< the frame rate of the pulses, Hz, for the report */
-    char     output[28];  /**< what it drives: "PROG PORT 1 GPIO 13" */
+    char     output[28];  /**< what it drives: "GPIO 13 PROG PORT 1" */
     uint16_t shunt_dmohm; /**< the INA3221's shunt, 0.1mOhm            */
     char     meter[20];   /**< its channel: "INA3221 0x41 CH2"; "" names
                                it "INA3221"                             */

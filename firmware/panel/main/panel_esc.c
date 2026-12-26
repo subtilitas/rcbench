@@ -27,6 +27,7 @@
 #include "outputs.h"
 #include "panel.h"
 #include "panel_rio_prog.h"
+#include "port_name.h"
 #include "ui_text.h"
 
 /** @brief The ESC_WIRE page's module (4.34).  Control task only. */
@@ -126,12 +127,17 @@ static void esc_not_back_alert(void)
 
     if (esc_link_not_back(&s_esc_link, &target)) {
         char line[UI_ALERT_MAX];
-        const unsigned index = target & 0xFFu;
+        const unsigned number = (target & 0xFFu) + 1u;
 
-        snprintf(line, sizeof(line),
-                 (target & LINK_EW_TARGET_PORT) != 0u ? TR(ALERT_ESC_NOT_BACK_PORT)
-                                                      : TR(ALERT_ESC_NOT_BACK_SLOT),
-                 index);
+        if ((target & LINK_EW_TARGET_PORT) != 0u) {
+            char port[16];
+
+            port_name_prog(number, PORT_NAME_NO_PIN, PORT_NAME_SHORT, port,
+                           sizeof(port));
+            snprintf(line, sizeof(line), TR(ALERT_ESC_NOT_BACK_PORT), port);
+        } else {
+            snprintf(line, sizeof(line), TR(ALERT_ESC_NOT_BACK_SLOT), number);
+        }
         control_alert(line);
     }
 }

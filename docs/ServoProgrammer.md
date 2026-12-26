@@ -101,20 +101,21 @@ PORT entry of **SETUP** > **OUTPUTS**:
 
 | Control | Values | Does |
 | --- | --- | --- |
-| SERVO TESTER | **OUTPUTS**, **PORT n** (the entry's port) | what the sweep, **CENTER**, **RELEASE**, the hold of a position and the automatic test drive |
+| SERVO TESTER | **OUTPUTS**, **PORT n** (the entry's port); on the rbmod carrier **J2**, **J1-n** | what the sweep, **CENTER**, **RELEASE**, the hold of a position and the automatic test drive |
 | PORT PWM | **ON**, **OFF** | whether the programming port renders the tester's pulse while it is the target |
 
 The PORT button on the right card of every SERVO function screen sets
 SERVO TESTER as well: a tap opens a list over the
-left card with OUTPUTS and PROG PORT 1, PROG PORT 2, PROG PORT 3 and PROG PORT 4. Leaving SERVO switches the bench to SAFE and ends a sweep or a test, as
+left card with the servo outputs and the 4 programming ports
+([Screens: Port names](Screens.md#port-names)). Leaving SERVO switches the bench to SAFE and ends a sweep or a test, as
 every way out of the screen does.
 
 ![The PROG PORT entry of OUTPUTS](img/outputs-port.png)
 
 Both are kept with the SERVO settings, SERVO TESTER as OUTPUTS, PORT 1,
 PORT 2, PORT 3 or PORT 4. The PORT button names the active
-target with its protocol and pins: `PROG PORT 1 GPIO 13` in the warning
-colour, or `SERVO PWM GPIO 4` for the pins bound as SERVO PWM. A port whose
+target: `GPIO 13 PROG PORT 1` in the warning
+colour, or `GPIO 4 SERVO PWM` for the pins bound as SERVO PWM. A port whose
 FUNCTION is NONE is no target: its entry locks **PORT n** and says
 `THE SERVO TESTER REQUIRES FUNCTION SERVO PWM`. A stored value 1, the
 PROG PORT of a single-port panel, reads as PORT 1.
@@ -161,8 +162,8 @@ On the [rbmod carrier](Carrier.md#the-programming-port) with an IOmcu of
 protocol 4.48 or later, the programmer chooses the port as well. Before
 **CONNECT**, a tap on the SERVO tab's head, left of **CONNECT**, opens
 **PROGRAMMING PORT** with
-`PROGP01  GPIO 0`, `PROGP02  GPIO 13`, `PROGP03  GPIO 14` and
-`PROGP04  GPIO 15`, J1 positions 1 to 4 on V2 (on V1 GPIO 15, 0, 13 and 14,
+`J1-1 PROG PORT`, `J1-2 PROG PORT`, `J1-3 PROG PORT` and
+`J1-4 PROG PORT`, J1 positions 1 to 4 (GPIO 0, 13, 14 and 15 on V2, 15, 0, 13 and 14 on V1,
 [Carrier: V1 or V2](Carrier.md#v1-or-v2)), and draws J1 and J2 right of the
 entries as the case's bottom wall shows them, the chosen port's position
 lit ([Screens: The ports beside a pin](Screens.md#the-ports-beside-a-pin)).
@@ -174,8 +175,8 @@ as the PROG PORT entries of **OUTPUTS**, and persists across restarts.
   the KST limit search follow once the port reads SERVO PWM. Until then
   the tester sends no command: nothing reaches the servo outputs in the
   port's place.
-- The KST head reads the port over its supply, `PROG PORT 2 GPIO 13` over
-  `5V FIXED`; the Hitec PORT row reads `PROG PORT 2 GPIO 13  D SERIES`.
+- The KST head reads the port over its supply, `J1-2 PROG PORT` over
+  `5V FIXED`; the Hitec PORT row reads `J1-2 PROG PORT  D SERIES`.
   Without a port both read `NO PROG PORT SET`.
 - **CONNECT** without a port says `Use the programming port to program a
   servo.` and `Tap the PORT row and choose a programming port.`; with an
@@ -184,9 +185,9 @@ as the PROG PORT entries of **OUTPUTS**, and persists across restarts.
 - The list does not open while ARMED or asked to arm, during a test, a
   sweep or a limit run, or while a programmer holds a port. The state line
   then says why: `LOCKED WHILE ARMED OR A TEST OR SWEEP RUNS`.
-- While PWM04 carries a PWM output, the PROGP01 entry reads
-  `PROGP01 SHARES PWM SLICE 0 WITH PWM04 (GPIO 1)` and is not taken;
-  on V1 GPIO 0 is PROGP02, and the line names it.
+- While J2-4 carries a PWM output, the J1-1 entry reads
+  `J1-1 SHARES PWM SLICE 0 WITH J2-4 (GPIO 1)` and is not taken;
+  on V1 GPIO 0 is J1-2, and the line names it.
 - The ports run from M7's fixed 5V on GPIO 21. The tester's pulse goes out
   only while PROG 5V reads ON; a limit run and a servo test say
   `PROG 5V OFF: START SWITCHES IT ON` while it is off. A servo
@@ -501,7 +502,7 @@ power cycle of a **LEAVE** by one of 4.30 or later.
 | RESTORE | **CHOOSE** | [writes a backup back](#restore) |
 | (no label) | **WRITE n VALUES**, **WRITE 1 VALUE** | [writes the changed values after a 2s hold](#writing) |
 
-The head's first line names the port and its GPIO, `PROG PORT 1 GPIO 13`;
+The head's first line names the port and its GPIO, `GPIO 13 PROG PORT 1`;
 without a port it reads `NO PROG PORT SET` in the warning colour. Its
 second line is the supply: with a PD mini answering `PD MINI  5.0V
 1000mA`, the voltage and the current limit that **CONNECT** sets; `5V
@@ -1244,7 +1245,7 @@ servo as the run found it. A session after the run has ended is the
 operator's: its first write saves its own backup file, as every session's
 first write does. After a run that failed, RESTORE brings the values before it back
 ([Servo: The values before a failed run](Servo.md#the-values-before-a-failed-run)). While the run holds the port, the screen's
-PORT button and the run's box name it: `PROG PORT 1 GPIO 13`.
+PORT button and the run's box name it: `GPIO 13 PROG PORT 1`.
 
 Every session of the run asks 5000mV, with or without a PD mini, whatever
 PROGRAMMING VOLTAGE holds or this page loaded when it opened

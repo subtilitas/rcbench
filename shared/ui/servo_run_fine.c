@@ -14,6 +14,7 @@
 
 #include "kst_panel.h"
 #include "kst_prog.h"
+#include "port_name.h"
 #include "port_ref.h"
 #include "prog_choice.h"
 #include "servo_fine.h"
@@ -76,9 +77,13 @@ const char *lim_journal_why(void)
         return NULL;    /* its center is whole: CENTER goes there */
     }
     static char why[160];
-    char on[4];
-    (void)snprintf(on, sizeof(on), "%c%u", c->node ? 'S' : 'P',
-                   (unsigned)(c->port % 10u));
+    char on[16];
+    if (c->node) {
+        (void)snprintf(on, sizeof(on), "S%u", (unsigned)(c->port % 10u));
+    } else {
+        port_name_prog((unsigned)c->port, PORT_NAME_NO_PIN, PORT_NAME_SHORT,
+                       on, sizeof(on));
+    }
     (void)snprintf(why, sizeof(why), TR(SV_CUT_WRITE), on);
     return why;
 }

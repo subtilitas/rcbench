@@ -10,8 +10,8 @@
  * no navigation level.  Leaving the screen switches
  * the bench to SAFE whichever task is shown (motor_screen.c's leave()).
  *
- * The TARGET row reads what the throttle drives as `protocol pins`
- * ("DSHOT300 GPIO 0 GPIO 1") and is the control that changes it: a tap opens
+ * The TARGET row reads what the throttle drives as `pins protocol`
+ * ("GPIO 0 GPIO 1 DSHOT300") and is the control that changes it: a tap opens
  * SETUP's OUTPUTS screen, where the motor's pins are bound, and the home tag
  * there comes back to this screen on the task it left.  The row is locked
  * while the bench is not SAFE (an ARM held, asked or in force, or a DISARM
@@ -27,6 +27,7 @@
 #include "motor_screen.h"
 #include "node_motor.h"
 #include "out_bind.h"
+#include "port_name.h"
 #include "port_ref.h"
 #include "port_view.h"
 #include "ui_pinlist.h"
@@ -261,13 +262,14 @@ static void item_text(unsigned i, uint64_t pins, uint8_t ports, char *buf,
 {
     for (unsigned g = 0; g < UI_PINLIST_PINS; ++g) {
         if ((pins & ((uint64_t)1u << g)) != 0u && i-- == 0u) {
-            (void)ui_pin_name(buf, cap, g);
+            (void)port_name_pin((uint8_t)g, buf, cap);
             return;
         }
     }
     for (unsigned k = 0; k < LINK_PG_PORTS_MAX; ++k) {
         if ((ports & (1u << k)) != 0u && i-- == 0u) {
-            snprintf(buf, cap, TR(OUT_TESTER_PORT), k + 1u);
+            port_name_prog(k + 1u, PORT_NAME_NO_PIN, PORT_NAME_SHORT, buf,
+                           cap);
             return;
         }
     }
@@ -289,10 +291,10 @@ static unsigned bits(uint64_t m)
 }
 
 /**
- * @brief The protocol, the slot pins and the DShot programming ports in @p ports,
- * in @p cells: the pins first, then each port as PORT n, and what does not
- * fit as "+N".  A single port with no pin beside it is named in full,
- * PROG PORT n GPIO x, where that fits, else PORT n GPIO x.
+ * @brief The slot pins and the DShot programming ports in @p ports, then the
+ * protocol, in @p cells: the pins first, then each port as PORT n, and what
+ * does not fit as "+N".  A single port with no pin beside it is named in
+ * full, GPIO x PROG PORT n, where that fits, else GPIO x PORT n.
  * @param out takes the text
  * @param size the size of @p out, bytes
  * @param name the protocol's name; NULL for none
@@ -304,32 +306,33 @@ static void target_with_ports(char *out, size_t size, const char *name,
                               uint64_t pins, uint8_t ports, unsigned cells)
 {
     const unsigned count = bits(pins) + bits(ports);
+    const size_t tail = (name != NULL) ? strlen(name) + 1u : 0u;
     size_t n = 0u;
     out[0] = '\0';
-    if (name != NULL) {
-        (void)put_item(out, size, &n, name, cells, 0u);
-    }
     if (pins == 0u && bits(ports) == 1u) {
         unsigned k = 0u;
         while ((ports & (1u << k)) == 0u) {
             ++k;
         }
-        const unsigned pin = (unsigned)port_view_get()->pin[k];
+        const uint8_t pin = port_view_get()->pin[k];
         char full[32];
-        snprintf(full, sizeof(full), TR(SV_TARGET_PN_PIN), k + 1u, pin);
-        if (put_item(out, size, &n, full, cells, 0u)) {
-            return;
-        }
-        /* PORT n and its pin, where the full name does not fit: the
-         * CONTROL card's 25 cells hold "DSHOT300 PORT 2 GPIO 14". */
-        char pname[UI_PIN_NAME_SIZE];
-        if (ui_pin_name(pname, sizeof(pname), pin) > 0u) {
+        port_name_prog(k + 1u, pin, PORT_NAME_LONG, full, sizeof(full));
+        bool put = put_item(out, size, &n, full, cells, tail);
+        char at[UI_PIN_NAME_SIZE];
+        if (!put && port_name_pin(pin, at, sizeof(at)) > 0u) {
+            /* PORT n for PROG PORT n where the full name does not fit: the
+             * CONTROL card's 25 cells hold "GPIO 14 PORT 2 DSHOT300". */
             char port[16];
-            snprintf(port, sizeof(port), TR(OUT_TESTER_PORT), k + 1u);
-            snprintf(full, sizeof(full), "%s %s", port, pname);
-            if (put_item(out, size, &n, full, cells, 0u)) {
-                return;
+            port_name_prog(k + 1u, PORT_NAME_NO_PIN, PORT_NAME_SHORT, port,
+                           sizeof(port));
+            snprintf(full, sizeof(full), "%s %s", at, port);
+            put = put_item(out, size, &n, full, cells, tail);
+        }
+        if (put) {
+            if (name != NULL) {
+                (void)put_item(out, size, &n, name, cells, 0u);
             }
+            return;
         }
     }
     for (unsigned i = 0; i < count; ++i) {
@@ -340,11 +343,14 @@ static void target_with_ports(char *out, size_t size, const char *name,
         const unsigned left = count - i - 1u;
         snprintf(more, sizeof(more), "+%u", left);
         const size_t reserve = (left > 0u) ? 1u + strlen(more) : 0u;
-        if (!put_item(out, size, &n, item, cells, reserve)) {
+        if (!put_item(out, size, &n, item, cells, reserve + tail)) {
             snprintf(more, sizeof(more), "+%u", count - i);
-            (void)put_item(out, size, &n, more, cells, 0u);
-            return;
+            (void)put_item(out, size, &n, more, cells, tail);
+            break;
         }
+    }
+    if (name != NULL) {
+        (void)put_item(out, size, &n, name, cells, 0u);
     }
 }
 

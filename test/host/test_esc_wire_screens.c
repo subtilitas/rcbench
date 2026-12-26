@@ -352,8 +352,8 @@ TEST_CASE(the_connect_rows_open_their_editors_and_take_their_values)
     /* TARGET's list. */
     ew_tap(esc_wire_panel_value_rect(0));
     CHECK_EQ(ewp_s.ch_what, EWP_CH_TARGET);
-    CHECK_STR_EQ(esc_wire_panel_choice_label(0), "SLOT 3 GPIO 5");
-    CHECK_STR_EQ(esc_wire_panel_choice_label(1), "PORT 1 GPIO 13");
+    CHECK_STR_EQ(esc_wire_panel_choice_label(0), "GPIO 5 SLOT 3");
+    CHECK_STR_EQ(esc_wire_panel_choice_label(1), "GPIO 13 PROG PORT 1");
     ew_tap(esc_wire_panel_choice_rect(1));
     CHECK_EQ(ewp_s.target_at, 1u);
     /* POWER's. */

@@ -1219,8 +1219,8 @@ UI_TEXT(OUT_PORT_TESTER_PWM, 60,
     "THE SERVO TESTER REQUIRES FUNCTION SERVO PWM",
     "DER SERVO-TESTER BRAUCHT DIE FUNKTION SERVO PWM")
 UI_TEXT(OUT_PORT_TESTER_ON, 60,
-    "SERVO TESTER DRIVES PROG PORT %u",
-    "SERVO-TESTER STEUERT PROG-PORT %u")
+    "SERVO TESTER DRIVES %s",
+    "SERVO-TESTER STEUERT %s")
 UI_TEXT(OUT_PORT_TESTER, 0,
     "SERVO TESTER",
     "SERVO-TESTER")
@@ -1236,9 +1236,6 @@ UI_TEXT(OUT_PORT_PWM, 0,
 UI_TEXT(PC_TITLE, 44,
     "PROGRAMMING PORT",
     "PROGRAMMIERPORT")
-UI_TEXT(PC_ENTRY, 44,
-    "%s  GPIO %u",
-    "%s  GPIO %u")
 UI_TEXT(PC_ROW, 30,
     "%s GPIO %u  5V FIXED",
     "%s GPIO %u  5V FEST")
@@ -1249,8 +1246,8 @@ UI_TEXT(PC_NOT_PWM, 60,
     "PROG PORT %u IS NOT SET TO SERVO PWM: SEE OUTPUTS",
     "PROG-PORT %u STEHT NICHT AUF SERVO PWM: SIEHE OUTPUTS")
 UI_TEXT(PC_REFUSED, 60,
-    "PROG PORT %u: THE IOMCU REFUSES SERVO PWM ON IT",
-    "PROG-PORT %u: DER IOMCU LEHNT SERVO PWM DARAUF AB")
+    "%s: THE IOMCU REFUSES SERVO PWM ON IT",
+    "%s: DER IOMCU LEHNT SERVO PWM DARAUF AB")
 UI_TEXT(PC_SLICE, 60,
     "%s SHARES PWM SLICE %u WITH %s (GPIO %u)",
     "%s TEILT PWM-SLICE %u MIT %s (GPIO %u)")
@@ -1591,7 +1588,7 @@ UI_TEXT(PK_TAKE_TO_SERVO, 0,
 UI_TEXT(PK_TAKE_TO_MOTOR, 0,
     "CH%u BECOMES A MOTOR CHANNEL: IT STOPS AT REST.",
     "CH%u WIRD ZUM MOTORKANAL: IN RUHE AUS.")
-/* The place is "PAD 17", a soldered output's name ("PWM02") or "GPIO 5"
+/* The place is "PAD 17", a soldered output's name ("J2-2") or "GPIO 5"
  * on a board that prints no pad number. */
 UI_TEXT(PK_TAKE_LEAD, 0,
     "THE LEAD ON %s GETS %s FROM THE NEXT ARM.",
@@ -3157,8 +3154,8 @@ UI_TEXT(P5_OFF, 13,
     "PROG 5V OFF",
     "PROG 5V AUS")
 UI_TEXT(P5_HELD, 27,
-    "HELD BY PROG PORT %u",
-    "BELEGT VON PROG-PORT %u")
+    "HELD BY %s",
+    "BELEGT VON %s")
 UI_TEXT(P5_LOCKED, 94,
     "PROG ports 5V: held by a programming port, or not read.",
     "PROG-Ports 5V: von einem Programmierport belegt oder nicht ausgelesen.")
@@ -6535,16 +6532,16 @@ UI_TEXT(PBC_REPORT, 84,
 UI_TEXT(PBC_PLUGIN, 84,
     "Check that the servo is plugged in here, the right way round.",
     "Steckt das Servo hier, und richtig herum? Prüfe es.")
-/* The three on the carrier's J1, with the port's name: PROGP01. */
+/* The three on the carrier's J1, with the port's place: J1-1. */
 UI_TEXT(PBC_J1_PLUGIN, 84,
-    "Is the servo in the right slot of J1, %s, and the right way round?",
-    "Steckt das Servo am richtigen Platz von J1, %s, und richtig herum?")
+    "Is the servo in the right slot, %s, and the right way round?",
+    "Steckt das Servo am richtigen Platz, %s, und richtig herum?")
 UI_TEXT(PBC_J1_PLUG, 84,
-    "Is the servo in the right slot of J1, %s? Then check plug and maker.",
-    "Steckt das Servo am richtigen Platz von J1, %s? Dann Stecker und Hersteller.")
+    "Is the servo in the right slot, %s? Then check plug and maker.",
+    "Steckt das Servo am richtigen Platz, %s? Dann Stecker und Hersteller.")
 UI_TEXT(PBC_J1_NODEON, 84,
-    "Is the servo in the right slot of J1, %s? Is the node firm on this surface?",
-    "Steckt das Servo am richtigen Platz von J1, %s? Sitzt das Modul fest?")
+    "Is the servo in the right slot, %s? Is the node firm on this surface?",
+    "Steckt das Servo am richtigen Platz, %s? Sitzt das Modul fest?")
 UI_TEXT(PBC_TURNED, 84,
     "Clip it on as last time, on this surface. Then repeat.",
     "Klemme es wie beim letzten Mal auf dieses Ruder. Dann wiederhole.")
@@ -6936,11 +6933,8 @@ UI_TEXT(EW_POWER_NONE, 0,
     "NOT SWITCHED",
     "NICHT GESCHALTET")
 UI_TEXT(EW_TARGET_SLOT, 0,
-    "SLOT %u GPIO %u",
-    "SLOT %u GPIO %u")
-UI_TEXT(EW_TARGET_PORT, 0,
-    "PORT %u GPIO %u",
-    "PORT %u GPIO %u")
+    "%s SLOT %u",
+    "%s SLOT %u")
 UI_TEXT(EW_NO_PIN, 0,
     "NO PIN",
     "KEIN PIN")
@@ -7979,9 +7973,6 @@ UI_TEXT(YG_ROW_PORT, 26,
 UI_TEXT(YG_ROW_BOOT, 26,
     "BOOT WAIT",
     "BOOT-WARTEZEIT")
-UI_TEXT(YG_TARGET_PORT, 23,
-    "PORT %u",
-    "PORT %u")
 UI_TEXT(YG_WARN_PROP, 98,
     "Take the propeller off.",
     "Nimm den Propeller ab.")
@@ -9157,16 +9148,28 @@ UI_TEXT(SV_TARGET_UNREAD, 23,
 UI_TEXT(SV_TARGET_PORT, 23,
     "PROG PORT",
     "PROG-PORT")
-/* A programming port as the tester's target, numbered: 1 to 4. */
+/* A port by the place its plug goes into (port_name.h): J1-1 on the rbmod
+ * carrier, 4 cells, before what the port does.  25 cells for the PORT
+ * button and the footer, 20 for a READY card's value (PNM_OFF). */
+UI_TEXT(PNM_PROG, 14,
+    "%s PROG PORT",
+    "%s PROG-PORT")
+UI_TEXT(PNM_PROG_OFF, 25,
+    "%s PROG PORT PWM OFF",
+    "%s PROG-PORT PWM AUS")
+UI_TEXT(PNM_OFF, 20,
+    "%s PWM OFF",
+    "%s PWM AUS")
+/* A programming port of a module, its pin and its number, 1 to 4. */
 UI_TEXT(SV_TARGET_PN_PIN, 23,
-    "PROG PORT %u GPIO %u",
-    "PROG-PORT %u GPIO %u")
+    "GPIO %u PROG PORT %u",
+    "GPIO %u PROG-PORT %u")
 UI_TEXT(SV_TARGET_PN, 23,
     "PROG PORT %u",
     "PROG-PORT %u")
 UI_TEXT(SV_TARGET_PN_PIN_OFF, 23,
-    "PORT %u GPIO %u PWM OFF",
-    "PORT %u GPIO %u PWM AUS")
+    "GPIO %u PORT %u PWM OFF",
+    "GPIO %u PORT %u PWM AUS")
 UI_TEXT(SV_TARGET_PN_OFF, 23,
     "PROG PORT %u PWM OFF",
     "PROG-PORT %u PWM AUS")
@@ -9189,13 +9192,10 @@ UI_TEXT(SV_RELEASE, 0,
     "RELEASE",
     "FREIGEBEN")
 UI_TEXT(SV_IN_FORCE_OUT, 0,
-    "Active: OUTPUTS run at %uHz.",
-    "Aktiv: Ausgänge laufen mit %uHz.")
-/* The port's number, 1 to 4, then its pin and the rate. */
-UI_TEXT(SV_IN_FORCE_PORT_PIN, 58,
-    "Active: PROG PORT %u GPIO %u runs at %uHz.",
-    "Aktiv: PROG-PORT %u GPIO %u läuft mit %uHz.")
-/* The node port's compact name, NODE S1 to S9, and its rate. */
+    "Active: %s run at %uHz.",
+    "Aktiv: %s laufen mit %uHz.")
+/* The port's name (port_name.h), or the node port's compact name, NODE S1
+ * to S9, and its rate. */
 UI_TEXT(SV_IN_FORCE_NODE, 58,
     "Active: %s runs at %uHz.",
     "Aktiv: %s läuft mit %uHz.")
@@ -9205,10 +9205,10 @@ UI_TEXT(SV_IN_FORCE_NODE_UNREAD, 58,
 UI_TEXT(SV_IN_FORCE_NODE_2, 58,
     "The node sets the rate, not FRAME RATE.",
     "Das Modul gibt die Rate vor, nicht PULSRATE.")
-/* The rate, then the port's number. */
+/* The rate, then the port in a line of text: PORT 1, J1-1. */
 UI_TEXT(SV_IN_FORCE_PORT, 58,
-    "Active: %uHz on PROG PORT %u. No pin is assigned to it.",
-    "Aktiv: %uHz am PROG-PORT %u. Ihm ist kein Pin zugeordnet.")
+    "Active: %uHz on %s. No pin is assigned to it.",
+    "Aktiv: %uHz an %s. Ihm ist kein Pin zugeordnet.")
 UI_TEXT(SV_IN_FORCE_UNKNOWN, 58,
     "Active rate: %uHz. Target unknown.",
     "Aktive Pulsrate: %uHz. Ziel unbekannt.")
@@ -9687,8 +9687,8 @@ UI_TEXT(HG_SV_SPEED, 0,
     "How fast the bench may move the output. Each command passes straight through at 100%.",
     "Wie schnell der Prüfstand den Ausgang bewegen darf. Jeder Befehl geht direkt durch bei 100%.")
 UI_TEXT(HG_SV_TARGET, 0,
-    "What the buttons and the knob drive. A tap chooses OUTPUTS or a PROG PORT while SAFE.",
-    "Was die Tasten und der Drehknopf ansteuern. Ein Tippen wählt OUTPUTS oder einen PROG-PORT, solange SAFE.")
+    "What the buttons and the knob drive. A tap chooses outputs or a PROG PORT while SAFE.",
+    "Was die Tasten und der Drehknopf ansteuern. Ein Tippen wählt Ausgänge oder einen PROG-PORT, solange SAFE.")
 UI_TEXT(HG_SV_BUTTONS, 0,
     "While ARMED: CENTER to PULSE CENTER plus TRIM, SWEEP runs the curve. RELEASE goes back to rest.",
     "Bei ARMED: ZENTRIEREN auf PULS MITTE plus TRIMMUNG, SWEEP fährt die Kurve. FREIGEBEN geht in Ruhe.")
@@ -10082,11 +10082,11 @@ UI_TEXT(ALERT_ESC_NOT_BACK_SLOT, 94,
     "ESC wire: slot %u did not take its pin back. ARM stays refused; CLOSE tries again.",
     "ESC-Leitung: Slot %u nahm seinen Pin nicht zurück. ARM bleibt gesperrt; CLOSE läuft erneut.")
 UI_TEXT(ALERT_ESC_NOT_BACK_PORT, 94,
-    "ESC wire: port %u did not take its pin back. ARM stays refused; CLOSE tries again.",
-    "ESC-Leitung: Port %u nahm seinen Pin nicht zurück. ARM bleibt gesperrt; CLOSE läuft erneut.")
+    "ESC wire: %s did not take its pin back. ARM stays refused; CLOSE tries again.",
+    "ESC-Leitung: %s nahm seinen Pin nicht zurück. ARM bleibt gesperrt; CLOSE läuft erneut.")
 UI_TEXT(ALERT_YGE_NOT_BACK, 94,
-    "YGE ESC: port %u did not take its pin back. ARM stays refused; CLOSE tries again.",
-    "YGE-ESC: Port %u nahm seinen Pin nicht zurück. ARM bleibt gesperrt; CLOSE läuft erneut.")
+    "YGE ESC: %s did not take its pin back. ARM stays refused; CLOSE tries again.",
+    "YGE-ESC: %s nahm seinen Pin nicht zurück. ARM bleibt gesperrt; CLOSE läuft erneut.")
 UI_TEXT(ALERT_PDMINI_OLD, 94,
     "IOmcu firmware too old to reset the PD mini.",
     "IOmcu-Firmware zu alt, um den PD mini zurückzusetzen.")
@@ -11106,8 +11106,8 @@ UI_TEXT(KP_PORT_5V_FIXED, 30,
     "PORT  5V FIXED",
     "PORT  5V FEST")
 UI_TEXT(KP_STATE_PWM_5V, 116,
-    "Tester is using port %u. CONNECT switches the ports' 5V on, GPIO %u.",
-    "Tester nutzt Port %u. VERBINDEN schaltet die 5V der Ports ein, GPIO %u.")
+    "Tester is using %s. CONNECT switches the ports' 5V on, GPIO %u.",
+    "Tester nutzt %s. VERBINDEN schaltet die 5V der Ports ein, GPIO %u.")
 UI_TEXT(KP_SUPPLY_5V_FIXED, 58,
     "PROGRAMMING VOLTAGE: 5V FIXED, GPIO %u",
     "PROGRAMMIERSPANNUNG: 5V FEST, GPIO %u")
@@ -11160,26 +11160,26 @@ UI_TEXT(KP_STATE_SYNC, 116,
     "Reading the port state from the IOmcu.",
     "Portzustand wird vom IOmcu ausgelesen.")
 UI_TEXT(KP_STATE_PWM, 116,
-    "Tester is using port %u. CONNECT sets %u.%uV and %umA.",
-    "Tester nutzt Port %u. VERBINDEN stellt %u.%uV und %umA ein.")
+    "Tester is using %s. CONNECT sets %u.%uV and %umA.",
+    "Tester nutzt %s. VERBINDEN stellt %u.%uV und %umA ein.")
 UI_TEXT(KP_STATE_PWM_AS_IS, 116,
-    "Tester is using port %u. No PD mini: supply stays unchanged.",
-    "Tester nutzt Port %u. Kein PD mini: Versorgung bleibt unverändert.")
+    "Tester is using %s. No PD mini: supply stays unchanged.",
+    "Tester nutzt %s. Kein PD mini: Versorgung bleibt unverändert.")
 UI_TEXT(KP_STATE_RAIL_OFF, 116,
-    "Port %u: supply off for 1s. PWM is off.",
-    "Port %u: Versorgung 1s aus. PWM ist aus.")
+    "%s: supply off for 1s. PWM is off.",
+    "%s: Versorgung 1s aus. PWM ist aus.")
 UI_TEXT(KP_STATE_RAIL_WAIT, 116,
-    "Port %u: supply on. Waiting 1s for servo startup. PWM is off.",
-    "Port %u: Versorgung ein. 1s Wartezeit für den Servostart. PWM aus.")
+    "%s: supply on. Waiting 1s for servo startup. PWM is off.",
+    "%s: Versorgung ein. 1s Wartezeit für den Servostart. PWM aus.")
 UI_TEXT(KP_STATE_ENTERING, 116,
-    "Connecting on port %u. PWM is off.",
-    "Verbindung an Port %u wird aufgebaut. PWM ist aus.")
+    "Connecting on %s. PWM is off.",
+    "Verbindung an %s wird aufgebaut. PWM ist aus.")
 UI_TEXT(KP_STATE_PROGRAMMING, 116,
-    "Port %u is in programming mode. PWM is off.",
-    "Port %u ist im Programmiermodus. PWM ist aus.")
+    "%s is in programming mode. PWM is off.",
+    "%s ist im Programmiermodus. PWM ist aus.")
 UI_TEXT(KP_STATE_PROG_V, 116,
-    "Port %u in programming mode. PWM off. %u.%02uV, %umA.",
-    "Port %u im Programmiermodus. PWM aus. %u.%02uV, %umA.")
+    "%s in programming mode. PWM off. %u.%02uV, %umA.",
+    "%s im Programmiermodus. PWM aus. %u.%02uV, %umA.")
 UI_TEXT(KP_STATE_WORKING, 116,
     "Operation in progress: %u frames.",
     "Vorgang läuft: %u Frames.")
@@ -11626,11 +11626,8 @@ UI_TEXT(KP_M_JOURNAL, 116,
     "Writing was interrupted. The settings may be incomplete.",
     "Schreiben wurde unterbrochen. Die Einstellungen können unvollständig sein.")
 UI_TEXT(KP_M_JOURNAL_2, 116,
-    "Do not use the servo. Connect it to port %u and tap READ ALL.",
-    "Benutze das Servo nicht. Schließe es an Port %u an und tippe auf ALLES AUSLESEN.")
-UI_TEXT(KP_M_JOURNAL_2_PIN, 116,
-    "Do not use the servo. Connect it to GPIO %u and tap READ ALL.",
-    "Benutze das Servo nicht. Schließe es an GPIO %u an und tippe auf ALLES AUSLESEN.")
+    "Do not use the servo. Connect it to %s and tap READ ALL.",
+    "Benutze das Servo nicht. Schließe es an %s an und tippe auf ALLES AUSLESEN.")
 UI_TEXT(SV_CUT_WRITE, 116,
     "Writing on %s was interrupted. KST page: READ ALL, then RESTORE or discard the record.",
     "Schreiben an %s unterbrochen. KST-Seite: ALLES AUSLESEN, dann ZURÜCKSPIELEN oder den Vermerk verwerfen.")
@@ -11638,11 +11635,8 @@ UI_TEXT(KP_M_JOURNAL_OTHER, 116,
     "The interrupted write affected a different servo.",
     "Der unterbrochene Schreibvorgang betraf ein anderes Servo.")
 UI_TEXT(KP_M_JOURNAL_OTHER_2, 116,
-    "It was connected to port %u. Discard the record under RESTORE.",
-    "Es war an Port %u angeschlossen. Verwirf den Vermerk unter ZURÜCKSPIELEN.")
-UI_TEXT(KP_M_JOURNAL_OTHER_2_PIN, 116,
-    "It was connected to GPIO %u. Discard the record under RESTORE.",
-    "Es war an GPIO %u angeschlossen. Verwirf den Vermerk unter ZURÜCKSPIELEN.")
+    "It was connected to %s. Discard the record under RESTORE.",
+    "Es war an %s angeschlossen. Verwirf den Vermerk unter ZURÜCKSPIELEN.")
 UI_TEXT(KP_FILES, 15,
     "FILES",
     "DATEIEN")
@@ -11860,11 +11854,8 @@ UI_TEXT(KP_M_LOADED_ONE, 116,
     "%s loaded. 1 value differs from the servo settings.",
     "%s geladen. 1 Wert weicht von den Servowerten ab.")
 UI_TEXT(KP_M_JOURNAL_ASK, 116,
-    "Is this the servo whose write was interrupted on port %u?",
-    "Ist dies das Servo, dessen Schreibvorgang an Port %u unterbrochen wurde?")
-UI_TEXT(KP_M_JOURNAL_ASK_PIN, 116,
-    "Is this the servo whose write was interrupted on GPIO %u?",
-    "Ist dies das Servo, dessen Schreibvorgang an GPIO %u unterbrochen wurde?")
+    "Is this the servo whose write was interrupted on %s?",
+    "Ist dies das Servo, dessen Schreibvorgang an %s unterbrochen wurde?")
 UI_TEXT(KP_M_JOURNAL_SAME, 116,
     "It has the old values. If this is the same servo, discard the record under RESTORE.",
     "Es enthält die alten Werte. Ist es dasselbe Servo, verwirf den Vermerk unter ZURÜCKSPIELEN.")
@@ -12405,8 +12396,8 @@ UI_TEXT(HP_ST_STOP_LATCHED, 116,
     "Stopped. The pin is released. Hold STOP 2s to reset the STOP.",
     "Gestoppt. Der Pin ist frei. Halte STOP 2s, um den STOP zu lösen.")
 UI_TEXT(HP_ST_NOT_IN_MODE, 116,
-    "Port %u is held. The servo is not in programming mode: LEAVE and CONNECT again.",
-    "Port %u belegt. Servo nicht im Programmiermodus. VERLASSEN und erneut VERBINDEN.")
+    "%s is held. The servo is not in programming mode: LEAVE and CONNECT again.",
+    "%s belegt. Servo nicht im Programmiermodus. VERLASSEN und erneut VERBINDEN.")
 UI_TEXT(HP_NO_PAGE, 116,
     "Unavailable: the IOmcu has no Hitec port.",
     "Nicht verfügbar: Der IOmcu hat keinen Hitec-Port.")
@@ -12495,8 +12486,8 @@ UI_TEXT(HP_REFUSED, 116,
     "The IOmcu refused the request (code %u).",
     "Der IOmcu hat die Anfrage abgelehnt (Code %u).")
 UI_TEXT(HP_RELEASED, 116,
-    "Port %u released. The tester uses it again.",
-    "Port %u freigegeben. Der Tester nutzt ihn wieder.")
+    "%s released. The tester uses it again.",
+    "%s freigegeben. Der Tester nutzt ihn wieder.")
 UI_TEXT(HP_RELEASED_2, 116,
     "The supply stays as it is. ARM now clears a latched failsafe.",
     "Die Versorgung bleibt unverändert. ARM hebt einen ausgelösten Failsafe jetzt auf.")
@@ -12534,8 +12525,8 @@ UI_TEXT(HP_LEAVE_D, 116,
     "The servo restarts and ignores signals for 1s.",
     "Das Servo startet neu und ignoriert Signale 1s lang.")
 UI_TEXT(HP_RELEASE_1, 116,
-    "Port %u returns to the tester. The other session ends.",
-    "Port %u geht an den Tester zurück. Die andere Sitzung endet.")
+    "%s returns to the tester. The other session ends.",
+    "%s geht an den Tester zurück. Die andere Sitzung endet.")
 UI_TEXT(HP_RELEASE_2, 116,
     "The supply stays as it is.",
     "Die Versorgung bleibt unverändert.")

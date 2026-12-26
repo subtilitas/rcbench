@@ -276,7 +276,7 @@ and the band names the position that has it.
 
 A port of the bench that cannot give the pulse has the reason in amber under it, and can be
 chosen all the same: the plane is stored, and a batch refuses to run on that port. On the
-rbmod carrier P1 reads `PWM SLICE IN USE` while PWM04 carries a PWM output, and every
+rbmod carrier P1 reads `PWM SLICE IN USE` while J2-4 carries a PWM output, and every
 port `IOMCU TOO OLD` with an IOmcu older than protocol 4.48. On a board wired by hand a
 port reads `PORT WITHOUT A PIN` or `NOT ON SERVO PWM`.
 
@@ -341,8 +341,8 @@ switches no supply. A tap on a dot leaves that servo out before it gets a pulse,
 second tap takes it in again; a servo without a port can be left out here as well. ONLY
 ONE SERVO and then a tap on a dot runs that servo alone and leaves the others out.
 
-PORT is red, and the hold grey, while one of its ports gives no pulse: PWM04 of the
-carrier shares PWM slice 0 with PROGP01, the IOmcu is older than protocol 4.48, or on a
+PORT is red, and the hold grey, while one of its ports gives no pulse: J2-4 of the
+carrier shares PWM slice 0 with J1-1, the IOmcu is older than protocol 4.48, or on a
 board wired by hand the port has no pin or is not on SERVO PWM. After
 a change of the port the meter's row reads `BEING SET` in amber for 3s at most, while
 the INA3221's channel is set for it; the hold is grey until it is over.
@@ -350,7 +350,7 @@ the INA3221's channel is set for it; the hold is grey until it is over.
 A servo that draws less than 20mA all the way, or more than 150mA at rest, is
 named: REPEAT, SKIP, or go on after a look at it. On the carrier the 5V reaches every
 slot of J1 and the pulse one of them, so the card asks for the slot first:
-`Is the servo in the right slot of J1, PROGP01, and the right way round?` The servos behind it wait for
+`Is the servo in the right slot, J1-1, and the right way round?` The servos behind it wait for
 a new hold.
 
 When the last batch had a servo plugged in at another port than the plane says,

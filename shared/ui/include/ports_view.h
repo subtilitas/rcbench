@@ -9,8 +9,8 @@
  * the USB-C input, J2 and J1.  Each connector's positions run 4, 3, 2, 1
  * left to right, and a position's three pins stand signal on top (the
  * display side), + in the middle and GND at the bottom on V2, GND on top and
- * the signal at the bottom on V1 (outbind_roles_t::gnd_top).  PWM0n is J2
- * position n and PROGP0n is J1 position n (out_board_rbmod.c).
+ * the signal at the bottom on V1 (outbind_roles_t::gnd_top).  A position is
+ * named J2-n or J1-n (port_name.h).
  *
  * The wall's openings come from the case model
  * (hardware/mechanical/models/casing/rcbench_case_body.stl); the carrier's
@@ -136,8 +136,8 @@ bool ports_view_jst(gfx_canvas_t *c, gfx_rect_t box, const char *ref,
  * @brief An entry of a port list beside J1 and J2: a key with its label in
  *        10 x 20 where it fits within 10px of either end, otherwise in
  *        8 x 16 broken at spaces over as many lines as it takes, centered
- *        in the key's height.  A refusal (PROGP01 SHARES PWM SLICE 0 WITH
- *        PWM04 (GPIO 1)) keeps its port's name in the half-width key.
+ *        in the key's height.  A refusal (J1-1 SHARES PWM SLICE 0 WITH
+ *        J2-4 (GPIO 1)) keeps its port's name in the half-width key.
  * @param c the canvas, or NULL to measure only
  * @param r the key
  * @param label its label

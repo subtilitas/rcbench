@@ -742,7 +742,7 @@ TEST_CASE(a_failed_auto_run_keeps_its_values_for_limit_run)
     CHECK_EQ(sv.base[0], 0u);           /* no label: not known as its own */
 }
 
-/* On the rbmod carrier: the servo on PROGP01 reads CH3, PROG 5V, and AUTO
+/* On the rbmod carrier: the servo on J1-1 reads CH3, PROG 5V, and AUTO
  * may start.  TARGET on the bench's outputs with no output bound as SERVO
  * PWM leaves no channel watching the target; the line names the
  * programming port AUTO needs, not an INA3221 that is not set up. */

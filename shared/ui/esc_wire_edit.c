@@ -17,6 +17,7 @@
 #include "esc_wire_int.h"
 #include "esc_wire_node.h"
 #include "link_pages.h"
+#include "port_name.h"
 #include "settings.h"
 #include "supply_screen.h"
 #include "ui_text.h"
@@ -571,6 +572,28 @@ static void ewp_node_choices(void)
     }
 }
 
+/**
+ * @brief A bench target of the ESC wire by its place: `J1-1 PROG PORT`,
+ *        `J2-3 SLOT 3`; on a module `GPIO 13 PROG PORT 1`, `GPIO 2 SLOT 1`.
+ * @param target LINK_EW_TARGET's value
+ * @param gpio   its pin
+ * @param out    takes the text
+ * @param size   bytes at @p out
+ */
+static void target_text(uint16_t target, uint8_t gpio, char *out, size_t size)
+{
+    const unsigned n = (unsigned)(target & 0xFFu) + 1u;
+
+    if ((target & LINK_EW_TARGET_PORT) != 0u) {
+        port_name_prog(n, gpio, PORT_NAME_LONG, out, size);
+    } else {
+        char at[16];
+
+        (void)port_name_pin(gpio, at, sizeof(at));
+        snprintf(out, size, TR(EW_TARGET_SLOT), at, n);
+    }
+}
+
 void ewp_connect_row(int row)
 {
     const gfx_rect_t area = ewp_editor_area();
@@ -583,10 +606,7 @@ void ewp_connect_row(int row)
             char line[32];
             const esc_wire_target_t *t = &ewp_s.targets[i];
 
-            snprintf(line, sizeof(line),
-                     (t->target & LINK_EW_TARGET_PORT) != 0u ? TR(EW_TARGET_PORT)
-                                                             : TR(EW_TARGET_SLOT),
-                     (unsigned)(t->target & 0xFFu) + 1u, (unsigned)t->gpio);
+            target_text(t->target, t->gpio, line, sizeof(line));
             ewp_choice_add(line, (int)i);
         }
         ewp_node_choices();
@@ -808,9 +828,6 @@ bool esc_wire_panel_target_text(char *out, size_t size)
                                                       : TR(EW_NOT_READ_YET));
         return true;
     }
-    snprintf(out, size,
-             (target & LINK_EW_TARGET_PORT) != 0u ? TR(EW_TARGET_PORT)
-                                                  : TR(EW_TARGET_SLOT),
-             (unsigned)(target & 0xFFu) + 1u, (unsigned)gpio);
+    target_text((uint16_t)target, (uint8_t)gpio, out, size);
     return false;
 }

@@ -566,8 +566,13 @@ TEST_CASE(every_two_line_string_of_the_column_breaks_into_two)
     for (int l = 0; l < (int)UI_LANG_COUNT; ++l) {
         for (size_t i = 0; i < sizeof(k) / sizeof(k[0]); ++i) {
             char s[96];
-            snprintf(s, sizeof(s), ui_tr_in((ui_lang_t)l, k[i].id), 28u,
-                     13u);
+            if (k[i].id == TX_OUT_PORT_TESTER_ON) {
+                snprintf(s, sizeof(s), ui_tr_in((ui_lang_t)l, k[i].id),
+                         "PROG-PORT 4");
+            } else {
+                snprintf(s, sizeof(s), ui_tr_in((ui_lang_t)l, k[i].id), 28u,
+                         13u);
+            }
             const gfx_font_t *f = k[i].head ? &gfx_font_20x36
                                             : &gfx_font_10x20;
             const int n = outputs_wrap(NULL, gfx_rect_make(0, 0, k[i].w, 20),
@@ -615,8 +620,11 @@ TEST_CASE(a_number_goes_down_with_the_word_before_it)
     for (int l = 0; l < (int)UI_LANG_COUNT; ++l) {
         for (unsigned port = 1u; port <= 4u; ++port) {
             char s[96];
+            char name[24];
+            snprintf(name, sizeof(name),
+                     ui_tr_in((ui_lang_t)l, TX_SV_TARGET_PN), port);
             snprintf(s, sizeof(s), ui_tr_in((ui_lang_t)l,
-                                            TX_OUT_PORT_TESTER_ON), port);
+                                            TX_OUT_PORT_TESTER_ON), name);
             memset(px, 0, sizeof(px));
             gfx_canvas_init(&c, px, W, H, W);
             CHECK_EQ(outputs_wrap(&c, gfx_rect_make(0, 0, W, 20), 22, s, 3,

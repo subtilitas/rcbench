@@ -29,7 +29,7 @@
  *     the right (SERVO's sessions).  Full width, it takes the whole body
  *     under the strip row, and the host draws a one-line output strip in
  *     that row in place of the card: what the session drives, `TARGET
- *     DSHOT300 GPIO 0 GPIO 1   SUPPLY 7.60V  1.00A   SAFE` (MOTOR & ESC's
+ *     GPIO 0 GPIO 1 DSHOT300   SUPPLY 7.60V  1.00A   SAFE` (MOTOR & ESC's
  *     sessions, ESC STICK).  The owner grants each full-width page set;
  *     prog_reg_check() holds each device to the one layout its host draws.
  *
@@ -544,9 +544,9 @@ const char *prog_reg_cap_name(uint16_t bit);
 
 /**
  * @brief The text right of row @p i's name: for a live row on a port its
- *        number and the session's pin ("PROG PORT 2 GPIO 14", "PROG PORT
- *        2" with the pin not known), its transport and the pin for any
- *        other ("PROG PORT GPIO 13", "PROG PORT" with the tester's port not
+ *        name (port_name.h: "GPIO 14 PROG PORT 2", "PROG PORT 2" with the
+ *        pin not known, "J1-2 PROG PORT" on the rbmod carrier), the pin and its transport for any
+ *        other ("GPIO 13 PROG PORT", "PROG PORT" with the tester's port not
  *        known); its reason for a dimmed one ("IOMCU HAS NO SERVO PWM",
  *        "PORT IN USE").
  * @param rows  the registry's rows

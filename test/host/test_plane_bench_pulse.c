@@ -19,14 +19,14 @@
 #include "servo_node_target.h"
 #include "../../shared/ui/servo_ready_int.h"
 
-/** @brief PWM04, which shares PWM slice 0 with PROGP01. */
+/** @brief J2-4, which shares PWM slice 0 with J1-1. */
 #define PWM04_PIN 1u
 /** @brief A pin's bit of glue_pulsing(). */
 #define PIN_BIT(n) ((uint64_t)1u << (n))
 
 /** @brief The bench, PLANE open on RUNS.
- *  @param panel PWM04 bound in the panel's view.
- *  @param iomcu PWM04 bound in the IOmcu. */
+ *  @param panel J2-4 bound in the panel's view.
+ *  @param iomcu J2-4 bound in the IOmcu. */
 static void up(bool panel, bool iomcu)
 {
     glue_out = panel ? PWM04_PIN : 0xFFu;
@@ -141,13 +141,13 @@ TEST_CASE(a_batch_drives_the_pin_of_its_port)
     bp_down();
 }
 
-/* PWM04 bound as an output: PROGP01 cannot give the pulse, the port list is
+/* J2-4 bound as an output: J1-1 cannot give the pulse, the port list is
  * grey, PORT is red before the hold and the hold does nothing. */
 TEST_CASE(a_port_on_a_taken_slice_is_red_before_the_hold)
 {
     char say[64];
     up(true, true);
-    (void)snprintf(say, sizeof(say), TR(PC_SLICE), "PROGP01", 0u, "PWM04", 1u);
+    (void)snprintf(say, sizeof(say), TR(PC_SLICE), "J1-1", 0u, "J2-4", 1u);
     CHECK_STR_EQ(servo_run_port_refusal(1u), say);
     CHECK(servo_run_port_refusal(2u) == NULL);
     bp_start(PLANE_RUN_LIMIT_RUN, false);
@@ -395,7 +395,7 @@ TEST_CASE(a_run_that_writes_needs_the_answer)
     CHECK_EQ(pb_row_now()->code, SERVO_RUN_C_NO_SERVO);
     CHECK(!pb_unread(pb_row_now(), pb.run));
     CHECK(strstr(pb_why_check_at(SERVO_RUN_C_NO_SERVO, 1u, false, buf,
-                                 sizeof(buf)), "PROGP01") != NULL);
+                                 sizeof(buf)), "J1-1") != NULL);
     bp_all_off("no answer");
     bp_down();
 }
@@ -583,7 +583,8 @@ TEST_CASE(a_servo_in_the_wrong_slot_is_a_cause)
         for (unsigned i = 0u; i < 3u; ++i) {
             const char *t = pb_why_check_at(k_code[i], 3u, false, buf,
                                             sizeof(buf));
-            CHECK(strstr(t, "J1, PROGP03") != NULL);
+            CHECK(strstr(t, lang == 0 ? "slot, J1-3" : "Platz, J1-3")
+                  != NULL);
             CHECK(strlen(t) <= 84u);
             t = pb_why_check_at(k_code[i], 3u, true, buf, sizeof(buf));
             CHECK_STR_EQ(t, pb_why_check(k_code[i]));

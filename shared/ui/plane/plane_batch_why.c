@@ -15,6 +15,7 @@
 
 #include "link_pages.h"
 #include "plane_batch_int.h"
+#include "port_name.h"
 #include "prog_choice.h"
 
 /** @brief A reason's words. */
@@ -172,10 +173,12 @@ const char *pb_why_check_at(uint16_t code, unsigned port, bool node, char *buf,
 {
     /* A servo in another slot of J1 has the 5V of all of them, no pulse. */
     char name[12];
-    if (node || port > LINK_PG_PORTS_MAX
-        || !prog_choice_name((uint8_t)port, name, sizeof(name))) {
+    if (node || port < 1u || port > LINK_PG_PORTS_MAX
+        || !prog_choice_carrier()) {
         return pb_why_check(code);
     }
+    port_name_prog(port, PORT_NAME_NO_PIN, PORT_NAME_SHORT, name,
+                   sizeof(name));
     switch (code) {
     case SERVO_RUN_C_NOT_SEEN:
         (void)snprintf(buf, n, TR(PBC_J1_PLUGIN), name);

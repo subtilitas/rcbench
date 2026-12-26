@@ -12,7 +12,7 @@ Tippe im Hub von [SERVO](servo.md) auf KST. Die Seite KST öffnet die Sitzung ü
 
 ![Der SERVO-Hub](view:servo-hub)
 
-Die Fußleiste des Hubs nennt den SERVO-TESTER-Port und seinen Pin, etwa `PROG-PORT 1 GPIO 13`. Meldet der IOmcu, die RP2350-Platine, keine Servo-PWM-Unterstützung, sind die Kacheln KST und HITEC grau und gesperrt. Das gilt auch ohne IOmcu-Antwort. Dann steht dort `IOMCU OHNE SERVO PWM`; ein Tippen nennt es im Alarmband.
+Die Fußleiste des Hubs nennt den SERVO-TESTER-Port und seinen Pin, etwa `GPIO 13 PROG-PORT 1`. Meldet der IOmcu, die RP2350-Platine, keine Servo-PWM-Unterstützung, sind die Kacheln KST und HITEC grau und gesperrt. Das gilt auch ohne IOmcu-Antwort. Dann steht dort `IOMCU OHNE SERVO PWM`; ein Tippen nennt es im Alarmband.
 
 ![Die Kacheln grau](view:servo-hub-nocap)
 
@@ -83,7 +83,7 @@ Nur VERLASSEN löst die Frage aus. PORT FREIGEBEN, STOP, Fehler, Verbindungsverl
 
 Auf dem [rbmod-Carrier](https://github.com/subtilitas/rcbench/wiki/Carrier-de) verwenden Programmierports eine eigene feste 5V-Versorgung über GPIO 21. WEITERES zeigt `PROGRAMMIERSPANNUNG: 5V FEST, GPIO 21`. Die Sitzung schaltet diese Schiene dort, wo die folgende Tabelle den PD-mini-Ausgang nennt. Währenddessen zeigt das Feld PROG 5V auf SUPPLY `BELEGT VON PROG-PORT n` und nimmt keinen Druck an. Außerhalb einer Sitzung kannst du dort PROG 5V EIN 2s halten oder PROG 5V AUS antippen.
 
-Ab Carrier-Protokoll 4.48 öffnet ein Tipp auf den Kopf des Reiters SERVO, links von VERBINDEN, vor VERBINDEN die Auswahl: PROGP01 (GPIO 0), PROGP02 (GPIO 13), PROGP03 (GPIO 14) oder PROGP04 (GPIO 15), J1 Positionen 1 bis 4; beim Carrier V1 sind es GPIO 15, 0, 13 und 14 ([Layout](layout.md)). J1 und J2 stehen rechts der Einträge, wie die untere Wand des Gehäuses sie zeigt, die Position des gewählten Ports hervorgehoben. Die Wahl setzt SERVO-TESTER und fordert SERVO PWM am gewählten Port sowie KEINE an den anderen drei an. Bis zur Bestätigung sendet der Tester keine Befehle. Bei ARMED oder ausstehender ARM-Anfrage, während Test, Sweep oder Endlagenlauf sowie bei belegtem Programmierport ist die Auswahl gesperrt. Auch ein PWM-Ausgang auf demselben Slice sperrt den betreffenden Port.
+Ab Carrier-Protokoll 4.48 öffnet ein Tipp auf den Kopf des Reiters SERVO, links von VERBINDEN, vor VERBINDEN die Auswahl: J1-1 (GPIO 0), J1-2 (GPIO 13), J1-3 (GPIO 14) oder J1-4 (GPIO 15), J1 Positionen 1 bis 4; beim Carrier V1 sind es GPIO 15, 0, 13 und 14 ([Layout](layout.md)). J1 und J2 stehen rechts der Einträge, wie die untere Wand des Gehäuses sie zeigt, die Position des gewählten Ports hervorgehoben. Die Wahl setzt SERVO-TESTER und fordert SERVO PWM am gewählten Port sowie KEINE an den anderen drei an. Bis zur Bestätigung sendet der Tester keine Befehle. Bei ARMED oder ausstehender ARM-Anfrage, während Test, Sweep oder Endlagenlauf sowie bei belegtem Programmierport ist die Auswahl gesperrt. Auch ein PWM-Ausgang auf demselben Slice sperrt den betreffenden Port.
 
 ![Der KST-Programmer hält die 5V](view:servo-kst-rbmod)
 
@@ -122,7 +122,7 @@ Bei ausgeschaltetem Ausgang schaltet VERBINDEN ihn ein und öffnet den Programmi
 | ZURÜCKSPIELEN | WÄHLEN | schreibt ein Backup zurück |
 | (keine Beschriftung) | n WERTE SCHREIBEN | schreibt die geänderten Werte nach 2s Halten |
 
-Der Kopf nennt den Port und sein GPIO, `PROG-PORT 1 GPIO 13`, oder `KEIN PROG-PORT GESETZT` in der Warnfarbe. Darunter steht die Versorgung, die VERBINDEN stellt: `PD MINI  5.0V 1000mA`, `5V FEST` am Carrier oder `VERSORGUNG UNVERÄNDERT`, wo du das Servo versorgst.
+Der Kopf nennt den Port, `J1-1 PROG-PORT` am rbmod-Carrier oder `GPIO 13 PROG-PORT 1` an einem Modul, oder `KEIN PROG-PORT GESETZT` in der Warnfarbe. Darunter steht die Versorgung, die VERBINDEN stellt: `PD MINI  5.0V 1000mA`, `5V FEST` am Carrier oder `VERSORGUNG UNVERÄNDERT`, wo du das Servo versorgst.
 
 Die Hinweise folgen unter den Zeilen: der Zustand des Ports, der Typ oder was der Zustand verlangt, was bis zu seiner Erledigung stehen bleibt, und die Backup-Datei der Sitzung. Die letzte Meldung bleibt in der untersten Zeile. Hinweise, die mehr Zeilen brauchen, nehmen weitere Seiten; die Seitenzahl, etwa `1/2`, steht über der Meldung, und ein Tipp auf die Hinweise blättert um.
 
@@ -133,7 +133,7 @@ Der Typ gilt für die Sitzung und wird in Dateien mitgespeichert. Laden erforder
 ![Die Liste TYP](view:servo-kst-type)
 ![Ein gesetzter Typ](view:servo-kst-type-set)
 
-Der Reiter SERVO von HITEC hat dieselbe Reihenfolge. Der Kopf nennt den Port, seinen GPIO und die Serie über der Empfangsart und der Versorgung, `PROG-PORT 1 GPIO 13  D-SERIE` und `RX PULL-UP  5.0V 1000mA`, neben der 260px breiten Taste VERBINDEN. Darunter steht ALLES AUSLESEN mit der Beschriftung SERVO; das ausgelesene Modell steht in der Zeile SERVO der Karte BEREIT und in der untersten Zeile. Neben ALLES AUSLESEN steht vor VERBINDEN SERIE, solange die Sitzung den Port hält NACH STOP mit LÖSEN. Es folgen DATEIEN und WEITERES, dann ZURÜCKSPIELEN und n WERTE SCHREIBEN. DATEIEN nimmt einen Druck an, solange der Port gehalten ist.
+Der Reiter SERVO von HITEC hat dieselbe Reihenfolge. Der Kopf nennt den Port, seinen GPIO und die Serie über der Empfangsart und der Versorgung, `GPIO 13 PROG-PORT 1  D-SERIE` und `RX PULL-UP  5.0V 1000mA`, neben der 260px breiten Taste VERBINDEN. Darunter steht ALLES AUSLESEN mit der Beschriftung SERVO; das ausgelesene Modell steht in der Zeile SERVO der Karte BEREIT und in der untersten Zeile. Neben ALLES AUSLESEN steht vor VERBINDEN SERIE, solange die Sitzung den Port hält NACH STOP mit LÖSEN. Es folgen DATEIEN und WEITERES, dann ZURÜCKSPIELEN und n WERTE SCHREIBEN. DATEIEN nimmt einen Druck an, solange der Port gehalten ist.
 
 ![Der Reiter SERVO von HITEC vor VERBINDEN](view:servo-hitec)
 ![Ein ausgelesenes D485HW](view:servo-hitec-read)

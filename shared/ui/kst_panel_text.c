@@ -16,6 +16,7 @@
 #include "kst_limits.h"
 #include "kst_port.h"
 #include "link_pages.h"
+#include "port_name.h"
 #include "ui_card_text.h"
 #include "prog_choice.h"
 #include "prog_node.h"
@@ -290,31 +291,26 @@ void kpn_stay_line(char *out, unsigned n)
 }
 
 /* A line of the interrupted write's record, kst_prog_journal_arg() in
- * @p arg: it names the GPIO the write went through, and the port when the
- * record holds no pin. */
+ * @p arg: it names the place the write went through by its pin, and the
+ * port when the record holds no pin. */
 void kpn_journal_line(char *out, int text, unsigned arg)
 {
     const unsigned port = arg & 0xFFu;
     const unsigned pin1 = arg >> 8;
 
-    if (text == TX_KP_M_JOURNAL_ASK) {
-        if (pin1 != 0u) {
-            snprintf(out, KST_PANEL_LINE, TR(KP_M_JOURNAL_ASK_PIN), pin1 - 1u);
-        } else {
-            snprintf(out, KST_PANEL_LINE, TR(KP_M_JOURNAL_ASK), port);
-        }
-    } else if (text == TX_KP_M_JOURNAL_OTHER_2) {
-        if (pin1 != 0u) {
-            snprintf(out, KST_PANEL_LINE, TR(KP_M_JOURNAL_OTHER_2_PIN),
-                     pin1 - 1u);
-        } else {
-            snprintf(out, KST_PANEL_LINE, TR(KP_M_JOURNAL_OTHER_2), port);
-        }
-    } else if (pin1 != 0u) {
-        snprintf(out, KST_PANEL_LINE, TR(KP_M_JOURNAL_2_PIN), pin1 - 1u);
+    char at[16];
+
+    if (pin1 != 0u) {
+        (void)port_name_pin((uint8_t)(pin1 - 1u), at, sizeof(at));
     } else {
-        snprintf(out, KST_PANEL_LINE, TR(KP_M_JOURNAL_2), port);
+        port_name_prog(port, PORT_NAME_NO_PIN, PORT_NAME_SHORT, at,
+                       sizeof(at));
     }
+    snprintf(out, KST_PANEL_LINE,
+             text == TX_KP_M_JOURNAL_ASK       ? TR(KP_M_JOURNAL_ASK)
+             : text == TX_KP_M_JOURNAL_OTHER_2 ? TR(KP_M_JOURNAL_OTHER_2)
+                                               : TR(KP_M_JOURNAL_2),
+             at);
 }
 
 /* What an edited file is, with the fields it gives a value for where the

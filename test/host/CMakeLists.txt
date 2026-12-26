@@ -2620,6 +2620,9 @@ set_tests_properties(la_sr_check PROPERTIES FIXTURES_REQUIRED la_sr_archives)
 # Port references: which IOmcu a port is on and its names (port_ref.h),
 # and the servo node's ports in SERVO's PORT list (servo_node_target.h).
 rcbench_suite(port_ref)
+# The names of the bench's ports on the carrier and on a module
+# (port_name.h).
+rcbench_suite(port_name)
 rcbench_suite(servo_node_target)
 # LIVE, SWEEP and RUDDER on a servo node port: the session on the node's
 # controller (servo_node_link.h) and the port's checks, readings and READY

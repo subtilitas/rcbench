@@ -475,13 +475,13 @@ TEST_CASE(without_a_pd_mini_a_limit_run_writes_nothing)
                      ui_tr_in((ui_lang_t)lang, TX_SV_LIM_PROG_NO_PD));
         /* Under the verdict the port the run drove, in the language the
          * card is read in: a change of language after the run rewords it,
-         * PROG PORT 1 GPIO 13 or PROG-PORT 1 GPIO 13. */
+         * GPIO 13 PROG PORT 1 or GPIO 13 PROG-PORT 1. */
         for (int now = 0; now < (int)UI_LANG_COUNT; ++now) {
             ui_text_set_language((ui_lang_t)now);
             char want[48];
             snprintf(want, sizeof(want),
                      ui_tr_in((ui_lang_t)now, TX_SV_TARGET_PN_PIN),
-                     (unsigned)(1u + RIG_PORT), (unsigned)RIG_PIN);
+                     (unsigned)RIG_PIN, (unsigned)(1u + RIG_PORT));
             CHECK(lr_card_line(want));
         }
     }

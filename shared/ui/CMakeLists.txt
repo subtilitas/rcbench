@@ -35,6 +35,7 @@ set(SRCS
     shot_hold.c
     stop_hold.c
     ui_pinlist.c
+    port_name.c
     port_ref.c
     servo_node_target.c
     servo_node_drive.c

@@ -286,7 +286,7 @@ vergeben, wird die Eingabe abgelehnt, und das Meldeband nennt die Position.
 
 Gibt ein Port des Prüfstands gerade keinen Puls, steht der Grund in Gelb darunter. Er
 lässt sich trotzdem wählen: Das Modell wird gespeichert, und eine Serie läuft auf diesem
-Port nicht. Auf dem rbmod-Carrier steht an P1 `PWM-SLICE BELEGT`, solange PWM04 einen
+Port nicht. Auf dem rbmod-Carrier steht an P1 `PWM-SLICE BELEGT`, solange J2-4 einen
 PWM-Ausgang trägt, und mit einem IOmcu älter als Protokoll 4.48 an jedem Port
 `IOMCU ZU ALT`. Auf einem von Hand verdrahteten Board steht an einem Port `PORT OHNE PIN`
 oder `NICHT SERVO PWM`.
@@ -355,8 +355,8 @@ einen Punkt lässt dieses Servo aus, bevor es einen Puls bekommt; nochmal tippen
 wieder dazu. Das geht hier auch bei einem Servo ohne Port. NUR EIN SERVO und dann ein
 Tipp auf einen Punkt lässt dieses Servo allein laufen, die anderen entfallen.
 
-PORT ist rot und das Halten grau, solange einer seiner Ports keinen Puls gibt: PWM04 des
-Carriers teilt sich PWM-Slice 0 mit PROGP01, der IOmcu ist älter als Protokoll 4.48, oder
+PORT ist rot und das Halten grau, solange einer seiner Ports keinen Puls gibt: J2-4 des
+Carriers teilt sich PWM-Slice 0 mit J1-1, der IOmcu ist älter als Protokoll 4.48, oder
 auf einem von Hand verdrahteten Board hat der Port keinen Pin oder steht nicht auf SERVO PWM.
 Nach einem Wechsel des Ports steht in der Zeile des Messgeräts höchstens 3s lang
 `WIRD EINGESTELLT` in Gelb, solange der Kanal des INA3221 dafür eingestellt wird; bis
@@ -366,7 +366,7 @@ Ein Servo, das auf dem ganzen Weg weniger als 20mA oder in Ruhe mehr als 150mA
 zieht, wird genannt: WIEDERHOLEN, ÜBERSPRINGEN oder nach dem Prüfen weiter. Die
 Servos danach warten auf ein neues Halten. Auf dem Carrier liegen die 5V an jedem
 Steckplatz von J1 und der Puls an einem, deshalb fragt die Karte zuerst nach dem Platz:
-`Steckt das Servo am richtigen Platz von J1, PROGP01, und richtig herum?`
+`Steckt das Servo am richtigen Platz, J1-1, und richtig herum?`
 
 Steckte in der letzten Serie ein Servo an einem anderen Port, als das Modell
 sagt, verlangt das Panel zuerst, es wie gezeichnet einzustecken. Es nennt die

@@ -11,12 +11,15 @@
 #include "tick_wrap.h"
 
 #include "analyser_screen.h"
+#include "out_bind.h"
+#include "port_view.h"
 #include "rx_link.h"
 #include "rxbus.h"
 #include "settings.h"
 #include "prog5v_box.h"
 #include "prog_supply_link.h"
 #include "instruments_spots.h"
+#include "ui_board.h"
 #include "ui_screen.h"
 #include "ui_theme.h"
 
@@ -946,6 +949,37 @@ TEST_CASE(the_bus_row_names_the_scale_for_sbus)
     free(ref);
 }
 
+/* The port face names a module's port with its pin, and a pin read while
+ * RECEIVER shows is drawn on the next frame. */
+TEST_CASE(a_pin_read_while_receiver_shows_is_in_the_port_face)
+{
+    static gfx_color_t was[W * H];
+    port_view_t v;
+    fresh();
+    ui_board_set((uint16_t)OUTBIND_BOARD_PICO_HEADER);
+    port_view_unknown(&v);
+    port_view_set(&v);
+    scr->tick(0.025f);
+    scr->render(&cv, 0);
+    memcpy(was, fb, sizeof(was));
+    scr->tick(0.025f);
+    scr->render(&cv, 0);
+    CHECK_EQ(memcmp(was, fb, sizeof(was)), 0);
+    v.count = 4u;
+    v.pin[0] = 13u;
+    port_view_set(&v);
+    scr->tick(0.025f);
+    scr->render(&cv, 0);
+    int moved = 0;
+    for (int i = 0; i < W * H; ++i) {
+        moved += (was[i] != fb[i]) ? 1 : 0;
+    }
+    CHECK(moved > 0);
+    port_view_unknown(&v);
+    port_view_set(&v);
+    ui_board_set((uint16_t)OUTBIND_BOARD_UNKNOWN);
+}
+
 int main(void)
 {
     RUN(a_failsafe_frame_is_not_drawn_like_a_live_one);
@@ -973,5 +1007,6 @@ int main(void)
     RUN(a_bus_with_no_scale_has_a_shorter_list);
     RUN(a_lane_shows_the_pulse_in_the_scale_and_the_count_under_it);
     RUN(the_bus_row_names_the_scale_for_sbus);
+    RUN(a_pin_read_while_receiver_shows_is_in_the_port_face);
     return test_summary("analyser");
 }

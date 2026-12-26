@@ -28,6 +28,7 @@
 #include "outputs_screen_rig.h"
 
 #include "prog5v_box.h"
+#include "port_name.h"
 #include "prog_choice.h"
 #include "servo_spots.h"
 #include "settings_file.h"
@@ -197,10 +198,10 @@ TEST_CASE(each_of_the_four_ports_is_chosen_and_kept_over_a_restart)
         settings_init();
         prog_choice_set_far_minor(LINK_MINOR_RBMOD_PORTS);
         CHECK_EQ(prog_choice_port(), port);
-        prog_choice_entry(port, line, sizeof(line));
+        port_name_prog(port, PORT_NAME_NO_PIN, PORT_NAME_LONG, line,
+                       sizeof(line));
         char want[32];
-        snprintf(want, sizeof(want), "PROGP%02u  GPIO %u", (unsigned)port,
-                 (unsigned)k_pins[port - 1u]);
+        snprintf(want, sizeof(want), "J1-%u PROG PORT", (unsigned)port);
         CHECK_STR_EQ(line, want);
     }
     /* OUTPUTS again, and past the last port nothing. */
@@ -311,7 +312,7 @@ TEST_CASE(the_funcs_follow_the_choice_one_ask_at_a_time)
      * takes no command but a release, so nothing reaches the outputs. */
     CHECK_EQ(prog_choice_want_target(), 3u);
     CHECK(!command_taken(prog_choice_want_target()));
-    /* PROGP01 back to NONE first, so no two ports hold a slice. */
+    /* J1-1 back to NONE first, so no two ports hold a slice. */
     prog_choice_tick(g_ms);
     CHECK_EQ(g_asks, 1);
     CHECK_EQ(g_ask_port, 0u);
@@ -409,7 +410,7 @@ TEST_CASE(a_port_the_iomcu_cannot_drive_is_refused_once_settled)
     port_view_set_ask_state(port_view_ask_seq(), PROG_LINK_ASK_REFUSED);
     prog_choice_tick(g_ms);
     CHECK(prog_choice_no_drive(1u, b, sizeof(b)));
-    CHECK_STR_EQ(b, "PROG PORT 1: THE IOMCU REFUSES SERVO PWM ON IT");
+    CHECK_STR_EQ(b, "J1-1 PROG PORT: THE IOMCU REFUSES SERVO PWM ON IT");
     CHECK(!prog_choice_no_drive(2u, b, sizeof(b)));
     CHECK_STR_EQ(b, "");
     view(pwm1);
@@ -461,25 +462,25 @@ TEST_CASE(progp01_beside_a_bound_pwm04_is_refused_by_name)
     view(on1);
     CHECK_EQ(prog_choice_want_target(), 1u);
 
-    /* PWM04 (GPIO 1) bound as a servo output: slice 0 is the binding's. */
+    /* J2-4 (GPIO 1) bound as a servo output: slice 0 is the binding's. */
     choose_named("SERVO PWM");
-    const int pos = 3;                       /* PWM04 (PWM01 is 0) */
+    const int pos = 3;                       /* J2-4 (J2-1 is 0) */
     tap(GRID_X + (pos / GRID_ROWS) * (CELL_W + CELL_GAP) + CELL_W / 2,
         GRID_Y + (pos % GRID_ROWS) * (CELL_H + ROW_GAP) + CELL_H / 2);
     CHECK_EQ(s_applied, 1);
     CHECK(prog_choice_refusal(1u, line, sizeof(line)));
-    CHECK_STR_EQ(line, "PROGP01 SHARES PWM SLICE 0 WITH PWM04 (GPIO 1)");
+    CHECK_STR_EQ(line, "J1-1 SHARES PWM SLICE 0 WITH J2-4 (GPIO 1)");
     ui_text_set_language(UI_LANG_DE);
     CHECK(prog_choice_refusal(1u, line, sizeof(line)));
-    CHECK_STR_EQ(line, "PROGP01 TEILT PWM-SLICE 0 MIT PWM04 (GPIO 1)");
+    CHECK_STR_EQ(line, "J1-1 TEILT PWM-SLICE 0 MIT J2-4 (GPIO 1)");
     ui_text_set_language(UI_LANG_EN);
-    /* The other ports are free; PROGP01 takes no choice, has no TARGET,
+    /* The other ports are free; J1-1 takes no choice, has no TARGET,
      * and is asked back to NONE. */
     for (uint8_t port = 2u; port <= 4u; ++port) {
         CHECK(!prog_choice_refusal(port, NULL, 0u));
     }
     CHECK(!prog_choice_pick(1u));
-    /* PROGP01 stays the destination, without a pulse: no command reaches
+    /* J1-1 stays the destination, without a pulse: no command reaches
      * the outputs in its place. */
     CHECK_EQ(prog_choice_want_target(), 1u);
     settings_set(SET_SERVO_PORT_PWM, 1.0f);
@@ -520,14 +521,14 @@ static int warn_px_in(const gfx_color_t *px, gfx_rect_t r)
 }
 
 /* SERVO's PORT button on the carrier: each port's entry as OUTPUTS names
- * it, PROGP01 beside a bound PWM04 with its refusal line and no pick, and
+ * it, J1-1 beside a bound J2-4 with its refusal line and no pick, and
  * a free port picked through prog_choice_pick().  The refused entry's
  * line is drawn in the warning colour. */
 TEST_CASE(servos_port_button_offers_the_carriers_ports_and_their_refusals)
 {
     carrier(LINK_MINOR_RBMOD_PORTS);
     choose_named("SERVO PWM");
-    const int pos = 3;                       /* PWM04 (PWM01 is 0) */
+    const int pos = 3;                       /* J2-4 (J2-1 is 0) */
     tap(GRID_X + (pos / GRID_ROWS) * (CELL_W + CELL_GAP) + CELL_W / 2,
         GRID_Y + (pos % GRID_ROWS) * (CELL_H + ROW_GAP) + CELL_H / 2);
     CHECK_EQ(s_applied, 1);
@@ -542,7 +543,7 @@ TEST_CASE(servos_port_button_offers_the_carriers_ports_and_their_refusals)
     CHECK_STR_EQ(servo_screen_port_choice(1, &refused), want);
     CHECK(refused);
     for (uint8_t port = 2u; port <= 4u; ++port) {
-        prog_choice_entry(port, want, sizeof(want));
+        snprintf(want, sizeof(want), "J1-%u PROG PORT", (unsigned)port);
         CHECK_STR_EQ(servo_screen_port_choice(port, &refused), want);
         CHECK(!refused);
     }
@@ -590,7 +591,7 @@ TEST_CASE(no_pulse_without_the_prog_5v)
     /* PORT PWM OFF is OFF whatever the 5V. */
     settings_set(SET_SERVO_PORT_PWM, 0.0f);
     CHECK(!prog_choice_want_pwm());
-    /* PROGP02's entry with the box off, which is on SERVO and not here:
+    /* J1-2's entry with the box off, which is on SERVO and not here:
      * PORT PWM ON is taken and saved, the line says the pulse waits for
      * the box on SERVO, and no pulse is asked until the box reads ON. */
     prog5v_box_publish(2u, 21u, PROG5V_HELD_NONE);
@@ -623,7 +624,7 @@ TEST_CASE(no_pulse_without_the_prog_5v)
     CHECK_STR_EQ(reason(), TR(OUT_PORT_PWM_NEEDS));
     CHECK(prog_choice_pick(1u));             /* another port */
     char on[64];
-    snprintf(on, sizeof(on), TR(OUT_PORT_TESTER_ON), 1u);
+    snprintf(on, sizeof(on), TR(OUT_PORT_TESTER_ON), "J1-1 PROG PORT");
     CHECK_STR_EQ(reason(), on);
     tap(OU_SEG_X(1), OU_TESTER_Y);
     CHECK_EQ(prog_choice_port(), 2u);
@@ -648,11 +649,6 @@ TEST_CASE(the_edges_take_no_buffer_and_ask_nothing_unread)
     carrier(LINK_MINOR_RBMOD_PORTS);
     CHECK(!prog_choice_lock_line(NULL, 0u));
     CHECK(!prog_choice_lock_line(line, 0u));
-    prog_choice_entry(1u, NULL, 0u);
-    prog_choice_entry(5u, line, sizeof(line));
-    CHECK_STR_EQ(line, "");
-    prog_choice_entry(0u, line, sizeof(line));
-    CHECK_STR_EQ(line, "");
     CHECK(!prog_choice_refusal(0u, line, sizeof(line)));
     CHECK(!prog_choice_refusal(5u, NULL, 0u));
     CHECK(prog_choice_pick(3u));

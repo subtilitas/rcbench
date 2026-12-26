@@ -38,7 +38,7 @@ TEST_CASE(connect_names_the_port_and_takes_a_hold_of_2000ms)
     session_up();
     CHECK_EQ(yge_panel_stage(), YGE_PANEL_CONNECT);
     CHECK(!yge_panel_target_text(s, sizeof(s)));
-    CHECK_STR_EQ(s, "PORT 1 GPIO 13");
+    CHECK_STR_EQ(s, "GPIO 13 PROG PORT 1");
     CHECK(!yge_panel_by_hand());
     /* Released at 1999ms: nothing goes. */
     hold_frames(0.249f);
@@ -63,7 +63,7 @@ TEST_CASE(connect_names_the_port_and_takes_a_hold_of_2000ms)
     CHECK_EQ(g.on_mv, 7400u);
     CHECK_EQ(g.on_ma, 1000u);
     CHECK(!yge_panel_target_text(s, sizeof(s)));
-    CHECK_STR_EQ(s, "PORT 1 GPIO 13");
+    CHECK_STR_EQ(s, "GPIO 13 PROG PORT 1");
     CHECK_EQ(yge_pages.pin(), 13u);
 }
 
@@ -74,10 +74,10 @@ TEST_CASE(the_port_and_the_power_are_chosen_on_the_page)
     session_up();
     yg_tap(yge_panel_value_rect(YGP_C_PORT));
     CHECK_EQ(ygp_s.ch_what, YGP_CH_PORT);
-    CHECK_STR_EQ(yge_panel_choice_label(2), "PORT 3 GPIO 15");
-    choose("PORT 3 GPIO 15");
+    CHECK_STR_EQ(yge_panel_choice_label(2), "GPIO 15 PROG PORT 3");
+    choose("GPIO 15 PROG PORT 3");
     CHECK(!yge_panel_target_text(s, sizeof(s)));
-    CHECK_STR_EQ(s, "PORT 3 GPIO 15");
+    CHECK_STR_EQ(s, "GPIO 15 PROG PORT 3");
     /* BY HAND: no voltage and no limit, and the strip says so. */
     yg_tap(yge_panel_value_rect(YGP_C_POWER));
     choose("BY HAND");
@@ -94,7 +94,7 @@ TEST_CASE(the_port_and_the_power_are_chosen_on_the_page)
     port_view_unknown(&v);
     port_view_set(&v);
     CHECK(yge_panel_target_text(s, sizeof(s)));
-    CHECK_STR_EQ(s, "PORT 3");
+    CHECK_STR_EQ(s, "PROG PORT 3");
 }
 
 TEST_CASE(the_values_follow_supply_until_typed_and_boot_wait_keeps_its_limits)

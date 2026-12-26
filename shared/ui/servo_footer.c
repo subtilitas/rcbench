@@ -31,6 +31,7 @@
 #include "link_pages.h"
 #include "out_bind.h"
 #include "outputs_screen.h"
+#include "port_name.h"
 #include "prog5v_box.h"
 #include "port_ref.h"
 #include "prog_choice.h"
@@ -186,6 +187,26 @@ static bool outputs_no_pin(void)
 }
 
 /**
+ * @brief The PORT list's first entry, the servo outputs: `J2 SERVO OUTPUTS`
+ *        on the carrier; on a module their pins as the PORT button names
+ *        them, OUTPUTS while they are not read, and the way to bind one
+ *        while none is.
+ * @param buf takes it
+ * @param cap its size
+ */
+static void outputs_entry(char *buf, size_t cap)
+{
+    if (outputs_no_pin()) {
+        snprintf(buf, cap, "%s", TR(SVH_PORT_NO_PIN));
+    } else if (prog_choice_carrier() || !s.pins_known) {
+        port_name_outputs(buf, cap);
+    } else {
+        (void)servo_target_line(buf, cap, 0u, SERVO_SCREEN_NO_PIN, false,
+                                s.pins, s.pin_proto, true);
+    }
+}
+
+/**
  * @brief OUTPUTS opened on the SERVO PWM protocol, where its pins are
  *        bound.  The router leaves this screen for it, which switches the
  *        bench to SAFE as any way out does; the home tag there comes back
@@ -217,18 +238,14 @@ void port_list_open(void)
     }
     close_panels();
     open_choice(CH_PORT, SETTING_COUNT, TR(SVH_PORT_TITLE));
-    choice_add(outputs_no_pin() ? TR(SVH_PORT_NO_PIN)
-                                : TR(OUT_TESTER_OUTPUTS), 0);
+    char first[64];
+    outputs_entry(first, sizeof(first));
+    choice_add(first, 0);
     for (uint8_t port = 1u; port <= LINK_PG_PORTS_MAX; ++port) {
         char label[64];
         const bool refused = prog_choice_refusal(port, label, sizeof(label));
         if (!refused) {
-            if (prog_choice_carrier()) {
-                prog_choice_entry(port, label, sizeof(label));
-            } else {
-                snprintf(label, sizeof(label), TR(SV_TARGET_PN),
-                         (unsigned)port);
-            }
+            port_name_listed(port, label, sizeof(label));
         }
         choice_add(label, (int)port);
         if (refused) {

@@ -113,20 +113,21 @@ stehen dafür zwei Bedienelemente:
 
 | Bedienelement | Werte | Wirkung |
 | --- | --- | --- |
-| SERVO-TESTER | **OUTPUTS**, **PORT n** (der Port des Eintrags) | was der Sweep, **ZENTRIEREN**, **FREIGEBEN**, das Halten einer Stellung und der automatische Test treiben |
+| SERVO-TESTER | **OUTPUTS**, **PORT n** (der Port des Eintrags); auf dem rbmod-Carrier **J2**, **J1-n** | was der Sweep, **ZENTRIEREN**, **FREIGEBEN**, das Halten einer Stellung und der automatische Test treiben |
 | PORT-PWM | **EIN**, **AUS** | ob der Programmierport den Puls des Testers ausgibt, solange er das Ziel ist |
 
 Die Taste PORT auf der rechten Karte jeder Funktionsseite von SERVO setzt
 SERVO-TESTER ebenso: ein Tippen öffnet über der linken Karte eine Liste mit
-OUTPUTS und PROG-PORT 1, PROG-PORT 2, PROG-PORT 3 und PROG-PORT 4. Das Verlassen von SERVO schaltet den Prüfstand auf SAFE
+den Servoausgängen und den 4 Programmierports
+([Bildschirme: Portnamen](Screens-de.md#portnamen)). Das Verlassen von SERVO schaltet den Prüfstand auf SAFE
 und beendet einen Sweep oder einen Test, wie jeder Weg aus dem Bildschirm.
 
 ![Der Eintrag PROG-PORT von OUTPUTS](img/de/outputs-port.png)
 
 Beide Werte werden mit den SERVO-Einstellungen gespeichert, SERVO-TESTER als
 OUTPUTS, PORT 1, PORT 2, PORT 3 oder PORT 4. Die Taste PORT nennt das
-aktive Ziel mit Protokoll und Pins: `PROG-PORT 1 GPIO 13` in der Warnfarbe
-oder `SERVO PWM GPIO 4` für die als SERVO PWM gebundenen Pins. Ein Port mit
+aktive Ziel: `GPIO 13 PROG-PORT 1` in der Warnfarbe
+oder `GPIO 4 SERVO PWM` für die als SERVO PWM gebundenen Pins. Ein Port mit
 FUNKTION KEINE ist kein Ziel: sein Eintrag sperrt **PORT n** und sagt
 `DER SERVO-TESTER BRAUCHT DIE FUNKTION SERVO PWM`. Ein gespeicherter Wert
 1, der PROG-PORT eines Panels mit einem Port, gilt als PORT 1. **SERVO-TESTER**
@@ -179,8 +180,8 @@ Auf dem [rbmod-Carrier](Carrier-de.md#der-programmierport) mit einem IOmcu
 ab Protokoll 4.48 kannst du den Port auch direkt in der Servoprogrammierung
 wählen. Vor **VERBINDEN** öffnet ein Tipp auf den Kopf des Reiters SERVO,
 links von **VERBINDEN**, **PROGRAMMIERPORT** mit
-`PROGP01  GPIO 0`, `PROGP02  GPIO 13`, `PROGP03  GPIO 14` und
-`PROGP04  GPIO 15`, J1 Positionen 1 bis 4 bei V2 (bei V1 GPIO 15, 0, 13 und 14,
+`J1-1 PROG-PORT`, `J1-2 PROG-PORT`, `J1-3 PROG-PORT` und
+`J1-4 PROG-PORT`, J1 Positionen 1 bis 4 (GPIO 0, 13, 14 und 15 bei V2, 15, 0, 13 und 14 bei V1,
 [Carrier: V1 oder V2](Carrier-de.md#v1-oder-v2)), und zeichnet J1 und J2 rechts
 der Einträge, wie die untere Wand des Gehäuses sie zeigt, die Position des
 gewählten Ports hervorgehoben
@@ -195,8 +196,8 @@ einen Neustart erhalten.
   beim Auslesen SERVO PWM meldet. Bis dahin sendet der Tester keinen Befehl: an Stelle
   des Ports erreicht nichts die Servoausgänge.
 - Der Kopf von KST nennt den Port über seiner Versorgung,
-  `PROG-PORT 2 GPIO 13` über `5V FEST`; die Zeile PORT von Hitec lautet
-  `PROG-PORT 2 GPIO 13  D-SERIE`. Ohne Port lauten beide
+  `J1-2 PROG-PORT` über `5V FEST`; die Zeile PORT von Hitec lautet
+  `J1-2 PROG-PORT  D-SERIE`. Ohne Port lauten beide
   `KEIN PROG-PORT GESETZT`.
 - **VERBINDEN** ohne Port sagt
   `Zum Programmieren muss das Servo am Programmierport angeschlossen sein.`
@@ -207,9 +208,9 @@ einen Neustart erhalten.
   während eines Tests, eines Sweeps oder eines Endlagenlaufs, oder solange
   eine Servoprogrammierung einen Port hält. Die Zustandszeile sagt dann warum:
   `GESPERRT, SOLANGE ARMED ODER EIN TEST ODER SWEEP LÄUFT`.
-- Solange PWM04 einen PWM-Ausgang trägt, lautet der Eintrag PROGP01
-  `PROGP01 TEILT PWM-SLICE 0 MIT PWM04 (GPIO 1)` und lässt sich nicht auswählen;
-  bei V1 ist GPIO 0 PROGP02, und die Zeile nennt ihn.
+- Solange J2-4 einen PWM-Ausgang trägt, lautet der Eintrag J1-1
+  `J1-1 TEILT PWM-SLICE 0 MIT J2-4 (GPIO 1)` und lässt sich nicht auswählen;
+  bei V1 ist GPIO 0 J1-2, und die Zeile nennt ihn.
 - Die Ports laufen an den festen 5V von M7 auf GPIO 21. Der Puls des
   Testers geht nur hinaus, solange PROG 5V EIN zeigt; ein
   Endlagenlauf und ein Servotest sagen
@@ -554,7 +555,7 @@ Versorgungszyklus eines **VERLASSEN** einer ab 4.30.
 | (keine Beschriftung) | **n WERTE SCHREIBEN**, **1 WERT SCHREIBEN** | [schreibt die geänderten Werte nach 2s Halten](#schreiben) |
 
 Die erste Zeile des Kopfs nennt den Port und sein GPIO,
-`PROG-PORT 1 GPIO 13`; ohne Port lautet sie `KEIN PROG-PORT GESETZT` in
+`GPIO 13 PROG-PORT 1`; ohne Port lautet sie `KEIN PROG-PORT GESETZT` in
 der Warnfarbe. Die zweite Zeile ist die Versorgung: mit einem antwortenden
 PD mini `PD MINI  5.0V 1000mA`, die Spannung und die Stromgrenze, die
 **VERBINDEN** stellt; `5V FEST` an PROG 5V des Carriers;
@@ -1374,7 +1375,7 @@ keine Datei: die erste Datei hält das Servo, wie der Lauf es vorfand. Eine
 Sitzung nach dem Ende des Laufs gehört dem Bediener: ihr erstes Schreiben
 sichert eine eigene Backup-Datei, wie das erste Schreiben jeder Sitzung. Nach einem Lauf, der nicht bestand, bringt
 ZURÜCKSPIELEN die Werte davor zurück ([Servo: Die Werte vor einem fehlgeschlagenen Lauf](Servo-de.md#die-werte-vor-einem-fehlgeschlagenen-lauf)). Solange der Lauf den Port hält, nennen die Taste PORT
-und das Feld des Laufs ihn: `PROG-PORT 1 GPIO 13`.
+und das Feld des Laufs ihn: `GPIO 13 PROG-PORT 1`.
 
 Jede Sitzung des Laufs fordert 5000mV, mit und ohne PD mini, was
 PROGRAMMIERSPANNUNG auch hält oder diese Seite beim Öffnen geladen hat

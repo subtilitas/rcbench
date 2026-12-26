@@ -913,10 +913,10 @@ static void hitec_view_steps(const char *view)
     rig_at(hand || strcmp(v, "-nopd") == 0 || strcmp(v, "-move-nopd") == 0
                ? SUPPLY_NONE : SUPPLY_READY, true);
     g_fixed = carrier;
-    /* PROGP01 is GPIO 0 on the carrier. */
+    /* J1-1 is GPIO 0 on the carrier. */
     g_pin_gp0 = carrier;
     if (carrier) {
-        settings_set(SET_SERVO_TARGET, 1.0f);   /* PROGP01, as the drive */
+        settings_set(SET_SERVO_TARGET, 1.0f);   /* J1-1, as the drive */
     }
     g_hw.pin[CH] = carrier ? 0u : PIN;
     /* MOVE SERVO on the carrier, which hitec_prog_move_gate() refuses: the

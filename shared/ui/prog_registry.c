@@ -18,6 +18,7 @@
 #include "hitec_panel.h"
 #include "kst_panel.h"
 #include "link_pages.h"
+#include "port_name.h"
 #include "prog_hold.h"
 #include "ui_layout.h"
 #include "ui_pinlist.h"
@@ -479,18 +480,13 @@ bool prog_reg_detail(const prog_reg_row_t *rows, size_t n, size_t i,
                             : PROG_REG_NO_PIN;
     const uint8_t port = prog_reg_port(r);
     if (port != PROG_REG_NO_PORT) {
-        if (pin == PROG_REG_NO_PIN) {
-            snprintf(out, size, TR(SV_TARGET_PN), (unsigned)port + 1u);
-        } else {
-            snprintf(out, size, TR(SV_TARGET_PN_PIN), (unsigned)port + 1u,
-                     (unsigned)pin);
-        }
+        port_name_prog((unsigned)port + 1u, pin, PORT_NAME_LONG, out, size);
     } else if (pin == PROG_REG_NO_PIN) {
         snprintf(out, size, "%s", ui_tr(r->transport));
     } else {
-        char name[UI_PIN_NAME_SIZE];
-        (void)ui_pin_name(name, sizeof(name), pin);
-        snprintf(out, size, "%s %s", ui_tr(r->transport), name);
+        char name[16];
+        (void)port_name_pin(pin, name, sizeof(name));
+        snprintf(out, size, "%s %s", name, ui_tr(r->transport));
     }
     return false;
 }

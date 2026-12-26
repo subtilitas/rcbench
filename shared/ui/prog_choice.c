@@ -6,6 +6,7 @@
  */
 #include "prog_choice.h"
 
+#include <stdatomic.h>
 #include <stdio.h>
 
 #include "link_pages.h"
@@ -13,6 +14,7 @@
 #include "out_bind.h"
 #include "out_pwm_map.h"
 #include "outputs_screen.h"
+#include "port_name.h"
 #include "port_view.h"
 #include "prog5v_box.h"
 #include "prog_link.h"
@@ -27,7 +29,7 @@
 
 /** @brief The state behind the choice. */
 static struct {
-    uint16_t minor;        /**< the far end's minor, 0 with no link      */
+    atomic_uint_least16_t minor; /**< the far end's minor, 0 with no link      */
     uint8_t  asked_port;   /**< the port of the last ask made here, 1 to 4 */
     uint8_t  asked_fn;     /**< and its FUNC                              */
     uint8_t  refused_port; /**< the port of the last ask refused, 0 none  */
@@ -76,6 +78,12 @@ bool prog_choice_offered(void)
     return prog_choice_carrier() && s.minor >= need;
 }
 
+bool prog_choice_old_order(void)
+{
+    return prog_choice_rbmod() && s.minor != 0u
+           && s.minor < (uint16_t)LINK_MINOR_RBMOD_PORTS;
+}
+
 uint8_t prog_choice_port(void)
 {
     const int t = settings_get_int(SET_SERVO_TARGET);
@@ -107,8 +115,8 @@ bool prog_choice_refusal(uint8_t port, char *buf, size_t cap)
         if (buf != NULL && cap > 0u) {
             char name[12];
             char role[12];
-            (void)outputs_role_name(ui_board(), gpio, name, sizeof(name));
-            (void)outputs_role_name(ui_board(), out, role, sizeof(role));
+            (void)port_name_place(ui_board(), gpio, name, sizeof(name));
+            (void)port_name_place(ui_board(), out, role, sizeof(role));
             snprintf(buf, cap, TR(PC_SLICE), name,
                      (unsigned)out_pwm_slice_of(gpio), role, (unsigned)out);
         }
@@ -151,33 +159,6 @@ bool prog_choice_pick(uint8_t port)
         settings_request_save();
     }
     return settings_get_int(SET_SERVO_TARGET) == (int)port;
-}
-
-bool prog_choice_name(uint8_t port, char *buf, size_t cap)
-{
-    const outbind_roles_t *r = ui_board_roles();
-    if (buf == NULL || cap == 0u) {
-        return false;
-    }
-    buf[0] = '\0';
-    if (r == NULL || port < 1u || port > LINK_PG_PORTS_MAX) {
-        return false;
-    }
-    (void)outputs_role_name(ui_board(), r->prog[port - 1u], buf, cap);
-    return true;
-}
-
-void prog_choice_entry(uint8_t port, char *buf, size_t cap)
-{
-    char name[12];
-    if (buf == NULL || cap == 0u) {
-        return;
-    }
-    buf[0] = '\0';
-    if (prog_choice_name(port, name, sizeof(name))) {
-        snprintf(buf, cap, TR(PC_ENTRY), name,
-                 (unsigned)ui_board_roles()->prog[port - 1u]);
-    }
 }
 
 uint8_t prog_choice_want_target(void)
@@ -223,7 +204,10 @@ bool prog_choice_no_drive(uint8_t port, char *buf, size_t cap)
             || s.refused_rev != port_view_revision() || port_view_pwm(i)) {
             return false;
         }
-        snprintf(text, sizeof(text), TR(PC_REFUSED), (unsigned)port);
+        char name[24];
+        port_name_prog(port, PORT_NAME_NO_PIN, PORT_NAME_PORT, name,
+                       sizeof(name));
+        snprintf(text, sizeof(text), TR(PC_REFUSED), name);
     } else if (port > v->count || v->pin[i] == PORT_VIEW_NO_PIN
                || (v->refused >> i & 1u) != 0u) {
         snprintf(text, sizeof(text), TR(PC_NO_PIN), (unsigned)port);

@@ -349,7 +349,7 @@ bool hpn_row_edited(const hpn_row_t *r);
  */
 const hpn_row_t *hpn_port_pick_row(void);
 
-/** @brief Opens the list PROGP01 to PROGP04 (C_PORT); nothing while the
+/** @brief Opens the list J1-1 to J1-4 (C_PORT); nothing while the
  *         choice is locked. */
 void hpn_port_list(void);
 

@@ -13,7 +13,7 @@
  * bank is ARMED or asked to arm, a session or the receiver line holds a port,
  * a supply is asked on or an update runs, and changes nothing then; pins the
  * silicon refuses leave the version and drive nothing; on V1 a
- * PWM output on PWM04 refuses PROG PORT 2, on V2 PROG PORT 1.
+ * PWM output on J2-4 refuses PROG PORT 2, on V2 PROG PORT 1.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -354,7 +354,7 @@ static void view(void)
     port_view_set(&v);
 }
 
-/* A new panel linked to the IOmcu, PROG 5V on, @p proto on PWM04 or none. */
+/* A new panel linked to the IOmcu, PROG 5V on, @p proto on J2-4 or none. */
 static void panel_start(const char *proto)
 {
     fresh();
@@ -780,13 +780,13 @@ TEST_CASE(pwm04_refuses_the_port_on_gpio_0_whatever_its_number)
     iomcu_new();
     panel_start("SERVO PWM");
     CHECK(prog_choice_refusal(1u, why, sizeof(why)));
-    CHECK_STR_EQ(why, "PROGP01 SHARES PWM SLICE 0 WITH PWM04 (GPIO 1)");
+    CHECK_STR_EQ(why, "J1-1 SHARES PWM SLICE 0 WITH J2-4 (GPIO 1)");
     CHECK(!prog_choice_refusal(2u, NULL, 0u));
     CHECK_EQ(set_rev(LINK_BR_V1), 0u);
     panel_start("SERVO PWM");
     CHECK(!prog_choice_refusal(1u, NULL, 0u));
     CHECK(prog_choice_refusal(2u, why, sizeof(why)));
-    CHECK_STR_EQ(why, "PROGP02 SHARES PWM SLICE 0 WITH PWM04 (GPIO 1)");
+    CHECK_STR_EQ(why, "J1-2 SHARES PWM SLICE 0 WITH J2-4 (GPIO 1)");
     CHECK(!prog_choice_pick(2u));
     /* GPIO 14 and 15 are slice 7, ports 1 and 4 here: one is chosen. */
     choose(1u);

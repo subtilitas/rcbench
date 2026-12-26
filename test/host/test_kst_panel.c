@@ -118,7 +118,7 @@ TEST_CASE(programming_is_locked_until_the_port_is_the_testers_target)
         /* The port as the target: the rows are live. */
         g_rig.target = 1u + RIG_PORT;
         settle();
-        snprintf(want, sizeof(want), TR(KP_STATE_PWM_AS_IS), RIG_PORT + 1u);
+        snprintf(want, sizeof(want), TR(KP_STATE_PWM_AS_IS), RIG_PORT_NAME);
         CHECK_STR_EQ(status(0), want);
         /* No PD mini: the servo powers up into the entry by the
          * operator's hand. */
@@ -129,7 +129,7 @@ TEST_CASE(programming_is_locked_until_the_port_is_the_testers_target)
         /* The target moves while the port is held: nothing is locked. */
         g_rig.target = 0u;
         settle();
-        snprintf(want, sizeof(want), TR(KP_STATE_PROGRAMMING), RIG_PORT + 1u);
+        snprintf(want, sizeof(want), TR(KP_STATE_PROGRAMMING), RIG_PORT_NAME);
         CHECK_STR_EQ(status(0), want);
         tap(val(PG_SERVO, 1, 0));
         settle();
@@ -209,7 +209,7 @@ TEST_CASE(the_carrier_shows_the_ports_5v_as_fixed)
         g_rig.rail = true;
         link_up();
         ui_board_set((uint16_t)OUTBIND_BOARD_RBMOD);
-        snprintf(want, sizeof(want), TR(KP_STATE_PWM_5V), RIG_PORT + 1u,
+        snprintf(want, sizeof(want), TR(KP_STATE_PWM_5V), "J1-1",
                  21u);
         CHECK_STR_EQ(status(0), want);
         tap(val(PG_SERVO, 2, 1));
@@ -245,7 +245,7 @@ TEST_CASE(the_programming_voltage_is_typed_inside_1_to_6_v)
         g_rig.rail = true;
         link_up();
         /* 5.0V and 1000mA until they are set. */
-        snprintf(want, sizeof(want), TR(KP_STATE_PWM), RIG_PORT + 1u, 5u, 0u,
+        snprintf(want, sizeof(want), TR(KP_STATE_PWM), RIG_PORT_NAME, 5u, 0u,
                  1000u);
         CHECK_STR_EQ(status(0), want);
         tap(val(PG_SERVO, 2, 1));
@@ -287,7 +287,7 @@ TEST_CASE(the_programming_voltage_is_typed_inside_1_to_6_v)
         CHECK_EQ(kst_prog_supply_mv(M), 5500u);
         more_input(0);
         type_text("4.8");
-        snprintf(want, sizeof(want), TR(KP_STATE_PWM), RIG_PORT + 1u, 4u, 8u,
+        snprintf(want, sizeof(want), TR(KP_STATE_PWM), RIG_PORT_NAME, 4u, 8u,
                  1000u);
         CHECK_STR_EQ(status(0), want);
         CHECK_EQ(g_rig.sup_sets, 0);
@@ -299,7 +299,7 @@ TEST_CASE(the_programming_voltage_is_typed_inside_1_to_6_v)
         CHECK(g_rig.sup_on);
         CHECK_EQ(g_rig.sup_mv, 4800u);
         CHECK_EQ(g_rig.sup_ma, 1000u);
-        snprintf(want, sizeof(want), TR(KP_STATE_PROG_V), RIG_PORT + 1u, 4u,
+        snprintf(want, sizeof(want), TR(KP_STATE_PROG_V), RIG_PORT_NAME, 4u,
                  80u, 37u);
         CHECK_STR_EQ(status(0), want);
         /* In programming mode MORE is the servo's list. */

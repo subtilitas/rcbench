@@ -262,7 +262,7 @@ Mitte und GND unten.
 | 5V an J1, während PROG 5V AUS ist | EN von M7 ist offen | EN verlöten; 2,2kΩ oder weniger nach GND messen |
 | Signale von J1 oder J2 am falschen Pad | M1 verdreht oder seine Pads von der Lötseite gezählt | mit den Bildern oben vergleichen; Pad 1 ist das quadratische |
 | Keine 15V von einer Quelle, die sie anbietet | der Elko mit 1500µF sitzt am Eingang | ausbauen |
-| PROG-PORT n liegt nicht an Position n von J1 | ein Image 0.24.0 oder älter nummeriert die Positionen 1 bis 4 als PROG-PORT 4, 1, 2, 3 | aktualisieren oder die Nummern auf SETUP > LAYOUT ablesen |
+| Port n liegt nicht an Position n von J1 | ein Image 0.24.0 oder älter nummeriert die Positionen 1 bis 4 als PROG-PORT 4, 1, 2, 3 | aktualisieren oder die Nummern auf SETUP > LAYOUT ablesen |
 
 ## Lizenz
 

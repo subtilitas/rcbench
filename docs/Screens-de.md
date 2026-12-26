@@ -1095,7 +1095,7 @@ OUTPUTS haben keine Fußleiste.
 
 | Feld | Inhalt |
 | --- | --- |
-| links | der Name der Seite in 12 x 24 und darunter in 10 x 20, was sie gerade ansteuert: `DSHOT300 GPIO 0`, `PD MINI TX GPIO 12 RX GPIO 13`, `SIMULIERT`; in der Warnfarbe, solange sie nichts ansteuert, `KEIN MOTOR-PIN` |
+| links | der Name der Seite in 12 x 24 und darunter in 10 x 20, was sie gerade ansteuert: `GPIO 0 DSHOT300`, `PD MINI TX GPIO 12 RX GPIO 13`, `SIMULIERT`; in der Warnfarbe, solange sie nichts ansteuert, `KEIN MOTOR-PIN` |
 | Mitte | die eine 2s-Haltetaste der Seite: ARM / DISARM, AUSGANG EIN / AUS ([Halte-Tasten](#halte-tasten)) |
 | rechts | OPTIONEN, eine neutrale Taste mit dem Schieberegler-Symbol von SETUP |
 
@@ -1235,24 +1235,24 @@ Das Home-Feld führt eine Navigationsebene zurück:
 
 Das Feld STEUERUNG beginnt mit ZIEL: einer 88px breiten Beschriftung und
 einem Wertefeld für 25 Zeichen. Es nennt Protokoll und Pins der
-Gasansteuerung, etwa `DSHOT300 GPIO 0 GPIO 1`. Diese Pins sind MOTOR PWM
+Gasansteuerung, etwa `GPIO 0 GPIO 1 DSHOT300`, auf dem rbmod-Carrier `J2-1,2 DSHOT300`. Diese Pins sind MOTOR PWM
 oder einem DShot-Protokoll zugeordnet. Sie werden aus denselben Pages
 unter SETUP > OUTPUTS ausgelesen, die die Gas-Rolle des IOmcu verwendet.
 Die Pins erscheinen in ihrer Reihenfolge. Nicht passende Pins werden
 gezählt: GPIO 0 bis GPIO 7 mit DSHOT300 ergeben
-`DSHOT300 GPIO 0 GPIO 1 +6`.
+`GPIO 0 GPIO 1 +6 DSHOT300`.
 
 Ein Programmierport mit FUNKTION DSHOT150, DSHOT300 oder DSHOT600 folgt
 als `PORT n` auf die Pins und zählt mit, sofern der IOmcu seinen Pin hält.
 Ein einzelner Port wird je nach Platz vollständig oder gekürzt angezeigt:
-`DSHOT300 PROG-PORT 2 GPIO 14` (28 Zeichen), `DSHOT300 PORT 2 GPIO 14`
-(23 Zeichen) im 25-Zeichen-Feld von STEUERUNG oder `DSHOT300 PORT 2` in
+`GPIO 14 PROG-PORT 2 DSHOT300` (28 Zeichen), `GPIO 14 PORT 2 DSHOT300`
+(23 Zeichen) im 25-Zeichen-Feld von STEUERUNG oder `PORT 2 DSHOT300` in
 einem kürzeren Feld.
 
 | ZIEL lautet | Bedingung |
 | --- | --- |
-| `DSHOT300 GPIO 0 GPIO 1` | ein Protokoll treibt jeden Gas-Pin |
-| `GEMISCHT GPIO 0 GPIO 4` | die Gas-Pins laufen mit zwei oder mehr Protokollen, oder einer davon mit einer Rate, die kein Protokoll von OUTPUTS hat |
+| `GPIO 0 GPIO 1 DSHOT300` | ein Protokoll treibt jeden Gas-Pin |
+| `GPIO 0 GPIO 4 GEMISCHT` | die Gas-Pins laufen mit zwei oder mehr Protokollen, oder einer davon mit einer Rate, die kein Protokoll von OUTPUTS hat |
 | `GPIO 0 GPIO 1` | jeder Gas-Pin läuft mit einer Rate, die kein Protokoll von OUTPUTS hat |
 | `KEIN MOTOR-PIN` | die Zuordnung ist ausgelesen und weder ein Pin noch ein Programmierport ist als Motor zugeordnet; Warnfarbe |
 | `NICHT AUSGELESEN` | keine Zuordnung wurde ausgelesen: die Verbindung fehlt, die Pages ließen sich nicht lesen, oder für die Platine gibt es keine Pin-Belegung; Warnfarbe |
@@ -1261,9 +1261,9 @@ Mit DShot-Programmierports:
 
 | ZIEL lautet | Bedingung |
 | --- | --- |
-| `DSHOT300 PORT 2 GPIO 14` | ein DSHOT300-Programmierport an GPIO 14 treibt das Gas, und kein Pin ist als Motor zugeordnet |
-| `DSHOT300 GPIO 0 PORT 2` | GPIO 0 als DSHOT300 zugeordnet und ein DSHOT300-Port |
-| `GEMISCHT GPIO 0 PORT 2` | die Pins und die Ports laufen mit verschiedenen Raten, oder die Pins mit einer Rate, die kein Protokoll des Katalogs hat |
+| `GPIO 14 PORT 2 DSHOT300` | ein DSHOT300-Programmierport an GPIO 14 treibt das Gas, und kein Pin ist als Motor zugeordnet |
+| `GPIO 0 PORT 2 DSHOT300` | GPIO 0 als DSHOT300 zugeordnet und ein DSHOT300-Port |
+| `GPIO 0 PORT 2 GEMISCHT` | die Pins und die Ports laufen mit verschiedenen Raten, oder die Pins mit einer Rate, die kein Protokoll des Katalogs hat |
 
 ![ZIEL nennt PROG-PORT 2 als DSHOT300](img/de/motor-port.png)
 
@@ -2204,7 +2204,7 @@ Schrift 10 x 20 ab x 12, y 4:
 ![ESC STICK unter dem Ausgangsstreifen](img/de/motor-stick.png)
 
 ```
-ZIEL DSHOT300 GPIO 0 GPIO 1   NETZTEIL 7.60V  1.00A   SAFE
+ZIEL GPIO 0 GPIO 1 DSHOT300   NETZTEIL 7.60V  1.00A   SAFE
 ```
 
 | Teil | Zeigt |
@@ -3268,7 +3268,7 @@ Die linke Karte, x 18 bis 618 des Inhalts:
 | Teil | Ort | Zeigt |
 | --- | --- | --- |
 | Moduszeile | y 16, 10 x 20 | `NUR SUCHE` oder `SUCHEN + PROGRAMMIEREN`, und SERVOPULSE, während der Lauf den Port ausliest |
-| Ausgangszeile | y 40, 10 x 20 | Ausgang und Messgerät, etwa `AUSGANG PROG-PORT 1 GPIO 13, STROM INA3221 0x41 CH2` oder `AUSGANG SERVO PWM GPIO 2, STROM INA3221 0x40 CH1`; `STROM INA3221` ohne überwachenden Kanal |
+| Ausgangszeile | y 40, 10 x 20 | Ausgang und Messgerät, etwa `AUSGANG GPIO 13 PROG-PORT 1, STROM INA3221 0x41 CH2` oder `AUSGANG GPIO 2 SERVO PWM, STROM INA3221 0x40 CH1`; `STROM INA3221` ohne überwachenden Kanal |
 | UNTERES ENDE, OBERES ENDE | zwei Felder von 295 x 96px ab y 70, 10px Abstand | das Ende, das der letzte Lauf zuerst fand, in Ziffern von 32 x 44 mit `us`; `FREI` in Grün; `-` vor einem Lauf |
 | Zustandszeilen | ab y 178, 24px Abstand, 10 x 20 | Titel und Schritt des Laufs; sonst die Startschritte, ein Fehler oder warum das Halten gesperrt ist; warum der Modus nicht angeboten wird; Urteil, Werte oder Grund, ZURÜCKSPIELEN, die Bereiche oder der Ausgang, die Datei des Berichts; der Hinweis des Modus |
 
@@ -3370,7 +3370,7 @@ und `Tippe auf PORT und wähle einen PROG-PORT.`
 Am rbmod-Carrier mit IOmcu-Protokoll ab 4.48 kannst du vor VERBINDEN auf
 den Kopf des Reiters SERVO von KST (die Beschriftung PORT bei HITEC)
 tippen und einen Programmierport wählen. Die Pins
-sind fest: PROGP01 GPIO 0, PROGP02 GPIO 13, PROGP03 GPIO 14, PROGP04
+sind fest: J1-1 GPIO 0, J1-2 GPIO 13, J1-3 GPIO 14, J1-4
 GPIO 15, J1 Positionen 1 bis 4 bei V2; bei V1 GPIO 15, 0, 13 und 14
 ([Carrier: V1 oder V2](Carrier-de.md#v1-oder-v2)). Die Liste zeichnet J1 und J2 rechts ihrer
 Einträge ([Die Ports neben einem Pin](#die-ports-neben-einem-pin)).
@@ -3391,7 +3391,7 @@ STOP bleibt überall aktiv, ZENTRIEREN und FREIGEBEN auf LIVE. SOLL-PULSBREITE z
 weil der Tester keine Pulse an den gehaltenen Port sendet.
 
 Der Reiter SERVO von KST beginnt mit einem Kopf: Port und GPIO,
-`PROG-PORT 1 GPIO 13` (ohne Port `KEIN PROG-PORT GESETZT` in der
+`GPIO 13 PROG-PORT 1` (ohne Port `KEIN PROG-PORT GESETZT` in der
 Warnfarbe), über der Versorgung, die VERBINDEN stellt: `PD MINI  5.0V
 1000mA` mit antwortendem PD mini, `5V FEST` am Carrier oder
 `VERSORGUNG UNVERÄNDERT`. Während der
@@ -3771,12 +3771,14 @@ Lauf oder eine Programmierung, die den Port hält.
 ![Die Liste von PORT auf dem Carrier, J1 und J2 daneben](img/de/servo-port-rbmod.png)
 
 Die Taste PORT, x 636 bis 1016 und y 8 bis 56 über dem Ausgangsfeld, nennt
-das angesteuerte Protokoll mit Pins. Ein Tippen öffnet die Liste OUTPUTS
-und PROG-PORT 1, PROG-PORT 2, PROG-PORT 3 und PROG-PORT 4 über dem linken Feld; eine Wahl setzt
+die angesteuerten Pins und ihr Protokoll. Ein Tippen öffnet die Liste der
+SERVO-PWM-Pins (`OUTPUTS`, bis sie gelesen sind) und PROG-PORT 1 bis PROG-PORT 4 über dem linken Feld; eine Wahl setzt
 SERVO-TESTER, die im NVS (nichtflüchtiger Speicher) gespeicherte
 Einstellung ZIEL, wie es die Zeilen SERVO-TESTER von OUTPUTS tun, und
-fordert das Speichern an. Auf dem rbmod-Carrier nennen die Einträge den
-GPIO jedes Ports, und ein vom Carrier abgelehnter Port zeigt seine
+fordert das Speichern an. Ein Programmierport mit Pin steht mit ihm
+in der Liste, `GPIO 13 PROG-PORT 1`. Auf dem rbmod-Carrier heißen die Einträge
+`J2 SERVOAUSGÄNGE` und `J1-1 PROG-PORT` bis `J1-4 PROG-PORT`
+([Portnamen](#portnamen)), und ein vom Carrier abgelehnter Port zeigt seine
 Ablehnung und nimmt keine Wahl an. Die Einträge nehmen dort die linke
 Spalte, J1 und J2 stehen in der rechten
 ([Die Ports neben einem Pin](#die-ports-neben-einem-pin)). Ohne Carrier, mit gelesener Bindung
@@ -3828,24 +3830,44 @@ Die anderen Funktionsbildschirme lehnen ab mit
 Ein Modulziel fällt nie auf die lokalen Ausgänge zurück. Ein Panel ohne
 Modulports liest ein gespeichertes MODUL S1 bis MODUL S9 als OUTPUTS.
 
-Portnamen. Ein lokaler Port heißt `GPIO 4` oder `PROG-PORT 1`. Ein
-Modulport heißt `MODUL S3` (höchstens 8 Zeichen) auf der Taste PORT, in
+#### Portnamen
+
+Jeder Bildschirm, jede Liste, die Fußleiste, die Karten BEREIT und das Alarmband
+nennen einen Port nach dem Platz, in den sein Stecker gehört, und danach, was
+der Port tut:
+
+| Platine | Servoausgänge | Programmierport | Sein Puls aus |
+| --- | --- | --- | --- |
+| rbmod-Carrier V1 und V2 | `J2-1,2,4 SERVO PWM` | `J1-1 PROG-PORT` | `J1-1 PROG-PORT PWM AUS` |
+| ein Modul mit wählbaren Pins | `GPIO 2 GPIO 4 SERVO PWM` | `GPIO 13 PROG-PORT 1` | `GPIO 13 PORT 1 PWM AUS` |
+| ein Modul, Pin nicht bekannt | `OUTPUTS` | `PROG-PORT 1` | `PROG-PORT 1 PWM AUS` |
+
+`J1-1` ist Position 1 des Steckers, den die Platine mit J1 beschriftet. Port n
+ist bei beiden Versionen J1 Position n; der GPIO dahinter folgt der Version, die
+auf LAYOUT gewählt ist ([Carrier: V1 oder V2](Carrier-de.md#v1-oder-v2)). Eine
+Textzeile nennt den Platz allein, `J1-1`, an einem Modul `PORT 1`. In die 20
+Zeichen einer Karte BEREIT passen `J1-1 PWM AUS` und `PROG-PORT 1 PWM AUS`. Der
+GPIO steht in den Zeichnungen von J1 und J2, auf LAYOUT und auf OUTPUTS. Ein
+IOmcu vor Protokoll 4.48 nummeriert die Ports des Carriers anders; seine Ports
+heißen nach der Position, an der sie liegen.
+
+Ein Modulport heißt `MODUL S3` (höchstens 8 Zeichen) auf der Taste PORT, in
 der Fußleiste, in der Liste und im Alarmband, und
 `SERVO MODUL S3 GPIO 18` (höchstens 21 Zeichen), wo sein voller Name
 steht, mit dem GPIO aus dem Katalog der Modulplatine. `MODUL` beginnt nie
 den Namen eines lokalen Pins. Eine Zeile mit beiden nennt zuerst die
 lokalen Pins, dann die Modulports, dann `+N` für die, die nicht in ihre
-25 Zeichen passen: `SERVO PWM GPIO 2 MODUL S3`, `SERVO PWM GPIO 2 +2`.
+25 Zeichen passen: `GPIO 2 MODUL S3`.
 
 SERVO-TESTER wählt OUTPUTS oder PORT 1, PORT 2, PORT 3 oder PORT 4. Bei OUTPUTS nennt die Taste PORT
-die der Rolle SERVO PWM zugeordneten GPIOs, etwa `SERVO PWM GPIO 4` oder
-`SERVO PWM GPIO 2 GPIO 4`. Es nutzt 25 Zeichen und zählt weitere Pins mit
-`+N`: 8 Pins ab GPIO 40 ergeben `SERVO PWM GPIO 40 +7`. Name und Wert
+die der Rolle SERVO PWM zugeordneten GPIOs, etwa `GPIO 4 SERVO PWM` oder
+`GPIO 2 GPIO 4 SERVO PWM`. Es nutzt 25 Zeichen und zählt weitere Pins mit
+`+N`: 8 Pins ab GPIO 40 ergeben `GPIO 40 +7 SERVO PWM`. Name und Wert
 stehen in Warnfarbe, wenn kein Pin zugeordnet ist (`KEIN SERVO-PWM-PIN`)
 oder keine Zuordnung ausgelesen wurde (`PINS NICHT AUSGELESEN`).
 
 Bei einem Programmierport nennt die Taste PORT in Warnfarbe dessen Nummer und den
-vom IOmcu gemeldeten GPIO, etwa `PROG-PORT 1 GPIO 13`. Testerbefehle
+vom IOmcu gemeldeten GPIO, etwa `GPIO 13 PROG-PORT 1`. Testerbefehle
 verändern dann die Standard-Servo-PWM-Ausgänge nicht. Diese halten bei
 ARMED ihre Ruhepulse in der Mitte zwischen den Endpunkten.
 
@@ -3855,7 +3877,7 @@ KEINE oder einem im IOmcu fehlenden Port. Der IOmcu behält dann die
 Standardausgänge als Ziel; der Tester sendet ihnen jedoch nur eine
 Freigabe. SWEEP bleibt abgeblendet, bis der Port einen SERVO-PWM-Pin hat
 oder SERVO-TESTER die Standardausgänge wählt. Bei PORT-PWM aus sendet der Port keinen
-Puls, und die Taste PORT zeigt `PORT 1 GPIO 13 PWM AUS` (22 Zeichen bei zweistelligem
+Puls, und die Taste PORT zeigt `GPIO 13 PORT 1 PWM AUS` (22 Zeichen bei zweistelligem
 Pin) oder `PROG-PORT 1 PWM AUS`.
 
 Zwei Warnzustände nennen kein Ziel und senden keine Testerbefehle:
@@ -3930,7 +3952,7 @@ langsameren Profils kombiniert. AUSGANG meldet das Ergebnis:
 
 | Hinweis | Bedeutung |
 | --- | --- |
-| Aktiv | die Rate läuft auf dem Ziel, das der IOmcu hält, benannt nach seiner PROG-Page: `Aktiv: Ausgänge laufen mit 330Hz.` oder `Aktiv: PROG-PORT 1 GPIO 13 läuft mit 330Hz.`, der Port mit der Nummer, die ZIEL nennt: PORT 1, PORT 2, PORT 3 oder PORT 4. Der Hinweis steht in der Warnfarbe, solange dieses Ziel vom gewählten ZIEL abweicht (zweite Zeile `Der gewählte PORT ist nicht aktiv.`; PROG-PORT ohne an den Port zugeordneten Pin lässt OUTPUTS das Ziel), solange das Port-Ziel keinen Pin hat, solange PORT-PWM AUS ist (`PORT-PWM ist AUS. Der Port gibt keine Pulse aus.`; auf dem rbmod-Carrier mit PORT-PWM EIN und PROG 5V aus `PROG 5V AUS: ARM SCHALTET ES EIN`, als Überschrift von AUSGANG) und solange das Ziel unbekannt ist. Mit einem IOmcu vor Protokoll 4.19 lautet der Hinweis "jedes PWM-Ruder läuft mit": ein solcher IOmcu fährt jede PWM-Ruder mit der Rate, gleich was ZIEL nennt. Ohne Verbindung lauten beide `Keine Verbindung. Die aktive Pulsrate ist unbekannt.` in der Warnfarbe: ein IOmcu, der bei unterbrochener Verbindung neu startet, fährt jeden Pin wieder mit seiner eigenen Rate. Mit einem gewählten Port eines Servo Moduls steht dort `Aktiv: MODUL S1 läuft mit 50Hz.` und `Das Modul gibt die Rate vor, nicht PULSRATE.` oder `MODUL S1: seine Rate ist nicht bekannt.`, solange die Pages des Moduls keinen Ausgang am Pin des Ports enthalten |
+| Aktiv | die Rate läuft auf dem Ziel, das der IOmcu hält, benannt nach seiner PROG-Page: `Aktiv: OUTPUTS laufen mit 330Hz.` (`J2 SERVOAUSGÄNGE` auf dem Carrier) oder `Aktiv: GPIO 13 PROG-PORT 1 läuft mit 330Hz.`, der Port mit der Nummer, die ZIEL nennt: PORT 1, PORT 2, PORT 3 oder PORT 4. Der Hinweis steht in der Warnfarbe, solange dieses Ziel vom gewählten ZIEL abweicht (zweite Zeile `Der gewählte PORT ist nicht aktiv.`; PROG-PORT ohne an den Port zugeordneten Pin lässt OUTPUTS das Ziel), solange das Port-Ziel keinen Pin hat, solange PORT-PWM AUS ist (`PORT-PWM ist AUS. Der Port gibt keine Pulse aus.`; auf dem rbmod-Carrier mit PORT-PWM EIN und PROG 5V aus `PROG 5V AUS: ARM SCHALTET ES EIN`, als Überschrift von AUSGANG) und solange das Ziel unbekannt ist. Mit einem IOmcu vor Protokoll 4.19 lautet der Hinweis "jedes PWM-Ruder läuft mit": ein solcher IOmcu fährt jede PWM-Ruder mit der Rate, gleich was ZIEL nennt. Ohne Verbindung lauten beide `Keine Verbindung. Die aktive Pulsrate ist unbekannt.` in der Warnfarbe: ein IOmcu, der bei unterbrochener Verbindung neu startet, fährt jeden Pin wieder mit seiner eigenen Rate. Mit einem gewählten Port eines Servo Moduls steht dort `Aktiv: MODUL S1 läuft mit 50Hz.` und `Das Modul gibt die Rate vor, nicht PULSRATE.` oder `MODUL S1: seine Rate ist nicht bekannt.`, solange die Pages des Moduls keinen Ausgang am Pin des Ports enthalten |
 | Die Pulsrate wird mit der nächsten Position | noch nicht geschrieben |
 | ABGELEHNT | ein Puls des Ziels (eines Ruders, oder des Programmierports, solange sein Puls eingeschaltet ist) ist länger als der Frame bei dieser Rate, oder ein Pin des Ziels teilt sich einen PWM-Slice mit einem Ausgang auf einer anderen Rate; die Pins behalten ihre Rate |
 | Dieser IOmcu nimmt keine Pulsrate | Protokoll 4.0: jeder PWM-Ausgang läuft mit den 50Hz seiner Zuordnung |
@@ -4522,7 +4544,7 @@ Zuordnung gesperrt, nach dem eigenen Arming-Zustand des Panels (ein bei ARMED ve
 den Prüfstand zurück.
 
 ROHDATEN listet jeden zugeordneten Ausgang rechts der Rohbytes, 8 Zeilen je
-Spalte im Abstand von 24px: `PWM02 <- CH1 1,512us`, bei einem umgekehrten mit
+Spalte im Abstand von 24px: `J2-2 <- CH1 1,512us`, bei einem umgekehrten mit
 `REV` dahinter. Die Breite ist der Puls, den der IOmcu am Ausgang treibt. Eine
 Zeile ohne Puls steht in der blassen Farbe und zeigt den Zustand (`AUS`,
 `WARTEN`, `HALTEN`, `FAILSAFE`, `SILENT`), `SAFE` bei LIVE mit dem Prüfstand auf
@@ -4584,8 +4606,8 @@ Bytes des letzten Frames, acht pro Zeile, bis zu 72 Bytes (bei PPM den Sync-Slot
 Die Felder enden bei Körper-y 436 auf der Fußleiste; sie nennt den Bildschirm und hat weder Halte-Taste noch OPTIONEN ([Die Fußleiste und die Optionsliste](#die-fußleiste-und-die-optionsliste)).
 
 Rechts der Reiter stehen zwei Auswahlfelder, 48px hoch: der Bus (eine Liste mit AUTO, S.BUS, SUMD, CRSF, EX125, EX250 und PPM) und der Programmierport,
-benannt wie auf der Seite SERVO, `PROGP02  GPIO 13` (`PROG-PORT 2` auf einem
-Board, dessen Pins nicht bekannt sind). Das Port-Feld öffnet eine
+benannt wie auf der Seite SERVO, `J1-2 PROG-PORT` (`GPIO 14 PROG-PORT 2` auf einem
+Modul, `PROG-PORT 2`, solange dessen Pin nicht bekannt ist). Das Port-Feld öffnet eine
 Liste der vier Ports; eine Zeile wählt den Port, ein Tipp daneben schließt die
 Liste. Unter den Spuren stehen auf jedem Reiter die Versorgungen, 48px
 hoch: am rbmod-Träger das Feld PROG 5V für den Empfänger an J1 und rechts davon
@@ -10998,7 +11020,7 @@ Der gelbe Hinweis darunter nennt den ersten zutreffenden Grund:
 | `GESPERRT: ESC-PROGRAMMIERUNG BELEGT EINEN PIN` | eine Sitzung über die ESC-Signalleitung hält einen Pin |
 | `GESPERRT: HITEC-PROGRAMMIERUNG BELEGT EINEN PORT` | eine Hitec-Sitzung hält einen Port |
 | `GESPERRT, SOLANGE ARMED ODER EIN TEST ODER SWEEP LÄUFT` | ARMED, oder ein Test oder Sweep läuft |
-| `SERVO-TESTER STEUERT PROG-PORT n` | der Tester steuert einen anderen Port, Port n |
+| `SERVO-TESTER STEUERT PROG-PORT n`, auf dem Carrier `J1-n PROG-PORT` | der Tester steuert einen anderen Port, Port n |
 | `DER SERVO-TESTER BRAUCHT DIE FUNKTION SERVO PWM` | der Port ist KEINE oder DShot: der Tester nimmt ihn nicht als Ziel |
 | `IOMCU ÄLTER ALS 0.22.0: NUR SERVO PWM` | der IOmcu hat keine FUNKTION: jeder Port ist SERVO PWM, und die Zeile nimmt kein Tippen an |
 | `SERVO-TESTER STEUERT PROG-PORT n` | der Tester steuert diesen Port, Port n: FUNKTION nimmt kein Tippen an |
@@ -11118,34 +11140,34 @@ IDENTITY-Register 5 am Link des IOmcu (Board 2).
 
 ![OUTPUTS auf dem Carrier](img/de/outputs-rbmod.png)
 
-- Das Raster hat vier Zellen: PWM01 bis PWM04 auf GPIO 5, 4, 2 und 1,
+- Das Raster hat vier Zellen: J2-1 bis J2-4 auf GPIO 5, 4, 2 und 1,
   J2 Positionen 1 bis 4, oben der Name, darunter der GPIO. Ein Tipp gibt
   dem Ausgang das gewählte Protokoll. Die zugeordneten Ausgänge belegen
-  Slots und Kanäle in der Reihenfolge PWM01 bis PWM04, ein nicht
-  zugeordneter Ausgang belegt keinen: ist nur PWM03 zugeordnet, ist PWM03
+  Slots und Kanäle in der Reihenfolge J2-1 bis J2-4, ein nicht
+  zugeordneter Ausgang belegt keinen: ist nur J2-3 zugeordnet, ist J2-3
   Kanal 0.
 - Rechts vom Raster stehen J2 und J1, wie die untere Wand des Gehäuses sie
   zeigt ([Die Ports neben einem Pin](#die-ports-neben-einem-pin)).
 - Ein Protokoll belegt höchstens die 4 Ausgänge: `SERVO PWM BELEGT 4 PINS`.
-- PWM01 und PWM02 sind PWM-Slice 2 und teilen eine Framerate. Ein
+- J2-1 und J2-2 sind PWM-Slice 2 und teilen eine Framerate. Ein
   Flächenprotokoll und ein Gasprotokoll auf beiden zusammen werden
-  abgelehnt. Die Zelle zeigt `SLICE VON PWM02`, ein Tipp darauf
-  `PWM01 GPIO 5: GLEICHER PWM-SLICE WIE PWM02 GPIO 4`. DShot läuft auf
+  abgelehnt. Die Zelle zeigt `SLICE VON J2-2`, ein Tipp darauf
+  `J2-1 GPIO 5: GLEICHER PWM-SLICE WIE J2-2 GPIO 4`. DShot läuft auf
   einer Zustandsmaschine des PIO (Programmable Input/Output) und wird
   neben beiden angeboten.
 - Die Zeile unter dem Protokoll zählt gegen 4.
 - Ein Tippen auf einen Ausgang, den ein anderes Protokoll hält, fragt
   nach dem Verschieben, auf einer Karte über den Spalten 2 und 3; die
-  Karte nennt den Ausgang, `DIE LEITUNG AN PWM03 BEKOMMT AB DEM NÄCHSTEN
+  Karte nennt den Ausgang, `DIE LEITUNG AN J2-3 BEKOMMT AB DEM NÄCHSTEN
   ARM DSHOT300.`. Ein Verschieben, das die Regel für Slice 2 bricht, wird
   mit der Zeile oben abgelehnt.
 
-![PWM03 von SERVO PWM unter DSHOT300 angetippt](img/de/outputs-rbmod-take.png)
+![J2-3 von SERVO PWM unter DSHOT300 angetippt](img/de/outputs-rbmod-take.png)
 
 ![Die Empfängerliste an einem Servo-Ausgang](img/de/outputs-rbmod-rx.png)
 
 In der Übersicht (Protokoll OFF) öffnet ein Tipp auf einen Servo-PWM-Ausgang
-die Liste `PWM02 VOM EMPFÄNGER` unter seiner Zelle: K 1 bis K 16 in 4 Zeilen zu
+die Liste `J2-2 VOM EMPFÄNGER` unter seiner Zelle: K 1 bis K 16 in 4 Zeilen zu
 je 4, und UMKEHREN und ENTFERNEN in einer Zeile halber Breite, jede mindestens
 48px hoch. Ein Tipp ordnet den Bankkanal des Ausgangs diesem Empfängerkanal zu
 und schließt die Liste; UMKEHREN dreht einen zugeordneten Eintrag (die 1000us
@@ -11156,7 +11178,7 @@ schließt sie. Bei ARMED sind die Zeilen gedimmt und nehmen keinen Druck, und
 der Titel lautet `ARMED: NUR IN SAFE ÄNDERN`; ein Prüfstand, der zwischen Drücken und Loslassen einer Zeile auf ARMED geht, schreibt nichts. Ein Tipp innerhalb von 400ms nach
 dem Schließen der Liste wird verbraucht. Von hier aus werden die ersten 8
 Bankkanäle zugeordnet, die der ersten OUTPUTS-Seite. Die Liste und ROHDATEN nennen einen Ausgang nach dem Pin, der ihn trägt
-(`PWM02` auf dem Carrier, `GPIO 5` auf einem anderen Board); ein Bankkanal, den
+(`J2-2` auf dem Carrier, `GPIO 5` auf einem anderen Board); ein Bankkanal, den
 kein gebundener Pin trägt, heißt `OUT06`. Ein Gas-Pin (MOTOR PWM),
 ein DShot- und ein PPM-Pin öffnen keine Liste. Die Boardansicht hat keine
 Liste; dort wird die Zuordnung auf dem Reiter ZUORDNEN von RECEIVER bearbeitet, der auf
@@ -11166,12 +11188,12 @@ einem Neustart (jede Änderung fordert ein Speichern der Einstellungen an, und j
 
 ![Ein Eintrag PROG PORT auf dem Carrier](img/de/outputs-rbmod-port.png)
 
-- Jeder Eintrag PROG PORT nennt seinen Pin, `PROGP01 AUF GPIO 0`. PIN
+- Der Eintrag eines Programmierports heißt `J1-1 PROG-PORT` bis `J1-4 PROG-PORT` und nennt seinen Pin, `J1-1 AUF GPIO 0`. PIN
   nimmt keinen Tipp und öffnet keine Pin-Auswahl.
 - FUNKTION nimmt keinen Tipp. Sie zeigt `PROGRAMMIERUNG` für FUNC NONE und
   `SERVO PWM` auf dem Port, den der Servotester treibt.
 - Mit einem IOmcu ab Protokoll 4.48 erscheinen SERVO-TESTER und PORT-PWM
-  wie auf dem Modul. SERVO-TESTER PORT n wählt den Port für den Tester
+  wie auf dem Modul. SERVO-TESTER ist `J2` oder der Port, `J1-1`; der Port gilt für den Tester
   und die Programmierung. Es ist dieselbe Auswahl wie die Zeile PORT
   der Programmierbildschirme
   ([Servo-Programmer: Der Port auf dem rbmod-Carrier](ServoProgrammer-de.md#der-port-auf-dem-rbmod-carrier)).
@@ -11184,10 +11206,10 @@ einem Neustart (jede Änderung fordert ein Speichern der Einstellungen an, und j
   nennt den Grund:
   `GESPERRT, SOLANGE ARMED ODER EIN TEST ODER SWEEP LÄUFT` oder
   `GESPERRT: SERVOPROGRAMMIERUNG BELEGT DEN PORT`.
-- PROGP01 (GPIO 0; bei V1 ist das PROGP02) teilt PWM-Slice 0 mit PWM04 (GPIO 1). Solange PWM04
-  einen PWM-Ausgang trägt, wird PROGP01 nicht angeboten, und die Zeile
-  lautet `PROGP01 TEILT PWM-SLICE 0 MIT PWM04 (GPIO 1)`. Die Bindungen von PWM01 bis PWM04 werden für einen Programmierport nicht
-  geändert. Ein PWM-Protokoll auf PWM04 setzt PROGP01 auf FUNC NONE zurück.
+- J1-1 (GPIO 0; bei V1 ist das J1-2) teilt PWM-Slice 0 mit J2-4 (GPIO 1). Solange J2-4
+  einen PWM-Ausgang trägt, wird J1-1 nicht angeboten, und die Zeile
+  lautet `J1-1 TEILT PWM-SLICE 0 MIT J2-4 (GPIO 1)`. Die Bindungen von J2-1 bis J2-4 werden für einen Programmierport nicht
+  geändert. Ein PWM-Protokoll auf J2-4 setzt J1-1 auf FUNC NONE zurück.
 - Die Ports nutzen die festen 5V von M7, geschaltet über GPIO 21.
   PORT-PWM EIN wird bei ausgeschaltetem PROG 5V angenommen. Das Feld
   PROG 5V liegt auf SUPPLY, nicht hier. Auf SERVO schalten ARM und
@@ -11680,7 +11702,7 @@ Zelle nie ab; deren Rand wird zur Akzentfarbe.
 | die Frage | 10 x 20, umbrochen | `GPIO 7 AUS DSHOT600 ENTFERNEN UND SERVO PWM ZUWEISEN?` |
 | was der Halter behält, gedimmt | 10 x 20 | `DSHOT600 BEHÄLT 1 PIN.`, `SERVO PWM BEHÄLT 2 PINS.`, `SERVO PWM BEHÄLT KEINEN PIN.` |
 | die neue Rolle des Kanals, nur wenn sie wechselt | 10 x 20 | `CH4 WIRD ZUM SERVOKANAL: IN RUHE MITTE.`, `CH0 WIRD ZUM MOTORKANAL: IN RUHE AUS.` |
-| die Leitung, in Bernstein | 10 x 20 | `DIE LEITUNG AN PAD 10 BEKOMMT AB DEM NÄCHSTEN ARM SERVO PWM.`; der Carrier nennt seinen Ausgang, `PWM01`; eine Platine ohne Pad-Nummern den GPIO |
+| die Leitung, in Bernstein | 10 x 20 | `DIE LEITUNG AN PAD 10 BEKOMMT AB DEM NÄCHSTEN ARM SERVO PWM.`; der Carrier nennt seinen Ausgang, `J2-1`; eine Platine ohne Pad-Nummern den GPIO |
 | PIN VERSCHIEBEN, ABBRECHEN | 12 x 24 | 240 x 56px nebeneinander auf der Karte der Platine; volle Breite und übereinander, ABBRECHEN unten, auf der Karte des Rasters |
 
 Der Text endet 6px über den Tasten. Wo 10 x 20 darüber hinausläuft, gehen
@@ -11750,7 +11772,7 @@ Zählung, warum, bis zur nächsten Wahl oder zum nächsten Tippen:
 | `SERVO PWM BELEGT 8 PINS`, `ALLE 8 SLOTS BELEGT` | das gewählte Protokoll nimmt keinen Pin mehr |
 | `GPIO 16: GLEICHER PWM-KANAL WIE GPIO 0` | SERVO PWM oder MOTOR PWM auf einem Pin, dessen Compare-Register ein PWM-Pin nutzt |
 | `GPIO 28: TEILT PWM-SLICE MIT PROG-PORT GPIO 13` | SERVO PWM oder MOTOR PWM auf dem PWM-Slice eines Programmierports |
-| `PWM01 GPIO 5: GLEICHER PWM-SLICE WIE PWM02 GPIO 4` | die Regel für Slice 2 des Carriers |
+| `J2-1 GPIO 5: GLEICHER PWM-SLICE WIE J2-2 GPIO 4` | die Regel für Slice 2 des Carriers |
 
 Ein Eintrag PROG-PORT fragt auf dem Pin eines Protokolls nichts; seine
 Taste bleibt grau mit ihrem Tag.
@@ -11831,8 +11853,8 @@ Positionen 4 bis 1 von links nach rechts.
 
 | Teil | Enthält | Jede Karte |
 | --- | --- | --- |
-| J2, `SERVOAUSGÄNGE` | Positionen 4 bis 1: PWM04, PWM03, PWM02, PWM01 | die Position, die Rolle, ihr GPIO und das auf dem Ausgang gebundene Protokoll, `AUS` für keines, `NICHT AUSGELESEN`, bis die Bindung dieses Boards gelesen ist; unter den Positionen 4 und 3 nennt eine rote Klammer VCC_SERVOPORT_A, unter 2 und 1 VCC_SERVOPORT_B |
-| J1, `PROGRAMMIERPORTS` | Positionen 4 bis 1: PROGP04, PROGP03, PROGP02, PROGP01 | dasselbe, `PROGRAMMIERUNG`; eine Klammer unter allen vier nennt VCC_PROGPORT |
+| J2, `SERVOAUSGÄNGE` | Positionen 4 bis 1: J2-4, J2-3, J2-2, J2-1 | die Position, die Rolle, ihr GPIO und das auf dem Ausgang gebundene Protokoll, `AUS` für keines, `NICHT AUSGELESEN`, bis die Bindung dieses Boards gelesen ist; unter den Positionen 4 und 3 nennt eine rote Klammer VCC_SERVOPORT_A, unter 2 und 1 VCC_SERVOPORT_B |
+| J1, `PROGRAMMIERPORTS` | Positionen 4 bis 1: J1-4, J1-3, J1-2, J1-1 | dasselbe, `PROGRAMMIERUNG`; eine Klammer unter allen vier nennt VCC_PROGPORT |
 | `WEITERE STECKER` | J3 HEARTBEAT, J5 SENSOR I2C, J4 I2C 2 (`NICHT ANGESTEUERT`), J6 PD MINI, J9 TAP, PROG 5V EN an keinem Stecker, in zwei Reihen zu drei | der Name, was er trägt, sein GPIO |
 | Die untere Wand | die untere Wand des Gehäuses von 4mm bis 23mm hinter dem Glas mit 5,6px/mm: XT60, `USB-C EINGANG`, J2 und J1 mit ihren Positionsnummern und den Reihen S, + und - der Pins; links ihrer Mitte `UNTERE WAND, VON VORN GESEHEN` und `OBERER RAND = DISPLAYSEITE` | |
 

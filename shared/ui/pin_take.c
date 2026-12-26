@@ -13,6 +13,7 @@
 
 #include "outputs_screen.h"
 #include "outputs_screen_int.h"
+#include "port_name.h"
 #include "ui_layout.h"
 #include "ui_text.h"
 #include "ui_theme.h"
@@ -434,7 +435,7 @@ static void card_text(card_text_t *out)
     /* Where the lead is: a soldered output's name, the pad printed on the
      * board, or the GPIO on a board that prints none. */
     char place[16];
-    if (!outputs_role_name(t.board, in->gpio, place, sizeof(place))) {
+    if (!port_name_place(t.board, in->gpio, place, sizeof(place))) {
         if (in->pad != 0u) {
             snprintf(place, sizeof(place), "PAD %u", (unsigned)in->pad);
         } else {

@@ -58,7 +58,7 @@ from 1 HS-5645MG, 1 HS-7955TG and 1 HS-5955TG (2026-10-18 to 2026-10-20)
   the port names a pin. With OUTPUTS the head reads `NO PROG PORT SET`
   and CONNECT says `Use the programming port to program a servo.`
   On the rbmod carrier with an IOmcu of protocol 4.48 or later the PORT
-  row chooses the port: a tap on its label opens PROGP01 to PROGP04, and
+  row chooses the port: a tap on its label opens J1-1 to J1-4, and
   CONNECT without a port says `Tap the PORT row and choose a programming
   port.` ([Servo programmer: The port on the rbmod carrier](ServoProgrammer.md#the-port-on-the-rbmod-carrier)).
 - The bench is SAFE. CONNECT is refused on an ARMED bench, on one asked to
@@ -98,7 +98,7 @@ and the brand's slot, FILES and MORE, RESTORE and WRITE n VALUES.
 
 | Row | What it does |
 | --- | --- |
-| Head | Two lines: the port and its GPIO with the series, `PROG PORT 1 GPIO 13  D SERIES`, on the rbmod carrier a tap on them before CONNECT opens the list of the programming ports, then the receive mode and the supply CONNECT sets, `RX PRECHARGE  5.0V 1000mA` (`SUPPLY AS IT IS` for a D series servo with neither a PD mini nor the carrier's fixed 5V supply). The first line is in the warning colour while no port is set. The 260px button reads CONNECT, ABORT while the port moves into programming or a read runs, WAIT, LEAVE while the port is held, and RELEASE PORT while another session holds it |
+| Head | Two lines: the port and its GPIO with the series, `GPIO 13 PROG PORT 1  D SERIES`, on the rbmod carrier `J1-1 PROG PORT  D SERIES`; there a tap on them before CONNECT opens the list of the programming ports, then the receive mode and the supply CONNECT sets, `RX PRECHARGE  5.0V 1000mA` (`SUPPLY AS IT IS` for a D series servo with neither a PD mini nor the carrier's fixed 5V supply). The first line is in the warning colour while no port is set. The 260px button reads CONNECT, ABORT while the port moves into programming or a read runs, WAIT, LEAVE while the port is held, and RELEASE PORT while another session holds it |
 | SERVO | READ ALL reads the series' set again. The model read, `D485HW` or `HS-5645MG`, stands on the READY card's SERVO row and on the bottom line |
 | SERIES | Before CONNECT: D SERIES or CLASSIC; kept with the SERVO settings (SET_HITEC_SERIES), the same value as the READY card's SERIES row. While the port is held the head names the series and AFTER STOP takes this place |
 | AFTER STOP | While the port is held: CLEAR after a switch to SAFE at the bench: the IOmcu clears the port's STOPPED flag and the read goes on, or the entry again where the supply went off |
@@ -953,7 +953,7 @@ message.
 A port the HITEC page holds and this panel did not open, one the bench
 console opened or one held over a lost link or a panel restart, keeps the
 Hitec row live: the overlay opens with the head
-`PROG PORT 1 GPIO 13  IN USE` and `Another Hitec session holds it.`
+`GPIO 13 PROG PORT 1  IN USE` and `Another Hitec session holds it.`
 RELEASE PORT opens a page; a hold of 2s on `HOLD 2s TO RELEASE` sends CLOSE,
 which the IOmcu takes whether or not it trusts the heartbeat. The supply
 stays as it is. The port must be released before ARM can succeed. If the

@@ -142,8 +142,8 @@ screen. The screen is `shared/ui/servo_limit_panel.c`, its left card
 - The left card holds the mode line, the output line, LOW END and HIGH
   END, and the state lines. The mode line reads `SEARCH + PROGRAM, SERVO
   PULSES 1000-2000` or `SEARCH ONLY`. The output line names what the run
-  drives and reads: `OUTPUT PROG PORT 1 GPIO 13, CURRENT INA3221 0x41
-  CH2`, or `OUTPUT SERVO PWM GPIO 2, CURRENT INA3221 0x40 CH1` on the
+  drives and reads: `OUTPUT GPIO 13 PROG PORT 1, CURRENT INA3221 0x41
+  CH2`, or `OUTPUT GPIO 2 SERVO PWM, CURRENT INA3221 0x40 CH1` on the
   bench's outputs. The channel is the one watching the tester's target in
   SETUP > SENSORS, the lowest with a shunt on a fitted part; `CURRENT
   INA3221` while none does.
@@ -241,7 +241,7 @@ cells; the alert band and a tap on the row name the whole line
 | ARM | `ARM FIRST` | the line | the bench is SAFE. Amber: `START ARMS` |
 | ARM | `REPORT STILL BEING WRITTEN` | `WRITING REPORT` | an automatic test or a limit run is under way, or its report is still going to the card |
 | PORT | `NO SERVO PWM PIN`, `PINS NOT READ` | the line | PORT on the bench's outputs with no output bound as SERVO PWM, or the binding not read yet: the PORT button's own words. Named before the meter: on the rbmod carrier a channel watches a rail, and the outputs are on a rail only once one is bound ([Carrier: The current monitor](Carrier.md#the-current-monitor)) |
-| PORT | `PROGP01 SHARES PWM SLICE 0 WITH PWM04 (GPIO 1)` | `PWM SLICE IN USE` | PORT on PROGP01 of the rbmod carrier while PWM04 carries a PWM output: the IOmcu takes no SERVO PWM on that port. ARM on LIVE is refused with the same line |
+| PORT | `J1-1 SHARES PWM SLICE 0 WITH J2-4 (GPIO 1)` | `PWM SLICE IN USE` | PORT on J1-1 of the rbmod carrier while J2-4 carries a PWM output: the IOmcu takes no SERVO PWM on that port. ARM on LIVE is refused with the same line |
 | PORT | `PROG PORT 1 HAS NO PIN: SET ONE ON OUTPUTS`, `PROG PORT 1 IS NOT SET TO SERVO PWM: SEE OUTPUTS`, `PROG PORT 1: THE IOMCU REFUSES SERVO PWM ON IT` | `PORT WITHOUT A PIN`, `NOT ON SERVO PWM`, `REFUSED BY IOMCU` | the port as the IOmcu's PROG page reads: no pin or another function on a board wired by hand; on the carrier a SERVO PWM the IOmcu did not take. Not while a change of the port waits for its answer |
 | METER | `SERVO CURRENT METER (INA3221) NOT SET UP` | `NOT SET UP` | no channel of a fitted INA3221 watches the tester's target in SETUP > SENSORS, CH2 or CH3 watches it on an IOmcu older than 4.25, an IOmcu older than protocol 4.11, or a SENSE page that does not hold the set-up |
 | METER | `INA3221 OFFLINE` | the line | no link, the part not answering, or its reset count moved |
@@ -889,7 +889,7 @@ Result:         PASS
 Device:         SERVO
 Firmware:       rcbench 0.24.1-rc7
 Mode:           search, then LEFT ANGLE and RIGHT ANGLE programmed
-Output:         PROG PORT 1 GPIO 13, 50Hz
+Output:         GPIO 13 PROG PORT 1, 50Hz
 Pulse range:    center 1500us, 1000-2000us
 Searched:       from 1500us out to 1000us and 2000us
 Current:        INA3221 0x40 CH1, 50ms windows, shunt 100.0mΩ

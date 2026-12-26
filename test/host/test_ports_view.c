@@ -280,13 +280,13 @@ TEST_CASE(a_refusal_fits_the_half_width_entry)
     for (int lang = 0; lang < (int)UI_LANG_COUNT; ++lang) {
         ui_text_set_language((ui_lang_t)lang);
         char why[64];
-        (void)snprintf(why, sizeof(why), TR(PC_SLICE), "PROGP01", 0u,
-                       "PWM04", 1u);
+        (void)snprintf(why, sizeof(why), TR(PC_SLICE), "J1-1", 0u,
+                       "J2-4", 1u);
         const int lines = ports_view_entry(NULL, r, why, 0u, 0xFFFFu, false);
         CHECK(lines >= 2);
         CHECK(lines * 18 - 2 <= r.h - 8);
         /* The port's name opens the first line, whole. */
-        CHECK(gfx_text_width(&gfx_font_8x16, "PROGP01", 1) <= r.w - 20);
+        CHECK(gfx_text_width(&gfx_font_8x16, "J1-1", 1) <= r.w - 20);
         canvas();
         CHECK_EQ(ports_view_entry(&s_c, r, why, UI_PANEL_SUNK, UI_WARN,
                                   false), lines);
@@ -301,7 +301,7 @@ TEST_CASE(a_refusal_fits_the_half_width_entry)
     }
     ui_text_set_language(UI_LANG_EN);
     /* An entry that fits keeps the 10 x 20 face on one line. */
-    CHECK_EQ(ports_view_entry(NULL, r, "PROGP02  GPIO 13", 0u, 0u, false), 1);
+    CHECK_EQ(ports_view_entry(NULL, r, "J1-2 PROG PORT", 0u, 0u, false), 1);
     CHECK_EQ(ports_view_entry(NULL, r, NULL, 0u, 0u, false), 1);
 }
 

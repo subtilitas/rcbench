@@ -1,0 +1,283 @@
+/**
+ * @file
+ * @brief A port of the bench by its connector and position; see
+ *        port_name.h.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+#include "port_name.h"
+
+#include <stdio.h>
+#include <string.h>
+
+#include "link_pages.h"
+#include "out_bind.h"
+#include "port_view.h"
+#include "prog_choice.h"
+#include "ui_board.h"
+#include "ui_pinlist.h"
+#include "ui_text.h"
+
+/** @brief The bytes of a place: `J1-1`, `GPIO 63`. */
+#define PLACE_SIZE 12u
+
+/** @brief The rbmod carrier's port n by its GPIO on an IOmcu older than
+ *         protocol 4.48. */
+static const uint8_t k_old_gpio[OUTBIND_FIXED_PROGS] = { 13u, 14u, 15u, 0u };
+
+/**
+ * @brief The connector and position of a pin.
+ * @param r    the board's roles, or NULL
+ * @param gpio the pin
+ * @param pos  receives the position, 0 for the first
+ * @return the connector; NULL for a pin on none
+ */
+static const outbind_conn_t *conn_of(const outbind_roles_t *r, unsigned gpio,
+                                     unsigned *pos)
+{
+    for (unsigned k = 0u; r != NULL && k < r->conn_count; ++k) {
+        for (unsigned p = 0u; p < r->conns[k].count; ++p) {
+            if (r->conns[k].gpio[p] == gpio) {
+                *pos = p;
+                return &r->conns[k];
+            }
+        }
+    }
+    return NULL;
+}
+
+bool port_name_place(uint16_t board, uint8_t gpio, char *buf, size_t cap)
+{
+    if (buf == NULL || cap == 0u) {
+        return false;
+    }
+    buf[0] = '\0';
+    unsigned pos = 0u;
+    const outbind_conn_t *c = conn_of(outbind_roles(board), gpio, &pos);
+    if (c == NULL) {
+        return false;
+    }
+    if (c->count == 1u) {
+        (void)snprintf(buf, cap, "%s", c->name);
+    } else {
+        (void)snprintf(buf, cap, "%s-%u", c->name, pos + 1u);
+    }
+    return true;
+}
+
+size_t port_name_pin(uint8_t gpio, char *buf, size_t cap)
+{
+    if (port_name_place(ui_board(), gpio, buf, cap)) {
+        return strlen(buf);
+    }
+    return ui_pin_name(buf, cap, gpio);
+}
+
+/**
+ * @brief The place of programming port @p port on a board that solders it.
+ * @param port 1 to 4
+ * @param buf  takes it, "" for none
+ * @param cap  its size
+ * @return true on such a board
+ */
+static bool prog_place(unsigned port, char *buf, size_t cap)
+{
+    const outbind_roles_t *r = ui_board_roles();
+    if (r == NULL) {
+        return false;
+    }
+    const uint8_t gpio = prog_choice_old_order() ? k_old_gpio[port - 1u]
+                                                 : r->prog[port - 1u];
+    return port_name_place(ui_board(), gpio, buf, cap);
+}
+
+void port_name_prog(unsigned port, uint8_t gpio, port_name_form_t form,
+                    char *buf, size_t cap)
+{
+    char at[PLACE_SIZE];
+    if (buf == NULL || cap == 0u) {
+        return;
+    }
+    buf[0] = '\0';
+    if (port < 1u || port > OUTBIND_FIXED_PROGS) {
+        return;
+    }
+    if (prog_place(port, at, sizeof(at))) {
+        switch (form) {
+        case PORT_NAME_SHORT:
+            (void)snprintf(buf, cap, "%s", at);
+            break;
+        case PORT_NAME_OFF:
+            (void)snprintf(buf, cap, TR(PNM_PROG_OFF), at);
+            break;
+        case PORT_NAME_OFF_SHORT:
+            (void)snprintf(buf, cap, TR(PNM_OFF), at);
+            break;
+        case PORT_NAME_PORT:
+        case PORT_NAME_LONG:
+        default:
+            (void)snprintf(buf, cap, TR(PNM_PROG), at);
+            break;
+        }
+        return;
+    }
+    const bool pin = gpio < UI_PINLIST_PINS;
+    if (form == PORT_NAME_SHORT) {
+        (void)snprintf(buf, cap, TR(OUT_TESTER_PORT), port);
+    } else if (form == PORT_NAME_LONG && pin) {
+        (void)snprintf(buf, cap, TR(SV_TARGET_PN_PIN), (unsigned)gpio, port);
+    } else if (form == PORT_NAME_OFF && pin) {
+        (void)snprintf(buf, cap, TR(SV_TARGET_PN_PIN_OFF), (unsigned)gpio,
+                       port);
+    } else if (form == PORT_NAME_OFF || form == PORT_NAME_OFF_SHORT) {
+        (void)snprintf(buf, cap, TR(SV_TARGET_PN_OFF), port);
+    } else {
+        (void)snprintf(buf, cap, TR(SV_TARGET_PN), port);
+    }
+}
+
+void port_name_listed(unsigned port, char *buf, size_t cap)
+{
+    const port_view_t *v = port_view_get();
+    const bool read = v->count != PORT_VIEW_UNKNOWN && port >= 1u
+                      && port <= v->count && port <= LINK_PG_PORTS_MAX;
+    port_name_prog(port, read ? v->pin[port - 1u] : PORT_NAME_NO_PIN,
+                   PORT_NAME_LONG, buf, cap);
+}
+
+/**
+ * @brief The connector all servo outputs of the bench's board are on.
+ * @return its name, `J2`; NULL on a module, and on a board with a connector
+ *         for each output
+ */
+static const char *out_conn(void)
+{
+    const outbind_roles_t *r = ui_board_roles();
+    const char *name = NULL;
+    for (unsigned k = 0u; r != NULL && k < r->conn_count; ++k) {
+        if (r->conns[k].kind != (uint8_t)OUTBIND_CONN_OUT) {
+            continue;
+        }
+        if (name != NULL) {
+            return NULL;
+        }
+        name = r->conns[k].name;
+    }
+    return name;
+}
+
+void port_name_outputs(char *buf, size_t cap)
+{
+    const char *name = out_conn();
+    if (buf == NULL || cap == 0u) {
+        return;
+    }
+    if (name != NULL) {
+        (void)snprintf(buf, cap, "%s %s", name, TR(LAYOUT_OUT));
+    } else {
+        (void)snprintf(buf, cap, "%s", TR(OUT_TESTER_OUTPUTS));
+    }
+}
+
+void port_name_outputs_short(char *buf, size_t cap)
+{
+    const char *name = out_conn();
+    if (buf != NULL && cap > 0u) {
+        (void)snprintf(buf, cap, "%s",
+                       (name != NULL) ? name : TR(OUT_TESTER_OUTPUTS));
+    }
+}
+
+/**
+ * @brief The next place of a list of pins on a board with connectors, in the
+ *        connectors' order; a pin on none after them.
+ * @param r    the board's roles
+ * @param left the pins still to name; the one named is taken off
+ * @param last the connector named last, NULL for none; follows
+ * @param buf  takes it: ` J2-1`, or `,2` for one more position of @p last
+ * @param cap  its size
+ */
+static void next_place(const outbind_roles_t *r, uint64_t *left,
+                       const outbind_conn_t **last, char *buf, size_t cap)
+{
+    for (unsigned k = 0u; k < r->conn_count; ++k) {
+        const outbind_conn_t *c = &r->conns[k];
+        for (unsigned p = 0u; p < c->count; ++p) {
+            const uint64_t bit = (uint64_t)1u << (c->gpio[p] & 63u);
+            if ((*left & bit) == 0u) {
+                continue;
+            }
+            *left &= ~bit;
+            if (c->count == 1u) {
+                (void)snprintf(buf, cap, " %s", c->name);
+            } else if (c == *last) {
+                (void)snprintf(buf, cap, ",%u", p + 1u);
+            } else {
+                (void)snprintf(buf, cap, " %s-%u", c->name, p + 1u);
+            }
+            *last = c;
+            return;
+        }
+    }
+    unsigned g = 0u;
+    while (((*left >> g) & 1u) == 0u) {
+        ++g;
+    }
+    *left &= *left - 1u;
+    *last = NULL;
+    (void)snprintf(buf, cap, " %s %u", UI_PIN_WORD, g);
+}
+
+/**
+ * @brief The characters of all places of @p pins on a board with connectors.
+ * @param r    the board's roles
+ * @param pins the pins
+ * @return the length of the whole list
+ */
+static size_t places_width(const outbind_roles_t *r, uint64_t pins)
+{
+    const outbind_conn_t *last = NULL;
+    size_t len = 0u;
+    while (pins != 0u) {
+        char item[PLACE_SIZE];
+        next_place(r, &pins, &last, item, sizeof(item));
+        len += strlen(item);
+    }
+    return (len > 0u) ? len - 1u : 0u;      /* no space before the first */
+}
+
+size_t port_name_pins(char *out, size_t size, uint64_t pins, unsigned cells)
+{
+    const outbind_roles_t *r = ui_board_roles();
+    if (r == NULL || r->conn_count == 0u) {
+        return ui_pinlist(out, size, pins, cells);
+    }
+    if (out == NULL || size == 0u) {
+        return 0u;
+    }
+    out[0] = '\0';
+    const size_t limit = (cells < size - 1u) ? cells : size - 1u;
+    const bool whole = places_width(r, pins) <= limit;
+    const outbind_conn_t *last = NULL;
+    size_t len = 0u;
+    while (pins != 0u) {
+        uint64_t rest = pins;
+        char item[PLACE_SIZE];
+        char more[PLACE_SIZE];
+        next_place(r, &rest, &last, item, sizeof(item));
+        const char *add = item + ((len == 0u) ? 1u : 0u);
+        (void)snprintf(more, sizeof(more), " +%u", ui_pinlist_count(rest));
+        if (!whole && len + strlen(add) + strlen(more) > limit) {
+            /* The room for "+N" was kept free by the places before. */
+            (void)snprintf(more, sizeof(more), " +%u", ui_pinlist_count(pins));
+            const char *tail = more + ((len == 0u) ? 1u : 0u);
+            if (len + strlen(tail) <= limit) {
+                len += (size_t)snprintf(out + len, size - len, "%s", tail);
+            }
+            return len;
+        }
+        len += (size_t)snprintf(out + len, size - len, "%s", add);
+        pins = rest;
+    }
+    return len;
+}

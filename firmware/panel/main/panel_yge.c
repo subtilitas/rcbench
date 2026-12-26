@@ -26,6 +26,7 @@
 #include "link_pages.h"
 #include "panel.h"
 #include "panel_rio_prog.h"
+#include "port_name.h"
 #include "ui_text.h"
 #include "yge_link.h"
 #include "yge_prog.h"
@@ -203,8 +204,11 @@ static void yge_not_back_alert(void)
 
     if (yge_link_not_back(&s_yge_link, &port)) {
         char line[UI_ALERT_MAX];
+        char name[16];
 
-        snprintf(line, sizeof(line), TR(ALERT_YGE_NOT_BACK), (unsigned)port);
+        port_name_prog((unsigned)port + 1u, PORT_NAME_NO_PIN, PORT_NAME_SHORT,
+                       name, sizeof(name));
+        snprintf(line, sizeof(line), TR(ALERT_YGE_NOT_BACK), name);
         control_alert(line);
     }
 }

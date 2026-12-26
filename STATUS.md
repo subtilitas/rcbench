@@ -1173,7 +1173,7 @@ slave answers would read NO SIGNAL.
 
 Read on a beta bench on 2026-12-22 with images of main 0e3e9444b on the rbmod carrier. A
 Graupner GR-16 on PPM (SUMO on output 8): 8 channels, 50Hz, frame 20,002us, mark 500us,
-negative, FRAMES DROPPED 0 in 6,176 frames. RX>PWM drove an 1102HB servo on PWM02 from its
+negative, FRAMES DROPPED 0 in 6,176 frames. RX>PWM drove an 1102HB servo on J2-2 from its
 channel 3: quiet, the widths on RAW DATA agreeing with the stick, the direction right; with
 the transmitter off the receiver sends its failsafe values on and the state stays LIVE, as
 PPM has no failsafe flag. On S.BUS the GR-16 at 100Hz and a RadioLink R8XM at 124Hz read
