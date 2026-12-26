@@ -48,7 +48,7 @@ bool fm_ren_other(const char *name, const char *folder,
  *  @param io The card. @param name The folder. @param buf Receives them,
  *         FM_REN_MAX bytes. @param n Receives how many.
  *  @return FM_OK, FM_ERR_NOT_FOUND, or the card's failure */
-static fm_err_t read_note(const fm_io_t *io, const char *name, uint8_t *buf,
+static fm_err_t note_bytes(const fm_io_t *io, const char *name, uint8_t *buf,
                           size_t *n)
 {
     char path[FM_PATH_SIZE + sizeof(CARD_PLANE_REN)];
@@ -118,7 +118,7 @@ static fm_err_t twice(const fm_io_t *io, const char *folder,
         if (o.name[0] == '\0' || note.to[0] == '\0') {
             return FM_OK;
         }
-        err = read_note(io, o.name, twin, &len);
+        err = note_bytes(io, o.name, twin, &len);
         if (err != FM_OK && err != FM_ERR_NOT_FOUND) {
             return err;
         }
@@ -144,7 +144,7 @@ fm_err_t fm_ren_check(const fm_io_t *io, const char *path)
     }
     memcpy(folder, at, len);
     folder[len] = '\0';
-    fm_err_t err = read_note(io, folder, text, &n);
+    fm_err_t err = note_bytes(io, folder, text, &n);
     if (err != FM_OK) {
         return (err == FM_ERR_NOT_FOUND) ? FM_OK : err;
     }
