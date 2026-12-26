@@ -847,8 +847,8 @@ UI_TEXT(BF_DROPPED_MEANS, 0,
     "Frames arrived intact, then were discarded unread. Not a wiring fault.",
     "Frames kamen korrekt an, wurden aber ungelesen verworfen. Kein Verkabelungsfehler.")
 UI_TEXT(BF_SILENT_1, 0,
-    "Check the IOmcu's power LED, not the panel's.",
-    "Prüfe die Versorgungs-LED am IOmcu, nicht die am Panel.")
+    "Read the IOmcu's USB console: it prints CAN up.",
+    "Lies die USB-Konsole des IOmcu: Sie meldet CAN up.")
 UI_TEXT(BF_SILENT_2, 0,
     "Connect CANH to CANH and CANL to CANL. Do not cross them.",
     "Verbinde CANH mit CANH und CANL mit CANL. Vertausche sie nicht.")

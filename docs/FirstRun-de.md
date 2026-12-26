@@ -1153,6 +1153,7 @@ gewählt, nicht gemessen.
 | Heartbeat fällt beim ersten Link-Aufbau aus | **Die Übertragung der Zeichnung oder der Flash-Keeper.** Siehe §4. |
 | Display friert kurz ein | Prüfe, ob gerade die Platinenzeichnung im Flash gespeichert wird: 4 Vorgänge für die Zeichnung des RP2350-CAN. Das Verhalten der Anzeige dabei ist nicht gemessen. |
 | IOmcu bootet nach dem Flashen nicht | Ursache nicht bestimmt. Lade `rcbench-iomcu-install.uf2` erneut ([Schritt 2](#aus-den-release-assets)) und lies die Größenzeile des Builds in §1: ein Image über einem Slot, 2.084.864 Bytes, baut nicht. |
+| Die Busfehler-Seite oder `KEIN IOMCU` nennt einen stummen Bus | Öffne den USB-Port des IOmcu in einem seriellen Terminal. Er gibt alle 3s einen Bericht aus. `rcbench-iomcu: CAN up` heißt: Ein Image läuft; keine Zeilen oder kein serieller Port heißt: Keines läuft, lade also die Install-Datei erneut ([Schritt 2](#aus-den-release-assets)). [`KEIN IOMCU` vor dem Menü](Problems-de.md#kein-iomcu-vor-dem-menü) liest die übrigen Zeilen |
 | Panel bootet, aber keine `boardart`-Partition | Nur die App über eine alte Tabelle geflasht. Merge-bin bei Offset 0. |
 | Output geht nach 500ms in die Mitte | Kein Fehler: in diesen Kanal hat nichts geschrieben, also ist er in seine Ruhelage gegangen: Mitte beim Servo, null beim Motor. Die Impulse laufen weiter, solange der Prüfstand ARMED ist |
 | Impulse hören ganz auf | Nicht der Timeout. Etwas hat den Pin freigegeben, auf SAFE geschaltet oder den Prüfstand gestoppt |
