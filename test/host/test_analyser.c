@@ -766,6 +766,38 @@ TEST_CASE(a_line_that_does_not_listen_shows_no_counts)
     free(zero);
 }
 
+/* UNSAFE has two causes and two ways out: no heartbeat, in the band's
+ * faults, and a failsafe latched before. */
+TEST_CASE(an_unsafe_refusal_says_which_of_its_two_causes_it_is)
+{
+    gfx_color_t *latched = malloc((size_t)W * H * sizeof(gfx_color_t));
+    rx_link_feed_t f = line_feed(0u, 0u, 0u, 0u, 0u, 0u);
+
+    REQUIRE_ALLOC(latched);
+    fresh();
+    push(false, false);
+    f.status = (uint8_t)RX_LINK_S_REFUSED;
+    f.refusal = (uint8_t)LINK_RX_REF_UNSAFE;
+    analyser_screen_feed(&f);
+    scr->render(&cv, 0);
+    memcpy(latched, fb, (size_t)W * H * sizeof(gfx_color_t));
+    scr->render(&cv, 0);
+    CHECK(memcmp(latched, fb, (size_t)W * H * sizeof(gfx_color_t)) == 0);
+    ui_bench_status_t b = *ui_router_status();
+    const uint16_t was = b.faults;
+    b.faults = (uint16_t)(LINK_FAULT_HEARTBEAT | LINK_FAULT_LINK_SILENT);
+    ui_router_set_status(&b);
+    analyser_screen_feed(&f);
+    scr->render(&cv, 0);
+    CHECK(memcmp(latched, fb, (size_t)W * H * sizeof(gfx_color_t)) != 0);
+    b.faults = was;
+    ui_router_set_status(&b);
+    analyser_screen_feed(&f);
+    scr->render(&cv, 0);
+    CHECK(memcmp(latched, fb, (size_t)W * H * sizeof(gfx_color_t)) == 0);
+    free(latched);
+}
+
 /** @brief A tap at a point of the body: down and up. */
 static void tap_body(int x, int y)
 {
@@ -968,6 +1000,7 @@ int main(void)
     RUN(counters_and_the_output_list_both_show_with_no_frame);
     RUN(a_72_byte_frame_leaves_the_counters_visible_over_the_box);
     RUN(a_line_that_does_not_listen_shows_no_counts);
+    RUN(an_unsafe_refusal_says_which_of_its_two_causes_it_is);
     RUN(the_sbus_bus_list_ends_with_the_scale_rows_and_a_tap_sets_one);
     RUN(every_pick_on_receiver_asks_for_a_save);
     RUN(a_bus_with_no_scale_has_a_shorter_list);

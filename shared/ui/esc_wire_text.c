@@ -9,10 +9,12 @@
 #include <string.h>
 
 #include "esc_wire_int.h"
+#include "esc_wire_node.h"
 #include "ew_file.h"
 #include "ew_id.h"
 #include "ew_session.h"
 #include "link_pages.h"
+#include "supply_refusal.h"
 
 /** @brief A message with a number in it, formatted. */
 static char s_msg[EWP_LINE];
@@ -34,7 +36,10 @@ static ui_text_id_t refusal(uint16_t ref)
     case LINK_ESC_REF_ARMED:
         return TX_EW_MSG_ARMED;
     case LINK_ESC_REF_UNSAFE:
-        return TX_EW_REF_UNSAFE;
+        /* A node port's IOmcu is the node's: the band's faults are not its
+         * own, and ARM's CLEAR reaches it, STOP's reset does not. */
+        return esc_wire_node_k(false) != 0u ? TX_KP_R_UNSAFE_NODE
+               : supply_refusal_no_beat() ? TX_EW_REF_UNSAFE : TX_KP_R_UNSAFE;
     case LINK_ESC_REF_NOT_OPEN:
         return TX_EW_REF_NOT_OPEN;
     case LINK_ESC_REF_STOPPED:

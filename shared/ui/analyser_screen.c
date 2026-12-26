@@ -26,6 +26,7 @@
 #include "rx_pick.h"
 #include "rxbus_auto.h"
 #include "settings.h"
+#include "supply_refusal.h"
 #include "ui_footer.h"
 #include "ui_tabs.h"
 #include "ui_text.h"
@@ -157,6 +158,7 @@ static struct {
 
     uint8_t  status;  /**< the link's rx_link_status_t */
     uint8_t  refusal;  /**< the last OPEN's link_rx_ref_t */
+    bool     no_beat;  /**< supply_refusal_no_beat() as drawn */
     uint8_t  bus;  /**< the bus the feed names, an rxbus_id_t */
     uint8_t       auto_state;  /**< the bus search, an rxbus_auto_state_t */
     bool          ppm;  /**< the IOmcu takes PPM (link 4.57 or later) */
@@ -700,9 +702,11 @@ void analyser_screen_feed(const rx_link_feed_t *feed)
     }
     if (s.status != feed->status || s.refusal != feed->refusal
         || memcmp(&s.line, &line, sizeof(line)) != 0
-        || s.bus != feed->bus || !s.fed) {
+        || s.bus != feed->bus || !s.fed
+        || s.no_beat != supply_refusal_no_beat()) {
         s.status = feed->status;
         s.refusal = feed->refusal;
+        s.no_beat = supply_refusal_no_beat();
         s.line = line;
         s.bus = feed->bus;
         s.fed = true;
@@ -1098,7 +1102,9 @@ static const char *why_text(void)
         switch ((link_rx_ref_t)s.refusal) {
         case LINK_RX_REF_BUSY:
         case LINK_RX_REF_HELD:   return TR(AN_WHY_HELD);
-        case LINK_RX_REF_UNSAFE: return TR(AN_WHY_UNSAFE);
+        case LINK_RX_REF_UNSAFE:
+            /* The heartbeat or the latched failsafe: the way out differs. */
+            return s.no_beat ? TR(AN_WHY_UNSAFE) : TR(AN_WHY_STILL_STOPPED);
         case LINK_RX_REF_NO_PIN: return TR(AN_WHY_NO_PIN);
         case LINK_RX_REF_BUS:    return TR(AN_WHY_NO_PPM);
         default:                 return TR(AN_WHY_REFUSED);

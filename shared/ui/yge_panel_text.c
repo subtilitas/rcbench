@@ -9,9 +9,11 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "esc_wire_node.h"
 #include "link_pages.h"
 #include "openyge_guard.h"
 #include "openyge_session.h"
+#include "supply_refusal.h"
 #include "yge_panel_int.h"
 
 /** @brief A message with a number or a reason in it, formatted. */
@@ -34,7 +36,10 @@ static ui_text_id_t refusal(uint16_t ref)
     case LINK_YGE_REF_ARMED:
         return TX_EW_MSG_ARMED;
     case LINK_YGE_REF_UNSAFE:
-        return TX_EW_REF_UNSAFE;
+        /* A node port's IOmcu is the node's: the band's faults are not its
+         * own, and ARM's CLEAR reaches it, STOP's reset does not. */
+        return esc_wire_node_k(true) != 0u ? TX_KP_R_UNSAFE_NODE
+               : supply_refusal_no_beat() ? TX_EW_REF_UNSAFE : TX_KP_R_UNSAFE;
     case LINK_YGE_REF_NOT_OPEN:
         return TX_EW_REF_NOT_OPEN;
     case LINK_YGE_REF_STOPPED:

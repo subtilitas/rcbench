@@ -346,6 +346,38 @@ TEST_CASE(every_message_refusal_and_result_has_its_words_in_both_languages)
     ui_text_set_language(UI_LANG_EN);
 }
 
+/* The page refuses with UNSAFE for two causes: no heartbeat (FAULT 10 in the
+ * band) wants the button and the wire, a latched failsafe STOP's reset; on a
+ * node port the faults of the band are not the node's. */
+TEST_CASE(unsafe_names_the_way_out_of_its_cause)
+{
+    session_up(up_am_rig);
+    esc_wire_panel_model()->msg = ESC_PROG_MSG_REFUSED;
+    esc_wire_panel_model()->detail = LINK_ESC_REF_UNSAFE;
+    ui_bench_status_t b = *ui_router_status();
+    b.faults = (uint16_t)(LINK_FAULT_HEARTBEAT | LINK_FAULT_LINK_SILENT);
+    ui_router_set_status(&b);
+    CHECK_STR_EQ(ewp_message_text(), TR(EW_REF_UNSAFE));
+    b.faults = (uint16_t)LINK_FAULT_LINK_SILENT;
+    ui_router_set_status(&b);
+    CHECK_STR_EQ(ewp_message_text(), TR(KP_R_UNSAFE));
+    b.faults = 0u;
+    ui_router_set_status(&b);
+    CHECK_STR_EQ(ewp_message_text(), TR(KP_R_UNSAFE));
+    /* The page draws again when the fault comes or goes, and only then. */
+    esc_wire_panel_feed(&g_f);
+    esc_wire_panel_feed(&g_f);
+    const uint32_t rev = ewp_s.rev;
+    esc_wire_panel_feed(&g_f);
+    CHECK_EQ(ewp_s.rev, rev);
+    b.faults = (uint16_t)LINK_FAULT_HEARTBEAT;
+    ui_router_set_status(&b);
+    esc_wire_panel_feed(&g_f);
+    CHECK(ewp_s.rev != rev);
+    b.faults = 0u;
+    ui_router_set_status(&b);
+}
+
 TEST_CASE(the_connect_rows_open_their_editors_and_take_their_values)
 {
     session_up(up_am_rig);
@@ -646,6 +678,7 @@ int main(void)
     RUN(the_choice_list_and_the_keypad_draw_a_rows_help_line);
     RUN(the_pages_of_a_held_pin_draw_their_ways_out);
     RUN(every_message_refusal_and_result_has_its_words_in_both_languages);
+    RUN(unsafe_names_the_way_out_of_its_cause);
     RUN(the_connect_rows_open_their_editors_and_take_their_values);
     RUN(escape32s_rows_edit_by_list_by_off_and_by_a_signed_number);
     RUN(a_byte_field_refuses_a_value_outside_it);
