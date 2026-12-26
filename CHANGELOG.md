@@ -318,6 +318,8 @@ history is in git.
   stays in sight. They covered the middle of the drawing, or all of it. SELECT turns pages of 6 rows.
 - LOGS: the chips of a comparison and the heads of TABLE show what tells the files apart: DUT NAME with RUN NOTE, the
   note, the servo's id, or the file's name. Runs of one servo all read `SERVO`.
+- SERVO NODE: PORT OFF of a channel's view acts on its press with the source list open too. The press closed the list.
+- PLANE: BATCH waits for the answer to NEW ID, which changes a servo of the plane.
 
 ## 0.24.1-rc7 - 2026-12-25
 

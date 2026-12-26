@@ -389,6 +389,42 @@ TEST_CASE(no_row_opens_a_port_off_under_the_finger)
     }
 }
 
+/* Every OFF on the glass beside an open source list acts on its press, the
+ * port's of a channel's view among them; a hold ON under it waits. */
+TEST_CASE(an_off_acts_with_the_source_list_open)
+{
+    static const srvn_part_t k_off[] = { SRVN_P_CH_PORT, SRVN_P_RAIL };
+    for (int on = 0; on < 2; ++on) {
+        for (size_t i = 0u; i < 2u; ++i) {
+            pose("snode");
+            srv_view_t v = posed();
+            v.f.arm = RCNODE_SRV_SAFE;
+            v.w.win.state = RCNODE_SRV_SAFE;
+            v.f.port_on = (uint16_t)(on != 0 ? 0x0002u : 0u);
+            srvn_screen_set_view(&v, NOW);
+            tap_part(SRVN_P_TAB, SRVN_TAB_CHANNELS);
+            tap_part(SRVN_P_ROW, 1);
+            tap_part(SRVN_P_CH_SRC, 0);
+            CHECK_EQ(srvn_screen_list(), 1);
+            srvn_req_t r;
+            while (srvn_screen_take(&r)) {
+            }
+            const gfx_rect_t off = srvn_part_rect(k_off[i], 0);
+            touch(off.x + 20, UI_BAND_H + off.y + 20, TOUCH_EVENT_DOWN, 3);
+            memset(&r, 0, sizeof(r));
+            const bool sent = srvn_screen_take(&r);
+            if (k_off[i] == SRVN_P_RAIL) {
+                CHECK(sent && r.kind == SRVN_REQ_RAIL && r.on == 0u);
+            } else {
+                CHECK_EQ(sent, on != 0);
+                CHECK(!sent || (r.kind == SRVN_REQ_PORT && r.on == 0u
+                                && r.a == 0x0002u));
+            }
+            touch(off.x + 20, UI_BAND_H + off.y + 20, TOUCH_EVENT_UP, 3);
+        }
+    }
+}
+
 int main(void)
 {
     RUN(every_screenshot_view_draws_and_paints_the_panel);
@@ -402,5 +438,6 @@ int main(void)
     RUN(the_light_theme_draws_every_tab);
     RUN(test_draws_its_states_its_lists_and_its_refusals);
     RUN(no_row_opens_a_port_off_under_the_finger);
+    RUN(an_off_acts_with_the_source_list_open);
     return test_summary("srvn_draw");
 }
