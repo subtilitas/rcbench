@@ -244,7 +244,9 @@ carry the count from the hold that started the run (`run_span_on()`). The
 control task refuses a command whose count has moved (`cmd_on_judge()`,
 `cmd_judge()` in `shared/safety/cmd_judge.c`, under `test_cmd_judge`) and
 compares an ARM's counts again after the last drain of the touch queue. The
-error's own alert stands, and the screen reads SAFE.
+error's own alert stands, and the screen reads SAFE. An ARM or an ON
+refused because a STOP, a reset, a DISARM, an OFF or a lost touch came after
+it names that in the band (`cmd_say_arm()`, `cmd_say_on()`).
 
 The IOmcu switches a programming port's supply on by itself once a session
 starts there, so a start carries the count too: CONNECT of KST, Hitec, ESC

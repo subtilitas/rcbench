@@ -292,6 +292,10 @@ history is in git.
   POWER role. An opening of 7.0 x 3.8mm at J7 lets the 4 leads to the INA228 board out, a cable tie
   through the bracket under it takes the pull. `lcd185_case` is unchanged. Not printed yet; the size
   of J7's plug is estimated from the socket ([Wiring](docs/Nodes-round.md#wiring-in-the-power-role)).
+- An ARM that a STOP, its reset, a DISARM, a change of screen or a lost touch overtook, or that RECEIVER ended, names
+  the reason in the band and what to do. So does an ON of the PD mini or of PROG 5V that a STOP, an OFF, a change of
+  the wiring or a lost touch overtook, or that a programmer's port refuses. The screen went back to SAFE or off
+  without a word. What an error overtakes says nothing of its own: the error's alert stands.
 
 ## 0.24.1-rc7 - 2026-12-25
 

@@ -17,6 +17,7 @@
 #include "arming.h"
 #include "band_supply_src.h"
 #include "cmd_judge.h"
+#include "cmd_say.h"
 #include "error_sites.h"
 #include "esc_profile.h"
 #include "esc_sim.h"
@@ -656,10 +657,18 @@ static __attribute__((noinline)) bool on_counts(const panel_cmd_t *pc)
                  (unsigned)((c.low_mv % 1000u) / 100u));
         control_alert(line);
         break;
-    case CMD_ON_GO:
     case CMD_ON_PORT:
     case CMD_ON_STALE:
-    case CMD_ON_TOUCH:
+    case CMD_ON_TOUCH: {
+        /* None where an error overtook the ON: its own alert stands. */
+        const ui_text_id_t say = cmd_say_on(
+            v, &c, pc->kind == PANEL_CMD_PROG5V, panel_esc_taken());
+        if (say != TX_COUNT) {
+            control_alert(ui_tr(say));
+        }
+        break;
+    }
+    case CMD_ON_GO:
     default:
         break;
     }

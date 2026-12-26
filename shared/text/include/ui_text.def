@@ -10181,6 +10181,29 @@ UI_TEXT(ALERT_TOUCH_STOPPED, 94,
 UI_TEXT(ALERT_STOP_HELD, 94,
     "STOP is latched: hold STOP 2s to reset it.",
     "STOP ist gesetzt: Halte STOP 2s, um ihn zu lösen.")
+/* An ARM or an ON that something overtook between its hold and the control
+ * task (cmd_say.c).  An error has an alert of its own and none here. */
+UI_TEXT(ALERT_ARM_AFTER_STOP, 94,
+    "No ARM: a STOP or its reset came after the hold. Hold ARM again.",
+    "Kein ARM: Nach dem Halten kam ein STOP oder sein Lösen. Halte ARM noch einmal.")
+UI_TEXT(ALERT_ARM_AFTER_DISARM, 94,
+    "No ARM: a DISARM or a change of screen came after the hold. Hold ARM again.",
+    "Kein ARM: Nach dem Halten kam ein DISARM oder Seitenwechsel. Halte ARM noch einmal.")
+UI_TEXT(ALERT_ARM_CANCELLED, 94,
+    "No ARM: RECEIVER ended it before the bench took it. Hold ARM on RECEIVER again.",
+    "Kein ARM: RECEIVER beendete es, bevor es ankam. Halte ARM auf RECEIVER noch einmal.")
+UI_TEXT(ALERT_ON_AFTER_STOP, 94,
+    "The output stays off: a STOP or its reset came after the hold. Hold the button again.",
+    "Der Ausgang bleibt aus: Nach dem Halten kam ein STOP oder sein Lösen. Halte die Taste neu.")
+UI_TEXT(ALERT_ON_AFTER_OFF, 94,
+    "The output stays off: an OFF came after the hold. Hold the button again.",
+    "Der Ausgang bleibt aus: Nach dem Halten kam ein AUS. Halte die Taste noch einmal.")
+UI_TEXT(ALERT_P5_AFTER_OFF, 94,
+    "PROG 5V stays off: an OFF came after the hold. Hold the button again.",
+    "PROG 5V bleibt aus: Nach dem Halten kam ein AUS. Halte die Taste noch einmal.")
+UI_TEXT(ALERT_ON_AFTER_EDIT, 94,
+    "The output stays off: the PD mini's wiring changed after the hold. Hold the button again.",
+    "Der Ausgang bleibt aus: Die PD-mini-Anschlüsse änderten sich. Halte die Taste noch einmal.")
 /* The reset's hold completed and the IOmcu did not confirm within
  * STOP_LATCH_CONFIRM_MS (stop_latch.h): the latch stands. */
 UI_TEXT(ALERT_STOP_NO_CONFIRM, 94,

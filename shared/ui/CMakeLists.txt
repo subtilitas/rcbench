@@ -9,6 +9,7 @@ set(SRCS
     ui_band.c
     band_supply.c
     band_supply_src.c
+    cmd_say.c
     ui_wrap.c
     scan_flow.c
     scanner_pane.c

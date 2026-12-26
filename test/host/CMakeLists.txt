@@ -331,6 +331,7 @@ foreach(suite
     chip_gate
     cmd_judge
     cmd_queue
+    cmd_say
     console_tunnel
     coproc_update_screen
     copy_pick
