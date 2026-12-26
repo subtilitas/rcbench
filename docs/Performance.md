@@ -410,7 +410,7 @@ its stack less 1024 bytes.
 | Task | Entry | Stack (bytes) | Deepest chain (bytes) | Spare below the margin (bytes) |
 | --- | --- | ---: | ---: | ---: |
 | `main` | `main_task`, which calls `app_main` and runs the UI | 8,192 | 6,592 | 560 |
-| `control` | `control_task` | 6,144 | 4,240 | 864 |
+| `control` | `control_task` | 6,144 | 4,256 | 848 |
 | `runlog` | `log_task` | 6,656 | 4,336 | 1,280 |
 | `knob` | `knob_task`, the rotary knob's reader | 3,072 | 1,168 | 864 |
 | `scan` | `scan_task`, the QR scanner's UART1 and its GM861 sequence (`panel_scan.c`) | 3,072 | 1,296 | 736 |
