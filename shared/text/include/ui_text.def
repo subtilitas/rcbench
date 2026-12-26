@@ -5541,6 +5541,11 @@ UI_TEXT(PB_CLIP, 0,
 UI_TEXT(PB_T_STEEP, 0,
     "TOO STEEP",
     "ZU STEIL")
+/* READY's ANGLE: from where the node stood as the page opened, not from
+ * level.  16 cells keep the card's face; from 10 degrees on without a decimal. */
+UI_TEXT(PB_T_ANGLE, 0,
+    "%.*f° FROM START",
+    "%.*f° AB START")
 UI_TEXT(PB_LAY_LEVEL, 0,
     "LAY THE PLANE SO THIS SURFACE IS LEVEL",
     "LEGE DAS MODELL MIT DIESEM RUDER WAAGERECHT")

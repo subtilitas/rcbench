@@ -462,6 +462,8 @@ the simulation its last check fails with reason 316 from about 16us on, at goals
   NODE SIGN of SETUP > WIRELESS > ANGLE NODE stay as they are.
 - A run whose first move shows no usable line ends before anything is written and says why:
   [where the node sits](#where-the-node-sits).
+- READY's ANGLE counts from where the node stood as the page opened, not from level:
+  `-1.0° FROM START`, from 10° on without a decimal. The run takes its own zero at PULSE CENTER.
 - When the servo read is not the one of the last batch, or not of the maker its
   label names, the run asks before the first write, with every output off.
 - When the label names no maker, a run that writes asks for it once: KST /

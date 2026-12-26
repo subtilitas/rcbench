@@ -6,6 +6,8 @@ history is in git.
 
 ## Unreleased
 
+- READY of RUDDER AUTO in a PLANE batch says what ANGLE counts from: `-1.0° FROM START`, from where the node
+  stood as the page opened ([Servo by servo](docs/Planes.md#servo-by-servo)).
 - PLANE: after CENTER, LIMIT RUN, RUDDER AUTO and AUTOMATIC TEST the card reads SWITCHING OFF, then
   EVERYTHING IS OFF, until the port is back, as in FINE CENTER. It read IT RUNS: HANDS OFF. STOP RUN is there
   while another servo of CENTER's row follows by itself.

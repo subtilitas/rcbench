@@ -486,6 +486,9 @@ und 18° und einer Toleranz von 0.5°; an einem Servo ist das nicht gemessen. WI
   AXIS und NODE SIGN in SETUP bleiben, wie sie sind.
 - Zeigt die erste Bewegung keine brauchbare Linie, endet der Lauf, bevor etwas
   geschrieben ist, und sagt warum: [wie das Modul sitzt](#wie-das-modul-sitzt).
+- WINKEL auf der Karte vor dem Lauf zählt ab der Stellung, die das Modul beim Öffnen der Seite
+  hatte, nicht ab der Waagerechten: `-1.0° AB START`, ab 10° ohne Nachkommastelle. Der Lauf nimmt bei
+  PULS MITTE seinen eigenen Nullpunkt.
 - Ist das gelesene Servo nicht das der letzten Serie oder nicht vom Hersteller,
   den sein Etikett nennt, fragt der Lauf vor dem ersten Schreiben; dabei ist
   jeder Ausgang aus.
