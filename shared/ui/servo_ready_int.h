@@ -528,6 +528,12 @@ void lim_ready_tap(int i);
 /** @brief lim_write_why() less the PROG 5V the hold switches on: why a run
  *         started by the hold writes nothing.  @return the line, or NULL */
 const char *lim_write_why_held(void);
+/** @brief lim_write_why_held() as LIMIT RUN's card says it: without a PD mini
+ *         the screen's own hold runs the search, so its line says that only
+ *         the programming is left out.  A run another screen configured is
+ *         refused there and keeps the reason.
+ *  @return the line, NULL while the run can write */
+const char *lim_write_note(void);
 /** @brief Whether @p why is the gate's Hitec range text, PULSE MIN and MAX
  *         short of the model's travel, and the two pulses it names.
  *  @param why a gate text  @param v receives the pulses, us

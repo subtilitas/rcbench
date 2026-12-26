@@ -585,6 +585,7 @@ TEST_CASE(a_limit_run_that_cannot_program_is_refused)
     ra_ms(200u);
     CHECK_EQ(hl_refusals(false), 1);
     CHECK(hl_lists(TR(SV_LIM_PROG_NO_PD)));
+    CHECK(!hl_lists(TR(SV_LIM_SEARCH_RUNS)));
     hl_press(false);
     ra_ms(2100u);
     hl_lift();

@@ -459,7 +459,7 @@ static void lines_now(lc_lines_t *L)
     /* SEARCH+PROG or SERVO PULSES chosen and not offered: why, in the
      * warning colour. */
     if ((s.lim_prog || (s.lim_pulses && !lim_hitec_now())) && lim_reads()) {
-        add(L, UI_C_WARN, lim_write_why_held());
+        add(L, UI_C_WARN, lim_write_note());
     }
     if (done) {
         result_lines(L, chosen);

@@ -797,7 +797,7 @@ uint32_t lim_signature(void)
         (uint32_t)(uintptr_t)lim_blocked(),
         (uint32_t)(uintptr_t)lim_hold_blocked(NULL),
         (uint32_t)(uintptr_t)lim_prog_why(),
-        (uint32_t)(uintptr_t)lim_write_why_held(),
+        (uint32_t)(uintptr_t)lim_write_note(),
         (uint32_t)(uintptr_t)s.lim_note,
         (uint32_t)(uintptr_t)svs_seq_failure(),
         (uint32_t)servo_seq_step_now(&s.rdy.seq),

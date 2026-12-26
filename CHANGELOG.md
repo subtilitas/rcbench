@@ -6,6 +6,8 @@ history is in git.
 
 ## Unreleased
 
+- LIMIT RUN without a PD mini says on its card `ONLY THE SEARCH RUNS: PROGRAMMING NEEDS A PD MINI`. It read
+  `NO PD MINI TO SWITCH THE SERVO: SET ONE UP ON SUPPLY` beside a START that was enabled.
 - KST and HITEC: the reason an UNSAFE refusal gives on the page follows the heartbeat fault at once. It stayed as
   drawn until something else on the page changed.
 - KST and HITEC on a module name the port in the state line as in the line above it, `GPIO 13 PROG PORT 1`. They

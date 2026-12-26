@@ -356,6 +356,13 @@ const char *lim_write_why_held(void)
     return w;
 }
 
+const char *lim_write_note(void)
+{
+    const char *w = lim_write_why_held();
+    return (w == TR(SV_LIM_PROG_NO_PD) && !servo_run_own())
+               ? TR(SV_LIM_SEARCH_RUNS) : w;
+}
+
 /** @brief Each row's label; the supply's and ARM's are set apart. */
 static const ui_text_id_t k_label[LRR_COUNT] = {
     TX_SVH_PORT,  TX_SVH_SERVO, TX_RDY_METER, TX_RDY_ANGLE, TX_RDY_RAIL,
