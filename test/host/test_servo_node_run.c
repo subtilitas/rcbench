@@ -24,7 +24,7 @@
  * - an_arm_after_a_touch_loss_is_refused_before_the_node_is_asked
  * - a_new_session_starts_from_the_node_rest_not_the_last_profile
  * - a_held_output_goes_again_every_100ms_before_the_iomcu_timeout
- * - the_target_armed_state_is_the_node_session_on_that_port
+ * - an_armed_node_session_reads_armed_for_every_target
  *
  * SPDX-License-Identifier: MIT
  */
@@ -416,15 +416,17 @@ TEST_CASE(a_held_output_goes_again_every_100ms_before_the_iomcu_timeout)
 }
 
 /* The screen's and the Dial's ARMED: the local outputs for a local
- * target; a session ARMED on the target's own port for a node one. */
-TEST_CASE(the_target_armed_state_is_the_node_session_on_that_port)
+ * target; a session ARMED on any node port for every target. */
+TEST_CASE(an_armed_node_session_reads_armed_for_every_target)
 {
-    CHECK(snl_target_armed(true, 0u, SNL_IDLE, 0u));
-    CHECK(!snl_target_armed(false, 0u, SNL_ARMED, 3u));
-    CHECK(snl_target_armed(false, 3u, SNL_ARMED, 3u));
-    CHECK(!snl_target_armed(true, 3u, SNL_IDLE, 3u));
-    CHECK(!snl_target_armed(true, 3u, SNL_ASKED, 3u));
-    CHECK(!snl_target_armed(false, 4u, SNL_ARMED, 3u));
+    CHECK(snl_servo_armed(true, 0u, SNL_IDLE));
+    CHECK(!snl_servo_armed(false, 0u, SNL_IDLE));
+    CHECK(!snl_servo_armed(true, 3u, SNL_IDLE));
+    CHECK(!snl_servo_armed(true, 3u, SNL_ASKED));
+    /* ARMED on a node port, whatever the target is by now. */
+    for (unsigned target = 0u; target <= 9u; ++target) {
+        CHECK(snl_servo_armed(false, target, SNL_ARMED));
+    }
 }
 
 int main(void)
@@ -438,6 +440,6 @@ int main(void)
     RUN(an_arm_after_a_touch_loss_is_refused_before_the_node_is_asked);
     RUN(a_new_session_starts_from_the_node_rest_not_the_last_profile);
     RUN(a_held_output_goes_again_every_100ms_before_the_iomcu_timeout);
-    RUN(the_target_armed_state_is_the_node_session_on_that_port);
+    RUN(an_armed_node_session_reads_armed_for_every_target);
     return test_summary("servo_node_run");
 }

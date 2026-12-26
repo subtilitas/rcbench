@@ -936,7 +936,6 @@ void svs_cancel(void)
  * event latches them, so a turn applied after the frame sees them. */
 void svs_tick(float dt_s)
 {
-    svs_order_follow();     /* a hold begun since servo_screen_service() */
     svs_run_watch();
     if (port_name_moved(&s.ch.names) && s.ch.open
         && s.ch.target == CH_PORT) {

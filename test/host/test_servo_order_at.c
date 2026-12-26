@@ -14,6 +14,10 @@
  */
 #include "servo_rauto_kst_rig.h"
 
+#include "srvn_screen.h"
+#include "wireless_srv.h"
+
+void reissue(void);
 void post(servo_cmd_kind_t kind, uint16_t us);
 
 /** @brief The bench SAFE on @p fn, its target the standard outputs. */
@@ -105,11 +109,67 @@ TEST_CASE(a_run_ended_leaves_no_target_behind)
     settings_set(SET_SERVO_TARGET, 0.0f);
 }
 
+/* The board of a node's port and the pin of a programming port go with the
+ * press where they are known. */
+TEST_CASE(a_tap_carries_the_board_and_the_pin_that_are_known)
+{
+    static srv_view_t v;
+    setup(SERVO_FN_LIVE);
+    settings_set(SET_SERVO_TARGET, 7.0f);           /* S3 */
+    memset(&v, 0, sizeof v);
+    v.fresh = true;
+    v.f.board = 4u;
+    wireless_pane_set_srv(&v);
+    CHECK_EQ(svs_order_at().node, 3u);
+    CHECK_EQ(svs_order_at().board, 4u);
+    CHECK_EQ(svs_order_at().pin, ORDER_PIN_UNKNOWN);
+    v.fresh = false;                                /* an old frame */
+    wireless_pane_set_srv(&v);
+    CHECK_EQ(svs_order_at().board, 0u);
+
+    kst_prog_feed_t *const f = &kst_panel_model()->f;
+    const kst_prog_feed_t was = *f;
+    settings_set(SET_SERVO_TARGET, 2.0f);
+    f->node = 0u;
+    f->port_pin_known = 0x02u;
+    f->port_pin[1] = 13u;
+    CHECK_EQ(svs_order_at().port, 2u);
+    CHECK_EQ(svs_order_at().pin, 13u);
+    CHECK_EQ(svs_order_at().board, 0u);
+    f->port_pin_known = 0x01u;                      /* PORT 2's is not */
+    CHECK_EQ(svs_order_at().pin, ORDER_PIN_UNKNOWN);
+    f->port_pin_known = 0x02u;
+    f->node = 3u;                                   /* the node's pins */
+    CHECK_EQ(svs_order_at().pin, ORDER_PIN_UNKNOWN);
+    *f = was;
+    settings_set(SET_SERVO_TARGET, 0.0f);
+}
+
+/* A drive refused: the screen drives nothing, so a change of profile says
+ * nothing again. */
+TEST_CASE(a_refused_drive_is_not_said_again)
+{
+    servo_cmd_t c;
+    setup(SERVO_FN_LIVE);
+    ra.armed = true;
+    servo_screen_set_armed(true);
+    while (servo_screen_take(&c)) { }
+    post(SERVO_CMD_POSITION, 1700u);
+    CHECK(servo_screen_take(&c));
+    reissue();
+    CHECK(servo_screen_take(&c));                   /* it is driving */
+    servo_screen_drive_refused();
+    reissue();
+    CHECK(!servo_screen_take(&c) || !servo_cmd_targets(&c));
+}
+
 int main(void)
 {
     RUN(an_arm_carries_the_target_its_hold_began_on);
     RUN(an_arm_after_a_move_carries_the_new_target);
     RUN(a_tap_carries_the_target_it_was_tapped_on);
     RUN(a_run_ended_leaves_no_target_behind);
+    RUN(a_tap_carries_the_board_and_the_pin_that_are_known);
+    RUN(a_refused_drive_is_not_said_again);
     return test_summary("servo_order_at");
 }

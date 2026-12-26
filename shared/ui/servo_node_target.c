@@ -71,6 +71,16 @@ order_target_t servo_order_now(uint8_t board)
     return at;
 }
 
+order_target_t servo_order_bench(const prog_link_t *prog)
+{
+    order_target_t now = servo_order_now(0u);
+    if (now.node == 0u && now.port != 0u) {
+        const uint8_t pin = prog_link_pin(prog, (uint8_t)(now.port - 1u));
+        now.pin = pin == PROG_LINK_NO_PIN ? (uint8_t)ORDER_PIN_UNKNOWN : pin;
+    }
+    return now;
+}
+
 bool servo_node_target_pick(unsigned k, bool locked)
 {
     if (locked || k < 1u || k > PORT_REF_NODE_PORTS

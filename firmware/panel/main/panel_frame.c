@@ -451,8 +451,10 @@ void panel_frame_loop(void)
             sensors_rows_set_i228((sens_part_t)atomic_load(&s_sense_i228));
             sensors_rows_set_limits((uint16_t)atomic_load(&s_sense_limits));
             servo_screen_set_position_ms(servo_link_position_ms());
-            const bool moved = sweep_moved_take();
-            if (servo_link_take_sweep_refused() || moved) {
+            if (drive_moved_take()) {
+                servo_screen_drive_refused();
+            }
+            if (servo_link_take_sweep_refused()) {
                 servo_screen_sweep_refused();
             }
             uint16_t pause_seq = 0u;
@@ -835,7 +837,7 @@ void panel_frame_loop(void)
                                                            : DK_LANG_EN,
                 .armed = armed || arm_wanted_now,
                 .motor_armed = motor_armed_now,
-                /* The target's: a node session's ARMED, as the screen. */
+                /* A node session's ARMED too, as the screen. */
                 .servo_armed = panel_snode_armed(servo_armed_now),
                 .fault = faults != 0u,
                 .run_s = (uint16_t)(run_seconds > 0xFFFFu ? 0xFFFFu

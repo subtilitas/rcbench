@@ -8,7 +8,8 @@
  *
  * The frame task routes each command of the SERVO screen
  * (panel_snode_route()): for a node target it goes here and not to the
- * control task; a DISARM goes to both.  A DISARM never waits behind a
+ * control task; a DISARM goes to both.  While a session lives a HOLD, a
+ * RELEASE and a drive go to it whatever the target is by then.  A DISARM never waits behind a
  * full queue: it is owed and applied after the queue.  The `blec` task,
  * in each poll of the node's client before the bench's pair state takes
  * the asks (panel_snode_blec()), applies them, steps the session and
@@ -49,8 +50,9 @@ bool panel_snode_route(const servo_cmd_t *sv, uint32_t loss_gen,
 /**
  * @brief Frame task: whether the SERVO screen's surfaces are ARMED.
  * @param local The local bench's answer: armed for the surfaces.
- * @return @p local for a local target; for a node target whether the
- *         session on that port reads ARMED.
+ * @return true while a session on any node port reads ARMED, whatever the
+ *         target is; else @p local for a local target and false for a node
+ *         target.
  */
 bool panel_snode_armed(bool local);
 

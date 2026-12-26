@@ -1129,6 +1129,39 @@ TEST_CASE(each_init_starts_from_the_state_the_image_boots_in)
     check_boot_state();
 }
 
+/* A CENTER refused as its target moved: the sweep it would have ended stands,
+ * and is not said again. */
+TEST_CASE(a_refused_drive_turns_the_sweep_into_a_hold)
+{
+    up(6u, 0x03u);
+    servo_link_apply(sweep(1u, false), true, 0u);
+    clear_log();
+    servo_link_hold_sweep(true);
+    CHECK(sweep_reg_sent(LINK_SV_HOLD));
+    for (unsigned i = 0u; i < 10u; ++i) {
+        clear_log();
+        s_now += 100u;
+        servo_link_service(true);
+        CHECK(!sweep_reg_sent(1u));
+    }
+    /* With the link down it is dropped, as a HOLD is. */
+    up(6u, 0x03u);
+    servo_link_apply(sweep(2u, false), true, 0u);
+    servo_link_hold_sweep(false);
+    clear_log();
+    s_now += 100u;
+    servo_link_service(true);
+    CHECK(!sweep_reg_sent(1u));
+    /* A position held, or nothing: no HOLD goes out. */
+    up(6u, 0x03u);
+    servo_link_hold_sweep(true);
+    CHECK_EQ(bus.n, 0u);
+    servo_link_apply(pos(1700u), true, 0u);
+    clear_log();
+    servo_link_hold_sweep(true);
+    CHECK_EQ(bus.n, 0u);
+}
+
 int main(void)
 {
     RUN(each_init_starts_from_the_state_the_image_boots_in);
@@ -1165,5 +1198,6 @@ int main(void)
     RUN(a_silent_far_end_leaves_the_release_owed);
     RUN(the_tester_port_is_put_back_at_rest_after_a_link_up);
     RUN(the_tester_port_is_put_back_at_rest_after_a_session);
+    RUN(a_refused_drive_turns_the_sweep_into_a_hold);
     return test_summary("servo_link");
 }

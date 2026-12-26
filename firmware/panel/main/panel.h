@@ -2537,10 +2537,10 @@ void service_arming(bool link_up);
  * @return true when a disarm was applied
  */
 bool disarm_here(bool link_up);
-/** @brief A sweep the drain refused as its target moved, once: the SERVO
- *         screen waits for no start then.  Render loop.
+/** @brief A drive the drain refused as its target moved, once: the SERVO
+ *         screen shows none then.  Render loop.
  *  @return true once for each refusal */
-bool sweep_moved_take(void);
+bool drive_moved_take(void);
 /**
  * @brief What the screens asked for, in the order they asked it.
  * @param link_up whether the link to the IOmcu answers

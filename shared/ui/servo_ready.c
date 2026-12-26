@@ -26,6 +26,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "kst_panel.h"
 #include "link_pages.h"
 #include "prog5v_box.h"
 #include "prog_choice.h"
@@ -734,13 +735,21 @@ static uint32_t seq_now(void)
 
 /**
  * @brief The target as SERVO shows it now, with the node's board while its
- *        frame is current.
+ *        frame is current, and a programming port's GPIO as the bench's feed
+ *        of the KST page names it.
  * @return The target.
  */
 static order_target_t shown_now(void)
 {
     const srv_view_t *v = wireless_srv_view();
-    return servo_order_now(v != NULL && v->fresh ? v->f.board : (uint8_t)0u);
+    order_target_t at = servo_order_now(v != NULL && v->fresh ? v->f.board
+                                                              : (uint8_t)0u);
+    const kst_prog_feed_t *f = &kst_panel_model()->f;
+    if (at.port != 0u && f->node == 0u
+        && (f->port_pin_known & (1u << (at.port - 1u))) != 0u) {
+        at.pin = f->port_pin[at.port - 1u];
+    }
+    return at;
 }
 
 void svs_order_follow(void)

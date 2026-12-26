@@ -107,12 +107,7 @@ bool prog_order_moved(const order_target_t *asked)
 {
     /* The setting itself, not a level a frame old: a CONNECT after a quick
      * pick is not refused. */
-    order_target_t now = servo_order_now(0u);
-    if (now.node == 0u && now.port != 0u) {
-        const uint8_t pin = prog_link_pin(&s_prog_link,
-                                          (uint8_t)(now.port - 1u));
-        now.pin = pin == PROG_LINK_NO_PIN ? (uint8_t)ORDER_PIN_UNKNOWN : pin;
-    }
+    const order_target_t now = servo_order_bench(&s_prog_link);
     return order_target_moved(asked, &now);
 }
 
@@ -152,7 +147,10 @@ __attribute__((noinline)) void kst_commands(void)
                                || cmd.req.op == LINK_KST_OP_REBOOT);
         const bool session = cmd.kind == KST_PROG_CMD_START
                              && cmd.req.session;
-        if (session && prog_order_moved(&cmd.at)) {
+        /* An error or an OFF since the press is named before the port. */
+        if (session && prog_order_moved(&cmd.at)
+            && !kst_prog_cmd_late(&cmd, atomic_load(&s_errors_found),
+                                  prog_offs_asked())) {
             s_kst_moved_id = cmd.id;
             continue;
         }

@@ -366,8 +366,8 @@ void svs_seq_started(bool ok, const char *why);
 void svs_seq_end(servo_test_abort_t why);
 /** @brief Whether a sequence is under way.  @return true while it is */
 bool svs_seq_busy(void);
-/** @brief Note the target as a start hold, its steps or a run begins; twice a
- *         frame, after the touch. */
+/** @brief Note the target as a start hold, its steps or a run begins; each
+ *         frame, after the touch and before the ticks. */
 void svs_order_follow(void);
 /** @brief The target a command posted now is for: the one a hold, its steps
  *         or a run under way began on, else the one shown.

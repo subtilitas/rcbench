@@ -29,6 +29,7 @@ const link_port_t k_port = { 0 };
 static panel_cmd_t g_q[8];
 static unsigned    g_n;
 static unsigned    g_applied[SERVO_CMD_HOLD + 1];
+static unsigned    g_held;      /* sweeps told to hold */
 static int         g_move_to;   /* the target the pump finds, -1 none */
 
 int64_t esp_timer_get_time(void) { return 5000000; }
@@ -62,6 +63,12 @@ void __wrap_servo_link_apply(servo_cmd_t c, bool link_up, uint32_t asked)
     (void)asked;
     ++g_applied[c.kind];
 }
+void __wrap_servo_link_hold_sweep(bool link_up);
+void __wrap_servo_link_hold_sweep(bool link_up)
+{
+    (void)link_up;
+    ++g_held;
+}
 /* NOLINTEND(bugprone-reserved-identifier,misc-use-internal-linkage) */
 
 static bench_state_t g_bench;
@@ -72,9 +79,10 @@ static void bench(void)
     settings_init();
     control_setup(&sim, &g_bench);
     g_n = 0u;
+    g_held = 0u;
     g_move_to = -1;
     memset(g_applied, 0, sizeof g_applied);
-    (void)sweep_moved_take();
+    (void)drive_moved_take();
     s_snap.alert.pending = false;
 }
 
@@ -115,7 +123,8 @@ TEST_CASE(a_command_with_the_target_unchanged_is_carried_out_in_the_same_pass)
             drain_commands(false, &g_bench);
             CHECK_EQ(g_applied[k_drives[i]], 1u);
             CHECK(!s_snap.alert.pending);
-            CHECK(!sweep_moved_take());
+            CHECK(!drive_moved_take());
+            CHECK_EQ(g_held, 0u);
         }
     }
 }
@@ -133,8 +142,10 @@ TEST_CASE(a_command_whose_target_moved_drives_nothing_and_says_so)
             drain_commands(false, &g_bench);
             CHECK_EQ(g_applied[k_drives[i]], 0u);
             CHECK(said_moved());
-            CHECK_EQ(sweep_moved_take(),
-                     k_drives[i] == SERVO_CMD_SWEEP);
+            CHECK_EQ(drive_moved_take(),
+                     k_drives[i] != SERVO_CMD_ARM);
+            /* What ran before it stands. */
+            CHECK_EQ(g_held, k_drives[i] != SERVO_CMD_ARM ? 1u : 0u);
             CHECK_EQ(arming_refused_ask(&s_arm) == c.ask,
                      k_drives[i] == SERVO_CMD_ARM);
         }
@@ -198,6 +209,24 @@ TEST_CASE(the_receivers_bank_names_no_target)
     CHECK(!s_snap.alert.pending);
 }
 
+/* The same port on another pin: an OUTPUTS map written in between. */
+TEST_CASE(a_port_bound_to_another_pin_since_is_moved)
+{
+    for (unsigned pin = 7u; pin <= 8u; ++pin) {
+        bench();
+        settings_set(SET_SERVO_TARGET, 1.0f);
+        s_prog_link.page = true;
+        s_prog_link.known = true;
+        s_prog_link.regs[LINK_PG_COUNT] = 1u;
+        s_prog_link.regs[LINK_PG_REG(0u, LINK_PG_PIN)] = (uint16_t)pin;
+        (void)press(SERVO_CMD_POSITION);
+        g_q[0].servo.at.pin = 7u;
+        drain_commands(false, &g_bench);
+        CHECK_EQ(g_applied[SERVO_CMD_POSITION], pin == 7u ? 1u : 0u);
+        CHECK_EQ(said_moved(), pin != 7u);
+    }
+}
+
 int main(void)
 {
     RUN(a_command_with_the_target_unchanged_is_carried_out_in_the_same_pass);
@@ -206,5 +235,6 @@ int main(void)
     RUN(what_lets_go_is_carried_out_whatever_the_target_is);
     RUN(a_stop_after_the_press_refuses_without_the_targets_word);
     RUN(the_receivers_bank_names_no_target);
+    RUN(a_port_bound_to_another_pin_since_is_moved);
     return test_summary("panel_arm_order");
 }

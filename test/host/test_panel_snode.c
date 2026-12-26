@@ -64,7 +64,7 @@ uint8_t panel_rio_prog_pulse_state(uint32_t *seq)
 }
 
 static uint32_t    g_refused;       /* the last ARM stamp the screen was told */
-static unsigned    g_sweeps_refused;
+static unsigned    g_drives_refused;
 static const char *g_alert;
 
 /* The names are the linker's (ld, --wrap=symbol), and it needs them external.
@@ -72,6 +72,7 @@ static const char *g_alert;
 void __wrap_servo_screen_arm_refused(uint32_t ask);
 snd_why_t __wrap_servo_node_runs_chan(unsigned k, snd_chan_t *out);
 void __wrap_servo_screen_sweep_refused(void);
+void __wrap_servo_screen_drive_refused(void);
 void __wrap_servo_screen_node_frame(void);
 void __wrap_ui_router_set_alert(const char *text);
 
@@ -85,7 +86,8 @@ snd_why_t __wrap_servo_node_runs_chan(unsigned k, snd_chan_t *out)
     return SND_OK;
 }
 void __wrap_servo_screen_arm_refused(uint32_t ask) { g_refused = ask; }
-void __wrap_servo_screen_sweep_refused(void) { ++g_sweeps_refused; }
+void __wrap_servo_screen_sweep_refused(void) { }
+void __wrap_servo_screen_drive_refused(void) { ++g_drives_refused; }
 void __wrap_servo_screen_node_frame(void) { }
 void __wrap_ui_router_set_alert(const char *text) { g_alert = text; }
 /* NOLINTEND(bugprone-reserved-identifier,misc-use-internal-linkage) */
@@ -159,7 +161,7 @@ static void bench(void)
     pass(400u);
     CHECK(!panel_snode_watched());
     g_refused = 0u;
-    g_sweeps_refused = 0u;
+    g_drives_refused = 0u;
     g_alert = NULL;
     g.nw = 0u;
 }
@@ -261,13 +263,13 @@ TEST_CASE(a_sweep_whose_target_moved_holds_and_the_screen_is_told)
     c.at = servo_order_now(4u);
     CHECK(route(&c));
     pass(300u);
-    CHECK_EQ(g_sweeps_refused, 0u);
+    CHECK_EQ(g_drives_refused, 0u);
     CHECK(distinct_cmds(0u) > 3u);          /* it runs */
     c.start_seq = 8u;
     CHECK(route(&c));
     target_node(4u);
     pass(40u);
-    CHECK_EQ(g_sweeps_refused, 1u);
+    CHECK_EQ(g_drives_refused, 1u);
     CHECK(g_alert != NULL);
     g.nw = 0u;
     pass(300u);
@@ -357,6 +359,116 @@ TEST_CASE(a_release_goes_to_the_port_it_was_pressed_for)
     CHECK(distinct_cmds(0u) <= 1u);         /* the curve ended */
 }
 
+/* ARMED on S3 with a sweep that runs. */
+static void sweeping(void)
+{
+    armed();
+    servo_cmd_t c = sine_cmd(1000u, 21u);
+    c.at = servo_order_now(4u);
+    CHECK(route(&c));
+    g.nw = 0u;
+    pass(300u);
+    CHECK(distinct_cmds(0u) > 3u);
+    CHECK(g_alert == NULL);
+    CHECK_EQ(g_drives_refused, 0u);
+}
+
+/* The node's output stands: @p ms later the writes name one value. */
+static void stands(void)
+{
+    pass(40u);
+    g.nw = 0u;
+    pass(300u);
+    CHECK(distinct_cmds(0u) <= 1u);
+}
+
+/* The target moves with S3 ARMED: the screen reads ARMED on every target,
+ * and a HOLD and a RELEASE pressed then reach S3. */
+TEST_CASE(an_armed_session_is_shown_and_stopped_on_every_target)
+{
+    static const servo_cmd_kind_t k_stops[] = { SERVO_CMD_HOLD,
+                                                SERVO_CMD_RELEASE };
+    for (int to = 0; to <= PORT_REF_TARGET_NODE_LAST; ++to) {
+        for (unsigned i = 0u; i < 2u; ++i) {
+            sweeping();
+            settings_set(SET_SERVO_TARGET, (float)to);
+            CHECK(panel_snode_armed(false));
+            const servo_cmd_t c = pressed(k_stops[i]);
+            /* Pressed for the bench, it stops the bench as well. */
+            CHECK_EQ(route(&c), to >= PORT_REF_TARGET_NODE_FIRST);
+            stands();
+            CHECK(g_alert == NULL);
+            CHECK(panel_snode_armed(false));
+        }
+    }
+}
+
+/* A drive for the new target with S3 ARMED: S3 stands, nothing is driven on
+ * the bench or on the other port, and the band says to DISARM. */
+TEST_CASE(a_drive_for_another_target_stops_the_armed_ports_sweep)
+{
+    for (int to = 0; to <= PORT_REF_TARGET_NODE_LAST; ++to) {
+        if (to == PORT_REF_TARGET_NODE_FIRST + 2) {
+            continue;                               /* S3 itself */
+        }
+        sweeping();
+        settings_set(SET_SERVO_TARGET, (float)to);
+        const servo_cmd_t c = pressed(SERVO_CMD_POSITION);
+        CHECK(route(&c));                           /* not the bench's */
+        stands();
+        CHECK_EQ(g_drives_refused, 1u);
+        CHECK(g_alert != NULL
+              && strcmp(g_alert, TR(ORDER_OTHER_PORT)) == 0);
+    }
+}
+
+/* A position and a CENTER pressed for S3, the target moved before the
+ * taking: the sweep they would have ended stands. */
+TEST_CASE(a_refused_position_or_center_stops_the_sweep)
+{
+    static const servo_cmd_kind_t k_drives[] = { SERVO_CMD_POSITION,
+                                                 SERVO_CMD_CENTER };
+    for (unsigned i = 0u; i < 2u; ++i) {
+        sweeping();
+        const servo_cmd_t c = pressed(k_drives[i]);
+        CHECK(route(&c));
+        target_node(4u);
+        stands();
+        CHECK_EQ(g_drives_refused, 1u);
+        CHECK(g_alert != NULL && strcmp(g_alert, TR(ORDER_MOVED)) == 0);
+    }
+}
+
+/* An ARM waits in the ring for the touch queue; the target is off the node
+ * for the DISARM alone and back on it for the taking. */
+TEST_CASE(a_disarm_behind_an_arm_in_the_ring_reaches_the_node)
+{
+    bench();
+    const servo_cmd_t c = pressed(SERVO_CMD_ARM);
+    CHECK(route(&c));
+    off_and_disarm();
+    target_node(3u);
+    pass(200u);
+    CHECK_EQ(ops(0u, RCNODE_OP_SRV_ARM), 0u);
+    CHECK_EQ(g_refused, c.ask);
+}
+
+static bool g_watched;
+static void look(void) { g_watched = panel_snode_watched(); }
+
+/* Taken off the ring and not published: a load is refused then too. */
+TEST_CASE(an_arm_just_taken_is_watched)
+{
+    bench();
+    const servo_cmd_t c = pressed(SERVO_CMD_ARM);
+    CHECK(route(&c));
+    atomic_fetch_add(&s_pumps, 2u);
+    g_watched = false;
+    g_between = look;
+    panel_snode_blec(&g.c, g.now);
+    CHECK(g_watched);
+}
+
 int main(void)
 {
     RUN(an_arm_with_the_target_unchanged_asks_the_node_at_once);
@@ -368,5 +480,10 @@ int main(void)
     RUN(a_disarm_in_the_same_pass_wins_over_an_arm);
     RUN(a_disarm_between_the_taking_and_the_frame_reaches_the_node);
     RUN(a_release_goes_to_the_port_it_was_pressed_for);
+    RUN(an_armed_session_is_shown_and_stopped_on_every_target);
+    RUN(a_drive_for_another_target_stops_the_armed_ports_sweep);
+    RUN(a_refused_position_or_center_stops_the_sweep);
+    RUN(a_disarm_behind_an_arm_in_the_ring_reaches_the_node);
+    RUN(an_arm_just_taken_is_watched);
     return test_summary("panel_snode");
 }

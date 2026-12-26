@@ -894,12 +894,12 @@ static cmd_counts_t cmd_counts_now(void)
     return c;
 }
 
-/** @brief A sweep refused as its target moved, not yet told to the screen. */
-static atomic_bool s_sweep_moved;
+/** @brief A drive refused as its target moved, not yet told to the screen. */
+static atomic_bool s_drive_moved;
 
-bool sweep_moved_take(void)
+bool drive_moved_take(void)
 {
-    return atomic_exchange(&s_sweep_moved, false);
+    return atomic_exchange(&s_drive_moved, false);
 }
 
 /**
@@ -913,7 +913,7 @@ static bool servo_order_moved(const panel_cmd_t *pc)
     if (pc->kind != PANEL_CMD_SERVO || !servo_cmd_targets(&pc->servo)) {
         return false;
     }
-    const order_target_t now = servo_order_now(0u);
+    const order_target_t now = servo_order_bench(&s_prog_link);
     return order_target_moved(&pc->servo.at, &now);
 }
 
@@ -1049,10 +1049,12 @@ static __attribute__((noinline)) cmd_verdict_t cmd_first(const panel_cmd_t *pc,
  * has since been stopped, disarmed or left, or asked again, finds a stamp
  * that is not its waiting one and changes nothing.
  *
- * @param pc The command.
+ * @param pc      The command.
+ * @param link_up Whether the link to the IOmcu answers.
  * @return true to carry it out.
  */
-static __attribute__((noinline)) bool cmd_counts(const panel_cmd_t *pc)
+static __attribute__((noinline)) bool cmd_counts(const panel_cmd_t *pc,
+                                                 bool link_up)
 {
     cmd_facts_t f;
     cmd_verdict_t v = cmd_first(pc, &f);
@@ -1078,9 +1080,10 @@ static __attribute__((noinline)) bool cmd_counts(const panel_cmd_t *pc)
             s_arm_take_drv = atomic_load(&s_drv_gaps);
         }
     }
-    if (v == CMD_MOVED && pc->kind == PANEL_CMD_SERVO
-        && pc->servo.kind == SERVO_CMD_SWEEP) {
-        atomic_store(&s_sweep_moved, true); /* the screen waits for no start */
+    if (v == CMD_MOVED && !cmd_kind_arms(f.kind)) {
+        /* The sweep it would have ended is not said again. */
+        servo_link_hold_sweep(link_up);
+        atomic_store(&s_drive_moved, true);
     }
     if (v != CMD_GO && cmd_kind_arms(f.kind)) {
         arming_refuse_ask(&s_arm, pc->kind == PANEL_CMD_MOTOR ? pc->motor.ask
@@ -1133,7 +1136,7 @@ void drain_commands(bool link_up, bench_state_t *bench)
          * Only what drives.  A disarm, a release or a binding asked for
          * before the stop still means what it meant.
          */
-        if (!cmd_counts(&pc)) {
+        if (!cmd_counts(&pc, link_up)) {
             continue;
         }
         if (pc.kind == PANEL_CMD_CLEAR) {

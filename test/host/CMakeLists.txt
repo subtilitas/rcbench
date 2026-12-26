@@ -2858,7 +2858,8 @@ foreach(suite panel_arm_order panel_prog_order panel_snode)
 endforeach()
 target_sources(test_panel_arm_order PRIVATE
     "${PANEL_MAIN}/panel_arm.c" panel_stub/panel_arm_stub.c)
-target_link_options(test_panel_arm_order PRIVATE -Wl,--wrap=servo_link_apply)
+target_link_options(test_panel_arm_order PRIVATE 
+    -Wl,--wrap=servo_link_apply,--wrap=servo_link_hold_sweep)
 target_sources(test_panel_prog_order PRIVATE
     "${PANEL_MAIN}/panel_kst.c" "${PANEL_MAIN}/panel_hitec.c"
     "${PANEL_MAIN}/panel_esc.c" "${PANEL_MAIN}/panel_yge.c"
@@ -2873,7 +2874,7 @@ target_sources(test_panel_snode PRIVATE "${PANEL_MAIN}/panel_snode.c")
 target_link_options(test_panel_snode PRIVATE
     -Wl,--wrap=servo_screen_arm_refused,--wrap=servo_screen_sweep_refused
     -Wl,--wrap=servo_screen_node_frame,--wrap=ui_router_set_alert
-    -Wl,--wrap=servo_node_runs_chan)
+    -Wl,--wrap=servo_node_runs_chan,--wrap=servo_screen_drive_refused)
 # settings_lend(): a run's values in front of the person's.
 rcbench_suite(settings_lend)
 # The settings in NVS, on the keys of nvs_stub/.
