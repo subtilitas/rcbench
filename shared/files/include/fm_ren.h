@@ -28,7 +28,7 @@ typedef struct {
 } fm_ren_note_t;
 
 /** @brief Bytes of a note at most: the two names, a line each. */
-#define FM_REN_MAX (2u * FM_NAME_BUF)
+#define FM_REN_MAX ((size_t)2u * FM_NAME_BUF)
 
 /**
  * @brief A note's text.
