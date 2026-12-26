@@ -3893,7 +3893,7 @@ Port nach dem GPIO seiner Leitung, `GPIO 15 PROG-PORT 4`, in einer Textzeile
 `GPIO 15`. Die Namen von J2 bleiben, denn J2 ist bei beiden Versionen gleich.
 Die Zeichnungen auf SERVO, KST, HITEC und OUTPUTS heben dann keine Position von J1
 hervor, nennen weder ihre GPIOs noch die Reihenfolge von S, + und - und melden
-`VERSION NICHT GELESEN: SIEHE LAYOUT`. Wird die Version gelesen, ändern sich die
+`VERSION NICHT AUSGELESEN: SIEHE LAYOUT`. Wird die Version gelesen, ändern sich die
 Namen auf dem offenen Bildschirm, und eine offene Portliste schließt.
 
 Die Version bleibt bekannt, wenn der Link abreißt. So ändert sich kein Name, während
