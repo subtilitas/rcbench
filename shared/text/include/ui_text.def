@@ -4614,8 +4614,8 @@ UI_TEXT(FM_E_NOT_EMPTY, 84,
     "%s ist nicht leer: Lösche zuerst den Inhalt.")
 /* DELETE in a plane's folder with plane.ren in it (fm_job_delete()). */
 UI_TEXT(FM_E_TWO_NAMES, 84,
-    "This plane has two names: open PLANE. If both stay, use a computer, see the guide.",
-    "Modell mit zwei Namen: Öffne PLANE. Bleiben beide: am Computer ordnen (Anleitung).")
+    "This plane has two names that share its files: sort it on a computer, see the guide.",
+    "Dieses Modell hat zwei Namen für dieselben Dateien: am Computer ordnen (Anleitung).")
 UI_TEXT(FM_E_SAME, 84,
     "Both panes show this folder, or the target is inside it.",
     "Beide Seiten zeigen diesen Ordner, oder das Ziel liegt darin.")
@@ -17151,8 +17151,8 @@ UI_WEB_TEXT(P_API_NOT_EMPTY,
     "The folder is not empty: delete what is in it first.",
     "Der Ordner ist nicht leer: Lösche zuerst den Inhalt.")
 UI_WEB_TEXT(P_API_TWO_NAMES,
-    "A RENAME of this plane was cut short, so its folder can have two names that share the files. Open PLANE on the panel. If both names stay, copy the folder to a computer, delete both names there and copy it back.",
-    "Ein UMBENENNEN dieses Modells brach ab: Sein Ordner kann zwei Namen haben, die sich die Dateien teilen. Öffne PLANE am Panel. Bleiben beide Namen, kopiere den Ordner auf einen Computer, lösche dort beide und kopiere ihn zurück.")
+    "A RENAME of this plane was cut short: its folder has two names that share the files. Put the card in a computer, copy the folder there, delete both names on the card and copy the folder back.",
+    "Ein UMBENENNEN dieses Modells brach ab: Sein Ordner hat zwei Namen, die sich die Dateien teilen. Stecke die Karte in einen Computer, kopiere den Ordner dorthin, lösche auf der Karte beide Namen und kopiere den Ordner zurück.")
 UI_WEB_TEXT(P_API_SAME,
     "The target is this folder or in it: choose another one.",
     "Das Ziel ist dieser Ordner oder liegt darin: Wähle ein anderes.")

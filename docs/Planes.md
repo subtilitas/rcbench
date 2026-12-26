@@ -759,9 +759,10 @@ as it was, or the new state:
   The list then shows the new name alone, and RENAME and DELETE PLANE are refused.
   Where the power loss left one name, the list takes `plane.ren` out and the rename is
   finished, or did not happen.
-- FILES and the panel's Wi-Fi page refuse DELETE in a folder with `plane.ren`, and of the folder:
-  a file deleted under one name is gone under the other. Open PLANE once. If the refusal stays, both
-  names are there.
+- FILES and the panel's Wi-Fi page refuse DELETE, RENAME and MOVE of such a folder and of the files
+  in it while both names are on the card: a file deleted under one name is gone under the other, and
+  with one name changed the two would be two planes with the same files. Where one name is left, they
+  take `plane.ren` out and do what they were asked, also in a folder without `plane.csv`.
 
 To get out of two names for one folder, do not remove one of them: the files of
 both go with it. Copy the folder to a computer first, before you accept any repair of the card

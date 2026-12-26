@@ -804,9 +804,11 @@ lässt das Modell, wie es war, oder den neuen Zustand:
   Dateien. Die Liste zeigt dann nur den neuen Namen, und UMBENENNEN und MODELL
   LÖSCHEN werden abgelehnt. Ließ der Stromausfall einen Namen übrig, nimmt die Liste
   `plane.ren` heraus: Das Umbenennen ist fertig oder fand nicht statt.
-- FILES und die WLAN-Seite des Panels lehnen LÖSCHEN in einem Ordner mit `plane.ren` ab, auch das
-  des Ordners: Eine unter dem einen Namen gelöschte Datei fehlt auch unter dem anderen. Öffne PLANE
-  einmal. Bleibt die Ablehnung, gibt es beide Namen.
+- FILES und die WLAN-Seite des Panels lehnen LÖSCHEN, UMBENENNEN und VERSCHIEBEN eines solchen Ordners
+  und der Dateien darin ab, solange beide Namen auf der Karte sind: Eine unter dem einen Namen
+  gelöschte Datei fehlt auch unter dem anderen, und mit einem geänderten Namen wären es zwei Modelle
+  mit denselben Dateien. Ist ein Name übrig, nehmen sie `plane.ren` heraus und tun, was verlangt ist,
+  auch in einem Ordner ohne `plane.csv`.
 
 Bei zwei Namen für einen Ordner entferne nicht einen davon: Damit sind die Dateien
 von beiden weg. Kopiere den Ordner zuerst auf einen Computer, bevor du eine

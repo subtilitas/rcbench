@@ -464,42 +464,129 @@ TEST_CASE(names_differing_in_an_umlauts_case_are_one_name)
     CHECK(clean());
 }
 
-/* plane.ren says that a plane's folder can stand under two names: what is
- * deleted under one would be gone under the other. */
-TEST_CASE(nothing_goes_from_a_planes_folder_with_two_names)
+/** @brief A plane's folder @p name with a file and the note @p note, NULL
+ *         for none. */
+static void plane_dir_of(const char *name, const char *note)
 {
+    char path[FM_PATH_SIZE];
+    (void)snprintf(path, sizeof(path), "Planes/%s/plane.csv", name);
+    fk_file(&g_card, path, NULL, 1u);
+    if (note != NULL) {
+        (void)snprintf(path, sizeof(path), "Planes/%s/plane.ren", name);
+        fk_file(&g_card, path, (const uint8_t *)note, strlen(note));
+    }
+}
+
+/** @brief How a started job @p err ends. */
+static fm_err_t ends(fm_err_t err)
+{
+    CHECK_EQ(err, FM_OK);
+    run_out();
+    CHECK(clean());
+    return g_job.err;
+}
+
+/* A cut rename left one folder under two names, the old one whole or as its
+ * short name: nothing goes from it, and neither name becomes a third, which
+ * would make two planes of one folder. */
+TEST_CASE(nothing_changes_in_a_planes_folder_with_two_names)
+{
+    static const char *const k_old[] = { "Discus", "DISCUS~1" };
+    static const char k_note[] = "Discus\nVentus\n";
+    for (size_t o = 0u; o < 2u; ++o) {
+        for (size_t at = 0u; at < 2u; ++at) {
+            const char *const name = (at == 0u) ? k_old[o] : "Ventus";
+            char dir[64];
+            fresh();
+            plane_dir_of("Extra~1", "Extra\nOther\n");
+            plane_dir_of(k_old[o], k_note);
+            plane_dir_of("Ventus", k_note);
+            fk_dir(&g_card, "USER");
+            (void)snprintf(dir, sizeof(dir), "planes/%s", name);
+            CHECK_EQ(ends(fm_job_delete(&g_job, &g_bench, 1u, dir,
+                                        "PLANE.CSV", false)),
+                     FM_ERR_TWO_NAMES);
+            CHECK_EQ(ends(fm_job_delete(&g_job, &g_bench, 1u, dir,
+                                        "plane.ren", false)),
+                     FM_ERR_TWO_NAMES);
+            CHECK_EQ(ends(fm_job_delete(&g_job, &g_bench, 1u, "Planes", name,
+                                        true)), FM_ERR_TWO_NAMES);
+            CHECK_EQ(ends(fm_job_rename(&g_job, &g_bench, 1u, "Planes", name,
+                                        true, "Third")), FM_ERR_TWO_NAMES);
+            CHECK_EQ(ends(fm_job_rename(&g_job, &g_bench, 1u, dir,
+                                        "plane.ren", false, "x.txt")),
+                     FM_ERR_TWO_NAMES);
+            CHECK_EQ(ends(fm_job_move(&g_job, &g_bench, 1u, dir, "plane.csv",
+                                      false, "USER")), FM_ERR_TWO_NAMES);
+            CHECK_EQ(ends(fm_job_move(&g_job, &g_bench, 1u, "Planes", name,
+                                      true, "USER")), FM_ERR_TWO_NAMES);
+            (void)snprintf(dir, sizeof(dir), "Planes/%s/plane.ren", name);
+            CHECK(fk_get(&g_card, dir) != NULL);
+            /* Another plane beside it is not held. */
+            CHECK_EQ(ends(fm_job_delete(&g_job, &g_bench, 1u, "Planes/Extra~1",
+                                        "plane.csv", false)), FM_OK);
+        }
+    }
+}
+
+/* One name: the note is stale, whatever is in the folder, and goes with the
+ * first change, which is done. */
+TEST_CASE(a_note_without_a_second_folder_goes_and_holds_nothing)
+{
+    static const char *const k_note[] = {
+        "Discus\nVentus\n", "Discus\nVen", "", "Discus\nDISCUS\n",
+    };
+    for (size_t i = 0u; i < sizeof(k_note) / sizeof(k_note[0]); ++i) {
+        for (int job = 0; job < 4; ++job) {
+            fresh();
+            plane_dir_of("Discus", k_note[i]);
+            /* The names of the note, but folders of their own. */
+            plane_dir_of("Ventus", NULL);
+            plane_dir_of("DISCUS~1", "Discus\nOther\n");
+            fk_file(&g_card, "Planes/Discus/a.txt", NULL, 1u);
+            const fm_err_t err =
+                job == 0   ? fm_job_delete(&g_job, &g_bench, 1u,
+                                           "Planes/Discus", "a.txt", false)
+                : job == 1 ? fm_job_rename(&g_job, &g_bench, 1u, "Planes",
+                                           "Discus", true, "Third")
+                : job == 2 ? fm_job_move(&g_job, &g_bench, 1u,
+                                         "Planes/Discus", "a.txt", false, "")
+                           : fm_job_delete(&g_job, &g_bench, 1u,
+                                           "Planes/Discus", "plane.ren",
+                                           false);
+            CHECK_EQ(ends(err), FM_OK);
+            CHECK(fk_get(&g_card, "Planes/Discus/plane.ren") == NULL);
+            CHECK(fk_get(&g_card, "Planes/Third/plane.ren") == NULL);
+            CHECK(fk_get(&g_card, "Planes/DISCUS~1/plane.ren") != NULL);
+        }
+    }
+    /* A folder that holds the note alone is empty without it. */
     fresh();
-    fk_file(&g_card, "Planes/Discus/plane.csv", NULL, 1u);
     fk_file(&g_card, "Planes/Discus/plane.ren", NULL, 1u);
-    fk_file(&g_card, "Planes/Extra/plane.csv", NULL, 1u);
-    fk_file(&g_card, "Planes/NOTES.TXT", NULL, 1u);
-    CHECK_EQ(fm_job_delete(&g_job, &g_bench, 1u, "planes/DISCUS",
-                           "PLANE.CSV", false), FM_OK);
-    run_out();
-    CHECK_EQ(g_job.err, FM_ERR_TWO_NAMES);
-    CHECK_EQ(fm_job_delete(&g_job, &g_bench, 1u, "Planes/Discus",
-                           "plane.ren", false), FM_OK);
-    run_out();
-    CHECK_EQ(g_job.err, FM_ERR_TWO_NAMES);
-    CHECK_EQ(fm_job_delete(&g_job, &g_bench, 1u, "Planes", "Discus", true),
-             FM_OK);
-    run_out();
-    CHECK_EQ(g_job.err, FM_ERR_TWO_NAMES);
-    CHECK(fk_get(&g_card, "Planes/Discus/plane.csv") != NULL);
-    /* Every other place, and the folder once PLANE took the note out. */
-    CHECK_EQ(fm_job_delete(&g_job, &g_bench, 1u, "Planes/Extra", "plane.csv",
-                           false), FM_OK);
-    run_out();
-    CHECK_EQ(fm_job_state(&g_job, NULL, NULL), FM_JOB_DONE);
-    CHECK_EQ(fm_job_delete(&g_job, &g_bench, 1u, "Planes", "NOTES.TXT",
-                           false), FM_OK);
-    run_out();
-    CHECK_EQ(fm_job_state(&g_job, NULL, NULL), FM_JOB_DONE);
-    /* The name can be changed: a repair leaves the short one alone. */
-    CHECK_EQ(fm_job_rename(&g_job, &g_bench, 1u, "Planes", "Discus", true,
-                           "Ventus"), FM_OK);
-    run_out();
-    CHECK_EQ(fm_job_state(&g_job, NULL, NULL), FM_JOB_DONE);
+    CHECK_EQ(ends(fm_job_delete(&g_job, &g_bench, 1u, "Planes", "Discus",
+                                true)), FM_OK);
+    CHECK(fk_get(&g_card, "Planes/Discus") == NULL);
+}
+
+/* A card that does not say whether both names stand has nothing changed. */
+TEST_CASE(a_note_that_does_not_read_changes_nothing)
+{
+    static const fk_call_t k_call[] = { FK_WALK, FK_READ, FK_STAT, FK_OPEN,
+                                        FK_UNLINK };
+    for (size_t c = 0u; c < sizeof(k_call) / sizeof(k_call[0]); ++c) {
+        fresh();
+        plane_dir_of("Discus", "Discus\nVentus\n");
+        CHECK_EQ(fm_job_delete(&g_job, &g_bench, 1u, "Planes/Discus",
+                               "plane.csv", false), FM_OK);
+        g_card.fail_call = k_call[c];
+        g_card.fail_nth = g_card.calls[k_call[c]]
+                          + (k_call[c] == FK_STAT ? 2 : 1);
+        g_card.fail_err = FM_ERR_IO;
+        run_out();
+        CHECK_EQ(g_job.err, FM_ERR_IO);
+        CHECK(fk_get(&g_card, "Planes/Discus/plane.csv") != NULL);
+        CHECK(clean());
+    }
 }
 
 int main(void)
@@ -518,7 +605,9 @@ int main(void)
     RUN(a_folder_holding_only_a_hidden_file_is_not_empty);
     RUN(a_copy_or_a_save_whose_new_is_the_journal_is_locked);
     RUN(names_differing_in_an_umlauts_case_are_one_name);
-    RUN(nothing_goes_from_a_planes_folder_with_two_names);
+    RUN(nothing_changes_in_a_planes_folder_with_two_names);
+    RUN(a_note_without_a_second_folder_goes_and_holds_nothing);
+    RUN(a_note_that_does_not_read_changes_nothing);
     fk_free(&g_card);
     return test_summary("fm_recheck");
 }

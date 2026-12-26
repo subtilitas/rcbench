@@ -430,7 +430,10 @@ TEST_CASE(a_planes_folder_with_two_names_says_what_to_do)
 {
     fresh();
     fk_file(&g_h.card, "Planes/Discus/plane.csv", NULL, 3u);
-    fk_file(&g_h.card, "Planes/Discus/plane.ren", NULL, 3u);
+    fk_file(&g_h.card, "Planes/Discus/plane.ren",
+            (const uint8_t *)"Wing\nDiscus\n", 12u);
+    fk_file(&g_h.card, "Planes/WING~1/plane.ren",
+            (const uint8_t *)"Wing\nDiscus\n", 12u);
     tap_foot(FS_SPOT_RESCAN);
     CHECK(open_dir(0, "Planes"));
     CHECK(pick(0, "Discus"));
@@ -438,8 +441,8 @@ TEST_CASE(a_planes_folder_with_two_names_says_what_to_do)
     draw();
     tap(FS_SPOT_Q_DELETE_CX, FS_SPOT_BOX_CY);
     CHECK(fk_get(&g_h.card, "Planes/Discus/plane.csv") != NULL);
-    CHECK_STR_EQ(files_screen_message(), "This plane has two names: open PLANE. If both stay, "
-                         "use a computer, see the guide.");
+    CHECK_STR_EQ(files_screen_message(), "This plane has two names that share its files: sort "
+                         "it on a computer, see the guide.");
 }
 
 TEST_CASE(new_makes_a_folder_and_an_empty_text_file)
