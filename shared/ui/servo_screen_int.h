@@ -269,7 +269,7 @@ enum { RL_NONE = 0, /**< no page of rows over the screen */ RL_KST = 1 /**< KST 
 
 /* What a settings row edits. */
 enum { R_TYPE = 0, /**< the servo type */ R_RATE, /**< the PWM rate, Hz */ R_MIN, /**< the lowest pulse, us */ R_CENTER, /**< the center pulse, us */ R_MAX, /**< the highest pulse, us */ R_TRIM, /**< the trim, us */ R_TRAVEL, /**< the travel, degrees */
-       R_REVERSE, /**< the direction */ R_SETTING, /**< a setting of the settings table, by its id */ R_TEXT, /**< the DUT name, a text setting */ R_HV, /**< HV SERVO: the TEST steps of 7.4V and 8.4V */ R_ENC_CENTER, /**< no row uses it */ R_KST_EXPERT /**< KST EXPERT MODE, ON with a 2s hold */ };
+       R_REVERSE, /**< the direction */ R_SETTING, /**< a setting of the settings table, by its id */ R_TEXT, /**< the DUT name, a text setting */ R_HV, /**< HV SERVO: the TEST steps of 7.4V and 8.4V */ R_KST_EXPERT /**< KST EXPERT MODE, ON with a 2s hold */ };
 
 /** @brief One row of the servo profile's pages. */
 typedef struct {
@@ -283,7 +283,7 @@ typedef struct {
 } ov_row_t;
 
 /* What a press is on, in the pages and the panels they open. */
-enum { OP_NONE = 0, /**< no press taken */ OP_ROW, /**< a row of a page */ OP_TRIM_DN, /**< no code takes it */ OP_TRIM_UP, /**< no code takes it */ OP_KEYPAD, /**< the keypad */
+enum { OP_NONE = 0, /**< no press taken */ OP_ROW, /**< a row of a page */ OP_KEYPAD, /**< the keypad */
        OP_TEXT, /**< the text keyboard */ OP_CHOICE, /**< an entry of the list, by its index */ OP_CHOICE_CANCEL, /**< the list's CANCEL */ OP_WARN_APPLY, /**< the warning's APPLY, a 2s hold */ OP_WARN_CANCEL, /**< the warning's CANCEL */
        OP_SUP_V, /**< the voltage set point of the READY card's supply */ OP_SUP_I, /**< the current set point of the READY card's supply */ OP_ASK_APPLY, /**< the question's APPLY */ OP_ASK_CANCEL, /**< the question's CANCEL */ OP_TEST_START, /**< TEST's ARM + START */
        OP_LIM_START, /**< LIMIT RUN's start */ OP_RUN_CLOSE, /**< CLOSE of a page of rows, back to its screen */ OP_OPEN_CAPS, /**< the supply's limits on TEST's page */
