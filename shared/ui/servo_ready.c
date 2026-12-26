@@ -8,7 +8,7 @@
  * servo_limit_ready.c, through one table of each function's calls) and
  * takes their taps.  A row's state holds 20 cells: a gate text longer
  * shows its tag from one table (k_tags, ready_tag()), `YAW REFUSED` for
- * `IMU YAW REFUSED: HINGE ON X OR Y`, and keeps the whole text in the
+ * `IMU YAW DRIFTS: TURN IT, SET IMU AXIS X OR Y`, and keeps the whole text in the
  * row's `why` for the alert band and a tap.  The sequence is
  * servo_start_seq.h's steps done on the bench the way a finger does them:
  * PORT PWM on as OUTPUTS' segment sets it, PROG 5V on as its box's hold
@@ -173,7 +173,7 @@ static const rdy_tag_t k_tags[] = {
     TAG_UI(SV_RUN_PD_5V, RDY_TAG_PD_5V),
     TAG_UI(SV_LIM_PROG_NO_PD, RDY_TAG_NO_PD),
     TAG_UI(TST_RAIL_FED, RDY_FED),
-    TAG_UI(P5_LOCKED, RDY_TAG_LOCKED),
+    TAG_UI(P5_LOCKED, RDY_TAG_LOCKED), TAG_UI(P5_NOT_READ, RDY_TAG_P5_UNREAD),
     TAG_UI(RA_IMU_YAW, RDY_TAG_YAW),
     TAG_UI(RA_NODE_UNLINKED, RDY_TAG_NODE_UNLINKED),
     TAG_UI(RA_NODE_STEEP, RDY_TAG_HINGE),

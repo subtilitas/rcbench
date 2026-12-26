@@ -1752,8 +1752,11 @@ UI_TEXT(RXP_REFUSE_CRSF_OLD, 60,
     "Pass-through: CRSF needs an IOmcu of 4.60 or later.",
     "Durchleitung: CRSF braucht einen IOmcu ab 4.60.")
 UI_TEXT(RXP_REFUSE_LINK, 60,
-    "Pass-through: no link to an IOmcu of 4.55 or later.",
-    "Durchleitung: kein Link zu einem IOmcu ab 4.55.")
+    "The IOmcu does not answer: check power and CAN cable.",
+    "Der IOmcu antwortet nicht: Prüfe Strom und CAN-Kabel.")
+UI_TEXT(RXP_REFUSE_OLD, 60,
+    "This IOmcu has no pass-through yet: update it (4.55).",
+    "Dieser IOmcu leitet nichts durch: Aktualisiere ihn (4.55).")
 UI_TEXT(RXP_LIST_HEAD, 34,
     "PWM OUTPUTS FROM THE RECEIVER",
     "PWM-AUSGÄNGE VOM EMPFÄNGER")
@@ -3160,8 +3163,11 @@ UI_TEXT(P5_HELD, 27,
     "HELD BY PROG PORT %u",
     "BELEGT VON PROG-PORT %u")
 UI_TEXT(P5_LOCKED, 94,
-    "PROG ports 5V: held by a programming port, or not read.",
-    "PROG-Ports 5V: von einem Programmierport belegt oder nicht ausgelesen.")
+    "A programmer holds a PROG port and its 5V. Tap LEAVE there first.",
+    "Eine Programmierung belegt einen PROG-Port und dessen 5V. Tippe dort auf VERLASSEN.")
+UI_TEXT(P5_NOT_READ, 94,
+    "The IOmcu has not told whether PROG 5V is on. Check the CAN cable, then try again.",
+    "Der IOmcu meldet nicht, ob PROG 5V an ist. Prüfe das CAN-Kabel, dann versuche es neu.")
 UI_TEXT(P5_HELD_SOME, 27,
     "HELD BY A PROG PORT",
     "BELEGT VON EINEM PROG-PORT")
@@ -10018,8 +10024,11 @@ UI_TEXT(ALERT_CARD_LAST_WRITE, 94,
     "The last write to the card failed. Recording incomplete.",
     "Letzter Schreibvorgang auf die Karte fehlgeschlagen. Aufzeichnung unvollständig.")
 UI_TEXT(ALERT_CARD_SERVO, 94,
-    "Card missing or full. Servo test not recorded.",
-    "Karte fehlt oder ist voll. Servotest nicht aufgezeichnet.")
+    "No card: the servo test is not recorded. Insert one, then start again.",
+    "Keine Karte: Der Servotest wird nicht aufgezeichnet. Lege eine ein, dann starte neu.")
+UI_TEXT(ALERT_CARD_SERVO_FULL, 94,
+    "The card is full or locked: servo test not recorded. Delete files in FILES.",
+    "Karte voll oder schreibgeschützt: Servotest nicht aufgezeichnet. Lösche Dateien in FILES.")
 /* A labelled servo's folder holds run 999 of the run's kind: the kind's
  * name (LOG_KIND_*).  The other kinds of that servo keep counting. */
 UI_TEXT(ALERT_SERVO_FULL, 94,
@@ -17865,6 +17874,9 @@ UI_TEXT(RDY_TAG_CENTER, 20,
 UI_TEXT(RDY_TAG_LOCKED, 20,
     "LOCKED",
     "GESPERRT")
+UI_TEXT(RDY_TAG_P5_UNREAD, 20,
+    "NOT READ",
+    "NICHT GELESEN")
 /* The READY rows' tags of a servo node port's and the receiver's lines. */
 UI_TEXT(RDY_TAG_TUNNEL, 20,
     "NO PAGE TUNNEL",

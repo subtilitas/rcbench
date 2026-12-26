@@ -390,7 +390,7 @@ static void supply_row(rdy_row_t *r)
             snprintf(r->value, sizeof(r->value), "%s", ui_on_off(1));
         } else if (!prog5v_box_live()) {
             r->st  = (uint8_t)RDY_BAD;
-            r->why = TR(P5_LOCKED);
+            r->why = prog5v_box_locked_why();
         } else if (svs_port_refusal() != NULL) {
             r->st = (uint8_t)RDY_IDLE;  /* no ARM comes: it waits on PORT */
             snprintf(r->value, sizeof(r->value), "--");
@@ -660,6 +660,7 @@ drive_row_t drive_row_of(const char *why)
         drive_row_t row;
     } k_own[] = {
         { TR(P5_LOCKED), DRR_SUPPLY },
+        { TR(P5_NOT_READ), DRR_SUPPLY },
         { TR(SUP_HELD_REFUSED), DRR_SUPPLY },
         { TR(SUP_HELD_REFUSED_ESC), DRR_SUPPLY },
         { TR(SV_TAP_HV), DRR_SUPPLY },
