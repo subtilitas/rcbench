@@ -1491,6 +1491,13 @@ target_include_directories(test_nc_glue PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/nodecore/include"
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/nodecore/power"
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/nodecore/touch")
+# The Dial's STATUS value between its two tasks.
+rcbench_suite(dial_status)
+target_sources(test_dial_status PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/dial/main/dial_status.c")
+target_include_directories(test_dial_status PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/nc_stub"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/dial/main")
 # The start and the points of each display node's touch controller: the same
 # source with the board's header.
 rcbench_suite(nc_touch_es3c28p)

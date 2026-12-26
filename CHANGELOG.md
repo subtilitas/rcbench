@@ -15,6 +15,7 @@ history is in git.
   empty cell shows BATTERY EMPTY for 6s and switches the knob off. OFF in the switch-off's choice puts it into deep
   sleep, and a turn wakes it. The console has `enc`, the encoder's last 32 edges ([The Guition
   K518](docs/Dial.md#the-guition-k518)).
+- A read of a Dial's STATUS never mixes the bytes of two of them.
 - The JC3636K518C whose touch controller does not answer resets it after 500ms. While it stays silent the knob counts no
   detents and sends nothing, so the panel switches an ARMED bench SAFE: the glass is the knob's only way to do that. Its
   face reads THE TOUCH DOES NOT ANSWER, and it comes back by itself.

@@ -35,6 +35,7 @@
 #include <string.h>
 
 #include "dial.h"
+#include "dial_status.h"
 
 #include "devota.h"
 #include "esp_app_desc.h"
@@ -108,10 +109,6 @@ static ble_addr_t s_panel; /**< the bound panel's address */
 /** @} */
 /** @brief The advertised name. */
 static char s_name[DK_NAME_MAX + 1u] = "DIAL";
-/** @brief The STATUS value a read returns. @{ */
-static uint8_t s_status[DK_LEN_STATUS];
-static size_t s_status_len; /**< the value's length */
-/** @} */
 /** @brief The panel's packets for the face task. */
 static QueueHandle_t s_rx;
 
@@ -168,8 +165,7 @@ static int chr_access(uint16_t conn, uint16_t attr,
         if (attr == s_h_info) {
             n = info_value(v);
         } else if (attr == s_h_status) {
-            n = s_status_len;
-            memcpy(v, s_status, n);
+            n = dial_status_get(v);
         } else {
             return BLE_ATT_ERR_READ_NOT_PERMITTED;
         }
@@ -393,11 +389,9 @@ bool dial_ble_send_event(const uint8_t *pkt, size_t len)
 
 void dial_ble_send_status(const uint8_t *pkt, size_t len)
 {
-    if (len > sizeof s_status) {
+    if (!dial_status_put(pkt, len)) {
         return;
     }
-    memcpy(s_status, pkt, len);
-    s_status_len = len;
     if (atomic_load(&s_sub_status)) {
         (void)nc_ble_notify(s_h_status, pkt, len);
     }
