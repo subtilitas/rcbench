@@ -4,10 +4,11 @@
  *        it took from it.
  *
  * The control task never calls the router (ui_screen.h): it posts an alert
- * into a slot, as the logger task does, and the render loop takes it into the band once a frame.
- * The slot holds one alert; a later one replaces it.  Every alert posted is
- * numbered, so the control task can tell an alert shown from one replaced
- * before a frame took it, and can take back one whose cause is over:
+ * into a slot, as the logger task does, and the render loop takes it into
+ * the band once a frame.  The slot holds one alert; a later one replaces it.
+ * Every alert posted is numbered, so the control task can tell an alert
+ * shown from one replaced before a frame took it, and can take back one
+ * whose cause is over:
  *
  *   - not yet taken: it is dropped and never shows;
  *   - taken, and still the last one taken: the slot records its number,
