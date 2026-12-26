@@ -785,9 +785,9 @@ static bool no_reads(gfx_rect_t r, const char *label)
     ui_button_font(&c, r, label, UI_PANEL_HI, false, true,
                    ui_button_face(label, r.w, r.h, 6, UI_FONT_BODY,
                                   UI_FONT_BAND));
-    const bool same = memcmp(was, g_fb, n) == 0;
+    const bool still = memcmp(was, g_fb, n) == 0;
     free(was);
-    return same;
+    return still;
 }
 
 TEST_CASE(the_dial_has_every_control_with_a_label)
