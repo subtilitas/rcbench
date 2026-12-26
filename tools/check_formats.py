@@ -28,7 +28,7 @@ node_text.def or a round face's that is a format (`ns_text(lang, ID)`,
 `nss_text(ID, lang)` or `nb_tx(lang, ID)` as the format argument of
 snprintf()) replaced by its English literal.
 
-Not covered: firmware/node/main/node_ws185.c, node_ws169.c and the other
+Not covered: firmware/node/main/board/node_ws185.c, node_ws169.c and the other
 sources of a node that need ESP-IDF, which hold no format of the table, and
 firmware/panel/main/, which needs ESP-IDF to compile.  Its
 translated formats are ALERT_FW_UPDATED, ALERT_FW_ROLLED_BACK and
@@ -62,7 +62,7 @@ THIRD_PARTY = ROOT / "third_party"
 DEF = SHARED / "text" / "include" / "ui_text.def"
 NODE_DEF = SHARED / "text" / "include" / "node_text.def"
 NODE_DIR = "firmware/node/main/"
-UI_TEXT_H = SHARED / "ui" / "include" / "ui_text.h"
+UI_TEXT_H = SHARED / "ui" / "include" / "frame" / "ui_text.h"
 # The files that look the servo test's words up, each with its macro: the
 # automatic test's report, the limit run's and AUTO end points'.
 LOOKUPS = ((SHARED / "servo" / "servo_report.c", "S"),

@@ -107,7 +107,7 @@
 #include "supply_screen.h"
 #include "supply_link.h"
 #include "kst_rig.h"
-#include "../../shared/ui/outputs_screen_int.h"
+#include "../../shared/ui/outputs/outputs_screen_int.h"
 #include "outputs_spots.h"
 #include "servo_spots.h"
 #include "stick_spots.h"

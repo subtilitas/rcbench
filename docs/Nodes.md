@@ -31,35 +31,35 @@ the project's notice.
 | Part | Where |
 | --- | --- |
 | the packets, the UUIDs (universally unique identifiers), the control writes, the advertising, the 20ms windows | `protocols/rcnode`, no pin driver |
-| start-up, the once-a-second step, sleep and wake | `firmware/node/main/node_main.c` |
-| the battery and sleep decisions, under the host suite | `firmware/node/main/node_policy.c` |
-| the C6-Zero's status LED: the rules under the host suite, the WS2812 on the RMT | `shared/ncore/ncore_led.c`, `firmware/node/main/node_led.c` |
-| the GATT (generic attribute profile) server and the advertising on NimBLE | `firmware/node/main/node_ble.c` on the node core's peripheral, `firmware/nodecore/ble/nc_ble.c` |
-| the power role: the INA228, the windows, the accumulators | `firmware/node/main/node_pwr.c` |
-| the power role's search of the INA228's address and its shunt setting, under the host suite | `firmware/node/main/node_pwr_sens.c` |
+| start-up, the once-a-second step, sleep and wake | `firmware/node/main/common/node_main.c` |
+| the battery and sleep decisions, under the host suite | `firmware/node/main/common/node_policy.c` |
+| the C6-Zero's status LED: the rules under the host suite, the WS2812 on the RMT | `shared/ncore/ncore_led.c`, `firmware/node/main/board/node_led.c` |
+| the GATT (generic attribute profile) server and the advertising on NimBLE | `firmware/node/main/common/node_ble.c` on the node core's peripheral, `firmware/nodecore/ble/nc_ble.c` |
+| the power role: the INA228, the windows, the accumulators | `firmware/node/main/sensor/node_pwr.c` |
+| the power role's search of the INA228's address and its shunt setting, under the host suite | `firmware/node/main/sensor/node_pwr_sens.c` |
 | the INA228 driver, the IOmcu's own | `shared/sense/ina228.c`, `shared/sense/sense_bus.c` |
-| the balance role: the ADC stream, the index, the report, the battery | `firmware/node/main/node_bal.c` |
+| the balance role: the ADC stream, the index, the report, the battery | `firmware/node/main/sensor/node_bal.c` |
 | the ADC frames, the scale, the index and the demodulator, under the host suite | `shared/vibe` |
-| the power node's battery reading | `firmware/node/main/node_bat.c` |
-| each board's pins, INFO board byte and update kind | `firmware/nodecore/include/nc_board_*.h`, mapped to the node's names by `firmware/node/main/node_board.h` |
-| the display node's screen: values, highest and lowest, touch, formats, drawing, under the host suite | `firmware/node/main/node_view.c` |
-| the display node's graph model: windows, columns, axes, PEAK, run clock, Wh and Ah, under the host suite | `firmware/node/main/node_graph.c` |
-| the display node's 8 TMP1075 temperature sensors and their codec, under the host suite | `firmware/node/main/node_temp.c`, `shared/sense/tmp1075.c` |
-| the display node's splash and SETUP, the I2C SCAN, under the host suite | `firmware/node/main/node_setup.c`, `firmware/node/main/node_setup_view.c`, `firmware/node/main/node_scan.c` |
-| the words on the nodes' own screens, under the host suite | `shared/text/include/node_text.def`, `firmware/node/main/node_text.c` |
-| the node's own settings (NAME, INA228 ADDRESS, SHUNT) and RCNODE_T_CONFIG, the rules under the host suite | `firmware/node/main/node_store.c`, `firmware/node/main/node_set.c` |
-| the panel's side of the node's own settings, under the host suite | `shared/ui/node_cfg_link.c` |
-| the display node's display and touch | `firmware/nodecore/lcd/nc_lcd.c` and `ili9341.c` (through `firmware/node/main/node_lcd.c`), `firmware/nodecore/touch/nc_touch.c`, `firmware/node/main/node_disp.c` |
-| the values its screens show | `firmware/node/main/node_vals.c` |
+| the power node's battery reading | `firmware/node/main/common/node_bat.c` |
+| each board's pins, INFO board byte and update kind | `firmware/nodecore/include/nc_board_*.h`, mapped to the node's names by `firmware/node/main/board/node_board.h` |
+| the display node's screen: values, highest and lowest, touch, formats, drawing, under the host suite | `firmware/node/main/screen/node_view.c` |
+| the display node's graph model: windows, columns, axes, PEAK, run clock, Wh and Ah, under the host suite | `firmware/node/main/screen/node_graph.c` |
+| the display node's 8 TMP1075 temperature sensors and their codec, under the host suite | `firmware/node/main/sensor/node_temp.c`, `shared/sense/tmp1075.c` |
+| the display node's splash and SETUP, the I2C SCAN, under the host suite | `firmware/node/main/screen/node_setup.c`, `firmware/node/main/screen/node_setup_view.c`, `firmware/node/main/common/node_scan.c` |
+| the words on the nodes' own screens, under the host suite | `shared/text/include/node_text.def`, `firmware/node/main/screen/node_text.c` |
+| the node's own settings (NAME, INA228 ADDRESS, SHUNT) and RCNODE_T_CONFIG, the rules under the host suite | `firmware/node/main/common/node_store.c`, `firmware/node/main/common/node_set.c` |
+| the panel's side of the node's own settings, under the host suite | `shared/ui/wireless/node_cfg_link.c` |
+| the display node's display and touch | `firmware/nodecore/lcd/nc_lcd.c` and `ili9341.c` (through `firmware/node/main/board/node_lcd.c`), `firmware/nodecore/touch/nc_touch.c`, `firmware/node/main/screen/node_disp.c` |
+| the values its screens show | `firmware/node/main/screen/node_vals.c` |
 | the code the nodes and the Dial share: boards, display, touch, cell and latch, store, BLE base, role rules | [The node core](Nodes-core.md): `firmware/nodecore`, `shared/ncore` |
 | the round node's and the 1.69 node's faces, SETUP and angle role | [The round node's screens](Nodes-round.md), [The 1.69 node](Nodes-ws169.md) |
-| the console | `firmware/node/main/node_console.c` |
-| the servo role: the UART link to the Core2350B, the pump, the console's `srv`, the frames to the panel | `firmware/node/main/node_srv_link.c`, `firmware/node/main/node_srv_stream.c`, `firmware/node/main/node_srv.c` |
-| the servo node's safety decisions and its poll, under the host suite | `firmware/node/main/node_srv_policy.c`, `firmware/node/main/node_srv_poll.c` |
-| the servo node's heartbeat and RUN pins | `firmware/node/main/node_srv_hb.c` |
-| the panel's central for the power node: scan, bind, INFO's check, the RUN marker, the SHUNT write, under the host suite | `shared/ui/pnode_ctl.c` |
-| the panel's readings, totals, peaks and dropout rule, under the host suite | `shared/ui/pnode_meter.c` |
-| SETUP > WIRELESS' POWER NODE entry | `shared/ui/wireless_pnode.c` |
+| the console | `firmware/node/main/common/node_console.c` |
+| the servo role: the UART link to the Core2350B, the pump, the console's `srv`, the frames to the panel | `firmware/node/main/servo/node_srv_link.c`, `firmware/node/main/servo_ble/node_srv_stream.c`, `firmware/node/main/servo/node_srv.c` |
+| the servo node's safety decisions and its poll, under the host suite | `firmware/node/main/servo/node_srv_policy.c`, `firmware/node/main/servo/node_srv_poll.c` |
+| the servo node's heartbeat and RUN pins | `firmware/node/main/servo/node_srv_hb.c` |
+| the panel's central for the power node: scan, bind, INFO's check, the RUN marker, the SHUNT write, under the host suite | `shared/ui/wireless/pnode_ctl.c` |
+| the panel's readings, totals, peaks and dropout rule, under the host suite | `shared/ui/wireless/pnode_meter.c` |
+| SETUP > WIRELESS' POWER NODE entry | `shared/ui/wireless/wireless_pnode.c` |
 | the panel's `blec` task client and the control task's glue | `firmware/panel/main/panel_pnode.c` |
 
 ## The power node's parts
@@ -1002,7 +1002,7 @@ balance node's 680,512 bytes, 43.3%, with the ADXL345 path.
 
 ## Building and flashing
 
-The build chooses the image (`main/Kconfig.projbuild`): its update kind and the role it starts in without a stored one (`main/node_role.c`, `main/node_roles.c`, the node core's `shared/ncore/ncore_role.c`). `rcbench-node-pwr` (kind 2, default power) and `rcbench-node-bal` (kind 3, default balance) on the C6-Zero offer both roles, `rcbench-node-display` (kind 4) power only, `rcbench-node-ws185` (kind 6, default power) and `rcbench-node-ws169` (kind 8, default angle) power and angle, the servo node (kind 0, USB only) servo only: it drives the Core2350B's RUN and heartbeat pins, which only its board is wired for. Every image carries the role record (`DEVOTA_ROLE`, magic 0x52626372, kind, protocol 1) at byte 288 of the application image, the servo node's with kind 0; readers such as the web flasher and the Android app tell the servo node's image from the display node's (kind 4) by it. A servo node image of v0.24.0-rc5 or earlier has no record and reads as a display node image.
+The build chooses the image (`main/Kconfig.projbuild`): its update kind and the role it starts in without a stored one (`main/common/node_role.c`, `main/common/node_roles.c`, the node core's `shared/ncore/ncore_role.c`). `rcbench-node-pwr` (kind 2, default power) and `rcbench-node-bal` (kind 3, default balance) on the C6-Zero offer both roles, `rcbench-node-display` (kind 4) power only, `rcbench-node-ws185` (kind 6, default power) and `rcbench-node-ws169` (kind 8, default angle) power and angle, the servo node (kind 0, USB only) servo only: it drives the Core2350B's RUN and heartbeat pins, which only its board is wired for. Every image carries the role record (`DEVOTA_ROLE`, magic 0x52626372, kind, protocol 1) at byte 288 of the application image, the servo node's with kind 0; readers such as the web flasher and the Android app tell the servo node's image from the display node's (kind 4) by it. A servo node image of v0.24.0-rc5 or earlier has no record and reads as a display node image.
 The role is kept in NVS (namespace "node", key "role"); the console's `role pwr` or `role bal` or the panel's CONTROL write ROLE (0x0C, [protocols/rcnode](https://github.com/subtilitas/rcbench/blob/main/protocols/rcnode/README.md)) from NODE ROLE in SETUP > WIRELESS ([The role](Nodes-setup.md#the-role)) sets it, and the node restarts in it 200ms later.
 A role the image does not offer is refused, and so is a change while the running role holds the node busy (a pack on the power node's XT60) or a firmware update runs. Without a stored role the default starts. [The node core](Nodes-core.md#roles) holds the table of images and the rules.
 A C6 node keeps taking the image of its update kind whatever role it runs; CONFIG names the kind (bits 4-7), and the panel's UPDATES sends the image of that kind from either node row (`devimg_node_image()` in `shared/devupd/devimg.c`).

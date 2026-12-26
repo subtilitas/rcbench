@@ -21,7 +21,7 @@
 #include "servo_node_drive.h"
 #include "srvn_push.h"
 /* The tab's state for its drawing, srvn_int.h. */
-#include "../../shared/ui/srvn_int.h"
+#include "../../shared/ui/servo_node/srvn_int.h"
 #include "ui_text.h"
 
 /** @brief A frame at 60 frames a second. */

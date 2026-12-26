@@ -286,7 +286,7 @@ TEST_CASE(no_german_text_writes_a_number_with_a_comma)
 /*
  * The texts the overlay copies into a line, a title or a label that are not
  * KP_ or PC_ texts.  test/tools/test_kst_panel_bytes.py holds this list to
- * every TR() and TX_ name of shared/ui/kst_panel*.c, so a text the overlay
+ * every TR() and TX_ name of shared/ui/prog_servo/kst_panel*.c, so a text the overlay
  * takes up later is either here, a KP_ or PC_ text, or a failing test.
  */
 static const ui_text_id_t k_routed[] = {

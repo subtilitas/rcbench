@@ -1,7 +1,7 @@
 /**
  * @file test_rio_pulse.c
  * @brief The run's pulse on a programming port of the node's IOmcu
- *        (shared/ui/rio_pulse.c) against the IOmcu's own rules
+ *        (shared/ui/node_link/rio_pulse.c) against the IOmcu's own rules
  *        (node_iomcu_rig.h): the set-up, the commands and their period, the
  *        errors at their boundary, and the bit taken off after; and OUTPUTS'
  *        port jobs (rio_bind.c), refused, lost and with the bit still on.

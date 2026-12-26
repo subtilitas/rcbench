@@ -1,6 +1,6 @@
 /*
  * LIMIT RUN's question on an end near the center, on the LIMIT RUN screen
- * (shared/ui/servo_end_ask.c): its buttons and what each press does, the
+ * (shared/ui/servo_run/servo_end_ask.c): its buttons and what each press does, the
  * supply while it stands, a PD mini's and the rbmod carrier's, and what the card
  * says after it.  The bench is kst_limrun_rig.h; a Hitec servo and a supply
  * from elsewhere are in test_servo_limit_hitec.c, the core's half in

@@ -15,7 +15,7 @@
  * SPDX-License-Identifier: MIT
  */
 #include "greatest.h"
-#include "../../shared/ui/ready_sign.h"
+#include "../../shared/ui/servo_run/ready_sign.h"
 #include "ready_sign_at.h"
 #include "ui_theme.h"
 

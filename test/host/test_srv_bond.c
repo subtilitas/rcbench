@@ -1,5 +1,5 @@
 /*
- * The panel's bond with the servo node (shared/ui/srv_bond.c).
+ * The panel's bond with the servo node (shared/ui/node_link/srv_bond.c).
  *
  * The failures this is about: a link counted as bonded without an
  * authenticated 16-byte key; a stored key never used; a key the node

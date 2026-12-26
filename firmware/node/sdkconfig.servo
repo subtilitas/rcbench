@@ -7,7 +7,7 @@
 CONFIG_RCNODE_ROLE_POWER=n
 CONFIG_RCNODE_ROLE_SERVO=y
 
-# The bond with the panel (main/node_srv_bsec.c): NimBLE's security
+# The bond with the panel (main/servo_ble/node_srv_bsec.c): NimBLE's security
 # manager with LE Secure Connections only, no legacy pairing, and the bonds
 # in NVS (non-volatile storage), 3 at most.  The sensor images keep it off
 # (sdkconfig.defaults).

@@ -11625,7 +11625,7 @@ UI_TEXT(KP_JOURNAL_KEPT, 116,
     "Settings from before the interrupted write are available under RESTORE.",
     "Unter ZURÜCKSPIELEN findest du die Werte vor dem unterbrochenen Schreibvorgang.")
 /* The servo programmers' value tabs: the hint under their notes
- * (sprog_hint(), shared/ui/sprog.c).  WRITE n VALUES stands in the footer
+ * (sprog_hint(), shared/ui/prog_servo/sprog.c).  WRITE n VALUES stands in the footer
  * under every tab. */
 UI_TEXT(SPROG_EDIT_NOTE, 116,
     "Tap a value to edit it. * marks a change. WRITE n VALUES writes the changes.",
@@ -21309,7 +21309,7 @@ UI_DIAL_TEXT(DIAL_L_PULSE,
     "PULSE",
     "PULS")
 
-/* The touch nodes' screens (firmware/node/main/node_bui*.c, node_aface.c)
+/* The touch nodes' screens (firmware/node/main/screen/node_bui*.c, node_aface.c)
  * on the Waveshare ESP32-S3-Touch-LCD-1.85 and -1.69: the ANGLE home, its
  * ZERO, the 6-step CALIBRATE, the SETUP rows, and the cell and switch-off popups of
  * either role.  test_node_bui holds every string inside the glass where it is
@@ -21334,7 +21334,7 @@ UI_DIAL_TEXT(DIAL_N_HINGE_TOO_STEEP,
     "SCHARNIER ZU STEIL %.2fg")
 UI_DIAL_TEXT(DIAL_N_HINGE_LEVEL,
     "LAY THE HINGE LEVEL",
-    "SCHARNIER WAAGERECHT")
+    "SCHARNIER WAAGERECHT LEGEN")
 UI_DIAL_TEXT(DIAL_N_UNCAL,
     "NOT CALIBRATED",
     "NICHT KALIBRIERT")
@@ -21533,7 +21533,7 @@ UI_DIAL_TEXT(DIAL_N_LINK_ENDED,
     "LINK ENDED",
     "VERBINDUNG BEENDET")
 /* The round node's screens in the bench's menu style
- * (firmware/node/main/node_bui*.c): SETUP's hub and its buttons, MAX/MIN,
+ * (firmware/node/main/screen/node_bui*.c): SETUP's hub and its buttons, MAX/MIN,
  * the boot screen's rows and the popups.  test_node_bui holds every
  * string inside its item on the round glass, in both languages. */
 UI_DIAL_TEXT(DIAL_N_MAXMIN,

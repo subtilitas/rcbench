@@ -35,6 +35,11 @@
 /**
  * @dir firmware/node
  * @brief The sensor and display node images: power, balance, angle, display and servo node on ESP32-C6 and ESP32-S3 boards.
+ *
+ * The files of `main` are in one folder for each part: `common` is in every
+ * image, `board` has the boards, `sensor` the roles that measure, `screen`
+ * the screens of the display and the touch nodes, and `servo`, `servo_ble`
+ * and `servo_screen` are the servo node.
  */
 
 /**

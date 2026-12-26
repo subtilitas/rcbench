@@ -60,7 +60,7 @@
 #define SV_RUD_LEN_Y       144                /**< Its row. */
 /** @brief RUDDER's ZERO row (servo_rudder_int.h): y 240 to 288. */
 #define SV_RUD_ZERO_Y      264                /**< The ZERO row. */
-/** @brief AUTO's box (servo_rudder_auto_int.h): its left and right half,
+/** @brief AUTO's box (servo_rudder_auto_panel_int.h): its left and right half,
  *         x 18 to 263 and 273 to 518, their middles. */
 #define SV_RA_L_X          140
 #define SV_RA_R_X          395                /**< The right half. */

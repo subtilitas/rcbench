@@ -1,7 +1,7 @@
 /**
  * @file panel_rio.h
  * @brief The servo node's IOmcu on the panel: the remote IOmcu context
- *        (shared/ui/rio.h) on its own task `rio`, never on the control
+ *        (shared/ui/include/node_link/rio.h) on its own task `rio`, never on the control
  *        task.  Its exchanges go through the page tunnel the `blec` task
  *        runs (panel_srv_tun_run()); the local IOmcu's link on the control
  *        task is not touched.

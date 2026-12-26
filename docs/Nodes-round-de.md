@@ -31,14 +31,14 @@ Kachel-Hub des Panels für SETUP.
 | Teil | Wo |
 | --- | --- |
 | Band, Schaltflächen, Zeilen, Kacheln, Popup-Listen, Tasten, Karten und die Geste des Fingers auf dem Rahmen eines Boards, unter der Host-Suite | `shared/dial/nui_frame.c`, `nui_draw.c`, `nui_build.c` |
-| Zustand und Tipps der Bildschirme, unter der Host-Suite | `firmware/node/main/node_bui.c` |
-| Kacheln, Zeilen, Werte und Auswahlen des SETUP | `firmware/node/main/node_bui_set.c` |
-| der Startbildschirm, die POWER-Startseite, MAX/MIN, der Hub, die Listen, die Popups | `firmware/node/main/node_bui_page.c` |
-| die ANGLE-Startseite und KALIBRIEREN | `firmware/node/main/node_bui_ang.c` |
-| Ziffernfeld und Tastatur | `firmware/node/main/node_bui_keys.c` |
-| die Winkelrolle: Messwerte, NULLPUNKT, LÄNGE, die Einstellungen, die Kalibrierung | `firmware/node/main/node_ang.c` |
-| der Anzeige-Task: der Touch, die Werte, das Bild | `firmware/node/main/node_rdisp.c`, `firmware/nodecore/touch/nc_touch.c`, `firmware/node/main/node_vals.c` |
-| das Hochfahren des Boards, das Bild, die PWR-Taste | `firmware/node/main/node_ws185.c` |
+| Zustand und Tipps der Bildschirme, unter der Host-Suite | `firmware/node/main/screen/node_bui.c` |
+| Kacheln, Zeilen, Werte und Auswahlen des SETUP | `firmware/node/main/screen/node_bui_set.c` |
+| der Startbildschirm, die POWER-Startseite, MAX/MIN, der Hub, die Listen, die Popups | `firmware/node/main/screen/node_bui_page.c` |
+| die ANGLE-Startseite und KALIBRIEREN | `firmware/node/main/screen/node_bui_ang.c` |
+| Ziffernfeld und Tastatur | `firmware/node/main/screen/node_bui_keys.c` |
+| die Winkelrolle: Messwerte, NULLPUNKT, LÄNGE, die Einstellungen, die Kalibrierung | `firmware/node/main/sensor/node_ang.c` |
+| der Anzeige-Task: der Touch, die Werte, das Bild | `firmware/node/main/screen/node_rdisp.c`, `firmware/nodecore/touch/nc_touch.c`, `firmware/node/main/screen/node_vals.c` |
+| das Hochfahren des Boards, das Bild, die PWR-Taste | `firmware/node/main/board/node_ws185.c` |
 | die eingecheckten Bildschirme | `tools/render_rnode.py`, `docs/img/de/rnode-*.png` |
 
 ## Verdrahtung in der Rolle POWER
@@ -196,8 +196,8 @@ Unter den Karten stehen bis zu drei Statuszeilen:
 | Die Güte q des Scharniers um die Modulachse | Zeilen |
 | --- | --- |
 | 0,87g oder mehr | `SCHARNIER OK` in Grün |
-| 0,50g bis 0,87g | `SCHARNIER STEIL 0.62g` in Bernstein; nach der Kalibrierung `SCHARNIER WAAGERECHT` |
-| unter 0,50g | `SCHARNIER ZU STEIL 0.31g` und `SCHARNIER WAAGERECHT` in Rot, die Karten gedimmt |
+| 0,50g bis 0,87g | `SCHARNIER STEIL 0.62g` in Bernstein; nach der Kalibrierung `SCHARNIER WAAGERECHT LEGEN` |
+| unter 0,50g | `SCHARNIER ZU STEIL 0.31g` und `SCHARNIER WAAGERECHT LEGEN` in Rot, die Karten gedimmt |
 | kein Frame in den letzten 100ms | Striche, kein Balken, `KEIN SENSOR` |
 
 Ein Bereich wechselt erst 0,01g hinter seiner Schwelle: OK endet unter

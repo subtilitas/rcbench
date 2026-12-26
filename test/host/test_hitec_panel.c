@@ -1,5 +1,5 @@
 /*
- * The Hitec programmer's overlay (shared/ui/hitec_panel*.c) on the whole
+ * The Hitec programmer's overlay (shared/ui/prog_servo/hitec_panel*.c) on the whole
  * loopback of hitec_prog_rig.h: the SERIES row before CONNECT and kept in
  * the settings, a change of series dropping the other series' read; CONNECT, the rows a read fills; the PORT row naming the
  * port and its GPIO in every state; CLOSE while the port is held opening

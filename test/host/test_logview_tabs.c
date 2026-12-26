@@ -30,7 +30,7 @@
 
 #include "plane_screen.h"
 
-#include "../../shared/ui/log_viewer_int.h"
+#include "../../shared/ui/logs/log_viewer_int.h"
 #include "../../shared/ui/plane/plane_int.h"
 
 /* ------------------------------------------------- folders and tabs --- */

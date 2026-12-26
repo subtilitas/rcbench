@@ -69,7 +69,7 @@ Package Data Exchange) trägt eine `LicenseRef-`-Kennung.
 <!-- gen_licenses: end -->
 
 `tools/gen_licenses.py` enthält die Liste und schreibt diese Tabelle und
-die Zeilen des Bildschirms (`shared/ui/about_gen.c`).
+die Zeilen des Bildschirms (`shared/ui/setup/about_gen.c`).
 `tools/gen_licenses.py --check`, von der CI (Continuous Integration)
 ausgeführt, schlägt fehl, wenn eines von beiden von der Liste abweicht.
 `tools/gen_licenses.py --sources` vergleicht jeden gespeicherten Lizenztext

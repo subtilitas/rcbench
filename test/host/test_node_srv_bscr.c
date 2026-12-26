@@ -1,5 +1,5 @@
 /*
- * The servo node's BOND screen (firmware/node/main/node_srv_bscr.c) and
+ * The servo node's BOND screen (firmware/node/main/servo_screen/node_srv_bscr.c) and
  * the bond on the band and the ARM card (node_srv_draw.c, node_srv_touch.c).
  *
  * The failures this is about: a pairing window, a deletion of every bond

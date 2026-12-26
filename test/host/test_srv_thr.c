@@ -1,8 +1,8 @@
 /*
  * The panel's THROTTLE and BENCH subscription to the servo node
- * (shared/ui/srv_thr.c) through its controller (srv_node.c) on the
+ * (shared/ui/node_link/srv_thr.c) through its controller (srv_node.c) on the
  * scripted node of srv_rig.h, and the panel's writes judged by the node's
- * own throttle rules (firmware/node/main/node_srv_thr.c, node_srv_policy.c).
+ * own throttle rules (firmware/node/main/servo_ble/node_srv_thr.c, node_srv_policy.c).
  *
  * The failures this is about: a THROTTLE that goes before the run drives
  * or more than 50ms apart while it does; a seq that does not wrap 255 to

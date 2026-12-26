@@ -29,11 +29,12 @@ GROUPS = [
     (RCNODE, "RCNODE_SF_(?!OFFS_SHIFT)", 15, True),
     (RCNODE, "RCNODE_SEV_", 8, True),
     (RCNODE, "RCNODE_SWF_", 8, True),
-    ("firmware/node/main/node_srv_policy.h", "NODE_SRV_ARM_(?!WAIT,|WRITE,)",
-     10, False),
-    ("firmware/node/main/node_srv_policy.h", "NODE_SRV_PW_", 9, False),
-    ("shared/ui/include/servo_run.h", "SERVO_RUN_C_(?!FAULTS)", 88, False),
-    ("shared/ui/include/srvn_test.h", "SNT_END_", 20, False),
+    ("firmware/node/main/servo/node_srv_policy.h",
+     "NODE_SRV_ARM_(?!WAIT,|WRITE,)", 10, False),
+    ("firmware/node/main/servo/node_srv_policy.h", "NODE_SRV_PW_", 9, False),
+    ("shared/ui/include/servo_run/servo_run.h", "SERVO_RUN_C_(?!FAULTS)",
+     88, False),
+    ("shared/ui/include/servo_node/srvn_test.h", "SNT_END_", 20, False),
     ("shared/link/include/link_pages.h", "LINK_PAGE_", 50, False),
 ]
 

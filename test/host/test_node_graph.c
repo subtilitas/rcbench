@@ -1,6 +1,6 @@
 /*
  * The display node's graph model without hardware
- * (firmware/node/main/node_graph.c).
+ * (firmware/node/main/screen/node_graph.c).
  *
  * The failures this is about: a PEAK that misses the run's highest sample
  * or sits in the wrong column, a 20ms spike lost between two columns, a

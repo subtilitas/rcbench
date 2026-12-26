@@ -1,5 +1,5 @@
 /*
- * The KST and HITEC screens on a servo node port (shared/ui/prog_node.c)
+ * The KST and HITEC screens on a servo node port (shared/ui/node_link/prog_node.c)
  * and their READY card (servo_prog_ready.c): the port's name in English
  * and German, every reason CONNECT is refused, the ask before a session
  * at another voltage switches the node's other ports off, and the card's
