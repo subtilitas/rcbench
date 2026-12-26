@@ -6,6 +6,9 @@ history is in git.
 
 ## Unreleased
 
+- PLANE: after CENTER, LIMIT RUN, RUDDER AUTO and AUTOMATIC TEST the card reads SWITCHING OFF, then
+  EVERYTHING IS OFF, until the port is back, as in FINE CENTER. It read IT RUNS: HANDS OFF. STOP RUN is there
+  while another servo of CENTER's row follows by itself.
 - PLANE's set-up no longer names the servo on screen as the next one: with no other open the button is grey
   and reads `ONLY THIS ONE IS OPEN`.
 - PLANE: with ONLY ONE SERVO, or one left in the row, the page before the first servo is about that one:

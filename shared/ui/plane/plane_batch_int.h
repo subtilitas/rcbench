@@ -135,6 +135,9 @@ typedef struct {
     uint8_t       saving;   /**< a pb_save_t                             */
     uint8_t       failed;   /**< plane_st_t of the last failure; OK none */
     plane_fine_view_t fine; /**< FINE CENTER's page over the step's      */
+    bool          over;     /**< CENTERING or RUNNING: the run is over, its
+                                 outputs go off or are and the port goes back;
+                                 fine.power says how far                 */
 } pb_t;
 
 /** @brief The one instance, plane_batch_run.c's. */
@@ -221,6 +224,9 @@ void pb_fine_began(void);
 /** @brief The frame: its page, a held key and the page's hold.
  *  @param dt_s The frame's time, s. */
 void pb_fine_tick(float dt_s);
+/** @brief Whether the row of CENTER goes on by itself: another servo of it
+ *         comes after the one that is over.  @return true then */
+bool pb_row_goes_on(void);
 /** @brief A finger on the panel, anywhere: the time without one starts
  *         anew. */
 void pb_fine_touch(void);

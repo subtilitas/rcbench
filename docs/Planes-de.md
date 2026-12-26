@@ -501,6 +501,10 @@ und 18° und einer Toleranz von 0.5°; an einem Servo ist das nicht gemessen. WI
 
 ![Ein Ende nahe der Mitte](img/de/plane-batch-near.png)
 
+Vom Ende eines Laufs an, auch von ZUR MITTE, bis sein Port zurück ist, sagt die Karte SCHALTET AUS und
+ALLES IST AUS wie bei [der Mitte von Hand](#die-mitte-von-hand-einstellen), und LAUF STOPPEN entfällt. Solange ein weiteres
+Servo der Reihe ohne neues Halten folgt, bleiben HÄNDE WEG und LAUF STOPPEN darunter stehen.
+
 LAUF STOPPEN und STOP wirken beim Drücken. Ein STOP, NICHT BESTANDEN und
 ein Fehler am Prüfstand schalten jeden Ausgang aus, und die Serie wartet. Das
 Winkelmodul kommt ab, und das Servo fährt vor seinem nächsten GO nochmal zur

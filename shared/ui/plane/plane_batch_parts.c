@@ -185,6 +185,9 @@ static void ready_parts(list_t *l)
  */
 static void running_parts(list_t *l)
 {
+    if (pb.over && !pb_row_goes_on()) {
+        return;                 /* as FINE CENTER: nothing is left to stop */
+    }
     if (pb.ask && pb.asked.kind == SERVO_ASK_MOVE) {
         const int w = (CW - 8) / 2;
         for (int i = 0; i < 2; ++i) {

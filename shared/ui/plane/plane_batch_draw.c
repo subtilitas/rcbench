@@ -539,6 +539,15 @@ static void draw_other(gfx_canvas_t *c)
 static void draw_running(gfx_canvas_t *c)
 {
     char buf[80], port[8];
+    if (pb.over) {
+        pf_draw_over(c, &pb.fine);
+        if (pb_row_goes_on()) {     /* the next servo needs no hold */
+            (void)pb_para(c, CX, PL_Y + 236, CW, 3, TR(PB_FULL_SPEED),
+                          UI_DANGER);
+            draw_hold(c);
+        }
+        return;
+    }
     const bool center = pb.b.step != (uint8_t)PLANE_STEP_RUNNING;
     /* The comparison waits with every output off; the first move's question
      * with the pulse on. */

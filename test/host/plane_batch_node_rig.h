@@ -126,12 +126,14 @@ static inline void bn_tap(plane_ctl_id_t id, int arg)
     bn_ms(100u);
 }
 
-/** @brief The step's hold, 2.1s and off. */
+/** @brief The step's hold, 2.1s and off where it began: a run that is over by
+ *         then has no control there. */
 static inline void bn_hold(void)
 {
+    const gfx_rect_t r = plane_screen_part(PLANE_C_HOLD, 0);
     bn_touch(PLANE_C_HOLD, 0, TOUCH_EVENT_DOWN);
     bn_ms(2120u);
-    bn_touch(PLANE_C_HOLD, 0, TOUCH_EVENT_UP);
+    ev(r.x + r.w / 2, r.y + r.h / 2, TOUCH_EVENT_UP, 1);
     bn_ms(40u);
 }
 

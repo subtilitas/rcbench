@@ -560,6 +560,7 @@ uint32_t pb_signature(void)
         pb.saving, pb.have ? 1u : 0u, pb.b.node_off ? 1u : 0u, pb.move,
         pb_ready() ? 1u : 0u, plane_batch_waiting(&pb.b), pb.pulses,
         pb.only ? 1u : 0u, ps.view, ps.row, ea_signature(),
+        pb.over ? 1u + (uint32_t)pb.fine.power : 0u,
     };
     uint32_t h = mix_text(2166136261u, pb.st.phase);
     for (size_t i = 0u; i < sizeof(part) / sizeof(part[0]); ++i) {

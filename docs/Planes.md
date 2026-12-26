@@ -475,6 +475,10 @@ the simulation its last check fails with reason 316 from about 16us on, at goals
 
 ![An end near the center](img/plane-batch-near.png)
 
+From the end of a run, CENTER included, until its port is back the card reads SWITCHING OFF and
+EVERYTHING IS OFF, as in [FINE CENTER](#the-center-set-by-hand), and has no STOP RUN. While another
+servo of CENTER's row follows without a hold, HANDS OFF and STOP RUN stay under it.
+
 STOP RUN and STOP act on the press. A STOP, a FAIL and an error switch every
 output off, and the batch waits. The angle node comes off, and the servo goes to
 the center again before its next GO. Nothing starts without a 2s hold.
