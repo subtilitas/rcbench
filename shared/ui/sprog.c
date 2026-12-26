@@ -1056,3 +1056,8 @@ void sprog_page_open(sprog_t *f, int16_t what, bool danger,
     snprintf(f->page.cancel, sizeof(f->page.cancel), "%s", cancel);
     ++f->rev;
 }
+
+void sprog_page_action(sprog_t *f)
+{
+    f->page.action = true;
+}

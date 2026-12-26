@@ -641,7 +641,7 @@ static void page_drive_ready(ui_help_page_t *p)
                            ready_row_rect(ready_count() - 1)));
     (void)ui_help_add(p, TR(RDY_METER), TX_HG_SV_DRV_RAIL,
                       ready_rail_rect());
-    (void)ui_help_add(p, "ARM", TX_HG_SV_DRV_ARM, s.arm_btn);
+    (void)ui_help_add(p, TR(SNODE_ARM_HOLD), TX_HG_SV_DRV_ARM, s.arm_btn);
     if (svs_list_offered()) {
         (void)ui_help_add(p, TR(FOOT_SETTINGS), TX_HG_SV_SETTINGS,
                           ui_footer_rect(UI_FOOTER_SETTINGS));

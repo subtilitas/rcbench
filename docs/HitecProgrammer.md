@@ -697,7 +697,7 @@ not fit above the hold button go to a next part of the page under the
 file's line, behind **HOLD 2s TO CONTINUE**; a file of another model past
 all 7 rules takes 1 part in English and 2 in German. **HOLD 2s TO LOAD** on
 the last part takes the values into the draft, each rule confirmed for its
-value. **CANCEL** and BACK on any part leave the draft as it was.
+value. **CANCEL** on any part leaves the draft as it was.
 
 ![A value past a soft rule](img/servo-hitec-file-check.png)
 ![A file of another model](img/servo-hitec-file-model.png)
@@ -879,7 +879,7 @@ and lists each edit as the name, the servo's value and the draft's value,
 last of these lines counts the rest. Loaded cells of no setting are counted:
 `Stored values outside the settings not written: 1.` **HOLD 2s TO LEAVE
 WITHOUT WRITING** drops the edits, writes nothing and leaves as above;
-**BACK** closes the page and keeps them.
+**STAY** closes the page and keeps them.
 
 ![LEAVE PROGRAMMING with two unwritten edits](img/servo-hitec-leave-edits.png)
 ![The hold of LEAVE PROGRAMMING at 1s](img/servo-hitec-leave-hold.png)

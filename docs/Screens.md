@@ -751,6 +751,14 @@ changes. An arriving alert replaces a visible hint.
 - `TAP TO CONTINUE` on the bus-fault screen, shown when no IOmcu
   answered, is a tap: it leads to the menu in simulation and shows no hint.
 
+The label says the gesture where it fits, as `HOLD 2s: ` and what the hold
+does: HOLD 2s: ARM, HOLD 2s: OUTPUT ON, HOLD 2s: CONNECT, HOLD 2s: ARM +
+START. The confirmations that switch nothing on read `HOLD 2s TO` and a verb.
+A button without room for it keeps its short name, and its hint says the
+gesture after a tap: PROG 5V ON and `6.00V ON` on SUPPLY and RECEIVER (136px),
+and WRITE n VALUES of the programmers. A button whose press acts, such as
+DISARM, OUTPUT OFF or a CONNECT that switches no supply, never carries it.
+
 | Button | Hint |
 | --- | --- |
 | ARM on MOTOR & ESC and SERVO | `Hold 2s to switch to ARMED.` |
@@ -766,11 +774,11 @@ changes. An arriving alert replaces a visible hint.
 | HOLD 2s TO CONTINUE | `Hold 2s to continue.` |
 | HOLD 2s TO LEAVE | `Hold 2s to leave.` |
 | HOLD 2s TO LEAVE WITHOUT WRITING on the KST and HITEC programmers | `Hold 2s to leave without writing the edits.` |
-| HOLD 2s TO MOVE on the Hitec programmer's MOVE SERVO page | `Hold 2s to move the servo.` |
+| HOLD 2s: MOVE on the Hitec programmer's MOVE SERVO page | `Hold 2s to move the servo.` |
 | HOLD 2s TO LOAD | `Hold 2s to load.` |
 | HOLD 2s TO RELEASE | `Hold 2s to release the port.` |
 | HOLD 2s TO REPAIR | `Hold 2s to repair.` |
-| HOLD 2s TO RUN on a stick run's warning | `Hold 2s to run.` |
+| HOLD 2s: RUN on a stick run's warning | `Hold 2s to run.` |
 | DONE of a stick run's step before a power-up | `Hold 2s to confirm the step before the supply switches on.` |
 | HOLD 2s TO INSTALL on Wi-Fi | `Hold 2s to install.` |
 | HOLD 2s TO DOWNLOAD & INSTALL on UPDATES and in the update reminder | `Hold 2s to download and install.` |
@@ -796,14 +804,15 @@ button white, black, then its settled colour, twice, 50ms a phase
 a second a phase is 3 frames. A slower frame ends the phase it falls in and
 no more, so every phase is drawn at any frame rate. The settled colour is
 the one the hold fades to: the danger red for ARM, OUTPUT ON, PROG 5V ON,
-the programmers' CONNECT and a stick run's DONE before a power-up; amber for HOLD 2s: ARM + START on TEST, RUDDER AUTO and LIMIT RUN,
-whose sequence waits for ARMED and its read-backs before the run.
+CONNECT of the servo and ESC programmers, HOLD 2s: RUN of a stick run and its
+DONE before a power-up; amber for HOLD 2s: ARM + START, whose sequence waits for ARMED and its read-backs before the run, and for HOLD 2s: ARM NODE, which
+waits for the hold on the node.
 
 - The flash starts with the hold, not with the answer. ARMED, the output
   or the run arriving inside the 300ms restarts nothing; a press gets one
   flash.
 - A button that goes as its hold fires, such as a warning's HOLD TO APPLY,
-  a programmer page's hold, HOLD 2s TO RUN of a stick run and OVERWRITE,
+  a programmer page's hold, HOLD 2s: RUN of a stick run and OVERWRITE,
   flashes where it was drawn. The
   screen beneath is drawn again when the flash ends.
 - A state that arrives with no press, such as ARMED from another screen,
@@ -817,16 +826,31 @@ The fill of a button says what a press does to an output.
 
 | Class | Buttons | Available | Active | Waiting | Refused |
 | --- | --- | --- | --- | --- | --- |
-| Output action: switches an output on, arms, starts a run, writes a servo | ARM, OUTPUT ON, PROG 5V ON, HOLD 2s: ARM + START on TEST, RUDDER AUTO and LIMIT RUN, CENTER on LIVE, SWEEP on SWEEP, 1000us, CENTER, 2000us, -10us, +10us and ZERO on RUDDER, the programmers' CONNECT, WRITE n VALUES and MOVE SERVO | green (`UI_C_OK`) | red (`UI_C_DANGER`): an output is on, ARMED, a write runs, the servo is driven; the label says what a press stops (DISARM, OUTPUT OFF, STOP RUN, PAUSE, LEAVE, ABORT, ON) | amber (`UI_C_WARN`): PAUSED, WAIT, the step of ARM + START and of ARM on LIVE, SWEEP and RUDDER, and of the programmers' WRITE n VALUES | grey (`ui_button_off_fill()`), faint label |
+| Output action: switches an output on, arms, starts a run, writes a servo | ARM, OUTPUT ON, PROG 5V ON, HOLD 2s: ARM + START on TEST, RUDDER AUTO and LIMIT RUN, CENTER on LIVE, SWEEP on SWEEP, 1000us, CENTER, 2000us, -10us, +10us and ZERO on RUDDER, the servo and ESC programmers' CONNECT, WRITE n VALUES and MOVE SERVO, HOLD 2s: RUN of a stick run, PASS-THROUGH ON on RECEIVER; on SERVO NODE ARM NODE, RAIL ON, a port's ON, ACTIVE PORTS ON, a raise of the set point while the rail is on, READ ALL 9 and ARM + START | green (`UI_C_OK`) | red (`UI_C_DANGER`): an output is on, ARMED, a write runs, the servo is driven; the label says what a press stops (DISARM, OUTPUT OFF, PASS-THROUGH OFF, RAIL OFF, STOP RUN, PAUSE, LEAVE, ABORT; MOVE SERVO alone reads ON) | amber (`UI_C_WARN`): PAUSED, WAIT, the step of ARM + START and of ARM on LIVE, SWEEP and RUDDER, and of the programmers' WRITE n VALUES; ARM NODE until the node's own hold | grey (`ui_button_off_fill()`), faint label |
 | Emergency | STOP | red | red, flashes on the press | - | never |
 | Edit | `-` `+`, value boxes, RESET MAX, RESET CATEGORY on SETUP, DISCARD, READ AGAIN | neutral (`UI_C_PANEL_HI`) | - | - | grey |
 | SAVE on SETUP | SAVE, SAVED, WHEN IDLE, NOT SAVED | green while something is unsaved or FAULT 40 shows (SAVE) | - | amber (WHEN IDLE) | neutral with the label in red (NOT SAVED); SAVED is neutral |
 | Navigation | tiles, tabs, OPEN, PLOT, CLOSE, openers | neutral; a selected tab cyan (`UI_C_ACCENT`) | - | - | grey |
 | Delete | DELETE on FILES and LOGS | neutral, the label in red | - | - | grey |
+| Question | the hold of a page that asks: APPLY, WRITE, READ, RESTORE, LEAVE, RELEASE, OVERWRITE | neutral or sunk, fading to the red or amber of its page; the hold that deletes a plane is red | - | - | grey |
+| Choice | HV SERVO's hold on SERVO NODE's TEST, KST EXPERT MODE | neutral; no output follows it before a START | - | - | grey |
 
 Both themes use the same roles; the light theme's tokens are its own
 green, red and amber (`shared/theme/ui_theme.c`). A hold's fade runs from
 the available green to the colour the button holds next.
+
+One function draws every hold of the output action class,
+`ui_action_hold()` (`shared/ui/ui_widgets.c`). `tools/check_holds.py --check`
+fails on a hold with a fill of its own that its list does not name, by file,
+function and number of draws, with what the hold does instead.
+
+A hold that would do nothing is grey: one function per button gives the
+reason to the draw and to the press, which shows it and starts no hold. A
+reason that comes under the finger ends the hold.
+
+A word that says an output is on has the same red as its OFF button: `RAIL ON
+6.02V` and a port's `ON` on SERVO NODE. The band's supply chip stays amber on
+every screen.
 
 A tap on a grey HOLD 2s: ARM + START puts the first red row of the READY
 card in the alert band as a notice, amber for 4s, as a hold's hint: `PORT:
@@ -847,6 +871,50 @@ up during the hold ends it, and the band names it. While the panel has not
 read the IOmcu's ports, as after one read without an answer, CONNECT is grey
 and a tap names nothing. A hold that runs then goes on; at its end the ports
 are looked at again, and still unread the band says `PORTS NOT READ YET: WAIT A MOMENT`.
+
+### Leaving a page
+
+Each word has one meaning:
+
+| Button | A press |
+| --- | --- |
+| BACK | goes one step back; nothing is lost and nothing changes |
+| CLOSE | closes what lies over a screen: a guide, a file's INFO, a list, COMPARE's panel. What was chosen in it stands |
+| CANCEL | drops an entry or answers a question with no: nothing is applied, written or deleted |
+| LEAVE | ends a session with a servo or an ESC and gives its pin back |
+| DONE | ends an entry and keeps it: a keyboard, a plane's page |
+| STAY | answers a question about leaving with no: LEAVE PROGRAMMING, unsaved changes |
+| ABORT | stops what runs, on the press |
+
+BACK stands where the page has room for it:
+
+| Page | BACK |
+| --- | --- |
+| LOGS' import view, plot and table, ABOUT | bottom left |
+| UPDATES' SINGLE UPDATES and the wireless devices' page, BACKUP, SETUP CODE | bottom right: the footer's left slot holds the page's name, the right column its keys |
+| ESC STICK, ESC wire, YGE | top left, before the page's name or its tabs |
+| SERVO NODE's channel | in the right card, BACK TO CHANNELS |
+
+Every other screen has the home tag alone, which moves up one level.
+
+### Touch targets
+
+A control takes its press on 48px or more each way (`UI_TAP_MIN`, 7.2mm).
+Tabs of 40px and less take it on 48px over the free space round them:
+SERVO NODE's, LOGS' and FILES', and PLOT and TABLE on SUPPLY. These are lower:
+
+| Control | Height | Why |
+| --- | --- | --- |
+| the READY rows of SERVO | 30px | up to 10 rows; a miss opens a neighbour's list and drives nothing |
+| the rows of SERVO NODE's CHANNELS, PASS, TEST and BUS | 35, 29, 32 and 29px | 9 channels at once; on PASS a row opens the source list from its left end to x 262, the left edge of that list, so a second tap picks nothing in it; on CHANNELS the source tag does and the rest of the row opens the channel |
+| GRAPH and TABLE of a run with 4 chips, on the graph and on the table | 28px | the fourth chip stands under them on the graph; with fewer chips they take 48px |
+| the band's chips and "?" | 44px | the band is 56px tall |
+| the rows of LOGS and FILES, the chips of a graph | 44px | 5 files and 4 chips at once |
+| SERVO's speed row, PLOT, TABLE and BALANCE and RENAME LOG on MOTOR & ESC | 40px | the card's height |
+| the profile's line on SERVO's output card | 32px | one line of the card |
+
+`test_help_*` hold every control a screen's guide marks to this list, and
+`test_srvn_screen` every control of SERVO NODE.
 
 ## Menu marks
 
@@ -1015,7 +1083,7 @@ footer.
 | Slot | What it holds |
 | --- | --- |
 | left | the screen's name in 12 x 24 and, under it in 10 x 20, what it drives: `GPIO 0 DSHOT300`, `PD MINI TX GPIO 12 RX GPIO 13`, `SIMULATED`; in the warning colour while it drives nothing, `NO MOTOR PIN` |
-| middle | the screen's one 2s hold: ARM / DISARM, OUTPUT ON / OFF ([Hold buttons](#hold-buttons)) |
+| middle | the screen's one 2s hold, on every screen: ARM / DISARM, OUTPUT ON / OFF ([Hold buttons](#hold-buttons)) |
 | right | OPTIONS (German `OPTIONEN`), a neutral button with SETUP's sliders icon |
 
 OPTIONS opens the screen's settings list over the whole body. The SETUP
@@ -2072,7 +2140,7 @@ within 8px of the starting point on each axis. Sliding away or across a
 control does not activate it. Each control accepts one finger at a time.
 Four controls use the press directly:
 
-- HOLD 2s TO RUN: its 2s hold starts at the press.
+- HOLD 2s: RUN: its 2s hold starts at the press.
 - DONE on a manual step's prompt before a power-up: its 2s hold starts at
   the press, once DONE is lit.
 - ABORT of a stick run, on the run's page and on a manual step's prompt. It
@@ -2130,7 +2198,7 @@ shows how many have been selected:
 
 RUN opens the full-screen warning PROPELLER REMOVED? MOTOR SECURED? A motor
 connected to the ESC must be secured and have its propeller removed, or be
-replaced by a resistor load. Hold HOLD 2s TO RUN for 2s to start:
+replaced by a resistor load. Hold HOLD 2s: RUN for 2s to start:
 
 ![The warning](img/motor-stick-warning.png)
 
@@ -2245,7 +2313,7 @@ and 686 and y 116, 222 and 328, in the order of use.
 | LIMIT RUN | LIMIT RUN | the mode and output lines, LOW END and HIGH END and the state lines on the left card, the READY card in place of the output card, HOLD 2s: ARM + START in the footer; OPTIONS opens MODE, SERVO, SERVO PULSES, CURRENT, Wait before PWM, DUT NAME, RUN NOTE and USER LOGS ([Running it](Servo.md#running-it)) |
 | RUDDER | RUDDER | deflection in ° and mm, LENGTH, 1000us, CENTER, 2000us, ZERO and RESET MAX, -10us and +10us without a knob that answers ([Rudder deflection](Servo.md#rudder-deflection)) |
 | RUDDER AUTO | RUDDER AUTO | AUTO's box in place of LENGTH and the drive buttons, GRAPH right of TOLERANCE after a run ([GRAPH on the result cards](#graph-on-the-result-cards)), the READY card in place of the output card, HOLD 2s: ARM + START in the footer ([AUTO end points](Servo.md#auto-end-points)) |
-| KST | SERVO > KST | the KST and Chaservo programmer over the left card ([Programmer](#programmer)) |
+| KST | KST | the KST and Chaservo programmer over the left card ([Programmer](#programmer)) |
 | HITEC | HITEC | the Hitec programmer over the left card ([Hitec programmer](#hitec-programmer)) |
 
 Each tile shows its name and a line of at most 31 cells of 10 x 20.
@@ -3088,7 +3156,7 @@ a cross for the dot of ONLY ONE SERVO and for a node's ACCEPT. The table of stat
 ![The tiles grey: a console Hitec session holds the port](img/servo-hub-busy.png)
 
 The hub's KST and HITEC tiles open the programmers, each on its own
-screen: SERVO > KST and HITEC. The screen opens the session at once over
+screen: KST and HITEC. The screen opens the session at once over
 the left card; this ends any automatic test. The KST and Chaservo
 programmer's tile reads `KST AND CHASERVO SERVOS`, the Hitec programmer's
 `HITEC D AND CLASSIC`.
@@ -3214,7 +3282,7 @@ the same frame: five tabs (SERVO, MOTION, TRAVEL, PROTECT, INFO) of
 56px pitch; 150px values and 260px wide values; notes in 10 x 20 ending
 4px above the alert band; and hold pages with a 300 x 56px hold button
 and 180 x 56px CANCEL, on LEAVE PROGRAMMING with unwritten edits a
-380 x 56px hold button and BACK.
+380 x 56px hold button and CANCEL.
 
 It draws through the servo programmer frame with KST's SERVO tab order:
 the head, which shows the port, GPIO, series, receive mode and the supply
@@ -3244,7 +3312,7 @@ workflow and messages.
 MOVE SERVO, the fifth row of a D series TRAVEL tab, moves the horn to the
 position being edited while the bench stays SAFE
 ([MOVE SERVO on the Hitec programmer](HitecMove.md)). A tap on OFF opens its
-page; HOLD 2s TO MOVE switches it on. While it is on, NEUTRAL, LEFT END and
+page; HOLD 2s: MOVE switches it on. While it is on, NEUTRAL, LEFT END and
 RIGHT END show 56 x 48px `-` and `+` keys around a 148px value; a key steps
 8 counts on the press and repeats after 0.45s at 8Hz, at 30Hz from 2.25s.
 The label of the followed row is in the accent colour. The notes show the
@@ -3386,7 +3454,7 @@ until SAVE.
 | LIMIT RUN | MODE, SERVO, Hitec D receive (with SERVO at HITEC D SERIES), SERVO PULSES, CURRENT, Wait before PWM, DUT name, Run note and User logs; a run programs at 5.0V ([Servo](Servo.md#the-runs-50v)). CURRENT is SUPPLY's SET A, `SET A 2.00A`, a tap its keypad; `--` and locked without a PD mini ([Servo](Servo.md#the-runs-current-limit)) |
 | RUDDER | LENGTH, ENC CENTER and ANGLE SOURCE |
 | RUDDER AUTO | the targets, MARGIN, TOLERANCE, SERVO, Hitec D receive (with SERVO at HITEC D SERIES), SERVO PULSES, ANGLE SOURCE, CURRENT, Wait before PWM, DUT name, Run note and User logs; CURRENT as LIMIT RUN's |
-| SERVO > KST | KST EXPERT MODE, one level down |
+| KST | KST EXPERT MODE, one level down |
 | HITEC | SERIES and RECEIVE |
 
 Range and Dwell time are one setting each on SWEEP and TEST, DUT name, Run
@@ -3477,7 +3545,7 @@ APPLY and CANCEL buttons ending 8px above the card floor.
 | the hub's list | Run note | the run's condition, up to 23 characters, `greased` or `200g on the horn`: written into the `info` column of every run's file until it is changed ([Logs](#logs)); empty by default |
 | the hub's list | REPORT | a text report beside each test's log |
 | LIVE's and RUDDER's lists | ENC CENTER | a tap takes the live count as the center, with the servo at its neutral, and sets nothing without a reading from the current link (none after a link loss until a new one arrives) or while the sensor reports no magnet; the row shows the stored count, 0 to 4095, and is dimmed while AS5600 is off. The same setting as SETUP, SENSORS, AS5600 center |
-| SERVO > KST > OPTIONS | KST EXPERT MODE | whether the [KST and Chaservo programmer](ServoProgrammer.md#expert-mode) shows DEAD BAND, BOOST, STRETCH, RELEASE PAIRING and the LOCKED tab; OFF by default, ON after a 2s hold (a shorter press shows the hint on the band), OFF with a tap. Kept across restarts |
+| KST > OPTIONS | KST EXPERT MODE | whether the [KST and Chaservo programmer](ServoProgrammer.md#expert-mode) shows DEAD BAND, BOOST, STRETCH, RELEASE PAIRING and the LOCKED tab; OFF by default, ON after a 2s hold (a shorter press shows the hint on the band), OFF with a tap. Kept across restarts |
 
 TRIM is the only keypad accepting a sign. Its `+/-` key, between the
 point and OK, adds or removes a leading minus before or after digits are
@@ -4195,8 +4263,10 @@ must be answered first; with the output on the list does not open.
 
 ![The pass-through refused on an ARMED bench](img/analyser-pass-armed-rbmod.png)
 
-The footer's middle slot is the PASS-THROUGH switch, 328 x 48px, reading
-`PASS-THROUGH: OFF` or `PASS-THROUGH: ON` in 12 x 24. It is a tap, not a
+The footer's right slot is the PASS-THROUGH switch, 328 x 48px, in 12 x 24. As
+OUTPUT ON and OFF it says what a press does: `PASS-THROUGH ON` in green, grey
+while an ON would be refused, and `PASS-THROUGH OFF` in red while the
+pass-through is on. It is a tap, not a
 hold: it switches no voltage and no supply (the servo supply box does), and an output pulses only after
 the ARM of the surface role, which this screen carries (below). ON acts when the finger lifts on the switch, with
 the bench in SAFE, an IOmcu of link 4.55 or later and the bus S.BUS, SUMD, CRSF or
@@ -4207,14 +4277,14 @@ says why (`BENCH ARMED: SAFE FIRST`, `IOMCU TOO OLD: UPDATE IT (4.55)`, `NO PPM 
 `This IOmcu cannot pass CRSF on: update it (4.60).` or
 `AUTO found no bus: switch the receiver on, or pick the bus.`
 OFF acts on the press and is never refused. While the pass-through is off
-the right slot names the state (OFF, WAIT, LIVE, HOLD, FAILSAFE, SILENT) with
+the middle slot names the state (OFF, WAIT, LIVE, HOLD, FAILSAFE, SILENT) with
 the reason in 12 x 24 under it.
 
 ![RAW DATA with the bench ARMED from RECEIVER](img/analyser-pass-disarm-rbmod.png)
 
 While the pass-through is enabled, the state and its reason move under the
 name RECEIVER in the left slot (the state word and the reason, 31 characters
-at most), and the right slot, 328 x 48px, holds ARM: a 2s hold in the colours
+at most), and the middle slot, 328 x 48px, holds HOLD 2s: ARM as on every screen: a 2s hold in the colours
 of every ARM (green fading to red), `ARMING` in amber while the bench has not
 answered (3s at most; then a DISARM is sent and the band says `No answer to ARM in 3s, the bench stays SAFE. Hold ARM again.`; an ARM that lands later is taken back with another), and `DISARM` in red once the bench is ARMED, which
 acts on the press and switches PROG 5V and the PD mini's output off with it. ARM arms the surface role through the panel's arming
@@ -4796,7 +4866,7 @@ run.`), when a column of the reference's name holds other units
 (`LIMIT014.CSV gives current in other units than file 1.`: mA and A do
 not share a scale), when an XY file has more than 2,048 rows, and when its
 rows do not
-fit the memory (`Too little memory for LIMIT004.CSV: take another file out first.`). A refused file leaves every row as it was. DONE (140 x 52px)
+fit the memory (`Too little memory for LIMIT004.CSV: take another file out first.`). A refused file leaves every row as it was. CLOSE (140 x 52px)
 closes the panel.
 
 A row whose conditions differ from the reference's names them in the
@@ -5698,9 +5768,9 @@ or an upload ([Browser writes](#browser-writes)), SAVE refuses to write.
 The note says `<name> changed on the card since it was read.` The
 UNSAVED CHANGES dialog shows
 `<name> changed on the card since it was read. READ AGAIN discards your unsaved edits.`
-above STAY, READ AGAIN and OVERWRITE (208 x 56px each).
+above CANCEL, READ AGAIN and OVERWRITE (208 x 56px each).
 
-STAY keeps the edits; another SAVE receives the same refusal. READ AGAIN
+CANCEL keeps the edits; another SAVE receives the same refusal. READ AGAIN
 discards the edits and loads the card's file into the viewer. OVERWRITE
 requires a 2s hold. Releasing early writes nothing and shows
 `Hold 2s to overwrite.` on the alert band. Sliding off the button, using

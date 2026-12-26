@@ -421,6 +421,14 @@ TEST_CASE(the_critical_limit_is_the_nodes_report_or_4000ma)
     CHECK_EQ(ink, UI_DANGER);
     v.lim.limit_ma[4] = 100u;
     CHECK_STR_EQ(srvn_port_tag(&v, 4u, &ink), "CRIT 0.1A");
+    /* On: the red of its OFF button. */
+    v.f.tripped = 0u;
+    v.f.fitted |= 0x0010u;
+    v.f.port_on = 0x0010u;
+    CHECK_STR_EQ(srvn_port_tag(&v, 4u, &ink), "ON");
+    CHECK_EQ(ink, UI_DANGER);
+    v.f.port_on = 0u;
+    v.f.tripped = 0x0010u;
     /* Without the flag, stale, past port 8, or 0 (not read): 4000mA. */
     v.lim.flags = 0u;
     CHECK_EQ(srvn_crit_ma(&v, 4u), 4000);

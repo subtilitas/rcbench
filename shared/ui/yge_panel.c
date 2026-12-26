@@ -311,16 +311,40 @@ static void write_now(void)
                          ygp_s.draft_reads, ygp_s.draft_crc);
 }
 
+const char *ygp_hold_why(void)
+{
+    const yge_panel_stage_t st = ygp_stage();
+    yge_prog_connect_t c;
+
+    if (ygp_s.page != YGP_PAGE_NONE
+        || (st != YGE_PANEL_CONNECT && st != YGE_PANEL_PIN_HELD)) {
+        return NULL;
+    }
+    ygp_connect_values(&c);
+    if (st == YGE_PANEL_CONNECT) {
+        /* A servo node port: nothing is sent while a reason holds. */
+        const char *why = esc_wire_node_refusal(
+            true, c.power.power != (uint8_t)LINK_YGE_BY_HAND, c.power.mv);
+        if (why != NULL) {
+            return why;
+        }
+    }
+    const yge_prog_msg_t m = st == YGE_PANEL_CONNECT
+                                 ? yge_prog_connect_why(&ygp_s.prog, &c)
+                                 : yge_prog_again_why(&ygp_s.prog, &c);
+
+    return m == YGE_PROG_MSG_NONE ? NULL : ygp_msg_text(m);
+}
+
 /**
- * @brief CONNECT, but on a servo node port nothing goes while a reason
- *        holds (esc_wire_node_refusal()): the reason is the note.
+ * @brief CONNECT, but nothing goes while ygp_hold_why() has a reason: the
+ *        reason is the note.
  * @param m The model.
  * @param c The values.
  */
 static void ygp_connect_node(yge_prog_t *m, const yge_prog_connect_t *c)
 {
-    const char *why = esc_wire_node_refusal(
-        true, c->power.power != (uint8_t)LINK_YGE_BY_HAND, c->power.mv);
+    const char *why = ygp_hold_why();
 
     if (why != NULL) {
         ygp_note(why, true);
@@ -396,7 +420,7 @@ static uint32_t signature(void)
         m->f.stopped, m->f.armed, ygp_s.mv, ygp_s.ma, ygp_s.no_again,
         ygp_s.held_stop, pv->count, ygp_s.port < LINK_PG_PORTS_MAX
                                         ? pv->pin[ygp_s.port] : 0u,
-        supply_refusal_no_beat(),
+        supply_refusal_no_beat(), ygp_hold_why() != NULL,
     };
     uint32_t h = 2166136261u;
 

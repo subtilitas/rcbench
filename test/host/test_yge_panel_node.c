@@ -103,8 +103,11 @@ TEST_CASE(connect_on_a_refused_node_port_sends_nothing)
     char text[32];
     warn = yge_panel_target_text(text, sizeof(text));
     CHECK(warn);
-    yg_hold_ms(2100u);
+    CHECK(ygp_hold_why() != NULL);              /* the button is grey */
+    yg_tap(yge_panel_hold_rect());              /* the press names it */
     snprintf(want, sizeof(want), TR(PNP_WHY_TUNNEL), "NODE S5");
+    CHECK_STR_EQ(yge_panel_message(), want);
+    yg_hold_ms(2100u);
     CHECK_STR_EQ(yge_panel_message(), want);
     CHECK(!yge_panel_holds_port());
     esc_wire_node_pick(true, 0u);

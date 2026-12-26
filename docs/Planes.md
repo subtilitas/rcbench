@@ -217,7 +217,7 @@ says so, and a card put in is read at once.
 EDIT PLANE on the drawing opens the same page for a plane on the card. A surface
 taken away keeps its servo until SAVE and has it again when it comes back before
 that. The file has no place for it, so SAVE asks first and names how many
-positions and groups of angles go: BACK or SAVE WITHOUT THEM. A change between
+positions and groups of angles go: CANCEL or SAVE WITHOUT THEM. A change between
 the bench and a node clears the ports; with ports set, the panel asks before
 that.
 
@@ -700,7 +700,7 @@ reason. REPEAT runs one servo again. While a position is open, the page counts
 the open ones in amber: RUN is for one of them, CONTINUE for the next one.
 
 When the card did not take a result, leaving the batch asks: SAVE AGAIN, LEAVE
-WITHOUT IT or BACK. After LEAVE WITHOUT IT the result stays with the plane in the
+WITHOUT IT or STAY. After LEAVE WITHOUT IT the result stays with the plane in the
 panel, and SAVE on the drawing writes both files. A restart loses it. When the
 card holds another plane of this name, nothing is written before HOLD 2s:
 OVERWRITE.
@@ -723,7 +723,7 @@ The band names the plane in green for 4s once its file is on the card.
 - A full or a write-protected card is named in the band. The file on the card
   stays as it was.
 - A file that another hand changed on the card since it was read is not written
-  over at once: STAY, READ AGAIN, or a 2s hold on OVERWRITE. When READ AGAIN
+  over at once: CANCEL, READ AGAIN, or a 2s hold on OVERWRITE. When READ AGAIN
   fails, the plane and its changes stay.
 
 ## The files

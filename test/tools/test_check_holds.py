@@ -140,3 +140,119 @@ def test_main_fails_only_with_check():
     """Without --check it lists; with it, the tree passes."""
     assert ch.main([]) == 0
     assert ch.main(["--check"]) == 0
+
+
+def test_every_hold_of_the_tree_has_its_fill_or_its_reason():
+    """The action holds use ui_action_hold(), the rest is listed."""
+    assert ch.check_fills() == []
+
+
+ACTION = ("void r(gfx_canvas_t *c) { ui_action_hold(c, r, \"ARM\", 0, 1,"
+          " &s.arm, false, true, f); }\n")
+
+
+def test_the_action_hold_counts_as_a_draw_and_passes_the_fill(tmp_path):
+    """ui_action_hold() draws the flash and needs no entry."""
+    ui = tree(tmp_path, {"servo_a.c": BEGIN + ACTION + STEP})
+    assert ch.check(ui) == []
+    assert ch.check_fills(ui, {}, {}) == []
+
+
+ARM = ("servo_a.c", "r", "arm")
+
+
+def fills(ui, own=None, ghosts=None):
+    """check_fills() with no list but the ones given.
+
+    Args:
+        ui: The directory of the screens' sources.
+        own: The entries of OWN_FILL.
+        ghosts: The entries of GHOSTS.
+
+    Returns:
+        The problems.
+    """
+    return ch.check_fills(ui, own or {}, ghosts or {})
+
+
+def test_a_fill_of_its_own_needs_an_entry(tmp_path):
+    """An unlisted ui_hold_button() fails, a listed one passes."""
+    ui = tree(tmp_path, {"servo_a.c": DRAW})
+    assert "arm is drawn by ui_hold_button()" in fills(ui)[0]
+    assert fills(ui, {ARM: ch.Own("why")}) == []
+
+
+def test_a_fill_computed_for_a_hold_needs_an_entry(tmp_path):
+    """ui_hold_button_fill() is held to the list as well."""
+    ui = tree(tmp_path, {"upd_a.c": "int f(ui_hold_t *h) { return "
+                                    "ui_hold_button_fill(a, b, h); }\n"})
+    assert "h is drawn by ui_hold_button_fill()" in fills(ui)[0]
+
+
+def test_an_action_fill_written_out_fails_even_when_listed(tmp_path):
+    """The table's colours come from the one call, not from its parts."""
+    by_hand = DRAW.replace(" a,", " ui_action_fill(0),")
+    ui = tree(tmp_path, {"servo_a.c": by_hand})
+    assert "by hand" in fills(ui, {ARM: ch.Own("why")})[0]
+
+
+def test_an_entry_without_its_draw_fails(tmp_path):
+    """A hold that went takes its entry with it."""
+    ui = tree(tmp_path, {"servo_a.c": ACTION})
+    assert "draws no arm" in fills(ui, {ARM: ch.Own("why")})[0]
+    assert "draws no ghost of arm" in fills(ui, None, {ARM: "why"})[0]
+
+
+def test_a_second_hold_in_a_listed_file_fails(tmp_path):
+    """In another function by its name, in the same one by the count."""
+    more = DRAW.replace("void r(", "void q(")
+    ui = tree(tmp_path, {"servo_a.c": DRAW + more})
+    assert "q(): arm is drawn by" in fills(ui, {ARM: ch.Own("why")})[0]
+    twice = DRAW.replace("; }", "; ui_hold_button(c, r, \"ON\", a, b, &s.arm,"
+                                " false, true, f); }")
+    ui = tree(tmp_path, {"servo_a.c": twice})
+    assert "drawn by 2 calls" in fills(ui, {ARM: ch.Own("why")})[0]
+    assert fills(ui, {ARM: ch.Own("why", calls=2)}) == []
+
+
+def test_a_plain_button_under_a_ghost_fails(tmp_path):
+    """ui_button_font() with ui_hold_ghost() over it is no hold's draw."""
+    text = ("void r(gfx_canvas_t *c) { ui_button_font(c, r, \"ARM\", a, false,"
+            " true, f); ui_hold_ghost(c, &s.arm); }\n")
+    ui = tree(tmp_path, {"servo_a.c": BEGIN + STEP + text})
+    assert ch.check(ui) == []
+    assert "needs its entry in GHOSTS" in fills(ui)[0]
+    assert fills(ui, None, {ARM: "why"}) == []
+
+
+def test_a_hold_handed_to_a_listed_draw_fails(tmp_path):
+    """A function that draws the label it is handed names its callers."""
+    btn = ("static void hold_btn(gfx_canvas_t *c, const char *label)"
+           " { ui_hold_button(c, r, label, a, b, &s.arm, false, true, f); }\n"
+           "static void draw_page(gfx_canvas_t *c) { hold_btn(c, \"WRITE\"); }"
+           "\n")
+    con = ("static void draw_connect(gfx_canvas_t *c)"
+           " { hold_btn(c, \"GO\"); }\n")
+    own = {("esc_a.c", "hold_btn", "arm"): ch.Own("a question",
+                                                 callers=("draw_page",))}
+    ui = tree(tmp_path, {"esc_a.c": btn})
+    assert fills(ui, own) == []
+    ui = tree(tmp_path, {"esc_a.c": btn + con})
+    assert "handed over by draw_connect, draw_page" in fills(ui, own)[0]
+
+
+def test_connect_of_the_esc_pages_back_on_the_question_draw_fails(tmp_path):
+    """The two pages as they are, their CONNECT on hold_btn()."""
+    for name in ("esc_wire_draw.c", "yge_panel_draw.c"):
+        src = (ch.UI / name).read_text(encoding="utf-8")
+        hit = "action_hold_btn(c, TR(EW_HOLD_CONNECT_BTN), UI_ACTION_ACTIVE)"
+        assert src.count(hit) == 1
+        own = {k: v for k, v in ch.OWN_FILL.items() if k[0] == name}
+        ghosts = {k: v for k, v in ch.GHOSTS.items() if k[0] == name}
+        where = tmp_path / name
+        where.mkdir()
+        ui = tree(where, {name: src})
+        assert fills(ui, own, ghosts) == []
+        back = src.replace(hit, "hold_btn(c, TR(EW_HOLD_CONNECT_BTN))")
+        ui = tree(where, {name: back})
+        assert "draw_connect" in fills(ui, own, ghosts)[0]

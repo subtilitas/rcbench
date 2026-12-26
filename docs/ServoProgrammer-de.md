@@ -7,7 +7,7 @@ Chaservo-Servos über dessen Signalleitung aus, zeigt sie als Einstellungen
 und schreibt geänderte Werte zurück. Die Servos beider Marken verwenden
 dasselbe Protokoll und denselben Registersatz. Die Kachel KST im
 [SERVO-Hub](Screens-de.md#servo) öffnet sie auf einer eigenen Seite,
-SERVO > KST, über der linken Karte. Das Home-Feld führt zurück zum Hub;
+KST, über der linken Karte. Das Home-Feld führt zurück zum Hub;
 die Sitzung hat kein SCHLIESSEN. Die rechte Karte ist die Karte BEREIT
 mit PORT, der Versorgung, die **VERBINDEN** schaltet, und dem gelesenen
 Servo; die Mitte der Fußleiste ist **WERTE SCHREIBEN** der Sitzung. Die
@@ -1569,11 +1569,11 @@ ein weiches Limit verletzt, steht in der Warnfarbe. Bei
 [KST EXPERT MODE](#expertenmodus) AUS stehen die Werte, die die Reiter
 verbergen, zuerst. Bei mehr Werten als Zeilen zählt die letzte dieser
 Zeilen den Rest: `und 4 weitere`. Die Tasten heißen
-**2s HALTEN: OHNE SCHREIBEN VERLASSEN** und **ZURÜCK**. **ZURÜCK**
+**2s HALTEN: OHNE SCHREIBEN VERLASSEN** und **BLEIBEN**. **BLEIBEN**
 schließt die Seite und behält die Änderungen. Das Halten verwirft die
 Änderungen, schreibt nichts und verlässt wie oben. Bei einem unklaren
 Servo behält die Seite `Noch nicht geschriebene Änderungen gehen verloren.`
-ohne die Liste, und **ABBRECHEN**.
+ohne die Liste, und **BLEIBEN**.
 
 ![VERLASSEN mit drei ungeschriebenen Änderungen](img/de/servo-kst-leave.png)
 ![Das Halten von VERLASSEN nach 1s](img/de/servo-kst-leave-hold.png)
@@ -1894,7 +1894,7 @@ beiden Sprachen, das 2s-Halten des Schreibens (ein Tipp, ein Loslassen vor
 2s und ein Halten von 2s, auf dem Reiter und in der Fußzeile), eine
 Ablehnung beim Druck, die Zeilen von PROGRAMMIERMODUS VERLASSEN mit
 ungeschriebenen Änderungen für 1 Wert, für mehr Werte als Zeilen und für
-einen Wert über einem weichen Limit, **ZURÜCK**, das die Änderungen behält,
+einen Wert über einem weichen Limit, **ABBRECHEN**, das die Änderungen behält,
 und das Halten, das sie verwirft, ein weiches Limit, das
 für einen Wert weiter vom Wert des Servos erneut gefragt wird, die
 Zustandszeile und die Zeile des Reiters bei einem laufenden Schreiben, eine

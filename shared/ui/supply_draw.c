@@ -46,13 +46,11 @@ static void draw_out_button(gfx_canvas_t *c)
      * not reported reads OUTPUT OFF: a press there takes it back.  ON is
      * grey while its press is refused. */
     const bool live = supply_screen_output_live();
-    ui_hold_button(c, s.out_rect,
+    ui_action_hold(c, s.out_rect,
                    live ? TR(SUP_OUTPUT_OFF) : TR(SUP_OUTPUT_ON),
-                   ui_action_fill(live ? UI_ACTION_ACTIVE
-                                       : UI_ACTION_AVAILABLE),
-                   ui_action_fill(UI_ACTION_ACTIVE), &s.hold,
-                   s.pressed == P_OUTPUT, live || sup_on_why() == NULL,
-                   SU_FONT_LABEL);
+                   live ? UI_ACTION_ACTIVE : UI_ACTION_AVAILABLE,
+                   UI_ACTION_ACTIVE, &s.hold, s.pressed == P_OUTPUT,
+                   live || sup_on_why() == NULL, SU_FONT_LABEL);
 }
 
 /**

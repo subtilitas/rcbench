@@ -177,8 +177,8 @@ static void receiver_with_bubble(bool armed)
 TEST_CASE(off_and_disarm_act_on_the_press_with_the_chips_bubble_open)
 {
     servo_cmd_t c;
-    const gfx_rect_t sw = ui_footer_rect(UI_FOOTER_HOLD);
-    const gfx_rect_t arm = ui_footer_rect(UI_FOOTER_SETTINGS);
+    const gfx_rect_t sw = ui_footer_rect(UI_FOOTER_SETTINGS);
+    const gfx_rect_t arm = ui_footer_rect(UI_FOOTER_HOLD);
 
     /* DISARM, the bench ARMED: the press is the screen's and acts. */
     receiver_with_bubble(true);

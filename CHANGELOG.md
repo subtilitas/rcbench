@@ -12,6 +12,31 @@ history is in git.
   drawn until something else on the page changed.
 - KST and HITEC on a module name the port in the state line as in the line above it, `GPIO 13 PROG PORT 1`. They
   read `PORT 1` there.
+- The same action looks the same on every screen. Every 2s hold that switches an output on, arms or starts a run
+  is green and fades to the red or amber it turns to: on SERVO NODE ARM NODE, RAIL ON, a port's ON, ACTIVE PORTS
+  ON, a raise of the set point, READ ALL 9 and ARM + START, and Arm node on WIRELESS, which were neutral; CONNECT and ENTER AGAIN of the
+  ESC wire and YGE, WRITE n VALUES of YGE, HOLD 2s: RUN of ESC STICK and HOLD 2s: MOVE of HITEC, which were dark
+  with a red edge. The hold times are as they were. CONNECT and ENTER AGAIN of the ESC wire and YGE, ARM of RECEIVER and
+  the HV warning's OUTPUT ON are grey while a reason stands in the way, and a press names it; the hold ran 2s first ([Button
+  colours](docs/Screens.md#button-colours)).
+- The label of such a hold says the gesture where it fits: `HOLD 2s: ARM`, `HOLD 2s: OUTPUT ON`, `HOLD 2s:
+  CONNECT`, `HOLD 2s: DONE` before a stick run's power-up. They read `ARM`, `OUTPUT ON`, `CONNECT` and `DONE`, and `HOLD 2s TO CONNECT`, `TO RUN` and `TO MOVE`
+  now have the same form. The HV warning's hold reads what it does, `HOLD 2s: OUTPUT ON` or `HOLD 2s: ARM + START`.
+- RECEIVER has ARM and DISARM in the footer's middle slot, as every screen, and the PASS-THROUGH switch in the
+  right one. They stood the other way round. The switch reads what a press does, `PASS-THROUGH ON` in green
+  and `PASS-THROUGH OFF` in red, and is grey while an ON would be refused; it read `PASS-THROUGH: ON` in green while it was on.
+- SERVO NODE writes `RAIL ON` and a port's `ON` in the red of their OFF buttons. They were green.
+- FILES has DELETE and OPEN neutral, DELETE with a red label, as LOGS. They were red and cyan.
+- KST's home tag reads `KST`, as `HITEC` and the other pages of SERVO. It read `SERVO > KST`.
+- BACK, CLOSE, CANCEL and LEAVE have one meaning each. A question's no is CANCEL, where KST, HITEC, YGE and PLANE
+  read BACK, and STAY where it asks about leaving: LEAVE PROGRAMMING, and a PLANE result not saved. CHANGED ON THE CARD of PLANE and of the text editor has CANCEL in place of STAY; COMPARE's panel closes with CLOSE in place of DONE.
+  BACK of the ESC wire and YGE pages stands at the top left, as on ESC STICK; it stood at the top right
+  ([Leaving a page](docs/Screens.md#leaving-a-page)).
+- Larger touch targets: on SERVO NODE's PASS a row opens the source list from its left end to the list's edge; the
+  tabs of SERVO NODE, LOGS, FILES and SUPPLY and GRAPH and TABLE of a run take a press on 48px. They took it on 28 to
+  40px ([Touch targets](docs/Screens.md#touch-targets)).
+- HITEC on a module names the port in the state line as in the line above it, `GPIO 13 PROG PORT 1`. It read
+  `PORT 1` there.
 - LOGS TABLE: a value's difference to file 1 ends 16px before the next file's value. It ended 4px before
   it.
 - LOGS lists the runs of a servo's folder with the highest number of each kind first, and COMPARE offers the

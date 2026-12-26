@@ -750,7 +750,7 @@ FORTFAHREN** zum nächsten Teil. Der Dateiname bleibt darüber sichtbar.
 Eine Datei eines anderen Modells, die alle 7 Regeln auslöst, braucht auf
 Englisch 1 Teil und auf Deutsch 2. **2s HALTEN ZUM LADEN** im letzten Teil
 übernimmt die Werte in den Entwurf und bestätigt jede Warnregel für ihren
-Wert. **ABBRECHEN** und ZURÜCK lassen den Entwurf in jedem Teil unverändert.
+Wert. **ABBRECHEN** lässt den Entwurf in jedem Teil unverändert.
 
 ![Ein Wert jenseits einer weichen Regel](img/de/servo-hitec-file-check.png)
 ![Eine Datei eines anderen Modells](img/de/servo-hitec-file-model.png)
@@ -943,7 +943,7 @@ und Wert des Entwurfs, `SOFT START: 20% -> 60%`, in der Reihenfolge der Reiter;
 bei mehr Änderungen als Zeilen zählt die letzte Zeile den Rest. Geladene Zellen
 ohne Einstellung zählt `Nicht geschrieben: 1 Werte außerhalb der Einstellungen.`
 **2s HALTEN: OHNE SCHREIBEN VERLASSEN** verwirft die Änderungen, schreibt nichts
-und verlässt wie oben; **ZURÜCK** schließt die Seite und behält sie.
+und verlässt wie oben; **BLEIBEN** schließt die Seite und behält sie.
 
 ![PROGRAMMIERMODUS VERLASSEN mit zwei ungeschriebenen Änderungen](img/de/servo-hitec-leave-edits.png)
 ![Das Halten von PROGRAMMIERMODUS VERLASSEN nach 1s](img/de/servo-hitec-leave-hold.png)

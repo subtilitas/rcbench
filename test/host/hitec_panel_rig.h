@@ -205,9 +205,10 @@ static inline const char *servo_name(void)
 /* CONNECT by its button, run to HELD. */
 static inline void tap_connect(void)
 {
-    CHECK_EQ(strcmp(hitec_panel_value(HITEC_PANEL_SERVO, 0, 0),
-                    TR(KP_CONNECT)),
-             0);
+    const char *v = hitec_panel_value(HITEC_PANEL_SERVO, 0, 0);
+    /* CONNECT, or HOLD 2s: CONNECT where it switches the supply on. */
+    CHECK(strcmp(v, TR(KP_CONNECT)) == 0
+          || strcmp(v, TR(PNP_HOLD_CONNECT)) == 0);
     hold_connect();
     CHECK(pstate() != HITEC_PROG_PWM);
     settled();

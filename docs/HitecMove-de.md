@@ -16,7 +16,7 @@ Klassische Servos haben keine Zeile SERVO BEWEGEN.
 Die Zeile steht unter DREHRICHTUNG auf WEG. Ein Tippen auf AUS öffnet die
 Seite SERVO BEWEGEN: die Risiken, die Blockierschwelle der Stromgrenze der
 Sitzung und die beiden Warnungen von ÄNDERUNG PRÜFEN, die das Halten
-bestätigt. **2s HALTEN ZUM BEWEGEN** schaltet es ein; ein Loslassen vor 2s
+bestätigt. **2s HALTEN: BEWEGEN** schaltet es ein; ein Loslassen vor 2s
 zeigt `Halte 2s, um das Servo zu bewegen.` im Alarmband und startet
 nichts.
 

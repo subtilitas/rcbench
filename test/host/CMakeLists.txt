@@ -951,6 +951,7 @@ foreach(suite
     servo_fine
     servo_gap
     servo_hub
+    servo_hv_on
     servo_id
     servo_knob
     servo_label_rows

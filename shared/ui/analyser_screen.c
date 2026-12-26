@@ -1417,7 +1417,7 @@ static void render(gfx_canvas_t *c, int buffer_index)
 
         analyser_map_draw(c, s.list_open ? &box : NULL);
     }
-    analyser_pass_draw_footer(c);
+    analyser_pass_draw_footer(c, pass_bus());
     analyser_supply_draw(c);
     draw_right(c);
     draw_list(c);

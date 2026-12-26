@@ -754,6 +754,7 @@ static void reset(void)
     memset(&s, 0, sizeof(s));
     s.io = io;
     ui_tabs_init_text(&s.tabs, k_tab_text, LOG_TAB_COUNT, BR_TABS);
+    ui_tabs_reach(&s.tabs, BR_TABS_HIT.y, BR_TABS_HIT.h);
     s.tab = LOG_TAB_BENCH;
     s.tabs.selected = tab_pos(LOG_TAB_BENCH);
     s.open_tab = LOG_TAB_BENCH;

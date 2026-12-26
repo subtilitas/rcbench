@@ -280,6 +280,9 @@ TEST_CASE(the_hv_warning_after_yes_names_the_change_and_the_live_output)
     scr->render(&cv, 0);
     CHECK_EQ(fb[(size_t)OV_Y0 * W + OV_X0 + OV_W0 / 2],
              ui_theme_color(UI_C_DANGER));
+    /* It applies a set point: sunk, not the green of an output's ON. */
+    CHECK_EQ(fb[(size_t)WARN_Y * W + WARN_APPLY_X - 112],
+             ui_theme_color(UI_C_PANEL_SUNK));
     char what[64];
     snprintf(what, sizeof(what), TR(SV_HV_VOLTAGE), (double)PORT_V, 7.4);
     const int wx = OV_X0 + 20, wy = OV_Y0 + 76;   /* what it asks */

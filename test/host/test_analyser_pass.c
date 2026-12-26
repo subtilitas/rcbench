@@ -8,6 +8,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "button_look.h"
 #include "greatest.h"
 
 #include "analyser_pass.h"
@@ -102,13 +103,74 @@ static long ink(gfx_rect_t r)
     return n;
 }
 
-TEST_CASE(the_switch_is_the_footers_middle_slot)
+TEST_CASE(the_switch_is_the_footers_right_slot)
 {
     const gfx_rect_t r = analyser_pass_switch_rect();
-    const gfx_rect_t m = ui_footer_rect(UI_FOOTER_HOLD);
+    const gfx_rect_t m = ui_footer_rect(UI_FOOTER_SETTINGS);
 
     CHECK(r.x == m.x && r.y == m.y && r.w == m.w && r.h == m.h);
     CHECK(r.h >= 48);
+    /* The middle slot, ARM's, is no switch: a tap there asks nothing. */
+    uint8_t port = 9u, bus = 9u;
+    fresh();
+    const touch_event_t d = at(TOUCH_EVENT_DOWN, ui_footer_rect(UI_FOOTER_HOLD), 1u);
+    const touch_event_t u = at(TOUCH_EVENT_UP, ui_footer_rect(UI_FOOTER_HOLD), 1u);
+    CHECK(!analyser_pass_event(&d, 2u, 0u));
+    CHECK(!analyser_pass_event(&u, 2u, 0u));
+    CHECK_EQ(rx_pass_cmd_poll(&port, &bus), 0u);
+}
+
+/* The switch in every state, its label, its colour and its press together:
+ * the label is what the press does, green ON, red OFF, grey for an ON that
+ * is refused.  An ON acts on the release, an OFF on the press. */
+TEST_CASE(the_switch_says_what_its_press_does_in_every_state)
+{
+    static const struct {
+        bool want, enabled, armed, down;
+        uint8_t state;
+        ui_action_t look;
+    } k[] = {
+        { false, false, false, false, LINK_RXP_OFF, UI_ACTION_AVAILABLE },
+        { false, false, true,  false, LINK_RXP_OFF, UI_ACTION_REFUSED },
+        { false, false, false, true,  LINK_RXP_OFF, UI_ACTION_REFUSED },
+        { true,  false, false, false, LINK_RXP_OFF, UI_ACTION_ACTIVE },
+        { true,  true,  false, false, LINK_RXP_WAIT, UI_ACTION_ACTIVE },
+        { true,  true,  false, false, LINK_RXP_LIVE, UI_ACTION_ACTIVE },
+        { true,  true,  true,  false, LINK_RXP_LIVE, UI_ACTION_ACTIVE },
+        { false, true,  false, false, LINK_RXP_LIVE, UI_ACTION_ACTIVE },
+        { true,  true,  false, false, LINK_RXP_FAILSAFE, UI_ACTION_ACTIVE },
+    };
+    const gfx_rect_t r = analyser_pass_switch_rect();
+    const touch_event_t d = at(TOUCH_EVENT_DOWN, r, 1u);
+    const touch_event_t u = at(TOUCH_EVENT_UP, r, 1u);
+
+    for (int lang = 0; lang < 2; ++lang) {
+        for (size_t i = 0; i < sizeof(k) / sizeof(k[0]); ++i) {
+            rx_pass_feed_t f = base();
+            const bool on = k[i].look == UI_ACTION_ACTIVE;
+
+            fresh();
+            ui_text_set_language(lang == 0 ? UI_LANG_EN : UI_LANG_DE);
+            f.want_on = k[i].want;
+            f.enabled = k[i].enabled;
+            f.armed = k[i].armed;
+            f.up = !k[i].down;
+            f.state = k[i].state;
+            rxp_ui_feed(&f);
+            analyser_pass_draw_footer(&cv, (uint8_t)RXBUS_SBUS);
+            CHECK(button_looks(fb, r, on ? TR(RXP_SWITCH_OFF)
+                                         : TR(RXP_SWITCH_ON),
+                               k[i].look, UI_FONT_BODY));
+            (void)rx_pass_cmd_poll(NULL, NULL);
+            CHECK(analyser_pass_event(&d, 0u, (uint8_t)RXBUS_SBUS));
+            CHECK_EQ(rx_pass_cmd_poll(NULL, NULL), on ? 2u : 0u);
+            (void)analyser_pass_event(&u, 0u, (uint8_t)RXBUS_SBUS);
+            if (k[i].look == UI_ACTION_AVAILABLE) {
+                CHECK_EQ(rx_pass_cmd_poll(NULL, NULL), 1u);
+            }
+        }
+    }
+    ui_text_set_language(UI_LANG_EN);
 }
 
 TEST_CASE(a_tap_on_the_switch_asks_for_on_on_the_chosen_port_and_bus)
@@ -493,13 +555,13 @@ TEST_CASE(the_footer_draws_the_switch_and_the_state_in_both_languages)
 {
     rx_pass_feed_t f = base();
     const gfx_rect_t sw = analyser_pass_switch_rect();
-    const gfx_rect_t st = ui_footer_rect(UI_FOOTER_SETTINGS);
+    const gfx_rect_t st = ui_footer_rect(UI_FOOTER_HOLD);
 
     fresh();
     for (int l = 0; l < 2; ++l) {
         ui_text_set_language(l == 0 ? UI_LANG_EN : UI_LANG_DE);
         memset(fb, 0, (size_t)W * H * sizeof(gfx_color_t));
-        analyser_pass_draw_footer(&cv);
+        analyser_pass_draw_footer(&cv, (uint8_t)RXBUS_SBUS);
         CHECK(ink(sw) > 500);
         CHECK(ink(st) > 20);
     }
@@ -508,12 +570,26 @@ TEST_CASE(the_footer_draws_the_switch_and_the_state_in_both_languages)
     f.state = (uint8_t)LINK_RXP_LIVE;
     rxp_ui_feed(&f);
     memset(fb, 0, (size_t)W * H * sizeof(gfx_color_t));
-    analyser_pass_draw_footer(&cv);
+    analyser_pass_draw_footer(&cv, (uint8_t)RXBUS_SBUS);
+    /* On: red, the word a press does is OFF. */
+    CHECK(fb[(size_t)(sw.y + 4) * W + (size_t)(sw.x + 40)]
+          == ui_theme_color(UI_C_DANGER));
+    CHECK_STR_EQ(TR(RXP_SWITCH_OFF), "PASS-THROUGH OFF");
+    CHECK_STR_EQ(TR(RXP_SWITCH_ON), "PASS-THROUGH ON");
+    /* Off: green while an ON would be taken, grey with a bus it is not. */
+    f.enabled = false;
+    f.want_on = false;
+    rxp_ui_feed(&f);
+    analyser_pass_draw_footer(&cv, (uint8_t)RXBUS_SBUS);
     CHECK(fb[(size_t)(sw.y + 4) * W + (size_t)(sw.x + 40)]
           == ui_theme_color(UI_C_OK));
+    analyser_pass_draw_footer(&cv, (uint8_t)RXBUS_AUTO_ASK);
+    CHECK(fb[(size_t)(sw.y + 4) * W + (size_t)(sw.x + 40)]
+          != ui_theme_color(UI_C_OK));
+    f.enabled = true;
     f.state = (uint8_t)LINK_RXP_FAILSAFE;
     rxp_ui_feed(&f);
-    analyser_pass_draw_footer(&cv);
+    analyser_pass_draw_footer(&cv, (uint8_t)RXBUS_SBUS);
 }
 
 TEST_CASE(the_list_names_each_mapped_output_and_says_when_none_is)
@@ -688,7 +764,7 @@ TEST_CASE(off_and_disarm_act_on_the_press_under_an_open_list_or_a_held_control)
     servo_cmd_t c;
     const gfx_rect_t face = { 325, 8, 130, 48 };
     const gfx_rect_t sw = analyser_pass_switch_rect();
-    const gfx_rect_t arm = ui_footer_rect(UI_FOOTER_SETTINGS);
+    const gfx_rect_t arm = ui_footer_rect(UI_FOOTER_HOLD);
     touch_event_t d, u;
 
     fresh();
@@ -768,7 +844,7 @@ TEST_CASE(the_hold_of_arm_follows_its_own_contact_past_another_control_held)
     rx_pass_feed_t f = base();
     servo_cmd_t c;
     const gfx_rect_t face = { 325, 8, 130, 48 };
-    const gfx_rect_t arm = ui_footer_rect(UI_FOOTER_SETTINGS);
+    const gfx_rect_t arm = ui_footer_rect(UI_FOOTER_HOLD);
     touch_event_t d, u;
 
     fresh();
@@ -849,7 +925,7 @@ TEST_CASE(the_screen_routes_the_switch_and_repaints_on_a_report)
     memset(fb, 0, (size_t)W * H * sizeof(gfx_color_t));
     scr->render(&cv, 1);
     CHECK(fb[(size_t)(r.y + 4) * W + (size_t)(r.x + 40)]
-          == ui_theme_color(UI_C_OK));
+          == ui_theme_color(UI_C_DANGER));
     scr->leave();
 }
 
@@ -874,7 +950,8 @@ TEST_CASE(the_first_tick_after_the_entry_asks_for_no_repaint_and_a_change_does)
 
 int main(void)
 {
-    RUN(the_switch_is_the_footers_middle_slot);
+    RUN(the_switch_is_the_footers_right_slot);
+    RUN(the_switch_says_what_its_press_does_in_every_state);
     RUN(a_tap_on_the_switch_asks_for_on_on_the_chosen_port_and_bus);
     RUN(on_acts_on_the_release_and_only_on_a_tap_that_ends_on_the_switch);
     RUN(a_press_outside_the_switch_is_not_its_event);

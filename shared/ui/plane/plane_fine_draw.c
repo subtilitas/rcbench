@@ -121,11 +121,15 @@ static void hold_button(gfx_canvas_t *c, ui_hold_t *h, plane_ctl_id_t id,
     const char *t = pb_label(id, 0, buf, sizeof(buf));
     const gfx_rect_t r = pl_rect(id, 0);
     const bool back = id == PLANE_C_FINE_BACK;
-    ui_hold_button(c, r, t, back ? UI_PANEL_HI
-                                 : ui_action_fill(UI_ACTION_AVAILABLE),
-                   ui_action_fill(UI_ACTION_ACTIVE), h, h->down, on,
-                   ui_button_face(t, r.w, r.h, 6, UI_FONT_BODY,
-                                  UI_FONT_BAND));
+    const gfx_font_t *f = ui_button_face(t, r.w, r.h, 6, UI_FONT_BODY,
+                                         UI_FONT_BAND);
+    if (back) {
+        /* The way back stays neutral beside the action. */
+        ui_hold_button(c, r, t, UI_PANEL_HI, UI_DANGER, h, h->down, on, f);
+    } else {
+        ui_action_hold(c, r, t, UI_ACTION_AVAILABLE, UI_ACTION_ACTIVE, h,
+                       h->down, on, f);
+    }
 }
 
 /** @brief A button that takes a tap.  @param c The canvas.

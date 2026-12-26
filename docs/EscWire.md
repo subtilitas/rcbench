@@ -26,7 +26,7 @@ A page with no field names shows its bytes, 16 to a line. A firmware or layout t
 
 ## Press and hold
 
-A button shows the pressed colour from press to release. A press on a button repaints that button only. A hold fills from its dark colour to red in 2s, in both framebuffers; ABORT acts on the press.
+A button shows the pressed colour from press to release. A press on a button repaints that button only. A hold fills to red in 2s, in both framebuffers: CONNECT and ENTER AGAIN from green, the hold of a question from its dark colour. CONNECT and ENTER AGAIN are grey while they would be refused, and a press names the reason; ABORT acts on the press.
 
 ![Hold on CONNECT at 1s of 2s](img/motor-wire-fill-connect.png)
 
@@ -75,7 +75,7 @@ The strip identifies the session target, for example `TARGET GPIO 0 SLOT 1`, on 
 
 The session has no default voltage. VOLTAGE and CURRENT LIMIT follow SUPPLY until you tap a number and enter a different value. POWER retains the last choice across panel restarts in non-volatile storage (NVS key `escw_by_hand`). Without a stored choice, it starts on SWITCHED. SWITCHED uses the PD mini. BY HAND drives the line high and waits at most 60s for `POWER IS ON`.
 
-Take the propeller off. Connect signal and ground only: a BEC (battery eliminator circuit) on the ESC's center wire would feed the bench's rail. Unplug servos. CONNECT is a red 2s hold.
+Take the propeller off. Connect signal and ground only: a BEC (battery eliminator circuit) on the ESC's center wire would feed the bench's rail. Unplug servos. CONNECT is a 2s hold, green fading to red.
 
 ![Connect page](img/motor-wire-connect.png)
 
@@ -93,7 +93,7 @@ Take the propeller off. Connect signal and ground only: a BEC (battery eliminato
 
 ### On a servo node port
 
-A `NODE S<k>` entry runs the session on the servo node's IOmcu through the page tunnel ([Servo node](Nodes-servo.md#esc-programming-on-the-nodes-ports)). The row reads `NODE S3`, in the warning colour while CONNECT on it is refused. CONNECT then sends nothing and names the reason, for example `NODE S3: THE SERVO NODE IS ARMED. DISARM FIRST`. Reasons: no tunnel to the node, the node's IOmcu not read in 2500ms, a board other than 4, no ESC target on the pin, a BEC on the port, the STOP, the bench ARMED, the node not SAFE, another programmer on a node port. On a node port VOLTAGE takes 0.80V to 8.40V, the rail's set point range, and CURRENT LIMIT 0.05A to 3.00A with no current limit of the panel; the SUPPLY screen's limits apply to the panel's own ports only. Untyped VOLTAGE and CURRENT LIMIT do not follow the SUPPLY screen's set point on a node port: they keep their values, held inside these ranges. SWITCHED takes its supply from the node's rail: a voltage other than the rail's set point is refused while another node port is on (`ESC AT 7.40V SWITCHES S1, S9 OFF. SWITCH THEM OFF FIRST, OR USE BY HAND`). A tunnel failure in a session is an error: every output goes off on both IOmcus.
+A `NODE S<k>` entry runs the session on the servo node's IOmcu through the page tunnel ([Servo node](Nodes-servo.md#esc-programming-on-the-nodes-ports)). The row reads `NODE S3`, in the warning colour while CONNECT on it is refused. CONNECT is grey then, and a press names the reason, for example `NODE S3: THE SERVO NODE IS ARMED. DISARM FIRST`. Reasons: no tunnel to the node, the node's IOmcu not read in 2500ms, a board other than 4, no ESC target on the pin, a BEC on the port, the STOP, the bench ARMED, the node not SAFE, another programmer on a node port. On a node port VOLTAGE takes 0.80V to 8.40V, the rail's set point range, and CURRENT LIMIT 0.05A to 3.00A with no current limit of the panel; the SUPPLY screen's limits apply to the panel's own ports only. Untyped VOLTAGE and CURRENT LIMIT do not follow the SUPPLY screen's set point on a node port: they keep their values, held inside these ranges. SWITCHED takes its supply from the node's rail: a voltage other than the rail's set point is refused while another node port is on (`ESC AT 7.40V SWITCHES S1, S9 OFF. SWITCH THEM OFF FIRST, OR USE BY HAND`). A tunnel failure in a session is an error: every output goes off on both IOmcus.
 
 ## The settings
 
@@ -243,7 +243,7 @@ An AM32 whose settings read 0xFF offers only RESTORE FROM BACKUP and saves no ba
 
 ## Leave
 
-BACK opens LEAVE, a 2s hold. The ESC leaves its bootloader, the line goes low, the supply goes off and the pin goes back to its output. Edits not written are lost.
+BACK opens LEAVE, a 2s hold; `STAY` closes it. The ESC leaves its bootloader, the line goes low, the supply goes off and the pin goes back to its output. Edits not written are lost.
 
 On an erased AM32 BACK's page says the ESC stays erased until RESTORE FROM BACKUP, that the pin goes back and that the supply goes off. Its hold sends CLOSE; with BY HAND the page says to disconnect the ESC's power.
 

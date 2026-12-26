@@ -174,6 +174,11 @@ const char *ewp_message_text(void)
     uint16_t d = 0u;
     const esc_prog_msg_t m = esc_prog_message(&ewp_s.prog, &d);
 
+    return ewp_msg_text(m, d);
+}
+
+const char *ewp_msg_text(esc_prog_msg_t m, uint16_t d)
+{
     switch (m) {
     case ESC_PROG_MSG_NONE:
         return "";

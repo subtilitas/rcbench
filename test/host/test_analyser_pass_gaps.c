@@ -122,7 +122,7 @@ static touch_event_t at(touch_event_type_t t, gfx_rect_t r, uint8_t id)
 
 static gfx_rect_t arm_slot(void)
 {
-    return ui_footer_rect(UI_FOOTER_SETTINGS);
+    return ui_footer_rect(UI_FOOTER_HOLD);
 }
 
 static long ink(gfx_rect_t r)
@@ -308,14 +308,14 @@ TEST_CASE(the_footer_names_the_state_a_reason_and_the_wait)
     f.state = (uint8_t)LINK_RXP_HOLD;
     rxp_ui_feed(&f);
     memset(fb, 0, (size_t)W * H * sizeof(gfx_color_t));
-    analyser_pass_draw_footer(&cv);
+    analyser_pass_draw_footer(&cv, (uint8_t)RXBUS_SBUS);
     CHECK(ink(nm) > 50);
     /* A short reason follows the state on one line. */
     f = live_feed(false);
     f.flags = LINK_RP_F_DROPPED;
     rxp_ui_feed(&f);
     memset(fb, 0, (size_t)W * H * sizeof(gfx_color_t));
-    analyser_pass_draw_footer(&cv);
+    analyser_pass_draw_footer(&cv, (uint8_t)RXBUS_SBUS);
     CHECK(ink(nm) > 50);
     /* In German the reason is short enough to share the line. */
     ui_text_set_language(UI_LANG_DE);
@@ -323,7 +323,7 @@ TEST_CASE(the_footer_names_the_state_a_reason_and_the_wait)
     f.flags = LINK_RP_F_MISSING;
     rxp_ui_feed(&f);
     memset(fb, 0, (size_t)W * H * sizeof(gfx_color_t));
-    analyser_pass_draw_footer(&cv);
+    analyser_pass_draw_footer(&cv, (uint8_t)RXBUS_SBUS);
     CHECK(ink(nm) > 50);
     ui_text_set_language(UI_LANG_EN);
     /* Off with the reason of an end: the right slot warns. */
@@ -334,14 +334,14 @@ TEST_CASE(the_footer_names_the_state_a_reason_and_the_wait)
     f.reason = (uint8_t)RXP_R_STOP;
     rxp_ui_feed(&f);
     memset(fb, 0, (size_t)W * H * sizeof(gfx_color_t));
-    analyser_pass_draw_footer(&cv);
+    analyser_pass_draw_footer(&cv, (uint8_t)RXBUS_SBUS);
     CHECK(ink(st) > 20);
     /* A silent line. */
     f = live_feed(false);
     f.state = (uint8_t)LINK_RXP_SILENT;
     rxp_ui_feed(&f);
     memset(fb, 0, (size_t)W * H * sizeof(gfx_color_t));
-    analyser_pass_draw_footer(&cv);
+    analyser_pass_draw_footer(&cv, (uint8_t)RXBUS_SBUS);
     CHECK(ink(nm) > 50);
     /* Enabled and no link: the state text in the right slot. */
     f = live_feed(false);
@@ -349,7 +349,7 @@ TEST_CASE(the_footer_names_the_state_a_reason_and_the_wait)
     f.state = (uint8_t)LINK_RXP_FAILSAFE;
     rxp_ui_feed(&f);
     memset(fb, 0, (size_t)W * H * sizeof(gfx_color_t));
-    analyser_pass_draw_footer(&cv);
+    analyser_pass_draw_footer(&cv, (uint8_t)RXBUS_SBUS);
     CHECK(ink(st) > 20);
     /* An ARM waiting for the bench says ARMING. */
     {
@@ -361,7 +361,7 @@ TEST_CASE(the_footer_names_the_state_a_reason_and_the_wait)
             analyser_pass_tick(0.1f);
         }
         memset(fb, 0, (size_t)W * H * sizeof(gfx_color_t));
-        analyser_pass_draw_footer(&cv);
+        analyser_pass_draw_footer(&cv, (uint8_t)RXBUS_SBUS);
         CHECK(ink(st) > 1000);
         analyser_pass_cancel();
     }

@@ -21,6 +21,7 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include "button_look.h"
 #include "esc_stick_panel_rig.h"
 
 /* ------------------------------------------------------- the stack light */
@@ -733,6 +734,14 @@ TEST_CASE(abort_on_the_prompt_ends_the_run)
  * a 2s hold: a tap or a finger that leaves the button confirms nothing and
  * the supply stays off; 2s confirm the step and the supply comes on.
  */
+/** @brief Whether the prompt's green button is drawn as @p label.
+ *  @param label the label  @return true when it is */
+static bool done_reads(const char *label)
+{
+    const gfx_rect_t r = { HOLD_X - 130, (int16_t)(HOLD_Y - 24), 260, 48 };
+    return button_looks(fb, r, label, UI_ACTION_AVAILABLE, &gfx_font_10x20);
+}
+
 TEST_CASE(done_before_the_power_up_is_a_2s_hold)
 {
     static const esc_manual_t k[] = {
@@ -767,6 +776,9 @@ TEST_CASE(done_before_the_power_up_is_a_2s_hold)
         rig_step(&r);
     }
     draws();                                 /* the prompt */
+    /* Before the power-up DONE is a hold, and its label says so. */
+    CHECK(done_reads(TR(SP_HAND_DONE_HOLD)));
+    CHECK(!done_reads(TR(SP_HAND_DONE)));
     tap(HOLD_X, HOLD_Y);                     /* DONE, a tap */
     rig_run(&r, 100u);
     CHECK_EQ(run->phase, ESC_STICK_HAND_OFF);

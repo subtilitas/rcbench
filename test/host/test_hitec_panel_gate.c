@@ -321,7 +321,7 @@ TEST_CASE(the_page_labels_are_null_with_no_page)
     press_port();
     CHECK_EQ(hitec_panel_editor(), 3);
     CHECK_STR_EQ(hitec_panel_apply_label(), TR(KP_HOLD_LEAVE));
-    CHECK_STR_EQ(hitec_panel_cancel_label(), TR(CANCEL));
+    CHECK_STR_EQ(hitec_panel_cancel_label(), TR(SET_STAY));
 }
 
 /* FILES and MORE ask the screen to look at the card slot, as WRITE's

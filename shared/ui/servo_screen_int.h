@@ -555,6 +555,7 @@ typedef struct {
     struct {
         bool      open;  /**< the question or the HV warning is open */
         bool      hv;  /**< the HV warning is up, not the question */
+        bool      grey;      /**< its hold as last drawn: refused */
         int       purpose;   /**< ASK_SET, ASK_ON, ASK_TEST or ASK_RESTORE */
         int       target;    /**< KT_SUP_V or KT_SUP_I: what was typed */
         uint32_t  off_count; /**< supply_screen_off_count() at asking  */
@@ -1083,6 +1084,13 @@ bool target_locked(const ov_row_t *r);
  *         servo's rating.
  */
 void ask_hv_on(void);
+
+/**
+ * @brief Why the hold of the HV warning would do nothing now: its OUTPUT ON
+ *        while the PD mini does not answer or a port holds the supply.
+ * @return The reason; NULL when the hold goes.
+ */
+const char *ask_hold_why(void);
 /** @brief Applies what the question or the HV warning was about, once it is answered. */
 void ask_apply(void);
 /**

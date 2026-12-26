@@ -136,7 +136,7 @@ static void page_control(ui_help_page_t *p)
                       (gfx_rect_t){ RIGHT_X, HERO_Y0, RIGHT_W,
                                     4 * HERO_H + 3 * HERO_GAP });
     (void)ui_help_add(p, TR(MO_RESET_PEAKS), TX_HG_MO_RESET, s.reset_rect);
-    (void)ui_help_add(p, "ARM", TX_HG_MO_ARM, s.arm_rect);
+    (void)ui_help_add(p, TR(SNODE_ARM_HOLD), TX_HG_MO_ARM, s.arm_rect);
     (void)ui_help_add(p, TR(FOOT_SETTINGS), TX_HG_MO_OPTIONS,
                       ui_footer_rect(UI_FOOTER_SETTINGS));
 }

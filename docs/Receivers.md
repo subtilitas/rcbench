@@ -422,12 +422,12 @@ the map and the switch; the pulse does not pass through the panel.
    screen shows the grid, a tap on the output in the overview (protocol OFF)
    opens the same list. The map is kept in the panel's
    settings and stays after a restart.
-3. On RECEIVER, tap PASS-THROUGH. It reads ON in green once the IOmcu enables
-   it; the right slot shows the state and, where there is one, why it is not
+3. On RECEIVER, tap PASS-THROUGH ON. It turns to PASS-THROUGH OFF in red;
+   the footer shows the state and, where there is one, why it is not
    running. While the bench is ARMED the map and the switch take no change:
    switch to SAFE first.
-4. While the pass-through is enabled and the bench is SAFE, the right footer
-   slot holds ARM, a 2s hold. It arms the surface role through the same
+4. While the pass-through is enabled and the bench is SAFE, the middle footer
+   slot holds HOLD 2s: ARM. It arms the surface role through the same
    arming service as the ARM of SERVO, so ARMED, the band, STOP and every stop
    path behave as for any ARM; the mapped outputs pulse once they are LIVE
    or HOLD. The slot then reads DISARM, which acts on the press. Leaving
@@ -536,7 +536,7 @@ specification, gives no pulse, as its frames are 250ms apart.
 
 After FAILSAFE, SILENT or WAIT the output returns after 3 good frames in a
 row, with no new ARM. STOP, an error, a lost link, a lost heartbeat and a
-receiver line that stops switch the pass-through off; PASS-THROUGH reads OFF
+receiver line that stops switch the pass-through off; the button reads PASS-THROUGH ON
 and a tap switches it on again. The pass-through always starts OFF after a
 restart of the panel or the IOmcu. Arming is per role
 and bank-wide, so while any output is fed (the pass-through enabled with a

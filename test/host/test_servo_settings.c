@@ -996,28 +996,6 @@ TEST_CASE(the_horn_travels_and_breathes_as_a_full_redraw_would)
  * (test_servo_drive_supply), KST and HITEC as a row whose tap switches it
  * off (test_kst_panel_frame).  These cases take LIVE's PD MINI row. */
 
-/** @brief LIVE, a PD mini answering at @p v and 1.0A, its output
- *         @p on. */
-static void pd_on_live(float v, bool on)
-{
-    fresh();
-    settings_set(SET_SUPPLY_V_MAX, 8.4f);
-    supply_screen_limits_changed();
-    supply_screen_put(v, 1.0f);
-    supply_screen_set_output(on);
-    supply_state_t st;
-    memset(&st, 0, sizeof(st));
-    st.online = true;
-    st.ok = SUPPLY_OK_VOLTAGE | SUPPLY_OK_CURRENT;
-    st.output = on;
-    st.set_v = v;
-    st.set_i = 1.0f;
-    servo_screen_supply(&st);
-    scr->tick(0.025f);
-    supply_cmd_t c;
-    while (supply_cmd(&c)) { }
-}
-
 /* A set point changed on SUPPLY, or a cap that moved it, is drawn on
  * LIVE's PD MINI row and SET V on the next frame, without a full
  * repaint. */

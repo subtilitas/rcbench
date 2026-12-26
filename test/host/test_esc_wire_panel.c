@@ -315,7 +315,13 @@ TEST_CASE(an_erased_am32_offers_only_the_restore_of_its_own_file)
 
     CHECK(n > 0u);
     memcpy(s_page, esc.am, sizeof(s_page));
+    /* The top right corner, across from BACK, asks nothing. */
+    gfx_rect_t far = esc_wire_panel_back_rect();
+    far.x = (int16_t)(k_ew_area.x + k_ew_area.w - 8 - far.w);
+    ew_tap(far);
+    CHECK_EQ(esc_wire_panel_page(), EWP_PAGE_NONE);
     ew_tap(esc_wire_panel_back_rect());
+    CHECK_EQ(esc_wire_panel_page(), EWP_PAGE_LEAVE);
     ew_hold(2.2f);
     bench_run(2000u);
     CHECK_EQ(esc_wire_panel_stage(), ESC_WIRE_CONNECT);

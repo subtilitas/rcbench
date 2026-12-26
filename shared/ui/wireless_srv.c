@@ -499,6 +499,7 @@ const ui_setlist_custom_t wireless_srv_arm_row = {
     .locked = arm_locked,
     .held = arm_held,
     .hold_hint = TX_HOLD_HINT_ARM,
+    .action = true,
 };
 
 const ui_setlist_custom_t wireless_srv_safe_row = {

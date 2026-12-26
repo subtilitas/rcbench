@@ -8,6 +8,7 @@
  *
  * SPDX-License-Identifier: MIT
  */
+#include "button_look.h"
 #include "kst_panel_rig.h"
 
 #include "port_ref.h"
@@ -111,6 +112,11 @@ TEST_CASE(the_ask_page_holds_connect_back_until_its_hold)
                         NULL));
     CHECK(page_has(line));
     CHECK(page_has("6.00V"));
+    /* It connects: an output action's green, and no is CANCEL. */
+    show();
+    CHECK(button_looks(fb, kst_panel_apply_rect(), kst_panel_apply_label(),
+                       UI_ACTION_AVAILABLE, &gfx_font_10x20));
+    CHECK_STR_EQ(kst_panel_cancel_label(), "CANCEL");
     /* The hold. */
     hold(2.5f);
     rig_frames(50u);

@@ -322,6 +322,11 @@ static int chip_at(int x, int y)
     return -1;
 }
 
+bool lc_slot_pressed(int slot)
+{
+    return slot >= 0 && slot < lc_files() && lc.slot[slot].used;
+}
+
 /**
  * @brief The cursor to the reference's row nearest pixel column @p x.
  * @param x  The column.

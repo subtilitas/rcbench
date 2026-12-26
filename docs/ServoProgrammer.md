@@ -6,7 +6,7 @@ The programmer reads the 32 registers of a KST or Chaservo servo over its
 signal wire, shows them as settings, and writes changed settings back. The
 servos of the two brands share one protocol and one register set. It opens
 from the KST tile of the [SERVO hub](Screens.md#servo) on a screen of its
-own, SERVO > KST, and covers the left card. The home tag returns to the
+own, KST, and covers the left card. The home tag returns to the
 hub; the session has no CLOSE. The right card is the READY card with
 PORT, the supply **CONNECT** switches and the servo read, and the footer's
 middle slot is the session's **WRITE n VALUES**; the KST screen has no
@@ -1415,10 +1415,10 @@ and lists each edit as the name, the servo's value and the draft's value:
 a soft limit is in the warning colour. With [KST EXPERT MODE](#expert-mode)
 OFF the values the tabs hide come first. With more values than lines the
 last of these lines counts the rest: `and 4 more`. The buttons read
-**HOLD 2s TO LEAVE WITHOUT WRITING** and **BACK**. **BACK** closes the page
+**HOLD 2s TO LEAVE WITHOUT WRITING** and **STAY**. **STAY** closes the page
 and keeps the edits. The hold drops the edits, writes nothing and leaves
 as above. With a servo in doubt the page keeps `Unwritten changes will be
-lost.` without the list, and **CANCEL**.
+lost.` without the list, and **STAY**.
 
 ![LEAVE with three unwritten edits](img/servo-kst-leave.png)
 ![The hold of LEAVE at 1s](img/servo-kst-leave-hold.png)
@@ -1702,7 +1702,7 @@ threshold, every refusal and result with its line in both languages, the
 write's 2s hold (a tap, a release before 2s and a hold of 2s, on the tab
 and in the footer), a refusal at the press, the lines of LEAVE PROGRAMMING
 with unwritten edits for 1 value, for more values than lines and for a
-value past a soft limit, **BACK** that keeps the edits and the hold that
+value past a soft limit, **CANCEL** that keeps the edits and the hold that
 drops them, a soft limit asked again for a value further from
 the servo's, the
 state line and the tab's line of a running write, a message that goes when

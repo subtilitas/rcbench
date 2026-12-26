@@ -272,7 +272,7 @@ TEST_CASE(writes_hold_fills_through_its_own_revision)
 }
 
 /* LEAVE with an unwritten edit: the page names it under the line that
- * says it is lost, HOLD 2s TO LEAVE WITHOUT WRITING and BACK; BACK keeps
+ * says it is lost, HOLD 2s TO LEAVE WITHOUT WRITING and STAY; STAY keeps
  * the edit, and the hold leaves without writing and drops it.  On CLASSIC
  * the hold cycles the supply as before. */
 TEST_CASE(leave_with_edits_lists_them_back_keeps_them_the_hold_drops_them)
@@ -308,7 +308,7 @@ TEST_CASE(leave_with_edits_lists_them_back_keeps_them_the_hold_drops_them)
         }
         CHECK(page_has(TR(KP_LEAVE_2)));
         CHECK_STR_EQ(hitec_panel_apply_label(), TR(KP_HOLD_LEAVE_DROP));
-        CHECK_STR_EQ(hitec_panel_cancel_label(), TR(KP_BACK));
+        CHECK_STR_EQ(hitec_panel_cancel_label(), TR(SET_STAY));
         /* Short of the hold nothing happens; BACK keeps the edit. */
         hold(1.9f);
         CHECK_EQ(hitec_panel_editor(), 3);
@@ -331,7 +331,7 @@ TEST_CASE(leave_with_edits_lists_them_back_keeps_them_the_hold_drops_them)
     }
 }
 
-/* LEAVE without edits: the page it was, HOLD 2s TO LEAVE and CANCEL. */
+/* LEAVE without edits: the page it was, HOLD 2s TO LEAVE and STAY. */
 TEST_CASE(leave_without_edits_is_the_page_it_was)
 {
     open_en();
@@ -342,7 +342,7 @@ TEST_CASE(leave_without_edits_is_the_page_it_was)
     CHECK_STR_EQ(hitec_panel_page_line(1), TR(KP_LEAVE_1));
     CHECK(!page_has(TR(KP_LEAVE_CHANGES)));
     CHECK_STR_EQ(hitec_panel_apply_label(), TR(KP_HOLD_LEAVE));
-    CHECK_STR_EQ(hitec_panel_cancel_label(), TR(CANCEL));
+    CHECK_STR_EQ(hitec_panel_cancel_label(), TR(SET_STAY));
     CHECK_EQ(hitec_panel_apply_rect().w, 300);
 }
 
@@ -537,7 +537,7 @@ TEST_CASE(every_leave_page_fits_in_both_languages)
         CHECK_EQ(hitec_panel_editor(), 3);
         CHECK_STR_EQ(hitec_panel_page_line(1), TR(KP_LEAVE_CHANGES));
         CHECK_STR_EQ(hitec_panel_apply_label(), TR(KP_HOLD_LEAVE_DROP));
-        CHECK_STR_EQ(hitec_panel_cancel_label(), TR(KP_BACK));
+        CHECK_STR_EQ(hitec_panel_cancel_label(), TR(SET_STAY));
         CHECK((int)strlen(hitec_panel_apply_label()) * 10 + 20
               <= hitec_panel_apply_rect().w);
         CHECK_EQ(hitec_panel_apply_rect().x + hitec_panel_apply_rect().w

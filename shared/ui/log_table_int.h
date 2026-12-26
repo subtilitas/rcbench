@@ -32,10 +32,11 @@
  *         around them inside the 28px above the chips. */
 #define LT_TABS    gfx_rect_make(LV_R - 3 - LT_TABS_W, 3, LT_TABS_W, \
                                  CHIP_Y - 8)
-/** @brief The part of the body a press on the tabs lands in: the summary
- *         row's right end, its whole height. */
+/** @brief The part of the body a press on the tabs lands in: 48px from the
+ *         body's top, over the free end of the chips' row.  Where a chip
+ *         stands there (lt_tabs_tap()) the summary row alone, 28px. */
 #define LT_TABS_HIT gfx_rect_make(LV_R - 6 - LT_TABS_W, 0, LT_TABS_W + 6, \
-                                  CHIP_Y)
+                                  UI_TAP_MIN)
 /** @brief The summary line's width beside the tabs. */
 #define LT_SUM_W   (LV_W - 8 - LT_TABS_W - 16)
 
@@ -86,6 +87,13 @@ bool lt_tabs_on(void);
  * @return true while TABLE is selected on a graph with the tabs.
  */
 bool lt_shown(void);
+
+/**
+ * @brief What takes the tabs' press now: LT_TABS_HIT, or its 28px above the
+ *        chips while a fourth chip or another control stands under it.
+ * @return The rectangle.
+ */
+gfx_rect_t lt_tabs_tap(void);
 
 /** @brief A file opened in the graph: GRAPH selected, the table to be
  *         built again. */

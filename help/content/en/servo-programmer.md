@@ -251,7 +251,7 @@ Hold HOLD 2s TO LEAVE for 2s. The port holds its line low for WAIT BEFORE PWM, t
 
 ![LEAVE with unwritten edits](view:servo-kst-leave)
 
-With unwritten edits the page lists them, `BOOST: 300.0 -> 262.5us`, and `and n more` where they do not fit. BACK closes the page and keeps the edits. HOLD 2s TO LEAVE WITHOUT WRITING drops them and leaves.
+With unwritten edits the page lists them, `BOOST: 300.0 -> 262.5us`, and `and n more` where they do not fit. STAY closes the page and keeps the edits. HOLD 2s TO LEAVE WITHOUT WRITING drops them and leaves.
 
 ## Hitec D receive
 
@@ -270,7 +270,7 @@ MOVE SERVO on the Hitec programmer's TRAVEL tab moves a D series servo's horn to
 ![MOVE SERVO's page](view:servo-hitec-move)
 ![MOVE SERVO on, LEFT END followed](view:servo-hitec-move-on)
 
-- Tap OFF, read the page and hold HOLD 2s TO MOVE for 2s. A shorter press shows `Hold 2s to move the servo.` and starts nothing.
+- Tap OFF, read the page and hold HOLD 2s: MOVE for 2s. A shorter press shows `Hold 2s to move the servo.` and starts nothing.
 - It needs a PD mini answering with its output on: STOP switches the servo's supply off. Without one, the rbmod carrier's fixed 5V included, it says `MOVE SERVO needs a PD mini that feeds the servo and is on: LEAVE, check SUPPLY, CONNECT again.`
 - DIRECTION is CW in the servo and in the draft; the CCW mapping is not measured.
 - NEUTRAL, LEFT END and RIGHT END get `-` and `+` keys of 8 counts, 0.11°, repeating while held. The horn follows the row last stepped, its label in the accent colour; it starts on NEUTRAL. A tap on the value opens the keypad.

@@ -3235,7 +3235,7 @@ gemessen.
 | Teil | Inhalt |
 | --- | --- |
 | Tabs | KANÄLE, PASS, VERSORGUNG, GRAFIK, LOG, TEST, BUS, je 140px |
-| Schienenstreifen | der Knopf der Schiene; der Zustand der Schiene; SOLL, der Sollwert; GESAMT, die Fenstermittel der Kanäle zusammen; PORTS n/9; VIN; Takt und Lücken des Stroms; rechts, solange ein Log läuft, sein Name und seine Zeit (`RSRV007 00:42`) |
+| Schienenstreifen | der Knopf der Schiene; der Zustand der Schiene, rot, solange sie ein ist; SOLL, der Sollwert; GESAMT, die Fenstermittel der Kanäle zusammen; PORTS n/9; VIN; Takt und Lücken des Stroms; rechts, solange ein Log läuft, sein Name und seine Zeit (`RSRV007 00:42`) |
 | Fußzeile | der Name des Tabs; die aktiven Ausgänge des Moduls; ARM oder DISARM |
 
 Die Zeile der Fußzeile nennt, was das Modul gerade treibt:
@@ -3289,8 +3289,8 @@ letzten 500ms `NOCH NICHTS VOM MODUL: SCHALTE ES EIN`.
 | SPITZE | der höchste Fenster-Höchstwert seit SPITZEN NULLEN oder dem Start des Stroms |
 | SPANN. | die mittlere Spannung des Ports im Fenster |
 
-Ein Tippen auf eine Zeile öffnet ihre Kanalansicht. Ein Tippen auf eine
-Quelle öffnet bei SAFE die Liste: OFF, PASS-THROUGH, BENCH und ALLE 9:
+Ein Tippen auf eine Zeile öffnet ihre Kanalansicht. Ein Tippen auf
+ihre Quelle öffnet bei SAFE die Liste: OFF, PASS-THROUGH, BENCH und ALLE 9:
 PASS-THROUGH. Eine Quelle wechselt mit einem Tippen: das Modul treibt vor
 ARM keinen Ausgang. Bei ARMED zeigt ein Tippen
 `QUELLE ÄNDERN NUR BEI SAFE: TIPPE ERST AUF SAFE MODUL`.
@@ -3321,7 +3321,7 @@ Eingänge und der Zustand der Erfassung.
 
 | Bedienelement | Geste | Wirkung |
 | --- | --- | --- |
-| eine Quelle | Tippen, nur bei SAFE | die Quellenliste |
+| eine Zeile, von CH bis x 262 | Tippen, nur bei SAFE | die Quellenliste; sie öffnet rechts vom Finger |
 | ALLE PASS-THROUGH, ALLE BENCH | Tippen, nur bei SAFE | ein SRV_SOURCE für alle 9 |
 | ZÄHLER NULLEN | Tippen | SRV_PEAKS 0x02: VERPASST, FRAMES und GLITCHES des IOmcu |
 
@@ -3474,7 +3474,7 @@ und Blockierschwelle. Der Tab fügt 4 Wahlen hinzu:
 | KANÄLE | beliebige von S1 bis S9; STANDARD | jeder Port mit Schalter, ohne BEC, mit einem SERVO-PWM-Slot, der kein Gas ist |
 | BEWEGUNG | EINZELN + ALLE, EINZELN, ALLE ZUSAMMEN | EINZELN + ALLE |
 | EINBRUCH-GRENZE | AUS, 0.20V, 0.30V, 0.50V, 0.75V, 1.00V | 0.50V |
-| HV-SERVO | AUS; EIN nach 2s Halten auf `2s: NUR HV-SERVOS` | AUS |
+| HV-SERVO | AUS; EIN nach 2s Halten auf `2s HALTEN: NUR HV-SERVOS` | AUS |
 
 Die Wahlen gelten bis zu einem Neustart. Sie ändern sich, solange kein
 Lauf geht; ein Tippen während eines Laufs sagt
@@ -3483,7 +3483,7 @@ bei HV-SERVO EIN.
 
 ![TEST, die Liste KANÄLE](img/de/snode-test-list.png)
 
-`2s: ARM + START` startet einen Lauf. Er wird mit dem ersten Grund im Band
+`2s HALTEN: ARM + START` startet einen Lauf. Er wird mit dem ersten Grund im Band
 abgelehnt: kein Modul, kein Kanalstrom, der STOP des Panels, das Modul
 nicht SAFE, kein Kanal gewählt,
 `S3: KEIN SERVO-PWM-SLOT ODER EIN GAS: IN OUTPUTS BINDEN`,

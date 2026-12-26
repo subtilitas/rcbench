@@ -937,7 +937,7 @@ TEST_CASE(the_port_tags_follow_the_nodes_frame)
     push();
     CHECK_STR_EQ(outputs_node_port_tag(1u, &ink), "NO SWITCH");
     CHECK_STR_EQ(outputs_node_port_tag(2u, &ink), "ON");
-    CHECK_EQ(ink, UI_OK);
+    CHECK_EQ(ink, UI_DANGER);
     CHECK_STR_EQ(outputs_node_port_tag(3u, &ink), "CRIT 4.0A");
     CHECK_EQ(ink, UI_DANGER);
     CHECK_STR_EQ(outputs_node_port_tag(4u, &ink), "BEC");
