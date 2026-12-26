@@ -143,11 +143,12 @@ static void draw_last(gfx_canvas_t *c, int x, int y, int w)
         (void)snprintf(buf, sizeof(buf), TR(PB_BATCH_BAD),
                        (unsigned)p->batch);
         y = pb_para(c, x, y, w, 2, buf, UI_DANGER);
-        pb_line(c, x, y, w,
-                (pb.bad.err != PLANE_FILE_OK)
-                    ? pl_fault_line(pb.bad.err, pb.bad.line, buf, sizeof(buf))
-                    : pl_store_text((plane_st_t)pb.bad_st),
-                UI_FONT_BAND, UI_TEXT_DIM);
+        (void)pb_para(c, x, y, w, 4,
+                      (pb.bad.err != PLANE_FILE_OK)
+                          ? pl_fault_line(pb.bad.err, pb.bad.line, buf,
+                                          sizeof(buf))
+                          : pl_store_text((plane_st_t)pb.bad_st),
+                      UI_TEXT_DIM);
         return;
     }
     if (pb.file == (uint8_t)PB_FILE_MISSING) {

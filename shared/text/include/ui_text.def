@@ -1064,8 +1064,8 @@ UI_TEXT(CAN_LOSSY, 0,
     "Some test frames were lost.",
     "Einige Testframes gingen verloren.")
 UI_TEXT(CAN_DROPPED, 0,
-    "Test frames lost without a bus error.",
-    "Testframes gingen ohne Busfehler verloren.")
+    "Test frames lost without a bus error: test again.",
+    "Testframes gingen verloren: Teste noch einmal.")
 UI_TEXT(CAN_RUNNING, 47,
     "running",
     "läuft")
@@ -2206,11 +2206,11 @@ UI_TEXT(SBK_LOCK_UNSAVED, 60,
     "Changes not saved: SAVE them first",
     "Änderungen nicht gespeichert: erst SAVE")
 UI_TEXT(SBK_LOCK_NO_CARD, 60,
-    "No card",
-    "Keine Karte")
+    "No card: insert one",
+    "Keine Karte: Lege eine ein")
 UI_TEXT(SBK_LOCK_ARMED, 60,
-    "Not while ARMED",
-    "Nicht bei ARMED")
+    "Not while ARMED: DISARM first",
+    "Nicht bei ARMED: erst DISARM")
 UI_TEXT(SBK_V_WRITING, 20,
     "WRITING",
     "SCHREIBT")
@@ -2238,14 +2238,14 @@ UI_TEXT(SBK_HEAD_READING, 53,
     "Reading the card ...",
     "Karte wird gelesen ...")
 UI_TEXT(SBK_HEAD_NO_CARD, 53,
-    "No card.",
-    "Keine Karte.")
+    "No card: insert one, then come back here.",
+    "Keine Karte: Lege eine ein, dann öffne dies neu.")
 UI_TEXT(SBK_HEAD_NONE, 53,
-    "No settings file in BENCH/SETUP.",
-    "Keine Einstellungsdatei in BENCH/SETUP.")
+    "No settings file: save one on this panel first.",
+    "Keine Einstellungsdatei: Sichere zuerst eine.")
 UI_TEXT(SBK_HEAD_FAILED, 53,
-    "The card did not list: code %u.",
-    "Karte nicht gelesen: Code %u.")
+    "The card does not read: insert it again (code %u).",
+    "Karte nicht lesbar: Lege sie neu ein (Code %u).")
 UI_TEXT(SBK_FILE_LINE, 0,
     "%s, panel %s",
     "%s, Panel %s")
@@ -2256,8 +2256,8 @@ UI_TEXT(SBK_VERSION_UNKNOWN, 27,
     "not known",
     "unbekannt")
 UI_TEXT(SBK_FILE_BAD, 64,
-    "No settings file: code %u",
-    "Keine Einstellungsdatei: Code %u")
+    "No settings file, choose another one (code %u)",
+    "Keine Einstellungsdatei, wähle eine andere (Code %u)")
 UI_TEXT(SBK_WRITTEN, 0,
     "WRITTEN",
     "GESCHRIEBEN")
@@ -2280,14 +2280,14 @@ UI_TEXT(SBK_SKIP, 0,
     "SKIP",
     "ÜBERSPRINGEN")
 UI_TEXT(SBK_WHY_ARMED, 32,
-    "Not while ARMED.",
-    "Nicht bei ARMED.")
+    "ARMED: tap DISARM first.",
+    "ARMED: Tippe erst auf DISARM.")
 UI_TEXT(SBK_WHY_PICK, 32,
     "Tap a file to choose it.",
     "Tippe auf eine Datei.")
 UI_TEXT(SBK_WHY_BAD, 32,
-    "This is no settings file.",
-    "Keine Einstellungsdatei.")
+    "No settings file: pick another.",
+    "Falsche Datei: Wähle andere.")
 UI_TEXT(SBK_RESULT_DONE, 0,
     "%s loaded: %d changed, %u refused",
     "%s geladen: %d geändert, %u abgelehnt")
@@ -2298,14 +2298,14 @@ UI_TEXT(SBK_RESULT_READING, 53,
     "Reading %s ...",
     "%s wird gelesen ...")
 UI_TEXT(SBK_RESULT_CARD, 53,
-    "%s not loaded: card code %u.",
-    "%s nicht geladen: Karten-Code %u.")
+    "%s: insert the card again (code %u).",
+    "%s: Lege die Karte neu ein (Code %u).")
 UI_TEXT(SBK_RESULT_FILE, 53,
-    "%s refused: code %u, line %u.",
-    "%s abgelehnt: Code %u, Zeile %u.")
+    "%s is damaged: load another (%u/%u).",
+    "%s ist defekt: Lade eine neue (%u/%u).")
 UI_TEXT(SBK_RESULT_ARMED, 53,
-    "%s not loaded: the bench is ARMED.",
-    "%s nicht geladen: Prüfstand ARMED.")
+    "%s not loaded: ARMED, tap DISARM first.",
+    "%s nicht geladen: ARMED, erst DISARM.")
 UI_TEXT(SBK_RESULT_NONE, 64,
     "Nothing was refused.",
     "Nichts wurde abgelehnt.")
@@ -2547,8 +2547,8 @@ UI_TEXT(IOM_IMG_LA, 0,
     "IOmcu runs the logic analyser image",
     "IOmcu läuft mit dem Logic-Analyser-Image")
 UI_TEXT(IOM_IMG_NONE, 46,
-    "No IOmcu is responding.",
-    "Kein IOmcu antwortet.")
+    "No IOmcu answers: check the CAN cable.",
+    "Kein IOmcu antwortet: Prüfe das CAN-Kabel.")
 UI_TEXT(IOM_ABOUT, 0,
     "The logic analyser image records one pin of the IOmcu while a vendor programmer talks to a servo or an ESC. It drives no pin and switches no supply. Connect signal and GND only. MOTOR & ESC, SERVO, OUTPUTS, SUPPLY and the instruments stay shut while it runs.",
     "Das Logic-Analyser-Image zeichnet einen Pin des IOmcu auf, während der Programmer eines Herstellers mit einem Servo oder ESC spricht. Es treibt keinen Pin und schaltet keine Versorgung. Nur Signal und GND anschließen. MOTOR & ESC, SERVO, OUTPUTS, SUPPLY und die Instrumente bleiben zu, solange es läuft.")
@@ -2598,8 +2598,8 @@ UI_TEXT(IOM_SAVE_FETCH, 0,
     "FETCHING BLOCK %lu OF %lu",
     "HOLE BLOCK %lu VON %lu")
 UI_TEXT(IOM_SAVE_WAIT, 0,
-    "CONNECTION LOST: THE FETCH WAITS",
-    "VERBINDUNG WEG: DER ABRUF WARTET")
+    "IOMCU LOST: THE FETCH GOES ON WHEN IT IS BACK",
+    "IOMCU VERLOREN: DER ABRUF GEHT WEITER, SOBALD ER DA IST")
 UI_TEXT(IOM_SAVE_WRITE, 0,
     "WRITING TO THE CARD",
     "SCHREIBE AUF DIE KARTE")
@@ -2610,35 +2610,35 @@ UI_TEXT(IOM_SAVE_FAILED, 0,
     "NOT SAVED: %s",
     "NICHT GESPEICHERT: %s")
 UI_TEXT(IOM_WHY_NO_CARD, 58,
-    "NO CARD",
-    "KEINE KARTE")
+    "NO CARD: INSERT ONE, SAVE AGAIN",
+    "KEINE KARTE: LEGE EINE EIN, SPEICHERE NEU")
 UI_TEXT(IOM_WHY_FULL, 58,
-    "CARD OR BENCH/LA FULL",
-    "KARTE ODER BENCH/LA VOLL")
+    "CARD OR BENCH/LA FULL: DELETE FILES IN FILES",
+    "KARTE ODER BENCH/LA VOLL: LÖSCHE DATEIEN IN FILES")
 UI_TEXT(IOM_WHY_CARD, 58,
-    "CARD WRITE FAILED",
-    "SCHREIBEN AUF DIE KARTE FEHLGESCHLAGEN")
+    "THE CARD FAILED: INSERT IT AGAIN, SAVE AGAIN",
+    "DIE KARTE VERSAGTE: LEGE SIE NEU EIN, SPEICHERE NEU")
 UI_TEXT(IOM_WHY_LINK, 58,
-    "CONNECTION STAYED LOST",
-    "VERBINDUNG BLIEB WEG")
+    "IOMCU LOST: CHECK THE CAN CABLE, SAVE AGAIN",
+    "IOMCU VERLOREN: PRÜFE DAS CAN-KABEL, SPEICHERE NEU")
 UI_TEXT(IOM_WHY_FETCH, 58,
-    "CAPTURE CHANGED OR CRC WRONG",
-    "CAPTURE GEÄNDERT ODER CRC FALSCH")
+    "THE CAPTURE CHANGED ON THE WAY: SAVE AGAIN",
+    "CAPTURE ÄNDERTE SICH UNTERWEGS: SPEICHERE NEU")
 UI_TEXT(IOM_WHY_MEMORY, 58,
-    "NO MEMORY ON THE PANEL",
-    "KEIN SPEICHER AUF DEM PANEL")
+    "NO MEMORY ON THE PANEL: RESTART IT",
+    "KEIN SPEICHER IM PANEL: STARTE ES NEU")
 UI_TEXT(IOM_WHY_STOPPED, 58,
     "ENDED BY ARM",
     "DURCH ARM BEENDET")
 UI_TEXT(IOM_WHY_NOTHING, 58,
-    "NO CAPTURE HELD",
-    "KEIN CAPTURE GEHALTEN")
+    "NO CAPTURE HELD: START ONE FIRST",
+    "KEIN CAPTURE DA: STARTE ZUERST EINES")
 UI_TEXT(IOM_WHY_SWITCHING, 102,
     "An IOmcu update runs.",
     "Ein IOmcu-Update läuft.")
 UI_TEXT(IOM_WHY_NOT_CARRIED, 102,
-    "This panel carries no logic analyser image for this board.",
-    "Dieses Panel enthält kein Logic-Analyser-Image für dieses Board.")
+    "This panel has no logic analyser image for this board. Install a panel release from UPDATES.",
+    "Dieses Panel hat kein Logic-Analyser-Image für diese Platine. Installiere ein Release über UPDATES.")
 UI_TEXT(IOM_WHY_ARMED, 102,
     "The bench is ARMED. Switch to SAFE first.",
     "Der Prüfstand ist ARMED. Erst auf SAFE schalten.")
@@ -3201,8 +3201,8 @@ UI_TEXT(MO_LOG_NONE, 94,
     "No MOTOR log since the start.",
     "Seit dem Start kein MOTOR-Log.")
 UI_TEXT(MO_LOG_MISSING, 94,
-    "%s is not on the card.",
-    "%s ist nicht auf der Karte.")
+    "%s is not on the card. Tap another file in LOGS.",
+    "%s ist nicht auf der Karte. Tippe in LOGS auf eine andere.")
 UI_TEXT(MO_LOG_BUSY, 94,
     "The card is busy. Rename again in a moment.",
     "Die Karte ist belegt. Gleich noch einmal umbenennen.")
@@ -3582,23 +3582,23 @@ UI_TEXT(HG_WLS_UNBIND, 0,
 
 /* ---------------------------------------------------------------- LOGS */
 UI_TEXT(LOG_NO_SOURCE, 36,
-    "No file source available.",
-    "Keine Dateiquelle verfügbar.")
+    "No file access: restart the panel.",
+    "Kein Dateizugriff: Starte Panel neu.")
 /* The five messages that name a file are drawn in the footer on two rows
  * of 37 cells, broken at a space (log_viewer_draw.c): 74 is both rows. */
 UI_TEXT(LOG_CANNOT_OPEN, 74,
-    "Cannot open %s.",
-    "%s lässt sich nicht öffnen.")
+    "Cannot open %s. Insert the card again.",
+    "%s öffnet nicht. Lege die Karte neu ein.")
 UI_TEXT(LOG_IS_FOLDER, 74,
     "%s is a folder.",
     "%s ist ein Ordner.")
 /* OPEN on a file over LOG_VIEWER_OPEN_MAX, 2GiB less 1 byte. */
 UI_TEXT(LOG_TOO_BIG, 74,
-    "%s is 2GB or larger. Not opened.",
-    "%s ist 2GB oder größer. Nicht geöffnet.")
+    "%s is 2GB or more: open it on a computer.",
+    "%s hat 2GB oder mehr: Nimm einen PC.")
 UI_TEXT(LOG_CANNOT_DELETE, 74,
-    "Cannot delete %s.",
-    "%s lässt sich nicht löschen.")
+    "%s not deleted. Check the card's lock.",
+    "%s nicht gelöscht. Prüfe den Schreibschutz.")
 UI_TEXT(LOG_DELETED, 74,
     "%s deleted.",
     "%s gelöscht.")
@@ -3606,26 +3606,26 @@ UI_TEXT(LOG_ERR_OK, 64,
     "ok",
     "ok")
 UI_TEXT(LOG_ERR_READ, 64,
-    "Cannot read the file.",
-    "Datei lässt sich nicht lesen.")
+    "The file does not read: insert the card again.",
+    "Die Datei ist nicht lesbar: Lege die Karte neu ein.")
 UI_TEXT(LOG_ERR_NO_HEADER, 64,
-    "The header row is missing.",
-    "Die Kopfzeile fehlt.")
+    "The header row is missing: open another file.",
+    "Die Kopfzeile fehlt: Öffne eine andere Datei.")
 UI_TEXT(LOG_ERR_NO_ROWS, 64,
-    "No data rows after the header.",
-    "Keine Datenzeilen nach der Kopfzeile.")
+    "The file holds no measurements: open another one.",
+    "Die Datei hat keine Messwerte: Öffne eine andere.")
 UI_TEXT(LOG_ERR_NO_NUMERIC, 64,
     "No numeric columns found. Check the separator.",
     "Keine Zahlenspalten gefunden. Prüfe das Trennzeichen.")
 UI_TEXT(LOG_ERR_COLUMNS, 64,
-    "Too many columns.",
-    "Zu viele Spalten.")
+    "The file has too many columns: open it on a computer.",
+    "Die Datei hat zu viele Spalten: Öffne sie am Computer.")
 UI_TEXT(LOG_ERR_MEMORY, 64,
-    "Not enough memory.",
-    "Nicht genug Speicher.")
+    "Too little memory: open it on a computer.",
+    "Zu wenig Speicher: Öffne die Datei am Computer.")
 UI_TEXT(LOG_ERR_ARG, 64,
-    "Invalid argument.",
-    "Ungültiges Argument.")
+    "The panel cannot show this file. Report it.",
+    "Das Panel kann die Datei nicht zeigen. Melde es.")
 UI_TEXT(LOG_ERR_UNKNOWN, 64,
     "Unknown error. Tap RESCAN or reinsert the card.",
     "Unbekannter Fehler. AKTUALISIEREN oder Karte neu einstecken.")
@@ -4230,14 +4230,14 @@ UI_TEXT(LOG_CMP_NO_COMMON, 40,
     "NO RANGE ALL FILES COVER",
     "KEIN BEREICH, DEN ALLE DATEIEN ABDECKEN")
 UI_TEXT(LOG_CMP_NO_FILES, 66,
-    "No other file of this kind on this page of the folder.",
-    "Keine andere Datei dieser Art auf dieser Seite des Ordners.")
+    "No other file of this kind here: choose another folder.",
+    "Keine andere Datei dieser Art hier: Wähle einen anderen Ordner.")
 UI_TEXT(LOG_CMP_OTHER_KIND, 69,
     "%s holds another kind of run.",
     "%s enthält eine andere Art von Lauf.")
 UI_TEXT(LOG_CMP_NO_MEMORY, 69,
-    "Too little memory for %s. The other files stay.",
-    "Zu wenig Speicher für %s. Die anderen Dateien bleiben.")
+    "Too little memory for %s: take another file out first.",
+    "Zu wenig Speicher für %s: Nimm erst eine andere Datei heraus.")
 UI_TEXT(LOG_CMP_UNREADABLE, 34,
     "FILE %d: %d CELLS UNREADABLE",
     "DATEI %d: %d ZELLEN UNLESBAR")
@@ -4440,8 +4440,8 @@ UI_TEXT(GK_ARMED, 58,
     "Bench ARMED. Switch to SAFE to open the graph.",
     "Prüfstand ARMED. Für die Grafik auf SAFE schalten.")
 UI_TEXT(GK_WRITING, 58,
-    "The run is still being written.",
-    "Der Lauf wird noch geschrieben.")
+    "The run is still being written: wait a moment.",
+    "Der Lauf wird noch geschrieben: Warte einen Moment.")
 UI_TEXT(HG_GRAPH, 0,
     "Opens LOGS with this run's CSV in the graph. Grey while ARMED or while the run is written.",
     "Öffnet LOGS mit der CSV dieses Laufs als Grafik. Grau bei ARMED und solange der Lauf geschrieben wird.")
@@ -4497,11 +4497,11 @@ UI_TEXT(FM_EMPTY, 0,
     "Empty folder.",
     "Leerer Ordner.")
 UI_TEXT(FM_NO_FOLDER, 0,
-    "This folder is not on the card.",
-    "Dieser Ordner ist nicht auf der Karte.")
+    "This folder is not on the card: tap RESCAN.",
+    "Dieser Ordner ist nicht auf der Karte: Tippe auf AKTUALISIEREN.")
 UI_TEXT(FM_HIDDEN, 0,
-    "Only hidden entries or names over 63 bytes.",
-    "Nur versteckte Einträge oder Namen über 63 Bytes.")
+    "Only hidden entries or names over 63 bytes: see them on a computer.",
+    "Nur versteckte Einträge oder Namen über 63 Bytes: Öffne die Karte am Computer.")
 /* What an entry is, on its row's second line (8 x 16) and in INFO. */
 UI_TEXT(FM_KIND_FOLDER, 0,
     "FOLDER",
@@ -4546,11 +4546,11 @@ UI_TEXT(FM_FIXED, 0,
     "FEST")
 /* The message line while the write gate is shut (fm_gate()). */
 UI_TEXT(FM_GATE_ARMED, 0,
-    "Bench ARMED. The card is read-only.",
-    "Prüfstand ARMED. Die Karte ist nur lesbar.")
+    "The bench is ARMED, the card is read-only: DISARM first.",
+    "Der Prüfstand ist ARMED, die Karte nur lesbar: erst DISARM.")
 UI_TEXT(FM_GATE_LOGGING, 0,
-    "A run is being logged. The card is read-only.",
-    "Ein Lauf wird aufgezeichnet. Die Karte ist nur lesbar.")
+    "A run is being logged, the card is read-only: wait for its end.",
+    "Ein Lauf wird aufgezeichnet, die Karte ist nur lesbar: Warte auf sein Ende.")
 /* The message line after a job; two lines of 84 cells of the 12 x 24
  * face.  A deletion is LOG_DELETED. */
 UI_TEXT(FM_COPIED, 84,
@@ -4577,14 +4577,14 @@ UI_TEXT(FM_E_NOT_FOUND, 84,
     "%s is not on the card. Tap RESCAN.",
     "%s ist nicht auf der Karte. Tippe auf AKTUALISIEREN.")
 UI_TEXT(FM_E_EXISTS, 0,
-    "%s already exists there.",
-    "%s ist dort bereits vorhanden.")
+    "%s is there already: choose another name.",
+    "%s gibt es dort schon: Wähle einen anderen Namen.")
 UI_TEXT(FM_E_FULL, 84,
-    "The card or the folder is full.",
-    "Die Karte oder der Ordner ist voll.")
+    "The card or the folder is full: delete files.",
+    "Die Karte oder der Ordner ist voll: Lösche Dateien.")
 UI_TEXT(FM_E_DENIED, 84,
-    "The card is write-protected.",
-    "Die Karte ist schreibgeschützt.")
+    "The card is write-protected: move the slider on its side, insert it again.",
+    "Die Karte ist schreibgeschützt: Schiebe den Riegel an ihrer Seite, lege sie neu ein.")
 UI_TEXT(FM_E_BUSY, 0,
     "%s is being written.",
     "%s wird gerade geschrieben.")
@@ -4595,17 +4595,17 @@ UI_TEXT(FM_E_LOCKED, 0,
     "%s is the servo programmer's record.",
     "%s ist der Vermerk der Servoprogrammierung.")
 UI_TEXT(FM_E_NAME, 84,
-    "Name or path is not valid on this card.",
-    "Name oder Pfad auf der Karte ungültig.")
+    "The card does not take this name: choose a shorter one, A-Z, 0-9.",
+    "Die Karte nimmt den Namen nicht: Wähle einen kürzeren, A-Z, 0-9.")
 UI_TEXT(FM_E_ARG, 84,
-    "Not possible for %s.",
-    "Für %s nicht möglich.")
+    "Not possible for %s: choose another entry.",
+    "Für %s nicht möglich: Wähle einen anderen Eintrag.")
 UI_TEXT(FM_E_IO, 84,
     "Could not read from or write to the card.",
     "Lesen oder Schreiben auf der Karte fehlgeschlagen.")
 UI_TEXT(FM_E_NOT_EMPTY, 84,
-    "%s is not empty.",
-    "%s ist nicht leer.")
+    "%s is not empty: delete what is in it first.",
+    "%s ist nicht leer: Lösche zuerst den Inhalt.")
 UI_TEXT(FM_E_SAME, 84,
     "Both panes show this folder, or the target is inside it.",
     "Beide Seiten zeigen diesen Ordner, oder das Ziel liegt darin.")
@@ -4705,14 +4705,14 @@ UI_TEXT(FM_RULE_SERVO, 62,
     "Servo id folder: no RENAME, MOVE or DELETE.",
     "Servo-ID-Ordner: kein UMBENENNEN/VERSCHIEBEN/LÖSCHEN.")
 UI_TEXT(FM_RULE_LOCKED, 62,
-    "The servo programmer's record: INFO only.",
-    "Vermerk der Servoprogrammierung: nur INFO.")
+    "The servo programmer's record: read it here, delete on a PC.",
+    "Vermerk der Servoprogrammierung: hier lesen, am PC löschen.")
 UI_TEXT(FM_RULE_FAULT, 62,
     "COPY and DELETE while the IOmcu link is up.",
     "KOPIEREN und LÖSCHEN bei Verbindung zum IOmcu.")
 UI_TEXT(FM_RULE_BUSY, 62,
-    "The logger writes it: INFO only.",
-    "Wird aufgezeichnet: nur INFO.")
+    "The logger writes it: wait for the run's end.",
+    "Wird aufgezeichnet: Warte auf das Ende des Laufs.")
 /* The keyboard's title for a name.  NEW FOLDER's keyboard is in no view:
  * its width is the title row's, 47 cells (ui_textkey_t's title). */
 UI_TEXT(FM_TK_FOLDER, 47,
@@ -4814,11 +4814,11 @@ UI_TEXT(ED_EMPTY, 0,
     "The file is empty.",
     "Die Datei ist leer.")
 UI_TEXT(ED_NOT_TEXT, 0,
-    "Not a text file: a NUL byte in its first 4kB.",
-    "Keine Textdatei: ein NUL-Byte in den ersten 4kB.")
+    "This is no text file: open it on a computer.",
+    "Das ist keine Textdatei: Öffne sie am Computer.")
 UI_TEXT(ED_TOO_MANY_LINES, 76,
-    "Too many lines: %u at most.",
-    "Zu viele Zeilen: höchstens %u.")
+    "More than %u lines: open the file on a computer.",
+    "Mehr als %u Zeilen: Öffne die Datei am Computer.")
 /* A file over 1MiB: in place of the text, and on the message lines of
  * FILES and LOGS, two lines of 28 cells on LOGS. */
 UI_TEXT(ED_TOO_LARGE, 56,
@@ -4867,20 +4867,20 @@ UI_TEXT(ED_SAVED_ESC, 0,
     "Saved. The panel reads it at its next start.",
     "Gespeichert. Das Panel liest die Datei beim nächsten Start.")
 UI_TEXT(ED_NOT_SAVED_CARD, 0,
-    "Not saved: the card was taken out or swapped.",
-    "Nicht gespeichert: Die Karte wurde entnommen oder getauscht.")
+    "Not saved: the card was taken out or swapped. Insert it again.",
+    "Nicht gespeichert: Die Karte wurde entnommen oder getauscht. Lege sie wieder ein.")
 UI_TEXT(ED_NUL_AHEAD, 0,
-    "Not saved: a NUL byte in the first 4kB. FILES would not open the file again.",
-    "Nicht gespeichert: ein NUL-Byte in den ersten 4kB. FILES öffnet die Datei nicht wieder.")
+    "Not saved: the text holds a character that is no text (NUL). Delete it first.",
+    "Nicht gespeichert: Der Text enthält ein Zeichen, das kein Text ist (NUL). Lösche es zuerst.")
 UI_TEXT(ED_NO_CHANGES, 0,
     "No changes to save.",
     "Keine Änderungen zu speichern.")
 UI_TEXT(ED_FULL, 0,
-    "Text too large: 1MB at most.",
-    "Text zu groß: höchstens 1MB.")
+    "The text has 1MB, no more fits: delete some of it.",
+    "Der Text hat 1MB, mehr passt nicht: Lösche etwas davon.")
 UI_TEXT(ED_LINES_FULL, 0,
-    "Too many lines: %u at most.",
-    "Zu viele Zeilen: höchstens %u.")
+    "The text has %u lines, no more fit: delete some.",
+    "Der Text hat %u Zeilen, mehr passen nicht: Lösche welche.")
 /* The question, under SETUP's UNSAVED CHANGES title, with SETUP's STAY and
  * DISCARD; 2 rows of 54 cells of the 12 x 24 face. */
 UI_TEXT(ED_Q_LEAVE, 0,
@@ -4928,11 +4928,11 @@ UI_TEXT(PL_READING, 42,
     "READING THE CARD",
     "KARTE WIRD GELESEN")
 UI_TEXT(PL_NONE, 0,
-    "No plane on this card.",
-    "Kein Modell auf dieser Karte.")
+    "No plane on this card: tap NEW PLANE.",
+    "Kein Modell auf dieser Karte: Tippe auf NEUES MODELL.")
 UI_TEXT(PL_NO_CARD, 0,
-    "No SD card.",
-    "Keine SD-Karte.")
+    "No SD card: insert one.",
+    "Keine SD-Karte: Lege eine ein.")
 UI_TEXT(PL_NO_CARD_WHY, 0,
     "Insert a card: a plane is a folder on it.",
     "Setze eine Karte ein: ein Modell ist ein Ordner darauf.")
@@ -5174,8 +5174,8 @@ UI_TEXT(PL_NO_ANGLES, 0,
     "SET THE ANGLES",
     "AUSSCHLAG SETZEN")
 UI_TEXT(PL_NO_HINGE, 0,
-    "No surface, so no angle: LIMIT RUN and TEST only.",
-    "Kein Ruder, kein Winkel: nur LIMIT RUN und TEST.")
+    "No surface, so no angle: use LIMIT RUN and TEST.",
+    "Kein Ruder, kein Winkel: Nimm LIMIT RUN und TEST.")
 UI_TEXT(PL_ON_SIDE, 0,
     "For the angle the plane lies on its side.",
     "Für den Winkel liegt das Modell auf der Seite.")
@@ -5249,8 +5249,8 @@ UI_TEXT(PL_NO_IDS, 84,
     "No servo folder on this card: SCAN or TYPE the id.",
     "Kein Servo-Ordner auf dieser Karte: ID SCANNEN oder EINGEBEN.")
 UI_TEXT(PL_LEAVE_WHY, 0,
-    "%s has changes the card does not have yet.",
-    "%s hat Änderungen, die noch nicht auf der Karte sind.")
+    "%s has changes the card does not have yet: save them or drop them.",
+    "%s hat Änderungen, die nicht auf der Karte sind: Speichere oder verwirf sie.")
 UI_TEXT(PL_CHANGED_TITLE, 0,
     "CHANGED ON THE CARD",
     "AUF DER KARTE GEÄNDERT")
@@ -5264,17 +5264,17 @@ UI_TEXT(PL_HINT_OVERWRITE, 94,
     "HOLD OVERWRITE FOR 2s",
     "ÜBERSCHREIBEN 2s HALTEN")
 UI_TEXT(PL_ID_TAKEN, 94,
-    "%s IS AT %s ALREADY",
-    "%s IST SCHON BEI %s")
+    "%s IS AT %s ALREADY: TAKE IT AWAY THERE FIRST",
+    "%s IST SCHON BEI %s: NIMM ES DORT ZUERST WEG")
 UI_TEXT(PL_PORT_TAKEN, 94,
     "%s IS TAKEN BY %s",
     "%s IST BELEGT: %s")
 UI_TEXT(PL_BAD_LABEL, 94,
-    "NO SERVO ID: %s",
-    "KEINE SERVO-ID: %s")
+    "NO SERVO ID: %s. SCAN A SERVO LABEL",
+    "KEINE SERVO-ID: %s. SCANNE EIN SERVO-ETIKETT")
 UI_TEXT(PL_LONG_LABEL, 94,
-    "THE LABEL IS TOO LONG FOR A SERVO ID",
-    "DAS ETIKETT IST ZU LANG FÜR EINE SERVO-ID")
+    "THE LABEL IS TOO LONG FOR A SERVO ID: SCAN A SERVO LABEL",
+    "DAS ETIKETT IST ZU LANG FÜR EINE SERVO-ID: SCANNE EIN SERVO-ETIKETT")
 UI_TEXT(PL_BIND_ROW, 40,
     "BIND A SERVO NODE",
     "SERVO MODUL BINDEN")
@@ -5367,14 +5367,14 @@ UI_TEXT(PB_BUSY, 94,
     "WAIT: THE BENCH IS BUSY",
     "WARTE: DER PRÜFSTAND IST BESCHÄFTIGT")
 UI_TEXT(PB_HELD, 94,
-    "A SETTING THE RUN NEEDS IS HELD OR OUT OF RANGE",
-    "EINE EINSTELLUNG FÜR DEN LAUF IST FEST ODER PASST NICHT")
+    "THE RUN CANNOT SET WHAT IT NEEDS: END THE TEST ON SERVO, CHECK ITS OPTIONS",
+    "DER LAUF KANN NICHT ALLES EINSTELLEN: BEENDE DEN TEST AUF SERVO, PRÜFE DIE OPTIONEN")
 UI_TEXT(PB_CENTER_FIRST, 94,
     "THE SERVOS GO TO THE CENTER FIRST",
     "ZUERST FAHREN DIE SERVOS ZUR MITTE")
 UI_TEXT(PB_NOT_IN, 94,
-    "THIS POSITION TAKES NO PART: NO SERVO OR NO SURFACE",
-    "DIESE POSITION MACHT NICHT MIT: KEIN SERVO ODER KEIN RUDER")
+    "THIS POSITION TAKES NO PART: GIVE IT A SERVO AND A SURFACE",
+    "DIESE POSITION MACHT NICHT MIT: GIB IHR EIN SERVO UND EIN RUDER")
 UI_TEXT(PB_WRITING, 0,
     "WRITING TO THE CARD",
     "KARTE WIRD BESCHRIEBEN")
@@ -5484,8 +5484,8 @@ UI_TEXT(PB_BATCH_BAD, 0,
     "BATCH %03u DOES NOT READ. START A NEW ONE.",
     "SERIE %03u IST NICHT LESBAR. STARTE EINE NEUE.")
 UI_TEXT(PB_BATCH_GONE, 50,
-    "BATCH %03u: ITS FILE IS GONE, THE RESULTS STAY",
-    "SERIE %03u: DATEI FEHLT, ERGEBNISSE BLEIBEN")
+    "BATCH %03u: ITS FILE IS GONE, START A NEW ONE",
+    "SERIE %03u: DATEI FEHLT, STARTE EINE NEUE")
 UI_TEXT(PB_SKIPS, 0,
     "NO SURFACE, SKIPPED: %s",
     "KEIN RUDER, ENTFÄLLT: %s")
@@ -5616,8 +5616,8 @@ UI_TEXT(PB_NO_SURFACE, 0,
     "NO SURFACE",
     "KEIN RUDER")
 UI_TEXT(PB_LOST, 94,
-    "NO SD CARD: THE LAST RESULT IS NOT SAVED",
-    "KEINE SD-KARTE: DAS LETZTE ERGEBNIS IST NICHT GESPEICHERT")
+    "NO SD CARD: THE LAST RESULT IS NOT SAVED. INSERT ONE",
+    "KEINE SD-KARTE: DAS LETZTE ERGEBNIS IST NICHT GESPEICHERT. LEGE EINE EIN")
 UI_TEXT(PB_NOT_KEPT, 94,
     "THE LAST RESULT IS NOT SAVED: SAVE IT AGAIN BELOW",
     "DAS LETZTE ERGEBNIS IST NICHT GESPEICHERT: SPEICHERE ES UNTEN")
@@ -5659,8 +5659,8 @@ UI_TEXT(PF_NO_TOUCH, 0,
     "10min without a touch: everything is off.",
     "10min ohne Berührung: Alles ist aus.")
 UI_TEXT(PF_PUSHED, 0,
-    "The servo pushed too hard: everything is off.",
-    "Das Servo drückte zu stark: Alles ist aus.")
+    "The servo pushed too hard, everything is off: free its horn first.",
+    "Das Servo drückte zu stark, alles ist aus: Mache zuerst sein Horn frei.")
 UI_TEXT(PF_HOLDS, 0,
     "IT HOLDS: SET THE LINKAGE",
     "ES HÄLT: ANLENKUNG EINSTELLEN")
@@ -5733,7 +5733,7 @@ UI_TEXT(PB_NODE_OTHER, 94,
     "DIESES MODELL GEHÖRT ZU %s, GEBUNDEN IST %s")
 UI_TEXT(PB_NODE_OLD, 94,
     "THE SERVO NODE'S FIRMWARE IS TOO OLD: UPDATE IT",
-    "DIE FIRMWARE DES SERVO MODULS IST ZU ALT: UPDATE NÖTIG")
+    "DIE FIRMWARE DES SERVO MODULS IST ZU ALT: AKTUALISIERE SIE")
 UI_TEXT(PB_NODE_AWAY, 94,
     "THE SERVO NODE IS NOT LINKED: SWITCH IT ON",
     "SERVO MODUL NICHT VERBUNDEN: EINSCHALTEN")
@@ -5855,8 +5855,8 @@ UI_TEXT(PB_FREE_WHY, 0,
     "No end binds.",
     "Kein Ende blockiert.")
 UI_TEXT(PB_UNREAD, 84,
-    "The servo's values were not read: it does not answer.",
-    "Werte des Servos nicht ausgelesen: Es antwortet nicht.")
+    "The servo's values were not read: check its wire and power.",
+    "Werte des Servos nicht ausgelesen: Prüfe Kabel und Strom.")
 UI_TEXT(PB_BINDS_AT, 0,
     "BINDS AT %s",
     "BLOCKIERT BEI %s")
@@ -5894,8 +5894,8 @@ UI_TEXT(PB_PU_WIDE, 0,
     "WIDE",
     "WIDE")
 UI_TEXT(PB_PULSE_RAUTO, 94,
-    "NARROW 760 not with RUDDER AUTO: 1000 to 2000us",
-    "NARROW 760 nicht bei RUDER AUTO: 1000-2000us")
+    "NARROW 760 not with RUDDER AUTO: take 1000-2000us",
+    "NARROW 760 nicht bei RUDER AUTO: nimm 1000-2000us")
 UI_TEXT(PB_PULSE_LOST, 94,
     "CHOOSE THE PULSES: THE LAST ONES ARE NOT KNOWN",
     "WÄHLE DIE PULSE: DIE LETZTEN SIND NICHT BEKANNT")
@@ -6150,8 +6150,8 @@ UI_TEXT(PS_GONE, 0,
     "ITS FILE IS NOT ON THE CARD",
     "IHRE DATEI IST NICHT AUF DER KARTE")
 UI_TEXT(PS_RUN_GONE, 60,
-    "The card does not have this run.",
-    "Dieser Lauf ist nicht auf der Karte.")
+    "The card does not have this run: insert its card.",
+    "Der Lauf ist nicht auf der Karte: Lege seine Karte ein.")
 UI_TEXT(PS_X_AXIS, 0,
     "NOT COMPARED: ONE ANGLE IS ABOUT THE HINGE LINE, THE OTHER ABOUT THE NODE AXIS.",
     "KEIN VERGLEICH: EIN WINKEL GEHT UM DIE SCHARNIERLINIE, DER ANDERE UM DIE MODULACHSE.")
@@ -6159,8 +6159,8 @@ UI_TEXT(PS_X_ABOUT, 0,
     "NOT COMPARED: ABOUT WHICH AXIS ONE OF THE TWO ANGLES WAS READ IS NOT KNOWN.",
     "KEIN VERGLEICH: UM WELCHE ACHSE EINER DER WINKEL GEHT, IST NICHT BEKANNT.")
 UI_TEXT(PS_X_WAY, 0,
-    "NOT COMPARED: WHICH WAY 1000us GOES IS NOT KNOWN ON BOTH SIDES. RUDDER AUTO ASKS IT.",
-    "KEIN VERGLEICH: WOHIN 1000us GEHT, IST NICHT AUF BEIDEN SEITEN BEKANNT. RUDER AUTO FRAGT ES.")
+    "NOT COMPARED: WHICH WAY 1000us GOES IS NOT KNOWN ON BOTH SIDES. RUN RUDDER AUTO, IT ASKS.",
+    "KEIN VERGLEICH: WOHIN 1000us GEHT, IST NICHT BEIDSEITS BEKANNT. STARTE RUDER AUTO, ES FRAGT.")
 UI_TEXT(PS_X_REST, 0,
     "CURRENTS NOT COMPARED: REST OVER %umA OR NOT MEASURED.",
     "STRÖME NICHT VERGLICHEN: RUHE ÜBER %umA ODER NICHT GEMESSEN.")
@@ -6573,32 +6573,32 @@ UI_TEXT(PBC_ASKEW, 84,
     "Turn the node until one edge is parallel to the hinge. Then repeat.",
     "Drehe das Modul, bis eine Kante parallel zum Scharnier liegt. Dann wiederhole.")
 UI_TEXT(PL_E_NO_CARD, 94,
-    "NO SD CARD: THE PLANE STAYS HERE UNTIL IT IS SAVED",
-    "KEINE SD-KARTE: DAS MODELL BLEIBT HIER, BIS ES GESPEICHERT IST")
+    "NO SD CARD, THE PLANE IS NOT SAVED: INSERT ONE, SAVE AGAIN",
+    "KEINE SD-KARTE, DAS MODELL IST NICHT GESPEICHERT: LEGE EINE EIN, SPEICHERE NEU")
 UI_TEXT(PL_E_MISSING, 94,
-    "THE PLANE IS NOT ON THIS CARD",
-    "DAS MODELL IST NICHT AUF DIESER KARTE")
+    "THE PLANE IS NOT ON THIS CARD: INSERT ITS CARD",
+    "DAS MODELL IST NICHT AUF DIESER KARTE: LEGE SEINE KARTE EIN")
 UI_TEXT(PL_E_READ, 94,
-    "THE CARD DOES NOT READ",
-    "DIE KARTE LÄSST SICH NICHT LESEN")
+    "THE CARD DOES NOT READ: INSERT IT AGAIN",
+    "DIE KARTE IST NICHT LESBAR: LEGE SIE NEU EIN")
 UI_TEXT(PL_E_FULL, 94,
-    "THE CARD IS FULL: NOT SAVED",
-    "DIE KARTE IST VOLL: NICHT GESPEICHERT")
+    "NOT SAVED, THE CARD IS FULL: DELETE FILES IN FILES",
+    "NICHT GESPEICHERT, DIE KARTE IST VOLL: LÖSCHE DATEIEN IN FILES")
 UI_TEXT(PL_E_DENIED, 94,
-    "THE CARD IS WRITE-PROTECTED: NOT SAVED",
-    "DIE KARTE IST SCHREIBGESCHÜTZT: NICHT GESPEICHERT")
+    "NOT SAVED, THE CARD IS LOCKED: MOVE ITS SLIDER, INSERT IT AGAIN",
+    "NICHT GESPEICHERT, KARTE GESPERRT: SCHIEBE IHREN RIEGEL, LEGE SIE NEU EIN")
 UI_TEXT(PL_E_WRITE, 94,
-    "THE CARD DOES NOT WRITE: NOT SAVED",
-    "DIE KARTE SCHREIBT NICHT: NICHT GESPEICHERT")
+    "NOT SAVED, THE CARD DOES NOT WRITE: INSERT IT AGAIN",
+    "NICHT GESPEICHERT, DIE KARTE SCHREIBT NICHT: LEGE SIE NEU EIN")
 UI_TEXT(PL_E_KEPT, 94,
-    "THE CARD DOES NOT WRITE: THE PLANE IS AS IT WAS",
-    "DIE KARTE SCHREIBT NICHT: DAS MODELL IST WIE ZUVOR")
+    "THE CARD DOES NOT WRITE, THE PLANE IS AS BEFORE: INSERT IT AGAIN",
+    "DIE KARTE SCHREIBT NICHT, DAS MODELL IST WIE ZUVOR: LEGE SIE NEU EIN")
 UI_TEXT(PL_E_KEPT_FULL, 94,
-    "THE CARD IS FULL: THE PLANE IS AS IT WAS",
-    "DIE KARTE IST VOLL: DAS MODELL IST WIE ZUVOR")
+    "THE CARD IS FULL, THE PLANE IS AS BEFORE: DELETE FILES IN FILES",
+    "DIE KARTE IST VOLL, DAS MODELL IST WIE ZUVOR: LÖSCHE DATEIEN IN FILES")
 UI_TEXT(PL_E_KEPT_LOCKED, 94,
-    "THE CARD OR A FILE IS WRITE-PROTECTED: THE PLANE IS AS IT WAS",
-    "KARTE ODER DATEI IST SCHREIBGESCHÜTZT: DAS MODELL IST WIE ZUVOR")
+    "THE CARD OR A FILE IS WRITE-PROTECTED, THE PLANE IS AS BEFORE: MOVE THE CARD'S SLIDER",
+    "KARTE ODER DATEI SCHREIBGESCHÜTZT, DAS MODELL IST WIE ZUVOR: SCHIEBE DEN RIEGEL")
 UI_TEXT(PL_E_KEPT_READ, 94,
     "A FOLDER IN PLANES DOES NOT READ: CHECK THE CARD ON A COMPUTER",
     "EIN ORDNER IN PLANES IST NICHT LESBAR: KARTE AM COMPUTER PRÜFEN")
@@ -6615,8 +6615,8 @@ UI_TEXT(PL_E_LEFT, 94,
     "THE PLANE IS DELETED, BUT A FILE OF IT DOES NOT GO: SEE ITS FOLDER IN FILES",
     "MODELL GELÖSCHT, ABER EINE DATEI GEHT NICHT WEG: SIEHE SEINEN ORDNER IN FILES")
 UI_TEXT(PL_E_UNSURE, 94,
-    "THE CARD FAILED IN THE MIDDLE: THE LIST SHOWS WHAT IT HOLDS",
-    "DIE KARTE HAT MITTENDRIN VERSAGT: DIE LISTE ZEIGT, WAS DARAUF IST")
+    "THE CARD FAILED IN THE MIDDLE: CHECK IN THE LIST WHAT IT HOLDS",
+    "DIE KARTE VERSAGTE MITTENDRIN: PRÜFE IN DER LISTE, WAS DARAUF IST")
 UI_TEXT(PL_E_EXISTS, 94,
     "A PLANE OF THIS NAME IS ON THE CARD",
     "EIN MODELL MIT DIESEM NAMEN IST AUF DER KARTE")
@@ -6687,14 +6687,14 @@ UI_TEXT(PL_R_NAME, 46,
     "No comma, 23 characters at most",
     "Kein Komma, höchstens 23 Zeichen")
 UI_TEXT(PL_R_ELSE, 46,
-    "This value is refused",
-    "Dieser Wert geht nicht")
+    "Not possible here: choose another value",
+    "Hier nicht möglich: Wähle einen anderen Wert")
 UI_TEXT(PL_N_CHAR, 94,
-    "THIS CHARACTER IS NOT ALLOWED IN A PLANE'S NAME",
-    "DIESES ZEICHEN GEHT NICHT IN EINEM MODELLNAMEN")
+    "A PLANE'S NAME DOES NOT TAKE THIS CHARACTER: USE ANOTHER",
+    "DIESES ZEICHEN GEHT NICHT IN EINEM MODELLNAMEN: NIMM EIN ANDERES")
 UI_TEXT(PL_N_ELSE, 94,
-    "NO NAME FOR A FOLDER ON THE CARD",
-    "KEIN NAME FÜR EINEN ORDNER AUF DER KARTE")
+    "THE CARD DOES NOT TAKE THIS NAME: CHOOSE ANOTHER",
+    "DIE KARTE NIMMT DIESEN NAMEN NICHT: WÄHLE EINEN ANDEREN")
 UI_TEXT(HG_SVH_PLANE, 0,
     "A plane's surfaces, the servo at each and the port it plugs into.",
     "Die Ruder eines Modells, das Servo an jedem und der Port, an dem es steckt.")
@@ -10557,14 +10557,14 @@ UI_TEXT(ALERT_CU_FAILED, 94,
     "IOmcu update stopped: %s. Previous firmware is running.",
     "IOmcu-Update abgebrochen: %s. Vorherige Firmware läuft.")
 UI_TEXT(CU_WHY_NO_ANSWER, 36,
-    "no response",
-    "keine Antwort")
+    "no answer, check the cable",
+    "keine Antwort, prüfe das Kabel")
 UI_TEXT(CU_WHY_REFUSED, 36,
-    "refused, error %u",
-    "abgelehnt, Fehler %u")
+    "refused, try again (error %u)",
+    "abgelehnt, nochmal (Fehler %u)")
 UI_TEXT(CU_WHY_DIGEST, 36,
-    "firmware check failed",
-    "Firmware-Prüfung fehlgeschlagen")
+    "arrived damaged, try again",
+    "kam beschädigt an, versuche es neu")
 UI_TEXT(CU_WHY_BUSY, 36,
     "flash memory stayed busy",
     "Flash-Speicher blieb belegt")
@@ -10572,8 +10572,8 @@ UI_TEXT(CU_WHY_RESTARTS, 36,
     "IOmcu restarted 3 times",
     "IOmcu 3-mal neu gestartet")
 UI_TEXT(CU_WHY_NOT_STARTED, 36,
-    "new firmware did not start",
-    "neue Firmware ist nicht gestartet")
+    "did not start, try again",
+    "startete nicht, versuche es neu")
 /* How the C6 radio's update ended (main/panel_c6.c). */
 UI_TEXT(ALERT_C6_DONE, 94,
     "C6 radio updated to %s. The panel restarts.",
@@ -10637,20 +10637,20 @@ UI_TEXT(DEV_NAME_BAL, 36,
     "Balance node",
     "Auswuchtmodul")
 UI_TEXT(DEV_FAIL_LINK, 36,
-    "no connection",
-    "keine Verbindung")
+    "no connection, move it closer",
+    "keine Verbindung, hole es näher")
 UI_TEXT(DEV_FAIL_NO_SERVICE, 36,
     "no update service, flash it by USB",
     "kein Update-Dienst, per USB flashen")
 UI_TEXT(DEV_FAIL_LOST, 36,
-    "connection lost",
-    "Verbindung verloren")
+    "connection lost, move it closer",
+    "Verbindung verloren, hole es näher")
 UI_TEXT(DEV_FAIL_TIMEOUT, 36,
-    "no answer",
-    "keine Antwort")
+    "no answer, switch it off and on",
+    "keine Antwort, schalte aus und ein")
 UI_TEXT(DEV_FAIL_WRITE, 36,
-    "a write was refused",
-    "Schreiben abgelehnt")
+    "a write was refused, try again",
+    "Schreiben abgelehnt, neu versuchen")
 UI_TEXT(DEV_FAIL_KIND, 36,
     "image for another device",
     "Image für ein anderes Gerät")
@@ -10658,29 +10658,29 @@ UI_TEXT(DEV_FAIL_BOARD, 36,
     "image for another board",
     "Image für eine andere Platine")
 UI_TEXT(DEV_FAIL_SIZE, 36,
-    "image too large",
-    "Image zu groß")
+    "image too large, update by USB",
+    "Image zu groß, Update über USB")
 UI_TEXT(DEV_FAIL_SAME, 36,
     "it runs this version",
     "es läuft schon diese Version")
 UI_TEXT(DEV_FAIL_CONFIRM, 36,
-    "not accepted within 30s",
-    "nicht innerhalb von 30s angenommen")
+    "not accepted in 30s, try again",
+    "nicht in 30s angenommen, nochmal")
 UI_TEXT(DEV_FAIL_REFUSED, 36,
-    "refused on the device",
-    "am Gerät abgelehnt")
+    "refused there, hold again if wanted",
+    "dort abgelehnt, sonst neu halten")
 UI_TEXT(DEV_FAIL_SHA, 36,
-    "image arrived damaged",
-    "Image beschädigt angekommen")
+    "arrived damaged, try again",
+    "beschädigt angekommen, nochmal")
 UI_TEXT(DEV_FAIL_FLASH, 36,
-    "the device's flash failed",
-    "Flash des Geräts fehlgeschlagen")
+    "its flash failed, try again",
+    "sein Flash versagte, neu versuchen")
 UI_TEXT(DEV_FAIL_IMAGE, 36,
-    "the device refused the image",
-    "Gerät hat das Image abgelehnt")
+    "image refused, update by USB",
+    "Image abgelehnt, Update über USB")
 UI_TEXT(DEV_FAIL_ARMED, 36,
-    "the bench is not SAFE",
-    "der Prüfstand ist nicht SAFE")
+    "the bench is not SAFE, DISARM",
+    "Prüfstand nicht SAFE, erst DISARM")
 UI_TEXT(DEV_FAIL_PRINT, 36,
     "a label print is running",
     "ein Etikettendruck läuft")
@@ -10688,20 +10688,20 @@ UI_TEXT(DEV_FAIL_CANCELLED, 36,
     "canceled on UPDATES",
     "auf UPDATES abgebrochen")
 UI_TEXT(DEV_FAIL_STALLED, 36,
-    "no progress for 30s",
-    "30s ohne Fortschritt")
+    "stood still for 30s, try again",
+    "stand 30s still, versuche es neu")
 UI_TEXT(DEV_FAIL_OTHER, 36,
-    "error %u",
-    "Fehler %u")
+    "try again (error %u)",
+    "versuche es neu (Fehler %u)")
 UI_TEXT(C6_FAIL_WRITE, 36,
-    "a write failed",
-    "Schreiben fehlgeschlagen")
+    "a write failed, try again",
+    "Schreiben gescheitert, neu versuchen")
 UI_TEXT(C6_FAIL_VERIFY, 36,
-    "the C6's image check failed",
-    "Prüfung im C6 fehlgeschlagen")
+    "arrived damaged, try again",
+    "kam beschädigt an, neu versuchen")
 UI_TEXT(C6_FAIL_ACTIVATE, 36,
-    "activation failed",
-    "Aktivierung fehlgeschlagen")
+    "it did not start, try again",
+    "startete nicht, neu versuchen")
 
 /* The hint on the alert band when a 2s hold button lifts before 2s: one per
  * action, ui_hold_begin() names it.  Nothing is sent by the short release. */
@@ -10842,15 +10842,15 @@ UI_TEXT(SHOT_REPLACED, 94,
     "Neuer Screenshot aufgenommen. Er ersetzt den wartenden.")
 
 UI_TEXT(SHOT_BUSY, 94,
-    "Screenshot not taken: the last one is still being written.",
-    "Kein Screenshot: Der letzte wird noch geschrieben.")
+    "Screenshot not taken: the last one is still being written. Wait a moment.",
+    "Kein Screenshot: Der letzte wird noch geschrieben. Warte kurz.")
 
 UI_TEXT(SHOT_KEPT, 94,
-    "Screenshot not taken: this screen shows a kept password or code.",
-    "Kein Screenshot: Diese Seite zeigt ein festes Passwort oder einen festen Code.")
+    "Screenshot not taken: a password or code is shown. Switch to another screen.",
+    "Kein Screenshot: Hier steht ein Passwort oder Code. Wechsle auf eine andere Seite.")
 UI_TEXT(SHOT_NO_MEMORY, 94,
-    "Screenshot not taken: 1,305,600B of PSRAM are not free.",
-    "Kein Screenshot: 1 305 600B PSRAM sind nicht frei.")
+    "Screenshot not taken: too little memory free. Close a log, then try again.",
+    "Kein Screenshot: zu wenig Speicher frei. Schließe ein Log, dann versuche es neu.")
 
 UI_TEXT(SHOT_TITLE, 46,
     "Screenshot file name",
@@ -10881,8 +10881,8 @@ UI_TEXT(SHOT_E_EXISTS, 100,
     "Dieser Name ist vergeben. Gib einen anderen ein.")
 
 UI_TEXT(SHOT_E_DENIED, 100,
-    "The card is write-protected.",
-    "Die Karte ist schreibgeschützt.")
+    "The card is write-protected: move the slider on its side, insert it again.",
+    "Die Karte ist schreibgeschützt: Schiebe den Riegel an ihrer Seite, lege sie neu ein.")
 
 UI_TEXT(SHOT_E_NAME, 100,
     "The card does not take this name. Type another one.",
@@ -10893,8 +10893,8 @@ UI_TEXT(SHOT_E_BUSY, 100,
     "Die Karte ist beschäftigt. Tippe gleich erneut auf SPEICH.")
 
 UI_TEXT(SHOT_E_MEMORY, 100,
-    "No memory to write the PNG. Nothing was written.",
-    "Kein Speicher für das PNG. Nichts wurde geschrieben.")
+    "Screenshot not written: too little memory free. Close a log, then try again.",
+    "Screenshot nicht geschrieben: zu wenig Speicher. Schließe ein Log, dann versuche es neu.")
 
 UI_TEXT(SHOT_E_WRITE, 100,
     "The write failed. The picture is kept: SAVE again.",
@@ -12887,8 +12887,8 @@ UI_TEXT(WF_HOME_IS, 0,
     "Home network: %s",
     "Heimnetz: %s")
 UI_TEXT(WF_HOME_NONE, 0,
-    "No home network saved.",
-    "Kein Heimnetz gespeichert.")
+    "No home network saved: tap CHOOSE HOME NETWORK on WI-FI.",
+    "Kein Heimnetz gespeichert: Tippe auf WI-FI auf HEIMNETZ WÄHLEN.")
 UI_TEXT(WF_NEEDS_1, 74,
     "Wi-Fi requires SAFE, the supply output off,",
     "WLAN benötigt SAFE und einen ausgeschalteten Netzteilausgang.")
@@ -12896,20 +12896,20 @@ UI_TEXT(WF_NEEDS_2, 74,
     "and no open recording session.",
     "Es darf kein Aufzeichnungslauf offen sein.")
 UI_TEXT(WF_NEEDS_UPDATE, 88,
-    "Wi-Fi stays off: the IOmcu or C6 radio update is running.",
-    "WLAN bleibt aus: Das Update von IOmcu oder C6-Funk läuft.")
+    "Wi-Fi stays off, the IOmcu or C6 radio update is running: wait for its end.",
+    "WLAN bleibt aus, das Update von IOmcu oder C6-Funk läuft: Warte auf sein Ende.")
 UI_TEXT(WF_UNAVAIL_1, 88,
-    "Wi-Fi setup failed at startup. It is unavailable.",
-    "WLAN wurde beim Start nicht eingerichtet und ist nicht verfügbar.")
+    "Wi-Fi did not start with the panel. Restart the panel.",
+    "WLAN startete nicht mit dem Panel. Starte das Panel neu.")
 UI_TEXT(WF_UNAVAIL_2, 88,
-    "Restart to try again.",
-    "Starte für einen neuen Versuch neu.")
+    "If it stays so, report it.",
+    "Bleibt es so, melde es.")
 UI_TEXT(WF_SAVE_FAILED_1, 88,
-    "Not saved. Writing to flash failed.",
-    "Nicht gespeichert. Schreiben in den Flash fehlgeschlagen.")
+    "Not saved: the panel's memory did not take it. Try again.",
+    "Nicht gespeichert: Der Speicher des Panels nahm es nicht an. Versuche es neu.")
 UI_TEXT(WF_SAVE_FAILED_2, 88,
-    "Saving will be tried again with the next change.",
-    "Bei der nächsten Änderung wird es erneut versucht.")
+    "The next change saves this one too.",
+    "Die nächste Änderung speichert auch diese.")
 UI_TEXT(WF_OPEN_1, 88,
     "With the access code off, any device",
     "Ohne Zugangscode kann jedes Gerät")
@@ -12932,31 +12932,31 @@ UI_TEXT(WF_OFF_IDLE, 88,
     "Wi-Fi switched off after 10min without a request.",
     "WLAN nach 10min ohne Anfrage ausgeschaltet.")
 UI_TEXT(WF_OFF_GUESSES, 88,
-    "Wi-Fi switched off after 16 wrong access codes.",
-    "WLAN nach 16 falschen Zugangscodes ausgeschaltet.")
+    "Wi-Fi is off after 16 wrong access codes. Switch it on again.",
+    "WLAN ist nach 16 falschen Zugangscodes aus. Schalte es wieder ein.")
 UI_TEXT(WF_OFF_UPDATE, 88,
     "Wi-Fi switched off: the IOmcu or C6 radio update.",
     "WLAN ausgeschaltet: Update von IOmcu oder C6-Funk.")
 UI_TEXT(WF_OFF_FAILED, 88,
-    "Wi-Fi could not start.",
-    "WLAN konnte nicht starten.")
+    "Wi-Fi could not start. Try again, or restart the panel.",
+    "WLAN konnte nicht starten. Versuche es neu oder starte das Panel neu.")
 /* The C6's link could not start for want of DMA-capable internal RAM
  * (c6_link.h, FW_C6_LINK_NO_RAM). */
 UI_TEXT(WF_OFF_NO_RAM, 88,
-    "Wi-Fi could not start: NOT ENOUGH INTERNAL RAM.",
-    "WLAN konnte nicht starten: ZU WENIG INTERNER RAM.")
+    "Wi-Fi could not start, too little memory is free. Restart the panel.",
+    "WLAN konnte nicht starten, zu wenig Speicher ist frei. Starte das Panel neu.")
 UI_TEXT(WF_JOIN_PASSWORD, 88,
-    "Could not connect. Password rejected.",
-    "Verbindung fehlgeschlagen. Passwort abgelehnt.")
+    "Not connected: the password is wrong. Type it again.",
+    "Nicht verbunden: Das Passwort ist falsch. Gib es neu ein.")
 UI_TEXT(WF_JOIN_NOT_FOUND, 88,
-    "Could not connect. Network not found.",
-    "Verbindung fehlgeschlagen. Netzwerk nicht gefunden.")
+    "Not connected: the network was not found. Move closer to the router.",
+    "Nicht verbunden: Das Netzwerk wurde nicht gefunden. Gehe näher an den Router.")
 UI_TEXT(WF_JOIN_NO_ADDRESS, 88,
-    "Connection failed. No IP address within 15s.",
-    "Keine Verbindung. Nach 15s noch keine IP-Adresse.")
+    "Not connected: the router gave no address in 15s. Restart the router.",
+    "Nicht verbunden: Der Router gab in 15s keine Adresse. Starte den Router neu.")
 UI_TEXT(WF_JOIN_LOST, 88,
-    "Connection to the home network lost.",
-    "Verbindung zum Heimnetz verloren.")
+    "The home network was lost. Move closer to the router, connect again.",
+    "Das Heimnetz ging verloren. Gehe näher an den Router, verbinde neu.")
 UI_TEXT(WF_TRY_AP, 88,
     "ACCESS POINT is still available.",
     "WLAN-HOTSPOT ist weiterhin verfügbar.")
@@ -13080,8 +13080,8 @@ UI_TEXT(WF_WRITES_STOP, 0,
     "BROWSER WRITES OFF",
     "BROWSER-SCHREIBEN AUS")
 UI_TEXT(WF_UP_REFUSED, 82,
-    "The last upload was rejected. The web page shows why.",
-    "Der letzte Upload wurde abgelehnt. Der Grund steht auf der Webseite.")
+    "The last upload was not taken: read the reason on the web page.",
+    "Der letzte Upload wurde nicht angenommen: Lies den Grund auf der Webseite.")
 UI_TEXT(WF_OFF, 0,
     "WI-FI OFF",
     "WLAN AUS")
@@ -13089,8 +13089,8 @@ UI_TEXT(WF_SCANNING, 0,
     "Searching for networks.",
     "Netzwerke werden gesucht.")
 UI_TEXT(WF_SCAN_NONE, 82,
-    "No WPA2 or WPA3 network found.",
-    "Kein WPA2- oder WPA3-Netzwerk gefunden.")
+    "No WPA2 or WPA3 network found. Move closer, then tap SCAN AGAIN.",
+    "Kein WPA2- oder WPA3-Netzwerk gefunden. Gehe näher, tippe auf AKTUALISIEREN.")
 UI_TEXT(WF_RESCAN, 0,
     "SCAN AGAIN",
     "AKTUALISIEREN")
@@ -13170,62 +13170,62 @@ UI_TEXT(UP_WHY_TOO_BIG, 81,
     "The image is larger than the slot.",
     "Das Image ist größer als der Slot.")
 UI_TEXT(UP_WHY_NOT_IMAGE, 81,
-    "Not an application image.",
-    "Kein Anwendungs-Image.")
+    "This is no panel firmware: choose rcbench-panel-p4-v*.bin.",
+    "Das ist keine Panel-Firmware: Wähle rcbench-panel-p4-v*.bin.")
 UI_TEXT(UP_WHY_CHIP, 81,
     "The image is built for another chip.",
     "Das Image ist für einen anderen Chip gebaut.")
 UI_TEXT(UP_WHY_NO_DESC, 81,
-    "The image has no application descriptor.",
-    "Dem Image fehlt die Anwendungsbeschreibung.")
+    "This is no panel firmware (no descriptor): choose rcbench-panel-p4-v*.bin.",
+    "Das ist keine Panel-Firmware (kein Descriptor): Wähle rcbench-panel-p4-v*.bin.")
 UI_TEXT(UP_WHY_PROJECT, 81,
     "The image is another project's application.",
     "Das Image ist die Anwendung eines anderen Projekts.")
 UI_TEXT(UP_WHY_VERSION, 81,
-    "The image's version is not MAJOR.MINOR.PATCH.",
-    "Die Version des Images ist nicht MAJOR.MINOR.PATCH.")
+    "The file has no release number: download a release.",
+    "Die Datei hat keine Versionsnummer: Lade ein Release herunter.")
 UI_TEXT(UP_WHY_NO_HASH, 81,
-    "The image has no appended SHA-256.",
-    "Dem Image fehlt der angehängte SHA-256.")
+    "The file has no checksum (SHA-256): download it again.",
+    "Die Datei hat keine Prüfsumme (SHA-256): Lade sie neu herunter.")
 UI_TEXT(UP_WHY_LENGTH, 81,
-    "The image's segments do not add up to its length.",
-    "Die Segmente des Images ergeben nicht seine Länge.")
+    "The file is not complete: download it again.",
+    "Die Datei ist nicht vollständig: Lade sie neu herunter.")
 UI_TEXT(UP_WHY_HASH, 81,
-    "The image's SHA-256 does not match.",
-    "Der SHA-256 des Images stimmt nicht.")
+    "The file is damaged (SHA-256): download it again.",
+    "Die Datei ist beschädigt (SHA-256): Lade sie neu herunter.")
 UI_TEXT(UP_WHY_READ, 81,
-    "The image broke off before its last byte.",
-    "Das Image brach vor seinem letzten Byte ab.")
+    "The transfer broke off: send the file again.",
+    "Die Übertragung brach ab: Sende die Datei neu.")
 UI_TEXT(UP_WHY_RUNNING, 81,
     "The image is the build that runs now.",
     "Das Image ist die Firmware, die gerade läuft.")
 UI_TEXT(UP_WHY_MEMORY, 81,
-    "No memory to stage the image in.",
-    "Kein Speicher für das Image.")
+    "Too little memory for the file: restart the panel.",
+    "Zu wenig Speicher für die Datei: Starte das Panel neu.")
 UI_TEXT(UP_WHY_FLASH, 81,
-    "An erase, a write or the final check of the flash failed.",
-    "Löschen, Schreiben oder Prüfen des Flash ist fehlgeschlagen.")
+    "The panel's flash did not take the firmware: try again.",
+    "Der Flash des Panels nahm die Firmware nicht an: Versuche es neu.")
 UI_TEXT(UP_WHY_BUSY, 81,
-    "Another image is being received or waits.",
-    "Ein anderes Image wird empfangen oder wartet.")
+    "Another file is on its way or waits: wait for it.",
+    "Eine andere Datei ist unterwegs oder wartet: Warte darauf.")
 UI_TEXT(UP_WHY_QUIET, 81,
-    "The control task did not stand still within 1500ms.",
-    "Die Steuerung stand nicht innerhalb von 1500ms still.")
+    "The panel's control did not stop within 1500ms: try again.",
+    "Die Steuerung des Panels hielt nicht in 1500ms an: Versuche es neu.")
 UI_TEXT(UP_WHY_RADIO, 81,
-    "Wi-Fi did not switch off within 20s.",
-    "WLAN ging nicht innerhalb von 20s aus.")
+    "Wi-Fi did not switch off within 20s: restart the panel.",
+    "WLAN ging nicht in 20s aus: Starte das Panel neu.")
 UI_TEXT(UP_WHY_GATE, 81,
-    "The bench did not allow a flash write: ARMED, an output on, a run or an update.",
-    "Prüfstand nicht bereit zum Flashen: ARMED, Ausgang an, Lauf oder Update.")
+    "The bench is in use: DISARM, outputs off, wait for the run or update to end.",
+    "Der Prüfstand ist in Gebrauch: DISARM, Ausgänge aus, Lauf oder Update abwarten.")
 UI_TEXT(UP_WHY_DROPPED, 81,
     "The upload was dropped on the panel.",
     "Der Upload wurde am Panel verworfen.")
 UI_TEXT(UP_WHY_GONE, 81,
-    "No staged image to install.",
-    "Kein bereitgestelltes Image zum Installieren.")
+    "No firmware is waiting: load it again.",
+    "Keine Firmware wartet: Lade sie erneut.")
 UI_TEXT(UP_WHY_OTHER, 81,
-    "Reason not known.",
-    "Grund unbekannt.")
+    "The reason is not known: try again.",
+    "Der Grund ist unbekannt: Versuche es neu.")
 UI_TEXT(UP_CLOSE, 0,
     "CLOSE",
     "SCHLIESSEN")
@@ -13239,11 +13239,11 @@ UI_TEXT(UPS_HEAD, 0,
     "NOT SIGNED BY THE RCBENCH RELEASE KEY",
     "NICHT VOM RCBENCH-RELEASE-SCHLÜSSEL SIGNIERT")
 UI_TEXT(UPS_NONE, 0,
-    "The image comes with no signature.",
-    "Das Image hat keine Signatur.")
+    "No signature: take the release's file.",
+    "Keine Signatur: Lade das Release.")
 UI_TEXT(UPS_BAD, 0,
-    "The signature does not match.",
-    "Die Signatur passt nicht.")
+    "Bad signature: take the release's file.",
+    "Signatur falsch: Lade das Release.")
 UI_TEXT(UPS_NOTE_1, 0,
     "Install only an image you built yourself or trust.",
     "Installiere nur ein selbst gebautes oder vertrautes Image.")
@@ -13290,11 +13290,11 @@ UI_TEXT(UPD_CU_HOLD, 0,
     "HOLD 2s TO UPDATE THE IOMCU",
     "2s HALTEN ZUM IOMCU-UPDATE")
 UI_TEXT(UPD_CU_NO_IMAGE, 0,
-    "This panel includes no IOmcu firmware.",
-    "Dieses Panel enthält keine IOmcu-Firmware.")
+    "This panel has no IOmcu firmware: install a panel release.",
+    "Dieses Panel hat keine IOmcu-Firmware: Installiere ein Panel-Release.")
 UI_TEXT(UPD_CU_NO_LINK, 0,
-    "No IOmcu is responding.",
-    "Kein IOmcu antwortet.")
+    "No IOmcu answers: check its power and the CAN cable.",
+    "Kein IOmcu antwortet: Prüfe Versorgung und CAN-Kabel.")
 UI_TEXT(UPD_CU_UNKNOWN, 0,
     "Waiting for the IOmcu's build check.",
     "Wartet auf die Build-Prüfung des IOmcu.")
@@ -13302,8 +13302,8 @@ UI_TEXT(UPD_CU_CHECKING, 0,
     "Checking the IOmcu's build.",
     "Build des IOmcu wird geprüft.")
 UI_TEXT(UPD_CU_FAILED, 0,
-    "Build check failed. It runs again at the next link-up.",
-    "Build-Prüfung fehlgeschlagen. Sie läuft bei der nächsten Verbindung erneut.")
+    "The version was not checked. The panel tries again when the IOmcu is back.",
+    "Version nicht geprüft. Das Panel versucht es neu, sobald der IOmcu wieder da ist.")
 UI_TEXT(UPD_CU_USB, 0,
     "No update over CAN. Install firmware once via USB.",
     "Kein Update über CAN. Installiere Firmware einmal über USB.")
@@ -13319,8 +13319,8 @@ UI_TEXT(UPD_WIZ_THEN_RBMOD, 0,
     "Next, step 2 IOMCU installs the carrier's image. SKIP THIS STEP goes there now.",
     "Danach installiert Schritt 2 IOMCU das Carrier-Image. SCHRITT ÜBERSPRINGEN führt direkt dorthin.")
 UI_TEXT(UPD_CU_NO_BOARD, 0,
-    "No IOmcu image for this board in this panel build.",
-    "Dieser Panel-Build enthält keine IOmcu-Firmware für diese Platine.")
+    "This panel has no IOmcu firmware for this board: install a panel release.",
+    "Dieses Panel hat keine IOmcu-Firmware für diese Platine: Installiere ein Panel-Release.")
 UI_TEXT(UPD_CU_SAME, 0,
     "IOmcu runs the build included on this panel.",
     "Der IOmcu nutzt den im Panel enthaltenen Build.")
@@ -13342,8 +13342,8 @@ UI_TEXT(UPD_C6_LINE, 0,
 /* Under the versions: Bluetooth is off in the restart a failed C6 link
  * owed (c6_link_bt_off()); 66 cells of 8 x 16 at most. */
 UI_TEXT(UPD_C6_BT_OFF, 66,
-    "Bluetooth off: C6 link failed at start.",
-    "Bluetooth aus: C6-Link beim Start ausgefallen.")
+    "Bluetooth is off, the C6 did not start: restart the panel.",
+    "Bluetooth ist aus, der C6 startete nicht: Starte das Panel neu.")
 UI_TEXT(UPD_C6_NOT_REPORTED, 0,
     "not reported",
     "nicht gemeldet")
@@ -13365,11 +13365,11 @@ UI_TEXT(UPD_C6_PROGRESS, 0,
 /* The band's line for a tap on the C6 RADIO row's grey hold: why it is
  * grey (upd_c6_reason()). */
 UI_TEXT(C6_WHY_NO_IMAGE, 94,
-    "This release has no C6 radio firmware.",
-    "Dieses Release enthält keine C6-Funk-Firmware.")
+    "This release has no C6 radio firmware: check for a newer one.",
+    "Dieses Release hat keine C6-Funk-Firmware: Suche nach einem neueren.")
 UI_TEXT(C6_WHY_BAD_IMAGE, 94,
-    "The C6 radio firmware of this release failed its check.",
-    "Die C6-Funk-Firmware dieses Release hat die Prüfung nicht bestanden.")
+    "The C6 radio firmware of this release is damaged: install the release again.",
+    "Die C6-Funk-Firmware dieses Release ist beschädigt: Installiere das Release neu.")
 UI_TEXT(C6_WHY_UPDATING, 94,
     "The C6 radio update is running.",
     "Das C6-Funk-Update läuft.")
@@ -13386,8 +13386,8 @@ UI_TEXT(C6_WHY_SUPPLY, 94,
     "The C6 update requires the supply output off.",
     "Das C6-Update erfordert einen ausgeschalteten Netzteilausgang.")
 UI_TEXT(C6_WHY_RUN, 94,
-    "The C6 update waits: a recording session is open.",
-    "Das C6-Update wartet: Ein Aufzeichnungslauf ist offen.")
+    "The C6 update waits: a run is being recorded. End it first.",
+    "Das C6-Update wartet: Ein Lauf wird aufgezeichnet. Beende ihn zuerst.")
 UI_TEXT(C6_WHY_DRAWING, 94,
     "The C6 update waits: a board drawing is being downloaded or saved.",
     "Das C6-Update wartet: Eine Platinenzeichnung wird geladen oder gespeichert.")
@@ -13538,14 +13538,14 @@ UI_TEXT(UPD_PRN_WHY_BUSY, 94,
     "The printer files wait for the other update to finish.",
     "Die Druckerdateien warten auf das Ende des anderen Updates.")
 UI_TEXT(UPD_PRN_WHY_NO_WIFI, 94,
-    "Wi-Fi did not start with the panel: no download of the printer files.",
-    "WLAN startete nicht mit dem Panel: kein Download der Druckerdateien.")
+    "No download of the printer files, Wi-Fi did not start: restart the panel.",
+    "Kein Download der Druckerdateien, WLAN startete nicht: Starte das Panel neu.")
 UI_TEXT(UPD_PRN_NO_CARD, 94,
-    "No SD card: the printer files are written to the card.",
-    "Keine SD-Karte: die Druckerdateien kommen auf die Karte.")
+    "No SD card for the printer files: insert one.",
+    "Keine SD-Karte für die Druckerdateien: Lege eine ein.")
 UI_TEXT(UPD_PRN_NO_NAME, 94,
-    "This firmware version gives no file name: no download of the printer files.",
-    "Diese Firmwareversion ergibt keinen Dateinamen: kein Download der Druckerdateien.")
+    "This firmware is no release, so it has no printer files: install a release.",
+    "Diese Firmware ist kein Release und hat keine Druckerdateien: Installiere ein Release.")
 /* The band once a fetch ended. */
 UI_TEXT(UPD_PRN_BAND_DONE, 94,
     "Printer files of %s: %u written, %u kept, %u failed.",
@@ -13564,8 +13564,8 @@ UI_TEXT(UPD_PRN_B01, 43,
     "bundle empty or over 65,536B",
     "Paket leer oder über 65.536B")
 UI_TEXT(UPD_PRN_B02, 43,
-    "not a printer files bundle",
-    "kein Paket mit Druckerdateien")
+    "no printer files: load a release's file",
+    "keine Druckerdateien: lade ein Release")
 UI_TEXT(UPD_PRN_B03, 43,
     "bundle of another release",
     "Paket eines anderen Release")
@@ -13604,11 +13604,11 @@ UI_TEXT(UPD_PRN_B14, 43,
     "die Signatur passt nicht")
 /* The band's line for a tap on a device row's grey hold (upd_dev_reason()). */
 UI_TEXT(DEV_WHY_NO_IMAGE, 94,
-    "This release has no firmware for this device.",
-    "Dieses Release enthält keine Firmware für dieses Gerät.")
+    "This release has no firmware for this device: check for a newer one.",
+    "Dieses Release hat keine Firmware für dieses Gerät: Suche nach einem neueren.")
 UI_TEXT(DEV_WHY_BAD_IMAGE, 94,
-    "The firmware of this release for this device failed its check.",
-    "Die Firmware dieses Release für dieses Gerät hat die Prüfung nicht bestanden.")
+    "This device's firmware in the release is damaged: load it again.",
+    "Die Firmware für dieses Gerät ist beschädigt: Lade sie erneut.")
 UI_TEXT(DEV_WHY_CHECKING, 94,
     "The firmware of this release for this device is being checked.",
     "Die Firmware dieses Release für dieses Gerät wird geprüft.")
@@ -13622,8 +13622,8 @@ UI_TEXT(DEV_WHY_BUSY, 94,
     "The device update waits for the other update to finish.",
     "Das Geräte-Update wartet auf das Ende des anderen Updates.")
 UI_TEXT(DEV_WHY_INSTALLING, 94,
-    "The device installs the update and cannot stop now. Its result follows.",
-    "Das Gerät installiert das Update und hält jetzt nicht an. Das Ergebnis folgt.")
+    "The device installs the update and cannot stop now: wait for its result.",
+    "Das Gerät installiert das Update und hält jetzt nicht an: Warte auf das Ergebnis.")
 UI_TEXT(DEV_WHY_UPDATING, 94,
     "The device update is running.",
     "Das Geräte-Update läuft.")
@@ -13730,8 +13730,8 @@ UI_TEXT(UPD_WIZ_END_NONE_OPEN, 0,
     "No step is open.",
     "Kein Schritt offen.")
 UI_TEXT(UPD_WIZ_END_NO_CHECK, 0,
-    "Not checked for a panel release.",
-    "Nicht nach einem Panel-Release gesucht.")
+    "Not checked for a panel release: tap CHECK FOR UPDATES.",
+    "Nicht nach einem Panel-Release gesucht: Tippe auf NACH UPDATES SUCHEN.")
 UI_TEXT(UPD_WIZ_DO_PANEL, 0,
     "The panel restarts into %s. The steps for the IOmcu and the devices follow after the restart.",
     "Das Panel startet mit %s neu. Die Schritte für IOmcu und Geräte folgen nach dem Neustart.")
@@ -13779,20 +13779,20 @@ UI_TEXT(UPD_FETCH_FAIL_CHECK, 123,
     "Check failed (%s): %s",
     "Prüfung fehlgeschlagen (%s): %s")
 UI_TEXT(UPD_FETCH_NO_CARD, 81,
-    "No SD card.",
-    "Keine SD-Karte.")
+    "No SD card. Insert one.",
+    "Keine SD-Karte. Lege eine ein.")
 UI_TEXT(UPD_FETCH_NO_FILE, 81,
-    "%s is not on the SD card.",
-    "%s fehlt auf der SD-Karte.")
+    "%s is not on the SD card. Copy it there.",
+    "%s fehlt auf der SD-Karte. Kopiere sie hin.")
 UI_TEXT(UPD_FETCH_READ, 81,
-    "The SD card could not be read.",
-    "Die SD-Karte ließ sich nicht lesen.")
+    "The SD card does not read. Insert it again.",
+    "Die SD-Karte ist nicht lesbar. Lege sie neu ein.")
 UI_TEXT(UPD_FETCH_SIZE, 81,
     "The file is empty or larger than the device's slot.",
     "Die Datei ist leer oder größer als der Platz im Gerät.")
 UI_TEXT(UPD_FETCH_MEMORY, 81,
-    "No memory for the file.",
-    "Kein Speicher für die Datei.")
+    "Too little memory for the file. Restart the panel.",
+    "Zu wenig Speicher für die Datei. Starte das Panel neu.")
 UI_TEXT(UPD_FETCH_SUMS, 81,
     "SHA256SUMS on the SD card is out of form.",
     "SHA256SUMS auf der SD-Karte ist fehlerhaft.")
@@ -13803,11 +13803,11 @@ UI_TEXT(UPD_FETCH_VERSION, 81,
     "The file is version %s; this release has %s.",
     "Die Datei hat Version %s, dieses Release %s.")
 UI_TEXT(UPD_FETCH_NOT_FW, 81,
-    "The file is no firmware for this device.",
-    "Die Datei ist keine Firmware für dieses Gerät.")
+    "The file is no firmware for this device. Load its own file.",
+    "Die Datei ist keine Firmware für dieses Gerät. Lade die passende.")
 UI_TEXT(UPD_FETCH_NOSIG, 81,
-    "The file is not signed by the rcbench release key.",
-    "Die Datei ist nicht vom rcbench-Release-Schlüssel signiert.")
+    "The file is not signed by the rcbench release key. Load the release's file.",
+    "Die Datei ist nicht mit dem rcbench-Schlüssel signiert. Lade die des Release.")
 /* The version a C6 or device step installs: the release's file. */
 UI_TEXT(UPD_WIZ_FOR_PANEL, 41,
     "For this panel: %s",
@@ -13897,8 +13897,8 @@ UI_TEXT(UPD_STAGED, 81,
 /* A download ended STAGED and the install after it wrote no new firmware
  * (wa_fetch_install_failed()): the result line and the retry under it. */
 UI_TEXT(UPD_FAIL_INSTALL, 0,
-    "The installation failed. The panel firmware is unchanged.",
-    "Installation fehlgeschlagen. Die Panel-Firmware ist unverändert.")
+    "The installation failed, the panel keeps its firmware: try again.",
+    "Installation fehlgeschlagen, das Panel behält seine Firmware: Versuche es neu.")
 UI_TEXT(UPD_FAIL_INSTALL_2, 0,
     "CHECK FOR UPDATES offers the release again.",
     "NACH UPDATES SUCHEN bietet das Release erneut an.")
@@ -13915,8 +13915,8 @@ UI_TEXT(UPD_WAIT_DRAWING, 67,
     "Waiting: a board drawing is being downloaded or saved.",
     "Wartet: Eine Platinenzeichnung wird geladen oder gespeichert.")
 UI_TEXT(UPD_WAIT_BUSY, 67,
-    "Waiting: a check or installation is already running.",
-    "Wartet: Eine Prüfung oder Installation läuft bereits.")
+    "Another check or installation runs: wait for its end.",
+    "Eine andere Prüfung oder Installation läuft: Warte auf ihr Ende.")
 UI_TEXT(UPD_STOP_FILES, 67,
     "Stopped: the WI-FI screen is using Wi-Fi.",
     "Abgebrochen: Die Seite WI-FI nutzt das WLAN.")
@@ -13933,29 +13933,29 @@ UI_TEXT(UPD_STOP_DRAWING, 81,
     "Stopped: a board drawing is being downloaded.",
     "Abgebrochen: Eine Platinenzeichnung wird geladen.")
 UI_TEXT(UPD_FAIL_TIMEOUT, 0,
-    "No response within %us.",
-    "Keine Antwort innerhalb von %us.")
+    "No answer within %us. Check the internet connection, try again.",
+    "Keine Antwort in %us. Prüfe die Internetverbindung, versuche es neu.")
 UI_TEXT(UPD_FAIL_CONNECT, 81,
-    "No connection to GitHub.",
-    "Keine Verbindung zu GitHub.")
+    "No connection to GitHub. Check the internet connection, try again.",
+    "Keine Verbindung zu GitHub. Prüfe die Internetverbindung.")
 UI_TEXT(UPD_FAIL_REFUSED, 81,
-    "GitHub rejected the request: HTTP %d.",
-    "GitHub hat die Anfrage abgelehnt: HTTP %d.")
+    "GitHub refused the request (HTTP %d): try again later.",
+    "GitHub lehnte die Anfrage ab (HTTP %d): Versuche es später.")
 UI_TEXT(UPD_FAIL_UNEXPECTED, 81,
-    "Unexpected response from GitHub.",
-    "Unerwartete Antwort von GitHub.")
+    "GitHub sent an answer the panel cannot use: try again later.",
+    "GitHub sandte eine Antwort, die das Panel nicht nutzen kann: Versuche es später.")
 UI_TEXT(UPD_FAIL_SUMS, 81,
-    "Cannot use the SHA256SUMS file.",
-    "SHA256SUMS-Datei nicht verwendbar.")
+    "The release's checksums do not read: try again later.",
+    "Die Prüfsummen des Release sind nicht lesbar: Versuche es später.")
 UI_TEXT(UPD_FAIL_HASH, 0,
-    "The SHA-256 checksum does not match SHA256SUMS.",
-    "SHA-256-Prüfsumme stimmt nicht mit SHA256SUMS überein.")
+    "The download is damaged (SHA-256). Load it again.",
+    "Der Download ist beschädigt (SHA-256). Lade ihn neu.")
 UI_TEXT(UPD_FAIL_IMAGE, 81,
-    "The firmware did not pass the panel's checks.",
-    "Die Firmware hat die Prüfungen des Panels nicht bestanden.")
+    "The firmware did not pass the panel's checks: load it again.",
+    "Die Firmware bestand die Prüfungen des Panels nicht: Lade sie neu.")
 UI_TEXT(UPD_FAIL_MEMORY, 81,
-    "Not enough memory for the firmware.",
-    "Nicht genug Speicher für die Firmware.")
+    "Too little memory for the firmware: restart the panel.",
+    "Zu wenig Speicher für die Firmware: Starte das Panel neu.")
 UI_TEXT(UPD_FAIL_LIMIT, 0,
     "GitHub's request limit is reached: HTTP %d.",
     "GitHub-Anfragelimit erreicht: HTTP %d.")
@@ -13963,11 +13963,11 @@ UI_TEXT(UPD_LIMIT_2, 0,
     "GitHub allows 60 API requests an hour per address.",
     "GitHub erlaubt 60 API-Anfragen pro Stunde und Adresse.")
 UI_TEXT(UPD_UNVERSIONED, 0,
-    "The panel's own version is not MAJOR.MINOR.PATCH: no update offered.",
-    "Die eigene Version des Panels ist nicht MAJOR.MINOR.PATCH: kein Update angeboten.")
+    "This firmware is no release, so no update is offered: load a release by hand.",
+    "Diese Firmware ist kein Release, daher kein Update: Lade ein Release von Hand.")
 UI_TEXT(UPD_REL_MISSING, 81,
-    "The response has no Location header.",
-    "In der Antwort fehlt der Location-Header.")
+    "GitHub did not name the newest release (no Location).",
+    "GitHub nannte das neueste Release nicht (kein Location).")
 UI_TEXT(UPD_REL_LONG, 81,
     "The address is too long.",
     "Die Adresse ist zu lang.")
@@ -13990,8 +13990,8 @@ UI_TEXT(UPD_REL_HOPS, 81,
     "More than 3 redirects.",
     "Mehr als 3 Weiterleitungen.")
 UI_TEXT(UPD_REL_HOST, 81,
-    "Redirect to a host that is not allowed.",
-    "Weiterleitung zu einem nicht erlaubten Host.")
+    "GitHub sent the panel to an address it does not trust.",
+    "GitHub schickte das Panel zu einer Adresse, der es nicht traut.")
 UI_TEXT(UPD_REL_NO_LENGTH, 81,
     "The response does not specify a size.",
     "Die Antwort enthält keine Größenangabe.")
@@ -14017,8 +14017,8 @@ UI_TEXT(UPD_REL_SUMS_TWICE, 81,
     "Two checksum entries for this firmware.",
     "Zwei Prüfsummeneinträge für diese Firmware.")
 UI_TEXT(UPD_REL_TAG_NONE, 81,
-    "The response has no tag_name.",
-    "In der Antwort fehlt tag_name.")
+    "GitHub did not name the release (no tag_name).",
+    "GitHub nannte das Release nicht (kein tag_name).")
 UI_TEXT(UPD_REL_TAG_LONG, 81,
     "The tag_name is too long.",
     "Der tag_name ist zu lang.")
@@ -14026,8 +14026,8 @@ UI_TEXT(UPD_REL_TAG_FORM, 81,
     "The response is not in the expected JSON format.",
     "Die Antwort hat nicht das erwartete JSON-Format.")
 UI_TEXT(UPD_REL_SCAN_LONG, 81,
-    "The releases do not end within 1310720 bytes.",
-    "Die Releases enden nicht innerhalb von 1310720 Bytes.")
+    "GitHub's list of releases is too long for the panel.",
+    "Die Liste der Releases bei GitHub ist zu lang für das Panel.")
 UI_TEXT(UPD_R_TITLE, 0,
     "PANEL UPDATE AVAILABLE",
     "PANEL-UPDATE VERFÜGBAR")
@@ -16914,17 +16914,17 @@ UI_WEB_TEXT(P_SIGNATURE,
     "Signature (.sig, optional) ",
     "Signatur (.sig, optional) ")
 UI_WEB_TEXT(P_SIG_SIZE,
-    "The signature file is not 8 to 72 bytes long.",
-    "Die Signaturdatei ist nicht 8 bis 72 Bytes lang.")
+    "This is no signature file (8 to 72 bytes): choose the .sig file of the release.",
+    "Das ist keine Signaturdatei (8 bis 72 Bytes): Wähle die .sig-Datei des Release.")
 UI_WEB_TEXT(P_UP_SIGNED,
     " Signed by the rcbench release key.",
     " Vom rcbench-Release-Schlüssel signiert.")
 UI_WEB_TEXT(P_UP_UNSIGNED,
-    " Not signed by the rcbench release key: no signature came with it.",
-    " Nicht vom rcbench-Release-Schlüssel signiert: keine Signatur dabei.")
+    " Not signed by the rcbench release key, no signature came with it: choose the .sig file too.",
+    " Nicht vom rcbench-Release-Schlüssel signiert, keine Signatur dabei: Wähle auch die .sig-Datei.")
 UI_WEB_TEXT(P_UP_BADSIG,
-    " Not signed by the rcbench release key: the signature does not match.",
-    " Nicht vom rcbench-Release-Schlüssel signiert: die Signatur passt nicht.")
+    " Not signed by the rcbench release key, the signature does not match: download both files again.",
+    " Nicht vom rcbench-Release-Schlüssel signiert, die Signatur passt nicht: Lade beide Dateien neu herunter.")
 UI_WEB_TEXT(P_UPLOAD,
     "Upload",
     "Hochladen")
@@ -16935,8 +16935,8 @@ UI_WEB_TEXT(P_BROKE,
     "The upload was interrupted.",
     "Der Upload wurde unterbrochen.")
 UI_WEB_TEXT(P_REFUSED,
-    "The panel rejected the upload: HTTP ",
-    "Das Panel hat den Upload abgelehnt: HTTP ")
+    "The panel did not take the file: upload it again. HTTP ",
+    "Das Panel nahm die Datei nicht an: Lade sie neu hoch. HTTP ")
 UI_WEB_TEXT(P_FILES,
     "Files on the card",
     "Dateien auf der Karte")
@@ -16953,8 +16953,8 @@ UI_WEB_TEXT(P_ALL_SIZE_3,
     " bytes.",
     " Bytes.")
 UI_WEB_TEXT(P_NO_CARD,
-    "No card, or the card cannot be read.",
-    "Keine Karte oder Karte nicht lesbar.")
+    "No card, or it does not read: insert it again.",
+    "Keine Karte, oder sie ist nicht lesbar: Lege sie neu ein.")
 UI_WEB_TEXT(P_EMPTY,
     "The card holds no files.",
     "Auf der Karte sind keine Dateien.")
@@ -16966,8 +16966,8 @@ UI_WEB_TEXT(P_CODE_NOTE,
     "Gib den Zugangscode ein, den "
     "die Seite WI-FI am Panel zeigt.")
 UI_WEB_TEXT(P_CODE_WRONG,
-    "Wrong access code.",
-    "Falscher Zugangscode.")
+    "Wrong access code: type the one the panel's WI-FI screen shows.",
+    "Falscher Zugangscode: Gib den ein, den WI-FI am Panel zeigt.")
 UI_WEB_TEXT(P_OK,
     "OK",
     "OK")
@@ -16992,8 +16992,8 @@ UI_WEB_TEXT(P_UP_SHORT,
     "The file is incomplete.",
     "Die Datei ist unvollständig.")
 UI_WEB_TEXT(P_UP_NOT_IMAGE,
-    "This is not a panel firmware image.",
-    "Das ist kein Panel-Firmware-Image.")
+    "This is no panel firmware: choose rcbench-panel-p4-vX.Y.Z.bin.",
+    "Das ist keine Panel-Firmware: Wähle rcbench-panel-p4-vX.Y.Z.bin.")
 UI_WEB_TEXT(P_UP_CHIP,
     "The image is built for another chip.",
     "Das Image ist für einen anderen Chip gebaut.")
@@ -17001,17 +17001,17 @@ UI_WEB_TEXT(P_UP_PROJECT,
     "The image belongs to a different project.",
     "Das Image gehört zu einem anderen Projekt.")
 UI_WEB_TEXT(P_UP_VERSION,
-    "The image has no release number.",
-    "Das Image enthält keine Versionsnummer.")
+    "The file has no release number: download a release.",
+    "Die Datei hat keine Versionsnummer: Lade ein Release herunter.")
 UI_WEB_TEXT(P_UP_NO_HASH,
-    "The image has no SHA-256 checksum.",
-    "Das Image enthält keine SHA-256-Prüfsumme.")
+    "The file has no checksum (SHA-256): download it again.",
+    "Die Datei hat keine Prüfsumme (SHA-256): Lade sie neu herunter.")
 UI_WEB_TEXT(P_UP_LENGTH,
     "The file contains data beyond the end of the image.",
     "Die Datei enthält Daten hinter dem Ende des Images.")
 UI_WEB_TEXT(P_UP_HASH,
-    "The SHA-256 checksum does not match: the file is damaged.",
-    "Die SHA-256-Prüfsumme stimmt nicht. Die Datei ist beschädigt.")
+    "The file is damaged (SHA-256): download it again.",
+    "Die Datei ist beschädigt (SHA-256): Lade sie neu herunter.")
 UI_WEB_TEXT(P_UP_BUSY,
     "A firmware upload is active or an image is pending. Wait, or use CANCEL on the panel to discard a pending image.",
     "Ein Firmware-Upload läuft oder ein Image wartet am Panel. Warte oder verwirf das wartende Image mit ABBRECHEN am Panel.")
@@ -17022,79 +17022,79 @@ UI_WEB_TEXT(P_UP_DROPPED,
     "The upload was dropped on the panel.",
     "Der Upload wurde am Panel verworfen.")
 UI_WEB_TEXT(P_UP_OTHER,
-    "The panel refused the image.",
-    "Das Panel hat das Image abgelehnt.")
+    "The panel did not take the file: DISARM, end the run, then upload again.",
+    "Das Panel nahm die Datei nicht an: DISARM, Lauf beenden, dann neu hochladen.")
 /* The file API's refusals (wa_api.c): the text of each reason word, in
  * the JSON answer the page's script shows.  NO_CARD is P_NO_CARD. */
 UI_WEB_TEXT(P_API_CARD_GONE,
     "The card was removed or replaced. Refresh the folder.",
     "Die Karte wurde entnommen oder getauscht. Aktualisiere den Ordner.")
 UI_WEB_TEXT(P_API_NOT_FOUND,
-    "Not on the card.",
-    "Nicht auf der Karte.")
+    "Not on the card: refresh the folder.",
+    "Nicht auf der Karte: Aktualisiere den Ordner.")
 UI_WEB_TEXT(P_API_EXISTS,
-    "The name is taken.",
-    "Der Name ist schon vergeben.")
+    "The name is taken: choose another one.",
+    "Der Name ist schon vergeben: Wähle einen anderen.")
 UI_WEB_TEXT(P_API_FULL,
-    "The card or the folder is full.",
-    "Die Karte oder der Ordner ist voll.")
+    "The card or the folder is full: delete files.",
+    "Die Karte oder der Ordner ist voll: Lösche Dateien.")
 UI_WEB_TEXT(P_API_DENIED,
-    "The card is write-protected.",
-    "Die Karte ist schreibgeschützt.")
+    "The card is write-protected: move the slider on its side, insert it again.",
+    "Die Karte ist schreibgeschützt: Schiebe den Riegel an ihrer Seite, lege sie neu ein.")
 UI_WEB_TEXT(P_API_BUSY,
-    "The logger is writing this file.",
-    "Die Datei wird für eine laufende Aufzeichnung verwendet.")
+    "A run is being recorded into this file: wait for its end.",
+    "Ein Lauf wird in diese Datei aufgezeichnet: Warte auf sein Ende.")
 UI_WEB_TEXT(P_API_FIXED,
-    "This folder is reserved for the bench.",
-    "Dieser Ordner ist für den Prüfstand reserviert.")
+    "This folder belongs to the bench: choose another one.",
+    "Dieser Ordner gehört zum Prüfstand: Wähle einen anderen.")
 UI_WEB_TEXT(P_API_LOCKED,
     "This is the servo programmer's record. Download it to read it.",
     "Dies ist der Vermerk der Servoprogrammierung. Lade ihn zum Lesen herunter.")
 UI_WEB_TEXT(P_API_NAME,
-    "The name or path is not valid for the card.",
-    "Name oder Pfad ist für die Karte ungültig.")
+    "The card does not take this name: choose a shorter one, A-Z, 0-9.",
+    "Die Karte nimmt den Namen nicht: Wähle einen kürzeren, A-Z, 0-9.")
 UI_WEB_TEXT(P_API_ARG,
-    "Not possible for this entry.",
-    "Für diesen Eintrag nicht möglich.")
+    "Not possible for this entry: choose another one.",
+    "Für diesen Eintrag nicht möglich: Wähle einen anderen.")
 UI_WEB_TEXT(P_API_IO,
-    "Could not read from or write to the card.",
-    "Die Karte konnte nicht gelesen oder beschrieben werden.")
+    "The card does not read or write: insert it again.",
+    "Die Karte lässt sich nicht lesen oder beschreiben: Lege sie neu ein.")
 UI_WEB_TEXT(P_API_NOT_EMPTY,
-    "The folder is not empty.",
-    "Der Ordner ist nicht leer.")
+    "The folder is not empty: delete what is in it first.",
+    "Der Ordner ist nicht leer: Lösche zuerst den Inhalt.")
 UI_WEB_TEXT(P_API_SAME,
-    "The target is this folder or inside it.",
-    "Das Ziel ist dieser Ordner oder liegt darin.")
+    "The target is this folder or in it: choose another one.",
+    "Das Ziel ist dieser Ordner oder liegt darin: Wähle ein anderes.")
 UI_WEB_TEXT(P_API_TOO_BIG,
     "Over 1MB: too large to open here. Download the file.",
     "Über 1MB: zu groß zum Öffnen. Lade die Datei herunter.")
 UI_WEB_TEXT(P_API_ARMED,
-    "The bench is ARMED: the card is read-only.",
-    "Der Prüfstand ist ARMED: Die Karte ist nur lesbar.")
+    "The bench is ARMED, the card is read-only: DISARM on the panel first.",
+    "Der Prüfstand ist ARMED, die Karte nur lesbar: Tippe am Panel erst auf DISARM.")
 UI_WEB_TEXT(P_API_LOGGING,
-    "A run is being logged: the card is read-only.",
-    "Ein Lauf wird aufgezeichnet: Die Karte ist nur lesbar.")
+    "A run is being logged, the card is read-only: wait for its end.",
+    "Ein Lauf wird aufgezeichnet, die Karte ist nur lesbar: Warte auf sein Ende.")
 UI_WEB_TEXT(P_API_CANCELLED,
-    "Stopped: the panel switches Wi-Fi off.",
-    "Gestoppt: Das Panel schaltet WLAN ab.")
+    "Stopped, the panel switches Wi-Fi off: switch it on again at the panel.",
+    "Gestoppt, das Panel schaltet WLAN ab: Schalte es am Panel wieder ein.")
 UI_WEB_TEXT(P_API_NOT_TEXT,
-    "Not a text file: a NUL byte in its first 4kB.",
-    "Keine Textdatei: ein NUL-Byte in den ersten 4kB.")
+    "This is no text file: download it.",
+    "Das ist keine Textdatei: Lade sie herunter.")
 UI_WEB_TEXT(P_API_TOO_MANY_LINES,
-    "Too many lines: 65536 at most.",
-    "Zu viele Zeilen: höchstens 65536.")
+    "More than 65536 lines: download the file.",
+    "Mehr als 65536 Zeilen: Lade die Datei herunter.")
 UI_WEB_TEXT(P_API_MEMORY,
-    "The panel has insufficient memory for the file.",
-    "Das Panel hat nicht genug Speicher für die Datei.")
+    "The panel has too little memory for the file: download it.",
+    "Das Panel hat zu wenig Speicher für die Datei: Lade sie herunter.")
 UI_WEB_TEXT(P_API_CODE,
     "Enter the access code first.",
     "Gib zuerst den Zugangscode ein.")
 UI_WEB_TEXT(P_API_REQUEST,
-    "The panel does not understand the request.",
-    "Das Panel versteht die Anfrage nicht.")
+    "The panel does not understand the request: reload the page.",
+    "Das Panel versteht die Anfrage nicht: Lade die Seite neu.")
 UI_WEB_TEXT(P_API_BODY,
-    "Read requests must not have a body.",
-    "Leseanfragen dürfen keinen Nachrichteninhalt haben.")
+    "The panel does not take this request: reload the page.",
+    "Das Panel nimmt diese Anfrage nicht an: Lade die Seite neu.")
 UI_WEB_TEXT(P_API_HOST,
     "Open the panel using its name or IP address.",
     "Öffne das Panel über seinen Namen oder seine IP-Adresse.")
@@ -17102,11 +17102,11 @@ UI_WEB_TEXT(P_API_CHANGED,
     "Changed on the card since it was read. Read it again.",
     "Die Daten auf der Karte haben sich seit dem Lesen geändert. Lies sie erneut ein.")
 UI_WEB_TEXT(P_API_TOO_LARGE,
-    "Too large for the panel: 1MB at most.",
-    "Zu groß für das Panel: höchstens 1MB.")
+    "The panel takes 1MB at most: make the file smaller.",
+    "Das Panel nimmt höchstens 1MB: Verkleinere die Datei.")
 UI_WEB_TEXT(P_API_ORIGIN,
-    "Refused: the write did not come from the panel's own page.",
-    "Abgelehnt: Der Schreibzugriff kam nicht von der Seite des Panels.")
+    "The write did not come from the panel's own page: open the panel's page.",
+    "Der Schreibzugriff kam nicht von der Seite des Panels: Öffne die Seite des Panels.")
 UI_WEB_TEXT(P_API_WRITES_OFF,
     "Browser writes are disabled: "
     "SETUP > SD CARD > Browser writes.",
@@ -17121,8 +17121,8 @@ UI_WEB_TEXT(P_API_WRITES_CODE,
     "Writing requires the access code shown on the panel's WI-FI screen.",
     "Zum Schreiben brauchst du den Zugangscode von WI-FI am Panel.")
 UI_WEB_TEXT(P_API_FORM_LARGE,
-    "Write request too large: form data must not exceed 1kB.",
-    "Schreibanfrage zu groß: Die Formulardaten dürfen höchstens 1kB umfassen.")
+    "The request is too large (1kB at most): use a shorter name.",
+    "Die Anfrage ist zu groß (höchstens 1kB): Nimm einen kürzeren Namen.")
 UI_WEB_TEXT(P_API_PANEL_BUSY,
     "FILES on the panel is accessing the card. Try again.",
     "FILES am Panel greift auf die Karte zu. Versuche es erneut.")
