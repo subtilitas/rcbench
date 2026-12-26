@@ -1448,8 +1448,10 @@ CSV-Datei, die LOGS darstellen kann.
 
 Auf LIVE stehen unter dem Titel des Telemetriefelds GRAFIK, TABELLE und
 WUCHTEN, drei Registerkarten in 254 x 40px. Daneben erscheinen Abfragerate und
-Fehlerzahl der Verbindung: CRC-Fehler und Resynchronisationen zusammen
-(CRC: Cyclic Redundancy Check). Hat der IOmcu seit dem Einschalten
+CAN-Fehlerstand, `20Hz   CAN-FEHLERSTAND 0`: der Empfangs- und der
+Sendefehlerzähler des CAN-Controllers im IOmcu zusammen, 0 bis 510. Fehlerhafte
+Frames erhöhen ihn, gute senken ihn; er zählt also nicht die Fehler seit dem
+Start. Hat der IOmcu seit dem Einschalten
 Verbindungsframes abgelehnt, zeigt die Zeile darunter bei bestehender
 Verbindung die Anzahl in 8 x 16: `Abgelehnte Verbindungsframes: 37`.
 Ein IOmcu vor Protokoll 4.21 sendet keine Anzahl; die Zeile zeigt dann keine

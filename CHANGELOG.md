@@ -6,6 +6,9 @@ history is in git.
 
 ## Unreleased
 
+- MOTOR & ESC names the figure beside the poll rate as what it is, `CAN ERROR LEVEL 12`: the IOmcu's CAN
+  receive and transmit error counters added together, which fall again with good frames. It read `ERR 12`,
+  like a count ([The plot covers one run](docs/Screens.md#the-plot-covers-one-run)).
 - A port carries the name of the connector its plug goes into, the same on SERVO, KST, HITEC, ESC, RECEIVER,
   OUTPUTS, LAYOUT, the READY cards, the footer and the alerts. On the rbmod carrier that is the connector and
   the position the board prints: PORT's list reads `J2 SERVO OUTPUTS` and `J1-1 PROG PORT` to

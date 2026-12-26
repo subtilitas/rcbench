@@ -3061,8 +3061,8 @@ UI_TEXT(MO_TAB_TABLE, 0,
     "TABLE",
     "TABELLE")
 UI_TEXT(MO_RATE_ERR, 0,
-    "%dHz   ERR %lu",
-    "%dHz   FEHLER %lu")
+    "%dHz   CAN ERROR LEVEL %lu",
+    "%dHz   CAN-FEHLERSTAND %lu")
 UI_TEXT(MO_TABLE_HEAD, 46,
     "CHANNEL        NOW            PEAK",
     "KANAL          JETZT          SPITZE")

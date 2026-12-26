@@ -1340,8 +1340,10 @@ bench SAFE, so the stopped run's trace remains until the next ARM. Each
 switch to ARMED starts one CSV file, which LOGS can plot.
 
 On LIVE the telemetry card carries PLOT, TABLE and BALANCE under its title,
-three tabs in 254 x 40px, and beside them the poll rate and the link's error count
-(cyclic redundancy check failures and resyncs added together). While the
+three tabs in 254 x 40px, and beside them the poll rate and the CAN error
+level, `20Hz   CAN ERROR LEVEL 0`: the receive and the transmit error counter
+of the IOmcu's CAN controller added together, 0 to 510. Bad frames raise it
+and good ones lower it, so it is no count of the errors since the start. While the
 link is up and the IOmcu has refused link frames since its power-up, the
 line under them shows how many, in 8 x 16: `Rejected link frames: 37`. An
 IOmcu older than protocol 4.21 sends no count, and the line shows none
