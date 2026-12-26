@@ -186,7 +186,7 @@ this is a licensing requirement. Test coverage must meet both the overall
 minimum and the minimum for each file.
 
 <!-- coverage:start -->
-Host-suite line coverage of `shared/` and `protocols/`: **98%**. CI fails below 94% in total or below 85% in any file, and when this figure is more than 1 percentage point from the measurement. The table per file is in the summary of each CI run and in its `coverage` artifact.
+Host-suite line coverage of `shared/`, `protocols/` and the files of the node and rpbb firmware with a host test: **98%**. CI fails below 94% in total or below 85% in any file, and when this figure is more than 1 percentage point from the measurement. The table per file is in the summary of each CI run and in its `coverage` artifact.
 <!-- coverage:end -->
 
 Security and safety reports: [SECURITY.md](SECURITY.md).

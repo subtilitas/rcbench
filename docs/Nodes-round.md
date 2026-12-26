@@ -39,6 +39,34 @@ zone. The round glass keeps the panel's tile hub for SETUP.
 | the board's bring-up, the frame, the PWR key | `firmware/node/main/node_ws185.c` |
 | the committed screens | `tools/render_rnode.py`, `docs/img/rnode-*.png` |
 
+## Wiring in the POWER role
+
+The node reads the current in the battery lead of the ESC. It runs from its own
+one-cell LiPo on J1 and feeds the INA228 board from J7. Four wires go to that board.
+
+| From | To | Note |
+| --- | --- | --- |
+| J7 pin 1 (SCL, IO10) | SCL | the board pulls SDA and SCL to 3.3V with 10kΩ |
+| J7 pin 2 (SDA, IO11) | SDA | |
+| J7 pin 3 (3.3V) | VCC or VIN of the INA228 board | the pad's name differs by board; the INA228 takes 2.7 to 5.5V |
+| J7 pin 4 (GND) | GND of the INA228 board | |
+| GND of the INA228 board | the pack's negative | the INA228 measures the pack's voltage against it |
+
+Pin 1 of J7 is the end nearest the USB-C socket, pin 4 the end toward the RST key; the
+board has no mark for it. Wire by the names, not plug to plug: the MATEK board has its
+pins in another order than J7. On the MATEK I2C-INA-BM the 3.3V goes to the pad marked 5V.
+Its maker states 4 to 9V there; its reading on 3.3V is not measured. The shunt goes into the plus lead only,
+between the pack and the ESC.
+
+PWR, held until the screen lights, switches the node on: the firmware takes the power
+over as its first step, and the key may be let go.
+
+The USB-C socket charges the cell at 0.5A. Take the pack off before a cable goes in:
+the pack's negative is the node's GND, and the cable joins it to the ground of the
+computer or charger ([The ground rule](Nodes.md#the-ground-rule)). Before the first
+connect, check the INA228 board's pull-up rail as for the power node
+([Wiring](Nodes.md#wiring)).
+
 ## The glass
 
 The glass is 47.0mm across for 360 pixels: 7.66px/mm. The panel's

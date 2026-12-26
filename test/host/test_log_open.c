@@ -69,6 +69,8 @@ TEST_CASE(a_folder_that_is_not_there_makes_no_file)
 
 static int g_no_mem;   /**< fdopen() finds no memory for the FILE */
 
+/* The names are the linker's (ld, --wrap=symbol), and it needs them external.
+ * NOLINTBEGIN(bugprone-reserved-identifier,misc-use-internal-linkage) */
 FILE *__real_fdopen(int fd, const char *mode);
 FILE *__wrap_fdopen(int fd, const char *mode);
 
@@ -81,6 +83,7 @@ FILE *__wrap_fdopen(int fd, const char *mode)
     }
     return __real_fdopen(fd, mode);
 }
+/* NOLINTEND(bugprone-reserved-identifier,misc-use-internal-linkage) */
 
 TEST_CASE(no_memory_leaves_no_empty_file)
 {

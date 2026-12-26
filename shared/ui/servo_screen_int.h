@@ -1047,13 +1047,6 @@ gfx_rect_t row_rect(int i);
  */
 gfx_rect_t value_rect(int i);
 /**
- * @brief TRIM's two steps, inside its value, UI_TAP_MIN px wide each.
- * @param i TRIM's row in k_rows
- * @param up true for +, false for -
- * @return the step
- */
-gfx_rect_t trim_rect(int i, bool up);
-/**
  * @brief The list's choice @p i: two columns of CHOICE_MAX / 2; the PORT
  *        list with the node's ports, CHOICE_LOCAL on the left and the
  *        node's 3 x 3 on the right.

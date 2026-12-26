@@ -292,6 +292,10 @@ or a new IDENTITY) ends the press running: its hold does not fire.
 | PORT ON | IOmcu 4.45 or later: `PORT_SET` with the port's bit; older: PORT_WANT read, then written with the bit added | the same |
 | PORT OFF | 4.45 or later: `PORT_CLR` with the port's bit, repeated until answered; older: PORT_WANT read, then written without the bit, both again at the next pass when either goes unanswered; refused: PORT_WANT 0, every port off | the same |
 
+RAIL is the master switch of the ports. RAIL OFF keeps the choice of ports: the next
+RAIL ON powers the ports that were on. The all-off writes of a STOP, an error or a
+loss clear both.
+
 On board 3 a RAIL ON that fails after the PD mini step (refused,
 unanswered, the wait run out, a STOP, a loss, a RAIL OFF) switches the PD
 mini off again when the screen switched it on, and an unanswered RAIL 1
@@ -1005,9 +1009,10 @@ an unknown central in range can and cannot do.
 
 ### The run grant
 
-A LIMIT RUN or RUDDER AUTO on a node port (SERVO screen) goes SAFE for
-each servo programmer session and ARMED again after it. The panel sends
-each of these ARMs as SRV_RUN begin (`node_srv_grant.c`). The first opens
+A LIMIT RUN or RUDDER AUTO on a node port goes SAFE for each servo
+programmer session and ARMED again after it. The panel sends each of these
+ARMs as SRV_RUN begin (`node_srv_grant.c`). Under
+[the panel's grant](#the-panels-grant) no card opens. Without it the first opens
 the RUN card: the ARM card titled `ARM FOR ONE RUN`. Its 2s hold arms as
 the ARM card's does and grants the run to that central and those roles.
 The run's later ARMs take no card.
@@ -1036,8 +1041,8 @@ ends at 11000ms.
 
 ### The panel's grant
 
-A batch of a plane on a servo node(9x) starts with the 2s hold on the panel alone. The
-panel sends SRV_GRANT the moment its hold is complete, before the voltage, the
+A batch of a plane on a servo node(9x), and a LIMIT RUN or RUDDER AUTO started on the
+SERVO screen, start with the 2s hold on the panel alone. The panel sends SRV_GRANT the moment its hold is complete, before the voltage, the
 rail, the port and the ARM of that run. The node takes it only as a whole:
 
 - the link is a bond at the write and when the node takes it, and APP MODE is
@@ -1075,8 +1080,27 @@ After a grant that ended before its run's end, or a SRV_GRANT refused, the node
 takes no ON, no higher set point and no THROTTLE from the panel on this link:
 why 8 for an ON, why 16 for the other two. A STOP, a stall stop or PANEL LOST does
 the same on a link that has had a grant. The next grant, a SRV_ARM taken or a hold on one of the node's
-cards ends it; SRV_ACCEPT does not. So `RAIL ON` on SERVO NODE after such a STOP
-needs ARM NODE first. An OFF and a lower set point are always taken.
+cards ends it; SRV_ACCEPT does not. An OFF and a lower set point are always taken.
+
+The refusal keeps an ON from before the STOP, or one that a run repeats, from
+switching on again. A person's own hold is told apart by a number: on a link that
+had a grant, the completed 2s hold of `RAIL ON`, of a port's ON, of ACTIVE PORTS
+ON, of a higher set point with the rail on, or of START on SERVO NODE > TEST for its
+first set point sends SRV_GRANT with the next number and the set point in force,
+then SRV_RUN 0, then the ON or the set point (`srv_node_held()`). The node judges that SRV_GRANT as a
+run's, so it ends the refusal only on a bonded link in APP MODE, accepted, without a
+latch and SAFE. It arms nothing, and no grant is left after it. The panel drops it
+with the ON on a STOP, SAFE, the OFF or a rail trip. So after a run that ended with STOP the way back is `RAIL ON`,
+the port's ON, then START. The refusal is then over for every ON,
+set point and THROTTLE. An ON without such a number is refused as before.
+
+With the rail off, `+0.1` is a tap and carries no number. After a STOP the node
+refuses that higher set point, why 16, until `RAIL ON` was held: the rail comes on
+at the set point from before the STOP, and the higher one follows by its own hold.
+
+A SRV_RUN 0 that times out or fails goes again, after 20ms if it failed, before any
+later grant, ARM, ON or set point. It carries no number: that order alone keeps it
+from ending a later grant.
 
 A run's ARM without its grant is refused with arm_why
 9; the panel ends the run and shows `THE SERVO NODE NO LONGER HOLDS THIS RUN'S
@@ -1092,14 +1116,25 @@ carries 3 while the row stands, and 0 at its end.
 | Node | Panel | Holds |
 | --- | --- | --- |
 | takes SRV_GRANT | sends it | the panel's alone |
+| takes SRV_GRANT, but not in the state in which the hold on SERVO finds it (below) | sends none | the panel's, then `ARM FOR ONE RUN` on the node; the panel says so before the hold |
 | takes SRV_GRANT | older | the panel's, then `ARM FOR ONE RUN` on the node |
 | older, or board 3 | sends it | the panel's, then `ARM FOR ONE RUN` on the node; the panel says so before the hold |
 
-A LIMIT RUN or RUDDER AUTO started on the SERVO screen sends no grant and asks
-the RUN card. The node cannot tell a paired phone from a paired panel: both hold
+A batch sets the node up under its grant. SERVO takes the rail and the ports as
+a person left them, so it sends a grant only when no other port is on, and the set point is read
+and at 4.90 to 5.10V. The grant names 5.00V and that set point. Otherwise the
+node would refuse the run's ARM, and the RUN card asks. The READY card's ARM row
+then reads `2s HERE, 2s ON NODE` in place of `START ARMS`. With the node ARMED,
+START is refused and no card opens. TEST on a node port sends no grant: its ARM is SRV_ARM, which a
+bonded panel gets without a card while APP MODE is on. The node cannot tell a paired phone from a paired panel: both hold
 a bond. The phone app sends no SRV_GRANT.
 
-While the grant stands the RUN page covers every page of the node's screen: the
+While a run stands under its grant the RUN page covers every page of the node's
+screen. It comes with the first ON or ARM under the grant, before that output is
+on, and at the latest 500ms after the grant (`NSG_SHOW_MS`). The
+screen draws it within 100ms. Until then the page
+under it stays, and its `RAIL OFF` and `PORT OFF` act. So the short grant of
+a hold for an ON shows no RUN page. The page shows the
 port, the panel by its name or its address, what has power, and `STOP`, 280x56px.
 What has power reads `OUTPUT ON` with a port on, `ALL PORTS ON` with every port on, `RAIL ON`
 with the rail alone, each with the rail's voltage, `RAIL STARTING` or `OUTPUT OFF`. A
@@ -1136,7 +1171,7 @@ that the panel sends no write and takes no frame.
 | no SRV_KA | the control task has not passed for 100ms, the panel restarts, Servo node OFF, the link down | the node latches PANEL LOST 300ms after the last KEEPALIVE |
 | SRV_STOP | each new stop of the panel (`arming_stop_count()`) and each error it acts on | the first write to go; it waits only for a write in flight, and goes again when that write fails |
 | SRV_ARM, value `LINK_ARM_ALL` (0x0001) for ARM NODE, a run's roles otherwise; SRV_RUN begin (0x24) in its place from a LIMIT RUN's or RUDDER AUTO's ARM + START on a node port to the run's end (`srv_node_run_scope()`), with the number of its grant where one stands | the bench's one state took the ARM ([Safety, Two IOmcus](Safety.md#two-iomcus-the-bench-and-the-servo-node)): ARM NODE's 2s hold, with a frame of the last 500ms, the control task passing and no STOP latched or owed; it opens the node's ARM card (on a bonded link with APP MODE on it arms at once), or the RUN card ([The run grant](#the-run-grant)) | after STOP, SAFE and the KEEPALIVE due |
-| SRV_GRANT (0x26) | a batch's 2s hold on a node port is complete, on a node that takes it (`srv_node_run_go()`); again every 5000ms while the run steps | after STOP, SAFE, the OFFs, the KEEPALIVE due and SRV_RUN end; before THROTTLE, ARM, ON and SETMV |
+| SRV_GRANT (0x26) | the 2s hold of a batch, or of SERVO's LIMIT RUN or RUDDER AUTO, on a node port is complete, on a node that takes it (`srv_node_run_go()`); again every 5000ms while the run steps | after STOP, SAFE, the OFFs, the KEEPALIVE due and SRV_RUN end; before THROTTLE, ARM, ON and SETMV |
 | SRV_WHO (0x27), `rcbench-` and the last two bytes of the panel's address in hex | once a link, on a bonded link to a node that takes SRV_GRANT | last, while nothing else is owed |
 | SRV_RUN end | such a run's scope ends while the link stands (the run's end, the screen left); with 3 between two ports of CENTER's row | after SAFE, once |
 | SRV_ACCEPT (0x23, 1 byte) | the bench's one state asks the node's accept card; dropped by a stop and by SAFE | as SRV_ARM |
@@ -1513,7 +1548,7 @@ Pairing the phone app, once per phone and node:
 
 1. On the node: restart it, tap `MENU` on the splash, then `BOND >`, and hold `PAIR` for 2s. The
    window is open for 30s.
-2. In the app: the `RSN9` page, the servo node(9x)'s, `PAIR WITH NODE`, then `START PAIRING`
+2. In the app: the `SERVO NODE` page, `PAIR WITH NODE`, then `START PAIRING`
    within the 30s.
 3. Android's pairing dialog and the node show the number. Compare them.
    Confirm in Android's dialog, and hold `SAME NUMBER` on the node for 2s.

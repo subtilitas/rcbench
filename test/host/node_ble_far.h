@@ -28,6 +28,7 @@ typedef struct {
     uint8_t  arm;    /**< RCNODE_SRV_SAFE and on */
     uint16_t flags;  /**< RCNODE_SF_* */
     uint8_t  events; /**< RCNODE_SEV_* */
+    uint16_t set_mv; /**< the set point of its power report */
 } ble_core_frame_t;
 
 /** @brief A node of its own in place of the scripted one. */

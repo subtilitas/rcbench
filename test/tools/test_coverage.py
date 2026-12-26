@@ -1,7 +1,8 @@
 """coverage.py: the measurement covers every source.
 
-Every source under shared/ and every protocol core is in
-the measurement, and the README figure is rendered from it.
+Every source under shared/, every protocol core and every node firmware file
+with a host test is in the measurement, and the README figure is rendered
+from it.
 
 SPDX-License-Identifier: MIT
 """
@@ -19,10 +20,12 @@ DATA = {"shared/a/table.c"}
 
 
 def problems(sources=SOURCES, tracked=TRACKED, data=DATA,
-             compiled=("a.c", "table.c"), counted=("a.c",), with_code=()):
+             compiled=("a.c", "table.c"), counted=("a.c",), with_code=(),
+             no_test=()):
     """The completeness problems for the given source lists."""
     return cov.completeness(list(sources), list(tracked), set(data),
-                            set(compiled), set(counted), set(with_code))
+                            set(compiled), set(counted), set(with_code),
+                            set(no_test))
 
 
 def test_a_complete_measurement_has_no_problem():
@@ -63,7 +66,7 @@ def test_a_listed_file_that_is_gone_fails():
     """A listed file that is gone fails."""
     out = problems(tracked=TRACKED + ["shared/a/gone.c"])
     assert out == ["shared/a/gone.c is listed in tools/coverage.py and is "
-                   "not under shared/ or protocols/"]
+                   "not in the tree"]
 
 
 def test_a_file_in_both_lists_fails():
@@ -77,7 +80,7 @@ def test_two_sources_of_one_name_fail():
     out = problems(sources=SOURCES + ["shared/b/a.c"],
                    tracked=TRACKED + ["shared/b/a.c"])
     assert out[0].startswith(
-        "two sources under shared/ and protocols/ are named a.c")
+        "two sources in the measurement are named a.c")
 
 
 def test_a_core_of_the_same_name_as_a_shared_source_fails():
@@ -85,7 +88,7 @@ def test_a_core_of_the_same_name_as_a_shared_source_fails():
     out = problems(sources=SOURCES + ["protocols/p/a.c"],
                    tracked=TRACKED + ["protocols/p/a.c"])
     assert out[0].startswith(
-        "two sources under shared/ and protocols/ are named a.c")
+        "two sources in the measurement are named a.c")
 
 
 def test_a_protocol_core_in_neither_list_fails():
@@ -94,6 +97,58 @@ def test_a_protocol_core_in_neither_list_fails():
                    compiled=("a.c", "table.c", "p.c"))
     assert len(out) == 1
     assert out[0].startswith("protocols/p/p.c is in no CMakeLists.txt")
+
+
+NODE = "firmware/node/main/node_x.c"
+
+
+def test_a_node_file_no_suite_compiles_fails():
+    """A new node file asks for a host test or an entry in NO_HOST_TEST."""
+    out = problems(sources=SOURCES + [NODE], tracked=TRACKED + [NODE])
+    assert out == [f"{NODE} is not compiled into the host suite: the build "
+                   "has no .gcno for it (without a host test it belongs in "
+                   "NO_HOST_TEST)"]
+    assert problems(sources=SOURCES + [NODE], no_test=(NODE,)) == []
+
+
+def test_a_node_file_with_a_test_leaves_the_list_of_those_without():
+    """NO_HOST_TEST cannot hide a file a suite compiles."""
+    out = problems(sources=SOURCES + [NODE], no_test=(NODE,),
+                   compiled=("a.c", "table.c", "node_x.c"))
+    assert out == [f"{NODE} is in NO_HOST_TEST and a suite compiles it; "
+                   "take it out of the list"]
+
+
+def test_a_node_file_that_is_gone_leaves_the_list():
+    """NO_HOST_TEST names files of the tree only."""
+    assert problems(no_test=(NODE,)) == [
+        f"{NODE} is listed in tools/coverage.py and is not in the tree"]
+
+
+def report(tmp_path, counts, name="node_x.c"):
+    """One object's gcov report: line -> count of @p name."""
+    return {"current_working_directory": str(tmp_path), "files": [
+        {"file": name, "lines": [{"line_number": n, "count": c}
+                                 for n, c in counts.items()]},
+        {"file": "other.h", "lines": [{"line_number": 1, "count": 9}]}]}
+
+
+def test_a_line_counts_when_one_suite_runs_it(tmp_path):
+    """The objects of one file add up, over the lines any of them has."""
+    merged = cov.merge_lines(
+        [report(tmp_path, {1: 1, 2: 0, 3: 0}),
+         report(tmp_path, {1: 0, 2: 4, 9: 0})], tmp_path / "node_x.c")
+    assert merged == {1: 1, 2: 4, 3: 0, 9: 0}
+
+
+def test_every_object_of_a_name_is_found(tmp_path, monkeypatch):
+    """A node file has one object in each suite that compiles it."""
+    for suite in ("test_a.dir", "test_b.dir"):
+        (tmp_path / suite).mkdir()
+        (tmp_path / suite / "node_x.c.gcda").write_text("")
+    monkeypatch.setattr(cov, "BUILD_DIR", tmp_path)
+    assert [p.parent.name for p in cov.build_files(".gcda")["node_x.c"]] == [
+        "test_a.dir", "test_b.dir"]
 
 
 def test_a_pin_driver_is_not_a_source_of_the_measurement(tmp_path,
@@ -127,8 +182,9 @@ def test_the_lists_name_every_source_in_the_tree():
 
     The files are those under shared/ and the protocol cores.
     """
-    listed = set(cov.TRACKED) | cov.DATA_ONLY
-    assert listed == set(cov.library_sources())
+    listed = set(cov.TRACKED) | cov.DATA_ONLY | cov.NO_HOST_TEST
+    assert listed == set(cov.library_sources() + cov.firmware_sources())
+    assert not set(cov.TRACKED) & cov.NO_HOST_TEST
     assert len(cov.TRACKED) == len(set(cov.TRACKED))
 
 
@@ -141,9 +197,10 @@ RESULTS = {
 def test_the_english_figure():
     """The English figure."""
     assert cov.render_readme(97, "en") == (
-        "\nHost-suite line coverage of `shared/` and `protocols/`: "
-        "**97%**. CI fails below 94% in total or below 85% in any file, and "
-        "when this figure is more than 1 percentage point from the "
+        "\nHost-suite line coverage of `shared/`, `protocols/` and the files "
+        "of the node and rpbb firmware with a host test: **97%**. CI "
+        "fails below 94% in total or below 85% in any file, and when "
+        "this figure is more than 1 percentage point from the "
         "measurement. The table per file is in the summary of each CI run "
         "and in its `coverage` artifact.\n")
 

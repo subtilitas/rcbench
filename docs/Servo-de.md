@@ -4032,8 +4032,8 @@ einen Lauf einrichten:
    zeigt `PROG-PORT 1`.
 4. SERVO MODUL > VERSORGUNG: die Schiene auf 5.00V und ein, S3 ein.
 5. SERVO, PORT `MODUL S3`, KST oder HITEC als Programmierer, LIMIT RUN oder
-   RUDER AUTO, `2s HALTEN: ARM + START`; dann das 2s-Halten der RUN-Karte
-   am Modul.
+   RUDER AUTO, `2s HALTEN: ARM + START`. Zeigt die Zeile ARM `2s HIER, 2s AM
+   MODUL`, dann das 2s-Halten der RUN-Karte am Modul.
 
 Der Port bleibt eingerichtet: er steht im Flash des IOmcu. LIVE, SWEEP,
 RUDDER und TEST brauchen stattdessen SERVO PWM auf dem Pin. Ein Servo ohne
@@ -4062,7 +4062,7 @@ Schritten:
 | Versorgung | die Schiene des Moduls über den Schalter des Ports; kein PD mini, kein PROG 5V, kein PORT PWM |
 | Schiene | 4.90 bis 5.10V vor START (`MODUL S3: MODULSCHIENE AUF 5.00V STELLEN, TAB VERSORGUNG VON SERVO MODUL`): die Sitzungen des Programmierers laufen mit 5.00V, und der Lauf schaltet weder Schiene noch Port |
 | Programmierer | KST und HITEC D-Serie über den Seitentunnel ([Programmierer an einem Modulport](#programmierer-an-einem-modulport)); der Schalter des Ports schaltet das Servo für jede Sitzung aus und ein |
-| ARM | einmal 2s Halten für den ganzen Lauf: der erste Wechsel nach ARMED öffnet die RUN-Karte des Moduls (`ARM FÜR EINEN LAUF`), und ihr Halten gibt die Freigabe für den Lauf ([Die Laufreigabe](Nodes-servo-de.md#die-laufreigabe)). Die Wechsel nach ARMED nach jeder Sitzung des Programmierers brauchen keine Karte. Ablauf und Lauf warten für jeden Wechsel bis zu 12000ms (die Karte schließt nach 10000ms, das Panel gibt nach 11000ms auf, eine Sekunde mehr für den Frame, der es liest). Die Freigabe endet mit dem Lauf, einem STOP, jedem Fehler, der Verbindung, dem Dial oder dem Verlassen des Bildschirms; der nächste Lauf braucht ein neues Halten |
+| ARM | das 2s-Halten am Panel für den ganzen Lauf, an einem gekoppelten Modul mit APP MODE ein, ohne anderen Port ein und mit dem Sollwert bei 4.90 bis 5.10V ([Die Freigabe des Panels](Nodes-servo-de.md#die-freigabe-des-panels)). Sonst zeigt die Zeile ARM `2s HIER, 2s AM MODUL`: Der erste Wechsel nach ARMED öffnet die RUN-Karte des Moduls (`ARM FÜR EINEN LAUF`), und ihr Halten gibt die Freigabe für den Lauf ([Die Laufreigabe](Nodes-servo-de.md#die-laufreigabe)). Ist das Modul vorher ARMED, wird START abgelehnt. Die Wechsel nach ARMED nach jeder Sitzung des Programmierers brauchen keine Karte. Ablauf und Lauf warten für jeden Wechsel bis zu 12000ms (die Karte schließt nach 10000ms, das Panel gibt nach 11000ms auf, eine Sekunde mehr für den Frame, der es liest). Die Freigabe endet mit dem Lauf, einem STOP, jedem Fehler, der Verbindung, dem Dial oder dem Verlassen des Bildschirms; der nächste Lauf braucht ein neues Halten |
 | Blockieren | die Blockierregel des Moduls am Port, 1.00A für 400ms: 8 der 50ms-Messfenster des Moduls, bei jeder Rate des Kanalstroms (20 oder 10 Pakete je Sekunde). Der Lauf fordert den Strom mit 20 Paketen je Sekunde an. Das Panel bewertet die empfangenen Fenster auch, jedes einmal, und stoppt 2 Fenster nach der Regel des Moduls; ein Fenster, das der Strom nicht trug (bei 10 Paketen je Sekunde jedes zweite), zählt nie, und die Zählung des Panels beginnt danach neu. Ein Fenster ohne Strommessung des Ports beginnt beide Zählungen neu |
 
 Jeder Wechsel nach ARMED richtet zuerst den Port ein, solange das Modul SAFE
@@ -4119,7 +4119,7 @@ ALLE AUSGÄNGE AUS`.
 
 Grenzen an einem Modulport:
 
-- Die Freigabe des Laufs endet nach 30000ms SAFE ohne Wechsel nach
+- Die Freigabe der RUN-Karte endet nach 30000ms SAFE ohne Wechsel nach
   ARMED; der nächste Wechsel öffnet dann wieder die RUN-Karte. Eine
   Sitzung des Programmierers, die länger dauert, braucht ein zweites
   Halten.

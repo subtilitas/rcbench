@@ -74,9 +74,6 @@ typedef struct {
  */
 void upd_prn_set(const upd_prn_view_t *v);
 
-/** @brief What the row shows, for the tests. @return the view */
-const upd_prn_view_t *upd_prn_view(void);
-
 /** @brief Whether the hold completed, once. @return true once after it */
 bool upd_prn_take(void);
 

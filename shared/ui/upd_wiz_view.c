@@ -338,8 +338,6 @@ void upd_wiz_why_text(const upd_wiz_t *w, char *out, size_t n)
 
 /* ------------------------------------------------------------ the press */
 
-bool upd_wiz_pressed(void) { return z.have; }
-
 bool upd_wiz_holding(void) { return z.have && z.hit == WP_ACT; }
 
 /** @brief The press ends; a hold on it ends unfired. */

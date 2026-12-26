@@ -153,8 +153,9 @@ void svs_row_rail_text(char *b, size_t n, uint8_t *st, const char *none);
  */
 void svs_row_arm_value(char *b, size_t n, uint8_t *st);
 /**
- * @brief An amber row's value: START ARMS, ARMING, START SWITCHES IT ON,
- *        and with SET A on the supply row.
+ * @brief An amber row's value: START ARMS, or the holds here and on the node
+ *        where its card asks too (srn_card_here()), ARMING, START SWITCHES IT
+ *        ON, and with SET A on the supply row.
  * @param b where it goes  @param n its size
  * @param arm the ARM row  @param supply the supply row
  */
@@ -281,10 +282,19 @@ void svs_result_fill(servo_run_kind_t kind, bool node_test, bool by_person,
 
 /* --- a node port set up and given back, servo_run_node.c ------------------- */
 
-/** @brief The hold for a run on a node port is complete: its number, port and
- *         set points for the node's grant, while the node takes one.
- *  @param c the configuration */
-void srn_go_begin(const servo_run_cfg_t *c);
+/** @brief A run's hold is complete.  On a node port: its number, port and set
+ *         points for the node's grant, while the node takes one.  They are the
+ *         configuration's; for LIMIT RUN and RUDDER AUTO of a SERVO screen its
+ *         target's and the set point the person left, and there is no grant
+ *         where srn_card_here(). */
+void srn_go_begin(void);
+/** @brief Whether the hold on a SERVO screen's READY card is not the only one:
+ *         the run on the node port shown asks the node's RUN card.  So it does
+ *         without RCNODE_SF_RUN_FREE, with the node ARMED or another of its
+ *         ports on, or with a set point not read or not 5.0V: a grant would be
+ *         refused there and end the run.
+ *  @return true then; false for TEST, a bench port and a configuration. */
+bool srn_card_here(void);
 /** @brief The run goes on, or it is over and its grant with it.
  *  @param on it goes on */
 void srn_go_follow(bool on);

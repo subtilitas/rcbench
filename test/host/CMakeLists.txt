@@ -243,6 +243,18 @@ set(FAKES "")
 set(DART_TESTING_TIMEOUT 300 CACHE STRING "Default timeout of a test, in s")
 include(CTest)
 
+# The nodes' firmware files the suites below compile are measured as the
+# libraries are (tools/coverage.py).  A file is an object of each suite that
+# names it, with counters of its own.
+if(ENABLE_COVERAGE)
+    file(GLOB_RECURSE NODE_FW CONFIGURE_DEPENDS
+         "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/*.c"
+         "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/nodecore/*.c"
+         "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/devota/*.c")
+    set_source_files_properties(${NODE_FW} PROPERTIES COMPILE_OPTIONS
+        "--coverage;-fprofile-update=atomic;-O0;-g")
+endif()
+
 # One suite: test_<suite>.c built against the libraries under test and run
 # by CTest.
 function(rcbench_suite suite)
@@ -1302,6 +1314,9 @@ rcbench_suite(rcnode_sub)
 rcbench_suite(ang_node)
 # The servo node on the panel: its controller on the rcnode central.
 rcbench_suite(srv_node)
+# A completed 2s hold's number for an ON or a set point, and a run's end that
+# got lost (srv_node_go.c).
+rcbench_suite(srv_node_held)
 rcbench_suite(srv_win)
 # The servo node's columns in SERVO and MOTOR files.
 rcbench_suite(log_node_cols)
@@ -1692,9 +1707,23 @@ rcbench_suite(node_role_refused)
 target_sources(test_node_role_refused PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_role.c"
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_roles.c")
-foreach(suite node_srv_role node_role_refused)
+# test_log_open makes fdopen() fail once.
+target_link_options(test_log_open PRIVATE -Wl,--wrap=fdopen)
+# The role a node starts in and its change, in the C6-Zero's power image.
+rcbench_suite(node_role)
+target_sources(test_node_role PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_role.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_roles.c")
+target_include_directories(test_node_role PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/stub/c6zero")
+target_include_directories(test_node_srv_role PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/stub/es3c28p_srv")
+target_include_directories(test_node_role_refused PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/stub/es3c28p_srv")
+# The servo role's console lines are held too.
+target_compile_definitions(test_node_srv_role PRIVATE NC_STUB_LOG=test_log)
+foreach(suite node_srv_role node_role_refused node_role)
     target_include_directories(test_${suite} PRIVATE
-        "${CMAKE_CURRENT_SOURCE_DIR}/stub/es3c28p_srv"
         "${CMAKE_CURRENT_SOURCE_DIR}/nc_stub"
         "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/nodecore/include"
         "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/nodecore/ble"
@@ -2730,14 +2759,16 @@ endforeach()
 # tests of one suite take every eighth moment each.  plane_batch_node_off: an
 # OFF pressed on that node, four tests of a fourth each.  plane_batch_node_ask: the
 # question on an end near the center on the same node.  plane_batch_node_fine:
-# FINE CENTER there.
+# FINE CENTER there.  servo_node_free: LIMIT RUN and RUDDER AUTO of the SERVO
+# screen itself there.
 set(NODE_MAIN "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main")
 rcbench_suite(plane_batch_node_halt)
 rcbench_suite(plane_batch_node_off)
 rcbench_suite(plane_batch_node_ask)
 rcbench_suite(plane_batch_node_fine)
+rcbench_suite(servo_node_free)
 foreach(suite plane_batch_node_halt plane_batch_node_off plane_batch_node_ask
-        plane_batch_node_fine)
+        plane_batch_node_fine servo_node_free)
     target_sources(test_${suite} PRIVATE
         servo_run_probe.c
         node_ble_far.c
@@ -2787,6 +2818,3 @@ target_sources(test_settings_nvs PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/panel/components/settings_nvs/settings_nvs.c")
 target_include_directories(test_settings_nvs PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/nvs_stub")
-
-# test_log_open makes fdopen() fail once.
-target_link_options(test_log_open PRIVATE -Wl,--wrap=fdopen)

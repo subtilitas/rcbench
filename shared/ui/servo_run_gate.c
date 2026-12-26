@@ -421,7 +421,8 @@ void svs_row_amber_value(char *b, size_t n, bool arm, bool supply)
     }
     snprintf(b, n, "%s",
              !arm ? TR(RDY_SEQ_ON)
-                  : s.gate.arm_asked ? TR(RDY_ARMING) : TR(RDY_SEQ_ARM));
+             : s.gate.arm_asked ? TR(RDY_ARMING)
+             : srn_card_here()  ? TR(RDY_SEQ_ARM_N) : TR(RDY_SEQ_ARM));
 }
 
 bool svs_row_supply_fix(uint8_t st, const char *why)

@@ -966,11 +966,12 @@ TEST_CASE(the_row_shows_until_the_next_port_or_its_end)
     for (unsigned i = 0u; i < 8u; ++i) {
         bool next = true;
         panel_granted();
-        CHECK_EQ(nsg_shown(&g, &next), 3u);
+        nsg_began(&g);
+        CHECK_EQ(nsg_shown(&g, 2050u, &next), 3u);
         CHECK(!next);
         CHECK(nsg_run_end(&g, true, 2050u));
         CHECK_EQ(run(2050u, 12050u), NSG_END_NONE);
-        CHECK_EQ(nsg_shown(&g, &next), 3u);
+        CHECK_EQ(nsg_shown(&g, 12050u, &next), 3u);
         CHECK(next);
         uint8_t want = 0u;
         switch (i) {
@@ -984,17 +985,47 @@ TEST_CASE(the_row_shows_until_the_next_port_or_its_end)
                  (void)nsg_step(&g, &p, 12050u); break;
         case 5u: (void)nsg_bond(&g, &p, true, false); break;
         case 6u: (void)run(12050u, 2000u + NSG_ROW_MS);
-                 CHECK_EQ(nsg_shown(&g, &next), 3u);
+                 CHECK_EQ(nsg_shown(&g, 2000u + NSG_ROW_MS, &next), 3u);
                  (void)run(2050u + NSG_ROW_MS, 2050u + NSG_ROW_MS); break;
         default: (void)nsg_accept(&g, &a, &p, k_addr, true, 12050u); break;
         }
-        CHECK_EQ(nsg_shown(&g, &next), want);
+        CHECK_EQ(nsg_shown(&g, 12050u, &next), want);
         CHECK(!next);
     }
     nsg_init(&g);
     CHECK(!nsg_run_end(&g, true, 0u));          /* no grant, no row */
     bool next = true;
-    CHECK_EQ(nsg_shown(&g, &next), 0u);
+    CHECK_EQ(nsg_shown(&g, 9000u, &next), 0u);
+}
+
+/* A panel's grant shows its page with the first ON or ARM under it, at the
+ * latest 500ms after it came, across the clock's wrap; one that ends before
+ * shows none, and the next starts anew. */
+TEST_CASE(the_page_comes_with_what_the_run_switches_or_after_500ms)
+{
+    bool next = true;
+    for (unsigned k = 0u; k < 2u; ++k) {
+        const uint32_t t0 = k == 0u ? 2000u : 0xFFFFFF80u;
+        accepted_at(t0 - 2000u);
+        nsg_go_t o = go_of(7u);
+        CHECK_EQ(gone(&o, t0), NSG_GO_TAKEN);
+        CHECK_EQ(nsg_shown(&g, t0, &next), 0u);
+        CHECK(!next);
+        CHECK_EQ(nsg_shown(&g, t0 + 499u, &next), 0u);
+        CHECK_EQ(nsg_shown(&g, t0 + 500u, &next), o.port);
+        CHECK_EQ(gone(&o, t0 + 400u), NSG_GO_KEPT);     /* its word */
+        CHECK_EQ(nsg_shown(&g, t0 + 500u, &next), o.port);
+        nsg_began(&g);
+        CHECK_EQ(nsg_shown(&g, t0 + 1u, &next), o.port);
+        CHECK(nsg_run_end(&g, false, t0 + 600u));
+        CHECK_EQ(nsg_shown(&g, t0 + 2000u, &next), 0u);
+        o = go_of(8u);
+        CHECK_EQ(gone(&o, t0 + 2000u), NSG_GO_TAKEN);
+        CHECK_EQ(nsg_shown(&g, t0 + 2100u, &next), 0u);
+    }
+    panel_granted();
+    CHECK_EQ(arm_go(7u, 2010u), NODE_SRV_ARM_OK);
+    CHECK_EQ(nsg_shown(&g, 2010u, &next), 3u);
 }
 
 int main(void)
@@ -1003,6 +1034,7 @@ int main(void)
     RUN(an_old_number_is_refused_within_a_link);
     RUN(no_word_for_30s_takes_the_outputs_off_in_safe_too);
     RUN(the_row_shows_until_the_next_port_or_its_end);
+    RUN(the_page_comes_with_what_the_run_switches_or_after_500ms);
     RUN(a_stop_on_the_node_waits_for_the_panels_own);
     RUN(a_second_arm_inside_the_run_takes_no_card);
     RUN(an_arm_after_the_runs_end_needs_the_card);

@@ -242,8 +242,8 @@ static bool cell_meets_clip(const gfx_canvas_t *c, int x, int y, int w, int h)
 
 /**
  * @brief The glyph of @p cp at (@p x, @p y) in @p fg, @p scale times its
- *        size; a cell wholly outside the clip is not walked.  gfx_char()
- *        and gfx_text() both come here.
+ *        size; a cell wholly outside the clip is not walked.  gfx_text()
+ *        comes here.
  * @param c the canvas
  * @param x the cell's left edge, px
  * @param y its top, px
@@ -325,21 +325,6 @@ static int draw_glyph(gfx_canvas_t *c, int x, int y, uint32_t cp,
     return font->width * scale;
 }
 
-int gfx_char(gfx_canvas_t *c, int x, int y, char ch, const gfx_font_t *font,
-             gfx_color_t fg, int scale)
-{
-    if (!font) {
-        return 0;
-    }
-    if (scale < 1) {
-        scale = 1;
-    }
-    /* A byte at 0x80 or above is half of a character, never one. */
-    const unsigned char b = (unsigned char)ch;
-    return draw_glyph(c, x, y, (b < 0x80u) ? b : (uint32_t)'?', font, fg,
-                      scale);
-}
-
 /**
  * @brief The string, decoded; the public calls below trace it first.
  * @param c the canvas
@@ -380,20 +365,6 @@ int gfx_text(gfx_canvas_t *c, int x, int y, const char *s,
         watch_text(c, x, y, s, font, scale, NULL);
     }
     return text_run(c, x, y, s, font, fg, scale);
-}
-
-int gfx_text_bg(gfx_canvas_t *c, int x, int y, const char *s,
-                const gfx_font_t *font, gfx_color_t fg, gfx_color_t bg, int scale)
-{
-    if (!font || !s) {
-        return 0;
-    }
-    if (scale < 1) {
-        scale = 1;
-    }
-    int w = gfx_text_width(font, s, scale);
-    gfx_fill_rect(c, x, y, w, gfx_text_height(font, scale), bg);
-    return gfx_text(c, x, y, s, font, fg, scale);
 }
 
 void gfx_text_in(gfx_canvas_t *c, gfx_rect_t box, const char *s,

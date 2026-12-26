@@ -47,11 +47,6 @@ yge_prog_msg_t yge_prog_say(yge_prog_t *p, yge_prog_msg_t m, uint16_t detail)
     return m;
 }
 
-uint32_t yge_prog_says(const yge_prog_t *p)
-{
-    return p != NULL ? p->says : 0u;
-}
-
 bool yge_prog_cmd_late(const yge_prog_cmd_t *c, uint32_t errors, uint32_t offs)
 {
     return (c->kind == (uint8_t)YGE_PROG_CMD_OPEN
