@@ -279,10 +279,11 @@ A KST or Chaservo servo applies written values after a power cycle
 ([the power cycle](ServoProgrammer.md#the-power-cycle)). The run can
 provide this through a PD mini or the carrier's programming-port 5V.
 Without either, SEARCH + PROGRAM and SERVO PULSES at 1000-2000 are
-unavailable. Choosing either shows
-`NO PD MINI TO SWITCH THE SERVO: SET ONE UP ON SUPPLY`, on its row
-`NO PD MINI`; the run only
-reads the servo and searches. Hitec D-series servos use their own restart
+unavailable. A tap on either shows
+`NO PD MINI TO SWITCH THE SERVO: SET ONE UP ON SUPPLY`.
+When one was chosen before, the left card says
+`ONLY THE SEARCH RUNS: PROGRAMMING NEEDS A PD MINI`,
+START stays enabled, and the run only reads the servo and searches. Hitec D-series servos use their own restart
 after writing and do not require a switched supply for this step, as
 described below.
 

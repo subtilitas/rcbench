@@ -307,11 +307,12 @@ Aus- und Einschalten
 ([der Versorgungszyklus](ServoProgrammer-de.md#der-versorgungszyklus)).
 Der Lauf kann dafür den PD mini oder die 5V-Versorgung der
 Programmierports auf dem Carrier schalten. Ohne beides sind SUCHEN +
-PROGRAMMIEREN und **SERVOPULSE** auf 1000-2000 nicht verfügbar. Bei ihrer
-Auswahl erscheint
-`KEIN PD MINI ZUM SCHALTEN: RICHTE EINEN AUF SUPPLY EIN`, auf seiner
-Zeile `KEIN PD MINI`; der Lauf liest
-das Servo nur aus und sucht. Hitec-Servos der D-Serie starten nach dem
+PROGRAMMIEREN und **SERVOPULSE** auf 1000-2000 nicht verfügbar. Ein Tipp
+darauf zeigt
+`KEIN PD MINI ZUM SCHALTEN: RICHTE EINEN AUF SUPPLY EIN`.
+War eines davon schon gewählt, sagt die linke Karte
+`NUR DIE SUCHE LÄUFT: PROGRAMMIEREN BRAUCHT EINEN PD MINI`,
+START bleibt möglich, und der Lauf liest das Servo nur aus und sucht. Hitec-Servos der D-Serie starten nach dem
 Schreiben selbst neu und brauchen für diesen Schritt keine schaltbare
 Versorgung, wie unten beschrieben.
 

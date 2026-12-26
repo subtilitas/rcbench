@@ -6,8 +6,12 @@ history is in git.
 
 ## Unreleased
 
-- HITEC on a module names the port in the state line as in the line above it, `GPIO 13 PROG PORT 1`. It read
-  `PORT 1` there.
+- LIMIT RUN without a PD mini says on its card `ONLY THE SEARCH RUNS: PROGRAMMING NEEDS A PD MINI`. It read
+  `NO PD MINI TO SWITCH THE SERVO: SET ONE UP ON SUPPLY` beside a START that was enabled.
+- KST and HITEC: the reason an UNSAFE refusal gives on the page follows the heartbeat fault at once. It stayed as
+  drawn until something else on the page changed.
+- KST and HITEC on a module name the port in the state line as in the line above it, `GPIO 13 PROG PORT 1`. They
+  read `PORT 1` there.
 - LOGS TABLE: a value's difference to file 1 ends 16px before the next file's value. It ended 4px before
   it.
 - LOGS lists the runs of a servo's folder with the highest number of each kind first, and COMPARE offers the

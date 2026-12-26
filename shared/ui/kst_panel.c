@@ -28,6 +28,7 @@
 #include "prog_node.h"
 #include "ui_board.h"
 #include "settings.h"
+#include "supply_refusal.h"
 #include "ui_card_text.h"
 #include "ui_tabs.h"
 #include "ui_text.h"
@@ -765,6 +766,10 @@ static uint32_t signature(void)
         kst_prog_restore_offered(p, KST_PROG_FROM_JOURNAL),
         kst_prog_restore_offered(p, KST_PROG_FROM_RUN),
         servo_orig_keep_count(true),
+        /* What an UNSAFE refusal says follows the heartbeat fault. */
+        kst_prog_message(p)->id == KST_PROG_MSG_REF
+                                       + (unsigned)LINK_KST_REF_UNSAFE
+            && supply_refusal_no_beat(),
     };
     uint32_t h = 2166136261u;
 
