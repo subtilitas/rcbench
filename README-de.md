@@ -85,6 +85,30 @@ Seitenleiste auf. Bearbeite die Dateien im Repository, nicht das Wiki.
 | Zeichenbudget | [Performance](docs/Performance-de.md) |
 | Platinen, Teile und Modelle | [hardware/](hardware/README.md) (englisch) |
 
+## Ordner
+
+| Ordner | Inhalt |
+| --- | --- |
+| `configurator/` | die Webseite des Prüfstand-Konfigurators: Teileliste und Verdrahtung |
+| `contributions/` | die Webseite der Modelle von Nutzern; `models.json` listet sie |
+| `docs/` | die Seiten des Wikis, englisch und deutsch |
+| `firmware/` | die Firmware-Projekte: das Panel (`panel/`, ESP32-P4), der IOmcu (`iomcu/`, RP2350), das Dial (`dial/`), die Module (`node/`, `nodecore/`, `devota/`), der C6-Funk (`c6/`) und die Wandler-Firmware (`rpbb/`) |
+| `flasher/` | der Web-Flasher |
+| `hardware/` | die Entwurfsakte der IO-Platine, die KiCad-Bibliothek und die mechanischen Modelle |
+| `help/` | die Webseiten der Panel-Hilfe, englisch und deutsch |
+| `inlay/` | die Webseite des Inlay-Creators |
+| `privacy/` | die Seite der Datenschutzerklärung |
+| `protocols/` | ein Modul je externer Schnittstelle: ein reiner C-Kern und sein RP2350-Pin-Treiber |
+| `shared/` | die reinen C-Module von Panel, IOmcu, Modulen und Host-Suite: kein ESP-IDF, kein pico-sdk |
+| `test/` | die Host-Suite (`host/`), die pytest-Fälle der Werkzeuge (`tools/`) und der Browser-Test der WLAN-Seite (`web/`) |
+| `testbench/` | der Messaufbau: Verdrahtung, Host-Skripte, Dekoder |
+| `third_party/` | Lizenztexte und der QR-Code-Generator |
+| `tools/` | die Prüfungen, Generatoren und Messungen; `./rc help` listet die Befehle zum Bauen, Testen und Prüfen |
+| `viewer/` | die Webseite des Log-Viewers |
+
+[Building](docs/Building-de.md#der-baum) listet die Module unter `shared/` und
+`protocols/`.
+
 ## Sicherheit
 
 Dieser Prüfstand steuert Motoren und Servos an. Bleibe außerhalb der

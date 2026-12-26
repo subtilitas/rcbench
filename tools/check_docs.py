@@ -1825,6 +1825,45 @@ def check_spdx(problems: list[str]) -> None:
                     problems.append(f"{rel} has no SPDX-License-Identifier")
 
 
+# --- the folder table of the READMEs --------------------------------------------
+
+README_FOLDER_PAGES = ("README.md", "README-de.md")
+
+
+def top_folders() -> list[str]:
+    """The folders at the top of the tree that git tracks, sorted.
+
+    Folders whose name starts with a dot (.github) hold the repository's own
+    settings and are left out.
+    """
+    import subprocess
+    out = subprocess.run(["git", "ls-files", "-z"], cwd=REPO, check=True,
+                         capture_output=True).stdout.decode()
+    return sorted({p.split("/", 1)[0] for p in out.split("\0") if "/" in p
+                   and not p.startswith(".")})
+
+
+def check_readme_folders(problems: list[str]) -> None:
+    """Each README has a table row for every top-level folder, and no other.
+
+    A row is a table line that starts with the folder's name in backticks
+    and a slash: | `tools/` | ... |.
+
+    Args:
+        problems: Receives one line per folder a README omits or invents.
+    """
+    folders = top_folders()
+    for name in README_FOLDER_PAGES:
+        text = read(REPO / name)
+        rows = set(re.findall(r"^\| `([\w.-]+)/` \|", text, re.M))
+        for folder in folders:
+            if folder not in rows:
+                problems.append(f"{name}: the folder table omits {folder}/")
+        for row in sorted(rows - set(folders)):
+            problems.append(f"{name}: the folder table has {row}/, which "
+                            "git does not track")
+
+
 def print_figures() -> None:
     """Print the counts the pages give as a floor."""
     entries, options, empty = text_counts()
@@ -1867,6 +1906,7 @@ def main(argv: list[str] | None = None) -> int:
     check_pin_counts(problems)
     check_spdx(problems)
     check_sdk_tags(problems)
+    check_readme_folders(problems)
 
     for problem in problems:
         print(problem, file=sys.stderr)

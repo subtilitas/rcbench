@@ -692,3 +692,43 @@ def test_home_links_every_page_of_its_language(tmp_path, monkeypatch):
     problems: list[str] = []
     cd.check_home(problems)
     assert problems == ["Home-de.md does not link Two-de.md"]
+
+
+def readme_folders(tree, monkeypatch, folders, en, de):
+    """The problems check_readme_folders finds for a tracked list and two pages."""
+    monkeypatch.setattr(cd, "top_folders", lambda: folders)
+    (tree / "README.md").write_text(en, encoding="utf-8")
+    (tree / "README-de.md").write_text(de, encoding="utf-8")
+    problems = []
+    cd.check_readme_folders(problems)
+    return problems
+
+
+def test_a_readme_with_a_row_for_every_folder_passes(tree, monkeypatch):
+    """Both READMEs list every tracked top-level folder."""
+    page = "| Folder | Holds |\n| --- | --- |\n| `docs/` | x |\n| `tools/` | y |\n"
+    assert readme_folders(tree, monkeypatch, ["docs", "tools"], page, page) == []
+
+
+def test_a_folder_the_table_omits_fails_in_the_page_that_omits_it(
+        tree, monkeypatch):
+    """The omitted folder is named with its page."""
+    both = "| `docs/` | x |\n| `tools/` | y |\n"
+    out = readme_folders(tree, monkeypatch, ["docs", "tools"], both,
+                         "| `docs/` | x |\n")
+    assert out == ["README-de.md: the folder table omits tools/"]
+
+
+def test_a_row_for_a_folder_git_does_not_track_fails(tree, monkeypatch):
+    """A row of a folder that is gone fails."""
+    page = "| `docs/` | x |\n| `old/` | y |\n"
+    out = readme_folders(tree, monkeypatch, ["docs"], page, page)
+    assert out == ["README.md: the folder table has old/, which git does not "
+                   "track", "README-de.md: the folder table has old/, which "
+                   "git does not track"]
+
+
+def test_the_tracked_folders_have_no_dot_folder():
+    """.github is not a folder of the table."""
+    assert ".github" not in cd.top_folders()
+    assert "tools" in cd.top_folders()
