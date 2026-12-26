@@ -50,7 +50,7 @@ LiPo-Zelle an J1 und versorgt die INA228-Platine über J7. Vier Leitungen gehen 
 | --- | --- | --- |
 | J7 Pin 1 (SCL, IO10) | SCL | das Board zieht SDA und SCL mit 10kΩ auf 3,3V |
 | J7 Pin 2 (SDA, IO11) | SDA | |
-| J7 Pin 3 (3,3V) | Versorgung der INA228-Platine | der INA228 nimmt 2,7 bis 5,5V |
+| J7 Pin 3 (3,3V) | VCC oder VIN der INA228-Platine | der Name des Pads ist je Platine verschieden; der INA228 nimmt 2,7 bis 5,5V |
 | J7 Pin 4 (GND) | GND der INA228-Platine | |
 | GND der INA228-Platine | Minuspol des Akkus | der INA228 misst die Akkuspannung dagegen |
 

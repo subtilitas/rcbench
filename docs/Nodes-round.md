@@ -48,7 +48,7 @@ one-cell LiPo on J1 and feeds the INA228 board from J7. Four wires go to that bo
 | --- | --- | --- |
 | J7 pin 1 (SCL, IO10) | SCL | the board pulls SDA and SCL to 3.3V with 10kΩ |
 | J7 pin 2 (SDA, IO11) | SDA | |
-| J7 pin 3 (3.3V) | supply of the INA228 board | the INA228 takes 2.7 to 5.5V |
+| J7 pin 3 (3.3V) | VCC or VIN of the INA228 board | the pad's name differs by board; the INA228 takes 2.7 to 5.5V |
 | J7 pin 4 (GND) | GND of the INA228 board | |
 | GND of the INA228 board | the pack's negative | the INA228 measures the pack's voltage against it |
 
