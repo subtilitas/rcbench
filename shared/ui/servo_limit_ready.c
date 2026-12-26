@@ -386,7 +386,7 @@ static void met_value(int i, char *b, size_t n, uint8_t *st)
         (void)nr_value(i == LRR_METER ? NR_ROW_METER
                        : i == LRR_PWM ? NR_ROW_NONE : NR_ROW_RAIL, b, n);
         *st = (uint8_t)(i == LRR_PWM ? RDY_IDLE
-                        : i == LRR_SUPPLY ? nr_rail_dot() : RDY_OK);
+                        : i == LRR_SUPPLY ? RDY_IDLE : RDY_OK);
         return;
     }
     switch ((limrun_row_t)i) {
@@ -407,7 +407,7 @@ static void met_value(int i, char *b, size_t n, uint8_t *st)
         (void)sensors_rows_meter(b, n);
         break;
     case LRR_RAIL:
-        svs_row_rail_text(b, n, st, "--");
+        svs_row_rail_text(b, n, st);
         break;
     case LRR_RANGE:
         snprintf(b, n, "%u-%uus", (unsigned)s.min_us, (unsigned)s.max_us);
@@ -421,7 +421,7 @@ static void met_value(int i, char *b, size_t n, uint8_t *st)
         }
         break;
     case LRR_SUPPLY:
-        svs_row_supply_value(b, n, st, "--");
+        svs_row_supply_value(b, n, st);
         break;
     case LRR_PWM:
         if (s.drive_target == 0u) {
@@ -431,9 +431,6 @@ static void met_value(int i, char *b, size_t n, uint8_t *st)
             break;
         }
         snprintf(b, n, "%s", ui_on_off(1));
-        if (value_live()) {
-            *st = (uint8_t)RDY_LIVE;
-        }
         break;
     case LRR_ARM:
         svs_row_arm_value(b, n, st);
@@ -504,9 +501,14 @@ bool lim_ready_row(int i, rdy_row_t *r)
     r->fix = (i == LRR_PORT && (r->st != (uint8_t)RDY_BAD
                                 || ready_port_fix(r->why)))
              || i == LRR_SERVO || i == LRR_RANGE
-             || (i == LRR_METER && r->st == (uint8_t)RDY_BAD
+             || (i == LRR_METER && r->st == (uint8_t)RDY_BAD && !nr_on()
                  && !lim_meter_settles(r->why))
              || (i == LRR_SUPPLY && svs_row_supply_fix(r->st, r->why));
+    if (i == LRR_SUPPLY) {
+        svs_row_supply_on(r);
+    } else if (i == LRR_PWM || i == LRR_ARM) {
+        svs_row_bench_on(r, i == LRR_ARM);
+    }
     return true;
 }
 
@@ -552,7 +554,7 @@ void lim_ready_tap(int i)
         svs_family_open();
         return;
     case LRR_METER:
-        if (r.st == (uint8_t)RDY_BAD) {
+        if (r.st == (uint8_t)RDY_BAD && !nr_on()) {
             wb_open_meter();
             return;
         }

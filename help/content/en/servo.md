@@ -135,22 +135,22 @@ While PROG 5V is ON, two windows below 3000mV indicate a 5V failure. One possibl
 
 ### The READY signs
 
-Every READY card and the card of a [PLANE batch](plane.md) show a row's state as a sign. A card with a red cross takes no START, a card without one does.
+Every READY card and the card of a [PLANE batch](plane.md) show a row's state as a sign. A card with a red cross takes no START, a card without one does. A PLANE batch also waits, without a cross, for the dot of ONLY ONE SERVO and for ACCEPT on the servo node(9x).
 
 | Sign | State |
 |---|---|
 | green check | met |
-| red cross | missing: it refuses START, ARM or CONNECT |
+| red cross | missing: it refuses START, ARM or CONNECT. An output that is on says so: `ON: BELOW 4.8V` |
 | green arrow | START, ARM or CONNECT does it itself |
 | amber bolt | an output is on through this row |
-| grey dash | not needed: it waits on PORT, its part is off, or its meter is silent |
-| amber triangle | have a look; it refuses nothing |
+| grey dash | not needed: it waits on PORT, or its part is off |
+| amber triangle | have a look; it refuses nothing. A rail with `NO READING` may be live |
 
 The first line reads READY, RUNNING, ARMED or what is missing: `1 MISSING: TAP METER` names the row whose tap can mend it, `2 MISSING: TAP PORT` the first of two. `1 MISSING: ARM`, without TAP, has no tap that mends it; a tap on the row names the reason in the alert band.
 
 ### The current limit
 
-The automatic test, the limit run and RUDDER AUTO run at SUPPLY's SET A where a PD mini feeds the servo. The READY card's PD MINI row shows it after the voltage: `ON 2.00A` on TEST, `5.0V 2.00A` on LIMIT RUN and RUDDER AUTO, `ON AT START 2.00A` while the hold or the steps switch the output on. LIMIT RUN's and RUDDER AUTO's lists hold it as CURRENT, `SET A 2.00A`.
+The automatic test, the limit run and RUDDER AUTO run at SUPPLY's SET A where a PD mini feeds the servo. The READY card's PD MINI row shows it after the voltage: `ON 2.00A` on TEST, `ON 5.0V 2.00A` on LIMIT RUN and RUDDER AUTO, `ON AT START 2.00A` while the hold or the steps switch the output on. LIMIT RUN's and RUDDER AUTO's lists hold it as CURRENT, `SET A 2.00A`.
 
 - A tap on the row, unless it is red, or on CURRENT opens SUPPLY's keypad: CURRENT LIMIT in A within SUPPLY's caps and OUTPUT LIMITS. OK sets SET A; SET V stays.
 - With the output on, SUPPLY's question comes first, as on SUPPLY: `OUTPUT IS ON`, APPLY or CANCEL.
@@ -217,7 +217,7 @@ The limit run searches for mechanical binding at each end of an installed servo'
 
 The left card shows the mode, then the output and the meter: `OUTPUT PROG PORT 1 GPIO 13, CURRENT INA3221 0x41 CH2` or `OUTPUT SERVO PWM GPIO 2, CURRENT INA3221 0x40 CH1`. LOW END and HIGH END hold the ends the last run found, in us, or `FREE`. The state lines under them name the step under way, why the hold is refused, and the last result with its file.
 
-The READY card on the right lists what the start needs, one row each: PORT, SERVO, METER, ANGLE, RAIL, RANGE, PROGRAMMER, the supply (PROG 5V on the [rbmod carrier](https://github.com/subtilitas/rcbench/wiki/Carrier), PD MINI where the PD mini feeds the servo), PORT PWM and ARM. PROG 5V reads the run's `5.0V`, PD MINI the run's `5.0V` and SUPPLY's SET A, `5.0V 2.00A`; a tap on a PD MINI that is not red opens SET A's keypad ([The current limit](#the-current-limit)). [The READY signs](#the-ready-signs) show each row's state. A tap on PORT opens the port choice, on SERVO the three programmers over the left column, on RANGE the [servo profile](servo-settings.md) on PULSE MIN, on ANGLE the [ANGLE SOURCE list](servo-rudder.md#the-angle-source), which refuses nothing, on a red METER [Sensors](setup-sensors.md) on the INA3221 that watches the target, on a red PD MINI with `PD MINI: 5.0V OUTSIDE ITS LIMITS` [SUPPLY](supply.md) > OPTIONS > LIMITS. A tap on another red row, or on the grey hold, names it in the alert band.
+The READY card on the right lists what the start needs, one row each: PORT, SERVO, METER, ANGLE, RAIL, RANGE, PROGRAMMER, the supply (PROG 5V on the [rbmod carrier](https://github.com/subtilitas/rcbench/wiki/Carrier), PD MINI where the PD mini feeds the servo), PORT PWM and ARM. PROG 5V reads `ON 5.0V` and PD MINI, with SUPPLY's SET A, `ON 5.0V 2.00A`; a tap on a PD MINI that is not red opens SET A's keypad ([The current limit](#the-current-limit)). [The READY signs](#the-ready-signs) show each row's state. A tap on PORT opens the port choice, on SERVO the three programmers over the left column, on RANGE the [servo profile](servo-settings.md) on PULSE MIN, on ANGLE the [ANGLE SOURCE list](servo-rudder.md#the-angle-source), which refuses nothing, on a red METER [Sensors](setup-sensors.md) on the INA3221 that watches the target, on a red PD MINI with `PD MINI: 5.0V OUTSIDE ITS LIMITS` [SUPPLY](supply.md) > OPTIONS > LIMITS. A tap on another red row, or on the grey hold, names it in the alert band.
 
 The run reads only the INA3221 channel that watches the tester's target. While one of these holds, its row is red, the hold is grey and the first state line says why:
 

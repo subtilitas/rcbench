@@ -459,6 +459,14 @@ TEST_CASE(the_first_row_that_holds_back_gives_the_reason)
                 const gfx_rect_t f = pb_check_rect(0);
                 CHECK(ready_sign_at(&g_cv, f.x + 6, f.y + f.h / 2,
                                     (i & 1) != 0 ? RDY_WARN : RDY_OK));
+                /* An output that is on: the bolt, but a cross stays. */
+                pb.row[0].live = pb.row[1].live = true;
+                pg_draw();
+                CHECK(ready_sign_at(&g_cv, f.x + 6, f.y + f.h / 2, RDY_LIVE));
+                CHECK(ready_sign_at(&g_cv, a.x + 6, a.y + a.h / 2,
+                                    (i & 2) != 0 ? RDY_BAD : RDY_LIVE));
+                pb.row[0].live = pb.row[1].live = false;
+                pg_draw();
                 /* A tap gives the whole reason to the band, and none for a
                  * row without one. */
                 (void)band_text();

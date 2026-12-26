@@ -406,9 +406,6 @@ static void met_value(int i, char *b, size_t n, uint8_t *st)
                  supply_screen_model() ? TR(SV_METER_MODEL)
                                        : ui_on_off(s.sup.output),
                  a);
-        if (s.sup.output) {
-            *st = (uint8_t)RDY_LIVE;
-        }
         break;
     }
     case TRR_STEPS:
@@ -507,6 +504,16 @@ bool test_ready_row(int i, rdy_row_t *r)
                                     || r->why == TR(SV_TAP_HV)))
              || (i == TRR_PD && r->st != (uint8_t)RDY_BAD)
              || (i == TRR_METER && meter_opens());
+    if (i == TRR_PD && nr_on()) {
+        svs_row_supply_on(r);
+    } else if (i == TRR_PD && svs_pd_output_on()) {
+        char a[16];
+        rcur_amps(a, sizeof(a), running ? s.test.cfg.i_limit
+                                        : supply_screen_set_i());
+        ready_say_on(r, ui_on_off(1), a);
+    } else if (i == TRR_ARM) {
+        svs_row_bench_on(r, true);
+    }
     return true;
 }
 

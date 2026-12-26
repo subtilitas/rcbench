@@ -17931,6 +17931,20 @@ UI_TEXT(RDY_TAG_RX_MODE, 20,
 UI_TEXT(RDY_TAG_SUPPLY_CAPS, 20,
     "ABOVE SUPPLY LIMITS",
     "ÜBER SUPPLY-GRENZE")
+/* A row that is red with its output on: ON first, always; a reason too long
+ * behind it in a shorter form (ready_say_on()). */
+UI_TEXT(RDY_ON_CAPS, 20,
+    "ON: ABOVE LIMITS",
+    "EIN: ÜBER GRENZE")
+UI_TEXT(RDY_ON_NEEDS_PD, 20,
+    "ON: NO PD MINI",
+    "EIN: KEIN PD MINI")
+UI_TEXT(RDY_ON_PD_5V, 20,
+    "ON: 5.0V NOT ALLOWED",
+    "EIN: 5.0V GESPERRT")
+UI_TEXT(RDY_ON_INPUT, 20,
+    "ON: INPUT < 15V",
+    "EIN: EINGANG < 15V")
 UI_TEXT(RDY_TAG_BOARD_4, 20,
     "NEEDS SERVO NODE(9x)",
     "NUR SERVO MODUL(9x)")

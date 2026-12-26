@@ -115,9 +115,22 @@ static bool pd_on(void)
  *  @param r the row */
 static void supply_on(rdy_row_t *r)
 {
-    r->st = (uint8_t)RDY_LIVE;
     r->on = true;
-    snprintf(r->value, sizeof(r->value), "%s", ui_on_off(1));
+    r->taps_off = true;
+}
+
+/**
+ * @brief The supply row on OUTPUTS, where no session runs: it waits on
+ *        PORT, but an output that is on is named.
+ * @param r the row
+ */
+static void no_port_supply_row(rdy_row_t *r)
+{
+    const bool pd = pd_on(), p5 = !pd && prog5v_box_on();
+    r->label = pd ? "PD MINI" : p5 ? "PROG 5V" : TR(RDY_SUPPLY);
+    r->st = (uint8_t)RDY_IDLE;
+    r->on = pd || p5;
+    snprintf(r->value, sizeof(r->value), "--");
 }
 
 /**
@@ -309,13 +322,14 @@ bool prog_ready_row(int i, rdy_row_t *r)
         if (prog_node_k() != 0u) {
             node_supply_row(&ps, r);
         } else if (s.drive_target == 0u) {
-            r->label = TR(RDY_SUPPLY);
-            r->st = (uint8_t)RDY_IDLE;
-            snprintf(r->value, sizeof(r->value), "--");
+            no_port_supply_row(r);
         } else {
             supply_row(&ps, r);
         }
-        row_refused(r, ps.supply_why);  /* one that is on keeps its tap, OFF */
+        row_refused(r, ps.supply_why);
+        if (r->on) {
+            ready_say_on(r, ui_on_off(1), NULL);
+        }
         return true;
     default:
         r->label = TR(SVH_SERVO);
@@ -359,7 +373,7 @@ void prog_ready_tap(int i)
         svs_series_open();
         return;
     }
-    if (kind == PRR_SUPPLY && r.on) {
+    if (kind == PRR_SUPPLY && r.taps_off) {
         /* An output that is on: a tap switches it off, as OUTPUT OFF and
          * PROG 5V OFF do; the ports' 5V not while a port holds it. */
         prog_session_t ps;
@@ -394,7 +408,7 @@ bool prog_ready_stops_at(int x, int y)
 {
     rdy_row_t r;
     const int i = prog_ready_at(PRR_SUPPLY);
-    return prog_ready_row(i, &r) && r.on
+    return prog_ready_row(i, &r) && r.taps_off
            && gfx_rect_contains(ready_row_rect(i), x, y);
 }
 

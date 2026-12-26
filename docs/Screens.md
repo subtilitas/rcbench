@@ -3028,8 +3028,8 @@ The left card, x 18 to 618 of the body:
 
 The READY card's ten rows are PORT, SERVO, METER, ANGLE, RAIL, RANGE,
 PROGRAMMER, the supply (PROG 5V, PD MINI or SUPPLY), PORT PWM and ARM.
-PROG 5V reads the run's `5.0V`, PD MINI the run's `5.0V` and SUPPLY's SET
-A, `5.0V 2.00A`, and a tap on PD MINI opens SET A's keypad
+PROG 5V reads `ON 5.0V` and PD MINI, with SUPPLY's SET A,
+`ON 5.0V 2.00A`, and a tap on PD MINI opens SET A's keypad
 ([Servo: The run's current limit](Servo.md#the-runs-current-limit)).
 HOLD 2s: ARM + START sets a
 PD mini to 5.0V, switches PORT PWM and the supply on, reads them back,
@@ -3067,11 +3067,11 @@ a card without one does.
 | Sign | Color | State |
 | --- | --- | --- |
 | check | green | met |
-| cross on a disc | red | missing: it refuses START, ARM or CONNECT |
+| cross on a disc | red | missing: it refuses START, ARM or CONNECT; an output that is on says so, `ON: BELOW 4.8V` |
 | arrow | green | START, ARM or CONNECT does it itself, `START SWITCHES IT ON` |
-| lightning bolt | amber | an output is on through this row: the supply, the pulse, ARMED, a port a session holds |
-| dash | grey | not needed: it waits on PORT, its part is off, or its meter is silent |
-| triangle | amber | have a look: it refuses nothing |
+| lightning bolt | amber | an output is on through this row, and a supply reads `ON`: the supply, the pulse, ARMED, a port a session holds |
+| dash | grey | not needed: it waits on PORT, or its part is off |
+| triangle | amber | have a look: it refuses nothing; a rail with `NO READING` may be live |
 
 The card's first line says what comes next:
 
@@ -3084,8 +3084,10 @@ The card's first line says what comes next:
 | `ARMED` | the bench is ARMED |
 
 RUDDER AUTO's targets have no row. Inside twice the tolerance the line
-reads `1 MISSING: TAP TOLERANCE`, the box on the left card. PLANE's card
-has the signs and no first line. The table of states and signs is
+reads `1 MISSING: TAP TOLERANCE`, the box on the left card. One cause is one cross: with a
+servo node that is not linked, PORT has it and the rows that follow have a
+dash. PLANE's card has the signs and no first line, and its hold waits without
+a cross for the dot of ONLY ONE SERVO and for a node's ACCEPT. The table of states and signs is
 `shared/ui/ready_sign.c`, the line `shared/ui/servo_ready_line.c`.
 
 ### Programmer

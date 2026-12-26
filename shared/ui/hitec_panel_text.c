@@ -1033,6 +1033,9 @@ static void refusal(const hitec_prog_t *p, hitec_prog_state_t st,
                         : !prog_choice_wanted() ? prog_choice_no_session()
                                                 : NULL;
     }
+    if (prog_node_k() != 0u && out->port_why != NULL) {
+        out->servo_why = NULL;      /* the node's: one cause, PORT's row */
+    }
     out->why = out->port_why != NULL     ? out->port_why
                : out->supply_why != NULL ? out->supply_why
                                          : out->servo_why;

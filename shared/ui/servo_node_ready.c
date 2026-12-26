@@ -29,6 +29,27 @@ static bool node_safe(void)
     return !s.gate.armed && !s.gate.arm_asked;
 }
 
+node_cause_t node_ready_cause(unsigned k)
+{
+    if (servo_node_target_refusal(k, NULL, 0u)) {
+        return NODE_CAUSE_PORT;
+    }
+    switch (servo_node_drive_check(k)) {
+    case SND_OK:       return NODE_CAUSE_NONE;
+    case SND_RAIL_OFF:
+    case SND_PORT_OFF: return NODE_CAUSE_RAIL;
+    default:           return NODE_CAUSE_PORT;
+    }
+}
+
+/** @brief Why the port takes no commands, as ARM's row and the band have it.
+ *  @param k the port  @return the text; NULL for a port that does */
+static const char *port_why(unsigned k)
+{
+    return servo_node_target_refusal(k, s_why, sizeof(s_why))
+               ? s_why : servo_node_drive_refusal(k, s_why, sizeof(s_why));
+}
+
 bool node_ready_port_row(rdy_row_t *r)
 {
     const unsigned k = servo_node_target();
@@ -42,13 +63,16 @@ bool node_ready_port_row(rdy_row_t *r)
     if (port_ref_node(k, &ref)) {
         (void)port_ref_compact(&ref, name, sizeof(name));
     }
-    const snd_why_t why = servo_node_drive_check(k);
-    const char *tag = servo_node_drive_tag(why);
-    if (tag != NULL) {
-        r->st = (uint8_t)(why == SND_SOURCE && !node_safe() ? RDY_WARN
-                                                            : RDY_BAD);
-        r->why = servo_node_drive_refusal(k, s_why, sizeof(s_why));
-        snprintf(r->value, sizeof(r->value), "%s", tag);
+    if (node_ready_cause(k) == NODE_CAUSE_PORT) {
+        const snd_why_t why = servo_node_drive_check(k);
+        const char *tag = servo_node_drive_tag(why);
+        const bool gone = servo_node_target_refusal(k, NULL, 0u);
+        r->st = (uint8_t)(!gone && why == SND_SOURCE && !node_safe()
+                              ? RDY_WARN : RDY_BAD);
+        ready_set_why(r, port_why(k));
+        if (!gone && tag != NULL) {
+            snprintf(r->value, sizeof(r->value), "%s", tag);
+        }
         r->fix = r->st != (uint8_t)RDY_BAD || ready_port_fix(r->why);
         return true;
     }
@@ -70,28 +94,29 @@ bool node_ready_supply_row(rdy_row_t *r)
         return false;
     }
     r->label = TR(SND_RAIL);
+    r->why = port_why(k);
     const srv_view_t *v = srvn_screen_view();
-    const snd_why_t why = servo_node_drive_check(k);
-    if (!v->fresh || why == SND_NO_STREAM) {
+    const node_cause_t cause = node_ready_cause(k);
+    const bool on = v->fresh && (v->f.flags & RCNODE_SF_RAIL) != 0u;
+    char volts[16];
+    snprintf(volts, sizeof(volts), "%u.%02uV",
+             (unsigned)(v->f.rail_mv / 1000u),
+             (unsigned)(v->f.rail_mv % 1000u / 10u));
+    if (cause == NODE_CAUSE_RAIL) {
+        /* Its own reason: the rail off, or the port's switch. */
         r->st = (uint8_t)RDY_BAD;
-        r->why = servo_node_drive_refusal(k, s_why, sizeof(s_why));
-        snprintf(r->value, sizeof(r->value), "--");
-        return true;
-    }
-    const uint16_t bit = (uint16_t)(1u << (k - 1u));
-    if ((v->f.flags & RCNODE_SF_RAIL) == 0u) {
-        r->st = (uint8_t)RDY_BAD;
-        r->why = servo_node_drive_refusal(k, s_why, sizeof(s_why));
-        snprintf(r->value, sizeof(r->value), "%s", ui_on_off(0));
-    } else if ((v->f.fitted & bit) != 0u && (v->f.port_on & bit) == 0u) {
-        r->st = (uint8_t)RDY_BAD;
-        r->why = servo_node_drive_refusal(k, s_why, sizeof(s_why));
-        snprintf(r->value, sizeof(r->value), TR(SND_ROW_OFF), k);
+        if (on) {
+            snprintf(r->value, sizeof(r->value), TR(SND_ROW_OFF), k);
+        } else {
+            snprintf(r->value, sizeof(r->value), "%s", ui_on_off(0));
+        }
     } else {
-        r->st = (uint8_t)RDY_LIVE;
-        snprintf(r->value, sizeof(r->value), "%s %u.%02uV", ui_on_off(1),
-                 (unsigned)(v->f.rail_mv / 1000u),
-                 (unsigned)(v->f.rail_mv % 1000u / 10u));
+        /* PORT has the reason: the row follows it. */
+        r->st = (uint8_t)RDY_IDLE;
+        snprintf(r->value, sizeof(r->value), "--");
+    }
+    if (on) {
+        ready_say_on(r, ui_on_off(1), volts);
     }
     return true;
 }

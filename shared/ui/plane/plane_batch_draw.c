@@ -289,8 +289,8 @@ void pb_draw_checks(gfx_canvas_t *c, int y)
         a.y = (int16_t)(a.y + y - pb_check_rect(0).y);
         const bool down = pl_pressed(PLANE_C_CHECK, i);
         const uint8_t st = (uint8_t)(r->bad    ? RDY_BAD
-                                     : r->warn ? RDY_WARN
-                                     : r->idle ? RDY_IDLE : RDY_OK);
+                                     : r->live ? RDY_LIVE
+                                     : r->warn ? RDY_WARN : RDY_OK);
         if (down) {
             gfx_fill_rect(c, a.x, a.y, a.w, a.h, UI_PANEL_HI);
         }

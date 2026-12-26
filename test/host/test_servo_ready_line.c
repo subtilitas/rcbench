@@ -15,6 +15,10 @@
  * - a_silent_meter_leaves_no_green_rail
  * - every_line_fits_the_card_in_each_language
  * - the_line_is_drawn_with_its_cross
+ * - the_first_row_a_tap_mends_is_named_past_one_that_none_does
+ * - a_line_that_says_running_repaints_over_the_same_rows
+ * - what_is_on_reads_on_in_every_state
+ * - every_reason_fits_behind_the_word_that_it_is_on
  *
  * SPDX-License-Identifier: MIT
  */
@@ -131,7 +135,7 @@ static const char *line_now(void)
 {
     static char b[64];
     ready_head_t h;
-    ready_head(&h);
+    ready_head_now(&h);
     return ready_head_text(&h, b, sizeof(b));
 }
 
@@ -142,7 +146,7 @@ static bool press_begins(void)
     ready_head_t h;
     ev(SV_HOLD_X, SV_HOLD_Y, TOUCH_EVENT_DOWN, 1);
     ra_ms(2200u);
-    ready_head(&h);
+    ready_head_now(&h);
     const bool began = h.say == (uint8_t)READY_SAY_RUNNING
                        || (drive_shown() && h.say == (uint8_t)READY_SAY_ARMED);
     ev(SV_HOLD_X, SV_HOLD_Y, TOUCH_EVENT_UP, 1);
@@ -169,7 +173,7 @@ TEST_CASE(start_takes_a_press_if_and_only_if_no_row_is_red)
                     continue;           /* DISARM */
                 }
                 ready_head_t h;
-                ready_head(&h);
+                ready_head_now(&h);
                 const unsigned reds = ready_reds();
                 const bool begins = press_begins();
                 if (begins != (h.say != (uint8_t)READY_SAY_MISSING)
@@ -288,8 +292,8 @@ TEST_CASE(a_silent_meter_leaves_no_green_rail)
     silent();
     CHECK(!svs_rail_read());
     CHECK(lim_ready_row(LRR_RAIL, &r));
-    CHECK_EQ(r.st, (uint8_t)RDY_IDLE);
-    CHECK_STR_EQ(r.value, "--");
+    CHECK_EQ(r.st, (uint8_t)RDY_WARN);      /* what feeds it may be live */
+    CHECK_STR_EQ(r.value, "NO READING");
     svs_gate_row_t g;
     svs_gate_row(SERVO_RUN_LIMIT, LRR_RAIL, &g);
     CHECK(g.why == NULL);                   /* the gate looks at it as before */
@@ -339,6 +343,148 @@ TEST_CASE(the_line_is_drawn_with_its_cross)
     CHECK(ready_sign_at(&cv, SV_RC_X + 5, SV_RDY_ROW_Y(LRR_METER), RDY_BAD));
 }
 
+/** @brief A row in state @p st.  @param label its label  @param st the state
+ *  @param fix a tap mends it  @return it */
+static rdy_row_t a_row(const char *label, rdy_state_t st, bool fix)
+{
+    rdy_row_t r;
+    memset(&r, 0, sizeof(r));
+    r.label = label;
+    r.st = (uint8_t)st;
+    r.fix = fix;
+    return r;
+}
+
+/* The rows as they were read: two that no tap mends stand over one that a
+ * tap does, and a row that is not red but takes a tap over all of them. */
+TEST_CASE(the_first_row_a_tap_mends_is_named_past_one_that_none_does)
+{
+    bench(SERVO_FN_LIMRUN, AGAINST_NONE, false);
+    const rdy_row_t row[] = {
+        a_row("PORT", RDY_OK, true),    a_row("METER", RDY_BAD, false),
+        a_row("RAIL", RDY_BAD, false),  a_row("RANGE", RDY_BAD, true),
+        a_row("SERVO", RDY_BAD, true),
+    };
+    ready_head_t h;
+    char b[64];
+    ready_head(row, 5, &h);
+    CHECK_STR_EQ(ready_head_text(&h, b, sizeof(b)), "4 MISSING: TAP RANGE");
+    ready_head(row, 3, &h);
+    CHECK_STR_EQ(ready_head_text(&h, b, sizeof(b)), "2 MISSING: METER");
+    ready_head(row, 1, &h);
+    CHECK_STR_EQ(ready_head_text(&h, b, sizeof(b)), "READY");
+}
+
+/* The hold's steps begin and no row has changed yet: the line alone goes
+ * from READY to RUNNING, and the card is drawn again for it. */
+TEST_CASE(a_line_that_says_running_repaints_over_the_same_rows)
+{
+    rdy_row_t was[READY_ROWS_MAX], now[READY_ROWS_MAX];
+    bench(SERVO_FN_LIMRUN, AGAINST_NONE, false);
+    const int n = ready_rows(was);
+    const uint32_t sig = ready_sig();
+    CHECK_STR_EQ(line_now(), "READY");
+    CHECK(svs_seq_begin());
+    CHECK_STR_EQ(line_now(), "RUNNING");
+    CHECK_EQ(ready_rows(now), n);
+    for (int i = 0; i < n; ++i) {
+        CHECK_EQ(now[i].st, was[i].st);
+        CHECK_STR_EQ(now[i].value, was[i].value);
+    }
+    CHECK(ready_sig() != sig);
+    svs_seq_end(SERVO_TEST_AB_OPERATOR);
+}
+
+/** @brief The supply row of the card shown.  @return it */
+static rdy_row_t supply_now(void)
+{
+    rdy_row_t r;
+    memset(&r, 0, sizeof(r));
+    const int i = servo_screen_fn() == SERVO_FN_RAUTO  ? (int)RAR_SUPPLY
+                  : servo_screen_fn() == SERVO_FN_TEST ? (int)TRR_PD
+                  : servo_screen_fn() == SERVO_FN_LIMRUN
+                      ? (int)LRR_SUPPLY : ready_count() - 2;
+    CHECK(ready_row(i, &r));
+    return r;
+}
+
+/* The PD mini on, at another voltage than a run's, on every function: met,
+ * with PORT red, and with its caps short of the run's 5.0V.  ready_judge()
+ * looks at each of the other benches too. */
+TEST_CASE(what_is_on_reads_on_in_every_state)
+{
+    for (int lang = 0; lang < (int)UI_LANG_COUNT; ++lang) {
+        const char *on = lang == (int)UI_LANG_DE ? "EIN" : "ON";
+        for (int f = 0; f < N_FN; ++f) {
+            for (int w = 0; w < (int)AGAINST_COUNT; ++w) {
+                bench(k_fn[f], (against_t)w, false);
+                ui_text_set_language((ui_lang_t)lang);
+                if (svs_pd_output_on()) {
+                    const rdy_row_t r = supply_now();
+                    CHECK_STR_EQ(r.label, "PD MINI");
+                    CHECK(strncmp(r.value, on, strlen(on)) == 0);
+                    CHECK_EQ(r.st, (uint8_t)RDY_LIVE);
+                    CHECK(r.on);
+                }
+                ready_judge();
+                ui_text_set_language(UI_LANG_EN);
+            }
+        }
+    }
+    /* PORT red: RUDDER AUTO on OUTPUTS. */
+    bench(SERVO_FN_RAUTO, AGAINST_NO_PINS, false);
+    rdy_row_t r;
+    CHECK(rauto_ready_row(RAR_PORT, &r));
+    CHECK_EQ(r.st, (uint8_t)RDY_BAD);
+    CHECK(strncmp(supply_now().value, "ON ", 3u) == 0);
+    CHECK(!supply_now().fix);               /* a tap does what it did */
+    CHECK(rauto_ready_row(RAR_RANGE, &r));
+    CHECK_STR_EQ(r.value, "--");
+}
+
+/* A red row whose output is on: ON and the reason in 20 cells for every tag
+ * the table has, or ON alone, never cut, and red throughout. */
+TEST_CASE(every_reason_fits_behind_the_word_that_it_is_on)
+{
+    static const struct {
+        ui_text_id_t tag;
+        const char *en, *de;
+    } k[] = {
+        { TX_RDY_TAG_SUPPLY_CAPS, "ON: ABOVE LIMITS", "EIN: ÜBER GRENZE" },
+        { TX_RDY_TAG_NEEDS_PD, "ON: NO PD MINI", "EIN: KEIN PD MINI" },
+        { TX_RDY_TAG_PD_5V, "ON: 5.0V NOT ALLOWED", "EIN: 5.0V GESPERRT" },
+        { TX_RDY_TAG_BELOW_4V8, "ON: BELOW 4.8V", "EIN: UNTER 4.8V" },
+        { TX_RDY_TAG_PD_OFF, "ON", "EIN" },         /* no room behind it */
+    };
+    for (int lang = 0; lang < (int)UI_LANG_COUNT; ++lang) {
+        ui_text_set_language((ui_lang_t)lang);
+        for (size_t i = 0; i < sizeof(k) / sizeof(k[0]); ++i) {
+            rdy_row_t r = a_row("PD MINI", RDY_BAD, false);
+            snprintf(r.value, sizeof(r.value), "%s", ui_tr(k[i].tag));
+            ready_say_on(&r, ui_on_off(1), "5.0V");
+            CHECK_STR_EQ(r.value, lang == (int)UI_LANG_DE ? k[i].de
+                                                          : k[i].en);
+            CHECK_EQ(r.st, (uint8_t)RDY_BAD);
+            CHECK(r.on);
+        }
+        size_t n = 0u;
+        const rdy_tag_t *t = ready_tags(&n);
+        for (size_t i = 0; i < n; ++i) {
+            rdy_row_t r = a_row("PD MINI", RDY_BAD, false);
+            snprintf(r.value, sizeof(r.value), "%s", ui_tr(t[i].tag));
+            ready_say_on(&r, "ARMED", NULL);
+            CHECK(gfx_text_cells(r.value) <= READY_VALUE_CELLS);
+        }
+    }
+    ui_text_set_language(UI_LANG_EN);
+    rdy_row_t r = a_row("PD MINI", RDY_IDLE, false);
+    ready_say_on(&r, "ON", "5.0V");
+    CHECK_STR_EQ(r.value, "ON 5.0V");
+    CHECK_EQ(r.st, (uint8_t)RDY_LIVE);
+    ready_say_on(&r, "ON", NULL);
+    CHECK_STR_EQ(r.value, "ON");
+}
+
 int main(void)
 {
     RUN(start_takes_a_press_if_and_only_if_no_row_is_red);
@@ -350,5 +496,9 @@ int main(void)
     RUN(a_silent_meter_leaves_no_green_rail);
     RUN(every_line_fits_the_card_in_each_language);
     RUN(the_line_is_drawn_with_its_cross);
+    RUN(the_first_row_a_tap_mends_is_named_past_one_that_none_does);
+    RUN(a_line_that_says_running_repaints_over_the_same_rows);
+    RUN(what_is_on_reads_on_in_every_state);
+    RUN(every_reason_fits_behind_the_word_that_it_is_on);
     return test_summary("servo_ready_line");
 }

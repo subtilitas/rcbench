@@ -108,8 +108,10 @@ typedef struct {
     char        value[64]; /**< the state on the right                     */
     bool        fix;       /**< a tap takes a fix; of a red row, one that
                                 can mend it                                */
-    bool        on;        /**< KST's and HITEC's supply row: the output is
-                                on, and a tap switches it off              */
+    bool        on;        /**< its output is on, or the bench ARMED: the
+                                value says so, red or not (ready_say_on()) */
+    bool        taps_off;  /**< KST's and HITEC's supply row: a tap
+                                switches it off                            */
 } rdy_row_t;
 
 /** @brief The card's and the sequence's state, the member `rdy` of the
@@ -175,6 +177,16 @@ const char *ready_tag(const char *why, char *buf, size_t n);
 /** @brief Row @p r's reason @p why: its whole text in `why`, its tag in
  *         `value`.  @param r the row @param why the gate text */
 void ready_set_why(rdy_row_t *r, const char *why);
+/**
+ * @brief Row @p r's output is on, and its value says so first: `ON 2.00A`
+ *        behind a bolt; a red row stays red, `ON: BELOW 4.8V`.  Called last,
+ *        when the row has its state and its tag.
+ * @param r the row
+ * @param word what is on, in the language showing: ON, or ARMED
+ * @param what what stands behind it on a row that is not red; NULL or ""
+ *        for the word alone
+ */
+void ready_say_on(rdy_row_t *r, const char *word, const char *what);
 /**
  * @brief The port line as a PORT row shows it: svs_port_line(), with the
  *        tag of a gate text longer than the row (PINS NOT READ).
@@ -249,8 +261,13 @@ typedef struct {
  *         runs, disarms, or a session holds the port
  */
 const char *ready_start_why(void);
-/** @brief The first line as it stands.  @param h receives it */
-void ready_head(ready_head_t *h);
+/** @brief The card's rows, read once.  @param row receives them,
+ *         READY_ROWS_MAX of them  @return how many there are */
+int ready_rows(rdy_row_t *row);
+/** @brief The first line for the rows as they were read.
+ *  @param row the rows, ready_rows()  @param n how many
+ *  @param h receives the line */
+void ready_head(const rdy_row_t *row, int n, ready_head_t *h);
 /** @brief The first line's text.  @param h the line @param buf receives it
  *  @param n its size  @return @p buf */
 const char *ready_head_text(const ready_head_t *h, char *buf, size_t n);
@@ -371,6 +388,20 @@ servo_test_abort_t svs_seq_stop_why(void);
  * @return true then
  */
 bool svs_seq_rail_waits(const char *why);
+
+/* --- servo_run_gate.c: rows LIMIT RUN, RUDDER AUTO and TEST share -------- */
+
+/**
+ * @brief The supply row where its output is on, red, met or waiting on PORT:
+ *        ready_say_on() with the voltage it is on at, 5.0V once START has set
+ *        it, and SET A.
+ * @param r the row, filled in
+ */
+void svs_row_supply_on(rdy_row_t *r);
+/** @brief The PORT PWM row while the port's pulse runs, and the ARM row while
+ *         the bench is ARMED: ready_say_on() for a row that is red or waits.
+ *  @param r the row, filled in  @param arm the ARM row */
+void svs_row_bench_on(rdy_row_t *r, bool arm);
 
 /* --- servo_rudder_auto_ready.c: RUDDER AUTO's rows ------------------------- */
 

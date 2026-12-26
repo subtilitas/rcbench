@@ -385,7 +385,7 @@ static void met_value(int i, char *b, size_t n, uint8_t *st)
         (void)nr_value(i == RAR_METER ? NR_ROW_METER
                        : i == RAR_PWM ? NR_ROW_NONE : NR_ROW_RAIL, b, n);
         *st = (uint8_t)(i == RAR_PWM ? RDY_IDLE
-                        : i == RAR_SUPPLY ? nr_rail_dot() : RDY_OK);
+                        : i == RAR_SUPPLY ? RDY_IDLE : RDY_OK);
         return;
     }
     switch ((rauto_row_t)i) {
@@ -424,13 +424,10 @@ static void met_value(int i, char *b, size_t n, uint8_t *st)
         snprintf(b, n, "%s", TR(RDY_FREE));
         break;
     case RAR_SUPPLY:
-        svs_row_supply_value(b, n, st, "");
+        svs_row_supply_value(b, n, st);
         break;
     case RAR_PWM:
         snprintf(b, n, "%s", ui_on_off(1));
-        if (value_live()) {
-            *st = (uint8_t)RDY_LIVE;
-        }
         break;
     case RAR_ARM:
         svs_row_arm_value(b, n, st);
@@ -464,7 +461,7 @@ bool rauto_ready_row(int i, rdy_row_t *r)
     svs_gate_row_t g;
     svs_gate_row(SERVO_RUN_RAUTO, i, &g);
     const char *mine = g.why;
-    if (g.port_bad && waits_on_port(i)) {
+    if (g.port_bad && (waits_on_port(i) || (i == RAR_METER && g.no_node))) {
         /* Without a PROG PORT the row means nothing yet; its text stays
          * for a tap. */
         r->st  = (uint8_t)RDY_IDLE;
@@ -501,9 +498,15 @@ bool rauto_ready_row(int i, rdy_row_t *r)
     r->fix = (i == RAR_PORT && (!bad || ready_port_fix(r->why)))
              || i == RAR_SERVO || i == RAR_RANGE
              || (i == RAR_ANGLE && (!bad || angle_fixable(r->why)))
-             || (i == RAR_METER && bad && !lim_meter_settles(r->why))
+             || (i == RAR_METER && bad && !nr_on()
+                 && !lim_meter_settles(r->why))
              || (i == RAR_ZERO && bad && enc_shown())
              || (i == RAR_SUPPLY && svs_row_supply_fix(r->st, r->why));
+    if (i == RAR_SUPPLY) {
+        svs_row_supply_on(r);
+    } else if (i == RAR_PWM || i == RAR_ARM) {
+        svs_row_bench_on(r, i == RAR_ARM);
+    }
     return true;
 }
 
@@ -555,7 +558,7 @@ void rauto_ready_tap(int i)
         }
         return;
     case RAR_METER:
-        if (r.st == (uint8_t)RDY_BAD) {
+        if (r.st == (uint8_t)RDY_BAD && !nr_on()) {
             wb_open_meter();
             return;
         }

@@ -90,6 +90,8 @@ typedef struct {
                            still raises the rail                     */
     bool port_bad;    /**< the PORT row has a text: the rows that
                            wait on it mean nothing yet               */
+    bool no_node;     /**< and it is that the node is not there: the
+                           meter, the node's own, waits on it too    */
 } svs_gate_row_t;
 /** @brief Why the target's programming port gives no servo pulse:
  *         servo_run_port_refusal() of the port the tester drives.  The age of
@@ -134,17 +136,16 @@ const char *svs_row_supply_label(void);
  *        bench sets the supply, the rail as read else, SET A after it where
  *        the PD mini feeds the servo.
  * @param b where it goes  @param n its size
- * @param st receives RDY_LIVE while the output is on
- * @param none the value without a reading of the rail
+ * @param st receives RDY_WARN without a reading of the rail
  */
-void svs_row_supply_value(char *b, size_t n, uint8_t *st, const char *none);
+void svs_row_supply_value(char *b, size_t n, uint8_t *st);
 /**
  * @brief The rail's voltage as the INA3221's last window read it.
  * @param b where it goes  @param n its size
- * @param st receives RDY_IDLE where the meter does not read the rail now
- * @param none the text without one
+ * @param st receives RDY_WARN where the meter does not read the rail now:
+ *        `NO READING`, and what feeds it may be live
  */
-void svs_row_rail_text(char *b, size_t n, uint8_t *st, const char *none);
+void svs_row_rail_text(char *b, size_t n, uint8_t *st);
 /**
  * @brief The ARM row's value where it is met: the bench as it is.  A run
  *        under way goes SAFE for each session of the programmer.

@@ -185,11 +185,12 @@ screen. The screen is `shared/ui/servo_limit_panel.c`, its left card
   while the run reads an angle, a dash and `AS5600 OFF` with the source off, a
   triangle and `IMU X+ NO READING` or `NODE X+ NO READING` while it gives none. The supply row is PROG 5V on
   the rbmod carrier's programming port, PD MINI where a PD mini feeds the
-  servo, SUPPLY otherwise. PROG 5V reads the run's `5.0V`, PD MINI the
-  run's `5.0V` and SUPPLY's SET A, `5.0V 2.00A`, `ON AT START 2.00A`
-  while the hold switches it on, and SUPPLY the rail's mean voltage. RAIL and
-  SUPPLY read `--` behind a dash while the INA3221 is silent: the last window is
-  no reading. On the bench's outputs SERVO reads `SEARCH ONLY` in
+  servo, SUPPLY otherwise. PROG 5V reads `ON 5.0V` and PD MINI `ON 5.0V 2.00A`,
+  the run's 5.0V and SUPPLY's SET A, `ON AT START 2.00A` while the hold switches
+  it on; on at another voltage it names that, `ON 7.4V 2.00A`, and the hold
+  sets it to 5.0V. SUPPLY reads the
+  rail's mean voltage. RAIL and SUPPLY read `NO READING` behind a triangle while
+  the INA3221 is silent: what feeds the rail may be live. On the bench's outputs SERVO reads `SEARCH ONLY` in
   grey, PROGRAMMER and PORT PWM `--`.
 - A tap on PORT opens the PORT choice; on ANGLE the
   [ANGLE SOURCE list](#angle-source); on RANGE the servo profile, the
@@ -333,8 +334,8 @@ A LIMIT RUN or RUDDER AUTO run, and every step of the automatic test, runs
 at SUPPLY's SET A where a PD mini feeds the servo
 (`shared/ui/servo_run_supply.c`).
 
-- The READY card's PD MINI row shows it after the voltage: `5.0V 2.00A` on
-  LIMIT RUN and RUDDER AUTO, `ON 2.00A` on TEST, amber `ON AT START 2.00A`
+- The READY card's PD MINI row shows it after the voltage: `ON 5.0V 2.00A` on
+  LIMIT RUN and RUDDER AUTO, `ON 2.00A` on TEST, `ON AT START 2.00A`
   while the hold or the steps switch the output on. The state stays within
   its 20 cells in English and German, three digits of mA included
   (`EIN BEI START 2.125A`).
@@ -2267,7 +2268,7 @@ the angle node).
   IS NOT SAFE`. The port line is the PORT button's in 20 cells: `PORT 1
   GPIO 13 PWM OFF` reads `PROG PORT 1 PWM OFF`, and SERVO PWM outputs name
   the pins that fit and the count of the rest. The supply row reads as LIMIT RUN's: PD MINI
-  `5.0V 2.00A` with SUPPLY's SET A where a PD mini feeds the servo. The
+  `ON 5.0V 2.00A` with SUPPLY's SET A where a PD mini feeds the servo. The
   rail line under the rows names the meter the run reads with its volts
   and amps.
 - A tap on PORT opens the PORT choice; on SERVO the SERVO choice,

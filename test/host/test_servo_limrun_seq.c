@@ -284,7 +284,7 @@ TEST_CASE(a_pd_mini_set_past_6v_runs_at_5v_and_stays_there)
     CHECK(fabsf(supply_screen_set_v() - 5.0f) < 0.005f);
     CHECK_EQ(ra.pd_ons, 1u);
     CHECK(servo_screen_limit_running());
-    snprintf(want, sizeof(want), "5.0V %s", amps);
+    snprintf(want, sizeof(want), "ON 5.0V %s", amps);
     CHECK_STR_EQ(lim_row(LRR_SUPPLY).value, want);
     ev(SV_RDY_X, SV_RDY_ROW_Y(LRR_SUPPLY), TOUCH_EVENT_DOWN, 1);
     ev(SV_RDY_X, SV_RDY_ROW_Y(LRR_SUPPLY), TOUCH_EVENT_UP, 1);

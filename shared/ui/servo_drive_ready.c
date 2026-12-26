@@ -94,6 +94,7 @@
 #include "servo_limrun.h"
 #include "servo_node_target.h"
 #include "servo_node_ready.h"
+#include "rx_pass_map.h"
 #include "settings.h"
 #include "supply_screen.h"
 #include "ui_plot.h"
@@ -387,8 +388,7 @@ static void supply_row(rdy_row_t *r)
     case FEED_P5:
         r->label = "PROG 5V";
         if (prog5v_box_on()) {
-            r->st = (uint8_t)RDY_LIVE;
-            snprintf(r->value, sizeof(r->value), "%s", ui_on_off(1));
+            ready_say_on(r, ui_on_off(1), NULL);
         } else if (!prog5v_box_live()) {
             r->st  = (uint8_t)RDY_BAD;
             r->why = TR(P5_LOCKED);
@@ -407,9 +407,9 @@ static void supply_row(rdy_row_t *r)
     case FEED_PD:
         r->label = "PD MINI";
         if (pd_on()) {
-            r->st = (uint8_t)RDY_LIVE;
-            snprintf(r->value, sizeof(r->value), "%s %.2fV", ui_on_off(1),
-                     (double)supply_screen_set_v());
+            char v[16];
+            snprintf(v, sizeof(v), "%.2fV", (double)supply_screen_set_v());
+            ready_say_on(r, ui_on_off(1), v);
         } else if (supply_screen_port_held()) {
             /* A programming port's: ARM leaves it to the port, and ARM's
              * own lock names the port. */
@@ -457,21 +457,28 @@ static void supply_row(rdy_row_t *r)
 }
 
 /**
- * @brief Whether a row over ARM's is red with @p why already: a port without
- *        its pulse, a node port that takes no commands.
- * @param why ARM's own refusal, or NULL
- * @return true then
+ * @brief The one row servo_arm_refusal() is red on: by its cause, not its
+ *        text.  A node port that is not there or takes no commands is
+ *        PORT's, its rail or its switch off the supply's, a port without
+ *        its pulse PORT's; an output the receiver feeds and a run's values
+ *        on their way back are ARM's own.
+ * @return the row; DRR_COUNT without a refusal
  */
-static bool named_above(const char *why)
+static drive_row_t refusal_row(void)
 {
-    for (int i = 0; why != NULL && i < drive_ready_count() - 1; ++i) {
-        rdy_row_t r;
-        if (drive_ready_row(i, &r) && r.st == (uint8_t)RDY_BAD
-            && r.why != NULL && strcmp(r.why, why) == 0) {
-            return true;
-        }
+    if (servo_arm_refusal() == NULL) {
+        return DRR_COUNT;
     }
-    return false;
+    const unsigned k = servo_node_target();
+    if (svs_run_giving()) {
+        return DRR_ARM;
+    }
+    if (k != 0u) {
+        return node_ready_cause(k) == NODE_CAUSE_RAIL   ? DRR_SUPPLY
+               : node_ready_cause(k) == NODE_CAUSE_PORT ? DRR_PORT
+                                                        : DRR_ARM;
+    }
+    return rxp_servo_refusal() != NULL ? DRR_ARM : DRR_PORT;
 }
 
 /**
@@ -482,14 +489,14 @@ static void arm_row(rdy_row_t *r)
 {
     r->label = "ARM";
     if (s.gate.armed) {
-        r->st = (uint8_t)RDY_LIVE;
-        snprintf(r->value, sizeof(r->value), "ARMED");
+        ready_say_on(r, "ARMED", NULL);
         return;
     }
     if (svs_arm_locked()) {
         r->st = (uint8_t)RDY_BAD;
         const char *node = servo_arm_refusal();
-        if (named_above(node)) {
+        const drive_row_t at = refusal_row();
+        if (at != DRR_ARM && at != DRR_COUNT) {
             /* One reason, one red row: ARM waits on it, its text stays for
              * a tap. */
             r->st  = (uint8_t)RDY_IDLE;
@@ -656,10 +663,11 @@ const char *drive_hold_blocked(int *row)
     const char *node = servo_arm_refusal();
     if (node != NULL) {
         if (row != NULL) {
-            /* PORT, the first row, for a port without its pulse; else the
-             * ARM row's place on this screen: the last of its rows. */
-            const char *none = svs_port_refusal();
-            *row = none != NULL && strcmp(node, none) == 0 ? 0 : n - 1;
+            const drive_row_t at = refusal_row();
+            *row = 0;
+            while (*row < n - 1 && kind_of(*row) != at) {
+                ++*row;
+            }
         }
         return node;
     }
@@ -792,15 +800,17 @@ bool drive_arm_press(const touch_event_t *evt)
     if (s.arm_down) {
         return true;            /* the contact that began it owns it */
     }
-    if (svs_arm_locked()) {
-        if (prog_holds()) {
-            ui_router_set_alert(prog_reg_hold_alert());
-        }
+    const bool locked = svs_arm_locked();
+    if (locked && prog_holds()) {
+        ui_router_set_alert(prog_reg_hold_alert());
         return true;
     }
     char line[128];
     if (ready_refusal(line, sizeof(line)) != NULL) {
         ui_action_refused(line);
+        return true;
+    }
+    if (locked) {
         return true;
     }
     s.arm_down = true;

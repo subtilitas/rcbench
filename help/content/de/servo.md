@@ -135,22 +135,22 @@ Bei eingeschaltetem PROG 5V bedeuten zwei Fenster unter 3000mV einen Ausfall der
 
 ### Die Zeichen von BEREIT
 
-Jede Karte BEREIT und die Karte einer [Serie von MODELL](plane.md) zeigen den Zustand einer Zeile als Zeichen. Eine Karte mit einem roten Kreuz nimmt kein START an, eine ohne nimmt es an.
+Jede Karte BEREIT und die Karte einer [Serie von MODELL](plane.md) zeigen den Zustand einer Zeile als Zeichen. Eine Karte mit einem roten Kreuz nimmt kein START an, eine ohne nimmt es an. Eine Serie von MODELL wartet auch ohne Kreuz: auf den Punkt von NUR EIN SERVO und auf ANNEHMEN am Servo Modul(9x).
 
 | Zeichen | Zustand |
 |---|---|
 | grüner Haken | erfüllt |
-| rotes Kreuz | fehlt: sperrt START, ARM oder VERBINDEN |
+| rotes Kreuz | fehlt: sperrt START, ARM oder VERBINDEN. Ein Ausgang, der an ist, sagt es: `EIN: UNTER 4.8V` |
 | grüner Pfeil | START, ARM oder VERBINDEN erledigt es selbst |
 | gelber Blitz | ein Ausgang ist über diese Zeile an |
-| grauer Strich | nicht nötig: wartet auf PORT, der Teil ist aus, oder sein Messgerät schweigt |
-| gelbes Dreieck | sieh nach; es sperrt nichts |
+| grauer Strich | nicht nötig: wartet auf PORT, oder der Teil ist aus |
+| gelbes Dreieck | sieh nach; es sperrt nichts. Eine Schiene mit `KEIN MESSWERT` kann an sein |
 
 Die erste Zeile zeigt BEREIT, LÄUFT, ARMED oder was fehlt: `1 FEHLT: MESSGERÄT ANTIPPEN` nennt die Zeile, deren Tippen es beheben kann, `2 FEHLEN: PORT ANTIPPEN` die erste von zweien. Bei `1 FEHLT: ARM`, ohne ANTIPPEN, behebt es kein Tippen; ein Tippen auf die Zeile nennt den Grund im Alarmband.
 
 ### Die Strombegrenzung
 
-Der automatische Test, der Endlagenlauf und RUDER AUTO laufen mit SET A von SUPPLY, wo ein PD mini das Servo speist. Die Zeile PD MINI der Karte BEREIT zeigt sie nach der Spannung: `EIN 2.00A` auf TEST, `5.0V 2.00A` auf LIMIT RUN und RUDER AUTO, `EIN BEI START 2.00A`, solange das Halten oder die Stufen den Ausgang einschalten. Die Listen von LIMIT RUN und RUDER AUTO führen sie als STROM, `SET A 2.00A`.
+Der automatische Test, der Endlagenlauf und RUDER AUTO laufen mit SET A von SUPPLY, wo ein PD mini das Servo speist. Die Zeile PD MINI der Karte BEREIT zeigt sie nach der Spannung: `EIN 2.00A` auf TEST, `EIN 5.0V 2.00A` auf LIMIT RUN und RUDER AUTO, `EIN BEI START 2.00A`, solange das Halten oder die Stufen den Ausgang einschalten. Die Listen von LIMIT RUN und RUDER AUTO führen sie als STROM, `SET A 2.00A`.
 
 - Ein Tippen auf die Zeile, wenn sie nicht rot ist, oder auf STROM öffnet das Tastenfeld von SUPPLY: STROMBEGRENZUNG in A innerhalb der Grenzen und AUSGANGSGRENZEN von SUPPLY. OK setzt SET A; SET V bleibt.
 - Bei eingeschaltetem Ausgang kommt zuerst die Frage von SUPPLY, wie auf SUPPLY: `AUSGANG IST EINGESCHALTET`, ÜBERNEHMEN oder ABBRECHEN.
@@ -217,7 +217,7 @@ Der Endlagenlauf sucht mechanische Anschläge an beiden Enden des eingebauten Se
 
 Die linke Karte zeigt den Modus, dann Ausgang und Messgerät: `AUSGANG PROG-PORT 1 GPIO 13, STROM INA3221 0x41 CH2` oder `AUSGANG SERVO PWM GPIO 2, STROM INA3221 0x40 CH1`. UNTERES ENDE und OBERES ENDE zeigen die Enden des letzten Laufs in us, oder `FREI`. Die Zustandszeilen darunter nennen den laufenden Schritt, warum das Halten gesperrt ist, und das letzte Ergebnis mit seiner Datei.
 
-Die Karte BEREIT rechts zeigt, was der Start braucht, eine Zeile je Punkt: PORT, SERVO, MESSGERÄT, WINKEL, SCHIENE, BEREICH, PROGRAMMER, die Versorgung (PROG 5V auf dem [rbmod-Carrier](https://github.com/subtilitas/rcbench/wiki/Carrier-de), PD MINI, wo das PD mini das Servo speist), PORT-PWM und ARM. PROG 5V zeigt die `5.0V` des Laufs, PD MINI die `5.0V` des Laufs und SET A von SUPPLY, `5.0V 2.00A`; ein Tippen auf ein PD MINI, das nicht rot ist, öffnet das Tastenfeld von SET A ([Die Strombegrenzung](#die-strombegrenzung)). [Die Zeichen von BEREIT](#die-zeichen-von-bereit) zeigen den Zustand jeder Zeile. Ein Tippen auf PORT öffnet die Port-Auswahl, auf SERVO die drei Programmierer über der linken Spalte, auf BEREICH das [Servoprofil](servo-settings.md) bei PULS MIN, auf WINKEL die [Liste WINKELQUELLE](servo-rudder.md#die-winkelquelle), die nichts verweigert, auf ein rotes MESSGERÄT [Sensoren](setup-sensors.md) am INA3221, auf ein rotes PD MINI mit `PD MINI: 5.0V AUSSERHALB SEINER GRENZEN` die Grenzen in der Optionsliste von [SUPPLY](supply.md). Ein Tippen auf eine andere rote Zeile oder auf das graue Halten nennt sie im Alarmband.
+Die Karte BEREIT rechts zeigt, was der Start braucht, eine Zeile je Punkt: PORT, SERVO, MESSGERÄT, WINKEL, SCHIENE, BEREICH, PROGRAMMER, die Versorgung (PROG 5V auf dem [rbmod-Carrier](https://github.com/subtilitas/rcbench/wiki/Carrier-de), PD MINI, wo das PD mini das Servo speist), PORT-PWM und ARM. PROG 5V zeigt `EIN 5.0V`, PD MINI mit SET A von SUPPLY `EIN 5.0V 2.00A`; ein Tippen auf ein PD MINI, das nicht rot ist, öffnet das Tastenfeld von SET A ([Die Strombegrenzung](#die-strombegrenzung)). [Die Zeichen von BEREIT](#die-zeichen-von-bereit) zeigen den Zustand jeder Zeile. Ein Tippen auf PORT öffnet die Port-Auswahl, auf SERVO die drei Programmierer über der linken Spalte, auf BEREICH das [Servoprofil](servo-settings.md) bei PULS MIN, auf WINKEL die [Liste WINKELQUELLE](servo-rudder.md#die-winkelquelle), die nichts verweigert, auf ein rotes MESSGERÄT [Sensoren](setup-sensors.md) am INA3221, auf ein rotes PD MINI mit `PD MINI: 5.0V AUSSERHALB SEINER GRENZEN` die Grenzen in der Optionsliste von [SUPPLY](supply.md). Ein Tippen auf eine andere rote Zeile oder auf das graue Halten nennt sie im Alarmband.
 
 Der Lauf verwendet ausschließlich den INA3221-Kanal für das Testerziel. Solange eine dieser Bedingungen gilt, ist ihre Zeile rot, das Halten grau, und die erste Zustandszeile nennt den Grund:
 

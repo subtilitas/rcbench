@@ -17,6 +17,7 @@
 #include <string.h>
 
 #include "prog_choice.h"
+#include "servo_node_target.h"
 #include "ui_text.h"
 
 /* Last: its layout macros have short names (W, H, PAD), which no header
@@ -93,7 +94,7 @@ static void name_loose(const char *why, ready_head_t *h)
     }
 }
 
-void ready_head(ready_head_t *h)
+void ready_head(const rdy_row_t *row, int n, ready_head_t *h)
 {
     memset(h, 0, sizeof(*h));
     if (goes_on()) {
@@ -105,22 +106,23 @@ void ready_head(ready_head_t *h)
                                         : READY_SAY_RUNNING);
         return;
     }
-    for (int i = 0; i < ready_count(); ++i) {
-        rdy_row_t r;
-        if (!ready_row(i, &r) || r.st != (uint8_t)RDY_BAD) {
+    for (int i = 0; i < n; ++i) {
+        const rdy_row_t *r = &row[i];
+        if (r->st != (uint8_t)RDY_BAD) {
             continue;
         }
         /* The first red row, or the first a tap mends. */
-        if (h->missing == 0u || (r.fix && !h->tap)) {
-            snprintf(h->name, sizeof(h->name), "%s", r.label);
-            h->tap = r.fix;
+        if (h->missing == 0u || (r->fix && !h->tap)) {
+            snprintf(h->name, sizeof(h->name), "%s", r->label);
+            h->tap = r->fix;
         }
         ++h->missing;
     }
     const servo_run_kind_t kind = kind_now();
     const char *loose = kind == SERVO_RUN_KINDS ? NULL : svs_gate_loose(kind);
     if (loose == NULL && h->missing == 0u) {
-        loose = ready_start_why();      /* READY stands over no refusal */
+        /* READY stands over no refusal. */
+        loose = drive_shown() ? servo_arm_refusal() : ready_start_why();
     }
     if (loose != NULL) {
         if (!h->tap) {

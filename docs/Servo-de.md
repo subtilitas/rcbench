@@ -205,11 +205,12 @@ SERVO-Funktionsbildschirms. Der Bildschirm steht in
   `AS5600 AUS` bei ausgeschalteter Quelle, ein Dreieck und `IMU X+ KEIN
   MESSWERT` oder `NODE X+ KEIN MESSWERT`, solange sie keinen liefert. Die Versorgungszeile heißt PROG 5V am Programmierport des
   rbmod-Carriers, PD MINI, wo ein PD mini das Servo speist, sonst
-  VERSORGUNG. PROG 5V zeigt die `5.0V` des Laufs, PD MINI die `5.0V` des
-  Laufs und SET A von SUPPLY, `5.0V 2.00A`, `EIN BEI START 2.00A`,
-  solange das Halten es einschaltet, und VERSORGUNG die mittlere Spannung
-  der Schiene. SCHIENE und VERSORGUNG zeigen `--` hinter einem Strich,
-  solange der INA3221 schweigt: das letzte Fenster ist kein Messwert. An den Ausgängen des Prüfstands zeigt
+  VERSORGUNG. PROG 5V zeigt `EIN 5.0V` und PD MINI `EIN 5.0V 2.00A`,
+  die 5.0V des Laufs und SET A von SUPPLY, `EIN BEI START 2.00A`, solange
+  das Halten es einschaltet; ist es mit einer anderen Spannung an,
+  steht diese da, `EIN 7.4V 2.00A`, und das Halten stellt 5.0V ein. VERSORGUNG zeigt die mittlere Spannung der Schiene.
+  SCHIENE und VERSORGUNG zeigen `KEIN MESSWERT` hinter einem Dreieck,
+  solange der INA3221 schweigt: was die Schiene speist, kann an sein. An den Ausgängen des Prüfstands zeigt
   SERVO `NUR SUCHE` in Grau, PROGRAMMER und PORT-PWM `--`.
 - Ein Tippen auf PORT öffnet die PORT-Auswahl; auf WINKEL die
   [Liste WINKELQUELLE](#winkelquelle); auf BEREICH das Servoprofil, die
@@ -370,7 +371,7 @@ Tests laufen mit SET A von SUPPLY, wo ein PD mini das Servo speist
 (`shared/ui/servo_run_supply.c`).
 
 - Die Zeile PD MINI der Karte BEREIT zeigt sie nach der Spannung:
-  `5.0V 2.00A` auf LIMIT RUN und RUDER AUTO, `EIN 2.00A` auf TEST, gelb
+  `EIN 5.0V 2.00A` auf LIMIT RUN und RUDER AUTO, `EIN 2.00A` auf TEST,
   `EIN BEI START 2.00A`, solange das Halten oder die Stufen den Ausgang
   einschalten. Der Zustand bleibt in Englisch und Deutsch in seinen 20
   Zellen, auch mit drei Stellen mA (`EIN BEI START 2.125A`).
@@ -2395,7 +2396,7 @@ authentifiziert (`SECURITY.md`, die Bluetooth-IMU und das Winkelmodul).
   Zellen: `PORT 1 GPIO 13 PWM AUS` steht als `PROG-PORT 1 PWM AUS`, und
   Ausgänge mit SERVO PWM nennen die Pins, die passen, und die Zahl der
   übrigen. Die Zeile der Versorgung zeigt wie
-  beim Endlagenlauf: PD MINI `5.0V 2.00A` mit SET A von SUPPLY, wo ein PD
+  beim Endlagenlauf: PD MINI `EIN 5.0V 2.00A` mit SET A von SUPPLY, wo ein PD
   mini das Servo speist. Die Schienenzeile unter den Zeilen nennt das
   Messgerät des Laufs mit Volt und Ampere.
 - Ein Tippen auf PORT öffnet die PORT-Auswahl; auf SERVO die Auswahl

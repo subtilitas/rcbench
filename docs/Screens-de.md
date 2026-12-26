@@ -3274,8 +3274,8 @@ Die linke Karte, x 18 bis 618 des Inhalts:
 
 Die zehn Zeilen der Karte BEREIT sind PORT, SERVO, MESSGERÄT, WINKEL,
 SCHIENE, BEREICH, PROGRAMMER, die Versorgung (PROG 5V, PD MINI oder
-VERSORGUNG), PORT-PWM und ARM. PROG 5V zeigt die `5.0V` des Laufs, PD
-MINI die `5.0V` des Laufs und SET A von SUPPLY, `5.0V 2.00A`, und ein
+VERSORGUNG), PORT-PWM und ARM. PROG 5V zeigt `EIN 5.0V`, PD
+MINI mit SET A von SUPPLY `EIN 5.0V 2.00A`, und ein
 Tipp auf PD MINI öffnet das Tastenfeld von SET A
 ([Servo: Die Strombegrenzung des Laufs](Servo-de.md#die-strombegrenzung-des-laufs)).
 2s HALTEN: ARM + START stellt ein PD mini auf 5,0V, schaltet
@@ -3317,11 +3317,11 @@ kein START an, eine ohne nimmt es an.
 | Zeichen | Farbe | Zustand |
 | --- | --- | --- |
 | Haken | grün | erfüllt |
-| Kreuz auf einer Scheibe | rot | fehlt: sperrt START, ARM oder VERBINDEN |
+| Kreuz auf einer Scheibe | rot | fehlt: sperrt START, ARM oder VERBINDEN; ein Ausgang, der an ist, sagt es, `EIN: UNTER 4.8V` |
 | Pfeil | grün | START, ARM oder VERBINDEN erledigt es selbst, `START SCHALTET EIN` |
-| Blitz | gelb | ein Ausgang ist über diese Zeile an: die Versorgung, der Puls, ARMED, ein Port, den eine Sitzung hält |
-| Strich | grau | nicht nötig: wartet auf PORT, der Teil ist aus, oder sein Messgerät schweigt |
-| Dreieck | gelb | sieh nach: es sperrt nichts |
+| Blitz | gelb | ein Ausgang ist über diese Zeile an, und eine Versorgung zeigt `EIN`: die Versorgung, der Puls, ARMED, ein Port, den eine Sitzung hält |
+| Strich | grau | nicht nötig: wartet auf PORT, oder der Teil ist aus |
+| Dreieck | gelb | sieh nach: es sperrt nichts; eine Schiene mit `KEIN MESSWERT` kann an sein |
 
 Die erste Zeile der Karte sagt, was als Nächstes kommt:
 
@@ -3335,7 +3335,10 @@ Die erste Zeile der Karte sagt, was als Nächstes kommt:
 
 Das Soll von RUDER AUTO hat keine Zeile. Liegt es innerhalb der doppelten
 Toleranz, steht dort `1 FEHLT: TOLERANZ ANTIPPEN`, das Feld auf der linken
-Karte. Die Karte von MODELL hat die Zeichen und keine erste Zeile. Die
+Karte. Eine Ursache ist ein Kreuz: Ist ein Servo Modul nicht verbunden,
+steht es bei PORT, und die Zeilen, die daraus folgen, haben einen Strich.
+Die Karte von MODELL hat die Zeichen und keine erste Zeile; ihr Halten wartet
+auch ohne Kreuz auf den Punkt von NUR EIN SERVO und auf ANNEHMEN am Modul. Die
 Tabelle der Zustände und Zeichen ist `shared/ui/ready_sign.c`, die Zeile
 `shared/ui/servo_ready_line.c`.
 

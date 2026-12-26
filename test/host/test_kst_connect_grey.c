@@ -14,6 +14,7 @@
  * - a_reason_that_comes_or_goes_repaints
  * - the_ready_cards_port_row_is_red_without_a_pin
  * - a_session_that_cannot_answer_is_red_on_the_card
+ * - a_supply_that_is_on_says_so_though_it_is_refused
  *
  * SPDX-License-Identifier: MIT
  */
@@ -374,6 +375,33 @@ TEST_CASE(a_session_that_cannot_answer_is_red_on_the_card)
     ready_judge();
 }
 
+/* The PD mini on at 4.00V: red for CONNECT, and it says that it is on; a tap
+ * still switches it off.  On OUTPUTS the row waits on PORT and says so
+ * too. */
+TEST_CASE(a_supply_that_is_on_says_so_though_it_is_refused)
+{
+    rdy_row_t r;
+
+    bench(WHY_LOW_SUPPLY, true);
+    servo_screen_show_fn(SERVO_FN_KST);
+    supply_screen_set_output(true);
+    CHECK(ready_row(PRR_SUPPLY, &r));
+    CHECK_EQ(r.st, (uint8_t)RDY_BAD);
+    CHECK_STR_EQ(r.value, "ON: BELOW 4.8V");
+    CHECK(r.on);
+    CHECK(r.taps_off);
+    ready_judge();
+    settings_set(SET_SERVO_TARGET, 0.0f);
+    servo_screen_set_drive(0u, 0u, false);
+    CHECK(ready_row(PRR_SUPPLY, &r));
+    CHECK_STR_EQ(r.label, "PD MINI");
+    CHECK(strncmp(r.value, "ON", 2u) == 0);
+    CHECK(r.on);
+    supply_screen_set_output(false);
+    CHECK(ready_row(PRR_SUPPLY, &r));
+    CHECK(!r.on);
+}
+
 int main(void)
 {
     RUN(no_green_connect_whose_first_check_fails);
@@ -384,6 +412,7 @@ int main(void)
     RUN(a_reason_that_comes_or_goes_repaints);
     RUN(the_ready_cards_port_row_is_red_without_a_pin);
     RUN(a_session_that_cannot_answer_is_red_on_the_card);
+    RUN(a_supply_that_is_on_says_so_though_it_is_refused);
     free(fb);
     return test_summary("kst_connect_grey");
 }

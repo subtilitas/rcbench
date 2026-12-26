@@ -293,3 +293,42 @@ void ready_set_why(rdy_row_t *r, const char *why)
     r->why = why;
     (void)ready_tag(why, r->value, sizeof(r->value));
 }
+
+void ready_say_on(rdy_row_t *r, const char *word, const char *what)
+{
+    char v[sizeof(r->value)];
+    r->on = true;
+    if (r->st != (uint8_t)RDY_BAD) {
+        r->st = (uint8_t)RDY_LIVE;
+        const bool more = what != NULL && what[0] != '\0';
+        snprintf(v, sizeof(v), "%s%s%s", word, more ? " " : "",
+                 more ? what : "");
+        memcpy(r->value, v, sizeof(v));
+        return;
+    }
+    /* Red: the reasons whose tag has no room behind the word. */
+    const struct {
+        const char *tag, *on;
+    } k_short[] = {
+        { TR(RDY_TAG_SUPPLY_CAPS), TR(RDY_ON_CAPS) },
+        { TR(RDY_TAG_NEEDS_PD), TR(RDY_ON_NEEDS_PD) },
+        { TR(RDY_TAG_PD_5V), TR(RDY_ON_PD_5V) },
+    };
+    unsigned in[2];
+    if (p5_in_nums(r->why, in)) {
+        snprintf(r->value, sizeof(r->value), "%s", TR(RDY_ON_INPUT));
+        return;
+    }
+    for (size_t i = 0; i < sizeof(k_short) / sizeof(k_short[0]); ++i) {
+        if (strcmp(r->value, k_short[i].tag) == 0) {
+            snprintf(r->value, sizeof(r->value), "%s", k_short[i].on);
+            return;
+        }
+    }
+    const int cells = snprintf(v, sizeof(v), "%s: %.48s", word, r->value);
+    if (gfx_text_width(SV_FONT_LABEL, v, 1)
+            > READY_VALUE_CELLS * SV_CELL || cells >= (int)sizeof(v)) {
+        snprintf(v, sizeof(v), "%s", word);     /* a tap names the reason */
+    }
+    memcpy(r->value, v, sizeof(v));
+}

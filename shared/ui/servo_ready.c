@@ -233,6 +233,17 @@ bool ready_row(int i, rdy_row_t *r)
     return fn_now()->row(i, r);
 }
 
+int ready_rows(rdy_row_t *row)
+{
+    const int n = ready_count();
+    for (int i = 0; i < n; ++i) {
+        if (!ready_row(i, &row[i])) {
+            return i;
+        }
+    }
+    return n;
+}
+
 const char *ready_refusal(char *buf, size_t n)
 {
     if (buf == NULL || n == 0u) {
@@ -347,19 +358,29 @@ static void cut_value(const char *value, int cells, char *out, size_t n)
     snprintf(out, n, "%.*s", (int)cut, value);
 }
 
-int ready_tag_left(void)
+/**
+ * @brief ready_tag_left() for the rows as they were read.
+ * @param row the rows, ready_rows()
+ * @param n how many
+ * @return its x, px
+ */
+static int tag_left(const rdy_row_t *row, int n)
 {
     int widest = 0;
-    for (int i = 0; i < ready_count(); ++i) {
-        rdy_row_t r;
-        if (ready_row(i, &r)) {
-            char v[64];
-            cut_value(r.value, READY_VALUE_CELLS, v, sizeof(v));
-            const int w = gfx_text_width(SV_FONT_LABEL, v, 1);
-            widest = (w > widest) ? w : widest;
-        }
+    for (int i = 0; i < n; ++i) {
+        char v[64];
+        cut_value(row[i].value, READY_VALUE_CELLS, v, sizeof(v));
+        const int w = gfx_text_width(SV_FONT_LABEL, v, 1);
+        widest = (w > widest) ? w : widest;
     }
     return RDY_X + RDY_W - TAG_EXTRA - widest;
+}
+
+int ready_tag_left(void)
+{
+    rdy_row_t row[READY_ROWS_MAX];
+    const int n = ready_rows(row);
+    return tag_left(row, n);
 }
 
 gfx_rect_t ready_tag_rect(int i)
@@ -407,41 +428,40 @@ void ready_draw_tag(gfx_canvas_t *c, int x, int r, int y, bool pressed)
  * @brief Row @p i drawn: its ground, sign, label and its value on a tag
  *        from @p left, the value cut to its 20 cells.
  * @param c the canvas
- * @param i the row
- * @param left the tags' shared left edge, ready_tag_left()
+ * @param i its place
+ * @param r the row
+ * @param left the tags' shared left edge, tag_left()
  */
-static void draw_row(gfx_canvas_t *c, int i, int left)
+static void draw_row(gfx_canvas_t *c, int i, const rdy_row_t *r, int left)
 {
-    rdy_row_t r;
-    if (!ready_row(i, &r)) {
-        return;
-    }
     const gfx_rect_t a = ready_row_rect(i);
     gfx_fill_rect(c, a.x, a.y, a.w, a.h,
                   ui_theme_color(s.rdy.pressed == i ? UI_C_PANEL_HI
                                                     : UI_C_PANEL));
     const int ty = a.y + (READY_ROW_H - 20) / 2;
-    ready_sign_draw(c, RDY_X + DOT_DX, a.y + READY_ROW_H / 2, r.st);
-    gfx_text(c, RDY_X + 18, ty, r.label, SV_FONT_LABEL,
+    ready_sign_draw(c, RDY_X + DOT_DX, a.y + READY_ROW_H / 2, r->st);
+    gfx_text(c, RDY_X + 18, ty, r->label, SV_FONT_LABEL,
              ui_theme_color(UI_C_TEXT_DIM), 1);
     ready_draw_tag(c, left, RDY_X + RDY_W,
                    a.y + (READY_ROW_H - READY_TAG_H) / 2, s.rdy.pressed == i);
     char v[64];
-    cut_value(r.value, READY_VALUE_CELLS, v, sizeof(v));
+    cut_value(r->value, READY_VALUE_CELLS, v, sizeof(v));
     gfx_text(c, left + READY_TAG_PAD, ty, v, SV_FONT_LABEL,
-             ui_theme_color((ui_color_id_t)ready_look(r.st)->value), 1);
+             ui_theme_color((ui_color_id_t)ready_look(r->st)->value), 1);
 }
 
 /**
  * @brief The first line: white behind a cross while something is missing,
  *        so that it reads without its colour, else in the accent.
  * @param c the canvas
+ * @param row the rows, ready_rows()
+ * @param n how many
  */
-static void draw_head(gfx_canvas_t *c)
+static void draw_head(gfx_canvas_t *c, const rdy_row_t *row, int n)
 {
     ready_head_t h;
     char line[64];
-    ready_head(&h);
+    ready_head(row, n, &h);
     const bool missing = h.say == (uint8_t)READY_SAY_MISSING;
     if (missing) {
         ready_sign_draw(c, RDY_X + DOT_DX, READY_TITLE_Y + 10,
@@ -480,11 +500,13 @@ void ready_render(gfx_canvas_t *c)
     const gfx_rect_t a = ready_card_rect();
     gfx_fill_rect(c, a.x + 1, a.y + 1, a.w - 2, a.h - 2,
                   ui_theme_color(UI_C_PANEL));
-    draw_head(c);
+    rdy_row_t row[READY_ROWS_MAX];
+    const int n = ready_rows(row);
+    draw_head(c, row, n);
     /* One left edge for every tag: the widest value's. */
-    const int left = ready_tag_left();
-    for (int i = 0; i < ready_count(); ++i) {
-        draw_row(c, i, left);
+    const int left = tag_left(row, n);
+    for (int i = 0; i < n; ++i) {
+        draw_row(c, i, &row[i], left);
     }
     /* KST and HITEC: the plot under their rows. */
     if (prog_ready_shown()) {
@@ -500,21 +522,20 @@ void ready_render(gfx_canvas_t *c)
 uint32_t ready_sig(void)
 {
     uint32_t h = 2166136261u;
-    for (int i = 0; i < ready_count(); ++i) {
-        rdy_row_t r;
-        if (!ready_row(i, &r)) {
-            continue;
-        }
-        h = (h ^ r.st) * 16777619u;
-        for (const char *p = r.value; *p != '\0'; ++p) {
+    rdy_row_t row[READY_ROWS_MAX];
+    const int n = ready_rows(row);
+    for (int i = 0; i < n; ++i) {
+        const rdy_row_t *r = &row[i];
+        h = (h ^ r->st) * 16777619u;
+        for (const char *p = r->value; *p != '\0'; ++p) {
             h = (h ^ (uint8_t)*p) * 16777619u;
         }
-        for (const char *p = r.label; *p != '\0'; ++p) {
+        for (const char *p = r->label; *p != '\0'; ++p) {
             h = (h ^ (uint8_t)*p) * 16777619u;
         }
     }
     ready_head_t head;
-    ready_head(&head);
+    ready_head(row, n, &head);
     h = (h ^ head.say) * 16777619u;
     h = (h ^ head.missing ^ (head.tap ? 0x100u : 0u)) * 16777619u;
     for (const char *p = head.name; *p != '\0'; ++p) {

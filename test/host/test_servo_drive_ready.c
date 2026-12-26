@@ -27,10 +27,13 @@
  * - a_clear_that_does_not_come_fails_at_500ms_naming_the_failsafe
  * - a_failsafe_read_after_the_on_fails_at_once_not_at_1000ms
  * - other_faults_take_no_clear_and_fault_10_refuses_at_once
+ * - a_press_on_the_grey_arm_names_the_reason
  *
  * SPDX-License-Identifier: MIT
  */
 #include "servo_rauto_kst_rig.h"
+#include "band_rig.h"
+#include "port_view.h"
 #include "ready_sign_at.h"
 #include "rx_pass_map.h"
 #include "start_clear.h"
@@ -760,6 +763,58 @@ TEST_CASE(arm_is_refused_while_the_receiver_feeds_an_output_of_the_target)
     CHECK(rxp_servo_refusal() == NULL);
 }
 
+/* servo_run_int.h's. */
+const char *svs_port_refusal(void);
+
+/** @brief A press on the grey ARM with @p why against it: the band has
+ *         `row: reason`, and no hold begins.  @param label the row's */
+static void arm_names(const char *label, const char *why)
+{
+    char want[160];
+    ui_router_set_alert(NULL);
+    ev(SV_ARM_X, SV_FOOT_Y, TOUCH_EVENT_DOWN, 1);
+    snprintf(want, sizeof(want), TR(RDY_BAND), label, why);
+    CHECK_STR_EQ(band(), want);
+    ra_ms(2300u);
+    ev(SV_ARM_X, SV_FOOT_Y, TOUCH_EVENT_UP, 1);
+    CHECK_EQ(ra.arms, 0u);
+    CHECK(!svs_seq_busy());
+}
+
+/* The grey ARM answers a press: an output the receiver feeds is ARM's own
+ * reason, a port without a pin PORT's; a programmer that holds the port
+ * keeps its own alert. */
+TEST_CASE(a_press_on_the_grey_arm_names_the_reason)
+{
+    rx_pass_feed_t f;
+    port_view_t pv;
+
+    band_live();
+    pd_off_on_live();
+    ra.arms = 0u;
+    memset(&f, 0, sizeof(f));
+    f.up = f.has_page = f.enabled = true;
+    f.state = (uint8_t)LINK_RXP_LIVE;
+    f.fed = 0x0004u;
+    rxp_ui_feed(&f);
+    arm_names("ARM", rxp_servo_refusal());
+    rxp_ui_feed(NULL);
+
+    port_view_unknown(&pv);
+    pv.count = LINK_PG_PORTS_MAX;
+    pv.has_func = true;
+    pv.func[0] = (uint8_t)LINK_PG_FN_SERVO_PWM;
+    port_view_set(&pv);
+    settings_set(SET_SERVO_TARGET, 1.0f);
+    CHECK(svs_port_refusal() != NULL);
+    CHECK_EQ(drow(LV_PORT).st, (uint8_t)RDY_BAD);
+    CHECK_EQ(drow(LV_ARM).st, (uint8_t)RDY_IDLE);   /* one cause, one cross */
+    CHECK_EQ(ready_reds(), 1u);
+    arm_names(TR(SVH_PORT), svs_port_refusal());
+    port_view_unknown(&pv);
+    port_view_set(&pv);
+}
+
 int main(void)
 {
     RUN(each_screen_names_its_rows_and_shows_no_supply_box);
@@ -784,5 +839,6 @@ int main(void)
     RUN(a_leave_in_the_steps_withdraws_the_clear);
     RUN(a_failsafe_read_after_the_on_fails_at_once_not_at_1000ms);
     RUN(other_faults_take_no_clear_and_fault_10_refuses_at_once);
+    RUN(a_press_on_the_grey_arm_names_the_reason);
     return test_summary("servo_drive_ready");
 }
