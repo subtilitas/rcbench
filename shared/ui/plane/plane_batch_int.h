@@ -147,6 +147,9 @@ plane_step_t pb_step(void);
 /** @brief The row of the position the step is about.  @return It; the first
  *         one's for none. */
 plane_row_t *pb_row_now(void);
+/** @brief Whether CENTER's hold is for one servo: the step's own, or the row
+ *         before the first servo with one left in it.  @return true then */
+bool pb_center_one(void);
 /** @brief A servo whose values are back in it (servo_run_put_back()) is no
  *         longer to be restored.  @return whether a row changed */
 bool pb_put_back(void);

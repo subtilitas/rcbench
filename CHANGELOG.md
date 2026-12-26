@@ -6,6 +6,8 @@ history is in git.
 
 ## Unreleased
 
+- PLANE: with ONLY ONE SERVO, or one left in the row, the page before the first servo is about that one:
+  `HOLD 2s: CENTER`, its name, its port on a node, and its place in the batch in place of `1 OF 1`.
 - IOMCU: the holds for INSTALL LOGIC ANALYSER and BACK TO NORMAL IMAGE are grey while an ARM is on its way,
   with the reason under INSTALL. The update refused them after the hold.
 - MOTOR & ESC names the figure beside the poll rate as what it is, `CAN ERROR LEVEL 12`: the IOmcu's CAN

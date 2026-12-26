@@ -371,6 +371,7 @@ TEST_CASE(center_says_what_it_moves)
                                             : PLANE_RUN_LIMIT_RUN, AIL);
             pb.b.all = all;
             pb.b.waits[AIL] = true;
+            pb.b.waits[PLANE_K_AILERON_R1] = all;
             pb.b.node_off = off;
             pb_rows_tick();
             pg_draw();
@@ -395,6 +396,50 @@ TEST_CASE(center_says_what_it_moves)
             char buf[48];
             CHECK_STR_EQ(pb_label(PLANE_C_HOLD, 0, buf, sizeof(buf)),
                          all ? TR(PB_HOLD_CENTER) : TR(PB_HOLD_ONE));
+        }
+    }
+}
+
+/* One servo left in the row before the first one, by ONLY ONE SERVO or by the
+ * others left out: the page is about that servo, on the bench and on a node,
+ * and its place in the batch is the one its later pages have. */
+TEST_CASE(center_of_one_servo_names_that_servo)
+{
+    for (int node = 0; node < 2; ++node) {
+        pg_place(node != 0);
+        EACH_LANGUAGE {
+            char buf[48], port[8];
+            unsigned at = 0u;
+            pg_pose(PLANE_STEP_CENTER, PLANE_RUN_LIMIT_RUN, AIL);
+            pb.b.all = true;
+            pb.b.waits[AIL] = true;
+            pb_rows_tick();
+            pg_draw();
+            PG_PARA(TR(PB_CENTER_ONE_FREE), 3, UI_TEXT);
+            PG_LINE(TR(PB_BEFORE), UI_ACCENT, false);
+            CHECK(pg_says(PG_CARD, name_of(AIL), UI_FONT_BODY, UI_WARN));
+            CHECK_STR_EQ(pb_label(PLANE_C_HOLD, 0, buf, sizeof(buf)),
+                         TR(PB_HOLD_ONE));
+            CHECK(shows(PLANE_C_ONLY, 0));
+            (void)pl_port_text(plane_ctl_plane(), 1u, port, sizeof(port));
+            for (unsigned i = 0u; i < pb.rows; ++i) {
+                if (strcmp(pb.row[i].label, TR(PB_L_GOES_ON)) == 0) {
+                    CHECK(strstr(pb.row[i].value, port) != NULL);
+                }
+            }
+            /* While it runs the count is the batch's, not 1 of 1. */
+            pb.b.step = (uint8_t)PLANE_STEP_CENTERING;
+            pb.row_n = 1u;
+            const unsigned n = plane_batch_count(&pb.b, &at, NULL);
+            pg_draw();
+            CHECK(n > 1u);
+            PG_LINE(with(TR(PB_STEP_OF), at, n), UI_TEXT_DIM, true);
+            /* A second servo in the row: it is about all of them. */
+            pg_pose(PLANE_STEP_CENTER, PLANE_RUN_LIMIT_RUN, AIL);
+            pb.b.all = true;
+            pb.b.waits[AIL] = pb.b.waits[PLANE_K_AILERON_R1] = true;
+            CHECK_STR_EQ(pb_label(PLANE_C_HOLD, 0, buf, sizeof(buf)),
+                         TR(PB_HOLD_CENTER));
         }
     }
 }
@@ -864,6 +909,7 @@ int main(void)
     RUN(another_servo_is_named_by_what_differs);
     RUN(a_run_shows_its_phase_and_its_angle);
     RUN(center_says_what_it_moves);
+    RUN(center_of_one_servo_names_that_servo);
     RUN(center_names_the_end_before);
     RUN(the_first_row_that_holds_back_gives_the_reason);
     RUN(a_pressed_row_is_lit);

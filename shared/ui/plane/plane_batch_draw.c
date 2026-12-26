@@ -309,7 +309,8 @@ void pb_draw_head(gfx_canvas_t *c, const char *what, gfx_color_t ink)
 {
     char buf[64], name[48];
     unsigned at = 0u, n = plane_batch_count(&pb.b, &at, NULL);
-    if (pb.b.step == (uint8_t)PLANE_STEP_CENTERING && pb.b.all) {
+    if (pb.b.step == (uint8_t)PLANE_STEP_CENTERING && pb.b.all
+        && pb.row_n > 1u) {
         n = pb.row_n;               /* the row of the one hold */
         at = n + 1u - plane_batch_waiting(&pb.b);
     }
@@ -396,7 +397,7 @@ static const char *check_now(uint16_t code)
 static void draw_center(gfx_canvas_t *c)
 {
     const bool all = pb.b.all, node = with_node();
-    if (all) {
+    if (all && (pb.only || !pb_center_one())) {
         pb_line(c, CX, PL_Y + 12, CW, TR(PB_BEFORE), UI_FONT_BAND, UI_ACCENT);
         (void)pb_para(c, CX, PL_Y + 36, CW, 4,
                    pb.only ? TR(PB_ONLY_WHICH)
@@ -988,7 +989,8 @@ void pb_draw_batch(gfx_canvas_t *c)
         return;
     }
     /* The row before the first servo is about all of them. */
-    pl_draw_art(c, (pb.b.all && pb.b.step == (uint8_t)PLANE_STEP_CENTER)
+    pl_draw_art(c, (pb.b.all && pb.b.step == (uint8_t)PLANE_STEP_CENTER
+                    && !pb_center_one())
                        ? PLANE_K_NONE : pb.b.key);
     ui_card(c, gfx_rect_make(PL_RX, PL_Y, PL_RW, PL_CH), UI_PANEL);
     if (pb_node_accept()) {

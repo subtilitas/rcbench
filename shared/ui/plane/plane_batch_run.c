@@ -36,6 +36,11 @@ bool pb_driven(void)
            || pb_step() == PLANE_STEP_RUNNING;
 }
 
+bool pb_center_one(void)
+{
+    return !pb.b.all || plane_batch_waiting(&pb.b) == 1u;
+}
+
 bool plane_screen_batch_driven(void) { return pb.on && pb_driven(); }
 
 void pb_run_lost(void)
@@ -642,7 +647,8 @@ bool pb_press(void)
     memcpy(pb.held, pb.feed, sizeof(pb.held));
     servo_run_press(&pb.hold,
                     pb_step() == PLANE_STEP_FINE ? TX_PF_HINT_ON
-                    : center ? TX_PB_HINT_CENTER : TX_PB_HINT_GO,
+                    : !center ? TX_PB_HINT_GO
+                    : pb_center_one() ? TX_PF_HINT_ON : TX_PB_HINT_CENTER,
                     plane_ctl_plane()->pos[pb.b.key].supply_dv > PB_STD_DV);
     return true;
 }

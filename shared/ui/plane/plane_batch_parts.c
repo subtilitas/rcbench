@@ -463,7 +463,7 @@ const char *pb_label(plane_ctl_id_t id, int arg, char *buf, size_t n)
         }
         return pb_driven() ? TR(PB_STOP_RUN)
                : (pb.b.step == (uint8_t)PLANE_STEP_READY) ? TR(PB_HOLD_GO)
-               : pb.b.all ? TR(PB_HOLD_CENTER) : TR(PB_HOLD_ONE);
+               : pb_center_one() ? TR(PB_HOLD_ONE) : TR(PB_HOLD_CENTER);
     case PLANE_C_REPEAT:     return TR(PB_REPEAT);
     case PLANE_C_SKIP:       return TR(PB_SKIP);
     case PLANE_C_ACCEPT:     return TR(PB_ACC_AGAIN);
