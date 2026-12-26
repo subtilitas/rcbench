@@ -9,6 +9,7 @@
 
 #include "plane_batch_int.h"
 
+#include <math.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -625,6 +626,17 @@ static void fine_rows(void)
     }
 }
 
+/** @brief ANGLE: what the node turned since READY opened.  A new
+ *         configuration has no zero, and run_rows() takes the first reading
+ *         for it; the run takes its own at PULSE CENTER. */
+static void angle_row(void)
+{
+    const double deg = (double)pb.st.angle_deg;
+    pb_check_t *r = pb_check(TR(RDY_ANGLE), NULL, false);
+    (void)snprintf(r->value, sizeof(r->value), TR(PB_T_ANGLE),
+                   fabs(deg) < 9.95 ? 1 : 0, deg);
+}
+
 /** @brief READY's rows for the step now. */
 void pb_rows_tick(void)
 {
@@ -664,9 +676,7 @@ void pb_rows_tick(void)
             level_row();
         }
         if (!center && pb.st.angle && pb.rows == rows) {
-            pb_check_t *r = pb_check(TR(RDY_ANGLE), NULL, false);
-            (void)snprintf(r->value, sizeof(r->value), "%.1f°",
-                           (double)pb.st.angle_deg);
+            angle_row();
         }
     } else if (pb.set_err != (uint8_t)SERVO_RUN_CFG_OK) {
         refused_row();

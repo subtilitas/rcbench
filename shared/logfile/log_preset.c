@@ -14,6 +14,7 @@
 
 #include "log_fields.h"
 #include "log_name.h"
+#include "servo_name.h"
 
 /** @brief The nine presets, in log_preset_id_t order from LOG_PRESET_LIMIT. */
 static const log_preset_t k_presets[LOG_PRESET_COUNT - 1] = {
@@ -108,6 +109,16 @@ log_preset_id_t log_preset_by_name(const char *name)
 {
     log_prefix_t prefix = LOG_PREFIX_COUNT;
     bool report = true;
+    servo_kind_t kind = SERVO_KIND_COUNT;
+    if (servo_run_parse(name, &kind, &report) >= 0) {
+        static const log_preset_id_t k_by_kind[SERVO_KIND_COUNT] = {
+            [SERVO_KIND_LIMIT] = LOG_PRESET_LIMIT,
+            [SERVO_KIND_RAUTO] = LOG_PRESET_RUDDR_SEARCH,
+            [SERVO_KIND_ATEST] = LOG_PRESET_ATEST,
+            [SERVO_KIND_RUN]   = LOG_PRESET_SERVO,
+        };
+        return report ? LOG_PRESET_NONE : k_by_kind[kind];
+    }
     if (name == NULL || log_name_parse(name, &prefix, &report) < 0 || report) {
         return LOG_PRESET_NONE;
     }

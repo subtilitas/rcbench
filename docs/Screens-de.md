@@ -1443,8 +1443,10 @@ CSV-Datei, die LOGS darstellen kann.
 
 Auf LIVE stehen unter dem Titel des Telemetriefelds GRAFIK, TABELLE und
 WUCHTEN, drei Registerkarten in 254 x 40px. Daneben erscheinen Abfragerate und
-Fehlerzahl der Verbindung: CRC-Fehler und Resynchronisationen zusammen
-(CRC: Cyclic Redundancy Check). Hat der IOmcu seit dem Einschalten
+CAN-Fehlerstand, `20Hz   CAN-FEHLERSTAND 0`: der Empfangs- und der
+Sendefehlerzähler des CAN-Controllers im IOmcu zusammen, 0 bis 510. Fehlerhafte
+Frames erhöhen ihn, gute senken ihn; er zählt also nicht die Fehler seit dem
+Start. Hat der IOmcu seit dem Einschalten
 Verbindungsframes abgelehnt, zeigt die Zeile darunter bei bestehender
 Verbindung die Anzahl in 8 x 16: `Abgelehnte Verbindungsframes: 37`.
 Ein IOmcu vor Protokoll 4.21 sendet keine Anzahl; die Zeile zeigt dann keine
@@ -5096,7 +5098,7 @@ TABELLE ersetzt Chips und Grafik durch die Kennzahlen des Laufs
 - Spalte 1 hält die Werte der Referenz. Die Spalten 2 bis 4 halten den
   Wert und den Unterschied zur Referenz: einen Strom oder eine Steigung in
   % des Werts der Referenz (`0.182A  -31%`), jede andere Kennzahl in
-  ihrer Einheit (`212ms  -48ms`). Eine Kennzahl, die eine Datei nicht
+  ihrer Einheit (`212ms  -48ms`), 16px vor der nächsten Spalte. Eine Kennzahl, die eine Datei nicht
   liefert, ist `--`; eine Zeile, die keine Datei liefert, entfällt. Die
   Tabelle bewertet nichts: keine Farbe sagt besser oder schlechter. Ein
   MESSGERÄT oder eine WINKELQUELLE, die von der der Referenz abweicht,
@@ -5172,7 +5174,8 @@ Zeilen von 56px, 7 auf einmal, durch Ziehen verschoben:
   Einträgen hat;
 - die Dateien der Seite, deren Name die Art der Referenz nennt (LIMITnnn,
   RUDDRnnn, ATESTnnn, SERVOnnn oder BENCHnnn, MOTORnnn oder ESCnnn,
-  SUPPLnnn oder BENCHnnn; ein BENCHnnn von Firmware 0.21.0 und älter ist
+  SUPPLnnn oder BENCHnnn; im Ordner eines Servos `limit run_nnn`,
+  `rudder auto_nnn`, `automatic test_nnn` oder `servo run_nnn`; ein BENCHnnn von Firmware 0.21.0 und älter ist
   ein SERVO- oder ein SUPPLY-Lauf, was sein Kopf beim Laden unterscheidet)
   und die CSV-Dateien, deren Name keine Art kennt (ein Lauf, der am Computer
   oder in FILES umbenannt wurde, etwa `MYTEST.CSV`; sein Kopf entscheidet
@@ -5487,7 +5490,9 @@ andere Registerkarte verlassen den Ordner. LÖSCHEN entfernt die Datei einer Ser
 
 LOGS lädt 48 Einträge pro Seite aus einem Ordner mit bis zu 999 Läufen.
 Zuerst stehen nummerierte Läufe und Berichte, höchste Nummer zuerst,
-danach andere Dateien nach Namen. Innerhalb einer Seite steht der neueste
+dann die Läufe im Ordner eines Servos nach ihrer Art (`limit run`,
+`rudder auto`, `automatic test`, `servo run`), je Art die höchste Nummer
+zuerst, danach andere Dateien nach Namen. Innerhalb einer Seite steht der neueste
 nummerierte Lauf oben.
 
 „Neuester“ bezieht sich auf die Nummer im Dateinamen. Das Datum hängt von
@@ -8894,12 +8899,13 @@ Tippen auf ein gefundenes Gerät öffnet die Bindungsfrage anstelle der
 Liste, 700 x 280px bei x 162, y 100: `LEISTUNGSMODUL BINDEN?`
 (`IMU BINDEN?`, `DIAL BINDEN?`, `AUSWUCHTMODUL BINDEN?`), der Name des Geräts, seine
 Adresse und sein RSSI, das gebundene Gerät, das es ersetzt,
-`SETUP BEHÄLT DIE BINDUNG UND FORDERT SPEICHERN AN`, dann ABBRECHEN und
+`DIE BINDUNG WIRD BEI SAFE VON SELBST GESPEICHERT`, dann ABBRECHEN und
 BINDEN, je 300 x 56px. ABBRECHEN und das Home-Feld schließen sie und binden
 nichts. BINDEN fordert beim Controller die Bindung des Geräts an seinem
 Platz in der Liste an; die Frage schließt, und SEARCH bleibt. Karte und
 hervorgehobene Zeile folgen, sobald der Controller es gebunden hat, und
-das Panel behält Adresse und Name in SETUP und fordert Speichern an.
+das Panel behält Adresse und Name in SETUP und speichert sie bei SAFE von
+selbst, sonst, sobald der Prüfstand SAFE ist.
 
 BINDEN bindet nichts, schließt die Frage und nennt den Grund im Band:
 
@@ -9572,7 +9578,8 @@ Spalte, 408px breit ab x 600, enthält die Bedienelemente.
 Mit dem normalen Image enthält die rechte Spalte ein Bedienelement,
 `2s HALTEN: LOGIC ANALYSER INSTALLIEREN`. Darunter nennt eine Ablehnung
 ihren Grund in 2 Zeilen der Schrift 10 x 20px: ein laufendes Update, der
-Prüfstand ARMED oder kein Logic-Analyser-Image für das Board. Der Hold
+Prüfstand ARMED, ein ARM unterwegs (`Ein ARM ist unterwegs. Erst DISARM, dann wieder halten.`)
+oder kein Logic-Analyser-Image für das Board. Der Hold
 startet das IOmcu-Update mit dem Logic-Analyser-Image des Boards, das der
 IOmcu meldet. Ein IOmcu mit dem Logic-Analyser-Image wird gegen dieses
 Image geprüft: Es erscheint kein Update-Angebot zum normalen Image.

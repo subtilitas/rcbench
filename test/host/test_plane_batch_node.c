@@ -86,6 +86,58 @@ TEST_CASE(the_axis_is_found_on_a_node_port)
     bn_down();
 }
 
+/** @brief What is driven to its end, 20ms by 20ms: from the end of a run until
+ *         its port is back the page is never the running one, says that all is
+ *         off only where the node is, and has STOP RUN only while another
+ *         servo of the row comes by itself.
+ *  @param when for the report  @return the looks at a run that was over */
+static unsigned ends_named(const char *when)
+{
+    unsigned over = 0u, off = 0u;
+    for (int i = 0; i < 60000 && pb_driven(); ++i) {
+        bn_ms(20u);
+        if (pb.ask && pb.asked.kind == SERVO_ASK_MOVE) {
+            bn_tap(PLANE_C_WAY, (int)PLANE_THROW_UP);
+        }
+        const bool done = pb_driven()
+                          && (pb.chain || pb.st.state == SERVO_RUN_ST_ENDING
+                              || pb.st.state == SERVO_RUN_ST_DONE);
+        const bool said = pb.fine.power == (uint8_t)SERVO_RUN_PW_OFF;
+        if (pb.over != done || (done && said && !np_off())
+            || (pb_driven() && bn_shows(PLANE_C_HOLD, 0)
+                                   == (done && !pb_row_goes_on()))) {
+            T_FAIL("%s: over %d of %d, off %d %d, STOP RUN %d", when, pb.over,
+                   done, said, np_off(), bn_shows(PLANE_C_HOLD, 0));
+            return 0u;
+        }
+        over += done ? 1u : 0u;
+        off += done && said ? 1u : 0u;
+    }
+    CHECK(off > 0u);
+    return over;
+}
+
+/* CENTER of a row of two, RUDDER AUTO and LIMIT RUN on the node's ports. */
+TEST_CASE(a_port_on_its_way_back_is_no_run)
+{
+    for (int kind = 0; kind < 2; ++kind) {
+        bn_up(2u, 30u, RCNODE_SSRC_BENCH);
+        bn_open();
+        bn_start(kind == 0 ? PLANE_RUN_RUDDER_AUTO : PLANE_RUN_LIMIT_RUN,
+                 kind == 0);
+        CHECK(bn_ready());
+        bn_hold();
+        CHECK(ends_named("CENTER") > 5u);
+        CHECK_EQ(pb.b.step, PLANE_STEP_READY);
+        CHECK(bn_ready());
+        bn_hold();
+        CHECK(ends_named(kind == 0 ? "RUDDER AUTO" : "LIMIT RUN") > 5u);
+        CHECK_EQ(pb.b.step, PLANE_STEP_RESULT);
+        bn_all_off("after the runs");
+        bn_down();
+    }
+}
+
 /* AUTOMATIC TEST needs no programming port but a PWM slot on the pin: it is
  * made for the run and gone after it, at the position's own voltage. */
 TEST_CASE(a_test_makes_its_slot_and_takes_it_back)
@@ -318,6 +370,7 @@ int main(void)
     RUN(an_output_of_nobodys_stays_while_a_batch_is_driven);
     RUN(the_hold_here_alone_runs_every_kind);
     RUN(the_axis_is_found_on_a_node_port);
+    RUN(a_port_on_its_way_back_is_no_run);
     RUN(a_test_makes_its_slot_and_takes_it_back);
     RUN(an_end_near_the_center_is_asked_about_on_a_node);
     RUN(a_search_on_a_node_needs_no_answer);

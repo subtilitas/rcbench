@@ -2645,6 +2645,9 @@ UI_TEXT(IOM_WHY_NOT_CARRIED, 102,
 UI_TEXT(IOM_WHY_ARMED, 102,
     "The bench is ARMED. Switch to SAFE first.",
     "Der Prüfstand ist ARMED. Erst auf SAFE schalten.")
+UI_TEXT(IOM_WHY_ARMING, 102,
+    "An ARM is on its way. DISARM first, then hold again.",
+    "Ein ARM ist unterwegs. Erst DISARM, dann wieder halten.")
 UI_TEXT(IOM_INSTALL, 0,
     "HOLD 2s: INSTALL LOGIC ANALYSER",
     "2s HALTEN: LOGIC ANALYSER INSTALLIEREN")
@@ -3067,8 +3070,8 @@ UI_TEXT(MO_TAB_TABLE, 0,
     "TABLE",
     "TABELLE")
 UI_TEXT(MO_RATE_ERR, 0,
-    "%dHz   ERR %lu",
-    "%dHz   FEHLER %lu")
+    "%dHz   CAN ERROR LEVEL %lu",
+    "%dHz   CAN-FEHLERSTAND %lu")
 UI_TEXT(MO_TABLE_HEAD, 46,
     "CHANNEL        NOW            PEAK",
     "KANAL          JETZT          SPITZE")
@@ -3571,8 +3574,8 @@ UI_TEXT(HG_WLS_LIST, 0,
     "The devices the last scan found, strongest first, with their signal in dBm. The bound one is lit. A tap asks whether to bind one.",
     "Die Geräte der letzten Suche, das stärkste zuerst, mit ihrem Signal in dBm. Das gebundene ist hervorgehoben. Tippen fragt, ob eines gebunden wird.")
 UI_TEXT(HG_WLS_CARD, 0,
-    "The device's kind, its link and the bound device. SETUP keeps a bind and asks for a save.",
-    "Art des Geräts, seine Verbindung und das gebundene Gerät. SETUP behält eine Bindung und fordert Speichern an.")
+    "The device's kind, its link and the bound device. A bind is saved by itself once the bench is SAFE.",
+    "Art des Geräts, seine Verbindung und das gebundene Gerät. Eine Bindung wird bei SAFE von selbst gespeichert.")
 UI_TEXT(HG_WLS_AGAIN, 0,
     "Scans 10s again. Refused while ARMED and while a scan runs; the band says why.",
     "Sucht erneut 10s. Abgelehnt bei ARMED und während einer Suche; das Band nennt den Grund.")
@@ -3580,8 +3583,8 @@ UI_TEXT(HG_WLS_UNBIND_NAME, 0,
     "UNBIND",
     "BINDUNG LÖSEN")
 UI_TEXT(HG_WLS_UNBIND, 0,
-    "Held 2s: forgets the bound device, ends its link and asks for a save. A run that uses it acts as on a lost link. Grey with nothing bound.",
-    "2s gehalten: vergisst das gebundene Gerät, trennt die Verbindung und fordert Speichern an. Ein Lauf, der es nutzt, reagiert wie auf eine verlorene Verbindung. Grau, wenn nichts gebunden ist.")
+    "Held 2s: forgets the bound device and ends its link; saved by itself once the bench is SAFE. A run that uses it acts as on a lost link. Grey with nothing bound.",
+    "2s gehalten: vergisst das gebundene Gerät und trennt die Verbindung; bei SAFE von selbst gespeichert. Ein Lauf, der es nutzt, reagiert wie auf eine verlorene Verbindung. Grau, wenn nichts gebunden ist.")
 
 /* ---------------------------------------------------------------- LOGS */
 UI_TEXT(LOG_NO_SOURCE, 36,
@@ -5197,6 +5200,10 @@ UI_TEXT(PL_NEXT_WORD, 14,
 UI_TEXT(PL_ALL_SET, 29,
     "EVERY SERVO HAS A PORT",
     "JEDES SERVO HAT EINEN PORT")
+/* The servo shown is the only one without a servo or a port. */
+UI_TEXT(PL_ONLY_THIS, 29,
+    "ONLY THIS ONE IS OPEN",
+    "NUR NOCH DIESES IST OFFEN")
 UI_TEXT(PL_SCAN_NOW, 0,
     "SCAN THE LABEL OF",
     "SCANNE DAS ETIKETT VON")
@@ -5546,6 +5553,11 @@ UI_TEXT(PB_CLIP, 0,
 UI_TEXT(PB_T_STEEP, 0,
     "TOO STEEP",
     "ZU STEIL")
+/* READY's ANGLE: from where the node stood as the page opened, not from
+ * level.  16 cells keep the card's face; from 10 degrees on without a decimal. */
+UI_TEXT(PB_T_ANGLE, 0,
+    "%.*f° FROM START",
+    "%.*f° AB START")
 UI_TEXT(PB_LAY_LEVEL, 0,
     "LAY THE PLANE SO THIS SURFACE IS LEVEL",
     "LEGE DAS MODELL MIT DIESEM RUDER WAAGERECHT")
@@ -10064,6 +10076,10 @@ UI_TEXT(ALERT_CARD_SERVO_UNREADABLE, 94,
 UI_TEXT(ALERT_CARD_SERVO_SHORT, 94,
     "The card failed: the servo test's files are not complete. Check the card, test again.",
     "Kartenfehler: Dateien des Servotests unvollständig. Prüfe die Karte, dann teste neu.")
+/* A file came to the card under the report's name since the CSV opened. */
+UI_TEXT(ALERT_CARD_REPORT_TAKEN, 94,
+    "Report not written: the card has a file of its name. Repeat the test for a report.",
+    "Kein Bericht: Auf der Karte liegt eine Datei dieses Namens. Wiederhole den Test dafür.")
 UI_TEXT(ALERT_CARD_ROWS_PAST, 94,
     "The card takes no more data: the recording stopped here. Check the card.",
     "Die Karte nimmt keine Daten mehr an: Die Aufzeichnung endet hier. Prüfe die Karte.")
@@ -18571,8 +18587,8 @@ UI_TEXT(WLS_ASK_WAS, 0,
     "IN PLACE OF %s",
     "ANSTELLE VON %s")
 UI_TEXT(WLS_ASK_KEEP, 0,
-    "SETUP KEEPS THE BIND AND ASKS FOR A SAVE",
-    "SETUP BEHÄLT DIE BINDUNG UND FORDERT SPEICHERN AN")
+    "THE BIND IS SAVED BY ITSELF ONCE THE BENCH IS SAFE",
+    "DIE BINDUNG WIRD BEI SAFE VON SELBST GESPEICHERT")
 UI_TEXT(WLS_BIND, 0,
     "BIND",
     "BINDEN")

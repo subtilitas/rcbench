@@ -60,6 +60,8 @@ typedef struct {
 /** @brief How much of a programming port's name is wanted. */
 typedef enum {
     PORT_NAME_SHORT = 0, /**< `J1-1`; `PORT 1` on a module                 */
+    PORT_NAME_LINE,      /**< in a line of text: `J1-1`; `GPIO 13 PROG PORT 1`
+                              on a module, or `PROG PORT 1` without a pin  */
     PORT_NAME_PORT,      /**< `J1-1 PROG PORT`; `PROG PORT 1` on a module  */
     PORT_NAME_LONG,      /**< `J1-1 PROG PORT`; `GPIO 13 PROG PORT 1`, or
                               `PROG PORT 1` without a pin                  */

@@ -9,6 +9,7 @@
  *
  * SPDX-License-Identifier: MIT
  */
+#include <errno.h>
 #include <stdbool.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -872,6 +873,22 @@ TEST_CASE(the_card_slot_has_three_words_at_every_place)
                  "unreadable");
 }
 
+/* A report whose name was taken since the CSV opened is not called a card
+ * error, unless the run's files had one too. */
+TEST_CASE(a_taken_report_name_is_no_card_error)
+{
+    CHECK(ui_card_test_end_text(false, 0) == NULL);
+    CHECK_STR_EQ(ui_card_test_end_text(false, EEXIST),
+                 "Report not written: the card has a file of its name. "
+                 "Repeat the test for a report.");
+    CHECK_STR_EQ(ui_card_test_end_text(false, EIO),
+                 ui_tr(TX_ALERT_CARD_SERVO_SHORT));
+    CHECK_STR_EQ(ui_card_test_end_text(true, EEXIST),
+                 ui_tr(TX_ALERT_CARD_SERVO_SHORT));
+    CHECK_STR_EQ(ui_card_test_end_text(true, 0),
+                 ui_tr(TX_ALERT_CARD_SERVO_SHORT));
+}
+
 /* A unit symbol joins its number, a word keeps its space, and no unit
  * takes none: at the empty unit, a word, a symbol, a compound and the
  * two bytes of the ohm sign. */
@@ -1073,6 +1090,7 @@ int main(void)
     RUN(a_makers_row_names_the_product);
     RUN(the_refused_frames_label_shows_only_a_count_above_zero);
     RUN(the_card_slot_has_three_words_at_every_place);
+    RUN(a_taken_report_name_is_no_card_error);
     RUN(a_number_joins_a_unit_symbol_and_spaces_a_word);
     RUN(every_text_names_a_pin_gpio_and_its_number);
     RUN(only_the_pin_word_leads_its_number);

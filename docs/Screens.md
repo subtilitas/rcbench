@@ -1337,8 +1337,10 @@ bench SAFE, so the stopped run's trace remains until the next ARM. Each
 switch to ARMED starts one CSV file, which LOGS can plot.
 
 On LIVE the telemetry card carries PLOT, TABLE and BALANCE under its title,
-three tabs in 254 x 40px, and beside them the poll rate and the link's error count
-(cyclic redundancy check failures and resyncs added together). While the
+three tabs in 254 x 40px, and beside them the poll rate and the CAN error
+level, `20Hz   CAN ERROR LEVEL 0`: the receive and the transmit error counter
+of the IOmcu's CAN controller added together, 0 to 510. Bad frames raise it
+and good ones lower it, so it is no count of the errors since the start. While the
 link is up and the IOmcu has refused link frames since its power-up, the
 line under them shows how many, in 8 x 16: `Rejected link frames: 37`. An
 IOmcu older than protocol 4.21 sends no count, and the line shows none
@@ -4705,7 +4707,7 @@ replaces the chips and the plot with the run's figures
 - Column 1 holds the reference's values. Columns 2 to 4 hold the value and
   the difference to the reference: a current or a gain in % of the
   reference's value (`0.182A  -31%`), every other figure in its unit
-  (`212ms  -48ms`). A figure a file cannot give is `--`; a line no file
+  (`212ms  -48ms`), 16px clear of the next column. A figure a file cannot give is `--`; a line no file
   gives is left out. The table judges nothing: no colour says better or
   worse. A METER or an ANGLE SOURCE that differs from the reference's is
   in the warning colour.
@@ -4773,7 +4775,8 @@ of 720px with rows of 56px, 7 at a time, scrolled by a drag:
 - NEWER FILES, when the folder holds a page of 48 entries before this one;
 - the files of the page whose name names the reference's kind (LIMITnnn,
   RUDDRnnn, ATESTnnn, SERVOnnn or BENCHnnn, MOTORnnn or ESCnnn, SUPPLnnn
-  or BENCHnnn; a BENCHnnn of firmware 0.21.0 and older is a SERVO or a
+  or BENCHnnn; in a servo's folder `limit run_nnn`, `rudder auto_nnn`,
+  `automatic test_nnn` or `servo run_nnn`; a BENCHnnn of firmware 0.21.0 and older is a SERVO or a
   SUPPLY run, which its header tells apart when it loads) and the CSV
   files whose name no kind knows (a run log renamed on a computer or in
   FILES, such as `MYTEST.CSV`; its header decides at load, and a file of
@@ -5058,8 +5061,10 @@ asks first. UP, the home tag or another tab leave the folder. DELETE removes a
 batch's file and is not offered for `plane.csv` or a folder.
 
 LOGS loads 48 entries per page from a folder of up to 999 runs. Numbered
-runs and reports come first, highest number first, followed by external
-files sorted by name. Within each page, the newest numbered run is on top.
+runs and reports come first, highest number first, then the runs of a
+servo's folder, kind by kind (`limit run`, `rudder auto`, `automatic test`,
+`servo run`), each kind's highest number first, followed by other files
+sorted by name. Within each page, the newest numbered run is on top.
 
 "Newest" refers to the filename number. Dates depend on the panel clock,
 which starts unset after power-on and is set by NTP (Network Time Protocol)
@@ -8208,12 +8213,13 @@ tag returns to SETUP > WIRELESS on the device's entry.
 A tap on a found device opens the bind question in place of the list,
 700 x 280px at x 162, y 100: `BIND POWER NODE?` (`BIND IMU?`,
 `BIND DIAL?`, `BIND BALANCE NODE?`), the device's name, its address and RSSI, the bound
-device it takes the place of, `SETUP KEEPS THE BIND AND ASKS FOR A SAVE`,
+device it takes the place of, `THE BIND IS SAVED BY ITSELF ONCE THE BENCH IS SAFE`,
 then CANCEL and BIND, 300 x 56px each. CANCEL and the home tag close it
 and bind nothing. BIND asks the controller to bind the device by its
 place in the list; the question closes and SEARCH stays. The card and
 the lit row follow when the controller has bound it, and the panel keeps
-the address and the name in SETUP and asks for a save.
+the address and the name in SETUP and saves them by itself while the bench
+is SAFE, else as soon as it is.
 
 BIND binds nothing, closes the question and says why on the band:
 
@@ -8827,7 +8833,8 @@ state, count, trigger and end and the save's line. The right column,
 
 On the normal image the right column holds one control,
 `HOLD 2s: INSTALL LOGIC ANALYSER`. Under it, a refusal names its reason
-in 2 rows of the 10 x 20px face: an update that runs, the bench ARMED, or
+in 2 rows of the 10 x 20px face: an update that runs, the bench ARMED, an
+ARM on its way (`An ARM is on its way. DISARM first, then hold again.`), or
 no logic analyser image carried for the board. The hold starts the IOmcu
 update with the logic analyser image of the board the IOmcu reports. An
 IOmcu that runs the logic analyser image is checked against that image:

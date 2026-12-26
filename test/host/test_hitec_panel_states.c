@@ -135,7 +135,8 @@ TEST_CASE(the_state_line_names_each_entry_and_the_read)
     CHECK(strstr(hitec_panel_port_line(1), TR(HP_SUPPLY_AS_IS)) != NULL);
     reach(HITEC_PROG_HELD);
     /* Held, no supply read: the port and PWM off. */
-    CHECK_EQ(strcmp(line(), fmt_port(TX_KP_STATE_PROGRAMMING, "PORT 1")), 0);
+    CHECK_EQ(strcmp(line(), fmt_port(TX_KP_STATE_PROGRAMMING,
+                                     "GPIO 13 PROG PORT 1")), 0);
 
     /* Classic. */
     open_en();
@@ -220,7 +221,8 @@ TEST_CASE(an_abort_in_the_entry_leaves_the_servo_out_of_programming)
     reach(HITEC_PROG_ENTERING);
     press_port();            /* ABORT */
     reach(HITEC_PROG_HELD);
-    CHECK_EQ(strcmp(line(), fmt_port(TX_HP_ST_NOT_IN_MODE, "PORT 1")), 0);
+    CHECK_EQ(strcmp(line(), fmt_port(TX_HP_ST_NOT_IN_MODE,
+                                     "GPIO 13 PROG PORT 1")), 0);
     CHECK(!hitec_panel_row_live(HITEC_PANEL_SERVO, 1, 0));
 }
 

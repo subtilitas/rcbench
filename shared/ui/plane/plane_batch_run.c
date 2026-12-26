@@ -36,6 +36,11 @@ bool pb_driven(void)
            || pb_step() == PLANE_STEP_RUNNING;
 }
 
+bool pb_center_one(void)
+{
+    return !pb.b.all || plane_batch_waiting(&pb.b) == 1u;
+}
+
 bool plane_screen_batch_driven(void) { return pb.on && pb_driven(); }
 
 void pb_run_lost(void)
@@ -555,6 +560,7 @@ uint32_t pb_signature(void)
         pb.saving, pb.have ? 1u : 0u, pb.b.node_off ? 1u : 0u, pb.move,
         pb_ready() ? 1u : 0u, plane_batch_waiting(&pb.b), pb.pulses,
         pb.only ? 1u : 0u, ps.view, ps.row, ea_signature(),
+        pb.over ? 1u + (uint32_t)pb.fine.power : 0u,
     };
     uint32_t h = mix_text(2166136261u, pb.st.phase);
     for (size_t i = 0u; i < sizeof(part) / sizeof(part[0]); ++i) {
@@ -642,7 +648,8 @@ bool pb_press(void)
     memcpy(pb.held, pb.feed, sizeof(pb.held));
     servo_run_press(&pb.hold,
                     pb_step() == PLANE_STEP_FINE ? TX_PF_HINT_ON
-                    : center ? TX_PB_HINT_CENTER : TX_PB_HINT_GO,
+                    : !center ? TX_PB_HINT_GO
+                    : pb_center_one() ? TX_PF_HINT_ON : TX_PB_HINT_CENTER,
                     plane_ctl_plane()->pos[pb.b.key].supply_dv > PB_STD_DV);
     return true;
 }

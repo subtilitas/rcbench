@@ -61,8 +61,9 @@ void panel_la_pass(bool link_up);
  * @brief One frame: SETUP > IOMCU's view from the control task's state,
  *        and its command to the control task.  Render task.
  * @param link_up The link is up.
+ * @param arming  An ARM is on its way.
  */
-void panel_la_frame(bool link_up);
+void panel_la_frame(bool link_up, bool arming);
 
 /**
  * @brief `la get` on the console: SAVE TO CARD with its progress and its

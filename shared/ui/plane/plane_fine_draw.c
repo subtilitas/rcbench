@@ -331,8 +331,7 @@ static void draw_check(gfx_canvas_t *c, const plane_fine_view_t *f)
     tap_button(c, PLANE_C_FINE_OK, true, true);
 }
 
-/** @brief OVER.  @param c The canvas.  @param f What shows. */
-static void draw_over(gfx_canvas_t *c, const plane_fine_view_t *f)
+void pf_draw_over(gfx_canvas_t *c, const plane_fine_view_t *f)
 {
     const char *say;
     switch ((servo_run_power_t)f->power) {
@@ -358,7 +357,7 @@ void pf_draw(gfx_canvas_t *c, const plane_fine_view_t *f)
         hold_button(c, &pb.hold, PLANE_C_HOLD, pb_ready());
         return;
     case PLANE_FINE_OVER:
-        draw_over(c, f);
+        pf_draw_over(c, f);
         return;
     case PLANE_FINE_LINKAGE: draw_linkage(c, f); break;
     case PLANE_FINE_WRITE:

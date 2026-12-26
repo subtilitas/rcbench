@@ -12,6 +12,7 @@
 
 #include "esc_wire_rig.h"
 #include "hold_flash.h"
+#include "rbmod_told.h"
 
 /** @brief The canvas's width. */
 #define W 1024
@@ -323,6 +324,34 @@ TEST_CASE(the_target_row_with_no_target_takes_no_tap)
     CHECK_EQ(ewp_s.ch_count, 1);
 }
 
+/* TARGET's list names the ports of the board; a name that moves under it, as
+ * the carrier's version is read, closes it.  POWER's list names none. */
+TEST_CASE(the_target_list_closes_as_a_ports_name_moves)
+{
+    static const esc_wire_target_t k_t[1] = { { LINK_EW_TARGET_PORT, 13u } };
+
+    ui_board_set(OUTBIND_BOARD_RBMOD);
+    rbmod_told();
+    session_up(up_am_rig);
+    esc_wire_panel_set_targets(k_t, 1u, true);
+    bench_run(10u);
+    ew_tap(ewp_value_rect(0));
+    CHECK_EQ(ewp_s.ch_what, EWP_CH_TARGET);
+    bench_run(100u);
+    CHECK_EQ(ewp_s.ch_what, EWP_CH_TARGET);     /* it stays while none does */
+    outbind_rbmod_rev_set(OUTBIND_RBMOD_V1);
+    rbmod_told();
+    bench_run(20u);
+    CHECK_EQ(ewp_s.ch_what, EWP_CH_NONE);
+    ew_tap(ewp_value_rect(1));
+    CHECK_EQ(ewp_s.ch_what, EWP_CH_POWER);
+    outbind_rbmod_rev_set(OUTBIND_RBMOD_V2);
+    rbmod_told();
+    bench_run(20u);
+    CHECK_EQ(ewp_s.ch_what, EWP_CH_POWER);
+    ui_board_set(OUTBIND_BOARD_PICO_HEADER);
+}
+
 int main(void)
 {
     RUN(every_button_of_connect_and_a_session_shows_its_press);
@@ -332,5 +361,6 @@ int main(void)
     RUN(every_hold_fills_its_button_and_nothing_else);
     RUN(the_connect_hold_flashes_as_it_fires);
     RUN(the_target_row_with_no_target_takes_no_tap);
+    RUN(the_target_list_closes_as_a_ports_name_moves);
     return test_summary("esc_wire_press");
 }

@@ -67,7 +67,7 @@ static const char *TAG = "wifi";  /**< ESP-IDF log tag. */
 
 #define NVS_NS        "wifi"  /**< The NVS namespace of the kept settings. */
 #define NVS_AP_PASS   "ap_pass"   /**< HOTSPOT PASSWORD; no key: RANDOM */
-#define NVS_WEB_CODE  "web_code"  /**< WEB CODE; no key: RANDOM */
+#define NVS_WEB_CODE  "web_code"  /**< ACCESS CODE; no key: RANDOM */
 /** @brief Stack of the wifi_ctl task, in bytes, from internal RAM. The
  *  deepest call chain, the radio stop down to snprintf(), is 3744 bytes;
  *  6912 leaves 2144 above tools/stack_check.py's 1024-byte margin. */

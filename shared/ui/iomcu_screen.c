@@ -168,12 +168,13 @@ uint8_t iomcu_screen_pin(void)
 bool iomcu_screen_raw(void) { return v.mode.selected == 1; }
 
 /**
- * @brief The bench reports SAFE.  An ARM on its way does not show here.
- * @return true when it does
+ * @brief The bench reports SAFE and no ARM is on its way: the control task
+ *        refuses an IOmcu update for either.
+ * @return true then
  */
 static bool bench_safe(void)
 {
-    return !ui_router_status()->armed;
+    return !ui_router_status()->armed && !v.view.arming;
 }
 
 /**
@@ -492,7 +493,8 @@ static bool view_same(const iomcu_view_t *a, const iomcu_view_t *b)
            && a->normal_carried == b->normal_carried
            && a->carrier == b->carrier
            && a->carrier_ready == b->carrier_ready
-           && a->switching == b->switching && a->state == b->state
+           && a->switching == b->switching && a->arming == b->arming
+           && a->state == b->state
            && a->format == b->format && a->end == b->end && a->ref == b->ref
            && a->count == b->count && a->trig == b->trig
            && a->save == b->save && a->why == b->why
@@ -674,7 +676,7 @@ static const char *install_why(void)
         return TR(IOM_WHY_NOT_CARRIED);
     }
     if (!bench_safe()) {
-        return TR(IOM_WHY_ARMED);
+        return v.view.arming ? TR(IOM_WHY_ARMING) : TR(IOM_WHY_ARMED);
     }
     return "";
 }

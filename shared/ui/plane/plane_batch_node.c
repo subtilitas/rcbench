@@ -132,7 +132,7 @@ bool pb_node_rows(bool center)
     r->warn = say != NULL;
     r->keep = true;
     char port[8] = "";
-    if (!pb.b.all) {
+    if (pb_center_one()) {
         (void)pl_port_text(plane_ctl_plane(), plane_batch_port(&pb.b), port,
                            sizeof(port));
     }

@@ -145,6 +145,22 @@ static void over_tick(plane_fine_view_t *v, float dt_s)
                  ? why : (uint8_t)PLANE_FINE_WHY_NONE;
 }
 
+bool pb_row_goes_on(void)
+{
+    return pb_step() == PLANE_STEP_CENTERING
+           && (pb.chain || plane_batch_waiting(&pb.b) > 1u);
+}
+
+/** @brief Whether a run of another step than FINE CENTER's is over and its
+ *         result or its port is not back.  @return true then */
+static bool other_over(void)
+{
+    return (pb_step() == PLANE_STEP_CENTERING
+            || pb_step() == PLANE_STEP_RUNNING)
+           && (pb.chain || pb.st.state == SERVO_RUN_ST_ENDING
+               || pb.st.state == SERVO_RUN_ST_DONE);
+}
+
 /** @brief The page of the run's state, which is under way.
  *  @param f The run.  @return a plane_fine_page_t */
 static plane_fine_page_t page_of(const servo_fine_t *f)
@@ -206,8 +222,10 @@ static void page_tick(float dt_s)
                               - (uint8_t)SERVO_FINE_CONNECT);
         }
     }
-    if (pb_step() == PLANE_STEP_FINING
-        && v->page != (uint8_t)PLANE_FINE_OVER) {
+    pb.over = other_over();
+    if (pb.over) {
+        power_tick(v, dt_s);
+    } else if (pb_driven() && v->page != (uint8_t)PLANE_FINE_OVER) {
         v->power = (uint8_t)SERVO_RUN_PW_GOING;     /* what an end begins with */
         s.over_s = 0.0f;
     }
