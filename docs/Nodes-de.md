@@ -745,9 +745,9 @@ wählt das Image nach dem Board, das INFO nennt ([Update über Bluetooth
 LE](#update-über-bluetooth-le)). SETUP > WIRELESS > ANGLE NODE hat keinen
 Update-Bedienpunkt.
 
-1.69-Modul: keine Zelle unter 2000mAh am Board, solange USB angeschlossen
-ist, bis sein Ladestrom gemessen ist. Drei Boards laden mit geschätzt
-höchstens 350mA, der Schaltplan stellt 2A ein
+1.69-Modul: Die Zelle des gedruckten Gehäuses, Typ 702030 (380mAh), bleibt
+im Modul und lädt über die USB-C-Buchse, mit höchstens 350mA, geschätzt an
+drei Boards
 ([Der Laderegler](Nodes-ws169-de.md#der-laderegler)).
 
 ### Das eingestellte C6-1.47-Modul

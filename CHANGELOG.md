@@ -337,6 +337,11 @@ history is in git.
   stays in sight. They covered the middle of the drawing, or all of it. SELECT turns pages of 6 rows.
 - LOGS: the chips of a comparison and the heads of TABLE show what tells the files apart: DUT NAME with RUN NOTE, the
   note, the servo's id, or the file's name. Runs of one servo all read `SERVO`.
+- Docs, web help, flasher and configurator: the cell of the 1.69 node, type 702030 (380mAh), stays in the node and
+  charges over the USB-C socket. The configurator lists this cell for the node in both roles. The charger section states
+  the currents by source: 324mA measured at the USB input with the cell at 4.062V, about 0.26A into the cell calculated
+  from that, 350mA at most estimated from three boards. The schematic states 2A; the board's inductor is too small for
+  that ([The charger](docs/Nodes-ws169.md#the-charger)).
 
 ## 0.24.1-rc7 - 2026-12-25
 

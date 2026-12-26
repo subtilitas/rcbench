@@ -547,8 +547,8 @@ const parts: Part[] = [
         'Board V2.x: ESP32-S3R8 mit 16MB Flash, Beschleunigungssensor QMI8658, Display mit 280 × 240 Pixeln und runden Ecken, Laderegler für eine LiPo-Zelle. Image: rcbench-node-ws169.',
       ), { id: 'ws169', page: 'https://docs.waveshare.com/ESP32-S3-Touch-LCD-1.69', only: { anodeBoard: 'ws169a' } }),
       buy(null, t('LiPo cell, 1S, type 702030', 'LiPo-Zelle, 1S, Typ 702030'), t(
-        'The printed case takes this type (380mAh). Not on the board while USB is connected, until the board\'s charge current is measured: three boards charge with an estimated 350mA at most, the schematic sets 2A. Charge the cell on a separate charger.',
-        'Das gedruckte Gehäuse nimmt diesen Typ auf (380mAh). Nicht am Board, solange USB angeschlossen ist, bis der Ladestrom des Boards gemessen ist: Drei Boards laden mit geschätzt höchstens 350mA, der Schaltplan stellt 2A ein. Lade die Zelle an einem eigenen Ladegerät.',
+        'The printed case takes this type (380mAh). It stays in the node and charges over the USB-C socket, with 350mA at most, estimated from three boards.',
+        'Das gedruckte Gehäuse nimmt diesen Typ auf (380mAh). Er bleibt im Modul und lädt über die USB-C-Buchse, mit höchstens 350mA, geschätzt an drei Boards.',
       ), { id: 'cell169', only: { anodeBoard: 'ws169a' } }),
       buy(null, t('Case lcd169_case_back and lcd169_case_front, 3D print', 'Gehäuse lcd169_case_back und lcd169_case_front, 3D-Druck'), t(
         'STEP and STL in hardware/mechanical/models/casing. 47.1 × 39.1mm, PETG. 4 thread-forming screws 2.0 × 10.',
@@ -739,9 +739,9 @@ const parts: Part[] = [
         'Board V2.x: ESP32-S3R8 with 16MB flash, 280 × 240 display with rounded corners, a one-cell LiPo charger. Image: rcbench-node-ws169.',
         'Board V2.x: ESP32-S3R8 mit 16MB Flash, Display mit 280 × 240 Pixeln und runden Ecken, Laderegler für eine LiPo-Zelle. Image: rcbench-node-ws169.',
       ), { id: 'ws169', page: 'https://docs.waveshare.com/ESP32-S3-Touch-LCD-1.69', only: { pnodeBoard: 'ws169' } }),
-      buy(null, t('LiPo cell, 1S, 2000mAh or more', 'LiPo-Zelle, 1S, 2000mAh oder mehr'), t(
-        'On the socket BAT. No cell under 2000mAh on the board while USB is connected, until the board\'s charge current is measured: three boards charge with an estimated 350mA at most, the schematic sets 2A.',
-        'An der Buchse BAT. Keine Zelle unter 2000mAh am Board, solange USB angeschlossen ist, bis der Ladestrom des Boards gemessen ist: Drei Boards laden mit geschätzt höchstens 350mA, der Schaltplan stellt 2A ein.',
+      buy(null, t('LiPo cell, 1S, type 702030', 'LiPo-Zelle, 1S, Typ 702030'), t(
+        'On the socket BAT. The printed case takes this type (380mAh). It stays in the node and charges over the USB-C socket, with 350mA at most, estimated from three boards.',
+        'An der Buchse BAT. Das gedruckte Gehäuse nimmt diesen Typ auf (380mAh). Er bleibt im Modul und lädt über die USB-C-Buchse, mit höchstens 350mA, geschätzt an drei Boards.',
       ), { id: 'cell169', only: { pnodeBoard: 'ws169' } }),
     ],
     src: repo('docs/Nodes.md', 18, 'The power node is a measurement'),
@@ -2266,8 +2266,8 @@ const checks: Check[] = [
   {
     id: 'node-ws169-charger', kind: 'note',
     text: t(
-      `1.69 node: no cell under 2000mAh on the board while USB is connected, until the board's charge current is measured and the cell's maker allows it. Three boards charge with an estimated 350mA at most, the schematic sets 2A; no firmware changes it. Charge a smaller cell on a separate charger. SETUP > ${FRESH.DIAL_N_TILE_BATT} on the node shows the cell in mV.`,
-      `1.69-Modul: Keine Zelle unter 2000mAh am Board, solange USB angeschlossen ist, bis der Ladestrom des Boards gemessen ist und der Hersteller der Zelle ihn erlaubt. Drei Boards laden mit geschätzt höchstens 350mA, der Schaltplan stellt 2A ein; keine Firmware ändert ihn. Lade eine kleinere Zelle an einem eigenen Ladegerät. SETUP > ${FRESH.DIAL_N_TILE_BATT} am Modul zeigt die Zelle in mV.`,
+      `1.69 node: the LiPo cell, type 702030 (380mAh), is on the socket BAT. It stays in the node and charges over the USB-C socket, with 350mA at most, estimated from three boards; no firmware changes the current. SETUP > ${FRESH.DIAL_N_TILE_BATT} on the node shows the cell in mV.`,
+      `1.69-Modul: Die LiPo-Zelle, Typ 702030 (380mAh), sitzt an der Buchse BAT. Sie bleibt im Modul und lädt über die USB-C-Buchse, mit höchstens 350mA, geschätzt an drei Boards; keine Firmware ändert den Strom. SETUP > ${FRESH.DIAL_N_TILE_BATT} am Modul zeigt die Zelle in mV.`,
     ),
     when: all(PNODE, WS169), src: WS169_SCHEMATIC,
   },
@@ -2354,8 +2354,8 @@ const checks: Check[] = [
   {
     id: 'node-angle-charger', kind: 'note',
     text: t(
-      `1.69 node: no cell under 2000mAh on the board while USB is connected, until the board's charge current is measured and the cell's maker allows it. Three boards charge with an estimated 350mA at most, the schematic sets 2A; no firmware changes it. Charge a smaller cell on a separate charger. SETUP > ${FRESH.DIAL_N_TILE_BATT} on the node shows the cell in mV.`,
-      `1.69-Modul: Keine Zelle unter 2000mAh am Board, solange USB angeschlossen ist, bis der Ladestrom des Boards gemessen ist und der Hersteller der Zelle ihn erlaubt. Drei Boards laden mit geschätzt höchstens 350mA, der Schaltplan stellt 2A ein; keine Firmware ändert ihn. Lade eine kleinere Zelle an einem eigenen Ladegerät. SETUP > ${FRESH.DIAL_N_TILE_BATT} am Modul zeigt die Zelle in mV.`,
+      `1.69 node: the LiPo cell, type 702030 (380mAh), is on the socket BAT. It stays in the node and charges over the USB-C socket, with 350mA at most, estimated from three boards; no firmware changes the current. SETUP > ${FRESH.DIAL_N_TILE_BATT} on the node shows the cell in mV.`,
+      `1.69-Modul: Die LiPo-Zelle, Typ 702030 (380mAh), sitzt an der Buchse BAT. Sie bleibt im Modul und lädt über die USB-C-Buchse, mit höchstens 350mA, geschätzt an drei Boards; keine Firmware ändert den Strom. SETUP > ${FRESH.DIAL_N_TILE_BATT} am Modul zeigt die Zelle in mV.`,
     ),
     when: all(ANODE, { opt: 'anodeBoard', is: 'ws169a' }), src: WS169_SCHEMATIC,
   },

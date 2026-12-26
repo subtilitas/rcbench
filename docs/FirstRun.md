@@ -269,9 +269,9 @@ first.
 
 The Waveshare ESP32-S3-Touch-LCD-1.69 V2.x takes
 `rcbench-node-ws169-merged-<version>.bin` at 0x0 from the
-[web flasher](../flasher/README.md). Take a cell under 2000mAh off the board
-before the cable goes in, unless the board's charge current is measured and
-the cell's maker allows it ([The charger](Nodes-ws169.md#the-charger)).
+[web flasher](../flasher/README.md). The cell of the printed case,
+type 702030 (380mAh), stays in the node and charges over the same socket
+([The charger](Nodes-ws169.md#the-charger)).
 
 1. Hold BOOT while the USB-C cable goes in, write the image, press RST.
 2. Hold the board with USB-C at the bottom: `rcbench` stands upright, SETUP is

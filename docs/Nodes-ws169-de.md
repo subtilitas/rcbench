@@ -16,12 +16,8 @@ und sendet ihn als [Winkelmodul](Nodes-angle-de.md) an das Panel. In der
 Rolle POWER liest es einen INA228 an den Pads SDA und SCL und bedient das
 Panel wie das Leistungsmodul ([Die Sensormodule](Nodes-de.md)).
 
-> **Laderegler: messen, bevor eine kleine Zelle an USB bleibt.** Keine Zelle
-> unter 2000mAh am Board, solange USB angeschlossen ist, bis der Ladestrom
-> dieses Boards gemessen ist und der Hersteller der Zelle ihn erlaubt. Drei
-> Boards laden mit geschätzt höchstens 350mA; der Schaltplan stellt 2A ein,
-> und ein Board aus einer anderen Serie kann so laden
-> ([Der Laderegler](#der-laderegler)).
+Die Zelle des gedruckten Gehäuses, Typ 702030 (380mAh), bleibt im Modul und
+lädt über die USB-C-Buchse ([Der Laderegler](#der-laderegler)).
 
 Das Modul zeigt die Bildschirme des runden Moduls ([Die Bildschirme des
 runden Moduls](Nodes-round-de.md)) auf einem Rechteck, mit denselben
@@ -40,40 +36,23 @@ derselben Stromlogik. Diese Seite enthält, was abweicht.
 
 ## Der Laderegler
 
-Der Laderegler des Boards ist ein ETA6098. Kein Pin stellt seinen Strom ein,
-also ändert ihn auch keine Firmware.
+Der Laderegler des Boards ist ein ETA6098. Er lädt die Zelle über die
+USB-C-Buchse. Die Zelle des gedruckten Gehäuses, Typ 702030 (380mAh), bleibt
+im Modul. Kein Pin stellt den Strom ein, also ändert ihn auch keine Firmware.
 
 | Quelle | Strom |
 | --- | --- |
 | an einem Board gemessen, am USB-Eingang | 84mA ohne Zelle, 320mA mit einer Zelle von 250mAh |
-| an drei Boards geschätzt, in die Zelle | höchstens 350mA, nicht die 2A des Schaltplans. Die Spannung der Zelle bei der Messung ist nicht bekannt; nahe 4,2V senkt der Laderegler den Strom von selbst |
-| Schaltplan V2.1 | 2A, eingestellt durch den Widerstand R25 mit 82kΩ |
+| an einem Board gemessen, Zelle bei 4,062V, am USB-Eingang | 324mA bei 4,924V |
+| aus den 324mA berechnet, in die Zelle | 0,26A, höchstens 0,29A: Für das Board selbst sind die 84mA angenommen, die ohne Zelle gemessen sind; 0,26A nimmt einen Wirkungsgrad des Ladereglers von 90% an, 0,29A keine Verluste |
+| an drei Boards geschätzt, in die Zelle | höchstens 350mA, 0,92C für eine Zelle von 380mAh. Die Spannung der Zelle zu dieser Schätzung ist nicht bekannt; nahe 4,2V senkt der Laderegler den Strom von selbst |
 
-Der Strom in der Leitung zur Zelle ist an keinem Board gemessen. Ein Board
-aus einer anderen Serie kann das Teil aus dem Schaltplan tragen und mit 2A
-laden.
-
-| Zelle | Am Board, solange USB angeschlossen ist |
-| --- | --- |
-| 2000mAh oder mehr, für einen Ladestrom von 2A zugelassen | ja |
-| unter 2000mAh, darunter der Typ 702030 (380mAh) des gedruckten Gehäuses | nein, bis der Ladestrom dieses Boards gemessen ist und der Hersteller der Zelle ihn erlaubt |
-
-Eine Zelle unter 2000mAh versorgt das Modul ohne USB; lade sie an einem
-eigenen Ladegerät. Das Board hat keinen Pin, der USB oder den Zustand des
+Der Schaltplan V2.1 nennt 2A, eingestellt durch den Widerstand R25 mit 82kΩ.
+Das Board trägt das nicht: Seine Spule, 2,5 x 2,2 x 1,0mm, ist für 2A
+Dauerstrom zu klein. Das Board hat keinen Pin, der USB oder den Zustand des
 Ladereglers meldet.
 
-So misst du den Ladestrom:
-
-1. Nimm eine Zelle, die für 2A zugelassen ist, mit einer Spannung zwischen
-   3,3V und 3,9V. Dort gibt der Laderegler seinen vollen eingestellten Strom.
-2. Schalte ein Strommessgerät für 2A oder mehr in eine Leitung vom Board zur
-   Zelle.
-3. Schließe USB-C an ein Netzteil für 2A oder mehr bei 5V an: Ein schwächeres
-   senkt den Strom. Lies den Strom ab.
-
-Eine Zelle bleibt nur dann mit USB am Board, wenn ihr Hersteller diesen Strom
-erlaubt, und auch die beiden Ströme, die der ETA6098 fest vorgibt und die R25
-nicht ändert:
+Zwei Ströme gibt der ETA6098 fest vor; R25 ändert sie nicht:
 
 | Phase | Strom | Für eine Zelle von 380mAh |
 | --- | --- | --- |
@@ -289,7 +268,7 @@ python -m esptool --chip esp32s3 -b 460800 write-flash 0x0 \
   build-ws169/rcbench-node-ws169-merged.bin
 ```
 
-Nimm eine Zelle unter 2000mAh vorher vom Board ([Der
+Die Zelle bleibt am Board ([Der
 Laderegler](#der-laderegler)). Das Merged-Image geht über die USB-C-Buchse
 nach 0x0. Ein Board ohne rcbench-Firmware geht in den Download-Modus des
 ROM, wenn BOOT gehalten wird, während das Kabel eingesteckt wird. Ein
@@ -300,9 +279,6 @@ mit seiner `.sig`-Datei.
 
 ## Aktuelle Einschränkungen
 
-- Drei Boards laden mit geschätzt höchstens 350mA; ein Board aus einer anderen
-  Serie kann mit den 2A des Schaltplans laden. Keine Zelle unter 2000mAh am
-  Board, solange USB angeschlossen ist, bis sein Ladestrom gemessen ist.
 - SETUP > AKKU zeigt keine Zelle unter 3,30V: Die Abschaltung schaltet das
   Modul ab, auch mit angeschlossenem USB.
 - Die Richtung von Bild und Touch, der Radius der Ecken und die Achsen der
