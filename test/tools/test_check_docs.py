@@ -695,7 +695,7 @@ def test_home_links_every_page_of_its_language(tmp_path, monkeypatch):
 
 
 def readme_folders(tree, monkeypatch, folders, en, de):
-    """The problems check_readme_folders finds for a tracked list and two pages."""
+    """The problems check_readme_folders finds for two pages."""
     monkeypatch.setattr(cd, "top_folders", lambda: folders)
     (tree / "README.md").write_text(en, encoding="utf-8")
     (tree / "README-de.md").write_text(de, encoding="utf-8")
@@ -706,8 +706,10 @@ def readme_folders(tree, monkeypatch, folders, en, de):
 
 def test_a_readme_with_a_row_for_every_folder_passes(tree, monkeypatch):
     """Both READMEs list every tracked top-level folder."""
-    page = "| Folder | Holds |\n| --- | --- |\n| `docs/` | x |\n| `tools/` | y |\n"
-    assert readme_folders(tree, monkeypatch, ["docs", "tools"], page, page) == []
+    page = ("| Folder | Holds |\n| --- | --- |\n"
+            "| `docs/` | x |\n| `tools/` | y |\n")
+    assert readme_folders(tree, monkeypatch, ["docs", "tools"], page,
+                          page) == []
 
 
 def test_a_folder_the_table_omits_fails_in_the_page_that_omits_it(

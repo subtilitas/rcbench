@@ -1825,7 +1825,7 @@ def check_spdx(problems: list[str]) -> None:
                     problems.append(f"{rel} has no SPDX-License-Identifier")
 
 
-# --- the folder table of the READMEs --------------------------------------------
+# --- the folder table of the READMEs -----------------------------------------
 
 README_FOLDER_PAGES = ("README.md", "README-de.md")
 
