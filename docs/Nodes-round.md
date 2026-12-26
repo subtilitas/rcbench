@@ -53,9 +53,12 @@ one-cell LiPo on J1 and feeds the INA228 board from J7. Four wires go to that bo
 | GND of the INA228 board | the pack's negative | the INA228 measures the pack's voltage against it |
 
 Pin 1 of J7 is the end nearest the USB-C socket, pin 4 the end toward the RST key; the
-board has no mark for it. The maker of the MATEK I2C-INA-BM states 4 to 9V at its 5V
-pad; its reading on 3.3V is not measured. The shunt goes into the plus lead only,
+board has no mark for it. On the MATEK I2C-INA-BM the 3.3V goes to the pad marked 5V.
+Its maker states 4 to 9V there; its reading on 3.3V is not measured. The shunt goes into the plus lead only,
 between the pack and the ESC.
+
+PWR, held until the screen lights, switches the node on: the firmware takes the power
+over as its first step, and the key may be let go.
 
 The USB-C socket charges the cell at 0.5A. Take the pack off before a cable goes in:
 the pack's negative is the node's GND, and the cable joins it to the ground of the

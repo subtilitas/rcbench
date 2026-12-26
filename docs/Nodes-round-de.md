@@ -55,9 +55,12 @@ LiPo-Zelle an J1 und versorgt die INA228-Platine über J7. Vier Leitungen gehen 
 | GND der INA228-Platine | Minuspol des Akkus | der INA228 misst die Akkuspannung dagegen |
 
 Pin 1 von J7 ist das Ende an der USB-C-Buchse, Pin 4 das Ende zur Taste RST; das
-Board hat dafür keine Markierung. Der Hersteller der MATEK I2C-INA-BM nennt 4 bis 9V an
-ihrem 5V-Pad; ihr Messwert an 3,3V ist nicht gemessen. Der Shunt sitzt nur in der
+Board hat dafür keine Markierung. Bei der MATEK I2C-INA-BM gehen die 3,3V an das Pad mit der
+Aufschrift 5V. Ihr Hersteller nennt dort 4 bis 9V; ihr Messwert an 3,3V ist nicht gemessen. Der Shunt sitzt nur in der
 Plusleitung, zwischen Akku und ESC.
+
+PWR, gehalten bis der Bildschirm leuchtet, schaltet das Modul ein: Die Firmware übernimmt
+die Versorgung als ersten Schritt, dann darf die Taste los.
 
 Die USB-C-Buchse lädt die Zelle mit 0,5A. Den Akku abziehen, bevor ein Kabel hineinkommt:
 Der Minuspol des Akkus ist GND des Moduls, und das Kabel verbindet ihn mit der Masse des
