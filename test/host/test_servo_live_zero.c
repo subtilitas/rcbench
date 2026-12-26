@@ -119,7 +119,7 @@ TEST_CASE(a_tap_takes_the_as5600_count_as_enc_center)
 {
     live_safe(0);
     rdy_row_t r = drow(LZ_ZERO);
-    CHECK_EQ(r.st, (uint8_t)RDY_WARN);
+    CHECK_EQ(r.st, (uint8_t)RDY_OPT);
     CHECK_STR_EQ(nn(r.why), TR(RA_NO_ZERO));
     CHECK(r.fix);
     CHECK(drive_hold_blocked(NULL) == NULL);
@@ -158,7 +158,7 @@ TEST_CASE(no_reading_no_magnet_and_a_lost_link_take_nothing)
     servo_screen_encoder(&none);
     rdy_row_t r = drow(LZ_ZERO);
     CHECK(!r.fix);
-    CHECK_EQ(r.st, (uint8_t)RDY_WARN);
+    CHECK_EQ(r.st, (uint8_t)RDY_OPT);
     row_tap(LZ_ZERO, 2);
     CHECK_EQ(settings_get_int(SET_ENC_CENTER), 0);
     CHECK(!settings_save_asked());
@@ -230,7 +230,7 @@ TEST_CASE(the_imu_takes_its_own_zero)
     imu_view(true, false);
     ra_ms(400u);
     rdy_row_t r = drow(LZ_ZERO);
-    CHECK_EQ(r.st, (uint8_t)RDY_WARN);
+    CHECK_EQ(r.st, (uint8_t)RDY_OPT);
     CHECK(r.fix);
     row_tap(LZ_ZERO, 2);
     CHECK_EQ(imu_zeros(), 1u);

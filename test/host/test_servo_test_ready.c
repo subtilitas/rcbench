@@ -629,7 +629,7 @@ TEST_CASE(a_tap_on_an_amber_steps_row_opens_the_hv_warning)
     bench_frames(100u);
     rdy_row_t r;
     CHECK(test_ready_row(TRR_STEPS, &r));
-    CHECK_EQ(r.st, (uint8_t)RDY_SEQ);
+    CHECK_EQ(r.st, (uint8_t)RDY_WARN);
     CHECK_STR_EQ(r.value, TR(SV_TAP_HV));
     CHECK(r.fix);
     tap_row(TRR_STEPS);

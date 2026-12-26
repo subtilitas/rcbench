@@ -171,7 +171,11 @@ bool servo_run_feeds(servo_run_feed_t *f)
             rsup_text(f->text, sizeof(f->text));
             f->first_mv = (uint16_t)SERVO_LIMRUN_SUPPLY_MV;
         } else {
-            svs_row_rail_text(f->text, sizeof(f->text), "--");
+            uint8_t st = (uint8_t)RDY_OK;
+            svs_row_rail_text(f->text, sizeof(f->text), &st);
+            f->silent = st == (uint8_t)RDY_OK    ? NULL
+                        : lim_meter_why() != NULL ? lim_meter_why()
+                                                  : TR(SV_LIM_INA_NO_WIN);
             f->first_mv = s.win.voltage ? (uint16_t)s.win.mean_mv : 0u;
         }
         f->top_mv = f->first_mv;
@@ -199,6 +203,11 @@ bool servo_run_feeds(servo_run_feed_t *f)
         }
         test_feeds(f, mv, n, bo);
     }
+    f->on = nr_on() ? srvn_screen_view()->fresh
+                          && (srvn_screen_view()->f.flags & RCNODE_SF_RAIL)
+                                 != 0u
+            : lim_fixed_supply() ? prog5v_box_on()
+                                 : pd && svs_pd_output_on();
     const long on = (pd && f->switched && svs_pd_output_on())
                         ? lroundf(s.sup.set_v * 1000.0f) : 0;
     f->on_mv = labs(on - (long)f->first_mv) > (long)(SAME_V * 1000.0f)

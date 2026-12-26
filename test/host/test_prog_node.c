@@ -15,6 +15,7 @@
 #include "hitec_panel.h"
 #include "kst_panel.h"
 #include "port_ref.h"
+#include "ready_judge.h"
 #include "prog_node.h"
 #include "rio_prog.h"
 #include "servo_ready_int.h"
@@ -177,6 +178,25 @@ TEST_CASE(the_ask_lists_the_other_ports_that_go_off)
 /* KST's READY card: PORT names the node port, red with the reason, a red
  * dot while held; the supply row is the node's rail, and its OFF goes to
  * the SERVO NODE screen's queue. */
+/* No link yet and a node that takes no session: the node is the one cause,
+ * PORT's, and SERVO waits; without the node's reason the link is SERVO's. */
+TEST_CASE(a_node_that_refuses_is_one_red_row)
+{
+    static const servo_fn_t k_fn[] = { SERVO_FN_KST, SERVO_FN_HITEC };
+    for (int i = 0; i < 2; ++i) {
+        on_fn(k_fn[i]);
+        node(3u, 0u, 6000u);
+        CHECK_EQ(row(PRR_SERVO).st, (uint8_t)RDY_BAD);
+        CHECK_EQ(ready_reds(), 1u);
+        prog_node_set(RIO_PROG_NO_PORT_PIN, false);
+        CHECK_EQ(row(PRR_PORT).st, (uint8_t)RDY_BAD);
+        CHECK_EQ(row(PRR_SERVO).st, (uint8_t)RDY_IDLE);
+        CHECK_EQ(ready_reds(), 1u);
+        ready_judge();
+        prog_node_set(RIO_PROG_OK, false);
+    }
+}
+
 TEST_CASE(the_ready_card_on_a_node_port)
 {
     on_fn(SERVO_FN_KST);
@@ -193,7 +213,10 @@ TEST_CASE(the_ready_card_on_a_node_port)
     r = row(PRR_PORT);
     CHECK_EQ(r.st, (uint8_t)RDY_BAD);
     CHECK(r.why != NULL && strstr(r.why, "NODE S3") != NULL);
-    /* The port on: a red dot, and a tap is its OFF. */
+    CHECK(ready_start_why() != NULL
+          && strcmp(ready_start_why(), r.why) == 0);
+    ready_judge();
+    /* The port on: a bolt, and a tap is its OFF. */
     prog_node_set(RIO_PROG_OK, false);
     g_v.f.port_on = 0x0004u;
     srvn_screen_set_view(&g_v, 0u);
@@ -319,6 +342,7 @@ int main(void)
     RUN(the_node_port_is_named_in_both_languages);
     RUN(every_reason_names_the_port);
     RUN(the_ask_lists_the_other_ports_that_go_off);
+    RUN(a_node_that_refuses_is_one_red_row);
     RUN(the_ready_card_on_a_node_port);
     RUN(the_hitec_card_on_a_node_port);
     return test_summary("prog_node");

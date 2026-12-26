@@ -397,7 +397,7 @@ TEST_CASE(a_window_measured_before_the_5v_refuses_nothing)
 }
 
 /* PROG 5V reads back ON and the rail stays at 0V: the steps give it the
- * read-back's 1000ms, the supply row amber, then the step that failed is
+ * read-back's 1000ms, the supply row ON behind its bolt, then the step that failed is
  * PROG 5V's, its rail's line in the band, all off, no ARM. */
 TEST_CASE(a_rail_dead_after_the_5v_fails_naming_prog_5v)
 {
@@ -408,7 +408,8 @@ TEST_CASE(a_rail_dead_after_the_5v_fails_naming_prog_5v)
     CHECK(svs_seq_busy());
     CHECK(svs_seq_failure() == NULL);
     const rdy_row_t r = row_now(RAR_SUPPLY);
-    CHECK_EQ(r.st, (uint8_t)RDY_SEQ);
+    CHECK_EQ(r.st, (uint8_t)RDY_LIVE);      /* it is on */
+    CHECK_STR_EQ(r.value, "ON 5.0V");
     CHECK_STR_EQ(r.why, TR(SV_LIM_PROG_RAIL));
     ra_ms(1000u);
     CHECK(!svs_seq_busy());
@@ -425,7 +426,7 @@ TEST_CASE(a_rail_dead_after_the_5v_fails_naming_prog_5v)
 }
 
 /* The 5V reads back ON before the rail has risen, which here comes 100,
- * 200 and 300ms after it: the supply row reads amber while the read-back
+ * 200 and 300ms after it: the supply row reads ON while the read-back
  * waits, nothing fails, and the run starts. */
 TEST_CASE(a_rail_rising_after_the_5v_reads_on_starts_the_run)
 {
@@ -440,7 +441,7 @@ TEST_CASE(a_rail_rising_after_the_5v_reads_on_starts_the_run)
         ra_ms(rise - 40u);
         CHECK(svs_seq_busy());
         CHECK(svs_seq_failure() == NULL);
-        CHECK_EQ(row_now(RAR_SUPPLY).st, (uint8_t)RDY_SEQ);
+        CHECK_EQ(row_now(RAR_SUPPLY).st, (uint8_t)RDY_LIVE);
         ra_ms(400u);
         ev(SV_RA_START_X, SV_RA_START_Y, TOUCH_EVENT_UP, 1);
         ra_ms(20u);
@@ -510,7 +511,7 @@ static void pd_set_to_5v_by_the_hold(float v)
     CHECK(fabsf(supply_screen_set_v() - 5.0f) < 0.005f);
     CHECK_EQ(ra.pd_ons, 1u);
     CHECK(servo_screen_rauto_running());
-    snprintf(want, sizeof(want), "5.0V %s", amps);
+    snprintf(want, sizeof(want), "ON 5.0V %s", amps);
     CHECK_STR_EQ(row_now(RAR_SUPPLY).value, want);
     /* No keypad under the run. */
     ev(SV_RDY_X, SV_RDY_ROW_Y(RAR_SUPPLY), TOUCH_EVENT_DOWN, 1);
@@ -701,7 +702,7 @@ TEST_CASE(a_tap_on_the_supply_row_types_set_a)
     ra_ms(200u);
     rdy_row_t r = row_now(RAR_SUPPLY);
     char want[40];
-    snprintf(want, sizeof(want), "5.0V %.2fA", (double)supply_screen_set_i());
+    snprintf(want, sizeof(want), "ON 6.0V %.2fA", (double)supply_screen_set_i());
     CHECK_STR_EQ(r.value, want);
     CHECK(r.fix);
     const supply_caps_t caps = supply_screen_caps();
@@ -715,7 +716,7 @@ TEST_CASE(a_tap_on_the_supply_row_types_set_a)
     CHECK(!kp->open);
     ra_ms(200u);
     CHECK(fabsf(supply_screen_set_i() - 1.2f) < 0.001f);
-    CHECK_STR_EQ(row_now(RAR_SUPPLY).value, "5.0V 1.20A");
+    CHECK_STR_EQ(row_now(RAR_SUPPLY).value, "ON 6.0V 1.20A");
 
     supply_screen_set_held(SUPPLY_HOLD_KST, true);
     ev(SV_RDY_X, SV_RDY_ROW_Y(RAR_SUPPLY), TOUCH_EVENT_DOWN, 1);
@@ -843,7 +844,7 @@ TEST_CASE(a_read_that_finds_no_servo_ends_with_the_pd_mini_off)
 }
 
 /* The run goes SAFE for the programmer's read session: the band reads
- * SAFE, and so does the ARM row, without the red dot of an output live
+ * SAFE, and so does the ARM row, without the bolt of an output live
  * through it. */
 TEST_CASE(the_arm_row_reads_safe_while_the_read_session_holds_the_bench_safe)
 {

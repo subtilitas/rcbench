@@ -351,7 +351,7 @@ static bool prg_supply_live(void)
 {
     rdy_row_t r;
     return prog_ready_row(prog_ready_at(PRR_SUPPLY), &r)
-           && r.st == (uint8_t)RDY_LIVE;
+           && r.taps_off;
 }
 
 /**

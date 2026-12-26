@@ -14,6 +14,7 @@
  * - a_reason_that_comes_or_goes_repaints
  * - the_session_names_the_pin_and_the_supply_for_the_card
  * - a_classic_servo_without_a_pd_mini_is_promised_no_voltage
+ * - a_session_that_cannot_answer_is_red_on_the_card
  *
  * SPDX-License-Identifier: MIT
  */
@@ -22,6 +23,8 @@
 
 #include "band_rig.h"
 #include "prog_page_rig.h"
+#include "ready_judge.h"
+#include "servo_screen.h"
 
 /** @brief The fill of CONNECT, 3px in at its left edge.  @return the pixel */
 static gfx_color_t connect_px(void)
@@ -122,6 +125,16 @@ static void bench(why_t w, uint8_t series)
     CHECK_EQ(pstate(), HITEC_PROG_PWM);
 }
 
+/** @brief The READY card beside CONNECT: a red row where CONNECT refuses a
+ *         press and none where it takes one.  @param w the reason */
+static void card_judge(why_t w)
+{
+    servo_screen_show_fn(SERVO_FN_HITEC);
+    CHECK_EQ(ready_start_why() != NULL, w != WHY_NONE);
+    CHECK_EQ(ready_reds(), w == WHY_NONE ? 0u : 1u);
+    ready_judge();
+}
+
 /* Each reason with both series: green goes with a press that starts, grey
  * with a reason in the band and the port still in PWM. */
 TEST_CASE(no_green_connect_whose_first_check_fails)
@@ -141,6 +154,7 @@ TEST_CASE(no_green_connect_whose_first_check_fails)
             CHECK_EQ(connect_px(),
                      w == WHY_NONE ? ui_action_fill(UI_ACTION_AVAILABLE)
                                    : ui_button_off_fill());
+            card_judge((why_t)w);
             ev(cx(r), cy(r), TOUCH_EVENT_DOWN);
             CHECK_EQ(hitec_panel_pressed(), w == WHY_NONE);
             if (w != WHY_NONE) {
@@ -214,6 +228,10 @@ TEST_CASE(an_unread_page_greys_connect_without_a_reason)
     const gfx_rect_t r = val(HITEC_PANEL_SERVO, 0, 0);
 
     CHECK_EQ(connect_px(), ui_button_off_fill());
+    servo_screen_show_fn(SERVO_FN_HITEC);
+    CHECK_STR_EQ(ready_start_why(), TR(OUT_PORT_NOT_READ));
+    CHECK_EQ(ready_reds(), 1u);
+    ready_judge();
     ev(cx(r), cy(r), TOUCH_EVENT_DOWN);
     CHECK(!hitec_panel_pressed());
     CHECK_STR_EQ(band(), "");
@@ -273,6 +291,58 @@ TEST_CASE(a_classic_servo_without_a_pd_mini_is_promised_no_voltage)
     CHECK_STR_EQ(hitec_panel_note(0), want);
 }
 
+/** @brief The card's SERVO row, red with @p why, and START's own word for
+ *         it.  @param why the text @param st the state behind it */
+static void servo_red(const char *why, hitec_prog_state_t st)
+{
+    rdy_row_t r;
+
+    CHECK_EQ(pstate(), st);
+    CHECK(ready_row(prog_ready_at(PRR_SERVO), &r));
+    CHECK_EQ(r.st, (uint8_t)RDY_BAD);
+    CHECK_STR_EQ(r.why, why);
+    CHECK_STR_EQ(ready_start_why(), why);
+    CHECK_EQ(ready_reds(), 1u);
+    ready_judge();
+}
+
+/* No link, an IOmcu without the page, the page not read yet, the port held
+ * by a session this panel did not begin: CONNECT is grey with each, so
+ * SERVO is red; on OUTPUTS PORT is red beside it. */
+TEST_CASE(a_session_that_cannot_answer_is_red_on_the_card)
+{
+    bench(WHY_NONE, (uint8_t)HITEC_D);
+    servo_screen_show_fn(SERVO_FN_HITEC);
+    hitec_link_lost(&g_l);
+    g_link = false;
+    until(HITEC_PROG_DOWN);
+    servo_red(TR(KP_ST_DOWN), HITEC_PROG_DOWN);
+    hitec_link_came_up(&g_l, LINK_MINOR_HITEC - 1u);
+    g_link = true;
+    until(HITEC_PROG_NO_PAGE);
+    servo_red(TR(HP_NO_PAGE), HITEC_PROG_NO_PAGE);
+    hitec_link_lost(&g_l);
+    hitec_link_came_up(&g_l, LINK_PROTOCOL_MINOR);
+    publish(&g_f);
+    frame();
+    servo_red(TR(KP_STATE_SYNC), HITEC_PROG_SYNC);
+    settings_set(SET_SERVO_TARGET, 0.0f);
+    CHECK_STR_EQ(ready_start_why(), TR(KP_NEED_TARGET_2));
+    CHECK_EQ(ready_reds(), 2u);
+    ready_judge();
+
+    bench(WHY_NONE, (uint8_t)HITEC_D);
+    servo_d485();
+    press_port();
+    until(HITEC_PROG_HELD);
+    hitec_panel_init(AREA);
+    hitec_panel_open();
+    panel_restart();
+    until(HITEC_PROG_OTHER);
+    servo_screen_show_fn(SERVO_FN_HITEC);
+    servo_red(TR(HP_HELD_OTHER), HITEC_PROG_OTHER);
+}
+
 int main(void)
 {
     RUN(no_green_connect_whose_first_check_fails);
@@ -282,6 +352,7 @@ int main(void)
     RUN(a_reason_that_comes_or_goes_repaints);
     RUN(the_session_names_the_pin_and_the_supply_for_the_card);
     RUN(a_classic_servo_without_a_pd_mini_is_promised_no_voltage);
+    RUN(a_session_that_cannot_answer_is_red_on_the_card);
     free(fb);
     return test_summary("hitec_connect_grey");
 }

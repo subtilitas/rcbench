@@ -288,19 +288,20 @@ void pb_draw_checks(gfx_canvas_t *c, int y)
         gfx_rect_t a = pb_check_rect(i);
         a.y = (int16_t)(a.y + y - pb_check_rect(0).y);
         const bool down = pl_pressed(PLANE_C_CHECK, i);
-        const bool amber = r->warn || r->waits;
-        const gfx_color_t ink = amber ? UI_WARN : r->bad ? UI_DANGER : UI_OK;
+        const uint8_t st = (uint8_t)(r->bad    ? RDY_BAD
+                                     : r->live ? RDY_LIVE
+                                     : r->warn ? RDY_WARN : RDY_OK);
         if (down) {
             gfx_fill_rect(c, a.x, a.y, a.w, a.h, UI_PANEL_HI);
         }
-        gfx_fill_circle_aa(c, a.x + 6, a.y + a.h / 2, 5, ink);
+        ready_sign_draw(c, a.x + 6, a.y + a.h / 2, st);
         pb_line(c, a.x + LABEL_X, a.y + 5, left - a.x - LABEL_X - 4, r->label, UI_FONT_BAND,
                 UI_TEXT_DIM);
         ready_draw_tag(c, left, right, a.y + (a.h - READY_TAG_H) / 2, down);
         gfx_text(c, left + READY_TAG_PAD,
                  a.y + 5 + (UI_FONT_BAND->height - f->height) / 2,
                  r->value, f,
-                 amber ? UI_WARN : r->bad ? UI_DANGER : UI_TEXT, 1);
+                 ui_theme_color((ui_color_id_t)ready_look(st)->value), 1);
     }
 }
 
@@ -369,7 +370,7 @@ static int draw_why(gfx_canvas_t *c, const pb_check_t *r, int floor)
 {
     const int y = pb_check_rect(pb.rows).y + 6;
     return pb_para(c, CX, y, CW, (floor - y) / 22, r->why,
-                r->bad && !r->waits ? UI_DANGER : UI_WARN);
+                r->bad ? UI_DANGER : UI_WARN);
 }
 
 /** @brief How to leave a servo out, where its 2 lines end above the button.

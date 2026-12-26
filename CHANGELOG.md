@@ -6,6 +6,24 @@ history is in git.
 
 ## Unreleased
 
+- The rows of every READY card of SERVO and of a PLANE batch have six signs in place of the dots: a green
+  check, a red cross for what is missing, a green arrow for what START, ARM or CONNECT does itself, an amber
+  bolt for an output that is on, a grey dash and an amber triangle for a look. A red dot stood both for a
+  missing part and for a supply that is on. The card's first line reads READY only where START takes a press,
+  else `1 MISSING: TAP METER` with the row a tap mends, RUNNING or ARMED
+  ([The signs of a READY row](docs/Screens.md#the-signs-of-a-ready-row)).
+- Every reason that refuses START, ARM or CONNECT has its red row. These had none, or an amber one: a meter
+  whose channel is being set; on KST and HITEC a latched STOP, an ARMED bench, no IOmcu link, a port held by
+  another programmer, SUPPLY's limits and a supply under 4.8V; ANGLE without a reading for the first
+  move of LIMIT RUN in a PLANE batch.
+- A supply that is on reads `ON` on every READY card and on a PLANE batch's, also where it is refused,
+  `ON: BELOW 4.8V`, and while PORT is red. LIMIT RUN and RUDDER AUTO read `5.0V 2.00A`, or `--` with PORT
+  red; a PLANE batch read `5.0V` with the supply on.
+- RAIL and SUPPLY on the READY cards read `NO READING` in amber while the INA3221 is silent: a rail fed from
+  elsewhere may be live. They stayed green with the last window's volts. START is refused by METER, as before.
+- A servo node(9x) that is not linked is one red row, PORT. LIVE, SWEEP and RUDDER had three for it.
+- LIVE, SWEEP and RUDDER: a press on a grey ARM names the reason in the alert band where the receiver feeds
+  the output or the port gives no pulse. The press did nothing.
 - A button that cannot work is grey, and a tap on it names the reason: SUPPLY's OUTPUT ON while the PD
   mini does not answer, and CONNECT on KST and HITEC while the port has no pin, a classic servo has no PD
   mini, the bench is ARMED, STOP is latched or the supply's limits stand against it. They were green, and
@@ -46,10 +64,10 @@ history is in git.
   On the rbmod carrier a port's switch to SERVO PWM that gets no answer, or that the IOmcu refuses as busy,
   is asked again after 2s; it was given up until the port or the choice changed
   ([Servos and ports](docs/Planes.md#servos-and-ports)).
-- A target on another INA3221 channel: the meter's row is amber for 3s at most with
-  `THE INA3221 IS BEING SET FOR THIS PORT, 3s AT MOST`, and the hold stays grey. It was red with
+- A target on another INA3221 channel: the meter's row reads for 3s at most
+  `THE INA3221 IS BEING SET FOR THIS PORT, 3s AT MOST`, and the hold stays grey. It read
   `SERVO CURRENT METER (INA3221) NOT SET UP`, then `NO INA3221 MEASUREMENT WINDOWS YET`, on a bench with
-  nothing wrong. After the 3s these read red as before.
+  nothing wrong. After the 3s it reads these as before.
 - PLANE on the carrier: a servo that is not seen, does not answer or barely moves the angle node is asked
   for by its slot first, `Is the servo in the right slot of J1, PROGP01`: every slot has the 5V, one the
   pulse.

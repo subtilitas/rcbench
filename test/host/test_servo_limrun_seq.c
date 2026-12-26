@@ -284,7 +284,7 @@ TEST_CASE(a_pd_mini_set_past_6v_runs_at_5v_and_stays_there)
     CHECK(fabsf(supply_screen_set_v() - 5.0f) < 0.005f);
     CHECK_EQ(ra.pd_ons, 1u);
     CHECK(servo_screen_limit_running());
-    snprintf(want, sizeof(want), "5.0V %s", amps);
+    snprintf(want, sizeof(want), "ON 5.0V %s", amps);
     CHECK_STR_EQ(lim_row(LRR_SUPPLY).value, want);
     ev(SV_RDY_X, SV_RDY_ROW_Y(LRR_SUPPLY), TOUCH_EVENT_DOWN, 1);
     ev(SV_RDY_X, SV_RDY_ROW_Y(LRR_SUPPLY), TOUCH_EVENT_UP, 1);
@@ -648,7 +648,7 @@ TEST_CASE(a_failed_run_behind_a_pd_mini_switches_it_off)
 }
 
 /* The run goes SAFE for the programmer's session: while CONNECT reads the
- * servo the band reads SAFE, and so does the ARM row, without the red dot
+ * servo the band reads SAFE, and so does the ARM row, without the bolt
  * of an output live through it. */
 TEST_CASE(the_arm_row_reads_safe_while_the_session_holds_the_bench_safe)
 {

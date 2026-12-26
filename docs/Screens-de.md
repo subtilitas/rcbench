@@ -2474,7 +2474,7 @@ oder ein Lauf läuft, und nennt das beim Tippen im Alarmband. Auf LIVE
 ([Einstellungen](#einstellungen)).
 
 LIVE, SWEEP und RUDER zeigen BEREIT unter der Taste PORT: Zeilen von 30px
-ab y 96, jede mit Punkt, Bezeichnung von 10 Zellen und Zustand von 20.
+ab y 96, jede mit [Zeichen](#die-zeichen-einer-ready-zeile), Bezeichnung von 10 Zellen und Zustand von 20.
 LIVE hat PORT, NULLPUNKT, VERSORGUNG und ARM; SWEEP hat PORT, VERSORGUNG
 und ARM; RUDER hat PORT, WINKEL, NULLPUNKT, VERSORGUNG und ARM. 4px unter
 der letzten Zeile folgt die SET-Zeile, y 220 bis 268 auf LIVE, y 190 bis
@@ -3274,8 +3274,8 @@ Die linke Karte, x 18 bis 618 des Inhalts:
 
 Die zehn Zeilen der Karte BEREIT sind PORT, SERVO, MESSGERÄT, WINKEL,
 SCHIENE, BEREICH, PROGRAMMER, die Versorgung (PROG 5V, PD MINI oder
-VERSORGUNG), PORT-PWM und ARM. PROG 5V zeigt die `5.0V` des Laufs, PD
-MINI die `5.0V` des Laufs und SET A von SUPPLY, `5.0V 2.00A`, und ein
+VERSORGUNG), PORT-PWM und ARM. PROG 5V zeigt `EIN 5.0V`, PD
+MINI mit SET A von SUPPLY `EIN 5.0V 2.00A`, und ein
 Tipp auf PD MINI öffnet das Tastenfeld von SET A
 ([Servo: Die Strombegrenzung des Laufs](Servo-de.md#die-strombegrenzung-des-laufs)).
 2s HALTEN: ARM + START stellt ein PD mini auf 5,0V, schaltet
@@ -3305,6 +3305,42 @@ Ein Abbruch schaltet PROG 5V aus.
 ![Der Endlagenlauf beim Programmieren](img/de/servo-limrun.png)
 ![Ein programmiertes Servo](img/de/servo-limrun-pass.png)
 ![Die Pulse des Servos außerhalb von PULS MIN und PULS MAX](img/de/servo-limrun-range.png)
+
+### Die Zeichen einer READY-Zeile
+
+Jede Karte BEREIT von SERVO und die Karte einer
+[Serie von MODELL](Planes-de.md) zeigen den Zustand einer Zeile als Zeichen
+links neben ihrer Bezeichnung. Jedes Zeichen hat eine eigene Form, die Zeile
+ist also auch ohne Farbe lesbar. Eine Karte mit einem roten Kreuz nimmt
+kein START an, eine ohne nimmt es an.
+
+| Zeichen | Farbe | Zustand |
+| --- | --- | --- |
+| Haken | grün | erfüllt |
+| Kreuz auf einer Scheibe | rot | fehlt: sperrt START, ARM oder VERBINDEN; ein Ausgang, der an ist, sagt es, `EIN: UNTER 4.8V` |
+| Pfeil | grün | START, ARM oder VERBINDEN erledigt es selbst, `START SCHALTET EIN` |
+| Blitz | gelb | ein Ausgang ist über diese Zeile an, und eine Versorgung zeigt `EIN`: die Versorgung, der Puls, ARMED, ein Port, den eine Sitzung hält |
+| Strich | grau | nicht nötig: wartet auf PORT, oder der Teil ist aus |
+| Dreieck | gelb | sieh nach: es sperrt nichts; eine Schiene mit `KEIN MESSWERT` kann an sein |
+
+Die erste Zeile der Karte sagt, was als Nächstes kommt:
+
+| Zeile | Bedeutung |
+| --- | --- |
+| `BEREIT` | START, ARM oder VERBINDEN nimmt einen Druck an |
+| `1 FEHLT: MESSGERÄT ANTIPPEN` | ein Grund dagegen, und die Zeile, deren Tippen ihn beheben kann; bei mehreren die erste solche Zeile und die Anzahl, `2 FEHLEN: PORT ANTIPPEN` |
+| `1 FEHLT: ARM` | kein Tippen auf der Karte behebt es; ein Tippen auf die Zeile nennt den Grund im Alarmband |
+| `LÄUFT` | die Schritte des Starts, der Lauf oder ein Schritt der Sitzung laufen |
+| `ARMED` | der Prüfstand ist ARMED |
+
+Das Soll von RUDER AUTO hat keine Zeile. Liegt es innerhalb der doppelten
+Toleranz, steht dort `1 FEHLT: TOLERANZ ANTIPPEN`, das Feld auf der linken
+Karte. Eine Ursache ist ein Kreuz: Ist ein Servo Modul nicht verbunden,
+steht es bei PORT, und die Zeilen, die daraus folgen, haben einen Strich.
+Die Karte von MODELL hat die Zeichen und keine erste Zeile; ihr Halten wartet
+auch ohne Kreuz auf den Punkt von NUR EIN SERVO und auf ANNEHMEN am Modul. Die
+Tabelle der Zustände und Zeichen ist `shared/ui/ready_sign.c`, die Zeile
+`shared/ui/servo_ready_line.c`.
 
 ### Programmierer
 
@@ -3343,9 +3379,9 @@ Der Rahmen von KST und HITEC um die Sitzung:
 | Teil | Zeigt |
 | --- | --- |
 | Taste PORT | was der Tester ansteuert; ein Tippen öffnet die Liste PORT, gesperrt, solange die Sitzung den Port hält |
-| BEREIT, PORT | die Portzeile; rot mit `KEIN PROG-PORT` bei OUTPUTS und mit `PORT OHNE PIN` bei einem Port ohne Pin, ein Tippen öffnet die Liste PORT; ein roter Punkt, solange die Sitzung den Port hält |
-| BEREIT, Versorgung | PROG 5V am rbmod-Carrier, PD MINI, wo einer antwortet, sonst VERSORGUNG. Gelb `EIN BEI VERBINDEN`, solange aus; ein roter Punkt und `EIN`, solange an, dann schaltet ein Druck sie aus wie AUSGANG AUS (PROG 5V nicht, solange ein Port sie hält). KST ohne Versorgung, die der Prüfstand schaltet: gelb `AUS, EIN VON HAND`. Hitec D-Serie ohne: `UNVERÄNDERT`. KLASSISCH ohne: rot `BRAUCHT EIN PD MINI` |
-| BEREIT, SERVO | grau `NICHT VERBUNDEN` vor VERBINDEN, gelb `LÄUFT`, solange ein Schritt läuft, gelb `NICHT AUSGELESEN` bei gehaltenem Port ohne gelesenes Servo, nach dem Lesen das Modell (Hitec) oder der Typ (KST, `V6?` für die Vermutung aus 20k_sel) |
+| BEREIT, PORT | die Portzeile; rot mit `KEIN PROG-PORT` bei OUTPUTS und mit `PORT OHNE PIN` bei einem Port ohne Pin, ein Tippen öffnet die Liste PORT; ein Blitz, solange die Sitzung den Port hält |
+| BEREIT, Versorgung | PROG 5V am rbmod-Carrier, PD MINI, wo einer antwortet, sonst VERSORGUNG. `EIN BEI VERBINDEN` hinter einem Pfeil, solange aus; `EIN` hinter einem Blitz, solange an, dann schaltet ein Druck sie aus wie AUSGANG AUS (PROG 5V nicht, solange ein Port sie hält). KST ohne Versorgung, die der Prüfstand schaltet: `AUS, EIN VON HAND` hinter einem Dreieck. Hitec D-Serie ohne: `UNVERÄNDERT`. KLASSISCH ohne: rot `BRAUCHT EIN PD MINI`. Rot auch bei Grenzen von SUPPLY gegen die Sitzung, `ÜBER SUPPLY-GRENZE`, und unter 4.8V |
+| BEREIT, SERVO | grau `NICHT VERBUNDEN` vor VERBINDEN, rot mit einem Grund gegen VERBINDEN, der weder am Port noch an der Versorgung liegt (`STOP GESETZT`, `PRÜFSTAND ARMED`, `KEINE VERBINDUNG`), `LÄUFT` hinter einem Pfeil, solange ein Schritt läuft, `NICHT AUSGELESEN` hinter einem Dreieck bei gehaltenem Port ohne gelesenes Servo, nach dem Lesen das Modell (Hitec) oder der Typ (KST, `V6?` für die Vermutung aus 20k_sel) |
 | Schienenzeile | Volt und Ampere des Messgeräts, unter den Zeilen |
 | Fußleiste, Mitte | WERTE SCHREIBEN der Sitzung, von jeder Registerkarte aus: dasselbe 2s-Halten wie auf der Taste der Sitzung, von Grün nach Bernstein; ein Tippen zeigt `Halte 2s, um zu schreiben.` und sendet nichts. Solange ein Finger darauf liegt, nimmt die Sitzung keinen Druck an: `Ein Finger hält noch ein anderes Element. Lass es erst los.` Grau, ein Tippen nennt den Grund: vor VERBINDEN und Lesen, ohne geänderten Wert, solange ein Schritt läuft und solange eine Seite der Sitzung oder von SERVO offen ist |
 | Fußleiste, rechts | OPTIONEN: die Seite KST EXPERT MODE, bei HITEC Hitec-Serie und Hitec-D-Empfang; grau, solange die Sitzung den Port hält |

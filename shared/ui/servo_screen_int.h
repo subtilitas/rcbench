@@ -1491,12 +1491,6 @@ uint16_t nr_rate_hz(uint16_t local_hz);
  */
 bool nr_value(nr_row_t row, char *b, size_t n);
 /**
- * @brief The dot of the node's rail on a node port's supply row: live only
- *        while the node reports its rail on.
- * @return RDY_LIVE, else RDY_IDLE
- */
-rdy_state_t nr_rail_dot(void);
-/**
  * @brief Ends the run when the meter it reads changed under it.
  *
  * @param id the meter in force

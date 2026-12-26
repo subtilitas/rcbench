@@ -359,7 +359,7 @@ PORT ist rot und das Halten grau, solange einer seiner Ports keinen Puls gibt: P
 Carriers teilt sich PWM-Slice 0 mit PROGP01, der IOmcu ist älter als Protokoll 4.48, oder
 auf einem von Hand verdrahteten Board hat der Port keinen Pin oder steht nicht auf SERVO PWM.
 Nach einem Wechsel des Ports steht in der Zeile des Messgeräts höchstens 3s lang
-`WIRD EINGESTELLT` in Gelb, solange der Kanal des INA3221 dafür eingestellt wird; bis
+`WIRD EINGESTELLT` in Rot, solange der Kanal des INA3221 dafür eingestellt wird; bis
 dahin ist das Halten grau.
 
 Ein Servo, das auf dem ganzen Weg weniger als 20mA oder in Ruhe mehr als 150mA

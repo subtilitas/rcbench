@@ -17604,6 +17604,26 @@ UI_TEXT(HOLD_HINT_RUDDER_AUTO, 94,
 UI_TEXT(RDY_TITLE, 0,
     "READY",
     "BEREIT")
+/* The card's first line where START takes no press: how many rows are red
+ * and the first a tap mends, else the first; the name is a row's label. */
+UI_TEXT(RDY_MISS_ONE_TAP, 33,
+    "1 MISSING: TAP %s",
+    "1 FEHLT: %s ANTIPPEN")
+UI_TEXT(RDY_MISS_TAP, 33,
+    "%u MISSING: TAP %s",
+    "%u FEHLEN: %s ANTIPPEN")
+UI_TEXT(RDY_MISS_ONE, 33,
+    "1 MISSING: %s",
+    "1 FEHLT: %s")
+UI_TEXT(RDY_MISS, 33,
+    "%u MISSING: %s",
+    "%u FEHLEN: %s")
+UI_TEXT(RDY_RUNNING, 35,
+    "RUNNING",
+    "LÄUFT")
+UI_TEXT(RDY_TOLERANCE, 20,
+    "TOLERANCE",
+    "TOLERANZ")
 UI_TEXT(RDY_METER, 0,
     "METER",
     "MESSGERÄT")
@@ -17733,7 +17753,7 @@ UI_TEXT(RDY_FED, 20,
 UI_TEXT(RDY_FED_WHY, 94,
     "The rail reads 3.0V or more with the PD mini off: ARM leaves it off.",
     "Die Servoschiene hat 3.0V oder mehr bei PD mini aus: ARM lässt ihn aus.")
-/* The READY rows' tags (servo_ready.c, k_tags): the state a row shows for
+/* The READY rows' tags (servo_ready_tag.c, k_tags): the state a row shows for
  * a gate text longer than its 20 cells, the label beside it.  The alert
  * band and a tap on the row keep the whole text. */
 UI_TEXT(RDY_TAG_5V_OFF, 20,
@@ -17896,6 +17916,35 @@ UI_TEXT(RDY_TAG_OTHER_PROG, 20,
 UI_TEXT(RDY_TAG_D_SERIES, 20,
     "D SERIES ONLY",
     "NUR D-SERIE")
+UI_TEXT(RDY_TAG_NO_LINK, 20,
+    "NO IOMCU LINK",
+    "KEINE VERBINDUNG")
+UI_TEXT(RDY_TAG_SYNC, 20,
+    "READING PORT",
+    "LIEST PORT AUS")
+UI_TEXT(RDY_TAG_PORT_HELD, 20,
+    "PORT HELD",
+    "PORT BELEGT")
+UI_TEXT(RDY_TAG_RX_MODE, 20,
+    "RECEIVE MODE NOT SET",
+    "EMPFANGSART FEHLT")
+UI_TEXT(RDY_TAG_SUPPLY_CAPS, 20,
+    "ABOVE SUPPLY LIMITS",
+    "ÜBER SUPPLY-GRENZE")
+/* A row that is red with its output on: ON first, always; a reason too long
+ * behind it in a shorter form (ready_say_on()). */
+UI_TEXT(RDY_ON_CAPS, 20,
+    "ON: ABOVE LIMITS",
+    "EIN: ÜBER GRENZE")
+UI_TEXT(RDY_ON_NEEDS_PD, 20,
+    "ON: NO PD MINI",
+    "EIN: KEIN PD MINI")
+UI_TEXT(RDY_ON_PD_5V, 20,
+    "ON: 5.0V NOT ALLOWED",
+    "EIN: 5.0V GESPERRT")
+UI_TEXT(RDY_ON_INPUT, 20,
+    "ON: INPUT < 15V",
+    "EIN: EINGANG < 15V")
 UI_TEXT(RDY_TAG_BOARD_4, 20,
     "NEEDS SERVO NODE(9x)",
     "NUR SERVO MODUL(9x)")

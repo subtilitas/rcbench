@@ -141,6 +141,14 @@ void angle_node_refused(int value, const char *label);
  */
 bool angle_node_current(int value);
 /**
+ * @brief Whether the ANGLE SOURCE list can mend an ANGLE row that refuses
+ *        for @p why: not a hinge too steep nor a node not calibrated, which
+ *        are the node's own to mend.
+ * @param why The row's reason.
+ * @return true when it can.
+ */
+bool angle_fixable(const char *why);
+/**
  * @brief The angle node's state on a READY row ANGLE with ANGLE SOURCE
  *        NODE: not linked, the hinge of NODE AXIS too steep, not
  *        calibrated, its cell low, the first that applies.
