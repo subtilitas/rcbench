@@ -7,8 +7,9 @@ history is in git.
 ## Unreleased
 
 - Developers: the files of `shared/ui` lie in 19 folders, one for each screen or part, and its public headers in the
-  folders of the same names below `shared/ui/include`. An `#include` stays as it is. [The folders of
-  shared/ui](CONTRIBUTING.md#the-folders-of-sharedui) says what a branch from before does after it merges.
+  folders of the same names below `shared/ui/include`; the files of `firmware/node/main` lie in 7 folders. An `#include`
+  stays as it is. [A branch from before the folders](CONTRIBUTING.md#a-branch-from-before-the-folders) says what such a
+  branch does after it merges.
 - An ARM, a position, CENTER, a sweep and CONNECT of KST, HITEC, ESC WIRE and YGE go to the port they were pressed
   for. When SERVO's target or the page's port is another one by the time the command is carried out, nothing is
   driven or powered and the panel names the port as the reason; a settings backup read late sent them to the new port

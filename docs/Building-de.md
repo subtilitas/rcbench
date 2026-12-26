@@ -81,7 +81,7 @@ rcbench/
     iomcu/                pico-sdk-Projekt (RP2350)
     dial/                 ESP-IDF-Projekt (ESP32-S3): das M5Stack Dial und mit sdkconfig.k518 der Guition JC3636K518C ([Das M5Stack Dial](Dial-de.md))
     c6/                   Konfiguration und Lock-Datei des C6-Funk-Images, gebaut aus esp_hosted ([Der Funk über den ESP32-C6](C6-de.md))
-    node/                 ESP-IDF-Projekt (ESP32-C6 und ESP32-S3): die Sensormodule, 5 Images ([Die Sensormodule](Nodes-de.md))
+    node/                 ESP-IDF-Projekt (ESP32-C6 und ESP32-S3): die Sensormodule und das Servo Modul, 6 Images ([Die Sensormodule](Nodes-de.md)); main/ hat je einen Ordner: common · board · sensor · screen · servo · servo_ble · servo_screen
     devota/               ESP-IDF-Komponente: die Geräteseite des Updates auf dem Dial und den Modulen
     nodecore/             ESP-IDF-Komponente: der Node-Kern, den die Sensormodule und das Dial teilen ([Der Node-Kern](Nodes-core-de.md)); include/nc_board_*.h hält Pins und Fakten jedes Boards; eine Listendatei je Subsystem: lcd, touch, power, store, ble, role (ohne Quelle)
     rpbb/                 pico-sdk-Projekt (RP2354B): die Firmware des rpbb-Wandlers, zwei Wandler, die als zwei TPS55285 antworten; core/ ist ihr Regelkern mit der Integration (Registerabbildung, Aufsicht auf Core 0, Tick auf Core 1), host-getestet; src/ die Hardwareschicht (PWM, ADC, ADS131M08, Limit-DAC, Core-1-Tick, Watchdog); include/rpbb_pins.h ihre GPIO-Belegung
@@ -170,8 +170,10 @@ fehlschlagen.
 ### Eine Datei in einem Unterordner
 
 `shared/ui` hat seine Dateien in Unterordnern, einen für jeden Bildschirm oder Teil
-([Die Ordner von shared/ui](https://github.com/subtilitas/rcbench/blob/main/CONTRIBUTING.md#the-folders-of-sharedui), auf Englisch).
-`shared/bench`, `shared/outputs`, `firmware/node/main`, `firmware/iomcu/src` und
+([Die Ordner von shared/ui](https://github.com/subtilitas/rcbench/blob/main/CONTRIBUTING.md#the-folders-of-sharedui), auf Englisch),
+und `firmware/node/main` einen für jeden Teil der Funkmodule
+([Die Ordner von firmware/node/main](https://github.com/subtilitas/rcbench/blob/main/CONTRIBUTING.md#the-folders-of-firmwarenodemain), auf Englisch).
+`shared/bench`, `shared/outputs`, `firmware/iomcu/src` und
 `firmware/panel/main` können ebenfalls Unterordner haben. Eine
 C-Datei und ihr privater Header (`*_int.h`) liegen nebeneinander im Unterordner. Ein öffentlicher
 Header von `shared/` liegt im `include/` des Moduls oder in einem gleichnamigen
@@ -189,7 +191,8 @@ CMake-Datei, und ein Include nennt den Header ohne seinen Ordner:
 Liegen die Dateien eines Ordners in Unterordnern, steht der Ordner in `MOVED` von
 `tools/module_sources.py`, mit den Dateien, die in ihm bleiben.
 `tools/module_sources.py --check` schlägt dann bei jeder anderen C-Datei und jedem
-anderen Header im Ordner selbst fehl. `MOVED` nennt `shared/ui` und `shared/ui/include`.
+anderen Header im Ordner selbst fehl. `MOVED` nennt `shared/ui`,
+`shared/ui/include` und `firmware/node/main`.
 `tools/move_files.py` verschiebt Dateien und die Pfade, die sie nennen
 ([Moving files](https://github.com/subtilitas/rcbench/blob/main/CONTRIBUTING.md#moving-files), auf Englisch).
 
@@ -889,7 +892,7 @@ Dienst.
 | `mutation.yml` | sonntags 03:17 UTC, manuell | die Mutanten der Zeilen von `shared/safety` und `shared/outputs` (mehr als 10.000 Mutanten) in 6 parallelen Shards, ohne Obergrenze der Mutantenzahl; `shared/safety` steht vorn in der Liste, `arming.c`, `heartbeat.c`, `stop_latch.c`, `touch_loss.c` und `prog5v_lost.c` an ihrem Anfang, und Shard i nimmt jede 6. Mutante ab Platz i; nach 18000s startet in einem Shard keine mehr, das sind etwa 428 Mutanten zu je 42s, also läuft jede Mutante von `shared/safety` jede Woche und ein Teil derer von `shared/outputs`; ein Shard, der Mutanten übrig lässt, meldet das in einer Warnung am Lauf und in seiner Zusammenfassung, mit der Zahl je Datei; schlägt bei einer überlebenden oder übrig gebliebenen Mutante nicht fehl; das Ergebnis sind die Artifacts `mutation-full-0` bis `mutation-full-5` und die Job-Zusammenfassungen |
 | `iomcu.yml` | von `ci.yml` und `release.yml` aufgerufen | die Images des IOmcu mit pico-sdk 2.3.0 in drei parallelen Jobs (`module`, `carriers`, `rsn9`) mit ihren Stack- und SRAM-Prüfungen; ein Release lässt die Builds mit Trace und Konsole und den Build `rsn` weg |
 | `panel.yml` | von `ci.yml` und `release.yml` aufgerufen | das Image des Panels, ein Job je Variante: `release` (`-D RCBENCH_PERF_LOG=OFF`), `default`, `noinject` und `console`; ein Release baut nur `release`, mit den Schritten und Prüfungen der CI; Artefakte `panel-release` und `panel` (der Build `default`) |
-| `node.yml`, `dial.yml` | von `ci.yml` und `release.yml` aufgerufen | die fünf Images der Module, je ein Job, und die Images des Dial; Artefakte `node`, `dial` und `dial-k518` |
+| `node.yml`, `dial.yml` | von `ci.yml` und `release.yml` aufgerufen | die sechs Images der Module, je ein Job, und die Images des Dial; Artefakte `node`, `dial` und `dial-k518` |
 | `c6.yml` | von `ci.yml` und `release.yml` aufgerufen | das Image des C6-Funks und seine Prüfungen (`tools/c6_image.py`); Artefakt `c6` |
 | `release.yml` | Tag `v*`, manuell für einen Tag | wartet auf den CI-Lauf des getaggten Commits und baut, wenn er bestanden hat, die Images mit `iomcu.yml`, `panel.yml`, `c6.yml`, `node.yml` und `dial.yml`, das des Panels mit den IOmcu-Images, packt sie mit Prüfsummen und erstellt ein Release, ein Pre-Release bei einem Release Candidate oder ungerader Minor-Nummer ([Releases](#releases)), und startet dann `pages.yml` auf `main`, damit der Web-Flasher das Release anbietet; daneben, ohne das Release aufzuhalten, läuft die Prüfung der Konfigurator-Daten (`configurator/core/tools/check-annotate.sh --warn-only`) und zeigt jede Warnung, etwa einen Release-Tag neuer als die Daten des Konfigurators, als Annotation und in der Zusammenfassung des Laufs |
 | `pages.yml` | das Label `ci` an einem Pull Request, gleich was er ändert; ein Push auf `main`, der `configurator/`, `flasher/`, `viewer/`, `inlay/`, `help/`, `docs/img/`, den Hilfe-Generator, `tools/flash_manifest.py`, das `Doxyfile` oder `tools/install_doxygen.sh` berührt (ein Push auf einen Pull Request startet keinen Lauf); ein Push auf `main` auch, wenn er die C-Quellen berührt; ein manueller Lauf auf `main`, den `release.yml` nach einem Release startet | Typprüfung, Tests, Datenprüfung, Größenbudget und Browser-Tests des Configurators; Typprüfung, Tests, Prüfung der Lizenzdatei, Größenbudget und Browser-Tests des Web-Flashers; Tabellenprüfung, Typprüfung, Tests, Größenbudget und Browser-Tests des Log-Viewers; Katalogprüfung, Typprüfung, Tests, Größenbudget, Bau der Einzeldatei und Browser-Tests des Inlay-Creators, und in einem eigenen Job die STEP-Dateien, die er schreibt, gelesen von Open CASCADE (`tools/inlay_step_check.py`); die Firmware-Images der 6 neuesten Releases und des neuesten Stable-Release für den Flasher (`tools/flash_manifest.py`); der Bau der Webhilfe mit `tools/help_site.py`; die Seite mit den Modellen von Nutzern (`tools/contributions_site.py`); die C-API-Referenz, gebaut von Doxygen 1.18.0; bei einem Push auf `main` oder einem manuellen Lauf auf `main` veröffentlicht es die gebaute Seite auf GitHub Pages, mit der Webhilfe unter `help/`, der API-Referenz unter `api/`, dem Flasher unter `flash/`, dem Log-Viewer unter `logs/`, dem Inlay-Creator unter `inlay/` und den Modellen von Nutzern unter `contributions/`. Ein Lauf, der nur die C-Quellen, das `Doxyfile` oder `tools/install_doxygen.sh` ändert, baut die Seite des Configurators ohne ihre Prüfungen und startet keinen Browser-Test. Ein Pull Request, der keinen dieser Pfade berührt, startet keinen Job außer `Web apps`. Dieser Check meldet sich bei jedem Lauf: Er besteht, wenn jeder benötigte Job erfolgreich war oder keiner benötigt wird, und schlägt fehl, wenn ein benötigter Job fehlschlug, abgebrochen oder übersprungen wurde |

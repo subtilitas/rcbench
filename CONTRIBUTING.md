@@ -415,15 +415,33 @@ A C file and its private header lie in `shared/ui/<folder>`, a public header in
 | `label` | label printer, servo label |
 | `plane` | PLANE |
 
-A branch from before these folders merges the main branch as usual: git carries its
-changes into the moved files. Then:
+### The folders of firmware/node/main
 
-1. A branch that added a C file has a conflict in `shared/ui/CMakeLists.txt`.
+A C file and its header lie in `firmware/node/main/<folder>`. `CMakeLists.txt` and
+`Kconfig.projbuild` stay in `firmware/node/main`, and the first names the files each
+image is built from.
+
+| Folder | Holds | In the images |
+| --- | --- | --- |
+| `common` | start, Bluetooth LE (Low Energy), console, settings store, role choice, cell reading, sleep, I2C SCAN | all |
+| `board` | pins and names of the board, start-up of the 1.85 and the 1.69 node, their key and dimming, display, LED, LED strip | by board |
+| `sensor` | the power, the balance and the angle role; the temperature sensors | all but the servo node |
+| `screen` | screens, SETUP and graph of the display node and the touch nodes | display, 1.85, 1.69; `node_ui.c` in the servo node too |
+| `servo` | servo node: link to the Core2350B, heartbeat, ARM and STOP, run grant, stall stop, rail and ports | servo node |
+| `servo_ble` | servo node: bond, state and channel stream, page tunnel and subscriptions, THROTTLE | servo node |
+| `servo_screen` | servo node: overview, channel view, MENU, BOND, splash, touch | servo node |
+
+### A branch from before the folders
+
+A branch from before the folders of `shared/ui` and `firmware/node/main` merges the
+main branch as usual: git carries its changes into the moved files. Then:
+
+1. A branch that added a C file has a conflict in the folder's `CMakeLists.txt`.
    `git checkout --theirs shared/ui/CMakeLists.txt` takes the main branch's list;
    add the new files to it with their folder (`logs/log_label.c`).
 2. `python3 tools/module_sources.py --check` names each file the branch added in the
    old place. `git mv` it to its folder.
-3. ``git diff origin/main | grep -E '^\+.*shared/ui/(include/)?[a-z0-9_]+\.[ch]'``
+3. ``git diff origin/main | grep -E '^\+.*(shared/ui|node/main)/(include/)?[a-z0-9_]+\.[ch]'``
    prints the branch's lines that name an old path: correct them. An
    `#include "x.h"` stays as it is, but for two private headers:
    `servo_rudder_auto_int.h` of `shared/ui` is `servo_rudder_auto_panel_int.h`, and

@@ -150,12 +150,12 @@ def test_a_test_pattern_is_not_a_name(tmp_path):
 
 def test_a_file_that_is_gone_is_dead(tmp_path):
     """The review's `node_srv_thrq.c`: a name with the tree's prefix."""
-    files = {"firmware/node/main/servo_ble/node_srv_thr.c": "int node_srv_a(void);\n"
+    files = {"firmware/node/main/node_srv_thr.c": "int node_srv_a(void);\n"
              "int node_srv_b(void);\nint node_srv_c(void);\n",
-             "firmware/node/main/servo_ble/node_srv_thr.h":
+             "firmware/node/main/node_srv_thr.h":
              "/* Its glue is node_srv_thrq.c and node_srv_thr.c. */\n"}
     assert dead(tmp_path, files) == [
-        ("firmware/node/main/servo_ble/node_srv_thr.h", "node_srv_thrq.c", "file")]
+        ("firmware/node/main/node_srv_thr.h", "node_srv_thrq.c", "file")]
 
 
 def test_a_path_may_leave_out_the_include_folder(tmp_path):
