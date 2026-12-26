@@ -172,7 +172,7 @@ fehlschlagen.
 `shared/ui` hat seine Dateien in Unterordnern, einen für jeden Bildschirm oder Teil
 ([Die Ordner von shared/ui](https://github.com/subtilitas/rcbench/blob/main/CONTRIBUTING.md#the-folders-of-sharedui), auf Englisch),
 und `firmware/node/main` einen für jeden Teil der Funkmodule
-([Die Ordner von firmware/node/main](https://github.com/subtilitas/rcbench/blob/main/CONTRIBUTING.md#the-folders-of-firmwarenodemain), auf Englisch).
+([Die Ordner von `firmware/node/main`](https://github.com/subtilitas/rcbench/blob/main/CONTRIBUTING.md#the-folders-of-firmwarenodemain), auf Englisch).
 `shared/bench`, `shared/outputs`, `firmware/iomcu/src` und
 `firmware/panel/main` können ebenfalls Unterordner haben. Eine
 C-Datei und ihr privater Header (`*_int.h`) liegen nebeneinander im Unterordner. Ein öffentlicher
