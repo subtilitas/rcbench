@@ -232,14 +232,14 @@ einen Neustart erhalten.
 
 | Zustand | Zeile auf dem Reiter SERVO | Der Port führt |
 | --- | --- | --- |
-| PWM, ein PD mini antwortet, sein Ausgang aus | `Tester nutzt Port 1. VERBINDEN stellt 5.0V und 1000mA ein.` | die Pulse des Testers |
+| PWM, ein PD mini antwortet, sein Ausgang aus | `Tester nutzt GPIO 13 PROG-PORT 1. VERBINDEN stellt 5.0V und 1000mA ein.` | die Pulse des Testers |
 | PWM, ein PD mini antwortet, sein Ausgang ein | dasselbe und `VERBINDEN schaltet den Ausgang 1s aus und wieder ein. Das Servo startet im Programmiermodus.` | die Pulse des Testers |
-| PWM, kein PD mini | `Tester nutzt Port 1. Kein PD mini: Versorgung bleibt unverändert.` und in der Warnfarbe `Schalte die Servoversorgung aus und ein. Tippe 1s später auf VERBINDEN. Der Sync folgt 250ms danach.` | die Pulse des Testers |
-| Verbinden | `Verbindung an Port 1 wird aufgebaut. PWM ist aus.` | 50ms keinen Puls, dann 100ms Low, dann die Einstiegssequenz |
-| Die Versorgung aus, bei **VERBINDEN** mit eingeschaltetem Ausgang oder bei **VERLASSEN** nach einem Schreiben | `Port 1: Versorgung 1s aus. PWM ist aus.` | keinen Puls; die Leitung auf Low |
-| Die Versorgung wieder an | `Port 1: Versorgung ein. 1s Wartezeit für den Servostart. PWM aus.` | die Leitung 1000ms auf Low, dann die Einstiegssequenz, oder PWM nach **VERLASSEN** |
-| Programmieren | `Port 1 ist im Programmiermodus. PWM ist aus.` | nur Frames |
-| Programmieren, die Versorgung gelesen | `Port 1 im Programmiermodus. PWM aus. 5.00V, 37mA.` | nur Frames |
+| PWM, kein PD mini | `Tester nutzt GPIO 13 PROG-PORT 1. Kein PD mini: Versorgung bleibt unverändert.` und in der Warnfarbe `Schalte die Servoversorgung aus und ein. Tippe 1s später auf VERBINDEN. Der Sync folgt 250ms danach.` | die Pulse des Testers |
+| Verbinden | `Verbindung an GPIO 13 PROG-PORT 1 wird aufgebaut. PWM ist aus.` | 50ms keinen Puls, dann 100ms Low, dann die Einstiegssequenz |
+| Die Versorgung aus, bei **VERBINDEN** mit eingeschaltetem Ausgang oder bei **VERLASSEN** nach einem Schreiben | `GPIO 13 PROG-PORT 1: Versorgung 1s aus. PWM ist aus.` | keinen Puls; die Leitung auf Low |
+| Die Versorgung wieder an | `GPIO 13 PROG-PORT 1: Versorgung ein. 1s Wartezeit für den Servostart. PWM aus.` | die Leitung 1000ms auf Low, dann die Einstiegssequenz, oder PWM nach **VERLASSEN** |
+| Programmieren | `GPIO 13 PROG-PORT 1 ist im Programmiermodus. PWM ist aus.` | nur Frames |
+| Programmieren, die Versorgung gelesen | `GPIO 13 PROG-PORT 1 im Programmiermodus. PWM aus. 5.00V, 37mA.` | nur Frames |
 | Arbeiten | `Vorgang läuft: 12 Frames.` | die Frames des laufenden Vorgangs |
 | Arbeiten, ein Schreiben von Werten | `3 Register werden geschrieben. Gesendete Frames: 94.` oder `1 Register wird geschrieben. Gesendete Frames: 31.` | die Frames des Schreibens; die Zahl nennt die Register, die das Schreiben setzt |
 | Arbeiten, ein Zurückspielen des Backups der Sitzung oder ein Lösen des Pairings | `Schreibvorgang läuft. Gesendete Frames: 12.` | die Frames des Schreibens; der IOmcu plant es allein, und das Panel hat keine Zahl |
@@ -1394,7 +1394,7 @@ diese Zyklen. Die Prüfung nach dem Schreiben sucht deshalb mit den
 bereits wirksamen neuen Werten. Ohne eine dieser schaltbaren
 Versorgungen sind SUCHEN + PROGRAMMIEREN und SERVOPULSE auf 1000-2000
 nicht verfügbar. Die linke Karte von LIMIT RUN zeigt
-`KEIN PD MINI ZUM SCHALTEN: RICHTE EINEN AUF SUPPLY EIN`; der Lauf liest das
+`NUR DIE SUCHE LÄUFT: PROGRAMMIEREN BRAUCHT EINEN PD MINI`; der Lauf liest das
 Servo nur aus und sucht. Der Bericht nennt den ausgelesenen Wert von
 20k_sel; er bestimmt nicht den Servotyp.
 

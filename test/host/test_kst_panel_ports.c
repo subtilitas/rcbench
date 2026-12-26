@@ -58,7 +58,8 @@ TEST_CASE(a_session_runs_on_the_port_the_tester_drives)
     char want[KST_PANEL_LINE];
 
     on_port_3(14u);
-    snprintf(want, sizeof(want), TR(KP_STATE_PWM_AS_IS), "PORT 3");
+    snprintf(want, sizeof(want), TR(KP_STATE_PWM_AS_IS),
+             "GPIO 14 PROG PORT 3");
     CHECK_STR_EQ(status(0), want);
     press_port();
     settle();
@@ -69,7 +70,8 @@ TEST_CASE(a_session_runs_on_the_port_the_tester_drives)
     kst_link_readout_t rd;
     kst_link_readout(&g_rig.link, &rd);
     CHECK_EQ(rd.port_no, 2u);
-    snprintf(want, sizeof(want), TR(KP_STATE_PROGRAMMING), "PORT 3");
+    snprintf(want, sizeof(want), TR(KP_STATE_PROGRAMMING),
+             "GPIO 14 PROG PORT 3");
     CHECK_STR_EQ(status(0), want);
     CHECK_EQ(prog_ps_pin(&kst_panel_pages), 14u);
 }

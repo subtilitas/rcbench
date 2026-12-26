@@ -139,10 +139,10 @@ static int message_shown(char text[KST_PANEL_MSG_LINES][KST_PANEL_LINE])
 static void state_line(char *out, size_t n)
 {
     const kst_prog_t *p = &k.prog;
-    char ch[32];
+    char ch[PORT_NAME_SESSION_SIZE];
     const kst_prog_state_t st = kst_prog_state(p);
 
-    port_name_session(kpn_place(), PORT_NAME_SHORT, ch, sizeof(ch));
+    port_name_session(kpn_place(), PORT_NAME_LINE, ch, sizeof(ch));
     if ((st == KST_PROG_ENTERING || st == KST_PROG_LEAVING)
         && p->f.rd.known && (p->f.rd.port == LINK_KST_RAIL_OFF
                              || p->f.rd.port == LINK_KST_RAIL_WAIT)) {

@@ -34,7 +34,9 @@
 #define RIG_PORT  0u          /* the programming port the servo is on */
 #define RIG_PIN   13u
 /** @brief RIG_PORT in a line of text on a module. */
-#define RIG_PORT_NAME "PORT 1"
+#define RIG_PORT_NAME                                                         \
+    (ui_text_language() == UI_LANG_DE ? "GPIO 13 PROG-PORT 1"                 \
+                                      : "GPIO 13 PROG PORT 1")
 #endif
 #define RIG_VIN_MV 20000u     /* the PD mini's input */
 

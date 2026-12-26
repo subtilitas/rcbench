@@ -205,14 +205,14 @@ as the PROG PORT entries of **OUTPUTS**, and persists across restarts.
 
 | State | Line on the SERVO tab | The port carries |
 | --- | --- | --- |
-| PWM, a PD mini answers, its output off | `Tester is using port 1. CONNECT sets 5.0V and 1000mA.` | the tester's pulses |
+| PWM, a PD mini answers, its output off | `Tester is using GPIO 13 PROG PORT 1. CONNECT sets 5.0V and 1000mA.` | the tester's pulses |
 | PWM, a PD mini answers, its output on | the same, and `CONNECT switches the output off for 1s, then on. The servo enters programming mode.` | the tester's pulses |
-| PWM, no PD mini | `Tester is using port 1. No PD mini: supply stays unchanged.` and, in the warning colour, `Switch the servo supply off, then on. Tap CONNECT 1s later. The sync follows 250ms after the tap.` | the tester's pulses |
-| Connecting | `Connecting on port 1. PWM is off.` | no pulse for 50ms, then low for 100ms, then the entry sequence |
-| The supply off, at **CONNECT** with the output on or at **LEAVE** after a write | `Port 1: supply off for 1s. PWM is off.` | no pulse; the line low |
-| The supply on again | `Port 1: supply on. Waiting 1s for servo startup. PWM is off.` | the line low for 1000ms, then the entry sequence, or PWM after **LEAVE** |
-| Programming | `Port 1 is in programming mode. PWM is off.` | frames only |
-| Programming, the supply read | `Port 1 in programming mode. PWM off. 5.00V, 37mA.` | frames only |
+| PWM, no PD mini | `Tester is using GPIO 13 PROG PORT 1. No PD mini: supply stays unchanged.` and, in the warning colour, `Switch the servo supply off, then on. Tap CONNECT 1s later. The sync follows 250ms after the tap.` | the tester's pulses |
+| Connecting | `Connecting on GPIO 13 PROG PORT 1. PWM is off.` | no pulse for 50ms, then low for 100ms, then the entry sequence |
+| The supply off, at **CONNECT** with the output on or at **LEAVE** after a write | `GPIO 13 PROG PORT 1: supply off for 1s. PWM is off.` | no pulse; the line low |
+| The supply on again | `GPIO 13 PROG PORT 1: supply on. Waiting 1s for servo startup. PWM is off.` | the line low for 1000ms, then the entry sequence, or PWM after **LEAVE** |
+| Programming | `GPIO 13 PROG PORT 1 is in programming mode. PWM is off.` | frames only |
+| Programming, the supply read | `GPIO 13 PROG PORT 1 in programming mode. PWM off. 5.00V, 37mA.` | frames only |
 | Working | `Operation in progress: 12 frames.` | frames of the running operation |
 | Working, a write of values | `Writing 3 registers. Frames sent: 94.`, or `Writing 1 register. Frames sent: 31.` | frames of the write; the count is the registers the write sets |
 | Working, a restore of the session's backup or a pairing release | `Writing. Frames sent: 12.` | frames of the write; the IOmcu plans it alone, and the panel has no count |
@@ -1262,7 +1262,7 @@ write does the same. On the rbmod carrier, the programming ports' fixed
 therefore searches the servo with the new values in effect. Without
 either controllable supply, SEARCH + PROGRAM and SERVO PULSES at
 1000-2000 are unavailable. LIMIT RUN's left card says
-`NO PD MINI TO SWITCH THE SERVO: SET ONE UP ON SUPPLY`, and the run
+`ONLY THE SEARCH RUNS: PROGRAMMING NEEDS A PD MINI`, and the run
 only reads the servo and searches. The report gives the value of 20k_sel
 as read; it does not identify the servo type.
 
