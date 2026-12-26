@@ -573,22 +573,24 @@ static void refusal(const kst_prog_t *p, kst_prog_state_t st,
     case KST_PROG_PWM: {
         const char *why = kpn_connect_why();
         const unsigned m = (unsigned)kst_prog_connect_gate(p, kpn_port_no());
+        const bool no_pin =
+            m == KST_PROG_MSG_REF + (unsigned)LINK_KST_REF_NO_PIN;
+        const bool input = why == prog_node_input_why();
+        const bool supply = input
+                            || m == (unsigned)KST_PROG_MSG_SUPPLY_CAPS
+                            || m == KST_PROG_MSG_REF
+                                        + (unsigned)LINK_KST_REF_SUPPLY_LOW;
+        const bool choice = prog_node_why() != NULL
+                            || (!kpn_on_port() && prog_node_k() == 0u);
         if (kpn_connect_waits()) {
             out->port_why = TR(OUT_PORT_NOT_READ);
         } else if (why == NULL) {
             break;
-        } else if (why == prog_node_input_why()) {
-            out->supply_why = why;
-        } else if (prog_node_why() != NULL
-                   || (!kpn_on_port() && prog_node_k() == 0u)) {
-            out->port_why = why;
-        } else if (m == KST_PROG_MSG_REF + (unsigned)LINK_KST_REF_NO_PIN) {
-            out->port_why = TR(KP_R_NO_PIN);
-        } else if (m == (unsigned)KST_PROG_MSG_NEED_TARGET) {
-            out->port_why = why;
-        } else if (m == (unsigned)KST_PROG_MSG_SUPPLY_CAPS
-                   || m == KST_PROG_MSG_REF
-                               + (unsigned)LINK_KST_REF_SUPPLY_LOW) {
+        } else if (!input
+                   && (choice || no_pin
+                       || m == (unsigned)KST_PROG_MSG_NEED_TARGET)) {
+            out->port_why = !choice && no_pin ? TR(KP_R_NO_PIN) : why;
+        } else if (supply) {
             out->supply_why = why;
         } else {
             out->servo_why = why;

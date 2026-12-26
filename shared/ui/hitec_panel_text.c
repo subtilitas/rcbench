@@ -1004,23 +1004,22 @@ static void refusal(const hitec_prog_t *p, hitec_prog_state_t st,
     case HITEC_PROG_PWM: {
         const char *why = hpn_connect_why();
         const hitec_prog_msg_id_t m = hitec_prog_connect_gate(p);
+        const bool input = why == prog_node_input_why();
+        const bool choice = hpn_node_why() != NULL
+                            || (!hitec_prog_on_port(p) && prog_node_k() == 0u);
         if (hpn_connect_waits()) {
             out->port_why = TR(OUT_PORT_NOT_READ);
         } else if (why == NULL) {
             break;
-        } else if (why == prog_node_input_why()) {
-            out->supply_why = why;
-        } else if (hpn_node_why() != NULL
-                   || (!hitec_prog_on_port(p) && prog_node_k() == 0u)) {
-            out->port_why = why;
-        } else if (m == HITEC_PROG_MSG_NO_PIN) {
-            out->port_why = TR(KP_R_NO_PIN);
-        } else if (m == HITEC_PROG_MSG_NEED_TARGET) {
-            out->port_why = why;
-        } else if (m == HITEC_PROG_MSG_NEED_PD_C) {
-            out->supply_why = TR(HP_NEED_PD_C);
-        } else if (m == HITEC_PROG_MSG_SUPPLY_CAPS) {
-            out->supply_why = why;
+        } else if (!input
+                   && (choice || m == HITEC_PROG_MSG_NO_PIN
+                       || m == HITEC_PROG_MSG_NEED_TARGET)) {
+            out->port_why = !choice && m == HITEC_PROG_MSG_NO_PIN
+                                ? TR(KP_R_NO_PIN) : why;
+        } else if (input || m == HITEC_PROG_MSG_NEED_PD_C
+                   || m == HITEC_PROG_MSG_SUPPLY_CAPS) {
+            out->supply_why = m == HITEC_PROG_MSG_NEED_PD_C && !input
+                                  ? TR(HP_NEED_PD_C) : why;
         } else {
             out->servo_why = why;
         }
