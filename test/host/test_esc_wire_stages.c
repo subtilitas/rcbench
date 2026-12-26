@@ -577,9 +577,9 @@ TEST_CASE(abort_shows_and_acts_over_a_keypad_a_list_and_a_question)
         CHECK(!ewp_s.kp.open);
         CHECK_EQ(ewp_s.ch_what, EWP_CH_NONE);
         CHECK_EQ(ewp_s.page, EWP_PAGE_NONE);
-        esc_prog_cmd_t cmd;
-        CHECK(esc_wire_panel_next_cmd(&cmd));
-        CHECK_EQ(cmd.kind, ESC_PROG_CMD_ABORT);
+        esc_prog_cmd_t went;
+        CHECK(esc_wire_panel_next_cmd(&went));
+        CHECK_EQ(went.kind, ESC_PROG_CMD_ABORT);
     }
 }
 

@@ -301,9 +301,9 @@ TEST_CASE(abort_shows_and_acts_over_a_keypad_a_list_and_a_question)
         CHECK(!ygp_s.kp.open);
         CHECK_EQ(ygp_s.ch_what, YGP_CH_NONE);
         CHECK_EQ(ygp_s.page, YGP_PAGE_NONE);
-        yge_prog_cmd_t cmd;
-        CHECK(yge_panel_next_cmd(&cmd));
-        CHECK_EQ(cmd.kind, YGE_PROG_CMD_ABORT);
+        yge_prog_cmd_t went;
+        CHECK(yge_panel_next_cmd(&went));
+        CHECK_EQ(went.kind, YGE_PROG_CMD_ABORT);
     }
 }
 
