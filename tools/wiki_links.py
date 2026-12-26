@@ -704,7 +704,7 @@ def stamp_line(version: str, lang: str) -> str:
     """The version line of a page.
 
     Args:
-        version: The version of the tree, `0.24.1` or `0.24.1-rc8`.
+        version: The version of the tree, `1.2.3` or `1.2.3-rc4`.
         lang: The page's language, `en` or `de`.
 
     Returns:
