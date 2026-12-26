@@ -34,6 +34,8 @@
 #define NC_TP_RST_LOW_MS  10 /**< the reset low, ms */
 #define NC_TP_RST_WAIT_MS 50 /**< before the first read, ms */
 #define NC_TP_NO_SLEEP    1  /**< a sleeping part gives no I2C answer */
+#define NC_TP_LONG_TOUCH  1  /**< no reset of the part's own during a touch:
+                                  the 5s and 10s holds of the button */
 /** @} */
 /** @brief No power latch: a slide switch cuts the cell. */
 #define NC_BOARD_LATCH 0

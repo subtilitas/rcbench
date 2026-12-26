@@ -109,8 +109,11 @@ between the boards stands in `nc_board_*.h` as the `NC_TP_*` constants:
   the INA228's bus, which `pwr` opens; on the 1.69 it is on the bus
   `node_ws169.c` opens.
 - `nc_touch_start()` adds the controller to the bus at 400kHz
-  (`NC_TOUCH_HZ`) and probes it. With `NC_TP_NO_SLEEP`, on the 1.85 and the
-  1.69, it switches the controller's auto sleep off first.
+  (`NC_TOUCH_HZ`) and probes it. With `NC_TP_NO_SLEEP`, on the 1.85, the 1.69
+  and the K518, it switches the controller's auto sleep off first. With
+  `NC_TP_LONG_TOUCH`, on the K518, it also writes 0 to registers 0xFB and
+  0xFC: the CST816S resets itself after that many seconds of a touch
+  without a gesture and of a long press (10 at reset), and 0 turns that off.
 
 `nc_touch_point()` reads the first point and maps it to the frame: from the
 glass's `NC_TP_W` × `NC_TP_H`, turned by `NC_TP_ROTATION`, to `NC_LCD_W` ×
@@ -270,7 +273,8 @@ change of an image's facts ([Building](Building.md#tools)).
    states `NC_TP_ADDR`, `NC_TP_W`, `NC_TP_H` and `NC_TP_ROTATION`;
    `NC_TP_RST_LOW_MS` and `NC_TP_RST_WAIT_MS` where a pin resets the
    controller; `NC_TP_PULLUP` where `nc_touch_bus()` opens the bus;
-   `NC_TP_NO_SLEEP` where the controller falls asleep by itself.
+   `NC_TP_NO_SLEEP` where the controller falls asleep by itself;
+   `NC_TP_LONG_TOUCH` where a touch lasts 5s or longer.
 2. Add the board's Kconfig choice (`firmware/node/main/Kconfig.projbuild` or
    the Dial's) and an `sdkconfig.<name>` file.
 3. For a node: add the board's `RCNODE_BOARD_*` and update kind to

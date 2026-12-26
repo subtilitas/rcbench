@@ -1494,9 +1494,10 @@ target_include_directories(test_nc_glue PRIVATE
 # The start and the points of each display node's touch controller: the same
 # source with the board's header.
 rcbench_suite(nc_touch_es3c28p)
+rcbench_suite(nc_touch_k518)
 rcbench_suite(nc_touch_ws169)
 rcbench_suite(nc_touch_ws185)
-foreach(board es3c28p ws169 ws185)
+foreach(board es3c28p k518 ws169 ws185)
     target_sources(test_nc_touch_${board} PRIVATE
         "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/nodecore/touch/nc_touch.c")
     target_include_directories(test_nc_touch_${board} PRIVATE

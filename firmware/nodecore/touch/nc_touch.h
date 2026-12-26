@@ -15,6 +15,7 @@
  * | NC_TP_RST_LOW_MS, _WAIT_MS | 10ms, 300ms | none: the reset is on the I/O expander | 10ms, 50ms | 10ms, 50ms |
  * | NC_TP_PULLUP, for nc_touch_bus() | 0 | 1 | none: node_ws169.c opens the shared bus | none: dial_k518_io.c opens it |
  * | NC_TP_NO_SLEEP | none: no such register | 1 | 1 | 1 |
+ * | NC_TP_LONG_TOUCH | none | none | none | 1 |
  * | NC_TP_W, NC_TP_H | 240, 320 | 360, 360 | 240, 280 | none: 360 x 360, as the frame |
  * | NC_TP_ROTATION | 270 degrees, 90 with NC_LCD_TURN | 0 | 270 degrees | none |
  *

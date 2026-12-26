@@ -121,8 +121,12 @@ Konstanten `NC_TP_*`:
   Bus des INA228, den `pwr` öffnet, beim 1.69 an dem Bus, den
   `node_ws169.c` öffnet.
 - `nc_touch_start()` fügt den Controller dem Bus mit 400kHz (`NC_TOUCH_HZ`)
-  hinzu und prüft ihn. Mit `NC_TP_NO_SLEEP`, beim 1.85 und beim 1.69,
-  schaltet es vorher den automatischen Schlaf des Controllers ab.
+  hinzu und prüft ihn. Mit `NC_TP_NO_SLEEP`, beim 1.85, beim 1.69
+  und beim K518, schaltet es vorher den automatischen Schlaf des Controllers
+  ab. Mit `NC_TP_LONG_TOUCH`, beim K518, schreibt es dazu 0 in die Register
+  0xFB und 0xFC: Der CST816S setzt sich nach so vielen Sekunden einer
+  Berührung ohne Geste und eines langen Drucks (10 nach dem Reset) selbst
+  zurück, und 0 schaltet das ab.
 
 `nc_touch_point()` liest den ersten Punkt und bildet ihn auf das Bild ab:
 von `NC_TP_W` × `NC_TP_H` des Glases, gedreht um `NC_TP_ROTATION`, auf
@@ -295,7 +299,8 @@ gewollten Änderung der Fakten eines Images neu ([Bauen](Building-de.md#werkzeug
    Anzeigemodul mit Touch nennt `NC_TP_ADDR`, `NC_TP_W`, `NC_TP_H` und
    `NC_TP_ROTATION`; `NC_TP_RST_LOW_MS` und `NC_TP_RST_WAIT_MS`, wo ein Pin
    den Controller zurücksetzt; `NC_TP_PULLUP`, wo `nc_touch_bus()` den Bus
-   öffnet; `NC_TP_NO_SLEEP`, wo der Controller von selbst einschläft.
+   öffnet; `NC_TP_NO_SLEEP`, wo der Controller von selbst einschläft;
+   `NC_TP_LONG_TOUCH`, wo eine Berührung 5s oder länger dauert.
 2. Die Kconfig-Wahl des Boards (`firmware/node/main/Kconfig.projbuild` oder
    die des Dial) und eine Datei `sdkconfig.<name>` ergänzen.
 3. Für ein Modul: das `RCNODE_BOARD_*` des Boards und seine Update-Art in
