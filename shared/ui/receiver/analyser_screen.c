@@ -15,6 +15,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "analyser_help_int.h"
 #include "analyser_lanes_int.h"
 #include "analyser_map_int.h"
 #include "analyser_pass.h"
@@ -1449,6 +1450,18 @@ static void cancel(void)
     ++s.rev;
 }
 
+void analyser_help_view(analyser_help_view_t *out)
+{
+    *out = (analyser_help_view_t){
+        .pane = s.tabs.selected,
+        .list = s.list_open || rx_pick_is_open(),
+        .tab_map = { TAB_X + 2 * (TAB_W + 4), TAB_Y, TAB_W, TAB_H },
+        .bus_at = bus_face(), .port = port_face(),
+        .state = state_box(),
+        .counts = { RCARD_X + 12, ROW_Y0, RCARD_W - 24, ROW_N * ROW_H },
+    };
+}
+
 /** @brief The screen, as the router takes it. */
 static const ui_screen_t k_screen = {
     .title  = "RECEIVER",
@@ -1461,6 +1474,8 @@ static const ui_screen_t k_screen = {
     .cancel = cancel,
     .safe_at = safe_at,
     .render = render,
+    .help_count = receiver_help_count,
+    .help_page  = receiver_help_page,
 };
 
 /**

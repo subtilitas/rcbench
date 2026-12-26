@@ -90,7 +90,7 @@ beginnt das Panel mit 2 Blättern und einem Propeller.
 Ohne Indeximpuls gibt es keine Phasenreferenz, und gewuchtet wird nach der
 Vier-Lauf-Methode: ein Grundlauf, danach eine Probemasse bei 0°, 120° und
 240°. Die Methode misst keine Phase, eine konstante Sensorverzögerung wirkt
-sich also nicht aus. Sie braucht Bandbreite: bei 10 000rpm (revolutions per
+sich also nicht aus. Sie braucht Bandbreite: bei 10.000rpm (revolutions per
 minute, Umdrehungen pro Minute) liegt die Grundfrequenz bei 167Hz, die eine
 IMU (Inertial Measurement Unit, Trägheitssensor), die fusionierte Lagedaten
 mit 100Hz liefert, nicht auflösen kann. Nimm einen analogen Sensor (Piezo oder
@@ -101,10 +101,10 @@ ADXL337 und tastet ihn mit seinem eigenen ADC ab.
 Mit Indeximpuls halbiert sich die Zahl der Läufe, und nur die Schwankung der
 Sensorverzögerung zählt; ein konstanter Anteil kürzt sich heraus, weil der
 Probelauf die ganze Kette mitmisst. Ein analoger Sensor hat etwa 15µs
-Verzögerung, unter 1° bei 10 000rpm. Der ADXL des Auswuchtmoduls mit seinen
-4,7nF-Filterkondensatoren hat etwa 150µs, 9° bei 10 000rpm, bei einer
+Verzögerung, unter 1° bei 10.000rpm. Der ADXL des Auswuchtmoduls mit seinen
+4,7nF-Filterkondensatoren hat etwa 150µs, 9° bei 10.000rpm, bei einer
 Drehzahl konstant. Eine fusionierte IMU hat etwa 5ms
-Verzögerung, weder konstant noch spezifiziert, das sind 300° bei 10 000rpm.
+Verzögerung, weder konstant noch spezifiziert, das sind 300° bei 10.000rpm.
 
 ## Was die Messung braucht
 

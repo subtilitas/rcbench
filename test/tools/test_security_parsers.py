@@ -301,3 +301,10 @@ def test_module_names_may_hold_digits(tmp_path, monkeypatch):
                  "void gt911_frame_parse(int x);\n"},
                 ["shared/gt911"])
     assert sp.problems(root) == []
+
+
+def test_table_as_the_last_section_is_read():
+    """The table ends at the next heading or at the end of the file."""
+    text = "# S\n\n## Input parsing\n\n| Module | Input |\n| --- | --- |\n" \
+           "| `shared/a` | x |\n"
+    assert sp.table(text) == {"shared/a"}

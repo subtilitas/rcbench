@@ -8,6 +8,14 @@ order: 40
 
 RECEIVER zeigt die Daten eines S.BUS-, SUMD-, CRSF- oder JETI-EX-Bus-Empfängers oder eines PPM-Summensignals: sechzehn Kanäle mit ihrem Verlauf, zwei digitale Kanäle, die Frame-Rate und die Zähler des Decoders. Öffne die Seite über die Kachel RECEIVER im [Menü](overview.md). Die Kachel trägt die Markierung SIMULIERT, solange der IOmcu keine Empfänger-Pages hat (Boards 3 und 4 und ein IOmcu vor Link 4.51).
 
+## Der Weg durch die Seite
+
+| Aufgabe | Schritte |
+|---|---|
+| einen Empfänger ansehen | anschließen, Port und Bus wählen, seine Versorgung einschalten ([Einen Empfänger anschließen](#einen-empfänger-anschließen)), das Zustandsfeld lesen ([Was ein gespeister Bildschirm zeigt](#was-ein-gespeister-bildschirm-zeigt)) |
+| einen Fehler an Leitung oder Bus finden | die Zeile unter dem Zustand ([Meldungen](#meldungen)), die Zähler, dann [ROHDATEN](#rohdaten) |
+| Servos dem Empfänger folgen lassen | Ausgänge zuordnen ([Ausgänge wählen](#ausgänge-wählen)), ihre Versorgung einschalten ([Servoversorgung](#servoversorgung)), DURCHLEITUNG EIN und ARM ([Servos am Empfänger](#servos-am-empfänger)) |
+
 ## Einen Empfänger anschließen
 
 ![Die Seite RECEIVER am rbmod-Träger](view:analyser-rbmod)
@@ -76,6 +84,30 @@ Auf einem Board, dessen Programmierports keine eigene Versorgung haben, speist e
 
 ![Kein PD mini eingerichtet](view:analyser-sup-none-safe-ch-rbmod)
 
+## Servos am Empfänger
+
+![DURCHLEITUNG ein, LIVE](view:analyser-pass-rbmod)
+
+1. Ordne unter ZUORDNEN mindestens einen Ausgang zu und versorge sein Servo.
+2. Tippe in der Fußzeile auf `DURCHLEITUNG EIN`. Der Prüfstand muss SAFE sein. Noch bewegt sich kein Servo: Die Fußzeile nennt den Zustand, und `2s HALTEN: ARM` erscheint daneben.
+3. Halte `2s HALTEN: ARM` für 2s. Danach folgen die zugeordneten Servos dem Empfänger, im Pulsbereich des SERVO-Profils.
+4. `DISARM` und `DURCHLEITUNG AUS` wirken, sobald du sie berührst. DISARM schaltet auch PROG 5V und den Ausgang des PD mini aus.
+
+![Der Prüfstand ARMED von RECEIVER aus](view:analyser-pass-disarm-rbmod)
+
+Das Verlassen von RECEIVER sendet ein DISARM für ein hier gegebenes ARM. Die Durchleitung selbst bleibt ein.
+
+| Zustand | Die zugeordneten Ausgänge |
+|---|---|
+| AUS | werden nicht vom Empfänger gesteuert |
+| WARTEN | geben noch keinen Puls: 3 gute Frames in Folge sind nötig |
+| LIVE | folgen bei ARMED dem Empfänger |
+| HALTEN | behalten den letzten Puls: Ein Frame ging verloren |
+| FAILSAFE | geben keinen Puls: Der Empfänger meldet Failsafe |
+| SILENT | geben keinen Puls: seit 100ms kein guter Frame, bei CRSF seit 250ms |
+
+Nach WARTEN, FAILSAFE oder SILENT bewegen sich die Servos nach 3 guten Frames wieder, ohne neues ARM. STOP, ein Fehler und eine verlorene Verbindung schalten die DURCHLEITUNG aus; ein Tippen schaltet sie wieder ein. Nach jedem Neustart ist sie aus.
+
 ## KEIN SIGNAL
 
 ![Die Seite RECEIVER ohne Signal auf der Leitung](view:analyser-silent)
@@ -85,6 +117,37 @@ Das Zustandsfeld zeigt KEIN SIGNAL, solange 100ms lang kein Frame ankam und sola
 ![Die Leitung nach einem Stopp geparkt](view:analyser-rbmod-stopped)
 
 ![Die Leitung für einen von einer anderen Page gehaltenen Port abgelehnt](view:analyser-rbmod-held)
+
+## Meldungen
+
+Die Zeile unter dem Zustandswort nennt den Grund, warum kein Frame ankommt:
+
+| Zeile | Was zu tun ist |
+|---|---|
+| `Kein Signal: Prüfe Kabel und Empfänger.` | prüfe Versorgung, Signalleitung, Port und Bus des Empfängers |
+| `IOmcu antwortet nicht: Prüfe das CAN-Kabel.` | prüfe die Versorgung des IOmcu und die CAN-Leitungen |
+| `IOmcu zu alt dafür: Aktualisiere ihn.` | aktualisiere den IOmcu auf [Updates](updates.md) |
+| `Programmierung hält die Ports: Verlasse sie.` | beende die Sitzung von KST, HITEC, YGE oder ESC mit VERLASSEN, dann tippe auf das Zustandsfeld |
+| `Kein Heartbeat: Prüfe den STOP-Taster, tippe.` | löse den STOP-Taster oder prüfe seine Leitung, dann tippe auf das Zustandsfeld |
+| `Noch gestoppt: Drücke STOP, dann halte ihn 2s.` | löse STOP |
+| `Gestoppt: Tippe zum Weiterhören.` | tippe auf das Zustandsfeld |
+| `Port ohne Pin: Setze einen auf OUTPUTS.` | gib dem Programmierport auf [Ausgänge](outputs.md) einen Pin |
+| `IOmcu lehnt die Leitung ab. Tippe für neuen Versuch.`, `IOmcu antwortet nicht. Tippe für neuen Versuch.`, `Pin nicht zurück. Tippe für neuen Versuch.` | tippe auf das Zustandsfeld |
+
+Die Zeile in der Fußzeile nennt den Grund, warum die DURCHLEITUNG aus ist oder ihr ein Ausgang fehlt:
+
+| Zeile | Was zu tun ist |
+|---|---|
+| `PRÜFSTAND ARMED: ERST SAFE` | drücke DISARM auf der Seite, die auf ARMED geschaltet hat, dann tippe wieder auf EIN |
+| `AUTO FAND NICHTS: WÄHLE BUS` | schalte den Empfänger ein oder wähle seinen Bus |
+| `AB 4.55: AKTUALISIERE DEN IOMCU`, `PPM AB 4.58: AKTUALISIERE IOMCU`, `CRSF AB 4.60: AKTUALISIERE IHN`, `NUR FUTABA: AKTUALISIERE IOMCU` | bringe den IOmcu auf das genannte Linkprotokoll oder ein späteres |
+| `LEITUNG NICHT OFFEN: NEU TIPPEN`, `BUS NICHT ANGENOMMEN: TIPPE NEU`, `NICHT ÜBERNOMMEN: NEU TIPPEN` | tippe noch einmal auf DURCHLEITUNG EIN |
+| `GESTOPPT: TIPPE FÜR NEUSTART`, `DURCH STOPP AUS: TIPPE NEU` | löse STOP, wenn er gesetzt ist, dann tippe auf EIN |
+| `IOMCU VERLOREN: PRÜFE DAS CAN`, `KEIN IOMCU: PRÜFE DAS CAN-KABEL` | prüfe die CAN-Leitungen und die Versorgung des IOmcu |
+| `ABGELEHNT: PRÜFE ZUORDNEN`, `EIN AUSGANG FEHLT: ZUORDNEN`, `KANAL FEHLT: ORDNE IHN NEU ZU` | öffne ZUORDNEN: Ein Ausgang ist kein Servo-PWM mehr, oder der Bus sendet seinen Kanal nicht |
+| `SKALA GEÄNDERT: NEU TIPPEN`, `LEITUNG GEÄNDERT: NEU TIPPEN` | Skala, Bus oder Port änderte sich bei eingeschalteter Durchleitung: Tippe auf EIN |
+
+ARM antwortet im Band. Bei `Keine Antwort auf ARM in 3s, der Prüfstand bleibt SAFE. Halte ARM neu.` halte ARM noch einmal; `Kein ARM: Der IOmcu hat einen anderen Kanal für GPIO 7. Schalte DURCHLEITUNG AUS und EIN.` verlangt, die Zuordnung neu zu senden.
 
 ## Was ein gespeister Bildschirm zeigt
 

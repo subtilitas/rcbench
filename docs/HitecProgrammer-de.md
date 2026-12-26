@@ -1178,7 +1178,7 @@ Richtungen gleich.
   einem HS-7955TG (Prüfstand, 25.10.2026): Zelle 0x02 und der Ausgleich
   0x1C, über einen Aus- und Einschaltvorgang erhalten. Jede andere Zelle,
   die Zellen 0x1D bis 0x23, die ein Schreiben ohne Ausgleich sendet, und der
-  Datenspeicherbefehl 0x64 sind nicht getestet; die Programmierung sendet
+  Datenspeicherbefehl 0x64 sind nicht gemessen; die Programmierung sendet
   kein 0x64.
 - Das Schreibverhalten der D-Serie ist an 1 D485HW durch Mitschnitte des
   HFP-30 gemessen. Der IOmcu hat außerdem das ID-Register 0x32 und die

@@ -255,7 +255,7 @@ TEST_CASE(the_brownout_walk_ends_at_the_floor)
     CHECK_NEAR(g.t.steps[g.t.step_count - 1u].set_v, 3.3f, 0.001f);
     CHECK(strstr(g.report, "in 0.20V steps to 3.30V") != NULL);
     CHECK(strstr(g.report, "down to 3.30V") != NULL);
-    CHECK(strstr(g.report, "lower not tested") != NULL);
+    CHECK(strstr(g.report, "lower not measured") != NULL);
     CHECK_EQ(servo_test_verdict(&g.t), SERVO_TEST_PASS);
     CHECK(strstr(g.report, "Brown-out start  movement seen at 5.00V: PASS\n")
           != NULL);

@@ -105,7 +105,7 @@ typedef enum {
 typedef enum {
     SF_LINE_OK = 0,
     SF_LINE_MALFORMED = 1, /**< no `=`, no key, or another `<word>:` line   */
-    SF_LINE_KEY = 2,       /**< no setting has that key                     */
+    SF_LINE_KEY = 2,       /**< no setting has that key and no retired key  */
     SF_LINE_TWICE = 3,     /**< the key had a line already                  */
     SF_LINE_VALUE = 4,     /**< not a number, not an option, not ON or OFF,
                                 or a string not in quotes                   */

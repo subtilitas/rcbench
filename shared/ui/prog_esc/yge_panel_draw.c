@@ -684,7 +684,9 @@ void ygp_render(gfx_canvas_t *c)
     s_hold_drawn = false;
     gfx_fill_rect(c, 0, PROG_FULL_Y, ygp_s.area.w, ygp_s.area.h,
                   ui_theme_color(UI_C_BG));
-    if (ygp_s.kp.open) {
+    if (ygp_abort_shows()) {
+        draw_progress(c);       /* ABORT covers whatever is open */
+    } else if (ygp_s.kp.open) {
         ui_keypad_render(&ygp_s.kp, c);
     } else if (ygp_s.ch_what != YGP_CH_NONE) {
         draw_choice(c);
@@ -694,9 +696,6 @@ void ygp_render(gfx_canvas_t *c)
         draw_connect(c);
     } else if (st == YGE_PANEL_SESSION) {
         draw_session(c);
-    } else if (st == YGE_PANEL_ENTERING || st == YGE_PANEL_HAND
-               || st == YGE_PANEL_RUNNING) {
-        draw_progress(c);
     } else if (st == YGE_PANEL_PIN_HELD) {
         draw_pin_held(c);
     } else {

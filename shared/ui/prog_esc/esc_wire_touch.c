@@ -7,6 +7,7 @@
  */
 #include <stdio.h>
 
+#include "esc_abort_int.h"
 #include "esc_wire_int.h"
 #include "port_name.h"
 
@@ -73,11 +74,7 @@ static void let_go(void)
     ewp_s.pressed = EWP_P_NONE;
 }
 
-/**
- * @brief The stage's ABORT: the session's action on the press.
- * @return true where a stage shows one.
- */
-static bool abort_shows(void)
+bool ewp_abort_shows(void)
 {
     const ewp_stage_t st = ewp_stage();
 
@@ -86,8 +83,7 @@ static bool abort_shows(void)
 
 bool ewp_safe_at(int x, int y)
 {
-    return ewp_s.open && abort_shows()
-           && gfx_rect_contains(ewp_action_rect(0), x, y);
+    return esc_abort_at(ewp_s.open, ewp_abort_shows(), ewp_action_rect(0), x, y);
 }
 
 /**
@@ -284,6 +280,29 @@ static ui_text_id_t hold_hint(void)
 }
 
 /**
+ * @brief A press on BACK or the action row.
+ * @param evt The event.
+ * @return true when one took it.
+ */
+static bool down_buttons(const touch_event_t *evt)
+{
+    const int x = evt->point.x;
+    const int y = evt->point.y;
+
+    if (gfx_rect_contains(esc_wire_panel_back_rect(), x, y)) {
+        take(evt, EWP_P_BACK, -1);
+        return true;
+    }
+    for (int i = 0; i < EWP_ACTIONS; ++i) {
+        if (action_shown(i) && gfx_rect_contains(ewp_action_rect(i), x, y)) {
+            take(evt, EWP_P_ACT, i);
+            return true;
+        }
+    }
+    return false;
+}
+
+/**
  * @brief A DOWN: what is under it takes the press.
  * @param evt The event.
  */
@@ -292,6 +311,10 @@ static void down(const touch_event_t *evt)
     const int x = evt->point.x;
     const int y = evt->point.y;
 
+    if (ewp_abort_shows()) {
+        (void)down_buttons(evt);    /* its page covers every other */
+        return;
+    }
     if (ewp_s.kp.open) {
         take(evt, EWP_P_KEYPAD, -1);
         (void)ui_keypad_event(&ewp_s.kp, evt, NULL);
@@ -332,17 +355,9 @@ static void down(const touch_event_t *evt)
         }
         return;
     }
-    if (gfx_rect_contains(esc_wire_panel_back_rect(), x, y)) {
-        take(evt, EWP_P_BACK, -1);
-        return;
+    if (!down_buttons(evt)) {
+        down_rows(evt);
     }
-    for (int i = 0; i < EWP_ACTIONS; ++i) {
-        if (action_shown(i) && gfx_rect_contains(ewp_action_rect(i), x, y)) {
-            take(evt, EWP_P_ACT, i);
-            return;
-        }
-    }
-    down_rows(evt);
 }
 
 /**
@@ -467,17 +482,28 @@ static void rest(const touch_event_t *evt)
     }
 }
 
+/**
+ * @brief ABORT pressed.  Every other press ends with it: POWER IS ON under
+ *        another finger would go out on its release, after the ABORT or in
+ *        its place.  So does what is open.
+ */
+static void abort_pressed(void)
+{
+    ewp_cancel();
+    ewp_editors_close();
+    ewp_s.page = EWP_PAGE_NONE;
+    ewp_abort();
+    ++ewp_s.rev;
+}
+
 void ewp_event(const touch_event_t *evt)
 {
     if (evt == NULL || !ewp_s.open) {
         return;
     }
     /* ABORT on the press, whatever another finger holds: a stop waits for no one. */
-    if (evt->type == TOUCH_EVENT_DOWN && !ewp_s.kp.open && ewp_s.ch_what == EWP_CH_NONE
-        && ewp_s.page == EWP_PAGE_NONE && abort_shows()
-        && gfx_rect_contains(ewp_action_rect(0), evt->point.x, evt->point.y)) {
-        ewp_abort();
-        ++ewp_s.rev;
+    if (evt->type == TOUCH_EVENT_DOWN && ewp_safe_at(evt->point.x, evt->point.y)) {
+        abort_pressed();
     } else if (ewp_s.have && evt->point.id == ewp_s.id && evt->type != TOUCH_EVENT_DOWN) {
         rest(evt);
         /* A move changes nothing shown; what a release does can change anything. */

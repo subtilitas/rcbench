@@ -8,7 +8,7 @@ order: 12
 
 ESC STICK configures an ESC (electronic speed controller) through its throttle-stick menu. The bench powers the ESC from the PD mini supply, moves the throttle to the positions specified by the profile, and counts menu beeps from the phase tap or from an INA3221 channel in the ESC's supply line. Open `ESCs via throttle stick` under MOTOR & ESC > [PROGRAM](motor.md#program). The session fills the width below the output strip.
 
-One ESC has been recorded, a Flycolor FlyDragon Lite 40A. No other profile is verified. The beep timings are configurable defaults. DONE means the selection movements were made at counted groups; it does not confirm that the ESC stored the changes.
+One ESC has been recorded, a Flycolor FlyDragon Lite 40A. Every other profile follows its manual. The beep timings are configurable defaults. DONE means the selection movements were made at counted groups; it does not confirm that the ESC stored the changes.
 
 ## Before a run
 
@@ -56,7 +56,7 @@ A profile page lists its menu items, initially set to KEEP so they remain unchan
 
 The right column contains CHANGE, the visible item range and the `^` and `v` scroll buttons. It also shows MANUAL INTERVENTION REQUIRED when applicable, the menu type, run voltage and current, entry time, and the selected item's values and default. Where the profile states measured beep lengths, it also shows BEEP MIN, LONG and GAP MIN marked "(profile)": the run uses them instead of the settings. The run's top card shows BEEP MIN and LONG for every run, marked "(profile)" or "(setting)". RUN shows how many values you have selected.
 
-The footer reads `[ESC STICK] [RUN n] [OPTIONS]`; during a run the middle reads ABORT, after it OK. A note above the footer says why RUN cannot start, or that the profile is not verified.
+The footer reads `[ESC STICK] [RUN n] [OPTIONS]`; during a run the middle reads ABORT, after it OK. A note above the footer says why RUN cannot start, or that the profile follows the manual.
 
 OPTIONS opens the list of the supply settings and the beep timings. It takes a press on a SAFE bench with no run under way; an arm under the open list closes it.
 

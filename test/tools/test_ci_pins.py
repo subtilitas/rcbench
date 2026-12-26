@@ -44,8 +44,8 @@ def test_clang_tidy_is_pinned_by_release_and_hash():
     assert not re.search(r"apt-get install[^\n]*clang-tidy", analysis)
 
 
-@pytest.mark.parametrize("page", ["CONTRIBUTING.md", "STATUS.md",
-                                  "docs/Building.md", "docs/Building-de.md"])
+@pytest.mark.parametrize("page", ["CONTRIBUTING.md", "docs/Building.md",
+                                  "docs/Building-de.md"])
 def test_the_pages_name_the_pinned_clang_tidy_release(page):
     """A local run with another release finds other things."""
     [version] = re.findall(r"CLANG_TIDY_VERSION: ([\d.]+)", CI)

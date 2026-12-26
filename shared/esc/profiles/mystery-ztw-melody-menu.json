@@ -224,7 +224,7 @@
     }
   ],
   "automatable": "full",
-  "automatable_note": "The tones differ in rhythm and pitch. The bench counts current pulses only; whether it can distinguish the tones from those pulses is untested. OPTO models have no BEC.",
+  "automatable_note": "The tones differ in rhythm and pitch. The bench counts current pulses only; whether it can distinguish the tones from those pulses is not measured. OPTO models have no BEC.",
   "scheme": {
     "type": "melody_groups",
     "entry": {

@@ -8,7 +8,8 @@
  * a session the port ended still says so.  A file between the servo and the
  * base opens no page after a write, the same file opens it in a session that
  * found the servo below it, ENABLE plays no part, and a file with no check
- * value goes the same way under its own line.
+ * value goes the same way under its own line.  ABORT cancels a LEAVE, which
+ * goes on in no other form after it, and LEAVE can be pressed again.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -292,6 +293,129 @@ TEST_CASE(a_file_with_no_check_value_never_reads_as_a_verified_one)
     CHECK_EQ(msg(), KST_PROG_MSG_LOADED_EDITED);
 }
 
+/** @brief The ways a LEAVE goes on in another form. */
+enum { FALL_NO_SUPPLY, FALL_NO_WAIT, FALL_NO_LEAVE, FALLS };
+
+/**
+ * @brief LEAVE pressed in a session set by hand; its first command taken.
+ * @param how FALL_*
+ */
+static void leave_that_falls_back(int how)
+{
+    kst_prog_cmd_t cmd;
+
+    CHECK_EQ(kst_prog_state(&g_p), KST_PROG_PROGRAMMING);
+    CHECK_EQ(kst_prog_leave(&g_p), KST_PROG_MSG_NONE);
+    CHECK(kst_prog_take(&g_p, &cmd));
+    CHECK_EQ(cmd.kind, KST_PROG_CMD_START);
+    CHECK_EQ(cmd.req.op, how == FALL_NO_LEAVE ? LINK_KST_OP_LEAVE
+                                              : LINK_KST_OP_REBOOT);
+    g_f.answer_id = cmd.id;
+}
+
+/**
+ * @brief The answer that makes the LEAVE go on in another form.
+ * @param how FALL_*
+ */
+static void fall_back(int how)
+{
+    kst_link_outcome_t o;
+
+    if (how != FALL_NO_SUPPLY) {
+        g_f.answer = KST_LINK_START_NO_OP;
+        pass(1);
+        return;
+    }
+    memset(&o, 0, sizeof(o));
+    o.kind = KST_LINK_OUT_REFUSED;
+    o.op = LINK_KST_OP_REBOOT;
+    o.refusal = LINK_KST_REF_NO_SUPPLY;
+    end(&o);
+}
+
+/* ABORT cancels a LEAVE: a REBOOT refused with NO_SUPPLY, a REBOOT with the
+ * wait below link 4.30 and a LEAVE below link 4.15 go on in no other form
+ * after it, whether the ABORT was handed out by then or not.  The session
+ * stays, and LEAVE pressed again goes on in its other form. */
+static void abort_cancels(int how)
+{
+    static const link_kst_op_t next[FALLS] = {
+        LINK_KST_OP_LEAVE, LINK_KST_OP_REBOOT, LINK_KST_OP_POWER_CYCLED,
+    };
+
+    for (int taken = 0; taken < 2; ++taken) {
+        kst_prog_cmd_t cmd;
+
+        by_hand();
+        if (how != FALL_NO_LEAVE) {
+            g_f.rd.flags |= LINK_KS_F_RAIL;
+            g_f.supply_read = true;
+            g_f.set_mv = 5000u;
+            g_f.set_ma = 1000u;
+            g_p.written = true;
+            pass(1);
+        }
+        leave_that_falls_back(how);
+        if (how == FALL_NO_SUPPLY) {
+            g_f.answer = KST_LINK_START_OK;
+            pass(1);
+        }
+        kst_prog_abort(&g_p);
+        if (taken != 0) {
+            CHECK(kst_prog_take(&g_p, &cmd));
+            CHECK_EQ(cmd.kind, KST_PROG_CMD_ABORT);
+        }
+        fall_back(how);
+        CHECK(!kst_prog_take(&g_p, &cmd));
+        CHECK_EQ(msg(), KST_PROG_MSG_LEAVE_CUT);
+        CHECK_EQ(kst_prog_state(&g_p), KST_PROG_PROGRAMMING);
+        CHECK(kst_prog_have_servo(&g_p));
+        pass(100);
+        CHECK(!kst_prog_take(&g_p, &cmd));
+        /* Pressed again with no ABORT: the other form goes. */
+        leave_that_falls_back(how);
+        if (how == FALL_NO_SUPPLY) {
+            g_f.answer = KST_LINK_START_OK;
+            pass(1);
+        }
+        fall_back(how);
+        CHECK(kst_prog_take(&g_p, &cmd));
+        CHECK_EQ(cmd.kind, KST_PROG_CMD_START);
+        CHECK_EQ(cmd.req.op, next[how]);
+        CHECK(!cmd.req.then_leave);
+    }
+}
+
+TEST_CASE(abort_cancels_a_leave_whose_reboot_finds_no_supply)
+{
+    abort_cancels(FALL_NO_SUPPLY);
+}
+
+TEST_CASE(abort_cancels_a_leave_below_4_30)
+{
+    abort_cancels(FALL_NO_WAIT);
+}
+
+TEST_CASE(abort_cancels_a_leave_below_4_15)
+{
+    abort_cancels(FALL_NO_LEAVE);
+}
+
+/* An older form of the LEAVE that runs is ended by the ABORT: it is sent. */
+TEST_CASE(abort_goes_to_an_older_leave_that_runs)
+{
+    kst_prog_cmd_t cmd;
+
+    by_hand();
+    leave_that_falls_back(FALL_NO_LEAVE);
+    fall_back(FALL_NO_LEAVE);
+    answer(KST_LINK_START_OK);
+    kst_prog_abort(&g_p);
+    pass(1);
+    CHECK(kst_prog_take(&g_p, &cmd));
+    CHECK_EQ(cmd.kind, KST_PROG_CMD_ABORT);
+}
+
 int main(void)
 {
     RUN(the_read_line_goes_with_a_lost_link);
@@ -303,5 +427,9 @@ int main(void)
     RUN(the_same_file_is_compared_with_the_servo_each_session_found);
     RUN(a_file_over_the_found_value_is_asked_after_a_write);
     RUN(a_file_with_no_check_value_never_reads_as_a_verified_one);
+    RUN(abort_cancels_a_leave_whose_reboot_finds_no_supply);
+    RUN(abort_cancels_a_leave_below_4_30);
+    RUN(abort_cancels_a_leave_below_4_15);
+    RUN(abort_goes_to_an_older_leave_that_runs);
     return test_summary("kst_prog_gone");
 }

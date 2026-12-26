@@ -622,6 +622,41 @@ static gfx_rect_t tile_rect(int k)
                          SN_TILE_W, SN_TILE_H);
 }
 
+int sn_part_count(srvn_part_t p)
+{
+    return (p == SRVN_P_TAB) ? (int)SRVN_TABS
+           : (p == SRVN_P_LIST) ? SRVN_LIST_ROWS
+           : (p == SRVN_P_ROW || p == SRVN_P_SRC || p == SRVN_P_PORT
+              || p == SRVN_P_TILE) ? (int)RCNODE_SRV_CH
+           : p == SRVN_P_SPAN ? (int)SRVN_SPANS
+           : p == SRVN_P_QTY  ? (int)SRVN_GQS
+           : p >= SRVN_P_T_FIRST ? sn_ext_count(p) : 1;
+}
+
+gfx_rect_t sn_col_rect(sn_col_t col)
+{
+    const int ch = (int)RCNODE_SRV_CH * SN_ROW_P - (SN_ROW_P - SN_ROW_H);
+    const int ph = (int)RCNODE_SRV_CH * SN_PROW_P - (SN_PROW_P - SN_PROW_H);
+    switch (col) {
+    case SN_COL_IN:
+        return gfx_rect_make(C_IN_X, SN_ROW_Y, C_OUT_X + C_NUM_W + 4 - C_IN_X, ch);
+    case SN_COL_CURRENT:
+        return gfx_rect_make(C_IBAR_X, SN_ROW_Y, C_I_X + C_I_W + 2 - C_IBAR_X, ch);
+    case SN_COL_PEAK:
+        return gfx_rect_make(C_PEAK_X, SN_ROW_Y, C_PEAK_W + 2, ch);
+    case SN_COL_VOLT:
+        return gfx_rect_make(C_V_X, SN_ROW_Y, C_V_W, ch);
+    case SN_COL_DIFF:
+        return gfx_rect_make(P_DIFF_X, SN_ROW_Y, P_DIFF_W + 4, ph);
+    case SN_COL_RATE:
+        return gfx_rect_make(P_RATE_X, SN_ROW_Y, P_RATE_W + 2, ph);
+    case SN_COL_MISSED:
+        return gfx_rect_make(P_MISS_X, SN_ROW_Y, P_FR_X + P_FR_W - P_MISS_X, ph);
+    default:
+        return sn_bus_col_rect(col);
+    }
+}
+
 gfx_rect_t srvn_part_rect(srvn_part_t p, int k)
 {
     const int third = (SN_X1 - 300 - 2 * 4) / 3;   /* PASS's buttons */

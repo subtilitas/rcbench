@@ -94,12 +94,7 @@ bool srvn_screen_open(void)
 
 /* ------------------------------------------------------------ the parts */
 
-/**
- * @brief Whether a part is on the glass now: the tab's own, the frame's,
- *        the list's while it is open, and an OFF beside it.
- * @param p The part.  @return true when it is.
- */
-static bool shown(srvn_part_t p)
+bool sn_shown(srvn_part_t p)
 {
     if (p == SRVN_P_TAB || p == SRVN_P_RAIL || p == SRVN_P_ARM) {
         return true;
@@ -155,16 +150,12 @@ static srvn_part_t part_at(int x, int y, int *k)
     };
     for (size_t i = 0; i < sizeof(k_order) / sizeof(k_order[0]); ++i) {
         const srvn_part_t p = k_order[i];
-        if (!shown(p)) {
+        /* TEST's list covers what its box has under it. */
+        if (!sn_shown(p)
+            || (p != SRVN_P_T_LIST && p >= SRVN_P_T_FIRST && sn_test_list_at(x, y))) {
             continue;
         }
-        const int n = (p == SRVN_P_TAB) ? (int)SRVN_TABS
-                      : (p == SRVN_P_LIST) ? SRVN_LIST_ROWS
-                      : (p == SRVN_P_ROW || p == SRVN_P_SRC || p == SRVN_P_PORT
-                         || p == SRVN_P_TILE) ? (int)RCNODE_SRV_CH
-                      : p == SRVN_P_SPAN ? (int)SRVN_SPANS
-                      : p == SRVN_P_QTY  ? (int)SRVN_GQS
-                      : p >= SRVN_P_T_FIRST ? sn_ext_count(p) : 1;
+        const int n = sn_part_count(p);
         for (int j = 0; j < n; ++j) {
             if (gfx_rect_contains(srvn_part_rect(p, j), x, y)) {
                 *k = j;
@@ -1253,6 +1244,8 @@ static const ui_screen_t k_screen = {
     .back    = back,
     .safe_at = safe_at,
     .covered = covered,
+    .help_count = srvn_help_count,
+    .help_page  = srvn_help_page,
 };
 
 const ui_screen_t *srvn_screen(void) { return &k_screen; }

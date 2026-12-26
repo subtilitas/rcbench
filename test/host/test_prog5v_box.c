@@ -71,7 +71,7 @@ static void tick_n(int n, float s)
 }
 
 /* An ON asked and then dropped: the button turns from PROG 5V OFF back to
- * ON, and the box's picture moves with it (Codex P2 on #888). */
+ * ON, and the box's picture moves with it. */
 TEST_CASE(an_on_dropped_redraws_the_button)
 {
     fresh(ST_OFF);

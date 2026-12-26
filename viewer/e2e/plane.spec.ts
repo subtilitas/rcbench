@@ -2,7 +2,8 @@
 // a run and the way back, a newer format, a refused file.
 
 import { expect, test } from '@playwright/test';
-import { readFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { BATCH_FORMAT } from '../src/gen/plane_tables.ts';
 
@@ -118,6 +119,41 @@ test('a dropped folder without a plane, or one that does not open, says so', asy
   await expect(page.locator('#plane .note.bad')).toContainText(info.project.name === 'phone' ? 'Kein Modell' : 'No plane');
   await drop(true);
   await expect(page.locator('#error')).toBeVisible();
+});
+
+test('a folder read late does not replace the newer one', async ({ page }, info) => {
+  const de = info.project.name === 'phone';
+  // An old folder whose plane.ren is read late: its marker read waits until the test lets it go.
+  const dir = mkdtempSync(`${tmpdir()}/viewer-late-`);
+  try {
+    mkdirSync(`${dir}/Old`);
+    copyFileSync(`${CARD}/Planes/Extra/plane.csv`, `${dir}/Old/plane.csv`);
+    writeFileSync(`${dir}/Old/plane.ren`, 'LATE');
+    await page.evaluate(() => {
+      const w = window as unknown as { held: number; release: () => void };
+      const gate = new Promise<void>((go) => { w.release = go; });
+      w.held = 0;
+      const was = Blob.prototype.text;
+      Blob.prototype.text = async function (this: Blob) {
+        const text = await was.call(this);
+        if (text === 'LATE') { w.held++; await gate; }
+        return text;
+      };
+    });
+    await page.locator('#folder').setInputFiles(`${dir}/Old`);
+    await page.waitForFunction(() => (window as unknown as { held: number }).held === 1);
+    await page.locator('#folder').setInputFiles(CARD);
+    const headline = page.locator('#plane .headline');
+    const newer = de ? 'RUDER AUTO: 4 VON 6 BESTANDEN, 1 NICHT BESTANDEN, 1 OFFEN' : 'RUDDER AUTO: 4 OF 6 PASSED, 1 FAILED, 1 OPEN';
+    await expect(headline).toHaveText(newer);
+    await page.evaluate(async () => {
+      (window as unknown as { release: () => void }).release();
+      await new Promise((r) => setTimeout(r, 300));
+    });
+    await expect(headline).toHaveText(newer);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 test('a run opened by itself leaves the plane', async ({ page }) => {

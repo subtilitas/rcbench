@@ -36,6 +36,8 @@ import struct
 import sys
 from dataclasses import dataclass, field
 
+import web_nav
+
 REPO = pathlib.Path(__file__).resolve().parent.parent
 CONTENT = REPO / "help" / "content"
 SITE = REPO / "help" / "site"
@@ -71,7 +73,6 @@ COVERED_BY = {
     "SCREEN_ABOUT": "setup",
     "SCREEN_IOMCU": "setup",
     "SCREEN_BOARD_ASK": "setup",
-    "SCREEN_SERVO_NODE": "servo",
 }
 
 HEADER_KEYS = ("screen", "title", "order")
@@ -1099,6 +1100,8 @@ def render_page(page: Page, siblings: dict[str, Page],
         root=root,
         home="index.html",
         name=html.escape(words["name"]),
+        sites=web_nav.render("parts" if page.id == "parts" else "help",
+                             f"{root}../", (lang,)),
         switch_href=f"{root}{other_dir}"
                     + (f"{page.id}.html" if counterpart else "index.html"),
         switch=html.escape(words["switch"]),
@@ -1134,6 +1137,7 @@ def render_index(lang: str, pages: dict[str, Page],
         root=root,
         home="index.html",
         name=html.escape(words["name"]),
+        sites=web_nav.render("help", f"{root}../", (lang,)),
         switch_href=f"{root}{other_dir}index.html",
         switch=html.escape(words["switch"]),
         nav="",

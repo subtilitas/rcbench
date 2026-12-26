@@ -2,7 +2,7 @@
 """Hold what the docs say of the weekly mutation run to the tree.
 
 `mutation.yml` runs the mutants of every line of `shared/safety` and
-`shared/outputs` in shards.  Its comment, STATUS.md, docs/Building.md,
+`shared/outputs` in shards.  Its comment, docs/Building.md,
 docs/Building-de.md and CONTRIBUTING.md state the shards, the budget and
 what a run reaches.  The mutants grow with every change of the two folders,
 so the pages give a floor of them and this tool prints the counts, the way
@@ -59,7 +59,6 @@ EN_TABLE = [
     "every week and a part of those of `shared/outputs`",
 ]
 PLACES: dict[str, list[str]] = {
-    "STATUS.md": EN_TABLE,
     "docs/Building.md": EN_TABLE,
     "docs/Building-de.md": [
         "(mehr als {floor} Mutanten) in {shards} parallelen Shards",

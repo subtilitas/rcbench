@@ -125,12 +125,14 @@ jobs:
       # it.  The translation happens here, on the way out, and only to the
       # copy.  Each page is compared with its original through
       # markdown-it-py, a CommonMark parser, and a difference other than the
-      # rewritten links stops the mirror before the push.
+      # rewritten links stops the mirror before the push.  --stamp then
+      # writes the version of the tree under each page's title, from
+      # rcbench_version.h: a bench runs a release, the wiki describes main.
       - name: Point the links at wiki pages rather than at files
         if: steps.newer.outputs.state != 'behind'
         run: |
           python3 -m pip install --quiet markdown-it-py==3.0.0
-          python3 source/tools/wiki_links.py wiki
+          python3 source/tools/wiki_links.py --stamp wiki
 
       - name: Commit and push
         if: steps.newer.outputs.state != 'behind'

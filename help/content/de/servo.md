@@ -24,7 +24,7 @@ Der Hub enthält zehn Kacheln, oben über die ganze Breite MODELL und darunter n
 | RUDER | Ausschlag in ° und mm, LÄNGE, 1000us, ZENTRIEREN, 2000us, NULLPUNKT und MAX LÖSCHEN ([Ruderausschlag](servo-rudder.md)) |
 | RUDER AUTO | das Feld AUTO; es programmiert KST-, Chaservo- oder Hitec-Endpunkte auf den vorgegebenen Ausschlag |
 | KST, HITEC | die Programmierung dieses Herstellers über der linken Karte ([Servoprogrammierung](servo-programmer.md)) |
-| SERVO MODUL | die 9 Kanäle, die Schiene und die Ports des Servo Moduls über Bluetooth LE (Low Energy) ([SERVO MODUL](#servo-modul)) |
+| SERVO MODUL | die 9 Kanäle, die Schiene und die Ports des Servo Moduls über Bluetooth LE (Low Energy) ([SERVO MODUL](servo_node.md)) |
 
 KST und HITEC sind grau, solange dem IOmcu die Fähigkeit fehlt oder eine andere Sitzung den Port hält. Ein Tipp nennt den Grund. Die Fußleiste des Hubs zeigt SERVO mit der Portzeile und OPTIONEN. OPTIONEN öffnet das Servoprofil, das jede Funktion nutzt ([Servo-Optionen](servo-settings.md)). Der Hub steuert nichts an: Der Prüfstand ist dort SAFE.
 
@@ -361,41 +361,13 @@ Der Lauf schreibt unabhängig von BERICHT `LIMITnnn.CSV` und den Bericht `LIMITn
 
 ## SERVO MODUL
 
-![SERVO MODUL: KANÄLE](view:snode)
-
-SERVO MODUL öffnet von der letzten Kachel; ihre Zeile nennt das gebundene Modul und seine Verbindung. Die Kachel ist grau mit `KEIN SERVO MODUL GEBUNDEN`, solange Servo Modul unter WIRELESS in SETUP AUS ist oder kein Modul gebunden ist. Der Bildschirm hat sechs Tabs: KANÄLE, PASS, VERSORGUNG, GRAFIK, LOG und TEST. Der Schienenstreifen darunter hält den Knopf der Schiene und ihren Zustand, den Sollwert, VIN, den Gesamtstrom, die eingeschalteten Ports und die Pakete je Sekunde des Stroms mit seinen Lücken. Die Fußzeile nennt die aktiven Ausgänge des Moduls und hält ARM oder DISARM.
-
-- Ein Wert, der älter als 300ms ist, zeigt `--`.
-- SCHIENE EIN, das EIN eines Ports, AKTIVE PORTS EIN, das Erhöhen des Sollwerts bei eingeschalteter Schiene und ARM sind 2s-Halten. ARM öffnet die Karte des Moduls: halte dort binnen 10s 2s. Auf einer gebundenen Verbindung bei APP MODE ein des Moduls schaltet ARM das Modul ohne seine Karte auf ARMED.
-- SCHIENE AUS, PORT AUS, ALLE PORTS AUS und DISARM wirken beim Drücken, auch als zweiter Finger.
-- Eine Quelle wechselt mit einem Tippen, solange das Modul SAFE ist; die Liste hält OFF, PASS-THROUGH, BENCH und ALLE 9: PASS-THROUGH.
-- Ein Tippen auf eine Zeile von KANÄLE öffnet ihre Kanalansicht mit den letzten 10s von Strom und Puls. PORT AUS, oder das 2s-Halten für EIN, steht dort in der Fußzeile.
-
-![PASS](view:snode-pass)
-![VERSORGUNG](view:snode-power)
-
-GRAFIK zeichnet in 9 Kacheln je eine Kurve je Kanal: Strom, Puls (ein in Weiß, aus in Cyan) oder Portspannung über 10s oder 60s, jede Kachel auf eigener Skala oder alle auf einer (SKALA). Ein Fenster, das der Funk verlor, unterbricht die Kurve; darüber wird nichts gezogen. SPITZEN NULLEN setzt jede Spitze zurück, ein Tippen auf eine Kachel öffnet ihre Kanalansicht.
-
-![GRAFIK](view:snode-graph)
-
-LOG schreibt `RSRVnnn.CSV`, eine Zeile je Fenster, 20 oder 10 je Sekunde: Zeit, Fensternummer, Zustand und je Kanal Quelle, Puls aus und ein, mittlerer und höchster Strom und Portspannung. Solange das Modul ARMED ist und Auto-Aufzeichnungen EIN, läuft ein Auto-Log im Ordner Auto-Aufzeichnungen; LOG STARTEN schreibt ein manuelles Log in den Ordner Testaufzeichnungen, SAFE oder ARMED, bis LOG STOPPEN. LÜCKEN zählt die fehlenden Fensternummern. GRAFIK öffnet das letzte Log in LOGS.
-
-![LOG](view:snode-log)
-
-TEST fährt den automatischen Test mit bis zu 9 Servos zugleich, die Schiene des Moduls als Versorgung und den Messer jedes Ports als den seines Servos. KANÄLE, BEWEGUNG, EINBRUCH-GRENZE und HV-SERVO gehören dem Tab; Stufen und Grenzen kommen aus dem SERVO-TEST. 2s HALTEN: ARM + START setzt QUELLE BENCH, fragt ARM an (2s am Modul halten) und schaltet dann die Schiene und die Ports des Laufs ein. Jede Stufe schwingt ein, misst den Ruhestrom, bewegt jeden Servo allein und dann alle zusammen zum oberen Ende und zurück und misst den Haltestrom. Ein Urteil je Kanal: BESTANDEN, NICHT BESTANDEN oder NICHT MESSBAR; der Lauf besteht nicht, wenn ein Kanal nicht besteht oder der Einbruch die EINBRUCH-GRENZE erreicht. TEST BEENDEN wirkt beim Drücken. Ein Blockieren, ein zweites spätes Fenster binnen 10s oder eine Schiene, die in 3000ms nicht auf ihrer Stufe ist, beendet den Lauf als Fehler: SAFE, jeder Ausgang aus. Bei Testaufzeichnungen EIN schreibt der Lauf `NTESTnnn.CSV` und `NTESTnnn.TXT`.
-
-![TEST](view:snode-test-done)
-
-Eine Ablehnung des Moduls erscheint als Hinweis. Eine Auslösung der Schiene sendet SAFE und jedes AUS und zeigt einen Alarm auf jedem Bildschirm. Das Verlassen von SERVO MODUL schaltet das Modul auf SAFE; Schiene und Ports bleiben, wie sie sind. Die Einzelheiten stehen in den [Servo-Abläufen](https://github.com/subtilitas/rcbench/blob/main/docs/Servo-de.md#servo-modul-die-kanäle-des-servo-moduls).
+SERVO MODUL öffnet von der letzten Kachel; ihre Zeile nennt das gebundene Modul und seine Verbindung. Die Kachel ist grau mit `KEIN SERVO MODUL GEBUNDEN`, solange Servo Modul unter WIRELESS in SETUP AUS ist oder kein Modul gebunden ist. [Servo Modul](servo_node.md) beschreibt die sieben Tabs, die Meldungen und den Weg zum ersten Servo.
 
 ## Aktuelle Einschränkungen
 
 - Beim Netzteilmodell entsprechen Testströme der Modelllast, nicht dem angeschlossenen Servo.
 - Die Einheit von LEFT ANGLE und RIGHT ANGLE ist unbekannt. Der Endlagenlauf nimmt einen linearen Zusammenhang zwischen Puls und Weg an; dieser wurde nicht gemessen.
 - Bis zum ersten Positionsbefehl laufen die Pins mit der im IOmcu aktiven Rate, nach einem Neustart mit 50Hz.
-- Die Zeilen von KANÄLE (33px) und PASS (27px) auf SERVO MODUL sind niedriger als die 48px der anderen Bedienelemente.
-- SERVO MODUL setzt keinen SENSE_LIMIT-Alarm; die kritische Grenze von 4.00A ist fest.
-- Die 20 Zeilen je Sekunde des Logs von SERVO MODUL sind nicht an Hardware gemessen.
 
 ## Verwandte Seiten
 

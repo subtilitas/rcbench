@@ -315,9 +315,8 @@ last line read of the attempt, the other bits as the band shows them.
 
 "?" in the status band opens the current screen's guide. Numbered marks
 identify its controls, and a dock explains each one. The menu, MOTOR &
-ESC with ESC STICK, SUPPLY, SERVO with KST and HITEC, OUTPUTS, SETUP, LOGS,
-FILES, IMU, WI-FI and UPDATES
-have guides; the other screens have no "?". Keypads, keyboards, open lists, boxes, warnings and confirmation
+ESC with ESC STICK, SUPPLY, SERVO with KST and HITEC, RECEIVER, SERVO NODE,
+OUTPUTS, SETUP, LOGS, FILES, IMU, WI-FI and UPDATES have guides; the other screens have no "?". Keypads, keyboards, open lists, boxes, warnings and confirmation
 dialogs also have no "?".
 
 ![The menu's guide at page 1](img/help-overview.png)
@@ -442,6 +441,25 @@ the guide shows no page, as while a list is open.
 
 WI-FI's network list, a keyboard, a kept value's view and the question
 about an uploaded image leave no page.
+
+### RECEIVER's and SERVO NODE's guides
+
+![RECEIVER's guide at page 1](img/help-receiver.png)
+
+![SERVO NODE's guide at page 1](img/help-servo-node.png)
+
+| Screen, state | Pages | Marked |
+| --- | --- | --- |
+| RECEIVER | 2 | MAPPING while another tab shows, the bus, the pane's content, PROG 5V on a board that switches it; the port or ARM, the state, the counters, SERVO SUPPLY, PASS-THROUGH |
+| SERVO NODE, every tab | 2 | the tab's controls on the left half, then those on the right half with ARM NODE |
+| SERVO NODE, TEST after a run | 3 | RAIL ON, GRAPH and REPORT as well |
+| SERVO NODE, one channel | 2 | the source, the readings, the buttons to the channels beside it, RESET PEAKS; the last 10s, BACK TO CHANNELS, the port's switch, ARM NODE |
+
+A page is left out while its dock covers a control that stops: DISARM,
+PASS-THROUGH OFF, RAIL OFF or a port's or supply's OFF. ALL PORTS OFF on
+SERVO NODE's POWER lies under the dock of both pages, so POWER has a guide
+only while the rail, every port and every request to switch one on are
+off.
 
 ### SERVO's and SUPPLY's guides
 
@@ -842,7 +860,9 @@ the available green to the colour the button holds next.
 One function draws every hold of the output action class,
 `ui_action_hold()` (`shared/ui/controls/ui_widgets.c`). `tools/check_holds.py --check`
 fails on a hold with a fill of its own that its list does not name, by file,
-function and number of draws, with what the hold does instead.
+function and number of draws, with what the hold does instead. It fails too
+on a screen that counts, fades or flashes a hold itself instead of using
+`ui_hold_t`.
 
 A hold that would do nothing is grey: one function per button gives the
 reason to the draw and to the press, which shows it and starts no hold. A
@@ -4026,9 +4046,8 @@ the same alert appears.
 
 One low reading does not switch off. A failed read neither increments
 nor clears the count. While the output is on, its set point is not reduced
-to follow falling input voltage. This rule has not been verified by bench
-measurement: whether an active module enters ERR on an input sag is
-unknown, so the rule may stop a run that would otherwise continue.
+to follow falling input voltage. No bench measurement covers this rule: whether an active module enters
+ERR on an input sag is unknown, so the rule may stop a run that would otherwise continue.
 
 OUTPUT ON and OFF, RESET PEAKS and the readings stay live under the
 keypad and the question. The settings list opens with the output off only,
@@ -6934,9 +6953,10 @@ shows the heartbeat fault as HWSTOP in place of FAULT 10
 
 ![PANEL scrolled to its end: Hardware stop stored ON, About rcbench](img/setup-hw-stop.png)
 
-Seven settings are stored without affecting firmware operation. Cells,
-Capacity and Internal R appear on MOTOR & ESC. Units has a stored key but no
-PANEL row; a value stored earlier is loaded and saved again unchanged.
+Six settings are stored without affecting firmware operation. Cells,
+Capacity and Internal R appear on MOTOR & ESC. A key `units`
+in the panel's memory is erased at the next start; a settings file that holds
+one loads, and the line is skipped.
 Vibration, Optical tacho and Tacho pin have stored keys but no SENSORS
 entry. Ramp limit affects only the modeled bench's slew rate.
 
@@ -8511,7 +8531,7 @@ card.` until then, and comes back with that card's newest file chosen.
 
 **What the file holds.** Every setting of the schema (the lists of SETUP,
 MOTOR & ESC > SETTINGS, SUPPLY, SERVO, the four INA3221 keys of 0.21 that
-no list shows, and Units) and every string: the DUT name, the two log
+no list shows) and every string: the DUT name, the two log
 folders, and the bindings of the IMU, the Dial, the power node and the
 balance node, each an address and a name. Sensor SCL is not written: it
 follows Sensor SDA.

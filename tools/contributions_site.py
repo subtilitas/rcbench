@@ -36,6 +36,7 @@ import string
 import sys
 
 import help_site
+import web_nav
 
 REPO = pathlib.Path(__file__).resolve().parent.parent
 SOURCE = REPO / "contributions"
@@ -303,6 +304,7 @@ def render_page(models: list[dict], lang: str,
     return frame.substitute(
         lang=lang, other_lang=other, title=html.escape(words["name"]),
         root=base, home="index.html", name=html.escape(words["name"]),
+        sites=web_nav.render("models", f"{base}../", (lang,)),
         switch_href=f"{base}{LANG_DIR[other]}index.html",
         switch=words["switch"], nav="", body=body,
         configurator=html.escape(words["configurator"]),

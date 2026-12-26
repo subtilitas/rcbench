@@ -4,8 +4,8 @@
  * `*`; CHECK THIS CHANGE held and cancelled; WRITE n VALUES by its 2s
  * hold; REPAIR CHECKSUM from MORE; RESTORE's
  * list after an interrupted write; the keypad's refusal with its reason;
- * every new page's lines inside the page in both languages; the
- * station's #612 finding: with STOP latched no line offers CLEAR; the card
+ * every new page's lines inside the page in both languages; with STOP
+ * latched no line offers CLEAR; the card
  * half, the record notes, RESTORE's page, the refusals the pages say, the
  * keypads on a raw value, a pressed row, and every write message's lines.  The rig
  * is hitec_panel_rig.h.
@@ -471,7 +471,7 @@ TEST_CASE(restore_offers_the_record_after_an_interrupted_write)
     CHECK(!hitec_panel_row_live(HITEC_PANEL_SERVO, 3, 0));
 }
 
-/* The station's finding on #612: with the STOP latched the foot said "Tap
+/* With the STOP latched the foot said "Tap
  * CLEAR to go on" beside the state line's latched path. */
 TEST_CASE(a_latched_stop_offers_no_clear_anywhere)
 {
@@ -643,7 +643,7 @@ TEST_CASE(the_notes_name_a_read_owed_another_servo_and_a_mix)
     g_drv.dreg[0x4E] = 4u;
     read_all();
     CHECK(note_has(TR(KP_M_JOURNAL_OTHER)));
-    /* Review round 2 on #613: the note says the message's first line;
+    /* The note says the message's first line;
      * the message's GPIO line stays. */
     CHECK_EQ(lines_saying(TR(KP_M_JOURNAL_OTHER)), 1);
     CHECK(note_has(with_pin(TX_KP_M_JOURNAL_OTHER_2)));

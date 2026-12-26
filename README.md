@@ -30,6 +30,7 @@ implemented features, open work and features outside the project scope.
 
 | You want to | Go to |
 | --- | --- |
+| see the parts, the nodes and the web pages at a glance | [What belongs to the bench](https://subtilitas.github.io/rcbench/help/parts.html) |
 | build a bench | [Build](#build) |
 | use the bench | [Use](#use) |
 | work on the code | [Develop](#develop) |
@@ -47,8 +48,8 @@ Edit the files, not the wiki.
 | --- | --- |
 | Choose the parts and get the wiring | [Bench configurator](https://subtilitas.github.io/rcbench/): web page with a parts list, a shopping list with manufacturer pages and web search links, a wiring diagram and a pin-to-pin table for the functions or parts you select |
 | Order boards that have a listing on Amazon.de | [Parts on Amazon.de](docs/AmazonParts.md) (affiliate links, advertising) |
-| Go from the parts to the menu without an instrument | [Quick start](docs/FirstRun.md#quick-start-from-the-release-assets) |
 | Write the firmware to the boards | [Web flasher](https://subtilitas.github.io/rcbench/flash/): web page for Chrome or Edge on a desktop computer; writes a release or a local file to the panel and the wireless devices over Web Serial and to the IOmcu over WebUSB, with a read-back check |
+| Go from the parts to the menu without an instrument | [Quick start](docs/FirstRun.md#quick-start): flashes both boards with the web flasher; release files with `sha256sum` where no Chrome or Edge is at hand |
 | Use the carrier board for the IOmcu | [The rbmod carrier](docs/Carrier.md) |
 | Connect the two boards and check the bus | [Bringing up the link](docs/Bringup.md) |
 | Measure the bench at its first power-up | [First run on hardware](docs/FirstRun.md) |
@@ -84,6 +85,30 @@ Edit the files, not the wiki.
 | Output drivers and protocols | [DShot and the output drivers](docs/DShot.md), [OpenYGE](docs/OpenYGE.md) |
 | Rendering budget | [Performance](docs/Performance.md) |
 | Boards, parts and models | [hardware/](hardware/README.md) |
+
+## Folders
+
+| Folder | Holds |
+| --- | --- |
+| `configurator/` | the bench configurator web page: parts list and wiring |
+| `contributions/` | the web page of models from users; `models.json` lists them |
+| `docs/` | the pages of the wiki, English and German |
+| `firmware/` | the firmware projects: the panel (`panel/`, ESP32-P4), the IOmcu (`iomcu/`, RP2350), the Dial (`dial/`), the nodes (`node/`, `nodecore/`, `devota/`), the C6 radio (`c6/`) and the converter firmware (`rpbb/`) |
+| `flasher/` | the web flasher |
+| `hardware/` | the IO board's design record, the KiCad library and the mechanical models |
+| `help/` | the panel help web pages, English and German |
+| `inlay/` | the inlay creator web page |
+| `privacy/` | the privacy policy page |
+| `protocols/` | one module per external interface: a pure C core and its RP2350 pin driver |
+| `shared/` | the pure C modules of the panel, the IOmcu, the nodes and the host suite: no ESP-IDF, no pico-sdk |
+| `test/` | the host suite (`host/`), the pytest cases of the tools (`tools/`) and the browser test of the Wi-Fi page (`web/`) |
+| `testbench/` | the measuring station: wiring, host scripts, decoders |
+| `third_party/` | licence texts and the QR code generator |
+| `tools/` | the checks, generators and measurements; `./rc help` lists the build, test and check commands |
+| `viewer/` | the log viewer web page |
+
+[Building](docs/Building.md#the-tree) lists the modules below `shared/` and
+`protocols/`.
 
 ## Safety
 

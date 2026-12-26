@@ -990,6 +990,7 @@ const char *settings_text(setting_text_id_t id)
 /** @brief Keys an earlier build wrote and no build reads. */
 static const char *const k_retired_keys[] = {
     "imu_addr", /* the HC-05's address; the BLE bind is imu_ble */
+    "units",    /* METRIC or IMPERIAL, read by no screen */
 };
 
 const char *settings_retired_key(int i)

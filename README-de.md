@@ -30,6 +30,7 @@ geplant ist.
 
 | Du willst | Weiter mit |
 | --- | --- |
+| Teile, Module und Webseiten auf einen Blick sehen | [Was zum Prüfstand gehört](https://subtilitas.github.io/rcbench/help/de/parts.html) |
 | einen Prüfstand bauen | [Aufbauen](#aufbauen) |
 | den Prüfstand benutzen | [Benutzen](#benutzen) |
 | am Code arbeiten | [Entwickeln](#entwickeln) |
@@ -47,8 +48,8 @@ Seitenleiste auf. Bearbeite die Dateien im Repository, nicht das Wiki.
 | --- | --- |
 | Die Teile auswählen und die Verdrahtung bekommen | [Bench configurator](https://subtilitas.github.io/rcbench/): Webseite mit Teileliste, Einkaufsliste mit Herstellerseiten und Links zur Websuche, Verdrahtungszeichnung und Pin-zu-Pin-Tabelle für die gewählten Funktionen oder Teile |
 | Platinen bestellen, die es bei Amazon.de gibt | [Teile bei Amazon.de](docs/AmazonParts-de.md) (Affiliate-Links, Werbung) |
-| Ohne Messgerät von den Teilen bis zum Menü kommen | [Schnellstart](docs/FirstRun-de.md#schnellstart-aus-den-release-assets) |
 | Die Firmware auf die Platinen schreiben | [Web-Flasher](https://subtilitas.github.io/rcbench/flash/): Webseite für Chrome oder Edge auf einem Desktop-Computer; schreibt ein Release oder eine lokale Datei über Web Serial auf das Panel und die Funkgeräte und über WebUSB auf den IOmcu, mit Prüfung durch Zurücklesen |
+| Ohne Messgerät von den Teilen bis zum Menü kommen | [Schnellstart](docs/FirstRun-de.md#schnellstart): flasht beide Platinen mit dem Web-Flasher; Release-Dateien mit `sha256sum`, wo kein Chrome oder Edge zur Hand ist |
 | Die Trägerplatine für den IOmcu verwenden | [Der rbmod-Carrier](docs/Carrier-de.md) |
 | Die beiden Platinen verbinden und den Bus prüfen | [Den Link in Betrieb nehmen](docs/Bringup-de.md) |
 | Den Prüfstand beim ersten Einschalten nachmessen | [Erster Lauf auf der Hardware](docs/FirstRun-de.md) |
@@ -84,6 +85,30 @@ Seitenleiste auf. Bearbeite die Dateien im Repository, nicht das Wiki.
 | Ausgangstreiber und Protokolle | [DShot und die Output-Treiber](docs/DShot-de.md), [OpenYGE](docs/OpenYGE-de.md) |
 | Zeichenbudget | [Performance](docs/Performance-de.md) |
 | Platinen, Teile und Modelle | [hardware/](hardware/README.md) (englisch) |
+
+## Ordner
+
+| Ordner | Inhalt |
+| --- | --- |
+| `configurator/` | die Webseite des Prüfstand-Konfigurators: Teileliste und Verdrahtung |
+| `contributions/` | die Webseite der Modelle von Nutzern; `models.json` listet sie |
+| `docs/` | die Seiten des Wikis, englisch und deutsch |
+| `firmware/` | die Firmware-Projekte: das Panel (`panel/`, ESP32-P4), der IOmcu (`iomcu/`, RP2350), das Dial (`dial/`), die Module (`node/`, `nodecore/`, `devota/`), der C6-Funk (`c6/`) und die Wandler-Firmware (`rpbb/`) |
+| `flasher/` | der Web-Flasher |
+| `hardware/` | die Entwurfsakte der IO-Platine, die KiCad-Bibliothek und die mechanischen Modelle |
+| `help/` | die Webseiten der Panel-Hilfe, englisch und deutsch |
+| `inlay/` | die Webseite des Inlay-Creators |
+| `privacy/` | die Seite der Datenschutzerklärung |
+| `protocols/` | ein Modul je externer Schnittstelle: ein reiner C-Kern und sein RP2350-Pin-Treiber |
+| `shared/` | die reinen C-Module von Panel, IOmcu, Modulen und Host-Suite: kein ESP-IDF, kein pico-sdk |
+| `test/` | die Host-Suite (`host/`), die pytest-Fälle der Werkzeuge (`tools/`) und der Browser-Test der WLAN-Seite (`web/`) |
+| `testbench/` | der Messaufbau: Verdrahtung, Host-Skripte, Dekoder |
+| `third_party/` | Lizenztexte und der QR-Code-Generator |
+| `tools/` | die Prüfungen, Generatoren und Messungen; `./rc help` listet die Befehle zum Bauen, Testen und Prüfen |
+| `viewer/` | die Webseite des Log-Viewers |
+
+[Building](docs/Building-de.md#der-baum) listet die Module unter `shared/` und
+`protocols/`.
 
 ## Sicherheit
 

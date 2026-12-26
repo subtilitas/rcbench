@@ -6,6 +6,37 @@ history is in git.
 
 ## Unreleased
 
+- ESC wire and YGE: ABORT ends every other press with it. With `BY HAND`, a finger held on `POWER IS ON` while another
+  pressed ABORT sent `POWER IS ON` as it lifted, in the ABORT's place when both came in one frame. A new tap
+  in the ABORT's own frame does not take its place either. The page with ABORT covers whatever the session has open
+  ([Safety](docs/Safety.md)).
+- KST: ABORT during a CONNECT ends its READ too. When the ENTER ended before the ABORT was sent, the READ went out all
+  the same. ABORT also cancels a LEAVE the IOmcu refuses or does not know. LEAVE went on in another form after it.
+- The bus-fault screen's hold is the one of every other screen: an OFF pressed on the servo node ends it, and a report
+  that arrives under the finger asks for a new press. The finger that held on for 2s acknowledged the new report too.
+- SERVO NODE > TEST: HV SERVO goes OFF on the press beside an open list as well. The press closed the list and left
+  HV SERVO ON.
+- The panel restarts with an error when the memory for a board's drawing is missing at the start, as for every other
+  buffer. The drawing stayed away without a word.
+- The configurator, the web flasher, the log viewer, the inlay creator, the panel help and the models from users link to
+  each other under their headers. A new page, [What belongs to the
+  bench](https://subtilitas.github.io/rcbench/help/parts.html), lists the parts, the nodes and the web pages.
+- RECEIVER and SERVO NODE have a screen guide: "?" in the band marks their controls and says what each does. A page is
+  left out while it would cover a control that stops ([The screen guide](docs/Screens.md#the-screen-guide)).
+- The web help has a page for SERVO NODE, with its 7 tabs, the way through them and its messages. The page for RECEIVER
+  has the way from the wire to servos that follow the receiver, and what each message asks for.
+- Every wiki page names the version it describes under its title and links to the pages of other versions.
+- The quick start flashes the panel and the IOmcu in the browser, with the [web
+  flasher](https://subtilitas.github.io/rcbench/flash/), and has a table of which image goes on which board. The release
+  files with `sha256sum` are the way for a computer without Chrome or Edge ([Quick start](docs/FirstRun.md#quick-start)).
+- Texts: the footers of the configurator and the flasher say that rcbench is under development and that functions
+  change between releases. The first check of the bus-fault list for a silent IOmcu is its USB console. The pairing
+  texts of the servo node name the steps in the order of the node's screens: restart, MENU, BOND, hold PAIR. The help
+  of the NO LINK chip starts with the checks. The servo test's brown-out line reads "lower not measured".
+- The Units setting is gone from the settings; it had no row and no effect. A key stored earlier is erased at the next
+  start, and a settings file that holds it loads.
+- The German pages group thousands with a dot (10.000ms), and `tools/check_prose.py` holds them to it. Both READMEs
+  have a table of the top-level folders.
 - Developers: the files of `shared/ui` lie in 19 folders, one for each screen or part, and its public headers in the
   folders of the same names below `shared/ui/include`; the files of `firmware/node/main` lie in 7 folders. An `#include`
   stays as it is. [A branch from before the folders](CONTRIBUTING.md#a-branch-from-before-the-folders) says what such a
@@ -343,6 +374,7 @@ history is in git.
   note, the servo's id, or the file's name. Runs of one servo all read `SERVO`.
 - Angle node, German: the hinge hint reads `SCHARNIER WAAGERECHT LEGEN`, an instruction as in English; the old text
   read as a statement.
+- Log viewer: a folder opened after another one stays on the page when the older one's `plane.ren` is read late.
 
 ## 0.24.1-rc7 - 2026-12-25
 

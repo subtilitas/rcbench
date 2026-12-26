@@ -302,9 +302,12 @@ esc_prog_msg_t esc_prog_file_restore(esc_prog_t *p, const char *text, size_t len
         p->file_line = (uint16_t)at;
         return esc_prog_say(p, ESC_PROG_MSG_FILE_REFUSED, (uint16_t)e);
     }
-    if (p->f.rd.phase != ESC_LINK_READY || p->flow != ESC_PROG_FLOW_NONE || p->wait_id != 0u
-        || p->f.armed || p->f.stopped
-        || p->f.rd.state != (uint8_t)LINK_ESC_READY) {
+    const esc_prog_msg_t why = esc_prog_free_why(p);
+
+    if (why != ESC_PROG_MSG_NONE) {
+        return esc_prog_say(p, why, 0u);
+    }
+    if (p->f.armed || p->f.stopped || p->f.rd.state != (uint8_t)LINK_ESC_READY) {
         return esc_prog_say(p, ESC_PROG_MSG_BUSY, 0u);
     }
     if (p->f.image.gen == 0u || p->f.image.reads != p->f.rd.reads) {

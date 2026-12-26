@@ -52,8 +52,9 @@
  *   it reads or restarts the controller in steps of at most 32 bytes of
  *   SPI, 25.6us of clock at 10MHz, and the controller's settling times
  *   pass between passes (can_watch.h).
- * - The supply's UART send blocks while its PIO FIFO is full; that wait is
- *   not bounded here.
+ * - The supply's UART send waits for nothing: a request of at most
+ *   PDMINI_REQ_MAX (8) bytes goes whole into the PIO's transmit FIFO, or,
+ *   without room for all of it, none of it goes (pd_uart_send()).
  * - A flash window of the output store stops this core for about 19ms.
  *
  * The heartbeat is lost when a pass runs past HEARTBEAT_MAX_GAP_MS (150ms).

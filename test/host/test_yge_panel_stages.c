@@ -235,6 +235,144 @@ TEST_CASE(the_texts_fit_their_fields_in_english_and_german)
     ui_text_set_language(UI_LANG_EN);
 }
 
+/** @brief A touch of finger @p id at the middle of @p r. */
+static void finger(gfx_rect_t r, uint8_t id, touch_event_type_t type)
+{
+    const touch_event_t e = { .type = type,
+                              .point = { .id = id, .x = (int16_t)(r.x + r.w / 2),
+                                         .y = (int16_t)(r.y + r.h / 2), .strength = 40 } };
+
+    yge_pages.event(&e);
+}
+
+/* POWER IS ON under one finger, ABORT pressed by another, the first lifts:
+ * the command that goes is the ABORT, and none after it. */
+TEST_CASE(abort_ends_the_press_another_finger_holds)
+{
+    session_up();
+    yg_tap(yge_panel_value_rect(YGP_C_POWER));
+    choose("BY HAND");
+    yg_hold_ms(2100u);
+    for (int i = 0; i < 400 && yge_panel_stage() != YGE_PANEL_HAND; ++i) {
+        bench_run(5u);
+    }
+    CHECK_EQ(yge_panel_stage(), YGE_PANEL_HAND);
+    finger(yge_panel_action_rect(1), 2u, TOUCH_EVENT_DOWN);
+    CHECK(yge_pages.has_press(2u));
+    finger(yge_panel_action_rect(0), 3u, TOUCH_EVENT_DOWN);
+    CHECK(!yge_pages.has_press(2u));
+    finger(yge_panel_action_rect(1), 2u, TOUCH_EVENT_UP);
+    yge_prog_cmd_t c;
+    CHECK(yge_panel_next_cmd(&c));
+    CHECK_EQ(c.kind, YGE_PROG_CMD_ABORT);
+    CHECK(!yge_panel_next_cmd(&c));
+}
+
+/* A stage that shows ABORT with a keypad, a list or a question left open:
+ * ABORT is drawn and acts on its press, and what was open is closed.  A
+ * press beside it reaches nothing of what is covered. */
+TEST_CASE(abort_shows_and_acts_over_a_keypad_a_list_and_a_question)
+{
+    static gfx_color_t px[1024 * 600];
+    static gfx_color_t bare[1024 * 600];
+    gfx_canvas_t c;
+
+    for (int open = 0; open < 4; ++open) {
+        session_up();
+    ygp_s.boot_ms = 20000u;
+        yg_hold_ms(2100u);
+        bench_run(10u);
+        CHECK_EQ(yge_panel_stage(), YGE_PANEL_ENTERING);
+        gfx_canvas_init(&c, bare, 1024, 600, 1024);
+        yge_pages.render(&c);
+        ygp_s.kp.open = open == 1;
+        ygp_s.ch_what = open == 2 ? YGP_CH_FIELD : YGP_CH_NONE;
+        ygp_s.page = open == 3 ? YGP_PAGE_LEAVE : YGP_PAGE_NONE;
+        gfx_canvas_init(&c, px, 1024, 600, 1024);
+        yge_pages.render(&c);
+        CHECK(memcmp(px, bare, sizeof(px)) == 0);
+        /* Right of ABORT, where a question has the end of its hold. */
+        const gfx_rect_t a = yge_panel_action_rect(0);
+        const gfx_rect_t beside = { (int16_t)(a.x + a.w + 40), a.y, 40, a.h };
+        finger(beside, 2u, TOUCH_EVENT_DOWN);
+        CHECK(!yge_pages.has_press(2u));
+        CHECK(yge_pages.safe_at(a.x + 4, a.y + 4));
+        finger(a, 3u, TOUCH_EVENT_DOWN);
+        CHECK(!ygp_s.kp.open);
+        CHECK_EQ(ygp_s.ch_what, YGP_CH_NONE);
+        CHECK_EQ(ygp_s.page, YGP_PAGE_NONE);
+        yge_prog_cmd_t went;
+        CHECK(yge_panel_next_cmd(&went));
+        CHECK_EQ(went.kind, YGE_PROG_CMD_ABORT);
+    }
+}
+
+/* ABORT, and before the frame collects it another finger taps POWER IS ON,
+ * down and up: the ABORT is what goes, once however often it is pressed.  With
+ * it collected the next tap is taken. */
+TEST_CASE(a_tap_after_abort_in_the_same_frame_does_not_take_its_place)
+{
+    yge_prog_cmd_t went;
+
+    session_up();
+    yg_tap(yge_panel_value_rect(YGP_C_POWER));
+    choose("BY HAND");
+    yg_hold_ms(2100u);
+    for (int i = 0; i < 400 && yge_panel_stage() != YGE_PANEL_HAND; ++i) {
+        bench_run(5u);
+    }
+    CHECK_EQ(yge_panel_stage(), YGE_PANEL_HAND);
+    for (int twice = 0; twice < 2; ++twice) {
+        finger(yge_panel_action_rect(0), 3u, TOUCH_EVENT_DOWN);
+        finger(yge_panel_action_rect(0), 3u, TOUCH_EVENT_UP);
+        finger(yge_panel_action_rect(1), 2u, TOUCH_EVENT_DOWN);
+        finger(yge_panel_action_rect(1), 2u, TOUCH_EVENT_UP);
+    }
+    CHECK_EQ(yge_prog_message(yge_panel_model(), NULL), YGE_PROG_MSG_ABORTED);
+    CHECK(yge_panel_next_cmd(&went));
+    CHECK_EQ(went.kind, YGE_PROG_CMD_ABORT);
+    CHECK(!yge_panel_next_cmd(&went));
+    finger(yge_panel_action_rect(1), 2u, TOUCH_EVENT_DOWN);
+    finger(yge_panel_action_rect(1), 2u, TOUCH_EVENT_UP);
+    CHECK(yge_panel_next_cmd(&went));
+    CHECK_EQ(went.kind, YGE_PROG_CMD_HAND_DONE);
+}
+
+/* ENTER AGAIN on its way to the link, ABORT, and the page with the pin held is
+ * back at once: a tap on PIN BACK in the same frame does not take the
+ * ABORT's place, and is taken after it. */
+TEST_CASE(a_close_after_abort_in_the_same_frame_does_not_take_its_place)
+{
+    yge_prog_connect_t again;
+    yge_prog_cmd_t went;
+
+    session_up();
+    ygp_s.boot_ms = 20000u;
+    yg_hold_ms(2100u);
+    bench_run(10u);
+    CHECK_EQ(yge_panel_stage(), YGE_PANEL_ENTERING);
+    finger(yge_panel_action_rect(0), 3u, TOUCH_EVENT_DOWN);
+    finger(yge_panel_action_rect(0), 3u, TOUCH_EVENT_UP);
+    settle();
+    CHECK_EQ(yge_panel_stage(), YGE_PANEL_PIN_HELD);
+    ygp_connect_values(&again);
+    CHECK_EQ(yge_prog_enter_again(yge_panel_model(), &again), YGE_PROG_MSG_NONE);
+    CHECK(yge_panel_next_cmd(&went));
+    CHECK_EQ(went.kind, YGE_PROG_CMD_ENTER);
+    CHECK_EQ(yge_panel_stage(), YGE_PANEL_ENTERING);
+    finger(yge_panel_action_rect(0), 3u, TOUCH_EVENT_DOWN);
+    CHECK_EQ(yge_panel_stage(), YGE_PANEL_PIN_HELD);
+    finger(yge_panel_action_rect(2), 2u, TOUCH_EVENT_DOWN);
+    finger(yge_panel_action_rect(2), 2u, TOUCH_EVENT_UP);
+    CHECK(yge_panel_next_cmd(&went));
+    CHECK_EQ(went.kind, YGE_PROG_CMD_ABORT);
+    CHECK(!yge_panel_next_cmd(&went));
+    finger(yge_panel_action_rect(2), 2u, TOUCH_EVENT_DOWN);
+    finger(yge_panel_action_rect(2), 2u, TOUCH_EVENT_UP);
+    CHECK(yge_panel_next_cmd(&went));
+    CHECK_EQ(went.kind, YGE_PROG_CMD_CLOSE);
+}
+
 int main(void)
 {
     RUN(a_stop_parks_the_line_and_leaves_clear_and_pin_back);
@@ -245,5 +383,9 @@ int main(void)
     RUN(by_hand_waits_for_power_is_on);
     RUN(a_frame_at_rest_changes_no_revision);
     RUN(the_texts_fit_their_fields_in_english_and_german);
+    RUN(abort_ends_the_press_another_finger_holds);
+    RUN(abort_shows_and_acts_over_a_keypad_a_list_and_a_question);
+    RUN(a_tap_after_abort_in_the_same_frame_does_not_take_its_place);
+    RUN(a_close_after_abort_in_the_same_frame_does_not_take_its_place);
     return test_summary("yge_panel_stages");
 }

@@ -599,7 +599,7 @@ IOMCU_PROSE = (
      r"(\d[\d,]*) such calls are reachable from `main` in the image CI "
      r"builds", ("calls",)),
     (ROOT / "docs" / "Performance-de.md",
-     r"(\d[\d ]*?) solche Aufrufe sind von `main` aus erreichbar, im Image, "
+     r"(\d[\d. ]*?) solche Aufrufe sind von `main` aus erreichbar, im Image, "
      r"das CI baut",
      ("calls",)),
     (ROOT / "STATUS.md",
@@ -615,8 +615,8 @@ IOMCU_PROSE = (
 
 
 def number(text: str) -> int:
-    """8,192 in English, 8 192 in German, 8192 in either."""
-    return int(re.sub(r"[,\s\u00a0\u202f]", "", text))
+    """8,192 in English, 8.192 in German, 8192 in either."""
+    return int(re.sub(r"[,.\s\u00a0\u202f]", "", text))
 
 
 def check_iomcu_prose(core0: dict) -> list:

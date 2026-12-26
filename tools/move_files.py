@@ -41,6 +41,7 @@ from __future__ import annotations
 
 import argparse
 import concurrent.futures
+import difflib
 import fnmatch
 import hashlib
 import os
@@ -362,6 +363,21 @@ def tracked() -> list[str]:
             if line[:3] == "100"]
 
 
+def changed_lines(old: str, new: str) -> int:
+    """Count the lines a rewrite changed, also when it joined or split some.
+
+    Args:
+        old: The text before.
+        new: The text after.
+    """
+    a, b = old.splitlines(), new.splitlines()
+    if len(a) == len(b):
+        return sum(x != y for x, y in zip(a, b, strict=True))
+    return sum(max(i2 - i1, j2 - j1) for tag, i1, i2, j1, j2
+               in difflib.SequenceMatcher(None, a, b).get_opcodes()
+               if tag != "equal")
+
+
 def apply(moves: dict[str, str], dry: bool) -> int:
     """Move and rewrite; with dry, print only.
 
@@ -381,8 +397,7 @@ def apply(moves: dict[str, str], dry: bool) -> int:
             continue
         new = rw.text(path, old)
         if new != old:
-            changed[path] = (sum(a != b for a, b in zip(
-                old.splitlines(), new.splitlines(), strict=True)), new)
+            changed[path] = (changed_lines(old, new), new)
     for path, (lines, _) in sorted(changed.items()):
         print(f"{lines:5}  {path}")
     print(f"{len(moves)} files move; {len(changed)} files change in "
@@ -403,14 +418,22 @@ def apply(moves: dict[str, str], dry: bool) -> int:
 def code(text: str) -> str:
     """Return C code without comments and white space.
 
-    An include keeps the base name of its header only.
+    An include keeps the base name of its header only.  A string or character
+    literal stays word for word, its white space too.
     """
     text = _INCLUDE.sub(lambda m: m.group(1) + posixpath.basename(m.group(2))
                         + '"', text)
+    literals: list[str] = []
+
+    def hold(m: re.Match) -> str:
+        if m.group(1) is None:
+            return " "
+        literals.append(m.group(1))
+        return f"\0{len(literals) - 1}\0"
     out = re.sub(r"""("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*')"""
-                 r"""|/\*.*?\*/|//[^\n]*""",
-                 lambda m: m.group(1) or " ", text, flags=re.S)
-    return " ".join(out.split())
+                 r"""|/\*.*?\*/|//[^\n]*""", hold, text, flags=re.S)
+    return re.sub("\0(\\d+)\0", lambda m: literals[int(m.group(1))],
+                  " ".join(out.split()))
 
 
 def check(moves: dict[str, str], base: str, hand_file: str | None) -> int:

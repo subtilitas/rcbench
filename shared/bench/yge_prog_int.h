@@ -28,6 +28,19 @@ enum {
 yge_prog_msg_t yge_prog_say(yge_prog_t *p, yge_prog_msg_t m, uint16_t detail);
 
 /**
+ * @brief Whether the one command slot is free for the operator's next command:
+ *        every one asks here before yge_prog_issue(), which writes over what
+ *        the slot holds.  An ABORT not handed out yet stands in it until the
+ *        frame collects it (yge_prog_next_cmd()); only another ABORT takes
+ *        its place.
+ * @param p the model
+ * @return YGE_PROG_MSG_NONE; YGE_PROG_MSG_ABORTED while the ABORT stands, which
+ *         leaves its word as it is; YGE_PROG_MSG_BUSY with a command or a flow
+ *         under way, or the link not ready
+ */
+yge_prog_msg_t yge_prog_free_why(const yge_prog_t *p);
+
+/**
  * @brief A command made, its pass offered.
  * @param p    the model
  * @param kind what it asks

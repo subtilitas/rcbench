@@ -39,6 +39,12 @@ fill the button had: each call needs an entry in GHOSTS, or a plain button
 with a ghost over it would pass for a hold.  An entry the source does not
 have fails, and so does a call that writes ui_action_fill() out by hand.
 
+A 2s hold is a ui_hold_t: a change of its rule reaches every screen.  A file
+that counts a hold itself takes the parts ui_hold_tick() and
+ui_hold_button() are made of, PARTS below: the credit of a frame, the time
+of the hold, the fade, the flash and its time.  Each one a file uses needs an
+entry in HAND_MADE with what it is instead of a hold.
+
     tools/check_holds.py            each hold, its draw, step and fill
     tools/check_holds.py --check    and exit 1 when one is wrong
 
@@ -88,6 +94,9 @@ class Own(NamedTuple):
 #: function, path of the hold).  They keep the neutral fill, or the sunk one
 #: of a question's page.
 OWN_FILL = {
+    ("busfault_screen.c", "render", "hold"): Own(
+        "acknowledges a bus fault or goes back to the live bench, SAFE; "
+        "from the danger's red to green"),
     ("esc_wire_draw.c", "hold_btn", "hold"): Own(
         "a question's page: write, read, leave, release, delete, "
         "restore",
@@ -174,6 +183,25 @@ GHOSTS = {
         "an install, as its step goes",
     ("yge_panel_draw.c", "ygp_render", "hold"):
         "CONNECT or a question's hold, as its page goes",
+}
+
+#: What a hold is made of, in ui_widgets.c alone.
+PARTS = ("ui_hold_credit", "UI_HOLD_S", "UI_HOLD_MAX_CREDIT_S",
+         "ui_hold_fill", "ui_hold_flash", "ui_hold_flash_left",
+         "UI_HOLD_FLASH_MS")
+
+#: Files that take a part and count no 2s hold with it, by (file, part): why.
+HAND_MADE = {
+    ("servo_run.c", "UI_HOLD_S"):
+        "asks whether the ui_hold_t of the caller fired",
+    ("shot_hold.c", "ui_hold_credit"):
+        "the screenshot's press of 1s in the band, which has no button",
+    ("ui_band.c", "ui_hold_fill"):
+        "STOP in its own red, from stop_hold.c's ui_hold_t",
+    ("ui_band.c", "ui_hold_flash"):
+        "STOP in its own red, from stop_hold.c's ui_hold_t",
+    ("ui_setlist.c", "ui_hold_credit"):
+        "the repeats of a held - or + key",
 }
 
 DRAWS = ("ui_action_hold", "ui_hold_button", "ui_hold_button_fill",
@@ -507,17 +535,46 @@ def check_fills(ui: pathlib.Path = UI,
     return problems
 
 
+def check_hand_made(ui: pathlib.Path = UI,
+                    known: dict[tuple[str, str], str] | None = None,
+                    ) -> list[str]:
+    """Returns one line per part of a hold used outside ui_widgets.c.
+
+    Args:
+        ui: The directory of the screens' sources.
+        known: The uses that are no hold of 2s; None for HAND_MADE.
+
+    Returns:
+        The problems, empty when every 2s hold is a ui_hold_t.
+    """
+    known = HAND_MADE if known is None else known
+    used = set()
+    for p in sorted(ui.rglob("*.c")):
+        if p.name != "ui_widgets.c":
+            text = strip_comments(p.read_text(encoding="utf-8"))
+            used |= {(p.name, part) for part in PARTS
+                     if re.search(r"\b" + part + r"\b", text)}
+    return ([f"{f}: takes {part}: a 2s hold is a ui_hold_t, begun with "
+             "ui_hold_begin() and counted by ui_hold_tick(); a timer that "
+             "is none needs its entry in HAND_MADE"
+             for f, part in sorted(used - known.keys())]
+            + [f"HAND_MADE: {f} takes no {part}"
+               for f, part in sorted(known.keys() - used)])
+
+
 def main(argv: list[str] | None = None) -> int:
     """Prints the problems; with --check, fails on one."""
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--check", action="store_true",
-                    help="exit 1 when a hold lacks its draw, step or fill")
+                    help="exit 1 when a hold lacks its draw, step or fill, "
+                         "or is made by hand")
     args = ap.parse_args(argv)
-    problems = check() + check_fills()
+    problems = check() + check_fills() + check_hand_made()
     for p in problems:
         print(p)
     if args.check and problems:
-        print(f"{len(problems)} hold(s) without their flash or fill",
+        print(f"{len(problems)} hold(s) without their flash or fill, or made "
+              "by hand",
               file=sys.stderr)
         return 1
     return 0

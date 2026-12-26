@@ -522,11 +522,13 @@ static void link_came_up(const link_msg_t *reply)
      * the start: an IOmcu that started again holds nothing, and one
      * that only went quiet may hold an ON this panel has since let go.
      */
-    s_supply_page = reply->regs[LINK_ID_PROTOCOL_MINOR] >= 3u;
+    s_supply_page = reply->regs[LINK_ID_PROTOCOL_MINOR]
+                    >= LINK_MINOR_SUPPLY;
     atomic_store(&s_supply_vin_mv, 0u);
     atomic_store(&s_supply_baud, 0u);
     /* 4.4 finds the module's rate itself, and has BAUD_FOUND. */
-    s_supply_auto = reply->regs[LINK_ID_PROTOCOL_MINOR] >= 4u;
+    s_supply_auto = reply->regs[LINK_ID_PROTOCOL_MINOR]
+                    >= LINK_MINOR_SUPPLY_BAUD;
     supply_link_lost(&s_supply_link);
     /* The programming ports' own supply (4.32): the IOmcu starts it off. */
     prog_supply_link_init(&s_psup_link, reply->regs[LINK_ID_PROTOCOL_MINOR]

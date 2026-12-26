@@ -4,7 +4,7 @@
  * end: which task and which panel hold the left column, servo_workbench.c's
  * side (the tasks, TEST's and LIMIT RUN's page), the page area and the run
  * cards' geometry, and servo_hub.c's side.  It reads the screen's one state
- * `s` and the layout of servo_screen_int.h and is not to be included alone.
+ * `s` and that header's layout and is not to be included alone.
  *
  * SPDX-License-Identifier: MIT
  */

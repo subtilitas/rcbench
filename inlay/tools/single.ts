@@ -12,6 +12,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const BASE = '/rcbench/inlay/';
+const SITE = 'https://subtilitas.github.io/rcbench/';
 const dist = fileURLToPath(new URL('../dist/', import.meta.url));
 const out = fileURLToPath(new URL('../dist-single/', import.meta.url));
 
@@ -45,6 +46,8 @@ html = html.replace(/<link rel="stylesheet"[^>]*\shref="([^"]+)"[^>]*>/g, (_all,
   return `<style>${inline(read(href), 'style')}</style>`;
 });
 if (scripts !== 1 || styles !== 1) fail(`index.html references ${scripts} scripts and ${styles} style sheets; expected 1 and 1`);
+// The links to the other pages of the site: the file lies on a disk.
+html = html.replaceAll('href="../', `href="${SITE}`);
 if (/\s(?:src|href)="\//.test(html)) fail('index.html still points at a file of the site');
 
 mkdirSync(out, { recursive: true });

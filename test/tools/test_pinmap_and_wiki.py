@@ -4,6 +4,7 @@ SPDX-License-Identifier: MIT
 """
 
 import pinmap_check as pm
+import release
 import wiki_links as wl
 
 # What io_bank0.h gives the two pins the cases use.
@@ -95,6 +96,37 @@ def test_the_rewrite_changes_only_the_copy_it_is_given(tmp_path):
     assert page.read_text(encoding="utf-8") == "[a](Screens.md)\n"
     assert wl.main(["wiki_links.py", str(tmp_path)]) == 0
     assert page.read_text(encoding="utf-8") == "[a](Screens)\n"
+
+
+def test_the_stamp_names_the_version_of_the_tree(tmp_path):
+    """--stamp writes the header's version under each title, once."""
+    (tmp_path / "Home.md").write_text(
+        "# rcbench\n\n[a](Screens.md)\n", encoding="utf-8")
+    (tmp_path / "Carrier-de.md").write_text(
+        "[English](Carrier.md)\n\n# Der Carrier\n\nText\n", encoding="utf-8")
+    (tmp_path / "_Sidebar.md").write_text("[a](Home.md)\n", encoding="utf-8")
+    version = release.tree_version(
+        (wl.ROOT / release.HEADER).read_text(encoding="utf-8"))
+    for _ in range(2):
+        assert wl.main(["wiki_links.py", "--stamp", str(tmp_path)]) == 0
+        home = (tmp_path / "Home.md").read_text(encoding="utf-8")
+        assert home == (f"# rcbench\n\n{wl.stamp_line(version, 'en')}\n\n"
+                        "[a](Screens)\n")
+        de = (tmp_path / "Carrier-de.md").read_text(encoding="utf-8")
+        assert de == ("[English](Carrier)\n\n# Der Carrier\n\n"
+                      f"{wl.stamp_line(version, 'de')}\n\nText\n")
+        side = (tmp_path / "_Sidebar.md").read_text(encoding="utf-8")
+        assert side == "[a](Home)\n"
+    assert version in home
+    assert wl.main(["wiki_links.py", "--verify", str(tmp_path)]) == 0
+
+
+def test_the_stamp_says_testing_or_stable():
+    """An rc or an odd minor number is testing, an even one stable."""
+    assert "0.24.1-rc8, a testing release" in wl.stamp_line("0.24.1-rc8", "en")
+    assert "0.24.1, a stable release" in wl.stamp_line("0.24.1", "en")
+    assert "0.25.0, ein TESTING-Release" in wl.stamp_line("0.25.0", "de")
+    assert "0.24.1, ein STABLE-Release" in wl.stamp_line("0.24.1", "de")
 
 
 R = "https://github.com/subtilitas/rcbench"

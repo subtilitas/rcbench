@@ -457,7 +457,7 @@ TEST_CASE(a_press_while_an_on_is_on_its_way_takes_it_back)
 
 /* An ON dropped after the hold's flash has ended: the OUTPUT button is
  * drawn again, so it no longer reads OUTPUT OFF over an output that stays
- * off (Codex P2 on #888). */
+ * off. */
 TEST_CASE(an_on_dropped_after_the_flash_redraws_the_output_button)
 {
     fresh();

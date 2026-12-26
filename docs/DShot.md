@@ -490,7 +490,7 @@ is unconfirmed beyond that one ESC:
   frames; only the voltage (0.25V per count) has been read against a value
   the tester knew;
 - whether ESCs with firmware other than AM32 accept command 13 under the
-  repeated ask: ESCs with Bluejay and BLHeli_32 firmware are untested;
+  repeated ask: ESCs with Bluejay and BLHeli_32 firmware are not measured;
 - whether the specification's "wait at least 35ms" note belongs to command
   13 or to command 12 (save settings). The table admits both readings, and
   the bench waits neither way: the frame after an ask's tenth repeat is the

@@ -84,7 +84,7 @@ MOVING = ("place", "measured")
 # the docs: the image's bytes, the bytes left and their share, and the slot's.
 RELEASE_BUILD = "firmware/panel/build-release"
 BUILD_IT = "./rc build iomcu iomcu-rbmod panel-release"
-NUMBER = r"\d{1,3}(?:[ ,]\d{3})+"
+NUMBER = r"\d{1,3}(?:[ ,.]\d{3})+"
 FIGURES = re.compile(rf"(\s+)({NUMBER})(\D+)({NUMBER})(\s+\()(\d+[.,]\d)"
                      rf"(%\)\D+)({NUMBER})")
 
@@ -447,7 +447,7 @@ def size(root: Path, build: Path) -> None:
             a, b = m.span(1)
             parts = list(f.groups())
             for at, bytes_ in ((1, image), (3, slot - image), (7, slot)):
-                mark = "," if "," in parts[at] else " "
+                mark = next((c for c in ",." if c in parts[at]), " ")
                 parts[at] = f"{bytes_:,}".replace(",", mark)
             parts[5] = share.replace(".", "," if "," in parts[5] else ".")
             text = (text[:a] + version + text[b:m.end()] + "".join(parts)

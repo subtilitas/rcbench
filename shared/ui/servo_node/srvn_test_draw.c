@@ -72,6 +72,23 @@ static int row_chan(uint16_t chans, int k)
     return -1;
 }
 
+/**
+ * @brief The open list's box.
+ * @return It; an empty one with no list open.
+ */
+static gfx_rect_t list_box(void)
+{
+    const int n = sn_test_count(SRVN_P_T_LIST);
+    int cols = 1;
+    return n == 0 ? gfx_rect_make(0, 0, 0, 0)
+                  : gfx_rect_make(TL_X, TL_Y, TL_W, TL_HEAD + grid(n, &cols) * TL_RP + 4);
+}
+
+bool sn_test_list_at(int x, int y)
+{
+    return sn.tab == SRVN_TAB_TEST && gfx_rect_contains(list_box(), x, y);
+}
+
 gfx_rect_t sn_test_rect(srvn_part_t p, int k)
 {
     uint16_t chans, sag;
@@ -530,9 +547,7 @@ static void draw_list(gfx_canvas_t *c, uint8_t list, uint16_t chans, uint8_t mov
                       uint16_t sag)
 {
     const int n = sn_test_count(SRVN_P_T_LIST);
-    int cols = 1;
-    const int rows_n = grid(n, &cols);
-    const gfx_rect_t box = gfx_rect_make(TL_X, TL_Y, TL_W, TL_HEAD + rows_n * TL_RP + 4);
+    const gfx_rect_t box = list_box();
     ui_choice_list(c, box);
     gfx_draw_round_rect(c, box.x, box.y, box.w, box.h, UI_R_CARD, UI_ACCENT);
     sn_text(c, gfx_rect_make(box.x + 16, box.y + 4, box.w - 32, TL_HEAD - 8),

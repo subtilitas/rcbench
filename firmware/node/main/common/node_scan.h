@@ -8,11 +8,11 @@
  * Each address of 0x08 to 0x77 (112) gets one probe: its address byte and
  * a STOP, with no data byte, as ESP-IDF's i2c_master_probe() sends it.  An
  * address that acknowledges answers.  The only other transaction is the
- * INA228 check (ina228_identity_ok(), #985's) at the answering addresses
+ * INA228 check (ina228_identity_ok()) at the answering addresses
  * of 0x40 to 0x4F only: MANUFACTURER_ID (3Eh), then DEVICE_ID (3Fh) from a
  * part that answers 5449h.  Each is a write of 1 byte, the register
  * pointer, then a repeated START and a read of 2 bytes, as every read of
- * the power role and #985's search do.  An answering address of 0x40 to
+ * the power role and the INA228 search do.  An answering address of 0x40 to
  * 0x5F that holds no INA228 gets the TMP1075 check (tmp1075_id_ok()):
  * DIEID (0Fh) read the same way, 7500h a TMP1075.  The pointer write
  * selects the register to read and writes no register; no other byte is

@@ -784,7 +784,7 @@ TEST_CASE(arm_takes_no_press_while_the_servo_programmer_holds_a_port)
     ui_router_set_alert(NULL);
     CHECK(!arm());
     CHECK_EQ(took().kind, MOTOR_CMD_NONE);
-    /* The press says why in the alert band (station, #612). */
+    /* The press says why in the alert band. */
     CHECK(ui_router_alert() != NULL);
     CHECK_STR_EQ(ui_router_alert(), TR(ALERT_ARM_PROG));
     /* RESET PEAKS is no arm and works. */
@@ -881,8 +881,7 @@ TEST_CASE(a_press_while_the_arm_is_asked_takes_it_back)
 }
 
 /* An ARM asked, unanswered, and dropped by a stop after the flash has
- * ended: ARM is drawn again, so it no longer reads DISARM (Codex P2 on
- * #888). */
+ * ended: ARM is drawn again, so it no longer reads DISARM. */
 TEST_CASE(an_arm_ask_dropped_redraws_the_arm_button)
 {
     fresh();

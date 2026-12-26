@@ -1328,7 +1328,7 @@ const wires: Wire[] = [
   {
     n: 33, kind: 'wire', a: 'pad.36', b: 'as5600.VCC', net: '3v3', cls: 'logic',
     signal: SUPPLY_33,
-    note: t('This board on 3.3V: not tested.', 'Diese Platine an 3,3V: nicht getestet.'),
+    note: t('This board on 3.3V: not measured.', 'Diese Platine an 3,3V: nicht gemessen.'),
     when: { has: 'as5600' }, stage: 4, route: { kind: 'R', lane: 9 }, src: guide('stage-4'),
   },
   {

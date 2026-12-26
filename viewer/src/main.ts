@@ -446,7 +446,7 @@ async function drawPlane(): Promise<void> {
 /** Shows the planes of a folder, or of files picked together. */
 async function openPlane(files: Picked[], folder: boolean, token: number): Promise<void> {
   const m = await import('./page/plane.ts');
-  await m.openPlanes(files, folder);
+  await m.openPlanes(files, folder, () => loads.isCurrent(token));
   if (!loads.isCurrent(token)) return;
   plane = true;
   st = null;
@@ -454,6 +454,7 @@ async function openPlane(files: Picked[], folder: boolean, token: number): Promi
   $('error').hidden = true;
   $('status').hidden = true;
   await drawPlane();
+  if (!loads.isCurrent(token)) return;
   showPart('plane');
 }
 

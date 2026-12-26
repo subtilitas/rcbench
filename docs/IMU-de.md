@@ -61,7 +61,7 @@ enthält den Hinweis des Projekts.
 Das erste IMU EIN (SETUP > WIRELESS > IMU oder IMU SUCHEN in der Liste
 WINKELQUELLE von SERVO bei ausgeschalteter IMU, und beim Einschalten mit gespeichertem IMU EIN)
 startet Bluetooth LE: die Verbindung zum C6, den
-Host-Task `nimble_host` und das Warten von 3 000ms auf seinen Sync
+Host-Task `nimble_host` und das Warten von 3.000ms auf seinen Sync
 ([Der Funk über den ESP32-C6, Bluetooth LE über den
 ESP32-C6](C6-de.md#bluetooth-le-über-den-esp32-c6)). Bluetooth LE
 bleibt bis zum Neustart des Panels; IMU AUS beendet nur die Suche und die
@@ -84,7 +84,7 @@ des Panels im Reset: WLAN und Bluetooth sind aus.
 ## Suchen und binden
 
 Sensor suchen (SETUP > WIRELESS > IMU) öffnet SEARCH und startet eine
-aktive Suche von 10 000ms mit dem
+aktive Suche von 10.000ms mit dem
 Duplikatfilter des Controllers. Ein Gerät wird gelistet, wenn seine
 Advertising-Daten die 16-Bit-UUID 0x18F0 oder die 128-Bit-UUID des
 ISSC-Transparent-UART-Dienstes enthalten; jedes andere Gerät wird als
@@ -145,20 +145,20 @@ Bluetooth LE läuft ([Servoverfahren, Winkelquelle](Servo-de.md#winkelquelle)).
 
 | Schritt | Zeitgrenze | Scheitert als |
 | --- | ---: | --- |
-| Verbinden mit der gebundenen Adresse, Intervall 30 bis 50ms, Latenz 0, Supervision Timeout 4 000ms, Connect-Scan 30ms je 60ms | 5 000ms | KEINE VERBINDUNG, erneut nach 7 000ms bei einem Fehler, den der Host meldet (darunter HCI 0x3E), nach 1 000ms bei der Zeitgrenze; jeder weitere Connect ohne Antwort wartet doppelt so lange wie der vorige, bis 30 000ms, bis ein Scan, ein Binden oder eine Verbindung neu beginnen lässt |
-| den ISSC-Dienst 49535343-FE7D-4AE5-8FA9-9FAFD205E455 finden | 5 000ms | KEIN WITMOTION-SENSOR, kein neuer Versuch bis zum nächsten Binden oder IMU AUS und EIN |
-| seine Characteristics: 1E4D mit NOTIFY, 8841 mit WRITE oder WRITE NO RESPONSE | 5 000ms | KEIN WITMOTION-SENSOR |
-| der CCCD von 1E4D (Client Characteristic Configuration Descriptor) | 5 000ms | KEIN WITMOTION-SENSOR |
-| MTU-Austausch (Maximum Transmission Unit), 247 erfragt | 5 000ms | nur protokolliert |
-| Abonnieren: 0x0001 in den CCCD | 5 000ms | KEINE VERBINDUNG, erneut nach 1 000ms |
-| 6DAA einmal lesen, protokolliert | 5 000ms | nur protokolliert |
+| Verbinden mit der gebundenen Adresse, Intervall 30 bis 50ms, Latenz 0, Supervision Timeout 4.000ms, Connect-Scan 30ms je 60ms | 5.000ms | KEINE VERBINDUNG, erneut nach 7.000ms bei einem Fehler, den der Host meldet (darunter HCI 0x3E), nach 1.000ms bei der Zeitgrenze; jeder weitere Connect ohne Antwort wartet doppelt so lange wie der vorige, bis 30.000ms, bis ein Scan, ein Binden oder eine Verbindung neu beginnen lässt |
+| den ISSC-Dienst 49535343-FE7D-4AE5-8FA9-9FAFD205E455 finden | 5.000ms | KEIN WITMOTION-SENSOR, kein neuer Versuch bis zum nächsten Binden oder IMU AUS und EIN |
+| seine Characteristics: 1E4D mit NOTIFY, 8841 mit WRITE oder WRITE NO RESPONSE | 5.000ms | KEIN WITMOTION-SENSOR |
+| der CCCD von 1E4D (Client Characteristic Configuration Descriptor) | 5.000ms | KEIN WITMOTION-SENSOR |
+| MTU-Austausch (Maximum Transmission Unit), 247 erfragt | 5.000ms | nur protokolliert |
+| Abonnieren: 0x0001 in den CCCD | 5.000ms | KEINE VERBINDUNG, erneut nach 1.000ms |
+| 6DAA einmal lesen, protokolliert | 5.000ms | nur protokolliert |
 
 Jede Notification auf 1E4D trägt den UART-Strom des Sensors in Stücken von
 bis zu 20 Bytes, nicht an Frame-Grenzen geschnitten. Der WitMotion-Parser
 nimmt jede Stückgröße; eine verlorene Notification zerstört einen Frame,
 den er als fehlerhaft zählt und neu synchronisiert. Nach einem Abbruch der
 Verbindung (Grund in der Konsolenzeile) verbindet sich das Panel nach
-1 000ms neu. Eine Änderung der Verbindungsparameter, die der Sensor
+1.000ms neu. Eine Änderung der Verbindungsparameter, die der Sensor
 verlangt, wird angenommen und protokolliert. Die Characteristics ACA3 und
 6DAA werden nie beschrieben.
 
@@ -171,9 +171,9 @@ Verbindungsaufbau zur Zeit laufen:
 
 | Die IMU will | während ein anderer Client | Der Hub |
 | --- | --- | --- |
-| einen Scan | sich verbindet | bricht dessen Verbindungsaufbau ab und startet den Scan, sobald dessen Event kam, spätestens nach 2 000ms |
+| einen Scan | sich verbindet | bricht dessen Verbindungsaufbau ab und startet den Scan, sobald dessen Event kam, spätestens nach 2.000ms |
 | einen Scan | sucht | beendet den Scan der IMU sofort mit Status 0xFFFD (belegt): `DIE SUCHE STARTETE NICHT: NOCH EINMAL (CODE 65533)` |
-| eine Verbindung | sucht oder sich verbindet | reiht die IMU in die Warteschlange des Hubs ein, wer zuerst kommt, zuerst, und antwortet belegt, oder mit ihrem Zug (0xFFFC), sobald der nächste Zug der IMU gehört; die IMU versucht es nach 1 000ms erneut, mit ihrem Zug nach 20ms, ihr Fehler bleibt, und verbindet sich nach höchstens einem Versuch jedes anderen Clients |
+| eine Verbindung | sucht oder sich verbindet | reiht die IMU in die Warteschlange des Hubs ein, wer zuerst kommt, zuerst, und antwortet belegt, oder mit ihrem Zug (0xFFFC), sobald der nächste Zug der IMU gehört; die IMU versucht es nach 1.000ms erneut, mit ihrem Zug nach 20ms, ihr Fehler bleibt, und verbindet sich nach höchstens einem Versuch jedes anderen Clients |
 
 Mit der IMU allein läuft jede Aktion und jedes Event wie mit einer
 Verbindung. Ein C6-Image mit 3 Verbindungen lehnt eine vierte ab; die
@@ -189,7 +189,7 @@ erfragt, nicht gegen andere gemessen; sie stehen zusammen in
 Adresstyp, den der Sync ermittelt hat (`ble_hs_id_infer_auto()`). An einem
 Panel (Station, 2026-11-05) verband der erste Versuch 1,09s nach dem
 Tippen, und die ersten Frames kamen 1,88s danach. Der Controller stellte
-die Verbindung danach auf Intervall 20ms und Supervision Timeout 5 120ms.
+die Verbindung danach auf Intervall 20ms und Supervision Timeout 5.120ms.
 Die MTU ergab 64.
 
 KEINE VERBINDUNG lautet `NICHT VERBUNDEN: SENSOR AN? SCHLIESSE DIE HANDY-APP`: Ein mit dem Sensor verbundenes Handy sperrt das Panel aus, weil ein
@@ -246,7 +246,7 @@ Messwerts (°C x 100), die kein Bildschirm und keine Konsolenzeile zeigt;
 | AXIS6, SAVE | `FF AA 24 01 00` (6-AXIS) oder `FF AA 24 00 00` (9-AXIS), `FF AA 00 00 00` | eine Änderung von IMU-Algorithmus |
 
 Die Befehle gehen auf 8841, im Abstand von 50ms, einer zur Zeit, jeder
-binnen 1 000ms beantwortet. Hat 8841 WRITE, schreibt das Panel mit
+binnen 1.000ms beantwortet. Hat 8841 WRITE, schreibt das Panel mit
 Antwort; hat es nur WRITE NO RESPONSE, ohne. Ein abgelehntes oder
 unbeantwortetes Schreiben verwirft den Rest seiner Gruppe und zeigt `DER SENSOR NAHM DEN BEFEHL NICHT AN: TIPPE NEU`. Wofür die Gruppe war, steht
 bei der nächsten Verbindung wieder an: der Ausstieg aus einer
@@ -307,8 +307,8 @@ esp_hosted 2.13.0, MTU 64, Verbindungsintervall 16 x 1,25ms (20ms).
 
 | Rate, RSW | Zeit | Frames | Fehlerbytes |
 | --- | --- | --- | --- |
-| etwa 144Hz, 0x1E | 50s | 28 467: 569 Frames/s, etwa 6,3kB/s | 23 955 |
-| 10Hz, 0x1E | 36min | 71 912 | 8 |
+| etwa 144Hz, 0x1E | 50s | 28.467: 569 Frames/s, etwa 6,3kB/s | 23.955 |
+| 10Hz, 0x1E | 36min | 71.912 | 8 |
 
 Fehlerbytes sind falsche Summen plus Resync-Bytes (`bad` in der
 Konsolenzeile). Die Verbindung trägt etwa 570 Frames/s. Bei 4 Frames je
@@ -377,12 +377,12 @@ Wandern innerhalb der 0,5° hält sie also auf 0, bis der Filter nachgezogen
 hat. AUTO auf RUDER wartet auf 500ms Ruhezeit und nimmt damit einen
 eingeschwungenen Winkel, höchstens 0,05° vom Sensorwert entfernt. AUTO
 wartet nach dem letzten Puls der Rampe einer Fahrt
-([Servo](Servo-de.md#die-rampe-der-fahrten-eines-laufs)) bis zu 3 000ms plus das längste Einschwingen des
+([Servo](Servo-de.md#die-rampe-der-fahrten-eines-laufs)) bis zu 3.000ms plus das längste Einschwingen des
 Filters (`imu_filter_settle_ms()`): die Frames, die ein Abstand von 180°
 bis auf 0,05° braucht, zum 1,5-Fachen der gemessenen Frame-Periode,
-höchstens 300ms je Frame. Das sind 0ms bei IMU-Filter 1, 11 700ms bei
-IMU-Filter 10 mit 10Hz und 60 900ms bei IMU-Filter 50 mit 10Hz. An der
-IMU enthält die Wartezeit zusätzlich 10 000ms für das Kriechen des
+höchstens 300ms je Frame. Das sind 0ms bei IMU-Filter 1, 11.700ms bei
+IMU-Filter 10 mit 10Hz und 60.900ms bei IMU-Filter 50 mit 10Hz. An der
+IMU enthält die Wartezeit zusätzlich 10.000ms für das Kriechen des
 Sensors und die IMU-Einschwingzeit (unten). Der Bericht nennt die
 Wartezeit: `spätestens 27700ms nach der Bewegung` bei IMU-Filter 10 mit
 10Hz und der vorgegebenen Einschwingzeit.
@@ -485,11 +485,11 @@ Controller-Init- und Enable-Anfragen des C6 erneut
 | Akku | 250mAh, 4h je Ladung (Datenblatt) |
 | Ausgaberate | 0,2 bis 200Hz, ab Werk 10Hz; das Panel bietet 10 bis 200Hz, Vorgabe 50Hz |
 | BLE-Durchsatz | etwa 570 Frames/s, etwa 6,3kB/s, an einem Panel (Station, 2026-11-06, MTU 64, Intervall 20ms); 4 Frames je Messung laufen oberhalb von etwa 140Hz über, 2 Frames je Messung (RSW 0x0C) reichen für etwa 285Hz; 200Hz bei RSW 0x0C sind nicht gemessen |
-| Verbinden | an einem Panel (Station, 2026-11-05) verbanden diese Werte beim ersten Versuch; mit Intervall 15ms, Supervision Timeout 1 000ms und einem Connect-Scan 10ms/10ms endeten 35 Versuche bei -59dBm mit HCI 0x3E |
+| Verbinden | an einem Panel (Station, 2026-11-05) verbanden diese Werte beim ersten Versuch; mit Intervall 15ms, Supervision Timeout 1.000ms und einem Connect-Scan 10ms/10ms endeten 35 Versuche bei -59dBm mit HCI 0x3E |
 | Genauigkeit X, Y | 0,05° (Datenblatt), 0,2° (Webseite des Herstellers) |
 | Genauigkeit Z | 1° nach der Kalibrierung des Magnetometers, die der Servomotor stört; die Drift von Z ohne diese Kalibrierung ist nicht angegeben |
 | der Winkel eines Laufs | der automatische Test urteilt in AS5600-Zählerständen: 360 / 4096 = 0,088° je Zähler; RUDER, AUTO, der LIMIT RUN und GEMESSEN nehmen die Grad, wie sie kommen, angezeigt auf 0,01° |
-| ein Verbindungsabbruch | ob das Funkmodul des Sensors Bytes, die es nicht senden kann, puffert oder verwirft, ist nicht bekannt; das Panel verbindet sich bei IMU EIN nach 1 000ms neu |
+| ein Verbindungsabbruch | ob das Funkmodul des Sensors Bytes, die es nicht senden kann, puffert oder verwirft, ist nicht bekannt; das Panel verbindet sich bei IMU EIN nach 1.000ms neu |
 | WLAN neben BLE | der C6 teilt seinen Funk zeitlich; die Wirkung auf beide ist nicht gemessen |
 | Verbindungen am Host | 8 (IMU, Dial, 4 Sensormodule, Etikettendrucker, Geräte-Update); ein C6-Image, gebaut vor `CONFIG_BT_LE_MAX_CONNECTIONS=8`, hält 6, eines vor `=6` hält 5, eines vor `=5` hält 3; die IMU neben anderen Verbindungen ist nicht gemessen |
 | Schreiben | ob ein Schreiben auf 8841 den Sensor erreicht, ist nicht gemessen |

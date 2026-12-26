@@ -135,8 +135,7 @@ Built and tested; text is UTF-8, one cell a code point, and the six text faces c
 Built and tested on the host: English and German, chosen by SETUP's Language and applied on
 the next frame without a restart. Every translated string is an entry in
 `shared/text/include/ui_text.def` with its English and its German side by side, and a German
-entry of `NULL` shows the English. The servo test's TXT report is in the language its run
-started in; its CSV stays English. `render_ui.py --fit` draws every view in both languages
+entry of `NULL` shows the English. `render_ui.py --fit` draws every view in both languages
 and fails on a German string that overflows; `test_text` holds the rest.
 [Reference](docs/Language.md).
 
@@ -170,8 +169,7 @@ The settings backup is built and tested on the host and linked into the panel bu
 `BENCH/SETUP/SETTINGS.TXT`; each save to NVS with a card mounted writes `AUTO1.TXT` and moves
 the older copies to `AUTO2.TXT` and `AUTO3.TXT`, on the logger task (`firmware/panel/main/panel_sbk.c`).
 Load settings opens BACKUP: the files with date and panel version, HOLD 2s TO LOAD, refused
-lines listed with line number, key and code. A panel that starts on the defaults offers the
-newest file over the menu. The file is text format 1, every schema setting and every string
+lines listed with line number, key and code. The file is text format 1, every schema setting and every string
 (the IMU, Dial and node bindings among them), without the Wi-Fi secrets
 (`shared/settings/settings_file.c`, `settings_backup.c`, `shared/ui/setup/sbk_ctl.c`;
 `test_settings_file`, `test_settings_backup`, `test_sbk_screen`: every setting and string
@@ -293,7 +291,7 @@ A labelled servo's folders (`test_fm_servo`, `test_files_open`, `test_wa_api`,
 MOVE or DELETE, DELETE also when empty; a folder that is no id and every file inside stay
 free; `limit run_000.csv` to `servo run_999.csv` and their reports are runs and reports in an
 id folder only; OPEN on a CSV there opens LOGS, read from that folder, in the import view
-(LOGS' presets follow main's names). DELETE of a servo run's CSV takes its report along. A file the
+(LOGS' presets follow main's names). A file the
 logger has open in an id folder is busy as `log_marks_busy()` reads the marks; the marks of a
 servo folder's runs come with the filing slice.
 
@@ -466,9 +464,11 @@ and 2 on PROGRAM's list with 9 items each, and the OPTIONS
 list's 2 (`shared/ui/motor/motor_guide.c`; `test_help_motor`); none unless the bench is SAFE, as
 either dock covers part of DISARM. ESC STICK has 2 pages on its list and 2 on a profile, the
 note that says why RUN does not start among them (`shared/ui/prog_esc/esc_stick_guide.c`;
-`test_help_stick`); none while a run is under way or its result shows. The other screens have
-none yet. PREV and NEXT stand in the band, in the home tag's place, the
-same on every page.
+`test_help_stick`); none while a run is under way or its result shows. RECEIVER has 2
+pages over each of its tabs, SERVO NODE 2 over each of its 7 tabs and the channel view and 3 on
+TEST after a run (`shared/ui/receiver/help_receiver.c`, `shared/ui/servo_node/help_srvn.c`;
+`test_help_receiver`, `test_help_srvn`); POWER has them only while the rail and every port are
+off, as ALL PORTS OFF lies under either dock. The other screens have none yet.
 
 ### Screenshot
 
@@ -916,9 +916,7 @@ the panel and the driver cap the set point 0.7V under the input. The module is r
 and a current often repeats over several readings.
 
 The wiring is kept in the IOmcu's flash with the output bindings (record version 4; version
-3 records still load) and driven at boot with the output off; the command is not kept. A
-wiring change while a module has answered waits for a state read sent after it and is taken
-only if that read shows the output off (protocol 4.5). A live output whose input reads under
+3 records still load) and driven at boot with the output off; the command is not kept. A live output whose input reads under
 the set point plus 0.5V on 2 input reads in a row is switched off and the panel names the
 input and the set point; the 0.2V between the cap and that line covers 3000mA through 1m of
 20 AWG cable out and back, and the rule is chosen, not measured.
@@ -1171,9 +1169,7 @@ slave answers would read NO SIGNAL.
 
 ### Receivers on hardware
 
-Read on a beta bench on 2026-12-22 with images of main 0e3e9444b on the rbmod carrier. A
-Graupner GR-16 on PPM (SUMO on output 8): 8 channels, 50Hz, frame 20,002us, mark 500us,
-negative, FRAMES DROPPED 0 in 6,176 frames. RX>PWM drove an 1102HB servo on J2-2 from its
+Read on a beta bench on 2026-12-22 with images of main 0e3e9444b on the rbmod carrier. RX>PWM drove an 1102HB servo on J2-2 from its
 channel 3: quiet, the widths on RAW DATA agreeing with the stick, the direction right; with
 the transmitter off the receiver sends its failsafe values on and the state stays LIVE, as
 PPM has no failsafe flag. On S.BUS the GR-16 at 100Hz and a RadioLink R8XM at 124Hz read
@@ -1568,8 +1564,7 @@ TEST (30s in which a line shows on the page and changes nothing), Check again (`
 and SETUP CODE: the "Serial Output" setup code of the GM861 manual at 12px a module, and a 2s hold
 that sends the factory reset. `tools/gen_scanner_codes.py` holds the stored 21 x 21 matrix to its
 finder and timing patterns, format bits and Reed-Solomon check (`test_scanner_codes` checks the C
-table). No state of the scanner raises an alert. ACTIVE SERVO's list offers NONE alone; the SERVO
-ID row's typed id comes with the SERVO LABEL rows.
+table). No state of the scanner raises an alert.
 
 SETUP > PANEL's last row, About rcbench (`about_screen.c`, `about_draw.c`, `test_about_screen`),
 opens ABOUT: the panel firmware's version and the IOmcu's once named, `Design: Julian Wingert`,
@@ -1815,12 +1810,9 @@ the owed update dropped on another address and an unbind
 The display node's LED strip light core is built and host-tested
 (`shared/ledstrip/`, `test_ledstrip`, `test_ledstrip_cap`); no driver sends
 it yet. It covers 28 WS2812B LEDs at 160 LED/m. A mode turns its input into
-a share of 0 to 255. POWER is window power over the run's peak power, 0
-under a 100W peak. TEMPERATURE runs from 24C to 70C on the hottest sensor
-and is dark without one. The share picks a colour from teal (26, 217, 242)
-to orange (255, 89, 20) along share^0.8. The ramp is a 768B table written by
-`tools/gen_ledstrip_ramp.py`. Brightness runs linear from 38 (15%) to 255.
-The top bar chip takes the ramp colour before brightness.
+a share of 0 to 255. TEMPERATURE runs from 24C to 70C on the hottest sensor
+and is dark without one. The ramp is a 768B table written by
+`tools/gen_ledstrip_ramp.py`. The top bar chip takes the ramp colour before brightness.
 
 The 0.80A cap works on the final G, R, B bytes, integer only, with 20mA a
 channel at 255 and 2.1mA idle a LED. It allows a byte sum of 9,450 on 28
@@ -2258,8 +2250,7 @@ supply on, reads them back, arms and runs it (`shared/servo/servo_limrun.c`) in 
 above 1.8 x the free current and +0.15A: on a SERVO PWM pin from PULSE CENTER to PULSE MIN
 and PULSE MAX; on the programming port after a read session, from the servo's NEUTRAL to its
 own PULSE LOWER and PULSE UPPER, refused before any drive when those lie outside PULSE MIN
-to PULSE MAX. SERVO PULSES at 1000-2000 writes PULSE LOWER and PULSE UPPER to 1000.0 and
-2000.0us in that read session.
+to PULSE MAX.
 
 LIMIT RUN and RUDDER AUTO command every move as a ramp, the larger half of PULSE MIN to MAX
 in 1.0s and at most 500us in 1.0s
@@ -2267,8 +2258,7 @@ in 1.0s and at most 500us in 1.0s
 `test_servo_rauto_ramp`; on the pin of a servo node's port in `test_servo_node_start`, on
 the programming port of the panel in `test_servo_rauto_kst`), with the times that wait for
 the servo counted from the ramp's end; a STOP, a FAIL and every error end the pulse where it
-stands. A STOP on the return after the last measurement keeps the verdict, and a lost angle
-source ends nothing there. The servo's own move to PULSE CENTER at an ARM is not ramped. TEST commands steps
+stands. The servo's own move to PULSE CENTER at an ARM is not ramped. TEST commands steps
 with every angle source.
 
 It reads the INA3221 and nothing else: with the PD mini or the model as the servo rail's
@@ -2283,8 +2273,7 @@ outside the programmer's sessions, an output off at the start or a supply that a
 after the start included, end it too; a run that ends while it waits for ARMED asks SAFE.
 
 KST, Chaservo and classic Hitec writes require a supply the run can power-cycle: a PD mini
-or the carrier programming port's fixed 5V supply. Without either, SEARCH + PROGRAM and
-SERVO PULSES at 1000-2000 are unavailable for those families. A Hitec D series servo saves
+or the carrier programming port's fixed 5V supply. A Hitec D series servo saves
 and restarts during the write and does not require that power cycle (`lim_write_why()`). For
 KST and Chaservo servos, SEARCH + PROGRAM lowers the servo's LEFT ANGLE and RIGHT ANGLE
 (unit not known) in sessions of the programmer (center, SAFE, CONNECT, one write, LEAVE,
@@ -2331,8 +2320,8 @@ host in `test_yge_port`, `test_yge_port_stop`, `test_yge_port_gate` and `test_yg
 
 74 families, 462 models, from 155 manuals; compiled in from `shared/esc/profiles/*.json` and
 replaced or extended by `/BENCH/ESC/CONF/*.json` on the card at start-up. The reader and the
-registry are tested on the host. Every profile is unverified and carries no beep timing. The
-nine profiles for YGE ESCs name where the stick rests while the menu sounds
+registry are tested on the host. Every profile follows its manual; 2 give beep
+lengths, measured on one FlyDragon Lite 40A. The nine profiles for YGE ESCs name where the stick rests while the menu sounds
 (`scheme.listen`). [Reference](docs/EscProfiles.md).
 
 ### Stick programming
@@ -2349,8 +2338,7 @@ and switching the supply through SUPPLY's.
 Beeps are counted from the phase tap or from an INA3221 channel in the ESC's supply line
 ([beep timing](#stick-programmings-beep-timing)), with hysteresis from a quiet line, lengths judged
 in readings, and a group acted on only when it and the one before it are in the menu's
-order; a sweep of lost beeps against entry times stores no wrong value in the simulation. A
-planned end switches the supply off before the stick moves. The list shows the makers, then
+order; a sweep of lost beeps against entry times stores no wrong value in the simulation. The list shows the makers, then
 one maker's models by current, voltage and name, each opening its family's profile at the
 model's own cell count; a search over maker and family or maker and model filters both
 levels, case-insensitive with `*` as a wildcard, filtered with every key on a keyboard
@@ -2365,8 +2353,7 @@ with a prompt (DONE, ABORT, 60s), powered only with the stick at motor-off; each
 powered up from the stick position the manual programs it from (`entry_throttle`: the
 Kontronik car modes at MID), the starting stick position set only with the supply off.
 
-Selection gestures then move the stick while the ESC is powered. MANUAL INTERVENTION
-REQUIRED on a profile's page and a MANUAL tag in the list show the steps. The modelled
+Selection gestures then move the stick while the ESC is powered. The modelled
 supply can reproduce the simulated ESC's current, but RUN refuses a simulated supply
 (`sp_bench_why()`). Every beep timing is a default in the settings, not a measurement.
 [Reference](docs/StickProgramming.md).
@@ -2594,8 +2581,7 @@ not sought past the 30s linger). A print from the screen on the station is step 
 
 `protocols/prnengine` drives a label printer from a text file of data,
 `protocols/printers/<id>.prn` (format reference in
-`protocols/printers/README.md`). The panel's label printer runs it with
-the built-in T50M Pro file (`test_print_ctl_spec`, `test_label_geom`). The reader takes a
+`protocols/printers/README.md`). The reader takes a
 file of at most 8,192B into a fixed 6,080B spec with no heap, or refuses it
 with a code E01 to E30 and a line. The engine renders templates, builds
 pages and chunk or row frames, joins answers and runs QUERY and PRINT jobs
@@ -2608,8 +2594,7 @@ and time equal (`test_prn_job_vs_sv`, `test_prn_image`). The reader, the
 templates and the job also run in `test_prn_parse`, `test_prn_tmpl`,
 `test_prn_job` and `test_prn_fuzz`; `tools/printer_files.py --check` reads
 every file of record in CI and agrees with the C reader on 3,000 changed
-files (`prn_parity`). The engine calls `memcpy()`, `memset()`, `memcmp()`
-and `strlen()` only (`prnengine_symbols`). `orgsta-s001.prn` (MIT)
+files (`prn_parity`). `orgsta-s001.prn` (MIT)
 describes the ORGSTA S001 from the station's decode of 2026-12-02;
 `test_prn_s001` runs it against a fake S001 byte for byte. Its 12mm
 labels take the narrow layout (`test_label_narrow`): the code at 3 dots a
@@ -2687,19 +2672,9 @@ C11.
 
 ## Tests and CI
 
-CI (continuous integration) runs the workflows below on GitHub Actions.
-
-| Workflow | Trigger | What it does |
-| --- | --- | --- |
-| `ci.yml` | push to `main`, the label `ci` added to a pull request, tag `v*`, manual | on Ubuntu 26.04: the host suite in parallel jobs, joined by the job the branch ruleset requires; the same suite under ASan (AddressSanitizer) and UBSan (UndefinedBehaviorSanitizer), in three of them over a third of the tests each; coverage `--check`; the Codecov upload in a job of its own that no required check needs, which fails when the upload fails; the font, screenshot, fit, translated-format, docs, mutation-run figure and wiki-link checks; `check_protocols.py --check`; `pio_budget.py --check`, the PIO and DMA budget of every board; clang-tidy 22.1.8 and cppcheck 2.17.1 over `shared/`, the cores under `protocols/` and `test/host/`, cppcheck's warning, performance and portability classes over `firmware/` and the pin drivers under `protocols/`, and ruff with its docstring (D) rules; the pytest cases of the tools (`test/tools/`); `tools/doc_check.py --check`, the Doxygen comments of the C sources against `tools/doc_check_baseline.txt`, which on a pull request also fails on any warning in a C file the pull request adds or on a line it changes, on a C file it changes that has no `@file` block with a `@brief`, and on a comment block without `@brief` it adds or edits; on a pull request `tools/mutate.py` on the changed lines of `shared/` and of the cores under `protocols/`, which reports survivors and does not fail on one; clang-tidy in 3 shards and cppcheck in 4 (`tools/ci_shards.py`); the firmware images a pull request can reach, and all of them on `main`, on a tag and on a manual run (`tools/ci_changes.py`); the panel builds on ESP-IDF (Espressif Internet-of-Things Development Framework) v6.1 for the ESP32-P4 in four variants (`panel.yml`), the release's among them, with the check of the generated sdkconfig against `sdkconfig.defaults`, of the image against its update slot, of its stacks, of the embedded IOmcu image, of the touch injector and of exFAT; the pico-sdk build of the IOmcu with `pinmap_check.py` and the stack check of its two cores, a second build with `-DSENSE_TRACE=ON`, with the same stack check, that fails when the default image holds a trace symbol, and a third with `-DIOMCU_CONSOLE=ON`, with the same stack check, that fails when the default image holds a console symbol, and the SRAM margin check of every IOmcu image (`tools/check_ram.py`); firmware artifacts including a merged panel image for offset 0 |
-| `docs.yml` | the end of a passed CI run of a push to `main`; manual, which waits for the CI run on the commit (`tools/ci_gate.py`, at most 5400s) | publishes `docs/` of that commit to the GitHub wiki, unless the wiki holds a later commit |
-| `mutation.yml` | Sunday 03:17 UTC, manual | the mutants of the lines of `shared/safety` and `shared/outputs` (more than 10,000 mutants) in 6 parallel shards, no mutant limit; `shared/safety` leads the list, `arming.c`, `heartbeat.c`, `stop_latch.c`, `touch_loss.c` and `prog5v_lost.c` at its head, and shard i takes every 6th mutant from place i; no mutant is started after 18000s in a shard, about 428 mutants at 42s each, so every mutant of `shared/safety` runs every week and a part of those of `shared/outputs`; a shard that leaves mutants unrun says so in a warning annotation and in its summary, with the count for each file; does not fail on a survivor or on mutants left; the result is the artifacts `mutation-full-0` to `mutation-full-5` and the job summaries |
-| `release.yml` | tag `v*`, manual for a tag | waits for the CI run on the tagged commit and, when it passed, builds the panel's, the IOmcu's, the C6 radio's, the nodes' and the Dial's images with the workflows CI runs (`panel.yml`, `iomcu.yml`, `c6.yml`, `node.yml`, `dial.yml`), signs them, packages them with checksums, creates a release, a pre-release for a release candidate or an odd minor number (`tools/release_kind.py`), and starts `pages.yml` on `main` so the web flasher offers the release; beside that, without holding the release back, runs the configurator data check (`configurator/core/tools/check-annotate.sh --warn-only`) and shows each warning, such as a release tag newer than the configurator data, as an annotation and in the run summary |
-| `c6.yml` | called by `ci.yml` and `release.yml` | the C6 radio's image from esp_hosted on ESP-IDF v6.1 and its checks (`tools/c6_image.py`); artifact `c6` |
-| `node.yml` | called by `ci.yml` and `release.yml` | the 5 images of the sensor nodes on ESP-IDF v6.1: power node and balance node for the ESP32-C6, display node, servo node and round node for the ESP32-S3; artifact `node` |
-| `dial.yml` | called by `ci.yml` and `release.yml` | the M5Stack Dial's image on ESP-IDF v6.1 for the ESP32-S3 and its test build with `RCBENCH_DIAL_HOOKS=ON`; the generated sdkconfig against `sdkconfig.defaults`, both images against their update slot, no hook in the released image; artifact `dial` |
-| `rpbb.yml` | called by `ci.yml` | the rpbb converter firmware on pico-sdk 2.3.0 for the RP2354B, with every function of its GPIO map checked against the SDK's `io_bank0.h` at compile time; artifact `rpbb` |
-| `pages.yml` | the label `ci` added to a pull request, whatever it changes; a push to `main` touching `configurator/`, `help/`, `docs/img/`, the help generator, the `Doxyfile` or `tools/install_doxygen.sh` (a push to a pull request starts no run); a push to `main` touching the C sources as well | type check, tests, data check, size budget and Playwright browser tests of the configurator; the web help; the C API (application programming interface) reference built by Doxygen 1.18.0; on a push to `main` it publishes the built page to GitHub Pages, with the help under `help/` and the API reference under `api/`. A run that changes only the C sources, the `Doxyfile` or `tools/install_doxygen.sh` builds the configurator page without its checks and runs no Playwright test. The check `Web apps` reports on every pull request with the label: it passes when every needed job succeeded or the pull request touches no web part, and fails when a needed job failed, was cancelled or was skipped |
+CI (continuous integration) runs on GitHub Actions. The workflows, their
+triggers and what each runs are in the table in
+[Building: CI](docs/Building.md#ci).
 
 Not in CI: clang-tidy over `firmware/`, which needs the ESP-IDF and pico-sdk headers to
 compile each file, and cppcheck's style class over `firmware/`, which reports 12 findings
@@ -2830,8 +2805,7 @@ program, word by word, in a model of the state machine; the IOmcu build fails wh
 assembled program differs from the words the test runs. `test_kst_port` runs the IOmcu's
 programming port and its page with a model of the supply, `test_prog_port` the ports' pins
 and pulse page, and `test_kst_link` the panel's module through the dispatcher against that
-port. `test_kst_cycle_wait` runs the wait after a REBOOT's supply cycle (link 4.30) on that
-port and the frames the module sends for it to a 4.30 and a 4.29 IOmcu. `test_kst_prog` runs
+port. `test_kst_prog` runs
 the programmer's state, `test_kst_prog_card` its card operations (the save, the list and the
 load of servo files) and `test_kst_prog_cycle` the supply cycle of CONNECT and LEAVE against
 a servo that enters programming from a power-up only, `test_kst_prog_gone` the last message
@@ -2869,8 +2843,7 @@ pin driver's arithmetic and its PIO program in a model of the state machine: 52u
 abort; the IOmcu build fails when the assembled program differs from the words the test
 runs.
 
-`test_ew_line` runs the driver on a fake of the pico-sdk calls it makes: the pad at each
-moment, the pad parked on every error path, the resources. No ESC is connected. ctest also
+No ESC is connected. ctest also
 builds and runs `escwire_headers_cxx`. `test_hc05` runs the core of `protocols/hc05/`
 against a scripted HC-05 (`test/host/hc05_sim.h`) of firmware 2.0 and 3.0: the probe at each
 of its 3 bauds and with no module, KEY high from 100ms before the first byte to the end, the
@@ -2929,17 +2902,9 @@ program in a model of the state machine, as `test_kst_pio` does; the IOmcu build
 the assembled program differs from the words the test runs. `test_hitec_pio_answer` holds
 the end of a LISTEN's answer in the same model: the receiver waits again 1 cycle after the
 answer's 10th bit time, and a start bit from 1 cycle to 6 bit times after the stop bit is
-taken. `test_hitec_line` runs the pin driver on a fake of the pico-sdk calls it makes: a
-transaction past its time and an abort stop the state machine, let the channel take the
-receive FIFO and count the bytes before the restart, the time at its limit and 1us before
-it and across the clock's wrap, the 64 reads of the FIFO's settle, and every abort path.
+taken.
 
-No servo is connected. `test_hitec_pre` runs the precharge-and-sample receiver's core: the
-cycle counts at every clock from 48 to 250MHz, the sampler's program stepped instruction by
-instruction, a 7-byte answer at 7.99 samples a bit with the servo 4% fast and slow, a start
-bit on the first sample and on the window's last, a framing error, no answer, a line stuck
-high, the 30ms window, a sampler that stops short and an abort in every phase.
-`test_hitec_reg` and `test_hitec_reg_plan` run the register models on the bench reads of a
+No servo is connected. `test_hitec_reg` and `test_hitec_reg_plan` run the register models on the bench reads of a
 D485HW, an HS-5645MG, an HS-7955TG and an HS-5955TG (`test/host/hitec_reg_fix.h`): the first
 every encoding at its limits, the raw fallback, every refusal of an edit, the checksum
 across its wrap and model identification; the second the edits' side effects and the plan of
@@ -3230,7 +3195,7 @@ counted, written and waited for; the D series; the backup line the bench writes;
 answered after LEAVE and CONNECT. `test_hitec_prog_chain` runs the chain that ties a D
 series read to the read before it: a swap to a D485HW with other values (one register, one
 count, is enough) and to one with the values of the last read (not told apart); a verified
-write of the ID; a write left unverified with the verdicts SAME, DONE, MIX and OTHER, and
+write of the ID; a write that was not read back, with the verdicts SAME, DONE, MIX and OTHER, and
 with its record discarded; LEAVE and CONNECT; a lost link; a classic servo of another
 serial; the message in both languages. `test_hitec_prog_unit` runs the unit a session's
 backup is of: a second unit of one model with another serial or ID takes its own backup;
@@ -3280,8 +3245,7 @@ measurement, and on a C file under `shared/` or a core file under `protocols/` t
 neither of its two lists, is not compiled, or has no counters. The files of
 `firmware/node/main`, `firmware/nodecore`, `firmware/devota` and `firmware/rpbb/core` that a
 suite compiles count too; its list `NO_HOST_TEST` names the others. CI runs `--check` on every
-event. The table per file is in the summary of each CI run and in its `coverage` artifact.
-`render_ui.py --check`, `render_dial.py --check` and `render_node.py --check` hold
+event. `render_ui.py --check`, `render_dial.py --check` and `render_node.py --check` hold
 more than 1,500 committed screenshots to the current render, each view in English and in German, and `render_ui.py --fit` fails on a string that
 overflows where it is drawn, in either language, except an English overflow it lists as
 known (none listed). `image_slot.py` holds the panel image to the smaller of its two update

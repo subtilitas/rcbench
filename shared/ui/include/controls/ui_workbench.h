@@ -59,8 +59,8 @@ typedef enum {
  * Geometry in the screen's own coordinates (the body under the band).  A
  * tab is 112px: PROGRAMMIEREN, the longest label, is 13 cells of 8px.
  * Four tabs take 460px, which the 488px page area of a workbench holds;
- * SERVO lays its five out at its own sizes (servo_screen_int.h).  The page
- * area and the output card start at UI_WB_PAGE_Y.
+ * SERVO lays its five out at its own sizes (servo_screen_layout_int.h).
+ * The page area and the output card start at UI_WB_PAGE_Y.
  */
 #define UI_WB_STRIP_X 9  /**< the strip's left edge, px */
 #define UI_WB_STRIP_Y 6  /**< the strip's top, px */

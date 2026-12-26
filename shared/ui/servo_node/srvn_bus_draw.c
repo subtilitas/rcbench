@@ -57,6 +57,21 @@ gfx_rect_t sn_bus_rect(srvn_part_t p, int k)
     }
 }
 
+gfx_rect_t sn_bus_col_rect(sn_col_t col)
+{
+    const int h = (int)SNB_PORTS * SN_PROW_P - (SN_PROW_P - SN_PROW_H);
+    switch (col) {
+    case SN_COL_WIRE:
+        return gfx_rect_make(B_WIRE_X, SN_B_ROW_Y, B_WIRE_W, h);
+    case SN_COL_SESSION:
+        return gfx_rect_make(B_SES_X - 4, SN_B_ROW_Y, B_SES_W, h);
+    case SN_COL_BUS_PORT:
+        return gfx_rect_make(B_PORT_X, SN_B_ROW_Y, B_PORT_W, h);
+    default:
+        return gfx_rect_make(0, 0, 0, 0);
+    }
+}
+
 /**
  * @brief A text in a row's column.
  * @param c The canvas.  @param x Its left edge.  @param w Its width.

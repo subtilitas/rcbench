@@ -346,8 +346,8 @@ const S = {
     'Dieser Link nennt Einträge, die die Seite nicht kennt: {x}. Sie fehlen im Aufbau.',
   ],
   devState: [
-    'rcbench is under development, and its functions are not verified on hardware.',
-    'rcbench ist in Entwicklung, und seine Funktionen sind nicht auf Hardware verifiziert.',
+    'rcbench is under development. Functions change between releases.',
+    'rcbench ist in Entwicklung. Funktionen ändern sich zwischen Releases.',
   ],
   foot: [
     `Product and company names belong to their respective owners. They are used to describe compatibility. There is no affiliation. Pins and numbers come from the rcbench repository and its build guide at release ${RELEASE}. This page sends no data and loads nothing from other servers.`,

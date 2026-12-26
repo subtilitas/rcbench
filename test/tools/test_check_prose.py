@@ -117,6 +117,26 @@ def test_nicht_mehr_als_and_a_label_in_capitals_are_no_history():
                  "docs/A-de.md") == []
 
 
+@pytest.mark.parametrize("text", [
+    "10 000ms\n", "1 228 800 Bytes\n", "10\u00a0000ms\n", "10\u202f000ms\n",
+    "2,084,864 Bytes\n", "bis 4 096 Bytes\n",
+])
+def test_a_german_thousand_grouped_by_space_or_comma_is_found(text):
+    """Only the dot groups the thousands of a German page."""
+    assert rules(text, "docs/A-de.md") == ["thousands-de"]
+    assert rules(text) == []
+
+
+@pytest.mark.parametrize("text", [
+    "10.000ms\n", "1.228.800 Bytes\n", "1500us\n", "1,638A\n", "0,155ms\n",
+    "Version 4.61\n", "0x1F 200\n", "`10 000ms` und `2,084,864`\n",
+    "```\n10 000\n```\n", "Pin 3 und 4096\n", "800 x 480px\n",
+])
+def test_dots_decimal_commas_code_and_other_numbers_are_no_thousands(text):
+    """A dot, a decimal comma, code and two numbers side by side pass."""
+    assert rules(text, "docs/A-de.md") == []
+
+
 @pytest.mark.parametrize("text", ["Done!\n", "Stop! Then wait\n"])
 def test_an_exclamation_mark_in_prose_is_found(text):
     """A "!" in a sentence is a hit."""

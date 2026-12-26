@@ -103,6 +103,12 @@ void render_srvn_bus_pose(const char *view)
     v.pw.state = LINK_PW_STATE_RUN;
     v.pw.bec = 0x0080u;
     v.pw.check = 0x01FFu | LINK_PW_CK_CHECKED | LINK_PW_CK_TESTED;
+    if (strcmp(view, "snode-bus-off") == 0) {
+        v.f.flags &= (uint16_t)~RCNODE_SF_RAIL;
+        v.f.port_on = 0u;
+        v.f.rail_mv = 0u;
+        v.pw.state = LINK_PW_STATE_OFF;
+    }
     v.w.win.flags = RCNODE_SWF_SENSE | RCNODE_SWF_PASS | RCNODE_SWF_IOMCU;
     v.w.win.src = 0x15555u;
     v.w.win.active = 0x01FFu;
