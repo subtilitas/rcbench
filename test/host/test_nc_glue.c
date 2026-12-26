@@ -36,6 +36,7 @@ static int g_units;            /**< units opened */
 static char g_pins[16];        /**< the HOLD pin's calls: H high, L low, C set up */
 static int g_i2c_err;          /**< what the I2C read returns */
 static uint8_t g_regs[5];      /**< what it reads */
+static uint8_t g_wrote[2];     /**< the last I2C write: register, value */
 
 SemaphoreHandle_t xSemaphoreCreateMutexStatic(StaticSemaphore_t *m)
 {
@@ -138,8 +139,6 @@ int i2c_master_bus_add_device(i2c_master_bus_handle_t bus,
     return ESP_OK;
 }
 
-/* The start of a display node's touch (test_nc_touch_*), which no case here
- * calls. */
 int i2c_master_bus_rm_device(i2c_master_dev_handle_t dev)
 {
     (void)dev;
@@ -150,10 +149,11 @@ int i2c_master_transmit(i2c_master_dev_handle_t dev, const uint8_t *w,
                         size_t wn, int ms)
 {
     (void)dev;
-    (void)w;
-    (void)wn;
     (void)ms;
-    return ESP_OK;
+    CHECK_EQ(wn, 2u);
+    g_wrote[0] = w[0];
+    g_wrote[1] = w[1];
+    return g_i2c_err;
 }
 
 void vTaskDelay(TickType_t ticks) { (void)ticks; }
@@ -230,6 +230,7 @@ TEST_CASE(a_failed_touch_read_is_not_a_lifted_finger)
     uint16_t x = 0u;
     uint16_t y = 0u;
     CHECK_EQ(nc_touch_poll(&x, &y), TOUCH_RD_FAILED);   /* not added */
+    CHECK(!nc_touch_sleep());
     CHECK_EQ(nc_touch_add(&bus, 400000u, 5), NC_TOUCH_OK);
     static const uint8_t k_finger[5] = { 1u, 0u, 120u, 1u, 4u };
     memcpy(g_regs, k_finger, sizeof g_regs);
@@ -244,11 +245,22 @@ TEST_CASE(a_failed_touch_read_is_not_a_lifted_finger)
     CHECK_EQ(nc_touch_poll(&x, &y), TOUCH_RD_NONE);
 }
 
+TEST_CASE(the_touch_sleeps_by_its_register_and_a_failed_write_is_told)
+{
+    CHECK(nc_touch_sleep());
+    CHECK_EQ(g_wrote[0], 0xA5u);
+    CHECK_EQ(g_wrote[1], 3u);
+    g_i2c_err = -1;
+    CHECK(!nc_touch_sleep());
+    g_i2c_err = ESP_OK;
+}
+
 int main(void)
 {
     RUN(a_cell_input_that_does_not_open_is_no_reading);
     RUN(the_latch_is_high_before_its_pin_drives);
     RUN(a_cell_reading_holds_the_mutex_and_gives_it_back);
     RUN(a_failed_touch_read_is_not_a_lifted_finger);
+    RUN(the_touch_sleeps_by_its_register_and_a_failed_write_is_told);
     return test_summary("nc_glue");
 }

@@ -44,6 +44,7 @@
 #define HAPTIC_ADDR 0x5Au
 /** @brief DRV2605 registers. @{ */
 #define DRV_MODE     0x01u /**< 0: internal trigger, out of standby */
+#define DRV_STANDBY  0x40u /**< DRV_MODE: standby */
 #define DRV_RTP      0x02u /**< real-time playback input */
 #define DRV_LIBRARY  0x03u /**< the ROM library */
 #define DRV_SEQ0     0x04u /**< the waveform sequence, 8 slots */
@@ -236,4 +237,12 @@ void dial_buzz_cue(dial_cue_t cue)
         play(DK518_FX_STRONG, 0u);
         break;
     }
+}
+
+void dial_k518_io_sleep(void)
+{
+    if (s_haptic != NULL) {
+        (void)put(s_haptic, DRV_MODE, DRV_STANDBY);
+    }
+    (void)nc_touch_sleep();
 }

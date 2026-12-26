@@ -21,7 +21,7 @@
  * The M5Stack Dial uses nc_touch_add() and nc_touch_read(): its
  * controller's reset is the display's, a controller that does not answer
  * is no touch there, and one read may take 10ms.  The K518 uses
- * nc_touch_reset(), nc_touch_start() and nc_touch_poll().
+ * nc_touch_reset(), nc_touch_start(), nc_touch_poll() and nc_touch_sleep().
  *
  * SPDX-License-Identifier: MIT
  */
@@ -112,6 +112,14 @@ bool nc_touch_read(uint16_t *x, uint16_t *y);
  * @return as nc_touch_poll()
  */
 touch_rd_t nc_touch_point(int *x, int *y);
+#endif
+
+#ifdef NC_TP_NO_SLEEP
+/**
+ * @brief The CST816 into its deep sleep, until its next reset.
+ * @return true when it took the write
+ */
+bool nc_touch_sleep(void);
 #endif
 
 /**

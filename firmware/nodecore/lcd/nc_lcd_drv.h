@@ -57,6 +57,12 @@ bool nc_lcd_drv_begin(int x0, int y0, int x1, int y1);
  */
 bool nc_lcd_drv_send(int x0, int y0, int x1, int y1, const uint16_t *px);
 
+#if NC_BOARD_LCD == NC_LCD_ST77916
+/** @brief DISPOFF and SLPIN, then the controller's 120ms.
+ *  @return true when it took both */
+bool nc_lcd_drv_sleep(void);
+#endif
+
 #if NC_BOARD_LCD == NC_LCD_ILI9341 || NC_BOARD_LCD == NC_LCD_ST7789
 /** @brief The ILI9341V's and the ST7789V2's window commands wait for the
  *         strip before. */

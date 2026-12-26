@@ -51,7 +51,7 @@ Rastung gezählt, und die andere zählt weiter. Beide Leitungen zugleich low
 zählen eine Rastung in jede Richtung, die sich aufheben. Eine Leitung, die
 beim Start low ist, zählt ab dem nächsten Fallen. `status` zeigt die
 Rastungen jeder Richtung, `enc` die letzten 32 rohen Flanken mit der Dauer
-jedes Pegels ([Die Konsole](#die-konsole-1)).
+jedes Pegels ([Die USB-Konsole](#die-usb-konsole)).
 
 Der K518 hat keine Taste: Ein ruhig auf dem Glas liegender Finger ist die
 Bildschirmtaste. Vor 1.000ms abgehoben ohne Bewegung über 20px ist das
@@ -76,7 +76,8 @@ Circuit) des Glases behält den letzten Zustand: Es beendet keine
 Berührung und zählt nie als leeres Glas. Das 5. fehlgeschlagene Lesen in
 Folge (100ms) bricht die laufende Berührung ab, ohne PRESS, TAP oder
 Antwort auf die Frage; der Finger, wieder gelesen, startet nichts, bis
-das Glas leer gelesen wird. Jede Frage hat ihre eigene Nummer,
+das Glas leer gelesen wird. Solange AKKU LEER eine offene Frage
+verdeckt, beantwortet keine Berührung sie. Jede Frage hat ihre eigene Nummer,
 und das Update nimmt die Taste nur für die Frage, in der sie entstand. Statt eines
 Summers vibriert ein DRV2605 auf 0x5A mit seinen ROM-Effekten für einen
 LRA (Bibliothek 6): eine Rastung "Sharp Tick 3" (26), PRESS "Sharp Click
@@ -86,8 +87,32 @@ LRA (Bibliothek 6): eine Rastung "Sharp Tick 3" (26), PRESS "Sharp Click
 auf 0x5A, geht GPIO38 auf high (der Enable der V1.0-Boards) und es folgt
 ein zweiter Versuch; ohne Antwort dann vibriert der K518 nicht. Die
 Rastungen je Umdrehung (24 laut Guitions Demo-Code) und die Stärke der
-Vibration sind nicht gemessen. Akkumessung und Ausschalten tun noch nichts: Sein STATUS
-nennt den Akku unbekannt, und AUS lässt ihn an. Sein INFO nennt Hardware 2 (`DK_HW_K518`); sein Image nennt die
+Vibration sind nicht gemessen.
+
+Der K518 misst seine Versorgung an GPIO1 (ADC1 Kanal 0, 12dB, kalibriert)
+über einen 10k/10k-Teiler einmal pro Sekunde: 16 Messungen
+gemittelt, mal 2. Der
+Teiler liegt an der Schiene hinter dem Power-Pfad, also misst er mit USB
+VBUS weniger eine Diode, nicht den Akku. Ein Wert über 4.450mV oder ein
+USB-Host am Konsolen-Port ist USB: STATUS setzt sein USB-Flag und nennt den
+Akku unbekannt. Ein Wert unter 2.500mV ist kein plausibler Akku und
+ebenfalls unbekannt. Sonst trägt STATUS die Akkuspannung. LOW (STATUS
+Bit4) setzt nach 3 Messungen in Folge unter 3.500mV und endet nach 3 ab
+3.600mV; EMPTY (Bit5) ebenso bei 3.350mV und 3.450mV. EMPTY zeigt 3s lang
+AKKU LEER, dann schaltet sich der K518 selbst aus. Der Akkuanteil der
+Faces ist linear von 3.300mV (0%) bis 4.200mV (100%). Kein Ladestatus-Pin
+ist bekannt, also setzt STATUS nie CHARGING.
+
+Der Schiebeschalter trennt die Versorgung. AUS in der Ausschalt-Wahl und
+ein leerer Akku schicken den K518 in den Deep Sleep: der ST77916 aus und
+im Schlaf (DISPOFF, dann SLPIN und 120ms, gesendet, sobald das Bild
+des Face-Tasks auf der Leitung zu Ende ist, bis zu 2000ms, und danach kein
+Bild mehr), der Pin des Hintergrundlichts
+auf low gehalten, Touch-Controller und DRV2605 in ihrem eigenen Schlaf.
+Ein Dreh am Knopf (eine Encoder-Leitung low) weckt ihn zu einem neuen
+Start, ebenso der Schiebeschalter. Der Strom im Deep Sleep ist nicht
+gemessen; der Teiler allein zieht etwa 190µA aus einem Akku mit 3,8V. Die
+Genauigkeit des ADC gegen ein Messgerät ist nicht gemessen. Sein INFO nennt Hardware 2 (`DK_HW_K518`); sein Image nennt die
 Update-Art 5 (`BLEOTA_KIND_DIAL_K518`), also nimmt keines der beiden Geräte
 das Image des anderen.
 
@@ -106,6 +131,7 @@ das Image des anderen.
 ![das ankommende Update auf dem K518](img/de/dial-k518-update-send.png)
 ![die Warnung vor dem Ausschalten auf dem K518](img/de/dial-k518-off-warn.png)
 ![die Wahl beim Ausschalten auf dem K518](img/de/dial-k518-off-ask.png)
+![ein leerer Akku auf dem K518](img/de/dial-k518-batt-empty.png)
 
 M5Stack, Dial und Stamp-S3A sind Namen ihres Inhabers und seiner Produkte,
 Guition und JC3636K518C sind Namen ihres Inhabers und seines Produkts,
@@ -153,7 +179,7 @@ Die Teile des Guition JC3636K518C, aus `firmware/nodecore/include/nc_board_k518.
 | Encoder | ein Low-Puls pro Rastung, ein Pin je Richtung; kein Drucktaster | gegen den Uhrzeigersinn GPIO7, im Uhrzeigersinn GPIO8 |
 | Vibrationstreiber | DRV2605 an 0x5A am Bus des Touch, mit einem LRA (linearer Resonanzaktor) | GPIO11, GPIO12; Enable GPIO38 bei V1.0-Boards |
 | Boot-Taste | hinter dem Nadelloch neben der USB-C-Buchse; beim Reset gehalten startet sie den ROM-Download-Modus | GPIO0 |
-| Akku | die Zelle über einen Teiler 10kΩ zu 10kΩ (Teiler 2); noch nicht gelesen | GPIO1 |
+| Akku | die Zelle über einen Teiler 10kΩ zu 10kΩ (Teiler 2); einmal pro Sekunde gelesen | GPIO1 |
 
 Die Zelle bleibt bei 1.000mAh oder weniger, bis der Ladestrom gemessen ist:
 Der Lader (TP4057 im Text des Schaltplans) und sein Strom sind nicht
@@ -817,7 +843,7 @@ und den gestrichelten Rand rechnet das Gerät zur Laufzeit mit seiner eigenen
 Mathematik-Bibliothek, die anders runden kann: Das Antialiasing auf dem
 Gerät kann von den Bildern um eine Deckungsstufe abweichen.
 
-## Die Konsole
+## Die USB-Konsole
 
 Die Konsole ist der USB-Serial/JTAG-Port der USB-C-Buchse, mit dem Prompt
 `dial>` und dem Log auf demselben Port.

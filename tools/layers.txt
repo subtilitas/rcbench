@@ -38,7 +38,7 @@ firmware/node: firmware/devota firmware/nodecore protocols/bleota
     shared/safety shared/sense shared/text shared/theme
     shared/vibe
 firmware/dial: firmware/devota firmware/nodecore protocols/bleota
-    protocols/dialknob shared/dial shared/gfx
+    protocols/dialknob shared/dial shared/gfx shared/ncore
 firmware/rpbb: firmware/rpbb/core protocols/mcp4728 protocols/tps55285
     shared/link
 testbench/touch-injector/rp2350: testbench/touch-injector/core

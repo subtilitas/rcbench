@@ -352,6 +352,7 @@ foreach(suite
     devimg_board
     devupd
     devupd_client
+    dial_batt
     dial_bind
     dial_button
     dial_ctl

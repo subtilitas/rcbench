@@ -48,6 +48,8 @@ _Static_assert(pdMS_TO_TICKS(NC_TOUCH_TIMEOUT_MS) >= 1,
 #ifdef NC_TP_NO_SLEEP
 /** @brief The auto-sleep register; 1 keeps the part awake. */
 #define TP_REG_NO_SLEEP 0xFEu
+/** @brief The sleep register; 3 is deep sleep until a reset. */
+#define TP_REG_SLEEP 0xA5u
 #endif
 #endif
 
@@ -191,6 +193,15 @@ touch_rd_t nc_touch_point(int *x, int *y)
     *x = mx;
     *y = my;
     return rd;
+}
+#endif
+
+#ifdef NC_TP_NO_SLEEP
+bool nc_touch_sleep(void)
+{
+    const uint8_t b[2] = { TP_REG_SLEEP, 3u };
+    return s_dev != NULL
+           && i2c_master_transmit(s_dev, b, sizeof b, s_timeout_ms) == ESP_OK;
 }
 #endif
 
