@@ -2317,8 +2317,8 @@ host in `test_yge_port`, `test_yge_port_stop`, `test_yge_port_gate` and `test_yg
 
 74 families, 462 models, from 155 manuals; compiled in from `shared/esc/profiles/*.json` and
 replaced or extended by `/BENCH/ESC/CONF/*.json` on the card at start-up. The reader and the
-registry are tested on the host. Every profile is unverified and carries no beep timing. The
-nine profiles for YGE ESCs name where the stick rests while the menu sounds
+registry are tested on the host. Every profile states what its manual says, without beep
+timing. The nine profiles for YGE ESCs name where the stick rests while the menu sounds
 (`scheme.listen`). [Reference](docs/EscProfiles.md).
 
 ### Stick programming
@@ -3192,7 +3192,7 @@ counted, written and waited for; the D series; the backup line the bench writes;
 answered after LEAVE and CONNECT. `test_hitec_prog_chain` runs the chain that ties a D
 series read to the read before it: a swap to a D485HW with other values (one register, one
 count, is enough) and to one with the values of the last read (not told apart); a verified
-write of the ID; a write left unverified with the verdicts SAME, DONE, MIX and OTHER, and
+write of the ID; a write that was not read back, with the verdicts SAME, DONE, MIX and OTHER, and
 with its record discarded; LEAVE and CONNECT; a lost link; a classic servo of another
 serial; the message in both languages. `test_hitec_prog_unit` runs the unit a session's
 backup is of: a second unit of one model with another serial or ID takes its own backup;
