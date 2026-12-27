@@ -437,6 +437,10 @@ history is in git.
 - Angle node, German: the hinge hint reads `SCHARNIER WAAGERECHT LEGEN`, an instruction as in English; the old text
   read as a statement.
 - Log viewer: a folder opened after another one stays on the page when the older one's `plane.ren` is read late.
+- Developers: `link_pages.h` is one header per page of the link, `link_pages_*.h`, with `link_page_ids.h` for the page
+  numbers and `link_version.h` for the protocol's version. A new register rebuilds the users of its page. No value and no
+  name changed. `tools/check_link_pages.py --check` holds the includes; on a branch that includes `link_pages.h`,
+  `--write` replaces them ([The headers of the pages](docs/Link.md#the-headers-of-the-pages)).
 
 ## 0.24.1-rc7 - 2026-12-25
 

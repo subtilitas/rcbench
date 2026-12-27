@@ -451,6 +451,11 @@ jobs:
       - name: No include goes up or sideways between the modules
         run: python3 tools/check_layers.py --check
 
+      # A header per page of the link, and each C file includes the headers of
+      # the pages it names: a new register rebuilds the users of its page.
+      - name: Every source includes the link pages it uses
+        run: python3 tools/check_link_pages.py --check
+
       # REQUIRES, target_link_libraries() and the include folders name the
       # modules a module includes, and no other.
       - name: The CMake files name what the modules include

@@ -155,6 +155,9 @@ A change fails if:
   ([Layers](docs/Building.md#layers));
 - a module's CMake file does not name a module it includes, or names one it
   includes nothing of: `tools/check_cmake_edges.py --check`;
+- a C file names a register, a flag or a minor of the link and does not include
+  the header of its page, or includes the header of a page it names nothing of:
+  `tools/check_link_pages.py --check`; `--write` corrects the include lines;
 - a screen's render changes and the committed images in `docs/img/` were not
   regenerated with `tools/render_ui.py`. Review the new images before
   committing them;
